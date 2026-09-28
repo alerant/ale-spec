@@ -1,0 +1,395 @@
+# CICD in ale-spec
+
+← [Back to the main page](../../README.md) · [Page index](README.md)
+
+> **⚠ Status: the chain is BEING BUILT.** This page describes the **designed** behaviour and marks what is already in place. What lives today: the `.ci/` folder, the centralized mode of the installer, the `ci-run-skill.sh` adapter with cycle resolution, the `ci-run-review-merge.sh` entry point and the `ci-status.sh` status check — the latter two **measured locally, in a throwaway repository**, not yet on a real CI runner. What does **not** yet: the pipeline templates. The principle of the framework is that we do not promise what has not been tried out — but we do not keep quiet about it either, which is why every section carries the marking.
+>
+> | part | status |
+> |---|---|
+> | the `.ci/` file class · wiring the CI agent in at build time · installer flags | ✅ **done** |
+> | the `ci-run-skill.sh` adapter (running one skill + the gates + cycle resolution from the PR diff) | ✅ **done** |
+> | `ci-run-review-merge.sh` (the entry point of the PR round) · `ci-status.sh` (the status check) | ✅ **done, for GitHub** — measured locally (throwaway repository, `gh` stub); **not yet run on a real CI runner** |
+> | the `Sonar mode` field (`central` · `container` · `none`) | 🚧 **under development** — today the **presence** of the Sonar section switches the layer on |
+> | the GitHub Actions and Azure Pipelines templates | 🚧 **under development** |
+> | PR handling on Azure DevOps (`09a` opening a PR, `09c` merging) | 🚧 **under development** |
+
+---
+
+## 1. What centralized SDD is
+
+The framework has **two modes**, and the dividing line runs at a single point: **the submission of the PR**.
+
+On the **isolated** route everything runs on the developer's machine, all the way to the merge. On the **centralized** route the developer pushes the branch and opens the PR with the `/as-create-pr` phase — **and stops there**. On the roadmap the cycle gets the `⏳ waiting for verification` marking. From there the code review, the post-merge tests and the merge run **without a human**, on the CI/CD.
+
+What the two modes do **not** change: the `00`–`08` phases, the artifacts, the gate scripts and the evidence logic are identical. The centralized route is not a different process — it is **the same process running in a different place**.
+
+> **The `SDD mode` field is DESCRIPTIVE, not controlling.** It sits in `conventions.md` so that the developer knows which route the project is on — but at run time **no script and no skill branches on it**. Which cycle-end skill runs is decided by the `PR submission` field; whether there is a `.ci/` in the project, by the **installation**; whether a CI round runs at all, by whether a pipeline **calls** the entry point. That is the project's business, not the framework's.
+
+SDD lasts **until the PR is merged**. After the merge the framework writes no more cycle files: the cycle closes and its branch may be deleted. The real e2e round deployed into the dev environment (`/as-dev-test`, `VP3`) is an independent event — it does not touch the cycle.
+
+---
+
+## 2. The chain end to end
+
+After `/as-create-pr` the **submission of the PR is the triggering event**. From there on there are three actors, and each decides something different.
+
+```mermaid
+flowchart TD
+    classDef dev   fill:#e0f2fe,stroke:#2563eb,color:#1e293b;
+    classDef ci    fill:#f3e8ff,stroke:#8b5cf6,color:#1e293b;
+    classDef prov  fill:#dcfce7,stroke:#16a34a,color:#1e293b;
+    classDef out   fill:#f1f5f9,stroke:#64748b,color:#1e293b;
+
+    subgraph DEV["<b>🖥️ LOCAL</b>"]
+        D1["phases 02–08<br/><i>spec · plan · tasks · analyze<br/>implementation · validation · doc-sync</i>"]:::dev
+        D2["<b>/as-create-pr</b> (09a)<br/>push the branch + open the PR"]:::dev
+        D3(["it STOPS here<br/><i>roadmap: ⏳ waiting for verification</i>"]):::out
+        D1 --> D2 --> D3
+    end
+
+    subgraph CI["<b>⚙️ CI/CD</b>"]
+        C1["the pipeline CLONES and INSTALLS<br/><i>project + alespec + install.sh</i>"]:::ci
+        C2["<b>.ci/ci-run-review-merge.sh</b><br/>the single entry point of the PR round"]:::ci
+        C3["code review → merge in → post-merge tests"]:::ci
+        C4["COMMITTING the evidence<br/>and pushing to the PR branch"]:::ci
+        C5["writing the STATUS CHECK via API<br/><b>alespec/review-and-test-runner</b>"]:::ci
+        C1 --> C2 --> C3 --> C4 --> C5
+    end
+
+    subgraph PROV["<b>🔀 PROVIDER</b>"]
+        P1{"the branch policy decides:<br/>is EVERY required check green?"}:::prov
+        P2(["merge"]):::out
+        P3(["WAITS — it does not proceed by itself"]):::out
+        P1 -- "yes" --> P2
+        P1 -- "no" --> P3
+    end
+
+    D3 -. "the submission of the PR<br/>is the TRIGGERING EVENT" .-> CI
+    C5 --> PROV
+```
+
+**The three lanes:** **local** — the developer machine, with phases `00`–`09a` · **CI/CD** — runs without a human, from the submission of the PR · **provider** — the branch policy, which states mergeability.
+
+**The point in three sentences.** The **review** is the agent's job, because it takes judgement. Whether the round **proceeds** is decided by a deterministic gate, not by the agent. Whether the PR **may be merged** is decided by the provider's policy, not by the framework.
+
+That last one is not a matter of style. If `conventions.md` stated that "no human approval is needed" while the server required it, the chain would **fail at the last step in every single cycle** — at the most expensive point. So the framework does not decide on behalf of the policy: it **asks**.
+
+---
+
+## 3. The two roles — code review and post-merge tests
+
+Two quality roles run in the round, **in the same run**, on a single checkout (the source branch of the PR):
+
+| role | when it runs | what it looks at | who runs it |
+|---|---|---|---|
+| **code review** (`CE3`) | **before** merging in | the branch's own changes against the base | the **agent** (`ci-run-skill.sh as-review`) |
+| **post-merge tests** (`CE5`) | **after** merging in | the code **merged with** the main branch | deterministic scripts |
+
+The order is **fail-fast**: if the review fails, the test round **does not even start**. There is no point burning container time on a version that has to be reworked anyway.
+
+At the end **a single machine status check** lands on the PR:
+
+```
+alespec/review-and-test-runner    ✓ / ✗
+```
+
+**Why one and not two.** Because two checks would run into circularity: the tests' check would be needed for mergeability, but the tests could only start once the PR were already mergeable. One shared check removes that — and it is what makes it possible for **the check to be written after the evidence**. The price, stated plainly: the PR page does not show separately which half failed; the report, the job log and the notification do.
+
+> **The role of the CI review is a FORMAL safety gate, not the primary quality gate.** The local, self-healing review **already exists**: the loop of `07-validate` runs the same `reviewer` agent with the same checklist, and `PASS` can only be given with a **clean review**. The second run on the CI guards against the case where the developer did not run `07`, or wrote the report clean by hand — a deterministic gate would not catch that, because it **measures structure, not truth**. Under normal circumstances it therefore **does not fail** the round; the real place of failure is the post-merge test round. Details: [The self-healing loops](self-healing-loops.md).
+
+### 3.1 How `ci-run-review-merge.sh` works inside
+
+The **single entry point** of the PR round. Its contract in one sentence: *starting from the PR it carries the cycle end through — review, merging in, post-merge tests, evidence, status check, merge — and wherever it fails it **notifies, leaves a trace, and stops**.*
+
+```
+.ci/ci-run-review-merge.sh [--cycle <path>] [--dry-run]
+
+  exit 0 = green  (merged, OR every machine gate is green and it waits for human approval)
+  exit 1 = failure (review finding, failed test, failed gate — evidence on disk)
+  exit 2 = a human decision is needed (conflict, missing plan, open *-questions.md)
+```
+
+```mermaid
+flowchart TD
+    classDef step  fill:#e0f2fe,stroke:#2563eb,color:#1e293b;
+    classDef agent fill:#f3e8ff,stroke:#8b5cf6,color:#1e293b;
+    classDef gate  fill:#fef3c7,stroke:#d97706,color:#1e293b;
+    classDef fail  fill:#ffedd5,stroke:#ea580c,color:#7c2d12;
+    classDef out   fill:#f1f5f9,stroke:#64748b,color:#1e293b;
+
+    START(["PR submitted or a new push to the PR branch"]):::out
+
+    subgraph PREP ["<b>① SETUP</b>"]
+        CE12["<b>CE1–CE2</b> · TAKING OVER the pipeline<br/>checkout and the installed framework<br/><i>source branch · full history · .ci/ in place</i>"]:::step
+        CE9{"<b>CE9</b> · is the green check<br/>already out for this commit?"}:::gate
+        CE12 --> CE9
+    end
+
+    subgraph REV ["<b>② REVIEW</b>"]
+        CE3["<b>CE3</b> · CODE REVIEW<br/><i>ci-run-skill.sh as-review</i>"]:::agent
+        G3{"review clean AND<br/>write scope untouched?<br/><i>Must Fix · CE3-SCOPE</i>"}:::gate
+        CE3 --> G3
+    end
+
+    subgraph TST ["<b>③ TESTS</b>"]
+        CE4["<b>CE4</b> · merging in<br/><i>git merge origin/main</i>"]:::step
+        G4{"merge conflict?"}:::gate
+        CE5["<b>CE5</b> · TESTS<br/><i>fast → Sonar → heavy → report gate</i>"]:::step
+        G5{"green?"}:::gate
+        CE4 --> G4
+        G4 -- "none" --> CE5 --> G5
+    end
+
+    subgraph CLS ["<b>④ CLOSING</b>"]
+        CE6["<b>CE6</b> · evidence<br/>commit + push to the PR branch"]:::step
+        CE7["<b>CE7</b> · writing the CHECK via API<br/><i>ci-status.sh success</i>"]:::step
+        CE8{"<b>CE8</b> · mergeable NOW?<br/><i>the provider decides</i>"}:::gate
+        CE6 --> CE7 --> CE8
+    end
+
+    FAIL["<b>CE-FAIL</b><br/>① evidence commit + push<br/>② RED check<br/>③ notify.py (Slack / Teams)"]:::fail
+    OK(["<b>exit 0</b><br/>merged"]):::out
+    WAIT(["<b>exit 0</b><br/>waiting for approval"]):::out
+    E12(["<b>exit 1</b> failure /<br/><b>exit 2</b> human decision needed"]):::out
+    SKIP(["jump to <b>CE8</b><br/><i>the round has already run</i>"]):::out
+
+    START --> PREP
+    CE9 -- "no" --> REV
+    CE9 -- "yes (re-run)" --> SKIP
+    G3 -- "yes" --> TST
+    G3 -- "no" --> FAIL
+    G4 -- "there is" --> FAIL
+    G5 -- "yes" --> CLS
+    G5 -- "no" --> FAIL
+    CE8 -- "yes" --> OK
+    CE8 -- "no" --> WAIT
+    FAIL --> E12
+```
+
+**The four stages:** **① setup** — it does nothing, it only checks · **② review** — the only agent step · **③ tests** — merging in the main branch, then the post-merge round · **④ closing** — evidence, status check, merge.
+
+**What the diagram states** — these are the points people get wrong:
+
+- **`CE3` is the only agent step** — everything else is deterministic;
+- **`CE-FAIL` always leaves a trace AND notifies** — it does not merely exit;
+- **`CE7` comes AFTER `CE6`** — evidence first, verdict second;
+- **`CE8` does not decide, it asks** — mergeability is stated by the provider;
+- **"waiting for approval" is also `exit 0`** — every machine gate is green, nothing is wrong;
+- **`CE1`/`CE2` do not act, they check** — cloning and installing belong to the pipeline.
+
+**Two details that fit in one box above but deserve their own explanation:**
+
+**`CE5` is three passes, not one** (*cheap → static → expensive*): `run-tests.py --type fast` → `sonar-gate.py` → `run-tests.py --type heavy` → `report-gate-check.py`. Sonar comes before the heavy tests because it runs without a stack, while fixing its findings **changes code** — in the reverse order the price of every static finding would be a discarded containerized round.
+
+**The `CE3-SCOPE` write-scope gate** rules out the case where the agent, running with broad permissions, modifies a source file on the side. Without it the tests would go green on code that **never reaches main** — and nobody would notice, because there is no human in the loop. The mechanism is a **snapshot comparison**, not an absolute allowlist (the installation itself modifies files); the set permitted for the `CE3` step is the review report, the generated cycle status and the questions file. Anything else → `exit 2`, with the file list.
+
+**Idempotent and re-runnable.** If the green check is already out for the current head SHA, the script skips `CE3`–`CE7` and goes straight to `CE8`. If the main branch is already merged in, `CE4` is an empty pass. If `CE4` **brought a new commit**, however, `CE5` **must re-run** — a new merged state needs new evidence.
+
+**What it does NOT do:** it does not fix (there is no self-healing loop in it), it does not resolve merge conflicts, it does not decide on behalf of the policy, it does not open PRs, and it does not run the dev test.
+
+### 3.2 Who does what during setup
+
+The most common misunderstanding is that the script clones and installs. **It does not.** The order is the other way round, and there are two measured reasons for it.
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant PR as PR / event
+    participant PL as Pipeline<br/>(owned by the project)
+    participant IN as install.sh<br/>(alespec clone)
+    participant CI as .ci/ entry point<br/>(owned by the framework)
+    participant SC as platform scripts<br/>(.claude/scripts, …)
+
+    PR->>PL: push to the PR branch
+    PL->>PL: project checkout<br/>(ref = head.ref · fetch-depth 0)
+    PL->>IN: alespec clone (master)
+    PL->>IN: install.sh --force<br/>--sdd-mode centralized --ci-agent …
+    IN->>CI: writes .ci/<br/>(the agent WIRED IN)
+    IN->>SC: writes out the gate scripts
+    PL->>CI: bash .ci/ci-run-review-merge.sh
+    Note over CI: the FRESH copy is already running
+    CI->>SC: run-tests · sonar-gate · report-gate
+    SC-->>CI: exit 0 / 1 / 2
+    CI-->>PL: verdict
+```
+
+**1. Self-overwriting.** If the script ran the installer, that would **overwrite its own file** — the installer writes the target file in place, while bash keeps reading by byte offset, so after a file swapped underneath it, it can jump to the wrong place.
+
+**2. Version drift in the orchestration.** The CI always installs the **fresh** framework, while the running script would be the frozen copy from the last install. In the new order the script and the framework come **from the same fresh clone**.
+
+**The ownership boundary**, which the three lanes of the diagram show:
+
+| what | whose | does the installer overwrite it? |
+|---|---|---|
+| **the pipeline file** (`.github/workflows/`, `azure-pipelines.yml`) | the **project's** — secrets, runner pool, organisational rules | **never** — the installer does not even create it, it only offers a template |
+| **`.ci/`** (`ci-run-skill.sh`, `ci-run-review-merge.sh`, `ci-status.sh`) | the **framework's** | **yes**, on every reinstall — **do not edit it** |
+| **the platform scripts folder** (`.claude/scripts/`, …) | the framework's — the **skills** use these too, on the local route as well | yes |
+
+`.ci/` lives in the **project root**, not under the agent folder, for two reasons: the pipeline file sits at a fixed place and cannot know a platform-dependent path; and its content is **agent-specific**, not platform-specific. The dot prefix says in the name that this is not project source but an installed tool — the project may freely gitignore it: ignored, the installer creates it; committed, the installer overwrites it.
+
+> **The CI agent is decided at build time.** There is **no** `CI agent` field in `conventions.md` — the `--ci-agent` flag of the installer wires the command into the entry points in `.ci/`. The old, run-time solution parsed the markdown prose: after a reformatted section the field came back **silently empty**, and the CI stopped at the most expensive point. What is decided at build time does not stay a field. `CI agent command` remains — as an **override** of the template of the `command` branch.
+
+---
+
+## 4. What has to be set up at the provider
+
+Four things, and the framework can do none of them for you.
+
+**1. Branch policy on the STATUS NAME, not on the run.** This is the most important and the easiest to get wrong. The policy should require that the status named `alespec/review-and-test-runner` be green — **not** that "the workflow runs".
+
+| | typically today | what is needed |
+|---|---|---|
+| **GitHub** | the workflow job itself is the check, on the triggering commit | branch protection on the **`alespec/review-and-test-runner` context name** (Commit Status API) |
+| **Azure DevOps** | a *Build validation* policy | a **Status policy** (the status of an external service), with the `alespec` genre |
+
+This is exactly the mechanism these were invented for: **the external system states the verdict, not the fact that the build ran.** The status name can be identical on both platforms, and that is what goes into the policy.
+
+**Why the built-in check is not enough.** Because at the end of its own run the round **changes the very commit** it would get the check on — it commits the evidence back. On GitHub a push made with the built-in token **does not trigger a workflow** (this is the protection against infinite loops), so the new head commit would never receive a check and the PR would get stuck. On Azure the push would **restart** validation and the round would spin. This is why the job writes the check **explicitly, via API, onto the SHA it created itself**.
+
+**2. A machine identity, without a licence.** The cycle end running on the CI should not commit and check in a developer's name — the auditability of the centralized route is precisely the point.
+
+| | GitHub | Azure DevOps |
+|---|---|---|
+| **solution** | a **GitHub App** (e.g. `alespec`) | the **built-in Build Service identity** (`$(System.AccessToken)`) |
+| appearance | `alespec[bot]` | `<Project> Build Service (<org>)` |
+| **icon** | ✅ the App's uploaded logo | ❌ none |
+| licence | consumes no seat | not a member, so consumes no licence |
+
+The service principal / managed identity route was **deliberately rejected**: Azure DevOps adds these to the organisation with an access level, just like users — which at Basic level **may be a licence item**. The build service, however, is certainly free, because it is not a member but the project's own service identity. On Azure the `<Project> Build Service` principal needs **Contribute** (pushing the evidence) and **Contribute to pull requests** (the status check and the comments).
+
+**3. Concurrency: ONE round at a time.** The concurrency group of the pipeline is **repository-level**, not PR-level. The reason is not port collision but the **meaning** of the post-merge round: if the rounds of two PRs run in parallel, each merges into a main that does not yet contain the other — so **neither piece of evidence describes the state that comes into being after the two merges**. Serialized, the second round brings in the first merge, and the claim stays true. During a 90-minute round the rest of the team's PRs wait; the framework takes that on deliberately, because false evidence is more expensive than waiting. A running round is **never cancelled** (`cancel-in-progress: false`): an interrupted review stays partial.
+
+**4. "Branches up to date".** The round fetches on every run, so the merge is with the fresh main. On top of that the provider's *Require branches to be up to date* policy is **recommended**, because it also makes the lag visible on the PR page.
+
+---
+
+## 5. Secrets
+
+**The secret lives in an environment variable and the script reads it itself — never as a command-line argument.** The agent runs shell commands, and the **text** of the command ends up in the transcript, in `check-log.md` and in the CI log: a webhook URL passed as a command-line argument would leak into three places, and it cannot be pulled back from there. On a CI this is **worse**, not milder: the job log is often readable by anyone in the organisation.
+
+**Only the NAME goes into `conventions.md`, never the VALUE.**
+
+| secret | what it is for | who reads it | the name |
+|---|---|---|---|
+| provider token | git push · writing the status · mergeability + merge | the CI entry point | **fixed**: GitHub `GH_TOKEN` · Azure `SYSTEM_ACCESSTOKEN` |
+| agent API key | the code review | the agent CLI itself | **fixed**: `ANTHROPIC_API_KEY` · `CURSOR_API_KEY` · … |
+| Sonar | the static layer | `sonar-gate.py` | **fixed**: `SONAR_HOST_URL` · `SONAR_PROJECT_KEY` · `SONAR_TOKEN` |
+| notification (Slack / Teams webhook) | the failure branch | `notify.py` | **configurable**: the `Notification secret (env var)` field gives its NAME |
+| test manager token | optional upload | `test-manager.py` | **configurable**: from the `## Test reporting` section |
+
+> **Two different authentications, easy to confuse:** the **git push** goes through the credential helper, the **API call** (status, PR state, merge) through the token. The same token may serve both, but setting them up is a **separate step**.
+
+**Precondition check before the expensive step.** **Before** the agent run the script checks that every required variable is present — not that they are valid, only that they exist — plus, with a write-free `git push --dry-run`, that the push permission really is there. A missing variable → `exit 2`, with a speaking error that prints the **name of the variable**, never its value. If it is the **notification's** secret that is missing, there is nothing to notify with — then a loud job log is the honest answer. **Silently moving on is the worst option:** the developer would believe they would be told if something went wrong.
+
+**The pipeline supplies the analysis, the script measures the gate.** `sonar-gate.py` asks the API for the Quality Gate — it does not run the analysis. In the post-merge round, however, the **merged** state has to be analysed, so the scanner runs **inside** the entry point, after `CE4`: the pipeline passes its command in the `AS_SONAR_SCAN_CMD` variable (the scanner image and the network are the runner's business). If `conventions.md` has a Sonar section, the variable is **mandatory** — without it the round does not even start (`exit 2`).
+
+**Sonar's mode is an explicit field, with no implicit fallback** *(🚧 the field is not wired in yet)*. The `Sonar mode` field of the `## Sonar` section takes three values: `central` (the organisation's central Sonar — the three env vars are mandatory), `container` (an ephemeral server — **under development**), `none` (the layer is skipped, and that shows in the report). There is no "if there is no env var, start a container" branch because a fresh SonarQube has **no history**, while the Quality Gate is largely about **new code**: on an instance without history the "new code" is the **entire** codebase. Same script, same thresholds, **different meaning** — the worst failure mode of the framework: not loudly broken, but quietly measuring something else.
+
+---
+
+## 6. The pipeline templates
+
+> 🚧 **Under development** — the templates will go into `prompts/ci/pipelines/` (`github-actions.yml`, `azure-pipelines.yml`, `README.md`). The installer **does not copy** these into the project: it offers them as templates to be copied by hand, because the pipeline file is **owned by the project**.
+
+The pipeline itself is **short**, because all the orchestration lives in the `.ci/` entry point. It shrinks to four steps:
+
+```
+1. project checkout        (ref = head.ref · fetch-depth 0 · persist-credentials)
+2. alespec clone         (master)
+3. install.sh … --force --sdd-mode centralized --ci-agent …
+4. bash .ci/ci-run-review-merge.sh
+```
+
+Plus a fifth one that **always runs**: an `always()` branch that writes the red check if the main script died (timeout, OOM, losing the runner). Without it, because of the policy bound to the status name, the PR would wait **forever, silently**. This is why writing the status lives in **its own script** (`.ci/ci-status.sh`) — if it lived inside the script that just died, there would be nothing left to write it with. The `--only-if-missing` switch makes sure this branch does not overwrite a green check that is already out.
+
+**The pipeline carries the installer's flags** (`--platform`, `--prompt-lang`, `--project-lang`, `--sdd-mode`, `--ci-agent`), separately at each of the four providers. By the ownership boundary this is fine, and it is **not logic duplication but configuration**; cloning, moreover, is declarative by nature, every CI expresses it natively, and `fetch-depth`/`ref`/`persist-credentials` can **only** be set there.
+
+**The CI always installs the `master` branch of alespec.** There is no version-pinning field in `conventions.md`. The consequence, stated plainly: the CI may run the cycle end with a **newer framework version** than the one the developer used for phases `00`–`08`. The protection is the framework's **backward compatibility**, not a pinning field.
+
+### 6.1 Test management (e.g. TestDino) — in the pipeline, OUTSIDE the cycle
+
+```mermaid
+flowchart LR
+    classDef ci    fill:#f3e8ff,stroke:#8b5cf6,color:#1e293b;
+    classDef ext   fill:#f1f5f9,stroke:#64748b,color:#1e293b,stroke-dasharray: 5 3;
+
+    PR["<b>PR review and merge</b><br/><i>the end of SDD — .ci/ci-run-review-merge.sh</i>"]:::ci
+    subgraph DT[" "]
+        direction TB
+        DEV["<b>dev-test</b><br/><i>project CI/CD</i>"]:::ext
+        TM["<b>test manager</b><br/><i>e.g. TestDino — upload</i>"]:::ext
+        DEV --> TM
+    end
+    LIVE["<b>live deploy</b><br/><i>project CI/CD</i>"]:::ext
+
+    PR --> DT
+    DT --> LIVE
+```
+
+*The purple box is part of the SDD cycle, the dashed ones belong to the project CI/CD: test management receives the dev-test results, outside the cycle.*
+
+Sending test results to an external test management system (**TestDino**, ReportPortal, Qase, or anything else) is the business of the **project's CI**, not of the SDD cycle. This is the same boundary as on the post-merge side: **SDD lasts until the PR is merged** (`L16-D17`), and what is about trends, flaky tests and the cross-cycle picture cannot be kept by git — so it is not cycle evidence either.
+
+- **The evidence of the cycle remains the committed `test-report/<phase>/` set.** An upload — successful or failed — neither replaces nor invalidates it: a SaaS returning 502 cannot turn a green round red.
+- **Its place is in the pipeline**, **after** the `.ci/ci-run-review-merge.sh` call (or in the project's own post-merge job), following the project's own recipe. TestDino streams from the Playwright **reporter chain** — the reporter block goes into the project's `playwright.config.ts`, the token (`TESTDINO_TOKEN`) comes from the pipeline's secret store, **never** from the command line. ⚠ The TestDino reporter package requires **Node ≥ 22.12**: on an older Node it does not even load, and it kills the whole test run.
+- **Measured:** the TestDino integration has been tried end to end with a **live account** (2026-09-22). One lesson that holds for every provider: with a wrong token the runner finishes with `exit 0`, **green**, while nothing was uploaded — an upload only counts as done if the **run URL has appeared**.
+
+> **⚠ Transitional state.** The framework still contains `test-manager.py` and the six test-manager fields of `conventions.md` (`TM1`–`TM10`, **off** by default; out of the box only the `dev-test` phase uploads), and `ci-run-review-merge.sh` calls it in the post-merge round if it is switched on. According to `L16-D17` this is **removed entirely** from the SDD lifecycle; in its place a GitHub-flow **example file** may come, outside the cycle. For a new project, therefore, choose the pipeline-side route above.
+
+---
+
+## 7. Failure handling
+
+Wherever the review, the merging in or the test round fails, **the same thing happens, in this order**:
+
+1. **committing and pushing the evidence** to the source branch — the report of the failed round is the more important one, and it has to land on the cycle's branch;
+2. a **red check** on the fresh head SHA;
+3. a **notification** through `notify.py` (Slack / Teams / a custom command, according to `conventions.md`);
+4. exiting with `1` (failure) or `2` (a human decision is needed).
+
+**A question means STOP.** If the skill wanted to ask something, the question goes into the `*-questions.md` file of the cycle folder, the notification goes out, and the adapter returns `exit 2`. The PR stays open and the developer continues on their own machine. **An invented answer goes unnoticed in a machine run** — there is no human in the loop to notice it.
+
+**On a merge conflict the framework does not guess:** `exit 2` and a question. This rule is not CI-specific, it is merely most important here.
+
+**The notification is the ONLY feedback on the centralized route** when there is no human in front of the screen. If it fails silently, **nobody knows** about the failed cycle. This is why a missing env var is a speaking error rather than a silent skip, and why `00-init-project` tries the channel out when the project starts.
+
+**`auto-fix-loop` is not ready yet.** The `Failure handling` field offers the value, but its mechanism does not exist — so choosing it is a **loud error**: `00` stops, and the scripts defensively exit with `2` if they nevertheless find this value in a hand-edited `conventions.md`. What will come: a CI-side fixing loop with the unchanged stopping limits of `07`. What exists today: the `notify` branch, where a **human** starts the fix.
+
+---
+
+## 8. Limits and measured facts
+
+**Antigravity cannot be the CI agent.** Its CLI (1.107.0) has no headless mode. The installer therefore **rejects** the value `--ci-agent antigravity` with a speaking error. This does not affect local, interactive use. The measured details: [Agent-specific integration](platform-integration.md).
+
+**Azure DevOps is `under development`.** What **will be** ready: the pipeline template, the status writing and the plan for the mergeability question, the recipe for the machine identity. What is **not**: opening the PR in `09a` and merging in `09c` — that is, on the Azure branch the chain **stalls at `09a`**. This is why we do not simply write "CI/CD ready: GitHub and Azure DevOps": the reader would take it to mean that their Azure project runs through, and it would stop at the worst possible place — after they had already completed phases `00`–`08`.
+
+**The agent's exit code is NOT a verdict.** Measured on 2026-09-22: `cursor-agent` **exits with `0` even after an authentication failure** ("Authentication required…"). This is why the verdict of the phase comes from the **deterministic gates**, not from the agent. It is what makes the four platforms acceptable: an obsolete switch then causes a **loud** failure rather than a quietly wrong result.
+
+**GitHub keeps at most one run pending per concurrency group.** If a third one arrives, it **drops** the one that was pending — so with three simultaneous PRs the middle round may be skipped. It is not dangerous (without the required check the PR stays blocked, and the pending expectation is visible on the PR page), but it **needs a re-run**. On Azure DevOps the pipeline queue is natively FIFO.
+
+**A race between the check and a new push.** If the developer pushes between the evidence commit and writing the check, the check lands on the earlier SHA while the head is the new one. **This is correct** — new code needs a new review — and it heals itself, because the new push starts a new run. One does need to know, though, that for one round the PR stands with a "missing check".
+
+**The post-merge round runs on every push**, not only at the end — containerized environment, `compose`, slow. This is deliberate: **new code needs new evidence**. The `Skip post-merge tests if master unchanged` field only helps partially, because here it is the **branch** that changes, not main.
+
+**Accepted duplication.** The CI entry point re-implements the **step order** of the `09c-merge` skill. The individual steps are not duplicated (each calls the same existing script), but the **order and the failure handling are**: if the prose of the skill changes, the script has to be changed too, and vice versa. This is a deliberate, temporary price; the final resolution would be the "thin skill on a thick orchestrator script" rearrangement.
+
+---
+
+## 9. Troubleshooting
+
+| symptom | likely cause | what to look at |
+|---|---|---|
+| the PR sits at "Expected — Waiting for status to be reported" | the check was not written: the job died, or the `always()` branch is missing from the pipeline | the end of the job log; is there a `ci-status.sh` call on the `always()` branch |
+| the round is green but the PR is not mergeable | the branch policy waits for a check under a **different name** than the one the job writes | is the status name in the policy exactly `alespec/review-and-test-runner` |
+| `exit 2` right at the start, with a variable name | a missing secret or a missing push permission | the **variable name** printed by the precondition check; the Contribute permission of the machine identity |
+| "the CI agent is NOT wired into this script" | `.ci/` does not come from the installer (a hand-copied or stale copy) | re-run the installer with `--sdd-mode centralized --ci-agent <name>` |
+| the scripts folder is not found | the framework is not installed into this checkout, or the layout is unusual | did step 3 of the pipeline run; override: `AS_SCRIPTS_DIR` |
+| `00` stops: `centralized` but no `.ci/` | the project's `conventions.md` says centralized while the installation was isolated | re-run the installer with the centralized flags |
+| Sonar is "green", but suspiciously so | an ephemeral Sonar instance without history — the "new code" is the whole codebase | is the value of the `Sonar mode` field `central` |
+| cycle resolution returns `exit 2` | the diff of the PR touches no `specs/cycle-*/` path — this is not an SDD cycle's PR | a manual hotfix or a change made outside SDD; the preflight of the next cycle warns about it too |
+
+**The first question is always the same:** *which gate did the verdict come from?* The job log prints the exit code of the gate scripts, and the evidence is there in the cycle's `test-report/` folder, committed to the PR branch — on success and on failure alike. If something is "green but does not add up", look at the evidence, not at the job status.
+
+---
+
+**Related pages:** [The full alespec flow (00–09)](full-flow.md) · [Quality gates, decision log and review](quality-gates.md) · [The self-healing loops](self-healing-loops.md) · [conventions.md — Project conventions](conventions.md) · [Installation](installation.md) · [Agent-specific integration](platform-integration.md)

@@ -1,0 +1,25 @@
+# Page index — Ale-spec documentation
+
+← [Back to the main page](../../README.md)
+
+The reference documentation of the framework, one topic per page. The Hungarian
+tree lives under [`docs/hu/`](../hu/README.md) with the same file names.
+
+| page | what it answers |
+|---|---|
+| [The Ale-spec SDLC](alespec-sdlc.md) | How development actually runs: cycles and versions, roll-forward and in-app versioning, the bugfix route, and where the framework ends. |
+| [Full cycle vs quick flow](routes.md) | Which route fits the task — the decision table, and the `/as-brainstorm` antechamber before either one. |
+| [Installation](installation.md) | The full install: the steps, the five supported platforms, the two language axes, and what lands in the project. |
+| [Quick start](quick-start.md) | The operating principle in brief and the first cycle end to end, with the slash commands. |
+| [CICD in ale-spec](centralized-ci.md) | The machine round after the PR is submitted: the chain, the `.ci/` entry points, the provider setup, the secrets and troubleshooting. |
+| [The full alespec flow (00–09)](full-flow.md) | The many-phase route: the high-level diagram, the test points, and an example prompt flow through one cycle. |
+| [Automatic selection of models and effort levels](model-selection.md) | Which step runs on which model at which effort, and how `models.json` controls it. |
+| [The self-healing loops](self-healing-loops.md) | The `05-analyze` and `07-validate` loops in detail, plus the conventions they share. |
+| [Simplified (lightweight) flow](lightweight-flow.md) | The three-phase route: flowchart, loop breakers, optional agents, starter prompt. |
+| [Skills, agents and the frontmatter schema](skills-and-agents.md) | The skill index, the agent index, and the frontmatter every prompt file carries. |
+| [conventions.md — Project conventions](conventions.md) | The project conventions file, the branching strategy, worktrees, and the phase-closing commit. |
+| [The artifact files of a cycle](cycle-artifacts.md) | What a cycle leaves behind, the handover between phases, question handling, and the `Done` status lifecycle. |
+| [docs-generated/ — living documentation](living-docs.md) | The living system documentation, the test conventions, the PDF export, and out-of-cycle test runs. |
+| [Quality gates, decision log and review](quality-gates.md) | The Sonar check, the decision log, the validation report, and the reviewer agent. |
+| [Agent-specific integration](platform-integration.md) | The platform limits: running commands in subagents, Antigravity CLI, Codex CLI. |
+| [The detailed process diagram](process-diagram.md) | The full process diagram of phases 00–09 in one picture. |

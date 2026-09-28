@@ -1,0 +1,312 @@
+# Ale-spec — directory structure reference
+
+This document describes **what every folder and file is for** — both in this repository and in a target project after installation. It is the detailed companion of the framework documentation: the landing page [`README.md`](README.md) (Hungarian: [`README-HU.md`](README-HU.md)) and the topic pages under [`docs/en/`](docs/en/README.md) (Hungarian: [`docs/hu/`](docs/hu/README.md)).
+
+There are **two distinct trees** to keep apart:
+
+| Tree | What it is | Who maintains it |
+|---|---|---|
+| **This repository** (`alespec/`) | The **source of truth** of the framework: the prompts, the shared blocks, the language content and the gate scripts. No project ever runs from here directly. | The framework maintainer, by hand |
+| **The target project** | What `install.sh` copies in (platform folders + scripts) **plus** everything the flow produces during work (`specs/`, `docs-generated/`, reports). | The installer + the phases 00–09 |
+
+---
+
+## 1. This repository — the framework source
+
+The framework consists of a single folder, `prompts/`, plus the installer in the root. Everything under `prompts/` exists in **two prompt-language trees** (`-hu` / `-en`) with identical file names and identical structure; the tables below name the `-hu` variant, but every row has an `-en` pair.
+
+### 1.1 The repository root
+
+| Path | What it is for |
+|---|---|
+| `README.md` | The **landing page** in **English**: what the framework is, what makes it different, the process diagram, the three verification points, the installation quickstart, the command table and the table of contents pointing into `docs/en/`. It states; it does not expand — the details live on the topic pages. Hard limit: **400 lines** (`docs-tree-check.py`, `DG5`). |
+| `README-HU.md` | The same landing page in **Hungarian**, with the same section structure. The two files are kept in sync by hand; a structural change belongs in both, and `docs-tree-check.py` measures the heading and diagram parity of the pair. |
+| `ale-spec-directory-structure.md` | This file — the detailed folder/file reference. |
+| `install.sh` / `install.ps1` | The installer entry points (Linux/macOS and Windows PowerShell). They collect the target folder, the platform, the two languages and the mode of the cycle end interactively, or accept them as flags (`--platform`, `--prompt-lang`, `--project-lang`, `--path`, `--force`, `--sdd-mode`, `--ci-agent`, `--ci-agent-command`), then hand the work to `prompts/scripts/install-helper.py`. With `--sdd-mode centralized` the installer also writes the `.ci/` folder into the project root, with the chosen CI agent **wired in** (`L15-D9`). |
+| `history` | Machine-specific installer memory (`LAST_PROJECT_PATH`, `LAST_PLATFORM`, `LAST_INSTALL`) so that a reinstall can offer the previous target. Excluded by `.gitignore`. |
+| `docs/` | The hand-written documentation of the framework, in four folders. `en/` + `hu/` — the **topic pages** the landing page links to: 14 pages per branch with **identical file names** (the content is in the language of the branch), plus a `README.md` page index in each. `assets/` — the illustrations the pages reference (e.g. `worktree-vscode-source-control.png`). `talks/` — presentation material, not part of the documentation tree. Nothing here is generated, and none of it is installed into a target project. The parity of the two language branches and the resolution of every relative link is guarded by `prompts/scripts/docs-tree-check.py` (`DG1`–`DG6`). |
+| `fixtures/` | Development-time test beds that are **not part of the framework** and are never installed. Today: `testdino-smoke/` — the minimal Playwright project the test-manager adapter (`TM1`–`TM10` of `prompts/improve-list13.md`) is measured and developed against. Contains no credentials; `node_modules/` and the generated reports are gitignored. |
+| `prompts/` | Everything the framework consists of — see below. |
+
+### 1.2 `prompts/skills-<lang>/` — the phase skills
+
+A **skill is a recipe**: a static methodology that the **main agent** runs. The folder name carries the **prompt language** (`skills-hu/` ↔ `skills-en/`); the two trees are fully symmetrical, with identical file names and identical structure.
+
+| File | What it is for |
+|---|---|
+| `00-init-project.md` | Project initialisation: it interviews the user about the conventions (tech stack, ports, test tooling, report table, merge strategy, Sonar) and writes `conventions.md`. Runs once per project, on its own `feature/init-project` branch. |
+| `01-add-cycles.md` | Cycle management: it creates/maintains `specs/roadmap.md`, allocates the next cycle number (by scanning branches, BQ2), creates the cycle folder and the cycle branch. This is where the parallel-worktree offer (PW3) lives. |
+| `02-write-spec.md` | Writes `spec.md`: business behaviour, requirements, test specification, Definition of Done with `DoD-NN` identifiers. It filters environment coordinates out of the spec (KX) and hands them on instead of deleting them. |
+| `03a-write-code-plan.md` | Writes the **code half** of `plan.md`: the self-contained technical execution plan — environment coordinates (KO1), the target environment (EV1), the planned changes with a purpose (WY1), the configuration lifecycle (KF1), the schema artifacts and the reverse coverage (SC1). It closes with `analyze-gate-check.py --plan-code-only` and the `Ready for test planning` status. |
+| `03b-write-test-plan.md` | Writes the **test half** of the same `plan.md`: the `TS-NN` test scenarios (TS1–TS8, with the `.http` form), the machine-readable run table (TP4/PH1), the E2E infrastructure (TP3), the regression impact and the test specification (TI1, the `TA1` data sheets, spec coverage TS7). Its entry gate runs `--plan-code-only` itself (D5); it closes with the full `--plan-only` gate. The longest skill in the framework. |
+| `04-write-tasks.md` | Writes `tasks.md`: the checkboxed task list with `[RED]`/`[GREEN]`/`[CHECK]`/`[OPS]` markers, and the plan links (`[P-…]`, PID1). |
+| `05-analyze.md` | Cross-phase consistency check and the self-healing loop that follows it. A read-only orchestrator: it runs the mechanical gate, starts four parallel diagnostician rounds, conducts the triage, and drives the fixer subagents. |
+| `06-implement.md` | Implementation: it works through the task list **in a single run** (IM1), ticks the tasks, writes `check-log.md`, and commits per task. Its **Fix mode** section is the delegation target of `implement-fixer`/`review-fixer`. |
+| `07-validate.md` | Validation + code review in one loop: fast tests → the static layer (Sonar + reviewer) → heavy tests → the DoD/gates. The most script-driven phase (VD11/b). |
+| `08-doc-sync.md` | Keeps `docs-generated/` and `specs/test-conventions.md` up to date: plan → mechanical execution → an objective gate. Not a self-healing subagent loop. |
+| `09-review-and-merge.md` | **The PR-less path (09).** Brings `main` into the cycle branch, runs the `VP2` post-merge round (tests + Sonar + the report gate, into `test-report/post-merge/`), and only then merges — with mandatory manual confirmation (RD8). The cycle branch is deleted **behind** the verification (L13-D7). With `PR submission: yes` it stops with an error. |
+| `09a-create-pr.md` | **The PR path, step 1 (09a).** Pushes the cycle branch and opens the PR according to the merge strategy of `conventions.md`; the PR description is `code-review.md`. It does not merge, and it does not close the roadmap (`⏳ waiting for verification`). |
+| `09b-review.md` | **Step 2 (09b).** Runs the `reviewer` subagent on the **diff of the PR** — in centralized SDD as a machine run on the CI — and writes into `test-report/ci-code-review.md`. It never overwrites the local `code-review.md` of `07`. |
+| `09c-merge.md` | **Step 3 (09c).** Checks the state of the PR (approved — this takes over the role of RD8) and **both** review reports, runs the `VP2` round on the cycle branch, and gets the code onto the main branch only after a green result. |
+| `09d-dev-test.md` | *(Optional, centralized only — 09d.)* Deploys into a fully integrated test environment with the `Dev deployment command`, runs real e2e tests (`VP3`) into `test-report/dev-test/`, and — as the last enabled verification — closes the cycle. |
+| `brainstorm.md` | *(Not a phase.)* Exploratory ideation **before** the flow, with a persistent working file in `.as-brainstorm/`. It writes nothing outside that folder (BS1). |
+| `quick-flow.md` | *(A separate route.)* The simplified three-phase flow (`spec-plan.md` → `tasks.md` → implementation) for small tasks, in a cycle folder named `specs/cycle-NN_quick-flow_<cycle-name>/` (QF22); the spec and the plan are merged into one artifact, which is what the file name says (QF21). Both artifacts carry a status field, and the shared `path-format` / `dereferencing` / `conventions-change` blocks are inlined into it (`artifact-voice` is not — see 7/q of the meta-prompt). |
+| `cycle-status.md` | *(Helper command.)* Reports the status of the cycles; it runs `cycle-status.py`. |
+| `export-doc.md` | *(Helper command.)* Versioned PDF export from the markdown docs; it runs `export-doc.py`. |
+| `manual-test-plan.md` | *(Helper command.)* Assembles the manual test plan (`manual-test-plan.md`) for a human to walk the cycle through. Zero feedback into the flow (MT4). |
+| `run-tests.md` | *(Helper command.)* Runs tests **outside a cycle**, per category, from the project-level run table of `conventions.md` (KT1/KT4); it runs `run-tests.py --table-source conventions` and writes into the gitignored `test-runs/` tree. Its result is **never cycle evidence** (D8). |
+
+### 1.3 `prompts/agents-<lang>/` — the specialist agents
+
+An **agent is a specialist executor**: a dedicated system prompt that a skill starts **as a Task tool subagent**, so that the reading it does never lands in the main context.
+
+| File | What it is for | Read-only |
+|---|---|---|
+| `analyzer.md` | Cross-phase **semantic** consistency diagnosis (categories 1–5) in phase 05, in three parallel rounds with a scope parameter. The only agent on the most expensive model tier. | yes |
+| `analyzer-exec.md` | **Executability** diagnosis (category 6) from the plan + tasks + the gate's inventory, in parallel with the `analyzer`. | yes |
+| `reviewer.md` | Code review on the cycle diff as step 2 of the 07 round → `code-review.md` with `MF-NN` / `S-NN` identifiers. | yes |
+| `researcher.md` | Codebase and document research (Mode A for 03, Mode B for 00/01/02/06 and the brainstorm). The cheapest tier; its contract is "a summary, never raw file content". | yes |
+| `test-runner.md` | The mechanical execution of tests/Sonar/E2E in 07 — a factual summary, no PASS/FAIL decision. The fallback when `plan.md` has no machine-readable run table. | no |
+| `doc-sync-planner.md` | The read-only planner of phase 08: a per-file tickable plan **plus** the finished replacement texts (a surgical patch). | yes |
+| `spec-fixer.md` · `plan-fixer.md` · `tasks-fixer.md` | The fix-mode entry points of the 05 loop for phases 02/03/04. Thin wrappers: the fix-mode section and the phase's quality gate are inlined into them at build time (D13), so they never read a phase skill. | no |
+| `implement-fixer.md` | The fix-mode entry point of the 07 loop for test/Sonar/DoD failures (`## Validation fixes`). | no |
+| `review-fixer.md` | The fix-mode entry point of the 07 loop for review findings (`## Review fixes`). | no |
+| `gemini-agent/<name>/agent.json` | Antigravity-specific mirrors of the agent prompts, one subfolder per agent. Kept in sync by `sync-gemini-agents.py`; **never edit them by hand**. | — |
+
+### 1.4 `prompts/shared-<lang>/` — shared text blocks
+
+These are **not** skills or agents: they are blocks that a skill (or an agent prompt) references with a `<!-- INCLUDE:shared/<file> -->` marker, and that the installer **inlines at build time**. This is what makes an installed SKILL complete on its own while the rule lives in exactly one place.
+
+| File | What it defines | Who includes it |
+|---|---|---|
+| `context-check.md` | The phase-opening context check (is the context fresh, has `/clear` been run). | every phase skill |
+| `python-cmd.md` | The platform-dependent Python invocation (`python3` / `python` / `py -3`). | every skill that calls a script |
+| `git-preflight.md` | The no-VCS gate, the working-tree check, the fresh/clean `main` requirement and resume detection. | `00`, `01` |
+| `parallel-cycles.md` | Parallel cycles: the 01–05 design window in a worktree (PW1–PW5) and the gate before 06. | `01`, `06` |
+| `input-from-prev.md` | The handover mechanism between phases (IP1) and the item format. | `01`, `02`, `03`, `04`, `07` |
+| `plan-self-contained.md` | The most important rule of phase 03: `plan.md` is self-contained — the consumer table and the self-test. | `03a`, `03b` |
+| `dereferencing.md` | The abstraction level of the input is not the abstraction level of the plan — a reference has to be resolved from the source. | `03a`, `03b`, `plan-fixer` |
+| `spec-artifact-transfer.md` | KX3: an elaborated spec artifact is lifted over verbatim, without truncation. | `03a`, `03b`, `plan-fixer` |
+| `plan-section-ids.md` | PID1: the stable `[P-…]` section identifiers `tasks.md` refers to, and who issues them (03a/03b). | `03a`, `03b` |
+| `conventions-change.md` | GC1: when and how a cycle may modify `conventions.md`, and which gate reads which section. | `03` + its quality gate |
+| `path-format.md` | RP1: a code reference is relative to the repo root, a document link to the file's own directory. | the quality gate of `02`/`03`/`04` |
+| `artifact-voice.md` | AV1: skill text must not bleed into `spec.md`/`plan.md`/`tasks.md`. | `02`, `03`, `04` |
+| `phase-commit.md` | PC1: the phase-closing commit procedure and the phase boundary (PE1). | `02`, `03`, `04`, `05`, `07` |
+| `test-scenario-design.md` | TD0–TD7: the **generating** recipe for test scenarios — the dimension inventory, the observation quartet, countability, the negative control, a calibration sample and a self-check. | `03` + `plan-fixer` |
+| `review-checklist.md` | The review criteria of the code review (including the decidable `TB1` question about an empty test body) and the `<status:must_fix>` vs `<status:suggestion>` dividing line. | the `reviewer` agent **and** the reviewer-fallback block of `07` (RV-FB1) |
+| `quality-check-{spec,tasks}.md` · `quality-check-plan-{code,test}.md` | The quality gate of phase 02/03/04, run before the closing. The gate of 03 is **split** (D7): `03a` includes `-code`, `03b` includes `-test`, and the `plan-fixer` includes **both**. | the skill **and** its fixer agent (D13) |
+| `fix-mode-{spec,plan,tasks}.md` | The Fix-mode (analyze-loop entry point) section of phase 02/03/04. | the skill **and** its fixer agent (D13) |
+| `questions-tasks.md` | The question-register order of phase 04 (`tasks-questions.md`). | `04` + `tasks-fixer` |
+
+### 1.5 `prompts/lang/` — the project-language content
+
+This is the **only** place where the two language axes meet. The **prompt language** decides which `-<lang>` tree is installed; the **project language** decides which slice of this folder is baked in. Both are decided at install time and wired in (no language field remains in the project).
+
+| Path | What it is for |
+|---|---|
+| `status-keys.json` | The dictionary of the project-language **section names, field names and status values**, with an `hu` and an `en` slice. The `<sec:…>` / `<field:…>` / `<status:…>` tokens of the prompts are resolved from it at build time. **A new section name goes into this JSON first, and only then becomes a token.** |
+| `hu/` · `en/` | The project-language blocks: user-facing sentences and artifact templates, in `<!-- ANCHOR:<anchor> -->` sections, referenced from a prompt by `<!-- INCLUDE:lang/<file>.md#<anchor> -->`. Identical file names and identical anchors in both. |
+| `<lang>/descriptions.json` | The skill/agent descriptors (the text shown by the slash-command list). |
+
+### 1.6 `prompts/scripts/` — automation and the deterministic gates
+
+The installer copies **every `*.py` and `*.sh`** into the target project's platform scripts folder, except the maintainer tools marked below (`install-helper.py`, `sync-gemini-agents.py`, `lang-parity-check.py`, `docs-tree-check.py`, `acceptance-check.sh`, and the deprecated `init-project.sh`). The point of these scripts is that a machine-decidable question is answered by a script and not by an LLM: it is cheaper, it produces no false alarm, and its result is an exit code rather than an opinion.
+
+| Script | Phase | What it decides / does | Copied into the project |
+|---|---|---|---|
+| `install-helper.py` | — | The engine of the installer: model + effort assignment, file copying, `INCLUDE` inlining (BD14), token resolution, resolving `<platform-scripts-folder>` (BD15). | **no** |
+| `sync-gemini-agents.py` | — | Keeps the `Instructions` section of `gemini-agent/*/agent.json` in sync with the `agents/*.md` prompt (`--check` for a gate run). | **no** |
+| `lang-parity-check.py` | — | The parity gate of the two prompt trees: file list, INCLUDE markers, frontmatter, rule IDs, heading structure, code blocks, imperative count, language tokens. `--strict` for closing a PR. | **no** |
+| `docs-tree-check.py` | — | The gate of the framework's own `docs/` tree: file-set and section parity between `docs/en` and `docs/hu`, resolution of every relative link and heading anchor, set equality of the page indexes with the actual pages, the **400-line hard limit** of the landing pages plus the ban on the generated `<!-- TOC -->` marker, and mermaid-diagram parity (`DG1`–`DG6`). | **no** |
+| `lang_keys.py` | — | The shared language-key loader **imported by every gate script**: it resolves the section names, field names and status values from the `lang-keys.json` written next to the scripts by the installer (or, when run inside this repo, from the `hu` slice of `prompts/lang/status-keys.json`). This is why the gates match on the language of the project rather than on hardcoded text. Not a standalone command. | yes |
+| `analyze-gate-check.py` | 05 (+ 03/04) | The mechanical gate: plan↔task references, markers, `DoD-NN`, mandatory tables, executed artifacts, plan anchors, artifact voice, the coverage chain, `TS1–TS8`, `TA1` (test artifact data sheet), `WY1` (the purpose of a planned change), `PH1` (run phase), `TP4/b` (the run table follows the framework's column schema — `run-tests.py` reads with fixed column positions), `TT1` (test coverage in tasks.md), `TI1`/`TI2`/`TX1` (the shared `TS-NN`/`TC-NN` test namespace, one test per `[CHECK]`), `T6` (colliding `[CHECK]` outputs), `GA1` (gate stamp), `EV1–EV5`, `EV8`/`EV9`/`EV10` (the `[local]`/`[remote]` scope label on the `TS-NN` header, remote coverage in a non-local cycle, and label ↔ machine table consistency). It also **generates** the two report tables, the `## Inventory` for the analyzer-exec, and the `--emit-slices` slices for the semantic rounds. | yes |
+| `run-tests.py` | 07 | Runs the tests from the machine-readable table of `plan.md`, so the raw test log never enters the LLM context. `--append` (`L15-D20`) adds a run to the existing `results.json` of the round instead of overwriting it (the earliest `started_at` is kept; a different `cycle`/`table_source` → `exit 2`) — this is how the post-merge round's fast and heavy passes give one piece of evidence. It stops **before** the run on a wrong path base (`exit 3`) or a wrong test target (`exit 4`), and flags as a suggestion (`EV7`) an env variable set in a non-local category's command whose name does not appear in the test code being run. It recognises the table header structurally, so an English-language table is parsed correctly too. | yes |
+| `round-log.py` | 07 | Opens/fills/closes the `## Round N` blocks of `validation-report.md` and creates the `round-NN/` folder with a matching number. | yes |
+| `failure-counter.py` | 07 | The run log of the loop and the three stopping limits (3 consecutive / 5 total per item, 5 consecutive FAIL runs) — it stops with `exit 3`. | yes |
+| `dod-check.py` | 07 | Joins the DoD points with the round's JUnit results through the `· _evidence:_` fields (DI1/DI2). A test case has **three** states: a `<skipped>` case is not a `PASS` but `?` — a silently skipped test is not evidence (`SK1`). | yes |
+| `contract-guard.py` | 07 | The VD3a contract-integrity gate: protected paths + cheating patterns in the diff. | yes |
+| `sonar-gate.py` | 07 | Reads the Sonar Quality Gate from the Web API; a separate exit code for "failed on a threshold without a blocking finding" (QG1). | yes |
+| `validate-gate-check.py` | 07 | The collective gate: statuses, open tasks/DoD ticks, IP1 items, open Must Fix findings, round block ↔ folder match, round coverage (`RUN1`: every `validate`-phase category of the plan's machine table appears in the round's `results.json`; a missing `results.json` means the round was not driven from the table), skip evidence (`SK1`: a `skipped` case that the plan marks as `TC-NN` evidence), and the scope of the REST log (`RL1`: does a `rest-logs/remote/<test>/` log really contain a non-local address — a declared port-forward address is exempt; `RL2`: the label ↔ evidence join — every `[remote]` scenario has a log in the round). | yes |
+| `test-substance-check.py` | 06/07 | `TB1`: no vacuous body (`assert True`, `pass`, a body without an assertion) in the test files listed in the `TA1` data sheets of the plan; `TB2`: the test selector of a `[CHECK]` command actually exists in the test file. | yes |
+| `report-gate-check.py` | 06/07 | The TR3 gate: are the reports required by `conventions.md` present in the phase folder; plus the report-phase query (`--phases`, TR6) and the `test-report/` layout guard (TR5/c). | yes |
+| `ds22-gate-check.py` | 08 | The DS22 Layer 1 core gate: no discontinued/renamed identifier in the docs, folder-index set equality, coverage-marker bump. | yes |
+| `tc8-gate-check.py` | 08 | The TC8 gate on `specs/test-conventions.md`: path existence, dangling reference, secret check, `Last run` marker. Returns `0` with "skipped" if the file does not exist. | yes |
+| `manual-test-gate-check.py` | — | The gate of `as-manual-test-plan` (MG1–MG10): header status, mandatory sections, test group completeness, bidirectional DoD coverage, `curl` ↔ ```http symmetry, `TG-NN` identifiers. | yes |
+| `worktree-setup.py` | — | PW4: copies the missing agentic tool folders into a worktree opened for a parallel cycle. It never overwrites an existing file and never copies a git-tracked one. | yes |
+| `cycle-status.py` | — / every phase | The runner of the `as-cycle-status` skill (interactive TUI or direct output), **and the generator of `cycle-status.md`** (`--write`, L13-D9/L13-D15): it renders from the evidence what has run and what is left, reading the `## Review and merge` section of `conventions.md` for the enabled verification points (`VP2`/`VP3`). The file is a rendering, never a source — no gate reads it —, and the shared phase-closing commit procedure regenerates it. | yes |
+| `notify.py` | 09b–09d | The standardized notification of failures (CS6/L13-D11): `--channel slack\|teams\|command\|none`. **The secret lives in an environment variable and the script reads it itself** — never as a command-line argument, because the text of the command ends up in the transcript, in `check-log.md` and in the CI log. A missing env var is a speaking error (`exit 2`): a silent notifier is worse than none. | yes |
+| `test-manager.py` | every phase (optional) | The test manager integration with a fixed contract (`TM6`): `--mode preflight\|publish\|selftest`, four adapters (`testdino` `reporter` shape · `reportportal` · `qase` `import` shape · `command`), `TEST_MANAGER_RUN_URL=` on the last stdout line, exit `0`/`2`/`3`/`4`. **The upload is never evidence** (TM7), and by default only the `dev-test` phase uploads (TM4). Development bed: `fixtures/testdino-smoke/`. ⚠ Only the `testdino` branch was measured live (2026-09-22); `reportportal` and `qase` are **under development** — the code keeps the contract but has never run against a real provider (no account), so until they are validated the `command` branch is the honest choice. The script says so in every mode. | yes |
+| `export-doc.py` | — | The runner of the `as-export-doc` skill: pandoc + `mermaid-filter` + xelatex → a versioned PDF. | yes |
+
+### 1.6.a `prompts/ci/` — the CI entry points of the centralized path
+
+A **separate file class** (`CE13`), and deliberately not part of the `prompts/scripts/` sweep. These scripts are called by the **pipeline**, from a fixed place — and a pipeline file cannot know a platform-dependent path (`.claude/` · `.cursor/` · `.agents/` · `.codex/` · `.github/`). Their content is **agent-specific** rather than platform-specific: the command of the CI agent chosen at install time is **wired into them** (`L15-D9`), so there is nothing to resolve at run time.
+
+They are installed into the **`.ci/` folder in the project root**, and only with `--sdd-mode centralized` — in an isolated project the folder is not created at all, and that absence is information: `00-init-project` cross-checks it against the `SDD mode` field of `conventions.md`.
+
+| Path | What it is for | Installed |
+|---|---|---|
+| `ci-run-skill.sh` | The adapter of the centralized path (L13-D12/L13-D13): `.ci/ci-run-skill.sh <skill> [<cycle-path>]` → `exit 0` green / `1` failure / `2` a human decision is needed. One script, four agent branches (Claude Code · Cursor · Copilot) + a `command` escape hatch, **wired in by the installer**. **The verdict comes from the deterministic gates, not from the agent** (measured: `cursor-agent` exits with `0` even after an authentication failure). Without a cycle path it **resolves the cycle from the PR diff** (`--resolve-cycle`, `L15-D1`: `origin/<base>...HEAD` → exactly one `specs/cycle-*/` folder, otherwise `exit 2`; one PR = one cycle). It finds the platform scripts folder itself, by probing the five known locations (`AS_SCRIPTS_DIR` remains as an override). **🔴 Measured on 2026-09-22: the Antigravity CLI (1.107.0) has no headless mode** — on a CI the `command` branch is the honest answer, and the installer rejects `antigravity` outright. `--selftest` is run by `00-init-project` so that an obsolete switch surfaces when the project starts, not on a live PR. | → `<project>/.ci/` |
+| `ci-run-review-merge.sh` | The **single entry point of the PR round** (`CE0`–`CE15`): `.ci/ci-run-review-merge.sh [--cycle <path>] [--dry-run]` → `exit 0` merged or waiting for approval / `1` failure / `2` a human decision is needed. It takes over the pipeline's checkout (`CE1`), checks the installation (`CE2`) and every prerequisite before the expensive step (`CE-PRE`: env vars by NAME, a push dry-run, a notification dry-run), then runs the code review through `ci-run-skill.sh as-review` with a time limit and a **write-scope gate** (`CE3-SCOPE`, `L15-D15`), merges the main branch in (`CE4`), runs the post-merge round **fast → Sonar → heavy → report gate** (`CE5`, `L15-D20`), pushes the evidence (`CE6`), puts up the status check (`CE7`) and asks the provider whether the PR can be merged (`CE8`, `L15-D3`). Any failure: evidence commit + push → red status → notification (`CE-FAIL`). Re-runnable: a green status on the head SHA jumps straight to `CE8` (`CE9`). `auto-fix-loop` → `exit 2` (`L15-D12`). **Merging is implemented for GitHub; Azure DevOps stops at `CE8` with `exit 2`** (`L15-D11`). | → `<project>/.ci/` |
+| `ci-status.sh` | The **machine status check** `alespec/review-and-test-runner` (`L15-D5`–`L15-D7`, `L15-D21`): `.ci/ci-status.sh <success\|failure\|pending> [--url] [--sha] [--only-if-missing]` · `--query`. GitHub Commit Status API through `gh`; Azure DevOps PR Status API with the PR `{id}` (**under development**, not run against a real organisation). A **separate script** so that the pipeline's `always()` branch can put up the red status even when the main script died; `--only-if-missing` never overwrites a final status already in place. By default it writes onto the **remote tip** of the source branch, not the local `HEAD`. | → `<project>/.ci/` |
+
+> **`.ci/` is owned by the framework.** A reinstall **overwrites** it, so the CI team of the project must not edit it. What belongs to the project — secrets, runner pool, organisational rules — lives in the **pipeline file** (`.github/workflows/`, `azure-pipelines.yml`), which the installer **does not create and never overwrites**. The name is dot-prefixed on purpose: every tool folder of the framework is (`.claude` · `.agents` · `.codex` · `.cursor` · `.github` · `.gemini`), the `AGENT_PATHS` list of `worktree-setup.py` handles exactly that set, and the name itself says that this is not project source but an installed tool — so the project may gitignore it.
+
+### 1.7 The remaining files under `prompts/`
+
+| Path | What it is for |
+|---|---|
+| `models.json` | The model + effort configuration per platform: the three tiers (`deep_reasoning_agent` / `default` / `research_agent`) as `{model, effort}`, plus the agents that differ from the default as rows named after themselves. The installer bakes the values into the agent files. |
+| `meta-improve-prompts.md` | The meta template for prompt development: it describes the workflow, the design principles and the mandatory manual gates for a session whose job is to improve the prompts. |
+| `improve-list*.md` | The historical prompt-development lists (what was changed and why). Reference material, not run by anything. |
+
+---
+
+## 2. A target project after installation
+
+Nothing from this repository runs in place. `install.sh` writes the prompts, the agents and the scripts into the target project in the native format of the chosen platform, and the framework then creates the rest **while you work**.
+
+### 2.1 What the installer writes in
+
+The installer writes **nothing into the project root** except the root files that are the tools' own conventions (`CLAUDE.md`, `AGENTS.md`, `GEMINI.md`, `.mcp.json`) — and, with `--sdd-mode centralized`, the **`.ci/` folder** with the CI entry points (`CE13`; see 1.6.a). In an isolated project `.ci/` is not created.
+
+| Platform | Skills | Subagents | Scripts |
+|---|---|---|---|
+| Claude Code | `.claude/skills/as-<name>/SKILL.md` | `.claude/agents/<name>.md` (frontmatter `model` + `effort`) | `.claude/scripts/` |
+| Cursor (Agent CLI) | `.cursor/skills/as-<name>/SKILL.md` | `.cursor/agents/<name>.md` (`model: <id>[effort=…]`, `readonly`) | `.cursor/scripts/` |
+| Antigravity | `.agents/skills/<name>/SKILL.md` | `.agents/agents/<name>/agent.json` (`model` = **tier**) | `.agents/scripts/` |
+| Codex CLI | `.agents/skills/as-<name>/SKILL.md` | `.codex/agents/<name>.toml` (`model`, `model_reasoning_effort`, `sandbox_mode`) | `.codex/scripts/` |
+| GitHub Copilot | `.github/instructions/as-<name>.instructions.md` | `.github/agents/<name>.agent.md` | `.github/scripts/` |
+
+> ⚠️ **Codex and Antigravity share `.agents/skills/`**, so in practice only one of the two can be installed into a given project. The installer warns about this and asks before continuing.
+
+Next to the scripts the installer also places **`lang-keys.json`** — the slice of `status-keys.json` for the chosen project language. This is what makes the gate scripts search for and write the section titles, field names and status values in the language of the project.
+
+### 2.2 What the framework creates while you work
+
+```
+<target project>/
+├── conventions.md
+├── specs/
+│   ├── roadmap.md
+│   ├── test-conventions.md
+│   └── cycle-NN-<cycle-name>/
+├── docs-generated/
+│   ├── README.md
+│   ├── system-overview.md
+│   ├── architecture.md
+│   ├── CHANGELOG.md
+│   ├── design-drift.md
+│   ├── test-description.md
+│   └── <component>/README.md
+├── test-runs/
+├── export/
+└── .as-brainstorm/
+    └── brainstorm-NN-<slug>.md
+```
+
+| Path | What it is for | Who owns it |
+|---|---|---|
+| `conventions.md` | The project-specific technical agreements in one place: tech stack, ports, project references, test conventions, the **test reporting table** (TR3 — this is what the report gate reads), the report phases (TR6), the merge strategy, the Sonar settings, the git/branching conventions. Several deterministic gates read from here, so if a cycle changes something the gate looks for here, **updating it is part of that cycle** (GC1). | `00`, and a cycle under GC1 |
+| `specs/roadmap.md` | The cycle list with dependencies and test criteria; a cycle is closed here at the merge. | `01`, `09` |
+| `specs/test-conventions.md` | What has to be tested in **every** cycle, per component, as-built — with a mandatory coordinate block (TC13) and the recipe register. **Nothing runs from it automatically** (TC1/a): a recipe only executes if 02/03 has consciously lifted it into the cycle's spec/plan. | `08` |
+| `docs-generated/` | The generated, as-built documentation. It is the deliverable — it must be committed and must not go into `.gitignore`. Every file carries a header block (DS17) with `Covered` / `Last updated` / `Generator/scope`. | `08` |
+| `test-runs/` | The result tree of the **out-of-cycle** test runs: `test-runs/<category>/<UTC-timestamp>/<env>/`, with `results.json` in the root of each run and a `latest.json` per category in the root of the tree. Machine-dependent and regenerable → it belongs in `.gitignore`. **It is never cycle evidence** (D8): `dod-check.py` and `report-gate-check.py` reject a path under it with `exit 2`. | `as-run-tests` |
+| `export/` | Versioned PDF exports (`<name>-v<N>.pdf`). Binary, it grows per cycle and can be regenerated at any time → it belongs in `.gitignore`. | `as-export-doc` |
+| `.as-brainstorm/` | The persistent working files of the ideation sessions. Raw thinking, not a deliverable → gitignored; what is worth keeping is distilled into the cycle's `cycle-design-input.md`. | `as-brainstorm` |
+
+**Inside `docs-generated/`** — every file carries a header block (DS17) with `Covered` / `Last updated` / `Generator/scope`, and all of them are owned by `08-doc-sync`:
+
+| File | What it is for |
+|---|---|
+| `README.md` | The folder's index/manifest — one line per file. A new generated file must be added, and a stale entry removed (set equality with the actual content, DS21). |
+| `system-overview.md` | The as-built description of behaviour at onboarding/stakeholder altitude: capabilities/flows, consolidated sequences, the state model. `02-write-spec` reads it back as the current-truth starting point (DS5). |
+| `architecture.md` | How the system is built and how it runs — components, build, deployment, ops. Its exclusive owner is 08 (the architecture-writing task of 06 has been retired, DS4). |
+| `CHANGELOG.md` | A detailed, incremental, per-cycle change log of what changed in the behaviour/documentation of the system. |
+| `design-drift.md` | The deviations of the implemented system from the HLD/LLD intent (DS20). A resolved deviation is not deleted, it moves to the "Closed deviations" section. |
+| `test-description.md` | The **test inventory** (LD1–LD8): the `TL-NNN` items per category — environment (`local`/`remote`), goal, steps with a concrete command, expected result, run command, recipe reference, last run, source cycle. It answers *which tests exist and what they prove*; `specs/test-conventions.md` answers *how I run them* (field-level ownership, D3 — the two never carry the same field, and the `R-NN` ↔ `TL-NNN` reference is two-way). The `TL-NNN` is never reused, and a retired item stays in the file with a `Retired` marking. Its completeness is a **hard gate** (`test-inventory-check.py`, LD5), measured against the test files discovered from the globs of `conventions.md`. |
+| `<component>/README.md` | The component READMEs. An **existing** component's README is owned by 08; only a **new** component's first README may be written by 06. |
+| _(project-specific extra docs)_ | Any further generated doc. The skill does not hardcode them: the folder walk finds them and the header scope decides whether a cycle affects them. |
+
+### 2.3 One cycle folder — `specs/cycle-NN-<cycle-name>/`
+
+```
+specs/cycle-NN-<cycle-name>/
+├── cycle-design-input.md
+├── spec.md
+├── spec-questions.md
+├── plan.md
+├── plan-questions.md
+├── tasks.md
+├── tasks-questions.md
+├── spec-input-from-prev.md
+├── plan-input-from-prev.md
+├── tasks-input-from-prev.md
+├── validate-input-from-prev.md
+├── analyze/
+│   ├── analyze-report.md
+│   ├── analyze-task.md
+│   └── slices/
+├── imp-decision.md
+├── doc-sync-plan.md
+├── doc-sync-questions.md
+├── manual-test-plan.md
+├── cycle-status.md
+└── test-report/
+    ├── validation-report.md
+    ├── code-review.md
+    ├── ci-code-review.md
+    ├── implement/
+    │   └── check-log.md
+    ├── validate/
+    │   ├── round-01/
+    │   └── round-02/
+    ├── post-merge/
+    └── dev-test/
+```
+
+| File / folder | Phase | What it is for |
+|---|---|---|
+| `cycle-design-input.md` | created by `01`, **filled in by the user**, consumed by `02`+`03` | The user's own free-form cycle specification (expectations, an outline, examples). Filling it in is optional; no phase ever rewrites it. `02` processes its behavioural part, `03` lifts its technical part into the plan. |
+| `spec.md` | `02` | Business behaviour, requirements, mock strategy, test specification, and the Definition of Done with stable `DoD-NN` identifiers and `· _evidence:_` fields (DI1/DI2). |
+| `spec-plan.md` | `quick-flow` | **Only on the simplified route:** the merged spec + technical outline of the cycle, in place of the `spec.md` + `plan.md` pair (QF21), in a folder named `cycle-NN_quick-flow_<cycle-name>` (QF22). A cycle started before the rename keeps its `spec.md` and its folder name; the gates accept both. |
+| `plan.md` | `03` | The **self-contained** technical execution plan: affected components, planned changes, the mandatory `## Environment coordinates` (KO1), the machine-readable run table (TP4), the `TS-NN` test scenarios (TS1–TS8, with the `.http` form), the test artifact data sheets (TA1), the purpose of every planned change (WY1) and the target environment (EV1). The only source the `test-runner` reads. |
+| `tasks.md` | `04` | The checkboxed task list with `[RED]`/`[GREEN]`/`[CHECK]`/`[OPS]` markers and the plan links (`[P-…]`, PID1). During the 07 loop it also carries the `## Validation fixes` / `## Review fixes` sections. |
+| `spec-questions.md` · `plan-questions.md` · `tasks-questions.md` | `02` · `03` · `04` | The open questions of the given phase. A phase can only be closed with no `- [ ]` left; a closed question stays as `[x]` with the decision. |
+| `*-input-from-prev.md` (4 files) | written upstream, consumed downstream | The handover between phases (IP1): information that is valuable but does not belong in the current phase. `spec-` (01→02), `plan-` (01,02→03), `tasks-` (02,03→04), `validate-` (03,04→07). Created only if there is something to hand over. |
+| `analyze/analyze-report.md` | `05` | The PASS/FAIL consistency report: the six categories, the two coverage tables generated by the gate, the executability inventory and the Loop log. |
+| `analyze/analyze-task.md` | `05` | The fix list approved in the triage (TR1) — the fixer subagents work exclusively from its open items. The rejected items stay in a separate section as the memory for later rounds. |
+| `analyze/slices/` | `05` | The input slices cut out by the gate for the three semantic analyzer rounds. Gitignored. |
+| `imp-decision.md` | `06` | The implementation decision log: non-obvious solutions and the stops after the 3-attempt rule. |
+| `doc-sync-plan.md` | `08` | The `doc-sync-planner`'s per-file tickable plan plus the finished replacement texts. The anchor of the execution and of resuming after an interruption. |
+| `doc-sync-questions.md` | `08` | The decision points and gate failures of the doc-sync (`Knn`). |
+| `manual-test-plan.md` | *(not a phase)* | The manual test plan produced by `as-manual-test-plan`: startup, test data, `TG-NN` manual test groups, bidirectional DoD coverage. Zero feedback into the flow. |
+| `test-report/validation-report.md` | `07` | The run journal: one `## Round N` block per round (written by `round-log.py`) plus the `# Validation History` (written by `failure-counter.py`). After a `/clear` this is the only place the validation can be reconstructed from. |
+| `test-report/code-review.md` | `07` | The `reviewer`'s findings: `MF-NN` Must Fix (blocking) + `S-NN` Suggestions (non-blocking). |
+| `test-report/ci-code-review.md` | `09b` | The findings of the review run on the **diff of the PR** (in centralized SDD a machine run). A separate file so that the evidence of `07` is never overwritten; the entry gate of `09c` reads **both**. |
+| `test-report/implement/check-log.md` | `06` | The append-only log of the `[CHECK]` runs: time, task, attempt, the command actually issued and the counts — including the failed attempts. |
+| `test-report/implement/` | `06` | An official phase folder (TR6). Beyond `check-log.md` it holds the full report set of the closing state as well, if `conventions.md` lists `implement` among the report phases. |
+| `test-report/validate/round-NN/` | `07` | One folder per validation round with every test artifact of that round (per the report table) plus `sonar-report.md`/`.html`. Its number matches the `## Round N`; earlier rounds are never overwritten. |
+| `test-report/post-merge/` | `09` / `09c` | The evidence of the `VP2` round: the code merged with the fresh main branch, tests + Sonar, **on success and on failure alike** (L13-D4). A deliberate skip (`Skip post-merge tests if master unchanged`) leaves a `skipped.md` here. |
+| `test-report/dev-test/` | `09d` | The evidence of the `VP3` round: real e2e tests after an automatic deploy, in the integrated environment. This is the phase that uploads to the test manager by default (TM4) — but the upload is **never** evidence (TM7). |
+| `cycle-status.md` | generated, every phase | What has run, what is left, and an overall status — written by `cycle-status.py --write`, regenerated at every phase-closing commit and committed (L13-D9/L13-D15). A **rendering, never a source**: no gate reads it, and it must not be edited by hand. |
+
+**Three things worth knowing about this folder:**
+
+1. **The folder name never carries a branch prefix.** The branch may be `feature/cycle-07-oidc-login` (or something the naming strategy of `conventions.md` prescribes), but the folder is always plain `cycle-NN-<name>`.
+2. **The `test-report/` top level is a closed list** (TR5/c): `validation-report.md`, `code-review.md`, `ci-code-review.md`, `implement/`, `validate/`, `post-merge/`, `dev-test/`. Anything else there is a **path defect** (a wrong base pasted into a parameter expecting a different one), to be deleted — the cleanup prohibition covers only the `round-NN/` folders, whose evidence is never overwritten or deleted.
+3. **The question files are never pruned.** A closed question stays as `[x]` with the decision next to it; the same applies to the `*-input-from-prev.md` items (`→ incorporated: …` / `→ rejected: …`).
+
+---
+
+## 3. What to commit and what to ignore
+
+| Path | Commit? | Why |
+|---|---|---|
+| `specs/**` (spec, plan, tasks, questions, reports) | **yes** | The design documents and the evidence are the deliverable; after a `/clear` this is the only place the work can be reconstructed from. |
+| `specs/cycle-*/analyze/slices/` | no | Generated input slices; the folder hides itself with a `.gitignore`. |
+| `docs-generated/**` | **yes** | The living documentation is a deliverable. |
+| `test-runs/**` | no | The results of the out-of-cycle, convenience runs: machine-dependent, regenerable, and never cycle evidence (D8) — in version control they are only noise. |
+| `export/**` | no | Binary, regenerable from the version-controlled markdown. |
+| `.as-brainstorm/**` | no | Raw thinking; the distillate goes into `cycle-design-input.md`, and that is what gets committed. |
+| The platform folders (`.claude/`, `.agents/`, `.codex/`, `.cursor/`, `.github/`) | project decision | Whichever way you decide, note that a worktree only receives git-**tracked** files — for the gitignored case `worktree-setup.py` (PW4) supplies them. |

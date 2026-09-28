@@ -1,0 +1,286 @@
+#!/usr/bin/env bash
+# ci-status.sh — a központosított SDD gépi PIPÁJA (L15-D5 · L15-D6 · L15-D21).
+#
+#   .ci/ci-status.sh <success|failure|pending> [--url <run-url>] [--sha <sha>]
+#                    [--description <szöveg>] [--only-if-missing]
+#   .ci/ci-status.sh --query [--sha <sha>]
+#
+#     → exit 0 = a státusz kint van (vagy --only-if-missing mellett már kint volt)
+#     → exit 1 = a szolgáltató API-ja hibát adott
+#     → exit 2 = használati / konfigurációs hiba (hiányzó token, ismeretlen szolgáltató)
+#
+# A `--query` kiírja a státusz állapotát az adott SHA-ra (`success` · `failure` ·
+# `pending` · `none`) — a `ci-run-review-merge.sh` idempotencia-ága (CE9) ebből
+# dönti el, hogy a kör erre a commitra már lefutott-e.
+#
+# EGY közös pipa, mindkét szolgáltatón AZONOS névvel (L15-D7):
+#
+#     alespec/review-and-test-runner
+#
+# A branch policy ezt a NEVET követeli meg, nem egy workflow lefutását — a külső
+# rendszer mondja ki a verdiktet, nem a build lefutásának ténye (L13-D13).
+#
+# 🔴 MIÉRT ÖNÁLLÓ SCRIPT (L15-D21) — nem az újrahasznosítás, hanem a TÚLÉLÉS.
+# A pipeline `always()` ága AKKOR IS ki kell hogy tegye a piros pipát, ha a fő
+# script elszállt (timeout, OOM, runner-vesztés). Ha a kiírás abban a scriptben
+# élne, ami épp meghalt, nincs mivel kitenni, és a PR örökre, NÉMÁN vár.
+#
+#     - if: always()
+#       run: bash .ci/ci-status.sh failure --only-if-missing
+#
+# A `--only-if-missing` nem írja felül a már kint lévő pipát: az `always()` ág így
+# egy zöld kör után sem fest pirosra semmit (ugyanaz az elv, mint a CE9-ben).
+#
+# 🔴 MELYIK SHA-RA? Alapból a forrás-ág TÁVOLI csúcsára (`git ls-remote origin
+# refs/heads/$AS_HEAD_REF`), nem a lokális HEAD-re. A kettő akkor tér el, ha a fő
+# script a bizonyíték-commit UTÁN, de a push ELŐTT halt meg: a lokális commitot a
+# szolgáltató nem ismeri (422), a PR pedig a távoli csúcsot nézi. `AS_HEAD_REF`
+# nélkül (CI-n kívül) a lokális HEAD a becsületes válasz.
+#
+# SZOLGÁLTATÓ: `AS_PROVIDER` (github | azure), ennek hiányában a futtató
+# környezetéből (`TF_BUILD` → azure, `GITHUB_ACTIONS` → github), végül ha van
+# `gh` és `GH_TOKEN`/`GITHUB_TOKEN`, github.
+#
+# ⚠ AZURE DEVOPS: UNDER DEVELOPMENT (L15-D11). A PR Status API hívása megvan és a
+# szerződést tartja (`genre: alespec` · `name: review-and-test-runner`, a PR
+# `{id}`-jával — `AS_PR_ID`), de valódi Azure szervezet ellen MÉG NEM FUTOTT.
+#
+# TITKOK (CE14): kizárólag környezeti változóból — GitHub `GH_TOKEN`/`GITHUB_TOKEN`,
+# Azure `SYSTEM_ACCESSTOKEN`. Parancssori argumentumként SOHA: a parancs szövege a
+# job-logba kerül.
+
+set -u
+
+STATUS_CONTEXT="alespec/review-and-test-runner"
+AZ_GENRE="alespec"
+AZ_NAME="review-and-test-runner"
+
+log()  { printf '%s\n' "$*"; }
+warn() { printf '%s\n' "$*" >&2; }
+
+usage() {
+  cat <<'USAGE'
+Használat:
+  .ci/ci-status.sh <success|failure|pending> [--url <run-url>] [--sha <sha>]
+                   [--description <szöveg>] [--only-if-missing]
+  .ci/ci-status.sh --query [--sha <sha>]
+
+Env: AS_PROVIDER (github|azure) · AS_HEAD_REF · AS_PR_ID (Azure-on kötelező)
+     GH_TOKEN / GITHUB_TOKEN (GitHub) · SYSTEM_ACCESSTOKEN (Azure)
+Kilépő kód: 0 = kint van · 1 = API-hiba · 2 = használati/konfigurációs hiba
+USAGE
+}
+
+detect_provider() {
+  if [ -n "${AS_PROVIDER:-}" ]; then printf '%s' "$AS_PROVIDER"; return 0; fi
+  if [ -n "${TF_BUILD:-}" ]; then printf 'azure'; return 0; fi
+  if [ -n "${GITHUB_ACTIONS:-}" ]; then printf 'github'; return 0; fi
+  if command -v gh >/dev/null 2>&1 && [ -n "${GH_TOKEN:-${GITHUB_TOKEN:-}}" ]; then
+    printf 'github'; return 0
+  fi
+  return 1
+}
+
+# A futás URL-je — a pipa kattintható legyen a job-logra.
+default_run_url() {
+  if [ -n "${GITHUB_RUN_ID:-}" ] && [ -n "${GITHUB_REPOSITORY:-}" ]; then
+    printf '%s/%s/actions/runs/%s' "${GITHUB_SERVER_URL:-https://github.com}" \
+      "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID"
+  elif [ -n "${BUILD_BUILDID:-}" ] && [ -n "${SYSTEM_COLLECTIONURI:-}" ]; then
+    printf '%s%s/_build/results?buildId=%s' "$SYSTEM_COLLECTIONURI" \
+      "${SYSTEM_TEAMPROJECT:-}" "$BUILD_BUILDID"
+  fi
+}
+
+resolve_sha() {
+  if [ -n "${OPT_SHA:-}" ]; then printf '%s' "$OPT_SHA"; return 0; fi
+  local ref="${AS_HEAD_REF:-}" sha=""
+  ref="${ref#refs/heads/}"
+  if [ -n "$ref" ]; then
+    sha="$(git ls-remote origin "refs/heads/${ref}" 2>/dev/null | awk 'NR==1 {print $1}')"
+  fi
+  if [ -z "$sha" ]; then sha="$(git rev-parse HEAD 2>/dev/null)" || sha=""; fi
+  [ -n "$sha" ] || return 1
+  printf '%s' "$sha"
+}
+
+# ── GitHub — Commit Status API (a SHA-ra ír, nem a PR-re) ─────────────────────
+gh_ready() {
+  if ! command -v gh >/dev/null 2>&1; then
+    warn 'HIBA: a `gh` CLI nem található a futtatón — a GitHub Commit Status API-t ezzel hívjuk.'
+    return 2
+  fi
+  if [ -z "${GH_TOKEN:-${GITHUB_TOKEN:-}}" ]; then
+    warn 'HIBA: a GH_TOKEN (vagy GITHUB_TOKEN) nincs beállítva — a pipa nem írható ki.'
+    warn '      A pipeline `statuses: write` joggal adja át (L15-D6).'
+    return 2
+  fi
+  export GH_TOKEN="${GH_TOKEN:-${GITHUB_TOKEN:-}}"
+}
+
+gh_query() {
+  local sha="$1" out
+  # A lista időrendben CSÖKKENŐ: az első találat a legfrissebb állapot.
+  out="$(gh api "repos/{owner}/{repo}/commits/${sha}/statuses" \
+          --jq "[.[] | select(.context==\"${STATUS_CONTEXT}\")][0].state // \"none\"" 2>&1)" || {
+    warn "HIBA: a GitHub Commit Status lekérdezése nem sikerült: ${out}"
+    return 1
+  }
+  case "$out" in
+    success|failure|error|pending) [ "$out" = "error" ] && out="failure"; printf '%s' "$out" ;;
+    *) printf 'none' ;;
+  esac
+}
+
+gh_post() {
+  local sha="$1" state="$2" url="$3" desc="$4" out
+  local args=(-X POST "repos/{owner}/{repo}/statuses/${sha}"
+              -f "state=${state}" -f "context=${STATUS_CONTEXT}" -f "description=${desc}")
+  [ -n "$url" ] && args+=(-f "target_url=${url}")
+  out="$(gh api "${args[@]}" --jq '.state' 2>&1)" || {
+    warn "HIBA: a GitHub Commit Status kiírása nem sikerült: ${out}"
+    return 1
+  }
+}
+
+# ── Azure DevOps — PR Status API (a PR {id}-jára ír) — UNDER DEVELOPMENT ──────
+az_ready() {
+  if [ -z "${SYSTEM_ACCESSTOKEN:-}" ]; then
+    warn 'HIBA: a SYSTEM_ACCESSTOKEN nincs beállítva — a pipeline adja át:'
+    warn '      env: SYSTEM_ACCESSTOKEN: $(System.AccessToken)   (L15-D8)'
+    return 2
+  fi
+  if [ -z "${AS_PR_ID:-}" ]; then
+    warn 'HIBA: a AS_PR_ID nincs beállítva — az Azure PR Status API a PR {id}-jával címez (CE-ID).'
+    warn '      env: AS_PR_ID: $(System.PullRequest.PullRequestId)'
+    return 2
+  fi
+  local v
+  for v in SYSTEM_COLLECTIONURI SYSTEM_TEAMPROJECTID BUILD_REPOSITORY_ID; do
+    if [ -z "${!v:-}" ]; then
+      warn "HIBA: a(z) ${v} nincs beállítva — ezt az Azure Pipelines futtató adja; CI-n kívül nem hívható."
+      return 2
+    fi
+  done
+  if ! command -v curl >/dev/null 2>&1; then
+    warn 'HIBA: a `curl` nem található a futtatón.'
+    return 2
+  fi
+  warn '⚠ Azure DevOps PR Status: UNDER DEVELOPMENT (L15-D11) — valódi szervezet ellen még nem futott.'
+}
+
+az_base() {
+  printf '%s%s/_apis/git/repositories/%s/pullRequests/%s/statuses' \
+    "$SYSTEM_COLLECTIONURI" "$SYSTEM_TEAMPROJECTID" "$BUILD_REPOSITORY_ID" "$AS_PR_ID"
+}
+
+az_query() {
+  local out
+  out="$(curl -fsS -H "Authorization: Bearer ${SYSTEM_ACCESSTOKEN}" \
+          "$(az_base)?api-version=7.1" 2>&1)" || {
+    warn "HIBA: az Azure PR Status lekérdezése nem sikerült."
+    return 1
+  }
+  printf '%s' "$out" | python3 -c '
+import json, sys
+genre, name = sys.argv[1], sys.argv[2]
+vals = [s for s in json.load(sys.stdin).get("value", [])
+        if s.get("context", {}).get("genre") == genre and s.get("context", {}).get("name") == name]
+vals.sort(key=lambda s: s.get("id", 0))
+st = vals[-1].get("state", "") if vals else ""
+print({"succeeded": "success", "failed": "failure", "error": "failure",
+       "pending": "pending"}.get(st, "none"), end="")
+' "$AZ_GENRE" "$AZ_NAME"
+}
+
+az_post() {
+  local state="$2" url="$3" desc="$4" az_state body out
+  case "$state" in
+    success) az_state="succeeded" ;;
+    failure) az_state="failed" ;;
+    pending) az_state="pending" ;;
+  esac
+  body="$(python3 -c '
+import json, sys
+state, desc, url, genre, name = sys.argv[1:6]
+doc = {"state": state, "description": desc, "context": {"genre": genre, "name": name}}
+if url:
+    doc["targetUrl"] = url
+print(json.dumps(doc))
+' "$az_state" "$desc" "$url" "$AZ_GENRE" "$AZ_NAME")"
+  out="$(curl -fsS -X POST -H "Authorization: Bearer ${SYSTEM_ACCESSTOKEN}" \
+          -H 'Content-Type: application/json' -d "$body" \
+          "$(az_base)?api-version=7.1" 2>&1)" || {
+    warn "HIBA: az Azure PR Status kiírása nem sikerült."
+    return 1
+  }
+}
+
+main() {
+  local mode="" state="" only_if_missing=0 url="" desc=""
+  OPT_SHA=""
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      success|failure|pending) state="$1"; mode="post" ;;
+      --query)            mode="query" ;;
+      --only-if-missing)  only_if_missing=1 ;;
+      --url)              url="${2:-}"; shift ;;
+      --sha)              OPT_SHA="${2:-}"; shift ;;
+      --description)      desc="${2:-}"; shift ;;
+      -h|--help)          usage; exit 2 ;;
+      *) warn "HIBA: ismeretlen argumentum: $1"; usage; exit 2 ;;
+    esac
+    shift
+  done
+  if [ -z "$mode" ]; then usage; exit 2; fi
+
+  local provider
+  provider="$(detect_provider)" || {
+    warn 'HIBA: a szolgáltató nem deríthető ki. Állítsd be: AS_PROVIDER=github|azure'
+    exit 2
+  }
+  case "$provider" in
+    github) gh_ready || exit $? ;;
+    azure)  az_ready || exit $? ;;
+    *) warn "HIBA: ismeretlen / nem támogatott szolgáltató: '${provider}' (github | azure)"; exit 2 ;;
+  esac
+
+  local sha
+  sha="$(resolve_sha)" || { warn 'HIBA: a cél-SHA nem oldható fel.'; exit 2; }
+
+  if [ "$mode" = "query" ]; then
+    local cur
+    if [ "$provider" = "github" ]; then cur="$(gh_query "$sha")" || exit 1
+    else cur="$(az_query)" || exit 1; fi
+    printf '%s\n' "$cur"
+    exit 0
+  fi
+
+  if [ "$only_if_missing" -eq 1 ]; then
+    local cur
+    if [ "$provider" = "github" ]; then cur="$(gh_query "$sha")" || exit 1
+    else cur="$(az_query)" || exit 1; fi
+    # A `pending` NEM végleges állapot: egy félúton elhalt kör pontosan ezt
+    # hagyja maga után, és az `always()` ágnak épp ezt kell lezárnia.
+    if [ "$cur" = "success" ] || [ "$cur" = "failure" ]; then
+      log "ci-status.sh — a(z) ${STATUS_CONTEXT} már kint van (${cur}) a(z) ${sha:0:12} commiton — nem írom felül (--only-if-missing)."
+      exit 0
+    fi
+  fi
+
+  [ -n "$url" ] || url="$(default_run_url)"
+  if [ -z "$desc" ]; then
+    case "$state" in
+      success) desc="review zöld, merge utáni tesztek zöldek" ;;
+      failure) desc="a kör bukott — a bizonyíték a ciklus test-report/ mappájában" ;;
+      pending) desc="a kör fut" ;;
+    esac
+  fi
+
+  if [ "$provider" = "github" ]; then gh_post "$sha" "$state" "$url" "$desc" || exit 1
+  else az_post "$sha" "$state" "$url" "$desc" || exit 1; fi
+  log "ci-status.sh — ${STATUS_CONTEXT}: ${state} → ${sha:0:12} (${provider})"
+  exit 0
+}
+
+main "$@"

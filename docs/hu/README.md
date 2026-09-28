@@ -1,0 +1,25 @@
+# Oldalindex — az Ale-spec dokumentációja
+
+← [Vissza a főoldalra](../../README-HU.md)
+
+A keretrendszer referencia-dokumentációja, témánként egy oldal. Az angol fa a
+[`docs/en/`](../en/README.md) alatt él, ugyanazokkal a fájlnevekkel.
+
+| oldal | mire válaszol |
+|---|---|
+| [Az Ale-spec SDLC](alespec-sdlc.md) | A fejlesztés teljes menete: ciklus és verzió, roll-forward és in-app verziózás, a hibajavítás útja, és hol ér véget a keret. |
+| [Teljes ciklus vs. quick flow](routes.md) | Melyik út illik a feladathoz — a döntési tábla, és a `/as-brainstorm` előszoba mindkettő előtt. |
+| [Installáció](installation.md) | A teljes telepítés: a lépések, az öt támogatott platform, a két nyelvi tengely, és hogy mi kerül a projektbe. |
+| [Quick start](quick-start.md) | A működési elv röviden és az első ciklus végigvitele, a slash-parancsokkal. |
+| [CICD](centralized-ci.md) | A PR feladása utáni gépi kör: a lánc, a `.ci/` belépők, a szolgáltatói beállítások, a titkok és a hibakeresés. |
+| [Teljes alespec flow (00–09)](full-flow.md) | A sokfázisú út: a magas szintű ábra, a tesztelési pontok, és egy példa prompt-folyam egy cikluson át. |
+| [Modellek és effort-szintek automatikus választása](model-selection.md) | Melyik lépés melyik modellen, mekkora efforton fut, és hogy ezt a `models.json` hogyan vezérli. |
+| [Az önjavító hurkok](self-healing-loops.md) | Az `05-analyze` és a `07-validate` hurok részletesen, plusz a közös konvencióik. |
+| [Egyszerűsített (lightweight) flow](lightweight-flow.md) | A háromfázisú út: folyamatábra, kör-megszakítók, opcionális ágensek, indító prompt. |
+| [Skillek, agentek és a frontmatter séma](skills-and-agents.md) | A skill-index, az agent-index, és a frontmatter, amit minden prompt-fájl hordoz. |
+| [conventions.md — Projekt konvenciók](conventions.md) | A projekt konvenciós fájlja, a branching stratégia, a worktree-k és a fázis-záró commit. |
+| [Egy ciklus artifact fájljai](cycle-artifacts.md) | Mit hagy maga után egy ciklus, a fázisok közötti átadás, a kérdéskezelés és a `Kész` státusz-lifecycle. |
+| [docs-generated/ — élő dokumentáció](living-docs.md) | Az élő rendszerdokumentáció, a teszt-konvenciók, a PDF-export és a cikluson kívüli teszt-futtatás. |
+| [Minőségi kapuk, döntési napló és review](quality-gates.md) | A Sonar-ellenőrzés, a döntési napló, a validációs riport és a reviewer ágens. |
+| [Ágens-specifikus integráció](platform-integration.md) | A platform-korlátok: parancs-futtatás a subagentekben, Antigravity CLI, Codex CLI. |
+| [A részletes folyamatábra](process-diagram.md) | A 00–09 fázisok teljes folyamatábrája egy képben. |

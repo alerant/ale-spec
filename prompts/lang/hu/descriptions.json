@@ -1,0 +1,67 @@
+{
+  "as-init-project": "alespec - 00. Használd a projekt legelső indításakor (Phase 00), vagy ha a gyökér 'conventions.md' hiányzik/hiányos. A fejlesztővel közösen rögzíti a globális projektkonvenciókat (tech stack, teszt, fejlesztési flow, git merge stratégia) a 'conventions.md'-ben — ez minden további fázis előfeltétele.",
+  "as-add-cycles": "alespec - 01. Használd az inicializálás után (Phase 01) fejlesztési ciklusok (roadmap) tervezéséhez, meglévők átütemezéséhez vagy új ciklus hozzáadásához — a feladatok logikai, önállóan tesztelhető egységekre bontása. Bemenet: 'conventions.md', opcionálisan egy brainstorm session ('brainstorm: NN' — a '/as-brainstorm' munkafájljából desztillálja a 'cycle-design-input.md'-t, BS18). A 'specs/roadmap.md'-t hozza létre vagy frissíti 'Kész' státusszal.",
+  "as-write-spec": "alespec - 02. Használd egy ciklus indításakor (Phase 02) a roadmap alapján, a funkcionális/üzleti követelmények specifikálásához. A ciklus git branch-én dolgozik (a branch a 01 fázisban jött létre 'main'-ről), és létrehozza a 'spec.md'-t ('Tervezésre kész') + a 'spec-questions.md'-t. Előfeltétel: 'specs/roadmap.md' státusz 'Kész'.",
+  "as-write-code-plan": "alespec - 03a. Használd, ha a ciklus spec.md-je 'Tervezésre kész' (Phase 03a), a technikai megvalósítási terv kód-oldalának kidolgozásához: környezeti koordináták, tervezett módosítások (céllal), konfiguráció, séma-artefaktumok, scope-kapu (kódbázis-elemzés, szükség esetén researcher subagent). A plan.md-t 'Teszt-tervezésre kész' státuszra zárja; a teszt-tervet a /as-write-test-plan írja.",
+  "as-write-test-plan": "alespec - 03b. Használd, ha a ciklus plan.md-je 'Teszt-tervezésre kész' (Phase 03b), a teszt-terv kidolgozásához: TS-NN teszt-forgatókönyvek lépés-táblával és .http alakkal, gépi futtatási tábla, környezet-felkészítés, teszt-artefaktum adatlapok, spec-lefedettség, regresszió. A plan.md-t 'Task írásra kész' státuszra zárja.",
+  "as-write-tasks": "alespec - 04. Használd, ha a plan.md 'Task írásra kész' (Phase 04), a technikai terv jól strukturált, egyenként végrehajtható és mérhető feladatokra (DoD) bontásához. Létrehozza a 'tasks.md'-t ('Implementálásra kész') + szükség esetén a 'tasks-questions.md'-t.",
+  "as-analyze": "alespec - 05. Használd az implementáció előtt (Phase 05), ha a tasks.md 'Implementálásra kész'. Kereszt-fázisos konzisztencia-kapu a spec.md/plan.md/tasks.md között: subagentekkel (analyzer, *-fixer) azonosítja és automatikusan javítja az ellentmondásokat. Létrehozza az 'analyze-report.md'-t (PASS/FAIL).",
+  "as-implement": "alespec - 06. Használd, ha az analyze-report.md 'PASS' (Phase 06), a tényleges kódfejlesztéshez. Végrehajtja a tervezett kódmódosításokat a feladatlista alapján, és közben vezeti a 'tasks.md'-t, amíg az el nem éri a 'Validálásra kész' állapotot.",
+  "as-validate": "alespec - 07. Használd az implementáció után (Phase 07), ha a tasks.md 'Validálásra kész'. Teszt-, lint- és build-ellenőrzés ÉS kódreview egyetlen önjavító hurokban (test-runner, reviewer, implement-fixer, review-fixer subagentek). Létrehozza a 'validation-report.md'-t és a 'code-review.md'-t; PASS esetén a spec.md/plan.md/tasks.md státuszát 'Kész'-re állítja.",
+  "as-doc-sync": "alespec - 08. Használd a validáció után, merge előtt (Phase 08), ha a tasks.md/plan.md/spec.md mind 'Kész'. A kódváltozásokat a 'docs-generated/' rendszer-dokumentációba és az érintett komponens-README-kbe szinkronizálja (doc-sync-planner subagent, design-drift ellen), karbantartja a 'specs/test-conventions.md' visszatérő teszt-elvárás regisztert, és létrehozza a 'doc-sync-plan.md'-t.",
+  "as-review-and-merge": "alespec - 09. Használd a ciklus utolsó lépéseként (Phase 09), ha minden dokumentum 'Kész', ÉS a conventions.md '## Review and merge' szekciójában 'PR submission: no'. Egyetlen skill: a fő branch behozása a ciklus ágába → post-merge teszt-kör (VP2: tesztek + Sonar) → beolvasztás kötelező felhasználói megerősítéssel (RD8) → roadmap-lezárás. PR-kötelezettség esetén hibát ad, és az as-create-pr → as-review → as-merge láncra irányít.",
+  "as-create-pr": "alespec - 09a. Használd a ciklusvég első lépéseként (Phase 09a), ha a conventions.md '## Review and merge' szekciójában 'PR submission: yes'. A ciklus ágának felküldése és a PR megnyitása a conventions.md Merge stratégiája szerint — a PR-t NEM merge-eli; a review és a beolvasztás az as-review és az as-merge dolga.",
+  "as-review": "alespec - 09b. Használd a PR megnyitása után (Phase 09b). A PR diffjére futtatja a reviewer subagentet — központosított SDD-ben gépi futtatásban, a CI/CD-n —, és a 'test-report/ci-code-review.md'-be ír; a 07 lokális 'code-review.md'-jét soha nem írja felül. Nyitott Must Fix esetén értesít, és a PR-t nyitva hagyja.",
+  "as-merge": "alespec - 09c. Használd a PR-en futott review után (Phase 09c). Ellenőrzi a PR állapotát (elfogadott-e — ez veszi át az RD8 szerepét) és mindkét review-jelentést, lefuttatja a post-merge teszt-kört (VP2: tesztek + Sonar) a ciklus ágán, és CSAK zöld eredmény után juttatja a kódot a fő branch-re.",
+  "as-dev-test": "alespec - 09d. OPCIONÁLIS utolsó fázis (Phase 09d), csak központosított SDD-ben, ha a conventions.md-ben 'Dev deployment test: yes'. A sikeres merge után telepíti a terméket egy teljesen integrált teszt környezetbe, valódi e2e teszteket futtat rá (VP3), a bizonyítékot a ciklus 'test-report/dev-test/' mappájába teszi, és — ha az az utolsó engedélyezett verifikáció — lezárja a ciklust.",
+  "as-brainstorm": "alespec - segédparancs. Feltáró ötletelés és közös tervezés a projektről MÉG A SPEC ELŐTT — amikor a téma iránya, megvalósítási módja vagy ciklusokra vágása még nem világos (pl. 'hogyan legyen központi cert kezelés?'). Beszélget, alternatívákat állít szembe, és a session anyagát a '.as-brainstorm/brainstorm-NN-<slug>.md' munkafájlba perzisztálja. Kódot és a munkafájlon kívül SEMMIT nem ír; a végén átad a '/as-add-cycles' vagy a '/as-quick-flow' skillnek.",
+  "as-cycle-status": "alespec - segédparancs. Ciklusok státuszának ellenőrzése. Kilistázza a projekt ciklusait (Kész/Folyamatban), és interaktív TUI felületen vagy argumentumként megadva részletesen mutatja a fázisaik előrehaladását (KÉSZ, KÉSZ*, FOLYAMATBAN, MÉG NEM FUTOTT). Nem fázis: a 00-09 folyamatnak nem része, bármikor hívható.",
+  "as-export-doc": "alespec - segédparancs. Verziózott PDF-et készít markdown doksikból (mermaid ábrákkal együtt) a projekt gyökerében lévő 'export/' mappába. Paraméter nélkül a 'docs-generated/architecture.md' és 'system-overview.md' fájlokból, egyébként a megnevezett fájl(ok)ból. A verziószám fájlonként független: az utolsó + 1, v1-től.",
+  "as-quick-flow": "alespec - quick-flow. Egyszerűsített, háromfázisú SDD flow (spec-plan.md → tasks.md → implementáció) KIS, jól körülhatárolt feladatokhoz, amelyek 3-4 lépésben megoldhatók — konfiguráció, egyszerűbb script, kisebb javítás, lokális módosítás. Nagyobb kódírást, több komponenst érintő funkciót vagy összetett tervezést igénylő feladathoz NE ezt használd — javasold a teljes alespec folyamatot (01-add-cycles).",
+  "as-manual-test-plan": "alespec - segédparancs. Kézi tesztterv összeállítása a ciklushoz: komponens-indítás, tesztadatok, kézi hívási szekvenciák (curl + .http), elvárt eredmények, és az automata tesztek eredményének helye. Két módban dolgozik: 'Tervezett' (implementáció előtt, a plan.md alapján) vagy 'As-built' (validálás után, a kódhoz ellenőrizve). Előfeltétel: az analyze-report.md státusza 'PASS'. Nem fázis: a 00-09 folyamatnak nem része, nem változtat ciklus-státuszt, bármikor hívható az analyze után és bármikor újrafuttatható (a kézi kiegészítéseket megőrzi).",
+  "as-run-tests": "alespec - segédparancs. Teszt-futtatás cikluson kívül, kategóriánként: a conventions.md 'Teszt-futtatás' szekciójának projekt-szintű futtatási táblájából futtatja a run-tests.py-t, és az eredményt a gitignore-olt 'test-runs/<kategória>/<UTC-időbélyeg>/<env>/' fába írja, kategóriánkénti 'latest.json' mutatóval. Bemenete a conventions.md 'Teszt-futtatás' szekciója (a 00-init-project írja a felhasználóval); a ciklus-szintű futtatás továbbra is a plan.md gépi tábláján megy. Nem fázis: a 00-09 folyamatnak nem része, nem változtat ciklus-státuszt, bármikor újrafuttatható — és az eredménye SOHA nem ciklus-bizonyíték: a 07 validálási kapui a test-runs/ alatti útvonalat visszautasítják.",
+  "analyzer-exec": {
+    "description": "Read-only VÉGREHAJTHATÓSÁGI diagnózis a plan.md/tasks.md párra az implementáció előtt (a 6. kategória ítélet-igényes checkjei: prózában ígért teszt, artefaktum-tulajdon, destruktív művelet teljessége, horgony-szimbólum, artefaktum-hang). Az 05-analyze skill hívja, az `analyzer`-rel PÁRHUZAMOSAN.",
+    "role": "Végrehajthatóság- és artefaktum-tulajdon elemző specialista ágens"
+  },
+  "analyzer": {
+    "description": "Read-only kereszt-fázisos SZEMANTIKAI konzisztencia-diagnózis a spec.md/plan.md/tasks.md/conventions.md között, az implementáció előtt (1–5. kategória: duplikáció, ambiguitás, alulspecifikáció, konvenció-ütközés, lefedettség-értelmezés). A hívó HATÓKÖRT ad meg (s1-dup-underspec / s2-coverage / s3-conventions), így három párhuzamos körben fut, körönként a kapu által kimetszett szeletből. A 6. kategóriát az analyzer-exec viszi, szintén párhuzamosan. Az 05-analyze skill hívja.",
+    "role": "Kereszt-fázisos konzisztencia elemző specialista ágens"
+  },
+  "doc-sync-planner": {
+    "description": "Read-only diagnoszta, amely a docs-generated/ frissítésének per-fájl pipálható tervét és kész csereszövegeit állítja elő (doc-sync-plan.md). A 08-doc-sync skill hívja.",
+    "role": "Dokumentáció-szinkron diagnoszta ágens (read-only tervkészítő)"
+  },
+  "implement-fixer": {
+    "description": "A 07-validate önjavító hurok javító belépője: a 06-implement Fix-módjára delegál a teszt-/Sonar-/DoD-hibák javításához (## Validációs javítások). A 07-validate skill hívja.",
+    "role": "Implement Fix-mód végrehajtó wrapper (a validate-hurok 06-fázis javítója)"
+  },
+  "plan-fixer": {
+    "description": "Az 05-analyze önjavító hurok 03-plan Fix-mód belépője (vékony wrapper a 03a-write-code-plan / 03b-write-test-plan Fix-módjához — a plan.md mindkét felét javíthatja). Az 05-analyze skill hívja.",
+    "role": "Plan Fix-mód végrehajtó wrapper (az analyze-hurok 03-fázis javítója)"
+  },
+  "researcher": {
+    "description": "Read-only kódbázis- és dokumentáció-kutató, amely tömör path+összefoglaló listát ad vissza (kontextus-kímélés, nem nyers fájltartalom) — kivéve ha a hívó explicit literál értékeket kér (parancs, URL, JSON payload, szignatúra), azokat szó szerint. A 00/01/02/03/06 fázisok és az as-brainstorm segédparancs hívják feltáráshoz.",
+    "role": "Kódbázis- és dokumentáció-kutató specialista ágens (kontextus-őr)"
+  },
+  "review-fixer": {
+    "description": "A 07-validate review-ágának javító belépője: a 06-implement Fix-módjára delegál a ## Review javítások alapján. A 07-validate skill hívja.",
+    "role": "Review Fix-mód végrehajtó wrapper (a 07 önjavító hurkának review-ága)"
+  },
+  "reviewer": {
+    "description": "Read-only kód-review diagnoszta: a cycle branch diffjét vizsgálja és test-report/code-review.md-t ad (Must Fix / Suggestion). A 07-validate skill hívja, a teljes kör 2. lépéseként (statikus réteg, a Sonar mellett).",
+    "role": "Kód-review specialista ágens"
+  },
+  "spec-fixer": {
+    "description": "Az 05-analyze önjavító hurok 02-spec Fix-mód belépője (vékony wrapper a 02-write-spec Fix-módjához). Az 05-analyze skill hívja.",
+    "role": "Spec Fix-mód végrehajtó wrapper (az analyze-hurok 02-fázis javítója)"
+  },
+  "tasks-fixer": {
+    "description": "Az 05-analyze önjavító hurok 04-tasks Fix-mód belépője (vékony wrapper a 04-write-tasks Fix-módjához). Az 05-analyze skill hívja.",
+    "role": "Tasks Fix-mód végrehajtó wrapper (az analyze-hurok 04-fázis javítója)"
+  },
+  "test-runner": {
+    "description": "Tesztek/Sonar/E2E mechanikus futtatása és tényszerű összegzése (nem dönt PASS/FAIL-ról). A 07-validate — és közvetve a 09 re-validate — hívja.",
+    "role": "Teszt- és kódminőség-futtató specialista ágens (mechanikus végrehajtó — tényeket jelent, nem dönt)"
+  }
+}
