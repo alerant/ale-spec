@@ -5,5 +5,6 @@ __pycache__/
 # A telepítő gépfüggő naplója (install.sh)
 /history
 
-# Claude Code személyes beállítások
+# Claude Code beállítások
+.claude/settings.json
 .claude/settings.local.json
