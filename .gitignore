@@ -1,0 +1,9 @@
+# Python bájtkód
+__pycache__/
+*.pyc
+
+# A telepítő gépfüggő naplója (install.sh)
+/history
+
+# Claude Code személyes beállítások
+.claude/settings.local.json
