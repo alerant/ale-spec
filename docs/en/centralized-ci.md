@@ -19,13 +19,13 @@
 
 The framework has **two modes**, and the dividing line runs at a single point: **the submission of the PR**.
 
-On the **isolated** route everything runs on the developer's machine, all the way to the merge. On the **centralized** route the developer pushes the branch and opens the PR with the `/as-create-pr` phase — **and stops there**. On the roadmap the cycle gets the `⏳ waiting for verification` marking. From there the code review, the post-merge tests and the merge run **without a human**, on the CI/CD.
+On the **isolated** route everything runs on the developer's machine, all the way to the merge. On the **centralized** route the developer pushes the branch and opens the PR with the `/as-create-pr` phase — **and stops there**. The cycle is still open: `VP2` + the merge close it. From there the code review, the post-merge tests and the merge run **without a human**, on the CI/CD.
 
 What the two modes do **not** change: the `00`–`08` phases, the artifacts, the gate scripts and the evidence logic are identical. The centralized route is not a different process — it is **the same process running in a different place**.
 
 > **The `SDD mode` field is DESCRIPTIVE, not controlling.** It sits in `conventions.md` so that the developer knows which route the project is on — but at run time **no script and no skill branches on it**. Which cycle-end skill runs is decided by the `PR submission` field; whether there is a `.ci/` in the project, by the **installation**; whether a CI round runs at all, by whether a pipeline **calls** the entry point. That is the project's business, not the framework's.
 
-SDD lasts **until the PR is merged**. After the merge the framework writes no more cycle files: the cycle closes and its branch may be deleted. The real e2e round deployed into the dev environment (`/as-dev-test`, `VP3`) is an independent event — it does not touch the cycle.
+SDD lasts **until the PR is merged**. After the merge the framework writes no more cycle files: the cycle closes and its branch may be deleted. The real e2e round deployed into the dev environment is an independent event of the **project's CI/CD**, outside the framework — it does not touch the cycle (see `6.1`).
 
 ---
 
@@ -43,7 +43,7 @@ flowchart TD
     subgraph DEV["<b>🖥️ LOCAL</b>"]
         D1["phases 02–08<br/><i>spec · plan · tasks · analyze<br/>implementation · validation · doc-sync</i>"]:::dev
         D2["<b>/as-create-pr</b> (09a)<br/>push the branch + open the PR"]:::dev
-        D3(["it STOPS here<br/><i>roadmap: ⏳ waiting for verification</i>"]):::out
+        D3(["it STOPS here<br/><i>the cycle is still open</i>"]):::out
         D1 --> D2 --> D3
     end
 
@@ -134,10 +134,11 @@ flowchart TD
     subgraph TST ["<b>③ TESTS</b>"]
         CE4["<b>CE4</b> · merging in<br/><i>git merge origin/main</i>"]:::step
         G4{"merge conflict?"}:::gate
+        CE4B["<b>CE4/b</b> · version bump<br/><i>version-bump.py — VERSION + sync command</i>"]:::step
         CE5["<b>CE5</b> · TESTS<br/><i>fast → Sonar → heavy → report gate</i>"]:::step
         G5{"green?"}:::gate
         CE4 --> G4
-        G4 -- "none" --> CE5 --> G5
+        G4 -- "none" --> CE4B --> CE5 --> G5
     end
 
     subgraph CLS ["<b>④ CLOSING</b>"]
@@ -159,6 +160,7 @@ flowchart TD
     G3 -- "yes" --> TST
     G3 -- "no" --> FAIL
     G4 -- "there is" --> FAIL
+    CE4B -. "sync failed → restored" .-> FAIL
     G5 -- "yes" --> CLS
     G5 -- "no" --> FAIL
     CE8 -- "yes" --> OK
@@ -166,7 +168,7 @@ flowchart TD
     FAIL --> E12
 ```
 
-**The four stages:** **① setup** — it does nothing, it only checks · **② review** — the only agent step · **③ tests** — merging in the main branch, then the post-merge round · **④ closing** — evidence, status check, merge.
+**The four stages:** **① setup** — it does nothing, it only checks · **② review** — the only agent step · **③ tests** — merging in the main branch, the version bump (`CE4/b`, before `VP2` — so the round measures what lands), then the post-merge round · **④ closing** — evidence, status check, merge.
 
 **What the diagram states** — these are the points people get wrong:
 
@@ -275,7 +277,6 @@ The service principal / managed identity route was **deliberately rejected**: Az
 | agent API key | the code review | the agent CLI itself | **fixed**: `ANTHROPIC_API_KEY` · `CURSOR_API_KEY` · … |
 | Sonar | the static layer | `sonar-gate.py` | **fixed**: `SONAR_HOST_URL` · `SONAR_PROJECT_KEY` · `SONAR_TOKEN` |
 | notification (Slack / Teams webhook) | the failure branch | `notify.py` | **configurable**: the `Notification secret (env var)` field gives its NAME |
-| test manager token | optional upload | `test-manager.py` | **configurable**: from the `## Test reporting` section |
 
 > **Two different authentications, easy to confuse:** the **git push** goes through the credential helper, the **API call** (status, PR state, merge) through the token. The same token may serve both, but setting them up is a **separate step**.
 
@@ -289,7 +290,7 @@ The service principal / managed identity route was **deliberately rejected**: Az
 
 ## 6. The pipeline templates
 
-> 🚧 **Under development** — the templates will go into `prompts/ci/pipelines/` (`github-actions.yml`, `azure-pipelines.yml`, `README.md`). The installer **does not copy** these into the project: it offers them as templates to be copied by hand, because the pipeline file is **owned by the project**.
+> **The templates are in section `6.2`**, in code blocks that can be copied verbatim (the GitHub Actions job is done; the Azure Pipelines variant is 🚧 **under development**, because the `CE8` merge is not done there). The installer writes **no** pipeline file into the project: the pipeline file is **owned by the project**, it has to be copied by hand.
 
 The pipeline itself is **short**, because all the orchestration lives in the `.ci/` entry point. It shrinks to four steps:
 
@@ -334,7 +335,235 @@ Sending test results to an external test management system (**TestDino**, Report
 - **Its place is in the pipeline**, **after** the `.ci/ci-run-review-merge.sh` call (or in the project's own post-merge job), following the project's own recipe. TestDino streams from the Playwright **reporter chain** — the reporter block goes into the project's `playwright.config.ts`, the token (`TESTDINO_TOKEN`) comes from the pipeline's secret store, **never** from the command line. ⚠ The TestDino reporter package requires **Node ≥ 22.12**: on an older Node it does not even load, and it kills the whole test run.
 - **Measured:** the TestDino integration has been tried end to end with a **live account** (2026-09-22). One lesson that holds for every provider: with a wrong token the runner finishes with `exit 0`, **green**, while nothing was uploaded — an upload only counts as done if the **run URL has appeared**.
 
-> **⚠ Transitional state.** The framework still contains `test-manager.py` and the six test-manager fields of `conventions.md` (`TM1`–`TM10`, **off** by default; out of the box only the `dev-test` phase uploads), and `ci-run-review-merge.sh` calls it in the post-merge round if it is switched on. According to `L16-D17` this is **removed entirely** from the SDD lifecycle; in its place a GitHub-flow **example file** may come, outside the cycle. For a new project, therefore, choose the pipeline-side route above.
+- **Example:** a GitHub Actions job that, after the merge, deploys to the dev environment, runs the dev test with the TestDino reporter, and checks from the run URL that the upload really happened: [`prompts/ci/pipelines/github-test-management.example.yml`](../../prompts/ci/pipelines/github-test-management.example.yml). The installer does **not** copy it, and nothing in alespec calls it — it is a template for the project's own CI.
+
+
+
+### 6.2 Run examples — for the state after `list16`
+
+Every example can be **copied verbatim**; the `<…>` placeholders are filled in by the project. The log lines of the scripts are in Hungarian (the output excerpts come from a real run). **Verified by a real run (2026-09-30):** `--dry-run` (on a probe project installed in centralized mode, with a bare `origin` repo, in the green case and with a missing token), `ci-run-skill.sh --selftest` and `--resolve-cycle`. Calls touching the provider API (`ci-status.sh`, the full round) cannot run without a live PR — they are written up according to their contract.
+
+**1. Installing in the CI** — the pipeline clones the framework and installs with the full flag set (the script itself neither clones nor installs, `L15-D16`):
+
+```bash
+git clone --depth 1 <the-url-of-the-alespec-repo> "$RUNNER_TEMP/ale-spec"
+"$RUNNER_TEMP/ale-spec/install.sh" --platform claude --prompt-lang en --project-lang hu \
+  --path . --force --sdd-mode centralized --ci-agent claude-code
+```
+
+**2. The main entry point, the base case** — the mandatory env vars, then a single call:
+
+```bash
+export AS_PROVIDER=github
+export AS_BASE_REF=main                         # the target branch of the PR
+export AS_HEAD_REF=feature/cycle-05-demo        # the source branch of the PR
+export AS_HEAD_SHA=<the source commit of the PR>
+export GH_TOKEN=<the provider token>            # push · check · merge
+export ANTHROPIC_API_KEY=<the agent key>        # the CE3 code review
+bash .ci/ci-run-review-merge.sh
+```
+
+**3. With an explicit cycle** — if the diff of the PR is not unambiguous, or you want to pin it by hand:
+
+```bash
+bash .ci/ci-run-review-merge.sh --cycle specs/cycle-05-demo
+```
+
+**4. Dry run** — it checks every precondition (`CE1`, `CE2`, resolving the cycle, `CE-PRE` with the push probe), prints the plan, and runs **no** agent, writes nothing, pushes nothing:
+
+```bash
+bash .ci/ci-run-review-merge.sh --dry-run
+```
+
+```text
+── A ciklus
+  ✓ a PR diffjéből feloldva (L15-D1): specs/cycle-05-demo
+── CE-PRE — előfeltételek (a drága lépés előtt)
+  ✓ Failure handling: notify
+  ✓ GH_TOKEN beállítva
+  ✓ push-jog az origin/feature/cycle-05-demo ágra (dry-run)
+── DRY-RUN — a terv
+  CE9 → CE3 as-review → CE4 merge origin/main → CE4/b verzió-léptetés → CE5 gyors → Sonar → nehéz → riport-kapu
+      → CE6 bizonyíték push → CE7 pipa → CE8 merge
+  ✓ minden előfeltétel megvan — exit 0
+```
+
+With a missing token the same stops with `exit 2`, naming the **variable**: `✗ hiányzik a GH_TOKEN (vagy GITHUB_TOKEN) — CE7 pipa · CE8 merge` ("GH_TOKEN (or GITHUB_TOKEN) is missing").
+
+**5. With Sonar** — if `conventions.md` has a Sonar section, both variables are **mandatory** (otherwise `exit 2`); the analysis is run by the pipeline's command, which the entry point calls after `CE4`, on the merged state:
+
+```bash
+export AS_SONAR_SCAN_CMD='sonar-scanner -Dsonar.qualitygate.wait=false'
+export SONAR_TOKEN=<the Sonar token>
+bash .ci/ci-run-review-merge.sh
+```
+
+**6. Overriding the timeouts and the CI author:**
+
+```bash
+export AS_REVIEW_TIMEOUT=3600          # the timeout of the CE3 code review, s (default: 2700)
+export AS_MERGE_WAIT=120               # the grace period of CE8, s (default: 60)
+export AS_CI_GIT_NAME='alespec CI'     # the author of the CI's commits
+export AS_CI_GIT_EMAIL='ci@example.com'
+bash .ci/ci-run-review-merge.sh
+```
+
+**7. The Azure DevOps variant** — 🚧 **under development** (`L15-D11`): the `CE8` merge is not done here, after a green round it is `exit 2`:
+
+```bash
+export AS_PROVIDER=azure
+export AS_PR_ID=<the id of the PR>             # mandatory on Azure (CE-ID)
+export SYSTEM_ACCESSTOKEN=<the build token>
+bash .ci/ci-run-review-merge.sh
+```
+
+**8. The check by hand / the `always()` branch** — if the main script died, the red check still goes out; `--only-if-missing` does not overwrite a green one already out:
+
+```bash
+bash .ci/ci-status.sh failure --only-if-missing --description "the job died"
+bash .ci/ci-status.sh --query --sha "$AS_HEAD_SHA"     # success · failure · pending · none
+```
+
+**9. A single skill on its own** — the CI adapter (`ci-run-skill.sh`):
+
+```bash
+bash .ci/ci-run-skill.sh as-review specs/cycle-05-demo   # one skill, with the verdict of the gates
+bash .ci/ci-run-skill.sh --resolve-cycle                 # only the cycle resolved from the PR diff
+bash .ci/ci-run-skill.sh --selftest                      # a trial of the wired-in agent (00 runs it too)
+```
+
+**10. A full GitHub Actions job** (`.github/workflows/alespec.yml`):
+
+```yaml
+name: alespec review and merge
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+
+permissions:
+  contents: write        # CE6 — pushing the evidence onto the PR branch
+  statuses: write        # CE7 — the machine check (Commit Status API)
+  pull-requests: write   # CE8 — gh pr merge
+
+concurrency:
+  group: alespec-${{ github.event.pull_request.number }}
+  cancel-in-progress: false
+
+jobs:
+  review-and-merge:
+    if: github.event.pull_request.draft == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      AS_PROVIDER: github
+      AS_BASE_REF: ${{ github.base_ref }}
+      AS_HEAD_REF: ${{ github.head_ref }}
+      AS_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.head_ref }}
+          fetch-depth: 0
+          persist-credentials: true
+      - name: The agent CLI
+        run: npm install -g @anthropic-ai/claude-code
+      - name: Installing alespec
+        run: |
+          git clone --depth 1 <the-url-of-the-alespec-repo> "$RUNNER_TEMP/ale-spec"
+          "$RUNNER_TEMP/ale-spec/install.sh" --platform claude --prompt-lang en --project-lang hu \
+            --path . --force --sdd-mode centralized --ci-agent claude-code
+      - name: Review, post-merge tests, merge
+        run: bash .ci/ci-run-review-merge.sh
+      - name: Red check if the main step died
+        if: always()
+        run: bash .ci/ci-status.sh failure --only-if-missing --description "the job died"
+```
+
+**11. A full Azure Pipelines job** (`azure-pipelines.yml`) — 🚧 **under development**, with the same structure:
+
+```yaml
+trigger: none
+pr:
+  branches:
+    include: [main]
+
+pool:
+  vmImage: ubuntu-latest
+
+variables:
+  AS_PROVIDER: azure
+
+steps:
+  - checkout: self
+    fetchDepth: 0
+    persistCredentials: true
+  - bash: npm install -g @anthropic-ai/claude-code
+    displayName: The agent CLI
+  - bash: |
+      git clone --depth 1 <the-url-of-the-alespec-repo> "$(Agent.TempDirectory)/ale-spec"
+      "$(Agent.TempDirectory)/ale-spec/install.sh" --platform claude --prompt-lang en --project-lang hu \
+        --path . --force --sdd-mode centralized --ci-agent claude-code
+    displayName: Installing alespec
+  - bash: bash .ci/ci-run-review-merge.sh
+    displayName: Review, post-merge tests
+    env:
+      AS_BASE_REF: $(System.PullRequest.TargetBranch)
+      AS_HEAD_REF: $(System.PullRequest.SourceBranch)
+      AS_HEAD_SHA: $(System.PullRequest.SourceCommitId)
+      AS_PR_ID: $(System.PullRequest.PullRequestId)
+      SYSTEM_ACCESSTOKEN: $(System.AccessToken)
+      ANTHROPIC_API_KEY: $(ANTHROPIC_API_KEY)
+  - bash: bash .ci/ci-status.sh failure --only-if-missing --description "the job died"
+    displayName: Red check if the main step died
+    condition: always()
+    env:
+      AS_HEAD_REF: $(System.PullRequest.SourceBranch)
+      AS_PR_ID: $(System.PullRequest.PullRequestId)
+      SYSTEM_ACCESSTOKEN: $(System.AccessToken)
+```
+
+_The entry point strips the `refs/heads/` prefix itself; from the detached `refs/pull/N/merge` checkout `CE1` switches over to the source branch._
+
+**12. A local trial without CI** — for debugging, on the developer's machine, on the **pushed** branch of the cycle. **Only with `--dry-run`** — without it the script really runs the review, pushes and merges:
+
+```bash
+export AS_PROVIDER=github
+export AS_BASE_REF=main
+export AS_HEAD_REF="$(git branch --show-current)"
+export AS_HEAD_SHA="$(git rev-parse HEAD)"
+export GH_TOKEN="$(gh auth token)"
+bash .ci/ci-run-review-merge.sh --dry-run
+```
+
+**13. The exit codes in the pipeline** — `0` merged or waiting for approval · `1` failure (the evidence is up, the red check is out, the notification went) · `2` a human decision is needed (conflict, missing plan, an open `*-questions.md`, a missing precondition):
+
+```bash
+set +e
+bash .ci/ci-run-review-merge.sh
+rc=$?
+set -e
+case "$rc" in
+  0) echo "merged, or every machine gate is green and it waits for human approval" ;;
+  1) echo "failure — the evidence is on the PR branch, the report in the cycle's test-report/ folder"; exit 1 ;;
+  2) echo "a human decision is needed — see the job log and the cycle's *-questions.md files"; exit 1 ;;
+  *) echo "unexpected exit code: $rc"; exit 1 ;;
+esac
+```
+
+**14. The version bump in the CI** (`L16-D7`, `L16-D25`) — the `CE4/b` step runs **after** the `CE4` merge-in and **before** the `CE5` tests: `version-bump.py` computes from the `VERSION` of the main branch, writes `VERSION`, and runs the `Version sync command` of the `## Versioning` section of `conventions.md`; the bump reaches the PR branch with the `CE6` evidence commit, so it is part of the merge commit. **The pipeline's only job:** the tool of the sync command has to be on the runner — e.g. for a Maven project:
+
+```yaml
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      # … then the "Review, post-merge tests, merge" step — CE4/b runs inside it
+```
+
+On a failed sync the bump is restored, `VP2` and the merge do not run, and the `CE-FAIL` branch carries the evidence, the red check and the notification (`L16-D22`). **Tagging and the release** belong to the project's CI/CD, after the merge, outside the framework (`L16-D1`).
 
 ---
 

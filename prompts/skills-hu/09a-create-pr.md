@@ -25,7 +25,7 @@ scripts:
 
 Spec driven development-ben fejlesztünk szoftvert. A fejlesztés ciklusokra van bontva. Minden ciklus egy önállóan lefejleszthető, önállóan tesztelhető részegysége a teljes implementációnak.
 
-Ez a ciklusvég **első lépése a három lépéses (PR-es) úton**: **9a-create-pr ←** · 9b-review · 9c-merge · (9d-dev-test).
+Ez a ciklusvég **első lépése a három lépéses (PR-es) úton**: **9a-create-pr ←** · 9b-review · 9c-merge.
 
 > **Miért három skill és nem egy megszakított fázis (L13-D1).** A PR megjelenése után a folyamatba **külső szereplők** szólnak bele (PR-elfogadó, CI/CD). A skill-határ a legjobb megszakadás-tűrés (13. elv): a lemezen hagyott nyom maga a **fázis-határ**, nem egy marker — a `/clear` utáni ágens abból tudja, hol tart, hogy melyik skillt hívják legközelebb.
 
@@ -122,7 +122,7 @@ _A `main` helyére a `conventions.md` `## <sec:cv_git_conventions>` **<field:f_m
    python3 <platform-scripts-mappa>/cycle-status.py specs/cycle-NN-<cycle-name> --write
    ```
    A `cycle-status.md` **generált fájl**: rendering a bizonyítékból, sosem forrás. Commitold a ciklus ágára, és küldd fel (`git push`).
-2. A roadmap-et **még NE zárd le**: a ciklus akkor kész, ha az utolsó engedélyezett verifikáció zöld (L13-D8) — az még hátravan. A roadmap ciklus-sorára a `<status:waiting_for_verification>` jelölés kerül.
+2. A roadmap-hez **még NE nyúlj**: a ciklust a `VP2` + merge zárja (L16-D3) — az a `09c`-ben jön.
 3. Jelezd a felhasználónak a PR linkjét és a következő lépést:
 
 <!-- INCLUDE:lang/09-merge.md#zaro-uzenet-create-pr -->

@@ -26,7 +26,7 @@ shared:
 
 ---
 
-This is the **second step of the end of the cycle on the three-step (PR) path**: 9a-create-pr · **9b-review ←** · 9c-merge · (9d-dev-test).
+This is the **second step of the end of the cycle on the three-step (PR) path**: 9a-create-pr · **9b-review ←** · 9c-merge.
 
 > **Why a second review if there already was one in `07` (RV1).** The review of `07` ran **on the cycle branch, on the old base**, on the developer's machine. This round runs **on the PR** — against the main branch — and in centralized SDD as a **machine run, without human intervention** (`CS2`). The two rounds do **not** look at the same diff, which is why they write into **two separate files**.
 

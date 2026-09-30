@@ -10,15 +10,15 @@ output:
   - "specs/cycle-NN-<name>/test-report/post-merge/ — a VP2 kör bizonyítéka (siker és bukás egyaránt)"
   - "Beolvasztott ciklus-ág (a PR merge-elve a conventions.md Merge stratégiája szerint)"
   - "specs/cycle-NN-<name>/cycle-status.md — generált ciklus-státusz"
-  - "specs/roadmap.md — lezárva, ha nincs bekapcsolt as-dev-test"
+  - "specs/roadmap.md — a ciklus lezárva (VP2 + merge, L16-D3)"
 prev: as-review
-next: as-dev-test
+next: as-write-spec
 scripts:
   - "scripts/validate-gate-check.py --review-only --require-ci-review — a két review-jelentés kapuja"
+  - "scripts/version-bump.py — a VERSION léptetése a VP2 előtt (L16-D25)"
   - "scripts/run-tests.py — a VP2 kör futtatása (--phase post-merge)"
   - "scripts/sonar-gate.py — a VP2 kör statikus rétege"
   - "scripts/report-gate-check.py — a VP2 kör riport-artefaktumai (TR3)"
-  - "scripts/test-manager.py — opcionális test manager feltöltés (TM4/TM6)"
   - "scripts/notify.py — értesítés bukásnál (CS6)"
   - "scripts/cycle-status.py — a generált cycle-status.md (--write)"
 ---
@@ -28,7 +28,7 @@ scripts:
 
 ---
 
-Ez a ciklusvég **harmadik lépése a három lépéses (PR-es) úton**: 9a-create-pr · 9b-review · **9c-merge ←** · (9d-dev-test).
+Ez a ciklusvég **harmadik lépése a három lépéses (PR-es) úton**: 9a-create-pr · 9b-review · **9c-merge ←**.
 
 > **🔴 A `VP2` a fő branch-re juttatás ELŐTTI kapu (L13-D6/L13-D14).** A kör a **ciklus ágán** fut, a friss fő branch-csel egyesített kódon — és csak zöld eredmény után kerül a kód a fő branch-re. Bukásnál a közös fő branch **érintetlen marad**, a PR nyitva, a ciklus ága él: a `CS6` „commitold a ciklus ágába" követelménye ettől **magától teljesül**, és nem törött fő branch-ből kell visszajönni.
 
@@ -66,10 +66,10 @@ Ez a ciklusvég **harmadik lépése a három lépéses (PR-es) úton**: 9a-creat
 
 ## Feladatod
 
-1. **Integrációs frissítés:** a fő branch behozása a ciklus ágába (W2).
+1. **Integrációs frissítés:** a fő branch behozása a ciklus ágába (W2), utána a **verzió-léptetés** (`version-bump.py`, L16-D7).
 2. **`VP2` — post-merge teszt-kör** a ciklus ágán: tesztek + Sonar + riport-kapu.
 3. **Csak zöld eredmény után:** a PR beolvasztása (a kód fő branch-re juttatása).
-4. **Lezárás:** roadmap, generált `cycle-status.md`, és átadás az `as-dev-test`-nek, ha be van kapcsolva.
+4. **Lezárás:** roadmap, generált `cycle-status.md` — a ciklus a `VP2` + merge-dzsel **zárul** (L16-D3).
 
 ---
 
@@ -88,6 +88,19 @@ git log --oneline HEAD..origin/main
   git diff --name-only "$PRE" HEAD
   ```
   Ha a behozott változás a ciklus hatókörét érinti (ugyanazok a fájlok, ugyanaz a szerződés), a `VP2` kör **kötelező** — és ha a `VP2` bukik, a szabály a *A `VP2` bukása* szekció. Ütközésnél: ne találd ki a feloldást, nem egyértelmű esetben **STOP** (gépi futtatásban `merge-questions.md` + `exit 2`).
+
+## 1/b. Verzió-léptetés — a `VP2` ELŐTT (L16-D7)
+
+Egyetlen script-hívás (L16-D25) — **🔴 a `ci-run-review-merge.sh` `CE4/b` lépése ugyanez** (`CE11`: ha ez a lépés változik, azt is módosítani kell):
+
+```bash
+python3 <platform-scripts-mappa>/version-bump.py specs/cycle-NN-<cycle-name> --base origin/main
+```
+
+- **A cél mindig a `main` `VERSION`-jéből számolódik, nem a munkafáéból** (L16-D22) — az újrafuttatás sosem léptet kétszer. Lépés-típus: a `plan.md` (quick-flow ciklusban a `spec-plan.md`) **<field:f_version_step>** mezőjének `major` értéke → `MAJOR`; a ciklusnév `bugfix-for-NN` tagje → `PATCH`; egyébként `MINOR`.
+- **`exit 0`** → a `VERSION` és a **<field:f_version_sync_command>** által módosított fájlok (a kimenet `CHANGED` sorai, a `version-bump.json` nyommal) a zöld `VP2` bizonyítékával **együtt** kerülnek commitba és a ciklus ágára — így a léptetés a merge-commit része (PE1).
+- **`exit 1`** → a szinkron-parancs bukott, a léptetés **visszaállítva**: **STOP** a kimenettel, a `VP2` és a merge nem fut (gépi futtatásban a `CE-FAIL` ág).
+- **`exit 2`** → nincs `VERSION` a `main`-en, vagy nem semver alak — **STOP** (a `VERSION`-t a `00` hozza létre, L16-D24).
 
 ---
 
@@ -125,13 +138,9 @@ python3 <platform-scripts-mappa>/report-gate-check.py \
 
 **Siker és bukás egyaránt nyomot hagy** — a `test-report/post-merge/` készlet a ciklus mappájába és ágába kerül, commitolva és felküldve, tehát a PR-en is látszik.
 
-### 2/d. Test manager (opcionális, TM4)
-
-Ha a `**<field:f_test_manager_phases>:**` mező felsorolja a `post-merge` fázist, a kör **előtt** `--mode preflight`, a kör **után** `--mode publish` fut (`test-manager.py`), és a kimenet utolsó sorából (`TEST_MANAGER_RUN_URL=`) kerül a futás-URL a riportba. **A feltöltés nem bizonyíték** (TM7), és a bukása alapból nem buktat.
-
 ### A `VP2` bukása
 
-1. A bizonyíték már a helyén van — **ne töröld, ne írd felül**. Commitold és küldd fel a ciklus ágára: a PR-en így látszik.
+1. A bizonyíték már a helyén van — **ne töröld, ne írd felül**. Commitold és küldd fel a ciklus ágára: a PR-en így látszik. A **léptetést viszont előbb állítsd vissza** (`python3 <platform-scripts-mappa>/version-bump.py specs/cycle-NN-<cycle-name> --restore`) — a bukott kör nem viszi magával a `VERSION`-t, különben a közben előrelépő fő branch-csel ütközne; a javítás utáni újrafuttatás újraszámolja (L16-D22).
 2. **A fő branch érintetlen**, a PR nyitva marad.
 3. `Failure handling: notify` (alap) → értesítés (`notify.py --phase post-merge --status fail`), és a javítást **ember** indítja: a tételek a `tasks.md` `## <sec:post_merge_fixes>` szekciójába kerülnek, majd `/as-implement` (fix-mód) → `/as-validate` → vissza ide.
 4. `Failure handling: auto-fix-loop` → a CI-n indul a javító hurok, a `07` hurkának **változatlan** leállási korlátaival, majd eszkaláció emberhez.
@@ -149,7 +158,7 @@ gh pr merge feature/cycle-NN-<cycle-name> --squash --delete-branch=false
 
 _(GitLab: `glab mr merge`; Bitbucket: a `conventions.md` access-parancsa. A merge típusa a `conventions.md`-ből jön — squash / merge commit / rebase.)_
 
-> **🔴 A ciklus ágát itt NE töröld** (L13-D7). Ha a `Dev deployment test` be van kapcsolva, a `VP3` kör még hátravan, és a bukásának a ciklus útvonalára kell írnia — a jármű ilyenkor egy a fő branch-ről nyitott `<ciklus-ág>-dev-test` ág, de amíg ez le nem futott, a ciklus ágát hagyd meg.
+> **A ciklus ágának törlése nem ennek a lépésnek a dolga** — a szolgáltató branch policy-je dönt róla. A merge után a ciklus lezárul (L16-D3); ami utána jön (dev deploy, dev-teszt, kiadás), az a projekt CI/CD-jéé, a kereten kívül.
 >
 > **Izolált üzemmódban (PR van, de a merge a te gépeden történik)** a merge előtt **kötelező a felhasználói megerősítés** (RD8):
 > <!-- INCLUDE:lang/09-merge.md#RD8-merge-megerosites -->
@@ -158,11 +167,12 @@ _(GitLab: `glab mr merge`; Bitbucket: a `conventions.md` access-parancsa. A merg
 
 ## 4. Lezárás
 
-1. **Roadmap:** ha a `Dev deployment test` **nincs** bekapcsolva, a `VP2` volt az utolsó engedélyezett verifikáció — jelöld a ciklust lezártként (`✅`). Ha **be van** kapcsolva, a ciklus-sor `<status:waiting_for_verification>` marad (L13-D8).
+1. **Roadmap:** jelöld a ciklust lezártként (`✅`) — a ciklust a `VP2` + merge zárja (L16-D3, az L13-D8 felülírva).
 2. **Generált ciklus-státusz:**
    ```bash
    python3 <platform-scripts-mappa>/cycle-status.py specs/cycle-NN-<cycle-name> --write
    ```
 3. Jelezd a következő lépést:
+   **Hibajavító ciklusnál** (a név `bugfix-for-MM` tagje) nézd meg a `bugfix-01/bug-report.md` **<field:f_suspended_cycle>** mezőjét: ha egy felfüggesztett ciklust nevez meg, a záró üzenetben mondd ki a visszatérést is — `git switch <a felfüggesztett ág>`, majd `/as-synchronize-cycle input: @specs/<a felfüggesztett ciklus>` (L16-D12: a jelölője addig minden fázis-skillt megállít).
 
 <!-- INCLUDE:lang/09-merge.md#zaro-uzenet-merge -->

@@ -294,7 +294,7 @@ A `specs/test-conventions.md` a projekt **visszatérő teszt-elvárásainak és 
 
 **Mi nem tartozik ide:** a `conventions.md` rögzíti, **hogyan** tesztelünk (eszközök, mappastruktúra, futtatási parancsok, elvek) — azt itt **nem ismételjük**. A `plan.md` rögzíti, mi az **<status:op_new>** az adott ciklusban. Ez a fájl azt rögzíti, **mit és mikor kötelező** tesztelni, komponensenként, as-built.
 
-> **A merge utáni körök környezet-receptje ide tartozik (CS4/TC1/c).** Központosított SDD-ben a `VP2` (post-merge) kör a CI teszt-node-ján, **konténerizáltan** fut: a `compose`-os, mockokkal ellátott teszt-környezet felhúzása, a teszt-userek és a teszt-adat **recept**, tehát ha egy ciklusban visszatérővé vált, promótáld ide. A `VP3` (`as-dev-test`) **deploy-receptje** ugyanígy. A **be/ki kapcsoló** és a **deploy-parancs** viszont a `conventions.md` `## <sec:cv_review_and_merge>` szekciójáé — a gép azt olvassa.
+> **A merge utáni körök környezet-receptje ide tartozik (CS4/TC1/c).** Központosított SDD-ben a `VP2` (post-merge) kör a CI teszt-node-ján, **konténerizáltan** fut: a `compose`-os, mockokkal ellátott teszt-környezet felhúzása, a teszt-userek és a teszt-adat **recept**, tehát ha egy ciklusban visszatérővé vált, promótáld ide. A **be/ki kapcsoló** viszont a `conventions.md` `## <sec:cv_review_and_merge>` szekciójáé — a gép azt olvassa. (A merge utáni dev deploy és dev-teszt a projekt CI/CD-jéé, a kereten kívül — L16-D2.)
 
 ### TC2 — Szerkezet: koordináta-blokk + pontosan három szekció
 

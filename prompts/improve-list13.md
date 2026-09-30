@@ -1,5 +1,7 @@
 # „A ciklus utolsó fázisa nem csak merge" — izolált és központosított SDD
 
+> **⚠ Részben felülírva a `prompts/improve-list16.md` által (2026-09-30):** a `09d` / `as-dev-test`, a `VP3`, a `⏳ verifikációra vár` és a test manager integráció megszűnt; a ciklus a `VP2` + merge-nél zárul (`L16-D2`, `L16-D3`, `L16-D17`). Az alábbi szöveg a múltat rögzíti.
+
 > **Státusz: VÉGREHAJTVA (2026-09-22).** A 9.c task-lista **minden tétele kész** (A–G csomag),
 > a `Q19`–`Q22` végrehajtási kérdések lezárva (`L13-D27`–`L13-D30`, 8.b szakasz), a kötelező
 > kapuk zöldek (nyelvi paritás default + `--strict`, gemini-tükrök, telepítés-próba öt platformra,

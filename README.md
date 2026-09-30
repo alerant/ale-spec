@@ -62,8 +62,9 @@ After installation you can reach the skills in the platform's chat interface by 
 | `/as-doc-sync` | Synchronising the living documentation (`docs-generated/`) and the test conventions with the code. |
 | `/as-review-and-merge` | Closing the cycle **in one step** when there is no PR submission: post-merge test round → merge. |
 | `/as-create-pr` → `/as-review` → `/as-merge` | The same **in three steps** when there is a PR submission — a machine run in centralized SDD. |
-| `/as-dev-test` | *(optional)* Deployment into an integrated test environment, and real e2e tests. |
 | `/as-brainstorm` | Exploratory ideation **before the spec**, with a persistent working file; at the end it hands over to the flow. |
+| `/as-report-bug` | Recording an **out-of-turn bug** (expected vs. observed, reproduction, a reproducing test) and routing it: part of the running cycle, or a separate bugfix cycle that suspends the running one. |
+| `/as-synchronize-cycle` | Bringing a cycle back in sync after a bug fix: the fresh main branch + revalidation, or walking the phases again for an incorporated bug report. |
 | `/as-quick-flow` | Starting the simplified flow for small tasks (spec → task → implementation). |
 | `/as-cycle-status` | Checking the status of the cycles (interactive TUI or command-line output). |
 | `/as-manual-test-plan` | Assembling the **manual test plan** of the cycle: startup, test data, call sequences. |
@@ -101,18 +102,20 @@ flowchart LR
     classDef loc fill:#e0f2fe,stroke:#16a34a,stroke-width:2px,color:#1e293b;
     classDef ci fill:#f3e8ff,stroke:#8b5cf6,stroke-width:2px,color:#1e293b;
     classDef ext fill:#ffedd5,stroke:#ea580c,stroke-width:2px,color:#7c2d12;
+    classDef out fill:#f1f5f9,stroke:#64748b,stroke-width:2px,color:#1e293b,stroke-dasharray: 5 3;
 
     subgraph CICD["⚙️ CI/CD — without a human"]
         direction TB
         C1["<b>9b</b> Code review"]:::ci
         C2["<b>9c</b> Merge + post-merge tests"]:::ci
-        C3["<b>9d</b> Dev test — optional"]:::ci
         SONC["Central<br/>Sonar"]:::ext
-        TMS["Test management<br/>system"]:::ext
-        C1 --> C2 --> C3
+        C1 --> C2
         C2 -.-> SONC
-        C3 -.-> TMS
     end
+
+    DEV["<b>Dev deploy + dev test</b><br/><i>project CI/CD — outside the framework</i>"]:::out
+    TMS["Test management<br/>system"]:::out
+    DEV -.-> TMS
 
     subgraph LOCAL["💻 On the developer's machine"]
         direction TB
@@ -128,6 +131,7 @@ flowchart LR
     NOTIF["Slack / Teams<br/>notification"]:::ext
 
     LOCAL == "PR" ==> CICD
+    CICD == "after the merge" ==> DEV
     CICD -. "failure → fixing round" .-> LOCAL
     CICD -. "failure" .-> NOTIF
 ```
@@ -156,7 +160,7 @@ The framework installs **scripts** alongside the prompts, and at the phase bound
 
 An interactive installer for **five platforms**, with project-level customisation: the framework adapts to the conventions of the project, not the other way round. The closing phases can be wired into CI/CD through a uniform, platform-independent entry point, **taking the verdict from the deterministic gates**.
 
-Notification over **Slack, Teams or your own command** — only on failure and on a human decision, never about a successful run; the secret goes in an environment variable, never as a command-line parameter. The **test management system** is optional and off by default, because an external service must never become a precondition of the cycle running — the official evidence remains the report committed into version control. (The `testdino` and `command` branches are proven; the `reportportal` and `qase` adapters are **under development**.)
+Notification over **Slack, Teams or your own command** — only on failure and on a human decision, never about a successful run; the secret goes in an environment variable, never as a command-line parameter. A **test management system** (e.g. TestDino) is not part of the framework: it runs in the project's CI, outside the cycle, because an external service must never become a precondition of the cycle running — the official evidence remains the report committed into version control.
 
 ## 4. The process
 
@@ -168,6 +172,7 @@ flowchart TD
     classDef review fill:#f3e8ff,stroke:#8b5cf6,stroke-width:2px,color:#1e293b;
     classDef doc fill:#f3e8ff,stroke:#8b5cf6,stroke-width:2px,color:#1e293b;
     classDef start fill:#f1f5f9,stroke:#64748b,stroke-width:2px,color:#1e293b;
+    classDef out fill:#f1f5f9,stroke:#64748b,stroke-width:2px,color:#1e293b,stroke-dasharray: 5 3;
 
     Start(["Starting the project / a new cycle"]):::start
     P0["<b>0. Project setup</b><br/>conventions, tech stack, quality gates"]:::setup
@@ -184,8 +189,8 @@ flowchart TD
     P9a["<b>9a. Opening the PR</b><br/><i>centralized SDD</i>"]:::review
     P9b["<b>9b. Code review</b><br/>machine run in the CI/CD"]:::review
     P9c["<b>9c. Merge</b><br/>+ post-merge tests"]:::review
-    P9d["<b>9d. Dev test</b> — optional<br/>deployment + real E2E"]:::review
     End(["Cycle closed"]):::start
+    DEV["<b>Dev deploy + dev test</b><br/><i>project CI/CD — outside the framework</i>"]:::out
 
     Start --> P0 --> P1 --> P2 --> P3 --> P4 --> P5
     P5 -. "divergence → self-healing loop" .-> P2
@@ -196,14 +201,12 @@ flowchart TD
     P8 -- "centralized SDD (PR required)" --> P9a
     P9 --> End
     P9a --> P9b --> P9c
-    P9c -- "optional" --> P9d
     P9c --> End
-    P9d --> End
+    End -. "after the merge" .-> DEV
 
     P9  -. "review or test failure → fixing round" .-> P6
     P9b -. "review finding → fixing round" .-> P6
     P9c -. "post-merge test failure → fixing round" .-> P6
-    P9d -. "dev test failure → fixing round" .-> P6
 ```
 
 | phase | what happens | what it leaves behind |
@@ -219,31 +222,31 @@ flowchart TD
 | **7. Validation and code review** | Fast tests → static analysis (Sonar + AI code review) → heavy tests and regression → checking the acceptance criteria. On a failure a self-healing loop, with fixed stopping limits. | validation report + code review |
 | **8. Documentation sync** | Keeping the living system documentation current with the code that was actually built: behaviour description, architecture, changelog, component descriptions. | `docs-generated/` |
 | **9. Review and Merge** | The integration back. In isolated mode on the developer's machine, in one step; in centralized mode PR opening (9a) → machine code review (9b) → merge (9c), in the CI/CD. | merged branch / PR + closed roadmap |
-| **9d. Dev test** *(optional)* | Automatic deployment into an integrated test environment, and real end-to-end tests against it. | test evidence in the cycle folder |
+| *After the merge — outside the framework* | Dev deploy, dev test in an integrated environment, test management, tagging and release: the **project's CI/CD** does these, alespec gives no skill or script for them ([The Ale-spec SDLC](docs/en/alespec-sdlc.md)). | — |
 
 The detailed description of the phases: [The full alespec flow](docs/en/full-flow.md) · [The self-healing loops](docs/en/self-healing-loops.md) · [The detailed process diagram](docs/en/process-diagram.md).
 
 ## 5. Where we test
 
-The process checks at **three points**, and each of the three **proves something different** — which is why none of them replaces another.
+The process checks at **two points**, and the two **prove different things** — which is why neither replaces the other. A third check, the dev test, lives **outside the framework**, in the project's CI/CD.
 
 ```mermaid
 flowchart LR
     classDef dev fill:#e0f2fe,stroke:#16a34a,stroke-width:2px,color:#1e293b;
     classDef review fill:#f3e8ff,stroke:#8b5cf6,stroke-width:2px,color:#1e293b;
     classDef fb fill:#ffedd5,stroke:#ea580c,stroke-width:2px,color:#7c2d12;
+    classDef out fill:#f1f5f9,stroke:#64748b,stroke-width:2px,color:#1e293b,stroke-dasharray: 5 3;
 
     V1["<b>1. Validation</b><br/>on the developer's machine<br/>unit + local component tests<br/><i>proves: what was built is<br/>what the specification asked for</i>"]:::dev
     V2["<b>2. Post-merge test</b><br/>locally OR in the CI/CD<br/>unit + static analysis +<br/>containerised component tests<br/><i>proves: it is correct merged<br/>with the master branch too</i>"]:::dev
-    V3["<b>3. Dev test</b> — optional<br/>in a real test system,<br/>after automatic deployment<br/>end-to-end tests<br/><i>proves: it works in an<br/>integrated environment too</i>"]:::review
-    FB(["<b>Feedback</b><br/>report into the cycle folder and branch ·<br/>notification over Slack / Teams ·<br/>optionally into a test management system ·<br/>optionally an automatic fixing round"]):::fb
+    V3["<b>Dev test</b> — after the merge<br/>project CI/CD, outside the framework<br/><i>proves: it works in an<br/>integrated environment too</i>"]:::out
+    FB(["<b>Feedback</b><br/>report into the cycle folder and branch ·<br/>notification over Slack / Teams ·<br/>optionally an automatic fixing round"]):::fb
 
     IMP["<b>Implementation + validation</b><br/>fixing round"]:::dev
 
-    V1 --> V2 --> V3
+    V1 --> V2 -. "merge" .-> V3
     V1 -. "failure" .-> FB
     V2 -. "failure" .-> FB
-    V3 -. "failure" .-> FB
     FB -. "back to fixing" .-> IMP
     IMP -. "again" .-> V1
 ```
@@ -252,7 +255,7 @@ flowchart LR
 
 **The post-merge test** is the gate **before** the code reaches the main branch, on both routes: we bring the main branch into the cycle branch and run the tests on the *combined* state. It proves that the work is **correct merged with the main branch too** — this is the class of failure that a green test on an isolated branch never sees.
 
-**The dev test** is optional, and only on the centralized route: after an automatic deployment, real end-to-end tests in an integrated environment. It proves that the system **works together with its real dependencies too**. The result of all three rounds goes into the cycle folder as a report, and a failure sends a notification.
+The result of both rounds goes into the cycle folder as a report, and a failure sends a notification. **The dev test** — real end-to-end tests in an integrated environment, after a deployment — proves that the system **works together with its real dependencies too**; it runs **after the merge, in the project's CI/CD**, outside the framework ([The Ale-spec SDLC](docs/en/alespec-sdlc.md)).
 
 ## 6. Full cycle vs quick flow
 

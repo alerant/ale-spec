@@ -87,6 +87,7 @@ Menj végig a **hatóköröd** kategóriáin (a többit hagyd ki — azt egy má
 3. **Alulspecifikáció** — hiányzó elfogadási feltétel; a spec valós implementációt ír elő, de a plan csak mockot/szimulációt tervez; taskhoz nem rendelhető konkrét plan-szekció.
    - **Ami a kapuban már eldőlt (ne ismételd):** a `DoD-NN` kimaradása a `<sec:spec_coverage>` táblából (TP1 → `C3`), a `<sec:config_lifecycle>` üres cellái (KF1 → `C4`), a `<sec:environment_coords>` placeholderei és üres cellái (KO1 → `C6`), a `<sec:reverse_coverage>` sorainak `[P-…]` azonosítója (`S3`), és a kötelező táblák puszta megléte (`S1`/`S2`).
    - **KX3-csonkítás (a gépi rétegen túl):** a kapu `V1`/`V2` checkje a spec **kód-blokkjait** és a teszt-szekció **terjedelmét** méri. A te dolgod az, amit nem lát: prózában vagy táblában kidolgozott spec-tartalom (többlépéses forgatókönyv, hibamátrix, felsorolt elvárt eredmények) **összevonva vagy elhagyva** jelenik meg a plan-ben; a plan „a spec szerint" / „a többi eset hasonlóan" típusú hivatkozással helyettesíti a részletet. Ez `<status:must_fix>`, célfázis **03** — és **nem** duplikáció-kérdés (lásd az 1. kategóriát).
+   - **Bevezetett, de nem deklarált ideiglenes szerkezet (L16-D30):** a spec vagy a plan megtart egy régi szerződést (a DoD szerint a `/v1/orders` tovább él), kapcsolóhoz köt egy funkciót, vagy egy törő változás mellett a régi hívót kiszolgálja — a spec `## <sec:spec_temp_structures>` szekciója viszont `<status:tmp_none>`-t mond, vagy nem sorolja fel. A kapu (`TMP1`–`TMP5`) csak a deklarált sorokat látja; ez a hallgatás a te megállapításod: `<status:must_fix>`, célfázis **02**.
    - **Ami a tiéd:** a `<sec:spec_coverage>` táblában szereplő, de **tartalmilag üres vagy nem a spec-esetet lefedő** leképezés; a `<sec:reverse_coverage>` táblában **spec-forrás nélküli** vagy csak látszólag alátámasztott plan-képesség (SC1) → **02** (ha kell a képesség) vagy **03** (ha nem); a `<sec:config_lifecycle>` táblából **teljesen hiányzó paraméter** (a kapu az üres cellát látja, azt nem, hogy egy paraméter be sem került) → **03**.
 4. **Konvenció-ütközések** — a tervezési döntések (tech stack, naming, projekt struktúra, teszt eszköz, merge stratégia, biztonság) eltérnek a `conventions.md`-től.
 5. **Lefedettségi hiányok** — a **hivatkozás-egyeztetést és a teljes `DoD-NN → [P-…] → task` láncot a mechanikus kapu végzi (AG1/AG4)**, a mátrixot készen megkapod. A te dolgod a **tartalmi értelmezés**, három kérdésben:
@@ -119,7 +120,7 @@ Minden `<status:must_fix>` megállapításhoz add meg a javasolt **célfázist**
 | Lefedettségi hiány — nyitott `*-input-from-prev.md` tétel | a fájl fogyasztója: 02 / 03 / 04 |
 | Lefedés tartalmilag elégtelen (5.) | 04 (task-hiány) / 03 (a plan nem tervezte meg) |
 
-_(A 6. kategória célfázisai az `analyzer-exec` promptjában vannak; a gépiesen eldőlt tételek — `A1`–`A3`, `T1`–`T3`, `C1`–`C5`, `S1`–`S3`, `P1`–`P5`, `D1`/`D2` — pedig a kapu kimenetében, célfázissal együtt.)_
+_(A 6. kategória célfázisai az `analyzer-exec` promptjában vannak; a gépiesen eldőlt tételek — `A1`–`A3`, `T1`–`T3`, `C1`–`C5`, `S1`–`S3`, `P1`–`P5`, `D1`/`D2`, `TMP1`–`TMP5` — pedig a kapu kimenetében, célfázissal együtt.)_
 
 ## Output — gépiesen parszolható megállapítás-lista
 

@@ -16,7 +16,6 @@ hurok minden körének megmaradjon a saját bizonyítéka:
   ├── implement/check-log.md          (a 06 [CHECK]-naplója — nem a kapu dolga)
   ├── validate/round-01/ round-02/    (a 07 validálási körei)
   ├── post-merge/                     (a VP2 kör — merge előtti, master-egyesített)
-  ├── dev-test/                       (a VP3 kör — as-dev-test, integrált környezet)
 
 A vizsgált mappát a hívó adja meg a `--report-subdir` kapcsolóval, pl.
 `--report-subdir test-report/validate/round-02`. Az alapérték (`test-report`)
@@ -64,8 +63,9 @@ projekt a migráció előtt sem kap hamis bukást.
 
 RIPORT-FÁZISOK (TR6) — a `**Riport-fázisok:**` mező sorolja fel, MELY fázisok
 kötelesek a teljes artefaktum-készletet előállítani. Elfogadott értékek:
-`implement` (a 06-implement záró állapota), `validate` (a 07 teljes körei),
-`post-merge` (a VP2 kör) és `dev-test` (a VP3 kör).
+`implement` (a 06-implement záró állapota), `validate` (a 07 teljes körei)
+és `post-merge` (a VP2 kör). A merge utáni dev-teszt a kereten kívül van
+(L16-D2), nincs fázis-értéke (L16-D20).
 A mező hiányában az alapérték `validate` — ez a korábbi viselkedés. Ha a kapu
 olyan fázis-mappára fut, amit a mező nem sorol fel, a kapu **kihagyja magát**
 (exit 0, magyarázó sorral): így a hívó fázis feltétel nélkül meghívhatja.
@@ -84,8 +84,8 @@ a `--report-subdir`-ben, és normalizál:
   validate/round-02                                     (test-report bázis)
 
 LAYOUT-ŐR (TR5/c) — a kapu ellenőrzi a ciklus `test-report/` mappájának felső
-szintjét is: ott csak `implement/`, `validate/`, `post-merge/`, `dev-test/`,
-(legacy) `review/` mappa lehet,
+szintjét is: ott csak `implement/`, `validate/`, `post-merge/` és (legacy)
+`review/` mappa lehet,
 a `validate/` alatt pedig csak `round-NN/`. Bármi más útvonal-hiba (elrontott
 bázis), nem megőrzendő bizonyíték → exit 1, a mappa nevéből következtetett okkal.
 
@@ -122,16 +122,17 @@ BASE_FLAT = {"test-report", "testreport", "flat", "gyökér", "gyoker"}
 EMPTY_VALUES = {"", "-", "–", "—", "n/a", "na", "nincs", "none"}
 PHASES_RE = re.compile(r"\*\*" + re.escape(_F_PHASES) + r":\*\*\s*(.+)")
 DEFAULT_PHASES = ("validate",)
-# L13-D4/L13-D7 — a `VP2` (merge utáni) és a `VP3` (dev-teszt) kör bizonyítéka
-# UGYANEZZEL a gépezettel, a ciklus `test-report/post-merge/` ill.
-# `test-report/dev-test/` fázis-mappájába kerül: siker és bukás egyaránt nyomot
-# hagy. A `D8`/`KT6` tűzfal érintetlen — ez nem a `test-runs/` fából jön.
-KNOWN_PHASES = {"implement", "validate", "post-merge", "dev-test"}
+# L13-D4 — a `VP2` (merge előtti, master-egyesített) kör bizonyítéka UGYANEZZEL
+# a gépezettel, a ciklus `test-report/post-merge/` fázis-mappájába kerül: siker
+# és bukás egyaránt nyomot hagy. A `D8`/`KT6` tűzfal érintetlen — ez nem a
+# `test-runs/` fából jön. A merge utáni dev-teszt az L16-D2/L16-D20 óta nem fázis.
+KNOWN_PHASES = {"implement", "validate", "post-merge"}
 
 # TR5/c — a `test-report/` felső szintjén megengedett mappák, és a `validate/`
 # alatt megengedett mappanév. A `review/` legacy: régi ciklusok 09-review köre.
-# A `post-merge/` és a `dev-test/` a ciklusvég két verifikációs pontja (VP2/VP3).
-ALLOWED_ROOT_DIRS = {"implement", "validate", "post-merge", "dev-test", "review"}
+# A `post-merge/` a ciklusvég verifikációs pontja (VP2). A megszűnt dev-teszt
+# fázis-mappája az L16-D20 óta idegen mappa, mint bármely más.
+ALLOWED_ROOT_DIRS = {"implement", "validate", "post-merge", "review"}
 ROUND_DIR_RE = re.compile(r"^round-\d{2,}$")
 
 
@@ -200,7 +201,7 @@ def normalize_subdir(raw, cycle):
 
 def phase_of(report_subdir):
     """A normalizált ciklus-relatív útvonalból a fázis neve
-    (`implement` / `validate` / `post-merge` / `dev-test`)."""
+    (`implement` / `validate` / `post-merge`)."""
     parts = report_subdir.split("/")
     return parts[1] if len(parts) > 1 else None
 

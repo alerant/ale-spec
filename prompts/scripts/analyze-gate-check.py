@@ -400,6 +400,95 @@ def check_task_command_placeholders(tasks_text, f):
                           f"ha ez kitöltendő placeholder, a 06 találgatni fog; ha valódi shell-szintaxis, hagyd")
 
 
+# ── TMP1–TMP5 — ideiglenes szerkezetek és a kivezetésük (L16-D29, L16-D30) ────
+# Egy kompatibilitási verzió vagy egy feature flag ideiglenes: a kivezetése
+# különben „egyszer majd” marad, és az ideiglenes réteg véglegessé kövesedik
+# (L16-D9). Ezért a spec KÖTELEZŐ szekcióban deklarálja (üresen: kimondott
+# `nincs` — a hallgatás nem alapértelmezés, 7/i), és minden `TMP-NN` sornak
+# a roadmap `## Kivezetési tételek` táblájában is ott a párja, KÉT IRÁNYBAN.
+# Amit gép nem dönt el — a spec bevezet ideiglenes szerkezetet, de `nincs`-et
+# deklarál —, az a `quality-check-spec` pontja és az `analyzer` szemantikai köre.
+
+TMP_ID_RE = re.compile(r"^TMP-(\d{2,})$")
+ISO_DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+CYCLE_NUM_RE = re.compile(r"cycle[-\s]*0*(\d+)", re.IGNORECASE)
+
+
+def _clean_cell(cell):
+    return (cell or "").strip().strip("`*_").strip()
+
+
+def check_temp_structures(spec_text, cycle, f, spec_name="spec.md"):
+    """TMP1–TMP5: a spec `Ideiglenes szerkezetek` szekciója és a roadmap-join."""
+    title = sec("spec_temp_structures")
+    none_word = st("tmp_none").lower()
+    if not any(m.group(2).strip().startswith(title) for m in
+               (HEADING_RE.match(line) for line in spec_text.splitlines()) if m):
+        f.add("TMP1", "02", f"a {spec_name}-ből hiányzik a `## {title}` szekció (L16-D29) — "
+              f"akkor is kötelező, ha a ciklus nem vezet be kompatibilitási verziót vagy "
+              f"feature flaget: ilyenkor kimondja, hogy `{st('tmp_none')}`")
+        return
+    rows = table_rows(spec_text, title)
+    body = section_body(spec_text, title)
+    if not rows:
+        if none_word not in re.sub(r"[`*_]", "", body).lower():
+            f.add("TMP1", "02", f"a {spec_name} `## {title}` szekciója üres — vagy `TMP-NN` "
+                  f"sorokat visel, vagy kimondja: `{st('tmp_none')}` (a hallgatás nem "
+                  "alapértelmezés, 7/i)")
+    types = {st("tmp_compat_version").lower(), st("tmp_feature_flag").lower()}
+    spec_ids, nums = set(), []
+    for row in rows:
+        tid = _clean_cell(row[0] if row else "")
+        m = TMP_ID_RE.match(tid)
+        if not m:
+            f.add("TMP2", "02", f"a `## {title}` tábla `{tid[:20]}` sora nem `TMP-NN` "
+                  "azonosítóval kezdődik")
+            continue
+        spec_ids.add(tid)
+        nums.append(int(m.group(1)))
+        typ = _clean_cell(row[1] if len(row) > 1 else "").lower()
+        if typ not in types:
+            f.add("TMP3", "02", f"a `{tid}` típusa `{typ[:30]}` — a megengedett értékek: "
+                  f"`{st('tmp_compat_version')}`, `{st('tmp_feature_flag')}`")
+        for idx, what in ((2, "a mit tart meg / mi van mögötte"), (3, "a kivezetési kritérium")):
+            if not _clean_cell(row[idx] if len(row) > idx else ""):
+                f.add("TMP3", "02", f"a `{tid}` sorából hiányzik {what} (L16-D29)")
+        deadline = _clean_cell(row[4] if len(row) > 4 else "")
+        if typ == st("tmp_feature_flag").lower() and not ISO_DATE_RE.match(deadline):
+            f.add("TMP3", "02", f"a `{tid}` feature flag, a határideje mégis `{deadline or 'üres'}` "
+                  "— flagnél a határidő KÖTELEZŐ dátum (`ÉÉÉÉ-HH-NN`, L16-D29): egy lejárat "
+                  "nélküli flag a kód állandó elágazása marad")
+    if nums and sorted(nums) != list(range(1, len(nums) + 1)):
+        f.add("TMP2", "02", f"a `TMP-NN` számozás nem hézagmentes `TMP-01`-től "
+              f"({', '.join(f'TMP-{n:02d}' for n in sorted(nums))})")
+
+    cm = CYCLE_NUM_RE.search(cycle.name)
+    if not cm:
+        return
+    num = int(cm.group(1))
+    roadmap = cycle.parent / "roadmap.md"
+    rm_title = sec("roadmap_removal_items")
+    rm_ids = set()
+    if roadmap.is_file():
+        rm_text = read(roadmap)
+        for row in table_rows(rm_text, rm_title):
+            owner = CYCLE_NUM_RE.search(_clean_cell(row[1] if len(row) > 1 else ""))
+            if owner and int(owner.group(1)) == num:
+                rm_ids.add(_clean_cell(row[0]))
+    missing = sorted(spec_ids - rm_ids)
+    if missing:
+        where = (f"nincs sora a `{roadmap}` `## {rm_title}` táblájában `cycle-{num:02d}` "
+                 "létrehozóval" if roadmap.is_file() else f"nincs sora: a `{roadmap}` nem létezik")
+        f.add("TMP4", "02", f"a spec {', '.join(missing)} tételének {where} — a kivezetési "
+              "tétel a létrehozás pillanatában, a `02` fázis-záró commitjában kerül a "
+              "roadmapba (L16-D29)")
+    extra = sorted(rm_ids - spec_ids)
+    if extra:
+        f.add("TMP5", "02", f"a roadmap `## {rm_title}` táblája {', '.join(extra)} tételt a "
+              f"`cycle-{num:02d}`-nek tulajdonít, de a {spec_name} `## {title}` szekciója nem "
+              "deklarálja — vagy a spec hiányos, vagy a roadmap-sor elavult")
+
+
 def check_dod(spec_text, f):
     inside = False
     numbers = []
@@ -1740,8 +1829,9 @@ def check_ts_http_blocks(plan_text, f):
 # bizonyítéka.
 #
 # L13-D3 — SEMMI NEM IMPLICIT. A cella kötelezően kitöltött, az érték explicit,
-# vesszős felsorolás a négy fázisból (`implement` · `validate` · `post-merge` ·
-# `dev-test`); a `mindkettő`/`both` érték és az „üres cella = mindkettő" szabály
+# vesszős felsorolás a három fázisból (`implement` · `validate` · `post-merge`;
+# a merge utáni dev-teszt negyedik értéke az L16-D20 óta megszűnt — ISMERETLEN
+# érték, tehát FAIL, mint minden elgépelés); a `mindkettő`/`both` érték és az „üres cella = mindkettő" szabály
 # kivezetve. Miért épp a `post-merge`-nél lett volna a legveszélyesebb az
 # implicit ág: a központosított úton a merge utáni teszteknek teljesen
 # konténerizálhatónak kell lenniük — egy jelöletlen teszt csendben beleeshetett
@@ -1756,14 +1846,16 @@ def check_ts_http_blocks(plan_text, f):
 PH1_IMPLEMENT_WORDS = {"implement", "implementáció", "implementacio", "06"}
 PH1_VALIDATE_WORDS = {"validate", "validálás", "validalas", "07"}
 PH1_POST_MERGE_WORDS = {"post-merge", "post_merge", "postmerge"}
-PH1_DEV_TEST_WORDS = {"dev-test", "dev_test", "devtest"}
 # Csak a LEGACY olvasásához tartjuk életben (L13-D18) — új plan nem írhatja.
 PH1_BOTH_WORDS = {"", "—", "-", "–", "n/a", "na", "mindkettő", "mindketto", "both",
                   "mind", "all"}
 
 
 def _phase_set(value):
-    """(fázis-halmaz, ismert-e, legacy-e) — a `Fázis` cella feloldása."""
+    """(fázis-halmaz, ismert-e, legacy-e) — a `Fázis` cella feloldása.
+
+    Az ismeretlen érték (`ismert-e` = False) a hívónál FAIL — a `run-tests.py`
+    ugyanerre `exit 3`-mal áll meg, futtatás nélkül (L16-D20)."""
     raw = (value or "").strip().lower().strip("`*")
     if raw in PH1_BOTH_WORDS:
         return {"implement", "validate"}, True, True
@@ -1778,8 +1870,6 @@ def _phase_set(value):
             out.add("validate")
         elif part in PH1_POST_MERGE_WORDS:
             out.add("post-merge")
-        elif part in PH1_DEV_TEST_WORDS:
-            out.add("dev-test")
         elif part in PH1_BOTH_WORDS:
             out |= {"implement", "validate"}
             legacy = True
@@ -1973,7 +2063,7 @@ def check_run_table_phase(plan_text, f, plan_only=False):
     if not rows:
         return
     allowed = (f"`{st('phase_implement')}`, `{st('phase_validate')}`, "
-               f"`{st('phase_post_merge')}`, `{st('phase_dev_test')}`")
+               f"`{st('phase_post_merge')}`")
     validate_rows = []
     for row in rows:
         cat = row[0] if row else "(névtelen)"
@@ -2446,7 +2536,7 @@ SLICES = {
     "s1-dup-underspec": {
         "scope": "categories 1+3 (duplication, under-specification) — finding prefix: AF",
         "spec.md": ["components_behavior", "definition_of_done", "test_specification",
-                    "schema_artifacts", "out_of_scope"],
+                    "schema_artifacts", "out_of_scope", "spec_temp_structures"],
         "plan.md": ["planned_changes", "affected_components", "schema_artifacts",
                     "new_dependencies", "test_specification", "testing_strategy",
                     "verification_strategy", "risks_and_decisions",
@@ -2659,6 +2749,13 @@ def main():
              "lezárása előtt futtatható, akkor is, ha a többi dokumentum még nincs meg.",
     )
     parser.add_argument(
+        "--temp-only",
+        action="store_true",
+        help="a 02 lezárásához: csak a TMP1–TMP5 check fut (a spec `Ideiglenes "
+             "szerkezetek` szekciója és a roadmap `Kivezetési tételek` joinja, L16-D30) — "
+             "a plan és a tasks még nem kell hozzá.",
+    )
+    parser.add_argument(
         "--emit-slices",
         action="store_true",
         help="a 05-analyze-hoz: a három szemantikai analyzer-kör bemenetének kimetszése a "
@@ -2684,8 +2781,9 @@ def main():
     # minimál üzemmódok: lentebb korábban térnek vissza, mint ahol a plan-kapuk
     # egyáltalán lefutnának. Egy `--plan-code-only --report-only` hívás így
     # CSENDBEN mást csinálna, mint amit a hívó gondol — ezért explicit hiba.
-    if (args.plan_only or code_only) and (args.report_only or args.paths_only):
-        other = "--report-only" if args.report_only else "--paths-only"
+    if (args.plan_only or code_only) and (args.report_only or args.paths_only or args.temp_only):
+        other = ("--report-only" if args.report_only else
+                 "--paths-only" if args.paths_only else "--temp-only")
         mode = "--plan-code-only" if code_only else "--plan-only"
         print(f"HIBA: a(z) {mode} és a(z) {other} nem kombinálható — az utóbbi önálló, "
               "minimál üzemmód, és a plan-checkek ilyenkor nem futnának le. "
@@ -2750,6 +2848,24 @@ def main():
         print(f"R1 útvonal-formátum kapu (RP1): PASS — ellenőrizve: {names}")
         return 0
 
+    # `--temp-only`: önálló, minimál üzemmód a TMP1–TMP5-re (L16-D30) — a `02`
+    # lezárásakor fut, amikor a plan és a tasks még nem létezik.
+    if args.temp_only:
+        if not spec_path.is_file():
+            print(f"HIBA: {spec_path} nem található — a --temp-only a spec.md-t igényli",
+                  file=sys.stderr)
+            return 2
+        f = Findings()
+        check_temp_structures(read(spec_path), cycle, f)
+        if f.items:
+            print(f"TEMP-GATE (TMP1–TMP5): {len(f)} Must Fix\n")
+            for code, phase, message in f.items:
+                print(f"[{code}] (célfázis: {phase}) {message}")
+            return 1
+        print("TEMP-GATE (TMP1–TMP5): PASS — a spec ideiglenes szerkezetei és a roadmap "
+              "kivezetési tételei kétirányban egyeznek.")
+        return 0
+
     required = (spec_path, plan_path) if args.plan_only else (spec_path, plan_path, tasks_path)
     for p in required:
         if not p.is_file():
@@ -2777,6 +2893,7 @@ def main():
     check_env_coordinates(plan_text, f)
 
     if not args.plan_only:
+        check_temp_structures(spec_text, cycle, f)
         referenced = check_task_references(tasks_text, known_ids, f)
         check_plan_coverage(tasks_text, known_ids, referenced, f)
         check_markers(tasks_text, f)

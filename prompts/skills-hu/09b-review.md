@@ -26,7 +26,7 @@ shared:
 
 ---
 
-Ez a ciklusvég **második lépése a három lépéses (PR-es) úton**: 9a-create-pr · **9b-review ←** · 9c-merge · (9d-dev-test).
+Ez a ciklusvég **második lépése a három lépéses (PR-es) úton**: 9a-create-pr · **9b-review ←** · 9c-merge.
 
 > **Miért van második review, ha a `07`-ben már volt (RV1).** A `07` review-ja a **ciklus ágán, a régi alapon**, a fejlesztő gépén futott. Ez a kör a **PR-en** fut — a fő branch-csel szemben —, és központosított SDD-ben **gépi futtatásban, emberi beavatkozás nélkül** (`CS2`). A két kör **nem ugyanazt** a diffet nézi, ezért **két külön fájlba** ír.
 

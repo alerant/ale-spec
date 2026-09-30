@@ -82,6 +82,7 @@
       "cv_git_conventions": "Git és branching konvenciók",
       "cv_merge_strategy": "Merge stratégia",
       "cv_review_and_merge": "Review and merge",
+      "cv_versioning": "Verziózás",
       "cv_test_structure": "Teszt struktúra",
       "cv_test_framework": "Teszt keretrendszer",
       "cv_test_tools": "Teszt eszközök",
@@ -103,7 +104,9 @@
       "mt_manual_groups": "Kézi tesztcsoportok",
       "mt_not_manual": "Nem kézzel tesztelhető",
       "mt_coverage": "Lefedettség",
-      "mt_changelog": "Változásnapló"
+      "mt_changelog": "Változásnapló",
+      "spec_temp_structures": "Ideiglenes szerkezetek",
+      "roadmap_removal_items": "Kivezetési tételek"
     },
     "fields": {
       "f_status": "Státusz",
@@ -114,12 +117,8 @@
       "f_artifact_path_base": "Artefaktum-útvonal alapja",
       "f_report_required": "Riport-generálás kötelező",
       "f_report_phases": "Riport-fázisok",
-      "f_test_manager": "Test manager",
-      "f_test_manager_shape": "Test manager alak",
-      "f_test_manager_token_env": "Test manager token env var",
-      "f_test_manager_phases": "Test manager fázisok",
-      "f_test_manager_required": "Test manager kötelező",
-      "f_test_manager_command": "Test manager parancs",
+      "f_version_sync_command": "Verzió-szinkron parancs",
+      "f_version_step": "Verzió-lépés",
       "f_target_env": "Cél-környezet",
       "f_environment": "Környezet",
       "f_provider": "Szolgáltató",
@@ -181,7 +180,10 @@
       "f_why_blocks": "Miért blokkol",
       "f_how_correct": "Hogyan lenne helyes",
       "f_state": "Állapot",
-      "f_what_to_do": "Mit kell tenni"
+      "f_what_to_do": "Mit kell tenni",
+      "f_found_in": "Észlelve",
+      "f_affected_cycle": "Érintett ciklus",
+      "f_suspended_cycle": "Felfüggesztett ciklus"
     },
     "status": {
       "draft": "Piszkozat",
@@ -195,7 +197,6 @@
       "done": "Kész",
       "in_progress": "Folyamatban",
       "closed": "Lezárva",
-      "waiting_for_verification": "⏳ verifikációra vár",
       "reviewed": "Reviewed",
       "review_required": "Review Required",
       "must_fix": "Must Fix",
@@ -223,7 +224,11 @@
       "phase_implement": "implement",
       "phase_validate": "validate",
       "phase_post_merge": "post-merge",
-      "phase_dev_test": "dev-test"
+      "tmp_compat_version": "kompatibilitási verzió",
+      "tmp_feature_flag": "feature flag",
+      "tmp_none": "nincs ideiglenes szerkezet",
+      "bugfix_recorded": "Rögzítve",
+      "bugfix_incorporated": "Bedolgozva"
     },
     "ui": {
       "cs_title": "CIKLUS STÁTUSZ",
@@ -240,7 +245,9 @@
       "cs_whats_left": "Mi van hátra",
       "cs_nothing_left": "Semmi — a ciklus lezárult.",
       "cs_evidence": "Bizonyíték",
-      "cs_test_manager_run": "Test manager futás",
+      "cs_version": "Verzió",
+      "cs_version_expected": "várható",
+      "cs_version_from": "kiinduló",
       "s_done": "KÉSZ",
       "s_done_indirect": "KÉSZ*",
       "s_in_progress": "FOLYAMATBAN",
@@ -258,11 +265,12 @@
       "ph_doc_sync": "Dokumentáció (doc-sync-plan.md)",
       "ph_merge": "Merge",
       "ph_post_merge": "Post-merge tesztek (VP2)",
-      "ph_dev_test": "Dev-teszt (VP3)",
       "ph_spec_plan": "Specifikáció + terv",
       "ph_tasks_light": "Feladatlista",
       "ph_implement_light": "Megvalósítás (kód + doksi)",
-      "ph_manual_test": "Kézi tesztterv (nem fázis)"
+      "ph_manual_test": "Kézi tesztterv (nem fázis)",
+      "cs_suspended": "FELFÜGGESZTVE — előbb /as-synchronize-cycle",
+      "cs_bug_reports": "Hibajegyek"
     }
   },
   "en": {
@@ -348,6 +356,7 @@
       "cv_git_conventions": "Git and branching conventions",
       "cv_merge_strategy": "Merge strategy",
       "cv_review_and_merge": "Review and merge",
+      "cv_versioning": "Versioning",
       "cv_test_structure": "Test structure",
       "cv_test_framework": "Test framework",
       "cv_test_tools": "Test tools",
@@ -369,7 +378,9 @@
       "mt_manual_groups": "Manual test groups",
       "mt_not_manual": "Not manually testable",
       "mt_coverage": "Coverage",
-      "mt_changelog": "Change log"
+      "mt_changelog": "Change log",
+      "spec_temp_structures": "Temporary structures",
+      "roadmap_removal_items": "Removal items"
     },
     "fields": {
       "f_status": "Status",
@@ -380,12 +391,8 @@
       "f_artifact_path_base": "Artifact path base",
       "f_report_required": "Report generation required",
       "f_report_phases": "Report phases",
-      "f_test_manager": "Test manager",
-      "f_test_manager_shape": "Test manager shape",
-      "f_test_manager_token_env": "Test manager token env var",
-      "f_test_manager_phases": "Test manager phases",
-      "f_test_manager_required": "Test manager required",
-      "f_test_manager_command": "Test manager command",
+      "f_version_sync_command": "Version sync command",
+      "f_version_step": "Version step",
       "f_target_env": "Target environment",
       "f_environment": "Environment",
       "f_provider": "Provider",
@@ -447,7 +454,10 @@
       "f_why_blocks": "Why it blocks",
       "f_how_correct": "How it would be correct",
       "f_state": "State",
-      "f_what_to_do": "What has to be done"
+      "f_what_to_do": "What has to be done",
+      "f_found_in": "Found in",
+      "f_affected_cycle": "Affected cycle",
+      "f_suspended_cycle": "Suspended cycle"
     },
     "status": {
       "draft": "Draft",
@@ -461,7 +471,6 @@
       "done": "Done",
       "in_progress": "In progress",
       "closed": "Closed",
-      "waiting_for_verification": "⏳ waiting for verification",
       "reviewed": "Reviewed",
       "review_required": "Review Required",
       "must_fix": "Must Fix",
@@ -489,7 +498,11 @@
       "phase_implement": "implement",
       "phase_validate": "validate",
       "phase_post_merge": "post-merge",
-      "phase_dev_test": "dev-test"
+      "tmp_compat_version": "compatibility version",
+      "tmp_feature_flag": "feature flag",
+      "tmp_none": "no temporary structure",
+      "bugfix_recorded": "Recorded",
+      "bugfix_incorporated": "Incorporated"
     },
     "ui": {
       "cs_title": "CYCLE STATUS",
@@ -506,7 +519,9 @@
       "cs_whats_left": "What is left",
       "cs_nothing_left": "Nothing — the cycle is closed.",
       "cs_evidence": "Evidence",
-      "cs_test_manager_run": "Test manager run",
+      "cs_version": "Version",
+      "cs_version_expected": "expected",
+      "cs_version_from": "from",
       "s_done": "DONE",
       "s_done_indirect": "DONE*",
       "s_in_progress": "IN PROGRESS",
@@ -524,11 +539,12 @@
       "ph_doc_sync": "Documentation (doc-sync-plan.md)",
       "ph_merge": "Merge",
       "ph_post_merge": "Post-merge tests (VP2)",
-      "ph_dev_test": "Dev test (VP3)",
       "ph_spec_plan": "Specification + plan",
       "ph_tasks_light": "Task list",
       "ph_implement_light": "Implementation (code + docs)",
-      "ph_manual_test": "Manual test plan (not a phase)"
+      "ph_manual_test": "Manual test plan (not a phase)",
+      "cs_suspended": "SUSPENDED — run /as-synchronize-cycle first",
+      "cs_bug_reports": "Bug reports"
     }
   }
 }

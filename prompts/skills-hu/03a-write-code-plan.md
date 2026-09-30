@@ -184,6 +184,8 @@ Az új kérdést mindig a lista végére fűzd, a következő szekvenciális `Kn
 
 <!-- INCLUDE:shared/input-from-prev.md -->
 
+<!-- INCLUDE:shared/bugfix-input.md -->
+
 ---
 ---
 
@@ -256,6 +258,7 @@ A `specs/cycle-NN-<cycle-name>/cycle-design-input.md` a **felhasználó saját, 
 **<field:f_status>:** \`<status:draft>\` | \`<status:open_questions>\` | \`<status:ready_for_test_plan>\` | \`<status:ready_for_tasks>\`
 **<field:f_gate_code>:** _<a kód-terv mechanikus kapujának eredménye a lezáráskor — pl. `analyze-gate-check --plan-code-only — PASS, 0 Must Fix (2026-09-01)`>_
 **<field:f_gate>:** _<a teljes plan kapujának eredménye — ezt a `03b-write-test-plan` írja, te ne töltsd ki>_
+**<field:f_version_step>:** _<csak jóváhagyott `MAJOR` esetén: `major` — különben a sor ELMARAD (L16-D23, lásd „Verzió-lépés”)>_
 
 ## <sec:goal_and_approach>
 
@@ -494,6 +497,12 @@ A kritika nem csak a **hiányra** vonatkozik, hanem a **túlnyúlásra** is. Men
 > **„Ne találd ki magad" — hol a határ?** Akkor választhatsz alapértelmezést kérdés nélkül, ha a döntés **tisztán technikai** és a spec viselkedését nem érinti (pl. egy belső segédfüggvény neve, egy adatstruktúra belső reprezentációja). **Kötelező kérdezni** (`plan-questions.md`), ha a döntés **megfigyelhető viselkedést** befolyásol (pl. milyen HTTP kódot ad egy hibaág, mi a retry policy, melyik mező kerül a response-ba) — ezt a spec-nek kell rögzítenie, nem neked.
 
 ---
+---
+
+## Verzió-lépés — a `MAJOR` jelei (L16-D23)
+
+<!-- INCLUDE:shared/version-major.md -->
+
 ---
 
 ## Megállási szabályok

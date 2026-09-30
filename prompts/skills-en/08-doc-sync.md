@@ -294,7 +294,7 @@ At the **creation** of the folder (the bootstrap) the index is created as well. 
 
 **What does not belong here:** `conventions.md` records **how** we test (tools, folder structure, run commands, principles) — we do **not repeat** that here. `plan.md` records what is **<status:op_new>** in the given cycle. This file records **what and when it is mandatory** to test, per component, as-built.
 
-> **The environment recipe of the post-merge rounds belongs here (CS4/TC1/c).** In centralized SDD the `VP2` (post-merge) round runs **containerized**, on the test node of the CI: bringing up the `compose`-based test environment with mocks, the test users and the test data are a **recipe**, so promote them here once they became recurring in a cycle. The **deployment recipe** of `VP3` (`as-dev-test`) likewise. The **on/off switch** and the **deployment command**, on the other hand, belong to the `## <sec:cv_review_and_merge>` section of `conventions.md` — that is what the machine reads.
+> **The environment recipe of the post-merge rounds belongs here (CS4/TC1/c).** In centralized SDD the `VP2` (post-merge) round runs **containerized**, on the test node of the CI: bringing up the `compose`-based test environment with mocks, the test users and the test data are a **recipe**, so promote them here once they became recurring in a cycle. The **on/off switch**, on the other hand, belongs to the `## <sec:cv_review_and_merge>` section of `conventions.md` — that is what the machine reads. (The dev deploy and dev test after the merge belong to the project's CI/CD, outside the framework — L16-D2.)
 
 ### TC2 — Structure: a coordinate block + exactly three sections
 

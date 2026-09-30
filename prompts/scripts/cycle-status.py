@@ -190,9 +190,8 @@ def get_report_verdict(file_path, max_lines=40):
 def is_roadmap_cycle_closed(cycle_name):
     """A roadmap.md-ben a ciklus le van-e zárva (a merge-ág: `✅` vagy `(kész)` a cím mellett).
 
-    A `⏳` jelölés (L13-D8: „verifikációra vár") NEM lezárás: a ciklus akkor kész,
-    ha az UTOLSÓ engedélyezett verifikáció (`VP1`/`VP2`/`VP3`) zöld — a merge
-    önmagában csak adminisztráció."""
+    A ciklust a `VP2` + merge zárja (L16-D3, az L13-D8 felülírva): a merge-ág a
+    beolvasztáskor írja a `✅`-t. A régi `⏳ verifikációra vár` jelölés megszűnt."""
     roadmap = Path("specs/roadmap.md")
     if not roadmap.exists():
         return False
@@ -208,8 +207,6 @@ def is_roadmap_cycle_closed(cycle_name):
         if not line.lstrip().startswith('#'):
             continue
         if re.search(rf'cycle[-\s]*0*{num}\b', line, re.IGNORECASE):
-            if '⏳' in line:
-                return False          # verifikációra vár (L13-D8)
             if '✅' in line or re.search(r'\((?:kész|done|lezárva|closed)\)', line, re.IGNORECASE):
                 return True
     return False
@@ -244,7 +241,7 @@ def read_review_and_merge(conventions_path=Path("conventions.md")):
     """A `## Review and merge` szekció mezői {kisbetűs kulcs: érték} alakban.
 
     Hiányzó szekció → üres dict: a régi (a `list13` előtt inicializált) projekt
-    viselkedése változatlan marad, csak a VP2/VP3 sor nem jelenik meg."""
+    viselkedése változatlan marad, csak a VP2 sor nem jelenik meg."""
     try:
         text = conventions_path.read_text(encoding="utf-8")
     except OSError:
@@ -292,19 +289,6 @@ def verification_round_state(cycle_path, phase_dir):
     if round_dir.exists() and any(round_dir.iterdir()):
         return IN_PROGRESS, str(round_dir)
     return NOT_RUN, ""
-
-
-def test_manager_run_url(cycle_path, phase_dir):
-    """A test manager futás-URL-je POINTERKÉNT (TM10), ha a kör riportja hordozza.
-
-    A hiánya NEM hiba (L13-D24): a feltöltés sosem bizonyíték, csak kényelem."""
-    results = cycle_path / "test-report" / phase_dir / "results.json"
-    try:
-        data = json.loads(results.read_text(encoding="utf-8"))
-    except Exception:
-        return ""
-    tm = data.get("test_manager") or {}
-    return tm.get("url") or ""
 
 
 def analyze_cycle(cycle_path):
@@ -477,16 +461,12 @@ def analyze_cycle(cycle_path):
             else:
                 phases.append((ui("ph_merge"), INDIRECT))
 
-        # 9. A merge utáni verifikációs pontok — CSAK ha a `## Review and merge`
-        # szekció bekapcsolta őket (L13-D8: a ciklus az UTOLSÓ engedélyezett
-        # verifikáció zöldjekor kész, nem a `07` PASS-nál).
+        # 9. A merge előtti verifikációs pont (`VP2`) — CSAK ha a `## Review and
+        # merge` szekció bekapcsolta. A dev-teszt a kereten kívül van (L16-D2).
         rm = read_review_and_merge()
         if _flag_on(rm.get("post-merge tests")):
             state, _ = verification_round_state(cycle_path, "post-merge")
             phases.append((ui("ph_post_merge"), state))
-        if _flag_on(rm.get("dev deployment test (as-dev-test)")) or _flag_on(rm.get("dev deployment test")):
-            state, _ = verification_round_state(cycle_path, "dev-test")
-            phases.append((ui("ph_dev_test"), state))
 
     else:
         # --- SIMPLIFIED (LIGHTWEIGHT) FLOW ---
@@ -571,7 +551,6 @@ _PHASE_EVIDENCE = [
     ("ph_doc_sync", "doc-sync-plan.md"),
     ("ph_merge", "specs/roadmap.md"),
     ("ph_post_merge", "test-report/post-merge/"),
-    ("ph_dev_test", "test-report/dev-test/"),
     ("ph_spec_plan", "spec-plan.md"),
     ("ph_tasks_light", "tasks.md"),
     ("ph_implement_light", "tasks.md"),
@@ -586,6 +565,67 @@ def _evidence_for(label):
     return ""
 
 
+def cycle_version(cycle_path):
+    """A „Verzió" fejléc-sor értéke (L16-D26), vagy None, ha a sor elmarad.
+
+    · lezárt ciklus → az ELŐÁLLÍTOTT verzió: a ciklus mappáját utoljára érintő
+      commit `VERSION`-je (`git show <sha>:VERSION`) — determinisztikus, utólag is
+      visszakereshető;
+    · futó ciklus → a VÁRHATÓ verzió a `version-bump.py --dry-run`-ból, a
+      lépés-típussal és a kiinduló értékkel. A futó ág `VERSION`-je még a régi
+      értéken áll (L16-D7) — a fájl nyers kiírása félrevezető lenne;
+    · No-VCS projekt, vagy nincs `VERSION` → None (a sor elmarad)."""
+    rc, inside = _git(["rev-parse", "--is-inside-work-tree"])
+    if rc != 0 or inside.strip() != "true":
+        return None
+    if is_roadmap_cycle_closed(cycle_path.name):
+        rc, sha = _git(["log", "-1", "--format=%H", "--", str(cycle_path)])
+        if rc != 0 or not sha.strip():
+            return None
+        rc, value = _git(["show", f"{sha.strip()}:VERSION"])
+        return value.strip() if rc == 0 and value.strip() else None
+    script = Path(__file__).resolve().parent / "version-bump.py"
+    if not script.is_file():
+        return None
+    try:
+        proc = subprocess.run([sys.executable, str(script), str(cycle_path), "--dry-run"],
+                              capture_output=True, text=True, timeout=60)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    if proc.returncode != 0:
+        return None
+    vals = dict(line.split("=", 1) for line in proc.stdout.splitlines()
+                if line.startswith("VERSION_") and "=" in line)
+    if not vals.get("VERSION_NEXT"):
+        return None
+    return (f"{vals['VERSION_NEXT']} — {ui('cs_version_expected')} "
+            f"({vals.get('VERSION_STEP', '?')}, {ui('cs_version_from')}: {vals.get('VERSION_FROM', '?')})")
+
+
+def suspension_and_bug_reports(cycle_path):
+    """(felfüggesztve-e, [(hibajegy, státusz), …]) — L16-D31.
+
+    A `suspended.md` jelölőt az `as-report-bug` commitolja a futó ciklus mappájába,
+    amikor egy külön hibajavító ciklus miatt leparkolja; az `as-synchronize-cycle`
+    törli. A `bugfix-XX/bug-report.md` hibajegyek státusza (`Rögzítve` /
+    `Bedolgozva (…)`) a fejlécük státusz-mezőjéből jön."""
+    suspended = (cycle_path / "suspended.md").is_file()
+    reports = []
+    for report in sorted(cycle_path.glob("bugfix-*/bug-report.md")):
+        state = "?"
+        rx = re.compile(r"^\s*\*\*" + re.escape(fld("f_status")) + r":\*\*\s*(.+?)\s*$")
+        try:
+            for line in report.read_text(encoding="utf-8").splitlines():
+                m = rx.match(line)
+                if m:
+                    state = m.group(1).strip("` ")
+                    break
+        except OSError:
+            pass
+        reports.append((report.parent.name, state))
+    return suspended, reports
+
+
 def render_cycle_status(cycle_path):
     """A `cycle-status.md` tartalma stringként."""
     is_full_flow, phases, overall = analyze_cycle(cycle_path)
@@ -597,6 +637,14 @@ def render_cycle_status(cycle_path):
     lines.append("")
     lines.append(f"**{ui('cs_description')}:** {desc}")
     lines.append(f"**{ui('cs_type')}:** {flow_str}")
+    version = cycle_version(cycle_path)
+    if version:
+        lines.append(f"**{ui('cs_version')}:** {version}")
+    suspended, reports = suspension_and_bug_reports(cycle_path)
+    if suspended:
+        lines.append(f"**{fld('f_status')}:** ⏸ {ui('cs_suspended')} (`suspended.md`)")
+    if reports:
+        lines.append(f"**{ui('cs_bug_reports')}:** " + " · ".join(f"`{n}` — {s}" for n, s in reports))
     lines.append(f"**{fld('f_status')}:** {_s_label(overall)}")
     lines.append("")
     lines.append(f"| {ui('cs_phase_col')} | {fld('f_status')} | {ui('cs_evidence')} |")
@@ -608,13 +656,6 @@ def render_cycle_status(cycle_path):
         mtp = get_manual_test_plan_state(cycle_path)
         lines.append(f"| {ui('ph_manual_test')} | {_s_label(mtp)} | `manual-test-plan.md` |")
     lines.append("")
-
-    for phase_dir in ("post-merge", "dev-test"):
-        url = test_manager_run_url(cycle_path, phase_dir)
-        if url:
-            lines.append(f"**{ui('cs_test_manager_run')} ({phase_dir}):** {url}")
-    if any(test_manager_run_url(cycle_path, d) for d in ("post-merge", "dev-test")):
-        lines.append("")
 
     left = [name for name, state in phases if state not in (DONE, INDIRECT)]
     lines.append(f"## {ui('cs_whats_left')}")
@@ -651,6 +692,14 @@ def print_cycle_phases(cycle_path):
     print(f"\n{BOLD}{CYAN}=== {ui('cs_title')}: {name} ==={RESET}")
     print(f"{BOLD}{ui('cs_description')}:{RESET} {desc}")
     print(f"{BOLD}{ui('cs_type')}:{RESET}  {flow_str}")
+    version = cycle_version(cycle_path)
+    if version:
+        print(f"{BOLD}{ui('cs_version')}:{RESET} {version}")
+    suspended, reports = suspension_and_bug_reports(cycle_path)
+    if suspended:
+        print(f"{BOLD}{YELLOW}⏸ {ui('cs_suspended')}{RESET}")
+    if reports:
+        print(f"{BOLD}{ui('cs_bug_reports')}:{RESET} " + " · ".join(f"{n} — {s}" for n, s in reports))
 
     status_color = GREEN if overall == DONE else YELLOW
     print(f"{BOLD}{fld('f_status')}:{RESET} {status_color}{_s_label(overall)}{RESET}\n")

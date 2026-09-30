@@ -18,6 +18,14 @@
 - [ ] K01 — <kérdés szövege>
 - [x] K02 — <kérdés szövege> → <döntés röviden>
 
+## Kivezetési tételek
+
+_Az ideiglenes szerkezetek (kompatibilitási verzió, feature flag) kivezetése — a sort a létrehozó ciklus `02`-je veszi fel a spec lezárásakor (L16-D29); a „Kivezető ciklus” cellát a `01` tölti ki, amikor beütemezi, és a kivezető ciklus lezárása után `✅`-t kap. Ha még nincs tétel, a tábla üres._
+
+| TMP | Létrehozta | Mit | Kivezetési kritérium | Határidő | Kivezető ciklus |
+|---|---|---|---|---|---|
+| _TMP-01_ | _cycle-NN_ | _<a régi szolgáltatás / a flag>_ | _<eldönthető feltétel>_ | _<dátum vagy —>_ | _<üres, amíg nincs beütemezve>_ |
+
 ## Cycle 01 — <cím>
 
 **Viselkedés:** Mit tud a rendszer a ciklus végén? (1-2 mondat, felhasználói perspektívából)
@@ -30,7 +38,7 @@
 
 **Teszt kritérium:** Hogyan ellenőrizhető, hogy the ciklus kész? (konkrét, eldönthető állítás)
 
-_A ciklus **állapotát a címsor jelölése** hordozza, és a ciklusvég skilljei írják (L13-D8): `⏳ verifikációra vár` — a ciklus be van olvasztva, de a **merge utáni** verifikáció (`VP2`/`VP3`) még hátravan; `✅` — az **utolsó engedélyezett** verifikációs pont zöld volt, a ciklus lezárult. Jelölés nélkül a ciklus még folyamatban van._
+_A ciklus **állapotát a címsor jelölése** hordozza, és a ciklusvég skilljei írják: `✅` — a `VP2` + merge lezárta a ciklust (L16-D3). Jelölés nélkül a ciklus még folyamatban van._
 
 ---
 

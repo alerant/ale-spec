@@ -16,10 +16,10 @@ output:
 prev: as-doc-sync
 next: as-write-spec
 scripts:
+  - "scripts/version-bump.py — a VERSION léptetése a VP2 előtt (L16-D25)"
   - "scripts/run-tests.py — a VP2 kör futtatása a plan gépi táblájából (--phase post-merge)"
   - "scripts/sonar-gate.py — a VP2 kör statikus rétege, változatlan küszöbökkel"
   - "scripts/report-gate-check.py — a VP2 kör riport-artefaktumai (TR3)"
-  - "scripts/test-manager.py — opcionális test manager feltöltés (TM4/TM6)"
   - "scripts/notify.py — értesítés bukásnál (CS6/L13-D11)"
   - "scripts/cycle-status.py — a generált cycle-status.md (--write)"
 ---
@@ -35,7 +35,7 @@ Ez a folyamat **9. fázisa (0–9)**: 0-init · 1-ciklusok · 2-spec · 3-plan �
 
 > **A kódreview NEM ebben a fázisban van (RV1).** A `reviewer` subagent és a review önjavító hurka a **`07-validate`** fázisba került. Mire idejutsz, a review már tiszta — ebben a skillben a *review* az **emberi jóváhagyás** (RD8), nem egy újabb agent-futás.
 
-> **🔴 Három bizonyítási pont van (VP1–VP3), és ez a fázis a másodikat futtatja.** A `07` (`VP1`) azt bizonyította, hogy **funkcionálisan az készült el**, ami a spec-ben van — a ciklus ágán, a régi alapon. A **`VP2`** azt bizonyítja, hogy **a fő branch-csel egyesítve** is a spec szerint működik. A `VP3` (`as-dev-test`) ezen az úton nem értelmes (az a központosított út opciója).
+> **🔴 Két bizonyítási pont van (VP1, VP2), és ez a fázis a másodikat futtatja.** A `07` (`VP1`) azt bizonyította, hogy **funkcionálisan az készült el**, ami a spec-ben van — a ciklus ágán, a régi alapon. A **`VP2`** azt bizonyítja, hogy **a fő branch-csel egyesítve** is a spec szerint működik. Ami a merge után jön — dev deploy, dev-teszt, kiadás —, az a projekt CI/CD-jéé, a kereten kívül (L16-D2/L16-D3).
 
 ---
 
@@ -48,7 +48,7 @@ Ez a folyamat **9. fázisa (0–9)**: 0-init · 1-ciklusok · 2-spec · 3-plan �
 1.b **🔴 Topológia-kapu (L13-D1) — ez az egyetlen kemény kikényszerítés ebben a családban.** A `## <sec:cv_review_and_merge>` szekció `PR submission` mezője dönt:
    - **`no`** → ez a helyes skill, folytasd.
    - **`yes`** → **STOP, hiba.** Ez a skill csak PR nélküli (osztatlan) üzemmódban használható: <!-- INCLUDE:lang/09-merge.md#L13-D1-pr-kotelezo --> Ne kerüld meg a PR-t — a `main`-re nyomott kód utólag nem vonható vissza, és a PR megkerülése **policy-sértés**, nem kényelmi kérdés.
-   - **`n/a` (No-VCS projekt, BD11/L13-D20)** → ebben a projektben a ciklus a `08-doc-sync` után lezárul: a merge-család egyetlen skillje sem fut. Jelezd, zárd le a roadmap-en a ciklust, és állj meg.
+   - **`n/a` (No-VCS projekt, BD11/L13-D20)** → ebben a projektben a ciklus a `08-doc-sync` után lezárul: a merge-család egyetlen skillje sem fut. Jelezd; **a roadmap-lezárás előtt** léptesd a verziót: `python3 <platform-scripts-mappa>/version-bump.py specs/cycle-NN-<cycle-name> --no-vcs` (L16-D27 — a helyi `VERSION`-ből lép, a ciklus mappájába írt `version-bump.json` nyom véd a kettős léptetés ellen; `exit 1`/`2` → STOP, mint a 2/b lépésben). Utána zárd le a roadmap-en a ciklust, és állj meg.
 
 2. **Munkafa-ellenőrzés:** futtasd `git status --short`. Ha van commitálatlan változtatás, listázd, és kérdezd meg egy körben, hogy commitáljam-e most vagy folytassam — várj a válaszra. A ciklus **saját feature branch-én** dolgozol; a fő branch-re váltás majd a Merge lépésben, felhasználói megerősítés után történik (RD8) — itt ne válts.
 
@@ -81,7 +81,7 @@ Ez a folyamat **9. fázisa (0–9)**: 0-init · 1-ciklusok · 2-spec · 3-plan �
 A ciklus lezárása **négy lépésben, kötött sorrendben** (L13-D14):
 
 1. **Merge előtti doc-sync ellenőrzés** (DS23.2) — változott-e kód a `08` óta.
-2. **Integrációs frissítés:** a fő branch **behozása a ciklus ágába** (rebase vagy merge, W2/RM5).
+2. **Integrációs frissítés:** a fő branch **behozása a ciklus ágába** (rebase vagy merge, W2/RM5), utána a **verzió-léptetés** (`version-bump.py`, L16-D7).
 3. **`VP2` — post-merge teszt-kör a ciklus ágán**, a friss fő branch-csel egyesített kódon: tesztek + Sonar + riport-kapu.
 4. **Beolvasztás** kötelező felhasználói megerősítés után (RD8), majd **a ciklus ágának törlése**, roadmap-lezárás és a generált `cycle-status.md`.
 
@@ -126,7 +126,7 @@ _Remote nélküli (csak lokális) repóban az `origin/main` helyett a lokális `
 _A parancsban **szándékosan nincs `$( )` behelyettesítés**: a `HEAD..origin/main` ugyanazt a commit-halmazt adja, mint a `merge-base`-es alak, viszont több CLI (pl. Antigravity/Gemini) a parancs-behelyettesítést biztonsági okból nem engedi allowlistelni — az ilyen sor minden futásnál engedélyt kérne._
 
 - **Üres lista → a fő branch NEM ment előre.** Ilyenkor a `## <sec:cv_review_and_merge>` `Skip post-merge tests if master unchanged` mezője dönt (RM11):
-  - **`yes`** → a `VP2` kör **kihagyható**: ugyanazt mérné, amit a `07` az imént lemért, ugyanazon a kódon. **A kihagyás nem maradhat jelöletlen** — írd be a `test-report/post-merge/skipped.md` fájlba egy sorban, hogy *„VP2 kihagyva: a fő branch nem ment előre a ciklus ága óta (`git log HEAD..origin/main` üres), `Skip post-merge tests if master unchanged: yes`"*, a fő branch SHA-jával együtt. Ugorj a 4. lépésre.
+  - **`yes`** → a `VP2` kör **kihagyható**: ugyanazt mérné, amit a `07` az imént lemért, ugyanazon a kódon. **A kihagyás nem maradhat jelöletlen** — írd be a `test-report/post-merge/skipped.md` fájlba egy sorban, hogy *„VP2 kihagyva: a fő branch nem ment előre a ciklus ága óta (`git log HEAD..origin/main` üres), `Skip post-merge tests if master unchanged: yes`"*, a fő branch SHA-jával együtt. A 2/b lépés (verzió-léptetés) ekkor is lefut, utána ugorj a 4. lépésre.
   - **`no`** → a `VP2` kör akkor is lefut (3. lépés).
   - _(Kereszt-ellenőrzés: az `analyze-report.md` **<field:f_validated_base>** mezőjének fő branch SHA-ja is ezt mutatja-e — ha nem, az `05` egy régebbi alapon zárult, és a lenti újravalidálási szabály érvényes.)_
 - **Nem üres → be kell hozni a fő branch-et a ciklus ágába:**
@@ -142,6 +142,23 @@ _A parancsban **szándékosan nincs `$( )` behelyettesítés**: a `HEAD..origin/
 
 **Ne kérj engedélyt a behozásra külön** (a ciklus saját ágán dolgozol, ez nem destruktív) — de a `07`/`08` visszairányítást **mindig jelezd**, mert az fázisváltás.
 
+## 2/b. Verzió-léptetés — a `VP2` ELŐTT (L16-D7)
+
+A ciklus pontosan **egy** verziót termel (L16-D4/L16-D5). A léptetés a fő branch behozása **után**, a `VP2` **előtt** történik — így az utolsó kapu azt teszteli, ami landol. **Egyetlen script-hívás**, nem próza (L16-D25):
+
+<!-- INCLUDE:shared/python-cmd.md -->
+
+```bash
+python3 <platform-scripts-mappa>/version-bump.py specs/cycle-NN-<cycle-name> --base origin/main
+```
+
+_Remote nélküli repóban `--base main`; a `main` helyére a `<field:f_main_branch>` mező kerül._
+
+- **A cél mindig a `main` `VERSION`-jéből számolódik, nem a munkafáéból** (L16-D22) — ezért az újrafuttatás (pl. egy `VP2`-javítás után) sosem léptet kétszer. A lépés-típus: a `plan.md` **<field:f_version_step>** mezőjének `major` értéke → `MAJOR`; a ciklusnév `bugfix-for-NN` tagje → `PATCH`; egyébként `MINOR`.
+- **`exit 0`** → a `VERSION` és a `conventions.md` `## <sec:cv_versioning>` szekciójának **<field:f_version_sync_command>** által módosított fájlok a munkafában vannak; a kimenet `CHANGED` sorai sorolják fel őket, a ciklus mappájába írt `version-bump.json` nyommal együtt. **Még ne commitold** — a zöld `VP2` után a bizonyítékkal együtt megy (4. lépés).
+- **`exit 1`** → a szinkron-parancs bukott, és a script **visszaállította** a léptetést. **STOP** a kimenettel: a `VP2` és a merge nem fut, a `main` érintetlen. A parancsot javítsátok (a `conventions.md` módosítása a ciklus része, GC1), és futtasd újra ezt a lépést.
+- **`exit 2`** → nincs `VERSION` a `main`-en, nem semver alak, vagy ismeretlen <field:f_version_step> érték — **STOP** a hiba szövegével (a `VERSION`-t a `00` hozza létre, L16-D24).
+
 ---
 
 ## 3. `VP2` — post-merge teszt-kör a ciklus ágán
@@ -149,8 +166,6 @@ _A parancsban **szándékosan nincs `$( )` behelyettesítés**: a `HEAD..origin/
 Akkor fut, ha a `## <sec:cv_review_and_merge>` `Post-merge tests` mezője `yes`, és a 2. lépés nem hagyta ki (RM11). **A kör a ciklus ágán fut, a friss fő branch-csel egyesített kódon, a beolvasztás ELŐTT.**
 
 > **Lokális futtatás — nem kötelező a konténerizáltság (RM10).** Ezen az úton minden a fejlesztő gépén fut, tehát a `VP2` kör tesztjeinek **nem** kell teljesen konténerizálhatónak lenniük (az a központosított út követelménye, `CS4`).
-
-<!-- INCLUDE:shared/python-cmd.md -->
 
 ### 3/a. Tesztek — a plan gépi táblájából, `post-merge` fázis-szűrővel
 
@@ -187,24 +202,11 @@ python3 <platform-scripts-mappa>/report-gate-check.py \
 
 A kapu akkor kéri számon a `conventions.md` TR3 táblájának artefaktumait, ha a `**<field:f_report_phases>:**` mező felsorolja a `post-merge` fázist. **Siker és bukás egyaránt nyomot hagy:** a `test-report/post-merge/` készlet a ciklus mappájába és ágába kerül, commitolva — így utólag megkülönböztethető a *lefutott és zöld volt* a *ki sem próbálták* esettől.
 
-### 3/d. Test manager (opcionális, TM4)
-
-Ha a `conventions.md` `## <sec:cv_test_reporting>` szekciójában a `**<field:f_test_manager_phases>:**` mező felsorolja a `post-merge` fázist:
-
-```bash
-python3 <platform-scripts-mappa>/test-manager.py --mode preflight --phase post-merge \
-  --round-dir specs/cycle-NN-<cycle-name>/test-report/post-merge          # a teszt-kör ELŐTT
-python3 <platform-scripts-mappa>/test-manager.py --mode publish --phase post-merge \
-  --round-dir specs/cycle-NN-<cycle-name>/test-report/post-merge          # a teszt-kör UTÁN
-```
-
-A kimenet utolsó sora `TEST_MANAGER_RUN_URL=<url>`. **A feltöltés nem bizonyíték** (TM7): a ciklus bizonyítéka a commitolt riport-készlet marad, a URL csak pointer. `exit 3` = a fázis nincs a listán (kihagyva, nem hiba); `exit 4` = a feltöltés bukott — ez alapból **nem** buktatja a kört (`**<field:f_test_manager_required>:**` `nem`), de a riportba egy sor kerül róla.
-
 ### A `VP2` bukása
 
 A bukás **nem visszanyitás**, hanem a még nyitott ciklus folytatása (L13-D8):
 
-1. A bizonyíték már a helyén van (`test-report/post-merge/`) — **ne töröld, ne írd felül**.
+1. A bizonyíték már a helyén van (`test-report/post-merge/`) — **ne töröld, ne írd felül**. A **léptetést viszont állítsd vissza** (`python3 <platform-scripts-mappa>/version-bump.py specs/cycle-NN-<cycle-name> --restore`): egy be nem olvasztott, léptetett `VERSION` a ciklus ágán ütközne a közben előrelépő fő branch-csel; a javítás utáni újrafuttatás úgyis újraszámolja (L16-D22).
 2. **Értesítés** (`Failure handling: notify`, az alapértelmezés):
    ```bash
    python3 <platform-scripts-mappa>/notify.py --phase post-merge \
@@ -236,6 +238,10 @@ Ne lépj tovább a megerősítés előtt.
 
 Megerősítés után:
 ```bash
+# 0. A VP2 bizonyítéka és a léptetés commitja a ciklus ágára (2/b)
+git add specs/cycle-NN-<cycle-name>/test-report VERSION <a 2/b lépés CHANGED sorainak fájljai>
+git commit -m "cycle-NN: 09 - VP2 bizonyíték + verzió <X.Y.Z>"   # a léptetés így a merge-commit része (PE1)
+
 # 1. Válts át a fő branch-re (a conventions.md `## <sec:cv_git_conventions>`
 #    <field:f_main_branch> mezője, ill. a `## <sec:cv_merge_strategy>` PR target — alapból `main`)
 git switch main
@@ -266,7 +272,7 @@ Ha a merge során ütközés (merge conflict) lép fel:
 
 ## 5. Roadmap, cycle-status és lezárás
 
-**A ciklus akkor kész, ha az UTOLSÓ engedélyezett verifikáció zöld** (L13-D8). Ezen az úton ez a `VP2` (vagy a `07`, ha a `Post-merge tests: no`) — tehát a beolvasztás után a ciklus **valóban lezárható**.
+**A ciklust a `VP2` + merge zárja** (L16-D3, az L13-D8 felülírva): ha a `VP2` zöld (vagy `Post-merge tests: no` mellett a `07`), a beolvasztás után a ciklus **lezárható**.
 
 1. **Roadmap:** jelöld a ciklust lezártként a `specs/roadmap.md`-ben (`✅` / `(kész)`), és commitold.
 2. **Generált ciklus-státusz** (L13-D9/L13-D15):
@@ -275,5 +281,6 @@ Ha a merge során ütközés (merge conflict) lép fel:
    ```
    A `cycle-status.md` **generált fájl, nem kézzel írt**: rendering a bizonyítékból, sosem forrás — kapu soha nem olvassa. Commitold a roadmap-frissítéssel együtt.
 3. Jelezd a felhasználónak a ciklus lezárását és a következő ciklus indító promptját:
+   **Hibajavító ciklusnál** (a név `bugfix-for-MM` tagje) nézd meg a `bugfix-01/bug-report.md` **<field:f_suspended_cycle>** mezőjét: ha egy felfüggesztett ciklust nevez meg, a záró üzenetben mondd ki a visszatérést is — `git switch <a felfüggesztett ág>`, majd `/as-synchronize-cycle input: @specs/<a felfüggesztett ciklus>` (L16-D12: a jelölője addig minden fázis-skillt megállít).
 
 <!-- INCLUDE:lang/09-merge.md#zaro-uzenet -->

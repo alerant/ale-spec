@@ -26,11 +26,15 @@ A parancsok forrása a `plan.md` `## Tesztelési stratégia` szekciójában lév
 
   · **Típus:** `gyors` (unit/integration/typecheck — könnyű körben is fut) vagy
     `nehéz` (E2E/regresszió — csak teljes körben, VD10).
-  · **Fázis (PH1, opcionális 9. oszlop):** `implement` / `validate` / `mindkettő`.
-    Megmondja, MELYIK FÁZIS futtatja a kategóriát: a 06 `--phase implement`-tel,
-    a 07 `--phase validate`-tel hívja a szkriptet. **Az üres cella = mindkettő** —
-    a hallgatás soha nem jelent kihagyást. Régi, 7-8 oszlopos tábla változatlanul
-    fut, minden sora mindkét fázisban.
+  · **Fázis (PH1/L13-D3, 9. oszlop):** `implement` · `validate` · `post-merge`,
+    vesszős felsorolásban. Megmondja, MELYIK FÁZIS futtatja a kategóriát: a 06
+    `--phase implement`-tel, a 07 `--phase validate`-tel, a merge-ág (`VP2`)
+    `--phase post-merge`-dzsel hívja a szkriptet. A `—` a nem fázis-kötött sor
+    kimondott jelölése (projekt-szintű tábla). Az üres cella és a `mindkettő`
+    LEGACY (`implement` + `validate`, WARN-nal — L13-D18); egy régi, 7-8 oszlopos
+    tábla így változatlanul fut. **Az ISMERETLEN érték — elgépelés vagy a
+    megszűnt dev-teszt érték (L16-D20) — nem esik vissza semmire: `exit 3`**, a cella
+    értékével, futtatás nélkül.
   · **Előfeltétel / Takarítás:** `;`-vel több parancs is megadható. A takarítás
     akkor is lefut, ha a futtatás elszállt.
   · **Eredményfájl:** a repóhoz képest relatív; a szkript a kör-mappába másolja.
@@ -46,7 +50,16 @@ az, amit a TR1 bizonyíték-kötelezettség megkövetel, és amit a
 APPEND MÓD (`--append`, L15-D20): a központosított ciklusvég `CE5` lépése a kört
 három menetre bontja (gyors → Sonar → nehéz, a VD13 rendje). A második teszt-menet
 `--append`-del a meglévő `results.json`-hoz fűz — a fájl alakja nem változik, a
-`started_at` a legkorábbi marad (TR7), eltérő `cycle`/`table_source` esetén exit 2.
+`started_at` a legkorábbi marad (TR7), eltérő `cycle`/`table_source`/`commit`/`dirty`
+esetén exit 2.
+
+KÓDÁLLAPOT (L16-D19): a `results.json` rögzíti, MILYEN KÓDON futott a kör — `commit`
+(a `git rev-parse HEAD` a kör indításakor) és `dirty` (`true`, ha egy KÖVETETT fájlon
+commitolatlan változás volt: `git status --porcelain --untracked-files=no`). Az
+untracked fájlok szándékosan kimaradnak: a kör saját riportjai, a build- és a
+Sonar-kimenet különben a második menettől mindent `dirty`-vé tennének. No-VCS
+projektben (vagy ha a `git` nem érhető el) mindkettő `null`. Kapu nem ítél belőle —
+audit-nyom; a cikluson kívüli futás (`"cycle": null`) ugyanígy rögzíti.
 
 Kilépő kód: 0 = minden futtatott kategória zöld
             1 = legalább egy kategória bukott (vagy 0 tesztet futtatott — TR2)
@@ -56,10 +69,11 @@ Kilépő kód: 0 = minden futtatott kategória zöld
             4 = a tábla KÖRNYEZET-hibás: egy nem-lokálisnak deklarált kategória
                 lokális célra mutat (EV5) → **NEM szabad futtatni**: a zöld
                 eredmény ilyenkor nem a telepített komponensről szólna
-            3 = a tábla helyőrző-hibás: a behelyettesítés dupla útvonal-prefixet
-                ad (`test-report/test-report/…` vagy `test-report/specs/…`) →
-                **NEM szabad futtatni és NEM szabad subagentre visszaesni**, a
-                `plan.md` táblája javítandó (TR5/c)
+            3 = a tábla CELLA-hibás: a behelyettesítés dupla útvonal-prefixet
+                ad (`test-report/test-report/…` vagy `test-report/specs/…`,
+                TR5/c), vagy egy `Fázis` cella ismeretlen értéket hordoz (L16-D20)
+                → **NEM szabad futtatni és NEM szabad subagentre visszaesni**, a
+                `plan.md` táblája javítandó
 
 HELYŐRZŐK a táblában (TR5/c) — kettő van, két különböző bázissal:
 
@@ -161,9 +175,8 @@ PHASE_ALIASES = {
     "06": "implement",
     "validate": "validate", "validálás": "validate", "validalas": "validate", "07": "validate",
     "post-merge": "post-merge", "post_merge": "post-merge", "postmerge": "post-merge",
-    "dev-test": "dev-test", "dev_test": "dev-test", "devtest": "dev-test",
 }
-ALL_PHASES = {"implement", "validate", "post-merge", "dev-test"}
+ALL_PHASES = {"implement", "validate", "post-merge"}
 
 # LEGACY értékek (PH1 → L13-D3/L13-D18): az üres cella és a `mindkettő`/`both`
 # a régi séma szerint `implement + validate`-et jelentett. Olvasáskor ezt még
@@ -179,16 +192,22 @@ PHASE_LEGACY_WORDS = {"", "mindkettő", "mindketto", "both", "mind", "all",
 PHASE_ANY_WORDS = {"—", "-", "–", "n/a", "na"}
 
 _LEGACY_PHASE_CELLS = set()
+# Az ISMERETLEN `Fázis` értékek (L16-D20): ezek nem esnek vissza a legacy
+# jelentésre — egy maradvány dev-teszt cella vagy egy elgépelés különben
+# csendben a `07`-be tenne egy kategóriát (7/m). A `main` futtatás előtt megáll.
+_UNKNOWN_PHASE_CELLS = set()
 
 
 def row_phases(row):
     """A sor FÁZIS cellája → a fázisok halmaza, amelyekben a kategória fut.
 
-    Négy érvényes érték (PH1/L13-D3): `implement` · `validate` · `post-merge` ·
-    `dev-test`, tetszőleges kombinációban, `,` / `/` / `+` elválasztóval.
+    Három érvényes érték (PH1/L13-D3, L16-D20): `implement` · `validate` ·
+    `post-merge`, tetszőleges kombinációban, `,` / `/` / `+` elválasztóval.
     A `—` a „nem fázis-kötött" KIMONDOTT jelölése (a projekt-szintű tábla),
     az üres cella és a `mindkettő`/`both` pedig LEGACY: a régi jelentéssel
-    (`implement` + `validate`) fogadjuk el, WARN-nal (L13-D18)."""
+    (`implement` + `validate`) fogadjuk el, WARN-nal (L13-D18). Minden más
+    érték ISMERETLEN: a sor üres halmazt kap, és a cella az
+    `_UNKNOWN_PHASE_CELLS`-be kerül (L16-D20)."""
     raw = (row.get("fazis") or "").strip().lower()
     if raw in PHASE_ANY_WORDS:
         return set(ALL_PHASES)
@@ -197,15 +216,19 @@ def row_phases(row):
                                 f'{"<üres>" if not raw else raw}')
         return {"implement", "validate"}
     out = set()
+    unknown = []
     for part in re.split(r"[,;/+ ]+", raw):
         if not part:
             continue
         mapped = PHASE_ALIASES.get(part)
         if mapped:
             out.add(mapped)
-    if not out:
-        _LEGACY_PHASE_CELLS.add(f'{row.get("kategoria") or "?"}: {raw}')
-        return {"implement", "validate"}
+        else:
+            unknown.append(part)
+    if unknown:
+        _UNKNOWN_PHASE_CELLS.add(f'{row.get("kategoria") or "?"}: `{raw}` '
+                                 f'(ismeretlen: {", ".join(unknown)})')
+        return set()
     return out
 
 
@@ -217,7 +240,7 @@ def warn_legacy_phases():
           "(`implement` + `validate`) futtatom: "
           + "; ".join(sorted(_LEGACY_PHASE_CELLS))
           + ". Új plan-ben az érték KÖTELEZŐ és explicit "
-            "(`implement` / `validate` / `post-merge` / `dev-test`, vesszős felsorolásban) — "
+            "(`implement` / `validate` / `post-merge`, vesszős felsorolásban) — "
             "a `03b` lezáró kapuja már nem engedi át az üres cellát.", file=sys.stderr)
 
 
@@ -636,6 +659,27 @@ def _force_utf8_output():
         except (AttributeError, ValueError):
             pass
 
+def code_state(repo):
+    """(commit, dirty) a kör indításakor (L16-D19); No-VCS / nincs `git` → (None, None).
+
+    A `dirty` csak a KÖVETETT fájlokat nézi (`--untracked-files=no`): a kör saját
+    artefaktumai, a build- és a Sonar-kimenet untracked — ha beszámítanának, a
+    `CE5` második (`--append`) menete mindig eltérő `dirty`-t látna."""
+    try:
+        head = subprocess.run(["git", "-C", str(repo), "rev-parse", "HEAD"],
+                              capture_output=True, text=True, timeout=30)
+        if head.returncode != 0:
+            return None, None
+        status = subprocess.run(["git", "-C", str(repo), "status", "--porcelain",
+                                 "--untracked-files=no"],
+                                capture_output=True, text=True, timeout=60)
+        if status.returncode != 0:
+            return head.stdout.strip() or None, None
+    except (OSError, subprocess.SubprocessError):
+        return None, None
+    return head.stdout.strip() or None, bool(status.stdout.strip())
+
+
 def append_results(out_json, payload):
     """A `--append` mód (L15-D20): a meglévő `results.json`-hoz fűzi a mostani menetet.
 
@@ -646,15 +690,16 @@ def append_results(out_json, payload):
         látszanának;
       · az ugyanolyan nevű kategória sora CSERÉLŐDIK (egy menet újrafuttatása ne
         duplikáljon), a többi sor sorrendje megmarad;
-      · eltérő `cycle` vagy `table_source` → None (a hívó exit 2-vel áll meg): két
-        különböző kör bizonyítéka nem keveredhet."""
+      · eltérő `cycle`, `table_source`, `commit` vagy `dirty` → None (a hívó exit
+        2-vel áll meg): két különböző kör — vagy két különböző kódállapot (L16-D19) —
+        bizonyítéka nem keveredhet."""
     try:
         prev = json.loads(out_json.read_text(encoding="utf-8"))
     except Exception as exc:                            # noqa: BLE001
         print(f"HIBA (--append): a meglévő {out_json} nem olvasható ({exc}) — "
               "nem fűzök hozzá egy sérült bizonyítékhoz.", file=sys.stderr)
         return None
-    for key in ("cycle", "table_source"):
+    for key in ("cycle", "table_source", "commit", "dirty"):
         if prev.get(key) != payload.get(key):
             print(f"HIBA (--append): a meglévő {out_json} `{key}` mezője "
                   f"`{prev.get(key)!r}`, a mostani menet `{payload.get(key)!r}` — két "
@@ -671,6 +716,8 @@ def append_results(out_json, payload):
     return {"started_at": min(started, payload["started_at"]),
             "cycle": payload["cycle"],
             "table_source": payload["table_source"],
+            "commit": payload["commit"],
+            "dirty": payload["dirty"],
             "results": results,
             "suggestions": suggestions}
 
@@ -698,12 +745,11 @@ def main():
     parser.add_argument("--type", default="all", choices=["gyors", "nehez", "all"],
                         help="mely típusú kategóriák fussanak (VD10 kör-típus)")
     parser.add_argument("--phase", default="all",
-                        choices=["implement", "validate", "post-merge", "dev-test", "all"],
+                        choices=["implement", "validate", "post-merge", "all"],
                         help="mely FÁZIS kategóriái fussanak (PH1) — a tábla `Fázis` oszlopa "
                              "alapján. A `06` `--phase implement`-tel, a `07` "
                              "`--phase validate`-tel, a merge-ág (`VP2`) "
-                             "`--phase post-merge`-dzsel, az `as-dev-test` (`VP3`) "
-                             "`--phase dev-test`-tel hívja. A `—` cella a nem fázis-kötött sor jelölése "
+                             "`--phase post-merge`-dzsel hívja. A `—` cella a nem fázis-kötött sor jelölése "
                              "(projekt-szintű tábla): MINDEN fázisra illeszkedik. Az üres "
                              "cella LEGACY (régi jelentés + WARN, L13-D18)")
     parser.add_argument("--only", action="append", default=[],
@@ -721,13 +767,14 @@ def main():
                              "(L15-D20): a `CE5` gyors → Sonar → nehéz menetei így EGY "
                              "bizonyítékot adnak. A `started_at` a legkorábbi marad (TR7), "
                              "az ugyanolyan nevű kategória sora cserélődik (újrafuttatás), "
-                             "eltérő `cycle`/`table_source` esetén exit 2. Ha még nincs "
+                             "eltérő `cycle`/`table_source`/`commit`/`dirty` esetén exit 2 (L16-D19). Ha még nincs "
                              "`results.json`, a futás a szokásos módon ír")
     args = parser.parse_args()
     # A kör KEZDETE — a report-gate-check.py frissesség-padlója (TR7) ebből dolgozik:
     # a results.json a futás VÉGÉN íródik, tehát a saját mtime-ja padlóként
     # minden, a körben keletkezett artefaktumot elavultnak minősítene.
     started_at = time.time()
+    commit, dirty = code_state(args.repo)
 
     if args.table_source == "conventions":
         table_file = Path(args.conventions)
@@ -767,6 +814,14 @@ def main():
     for _row in matrix:
         row_phases(_row)
     warn_legacy_phases()
+    if _UNKNOWN_PHASE_CELLS:
+        print("HIBA (PH1/L16-D20): ismeretlen `Fázis` érték a táblában — "
+              + "; ".join(sorted(_UNKNOWN_PHASE_CELLS))
+              + ". Az érvényes értékek: `implement` · `validate` · `post-merge` (vesszős "
+                "felsorolásban), `—` = nem fázis-kötött. Ismeretlen értékre a szkript NEM "
+                "találgat és nem esik vissza — javítsd a tábla cellát, és futtasd újra. "
+                "Semmi nem futott.", file=sys.stderr)
+        return 3
     if args.phase != "all":
         matrix = [r for r in matrix if args.phase in row_phases(r)]
         if not matrix:
@@ -806,6 +861,7 @@ def main():
                 "started_at": started_at,
                 "cycle": None if central else (cycle.name if cycle else None),
                 "table_source": args.table_source,
+                "commit": commit, "dirty": dirty,
                 "results": [], "suggestions": []}) is None:
             return 2
     print(f"REPORT_PHASE_DIR={phase_dir}   ← EZT az alakot várják a conventions.md "
@@ -990,6 +1046,8 @@ def main():
     payload = {"started_at": started_at,
                "cycle": None if central else (cycle.name if cycle else None),
                "table_source": args.table_source,
+               "commit": commit,
+               "dirty": dirty,
                "results": results,
                "suggestions": suggestions}
     if args.append and out_json.exists():

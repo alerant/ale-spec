@@ -50,9 +50,9 @@ Az alábbi szekcióknál **aktívan rá kell kérdezned** (nem elég csak pre-fi
 - **Teszt-futtatás (KT1 — KÖTELEZŐ kérdés, a teszt-riportolás után):** <!-- INCLUDE:lang/00-init-project.md#KT1-futtatas-kerdes --> A választ a `## <sec:cv_test_execution>` szekcióba vezesd: a `**<field:f_test_categories>:**` mezőbe a kategória-szótár, a **projekt-szintű futtatási táblába** a kategóriánkénti parancsok (az oszlop-séma **azonos** a `plan.md` gépi futtatási táblájával — TP4/b), a **Tesztfájl-helyek** táblába pedig a kategóriánkénti globok. Ez a szekció **két fogyasztót** szolgál: a `/as-run-tests` segédparancs cikluson kívüli futtatását és a `08-doc-sync` teszt-leltárának felderítését (LD5). **Ne hagyd pre-fillelt default-tal**, és a `remote` kategóriánál az EV3–EV5 szabály él (literál cél-host, probe, `localhost`-tilalom).
 - **Merge stratégia + visszaintegrálás (BD7/BD15):** kérdezd meg a git szolgáltatót (GitHub / Bitbucket Cloud / Bitbucket Server / GitLab / Lokális), majd **próbáld ki az access-t** a megfelelő paranccsal (lásd a Merge stratégia szekciónál). Ha az access teszt sikertelen, **ne zárd le a `conventions.md`-t** — kérd a token / URL / permissions javítását, vagy alternatív szolgáltató / lokális merge választását. Ez az **egyetlen igazságforrás** arra, hogyan kerül vissza `main`-be egy elkészült branch (PR vagy közvetlen merge) — ezt használja a 09 (ciklus-merge), a 01/00 branch-figyelmeztetés, és a 00 init-branch visszaintegrálása is. Ha nincs döntés/remote, a default a **közvetlen merge** (BQ7). _(Csak a `## <sec:cv_merge_strategy>` szekciót töltsd — ne vezess be új mezőt.)_
 - **Review and merge (RM8 — KÖTELEZŐ kérdés, a Merge stratégia után):** <!-- INCLUDE:lang/00-init-project.md#RM8-review-merge-kerdes --> A választ a `## <sec:cv_review_and_merge>` szekció `PR submission` és `SDD mode` mezőjébe írd. **A mezőnevek és az értékek angol literálok** (L13-D2) — ne fordítsd le őket, mert a ciklusvégi skillek ezekre illesztenek.
-- **Merge utáni verifikáció (VP2/VP3 — a Review and merge után):** <!-- INCLUDE:lang/00-init-project.md#VP2-post-merge-kerdes --> A válaszok helye: `Post-merge tests`, `Skip post-merge tests if master unchanged`, `Dev deployment test (as-dev-test)`, `Dev deployment command`. Ha a `Post-merge tests` értéke `yes`, a `## <sec:cv_test_reporting>` **<field:f_report_phases>** mezőjébe is vedd fel a `post-merge` értéket (`Dev deployment test: yes` esetén a `dev-test`-et is) — különben a `report-gate-check.py` nem keresi a kör artefaktumait.
+- **Merge utáni verifikáció (VP2 — a Review and merge után):** <!-- INCLUDE:lang/00-init-project.md#VP2-post-merge-kerdes --> A válaszok helye: `Post-merge tests`, `Skip post-merge tests if master unchanged`. Ha a `Post-merge tests` értéke `yes`, a `## <sec:cv_test_reporting>` **<field:f_report_phases>** mezőjébe is vedd fel a `post-merge` értéket — különben a `report-gate-check.py` nem keresi a kör artefaktumait.
 - **Értesítés és hibakezelés (CS6/CS7):** <!-- INCLUDE:lang/00-init-project.md#CS6-ertesites-kerdes --> A válaszok helye: `Failure handling`, `Notification channel`, `Notification secret (env var)`, `Notification command`. **A titok értékét SOHA ne írd a `conventions.md`-be** — csak a környezeti változó nevét (ugyanaz a szabály, mint a Sonar `SONAR_TOKEN`-jénél).
-- **Test manager (TM3 — a Teszt-riportolás után):** <!-- INCLUDE:lang/00-init-project.md#TM3-test-manager-kerdes --> A válaszokat a `## <sec:cv_test_reporting>` szekció hat test manager mezőjébe írd (**<field:f_test_manager>**, **<field:f_test_manager_shape>**, **<field:f_test_manager_token_env>**, **<field:f_test_manager_phases>**, **<field:f_test_manager_required>**, **<field:f_test_manager_command>**). A `none` **kimondott, legitim válasz** — ilyenkor a többi mező `—` marad. A tokent **soha** ne írd be, csak a változó nevét (TM5).
+- **Verziózás (VS1 — KÖTELEZŐ kérdés, No-VCS projektben is, L16-D24/L16-D27):** <!-- INCLUDE:lang/00-init-project.md#VS1-verzio-kerdes --> A kezdőértéket **semver-alakra ellenőrizd** (`MAJOR.MINOR.PATCH`: három nemnegatív egész, vezető nulla nélkül) — más alakot ne fogadj el, kérdezz újra. Írd a projekt gyökerébe a **`VERSION`** fájlba (egy sor), a parancsot pedig a `## <sec:cv_versioning>` **<field:f_version_sync_command>** mezőjébe (`—`, ha nincs natív verzió-fájl). **Meglévő `VERSION`-t ne írj felül** — kérdezd meg, az-e a mostani verzió. A keret a natív fájlt nem olvassa (L16-D6), ezért a kezdőértéket csak a felhasználó tudja.
 - **Branch-elnevezési stratégia (BD8 — csak ha van VCS):** kérdezd meg:
   - Kell-e **Jira-jegyszámot** a branch nevének elejére? (ha igen: milyen formátumban)
   - A feature branch-ek **`feature/` prefixszel** kezdődnek-e?
@@ -139,13 +139,11 @@ Mielőtt lezárod, ellenőrizd:
 
 9. **A `## <sec:cv_review_and_merge>` szekció kitöltött és ellentmondásmentes (RM8)?** Az alábbi kombinációkat **a beírás pillanatában utasítsd vissza** — konfigurációs hibát itt olcsóbb elkapni, mint minden ciklus végén:
    - `SDD mode: centralized` + `PR submission: no` → **elutasítva** (a központosított út definíció szerint PR-triggerelt);
-   - `Dev deployment test: yes` + `SDD mode: isolated` → **elutasítva** (a `VP3` csak központosított úton értelmes);
-   - `Dev deployment test: yes`, de üres `Dev deployment command` → **hiányzó kötelező mező**;
    - `Notification channel` ≠ `none`, de üres `Notification secret (env var)` → **hiányzó kötelező mező**;
    - `Notification channel: command`, de üres `Notification command` → **hiányzó kötelező mező**;
    - **`SDD mode: centralized`, de a projekt gyökerében nincs `.ci/` mappa → STOP.** A keret nem központosított módban lett telepítve, tehát a CI-nek nincs mit hívnia. Kérd a telepítő újrafuttatását: `./install.sh --platform <p> --path . --force --sdd-mode centralized --ci-agent <claude-code|cursor|copilot|command>`. Fordítva (`SDD mode: isolated` + **létező** `.ci/`) csak **figyelmeztetés**: a CI-belépő ott van, de a folyamat nem használja. Ez a kereszt-ellenőrzés azért kell, mert a CI-ágens **build-time** dől el (L15-D9), az `SDD mode` viszont a `conventions.md`-ben él — a kettő külön helyen lakik, tehát el tud csúszni.
 
-   **No-VCS projektben (BD11) az egész szekció `n/a`**, és a ciklus a `08-doc-sync` után lezárul: az `as-review-and-merge` / `as-create-pr` / `as-review` / `as-merge` / `as-dev-test` egyike sem fut.
+   **No-VCS projektben (BD11) az egész szekció `n/a`**, és a ciklus a `08-doc-sync` után lezárul: az `as-review-and-merge` / `as-create-pr` / `as-review` / `as-merge` egyike sem fut.
 10. **Ki lett próbálva a CI ágens és az értesítés?** Ugyanaz a szabály, mint a merge-szolgáltató access-énél: egy nem-interaktív futtatás, ami először éles PR-en derül ki, hogy nem megy, a legrosszabb helyen bukik el.
 
     <!-- INCLUDE:shared/python-cmd.md -->
@@ -160,13 +158,7 @@ Mielőtt lezárod, ellenőrizd:
     ```
 
     Ha a selftest hibát ad (hiányzó CLI, lejárt kapcsoló, hiányzó env var), **ne zárd le a `conventions.md`-t** — vagy javítsátok, vagy a felhasználó másik ágenst / `command` ágat / `Notification channel: none`-t választ. A hiányzó env var **beszédes hiba**, nem néma átlépés: a néma értesítő rosszabb, mint a semmi.
-11. **Ki lett próbálva a test manager (TM5/TM6)?** Ha a `**<field:f_test_manager>:**` mező nem `none`:
-
-    ```bash
-    python3 <platform-scripts-mappa>/test-manager.py --mode selftest
-    ```
-
-    A selftest a **betölthetőséget** próbálja, nem csak az env var meglétét (a `reporter` alakú kliensek rossz runtime-verzión az egész teszt-futást meg tudják ölni). Ha bukik: javítsátok a környezetet, vagy a `command` ág / `none` a becsületes válasz — **kipróbálatlan adaptert ne írj be** a `conventions.md`-be.
+11. **Létezik a `VERSION`, semver-alakú, és a <field:f_version_sync_command> kitöltött (vagy `—`)?** Ha van parancs, **futtasd le egyszer a mostani verzióval** (a `{version}` helyére a `VERSION` értéke): sikeresen kell lefutnia, és a natív fájl verziójának nem szabad változnia — így egyszerre derül ki, hogy a parancs működik, és hogy a kezdőérték egyezik a natív verzióval. Ha a natív fájl megváltozott, a kezdőérték rossz: kérdezz vissza.
 
 Ha bármelyikre nem, egészítsd ki, mielőtt lezárod.
 
@@ -176,7 +168,7 @@ Ha a minőségellenőrzés átment:
 
 1. **Commit (csak VCS esetén) — a `feature/init-project` branch-en** (BD12):
    ```bash
-   git add conventions.md && git commit -m "cycle-NN: 00-init"
+   git add conventions.md VERSION && git commit -m "cycle-NN: 00-init"
    ```
    _(A 00 fázis nem ciklusspecifikus; a `cycle-NN:` prefix az első ciklusra utal — pl. `cycle-01: 00-init`.)_
 2. **Visszaintegrálás `main`-be (csak VCS esetén) — a `## <sec:cv_merge_strategy>` szerint (BD7/BD12):** a szekcióban rögzített szolgáltató alapján **PR feladás** vagy **közvetlen merge** `main`-be; ha nincs explicit döntés/remote, a default a **közvetlen merge** (BQ7). Destruktív lépés (merge/branch-törlés) előtt kérj felhasználói megerősítést.

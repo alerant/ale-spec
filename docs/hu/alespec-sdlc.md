@@ -2,10 +2,6 @@
 
 ← [Vissza a főoldalra](../../README-HU.md) · [Oldalindex](README.md)
 
-> **⚠ Ez az oldal a `prompts/improve-list16.md` kör UTÁNI állapotot írja le.** Amíg a kör
-> végrehajtása nem fejeződött be, a keret egyes részei még a régi módon működnek (a `09d`
-> dev-teszt skill és a test manager integráció még létezik). A sáv a kör lezárásakor törlendő.
-
 Ez a fejezet a **teljes szoftverfejlesztési életciklust** írja le — attól kezdve, hogy egy
 igényből ciklus lesz, addig, hogy a kód élesben fut. A többi oldal azt magyarázza, **hogyan**
 működnek a fázisok; ez az oldal azt, **hol a keret határa**, és mi történik azon túl.
@@ -43,15 +39,26 @@ A verzió semver: `MAJOR.MINOR.PATCH`.
 
 | Számjegy | Ki lépteti | Mikor |
 |---|---|---|
-| `MAJOR` | **ember**, üzleti döntés | váltáskor a `MINOR` nullázódik |
+| `MAJOR` | **a keret javasolja, a felhasználó hagyja jóvá** | jel láttán (lásd lent); a `plan.md` `Verzió-lépés: major` mezője — váltáskor a `MINOR` és a `PATCH` nullázódik |
 | `MINOR` | **a keret** | minden normál ciklus |
 | `PATCH` | **a keret** | hibajavító ciklus |
+
+**A `MAJOR` jelei** — ha bármelyik fennáll, a `02` vagy a `03a` **kötelezően rákérdez**, javaslattal és indokkal; jel nélkül nincs kérdés, és a keret semmit nem számol:
+
+| Jel | Miért törés |
+|---|---|
+| szerződés-elem **kivezetése** (endpoint, mező, enum, hibakód) | a régi hívó eltörik |
+| egy **kompatibilitási verzió kivezető ciklusa** | a contract-fázis maga a törés |
+| **szerződés-változás a régi verzió megtartása nélkül** | nincs mellette kompatibilitási verzió |
+| **destruktív séma-migráció** | adat-szintű törés |
+
+Nem jel a törő interfész, ha mellette a régi verzió megmarad (in-app verziózás, `3.1`) — ott a `MINOR` elég.
 
 A léptetés a **merge ágában**, a post-merge teszt-kör (`VP2`) **előtt** történik — így az utolsó
 kapu pontosan azt méri, ami landol, és egy félbehagyott ciklus nem „fogyaszt" verziót.
 
 A natív verzió (`pom.xml`, `package.json`, `Chart.yaml`) szinkronban tartása a `conventions.md`
-opcionális `Version sync command` mezőjén át megy: a natív fájlt **a projekt saját eszköze** írja,
+`## Verziózás` szekciójának opcionális `Verzió-szinkron parancs` mezőjén át megy (a léptetést a `version-bump.py` végzi, egyetlen hívással): a natív fájlt **a projekt saját eszköze** írja,
 nem a keret. Ettől marad a keret ökoszisztéma-semleges.
 
 ### 2.3 Kidolgozott példa
@@ -119,6 +126,8 @@ hogy a **döntés rögzüljön a specben**.
 | Kompatibilitási verzió (in-app) | a kivezető ciklus tétele |
 | Feature flag | a flag kivezetésének tétele, **dátummal** |
 
+**Hogyan (L16-D29/L16-D30):** a spec kötelező `## Ideiglenes szerkezetek` szekciója soronként egy `TMP-NN`-t deklarál (típus · mit tart meg · kivezetési kritérium · határidő — flagnél kötelező dátum; ha nincs ilyen: `nincs ideiglenes szerkezet`), és a `02` ugyanabban a commitban felveszi a sort a roadmap `## Kivezetési tételek` táblájába. A `01` a be nem ütemezett sorokat ciklusként ajánlja. A kapu (`analyze-gate-check.py --temp-only`, és az `05` minden körében) kétirányban joinolja a kettőt; azt, hogy a spec bevezet valamit, de nem deklarálja, a `quality-check-spec` és az `analyzer` fogja meg. Minden élő verzióra kötelező teszt jár.
+
 A „valamelyik jövőbeli ciklusban majd kivezetjük" **szándék, nem artefaktum**. Enélkül a verziók
 és a flagek felhalmozódnak, és az alkalmazás múzeummá válik. A spec rögzítse a **kivezetési
 kritériumot** is (pl. „ha a v30 forgalom 30 napig nulla"); azt, hogy *ki használja még*,
@@ -137,7 +146,7 @@ van; ha egy ciklus oszlopot töröl vagy jelentést vált, azt nem lehet két ve
 | `06`–`09` (implementálás → merge) | **Nem** | A `06` a forrásfát írja, a `07` közös futtatási erőforrást fogyaszt, a `08` ütköző fájlokat ír, a `09` a `main`-t igényli |
 
 A sávot az **aktív** munka foglalja, nem a megnyitott ciklus: egy **felfüggesztett** ciklus
-(minden commitolva, az ág leparkolva) nem foglalja.
+(minden commitolva, az ág leparkolva, a mappájában `suspended.md` jelölő) nem foglalja — de amíg a jelölő áll, minden fázis-skill megáll, és a `/as-synchronize-cycle`-re irányít.
 
 **Ha mégis keletkezik párhuzam** — jellemzően egy beelőző hibajavítás miatt —, azt a később
 mergelődő ciklusban **még a fejlesztési időben, a ciklus ágán** kell szinkronizálni, nem a merge
@@ -165,8 +174,9 @@ kell, mert a hibaanyag egyébként a beszélgetésben marad, és egy `/clear` me
 
 ### 5.2 Első eset — a futó ciklus része
 
-A hibaanyag a ciklus mappájában kap egy `bugfix-XXX/` almappát, és a **terv-fázis bemenetként
-olvassa**. Több ilyen mappa is lehet. A mappa **státusz-mezőt** hordoz (`Rögzítve` →
+A hibaanyag a ciklus mappájában kap egy `bugfix-XX/` almappát (benne a `bug-report.md`), és a
+**`02` meg a `03a` bemenetként olvassa** — a `02` a viselkedést (elfogadási feltétel + a
+reprodukáló teszt), a `03a` a megvalósítást. Több ilyen mappa is lehet. A mappa **státusz-mezőt** hordoz (`Rögzítve` →
 `Bedolgozva`), hogy egy `/clear` után is eldönthető legyen, beépült-e már.
 
 Ez az egyszerű eset: a ciklus még tervez, tehát a javítás rendesen betervezhető — nincs
@@ -174,8 +184,9 @@ scope-sértés és nincs visszalépés.
 
 ### 5.3 Második eset — külön hibajavító ciklus
 
-A `/as-report-bug` kezeli a git-et: mindent commitol a futó ciklus ágára, majd a `main`-ről új
-ágat és ciklusmappát nyit, és átvált rá:
+A `/as-report-bug` kezeli a git-et: mindent commitol a futó ciklus ágára, a mappájába
+**felfüggesztés-jelölőt** (`suspended.md`) tesz, majd a `main`-ről új ágat és ciklusmappát nyit
+(a hibajegy a `bugfix-01/` alá kerül, a ciklus a roadmapba), és átvált rá:
 
 ```
 cycle-34_bugfix-for-32_login-500
@@ -185,24 +196,29 @@ A szám friss ciklusszám; a `bugfix-for-32` tag mondja meg, melyik ciklus kódj
 „logikailag megelőzi" információt nem a szám hordozza, hanem az a tény, hogy **előbb landol a
 `main`-en**.
 
-A hibajavító ciklus normál módon fut végig és olvad be. Utána a parancs visszavált a
-felfüggesztett ágra, és jelzi, hogy a szinkronizálás következik.
+Quick-flow-val a név `cycle-34_quick-flow_bugfix-for-32_login-500` — előbb a flow-tag, utána a
+bugfix-tag. A hibajavító ciklus normál módon fut végig, a merge-kor `PATCH`-et léptet, és a
+ciklusvég záró üzenete kimondja a visszatérést: vissza a felfüggesztett ágra, és ott az első lépés
+a `/as-synchronize-cycle`. A jelölő addig minden fázis-skillt megállít — a szinkron nem
+felejthető el.
 
 ## 6. Szinkronizálás — `/as-synchronize-cycle`
 
 Egy belépő, két ág.
 
 **A) Volt hibajavító ciklus.** Behozza a friss `main`-t a ciklus ágába — rebase, ha az ág nincs
-pusholva; **merge**, ha PR van nyitva rá —, majd lefuttatja az `05-analyze`-t: horgonyok,
-fájllétezés, terv↔kód konzisztencia, szemantikai kör. `PASS` esetén a ciklus ott folytatódik, ahol
-tartott; `FAIL` esetén a megállapítások a terv- vagy a task-fázis dolga.
+pusholva; **merge**, ha PR van nyitva rá —, törli a felfüggesztés jelölőjét, és az `05-analyze`-ra
+adja át a szót: horgonyok, fájllétezés, terv↔kód konzisztencia, szemantikai kör. `PASS` esetén a
+ciklus ott folytatódik, ahol tartott; `FAIL` esetén a megállapítások a terv- vagy a task-fázis
+dolga.
 
 A referenciapont a **`main`**, nem a bugfix ága: a hibajavító ciklus ága a merge után törlődik, és
 közben több is landolhatott.
 
-**B) A bugfix a futó ciklusba került.** A még be nem dolgozott `bugfix-XXX/` mappákból dolgozik,
-megállapítja, meddig jutott a ciklus, és fázisról fázisra átadja a szót. A bedolgozás után a mappa
-státusza `Bedolgozva`-ra vált.
+**B) A bugfix a futó ciklusba került.** A még be nem dolgozott (`Rögzítve`) `bugfix-XX/`
+hibajegyekből dolgozik, megállapítja, meddig jutott a ciklus, és megmondja, melyik fázistól kell
+újrajárni (a `02`-től, ha a viselkedés változik; a `03a`-tól, ha csak a megvalósítás). A
+bedolgozó fázis a hibajegy státuszát `Bedolgozva`-ra írja.
 
 **Amit egyik ág sem csinál:** nem ír felül jóváhagyott artefaktumot, és **nem futtatja le maga a
 fázisokat**. A fázisok külön skillek, saját belépő kapuval; a parancs **irányít és könyvel**, a

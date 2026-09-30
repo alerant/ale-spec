@@ -12,7 +12,7 @@
 > *"Validation and review are clean (07), the doc-sync gate is green. I am ready to merge according to the `<provider>` strategy (`feature/cycle-NN-<cycle-name>` → `<target branch>`). May I proceed?"*
 
 <!-- ANCHOR:zaro-uzenet -->
-> *"Validation and code review succeeded in 07, the doc-sync gate is green, and I closed the cycle according to the Merge strategy in `conventions.md` (`<local squash merge` / `PR created>`). The cycle closed successfully.*
+> *"Validation and code review succeeded in 07, the doc-sync gate is green, and I closed the cycle according to the Merge strategy in `conventions.md` (`<local squash merge` / `PR created>`). The cycle closed successfully, and it produced version `<X.Y.Z>` (`VERSION`).*
 >
 > *The next cycle can begin. Before starting the new cycle, be sure to run a `/clear` command to empty the context.*
 >
@@ -38,7 +38,7 @@
 > *"According to the `## Review and merge` section of `conventions.md`, this project does **not submit PRs** (`PR submission: no`) — the cycle closes with the `/as-review-and-merge` skill, in a single step. Should I open a PR anyway (e.g. because this cycle needs an external review), or shall we switch to `/as-review-and-merge`?"*
 
 <!-- ANCHOR:zaro-uzenet-create-pr -->
-> *"The PR is open: `<PR link>`. The cycle branch is pushed and `cycle-status.md` is updated — on the roadmap the cycle stands at `⏳ waiting for verification`, because the post-merge verification is still ahead.*
+> *"The PR is open: `<PR link>`. The cycle branch is pushed and `cycle-status.md` is updated. The cycle is still open: `VP2` + the merge close it, in the `as-merge` step.*
 >
 > *The next step is the review on the PR. Before it, run a `/clear` command to empty the context:*
 > ```
@@ -55,21 +55,9 @@
 > ```"*
 
 <!-- ANCHOR:zaro-uzenet-merge -->
-> *"The post-merge test round (`VP2`) was green, its evidence is in the `test-report/post-merge/` folder, and the cycle has been merged into the main branch.*
+> *"The post-merge test round (`VP2`) was green, its evidence is in the `test-report/post-merge/` folder, and the cycle has been merged into the main branch — the cycle is closed, and it produced version `<X.Y.Z>` (`VERSION`).*
 >
-> *If the dev test is switched on in `conventions.md` (`Dev deployment test: yes`), the cycle is NOT closed yet — the last verification is still ahead:*
-> ```
-> /as-dev-test input: @specs/cycle-NN-<cycle-name>
-> ```
-> *If it is not switched on, the cycle is closed. Before starting the next cycle, run a `/clear` command:*
-> ```
-> /as-add-cycles
-> ```"*
-
-<!-- ANCHOR:zaro-uzenet-dev-test -->
-> *"The dev test round (`VP3`) ran in the integrated environment, its evidence is in the `test-report/dev-test/` folder<the test manager run URL, if any>. This was the last enabled verification point, so I closed the cycle on the roadmap.*
->
-> *The next cycle can begin. Before it, be sure to run a `/clear` command to empty the context:*
+> *Before starting the next cycle, run a `/clear` command:*
 > ```
 > /as-add-cycles
 > ```"*

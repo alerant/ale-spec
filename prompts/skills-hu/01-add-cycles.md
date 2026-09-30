@@ -121,6 +121,16 @@ A következő ciklusszám (`NN`) meghatározásához **nem elég** a main `roadm
 
 Ez a formula minden módban (A/B/C) érvényes, ahol új ciklusszám kell — ne ütközz párhuzamosan nyitott, még nem merge-elt ciklusokkal.
 
+## Kivezetési tételek — a roadmap `## <sec:roadmap_removal_items>` táblája (L16-D29)
+
+A táblát **nem te töltöd fel**: a sort a létrehozó ciklus `02`-je veszi fel, amikor a spec egy ideiglenes szerkezetet (kompatibilitási verzió, feature flag) vezet be. A te dolgod a **beütemezés** — mindhárom módban:
+
+1. **Ajánlás.** Olvasd be a táblát; minden sor, amelynek a „Kivezető ciklus” cellája **üres**, egy még be nem tervezett kivezetés. Ezeket **ciklusként ajánld** (a kritériummal és a határidővel együtt) — lejárt vagy közeli határidejű flagnél kiemelten. A döntés a felhasználóé; ne hozz létre ciklust kérdés nélkül.
+2. **Beütemezés.** Ha a felhasználó beütemezi, a kivezető ciklus számát írd a cellába (`cycle-NN`), **ugyanabban** a `01` commitban, amelyik a ciklust felveszi. A kivezető ciklus egy szerződés-elemet vezet ki, ezért **`MAJOR`-jel** — a `02`/`03a` rá fog kérdezni (a verzió-lépés jelei, L16-D23).
+3. **Lezárás.** Ha a kivezető ciklus címsora már `✅`, a cellába `cycle-NN ✅` kerül (a következő `01`-futáskor, a saját commitjában).
+
+> **A címsor-szabály (a roadmap-lezárás felismerése):** a lezárást a `cycle-status.py` a **címsorokból** olvassa (`cycle-NN` a címsorban). Ez a tábla nem címsor, tehát nem zavarja — de ciklus-címsorba **ne írj** másik ciklusra utaló `cycle-NN` alakot.
+
 ---
 
 ## A. mód — Teljes roadmap tervezés

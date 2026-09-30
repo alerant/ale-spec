@@ -25,3 +25,5 @@ Ha (és csak ha) a számláló **≥1**, kérdezz rá:
 <!-- INCLUDE:lang/context-check.md#kontextus-nem-friss -->
 
 Várd meg a választ, mielőtt folytatnád.
+
+**🔴 Felfüggesztett ciklus (L16-D31) — ez a szabály a számlálástól függetlenül él.** Amint a ciklus mappája ismert (a belépő kapunál), nézd meg, áll-e benne `suspended.md`. Ha igen → **STOP**: a ciklust az `as-report-bug` egy külön hibajavító ciklus miatt felfüggesztette, és a terve a régi fő branch-en készült. Az első lépés: `/as-synchronize-cycle input: @specs/<a ciklus mappája>`. Két kivétel: az `as-synchronize-cycle` (ő oldja fel a jelölőt) és az `as-cycle-status` (nem áll meg, csak kijelzi).
