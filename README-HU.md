@@ -62,8 +62,9 @@ A telepítés után a platform chat felületén a `/` karakter leütésével ér
 | `/as-doc-sync` | Az élő dokumentáció (`docs-generated/`) és a teszt-konvenciók szinkronizálása a kóddal. |
 | `/as-review-and-merge` | A ciklus lezárása **egy lépésben**, ha nincs PR feladás: merge utáni teszt-kör → beolvasztás. |
 | `/as-create-pr` → `/as-review` → `/as-merge` | Ugyanez **három lépésben**, ha van PR feladás — központosított SDD-ben gépi futtatással. |
-| `/as-dev-test` | *(opcionális)* Telepítés integrált teszt-környezetbe, és valódi e2e tesztek. |
 | `/as-brainstorm` | Feltáró ötletelés **a spec előtt**, perzisztens munkafájllal; a végén átad a flow-nak. |
+| `/as-report-bug` | Egy **soron kívül érkező hiba** rögzítése (várt vs. tapasztalt, repró, reprodukáló teszt) és irányítása: a futó ciklus része, vagy külön hibajavító ciklus, ami a futót felfüggeszti. |
+| `/as-synchronize-cycle` | Egy ciklus visszaszinkronizálása egy hibajavítás után: a friss fő branch + újravalidálás, vagy a fázisok újrajárása egy bedolgozandó hibajegyhez. |
 | `/as-quick-flow` | Az egyszerűsített flow elindítása kis feladatokhoz (spec → task → implementáció). |
 | `/as-cycle-status` | A ciklusok státuszának ellenőrzése (interaktív TUI vagy parancssori kiírás). |
 | `/as-manual-test-plan` | A ciklus **kézi teszttervének** összeállítása: indítás, tesztadatok, hívási szekvenciák. |
@@ -101,18 +102,20 @@ flowchart LR
     classDef loc fill:#e0f2fe,stroke:#16a34a,stroke-width:2px,color:#1e293b;
     classDef ci fill:#f3e8ff,stroke:#8b5cf6,stroke-width:2px,color:#1e293b;
     classDef ext fill:#ffedd5,stroke:#ea580c,stroke-width:2px,color:#7c2d12;
+    classDef out fill:#f1f5f9,stroke:#64748b,stroke-width:2px,color:#1e293b,stroke-dasharray: 5 3;
 
     subgraph CICD["⚙️ CI/CD — ember nélkül"]
         direction TB
         C1["<b>9b</b> Kódreview"]:::ci
         C2["<b>9c</b> Merge + merge utáni tesztek"]:::ci
-        C3["<b>9d</b> Dev-teszt — opcionális"]:::ci
         SONC["Központi<br/>Sonar"]:::ext
-        TMS["Teszt-menedzsment<br/>rendszer"]:::ext
-        C1 --> C2 --> C3
+        C1 --> C2
         C2 -.-> SONC
-        C3 -.-> TMS
     end
+
+    DEV["<b>Dev deploy + dev-teszt</b><br/><i>projekt CI/CD — a kereten kívül</i>"]:::out
+    TMS["Teszt-menedzsment<br/>rendszer"]:::out
+    DEV -.-> TMS
 
     subgraph LOCAL["💻 A fejlesztő gépén"]
         direction TB
@@ -128,6 +131,7 @@ flowchart LR
     NOTIF["Slack / Teams<br/>értesítés"]:::ext
 
     LOCAL == "PR" ==> CICD
+    CICD == "a merge után" ==> DEV
     CICD -. "hiba → javító kör" .-> LOCAL
     CICD -. "hiba" .-> NOTIF
 ```
@@ -156,7 +160,7 @@ A célprojektbe **21 fájl települ** (20 önálló script + egy közös modul);
 
 Interaktív telepítő **öt platformra**, projekt-szintű testreszabással: a keret a projekt konvencióihoz igazodik, nem fordítva. A záró fázisok CI/CD-be illeszthetők egységes, platformfüggetlen belépőn, **a verdiktet a determinisztikus kapuktól** véve.
 
-Értesítés **Slacken, Teamsen vagy saját parancson** — csak bukásnál és emberi döntésnél, sosem sikeres futásról; a titok környezeti változóban, soha nem parancssori paraméterként. A **teszt-menedzsment rendszer** opcionális és alapból kikapcsolt, mert a külső szolgáltatás soha nem válhat a ciklus futásának előfeltételévé — a hivatalos bizonyíték továbbra is a verziókezelőbe commitolt riport. (A `testdino` és a `command` ág kipróbált; a `reportportal` és a `qase` adapter **fejlesztés alatt** áll.)
+Értesítés **Slacken, Teamsen vagy saját parancson** — csak bukásnál és emberi döntésnél, sosem sikeres futásról; a titok környezeti változóban, soha nem parancssori paraméterként. A **teszt-menedzsment rendszer** (pl. TestDino) nem része a keretnek: a projekt CI-jében, a cikluson kívül fut, mert a külső szolgáltatás soha nem válhat a ciklus futásának előfeltételévé — a hivatalos bizonyíték továbbra is a verziókezelőbe commitolt riport.
 
 ## 4. A folyamat
 
@@ -168,6 +172,7 @@ flowchart TD
     classDef review fill:#f3e8ff,stroke:#8b5cf6,stroke-width:2px,color:#1e293b;
     classDef doc fill:#f3e8ff,stroke:#8b5cf6,stroke-width:2px,color:#1e293b;
     classDef start fill:#f1f5f9,stroke:#64748b,stroke-width:2px,color:#1e293b;
+    classDef out fill:#f1f5f9,stroke:#64748b,stroke-width:2px,color:#1e293b,stroke-dasharray: 5 3;
 
     Start(["Projekt indítása / új ciklus"]):::start
     P0["<b>0. Projekt setup</b><br/>konvenciók, tech stack, minőségi kapuk"]:::setup
@@ -184,8 +189,8 @@ flowchart TD
     P9a["<b>9a. PR nyitás</b><br/><i>központosított SDD</i>"]:::review
     P9b["<b>9b. Kódreview</b><br/>gépi futtatás a CI/CD-n"]:::review
     P9c["<b>9c. Merge</b><br/>+ merge utáni tesztek"]:::review
-    P9d["<b>9d. Dev-teszt</b> — opcionális<br/>telepítés + valódi E2E"]:::review
     End(["Ciklus lezárva"]):::start
+    DEV["<b>Dev deploy + dev-teszt</b><br/><i>projekt CI/CD — a kereten kívül</i>"]:::out
 
     Start --> P0 --> P1 --> P2 --> P3 --> P4 --> P5
     P5 -. "eltérés → önjavító hurok" .-> P2
@@ -196,14 +201,12 @@ flowchart TD
     P8 -- "központosított SDD (PR kötelező)" --> P9a
     P9 --> End
     P9a --> P9b --> P9c
-    P9c -- "opcionális" --> P9d
     P9c --> End
-    P9d --> End
+    End -. "a merge után" .-> DEV
 
     P9  -. "review- vagy teszthiba → javító kör" .-> P6
     P9b -. "review-finding → javító kör" .-> P6
     P9c -. "merge utáni teszthiba → javító kör" .-> P6
-    P9d -. "dev-teszt hiba → javító kör" .-> P6
 ```
 
 | fázis | mi történik | mi marad utána |
@@ -219,31 +222,31 @@ flowchart TD
 | **7. Validálás és kódreview** | Gyors tesztek → statikus elemzés (Sonar + AI kódreview) → nehéz tesztek és regresszió → elfogadási kritériumok ellenőrzése. Hibánál önjavító hurok, rögzített leállási korlátokkal. | validációs riport + kódreview |
 | **8. Dokumentáció-szinkron** | Az élő rendszerdokumentáció naprakészen tartása a ténylegesen megvalósult kódhoz: működésleírás, architektúra, changelog, komponens-leírások. | `docs-generated/` |
 | **9. Review and Merge** | A visszaintegrálás. Izolált módban a fejlesztő gépén, egy lépésben; központosított módban PR-nyitás (9a) → gépi kódreview (9b) → merge (9c), a CI/CD-ben. | beolvasztott ág / PR + lezárt roadmap |
-| **9d. Dev-teszt** *(opcionális)* | Automatikus telepítés integrált tesztkörnyezetbe, és valódi végponttól végpontig tesztek. | teszt-bizonyíték a ciklus mappájában |
+| *A merge után — a kereten kívül* | Dev deploy, dev-teszt integrált környezetben, teszt-menedzsment, tagelés és kiadás: ezeket a **projekt CI/CD-je** végzi, az alespec nem ad hozzájuk skillt vagy scriptet ([Az Ale-spec SDLC](docs/hu/alespec-sdlc.md)). | — |
 
 A fázisok részletes leírása: [Teljes alespec flow](docs/hu/full-flow.md) · [Az önjavító hurkok](docs/hu/self-healing-loops.md) · [A részletes folyamatábra](docs/hu/process-diagram.md).
 
 ## 5. Hol tesztelünk
 
-A folyamat **három ponton** ellenőriz, és mindhárom **mást bizonyít** — ezért nem helyettesíti egyik a másikat.
+A folyamat **két ponton** ellenőriz, és a kettő **mást bizonyít** — ezért nem helyettesíti egyik a másikat. Egy harmadik ellenőrzés, a dev-teszt, **a kereten kívül**, a projekt CI/CD-jében él.
 
 ```mermaid
 flowchart LR
     classDef dev fill:#e0f2fe,stroke:#16a34a,stroke-width:2px,color:#1e293b;
     classDef review fill:#f3e8ff,stroke:#8b5cf6,stroke-width:2px,color:#1e293b;
     classDef fb fill:#ffedd5,stroke:#ea580c,stroke-width:2px,color:#7c2d12;
+    classDef out fill:#f1f5f9,stroke:#64748b,stroke-width:2px,color:#1e293b,stroke-dasharray: 5 3;
 
     V1["<b>1. Validálás</b><br/>a fejlesztő gépén<br/>unit + lokális komponens tesztek<br/><i>bizonyítja: az készült el,<br/>ami a specifikációban volt</i>"]:::dev
     V2["<b>2. Merge utáni teszt</b><br/>lokálisan VAGY a CI/CD-ben<br/>unit + statikus elemzés +<br/>konténerizált komponens tesztek<br/><i>bizonyítja: a master ággal<br/>egyesítve is helyes</i>"]:::dev
-    V3["<b>3. Dev-teszt</b> — opcionális<br/>valódi tesztrendszerben,<br/>automatikus telepítés után<br/>végponttól végpontig tesztek<br/><i>bizonyítja: integrált környezetben<br/>is működik</i>"]:::review
-    FB(["<b>Visszacsatornázás</b><br/>riport a ciklus mappájába és ágába ·<br/>értesítés Slacken / Teamsen ·<br/>opcionálisan teszt-menedzsment rendszerbe ·<br/>opcionálisan automatikus javító kör"]):::fb
+    V3["<b>Dev-teszt</b> — a merge után<br/>projekt CI/CD, a kereten kívül<br/><i>bizonyítja: integrált környezetben<br/>is működik</i>"]:::out
+    FB(["<b>Visszacsatornázás</b><br/>riport a ciklus mappájába és ágába ·<br/>értesítés Slacken / Teamsen ·<br/>opcionálisan automatikus javító kör"]):::fb
 
     IMP["<b>Implementáció + validálás</b><br/>javító kör"]:::dev
 
-    V1 --> V2 --> V3
+    V1 --> V2 -. "merge" .-> V3
     V1 -. "hiba" .-> FB
     V2 -. "hiba" .-> FB
-    V3 -. "hiba" .-> FB
     FB -. "vissza a javításra" .-> IMP
     IMP -. "újra" .-> V1
 ```
@@ -252,7 +255,7 @@ flowchart LR
 
 **A merge utáni teszt** a fő ágra juttatás **előtti** kapu, mindkét úton: behozzuk a fő ágat a ciklus ágába, és a teszteket a *közös* állapoton futtatjuk. Azt bizonyítja, hogy a munka **a fő ággal egyesítve is helyes** — ez az a hibaosztály, amit az izolált ágon futó zöld teszt sosem lát.
 
-**A dev-teszt** opcionális, és csak a központosított úton: automatikus telepítés után valódi, végponttól végpontig futó tesztek egy integrált környezetben. Azt bizonyítja, hogy a rendszer **a valódi függőségeivel együtt is működik**. Mindhárom kör eredménye riportként a ciklus mappájába kerül, és bukásnál értesítést küld.
+Mindkét kör eredménye riportként a ciklus mappájába kerül, és bukásnál értesítést küld. **A dev-teszt** — valódi, végponttól végpontig futó tesztek egy integrált környezetben, telepítés után — azt bizonyítja, hogy a rendszer **a valódi függőségeivel együtt is működik**; **a merge után, a projekt CI/CD-jében** fut, a kereten kívül ([Az Ale-spec SDLC](docs/hu/alespec-sdlc.md)).
 
 ## 6. Teljes ciklus vs. quick flow
 

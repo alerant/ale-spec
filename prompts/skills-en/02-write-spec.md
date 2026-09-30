@@ -220,6 +220,18 @@ _If `specs/test-conventions.md` exists: those items of section 2/3 that this cyc
 
 _What can go wrong? What assumptions is the spec based on? Accepted POC limitations, open technical risks._
 
+## <sec:spec_temp_structures>
+
+_Every **temporary structure** the cycle introduces (L16-D8/L16-D9/L16-D29): a **compatibility version** — the old service stays next to a breaking interface change (e.g. `/v1/orders` next to `/v2`) — or a **feature flag** — a feature that cannot go live yet ships switched off (e.g. because the cycle also carries a bugfix that can already go out). One `TMP-NN` per row (consecutive, from `TMP-01`), **with a removal criterion** — without it the temporary layer petrifies into a permanent one. If the cycle introduces none, the single line of the section is: `<status:tmp_none>`._
+
+| TMP | Type | What it keeps / what is behind it | Removal criterion | Deadline |
+|---|---|---|---|---|
+| _TMP-01_ | _`<status:tmp_compat_version>` or `<status:tmp_feature_flag>`_ | _<the old service / the feature behind the flag>_ | _<a decidable condition — e.g. "the v1 traffic is zero for 30 days">_ | _<MANDATORY date for a flag, `YYYY-MM-DD`; optional for a compatibility version>_ |
+
+_**The removal item goes into the roadmap** — when closing the spec, **in the same phase-closing commit** (PE1) you add the row to the `## <sec:roadmap_removal_items>` table of `specs/roadmap.md` (`TMP-NN` · the creating `cycle-NN` · what · criterion · deadline · an empty removing cycle); if the table does not exist yet, you create it following the roadmap template. **You reserve no cycle number** (BQ2): the removing-cycle cell stays empty, `01` fills it in. This is the only exception to the ownership of the roadmap — the phase writes the trace of its own decision, not the plan of the roadmap (the pattern of GC1)._
+
+_**Every live version has its own DoD item** (L16-D8): for a compatibility version a separate `DoD-NN` is needed for the old **and** the new contract — the working of the old caller's path is not "self-evident", and `03b` plans a test for both._
+
 ## <sec:definition_of_done>
 
 _Verifiable, checkable conditions. Every item should be concrete and unambiguously decidable (yes/no)._
@@ -254,6 +266,8 @@ _Verifiable, checkable conditions. Every item should be concrete and unambiguous
 - **`tasks-input-from-prev.md`** — for **04**: a concrete preparatory step or ordering constraint that already came to light (e.g. "the key generation has to precede the container build").
 
 <!-- INCLUDE:shared/input-from-prev.md -->
+
+<!-- INCLUDE:shared/bugfix-input.md -->
 
 ---
 
@@ -331,6 +345,12 @@ Every iteration can be started with a new context: the current state of `spec.md
 
 ---
 
+## Version step — the signals of `MAJOR` (L16-D23)
+
+<!-- INCLUDE:shared/version-major.md -->
+
+---
+
 ## Stopping rules
 
 If any of the following holds, **STOP — stop and do not move on**:
@@ -356,6 +376,8 @@ If any of the following holds, **STOP — stop and do not move on**:
 | `<status:ready_for_plan>` | Every question is `[x]` + the quality check passed + **the user confirmed it explicitly** |
 
 After switching to `<status:ready_for_plan>`, a git commit (`cycle-NN: 02-spec`) is **mandatory** — for the procedure see the *Phase-closing commit* section. Do not switch the status without a confirmation.
+
+**If the spec declares a `TMP-NN` row (L16-D29), the closing commit carries the roadmap too:** because of the row(s) added to the `## <sec:roadmap_removal_items>` table of `specs/roadmap.md`, `git add specs/roadmap.md` is needed next to the `git add` of step 3 below — the removal item goes into the roadmap at the moment of creation, in the same commit, and the `--temp-only` gate (`TMP4`) measures this.
 
 <!-- INCLUDE:shared/phase-commit.md -->
 

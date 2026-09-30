@@ -19,13 +19,13 @@
 
 A keretnek **két üzemmódja** van, és a határvonal egyetlen ponton húzódik: **a PR feladásánál**.
 
-**Izolált úton** minden a fejlesztő gépén fut, a beolvasztásig. **Központosított úton** a fejlesztő a `/as-create-pr` fázissal felküldi az ágat és megnyitja a PR-t — **és ott megáll**. A roadmapon a ciklus `⏳ verifikációra vár` jelölést kap. Innen a kódreview, a merge utáni tesztek és a beolvasztás **ember nélkül**, a CI/CD-ben fut.
+**Izolált úton** minden a fejlesztő gépén fut, a beolvasztásig. **Központosított úton** a fejlesztő a `/as-create-pr` fázissal felküldi az ágat és megnyitja a PR-t — **és ott megáll**. A ciklus még nyitott: a `VP2` + merge zárja. Innen a kódreview, a merge utáni tesztek és a beolvasztás **ember nélkül**, a CI/CD-ben fut.
 
 Amit a két üzemmód **nem** változtat: a `00`–`08` fázisok, az artefaktumok, a kapu-scriptek és a bizonyíték-logika azonos. A központosított út nem egy másik folyamat, hanem **ugyanannak a folyamatnak egy másik futtatási helye**.
 
 > **Az `SDD mode` mező LEÍRÓ, nem vezérlő.** A `conventions.md`-ben áll, hogy a fejlesztő tudja, melyik úton dolgozik a projekt — de futásidőben **egyetlen script és egyetlen skill sem ágazik el rajta**. Hogy melyik ciklusvég-skill fut, azt a `PR submission` mező dönti el; hogy van-e `.ci/` a projektben, azt a **telepítés**; hogy fut-e CI-kör, azt az, hogy egy pipeline **meghívja-e** a belépőt. Ez a projekt dolga, nem a kereté.
 
-Az SDD **a PR beolvasztásáig tart**. A merge után a keret nem ír több ciklus-fájlt: a ciklus lezárul, az ága törölhető. A dev-környezetbe telepített, valódi e2e kör (`/as-dev-test`, `VP3`) ettől független esemény — nem érinti a ciklust.
+Az SDD **a PR beolvasztásáig tart**. A merge után a keret nem ír több ciklus-fájlt: a ciklus lezárul, az ága törölhető. A dev-környezetbe telepített, valódi e2e kör a **projekt CI/CD-jének** ettől független eseménye, a kereten kívül — nem érinti a ciklust (lásd `6.1`).
 
 ---
 
@@ -43,7 +43,7 @@ flowchart TD
     subgraph DEV["<b>🖥️ LOKÁLIS</b>"]
         D1["02–08 fázisok<br/><i>spec · terv · tasks · analyze<br/>implementálás · validálás · doc-sync</i>"]:::dev
         D2["<b>/as-create-pr</b> (09a)<br/>ág felküldése + PR megnyitása"]:::dev
-        D3(["itt MEGÁLL<br/><i>roadmap: ⏳ verifikációra vár</i>"]):::out
+        D3(["itt MEGÁLL<br/><i>a ciklus még nyitott</i>"]):::out
         D1 --> D2 --> D3
     end
 
@@ -134,10 +134,11 @@ flowchart TD
     subgraph TST ["<b>③ TESZTEK</b>"]
         CE4["<b>CE4</b> · egyesítés<br/><i>git merge origin/main</i>"]:::step
         G4{"merge-ütközés?"}:::gate
+        CE4B["<b>CE4/b</b> · verzió-léptetés<br/><i>version-bump.py — VERSION + szinkron-parancs</i>"]:::step
         CE5["<b>CE5</b> · TESZTEK<br/><i>gyors → Sonar → nehéz → riport-kapu</i>"]:::step
         G5{"zöld?"}:::gate
         CE4 --> G4
-        G4 -- "nincs" --> CE5 --> G5
+        G4 -- "nincs" --> CE4B --> CE5 --> G5
     end
 
     subgraph CLS ["<b>④ ZÁRÁS</b>"]
@@ -159,6 +160,7 @@ flowchart TD
     G3 -- "igen" --> TST
     G3 -- "nem" --> FAIL
     G4 -- "van" --> FAIL
+    CE4B -. "bukott szinkron → visszaállítva" .-> FAIL
     G5 -- "igen" --> CLS
     G5 -- "nem" --> FAIL
     CE8 -- "igen" --> OK
@@ -166,7 +168,7 @@ flowchart TD
     FAIL --> E12
 ```
 
-**A négy szakasz:** **① előkészítés** — nem csinál semmit, csak ellenőriz · **② review** — az egyetlen ágens-lépés · **③ tesztek** — egyesítés a fő branch-csel, majd a merge utáni kör · **④ zárás** — bizonyíték, pipa, beolvasztás.
+**A négy szakasz:** **① előkészítés** — nem csinál semmit, csak ellenőriz · **② review** — az egyetlen ágens-lépés · **③ tesztek** — egyesítés a fő branch-csel, a verzió-léptetés (`CE4/b`, a `VP2` előtt — így a kör azt méri, ami landol), majd a merge utáni kör · **④ zárás** — bizonyíték, pipa, beolvasztás.
 
 **Amit az ábra kimond** — ezek a félreértés-pontok:
 
@@ -275,7 +277,6 @@ A service principal / managed identity utat **szándékosan elvetettük**: az Az
 | ágens API-kulcs | a kódreview | maga az ágens CLI | **fix**: `ANTHROPIC_API_KEY` · `CURSOR_API_KEY` · … |
 | Sonar | a statikus réteg | `sonar-gate.py` | **fix**: `SONAR_HOST_URL` · `SONAR_PROJECT_KEY` · `SONAR_TOKEN` |
 | értesítés (Slack / Teams webhook) | a bukás-ág | `notify.py` | **konfigurálható**: a `Notification secret (env var)` mező adja a NEVÉT |
-| test manager token | opcionális feltöltés | `test-manager.py` | **konfigurálható**: a `## Teszt-riportolás` szekcióból |
 
 > **Két különböző hitelesítés, könnyű összekeverni:** a **git push** a credential helperen megy, az **API-hívás** (státusz, PR-állapot, merge) a tokenen. Ugyanaz a token szolgálhatja mindkettőt, de a beállításuk **külön lépés**.
 
@@ -289,7 +290,7 @@ A service principal / managed identity utat **szándékosan elvetettük**: az Az
 
 ## 6. A pipeline-minták
 
-> 🚧 **Under development** — a minták a `prompts/ci/pipelines/` mappába kerülnek (`github-actions.yml`, `azure-pipelines.yml`, `README.md`). A telepítő ezeket **nem másolja** a projektbe: mintaként adja, kézzel kell kimásolni, mert a pipeline-fájl a **projekt tulajdona**.
+> **A minták a `6.2` szakaszban állnak**, szó szerint kimásolható kódblokkokban (a GitHub Actions job kész; az Azure Pipelines változat 🚧 **under development**, mert a `CE8` beolvasztás ott nem készült el). A telepítő pipeline-fájlt **nem ír** a projektbe: a pipeline-fájl a **projekt tulajdona**, kézzel kell kimásolni.
 
 A pipeline maga **rövid**, mert az egész vezénylés a `.ci/` belépőben él. Négy lépésre zsugorodik:
 
@@ -334,7 +335,235 @@ A teszteredmények külső teszt-menedzsment rendszerbe küldése (**TestDino**,
 - **A helye a pipeline-ban van**, a `.ci/ci-run-review-merge.sh` hívása **után** (vagy a projekt saját, a merge utáni jobjában), a projekt saját recept szerint. A TestDino a Playwright **reporter-láncában** streamel — a riporter-blokk a projekt `playwright.config.ts`-ébe kerül, a token (`TESTDINO_TOKEN`) a pipeline titok-tárából jön, **soha** nem parancssorból. ⚠ A TestDino riporter-csomagja **Node ≥ 22.12**-t követel: régebbi Node-on be sem töltődik, és az egész teszt-futást megöli.
 - **Mérve:** a TestDino-bekötés **éles fiókkal**, végponttól végpontig ki van próbálva (2026-09-22). Egy tanulság, ami minden szolgáltatóra áll: rossz tokennel a futtató `exit 0`-val, **zölden** végez, miközben semmi nem töltődött fel — a feltöltés csak akkor tekinthető megtörténtnek, ha a **futás-URL megjelent**.
 
-> **⚠ Átmeneti állapot.** A keretben ma még él a `test-manager.py` és a `conventions.md` hat test-manager mezője (`TM1`–`TM10`, alapból **kikapcsolva**; gyárilag csak a `dev-test` fázis tölt fel), és a `ci-run-review-merge.sh` a merge utáni körben meghívja, ha be van kapcsolva. Az `L16-D17` szerint ez **teljesen kikerül** az SDD életciklusából; a helyére egy GitHub-flow **példafájl** kerülhet, a cikluson kívül. Új projektnél ezért már a fenti, pipeline-oldali utat válaszd.
+- **Példa:** egy GitHub Actions job, ami a beolvasztás után dev környezetre telepít, lefuttatja a dev-tesztet a TestDino riporterrel, és a futás-URL alapján ellenőrzi, hogy a feltöltés tényleg megtörtént: [`prompts/ci/pipelines/github-test-management.example.yml`](../../prompts/ci/pipelines/github-test-management.example.yml). A telepítő **nem** másolja, és az alespec semmi nem hívja — minta a projekt saját CI-jéhez.
+
+
+
+### 6.2 Futtatási példák — a `list16` utáni állapotra
+
+Minden példa **szó szerint kimásolható**; a `<…>` helyőrzőket a projekt tölti ki. A szkriptek naplósorai magyarul szólnak (a kimenet-részletek a valódi futásból valók). **Valódi futtatással ellenőrizve (2026-09-30):** a `--dry-run` (egy központosított módban telepített próbaprojekten, `origin` bare repóval, zöld és hiányzó-tokenes esetben), a `ci-run-skill.sh --selftest` és a `--resolve-cycle`. A szolgáltatói API-t érintő hívások (`ci-status.sh`, a teljes kör) éles PR nélkül nem futtathatók — ezeket a szerződésük szerint írtuk le.
+
+**1. Telepítés a CI-ben** — a pipeline klónozza a keretet, és a teljes flag-készlettel telepít (a script maga nem klónoz és nem telepít, `L15-D16`):
+
+```bash
+git clone --depth 1 <az-alespec-repó-url> "$RUNNER_TEMP/ale-spec"
+"$RUNNER_TEMP/ale-spec/install.sh" --platform claude --prompt-lang en --project-lang hu \
+  --path . --force --sdd-mode centralized --ci-agent claude-code
+```
+
+**2. A fő belépő, alapeset** — a kötelező env varok, aztán egyetlen hívás:
+
+```bash
+export AS_PROVIDER=github
+export AS_BASE_REF=main                         # a PR cél-ága
+export AS_HEAD_REF=feature/cycle-05-demo        # a PR forrás-ága
+export AS_HEAD_SHA=<a PR forrás-commitja>
+export GH_TOKEN=<a szolgáltató tokene>          # push · pipa · merge
+export ANTHROPIC_API_KEY=<az ágens kulcsa>      # a CE3 kódreview
+bash .ci/ci-run-review-merge.sh
+```
+
+**3. Explicit ciklussal** — ha a PR diffje nem egyértelmű, vagy kézzel akarod rögzíteni:
+
+```bash
+bash .ci/ci-run-review-merge.sh --cycle specs/cycle-05-demo
+```
+
+**4. Száraz futás** — minden előfeltételt ellenőriz (`CE1`, `CE2`, a ciklus-feloldás, `CE-PRE` a push-próbával), kiírja a tervet, és **nem** futtat ágenst, nem ír, nem push-ol:
+
+```bash
+bash .ci/ci-run-review-merge.sh --dry-run
+```
+
+```text
+── A ciklus
+  ✓ a PR diffjéből feloldva (L15-D1): specs/cycle-05-demo
+── CE-PRE — előfeltételek (a drága lépés előtt)
+  ✓ Failure handling: notify
+  ✓ GH_TOKEN beállítva
+  ✓ push-jog az origin/feature/cycle-05-demo ágra (dry-run)
+── DRY-RUN — a terv
+  CE9 → CE3 as-review → CE4 merge origin/main → CE4/b verzió-léptetés → CE5 gyors → Sonar → nehéz → riport-kapu
+      → CE6 bizonyíték push → CE7 pipa → CE8 merge
+  ✓ minden előfeltétel megvan — exit 0
+```
+
+Hiányzó tokennél ugyanez `exit 2`-vel áll meg, a változó **nevével**: `✗ hiányzik a GH_TOKEN (vagy GITHUB_TOKEN) — CE7 pipa · CE8 merge`.
+
+**5. Sonarral** — ha a `conventions.md`-ben van Sonar-szekció, mindkét változó **kötelező** (különben `exit 2`); az elemzést a pipeline parancsa futtatja, a belépő a `CE4` után hívja, az egyesített állapotra:
+
+```bash
+export AS_SONAR_SCAN_CMD='sonar-scanner -Dsonar.qualitygate.wait=false'
+export SONAR_TOKEN=<a Sonar tokene>
+bash .ci/ci-run-review-merge.sh
+```
+
+**6. Időkorlátok és a CI-szerző felülbírálása:**
+
+```bash
+export AS_REVIEW_TIMEOUT=3600          # a CE3 kódreview időkorlátja, mp (alap: 2700)
+export AS_MERGE_WAIT=120               # a CE8 türelmi ideje, mp (alap: 60)
+export AS_CI_GIT_NAME='alespec CI'     # a CI commitjainak szerzője
+export AS_CI_GIT_EMAIL='ci@example.com'
+bash .ci/ci-run-review-merge.sh
+```
+
+**7. Azure DevOps változat** — 🚧 **under development** (`L15-D11`): a `CE8` beolvasztás itt nem készült el, a kör zöldje után `exit 2`:
+
+```bash
+export AS_PROVIDER=azure
+export AS_PR_ID=<a PR azonosítója>             # Azure-on kötelező (CE-ID)
+export SYSTEM_ACCESSTOKEN=<a build tokene>
+bash .ci/ci-run-review-merge.sh
+```
+
+**8. A pipa kézzel / az `always()` ág** — ha a fő script elszállt, a piros pipa akkor is kikerül; a `--only-if-missing` a már kint lévő zöldet nem írja felül:
+
+```bash
+bash .ci/ci-status.sh failure --only-if-missing --description "a job elszállt"
+bash .ci/ci-status.sh --query --sha "$AS_HEAD_SHA"     # success · failure · pending · none
+```
+
+**9. Egy skill önállóan** — a CI-adapter (`ci-run-skill.sh`):
+
+```bash
+bash .ci/ci-run-skill.sh as-review specs/cycle-05-demo   # egy skill, a kapuk verdiktjével
+bash .ci/ci-run-skill.sh --resolve-cycle                 # csak a PR diffjéből feloldott ciklus
+bash .ci/ci-run-skill.sh --selftest                      # a bedrótozott ágens próbája (a 00 is futtatja)
+```
+
+**10. Teljes GitHub Actions job** (`.github/workflows/alespec.yml`):
+
+```yaml
+name: alespec review and merge
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+
+permissions:
+  contents: write        # CE6 — a bizonyíték push-olása a PR ágára
+  statuses: write        # CE7 — a gépi pipa (Commit Status API)
+  pull-requests: write   # CE8 — gh pr merge
+
+concurrency:
+  group: alespec-${{ github.event.pull_request.number }}
+  cancel-in-progress: false
+
+jobs:
+  review-and-merge:
+    if: github.event.pull_request.draft == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      AS_PROVIDER: github
+      AS_BASE_REF: ${{ github.base_ref }}
+      AS_HEAD_REF: ${{ github.head_ref }}
+      AS_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.head_ref }}
+          fetch-depth: 0
+          persist-credentials: true
+      - name: Az ágens CLI-je
+        run: npm install -g @anthropic-ai/claude-code
+      - name: alespec telepítés
+        run: |
+          git clone --depth 1 <az-alespec-repó-url> "$RUNNER_TEMP/ale-spec"
+          "$RUNNER_TEMP/ale-spec/install.sh" --platform claude --prompt-lang en --project-lang hu \
+            --path . --force --sdd-mode centralized --ci-agent claude-code
+      - name: Review, merge utáni tesztek, beolvasztás
+        run: bash .ci/ci-run-review-merge.sh
+      - name: Piros pipa, ha a fő lépés elszállt
+        if: always()
+        run: bash .ci/ci-status.sh failure --only-if-missing --description "a job elszállt"
+```
+
+**11. Teljes Azure Pipelines job** (`azure-pipelines.yml`) — 🚧 **under development**, ugyanezzel a szerkezettel:
+
+```yaml
+trigger: none
+pr:
+  branches:
+    include: [main]
+
+pool:
+  vmImage: ubuntu-latest
+
+variables:
+  AS_PROVIDER: azure
+
+steps:
+  - checkout: self
+    fetchDepth: 0
+    persistCredentials: true
+  - bash: npm install -g @anthropic-ai/claude-code
+    displayName: Az ágens CLI-je
+  - bash: |
+      git clone --depth 1 <az-alespec-repó-url> "$(Agent.TempDirectory)/ale-spec"
+      "$(Agent.TempDirectory)/ale-spec/install.sh" --platform claude --prompt-lang en --project-lang hu \
+        --path . --force --sdd-mode centralized --ci-agent claude-code
+    displayName: alespec telepítés
+  - bash: bash .ci/ci-run-review-merge.sh
+    displayName: Review, merge utáni tesztek
+    env:
+      AS_BASE_REF: $(System.PullRequest.TargetBranch)
+      AS_HEAD_REF: $(System.PullRequest.SourceBranch)
+      AS_HEAD_SHA: $(System.PullRequest.SourceCommitId)
+      AS_PR_ID: $(System.PullRequest.PullRequestId)
+      SYSTEM_ACCESSTOKEN: $(System.AccessToken)
+      ANTHROPIC_API_KEY: $(ANTHROPIC_API_KEY)
+  - bash: bash .ci/ci-status.sh failure --only-if-missing --description "a job elszállt"
+    displayName: Piros pipa, ha a fő lépés elszállt
+    condition: always()
+    env:
+      AS_HEAD_REF: $(System.PullRequest.SourceBranch)
+      AS_PR_ID: $(System.PullRequest.PullRequestId)
+      SYSTEM_ACCESSTOKEN: $(System.AccessToken)
+```
+
+_A `refs/heads/` előtagot a belépő maga levágja; a `refs/pull/N/merge` detached checkoutról a `CE1` áll át a forrás-ágra._
+
+**12. Lokális próba CI nélkül** — hibakereséshez, a fejlesztő gépén, a ciklus **felküldött** ágán. **Csak `--dry-run`-nal** — enélkül a script tényleg reviewt futtat, push-ol és beolvaszt:
+
+```bash
+export AS_PROVIDER=github
+export AS_BASE_REF=main
+export AS_HEAD_REF="$(git branch --show-current)"
+export AS_HEAD_SHA="$(git rev-parse HEAD)"
+export GH_TOKEN="$(gh auth token)"
+bash .ci/ci-run-review-merge.sh --dry-run
+```
+
+**13. A kilépő kódok a pipeline-ban** — `0` beolvasztva vagy jóváhagyásra vár · `1` bukás (a bizonyíték fent, a piros pipa kint, az értesítés elment) · `2` emberi döntés kell (ütközés, hiányzó terv, nyitott `*-questions.md`, hiányzó előfeltétel):
+
+```bash
+set +e
+bash .ci/ci-run-review-merge.sh
+rc=$?
+set -e
+case "$rc" in
+  0) echo "beolvasztva, vagy minden gépi kapu zöld és emberi jóváhagyásra vár" ;;
+  1) echo "bukás — a bizonyíték a PR ágán, a riport a ciklus test-report/ mappájában"; exit 1 ;;
+  2) echo "emberi döntés kell — lásd a job-logot és a ciklus *-questions.md fájljait"; exit 1 ;;
+  *) echo "váratlan kilépő kód: $rc"; exit 1 ;;
+esac
+```
+
+**14. A verzió-léptetés a CI-ben** (`L16-D7`, `L16-D25`) — a `CE4/b` lépés a `CE4` egyesítés **után**, a `CE5` tesztek **előtt** fut: a `version-bump.py` a fő branch `VERSION`-jéből számol, beírja a `VERSION`-t, és lefuttatja a `conventions.md` `## Verziózás` szekciójának `Verzió-szinkron parancs`-át; a léptetés a `CE6` bizonyíték-commitjával kerül a PR ágára, tehát a merge-commit része. **A pipeline dolga egyetlen dolog:** a szinkron-parancs eszköze legyen ott a runneren — pl. egy Maven-projektnél:
+
+```yaml
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      # … utána a „Review, merge utáni tesztek, beolvasztás” lépés — a CE4/b ebben fut
+```
+
+Bukott szinkronnál a léptetés visszaáll, a `VP2` és a merge nem fut, és a `CE-FAIL` ág viszi a bizonyítékot, a piros pipát és az értesítést (`L16-D22`). A **tagelés és a kiadás** a projekt CI/CD-jéé, a merge után, a kereten kívül (`L16-D1`).
 
 ---
 

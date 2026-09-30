@@ -16,10 +16,10 @@ output:
 prev: as-doc-sync
 next: as-write-spec
 scripts:
+  - "scripts/version-bump.py — bumping VERSION before VP2 (L16-D25)"
   - "scripts/run-tests.py — running the VP2 round from the machine table of the plan (--phase post-merge)"
   - "scripts/sonar-gate.py — the static layer of the VP2 round, with unchanged thresholds"
   - "scripts/report-gate-check.py — the report artifacts of the VP2 round (TR3)"
-  - "scripts/test-manager.py — optional test manager upload (TM4/TM6)"
   - "scripts/notify.py — notification on failure (CS6/L13-D11)"
   - "scripts/cycle-status.py — the generated cycle-status.md (--write)"
 ---
@@ -35,7 +35,7 @@ This is **phase 9 of the process (0–9)**: 0-init · 1-cycles · 2-spec · 3-pl
 
 > **The code review is NOT in this phase (RV1).** The `reviewer` subagent and the self-healing review loop moved into the **`07-validate`** phase. By the time you get here the review is already clean — in this skill the *review* is the **human approval** (RD8), not another agent run.
 
-> **🔴 There are three verification points (VP1–VP3), and this phase runs the second one.** `07` (`VP1`) proved that **functionally what was built** is what the spec asked for — on the cycle branch, on the old base. **`VP2`** proves that it also works according to the spec **merged with the main branch**. `VP3` (`as-dev-test`) does not make sense on this path (that is an option of the centralized path).
+> **🔴 There are two verification points (VP1, VP2), and this phase runs the second one.** `07` (`VP1`) proved that **functionally what was built** is what the spec asked for — on the cycle branch, on the old base. **`VP2`** proves that it also works according to the spec **merged with the main branch**. What comes after the merge — dev deploy, dev test, release — belongs to the project's CI/CD, outside the framework (L16-D2/L16-D3).
 
 ---
 
@@ -48,7 +48,7 @@ This is **phase 9 of the process (0–9)**: 0-init · 1-cycles · 2-spec · 3-pl
 1.b **🔴 Topology gate (L13-D1) — this is the only hard enforcement in this family.** The `PR submission` field of the `## <sec:cv_review_and_merge>` section decides:
    - **`no`** → this is the right skill, continue.
    - **`yes`** → **STOP, error.** This skill may only be used in the PR-less (single-step) mode: <!-- INCLUDE:lang/09-merge.md#L13-D1-pr-kotelezo --> Do not bypass the PR — code pushed onto `main` cannot be taken back afterwards, and bypassing the PR is a **policy violation**, not a matter of convenience.
-   - **`n/a` (a no-VCS project, BD11/L13-D20)** → in this project the cycle closes after `08-doc-sync`: none of the merge family runs. Say so, close the cycle on the roadmap, and stop.
+   - **`n/a` (a no-VCS project, BD11/L13-D20)** → in this project the cycle closes after `08-doc-sync`: none of the merge family runs. Say so; **before closing the roadmap** bump the version: `python3 <platform-scripts-mappa>/version-bump.py specs/cycle-NN-<cycle-name> --no-vcs` (L16-D27 — it steps from the local `VERSION`, and the `version-bump.json` trace written into the cycle folder guards against a double bump; `exit 1`/`2` → STOP, as in step 2/b). Then close the cycle on the roadmap, and stop.
 
 2. **Working tree check:** run `git status --short`. If there are uncommitted changes, list them and ask in one round whether I should commit now or continue — wait for the answer. You work on the **own feature branch** of the cycle; switching to the main branch happens later, in the Merge step, after user confirmation (RD8) — do not switch here.
 
@@ -81,7 +81,7 @@ This is **phase 9 of the process (0–9)**: 0-init · 1-cycles · 2-spec · 3-pl
 Closing the cycle in **four steps, in a fixed order** (L13-D14):
 
 1. **Pre-merge doc-sync check** (DS23.2) — has code changed since `08`.
-2. **Integration update:** bringing the main branch **into the cycle branch** (rebase or merge, W2/RM5).
+2. **Integration update:** bringing the main branch **into the cycle branch** (rebase or merge, W2/RM5), then the **version bump** (`version-bump.py`, L16-D7).
 3. **`VP2` — post-merge test round on the cycle branch**, on the code merged with the fresh main branch: tests + Sonar + report gate.
 4. **The merge** after mandatory user confirmation (RD8), then **deleting the cycle branch**, closing the roadmap and the generated `cycle-status.md`.
 
@@ -126,7 +126,7 @@ _In a repo without a remote (local only), work with the local `main` instead of 
 _There is **deliberately no `$( )` substitution** in the command: `HEAD..origin/main` gives the same commit set as the `merge-base` form, but several CLIs (e.g. Antigravity/Gemini) do not allow command substitution to be allowlisted for security reasons — such a line would ask for permission on every run._
 
 - **An empty list → the main branch has NOT moved ahead.** In that case the `Skip post-merge tests if master unchanged` field of `## <sec:cv_review_and_merge>` decides (RM11):
-  - **`yes`** → the `VP2` round **may be skipped**: it would measure exactly what `07` has just measured, on the same code. **The skip may not stay unmarked** — write one line into `test-report/post-merge/skipped.md` saying *"VP2 skipped: the main branch has not moved ahead since the cycle branched off (`git log HEAD..origin/main` is empty), `Skip post-merge tests if master unchanged: yes`"*, together with the SHA of the main branch. Jump to step 4.
+  - **`yes`** → the `VP2` round **may be skipped**: it would measure exactly what `07` has just measured, on the same code. **The skip may not stay unmarked** — write one line into `test-report/post-merge/skipped.md` saying *"VP2 skipped: the main branch has not moved ahead since the cycle branched off (`git log HEAD..origin/main` is empty), `Skip post-merge tests if master unchanged: yes`"*, together with the SHA of the main branch. Step 2/b (the version bump) runs in this case too, then jump to step 4.
   - **`no`** → the `VP2` round runs anyway (step 3).
   - _(Cross-check: does the main branch SHA of the **<field:f_validated_base>** field of `analyze-report.md` show the same — if not, `05` closed on an older base, and the re-validation rule below applies.)_
 - **A non-empty list → the main branch has to be brought into the cycle branch:**
@@ -142,6 +142,23 @@ _There is **deliberately no `$( )` substitution** in the command: `HEAD..origin/
 
 **Do not ask for permission for bringing it in separately** (you work on the own branch of the cycle, this is not destructive) — but **always signal** the redirection to `07`/`08`, because that is a phase change.
 
+## 2/b. Version bump — BEFORE `VP2` (L16-D7)
+
+A cycle produces exactly **one** version (L16-D4/L16-D5). The bump happens **after** bringing in the main branch and **before** `VP2` — so the last gate tests what lands. **A single script call**, not prose (L16-D25):
+
+<!-- INCLUDE:shared/python-cmd.md -->
+
+```bash
+python3 <platform-scripts-mappa>/version-bump.py specs/cycle-NN-<cycle-name> --base origin/main
+```
+
+_In a repo without a remote use `--base main`; replace `main` with the `<field:f_main_branch>` field._
+
+- **The target is always computed from the `VERSION` of `main`, not from the working tree** (L16-D22) — so a re-run (e.g. after a `VP2` fix) never bumps twice. The step type: the `major` value of the **<field:f_version_step>** field of `plan.md` → `MAJOR`; the `bugfix-for-NN` tag of the cycle name → `PATCH`; otherwise `MINOR`.
+- **`exit 0`** → `VERSION` and the files changed by the **<field:f_version_sync_command>** of the `## <sec:cv_versioning>` section of `conventions.md` are in the working tree; the `CHANGED` lines of the output list them, together with the `version-bump.json` trace written into the cycle folder. **Do not commit it yet** — it goes with the evidence after a green `VP2` (step 4).
+- **`exit 1`** → the sync command failed, and the script **restored** the bump. **STOP** with the output: `VP2` and the merge do not run, `main` is untouched. Fix the command (changing `conventions.md` is part of the cycle, GC1), then re-run this step.
+- **`exit 2`** → there is no `VERSION` on `main`, it is not a semver, or the <field:f_version_step> value is unknown — **STOP** with the text of the error (`VERSION` is created by `00`, L16-D24).
+
 ---
 
 ## 3. `VP2` — post-merge test round on the cycle branch
@@ -149,8 +166,6 @@ _There is **deliberately no `$( )` substitution** in the command: `HEAD..origin/
 It runs if the `Post-merge tests` field of `## <sec:cv_review_and_merge>` is `yes` and step 2 did not skip it (RM11). **The round runs on the cycle branch, on the code merged with the fresh main branch, BEFORE the merge.**
 
 > **A local run — containerization is not mandatory (RM10).** On this path everything runs on the developer's machine, so the tests of the `VP2` round do **not** have to be fully containerizable (that is a requirement of the centralized path, `CS4`).
-
-<!-- INCLUDE:shared/python-cmd.md -->
 
 ### 3/a. Tests — from the machine table of the plan, with the `post-merge` phase filter
 
@@ -187,24 +202,11 @@ python3 <platform-scripts-mappa>/report-gate-check.py \
 
 The gate enforces the artifacts of the TR3 table of `conventions.md` if the `**<field:f_report_phases>:**` field lists the `post-merge` phase. **Success and failure both leave a trace:** the `test-report/post-merge/` set goes into the folder and the branch of the cycle, committed — this way the *it ran and was green* case stays distinguishable afterwards from the *nobody ever tried* case.
 
-### 3/d. Test manager (optional, TM4)
-
-If the `**<field:f_test_manager_phases>:**` field of the `## <sec:cv_test_reporting>` section of `conventions.md` lists the `post-merge` phase:
-
-```bash
-python3 <platform-scripts-mappa>/test-manager.py --mode preflight --phase post-merge \
-  --round-dir specs/cycle-NN-<cycle-name>/test-report/post-merge          # BEFORE the test round
-python3 <platform-scripts-mappa>/test-manager.py --mode publish --phase post-merge \
-  --round-dir specs/cycle-NN-<cycle-name>/test-report/post-merge          # AFTER the test round
-```
-
-The last line of the output is `TEST_MANAGER_RUN_URL=<url>`. **The upload is not evidence** (TM7): the evidence of the cycle remains the committed report set, the URL is only a pointer. `exit 3` = the phase is not on the list (skipped, not an error); `exit 4` = the upload failed — by default this does **not** fail the round (`**<field:f_test_manager_required>:**` is `no`), but a line about it goes into the report.
-
 ### Failure of `VP2`
 
 The failure is **not a reopening**, but the continuation of the still open cycle (L13-D8):
 
-1. The evidence is already in place (`test-report/post-merge/`) — **do not delete it, do not overwrite it**.
+1. The evidence is already in place (`test-report/post-merge/`) — **do not delete it, do not overwrite it**. The **bump, however, you restore** (`python3 <platform-scripts-mappa>/version-bump.py specs/cycle-NN-<cycle-name> --restore`): a bumped but unmerged `VERSION` on the cycle branch would conflict with a main branch that moves ahead meanwhile; the re-run after the fix recomputes it anyway (L16-D22).
 2. **Notification** (`Failure handling: notify`, the default):
    ```bash
    python3 <platform-scripts-mappa>/notify.py --phase post-merge \
@@ -236,6 +238,10 @@ Do not move on before the confirmation.
 
 After the confirmation:
 ```bash
+# 0. Commit the VP2 evidence and the bump onto the cycle branch (2/b)
+git add specs/cycle-NN-<cycle-name>/test-report VERSION <the files of the CHANGED lines of step 2/b>
+git commit -m "cycle-NN: 09 - VP2 evidence + version <X.Y.Z>"   # so the bump is part of the merge commit (PE1)
+
 # 1. Switch to the main branch (the <field:f_main_branch> field of
 #    `## <sec:cv_git_conventions>`, or the `## <sec:cv_merge_strategy>` PR target — `main`)
 git switch main
@@ -266,7 +272,7 @@ If a merge conflict arises during the merge:
 
 ## 5. Roadmap, cycle status and closing
 
-**The cycle is done when the LAST enabled verification is green** (L13-D8). On this path that is `VP2` (or `07`, if `Post-merge tests: no`) — so after the merge the cycle can **really** be closed.
+**The cycle is closed by `VP2` + the merge** (L16-D3, overriding L13-D8): if `VP2` is green (or, with `Post-merge tests: no`, `07`), the cycle **can be closed** after the merge.
 
 1. **Roadmap:** mark the cycle as closed in `specs/roadmap.md` (`✅` / `(done)`), and commit it.
 2. **Generated cycle status** (L13-D9/L13-D15):
@@ -275,5 +281,6 @@ If a merge conflict arises during the merge:
    ```
    `cycle-status.md` is a **generated file, not hand-written**: a rendering of the evidence, never a source — a gate never reads it. Commit it together with the roadmap update.
 3. Tell the user that the cycle is closed, and give the starting prompt of the next cycle:
+   **For a bugfix cycle** (the `bugfix-for-MM` tag of the name) check the **<field:f_suspended_cycle>** field of `bugfix-01/bug-report.md`: if it names a suspended cycle, the closing message states the return as well — `git switch <the suspended branch>`, then `/as-synchronize-cycle input: @specs/<the suspended cycle>` (L16-D12: until then its marker stops every phase skill).
 
 <!-- INCLUDE:lang/09-merge.md#zaro-uzenet -->

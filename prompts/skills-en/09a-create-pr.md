@@ -25,7 +25,7 @@ scripts:
 
 We develop software in spec driven development. The development is split into cycles. Every cycle is an independently developable, independently testable part of the whole implementation.
 
-This is the **first step of the end of the cycle on the three-step (PR) path**: **9a-create-pr ←** · 9b-review · 9c-merge · (9d-dev-test).
+This is the **first step of the end of the cycle on the three-step (PR) path**: **9a-create-pr ←** · 9b-review · 9c-merge.
 
 > **Why three skills and not one interrupted phase (L13-D1).** Once the PR appears, **external actors** have a say in the process (the PR approver, the CI/CD). The skill boundary is the best interruption tolerance (principle 13): the trace left on disk is the **phase boundary** itself, not a marker — the agent after a `/clear` knows where things stand from which skill is called next.
 
@@ -122,7 +122,7 @@ On a conflict the *Handling a merge conflict* rules of `as-review-and-merge` app
    python3 <platform-scripts-mappa>/cycle-status.py specs/cycle-NN-<cycle-name> --write
    ```
    `cycle-status.md` is a **generated file**: a rendering of the evidence, never a source. Commit it onto the cycle branch and push it (`git push`).
-2. Do **NOT** close the roadmap yet: the cycle is done when the last enabled verification is green (L13-D8) — that is still ahead. The cycle row of the roadmap gets the `<status:waiting_for_verification>` mark.
+2. Do **NOT** touch the roadmap yet: the cycle is closed by `VP2` + the merge (L16-D3) — that comes in `09c`.
 3. Give the user the PR link and the next step:
 
 <!-- INCLUDE:lang/09-merge.md#zaro-uzenet-create-pr -->

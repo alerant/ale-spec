@@ -12,9 +12,9 @@
 # review, egyesítés, merge utáni tesztek, bizonyíték, pipa, beolvasztás —, és
 # bárhol hibázva ÉRTESÍT, NYOMOT HAGY, ÉS MEGÁLL.
 #
-# A `ci-run-skill.sh` testvére: az EGY skillt futtat, ez a PR körét vezényli. A
-# `ci-run-dev-test.sh` (a merge UTÁNI `VP3`) egy későbbi kör tárgya — ez a script
-# a PR lezárásáig tart (L15-D17), és `as-dev-test`-et NEM futtat.
+# A `ci-run-skill.sh` testvére: az EGY skillt futtat, ez a PR körét vezényli. Az
+# SDD a PR beolvasztásáig tart (L16-D3): ami utána jön — dev deploy, dev-teszt,
+# kiadás —, az a projekt CI/CD-jéé, a kereten kívül (L16-D2).
 #
 # ── A LÉPÉSEK ────────────────────────────────────────────────────────────────
 #   CE1  munkaterület — a pipeline checkoutjának ÁTVÉTELE (forrás-ág, teljes history)
@@ -25,6 +25,8 @@
 #   CE3  KÓDREVIEW — `ci-run-skill.sh as-review`, időkorláttal és ÍRÁS-HATÓKÖR
 #        kapuval (L15-D15, CE3-SCOPE)
 #   CE4  egyesítés: a fő branch behozása a ciklus ágába (`git merge origin/<base>`)
+#   CE4/b VERZIÓ-LÉPTETÉS — `version-bump.py` (L16-D7/D25): a `VERSION` + a projekt
+#        szinkron-parancsa, a VP2 ELŐTT, hogy a kör azt mérje, ami landol
 #   CE5  MERGE UTÁNI TESZTEK (L15-D20): gyors → Sonar → nehéz → riport-kapu
 #   CE6  bizonyíték: commit + push a forrás-ágra
 #   CE7  PIPA a friss head SHA-ra — `.ci/ci-status.sh success` (L15-D21)
@@ -34,7 +36,7 @@
 # ── AMIT NEM CSINÁL (CE10) ───────────────────────────────────────────────────
 #   nem klónoz és nem telepít (L15-D16) · nem javít (az `auto-fix-loop` NOT YET
 #   IMPLEMENTED, L15-D12) · nem old fel merge-ütközést · nem dönt a branch policy
-#   helyett · nem nyit PR-t · nem futtat `as-dev-test`-et.
+#   helyett · nem nyit PR-t · nem telepít és nem tesztel a merge után (L16-D2).
 #
 # 🔴 A VÁLLALT DUPLIKÁCIÓ (CE11): ez a script a `09c-merge` skill lépés-SORRENDJÉT
 # valósítja meg újra (az egyes lépések ugyanazokat a scripteket hívják). Ha a `09c`
@@ -77,6 +79,7 @@ BASE=""
 PROVIDER=""
 START_SHA=""
 MERGED_NEW=0
+VERSION_PATHS=()   # a CE4/b által léptetett fájlok — a CE6 bizonyíték-commitjába mennek
 SONAR_ON=0
 SCRIPT_DIR=""
 PHASE="review"
@@ -199,7 +202,8 @@ ci_git() {
 push_evidence() {
   local what="$1" paths=() p
   for p in "${CYCLE}/test-report" "${CYCLE}/cycle-status.md" \
-           "${CYCLE}/review-questions.md" "${CYCLE}/merge-questions.md"; do
+           "${CYCLE}/review-questions.md" "${CYCLE}/merge-questions.md" \
+           ${VERSION_PATHS[@]+"${VERSION_PATHS[@]}"}; do
     if [ -e "$p" ] || git ls-files --error-unmatch "$p" >/dev/null 2>&1; then paths+=("$p"); fi
   done
   if [ "${#paths[@]}" -gt 0 ]; then
@@ -242,6 +246,12 @@ ce_fail() {
   if [ "$DRY_RUN" -eq 1 ] || [ -z "$CYCLE" ]; then
     warn "  ✗ ${reason} — exit ${code}"
     exit "$code"
+  fi
+  # A bukott kör NEM viszi magával a léptetést (L16-D22): a ciklus ágán léptetett,
+  # de be nem olvasztott `VERSION` egy később előrelépő fő branch-csel ütközne.
+  if [ "${#VERSION_PATHS[@]}" -gt 0 ]; then
+    "$PYTHON_BIN" "${SCRIPT_DIR}/version-bump.py" "$CYCLE" --restore >/dev/null 2>&1 || true
+    VERSION_PATHS=()
   fi
   "$PYTHON_BIN" "${SCRIPT_DIR}/cycle-status.py" "$CYCLE" --write >/dev/null 2>&1 || true
   local pushed=1
@@ -562,6 +572,29 @@ ce4_merge_base() {
   ce_fail 2 "merge-ütközés az origin/${BASE} behozásakor ($(printf '%s\n' "$conflicts" | grep -c .) fájl)"
 }
 
+# ── CE4/b — VERZIÓ-LÉPTETÉS a VP2 ELŐTT (L16-D7, L16-D22, L16-D25) ─────────────
+# Egyetlen `version-bump.py` hívás: a FŐ BRANCH `VERSION`-jéből számol (az
+# újrafuttatás sosem léptet kétszer), lefuttatja a `Verzió-szinkron parancs`-ot,
+# és bukásnál maga állítja vissza a léptetést. A CE11 duplikáció így nem bővül.
+ce4b_version_bump() {
+  PHASE="post-merge"
+  step 'CE4/b — verzió-léptetés (version-bump.py)'
+  local out rc=0
+  out="$("$PYTHON_BIN" "${SCRIPT_DIR}/version-bump.py" "$CYCLE" --base "origin/${BASE}" \
+         --conventions "$CONVENTIONS" 2>&1)" || rc=$?
+  printf '%s\n' "$out" | awk -F'\t' '$1 != "CHANGED"' | sed 's/^/  /'
+  case "$rc" in
+    0) ;;
+    1) ce_fail 1 'a Verzió-szinkron parancs bukott — a léptetés visszaállítva, a VP2 és a merge nem fut (L16-D22)' ;;
+    *) ce_fail 2 "a version-bump.py exit ${rc} — nincs VERSION a fő branch-en, vagy nem semver (L16-D24)" ;;
+  esac
+  VERSION_PATHS=()
+  local p
+  while IFS= read -r p; do
+    [ -n "$p" ] && VERSION_PATHS+=("$p")
+  done < <(printf '%s\n' "$out" | awk -F'\t' '$1 == "CHANGED" { print $2 }')
+}
+
 # A `run-tests.py --dry-run` kimenetéből: `<kategória>\t<gyors|nehez>` soronként.
 split_categories() {
   "$PYTHON_BIN" -c '
@@ -650,17 +683,6 @@ ce5_post_merge() {
   local base_src=("${src[@]}")
   if [ "${#src[@]}" -gt 1 ]; then base_src=(--table-source conventions --conventions "$CONVENTIONS"); fi
 
-  # Test manager (TM4): a kör ELŐTT preflight, UTÁNA publish. A feltöltés nem
-  # bizonyíték (TM7), és a bukása alapból nem buktat.
-  # ⚠ Átmeneti: az `L16-D17` szerint a test manager kikerül az SDD-ből (a helye a
-  # pipeline, a cikluson kívül) — ezért a script HIÁNYA nem hiba, csak átlépés.
-  local tm=0 tmrc=0
-  if [ -f "${SCRIPT_DIR}/test-manager.py" ]; then
-    "$PYTHON_BIN" "${SCRIPT_DIR}/test-manager.py" --conventions "$CONVENTIONS" --mode preflight \
-      --phase post-merge --round-dir "$rd" || tmrc=$?
-    case "$tmrc" in 0) tm=1 ;; 3) ;; *) warn "  ⚠ test manager preflight: exit ${tmrc} — a feltöltés kimarad" ;; esac
-  fi
-
   local appended=0
   run_pass() {
     local label="$1"; shift
@@ -708,10 +730,6 @@ ce5_post_merge() {
     *) ce_fail 2 "a report-gate-check.py exit ${gr} — a conventions.md riport-táblája hiányos" ;;
   esac
 
-  if [ "$tm" -eq 1 ]; then
-    "$PYTHON_BIN" "${SCRIPT_DIR}/test-manager.py" --conventions "$CONVENTIONS" --mode publish \
-      --phase post-merge --round-dir "$rd" || warn '  ⚠ a test manager feltöltés bukott — nem buktat (TM7)'
-  fi
   log '  ✓ a merge utáni kör zöld'
 }
 
@@ -815,7 +833,7 @@ main() {
   if [ "$DRY_RUN" -eq 1 ]; then
     step 'DRY-RUN — a terv'
     log "  ciklus: ${CYCLE} · forrás-ág: ${HEAD_REF} · cél-ág: ${BASE} · szolgáltató: ${PROVIDER}"
-    log '  CE9 → CE3 as-review → CE4 merge origin/'"${BASE}"' → CE5 gyors → Sonar → nehéz → riport-kapu'
+    log '  CE9 → CE3 as-review → CE4 merge origin/'"${BASE}"' → CE4/b verzió-léptetés → CE5 gyors → Sonar → nehéz → riport-kapu'
     log '      → CE6 bizonyíték push → CE7 pipa → CE8 merge'
     log '  ✓ minden előfeltétel megvan — exit 0'
     exit 0
@@ -829,6 +847,7 @@ main() {
 
   ce3_review
   ce4_merge_base
+  ce4b_version_bump
   ce5_post_merge
 
   PHASE="post-merge"

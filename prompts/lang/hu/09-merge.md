@@ -12,7 +12,7 @@
 > *"A validálás és a review tiszta (07), a doc-sync kapu zöld. Készen állok a merge-re a `<szolgáltató>` stratégia szerint (`feature/cycle-NN-<cycle-name>` → `<target branch>`). Végrehajthatom?"*
 
 <!-- ANCHOR:zaro-uzenet -->
-> *"A validálás és a kódreview a 07-ben sikeres volt, a doc-sync kapu zöld, és a ciklust lezártam a `conventions.md` Merge stratégiája szerint (`<lokális squash merge` / `PR létrehozva>`). A ciklus sikeresen lezárult.*
+> *"A validálás és a kódreview a 07-ben sikeres volt, a doc-sync kapu zöld, és a ciklust lezártam a `conventions.md` Merge stratégiája szerint (`<lokális squash merge` / `PR létrehozva>`). A ciklus sikeresen lezárult, és a `<X.Y.Z>` verziót állította elő (`VERSION`).*
 >
 > *Megkezdhető a következő ciklus. Az új ciklus megkezdése előtt mindenképpen futtass egy `/clear` parancsot a kontextus kiürítéséhez.*
 >
@@ -38,7 +38,7 @@
 > *"A `conventions.md` `## Review and merge` szekciója szerint ebben a projektben **nincs PR feladás** (`PR submission: no`) — a ciklus a `/as-review-and-merge` skillel zárul, egy lépésben. Mégis nyissak PR-t (pl. mert ennél a ciklusnál külső review kell), vagy váltsunk a `/as-review-and-merge`-re?"*
 
 <!-- ANCHOR:zaro-uzenet-create-pr -->
-> *"A PR megnyitva: `<PR link>`. A ciklus ága felküldve, a `cycle-status.md` frissítve — a roadmap-en a ciklus `⏳ verifikációra vár` állapotban áll, mert a merge utáni verifikáció még hátravan.*
+> *"A PR megnyitva: `<PR link>`. A ciklus ága felküldve, a `cycle-status.md` frissítve. A ciklus még nyitott: a `VP2` + merge zárja, az `as-merge` lépésben.*
 >
 > *A következő lépés a review a PR-en. Előtte futtass egy `/clear` parancsot a kontextus kiürítéséhez:*
 > ```
@@ -55,21 +55,9 @@
 > ```"*
 
 <!-- ANCHOR:zaro-uzenet-merge -->
-> *"A post-merge teszt-kör (`VP2`) zöld volt, a bizonyítéka a `test-report/post-merge/` mappában, és a ciklus beolvadt a fő branch-be.*
+> *"A post-merge teszt-kör (`VP2`) zöld volt, a bizonyítéka a `test-report/post-merge/` mappában, és a ciklus beolvadt a fő branch-be — a ciklus lezárult, és a `<X.Y.Z>` verziót állította elő (`VERSION`).*
 >
-> *Ha a `conventions.md`-ben be van kapcsolva a dev-teszt (`Dev deployment test: yes`), a ciklus MÉG NEM zárult le — hátravan az utolsó verifikáció:*
-> ```
-> /as-dev-test input: @specs/cycle-NN-<cycle-name>
-> ```
-> *Ha nincs bekapcsolva, a ciklus lezárult. A következő ciklus megkezdése előtt futtass egy `/clear` parancsot:*
-> ```
-> /as-add-cycles
-> ```"*
-
-<!-- ANCHOR:zaro-uzenet-dev-test -->
-> *"A dev-teszt kör (`VP3`) lefutott az integrált környezetben, a bizonyítéka a `test-report/dev-test/` mappában<a test manager futás-URL-je, ha van>. Ez volt az utolsó engedélyezett verifikációs pont, ezért a ciklust lezártam a roadmap-en.*
->
-> *Megkezdhető a következő ciklus. Előtte mindenképpen futtass egy `/clear` parancsot a kontextus kiürítéséhez:*
+> *A következő ciklus megkezdése előtt futtass egy `/clear` parancsot:*
 > ```
 > /as-add-cycles
 > ```"*

@@ -23,8 +23,8 @@ Depending on the caller, the unfinished `[GREEN]`/`[CHECK]` tasks of the fixing 
   - if Sonar failed: the Sonar report of **that round** — `specs/cycle-NN-<cycle-name>/test-report/validate/round-NN/sonar-report.md`. The concrete round number is given by the prerequisite reference of the section (TR5); **do not go rummaging in the folders of other rounds**, and not in the root of `test-report/` either — there is no Sonar report there.
 - **review branch:** `## <sec:review_fixes>` (added by 07 from the `<status:must_fix>` findings); prerequisite:
   - `specs/cycle-NN-<cycle-name>/test-report/code-review.md` (the findings with their `MF-NN` identifier), and if a review also ran on the PR, `test-report/ci-code-review.md`.
-- **post-merge branch:** `## <sec:post_merge_fixes>` (added by the merge branch of the cycle end from a failure of the `VP2`/`VP3` round); prerequisite:
-  - the report in `specs/cycle-NN-<cycle-name>/test-report/post-merge/` or `test-report/dev-test/`. **This is not a new cycle but the continuation of the still open cycle** — after the fix, `07` re-validates and then the merge branch continues, not `08`.
+- **post-merge branch:** `## <sec:post_merge_fixes>` (added by the merge branch of the cycle end from a failure of the `VP2` round); prerequisite:
+  - the report in `specs/cycle-NN-<cycle-name>/test-report/post-merge/`. **This is not a new cycle but the continuation of the still open cycle** — after the fix, `07` re-validates and then the merge branch continues, not `08`.
 - The current state of `tasks.md` (the `<status:ready_for_implement> [validate-loop]` status).
 
 ### The boundary between fix mode and normal implement (2.2)

@@ -19,6 +19,7 @@ flowchart TD
     classDef doc fill:#f3e8ff,stroke:#8b5cf6,stroke-width:2px,color:#1e293b;
     classDef start fill:#f1f5f9,stroke:#64748b,stroke-width:2px,color:#1e293b;
     classDef userInput fill:#ffedd5,stroke:#ea580c,stroke-width:2px,color:#7c2d12;
+    classDef out fill:#f1f5f9,stroke:#64748b,stroke-width:2px,color:#1e293b,stroke-dasharray: 5 3;
 
     %% Entry points
     Start1(["Start in an empty project"]):::start
@@ -39,7 +40,7 @@ flowchart TD
     9a["<b>9a. Create PR</b><br/>(centralized SDD)"]:::review
     9b["<b>9b. Review</b><br/>(machine-run on the CI)"]:::review
     9c["<b>9c. Merge</b><br/>(+ post-merge tests, VP2)"]:::review
-    9d["<b>9d. Dev-test</b> — optional<br/>(deploy + real E2E, VP3)"]:::review
+    DEV["<b>Dev deploy + dev-test</b><br/>(project CI/CD — outside the framework)"]:::out
     End([Cycle finished]):::start
 
     %% Clarifying interview nodes
@@ -114,41 +115,51 @@ flowchart TD
     9a --> 9b
     9b --> 9c
     9c -. "code changed → 08-doc-sync again" .-> 8
-    9c -- "optional" --> 9d
     9c --> End
-    9d --> End
+    End -. "after the merge" .-> DEV
 ```
 
 ## 4.2 Test points — where we test, and what it proves
 
-In the `as` SDD we **test in three places, for three different reasons**. The three points are not redundancy: each one proves something **different**, and the other two cannot replace the third.
+In the `as` SDD we **test in two places, for two different reasons** — plus a third check that lives **outside the framework**. The points are not redundancy: each one proves something **different**, and none can replace another.
 
 1. **`validate` (07)** — we validate the implementation produced by the agent **against the spec**, on the developer's **local machine**. Typically unit and locally running component tests.
-2. **post-merge test (`VP2`)** — **after merging with the main branch**. Where it runs depends on which SDD we use: it can be **part of the CI/CD process** and it can run on the **local machine**. With CI/CD: unit tests, **Sonar**, and **containerized, mocked** component tests. **Sonar is needed here too — exactly as it is in `validate`:** the merge brings in code that the Sonar round of `07` never saw, and static defects can arise from it just as runtime ones can. This is zero new machinery: the same `sonar-gate.py`, with the same `conventions.md` thresholds.
-3. **dev test (`VP3`)** — after an **automatic deploy**, in a **real test system**, with e2e tests. It only makes sense on the centralized path (`/as-dev-test`).
+2. **post-merge test (`VP2`)** — **after merging with the main branch**. Where it runs depends on which SDD we use: it can be **part of the CI/CD process** and it can run on the **local machine**. With CI/CD: unit tests, **Sonar**, and **containerized, mocked** component tests. **Sonar is needed here too — exactly as it is in `validate`:** the merge brings in code that the Sonar round of `07` never saw, and static defects can arise from it just as runtime ones can. This is zero new machinery: the same `sonar-gate.py`, with the same `conventions.md` thresholds. **Before the round the merge branch bumps the version** (`version-bump.py`: `VERSION` + the project's sync command, `MINOR` / `PATCH` / an approved `MAJOR`) — so the last gate measures exactly what lands.
+3. **dev test — outside the framework** — after the merge, the **project's CI/CD** deploys into a **real test system** and runs e2e tests there (optionally uploading the results to a test management system). alespec gives no skill or script for it: the cycle is already closed by then ([The Ale-spec SDLC](alespec-sdlc.md), [Centralized SDD](centralized-ci.md)).
 
-**And all three have to be channeled back** — this is the fourth element of the diagram, not a footnote: the report goes onto the **path of the cycle** (`test-report/<phase>/`, committed), the **notification** goes out, and the failure either goes back to the developer or — if it is switched on — into the **fix loop** of the CI.
+**And both alespec points have to be channeled back** — this is the fourth element of the diagram, not a footnote: the report goes onto the **path of the cycle** (`test-report/<phase>/`, committed), the **notification** goes out, and the failure either goes back to the developer or — if it is switched on — into the **fix loop** of the CI.
 
 ```mermaid
 flowchart LR
     classDef dev fill:#e0f2fe,stroke:#16a34a,stroke-width:2px,color:#1e293b;
     classDef review fill:#f3e8ff,stroke:#8b5cf6,stroke-width:2px,color:#1e293b;
     classDef fb fill:#ffedd5,stroke:#ea580c,stroke-width:2px,color:#7c2d12;
+    classDef out fill:#f1f5f9,stroke:#64748b,stroke-width:2px,color:#1e293b,stroke-dasharray: 5 3;
 
     VP1["<b>1. validate (07)</b><br/>local dev machine<br/>unit + local component tests<br/><i>proves: the implementation matches the spec</i>"]:::dev
     VP2["<b>2. post-merge test</b><br/>local machine OR CI/CD — depends on the SDD mode<br/>unit + <b>Sonar</b> (as in validate) + containerized, mocked component tests<br/><i>proves: it still works merged with master</i>"]:::dev
-    VP3["<b>3. dev-test</b> — optional<br/>real test system, after an automatic deploy<br/>real E2E tests<br/><i>proves: it works in a real integrated environment</i>"]:::review
+    DEV["<b>dev deploy + dev-test</b><br/>project CI/CD — outside the framework<br/>real E2E tests after the merge<br/><i>proves: it works in a real integrated environment</i>"]:::out
     FB(["<b>back-channel</b><br/>report into the cycle folder + branch · notification · fix loop"]):::fb
 
-    VP1 --> VP2 --> VP3
+    VP1 --> VP2 -. "merge" .-> DEV
     VP1 -. "FAIL" .-> FB
     VP2 -. "FAIL" .-> FB
-    VP3 -. "FAIL" .-> FB
 ```
 
-> **The cycle is done when the LAST enabled verification is green.** Which one is the last is stated by the `## Review and merge` section of `conventions.md` (`Post-merge tests`, `Dev deployment test`). Until then the cycle row of the roadmap carries the `⏳ waiting for verification` mark, and the generated `cycle-status.md` shows the same.
+> **The cycle is closed by `VP2` + the merge.** Whether `VP2` runs is stated by the `## Review and merge` section of `conventions.md` (`Post-merge tests`); without it the green `07` is followed directly by the merge. On the merge the roadmap gets the `✅` mark, and the generated `cycle-status.md` shows the same. What comes after — dev deploy, dev test, release — is outside the framework.
 
 > *The earlier, full detailed process diagram lives on on its own page: [The detailed process diagram](process-diagram.md).*
+
+## 4.3 The bugfix route — a bug that arrives out of turn
+
+A bug can come at any time — in the middle of a running cycle too. The entry point is **`/as-report-bug`**: it collects the bug material (expected and observed behavior, reproduction, the affected release, a **reproducing test**), and **recommends** by the phase of the running cycle; the decision is the user's.
+
+| Where the running cycle stands | Recommendation | What happens |
+|---|---|---|
+| in planning (`02`–`04`) | part of the running cycle | `bugfix-XX/bug-report.md` in the folder of the cycle — `02`/`03a` read it as an input and incorporate it |
+| past planning (`05`–`09`) | a separate bugfix cycle | the running cycle is **suspended** (everything committed + a `suspended.md` marker), and the `cycle-KK_bugfix-for-MM_<slug>` cycle starts from the main branch (with quick-flow `cycle-KK_quick-flow_bugfix-for-MM_<slug>`) |
+
+The bugfix cycle runs through the usual way, and at the merge it bumps **`PATCH`**. Then, back on the suspended branch, the first step is **`/as-synchronize-cycle`**: it brings in the fresh main branch, deletes the marker, and hands over to `05` — after most fixes it is a `PASS`, and the cycle continues where it stood. A suspended cycle does not occupy the implementation lane (the refined `PW1`), but while its marker stands, every phase skill stops. In detail: sections `5.`–`6.` of [The Ale-spec SDLC](alespec-sdlc.md).
 
 ## 4.7 Example prompt flow (walking through one cycle)
 

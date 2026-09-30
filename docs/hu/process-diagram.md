@@ -13,6 +13,7 @@ flowchart TD
     classDef decision fill:#fef3c7,stroke:#d97706,stroke-width:2px,color:#1e293b;
     classDef doc fill:#f3e8ff,stroke:#8b5cf6,stroke-width:2px,color:#1e293b;
     classDef userInput fill:#ffedd5,stroke:#ea580c,stroke-width:2px,color:#7c2d12;
+    classDef out fill:#f1f5f9,stroke:#64748b,stroke-width:2px,color:#1e293b,stroke-dasharray: 5 3;
 
     subgraph Setup ["<b>⚙️ PROJEKT SETUP (EGYSZER)</b>"]
         P00["00 — Projekt inicializálás"]:::setup
@@ -155,8 +156,7 @@ flowchart TD
     P09_DocCheck -. "Igen → merge előtt újra-doc-sync (DS23.2)" .-> P08
     P09_DocCheck -- "Nem → a conventions.md `## Review and merge` szerint" --> Merge["09 — Review and merge (PR nélkül)<br/>main behozása → VP2 (tesztek + Sonar) → merge (RD8)"]
     P09_DocCheck -- "PR submission: yes" --> MergePR["09a create-pr → 09b review → 09c merge<br/>a VP2 a push ELŐTTI kapu"]
-    MergePR -. "Dev deployment test: yes" .-> DevTest["09d — dev-test (VP3)<br/>deploy + valódi e2e az integrált környezetben"]
     Merge --> End([Ciklus befejezve])
     MergePR --> End
-    DevTest --> End
+    End -. "a merge után" .-> DevTest["Dev deploy + dev-teszt<br/>projekt CI/CD — a kereten kívül"]:::out
 ```

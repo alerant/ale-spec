@@ -184,6 +184,8 @@ Always append a new question to the end of the list, with the next sequential `Q
 
 <!-- INCLUDE:shared/input-from-prev.md -->
 
+<!-- INCLUDE:shared/bugfix-input.md -->
+
 ---
 ---
 
@@ -256,6 +258,7 @@ Always append a new question to the end of the list, with the next sequential `Q
 **<field:f_status>:** \`<status:draft>\` | \`<status:open_questions>\` | \`<status:ready_for_test_plan>\` | \`<status:ready_for_tasks>\`
 **<field:f_gate_code>:** _<the result of the mechanical gate of the code plan at closing — e.g. `analyze-gate-check --plan-code-only — PASS, 0 Must Fix (2026-09-01)`>_
 **<field:f_gate>:** _<the result of the gate of the full plan — this is written by `03b-write-test-plan`, do not fill it in>_
+**<field:f_version_step>:** _<only for an approved `MAJOR`: `major` — otherwise the line is LEFT OUT (L16-D23, see "Version step")>_
 
 ## <sec:goal_and_approach>
 
@@ -494,6 +497,12 @@ The critique applies not only to the **absence** but to the **overreach** as wel
 > **"Do not invent it yourself" — where is the boundary?** You may choose a default without asking if the decision is **purely technical** and does not affect the behavior of the spec (e.g. the name of an internal helper function, the internal representation of a data structure). It is **mandatory to ask** (`plan-questions.md`) if the decision influences **observable behavior** (e.g. what HTTP code an error branch returns, what the retry policy is, which field goes into the response) — that has to be recorded by the spec, not by you.
 
 ---
+---
+
+## Version step — the signals of `MAJOR` (L16-D23)
+
+<!-- INCLUDE:shared/version-major.md -->
+
 ---
 
 ## Stopping rules

@@ -122,6 +122,16 @@ To determine the next cycle number (`NN`), the main `roadmap.md` + `ls specs/` a
 
 This formula applies in every mode (A/B/C) where a new cycle number is needed — don't collide with cycles opened in parallel that haven't been merged yet.
 
+## Removal items — the `## <sec:roadmap_removal_items>` table of the roadmap (L16-D29)
+
+**You do not fill in** the table: the row is added by the `02` of the creating cycle, when the spec introduces a temporary structure (compatibility version, feature flag). Your job is the **scheduling** — in all three modes:
+
+1. **Proposal.** Read the table; every row whose "Removing cycle" cell is **empty** is a removal not planned yet. **Propose them as cycles** (together with the criterion and the deadline) — with emphasis for a flag whose deadline has passed or is near. The decision is the user's; do not create a cycle without asking.
+2. **Scheduling.** If the user schedules it, write the number of the removing cycle into the cell (`cycle-NN`), **in the same** `01` commit that adds the cycle. The removing cycle removes a contract element, so it is a **`MAJOR` signal** — `02`/`03a` will ask about it (the signals of the version step, L16-D23).
+3. **Closing.** If the heading of the removing cycle is already `✅`, the cell gets `cycle-NN ✅` (at the next run of `01`, in its own commit).
+
+> **The heading rule (recognizing the roadmap closing):** `cycle-status.py` reads the closing from the **headings** (`cycle-NN` in a heading). This table is not a heading, so it does not interfere — but **do not write** a `cycle-NN` form referring to another cycle into a cycle heading.
+
 ---
 
 ## Mode A — Full roadmap planning

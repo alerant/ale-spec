@@ -13,6 +13,7 @@ flowchart TD
     classDef decision fill:#fef3c7,stroke:#d97706,stroke-width:2px,color:#1e293b;
     classDef doc fill:#f3e8ff,stroke:#8b5cf6,stroke-width:2px,color:#1e293b;
     classDef userInput fill:#ffedd5,stroke:#ea580c,stroke-width:2px,color:#7c2d12;
+    classDef out fill:#f1f5f9,stroke:#64748b,stroke-width:2px,color:#1e293b,stroke-dasharray: 5 3;
 
     subgraph Setup ["<b>⚙️ PROJECT SETUP (ONCE)</b>"]
         P00["00 — Project initialisation"]:::setup
@@ -155,8 +156,7 @@ flowchart TD
     P09_DocCheck -. "Yes → doc-sync again before the merge (DS23.2)" .-> P08
     P09_DocCheck -- "No → according to `## Review and merge` in conventions.md" --> Merge["09 — Review and merge (no PR)<br/>bring in main → VP2 (tests + Sonar) → merge (RD8)"]
     P09_DocCheck -- "PR submission: yes" --> MergePR["09a create-pr → 09b review → 09c merge<br/>VP2 is the gate BEFORE the push"]
-    MergePR -. "Dev deployment test: yes" .-> DevTest["09d — dev-test (VP3)<br/>deploy + real e2e in the integrated environment"]
     Merge --> End([Cycle finished])
     MergePR --> End
-    DevTest --> End
+    End -. "after the merge" .-> DevTest["Dev deploy + dev-test<br/>project CI/CD — outside the framework"]:::out
 ```

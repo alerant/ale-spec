@@ -50,9 +50,9 @@ For the sections below you **must actively ask** (it is not enough to just pre-f
 - **Test execution (KT1 — MANDATORY question, after the test reporting):** <!-- INCLUDE:lang/00-init-project.md#KT1-futtatas-kerdes --> Enter the answer into the `## <sec:cv_test_execution>` section: the category dictionary into the `**<field:f_test_categories>:**` field, the per-category commands into the **project-level run table** (the column schema is **identical** to the machine-readable run table of `plan.md` — TP4/b), and the per-category globs into the **Test file locations** table. This section serves **two consumers**: the out-of-cycle execution of the `/as-run-tests` helper command and the discovery of the test inventory of `08-doc-sync` (LD5). **Do not leave it with a pre-filled default**, and for a `remote` category the EV3–EV5 rules apply (literal target host, probe, `localhost` ban).
 - **Merge strategy + back-integration (BD7/BD15):** ask about the git provider (GitHub / Bitbucket Cloud / Bitbucket Server / GitLab / Local), then **try out access** with the appropriate command (see the Merge strategy section). If the access test fails, **do not close `conventions.md`** — ask for the token / URL / permissions to be fixed, or for an alternative provider / local merge to be chosen. This is the **single source of truth** for how a finished branch gets back into `main` (PR or direct merge) — this is used by 09 (cycle merge), the 01/00 branch warning, and the back-integration of the 00 init branch too. If there is no decision/remote, the default is **direct merge** (BQ7). _(Only fill in the `## <sec:cv_merge_strategy>` section — do not introduce a new field.)_
 - **Review and merge (RM8 — MANDATORY question, after the Merge strategy):** <!-- INCLUDE:lang/00-init-project.md#RM8-review-merge-kerdes --> Write the answer into the `PR submission` and `SDD mode` fields of the `## <sec:cv_review_and_merge>` section. **The field names and the values are English literals** (L13-D2) — do not translate them, because the cycle-closing skills match on them.
-- **Post-merge verification (VP2/VP3 — after Review and merge):** <!-- INCLUDE:lang/00-init-project.md#VP2-post-merge-kerdes --> Where the answers go: `Post-merge tests`, `Skip post-merge tests if master unchanged`, `Dev deployment test (as-dev-test)`, `Dev deployment command`. If `Post-merge tests` is `yes`, add the `post-merge` value to the **<field:f_report_phases>** field of `## <sec:cv_test_reporting>` as well (and `dev-test` with `Dev deployment test: yes`) — otherwise `report-gate-check.py` does not look for the artifacts of the round.
+- **Post-merge verification (VP2 — after Review and merge):** <!-- INCLUDE:lang/00-init-project.md#VP2-post-merge-kerdes --> Where the answers go: `Post-merge tests`, `Skip post-merge tests if master unchanged`. If `Post-merge tests` is `yes`, add the `post-merge` value to the **<field:f_report_phases>** field of `## <sec:cv_test_reporting>` as well — otherwise `report-gate-check.py` does not look for the artifacts of the round.
 - **Notification and failure handling (CS6/CS7):** <!-- INCLUDE:lang/00-init-project.md#CS6-ertesites-kerdes --> Where the answers go: `Failure handling`, `Notification channel`, `Notification secret (env var)`, `Notification command`. **NEVER write the value of the secret into `conventions.md`** — only the name of the environment variable (the same rule as for the `SONAR_TOKEN` of Sonar).
-- **Test manager (TM3 — after Test reporting):** <!-- INCLUDE:lang/00-init-project.md#TM3-test-manager-kerdes --> Write the answers into the six test manager fields of the `## <sec:cv_test_reporting>` section (**<field:f_test_manager>**, **<field:f_test_manager_shape>**, **<field:f_test_manager_token_env>**, **<field:f_test_manager_phases>**, **<field:f_test_manager_required>**, **<field:f_test_manager_command>**). `none` is an **explicit, legitimate answer** — in that case the other fields stay `—`. **Never** write in the token, only the name of the variable (TM5).
+- **Versioning (VS1 — MANDATORY question, in a no-VCS project too, L16-D24/L16-D27):** <!-- INCLUDE:lang/00-init-project.md#VS1-verzio-kerdes --> **Check the initial value for semver form** (`MAJOR.MINOR.PATCH`: three non-negative integers, without a leading zero) — accept no other form, ask again. Write it into the **`VERSION`** file in the project root (one line), and the command into the **<field:f_version_sync_command>** field of `## <sec:cv_versioning>` (`—` if there is no native version file). **Do not overwrite an existing `VERSION`** — ask whether it is the current version. The framework does not read the native file (L16-D6), so only the user knows the initial value.
 - **Branch naming strategy (BD8 — only if there is VCS):** ask:
   - Does the branch name need to start with a **Jira ticket number**? (if yes: in what format)
   - Do feature branches start with a **`feature/` prefix**?
@@ -139,13 +139,11 @@ Before closing, check:
 
 9. **Is the `## <sec:cv_review_and_merge>` section filled in and free of contradictions (RM8)?** **Reject the following combinations at write time** — a configuration error is cheaper to catch here than at the end of every cycle:
    - `SDD mode: centralized` + `PR submission: no` → **rejected** (the centralized path is PR-triggered by definition);
-   - `Dev deployment test: yes` + `SDD mode: isolated` → **rejected** (`VP3` only makes sense on the centralized path);
-   - `Dev deployment test: yes` with an empty `Dev deployment command` → **missing mandatory field**;
    - `Notification channel` ≠ `none` with an empty `Notification secret (env var)` → **missing mandatory field**;
    - `Notification channel: command` with an empty `Notification command` → **a missing mandatory field**;
    - **`SDD mode: centralized` but no `.ci/` folder in the project root → STOP.** The framework was not installed in centralized mode, so the CI has nothing to call. Ask for the installer to be re-run: `./install.sh --platform <p> --path . --force --sdd-mode centralized --ci-agent <claude-code|cursor|copilot|command>`. The other way round (`SDD mode: isolated` + an **existing** `.ci/`) is only a **warning**: the CI entry point is there, but the process does not use it. This cross-check is needed because the CI agent is decided at **build time** (L15-D9) while `SDD mode` lives in `conventions.md` — the two live in separate places, so they can drift apart.
 
-   **In a no-VCS project (BD11) the whole section is `n/a`**, and the cycle closes after `08-doc-sync`: none of `as-review-and-merge` / `as-create-pr` / `as-review` / `as-merge` / `as-dev-test` runs.
+   **In a no-VCS project (BD11) the whole section is `n/a`**, and the cycle closes after `08-doc-sync`: none of `as-review-and-merge` / `as-create-pr` / `as-review` / `as-merge` runs.
 10. **Have the CI agent and the notification been tried out?** The same rule as for the access of the merge provider: a non-interactive run that turns out not to work first on a live PR fails in the worst possible place.
 
     <!-- INCLUDE:shared/python-cmd.md -->
@@ -160,13 +158,7 @@ Before closing, check:
     ```
 
     If the selftest reports an error (missing CLI, an obsolete switch, a missing env var), **do not close `conventions.md`** — either fix it, or the user chooses another agent / the `command` branch / `Notification channel: none`. A missing env var is a **speaking error**, not a silent skip: a silent notifier is worse than none.
-11. **Has the test manager been tried out (TM5/TM6)?** If the `**<field:f_test_manager>:**` field is not `none`:
-
-    ```bash
-    python3 <platform-scripts-mappa>/test-manager.py --mode selftest
-    ```
-
-    The selftest probes **loadability**, not just the presence of the env var (on a wrong runtime version a `reporter`-shaped client can kill the whole test run). If it fails: fix the environment, or the `command` branch / `none` is the honest answer — **do not write an untried adapter** into `conventions.md`.
+11. **Does `VERSION` exist, is it a semver, and is the <field:f_version_sync_command> filled in (or `—`)?** If there is a command, **run it once with the current version** (`{version}` replaced by the value of `VERSION`): it has to run successfully, and the version in the native file must not change — this shows at once that the command works and that the initial value matches the native version. If the native file changed, the initial value is wrong: ask back.
 
 If any of these is not, complete it before closing.
 
@@ -176,7 +168,7 @@ If the quality check has passed:
 
 1. **Commit (VCS only) — on the `feature/init-project` branch** (BD12):
    ```bash
-   git add conventions.md && git commit -m "cycle-NN: 00-init"
+   git add conventions.md VERSION && git commit -m "cycle-NN: 00-init"
    ```
    _(Phase 00 is not cycle-specific; the `cycle-NN:` prefix refers to the first cycle — e.g. `cycle-01: 00-init`.)_
 2. **Back-integration into `main` (VCS only) — according to `## <sec:cv_merge_strategy>` (BD7/BD12):** based on the provider recorded in the section, **submit a PR** or **direct merge** into `main`; if there is no explicit decision/remote, the default is **direct merge** (BQ7). Before a destructive step (merge/branch deletion), ask for user confirmation.

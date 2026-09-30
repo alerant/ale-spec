@@ -220,6 +220,18 @@ _Ha létezik `specs/test-conventions.md`: a 2./3. szekció azon tételei, amelye
 
 _Mi sülhet el rosszul? Milyen feltételezéseken alapul a spec? Elfogadott POC korlátok, nyitott technikai kockázatok._
 
+## <sec:spec_temp_structures>
+
+_Minden **ideiglenes szerkezet**, amit a ciklus bevezet (L16-D8/L16-D9/L16-D29): **kompatibilitási verzió** — egy törő interfész-változás mellett a régi szolgáltatás megmarad (pl. a `/v1/orders` a `/v2` mellett) — vagy **feature flag** — egy még nem élesíthető funkció kikapcsolva szállítható (pl. mert a ciklus mellette bugfixet is visz, ami már kimehet). Soronként egy `TMP-NN` (sorfolytonos, `TMP-01`-től), **kivezetési kritériummal** — enélkül az ideiglenes réteg véglegessé kövesedik. Ha a ciklus nem vezet be ilyet, a szekció egyetlen sora: `<status:tmp_none>`._
+
+| TMP | Típus | Mit tart meg / mi van mögötte | Kivezetési kritérium | Határidő |
+|---|---|---|---|---|
+| _TMP-01_ | _`<status:tmp_compat_version>` vagy `<status:tmp_feature_flag>`_ | _<a régi szolgáltatás / a flag mögötti funkció>_ | _<eldönthető feltétel — pl. „a v1 forgalma 30 napig nulla”>_ | _<flagnél KÖTELEZŐ dátum, `ÉÉÉÉ-HH-NN`; kompatibilitási verziónál opcionális>_ |
+
+_**A kivezetési tétel a roadmapba kerül** — a spec lezárásakor, **ugyanabban a fázis-záró commitban** (PE1) felveszed a sort a `specs/roadmap.md` `## <sec:roadmap_removal_items>` táblájába (`TMP-NN` · `cycle-NN` létrehozó · mit · kritérium · határidő · üres kivezető ciklus); ha a tábla még nincs, a roadmap-sablon szerint hozod létre. **Ciklusszámot nem foglalsz** (BQ2): a kivezető ciklus cellája üres marad, azt a `01` tölti ki. Ez a roadmap-tulajdon egyetlen kivétele — a fázis a saját döntésének nyomát írja, nem a roadmap tervét (a GC1 mintája)._
+
+_**Minden élő verziónak saját DoD-pontja van** (L16-D8): kompatibilitási verziónál a régi **és** az új szerződésre is külön `DoD-NN` kell — a régi hívó útjának működése nem „magától értődő”, és a `03b` mindkettőre tesztet tervez._
+
 ## <sec:definition_of_done>
 
 _Ellenőrizhető, pipálható feltételek. Minden pont legyen konkrét és egyértelműen eldönthető (igen/nem)._
@@ -254,6 +266,8 @@ _Ellenőrizhető, pipálható feltételek. Minden pont legyen konkrét és egyé
 - **`tasks-input-from-prev.md`** — a **04**-nek: konkrét előkészítő lépés vagy sorrend-megkötés, ami már most kiderült (pl. „a kulcsgenerálásnak meg kell előznie a konténer-buildet").
 
 <!-- INCLUDE:shared/input-from-prev.md -->
+
+<!-- INCLUDE:shared/bugfix-input.md -->
 
 ---
 
@@ -331,6 +345,12 @@ Minden iteráció indítható új kontextussal: elég a `spec.md` és a `spec-qu
 
 ---
 
+## Verzió-lépés — a `MAJOR` jelei (L16-D23)
+
+<!-- INCLUDE:shared/version-major.md -->
+
+---
+
 ## Megállási szabályok
 
 Ha az alábbiak bármelyike teljesül, **STOP — állj meg és ne lépj tovább**:
@@ -356,6 +376,8 @@ Ha az alábbiak bármelyike teljesül, **STOP — állj meg és ne lépj tovább
 | `<status:ready_for_plan>` | Minden kérdés `[x]` + minőségellenőrzés átment + **felhasználó explicit megerősítette** |
 
 A `<status:ready_for_plan>`-re váltás után **kötelező** git commit (`cycle-NN: 02-spec`) — az eljárást lásd a *Fázis-záró commit* szekcióban. Ne állítsd át a státuszt megerősítés nélkül.
+
+**Ha a spec `TMP-NN` sort deklarál (L16-D29), a lezáró commit a roadmapot is viszi:** a `specs/roadmap.md` `## <sec:roadmap_removal_items>` táblájába felvett sor(ok) miatt a lenti 3. lépés `git add`-ja mellé `git add specs/roadmap.md` is kell — a kivezetési tétel a létrehozás pillanatában, ugyanabban a commitban kerül a roadmapba, és a `--temp-only` kapu (`TMP4`) ezt méri.
 
 <!-- INCLUDE:shared/phase-commit.md -->
 

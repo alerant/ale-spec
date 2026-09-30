@@ -1,0 +1,64 @@
+<!--
+  A `report-bug` PROJEKT-NYELVI blokkjai (9.4 kiemelés).
+  Ezt a fájlt a telepítő build-time emeli be az INCLUDE markerek helyére, a
+  választott PROJEKT-nyelv (`PROJECT_LANG`) szerint; a marker alakja
+  `lang/report-bug.md#<horgony>`.
+  Az ANCHOR sorok NEM részei a beemelt szövegnek, csak határolók (8.9).
+  FIGYELEM: ebbe a vezető jegyzetbe ne kerüljön komment-lezáró szekvencia.
+-->
+
+<!-- ANCHOR:bug-report-sablon -->
+# Hibajegy XX — <rövid cím>
+
+**Státusz:** Rögzítve
+**Észlelve:** <kiadás, pl. `0.30.0` — vagy `—`, ha nem kiadásban jött elő>
+**Érintett ciklus:** <cycle-MM — amelyik a hibás viselkedést bevezette, vagy `—`>
+**Felfüggesztett ciklus:** <cycle-NN-<név> · `feature/…` ág · a fázis, ahol állt — csak külön hibajavító ciklusnál, egyébként `—`>
+
+## Várt viselkedés
+
+<mit kellene csinálnia a rendszernek — eldönthető állításként>
+
+## Tapasztalt viselkedés
+
+<mit csinál ehelyett — a hibaüzenet, státuszkód, log-részlet szó szerint>
+
+## Reprodukálhatóság és repró-lépések
+
+<mindig / néha / egyszer — és a lépések számozva, a konkrét bemenettel>
+
+## Reprodukáló teszt
+
+<a teszt, amely MOST bukik és a javítás után zöld lesz — ebből lesz a javítás `[RED]`-je (RED1). Ha még nincs, a viselkedés-szintű leírása: bemenet → elvárt kimenet>
+
+## Hibaanyag
+
+<Jira-jegy, logok, képernyőképek — a fájlok ebben a mappában, relatív linkkel>
+
+## Irányítás
+
+<a futó ciklus fázisa, a skill ajánlása és a felhasználó választása — egy-egy sor>
+<!-- ANCHOR:felfuggesztes-jelolo -->
+# Felfüggesztve — ez a ciklus áll
+
+**Mikor:** <ÉÉÉÉ-HH-NN ÓÓ:PP>
+**Melyik fázisnál állt:** <pl. `06-implement`, a `tasks.md` 5/12 taskjánál>
+**Miért:** a `<cycle-NN_bugfix-for-MM_slug>` hibajavító ciklus fut előbb (`/as-report-bug`)
+
+Amíg ez a fájl itt áll, a fázis-skillek **megállnak**. Visszatéréskor — a hibajavító ciklus beolvasztása után — először: `/as-synchronize-cycle input: @specs/<ez a ciklus>`. A szinkron végén ez a fájl commitolva törlődik.
+<!-- ANCHOR:hianyzo-adat-kerdes -->
+*„Egy dolog hiányzik még a hibajegyből: <a hiányzó adat — pl. a repró-lépések / az érintett kiadás / a várt viselkedés>. <egyetlen, konkrét kérdés>"*
+<!-- ANCHOR:iranyitas-kerdes -->
+*„A futó ciklus (`<cycle-NN-név>`) a `<fázis>` fázisban áll. Az ajánlásom: <**a futó ciklus része legyen** — a spec és a plan rendesen betervezi | **külön hibajavító ciklus**, ami a futó ciklus előtt landol a fő ágon>, mert <indok: még a tervezésben tart | már túl van a tervezésen>. Melyiket választod? (Külön ciklusnál: teljes flow vagy `quick-flow`?)"*
+<!-- ANCHOR:zaro-uzenet-futo -->
+*„A hibajegy rögzítve: `specs/<cycle-NN-név>/bugfix-XX/bug-report.md` (Rögzítve). <Tervezési fázisban: A következő fázis bemenetként olvassa — folytasd a ciklust a szokásos módon. | A tervezésen túl: a ciklust ettől a fázistól kell újrajárni — futtass egy `/clear`-t, majd:>*
+```
+/as-synchronize-cycle input: @specs/<cycle-NN-név>
+```
+*"*
+<!-- ANCHOR:zaro-uzenet-kulon -->
+*„A futó ciklus (`<cycle-NN-név>`) felfüggesztve és commitolva a saját ágára (`suspended.md` jelölővel). A hibajavító ciklus elindult: `specs/<cycle-KK_…bugfix-for-MM_slug>/`, ág `<feature/…>`, a hibajegy a `bugfix-01/` alatt. A következő lépés — előtte futtass egy `/clear` parancsot:*
+```
+<teljes flow: /as-write-spec input: @specs/<cycle-KK_bugfix-for-MM_slug> | quick-flow: /as-quick-flow input: @specs/<cycle-KK_quick-flow_bugfix-for-MM_slug>/bugfix-01/bug-report.md>
+```
+*A hibajavító ciklus beolvasztása után válts vissza a felfüggesztett ágra, és futtasd: `/as-synchronize-cycle input: @specs/<cycle-NN-név>`."*

@@ -20,6 +20,7 @@ flowchart TD
     classDef doc fill:#f3e8ff,stroke:#8b5cf6,stroke-width:2px,color:#1e293b;
     classDef start fill:#f1f5f9,stroke:#64748b,stroke-width:2px,color:#1e293b;
     classDef userInput fill:#ffedd5,stroke:#ea580c,stroke-width:2px,color:#7c2d12;
+    classDef out fill:#f1f5f9,stroke:#64748b,stroke-width:2px,color:#1e293b,stroke-dasharray: 5 3;
 
     %% Kezdőpontok
     Start1(["Kezdés üres projektben"]):::start
@@ -40,7 +41,7 @@ flowchart TD
     9a["<b>9a. Create PR</b><br/>(centralized SDD)"]:::review
     9b["<b>9b. Review</b><br/>(machine-run on the CI)"]:::review
     9c["<b>9c. Merge</b><br/>(+ post-merge tests, VP2)"]:::review
-    9d["<b>9d. Dev-test</b> — optional<br/>(deploy + real E2E, VP3)"]:::review
+    DEV["<b>Dev deploy + dev-test</b><br/>(projekt CI/CD — a kereten kívül)"]:::out
     End([Ciklus befejezve]):::start
 
     %% Tisztázó interjú csomópontok
@@ -115,41 +116,51 @@ flowchart TD
     9a --> 9b
     9b --> 9c
     9c -. "változott kód → újra 08-doc-sync" .-> 8
-    9c -- "optional" --> 9d
     9c --> End
-    9d --> End
+    End -. "a merge után" .-> DEV
 ```
 
 ## 4.2 Tesztelési pontok — hol tesztelünk, és mit bizonyít
 
-Az `as` SDD-ben **három helyen tesztelünk, három különböző okból**. A három pont nem redundancia: mindegyik **mást** bizonyít, és a harmadikat a másik kettő nem tudja kiváltani.
+Az `as` SDD-ben **két helyen tesztelünk, két különböző okból** — plusz egy harmadik ellenőrzés **a kereten kívül** él. A pontok nem redundanciák: mindegyik **mást** bizonyít, és egyik sem váltja ki a másikat.
 
 1. **`validate` (07)** — az ágens által készített implementációt validáljuk **a spec ellenében**, a fejlesztő **lokális gépén**. Tipikusan unit és lokálisan futó komponens tesztek.
-2. **post-merge teszt (`VP2`)** — a **fő branch-csel egyesítés után**. Hogy hol fut, az attól függ, milyen SDD-t használunk: lehet a **CI/CD folyamat része** és a **lokális gépen** is. CI/CD esetén unit tesztek, **Sonar**, és **konténerizált, mockolt** komponens tesztek. **A Sonar itt is kell — ugyanúgy, ahogy a `validate`-ben van:** az egyesítés olyan kódot hoz be, amit a `07` Sonar-köre sosem látott, és a statikus hibák ugyanúgy keletkezhetnek belőle, mint a futásidejűek. Ez nulla új gépezet: ugyanaz a `sonar-gate.py`, ugyanazokkal a `conventions.md` küszöbökkel.
-3. **dev-teszt (`VP3`)** — egy **automatikus deploy után**, egy **valódi teszt rendszerben**, e2e tesztek. Csak központosított úton értelmes (`/as-dev-test`).
+2. **post-merge teszt (`VP2`)** — a **fő branch-csel egyesítés után**. Hogy hol fut, az attól függ, milyen SDD-t használunk: lehet a **CI/CD folyamat része** és a **lokális gépen** is. CI/CD esetén unit tesztek, **Sonar**, és **konténerizált, mockolt** komponens tesztek. **A Sonar itt is kell — ugyanúgy, ahogy a `validate`-ben van:** az egyesítés olyan kódot hoz be, amit a `07` Sonar-köre sosem látott, és a statikus hibák ugyanúgy keletkezhetnek belőle, mint a futásidejűek. Ez nulla új gépezet: ugyanaz a `sonar-gate.py`, ugyanazokkal a `conventions.md` küszöbökkel. **A kör előtt a merge-ág lépteti a verziót** (`version-bump.py`: `VERSION` + a projekt szinkron-parancsa, `MINOR` / `PATCH` / jóváhagyott `MAJOR`) — így az utolsó kapu pontosan azt méri, ami landol.
+3. **dev-teszt — a kereten kívül** — a merge után a **projekt CI/CD-je** telepít egy **valódi teszt rendszerbe**, és ott e2e teszteket futtat (opcionálisan teszt-menedzsment rendszerbe tölti az eredményt). Az alespec ehhez nem ad skillt vagy scriptet: a ciklus ekkor már lezárult ([Az Ale-spec SDLC](alespec-sdlc.md), [Központosított SDD](centralized-ci.md)).
 
-**És mindhármat vissza kell csatornázni** — ez az ábra negyedik eleme, nem lábjegyzet: a riport a **ciklus útvonalára** kerül (`test-report/<fázis>/`, commitolva), megy az **értesítés**, és a bukás vagy a fejlesztőhöz megy vissza, vagy — ha be van kapcsolva — a CI **javító hurkába**.
+**És mindkét alespec-pontot vissza kell csatornázni** — ez az ábra negyedik eleme, nem lábjegyzet: a riport a **ciklus útvonalára** kerül (`test-report/<fázis>/`, commitolva), megy az **értesítés**, és a bukás vagy a fejlesztőhöz megy vissza, vagy — ha be van kapcsolva — a CI **javító hurkába**.
 
 ```mermaid
 flowchart LR
     classDef dev fill:#e0f2fe,stroke:#16a34a,stroke-width:2px,color:#1e293b;
     classDef review fill:#f3e8ff,stroke:#8b5cf6,stroke-width:2px,color:#1e293b;
     classDef fb fill:#ffedd5,stroke:#ea580c,stroke-width:2px,color:#7c2d12;
+    classDef out fill:#f1f5f9,stroke:#64748b,stroke-width:2px,color:#1e293b,stroke-dasharray: 5 3;
 
     VP1["<b>1. validate (07)</b><br/>local dev machine<br/>unit + local component tests<br/><i>proves: the implementation matches the spec</i>"]:::dev
     VP2["<b>2. post-merge test</b><br/>local machine OR CI/CD — depends on the SDD mode<br/>unit + <b>Sonar</b> (as in validate) + containerized, mocked component tests<br/><i>proves: it still works merged with master</i>"]:::dev
-    VP3["<b>3. dev-test</b> — optional<br/>real test system, after an automatic deploy<br/>real E2E tests<br/><i>proves: it works in a real integrated environment</i>"]:::review
+    DEV["<b>dev deploy + dev-test</b><br/>projekt CI/CD — a kereten kívül<br/>real E2E tests after the merge<br/><i>proves: it works in a real integrated environment</i>"]:::out
     FB(["<b>back-channel</b><br/>report into the cycle folder + branch · notification · fix loop"]):::fb
 
-    VP1 --> VP2 --> VP3
+    VP1 --> VP2 -. "merge" .-> DEV
     VP1 -. "FAIL" .-> FB
     VP2 -. "FAIL" .-> FB
-    VP3 -. "FAIL" .-> FB
 ```
 
-> **A ciklus akkor kész, ha az UTOLSÓ engedélyezett verifikáció zöld.** Melyik az utolsó, azt a `conventions.md` `## Review and merge` szekciója mondja meg (`Post-merge tests`, `Dev deployment test`). Addig a roadmap ciklus-sora `⏳ verifikációra vár` jelölést visel, és a generált `cycle-status.md` is ezt mutatja.
+> **A ciklust a `VP2` + merge zárja.** Hogy a `VP2` lefut-e, azt a `conventions.md` `## Review and merge` szekciója mondja meg (`Post-merge tests`); nélküle a zöld `07` után közvetlenül a merge jön. A merge-nél a roadmap `✅` jelölést kap, és a generált `cycle-status.md` is ezt mutatja. Ami utána jön — dev deploy, dev-teszt, kiadás —, az a kereten kívül van.
 
 > *A korábbi, teljes részletes folyamatábra saját oldalon él tovább: [A részletes folyamatábra](process-diagram.md).*
+
+## 4.3 A hibajavítás útja — egy soron kívül érkező hiba
+
+Egy hiba bármikor jöhet — egy futó ciklus közepén is. A belépő a **`/as-report-bug`**: összegyűjti a hibaanyagot (várt és tapasztalt viselkedés, repró, érintett kiadás, **reprodukáló teszt**), és a futó ciklus fázisa szerint **ajánl**; a döntés a felhasználóé.
+
+| Hol tart a futó ciklus | Ajánlás | Mi történik |
+|---|---|---|
+| a tervezésben (`02`–`04`) | a futó ciklus része | `bugfix-XX/bug-report.md` a ciklus mappájában — a `02`/`03a` bemenetként olvassa és bedolgozza |
+| a tervezésen túl (`05`–`09`) | külön hibajavító ciklus | a futó ciklus **felfüggesztődik** (minden commitolva + `suspended.md` jelölő), és a fő branch-ről indul a `cycle-KK_bugfix-for-MM_<slug>` ciklus (quick-flow-val `cycle-KK_quick-flow_bugfix-for-MM_<slug>`) |
+
+A hibajavító ciklus a szokásos úton fut végig, és a merge-kor **`PATCH`**-et léptet. Utána a felfüggesztett ágra visszatérve az első lépés a **`/as-synchronize-cycle`**: behozza a friss fő branch-et, törli a jelölőt, és az `05`-re adja a szót — a legtöbb javítás után `PASS`, és a ciklus ott folytatódik, ahol állt. A felfüggesztett ciklus nem foglalja az implementációs sávot (a pontosított `PW1`), de amíg a jelölője áll, minden fázis-skill megáll. Részletesen: [Az Ale-spec SDLC](alespec-sdlc.md) `5.`–`6.` szakasza.
 
 ## 4.7 Példa prompt-folyam (egy ciklus végigvezetése)
 

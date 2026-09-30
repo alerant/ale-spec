@@ -23,8 +23,8 @@ A hívótól függően a `tasks.md` végén lévő javító-szekció elvégzetle
   - ha Sonar hibázott: **az adott kör** Sonar-riportja — `specs/cycle-NN-<cycle-name>/test-report/validate/round-NN/sonar-report.md`. A konkrét kör-számot a szekció prerequisite-hivatkozása adja meg (TR5); **ne keresgélj más körök mappájában**, és ne a `test-report/` gyökerében — ott nincs Sonar-riport.
 - **review-ág:** `## <sec:review_fixes>` (a 07 vette fel a `<status:must_fix>` findingokból); prerequisite:
   - `specs/cycle-NN-<cycle-name>/test-report/code-review.md` (a findingok `MF-NN` azonosítóval), és ha a PR-en is futott review, a `test-report/ci-code-review.md`.
-- **post-merge ág:** `## <sec:post_merge_fixes>` (a ciklusvég merge-ága vette fel a `VP2`/`VP3` kör bukásából); prerequisite:
-  - `specs/cycle-NN-<cycle-name>/test-report/post-merge/` ill. `test-report/dev-test/` riportja. **Ez nem új ciklus, hanem a még nyitott ciklus folytatása** — a javítás után a `07` újravalidál, majd a merge-ág folytatódik, nem a `08`.
+- **post-merge ág:** `## <sec:post_merge_fixes>` (a ciklusvég merge-ága vette fel a `VP2` kör bukásából); prerequisite:
+  - a `specs/cycle-NN-<cycle-name>/test-report/post-merge/` riportja. **Ez nem új ciklus, hanem a még nyitott ciklus folytatása** — a javítás után a `07` újravalidál, majd a merge-ág folytatódik, nem a `08`.
 - A `tasks.md` aktuális állapota (`<status:ready_for_implement> [validate-loop]` státusz).
 
 ### Fix-mód ↔ normál implement elhatárolása (2.2)

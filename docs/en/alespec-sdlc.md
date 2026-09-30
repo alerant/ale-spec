@@ -2,10 +2,6 @@
 
 ← [Back to the landing page](../../README.md) · [Page index](README.md)
 
-> **⚠ This page describes the state AFTER the `prompts/improve-list16.md` round.** Until that
-> round has been executed, parts of the framework still work the old way (the `09d` dev-test
-> skill and the test manager integration still exist). Remove this banner when the round closes.
-
 This chapter describes the **complete software development lifecycle** — from a need becoming a
 cycle, to the code running in production. The other pages explain **how** the phases work; this
 one explains **where the framework's boundary is**, and what happens beyond it.
@@ -43,15 +39,26 @@ The version is semver: `MAJOR.MINOR.PATCH`.
 
 | Digit | Who steps it | When |
 |---|---|---|
-| `MAJOR` | **a human**, a business decision | on a bump the `MINOR` resets to zero |
+| `MAJOR` | **the framework proposes, the user approves** | on a signal (see below); the `Version step: major` field of `plan.md` — on a bump the `MINOR` and the `PATCH` reset to zero |
 | `MINOR` | **the framework** | every normal cycle |
 | `PATCH` | **the framework** | a bugfix cycle |
+
+**The signals of `MAJOR`** — if any of them holds, `02` or `03a` **must ask**, with a proposal and a reason; without a signal there is no question, and the framework computes nothing:
+
+| Signal | Why it breaks |
+|---|---|
+| **removing** a contract element (endpoint, field, enum, error code) | the old caller breaks |
+| the **removing cycle of a compatibility version** | the contract phase itself is the break |
+| **a contract change without keeping the old version** | there is no compatibility version next to it |
+| **a destructive schema migration** | a break at the data level |
+
+A breaking interface is not a signal if the old version stays next to it (in-app versioning, `3.1`) — there `MINOR` is enough.
 
 The step happens in the **merge branch**, **before** the post-merge test round (`VP2`) — so the
 last gate measures exactly what lands, and an abandoned cycle does not "consume" a version.
 
 Keeping the native version (`pom.xml`, `package.json`, `Chart.yaml`) in sync goes through the
-optional `Version sync command` field of `conventions.md`: the native file is written by **the
+optional `Version sync command` field of the `## Versioning` section of `conventions.md` (the bump itself is done by `version-bump.py`, in a single call): the native file is written by **the
 project's own tooling**, not by the framework. That is what keeps the framework
 ecosystem-neutral.
 
@@ -123,6 +130,8 @@ created.**
 | A compatibility version (in-app) | the retiring cycle |
 | A feature flag | the flag's removal, **with a date** |
 
+**How (L16-D29/L16-D30):** the mandatory `## Temporary structures` section of the spec declares one `TMP-NN` per row (type · what it keeps · removal criterion · deadline — a mandatory date for a flag; if there is none: `no temporary structure`), and `02` adds the row to the `## Removal items` table of the roadmap in the same commit. `01` proposes the unscheduled rows as cycles. The gate (`analyze-gate-check.py --temp-only`, and in every round of `05`) joins the two in both directions; that the spec introduces something without declaring it is caught by `quality-check-spec` and the `analyzer`. Every live version gets a mandatory test.
+
 "We will retire it in some future cycle" is an **intention, not an artifact**. Without this,
 versions and flags accumulate and the application becomes a museum. The spec should also record
 the **removal criterion** (e.g. "when v30 traffic has been zero for 30 days"); *who still uses
@@ -141,7 +150,7 @@ if a cycle drops a column or changes its meaning, that cannot be held in two ver
 | `06`–`09` (implementation → merge) | **No** | `06` writes the source tree, `07` consumes shared runtime resources, `08` writes conflicting files, `09` needs `main` |
 
 The lane is occupied by **active** work, not by an open cycle: a **suspended** cycle (everything
-committed, the branch parked) does not occupy it.
+committed, the branch parked, a `suspended.md` marker in its folder) does not occupy it — but while the marker stands, every phase skill stops and points to `/as-synchronize-cycle`.
 
 **If parallelism does arise** — typically because a bugfix cut in — it must be reconciled in the
 cycle that merges later, **during development, on the cycle branch**, not at merge time. That is
@@ -171,8 +180,9 @@ always be chosen:
 
 ### 5.2 Case one — part of the running cycle
 
-The bug material gets a `bugfix-XXX/` subfolder in the cycle folder, and the planning phase
-**reads it as input**. There can be several such folders. The folder carries a **status field**
+The bug material gets a `bugfix-XX/` subfolder in the cycle folder (with `bug-report.md` in it),
+and **`02` and `03a` read it as input** — `02` the behavior (an acceptance criterion + the
+reproducing test), `03a` the realization. There can be several such folders. The folder carries a **status field**
 (`Recorded` → `Incorporated`), so that after a `/clear` it is still decidable whether it has been
 worked in.
 
@@ -181,8 +191,9 @@ violation and no backtracking.
 
 ### 5.3 Case two — a separate bugfix cycle
 
-`/as-report-bug` handles the git side: it commits everything onto the running cycle's branch, then
-opens a new branch and cycle folder from `main` and switches to it:
+`/as-report-bug` handles the git side: it commits everything onto the running cycle's branch, puts
+a **suspension marker** (`suspended.md`) into its folder, then opens a new branch and cycle folder
+from `main` (the bug report goes under `bugfix-01/`, the cycle into the roadmap) and switches to it:
 
 ```
 cycle-34_bugfix-for-32_login-500
@@ -192,24 +203,28 @@ The number is a fresh cycle number; the `bugfix-for-32` tag says whose code was 
 "logically precedes" information is not carried by the number, but by the fact that it **lands on
 `main` first**.
 
-The bugfix cycle then runs and merges normally. Afterwards the command switches back to the
-suspended branch and tells you that synchronisation is next.
+With quick-flow the name is `cycle-34_quick-flow_bugfix-for-32_login-500` — the flow tag first,
+then the bugfix tag. The bugfix cycle then runs normally, bumps `PATCH` at the merge, and the
+closing message of the cycle end states the return: back to the suspended branch, where the first
+step is `/as-synchronize-cycle`. Until then the marker stops every phase skill — the sync cannot
+be forgotten.
 
 ## 6. Synchronisation — `/as-synchronize-cycle`
 
 One entry point, two branches.
 
 **A) There was a bugfix cycle.** It brings fresh `main` into the cycle branch — rebase if the
-branch is not pushed, **merge** if a PR is open on it — and then runs `05-analyze`: anchors, file
-existence, plan↔code consistency, semantic round. On `PASS` the cycle continues where it left off;
-on `FAIL` the findings belong to the plan or task phase.
+branch is not pushed, **merge** if a PR is open on it —, deletes the suspension marker, and hands
+over to `05-analyze`: anchors, file existence, plan↔code consistency, semantic round. On `PASS`
+the cycle continues where it left off; on `FAIL` the findings belong to the plan or task phase.
 
 The reference point is **`main`**, not the bugfix branch: the bugfix cycle's branch is deleted
 after its merge, and several of them may have landed meanwhile.
 
-**B) The bugfix went into the running cycle.** It works from the `bugfix-XXX/` folders that have
-not been incorporated yet, determines how far the cycle got, and hands over phase by phase. Once
-incorporated, the folder's status flips to `Incorporated`.
+**B) The bugfix went into the running cycle.** It works from the `bugfix-XX/` bug reports not
+incorporated yet (`Recorded`), determines how far the cycle got, and tells from which phase to
+walk again (from `02` if the behavior changes; from `03a` if only the realization does). The
+incorporating phase writes the status of the bug report as `Incorporated`.
 
 **What neither branch does:** it never overwrites an approved artifact, and it **does not run the
 phases itself**. The phases are separate skills with their own entry gates; the command

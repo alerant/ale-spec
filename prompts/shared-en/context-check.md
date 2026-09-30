@@ -25,3 +25,5 @@ If (and only if) the counter is **≥1**, ask:
 <!-- INCLUDE:lang/context-check.md#kontextus-nem-friss -->
 
 Wait for the answer before continuing.
+
+**🔴 A suspended cycle (L16-D31) — this rule holds regardless of the counting.** As soon as the folder of the cycle is known (at the entry gate), check whether a `suspended.md` stands in it. If so → **STOP**: `as-report-bug` suspended the cycle because of a separate bugfix cycle, and its plan was made on the old main branch. The first step: `/as-synchronize-cycle input: @specs/<the folder of the cycle>`. Two exceptions: `as-synchronize-cycle` (it resolves the marker) and `as-cycle-status` (it does not stop, it only shows it).

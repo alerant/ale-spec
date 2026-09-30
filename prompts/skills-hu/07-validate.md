@@ -133,7 +133,7 @@ A validáció bármikor megszakadhat. Újraindítás (ismételt futtatás) eset�
 
 4. **Megszakadt önjavító hurok felismerése (`[validate-loop]` marker + <sec:validation_history>):** ha a `tasks.md` státusza `<status:ready_for_implement> [validate-loop]` markert visel, egy korábbi validate-hurok szakadt meg — **ne** kezdj tiszta lapról. Derítsd ki a hurok állapotát:
    - Kérdezd le a napló állapotát: `failure-counter.py <validation-report.md> --status` — ez adja meg az utolsó futást, a megrekedt itemeket és a számlálókat (hányadik próbánál tartott). Kézzel ne parse-old.
-   - Olvasd be a `tasks.md` `## <sec:validation_fixes>`, `## <sec:review_fixes>` **és** `## <sec:post_merge_fixes>` szekcióját: vannak-e még elvégzetlen `[ ]` javító-taskok? _(A harmadik a merge utáni verifikáció (`VP2`/`VP3`) bukásából jön, és ugyanúgy validálandó — L13-D8.)_
+   - Olvasd be a `tasks.md` `## <sec:validation_fixes>`, `## <sec:review_fixes>` **és** `## <sec:post_merge_fixes>` szekcióját: vannak-e még elvégzetlen `[ ]` javító-taskok? _(A harmadik a merge előtti verifikáció (`VP2`) bukásából jön, és ugyanúgy validálandó — L13-D8.)_
      - **Ha igen** (a fixer nem futott le vagy félbeszakadt): folytasd a hurkot a megfelelő fixer újraindításával ezekre a taskokra (validációs → `implement-fixer`, review → `review-fixer`), majd újra-validálj.
      - **Ha nincs** (a fixer befejezte, de az újra-validálás maradt el): futtasd újra a validálási lépéseket, és értékeld az eredményt a hurok szerint.
    - A számlálók a leállási korlátok alapja — a folytatáskor a szkript automatikusan onnan számol tovább (a napló a memória). **Ne nullázd, ne írd át kézzel a `# <sec:validation_history>`-t.**
@@ -214,6 +214,8 @@ specs/cycle-NN-<cycle-name>/test-report/
 ├── validate/
 │   ├── round-01/             ← az 1. kör ÖSSZES artefaktuma (allure/unit/coverage/sonar-report.*)
 │   └── round-02/             ← a 2. köré — az 1. körét SOHA nem írja felül
+├── ci-code-review.md         ← a PR-en futott review (09b) — később keletkezik, nem te írod
+├── post-merge/               ← a VP2 kör (a ciklusvég merge-ága) — később keletkezik, nem te írod
 └── review/                   ← LEGACY: régi ciklusok 09-review köreiből maradhat (új ciklusban nem keletkezik)
 ```
 
@@ -223,7 +225,7 @@ specs/cycle-NN-<cycle-name>/test-report/
 - **A `validation-report.md` a `test-report/` gyökerében marad** (nem kör-mappában): ez a több körre átívelő napló, a `failure-counter.py` is ide fűz.
 - **A kör-mappa útvonalát add át a `test-runner`-nek** minden hívásnál — a subagent nem találja ki, és ha nem kapja meg, visszakérdez.
 
-- **A fenti lista ZÁRT (TR5/c).** A `test-report/` alatt **csak** `validation-report.md`, `code-review.md`, `implement/`, `validate/round-NN/` és a legacy `review/` létezhet. Ha bármi mást találsz — különösen `test-report/test-report/` vagy `test-report/specs/` nevű mappát —, az **elrontott útvonal-bázis nyoma, nem bizonyíték: töröld**, és futtasd újra a lépést a helyes bázissal. A fenti „korábbi körök mappáit nem törlöd" szabály **kizárólag a `validate/round-NN/` mappákra** vonatkozik. A `report-gate-check.py` layout-őre ezt determinisztikusan méri.
+- **A fenti lista ZÁRT (TR5/c).** A `test-report/` alatt **csak** `validation-report.md`, `code-review.md`, `implement/`, `validate/round-NN/`, a ciklusvég két nyoma (`ci-code-review.md`, `post-merge/`) és a legacy `review/` létezhet. Ha bármi mást találsz — különösen `test-report/test-report/` vagy `test-report/specs/` nevű mappát —, az **elrontott útvonal-bázis nyoma, nem bizonyíték: töröld**, és futtasd újra a lépést a helyes bázissal. A fenti „korábbi körök mappáit nem törlöd" szabály **kizárólag a `validate/round-NN/` mappákra** vonatkozik. A `report-gate-check.py` layout-őre ezt determinisztikusan méri.
 
 #### 0/a. A kör-mappa három útvonal-alakja (TR5/c)
 
@@ -293,8 +295,6 @@ python3 <platform-scripts-mappa>/run-tests.py \
 - **A kimenet kategóriánként kiírja a KÖRNYEZETET is** (`@ dev`, `@ lokális`), és a `results.json`-ba is bekerül. **Ezt vidd be a kör lépés-táblájába**: a riportból utólag látszania kell, hol volt zöld a teszt — egy zöld JUnit XML önmagában nem árulja el, melyik hostot szólította meg.
 - **`exit 3`** → a tábla **helyőrző-hibás**: a behelyettesítés dupla útvonal-prefixet ad (`test-report/test-report/…` vagy `test-report/specs/…`, TR5/c). **Ne futtass semmit, és NE ess vissza a `test-runner`-re** — a szkript kiírja, melyik sor és melyik mező hibás. Ez a `03` hiánya, nem kód-bug: javítsd a `plan.md` gépi tábláját a helyes helyőrzőre (`{round}` = teljes útvonal, `{phase}` = fázis-mappa — lásd 0/a), és futtasd újra. Ha a javítás nem egyértelmű, a VD5 szerint eszkalálj a `03`-ra.
 - Könnyű körben egyetlen bukott kategória visszaigazolásához: `--only <kategória>`.
-
-> **Test manager (opcionális, TM4) — ugyanaz a két hívás, mint minden más fázisban.** Ha a `conventions.md` `## <sec:cv_test_reporting>` szekciójának `**<field:f_test_manager_phases>:**` mezője felsorolja a `<status:phase_validate>` fázist, a kör **előtt** `--mode preflight`, **után** `--mode publish` fut (`test-manager.py`, `--round-dir` a kör-mappa). **Gyárilag ez a fázis NEM tölt fel** — a `07` nem válhat token- és hálózatfüggővé, különben egy offline fejlesztő nem tud ciklust zárni (TM1/TM4). `exit 3` = kihagyva, `exit 4` = a feltöltés bukott, ami alapból **nem** buktatja a kört: **a feltöltés soha nem bizonyíték** (TM7).
 
 > **🔴 `EV6` — forgalmi bizonyíték a futtatás UTÁN.** Az `EV1–EV5` a **célpontot** védi a futtatás **előtt** (host a parancsban, elérhetőségi probe, `localhost`-tilalom). Az `EV6` a **forgalmat** védi a futtatás **után**: *egy zöld teszt nem bizonyítja, hogy egyáltalán elindult kérés.* Egy éles ciklusban a dev környezetre szánt E2E tesztek **egyetlen dev kérést sem** indítottak (a teszt-törzsek üres vázak voltak), a kör `rest-logs` mappája mégis telinek látszott — 50 naplófájllal, amelyek mind korábbi körből örökölt, `127.0.0.1`-es bejegyzések voltak.
 >

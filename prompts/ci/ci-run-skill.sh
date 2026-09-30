@@ -98,7 +98,7 @@ Használat:
 A ciklus-útvonal elhagyható: ilyenkor a PR diffjéből oldódik fel (L15-D1).
 Env: AS_BASE_REF (a PR cél-ága) · AS_HEAD_REF (a forrás-ág, cross-check)
 
-Skill-nevek: as-create-pr | as-review | as-merge | as-dev-test | as-review-and-merge
+Skill-nevek: as-create-pr | as-review | as-merge | as-review-and-merge
 Kilépő kód: 0 = zöld · 1 = bukás · 2 = emberi döntés kell (vagy használati hiba)
 USAGE
 }
@@ -230,6 +230,11 @@ ci_agent() {
 
 ci_agent_command() {
   local v; v="$(rm_field "CI agent command")"
+  # Az üres-jelölő (`—` / `-` / `n/a` / `none`) és a sablon dőlt helyőrzője
+  # (`_(…)_`) azt jelenti: NINCS felülbírálás — nem parancs.
+  case "${v:-}" in
+    ""|"—"|"–"|"-"|"n/a"|"N/A"|"none"|_\(*) v="" ;;
+  esac
   if [ -n "${v:-}" ]; then printf '%s' "$v"; return 0; fi
   case "$CI_AGENT_COMMAND_BUILTIN" in
     __BS_*) printf '%s' '' ;;
@@ -312,15 +317,6 @@ run_gates() {
           --report-subdir test-report/post-merge || rc=1
       else
         warn 'A test-report/post-merge/ kör-mappa nem jött létre — a VP2 kör nem futott le.'
-        rc=1
-      fi
-      ;;
-    as-dev-test)
-      if [ -d "${cycle}/test-report/dev-test" ]; then
-        "$PYTHON_BIN" "${SCRIPT_DIR}/report-gate-check.py" "$CONVENTIONS" "$cycle" \
-          --report-subdir test-report/dev-test || rc=1
-      else
-        warn 'A test-report/dev-test/ kör-mappa nem jött létre — a VP3 kör nem futott le.'
         rc=1
       fi
       ;;

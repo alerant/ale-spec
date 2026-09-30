@@ -86,7 +86,7 @@ def mask(text, secret):
 def build_payload(channel, title, body, run_url):
     lines = [body] if body else []
     if run_url:
-        lines.append(f"Test manager run: {run_url}")
+        lines.append(f"Run: {run_url}")
     text = "\n".join([f"*{title}*"] + lines) if title else "\n".join(lines)
     if channel == "teams":
         # Microsoft Teams incoming webhook (MessageCard) — a legszélesebb körben
@@ -111,14 +111,14 @@ def main():
     parser.add_argument("--channel", choices=KNOWN_CHANNELS,
                         help="felülbírálja a conventions.md `Notification channel` mezőjét")
     parser.add_argument("--phase", default="",
-                        help="melyik fázis szól (review / post-merge / dev-test)")
+                        help="melyik fázis szól (review / post-merge)")
     parser.add_argument("--cycle", default="", help="a ciklus mappája")
     parser.add_argument("--status", default="fail", choices=["fail", "pass", "info"])
     parser.add_argument("--title", default="", help="az üzenet címe (alapból generált)")
     parser.add_argument("--body", default="", help="az üzenet törzse (alapból generált)")
     parser.add_argument("--run-url", default="",
-                        help="a test manager futás-URL-je — így az értesítés KATTINTHATÓ "
-                             "a bukott körre (TM10)")
+                        help="a bukott kör futás-URL-je (pl. a CI job) — így az értesítés "
+                             "KATTINTHATÓ a bukott körre")
     parser.add_argument("--conventions", default="conventions.md")
     parser.add_argument("--dry-run", action="store_true",
                         help="mindent ellenőriz és kiír, de NEM küld (a 00 próba-értesítése)")
