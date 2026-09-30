@@ -1,10 +1,4 @@
-- a locak CICD-ben is kell deploy fázis, be kell építeni a merge-and-deploy fázisba, ott is simán lehet termék. és abban abban ugyan úgy lehet dev-es teszt kör még ide beépítve, vagy akár master merge check és sonar is. 
-
-
-
-### A kétirányú lefedettség különbsége                                                                                                                                                                                                                
-                                                                                                                                                                                                                                                        
-   Irány                                                      │ Kérdés                                                    │ Célja
-  ────────────────────────────────────────────────────────────┼───────────────────────────────────────────────────────────┼─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
-   Normál lefedettség(Spec → Terv)                            │ „Megterveztünk-e mindent, amit a specifikáció kért?”      │ Biztosítja, hogy semmi ne maradjon ki, amit a feladat és a DoD (Definition of Done) előírt.
-   Fordított lefedettség(Terv → Spec)                         │ „Van-e olyan dolog a tervben, amit senki sem kért?”       │ Biztosítja, hogy a fejlesztő ne fejlesszen önkényesen felesleges dolgokat (nincs „aranyozás”, nincs hívatlan refaktorálás).
+- a CICD-ben futó run-reivew-and-merge is legyen öjavító, hiszen miért ne javítaná ki amit tud? 
+- minden egyes skill mindig ellenörizze, hogy a master előrébb van e mint nála van és ha igen, akkor figyelmeztesse, hogy syncronize-t kell futtatni
+- az alalize fázis ne kérdezzen semmit ha csak must fix van, kezdje el futtatni. 
+- a syncronize és bug-fix skill-ek már kész vannak? azokat ellenörizni kell. 

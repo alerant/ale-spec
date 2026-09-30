@@ -102,7 +102,7 @@ alespec/review-and-test-runner    ✓ / ✗
 A PR körének **egyetlen belépője**. A szerződése egy mondatban: *a PR-ből kiindulva végigviszi a ciklusvéget — review, egyesítés, merge utáni tesztek, bizonyíték, pipa, beolvasztás —, és bárhol hibázva **értesít, nyomot hagy, és megáll**.*
 
 ```
-.ci/ci-run-review-merge.sh [--cycle <út>] [--dry-run]
+.ci/ci-run-review-merge.sh [--cycle <út>] [--dry-run] [--local]
 
   exit 0 = zöld   (beolvasztva, VAGY minden gépi kapu zöld és emberi jóváhagyásra vár)
   exit 1 = bukás  (review-finding, bukott teszt, bukott kapu — bizonyíték a lemezen)
@@ -281,6 +281,19 @@ A service principal / managed identity utat **szándékosan elvetettük**: az Az
 > **Két különböző hitelesítés, könnyű összekeverni:** a **git push** a credential helperen megy, az **API-hívás** (státusz, PR-állapot, merge) a tokenen. Ugyanaz a token szolgálhatja mindkettőt, de a beállításuk **külön lépés**.
 
 **Előfeltétel-ellenőrzés a drága lépés előtt.** Az ágens-futás **előtt** a script megnézi, hogy minden szükséges változó jelen van-e — nem az érvényességüket, csak a meglétüket —, plusz egy írás nélküli `git push --dry-run` próbával azt, hogy a push-jog tényleg megvan. Hiányzó változó → `exit 2`, beszédes hibával, ami a **változó nevét** írja ki, az értékét soha. Ha épp az **értesítés** titka hiányzik, nincs mivel szólni — ilyenkor a hangos job-log a becsületes válasz. **A néma átlépés a legrosszabb:** a fejlesztő azt hinné, értesülne, ha baj lenne.
+
+**Lokális mód (`--local`) — ugyanaz a kör a fejlesztő gépéről, CI nélkül.** A gépen általában már megvan mindkét bejelentkezés, amit a CI-ben titokként kell átadni. A `--local` ezeket fogadja el:
+
+| amit a CI-ben env var ad | `--local` alatt |
+|---|---|
+| `GH_TOKEN` | ha nincs beállítva, a `gh auth token` adja (a helyi `gh` bejelentkezés); az `AS_PROVIDER` alapból `github` |
+| `ANTHROPIC_API_KEY` / `CLAUDE_CODE_OAUTH_TOKEN` (`claude-code` ágens) | nem kell: a `claude auth status` igazolja a helyi bejelentkezést, és a `claude -p` azzal fut. Kijelentkezett `claude` → `exit 2` (`claude auth login`) |
+| `AS_HEAD_REF` · `AS_BASE_REF` · `AS_HEAD_SHA` | nem kell: az aktuális ág, az origin alapága (`main`), az ág feje |
+| a git push hitelesítése | a gép saját credential helpere vagy SSH-kulcsa |
+
+**Két védelem, ami csak lokálisan fut**, mert a CI friss checkoutot kap, a fejlesztő gépe nem: a követett fájlokban **nem lehet commitolatlan módosítás**, és a helyi ág **nem járhat az origin előtt** — különben egy félkész helyi változás a bizonyíték-committal a PR-re kerülne, a review pedig mást értékelne, mint ami a PR-en van. Mindkettő `exit 2`, a teendővel.
+
+**A kör egyébként azonos**: review, egyesítés, tesztek, bizonyíték-push, pipa és **beolvasztás** — egy nyitott PR-rel a GitHubon. Próbához `--local --dry-run`. A `claude-code`-on kívüli ágensnél (`cursor`, …) a kulcs lokálisan is kötelező marad: a helyi bejelentkezésüket a script nem tudja ellenőrizni, és a `cursor-agent` kulcs nélkül is `exit 0`-val lép ki.
 
 **Az elemzést a pipeline adja, a kaput a script méri.** A `sonar-gate.py` a Quality Gate-et az API-ból kérdezi — az elemzést nem futtatja. A merge utáni körben viszont az **egyesített** állapotot kell elemezni, ezért a scanner a belépőn **belül**, a `CE4` után fut: a parancsát a pipeline adja át az `AS_SONAR_SCAN_CMD` változóban (a scanner-kép és a hálózat a futtató dolga). Ha a `conventions.md`-ben van Sonar-szekció, a változó **kötelező** — hiányában a kör el sem indul (`exit 2`).
 
@@ -527,16 +540,33 @@ steps:
 
 _A `refs/heads/` előtagot a belépő maga levágja; a `refs/pull/N/merge` detached checkoutról a `CE1` áll át a forrás-ágra._
 
-**12. Lokális próba CI nélkül** — hibakereséshez, a fejlesztő gépén, a ciklus **felküldött** ágán. **Csak `--dry-run`-nal** — enélkül a script tényleg reviewt futtat, push-ol és beolvaszt:
+**12. Lokális futás CI nélkül** — a fejlesztő gépén, a ciklus **felküldött** ágán (tiszta munkafa, minden commit push-olva), a gép meglévő `gh` és `claude` bejelentkezésével. Env var és token nem kell (lásd *Lokális mód* az 5. szakaszban):
 
 ```bash
-export AS_PROVIDER=github
-export AS_BASE_REF=main
-export AS_HEAD_REF="$(git branch --show-current)"
-export AS_HEAD_SHA="$(git rev-parse HEAD)"
-export GH_TOKEN="$(gh auth token)"
-bash .ci/ci-run-review-merge.sh --dry-run
+gh auth status && claude auth status --text      # egyszer: mindkettő be van jelentkezve?
+bash .ci/ci-run-review-merge.sh --local --dry-run
 ```
+
+```text
+ci-run-review-merge.sh — /…/proj (lokális mód)
+── CE1 — munkaterület (a pipeline checkoutjának átvétele)
+  ✓ forrás-ág: feature/cycle-01-demo @ c517ced · teljes history
+  ✓ lokális mód: tiszta munkafa, a helyi ág az originnel egyezik
+── CE-PRE — előfeltételek (a drága lépés előtt)
+  · lokális mód: a GH_TOKEN a helyi `gh` bejelentkezésből (gh auth token)
+  ✓ GH_TOKEN beállítva
+  ✓ lokális mód: a claude-code a helyi bejelentkezéssel fut (claude auth status)
+  …
+  ✓ minden előfeltétel megvan — exit 0
+```
+
+A **teljes kör** ugyanígy, `--dry-run` nélkül — ⚠ ez **tényleg** reviewt futtat, push-ol, pipát tesz ki és **beolvasztja a PR-t**. Demóhoz eldobható repón vagy ciklus-ágon:
+
+```bash
+bash .ci/ci-run-review-merge.sh --local
+```
+
+`--local` nélkül a script CI-módban fut, és a `claude-code` ágens kulcsát env varból kéri (`✗ hiányzik az ANTHROPIC_API_KEY (vagy CLAUDE_CODE_OAUTH_TOKEN)`) — a helyi bejelentkezést nem nézi.
 
 **13. A kilépő kódok a pipeline-ban** — `0` beolvasztva vagy jóváhagyásra vár · `1` bukás (a bizonyíték fent, a piros pipa kint, az értesítés elment) · `2` emberi döntés kell (ütközés, hiányzó terv, nyitott `*-questions.md`, hiányzó előfeltétel):
 

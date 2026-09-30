@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # ci-run-review-merge.sh — a PR körének EGYETLEN belépője (CE0–CE15, list15 3.1).
 #
-#   .ci/ci-run-review-merge.sh [--cycle <út>] [--dry-run]
+#   .ci/ci-run-review-merge.sh [--cycle <út>] [--dry-run] [--local]
 #
 #     exit 0 = zöld   (beolvasztva, VAGY minden gépi kapu zöld és emberi jóváhagyásra vár)
 #     exit 1 = bukás  (review-finding, bukott teszt, bukott kapu — bizonyíték a lemezen)
@@ -57,6 +57,16 @@
 #   titkok (CE14): GH_TOKEN / SYSTEM_ACCESSTOKEN · az ágens kulcsa ·
 #                  a `Notification secret (env var)` által megnevezett változó · SONAR_TOKEN
 #
+# ── LOKÁLIS MÓD (`--local`) ──────────────────────────────────────────────────
+#   Ugyanaz a kör a fejlesztő gépéről, CI nélkül, a gép MEGLÉVŐ bejelentkezéseivel:
+#   · GH_TOKEN nélkül a `gh auth token` adja (a helyi `gh` login); AS_PROVIDER alapból github
+#   · claude-code ágensnél nem kell ANTHROPIC_API_KEY / CLAUDE_CODE_OAUTH_TOKEN: a
+#     `claude auth status` igazolja a helyi bejelentkezést (más ágensnél marad a kulcs)
+#   · AS_HEAD_REF / AS_BASE_REF / AS_HEAD_SHA nélkül: az aktuális ág, az origin alapága
+#   · VÉDELEM: tiszta munkafa (követett fájlokban nincs módosítás), és a helyi ág
+#     nem jár az origin előtt — a kör azt értékelje, ami a PR-en van
+#   A kör egyébként AZONOS: review, push, pipa, BEOLVASZTÁS. Próbához: --local --dry-run.
+
 # 🔴 TITKOK KIZÁRÓLAG ENV VARBÓL (CE14 / L13-D11). Egyetlen hívás sem kap titkot
 # parancssori argumentumként, és a hibaüzenetek a változó NEVÉT írják ki, soha az
 # értékét — a job-log gyakran a szervezet bármely tagjának olvasható.
@@ -73,6 +83,7 @@ CI_GIT_NAME="${AS_CI_GIT_NAME:-alespec CI}"
 CI_GIT_EMAIL="${AS_CI_GIT_EMAIL:-alespec-ci@users.noreply.github.com}"
 
 DRY_RUN=0
+LOCAL=0
 CYCLE=""
 HEAD_REF=""
 BASE=""
@@ -91,10 +102,12 @@ step() { printf '\n── %s\n' "$*"; }
 usage() {
   cat <<'USAGE'
 Használat:
-  .ci/ci-run-review-merge.sh [--cycle <út>] [--dry-run]
+  .ci/ci-run-review-merge.sh [--cycle <út>] [--dry-run] [--local]
 
   --cycle <út>   a ciklus mappája; alapból a PR diffjéből oldódik fel (L15-D1)
   --dry-run      csak a CE1/CE2/CE-PRE ellenőrzések futnak, és kiírja a tervet
+  --local        a fejlesztő gépén, CI nélkül: a helyi `gh` és `claude` bejelentkezés
+                 kiváltja a GH_TOKEN-t és az ágens kulcsát (a kör egyébként azonos)
 
 Kilépő kód: 0 = zöld (beolvasztva vagy jóváhagyásra vár) · 1 = bukás · 2 = emberi döntés kell
 USAGE
@@ -313,6 +326,27 @@ ce1_workspace() {
     warn '    ez a futás a frissebb állapotot értékeli; az újabb push saját futást is indít.'
   fi
   log "  ✓ forrás-ág: ${HEAD_REF} @ $(git rev-parse --short HEAD) · teljes history"
+  [ "$LOCAL" -eq 1 ] && ce1_local_guard
+  return 0
+}
+
+# A lokális mód védelme: a CI friss checkoutot kap, a fejlesztő gépe nem. A kör a
+# bizonyítékot commitolja és push-olja — egy félkész helyi módosítás vagy egy fel
+# nem küldött commit így a PR-re kerülne, a review pedig mást értékelne, mint ami ott van.
+ce1_local_guard() {
+  if [ -n "$(git status --porcelain=v1 --untracked-files=no)" ]; then
+    warn 'HIBA (--local): a munkafában nem commitolt módosítás van a követett fájlokban.'
+    warn '      Commitold és push-old, vagy tedd félre (git stash), aztán futtasd újra.'
+    exit 2
+  fi
+  local ahead
+  ahead="$(git rev-list --count "origin/${HEAD_REF}..HEAD" 2>/dev/null || echo 0)"
+  if [ "$ahead" != "0" ]; then
+    warn "HIBA (--local): a helyi ${HEAD_REF} ${ahead} committal az origin előtt jár."
+    warn '      Előbb push-old — a kör a PR-en lévő állapotot értékeli és azt olvasztja be.'
+    exit 2
+  fi
+  log '  ✓ lokális mód: tiszta munkafa, a helyi ág az originnel egyezik'
 }
 
 # ── CE2 — a telepítés ELLENŐRZÉSE (a telepítést a pipeline végzi) ─────────────
@@ -387,6 +421,19 @@ ce_pre() {
     *) warn "  ✗ ismeretlen \`Failure handling\` érték: '${v}' (notify)"; bad=1 ;;
   esac
 
+  if [ "$LOCAL" -eq 1 ]; then
+    [ -z "${AS_PROVIDER:-}" ] && command -v gh >/dev/null 2>&1 && export AS_PROVIDER=github
+    if [ "${AS_PROVIDER:-}" = "github" ] && [ -z "${GH_TOKEN:-${GITHUB_TOKEN:-}}" ] \
+        && command -v gh >/dev/null 2>&1; then
+      local t; t="$(gh auth token 2>/dev/null)" || t=""
+      if [ -n "$t" ]; then
+        export GH_TOKEN="$t"
+        log '  · lokális mód: a GH_TOKEN a helyi `gh` bejelentkezésből (gh auth token)'
+      else
+        warn '  ✗ lokális mód: a `gh auth token` nem adott tokent — futtasd: gh auth login'
+      fi
+    fi
+  fi
   PROVIDER="$(detect_provider)" || PROVIDER=""
   case "$PROVIDER" in
     github)
@@ -409,9 +456,20 @@ ce_pre() {
   local agent; agent="$(bash "${CI_DIR}/ci-run-skill.sh" --agent 2>/dev/null)" || agent=""
   case "$agent" in
     claude-code)
-      if [ -z "${ANTHROPIC_API_KEY:-}" ] && [ -z "${CLAUDE_CODE_OAUTH_TOKEN:-}" ]; then
-        warn '  ✗ hiányzik az ANTHROPIC_API_KEY (vagy CLAUDE_CODE_OAUTH_TOKEN) — CE3 kódreview'; bad=1
-      else log '  ✓ az ágens kulcsa beállítva (claude-code)'; fi ;;
+      if [ -n "${ANTHROPIC_API_KEY:-}" ] || [ -n "${CLAUDE_CODE_OAUTH_TOKEN:-}" ]; then
+        log '  ✓ az ágens kulcsa beállítva (claude-code)'
+      elif [ "$LOCAL" -eq 1 ]; then
+        # A `claude auth status` JSON-t ír; a `loggedIn` mező a helyi bejelentkezés ténye.
+        if command -v claude >/dev/null 2>&1 \
+            && claude auth status --json 2>/dev/null | grep -Eq '"loggedIn"[[:space:]]*:[[:space:]]*true'; then
+          log '  ✓ lokális mód: a claude-code a helyi bejelentkezéssel fut (claude auth status)'
+        else
+          warn '  ✗ lokális mód: a `claude` nincs bejelentkezve (claude auth status) — futtasd: claude auth login'; bad=1
+        fi
+      else
+        warn '  ✗ hiányzik az ANTHROPIC_API_KEY (vagy CLAUDE_CODE_OAUTH_TOKEN) — CE3 kódreview'
+        warn '    (a fejlesztő gépén a --local a helyi `claude` bejelentkezést fogadja el)'; bad=1
+      fi ;;
     cursor) require_env CURSOR_API_KEY 'CE3 kódreview (a cursor-agent enélkül is exit 0-val lép ki!)' || bad=1 ;;
     copilot|command) log "  · CI-ágens: ${agent} — a hitelesítését a selftest nem látja (a projekt dolga)" ;;
     "") warn '  ✗ a .ci/ci-run-skill.sh nem ad bedrótozott ágenst (lásd: .ci/ci-run-skill.sh --selftest)'; bad=1 ;;
@@ -809,6 +867,7 @@ main() {
     case "$1" in
       --cycle)   CYCLE="${2:-}"; shift ;;
       --dry-run) DRY_RUN=1 ;;
+      --local)   LOCAL=1 ;;
       -h|--help) usage; exit 2 ;;
       *) warn "HIBA: ismeretlen argumentum: $1"; usage; exit 2 ;;
     esac
@@ -816,7 +875,7 @@ main() {
   done
 
   cd "$PROJECT_ROOT" || { warn "HIBA: a projekt gyökere nem elérhető: ${PROJECT_ROOT}"; exit 2; }
-  log "ci-run-review-merge.sh — ${PROJECT_ROOT}"
+  log "ci-run-review-merge.sh — ${PROJECT_ROOT}$([ "$LOCAL" -eq 1 ] && printf ' (lokális mód)')"
 
   ce1_workspace
   ce2_install

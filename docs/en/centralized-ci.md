@@ -102,7 +102,7 @@ alespec/review-and-test-runner    ✓ / ✗
 The **single entry point** of the PR round. Its contract in one sentence: *starting from the PR it carries the cycle end through — review, merging in, post-merge tests, evidence, status check, merge — and wherever it fails it **notifies, leaves a trace, and stops**.*
 
 ```
-.ci/ci-run-review-merge.sh [--cycle <path>] [--dry-run]
+.ci/ci-run-review-merge.sh [--cycle <path>] [--dry-run] [--local]
 
   exit 0 = green  (merged, OR every machine gate is green and it waits for human approval)
   exit 1 = failure (review finding, failed test, failed gate — evidence on disk)
@@ -281,6 +281,19 @@ The service principal / managed identity route was **deliberately rejected**: Az
 > **Two different authentications, easy to confuse:** the **git push** goes through the credential helper, the **API call** (status, PR state, merge) through the token. The same token may serve both, but setting them up is a **separate step**.
 
 **Precondition check before the expensive step.** **Before** the agent run the script checks that every required variable is present — not that they are valid, only that they exist — plus, with a write-free `git push --dry-run`, that the push permission really is there. A missing variable → `exit 2`, with a speaking error that prints the **name of the variable**, never its value. If it is the **notification's** secret that is missing, there is nothing to notify with — then a loud job log is the honest answer. **Silently moving on is the worst option:** the developer would believe they would be told if something went wrong.
+
+**Local mode (`--local`) — the same round from the developer's machine, without CI.** The machine usually already has both logins that on a CI have to be passed in as secrets. `--local` accepts them:
+
+| what an env var supplies on a CI | under `--local` |
+|---|---|
+| `GH_TOKEN` | if it is not set, `gh auth token` supplies it (the local `gh` login); `AS_PROVIDER` defaults to `github` |
+| `ANTHROPIC_API_KEY` / `CLAUDE_CODE_OAUTH_TOKEN` (the `claude-code` agent) | not needed: `claude auth status` confirms the local login, and `claude -p` runs with it. A logged-out `claude` → `exit 2` (`claude auth login`) |
+| `AS_HEAD_REF` · `AS_BASE_REF` · `AS_HEAD_SHA` | not needed: the current branch, the base branch of origin (`main`), the head of the branch |
+| authentication of the git push | the machine's own credential helper or SSH key |
+
+**Two guards that run only locally**, because a CI gets a fresh checkout and the developer's machine does not: the tracked files **must have no uncommitted change**, and the local branch **must not be ahead of origin** — otherwise a half-done local change would reach the PR with the evidence commit, and the review would evaluate something other than what is on the PR. Both are `exit 2`, with what to do.
+
+**Otherwise the round is identical**: review, merging in, tests, evidence push, status check and **merge** — with an open PR on GitHub. For a trial use `--local --dry-run`. For agents other than `claude-code` (`cursor`, …) the key stays mandatory locally as well: the script cannot check their local login, and `cursor-agent` exits with `0` even without a key.
 
 **The pipeline supplies the analysis, the script measures the gate.** `sonar-gate.py` asks the API for the Quality Gate — it does not run the analysis. In the post-merge round, however, the **merged** state has to be analysed, so the scanner runs **inside** the entry point, after `CE4`: the pipeline passes its command in the `AS_SONAR_SCAN_CMD` variable (the scanner image and the network are the runner's business). If `conventions.md` has a Sonar section, the variable is **mandatory** — without it the round does not even start (`exit 2`).
 
@@ -527,16 +540,33 @@ steps:
 
 _The entry point strips the `refs/heads/` prefix itself; from the detached `refs/pull/N/merge` checkout `CE1` switches over to the source branch._
 
-**12. A local trial without CI** — for debugging, on the developer's machine, on the **pushed** branch of the cycle. **Only with `--dry-run`** — without it the script really runs the review, pushes and merges:
+**12. A local run without CI** — on the developer's machine, on the **pushed** branch of the cycle (clean working tree, every commit pushed), with the machine's existing `gh` and `claude` logins. No env var and no token is needed (see *Local mode* in section 5):
 
 ```bash
-export AS_PROVIDER=github
-export AS_BASE_REF=main
-export AS_HEAD_REF="$(git branch --show-current)"
-export AS_HEAD_SHA="$(git rev-parse HEAD)"
-export GH_TOKEN="$(gh auth token)"
-bash .ci/ci-run-review-merge.sh --dry-run
+gh auth status && claude auth status --text      # once: are both logged in?
+bash .ci/ci-run-review-merge.sh --local --dry-run
 ```
+
+```text
+ci-run-review-merge.sh — /…/proj (lokális mód)
+── CE1 — munkaterület (a pipeline checkoutjának átvétele)
+  ✓ forrás-ág: feature/cycle-01-demo @ c517ced · teljes history
+  ✓ lokális mód: tiszta munkafa, a helyi ág az originnel egyezik
+── CE-PRE — előfeltételek (a drága lépés előtt)
+  · lokális mód: a GH_TOKEN a helyi `gh` bejelentkezésből (gh auth token)
+  ✓ GH_TOKEN beállítva
+  ✓ lokális mód: a claude-code a helyi bejelentkezéssel fut (claude auth status)
+  …
+  ✓ minden előfeltétel megvan — exit 0
+```
+
+The **full round** the same way, without `--dry-run` — ⚠ this **really** runs the review, pushes, puts up the status check and **merges the PR**. For a demo, use a throwaway repo or cycle branch:
+
+```bash
+bash .ci/ci-run-review-merge.sh --local
+```
+
+Without `--local` the script runs in CI mode and asks for the key of the `claude-code` agent from an env var (`✗ hiányzik az ANTHROPIC_API_KEY (vagy CLAUDE_CODE_OAUTH_TOKEN)`) — it does not look at the local login.
 
 **13. The exit codes in the pipeline** — `0` merged or waiting for approval · `1` failure (the evidence is up, the red check is out, the notification went) · `2` a human decision is needed (conflict, missing plan, an open `*-questions.md`, a missing precondition):
 
