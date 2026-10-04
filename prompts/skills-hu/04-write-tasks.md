@@ -13,10 +13,14 @@ next: as-analyze
 subagents: []
 scripts:
   - "scripts/analyze-gate-check.py"
+  - "scripts/write-scope-check.py"
 shared:
   - "shared/input-from-prev.md"
   - "shared/artifact-voice.md"
   - "shared/phase-commit.md"
+  - "shared/write-boundary.md"
+  - "shared/reopen-on-input.md"
+  - "shared/validation-failure-input.md"
   - "shared/quality-check-tasks.md"
   - "shared/questions-tasks.md"
   - "shared/fix-mode-tasks.md"
@@ -55,6 +59,10 @@ Ez a folyamat **4. fázisa (0–9)**: 0-init · 1-ciklusok · 2-spec · 3-plan �
 
 3. **Nyitott kérdések lezártsága:** a `<status:ready_for_tasks>` státusz implikálja, de explicit ellenőrizd — a `spec-questions.md` és `plan-questions.md` egyikében sincs `[ ]` nyitott kérdés. Ha van, a plan nem zárult le valójában: jelezd, és térjenek vissza a `03` (vagy `02`) fázishoz.
 
+<!-- INCLUDE:shared/reopen-on-input.md -->
+
+<!-- INCLUDE:shared/validation-failure-input.md -->
+
 ---
 
 ## Folytatás megszakított futás után
@@ -79,6 +87,10 @@ Ha a tasks.md írása félbeszakadt és új sessionban folytatódik:
 **Ne vegyél fel taskot, amely nincs a plan `<sec:planned_changes>` szekciójában.** A tasks lista a plan pontos lebontása — nem bővíti, nem szűkíti a scope-ot.
 
 **Ha egy taskot nem lehet konkrétan leírni** (nincs egyértelmű érintett fájl, nincs egyértelmű elvégzési kritérium), az a plan hiányosságát jelzi. Állj meg, jelezd pontosan mi az alulspecifikált lépés, és kérd a felhasználót, hogy egészítse ki a `plan.md`-t. Egyben állítsd a `plan.md` státuszát vissza `<status:draft>`-ra — a plan nem maradhat `<status:ready_for_tasks>` státuszban, ha hiányosságot találtál. A plan frissítése és `<status:ready_for_tasks>` státusz visszaállítása után folytatható a tasks lista.
+
+<!-- INCLUDE:shared/write-boundary.md#wb-rule -->
+
+<!-- INCLUDE:shared/write-boundary.md#wb-request -->
 
 ---
 
@@ -216,7 +228,7 @@ Részletet **csak akkor** adj a task leírásába, ha a plan nem tartalmazza:
 >
 > A **csoportzáró** `[CHECK]` ettől nem szűnik meg: a csoport tesztjeinek külön sorai **után** jöhet egy összegző typecheck/build ellenőrzés, teszt-hivatkozás nélkül.
 
-**🔴 A `<sec:test_coverage>` tábla (D) kötelező (TT1), és szintén a lezáráskor készül.****🔴 A `<sec:test_coverage>` tábla (D) kötelező (TT1), és szintén a lezáráskor készül.** Négy oszlop: a plan-teszt (`TS-NN` forgatókönyv, `TC-NN` teszteset **vagy** a `<sec:machine_run_table>` egy kategóriája), a **létrehozó** task (amelyik a teszt-artefaktumot megírja), a **futtató** task (amelyik lefuttatja), és egy megjegyzés. **Minden `TS-NN`-nek, minden `TC-NN`-nek és minden tábla-kategóriának van sora.** Ha valamelyik oszlop `—`, ott kötelező az indok: *„kézi lépés, a T018 `[OPS]` taskja"*, *„`validate`-fázisú: a 07 futtatja a gépi táblából"*. Indok nélküli `—` lefedettségi rés.
+**🔴 A `<sec:test_coverage>` tábla (D) kötelező (TT1), és szintén a lezáráskor készül.** Négy oszlop: a plan-teszt (`TS-NN` forgatókönyv, `TC-NN` teszteset **vagy** a `<sec:machine_run_table>` egy kategóriája), a **létrehozó** task (amelyik a teszt-artefaktumot megírja), a **futtató** task (amelyik lefuttatja), és egy megjegyzés. **Minden `TS-NN`-nek, minden `TC-NN`-nek és minden tábla-kategóriának van sora.** Ha valamelyik oszlop `—`, ott kötelező az indok: *„kézi lépés, a T018 `[OPS]` taskja"*, *„`validate`-fázisú: a 07 futtatja a gépi táblából"*. Indok nélküli `—` lefedettségi rés.
 
 > **Miért kell (TT1):** a lefedettségi lánc eddig `DoD-NN → [P-…] → task` volt — **a tesztek nem voltak benne**. Egy formailag hibátlan plan nyolc `TS-NN` forgatókönyvvel is átmehetett úgy, hogy a tasks lista egyiket sem hozza létre és nem futtatja: a taskok a `[P-…]` szekciókra hivatkoztak, a forgatókönyvekre semmi. Ez a tábla a hiányzó láncszem, és a mechanikus kapu ezen méri a teszt-lefedettséget.
 
@@ -287,7 +299,7 @@ Ugyanaz a determinisztikus kapu, ami a `05-analyze` első lépése — de **itt 
 python3 <platform-scripts-mappa>/analyze-gate-check.py specs/cycle-NN-<cycle-name>
 ```
 
-- **`0`** → nincs blokkoló megállapítás; folytatható a lezárás. A `## Javaslatok` és a `## <sec:inventory>` blokk tájékoztató — a javaslatokat eldöntheted, de nem blokkolnak.
+- **`0`** → nincs blokkoló megállapítás; folytatható a lezárás. A `## <status:nice_to_have>` és a `## <sec:inventory>` blokk tájékoztató — a javaslatokat eldöntheted, de nem blokkolnak.
 - **`1`** → **nincs státuszváltás.** A `## <status:must_fix>` tételek gépiesen kimutatott hibák (hiányzó `— plan [P-…]` hivatkozás, nem létező ID, marker, `⟂` szimmetria, elavult `<sec:plan_coverage>` tábla, task nélküli DoD-pont, task-határon átnyúló shell-változó, nem létező futtatott artefaktum).
   - a **`célfázis: 04`** tételeket **most javítsd**, majd futtasd újra a kaput;
   - a **`célfázis: 03` / `02`** tételeket a *Megállási szabályok* szerint jelezd a felhasználónak — a plan vagy a spec hiányát nem te javítod.
@@ -300,8 +312,11 @@ Ha a lista teljes, a minőségellenőrzés átment **és a mechanikus kapu `0`-t
 <!-- INCLUDE:lang/04-write-tasks.md#statusz-megerosites --> — Ne állítsd át a státuszt a megerősítés előtt. **A válasz végén helyezd el a `tasks.md` közvetlen, kattintható linkjét.**
 
 Ha a felhasználó megerősíti:
+- **A státuszírás előtt az *írási határ ellenőrzése* (lent, WB3) is `0`-t adott.**
 - Állítsd a `tasks.md` státuszát `<status:ready_for_implement>`-re.
 - **Azonnal commitolj** a lenti *Fázis-záró commit* szerint (`<FÁZIS-TAG>` = `04-tasks`). Megerősítés → státuszírás → commit: ez egyetlen lépéssor, ne szakítsd meg.
+
+<!-- INCLUDE:shared/write-boundary.md#wb-check -->
 
 <!-- INCLUDE:shared/phase-commit.md -->
 
@@ -311,7 +326,7 @@ A fenti blokkban a `<FÁZIS-TAG>` értéke ebben a fázisban: **`04-tasks`**, a 
 
 Ha a státusz `<status:ready_for_implement>`, **de a fázis-záró commit hiányzik** (VCS-es projekt, `git log -1 --oneline` nem a `cycle-NN: 04-tasks` commitot mutatja) — először commitolj, csak utána zárd le a fázist.
 
-Ha a státusz `<status:ready_for_implement>` (és a commit megvan), állj meg. Ne kezdj implementálni vagy analízist. Jelezd a felhasználónak a következő lépést és a fázis indító parancsát, például:
+Ha a státusz `<status:ready_for_implement>` (és a commit megvan), állj meg. _(Egy későbbi újrafuttatáskor, nyitott bemenet mellett, a *Ha a dokumentumod már kész: újranyitás nyitott bemenetnél* szakasz érvényes.)_ Ne kezdj implementálni vagy analízist. Jelezd a felhasználónak a következő lépést és a fázis indító parancsát, például:
 <!-- INCLUDE:lang/04-write-tasks.md#zaro-uzenet -->
 > **A válasz végén helyezd el a `tasks.md` közvetlen, kattintható linkjét.**
 

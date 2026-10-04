@@ -2,7 +2,7 @@
   KÖZÖS git-preflight leírás a BRANCH-NYITÓ fázisokhoz (00, 01) — BD13. Ez NEM
   önálló skill/agent, hanem egy megosztott szövegblokk, amelyet a telepítő
   (install-helper.py) build-time INLINE beágyaz a hivatkozó skill telepített
-  változatába (a `<!-- INCLUDE:shared/git-preflight.md -->` marker helyére).
+  változatába (a `INCLUDE:shared/git-preflight.md` marker helyére).
   Csak a 00 és a 01 hivatkozik rá (ők hoznak létre branch-et); a 02–09 fázisok
   NEM — nekik a saját, rövid munkafa-ellenőrzésük elég (a 02 ezen felül a 01-ben
   létrehozott branch meglétét ellenőrzi, a 09 a merge-nél vált branch-et).

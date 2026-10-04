@@ -2,7 +2,7 @@
   SHARED git preflight description for the BRANCH-OPENING phases (00, 01) — BD13. This is
   NOT a standalone skill/agent, but a shared text block that the installer
   (install-helper.py) embeds INLINE at build time into the installed version of the
-  referencing skill (in place of the `<!-- INCLUDE:shared/git-preflight.md -->` marker).
+  referencing skill (in place of the `INCLUDE:shared/git-preflight.md` marker).
   Only 00 and 01 reference it (they are the ones creating a branch); phases 02–09 do
   NOT — their own, short working-tree check is enough for them (02 additionally checks
   the existence of the branch created in 01, and 09 switches branches at the merge).

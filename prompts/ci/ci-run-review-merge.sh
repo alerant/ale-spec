@@ -1,61 +1,92 @@
 #!/usr/bin/env bash
-# ci-run-review-merge.sh — a PR körének EGYETLEN belépője (CE0–CE15, list15 3.1).
+# ci-run-review-merge.sh — a PR körének EGYETLEN belépője.
 #
 #   .ci/ci-run-review-merge.sh [--cycle <út>] [--dry-run] [--local]
 #
 #     exit 0 = zöld   (beolvasztva, VAGY minden gépi kapu zöld és emberi jóváhagyásra vár)
-#     exit 1 = bukás  (review-finding, bukott teszt, bukott kapu — bizonyíték a lemezen)
-#     exit 2 = emberi döntés kell (ütközés, terv-hiány, nyitott *-questions.md,
-#              hiányzó előfeltétel)
+#     exit 1 = bukás  (a validálás bukott: elfogyott a három javítási kísérlet, vagy a
+#                      forkos PR-en javítás nélkül bukott — bizonyíték a lemezen)
+#     exit 2 = emberi döntés kell (nem javítható eset: merge-ütközés, tábla- vagy
+#              környezet-hiba, szerződés-gyengítés, terv- vagy spec-hiba, nyitott
+#              *-questions.md, visszatérő hiba, másik ciklus bukása; a generált
+#              dokumentáció kapuja; hiányzó előfeltétel)
 #
 # A SZERZŐDÉS EGY MONDATBAN (CE-C): a PR-ből kiindulva végigviszi a ciklusvéget —
-# review, egyesítés, merge utáni tesztek, bizonyíték, pipa, beolvasztás —, és
-# bárhol hibázva ÉRTESÍT, NYOMOT HAGY, ÉS MEGÁLL.
+# a fő branch behozása, a validálás (ugyanaz a skill, mint a fejlesztő gépén, a
+# `test-report/pr-validate/` mappába, javító hurokkal), bizonyíték, pipa,
+# beolvasztás —, és bárhol megállva ÉRTESÍT, NYOMOT HAGY, ÉS MEGÁLL.
 #
 # A `ci-run-skill.sh` testvére: az EGY skillt futtat, ez a PR körét vezényli. Az
-# SDD a PR beolvasztásáig tart (L16-D3): ami utána jön — dev deploy, dev-teszt,
-# kiadás —, az a projekt CI/CD-jéé, a kereten kívül (L16-D2).
+# SDD a PR beolvasztásáig tart: ami utána jön — dev deploy, dev-teszt, kiadás —,
+# az a projekt CI/CD-jéé, a kereten kívül.
 #
-# ── A LÉPÉSEK ────────────────────────────────────────────────────────────────
-#   CE1  munkaterület — a pipeline checkoutjának ÁTVÉTELE (forrás-ág, teljes history)
-#   CE2  telepítés — A PIPELINE VÉGZI (L15-D16); itt csak ellenőrzés
-#   CE-PRE előfeltételek a DRÁGA lépés előtt: env varok (a NEVÜK, sosem az értékük),
-#        push-próba, értesítés-próba
-#   CE9  idempotencia: ha a pipa már kint van a head SHA-n → egyenesen a CE8-ra
-#   CE3  KÓDREVIEW — `ci-run-skill.sh as-review`, időkorláttal és ÍRÁS-HATÓKÖR
-#        kapuval (L15-D15, CE3-SCOPE)
-#   CE4  egyesítés: a fő branch behozása a ciklus ágába (`git merge origin/<base>`)
-#   CE4/b VERZIÓ-LÉPTETÉS — `version-bump.py` (L16-D7/D25): a `VERSION` + a projekt
-#        szinkron-parancsa, a VP2 ELŐTT, hogy a kör azt mérje, ami landol
-#   CE5  MERGE UTÁNI TESZTEK (L15-D20): gyors → Sonar → nehéz → riport-kapu
-#   CE6  bizonyíték: commit + push a forrás-ágra
-#   CE7  PIPA a friss head SHA-ra — `.ci/ci-status.sh success` (L15-D21)
-#   CE8  beolvaszthatóság + merge — a SZOLGÁLTATÓ mondja meg (L15-D3)
-#   CE-FAIL  bármely bukás: bizonyíték commit+push → piros pipa → értesítés → exit 1|2
+# ── A LÉPÉS-KÓDOK ────────────────────────────────────────────────────────────
+#   kód      lépés                                                 a `09b` lépése
+#   CE1      munkaterület — a pipeline checkoutjának átvétele      előkészítés
+#            (forrás-ág, teljes history)
+#   CE2      telepítés — A PIPELINE VÉGZI; itt csak ellenőrzés     előkészítés
+#   CE-PRE   előfeltételek a drága lépés előtt: env varok (a        előkészítés
+#            NEVÜK, sosem az értékük), push-próba, értesítés-próba,
+#            a statikus ellenőrzések listája
+#   CE9      idempotencia: ha a zöld pipa már kint van a head       előkészítés
+#            SHA-n → egyenesen a CE8-ra; a CI saját, már bukott
+#            commitjára nem indul újra
+#   CE4      a fő branch behozása a ciklus ágába (`git merge`, nem   1.
+#            rebase: a rebase force pusht kérne); ütközés → exit 2
+#   CE4/b    verzió-léptetés (`version-bump.py`), a validálás ELŐTT, 1.
+#            hogy a kör azt mérje, ami landol
+#   CE5      a validálás: a kihagyás döntése (`pr-round.py skip`),   2.
+#            különben `ci-run-skill.sh as-validate --folder
+#            pr-validate` (forkos PR-en `--no-fix`) időkorláttal, az
+#            írás-hatókör kapuval; javítás után a generált
+#            dokumentáció kapuja (`ds22-gate-check.py`)
+#   CE6      bizonyíték: commit + push a forrás-ágra `[skip ci]`-vel  2. (lezárás)
+#   CE7      zöld PIPA a friss head SHA-ra (`.ci/ci-status.sh`)     3.
+#   CE8      beolvaszthatóság + merge — a SZOLGÁLTATÓ mondja meg     3. + 4.
+#   CE-FAIL  bármely megállás: a léptetés visszaállítása →          4. (bukás)
+#            bizonyíték commit + push → piros pipa → PR-komment a
+#            folytatással → értesítés → exit 1|2
+#   CE-ID    a PR azonosítása: AS_PR_ID, különben a forrás- és a cél-ág párja
+#   CE11     a vállalt duplikáció: a lépések SORRENDJE a `09b-merge` skillben is
+#            le van írva (lent)
+#   CE13     a CI-belépők helye: a projekt gyökerének `.ci/` mappája
+#   CE14     titkok kizárólag env varból (lent)
 #
-# ── AMIT NEM CSINÁL (CE10) ───────────────────────────────────────────────────
-#   nem klónoz és nem telepít (L15-D16) · nem javít (az `auto-fix-loop` NOT YET
-#   IMPLEMENTED, L15-D12) · nem old fel merge-ütközést · nem dönt a branch policy
-#   helyett · nem nyit PR-t · nem telepít és nem tesztel a merge után (L16-D2).
+# A PR-komment és az értesítés: megálláskor mindig (a hibaleírás „hogyan folytasd"
+# részével, a kommentre és a leírásra mutatva), és zöld zárásnál is, ha a körben
+# javítás történt — hány javítási kísérlet, mit javított, módosított-e tesztet, hol
+# a bizonyíték. Javítás nélküli zöld futásról nem megy külön értesítés.
 #
-# 🔴 A VÁLLALT DUPLIKÁCIÓ (CE11): ez a script a `09c-merge` skill lépés-SORRENDJÉT
-# valósítja meg újra (az egyes lépések ugyanazokat a scripteket hívják). Ha a `09c`
-# prózája változik, ezt is módosítani kell, és fordítva. A CI-n az `as-merge`
-# skillt NEM hívjuk: a CE4–CE8 determinisztikus, ágens nem kell hozzá.
+# ── AMIT NEM CSINÁL ──────────────────────────────────────────────────────────
+#   nem klónoz és nem telepít · nem old fel merge-ütközést · nem dönt a branch
+#   policy helyett · nem nyit PR-t · nem telepít és nem tesztel a merge után ·
+#   a generált dokumentációt nem javítja (az ember vezérli, `08`) · forkból
+#   nyitott PR-en nem javít, nem push-ol és nem olvaszt be.
+#
+# 🔴 A VÁLLALT DUPLIKÁCIÓ (CE11): ez a script a `09b-merge` skill négy lépésének
+# SORRENDJÉT valósítja meg újra (a fő branch + léptetés · validálás · a
+# beolvaszthatóság · beolvasztás vagy bukás-ág). Az egyes lépések ugyanazokat a
+# scripteket és ugyanazt a validáló skillt hívják. Ha a `09b` lépései változnak,
+# ezt is módosítani kell, és fordítva. Az `as-merge` skillt a CI NEM hívja: a
+# keretezés determinisztikus, ágens csak a validáláshoz kell.
 #
 # ── KÖRNYEZETI VÁLTOZÓK ──────────────────────────────────────────────────────
 #   AS_BASE_REF · AS_HEAD_REF · AS_HEAD_SHA  a PR cél-ága, forrás-ága, forrás-commitja
 #   AS_PR_ID            a PR szolgáltató-oldali azonosítója (CE-ID) — Azure-on kötelező
+#   AS_PR_FROM_FORK     true | false — forkból nyitott-e a PR (alapból a futtató
+#                       környezetéből: GitHub esemény-fájl, Azure SYSTEM_PULLREQUEST_ISFORK)
 #   AS_PROVIDER         github | azure (alapból a futtató környezetéből)
 #   AS_SCRIPTS_DIR · AS_CONVENTIONS · AS_PYTHON   felülbírálások
-#   AS_SONAR_SCAN_CMD   a Sonar ELEMZÉS parancsa a CE5/b előtt — a pipeline adja
-#                       (scanner-kép, hálózat: a futtató dolga). Csak akkor kell, ha a
-#                       `conventions.md`-ben van Sonar-szekció.
-#   AS_REVIEW_TIMEOUT   a CE3 időkorlátja másodpercben (alap: 2700 = 45 perc, L15-D15)
+#   AS_VALIDATE_TIMEOUT a teljes validálás időkorlátja másodpercben (alap: 10800 = 3 óra).
+#                       Becslés: egy teljes kör ideje × 4 (az első kör + három javítási
+#                       kísérlet), plusz tartalék. A pipeline job-időkorlátja ennél nagyobb.
 #   AS_MERGE_WAIT       a CE8 türelmi ideje másodpercben (alap: 60)
-#   AS_CI_GIT_NAME · AS_CI_GIT_EMAIL   a CI commitjainak szerzője (L15-D8)
+#   AS_CI_GIT_NAME · AS_CI_GIT_EMAIL   a CI commitjainak szerzője
 #   titkok (CE14): GH_TOKEN / SYSTEM_ACCESSTOKEN · az ágens kulcsa ·
 #                  a `Notification secret (env var)` által megnevezett változó · SONAR_TOKEN
+#   A statikus ellenőrzések (a Sonar-elemzés indítása is) a `conventions.md`
+#   „Statikus és biztonsági ellenőrzések" listájából futnak, helyben és itt is —
+#   a pipeline csak a környezetet adja (futtatókép, hálózat, titkok).
 #
 # ── LOKÁLIS MÓD (`--local`) ──────────────────────────────────────────────────
 #   Ugyanaz a kör a fejlesztő gépéről, CI nélkül, a gép MEGLÉVŐ bejelentkezéseivel:
@@ -65,9 +96,9 @@
 #   · AS_HEAD_REF / AS_BASE_REF / AS_HEAD_SHA nélkül: az aktuális ág, az origin alapága
 #   · VÉDELEM: tiszta munkafa (követett fájlokban nincs módosítás), és a helyi ág
 #     nem jár az origin előtt — a kör azt értékelje, ami a PR-en van
-#   A kör egyébként AZONOS: review, push, pipa, BEOLVASZTÁS. Próbához: --local --dry-run.
+#   A kör egyébként AZONOS: validálás, push, pipa, BEOLVASZTÁS. Próbához: --local --dry-run.
 
-# 🔴 TITKOK KIZÁRÓLAG ENV VARBÓL (CE14 / L13-D11). Egyetlen hívás sem kap titkot
+# 🔴 TITKOK KIZÁRÓLAG ENV VARBÓL (CE14). Egyetlen hívás sem kap titkot
 # parancssori argumentumként, és a hibaüzenetek a változó NEVÉT írják ki, soha az
 # értékét — a job-log gyakran a szervezet bármely tagjának olvasható.
 
@@ -77,23 +108,28 @@ CI_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_ROOT="${AS_PROJECT_ROOT:-$(cd "${CI_DIR}/.." && pwd)}"
 CONVENTIONS="${AS_CONVENTIONS:-conventions.md}"
 PYTHON_BIN="${AS_PYTHON:-python3}"
-REVIEW_TIMEOUT="${AS_REVIEW_TIMEOUT:-2700}"
+VALIDATE_TIMEOUT="${AS_VALIDATE_TIMEOUT:-10800}"
 MERGE_WAIT="${AS_MERGE_WAIT:-60}"
 CI_GIT_NAME="${AS_CI_GIT_NAME:-alespec CI}"
 CI_GIT_EMAIL="${AS_CI_GIT_EMAIL:-alespec-ci@users.noreply.github.com}"
+FOLDER="pr-validate"
 
 DRY_RUN=0
 LOCAL=0
+FORK=0
 CYCLE=""
 HEAD_REF=""
 BASE=""
 PROVIDER=""
 START_SHA=""
-MERGED_NEW=0
+PRE_VALIDATE_SHA=""
 VERSION_PATHS=()   # a CE4/b által léptetett fájlok — a CE6 bizonyíték-commitjába mennek
-SONAR_ON=0
+FIX_PATHS=()       # a validálás javító körének (az írás-hatókör kapun átment) változásai
+SKIPPED=0
+FIXES=0
 SCRIPT_DIR=""
-PHASE="review"
+PHASE="pr-validate"
+SCRATCH=""
 
 log()  { printf '%s\n' "$*"; }
 warn() { printf '%s\n' "$*" >&2; }
@@ -104,8 +140,9 @@ usage() {
 Használat:
   .ci/ci-run-review-merge.sh [--cycle <út>] [--dry-run] [--local]
 
-  --cycle <út>   a ciklus mappája; alapból a PR diffjéből oldódik fel (L15-D1)
+  --cycle <út>   a ciklus mappája; alapból a PR diffjéből oldódik fel
   --dry-run      csak a CE1/CE2/CE-PRE ellenőrzések futnak, és kiírja a tervet
+                 (a kihagyás döntésével együtt)
   --local        a fejlesztő gépén, CI nélkül: a helyi `gh` és `claude` bejelentkezés
                  kiváltja a GH_TOKEN-t és az ágens kulcsát (a kör egyébként azonos)
 
@@ -113,7 +150,7 @@ Kilépő kód: 0 = zöld (beolvasztva vagy jóváhagyásra vár) · 1 = bukás �
 USAGE
 }
 
-# ── a `## Review and merge` szekció egy mezője (ANGOL literál, L13-D2) ────────
+# ── a `## Review and merge` szekció egy mezője (ANGOL literál) ───────────────
 # Ugyanaz a parszoló, mint a `ci-run-skill.sh`-ban: a két belépő ugyanazt a
 # szekciót olvassa, és a `.ci/` scriptjei nem osztoznak közös könyvtáron.
 rm_field() {
@@ -209,14 +246,33 @@ ci_git() {
 }
 
 # ── a bizonyíték commitolása + push-olása (CE6, a CE-FAIL 1. lépése is) ───────
-# CSAK a ciklus kör-termékei kerülnek a commitba — a CE3-SCOPE szerint a
-# munkafában lévő bármi más (egy ágens mellékes módosítása) NEM utazhat a PR-re.
-# A `[skip ci]` optimalizáció, nem teherhordó: a hurkot a CE9 töri meg.
+# A commitba a ciklus kör-termékei, a léptetés fájljai és a validálás javító
+# körének változásai kerülnek — ez utóbbiak csak az írás-hatókör kapu után
+# (CE5). A munkafában lévő bármi más (a CE2 telepítésének nyoma, egy ágens
+# mellékes módosítása) NEM utazhat a PR-re. A validáló skill saját lezáró
+# commitja már a HEAD-ben van. A `[skip ci]` optimalizáció, nem teherhordó: a
+# hurkot a CE9 töri meg.
+# A projekt nyelvén írt szöveg a `lang-keys.json`-ból (a commit-üzenetek és a pipa leírása
+# egy angol projekt repójába nem mehet magyarul). Hiányzó scripts-mappa vagy kulcs →
+# a második argumentum (az alapértelmezett szöveg).
+ui_text() {
+  local key="$1" dflt="$2"; shift 2
+  local out=""
+  if [ -n "${SCRIPT_DIR:-}" ] && [ -f "${SCRIPT_DIR}/lang_keys.py" ]; then
+    out="$("${PYTHON_BIN:-python3}" -c 'import sys
+sys.path.insert(0, sys.argv[1])
+import lang_keys as l
+d = dict(a.split("=", 1) for a in sys.argv[3:])
+print(l.ui(sys.argv[2]).format(**d))' "$SCRIPT_DIR" "$key" "$@" 2>/dev/null)" || out=""
+  fi
+  printf '%s' "${out:-$dflt}"
+}
+
 push_evidence() {
   local what="$1" paths=() p
   for p in "${CYCLE}/test-report" "${CYCLE}/cycle-status.md" \
-           "${CYCLE}/review-questions.md" "${CYCLE}/merge-questions.md" \
-           ${VERSION_PATHS[@]+"${VERSION_PATHS[@]}"}; do
+           "${CYCLE}"/*-questions.md \
+           ${VERSION_PATHS[@]+"${VERSION_PATHS[@]}"} ${FIX_PATHS[@]+"${FIX_PATHS[@]}"}; do
     if [ -e "$p" ] || git ls-files --error-unmatch "$p" >/dev/null 2>&1; then paths+=("$p"); fi
   done
   if [ "${#paths[@]}" -gt 0 ]; then
@@ -228,6 +284,11 @@ push_evidence() {
     log "  · bizonyíték-commit: $(git rev-parse --short HEAD) (${what})"
   else
     log '  · nincs új bizonyíték a commitoláshoz (CE9: átlép, nem hiba)'
+  fi
+  if [ "$FORK" -eq 1 ]; then
+    log '  · forkból nyitott PR: nincs push (a token csak olvas) — a bizonyítékot a pipeline'
+    log '    töltse fel artefaktumként'
+    return 0
   fi
   if [ "$(git rev-parse HEAD)" = "$(remote_head)" ]; then
     return 0
@@ -247,28 +308,99 @@ notify() {
 CI-futás: ${url}"
   "$PYTHON_BIN" "${SCRIPT_DIR}/notify.py" --conventions "$CONVENTIONS" --phase "$PHASE" \
     --cycle "$CYCLE" --status "$status" --body "$body" || \
-    warn '  ⚠ az értesítés NEM ment ki (lásd fent) — a bukás ettől még bukás.'
+    warn '  ⚠ az értesítés NEM ment ki (lásd fent) — a megállás ettől még megállás.'
+}
+
+# ── a PR azonosítása (CE-ID) ─────────────────────────────────────────────────
+# A base-ref átadásával — eltérő cél-ágakra ugyanarról a head-ágról két nyitott
+# PR is lehet, a base nélküli lekérdezés ott kétértelmű.
+resolve_pr() {
+  if [ -n "${AS_PR_ID:-}" ]; then printf '%s' "$AS_PR_ID"; return 0; fi
+  [ "$PROVIDER" = "github" ] || return 1
+  local pr
+  pr="$(gh pr list --head "$HEAD_REF" --base "$BASE" --state all --json number,state \
+         --jq 'sort_by(if .state=="OPEN" then 0 else 1 end) | .[0].number // empty' 2>/dev/null)" || pr=""
+  [ -n "$pr" ] || return 1
+  printf '%s' "$pr"
+}
+
+# ── a PR-komment: a kör összefoglalója, megálláskor a folytatás ───────────────
+# A szöveget a `pr-round.py comment` írja a projekt nyelvén: a javítási kísérletek
+# száma és a javított tételek, a módosított tesztfájlok, a bizonyíték mappái, és
+# megálláskor a hibaleírás „hogyan folytasd" része szó szerint. Kimenet: a
+# komment-fájl útvonala; a FIXES változó a javítási kísérletek száma.
+pr_comment() {
+  local body="${SCRATCH}/pr-comment.md" out cargs
+  cargs=(comment "$CYCLE" --folder "$FOLDER" --since "${PRE_VALIDATE_SHA:-}" --out "$body")
+  [ "$FORK" -eq 1 ] && cargs+=(--fork)
+  [ -z "$PRE_VALIDATE_SHA" ] && [ "$SKIPPED" -eq 0 ] && cargs+=(--no-rounds)
+  out="$("$PYTHON_BIN" "${SCRIPT_DIR}/pr-round.py" "${cargs[@]}" 2>&1)" || {
+    warn "  ⚠ a PR-komment szövege nem készült el: ${out}"; return 1; }
+  if [ "$FORK" -eq 1 ]; then
+    log '  · forkból nyitott PR: a PR-komment nem megy ki (a token csak olvas) — a szövege:'
+    sed 's/^/    | /' "$body"
+    return 0
+  fi
+  case "$PROVIDER" in
+    github)
+      local pr; pr="$(resolve_pr)" || { warn '  ⚠ a PR nem azonosítható — a komment nem ment ki'; return 1; }
+      if gh pr comment "$pr" --body-file "$body" >/dev/null 2>&1; then
+        log "  ✓ PR-komment a #${pr} PR-en"
+      else
+        warn "  ⚠ a PR-komment kiírása nem sikerült (#${pr}) — a szövege:"
+        sed 's/^/    | /' "$body" >&2
+      fi ;;
+    *)
+      log "  · ${PROVIDER}: a PR-komment még nem készült el ezen a szolgáltatón — a szövege:"
+      sed 's/^/    | /' "$body" ;;
+  esac
+}
+
+# ── a fork felismerése: forkból nyitott PR-en a javító hurok nem indul ──────
+detect_fork() {
+  case "$(printf '%s' "${AS_PR_FROM_FORK:-}" | tr '[:upper:]' '[:lower:]')" in
+    true|yes|1) FORK=1; return 0 ;;
+    false|no|0) FORK=0; return 0 ;;
+  esac
+  case "$(printf '%s' "${SYSTEM_PULLREQUEST_ISFORK:-}" | tr '[:upper:]' '[:lower:]')" in
+    true) FORK=1; return 0 ;;
+  esac
+  if [ -n "${GITHUB_EVENT_PATH:-}" ] && [ -f "${GITHUB_EVENT_PATH}" ]; then
+    local f
+    f="$("$PYTHON_BIN" - "$GITHUB_EVENT_PATH" <<'PY' 2>/dev/null
+import json, sys
+pr = json.load(open(sys.argv[1], encoding="utf-8")).get("pull_request") or {}
+head = (pr.get("head") or {}).get("repo") or {}
+base = (pr.get("base") or {}).get("repo") or {}
+print("1" if head.get("fork") or (head.get("full_name") and head.get("full_name") != base.get("full_name")) else "0")
+PY
+)" || f=0
+    [ "$f" = "1" ] && FORK=1
+  fi
+  return 0
 }
 
 # ── CE-FAIL — a közös bukás-ág ───────────────────────────────────────────────
-# Sorrend: 1. a bizonyíték commit+push (a bukott kör riportja a FONTOSABB, CS6)
-#          2. piros pipa a friss head SHA-ra   3. értesítés   4. exit 1|2
+# Sorrend: 1. a léptetés visszaállítása  2. a bizonyíték commit+push (a bukott
+# kör riportja a FONTOSABB)  3. piros pipa a friss head SHA-ra  4. PR-komment a
+# folytatással  5. értesítés (a leírás útvonalával)  6. exit 1|2
 ce_fail() {
   local code="$1" reason="$2"
+  trap - TERM INT
   step "CE-FAIL — ${reason}"
-  if [ "$DRY_RUN" -eq 1 ] || [ -z "$CYCLE" ]; then
+  if [ "$DRY_RUN" -eq 1 ] || [ -z "$CYCLE" ] || [ -z "$SCRIPT_DIR" ]; then
     warn "  ✗ ${reason} — exit ${code}"
     exit "$code"
   fi
-  # A bukott kör NEM viszi magával a léptetést (L16-D22): a ciklus ágán léptetett,
-  # de be nem olvasztott `VERSION` egy később előrelépő fő branch-csel ütközne.
+  # A bukott kör NEM viszi magával a léptetést: a ciklus ágán léptetett, de be
+  # nem olvasztott `VERSION` egy később előrelépő fő branch-csel ütközne.
   if [ "${#VERSION_PATHS[@]}" -gt 0 ]; then
     "$PYTHON_BIN" "${SCRIPT_DIR}/version-bump.py" "$CYCLE" --restore >/dev/null 2>&1 || true
     VERSION_PATHS=()
   fi
   "$PYTHON_BIN" "${SCRIPT_DIR}/cycle-status.py" "$CYCLE" --write >/dev/null 2>&1 || true
   local pushed=1
-  push_evidence "bukott kör (${PHASE})" || pushed=0
+  push_evidence "$(ui_text ci_ev_stopped "megállt kör (${PHASE})" "phase=${PHASE}")" || pushed=0
   local head; head="$(remote_head)"
   if [ "$pushed" -eq 0 ] && [ -n "$START_SHA" ] && [ "$head" != "$START_SHA" ]; then
     # Verseny: a fejlesztő közben push-olt. Az új commitra az ÚJ futás ad pipát —
@@ -276,22 +408,38 @@ ce_fail() {
     warn "  ⚠ a forrás-ág közben továbblépett (${head:0:12}) — a pipát az új futás teszi ki."
   else
     bash "${CI_DIR}/ci-status.sh" failure --sha "$head" \
-      --description "bukás (${PHASE}): ${reason:0:100}" || \
+      --description "$(ui_text ci_stopped_desc "megállt (${PHASE}): ${reason:0:100}" "phase=${PHASE}" "reason=${reason:0:100}")" || \
       warn '  ⚠ a piros pipa kiírása nem sikerült — a pipeline always() ága pótolja.'
   fi
-  notify fail "${reason}"
+  pr_comment || true
+  local desc; desc="$(newest_description)"
+  notify fail "${reason}${desc:+
+Hibaleírás: ${desc}}
+A PR-kommentben a folytatás pontos parancsa áll."
   warn "  ✗ exit ${code}"
   exit "$code"
 }
 
-# ── CE1 — a munkaterület átvétele (L15-D16) ──────────────────────────────────
+# A legújabb, nem lezárt hibaleírás a kör mappájában (üres, ha nincs).
+newest_description() {
+  "$PYTHON_BIN" "${SCRIPT_DIR}/pr-round.py" verdict "$CYCLE" --folder "$FOLDER" 2>/dev/null \
+    | sed -n 's/^description: //p' | head -1
+}
+
+# A job megszakítása (a pipeline időkorlátja, kézi leállítás): a bizonyíték az
+# eddigi körökkel együtt felkerül, a pipa piros.
+on_term() {
+  ce_fail 1 'a futás megszakadt (a job leállt vagy lejárt az időkorlátja) — az eddigi körök bizonyítéka felkerült'
+}
+
+# ── CE1 — a munkaterület átvétele ────────────────────────────────────────────
 ce1_workspace() {
   step 'CE1 — munkaterület (a pipeline checkoutjának átvétele)'
   if ! git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
     warn "HIBA: a(z) ${PROJECT_ROOT} nem git munkafa."; exit 2
   fi
   if [ "$(git rev-parse --is-shallow-repository 2>/dev/null)" = "true" ]; then
-    warn 'HIBA: a checkout SEKÉLY (shallow) — a ciklus-feloldás és a CE4 teljes historyt kér.'
+    warn 'HIBA: a checkout SEKÉLY (shallow) — a ciklus-feloldás, a CE4 és a kihagyás döntése teljes historyt kér.'
     warn '      GitHub: actions/checkout `fetch-depth: 0` · Azure: `fetchDepth: 0`'
     exit 2
   fi
@@ -363,15 +511,16 @@ ce2_install() {
     warn '      .agents/scripts, .codex/scripts, .github/scripts). Felülbírálás: AS_SCRIPTS_DIR'
     missing=1
   else
-    for f in run-tests.py sonar-gate.py report-gate-check.py validate-gate-check.py \
-             notify.py cycle-status.py lang_keys.py; do
+    for f in run-tests.py sonar-gate.py static-checks.py report-gate-check.py \
+             validate-gate-check.py write-scope-check.py failed-validation.py pr-round.py \
+             ds22-gate-check.py version-bump.py notify.py cycle-status.py lang_keys.py; do
       [ -f "${SCRIPT_DIR}/${f}" ] || { warn "HIBA: hiányzó script: ${SCRIPT_DIR}/${f}"; missing=1; }
     done
   fi
   if [ "$missing" -ne 0 ]; then
     warn '      A pipeline telepítse a keretet a hívás ELŐTT:'
     warn '        bash .alespec/install.sh --platform <p> ... --path . --force \'
-    warn '             --sdd-mode centralized --ci-agent <ágens>      (L15-D16)'
+    warn '             --sdd-mode centralized --ci-agent <ágens>'
     exit 2
   fi
   log "  ✓ .ci/ · ${CONVENTIONS} · scripts-mappa: ${SCRIPT_DIR#"${PROJECT_ROOT}"/}"
@@ -381,7 +530,7 @@ resolve_cycle() {
   step 'A ciklus'
   if [ -z "$CYCLE" ]; then
     CYCLE="$(AS_HEAD_REF="$HEAD_REF" bash "${CI_DIR}/ci-run-skill.sh" --resolve-cycle)" || exit 2
-    log "  ✓ a PR diffjéből feloldva (L15-D1): ${CYCLE}"
+    log "  ✓ a PR diffjéből feloldva: ${CYCLE}"
   else
     CYCLE="${CYCLE%/}"
     log "  · megadva: ${CYCLE}"
@@ -398,28 +547,26 @@ require_env() {
   log "  ✓ ${name} beállítva"
 }
 
-# ── CE-PRE — előfeltételek a DRÁGA lépés (az ágens-futás) ELŐTT (G7) ──────────
+# ── CE-PRE — előfeltételek a DRÁGA lépés (az ágens-futás) ELŐTT ──────────────
 ce_pre() {
   step 'CE-PRE — előfeltételek (a drága lépés előtt)'
   local bad=0 v
 
   # A mezők: ha egy kézzel szerkesztett conventions.md ellentmond a központosított
-  # útnak, azt itt kell megfogni, nem egy lefutott review után.
+  # útnak, azt itt kell megfogni, nem egy lefutott validálás után.
   v="$(rm_field "PR submission" | tr '[:upper:]' '[:lower:]')"
   if [ "$v" != "yes" ]; then
     warn "  ✗ a conventions.md \`PR submission\` mezője '${v:-üres}', nem \`yes\` — a PR-es kör nem ide való."
     bad=1
   fi
-  v="$(rm_field "Failure handling" | tr '[:upper:]' '[:lower:]')"
-  case "$v" in
-    *auto-fix-loop*)
-      # L15-D12: az érték LÁTSZIK, de választva HANGOSAN elszáll.
-      warn '  ✗ `Failure handling: auto-fix-loop` — NOT YET IMPLEMENTED (L15-D12).'
-      warn '    A CI-oldali javító hurok egy későbbi kör tárgya; válaszd a `notify` ágat.'
-      bad=1 ;;
-    notify|"") log "  ✓ Failure handling: ${v:-notify (alap)}" ;;
-    *) warn "  ✗ ismeretlen \`Failure handling\` érték: '${v}' (notify)"; bad=1 ;;
-  esac
+  if [ -n "$(rm_field "Failure handling")" ]; then
+    # A mező megszűnt: a PR körében mindig a validálás hurka fut, és az értesítés
+    # minden megálláskor megy. A régi érték nem állít meg — csak szól.
+    log '  ⚠ a `Failure handling` mező megszűnt (a PR körében mindig a javító hurok fut) — törölhető'
+  fi
+  if [ "$FORK" -eq 1 ]; then
+    log '  · forkból nyitott PR: a validálás javítás nélkül fut, push, komment és beolvasztás nincs'
+  fi
 
   if [ "$LOCAL" -eq 1 ]; then
     [ -z "${AS_PROVIDER:-}" ] && command -v gh >/dev/null 2>&1 && export AS_PROVIDER=github
@@ -445,7 +592,7 @@ ce_pre() {
         log '  ✓ GH_TOKEN beállítva'
       fi ;;
     azure)
-      warn '  ⚠ Azure DevOps: UNDER DEVELOPMENT (L15-D11) — a CE8 beolvasztás itt nem készült el.'
+      warn '  ⚠ Azure DevOps: UNDER DEVELOPMENT — a CE8 beolvasztás itt nem készült el.'
       require_env SYSTEM_ACCESSTOKEN 'CE6 push · CE7 PR Status' || bad=1
       require_env AS_PR_ID 'Azure-on KÖTELEZŐ: a PR Status API {id}-vel címez (CE-ID)' || bad=1 ;;
     *)
@@ -467,36 +614,45 @@ ce_pre() {
           warn '  ✗ lokális mód: a `claude` nincs bejelentkezve (claude auth status) — futtasd: claude auth login'; bad=1
         fi
       else
-        warn '  ✗ hiányzik az ANTHROPIC_API_KEY (vagy CLAUDE_CODE_OAUTH_TOKEN) — CE3 kódreview'
+        warn '  ✗ hiányzik az ANTHROPIC_API_KEY (vagy CLAUDE_CODE_OAUTH_TOKEN) — CE5 validálás'
         warn '    (a fejlesztő gépén a --local a helyi `claude` bejelentkezést fogadja el)'; bad=1
       fi ;;
-    cursor) require_env CURSOR_API_KEY 'CE3 kódreview (a cursor-agent enélkül is exit 0-val lép ki!)' || bad=1 ;;
+    cursor) require_env CURSOR_API_KEY 'CE5 validálás (a cursor-agent enélkül is exit 0-val lép ki!)' || bad=1 ;;
     copilot|command) log "  · CI-ágens: ${agent} — a hitelesítését a selftest nem látja (a projekt dolga)" ;;
     "") warn '  ✗ a .ci/ci-run-skill.sh nem ad bedrótozott ágenst (lásd: .ci/ci-run-skill.sh --selftest)'; bad=1 ;;
     *) log "  · CI-ágens: ${agent}" ;;
   esac
 
-  # Sonar (CE5/b): ha a projekt kéri, a kör NEM hagyhatja ki némán (L15-D10 elve).
-  SONAR_ON=0
-  if has_section "$(lang_sec cv_sonar)"; then
-    SONAR_ON=1
-    require_env AS_SONAR_SCAN_CMD 'a Sonar-elemzés parancsa a CE5/b-hez (a pipeline adja; a merge UTÁNI állapotot kell elemezni)' || bad=1
-    require_env SONAR_TOKEN 'a sonar-gate.py a Quality Gate-et az API-ból kérdezi' || bad=1
+  # A statikus és biztonsági ellenőrzések listája: a validálás helyben és itt is
+  # ebből futtat (a Sonar-elemzés indítását is) — a pipeline csak a környezetet adja.
+  if ! has_section "$(lang_sec cv_static_checks)"; then
+    warn "  ✗ a conventions.md-ben nincs „$(lang_sec cv_static_checks)” szekció — a validálás"
+    warn '    statikus lépése ebből futtat (az üres tábla is kimondott válasz; a `00` sablonja szerint)'
+    bad=1
   else
-    log '  · nincs Sonar-szekció a conventions.md-ben — a CE5/b kimarad'
+    log "  ✓ a statikus ellenőrzések listája: „$(lang_sec cv_static_checks)”"
+  fi
+  if [ -n "${AS_SONAR_SCAN_CMD:-}" ]; then
+    log '  ⚠ az AS_SONAR_SCAN_CMD megszűnt, és nem fut: a Sonar-elemzés parancsa a statikus'
+    log '    ellenőrzések listájába tartozik (a scanner a pipeline képéből is hívható onnan)'
+  fi
+  if has_section "$(lang_sec cv_sonar)"; then
+    require_env SONAR_TOKEN 'a sonar-gate.py a Quality Gate-et az API-ból kérdezi' || bad=1
   fi
 
   # Értesítés: ha épp ennek a titka hiányzik, nincs mivel szólni — ezért itt,
   # hangosan (a néma átlépés a legrosszabb: a fejlesztő azt hinné, értesülne).
   if ! "$PYTHON_BIN" "${SCRIPT_DIR}/notify.py" --conventions "$CONVENTIONS" --dry-run \
-        --phase review --cycle "$CYCLE" >/dev/null; then
+        --phase pr-validate --cycle "$CYCLE" >/dev/null; then
     warn '  ✗ az értesítés konfigurációja hibás (lásd fent) — CE-FAIL'; bad=1
   else
     log "  ✓ értesítés: $(rm_field "Notification channel" || true)"
   fi
 
-  # A push-jog — írás nélküli próba.
-  if git push --dry-run -q origin "HEAD:refs/heads/${HEAD_REF}" >/dev/null 2>&1; then
+  # A push-jog — írás nélküli próba. Forkos PR-en nincs push (a token csak olvas).
+  if [ "$FORK" -eq 1 ]; then
+    log '  · forkos PR: a push-próba kimarad'
+  elif git push --dry-run -q origin "HEAD:refs/heads/${HEAD_REF}" >/dev/null 2>&1; then
     log "  ✓ push-jog az origin/${HEAD_REF} ágra (dry-run)"
   else
     warn "  ✗ a push-próba az origin/${HEAD_REF} ágra bukott — GitHub: \`contents: write\` +"
@@ -522,14 +678,14 @@ ce9_state() {
   state="$(bash "${CI_DIR}/ci-status.sh" --query --sha "$head" 2>/dev/null)" || state="none"
   case "$state" in
     success)
-      log "  ✓ a zöld pipa már kint van a head SHA-n (${head:0:12}) — CE3–CE7 átugorva (CE9)" >&2
+      log "  ✓ a zöld pipa már kint van a head SHA-n (${head:0:12}) — CE4–CE7 átugorva (CE9)" >&2
       printf 'merge' ;;
     failure)
       author="$(git log -1 --format=%an "$head" 2>/dev/null || true)"
       if [ "$author" = "$CI_GIT_NAME" ]; then
         # A head a CI SAJÁT bizonyíték-commitja, és már bukottként értékelt:
         # nincs új kód, amit újra kellene mérni. Ez töri meg a push → újrafutás
-        # hurkot ott, ahol a push a validációt újraindítja (Azure, L15-D6).
+        # hurkot ott, ahol a push a validációt újraindítja (Azure).
         log "  ✗ a head (${head:0:12}) a CI bizonyíték-commitja, és már BUKOTT — új push kell (CE9)" >&2
         printf 'failed'
       else
@@ -539,77 +695,19 @@ ce9_state() {
   esac
 }
 
-# ── CE3 — KÓDREVIEW + írás-hatókör kapu (L15-D15 / L15-D22) ───────────────────
-ce3_review() {
-  PHASE="review"
-  step 'CE3 — kódreview (formális biztonsági kapu, L15-D22)'
-  local pre_head before after rc=0
-  pre_head="$(git rev-parse HEAD)"
-  before="$(git status --porcelain=v1 --untracked-files=all | cut -c4- | sort -u)"
-
-  if command -v timeout >/dev/null 2>&1; then
-    timeout "$REVIEW_TIMEOUT" bash "${CI_DIR}/ci-run-skill.sh" as-review "$CYCLE" || rc=$?
-  else
-    warn "  ⚠ a \`timeout\` parancs nem elérhető — a CE3 időkorlát nélkül fut (a pipeline timeoutja marad)"
-    bash "${CI_DIR}/ci-run-skill.sh" as-review "$CYCLE" || rc=$?
-  fi
-
-  # CE3-SCOPE — pillanatkép-összevetés, NEM abszolút allowlist: a CE2 telepítése
-  # maga is módosít fájlokat, tehát csak az ÚJONNAN megjelent útvonal számít —
-  # a munkafában ÉS az ágens esetleges saját commitjaiban.
-  after="$(git status --porcelain=v1 --untracked-files=all | cut -c4- | sort -u)"
-  local changed stray=""
-  changed="$( { comm -13 <(printf '%s\n' "$before") <(printf '%s\n' "$after");
-                git diff --name-only "$pre_head" HEAD 2>/dev/null; } | sed '/^$/d' | sort -u)"
-  local p
-  while IFS= read -r p; do
-    [ -n "$p" ] || continue
-    case "$p" in
-      "${CYCLE}/test-report/ci-code-review.md"|"${CYCLE}/cycle-status.md"|"${CYCLE}/review-questions.md") ;;
-      *) stray="${stray}${p}"$'\n' ;;
-    esac
-  done <<< "$changed"
-
-  if [ -n "$stray" ]; then
-    warn '  ✗ CE3-SCOPE: az ágens a megengedett halmazon KÍVÜL írt:'
-    printf '%s' "$stray" | sed 's/^/      /' >&2
-    # A kósza módosítás NEM utazhat a PR-re: az ágens saját commitjait visszavesszük
-    # (a munkafában maradnak, a job végén elvesznek), és csak a kör-termékek mennek.
-    git reset -q --soft "$pre_head" 2>/dev/null || true
-    git reset -q 2>/dev/null || true
-    {
-      printf '\n## CE3-SCOPE — írás a megengedett halmazon kívül (%s)\n\n' "$(date -u +%Y-%m-%dT%H:%MZ)"
-      printf 'A CI-ben futó review-ágens a `ci-code-review.md` · `cycle-status.md` · `review-questions.md`\n'
-      printf 'halmazon kívül is írt. A módosítások NEM kerültek a PR-re; a döntés emberi:\n\n'
-      printf '%s' "$stray" | sed 's/^/- [ ] `/; s/$/`/'
-    } >> "${CYCLE}/review-questions.md"
-    ce_fail 2 "CE3-SCOPE: az ágens a megengedett halmazon kívül írt ($(printf '%s' "$stray" | grep -c .) útvonal)"
-  fi
-
-  case "$rc" in
-    0) log '  ✓ a review kapui zöldek' ;;
-    1) ce_fail 1 'a kódreview bukott (nyitott Must Fix vagy befejezetlen review — ci-code-review.md)' ;;
-    124) ce_fail 1 "a kódreview túllépte az időkorlátot (${REVIEW_TIMEOUT}s, AS_REVIEW_TIMEOUT)" ;;
-    2) ce_fail 2 'a kódreview emberi döntést kér (review-questions.md) vagy hiányzó előfeltételt jelzett' ;;
-    *) ce_fail 2 "a kódreview váratlan kilépő kóddal állt meg (${rc})" ;;
-  esac
-}
-
 # ── CE4 — a fő branch behozása a ciklus ágába ────────────────────────────────
 ce4_merge_base() {
-  PHASE="post-merge"
+  PHASE="merge"
   step "CE4 — egyesítés: origin/${BASE} → ${HEAD_REF}"
   git fetch -q origin "$BASE" 2>/dev/null || ce_fail 2 "az origin/${BASE} nem hozható le"
   local behind; behind="$(git rev-list --count "HEAD..origin/${BASE}" 2>/dev/null || echo 0)"
   if [ "$behind" = "0" ]; then
-    MERGED_NEW=0
-    log "  · a fő branch már be van hozva (HEAD..origin/${BASE} üres) — üres menet (CE9)"
+    log "  · a fő branch már be van hozva (HEAD..origin/${BASE} üres)"
     return 0
   fi
   local out
   if out="$(ci_git merge -q --no-edit -m "$(cycle_prefix): ci — origin/${BASE} behozása (CE4)" \
        "origin/${BASE}" 2>&1)"; then
-    MERGED_NEW=1
     log "  ✓ ${behind} commit behozva az origin/${BASE}-ből → $(git rev-parse --short HEAD)"
     return 0
   fi
@@ -621,21 +719,19 @@ ce4_merge_base() {
     printf '%s\n' "$out" >&2
     ce_fail 2 "az origin/${BASE} behozása nem indult el (a munkafa módosított fájlja útban van — lásd fent)"
   fi
-  # A keret szabálya változatlan: ütközést NEM oldunk fel — kérdés + exit 2.
-  {
-    printf '\n## CE4 — merge-ütközés az origin/%s behozásakor (%s)\n\n' "$BASE" "$(date -u +%Y-%m-%dT%H:%MZ)"
-    printf 'A CI nem old fel ütközést (CE10). Hozd be a fő branch-et a saját gépeden, és push-olj:\n\n'
-    printf '%s\n' "$conflicts" | sed '/^$/d; s/^/- [ ] `/; s/$/`/'
-  } >> "${CYCLE}/merge-questions.md"
-  ce_fail 2 "merge-ütközés az origin/${BASE} behozásakor ($(printf '%s\n' "$conflicts" | grep -c .) fájl)"
+  # Ütközést a CI NEM old fel: hibaleírás a folytatással + exit 2 (nem javítható eset).
+  printf '%s\n' "$conflicts" | sed '/^$/d' > "${SCRATCH}/conflicts.txt"
+  "$PYTHON_BIN" "${SCRIPT_DIR}/pr-round.py" describe "$CYCLE" --kind merge-conflict \
+    --details-file "${SCRATCH}/conflicts.txt" --folder "$FOLDER" --base "$BASE" | sed 's/^/  /'
+  ce_fail 2 "merge-ütközés az origin/${BASE} behozásakor ($(grep -c . "${SCRATCH}/conflicts.txt") fájl)"
 }
 
-# ── CE4/b — VERZIÓ-LÉPTETÉS a VP2 ELŐTT (L16-D7, L16-D22, L16-D25) ─────────────
+# ── CE4/b — VERZIÓ-LÉPTETÉS a validálás ELŐTT ─────────────────────────────────
 # Egyetlen `version-bump.py` hívás: a FŐ BRANCH `VERSION`-jéből számol (az
 # újrafuttatás sosem léptet kétszer), lefuttatja a `Verzió-szinkron parancs`-ot,
-# és bukásnál maga állítja vissza a léptetést. A CE11 duplikáció így nem bővül.
+# és bukásnál maga állítja vissza a léptetést.
 ce4b_version_bump() {
-  PHASE="post-merge"
+  PHASE="merge"
   step 'CE4/b — verzió-léptetés (version-bump.py)'
   local out rc=0
   out="$("$PYTHON_BIN" "${SCRIPT_DIR}/version-bump.py" "$CYCLE" --base "origin/${BASE}" \
@@ -643,8 +739,8 @@ ce4b_version_bump() {
   printf '%s\n' "$out" | awk -F'\t' '$1 != "CHANGED"' | sed 's/^/  /'
   case "$rc" in
     0) ;;
-    1) ce_fail 1 'a Verzió-szinkron parancs bukott — a léptetés visszaállítva, a VP2 és a merge nem fut (L16-D22)' ;;
-    *) ce_fail 2 "a version-bump.py exit ${rc} — nincs VERSION a fő branch-en, vagy nem semver (L16-D24)" ;;
+    1) ce_fail 1 'a Verzió-szinkron parancs bukott — a léptetés visszaállítva, a validálás és a merge nem fut' ;;
+    *) ce_fail 2 "a version-bump.py exit ${rc} — nincs VERSION a fő branch-en, vagy nem semver" ;;
   esac
   VERSION_PATHS=()
   local p
@@ -653,164 +749,180 @@ ce4b_version_bump() {
   done < <(printf '%s\n' "$out" | awk -F'\t' '$1 == "CHANGED" { print $2 }')
 }
 
-# A `run-tests.py --dry-run` kimenetéből: `<kategória>\t<gyors|nehez>` soronként.
-split_categories() {
-  "$PYTHON_BIN" -c '
-import re, sys
-for line in sys.stdin:
-    m = re.match(r"^(.+?) \[([^\]]*)\] @ ", line)
-    if m:
-        t = m.group(2).strip().lower()
-        print(m.group(1) + "\t" + ("nehez" if t.startswith("neh") else "gyors"))
-'
+# ── a kihagyás döntése (CE5 eleje) ───────────────────────────────────────────
+# A `## Review and merge` `Skip PR validation if unchanged` mezője engedi; a
+# feltételt a `pr-round.py skip` méri: a helyi validálás zöld teljes körének
+# commitja (`validate/round-NN/results.json`) már tartalmazza a fő branch mostani
+# csúcsát, és azóta nincs kódváltozás (a `specs/` és a `docs-generated/` kivételével).
+# Kimenet (stdout): `skip` · `run`; a naplósorok a stderr-re mennek.
+skip_decision() {
+  local v
+  v="$(rm_field "Skip PR validation if unchanged" | tr '[:upper:]' '[:lower:]')"
+  if [ -z "$v" ]; then
+    v="$(rm_field "Skip post-merge tests if master unchanged" | tr '[:upper:]' '[:lower:]')"
+    [ -n "$v" ] && log "  ⚠ a régi \`Skip post-merge tests if master unchanged\` mező — az új neve: \`Skip PR validation if unchanged\`" >&2
+  fi
+  if [ "$v" != "yes" ]; then
+    log "  · Skip PR validation if unchanged: ${v:-no (alap)} — a validálás lefut" >&2
+    printf 'run'; return 0
+  fi
+  local out rc=0 wargs=()
+  [ "$DRY_RUN" -eq 1 ] || wargs=(--write)
+  out="$("$PYTHON_BIN" "${SCRIPT_DIR}/pr-round.py" skip "$CYCLE" --base "origin/${BASE}" \
+         ${wargs[@]+"${wargs[@]}"} 2>&1)" || rc=$?
+  printf '%s\n' "$out" | sed 's/^/  · /' >&2
+  case "$rc" in
+    0) printf 'skip' ;;
+    1) printf 'run' ;;
+    *) printf 'error' ;;
+  esac
 }
 
-# ── CE5 — MERGE UTÁNI TESZTEK: gyors → Sonar → nehéz → riport-kapu (L15-D20) ──
-ce5_post_merge() {
-  PHASE="post-merge"
-  step 'CE5 — merge utáni tesztek (VP2)'
-  local rd="${CYCLE}/test-report/post-merge"
-  local pm skip
-  pm="$(rm_field "Post-merge tests" | tr '[:upper:]' '[:lower:]')"
-  skip="$(rm_field "Skip post-merge tests if master unchanged" | tr '[:upper:]' '[:lower:]')"
-  if [ "$pm" = "no" ]; then
-    log '  · `Post-merge tests: no` — a VP2 kör ki van kapcsolva (kimondott döntés)'
-    return 0
-  fi
-  if [ "$pm" != "yes" ]; then
-    ce_fail 2 "a \`Post-merge tests\` mező értéke '${pm:-üres}' — yes | no kell (conventions.md)"
-  fi
-  if [ "$skip" = "yes" ] && [ "$MERGED_NEW" -eq 0 ]; then
-    mkdir -p "$rd"
-    printf 'VP2 kihagyva: a fő branch nem ment előre a ciklus ága óta (`git log HEAD..origin/%s` üres), `Skip post-merge tests if master unchanged: yes`. origin/%s = %s (%s)\n' \
-      "$BASE" "$BASE" "$(git rev-parse "origin/${BASE}")" "$(date -u +%Y-%m-%dT%H:%MZ)" > "${rd}/skipped.md"
-    log "  · VP2 kihagyva (RM11) — ${rd}/skipped.md"
-    return 0
-  fi
+# A munkafa változott fájljai tartalom-hash-sel: `<hash>\t<út>` soronként.
+dirty_snapshot() {
+  local p
+  git status --porcelain=v1 --untracked-files=all | cut -c4- | sed 's/^"\(.*\)"$/\1/' | sort -u \
+    | while IFS= read -r p; do
+        [ -n "$p" ] || continue
+        if [ -f "$p" ]; then printf '%s\t%s\n' "$(git hash-object -- "$p")" "$p"
+        else printf 'deleted\t%s\n' "$p"; fi
+      done
+}
 
-  # A tábla forrása: teljes flow-ban a plan gépi táblája, quick-flow ciklusban a
-  # `conventions.md` projekt-szintű táblája, a `spec-plan.md` kiválasztásával (QF23).
-  local src=()
-  if [ -f "${CYCLE}/plan.md" ]; then
-    src=("${CYCLE}/plan.md")
-  elif [ -f "${CYCLE}/spec-plan.md" ]; then
-    local cats
-    cats="$(sed -n 's/^.*\*\*Post-merge test categories:\*\*[[:space:]]*//p' "${CYCLE}/spec-plan.md" | head -1 | tr -d '`')"
-    case "$(printf '%s' "$cats" | tr '[:upper:]' '[:lower:]')" in
-      "")
-        ce_fail 2 'quick-flow ciklus: a spec-plan.md `**Post-merge test categories:**` mezője hiányzik (QF23)' ;;
-      nincs*|none*)
-        mkdir -p "$rd"
-        printf 'VP2 kihagyva: a spec-plan.md kimondta, hogy nincs merge utáni teszt — „%s" (%s)\n' \
-          "$cats" "$(date -u +%Y-%m-%dT%H:%MZ)" > "${rd}/skipped.md"
-        log "  · VP2 kihagyva (QF23: „${cats}\") — ${rd}/skipped.md"
-        return 0 ;;
-    esac
-    src=(--table-source conventions --conventions "$CONVENTIONS")
-    local c
-    for c in $(printf '%s' "$cats" | tr ',' ' '); do src+=(--only "$c"); done
-  else
-    ce_fail 2 "a ciklusban nincs plan.md és spec-plan.md sem — nincs mit futtatni"
-  fi
-
-  # A felosztás a futtató SAJÁT dry-run kimenetéből — így a „nincs mit futtatni"
-  # (PH1) és a tábla-hiba (exit 2/3/4) még a drága rész előtt kiderül.
-  local plan_out rc=0
-  plan_out="$("$PYTHON_BIN" "${SCRIPT_DIR}/run-tests.py" "${src[@]}" --round-dir "$rd" \
-               --phase post-merge --conventions "$CONVENTIONS" --dry-run 2>&1)" || rc=$?
-  if [ "$rc" -ne 0 ]; then
-    printf '%s\n' "$plan_out" >&2
-    ce_fail 2 "a gépi futtatási tábla hibás (run-tests.py --dry-run exit ${rc}) — a 03 hiánya, nem kód-bug"
-  fi
-  local split fast=() heavy=() cat typ
-  split="$(printf '%s\n' "$plan_out" | split_categories)"
-  if [ -z "$split" ]; then
-    printf '%s\n' "$plan_out"
-    {
-      printf '\n## CE5 — nincs `post-merge` kategória (%s)\n\n' "$(date -u +%Y-%m-%dT%H:%MZ)"
-      printf 'A `Post-merge tests: yes`, de a tábla egyetlen sora sem fut a `post-merge` fázisban.\n'
-      printf 'Ez terv-hiány, nem „nincs teendő" (PH1): mely kategóriák tartoznak a merge utáni körbe?\n'
-    } >> "${CYCLE}/merge-questions.md"
-    ce_fail 2 'terv-hiány: a gépi tábla egyetlen kategóriája sem fut a post-merge fázisban (PH1)'
-  fi
-  while IFS=$'\t' read -r cat typ; do
-    [ -n "$cat" ] || continue
-    if [ "$typ" = "nehez" ]; then heavy+=(--only "$cat"); else fast+=(--only "$cat"); fi
-  done <<< "$split"
-  # quick-flow: a `--only`-k a --table-source után jönnek; a plan-ágon a src egy elem
-  local base_src=("${src[@]}")
-  if [ "${#src[@]}" -gt 1 ]; then base_src=(--table-source conventions --conventions "$CONVENTIONS"); fi
-
-  local appended=0
-  run_pass() {
-    local label="$1"; shift
-    local extra=()
-    [ "$appended" -eq 1 ] && extra=(--append)
-    log "  · CE5 — ${label}"
-    local r=0
-    "$PYTHON_BIN" "${SCRIPT_DIR}/run-tests.py" "${base_src[@]}" "$@" --round-dir "$rd" \
-      --phase post-merge --conventions "$CONVENTIONS" ${extra[@]+"${extra[@]}"} || r=$?
-    appended=1
-    case "$r" in
-      0) ;;
-      1) ce_fail 1 "a merge utáni tesztek bukottak (${label}) — ${rd}/results.json" ;;
-      *) ce_fail 2 "a teszt-futtató exit ${r}-vel állt meg (${label}) — tábla-/környezet-hiba" ;;
-    esac
-  }
-
-  if [ "${#fast[@]}" -gt 0 ]; then run_pass 'gyors tesztek (CE5/a)' "${fast[@]}"; fi
-
-  if [ "$SONAR_ON" -eq 1 ]; then
-    log '  · CE5/b — Sonar-elemzés (AS_SONAR_SCAN_CMD), a merge UTÁNI állapoton'
-    local sr=0
-    bash -c "$AS_SONAR_SCAN_CMD" || sr=$?
-    [ "$sr" -eq 0 ] || ce_fail 1 "a Sonar-elemzés nem futott le (AS_SONAR_SCAN_CMD exit ${sr})"
-    mkdir -p "$rd"
-    "$PYTHON_BIN" "${SCRIPT_DIR}/sonar-gate.py" --conventions "$CONVENTIONS" \
-      --out "${rd}/sonar-report.md" || sr=$?
-    case "$sr" in
-      0) ;;
-      1) ce_fail 1 'Sonar Quality Gate FAIL — blokkoló finding (sonar-report.md)' ;;
-      3) ce_fail 1 'Sonar Quality Gate FAIL — küszöb (QG1, sonar-report.md)' ;;
-      *) ce_fail 2 "a sonar-gate.py használati hibával állt meg (exit ${sr})" ;;
-    esac
-  fi
-
-  if [ "${#heavy[@]}" -gt 0 ]; then run_pass 'nehéz tesztek (CE5/c)' "${heavy[@]}"; fi
-
-  log '  · CE5/d — riport-kapu'
-  local gr=0
-  "$PYTHON_BIN" "${SCRIPT_DIR}/report-gate-check.py" "$CONVENTIONS" "$CYCLE" \
-    --report-subdir test-report/post-merge || gr=$?
-  case "$gr" in
-    0) ;;
-    1) ce_fail 1 'a post-merge riport-kapu bukott (report-gate-check.py)' ;;
-    *) ce_fail 2 "a report-gate-check.py exit ${gr} — a conventions.md riport-táblája hiányos" ;;
+# ── CE5 — a validálás a PR körében ───────────────────────────────────────────
+ce5_validate() {
+  PHASE="pr-validate"
+  step 'CE5 — validálás (test-report/pr-validate/)'
+  case "$(skip_decision)" in
+    skip)
+      SKIPPED=1
+      log "  ✓ a validálás kihagyva — ${CYCLE}/test-report/${FOLDER}/skipped.md"
+      return 0 ;;
+    error) ce_fail 2 'a kihagyás feltétele nem mérhető (pr-round.py skip — lásd fent)' ;;
   esac
 
-  log '  ✓ a merge utáni kör zöld'
+  PRE_VALIDATE_SHA="$(git rev-parse HEAD)"
+  local before scope="${SCRATCH}/scope-before.json"
+  before="$(dirty_snapshot)"
+  "$PYTHON_BIN" "${SCRIPT_DIR}/write-scope-check.py" "$CYCLE" --snapshot "$scope" \
+    --conventions "$CONVENTIONS" >/dev/null 2>&1 || ce_fail 2 'az írás-hatókör pillanatképe nem készült el (write-scope-check.py)'
+
+  local sargs=(as-validate "$CYCLE" --folder "$FOLDER") rc=0
+  [ "$FORK" -eq 1 ] && sargs+=(--no-fix) && log '  · forkból nyitott PR: a validálás javítás nélkül fut (javíthat: nem)'
+  if command -v timeout >/dev/null 2>&1; then
+    timeout "$VALIDATE_TIMEOUT" bash "${CI_DIR}/ci-run-skill.sh" "${sargs[@]}" || rc=$?
+  else
+    warn "  ⚠ a \`timeout\` parancs nem elérhető — a validálás időkorlát nélkül fut (a pipeline timeoutja marad)"
+    bash "${CI_DIR}/ci-run-skill.sh" "${sargs[@]}" || rc=$?
+  fi
+
+  local verdict reason
+  verdict="$("$PYTHON_BIN" "${SCRIPT_DIR}/pr-round.py" verdict "$CYCLE" --folder "$FOLDER" 2>/dev/null)" || true
+  FIXES="$(printf '%s\n' "$verdict" | sed -n 's/^fixes: //p' | head -1)"; FIXES="${FIXES:-0}"
+  reason="$(printf '%s\n' "$verdict" | sed -n 's/^reason: //p' | head -1)"
+
+  if [ "$rc" -ne 0 ]; then
+    # Megállt vagy bukott validálás: a javítás NEM kerül a PR-re (nem vezetett zöld
+    # körhöz, és az írás-hatókörét sem mértük végig) — csak a kör bizonyítéka. A
+    # validálás saját commitjait visszavesszük; a CE-FAIL a test-report/ mappát commitolja.
+    git reset -q --soft "$PRE_VALIDATE_SHA" 2>/dev/null || true
+    git reset -q 2>/dev/null || true
+    case "$rc" in
+      1)   ce_fail 1 "a validálás bukott — ${reason:-lásd a hibaleírást}" ;;
+      124) ce_fail 1 "a validálás túllépte az időkorlátot (${VALIDATE_TIMEOUT}s, AS_VALIDATE_TIMEOUT)" ;;
+      2)   ce_fail 2 "a validálás emberi döntést kér — ${reason:-nem javítható eset, lásd a hibaleírást}" ;;
+      *)   ce_fail 2 "a validálás váratlan kilépő kóddal állt meg (${rc})" ;;
+    esac
+  fi
+
+  # Az írás-hatókör kapu a teljes validálásra: a javító kör a ciklus kódját és
+  # tesztjeit, a ciklus mappájában pedig csak a kör mappáját írhatja (meg a
+  # generált `cycle-status.md`-t). Ami ezen kívül változott, az nem utazik a PR-re.
+  # A CI saját írásai nem a javító kör sértései: a generált `cycle-status.md`, és a
+  # CE4/b léptetésének nyomai (`version-bump.json`, a léptetett fájlok) — ezeket a
+  # validálás lezáró commitja a ciklus mappájával együtt magával viheti.
+  local keep=(--keep "${CYCLE}/cycle-status.md" --keep "${CYCLE}/version-bump.json") vp
+  for vp in ${VERSION_PATHS[@]+"${VERSION_PATHS[@]}"}; do keep+=(--keep "$vp"); done
+  local sout src=0
+  sout="$("$PYTHON_BIN" "${SCRIPT_DIR}/write-scope-check.py" "$CYCLE" --compare "$scope" \
+           --round-dir "${CYCLE}/test-report/${FOLDER}" "${keep[@]}" \
+           --conventions "$CONVENTIONS" 2>&1)" || src=$?
+  if [ "$src" -ne 0 ]; then
+    printf '%s\n' "$sout" | sed 's/^/  /' >&2
+    git reset -q --soft "$PRE_VALIDATE_SHA" 2>/dev/null || true
+    git reset -q 2>/dev/null || true
+    if [ "$src" -eq 1 ]; then
+      printf '%s\n' "$sout" > "${SCRATCH}/scope.txt"
+      "$PYTHON_BIN" "${SCRIPT_DIR}/pr-round.py" describe "$CYCLE" --kind write-scope \
+        --details-file "${SCRATCH}/scope.txt" --folder "$FOLDER" | sed 's/^/  /'
+      ce_fail 2 'a validálás a megengedett írás-hatókörön kívül írt (write-scope-check.py: OUTSIDE) — a javítás nem került a PR-re'
+    fi
+    ce_fail 2 "az írás-hatókör kapu nem futott le (write-scope-check.py exit ${src})"
+  fi
+
+  # A javítás változásai (a kapu után): ami a pillanatkép óta új vagy más lett.
+  local after p
+  after="$(dirty_snapshot)"
+  FIX_PATHS=()
+  while IFS= read -r p; do
+    [ -n "$p" ] && FIX_PATHS+=("$p")
+  done < <(comm -13 <(printf '%s\n' "$before" | sort) <(printf '%s\n' "$after" | sort) | cut -f2- | sort -u)
+  log "  ✓ a validálás zöld teljes körrel zárult (javítási kísérlet: ${FIXES})"
+
+  ce5_docs_gate
 }
 
-# ── CE8 — beolvaszthatóság + merge: a SZOLGÁLTATÓ dönt (L15-D3) ───────────────
+# ── a generált dokumentáció kapuja a validálás után ──────────────────────────
+# Csak akkor fut, ha a körben javítás történt (a kód változott, a `docs-generated/`
+# elavulhatott), VAGY ha egy korábbi PR-kör ebből a kapuból született hibaleírása
+# még nincs lezárva (hogy a zöld futás lezárhassa). A CI ezt nem javítja: a
+# doc-sync ember-vezérelt — bukásnál hibaleírás a `08`-nak, exit 2.
+ce5_docs_gate() {
+  local open_desc=0
+  "$PYTHON_BIN" "${SCRIPT_DIR}/pr-round.py" open-ds22 "$CYCLE" --folder "$FOLDER" >/dev/null 2>&1 && open_desc=1
+  if [ "${FIXES:-0}" -eq 0 ] && [ "$open_desc" -eq 0 ]; then
+    return 0
+  fi
+  if [ ! -f "${CYCLE}/plan.md" ] || [ ! -d docs-generated ]; then
+    log '  · a generált dokumentáció kapuja kimarad (quick-flow ciklus, vagy nincs docs-generated/)'
+    return 0
+  fi
+  log "  · a generált dokumentáció kapuja (ds22-gate-check.py) — $([ "$open_desc" -eq 1 ] && printf 'nyitott hibaleírás lezárásához' || printf 'javítás történt')"
+  local out rc=0
+  out="$("$PYTHON_BIN" "${SCRIPT_DIR}/ds22-gate-check.py" docs-generated/ --marker "$(cycle_prefix)" \
+         --spec-file "${CYCLE}/spec.md" --plan-file "${CYCLE}/plan.md" 2>&1)" || rc=$?
+  if [ "$rc" -eq 0 ]; then
+    log '  ✓ a generált dokumentáció kapuja zöld'
+    if [ "$open_desc" -eq 1 ]; then
+      "$PYTHON_BIN" "${SCRIPT_DIR}/failed-validation.py" close "$CYCLE" --folder "$FOLDER" --ds22 \
+        --timestamp "$(date '+%Y-%m-%d %H:%M')" | sed 's/^/  /'
+    fi
+    return 0
+  fi
+  printf '%s\n' "$out" > "${SCRATCH}/ds22.txt"
+  "$PYTHON_BIN" "${SCRIPT_DIR}/pr-round.py" describe "$CYCLE" --kind ds22 \
+    --details-file "${SCRATCH}/ds22.txt" --folder "$FOLDER" | sed 's/^/  /'
+  ce_fail 2 'a generált dokumentáció kapuja bukott a javítás után — a doc-sync (08) kell'
+}
+
+# ── CE8 — beolvaszthatóság + merge: a SZOLGÁLTATÓ dönt ────────────────────────
 ce8_merge() {
   PHASE="merge"
   step 'CE8 — beolvaszthatóság + merge'
+  if [ "$FORK" -eq 1 ]; then
+    log '  · forkból nyitott PR: minden gépi kapu zöld — a beolvasztás a szolgáltatónál,'
+    log '    kézzel történik (a CI nem olvaszt be idegen ágat). exit 0'
+    exit 0
+  fi
   if [ "$PROVIDER" != "github" ]; then
-    log "  · ${PROVIDER}: a CE8 beolvasztás UNDER DEVELOPMENT (L15-D11) — a pipa kint van,"
+    log "  · ${PROVIDER}: a CE8 beolvasztás UNDER DEVELOPMENT — a pipa kint van,"
     log '    a PR beolvasztása kézi (vagy a szolgáltató saját policy-je szerint).'
     exit 2
   fi
-  local pr="${AS_PR_ID:-}"
-  if [ -z "$pr" ]; then
-    # CE-ID: a base-ref átadásával — eltérő cél-ágakra ugyanarról a head-ágról két
-    # nyitott PR is lehet, a base nélküli lekérdezés ott kétértelmű.
-    pr="$(gh pr list --head "$HEAD_REF" --base "$BASE" --state all --json number,state \
-           --jq 'sort_by(if .state=="OPEN" then 0 else 1 end) | .[0].number // empty' 2>/dev/null)" || pr=""
-    if [ -z "$pr" ]; then
-      warn "HIBA: nincs PR a(z) ${HEAD_REF} → ${BASE} irányra (AS_PR_ID sincs)."
-      exit 2
-    fi
-  fi
+  local pr
+  pr="$(resolve_pr)" || {
+    warn "HIBA: nincs PR a(z) ${HEAD_REF} → ${BASE} irányra (AS_PR_ID sincs)."
+    exit 2; }
 
   local mtype flag
   mtype="$(merge_type)"
@@ -876,6 +988,8 @@ main() {
 
   cd "$PROJECT_ROOT" || { warn "HIBA: a projekt gyökere nem elérhető: ${PROJECT_ROOT}"; exit 2; }
   log "ci-run-review-merge.sh — ${PROJECT_ROOT}$([ "$LOCAL" -eq 1 ] && printf ' (lokális mód)')"
+  SCRATCH="$(mktemp -d "${TMPDIR:-/tmp}/alespec-pr-round.XXXXXX")" || { warn 'HIBA: nincs ideiglenes mappa'; exit 2; }
+  trap 'rm -rf "$SCRATCH"' EXIT
 
   ce1_workspace
   ce2_install
@@ -887,16 +1001,23 @@ main() {
     BASE="${BASE:-main}"
   fi
   resolve_cycle
+  detect_fork
   ce_pre
 
   if [ "$DRY_RUN" -eq 1 ]; then
     step 'DRY-RUN — a terv'
-    log "  ciklus: ${CYCLE} · forrás-ág: ${HEAD_REF} · cél-ág: ${BASE} · szolgáltató: ${PROVIDER}"
-    log '  CE9 → CE3 as-review → CE4 merge origin/'"${BASE}"' → CE4/b verzió-léptetés → CE5 gyors → Sonar → nehéz → riport-kapu'
-    log '      → CE6 bizonyíték push → CE7 pipa → CE8 merge'
+    log "  ciklus: ${CYCLE} · forrás-ág: ${HEAD_REF} · cél-ág: ${BASE} · szolgáltató: ${PROVIDER}$([ "$FORK" -eq 1 ] && printf ' · forkos PR (javítás nélkül)')"
+    local plan_skill=as-validate
+    [ -f "${CYCLE}/plan.md" ] || plan_skill=as-validate-quick-flow
+    git fetch -q origin "$BASE" 2>/dev/null || true
+    log "  a kihagyás feltétele most: $(skip_decision)"
+    log "  CE9 → CE4 merge origin/${BASE} → CE4/b verzió-léptetés → CE5 ${plan_skill} (pr-validate/,"
+    log "      kihagyható, ha a helyi PASS ugyanerre a kódra szól) → CE6 bizonyíték push → CE7 pipa → CE8 merge"
     log '  ✓ minden előfeltétel megvan — exit 0'
     exit 0
   fi
+
+  trap on_term TERM INT
 
   step 'CE9 — idempotencia'
   case "$(ce9_state)" in
@@ -904,15 +1025,17 @@ main() {
     failed) exit 1 ;;
   esac
 
-  ce3_review
   ce4_merge_base
   ce4b_version_bump
-  ce5_post_merge
+  ce5_validate
 
-  PHASE="post-merge"
+  PHASE="merge"
   step 'CE6 — bizonyíték: commit + push'
   "$PYTHON_BIN" "${SCRIPT_DIR}/cycle-status.py" "$CYCLE" --write >/dev/null 2>&1 || true
-  if ! push_evidence 'review + merge utáni tesztek (zöld)'; then
+  local what; what="$(ui_text ci_ev_green 'validálás (zöld)')"
+  [ "$SKIPPED" -eq 1 ] && what="$(ui_text ci_ev_skipped 'validálás kihagyva (a helyi PASS ugyanerre a kódra szól)')"
+  [ "${FIXES:-0}" -gt 0 ] && what="$(ui_text ci_ev_green_fixes "validálás (zöld, ${FIXES} javítási kísérlettel)" "n=${FIXES}")"
+  if ! push_evidence "$what"; then
     local head; head="$(remote_head)"
     if [ "$head" != "$START_SHA" ]; then
       warn "  ⚠ a forrás-ág közben továbblépett (${head:0:12}) — az új commitra az új futás ad pipát. exit 1"
@@ -920,10 +1043,24 @@ main() {
     fi
     ce_fail 1 'a bizonyíték push-olása nem sikerült'
   fi
+  trap - TERM INT
+
+  # Javítás után a gazdának szólni kell akkor is, ha a kör zöld: a pipa egyedül
+  # nem mondja meg, hogy a CI kódot és esetleg tesztet változtatott.
+  if [ "${FIXES:-0}" -gt 0 ]; then
+    step 'PR-komment és értesítés — a körben javítás történt'
+    pr_comment || true
+    notify info "A PR körében a validálás ${FIXES} javítási kísérlettel zöldre zárult (szerző: $(git log -1 --format=%an "$PRE_VALIDATE_SHA" 2>/dev/null || printf '?')). A részletek a PR-kommentben; a bizonyíték: ${CYCLE}/test-report/${FOLDER}/."
+  fi
 
   step 'CE7 — pipa'
-  bash "${CI_DIR}/ci-status.sh" success --sha "$(git rev-parse HEAD)" || \
-    ce_fail 1 'a zöld pipa kiírása nem sikerült (ci-status.sh)'
+  if ! bash "${CI_DIR}/ci-status.sh" success --sha "$(git rev-parse HEAD)"; then
+    if [ "$FORK" -eq 1 ]; then
+      warn '  ⚠ forkos PR: a pipa nem írható ki (a token csak olvas) — a pipeline állapota mutatja az eredményt'
+    else
+      ce_fail 1 'a zöld pipa kiírása nem sikerült (ci-status.sh)'
+    fi
+  fi
 
   ce8_merge
 }

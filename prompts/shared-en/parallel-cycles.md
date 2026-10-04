@@ -2,7 +2,7 @@
   SHARED description of PARALLEL CYCLE WORK (the worktree window, PW1/PW2 — BD16).
   This is NOT a standalone skill/agent, but a shared text block that the installer
   (install-helper.py) embeds INLINE at build time into the installed version of the
-  referencing skill (in place of the `<!-- INCLUDE:shared/parallel-cycles.md -->` marker).
+  referencing skill (in place of the `INCLUDE:shared/parallel-cycles.md` marker).
   Referenced by: 01-add-cycles (the description of the window), 06-implement (the gate).
   It has no frontmatter: its content is copied in verbatim. Edit it here.
 -->
@@ -16,7 +16,7 @@ Two cycles **may proceed in parallel**, in separate `git worktree`s, in separate
 | `01` … `05` (cycle, spec, plan, tasks, analyze) | **Yes** | They only write the `specs/cycle-NN-<name>/` folder — there is no overlap with the files of the other branch, and there is no runtime resource involved (port, dev deploy, registry tag, shared DB/IdP). |
 | `06` … `09` (implementation, validation, doc-sync, merge) | **No** | `06` writes the source tree (a real merge conflict), `07` consumes shared runtime resources, `08` writes guaranteed conflicting files (`docs-generated/`, `specs/test-conventions.md`), `09` requires `main`. |
 
-**PW1 — the implementation lane is single-threaded.** **One** cycle at a time may be in the `06`–`09` stretch. The other cycles may get that far, but they wait their turn there. **The lane is occupied by ACTIVE work, not by an open cycle** (L16-D16): a **suspended** cycle — parked by `as-report-bug` because of a separate bugfix cycle — does not occupy it, because the four reasons of `PW1` (writing the source tree, a shared runtime resource, conflicting files, the need for `main`) are all about active work. The suspension is regular if (a) everything is committed onto the cycle branch (`PE1`), and (b) on returning `as-synchronize-cycle` **must** run — this is enforced by the `suspended.md` marker committed into the folder of the cycle (`context-check` stops while it stands). This is an extension of `PW2`: the re-analyze is needed because the plan was made on the **old** `main`.
+**PW1 — the implementation lane is single-threaded.** **One** cycle at a time may be in the `06`–`09` stretch. The other cycles may get that far, but they wait their turn there. **The lane is occupied by ACTIVE work, not by an open cycle**: a **suspended** cycle — parked by `as-report-bug` because of a separate bugfix cycle — does not occupy it, because the four reasons of `PW1` (writing the source tree, a shared runtime resource, conflicting files, the need for `main`) are all about active work. The suspension is regular if (a) everything is committed onto the cycle branch (`PE1`), and (b) on returning `as-synchronize-cycle` **must** run — this is enforced by the `suspended.md` marker committed into the folder of the cycle (`context-check` stops while it stands). This is an extension of `PW2`: the re-analyze is needed because the plan was made on the **old** `main`.
 
 **PW2 — crossing the boundary before `06` (a mandatory order).** The green result of `05` was produced on the **old** `main`: the plan and the tasks were designed for a code base that did not yet contain the changes of the other cycle. Therefore, before starting `06`:
 

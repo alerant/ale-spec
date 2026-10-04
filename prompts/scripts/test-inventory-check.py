@@ -8,7 +8,7 @@ futtatom". A `plan.md` `TS-NN` blokkjai és a `manual-test-plan.md` `TG-NN`
 csoportjai **per-ciklus** élnek. Következmény: nincs egyetlen hely, ahol egy friss
 kontextusú ágens vagy egy új kolléga végig tudja olvasni, MILYEN tesztek vannak
 és MIT bizonyítanak. A teszt-leltár ez a hely, és mivel egy leltár értéke a
-TELJESSÉGE, prompt-szintű ígéret helyett kemény kapu védi (D5).
+TELJESSÉGE, prompt-szintű ígéret helyett kemény kapu védi.
 
 A leltár hatóköre a `conventions.md` `## <Teszt-futtatás>` szekciójának
 `### Tesztfájl-helyek` tábláját követi — ez az EGYETLEN szabályozott kiskapu:
@@ -21,21 +21,21 @@ A hét check:
      összeszedett minden tesztfájlhoz tartozik legalább egy `TL-NNN` tétel, és
      minden nem-`retired` tétel `Futtató parancs`-a létező fájlra mutat.
   2. Hézagmentes, egyedi `TL-NNN` (LD5/2, a TS6 mintája) — a sorszám globális,
-     soha nem újrahasznosított és soha nem átírt (D4), tehát a hézag azt jelenti,
+     soha nem újrahasznosított és soha nem átírt, tehát a hézag azt jelenti,
      hogy egy tétel eltűnt a fájlból (`retired` jelölés helyett).
   3. Kötelező mezők (LD5/3, LD2) — a tétel adatlapja hiánytalan.
-  4. Kategória-érvényesség (LD5/4, D6) — a tétel kategória-szekciója a
+  4. Kategória-érvényesség (LD5/4) — a tétel kategória-szekciója a
      `conventions.md` kategória-szótárából van.
   5. Környezet-érték (LD5/5, EV8) — pontosan `local` vagy `remote`: ez a
      `test-runs/<kategória>/<időbélyeg>/<env>/` útvonal-szegmensre joinol, ezért
      NYELVFÜGGETLEN literál.
   6. Kétirányú `R-NN` join (LD5/6, LD6) — ha egy tétel receptre hivatkozik, a
      `test-conventions.md` recept-adatlapja visszahivatkozik a `TL-NNN`-re. Ez a
-     D3 átfedés mitigációja: a két artefaktum ugyanazt a tesztet EMLÍTHETI, de
+     a mező-szintű tulajdon mitigációja: a két artefaktum ugyanazt a tesztet EMLÍTHETI, de
      egyetlen mezőt sem duplikál, és a hivatkozás mindkét irányban látszik.
   7. Elavult cél-host (LD5/7, LD7) — **WARN**, nem bukás: a tétel parancsában
      olyan host áll, amit a projekt a `conventions.md`-ben már nem deklarál. Ez a
-     D2 (konkrét parancs a katalógusban) mitigációja — egy port- vagy host-váltás
+     a konkrét parancs a katalógusban vállalt kockázatának mitigációja — egy port- vagy host-váltás
      különben CSENDBEN hagy elavultat.
 
 FAIL (blokkoló) vs WARN (informatív): a script csak ott ad FAIL-t, ahol a jel
@@ -412,7 +412,7 @@ def main():
         overall_pass = False
         print(f"- **FAIL** — a `{conv_path}` `## {sec('cv_test_execution')}` szekciójában "
               f"nincs `Glob` fejlécű tesztfájl-hely tábla (KT1). Ez a felderítés EGYETLEN "
-              f"bemenete, és a leltár hatókörének egyetlen szabályozott szűkítője (D5) — "
+              f"bemenete, és a leltár hatókörének egyetlen szabályozott szűkítője — "
               f"pótold a `00` fázis szekciójában.")
     else:
         found = discover(globs, project_root)
@@ -431,13 +431,13 @@ def main():
             overall_pass = False
             print(f"- **FAIL** `{path}` — felderített tesztfájl, amelyhez NINCS `TL-NNN` "
                   f"tétel. A leltár értéke a teljessége: ami nincs benne, arról a következő "
-                  f"ciklus nem tudja, hogy létezik, és újra megírja (D5).")
+                  f"ciklus nem tudja, hogy létezik, és újra megírja.")
         for tl, line, cands in broken:
             overall_pass = False
             hint = (" · a parancsban talált jelöltek: " + ", ".join(f"`{c}`" for c in cands)) if cands else ""
             print(f"- **FAIL** `{tl}` (sor {line}) — a `{fld('f_run_command')}` egyetlen "
                   f"LÉTEZŐ fájlra sem mutat{hint}. Ha a tesztet a ciklus kivezette, a tétel "
-                  f"`{st('retired')}` jelölést kap (és a fájlban MARAD — audit-nyom, D4); "
+                  f"`{st('retired')}` jelölést kap (és a fájlban MARAD — audit-nyom); "
                   f"ha átnevezték/áthelyezték, a parancsot kell javítani, a `TL` sorszámot NEM.")
         for cat, patterns in sorted(globs.items()):
             print(f"- `{cat}`: {len(found.get(cat, ()))} felderített fájl "
@@ -453,14 +453,14 @@ def main():
         overall_pass = False
         print(f"- **FAIL** `TL-{n:03d}` — többször szerepel. A sorszám PROJEKT-szintű és "
               f"egyedi: a `test-runs/<kategória>/<időbélyeg>/<env>/TL-NNN/` eredmény-mappa "
-              f"és a `TG-NN` / `R-NN` hivatkozások szó szerinti egyezésre joinolnak (D4).")
+              f"és a `TG-NN` / `R-NN` hivatkozások szó szerinti egyezésre joinolnak.")
     if numbers:
         gaps = sorted(set(range(1, max(numbers) + 1)) - set(numbers))
         for n in gaps:
             overall_pass = False
             print(f"- **FAIL** `TL-{n:03d}` — hiányzik (hézag a sorszámozásban). A `TL-NNN` "
                   f"soha nem újrahasznosított és soha nem törölt: a kivezetett teszt tétele "
-                  f"`{st('retired')}` jelölést kap, de a fájlban MARAD (D4). A hézag azt "
+                  f"`{st('retired')}` jelölést kap, de a fájlban MARAD. A hézag azt "
                   f"jelenti, hogy egy tétel eltűnt — pótold, vagy jelöld `{st('retired')}`-nek.")
         if not dupes and not gaps:
             print(f"- PASS — TL-001 … TL-{max(numbers):03d}, hézag és duplikátum nélkül "
@@ -491,7 +491,7 @@ def main():
     print()
 
     # ── 4. Kategória-érvényesség ─────────────────────────────────────────────
-    print("### 4. Kategória-érvényesség (LD5/4, D6)")
+    print("### 4. Kategória-érvényesség (LD5/4)")
     if categories is None:
         warn_count += 1
         print(f"- WARN — a `{conv_path}` nem tartalmaz `{fld('f_test_categories')}` mezőt "
@@ -564,7 +564,7 @@ def main():
                           f"de a `{r}` adatlapja NEM hivatkozik vissza a `{it['id']}`-re. A "
                           f"join mindkét irányban kötelező (LD6): ez az a mitigáció, ami az "
                           f"átfedést LÁTHATÓVÁ teszi a `test-conventions.md` TC10/b "
-                          f"blokkjával — mező-szintű tulajdon, de kétirányú hivatkozás (D3).")
+                          f"blokkjával — mező-szintű tulajdon, de kétirányú hivatkozás.")
         joined = sum(1 for i in items
                      if not i["retired"] and RECIPE_REF_RE.findall(i["fields"].get(fld("f_recipe"), "") or ""))
         if not bad_join:
@@ -584,7 +584,7 @@ def main():
     for tl, line, host in stale:
         warn_count += 1
         print(f"- WARN `{tl}` (sor {line}) — a parancs a `{host}` hostra hív, amit a "
-              f"`{conv_path}` már nem deklarál. A D2 vállalt kockázata ez: konkrét parancs a "
+              f"`{conv_path}` már nem deklarál. Ez a vállalt kockázat: konkrét parancs a "
               f"katalógusban azt jelenti, hogy egy port- vagy host-váltás CSENDBEN hagy "
               f"elavultat. Vedd fel kérdésként a `doc-sync-questions.md`-be, és "
               f"vagy a tételt javítsd, vagy a `conventions.md` környezet-deklarációját.")

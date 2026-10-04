@@ -1,9 +1,9 @@
 ---
 name: as-report-bug
-description: "alespec - helper command. Recording and routing a BUG that arrives out of turn, at any time (L16-D10). It collects the bug material (expected and observed behavior, reproduction steps, the affected release, a reproducing test), asks about the missing data one at a time, and recommends based on the phase of the running cycle: the fix should be part of the running cycle (a 'bugfix-XX/' subfolder), or a separate bugfix cycle ('cycle-NN_bugfix-for-MM_<slug>'), for which it suspends the running cycle. It writes no code, runs no phase, changes no status."
+description: "alespec - helper command. Recording and routing a BUG that arrives out of turn, at any time. It collects the bug material (expected and observed behavior, reproduction steps, the affected release, a reproducing test), asks about the missing data one at a time, and recommends based on the phase of the running cycle: the fix should be part of the running cycle (a 'bugfix-XX/' subfolder), or a separate bugfix cycle ('cycle-NN_bugfix-for-MM_<slug>'), for which it suspends the running cycle. It writes no code, runs no phase, changes no status."
 output:
   - "specs/cycle-NN-<name>/bugfix-XX/bug-report.md — the bug report (branch 1: part of the running cycle)"
-  - "specs/cycle-NN-<name>/suspended.md — the suspension marker (branch 2, L16-D31)"
+  - "specs/cycle-NN-<name>/suspended.md — the suspension marker (branch 2)"
   - "specs/cycle-KK_bugfix-for-MM_<slug>/bugfix-01/bug-report.md + a new branch + a roadmap entry (branch 2)"
 next: as-synchronize-cycle
 scripts:
@@ -12,7 +12,7 @@ scripts:
 # Report bug — recording and routing a bug that arrives out of turn
 <!-- INCLUDE:lang/output-language.md#output-language -->
 
-This is **not a phase** but a helper command (L16-D10), on the pattern of `as-brainstorm`: it can be called at any time, it **writes no code, runs no phase, and changes the status of no artifact**. It has two jobs: it **collects** — today the bug material lives in the conversation, and `/clear` eats it (principle 13) —, and it **routes** — it recommends, the decision is the user's.
+This is **not a phase** but a helper command, on the pattern of `as-brainstorm`: it can be called at any time, it **writes no code, runs no phase, and changes the status of no artifact**. It has two jobs: it **collects** — today the bug material lives in the conversation, and `/clear` eats it (principle 13) —, and it **routes** — it recommends, the decision is the user's.
 
 > **Context check: there is NONE here.** A bug can come at any time, in the middle of a long session too — do not ask for a `/clear`.
 
@@ -31,11 +31,13 @@ This is **not a phase** but a helper command (L16-D10), on the pattern of `as-br
 
 <!-- INCLUDE:shared/path-format.md -->
 
+> **In this skill the gate above is a check only where design documents exist:** run it on the cycle folder if it already holds `spec.md` / `spec-plan.md` / `plan.md` / `tasks.md`; a freshly created bugfix cycle folder holds none, and there the gate stops with `exit 2` ("no design document") — that is **not** an error. The paths inside `bug-report.md` follow the same rule.
+
 ---
 
 ## 1. The input and the running cycle
 
-The input is free text, a Jira ticket, a log excerpt, a screenshot — plus, optionally, the affected release (`found-in: 0.30.0`). **The field is called `found-in`, not `from`:** with roll-forward (L16-D8) the fix does not ship from the old release, it goes into `main` — the release is the **origin**, not the branch base.
+The input is free text, a Jira ticket, a log excerpt, a screenshot — plus, optionally, the affected release (`found-in: 0.30.0`). **The field is called `found-in`, not `from`:** with roll-forward the fix does not ship from the old release, it goes into `main` — the release is the **origin**, not the branch base.
 
 **The running cycle:** the cycle of the current branch (`git branch --show-current` → `cycle-NN…`); if it is not unambiguous, ask. Read its phase from the evidence, do not guess it:
 
@@ -61,12 +63,13 @@ Put the logs and the screenshots as files into the folder of the bug report, and
 
 ---
 
-## 3. Routing (L16-D10) — you recommend, the user decides
+## 3. Routing — you recommend, the user decides
 
 | Where the running cycle stands | The RECOMMENDATION |
 |---|---|
 | in planning (`02` / `03a` / `03b` / `04`) | **Branch 1** — the fix should be part of the running cycle: the spec and the plan plan it in as usual |
-| past planning (`05`–`09`) | **Branch 2** — a separate bugfix cycle that lands on the main branch **before** the running cycle |
+| a quick-flow cycle in its first two phases (`spec-plan.md`, `tasks.md`) | **Branch 1** — the report lands in `bugfix-01/` of the quick-flow cycle folder; `/as-quick-flow` reads it as input |
+| past planning (`05`–`08` — in a quick-flow cycle: the implementation and the validation — and the cycle end: without a PR `09`, with a PR `09a`–`09b`) | **Branch 2** — a separate bugfix cycle that lands on the main branch **before** the running cycle |
 
 <!-- INCLUDE:lang/report-bug.md#iranyitas-kerdes -->
 
@@ -88,15 +91,15 @@ The user **may choose either**. For branch 2 also ask whether the full flow or `
    git add specs/cycle-NN-<cycle-name>/bugfix-XX/
    git commit -m "cycle-NN: report-bug XX"
    ```
-4. **Who incorporates it:** in planning the next phase reads it **as input** (`02` and `03a`), and on incorporating it writes the status as `<status:bugfix_incorporated> (cycle-NN, <phase>)`. If the cycle is already past planning (the user overrode the recommendation), the cycle has to be **walked again** from the phase that reads the bug report — this is led by branch B of `as-synchronize-cycle`.
+4. **Who incorporates it:** the bug report is read **as input** by `02` (if it only touches the realization, by `03a`), and on incorporating it writes the status as `<status:bugfix_incorporated> (cycle-NN, <phase>)`. If the reading phase has not closed its document yet, this happens in the normal course. If it has already closed it — or the cycle is even past planning (the user overrode the recommendation) —, the cycle has to be **walked again** from the phase that reads the bug report: a phase whose document is done reopens its own because of the bug report. The order is told by branch B of `as-synchronize-cycle`.
 
 <!-- INCLUDE:lang/report-bug.md#zaro-uzenet-futo -->
 
 ---
 
-## 5. Branch 2 — a separate bugfix cycle (L16-D11, L16-D16, L16-D31)
+## 5. Branch 2 — a separate bugfix cycle
 
-**The running cycle does not continue in parallel, it is SUSPENDED** (L16-D16): there is still one cycle working at a time, so `PW1` is not violated. The suspension is regular if everything is committed and `as-synchronize-cycle` runs on returning — this is enforced by the marker.
+**The running cycle does not continue in parallel, it is SUSPENDED**: there is still one cycle working at a time, so `PW1` is not violated. The suspension is regular if everything is committed and `as-synchronize-cycle` runs on returning — this is enforced by the marker.
 
 1. **Everything committed onto the branch of the running cycle (`PE1`).** `git status --short` — with uncommitted work ask whether you may commit it (`cycle-NN: <phase tag> — before suspension`). **Do not switch branches** with uncommitted work.
 2. **The suspension marker** — into the folder of the running cycle, committed:
@@ -112,12 +115,12 @@ The user **may choose either**. For branch 2 also ask whether the full flow or `
 
    While `suspended.md` stands in the folder, the phase skills **stop** (the shared rule of `context-check`), and `cycle-status` shows "suspended".
 3. **The fresh main branch:** `git switch main` + `git pull --ff-only` (without a remote the `pull` is skipped; `main` is replaced by the `<field:f_main_branch>` field of `conventions.md`).
-4. **The name** — a fresh cycle number with the **BQ2** formula of `01-add-cycles` (`KK`), and the descriptive tag pointing at the **affected** cycle (`MM`) (L16-D11):
+4. **The name** — a fresh cycle number with the **BQ2** formula of `01-add-cycles` (`KK`), and the descriptive tag pointing at the **affected** cycle (`MM`):
    - full flow: `cycle-KK_bugfix-for-MM_<slug>`;
-   - quick-flow: `cycle-KK_quick-flow_bugfix-for-MM_<slug>` — **the flow tag first, then the bugfix tag** (L16-D28).
+   - quick-flow: `cycle-KK_quick-flow_bugfix-for-MM_<slug>` — **the flow tag first, then the bugfix tag**.
 
    The branch follows the `<field:f_branch_naming>` of `conventions.md` (by default `feature/` + the name). The `bugfix-for-MM` tag turns into the `PATCH` step at the merge (`version-bump.py`), and the "logically precedes" information is not carried by the number but by the fact that it **lands first** on the main branch.
-5. **The new cycle:** `git switch -c feature/<name>`, the folder `specs/<name>/`, in it `bugfix-01/bug-report.md` from the template above — in the **Suspended cycle** field the running cycle, its branch and the phase where it stood (this is how the cycle end knows where to switch back to).
+5. **The new cycle:** `git switch -c <the branch name per point 4>`, the folder `specs/<name>/`, in it `bugfix-01/bug-report.md` from the template above — in the **Suspended cycle** field the running cycle, its branch and the phase where it stood (this is how the cycle end knows where to switch back to).
 6. **The roadmap entry** (if `specs/roadmap.md` exists) — for the full flow the cycle block of `01`, for quick-flow the roadmap row of quick-flow:
 
    ```md

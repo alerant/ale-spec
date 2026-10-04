@@ -9,22 +9,30 @@
 -->
 
 <!-- ANCHOR:RV1-code-review-formatum -->
-# Cycle NN: <title> — Code review
+# Code review — cycle-NN-<cycle-name>, round N
 
-**Status:** In progress | Done
+**Review state:** in progress | finished
+**Round:** N — full round | quick round
+**What it reviewed:** the complete diff (`<target>...HEAD`) | the open items of the previous round (`round-NN/code-review.md`) and the diff of the fix
 
 ## Summary
 
-_One or two sentences: is it mergeable, or what is blocking. For a partial review, state here what you did not look at._
+_Two or three sentences without codes: what the change does, whether it is in order, and if not, what the most important problem is. For a partial review, state here what you did not look at._
 
-## Critical fixes (Must Fix)
+## Items of the previous round
 
-- [ ] **MF-01** — <file>:<line> — <short description of the problem>
-- [ ] **MF-02** — <file>:<line> — <short description of the problem>
+_(only in a quick round)_
+- **MF-01** — closed: <what changed that made the problem go away>
+- **MF-02** — still open: <why it did not go away> — the item also appears in the `Must fix` section, with the same identifier
 
-## Suggested improvements (Suggestions)
+## Must fix
 
-- **S-01** — <file>:<line> — <short description of the suggestion>
+- **MF-01** — `<file>:<line>` — <what is wrong, in an understandable sentence, and why it prevents correct operation>
 
-<!-- ANCHOR:RV1-lezaras-jeloles -->
-`- [x] **MF-01** — …  ✅ fixed`
+## Suggested
+
+- **SG-01** — `<file>:<line>` — <the suggested fix and its reason>
+
+## Nice to have
+
+- **NH-01** — `<file>:<line>` — <the refinement>

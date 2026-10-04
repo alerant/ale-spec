@@ -12,10 +12,14 @@ Hol keresi (TR5): a riportok KÖRÖNKÉNTI almappákban élnek, hogy egy önjav�
 hurok minden körének megmaradjon a saját bizonyítéka:
 
   specs/cycle-NN-<name>/test-report/
-  ├── validation-report.md            (a 07 naplója — nem a kapu dolga)
   ├── implement/check-log.md          (a 06 [CHECK]-naplója — nem a kapu dolga)
-  ├── validate/round-01/ round-02/    (a 07 validálási körei)
-  ├── post-merge/                     (a VP2 kör — merge előtti, master-egyesített)
+  ├── validate/round-01/ round-02/    (a 07 validálási körei; mellettük a riport,
+  │                                    a számláló és a hibaleírások — nem a kapu dolga)
+  ├── pr-validate/round-01/ …         (ugyanez a PR körében — a `validate` fázis
+  │                                    riport-kötelezettségével)
+  ├── dev-test/                       (a PR nélküli ciklusvég dev-tesztje a deploy után:
+  │                                    results.json, a tesztriportok, a deploy naplója)
+  ├── post-merge/                     (régi ciklusok merge előtti köre — legacy)
 
 A vizsgált mappát a hívó adja meg a `--report-subdir` kapcsolóval, pl.
 `--report-subdir test-report/validate/round-02`. Az alapérték (`test-report`)
@@ -63,9 +67,10 @@ projekt a migráció előtt sem kap hamis bukást.
 
 RIPORT-FÁZISOK (TR6) — a `**Riport-fázisok:**` mező sorolja fel, MELY fázisok
 kötelesek a teljes artefaktum-készletet előállítani. Elfogadott értékek:
-`implement` (a 06-implement záró állapota), `validate` (a 07 teljes körei)
-és `post-merge` (a VP2 kör). A merge utáni dev-teszt a kereten kívül van
-(L16-D2), nincs fázis-értéke (L16-D20).
+`implement` (a 06-implement záró állapota), `validate` (a 07 teljes körei —
+a PR köre, a `pr-validate/` is ezzel a kötelezettséggel) és `dev-test` (a PR
+nélküli ciklusvég dev-tesztje, `test-report/dev-test/`). A megszűnt
+`post-merge` érték egy régi mezőben nem hiba: a kapu figyelmen kívül hagyja.
 A mező hiányában az alapérték `validate` — ez a korábbi viselkedés. Ha a kapu
 olyan fázis-mappára fut, amit a mező nem sorol fel, a kapu **kihagyja magát**
 (exit 0, magyarázó sorral): így a hívó fázis feltétel nélkül meghívhatja.
@@ -84,9 +89,9 @@ a `--report-subdir`-ben, és normalizál:
   validate/round-02                                     (test-report bázis)
 
 LAYOUT-ŐR (TR5/c) — a kapu ellenőrzi a ciklus `test-report/` mappájának felső
-szintjét is: ott csak `implement/`, `validate/`, `post-merge/` és (legacy)
-`review/` mappa lehet,
-a `validate/` alatt pedig csak `round-NN/`. Bármi más útvonal-hiba (elrontott
+szintjét is: ott csak `implement/`, `validate/`, `pr-validate/`, `dev-test/` és
+(legacy) `post-merge/` meg `review/` mappa lehet,
+a `validate/` és a `pr-validate/` alatt pedig csak `round-NN/`. Bármi más útvonal-hiba (elrontott
 bázis), nem megőrzendő bizonyíték → exit 1, a mappa nevéből következtetett okkal.
 
 Kilépő kód: 0 = minden deklarált artefaktum megvan (vagy a kapu kihagyva)
@@ -122,17 +127,19 @@ BASE_FLAT = {"test-report", "testreport", "flat", "gyökér", "gyoker"}
 EMPTY_VALUES = {"", "-", "–", "—", "n/a", "na", "nincs", "none"}
 PHASES_RE = re.compile(r"\*\*" + re.escape(_F_PHASES) + r":\*\*\s*(.+)")
 DEFAULT_PHASES = ("validate",)
-# L13-D4 — a `VP2` (merge előtti, master-egyesített) kör bizonyítéka UGYANEZZEL
-# a gépezettel, a ciklus `test-report/post-merge/` fázis-mappájába kerül: siker
-# és bukás egyaránt nyomot hagy. A `D8`/`KT6` tűzfal érintetlen — ez nem a
-# `test-runs/` fából jön. A merge utáni dev-teszt az L16-D2/L16-D20 óta nem fázis.
-KNOWN_PHASES = {"implement", "validate", "post-merge"}
+# A riport-fázisok. A régi `post-merge` (a merge előtti, master-egyesített kör)
+# megszűnt: a PR köre a `validate` kötelezettségével fut (`pr-validate/`), a PR
+# nélküli ágon nincs merge előtti tesztkör. Egy régi mezőben az érték kiesik.
+KNOWN_PHASES = {"implement", "validate", "dev-test"}
 
 # TR5/c — a `test-report/` felső szintjén megengedett mappák, és a `validate/`
 # alatt megengedett mappanév. A `review/` legacy: régi ciklusok 09-review köre.
-# A `post-merge/` a ciklusvég verifikációs pontja (VP2). A megszűnt dev-teszt
-# fázis-mappája az L16-D20 óta idegen mappa, mint bármely más.
-ALLOWED_ROOT_DIRS = {"implement", "validate", "post-merge", "review"}
+# A `post-merge/` legacy: a régi ciklusok merge előtti köre. A `dev-test/` a PR
+# nélküli ciklusvég dev-tesztjéé (a deploy után; kör-almappák nélkül).
+ALLOWED_ROOT_DIRS = {"implement", "validate", "pr-validate", "dev-test", "post-merge", "review"}
+# A PR körének mappája (`pr-validate/`) ugyanazokat a teszteket futtatja, mint a
+# helyi validálás — a riport-kötelezettsége is a `validate` fázisé.
+ROUND_PHASE_ALIASES = {"pr-validate": "validate"}
 ROUND_DIR_RE = re.compile(r"^round-\d{2,}$")
 
 
@@ -201,9 +208,10 @@ def normalize_subdir(raw, cycle):
 
 def phase_of(report_subdir):
     """A normalizált ciklus-relatív útvonalból a fázis neve
-    (`implement` / `validate` / `post-merge`)."""
+    (`implement` / `validate` / `dev-test`; a `pr-validate` a `validate`-é)."""
     parts = report_subdir.split("/")
-    return parts[1] if len(parts) > 1 else None
+    name = parts[1] if len(parts) > 1 else None
+    return ROUND_PHASE_ALIASES.get(name, name)
 
 
 def check_layout(cycle):
@@ -218,11 +226,12 @@ def check_layout(cycle):
     for entry in sorted(root.iterdir()):
         if entry.is_dir() and entry.name not in ALLOWED_ROOT_DIRS:
             problems.append((entry, _layout_reason(entry.name)))
-    vdir = root / "validate"
-    if vdir.is_dir():
-        for entry in sorted(vdir.iterdir()):
-            if entry.is_dir() and not ROUND_DIR_RE.match(entry.name):
-                problems.append((entry, _layout_reason(entry.name)))
+    for folder in ("validate", "pr-validate"):
+        vdir = root / folder
+        if vdir.is_dir():
+            for entry in sorted(vdir.iterdir()):
+                if entry.is_dir() and not ROUND_DIR_RE.match(entry.name):
+                    problems.append((entry, _layout_reason(entry.name)))
     return problems
 
 
@@ -310,7 +319,7 @@ def check_artifact(report_dir, rel, since=None):
 
 
 
-# ── KT6/b — BIZONYÍTÉK-TŰZFAL (D8) ──────────────────────────────────────────
+# ── KT6/b — BIZONYÍTÉK-TŰZFAL ──────────────────────────────────────────
 # A `test-runs/` a `/as-run-tests` cikluson kívüli, kényelmi futtatásának
 # gyökere. Az ott keletkező eredmény SOHA nem ciklus-bizonyíték: a keret
 # bizonyíték-logikája `DoD-NN`/`TS-NN` joinra, TR7 frissességre és RUN1
@@ -322,12 +331,12 @@ CENTRAL_RUN_ROOT = "test-runs"
 
 
 def reject_central_run(raw, flag):
-    """`True`, ha a kapott útvonal a `test-runs/` fa alá mutat (D8)."""
+    """`True`, ha a kapott útvonal a `test-runs/` fa alá mutat."""
     parts = [x for x in str(raw or "").replace("\\", "/").strip("/").split("/")
              if x and x != "."]
     if not parts or CENTRAL_RUN_ROOT not in parts:
         return False
-    print(f"HIBA (D8): a `{flag}` értéke a `{CENTRAL_RUN_ROOT}/` fa alá mutat "
+    print(f"HIBA: a `{flag}` értéke a `{CENTRAL_RUN_ROOT}/` fa alá mutat "
           f"(`{raw}`). A `{CENTRAL_RUN_ROOT}/` a `/as-run-tests` cikluson kívüli, "
           f"kényelmi futtatásának helye, és az ott keletkező eredmény NEM "
           f"ciklus-bizonyíték: nincs `DoD-NN`/`TS-NN` join, nincs kör-szám, tehát a "

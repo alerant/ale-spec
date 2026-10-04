@@ -106,7 +106,8 @@ kapuja garantálja. Futtasd le előbb az analyze fázist: `/as-analyze input:
 <!-- ANCHOR:quick-flow-kapu-stop -->
 *"Ez a ciklus az egyszerűsített (quick-flow) flow-t követi — nincs `plan.md` és nincs
 analyze fázis —, ezért a kézi tesztterv a `tasks.md` státuszából indul. A `tasks.md`
-státusza most nem `<status:ready_for_implement>` és nem `<status:done>`, tehát a
+státusza most nem `<status:ready_for_implement>`, nem `<status:ready_for_validate>` és nem
+`<status:done>`, tehát a
 feladatlista még nincs jóváhagyva: a terv olyan lépésekre épülne, amelyek még
 változhatnak. Zárd le előbb a `/as-quick-flow` 2. fázisát (jóváhagyás + státusz +
 commit), utána hívj újra."*

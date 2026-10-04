@@ -4,7 +4,7 @@ name: as-write-test-plan
 description: "alespec - 03b. Használd, ha a ciklus plan.md-je 'Teszt-tervezésre kész' (Phase 03b), a TESZT-TERV kidolgozásához: TS-NN teszt-forgatókönyvek lépés-táblával és .http alakkal, gépi futtatási tábla, környezet-felkészítés, teszt-artefaktum adatlapok, spec-lefedettség, regresszió. A plan.md-t 'Task írásra kész' státuszra zárja."
 prerequisites:
   - "specs/cycle-NN-<name>/plan.md státusz: <status:ready_for_test_plan>"
-  - "analyze-gate-check.py --plan-code-only = 0 (a fázis maga futtatja, D5)"
+  - "analyze-gate-check.py --plan-code-only = 0 (a fázis maga futtatja)"
 output:
   - "specs/cycle-NN-<name>/plan.md státusz: <status:ready_for_tasks> (a teszt-terv szekciói)"
   - "specs/cycle-NN-<name>/plan-questions.md (folytatólagos Knn)"
@@ -15,6 +15,7 @@ subagents:
   - "agents/researcher.md"
 scripts:
   - "scripts/analyze-gate-check.py"
+  - "scripts/write-scope-check.py"
 shared:
   - "shared/plan-self-contained.md"
   - "shared/dereferencing.md"
@@ -24,6 +25,9 @@ shared:
   - "shared/input-from-prev.md"
   - "shared/artifact-voice.md"
   - "shared/phase-commit.md"
+  - "shared/write-boundary.md"
+  - "shared/reopen-on-input.md"
+  - "shared/validation-failure-input.md"
   - "shared/quality-check-plan-test.md"
 ---
 # 03b — Teszt-terv írás
@@ -42,8 +46,9 @@ Ez a folyamat **3b. fázisa (0–9)**: 0-init · 1-ciklusok · 2-spec · 3a-kód
 
 | Szekció | Egy mondatban |
 |---|---|
-| Előfeltétel | `plan.md` = `<status:ready_for_test_plan>`, és az `analyze-gate-check.py --plan-code-only` **általad lefuttatva** `0`-t adott (D5). |
-| Hatókör | **Csak a teszt-terv.** A kód-felet nem írod át — pontosan három bővítés megengedett: új `<sec:reverse_coverage>` sor, teszt-artefaktumra szóló új `[P-…]` bejegyzés, és teszt-oldali kockázat a `<sec:risks_and_decisions>`-ben. |
+| Előfeltétel | `plan.md` = `<status:ready_for_test_plan>`, és az `analyze-gate-check.py --plan-code-only` **általad lefuttatva** `0`-t adott. |
+| Hatókör | **Csak a teszt-terv.** A kód-felet nem írod át — pontosan négy bővítés megengedett: új `<sec:reverse_coverage>` sor, teszt-artefaktumra szóló új `[P-…]` bejegyzés, teszt-oldali kockázat a `<sec:risks_and_decisions>`-ben, és a `<sec:config_lifecycle>` `→ 03b` celláinak kitöltése. |
+| Nyitott kérdések | **Kötelező első kérdés: E2E teszt-stratégia** — a te első új `Knn`-ed, mielőtt teszt-szekciót írnál. Futó ciklusban a már lezárt E2E-kérdést használod. |
 | Bemenet | A `plan.md` **kód-fele** (koordináták, tervezett módosítások, konfiguráció, séma) + a spec **teszt-szekciója és `DoD`-ja** + a `test-conventions.md` 2./3. szekciója. |
 | Teszt-forgatókönyvek | `TS-NN` blokk minden spec-tesztesethez (TS1–TS8): lépés-tábla igével, teljes végponttal, fejlécekkel, konkrét bodyval, ellenőrizhető elvárt eredménnyel — REST-nél `.http` alakban is. |
 | Generáló recept | `TD0–TD7` (`test-scenario-design.md`) — **ez a fázis motorja**: dimenzió-leltár, megfigyelési négyes, megszámolhatóság, izoláció, kalibráció, önteszt. |
@@ -52,7 +57,7 @@ Ez a folyamat **3b. fázisa (0–9)**: 0-init · 1-ciklusok · 2-spec · 3a-kód
 | Cél-környezet | A nem-lokális kategória parancsa **literálisan** tartalmazza a cél-hostot, az előfeltétel ugyanoda hív probe-bal, `localhost` tilos (EV2–EV5). |
 | Teszt-azonosítók | `TS-NN` + `TC-NN` **közös, ciklus-szinten folytonos** névtér (TI1) — a `tasks.md` és a 07 naplója erre hivatkozik. |
 | Tesztfájl-adatlap | Minden `#### <tesztfájl path>` alatt kötelező a `TA1` adatlap: mit ellenőriz · futtatás · fixture-ök · teszt-esetek. |
-| Spec-lefedettség | A `<sec:spec_coverage>` tábla **minden sora megnevez legalább egy `TS-NN`-t** (TS7) — a spec teszteseteit konvertálni kell, nem prózaként átmásolni. |
+| Spec-lefedettség | A `<sec:spec_coverage>` tábla **minden sora megnevez legalább egy `TS-NN`-t** (TS7) — a spec teszteseteit konvertálni kell, nem szabad szövegként átmásolni. |
 | Környezet-felkészítés | A teszt előfeltételei (token-beszerzés, stack-indítás + health check, egyedi komponens build/deploy/rollback, seed) **szó szerinti parancsként** a plan-ben (TP3); ami korábbi ciklusban épült ki és nincs a regiszterben, azt onnan hozod át (TP3/a). |
 | Teszt-receptek | A `specs/test-conventions.md`-ből **maradéktalanul, önhordóan** átemelve (TC1/a) — hivatkozás nem elég, a receptet **fizikailag be kell másolni**. |
 | Regresszió | A `<sec:regression_impact>` tábla kitöltve, vagy explicit „nincs". |
@@ -70,23 +75,28 @@ Ez a folyamat **3b. fázisa (0–9)**: 0-init · 1-ciklusok · 2-spec · 3a-kód
 - `<sec:testing_strategy>` — milyen típusú tesztek kellenek, mit mockolunk;
 - `<sec:plan_test_scenarios>` — a `TS-NN` forgatókönyvek lépés-táblával és `.http` alakkal (**a fázis fő leszállítandója**);
 - `<sec:machine_run_table>` — a `run-tests.py` gépi futtatási táblája;
-- `<sec:e2e_infrastructure>` — a környezet-felkészítés (TP3), a lezárt `K01` döntésére építve;
+- `<sec:e2e_infrastructure>` — a környezet-felkészítés (TP3), az E2E teszt-stratégia kérdésed döntésére építve;
 - `<sec:regression_impact>` — a regressziós érintettség;
 - `<sec:test_specification>` — teszt-azonosítók (TI1), `<sec:spec_coverage>`, Lifecycle, `TA1` adatlapok, unit/integrációs/E2E táblák;
 - `<sec:execution_order>` és `<sec:verification_strategy>` — mindkét fél ismeretében rendezve.
 
 **Amit NEM írsz:** a kód-fél szekcióit (`<sec:goal_and_approach>`, `<sec:affected_components>`, `<sec:environment_coords>`, `<sec:planned_changes>`, `<sec:new_dependencies>`, `<sec:config_build_changes>`, `<sec:schema_artifacts>`). Ezekből **literál értékeket másolsz** a teszt-szekcióidba — nem hivatkozol rájuk, és nem szerkeszted őket.
 
-> **A három megengedett bővítés a kód-félbe — más nincs:**
+> **A négy megengedett bővítés a kód-félbe — más nincs:**
 > 1. **`<sec:reverse_coverage>`:** **új sort** adhatsz a saját teszt-szekcióidhoz (a `PID1` szerint a teszt-szekciók is `[P-…]` ID-t viselnek). Meglévő sort nem módosítasz és nem törölsz; ha egy meglévő sort hibásnak találsz, az `Knn` kérdés vagy visszairányítás a `03a`-ra.
-> 2. **`<sec:planned_changes>`:** **új `[P-…]` bejegyzést** vehetsz fel, **kizárólag teszt-artefaktumra** (tesztfájl, fixture, mock, seed-adat, teszt-helper) — a kötelező `**<field:f_purpose>:**` sorral. A `TA1` adatlap megköveteli minden fixture útvonalát, és ami még nem létezik, az **új fájl**. Termelő (nem-teszt) kódra **soha**: az visszairányítás a `03a`-ra. Meglévő `[P-…]` bejegyzést nem szerkesztesz.
+> 2. **`<sec:planned_changes>`:** **új `[P-…]` bejegyzést** vehetsz fel, **kizárólag teszt-artefaktumra** (tesztfájl, fixture, mock, seed-adat, teszt-helper) — a kötelező `**<field:f_purpose>:**` sorral. A `TA1` adatlap megköveteli minden fixture útvonalát, és ami még nem létezik, az **új fájl**. Termelő (nem-teszt) kódra **soha**: az visszairányítás a `03a`-ra. Meglévő `[P-…]` bejegyzést nem szerkesztesz. Ide tartozik a **DI override** is (a varrat, amelyen a teszt a függőséget cseréli), ha teszt-artefaktumként megvalósítható; ha termelő kód módosítását kívánja, az visszairányítás a `03a`-ra.
 > 3. **`<sec:risks_and_decisions>`:** **új bekezdést** írhatsz teszt-oldali kockázatról (flaky forgatókönyv, osztott környezet, hosszú futás). Meglévő bekezdést nem írsz át.
+> 4. **`<sec:config_lifecycle>`:** a `Unit/integrációs teszt` oszlop `→ 03b` jelölésű celláit **kitöltöd** a teszt-futtatás tényleges értékével (pl. `teszt-fixture env`). Más cellát nem írsz át. A kód-terv kapuja a jelölést elfogadta, a te lezárásod (`--plan-only`) kitöltve követeli.
 
-**🔴 A `TS7` konverzió a fázis lényege.** A spec tesztesetei **nem prózaként másolódnak** a planbe, hanem `TS-NN` blokká **konvertálódnak**. A spec saját címsor-szerkezetét (`Teszteset N`, „REST szekvencia", „Verifikáció") **nem nyitod meg** a planben: ami nincs `TS-NN` blokkban, azt a kapu nem látja, a `test-runner` nem futtatja és a kézi tesztterv nem szereli össze.
+**🔴 A `TS7` konverzió a fázis lényege.** A spec tesztesetei **nem szabad szövegként másolódnak** a planbe, hanem `TS-NN` blokká **konvertálódnak**. A spec saját címsor-szerkezetét (`Teszteset N`, „REST szekvencia", „Verifikáció") **nem nyitod meg** a planben: ami nincs `TS-NN` blokkban, azt a kapu nem látja, a `test-runner` nem futtatja és a kézi tesztterv nem szereli össze.
 
 **🔴 A `TD0–TD7` recept kitöltendő kérdéssor, nem olvasmány.** A dimenzió-leltár **szorzata** dönti el, **hány** forgatókönyv kell — nem az, hogy hány teszteset fért bele a specbe. A recept a `test-scenario-design.md` blokkban van, lent.
 
 **Ha már létezik teszt-terv a `plan.md`-ben** (a státusz `<status:ready_for_tasks>`): olvasd be, és futtasd le rajta a minőségellenőrzést. Ha hiányosságot találsz, javítsd az iterációs szabályok szerint — ne kezdd újra.
+
+<!-- INCLUDE:shared/write-boundary.md#wb-rule -->
+
+<!-- INCLUDE:shared/write-boundary.md#wb-request -->
 
 ---
 
@@ -101,10 +111,11 @@ Ez a folyamat **3b. fázisa (0–9)**: 0-init · 1-ciklusok · 2-spec · 3a-kód
 1. **`conventions.md` létezés-ellenőrzés:** olvasd be a projekt gyökerében a `conventions.md`-t. Ha nem létezik, STOP — térjenek vissza a `00` fázishoz.
 2. **Munkafa-ellenőrzés (csak VCS esetén):** futtasd `git status --short`. Ha van commitálatlan változtatás, listázd, és kérdezd meg egy körben, hogy commitáljam-e vagy folytassam. (No-VCS projektben kimarad.)
 3. **Olvasd be a `plan.md` státuszát.** Ha nem `<status:ready_for_test_plan>`:
-   - `<status:draft>` vagy `<status:open_questions>` → **a kód-terv nem zárult le.** STOP, és irányítsd vissza a felhasználót a `/as-write-code-plan`-ra.
-   - már `<status:ready_for_tasks>` → **a teszt-terv készen van.** Ne kezdd újra: futtasd le a minőségellenőrzést, és ha hiányt találsz, a *Feladatod* szekció szerint javíts.
+   - `<status:open_questions>`, **és** a fejléc `**<field:f_gate_code>:**` sora PASS-t mutat → **a saját (teszt-terv) kérdéseid nyitottak**, a kód-terv lezárult: folytasd a *Folytatás megszakított futás után* szerint (a 4. pont kapuját ilyenkor is futtasd).
+   - `<status:draft>`, vagy `<status:open_questions>` PASS-bélyeg nélkül → **a kód-terv nem zárult le.** STOP, és irányítsd vissza a felhasználót a `/as-write-code-plan`-ra.
+   - már `<status:ready_for_tasks>` → **a teszt-terv készen van.** Nyitott bemenetnél a *Ha a dokumentumod már kész: újranyitás nyitott bemenetnél* szakasz szerint újranyitod; egyébként ne kezdd újra: futtasd le a minőségellenőrzést, és ha hiányt találsz, a *Feladatod* szekció szerint javíts.
 
-4. **🔴 A státusz-mező ÖNBEVALLÁS — futtasd le a kód-terv kapuját (D5).** A `<status:ready_for_test_plan>` státuszt a `03a` írta be **magának**; a te bemeneted minősége nem az ő állításán múlik. Futtasd le:
+4. **🔴 A státusz-mező ÖNBEVALLÁS — futtasd le a kód-terv kapuját.** A `<status:ready_for_test_plan>` státuszt a `03a` írta be **magának**; a te bemeneted minősége nem az ő állításán múlik. Futtasd le:
 
 <!-- INCLUDE:shared/python-cmd.md -->
 
@@ -116,9 +127,13 @@ Ez a folyamat **3b. fázisa (0–9)**: 0-init · 1-ciklusok · 2-spec · 3a-kód
    - **`1`** → **STOP.** Sorold fel a `## <status:must_fix>` tételeket, és irányítsd vissza a felhasználót a `/as-write-code-plan`-ra: *„A kód-terv kapuja N blokkoló megállapítást adott (…) — a teszt-terv előtt ezeket a `03a`-ban kell rendezni."* **A kód-tervet NEM javítod** — különben egy hiányos koordináta-készletre épülő teszt-terv betonozódik be, és a hiba csak a `07`-ben derül ki, plan-hiányként.
    - **`2`** → használati hiba → jelezd, ne találgass.
 
-   **Miért te futtatod (a `7/j` elve):** a lezáró fázisnak nincs érdeke megbukni a saját kapuján — **a fogadónak viszont van**, mert a hiányos bemenetből ő ír rossz tervet. A bélyeg (`**<field:f_gate_code>:**` sor) **állítás**, ez a futás a **bizonyíték**.
+   **Miért te futtatod (az elv):** a lezáró fázisnak nincs érdeke megbukni a saját kapuján — **a fogadónak viszont van**, mert a hiányos bemenetből ő ír rossz tervet. A bélyeg (`**<field:f_gate_code>:**` sor) **állítás**, ez a futás a **bizonyíték**.
 
-5. **Nyitott kérdések:** a `plan-questions.md`-ben nincs `[ ]` státuszú kérdés. Ha van, a kód-terv valójában nem zárult le — tisztázd, mielőtt teszt-szekciót írnál (a `K01` E2E-döntés különösen: a `<sec:e2e_infrastructure>` szekció erre épül).
+5. **Nyitott kérdések:** ha a státusz `<status:ready_for_test_plan>`, a `plan-questions.md`-ben nincs `[ ]` státuszú kérdés. Ha van, a kód-terv valójában nem zárult le — tisztázd, mielőtt teszt-szekciót írnál.
+
+<!-- INCLUDE:shared/reopen-on-input.md -->
+
+<!-- INCLUDE:shared/validation-failure-input.md -->
 
 ---
 
@@ -128,7 +143,7 @@ Ha a teszt-terv fázis megszakad és új sessionban folytatódik:
 
 ```
 1. Olvasd be a plan.md teszt-szekcióit és a plan-questions.md állapotát.
-   → Melyik TS-NN blokk van már meg, melyik DoD-NN-hez nincs még
+   → Le van-e zárva az E2E teszt-stratégia kérdés? Melyik TS-NN blokk van már meg, melyik DoD-NN-hez nincs még
      forgatókönyv, kitöltött-e a gépi futtatási tábla, van-e TA1
      adatlap minden tesztfájlnál?
 
@@ -147,9 +162,17 @@ Elég a `plan.md`, a `plan-questions.md` aktuális állapota + ez a prompt az ú
 
 A `plan-questions.md` a plan fázis (03a **és** 03b) **közös** kérdés-nyilvántartója. A `03a` hozta létre; te **folytatod**.
 
-**Alapszabály: a listából soha nem törlünk, és nem számozunk újra.** A `03a` lezárt bejegyzéseit (`[x]`) érintetlenül hagyod — a `K01` E2E-döntés a te `<sec:e2e_infrastructure>` szekciód alapja. Az új kérdést a lista végére fűzöd, a **következő szabad** `Knn` számmal.
+**Alapszabály: a listából soha nem törlünk, és nem számozunk újra.** A korábbi lezárt bejegyzéseket (`[x]`) érintetlenül hagyod. Az új kérdést a lista végére fűzöd, a **következő szabad** `Knn` számmal.
 
-**Ha a `K01` döntése a teszt-tervezés közben tarthatatlannak bizonyul** (pl. a választott mock-szint nem tudja igazolni a `DoD-03`-at), **ne írd át a lezárt bejegyzést**: vegyél fel új `Knn`-t, amely hivatkozik rá, és tedd fel a felhasználónak.
+> **🔴 KÖTELEZŐ ELSŐ KÉRDÉS — E2E teszt-stratégia.** A te **első** új bejegyzésed mindig az E2E lefedettség megközelítése — mielőtt bármilyen teszt-szekciót megírnál. Ezt ne hagyd ki és ne told hátrébb: a döntése a `<sec:e2e_infrastructure>` és a `<sec:testing_strategy>` szekciód alapja. Előtte vizsgáld át a meglévő tesztelési infrastruktúrát (a `conventions.md` / a meglévő integrációs tesztek alapján).
+- **Futó ciklusban,** ahol a `plan-questions.md`-ben már van **lezárt** (`[x]`) E2E teszt-stratégia kérdés (egy korábbi kód-terv fázis tette fel, jellemzően `K01`-ként), **azt használod**, nem kérdezel újra.
+- **Ha létezik `specs/test-conventions.md`:** a kérdést **abból** kiindulva tedd fel — ne a nulláról kérdezz. Sorold fel konkrétan, mely 2./3. szekciós tételeket és 1. szekciós recepteket tervezed beemelni ebbe a ciklusba, és kérdezz rá: érvényesek-e még a 0. blokk adatai (URL, pod, teszt-user, paraméter), kell-e valamit elhagyni vagy hozzáadni. `<status:scope_shared_remote>` hatókörű recept beemeléséhez **explicit jóváhagyás kell**.
+- Ha a meglévő tesztelési infrastruktúra hibrid vagy natív gazdagépes folyamatokra épül (nem teljesen konténerizált), a kérdésben kötelezően fel kell tárnod ezt az eltérést a „Szigorú konténerizációs szabállyal” szemben, és javaslatot kell tenned:
+  1. a meglévő hibrid/natív infrastruktúrát használjuk tovább ebben a ciklusban (hogy minimalizáljuk a meglévő tesztek átírásának kockázatát), vagy
+  2. most alakítsuk át a teljes tesztelési infrastruktúrát teljesen konténerizáltra (megfelelve a szigorú szabálynak).
+- Ajánlást teszel a spec és a meglévő infrastruktúra alapján — három lehetséges szint: (1) valódi konténerizált stack, (2) részleges mock (csak az, ami tényleg nem elérhető), (3) teljes mock (csak ha valódi infra semmilyen formában nem megvalósítható). Az ajánlást indokold. A döntés csak a felhasználó jóváhagyása után kerül a plan-be. Mock csak dokumentált indoklással fogadható el.
+
+**Ha az E2E teszt-stratégia döntése a teszt-tervezés közben tarthatatlannak bizonyul** (pl. a választott mock-szint nem tudja igazolni a `DoD-03`-at), **ne írd át a lezárt bejegyzést**: vegyél fel új `Knn`-t, amely hivatkozik rá, és tedd fel a felhasználónak.
 
 **Munkafolyamat:** kérdésenként haladj — egyszerre csak egyet tegyél fel. Ha megérkezett a válasz: jelöld `[x]`-szel, és írj mellé egy soros összefoglalót (`→ ...`). Ha a válaszból új kérdés merül fel, azonnal vedd fel a lista végére. **Minden alkalommal, amikor kérdést teszel fel vagy jóváhagyást kérsz, a válaszod végén helyezz el egy közvetlen, kattintható markdown linket az érintett fájlra.**
 
@@ -185,7 +208,7 @@ A `plan-questions.md` a plan fázis (03a **és** 03b) **közös** kérdés-nyilv
 - **`plan.md` — kötelező, teljes egészében a kód-fél:** `<sec:goal_and_approach>`, `<sec:affected_components>`, `<sec:environment_coords>` (URL-ek, portok, teszt-userek jelszóval, példa hívások), `<sec:planned_changes>` (`[P-…]` ID-k, célok), `<sec:config_lifecycle>`, `<sec:schema_artifacts>`, `<sec:reverse_coverage>`.
 - **`spec.md` — a `<sec:test_specification>` szekció és a `<sec:definition_of_done>`.** Ez a `TS7` konverzió forrása. A spec többi részét (célkitűzés, komponens-viselkedés, követelmények) **nem kell** újraolvasnod — amit a tervezéshez tudni kell belőle, az a plan kód-felében már benne van.
 - **`conventions.md`:** a teszt-eszközök (`<sec:cv_test_framework>`, `<sec:cv_test_structure>`) és a **riport-artefaktumok** (`<sec:cv_test_reporting>`) — a gépi futtatási tábla eredményfájl-oszlopa ebből él.
-- **`plan-questions.md`:** a lezárt döntések, különösen a `K01` E2E-stratégia.
+- **`plan-questions.md`:** a lezárt döntések, különösen az E2E teszt-stratégia.
 
 > **Melyik regiszter mit tud (TC1/c):** a **riport-artefaktumok, az útvonal-alapjuk és a riport-generáló parancsok** a projekt `conventions.md` `## <sec:cv_test_reporting>` szekciójában élnek — **azt olvassa a 07 TR3 kapuja**. A `specs/test-conventions.md` a **receptek és koordináták** regisztere. Ha a ciklus a riport-struktúrát vagy a riport-parancsot változtatja, a `conventions.md`-t kell átvezetni (GC1) — a `test-conventions.md` frissítése nem helyettesíti. **A `conventions.md` módosítása a kód-terv dolga** (`03a`): ha ilyenre van szükség, az `Knn` kérdés vagy visszairányítás.
 
@@ -214,7 +237,7 @@ A `plan-questions.md` a plan fázis (03a **és** 03b) **közös** kérdés-nyilv
 
 <!-- INCLUDE:shared/plan-section-ids.md -->
 
-> **A `<sec:goal_and_approach>`-tól a `<sec:reverse_coverage>`-ig a szekciókat a `03a-write-code-plan` már megírta** — a fejlécet és a státusz-mezőt te lépteted, a tartalmukat nem szerkeszted (a három megengedett bővítést lásd a *Feladatod* szekcióban). A saját szekcióidat **a `<sec:risks_and_decisions>` ELÉ** írod: a `plan.md` szekcióinak fizikai sorrendje változatlan marad.
+> **A `<sec:goal_and_approach>`-tól a `<sec:reverse_coverage>`-ig a szekciókat a `03a-write-code-plan` már megírta** — a fejlécet és a státusz-mezőt te lépteted, a tartalmukat nem szerkeszted (a négy megengedett bővítést lásd a *Feladatod* szekcióban). A saját szekcióidat **a `<sec:risks_and_decisions>` ELÉ** írod: a `plan.md` szekcióinak fizikai sorrendje változatlan marad.
 
 \`\`\`md
 ## <sec:testing_strategy>
@@ -227,13 +250,13 @@ _**Beemelt visszatérő elvárások (TC1) — kötelező, ha létezik `specs/tes
 
 ### <sec:plan_test_scenarios> — **kötelező (TS1)**
 
-> **🔴 Miért kötelező:** a fenti próza a teszt-**típusokról** szól, ez a szekció a teszt **tartalmáról**. A `plan.md` önhordó (TC1/a): a `test-runner` és az `as-manual-test-plan` is **kizárólag** ebből dolgozik, és a `07` egy bukott tesztjét is ebből kell tudni kézzel reprodukálni. Ezért minden tesztesetet **végrehajtható forgatókönyvként** kell kifejteni — nem „a login flow tesztelve lesz", hanem lépésenként: mit hívunk, milyen konkrét értékkel, és pontosan mit várunk vissza.
+> **🔴 Miért kötelező:** a fenti leírás a teszt-**típusokról** szól, ez a szekció a teszt **tartalmáról**. A `plan.md` önhordó (TC1/a): a `test-runner` és az `as-manual-test-plan` is **kizárólag** ebből dolgozik, és a `07` egy bukott tesztjét is ebből kell tudni kézzel reprodukálni. Ezért minden tesztesetet **végrehajtható forgatókönyvként** kell kifejteni — nem „a login flow tesztelve lesz", hanem lépésenként: mit hívunk, milyen konkrét értékkel, és pontosan mit várunk vissza.
 >
 > **A mérce (önteszt):** *„Egy ember, aki nem vett részt a tervezésben, kizárólag ezt a szekciót olvasva végig tudja csinálni a tesztet, és el tudja dönteni, hogy sikerült-e."* Ha bármit ki kellene találnia — melyik URL, melyik user, mi a helyes válasz —, a forgatókönyv hiányos.
 >
 > **A spec tesztesetei nem összevonhatók (KX3).** Ha a spec `<sec:test_specification>` szekciója hat esetet ír le, itt hat forgatókönyv áll — bővíteni és pontosítani szabad, összevonni és elhagyni nem.
 >
-> **🔴 A spec teszt-szekciójának SZERKEZETÉT ne másold — konvertáld (TS7).** A leggyakoribb bukás nem az, hogy a teszt kimarad, hanem hogy a fázis a spec **saját címsor-szerkezetét** hozza át (`Teszteset 0`, `Teszteset 1`, „REST szekvencia", „Verifikáció" felsorolással), és emellett a `### <sec:plan_test_scenarios>` szekció **létre sem jön**. Az eredmény olvasható prózának tűnik, de: a mechanikus kapu nem látja (nincs `TS-NN`), a `test-runner` nem futtatja, az `as-manual-test-plan` nem szerel össze belőle semmit, és a lépésenkénti elvárt eredmény ellenőrizhetetlen marad. Ezért:
+> **🔴 A spec teszt-szekciójának SZERKEZETÉT ne másold — konvertáld (TS7).** A leggyakoribb bukás nem az, hogy a teszt kimarad, hanem hogy a fázis a spec **saját címsor-szerkezetét** hozza át (`Teszteset 0`, `Teszteset 1`, „REST szekvencia", „Verifikáció" felsorolással), és emellett a `### <sec:plan_test_scenarios>` szekció **létre sem jön**. Az eredmény olvasható szövegnek tűnik, de: a mechanikus kapu nem látja (nincs `TS-NN`), a `test-runner` nem futtatja, az `as-manual-test-plan` nem szerel össze belőle semmit, és a lépésenkénti elvárt eredmény ellenőrizhetetlen marad. Ezért:
 >
 > - a spec **minden** tesztesete **egy önálló `TS-NN` blokká** konvertálódik, a fenti négy sorral és a négyoszlopos lépés-táblával;
 > - a spec teszteseteinek **nem nyithatsz párhuzamos, saját nevű szekciót** (`Részletes tesztesetek`, `Szekvencia-leírások`, `Teszteset N`) — ami nincs `TS-NN` blokkban, az a keret számára nem létezik;
@@ -287,7 +310,7 @@ X-Correlation-Id: 11111111-1111-1111-1111-111111111111
 
 ### <sec:machine_run_table> (run-tests.py) — **kötelező (TP4)**
 
-> **🔴 Miért kötelező:** a fenti próza az embernek szól, ez a tábla a **`run-tests.py`** szkriptnek. Ha megvan, a 07-validate a teszteket **szkripttel** futtatja, és a nyers teszt-log soha nem kerül LLM-kontextusba — ez a fázis legnagyobb token-tétele. Ha hiányzik, a 07 a drágább `test-runner` subagentre esik vissza. A tábla nem helyettesíti a prózát: **ugyanazok a parancsok**, gépi alakban.
+> **🔴 Miért kötelező:** a fenti leírás az embernek szól, ez a tábla a **`run-tests.py`** szkriptnek. Ha megvan, a 07-validate a teszteket **szkripttel** futtatja, és a nyers teszt-log soha nem kerül LLM-kontextusba — ez a fázis legnagyobb token-tétele. Ha hiányzik, a 07 a drágább `test-runner` subagentre esik vissza. A tábla nem helyettesíti a leírást: **ugyanazok a parancsok**, gépi alakban.
 
 | Kategória | Típus | Előfeltétel | Parancs | Eredményfájl | Formátum | Takarítás | <field:f_environment> | <field:f_phase> |
 |---|---|---|---|---|---|---|---|---|
@@ -297,7 +320,7 @@ X-Correlation-Id: 11111111-1111-1111-1111-111111111111
 
 **Kitöltési szabályok:**
 - **Kategória (KT2):** a cella értéke a `conventions.md` `## <sec:cv_test_execution>` szekciójának `**<field:f_test_categories>:**` szótárából való — **ne találj ki új nevet**. A projekt-szintű tábla ugyanezekkel a nevekkel gyűjt a `test-runs/<kategória>/` fába, tehát egy `e2e` ↔ `rest-e2e` elcsúszás két néven gyűjtene eredményt ugyanarról. Ha valóban új kategória keletkezett, a `conventions.md` szótárának bővítése **a ciklus része** (a „Kapu-konfiguráció együtt mozog” szabály). Az `analyze-gate-check.py` ezt méri.
-- **Típus:** `gyors` (unit/integrációs/typecheck — a VD10 könnyű körben is fut) vagy `nehéz` (E2E/regresszió — csak teljes körben).
+- **Típus:** `gyors` (unit/integrációs/typecheck — a VD10 gyors körben is fut) vagy `nehéz` (E2E/regresszió — csak teljes körben).
 - **Előfeltétel / Takarítás:** `;`-vel több parancs is felsorolható, a `## <sec:e2e_infrastructure>` szekció bootstrapping-lépéseivel **szó szerint** egyezően. A takarítás akkor is lefut, ha a futtatás elszállt.
 - **Parancs:** lehetőleg **gépi riporterrel** (`--reporter=junit`, `--junitxml=…`, `-Dsurefire.reportFormat`) — így a darabszámok és a bukott tesztnevek pontosan kinyerhetők, és nem regexből becsültek.
 - **Eredményfájl:** a repóhoz képest relatív útvonal; a szkript a kör-mappába másolja bizonyítéknak.
@@ -310,14 +333,15 @@ X-Correlation-Id: 11111111-1111-1111-1111-111111111111
   - a **`Parancs` cellának literálisan tartalmaznia kell a cél-hostot** (env-változóval vagy kapcsolóval, pl. `PLAYWRIGHT_BASE_URL=https://app.remote.example npx playwright test`) — **a célpont nem rejtőzhet konfigfájlban** (EV3). Egy `test:playwright:remote-e2e` nevű script configjában simán állhat `localhost`: **a parancs neve nem bizonyíték, a cím az**;
   - az **`Előfeltétel` cellába kötelező egy elérhetőségi probe** ugyanarra a hostra (`curl -fsS https://app.remote.example/health`) — a `run-tests.py` az előfeltételt futtatja, és bukásakor a kategória FAIL, tehát **egy le sem futó deploy nem tud zöldre pipálódni** (EV4);
   - `localhost` / `127.0.0.1` a parancsban vagy az előfeltételben **tilos** (EV5) — a `run-tests.py` ilyenkor `exit 4`-gyel megáll, futtatás nélkül.
-- **🔴 <field:f_phase> — melyik FÁZIS futtatja (PH1). KÖTELEZŐ és EXPLICIT: semmi nem implicit.** A cella **három** érték **vesszős felsorolása** lehet, tetszőleges kombinációban: `<status:phase_implement>` (a 06 dev-hurka), `<status:phase_validate>` (a 07-validate), `<status:phase_post_merge>` (a merge előtti, master-egyesített `VP2` kör). **Az üres cella HIBA, nem alapértelmezés**, és a `mindkettő`/`both` érték megszűnt — három fázis mellett eleve kétértelmű lenne. **Minden más érték ismeretlen, és FAIL** (a `run-tests.py` `exit 3`-mal, futtatás nélkül áll meg — L16-D20); a merge utáni dev-teszt a projekt CI/CD-jéé, a kereten kívül (L16-D2), ezért nincs fázis-értéke. A `run-tests.py` a `--phase` kapcsolóval szűr: a `06` `--phase <status:phase_implement>`-tel, a `07` `--phase <status:phase_validate>`-tel, a merge-ág `--phase <status:phase_post_merge>`-dzsel hívja.
+- **🔴 <field:f_phase> — melyik FÁZIS futtatja (PH1). KÖTELEZŐ és EXPLICIT: semmi nem implicit.** A cella **három** érték **vesszős felsorolása** lehet: `<status:phase_implement>` (a 06 dev-hurka), `<status:phase_validate>` (a 07-validate — és a PR köre, amely ugyanezeket a sorokat futtatja), `<status:phase_dev_test>` (a PR nélküli ciklusvég dev-tesztje a deploy után). **Az üres cella HIBA, nem alapértelmezés**, és a `mindkettő`/`both` érték megszűnt. **Minden más érték ismeretlen, és FAIL** (a `run-tests.py` `exit 3`-mal, futtatás nélkül áll meg); a PR-es úton a merge utáni dev-teszt a projekt CI/CD-jéé, a kereten kívül. A `run-tests.py` a `--phase` kapcsolóval szűr: a `06` `--phase <status:phase_implement>`-tel, a `07` (és a PR köre) `--phase <status:phase_validate>`-tel hívja.
   - **Mikor `<status:phase_implement>`:** olcsó, gyors dev-hurok ellenőrzés, amit a validálásban egy bővebb kategória úgyis lefed (pl. külön `lint` vagy `typecheck` sor a teljes unit-készlet mellett).
   - **Mikor `<status:phase_validate>`:** drága vagy telepített környezetet igénylő kategória (E2E, regresszió, dev-deployra futó teszt), amit a 06 dev-hurkában nem érdemes vagy nem lehet futtatni.
-  - **Mikor `<status:phase_post_merge>`:** amit a friss fő branch-csel **egyesített** kódon is le kell mérni, mielőtt a ciklus ága beolvad (`VP2`). **Központosított SDD-ben ez a kör a CI teszt-node-ján fut, ezért tipikusan teljesen konténerizálhatónak kell lennie** — ne jelölj ide olyan kategóriát, amihez a fejlesztő gépén kézzel felhúzott környezet kell.
+  - **Mikor `<status:phase_dev_test>`:** a telepített rendszeren futó kategória (tipikusan `remote` környezetű REST/E2E sor), amelyet a PR nélküli ciklusvég a teszt-környezetre való deploy után futtat (`/as-merge-deploy-test`). **Csak akkor írd, ha a `conventions.md`-ben van kitöltött `## <sec:cv_deploy>` szekció** — különben a kapu FAIL, és a `run-tests.py` `exit 3`-mal áll meg. A sor `<status:phase_validate>`-tel együtt is felsorolható, ha a validálásban is értelmes; a riport-készletét a `Riport-fázisok` mező `dev-test` értéke kéri számon.
+  - **A megszűnt `<status:phase_post_merge>` értéket ne írd:** a friss fő branch-csel egyesített kódot a PR köre a `<status:phase_validate>` sorokkal méri, ezért **központosított SDD-ben a `<status:phase_validate>` kategóriáknak a CI teszt-node-ján is futniuk kell** (tipikusan konténerizáltan). A lezáró kapu az értéket FAIL-lel jelzi; egy régi plan sorában a futtató figyelmeztet, és az értéket figyelmen kívül hagyja.
   - **🔴 `DoD-NN`-t bizonyító teszt sosem lehet `<status:phase_implement>`-only.** A `07` a `dod-check.py`-jal a **validálási kör** bizonyítékaiból joinol: ami csak a 06-ban futott, arról a DoD-nak nincs bizonyítéka, és a pont `?`-lel marad. Ha egy kategória a DoD-hoz kell, a felsorolásban szerepeljen a `<status:phase_validate>` is.
-  - **Miért lett kötelező a cella:** a hallgatás korábban „mindenhol fut"-ot jelentett. A `<status:phase_post_merge>` bevezetésével ez veszélyessé vált: egy jelöletlen teszt csendben beleesett volna a merge utáni körbe, és ezzel **minden** tesztre ráterhelődött volna a konténerizált környezet követelménye. Régi plan-ekben az üres cella / `mindkettő` **olvasáskor** még elfogadott a régi jelentéssel, WARN-nal — **új plan már nem írhatja** (a lezáró kapu `--plan-only` módban FAIL-lel áll meg).
+  - **Miért kötelező a cella:** a hallgatás korábban „mindenhol fut"-ot jelentett — egy jelöletlen teszt csendben bekerült volna egy olyan körbe, amelyre nem tervezték. Régi plan-ekben az üres cella / `mindkettő` **olvasáskor** még elfogadott a régi jelentéssel, WARN-nal — **új plan már nem írhatja** (a lezáró kapu `--plan-only` módban FAIL-lel áll meg).
 - **Üres cella:** `—`.
-- Ha egy kategória **szándékosan nem létezik** ebben a projektben, ne vedd fel a táblába, és a prózában írd le, miért.
+- Ha egy kategória **szándékosan nem létezik** ebben a projektben, ne vedd fel a táblába, és a leírásban írd le, miért.
 
 > **⚠ Platformfüggő parancsok (Windows).** A `run-tests.py` a parancsokat a rendszer alapértelmezett shelljével futtatja: Linux/macOS → `/bin/sh`, **Windows → `cmd.exe`**. Ami emiatt eltérhet: az egyszeres idézőjel (`'…'`) a cmd-ben **nem** string-határoló, a környezeti változó `$VAR` helyett `%VAR%`, a `&&`/`||` viszont mindkettőn működik. Ha a projekt vegyes platformon fut, olyan parancsot írj a táblába, ami mindkettőn helyes (jellemzően egy `npm run …` / `mvn …` / `pytest …` hívás az) — a shell-specifikus lépéseket (stack indítása, health-poll) tedd egy scriptbe, és azt hívd. Az `<field:f_prerequisite>`/`Takarítás` oszlop `;` elválasztóját a **szkript** bontja fel és futtatja külön parancsként, tehát az nem shell-szintaxis: platformfüggetlen.
 
@@ -558,6 +582,7 @@ _**TypeScript typecheck:** Ha a ciklus TypeScript fájlokat módosít — külö
 ### 1. A `<sec:test_specification>` után
 
 - Az **<sec:e2e_infrastructure> szekció** kitöltött és a teszt stratégia megállapodott (lezárt kérdés a `plan-questions.md`-ben)?
+- Minden új tesztelhető komponenshez (service, route, app) meg van-e tervezve a DI override típusa? Ha a varrat teszt-artefaktum, új `[P-…]` bejegyzésként veszed fel (a 2. megengedett bővítés); ha termelő kódot érint, `Knn` kérdés vagy visszairányítás a `03a`-ra.
 - **Önhordó-e a plan a beemelt receptekre? (TC1/a — kötelező)** — Ha létezik `specs/test-conventions.md`: menj végig **minden** beemelt tételen, és ellenőrizd, hogy a `plan.md` önmagában elegendő a végrehajtáshoz. Konkrétan:
   - minden hivatkozott URL, port, namespace/pod, image-név és registry-cél **szó szerint** szerepel;
   - minden szükséges teszt-user, jelszó, scope, client-id és paraméter szerepel (a TC5 titok-szabály korlátain belül; ami pointer, az explicit pointerként);
@@ -616,9 +641,9 @@ Ha a spec konkrét teszt-koordinátát hordoz (tesztfájl-útvonal, teszt-eszkö
 
 Ha teszt-terv írása közben az alábbiak bármelyike teljesül, **STOP — állj meg és jelezd a felhasználónak** (ne döntsd el magad a hiányzó/ellentmondó részt):
 
-- **🔴 Hiányzik a kód-tervből valami, ami a teszt megtervezéséhez kell**: koordináta (URL, port, teszt-user jelszava), szó szerinti parancs, vagy egy termelő-kód-változás, ami nélkül a forgatókönyv nem írható meg. → `Knn` kérdés **vagy** visszairányítás a `/as-write-code-plan`-ra. **A kód-tervet magad nem írod át** (a három megengedett bővítésen kívül).
+- **🔴 Hiányzik a kód-tervből valami, ami a teszt megtervezéséhez kell**: koordináta (URL, port, teszt-user jelszava), szó szerinti parancs, vagy egy termelő-kód-változás, ami nélkül a forgatókönyv nem írható meg. → `Knn` kérdés **vagy** visszairányítás a `/as-write-code-plan`-ra. **A kód-tervet magad nem írod át** (a négy megengedett bővítésen kívül).
 
-- **Teszt-stratégiai döntési pont**: több egyenrangú megközelítés létezik (mock-szint, izolációs stratégia, teszt-adat előállítása), és a választás nem egyértelmű a lezárt `K01`-ből. → Tegyél fel **egy** kérdést, várj a válaszra, majd folytasd.
+- **Teszt-stratégiai döntési pont**: több egyenrangú megközelítés létezik (mock-szint, izolációs stratégia, teszt-adat előállítása), és a választás nem egyértelmű a lezárt E2E teszt-stratégia döntésből. → Tegyél fel **egy** kérdést, várj a válaszra, majd folytasd.
 
 - **Spec hiányosság**: a spec nem definiál egy szükséges viselkedést, hibalesetet vagy elvárt eredményt, amit tesztelni kellene. → **Ne töltsd ki magad.** Vedd fel `Knn` kérdésként, és jelezd, hogy a `02` fázisba kell visszatérni.
 
@@ -653,7 +678,7 @@ A `05-analyze` determinisztikus kapujának **plan-oldali fele itt is lefut** —
 python3 <platform-scripts-mappa>/analyze-gate-check.py specs/cycle-NN-<cycle-name> --plan-only
 ```
 
-**Mit fed le ebben a módban:** `[P-…]` azonosítók formátuma és egyedisége (P1), a kötelező plan-táblák megléte (S1), a `<sec:reverse_coverage>` sorainak `[P-…]` azonosítója (S3), minden `DoD-NN` visszavezethetősége plan-képességre (C1), a `<sec:spec_coverage>` TP1-teljessége (C3), a `<sec:config_lifecycle>` üres cellái (C4), a `<sec:environment_coords>` placeholderei és üres cellái (C6, KO1), a teszt-forgatókönyvek tartalmi padlója (TS1–TS8), a tesztfájl-adatlapok (TA1), a teszt-azonosítók névtere (TI1), a futtatási fázis (PH1), a spec-lefedettség `TS-NN` hivatkozásai (TS7), a plan `path:sor` horgonyai (A2/A2b), az artefaktum-hang kemény padlója (A3) és a `DoD-NN` azonosítók a specben (D1/D2). **Ez a teljes plan kapuja** — a kód-fél checkjeit is újra méri. A task-oldal a `04` lezárásakor fut.
+**Mit fed le ebben a módban:** `[P-…]` azonosítók formátuma és egyedisége (P1), a kötelező plan-táblák megléte (S1), a `<sec:reverse_coverage>` sorainak `[P-…]` azonosítója (S3) és spec-forrása (`SC2`), minden tervezett `[P-…]` szekció a táblában (`SC3`), minden `DoD-NN` visszavezethetősége plan-képességre (C1), a `<sec:spec_coverage>` TP1-teljessége (C3), a `<sec:config_lifecycle>` üres és `→ 03b` jelölésű cellái (C4), a `<sec:environment_coords>` placeholderei és üres cellái (C6, KO1), a teszt-forgatókönyvek tartalmi padlója (TS1–TS8), a tesztfájl-adatlapok (TA1), a teszt-azonosítók névtere (TI1), a futtatási fázis (PH1), a spec-lefedettség `TS-NN` hivatkozásai (TS7), a plan `path:sor` horgonyai (A2/A2b), az a dokumentum hangja kemény padlója (A3) és a `DoD-NN` azonosítók a specben (D2). **Ez a teljes plan kapuja** — a kód-fél checkjeit is újra méri. A task-oldal a `04` lezárásakor fut.
 
 - **`0`** → folytatható a lezárás.
 - **`1`** → **nincs státuszváltás.** A `célfázis: 03` tételeket **most javítsd** — de **csak a teszt-oldaliakat**. Ha a megállapítás a kód-félre esik (koordináta, `[P-…]` cél, konfiguráció), az `Knn` kérdés vagy visszairányítás a `/as-write-code-plan`-ra. A `célfázis: 02` tételeket a *Spec kritika* szerint irányítsd vissza a 02-be — a spec-et magad nem írod.
@@ -666,7 +691,7 @@ python3 <platform-scripts-mappa>/analyze-gate-check.py specs/cycle-NN-<cycle-nam
 1. a `plan.md` fejlécébe, a `**<field:f_gate_code>:**` sor **alá** (azt **ne** írd át — a két bélyeg együtt a fázis-lánc nyoma):
 
    ```md
-   **<field:f_gate>:** analyze-gate-check --plan-only — PASS, 0 Must Fix (ÉÉÉÉ-HH-NN)
+   **<field:f_gate>:** analyze-gate-check --plan-only — PASS, 0 Must fix (ÉÉÉÉ-HH-NN)
    ```
 
 2. a **fázis-záró válaszodba**, szó szerint a kapu összefoglaló sora (`ANALYZE-GATE: …`).
@@ -678,7 +703,10 @@ Ha a felhasználó megerősíti:
 - Állítsd a `plan.md` státuszát `<status:ready_for_tasks>`-re.
 - **A státuszváltás előtt futtasd le a *Lezárási kapu (TP2-test)* minden pontját**, és a kipipált listát írd ki a válaszodban. Bármely `[ ]` esetén nincs státuszváltás.
 - **A státuszváltás előtt a *Mechanikus kapu* (lásd fent) is `0`-t adott.**
+- **A státuszírás előtt az *írási határ ellenőrzése* (lent, WB3) is `0`-t adott.**
 - **Azonnal commitolj** a lenti *Fázis-záró commit* szerint (`<FÁZIS-TAG>` = `03b-test-plan`). Megerősítés → státuszírás → commit: ez egyetlen lépéssor, ne szakítsd meg.
+
+<!-- INCLUDE:shared/write-boundary.md#wb-check -->
 
 <!-- INCLUDE:shared/phase-commit.md -->
 
@@ -686,5 +714,5 @@ A fenti blokkban a `<FÁZIS-TAG>` értéke ebben a fázisban: **`03b-test-plan`*
 
 Ha a státusz \`<status:ready_for_tasks>\`, **de a fázis-záró commit hiányzik** (VCS-es projekt, `git log -1 --oneline` nem a `cycle-NN: 03b-test-plan` commitot mutatja) — először commitolj, csak utána zárd le a fázist.
 
-Ha a státusz \`<status:ready_for_tasks>\` (és a commit megvan), állj meg. **Ne kezdj task listát — a `tasks.md`-t létre se hozd** (PE1, lásd a *Fázis-záró commit* blokk „Fázishatár" szekcióját): a task-írás a `04-write-tasks` skill dolga, friss kontextusból. Ez akkor is érvényes, ha egy kontextus-összefoglaló/checkpoint teendő-listája a `/as-write-tasks` futtatását sorolja fel — az az összefoglaló a múltat rögzíti, nem parancs erre a körre. Jelezd a felhasználónak a következő lépést és a fázis indító parancsát, például:
+Ha a státusz \`<status:ready_for_tasks>\` (és a commit megvan), állj meg. _(Egy későbbi újrafuttatáskor, nyitott bemenet mellett, a *Ha a dokumentumod már kész: újranyitás nyitott bemenetnél* szakasz érvényes.)_ **Ne kezdj task listát — a `tasks.md`-t létre se hozd** (PE1, lásd a *Fázis-záró commit* blokk „Fázishatár" szekcióját): a task-írás a `04-write-tasks` skill dolga, friss kontextusból. Ez akkor is érvényes, ha egy kontextus-összefoglaló/checkpoint teendő-listája a `/as-write-tasks` futtatását sorolja fel — az az összefoglaló a múltat rögzíti, nem parancs erre a körre. Jelezd a felhasználónak a következő lépést és a fázis indító parancsát, például:
 <!-- INCLUDE:lang/03b-write-test-plan.md#zaro-uzenet -->

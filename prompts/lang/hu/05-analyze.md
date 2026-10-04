@@ -13,123 +13,135 @@
 
 **Státusz:** IN_PROGRESS | PASS | FAIL
 **Futás:** YYYY-MM-DD HH:MM
-**Aktuális lépés:** <mit csinál most a fázis — pl. „iter 2/3 · a plan-fixer az AF-03, AN-01 tételeken dolgozik", vagy „lezárva">
-**Hurok:** <iterációk száma> / <max X> (PASS | feladva | triázs: nem indult)
-**Triázs (TR1):** <nincs (nem volt Must Fix) | körönkénti bontás — pl. „iter 1: 4/7 felvéve · iter 2: 1/2 felvéve" — összesen <n> tétel elvetve>
-**Javítási lista:** `analyze-task.md` — <n> nyitott · <n> kész · <n> elvetve
-**Validált alap:** `<fő branch neve>@<SHA>` · ciklus ág: `<branch>@<SHA>` (BR1: `behozva` | `nem volt szükséges`)
+**Aktuális lépés:** <Iteráció N · elemzés | Iteráció N · a felhasználó döntésére vár | Iteráció N · javítás | lezárva>
+**Iterációk:** <n> / <max X>
+**Elemzett állapot:** main @ `<SHA>` · ciklus ág `<branch>` @ `<SHA>` · a friss main behozása: <igen | nem kellett>
 
 ## Összefoglaló
 
-_Egy-két mondat: konzisztens-e a négyes, vagy hol van a baj, és hogyan zárult a hurok. Emberi nyelven, a tervezési dokumentumok megnyitása nélkül is érthetően._
+_Egy-két mondat: hány iteráció volt, iterációnként mennyi megállapítás született, és hogyan zárult az
+elemzés. Emberi nyelven, a tervezési dokumentumok megnyitása nélkül is érthetően._
 
-## Javítandó tételek (AR1)
-
-_Ez a lista a diagnózis után **azonnal** elkészül, még az első javítás előtt, és a hurok minden
-lépésénél frissül — ez a felhasználó ablaka a fázisra. Egy tétel = egy pipálható sor, alatta
-emberi nyelvű magyarázat. Tételt utólag **nem törlünk**: a megoldott tétel `[x]`-szel marad, ez az
-audit-nyom. Ez a lista a **teljes diagnózis** (minden megtalált tétel, körtől függetlenül); hogy melyiket
-javítjuk is, azt a felhasználó dönti el a triázsban (TR1), és a jóváhagyottak az `analyze-task.md`
-munkalistára kerülnek. A javítás nélkül hagyott tétel `elvetve (triázs)` állapottal marad itt, és nem
-blokkolja a `PASS`-t. Az `analyze/slices/` mappa a diagnoszta-körök **bemenete** (gitignore-olt szeletek,
-a tervezési dokumentumok szó szerinti kimetszései), nem eredmény — hogy „mi a baj", kizárólag itt
-olvasható._
-
-### Must Fix
-- [ ] **AF-01** · <kategória> · `fájl:hely`
-      **Az ellentmondás:** <az egyik oldal: mit mond, hol (`fájl:hely`)> ↔ <a másik oldal: mit mond, hol (`fájl:hely`)>
-      _(egyoldalú hiánynál: mi hiányzik, és melyik dokumentum melyik pontja várná el)_
-      **Miért blokkol:** <mi romolhat el az implementációban, ha így marad>
-      **Hogyan lenne helyes:** <egy-két mondat: milyen állapotban lenne konzisztens a négyes — mit kell mondania a dokumentumnak a javítás után. Ha ez valódi döntést igényel (melyik oldal a helyes), akkor NEM állítás, hanem a döntendő kérdés, és az Állapot `kérdés`>
-      **Célfázis:** <02-spec | 03-plan | 04-tasks>
-      **Állapot:** nyitott | javítás alatt (iter <n>) | kérdés (<FÁZIS>/K<nn>) | megoldva (iter <n>) | elvetve (triázs, iter <n>) — a felhasználó nem kérte a javítását | elvetve — <indoklás>
-
-### Suggestions
-- <kategória> — <leírás>
-
-## Végrehajthatósági leltár (6. kategória)
-
-_Az `analyzer-exec` kör kimenetéből átvéve; a `(kapu)` jelölésű mezők a mechanikus kapu eredményéből. **Kötelező szekció** — ha hiányzik, a PASS nem fogadható el._
-
-**Futtatott artefaktumok (kapu, A1):** <rendben / HIÁNYZIK: ...>
-**Prózában ígért tesztek:** <ígéret → teszteset + task / HIÁNYZIK>
-**Artefaktum-tulajdon:** <rendben / a planben szerepel: ...>
-**Státusz-frissítő task (kapu, T3):** <nincs / Tnnn>
-**Marker-helyesség (kapu, T1/T2):** <rendben / téves [OPS]: ...>
-**Destruktív műveletek:** <jóváhagyás + immutable azonosító + rollback megvan / hiányzik: ...>
-**Horgony-feloldás (kapu A2 + szimbólum-ítélet):** <feloldható / nem oldható fel: ...>
-**Artefaktum-hang (kapu A3 + címzett-ítélet):** <rendben / skill-hangú meta-utasítás maradt: ...>
-
-## Lefedettségi mátrix (követelmény ↔ task)
-
-_**Honnan jön (K/AG4):** ezt a mátrixot a **mechanikus kapu generálja** (`## Lefedettségi mátrix (generált)` blokk), és te **szó szerint** fűzöd ide — nem az LLM vezeti le újra. A `Lefedve (gépi)` oszlop kizárólag a `DoD-NN → [P-…] → task` **lánc meglétét** jelenti._
-_**Két javítást te végzel a beillesztett táblán:**_
-1. _ha az `s2-coverage` kör egy `✓` sorra **tartalmi** hiányt jelentett (`Érintett DoD-sorok`), írd át `✗`-re, és a `Megjegyzés` oszlopba a `Must Fix` rövid hivatkozását;_
-2. _ugyanez, ha az `analyzer-exec` kör jelezte, hogy a sor taskja **nem fut le** (végrehajthatósági `Must Fix`)._
-
-_**Mikor (D12):** a végleges tábla a **konvergáló (utolsó, `Must Fix` nélküli) kör** kapu-kimenetéből kerül a riportba, egyszer. Ha a hurok `max X`-nél feladja, az utolsó rendelkezésre álló kapu-kimenetet illeszd be, és jelöld: „(feladáskori állapot)"._
-
-| DoD | Plan szekció (`[P-…]`) | Task(ok) | Lefedve | Megjegyzés |
-|---|---|---|---|---|
-| `DoD-01` | `[P-CONFIG]` | T001, T002 | ✓ / ✗ | <a tartalmi/végrehajthatósági Must Fix hivatkozása, ha ✗> |
-
-**`DoD-NN`-en túli követelmények** (az `s2-coverage` kör 5. kategóriájából — a generált mátrix ezeket nem látja):
-- <spec-követelmény task nélkül> _(vagy: „nincs ilyen")_
-
-## Plan-szekció ↔ task (PID1)
-
-_A plan MINDEN `[P-…]` azonosítója szerepel; a „nincs task" sor indoklással érvényes. **Ezt a táblát is a mechanikus kapu generálja** (`## Plan-szekció ↔ task (generált — PID1)`) — szó szerint fűzd ide._
-
-| Plan szekció (ID) | Hivatkozó taskok | Rendben |
-|---|---|---|
-| `[P-CONFIG]` | T001, T002, T003 | ✓ |
-| `[P-XYZ]` | — (a `Plan-lefedettség` tábla indokolja) | ✓ / ✗ |
-
-_Eltérések, amiket itt kell kimutatni: ID task nélkül · task nem létező ID-ra · sorszámos hivatkozás `[P-…]` helyett · végrehajtható plan-szekció ID nélkül._
+_Minden iteráció négy elemzést futtat egyszerre — duplikáció és alulspecifikáció · ambiguitás és
+lefedettség · konvenció-ütközés · végrehajthatóság —, plusz a mechanikus kaput._
 
 ## Hurok-napló
 
-_Iterációnkénti audit-nyom — a megszakítás-utáni folytatás horgonya._
+### Iteráció 1 — első diagnózis
 
-### Iteráció 1
-- **Triázs (TR1):** <javításra kiválasztva: <azonosítók> · elvetve: <azonosítók> — vagy „nem volt triázs">
-- **FAIL kategóriák:** <kategóriák>
-- **Nyitott tételek:** <AF-NN / AX-NN azonosítók>
-- **Fennmaradt tételek (TS):** <mely azonosítók jöttek vissza „NEM oldódott meg"-ként, és hányadik egymást követő körben — a 2. iterációtól; vagy „nincs">
-- **Célfázis:** <fázis> (legkorábbi érintett)
-- **Fix:** <a fixer-subagent összefoglalója egy sorban>
-- **Nyitott kérdések:** <FÁZIS/Knn lista vagy „nincs">
-- **Re-deriválás:** <mely downstream fázisok hangolódtak újra>
-- **Eredmény:** PASS | FAIL → következő iteráció
+#### Checks run
 
-### Iteráció 2
-...
+| Check | Ran | Findings |
+|---|---|---|
+| duplikáció | ✓ | <darab és súlyosság, pl. „1 Suggested" — vagy „0 — <mit néztünk meg>"> |
+| ambiguitás | ✓ | … |
+| alulspecifikáció | ✓ | … |
+| konvenció-ütközés | ✓ | … |
+| lefedettség | ✓ | … |
+| végrehajthatóság | ✓ | … |
+| mechanikus kapu | ✓ | … |
+
+##### Executability checks
+
+| Check | Result |
+|---|---|
+| A taskok által futtatott scriptek és fájlok | <pl. „Mind létezik, vagy egy korábbi task létrehozza." — hibánál: „Hiba — lásd `AX-01`."> |
+| A terv szövegében ígért tesztek | … |
+| Kinek a fájljait írja elő a terv | … |
+| Státusz-frissítő task | … |
+| A taskok jelölése | … |
+| A megosztott környezetet módosító lépések | … |
+| A fájl- és sorhivatkozások | … |
+| Az ágensnek szóló szöveg a dokumentumokban | … |
+
+#### Megállapítások és a felhasználó döntése
+
+| Azonosító | Kategória | Súlyosság | Mi a baj (röviden) | Célfázis | A felhasználó kérte a javítást |
+|---|---|---|---|---|---|
+| `G-01` | mechanikus kapu — <a kapu szabálya> | Must fix | <a kapu üzenete> | 03-plan | kötelező |
+| `AX-01` | végrehajthatóság | Must fix — <a kritérium neve> (`MKn`) | <egy mondat> | 04-tasks | kötelező |
+| `AF-01` | duplikáció | Suggested | <egy mondat> | 03-plan | [x] |
+| `AN-01` | konvenció-ütközés | Nice to have | <egy mondat> | 03-plan | [ ] |
+
+_A `kötelező` sort a hurok kérdés nélkül javítja; a `[x]` / `[ ]` a felhasználó döntése, és utána nem
+változik; a „döntésed kell" sornál a hurok áll, és a „Hogyan lenne helyes" mezőben a döntendő kérdés
+olvasható._
+
+**Az iteráció task-listája:** `analyze/iter-01/analyze-task.md` (a `kötelező` és az `[x]` sorok).
+
+#### Részletek
+
+- **AX-01** · végrehajthatóság · Must fix — <a kritérium neve> (`MKn`) · `tasks.md:NN`
+      **Bizonyíték:** <a kritérium által előírt konkrétum, `fájl:sor` hivatkozással — teljes mondatban>
+      **Miért blokkol:** <mi történne a `06` implementálásban vagy a `07` validálásban, ha így marad>
+      **Hogyan lenne helyes:** <a dokumentum célállapota, a javítás előtti nézőpontból — vagy, ha döntés kell, a döntendő kérdés>
+      **Célfázis:** <02-spec | 03-plan | 04-tasks>
+- **AF-01** · duplikáció · Suggested · `plan.md:NN`, `plan.md:MM`
+      **Az ellentmondás:** <mit mond az egyik dokumentum, hol (`fájl:sor`) ↔ mit mond a másik, hol (`fájl:sor`); egyoldalú hiánynál: mi hiányzik, és mi várná el>
+      **Miért blokkolhat:** <a konkrét következmény>
+      **Hogyan lenne helyes:** <a célállapot>
+      **Célfázis:** <02-spec | 03-plan | 04-tasks>
+
+#### Javítás
+
+- **Célfázis:** <a legkorábbi érintett fázis> · **Javító ágens:** <spec-fixer | plan-fixer | tasks-fixer> · **Újragenerált fázisok:** <…> · **Mi keletkezett:** <egy-két mondat>
+- **Kérdések:** <a feltett kérdések (`FÁZIS/Knn`) és a válaszok, vagy „nem volt">
+- **Eredmény:** FAIL → Iteráció 2
+
+### Iteráció 2 — újraelemzés az Iteráció 1 javításai után
+
+_Ugyanez a szerkezet. Egy nem javult tétel ugyanazzal az azonosítóval, „visszatérő, Iteráció 1-ből"
+jelöléssel jelenik meg; ha két javítás után is visszajön, a cellája „döntésed kell". Amit egy korábbi
+iterációban a felhasználó nem kért, azt a döntés nem kérdezi újra._
+
+### Iteráció 3 — újraelemzés
+
+_Nincs megállapítás._ **Eredmény:** PASS
+
+## A jóváhagyott terv lefedettsége
+
+_A lezáró iteráció kapu-kimenetéből, egyszer. A `Lefedve` oszlop azt mondja meg, hogy a követelménytől
+a taskig megvan-e a lánc; ha egy elemzés szerint a task tartalmilag nem fedi le a követelményt, vagy
+nem fog lefutni, a sor `✗`, és a `Megjegyzés` a megállapításra mutat._
+
+| Követelmény | Plan-szekciók | Taskok | Lefedve | Megjegyzés |
+|---|---|---|---|---|
+| `DoD-01` — <a követelmény röviden> | `[P-…]` | T001, T003 | ✓ | |
+
+**Támogató plan-szekciók (nem egy DoD-hoz tartoznak)**
+
+| Plan szekció | Taskok | Megjegyzés |
+|---|---|---|
+| `[P-…]` | T002 | <a támogató jelölés indoka a tervből> |
+
+**`DoD-NN`-en túli követelmények:** <nincs hiány | felsorolás>
+
+## Jelmagyarázat
+
+_Azonosítók: `G` = mechanikus kapu · `AF` = duplikáció és alulspecifikáció · `AC` = ambiguitás és
+lefedettség · `AN` = konvenció-ütközés · `AX` = végrehajthatóság._
+
+_Súlyosság: `Must fix` — kötelező, kérdés nélkül javítjuk · `Suggested` — javasolt javítás, amely
+blokkolhat · `Nice to have` — nem blokkoló finomítás._
+
+_`Must fix` kritériumok: `MK1` lefedettségi rés · `MK2` ellentmondó konkrétum · `MK3`
+végrehajthatatlan task · `MK4` bizonyíthatatlan kész · `MK5` kötelező szabály megsértése · `MK6`
+veszélyes művelet védelem nélkül._
 
 <!-- ANCHOR:analyze-task-struktura -->
-# Cycle NN: <cím> — Analyze javítási lista
+# Cycle NN: <cím> — Analyze task-lista · Iteráció N
 
-**Frissítve:** iter <n> / <max X>
-**Állapot:** <n> nyitott · <n> kész · <n> elvetve
-**Riport:** `analyze-report.md` (ugyanebben a mappában — a részletes indoklás ott van)
+**Riport:** `../analyze-report.md` — Iteráció N
+**Állapot:** <n> nyitott · <n> javítás alatt · <n> kérdés · <n> kész
 
-_A fixer-subagentek **kizárólag** ezen a listán dolgoznak. Ide csak a felhasználó által a
-triázsban (TR1) jóváhagyott tétel kerülhet, plusz a mechanikus kapu tételei (azok kérdés nélkül).
-A listát **kizárólag az orchestrátor írja**; a fixerek olvashatják. Az azonosító (`AF-NN` /
-`AC-NN` / `AN-NN` / `AX-NN`) ugyanaz, mint a riportban._
+_Pontosan az iteráció táblájának `kötelező` és `[x]` sorai — sem több, sem kevesebb (a „döntésed kell"
+sor akkor, ha a felhasználó válasza javítást kér). A javító ágensek ebből kapják a bemenetüket; a
+listát csak az orchestrátor írja. Egy lezárt iteráció listája nem íródik át._
 
-## Javítandó tételek
-
-- [ ] **AF-01** · <kategória> · célfázis: <02-spec | 03-plan | 04-tasks> · felvéve: iter <n>
-      **Mit kell tenni:** <a riport „Hogyan lenne helyes" mezője: a javítás célállapota egy-két mondatban>
-      **Hol:** `fájl:hely` <(+ a másik oldal: `fájl:hely`)>
-      **Állapot:** nyitott | javítás alatt (iter <n>) | kérdés (<FÁZIS>/K<nn>) | kész (iter <n>)
-
-## Elvetett tételek (a felhasználó nem kérte a javításukat)
-
-_A későbbi diagnoszta-körök szűrésének memóriája: ami itt szerepel, azt sem a triázs-kérdésbe,
-sem a `Must Fix` listára nem vesszük fel újra._
-
-- [x] **AC-05** · <kategória> · `fájl:hely` · elvetve: iter <n>
+- [ ] **AX-01** · végrehajthatóság · Must fix · célfázis: 04-tasks
+      **Mit kell tenni:** <a riport „Hogyan lenne helyes" mezője: a javítás célállapota>
+      **Hol:** `fájl:sor` <(+ a másik oldal: `fájl:sor`)>
+      **Állapot:** nyitott | javítás alatt | kérdés (<FÁZIS>/K<nn>) | kész
 
 <!-- ANCHOR:zaro-uzenet -->
    > *"Az analízis konzisztensnek találta a tervezési dokumentumokat. Folytathatjuk a 6. lépéssel (implement). Az új fázis megkezdése előtt mindenképpen futtass egy `/clear` parancsot a kontextus kiürítéséhez, majd használd ezt a parancsot:*

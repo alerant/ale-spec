@@ -40,6 +40,9 @@
     "reviewer": {
       "effort": "medium"
     },
+    "test-reviewer": {
+      "effort": "medium"
+    },
     "doc-sync-planner": {
       "effort": "medium"
     },
@@ -83,6 +86,9 @@
       "effort": "low"
     },
     "reviewer": {
+      "effort": "medium"
+    },
+    "test-reviewer": {
       "effort": "medium"
     },
     "doc-sync-planner": {
@@ -135,6 +141,9 @@
       "effort": "low"
     },
     "reviewer": {
+      "effort": "medium"
+    },
+    "test-reviewer": {
       "effort": "medium"
     },
     "doc-sync-planner": {
@@ -205,6 +214,9 @@
     "reviewer": {
       "effort": null
     },
+    "test-reviewer": {
+      "effort": null
+    },
     "doc-sync-planner": {
       "effort": null
     },
@@ -247,6 +259,9 @@
       "effort": "low"
     },
     "reviewer": {
+      "effort": "medium"
+    },
+    "test-reviewer": {
       "effort": "medium"
     },
     "doc-sync-planner": {

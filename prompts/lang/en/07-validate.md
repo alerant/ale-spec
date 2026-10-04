@@ -11,37 +11,46 @@
 <!-- ANCHOR:validation-report-sablon -->
 # Validation report — cycle-NN-<cycle-name>
 
-**Current status:** in progress | PASS | FAIL (stopped) | escalated
+**Current status:** in progress | PASS | FAIL (stopped)
 **Number of rounds:** N
 **Last updated:** YYYY-MM-DD HH:MM
 
-_(You refresh this header at the end of every round — this is the only part you overwrite.)_
+_Full round: every test, the static checks, a complete code review, the Definition of done and at the end the test review — a PASS can only come from such a round. Quick round: after a fix only the fast tests, the failed item and the review of the fix run. A validation has at most three fix attempts._
 
 ---
 
-## Round 1 — YYYY-MM-DD HH:MM — FULL — FAIL
+## Round 1 — YYYY-MM-DD HH:MM — full round — FAIL
 
-**Trigger:** first run of 07-validate | iteration N of the self-healing loop | confirming round | continuation of an interrupted run
-**Report folder:** `test-report/validate/round-01/` _(TR5 — the evidence of the round; the number in the folder name = the number of the round)_
+**Trigger:** the first run of 07-validate | after fix N | confirming round | the continuation of an interrupted run
+**Report folder:** `test-report/validate/round-01/`
 
 ### Steps (in execution order)
 
 | # | Time | Step | What it ran | Result |
 |---|---|---|---|---|
-| 1 | 10:32 | fast tests | `run-tests.py … --type gyors` | ✓ 43 passed / 0 failed / 0 skipped |
-| 2 | 10:34 | Sonar Quality Gate (2/a) | `sonar-gate.py --out …/round-01/sonar-report.md` | ✓ exit 0 — QG PASS (MAJOR: 0, MINOR: 3) |
-| 3 | 10:41 | code review (2/b, RV1) | `reviewer` subagent — diff `main…cycle-07` | ✗ 2 open `Must Fix` (MF-01, MF-02) |
-| 4 | — | heavy tests | **skipped** — the static layer failed | — |
-| 4b | — | E2E (optional row) | **skipped** — plan gap (TR4): the startup of Keycloak is not described | escalation to 03 |
-| 5 | 10:42 | test report gate (TR3) | `report-gate-check.py conventions.md specs/cycle-NN-… --report-subdir test-report/validate/round-01` | ✓ exit 0 — `unit-report.html` (88 KB) |
-| 6 | 10:42 | DoD check | `dod-check.py … --apply` | ✗ DoD-03 is not fulfilled |
-| 7 | 10:43 | logging | `failure-counter.py --result FAIL --failed-item ...` | exit 0 — may continue |
+| 1 | 10:32 | fast tests | `run-tests.py … --type gyors` | ✓ every fast test passed — 43 passed / 0 failed / 0 skipped |
+| 2 | 10:33 | static checks | `static-checks.py --round-dir …/round-01` | ✓ the lint and the dependency check are green, the Sonar analysis started |
+| 3 | 10:34 | Sonar quality gate | `sonar-gate.py --out …/round-01/sonar-report.md` | ✓ the gate passed — no blocking finding (MINOR: 3) |
+| 4 | 10:41 | code review | `reviewer` — the complete diff (`main…cycle-07`) | ✗ 2 Must fix, 1 Suggested — see the Findings |
+| 5 | — | heavy tests | — | skipped — the static layer failed |
+| 6 | — | Test category: `e2e` | — | skipped — no VPN in this round |
+| 7 | 10:42 | test report check | `report-gate-check.py … --report-subdir test-report/validate/round-01` | ✓ every required report was produced — `unit-report.html` (88 KB) |
+| 8 | 10:42 | Definition of done | `dod-check.py … --apply` | ✗ one item is not fulfilled: DoD-03 |
+| 9 | — | the test review | — | skipped — the round is not green (it runs only at the end of the green full round) |
 
-### Failed items
+_The result cell states the conclusion first, then — if needed — the technical detail; an exit code alone is not a result. One step is one row: what is still running reads "started, still running", and on completion this row is overwritten._
 
-- `MF-01` — `verifyToken()` does not handle the expired key _(1/3 consecutive, 1/5 total)_
-- `MF-02` — … _(1/3, 1/5)_
-- `DoD-03` — the `/verify` endpoint does not return a `correlationId` in the response _(1/3, 1/5)_
+### Findings
+
+| Identifier | Severity | What is wrong | What became of it |
+|---|---|---|---|
+| MF-01 | Must fix | `verifyToken()` accepts the expired key as valid — `src/auth.ts:42` ([review](round-01/code-review.md)) | fixed in this round — failure 1 in a row |
+| MF-02 | Must fix | … ([review](round-01/code-review.md)) | fixed in this round — failure 1 in a row |
+| SG-01 | Suggested | the error message is repeated in two places — `src/auth.ts:80` ([review](round-01/code-review.md)) | fixed in this round |
+| NH-01 | Nice to have | … ([review](round-01/code-review.md)) | not fixing — it is outside the scope of the cycle |
+| DoD-03 | Must fix | the `correlationId` is missing from the response of the `/verify` endpoint | fixed in this round — failure 1 in a row |
+
+_Every finding goes here: the items of the review and the items of the test review (`TMF-NN` …; a short sentence and a link to the review of the round, or to `test-review.md` — the complete description is there), the failed tests, the failed static checks and the unfulfilled DoD items (with a complete description). `What became of it` is one of: fixed in this round · open · not fixing, with a reason; for a `Must fix` item it also shows how many times in a row it has failed._
 
 ### Definition of done
 
@@ -50,43 +59,35 @@ _(You refresh this header at the end of every round — this is the only part yo
 | DoD-01 | ✓ | the token exchange returns 200 with the `<scope>` scope |
 | DoD-03 | ✗ | the `correlationId` is missing from the response |
 
-### Code review (RV1)
+### Test reports
 
-- **Ran:** yes (full round, the fast tests were green) | incrementally, only on the open `MF-NN`s (light round) | skipped — light round (VD10) | skipped — step 1 failed
-- **Report:** `test-report/code-review.md` — 2 open `Must Fix`, 3 `Suggestion`
-- **Open findings:** `MF-01` — `verifyToken()` does not handle the expired key; `MF-02` — …
-- **Suggestion applied directly:** `S-02` (within scope, risk-free) — the next round tests it
-- _(in case of a re-review: which findings were closed, and what stayed open)_
-
-### Test reports (TR3 / TR5)
-- **Round folder:** `test-report/validate/round-01/`
-- `report-gate-check.py --report-subdir test-report/validate/round-01` → exit 0 / 1 / 2 — the list of the artifacts that got into the round folder, with their size (or: what is missing)
-- _(in a light round: "gate skipped — light round (VD10)"; list the fast-test artifacts that were actually generated in this case as well)_
+- The reports that got into the folder of the round, with their size (or: what is missing). _In a quick round the check is left out; list the fast-test reports that were actually produced in this case as well._
 
 ### Task completion
+
 - Every task `[x]`: ✓ / ✗ (if ✗: the list of the unfinished tasks)
 
-### Fix round (if any)
+### Fix
 
-- **Fix tasks added:** T041 `[GREEN]` — …, T042 `[CHECK]` — … _(into the `## Validation fixes` section)_
-- **`implement-fixer` started:** 10:45 — input: `DoD-03`; **`review-fixer` started:** 10:52 — input: `MF-01`, `MF-02` _(one batch, one VD3a gate — VD13)_
-- **Feedback of the fixer:** 10:44 — "T041 closed: the rotation now happens in `refreshToken()`"; escalation signal: none
-- **Contract integrity gate (VD3a):** ✓ clean — the `git diff` did not touch a test file / `spec.md` / the Sonar configuration
-  _(or: ✗ — `auth.spec.ts` modified (assertion loosened) → restored with `git checkout --` → escalation)_
+- **The worklist:** `round-01/validate-task.md` — fix attempt 1 of three
+- **Fixing agents:** `implement-fixer` 10:45 — its items: DoD-03; `review-fixer` 10:52 — its items: MF-01, MF-02, SG-01
+- **The fix:** "the expiry check moved into `verifyToken()`; the `correlationId` goes into the response header"
+- **Write scope and contract integrity:** ✓ the fix touched only the code and its own round folder, it did not weaken a test
+  _(or: ✗ — a check in `auth.spec.ts` got looser → restored, the loop stopped, failure description: `failed-validation-01.md`)_
 
 ### Round verdict
 
-FAIL → a new round starts after the fix. | PASS → the loop converged, statuses to `Done`. | STOP — [limit reached] → human decision. | Escalation to 03/02 — [justification].
+FAIL → fix (N/3), then a quick round. | PASS → the fixes worked, the statuses change to `Done`. | Stopped — the three fix attempts are used up, or a non-fixable case came ([which one]) → a human decision is needed, failure description: `failed-validation-NN.md`.
 
 ---
 
-## Round 2 — YYYY-MM-DD HH:MM — LIGHT — FAIL
+## Round 2 — YYYY-MM-DD HH:MM — quick round — FAIL
 
-_(the same structure; in the step table the rows of the heavy tests and of Sonar read "skipped — light round (VD10)")_
+_(the same structure; in the step table the rows of the heavy tests and of Sonar read "skipped — quick round", the review only looks at the open items of the previous round)_
 
 ---
 
-## Round 3 — YYYY-MM-DD HH:MM — FULL — PASS
+## Round 3 — YYYY-MM-DD HH:MM — full round — PASS
 
 _(confirming round: every step ran)_
 
@@ -95,18 +96,15 @@ _(confirming round: every step ran)_
 ## Overall summary
 
 - **Final result:** PASS — after 3 rounds
-- **Rounds:** 3 in total — of which 2 full, 1 light _(VD10 — a mandatory line for measurability)_
+- **Rounds:** 3 in total — 2 full, 1 quick
 - **Re-run items:** `auth.spec.ts > refresh token rotation` (2 rounds), `DoD-03` (2 rounds)
-- **Escalation / human intervention:** there was none
+- **Stop / human intervention:** there was none _(or: the name of the failure description and the reason of the stop)_
 - **Temporary environment change:** [if there was a port swap: which one, and whether it was restored]
 
-# Validation History
-_(this section is written by failure-counter.py — you do not edit it by hand)_
-
 <!-- ANCHOR:LC2-megallas-prefix -->
-[VALIDATE · <Failed Item> · attempt 3/3]                 ← per-item limit
-[VALIDATE · <Failed Item> · total failures 5/5]          ← per-item total limit
-[VALIDATE · diverging loop · FAIL runs 5/5]              ← global backstop
+[VALIDATE · <Failed Item> · fix attempt 3/3]             ← the three fix attempts are used up
+[VALIDATE · <Failed Item> · recurring error]             ← it came back even after two fixes
+[VALIDATE · <non-fixable case>]                          ← the loop stopped without a fix
 
 <!-- ANCHOR:zaro-uzenet -->
 4. Report: *"Validation succeeded. We can continue with step 8: documentation sync (08-doc-sync). Before starting the new phase, be sure to run a `/clear` command to empty the context, then use this command:*
@@ -114,14 +112,71 @@ _(this section is written by failure-counter.py — you do not edit it by hand)_
    > /as-doc-sync input: @specs/cycle-NN-<cycle-name>
    > ```"*
 
-<!-- ANCHOR:VD5-eszkalacio-uzenet -->
-> **[VALIDATE · <Failed Item> · attempt N/3]**
-> *"During validation, [Failed Item] turned out to be a design error: the code could only be green by changing the test or the Definition of done, which the loop must not do (anti-"test cheating"). Therefore I did not step back into 06-implement, but escalate to the design phase. I reset the status of [plan.md / spec.md] so that the design decision can be settled. Continue by reviewing the design:*
+<!-- ANCHOR:megallas-folytatas-uzenet -->
+> **[VALIDATE · <the reason of the stop> · fix attempt N/3]**
+> *"The validation stopped, a human decision is needed: <the reason of the stop in one sentence — the three fix attempts are used up / which non-fixable case / the caller did not allow fixing>. What the loop tried: <one sentence>. What is to be done is recorded by a failure description: `test-report/<folder>/failed-validation-NN.md` — the error is probably in the <suggested phase> phase, because <reason>. I did not touch the status of the design documents: the receiving phase, running again with the description, reopens its own document itself. Run a `/clear` command, then continue like this:*
 > ```
-> /as-write-test-plan | /as-write-code-plan (in case of a DoD error: /as-write-spec) input: @specs/cycle-NN-<cycle-name>/plan.md (or spec.md)
-> # test scenario, run table, test file → /as-write-test-plan
-> # coordinate, planned change, configuration → /as-write-code-plan
-> # DoD → /as-write-spec
+> /as-write-test-plan input: @specs/cycle-NN-<cycle-name>/test-report/validate/failed-validation-NN.md
 > ```
-> *After the design is settled, the process returns here along the 05→06→07 path."*
-> **At the end of the answer: a clickable link to `validation-report.md`.**
+> *<a sentence or two about what has to be taken into account in the receiving phase>. From there the process returns here along the usual path (full flow: … → 05 → 06 → 07; in a quick-flow cycle: phase 3 of the quick-flow → `/as-validate-quick-flow`)."*
+>
+> _The command is that of the suggested phase: code → `/as-implement` · task → `/as-write-tasks` · test plan → `/as-write-test-plan` · code plan → `/as-write-code-plan` · spec, Definition of done → `/as-write-spec` · generated documentation → `/as-doc-sync` · in a quick-flow cycle (`spec-plan.md`, `tasks.md` or the code) → `/as-quick-flow` · an environment failure → no phase: after fixing the failure `/as-validate input: @specs/cycle-NN-<cycle-name>` (in a quick-flow cycle `/as-validate-quick-flow`)._
+> **At the end of the answer: a clickable link to the failure description and to `validation-report.md`.**
+
+<!-- ANCHOR:validate-task-sablon -->
+# Fix worklist — cycle-NN-<cycle-name>, round N
+
+**Report:** `../validation-report.md` — round N
+**Fix attempt:** N/3
+**State:** <n> open · <n> done
+
+_The failed items of the round that this fix corrects: every `Must fix`, and the `Suggested` / `Nice to have` chosen for fixing. The list is written by the orchestrator; the fixer agent writes only the tick of its own items and the `State` line, and logs its verifying runs into the `check-log.md` of this same folder. No fix goes into `tasks.md`. The list of a closed round is not rewritten._
+
+- [ ] **MF-01** · code review · Must fix · fixer: `review-fixer`
+      **What is wrong:** <the sentence of the table of the round — the complete description: `code-review.md`, under the identifier>
+      **Where:** `src/auth.ts:42`
+      **Evidence:** `code-review.md`
+      **Check:** `<the command that confirms the fix — verbatim>`
+- [ ] **DoD-03** · acceptance criterion · Must fix · fixer: `implement-fixer`
+      **What is wrong:** <the complete description of the unfulfilled item>
+      **Where:** <`file:line`, if known>
+      **Evidence:** `results.json`, the output of `dod-check.py` in the step table of the round
+      **Check:** `<the command>`
+
+<!-- ANCHOR:failed-validation-sablon -->
+# Failed validation NN — cycle-NN-<cycle-name>
+
+**Status:** Open
+**Check:** <the validation on the developer's machine (`test-report/validate/`) | the PR round (`test-report/pr-validate/`) | the dev test (`test-report/dev-test/`) | the gate of the generated documentation in the PR round>
+**Evidence:** <the folder of the round, e.g. `test-report/validate/round-03/`>
+**Suggested phase:** <`02` | `03a` | `03b` | `04` | `06` | `08` | quick-flow: `spec-plan.md` / `tasks.md` | none — an environment failure, a human decides>
+**Predecessor:** <`failed-validation-MM.md` — if this is a new failure after an earlier description was incorporated; otherwise `—`>
+**Created:** <YYYY-MM-DD HH:MM>
+
+## What failed
+
+<in full sentences, understandable for a reader who does not know the cycle: which test, check or acceptance criterion did not pass, and what it showed — with a `file:line` reference, with a relative link to the evidence file>
+
+## Why the fix loop stopped
+
+<the reason of the stop in one or two sentences: the three fix attempts ran out; the fix would only succeed by changing the test or the acceptance criterion; the failure is at the level of the plan or the spec; an environment failure; a human decision is needed>
+
+## What the loop tried, and why it did not succeed
+
+<one point per attempt: what it changed, and what the result was — if there was no fix attempt, say why>
+
+## Which phase the failure may be in, and why
+
+<the reasoning for the suggested phase: code → `06` · task → `04` · test plan → `03b` · code plan → `03a` · spec or acceptance criterion → `02` · generated documentation → `08` · in a quick-flow cycle the `spec-plan.md` or the `tasks.md` · environment → no phase. This is a suggestion: the decision belongs to the receiving phase>
+
+## How to continue
+
+<the exact entry command, for example:>
+```
+/as-write-spec input: @specs/cycle-NN-<cycle-name>/test-report/validate/failed-validation-NN.md
+```
+<one or two sentences on what has to be taken into account in the receiving phase>
+
+## Incorporation and closing
+
+<The description is incorporated by the phase you run with the command above: it reopens its own document, and on closing it writes the status as `Incorporated (<phase>)`. The description is closed (`Closed`) by the next green run of the check that created it. If a failure comes again instead, this description stays `Incorporated`, and a new description with a new number is made, which refers to this one. The number is continuous within the folder, and is not reused.>

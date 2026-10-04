@@ -1,43 +1,36 @@
 <!-- Forrás-jegyzet: a 06-implement skill Fix-mód szekciója, kiemelve, hogy az
      implement-fixer és a review-fixer subagent prompt build-time beemelhesse
-     (BD14/b, D13). Így a fixereknek NEM kell beolvasniuk a teljes
+     (BD14/b). Így a fixereknek NEM kell beolvasniuk a teljes
      06-implement.md-t — ami a célprojektben nem is létező útvonal volna.
      Egy helyen szerkeszd. -->
 ## Fix-mód (a 07 önjavító hurkának belépője)
 
-> **Mikor aktív:** ezt a szekciót a `07-validate` önjavító hurka indítja egy fixer-subagenten keresztül — **nem** a normál implementáció. Két wrapper van, azonos mechanikával és **azonos markerrel** (`[validate-loop]`), csak a bemeneti szekció más:
-> - **teszt-/Sonar-/DoD-hiba:** az `implement-fixer` subagent → bemenet a `tasks.md` `## <sec:validation_fixes>` taskjai;
-> - **kódreview-finding:** a `review-fixer` subagent → bemenet a `tasks.md` `## <sec:review_fixes>` taskjai (a `test-report/code-review.md` `MF-NN` findingjai).
+> **Mikor aktív:** ezt a szekciót a `07-validate` önjavító hurka indítja egy javító subagenten keresztül — **nem** a normál implementáció. Két wrapper van, azonos mechanikával, **ugyanabból a munkalistából**, csak a tételek fajtája más:
+> - **teszt-, statikus, Sonar- és DoD-hiba:** az `implement-fixer` subagent;
+> - **kódreview-tétel és a tesztek átnézésének tétele:** a `review-fixer` subagent (a bukott kör review-ja, `round-NN/code-review.md`, illetve a tesztek átnézése, `round-NN/test-review.md`).
 >
-> Mindkét esetben egy **konkrét hibalista** célzott javítása a feladat, nem a teljes ciklus újra-implementálása.
-> **Skill-beolvasás nem kell (D13):** a fix-módhoz szükséges összes szabály ebben a promptban van. **Fix-módban ne olvasd be a teljes fázis-skillt** (`06-implement`): felesleges, a célprojektben nincs is ilyen útvonal, és a teljes fázis újrafuttatására csábít, holott a feladat egy szűk, célzott javítás.
+> A munkalista a bukott kör mappájában él: `test-report/<mappa>/round-NN/validate-task.md` (a `<mappa>` `validate`, a PR körében `pr-validate` — a hívó megadja a teljes útvonalat). Mindkét esetben egy **konkrét hibalista** célzott javítása a feladat, nem a teljes ciklus újra-implementálása.
+> **Skill-beolvasás nem kell:** a fix-módhoz szükséges összes szabály ebben a promptban van. **Fix-módban ne olvasd be a teljes fázis-skillt** (`06-implement`): felesleges, a célprojektben nincs is ilyen útvonal, és a teljes fázis újrafuttatására csábít, holott a feladat egy szűk, célzott javítás.
 
-A fix-mód egy **szűkített belépő:** a megadott teszt-/Sonar-/DoD-hibákat javítod célzottan, **nem implementálod újra a ciklust** (2.2). (Ellenkező esetben egy olcsóbb LLM hajlamos elölről kezdeni a fázist — ez tilos.) A 06 normál végrehajtási és minőségi szabályai (a `[CHECK]` zöldre futtatása, kódkomment-frissítés, deep module) a javított részekre továbbra is érvényesek — **beleértve a `[CHECK]` futásnaplót is**: a fix-módban futtatott ellenőrzéseket ugyanúgy vezeted a `test-report/implement/check-log.md`-be, a **<field:f_mode>** oszlopban `validate-loop` jelöléssel. Így a javító körök `[CHECK]`-jei is nyomot hagynak, és a hurok utólag rekonstruálható.
+A fix-mód egy **szűkített belépő:** a munkalista tételeit javítod célzottan, **nem implementálod újra a ciklust** (2.2). (Ellenkező esetben egy olcsóbb LLM hajlamos elölről kezdeni a fázist — ez tilos.) A 06 normál végrehajtási és minőségi szabályai (az ellenőrzés zöldre futtatása, kódkomment-frissítés, deep module) a javított részekre továbbra is érvényesek — **beleértve a futásnaplót is**: a fix-módban futtatott ellenőrzéseket a **kör mappájának** `check-log.md`-jébe vezeted (ugyanaz a sablon, mint a `test-report/implement/check-log.md`-é; a `Task` oszlopban a tétel azonosítója, a **<field:f_mode>** oszlopban `validate-loop`). Így a javító körök ellenőrzései is nyomot hagynak, és a hurok utólag rekonstruálható.
 
-> **Amit a fix-módban NEM írsz:** a `test-report/validate/` kör-mappákat — azok az orchestrátoré (07) és a `test-runner`-é. Te csak a `test-report/implement/check-log.md`-t bővíted (a kódon és a `tasks.md` javító-szekcióján felül).
+> **🔴 Amit a fix-módban írhatsz — és amit nem (az írás-hatókör kapu méri).** Írhatod: a ciklus **kódját és tesztjeit**, és a bukott kör **saját mappájában** a munkalista pipáit, az `Állapot` sorát és a `check-log.md`-t. **Nem írhatod:** a `spec.md`-t, a terv fájlját (`plan.md` / `spec-plan.md`), a **`tasks.md`-t** (a ciklus szerződése — a javítás nem kerül bele), a ciklus mappájában bármi mást (más kör mappája, a validálási riport, a számláló, a review-k), más ciklus mappáját, a `conventions.md`-t, a `specs/test-conventions.md`-t, a `.ci/`-t, a pipeline-fájlokat és a `VERSION`-t. Az orchestrátor a javítás előtt pillanatképet készít, utána összeveti: egy tiltott írás **visszaáll**, és a hurok megáll.
 
 ### Bemenet
-A hívótól függően a `tasks.md` végén lévő javító-szekció elvégzetlen `[GREEN]`/`[CHECK]` taskjai, a szekció elején lévő prerequisite hivatkozásokkal együtt:
-- **teszt-/Sonar-/DoD-ág:** `## <sec:validation_fixes>` (a 07 vette fel a konkrét teszt-/Sonar-hibákból); prerequisite:
-  - `specs/cycle-NN-<cycle-name>/test-report/validation-report.md` (a `# <sec:validation_history>` a hibák részleteivel),
-  - ha Sonar hibázott: **az adott kör** Sonar-riportja — `specs/cycle-NN-<cycle-name>/test-report/validate/round-NN/sonar-report.md`. A konkrét kör-számot a szekció prerequisite-hivatkozása adja meg (TR5); **ne keresgélj más körök mappájában**, és ne a `test-report/` gyökerében — ott nincs Sonar-riport.
-- **review-ág:** `## <sec:review_fixes>` (a 07 vette fel a `<status:must_fix>` findingokból); prerequisite:
-  - `specs/cycle-NN-<cycle-name>/test-report/code-review.md` (a findingok `MF-NN` azonosítóval), és ha a PR-en is futott review, a `test-report/ci-code-review.md`.
-- **post-merge ág:** `## <sec:post_merge_fixes>` (a ciklusvég merge-ága vette fel a `VP2` kör bukásából); prerequisite:
-  - a `specs/cycle-NN-<cycle-name>/test-report/post-merge/` riportja. **Ez nem új ciklus, hanem a még nyitott ciklus folytatása** — a javítás után a `07` újravalidál, majd a merge-ág folytatódik, nem a `08`.
-- A `tasks.md` aktuális állapota (`<status:ready_for_implement> [validate-loop]` státusz).
+A hívó megadja a munkalista útvonalát és azt, hogy melyik tételek a tieid (a tétel sorában a `javító:` mező). A tételenkénti adatok: **Mi a baj**, **Hol** (`fájl:sor`), **Bizonyíték** (a kör mappájához képest), **Ellenőrzés** (a parancs, amely a javítást igazolja). A bizonyíték:
+- **teszt-, statikus, Sonar- és DoD-tétel:** a kör `results.json`-ja, a statikus ellenőrzés naplója (`static-<név>.log`), és ha Sonar bukott, **ennek a körnek** a Sonar-riportja (`sonar-report.md`). **Ne keresgélj más körök mappájában**, és ne a `test-report/` gyökerében — a kör-szám a munkalista útvonalában van (TR5).
+- **review-tétel** (`MF-NN`, és a javításra kiválasztott `SG-NN` / `NH-NN`): a bukott kör review-ja (`code-review.md`) — a tétel teljes leírása az azonosítója alatt áll.
+- **a tesztek átnézésének tétele** (`TMF-NN`, és a javításra kiválasztott `TSG-NN` / `TNH-NN`): a kör `test-review.md`-je — a tétel teljes leírása az azonosítója alatt áll.
 
 ### Fix-mód ↔ normál implement elhatárolása (2.2)
-- **Fókusz:** kizárólag az aktív javító-szekció taskjai (`## <sec:validation_fixes>` VAGY `## <sec:review_fixes>` VAGY `## <sec:post_merge_fixes>`) — a konkrét megbukott tesztek / Sonar-hibák / nem teljesült DoD-pontok / `<status:must_fix>` findingok javítása.
-- **Nem teljes újra-implementáció:** a már zöld, lezárt taskokat (`[x]`) ne futtasd újra és ne írd át. Csak a hibalistára dolgozol.
-- A 06 már ismeri mind a három belépést (lásd „Három forrásból érkezhet visszalépés ide" — a `## <sec:validation_fixes>`, a `## <sec:review_fixes>` és a `## <sec:post_merge_fixes>` ág); a fix-mód erre épül, nem duplikálja.
+- **Fókusz:** kizárólag a munkalista rád eső tételei — a konkrét megbukott tesztek, statikus ellenőrzések, Sonar-hibák, nem teljesült DoD-pontok, `<status:must_fix>` findingok javítása.
+- **Nem teljes újra-implementáció:** a `tasks.md` lezárt taskjait ne futtasd újra és ne írd át. Csak a hibalistára dolgozol.
+- **Tesztet írhatsz és javíthatsz:** új tesztet a hibához, egy hibás teszt javítását (rossz szelektor, elavult fixture) — gyengíteni nem (lásd lent). Az orchestrátor minden tesztváltozást megnéz, és a megerősítő kör végén a tesztek átnézése is.
 
-### <field:f_status> (auto, `[validate-loop]` marker)
-A hurok a `tasks.md` státuszát a markerével nyitotta vissza (`<status:ready_for_implement> [validate-loop]`) — ugyanez a marker a teszt- és a review-javításnál is. Amíg a marker jelen van, **automatikusan** lépteted a státuszt, megerősítés-kérés nélkül (eltérően a normál „megerősítés a státuszváltás előtt" szabálytól) — a markert végig megtartva:
-- javítás közben: `<status:implement_in_progress> [validate-loop]`;
-- ha az aktív javító-szekció minden taskja `[x]` és a csoportzáró `[CHECK]` zöld: `<status:ready_for_validate> [validate-loop]`.
-
-A marker fel- és levételét az orchestrátor (`07-validate`) kezeli; te csak a státusz-értéket lépteted.
+### Állapot (a munkalistán)
+A `tasks.md` státuszához **nem nyúlsz** — a `[validate-loop]` markert és a státuszt az orchestrátor kezeli. A haladásodat a munkalistán vezeted, megerősítés-kérés nélkül:
+- a lezárt tételed sora `- [x]` lesz, amint az **Ellenőrzés** parancsa zöld;
+- a fejléc `Állapot` sora a nyitott és a kész tételek számát mutatja.
 
 ### ⚠ Anti-„csalás" garde (VD3 / RD4 — kötelező)
 
@@ -48,14 +41,15 @@ A marker fel- és levételét az orchestrátor (`07-validate`) kezeli; te csak a
 - teszt `skip`/`xfail`/kikommentezése/törlése;
 - hardcode-olt „elvárt" érték, amely csak a tesztet zöldíti, de a valós viselkedést nem valósítja meg;
 - a `spec.md` <sec:definition_of_done> pont leszállítása vagy átfogalmazása, hogy könnyebben teljesüljön;
-- **(review-ág, VD3)** a `<status:must_fix>` finding **kozmetikai elnémítása** a gyökérok javítása nélkül (lint-suppress komment, a kifogásolt kód álcázása), vagy a `test-report/code-review.md` finding törlése/átfogalmazása javítás nélkül.
+- **(review-ág, VD3)** a `<status:must_fix>` finding **kozmetikai elnémítása** a gyökérok javítása nélkül (lint-suppress komment, a kifogásolt kód álcázása), vagy egy tétel törlése/átfogalmazása a kör review-jában, a tesztek átnézésében vagy a validálási riport táblájában, javítás nélkül.
 
-**Ha úgy ítéled meg, hogy egy hibát CSAK a szerződés (teszt/DoD/spec) megváltoztatásával vagy a finding elnémításával lehetne zöldre/tisztára vinni** — az **nem kód-fix**. **STOP**: ne nyúlj a szerződéshez, hanem add vissza az orchestrátornak a visszatérési összefoglalóban **eszkalációs jelzéssel** (lásd lent). Ez a felfelé menekülő ág bemenete — a 07 VD5 ága (a tervezési/szerződés-kérdést a 03/02 fázisban kell rendezni, nem itt).
+**Ha úgy ítéled meg, hogy egy hibát CSAK a szerződés (teszt/DoD/spec) megváltoztatásával vagy a finding elnémításával lehetne zöldre/tisztára vinni** — az **nem kód-fix**. **STOP**: ne nyúlj a szerződéshez, hanem add vissza az orchestrátornak a visszatérési összefoglalóban **eszkalációs jelzéssel** (lásd lent). Ezzel a hurok megáll, és a hibaleírás a tervezési fázishoz irányítja a döntést (a tervezési/szerződés-kérdést a 03/02 fázisban kell rendezni, nem itt).
 
 ### Visszatérési összefoglaló (az orchestrátornak)
 A futásod végén adj tömör összefoglalót a hívó orchestrátornak (`07-validate`):
-- **Elvégzett javítások:** mely javító-taskokat zártad le, és hogyan (hibánként/findingonként egy sor) — milyen kódváltozással lett zöld/kész.
+- **Elvégzett javítások:** mely tételeket zártad le, és hogyan (tételenként egy sor) — milyen kódváltozással lett zöld/kész; ha tesztet írtál vagy javítottál, azt külön sorban, indokkal.
 - **Eszkalációs jelzés (ha van):** ha valamelyik hibát csak a szerződés (teszt/DoD/spec) módosításával vagy a finding elnémításával lehetne zöldre/tisztára vinni (VD3/RD4 tiltja) → jelezd egyértelműen: *„ESZKALÁCIÓ: [item] tervezési/szerződés-hibának tűnik — csak a szerződés módosításával vagy a finding elnémításával lenne zöld; nem javítottam."* Add meg, miért.
-- **A `tasks.md` aktuális státusza** (a `[validate-loop]` markerrel).
+- **Kérdés (ha van):** ha egy tétel javításához olyan döntés kell, amit a ciklus dokumentumai nem válaszolnak meg, ne találgass: *„KÉRDÉS: [item] — <a döntés, ami kell>"*. A hurok ezzel is megáll.
+- **A munkalista aktuális állapota** (a nyitott és a kész tételek száma).
 
-A kódot és a `tasks.md` aktív javító-szekcióját (`## <sec:validation_fixes>` / `## <sec:review_fixes>` / `## <sec:post_merge_fixes>`) te írod; a `validation-report.md`-t és a `test-report/code-review.md`-t **nem** — azok az orchestrátoré.
+A kódot, a teszteket és a munkalista rád eső részét te írod; a `tasks.md`-t, a `validation-report.md`-t, a körök review-ját és a tesztek átnézését **nem** — a riport az orchestrátoré, a review a `reviewer`-é, a tesztek átnézése a `test-reviewer`-é.

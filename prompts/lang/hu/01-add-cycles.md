@@ -20,7 +20,7 @@
 
 ## Kivezetési tételek
 
-_Az ideiglenes szerkezetek (kompatibilitási verzió, feature flag) kivezetése — a sort a létrehozó ciklus `02`-je veszi fel a spec lezárásakor (L16-D29); a „Kivezető ciklus” cellát a `01` tölti ki, amikor beütemezi, és a kivezető ciklus lezárása után `✅`-t kap. Ha még nincs tétel, a tábla üres._
+_Az ideiglenes szerkezetek (kompatibilitási verzió, feature flag) kivezetése — a sort a létrehozó ciklus `02`-je veszi fel a spec lezárásakor; a „Kivezető ciklus” cellát a `01` tölti ki, amikor beütemezi, és a kivezető ciklus lezárása után `✅`-t kap. Ha még nincs tétel, a tábla üres._
 
 | TMP | Létrehozta | Mit | Kivezetési kritérium | Határidő | Kivezető ciklus |
 |---|---|---|---|---|---|
@@ -38,7 +38,7 @@ _Az ideiglenes szerkezetek (kompatibilitási verzió, feature flag) kivezetése 
 
 **Teszt kritérium:** Hogyan ellenőrizhető, hogy the ciklus kész? (konkrét, eldönthető állítás)
 
-_A ciklus **állapotát a címsor jelölése** hordozza, és a ciklusvég skilljei írják: `✅` — a `VP2` + merge lezárta a ciklust (L16-D3). Jelölés nélkül a ciklus még folyamatban van._
+_A ciklus **állapotát a címsor jelölése** hordozza, és a ciklusvég skilljei írják: `✅` — a `VP2` + merge lezárta a ciklust. Jelölés nélkül a ciklus még folyamatban van._
 
 ---
 

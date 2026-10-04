@@ -1,0 +1,260 @@
+---
+name: as-validate-quick-flow
+description: "alespec - quick-flow validálás. Használd egy quick-flow ciklus 3. fázisa után, ha a tasks.md 'Validálásra kész' — a quick-flow kötelező záró lépése, és a PR körében is ez fut. Teszt-, statikus és biztonsági ellenőrzés ÉS kódreview egyetlen önjavító hurokban (reviewer, implement-fixer, review-fixer subagentek), legfeljebb három javítási kísérlettel — ugyanaz a kör és hurok, mint az as-validate-é, DoD-kapu és tesztátnézés nélkül. A teszteket a conventions.md projekt-szintű táblájából futtatja, a spec-plan.md kategóriáira szűrve. Létrehozza a 'validation-report.md'-t és körönként a kör review-ját; PASS esetén a tasks.md státuszát 'Kész'-re állítja, megálláskor hibaleírást ír."
+prerequisites:
+  - "specs/cycle-NN_quick-flow_<name>/spec-plan.md státusz: <status:ready_for_tasks>"
+  - "specs/cycle-NN_quick-flow_<name>/tasks.md státusz: <status:ready_for_validate>"
+output:
+  - "specs/cycle-NN_quick-flow_<name>/test-report/validate/validation-report.md — teljes validálási riport (körönként egy fejezet: lépés-tábla, Megállapítások), append-only; a PR körében a hívó által megadott pr-validate/ alatt"
+  - "specs/cycle-NN_quick-flow_<name>/test-report/validate/round-NN/code-review.md — a kör review-ja (Must fix / Suggested / Nice to have), körönként külön fájl"
+  - "specs/cycle-NN_quick-flow_<name>/test-report/validate/round-NN/validate-task.md — a javítás munkalistája (csak bukott kör után)"
+  - "specs/cycle-NN_quick-flow_<name>/test-report/validate/failure-counter.json — a bukás-számláló (gépi fájl, a failure-counter.py írja)"
+  - "specs/cycle-NN_quick-flow_<name>/test-report/validate/failed-validation-NN.md — hibaleírás, ha a validálás emberre vár"
+  - "PASS esetén: tasks.md státusz: <status:done>"
+prev: as-quick-flow
+subagents:
+  - "agents/reviewer.md"
+  - "agents/implement-fixer.md"
+  - "agents/review-fixer.md"
+scripts:
+  - "scripts/validate-gate-check.py — a belépő (státuszok, a validálás kategóriái) és a kör kapui (tasks, review, kör-blokk, RUN1)"
+  - "scripts/round-log.py — a `## <sec:round> N` blokk nyitása/zárása + a round-NN mappa"
+  - "scripts/run-tests.py — tesztfuttatás a conventions.md projekt-szintű táblájából (--table-source conventions --only …)"
+  - "scripts/static-checks.py — a statikus és biztonsági ellenőrzések a conventions.md listájából"
+  - "scripts/sonar-gate.py — Sonar Quality Gate az API-ból"
+  - "scripts/contract-guard.py — szerződés-integritás kapu"
+  - "scripts/failure-counter.py — futás-napló és a leállás: legfeljebb három javítási kísérlet"
+  - "scripts/write-scope-check.py — a javítás írás-hatóköre (validálási mód: pillanatkép + összevetés)"
+  - "scripts/failed-validation.py — a hibaleírás sorszáma és lezárása"
+shared:
+  - "shared/review-checklist.md"
+  - "shared/validate-round.md"
+  - "shared/validate-steps.md"
+  - "shared/validate-loop.md"
+---
+# Quick-flow validálás és kódreview
+<!-- INCLUDE:lang/output-language.md#output-language -->
+<!-- INCLUDE:shared/context-check.md -->
+
+---
+
+Ez az egyszerűsített (quick-flow) ciklusok validálása: a `07` (`/as-validate`) testvére, **ugyanazokból a közös részekből** — ugyanaz a kör (gyors tesztek → statikus réteg: statikus ellenőrzések, Sonar és kódreview → nehéz tesztek), ugyanaz a kör-típus szabály (PASS csak teljes körből), ugyanaz az önjavító hurok, a leállás és a megállás. Kötelező záró lépése a quick-flow 3. fázisának, és ugyanígy fut a PR körében is; a kettő között csak a kör mappája más. **Miben tér el a `07`-től:**
+
+| | `/as-validate` (`07`) | `/as-validate-quick-flow` |
+|---|---|---|
+| a terv | `plan.md` | `spec-plan.md` (a spec és a terv egy dokumentum) |
+| tesztek | a plan gépi futtatási táblája (`validate` sorok) | a `conventions.md` projekt-szintű táblája, a `spec-plan.md` validálási kategóriáira szűrve |
+| lefutott-e minden előírt teszt | `RUN1` a plan sorain | `RUN1` a felsorolt kategóriákon |
+| DoD-kapu, tesztátnézés (`test-reviewer`), teszt-riport kapu | igen | nincs — a `spec-plan.md`-ben nincs `DoD-NN`, `TS-NN` és tesztfájl-adatlap, amihez mérnének |
+| a PASS státusz-írása | `spec.md` / `plan.md` / `tasks.md` → `<status:done>` | `tasks.md` → `<status:done>` |
+| a hibaleírás fogadója | a teljes flow fázisai (`02`–`08`) | a quick-flow (`/as-quick-flow input: @…/failed-validation-NN.md`) |
+
+---
+
+## Bemenet
+
+A prompt bemenete a quick-flow ciklus mappája (`specs/cycle-NN_quick-flow_<cycle-name>`; a jelölés előtt indultaké `specs/cycle-NN-<cycle-name>`). A validációhoz a `spec-plan.md` és a `tasks.md` kell ebből a mappából, és a projekt gyökerében a `conventions.md`.
+
+A hívó két paramétert adhat meg a bemenetben (lásd „A hívó skill paraméterei"): `kör-mappa: pr-validate` — a kör mappája; megadás nélkül **mindig** `validate`, így egy kézi `/as-validate-quick-flow` hívás soha nem kerül a PR körének mappájába — és `javíthat: nem` — megadás nélkül a hurok javíthat. Más paraméter nincs: a validálás ugyanaz a fejlesztő gépén és a PR körében.
+
+## <field:f_prerequisite>
+
+0. **Ciklus-beazonosítás:** ha a felhasználó megadott ciklust/fájlt, azt használd; különben a legfrissebb `specs/cycle-*` mappát ajánld fel megerősítésre — <!-- INCLUDE:lang/common.md#ciklus-beazonositas --> — és várj a válaszra, mielőtt továbblépsz. Ha a mappában van `plan.md`, a ciklus a teljes flow-é: STOP, a helyes parancs `/as-validate`.
+
+1. **`conventions.md` létezés-ellenőrzés:** olvasd be a projekt gyökerében a `conventions.md`-t. Ha nem létezik, STOP — térjenek vissza a `00` fázishoz.
+
+2. **Munkafa-ellenőrzés (csak VCS esetén):** futtasd `git status --short`. (No-VCS projektben kimarad.)
+   - **Előbb nézd meg a `tasks.md` státuszát.** Ha `[validate-loop]` markert visel, egy korábbi hurok szakadt meg: a ciklus mappájában lévő commitálatlan változások (a `tasks.md` markere, `test-report/` a körök munkalistáival) **a hurok saját, még nem commitolt állapota** (a hurok alatt nincs köztes commit). Ilyenkor **ne ajánld fel commitra** és ne kérdezz — jelezd egy sorban, hogy megszakadt hurkot folytatsz, és menj a „Megszakított futás kezelése" 4. pontjára.
+   - Egyébként, ha van commitálatlan változtatás, listázd, és kérdezd meg egy körben, hogy commitáljam-e most vagy folytassam — várj a válaszra. **A PR körében (`round-folder: pr-validate`) a merge-ág verzió-léptetése várhatóan commitálatlan** (`VERSION`, a projekt szinkron-parancsának fájljai, `version-bump.json`): ne listázd és ne kérdezz — folytasd; nem interaktív futásban (a CI-ben) itt soha nem kérdezel: minden más commitálatlan változtatást a riportban rögzíts, és a futás folytatódik.
+
+3. **Előfeltétel-kapu — szkripttel, ne fájlbeolvasással.** A két státusz, a `[validate-loop]` marker és a validálás kategóriái egyetlen hívásból kiderülnek (a szkript a `plan.md` hiányából és a `spec-plan.md` jelenlétéből ismeri fel a quick-flow ciklust):
+
+   ```bash
+   python3 <platform-scripts-mappa>/validate-gate-check.py \
+     specs/cycle-NN_quick-flow_<cycle-name> --stage start --folder <val-folder>
+   ```
+
+   - **`exit 0`** → mehet a validálás. A `·` sorok közül a **validálási kategóriák** sora a tesztek `--only` értékei (lásd „A tesztek ebben a skillben").
+   - **`exit 1`** → a kiírt ✗ pontok szerint:
+     - **a `tasks.md` státusza nem `<status:ready_for_validate>`** (a PR körében, `round-folder: pr-validate` esetén a `[validate-loop]` marker nélküli `<status:done>` is **elfogadható**: a helyi validálás már zöld volt) → a 3. fázis még nem zárult le: jelezd, és térj vissza a `/as-quick-flow` 3. fázisához;
+     - **a `spec-plan.md` státusza nem `<status:ready_for_tasks>` vagy `<status:done>`** → a spec-terv nincs jóváhagyva, vagy újranyitották: vissza a `/as-quick-flow` 1. fázisához;
+     - **a `spec-plan.md`-ben nincs `**<field:f_validation_categories>:**` mező** → a validálás nem tudja, mit futtasson; ez a `spec-plan.md` hiánya: a `/as-quick-flow` 1. fázisában pótolandó. Magad ne találd ki a kategóriákat.
+
+<!-- INCLUDE:shared/python-cmd.md -->
+
+---
+
+## Ismételt hibák korai ellenőrzése
+
+**Mielőtt bármit futtatnál:** ha létezik `specs/cycle-NN_quick-flow_<cycle-name>/test-report/<val-mappa>/failure-counter.json`, kérdezd le a számláló állapotát a szkript **read-only** módjával — **ne olvasd/parse-old kézzel**:
+
+```bash
+python3 <platform-scripts-mappa>/failure-counter.py \
+  specs/cycle-NN_quick-flow_<cycle-name> --folder <val-mappa> --status
+```
+
+Ha a javítási kísérletek száma már `3/3`, vagy egy item már kétszer bukott, ez **figyelmeztető jelzés, nem megállási pont**: írd a válaszodba egy sorban, hogy *„Figyelem: a(z) [Failed Item] már [N] alkalommal elbukott — ha most is hibázik, a hurok megáll, és hibaleírást írok."*, majd **folytasd** a validálást (ez NEM kérdés, NE várj választ). A tényleges megállásról a naplózó futtatás **kilépő kódja** dönt.
+
+---
+
+## Feladatod
+
+Ellenőrizd, hogy a ciklus implementációja teljes, helyes **és review-n átment**. A validálás **négy** forrás alapján történik:
+
+1. **`spec-plan.md` — a cél, a technikai vázlat és a tesztstratégia**: a megvalósítás azt csinálja-e, amit a spec-terv leír?
+2. **`spec-plan.md` — `<field:f_validation_categories>`**: minden felsorolt teszt-kategória lefut-e és átmegy-e?
+3. **`tasks.md`**: minden task `[x]` státuszban van-e?
+4. **`reviewer` subagent — kódreview**: maradt-e nyitott `<status:must_fix>` tétel a ciklus diffjében?
+
+**Szereped PASS-ig determinisztikus ellenőrző, FAIL esetén orchestrátor.** Ha a validálás FAIL-t talál, **nem** adod vissza egyszerűen a vezérlést a felhasználónak, hanem **levezényelsz egy önjavító hurkot** (javító ágens → írás-hatókör és szerződés-integritás kapu → újra-validálás), amíg PASS nem lesz — **legfeljebb három javítási kísérletig, egy közös számlálón**; egy nem javítható esetben azonnal megállsz, és **hibaleírást** írsz a quick-flow-nak. A javítást nem te végzed: teszt-/statikus/Sonar-bukásra az `agents/implement-fixer.md`, review-tételre az `agents/review-fixer.md` subagent, a kör mappájában lévő munkalistából.
+
+> **Miért kötelező itt is:** a quick-flow három fázisa a teszteket lépésenként futtatja, de review, statikus ellenőrzés és gépi bizonyíték nélkül. Ez a skill adja hozzá ugyanazt a minőségi kaput, amit a teljes flow a `07`-ben — a quick-flow mérete ettől nem nő, mert a validálás külön skillben él, és csak a futtatásakor töltődik be.
+
+---
+
+## A hívó skill paraméterei
+
+Az alábbi szakaszok egy része (a kör kezelése, a validálási lépések, az önjavító hurok) több validáló skillben közös szöveg: ahol a kör mappájára, a terv fájljára, a tesztek forrására, a hibaleírás fogadó fázisaira vagy a PASS státusz-írására hivatkozik, ennek a táblának az értéke érvényes. **A közös szöveg a teljes flow neveivel beszél** — ebben a skillben a lenti helyettesítések érvényesek (ugyanaz a kontraktus-minta, mint a quick-flow ágenseinél, QF18).
+
+| Paraméter | Értéke ebben a skillben |
+|---|---|
+| a kör mappája (`<val-mappa>`) — a hívótól | `validate` (alapérték: `test-report/validate/`); `pr-validate` **csak**, ha a hívó a bemenetben kifejezetten megadja (`kör-mappa: pr-validate` — a PR köre) |
+| javíthat-e — a hívótól | igen (alapérték); `javíthat: nem` mellett a kör a diagnózisig fut, bukásnál javítás nélkül hibaleírással áll meg |
+| a terv fájlja (`<terv-fájl>`) | `spec-plan.md` — ahol a közös szöveg a `spec.md`-t, a <sec:definition_of_done>-t vagy a plan <sec:testing_strategy> szekcióját említi, itt a `spec-plan.md` célja, technikai vázlata és tesztstratégiája áll; `DoD-NN` azonosító nincs, a DoD-tábla és a `--dod` sor elmarad |
+| a tesztek forrása | a `conventions.md` `## <sec:cv_test_execution>` táblája, a `spec-plan.md` `<field:f_validation_categories>` mezőjének kategóriáira szűrve — a parancs alakja „A tesztek ebben a skillben" szerint; a `test-runner` fallback **nincs** (a futtató `exit 2`-je itt a 2. nem javítható eset) |
+| a kör-lefedettség (RUN1) | a `<field:f_validation_categories>` minden kategóriája szerepel a teljes kör `results.json`-jában — a `validate-gate-check.py` méri; a plan adatlapjaira épülő skip- és REST-napló kapuk (SK1, RL1, RL2) kimaradnak |
+| a hibaleírás fogadó fázisai | a quick-flow: spec- vagy terv-hiba (ahol a közös szöveg a `02`-t, a `03a`-t vagy a `03b`-t nevezi meg) → `spec-plan.md`; task-hiba (`04`) → `tasks.md`; kód-hiba (`06`) → `tasks.md` (a javítás új taskként); környezet → nincs fázis, ember dönt. A `<field:f_fv_phase>` értéke `quick-flow: spec-plan.md` vagy `quick-flow: tasks.md`, a belépő parancs `/as-quick-flow input: @specs/cycle-NN_quick-flow_<cycle-name>/test-report/<val-mappa>/failed-validation-NN.md`. A validálás maga nem állít státuszt |
+| a PASS státusz-írása | `tasks.md` → `<status:done>` (lásd „Státusz kezelés → PASS"); a `spec-plan.md` státusza nem változik |
+| DoD-kapu (`dod-check.py`), `test-reviewer`, teszt-riport kapu | nincs — a „DoD/tasks/riport-kapu" lépésből itt csak a tasks és a kör kapui maradnak (4. lépés), a tesztek átnézése kimarad |
+| a validálás parancsa | `/as-validate-quick-flow` — ahol a közös szöveg a `/as-validate`-et vagy a `07-validate`-et említi |
+| a fázis-záró commit | a `conventions.md` git-szekciójának üzenet-formátumával (lásd „Fázis-záró commit") — nem `cycle-NN: <fázis-tag>` alakban |
+
+<!-- INCLUDE:shared/validate-round.md#round-interrupted -->
+
+---
+
+## Kontextus betöltési szabályok
+
+> **🔴 Alapelv: ha van rá szkript, ne olvass fájlt.** A státuszok, a nyitott taskok, a kör-blokkok, a Sonar-kapu, a védett útvonalak diffje és a teszt-darabszámok mind szkriptből jönnek. A nyers teszt-log, a `sonar-report.md` és a `git diff` **soha ne kerüljön a fő kontextusba**, hacsak egy kapu kifejezetten oda nem irányít.
+
+- Olvasd be a `spec-plan.md`-t — rövid, és itt ez a spec és a terv egyben: a cél, a technikai vázlat, a tesztstratégia és a <sec:test_categories> szekció kell belőle.
+- Olvasd be a `tasks.md`-t.
+- **A kör review-ját (`test-report/<val-mappa>/round-NN/code-review.md`) csak akkor olvasd be, ha ebben a körben már lefutott** — és akkor is csak a tételek azonosítóját és első mondatát, a kör táblájához és a munkalistához. A teljes tétel-szöveg a `review-fixer` bemenete, nem a tiéd.
+- Ne olvasd be az egész forráskódot — csak azt, ami egy konkrét ellenőrzéshez szükséges.
+
+---
+
+## A tesztek ebben a skillben — a projekt-szintű tábla, a felsorolt kategóriákra
+
+A közös lépések (1/a gyors tesztek, 3. nehéz tesztek) a `<terv-fájl>` gépi táblájából futtatnak. Ebben a skillben a tábla a `conventions.md` projekt-szintű táblája, ezért a parancs alakja más — **a többi szabály** (a kilépő kódok, a környezet a lépés-táblában, `EV6`/`EV7`, a bizonyíték szó szerint) **ugyanaz**.
+
+1. **A felosztás a kör elején — a futtató saját `--dry-run`-jával.** Add meg a belépő kapu által kiírt **összes** validálási kategóriát `--only`-val:
+
+   ```bash
+   python3 <platform-scripts-mappa>/run-tests.py --table-source conventions \
+     --only <kategória-1> --only <kategória-2> \
+     --round-dir specs/cycle-NN_quick-flow_<cycle-name>/test-report/<val-mappa>/round-NN --dry-run
+   ```
+
+   A kimenet soronként `<kategória> [<típus>] @ <környezet>: <parancs>` — a `gyors` típusúak az 1. lépés, a `nehez` típusúak a 3. lépés kategóriái.
+2. **Az 1. és a 3. lépés parancsa** ugyanez `--dry-run` nélkül, a lépés kategóriáival (`--only` minden gyors, illetve minden nehéz kategóriára; a `--only` mellett a `--type` nem szűr, ezért a felosztást te adod). A nehéz menet a gyors menet `results.json`-jához fűz (`--append`), hogy a kör egy bizonyíték legyen. Gyors körben csak a gyors kategóriák és a visszaigazolandó bukott kategória futnak — ugyanaz a szabály, mint a közös kör-típus táblában.
+3. **Kilépő kódok, ahol ez a skill eltér:** `exit 2` → a kategória nincs a `conventions.md` táblájában (elgépelés a `spec-plan.md`-ben), vagy a tábla hiányzik: **a hurok megáll** (a 2. nem javítható eset) — elgépelésnél a hibaleírás a `spec-plan.md`-t nevezi meg, hiányzó táblánál a projekt-konfigurációt (ember dönt, a `00` szerint). `exit 3` / `exit 4` → a projekt-szintű tábla hibás: szintén megállás, a hibaleírás a `conventions.md` tábláját nevezi meg. **A `conventions.md`-hez nem nyúlsz.**
+4. **Ha a mező értéke `nincs`:** a tesztlépések kimaradnak (a lépés-táblában `<status:skipped> — a spec-plan.md nem ír elő tesztet`), a statikus réteg és a review ugyanúgy fut, és a kör-lefedettség kapuja kimarad.
+5. **A skip itt is ugyanaz (QT5):** a futtató kategóriánként kiírja a `skipped` darabszámot. Ha egy kategóriában van kihagyott teszt, vidd be a kör lépés-táblájába, és a záró üzenetben mondd ki, melyik teszt és mi maradt így bizonyítatlanul — egy skippelt teszt nem bizonyíték.
+
+**A `reviewer` hívása (kontraktus-helyettesítés).** A közös 2/b lépés bemenetén túl a hívásban mondd ki explicit: *„quick-flow ciklus: a `plan.md` és a `spec.md` helyett a `spec-plan.md` (technikai vázlat + tesztstratégia) a terv és a spec; `DoD-NN` nincs."* A kimenet ugyanaz a kör-mappa (`round-NN/code-review.md`), és minden más szabály is (`MF-NN` azonosítók, inkrementális írás, gyors körben az előző kör nyitott tételei).
+
+**A javító ágensek hívása.** Az `implement-fixer` és a `review-fixer` ugyanazt a munkalistát kapja, mint a `07`-ben; a hívásban mondd ki: *„a ciklus szerződése a `spec-plan.md` és a `tasks.md` — egyikhez sem nyúlsz."*
+
+---
+
+<!-- INCLUDE:shared/validate-round.md#round-types-open -->
+
+<!-- INCLUDE:shared/validate-steps.md -->
+
+### 4. A tasks és a kör kapui (DoD-kapu nélkül)
+
+Nyitott taskok, nyitott `<status:must_fix>` a kör „<sec:round_findings>” táblájában, a kör-blokk ↔ `round-NN/` mappa egyezése, és a kör-lefedettség (RUN1: a `<field:f_validation_categories>` minden kategóriája a teljes kör `results.json`-jában) — egyetlen hívással:
+
+```bash
+python3 <platform-scripts-mappa>/validate-gate-check.py \
+  specs/cycle-NN_quick-flow_<cycle-name> --folder <val-mappa> --stage close --conventions conventions.md [--require-review]
+```
+
+- **`exit 0`** → minden vizsgált kapu rendben;
+- **`exit 1`** → a kiírt ✗ pontokat rendezd (nyitott task a `tasks.md`-ben → a kör bukott eleme, a munkalistára kerül; hiányzó kategória a `results.json`-ban → futtasd le, vagy indokkal rögzítsd a lépés-táblában kihagyottként; hiányzó kör-blokk → `round-log.py`);
+- **`exit 2`** → nem létező ciklusmappa (elgépelt útvonal).
+
+A `--require-review` a **PASS előtti** futtatáshoz kell: ott az utolsó lezárt körnek teljes körnek kell lennie, a review-jának léteznie kell, és nyitott `<status:must_fix>` nem maradhat. Korábbi körökben hagyd el.
+
+> **Ami szándékosan nincs itt:** a DoD-kapu (`dod-check.py`), a teszt-tartalom kapu (`test-substance-check.py`), a teszt-riport kapu (`report-gate-check.py`) és a tesztek átnézése (`test-reviewer`) a plan `DoD-NN`, `TS-NN` és tesztfájl-adatlap szerkezetére épülnek, ami a `spec-plan.md`-ben nincs. A vacuous teszt ellen itt a review véd (a szempontlista „Teszt lefedettség" pontja) — ha ez rendszeresen kevés, az a teljes flow jele.
+
+<!-- INCLUDE:shared/validate-loop.md#loop-logging-limits -->
+
+<!-- INCLUDE:shared/validate-round.md#round-close-report -->
+
+---
+
+<!-- INCLUDE:shared/validate-loop.md#loop-core -->
+
+### Fázis-záró commit
+
+> **A validálás nem attól kész, hogy a státusz átáll, hanem attól, hogy a státuszváltás COMMITOLVA van.** A hurok alatt nincs köztes commit; a lezáró commit a hurok végén **egyszer** történik, **minden lezáró ágon** (PASS és megállás) — commit nélkül nem adod vissza a vezérlést.
+
+1. **No-VCS kapu:** ha a `conventions.md` `## <sec:cv_git_conventions>` szekciója szerint nincs verziókezelő, a 3–4. lépés kimarad — a validálás a státuszírással zárul.
+2. **A státusz és a marker rendezése** az adott lezáró ág szerint: PASS-nál a `tasks.md` → `<status:done>` (marker nélkül) + a hibaleírások lezárása; megállásnál a hibaleírás + a marker le (a státusz `<status:ready_for_validate>` marad).
+3. **Stage + commit** a ciklus mappájára — az üzenet a `conventions.md` git-szekciójának formátuma szerint (mint a quick-flow fázis-zárásainál), nem `cycle-NN: <fázis-tag>`:
+   ```bash
+   git add specs/cycle-NN_quick-flow_<cycle-name>/
+   git add -u            # a hurok javításai által módosított kód- és tesztfájlok (a fázis commitolt fáról indult)
+   git commit -m "<a conventions.md szerinti üzenet — a quick-flow validálása>"
+   ```
+   A javítás által **létrehozott** új fájlt név szerint add hozzá (a körök munkalistái megnevezik): a javítások nélküli commitban a validált és a commitolt kód eltér.
+4. **Ellenőrzés (determinisztikus):** `git log -1 --oneline && git status --short specs/cycle-NN_quick-flow_<cycle-name>/` — az első sorban a most készült commit álljon, a `git status` kimenete a ciklus mappájára **üres** legyen; ha nem, javítsd és futtasd újra (legfeljebb 2 próbálkozás, utána STOP a parancs kimenetével). A záró üzenetben írd ki a commit azonosítóját.
+
+A commit előtt **nem** kérsz megerősítést. **Fázishatár:** a commit azonosítójának kiírásával a validálás véget ér — a következő lépést (a ciklusvéget) ugyanabban a körben nem kezded el.
+
+> **Megállási szabály — a commit ELŐTT, kötelező:** a `validation-report.md`-ben minden naplózott körnek saját fejezete van. Ellenőrizd determinisztikusan:
+> ```bash
+> python3 <platform-scripts-mappa>/validate-gate-check.py \
+>   specs/cycle-NN_quick-flow_<cycle-name> --folder <val-mappa> --stage close --conventions conventions.md \
+>   --require-review
+> ```
+> Ha a szkript `exit 1`-et ad (nincs `## <sec:round> N` blokk, kevesebb lezárt kör-blokk van, mint ahány kört a bukás-számláló naplózott, hiányzik egy `round-NN/` mappa, vagy maradt nyitott tétel), **STOP** — pótold a hiányzó blokko(ka)t a rendelkezésre álló bizonyítékokból, és csak utána commitolj. *(A megállás ágán a `--require-review` elhagyható — ott a kör nem zöld.)*
+
+### „Hol járunk" a megállási üzenetekben
+
+A user-felé tett megállási üzeneteknél jelezd, hol tart a hurok: a megrekedt elemet és a megállás okát, a bukás-számláló állapotára hivatkozva (`failure-counter.py … --status`):
+
+```
+<!-- INCLUDE:lang/07-validate.md#LC2-megallas-prefix -->
+```
+
+A válaszod végén kötelezően helyezz el egy közvetlen, kattintható linket a `validation-report.md`-re.
+
+---
+
+## Státusz kezelés
+
+> **A PASS automatikus, mert determinisztikus ellenőrzéseken alapul (tesztek + statikus ellenőrzések + Sonar + review). Felhasználói megerősítés NEM szükséges — ne kérj megerősítést a `<status:done>` státuszra váltás előtt.**
+
+### PASS
+
+A felsorolt kategóriák minden tesztje átment (bizonyítékkal, a kör `results.json`-jában), minden task `[x]`, a statikus ellenőrzések zöldek, a Sonar Quality Gate PASS (vagy N/A), **a kódreview lefutott, és a kör „<sec:round_findings>” táblájában nincs nyitott `<status:must_fix>`**, és a két kapu tiszta volt minden javítás után.
+
+> **🔴 A PASS forrása kizárólag teljes kör lehet.** Ha az utolsó kör **gyors** volt, **nincs PASS**: indíts egy teljes megerősítő kört, és annak az eredményéből dönts. Ellenőrzés: a lezárandó `## <sec:round> N` blokk fejlécében `— <status:round_type_full>` áll, és a lépés-táblában szerepel a nehéz teszt (vagy a kihagyás indoka), a Sonar (vagy `N/A`) **és a lefutott kódreview**.
+
+Teendők:
+1. **Zárd le a kör `## <sec:round> N` blokkját** a `validation-report.md`-ben az **5. lépés** szerint, a `--final "PASS"` kapcsolóval, majd naplózz: `failure-counter.py ... --result PASS --round-type teljes --timestamp "..."` (`--failed-item` nélkül). Ez zárja le a validálást a számlálóban.
+2. **Zárd le a hibaleírásokat:** ha a `test-report/<val-mappa>/` alatt van nem lezárt `failed-validation-NN.md`, ez a zöld teljes kör a bizonyíték, hogy a leírt hibák megszűntek:
+   ```bash
+   python3 <platform-scripts-mappa>/failed-validation.py close specs/cycle-NN_quick-flow_<cycle-name> \
+     --folder <val-mappa> --round N --timestamp "2026-08-10 11:40"
+   ```
+   Csak ennek a mappának a leírásait zárja; egy másik ellenőrzés (a PR köre, a dev-teszt) leírását annak a következő zöld futása zárja.
+3. **Vedd le a `[validate-loop]` markert** (ha a hurok futott): a `tasks.md` státusza `<status:done>`-re vált — marker nélkül. A `spec-plan.md` státuszához nem nyúlsz. A körök munkalistái a kör-mappákban maradnak.
+4. **Egyetlen lezáró commit**, a *Fázis-záró commit* szekció eljárása szerint — **kötelező**.
+<!-- INCLUDE:lang/validate-quick-flow.md#zaro-uzenet -->
+   > **A válasz végén helyezd el a `validation-report.md` közvetlen, kattintható linkjét.**
+
+<!-- INCLUDE:shared/validate-loop.md#loop-fail-escalation -->

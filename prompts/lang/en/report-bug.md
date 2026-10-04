@@ -51,7 +51,7 @@ While this file is here, the phase skills **stop**. On returning — after the b
 <!-- ANCHOR:iranyitas-kerdes -->
 *"The running cycle (`<cycle-NN-name>`) stands in the `<phase>` phase. My recommendation: <**make it part of the running cycle** — the spec and the plan plan it in as usual | **a separate bugfix cycle** that lands on the main branch before the running cycle>, because <reason: it is still in planning | it is already past planning>. Which do you choose? (For a separate cycle: the full flow or `quick-flow`?)"*
 <!-- ANCHOR:zaro-uzenet-futo -->
-*"The bug report is recorded: `specs/<cycle-NN-name>/bugfix-XX/bug-report.md` (Recorded). <In a planning phase: The next phase reads it as input — continue the cycle as usual. | Past planning: the cycle has to be walked again from this phase — run a `/clear`, then:>*
+*"The bug report is recorded: `specs/<cycle-NN-name>/bugfix-XX/bug-report.md` (Recorded). <If the reading phase (`02`, for a bug touching only the realization `03a`) has not closed yet: That phase reads it as input — continue the cycle as usual. | If the reading phase has already closed, or the cycle is past planning: the cycle has to be walked again from the reading phase — run a `/clear`, then:>*
 ```
 /as-synchronize-cycle input: @specs/<cycle-NN-name>
 ```

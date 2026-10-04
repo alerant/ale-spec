@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# ci-run-skill.sh — a központosított SDD adaptere (L13-D12 / L13-D13).
+# ci-run-skill.sh — a központosított SDD adaptere.
 #
-#   .ci/ci-run-skill.sh <skill-név> [<ciklus-útvonal>]
+#   .ci/ci-run-skill.sh <skill-név> [<ciklus-útvonal>] [--folder <mappa>] [--no-fix]
 #   .ci/ci-run-skill.sh --resolve-cycle
 #   .ci/ci-run-skill.sh --agent
 #   .ci/ci-run-skill.sh --selftest
@@ -9,11 +9,18 @@
 #     → artefaktumok a lemezen (riport, cycle-status.md)
 #     → exit 0 = zöld · exit 1 = bukás · exit 2 = emberi döntés kell
 #
+# A VALIDÁLÁS A PR KÖRÉBEN: `as-validate` — a ciklus típusa szerint a teljes flow
+# `as-validate`-je (van `plan.md`) vagy az `as-validate-quick-flow` (van
+# `spec-plan.md`). A két hívói paraméter a skill-hívás szövegébe kerül, a
+# telepített skill PROMPT-nyelvén: `--folder pr-validate` → `kör-mappa: pr-validate`
+# (`round-folder:`), `--no-fix` → `javíthat: nem` (`may-fix: no`). Más PR-specifikus
+# ág a skillben nincs: ugyanaz fut, mint a fejlesztő gépén.
+#
 # A CI MINDIG ezt hívja; hogy mögötte melyik ágens fut, azt a TELEPÍTŐ drótozza
-# be (`--ci-agent`, L15-D9) — NEM a `conventions.md` egy mezője. Egy új platform
+# be (`--ci-agent`) — NEM a `conventions.md` egy mezője. Egy új platform
 # támogatása EGYETLEN FÁJL bővítése, és a skillek törzse változatlan marad.
 #
-# 🔴 A HELYE: a PROJEKT GYÖKERÉBEN LÉVŐ `.ci/` MAPPA (CE13 / L15-D16). Nem az
+# 🔴 A HELYE: a PROJEKT GYÖKERÉBEN LÉVŐ `.ci/` MAPPA (CE13). Nem az
 # ágens-mappa alatt, mert (a) a pipeline-fájl fix helyen él, az ágens-mappa
 # viszont platformonként más (`.claude/` · `.cursor/` · `.agents/` · `.codex/` ·
 # `.github/`), és (b) a tartalma ÁGENS-specifikus, nem platform-specifikus. A
@@ -21,7 +28,7 @@
 # ne szerkeszd. Ami a projekté (titkok, runner pool, szervezeti szabály), az a
 # pipeline-fájlban él, amit a telepítő nem hoz létre és soha nem ír felül.
 #
-# 🔴 A KLÓNOZÁST ÉS A TELEPÍTÉST A PIPELINE VÉGZI, NEM EZ A SCRIPT (L15-D16):
+# 🔴 A KLÓNOZÁST ÉS A TELEPÍTÉST A PIPELINE VÉGZI, NEM EZ A SCRIPT:
 # mire ez lefut, a `.ci/` és a kapu-scriptek már a friss példányból származnak.
 # A fordított sorrend azt írná elő, hogy a futó script a SAJÁT fájlját cserélje
 # ki maga alatt (`shutil.copy` helyben ír, a bash pedig bájt-eltolás szerint
@@ -54,13 +61,13 @@
 # derüljön ki, ne éles PR-en.
 #
 # ── MÉRÉS (2026-09-22, éles CLI-kkel) ────────────────────────────────────────
-#   claude-code  2.1.278       `claude -p "<prompt>" --permission-mode acceptEdits`
+#   claude-code  2.1.278       `claude -p "<prompt>" --permission-mode acceptEdits --allowedTools <szűk lista>`
 #                              ✓ nem-interaktív, mérve: a prompt lefut, exit 0
 #   cursor       2026.08.11    `cursor-agent -p "<prompt>" --force`  (a `--yolo` alias)
 #                              ✓ van print mód · ⚠ CI-ben `CURSOR_API_KEY` KELL, és
 #                              🔴 HITELESÍTÉSI HIBA UTÁN IS `exit 0`-val lép ki
 #                              („Authentication required…") — ez élőben igazolja,
-#                              hogy az ágens exit kódja NEM verdikt (L13-D13)
+#                              hogy az ágens exit kódja NEM verdikt
 #   copilot      1.0.80        `copilot -p "<prompt>" --allow-all-tools`
 #                              ✓ nem-interaktív mód dokumentálva
 #   antigravity  1.107.0       🔴 NINCS headless mód: a CLI egy VS Code-szerű
@@ -76,13 +83,17 @@ CONVENTIONS="${AS_CONVENTIONS:-conventions.md}"
 CI_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PYTHON_BIN="${AS_PYTHON:-python3}"
 
-# ── BUILD-TIME BEDRÓTOZOTT ÉRTÉKEK (L15-D9) ──────────────────────────────────
+# ── BUILD-TIME BEDRÓTOZOTT ÉRTÉKEK ──────────────────────────────────
 # A telepítő a `--ci-agent` / `--ci-agent-command` flagből cseréli le a két
 # helyőrzőt. Ha a helyőrző megmarad, a script NEM találgat: beszédes hibával áll
 # meg. Ez szándékos — a futásidejű markdown-parszolás pont az a függőség, ami
 # egy átformázott szekció után NÉMÁN üres értéket adott, a legdrágább ponton.
 CI_AGENT="__BS_CI_AGENT__"
 CI_AGENT_COMMAND_BUILTIN="__BS_CI_AGENT_COMMAND__"
+CI_PROMPT_LANG="__BS_PROMPT_LANG__"
+
+FOLDER=""
+NO_FIX=0
 
 log()  { printf '%s\n' "$*"; }
 warn() { printf '%s\n' "$*" >&2; }
@@ -90,15 +101,19 @@ warn() { printf '%s\n' "$*" >&2; }
 usage() {
   cat <<'USAGE'
 Használat:
-  .ci/ci-run-skill.sh <skill-név> [<ciklus-útvonal>]
+  .ci/ci-run-skill.sh <skill-név> [<ciklus-útvonal>] [--folder <mappa>] [--no-fix]
   .ci/ci-run-skill.sh --resolve-cycle     # csak kiírja a PR diffjéből feloldott ciklust
   .ci/ci-run-skill.sh --agent             # csak kiírja a bedrótozott CI-ágens nevét
   .ci/ci-run-skill.sh --selftest
 
-A ciklus-útvonal elhagyható: ilyenkor a PR diffjéből oldódik fel (L15-D1).
+A ciklus-útvonal elhagyható: ilyenkor a PR diffjéből oldódik fel.
 Env: AS_BASE_REF (a PR cél-ága) · AS_HEAD_REF (a forrás-ág, cross-check)
 
-Skill-nevek: as-create-pr | as-review | as-merge | as-review-and-merge
+Skill-nevek: as-create-pr | as-validate | as-validate-quick-flow | as-merge
+  as-validate          a ciklus típusa szerint: `plan.md` → as-validate,
+                       `spec-plan.md` → as-validate-quick-flow
+  --folder <mappa>     a validálás kör-mappája (a PR körében: pr-validate)
+  --no-fix             a validálás nem javíthat (forkból nyitott PR)
 Kilépő kód: 0 = zöld · 1 = bukás · 2 = emberi döntés kell (vagy használati hiba)
 USAGE
 }
@@ -127,7 +142,7 @@ resolve_scripts_dir() {
 
 SCRIPT_DIR="$(resolve_scripts_dir)" || SCRIPT_DIR=""
 
-# ── a ciklus feloldása a PR DIFFJÉBŐL (L15-D1) ───────────────────────────────
+# ── a ciklus feloldása a PR DIFFJÉBŐL ───────────────────────────────
 # Nem a branch-névből: az konfigurálható (BD8 — Jira-prefix, szervezeti szabály),
 # a mappanév viszont mindig tiszta, és a keret végig mappa → branch irányban képez
 # le. Nem a PR címéből: azt ember írja, és a kiolvasása szolgáltató-CLI-t kér. A
@@ -194,7 +209,7 @@ resolve_cycle() {
   esac
 }
 
-# ── a `## Review and merge` szekció egy mezője (ANGOL literál, L13-D2) ────────
+# ── a `## Review and merge` szekció egy mezője (ANGOL literál) ────────
 rm_field() {
   local key="$1"
   awk -v key="$key" '
@@ -212,7 +227,7 @@ rm_field() {
   ' "$CONVENTIONS" 2>/dev/null
 }
 
-# A `CI agent` mező MEGSZŰNT (L15-D9) — az ágenst a telepítő drótozza be. A
+# A `CI agent` mező MEGSZŰNT — az ágenst a telepítő drótozza be. A
 # `CI agent command` mező viszont MARAD, FELÜLBÍRÁLÁSKÉNT: a `command` ág
 # sablonja a projekté, és egy CI-recept megváltozása ne igényeljen
 # újratelepítést.
@@ -244,13 +259,23 @@ ci_agent_command() {
 
 # ── az ágens indítása — platformonként MÁS, a szerződés AZONOS ───────────────
 # A prompt szövegében a skill hívása áll: ugyanaz, mintha egy ember beírná, hogy
-# `/as-review input: @specs/cycle-NN-…` — csak a beírás helyett a parancs
+# `/as-validate input: @specs/cycle-NN-…` — csak a beírás helyett a parancs
 # argumentuma hordozza.
 agent_command_for() {
   local agent="$1" prompt="$2"
   case "$agent" in
     claude-code)
-      printf 'claude -p %q --permission-mode acceptEdits' "$prompt" ;;
+      # Engedélylista: CI-ben nincs, aki jóváhagyja a shell-parancsokat, és egy nem
+      # megbízott checkoutban a projekt `.claude/settings.json`-ja figyelmen kívül
+      # marad — a lista tehát a PARANCSBAN él. Szándékosan szűk: fájl-eszközök, a
+      # keret scriptjei és a tesztek (`python3 …`), és csak a HELYI git-műveletek
+      # (a push, a pipa és a merge a pipeline-é, nem az ágensé). A projekt saját
+      # teszt-parancsait az `AS_CI_ALLOWED_TOOLS` env var egészíti ki (vesszővel
+      # elválasztva, pl. `Bash(npm test*),Bash(npx playwright*)`). Bezárt, eldobható
+      # futtató környezet ajánlott (docs: centralized-ci.md).
+      local tools="Read,Edit,Write,Glob,Grep,Bash(python3 *),Bash(git status*),Bash(git diff*),Bash(git log*),Bash(git show*),Bash(git add *),Bash(git commit *),Bash(git rev-parse*),Bash(git ls-files*)"
+      [ -n "${AS_CI_ALLOWED_TOOLS:-}" ] && tools="${tools},${AS_CI_ALLOWED_TOOLS}"
+      printf 'claude -p %q --permission-mode acceptEdits --allowedTools %q' "$prompt" "$tools" ;;
     cursor)
       printf 'cursor-agent -p %q --force' "$prompt" ;;
     copilot)
@@ -281,6 +306,22 @@ agent_command_for() {
   esac
 }
 
+# A validálás két hívói paramétere a skill-hívás szövegében, a telepített skill
+# PROMPT-nyelvén (a skill a saját nyelvén ismeri fel a szót). Ha a nyelv nincs
+# bedrótozva (nem a telepítő írta ki ezt a példányt), mindkét alak megy.
+validate_params() {
+  local out="" folder="${FOLDER:-validate}"
+  case "$CI_PROMPT_LANG" in
+    hu) [ "$folder" != validate ] && out="${out} kör-mappa: ${folder}"
+        [ "$NO_FIX" -eq 1 ] && out="${out} javíthat: nem" ;;
+    en) [ "$folder" != validate ] && out="${out} round-folder: ${folder}"
+        [ "$NO_FIX" -eq 1 ] && out="${out} may-fix: no" ;;
+    *)  [ "$folder" != validate ] && out="${out} kör-mappa: ${folder} (round-folder: ${folder})"
+        [ "$NO_FIX" -eq 1 ] && out="${out} javíthat: nem (may-fix: no)" ;;
+  esac
+  printf '%s' "$out"
+}
+
 # ── a VERDIKT: determinisztikus kapuk, nem az ágens exit kódja ───────────────
 run_gates() {
   local skill="$1" cycle="$2" rc=0
@@ -295,7 +336,7 @@ run_gates() {
   fi
 
   # Nem-interaktív szerződés: ha a skill kérdést hagyott a lemezen, EMBERI
-  # DÖNTÉS kell — a kapuk eredményétől függetlenül (L13-D12).
+  # DÖNTÉS kell — a kapuk eredményétől függetlenül.
   if ls "${cycle}"/*-questions.md >/dev/null 2>&1; then
     for q in "${cycle}"/*-questions.md; do
       if grep -q '^- \[ \]' "$q" 2>/dev/null || [ -s "$q" ]; then
@@ -306,19 +347,28 @@ run_gates() {
   fi
 
   case "$skill" in
-    as-review)
-      "$PYTHON_BIN" "${SCRIPT_DIR}/validate-gate-check.py" "$cycle" \
-        --review-only --require-ci-review || rc=1
+    as-validate|as-validate-quick-flow)
+      # Előbb a kimenet besorolása (a bukás-számlálóból és a hibaleírásból): a
+      # megállás oka dönti el, bukás-e (exit 1) vagy emberi döntés (exit 2).
+      local vargs=(verdict "$cycle" --folder "$FOLDER") vr=0
+      [ "$NO_FIX" -eq 1 ] && vargs+=(--no-fix)
+      "$PYTHON_BIN" "${SCRIPT_DIR}/pr-round.py" "${vargs[@]}" || vr=$?
+      case "$vr" in
+        0) ;;
+        1) return 1 ;;
+        *) return 2 ;;
+      esac
+      # Zöld teljes kör: a determinisztikus kapuk mondják ki a PASS-t (review-tábla,
+      # RUN1, DoD, a kör artefaktumai) — nem az ágens önbevallása.
+      local gargs=("$cycle" --folder "$FOLDER" --require-review)
+      [ "$skill" = "as-validate" ] && gargs+=(--require-test-review)
+      "$PYTHON_BIN" "${SCRIPT_DIR}/validate-gate-check.py" "${gargs[@]}" || rc=1
       ;;
-    as-merge|as-review-and-merge)
-      "$PYTHON_BIN" "${SCRIPT_DIR}/validate-gate-check.py" "$cycle" --review-only || rc=1
-      if [ -d "${cycle}/test-report/post-merge" ]; then
-        "$PYTHON_BIN" "${SCRIPT_DIR}/report-gate-check.py" "$CONVENTIONS" "$cycle" \
-          --report-subdir test-report/post-merge || rc=1
-      else
-        warn 'A test-report/post-merge/ kör-mappa nem jött létre — a VP2 kör nem futott le.'
-        rc=1
-      fi
+    as-merge)
+      # A merge-kapu: a PR körének utolsó lezárt köre (kihagyáskor a `skipped.md`
+      # mutatóján át a helyi validálás utolsó köre) — nincs nyitott Must fix.
+      "$PYTHON_BIN" "${SCRIPT_DIR}/validate-gate-check.py" "$cycle" --review-only \
+        --folder pr-validate || rc=1
       ;;
     as-create-pr)
       # A PR MEGLÉTE a bizonyíték. Ha nincs elérhető szolgáltató-CLI, ezt nem
@@ -349,7 +399,7 @@ selftest() {
   log "  · CI agent (build-time bedrótozva): ${agent}"
 
   local cmd
-  cmd="$(agent_command_for "$agent" '/as-review input: @specs/cycle-00-selftest')" || return 2
+  cmd="$(agent_command_for "$agent" '/as-validate input: @specs/cycle-00-selftest')" || return 2
   log "  · a felépített parancs: ${cmd}"
 
   if [ "$agent" = "antigravity" ]; then
@@ -378,7 +428,7 @@ selftest() {
   else
     log "  ✓ scripts-mappa: ${SCRIPT_DIR}"
     local missing=0
-    for s in validate-gate-check.py report-gate-check.py; do
+    for s in validate-gate-check.py report-gate-check.py pr-round.py; do
       if [ -f "${SCRIPT_DIR}/${s}" ]; then
         log "  ✓ kapu-script: ${s}"
       else
@@ -420,22 +470,50 @@ main() {
     -h|--help|"") usage; exit 2 ;;
   esac
 
-  local skill="$1" cycle="${2:-}"
+  local skill="$1" cycle=""
+  shift
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      --folder) FOLDER="${2:-}"; shift ;;
+      --no-fix) NO_FIX=1 ;;
+      -*) warn "HIBA: ismeretlen kapcsoló: $1"; usage; exit 2 ;;
+      *) cycle="$1" ;;
+    esac
+    shift
+  done
   if [ -z "$cycle" ]; then
     cycle="$(resolve_cycle)" || exit 2
-    log "ci-run-skill.sh — a ciklus a PR diffjéből feloldva (L15-D1): ${cycle}"
+    log "ci-run-skill.sh — a ciklus a PR diffjéből feloldva: ${cycle}"
   fi
   if [ ! -d "$cycle" ]; then warn "HIBA: nincs ilyen ciklusmappa: ${cycle}"; exit 2; fi
 
+  local params=""
+  case "$skill" in
+    as-validate|as-validate-quick-flow)
+      # A ciklus típusa dönti el, melyik validáló skill fut.
+      if [ -f "${cycle}/plan.md" ]; then skill=as-validate
+      elif [ -f "${cycle}/spec-plan.md" ]; then skill=as-validate-quick-flow
+      else warn "HIBA: a ciklusban nincs plan.md és spec-plan.md sem — nincs mit validálni"; exit 2
+      fi
+      params="$(validate_params)" ;;
+    *)
+      if [ -n "$FOLDER" ] || [ "$NO_FIX" -eq 1 ]; then
+        warn "HIBA: a --folder és a --no-fix csak a validálásnak szól (as-validate)"; exit 2
+      fi ;;
+  esac
+  [ -n "$FOLDER" ] || FOLDER=validate
+
   local agent cmd
   agent="$(ci_agent)" || exit 2
-  cmd="$(agent_command_for "$agent" "/${skill} input: @${cycle}")" || exit 2
+  cmd="$(agent_command_for "$agent" "/${skill} input: @${cycle}${params}")" || exit 2
 
   log "ci-run-skill.sh — skill: ${skill} · ciklus: ${cycle} · ágens: ${agent}"
   log "  · indítás: ${cmd}"
   local agent_rc=0
-  eval "$cmd" || agent_rc=$?
-  log "  · az ágens kilépő kódja: ${agent_rc} — EZ NEM VERDIKT (L13-D13)."
+  # Az `AS_CI_RUN` jelzi a skill scriptjeinek, hogy CI-ben futnak (a
+  # `main-ahead-check.py` ilyenkor nem ellenőriz: a fő branch épp előtte jött be).
+  ( export AS_CI_RUN=1; eval "$cmd" ) || agent_rc=$?
+  log "  · az ágens kilépő kódja: ${agent_rc} — EZ NEM VERDIKT."
 
   local rc=0
   run_gates "$skill" "$cycle" || rc=$?

@@ -1,0 +1,198 @@
+---
+phase: 09b
+name: as-merge
+description: "alespec - 09b. Use it after the PR has been opened (Phase 09b), as the second and last step of the PR end of the cycle. It brings in the main branch and bumps the version, runs the validation into the folder of the PR round (as-validate, in a quick-flow cycle as-validate-quick-flow, with the fix loop — skipped if the local PASS is for this same code), asks the provider about mergeability, and only then merges. In centralized SDD the same four steps are carried out by the CI entry point."
+prerequisites:
+  - "An opened PR for the cycle branch (as-create-pr has run)"
+  - "specs/cycle-NN-<name>/test-report/validate/validation-report.md — the local validation closed with a green full round, no open Must fix"
+  - "conventions.md `## <sec:cv_review_and_merge>` — `PR submission: yes`"
+output:
+  - "specs/cycle-NN-<name>/test-report/pr-validate/ — the validation of the PR round (the report, the counter, round-NN/ per round, failed-validation-NN.md on a halt), or on a skip the skipped.md with the evidence"
+  - "A merged cycle branch (the PR merged according to the Merge strategy of conventions.md)"
+  - "specs/cycle-NN-<name>/cycle-status.md — generated cycle status"
+  - "specs/roadmap.md — the cycle closed"
+prev: as-create-pr
+next: as-write-spec
+scripts:
+  - "scripts/version-bump.py — bumping VERSION before the validation"
+  - "scripts/pr-round.py — the condition for skipping the PR round (skip), the failure description of the generated documentation gate (describe)"
+  - "scripts/ds22-gate-check.py — the gate of the generated documentation, if the validation fixed something"
+  - "scripts/validate-gate-check.py --review-only --folder pr-validate — the merge gate"
+  - "scripts/notify.py — notification on a halt"
+  - "scripts/cycle-status.py — the generated cycle-status.md (--write)"
+---
+# 09b — Merge (with the validation of the PR round)
+<!-- INCLUDE:lang/output-language.md#output-language -->
+<!-- INCLUDE:shared/context-check.md -->
+
+---
+
+This is the **second and last step of the end of the cycle on the PR path**: 9a-create-pr · **9b-merge ←**.
+
+> **🔴 The validation is the gate BEFORE the code reaches the main branch.** The PR round runs **on the cycle branch**, on the code merged with the fresh main branch and bumped — the same validating skill as on the developer's machine (`/as-validate`, in a quick-flow cycle `/as-validate-quick-flow`), with the same tests, static checks and fix loop; only the round folder differs: `test-report/pr-validate/`. The code goes onto the main branch only after a green result. On a halt the shared main branch **stays untouched**, the PR stays open and the cycle branch lives.
+
+> **The PR round is a formal gate, not the primary quality gate.** If the cycle branch was in sync with the fresh main branch before the local validation, the PR round finds nothing new — which is why it may be skipped in that case (2/a). If it fixes something nevertheless, the local validation was incomplete.
+
+> **The place of the confirmation.** In isolated mode the user confirms before the merge (RD8). **In centralized mode the approval of the PR takes it over** — that is a human decision too, and **it leaves a trace at the provider**. Mergeability is stated by the policy of the provider; this skill only asks for it (step 3). _A recommendation for the branch policy:_ two required approvals, one from a Tester and one from a Developer, and "dismiss old approvals on a new commit" (on GitHub: *Dismiss stale pull request approvals*) — so that an approval given before the fix commit of the CI does not count.
+
+---
+
+## <field:f_prerequisite>
+
+0. **Identifying the cycle:** the input is the folder of the cycle. In a machine run the adapter passes it — do not ask back. In an interactive run: <!-- INCLUDE:lang/common.md#ciklus-beazonositas -->
+
+1. **`conventions.md`:** `## <sec:cv_merge_strategy>` + `## <sec:cv_review_and_merge>`. If `PR submission` is not `yes`, **STOP** — go to `as-merge-deploy-test`.
+
+2. **Status gate:** in the full flow `tasks.md` / `plan.md` / `spec.md` = `<status:done>`, in a quick-flow cycle `tasks.md` = `<status:done>` — without the `[validate-loop]` marker. The report of the local validation (`test-report/validate/validation-report.md`) closed with a green full round.
+
+3. **Doc-sync gate (only in the full flow):** `doc-sync-plan.md` exists, every item of it is ticked, there is no open question in `doc-sync-questions.md`.
+
+---
+
+## Your task — four steps
+
+1. **Bringing in the main branch and bumping the version.**
+2. **The validation into the folder of the PR round** (`test-report/pr-validate/`) — or the stated skip, if the local PASS is for this same code.
+3. **Mergeability** — according to the policy of the provider.
+4. **The merge** — on a halt restoring the bump and the notification.
+
+> **🔴 `ci-run-review-merge.sh` carries out exactly these four steps** (`CE11` — the step-code table in the header of the script: `CE4` + `CE4/b` · `CE5` · `CE7` + `CE8` · `CE8` / `CE-FAIL`). If the steps of this skill change, the script has to be changed too, and vice versa. On the isolated PR path the developer runs this same skill on their machine.
+
+---
+
+## 1. Bringing in the main branch and bumping the version
+
+```bash
+git fetch origin
+git log --oneline HEAD..origin/main
+```
+
+- **An empty list →** the main branch has not moved ahead, there is nothing to bring in.
+- **Not empty →** bring the main branch into the cycle branch. The branch is pushed and there is a PR on it, so the right mechanics is the **merge** (a rebase would need a force-push on a branch under review, and would tear the developer's local branch apart):
+  ```bash
+  git merge origin/main
+  ```
+  **On a conflict do not invent the resolution** — this is a non-fixable case: **STOP**, the main branch is untouched, and tell the user which files conflict. In a machine run the CI entry point writes a failure description (`test-report/pr-validate/failed-validation-NN.md`) and stops with `exit 2`.
+
+After that the **version bump**, with a single script call — BEFORE the validation, so that the round measures what lands:
+
+```bash
+python3 <platform-scripts-mappa>/version-bump.py specs/cycle-NN-<cycle-name> --base origin/main
+```
+
+- **The target is always computed from the `VERSION` of `main`, not from the working tree** — a re-run never bumps twice. The step type: the `major` value of the **<field:f_version_step>** field of `plan.md` (in a quick-flow cycle `spec-plan.md`) → `MAJOR`; the `bugfix-for-NN` tag of the cycle name → `PATCH`; otherwise `MINOR`.
+- **`exit 0`** → `VERSION` and the files changed by the **<field:f_version_sync_command>** (the `CHANGED` lines of the output, with the `version-bump.json` trace) go into the commit and onto the cycle branch **together** with the evidence of the validation — so the bump is part of the merge commit (PE1).
+- **`exit 1`** → the sync command failed, the bump is **restored**: **STOP** with the output, the validation and the merge do not run.
+- **`exit 2`** → there is no `VERSION` on `main`, or it is not of semver form — **STOP** (`VERSION` is created by `00`).
+
+---
+
+## 2. The validation into the folder of the PR round
+
+### 2/a. May it be skipped?
+
+If the **`Skip PR validation if unchanged`** field of `## <sec:cv_review_and_merge>` is `yes`, measure whether the green full round of the local validation is for this same code:
+
+<!-- INCLUDE:shared/python-cmd.md -->
+```bash
+python3 <platform-scripts-mappa>/pr-round.py skip specs/cycle-NN-<cycle-name> \
+  --base origin/main --write
+```
+
+The condition: the last closed round of the local validation is a green full round, its `results.json` was made on a clean working tree, and its commit (a) already contains the current tip of the main branch, (b) there has been no code change since (outside the `specs/` and `docs-generated/` folders — so the report commit of the validation, the doc-sync and opening the PR do not spoil it).
+
+- **`exit 0`** → the validation **does not run**: the script has written `test-report/pr-validate/skipped.md` (which local round, which commit, the SHA of the main branch). Go to step 3 — in this case the merge gate reads from the table of the local round.
+- **`exit 1`** → the output tells why it may not be skipped: the validation runs (2/b).
+- The field is `no` (or missing) → the validation always runs.
+
+### 2/b. The validation
+
+Run the validating skill of the cycle type with the folder of the PR round — the same one the developer ran on their machine:
+
+```
+/as-validate input: @specs/cycle-NN-<cycle-name> round-folder: pr-validate
+```
+
+_(in a quick-flow cycle — there is `spec-plan.md`, there is no `plan.md`: `/as-validate-quick-flow input: @specs/cycle-NN_quick-flow_<cycle-name> round-folder: pr-validate`.)_
+
+- The skill runs by its own rules: fast tests → the static layer (static checks, Sonar, code review) → heavy tests; on a failure the fix loop, with at most **three fix attempts on one shared counter**; in a non-fixable case it stops at once and writes a failure description (`test-report/pr-validate/failed-validation-NN.md`). The details are in the skill.
+- **If your platform cannot start a skill from a skill**, stop and give the user the command above; after the validation run this skill again. If the last closed round of `pr-validate/` is a green full round, and only the closing commit of the validation itself came after it, **do not run** the validation again — the gate of step 3 checks it.
+- **The validation stopped** (a failure description was written) → the *Halt* section.
+
+### 2/c. The gate of the generated documentation — only if the validation fixed something
+
+If there was a **fix in the PR round** (in `pr-validate/failure-counter.json` a failed round stands before the green full round), the code changed, and `docs-generated/` may be outdated. In the full flow in that case — and also if under `pr-validate/` a not yet closed failure description of an earlier PR round, born from this gate, stands — run the machine gate:
+
+```bash
+python3 <platform-scripts-mappa>/ds22-gate-check.py docs-generated/ --marker cycle-NN \
+  --spec-file specs/cycle-NN-<cycle-name>/spec.md --plan-file specs/cycle-NN-<cycle-name>/plan.md
+```
+
+- **`exit 0`** → go on. Close an earlier description born from this gate now: `python3 <platform-scripts-mappa>/failed-validation.py close specs/cycle-NN-<cycle-name> --folder pr-validate --ds22 --timestamp "<YYYY-MM-DD HH:MM>"`.
+- **`exit 1`** → you do **not fix** the generated documentation: the doc-sync is human-driven. Put the output into a file, and have a failure description written from it for `08` — `python3 <platform-scripts-mappa>/pr-round.py describe specs/cycle-NN-<cycle-name> --kind ds22 --details-file <the file of the output>` —, then the *Halt* section.
+
+---
+
+## 3. Mergeability
+
+1. **The merge gate** — the last closed round of the PR round, on a skip the last round of the local validation through the pointer of `skipped.md`:
+   ```bash
+   python3 <platform-scripts-mappa>/validate-gate-check.py \
+     specs/cycle-NN-<cycle-name> --review-only --folder pr-validate
+   ```
+   There may be no open `<status:must_fix>` in the "<sec:round_findings>" table of the round, and the review of the round may not be unfinished (RV-INC). A failure → **STOP** (the validation did not close with a green full round).
+
+2. **The state of the PR at the provider** — is it approved, and are the branch protection requirements met:
+   ```bash
+   gh pr view feature/cycle-NN-<cycle-name> --json state,reviewDecision,mergeStateStatus
+   ```
+   _(GitLab: `glab mr view`; Bitbucket: the access command of `conventions.md`.)_
+   - **`reviewDecision: APPROVED` + no blocking check** → on to step 4.
+   - **anything else** (an open change request, a pending required check, a missing approval, a draft PR) → **STOP**: every machine gate is green, the PR is waiting for approval. Without this `RD8` would not be relocated but would **disappear**.
+
+---
+
+## 4. The merge
+
+According to the **<field:f_provider>** and **Merge type** fields of `## <sec:cv_merge_strategy>` of `conventions.md`:
+
+```bash
+gh pr merge feature/cycle-NN-<cycle-name> --squash --delete-branch=false
+```
+
+_(GitLab: `glab mr merge`; Bitbucket: the access command of `conventions.md`. The merge type comes from `conventions.md` — squash / merge commit / rebase.)_
+
+> **Deleting the cycle branch is not the job of this step** — the branch policy of the provider decides about it. After the merge the cycle closes; what comes after it (dev deploy, dev test, release) belongs to the CI/CD of the project, outside the framework.
+>
+> **In isolated mode (there is a PR, but the merge happens on your machine)** the **confirmation of the user is mandatory** before the merge (RD8):
+> <!-- INCLUDE:lang/09-merge.md#RD8-merge-megerosites -->
+
+### Halt — the validation or a gate did not let it through
+
+1. **Restore the bump** — the halted round does not take the `VERSION` along, otherwise it would conflict with the main branch moving ahead in the meantime; the re-run after the fix recomputes it:
+   ```bash
+   python3 <platform-scripts-mappa>/version-bump.py specs/cycle-NN-<cycle-name> --restore
+   ```
+2. **The evidence is in place — do not delete it, do not overwrite it.** Commit it and push it onto the cycle branch (the `test-report/pr-validate/` folder and the failure description): this way it is visible on the PR. The main branch is untouched, the PR stays open.
+3. **Notification** with the path of the failure description:
+   ```bash
+   python3 <platform-scripts-mappa>/notify.py --phase pr-validate --status fail \
+     --cycle specs/cycle-NN-<cycle-name> --body "<why it stopped> — <the path of the failure description>"
+   ```
+4. **The continuation belongs to the failure description:** its *How to continue* section gives the exact command of the receiving phase (`input: @…/test-report/pr-validate/failed-validation-NN.md`). Write it out to the user word for word — the receiving phase reopens its own document, and the chain returns here from there. If the failure **does not belong to this cycle** (a regression of another cycle, an environment failure), the description suggests no phase: the decision is a human one (a new cycle may start for it).
+
+In a machine run the CI entry point does the same, and the continuation also goes into the PR comment.
+
+---
+
+## 5. Closing
+
+1. **Roadmap:** mark the cycle as closed (`✅`) — the cycle is closed by the validation of the PR round and the merge.
+2. **Generated cycle status:**
+   ```bash
+   python3 <platform-scripts-mappa>/cycle-status.py specs/cycle-NN-<cycle-name> --write
+   ```
+3. Announce the next step:
+   **For a bugfix cycle** (the `bugfix-for-MM` tag of the name) look at the **<field:f_suspended_cycle>** field of `bugfix-01/bug-report.md`: if it names a suspended cycle, state the return as well in the closing message — `git switch <the suspended branch>`, then `/as-synchronize-cycle input: @specs/<the suspended cycle>` (until then its marker stops every phase skill).
+
+<!-- INCLUDE:lang/09-merge.md#zaro-uzenet-merge -->

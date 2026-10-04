@@ -4,7 +4,7 @@
   according to the chosen PROJECT language (`PROJECT_LANG`); the marker form is
   `lang/quality-check-plan.md#<anchor>`.
   It holds TWO anchors: `TP2-code` is the closing gate of 03a-write-code-plan,
-  `TP2-test` that of 03b-write-test-plan (D7).
+  `TP2-test` that of 03b-write-test-plan.
   The blocks were moved here VERBATIM — do not rephrase, do not unify.
   The ANCHOR lines are NOT part of the inlined text, they are delimiters only (8.9).
   CAUTION: no comment-closing sequence may appear in this leading note.
@@ -16,15 +16,15 @@
        the behaviour true AFTER the change and the trouble it eliminates, and
        names the spec source (`DoD-NN` or requirement). There is no entry where
        the purpose merely repeats the change or is an empty generality.
-[ ] 2. Every planned new artifact (script, test file, fixture, helper,
-       wrapper) that the plan is going to run or use appears among the
+[ ] 2. Every planned new artifact (script, helper, wrapper, configuration
+       file) that the plan is going to run or use appears among the
        `Planned changes` AS A NEW FILE — an artifact that is run but
        designed nowhere is a certain failure at execution time.
 [ ] 3. KO1 — ENVIRONMENT COORDINATES: the `Environment coordinates` section
        exists and is complete: the base URL, port(s), health endpoint, verbatim
        start and stop command of EVERY component; an example of EVERY required
        REST call (verb · full URL · headers · concrete body · expected response ·
-       extracted value), including the token acquisition; EVERY test and API user
+       extracted value), including the token acquisition; EVERY API user
        with its PASSWORD/credential (a dev-scoped value concretely, a cluster/
        registry/VPN/IAM/production credential as a pointer — TC5); every further
        parameter (identifiers, scope, client-id, namespace, timeout); the network
@@ -36,7 +36,7 @@
        section of `conventions.md` is in the `Planned changes`, with concrete new
        content. `test-conventions.md` is not a substitute for it.
 [ ] 5. KX3 — NO TRUNCATION: EVERY elaborated artifact of the spec (OpenAPI/JSON/
-       YAML/SQL block, complete payload, error matrix, multi-step test scenario) is
+       YAML/SQL block, complete payload, error matrix, configuration sample) is
        in the plan verbatim and complete. There is no merged step, no payload
        replaced by a list of field names, no "see the spec" reference. The affected
        section of the plan is not shorter than its source section in the spec.
@@ -46,8 +46,8 @@
        explicit Out of scope, or an open question. There is no capability without a
        spec source.
 [ ] 7. ANCHOR VERIFICATION: I CONFIRMED with a Grep/Read command every concrete
-       `file:location` / "this symbol is in this file" / "this assertion is in this
-       test file" claim. There is no attribution written from memory or by analogy.
+       `file:location` / "this symbol is in this file" claim. There is no
+       attribution written from memory or by analogy.
 [ ] 8. VALUE SANITY: I went through EVERY concrete value of the plan — ports
        (80/443/8080/8443/6379/5432 typos: `433`, `44`, `8O80`), time unit (ms vs s),
        URL scheme ↔ port match (`https://` ↔ 443), version/tag, file path. Whatever
@@ -96,7 +96,8 @@
        headers and body (the manual test plan assembles from this).
 [ ] 9. PH1 — RUN PHASE: the `<field:f_phase>` column of the machine-readable
        run table has a valid value in every row (`<status:phase_implement>` /
-       `<status:phase_validate>` / `<status:phase_post_merge>`;
+       `<status:phase_validate>` / `<status:phase_dev_test>` — the latter only
+       next to a deploy section; `<status:phase_post_merge>` is retired;
        a comma-separated list, an EMPTY CELL IS AN ERROR),
        and at least one category lists the `<status:phase_validate>`
        phase. No test proving a `DoD-NN` is `<status:phase_implement>`-only.

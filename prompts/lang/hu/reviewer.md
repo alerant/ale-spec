@@ -9,22 +9,30 @@
 -->
 
 <!-- ANCHOR:RV1-code-review-formatum -->
-# Cycle NN: <cím> — Code review
+# Kódreview — cycle-NN-<cycle-name>, N. kör
 
-**Státusz:** Folyamatban | Kész
+**Review állapota:** folyamatban | befejezve
+**Kör:** N — teljes kör | gyors kör
+**Mit nézett:** a teljes diff (`<target>...HEAD`) | az előző kör nyitott tételei (`round-NN/code-review.md`) és a javítás diffje
 
 ## Összefoglaló
 
-_Egy-két mondat: merge-elhető-e, vagy mi blokkol. Részleges review esetén ide kerül, mit nem néztél át._
+_Két-három mondat kódok nélkül: mit csinál a változás, rendben van-e, és ha nem, mi a legfontosabb baj. Részleges review esetén ide kerül, mit nem néztél át._
 
-## Kritikus javítandók (Must Fix)
+## Az előző kör tételei
 
-- [ ] **MF-01** — <file>:<line> — <probléma rövid leírása>
-- [ ] **MF-02** — <file>:<line> — <probléma rövid leírása>
+_(csak gyors körben)_
+- **MF-01** — lezárult: <mi változott, amitől a baj megszűnt>
+- **MF-02** — nyitva maradt: <miért nem szűnt meg> — a tétel a `Must fix` szakaszban is szerepel, ugyanezzel az azonosítóval
 
-## Javasolt fejlesztések (Suggestions)
+## Must fix
 
-- **S-01** — <file>:<line> — <javaslat rövid leírása>
+- **MF-01** — `<fájl>:<sor>` — <mi a baj, érthető mondatban, és miért akadályozza a helyes működést>
 
-<!-- ANCHOR:RV1-lezaras-jeloles -->
-`- [x] **MF-01** — …  ✅ javítva`
+## Suggested
+
+- **SG-01** — `<fájl>:<sor>` — <a javasolt javítás és az oka>
+
+## Nice to have
+
+- **NH-01** — `<fájl>:<sor>` — <a finomítás>

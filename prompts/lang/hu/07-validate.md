@@ -11,37 +11,46 @@
 <!-- ANCHOR:validation-report-sablon -->
 # Validálási riport — cycle-NN-<cycle-name>
 
-**Jelenlegi státusz:** folyamatban | PASS | FAIL (megállt) | eszkalálva
+**Jelenlegi státusz:** folyamatban | PASS | FAIL (megállt)
 **Körök száma:** N
 **Utolsó frissítés:** YYYY-MM-DD HH:MM
 
-_(Ezt a fejlécet minden kör végén frissíted — ez az egyetlen rész, amit felülírsz.)_
+_Teljes kör: minden teszt, a statikus ellenőrzések, teljes kódreview, a Definition of done és a végén a tesztek átnézése — PASS csak ilyen körből adható. Gyors kör: egy javítás után csak a gyors tesztek, a bukott elem és a javítás review-ja fut. Egy validálásban legfeljebb három javítási kísérlet van._
 
 ---
 
-## Kör 1 — YYYY-MM-DD HH:MM — TELJES — FAIL
+## Kör 1 — YYYY-MM-DD HH:MM — teljes kör — FAIL
 
-**Indító:** 07-validate első futás | önjavító hurok N. iterációja | megerősítő kör | megszakadt futás folytatása
-**Riport-mappa:** `test-report/validate/round-01/` _(TR5 — a kör bizonyítékai; a mappanév száma = a kör száma)_
+**Indító:** a 07-validate első futása | a N. javítás után | megerősítő kör | egy megszakadt futás folytatása
+**Riport-mappa:** `test-report/validate/round-01/`
 
 ### Lépések (végrehajtási sorrendben)
 
 | # | Idő | Lépés | Mit futtatott | Eredmény |
 |---|---|---|---|---|
-| 1 | 10:32 | gyors tesztek | `run-tests.py … --type gyors` | ✓ 43 passed / 0 failed / 0 skipped |
-| 2 | 10:34 | Sonar Quality Gate (2/a) | `sonar-gate.py --out …/round-01/sonar-report.md` | ✓ exit 0 — QG PASS (MAJOR: 0, MINOR: 3) |
-| 3 | 10:41 | kódreview (2/b, RV1) | `reviewer` subagent — diff `main…cycle-07` | ✗ 2 nyitott `Must Fix` (MF-01, MF-02) |
-| 4 | — | nehéz tesztek | **kihagyva** — a statikus réteg bukott | — |
-| 4b | — | E2E (opcionális sor) | **kihagyva** — plan-hiány (TR4): nincs leírva a Keycloak indítása | eszkaláció a 03-ra |
-| 5 | 10:42 | teszt-riport kapu (TR3) | `report-gate-check.py conventions.md specs/cycle-NN-… --report-subdir test-report/validate/round-01` | ✓ exit 0 — `unit-report.html` (88 KB) |
-| 6 | 10:42 | DoD-ellenőrzés | `dod-check.py … --apply` | ✗ DoD-03 nem teljesül |
-| 7 | 10:43 | naplózás | `failure-counter.py --result FAIL --failed-item ...` | exit 0 — folytatható |
+| 1 | 10:32 | gyors tesztek | `run-tests.py … --type gyors` | ✓ minden gyors teszt átment — 43 passed / 0 failed / 0 skipped |
+| 2 | 10:33 | statikus ellenőrzések | `static-checks.py --round-dir …/round-01` | ✓ a lint és a függőség-ellenőrzés zöld, a Sonar-elemzés elindult |
+| 3 | 10:34 | Sonar minőségi kapu | `sonar-gate.py --out …/round-01/sonar-report.md` | ✓ a kapu átment — blokkoló találat nincs (MINOR: 3) |
+| 4 | 10:41 | kódreview | `reviewer` — a teljes diff (`main…cycle-07`) | ✗ 2 Must fix, 1 Suggested — lásd a Megállapításokat |
+| 5 | — | nehéz tesztek | — | kihagyva — a statikus réteg bukott |
+| 6 | — | Teszt-kategória: `e2e` | — | kihagyva — nincs VPN ebben a körben |
+| 7 | 10:42 | teszt-riportok ellenőrzése | `report-gate-check.py … --report-subdir test-report/validate/round-01` | ✓ minden előírt riport elkészült — `unit-report.html` (88 KB) |
+| 8 | 10:42 | Definition of done | `dod-check.py … --apply` | ✗ egy pont nem teljesül: DoD-03 |
+| 9 | — | a tesztek átnézése | — | kihagyva — a kör nem zöld (csak a zöld teljes kör végén fut) |
 
-### Bukott elemek
+_Az eredmény-cella előbb a következtetést mondja ki, utána jön — ha kell — a technikai részlet; egy kilépő kód önmagában nem eredmény. Egy lépés egy sor: ami még fut, „elindult, még fut", és a befejezéskor ez a sor íródik felül._
 
-- `MF-01` — a `verifyToken()` nem kezeli a lejárt kulcsot _(1/3 egymást követő, 1/5 összes)_
-- `MF-02` — … _(1/3, 1/5)_
-- `DoD-03` — a `/verify` végpont nem ad `correlationId`-t a válaszban _(1/3, 1/5)_
+### Megállapítások
+
+| Azonosító | Súlyosság | Mi a baj | Mi lett vele |
+|---|---|---|---|
+| MF-01 | Must fix | a `verifyToken()` a lejárt kulcsot érvényesnek fogadja el — `src/auth.ts:42` ([review](round-01/code-review.md)) | javítva ebben a körben — egymás után 1. bukás |
+| MF-02 | Must fix | … ([review](round-01/code-review.md)) | javítva ebben a körben — egymás után 1. bukás |
+| SG-01 | Suggested | a hibaüzenet két helyen ismétlődik — `src/auth.ts:80` ([review](round-01/code-review.md)) | javítva ebben a körben |
+| NH-01 | Nice to have | … ([review](round-01/code-review.md)) | nem javítjuk — a ciklus hatókörén kívül esik |
+| DoD-03 | Must fix | a `/verify` végpont válaszából hiányzik a `correlationId` | javítva ebben a körben — egymás után 1. bukás |
+
+_Minden találat ide kerül: a review tételei és a tesztek átnézésének tételei (`TMF-NN` …; rövid mondat és link a kör review-jára, illetve a `test-review.md`-re — a teljes leírás ott áll), a bukott tesztek, a bukott statikus ellenőrzések és a nem teljesült DoD-pontok (teljes leírással). A `Mi lett vele` egyike: javítva ebben a körben · nyitva · nem javítjuk, indokkal; a `Must fix` tételnél azt is mutatja, hányadszor bukik egymás után._
 
 ### Definition of done
 
@@ -50,43 +59,35 @@ _(Ezt a fejlécet minden kör végén frissíted — ez az egyetlen rész, amit 
 | DoD-01 | ✓ | a token-csere 200-at ad a `<scope>` scope-pal |
 | DoD-03 | ✗ | a válaszból hiányzik a `correlationId` |
 
-### Kódreview (RV1)
+### Teszt-riportok
 
-- **Futott:** igen (teljes kör, a gyors tesztek zöldek voltak) | inkrementálisan, csak a nyitott `MF-NN`-ekre (könnyű kör) | kihagyva — könnyű kör (VD10) | kihagyva — az 1. lépés bukott
-- **Jelentés:** `test-report/code-review.md` — 2 nyitott `Must Fix`, 3 `Suggestion`
-- **Nyitott findingok:** `MF-01` — a `verifyToken()` nem kezeli a lejárt kulcsot; `MF-02` — …
-- **Direktben alkalmazott Suggestion:** `S-02` (scope-on belüli, kockázatmentes) — a következő kör teszteli
-- _(re-review esetén: mely findingok zárultak le, és mi maradt nyitva)_
-
-### Teszt-riportok (TR3 / TR5)
-- **Kör-mappa:** `test-report/validate/round-01/`
-- `report-gate-check.py --report-subdir test-report/validate/round-01` → exit 0 / 1 / 2 — a kör-mappába került artefaktumok felsorolása mérettel (vagy: mi hiányzik)
-- _(könnyű körben: „kapu kihagyva — könnyű kör (VD10)"; a ténylegesen legenerált gyors-teszt artefaktumokat ilyenkor is sorold fel)_
+- A kör mappájába került riportok mérettel (vagy: mi hiányzik). _Gyors körben az ellenőrzés kimarad; a ténylegesen elkészült gyors-teszt riportokat ilyenkor is sorold fel._
 
 ### Tasks elvégzettsége
+
 - Minden task `[x]`: ✓ / ✗ (ha ✗: az elvégzetlen taskok felsorolása)
 
-### Javító kör (ha volt)
+### Javítás
 
-- **Felvett javító-taskok:** T041 `[GREEN]` — …, T042 `[CHECK]` — … _(a `## Validációs javítások` szekcióba)_
-- **`implement-fixer` indítva:** 10:45 — bemenet: `DoD-03`; **`review-fixer` indítva:** 10:52 — bemenet: `MF-01`, `MF-02` _(egy batch, egy VD3a kapu — VD13)_
-- **A fixer visszajelzése:** 10:44 — „T041 lezárva: a rotáció most a `refreshToken()`-ben történik"; eszkalációs jelzés: nincs
-- **Szerződés-integritás kapu (VD3a):** ✓ tiszta — a `git diff` nem érintett tesztfájlt / `spec.md`-t / Sonar-konfigot
-  _(vagy: ✗ — `auth.spec.ts` módosítva (assertion lazítva) → `git checkout --` visszaállítva → eszkaláció)_
+- **A munkalista:** `round-01/validate-task.md` — 1. javítási kísérlet a háromból
+- **Javító ágensek:** `implement-fixer` 10:45 — a tételei: DoD-03; `review-fixer` 10:52 — a tételei: MF-01, MF-02, SG-01
+- **A javítás:** „a lejárat ellenőrzése a `verifyToken()`-be került; a `correlationId` a válasz fejlécébe kerül"
+- **Írás-hatókör és szerződés-integritás:** ✓ a javítás csak a kódhoz és a saját kör-mappájához nyúlt, tesztet nem gyengített
+  _(vagy: ✗ — az `auth.spec.ts` egy ellenőrzése lazább lett → visszaállítva, a hurok megállt, hibaleírás: `failed-validation-01.md`)_
 
 ### A kör döntése
 
-FAIL → új kör indul a javítás után. | PASS → a hurok konvergált, státuszok `Kész`-re. | STOP — [betelt korlát] → humán döntés. | Eszkaláció 03/02-re — [indok].
+FAIL → javítás (N/3), utána gyors kör. | PASS → a javítások beváltak, a státuszok `Kész`-re váltanak. | Megállt — elfogyott a három javítási kísérlet, vagy nem javítható eset jött ([melyik]) → emberi döntés kell, hibaleírás: `failed-validation-NN.md`.
 
 ---
 
-## Kör 2 — YYYY-MM-DD HH:MM — KÖNNYŰ — FAIL
+## Kör 2 — YYYY-MM-DD HH:MM — gyors kör — FAIL
 
-_(ugyanaz a szerkezet; a lépés-táblában a nehéz tesztek és a Sonar sora „kihagyva — könnyű kör (VD10)")_
+_(ugyanaz a szerkezet; a lépés-táblában a nehéz tesztek és a Sonar sora „kihagyva — gyors kör", a review csak az előző kör nyitott tételeit nézi)_
 
 ---
 
-## Kör 3 — YYYY-MM-DD HH:MM — TELJES — PASS
+## Kör 3 — YYYY-MM-DD HH:MM — teljes kör — PASS
 
 _(megerősítő kör: minden lépés lefutott)_
 
@@ -95,18 +96,15 @@ _(megerősítő kör: minden lépés lefutott)_
 ## Összegzés
 
 - **Végeredmény:** PASS — 3 kör után
-- **Körök:** 3 összesen — ebből 2 teljes, 1 könnyű _(VD10 — a mérhetőség miatt kötelező sor)_
+- **Körök:** 3 összesen — ebből 2 teljes, 1 gyors
 - **Újrafuttatott elemek:** `auth.spec.ts > refresh token rotation` (2 kör), `DoD-03` (2 kör)
-- **Eszkaláció / humán beavatkozás:** nem volt
+- **Megállás / emberi beavatkozás:** nem volt _(vagy: a hibaleírás neve és a megállás oka)_
 - **Ideiglenes környezeti módosítás:** [ha volt port-csere: melyik, és visszaállt-e]
 
-# Validation History
-_(ezt a szekciót a failure-counter.py írja — kézzel nem szerkeszted)_
-
 <!-- ANCHOR:LC2-megallas-prefix -->
-[VALIDATE · <Failed Item> · próba 3/3]                  ← per-item korlát
-[VALIDATE · <Failed Item> · összes bukás 5/5]           ← per-item összes-korlát
-[VALIDATE · divergáló hurok · FAIL-futások 5/5]         ← globális backstop
+[VALIDATE · <Failed Item> · javítási kísérlet 3/3]      ← elfogyott a három javítási kísérlet
+[VALIDATE · <Failed Item> · visszatérő hiba]             ← két javítás után is visszajött
+[VALIDATE · <nem javítható eset>]                        ← a hurok javítás nélkül állt meg
 
 <!-- ANCHOR:zaro-uzenet -->
 4. Jelezd: *"Validálás sikeres. Folytathatjuk a 8. lépéssel: dokumentáció szinkron (08-doc-sync). Az új fázis megkezdése előtt mindenképpen futtass egy `/clear` parancsot a kontextus kiürítéséhez, majd használd ezt a parancsot:*
@@ -114,14 +112,71 @@ _(ezt a szekciót a failure-counter.py írja — kézzel nem szerkeszted)_
    > /as-doc-sync input: @specs/cycle-NN-<cycle-name>
    > ```"*
 
-<!-- ANCHOR:VD5-eszkalacio-uzenet -->
-> **[VALIDATE · <Failed Item> · próba N/3]**
-> *"A validáció során a(z) [Failed Item] tervezési hibának bizonyult: a kód csak a teszt vagy a Definition of done megváltoztatásával lenne zöld, amit a hurok nem tehet meg (anti-„teszt-csalás"). Ezért nem a 06-implementbe léptem vissza, hanem a tervezési fázishoz eszkalálok. A(z) [plan.md / spec.md] státuszát visszaállítottam, hogy a tervezési döntést rendezni lehessen. Folytasd a tervezés felülvizsgálatával:*
+<!-- ANCHOR:megallas-folytatas-uzenet -->
+> **[VALIDATE · <a megállás oka> · javítási kísérlet N/3]**
+> *"A validálás megállt, emberi döntés kell: <a megállás oka egy mondatban — elfogyott a három javítási kísérlet / melyik nem javítható eset / a hívó nem engedett javítást>. Amit a hurok próbált: <egy mondat>. A teendőt egy hibaleírás rögzíti: `test-report/<mappa>/failed-validation-NN.md` — a hiba valószínűleg a(z) <javasolt fázis> fázisban van, mert <indok>. A tervezési dokumentumok státuszához nem nyúltam: a fogadó fázis a leírással újra lefutva maga nyitja újra a saját dokumentumát. Futtass egy `/clear` parancsot, majd folytasd így:*
 > ```
-> /as-write-test-plan | /as-write-code-plan (DoD-hiba esetén: /as-write-spec) input: @specs/cycle-NN-<cycle-name>/plan.md (vagy spec.md)
-> # teszt-forgatókönyv, futtatási tábla, tesztfájl → /as-write-test-plan
-> # koordináta, tervezett módosítás, konfiguráció → /as-write-code-plan
-> # DoD → /as-write-spec
+> /as-write-test-plan input: @specs/cycle-NN-<cycle-name>/test-report/validate/failed-validation-NN.md
 > ```
-> *A folyamat a tervezés rendezése után a 05→06→07 úton tér vissza ide."*
-> **A válasz végén: kattintható link a `validation-report.md`-re.**
+> *<egy-két mondat arról, mit kell a fogadó fázisban figyelembe venni>. A folyamat onnan a szokásos úton tér vissza ide (teljes flow: … → 05 → 06 → 07; quick-flow ciklusban: a quick-flow 3. fázisa → `/as-validate-quick-flow`)."*
+>
+> _A parancs a javasolt fázisé: kód → `/as-implement` · task → `/as-write-tasks` · teszt-terv → `/as-write-test-plan` · kód-terv → `/as-write-code-plan` · spec, Definition of done → `/as-write-spec` · generált dokumentáció → `/as-doc-sync` · quick-flow ciklusban (`spec-plan.md`, `tasks.md` vagy a kód) → `/as-quick-flow` · környezeti hiba → nincs fázis: a hiba elhárítása után `/as-validate input: @specs/cycle-NN-<cycle-name>` (quick-flow ciklusban `/as-validate-quick-flow`)._
+> **A válasz végén: kattintható link a hibaleírásra és a `validation-report.md`-re.**
+
+<!-- ANCHOR:validate-task-sablon -->
+# Javítási munkalista — cycle-NN-<cycle-name>, N. kör
+
+**Riport:** `../validation-report.md` — N. kör
+**Javítási kísérlet:** N/3
+**Állapot:** <n> nyitott · <n> kész
+
+_A kör bukott tételei, amelyeket ez a javítás javít: minden `Must fix`, és a javításra kiválasztott `Suggested` / `Nice to have`. A listát az orchestrátor írja; a javító ágens csak a saját tételei pipáját és az `Állapot` sort írja, az ellenőrző futásait pedig ugyanennek a mappának a `check-log.md`-jébe naplózza. A `tasks.md`-be nem kerül javítás. Egy lezárt kör listája nem íródik át._
+
+- [ ] **MF-01** · kódreview · Must fix · javító: `review-fixer`
+      **Mi a baj:** <a kör táblájának mondata — a teljes leírás: `code-review.md`, az azonosító alatt>
+      **Hol:** `src/auth.ts:42`
+      **Bizonyíték:** `code-review.md`
+      **Ellenőrzés:** `<a parancs, amely a javítást igazolja — szó szerint>`
+- [ ] **DoD-03** · elfogadási feltétel · Must fix · javító: `implement-fixer`
+      **Mi a baj:** <a nem teljesült pont teljes leírása>
+      **Hol:** <`fájl:sor`, ha ismert>
+      **Bizonyíték:** `results.json`, a `dod-check.py` kimenete a kör lépés-táblájában
+      **Ellenőrzés:** `<a parancs>`
+
+<!-- ANCHOR:failed-validation-sablon -->
+# Sikertelen validálás NN — cycle-NN-<cycle-name>
+
+**Státusz:** Nyitott
+**Ellenőrzés:** <a validálás a fejlesztő gépén (`test-report/validate/`) | a PR köre (`test-report/pr-validate/`) | a dev-teszt (`test-report/dev-test/`) | a generált dokumentáció kapuja a PR körében>
+**Bizonyíték:** <a kör mappája, pl. `test-report/validate/round-03/`>
+**Javasolt fázis:** <`02` | `03a` | `03b` | `04` | `06` | `08` | quick-flow: `spec-plan.md` / `tasks.md` | nincs — környezeti hiba, ember dönt>
+**Előzmény:** <`failed-validation-MM.md` — ha ez egy korábbi leírás bedolgozása utáni újabb bukás; egyébként `—`>
+**Készült:** <ÉÉÉÉ-HH-NN ÓÓ:PP>
+
+## Mi bukott
+
+<teljes mondatokban, a ciklust nem ismerő olvasónak is érthetően: melyik teszt, ellenőrzés vagy elfogadási feltétel nem teljesült, és mit mutatott — `fájl:sor` hivatkozással, a bizonyíték fájljára mutató relatív linkkel>
+
+## Miért állt meg a javító hurok
+
+<a megállás oka egy-két mondatban: elfogyott a három javítási kísérlet; a javítás csak a teszt vagy az elfogadási feltétel megváltoztatásával sikerülne; a hiba a terv vagy a spec szintjén van; környezeti hiba; emberi döntés kell>
+
+## Mit próbált a hurok, és miért nem sikerült
+
+<kísérletenként egy pont: mit változtatott, és mi lett az eredménye — ha nem volt javítási kísérlet, mondd ki, miért>
+
+## Melyik fázisban lehet a hiba, és miért
+
+<a javasolt fázis indoklása: kód → `06` · task → `04` · teszt-terv → `03b` · kód-terv → `03a` · spec vagy elfogadási feltétel → `02` · generált dokumentáció → `08` · quick-flow ciklusban a `spec-plan.md` vagy a `tasks.md` · környezet → nincs fázis. Ez javaslat: a döntés a fogadó fázisé>
+
+## Hogyan folytasd
+
+<a pontos belépő parancs, például:>
+```
+/as-write-spec input: @specs/cycle-NN-<cycle-name>/test-report/validate/failed-validation-NN.md
+```
+<egy-két mondat arról, mit kell a fogadó fázisban figyelembe venni>
+
+## Bedolgozás és lezárás
+
+<A leírást az a fázis dolgozza be, amelyiket a fenti paranccsal futtatod: újranyitja a saját dokumentumát, és a lezárásakor a státuszt `Bedolgozva (<fázis>)`-ra írja. A leírást annak az ellenőrzésnek a következő zöld futása zárja le (`Lezárva`), amelyik létrehozta. Ha helyette újra bukás jön, ez a leírás `Bedolgozva` marad, és új sorszámú leírás készül, amely erre hivatkozik. A sorszám a mappán belül folyamatos, és nem hasznosul újra.>

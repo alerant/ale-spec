@@ -94,10 +94,13 @@ _DQ_STRING_RE = re.compile(r'"[^"\n]*"')
 # A kapu-scriptek SAJÁT szinonima-táblái. Ahol egy script explicit elfogad egy
 # angol alakot ugyanarra a CLI-értékre, ott a fordítás nem elcsúszás, hanem a
 # script deklarált képessége — a 11.8 tehát nem jelezheti eltérésnek.
-# Forrás: `round-log.py` → `normalize_type()` (TELJES|FULL, KÖNNYŰ|KONNYU|LIGHT).
+# Forrás: `round-log.py` → `normalize_type()` (teljes|full, gyors|quick, és a
+# régi TELJES|FULL, KÖNNYŰ|KONNYU|LIGHT alak).
 # FIGYELEM: ide CSAK olyan pár kerülhet, amit egy script kódja tényleg elfogad —
 # ez a 11.10 „explicit kivétel-bejegyzés" mechanizmusa, nem általános lazítás.
 _CLI_SYNONYMS = [
+    (("--type teljes", "--type full"), "--type <round-type-full>"),
+    (("--type gyors", "--type quick"), "--type <round-type-light>"),
     (("TELJES", "FULL"), "<round-type-full>"),
     (("KÖNNYŰ", "KONNYU", "KONNYŰ", "LIGHT"), "<round-type-light>"),
 ]

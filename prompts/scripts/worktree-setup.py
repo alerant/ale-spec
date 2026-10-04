@@ -56,7 +56,7 @@ AGENT_PATHS = [
     ".cursor",      # Cursor
     ".github",      # Copilot (jellemzően commitálva — ilyenkor nincs teendő)
     ".gemini",      # Gemini CLI
-    # A központosított SDD CI-belépői (CE13 / L15-D9). Nem ágens-mappa, de
+    # A központosított SDD CI-belépői (CE13). Nem ágens-mappa, de
     # ugyanaz a helyzet: a telepítő írja, a projekt gitignore-olhatja, tehát egy
     # párhuzamos ciklus worktree-jéből hiányozna. Csak `SDD mode: centralized`
     # projektben létezik — ahol nincs, ott ez a sor nem csinál semmit.

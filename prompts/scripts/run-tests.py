@@ -9,7 +9,7 @@ A futtatás és a számlálás gépi munka: ez a szkript elvégzi, és 10-20 sor
 válaszol. A bizonyíték (JUnit XML, HTML-riport) a kör-mappába kerül.
 
 A parancsok forrása a `plan.md` `## Tesztelési stratégia` szekciójában lévő
-**gépi futtatási tábla** — a próza megmarad embernek, ez a szkriptnek:
+**gépi futtatási tábla** — a leírás megmarad embernek, ez a szkriptnek:
 
   ### Gépi futtatási tábla (run-tests.py)
 
@@ -26,15 +26,20 @@ A parancsok forrása a `plan.md` `## Tesztelési stratégia` szekciójában lév
 
   · **Típus:** `gyors` (unit/integration/typecheck — könnyű körben is fut) vagy
     `nehéz` (E2E/regresszió — csak teljes körben, VD10).
-  · **Fázis (PH1/L13-D3, 9. oszlop):** `implement` · `validate` · `post-merge`,
+  · **Fázis (PH1, 9. oszlop):** `implement` · `validate` · `dev-test`,
     vesszős felsorolásban. Megmondja, MELYIK FÁZIS futtatja a kategóriát: a 06
-    `--phase implement`-tel, a 07 `--phase validate`-tel, a merge-ág (`VP2`)
-    `--phase post-merge`-dzsel hívja a szkriptet. A `—` a nem fázis-kötött sor
+    `--phase implement`-tel, a 07 `--phase validate`-tel hívja a szkriptet (a PR
+    köre is a `validate` sorokat futtatja), a PR nélküli ciklusvég a deploy után
+    `--phase dev-test`-tel. A `dev-test` érték CSAK akkor érvényes, ha a
+    `conventions.md` deploy-szekciója ki van töltve (van build és deploy
+    parancs); különben `exit 3`, futtatás nélkül — ugyanígy a `--phase dev-test`
+    hívás is. A megszűnt `post-merge` érték egy régi
+    tábla sorában nem állít meg: a szkript figyelmeztet, az értéket figyelmen
+    kívül hagyja, és ha a sornak más fázisa nincs, a sort kihagyja. A `—` a nem fázis-kötött sor
     kimondott jelölése (projekt-szintű tábla). Az üres cella és a `mindkettő`
-    LEGACY (`implement` + `validate`, WARN-nal — L13-D18); egy régi, 7-8 oszlopos
-    tábla így változatlanul fut. **Az ISMERETLEN érték — elgépelés vagy a
-    megszűnt dev-teszt érték (L16-D20) — nem esik vissza semmire: `exit 3`**, a cella
-    értékével, futtatás nélkül.
+    LEGACY (`implement` + `validate`, WARN-nal); egy régi, 7-8 oszlopos
+    tábla így változatlanul fut. **Az ISMERETLEN érték — például egy elgépelés —
+    nem esik vissza semmire: `exit 3`**, a cella értékével, futtatás nélkül.
   · **Előfeltétel / Takarítás:** `;`-vel több parancs is megadható. A takarítás
     akkor is lefut, ha a futtatás elszállt.
   · **Eredményfájl:** a repóhoz képest relatív; a szkript a kör-mappába másolja.
@@ -47,13 +52,13 @@ az, amit a TR1 bizonyíték-kötelezettség megkövetel, és amit a
 `failure-counter.py --failed-item` szó szerint vár. A `--json` a `round-log.py`
 és a hurok további lépéseinek gépi bemenete.
 
-APPEND MÓD (`--append`, L15-D20): a központosított ciklusvég `CE5` lépése a kört
-három menetre bontja (gyors → Sonar → nehéz, a VD13 rendje). A második teszt-menet
+APPEND MÓD (`--append`): a validálás egy köre a teszteket két menetre
+bontja (gyors → statikus réteg → nehéz, a VD13 rendje). A második teszt-menet
 `--append`-del a meglévő `results.json`-hoz fűz — a fájl alakja nem változik, a
 `started_at` a legkorábbi marad (TR7), eltérő `cycle`/`table_source`/`commit`/`dirty`
 esetén exit 2.
 
-KÓDÁLLAPOT (L16-D19): a `results.json` rögzíti, MILYEN KÓDON futott a kör — `commit`
+KÓDÁLLAPOT: a `results.json` rögzíti, MILYEN KÓDON futott a kör — `commit`
 (a `git rev-parse HEAD` a kör indításakor) és `dirty` (`true`, ha egy KÖVETETT fájlon
 commitolatlan változás volt: `git status --porcelain --untracked-files=no`). Az
 untracked fájlok szándékosan kimaradnak: a kör saját riportjai, a build- és a
@@ -71,7 +76,7 @@ Kilépő kód: 0 = minden futtatott kategória zöld
                 eredmény ilyenkor nem a telepített komponensről szólna
             3 = a tábla CELLA-hibás: a behelyettesítés dupla útvonal-prefixet
                 ad (`test-report/test-report/…` vagy `test-report/specs/…`,
-                TR5/c), vagy egy `Fázis` cella ismeretlen értéket hordoz (L16-D20)
+                TR5/c), vagy egy `Fázis` cella ismeretlen értéket hordoz
                 → **NEM szabad futtatni és NEM szabad subagentre visszaesni**, a
                 `plan.md` táblája javítandó
 
@@ -96,7 +101,7 @@ import time
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
-from lang_keys import sec
+from lang_keys import fld, sec
 
 TABLE_ROW_RE = re.compile(r"^\|(?!\s*-)(.+)\|\s*$")
 SEPARATOR_ROW_RE = re.compile(r"^\|[\s:|-]+\|$")
@@ -110,14 +115,25 @@ def strip_cell(cell):
     return cell.strip().strip("`").strip()
 
 
+def _has_run_table_header(block):
+    """Van-e a blokkban fejléces (elválasztó sorral követett), legalább 8 oszlopos
+    tábla — a gépi futtatási tábla alakja (TP4/b)."""
+    lines = [l.strip() for l in block.splitlines()]
+    for i, line in enumerate(lines):
+        if i > 0 and SEPARATOR_ROW_RE.match(line) and TABLE_ROW_RE.match(lines[i - 1]):
+            if lines[i - 1].strip("|").count("|") + 1 >= 8:
+                return True
+    return False
+
+
 def parse_matrix(plan_text, section=None):
     """A gépi futtatási tábla sorai dict-ként. Üres lista = nincs tábla.
 
     A `section` a tábla SZEKCIÓ-CÍMSORÁT adja meg; az alapérték a plan
     `Gépi futtatási tábla` szekciója. A cikluson kívüli futtatás (KT3) a
     `conventions.md` `Teszt-futtatás` szekcióját adja át — a tábla OSZLOP-SÉMÁJA
-    ott is UGYANEZ (D10/TP4/b), ezért a parser törzse változatlan: egy parser,
-    egy szabály (`7/m` — a parsert nem tesszük „okossá", hogy kétféle táblát is
+    ott is UGYANEZ (TP4/b), ezért a parser törzse változatlan: egy parser,
+    egy szabály (a parsert nem tesszük „okossá", hogy kétféle táblát is
     megegyen)."""
     if section is None:
         section = sec("machine_run_table")
@@ -128,6 +144,23 @@ def parse_matrix(plan_text, section=None):
     tail = plan_text[m.end():]
     nxt = re.search(r"^#+\s", tail, re.MULTILINE)
     block = tail[: nxt.start()] if nxt else tail
+    if not any(TABLE_ROW_RE.match(l.strip()) for l in block.splitlines()):
+        # A tábla a szekció egy ALFEJEZETÉBEN is állhat — a `conventions.md` sablonja
+        # így írja: `## Teszt-futtatás` → `### Projekt-szintű futtatási tábla`. Ilyenkor
+        # (ha magában a szekcióban nincs táblasor) a szekción belüli, mélyebb szintű
+        # alfejezetek közül az első, amelyben fejléces,
+        # legalább 8 oszlopos tábla áll; a szekció határán (azonos vagy magasabb szintű
+        # címsor) túl nem keres.
+        level = len(m.group(0)) - len(m.group(0).lstrip("#"))
+        for sub in re.finditer(r"^(#+)\s.*$", tail, re.MULTILINE):
+            if len(sub.group(1)) <= level:
+                break
+            rest = tail[sub.end():]
+            nxt2 = re.search(r"^#+\s", rest, re.MULTILINE)
+            candidate = rest[: nxt2.start()] if nxt2 else rest
+            if _has_run_table_header(candidate):
+                block = candidate
+                break
 
     # A FEJLÉCSOR felismerése SZERKEZETBŐL, nem szóból (5.0). A korábbi
     # literál-lista (`kategória`/`kategoria`) csak a magyar projekt-nyelvre
@@ -174,40 +207,47 @@ PHASE_ALIASES = {
     "implement": "implement", "implementáció": "implement", "implementacio": "implement",
     "06": "implement",
     "validate": "validate", "validálás": "validate", "validalas": "validate", "07": "validate",
-    "post-merge": "post-merge", "post_merge": "post-merge", "postmerge": "post-merge",
+    "dev-test": "dev-test", "dev_test": "dev-test", "devtest": "dev-test",
 }
-ALL_PHASES = {"implement", "validate", "post-merge"}
+# A `—` (nem fázis-kötött) sor minden fázisra illeszkedik — a dev-tesztre is: a
+# quick-flow ciklus dev-tesztje a projekt-szintű táblából fut, kategória-szűrővel.
+ALL_PHASES = {"implement", "validate", "dev-test"}
+# A MEGSZŰNT `post-merge` érték: a PR köre a `validate` sorokat futtatja, a PR
+# nélküli ágon nincs merge előtti tesztkör. Egy futó projekt régi táblája ne
+# törjön el (nem `exit 3`): WARN, az érték kiesik, a csak így jelölt sor kimarad.
+RETIRED_PHASE_WORDS = {"post-merge", "post_merge", "postmerge"}
+_RETIRED_PHASE_CELLS = set()
 
-# LEGACY értékek (PH1 → L13-D3/L13-D18): az üres cella és a `mindkettő`/`both`
+# LEGACY értékek (PH1): az üres cella és a `mindkettő`/`both`
 # a régi séma szerint `implement + validate`-et jelentett. Olvasáskor ezt még
 # elfogadjuk — de WARN-nal, mert egy futó ciklus közepén nem buktatunk el
 # valamit, ami a régi szabály szerint helyes volt. ÍRÁSKOR (a `03b` lezáró
 # kapuja, `analyze-gate-check.py --plan-only`) viszont már tiltott: így a WARN
 # lejáró, nem örök.
-PHASE_LEGACY_WORDS = {"", "mindkettő", "mindketto", "both", "mind", "all",
-                      "implement+validate", "implement, validate", "implement/validate"}
+PHASE_LEGACY_WORDS = {"", "mindkettő", "mindketto", "both", "mind", "all"}
 # KIMONDOTT jelölés (nem legacy): „nem fázis-kötött". A `conventions.md`
 # projekt-szintű táblájának minden sora ilyen — a cikluson kívüli futásnak
 # nincs fázisa —, ezért a fázis-szűrő nem tüntetheti el.
 PHASE_ANY_WORDS = {"—", "-", "–", "n/a", "na"}
 
 _LEGACY_PHASE_CELLS = set()
-# Az ISMERETLEN `Fázis` értékek (L16-D20): ezek nem esnek vissza a legacy
+# Az ISMERETLEN `Fázis` értékek: ezek nem esnek vissza a legacy
 # jelentésre — egy maradvány dev-teszt cella vagy egy elgépelés különben
-# csendben a `07`-be tenne egy kategóriát (7/m). A `main` futtatás előtt megáll.
+# csendben a `07`-be tenne egy kategóriát. A `main` futtatás előtt megáll.
 _UNKNOWN_PHASE_CELLS = set()
 
 
 def row_phases(row):
     """A sor FÁZIS cellája → a fázisok halmaza, amelyekben a kategória fut.
 
-    Három érvényes érték (PH1/L13-D3, L16-D20): `implement` · `validate` ·
-    `post-merge`, tetszőleges kombinációban, `,` / `/` / `+` elválasztóval.
+    Három érvényes érték: `implement` · `validate` · `dev-test` (ez utóbbi csak
+    deploy-szekció mellett — a `main` ellenőrzi), tetszőleges kombinációban, `,` / `/` / `+` elválasztóval. A megszűnt
+    `post-merge` érték kiesik (WARN, `_RETIRED_PHASE_CELLS`).
     A `—` a „nem fázis-kötött" KIMONDOTT jelölése (a projekt-szintű tábla),
     az üres cella és a `mindkettő`/`both` pedig LEGACY: a régi jelentéssel
-    (`implement` + `validate`) fogadjuk el, WARN-nal (L13-D18). Minden más
+    (`implement` + `validate`) fogadjuk el, WARN-nal. Minden más
     érték ISMERETLEN: a sor üres halmazt kap, és a cella az
-    `_UNKNOWN_PHASE_CELLS`-be kerül (L16-D20)."""
+    `_UNKNOWN_PHASE_CELLS`-be kerül."""
     raw = (row.get("fazis") or "").strip().lower()
     if raw in PHASE_ANY_WORDS:
         return set(ALL_PHASES)
@@ -223,6 +263,8 @@ def row_phases(row):
         mapped = PHASE_ALIASES.get(part)
         if mapped:
             out.add(mapped)
+        elif part in RETIRED_PHASE_WORDS:
+            _RETIRED_PHASE_CELLS.add(f'{row.get("kategoria") or "?"}: `{raw}`')
         else:
             unknown.append(part)
     if unknown:
@@ -232,20 +274,68 @@ def row_phases(row):
     return out
 
 
+def warn_retired_phases():
+    """Egyszeri WARN a megszűnt `post-merge` értékről."""
+    if not _RETIRED_PHASE_CELLS:
+        return
+    print("WARN (PH1): a `post-merge` `Fázis`-érték megszűnt — a PR köre a `validate` "
+          "sorokat futtatja. Az értéket figyelmen kívül hagyom, és a csak `post-merge`-ként "
+          "jelölt sor kimarad. Érintett sorok: " + "; ".join(sorted(_RETIRED_PHASE_CELLS))
+          + ". A plan-ben írd át a cellát (`validate`, ha a sornak a validálásban a helye).",
+          file=sys.stderr)
+
+
 def warn_legacy_phases():
-    """Egyszeri WARN a legacy `Fázis` cellákról (L13-D18)."""
+    """Egyszeri WARN a legacy `Fázis` cellákról."""
     if not _LEGACY_PHASE_CELLS:
         return
-    print("WARN (PH1/L13-D18): legacy `Fázis` cella a táblában — a régi jelentéssel "
+    print("WARN (PH1): legacy `Fázis` cella a táblában — a régi jelentéssel "
           "(`implement` + `validate`) futtatom: "
           + "; ".join(sorted(_LEGACY_PHASE_CELLS))
           + ". Új plan-ben az érték KÖTELEZŐ és explicit "
-            "(`implement` / `validate` / `post-merge`, vesszős felsorolásban) — "
+            "(`implement` / `validate` / `dev-test`, vesszős felsorolásban) — "
             "a `03b` lezáró kapuja már nem engedi át az üres cellát.", file=sys.stderr)
 
 
 def is_empty(value):
     return (value or "").strip().lower() in EMPTY
+
+
+def deploy_command(conventions_path):
+    """A `conventions.md` deploy-szekciójának build és deploy parancsa, vagy None.
+
+    A `dev-test` fázis CSAK e mellett érvényes: deploy nélkül nincs mire futtatni
+    a dev-tesztet, és egy ilyen sor csendben soha nem futna le. Nincs szekció,
+    nincs benne a parancs mező, vagy az értéke `—` → None."""
+    try:
+        text = Path(conventions_path).read_text(encoding="utf-8")
+    except OSError:
+        return None
+    head = re.compile(r"^##\s+" + re.escape(sec("cv_deploy")) + r"\s*$", re.IGNORECASE)
+    field = re.compile(r"^\s*[-*]?\s*\*\*" + re.escape(fld("f_deploy_command"))
+                       + r":\*\*\s*(.*)$", re.IGNORECASE)
+    inside = False
+    for line in text.splitlines():
+        if line.startswith("## "):
+            inside = bool(head.match(line.strip()))
+            continue
+        if inside:
+            m = field.match(line)
+            if m:
+                value = m.group(1).strip().strip("`").strip()
+                return None if value.lower() in EMPTY or value.startswith("_") else value
+    return None
+
+
+def explicit_dev_test_rows(matrix):
+    """A sorok, amelyek a `Fázis` cellában KIMONDVA felsorolják a `dev-test`-et
+    (a `—` nem fázis-kötött sor nem ilyen)."""
+    out = []
+    for row in matrix:
+        raw = (row.get("fazis") or "").strip().lower()
+        if raw not in PHASE_ANY_WORDS and "dev-test" in row_phases(row):
+            out.append(row.get("kategoria") or "?")
+    return out
 
 
 def subst(value, round_dir, phase_dir=""):
@@ -513,9 +603,9 @@ def check_placeholder_collision(rows, round_dir, phase_dir):
     return bad
 
 
-# A központi (cikluson kívüli) futás gyökere — NYELVFÜGGETLEN literál (D7). A
+# A központi (cikluson kívüli) futás gyökere — NYELVFÜGGETLEN literál. A
 # név szándékosan nem `test-results/`: az a `test-report/`-tól egy betűben térne
-# el, és a `7/e` elv pont az ilyen útvonal-összekeverésekből született.
+# el, és az egy-fogalom-egy-útvonal-alak elve pont az ilyen útvonal-összekeverésekből született.
 CENTRAL_RUN_ROOT = "test-runs"
 
 
@@ -523,6 +613,20 @@ def is_central_run(raw):
     """A `--round-dir` a `test-runs/` fa alá mutat-e (KT5/KT6)."""
     parts = [x for x in str(raw).replace("\\", "/").strip("/").split("/") if x and x != "."]
     return bool(parts) and parts[0] == CENTRAL_RUN_ROOT
+
+
+def cycle_of_round_dir(raw):
+    """A `--table-source conventions` futás ciklusa a kör-mappából, vagy None.
+
+    A projekt-szintű tábla két helyről fut: cikluson kívül (`/as-run-tests`, a
+    `test-runs/` fába — sosem ciklus-bizonyíték), és a quick-flow ciklus
+    validálásában, a ciklus saját körébe (`specs/<ciklus>/test-report/<mappa>/round-NN`).
+    Az utóbbinál a ciklus ismerete kell a `{phase}` helyőrzőhöz és a `results.json`
+    `cycle` mezőjéhez; ciklus nélkül a fázis-mappa a teljes útvonal lenne."""
+    parts = [x for x in str(raw).replace("\\", "/").strip("/").split("/") if x and x != "."]
+    if len(parts) >= 3 and parts[0] == "specs" and parts[2] == "test-report":
+        return Path(parts[0]) / parts[1]
+    return None
 
 
 def normalize_round_dir(raw, cycle):
@@ -628,6 +732,11 @@ TEXT_PATTERNS = [
     (r"Tests run:\s*(\d+)", "total"),
     (r"Failures:\s*(\d+)", "failed"),
     (r"ok\s+(\d+)", None),
+    # Python `unittest`: `Ran 3 tests in 0.01s` + `FAILED (failures=1, errors=1, skipped=2)`
+    (r"Ran\s+(\d+)\s+tests?\b", "total"),
+    (r"FAILED\s*\([^)]*?failures=(\d+)", "failed"),
+    (r"FAILED\s*\([^)]*?errors=(\d+)", "errors"),
+    (r"(?:OK|FAILED)\s*\([^)]*?skipped=(\d+)", "skipped"),
 ]
 
 
@@ -639,6 +748,8 @@ def parse_text(output):
         m = re.search(pattern, output, re.IGNORECASE)
         if m:
             got[kind] = int(m.group(1))
+    if "errors" in got:
+        got["failed"] = got.get("failed", 0) + got.pop("errors")
     if "total" in got and "passed" not in got:
         got["passed"] = got["total"] - got.get("failed", 0) - got.get("skipped", 0)
     if not got:
@@ -660,11 +771,11 @@ def _force_utf8_output():
             pass
 
 def code_state(repo):
-    """(commit, dirty) a kör indításakor (L16-D19); No-VCS / nincs `git` → (None, None).
+    """(commit, dirty) a kör indításakor; No-VCS / nincs `git` → (None, None).
 
     A `dirty` csak a KÖVETETT fájlokat nézi (`--untracked-files=no`): a kör saját
     artefaktumai, a build- és a Sonar-kimenet untracked — ha beszámítanának, a
-    `CE5` második (`--append`) menete mindig eltérő `dirty`-t látna."""
+    a validálási kör második (`--append`) menete mindig eltérő `dirty`-t látna."""
     try:
         head = subprocess.run(["git", "-C", str(repo), "rev-parse", "HEAD"],
                               capture_output=True, text=True, timeout=30)
@@ -681,7 +792,7 @@ def code_state(repo):
 
 
 def append_results(out_json, payload):
-    """A `--append` mód (L15-D20): a meglévő `results.json`-hoz fűzi a mostani menetet.
+    """A `--append` mód: a meglévő `results.json`-hoz fűzi a mostani menetet.
 
     A fájl ALAKJA nem változik — a fogyasztók (`dod-check.py`, `report-gate-check.py`,
     `RUN1`) ezért érintetlenek. Három szabály:
@@ -691,7 +802,7 @@ def append_results(out_json, payload):
       · az ugyanolyan nevű kategória sora CSERÉLŐDIK (egy menet újrafuttatása ne
         duplikáljon), a többi sor sorrendje megmarad;
       · eltérő `cycle`, `table_source`, `commit` vagy `dirty` → None (a hívó exit
-        2-vel áll meg): két különböző kör — vagy két különböző kódállapot (L16-D19) —
+        2-vel áll meg): két különböző kör — vagy két különböző kódállapot —
         bizonyítéka nem keveredhet."""
     try:
         prev = json.loads(out_json.read_text(encoding="utf-8"))
@@ -736,7 +847,7 @@ def main():
                              "`plan_file` `Gépi futtatási tábla` szekciója — a ciklus egy köre. "
                              "`conventions`: a `--conventions` fájl `Teszt-futtatás` szekciója "
                              "— a projekt-szintű, cikluson kívüli futtatás (`/as-run-tests`). "
-                             "Az oszlop-séma a kettőben AZONOS (D10), ezért ugyanaz a parser "
+                             "Az oszlop-séma a kettőben AZONOS, ezért ugyanaz a parser "
                              "olvassa mindkettőt")
     parser.add_argument("--round-dir", required=True,
                         help="a kör riport-mappája; mind a három útvonal-alak elfogadott "
@@ -745,13 +856,13 @@ def main():
     parser.add_argument("--type", default="all", choices=["gyors", "nehez", "all"],
                         help="mely típusú kategóriák fussanak (VD10 kör-típus)")
     parser.add_argument("--phase", default="all",
-                        choices=["implement", "validate", "post-merge", "all"],
+                        choices=["implement", "validate", "dev-test", "all"],
                         help="mely FÁZIS kategóriái fussanak (PH1) — a tábla `Fázis` oszlopa "
-                             "alapján. A `06` `--phase implement`-tel, a `07` "
-                             "`--phase validate`-tel, a merge-ág (`VP2`) "
-                             "`--phase post-merge`-dzsel hívja. A `—` cella a nem fázis-kötött sor jelölése "
+                             "alapján. A `06` `--phase implement`-tel, a `07` (és a PR köre) "
+                             "`--phase validate`-tel, a PR nélküli ciklusvég a deploy után "
+                             "`--phase dev-test`-tel hívja (csak deploy-szekció mellett). A `—` cella a nem fázis-kötött sor jelölése "
                              "(projekt-szintű tábla): MINDEN fázisra illeszkedik. Az üres "
-                             "cella LEGACY (régi jelentés + WARN, L13-D18)")
+                             "cella LEGACY (régi jelentés + WARN)")
     parser.add_argument("--only", action="append", default=[],
                         help="csak ezek a kategóriák fussanak (könnyű körben a bukott item)")
     parser.add_argument("--repo", default=".", help="a parancsok futtatási könyvtára")
@@ -764,10 +875,10 @@ def main():
     parser.add_argument("--dry-run", action="store_true", help="csak a futtatandó parancsokat listázza")
     parser.add_argument("--append", action="store_true",
                         help="a kör-mappa MEGLÉVŐ `results.json`-jához fűz, nem írja felül "
-                             "(L15-D20): a `CE5` gyors → Sonar → nehéz menetei így EGY "
+                             ": a validálási kör gyors és nehéz menetei így EGY "
                              "bizonyítékot adnak. A `started_at` a legkorábbi marad (TR7), "
                              "az ugyanolyan nevű kategória sora cserélődik (újrafuttatás), "
-                             "eltérő `cycle`/`table_source`/`commit`/`dirty` esetén exit 2 (L16-D19). Ha még nincs "
+                             "eltérő `cycle`/`table_source`/`commit`/`dirty` esetén exit 2. Ha még nincs "
                              "`results.json`, a futás a szokásos módon ír")
     args = parser.parse_args()
     # A kör KEZDETE — a report-gate-check.py frissesség-padlója (TR7) ebből dolgozik:
@@ -779,7 +890,10 @@ def main():
     if args.table_source == "conventions":
         table_file = Path(args.conventions)
         table_section = sec("cv_test_execution")
-        cycle = None                     # cikluson kívüli futás (KT5) — nincs ciklus-mappa
+        # Cikluson kívüli futás (KT5) — nincs ciklus-mappa; KIVÉVE, ha a kör-mappa egy
+        # ciklus `test-report/` fája alá mutat: a quick-flow ciklus validálása a
+        # projekt-szintű táblából futtat, a saját körébe — az ciklus-bizonyíték.
+        cycle = cycle_of_round_dir(args.round_dir)
         if not table_file.exists():
             print(f"HIBA: nincs ilyen conventions.md: {table_file}", file=sys.stderr)
             return 2
@@ -814,14 +928,29 @@ def main():
     for _row in matrix:
         row_phases(_row)
     warn_legacy_phases()
+    warn_retired_phases()
     if _UNKNOWN_PHASE_CELLS:
-        print("HIBA (PH1/L16-D20): ismeretlen `Fázis` érték a táblában — "
+        print("HIBA (PH1): ismeretlen `Fázis` érték a táblában — "
               + "; ".join(sorted(_UNKNOWN_PHASE_CELLS))
-              + ". Az érvényes értékek: `implement` · `validate` · `post-merge` (vesszős "
+              + ". Az érvényes értékek: `implement` · `validate` · `dev-test` (vesszős "
                 "felsorolásban), `—` = nem fázis-kötött. Ismeretlen értékre a szkript NEM "
                 "találgat és nem esik vissza — javítsd a tábla cellát, és futtasd újra. "
                 "Semmi nem futott.", file=sys.stderr)
         return 3
+    # A `dev-test` csak deploy-szekció mellett érvényes — a tábla soraiban és a
+    # `--phase` kapcsolóban is. Deploy nélkül egy ilyen sor soha nem futna le.
+    dev_rows = explicit_dev_test_rows(matrix)
+    if (dev_rows or args.phase == "dev-test") and not deploy_command(args.conventions):
+        where = (f"a tábla sorai: {', '.join(f'`{c}`' for c in dev_rows)}" if dev_rows
+                 else "a `--phase dev-test` kapcsoló")
+        print(f"HIBA (PH1): a `dev-test` fázis csak akkor érvényes, ha a `{args.conventions}` "
+              f"`## {sec('cv_deploy')}` szekciója ki van töltve (a `{fld('f_deploy_command')}` "
+              f"mezőben valós parancs áll) — {where}. Deploy nélkül nincs mire futtatni a "
+              "dev-tesztet. Vagy a deploy-szekciót töltsd ki, vagy a cellából vedd ki a "
+              "`dev-test` értéket. Semmi nem futott.", file=sys.stderr)
+        return 3
+    # a csak `post-merge`-ként jelölt (megszűnt) sor semmilyen fázisban nem fut
+    matrix = [r for r in matrix if row_phases(r)]
     if args.phase != "all":
         matrix = [r for r in matrix if args.phase in row_phases(r)]
         if not matrix:
@@ -1037,7 +1166,7 @@ def main():
                     entry.setdefault("failed_items", []).append(f"EV6: nincs forgalmi bizonyíték ({host})")
                     any_fail = True
 
-    # KT6/a — BIZONYÍTÉK-TŰZFAL (D8). A `test-runs/` alatti futás SOHA nem
+    # KT6/a — BIZONYÍTÉK-TŰZFAL. A `test-runs/` alatti futás SOHA nem
     # ciklus-bizonyíték: nincs mihez joinolnia (`DoD-NN`/`TS-NN` lefedettség,
     # TR7 frissesség, RUN1 kör-lefedettség mind ciklus-fogalom). A jelölő
     # EXPLICIT `null`, nem hiányzó kulcs: a `dod-check.py` és a
@@ -1075,7 +1204,7 @@ def main():
     print(f"  results.json: {out_json}"
           + (f" (--append: {len(payload['results'])} kategória összesen)" if args.append else ""))
     if central:
-        print("  🔴 KÖZPONTI FUTÁS (D8): ez az eredmény NEM ciklus-bizonyíték — a "
+        print("  🔴 KÖZPONTI FUTÁS: ez az eredmény NEM ciklus-bizonyíték — a "
               "`results.json` `cycle` mezője `null`, és a `07` kapui "
               "(`dod-check.py`, `report-gate-check.py`) a `test-runs/` alatti "
               "útvonalat visszautasítják.")

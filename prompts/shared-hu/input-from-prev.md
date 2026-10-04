@@ -2,7 +2,7 @@
   KÖZÖS leírás a FÁZISOK KÖZÖTTI ÁTADÁSRÓL (`*-input-from-prev.md`) — IP1.
   Ez NEM önálló skill/agent, hanem megosztott szövegblokk, amelyet a telepítő
   (install-helper.py) build-time INLINE beágyaz a hivatkozó skill telepített
-  változatába (a `<!-- INCLUDE:shared/input-from-prev.md -->` marker helyére).
+  változatába (a `INCLUDE:shared/input-from-prev.md` marker helyére).
   Hivatkozik rá: 01-add-cycles, 02-write-spec, 03a-write-code-plan, 03b-write-test-plan, 04-write-tasks,
   07-validate. A quick-flow NEM (háromfázisú, egy kontextusban fut).
   A skill a marker KÖRÉ írja a saját, fázis-specifikus részét (mit olvas be,
@@ -20,6 +20,7 @@
 | `plan-input-from-prev.md` | 01, 02 | **03**-write-plan |
 | `tasks-input-from-prev.md` | 02, 03 | **04**-write-tasks |
 | `validate-input-from-prev.md` | 03, 04 | **07**-validate |
+| `later-cycles-input.md` — egy **későbbi ciklusnak** szóló tétel (5. szabály) | 02, 03, 04 | **01**-add-cycles, a roadmap következő karbantartásakor |
 
 **Egy fázis több fájlba is írhat** ugyanabban a futásban, ha az infót szét kell szórni (pl. a 02-ben felmerülő technikai részlet a `plan-input`-ba, a belőle következő tesztelési előfeltétel a `validate-input`-ba megy).
 
@@ -39,6 +40,12 @@
 4. **Üres vázat ne készíts.** A fájl **csak akkor jön létre**, ha van mit beleírni. Ha nincs átadandó infó, a fájl ne létezzen — a fogyasztó fázis a hiányát nem tekinti hibának.
    > **Egyetlen kivétel: a `spec-input-from-prev.md`-t a `01-add-cycles` MINDIG létrehozza**, üres sablonnal is. Indok: ez a lánc **első** átadó fájlja, és a 01 az egyetlen fázis, ami a ciklus mappáját nulláról építi — ha itt hiányzik, a 02 nem a „nincs átadandó infó" esetet látja, hanem azt, hogy a csatorna nem is létezik, és a 03-tól kezdve senki nem tudja, hogy egyáltalán lett volna hova írni. **A többi három fájlra (`plan-`, `tasks-`, `validate-input-from-prev.md`) a fenti szabály változatlanul érvényes.**
    > **Az üres váz nem felszólítás a kitöltésre:** ha nincs átadandó tétel, a lista maradjon üres — ne találj ki tételeket, hogy „ne legyen üres a fájl".
-5. **Ami nem a következő fázisba, hanem egy későbbi CIKLUSBA tartozik**, az **nem ide megy**, hanem a `specs/roadmap.md`-be (új vagy meglévő ciklus bejegyzéséhez). Ezekbe a fájlokba kizárólag az **aktuális ciklus** további fázisainak szánt infó kerül.
+5. **Ami nem a következő fázisba, hanem egy későbbi CIKLUSBA tartozik**, az **nem a fenti négy fájlba megy, és nem is a roadmapba** (a tervezési fázis a ciklus mappáján kívül nem ír), hanem a ciklus mappájának `later-cycles-input.md` fájljába: a tétel, melyik ciklusnak szól (meglévő ciklus, vagy egy még fel nem vett új), és miért. A roadmapba a `01-add-cycles` viszi át a következő futásakor, és ott jelöli bedolgozottnak. (A `01` maga a roadmap gazdája: ő a későbbi ciklusnak szóló tételt közvetlenül a roadmapba írja.) Formátum:
+
+   ```md
+   <!-- INCLUDE:lang/input-from-prev.md#IP5-kesobbi-ciklus-formatum -->
+   ```
+
+   A négy átadó fájlba kizárólag az **aktuális ciklus** további fázisainak szánt infó kerül. A `later-cycles-input.md` lezárt tételt sem töröl (1. szabály), és a fázis lezárásakor nyitva maradhat — a gazdája a következő `01`.
 6. **Az önjavító hurkok (05/07/09 fix-módjai) ezeket a fájlokat teljesen figyelmen kívül hagyják** — sem nem olvassák, sem nem írják. A fix-mód célzott javítás egy `<status:must_fix>` listára; az átadás-mechanizmus újrafuttatása ott csak költség és zaj lenne. (Az 05 **read-only diagnózisa** ettől külön dolog: az jelzi, ha egy tétel nyitva maradt — lásd az 05 skillt.)
 7. **Ne írd át a másik fázis artefaktumát.** Ha a 02-ben plan-szintű részlet merül fel, azt a `plan-input-from-prev.md`-be írod — **nem** a `plan.md`-be (az még nem is létezik, vagy nem a te fázisod gazdálkodik vele).

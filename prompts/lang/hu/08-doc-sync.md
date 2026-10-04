@@ -243,6 +243,6 @@ _A tételek **kategóriánként** csoportosulnak (a `conventions.md` kategória-
 <!-- ANCHOR:zaro-uzenet -->
    > *"A dokumentáció szinkronban van a megvalósult rendszerrel, a konzisztencia-kapu zöld. Folytathatjuk a 9. lépéssel: review & merge (09). Hogy melyik paranccsal, azt a `conventions.md` `## Review and merge` szekciójának `PR submission` mezője dönti el. Az új fázis megkezdése előtt mindenképpen futtass egy `/clear` parancsot a kontextus kiürítéséhez, majd:*
    > ```
-   > /as-review-and-merge input: @specs/cycle-NN-<cycle-name>   # PR submission: no
+   > /as-merge-deploy-test input: @specs/cycle-NN-<cycle-name>   # PR submission: no
    > /as-create-pr        input: @specs/cycle-NN-<cycle-name>   # PR submission: yes
    > ```"*

@@ -21,7 +21,7 @@ Ez **nem fázis:** a `00–09` láncnak nem része, a ciklus státusz-láncához
 
 **Miért kell:** a keret minden gépi futtatása eddig **egy ciklushoz és egy körhöz** volt kötve (a `run-tests.py` `plan.md`-et és `--round-dir`-t kért). Az „futtasd le az összes e2e tesztet" kérés így a kereten **kívülre** szorult: kézzel, bizonyíték nélkül. Ez a parancs behozza a keretbe — **de nem a bizonyíték-logikába**.
 
-> 🔴 **A legfontosabb szabály, amit ki kell mondanod (D8):** az itt keletkező eredmény **SOHA nem ciklus-bizonyíték**. A `test-runs/` alatti futásnak nincs `DoD-NN`/`TS-NN` joinja, nincs kör-száma, tehát a TR7 frissesség és a RUN1 kör-lefedettség sem értelmezhető rá. A `dod-check.py` és a `report-gate-check.py` a `test-runs/` alatti útvonalat `exit 2`-vel **visszautasítja** — ezt ne próbáld megkerülni.
+> 🔴 **A legfontosabb szabály, amit ki kell mondanod:** az itt keletkező eredmény **SOHA nem ciklus-bizonyíték**. A `test-runs/` alatti futásnak nincs `DoD-NN`/`TS-NN` joinja, nincs kör-száma, tehát a TR7 frissesség és a RUN1 kör-lefedettség sem értelmezhető rá. A `dod-check.py` és a `report-gate-check.py` a `test-runs/` alatti útvonalat `exit 2`-vel **visszautasítja** — ezt ne próbáld megkerülni.
 
 ---
 
@@ -31,11 +31,11 @@ Ez **nem fázis:** a `00–09` láncnak nem része, a ciklus státusz-láncához
 |---|---|
 | Előfeltétel (KT1) | A `conventions.md` `## <sec:cv_test_execution>` szekciója kitöltve. Enélkül **STOP** — a `00-init-project` hiánya, nem a tiéd. |
 | Belépő (KT4) | `/as-run-tests` (kérdezz), `/as-run-tests <kategória>`, `/as-run-tests <kategória> <local\|remote>`. |
-| Nem fázis (D10) | Státuszt nem változtat, ciklus-artefaktumot nem ír, subagent nélkül fut, a `00`–`09` láncot nem érinti. |
+| Nem fázis | Státuszt nem változtat, ciklus-artefaktumot nem ír, subagent nélkül fut, a `00`–`09` láncot nem érinti. |
 | Kimenet (KT5) | `test-runs/<kategória>/<UTC-időbélyeg>/<env>/` + `test-runs/latest.json`. Más helyre **nem** írsz. |
-| Tűzfal (D8) | Az eredmény nem ciklus-bizonyíték; a `07` kapui visszautasítják. **Ezt kimondod a záró üzenetben.** |
+| Tűzfal | Az eredmény nem ciklus-bizonyíték; a `07` kapui visszautasítják. **Ezt kimondod a záró üzenetben.** |
 | Leltár-join (KT5) | A `<TL-NNN>` mappaszegmens joinolja az eredményt a teszt-leltárhoz — tételenként visszakereshető. |
-| Takarítás (D12) | A `test-runs/` **soha nem takarít magától**; a méretét kiírod, ritkítást csak explicit kérésre ajánlasz. |
+| Takarítás | A `test-runs/` **soha nem takarít magától**; a méretét kiírod, ritkítást csak explicit kérésre ajánlasz. |
 
 ---
 
@@ -63,7 +63,7 @@ Ez **nem fázis:** a `00–09` láncnak nem része, a ciklus státusz-láncához
 
 2. **`remote` cél: a probe ELŐBB fut (EV4).** A sor `Előfeltétel` cellája tartalmazza az elérhetőségi probe-ot. Ezt a `run-tests.py` magától lefuttatja, de ha a probe bukik, a kategória `FAIL` lesz — ilyenkor **ne futtasd újra vakon**: a záró üzenetben mondd ki, hogy a cél nem érhető el, és a teszt-eredmény ezért nem értelmezhető.
 
-3. **Az időbélyeg és a mappa (KT5, D11).** Képezz **UTC** időbélyeget `YYYY-MM-DDTHH-MMZ` alakban (rendezhető, kettőspont nélkül — Windowson is érvényes mappanév), és ebből a kör-mappát:
+3. **Az időbélyeg és a mappa (KT5).** Képezz **UTC** időbélyeget `YYYY-MM-DDTHH-MMZ` alakban (rendezhető, kettőspont nélkül — Windowson is érvényes mappanév), és ebből a kör-mappát:
 
    ```
    test-runs/<kategória>/<YYYY-MM-DDTHH-MMZ>/<env>/
@@ -89,7 +89,7 @@ Ez **nem fázis:** a `00–09` láncnak nem része, a ciklus státusz-láncához
 
 6. **Leltár-join (KT5).** Ha a projektben létezik a `docs-generated/test-description.md` teszt-leltár, a futás eredményét **tételenként** is helyezd el: a kör-mappán belül `<TL-NNN>/` alkönyvtárba az adott tételhez tartozó riport-artefaktumot. **Ez a leltár második haszna**: egy központi futás eredménye tételenként visszakereshető. Ha egy futtatott teszt **nem azonosítható** `TL-NNN`-hez, az `unmapped/<teszt-név>/` alá kerül, és a záró üzenetben jelzed — ez az `LD5` kapu hiányát jelzi, tehát a következő `08-doc-sync` teendője. **A leltárhoz magához NE nyúlj** (a gazdája a `08`, LD1).
 
-7. **`test-runs/latest.json` frissítése.** Kategóriánként az **utolsó** futás útvonala és összegzése. A fájl a `test-runs/` gyökerében áll, és **fájl, nem szimlink** (D11 — a szimlink Windowson külön jogot igényel):
+7. **`test-runs/latest.json` frissítése.** Kategóriánként az **utolsó** futás útvonala és összegzése. A fájl a `test-runs/` gyökerében áll, és **fájl, nem szimlink** (a szimlink Windowson külön jogot igényel):
 
    ```json
    <!-- INCLUDE:lang/run-tests.md#latest-json-vaz -->
@@ -99,7 +99,7 @@ Ez **nem fázis:** a `00–09` láncnak nem része, a ciklus státusz-láncához
 
 ---
 
-## Megtartás és takarítás (D12)
+## Megtartás és takarítás
 
 - A `test-runs/` **soha nem takarít magától.** A keret takarítási biztonsági szabálya itt is él: **csak az aktuális futás által létrehozott elem** törölhető.
 - A záró üzenetben **írd ki a `test-runs/` mappa teljes méretét** (pl. `du -sh test-runs/`).
@@ -108,7 +108,7 @@ Ez **nem fázis:** a `00–09` láncnak nem része, a ciklus státusz-láncához
 
 ---
 
-## A bizonyíték-tűzfal (D8) — kimondva
+## A bizonyíték-tűzfal — kimondva
 
 <!-- INCLUDE:lang/run-tests.md#tuzfal-figyelmeztetes -->
 
@@ -137,9 +137,9 @@ A közös blokk PE1 szakasza (fázishatár + a következő fázis parancsa) itt 
 
 ## Amit NE tegyél
 
-- **Ne írj a ciklus `test-report/` mappájába** és ne másolj oda semmit a `test-runs/`-ból (D8).
+- **Ne írj a ciklus `test-report/` mappájába** és ne másolj oda semmit a `test-runs/`-ból.
 - **Ne nyúlj a ciklus státusz-láncához** (`spec.md` / `plan.md` / `tasks.md`) és a `06`/`07`/`08`/`09` artefaktumaihoz.
 - **Ne írd a `docs-generated/test-description.md` teszt-leltárat** — a gazdája a `08-doc-sync` (LD1). A `TL-NNN`-hez nem illeszthető tesztet csak **jelzed**.
 - **Ne szerkeszd a `conventions.md`-t** a felhasználó explicit megerősítése nélkül, és akkor is **kizárólag** a `## <sec:cv_test_execution>` szekciót.
 - **Ne találgass parancsot.** Ha a tábla egy kategóriához nem ad parancsot, az a `conventions.md` hiánya — kérdés, nem improvizáció.
-- **Ne törölj korábbi futást** kérdés nélkül (D12).
+- **Ne törölj korábbi futást** kérdés nélkül.

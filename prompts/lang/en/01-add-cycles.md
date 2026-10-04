@@ -20,7 +20,7 @@
 
 ## Removal items
 
-_The removal of the temporary structures (compatibility version, feature flag) — the row is added by the `02` of the creating cycle when the spec closes (L16-D29); the "Removing cycle" cell is filled in by `01` when it schedules it, and after the removing cycle closes it gets a `✅`. While there is no item, the table is empty._
+_The removal of the temporary structures (compatibility version, feature flag) — the row is added by the `02` of the creating cycle when the spec closes; the "Removing cycle" cell is filled in by `01` when it schedules it, and after the removing cycle closes it gets a `✅`. While there is no item, the table is empty._
 
 | TMP | Created by | What | Removal criterion | Deadline | Removing cycle |
 |---|---|---|---|---|---|
@@ -38,7 +38,7 @@ _The removal of the temporary structures (compatibility version, feature flag) �
 
 **Test criterion:** How can it be verified that the cycle is done? (a concrete, decidable statement)
 
-_The **state of the cycle is carried by the mark in the heading**, written by the cycle-closing skills: `✅` — `VP2` + the merge closed the cycle (L16-D3). Without a mark the cycle is still in progress._
+_The **state of the cycle is carried by the mark in the heading**, written by the cycle-closing skills: `✅` — `VP2` + the merge closed the cycle. Without a mark the cycle is still in progress._
 
 ---
 

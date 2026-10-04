@@ -1,0 +1,58 @@
+<!-- Forrás-jegyzet: a tervezési fázisok ÍRÁSI HATÁRA — a ciklus mappáján kívül semmi
+     (WB1), a fájl-módosítási kérés fordítása a tervbe (WB2), és a határ gépi
+     ellenőrzése a fázis-záró commit előtt (WB3). Horgonyonként emelik be:
+     a `02`, `03a`, `03b`, `04` a `#wb-rule` és a `#wb-request` horgonyt a fázis
+     scope-szabályai mellé, a `#wb-check` horgonyt közvetlenül a fázis-záró commit
+     blokkja elé; a `spec-fixer`, `plan-fixer`, `tasks-fixer` csak a `#wb-rule`
+     horgonyt (a `05` hurka a fixerek után maga futtatja a scriptet).
+     A scriptet ez a blokk hívja, nem a közös `phase-commit.md`: azt a `07` és a
+     `manual-test-plan` is beemeli, ahol a `06` kódcommitjai miatt hamis STOP lenne.
+     A user-facing mondatok a `lang/write-boundary.md` horgonyaiban élnek.
+     Egy helyen szerkeszd. -->
+<!-- ANCHOR:wb-rule -->
+### Írási határ: a ciklus mappáján kívül semmi (WB1)
+
+> **🔴 A tervezési fázis kizárólag a ciklus mappáján belül ír** (`specs/cycle-NN-<cycle-name>/`). A mappán kívül **semmit** nem hozol létre, nem módosítasz és nem törölsz: forrást, konfigurációt, template-et, scriptet, `conventions.md`-t, `specs/test-conventions.md`-t, `docs-generated/`-et, roadmapot, más ciklus mappáját — **akkor sem, ha a felhasználó kifejezetten kéri.** A tervezés dolga, hogy a változás a tervbe kerüljön; a végrehajtás a `06` dolga.
+
+- **Az egyetlen kivétel a `02`-é (a fix-módjában, a `spec-fixer`-ben is):** a spec ideiglenes szerkezeteinek `TMP-NN` kivezetési sorát a `specs/roadmap.md` `## <sec:roadmap_removal_items>` táblájába veszi fel (ha a tábla még nincs, a vázával együtt) — csak a saját ciklusa sorát. A roadmap más része a `02`-nek is tiltott, a többi tervezési fázisnak az egész.
+- **Javító ágensként** (az analyze hurkában) ugyanez a határ: ha egy tétel javításához a mappán kívüli fájl módosítása kellene, a fájlhoz nem nyúlsz — a változást a saját dokumentumodba írod (a fázis szabálya szerint, lásd lent: WB2), és az összefoglalóban megnevezed a fájlt.
+- **Miért ilyen szigorú:** a fázis-záró commit csak a ciklus mappáját commitolja. Egy mappán kívül átírt fájl commitolatlanul a munkafában marad, senki nem szól, és később egy implementációs task commitjába keveredik — a változásról pedig se terv, se task, se teszt nem tud.
+
+<!-- ANCHOR:wb-request -->
+### Ha a felhasználó tervezés közben egy fájl módosítását kéri (WB2)
+
+Egy „írjuk át a template-et is", „az OpenShift-konfigban is legyen debug" jellegű kérés tervezés közben **specifikációs kérés**: a tervbe kerül, nem a fájlba. **A saját dokumentumodba írod**, a konkrét tartalommal (mit, melyik fájlban, mire):
+
+| Fázis | Hová kerül a kérés |
+|---|---|
+| `02` | viselkedésként vagy elfogadási feltételként a `spec.md`-be, ha a kérés a rendszer viselkedését változtatja; ha csak technikai részlet, a `plan-input-from-prev.md`-be (IP1) |
+| `03a` | egy `[P-…]` bejegyzésként a `<sec:planned_changes>` szekcióba, a kötelező `**<field:f_purpose>:**` sorral |
+| `03b` | teszt-artefaktumnál (tesztfájl, fixture, mock, seed-adat) egy `[P-…]` bejegyzésként a `<sec:planned_changes>` szekcióba; más fájlnál ez a kód-terv dolga — mondd ki, és kérdezd meg, visszanyissátok-e a `03a`-t |
+| `04` | taskként a `tasks.md`-be, ha a terv már tartalmazza (`[P-…]`); ha nem, ez a terv hiánya — mondd ki, és kérdezd meg, visszanyissátok-e a `03a`-t |
+
+A válaszodban mondd ki, mit tettél — ezzel a mondattal, a helyőrzőket kitöltve:
+
+<!-- INCLUDE:lang/write-boundary.md#WB2-tervbe-irtam -->
+
+**Ha nem egyértelmű, hogy a kérés a ciklus része-e** (lehet, hogy egy későbbi ciklusé, vagy a felhasználó csak gondolkodik), ne dönts helyette: kérdezz rá, egyetlen kérdésben. Ha egy későbbi ciklusé, a ciklus mappájának `later-cycles-input.md` fájljába kerül (IP1, 5. szabály), nem a roadmapba.
+
+<!-- ANCHOR:wb-check -->
+### Az írási határ ellenőrzése — a fázis-záró commit ELŐTT (WB3)
+
+A felhasználó lezáró megerősítése után, **a státuszírás előtt** futtasd (No-VCS ágon kimarad):
+
+```bash
+python3 <platform-scripts-mappa>/write-scope-check.py specs/cycle-NN-<cycle-name> --phase <FÁZIS-TAG>
+```
+
+A `<FÁZIS-TAG>` ugyanaz, mint a lenti fázis-záró commité. A script a lemezről dolgozik (git): a munkafa commitolatlan változásait és a ciklus ágának saját commitjait nézi az előző fázis-záró commit óta (a fő branch behozott commitjait nem), és minden olyan útvonalat listáz, amely a ciklus mappáján kívül esik és nem a fázis megengedett kivétele.
+
+- **`exit 0` (`VERDICT: CLEAN`)** → tovább a fázis-záró commitra.
+- **`exit 1` (`VERDICT: OUTSIDE`)** → **STOP: a fázis nem commitol.** A munkafában a felhasználó saját munkája is lehet, ezért **semmit nem állítasz vissza magadtól.** A listázott fájlokról egyenként kérdezz, ezzel a kérdéssel:
+
+  <!-- INCLUDE:lang/write-boundary.md#WB3-fajl-kerdes -->
+
+  - **A felhasználó saját módosítása** → a fájl marad, ahogy van; a következő futásokban add meg `--keep <fájl>`-lal. A fázis-záró commit **nem** viszi.
+  - **A tiéd (az ágensé)** → hozd vissza a fájlt a script `Alap:` sorában álló commit állapotára (`git checkout <alap> -- <fájl>`; ha ott még nem létezett, töröld), és ha a kérés a tervbe tartozik, írd be a WB2 szerint.
+  - Ha minden fájl eldőlt, futtasd újra a scriptet; csak `exit 0` után jöhet a fázis-záró commit. Ha egy visszaállított fájl korábban egy saját commitodban változott, a fázis-záró commit a visszaállítást is viszi (`git add <fájl>`).
+- **`exit 2`** (használati hiba: nincs git, rossz mappa, a fő branch nem oldható fel) → írd ki a hibát a felhasználónak, és kérdezd meg, hogyan folytassátok; csendben ne lépj át rajta.

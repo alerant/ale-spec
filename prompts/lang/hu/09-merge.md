@@ -25,37 +25,66 @@
 > /as-write-spec input: @specs/roadmap.md, ciklus: cycle-NN-<cycle-name>
 > ```"*
 
-<!-- ANCHOR:L13-D1-pr-kotelezo -->
-> *"A `conventions.md` `## Review and merge` szekciója szerint ebben a projektben **PR feladás van** (`PR submission: yes`). A `/as-review-and-merge` csak PR nélküli üzemmódban használható — PR mellett a ciklusvég három külön lépés:*
+<!-- ANCHOR:pr-kotelezo -->
+> *"A `conventions.md` `## Review and merge` szekciója szerint ebben a projektben **PR feladás van** (`PR submission: yes`). Az `/as-merge-deploy-test` csak PR nélküli üzemmódban használható — PR mellett a ciklusvég két külön lépés:*
 > ```
 > /as-create-pr input: @specs/cycle-NN-<cycle-name>
-> /as-review     input: @specs/cycle-NN-<cycle-name>
-> /as-merge      input: @specs/cycle-NN-<cycle-name>
+> /as-merge     input: @specs/cycle-NN-<cycle-name>
 > ```
 > *Kezdd a `/as-create-pr`-rel."*
 
-<!-- ANCHOR:L13-D1-pr-felesleges -->
-> *"A `conventions.md` `## Review and merge` szekciója szerint ebben a projektben **nincs PR feladás** (`PR submission: no`) — a ciklus a `/as-review-and-merge` skillel zárul, egy lépésben. Mégis nyissak PR-t (pl. mert ennél a ciklusnál külső review kell), vagy váltsunk a `/as-review-and-merge`-re?"*
+<!-- ANCHOR:pr-felesleges -->
+> *"A `conventions.md` `## Review and merge` szekciója szerint ebben a projektben **nincs PR feladás** (`PR submission: no`) — a ciklus az `/as-merge-deploy-test` skillel zárul, egy lépésben. Mégis nyissak PR-t (pl. mert ennél a ciklusnál külső review kell), vagy váltsunk az `/as-merge-deploy-test`-re?"*
+
+<!-- ANCHOR:deploy-megerosites -->
+> *"A ciklus a `<X.Y.Z>` verzióval (`<commit>`) készen áll a teszt-környezetre. **Mit:** a `feature/cycle-NN-<cycle-name>` ág csúcsa, `<csomag / image>:<X.Y.Z>`. **Hova:** `<cél-környezet>`. **Parancs:** `<a build és deploy parancs szó szerint>`. **Ha a dev-teszt bukik:** a `<visszaállító parancs>` az előző verzióra állítja a környezetet, a léptetés visszaáll, a `main` érintetlen marad. Telepíthetem?"*
+
+<!-- ANCHOR:deploy-naplo-sablon -->
+```markdown
+# Deploy napló — cycle-NN-<cycle-name>
+
+| | |
+|---|---|
+| **Mit** | ciklus ág: `feature/cycle-NN-<cycle-name>` · commit: `<SHA>` · verzió: `<X.Y.Z>` · címke: `<csomag / image>:<X.Y.Z>` |
+| **Hova** | `<cél-környezet: név és elérés>` |
+| **Parancs** | `<a build és deploy parancs szó szerint>` |
+| **Mikor** | `<ÉÉÉÉ-HH-NN ÓÓ:PP>` |
+| **Kilépő kód** | `<0 vagy a hiba kódja>` — a teljes kimenet: `deploy.log` |
+
+## Health-check
+
+- **Parancs:** `<a health-check parancs>`
+- **Eredmény:** `<zöld, az első zöld válasz <ÓÓ:PP:MM> / az időkorlát (<időkorlát>) lejárt, az utolsó kimenet: …>`
+- **Futó verzió:** `<egyezik a címkével / eltér: …/ nincs lekérdezés>`
+
+## Visszaállítás (csak bukásnál)
+
+- **Parancs:** `<a visszaállító parancs>`
+- **Eredmény:** `<az előző verzióra állt / a visszaállítás is bukott: …>`
+```
+
+<!-- ANCHOR:dev-teszt-bukas-uzenet -->
+> **[DEV-TESZT · bukott · `<a bukás oka egy szóval: deploy / health-check / teszt / riport-kapu>`]**
+> *"A dev-teszt megbukott, a `main` érintetlen. A bizonyíték a `test-report/dev-test/` mappában van. A teszt-környezet <az előző verzióra állt vissza / a visszaállítás is bukott — a környezet a hibás `<X.Y.Z>` verzión áll, ezt kézzel kell rendezni>, a verzió-léptetés visszaállt. A teendőt egy hibaleírás rögzíti: `test-report/dev-test/failed-validation-NN.md` — a hiba valószínűleg a(z) <javasolt fázis> fázisban van, mert <indok>. Futtass egy `/clear` parancsot, majd folytasd így:*
+> ```
+> /as-implement input: @specs/cycle-NN-<cycle-name>/test-report/dev-test/failed-validation-NN.md
+> ```
+> *<egy-két mondat arról, mit kell a fogadó fázisban figyelembe venni>. A folyamat onnan a szokásos úton tér vissza ide: … → 07 → 08 → `/as-merge-deploy-test`; a léptetés újraszámolódik, a deploy és a dev-teszt újra fut."*
+>
+> _A parancs a javasolt fázisé: kód → `/as-implement` · teszt-terv → `/as-write-test-plan` · kód-terv → `/as-write-code-plan` · quick-flow ciklusban (`spec-plan.md`, `tasks.md` vagy a kód) → `/as-quick-flow` · környezeti hiba → nincs fázis: a hiba elhárítása után `/as-merge-deploy-test input: @specs/cycle-NN-<cycle-name>`._
+> **A válasz végén: kattintható link a hibaleírásra és a `deploy-log.md`-re.**
 
 <!-- ANCHOR:zaro-uzenet-create-pr -->
-> *"A PR megnyitva: `<PR link>`. A ciklus ága felküldve, a `cycle-status.md` frissítve. A ciklus még nyitott: a `VP2` + merge zárja, az `as-merge` lépésben.*
+> *"A PR megnyitva: `<PR link>`. A ciklus ága felküldve, a `cycle-status.md` frissítve. A ciklus még nyitott: a PR körének validálása és a merge zárja, az `as-merge` lépésben.*
 >
-> *A következő lépés a review a PR-en. Előtte futtass egy `/clear` parancsot a kontextus kiürítéséhez:*
-> ```
-> /as-review input: @specs/cycle-NN-<cycle-name>
-> ```
-> *Központosított SDD-ben ezt a CI/CD indítja automatikusan a PR megnyitására — ilyenkor nincs teendőd, csak az értesítést várd."*
-
-<!-- ANCHOR:zaro-uzenet-review -->
-> *"A review lefutott a PR-en, az eredménye a `test-report/ci-code-review.md`-ben. A `07` lokális review-ja (`test-report/code-review.md`) érintetlen — az `as-merge` kapuja mindkettőt olvassa.*
->
-> *A következő lépés a beolvasztás a post-merge teszt-körrel. Előtte `/clear`:*
+> *A következő lépés a PR köre: a fő branch behozása, a validálás a `test-report/pr-validate/` mappába, és a beolvasztás. Előtte futtass egy `/clear` parancsot a kontextus kiürítéséhez:*
 > ```
 > /as-merge input: @specs/cycle-NN-<cycle-name>
-> ```"*
+> ```
+> *Központosított SDD-ben ezt a CI/CD indítja automatikusan a PR megnyitására — ilyenkor nincs teendőd, csak a PR-kommentet és az értesítést várd."*
 
 <!-- ANCHOR:zaro-uzenet-merge -->
-> *"A post-merge teszt-kör (`VP2`) zöld volt, a bizonyítéka a `test-report/post-merge/` mappában, és a ciklus beolvadt a fő branch-be — a ciklus lezárult, és a `<X.Y.Z>` verziót állította elő (`VERSION`).*
+> *"A PR körének validálása zöld volt (vagy kimondottan kihagyva, mert a helyi validálás ugyanerre a kódra szólt), a bizonyítéka a `test-report/pr-validate/` mappában, és a ciklus beolvadt a fő branch-be — a ciklus lezárult, és a `<X.Y.Z>` verziót állította elő (`VERSION`).*
 >
 > *A következő ciklus megkezdése előtt futtass egy `/clear` parancsot:*
 > ```

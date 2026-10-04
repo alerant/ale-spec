@@ -1,6 +1,6 @@
-<!-- Source note: the MAJOR signals of the version step of the product (L16-D23).
+<!-- Source note: the MAJOR signals of the version step of the product.
      Inlined by the 02 and 03a skills. Edit it in one place. -->
-**The version step is mechanical by default** — a normal cycle → `MINOR`, a bugfix cycle → `PATCH` (bumped by `version-bump.py` on the merge branch, L16-D25). **The framework neither computes nor decides a `MAJOR`: on seeing a signal it ASKS** (L16-D23). If **any** of the signals below holds, you **must ask** — in a single question, with a proposal and a reason (principle 3):
+**The version step is mechanical by default** — a normal cycle → `MINOR`, a bugfix cycle → `PATCH` (bumped by `version-bump.py` on the merge branch). **The framework neither computes nor decides a `MAJOR`: on seeing a signal it ASKS**. If **any** of the signals below holds, you **must ask** — in a single question, with a proposal and a reason (principle 3):
 
 | Signal | Where it can be read | Why it breaks |
 |---|---|---|

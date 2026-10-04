@@ -1,6 +1,6 @@
-<!-- Forrás-jegyzet: a termék verzió-lépésének MAJOR jelei (L16-D23). A 02 és a 03a
+<!-- Forrás-jegyzet: a termék verzió-lépésének MAJOR jelei. A 02 és a 03a
      skill beemeli. Egy helyen szerkeszd. -->
-**A verzió-lépés alapból mechanikus** — normál ciklus → `MINOR`, hibajavító ciklus → `PATCH` (a merge-ág `version-bump.py`-ja lépteti, L16-D25). **`MAJOR`-t a keret nem számol és nem dönt, hanem jel láttán KÉRDEZ** (L16-D23). Ha az alábbi jelek **bármelyike** fennáll, **kötelezően rákérdezel** — egyetlen kérdésben, javaslattal és indokkal (3. elv):
+**A verzió-lépés alapból mechanikus** — normál ciklus → `MINOR`, hibajavító ciklus → `PATCH` (a merge-ág `version-bump.py`-ja lépteti). **`MAJOR`-t a keret nem számol és nem dönt, hanem jel láttán KÉRDEZ**. Ha az alábbi jelek **bármelyike** fennáll, **kötelezően rákérdezel** — egyetlen kérdésben, javaslattal és indokkal (3. elv):
 
 | Jel | Hol olvasható | Miért törés |
 |---|---|---|

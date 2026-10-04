@@ -4,7 +4,7 @@ name: as-write-test-plan
 description: "alespec - 03b. Use it when the plan.md of the cycle is 'Ready for test planning' (Phase 03b), to work out the TEST PLAN: TS-NN test scenarios with a step table and an .http form, the machine-readable run table, environment preparation, test artifact data sheets, spec coverage, regression. It closes plan.md with the 'Ready for tasks' status."
 prerequisites:
   - "specs/cycle-NN-<name>/plan.md status: <status:ready_for_test_plan>"
-  - "analyze-gate-check.py --plan-code-only = 0 (the phase runs it itself, D5)"
+  - "analyze-gate-check.py --plan-code-only = 0 (the phase runs it itself)"
 output:
   - "specs/cycle-NN-<name>/plan.md status: <status:ready_for_tasks> (the test-plan sections)"
   - "specs/cycle-NN-<name>/plan-questions.md (continuous Qnn)"
@@ -15,6 +15,7 @@ subagents:
   - "agents/researcher.md"
 scripts:
   - "scripts/analyze-gate-check.py"
+  - "scripts/write-scope-check.py"
 shared:
   - "shared/plan-self-contained.md"
   - "shared/dereferencing.md"
@@ -24,6 +25,9 @@ shared:
   - "shared/input-from-prev.md"
   - "shared/artifact-voice.md"
   - "shared/phase-commit.md"
+  - "shared/write-boundary.md"
+  - "shared/reopen-on-input.md"
+  - "shared/validation-failure-input.md"
   - "shared/quality-check-plan-test.md"
 ---
 # 03b — Writing the test plan
@@ -42,8 +46,9 @@ This is **phase 3b (0–9)** of the process: 0-init · 1-cycles · 2-spec · 3a-
 
 | Section | In one sentence |
 |---|---|
-| Prerequisite | `plan.md` = `<status:ready_for_test_plan>`, and `analyze-gate-check.py --plan-code-only` **run by you** returned `0` (D5). |
-| Scope | **The test plan only.** You do not rewrite the code half — exactly three extensions are allowed: a new `<sec:reverse_coverage>` row, a new `[P-…]` entry for a test artifact, and a test-side risk in `<sec:risks_and_decisions>`. |
+| Prerequisite | `plan.md` = `<status:ready_for_test_plan>`, and `analyze-gate-check.py --plan-code-only` **run by you** returned `0`. |
+| Scope | **The test plan only.** You do not rewrite the code half — exactly four extensions are allowed: a new `<sec:reverse_coverage>` row, a new `[P-…]` entry for a test artifact, a test-side risk in `<sec:risks_and_decisions>`, and filling in the `→ 03b` cells of `<sec:config_lifecycle>`. |
+| Open questions | **The mandatory first question: the E2E test strategy** — your first new `Qnn`, before you write a test section. In a running cycle you use the already closed E2E question. |
 | Input | The **code half** of `plan.md` (coordinates, planned changes, configuration, schema) + the **test section and `DoD`** of the spec + sections 2/3 of `test-conventions.md`. |
 | Test scenarios | A `TS-NN` block for every test case of the spec (TS1–TS8): a step table with the verb, the full endpoint, headers, a concrete body and a checkable expected result — for REST also in `.http` form. |
 | The generating recipe | `TD0–TD7` (`test-scenario-design.md`) — **the engine of this phase**: dimension inventory, the observation quartet, countability, isolation, calibration, self-test. |
@@ -52,7 +57,7 @@ This is **phase 3b (0–9)** of the process: 0-init · 1-cycles · 2-spec · 3a-
 | The target environment | The command of a non-local category contains the target host **literally**, the prerequisite calls the same place with a probe, `localhost` is forbidden (EV2–EV5). |
 | Test identifiers | `TS-NN` + `TC-NN` in a **shared namespace, continuous across the cycle** (TI1) — `tasks.md` and the log of 07 reference these. |
 | The test-file data sheet | Under every `#### <test file path>` the `TA1` data sheet is mandatory: what it checks · how it is run · fixtures · test cases. |
-| Spec coverage | **Every row** of the `<sec:spec_coverage>` table names at least one `TS-NN` (TS7) — the test cases of the spec have to be converted, not copied over as prose. |
+| Spec coverage | **Every row** of the `<sec:spec_coverage>` table names at least one `TS-NN` (TS7) — the test cases of the spec have to be converted, not copied over as free text. |
 | Environment preparation | The prerequisites of the test (obtaining a token, starting the stack + a health check, building/deploying/rolling back a custom component, seeding) as **literal commands** in the plan (TP3); what was built in an earlier cycle and is not in the register you lift over from there (TP3/a). |
 | Test recipes | Lifted over from `specs/test-conventions.md` **in full, self-containedly** (TC1/a) — a reference is not enough, the recipe has to be **physically copied**. |
 | Regression | The `<sec:regression_impact>` table is filled in, or there is an explicit "none". |
@@ -70,23 +75,28 @@ This is **phase 3b (0–9)** of the process: 0-init · 1-cycles · 2-spec · 3a-
 - `<sec:testing_strategy>` — what types of tests are needed, what we mock;
 - `<sec:plan_test_scenarios>` — the `TS-NN` scenarios with a step table and an `.http` form (**the main deliverable of the phase**);
 - `<sec:machine_run_table>` — the machine-readable run table of `run-tests.py`;
-- `<sec:e2e_infrastructure>` — the environment preparation (TP3), built on the closed `Q01` decision;
+- `<sec:e2e_infrastructure>` — the environment preparation (TP3), built on the decision of your E2E test strategy question;
 - `<sec:regression_impact>` — the regression impact;
 - `<sec:test_specification>` — test identifiers (TI1), `<sec:spec_coverage>`, Lifecycle, `TA1` data sheets, unit/integration/E2E tables;
 - `<sec:execution_order>` and `<sec:verification_strategy>` — ordered with both halves in view.
 
 **What you do NOT write:** the sections of the code half (`<sec:goal_and_approach>`, `<sec:affected_components>`, `<sec:environment_coords>`, `<sec:planned_changes>`, `<sec:new_dependencies>`, `<sec:config_build_changes>`, `<sec:schema_artifacts>`). From these you copy **literal values** into your test sections — you do not reference them, and you do not edit them.
 
-> **The three allowed extensions into the code half — there is no fourth:**
+> **The four allowed extensions into the code half — there is no fifth:**
 > 1. **`<sec:reverse_coverage>`:** you may add a **new row** for your own test sections (per `PID1` the test sections carry a `[P-…]` ID too). You do not modify and do not delete an existing row; if you find an existing row wrong, that is a `Qnn` question or a redirect to `03a`.
-> 2. **`<sec:planned_changes>`:** you may add a **new `[P-…]` entry`**, **exclusively for a test artifact** (test file, fixture, mock, seed data, test helper) — with the mandatory `**<field:f_purpose>:**` line. The `TA1` data sheet requires the path of every fixture, and whatever does not exist yet is a **new file**. **Never** for production (non-test) code: that is a redirect to `03a`. You do not edit an existing `[P-…]` entry.
+> 2. **`<sec:planned_changes>`:** you may add a **new `[P-…]` entry`**, **exclusively for a test artifact** (test file, fixture, mock, seed data, test helper) — with the mandatory `**<field:f_purpose>:**` line. The `TA1` data sheet requires the path of every fixture, and whatever does not exist yet is a **new file**. **Never** for production (non-test) code: that is a redirect to `03a`. You do not edit an existing `[P-…]` entry. The **DI override** belongs here too (the seam on which the test swaps the dependency), if it can be realized as a test artifact; if it needs a change of production code, that is a redirect to `03a`.
 > 3. **`<sec:risks_and_decisions>`:** you may write a **new paragraph** about a test-side risk (a flaky scenario, a shared environment, a long run). You do not rewrite an existing paragraph.
+> 4. **`<sec:config_lifecycle>`:** you **fill in** the cells of the `Unit/integration test` column marked `→ 03b` with the actual value of the test run (e.g. `a test fixture env`). You do not rewrite any other cell. The gate of the code plan accepted the marker, your closing (`--plan-only`) requires it filled in.
 
-**🔴 The `TS7` conversion is the essence of this phase.** The test cases of the spec are **not copied over as prose** into the plan, they are **converted** into `TS-NN` blocks. You do **not open** the spec's own heading structure (`Test case N`, "REST sequence", "Verification") in the plan: what is not in a `TS-NN` block is not seen by the gate, is not run by `test-runner`, and is not assembled by the manual test plan.
+**🔴 The `TS7` conversion is the essence of this phase.** The test cases of the spec are **not copied over as free text** into the plan, they are **converted** into `TS-NN` blocks. You do **not open** the spec's own heading structure (`Test case N`, "REST sequence", "Verification") in the plan: what is not in a `TS-NN` block is not seen by the gate, is not run by `test-runner`, and is not assembled by the manual test plan.
 
 **🔴 The `TD0–TD7` recipe is a question sequence to be filled in, not a reading.** The **product** of the dimension inventory decides **how many** scenarios are needed — not how many test cases happened to fit into the spec. The recipe is in the `test-scenario-design.md` block, below.
 
 **If a test plan already exists in `plan.md`** (the status is `<status:ready_for_tasks>`): read it, and run the quality check on it. If you find a gap, fix it according to the iteration rules — do not start over.
+
+<!-- INCLUDE:shared/write-boundary.md#wb-rule -->
+
+<!-- INCLUDE:shared/write-boundary.md#wb-request -->
 
 ---
 
@@ -101,10 +111,11 @@ This is **phase 3b (0–9)** of the process: 0-init · 1-cycles · 2-spec · 3a-
 1. **`conventions.md` existence check:** read `conventions.md` in the root of the project. If it does not exist, STOP — go back to phase `00`.
 2. **Working-tree check (only with VCS):** run `git status --short`. If there are uncommitted changes, list them, and ask in one round whether to commit them or to continue. (Skipped in a no-VCS project.)
 3. **Read the status of `plan.md`.** If it is not `<status:ready_for_test_plan>`:
-   - `<status:draft>` or `<status:open_questions>` → **the code plan has not been closed.** STOP, and send the user back to `/as-write-code-plan`.
-   - already `<status:ready_for_tasks>` → **the test plan is done.** Do not start over: run the quality check, and if you find a gap, fix it according to the *What you have to do* section.
+   - `<status:open_questions>`, **and** the `**<field:f_gate_code>:**` line of the header shows PASS → **your own (test plan) questions are open**, the code plan has been closed: continue according to *Continuing after an interrupted run* (run the gate of point 4 in this case too).
+   - `<status:draft>`, or `<status:open_questions>` without a PASS stamp → **the code plan has not been closed.** STOP, and send the user back to `/as-write-code-plan`.
+   - already `<status:ready_for_tasks>` → **the test plan is done.** With an open input you reopen it per the section *If your document is already done: reopening on an open input*; otherwise do not start over: run the quality check, and if you find a gap, fix it according to the *What you have to do* section.
 
-4. **🔴 The status field is SELF-DECLARED — run the gate of the code plan (D5).** The `<status:ready_for_test_plan>` status was written by `03a` **for itself**; the quality of your input must not depend on its own claim. Run:
+4. **🔴 The status field is SELF-DECLARED — run the gate of the code plan.** The `<status:ready_for_test_plan>` status was written by `03a` **for itself**; the quality of your input must not depend on its own claim. Run:
 
 <!-- INCLUDE:shared/python-cmd.md -->
 
@@ -116,9 +127,13 @@ This is **phase 3b (0–9)** of the process: 0-init · 1-cycles · 2-spec · 3a-
    - **`1`** → **STOP.** List the `## <status:must_fix>` items, and send the user back to `/as-write-code-plan`: *"The gate of the code plan gave N blocking findings (…) — these have to be settled in `03a` before the test plan."* **You do NOT fix the code plan** — otherwise a test plan built on an incomplete coordinate set gets set in concrete, and the defect only surfaces in `07`, as a plan gap.
    - **`2`** → a usage error → report it, do not guess.
 
-   **Why you are the one who runs it (the principle of `7/j`):** the closing phase has no interest in failing its own gate — **the receiving one does**, because it is the one writing a bad plan from an incomplete input. The stamp (the `**<field:f_gate_code>:**` line) is a **claim**, this run is the **evidence**.
+   **Why you are the one who runs it (the principle):** the closing phase has no interest in failing its own gate — **the receiving one does**, because it is the one writing a bad plan from an incomplete input. The stamp (the `**<field:f_gate_code>:**` line) is a **claim**, this run is the **evidence**.
 
-5. **Open questions:** there is no `[ ]` question in `plan-questions.md`. If there is, the code plan was not really closed — clarify it before writing a test section (the `Q01` E2E decision in particular: the `<sec:e2e_infrastructure>` section is built on it).
+5. **Open questions:** if the status is `<status:ready_for_test_plan>`, there is no `[ ]` question in `plan-questions.md`. If there is, the code plan was not really closed — clarify it before writing a test section.
+
+<!-- INCLUDE:shared/reopen-on-input.md -->
+
+<!-- INCLUDE:shared/validation-failure-input.md -->
 
 ---
 
@@ -128,7 +143,7 @@ If the test-plan phase is interrupted and continues in a new session:
 
 ```
 1. Read the test sections of plan.md and the state of plan-questions.md.
-   → Which TS-NN block is already there, which DoD-NN has no scenario yet,
+   → Is the E2E test strategy question closed? Which TS-NN block is already there, which DoD-NN has no scenario yet,
      is the machine-readable run table filled in, is there a TA1 data
      sheet for every test file?
 
@@ -147,9 +162,17 @@ The current state of `plan.md`, `plan-questions.md` + this prompt is enough for 
 
 `plan-questions.md` is the **shared** question register of the plan phase (03a **and** 03b). It was created by `03a`; you **continue** it.
 
-**Ground rule: we never delete from the list, and we never renumber.** You leave the closed entries (`[x]`) of `03a` untouched — the `Q01` E2E decision is the foundation of your `<sec:e2e_infrastructure>` section. You append a new question to the end of the list, with the **next free** `Qnn` number.
+**Ground rule: we never delete from the list, and we never renumber.** You leave the earlier closed entries (`[x]`) untouched. You append a new question to the end of the list, with the **next free** `Qnn` number.
 
-**If the decision of `Q01` turns out to be untenable during test planning** (e.g. the chosen mock level cannot prove `DoD-03`), **do not rewrite the closed entry**: add a new `Qnn` that references it, and put it to the user.
+> **🔴 THE MANDATORY FIRST QUESTION — the E2E test strategy.** Your **first** new entry is always the approach to E2E coverage — before you write any test section. Do not skip it and do not push it back: its decision is the foundation of your `<sec:e2e_infrastructure>` and `<sec:testing_strategy>` sections. Before it, review the existing testing infrastructure (based on `conventions.md` / the existing integration tests).
+- **In a running cycle,** where `plan-questions.md` already has a **closed** (`[x]`) E2E test strategy question (put by an earlier code plan phase, typically as `Q01`), **you use that one**, you do not ask again.
+- **If `specs/test-conventions.md` exists:** put the question starting **from it** — do not ask from scratch. List concretely which section 2/3 items and section 1 recipes you plan to lift into this cycle, and ask: are the data of block 0 (URL, pod, test user, parameter) still valid, does anything have to be left out or added. Lifting a recipe with a `<status:scope_shared_remote>` scope requires an **explicit approval**.
+- If the existing testing infrastructure is hybrid or builds on native host processes (not fully containerized), the question must necessarily surface this deviation from the "Strict containerization rule", and you have to make a proposal:
+  1. we keep using the existing hybrid/native infrastructure in this cycle (to minimize the risk of rewriting the existing tests), or
+  2. we now transform the whole testing infrastructure to be fully containerized (complying with the strict rule).
+- You make a recommendation based on the spec and the existing infrastructure — three possible levels: (1) a real containerized stack, (2) partial mocking (only what is really not available), (3) full mocking (only if real infrastructure cannot be realized in any form). Justify the recommendation. The decision gets into the plan only after the approval of the user. Mocking is acceptable only with a documented justification.
+
+**If the decision of the E2E test strategy turns out to be untenable during test planning** (e.g. the chosen mock level cannot prove `DoD-03`), **do not rewrite the closed entry**: add a new `Qnn` that references it, and put it to the user.
 
 **The workflow:** proceed question by question — put only one at a time. When the answer arrives: mark it `[x]`, and write a one-line summary of the decision next to it (`→ ...`). If a new question comes up from the answer, add it to the end of the list immediately. **Every time you ask a question or ask for an approval, place a direct, clickable markdown link to the file concerned at the end of your answer.**
 
@@ -185,7 +208,7 @@ The current state of `plan.md`, `plan-questions.md` + this prompt is enough for 
 - **`plan.md` — mandatory, the whole code half:** `<sec:goal_and_approach>`, `<sec:affected_components>`, `<sec:environment_coords>` (URLs, ports, test users with passwords, example calls), `<sec:planned_changes>` (`[P-…]` IDs, purposes), `<sec:config_lifecycle>`, `<sec:schema_artifacts>`, `<sec:reverse_coverage>`.
 - **`spec.md` — the `<sec:test_specification>` section and the `<sec:definition_of_done>`.** This is the source of the `TS7` conversion. You do **not** have to re-read the rest of the spec (the goal, component behavior, requirements) — whatever is needed for the design is already in the code half of the plan.
 - **`conventions.md`:** the test tools (`<sec:cv_test_framework>`, `<sec:cv_test_structure>`) and the **report artifacts** (`<sec:cv_test_reporting>`) — the result-file column of the machine-readable run table lives on this.
-- **`plan-questions.md`:** the closed decisions, the `Q01` E2E strategy in particular.
+- **`plan-questions.md`:** the closed decisions, the E2E test strategy in particular.
 
 > **Which register knows what (TC1/c):** the **report artifacts, their path base and the report-generating commands** live in the `## <sec:cv_test_reporting>` section of the project `conventions.md` — **that is what the TR3 gate of 07 reads**. `specs/test-conventions.md` is the register of the **recipes and coordinates**. If the cycle changes the report structure or the report command, `conventions.md` has to be updated (GC1) — updating `test-conventions.md` is not a substitute for it. **Modifying `conventions.md` is the business of the code plan** (`03a`): if such a change is needed, that is a `Qnn` question or a redirect.
 
@@ -214,7 +237,7 @@ The current state of `plan.md`, `plan-questions.md` + this prompt is enough for 
 
 <!-- INCLUDE:shared/plan-section-ids.md -->
 
-> **The sections from `<sec:goal_and_approach>` to `<sec:reverse_coverage>` have already been written by `03a-write-code-plan`** — you step the header and the status field, you do not edit their content (for the three allowed extensions see the *What you have to do* section). You write your own sections **BEFORE `<sec:risks_and_decisions>`**: the physical order of the sections of `plan.md` stays unchanged.
+> **The sections from `<sec:goal_and_approach>` to `<sec:reverse_coverage>` have already been written by `03a-write-code-plan`** — you step the header and the status field, you do not edit their content (for the four allowed extensions see the *What you have to do* section). You write your own sections **BEFORE `<sec:risks_and_decisions>`**: the physical order of the sections of `plan.md` stays unchanged.
 
 \`\`\`md
 ## <sec:testing_strategy>
@@ -227,13 +250,13 @@ _**The recurring expectations lifted over (TC1) — mandatory if `specs/test-con
 
 ### <sec:plan_test_scenarios> — **mandatory (TS1)**
 
-> **🔴 Why it is mandatory:** the prose above is about the test **types**, this section is about the test **content**. `plan.md` is self-contained (TC1/a): both the `test-runner` and `as-manual-test-plan` work **exclusively** from it, and a failed test of `07` must also be reproducible by hand from it. Therefore every test case has to be worked out as an **executable scenario** — not "the login flow will be tested", but step by step: what we call, with which concrete value, and exactly what we expect back.
+> **🔴 Why it is mandatory:** the description above is about the test **types**, this section is about the test **content**. `plan.md` is self-contained (TC1/a): both the `test-runner` and `as-manual-test-plan` work **exclusively** from it, and a failed test of `07` must also be reproducible by hand from it. Therefore every test case has to be worked out as an **executable scenario** — not "the login flow will be tested", but step by step: what we call, with which concrete value, and exactly what we expect back.
 >
 > **The yardstick (self-test):** *"A person who did not take part in the design can carry out the test reading only this section, and can decide whether it succeeded."* If they would have to figure out anything — which URL, which user, what the correct answer is — the scenario is incomplete.
 >
 > **The test cases of the spec must not be merged (KX3).** If the `<sec:test_specification>` section of the spec describes six cases, six scenarios stand here — expanding and refining is allowed, merging and dropping is not.
 >
-> **🔴 Do not copy the STRUCTURE of the test section of the spec — convert it (TS7).** The most frequent failure is not that a test is left out, but that the phase brings over the **own heading structure of the spec** (`Test case 0`, `Test case 1`, with a "REST sequence", "Verification" bullet list), and next to it the `### <sec:plan_test_scenarios>` section **is never even created**. The result looks like readable prose, but: the mechanical gate does not see it (there is no `TS-NN`), the `test-runner` does not run it, the `as-manual-test-plan` assembles nothing from it, and the per-step expected result stays uncheckable. Therefore:
+> **🔴 Do not copy the STRUCTURE of the test section of the spec — convert it (TS7).** The most frequent failure is not that a test is left out, but that the phase brings over the **own heading structure of the spec** (`Test case 0`, `Test case 1`, with a "REST sequence", "Verification" bullet list), and next to it the `### <sec:plan_test_scenarios>` section **is never even created**. The result looks like readable text, but: the mechanical gate does not see it (there is no `TS-NN`), the `test-runner` does not run it, the `as-manual-test-plan` assembles nothing from it, and the per-step expected result stays uncheckable. Therefore:
 >
 > - **every** test case of the spec is converted into **one standalone `TS-NN` block**, with the four lines above and the four-column step table;
 > - you **must not open a parallel, self-named section** for the test cases of the spec (`Detailed test cases`, `Sequence descriptions`, `Test case N`) — whatever is not in a `TS-NN` block does not exist for the framework;
@@ -287,7 +310,7 @@ X-Correlation-Id: 11111111-1111-1111-1111-111111111111
 
 ### <sec:machine_run_table> (run-tests.py) — **mandatory (TP4)**
 
-> **🔴 Why it is mandatory:** the prose above speaks to a human, this table speaks to the **`run-tests.py`** script. If it exists, 07-validate runs the tests **with a script**, and the raw test log never gets into an LLM context — this is the largest token item of this phase. If it is missing, 07 falls back to the more expensive `test-runner` subagent. The table does not substitute for the prose: **the same commands**, in a machine-readable form.
+> **🔴 Why it is mandatory:** the description above speaks to a human, this table speaks to the **`run-tests.py`** script. If it exists, 07-validate runs the tests **with a script**, and the raw test log never gets into an LLM context — this is the largest token item of this phase. If it is missing, 07 falls back to the more expensive `test-runner` subagent. The table does not substitute for the description: **the same commands**, in a machine-readable form.
 
 | Category | Type | Prerequisite | Command | Result file | Format | Cleanup | <field:f_environment> | <field:f_phase> |
 |---|---|---|---|---|---|---|---|---|
@@ -297,7 +320,7 @@ X-Correlation-Id: 11111111-1111-1111-1111-111111111111
 
 **Rules for filling it in:**
 - **The category (KT2):** the value of the cell comes from the `**<field:f_test_categories>:**` dictionary of the `## <sec:cv_test_execution>` section of `conventions.md` — **do not invent a new name**. The project-level table collects into the `test-runs/<category>/` tree under these same names, so an `e2e` ↔ `rest-e2e` drift would collect results about the same thing under two names. If a genuinely new category was created, extending the dictionary of `conventions.md` is **part of the cycle** (the "Gate configuration moves together" rule). `analyze-gate-check.py` measures this.
-- **The type:** `gyors` (unit/integration/typecheck — it runs in the VD10 light round as well) or `nehez` (E2E/regression — only in a full round). _(These are the values of the `--type` flag of the script, they are not translated.)_
+- **The type:** `gyors` (unit/integration/typecheck — it runs in the VD10 quick round as well) or `nehez` (E2E/regression — only in a full round). _(These are the values of the `--type` flag of the script, they are not translated.)_
 - **Prerequisite / Cleanup:** several commands may be listed with a `;`, matching the bootstrapping steps of the `## <sec:e2e_infrastructure>` section **verbatim**. The cleanup runs even if the run blew up.
 - **The command:** preferably with a **machine reporter** (`--reporter=junit`, `--junitxml=…`, `-Dsurefire.reportFormat`) — this way the counts and the failed test names can be extracted precisely, and are not estimated from a regex.
 - **The result file:** a path relative to the repo; the script copies it into the round folder as evidence.
@@ -310,14 +333,15 @@ X-Correlation-Id: 11111111-1111-1111-1111-111111111111
   - the **`Command` cell must literally contain the target host** (through an env variable or a switch, e.g. `PLAYWRIGHT_BASE_URL=https://app.remote.example npx playwright test`) — **the target must not hide in a config file** (EV3). A script named `test:playwright:remote-e2e` may perfectly well have `localhost` in its config: **the name of the command is not evidence, the address is**;
   - a **reachability probe to the same host is mandatory in the `Prerequisite` cell** (`curl -fsS https://app.remote.example/health`) — `run-tests.py` runs the prerequisite, and on its failure the category is FAIL, so **a deployment that never even started cannot be ticked green** (EV4);
   - `localhost` / `127.0.0.1` in the command or in the prerequisite is **forbidden** (EV5) — `run-tests.py` then stops with `exit 4`, without running anything.
-- **🔴 <field:f_phase> — which PHASE runs it (PH1). MANDATORY and EXPLICIT: nothing is implicit.** The cell may be a **comma-separated list** of **three** values, in any combination: `<status:phase_implement>` (the dev loop of 06), `<status:phase_validate>` (07-validate), `<status:phase_post_merge>` (the pre-merge, master-merged `VP2` round). **An empty cell is an ERROR, not a default**, and the `both` value is gone — with three phases it would be ambiguous anyway. **Any other value is unknown, and a FAIL** (`run-tests.py` stops with `exit 3`, without running anything — L16-D20); the dev test after the merge belongs to the project's CI/CD, outside the framework (L16-D2), so it has no phase value. `run-tests.py` filters with the `--phase` switch: `06` calls it with `--phase <status:phase_implement>`, `07` with `--phase <status:phase_validate>`, and the merge branch with `--phase <status:phase_post_merge>`.
+- **🔴 <field:f_phase> — which PHASE runs it (PH1). MANDATORY and EXPLICIT: nothing is implicit.** The cell may be a **comma-separated list** of **three** values: `<status:phase_implement>` (the dev loop of 06), `<status:phase_validate>` (07-validate — and the PR round, which runs these same rows), `<status:phase_dev_test>` (the dev test of the PR-less end of the cycle, after the deploy). **An empty cell is an ERROR, not a default**, and the `both` value is gone. **Any other value is unknown, and a FAIL** (`run-tests.py` stops with `exit 3`, without running anything); on the PR path the dev test after the merge belongs to the project's CI/CD, outside the framework. `run-tests.py` filters with the `--phase` switch: `06` calls it with `--phase <status:phase_implement>`, `07` (and the PR round) with `--phase <status:phase_validate>`.
   - **When `<status:phase_implement>`:** a cheap, fast dev-loop check that a broader category covers anyway during validation (e.g. a separate `lint` or `typecheck` row next to the full unit set).
   - **When `<status:phase_validate>`:** an expensive category or one requiring a deployed environment (E2E, regression, a test running against the dev deploy) that is not worth running — or cannot be run — in the dev loop of 06.
-  - **When `<status:phase_post_merge>`:** what has to be measured on the code **merged** with the fresh main branch, before the cycle branch is merged in (`VP2`). **In centralized SDD this round runs on the test node of the CI, so it typically has to be fully containerizable** — do not mark a category here that needs an environment brought up by hand on the developer's machine.
+  - **When `<status:phase_dev_test>`:** a category that runs on the deployed system (typically a REST/E2E row with a `remote` environment), which the PR-less end of the cycle runs after the deploy to the test environment (`/as-merge-deploy-test`). **Write it only if `conventions.md` has a filled `## <sec:cv_deploy>` section** — otherwise the gate FAILs, and `run-tests.py` stops with `exit 3`. The row may be listed together with `<status:phase_validate>` if it makes sense in the validation too; its report set is demanded by the `dev-test` value of the `Report phases` field.
+  - **Do not write the retired `<status:phase_post_merge>` value:** the PR round measures the code merged with the fresh main branch with the `<status:phase_validate>` rows, so **in centralized SDD the `<status:phase_validate>` categories have to run on the test node of the CI as well** (typically containerized). The closing gate flags the value with a FAIL; in a row of an old plan the runner warns and ignores the value.
   - **🔴 A test proving a `DoD-NN` can never be `<status:phase_implement>`-only.** With `dod-check.py`, `07` joins evidence from the **validation round**: whatever ran only in 06 leaves the DoD without evidence, and the item stays at `?`. If a category is needed for the DoD, the list has to contain `<status:phase_validate>` as well.
-  - **Why the cell became mandatory:** silence used to mean "runs everywhere". With the introduction of `<status:phase_post_merge>` that became dangerous: an unmarked test would have fallen silently into the post-merge round, and with it the requirement of a containerized environment would have been loaded onto **every** test. In old plans an empty cell / `both` is still accepted **on read** with the old meaning and a WARN — **a new plan can no longer write it** (the closing gate stops with a FAIL in `--plan-only` mode).
+  - **Why the cell is mandatory:** silence used to mean "runs everywhere" — an unmarked test would have fallen silently into a round it was not planned for. In old plans an empty cell / `both` is still accepted **on read** with the old meaning and a WARN — **a new plan can no longer write it** (the closing gate stops with a FAIL in `--plan-only` mode).
 - **An empty cell:** `—`.
-- If a category **deliberately does not exist** in this project, do not add it to the table, and describe in the prose why.
+- If a category **deliberately does not exist** in this project, do not add it to the table, and explain in the description why.
 
 > **⚠ Platform-dependent commands (Windows).** `run-tests.py` runs the commands with the default shell of the system: Linux/macOS → `/bin/sh`, **Windows → `cmd.exe`**. What may differ because of this: the single quote (`'…'`) is **not** a string delimiter in cmd, the environment variable is `%VAR%` instead of `$VAR`, while the `&&`/`||` work on both. If the project runs on mixed platforms, write a command into the table that is correct on both (typically an `npm run …` / `mvn …` / `pytest …` call) — put the shell-specific steps (starting the stack, the health poll) into a script, and call that. The `;` separator of the `<field:f_prerequisite>`/`Cleanup` column is split and run as separate commands by the **script**, so that is not shell syntax: it is platform independent.
 
@@ -468,7 +492,7 @@ _**The `<field:f_what_it_checks>` column is mandatory (TD7):** every unit case s
 > - **The recipes of `test-conventions.md` have to be copied in physically (TC1/a):** a **reference of the `R01`/`I03` kind is not enough on its own** — the commands, URLs and payloads of the recipe come here verbatim. You may keep the item ID **next to the content copied in**, for traceability.
 > - **Do not postpone the detail to 04.** `tasks.md` **references** the test case of the plan (`TC-XX-E-01`), it does not describe it again — so if it is missing here, it will not be there either.
 
-> **🔴 THE STRICT TEST SELF-CONTAINEDNESS RULE.** For every integration and E2E test case, **the complete call chain has to be spelled out in prose, step by step** — for the current cycle, from scratch. Replacing the description of the steps with a reference is **forbidden**:
+> **🔴 THE STRICT TEST SELF-CONTAINEDNESS RULE.** For every integration and E2E test case, **the complete call chain has to be spelled out in text, step by step** — for the current cycle, from scratch. Replacing the description of the steps with a reference is **forbidden**:
 >
 > - ❌ *"following the pattern of cycle-23"*, *"as in `cycle_23_mock_test.py`"*, *"according to the logic of the existing test"*;
 > - ❌ *"the process is described by the sequence diagram of the spec"* — **the `test-runner` does not read the spec**, so the diagram does not exist for it;
@@ -558,6 +582,7 @@ _**The TypeScript typecheck:** if the cycle modifies TypeScript files — especi
 ### 1. After `<sec:test_specification>`
 
 - Is the **<sec:e2e_infrastructure> section** filled in and the test strategy agreed (a closed question in `plan-questions.md`)?
+- Is the type of the DI override planned for every new testable component (service, route, app)? If the seam is a test artifact, you add it as a new `[P-…]` entry (the 2nd allowed extension); if it touches production code, a `Qnn` question or a redirect to `03a`.
 - **Is the plan self-contained regarding the recipes lifted over? (TC1/a — mandatory)** — If `specs/test-conventions.md` exists: go through **every** item lifted over, and check that `plan.md` is sufficient on its own for the execution. Concretely:
   - every referenced URL, port, namespace/pod, image name and registry target appears **verbatim**;
   - every necessary test user, password, scope, client-id and parameter appears (within the limits of the TC5 secret rule; whatever is a pointer, as an explicit pointer);
@@ -616,9 +641,9 @@ If the spec carries a concrete test coordinate (a test file path, the name of a 
 
 If any of the following holds while writing the test plan, **STOP — stop and tell the user** (do not decide the missing/contradictory part yourself):
 
-- **🔴 Something is missing from the code plan that the test design needs**: a coordinate (URL, port, the password of a test user), a literal command, or a production-code change without which the scenario cannot be written. → A `Qnn` question **or** a redirect to `/as-write-code-plan`. **You do not rewrite the code plan yourself** (beyond the three allowed extensions).
+- **🔴 Something is missing from the code plan that the test design needs**: a coordinate (URL, port, the password of a test user), a literal command, or a production-code change without which the scenario cannot be written. → A `Qnn` question **or** a redirect to `/as-write-code-plan`. **You do not rewrite the code plan yourself** (beyond the four allowed extensions).
 
-- **A test-strategy decision point**: several equivalent approaches exist (the mock level, the isolation strategy, producing test data), and the choice does not follow from the closed `Q01`. → Put **one** question, wait for the answer, then continue.
+- **A test-strategy decision point**: several equivalent approaches exist (the mock level, the isolation strategy, producing test data), and the choice does not follow from the closed E2E test strategy decision. → Put **one** question, wait for the answer, then continue.
 
 - **A gap in the spec**: the spec does not define a necessary behavior, error case or expected result that should be tested. → **Do not fill it in yourself.** Add it as a `Qnn` question, and state that we have to go back to phase `02`.
 
@@ -653,7 +678,7 @@ The **plan-side half of the deterministic gate of `05-analyze` runs here as well
 python3 <platform-scripts-mappa>/analyze-gate-check.py specs/cycle-NN-<cycle-name> --plan-only
 ```
 
-**What it covers in this mode:** the format and uniqueness of the `[P-…]` identifiers (P1), the presence of the mandatory plan tables (S1), the `[P-…]` identifier in the rows of `<sec:reverse_coverage>` (S3), the traceability of every `DoD-NN` to a plan capability (C1), the TP1 completeness of `<sec:spec_coverage>` (C3), the empty cells of `<sec:config_lifecycle>` (C4), the placeholders and empty cells of `<sec:environment_coords>` (C6, KO1), the content floor of the test scenarios (TS1–TS8), the test-file data sheets (TA1), the namespace of the test identifiers (TI1), the run phase (PH1), the `TS-NN` references of the spec coverage (TS7), the `path:line` anchors of the plan (A2/A2b), the hard floor of the artifact voice (A3) and the `DoD-NN` identifiers in the spec (D1/D2). **This is the gate of the full plan** — it measures the checks of the code half again as well. The tasks side runs at the closing of `04`.
+**What it covers in this mode:** the format and uniqueness of the `[P-…]` identifiers (P1), the presence of the mandatory plan tables (S1), the `[P-…]` identifier in the rows of `<sec:reverse_coverage>` (S3) and their spec source (`SC2`), every planned `[P-…]` section in the table (`SC3`), the traceability of every `DoD-NN` to a plan capability (C1), the TP1 completeness of `<sec:spec_coverage>` (C3), the empty and `→ 03b`-marked cells of `<sec:config_lifecycle>` (C4), the placeholders and empty cells of `<sec:environment_coords>` (C6, KO1), the content floor of the test scenarios (TS1–TS8), the test-file data sheets (TA1), the namespace of the test identifiers (TI1), the run phase (PH1), the `TS-NN` references of the spec coverage (TS7), the `path:line` anchors of the plan (A2/A2b), the hard floor of the artifact voice (A3) and the `DoD-NN` identifiers in the spec (D2). **This is the gate of the full plan** — it measures the checks of the code half again as well. The tasks side runs at the closing of `04`.
 
 - **`0`** → the closing can continue.
 - **`1`** → **no status change.** Fix the `target phase: 03` items **now** — but **only the test-side ones**. If the finding falls on the code half (a coordinate, a `[P-…]` purpose, a configuration), that is a `Qnn` question or a redirect to `/as-write-code-plan`. Route the `target phase: 02` items back to 02 according to *Spec critique* — you do not write the spec yourself.
@@ -666,7 +691,7 @@ python3 <platform-scripts-mappa>/analyze-gate-check.py specs/cycle-NN-<cycle-nam
 1. into the header of `plan.md`, **below** the `**<field:f_gate_code>:**` line (do **not** overwrite that one — the two stamps together are the trace of the phase chain):
 
    ```md
-   **<field:f_gate>:** analyze-gate-check --plan-only — PASS, 0 Must Fix (YYYY-MM-DD)
+   **<field:f_gate>:** analyze-gate-check --plan-only — PASS, 0 Must fix (YYYY-MM-DD)
    ```
 
 2. into your **phase-closing answer**, verbatim the summary line of the gate (`ANALYZE-GATE: …`).
@@ -678,13 +703,16 @@ If the user confirms:
 - Set the status of `plan.md` to `<status:ready_for_tasks>`.
 - **Before the status change run every item of the *Closing gate (TP2-test)***, and print the ticked list in your answer. With any `[ ]` there is no status change.
 - **Before the status change the *Mechanical gate* (see above) returned `0` as well.**
-- **Commit immediately** according to the *Phase-closing commit* below (`<FÁZIS-TAG>` = `03b-test-plan`). Confirmation → writing the status → commit: this is one single sequence of steps, do not interrupt it.
+- **Before the status write the *write boundary check* (below, WB3) returned `0` as well.**
+- **Commit immediately** according to the *Phase-closing commit* below (`<PHASE-TAG>` = `03b-test-plan`). Confirmation → writing the status → commit: this is one single sequence of steps, do not interrupt it.
+
+<!-- INCLUDE:shared/write-boundary.md#wb-check -->
 
 <!-- INCLUDE:shared/phase-commit.md -->
 
-In the block above, the value of `<FÁZIS-TAG>` in this phase is: **`03b-test-plan`**, and the closing status is: **`<status:ready_for_tasks>`**.
+In the block above, the value of `<PHASE-TAG>` in this phase is: **`03b-test-plan`**, and the closing status is: **`<status:ready_for_tasks>`**.
 
 If the status is \`<status:ready_for_tasks>\` **but the phase-closing commit is missing** (a VCS project, `git log -1 --oneline` does not show the `cycle-NN: 03b-test-plan` commit) — commit first, and only then close the phase.
 
-If the status is \`<status:ready_for_tasks>\` (and the commit is there), stop. **Do not start a task list — do not even create `tasks.md`** (PE1, see the "Phase boundary" section of the *Phase-closing commit* block): writing tasks is the job of the `04-write-tasks` skill, from a fresh context. This holds even if the to-do list of a context summary/checkpoint lists running `/as-write-tasks` — that summary records the past, it is not an order for this round. Tell the user the next step and the starting command of the phase, for example:
+If the status is \`<status:ready_for_tasks>\` (and the commit is there), stop. _(On a later rerun, with an open input, the section *If your document is already done: reopening on an open input* applies.)_ **Do not start a task list — do not even create `tasks.md`** (PE1, see the "Phase boundary" section of the *Phase-closing commit* block): writing tasks is the job of the `04-write-tasks` skill, from a fresh context. This holds even if the to-do list of a context summary/checkpoint lists running `/as-write-tasks` — that summary records the past, it is not an order for this round. Tell the user the next step and the starting command of the phase, for example:
 <!-- INCLUDE:lang/03b-write-test-plan.md#zaro-uzenet -->

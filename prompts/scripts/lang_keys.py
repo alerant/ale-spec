@@ -104,6 +104,6 @@ def ui(key):
     kiírásai és a generált `cycle-status.md` szövegei.
 
     Miért külön csoport: ezek nem szekció-, mező- vagy státusz-értékek —
-    kapu nem joinol rájuk —, de az `L13-D15` óta COMMITOLT fájlba kerülnek,
+    kapu nem joinol rájuk —, de COMMITOLT fájlba kerülnek,
     tehát egy angol projekt repójába nem mehet magyar címke."""
     return _get("ui", key)

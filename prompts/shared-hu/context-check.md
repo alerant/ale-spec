@@ -26,4 +26,6 @@ Ha (és csak ha) a számláló **≥1**, kérdezz rá:
 
 Várd meg a választ, mielőtt folytatnád.
 
-**🔴 Felfüggesztett ciklus (L16-D31) — ez a szabály a számlálástól függetlenül él.** Amint a ciklus mappája ismert (a belépő kapunál), nézd meg, áll-e benne `suspended.md`. Ha igen → **STOP**: a ciklust az `as-report-bug` egy külön hibajavító ciklus miatt felfüggesztette, és a terve a régi fő branch-en készült. Az első lépés: `/as-synchronize-cycle input: @specs/<a ciklus mappája>`. Két kivétel: az `as-synchronize-cycle` (ő oldja fel a jelölőt) és az `as-cycle-status` (nem áll meg, csak kijelzi).
+**🔴 Felfüggesztett ciklus — ez a szabály a számlálástól függetlenül él.** Amint a ciklus mappája ismert (a belépő kapunál), nézd meg, áll-e benne `suspended.md`. Ha igen → **STOP**: a ciklust az `as-report-bug` egy külön hibajavító ciklus miatt felfüggesztette, és a terve a régi fő branch-en készült. Az első lépés: `/as-synchronize-cycle input: @specs/<a ciklus mappája>`. Két kivétel: az `as-synchronize-cycle` (ő oldja fel a jelölőt) és az `as-cycle-status` (nem áll meg, csak kijelzi).
+**🔴 A fő branch előrébb jár — ugyanott, a belépő kapunál:** futtasd: `python3 <platform-scripts-mappa>/main-ahead-check.py --skill <ennek a skillnek a neve> --cycle specs/<a ciklus mappája>` (a kivételeket a script ismeri).
+`exit 1` → **STOP**: írd ki a kimenetét szó szerint, és várd meg a választ; igen esetén hívd meg a benne álló `/as-synchronize-cycle` parancsot, ha a platformod engedi (különben a kimásolható parancs marad). `exit 0` → folytasd.

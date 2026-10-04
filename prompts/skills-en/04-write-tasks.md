@@ -13,10 +13,14 @@ next: as-analyze
 subagents: []
 scripts:
   - "scripts/analyze-gate-check.py"
+  - "scripts/write-scope-check.py"
 shared:
   - "shared/input-from-prev.md"
   - "shared/artifact-voice.md"
   - "shared/phase-commit.md"
+  - "shared/write-boundary.md"
+  - "shared/reopen-on-input.md"
+  - "shared/validation-failure-input.md"
   - "shared/quality-check-tasks.md"
   - "shared/questions-tasks.md"
   - "shared/fix-mode-tasks.md"
@@ -55,6 +59,10 @@ This is **phase 4 (0–9)** of the process: 0-init · 1-cycles · 2-spec · 3-pl
 
 3. **The open questions are closed:** the `<status:ready_for_tasks>` status implies it, but check it explicitly — there is no open `[ ]` question in either `spec-questions.md` or `plan-questions.md`. If there is, the plan is not really closed: report it, and they should return to phase `03` (or `02`).
 
+<!-- INCLUDE:shared/reopen-on-input.md -->
+
+<!-- INCLUDE:shared/validation-failure-input.md -->
+
 ---
 
 ## Continuing after an interrupted run
@@ -79,6 +87,10 @@ If writing tasks.md was interrupted and continues in a new session:
 **Do not add a task that is not in the `<sec:planned_changes>` section of the plan.** The tasks list is the exact breakdown of the plan — it does not widen and does not narrow the scope.
 
 **If a task cannot be described concretely** (there is no unambiguous affected file, there is no unambiguous completion criterion), that signals a deficiency of the plan. Stop, state precisely which step is under-specified, and ask the user to complete `plan.md`. At the same time set the status of `plan.md` back to `<status:draft>` — the plan must not stay in `<status:ready_for_tasks>` status if you found a deficiency. After the plan is updated and the `<status:ready_for_tasks>` status is restored, the tasks list can continue.
+
+<!-- INCLUDE:shared/write-boundary.md#wb-rule -->
+
+<!-- INCLUDE:shared/write-boundary.md#wb-request -->
 
 ---
 
@@ -216,7 +228,7 @@ Give a detail in the description of the task **only if** the plan does not conta
 >
 > The **group-closing** `[CHECK]` does not disappear because of this: **after** the separate lines of the group's tests, a summarizing typecheck/build check may come, without a test reference.
 
-**🔴 The `<sec:test_coverage>` table (D) is mandatory (TT1), and it is also produced at the closing.****🔴 The `<sec:test_coverage>` table (D) is mandatory (TT1), and it is also produced at the closing.** Four columns: the plan test (a `TS-NN` scenario, a `TC-NN` test case **or** one category of the `<sec:machine_run_table>`), the **creating** task (which writes the test artifact), the **running** task (which runs it), and a note. **Every `TS-NN`, every `TC-NN` and every table category has a row.** If one of the columns is `—`, a justification is mandatory there: *"a manual step, the `[OPS]` task of T018"*, *"`validate`-phase: 07 runs it from the machine-readable table"*. A `—` without a justification is a coverage gap.
+**🔴 The `<sec:test_coverage>` table (D) is mandatory (TT1), and it is also produced at the closing.** Four columns: the plan test (a `TS-NN` scenario, a `TC-NN` test case **or** one category of the `<sec:machine_run_table>`), the **creating** task (which writes the test artifact), the **running** task (which runs it), and a note. **Every `TS-NN`, every `TC-NN` and every table category has a row.** If one of the columns is `—`, a justification is mandatory there: *"a manual step, the `[OPS]` task of T018"*, *"`validate`-phase: 07 runs it from the machine-readable table"*. A `—` without a justification is a coverage gap.
 
 > **Why it is needed (TT1):** the coverage chain used to be `DoD-NN → [P-…] → task` — **the tests were not in it**. A formally flawless plan with eight `TS-NN` scenarios could pass with a tasks list that creates and runs none of them: the tasks referred to the `[P-…]` sections, and nothing to the scenarios. This table is the missing link, and the mechanical gate measures test coverage on it.
 
@@ -287,7 +299,7 @@ The same deterministic gate that is the first step of `05-analyze` — but **it 
 python3 <platform-scripts-mappa>/analyze-gate-check.py specs/cycle-NN-<cycle-name>
 ```
 
-- **`0`** → there is no blocking finding; the closing can continue. The `## Javaslatok` and the `## <sec:inventory>` block are informative — you may decide about the suggestions, but they do not block.
+- **`0`** → there is no blocking finding; the closing can continue. The `## <status:nice_to_have>` and the `## <sec:inventory>` block are informative — you may decide about the suggestions, but they do not block.
 - **`1`** → **there is no status change.** The `## <status:must_fix>` items are mechanically detected errors (a missing `— plan [P-…]` reference, a non-existent ID, a marker, `⟂` symmetry, an outdated `<sec:plan_coverage>` table, a DoD item without a task, a shell variable crossing a task boundary, a non-existent artifact being run).
   - fix the **`target phase: 04`** items **now**, then run the gate again;
   - report the **`target phase: 03` / `02`** items to the user according to the *Stopping rules* — you do not fix a deficiency of the plan or of the spec.
@@ -300,8 +312,11 @@ If the list is complete, the quality check passed **and the mechanical gate retu
 <!-- INCLUDE:lang/04-write-tasks.md#statusz-megerosites --> — Do not switch the status before the confirmation. **At the end of the answer, place the direct, clickable link of `tasks.md`.**
 
 If the user confirms:
+- **Before the status write the *write boundary check* (below, WB3) returned `0` as well.**
 - Set the status of `tasks.md` to `<status:ready_for_implement>`.
 - **Commit immediately** according to the *Phase-closing commit* below (`<PHASE-TAG>` = `04-tasks`). Confirmation → writing the status → commit: this is a single sequence of steps, do not interrupt it.
+
+<!-- INCLUDE:shared/write-boundary.md#wb-check -->
 
 <!-- INCLUDE:shared/phase-commit.md -->
 
@@ -311,7 +326,7 @@ In the block above, the value of `<PHASE-TAG>` in this phase is: **`04-tasks`**,
 
 If the status is `<status:ready_for_implement>` **but the phase-closing commit is missing** (a VCS project, `git log -1 --oneline` does not show the `cycle-NN: 04-tasks` commit) — commit first, and only close the phase afterwards.
 
-If the status is `<status:ready_for_implement>` (and the commit is there), stop. Do not start implementing or analyzing. Tell the user the next step and the starting command of the phase, for example:
+If the status is `<status:ready_for_implement>` (and the commit is there), stop. _(On a later rerun, with an open input, the section *If your document is already done: reopening on an open input* applies.)_ Do not start implementing or analyzing. Tell the user the next step and the starting command of the phase, for example:
 <!-- INCLUDE:lang/04-write-tasks.md#zaro-uzenet -->
 > **At the end of the answer, place the direct, clickable link of `tasks.md`.**
 

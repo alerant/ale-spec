@@ -1,8 +1,8 @@
 <!--
-  KÖZÖS "artefaktum-hang" szabály (AV1) — a 02/03/04 fázisokhoz.
+  KÖZÖS "a dokumentum hangja" szabály (AV1) — a 02/03/04 fázisokhoz.
   Ez NEM önálló skill/agent, hanem megosztott szövegblokk, amelyet a telepítő
   (install-helper.py) build-time INLINE beágyaz a hivatkozó skill telepített
-  változatába (a `<!-- INCLUDE:shared/artifact-voice.md -->` marker helyére).
+  változatába (a `INCLUDE:shared/artifact-voice.md` marker helyére).
   Hivatkozik rá: 02-write-spec, 03a-write-code-plan, 03b-write-test-plan, 04-write-tasks.
   Nincs frontmattere: a tartalma szó szerint bemásolódik. Itt szerkeszd.
 -->

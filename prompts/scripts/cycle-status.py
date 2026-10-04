@@ -7,6 +7,7 @@ import subprocess
 from pathlib import Path
 
 from lang_keys import fld, st, ui
+import round_report as rr
 
 # A státusz-összehasonlítás mindenhol KISBETŰS, ezért a kulcsokat is így vesszük.
 _S_DONE = st("done").lower()
@@ -28,7 +29,7 @@ BOLD = "\033[1m"
 RESET = "\033[0m"
 
 # A fázis-állapotok BELSŐ, nyelvfüggetlen kódjai. A megjelenítés a `_S_LABEL`
-# táblán át a projekt-nyelvre oldódik fel (`lang_keys.ui`) — az `L13-D15` óta a
+# táblán át a projekt-nyelvre oldódik fel (`lang_keys.ui`) — azóta a
 # `cycle-status.md` COMMITOLT fájl, tehát egy angol projekt repójába nem mehet
 # magyar címke.
 DONE = "DONE"
@@ -182,7 +183,10 @@ def get_report_verdict(file_path, max_lines=40):
         return None
     for line in lines:
         clean = line.strip().lstrip('-').strip().replace('**', '').replace('*', '').replace('`', '').strip()
-        m = re.match(r'^(?:jelenlegi\s+|végleges\s+|összesített\s+)?státusz\s*:\s*(.+)$', clean, re.IGNORECASE)
+        # Mindkét projekt-nyelv fejléce (`Státusz:` / `Status:`): egy angol riportnál a
+        # csak magyar minta a szövegtörzs „PASS" előfordulására esne vissza — az analyze-
+        # riport iterációs naplójában a FAIL-os iteráció is említi a PASS-t.
+        m = re.match(r'^(?:jelenlegi\s+|végleges\s+|összesített\s+|current\s+|final\s+)?(?:státusz|status)\s*:\s*(.+)$', clean, re.IGNORECASE)
         if m:
             return m.group(1).strip().lower()
     return None
@@ -190,7 +194,7 @@ def get_report_verdict(file_path, max_lines=40):
 def is_roadmap_cycle_closed(cycle_name):
     """A roadmap.md-ben a ciklus le van-e zárva (a merge-ág: `✅` vagy `(kész)` a cím mellett).
 
-    A ciklust a `VP2` + merge zárja (L16-D3, az L13-D8 felülírva): a merge-ág a
+    A ciklust a `VP2` + merge zárja: a merge-ág a
     beolvasztáskor írja a `✅`-t. A régi `⏳ verifikációra vár` jelölés megszűnt."""
     roadmap = Path("specs/roadmap.md")
     if not roadmap.exists():
@@ -232,7 +236,7 @@ def is_cycle_branch_merged(cycle_name):
     return True
 
 # ── `## Review and merge` (RM8) — a ciklusvég kapcsolótáblája ────────────────
-# A szekciónév, a mezőnevek és az értékek ANGOL LITERÁLOK (L13-D2), ezért itt
+# A szekciónév, a mezőnevek és az értékek ANGOL LITERÁLOK, ezért itt
 # nincs nyelvi feloldás: amit gép olvas, az nyelvfüggetlen.
 _RM_FIELD_RE = re.compile(r"^\s*-?\s*\*\*(?P<key>[^:*]+):\*\*\s*(?P<val>.*?)\s*$", re.MULTILINE)
 
@@ -240,8 +244,8 @@ _RM_FIELD_RE = re.compile(r"^\s*-?\s*\*\*(?P<key>[^:*]+):\*\*\s*(?P<val>.*?)\s*$
 def read_review_and_merge(conventions_path=Path("conventions.md")):
     """A `## Review and merge` szekció mezői {kisbetűs kulcs: érték} alakban.
 
-    Hiányzó szekció → üres dict: a régi (a `list13` előtt inicializált) projekt
-    viselkedése változatlan marad, csak a VP2 sor nem jelenik meg."""
+    Hiányzó szekció → üres dict: egy régi projekt viselkedése változatlan marad,
+    csak a PR körének sora nem jelenik meg."""
     try:
         text = conventions_path.read_text(encoding="utf-8")
     except OSError:
@@ -268,26 +272,23 @@ def _flag_on(value):
     return (value or "").strip().lower() in ("yes", "igen", "true", "on")
 
 
-def verification_round_state(cycle_path, phase_dir):
-    """Egy merge utáni verifikációs kör állapota a COMMITOLT bizonyítékból.
+def pr_round_state(cycle_path):
+    """A PR körének állapota a COMMITOLT bizonyítékból (`test-report/pr-validate/`).
 
-    A `results.json` a `run-tests.py` gépi eredménye; a `skipped.md` a kimondott
-    kihagyás nyoma (RM11). Önbevallást nem fogadunk el — ez ugyanaz az elv,
-    mint a `D8` tűzfalnál: a tényt a bizonyítékból vezetjük le."""
-    round_dir = cycle_path / "test-report" / phase_dir
-    results = round_dir / "results.json"
-    if results.exists():
-        try:
-            data = json.loads(results.read_text(encoding="utf-8"))
-        except Exception:
-            return IN_PROGRESS, str(results)
-        entries = data.get("results", [])
-        failed = [e for e in entries if str(e.get("status", "")).lower() not in ("pass", "ok", "passed")]
-        return (IN_PROGRESS if failed else DONE), str(results)
-    if (round_dir / "skipped.md").exists():
-        return DONE, str(round_dir / "skipped.md")
-    if round_dir.exists() and any(round_dir.iterdir()):
-        return IN_PROGRESS, str(round_dir)
+    A riport végállapota dönt (PASS és nincs nyitott `Must fix`); a `skipped.md` a
+    kimondott kihagyás nyoma (a helyi PASS ugyanarra a kódra szól). Önbevallást nem
+    fogadunk el — a tényt a bizonyítékból vezetjük le."""
+    folder = cycle_path / "test-report" / "pr-validate"
+    report = rr.report_path(cycle_path, "pr-validate")
+    if report.exists():
+        closed = rr.closed_rounds(report.read_text(encoding="utf-8"))
+        verdict = get_report_verdict(report) or ""
+        review_open = bool(closed) and bool(rr.open_must_fix(closed[-1]["block"]))
+        return (DONE if "pass" in verdict and not review_open else IN_PROGRESS), str(report)
+    if (folder / "skipped.md").exists():
+        return DONE, str(folder / "skipped.md")
+    if folder.is_dir() and any(folder.iterdir()):
+        return IN_PROGRESS, str(folder)
     return NOT_RUN, ""
 
 
@@ -312,13 +313,18 @@ def analyze_cycle(cycle_path):
     analyze_file = cycle_path / "analyze" / "analyze-report.md"
     if not analyze_file.exists():
         analyze_file = cycle_path / "analyze-report.md"
-    # az aktuális név a validation-report.md; a két korábbi név visszafelé kompatibilitásból marad
-    validate_file_1 = cycle_path / "test-report/validation-report.md"
+    # az aktuális hely a `test-report/validate/validation-report.md` (a régebbi, a
+    # `test-report/` gyökerében álló riportot a round_report olvassa); a két korábbi
+    # név visszafelé kompatibilitásból marad
+    validate_file_1 = rr.report_path(cycle_path)
     validate_file_2 = cycle_path / "test-report/as-validate-decision.md"
     validate_file_3 = cycle_path / "test-report/validate-decision.md"
     doc_sync_file = cycle_path / "doc-sync-plan.md"
-    # a review a 07-validate 2. lépése (RV1) — a jelentés a test-report/ alatt él;
-    # a ciklus gyökerében lévő régi útvonal visszafelé kompatibilitásból marad
+    # a review a 07-validate 2. lépése (RV1) — körönként a kör mappájában
+    # (`test-report/validate/round-NN/code-review.md`); a „van-e nyitott Must fix"
+    # tényt a validálási riport utolsó lezárt körének táblája adja. A régi, egyetlen
+    # review-fájl (`test-report/code-review.md`, a ciklus gyökerében még régebbi)
+    # visszafelé kompatibilitásból marad.
     review_file = cycle_path / "test-report/code-review.md"
     review_file_legacy = cycle_path / "code-review.md"
 
@@ -335,7 +341,7 @@ def analyze_cycle(cycle_path):
         else:
             phases.append((ui("ph_spec"), NOT_RUN))
 
-        # 2. Plan — a 03 hasítása óta KÉT sor, ugyanabból a státusz-mezőből (D11):
+        # 2. Plan — a 03 hasítása óta KÉT sor, ugyanabból a státusz-mezőből:
         # a `03a-write-code-plan` a kód-tervet zárja `ready_for_test_plan`-re, a
         # `03b-write-test-plan` a teszt-tervet `ready_for_tasks`-ra. Egy `done`
         # plan mindkettőt KÉSZ-re teszi, tehát az összesített ciklus-státusz
@@ -406,13 +412,17 @@ def analyze_cycle(cycle_path):
         val_file = next((f for f in (validate_file_1, validate_file_2, validate_file_3)
                          if f.exists()), None)
         review_open = False
-        for rf in (review_file, review_file_legacy):
-            if rf.exists():
-                try:
-                    review_open = "- [ ]" in rf.read_text(encoding='utf-8')
-                except Exception:
-                    review_open = False
-                break
+        closed = rr.closed_rounds(val_file.read_text(encoding='utf-8')) if val_file else []
+        if closed and not (review_file.exists() or review_file_legacy.exists()):
+            review_open = bool(rr.open_must_fix(closed[-1]["block"]))
+        else:
+            for rf in (review_file, review_file_legacy):
+                if rf.exists():
+                    try:
+                        review_open = "- [ ]" in rf.read_text(encoding='utf-8')
+                    except Exception:
+                        review_open = False
+                    break
         if val_file is not None:
             verdict = get_report_verdict(val_file)
             if verdict is None:
@@ -461,12 +471,6 @@ def analyze_cycle(cycle_path):
             else:
                 phases.append((ui("ph_merge"), INDIRECT))
 
-        # 9. A merge előtti verifikációs pont (`VP2`) — CSAK ha a `## Review and
-        # merge` szekció bekapcsolta. A dev-teszt a kereten kívül van (L16-D2).
-        rm = read_review_and_merge()
-        if _flag_on(rm.get("post-merge tests")):
-            state, _ = verification_round_state(cycle_path, "post-merge")
-            phases.append((ui("ph_post_merge"), state))
 
     else:
         # --- SIMPLIFIED (LIGHTWEIGHT) FLOW ---
@@ -496,9 +500,9 @@ def analyze_cycle(cycle_path):
         else:
             phases.append((spec_label, NOT_RUN))
 
-        # 2. Tasks
+        # 2. Tasks — a jóváhagyott (`Implementálásra kész`) feladatlista már kész fázis
         if tasks_status:
-            if tasks_status == _S_DONE:
+            if tasks_status in [_S_READY_IMPL, _S_READY_VALIDATE, _S_DONE]:
                 phases.append((tasks_label, DONE))
             else:
                 phases.append((tasks_label, IN_PROGRESS))
@@ -507,12 +511,15 @@ def analyze_cycle(cycle_path):
         else:
             phases.append((tasks_label, NOT_RUN))
 
-        # 3. Megvalósítás
+        # 3. Megvalósítás — a 3. fázis a `tasks.md`-t `Validálásra kész`-re zárja; a
+        # validálás előtti quick-flow ciklusok egyből `Kész`-re
         if tasks_status:
-            if tasks_status == _S_DONE:
+            if tasks_status in [_S_READY_VALIDATE, _S_DONE]:
                 phases.append((ui("ph_implement_light"), DONE))
-            else:
+            elif tasks_status == _S_READY_IMPL:
                 phases.append((ui("ph_implement_light"), IN_PROGRESS))
+            else:
+                phases.append((ui("ph_implement_light"), NOT_RUN))
         elif tasks_file.exists():
             # Státusz nélkül a pipák az egyetlen jel (QF3 visszafelé-kompatibilitás).
             checked, total = count_checkboxes(tasks_file)
@@ -525,15 +532,40 @@ def analyze_cycle(cycle_path):
         else:
             phases.append((ui("ph_implement_light"), NOT_RUN))
 
-    # Ciklus szintű összesített státusz meghatározása
-    all_done = all(p[1] in (DONE, INDIRECT) for p in phases)
+        # 4. Validálás (`as-validate-quick-flow`) — a riport dönt, mint a teljes flow-ban
+        # (a PASS írja a `tasks.md` `Kész`-ét, tehát az önmagában körkörös bizonyíték).
+        # A validálás bevezetése előtt lezárt quick-flow ciklusnak nincs riportja: N/A.
+        val_file = rr.report_path(cycle_path)
+        if val_file.exists():
+            closed = rr.closed_rounds(val_file.read_text(encoding="utf-8"))
+            verdict = get_report_verdict(val_file) or ""
+            review_open = bool(closed) and bool(rr.open_must_fix(closed[-1]["block"]))
+            phases.append((ui("ph_validate"),
+                           DONE if "pass" in verdict and not review_open else IN_PROGRESS))
+        elif tasks_status == _S_READY_VALIDATE:
+            phases.append((ui("ph_validate"), IN_PROGRESS))
+        elif tasks_status == _S_DONE:
+            phases.append((ui("ph_validate"), NOT_APPLICABLE))
+        else:
+            phases.append((ui("ph_validate"), NOT_RUN))
+
+    # A PR köre (`test-report/pr-validate/`) — CSAK ha a projektben van PR feladás
+    # (`## Review and merge` → `PR submission: yes`), mindkét flow-ban.
+    rm = read_review_and_merge()
+    if _flag_on(rm.get("pr submission")):
+        state, _ = pr_round_state(cycle_path)
+        phases.append((ui("ph_pr_validate"), state))
+
+    # Ciklus szintű összesített státusz meghatározása (az N/A — a fázis abban a
+    # ciklusban még nem létezett — nem hátralévő munka)
+    all_done = all(p[1] in (DONE, INDIRECT, NOT_APPLICABLE) for p in phases)
     any_started = any(p[1] in (DONE, INDIRECT, IN_PROGRESS) for p in phases)
     
     overall_status = DONE if all_done else (IN_PROGRESS if any_started else NOT_RUN)
     
     return is_full_flow, phases, overall_status
 
-# ── `--write` — a generált `cycle-status.md` (L13-D9 / L13-D15) ──────────────
+# ── `--write` — a generált `cycle-status.md` ──────────────
 # A fájl RENDERING, nem forrás: a bizonyítékból generáljuk, és KAPU SOHA NEM
 # OLVASSA. A keret két dolgot kezel élesen külön: a DÖNTÉST perzisztálni kell
 # (nem levezethető), a TÉNYT viszont levezetni a bizonyítékból, sosem
@@ -547,10 +579,10 @@ _PHASE_EVIDENCE = [
     ("ph_tasks", "tasks.md"),
     ("ph_analyze", "analyze/analyze-report.md"),
     ("ph_implement", "tasks.md"),
-    ("ph_validate", "test-report/validation-report.md"),
+    ("ph_validate", "test-report/validate/validation-report.md"),
     ("ph_doc_sync", "doc-sync-plan.md"),
     ("ph_merge", "specs/roadmap.md"),
-    ("ph_post_merge", "test-report/post-merge/"),
+    ("ph_pr_validate", "test-report/pr-validate/validation-report.md"),
     ("ph_spec_plan", "spec-plan.md"),
     ("ph_tasks_light", "tasks.md"),
     ("ph_implement_light", "tasks.md"),
@@ -566,14 +598,14 @@ def _evidence_for(label):
 
 
 def cycle_version(cycle_path):
-    """A „Verzió" fejléc-sor értéke (L16-D26), vagy None, ha a sor elmarad.
+    """A „Verzió" fejléc-sor értéke, vagy None, ha a sor elmarad.
 
     · lezárt ciklus → az ELŐÁLLÍTOTT verzió: a ciklus mappáját utoljára érintő
       commit `VERSION`-je (`git show <sha>:VERSION`) — determinisztikus, utólag is
       visszakereshető;
     · futó ciklus → a VÁRHATÓ verzió a `version-bump.py --dry-run`-ból, a
       lépés-típussal és a kiinduló értékkel. A futó ág `VERSION`-je még a régi
-      értéken áll (L16-D7) — a fájl nyers kiírása félrevezető lenne;
+      értéken áll — a fájl nyers kiírása félrevezető lenne;
     · No-VCS projekt, vagy nincs `VERSION` → None (a sor elmarad)."""
     rc, inside = _git(["rev-parse", "--is-inside-work-tree"])
     if rc != 0 or inside.strip() != "true":
@@ -603,7 +635,7 @@ def cycle_version(cycle_path):
 
 
 def suspension_and_bug_reports(cycle_path):
-    """(felfüggesztve-e, [(hibajegy, státusz), …]) — L16-D31.
+    """(felfüggesztve-e, [(hibajegy, státusz), …]).
 
     A `suspended.md` jelölőt az `as-report-bug` commitolja a futó ciklus mappájába,
     amikor egy külön hibajavító ciklus miatt leparkolja; az `as-synchronize-cycle`
@@ -626,6 +658,46 @@ def suspension_and_bug_reports(cycle_path):
     return suspended, reports
 
 
+def failed_validations(cycle_path):
+    """[(`<mappa>/failed-validation-NN.md`, státusz, javasolt fázis)] a NEM lezárt
+    validálási hibaleírásokról (`Nyitott` / `Bedolgozva (…)`), minden ellenőrzés
+    mappájából (`validate/`, `pr-validate/`, `dev-test/`). A lezártak csak
+    történet — a fejléc azt mutatja, mi vár még bedolgozásra vagy lezárásra."""
+    out = []
+    closed = st("fv_closed").lower()
+    rx_status = re.compile(r"^\s*\*\*" + re.escape(fld("f_status")) + r":\*\*\s*(.+?)\s*$", re.MULTILINE)
+    rx_phase = re.compile(r"^\s*\*\*" + re.escape(fld("f_fv_phase")) + r":\*\*\s*(.+?)\s*$", re.MULTILINE)
+    for path in sorted(cycle_path.glob("test-report/*/failed-validation-*.md")):
+        try:
+            text = path.read_text(encoding="utf-8")
+        except OSError:
+            continue
+        m = rx_status.search(text)
+        state = m.group(1).strip("` ") if m else "?"
+        if state.lower().startswith(closed):
+            continue
+        m = rx_phase.search(text)
+        phase = m.group(1).replace("`", "").strip() if m else ""
+        out.append((f"{path.parent.name}/{path.name}", state, phase))
+    return out
+
+
+def validation_rounds(cycle_path):
+    """A validálási körök összesítése egy sorban (`3 (2 teljes, 1 gyors) — utolsó: FAIL`),
+    vagy None, ha még nincs riport. A quick-flow ciklus fejlécébe kerül: ott a
+    validálás egyetlen fázis-sora mögött a körök száma a hurok állapota."""
+    path = rr.report_path(cycle_path)
+    if not path.exists():
+        return None
+    blocks = rr.rounds(path.read_text(encoding="utf-8"))
+    if not blocks:
+        return None
+    full = sum(1 for b in blocks if b["type"] == "full")
+    light = sum(1 for b in blocks if b["type"] == "light")
+    return ui("cs_rounds_breakdown").format(total=len(blocks), full=full, light=light,
+                                            last=blocks[-1]["result"].upper())
+
+
 def render_cycle_status(cycle_path):
     """A `cycle-status.md` tartalma stringként."""
     is_full_flow, phases, overall = analyze_cycle(cycle_path)
@@ -645,6 +717,13 @@ def render_cycle_status(cycle_path):
         lines.append(f"**{fld('f_status')}:** ⏸ {ui('cs_suspended')} (`suspended.md`)")
     if reports:
         lines.append(f"**{ui('cs_bug_reports')}:** " + " · ".join(f"`{n}` — {s}" for n, s in reports))
+    fvs = failed_validations(cycle_path)
+    if fvs:
+        lines.append(f"**{ui('cs_failed_validations')}:** " + " · ".join(
+            f"`{n}` — {s}" + (f" → {p}" if p else "") for n, s, p in fvs))
+    rounds_line = None if is_full_flow else validation_rounds(cycle_path)
+    if rounds_line:
+        lines.append(f"**{ui('cs_validation_rounds')}:** {rounds_line}")
     lines.append(f"**{fld('f_status')}:** {_s_label(overall)}")
     lines.append("")
     lines.append(f"| {ui('cs_phase_col')} | {fld('f_status')} | {ui('cs_evidence')} |")
@@ -657,7 +736,7 @@ def render_cycle_status(cycle_path):
         lines.append(f"| {ui('ph_manual_test')} | {_s_label(mtp)} | `manual-test-plan.md` |")
     lines.append("")
 
-    left = [name for name, state in phases if state not in (DONE, INDIRECT)]
+    left = [name for name, state in phases if state not in (DONE, INDIRECT, NOT_APPLICABLE)]
     lines.append(f"## {ui('cs_whats_left')}")
     lines.append("")
     if left:
@@ -700,6 +779,13 @@ def print_cycle_phases(cycle_path):
         print(f"{BOLD}{YELLOW}⏸ {ui('cs_suspended')}{RESET}")
     if reports:
         print(f"{BOLD}{ui('cs_bug_reports')}:{RESET} " + " · ".join(f"{n} — {s}" for n, s in reports))
+    fvs = failed_validations(cycle_path)
+    if fvs:
+        print(f"{BOLD}{YELLOW}{ui('cs_failed_validations')}:{RESET} " + " · ".join(
+            f"{n} — {s}" + (f" → {p}" if p else "") for n, s, p in fvs))
+    rounds_line = None if is_full_flow else validation_rounds(cycle_path)
+    if rounds_line:
+        print(f"{BOLD}{ui('cs_validation_rounds')}:{RESET} {rounds_line}")
 
     status_color = GREEN if overall == DONE else YELLOW
     print(f"{BOLD}{fld('f_status')}:{RESET} {status_color}{_s_label(overall)}{RESET}\n")

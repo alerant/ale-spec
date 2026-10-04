@@ -51,7 +51,7 @@ Amíg ez a fájl itt áll, a fázis-skillek **megállnak**. Visszatéréskor —
 <!-- ANCHOR:iranyitas-kerdes -->
 *„A futó ciklus (`<cycle-NN-név>`) a `<fázis>` fázisban áll. Az ajánlásom: <**a futó ciklus része legyen** — a spec és a plan rendesen betervezi | **külön hibajavító ciklus**, ami a futó ciklus előtt landol a fő ágon>, mert <indok: még a tervezésben tart | már túl van a tervezésen>. Melyiket választod? (Külön ciklusnál: teljes flow vagy `quick-flow`?)"*
 <!-- ANCHOR:zaro-uzenet-futo -->
-*„A hibajegy rögzítve: `specs/<cycle-NN-név>/bugfix-XX/bug-report.md` (Rögzítve). <Tervezési fázisban: A következő fázis bemenetként olvassa — folytasd a ciklust a szokásos módon. | A tervezésen túl: a ciklust ettől a fázistól kell újrajárni — futtass egy `/clear`-t, majd:>*
+*„A hibajegy rögzítve: `specs/<cycle-NN-név>/bugfix-XX/bug-report.md` (Rögzítve). <Ha az olvasó fázis (`02`, csak megvalósítást érintő hibánál `03a`) még nem zárt le: Az a fázis bemenetként olvassa — folytasd a ciklust a szokásos módon. | Ha az olvasó fázis már lezárt, vagy a ciklus a tervezésen túl van: a ciklust az olvasó fázistól kell újrajárni — futtass egy `/clear`-t, majd:>*
 ```
 /as-synchronize-cycle input: @specs/<cycle-NN-név>
 ```

@@ -65,7 +65,7 @@ Spec-driven development. A fejlesztés ciklusokra van bontva. A workflow két eg
 - `06` — implement (kód + `tasks.md` frissítése)
 - `07` — validate (tesztek futtatása és DoD ellenőrzés)
 - `08` — doc-sync (`docs-generated/` frissítése és konzisztencia-kapu)
-- `09` — review & merge (a `## Review and merge` szekció szerint: `09` egyetlen lépésben — vagy `09a` create-pr → `09b` review → `09c` merge, PR feladása esetén)
+- `09` — review & merge (a `## Review and merge` szekció szerint: `09` egyetlen lépésben — vagy `09a` create-pr → `09b` merge, PR feladása esetén)
 
 Minden ciklus mappája: `specs/cycle-NN-<cycle-name>/`
 
@@ -113,52 +113,64 @@ _Access validáció szolgáltatónként (a 00 fázis futtatja, sikeres exit/HTTP
 
 ## Review and merge
 
-_**A ciklus utolsó fázisát ez a szekció vezérli (RM8):** van-e PR, hol fut a review és a merge, van-e merge előtti, master-egyesített teszt-kör (`VP2`), mi történik bukásnál, és mit hív a CI. **A szekciónév, a mezőnevek és az értékek angol literálok** — ezeket gép olvassa, ezért nyelvfüggetlenek (ugyanaz a szabály, mint a `[local]`/`[remote]` jelöléseknél és a teszt-kategória-azonosítóknál); a magyarázó próza a projekt nyelvén marad._
+_**A ciklus utolsó fázisát ez a szekció vezérli (RM8):** van-e PR, hol fut a review és a merge, kihagyható-e a PR körének validálása, hogyan értesül a fejlesztő, és mit hív a CI. **A szekciónév, a mezőnevek és az értékek angol literálok** — ezeket gép olvassa, ezért nyelvfüggetlenek (ugyanaz a szabály, mint a `[local]`/`[remote]` jelöléseknél és a teszt-kategória-azonosítóknál); a magyarázó szöveg a projekt nyelvén marad._
 
 - **PR submission:** yes | no
 - **SDD mode:** isolated | centralized
-- **Post-merge tests:** yes | no
-- **Skip post-merge tests if master unchanged:** yes | no
-- **Failure handling:** notify | auto-fix-loop
+- **Skip PR validation if unchanged:** yes | no
 - **Notification channel:** slack | teams | command | none
 - **Notification secret (env var):** AS_NOTIFY_WEBHOOK
 - **Notification command:** _(csak ha a csatorna `command`)_
 - **CI agent command:** _(opcionális — a bedrótozott CI-ágens parancs-sablonjának FELÜLBÍRÁLÁSA, `{prompt}` helyőrzővel)_
 
 _**Melyik skill fut — a `PR submission` dönti el, nem az `SDD mode`:**_
-- _`no` → **egyetlen** skill: `/as-review-and-merge` (09)._
-- _`yes` → **három** skill: `/as-create-pr` (09a) → `/as-review` (09b) → `/as-merge` (09c)._
+- _`no` → **egyetlen** skill: `/as-merge-deploy-test` (09)._
+- _`yes` → **két** skill: `/as-create-pr` (09a) → `/as-merge` (09b) — a `09b` a PR körében a validálást is lefuttatja (a `test-report/pr-validate/` mappába)._
 
-_**Post-merge tests (`VP2`).** A kör a **ciklus ágán** fut: előbb behozzuk a fő branch-et a ciklus ágába, utána épül és fut a teszt-kör a friss `main`-nel egyesített kódon, és **csak zöld eredmény után** történik a beolvasztás (izolált úton), illetve a push (központosított úton). Hogy **mely** tesztek futnak benne, azt a `plan.md` gépi futtatási táblájának `Fázis` oszlopa mondja meg (`post-merge` érték) — quick-flow ciklusban a `spec-plan.md` `## Merge tesztek` szekciója. A kör a **statikus réteget is** futtatja (Sonar, ugyanazokkal a küszöbökkel, mint a `07`), mert az egyesítés olyan kódot hoz be, amit a `07` Sonar-köre sosem látott. A bizonyíték a ciklus `test-report/post-merge/` mappájába kerül — sikernél és bukásnál egyaránt._
+_**A PR körének validálása.** PR-es úton az `as-merge` (09b) — központosított úton a CI-belépő — a fő branch behozása és a verzió-léptetés után ugyanazt a validáló skillt futtatja a ciklus ágán, mint a fejlesztő a gépén (`/as-validate`, quick-flow ciklusban `/as-validate-quick-flow`), a `test-report/pr-validate/` mappába: ugyanazok a tesztek (a `plan.md` gépi táblájának `validate` sorai, quick-flow ciklusban a `spec-plan.md` validálási kategóriái), ugyanazok a statikus ellenőrzések, ugyanaz a javító hurok. Csak zöld eredmény után történik a beolvasztás. A CI-kör formális kapu: ha a ciklus ága a helyi validálás előtt a friss fő branch-csel szinkronban volt, nem talál újat._
 
-_**Skip post-merge tests if master unchanged.** Ha a fő branch nem ment előre a ciklus ága óta, a `VP2` kör ugyanazt mérné, amit a `07` az imént lemért. `yes` esetén ilyenkor a kör kihagyható (a kihagyás ténye és oka a riportba kerül); `no` esetén mindig lefut._
+_**Skip PR validation if unchanged.** `yes` esetén a PR köre kihagyja a validálást, ha a helyi validálás zöld teljes köre ugyanerre a kódra szól: a kör commitja már tartalmazza a fő branch mostani csúcsát, és azóta nincs kódváltozás (a `specs/` és a `docs-generated/` mappán kívül). A kihagyás bizonyítéka a `test-report/pr-validate/skipped.md`, és a merge-kapu ilyenkor a helyi kör táblájából olvas. `no` esetén a validálás mindig lefut. Tesztek nélküli PR-kör nincs: vagy a teljes validálás fut, vagy semmi._
 
-_**A ciklust a `VP2` + merge zárja** (`L16-D3`). Ami a merge után jön — dev deploy, dev-teszt egy integrált környezetben, kiadás —, az a **projekt CI/CD-jéé**, a kereten kívül (`L16-D2`): ebben a szekcióban nincs mezője._
-
-_**Failure handling.** `notify` (alapértelmezés): a riport a ciklus útvonalára kerül, a fejlesztőt a `notify.py` értesíti, a javítást **ember** indítja. `auto-fix-loop`: a CI-n önjavító hurok indul, a `07` hurkának változatlan leállási korlátaival (per-item 3 egymást követő / 5 összes bukás, 5 egymást követő FAIL-futás, majd eszkaláció emberhez)._
+_**A ciklust a merge zárja** — PR-es úton a PR körének validálásával együtt. Ami a merge után jön — dev deploy, dev-teszt egy integrált környezetben, kiadás —, az a **projekt CI/CD-jéé**, a kereten kívül: ebben a szekcióban nincs mezője._
 
 _**Notification.** A titok **kizárólag környezeti változóban** él, a szekcióba csak a változó NEVE kerül (ugyanaz a szabály, mint a `## Merge stratégia` `Authentication: token (env var név)` mezőjénél) — egy webhook-URL parancssori argumentumként a transzkriptbe, a `check-log.md`-be és a CI-naplóba is beszivárogna. A `none` **legitim, kimondott válasz** (egyszemélyes PoC), de nem az, ami hallgatásból következik. Az e-mail külön backendet nem kap: a `command` érték lefedi (`msmtp`, `sendmail`, céges script), ahogy a Jirát vagy a PagerDutyt is._
 
-_**CI agent — BUILD-TIME dől el, és ezért NINCS mezője (L15-D9).** A központosított úton a CI a `.ci/ci-run-skill.sh <skill> <ciklus-útvonal>` adaptert hívja; hogy mögötte melyik ágens fut, azt a **telepítő drótozza be** (`./install.sh --sdd-mode centralized --ci-agent <claude-code|cursor|copilot|command>`), nem egy futásidőben olvasott mező. Ami build-time eldől, az nem marad mezőként (`LG2`/`LG17`): egy átformázott markdown-szekcióból a régi mező-parszolás **némán üres** értéket adott volna vissza — pont a CI legdrágább pontján. **Az ágenst a projekt indításakor ki is próbáljuk** (`.ci/ci-run-skill.sh --selftest`), ugyanúgy, ahogy a merge-szolgáltató access-ét: egy nem-interaktív futtatás, ami először éles PR-en derül ki, hogy nem megy, a legrosszabb helyen bukik el. **🔴 Mérve (2026-09-22): az `antigravity` ág CI-ben nem használható** — a CLI 1.107.0 szerkesztő-alkalmazás, headless módja nincs —, ezért a **telepítő vissza is utasítja**; ott a `command` ág a becsületes válasz (a platform saját, esemény-vezérelt PR-integrációja vagy bármely más parancs). A `CI agent command` mező **megmarad, felülbírálásként**: egy megváltozott CI-recept ne igényeljen újratelepítést._
+_**CI agent — BUILD-TIME dől el, és ezért NINCS mezője.** A központosított úton a CI a `.ci/ci-run-skill.sh <skill> <ciklus-útvonal>` adaptert hívja; hogy mögötte melyik ágens fut, azt a **telepítő drótozza be** (`./install.sh --sdd-mode centralized --ci-agent <claude-code|cursor|copilot|command>`), nem egy futásidőben olvasott mező. Ami build-time eldől, az nem marad mezőként (`LG2`/`LG17`): egy átformázott markdown-szekcióból a régi mező-parszolás **némán üres** értéket adott volna vissza — pont a CI legdrágább pontján. **Az ágenst a projekt indításakor ki is próbáljuk** (`.ci/ci-run-skill.sh --selftest`), ugyanúgy, ahogy a merge-szolgáltató access-ét: egy nem-interaktív futtatás, ami először éles PR-en derül ki, hogy nem megy, a legrosszabb helyen bukik el. **🔴 Mérve (2026-09-22): az `antigravity` ág CI-ben nem használható** — a CLI 1.107.0 szerkesztő-alkalmazás, headless módja nincs —, ezért a **telepítő vissza is utasítja**; ott a `command` ág a becsületes válasz (a platform saját, esemény-vezérelt PR-integrációja vagy bármely más parancs). A `CI agent command` mező **megmarad, felülbírálásként**: egy megváltozott CI-recept ne igényeljen újratelepítést._
 
 _**Érvényességi szabályok** (a `00` a beíráskor ellenőrzi, mert konfigurációs hibát ott olcsóbb elkapni, mint minden ciklus végén):_
 - _`SDD mode: centralized` + `PR submission: no` → **elutasítva** (a központosított út definíció szerint PR-triggerelt);_
 - _`Notification channel` ≠ `none` esetén a `Notification secret (env var)` **kötelező**;_
 - _`Notification channel: command` esetén a `Notification command` **kötelező**;_
 - _`SDD mode: centralized`, de a projekt gyökerében **nincs `.ci/` mappa** → **STOP**: a keret nem központosított módban lett telepítve, tehát a CI-nek nincs mit hívnia. Futtassátok újra a telepítőt `--sdd-mode centralized --ci-agent <név>`-vel. Fordítva (`isolated` + létező `.ci/`) csak **figyelmeztetés**: a belépő ott van, de a folyamat nem használja;_
-- _**No-VCS projektben az egész szekció `n/a`**, és a ciklus a `08-doc-sync` után lezárul — az `as-review-and-merge` / `as-create-pr` / `as-review` / `as-merge` egyike sem fut._
+- _**No-VCS projektben az egész szekció `n/a`**, és a ciklus a `08-doc-sync` után lezárul — az `as-merge-deploy-test` / `as-create-pr` / `as-merge` egyike sem fut._
 
 ## Verziózás
 
 **Verzió-szinkron parancs:** —
 
-_**A termék verziója (L16-D4–D7).** A projekt gyökerében álló `VERSION` fájl egyetlen sor semver (`MAJOR.MINOR.PATCH`) — ez az igazság. A keret a ciklusvég merge-ágán, a `VP2` **előtt** lépteti (`version-bump.py`): normál ciklus → `MINOR` +1 (a `PATCH` nullázódik), hibajavító ciklus (`cycle-NN_bugfix-for-MM_…`) → `PATCH` +1, a `plan.md` `**Verzió-lépés:** major` mezője → `MAJOR` +1. A lépés **mindig a fő branch `VERSION`-jéből** számol. A keret natív verzió-fájlt (`pom.xml`, `package.json`, `.csproj`) **nem ír** — ha a projektnek van ilyen, a **Verzió-szinkron parancs** hozza szinkronba: szó szerinti parancs, a `{version}` helyőrző az új verzióra cserélődik (az `AS_VERSION` környezeti változó is ezt hordozza); `—` = nincs natív verzió-fájl. A parancsnak ott is futnia kell, ahol a merge-ág fut (központosított úton a CI runnerén is). Bukott szinkronnál a léptetés visszaáll, és a `VP2` meg a merge nem fut (L16-D22)._
+_**A termék verziója.** A projekt gyökerében álló `VERSION` fájl egyetlen sor semver (`MAJOR.MINOR.PATCH`) — ez az igazság. A keret a ciklusvég merge-ágán, a fő branch behozása után lépteti (`version-bump.py`): normál ciklus → `MINOR` +1 (a `PATCH` nullázódik), hibajavító ciklus (`cycle-NN_bugfix-for-MM_…`) → `PATCH` +1, a `plan.md` `**Verzió-lépés:** major` mezője → `MAJOR` +1. A lépés **mindig a fő branch `VERSION`-jéből** számol. A keret natív verzió-fájlt (`pom.xml`, `package.json`, `.csproj`) **nem ír** — ha a projektnek van ilyen, a **Verzió-szinkron parancs** hozza szinkronba: szó szerinti parancs, a `{version}` helyőrző az új verzióra cserélődik (az `AS_VERSION` környezeti változó is ezt hordozza); `—` = nincs natív verzió-fájl. A parancsnak ott is futnia kell, ahol a merge-ág fut (központosított úton a CI runnerén is). Bukott szinkronnál a léptetés visszaáll, és a `VP2` meg a merge nem fut._
 
 _Példák (GNU `sed`):_
 - _Maven: `mvn -q versions:set -DnewVersion={version} -DgenerateBackupPoms=false`_
 - _npm: `npm version {version} --no-git-tag-version --allow-same-version`_
 - _.NET: `sed -i 's#<Version>.*</Version>#<Version>{version}</Version>#' src/App/App.csproj`_
 - _Gradle: `sed -i 's/^version=.*/version={version}/' gradle.properties`_
+
+## Deploy a teszt-környezetre
+
+_**Csak a PR nélküli ciklusvég (`/as-merge-deploy-test`) használja**, és csak akkor, ha a `Build és deploy parancs` mező valós parancsot tartalmaz. Az `—` érték azt jelenti: ebben a projektben nincs deploy — a ciklus a verzió-léptetés után beolvad, és a `dev-test` fázis a tervben sem engedélyezett (`exit 3`). PR-es úton nincs deploy-lépés: ami a merge után jön, az a projekt CI/CD-jéé._
+
+**Cél-környezet:** —
+**Build és deploy parancs:** —
+**Csomag-címke:** —
+**Health-check:** —
+**Rollout-időkorlát:** —
+**Visszaállító parancs:** —
+**Futó verzió lekérdezése:** —
+
+_**A mezők (mind szó szerinti érték, amit a skill végrehajt).** **Cél-környezet:** a név és az elérés (pl. `dev — https://dev.example.com`). **Build és deploy parancs:** a csomag előállítása és telepítése; a `{version}` helyőrző a léptetett `VERSION`-re cserélődik. **Csomag-címke:** a csomag / image címkéje — a léptetett `VERSION`, pl. `registry.example.com/app:{version}`. **Health-check:** a cél-hostra irányuló parancs, amely akkor ad nulla kilépő kódot, ha a rendszer kész a tesztre. **Rollout-időkorlát:** meddig vár a skill a zöld health-checkre, mielőtt a deployt bukottnak veszi (pl. `5m`). **Visszaállító parancs:** a teszt-környezetet az előző verzióra állítja — **nélküle a deploy nem indul**, mert egy bukott dev-teszt a környezetet hibás verzión hagyná. **Futó verzió lekérdezése:** opcionális; ha van, a skill összeveti a futó verziót a címkével._
+
+_A deploy a beolvasztás ELŐTT fut, a ciklus egyesített és léptetett ágáról, minden alkalommal **kifejezett megerősítés után**. A dev-teszt tesztjeit a `plan.md` gépi táblájának `dev-test` értékű sorai adják (a `Riport-fázisok` mező `dev-test` értéke kéri számon a riport-készletüket)._
 
 ## Teszt struktúra
 
@@ -202,7 +214,7 @@ _**Hova kerülnek (TR5):** a riportok nem közvetlenül a `test-report/` gyöker
 **Artefaktum-útvonal alapja:** kör-mappa
 **Riport-fázisok:** validate
 
-_**Riport-fázisok (TR6).** A mező sorolja fel, MELY fázisok kötelesek a fenti artefaktum-készletet előállítani: `validate` (a 07 teljes körei — ez az alapérték), `implement` (a 06 záró állapota), és `post-merge` (a merge előtti, master-egyesített `VP2` kör) — vesszős felsorolásban (`implement, validate, post-merge`). Ha az `implement` is szerepel, a 06-implement a státuszváltás előtt legenerálja a készletet a `test-report/implement/` fázis-mappába, és ugyanaz a `report-gate-check.py` zárja. Ha nem, a 06 csak a `check-log.md`-t írja, és a bizonyítékot a 07 első TELJES köre adja. **A `post-merge` fázist a `## Review and merge` szekció kapcsolja be** (`Post-merge tests`); ha ott be van kapcsolva, ide is fel kell venni, különben a `report-gate-check.py` nem keresi a kör artefaktumait. A mező nélküli, régi projekt viselkedése változatlan (`validate`). **Mikor éri meg az `implement`?** Ha az implementációs futásnak önálló bizonyíték-értéke van (böngészős képernyőképek, REST audit-naplók, hosszú E2E), amit a 07 köre már nem reprodukál ugyanabban az állapotban._
+_**Riport-fázisok (TR6).** A mező sorolja fel, MELY fázisok kötelesek a fenti artefaktum-készletet előállítani: `validate` (a 07 teljes körei — ez az alapérték; a PR köre, a `test-report/pr-validate/` is ezzel a kötelezettséggel fut) és `implement` (a 06 záró állapota) és `dev-test` (a PR nélküli ciklusvég dev-tesztje a deploy után, `test-report/dev-test/` — csak kitöltött `## Deploy a teszt-környezetre` szekció mellett) — vesszős felsorolásban (`implement, validate`). Ha az `implement` is szerepel, a 06-implement a státuszváltás előtt legenerálja a készletet a `test-report/implement/` fázis-mappába, és ugyanaz a `report-gate-check.py` zárja. Ha nem, a 06 csak a `check-log.md`-t írja, és a bizonyítékot a 07 első TELJES köre adja. A mező nélküli, régi projekt viselkedése változatlan (`validate`). **Mikor éri meg az `implement`?** Ha az implementációs futásnak önálló bizonyíték-értéke van (böngészős képernyőképek, REST audit-naplók, hosszú E2E), amit a 07 köre már nem reprodukál ugyanabban az állapotban._
 
 _**A jelölő kötelező (TR5/b).** Az utolsó oszlop jelentése 2026-08-07-én megváltozott (`test-report/` gyökér → **kör-mappa**), a formátuma viszont nem — egy régi tábla ezért csendben félreértelmeződne. A `report-gate-check.py` a jelölő hiányában **nem találgat**: `exit 2` + a pótlandó sor. Elfogadott érték: `kör-mappa` (mai séma) vagy `test-report` (régi, flat séma — ilyenkor a kapu a `test-report/` gyökérhez oldja fel az útvonalakat). Meglévő projekt migrációja: írd be a jelölőt a valós sémával, és ha a ciklus most tér át a mai sémára, a `conventions.md` átírása **a ciklus része** (lásd a 03 „Kapu-konfiguráció együtt mozog" szabályát)._
 
@@ -219,10 +231,10 @@ _Kitöltési szabályok:_
 - **Egyfájlos HTML-t preferálj** (`allure generate --single-file`, `--reporter=html` egy fájlba), mert a riport a ciklus git-diffjébe kerül. Ha az eszköz csak mappát tud (pl. teljes Allure static site), az is elfogadható — akkor a mappa neve `/`-re végződjön (`allure-report/`).
 - Ha egy kategóriához nincs riport-artefaktum, az utolsó oszlopba `-` kerül (a kapu kihagyja azt a sort).
 - **🔴 A REST-naplók TESZT-SZERINTI almappákba mennek:** `<artefaktum>/<local|remote>/<teszt-név>/`. A `local`/`remote` szint **nyelvfüggetlen**, és a **teszt saját jelöléséből** következik (nem a hívott címből — egy `oc port-forward` mögötti `127.0.0.1` **remote**, egy compose service-név pedig **local**). A teszt-név a teszt-függvény neve, útvonal-biztosra normalizálva: **minden `[^A-Za-z0-9._-]` karakter `-`-re, a széleken lévő `-` levágva, kisbetűsítés NINCS** (`test_foo[dsp01]` → `test_foo-dsp01`; a paraméter **nem** lesz külön alkönyvtár). A `07` kapuja (`RL1`/`RL2`) erre a szerkezetre joinol: megnézi, hogy a `remote/` alatti naplók tartalmaznak-e valóban nem-lokális címet, és hogy minden `[remote]`-nak jelölt forgatókönyv termelt-e naplót. Enélkül a napló **egy lapos halom**, amelyből utólag nem állapítható meg, melyik teszt mit hívott — és egy korábbi körből örökölt fájlokkal teli mappa **telinek látszik**. _(A TR3 tábla artefaktum-cellája NEM változik — marad `e2e/rest-logs/`; az új szintek az ALÁ kerülnek, és a `report-gate-check.py` `rglob`-bal járja be a mappát, tehát a beágyazott szerkezetet változtatás nélkül látja.)_
-- **Az alkalmazás-oldali bizonyíték is TÁBLASOR, nem próza.** Ami a teszt-futás alatt keletkezik és utólag megnyitható — REST kérés/válasz audit-napló, korrelációs-azonosító nyom, alkalmazás-log-kivonat —, azt ugyanúgy vedd fel a táblába, mint a teszt-eszköz riportját. Amit a tábla nem kér, azt a `report-gate-check.py` **nem is keresi**: csendben elmarad, és a hiánya csak hónapokkal később derül ki. A fájlnév- és fejléc-konvenciót a `specs/test-conventions.md` rögzíti (TC1/c), a **kötelezőség** viszont ide tartozik.
+- **Az alkalmazás-oldali bizonyíték is TÁBLASOR, nem szabad szöveg.** Ami a teszt-futás alatt keletkezik és utólag megnyitható — REST kérés/válasz audit-napló, korrelációs-azonosító nyom, alkalmazás-log-kivonat —, azt ugyanúgy vedd fel a táblába, mint a teszt-eszköz riportját. Amit a tábla nem kér, azt a `report-gate-check.py` **nem is keresi**: csendben elmarad, és a hiánya csak hónapokkal később derül ki. A fájlnév- és fejléc-konvenciót a `specs/test-conventions.md` rögzíti (TC1/c), a **kötelezőség** viszont ide tartozik.
 - **Ha a projekt egyáltalán nem generál teszt-riportot**, a fenti flaget írd `nem`-re, **indoklással** (pl. „csak manuális smoke-teszt van"). Ez tudatos, rögzített döntés — a kapu ilyenkor kihagyódik. Üresen hagyni vagy kitöltetlen táblázatot hagyni **nem** opció: a kapu ilyenkor használati hibát jelez.
 
-_**Teszt-menedzsment (pl. TestDino) — a kereten KÍVÜL.** A keret teszteredményt külső szolgáltatóhoz nem tölt fel (`L16-D17`): a ciklus egyetlen bizonyítéka a commitolt `test-report/` készlet. Ha a projekt test managert használ, az a **projekt CI-jében**, a cikluson kívül fut — a riporter-blokk, a token és a feltöltés a projekt dolga, ebben a szekcióban nincs mezője._
+_**Teszt-menedzsment (pl. TestDino) — a kereten KÍVÜL.** A keret teszteredményt külső szolgáltatóhoz nem tölt fel: a ciklus egyetlen bizonyítéka a commitolt `test-report/` készlet. Ha a projekt test managert használ, az a **projekt CI-jében**, a cikluson kívül fut — a riporter-blokk, a token és a feltöltés a projekt dolga, ebben a szekcióban nincs mezője._
 
 ## Teszt-futtatás
 
@@ -242,7 +254,7 @@ _Az oszlop-séma **azonos** a `plan.md` gépi futtatási táblájával (TP4/b) �
 | rest-e2e | nehéz | `<a cél elérhetőségi probe-ja>` | `<parancs a cél-hosttal>` | `<fájl>` | junit | `<lebontás>` | `<remote — a cél-környezet neve>` | — |
 
 _Kitöltési szabályok:_
-- **A `Fázis` oszlop itt `—`:** ez **kimondott jelölés** („nem fázis-kötött"), nem üres cella és nem hallgatólagos alapértelmezés — a cikluson kívüli futásnak nincs fázisa. A `/as-run-tests` fázis-szűrő nélkül hívja a szkriptet, tehát a szűrő ága le sem fut. **A `plan.md` gépi táblájában viszont az üres cella HIBA** (PH1): ott minden sor explicit, vesszős felsorolást visel (`implement`, `validate`, `post-merge`).
+- **A `Fázis` oszlop itt `—`:** ez **kimondott jelölés** („nem fázis-kötött"), nem üres cella és nem hallgatólagos alapértelmezés — a cikluson kívüli futásnak nincs fázisa. A `/as-run-tests` fázis-szűrő nélkül hívja a szkriptet, tehát a szűrő ága le sem fut. **A `plan.md` gépi táblájában viszont az üres cella HIBA** (PH1): ott minden sor explicit, vesszős felsorolást visel (`implement`, `validate`).
 - **A `{round}` és a `{phase}` helyőrző itt is működik:** a `/as-run-tests` a `test-runs/…` futás-mappát adja át `--round-dir`-ként, tehát a `{round}` arra oldódik fel — nem ciklus-mappára.
 - **EV-szabályok érvényesek:** a `remote` környezetű sor parancsa **literálisan** tartalmazza a cél-hostot (EV3), és van hozzá `Előfeltétel`-probe ugyanarra a célra (EV4); `localhost` / `127.0.0.1` deklarált port-forward nélkül **TILOS** (EV5). A `run-tests.py` ezt futásidőben is méri (`exit 4`).
 
@@ -256,7 +268,7 @@ _A **gépi felderítés** globjai, kategóriánként. Ez a `test-inventory-check
 | rest-e2e | `test/e2e/**/*.spec.ts` |
 | ui | `test/ui/**/*.spec.ts` |
 
-_A `## Teszt keretrendszer` szekció prózai „Tesztfájlok helye" sora **embernek** szól és megmarad — de értéket nem duplikál: a gépiesen olvasott globok **kizárólag itt** élnek (RP1: egy fogalom, egy hely). Ha egy kategóriának nincs tesztfájlja, a `Glob` cellába `—` kerül; a kategória akkor is a szótár része marad._
+_A `## Teszt keretrendszer` szekció szöveges „Tesztfájlok helye" sora **embernek** szól és megmarad — de értéket nem duplikál: a gépiesen olvasott globok **kizárólag itt** élnek (RP1: egy fogalom, egy hely). Ha egy kategóriának nincs tesztfájlja, a `Glob` cellába `—` kerül; a kategória akkor is a szótár része marad._
 
 ## Naming konvenciók
 
@@ -285,7 +297,7 @@ _A projekt szintű `.env` fájl helye és a kötelező változók listája._
 _(Hagyd ki ezt a szekciót, ha a projekt nem használ SonarQube-ot.)_
 
 - **Sonar szerver indítása (Podman):** `podman run -d --name sonarqube -p 9000:9000 docker.io/library/sonarqube:community`
-- **Scanner futtatás:**
+- **Scanner futtatás:** a parancs a `## Statikus és biztonsági ellenőrzések` lista `sonar` sorába kerül, szó szerint — például:
   - TypeScript/JavaScript: `podman run --rm --network=host -v ".:/usr/src" docker.io/sonarsource/sonar-scanner-cli -Dsonar.projectKey=<project-key> -Dsonar.host.url=http://localhost:9000 -Dsonar.token=<token>`
   - Java (Maven): `mvn sonar:sonar -Dsonar.host.url=http://localhost:9000 -Dsonar.token=<token>`
   - _(további nyelvek: scanner parancsot a projekt struktúrájához igazítva tölts ki)_
@@ -294,6 +306,16 @@ _(Hagyd ki ezt a szekciót, ha a projekt nem használ SonarQube-ot.)_
 - **Token env-változó:** `SONAR_TOKEN` _(a tokent SOHA ne írd ide — csak a változó nevét; a `sonar-gate.py` a `SONAR_HOST_URL` / `SONAR_PROJECT_KEY` / `SONAR_TOKEN` env-változókat is elfogadja)_
 - **Quality Gate elvárás:** PASSED — a `07-validate` fázisban blokkol, amíg nem teljesül. A kaput a `sonar-gate.py` értékeli az API-ból (QG státusz + bukott feltételek + BLOCKER/CRITICAL/MAJOR findingek), nem a riport LLM-es elolvasásával
 - **Sonar riport helye:** a validálási kör mappája — `specs/cycle-NN-<cycle-name>/test-report/validate/round-NN/sonar-report.md` (+ `.html`); automatikusan generálódik a validálás során, körönként külön (TR5)
+
+## Statikus és biztonsági ellenőrzések
+
+_A validálás statikus lépése ebből a listából futtat — a fejlesztő gépén és a PR körében is ugyanebből; a pipeline csak a környezetet adja (futtatókép, hálózat, titkok env varban), a parancsot nem. Soronként egy ellenőrzés, a parancs **szó szerint**. A `Bukás` oszlop: `kilépő kód ≠ 0`, vagy a Sonar-elemzés sorában a `sonar-gate.py` küszöbei — ez a sor csak elindítja az elemzést, az ítéletet a `sonar-gate.py` adja. A parancsban a `{round}` helyőrző a validálási kör mappája (oda írhat riportot). Ha a projektnek nincs ilyen ellenőrzése, a tábla maradjon üresen — ez kimondott válasz._
+
+| Ellenőrzés | Parancs | Bukás |
+|---|---|---|
+| sonar | `<a Sonar-scanner parancsa, a fenti Sonar-szekció szerint>` | `sonar-gate.py` küszöbei |
+| lint | `<a lint parancsa>` | kilépő kód ≠ 0 |
+| függőségek | `<a függőség-szkenner parancsa, pl. npm audit --audit-level=high>` | kilépő kód ≠ 0 |
 
 ## Kockázatok és ismert korlátok
 
@@ -308,6 +330,9 @@ _Projekt szintű technikai korlátok, elfogadott POC határok._
 <!-- ANCHOR:flow-kerdes -->
 *„Milyen jellegű feladatok lesznek túlnyomórészt ebben a projektben? (a) Termékfejlesztés / új funkciók, több komponenst érintő, összetett logika → **teljes alespec flow** (02–09); (b) Konfiguráció, scriptelés, üzemeltetés, kisebb javítások → **egyszerűsített flow** (`/as-quick-flow`). Ez lesz az alapértelmezett munkamód; feladatonként felülbírálható."*
 
+<!-- ANCHOR:statikus-ellenorzes-kerdes -->
+*„Milyen statikus és biztonsági ellenőrzések fussanak minden validálásban (a fejlesztő gépén és a PR körében is ugyanezek)? Például a Sonar-elemzés, lint, típus-ellenőrzés, függőség- és titok-szkenner — mindegyikhez a **szó szerinti parancsot** kérem, és hogy mi számít bukásnak. Ha egy sincs, mondd ki: akkor a lista üresen marad."*
+
 <!-- ANCHOR:teszt-stack-kerdes -->
 *„A javasolt teszt stack: <default>. Megfelelő, vagy mást szeretnél?"*
 
@@ -318,22 +343,25 @@ _Projekt szintű technikai korlátok, elfogadott POC határok._
 *„Milyen teszt-kategóriákra bomlik a projekt tesztkészlete (pl. `unit`, `rest-e2e`, `ui`, `coverage`), melyik kategóriát milyen **szó szerinti paranccsal** futtatom le a teljes projektre, és hol vannak a kategória tesztfájljai (glob)? Ezt a cikluson kívüli futtatás (`/as-run-tests`) és a teszt-leltár felderítése használja — a ciklus-szintű futtatást továbbra is a `plan.md` táblája adja."*
 
 <!-- ANCHOR:KT7-gitignore-felajanlas -->
-> *„A `test-runs/` mappa most nincs kizárva a verziókezelésből. Ide a `/as-run-tests` cikluson kívüli teszt-futtatásai írnak: gépfüggő, bármikor újragenerálható eredmények, amelyek a keret bizonyíték-logikájában amúgy sem számítanak (D8). Javaslom felvenni a `.gitignore`-ba a `test-runs/` bejegyzést. Felvegyem?"*
+> *„A `test-runs/` mappa most nincs kizárva a verziókezelésből. Ide a `/as-run-tests` cikluson kívüli teszt-futtatásai írnak: gépfüggő, bármikor újragenerálható eredmények, amelyek a keret bizonyíték-logikájában amúgy sem számítanak. Javaslom felvenni a `.gitignore`-ba a `test-runs/` bejegyzést. Felvegyem?"*
 
 <!-- ANCHOR:BD9-api-guideline-kerdes -->
 *„Van követendő API design guideline / API-szabályzat (REST konvenciók, verziózás, hibaformátum, elnevezés)? Ha igen, hol a dokumentuma?"*
 
 <!-- ANCHOR:RM8-review-merge-kerdes -->
-*„Hogyan zárul a ciklus ebben a projektben? (a) **Van-e PR feladás**, vagy a ciklus ága közvetlenül, a te gépeden kerül vissza a fő branch-re? (b) A review és a merge a **te gépeden** fut (izolált SDD), vagy a PR triggereli a CI/CD-t, és ott, **emberi beavatkozás nélkül** megy (központosított SDD)? Ez dönti el, hogy a ciklus végén egyetlen skill fut (`/as-review-and-merge`), vagy három (`/as-create-pr` → `/as-review` → `/as-merge`)."*
+*„Hogyan zárul a ciklus ebben a projektben? (a) **Van-e PR feladás**, vagy a ciklus ága közvetlenül, a te gépeden kerül vissza a fő branch-re? (b) A review és a merge a **te gépeden** fut (izolált SDD), vagy a PR triggereli a CI/CD-t, és ott, **emberi beavatkozás nélkül** megy (központosított SDD)? Ez dönti el, hogy a ciklus végén egyetlen skill fut (`/as-merge-deploy-test`), vagy kettő (`/as-create-pr` → `/as-merge`)."*
 
-<!-- ANCHOR:VP2-post-merge-kerdes -->
-*„Legyen-e **merge utáni teszt-kör** (`VP2`)? Ez a ciklus ágán fut, miután behoztuk a friss fő branch-et, és **a beolvasztás előtt** bizonyítja, hogy a kód a masterrel egyesítve is a spec szerint működik (tesztek + Sonar). Ha igen: **kihagyható-e**, amikor a fő branch nem ment előre a ciklus ága óta?"*
+<!-- ANCHOR:PR-validalas-kihagyas-kerdes -->
+*„A PR körében a validálás a friss fő branch-csel egyesített kódon újra lefut (ugyanaz, mint a te gépeden). **Kihagyható-e**, ha a helyi validálás zöld teljes köre ugyanerre a kódra szól — a fő branch azóta nem ment előre, és kódváltozás sem történt?"*
+
+<!-- ANCHOR:deploy-kerdes -->
+*„Van-e a projektnek **teszt-környezete**, ahová a ciklus a beolvasztás előtt települhet, és ahol a dev-teszt lefuthat? Ha igen, kérem: a környezet nevét és elérését, a build és deploy parancsot **szó szerint** (a `{version}` helyőrzővel), a csomag-címkét, a health-check parancsot, a rollout-időkorlátot és — **kötelezően** — a **visszaállító parancsot**, amely az előző verzióra állítja a környezetet. Ha nincs ilyen, mondd ki: akkor a ciklus a verzió-léptetés után beolvad, dev-teszt nélkül."*
 
 <!-- ANCHOR:VS1-verzio-kerdes -->
 *„Milyen verzión áll most a termék? **Új projektnél `0.0.0`** — még semmi nincs leszállítva, az első ciklus merge-e `0.1.0`-t ad. Ha a keret egy **élő termékre** kerül, a mostani verziót add meg (pl. a `pom.xml`-ből: `2.3.1`) — különben az első merge visszaléptetné a natív verziót. És van-e **natív verzió-fájl** (`pom.xml`, `package.json`, `.csproj`, `gradle.properties`), amit a `VERSION`-nel együtt kell léptetni? Ha igen, milyen paranccsal (a `{version}` helyőrző az új verzió)?"*
 
 <!-- ANCHOR:CS6-ertesites-kerdes -->
-*„Ha a merge utáni teszt-kör bukik, **hogyan értesüljön róla a fejlesztő**? (`slack` / `teams` / szabad `command` / `none`.) A titok soha nem kerül a `conventions.md`-be — csak a környezeti változó NEVE. A `none` legitim válasz egyszemélyes projektben, de **kimondott** válasz legyen, ne hallgatás. És bukásnál mi történjen: `notify` (ember javít) vagy `auto-fix-loop` (a CI önjavító hurka indul)?"*
+*„Ha a PR köre megáll, vagy javítás után zöldre zár, **hogyan értesüljön róla a fejlesztő**? (`slack` / `teams` / szabad `command` / `none`.) A titok soha nem kerül a `conventions.md`-be — csak a környezeti változó NEVE. A `none` legitim válasz egyszemélyes projektben, de **kimondott** válasz legyen, ne hallgatás."*
 
 <!-- ANCHOR:zaro-uzenet -->
    *"A projekt konvenciók rögzítve. A következő fázis indítása előtt mindenképpen futtass egy `/clear` parancsot a kontextus kiürítéséhez, majd megkezdhető a ciklusok kezelése: `/as-add-cycles`."*

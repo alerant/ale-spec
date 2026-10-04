@@ -26,7 +26,7 @@ param(
     # felülírás visszafordíthatatlan kárt okozhat egy scriptelt telepítésben.
     [switch]$Force,
 
-    # A ciklusvég üzemmódja (L15-D9). `centralized` esetén jön létre a `.ci/`
+    # A ciklusvég üzemmódja. `centralized` esetén jön létre a `.ci/`
     # mappa a projekt gyökerében; `isolated` esetén nem.
     [ValidateSet("isolated", "centralized")]
     [string]$SddMode = "",
@@ -121,7 +121,7 @@ $PYTHON_CMD = ""
 $PROMPT_LANG_CHOICE = ""
 $PROJECT_LANG_CHOICE = ""
 
-# ── A ciklusvég üzemmódja és a CI-ágens (L15-D9) ────────────────────────────
+# ── A ciklusvég üzemmódja és a CI-ágens ────────────────────────────
 # Ugyanaz a logika, mint a nyelveknél: BUILD-TIME dől el és bedrótozódik. Azért
 # nem futásidejű `conventions.md`-mező, mert egy átformázott markdown-szekció
 # NÉMÁN üres értéket adott volna vissza — a CI legdrágább pontján.
@@ -437,7 +437,7 @@ function Ask-Languages {
     }
 }
 
-# ── 2/c. lépés: A ciklusvég üzemmódja és a CI-ágens (L15-D9) ────────────────
+# ── 2/c. lépés: A ciklusvég üzemmódja és a CI-ágens ────────────────
 # Két kérdés, a másodikat csak a központosított válasz nyitja meg. Izolált
 # válasznál a `.ci/` mappa NEM jön létre — a hiánya is információ: a
 # `00-init-project` kereszt-ellenőrzése ezt veti össze az `SDD mode` mezővel.
@@ -911,7 +911,7 @@ function Show-Summary {
     Write-Host "  ${YELLOW}⚠${RESET}  ${GRAY}Mindkét nyelv ${BOLD}bedrótozódott${RESET}${GRAY} a telepített promptokba."
     Write-Host "     A projektben nincs nyelvi beállítás, ezért a váltás csak ${BOLD}újratelepítéssel${RESET}${GRAY} lehetséges.${RESET}"
 
-    # ── A ciklusvég üzemmódja (L15-D9) ──
+    # ── A ciklusvég üzemmódja ──
     # Ugyanaz a logika, mint a nyelveknél: a projektbe nem kerül `CI agent` mező,
     # tehát a felhasználó utólag sehol nem tudja megnézni, mit választott.
     if ($script:SDD_MODE_CHOICE -eq "centralized") {
@@ -1060,12 +1060,12 @@ function Initialize-FromParams {
     if ($script:NON_INTERACTIVE) {
         if ([string]::IsNullOrWhiteSpace($script:PROMPT_LANG_CHOICE))  { $script:PROMPT_LANG_CHOICE = "en" }
         if ([string]::IsNullOrWhiteSpace($script:PROJECT_LANG_CHOICE)) { $script:PROJECT_LANG_CHOICE = "hu" }
-        # A biztonságos irány az alapértelmezés (7/i): a hallgatás IZOLÁLT utat
+        # A biztonságos irány az alapértelmezés: a hallgatás IZOLÁLT utat
         # jelent, tehát a `.ci/` nem jön létre magától.
         if ([string]::IsNullOrWhiteSpace($script:SDD_MODE_CHOICE))     { $script:SDD_MODE_CHOICE = "isolated" }
     }
 
-    # A hibát ITT kapjuk el, nem éles PR-en (L15-D9).
+    # A hibát ITT kapjuk el, nem éles PR-en.
     if ($script:SDD_MODE_CHOICE -eq "centralized" -and
         [string]::IsNullOrWhiteSpace($script:CI_AGENT_CHOICE) -and $script:NON_INTERACTIVE) {
         Write-Error "A -SddMode centralized mellett a -CiAgent kotelezo (claude-code | cursor | copilot | command)."

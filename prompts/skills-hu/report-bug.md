@@ -1,9 +1,9 @@
 ---
 name: as-report-bug
-description: "alespec - segédparancs. Egy soron kívül érkező HIBA rögzítése és irányítása, bármikor (L16-D10). Összegyűjti a hibaanyagot (várt és tapasztalt viselkedés, repró-lépések, érintett kiadás, reprodukáló teszt), a hiányzó adatokra egyesével rákérdez, és a futó ciklus fázisa alapján ajánl: a javítás a futó ciklus része legyen ('bugfix-XX/' almappa), vagy külön hibajavító ciklus ('cycle-NN_bugfix-for-MM_<slug>'), amihez a futó ciklust felfüggeszti. Kódot nem ír, fázist nem futtat, státuszt nem vált."
+description: "alespec - segédparancs. Egy soron kívül érkező HIBA rögzítése és irányítása, bármikor. Összegyűjti a hibaanyagot (várt és tapasztalt viselkedés, repró-lépések, érintett kiadás, reprodukáló teszt), a hiányzó adatokra egyesével rákérdez, és a futó ciklus fázisa alapján ajánl: a javítás a futó ciklus része legyen ('bugfix-XX/' almappa), vagy külön hibajavító ciklus ('cycle-NN_bugfix-for-MM_<slug>'), amihez a futó ciklust felfüggeszti. Kódot nem ír, fázist nem futtat, státuszt nem vált."
 output:
   - "specs/cycle-NN-<name>/bugfix-XX/bug-report.md — a hibajegy (Ág 1: a futó ciklus része)"
-  - "specs/cycle-NN-<name>/suspended.md — a felfüggesztés jelölője (Ág 2, L16-D31)"
+  - "specs/cycle-NN-<name>/suspended.md — a felfüggesztés jelölője (Ág 2)"
   - "specs/cycle-KK_bugfix-for-MM_<slug>/bugfix-01/bug-report.md + új ág + roadmap-bejegyzés (Ág 2)"
 next: as-synchronize-cycle
 scripts:
@@ -12,7 +12,7 @@ scripts:
 # Report bug — egy soron kívül érkező hiba rögzítése és irányítása
 <!-- INCLUDE:lang/output-language.md#output-language -->
 
-Ez **nem fázis**, hanem segédparancs (L16-D10), az `as-brainstorm` mintájára: bármikor hívható, **kódot nem ír, fázist nem futtat, és egyetlen artefaktum státuszát sem váltja**. Két dolga van: **gyűjt** — a hibaanyag ma a beszélgetésben él, és a `/clear` megeszi (13. elv) —, és **irányít** — ajánl, a döntés a felhasználóé.
+Ez **nem fázis**, hanem segédparancs, az `as-brainstorm` mintájára: bármikor hívható, **kódot nem ír, fázist nem futtat, és egyetlen artefaktum státuszát sem váltja**. Két dolga van: **gyűjt** — a hibaanyag ma a beszélgetésben él, és a `/clear` megeszi (13. elv) —, és **irányít** — ajánl, a döntés a felhasználóé.
 
 > **Kontextus-ellenőrzés: itt NINCS.** Egy hiba bármikor jöhet, egy hosszú munkamenet közepén is — ne kérj `/clear`-t.
 
@@ -31,11 +31,13 @@ Ez **nem fázis**, hanem segédparancs (L16-D10), az `as-brainstorm` mintájára
 
 <!-- INCLUDE:shared/path-format.md -->
 
+> **Ebben a skillben a fenti kapu csak ott ellenőrzés, ahol van tervezési dokumentum:** futtasd a ciklus mappáján, ha az már tartalmaz `spec.md` / `spec-plan.md` / `plan.md` / `tasks.md` fájlt; egy frissen létrehozott hibajavító ciklus mappájában egy sincs, és ott a kapu `exit 2`-vel megáll („nincs tervezési dokumentum”) — ez **nem** hiba. A `bug-report.md` útvonalaira ugyanez a szabály érvényes.
+
 ---
 
 ## 1. A bemenet és a futó ciklus
 
-A bemenet szabad szöveg, Jira-jegy, log-részlet, képernyőkép — plusz opcionálisan az érintett kiadás (`found-in: 0.30.0`). **A mező neve `found-in`, nem `from`:** roll-forward mellett (L16-D8) a javítás nem a régi kiadásból megy ki, hanem a `main`-be kerül — a kiadás az **eredet**, nem az ág-alap.
+A bemenet szabad szöveg, Jira-jegy, log-részlet, képernyőkép — plusz opcionálisan az érintett kiadás (`found-in: 0.30.0`). **A mező neve `found-in`, nem `from`:** roll-forward mellett a javítás nem a régi kiadásból megy ki, hanem a `main`-be kerül — a kiadás az **eredet**, nem az ág-alap.
 
 **A futó ciklus:** a mostani ág ciklusa (`git branch --show-current` → `cycle-NN…`); ha nem egyértelmű, kérdezd meg. A fázisát a bizonyítékból olvasd, ne találgasd:
 
@@ -61,12 +63,13 @@ A logokat és a képernyőképeket fájlként a hibajegy mappájába tedd, és r
 
 ---
 
-## 3. Irányítás (L16-D10) — ajánlasz, a felhasználó dönt
+## 3. Irányítás — ajánlasz, a felhasználó dönt
 
 | A futó ciklus hol tart | Az AJÁNLÁS |
 |---|---|
 | a tervezésben (`02` / `03a` / `03b` / `04`) | **Ág 1** — a javítás legyen a futó ciklus része: a spec és a plan rendesen betervezi |
-| a tervezésen túl (`05`–`09`) | **Ág 2** — külön hibajavító ciklus, ami a futó ciklus **előtt** landol a fő branch-en |
+| egy quick-flow ciklus az első két fázisában (`spec-plan.md`, `tasks.md`) | **Ág 1** — a hibajegy a quick-flow ciklus mappájának `bugfix-01/` mappájába kerül; a `/as-quick-flow` bemenetként olvassa |
+| a tervezésen túl (`05`–`08` — quick-flow ciklusban: az implementáció és a validálás — és a ciklusvég: PR nélkül `09`, PR-rel `09a`–`09b`) | **Ág 2** — külön hibajavító ciklus, ami a futó ciklus **előtt** landol a fő branch-en |
 
 <!-- INCLUDE:lang/report-bug.md#iranyitas-kerdes -->
 
@@ -88,15 +91,15 @@ A felhasználó **bármelyiket választhatja**. Ág 2-nél kérdezd meg azt is, 
    git add specs/cycle-NN-<cycle-name>/bugfix-XX/
    git commit -m "cycle-NN: report-bug XX"
    ```
-4. **Ki dolgozza be:** a tervezésben a soron következő fázis **bemenetként** olvassa (a `02` és a `03a`), és a bedolgozáskor a státuszt `<status:bugfix_incorporated> (cycle-NN, <fázis>)`-ra írja. Ha a ciklus már a tervezésen túl van (a felhasználó felülbírálta az ajánlást), a ciklust a hibajegyet olvasó fázistól **újra kell járni** — ezt az `as-synchronize-cycle` B ága vezeti.
+4. **Ki dolgozza be:** a hibajegyet a `02` olvassa **bemenetként** (ha csak a megvalósítást érinti, a `03a`), és a bedolgozáskor a státuszt `<status:bugfix_incorporated> (cycle-NN, <fázis>)`-ra írja. Ha az olvasó fázis a dokumentumát még nem zárta le, ez a normál menetben történik. Ha már lezárta — vagy a ciklus a tervezésen is túl van (a felhasználó felülbírálta az ajánlást) —, a ciklust a hibajegyet olvasó fázistól **újra kell járni**: a kész dokumentumú fázis a hibajegy miatt újranyitja a sajátját. A sorrendet az `as-synchronize-cycle` B ága mondja meg.
 
 <!-- INCLUDE:lang/report-bug.md#zaro-uzenet-futo -->
 
 ---
 
-## 5. Ág 2 — külön hibajavító ciklus (L16-D11, L16-D16, L16-D31)
+## 5. Ág 2 — külön hibajavító ciklus
 
-**A futó ciklus nem párhuzamosan fut tovább, hanem FELFÜGGESZTŐDIK** (L16-D16): egyszerre továbbra is egy ciklus dolgozik, ezért a `PW1` nem sérül. A felfüggesztés akkor szabályos, ha minden commitolva van, és visszatéréskor lefut az `as-synchronize-cycle` — ezt a jelölő kényszeríti ki.
+**A futó ciklus nem párhuzamosan fut tovább, hanem FELFÜGGESZTŐDIK**: egyszerre továbbra is egy ciklus dolgozik, ezért a `PW1` nem sérül. A felfüggesztés akkor szabályos, ha minden commitolva van, és visszatéréskor lefut az `as-synchronize-cycle` — ezt a jelölő kényszeríti ki.
 
 1. **Minden commitolva a futó ciklus ágára (`PE1`).** `git status --short` — commitolatlan munkánál kérdezd meg, commitolhatod-e (`cycle-NN: <fázis-tag> — felfüggesztés előtt`). Commitolatlan munkával **ne válts ágat**.
 2. **A felfüggesztés jelölője** — a futó ciklus mappájába, commitolva:
@@ -112,12 +115,12 @@ A felhasználó **bármelyiket választhatja**. Ág 2-nél kérdezd meg azt is, 
 
    Amíg a `suspended.md` a mappában áll, a fázis-skillek **megállnak** (a `context-check` közös szabálya), és a `cycle-status` „felfüggesztve”-t mutat.
 3. **A friss fő branch:** `git switch main` + `git pull --ff-only` (remote nélkül a `pull` kimarad; a `main` helyére a `conventions.md` `<field:f_main_branch>` mezője kerül).
-4. **A név** — friss ciklusszám a `01-add-cycles` **BQ2** formulájával (`KK`), és a leíró tag, ami az **érintett** ciklusra (`MM`) mutat (L16-D11):
+4. **A név** — friss ciklusszám a `01-add-cycles` **BQ2** formulájával (`KK`), és a leíró tag, ami az **érintett** ciklusra (`MM`) mutat:
    - teljes flow: `cycle-KK_bugfix-for-MM_<slug>`;
-   - quick-flow: `cycle-KK_quick-flow_bugfix-for-MM_<slug>` — **előbb a flow-tag, utána a bugfix-tag** (L16-D28).
+   - quick-flow: `cycle-KK_quick-flow_bugfix-for-MM_<slug>` — **előbb a flow-tag, utána a bugfix-tag**.
 
    Az ág a `conventions.md` `<field:f_branch_naming>` szerint (alapból `feature/` + a név). A `bugfix-for-MM` tagből lesz a merge-kor a `PATCH`-lépés (`version-bump.py`), és a „logikailag megelőzi” információt nem a szám hordozza, hanem az, hogy **előbb landol** a fő branch-en.
-5. **Az új ciklus:** `git switch -c feature/<név>`, a mappa `specs/<név>/`, benne a `bugfix-01/bug-report.md` a fenti sablonból — a **Felfüggesztett ciklus** mezőben a futó ciklus, az ága és a fázis, ahol állt (ebből tudja a ciklusvég, hova kell visszaváltani).
+5. **Az új ciklus:** `git switch -c <a 4. pont szerinti ágnév>`, a mappa `specs/<név>/`, benne a `bugfix-01/bug-report.md` a fenti sablonból — a **Felfüggesztett ciklus** mezőben a futó ciklus, az ága és a fázis, ahol állt (ebből tudja a ciklusvég, hova kell visszaváltani).
 6. **Roadmap-bejegyzés** (ha a `specs/roadmap.md` létezik) — teljes flow-nál a `01` ciklus-blokkja, quick-flow-nál a quick-flow roadmap-sora:
 
    ```md

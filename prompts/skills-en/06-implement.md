@@ -18,6 +18,8 @@ scripts:
   - "scripts/report-gate-check.py — the report-phase gate (TR6)"
 shared:
   - "shared/parallel-cycles.md"
+  - "shared/reopen-on-input.md"
+  - "shared/validation-failure-input.md"
 ---
 # 06 — Implementation
 <!-- INCLUDE:lang/output-language.md#output-language -->
@@ -35,14 +37,14 @@ This is **phase 6 (0–9)** of the process: 0-init · 1-cycles · 2-spec · 3-pl
 
 0. **Cycle identification:** if the user specified a cycle/file, use it; otherwise offer the most recent `specs/cycle-*` folder for confirmation — <!-- INCLUDE:lang/common.md#ciklus-beazonositas --> — and wait for the response before proceeding.
 
-1. Read the `tasks.md` status. **If the status is not `<status:ready_for_implement>`, do not start implementing.** Inform the user that the task list has not yet been finalized.
+1. Read the `tasks.md` status. **If the status is not `<status:ready_for_implement>`, do not start implementing.** Inform the user that the task list has not yet been finalized. (If the status is `<status:ready_for_validate>` or `<status:done>`, and an open input exists, you reopen it per the section *If your document is already done: reopening on an open input* below.)
 
 2. **Working tree check (VCS only):** run: `git status --short`. If there are uncommitted changes:
    - List the affected files.
    - State: <!-- INCLUDE:lang/06-implement.md#commit-javaslat -->
    - Ask: <!-- INCLUDE:lang/06-implement.md#commit-kerdes --> — If yes: commit the changes, then continue. If no: continue without committing. (Omitted in a no-VCS project.)
 
-3. **🔴 Parallel-cycle gate (PW1/PW2 — VCS only):** `06` is the first phase that writes to the **source tree**, so the implementation lane is **single-threaded**. Planning can happen in parallel across several cycles (separate worktrees), implementation cannot — the lane is occupied by **active** work: a suspended (`suspended.md`) cycle does not count (the refined `PW1`, L16-D16). Run:
+3. **🔴 Parallel-cycle gate (PW1/PW2 — VCS only):** `06` is the first phase that writes to the **source tree**, so the implementation lane is **single-threaded**. Planning can happen in parallel across several cycles (separate worktrees), implementation cannot — the lane is occupied by **active** work: a suspended (`suspended.md`) cycle does not count (the refined `PW1`). Run:
 
    ```bash
    git worktree list
@@ -56,10 +58,14 @@ This is **phase 6 (0–9)** of the process: 0-init · 1-cycles · 2-spec · 3-pl
 
    - **If there is another worktree on a `cycle-*` branch** → **STOP.** Another cycle is still open: either it must be carried through to `09`, or this cycle must wait its turn. Do not start implementing, and do not suggest a `--force` workaround.
    - **If we are in a linked worktree** (`git rev-parse --git-common-dir` is not `.git`) → **STOP.** `06`–`09` run in the **main** worktree (that is where `main` lives, which `09` needs). See the PW2/3 steps in the *Parallel cycles* block for how to move back.
-   - **If `main` has moved forward** since the cycle branch diverged (the `git log` output is not empty), **or** if the main branch SHA in the `analyze-report.md` **`<field:f_validated_base>`** field does not match the current one (`git rev-parse origin/main`) → **STOP.** The `analyze-report.md` `PASS` was produced on the **old** base. Re-run `05-analyze` (`/as-analyze input: @specs/cycle-NN-<cycle-name>`) — it will pull in the fresh main branch (BR1) and validate against it. Return here after `PASS`; do not rebase yourself.
+   - **If `main` has moved forward** since the cycle branch diverged (the `git log` output is not empty), **or** if the main branch SHA in the `analyze-report.md` **`<field:f_analyzed_state>`** field does not match the current one (`git rev-parse origin/main`) → **STOP.** The `analyze-report.md` `PASS` was produced on the **old** base. Re-run `05-analyze` (`/as-analyze input: @specs/cycle-NN-<cycle-name>`) — it will pull in the fresh main branch (BR1) and validate against it. Return here after `PASS`; do not rebase yourself.
    - **Otherwise** (single worktree, fresh base) → continue.
 
 <!-- INCLUDE:shared/parallel-cycles.md -->
+
+<!-- INCLUDE:shared/reopen-on-input.md -->
+
+<!-- INCLUDE:shared/validation-failure-input.md -->
 
 ---
 
@@ -71,7 +77,7 @@ Implement the tasks in `tasks.md` in order, one by one.
 
 **Resuming after an interrupted run:** implementation can be interrupted at any time — even in the middle of the first task, before anything was checked off. Always verify the actual state of the code, not just the markings.
 
-**Three sources can send us back here:** (a) a test/Sonar/DoD failure from the 07-validate FAIL branch (`## <sec:validation_fixes>` tasks at the end of `tasks.md`), (b) a code review finding from the same place (`## <sec:review_fixes>` tasks + `test-report/code-review.md`), or (c) a failure of the **post-merge verification** (`## <sec:post_merge_fixes>` tasks + the report in `test-report/post-merge/`). In all three cases, the new tasks at the end of `tasks.md` are the ones to perform; on the review branch, also read `test-report/code-review.md` (see the Context loading rules and item 2 of the Execution rules). Branch (c) is **not a new cycle** but the continuation of the still open cycle (`VP2` runs **before** the merge, L13-D14) — the same fix-mode machinery runs on it, and afterwards the merge branch of the cycle end continues, not `08`. The decision tree below applies the same way — start from the actual state of the code.
+**The validation can come back here in two ways:** (a) the self-healing loop of 07-validate through the fixer agents (`implement-fixer` / `review-fixer`) — this is the **Fix mode** below, from the worklist of the failed round (`test-report/<folder>/round-NN/validate-task.md`); no fix goes into `tasks.md` then, because it is the contract of the cycle. (b) If the validation waited for a human, a **validation failure description** (`test-report/*/failed-validation-NN.md`) may name `06` — this is an open input: following the *If your document is already done: reopening on an open input* section you reopen `tasks.md`, and you carry out the tasks of the description that fall to you (along the existing tasks; if the description asks for work that has no task, that is the business of `04`). The decision tree below applies the same way — start from the actual state of the code.
 
 Decision tree for resuming — **in this order**:
 
@@ -94,7 +100,7 @@ Decision tree for resuming — **in this order**:
 ## Context loading rules
 
 - Before starting implementation, read `tasks.md`, then the **Prerequisite documents** listed within it. These contain the function signatures, interfaces, and error-handling logic.
-- **Review feedback:** If `tasks.md` contains fix tasks originating from a review (the 07 review gate found `<status:must_fix>`), also read `specs/cycle-NN-<cycle-name>/test-report/code-review.md` to understand the context and expectations of the fixes.
+- **Validation feedback:** if you reopened `tasks.md` because of a validation failure description, read the description and the evidence it references (the review of the round, the `results.json` of the round — the `**Evidence:**` line of the description gives the round folder), to understand the context and the expectations of the fix.
 - For each task, read **only the source files named in that task** — and only the relevant parts of them. The task's logical context lives in the Prerequisite documents.
 - Do not read the spec.
 - **Source localization**: if the task names a component or function but the exact file/line is unknown — call the `researcher` subagent (`agents/researcher.md`, Mode B) for the search. The subagent returns the path and the relevant lines, not the entire file.
@@ -148,7 +154,7 @@ Decision tree for resuming — **in this order**:
 
 1. Take the next unfinished task (`- [ ]`).
 
-2. **Returning from code review (07):** If the cycle came back here because of `<status:must_fix>` findings from the 07 review gate, carry out the new tasks at the end of `tasks.md` based on the critical findings in `test-report/code-review.md`. After the fixes, re-running and committing the closing `[CHECK]` tasks is mandatory.
+2. **Returning from the validation (07):** the fixes of the loop of 07 run in Fix mode, from the worklist of the round, not here. If the cycle came back here because of a validation failure description, fix the error named in the description and in the evidence it references (for example in the review of the round, `test-report/<folder>/round-NN/code-review.md`). After the fixes, re-running and committing the affected `[CHECK]` tasks is mandatory.
 
 3. **Section-level prerequisite check:** In `tasks.md`, sections are organized into `##`-level blocks. (If a task does not fall under any `##` block — e.g. it sits at the top of the list without a section heading — treat it as a standalone task with no prerequisite, and continue with item 4.) If the selected task is the first unfinished task in its section (that `##` block) (i.e. within the section it is the first `- [ ]`): find the section heading in `tasks.md`, and check whether a `> **Machine prerequisite:**` block sits directly below it. If there is one: read the conditions and decide whether they are met. If they are not met: stop, and tell the user exactly what needs to be set up: *"To begin the [section name] section, the following conditions must be met: [conditions]. Are these met?"* — wait for the response before starting a single task from that section.
 
@@ -255,7 +261,7 @@ A deletion, a rename or a signature change inevitably ripples out to files the t
 - **Time** — a concrete string (`YYYY-MM-DD HH:MM`). Shell substitution is platform-dependent: bash/zsh → `$(date '+%Y-%m-%d %H:%M')`, PowerShell → `(Get-Date -Format 'yyyy-MM-dd HH:mm')`. If you cannot determine it, `—` is acceptable too; the other columns are what matters.
 - **Task** — **exactly one** task identifier (`T001`, `T030a`, `TREG1`, `TLAST1`). A range (`T030a-T037`), a list (`T031, T032`) and "several tasks in one row" are **forbidden** (CK1): that way the log is a summary rather than evidence, and `07`'s gate cannot decide per task what was actually run.
 - **Attempt** — which attempt out of the 3-attempt rule (item 8): `1/3`, `2/3`, `3/3`. This is what makes it visible in hindsight that a group was hard to get through.
-- **<field:f_mode>** — `normal` \| `validate-loop` (07's self-healing loop — both test fixes and review fixes). `[CHECK]` runs executed in fix mode are **logged the same way**, with the appropriate marker — so the fix rounds leave a trace too.
+- **<field:f_mode>** — `normal` \| `validate-loop` (07's self-healing loop — both test fixes and review fixes). The verifications run in fix mode are logged **with the same template**, into the `check-log.md` of the folder of the failed round, with the `validate-loop` marking — so the fix rounds leave a trace too, and the own log of `06` stays clean.
 - **Command** — the command that was actually issued, **verbatim**, not the idealized version from the task text.
 - **Result** — `✓`/`✗` + the runner's counts (`X passed / Y failed / Z skipped`), and on failure, the name(s) of the failed test(s) with a short error message. **For `[RED]` tasks the `✗` is not a failure but the mandatory evidence (RED1)** — per item 8/b, it is precisely this row that makes the `[RED]` task closable. **If the command is not a test** (build, lint, typecheck), put one line of the essential output in place of the count (e.g. `0 errors`).
 
@@ -309,7 +315,7 @@ python3 <platform-scripts-mappa>/run-tests.py \
 
 > **This is not a new stopping point (IM1).** The run is part of closing the phase, in the same turn — unlike the `[CHECK]`s it does **not** run per task.
 
-> 🔴 **The `--round-dir` may NEVER point under the `test-runs/` tree (D8).** That is the place of the out-of-cycle, convenience run of `/as-run-tests`, and the result produced there is **not cycle evidence**: `dod-check.py` and `report-gate-check.py` reject a path under `test-runs/` with `exit 2`. The evidence of the phase goes into the `test-report/<phase>/` folder of the cycle — where `07` looks for it.
+> 🔴 **The `--round-dir` may NEVER point under the `test-runs/` tree.** That is the place of the out-of-cycle, convenience run of `/as-run-tests`, and the result produced there is **not cycle evidence**: `dod-check.py` and `report-gate-check.py` reject a path under `test-runs/` with `exit 2`. The evidence of the phase goes into the `test-report/<phase>/` folder of the cycle — where `07` looks for it.
 
 ## Test-substance gate (TB1) — before closing the phase
 
@@ -322,7 +328,7 @@ python3 <platform-scripts-mappa>/test-substance-check.py specs/cycle-NN-<cycle-n
 - **`exit 0`** → the *Report phase* and the status change can proceed;
 - **`exit 1`** → **the phase cannot be closed.** The test functions listed must **be written**: this is not "the test will be written in 07" — the test is the **product** of the `[RED]` task, and with an empty shell the task is not done (RED1). After fixing it, re-run the task's `[CHECK]` (verbatim, with the selector — CK1), log it, and only then close.
 
-> **Why this is a machine gate and not a checklist line:** an empty shell is green immediately, so the `[CHECK]` counter, the `DoD` evidence and the validation `PASS` are **all satisfiable** without anything having been checked. The implementer has an interest in the checkbox (`7/j`) — which is why this is not left to their judgment.
+> **Why this is a machine gate and not a checklist line:** an empty shell is green immediately, so the `[CHECK]` counter, the `DoD` evidence and the validation `PASS` are **all satisfiable** without anything having been checked. The implementer has an interest in the checkbox — which is why this is not left to their judgment.
 
 ## Report phase (TR6) — `test-report/implement/`
 
@@ -360,7 +366,7 @@ python3 <platform-scripts-mappa>/report-gate-check.py \
   ```
   **Check before the status change:** the *Test-substance gate (TB1)* section has run (`exit 0`) and the *Report phase (TR6)* section has run (the `--phases` query, and if `implement` is a report phase, the gate with `exit 0`); `check-log.md` exists, and every group-closing `[CHECK]` has at least one line for it in the log. If a group is `[x]` but the log has no entry for it, the evidence is missing — add the missing log line based on the actual run (not from memory: if you do not know, re-run the `[CHECK]`).
 
-If the status is `<status:ready_for_validate>`, stop. Inform the user of the next step and the phase's launch command, for example:
+If the status is `<status:ready_for_validate>`, stop. _(On a later rerun, with an open input, the section *If your document is already done: reopening on an open input* applies.)_ Inform the user of the next step and the phase's launch command, for example:
 <!-- INCLUDE:lang/06-implement.md#zaro-uzenet -->
 > **Place the direct, clickable link to `tasks.md` and `check-log.md` at the end of the response** — this is the phase's single stop signal (IM1).
 

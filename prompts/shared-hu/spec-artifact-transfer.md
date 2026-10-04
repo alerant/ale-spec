@@ -17,6 +17,8 @@
 | cache-kulcs séma / DB DDL / migrációs script | szó szerint, teljes kulcs- és mező-listával |
 | konfigurációs minta (`.env`, compose-részlet, YAML) | szó szerint, minden kulccsal |
 
+**A teszt-forgatókönyvek átvitele a `03b` teszt-terv fázisé:** a kód-terv (`03a`) a tábla többi sorát alkalmazza, a teszt-forgatókönyvet nem viszi át.
+
 **Amit szabad — és kell:**
 - a **szimbolikus koordinátákat konkrét értékre** cserélni (`{PUBLIC_BASE_URL}` → tényleges URL) — ez a `Hivatkozás-feloldás` szabálya, tehát **bővítés**;
 - **hozzátenni**, ami a plan szintje: teszteset-azonosító (`TC-XX-01`), teszt-szint, futtatási parancs, fixture, környezet-felkészítés;
@@ -25,7 +27,7 @@
 
 **Amit tilos:**
 - ❌ lépéseket **összevonni** vagy „a folyamat végigfut" típusú összefoglalóra cserélni;
-- ❌ payloadot **mezőnév-felsorolásra**, táblát **prózára** cserélni;
+- ❌ payloadot **mezőnév-felsorolásra**, táblát **szabad szövegre** cserélni;
 - ❌ **hivatkozni** rá: *„lásd a `spec.md` Teszt specifikáció szekcióját"*, *„a spec részletesen leírja"*, *„a többi eset hasonlóan"*, *„…stb."*;
 - ❌ **példát elhagyni** azzal, hogy „a séma önmagában elég".
 

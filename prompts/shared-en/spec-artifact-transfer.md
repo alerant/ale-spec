@@ -17,6 +17,8 @@
 | a cache key schema / DB DDL / a migration script | verbatim, with the complete key and field list |
 | a configuration template (`.env`, a compose fragment, YAML) | verbatim, with every key |
 
+**Carrying over the test scenarios is the business of the `03b` test plan phase:** the code plan (`03a`) applies the other rows of the table, it does not carry over a test scenario.
+
 **What you may — and have to — do:**
 - replace the **symbolic coordinates with concrete values** (`{PUBLIC_BASE_URL}` → the actual URL) — this is the rule of `Reference resolution`, therefore an **extension**;
 - **add** what is the level of the plan: a test case identifier (`TC-XX-01`), the test level, the run command, the fixture, the environment preparation;
@@ -25,7 +27,7 @@
 
 **What is forbidden:**
 - ❌ **merging** steps or replacing them with a summary of the "the process runs through" kind;
-- ❌ replacing a payload with a **list of field names**, a table with **prose**;
+- ❌ replacing a payload with a **list of field names**, a table with **free text**;
 - ❌ **referencing** it: *"see the Test specification section of `spec.md`"*, *"the spec describes it in detail"*, *"the other cases are similar"*, *"…etc."*;
 - ❌ **leaving out an example** on the grounds that "the schema is enough on its own".
 

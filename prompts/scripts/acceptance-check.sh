@@ -77,7 +77,8 @@ for pl in "hu hu" "en hu" "hu en" "en en"; do
 done
 say $f "20 futás (4 nyelvkombináció × 5 platform) exit=0"
 [ -z "$(grep -rl '<!-- INCLUDE:' "${WORK}/inst" 2>/dev/null)" ]; say $? "nincs feloldatlan INCLUDE marker"
-[ -z "$(grep -rl '<sec:\|<field:\|<status:' "${WORK}/inst" 2>/dev/null)" ]; say $? "nincs feloldatlan nyelvi token"
+# a telepített scriptek docstringjei szándékosan idézhetnek `<sec:…>` alakot — csak a skillek/ágensek számítanak
+[ -z "$(grep -rl --exclude-dir=scripts '<sec:\|<field:\|<status:' "${WORK}/inst" 2>/dev/null)" ]; say $? "nincs feloldatlan nyelvi token"
 total="$(find "${WORK}/inst" -name SKILL.md | wc -l)"
 withdesc="$(grep -l '^description:' $(find "${WORK}/inst" -name SKILL.md) 2>/dev/null | wc -l)"
 [ "${withdesc}" -eq "${total}" ]; say $? "minden telepített SKILL.md-ben van description (${withdesc}/${total})"
@@ -112,7 +113,8 @@ python3 prompts/scripts/sync-gemini-agents.py --check >/dev/null 2>&1
 say $? "sync-gemini-agents.py --check → exit 0 (minden prompt-nyelvre)"
 
 echo "── 16.5 nyelvi tisztaság az en fákon"
-[ -z "$(grep -rn '[áéíóöőúüűÁÉÍÓÖŐÚÜŰ]' prompts/skills-en prompts/agents-en prompts/shared-en prompts/lang/en 2>/dev/null)" ]
+# KIVÉTEL: a scriptek kimenetének magyar literáljai, amelyeket a skillek idéznek (a script a projekt nyelvén ír, nem a prompt nyelvén)
+[ -z "$(grep -rn '[áéíóöőúüűÁÉÍÓÖŐÚÜŰ]' prompts/skills-en prompts/agents-en prompts/shared-en prompts/lang/en 2>/dev/null | grep -v 'célfázis\|nehéz\|MEGJEGYZÉS\|előző:\|Szeletek\|Leltár')" ]
 say $? "0 magyar ékezet a négy en fán"
 
 echo ""

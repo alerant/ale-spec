@@ -18,7 +18,7 @@ tree lives under [`docs/hu/`](../hu/README.md) with the same file names.
 | [Simplified (lightweight) flow](lightweight-flow.md) | The three-phase route: flowchart, loop breakers, optional agents, starter prompt. |
 | [Skills, agents and the frontmatter schema](skills-and-agents.md) | The skill index, the agent index, and the frontmatter every prompt file carries. |
 | [conventions.md — Project conventions](conventions.md) | The project conventions file, the branching strategy, worktrees, and the phase-closing commit. |
-| [The artifact files of a cycle](cycle-artifacts.md) | What a cycle leaves behind, the handover between phases, question handling, and the `Done` status lifecycle. |
+| [The artifact files of a cycle](cycle-artifacts.md) | What a cycle leaves behind, the handover between phases, the tables of `plan.md`, question handling, and the `Done` status lifecycle. |
 | [docs-generated/ — living documentation](living-docs.md) | The living system documentation, the test conventions, the PDF export, and out-of-cycle test runs. |
 | [Quality gates, decision log and review](quality-gates.md) | The Sonar check, the decision log, the validation report, and the reviewer agent. |
 | [Agent-specific integration](platform-integration.md) | The platform limits: running commands in subagents, Antigravity CLI, Codex CLI. |

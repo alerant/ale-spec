@@ -25,37 +25,66 @@
 > /as-write-spec input: @specs/roadmap.md, cycle: cycle-NN-<cycle-name>
 > ```"*
 
-<!-- ANCHOR:L13-D1-pr-kotelezo -->
-> *"According to the `## Review and merge` section of `conventions.md`, this project **submits PRs** (`PR submission: yes`). `/as-review-and-merge` may only be used in the PR-less mode — with a PR the end of the cycle is three separate steps:*
+<!-- ANCHOR:pr-kotelezo -->
+> *"According to the `## Review and merge` section of `conventions.md`, this project **submits PRs** (`PR submission: yes`). `/as-merge-deploy-test` may only be used in the PR-less mode — with a PR the end of the cycle is two separate steps:*
 > ```
 > /as-create-pr input: @specs/cycle-NN-<cycle-name>
-> /as-review     input: @specs/cycle-NN-<cycle-name>
-> /as-merge      input: @specs/cycle-NN-<cycle-name>
+> /as-merge     input: @specs/cycle-NN-<cycle-name>
 > ```
 > *Start with `/as-create-pr`."*
 
-<!-- ANCHOR:L13-D1-pr-felesleges -->
-> *"According to the `## Review and merge` section of `conventions.md`, this project does **not submit PRs** (`PR submission: no`) — the cycle closes with the `/as-review-and-merge` skill, in a single step. Should I open a PR anyway (e.g. because this cycle needs an external review), or shall we switch to `/as-review-and-merge`?"*
+<!-- ANCHOR:pr-felesleges -->
+> *"According to the `## Review and merge` section of `conventions.md`, this project does **not submit PRs** (`PR submission: no`) — the cycle closes with the `/as-merge-deploy-test` skill, in a single step. Should I open a PR anyway (e.g. because this cycle needs an external review), or shall we switch to `/as-merge-deploy-test`?"*
+
+<!-- ANCHOR:deploy-megerosites -->
+> *"The cycle is ready for the test environment as version `<X.Y.Z>` (`<commit>`). **What:** the tip of the `feature/cycle-NN-<cycle-name>` branch, `<package / image>:<X.Y.Z>`. **Where:** `<target environment>`. **Command:** `<the build and deploy command, verbatim>`. **If the dev test fails:** `<rollback command>` puts the environment back on the previous version, the version bump is reverted, and `main` stays untouched. May I deploy?"*
+
+<!-- ANCHOR:deploy-naplo-sablon -->
+```markdown
+# Deploy log — cycle-NN-<cycle-name>
+
+| | |
+|---|---|
+| **What** | cycle branch: `feature/cycle-NN-<cycle-name>` · commit: `<SHA>` · version: `<X.Y.Z>` · tag: `<package / image>:<X.Y.Z>` |
+| **Where** | `<target environment: name and address>` |
+| **Command** | `<the build and deploy command, verbatim>` |
+| **When** | `<YYYY-MM-DD HH:MM>` |
+| **Exit code** | `<0 or the error code>` — the full output: `deploy.log` |
+
+## Health check
+
+- **Command:** `<the health-check command>`
+- **Result:** `<green, first green response at <HH:MM:SS> / the timeout (<timeout>) expired, last output: …>`
+- **Running version:** `<matches the tag / differs: … / not queried>`
+
+## Rollback (on failure only)
+
+- **Command:** `<the rollback command>`
+- **Result:** `<back on the previous version / the rollback failed too: …>`
+```
+
+<!-- ANCHOR:dev-teszt-bukas-uzenet -->
+> **[DEV TEST · failed · `<the cause in one word: deploy / health check / test / report gate>`]**
+> *"The dev test failed, `main` is untouched. The evidence is in the `test-report/dev-test/` folder. The test environment <is back on the previous version / the rollback failed too — the environment stands on the faulty `<X.Y.Z>` version and has to be fixed by hand>, the version bump has been reverted. The next step is recorded in a failure description: `test-report/dev-test/failed-validation-NN.md` — the fault is probably in phase <proposed phase>, because <reason>. Run a `/clear` command, then continue like this:*
+> ```
+> /as-implement input: @specs/cycle-NN-<cycle-name>/test-report/dev-test/failed-validation-NN.md
+> ```
+> *<one or two sentences on what the receiving phase has to take into account>. From there the flow returns here the usual way: … → 07 → 08 → `/as-merge-deploy-test`; the version bump is recalculated, and the deploy and the dev test run again."*
+>
+> _The command belongs to the proposed phase: code → `/as-implement` · test plan → `/as-write-test-plan` · code plan → `/as-write-code-plan` · in a quick-flow cycle (`spec-plan.md`, `tasks.md` or the code) → `/as-quick-flow` · environment fault → no phase: after the fault is removed, `/as-merge-deploy-test input: @specs/cycle-NN-<cycle-name>`._
+> **At the end of the answer: a clickable link to the failure description and to `deploy-log.md`.**
 
 <!-- ANCHOR:zaro-uzenet-create-pr -->
-> *"The PR is open: `<PR link>`. The cycle branch is pushed and `cycle-status.md` is updated. The cycle is still open: `VP2` + the merge close it, in the `as-merge` step.*
+> *"The PR is open: `<PR link>`. The cycle branch is pushed and `cycle-status.md` is updated. The cycle is still open: the validation of the PR round and the merge close it, in the `as-merge` step.*
 >
-> *The next step is the review on the PR. Before it, run a `/clear` command to empty the context:*
-> ```
-> /as-review input: @specs/cycle-NN-<cycle-name>
-> ```
-> *In centralized SDD the CI/CD starts this automatically when the PR is opened — in that case you have nothing to do, just wait for the notification."*
-
-<!-- ANCHOR:zaro-uzenet-review -->
-> *"The review ran on the PR, its result is in `test-report/ci-code-review.md`. The local review of `07` (`test-report/code-review.md`) is untouched — the gate of `as-merge` reads both.*
->
-> *The next step is the merge with the post-merge test round. Before it, `/clear`:*
+> *The next step is the PR round: bringing in the main branch, the validation into the `test-report/pr-validate/` folder, and the merge. Before it, run a `/clear` command to empty the context:*
 > ```
 > /as-merge input: @specs/cycle-NN-<cycle-name>
-> ```"*
+> ```
+> *In centralized SDD the CI/CD starts this automatically when the PR is opened — in that case you have nothing to do, just wait for the PR comment and the notification."*
 
 <!-- ANCHOR:zaro-uzenet-merge -->
-> *"The post-merge test round (`VP2`) was green, its evidence is in the `test-report/post-merge/` folder, and the cycle has been merged into the main branch — the cycle is closed, and it produced version `<X.Y.Z>` (`VERSION`).*
+> *"The validation of the PR round was green (or explicitly skipped, because the local validation was for this same code), its evidence is in the `test-report/pr-validate/` folder, and the cycle has been merged into the main branch — the cycle is closed, and it produced version `<X.Y.Z>` (`VERSION`).*
 >
 > *Before starting the next cycle, run a `/clear` command:*
 > ```

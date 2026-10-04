@@ -61,9 +61,10 @@ AGENT_MODEL_KEYS = {
 # dokumentumos szintézis maradt az `analyzer`-nél.
 
 # Cursor subagent `readonly: true` — CSAK azok az agentek, amelyek biztosan
-# SEMMIT nem írnak (a prózájuk is kimondja: „Read-only vagy"): tisztán a hívó
+# SEMMIT nem írnak (a leírásuk is kimondja: „Read-only vagy"): tisztán a hívó
 # skillnek adnak vissza megállapítást/összefoglalót, fájlt nem hoznak létre.
-# FIGYELEM: a tool-lista nem megbízható jelzés — a `reviewer` (test-report/code-review.md)
+# FIGYELEM: a tool-lista nem megbízható jelzés — a `reviewer` (a kör review-ja, round-NN/code-review.md),
+# a `test-reviewer` (a tesztek átnézése, round-NN/test-review.md)
 # és a `test-runner` (report-mappa/config) Bash-en keresztül ÍR, hiába nincs a
 # tool-listájukban Edit/Write; ezért ők NINCSENEK itt. Téves readonly=true
 # megtörné őket.
@@ -165,7 +166,7 @@ PROMPT_LANG = "hu"
 PROJECT_LANG = "hu"
 SUPPORTED_LANGS = ("hu", "en")
 
-# ── A központosított SDD CI-belépői (L15-D9 / L15-D16 / CE13) ────────────────
+# ── A központosított SDD CI-belépői (CE13) ────────────────
 # `SDD_MODE` dönti el, létrejön-e egyáltalán a `.ci/` mappa; `CI_AGENT` az az
 # ágens, amit a telepítő a CI-belépőkbe BEDRÓTOZ. A keret máshol is így csinál
 # (`<platform-scripts-mappa>`, a nyelvi tokenek, a modell-leosztás): ami
@@ -214,8 +215,11 @@ def copy_helper_scripts(src_dir, scripts_dest):
         if script_src.name in ("install-helper.py", "sync-gemini-agents.py",
                                "lang-parity-check.py",
                                # a repó saját docs/en + docs/hu fájának kapuja — a
-                               # célprojektben nincs ilyen fa (L14-D9)
+                               # célprojektben nincs ilyen fa
                                "docs-tree-check.py",
+                               # a repó saját termék-szövegének kapuja — a célprojektben
+                               # nincs mit őriznie
+                               "product-text-check.py",
                                # repó-karbantartó / elavult (LG19) — nem a célprojekt eszközei
                                "acceptance-check.sh", "init-project.sh"):
             continue
@@ -235,6 +239,9 @@ def copy_helper_scripts(src_dir, scripts_dest):
 # kézzel másol ki és utána a sajátjaként szerkeszt — a telepítő soha nem írja felül.
 _CI_AGENT_PLACEHOLDER = re.compile(r'^(CI_AGENT=)".*"$', re.MULTILINE)
 _CI_AGENT_COMMAND_PLACEHOLDER = re.compile(r'^(CI_AGENT_COMMAND_BUILTIN=)".*"$', re.MULTILINE)
+# A skill-hívás paraméter-szavai (`kör-mappa:` / `round-folder:`) a PROMPT nyelvén
+# élnek a telepített skillben — a `ci-run-skill.sh` ezért a prompt-nyelvet is kapja.
+_CI_PROMPT_LANG_PLACEHOLDER = re.compile(r'^(CI_PROMPT_LANG=)".*"$', re.MULTILINE)
 
 
 def _shell_double_quoted(value):
@@ -245,7 +252,7 @@ def _shell_double_quoted(value):
 
 
 def copy_ci_scripts(src_dir, dest_path):
-    """A `.ci/` mappa kiírása a bedrótozott ágens-paranccsal (L15-D9).
+    """A `.ci/` mappa kiírása a bedrótozott ágens-paranccsal.
 
     `isolated` üzemmódban NEM jön létre: a `00-init-project` kereszt-ellenőrzése
     a mappa meglétét/hiányát veti össze az `SDD mode` mezővel, tehát a hiánya
@@ -263,6 +270,8 @@ def copy_ci_scripts(src_dir, dest_path):
             lambda m: m.group(1) + _shell_double_quoted(CI_AGENT), content)
         content = _CI_AGENT_COMMAND_PLACEHOLDER.sub(
             lambda m: m.group(1) + _shell_double_quoted(CI_AGENT_COMMAND), content)
+        content = _CI_PROMPT_LANG_PLACEHOLDER.sub(
+            lambda m: m.group(1) + _shell_double_quoted(PROMPT_LANG), content)
         script_dest = ci_dest / script_src.name
         script_dest.write_text(content, encoding="utf-8")
         os.chmod(script_dest, 0o755)
@@ -528,7 +537,7 @@ def substitute_lang_frontmatter(content, src_dir, kind, source_name):
 # ── PROJEKT-nyelvi helyőrző-tokenek (LG32) ─────────────────────────────────
 # A `<platform-scripts-mappa>` (BD15) minta kiterjesztése. Az artefaktum-szekció
 # nevek és a státusz-értékek TÚLNYOMÓ RÉSZBEN szövegközi hivatkozások az
-# instrukciós prózában (~440 hely), nem kiemelhető blokkok — INCLUDE marker
+# instrukciós szövegben (~440 hely), nem kiemelhető blokkok — INCLUDE marker
 # tehát nem jó rájuk. Literálként hagyva viszont csendes kapu-bukást okoznának:
 # `EN` prompt + `HU` projekt esetén az ágens angol szekciócímet írna, míg a
 # kapu-scriptek a `lang-keys.json`-ból a magyart keresik.
@@ -802,6 +811,50 @@ def inject_cursor_agent(content, model, effort, readonly=False):
 # esetben inert, a legrosszabb esetben félrevezető (nem létező képességet sugall).
 # A modellváltás KIZÁRÓLAG az agentek/subagentek szintjén hat megbízhatóan (Claude
 # subagent model/effort, Codex TOML model/model_reasoning_effort) — ott marad meg.
+# ── Megszűnt skillek eltávolítása frissítéskor ──────────────────────────────
+# A célmappák neve a skill-fájl nevéből képződik (`as-<stem>`, Copilotnál
+# `as-<név>.instructions.md`), ezért egy átnevezett vagy megszűnt skill régi
+# telepítése frissítés után is ott maradna — és a régi, már nem létező kapukkal
+# hívná a scripteket. A lista KIMONDOTT: csak a keret saját, egykor telepített
+# skilljei; más mappához a telepítő nem nyúl. A telepítő csak akkor jut ide, ha a
+# felhasználó a meglévő telepítés felülírását jóváhagyta (vagy `--force`).
+DEPRECATED_SKILL_STEMS = (
+    "09b-review",            # as-review — a PR körében ma az as-validate fut
+    "09c-merge",             # a régi as-merge — ma 09b-merge
+    "09-review-and-merge",   # as-review-and-merge — ma 09-merge-deploy-test
+)
+
+
+def _is_framework_skill(path):
+    """Csak az a mappa/fájl törölhető, amit a keret telepített: a skill-leíró
+    `alespec` jelölést hordoz (a `description` mező eleje)."""
+    target = path / "SKILL.md" if path.is_dir() else path
+    try:
+        return "alespec" in target.read_text(encoding="utf-8", errors="replace")[:2000]
+    except OSError:
+        return False
+
+
+def remove_deprecated_skills(skills_src, skills_dest, copilot=False):
+    """A megszűnt skillek régi telepítésének törlése a platform skill-mappájából,
+    naplósorral. Ha a forrásban (újra) van ilyen nevű skill, nem töröl."""
+    for stem in DEPRECATED_SKILL_STEMS:
+        if (Path(skills_src) / f"{stem}.md").exists():
+            continue
+        if copilot:
+            clean = re.sub(r'^\d\d-', '', stem)
+            target = Path(skills_dest) / f"as-{clean}.instructions.md"
+        else:
+            target = Path(skills_dest) / f"as-{stem}"
+        if not target.exists() or not _is_framework_skill(target):
+            continue
+        if target.is_dir():
+            shutil.rmtree(target)
+        else:
+            target.unlink()
+        print(f"  Megszűnt skill eltávolítva: {target}")
+
+
 def write_markdown_skill(skill_file, skills_dest, src_dir=None, platform=None):
     """Skill másolása modell-injektálás NÉLKÜL a <skills_dest>/as-<stem>/SKILL.md alá.
     Minden tartalmi transzformáció a közös `prepare_skill_content()`-ben él
@@ -918,6 +971,7 @@ def process_codex(src_dir, dest_path, models):
 
     for skill_file in skills_src.glob("*.md"):
         write_markdown_skill(skill_file, skills_dest, src_dir, "codex")
+    remove_deprecated_skills(skills_src, skills_dest)
 
     # 3. Helper scripts → .codex/scripts/
     scripts_dest = dest_path / ".codex/scripts"
@@ -1000,6 +1054,7 @@ def process_antigravity(src_dir, dest_path, models):
     
     for skill_file in skills_src.glob("*.md"):
         write_markdown_skill(skill_file, skills_dest, src_dir, "antigravity")
+    remove_deprecated_skills(skills_src, skills_dest)
 
     # 3. Process helper scripts
     scripts_dest = dest_path / ".agents/scripts"
@@ -1033,6 +1088,7 @@ def process_claude(src_dir, dest_path, models):
     
     for skill_file in skills_src.glob("*.md"):
         write_markdown_skill(skill_file, skills_dest, src_dir, "claude")
+    remove_deprecated_skills(skills_src, skills_dest)
 
     # 3. Process helper scripts
     scripts_dest = dest_path / ".claude/scripts"
@@ -1079,6 +1135,7 @@ def process_copilot(src_dir, dest_path, models):
 
         with open(instructions_dest / f"as-{clean_name}.instructions.md", 'w', encoding='utf-8') as f:
             f.write(content)
+    remove_deprecated_skills(skills_src, instructions_dest, copilot=True)
 
     # 3. Process helper scripts
     scripts_dest = dest_path / ".github/scripts"
@@ -1115,6 +1172,7 @@ def process_cursor(src_dir, dest_path, models):
 
     for skill_file in skills_src.glob("*.md"):
         write_markdown_skill(skill_file, skills_dest, src_dir, "cursor")
+    remove_deprecated_skills(skills_src, skills_dest)
 
     # 3. Process helper scripts
     scripts_dest = dest_path / ".cursor/scripts"
@@ -1149,7 +1207,7 @@ def _parse_ci_flags(argv):
 
 
 def _validate_ci_flags():
-    """A hibát ITT kell elkapni, nem éles PR-en (L15-D9)."""
+    """A hibát ITT kell elkapni, nem éles PR-en."""
     if SDD_MODE not in SUPPORTED_SDD_MODES:
         print(f"Error: ismeretlen SDD mode: '{SDD_MODE}' "
               f"(támogatott: {', '.join(SUPPORTED_SDD_MODES)})")

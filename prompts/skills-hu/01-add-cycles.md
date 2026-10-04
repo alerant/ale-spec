@@ -108,6 +108,8 @@ Milyen branch-en vagyunk?
      - **Egy konkrét ciklus** → Kövesd a **C. mód — Egy ciklus roadmap-blokkjának pótlása** lépéseit arra az egy ciklusra (BQ5/BQ6). Ha utána új ciklust is fel akarsz venni, folytasd a **B. móddal**.
      - **Új ciklus felvétele** → Folytasd közvetlenül a **B. móddal**: az új ciklust hozzáadod, a roadmap többi része üres/hiányos maradhat.
 
+**3. lépés — minden módban, a roadmap írása előtt:** a *Későbbi ciklusoknak szóló tételek* szakasz szerint gyűjtsd össze és ajánld fel a tervezési fázisok által átadott tételeket.
+
 ---
 
 ## Ciklusszám meghatározása (közös — BQ2)
@@ -121,15 +123,23 @@ A következő ciklusszám (`NN`) meghatározásához **nem elég** a main `roadm
 
 Ez a formula minden módban (A/B/C) érvényes, ahol új ciklusszám kell — ne ütközz párhuzamosan nyitott, még nem merge-elt ciklusokkal.
 
-## Kivezetési tételek — a roadmap `## <sec:roadmap_removal_items>` táblája (L16-D29)
+## Kivezetési tételek — a roadmap `## <sec:roadmap_removal_items>` táblája
 
 A táblát **nem te töltöd fel**: a sort a létrehozó ciklus `02`-je veszi fel, amikor a spec egy ideiglenes szerkezetet (kompatibilitási verzió, feature flag) vezet be. A te dolgod a **beütemezés** — mindhárom módban:
 
 1. **Ajánlás.** Olvasd be a táblát; minden sor, amelynek a „Kivezető ciklus” cellája **üres**, egy még be nem tervezett kivezetés. Ezeket **ciklusként ajánld** (a kritériummal és a határidővel együtt) — lejárt vagy közeli határidejű flagnél kiemelten. A döntés a felhasználóé; ne hozz létre ciklust kérdés nélkül.
-2. **Beütemezés.** Ha a felhasználó beütemezi, a kivezető ciklus számát írd a cellába (`cycle-NN`), **ugyanabban** a `01` commitban, amelyik a ciklust felveszi. A kivezető ciklus egy szerződés-elemet vezet ki, ezért **`MAJOR`-jel** — a `02`/`03a` rá fog kérdezni (a verzió-lépés jelei, L16-D23).
+2. **Beütemezés.** Ha a felhasználó beütemezi, a kivezető ciklus számát írd a cellába (`cycle-NN`), **ugyanabban** a `01` commitban, amelyik a ciklust felveszi. A kivezető ciklus egy szerződés-elemet vezet ki, ezért **`MAJOR`-jel** — a `02`/`03a` rá fog kérdezni (a verzió-lépés jelei).
 3. **Lezárás.** Ha a kivezető ciklus címsora már `✅`, a cellába `cycle-NN ✅` kerül (a következő `01`-futáskor, a saját commitjában).
 
 > **A címsor-szabály (a roadmap-lezárás felismerése):** a lezárást a `cycle-status.py` a **címsorokból** olvassa (`cycle-NN` a címsorban). Ez a tábla nem címsor, tehát nem zavarja — de ciklus-címsorba **ne írj** másik ciklusra utaló `cycle-NN` alakot.
+
+## Későbbi ciklusoknak szóló tételek (`later-cycles-input.md`, IP1)
+
+A tervezési fázisok (`02`–`04`) a roadmaphoz nem nyúlnak: ami egy **későbbi ciklusnak** szól, azt a saját ciklusuk mappájának `later-cycles-input.md` fájljába írják (IP1, 5. szabály). A roadmapot te tartod karban, ezért ezeket a tételeket te viszed át — mindhárom módban, a roadmap írása előtt:
+
+1. **Gyűjtés.** Olvasd be minden `specs/cycle-*/later-cycles-input.md` minden `[ ]` tételét. Csak azt látod, ami a munkafádban van: egy még be nem olvadt ciklus ágán álló fájl a beolvadása után kerül sorra. Ha nincs ilyen fájl, vagy minden tétele lezárt, a lépés kimarad, és nem jelzed külön.
+2. **Ajánlás, egyetlen kérdésben.** Sorold fel a tételeket (melyik ciklus mappájából jött, mi a tétel, melyik ciklusnak szól, miért), és kérdezd meg, melyik kerüljön most a roadmapba: az éppen felvett új ciklus bejegyzésébe, egy további új ciklusba, a megnevezett meglévő ciklus bejegyzésébe (azt a ciklus saját ágán a C. mód javítja), vagy maradjon későbbre. A döntés a felhasználóé; tételt kérdés nélkül ne vigyél át.
+3. **Jelölés a forrás-fájlban** (az IP1 1. szabálya szerint, törlés nélkül): a bedolgozott tétel `[x]` és `→ beépítve: roadmap, <cycle-KK-név> bejegyzése`; az elvetett `[x]` és `→ elvetve: <miért>`; ami későbbre marad, nyitva marad. A módosított `later-cycles-input.md` fájlokat a fázis-záró commit is viszi (`git add specs/cycle-*/later-cycles-input.md` a roadmap mellé).
 
 ---
 

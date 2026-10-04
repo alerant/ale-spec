@@ -4,7 +4,7 @@
   választott PROJEKT-nyelv (`PROJECT_LANG`) szerint; a marker alakja
   `lang/quality-check-plan.md#<horgony>`.
   KÉT horgony él benne: a `TP2-code` a 03a-write-code-plan, a `TP2-test` a
-  03b-write-test-plan lezárási kapuja (D7).
+  03b-write-test-plan lezárási kapuja.
   A blokkok SZÓ SZERINT kerültek ide — ne fogalmazd át, ne egységesítsd.
   Az ANCHOR sorok NEM részei a beemelt szövegnek, csak határolók (8.9).
   FIGYELEM: ebbe a vezető jegyzetbe ne kerüljön komment-lezáró szekvencia.
@@ -16,15 +16,15 @@
        viselkedést és a megszüntetett bajt mondja ki, és megnevezi a spec-forrást
        (`DoD-NN` vagy követelmény). Nincs olyan bejegyzés, ahol a cél a módosítás
        megismétlése vagy üres általánosság.
-[ ] 2. Minden tervezett új állomány (script, tesztfájl, fixture, helper,
-       wrapper), amelyet a plan futtatni vagy használni fog, szerepel a
+[ ] 2. Minden tervezett új állomány (script, helper, wrapper, konfigurációs
+       fájl), amelyet a plan futtatni vagy használni fog, szerepel a
        `Tervezett módosítások` közt ÚJ FÁJLKÉNT — egy futtatandó, de sehol
        nem megtervezett állomány biztos bukás a végrehajtáskor.
 [ ] 3. KO1 — KÖRNYEZETI KOORDINÁTÁK: a `Környezeti koordináták` szekció megvan
        és hiánytalan: MINDEN komponens base URL-je, portja(i), health endpointja,
        szó szerinti indító és leállító parancsa; MINDEN szükséges REST hívás
        példája (ige · teljes URL · fejlécek · konkrét body · elvárt válasz ·
-       kinyert érték), a token-beszerzést is beleértve; MINDEN teszt- és API-user
+       kinyert érték), a token-beszerzést is beleértve; MINDEN API-user
        a JELSZAVÁVAL/credentialjével (dev-hatókörű érték konkrétan, klaszter/
        registry/VPN/IAM/éles credential pointerként — TC5); minden további
        paraméter (azonosítók, scope, client-id, namespace, timeout); a hálózati
@@ -35,8 +35,8 @@
        a `conventions.md` érintett szekciója a `Tervezett módosítások`-ban van,
        konkrét új tartalommal. A `test-conventions.md` nem helyettesíti.
 [ ] 5. KX3 — CSONKÍTÁS-MENTESSÉG: a spec MINDEN kidolgozott artefaktuma
-       (OpenAPI/JSON/YAML/SQL blokk, teljes payload, hibamátrix, többlépéses
-       teszt-forgatókönyv) szó szerint, hiánytalanul a plan-ben van. Nincs
+       (OpenAPI/JSON/YAML/SQL blokk, teljes payload, hibamátrix, konfigurációs
+       minta) szó szerint, hiánytalanul a plan-ben van. Nincs
        összevont lépés, nincs mezőnév-felsorolásra cserélt payload, nincs
        „lásd a spec-et" hivatkozás. A plan érintett szekciója nem rövidebb a
        spec forrás-szekciójánál.
@@ -45,9 +45,8 @@
        plan-képességhez van spec-forrás (követelmény vagy DoD-NN), vagy explicit
        Out of scope, vagy nyitott kérdés. Spec-forrás nélküli képesség nincs.
 [ ] 7. HORGONY-VERIFIKÁCIÓ: minden konkrét `fájl:hely` / „ez a szimbólum ebben a
-       fájlban van" / „ez az asszertáció ebben a tesztfájlban van" állítást
-       Grep/Read paranccsal VISSZAIGAZOLTAM. Emlékezetből vagy analógiából írt
-       attribúció nincs.
+       fájlban van" állítást Grep/Read paranccsal VISSZAIGAZOLTAM. Emlékezetből
+       vagy analógiából írt attribúció nincs.
 [ ] 8. ÉRTÉK-JÓZANSÁG: átnéztem a plan MINDEN konkrét értékét — portok
        (80/443/8080/8443/6379/5432 elgépelés: `433`, `44`, `8O80`), időegység
        (ms vs s), URL-séma ↔ port egyezés (`https://` ↔ 443), verzió/tag,
@@ -93,7 +92,8 @@
        body-val (a kézi tesztterv ebből szerel össze).
 [ ] 9. PH1 — FUTTATÁSI FÁZIS: a gépi futtatási tábla `<field:f_phase>` oszlopa
        minden sorban érvényes érték (`<status:phase_implement>` /
-       `<status:phase_validate>` / `<status:phase_post_merge>`;
+       `<status:phase_validate>` / `<status:phase_dev_test>` — az utóbbi csak
+       deploy-szekció mellett; a `<status:phase_post_merge>` megszűnt;
        vesszős felsorolás, az ÜRES CELLA HIBA),
        és legalább egy kategória felsorolja a `<status:phase_validate>`
        fázist. `DoD-NN`-t bizonyító teszt nincs `<status:phase_implement>`-only.

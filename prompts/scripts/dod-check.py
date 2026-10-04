@@ -137,7 +137,7 @@ def match_cmd(evidence, results):
     return None, None
 
 
-# ── KT6/b — BIZONYÍTÉK-TŰZFAL (D8) ──────────────────────────────────────────
+# ── KT6/b — BIZONYÍTÉK-TŰZFAL ──────────────────────────────────────────
 # A `test-runs/` a `/as-run-tests` cikluson kívüli, kényelmi futtatásának
 # gyökere. Az ott keletkező eredmény SOHA nem ciklus-bizonyíték: a keret
 # bizonyíték-logikája `DoD-NN`/`TS-NN` joinra, TR7 frissességre és RUN1
@@ -149,12 +149,12 @@ CENTRAL_RUN_ROOT = "test-runs"
 
 
 def reject_central_run(raw, flag):
-    """`True`, ha a kapott útvonal a `test-runs/` fa alá mutat (D8)."""
+    """`True`, ha a kapott útvonal a `test-runs/` fa alá mutat."""
     parts = [x for x in str(raw or "").replace("\\", "/").strip("/").split("/")
              if x and x != "."]
     if not parts or CENTRAL_RUN_ROOT not in parts:
         return False
-    print(f"HIBA (D8): a `{flag}` értéke a `{CENTRAL_RUN_ROOT}/` fa alá mutat "
+    print(f"HIBA: a `{flag}` értéke a `{CENTRAL_RUN_ROOT}/` fa alá mutat "
           f"(`{raw}`). A `{CENTRAL_RUN_ROOT}/` a `/as-run-tests` cikluson kívüli, "
           f"kényelmi futtatásának helye, és az ott keletkező eredmény NEM "
           f"ciklus-bizonyíték: nincs `DoD-NN`/`TS-NN` join, nincs kör-szám, tehát a "

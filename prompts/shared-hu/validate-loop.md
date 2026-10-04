@@ -1,0 +1,252 @@
+<!-- Forrás-jegyzet: az önjavító hurok közös leírása — naplózás és a leállás (legfeljebb
+     három javítási kísérlet, egy közös számlálóval), a nem javítható esetek, a
+     teszt-csalás elleni védelem és a két kapu a javítás után (szerződés-integritás,
+     írás-hatókör), a hurok iterációja, a javítás munkalistája a kör mappájában, a
+     javító ágensek indítása, a megállás (emberre vár: hibaleírás + folytató prompt),
+     a commit-stratégia. A 07-validate és a validate-quick-flow skill emeli be (build-time INCLUDE),
+     HORGONYONKÉNT: a három horgony a skill szövegének három, egymástól elválasztott
+     helyére kerül, a skill sorrendjében. A szöveg flow-semleges; ahol a validáló
+     skillek eltérnek, a hívó skill paramétertáblájára mutat. Egy helyen szerkeszd. -->
+<!-- ANCHOR:loop-logging-limits -->
+### Naplózás és a leállás (VD4 — determinisztikus, szkripttel)
+
+> **🔴 EGY VALIDÁLÁSI KÖR = EGY futás-bejegyzés (VD4a).** Egy kör az 1–4. lépés (gyors tesztek → statikus réteg [statikus ellenőrzések, Sonar, kódreview] → nehéz tesztek → DoD/tasks/riport-kapu, és ha a hívó skillben van, a tesztek átnézése) — **a gyors kör is teljes értékű kör** (VD10): a végén ugyanúgy pontosan egy bejegyzés készül, ugyanazokkal az item-nevekkel. A kör eredményét **a kör VÉGÉN, egyetlen `failure-counter.py` hívással** naplózod, az összes bukott itemmel együtt. **TILOS részeredményt külön naplózni** (pl. „a gyors tesztek zöldek" bejegyzést az 1. lépés után): a számláló a köröket a típusukkal együtt látja, és egy kitalált bejegyzés elrontja, hány javítási kísérlet volt. Az 1–4. lépés részeredménye a kör **lépés-táblájába** kerül (lásd „A `validation-report.md` — teljes validálási riport"), nem a számlálóba.
+>
+> Mikor zárul a kör (mi kerül egy bejegyzésbe)?
+> - **Az 1. lépés (gyors tesztek) bukott** → a kör itt véget ér (sem statikus réteg, sem nehéz tesztek): egy FAIL bejegyzés a gyors teszt-itemekkel.
+> - **Az 1. zöld, a 2. (statikus réteg) bukott** → **egy** FAIL bejegyzés, amiben a statikus ellenőrzések, a Sonar-item(ek) **és** az `MF-NN` findingok együtt szerepelnek (VD13) — a nehéz tesztek nem futnak.
+> - **Az 1–2. zöld, a 3. (nehéz tesztek) bukott** → egy FAIL bejegyzés a nehéz teszt-itemekkel (a zöld gyors teszteket és a tiszta review-t nem naplózod külön).
+> - **Az 1–3. zöld, a 4. (DoD/tasks/riport-kapu, a tesztek átnézése) bukott** → egy FAIL bejegyzés a bukott `DoD-NN` / `TMF-NN` azonosítókkal.
+> - **Minden zöld** → egy PASS bejegyzés, `--failed-item` nélkül.
+
+**A futás-bejegyzést és a számlálót NE kézzel írd/számold** — a `failure-counter.py` szkript végzi. A szkriptek útvonala a telepített skillben **konkrét értékre van feloldva** (a telepítő platformonként cseréli: `.claude/scripts/` / `.agents/scripts/` / `.cursor/scripts/` / `.github/scripts/` / `.codex/scripts/`); ha mégis `<platform-scripts-mappa>` alakot látsz, a fenti öt közül keresd meg, melyik létezik a projektben. A `test-runner` által **szó szerint** visszaadott bukott-item neveket add át neki (DoD-bukásnál a `DoD-NN` azonosítót — lásd a DoD-kapu lépését), és a kör típusát (`teljes` / `gyors` — a `round-log.py close` kiírja):
+
+```bash
+# FAIL — minden bukott itemet külön --failed-item-ként (a test-runner szó szerinti nevein):
+python3 <platform-scripts-mappa>/failure-counter.py \
+  specs/cycle-NN-<cycle-name> --folder <val-mappa> \
+  --result FAIL --round-type <kör-típus> --timestamp "2026-08-06 14:32" \
+  --failed-item "<pontos tesztnév/azonosító>" [--failed-item "<másik>" ...] \
+  --details "<rövid ok>"
+# PASS (minden zöld — --failed-item nélkül):
+python3 <platform-scripts-mappa>/failure-counter.py \
+  specs/cycle-NN-<cycle-name> --folder <val-mappa> \
+  --result PASS --round-type <kör-típus> --timestamp "2026-08-06 14:32"
+# STOP — a validálás emberre vár (a hibaleírás elkészült):
+python3 <platform-scripts-mappa>/failure-counter.py \
+  specs/cycle-NN-<cycle-name> --folder <val-mappa> \
+  --result STOP --timestamp "2026-08-06 14:40" --details "<a megállás oka>"
+```
+
+A szkript a ciklus mappájából a `test-report/<val-mappa>/failure-counter.json` fájlba ír (a `<val-mappa>` a hívó skill paramétertáblája szerint `validate` vagy `pr-validate`) — ez a hurok gépi memóriája, a riportba nem kerül. A FAIL-bejegyzés `--failed-item` értékei pontosan azok, amelyeket a `round-log.py close` kiírt (`failure-counter --failed-item: …` sor).
+
+**Időbélyeg (hordozhatóság):** a `--timestamp` értékét **konkrét stringként** add meg (`YYYY-MM-DD HH:MM`) — a szkript szándékosan nem olvas rendszeridőt. Ha shell-behelyettesítést használsz, az platformfüggő: bash/zsh → `$(date '+%Y-%m-%d %H:%M')`, PowerShell → `(Get-Date -Format 'yyyy-MM-dd HH:mm')`.
+
+**A leállás: legfeljebb három javítási kísérlet, egy közös számlálóval.** Minden bukott kör után egy javítás jön — review-, teszt-, statikus és kapu-javítás egyaránt ugyanazon a számlálón. A számláló a **javításokat** számolja, nem a köröket: egy zöld gyors kör nem nullázza (utána még a megerősítő kör jön), csak a zöld teljes kör vagy a megállás zárja le a validálást. *Miért közös:* a lépések sorosak — egy tesztjavítás kódot változtat, ezért új review-t indít, egy review-javítás pedig eltörhet egy tesztet; két külön számláló ugyanazt a sort kétszer számolná. *Példa:* 1. teljes kör — a review bukik → 1. javítás; gyors kör zöld → teljes kör — egy nehéz teszt bukik → 2. javítás; gyors kör zöld → teljes kör zöld → PASS. Ha a harmadik javítás után sincs zöld teljes kör, ember kell.
+
+**A kilépő kód dönt, nem a saját ítéleted:**
+
+| Kód | Jelentés | Teendő |
+|---|---|---|
+| `0` | naplózva, jöhet a következő javítás (a szkript kiírja: „Jöhet a(z) N. javítási kísérlet (N/3)”) | a hurok folytatódik |
+| `3` | elfogyott a három javítási kísérlet — a harmadik javítás után sincs zöld teljes kör | **megállás** (VD5): a hibaleírás „elfogyott a három javítási kísérlet” okkal |
+| `4` | egy item két javítás után is visszajött (a mostani körrel harmadszor bukik) | **megállás** (VD5): nem javítható eset, a 6. pont |
+| `1` | hiba a hívásban, a napló **nem** módosult | **tilos kézzel naplózni**: olvasd el a hibaüzenetet (leggyakrabban: `FAIL` `--failed-item` nélkül, hiányzó `--timestamp` vagy `--round-type`, `PASS` melletti `--failed-item`), javítsd a hívást, futtasd újra; ha kétszer sem sikerül, **STOP + humán** a paranccsal és a hibaüzenettel |
+
+<!-- ANCHOR:loop-core -->
+## Az önjavító hurok (orchestrátor-hurok)
+
+FAIL esetén **nem** adod vissza egyszerűen a vezérlést a felhasználónak. Levezényelsz egy iteratív javító hurkot — javító ágens → a két kapu → újra-validálás —, amíg PASS nem lesz, vagy amíg a **leállás (VD4)** vagy egy **nem javítható eset** meg nem állítja. A javítást nem te végzed: azt az `implement-fixer` és a `review-fixer` subagent (= a 06 Fix-módja) csinálja; te validálsz, naplózol, döntesz, és a megállásnál megírod a hibaleírást.
+
+**A hívó két paramétere** (a hívó skill paramétertáblája írja le, hogyan kapod meg): **a kör mappája** (`<val-mappa>`: alapból `validate`; a `pr-validate` csak akkor, ha a hívó kifejezetten megadja) és **javíthat-e** (alapból igen). Ha a hívó azt mondta, hogy **nem javíthat**, a kör a diagnózisig fut: bukásnál nem indul javítás, hanem a megállás ága jön (VD5), a hibaleírás okával: *„ebben a futásban a javítás nem engedélyezett”*. Más eltérés a futás helyétől nem függ — a hurok ugyanaz a fejlesztő gépén és a PR körében.
+
+**A `<status:must_fix>` javítása sosem kérdez.** Ha a kör csak ilyen tételt hozott, a javítás kérdés nélkül, azonnal indul (a `<status:suggested>` / `<status:nice_to_have>` sorsáról is te döntesz, lásd a statikus réteget). A felhasználóhoz csak az alábbi nem javítható esetek fordulnak, megállással és hibaleírással — köztük a két javítás után is visszajövő hiba (6. eset).
+
+### A nem javítható esetek — azonnali megállás, javítási kísérlet nélkül
+
+Ezeknél a hurok nem próbálkozik: a megállás ága jön (VD5), és a hibaleírás megnevezi, melyik eset állította meg. A lista zárt:
+
+1. **merge-ütközés a fő branch behozásakor** — ez a PR körében a skill előtt történik; helyben nincs ilyen lépés;
+2. **a futtatási tábla vagy a környezet hibája:** a `run-tests.py` `exit 3`-a vagy `exit 4`-e, az `exit 2` (nincs gépi tábla), ha a `test-runner` fallback sem futtatható, egy elemzés, amely el sem indul (`static-checks.py` `exit 4`, a Sonar-elemzés), egy riport, amely két próbára sem jön létre, vagy a `reviewer` futtathatatlansága platform-korlát miatt;
+3. **a javítás a tesztelt szerződést gyengítené, vagy a megengedett körén kívül írt:** a `contract-guard.py` `SUSPECT`-je, a `write-scope-check.py` `OUTSIDE`-ja (lásd lent — a javítás visszaáll);
+4. **a hiba a tervben vagy a spec-ben van:** a javító ágens eszkalációs jelzése, a `test-runner` plan-hiánya (TR4), vagy egy hiba, amely csak a teszt vagy a <sec:definition_of_done> megváltoztatásával lenne zöld — a tervezési fázisba kell visszamenni;
+5. **a javító ágens kérdést hagy:** a visszatérési összefoglalójában döntést kér, amit a ciklus dokumentumai nem válaszolnak meg;
+6. **ugyanaz a hiba két javítás után is visszajön:** a `failure-counter.py` `exit 4`-e;
+7. **a bukás nem ehhez a ciklushoz tartozik:** egy másik ciklus regressziója, egy örökölt, a ciklus hatókörén kívül javítható Sonar-küszöb, vagy a környezet hibája.
+
+A három javítási kísérlet kimerülése (`failure-counter.py` `exit 3`) nem ezek egyike: az a hurok szokásos vége, ha nem konvergál. **A PR körében** a nem javítható eset emberi döntést kér (a script `exit 2`-je), a kimerülés bukás (`exit 1`); **helyben** mindkettő a felhasználónak szóló megállás.
+
+### ⚠ Anti-„teszt-csalás" garde (VD3 — a hurok legfontosabb szabálya)
+
+**A hurok a KÓDOT igazítja a teszthez / Sonarhoz / DoD-hoz / review-findinghoz — SOHA nem fordítva.** A teszt, a <sec:definition_of_done> és a reviewer findingja a **szerződés**; a hurok ezt a zöld eredmény érdekében **nem gyengítheti**. **Tesztet viszont írhat:** új tesztet a hibához, és egy hibás teszt javítását (rossz szelektor, elavult fixture) — ez nem gyengítés, és a tesztek átnézése ezt is ellenőrzi.
+
+**A tesztet az implementálás logikája írja — a határa.** A teszteket a teszt-terv tervezi és az implementálás írja; a validálás maga nem ír tesztet: a javító körben is az `implement-fixer` (az implementálás javító módja) írja, a hurok csak hívja. Így írhat vagy javíthat tesztet, ha (a) **a terv előírja** — egy `TS-NN` forgatókönyv, a Spec-lefedettség egy sora vagy egy `DoD-NN` —, vagy (b) **a ciklus saját módosítását védi** (egy review-tétel: „erre az ágra nincs teszt”). **Ha a teszt olyan követelményhez kellene, amely se a spec-ben, se a tervben nincs**, nem íródik meg: ez a 4. nem javítható eset — megállás, `failed-validation-NN.md`, a javasolt fázis a `02` (új követelmény) vagy a `03b` (hiányzó forgatókönyv). A tesztek átnézése ezt a határt is nézi: az ilyen `TMF-NN` tétele is a 4. nem javítható eset.
+
+**STOP — tilos** bármelyik:
+- teszt assertion gyengítése/lazítása, vagy az elvárt érték a kódból visszamásolása;
+- teszt `skip`/`xfail`/kikommentezése/törlése a zöldért;
+- hardcode-olt „elvárt" érték, amely a tesztet zöldíti, de a valós viselkedést nem valósítja meg;
+- a `spec.md` DoD-pont leszállítása/átfogalmazása, hogy könnyebben teljesüljön;
+- a `<status:must_fix>` finding **kozmetikai elnémítása** a gyökérok javítása nélkül (lint-suppress komment, a kifogásolt kód álcázása);
+- egy `<status:must_fix>` tétel törlése/átfogalmazása a kör review-jában, vagy eltüntetése a kör „<sec:round_findings>” táblájából, javítás nélkül.
+
+Ezt a szabályt a javító ágens is megkapja (a 06 Fix-mód garde-ja) — egy olcsóbb LLM se sodródjon teszt-csalásba. **Ha egy hiba csak a teszt/DoD megváltoztatásával lenne zöld** → az nem kód-fix, hanem **tervezési hiba** → a 4. nem javítható eset, nem a teszt lazítása.
+
+#### 🔴 Két kapu a javítás után (VD3a — determinisztikus, kötelező)
+
+A fenti tiltás önmagában **csak instrukció** — a javító ágens olcsóbb modellen fut, és a hurok teljes értéke azon áll, hogy a zöld eredmény valódi. Ezért minden javítás **előtt** pillanatképet készítesz, és a javító ágens minden visszatérése után, **még az újra-validálás előtt**, ténylegesen megnézed, mit írt.
+
+**Írás-hatókör kapu** — a javítás előtt, a kör mappájában:
+
+```bash
+python3 <platform-scripts-mappa>/write-scope-check.py specs/cycle-NN-<cycle-name> \
+  --snapshot specs/cycle-NN-<cycle-name>/test-report/<val-mappa>/round-NN/scope-before.json
+```
+
+a javítás után:
+
+```bash
+python3 <platform-scripts-mappa>/write-scope-check.py specs/cycle-NN-<cycle-name> \
+  --compare specs/cycle-NN-<cycle-name>/test-report/<val-mappa>/round-NN/scope-before.json \
+  --round-dir specs/cycle-NN-<cycle-name>/test-report/<val-mappa>/round-NN
+```
+
+A javítás **szabadon** írhatja a ciklus kódját és tesztjeit, és a **saját** kör-mappáját (a munkalista pipáit, a `check-log.md`-t). **Tilos:** a `spec.md`, a <terv-fájl> (lásd a hívó skill paramétertábláját), a `tasks.md`; a ciklus mappájában bármi más (egy másik kör mappája, a riport, a számláló); egy másik ciklus mappája; a `conventions.md`, a `specs/test-conventions.md`, a `.ci/`, a pipeline-fájlok és a `VERSION`. `VERDICT: CLEAN` (`exit 0`) → tovább. `VERDICT: OUTSIDE` (`exit 1`) → **a javítás visszaáll**: a felsorolt fájlok közül azt, amelyik a pillanatkép előtt tiszta volt, állítsd vissza (`git checkout -- <fájl>`; az új fájlt töröld), és a hurok megáll — a 3. nem javítható eset; amit nem lehetett visszaállítani, azt a hibaleírás nevezi meg. No-VCS projektben (`exit 2`) a kapu kimarad — ezt a kör lépés-táblájában jelezd.
+
+**Szerződés-integritás kapu:**
+
+```bash
+python3 <platform-scripts-mappa>/contract-guard.py specs/cycle-NN-<cycle-name> --round-base <val-mappa>
+```
+
+A szkript megnézi, hogy változott-e védett útvonal (tesztfájlok a `conventions.md` „<sec:cv_test_structure>" szerint, `spec.md`, a körök review-jai és a tesztek átnézései, Sonar-/lint-konfig), és a **hozzáadott sorokban** keresi a klasszikus csalás-mintákat (`.skip(`, `xit(`, `@pytest.mark.skip`, `@Disabled`, `NOSONAR`, `eslint-disable`, `@ts-ignore`), a **törölt sorokban** pedig az eltűnt assertionöket, elnémított `MF-NN` / `TMF-NN` tételeket és megváltoztatott `DoD-NN` sorokat. Ezen felül összeveti az utolsó lezárt kör review-ját és a tesztek átnézését a kör „<sec:round_findings>” táblájával: egy `Must fix` tétel nem tűnhet el javítás nélkül.
+
+A kimenet utolsó sora dönti el, kell-e egyáltalán diffet olvasnod:
+
+- **`VERDICT: CLEAN`** (`exit 0`) → egyetlen védett útvonal sem változott → **ne olvasd el a diffet**, mehet az újra-validálás.
+- **`VERDICT: SUSPECT`** (`exit 1`) → csalás-mintát talált → ez **szerződés-gyengítés**: állítsd vissza az érintett fájlokat (`git checkout -- <fájl>`), és a hurok megáll — a 3. nem javítható eset. Ne indíts új javítást ugyanarra az itemre. A gyanús sorokat a szkript kiírja, nem kell keresned.
+- **`VERDICT: REVIEW`** (`exit 1`) → védett útvonal változott, de mintát nem talált → **csak ekkor** olvasd el az érintett fájlok diffjét, és döntsd el, melyik eset:
+  - **Legitim** (új teszt a hibához, egy hibás teszt javítása, `DoD-NN`/`MF-NN` azonosító pótlása, elgépelés javítása a teszt *nevében*) → ✓, de **írd be a kör „<sec:round_fix>” alfejezetébe** (`round-log.py fix --line`), mit és miért. A tesztváltozást a megerősítő kör végén a tesztek átnézése is ellenőrzi (ha a hívó skillben van).
+  - **Szerződés-gyengítés** (assertion lazítása, `skip`/`xfail`, teszt törlése, elvárt érték kódból visszamásolva, DoD-pont átfogalmazása/leszállítása, Sonar-szabály kikapcsolása, `<status:must_fix>` finding törlése/átfogalmazása vagy suppress-kommenttel elnémítása) → **STOP, ez teszt-csalás**: ugyanaz, mint a `SUSPECT` — visszaállítás, és a hurok megáll.
+
+Ez a két kapu az egyetlen hely, ahol a VD3 nem csak szándék, hanem **ellenőrzött tény** — ne hagyd ki őket, még akkor sem, ha a javító ágens összefoglalója azt állítja, hogy nem nyúlt a tesztekhez.
+
+### A hurok egy iterációja
+
+1. **A kör lezárása és a FAIL naplózása (VD4a) — körönként EGYSZER.** Előbb zárd le a kör `## <sec:round> N` blokkját a `validation-report.md`-ben (VD9), utána futtasd a `failure-counter.py`-t `--result FAIL`-lal, a kör **összes** bukott item-nevével és a kör típusával (lásd „Naplózás és a leállás"). **Ne kézzel.**
+2. **Leállás-döntés a szkript kilépő kódjából (VD4).** `exit 3` → elfogyott a három javítási kísérlet → megállás (VD5). `exit 4` → egy item két javítás után is visszajött → megállás (VD5, 6. eset). `exit 1` → hibás hívás, javítsd és futtasd újra (kézzel naplózni TILOS). `exit 0` → tovább.
+3. **A nem javítható esetek ellenőrzése.** Ha a kör bukása a fenti zárt lista valamelyik esete (pl. környezeti hiba, plan-hiány, egy másik ciklus regressziója), vagy az előző javítás eszkalációs jelzéssel, kérdéssel vagy egy kapu sértésével tért vissza → **megállás** (VD5), javítási kísérlet nélkül. Ha a hívó azt mondta, hogy **nem javíthat**, itt is a megállás jön.
+4. **A javítás munkalistája a kör mappájában.** Írd meg a bukott kör mappájába a `test-report/<val-mappa>/round-NN/validate-task.md` munkalistát a lenti sablon szerint: a kör minden `<status:must_fix>` tétele (bukott teszt, statikus ellenőrzés, Sonar, `DoD-NN`, `MF-NN`, `TMF-NN`), és a javításra kiválasztott `<status:suggested>` / `<status:nice_to_have>` tétel (`SG-NN` / `NH-NN`, `TSG-NN` / `TNH-NN`), tételenként a javító ágenssel, a bizonyíték helyével és az ellenőrző paranccsal. **A `tasks.md`-be nem írsz** — az a ciklus szerződése, a munkalista körhöz kötött. **Üres listával nem indul javítás** — ha nincs konkrét javítandó tétel (pl. Sonar-küszöb blokkoló finding nélkül), az a QG1 ág.
+5. **Marker (VD6) — csak az első javítás előtt.** A `tasks.md` státusza `<status:ready_for_validate> [validate-loop]` lesz: a státusz marad, a marker jelzi, hogy a hurok fut (a megszakadás felismeréséhez). A javító ágens a `tasks.md`-hez nem nyúl.
+6. **Pillanatkép** — az írás-hatókör kapu `--snapshot` hívása (lásd fent), a javító ágens indítása előtt.
+7. **A javító ágens indítása (VD2) — a tételek szerint.** Ha a munkalistán **csak** review-tétel van (`MF-NN`, `SG-NN`, `NH-NN`, `TMF-NN`, …) → `review-fixer`; egyébként `implement-fixer`. Ha **mindkettő** van, előbb az `implement-fixer` fut (a zöld teszt az alap), utána ugyanabban az iterációban a `review-fixer`, ugyanarra a munkalistára (mindkettő csak a saját tételeit pipálja). Ugyanaz a pillanatkép és ugyanaz a két kapu fedi mindkettőt (lásd „A javító ágensek indítása").
+8. **A két kapu (VD3a).** A javító ágens(ek) visszatérése után az írás-hatókör kapu `--compare` hívása, utána a `contract-guard.py`. Sértés → visszaállítás, és megállás (VD5, 3. eset). **Utána rögzítsd a javítást a lezárt körben** — a „<sec:round_fix>” alfejezet és a tételek sorsa:
+   ```bash
+   python3 <platform-scripts-mappa>/round-log.py fix \
+     specs/cycle-NN-<cycle-name>/test-report/<val-mappa>/validation-report.md \
+     --fixed MF-01 --fixed DoD-03 --wontfix "NH-01|a ciklus hatókörén kívül esik" \
+     --line "review-fixer 10:52 — a bemenete: round-03/validate-task.md (MF-01, SG-01) — a lejárat ellenőrzése a verifyToken()-be került" \
+     --line "írás-hatókör és szerződés-integritás: a javítás csak a kódhoz és a saját kör-mappájához nyúlt"
+   ```
+   - **Ha a javító ágens `FUTTATÁS BLOKKOLVA (EX1)` jelzéssel tért vissza** (nem tudta lefuttatni az ellenőrző parancsot, mert a subagentje nem kaphat parancs-jóváhagyást): ez **nem** hiba és **nem** megállási ok — a javítás elkészült, csak az ellenőrzés maradt el. A következő kör `run-tests.py` futása úgyis lefuttatja a teljes gyors készletet.
+9. **Újra-validálás — gyors körrel (VD10).** A javítás után **nem** a teljes menet indul: a teljes gyors teszt-készlet fut, plusz a bukott item(ek), ha a bukás nehéz teszt, statikus ellenőrzés, Sonar vagy review-finding volt (utóbbinál a `reviewer` gyors körös futása, az előző kör review-jával). Ez egy **új kör** — a végén megint pontosan egy naplóbejegyzés készül.
+   - **FAIL** → új iteráció az 1. ponttól (megint gyors kör).
+   - **Zöld** → **még NEM PASS.** Naplózd (`--result PASS --round-type gyors`), és azonnal, javítás nélkül indíts egy **TELJES megerősítő kört** (gyors tesztek → statikus réteg → nehéz tesztek + regresszió → DoD/tasks/riport-kapu, és ha a hívó skillben van, a végén a tesztek átnézése). Ez is külön kör, külön naplóbejegyzéssel. A review itt **teljes**: a teljes diffet nézi, és a kör saját mappájába ír.
+     - a megerősítő kör **PASS** → a hurok konvergált, ugrás a „Státusz kezelés → PASS"-ra (itt kerül le a marker, és történik az egyetlen lezáró commit);
+     - a megerősítő kör **FAIL** (a javítás máshol tört el valamit, egy nehéz teszt bukik, vagy a tesztek átnézése `Must fix`-et talált) → új iteráció az 1. ponttól — ez is egy javítási kísérlet a közös számlálón.
+
+#### A javítás munkalistája (`round-NN/validate-task.md`)
+
+A munkalista a bukott kör mappájában él, minden javításhoz egy — egy korábbi kör listája nem íródik át, és a következő kör a saját mappájába dolgozik. A listát te írod; a javító ágens csak a tételei pipáját és az állapot-sort írja, az ellenőrző futásait pedig ugyanebbe a mappába, a `check-log.md`-be naplózza. A sablon:
+
+```md
+<!-- INCLUDE:lang/07-validate.md#validate-task-sablon -->
+```
+
+### A javító ágensek indítása (VD2)
+
+Két javító ágens van, **azonos szabályokkal** — mindkettő vékony wrapper a 06 „Fix-mód" szekciójára, így nincs duplikált javító logika, és a 06 minőségi szabályai automatikusan érvényesülnek:
+
+| Javító ágens | Mikor | Bemenet |
+|---|---|---|
+| `agents/implement-fixer.md` | teszt / statikus ellenőrzés / Sonar / DoD bukás | a bukott kör munkalistája (`test-report/<val-mappa>/round-NN/validate-task.md`) a saját tételeivel, és a lista bizonyíték-hivatkozásai (a kör `results.json`-ja, és ha Sonar bukott, **ennek a körnek** a `sonar-report.md`-je — a kör-számot konkrétan add meg, TR5) |
+| `agents/review-fixer.md` | review-tétel (`MF-NN`, és a javításra kiválasztott `SG-NN` / `NH-NN`), a tesztek átnézésének tétele (`TMF-NN`, …) | ugyanez a munkalista a saját tételeivel, és a bukott kör review-ja (`round-NN/code-review.md`) vagy a tesztek átnézése (`round-NN/test-review.md`), a tételek teljes szövegével |
+
+- **Kimenet (mindkettőnél):** (a) az elvégzett javítások összefoglalója (melyik tételt mivel zárta le), és (b) **eszkalációs jelzés**, ha valamelyik hibát csak a teszt/DoD/spec módosításával vagy a finding elnémításával lehetne „zöldre" vinni (VD3), vagy **kérdés**, ha a javításhoz döntés kell. A javító ágens **nem** gyengítheti a tesztet/DoD-ot/findingot, és **nem** írja a `validation-report.md`-t, a kör review-ját, a tesztek átnézését, a `tasks.md`-t — a riportot te (az orchestrátor) írod, a review a `reviewer`-é, a tesztek átnézése a `test-reviewer`-é.
+
+### Megállás: a validálás emberre vár (VD5)
+
+Ha a hurok megáll — elfogyott a három javítási kísérlet, egy nem javítható eset jött, vagy a hívó nem engedett javítást —, a teendő mindig ugyanaz. **A validálás nem állít státuszt a tervezési dokumentumokon:** nem tudhatja, a spec, a terv vagy a task hibás-e — ezt a hibaleírás javasolja, a döntés a fogadó fázisé, amely a leírással újra lefutva maga nyitja újra a saját dokumentumát.
+
+**Melyik fázisban lehet a hiba** — a hibaleírás `<field:f_fv_phase>` mezője, indoklással:
+- a kód hibás, és a javítás három próbára sem sikerült, vagy döntés kell hozzá → `06`;
+- a task rossz vagy hiányos → `04`;
+- a teszt-forgatókönyv, a gépi futtatási tábla vagy egy tesztfájl adatlapja hibás vagy hiányos (a `test-runner` plan-hiánya, a tábla helyőrző- vagy környezet-hibája) → `03b`;
+- egy koordináta, tervezett módosítás vagy konfiguráció hibás → `03a`;
+- a hiba csak a teszt vagy a <sec:definition_of_done> megváltoztatásával lenne zöld, vagy maga a DoD ellentmondásos → `02`;
+- a generált dokumentáció → `08`;
+- quick-flow ciklusban a `spec-plan.md` vagy a `tasks.md`;
+- környezet, egy másik ciklus regressziója, projekt-szintű küszöb → nincs fázis, ember dönt.
+
+**Teendő, sorban:**
+1. **A riport végállapota:** ha a kör még nyitott (a megállás oka egy kör közbeni eset, pl. a `run-tests.py` `exit 4`-e), `round-log.py close` a kör eredményével (FAIL, a bukott item a megállás oka) és a `--final "FAIL (megállt)"` kapcsolóval; ha a kör már le van zárva (a `failure-counter.py` `exit 3`/`4`-e után), `round-log.py final … --final "FAIL (megállt)"`. Mindkettő a riport fejlécébe és az összegzésbe írja a végállapotot.
+2. **A hibaleírás:** írd meg a következő szabad sorszámú `failed-validation-NN.md`-t a lenti *A validálási hibaleírás* szerint.
+3. **A számláló:** `failure-counter.py … --result STOP --details "<a megállás oka>"` — ez zárja le az aktuális validálást; a következő `/as-validate` futás nulláról számol.
+4. **A marker:** vedd le a `[validate-loop]` markert a `tasks.md`-ről (a státusz `<status:ready_for_validate>` marad) — a megállás nyoma a hibaleírás, nem a marker.
+5. **Egyetlen lezáró commit** (VD8) — a *Fázis-záró commit* szekció eljárása szerint, **kötelező** (a megállás sem kivétel). A commit viszi a hibaleírást, a munkalistát és a kör bizonyítékait.
+6. **A folytatás a felhasználó szeme elé:** a konzolon a teljes folytató prompt (lásd *A megállás jelzése*) — melyik fázis, a pontos parancs a hibaleírásra mutató `input:`-tal, és egy-két mondat arról, mit kell abban figyelembe venni. Ne folytasd a javítást a felhasználó válasza nélkül.
+
+### Commit-stratégia a hurokban (VD8)
+
+- **A hurokban nincs iterációnkénti commit** — a korábbi FAIL-enkénti commit megszűnik.
+- **Egyetlen lezáró commit** a hurok végén (PASS vagy megállás), a hívó skill fázis-záró commitjának eljárásával.
+- **Megszakítás-biztos:** a köztes commit hiányát a bukás-számláló, a riport kör-blokkjai, a körök munkalistái és a `[validate-loop]` státusz-marker pótolja — ezekből a folytatás rekonstruálható (lásd „Megszakított futás kezelése").
+
+**A lezáró commit KÖTELEZŐ, kivétel nélkül minden lezáró ágon** (PASS, megállás) — az eljárást lásd a *Fázis-záró commit* szekcióban. Commit nélkül nem adhatod vissza a vezérlést a felhasználónak.
+
+<!-- ANCHOR:loop-fail-escalation -->
+### FAIL — a javítás előkészítése (a hurok 1–8. lépése)
+
+Ha bármely teszt, statikus ellenőrzés, a Sonar, a review, a DoD vagy a tesztek átnézése hibázik, **nem** adod vissza a vezérlést a felhasználónak — a hurok következő iterációját készíted elő és indítod (lásd „Az önjavító hurok"). Lépések **sorban**:
+
+```
+[ ] 0. validation-report.md létezik, és a ## <sec:round> N blokk a kör ELEJÉN megnyílt
+        (0/b lépés) — ha nincs, a riport üres → pótold, mielőtt továbbmész
+[ ] 1. ## <sec:round> N blokk lezárva (VD9, 5. lépés): lépés-tábla a végrehajtási
+        sorrenddel + a test-runner bizonyítékaival, a „Megállapítások” tábla,
+        DoD-tábla, a kör döntése
+[ ] 2. failure-counter.py EGYSZER, a kör VÉGÉN (--result FAIL + a kör ÖSSZES bukott
+        iteme + --round-type) → exit 3/4 → megállás (VD5); exit 1 → javítsd a
+        hívást (kézzel naplózni TILOS); exit 0 → tovább
+[ ] 3. nem javítható eset? nem javíthat a hívó szerint? → megállás (VD5)
+[ ] 4. round-NN/validate-task.md megírva (a kör mappájában — NEM a tasks.md-ben):
+        tételenként a javító ágens, a bizonyíték helye (a kör-számmal, TR5),
+        az ellenőrző parancs ⚠ üres lista (QG1) → nem indul javítás
+[ ] 5. tasks.md státusz → <status:ready_for_validate> [validate-loop] (VD6)
+[ ] 6. write-scope-check.py --snapshot a kör mappájába
+[ ] 7. javító ágens(ek) indítva a munkalistával (VD2)
+[ ] 8. write-scope-check.py --compare --round-dir + contract-guard.py (VD3a):
+        sértés → visszaállítás + megállás; eszkaláció / kérdés → megállás;
+        egyébként → round-log.py fix → új kör (gyors)
+```
+
+**A FAIL ág itt NEM commitol és NEM ad vissza vezérlést a felhasználónak** — a commit a hurok végén egyetlen alkalommal történik (VD8), a felhasználói érintkezés pedig csak a megállásnál (VD7).
+
+#### A megállás jelzése a felhasználónak (VD5)
+
+A „Hol járunk" fejléccel (LC2), a hibaleírás adataival kitöltve:
+<!-- INCLUDE:lang/07-validate.md#megallas-folytatas-uzenet -->
+
+#### A validálási hibaleírás (`failed-validation-NN.md`)
+
+Ha a hurok emberre vár, a teendőt egy fázistól független hibaleírás rögzíti a kör-mappák mellett: `test-report/<val-mappa>/failed-validation-NN.md`, `<status:fv_open>` státusszal. **A sorszámot ne számold kézzel** — a mappában a következő szabad sorszám, amely sosem hasznosul újra:
+
+```bash
+python3 <platform-scripts-mappa>/failed-validation.py next specs/cycle-NN-<cycle-name> --folder <val-mappa>
+```
+
+A kimenet `path:` sora a fájl útvonala; az `előző:` sor a legutóbbi leírás és a státusza. A szöveg a ciklust nem ismerő olvasónak szól: teljes mondatok, `fájl:sor`, a bizonyíték fájljára mutató relatív link, szabálykód nélkül; a *Miért állt meg* szakasz megnevezi a megállás okát (az elfogyott javítási kísérletek, vagy a nem javítható esetek közül melyik, vagy hogy a hívó nem engedett javítást). Ha egy korábbi leírás bedolgozása után jön újra bukás, a régi leírás marad, ahogy van, és az új a `**Előzmény:**` sorában hivatkozik rá. A fogadó fázis ebből nyitja újra a saját dokumentumát. **A lezárás:** a `<status:fv_closed>` státuszt a validálás következő zöld futása írja (lásd „Státusz kezelés → PASS"). A sablon:
+
+```md
+<!-- INCLUDE:lang/07-validate.md#failed-validation-sablon -->
+```

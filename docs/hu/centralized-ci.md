@@ -11,7 +11,7 @@
 > | `ci-run-review-merge.sh` (a PR körének belépője) · `ci-status.sh` (a pipa) | ✅ **kész, GitHubra** — helyben mérve (eldobható repó, `gh`-csonk); **valódi CI-futtatón még nem futott** |
 > | a `Sonar mode` mező (`central` · `container` · `none`) | 🚧 **under development** — ma a Sonar-szekció **megléte** kapcsolja be a réteget |
 > | GitHub Actions és Azure Pipelines minta | 🚧 **under development** |
-> | a PR-kezelés Azure DevOps-on (`09a` PR-nyitás, `09c` beolvasztás) | 🚧 **under development** |
+> | a PR-kezelés Azure DevOps-on (`09a` PR-nyitás, `09b` beolvasztás) | 🚧 **under development** |
 
 ---
 
@@ -19,7 +19,7 @@
 
 A keretnek **két üzemmódja** van, és a határvonal egyetlen ponton húzódik: **a PR feladásánál**.
 
-**Izolált úton** minden a fejlesztő gépén fut, a beolvasztásig. **Központosított úton** a fejlesztő a `/as-create-pr` fázissal felküldi az ágat és megnyitja a PR-t — **és ott megáll**. A ciklus még nyitott: a `VP2` + merge zárja. Innen a kódreview, a merge utáni tesztek és a beolvasztás **ember nélkül**, a CI/CD-ben fut.
+**Izolált úton** minden a fejlesztő gépén fut, a beolvasztásig. **Központosított úton** a fejlesztő a `/as-create-pr` fázissal felküldi az ágat és megnyitja a PR-t — **és ott megáll**. A ciklus még nyitott: a PR köre és a beolvasztás zárja. Innen a fő branch behozása, a validálás (javító hurokkal) és a beolvasztás **ember nélkül**, a CI/CD-ben fut. A **PR nélküli** ágon nincs CI-kör: ott a ciklus a teszt-környezetre telepítéssel és a dev-teszttel zárul (`as-merge-deploy-test`) — ez az oldal a PR-es ágat írja le.
 
 Amit a két üzemmód **nem** változtat: a `00`–`08` fázisok, az artefaktumok, a kapu-scriptek és a bizonyíték-logika azonos. A központosított út nem egy másik folyamat, hanem **ugyanannak a folyamatnak egy másik futtatási helye**.
 
@@ -50,7 +50,7 @@ flowchart TD
     subgraph CI["<b>⚙️ CI/CD</b>"]
         C1["a pipeline KLÓNOZ és TELEPÍT<br/><i>projekt + alespec + install.sh</i>"]:::ci
         C2["<b>.ci/ci-run-review-merge.sh</b><br/>a PR körének egyetlen belépője"]:::ci
-        C3["kódreview → egyesítés → merge utáni tesztek"]:::ci
+        C3["a fő branch behozása → validálás<br/><i>javító hurokkal</i>"]:::ci
         C4["a BIZONYÍTÉK commitolása<br/>és push a PR-ágra"]:::ci
         C5["a PIPA kiírása API-n<br/><b>alespec/review-and-test-runner</b>"]:::ci
         C1 --> C2 --> C3 --> C4 --> C5
@@ -70,22 +70,22 @@ flowchart TD
 
 **A három sáv:** **lokális** — a fejlesztő gépe, a `00`–`09a` fázisokkal · **CI/CD** — ember nélkül fut, a PR feladásától · **szolgáltató** — a branch policy, ami a beolvaszthatóságot kimondja.
 
-**A lényeg három mondatban.** A **review** ágens dolga, mert ítélet kell hozzá. A **folytatásról** determinisztikus kapu dönt, nem az ágens. A **beolvaszthatóságról** a szolgáltató policy-je, nem a keret.
+**A lényeg három mondatban.** A **validálás** (benne a review) ágens dolga, mert ítélet kell hozzá. A **folytatásról** determinisztikus kapu dönt, nem az ágens. A **beolvaszthatóságról** a szolgáltató policy-je, nem a keret.
 
 Ez utóbbi nem stíluskérdés. Ha a `conventions.md` mondaná meg, hogy „nem kell emberi jóváhagyás", a szerver viszont megkövetelné, a lánc **minden ciklusban az utolsó lépésnél bukna** — a legdrágább ponton. Ezért a keret nem dönt a policy helyett: **megkérdezi**.
 
 ---
 
-## 3. A két szerep — kódreview és merge utáni tesztek
+## 3. A PR köre — a validálás
 
-A körben két minőségi szerep fut, **ugyanabban a futásban**, egyetlen checkouton (a PR forrás-ágán):
+A körben **egyetlen minőségi szerep** fut, egyetlen checkouton (a PR forrás-ágán): a **validálás**. Ugyanaz a skill, mint a fejlesztő gépén (`as-validate`, quick-flow ciklusban `as-validate-quick-flow`), ugyanazokkal a tesztekkel, statikus ellenőrzésekkel és kódreviewval — csak más mappába ír: a `test-report/pr-validate/` alá, körönként `round-NN/` almappákkal. A validálás **javító hurokkal** fut: ha a review vagy egy teszt bukik, a javító ágens kijavítja, és a kör újra lefut. Ember csak akkor kell, ha a hiba három javítási kísérlet után sem szűnik meg, vagy eleve nem javítható.
 
-| szerep | mikor fut | mit néz | ki futtatja |
+| lépés | mikor fut | mit néz | ki futtatja |
 |---|---|---|---|
-| **kódreview** (`CE3`) | az egyesítés **előtt** | az ág saját változásait a base-hez képest | az **ágens** (`ci-run-skill.sh as-review`) |
-| **merge utáni tesztek** (`CE5`) | az egyesítés **után** | a fő branch-csel **egyesített** kódot | determinisztikus scriptek |
+| **a fő branch behozása** (`CE4`, `CE4/b`) | a validálás **előtt** | a ciklus ágába behozza a friss fő branch-et, és lépteti a verziót | determinisztikus scriptek |
+| **validálás** (`CE5`) | a behozás **után** | a fő branch-csel **egyesített** kódot: gyors tesztek, statikus ellenőrzések és kódreview, nehéz tesztek, DoD-kapu, a tesztek átnézése | az **ágens** (`ci-run-skill.sh as-validate`), a kapuk verdiktjével |
 
-A sorrend **fail-fast**: ha a review bukik, a tesztkör **el sem indul**. Nincs értelme konténer-időt égetni egy olyan változatra, amit úgyis át kell dolgozni.
+A sorrend **fail-fast**: ha a gyors tesztek bukik, a drága lépések el sem indulnak. Ha a helyi validálás zöld teljes köre már ugyanerre a kódra szól, a CI-kör **ki is hagyható** — lásd lent.
 
 A végén **egyetlen gépi pipa** kerül a PR-re:
 
@@ -95,19 +95,43 @@ alespec/review-and-test-runner    ✓ / ✗
 
 **Miért egy és nem kettő.** Mert két pipa körkörösségbe futna: a tesztek pipája kellene a beolvaszthatósághoz, de a tesztek csak akkor indulhatnának, ha a PR már beolvasztható. Egy közös pipa ezt megszünteti — és ez teszi lehetővé, hogy **a pipa a bizonyíték UTÁN kerüljön ki**. Az ára, kimondva: a PR felületén nem látszik külön, melyik fele bukott; a riport, a job-log és az értesítés viszont megmondja.
 
-> **A CI-review szerepe FORMÁLIS biztonsági kapu, nem az elsődleges minőségi kapu.** A lokális, önjavító review **már létezik**: a `07-validate` hurka ugyanazzal a `reviewer` ágenssel, ugyanazzal a szempontlistával fut, és `PASS` csak **tiszta review-val** adható. A CI-beli második futás az ellen véd, amikor a fejlesztő a `07`-et nem futtatta le, vagy a jelentést kézzel írta tisztára — egy determinisztikus kapu ezt nem fogná meg, mert **szerkezetet mér, nem igazságot**. Rendes körülmények között tehát **nem buktat**; a valódi buktatás helye a merge utáni tesztkör. Részletek: [Az önjavító hurkok](self-healing-loops.md).
+> **A CI-kör FORMÁLIS biztonsági kapu, nem az elsődleges minőségi kapu.** A fejlesztő gépén ugyanez a validálás már lefutott, és `PASS` csak zöld teljes körből adható. Ha a ciklus ága a helyi validálás előtt a friss fő branch-csel szinkronban volt, a CI-kör nem talál újat — rendes körülmények között tehát **nem javít és nem buktat**. Az ellen véd, amikor a fejlesztő a validálást nem futtatta le, a riportot kézzel írta tisztára, vagy a fő branch közben továbbment, és a behozott kód más eredményt ad. Ha mégis javítania kell, az azt jelzi, hogy a helyi validálás hiányos volt. Részletek: [Az önjavító hurkok](self-healing-loops.md).
 
 ### 3.1 A `ci-run-review-merge.sh` belső működése
 
-A PR körének **egyetlen belépője**. A szerződése egy mondatban: *a PR-ből kiindulva végigviszi a ciklusvéget — review, egyesítés, merge utáni tesztek, bizonyíték, pipa, beolvasztás —, és bárhol hibázva **értesít, nyomot hagy, és megáll**.*
+A PR körének **egyetlen belépője**. A szerződése egy mondatban: *a PR-ből kiindulva végigviszi a ciklusvéget — a fő branch behozása, validálás javító hurokkal, bizonyíték, pipa, beolvasztás —, és bárhol megállva **értesít, nyomot hagy, és megáll**.*
 
 ```
 .ci/ci-run-review-merge.sh [--cycle <út>] [--dry-run] [--local]
 
   exit 0 = zöld   (beolvasztva, VAGY minden gépi kapu zöld és emberi jóváhagyásra vár)
-  exit 1 = bukás  (review-finding, bukott teszt, bukott kapu — bizonyíték a lemezen)
-  exit 2 = emberi döntés kell (ütközés, terv-hiány, nyitott *-questions.md)
+  exit 1 = bukás  (a validálás bukott: elfogyott a három javítási kísérlet, vagy a
+                   forkos PR-en javítás nélkül bukott — bizonyíték a lemezen)
+  exit 2 = emberi döntés kell (nem javítható eset: merge-ütközés, tábla- vagy
+           környezet-hiba, szerződés-gyengítés, terv- vagy spec-hiba, nyitott
+           *-questions.md, visszatérő hiba, másik ciklus bukása; a generált
+           dokumentáció kapuja; hiányzó előfeltétel)
 ```
+
+**A lépés-kódok.** A script naplója és a hibaüzenetei ezekkel a kódokkal hivatkoznak a lépésekre:
+
+| kód | lépés |
+|---|---|
+| `CE1` | munkaterület — a pipeline checkoutjának átvétele (forrás-ág, teljes history) |
+| `CE2` | telepítés — **a pipeline végzi**, a script csak ellenőrzi |
+| `CE-PRE` | előfeltételek a drága lépés előtt: az env varok (a **nevük**, sosem az értékük), a push-próba, az értesítés-próba, a statikus ellenőrzések listája |
+| `CE9` | idempotencia: ha a zöld pipa már kint van a head SHA-n, egyenesen a `CE8`-ra ugrik; a CI saját, már bukott commitjára nem indul újra |
+| `CE4` | a fő branch behozása a ciklus ágába (`git merge`, nem rebase: a rebase force pusht kérne); ütközés → `exit 2` |
+| `CE4/b` | verzió-léptetés (`version-bump.py`) a validálás **előtt**, hogy a kör azt mérje, ami landol |
+| `CE5` | a validálás: a kihagyás döntése, különben `ci-run-skill.sh as-validate --folder pr-validate` időkorláttal és írás-hatókör kapuval; javítás után a generált dokumentáció kapuja |
+| `CE6` | bizonyíték: commit + push a forrás-ágra `[skip ci]`-vel |
+| `CE7` | zöld pipa a friss head SHA-ra |
+| `CE8` | beolvaszthatóság és beolvasztás — **a szolgáltató** mondja meg |
+| `CE-FAIL` | bármely megállás: a léptetés visszaállítása → bizonyíték → piros pipa → PR-komment a folytatással → értesítés → `exit 1` vagy `2` |
+| `CE-ID` | a PR azonosítása: `AS_PR_ID`, különben a forrás- és a cél-ág párja |
+| `CE11` | a vállalt duplikáció: a lépések sorrendje a `09b-merge` skillben is le van írva (lásd a 8. szakaszt) |
+| `CE13` | a CI-belépők helye: a projekt gyökerének `.ci/` mappája |
+| `CE14` | titkok kizárólag env varból (lásd az 5. szakaszt) |
 
 ```mermaid
 flowchart TD
@@ -125,20 +149,19 @@ flowchart TD
         CE12 --> CE9
     end
 
-    subgraph REV ["<b>② REVIEW</b>"]
-        CE3["<b>CE3</b> · KÓDREVIEW<br/><i>ci-run-skill.sh as-review</i>"]:::agent
-        G3{"tiszta a review ÉS<br/>az írás-hatókör?<br/><i>Must Fix · CE3-SCOPE</i>"}:::gate
-        CE3 --> G3
-    end
-
-    subgraph TST ["<b>③ TESZTEK</b>"]
+    subgraph MRG ["<b>② A FŐ BRANCH BEHOZÁSA</b>"]
         CE4["<b>CE4</b> · egyesítés<br/><i>git merge origin/main</i>"]:::step
         G4{"merge-ütközés?"}:::gate
         CE4B["<b>CE4/b</b> · verzió-léptetés<br/><i>version-bump.py — VERSION + szinkron-parancs</i>"]:::step
-        CE5["<b>CE5</b> · TESZTEK<br/><i>gyors → Sonar → nehéz → riport-kapu</i>"]:::step
-        G5{"zöld?"}:::gate
         CE4 --> G4
-        G4 -- "nincs" --> CE4B --> CE5 --> G5
+        G4 -- "nincs" --> CE4B
+    end
+
+    subgraph VAL ["<b>③ VALIDÁLÁS</b>"]
+        SK{"kihagyható?<br/><i>a helyi zöld teljes kör<br/>ugyanerre a kódra szól</i>"}:::gate
+        CE5["<b>CE5</b> · as-validate → pr-validate/<br/><i>javító hurokkal, három javítási kísérlet</i>"]:::agent
+        G5{"zöld, és az<br/>írás-hatókör rendben?"}:::gate
+        SK -- "nem" --> CE5 --> G5
     end
 
     subgraph CLS ["<b>④ ZÁRÁS</b>"]
@@ -148,46 +171,54 @@ flowchart TD
         CE6 --> CE7 --> CE8
     end
 
-    FAIL["<b>CE-FAIL</b><br/>① bizonyíték commit + push<br/>② PIROS pipa<br/>③ notify.py (Slack / Teams)"]:::fail
+    FAIL["<b>CE-FAIL</b><br/>① a léptetés visszaállítása<br/>② bizonyíték commit + push<br/>③ PIROS pipa · PR-komment<br/>④ notify.py (Slack / Teams)"]:::fail
     OK(["<b>exit 0</b><br/>beolvasztva"]):::out
     WAIT(["<b>exit 0</b><br/>jóváhagyásra vár"]):::out
     E12(["<b>exit 1</b> bukás /<br/><b>exit 2</b> emberi döntés kell"]):::out
     SKIP(["ugrás a <b>CE8</b>-ra<br/><i>a kör már le van futtatva</i>"]):::out
 
     START --> PREP
-    CE9 -- "nem" --> REV
+    CE9 -- "nem" --> MRG
     CE9 -- "igen (újrafutás)" --> SKIP
-    G3 -- "igen" --> TST
-    G3 -- "nem" --> FAIL
+    CE4B --> SK
+    SK -- "igen: skipped.md" --> CLS
     G4 -- "van" --> FAIL
     CE4B -. "bukott szinkron → visszaállítva" .-> FAIL
     G5 -- "igen" --> CLS
-    G5 -- "nem" --> FAIL
+    G5 -- "nem: kimerült / nem javítható" --> FAIL
     CE8 -- "igen" --> OK
     CE8 -- "nem" --> WAIT
     FAIL --> E12
 ```
 
-**A négy szakasz:** **① előkészítés** — nem csinál semmit, csak ellenőriz · **② review** — az egyetlen ágens-lépés · **③ tesztek** — egyesítés a fő branch-csel, a verzió-léptetés (`CE4/b`, a `VP2` előtt — így a kör azt méri, ami landol), majd a merge utáni kör · **④ zárás** — bizonyíték, pipa, beolvasztás.
+**A négy szakasz:** **① előkészítés** — nem csinál semmit, csak ellenőriz · **② a fő branch behozása** — egyesítés, majd a verzió-léptetés (`CE4/b`, a validálás előtt — így a kör azt méri, ami landol) · **③ validálás** — az egyetlen ágens-lépés, javító hurokkal, vagy a kihagyás · **④ zárás** — bizonyíték, pipa, beolvasztás.
 
 **Amit az ábra kimond** — ezek a félreértés-pontok:
 
-- **a `CE3` az egyetlen ágens-lépés** — minden más determinisztikus;
+- **a `CE5` az egyetlen ágens-lépés** — minden más determinisztikus; a bukás-ág sem ágenst hív;
 - **a `CE-FAIL` mindig hagy nyomot ÉS értesít** — nem csak kilép;
 - **a `CE7` a `CE6` UTÁN van** — előbb bizonyíték, aztán verdikt;
 - **a `CE8` nem dönt, hanem kérdez** — a beolvaszthatóságot a szolgáltató mondja meg;
 - **a „jóváhagyásra vár" is `exit 0`** — minden gépi kapu zöld, nincs hiba;
 - **a `CE1`/`CE2` nem csinál, hanem ellenőriz** — a klónozás és a telepítés a pipeline-é.
 
-**Két részlet, ami a fenti ábrán egy dobozba fér, de külön magyarázatot érdemel:**
+**Három részlet, ami a fenti ábrán egy dobozba fér, de külön magyarázatot érdemel:**
 
-**A `CE5` három menet, nem egy** (*olcsó → statikus → drága*): `run-tests.py --type gyors` → `sonar-gate.py` → `run-tests.py --type nehez` → `report-gate-check.py`. A Sonar azért előzi meg a nehéz teszteket, mert stack nélkül fut, a findingjai javítása viszont **kódot változtat** — fordított sorrendben minden statikus finding ára egy eldobott, konténeres kör.
+**A `CE5` kihagyható, ha a helyi validálás ugyanerre a kódra szól.** A kihagyást a `conventions.md` `Skip PR validation if unchanged: yes` mezője engedi, a döntést a `pr-round.py skip` hozza. Három feltétel együtt kell: a `test-report/validate/` utolsó lezárt köre **zöld teljes kör** és tiszta munkafán futott; a kör commitja **tartalmazza a fő branch mostani csúcsát**; és a kör óta **nincs kódváltozás** (a `specs/` és a `docs-generated/` változása nem számít kódváltozásnak). Ha mind igaz, a script nem indít ágenst, hanem a `test-report/pr-validate/skipped.md` fájlba írja a bizonyítékot — melyik helyi körre hivatkozik, melyik commiton —, és a merge-kapu ezt a helyi kört olvassa. Bármelyik feltétel bukik (más commit, előrébb járó fő branch, `dirty` futás, bukott kör), a teljes validálás lefut. A `--dry-run` kiírja, mi a kihagyás feltétele *most*.
 
-**A `CE3-SCOPE` írás-hatókör kapu** azt zárja ki, hogy a tág jogosultsággal futó ágens mellékesen módosítson egy forrásfájlt. Enélkül a tesztek egy olyan kódon futnának zöldre, ami **sosem jut a mainre** — és ezt senki nem venné észre, mert nincs ember a hurokban. A mechanizmus **pillanatkép-összevetés**, nem abszolút allowlist (a telepítés maga is módosít fájlokat); a `CE3` lépésre megengedett halmaz a review jelentése, a generált ciklus-státusz és a kérdés-fájl. Bármi más → `exit 2`, a fájllistával.
+**A javító hurok a CI-ben.** A `CE5` ugyanazt a hurkot futtatja, mint a fejlesztő gépén: egy bukott kör után a javító ágens a kör munkalistájából dolgozik, a javítás után egy gyors kör, majd egy teljes megerősítő kör következik. A leállás: **három javítási kísérlet egy közös számlálón**. A számláló azért közös, mert a lépések soros függésben állnak — egy tesztjavítás új review-t indít, egy review-javítás újrafuttatja a teszteket —, ezért külön-külön számolni nem lehetne értelmesen. Ha a három kísérlet elfogy, a script `exit 1`-gyel áll meg. Ha a hiba **nem javítható** (hét zárt eset: merge-ütközés a behozáskor; a futtatási tábla vagy a környezet hibája; a javítás a tesztelt szerződést gyengítené, vagy a megengedett körén kívül írna; a hiba a tervben vagy a spec-ben van; a javító ágens kérdést hagyott; ugyanaz a hiba két javítás után is visszajön; a bukás nem ehhez a ciklushoz tartozik), a hurok el sem kezdi a javítást: `exit 2`, és a hibaleírás megnevezi az esetet.
 
-**Idempotens és újrafuttatható.** Ha a zöld pipa már kint van az aktuális head SHA-ra, a script átugorja a `CE3`–`CE7`-et és egyenesen a `CE8`-ra megy. Ha a fő branch már be van hozva, a `CE4` üres menet. Ha viszont a `CE4` **új commitot hozott**, a `CE5` **kötelezően újrafut** — új egyesített állapot, új bizonyíték.
+**A CI-ágens eszköz-engedélylistája.** CI-ben nincs, aki jóváhagyja a shell-parancsokat, és egy nem megbízott checkoutban a projekt `.claude/settings.json`-ja figyelmen kívül marad — ezért az engedélylista **a parancsban** él, amelyet a `ci-run-skill.sh` a `claude-code` ágra épít: fájl-eszközök, `python3 …` (a keret scriptjei és a tesztek), és csak a **helyi** git-műveletek (`status`, `diff`, `log`, `show`, `add`, `commit`, `rev-parse`, `ls-files`). A push, a pipa és a merge a pipeline dolga, nem az ágensé. A projekt nem `python3`-as teszt-parancsait (pl. `npm test`) az `AS_CI_ALLOWED_TOOLS` env var egészíti ki, vesszővel elválasztva: `Bash(npm test*),Bash(npx playwright*)`. Továbbra is a bezárt, eldobható futtató környezet az ajánlás.
 
-**Amit NEM csinál:** nem javít (nincs benne önjavító hurok), nem old fel merge-ütközést, nem dönt a policy helyett, nem nyit PR-t, és nem futtat dev-tesztet.
+**Az írás-hatókör kapu.** A javító ágens tág jogosultsággal fut, ezért a script minden validálás után ellenőrzi, hogy mit írt (`write-scope-check.py`, pillanatkép-összevetés — nem abszolút allowlist, mert a telepítés maga is módosít fájlokat). **Tilos:** a `spec.md`, a `plan.md`, a `tasks.md`, más kör és más ciklus mappája, a `conventions.md`, a `test-conventions.md`, a `.ci/`, a pipeline-fájl és a `VERSION`. Sértésnél a validálás commitjai visszakerülnek, a hibaleírás megnevezi a fájlokat, és a script `exit 2`-vel áll meg. Enélkül a tesztek egy olyan kódon futnának zöldre, ami **sosem jut a mainre** — és ezt senki nem venné észre, mert nincs ember a hurokban. A tesztet a javító ágens **írhat, de gyengíteni nem**: a szerződés-őr (`contract-guard.py`) a gyanús változást megállítja, a tesztek átnézését (`test-reviewer`, csak teljes flow-ban) pedig a validálás zöld teljes köre után a skill futtatja.
+
+**Javítás után.** Ha a körben javítás történt, a script a zöld zárásnál is **PR-kommentet** tesz ki és **értesít** a ciklus gazdájának (a PR szerzőjének): hány javítási kísérlet kellett, mit javítottak, módosult-e teszt, és hol a bizonyíték. Javítás nélküli zöld futásról nem megy külön értesítés. A kommentben szerepel a teendő is: **mielőtt a fejlesztő helyben folytatja, futtasson `git pull`-t**, mert a CI javító commitja a PR ágán van, a helyi ág pedig lemaradt. Ha a javítás a generált dokumentációt is érintette (vagy egy korábbi `ds22` hibaleírás még nyitott), a pipa előtt lefut a `ds22-gate-check.py`; bukásnál a `08` fázisnak szóló hibaleírás készül, és `exit 2`.
+
+**Idempotens és újrafuttatható.** Ha a zöld pipa már kint van az aktuális head SHA-ra, a script átugorja a `CE4`–`CE7`-et és egyenesen a `CE8`-ra megy. Ha a fő branch már be van hozva, a `CE4` üres menet. Ha viszont a `CE4` **új commitot hozott**, a `CE5` **kötelezően újrafut**, hacsak a kihagyás feltételei nem teljesülnek — új egyesített állapot, új bizonyíték. A CI saját, már bukott commitjára a `CE9` nem indul újra (`exit 1`, új push kell): ez töri meg a pipeline-szintű végtelen hurkot.
+
+**Amit NEM csinál:** nem klónoz és nem telepít, nem old fel merge-ütközést, nem dönt a policy helyett, nem nyit PR-t, nem telepít és nem tesztel a merge után, a generált dokumentációt nem javítja (az ember vezérli, a `08` fázissal), és **forkból nyitott PR-en nem javít, nem push-ol és nem olvaszt be.**
+
+**Forkból nyitott PR.** Ha a PR másik repóból (forkból) jött, a validálás **„javíthat: nem"** beállítással fut: a kör a diagnózisig megy (review és tesztek), bukásnál nem indul javítás, hanem a hibaleírás készül (`exit 1`). Nincs push, nincs PR-komment és nincs beolvasztás. A fork-állapotot az `AS_PR_FROM_FORK` env var adja, ennek hiányában a futtató környezetéből derül ki (GitHub esemény-fájl, Azure `SYSTEM_PULLREQUEST_ISFORK`).
 
 ### 3.2 Ki mit csinál a felálláskor
 
@@ -229,13 +260,13 @@ sequenceDiagram
 
 A `.ci/` a **projekt gyökerében** él, nem az ágens-mappa alatt, két okból: a pipeline-fájl fix helyen van és nem ismerhet platformfüggő útvonalat; a tartalma pedig **ágens-specifikus**, nem platform-specifikus. A pont-prefix a névből mondja ki, hogy ez nem projekt-forrás, hanem telepített eszköz — a projekt nyugodtan gitignore-olhatja: ignorálva a telepítő létrehozza, commitolva felülírja.
 
-> **A CI-ágens build-time dől el.** A `conventions.md`-ben **nincs** `CI agent` mező — a telepítő `--ci-agent` flagje drótozza be a parancsot a `.ci/` belépőibe. A régi, futásidejű megoldás a markdown-prózát parszolta: egy átformázott szekció után a mező **némán üresen** jött vissza, és a CI a legdrágább ponton állt meg. Ami build-time eldől, az nem marad mezőként. A `CI agent command` megmarad — a `command` ág sablonjának **felülbírálásaként**.
+> **A CI-ágens build-time dől el.** A `conventions.md`-ben **nincs** `CI agent` mező — a telepítő `--ci-agent` flagje drótozza be a parancsot a `.ci/` belépőibe. A régi, futásidejű megoldás a markdown-szöveget parszolta: egy átformázott szekció után a mező **némán üresen** jött vissza, és a CI a legdrágább ponton állt meg. Ami build-time eldől, az nem marad mezőként. A `CI agent command` megmarad — a `command` ág sablonjának **felülbírálásaként**.
 
 ---
 
 ## 4. Amit a szolgáltatónál be kell állítani
 
-Négy dolog, és egyiket sem tudja a keret magáért elvégezni.
+Négy dolog, és egyiket sem tudja a keret magáért elvégezni — plusz egy ajánlás a jóváhagyásra.
 
 **1. Branch policy a STÁTUSZNÉVRE, nem a futásra.** Ez a legfontosabb és a legkönnyebben elrontható. A policy azt követelje meg, hogy az `alespec/review-and-test-runner` nevű státusz zöld legyen — **ne azt**, hogy „a workflow lefusson".
 
@@ -259,9 +290,11 @@ Ez pont az a mechanizmus, amire ezeket kitalálták: **a külső rendszer mondja
 
 A service principal / managed identity utat **szándékosan elvetettük**: az Azure DevOps ezeket hozzáférési szinttel veszi fel a szervezetbe, ugyanúgy, mint a felhasználókat — vagyis Basic szinten **licenc-tétel lehet**. A build service viszont biztosan ingyenes, mert nem tag, hanem a projekt saját szolgáltatás-identitása. Azure-on ehhez a `<Projekt> Build Service` principalnak **Contribute** (a bizonyíték push-olása) és **Contribute to pull requests** (a pipa és a kommentek) jog kell.
 
-**3. Konkurencia: egyszerre EGY kör.** A pipeline konkurencia-csoportja **repó-szintű**, nem PR-szintű. Az indok nem a port-ütközés, hanem a merge utáni kör **értelme**: ha két PR köre párhuzamosan fut, mindkettő olyan masterre egyesít, amelyben a másik még nincs benne — **egyik bizonyíték sem arról az állapotról szól, ami a két merge után létrejön**. Sorosítva a második kör behozza az első merge-ét, és az állítás igaz marad. Egy 90 perces kör alatt a csapat többi PR-je vár; ezt a keret tudatosan vállalja, mert a hamis bizonyíték drágább a várakozásnál. A futó kört **soha nem szakítjuk meg** (`cancel-in-progress: false`): egy félbeszakított review részleges marad.
+**3. Konkurencia: egyszerre EGY kör.** A pipeline konkurencia-csoportja **repó-szintű**, nem PR-szintű. Az indok nem a port-ütközés, hanem a PR körének **értelme**: ha két PR köre párhuzamosan fut, mindkettő olyan masterre egyesít, amelyben a másik még nincs benne — **egyik bizonyíték sem arról az állapotról szól, ami a két merge után létrejön**. Sorosítva a második kör behozza az első merge-ét, és az állítás igaz marad. Egy hosszú kör alatt a csapat többi PR-je vár; ezt a keret tudatosan vállalja, mert a hamis bizonyíték drágább a várakozásnál. A futó kört **soha nem szakítjuk meg** (`cancel-in-progress: false`): egy félbeszakított validálás részleges marad.
 
 **4. „Branches up to date".** A kör minden futásban `git fetch`-el, tehát az egyesítés a friss mainnel történik. A szolgáltatói *Require branches to be up to date* policy ezen felül **ajánlott**, mert a PR felületén is láthatóvá teszi az elmaradást.
+
+**Ajánlás: két jóváhagyás, egy Tesztelőtől és egy Fejlesztőtől.** A keret ezt **nem kényszeríti ki** — a beolvaszthatóságot a szolgáltató policy-je mondja ki —, de a branch policy-be érdemes két kötelező jóváhagyást írni: az egyiket a **Tesztelő** adja (a tesztek és a lefedettség szemével), a másikat egy **Fejlesztő** (a kód szemével). A PR szerzője, a ciklus gazdája a GitHubon a saját PR-jét úgysem hagyhatja jóvá; őt a keret csak értesíti. Kapcsold be mellé a *Dismiss stale pull request approvals* (régi jóváhagyások elvetése új commitnál) beállítást is — alapból ki van kapcsolva —, különben a CI javító commitja előtt adott jóváhagyás a javítás után is érvényes marad. Ha a jóváhagyó csoportot `CODEOWNERS`-szel adod meg, tudd, hogy az csak a **fájlokhoz** rendel tulajdonost: a „Tesztelő” és a „Fejlesztő” szerep szerinti kötelező párt a `CODEOWNERS` nem fejezi ki, azt a szolgáltató csapat-szintű policy-jének kell megadnia.
 
 ---
 
@@ -274,9 +307,9 @@ A service principal / managed identity utat **szándékosan elvetettük**: az Az
 | titok | mire kell | ki olvassa | a név |
 |---|---|---|---|
 | provider token | git push · státusz-kiírás · beolvaszthatóság + merge | a CI-belépő | **fix**: GitHub `GH_TOKEN` · Azure `SYSTEM_ACCESSTOKEN` |
-| ágens API-kulcs | a kódreview | maga az ágens CLI | **fix**: `ANTHROPIC_API_KEY` · `CURSOR_API_KEY` · … |
+| ágens API-kulcs | a validálás (review, javítás) | maga az ágens CLI | **fix**: `ANTHROPIC_API_KEY` · `CURSOR_API_KEY` · … |
 | Sonar | a statikus réteg | `sonar-gate.py` | **fix**: `SONAR_HOST_URL` · `SONAR_PROJECT_KEY` · `SONAR_TOKEN` |
-| értesítés (Slack / Teams webhook) | a bukás-ág | `notify.py` | **konfigurálható**: a `Notification secret (env var)` mező adja a NEVÉT |
+| értesítés (Slack / Teams webhook) | a bukás-ág és a javítás utáni zárás | `notify.py` | **konfigurálható**: a `Notification secret (env var)` mező adja a NEVÉT |
 
 > **Két különböző hitelesítés, könnyű összekeverni:** a **git push** a credential helperen megy, az **API-hívás** (státusz, PR-állapot, merge) a tokenen. Ugyanaz a token szolgálhatja mindkettőt, de a beállításuk **külön lépés**.
 
@@ -293,11 +326,18 @@ A service principal / managed identity utat **szándékosan elvetettük**: az Az
 
 **Két védelem, ami csak lokálisan fut**, mert a CI friss checkoutot kap, a fejlesztő gépe nem: a követett fájlokban **nem lehet commitolatlan módosítás**, és a helyi ág **nem járhat az origin előtt** — különben egy félkész helyi változás a bizonyíték-committal a PR-re kerülne, a review pedig mást értékelne, mint ami a PR-en van. Mindkettő `exit 2`, a teendővel.
 
-**A kör egyébként azonos**: review, egyesítés, tesztek, bizonyíték-push, pipa és **beolvasztás** — egy nyitott PR-rel a GitHubon. Próbához `--local --dry-run`. A `claude-code`-on kívüli ágensnél (`cursor`, …) a kulcs lokálisan is kötelező marad: a helyi bejelentkezésüket a script nem tudja ellenőrizni, és a `cursor-agent` kulcs nélkül is `exit 0`-val lép ki.
+**A kör egyébként azonos**: a fő branch behozása, validálás, bizonyíték-push, pipa és **beolvasztás** — egy nyitott PR-rel a GitHubon. Próbához `--local --dry-run`. A `claude-code`-on kívüli ágensnél (`cursor`, …) a kulcs lokálisan is kötelező marad: a helyi bejelentkezésüket a script nem tudja ellenőrizni, és a `cursor-agent` kulcs nélkül is `exit 0`-val lép ki.
 
-**Az elemzést a pipeline adja, a kaput a script méri.** A `sonar-gate.py` a Quality Gate-et az API-ból kérdezi — az elemzést nem futtatja. A merge utáni körben viszont az **egyesített** állapotot kell elemezni, ezért a scanner a belépőn **belül**, a `CE4` után fut: a parancsát a pipeline adja át az `AS_SONAR_SCAN_CMD` változóban (a scanner-kép és a hálózat a futtató dolga). Ha a `conventions.md`-ben van Sonar-szekció, a változó **kötelező** — hiányában a kör el sem indul (`exit 2`).
+**A statikus ellenőrzéseket a `conventions.md` listája adja, a környezetet a pipeline.** A validálás statikus lépése a `conventions.md` „Statikus és biztonsági ellenőrzések” listájából futtat, szó szerint — helyben és a CI-ben is (`static-checks.py`); a Sonar-elemzés indítása is ebbe a listába tartozik. A pipeline csak a környezetet adja: a futtatóképet (benne a scanner), a hálózatot és a titkokat. A `sonar-gate.py` a Quality Gate-et az API-ból kérdezi — az elemzést nem futtatja. Ha a lista szekciója hiányzik, a kör el sem indul (`exit 2`); ha van Sonar-szekció, a `SONAR_TOKEN` kötelező. Az `AS_SONAR_SCAN_CMD` megszűnt: egy beállított érték figyelmeztetést kap, és nem fut.
 
 **A Sonar üzemmódja kimondott mező, nincs implicit fallback** *(🚧 a mező még nincs bekötve)*. A `## Sonar` szekció `Sonar mode` mezője három értéket vesz fel: `central` (a szervezet központi Sonarja — a három env var kötelező), `container` (efemer szerver — **under development**), `none` (a réteg kimarad, és ez látszik a riportban). Azért nincs „ha nincs env var, indíts konténert" ág, mert egy friss SonarQube-nak **nincs előzménye**, a Quality Gate viszont nagyrészt az **új kódról** szól: előzmény nélküli példányon az „új kód" az **egész** kódbázis. Ugyanaz a script, ugyanazok a küszöbök, **más jelentés** — a keret legrosszabb hibamódja: nem hangosan törött, hanem csendben mást mér.
+
+**A CI-ben futó ágens biztonsága.** Az ágens a PR tartalmát olvassa és shell-parancsokat futtat a titkokkal teli környezetben — ez a kör legnagyobb kockázata.
+
+- **A javító hurok csak saját ágú PR-en indul.** Forkból nyitott PR-en a validálás javítás nélkül fut (lásd a 3.1 szakaszt): nincs push, nincs komment, nincs beolvasztás.
+- **A token a legszűkebb jogokkal fut.** GitHubon a példa-pipeline a `contents: write` (a bizonyíték és a javítás push-olása), a `statuses: write` (a pipa) és a `pull-requests: write` (a komment és a beolvasztás) jogot kéri, mást nem. Azure-on a `Contribute` és a `Contribute to pull requests` (lásd a 4. szakaszt).
+- **Ajánlás: bezárt, eldobható futtató környezet.** Konténer vagy egyszer használatos runner, amelynek a hálózata csak a szükséges végpontokra (a szolgáltató, az ágens API-ja, a Sonar, az értesítés) van nyitva, és amely a munkaterületen kívül semmihez nem fér hozzá. Így egy félresikerült ágens-futás kára a futtatóra korlátozódik.
+- **A maradék kockázat kimondva:** az ágens látja a job titkait, és a PR szövege (egy komment, egy fájl tartalma) utasítást csempészhet neki. Az írás-hatókör kapu és a szerződés-őr a **repó** tartalmát védi, a titkokat nem. A hurkot ezért megbízható közreműködőkkel dolgozó repóban ajánljuk.
 
 ---
 
@@ -342,7 +382,7 @@ flowchart LR
 
 *A lila doboz az SDD ciklus része, a szaggatott keretesek a projekt CI/CD-jéé: a teszt-menedzsment a dev-teszt eredményeit kapja, a cikluson kívül.*
 
-A teszteredmények külső teszt-menedzsment rendszerbe küldése (**TestDino**, ReportPortal, Qase, vagy bármi más) a **projekt CI-jének** a dolga, nem az SDD ciklusé. Ez ugyanaz a határhúzás, mint a merge utáni oldalon: **az SDD a PR beolvasztásáig tart** (`L16-D17`), és ami a trendről, a flaky-tesztekről és a cikluson átnyúló képről szól, azt a git nem tudja megőrizni — tehát nem is ciklus-bizonyíték.
+A teszteredmények külső teszt-menedzsment rendszerbe küldése (**TestDino**, ReportPortal, Qase, vagy bármi más) a **projekt CI-jének** a dolga, nem az SDD ciklusé. Ez ugyanaz a határhúzás, mint a merge utáni oldalon: **az SDD a PR beolvasztásáig tart**, és ami a trendről, a flaky-tesztekről és a cikluson átnyúló képről szól, azt a git nem tudja megőrizni — tehát nem is ciklus-bizonyíték.
 
 - **A ciklus bizonyítéka a commitolt `test-report/<fázis>/` készlet marad.** Egy feltöltés — sikeres vagy bukott — ezt nem helyettesíti és nem érvényteleníti: egy 502-es SaaS nem tehet pirossá egy zöld kört.
 - **A helye a pipeline-ban van**, a `.ci/ci-run-review-merge.sh` hívása **után** (vagy a projekt saját, a merge utáni jobjában), a projekt saját recept szerint. A TestDino a Playwright **reporter-láncában** streamel — a riporter-blokk a projekt `playwright.config.ts`-ébe kerül, a token (`TESTDINO_TOKEN`) a pipeline titok-tárából jön, **soha** nem parancssorból. ⚠ A TestDino riporter-csomagja **Node ≥ 22.12**-t követel: régebbi Node-on be sem töltődik, és az egész teszt-futást megöli.
@@ -352,11 +392,11 @@ A teszteredmények külső teszt-menedzsment rendszerbe küldése (**TestDino**,
 
 
 
-### 6.2 Futtatási példák — a `list16` utáni állapotra
+### 6.2 Futtatási példák
 
 Minden példa **szó szerint kimásolható**; a `<…>` helyőrzőket a projekt tölti ki. A szkriptek naplósorai magyarul szólnak (a kimenet-részletek a valódi futásból valók). **Valódi futtatással ellenőrizve (2026-09-30):** a `--dry-run` (egy központosított módban telepített próbaprojekten, `origin` bare repóval, zöld és hiányzó-tokenes esetben), a `ci-run-skill.sh --selftest` és a `--resolve-cycle`. A szolgáltatói API-t érintő hívások (`ci-status.sh`, a teljes kör) éles PR nélkül nem futtathatók — ezeket a szerződésük szerint írtuk le.
 
-**1. Telepítés a CI-ben** — a pipeline klónozza a keretet, és a teljes flag-készlettel telepít (a script maga nem klónoz és nem telepít, `L15-D16`):
+**1. Telepítés a CI-ben** — a pipeline klónozza a keretet, és a teljes flag-készlettel telepít (a script maga nem klónoz és nem telepít):
 
 ```bash
 git clone --depth 1 <az-alespec-repó-url> "$RUNNER_TEMP/ale-spec"
@@ -372,7 +412,7 @@ export AS_BASE_REF=main                         # a PR cél-ága
 export AS_HEAD_REF=feature/cycle-05-demo        # a PR forrás-ága
 export AS_HEAD_SHA=<a PR forrás-commitja>
 export GH_TOKEN=<a szolgáltató tokene>          # push · pipa · merge
-export ANTHROPIC_API_KEY=<az ágens kulcsa>      # a CE3 kódreview
+export ANTHROPIC_API_KEY=<az ágens kulcsa>      # a CE5 validálás
 bash .ci/ci-run-review-merge.sh
 ```
 
@@ -382,7 +422,7 @@ bash .ci/ci-run-review-merge.sh
 bash .ci/ci-run-review-merge.sh --cycle specs/cycle-05-demo
 ```
 
-**4. Száraz futás** — minden előfeltételt ellenőriz (`CE1`, `CE2`, a ciklus-feloldás, `CE-PRE` a push-próbával), kiírja a tervet, és **nem** futtat ágenst, nem ír, nem push-ol:
+**4. Száraz futás** — minden előfeltételt ellenőriz (`CE1`, `CE2`, a ciklus-feloldás, `CE-PRE` a push-próbával), kiírja a tervet és a kihagyás mostani feltételét, és **nem** futtat ágenst, nem ír, nem push-ol:
 
 ```bash
 bash .ci/ci-run-review-merge.sh --dry-run
@@ -390,38 +430,39 @@ bash .ci/ci-run-review-merge.sh --dry-run
 
 ```text
 ── A ciklus
-  ✓ a PR diffjéből feloldva (L15-D1): specs/cycle-05-demo
+  ✓ a PR diffjéből feloldva: specs/cycle-05-demo
 ── CE-PRE — előfeltételek (a drága lépés előtt)
-  ✓ Failure handling: notify
   ✓ GH_TOKEN beállítva
   ✓ push-jog az origin/feature/cycle-05-demo ágra (dry-run)
 ── DRY-RUN — a terv
-  CE9 → CE3 as-review → CE4 merge origin/main → CE4/b verzió-léptetés → CE5 gyors → Sonar → nehéz → riport-kapu
-      → CE6 bizonyíték push → CE7 pipa → CE8 merge
+  ciklus: specs/cycle-05-demo · forrás-ág: feature/cycle-05-demo · cél-ág: main · szolgáltató: github
+  a kihagyás feltétele most: …
+  CE9 → CE4 merge origin/main → CE4/b verzió-léptetés → CE5 as-validate (pr-validate/,
+      kihagyható, ha a helyi PASS ugyanerre a kódra szól) → CE6 bizonyíték push → CE7 pipa → CE8 merge
   ✓ minden előfeltétel megvan — exit 0
 ```
 
 Hiányzó tokennél ugyanez `exit 2`-vel áll meg, a változó **nevével**: `✗ hiányzik a GH_TOKEN (vagy GITHUB_TOKEN) — CE7 pipa · CE8 merge`.
 
-**5. Sonarral** — ha a `conventions.md`-ben van Sonar-szekció, mindkét változó **kötelező** (különben `exit 2`); az elemzést a pipeline parancsa futtatja, a belépő a `CE4` után hívja, az egyesített állapotra:
+**5. Sonarral** — a Sonar-elemzés parancsa a `conventions.md` „Statikus és biztonsági ellenőrzések” listájában áll, a scanner a pipeline képéből hívható; a belépő csak a Quality Gate-et kérdezi az API-ból, ehhez a token **kötelező** (különben `exit 2`):
 
 ```bash
-export AS_SONAR_SCAN_CMD='sonar-scanner -Dsonar.qualitygate.wait=false'
 export SONAR_TOKEN=<a Sonar tokene>
 bash .ci/ci-run-review-merge.sh
 ```
 
-**6. Időkorlátok és a CI-szerző felülbírálása:**
+**6. Időkorlátok és a CI-szerző felülbírálása.** Az `AS_VALIDATE_TIMEOUT` becslése: egy teljes validálási kör ideje × 4 (az első kör és a három javítási kísérlet utáni megerősítő körök), plusz tartalék; a pipeline job-időkorlátja ennél nagyobb legyen, hogy a belépő maga állhasson meg, a bizonyítékkal:
 
 ```bash
-export AS_REVIEW_TIMEOUT=3600          # a CE3 kódreview időkorlátja, mp (alap: 2700)
+export AS_VALIDATE_TIMEOUT=6300        # a CE5 teljes validálásának időkorlátja, mp (alap: 10800)
 export AS_MERGE_WAIT=120               # a CE8 türelmi ideje, mp (alap: 60)
+export AS_PR_FROM_FORK=false           # forkos PR-en true: javítás nélkül fut
 export AS_CI_GIT_NAME='alespec CI'     # a CI commitjainak szerzője
 export AS_CI_GIT_EMAIL='ci@example.com'
 bash .ci/ci-run-review-merge.sh
 ```
 
-**7. Azure DevOps változat** — 🚧 **under development** (`L15-D11`): a `CE8` beolvasztás itt nem készült el, a kör zöldje után `exit 2`:
+**7. Azure DevOps változat** — 🚧 **under development**: a `CE8` beolvasztás itt nem készült el, a kör zöldje után `exit 2`:
 
 ```bash
 export AS_PROVIDER=azure
@@ -440,7 +481,7 @@ bash .ci/ci-status.sh --query --sha "$AS_HEAD_SHA"     # success · failure · p
 **9. Egy skill önállóan** — a CI-adapter (`ci-run-skill.sh`):
 
 ```bash
-bash .ci/ci-run-skill.sh as-review specs/cycle-05-demo   # egy skill, a kapuk verdiktjével
+bash .ci/ci-run-skill.sh as-validate specs/cycle-05-demo --folder pr-validate   # egy skill, a kapuk verdiktjével
 bash .ci/ci-run-skill.sh --resolve-cycle                 # csak a PR diffjéből feloldott ciklus
 bash .ci/ci-run-skill.sh --selftest                      # a bedrótozott ágens próbája (a 00 is futtatja)
 ```
@@ -448,26 +489,26 @@ bash .ci/ci-run-skill.sh --selftest                      # a bedrótozott ágens
 **10. Teljes GitHub Actions job** (`.github/workflows/alespec.yml`):
 
 ```yaml
-name: alespec review and merge
+name: alespec PR round
 
 on:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
 
 permissions:
-  contents: write        # CE6 — a bizonyíték push-olása a PR ágára
+  contents: write        # CE6 — a bizonyíték és a javítás push-olása a PR ágára
   statuses: write        # CE7 — a gépi pipa (Commit Status API)
-  pull-requests: write   # CE8 — gh pr merge
+  pull-requests: write   # a PR-komment és a CE8 — gh pr merge
 
 concurrency:
   group: alespec-${{ github.event.pull_request.number }}
   cancel-in-progress: false
 
 jobs:
-  review-and-merge:
+  pr-round:
     if: github.event.pull_request.draft == false
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 120      # egy teljes kör × 4 + tartalék; nagyobb, mint az AS_VALIDATE_TIMEOUT
     env:
       AS_PROVIDER: github
       AS_BASE_REF: ${{ github.base_ref }}
@@ -488,7 +529,7 @@ jobs:
           git clone --depth 1 <az-alespec-repó-url> "$RUNNER_TEMP/ale-spec"
           "$RUNNER_TEMP/ale-spec/install.sh" --platform claude --prompt-lang en --project-lang hu \
             --path . --force --sdd-mode centralized --ci-agent claude-code
-      - name: Review, merge utáni tesztek, beolvasztás
+      - name: A fő branch behozása, validálás, beolvasztás
         run: bash .ci/ci-run-review-merge.sh
       - name: Piros pipa, ha a fő lépés elszállt
         if: always()
@@ -521,7 +562,7 @@ steps:
         --path . --force --sdd-mode centralized --ci-agent claude-code
     displayName: alespec telepítés
   - bash: bash .ci/ci-run-review-merge.sh
-    displayName: Review, merge utáni tesztek
+    displayName: A fő branch behozása, validálás
     env:
       AS_BASE_REF: $(System.PullRequest.TargetBranch)
       AS_HEAD_REF: $(System.PullRequest.SourceBranch)
@@ -560,7 +601,7 @@ ci-run-review-merge.sh — /…/proj (lokális mód)
   ✓ minden előfeltétel megvan — exit 0
 ```
 
-A **teljes kör** ugyanígy, `--dry-run` nélkül — ⚠ ez **tényleg** reviewt futtat, push-ol, pipát tesz ki és **beolvasztja a PR-t**. Demóhoz eldobható repón vagy ciklus-ágon:
+A **teljes kör** ugyanígy, `--dry-run` nélkül — ⚠ ez **tényleg** validál, push-ol, pipát tesz ki és **beolvasztja a PR-t**. Demóhoz eldobható repón vagy ciklus-ágon:
 
 ```bash
 bash .ci/ci-run-review-merge.sh --local
@@ -568,7 +609,7 @@ bash .ci/ci-run-review-merge.sh --local
 
 `--local` nélkül a script CI-módban fut, és a `claude-code` ágens kulcsát env varból kéri (`✗ hiányzik az ANTHROPIC_API_KEY (vagy CLAUDE_CODE_OAUTH_TOKEN)`) — a helyi bejelentkezést nem nézi.
 
-**13. A kilépő kódok a pipeline-ban** — `0` beolvasztva vagy jóváhagyásra vár · `1` bukás (a bizonyíték fent, a piros pipa kint, az értesítés elment) · `2` emberi döntés kell (ütközés, hiányzó terv, nyitott `*-questions.md`, hiányzó előfeltétel):
+**13. A kilépő kódok a pipeline-ban** — `0` beolvasztva vagy jóváhagyásra vár · `1` bukás (elfogyott a három javítási kísérlet, vagy forkos PR-en javítás nélkül bukott; a bizonyíték fent, a piros pipa kint, az értesítés elment) · `2` emberi döntés kell (ütközés, hiányzó terv, nyitott `*-questions.md`, hiányzó előfeltétel):
 
 ```bash
 set +e
@@ -583,27 +624,28 @@ case "$rc" in
 esac
 ```
 
-**14. A verzió-léptetés a CI-ben** (`L16-D7`, `L16-D25`) — a `CE4/b` lépés a `CE4` egyesítés **után**, a `CE5` tesztek **előtt** fut: a `version-bump.py` a fő branch `VERSION`-jéből számol, beírja a `VERSION`-t, és lefuttatja a `conventions.md` `## Verziózás` szekciójának `Verzió-szinkron parancs`-át; a léptetés a `CE6` bizonyíték-commitjával kerül a PR ágára, tehát a merge-commit része. **A pipeline dolga egyetlen dolog:** a szinkron-parancs eszköze legyen ott a runneren — pl. egy Maven-projektnél:
+**14. A verzió-léptetés a CI-ben** — a `CE4/b` lépés a `CE4` egyesítés **után**, a `CE5` validálás **előtt** fut: a `version-bump.py` a fő branch `VERSION`-jéből számol, beírja a `VERSION`-t, és lefuttatja a `conventions.md` `## Verziózás` szekciójának `Verzió-szinkron parancs`-át; a léptetés a `CE6` bizonyíték-commitjával kerül a PR ágára, tehát a merge-commit része. **A pipeline dolga egyetlen dolog:** a szinkron-parancs eszköze legyen ott a runneren — pl. egy Maven-projektnél:
 
 ```yaml
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '21'
-      # … utána a „Review, merge utáni tesztek, beolvasztás” lépés — a CE4/b ebben fut
+      # … utána az „A fő branch behozása, validálás, beolvasztás” lépés — a CE4/b ebben fut
 ```
 
-Bukott szinkronnál a léptetés visszaáll, a `VP2` és a merge nem fut, és a `CE-FAIL` ág viszi a bizonyítékot, a piros pipát és az értesítést (`L16-D22`). A **tagelés és a kiadás** a projekt CI/CD-jéé, a merge után, a kereten kívül (`L16-D1`).
+Bukott szinkronnál a léptetés visszaáll, a validálás és a merge nem fut, és a `CE-FAIL` ág viszi a bizonyítékot, a piros pipát és az értesítést. A **tagelés és a kiadás** a projekt CI/CD-jéé, a merge után, a kereten kívül.
 
 ---
 
 ## 7. Hibakezelés
 
-Bárhol bukik a review, az egyesítés vagy a tesztkör, **ugyanaz történik, ebben a sorrendben**:
+Bárhol megáll a kör — merge-ütközés a behozáskor, kimerült vagy nem javítható validálás —, **ugyanaz történik, ebben a sorrendben**:
 
+0. a verzió-léptetés visszaállítása (a `main` érintetlen marad);
 1. a **bizonyíték commitolása és push-olása** a forrás-ágra — a bukott kör riportja a fontosabb, és a ciklus ágába kell kerülnie;
-2. **piros pipa** a friss head SHA-ra;
-3. **értesítés** a `notify.py`-val (Slack / Teams / saját parancs, a `conventions.md` szerint);
+2. **piros pipa** a friss head SHA-ra, és egy **PR-komment** a folytatással;
+3. **értesítés** a `notify.py`-val (Slack / Teams / saját parancs, a `conventions.md` szerint), az eset nevével és a hibaleírás útvonalával;
 4. kilépés `1`-gyel (bukás) vagy `2`-vel (emberi döntés).
 
 **A kérdés = STOP.** Ha a skill kérdezni akarna, a kérdés a ciklusmappa `*-questions.md` fájljába kerül, megy az értesítés, és az adapter `exit 2`-vel tér vissza. A PR nyitva marad, a fejlesztő a saját gépén folytatja. **Kitalált válasz gépi futtatásban észrevétlen marad** — nincs ember a hurokban, aki észrevegye.
@@ -612,7 +654,7 @@ Bárhol bukik a review, az egyesítés vagy a tesztkör, **ugyanaz történik, e
 
 **Az értesítés a központosított út EGYETLEN visszacsatolása**, amikor nincs ember a képernyő előtt. Ha az némán bukik, a bukott ciklusról **senki nem tud**. Ezért a hiányzó env var beszédes hiba, nem néma átlépés, és ezért próbálja ki a `00-init-project` a csatornát a projekt indításakor.
 
-**Az `auto-fix-loop` még nincs kész.** A `Failure handling` mező felajánlja az értéket, de a mechanizmusa nem létezik — ezért a választása **hangos hiba**: a `00` STOP-ol, a scriptek pedig védekezően `exit 2`-vel állnak meg, ha egy kézzel szerkesztett `conventions.md`-ben mégis ezt találják. Ami jönni fog: CI-oldali javító hurok a `07` változatlan leállási korlátaival. Ami ma van: a `notify` ág, ahol a javítást **ember** indítja.
+**A javítást a hurok végzi, a megállást hibaleírás kíséri.** A kimerült vagy nem javítható validálás a `test-report/pr-validate/failed-validation-NN.md` hibaleírást írja (mappánként számozva, a következő zöld futás zárja le). Ebben szerepel, **miért állt meg** a kör, és hogyan folytasd: melyik fázisnak szól (`Javasolt fázis`), és a kész parancs, például `/as-write-spec input: @…/failed-validation-NN.md`. A PR-kommentben ugyanez áll szó szerint, az értesítés pedig a leírás útvonalával a kommentre mutat. A javító commit a PR ágán van, ezért a fejlesztő **helyben előbb `git pull`-t futtat**, és csak utána folytatja a fázist.
 
 ---
 
@@ -620,7 +662,7 @@ Bárhol bukik a review, az egyesítés vagy a tesztkör, **ugyanaz történik, e
 
 **Az Antigravity nem lehet CI-ágens.** A CLI-nek (1.107.0) nincs headless módja. A telepítő ezért **vissza is utasítja** az `--ci-agent antigravity` értéket, beszédes hibával. A lokális, interaktív használatot ez nem érinti. A mért részletek: [Ágens-specifikus integráció](platform-integration.md).
 
-**A Azure DevOps `under development`.** Ami **kész lesz**: a pipeline-minta, a státusz-kiírás és a beolvaszthatóság-kérdés terve, a gépi identitás receptje. Ami **nem**: a `09a` PR-nyitása és a `09c` beolvasztása — vagyis a lánc az Azure-ágon **a `09a`-nál elakad**. Ezért nem azt írjuk, hogy „CI/CD ready: GitHub és Azure DevOps", pont: az olvasó ebből azt értené, hogy az Azure-os projektje végigfut, és a legrosszabb helyen állna meg — azután, hogy a `00`–`08` fázisokat már végigcsinálta.
+**A Azure DevOps `under development`.** Ami **kész lesz**: a pipeline-minta, a státusz-kiírás és a beolvaszthatóság-kérdés terve, a gépi identitás receptje. Ami **nem**: a `09a` PR-nyitása és a `09b` beolvasztása — vagyis a lánc az Azure-ágon **a `09a`-nál elakad**. Ezért nem azt írjuk, hogy „CI/CD ready: GitHub és Azure DevOps", pont: az olvasó ebből azt értené, hogy az Azure-os projektje végigfut, és a legrosszabb helyen állna meg — azután, hogy a `00`–`08` fázisokat már végigcsinálta.
 
 **Az ágens kilépő kódja NEM verdikt.** Mérve 2026-09-22-én: a `cursor-agent` **hitelesítési hiba után is `exit 0`-val lép ki** („Authentication required…"). Ezért jön a fázis verdiktje a **determinisztikus kapuktól**, nem az ágenstől. Ez teszi a négy platformot vállalhatóvá: egy elavult kapcsoló így **hangos** bukást okoz, nem csendben rossz eredményt.
 
@@ -628,9 +670,9 @@ Bárhol bukik a review, az egyesítés vagy a tesztkör, **ugyanaz történik, e
 
 **Verseny a pipa és az új push között.** Ha a fejlesztő a bizonyíték-commit és a pipa-kiírás között push-ol, a pipa a korábbi SHA-ra kerül, a head viszont az új. **Ez helyes** — új kódhoz új review kell —, és magától gyógyul, mert az új push új futást indít. Tudni kell viszont, hogy a PR egy körig „hiányzó pipával" áll.
 
-**A merge utáni kör minden push-ra lefut**, nem csak a végén — konténeres környezet, `compose`, lassú. Ez tudatos: **új kódhoz új bizonyíték kell**. A `Skip post-merge tests if master unchanged` mező ezen csak részben segít, mert itt a **branch** változik, nem a main.
+**A PR köre minden push-ra lefut**, nem csak a végén — konténeres környezet, `compose`, lassú. Ez tudatos: **új kódhoz új bizonyíték kell**. A `Skip PR validation if unchanged` mező ezen segít, de csak akkor, ha a helyi zöld teljes kör ugyanerre a kódra szól és a friss fő branch-et már tartalmazza; egy új push a PR-ágra, vagy a fő branch előrehaladása után a validálás újra lefut.
 
-**Vállalt duplikáció.** A CI-belépő a `09c-merge` skill **lépés-sorrendjét** valósítja meg újra. Az egyes lépések nem duplikálódnak (mindegyik ugyanazt a meglévő scriptet hívja), de a **sorrend és a bukás-kezelés igen**: ha a skill prózája változik, a scriptet is módosítani kell, és fordítva. Ez tudatos, átmeneti ár; a végleges feloldás a „vékony skill egy vastag orchestrátor scripten" átrendezés lenne.
+**Vállalt duplikáció.** A CI-belépő a `09b-merge` skill **lépés-sorrendjét** valósítja meg újra. Az egyes lépések nem duplikálódnak (mindegyik ugyanazt a meglévő scriptet hívja), de a **sorrend és a bukás-kezelés igen**: ha a skill lépései változnak, a scriptet is módosítani kell, és fordítva. Ez tudatos, átmeneti ár; a végleges feloldás a „vékony skill egy vastag orchestrátor scripten" átrendezés lenne.
 
 ---
 

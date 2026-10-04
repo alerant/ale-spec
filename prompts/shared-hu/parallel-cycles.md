@@ -2,7 +2,7 @@
   KÖZÖS leírás a PÁRHUZAMOS CIKLUS-MUNKÁRÓL (worktree-ablak, PW1/PW2 — BD16).
   Ez NEM önálló skill/agent, hanem megosztott szövegblokk, amelyet a telepítő
   (install-helper.py) build-time INLINE beágyaz a hivatkozó skill telepített
-  változatába (a `<!-- INCLUDE:shared/parallel-cycles.md -->` marker helyére).
+  változatába (a `INCLUDE:shared/parallel-cycles.md` marker helyére).
   Hivatkozik rá: 01-add-cycles (az ablak ismertetése), 06-implement (a kapu).
   Nincs frontmattere: a tartalma szó szerint bemásolódik. Itt szerkeszd.
 -->
@@ -16,7 +16,7 @@ Két ciklus **párhuzamosan is haladhat**, külön `git worktree`-ben, külön a
 | `01` … `05` (ciklus, spec, plan, tasks, analyze) | **Igen** | Csak a `specs/cycle-NN-<name>/` mappát írják — nincs átfedés a másik ág fájljaival, és nincs futtatási erőforrás (port, dev deploy, registry-tag, közös DB/IdP). |
 | `06` … `09` (implementálás, validálás, doc-sync, merge) | **Nem** | A `06` a forrásfát írja (valódi merge-konfliktus), a `07` közös futtatási erőforrást fogyaszt, a `08` garantáltan ütköző fájlokat ír (`docs-generated/`, `specs/test-conventions.md`), a `09` a `main`-t igényli. |
 
-**PW1 — az implementációs sáv egyszálú.** Egyszerre **egy** ciklus lehet a `06`–`09` szakaszban. A többi ciklus eddig eljuthat, de ott megvárja a sorát. **A sávot az AKTÍV munka foglalja, nem a megnyitott ciklus** (L16-D16): egy **felfüggesztett** ciklus — az `as-report-bug` egy külön hibajavító ciklus miatt leparkolta — nem foglalja, mert a `PW1` négy indoka (forrásfa-írás, közös futtatási erőforrás, ütköző fájlok, `main`-igény) mind aktív munkáról szól. A felfüggesztés akkor szabályos, ha (a) minden commitolva van a ciklus ágára (`PE1`), és (b) visszatéréskor **kötelezően** lefut az `as-synchronize-cycle` — ezt a ciklus mappájába commitolt `suspended.md` jelölő kényszeríti ki (a `context-check` megállít, amíg áll). Ez a `PW2` kiterjesztése: az újra-analyze azért kell, mert a terv a **régi** `main`-en készült.
+**PW1 — az implementációs sáv egyszálú.** Egyszerre **egy** ciklus lehet a `06`–`09` szakaszban. A többi ciklus eddig eljuthat, de ott megvárja a sorát. **A sávot az AKTÍV munka foglalja, nem a megnyitott ciklus**: egy **felfüggesztett** ciklus — az `as-report-bug` egy külön hibajavító ciklus miatt leparkolta — nem foglalja, mert a `PW1` négy indoka (forrásfa-írás, közös futtatási erőforrás, ütköző fájlok, `main`-igény) mind aktív munkáról szól. A felfüggesztés akkor szabályos, ha (a) minden commitolva van a ciklus ágára (`PE1`), és (b) visszatéréskor **kötelezően** lefut az `as-synchronize-cycle` — ezt a ciklus mappájába commitolt `suspended.md` jelölő kényszeríti ki (a `context-check` megállít, amíg áll). Ez a `PW2` kiterjesztése: az újra-analyze azért kell, mert a terv a **régi** `main`-en készült.
 
 **PW2 — határátlépés a `06` előtt (kötelező sorrend).** Az `05` zöld eredménye a **régi** `main`-en készült: a plan és a tasks arra a kódbázisra tervezett, amiben a másik ciklus változásai még nem voltak benne. Ezért a `06` megkezdése előtt:
 

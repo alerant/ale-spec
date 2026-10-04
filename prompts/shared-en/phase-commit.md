@@ -3,11 +3,14 @@
   05/07 — self-healing loop phases).
   This is NOT a standalone skill/agent, but a shared text block that the installer
   (install-helper.py) embeds INLINE at build time into the installed version of the
-  referencing skill (in place of the `<!-- INCLUDE:shared/phase-commit.md -->` marker).
+  referencing skill (in place of the `INCLUDE:shared/phase-commit.md` marker).
   Referenced by: 02-write-spec, 03a-write-code-plan, 03b-write-test-plan, 04-write-tasks, 05-analyze, 07-validate.
   The skill declares its own `<PHASE-TAG>` (e.g. `02-spec`) and the closing status
   BEFORE the marker — this block contains only the shared, mandatory procedure.
   It has no frontmatter: its content is copied in verbatim. Edit it here.
+  The write boundary check (`write-scope-check.py`) is DELIBERATELY not here but in the
+  `write-boundary.md` block, before the commit of the planning phases: this block is also
+  included by `07` and `manual-test-plan`, where the code commits of `06` would cause a false STOP.
 -->
 
 ### Phase-closing commit (a mandatory step)
@@ -20,7 +23,7 @@
 
 1. **No-VCS gate:** if, according to the `## <sec:cv_git_conventions>` section of `conventions.md`, there is **no version control**, steps 2–5 are skipped — the phase closes with writing the status. Otherwise continue.
 2. **Rewriting the <field:f_status>** in the artifact (to the closing status of the phase). **In a loop phase (05, 07)** this also includes writing the status of the report/log and arranging the `[analyze-loop]` / `[validate-loop]` marker, according to the rule of the given closing branch.
-2.b **Regenerating `cycle-status.md` (L13-D15) — BEFORE the commit:**
+2.b **Regenerating `cycle-status.md` — BEFORE the commit:**
    ```bash
    python3 <platform-scripts-mappa>/cycle-status.py specs/cycle-NN-<cycle-name> --write
    ```

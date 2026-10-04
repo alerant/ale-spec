@@ -65,7 +65,7 @@ Spec-driven development. Development is split into cycles. The workflow consists
 - `06` — implement (code + updating `tasks.md`)
 - `07` — validate (running the tests and checking the DoD)
 - `08` — doc-sync (updating `docs-generated/` and the consistency gate)
-- `09` — review & merge (according to the `## Review and merge` section: `09` in a single step — or `09a` create-pr → `09b` review → `09c` merge when a PR is submitted)
+- `09` — review & merge (according to the `## Review and merge` section: `09` in a single step — or `09a` create-pr → `09b` merge when a PR is submitted)
 
 The folder of every cycle: `specs/cycle-NN-<cycle-name>/`
 
@@ -113,52 +113,64 @@ _Access validation per provider (phase 00 runs it, a successful exit/HTTP 200 is
 
 ## Review and merge
 
-_**This section drives the last phase of the cycle (RM8):** is there a PR, where the review and the merge run, is there a pre-merge, master-merged test round (`VP2`), what happens on a failure, and what the CI calls. **The section name, the field names and the values are English literals** — a machine reads them, so they are language-independent (the same rule as for the `[local]`/`[remote]` labels and the test category identifiers); the explanatory prose stays in the project language._
+_**This section drives the last phase of the cycle (RM8):** is there a PR, where the review and the merge run, may the validation of the PR round be skipped, how the developer is notified, and what the CI calls. **The section name, the field names and the values are English literals** — a machine reads them, so they are language-independent (the same rule as for the `[local]`/`[remote]` labels and the test category identifiers); the explanatory text stays in the project language._
 
 - **PR submission:** yes | no
 - **SDD mode:** isolated | centralized
-- **Post-merge tests:** yes | no
-- **Skip post-merge tests if master unchanged:** yes | no
-- **Failure handling:** notify | auto-fix-loop
+- **Skip PR validation if unchanged:** yes | no
 - **Notification channel:** slack | teams | command | none
 - **Notification secret (env var):** AS_NOTIFY_WEBHOOK
 - **Notification command:** _(only if the channel is `command`)_
 - **CI agent command:** _(optional — an OVERRIDE of the command template of the wired-in CI agent, with a `{prompt}` placeholder)_
 
 _**Which skill runs — `PR submission` decides, not `SDD mode`:**_
-- _`no` → a **single** skill: `/as-review-and-merge` (09)._
-- _`yes` → **three** skills: `/as-create-pr` (09a) → `/as-review` (09b) → `/as-merge` (09c)._
+- _`no` → a **single** skill: `/as-merge-deploy-test` (09)._
+- _`yes` → **two** skills: `/as-create-pr` (09a) → `/as-merge` (09b) — in the PR round `09b` also runs the validation (into the `test-report/pr-validate/` folder)._
 
-_**Post-merge tests (`VP2`).** The round runs on the **cycle branch**: first we bring the main branch into the cycle branch, then the test round builds and runs on the code merged with the fresh `main`, and **only after a green result** comes the merge (isolated path) or the push (centralized path). **Which** tests run in it is stated by the `Phase` column of the machine run table of `plan.md` (the `post-merge` value) — in a quick-flow cycle by the `## Merge tests` section of `spec-plan.md`. The round also runs the **static layer** (Sonar, with the same thresholds as `07`), because the merge brings in code the Sonar round of `07` never saw. The evidence goes into the `test-report/post-merge/` folder of the cycle — on success and on failure alike._
+_**The validation of the PR round.** On the PR path `as-merge` (09b) — on the centralized path the CI entry point — after bringing in the main branch and bumping the version runs on the cycle branch the same validating skill as the developer on their machine (`/as-validate`, in a quick-flow cycle `/as-validate-quick-flow`), into the `test-report/pr-validate/` folder: the same tests (the `validate` rows of the machine run table of `plan.md`, in a quick-flow cycle the validation categories of `spec-plan.md`), the same static checks, the same fix loop. The merge comes only after a green result. The CI round is a formal gate: if the cycle branch was in sync with the fresh main branch before the local validation, it finds nothing new._
 
-_**Skip post-merge tests if master unchanged.** If the main branch has not moved ahead since the cycle branched off, the `VP2` round would measure exactly what `07` has just measured. With `yes` the round may be skipped in that case (the fact and the reason of the skip go into the report); with `no` it always runs._
+_**Skip PR validation if unchanged.** With `yes` the PR round skips the validation if the green full round of the local validation is for this same code: the commit of the round already contains the current tip of the main branch, and there has been no code change since (outside the `specs/` and `docs-generated/` folders). The evidence of the skip is `test-report/pr-validate/skipped.md`, and in that case the merge gate reads from the table of the local round. With `no` the validation always runs. There is no PR round without tests: either the full validation runs, or nothing._
 
-_**The cycle is closed by `VP2` + the merge** (`L16-D3`). What comes after the merge — dev deploy, a dev test in an integrated environment, release — belongs to the **project's CI/CD**, outside the framework (`L16-D2`): it has no field in this section._
-
-_**Failure handling.** `notify` (the default): the report goes onto the path of the cycle, `notify.py` notifies the developer, and a **human** starts the fix. `auto-fix-loop`: a self-healing loop starts on the CI, with the unchanged stopping limits of the loop of `07` (per item 3 consecutive / 5 total failures, 5 consecutive FAIL runs, then escalation to a human)._
+_**The cycle is closed by the merge** — on the PR path together with the validation of the PR round. What comes after the merge — dev deploy, a dev test in an integrated environment, release — belongs to the **project's CI/CD**, outside the framework: it has no field in this section._
 
 _**Notification.** The secret lives **exclusively in an environment variable**, only the NAME of the variable goes into the section (the same rule as in the `Authentication: token (env var name)` field of `## Merge strategy`) — a webhook URL passed as a command-line argument would leak into the transcript, into `check-log.md` and into the CI log as well. `none` is a **legitimate, explicit answer** (a one-person PoC), but not one that follows from silence. Email gets no separate backend: the `command` value covers it (`msmtp`, `sendmail`, a company script), just as it covers Jira or PagerDuty._
 
-_**CI agent — it is decided at BUILD TIME, and therefore it has NO field (L15-D9).** On the centralized path the CI calls the `.ci/ci-run-skill.sh <skill> <cycle-path>` adapter; which agent runs behind it is **wired in by the installer** (`./install.sh --sdd-mode centralized --ci-agent <claude-code|cursor|copilot|command>`), not read from a field at run time. What is decided at build time does not stay a field (`LG2`/`LG17`): out of a reformatted markdown section the old field parsing would have returned a **silently empty** value — at the most expensive point of the CI. **The agent is also tried out when the project starts** (`.ci/ci-run-skill.sh --selftest`), exactly like the access of the merge provider: a non-interactive run that turns out not to work first on a live PR fails in the worst possible place. **🔴 Measured (2026-09-22): the `antigravity` branch is not usable on a CI** — its CLI 1.107.0 is an editor application with no headless mode — and so the **installer rejects it**; there the `command` branch is the honest answer (the platform's own event-driven PR integration, or any other command). The `CI agent command` field **stays, as an override**: a changed CI recipe should not require a reinstall._
+_**CI agent — it is decided at BUILD TIME, and therefore it has NO field.** On the centralized path the CI calls the `.ci/ci-run-skill.sh <skill> <cycle-path>` adapter; which agent runs behind it is **wired in by the installer** (`./install.sh --sdd-mode centralized --ci-agent <claude-code|cursor|copilot|command>`), not read from a field at run time. What is decided at build time does not stay a field (`LG2`/`LG17`): out of a reformatted markdown section the old field parsing would have returned a **silently empty** value — at the most expensive point of the CI. **The agent is also tried out when the project starts** (`.ci/ci-run-skill.sh --selftest`), exactly like the access of the merge provider: a non-interactive run that turns out not to work first on a live PR fails in the worst possible place. **🔴 Measured (2026-09-22): the `antigravity` branch is not usable on a CI** — its CLI 1.107.0 is an editor application with no headless mode — and so the **installer rejects it**; there the `command` branch is the honest answer (the platform's own event-driven PR integration, or any other command). The `CI agent command` field **stays, as an override**: a changed CI recipe should not require a reinstall._
 
 _**Validity rules** (00 checks them at write time, because a configuration error is cheaper to catch there than at the end of every cycle):_
 - _`SDD mode: centralized` + `PR submission: no` → **rejected** (the centralized path is PR-triggered by definition);_
 - _with `Notification channel` ≠ `none` the `Notification secret (env var)` is **mandatory**;_
 - _with `Notification channel: command` the `Notification command` is **mandatory**;_
 - _`SDD mode: centralized` but **no `.ci/` folder** in the project root → **STOP**: the framework was not installed in centralized mode, so the CI has nothing to call. Re-run the installer with `--sdd-mode centralized --ci-agent <name>`. The other way round (`isolated` + an existing `.ci/`) is only a **warning**: the entry point is there, but the process does not use it;_
-- _**In a no-VCS project the whole section is `n/a`**, and the cycle closes after `08-doc-sync` — none of `as-review-and-merge` / `as-create-pr` / `as-review` / `as-merge` runs._
+- _**In a no-VCS project the whole section is `n/a`**, and the cycle closes after `08-doc-sync` — none of `as-merge-deploy-test` / `as-create-pr` / `as-merge` runs._
 
 ## Versioning
 
 **Version sync command:** —
 
-_**The version of the product (L16-D4–D7).** The `VERSION` file in the project root is a single line of semver (`MAJOR.MINOR.PATCH`) — this is the truth. The framework bumps it on the merge branch of the cycle end, **before** `VP2` (`version-bump.py`): a normal cycle → `MINOR` +1 (`PATCH` resets), a bugfix cycle (`cycle-NN_bugfix-for-MM_…`) → `PATCH` +1, the `**Version step:** major` field of `plan.md` → `MAJOR` +1. The step **always computes from the `VERSION` of the main branch**. The framework does **not** write a native version file (`pom.xml`, `package.json`, `.csproj`) — if the project has one, the **Version sync command** brings it into sync: a verbatim command, the `{version}` placeholder is replaced by the new version (the `AS_VERSION` environment variable carries it too); `—` = there is no native version file. The command has to run wherever the merge branch runs (on the centralized path on the CI runner too). On a failed sync the bump is restored, and `VP2` and the merge do not run (L16-D22)._
+_**The version of the product.** The `VERSION` file in the project root is a single line of semver (`MAJOR.MINOR.PATCH`) — this is the truth. The framework bumps it on the merge branch of the cycle end, after bringing in the main branch (`version-bump.py`): a normal cycle → `MINOR` +1 (`PATCH` resets), a bugfix cycle (`cycle-NN_bugfix-for-MM_…`) → `PATCH` +1, the `**Version step:** major` field of `plan.md` → `MAJOR` +1. The step **always computes from the `VERSION` of the main branch**. The framework does **not** write a native version file (`pom.xml`, `package.json`, `.csproj`) — if the project has one, the **Version sync command** brings it into sync: a verbatim command, the `{version}` placeholder is replaced by the new version (the `AS_VERSION` environment variable carries it too); `—` = there is no native version file. The command has to run wherever the merge branch runs (on the centralized path on the CI runner too). On a failed sync the bump is restored, and `VP2` and the merge do not run._
 
 _Examples (GNU `sed`):_
 - _Maven: `mvn -q versions:set -DnewVersion={version} -DgenerateBackupPoms=false`_
 - _npm: `npm version {version} --no-git-tag-version --allow-same-version`_
 - _.NET: `sed -i 's#<Version>.*</Version>#<Version>{version}</Version>#' src/App/App.csproj`_
 - _Gradle: `sed -i 's/^version=.*/version={version}/' gradle.properties`_
+
+## Deploy to the test environment
+
+_**Used only by the PR-less end of the cycle (`/as-merge-deploy-test`)**, and only if the `Build and deploy command` field holds a real command. The value `—` means: this project has no deploy — the cycle is merged after the version bump, and the `dev-test` phase is not allowed in the plan either (`exit 3`). On the PR path there is no deploy step: whatever comes after the merge belongs to the project's CI/CD._
+
+**Target environment:** —
+**Build and deploy command:** —
+**Package tag:** —
+**Health check:** —
+**Rollout timeout:** —
+**Rollback command:** —
+**Running version query:** —
+
+_**The fields (all verbatim values that the skill executes).** **Target environment:** the name and the address (e.g. `dev — https://dev.example.com`). **Build and deploy command:** producing and installing the package; the `{version}` placeholder is replaced by the bumped `VERSION`. **Package tag:** the tag of the package / image — the bumped `VERSION`, e.g. `registry.example.com/app:{version}`. **Health check:** a command against the target host that exits with zero when the system is ready for the test. **Rollout timeout:** how long the skill waits for a green health check before it takes the deploy as failed (e.g. `5m`). **Rollback command:** puts the test environment back on the previous version — **without it the deploy does not start**, because a failed dev test would leave the environment on a faulty version. **Running version query:** optional; if present, the skill compares the running version with the tag._
+
+_The deploy runs BEFORE the merge, from the merged and version-bumped branch of the cycle, every time **after an explicit confirmation**. The tests of the dev test come from the rows of the machine table of `plan.md` with the `dev-test` value (the `dev-test` value of the `Report phases` field demands their report set)._
 
 ## Test structure
 
@@ -202,7 +214,7 @@ _**Where they go (TR5):** the reports do not go directly into the root of `test-
 **Artifact path base:** round-folder
 **Report phases:** validate
 
-_**Report phases (TR6).** The field lists WHICH phases are required to produce the artifact set above: `validate` (the full rounds of 07 — this is the default), `implement` (the closing state of 06), and `post-merge` (the pre-merge, master-merged `VP2` round) — as a comma-separated list (`implement, validate, post-merge`). If `implement` is also listed, 06-implement generates the set into the `test-report/implement/` phase folder before the status change, and the same `report-gate-check.py` closes it. If not, 06 only writes `check-log.md`, and the evidence comes from the first FULL round of 07. **The `post-merge` phase is switched on by the `## Review and merge` section** (`Post-merge tests`); if it is on there, it has to be listed here too, otherwise `report-gate-check.py` does not look for the artifacts of the round. The behavior of an old project without the field is unchanged (`validate`). **When is `implement` worth it?** If the implementation run has evidence value of its own (browser screenshots, REST audit logs, long E2E runs) that the round of 07 no longer reproduces in the same state._
+_**Report phases (TR6).** The field lists WHICH phases are required to produce the artifact set above: `validate` (the full rounds of 07 — this is the default; the PR round, `test-report/pr-validate/`, runs with this obligation too) and `implement` (the closing state of 06) and `dev-test` (the dev test of the PR-less end of the cycle after the deploy, `test-report/dev-test/` — only next to a filled `## Deploy to the test environment` section) — as a comma-separated list (`implement, validate`). If `implement` is also listed, 06-implement generates the set into the `test-report/implement/` phase folder before the status change, and the same `report-gate-check.py` closes it. If not, 06 only writes `check-log.md`, and the evidence comes from the first FULL round of 07. The behavior of an old project without the field is unchanged (`validate`). **When is `implement` worth it?** If the implementation run has evidence value of its own (browser screenshots, REST audit logs, long E2E runs) that the round of 07 no longer reproduces in the same state._
 
 _**The marker is mandatory (TR5/b).** The meaning of the last column changed on 2026-08-07 (`test-report/` root → **round folder**), but its format did not — an old table would therefore be silently misinterpreted. In the absence of the marker, `report-gate-check.py` **does not guess**: `exit 2` + the line to be added. Accepted values: `round-folder` (today's scheme) or `test-report` (the old, flat scheme — in which case the gate resolves the paths to the root of `test-report/`). Migration of an existing project: write in the marker with the real scheme, and if the cycle is switching to today's scheme now, rewriting `conventions.md` is **part of the cycle** (see the "The gate configuration moves together" rule of 03)._
 
@@ -219,10 +231,10 @@ _Rules for filling it in:_
 - **Prefer a single-file HTML** (`allure generate --single-file`, `--reporter=html` into one file), because the report goes into the git diff of the cycle. If the tool can only produce a folder (e.g. a full Allure static site), that is acceptable too — then the folder name should end with `/` (`allure-report/`).
 - If there is no report artifact for a category, `-` goes into the last column (the gate skips that row).
 - **🔴 The REST logs go into PER-TEST subfolders:** `<artifact>/<local|remote>/<test-name>/`. The `local`/`remote` level is **language-independent**, and follows from the **test's own marking** (not from the address called — a `127.0.0.1` behind an `oc port-forward` is **remote**, while a compose service name is **local**). The test name is the name of the test function, normalized to be path-safe: **every `[^A-Za-z0-9._-]` character to `-`, leading and trailing `-` trimmed, NO lowercasing** (`test_foo[dsp01]` → `test_foo-dsp01`; the parameter does **not** become a separate subfolder). The gate of `07` (`RL1`/`RL2`) joins on this structure: it checks whether the logs under `remote/` really contain a non-local address, and whether every scenario marked `[remote]` produced a log at all. Without it the log is **one flat heap** from which it cannot be established afterwards which test called what — and a folder full of files inherited from an earlier round **looks full**. _(The artifact cell of the TR3 table does NOT change — it stays `e2e/rest-logs/`; the new levels go BELOW it, and `report-gate-check.py` walks the folder with `rglob`, so it sees the nested structure without any change.)_
-- **Application-side evidence is a TABLE ROW too, not prose.** Whatever is produced during the test run and can be opened afterwards — a REST request/response audit log, a correlation-id trace, an application log excerpt — put it into the table just like the report of the test tool. What the table does not ask for, `report-gate-check.py` **does not look for**: it is silently omitted, and its absence only surfaces months later. The file name and header convention is recorded in `specs/test-conventions.md` (TC1/c), but **whether it is mandatory** belongs here.
+- **Application-side evidence is a TABLE ROW too, not free text.** Whatever is produced during the test run and can be opened afterwards — a REST request/response audit log, a correlation-id trace, an application log excerpt — put it into the table just like the report of the test tool. What the table does not ask for, `report-gate-check.py` **does not look for**: it is silently omitted, and its absence only surfaces months later. The file name and header convention is recorded in `specs/test-conventions.md` (TC1/c), but **whether it is mandatory** belongs here.
 - **If the project does not generate a test report at all**, set the flag above to `no`, **with a justification** (e.g. "there is only a manual smoke test"). This is a conscious, recorded decision — the gate is then skipped. Leaving it empty or leaving an unfilled table is **not** an option: the gate then reports a usage error.
 
-_**Test management (e.g. TestDino) — OUTSIDE the framework.** The framework does not upload test results to an external provider (`L16-D17`): the only evidence of a cycle is the committed `test-report/` set. If the project uses a test manager, it runs in the **project's CI**, outside the cycle — the reporter block, the token and the upload are the project's job, and this section has no field for them._
+_**Test management (e.g. TestDino) — OUTSIDE the framework.** The framework does not upload test results to an external provider: the only evidence of a cycle is the committed `test-report/` set. If the project uses a test manager, it runs in the **project's CI**, outside the cycle — the reporter block, the token and the upload are the project's job, and this section has no field for them._
 
 ## Test execution
 
@@ -242,7 +254,7 @@ _The column schema is **identical** to the machine-readable run table of `plan.m
 | rest-e2e | nehez | `<the reachability probe of the target>` | `<command with the target host>` | `<file>` | junit | `<teardown>` | `<remote — the name of the target environment>` | — |
 
 _Filling rules:_
-- **The `Phase` column is `—` here:** this is an **explicit marker** ("not phase-bound"), not an empty cell and not a silent default — an out-of-cycle run has no phase. `/as-run-tests` calls the script without a phase filter, so that branch of the filter does not even run. **In the machine table of `plan.md` an empty cell is an ERROR though** (PH1): there every row carries an explicit, comma-separated list (`implement`, `validate`, `post-merge`).
+- **The `Phase` column is `—` here:** this is an **explicit marker** ("not phase-bound"), not an empty cell and not a silent default — an out-of-cycle run has no phase. `/as-run-tests` calls the script without a phase filter, so that branch of the filter does not even run. **In the machine table of `plan.md` an empty cell is an ERROR though** (PH1): there every row carries an explicit, comma-separated list (`implement`, `validate`).
 - **The `{round}` and `{phase}` placeholders work here too:** `/as-run-tests` passes the `test-runs/…` run folder as `--round-dir`, so `{round}` resolves to that — not to a cycle folder.
 - **The EV rules apply:** the command of a `remote` environment row contains the target host **literally** (EV3), and there is a `Prerequisite` probe to the same target for it (EV4); `localhost` / `127.0.0.1` without a declared port-forward is **FORBIDDEN** (EV5). `run-tests.py` measures this at runtime as well (`exit 4`).
 
@@ -256,7 +268,7 @@ _The globs of the **machine discovery**, per category. This is the single input 
 | rest-e2e | `test/e2e/**/*.spec.ts` |
 | ui | `test/ui/**/*.spec.ts` |
 
-_The prose "Location of the test files" line of the `## Test framework` section speaks to a **human** and stays — but it does not duplicate a value: the machine-read globs live **only here** (RP1: one concept, one place). If a category has no test file, `—` goes into the `Glob` cell; the category still stays part of the dictionary._
+_The text "Location of the test files" line of the `## Test framework` section speaks to a **human** and stays — but it does not duplicate a value: the machine-read globs live **only here** (RP1: one concept, one place). If a category has no test file, `—` goes into the `Glob` cell; the category still stays part of the dictionary._
 
 ## Naming conventions
 
@@ -285,7 +297,7 @@ _The location of the project-level `.env` file and the list of the mandatory var
 _(Skip this section if the project does not use SonarQube.)_
 
 - **Starting the Sonar server (Podman):** `podman run -d --name sonarqube -p 9000:9000 docker.io/library/sonarqube:community`
-- **Running the scanner:**
+- **Running the scanner:** the command goes into the `sonar` row of the `## Static and security checks` list, verbatim — for example:
   - TypeScript/JavaScript: `podman run --rm --network=host -v ".:/usr/src" docker.io/sonarsource/sonar-scanner-cli -Dsonar.projectKey=<project-key> -Dsonar.host.url=http://localhost:9000 -Dsonar.token=<token>`
   - Java (Maven): `mvn sonar:sonar -Dsonar.host.url=http://localhost:9000 -Dsonar.token=<token>`
   - _(further languages: fill in the scanner command adjusted to the structure of the project)_
@@ -294,6 +306,16 @@ _(Skip this section if the project does not use SonarQube.)_
 - **Token env variable:** `SONAR_TOKEN` _(NEVER write the token here — only the name of the variable; `sonar-gate.py` also accepts the `SONAR_HOST_URL` / `SONAR_PROJECT_KEY` / `SONAR_TOKEN` env variables)_
 - **Quality Gate expectation:** PASSED — it blocks in the `07-validate` phase until it is fulfilled. The gate is evaluated by `sonar-gate.py` from the API (QG status + failed conditions + BLOCKER/CRITICAL/MAJOR findings), not by an LLM reading the report
 - **Location of the Sonar report:** the folder of the validation round — `specs/cycle-NN-<cycle-name>/test-report/validate/round-NN/sonar-report.md` (+ `.html`); it is generated automatically during validation, separately per round (TR5)
+
+## Static and security checks
+
+_The static step of the validation runs from this list — on the developer's machine and in the PR round as well from this same one; the pipeline only provides the environment (the runner image, the network, the secrets in env vars), not the command. One check per row, the command **verbatim**. The `Failure` column: `exit code ≠ 0`, or in the row of the Sonar analysis the thresholds of `sonar-gate.py` — this row only starts the analysis, the verdict is given by `sonar-gate.py`. In the command the `{round}` placeholder is the folder of the validation round (it may write a report there). If the project has no such check, leave the table empty — that is an explicit answer._
+
+| Check | Command | Failure |
+|---|---|---|
+| sonar | `<the Sonar scanner command, according to the Sonar section above>` | the thresholds of `sonar-gate.py` |
+| lint | `<the lint command>` | exit code ≠ 0 |
+| dependencies | `<the dependency scanner command, e.g. npm audit --audit-level=high>` | exit code ≠ 0 |
 
 ## Risks and known limitations
 
@@ -308,6 +330,9 @@ _Project-level technical limitations, accepted POC boundaries._
 <!-- ANCHOR:flow-kerdes -->
 *"What kind of tasks will there predominantly be in this project? (a) Product development / new features, complex logic touching several components → **the full alespec flow** (02–09); (b) Configuration, scripting, operations, smaller fixes → **the simplified flow** (`/as-quick-flow`). This will be the default working mode; it can be overridden per task."*
 
+<!-- ANCHOR:statikus-ellenorzes-kerdes -->
+*"Which static and security checks should run in every validation (the same ones on the developer's machine and in the PR round)? For example the Sonar analysis, lint, type check, dependency and secret scanner — for each I ask for the **verbatim command**, and what counts as a failure. If there is none, say so: then the list stays empty."*
+
 <!-- ANCHOR:teszt-stack-kerdes -->
 *"The suggested test stack: <default>. Is it suitable, or would you like something else?"*
 
@@ -318,22 +343,25 @@ _Project-level technical limitations, accepted POC boundaries._
 *"Which test categories does the project's test suite break down into (e.g. `unit`, `rest-e2e`, `ui`, `coverage`), with which **verbatim command** do I run each category over the whole project, and where are the test files of the category (glob)? This is used by out-of-cycle execution (`/as-run-tests`) and by the discovery of the test inventory — cycle-level execution is still given by the table of `plan.md`."*
 
 <!-- ANCHOR:KT7-gitignore-felajanlas -->
-> *"The `test-runs/` folder is currently not excluded from version control. The out-of-cycle test runs of `/as-run-tests` write here: machine-dependent results, regenerable at any time, which do not count in the evidence logic of the framework anyway (D8). I recommend adding the `test-runs/` entry into `.gitignore`. Should I add it?"*
+> *"The `test-runs/` folder is currently not excluded from version control. The out-of-cycle test runs of `/as-run-tests` write here: machine-dependent results, regenerable at any time, which do not count in the evidence logic of the framework anyway. I recommend adding the `test-runs/` entry into `.gitignore`. Should I add it?"*
 
 <!-- ANCHOR:BD9-api-guideline-kerdes -->
 *"Is there an API design guideline / API policy to follow (REST conventions, versioning, error format, naming)? If yes, where is its document?"*
 
 <!-- ANCHOR:RM8-review-merge-kerdes -->
-*"How does a cycle close in this project? (a) **Is there a PR submission**, or does the cycle branch go back into the main branch directly, on your machine? (b) Do the review and the merge run **on your machine** (isolated SDD), or does the PR trigger the CI/CD and run there **without human intervention** (centralized SDD)? This decides whether a single skill runs at the end of the cycle (`/as-review-and-merge`) or three (`/as-create-pr` → `/as-review` → `/as-merge`)."*
+*"How does a cycle close in this project? (a) **Is there a PR submission**, or does the cycle branch go back into the main branch directly, on your machine? (b) Do the review and the merge run **on your machine** (isolated SDD), or does the PR trigger the CI/CD and run there **without human intervention** (centralized SDD)? This decides whether a single skill runs at the end of the cycle (`/as-merge-deploy-test`) or two (`/as-create-pr` → `/as-merge`)."*
 
-<!-- ANCHOR:VP2-post-merge-kerdes -->
-*"Should there be a **post-merge test round** (`VP2`)? It runs on the cycle branch after we bring in the fresh main branch, and **before the merge** it proves that the code also works according to the spec when merged with master (tests + Sonar). If yes: **may it be skipped** when the main branch has not moved ahead since the cycle branched off?"*
+<!-- ANCHOR:PR-validalas-kihagyas-kerdes -->
+*"In the PR round the validation runs again on the code merged with the fresh main branch (the same as on your machine). **May it be skipped** if the green full round of the local validation is for this same code — the main branch has not moved ahead since, and there has been no code change either?"*
+
+<!-- ANCHOR:deploy-kerdes -->
+*"Does the project have a **test environment** the cycle can be deployed to before the merge, and where the dev test can run? If so, please give: the name and address of the environment, the build and deploy command **verbatim** (with the `{version}` placeholder), the package tag, the health-check command, the rollout timeout and — **mandatorily** — the **rollback command** that puts the environment back on the previous version. If there is none, say so: then the cycle is merged after the version bump, without a dev test."*
 
 <!-- ANCHOR:VS1-verzio-kerdes -->
 *"Which version is the product at right now? **For a new project `0.0.0`** — nothing has been delivered yet, the merge of the first cycle gives `0.1.0`. If the framework goes onto a **live product**, give the current version (e.g. from `pom.xml`: `2.3.1`) — otherwise the first merge would step the native version back. And is there a **native version file** (`pom.xml`, `package.json`, `.csproj`, `gradle.properties`) that has to be bumped together with `VERSION`? If so, with which command (the `{version}` placeholder is the new version)?"*
 
 <!-- ANCHOR:CS6-ertesites-kerdes -->
-*"If the post-merge test round fails, **how should the developer be notified**? (`slack` / `teams` / a free `command` / `none`.) The secret never goes into `conventions.md` — only the NAME of the environment variable. `none` is a legitimate answer in a one-person project, but it has to be an **explicit** answer, not silence. And what should happen on a failure: `notify` (a human fixes it) or `auto-fix-loop` (a self-healing loop starts on the CI)?"*
+*"If the PR round stops, or closes green after a fix, **how should the developer be notified**? (`slack` / `teams` / a free `command` / `none`.) The secret never goes into `conventions.md` — only the NAME of the environment variable. `none` is a legitimate answer in a one-person project, but it has to be an **explicit** answer, not silence."*
 
 <!-- ANCHOR:zaro-uzenet -->
    *"The project conventions are recorded. Before starting the next phase, be sure to run a `/clear` command to empty the context, then cycle management can begin: `/as-add-cycles`."*

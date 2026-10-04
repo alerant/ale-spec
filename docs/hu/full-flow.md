@@ -37,11 +37,10 @@ flowchart TD
     6["<b>6. Implement</b><br/>(create code from plan.md and tasks.md)"]:::dev
     7["<b>7. Validate</b><br/>(regression, sonar and E2E check)"]:::dev
     8["<b>8. Doc-sync</b><br/>(docs-generated/ konzisztencia + objektív kapu)"]:::doc
-    9["<b>9. Review and Merge</b><br/>(isolated SDD — local review + merge)"]:::review
-    9a["<b>9a. Create PR</b><br/>(centralized SDD)"]:::review
-    9b["<b>9b. Review</b><br/>(machine-run on the CI)"]:::review
-    9c["<b>9c. Merge</b><br/>(+ post-merge tests, VP2)"]:::review
-    DEV["<b>Dev deploy + dev-test</b><br/>(projekt CI/CD — a kereten kívül)"]:::out
+    9["<b>9. Merge and Deploy Test</b><br/>(no PR — deploy + dev-test, then merge)"]:::review
+    9a["<b>9a. Create PR</b><br/>(PR submission: yes)"]:::review
+    9b["<b>9b. Merge</b><br/>(validation in pr-validate/, then merge)"]:::review
+    DEV["<b>Dev deploy + dev-test</b><br/>(PR path: projekt CI/CD — a kereten kívül)"]:::out
     End([Ciklus befejezve]):::start
 
     %% Tisztázó interjú csomópontok
@@ -89,11 +88,11 @@ flowchart TD
 
     %% Validate önjavító hurok (07) — tesztek ÉS kódreview egy hurokban (RV1):
     %% FAIL esetén az orchestrátor (07) az implement-fixer vagy a review-fixer
-    %% subagentet (06 fix-mód) indítja → újra-validálás, amíg PASS — három leállási
-    %% korláttal; tervezési hiba esetén felfelé eszkalál 03/02-re (VD5).
+    %% subagentet (06 fix-mód) indítja → újra-validálás, amíg PASS — legfeljebb három
+    %% javítási kísérlettel; tervezési hiba esetén hibaleírás készül a 03/02-nek (VD5).
     7 -. "FAIL (teszt/Sonar/DoD vagy Must Fix)<br/>→ implement-fixer / review-fixer → re-validate" .-> 6
-    7 <--> Int7(["Felhasználói interjú<br/>(3-próba STOP / eszkaláció)"]):::userInput
-    7 -- "tervezési hiba → eszkaláció 03/02-re" --> StopValidateEsc(["Tervezési fázis (03/02) felülvizsgálat"]):::userInput
+    7 <--> Int7(["Felhasználói interjú<br/>(három javítási kísérlet után STOP / hibaleírás)"]):::userInput
+    7 -- "tervezési hiba → failed-validation-NN.md (javasolt fázis: 03/02)" --> StopValidateEsc(["Tervezési fázis (03/02) felülvizsgálat"]):::userInput
     7 -- "leállási korlát betelt PASS nélkül → megáll + kérdez" --> StopValidate(["Hurok megáll — humán döntés"]):::userInput
     7 -- "PASS" --> 8
 
@@ -105,30 +104,37 @@ flowchart TD
     8 -- "isolated SDD (no PR)" --> 9
     8 -- "centralized SDD (PR required)" --> 9a
 
-    %% Merge (09): nincs hurok és nincs subagent — a review már a 07-ben lefutott.
-    %% Ha a 08 óta változott kód, előbb újra-doc-sync (DS23.2), majd KÉZI megerősítésű merge (RD8).
+    %% PR nélküli ág (09): a fő branch behozása és a verzió-léptetés után — ha van
+    %% deploy-szekció — deploy a teszt-környezetre és dev-teszt, aztán KÉZI megerősítésű
+    %% merge (RD8). Merge előtti tesztkör nincs: a helyi 07 a minőségi kapu.
+    %% Ha a 08 óta változott kód, előbb újra-doc-sync (DS23.2).
     9 -. "változott kód a 08 óta → újra-doc-sync (DS23.2)" .-> 8
-    9 -. "kódváltozás a hurokban → újra 08-doc-sync" .-> 8
-    9 -- "green VP2 → merge (manual confirmation, RD8)" --> End
+    9 -- "deploy + dev-teszt zöld → merge (manual confirmation, RD8)" --> End
+    9 -. "dev-teszt bukik → failed-validation-NN.md (dev-test/)" .-> FV
 
-    %% A központosított ág: a PR triggereli a CI/CD-t, a review és a merge gépi
-    %% futtatásban megy. A VP2 a fő branch-re juttatás ELŐTTI kapu (L13-D14).
+    %% PR-es ág: a PR triggereli a CI/CD-t. A 9b ugyanazt a validálást futtatja a
+    %% pr-validate/ mappába, mint a helyi 07 (javító hurokkal), és csak zölden olvaszt be.
     9a --> 9b
-    9b --> 9c
-    9c -. "változott kód → újra 08-doc-sync" .-> 8
-    9c --> End
-    End -. "a merge után" .-> DEV
+    9b -. "kódváltozás → újra 08-doc-sync" .-> 8
+    9b -. "megáll / emberre vár → failed-validation-NN.md (pr-validate/)" .-> FV
+    9b --> End
+    End -. "a merge után (csak a PR-es ág)" .-> DEV
+    FV(["failed-validation-NN.md<br/>a javasolt fázis újraindul"]):::userInput
 ```
 
 ## 4.2 Tesztelési pontok — hol tesztelünk, és mit bizonyít
 
-Az `as` SDD-ben **két helyen tesztelünk, két különböző okból** — plusz egy harmadik ellenőrzés **a kereten kívül** él. A pontok nem redundanciák: mindegyik **mást** bizonyít, és egyik sem váltja ki a másikat.
+Az `as` SDD-ben a tesztelés a **fejlesztő gépén** kezdődik, és onnan két úton megy tovább — attól függően, hogy a `conventions.md` `## Review and merge` szekciója szerint van-e PR (`PR submission`). A pontok nem redundanciák: mindegyik **mást** bizonyít, és egyik sem váltja ki a másikat. A tesztek a `plan.md` gépi futtatási táblájából futnak; a tábla és a két lefedettségi tábla felépítését az [Egy ciklus artifact fájljai](cycle-artifacts.md) 10.2 szakasza írja le.
 
-1. **`validate` (07)** — az ágens által készített implementációt validáljuk **a spec ellenében**, a fejlesztő **lokális gépén**. Tipikusan unit és lokálisan futó komponens tesztek.
-2. **post-merge teszt (`VP2`)** — a **fő branch-csel egyesítés után**. Hogy hol fut, az attól függ, milyen SDD-t használunk: lehet a **CI/CD folyamat része** és a **lokális gépen** is. CI/CD esetén unit tesztek, **Sonar**, és **konténerizált, mockolt** komponens tesztek. **A Sonar itt is kell — ugyanúgy, ahogy a `validate`-ben van:** az egyesítés olyan kódot hoz be, amit a `07` Sonar-köre sosem látott, és a statikus hibák ugyanúgy keletkezhetnek belőle, mint a futásidejűek. Ez nulla új gépezet: ugyanaz a `sonar-gate.py`, ugyanazokkal a `conventions.md` küszöbökkel. **A kör előtt a merge-ág lépteti a verziót** (`version-bump.py`: `VERSION` + a projekt szinkron-parancsa, `MINOR` / `PATCH` / jóváhagyott `MAJOR`) — így az utolsó kapu pontosan azt méri, ami landol.
-3. **dev-teszt — a kereten kívül** — a merge után a **projekt CI/CD-je** telepít egy **valódi teszt rendszerbe**, és ott e2e teszteket futtat (opcionálisan teszt-menedzsment rendszerbe tölti az eredményt). Az alespec ehhez nem ad skillt vagy scriptet: a ciklus ekkor már lezárult ([Az Ale-spec SDLC](alespec-sdlc.md), [Központosított SDD](centralized-ci.md)).
+1. **`validate` (07) — a minőségi kapu**, a fejlesztő **lokális gépén**, a ciklus ágán. Gyors tesztek → statikus réteg (a `conventions.md` „Statikus és biztonsági ellenőrzések" listája, benne a Sonar, és a kódreview) → nehéz tesztek → DoD-kapu. A zöld teljes kör végén a **`test-reviewer`** ágens összeveti a teszteket a `test-conventions.md`-vel, a speccel és a tervvel. A bukás önjavító hurkot indít (legfeljebb három javítási kísérlet).
+2. **PR nélküli ág: deploy + dev-teszt (`as-merge-deploy-test`, 09).** A fő branch behozása és a verzió-léptetés után — ha a `conventions.md`-ben van deploy-szekció — a skill megerősítés után telepít a teszt-környezetre, megvárja a health-checket, és lefuttatja a dev-tesztet (`test-report/dev-test/`); csak zölden jön a merge. **Merge előtti tesztkör nincs:** a helyi `07` a minőségi kapu, és a PR nélküli ág egy fejlesztős, párhuzamos merge nélküli projektre való. A deploy a merge **előtt** fut, ezért a dev-teszt bukása még a merge előtt megáll, és a `main` érintetlen marad.
+3. **PR-es ág: a PR köre (`as-merge`, 09b).** A fő branch behozása és a verzió-léptetés után **ugyanaz a validáló skill fut** (`/as-validate`, quick-flow ciklusban `/as-validate-quick-flow`), mint a fejlesztő gépén — ugyanazokkal a tesztekkel, ellenőrzésekkel, a `test-reviewer`-rel és a javító hurokkal —, csak a kör mappája más: `test-report/pr-validate/`. Ha a helyi zöld teljes kör ugyanerre a kódra szól, a kör kihagyható (`skipped.md`). A beolvaszthatóságot a **szolgáltató** mondja ki; a dev-teszt és a kiadás a **projekt CI/CD-jéé**, a kereten kívül.
 
-**És mindkét alespec-pontot vissza kell csatornázni** — ez az ábra negyedik eleme, nem lábjegyzet: a riport a **ciklus útvonalára** kerül (`test-report/<fázis>/`, commitolva), megy az **értesítés**, és a bukás vagy a fejlesztőhöz megy vissza, vagy — ha be van kapcsolva — a CI **javító hurkába**.
+**Ajánlás a PR-es ághoz:** a branch policy két kötelező jóváhagyást kérjen, egyet a **Tesztelőtől** és egyet a **Fejlesztőtől**, és a PR új commitjára a korábbi jóváhagyások évüljenek el. A keret ezt nem kényszeríti ki — a beolvaszthatóságot a szolgáltató policy-je dönti el.
+
+**Melyik ágat válasszam?** A PR nélküli ág **POC-ra, kísérleti, egyfejlesztős** projektre való: egy fejlesztő dolgozik, nincs párhuzamos merge, ami a ciklus ágát közben elbitangolná, és a helyi `07` a minőségi kapu — ezért a merge előtt nincs külön tesztkör, a deploy pedig a merge előtt fut. **Komolyabb fejlesztésre a PR-es ág ajánlott:** ott egy második szem (a Tesztelő és a Fejlesztő jóváhagyása) és egy gépi, újrafuttatható kör is védi a `main`-t.
+
+**És minden bukást vissza kell csatornázni** — ez az ábra utolsó eleme, nem lábjegyzet: a riport a **ciklus útvonalára** kerül (`test-report/<mappa>/`, commitolva), megy az **értesítés**, és ha a kör emberre vár, **`failed-validation-NN.md`** hibaleírás készül: a javasolt fázissal, és a folytató paranccsal. A PR-es ágon a hurok a CI-ben javít, és ember csak akkor kell, ha a hiba három javítási kísérlet után sem szűnik meg, vagy eleve nem javítható.
 
 ```mermaid
 flowchart LR
@@ -137,17 +143,21 @@ flowchart LR
     classDef fb fill:#ffedd5,stroke:#ea580c,stroke-width:2px,color:#7c2d12;
     classDef out fill:#f1f5f9,stroke:#64748b,stroke-width:2px,color:#1e293b,stroke-dasharray: 5 3;
 
-    VP1["<b>1. validate (07)</b><br/>local dev machine<br/>unit + local component tests<br/><i>proves: the implementation matches the spec</i>"]:::dev
-    VP2["<b>2. post-merge test</b><br/>local machine OR CI/CD — depends on the SDD mode<br/>unit + <b>Sonar</b> (as in validate) + containerized, mocked component tests<br/><i>proves: it still works merged with master</i>"]:::dev
-    DEV["<b>dev deploy + dev-test</b><br/>projekt CI/CD — a kereten kívül<br/>real E2E tests after the merge<br/><i>proves: it works in a real integrated environment</i>"]:::out
-    FB(["<b>back-channel</b><br/>report into the cycle folder + branch · notification · fix loop"]):::fb
+    VP1["<b>1. validate (07)</b><br/>local dev machine<br/>tests + Sonar + code review + test review<br/><i>proves: the implementation matches the spec</i>"]:::dev
+    NOPR["<b>2. no PR: deploy + dev-test</b><br/>as-merge-deploy-test, before the merge<br/><i>proves: it works in the test environment</i>"]:::review
+    PRV["<b>3. PR: the PR round</b><br/>as-validate into pr-validate/, with the fix loop<br/><i>proves: it still works merged with the main branch</i>"]:::review
+    MERGE(["merge"]):::dev
+    DEV["<b>dev deploy + dev-test</b><br/>project CI/CD — outside the framework"]:::out
+    FB(["<b>back-channel</b><br/>report into the cycle folder · notification · failed-validation-NN.md"]):::fb
 
-    VP1 --> VP2 -. "merge" .-> DEV
+    VP1 -- "no PR" --> NOPR --> MERGE
+    VP1 -- "PR" --> PRV --> MERGE -. "PR path only" .-> DEV
     VP1 -. "FAIL" .-> FB
-    VP2 -. "FAIL" .-> FB
+    NOPR -. "FAIL" .-> FB
+    PRV -. "FAIL" .-> FB
 ```
 
-> **A ciklust a `VP2` + merge zárja.** Hogy a `VP2` lefut-e, azt a `conventions.md` `## Review and merge` szekciója mondja meg (`Post-merge tests`); nélküle a zöld `07` után közvetlenül a merge jön. A merge-nél a roadmap `✅` jelölést kap, és a generált `cycle-status.md` is ezt mutatja. Ami utána jön — dev deploy, dev-teszt, kiadás —, az a kereten kívül van.
+> **A ciklus zárása.** PR nélkül a ciklus a **dev-teszttel és a beolvasztással** zárul (deploy-szekció híján csak a beolvasztással), PR-es ágon a **PR beolvasztásával**. A merge-nél a roadmap `✅` jelölést kap, és a generált `cycle-status.md` is ezt mutatja. A PR-es ágon ami utána jön — dev deploy, dev-teszt, kiadás —, az a kereten kívül van ([Az Ale-spec SDLC](alespec-sdlc.md), [Központosított SDD](centralized-ci.md)).
 
 > *A korábbi, teljes részletes folyamatábra saját oldalon él tovább: [A részletes folyamatábra](process-diagram.md).*
 
@@ -161,6 +171,24 @@ Egy hiba bármikor jöhet — egy futó ciklus közepén is. A belépő a **`/as
 | a tervezésen túl (`05`–`09`) | külön hibajavító ciklus | a futó ciklus **felfüggesztődik** (minden commitolva + `suspended.md` jelölő), és a fő branch-ről indul a `cycle-KK_bugfix-for-MM_<slug>` ciklus (quick-flow-val `cycle-KK_quick-flow_bugfix-for-MM_<slug>`) |
 
 A hibajavító ciklus a szokásos úton fut végig, és a merge-kor **`PATCH`**-et léptet. Utána a felfüggesztett ágra visszatérve az első lépés a **`/as-synchronize-cycle`**: behozza a friss fő branch-et, törli a jelölőt, és az `05`-re adja a szót — a legtöbb javítás után `PASS`, és a ciklus ott folytatódik, ahol állt. A felfüggesztett ciklus nem foglalja az implementációs sávot (a pontosított `PW1`), de amíg a jelölője áll, minden fázis-skill megáll. Részletesen: [Az Ale-spec SDLC](alespec-sdlc.md) `5.`–`6.` szakasza.
+
+## 4.4 A tervezési fázisok írási határa
+
+A `02`, a `03a`, a `03b` és a `04` — az `05` javító ágensei és a quick-flow 1–2. fázisa is — **a ciklus mappáján kívül semmit nem ír**: forrást, konfigurációt, template-et, scriptet, a `conventions.md`-t, a `docs-generated/`-et, más ciklus mappáját sem, **akkor sem, ha a felhasználó kifejezetten kéri.** Az egyetlen kivétel a `02`-é: a spec ideiglenes szerkezeteinek kivezetési sora a roadmapba.
+
+Ha a felhasználó tervezés közben egy fájl módosítását kéri („írjuk át a template-et is"), az **specifikációs kérés**: a saját dokumentumba kerül a konkrét tartalommal (mit, melyik fájlban, mire), és az ágens kimondja, hogy a tervbe írta, a `06` hajtja végre. A `02` viselkedésként vagy elfogadási feltételként a `spec.md`-be írja, a `03a` `[P-…]` bejegyzésként a tervezett módosítások közé, a `03b` teszt-artefaktumnál (tesztfájl, fixture, mock) szintén `[P-…]` bejegyzésként, a `04` taskként.
+
+A határt gép őrzi: a fázis-záró commit előtt a `write-scope-check.py` listázza a ciklus mappáján kívüli változásokat (a commitolatlan munkafát és a ciklus ágának saját commitjait az előző fázis-záró commit óta). Találatnál a fázis megáll, és fájlonként megkérdezi, mi legyen vele — automatikus visszaállítás nincs.
+
+**Ki mit kérdez a tervben.** A `03a` a kódról kérdez, és teszt ügyben **nem kérdez és nem ír**; a teszttel kapcsolatos minden egyeztetés a `03b`-é, az **E2E teszt-stratégia** a `03b` első, kötelező kérdése.
+
+## 4.5 Hibaleírás, újranyitás és az előrébb járó fő branch
+
+**Ha a fő branch előrébb jár.** Minden fázis-skill elején a `main-ahead-check.py` megnézi, nem ment-e előre a fő branch a ciklus ága alatt. Ha igen, a fázis **megáll**, kiírja a tényt és a legújabb commitokat, és felajánlja a kimásolható `/as-synchronize-cycle` parancsot. A ciklusvég, a `00`/`01`, a cikluson kívüli segédparancsok és a CI-futás nem áll meg ezen. A szinkronizálás három ága (a visszatérés után, a bugfix a futó ciklusban, és „csak előrébb jár a fő branch") a ciklus helyzete szerint ad át: elemzés után az `05`-nek, tervezés közben a soron következő fázisnak, quick-flow ciklusban a quick-flow-nak ([Az Ale-spec SDLC](alespec-sdlc.md) 6. szakasz).
+
+**Az újranyitás útja.** Ha egy kész fázisnak új bemenet érkezik — egy `Rögzítve` hibajegy (`bugfix-XX/`) vagy egy `Nyitott` **`failed-validation-NN.md`** hibaleírás —, a fázis **újranyitja a saját dokumentumát** (`Piszkozat`; a `03b` `Teszt-tervezésre kész`-re, a `06` `Implementálásra kész`-re nyit), bedolgozza a bemenetet, a bemenet státuszát `Bedolgozva`-ra írja, majd a lánc a következő fázisokon végigmegy. Ha a bemenet korábbi fázisnak szól, a fázis megáll, és oda irányít.
+
+**A `failed-validation-NN.md`.** Ha egy ellenőrzés emberre vár — a validálás megállt (három javítási kísérlet után, vagy mert a hiba nem javítható), a dev-teszt megbukott, vagy a PR köre megállt —, hibaleírás készül abban a mappában, ahol a kör futott (`validate/`, `pr-validate/`, `dev-test/`): mi bukott, miért állt meg a hurok, mit próbált, melyik fázisban lehet a hiba, és a **folytató parancs** (`input: @…/failed-validation-NN.md`). Életútja `Nyitott` → `Bedolgozva` → `Lezárva`: a bedolgozó fázis `Bedolgozva`-ra írja, az ellenőrzés következő zöld futása zárja. A sorszám mappánként folyamatos, és nem hasznosul újra. **A validálás tervezési dokumentum státuszát nem változtatja** — a leírás a bemenet, a fogadó fázis dönt a saját dokumentumáról. Helyben a konzol, a PR-en a PR-komment írja ki a teljes folytató promptot.
 
 ## 4.7 Példa prompt-folyam (egy ciklus végigvezetése)
 
@@ -181,11 +209,11 @@ Futtasd a parancsot: `/as-write-spec input: @specs/roadmap.md`
 
 # ④  03a — Kód-terv írás
 Futtasd a parancsot: `/as-write-code-plan input: @specs/cycle-02-oidc-login/spec.md`
-   → kötelező első kérdés: E2E teszt stratégia → válaszok → "jóváhagyom" → plan.md (Teszt-tervezésre kész)
+   → kérdések a kódról (teszt ügyben nem kérdez) → válaszok → "jóváhagyom" → plan.md (Teszt-tervezésre kész)
 
 # ⑤  /clear, majd 03b — Teszt-terv írás (ugyanabba a plan.md-be)
 Futtasd a parancsot: `/as-write-test-plan input: @specs/cycle-02-oidc-login/plan.md`
-   → a fázis MAGA futtatja a kód-terv kapuját (D5) → TS-NN forgatókönyvek → "jóváhagyom" → plan.md (Task írásra kész)
+   → a fázis MAGA futtatja a kód-terv kapuját → kötelező első kérdés: E2E teszt-stratégia → TS-NN forgatókönyvek → "jóváhagyom" → plan.md (Task írásra kész)
 
 # ⑥  04 — Tasks írás
 Futtasd a parancsot: `/as-write-tasks input: @specs/cycle-02-oidc-login/plan.md`
@@ -193,7 +221,7 @@ Futtasd a parancsot: `/as-write-tasks input: @specs/cycle-02-oidc-login/plan.md`
 
 # ⑦  05 — Analyze
 Futtasd a parancsot: `/as-analyze input: @specs/cycle-02-oidc-login`
-   → kereszt-fázisos ellenőrzés; a talált tételekből TE választod ki (triázs), mit javítson → önjavító hurok az analyze-task.md-n → analyze-report.md (PASS)
+   → kereszt-fázisos ellenőrzés; ha csak `Must fix` van, a javítás azonnal indul; a `Suggested` / `Nice to have` tételekből TE választod ki, mit javítson → önjavító hurok → analyze-report.md (PASS)
 
 # ⑧  06 — Implementálás
 Futtasd a parancsot: `/as-implement input: @specs/cycle-02-oidc-login/tasks.md`
@@ -205,16 +233,17 @@ Futtasd a parancsot: `/as-implement input: @specs/cycle-02-oidc-login/tasks.md`
 
 # ⑨  07 — Validálás
 Futtasd a parancsot: `/as-validate input: @specs/cycle-02-oidc-login`
-   → gyors tesztek → Sonar + kódreview (reviewer subagent) → nehéz tesztek + DoD;
+   → gyors tesztek → Sonar + kódreview (reviewer subagent) → nehéz tesztek + DoD → a tesztek átnézése (test-reviewer);
      FAIL esetén önjavító hurok → PASS → spec/plan/tasks státusz: Kész
 
 # ⑩  08 — Doc-sync
 Futtasd a parancsot: `/as-doc-sync input: @specs/cycle-02-oidc-login`
    → docs-generated/ frissítése + objektív kapu → konzisztens dokumentáció
 
-# ⑪  09 — Review and merge  (PR nélküli út; PR esetén: /as-create-pr → /as-review → /as-merge)
-Futtasd a parancsot: `/as-review-and-merge input: @specs/cycle-02-oidc-login`
-   → kapuk (státusz + tiszta review + doc-sync) → main behozása → VP2 kör (tesztek + Sonar)
+# ⑪  09 — Merge and deploy test  (PR nélküli út; PR esetén: /as-create-pr → /as-merge)
+Futtasd a parancsot: `/as-merge-deploy-test input: @specs/cycle-02-oidc-login`
+   → kapuk (státusz + tiszta review + doc-sync) → main behozása + verzió-léptetés
+   → deploy a teszt-környezetre (ha van deploy-szekció) + dev-teszt
    → merge (kézi megerősítéssel) → roadmap-lezárás + cycle-status.md
 ```
 

@@ -1,0 +1,102 @@
+# PÉLDA / EXAMPLE — a PR köre GitHub Actions-ön: `.ci/ci-run-review-merge.sh`.
+#
+# HU: A telepítő ezt a fájlt NEM másolja: a projekt CI-csapata másolja ki
+#     `.github/workflows/alespec-pr-round.yml` néven, és a sajátjaként szerkeszti.
+#     A kör: a fő branch behozása + verzió-léptetés → a validálás a
+#     `test-report/pr-validate/` mappába (ugyanaz a skill, mint a fejlesztő gépén, javító
+#     hurokkal) → bizonyíték push → pipa → beolvasztás a szolgáltató policy-je szerint.
+# EN: The installer does NOT copy this file: the CI team of the project copies it out as
+#     `.github/workflows/alespec-pr-round.yml` and edits it as its own. The round: bringing
+#     in the main branch + version bump → the validation into `test-report/pr-validate/`
+#     (the same skill as on the developer's machine, with the fix loop) → evidence push →
+#     status check → merge according to the policy of the provider.
+#
+# A JOB IDŐKORLÁTJA / THE JOB TIMEOUT:
+#   becslés: egy teljes validálási kör ideje × 4 (az első kör + legfeljebb három javítási
+#   kísérlet, mindegyik után egy teljes megerősítő kör), plusz tartalék — és legyen
+#   NAGYOBB, mint az AS_VALIDATE_TIMEOUT, hogy a belépő maga állhasson meg, a bizonyítékkal.
+#   estimate: the time of one full validation round × 4 (the first round + at most three
+#   fix attempts, each followed by a full confirming round), plus a reserve — and keep it
+#   LARGER than AS_VALIDATE_TIMEOUT, so that the entry point stops by itself, with evidence.
+#   Példa / example: egy teljes kör 25 perc → 25 × 4 = 100 perc + 20 tartalék → 120 perc;
+#   AS_VALIDATE_TIMEOUT = 105 perc = 6300 s.
+#
+# FORKBÓL NYITOTT PR / A PR FROM A FORK:
+#   a javító hurok NEM indul: a validálás javítás nélkül fut (review + tesztek), nincs push,
+#   komment és beolvasztás. A `pull_request` esemény forkos PR-en titkok nélkül, csak olvasó
+#   tokennel fut — az ágens kulcsa nélkül a belépő a CE-PRE-ben megáll (exit 2). A hurkot
+#   megbízható közreműködőkkel dolgozó repóba ajánljuk: a CI-ben futó ágens látja a titkait,
+#   és a PR tartalma utasítást csempészhet neki.
+#   the fix loop does NOT start: the validation runs without fixes (review + tests), there is
+#   no push, comment or merge. On a fork PR the `pull_request` event runs without secrets and
+#   with a read-only token — without the agent key the entry point stops in CE-PRE (exit 2).
+#   We recommend the loop for repositories with trusted contributors: the agent running in CI
+#   sees its secrets, and the content of the PR may smuggle instructions to it.
+#
+# A `<…>` helyőrzőket a projekt tölti ki. / The `<…>` placeholders are filled in by the project.
+
+name: alespec PR round
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+
+# A token legszűkebb jogai / the narrowest rights of the token:
+permissions:
+  contents: write        # CE6 — a bizonyíték és a javítás push-olása a PR ágára / push onto the PR branch
+  statuses: write        # CE7 — a gépi pipa (Commit Status API) / the machine status check
+  pull-requests: write   # a PR-komment és a CE8 `gh pr merge` / the PR comment and the merge
+
+concurrency:
+  group: alespec-${{ github.event.pull_request.number }}
+  cancel-in-progress: false
+
+jobs:
+  pr-round:
+    if: github.event.pull_request.draft == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 120       # egy teljes kör × 4 + tartalék / one full round × 4 + reserve
+    env:
+      AS_PROVIDER: github
+      AS_BASE_REF: ${{ github.base_ref }}
+      AS_HEAD_REF: ${{ github.head_ref }}
+      AS_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+      AS_PR_ID: ${{ github.event.pull_request.number }}
+      AS_PR_FROM_FORK: ${{ github.event.pull_request.head.repo.full_name != github.repository }}
+      AS_VALIDATE_TIMEOUT: '6300'
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}           # ha a projekt Sonart használ / if the project uses Sonar
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.head_ref }}
+          fetch-depth: 0             # a CE4 és a kihagyás döntése teljes historyt kér / full history
+          persist-credentials: true
+
+      # A futtatókép adja a környezetet (a tesztek és a statikus ellenőrzések eszközeit, pl. a
+      # Sonar-scannert); a parancsokat a `conventions.md` listái adják, nem a pipeline.
+      # The runner image provides the environment (the tools of the tests and of the static
+      # checks, e.g. the Sonar scanner); the commands come from the lists of `conventions.md`.
+      - name: Az ágens CLI-je / the agent CLI
+        run: npm install -g @anthropic-ai/claude-code
+
+      - name: alespec telepítés / install
+        run: |
+          git clone --depth 1 <az-alespec-repó-url> "$RUNNER_TEMP/ale-spec"
+          "$RUNNER_TEMP/ale-spec/install.sh" --platform claude --prompt-lang en --project-lang hu \
+            --path . --force --sdd-mode centralized --ci-agent claude-code
+
+      - name: A PR köre / the PR round
+        run: bash .ci/ci-run-review-merge.sh
+
+      - name: Piros pipa, ha a fő lépés elszállt / a red status if the main step died
+        if: always()
+        run: bash .ci/ci-status.sh failure --only-if-missing --description "a job elszállt"
+
+      - name: A bizonyíték mint artefaktum (forkos PR-en ez az egyetlen nyoma) / the evidence as an artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: alespec-pr-validate
+          path: specs/*/test-report/pr-validate/

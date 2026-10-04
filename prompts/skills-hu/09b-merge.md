@@ -1,0 +1,198 @@
+---
+phase: 09b
+name: as-merge
+description: "alespec - 09b. Használd a PR megnyitása után (Phase 09b), a PR-es ciklusvég második, utolsó lépéseként. Behozza a fő branch-et és lépteti a verziót, lefuttatja a validálást a PR körének mappájába (as-validate, quick-flow ciklusban as-validate-quick-flow, javító hurokkal — kihagyva, ha a helyi PASS ugyanerre a kódra szól), megkérdezi a szolgáltatót a beolvaszthatóságról, és csak utána olvaszt be. Központosított SDD-ben ugyanezt a négy lépést a CI-belépő hajtja végre."
+prerequisites:
+  - "Megnyitott PR a ciklus ágára (as-create-pr lefutott)"
+  - "specs/cycle-NN-<name>/test-report/validate/validation-report.md — a helyi validálás zöld teljes körrel zárult, nincs nyitott Must fix"
+  - "conventions.md `## <sec:cv_review_and_merge>` — `PR submission: yes`"
+output:
+  - "specs/cycle-NN-<name>/test-report/pr-validate/ — a PR körének validálása (a riport, a számláló, körönként round-NN/, megálláskor failed-validation-NN.md), vagy kihagyáskor a skipped.md a bizonyítékkal"
+  - "Beolvasztott ciklus-ág (a PR merge-elve a conventions.md Merge stratégiája szerint)"
+  - "specs/cycle-NN-<name>/cycle-status.md — generált ciklus-státusz"
+  - "specs/roadmap.md — a ciklus lezárva"
+prev: as-create-pr
+next: as-write-spec
+scripts:
+  - "scripts/version-bump.py — a VERSION léptetése a validálás előtt"
+  - "scripts/pr-round.py — a PR-kör kihagyásának feltétele (skip), a generált dokumentáció kapujának hibaleírása (describe)"
+  - "scripts/ds22-gate-check.py — a generált dokumentáció kapuja, ha a validálás javított"
+  - "scripts/validate-gate-check.py --review-only --folder pr-validate — a merge-kapu"
+  - "scripts/notify.py — értesítés megálláskor"
+  - "scripts/cycle-status.py — a generált cycle-status.md (--write)"
+---
+# 09b — Merge (a PR körének validálásával)
+<!-- INCLUDE:lang/output-language.md#output-language -->
+<!-- INCLUDE:shared/context-check.md -->
+
+---
+
+Ez a ciklusvég **második, utolsó lépése a PR-es úton**: 9a-create-pr · **9b-merge ←**.
+
+> **🔴 A validálás a fő branch-re juttatás ELŐTTI kapu.** A PR köre a **ciklus ágán** fut, a friss fő branch-csel egyesített és léptetett kódon — ugyanaz a validáló skill, mint a fejlesztő gépén (`/as-validate`, quick-flow ciklusban `/as-validate-quick-flow`), ugyanazokkal a tesztekkel, statikus ellenőrzésekkel és javító hurokkal, csak a kör mappája más: `test-report/pr-validate/`. Csak zöld eredmény után kerül a kód a fő branch-re. Megálláskor a közös fő branch **érintetlen marad**, a PR nyitva, a ciklus ága él.
+
+> **A PR köre formális kapu, nem az elsődleges minőségi kapu.** Ha a ciklus ága a helyi validálás előtt a friss fő branch-csel szinkronban volt, a PR köre nem talál újat — ezért ilyenkor ki is hagyható (2/a). Ha mégis javít, a helyi validálás hiányos volt.
+
+> **A megerősítés helye.** Izolált üzemmódban a merge előtt a felhasználó erősít meg (RD8). **Központosított üzemmódban a PR elfogadása veszi át** — az is emberi döntés, és **nyoma marad a szolgáltatónál**. A beolvaszthatóságot a szolgáltató policy-je mondja ki; ez a skill csak megkérdezi (3. lépés). _Ajánlás a branch policy-be:_ két kötelező jóváhagyás, egy Tesztelőtől és egy Fejlesztőtől, és a „régi jóváhagyások elvetése új commitnál" (GitHubon: *Dismiss stale pull request approvals*) — így a CI javító commitja előtt adott jóváhagyás nem számít.
+
+---
+
+## <field:f_prerequisite>
+
+0. **Ciklus-beazonosítás:** a bemenet a ciklus mappája. Gépi futtatásban az adapter adja át — ne kérdezz vissza. Interaktív futtatásban: <!-- INCLUDE:lang/common.md#ciklus-beazonositas -->
+
+1. **`conventions.md`:** `## <sec:cv_merge_strategy>` + `## <sec:cv_review_and_merge>`. Ha a `PR submission` nem `yes`, **STOP** — irány az `as-merge-deploy-test`.
+
+2. **Státusz-kapu:** a teljes flow-ban `tasks.md` / `plan.md` / `spec.md` = `<status:done>`, quick-flow ciklusban a `tasks.md` = `<status:done>` — `[validate-loop]` marker nélkül. A helyi validálás riportja (`test-report/validate/validation-report.md`) zöld teljes körrel zárult.
+
+3. **Doc-sync kapu (csak a teljes flow-ban):** a `doc-sync-plan.md` létezik, minden tétele pipált, nincs nyitott `doc-sync-questions.md` kérdés.
+
+---
+
+## Feladatod — négy lépés
+
+1. **A fő branch behozása és a verzió-léptetés.**
+2. **A validálás a PR körének mappájába** (`test-report/pr-validate/`) — vagy a kimondott kihagyás, ha a helyi PASS ugyanerre a kódra szól.
+3. **A beolvaszthatóság** — a szolgáltató policy-je szerint.
+4. **A beolvasztás** — megálláskor a léptetés visszaállítása és az értesítés.
+
+> **🔴 A `ci-run-review-merge.sh` pontosan ezt a négy lépést hajtja végre** (`CE11` — a script fejlécének lépés-kód táblája: `CE4` + `CE4/b` · `CE5` · `CE7` + `CE8` · `CE8` / `CE-FAIL`). Ha ennek a skillnek a lépései változnak, a scriptet is módosítani kell, és fordítva. Izolált, PR-es úton a fejlesztő ugyanezt a skillt futtatja a gépén.
+
+---
+
+## 1. A fő branch behozása és a verzió-léptetés
+
+```bash
+git fetch origin
+git log --oneline HEAD..origin/main
+```
+
+- **Üres lista →** a fő branch nem ment előre, nincs mit behozni.
+- **Nem üres →** hozd be a fő branch-et a ciklus ágába. Az ág fel van küldve és PR van rá, ezért a helyes mechanika a **merge** (a rebase force-push-t kérne egy review alatt lévő ágon, és elszakítaná a fejlesztő helyi ágát):
+  ```bash
+  git merge origin/main
+  ```
+  **Ütközésnél ne találd ki a feloldást** — ez nem javítható eset: **STOP**, a fő branch érintetlen, és mondd meg a felhasználónak, mely fájlok ütköznek. Gépi futtatásban a CI-belépő hibaleírást ír (`test-report/pr-validate/failed-validation-NN.md`), és `exit 2`-vel áll meg.
+
+Utána a **verzió-léptetés**, egyetlen script-hívással — a validálás ELŐTT, hogy a kör azt mérje, ami landol:
+
+```bash
+python3 <platform-scripts-mappa>/version-bump.py specs/cycle-NN-<cycle-name> --base origin/main
+```
+
+- **A cél mindig a `main` `VERSION`-jéből számolódik, nem a munkafáéból** — az újrafuttatás sosem léptet kétszer. Lépés-típus: a `plan.md` (quick-flow ciklusban a `spec-plan.md`) **<field:f_version_step>** mezőjének `major` értéke → `MAJOR`; a ciklusnév `bugfix-for-NN` tagje → `PATCH`; egyébként `MINOR`.
+- **`exit 0`** → a `VERSION` és a **<field:f_version_sync_command>** által módosított fájlok (a kimenet `CHANGED` sorai, a `version-bump.json` nyommal) a validálás bizonyítékával **együtt** kerülnek commitba és a ciklus ágára — így a léptetés a merge-commit része (PE1).
+- **`exit 1`** → a szinkron-parancs bukott, a léptetés **visszaállítva**: **STOP** a kimenettel, a validálás és a merge nem fut.
+- **`exit 2`** → nincs `VERSION` a `main`-en, vagy nem semver alak — **STOP** (a `VERSION`-t a `00` hozza létre).
+
+---
+
+## 2. A validálás a PR körének mappájába
+
+### 2/a. Kihagyható-e?
+
+Ha a `## <sec:cv_review_and_merge>` **`Skip PR validation if unchanged`** mezője `yes`, mérd meg, szól-e a helyi validálás zöld teljes köre ugyanerre a kódra:
+
+<!-- INCLUDE:shared/python-cmd.md -->
+```bash
+python3 <platform-scripts-mappa>/pr-round.py skip specs/cycle-NN-<cycle-name> \
+  --base origin/main --write
+```
+
+A feltétel: a helyi validálás utolsó lezárt köre zöld teljes kör, a `results.json`-ja tiszta munkafán készült, és a commitja (a) már tartalmazza a fő branch mostani csúcsát, (b) azóta nincs kódváltozás (a `specs/` és a `docs-generated/` mappán kívül — így a validálás riport-commitja, a doc-sync és a PR nyitása nem rontja el).
+
+- **`exit 0`** → a validálás **nem fut**: a script megírta a `test-report/pr-validate/skipped.md`-t (melyik helyi kör, melyik commit, a fő branch SHA-ja). Ugorj a 3. lépésre — a merge-kapu ilyenkor a helyi kör táblájából olvas.
+- **`exit 1`** → a kimenet megmondja, miért nem hagyható ki: a validálás lefut (2/b).
+- A mező `no` (vagy hiányzik) → a validálás mindig lefut.
+
+### 2/b. A validálás
+
+Futtasd a ciklus típusa szerinti validáló skillt a PR körének mappájával — ugyanazt, amit a fejlesztő a gépén futtatott:
+
+```
+/as-validate input: @specs/cycle-NN-<cycle-name> kör-mappa: pr-validate
+```
+
+_(quick-flow ciklusban — `spec-plan.md` van, `plan.md` nincs: `/as-validate-quick-flow input: @specs/cycle-NN_quick-flow_<cycle-name> kör-mappa: pr-validate`.)_
+
+- A skill a saját szabályai szerint fut: gyors tesztek → statikus réteg (statikus ellenőrzések, Sonar, kódreview) → nehéz tesztek; bukásnál javító hurok, legfeljebb **három javítási kísérlettel egy közös számlálón**; nem javítható esetben azonnal megáll, és hibaleírást ír (`test-report/pr-validate/failed-validation-NN.md`). A részletek a skillben.
+- **Ha a platformod skillből nem tud skillt indítani**, állj meg, és add a felhasználónak a fenti parancsot; a validálás után futtasd újra ezt a skillt. Ha a `pr-validate/` utolsó lezárt köre zöld teljes kör, és utána csak a validálás saját lezáró commitja jött, a validálást **ne futtasd újra** — a 3. lépés kapuja ellenőrzi.
+- **A validálás megállt** (hibaleírás készült) → a *Megállás* szakasz.
+
+### 2/c. A generált dokumentáció kapuja — csak ha a validálás javított
+
+Ha a PR körében **javítás történt** (a `pr-validate/failure-counter.json`-ban bukott kör áll a zöld teljes kör előtt), a kód változott, és a `docs-generated/` elavulhatott. A teljes flow-ban ilyenkor — és akkor is, ha a `pr-validate/` alatt egy korábbi PR-kör ebből a kapuból született, még nem lezárt hibaleírása áll — futtasd a gépi kaput:
+
+```bash
+python3 <platform-scripts-mappa>/ds22-gate-check.py docs-generated/ --marker cycle-NN \
+  --spec-file specs/cycle-NN-<cycle-name>/spec.md --plan-file specs/cycle-NN-<cycle-name>/plan.md
+```
+
+- **`exit 0`** → tovább. Egy korábbi, ebből a kapuból született leírást most zárj le: `python3 <platform-scripts-mappa>/failed-validation.py close specs/cycle-NN-<cycle-name> --folder pr-validate --ds22 --timestamp "<ÉÉÉÉ-HH-NN ÓÓ:PP>"`.
+- **`exit 1`** → a generált dokumentációt **nem javítod**: a doc-sync ember-vezérelt. A kimenetet tedd egy fájlba, és írass belőle hibaleírást a `08`-nak — `python3 <platform-scripts-mappa>/pr-round.py describe specs/cycle-NN-<cycle-name> --kind ds22 --details-file <a kimenet fájlja>` —, majd a *Megállás* szakasz.
+
+---
+
+## 3. A beolvaszthatóság
+
+1. **A merge-kapu** — a PR körének utolsó lezárt köre, kihagyáskor a `skipped.md` mutatóján át a helyi validálás utolsó köre:
+   ```bash
+   python3 <platform-scripts-mappa>/validate-gate-check.py \
+     specs/cycle-NN-<cycle-name> --review-only --folder pr-validate
+   ```
+   Nem lehet nyitott `<status:must_fix>` a kör „<sec:round_findings>” táblájában, és a kör review-ja nem lehet befejezetlen (RV-INC). Bukás → **STOP** (a validálás nem zárult zöld teljes körrel).
+
+2. **A PR állapota a szolgáltatónál** — elfogadott-e, és teljesülnek-e a branch-védelmi követelmények:
+   ```bash
+   gh pr view feature/cycle-NN-<cycle-name> --json state,reviewDecision,mergeStateStatus
+   ```
+   _(GitLab: `glab mr view`; Bitbucket: a `conventions.md` access-parancsa.)_
+   - **`reviewDecision: APPROVED` + nincs blokkoló check** → tovább a 4. lépésre.
+   - **bármi más** (nyitott change request, függő kötelező check, hiányzó jóváhagyás, draft PR) → **STOP**: minden gépi kapu zöld, a PR jóváhagyásra vár. Enélkül az `RD8` nem áthelyeződne, hanem **eltűnne**.
+
+---
+
+## 4. A beolvasztás
+
+A `conventions.md` `## <sec:cv_merge_strategy>` **<field:f_provider>** és **Merge típusa** mezője szerint:
+
+```bash
+gh pr merge feature/cycle-NN-<cycle-name> --squash --delete-branch=false
+```
+
+_(GitLab: `glab mr merge`; Bitbucket: a `conventions.md` access-parancsa. A merge típusa a `conventions.md`-ből jön — squash / merge commit / rebase.)_
+
+> **A ciklus ágának törlése nem ennek a lépésnek a dolga** — a szolgáltató branch policy-je dönt róla. A merge után a ciklus lezárul; ami utána jön (dev deploy, dev-teszt, kiadás), az a projekt CI/CD-jéé, a kereten kívül.
+>
+> **Izolált üzemmódban (PR van, de a merge a te gépeden történik)** a merge előtt **kötelező a felhasználói megerősítés** (RD8):
+> <!-- INCLUDE:lang/09-merge.md#RD8-merge-megerosites -->
+
+### Megállás — a validálás vagy egy kapu nem engedte tovább
+
+1. **A léptetést állítsd vissza** — a megállt kör nem viszi magával a `VERSION`-t, különben a közben előrelépő fő branch-csel ütközne; a javítás utáni újrafuttatás újraszámolja:
+   ```bash
+   python3 <platform-scripts-mappa>/version-bump.py specs/cycle-NN-<cycle-name> --restore
+   ```
+2. **A bizonyíték a helyén van — ne töröld, ne írd felül.** Commitold és küldd fel a ciklus ágára (a `test-report/pr-validate/` mappát és a hibaleírást): a PR-en így látszik. A fő branch érintetlen, a PR nyitva marad.
+3. **Értesítés** a hibaleírás útvonalával:
+   ```bash
+   python3 <platform-scripts-mappa>/notify.py --phase pr-validate --status fail \
+     --cycle specs/cycle-NN-<cycle-name> --body "<a megállás oka> — <a hibaleírás útvonala>"
+   ```
+4. **A folytatás a hibaleírásé:** a *Hogyan folytasd* szakasza adja a fogadó fázis pontos parancsát (`input: @…/test-report/pr-validate/failed-validation-NN.md`). Írd ki a felhasználónak szó szerint — a fogadó fázis újranyitja a saját dokumentumát, és a lánc onnan tér vissza ide. Ha a bukás **nem ehhez a ciklushoz tartozik** (másik ciklus regressziója, környezeti hiba), a leírás nem javasol fázist: a döntés emberi (új ciklus indulhat rá).
+
+Gépi futtatásban a CI-belépő ugyanezt teszi, és a folytatás a PR-kommentbe is bekerül.
+
+---
+
+## 5. Lezárás
+
+1. **Roadmap:** jelöld a ciklust lezártként (`✅`) — a ciklust a PR körének validálása és a merge zárja.
+2. **Generált ciklus-státusz:**
+   ```bash
+   python3 <platform-scripts-mappa>/cycle-status.py specs/cycle-NN-<cycle-name> --write
+   ```
+3. Jelezd a következő lépést:
+   **Hibajavító ciklusnál** (a név `bugfix-for-MM` tagje) nézd meg a `bugfix-01/bug-report.md` **<field:f_suspended_cycle>** mezőjét: ha egy felfüggesztett ciklust nevez meg, a záró üzenetben mondd ki a visszatérést is — `git switch <a felfüggesztett ág>`, majd `/as-synchronize-cycle input: @specs/<a felfüggesztett ciklus>` (a jelölője addig minden fázis-skillt megállít).
+
+<!-- INCLUDE:lang/09-merge.md#zaro-uzenet-merge -->

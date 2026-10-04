@@ -106,7 +106,8 @@ input: @specs/cycle-NN-<cycle-name>` — then call this again."*
 <!-- ANCHOR:quick-flow-kapu-stop -->
 *"This cycle follows the simplified (quick-flow) flow — there is no `plan.md` and no
 analyze phase — so the manual test plan starts from the status of `tasks.md`. The status
-of `tasks.md` is currently neither `<status:ready_for_implement>` nor `<status:done>`, so
+of `tasks.md` is currently neither `<status:ready_for_implement>`, nor `<status:ready_for_validate>`,
+nor `<status:done>`, so
 the task list is not approved yet: the plan would build on steps that may still change.
 Close Phase 2 of `/as-quick-flow` first (approval + status + commit), then call this
 again."*

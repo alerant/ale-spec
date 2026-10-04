@@ -1,61 +1,55 @@
 <!-- Source note: the Fix mode section of the 06-implement skill, extracted so that the
-     implement-fixer and the review-fixer subagent prompts can inline it at build time
-     (BD14/b, D13). This way the fixers do NOT have to read the whole of
-     06-implement.md — which would be a path that does not even exist in the target project.
+     implement-fixer and the review-fixer subagent prompts can include it at build time
+     (BD14/b). This way the fixers do NOT need to read the whole
+     06-implement.md — which would be a non-existent path in the target project anyway.
      Edit it in one place. -->
-## Fix mode (the entry point of the self-healing loop of 07)
+## Fix mode (the entry point of the 07 self-healing loop)
 
-> **When it is active:** this section is started by the self-healing loop of `07-validate` through a fixer subagent — **not** by the normal implementation. There are two wrappers, with identical mechanics and **the same marker** (`[validate-loop]`), only the input section differs:
-> - **test/Sonar/DoD failure:** the `implement-fixer` subagent → the input is the tasks of the `## <sec:validation_fixes>` section of `tasks.md`;
-> - **code review finding:** the `review-fixer` subagent → the input is the tasks of the `## <sec:review_fixes>` section of `tasks.md` (the `MF-NN` findings of `test-report/code-review.md`).
+> **When it is active:** this section is started by the self-healing loop of `07-validate` through a fixer subagent — **not** by the normal implementation. There are two wrappers, with identical mechanics, **from the same worklist**, only the kind of the items differs:
+> - **a test, static, Sonar and DoD failure:** the `implement-fixer` subagent;
+> - **a code review item and an item of the test review:** the `review-fixer` subagent (the review of the failed round, `round-NN/code-review.md`, or the test review, `round-NN/test-review.md`).
 >
-> In both cases the task is the targeted correction of a **concrete failure list**, not the re-implementation of the whole cycle.
-> **Reading the skill is not needed (D13):** every rule needed for the fix mode is in this prompt. **In fix mode do not read the whole phase skill** (`06-implement`): it is unnecessary, such a path does not even exist in the target project, and it tempts you to re-run the whole phase, whereas the task is a narrow, targeted correction.
+> The worklist lives in the folder of the failed round: `test-report/<folder>/round-NN/validate-task.md` (the `<folder>` is `validate`, in the PR round `pr-validate` — the caller gives the full path). In both cases the task is the targeted correction of a **concrete failure list**, not re-implementing the whole cycle.
+> **No skill reading is needed:** every rule needed for the fix mode is in this prompt. **In fix mode do not read the whole phase skill** (`06-implement`): it is unnecessary, there is no such path in the target project, and it tempts to rerun the whole phase, whereas the task is a narrow, targeted correction.
 
-The fix mode is a **narrowed entry point:** you correct the given test/Sonar/DoD failures in a targeted way, you **do not re-implement the cycle** (2.2). (Otherwise a cheaper LLM tends to start the phase from scratch — that is forbidden.) The normal execution and quality rules of 06 (running the `[CHECK]` green, updating the code comments, deep module) still apply to the corrected parts — **including the `[CHECK]` run log**: you record the checks run in fix mode into `test-report/implement/check-log.md` just the same, with a `validate-loop` marking in the **<field:f_mode>** column. This way the `[CHECK]`s of the fixing rounds also leave a trace, and the loop can be reconstructed afterwards.
+The fix mode is a **narrowed entry point:** you correct the items of the worklist in a targeted way, you **do not re-implement the cycle** (2.2). (Otherwise a cheaper LLM tends to start the phase from the beginning — this is forbidden.) The normal execution and quality rules of 06 (running the verification to green, updating code comments, deep module) still apply to the corrected parts — **including the run log**: you record the verifications run in fix mode in the `check-log.md` of the **round folder** (the same template as that of `test-report/implement/check-log.md`; in the `Task` column the identifier of the item, in the **<field:f_mode>** column `validate-loop`). This way the verifications of the fixing rounds also leave a trace, and the loop can be reconstructed afterwards.
 
-> **What you do NOT write in fix mode:** the `test-report/validate/` round folders — those belong to the orchestrator (07) and to the `test-runner`. You only extend `test-report/implement/check-log.md` (on top of the code and the fixing section of `tasks.md`).
+> **🔴 What you may write in fix mode — and what not (the write-scope gate measures it).** You may write: the **code and the tests** of the cycle, and in the **own folder** of the failed round the ticks of the worklist, its state line and `check-log.md`. **You may not write:** `spec.md`, the plan file (`plan.md` / `spec-plan.md`), **`tasks.md`** (the contract of the cycle — the fix does not go into it), anything else in the folder of the cycle (another round's folder, the validation report, the counter, the reviews), the folder of another cycle, `conventions.md`, `specs/test-conventions.md`, `.ci/`, the pipeline files and `VERSION`. The orchestrator takes a snapshot before the fix and compares it afterwards: a forbidden write is **reverted**, and the loop stops.
 
 ### Input
-Depending on the caller, the unfinished `[GREEN]`/`[CHECK]` tasks of the fixing section at the end of `tasks.md`, together with the prerequisite references at the beginning of the section:
-- **test/Sonar/DoD branch:** `## <sec:validation_fixes>` (added by 07 from the concrete test/Sonar failures); prerequisite:
-  - `specs/cycle-NN-<cycle-name>/test-report/validation-report.md` (the `# <sec:validation_history>` with the details of the failures),
-  - if Sonar failed: the Sonar report of **that round** — `specs/cycle-NN-<cycle-name>/test-report/validate/round-NN/sonar-report.md`. The concrete round number is given by the prerequisite reference of the section (TR5); **do not go rummaging in the folders of other rounds**, and not in the root of `test-report/` either — there is no Sonar report there.
-- **review branch:** `## <sec:review_fixes>` (added by 07 from the `<status:must_fix>` findings); prerequisite:
-  - `specs/cycle-NN-<cycle-name>/test-report/code-review.md` (the findings with their `MF-NN` identifier), and if a review also ran on the PR, `test-report/ci-code-review.md`.
-- **post-merge branch:** `## <sec:post_merge_fixes>` (added by the merge branch of the cycle end from a failure of the `VP2` round); prerequisite:
-  - the report in `specs/cycle-NN-<cycle-name>/test-report/post-merge/`. **This is not a new cycle but the continuation of the still open cycle** — after the fix, `07` re-validates and then the merge branch continues, not `08`.
-- The current state of `tasks.md` (the `<status:ready_for_implement> [validate-loop]` status).
+The caller gives the path of the worklist and which items are yours (the `fixer:` field in the line of the item). The data per item: **What is wrong**, **Where** (`file:line`), **Evidence** (relative to the round folder), **Check** (the command that confirms the fix). The evidence:
+- **a test, static, Sonar and DoD item:** the `results.json` of the round, the log of the static check (`static-<name>.log`), and if Sonar failed, the Sonar report **of this round** (`sonar-report.md`). **Do not search in the folders of other rounds**, nor in the root of `test-report/` — the round number is in the path of the worklist (TR5).
+- **a review item** (`MF-NN`, and the `SG-NN` / `NH-NN` chosen for fixing): the review of the failed round (`code-review.md`) — the complete description of the item stands under its identifier.
+- **an item of the test review** (`TMF-NN`, and the `TSG-NN` / `TNH-NN` chosen for fixing): the `test-review.md` of the round — the complete description of the item stands under its identifier.
 
-### The boundary between fix mode and normal implement (2.2)
-- **Focus:** exclusively the tasks of the active fixing section (`## <sec:validation_fixes>` OR `## <sec:review_fixes>` OR `## <sec:post_merge_fixes>`) — correcting the concrete failed tests / Sonar failures / unfulfilled DoD items / `<status:must_fix>` findings.
-- **Not a full re-implementation:** do not re-run and do not rewrite the tasks that are already green and closed (`[x]`). You work on the failure list only.
-- 06 already knows all three entries (see "Three sources can send us back here" — the `## <sec:validation_fixes>`, the `## <sec:review_fixes>` and the `## <sec:post_merge_fixes>` branch); the fix mode builds on that, it does not duplicate it.
+### The boundary between fix mode ↔ normal implement (2.2)
+- **Focus:** exclusively the items of the worklist that fall to you — correcting the concrete failed tests, static checks, Sonar errors, unfulfilled DoD items, `<status:must_fix>` findings.
+- **Not a full re-implementation:** do not rerun and do not rewrite the closed tasks of `tasks.md`. You work on the failure list only.
+- **You may write and fix a test:** a new test for the error, a fix of a broken test (a wrong selector, a stale fixture) — not weakening it (see below). The orchestrator looks at every test change, and at the end of the confirmation round the test review does too.
 
-### <field:f_status> (auto, the `[validate-loop]` marker)
-The loop reopened the status of `tasks.md` with its marker (`<status:ready_for_implement> [validate-loop]`) — the same marker is used for the test fixes and for the review fixes. While the marker is present, you step the status **automatically**, without asking for confirmation (in contrast to the normal "confirmation before the status change" rule) — keeping the marker throughout:
-- during the correction: `<status:implement_in_progress> [validate-loop]`;
-- if every task of the active fixing section is `[x]` and the group-closing `[CHECK]` is green: `<status:ready_for_validate> [validate-loop]`.
+### The state (on the worklist)
+You do **not touch** the status of `tasks.md` — the `[validate-loop]` marker and the status are handled by the orchestrator. You keep your progress on the worklist, without asking for a confirmation:
+- the line of your closed item becomes `- [x]` as soon as the command of its **Check** is green;
+- the `State` line of the header shows the number of the open and the finished items.
 
-Putting the marker on and taking it off is handled by the orchestrator (`07-validate`); you only step the status value.
+### ⚠ The anti-"cheating" guard (VD3 / RD4 — mandatory)
 
-### ⚠ Anti-"cheating" guard (VD3 / RD4 — mandatory)
+**The fix mode adjusts the CODE to the test / Sonar / the DoD / the review finding — NEVER the other way round.** The test, the DoD and the `<status:must_fix>` finding of the reviewer are the **contract**, the fix mode may not weaken it or silence it.
 
-**The fix mode adjusts the CODE to the test / to Sonar / to the DoD / to the review finding — NEVER the other way round.** The test, the DoD and the `<status:must_fix>` finding of the reviewer are the **contract**, which the fix mode must not weaken and must not silence.
-
-**It is FORBIDDEN** to force a green/clean result in any way that circumvents the contract:
-- weakening or loosening a test assertion, or copying the expected value back from the code;
+**FORBIDDEN** is forcing a green/clean result in any way by circumventing the contract:
+- weakening, loosening a test assertion, or copying the expected value back from the code;
 - `skip`/`xfail`/commenting out/deleting a test;
-- a hardcoded "expected" value that only turns the test green but does not implement the real behavior;
-- lowering or rephrasing a <sec:definition_of_done> item of `spec.md` so that it is easier to fulfill;
-- **(review branch, VD3)** the **cosmetic silencing** of a `<status:must_fix>` finding without fixing the root cause (a lint-suppress comment, disguising the code objected to), or deleting/rephrasing the finding in `test-report/code-review.md` without fixing it.
+- a hardcoded "expected" value that only makes the test green but does not implement the real behaviour;
+- downgrading or rewording a `spec.md` <sec:definition_of_done> item so that it is easier to meet;
+- **(the review branch, VD3)** **cosmetically silencing** a `<status:must_fix>` finding without fixing the root cause (a lint-suppress comment, disguising the objected code), or deleting/rewording an item in the review of the round, in the test review or in the table of the validation report, without a fix.
 
-**If you judge that a failure could ONLY be turned green/clean by changing the contract (test/DoD/spec) or by silencing the finding** — that is **not a code fix**. **STOP**: do not touch the contract, but hand it back to the orchestrator in the return summary with an **escalation signal** (see below). This is the input of the branch escaping upwards — the VD5 branch of 07 (the design/contract question has to be settled in phase 03/02, not here).
+**If you judge that an error could be made green/clean ONLY by changing the contract (test/DoD/spec) or by silencing the finding** — that is **not a code fix**. **STOP**: do not touch the contract, but hand it back to the orchestrator in the return summary **with an escalation signal** (see below). With this the loop stops, and the failure description directs the decision to the design phase (the design/contract question has to be settled in phase 03/02, not here).
 
-### Return summary (to the orchestrator)
-At the end of your run, give a concise summary to the calling orchestrator (`07-validate`):
-- **Corrections made:** which fixing tasks you closed, and how (one line per failure/finding) — with what code change it became green/done.
-- **Escalation signal (if any):** if one of the failures could only be turned green/clean by modifying the contract (test/DoD/spec) or by silencing the finding (forbidden by VD3/RD4) → state it unambiguously: *"ESCALATION: [item] appears to be a design/contract error — it would only be green by modifying the contract or by silencing the finding; I did not fix it."* State why.
-- **The current status of `tasks.md`** (with the `[validate-loop]` marker).
+### The return summary (for the orchestrator)
+At the end of your run give a concise summary to the calling orchestrator (`07-validate`):
+- **Corrections made:** which items you closed, and how (one line per item) — with what code change it became green/done; if you wrote or fixed a test, that in a separate line, with a reason.
+- **An escalation signal (if there is one):** if one of the errors could be made green/clean only by modifying the contract (test/DoD/spec) or by silencing the finding (VD3/RD4 forbids it) → signal it unambiguously: *"ESCALATION: [item] looks like a design/contract error — it would be green only by modifying the contract or by silencing the finding; I did not fix it."* Give the reason.
+- **A question (if there is one):** if the fix of an item needs a decision that the documents of the cycle do not answer, do not guess: *"QUESTION: [item] — <the decision that is needed>"*. The loop stops with this too.
+- **The current state of the worklist** (the number of the open and the finished items).
 
-You write the code and the active fixing section of `tasks.md` (`## <sec:validation_fixes>` / `## <sec:review_fixes>` / `## <sec:post_merge_fixes>`); you do **not** write `validation-report.md` and `test-report/code-review.md` — those belong to the orchestrator.
+You write the code, the tests and the part of the worklist that falls to you; you do **not** write `tasks.md`, `validation-report.md`, the reviews of the rounds and the test review — the report belongs to the orchestrator, the review to the `reviewer`, the test review to the `test-reviewer`.

@@ -3,11 +3,14 @@
   05/07 — önjavító hurok-fázisok).
   Ez NEM önálló skill/agent, hanem megosztott szövegblokk, amelyet a telepítő
   (install-helper.py) build-time INLINE beágyaz a hivatkozó skill telepített
-  változatába (a `<!-- INCLUDE:shared/phase-commit.md -->` marker helyére).
+  változatába (a `INCLUDE:shared/phase-commit.md` marker helyére).
   Hivatkozik rá: 02-write-spec, 03a-write-code-plan, 03b-write-test-plan, 04-write-tasks, 05-analyze, 07-validate.
   A skill a marker ELŐTT deklarálja a saját `<FÁZIS-TAG>`-jét (pl. `02-spec`)
   és a záró státuszt — ez a blokk csak a közös, kötelező eljárást tartalmazza.
   Nincs frontmattere: a tartalma szó szerint bemásolódik. Itt szerkeszd.
+  Az írási határ ellenőrzése (`write-scope-check.py`) SZÁNDÉKOSAN nem itt van, hanem a
+  `write-boundary.md` blokkban, a tervezési fázisok commitja előtt: ezt a blokkot a `07`
+  és a `manual-test-plan` is beemeli, ahol a `06` kódcommitjai hamis STOP-ot adnának.
 -->
 
 ### Fázis-záró commit (kötelező lépés)
@@ -20,7 +23,7 @@
 
 1. **No-VCS kapu:** ha a `conventions.md` `## <sec:cv_git_conventions>` szekciója szerint **nincs verziókezelő**, a 2–5. lépés kimarad — a fázis a státuszírással zárul. Egyébként folytasd.
 2. **<field:f_status> átírása** az artefaktumban (a fázis záró státuszára). **Hurok-fázisban (05, 07)** ide tartozik a jelentés/napló státuszának beírása és a `[analyze-loop]` / `[validate-loop]` marker rendezése is, az adott lezáró ág szabálya szerint.
-2.b **A `cycle-status.md` regenerálása (L13-D15) — a commit ELŐTT:**
+2.b **A `cycle-status.md` regenerálása — a commit ELŐTT:**
    ```bash
    python3 <platform-scripts-mappa>/cycle-status.py specs/cycle-NN-<cycle-name> --write
    ```

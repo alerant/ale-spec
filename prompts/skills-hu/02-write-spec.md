@@ -14,10 +14,14 @@ subagents:
   - "agents/researcher.md"
 scripts:
   - "scripts/analyze-gate-check.py"
+  - "scripts/write-scope-check.py"
 shared:
   - "shared/input-from-prev.md"
   - "shared/artifact-voice.md"
   - "shared/phase-commit.md"
+  - "shared/write-boundary.md"
+  - "shared/reopen-on-input.md"
+  - "shared/validation-failure-input.md"
   - "shared/quality-check-spec.md"
   - "shared/fix-mode-spec.md"
 ---
@@ -61,6 +65,8 @@ Ez a folyamat **2. fázisa (0–9)**: 0-init · 1-ciklusok · **2-spec ←** · 
 
    A spec, plan, tasks fájlok és a schema artifaktumok mind erre a branch-re kerülnek.
 
+<!-- INCLUDE:shared/reopen-on-input.md -->
+
 ---
 
 ## Feladatod
@@ -70,6 +76,10 @@ Ez a folyamat **2. fázisa (0–9)**: 0-init · 1-ciklusok · **2-spec ←** · 
 **Ha még nem létezik `spec.md`:** hozd létre a `specs/cycle-NN-<cycle-name>/` mappában az alábbi struktúra szerint.
 
 **Ne készíts plan-t, task listát vagy implementációt.** A spec célja a követelmények, a scope és a viselkedés rögzítése — nem a megvalósítás megtervezése.
+
+<!-- INCLUDE:shared/write-boundary.md#wb-rule -->
+
+<!-- INCLUDE:shared/write-boundary.md#wb-request -->
 
 ### Spec vs plan — mi hova tartozik (példák)
 
@@ -110,7 +120,7 @@ A tapasztalat szerint a spec-be leggyakrabban **környezeti koordináták és el
 
 > **🔴 A KX koordinátát cserél, nem tartalmat tömörít (KX2).** A kiszűrés hatóköre **kizárólag a konkrét technikai koordináta és az eljárás-lépés** — a **logikai forgatókönyv és az ellenőrzések részletessége** megmarad. Egy `localhost:5175` → `{PUBLIC_BASE_URL}` csere **nem** jogosít fel arra, hogy a hozzá tartozó 8 lépéses folyamatot két mondatba sűrítsd. Ha a bemenet (a felhasználó design inputja, a roadmap, a `spec-input-from-prev.md`, egy meglévő teszt) **részletes**, a spec is **részletes marad** — csak koordináta-mentes. **A részletvesztés éppolyan hiba, mint a benne felejtett host.**
 >
-> **Amin viszont szabadon változtathatsz — sőt, kell (KX2/b):** a **stílus és a megfogalmazás** (a felhasználó nyelvéből artefaktum-hangú, eldönthető követelmény lesz — AV1); a **pontatlanság** javítása (kétértelmű megfogalmazás élesítése, hibás vagy inkonzisztens elnevezés egységesítése); a **hiányos lépés kifejtése** (ha a bemenet átugrik egy szükséges köztes ellenőrzést vagy nem mondja meg az elvárt eredményt, egészítsd ki — ha nem tudod, mi a helyes, tedd `spec-questions.md` kérdéssé); a **nem logikus sorrend** átrendezése (ha egy lépés olyan állapotot feltételez, amit egy későbbi hoz létre). **Az irány tehát bővítés és pontosítás lehet, összevonás és elhagyás nem.** Ha a részletességen érdemben változtatsz (átrendezés, lépés-beszúrás), **jelezd egy sorban a felhasználónak**, mit és miért.
+> **Amin viszont szabadon változtathatsz — sőt, kell (KX2/b):** a **stílus és a megfogalmazás** (a felhasználó nyelvéből a dokumentum hangján szóló, eldönthető követelmény lesz — AV1); a **pontatlanság** javítása (kétértelmű megfogalmazás élesítése, hibás vagy inkonzisztens elnevezés egységesítése); a **hiányos lépés kifejtése** (ha a bemenet átugrik egy szükséges köztes ellenőrzést vagy nem mondja meg az elvárt eredményt, egészítsd ki — ha nem tudod, mi a helyes, tedd `spec-questions.md` kérdéssé); a **nem logikus sorrend** átrendezése (ha egy lépés olyan állapotot feltételez, amit egy későbbi hoz létre). **Az irány tehát bővítés és pontosítás lehet, összevonás és elhagyás nem.** Ha a részletességen érdemben változtatsz (átrendezés, lépés-beszúrás), **jelezd egy sorban a felhasználónak**, mit és miért.
 
 **A művelet mindig ÁTHELYEZÉS, nem törlés:**
 
@@ -136,7 +146,7 @@ A `specs/cycle-NN-<cycle-name>/cycle-design-input.md` a **felhasználó saját, 
 2. **Minden érdemi tétel sorsa legyen követhető.** Amit a design input tartalmaz, annak vagy (a) meg kell jelennie a `spec.md` megfelelő szekciójában, vagy (b) át kell kerülnie a `plan-input-from-prev.md` / `tasks-input-from-prev.md`-be (ha implementációs vagy task-szintű részlet), vagy (c) explicit az `<sec:out_of_scope>` szekcióba kell kerülnie, vagy (d) `spec-questions.md` kérdéssé kell válnia. **Csendben elejteni tilos.**
 3. **A KX szabály erre is érvényes.** A design input jellemzően tele van környezeti koordinátával és eljárással (hostok, portok, parancsok) — ezeket **ne másold a spec-be**: a *„Koordináta-kiszűrés (KX)"* szekció szerint a `plan-input-from-prev.md`-be helyezd át, teljes, szó szerinti tartalommal, `_(forrás: cycle-design-input.md)_` megjelöléssel.
 3.a **De a részletességet őrizd meg (KX2).** A design input a felhasználó **legrészletesebb** bemenete — jellemzően ő írja le a legaprólékosabban a teszt-forgatókönyvet és a folyamat lépéseit. A koordináta-csere **nem** ad felhatalmazást a tartalom tömörítésére: ha a design input egy 10 lépéses ellenőrzési szekvenciát ír le, a `spec.md` `<sec:test_specification>` szekciójában **legalább 10 lépés** marad, szimbolikus koordinátákkal. **A felhasználó által részletesen leírt esetet soha ne foglald össze** — a részletvesztés a leggyakoribb és a legdrágább hiba ebben a fázisban, mert a 03/04/06/07 már csak azt látja, ami itt megmaradt. A stílust, a pontatlanságot, a hiányzó lépéseket és a nem logikus sorrendet **javíthatod és bővítheted** (KX2/b) — a design input nyers vázlat, nem szentírás; csak a tartalom-vesztés tilos.
-4. **A hangnem nem öröklődik (AV1).** A design input a felhasználó nyelvén íródott („szeretném, ha…", „csináljuk úgy, hogy…"); a `spec.md`-be ebből **artefaktum-hangú, eldönthető követelmény** lesz.
+4. **A hangnem nem öröklődik (AV1).** A design input a felhasználó nyelvén íródott („szeretném, ha…", „csináljuk úgy, hogy…"); a `spec.md`-be ebből **a dokumentum hangján szóló, eldönthető követelmény** lesz.
 5. **A hiányosság nem hiba.** A design input nem teljes spec — a benne nem érintett területeket a szokásos ambiguitás-vizsgálat és kérdés-flow szerint járd körbe.
 6. **Jelezd a felhasználónak**, hogy feldolgoztad: egy tömör listában, hogy mely tételek hova kerültek (spec szekció / plan-input / out of scope / új `Knn` kérdés).
 
@@ -201,7 +211,7 @@ _**🔴 Ne zanzásítsd a teszteseteket (KX2).** Ha a bemenet — a felhasznál�
 
 _**Formázási tipp, ami a 03-at védi:** a kidolgozott artefaktumot (OpenAPI-részlet, teljes JSON payload, DDL, `curl`) tedd **kódblokkba** a megfelelő nyelv-jelöléssel (```yaml`, ```json`, ```sql`). A `05-analyze` mechanikus kapuja így **gépiesen ellenőrzi** (`V1` check), hogy a 03 szó szerint át is vette-e — csonkítás esetén `<status:must_fix>` lesz belőle, nem kell észrevenni._
 
-_**Amit viszont szabad — és kell (KX2/b):** átfogalmazni a felhasználó szövegét artefaktum-hangúra; pontatlanságot, kétértelműséget, inkonzisztens elnevezést javítani; **hiányos lépést kifejteni** (hiányzó köztes ellenőrzés, meg nem adott elvárt eredmény pótlása — ha nem tudod, mi a helyes, `spec-questions.md` kérdés lesz belőle); **nem logikus sorrendet átrendezni** (ha egy lépés később előálló állapotra épül). Az irány **bővítés és pontosítás** — összevonás és elhagyás nem. A nem triviális átrendezést/beszúrást jelezd a felhasználónak._
+_**Amit viszont szabad — és kell (KX2/b):** átfogalmazni a felhasználó szövegét a dokumentum hangján (embernek szólóra); pontatlanságot, kétértelműséget, inkonzisztens elnevezést javítani; **hiányos lépést kifejteni** (hiányzó köztes ellenőrzés, meg nem adott elvárt eredmény pótlása — ha nem tudod, mi a helyes, `spec-questions.md` kérdés lesz belőle); **nem logikus sorrendet átrendezni** (ha egy lépés később előálló állapotra épül). Az irány **bővítés és pontosítás** — összevonás és elhagyás nem. A nem triviális átrendezést/beszúrást jelezd a felhasználónak._
 
 _**Az eset-orientáltság nem rövidséget jelent.** Egy viselkedési szekvencia (①…②…③, mindegyik saját elvárt eredménnyel) **eset-orientált marad** akkor is, ha tíz lépés hosszú — mert azt írja le, minek kell igaznak lennie, nem azt, hogyan állítjuk elő a környezetet. Az „eljárás-orientált" tiltás a **runbookra** vonatkozik (image build, `oc`/`mvn`, deployment-csere), nem a **viselkedés-szekvenciára**. Kétség esetén: **inkább maradjon a részlet** — a részletvesztés a `06`/`07` fázisban derül ki, amikor már senki nem tudja, mit kellett volna ellenőrizni._
 
@@ -209,7 +219,7 @@ _**Ide NEM kerül** (mind a `plan.md`-be való, a KX szabály szerint kiszűrend
 - _port, host, base URL, konkrét `localhost:NNNN` — csak szimbolikus hivatkozás (`{PUBLIC_BASE_URL}`);_
 - _build-, deploy- vagy telepítési parancs és lépés-sorozat (image build, registry push, deployment csere, `oc`/`mvn`/`npm`) — **ez nem teszt, hanem runbook**;_
 - _teszt-eszköz és keretrendszer neve, tesztfájl-útvonal (a `conventions.md` rögzíti, a `plan.md` hivatkozza);_
-- _mock-szint és konténerizációs döntés („valódi stack vs. részleges mock", melyik service fut konténerben) — ez a `03` fázis kötelező első kérdése (`K01`), nem a spec dolga;_
+- _mock-szint és konténerizációs döntés („valódi stack vs. részleges mock", melyik service fut konténerben) — ez a `03b` teszt-terv fázis kötelező első kérdése, nem a spec dolga;_
 - _teszt-környezeti credential és `.env` érték._
 
 _A **teszt-szintek** (unit / integrációs / E2E) megnevezése rendben van, ha a viselkedés szintjét jelöli — de a szintek **infrastruktúrája** a plan-é._
@@ -222,7 +232,7 @@ _Mi sülhet el rosszul? Milyen feltételezéseken alapul a spec? Elfogadott POC 
 
 ## <sec:spec_temp_structures>
 
-_Minden **ideiglenes szerkezet**, amit a ciklus bevezet (L16-D8/L16-D9/L16-D29): **kompatibilitási verzió** — egy törő interfész-változás mellett a régi szolgáltatás megmarad (pl. a `/v1/orders` a `/v2` mellett) — vagy **feature flag** — egy még nem élesíthető funkció kikapcsolva szállítható (pl. mert a ciklus mellette bugfixet is visz, ami már kimehet). Soronként egy `TMP-NN` (sorfolytonos, `TMP-01`-től), **kivezetési kritériummal** — enélkül az ideiglenes réteg véglegessé kövesedik. Ha a ciklus nem vezet be ilyet, a szekció egyetlen sora: `<status:tmp_none>`._
+_Minden **ideiglenes szerkezet**, amit a ciklus bevezet: **kompatibilitási verzió** — egy törő interfész-változás mellett a régi szolgáltatás megmarad (pl. a `/v1/orders` a `/v2` mellett) — vagy **feature flag** — egy még nem élesíthető funkció kikapcsolva szállítható (pl. mert a ciklus mellette bugfixet is visz, ami már kimehet). Soronként egy `TMP-NN` (sorfolytonos, `TMP-01`-től), **kivezetési kritériummal** — enélkül az ideiglenes réteg véglegessé kövesedik. Ha a ciklus nem vezet be ilyet, a szekció egyetlen sora: `<status:tmp_none>`._
 
 | TMP | Típus | Mit tart meg / mi van mögötte | Kivezetési kritérium | Határidő |
 |---|---|---|---|---|
@@ -230,7 +240,7 @@ _Minden **ideiglenes szerkezet**, amit a ciklus bevezet (L16-D8/L16-D9/L16-D29):
 
 _**A kivezetési tétel a roadmapba kerül** — a spec lezárásakor, **ugyanabban a fázis-záró commitban** (PE1) felveszed a sort a `specs/roadmap.md` `## <sec:roadmap_removal_items>` táblájába (`TMP-NN` · `cycle-NN` létrehozó · mit · kritérium · határidő · üres kivezető ciklus); ha a tábla még nincs, a roadmap-sablon szerint hozod létre. **Ciklusszámot nem foglalsz** (BQ2): a kivezető ciklus cellája üres marad, azt a `01` tölti ki. Ez a roadmap-tulajdon egyetlen kivétele — a fázis a saját döntésének nyomát írja, nem a roadmap tervét (a GC1 mintája)._
 
-_**Minden élő verziónak saját DoD-pontja van** (L16-D8): kompatibilitási verziónál a régi **és** az új szerződésre is külön `DoD-NN` kell — a régi hívó útjának működése nem „magától értődő”, és a `03b` mindkettőre tesztet tervez._
+_**Minden élő verziónak saját DoD-pontja van**: kompatibilitási verziónál a régi **és** az új szerződésre is külön `DoD-NN` kell — a régi hívó útjának működése nem „magától értődő”, és a `03b` mindkettőre tesztet tervez._
 
 ## <sec:definition_of_done>
 
@@ -244,7 +254,7 @@ _Ellenőrizhető, pipálható feltételek. Minden pont legyen konkrét és egyé
 
 > **A bizonyíték-mező (DI2) — erősen ajánlott.** Minden DoD-ponthoz nevezd meg, **mi bizonyítja** a teljesülését: egy **tesztnév** (a `plan.md` teszt-specifikációjából), egy **`cmd:` parancs**, vagy — ha tényleg csak kézzel ellenőrizhető — `manual: <mit>`. A `07-validate` a `dod-check.py`-jal **gépi join**-nal értékeli ki ezeket a kör futási eredményeivel: bizonyítékkal bíró pontnál nincs szükség LLM-ítéletre, és nem fordulhat elő emlékezetből adott ✓. Bizonyíték nélküli pont nem hiba, de a 07 `?`-lel jelöli, és kézi ítéletet kér rá — ha sok ilyen van, az a spec ellenőrizhetőségének gyengeségét jelzi. *(A bizonyíték itt **viselkedés-szintű megnevezés**, nem tesztfájl-útvonal vagy futtatási parancs-részlet — a spec/plan határvonal érvényes marad; a `cmd:` alak is csak akkor indokolt, ha nincs hozzá teszteset.)*
 
-> **A `DoD-NN` azonosító kötelező és stabil (DI1).** Minden DoD-pont saját, sorfolytonos azonosítót kap (`DoD-01`, `DoD-02`, …), és ez az azonosító **soha nem változik meg** a ciklus során — a `07-validate` ezzel a névvel naplózza a bukott DoD-pontokat a `# <sec:validation_history>`-ba, és ezen a néven számolja a 3-próba leállást. Ha egy pont utólag beszúrásra kerül, a következő szabad számot kapja (ne számozd újra a listát); ha egy pont törlődik, a száma nem használható újra. Parafrazeált vagy azonosító nélküli DoD-pontnál a hurok leállító-mechanizmusa csendben elromlik.
+> **A `DoD-NN` azonosító kötelező és stabil (DI1).** Minden DoD-pont saját, sorfolytonos azonosítót kap (`DoD-01`, `DoD-02`, …), és ez az azonosító **soha nem változik meg** a ciklus során — a `07-validate` ezzel a névvel naplózza a bukott DoD-pontokat a bukás-számlálóba és a kör táblájába, és ezen a néven számolja a 3-próba leállást. Ha egy pont utólag beszúrásra kerül, a következő szabad számot kapja (ne számozd újra a listát); ha egy pont törlődik, a száma nem használható újra. Parafrazeált vagy azonosító nélküli DoD-pontnál a hurok leállító-mechanizmusa csendben elromlik.
 
 ---
 
@@ -268,6 +278,8 @@ _Ellenőrizhető, pipálható feltételek. Minden pont legyen konkrét és egyé
 <!-- INCLUDE:shared/input-from-prev.md -->
 
 <!-- INCLUDE:shared/bugfix-input.md -->
+
+<!-- INCLUDE:shared/validation-failure-input.md -->
 
 ---
 
@@ -339,13 +351,13 @@ Az új kérdést mindig a lista végére fűzd, a következő szekvenciális `Kn
 3. Ha a válasz új kérdést nyit meg: azonnal vedd fel a `spec-questions.md` lista végére a következő `Knn` számmal, mielőtt folytatnád.
 4. Addig iterálj, amíg minden kérdés `[x]` státuszban van.
 5. Ha minden kérdés lezárt, futtasd le a minőségellenőrzést. Ha átment, **tedd fel a kérdést a felhasználónak**: <!-- INCLUDE:lang/02-write-spec.md#statusz-megerosites --> — Ne állítsd át a státuszt a megerősítés előtt. **A válasz végén helyezd el a `spec.md` közvetlen, kattintható linkjét.**
-6. Ha a felhasználó explicit megerősíti (pl. "igen", "kész", "mehet"), állítsd a `spec.md` státuszát `<status:ready_for_plan>`-re, **és azonnal commitolj** — lásd a lenti *Fázis-záró commit* szekciót (`<FÁZIS-TAG>` = `02-spec`). Megerősítés → státuszírás → commit: ez egyetlen lépéssor.
+6. Ha a felhasználó explicit megerősíti (pl. "igen", "kész", "mehet"), állítsd a `spec.md` státuszát `<status:ready_for_plan>`-re, **és azonnal commitolj** — lásd a lenti *Fázis-záró commit* szekciót (`<FÁZIS-TAG>` = `02-spec`). Megerősítés → státuszírás → commit: ez egyetlen lépéssor; az *írási határ ellenőrzése* (lent, WB3) a megerősítés után, a státuszírás előtt fut.
 
 Minden iteráció indítható új kontextussal: elég a `spec.md` és a `spec-questions.md` aktuális állapota + ez a prompt. Újraindításkor olvasd be a `spec-questions.md`-t, és folytasd az első `[ ]` státuszú kérdéstől.
 
 ---
 
-## Verzió-lépés — a `MAJOR` jelei (L16-D23)
+## Verzió-lépés — a `MAJOR` jelei
 
 <!-- INCLUDE:shared/version-major.md -->
 
@@ -360,7 +372,7 @@ Ha az alábbiak bármelyike teljesül, **STOP — állj meg és ne lépj tovább
 - **A felhasználó megerősítése hiányzik** — a státusz `<status:ready_for_plan>`-re csak explicit megerősítés után állítható. Ne állítsd át kérdezés nélkül.
 - **A spec plan-tartalmú elemet tartalmaz** (pl. technológiaválasztás, implementációs részlet, konkrét fájlterv) — töröld, nem spec-be való.
 - **A státusz `<status:ready_for_plan>`, de a fázis-záró commit hiányzik** (VCS-es projekt, `git log -1 --oneline` nem a `cycle-NN: 02-spec` commitot mutatja) — először commitolj a *Fázis-záró commit* szerint, csak utána zárd le a fázist.
-- **A státusz már `<status:ready_for_plan>`** (és a commit megvan) — állj meg. Ne kezdj plan-t vagy task listát. Jelezd a felhasználónak a következő lépést és a fázis indító parancsát, például:
+- **A státusz már `<status:ready_for_plan>`** (és a commit megvan), **és nincs nyitott bemenet** — állj meg. (Nyitott bemenetnél a *Ha a dokumentumod már kész: újranyitás nyitott bemenetnél* szakasz szerint újranyitod.) Ne kezdj plan-t vagy task listát. Jelezd a felhasználónak a következő lépést és a fázis indító parancsát, például:
 <!-- INCLUDE:lang/02-write-spec.md#zaro-uzenet -->
 > **A válasz végén helyezd el a `spec.md` közvetlen, kattintható linkjét.**
 
@@ -377,7 +389,9 @@ Ha az alábbiak bármelyike teljesül, **STOP — állj meg és ne lépj tovább
 
 A `<status:ready_for_plan>`-re váltás után **kötelező** git commit (`cycle-NN: 02-spec`) — az eljárást lásd a *Fázis-záró commit* szekcióban. Ne állítsd át a státuszt megerősítés nélkül.
 
-**Ha a spec `TMP-NN` sort deklarál (L16-D29), a lezáró commit a roadmapot is viszi:** a `specs/roadmap.md` `## <sec:roadmap_removal_items>` táblájába felvett sor(ok) miatt a lenti 3. lépés `git add`-ja mellé `git add specs/roadmap.md` is kell — a kivezetési tétel a létrehozás pillanatában, ugyanabban a commitban kerül a roadmapba, és a `--temp-only` kapu (`TMP4`) ezt méri.
+**Ha a spec `TMP-NN` sort deklarál, a lezáró commit a roadmapot is viszi:** a `specs/roadmap.md` `## <sec:roadmap_removal_items>` táblájába felvett sor(ok) miatt a lenti 3. lépés `git add`-ja mellé `git add specs/roadmap.md` is kell — a kivezetési tétel a létrehozás pillanatában, ugyanabban a commitban kerül a roadmapba, és a `--temp-only` kapu (`TMP4`) ezt méri.
+
+<!-- INCLUDE:shared/write-boundary.md#wb-check -->
 
 <!-- INCLUDE:shared/phase-commit.md -->
 

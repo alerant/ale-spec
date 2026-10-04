@@ -53,10 +53,10 @@ INSTALL_STATUS=""  # "done" vagy "skipped" (ütközés esetén kihagyva)
 PROMPT_LANG_CHOICE=""
 PROJECT_LANG_CHOICE=""
 
-# ── A ciklusvég üzemmódja és a CI-ágens (L15-D9) ────────────────────────────
+# ── A ciklusvég üzemmódja és a CI-ágens ────────────────────────────
 # Mindkettő BUILD-TIME dől el, mint a két nyelv: az `SDD mode` határozza meg,
 # hogy létrejön-e a `.ci/` mappa, a `CI agent` pedig BEDRÓTOZÓDIK a CI-belépőkbe.
-# Azért nem futásidejű `conventions.md`-mező (mint a `list13`-ban volt), mert egy
+# Azért nem futásidejű `conventions.md`-mező, mert egy
 # átformázott markdown-szekció NÉMÁN üres értéket adott volna vissza — pont a
 # legdrágább ponton, egy éles PR-en. Ami build-time eldől, az nem marad mezőként.
 # A `CI agent command` sablon a `conventions.md`-ből FELÜLBÍRÁLHATÓ marad.
@@ -352,7 +352,7 @@ ask_languages() {
   fi
 }
 
-# ── 2/c. lépés: A ciklusvég üzemmódja és a CI-ágens (L15-D9) ────────────────
+# ── 2/c. lépés: A ciklusvég üzemmódja és a CI-ágens ────────────────
 # Két kérdés, a másodikat csak a központosított válasz nyitja meg. Izolált
 # válasznál a `.ci/` mappa NEM jön létre — a hiánya is információ: a
 # `00-init-project` kereszt-ellenőrzése ezt veti össze az `SDD mode` mezővel.
@@ -835,7 +835,7 @@ show_summary() {
   echo -e "  ${YELLOW}⚠${RESET}  ${GRAY}Mindkét nyelv ${BOLD}bedrótozódott${RESET}${GRAY} a telepített promptokba."
   echo -e "     A projektben nincs nyelvi beállítás, ezért a váltás csak ${BOLD}újratelepítéssel${RESET}${GRAY} lehetséges.${RESET}"
 
-  # ── A ciklusvég üzemmódja (L15-D9) ──
+  # ── A ciklusvég üzemmódja ──
   # Ugyanaz a logika, mint a nyelveknél: a projektbe nem kerül `CI agent` mező,
   # tehát a felhasználó utólag sehol nem tudja megnézni, mit választott.
   if [[ "${SDD_MODE_CHOICE}" == "centralized" ]]; then
@@ -1031,12 +1031,12 @@ parse_args() {
   if [[ "${NON_INTERACTIVE}" -eq 1 ]]; then
     [[ -n "${PROMPT_LANG_CHOICE}" ]]  || PROMPT_LANG_CHOICE="en"
     [[ -n "${PROJECT_LANG_CHOICE}" ]] || PROJECT_LANG_CHOICE="hu"
-    # A biztonságos irány az alapértelmezés (7/i): a hallgatás IZOLÁLT utat
+    # A biztonságos irány az alapértelmezés: a hallgatás IZOLÁLT utat
     # jelent, tehát a `.ci/` nem jön létre magától.
     [[ -n "${SDD_MODE_CHOICE}" ]]     || SDD_MODE_CHOICE="isolated"
   fi
 
-  # A hibát ITT kapjuk el, nem éles PR-en (L15-D9).
+  # A hibát ITT kapjuk el, nem éles PR-en.
   if [[ "${SDD_MODE_CHOICE}" == "centralized" && -z "${CI_AGENT_CHOICE}" && "${NON_INTERACTIVE}" -eq 1 ]]; then
     error "A --sdd-mode centralized mellett a --ci-agent kötelező (claude-code | cursor | copilot | command)."
     exit 2

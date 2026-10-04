@@ -4,7 +4,7 @@
 
 The 00–09 diagrams above describe the **full alespec flow**. This section details the **other route**, the simplified, three-phase flow — for small, well-bounded tasks (configuration, a simpler script, a minor fix) that can be solved in 3-4 steps. Its canonical invoking command is `/as-quick-flow`; for choosing between the flows see the "Full cycle vs quick flow" section above.
 
-Compared with the full flow, here there is **no** separate `plan.md` (the technical outline goes into `spec-plan.md`), **no** `analyze`/`validate`/`doc-sync`/`review` phase and **no** automated self-healing loop — the quality gates run inline, and updating the documentation is part of phase 3. The cycle folder of this route carries the marker in its name — `specs/cycle-NN_quick-flow_<cycle-name>/` (QF22) — so it is visible at a glance which cycles were made on the simplified route. The three-phase route: `spec-plan.md` → `tasks.md` → implementation, with a **mandatory consistency check** and the **deterministic RP1 path gate** (`analyze-gate-check.py --paths-only` — the only mandatory gate script of this flow) at the end of every phase, and **⛔ explicit user approval** before every phase transition. The approval does not stay in the conversation: both artifacts get a **`Status` field** (`Draft` → `Ready for tasks`, and `Draft` → `Ready for implementation` → `Done`), and writing the status + the commit is a single, uninterruptible step pair — this is what lets the cycle survive a `/clear` or an interruption. The git convention (main branch, branch naming, No-VCS, commit format) comes from the `Git and branching conventions` section of `conventions.md`, it is not hardwired in the skill.
+Compared with the full flow, here there is **no** separate `plan.md` (the technical outline goes into `spec-plan.md`), **no** `analyze` and `doc-sync` phase, and **no** automated self-healing loop in the three phases — the quality gates run inline, and updating the documentation is part of phase 3. After the three phases, however, the **validation is mandatory**: `/as-validate-quick-flow` checks with a self-healing loop (see section 5.7). The cycle folder of this route carries the marker in its name — `specs/cycle-NN_quick-flow_<cycle-name>/` (QF22) — so it is visible at a glance which cycles were made on the simplified route. The three-phase route: `spec-plan.md` → `tasks.md` → implementation, with a **mandatory consistency check** and the **deterministic RP1 path gate** (`analyze-gate-check.py --paths-only` — the only mandatory gate script of this flow) at the end of every phase, and **⛔ explicit user approval** before every phase transition. The approval does not stay in the conversation: both artifacts get a **`Status` field** (`Draft` → `Ready for tasks`, and `Draft` → `Ready for implementation` → `Ready for validation` → `Done`), and writing the status + the commit is a single, uninterruptible step pair — this is what lets the cycle survive a `/clear` or an interruption. The git convention (main branch, branch naming, No-VCS, commit format) comes from the `Git and branching conventions` section of `conventions.md`, it is not hardwired in the skill.
 
 **How does a cycle start?** The user hands over a task, the agent prepares the git branch, and then clarifies the goal with a short **interview (grill)** — it keeps asking until it has all the information for `spec-plan.md`. The **flow-size decision is made on the basis of this interview**: the agent continuously weighs whether the task really fits into the simplified flow (3-4 steps, a single component, no complex up-front design). If the task outgrows this (more code to write, several components, integration, complex design), the agent **stops even before `spec-plan.md`** and proposes the full alespec process (`01-add-cycles`). Only if the task really is small does it propose a cycle number and a name, ask for approval, and create the cycle folder.
 
@@ -39,7 +39,9 @@ flowchart TD
     Test{"Are the tests green?"}:::decision
     Stuck{"Stuck?<br/>(2-3 rounds, same defect)"}:::decision
     Ask(["Stop → a targeted,<br/>forward-moving question to the user"]):::userInput
-    Close(["Closing: tasks.md → Done, documentation updated,<br/>closing commit + roadmap/drift note"]):::start
+    Close(["Closing: tasks.md → Ready for validation, documentation updated,<br/>closing commit + roadmap/drift note"]):::start
+    Val["<b>/as-validate-quick-flow</b> — mandatory, with a fix loop<br/>(PASS → tasks.md = Done)"]:::dev
+    Done(["Done"]):::start
 
     Start --> Git --> Interview --> SizeCheck
     SizeCheck -- "No (it outgrows this)" --> Redirect
@@ -55,7 +57,9 @@ flowchart TD
     Stuck -- "No" --> P3
     Stuck -- "Yes" --> Ask
     Ask --> P3
-    Test -- "Yes" --> Close
+    Test -- "Yes" --> Close --> Val
+    Val -- "PASS" --> Done
+    Val -. "stops → failed-validation-NN.md<br/>(an open input for /as-quick-flow)" .-> P1
     P3 -. "spec defect → back to phase 1<br/>+ re-approval" .-> P1
 ```
 
@@ -65,25 +69,25 @@ flowchart TD
 |---|---|---|---|
 | **1. Specification** | `spec-plan.md` (`Draft`) | Goal + parameters + a **technical outline** (the scaffolding that substitutes for `plan.md`: affected files, key elements, execution order, main error branch) + test strategy + README plan. The six mandatory elements of the test strategy: a **`Target environment` field**, for a non-local target a **literal target host + a reachability probe + a `localhost` ban**, a **`[local]`/`[remote]` label**, a **"what it verifies and why" assertion** (with a calibration sample), a **vacuous-test ban**, and **`skipped` is not evidence**. It modifies **no** project file here. | Consistency check + the **RP1 path gate** → **⛔ explicit approval** → status `Ready for tasks` + commit |
 | **2. Task list** | `tasks.md` (`Draft`) | Tickable steps built on the technical outline; on entry, a **status gate** on `spec-plan.md`. Testing comes **before** the documentation update, in a logical **test order** (create the resource first, only then check it); every test step carries the `[local]`/`[remote]` label, the assertion, the probe and the **selector-scoped** command. The regression run is a separate, **last** step. | Consistency check (against `spec-plan.md` too) + the **RP1 path gate** → **⛔ explicit approval** → status `Ready for implementation` + commit |
-| **3. Implementation** | code + updated documentation | Exclusively per `tasks.md`, **in a single pass** (IM1: ticking off a task is not the end of a phase), with real-time ticking. After a replacement/rename, a **leftover sweep** (`grep` for the old form). **One run = one identifiable test:** a failing test → fix + **the same step** again with its selector; a collective run does not replace the per-step ones. | Tests green (the skipped ones stated) + documentation done + `docs-generated/` drift note + agreed → `tasks.md` = `Done` + **closing commit per `conventions.md`** |
+| **3. Implementation** | code + updated documentation | Exclusively per `tasks.md`, **in a single pass** (IM1: ticking off a task is not the end of a phase), with real-time ticking. After a replacement/rename, a **leftover sweep** (`grep` for the old form). **One run = one identifiable test:** a failing test → fix + **the same step** again with its selector; a collective run does not replace the per-step ones. | Tests green (the skipped ones stated) + documentation done + `docs-generated/` drift note + agreed → `tasks.md` = `Ready for validation` + **closing commit per `conventions.md`** — `Done` is written by the PASS of the mandatory validation |
 
 ## 5.3 Two built-in loop breakers
 - **Stuck detection (phase 3):** if the same defect still fails after 2-3 fixing rounds, or the solution goes round in circles, the agent **stops**, summarises what it tried + the exact error message + its hypotheses, and asks a **targeted question broken down to a decision or a piece of data** — it does not keep trying blindly.
 - **Phase rollback on a spec defect:** if it turns out during the implementation that `spec-plan.md` is incomplete or wrong, **deviating from it silently is forbidden** — back to phase 1, update `spec-plan.md` (and `tasks.md` if needed), then **re-approval**, and only then onwards.
 
-## 5.4 Optional agents (all read-only, none of them mandatory)
+## 5.4 The agents (read-only diagnosticians; the `researcher` and the `analyzer` are optional)
 
-The simplified flow deliberately uses **few** specialists, and all of them **optionally** — for a small task the main agent does the work without a subagent too. With a weaker/cheaper model all three can be safely skipped.
+The simplified flow deliberately uses **few** specialists. The `researcher` and the `analyzer` are **optional** — for a small task the main agent does the work without a subagent too, and with a weaker/cheaper model they can be safely skipped. The `reviewer` runs in the mandatory validation (`/as-validate-quick-flow`).
 
 | Agent | Phase | What it gives | When it is worth it |
 |---|---|---|---|
 | [`researcher`](../../prompts/agents-hu/researcher.md) | 1 (spec-plan.md) | Affected source files (`path:line–line`) + a list of documents to update | When modifying an existing codebase, if the set of affected files is not obvious |
-| [`analyzer`](../../prompts/agents-hu/analyzer.md) | 2 (tasks.md) | `spec-plan.md` ↔ `tasks.md` consistency diagnosis (coverage gap, under-specification) | For a task list with several requirements that easily slips |
-| [`reviewer`](../../prompts/agents-hu/reviewer.md) | 3 (before the commit) | Diff code review → `Must Fix` / `Suggestion` | For a non-trivial code change, as a gate before the commit |
+| [`analyzer`](../../prompts/agents-hu/analyzer.md) | 2 (tasks.md) | `spec-plan.md` ↔ `tasks.md` consistency diagnosis (coverage gap, under-specification); the items are `Must fix` / `Suggested` / `Nice to have` | For a task list with several requirements that easily slips |
+| [`reviewer`](../../prompts/agents-hu/reviewer.md) | validation (`/as-validate-quick-flow`) | Code review of the diff of the round → `Must fix` / `Suggested` / `Nice to have` (`MF-NN` / `SG-NN` / `NH-NN`) | Mandatory: it runs in every round of the validation |
 
-> **Contract substitutions (given by the skill; the body of the agent prompts is unchanged):** the `analyzer` gets **no scope parameter** (it carries all five categories) and runs without a slice file, and its input is the `spec-plan.md` + `tasks.md` **pair** — its input point referencing `plan.md` is empty. The `reviewer` gets the **technical outline** of `spec-plan.md` instead of the mandatory `plan.md`, and writes into `specs/cycle-NN_quick-flow_<cycle-name>/code-review.md` (in the cycle root, without a `test-report/` subfolder); the `Must Fix` identifiers and the incremental writing are kept, there is no self-healing loop.
+> **Contract substitutions (given by the skill; the body of the agent prompts is unchanged):** the `analyzer` gets **no scope parameter** (it carries all five categories) and runs without a slice file, and its input is the `spec-plan.md` + `tasks.md` **pair** — its input point referencing `plan.md` is empty. The `reviewer` gets the **technical outline** of `spec-plan.md` instead of the mandatory `plan.md`, and writes into `specs/cycle-NN_quick-flow_<cycle-name>/test-report/validate/round-NN/code-review.md` (the round folder of the validation; in the PR round `pr-validate/`); the `MF-NN` / `SG-NN` / `NH-NN` identifiers and the incremental writing are kept. The self-healing loop is driven by the validation skill, not by the agent.
 
-> **What this flow does NOT use:** the fixer wrappers (`spec/plan/tasks/as-implement/review-fixer`) and the `doc-sync-planner` — these are the entry points of the full flow's self-healing loops and of the `docs-generated/` sync. There is no automated loop here (defects are fixed inline by the main agent), and there is no separate generated doc layer (the documentation is part of phase 3). If these genuinely became warranted, that is the sign that **you have to switch to the full alespec flow**.
+> **What this flow does NOT use:** the `spec-fixer`, `plan-fixer` and `tasks-fixer` wrappers, the `test-reviewer` and the `doc-sync-planner` — these are the entry points of the analyze loop, of the full flow's validation with its DoD gate, and of the `docs-generated/` sync. The `implement-fixer` and the `review-fixer`, however, work in the fix loop of the validation. In phases 1–3 there is no automated loop (defects are fixed inline by the main agent), and there is no separate generated doc layer (the documentation is part of phase 3). If these genuinely became warranted, that is the sign that **you have to switch to the full alespec flow**.
 
 ## 5.5 Starter prompt (copy-paste)
 
@@ -118,9 +122,31 @@ Walking through a small task. There is **a single starting prompt** here; after 
    you: "fine, you can start the implementation"
 
 # ⑤  Phase 3 — implementation
-   → it implements per tasks.md in ONE pass, selector-scoped tests, documentation → tasks.md = Done + closing commit
+   → it implements per tasks.md in ONE pass, selector-scoped tests, documentation → tasks.md = Ready for validation + closing commit
+
+# ⑥  Mandatory validation
+/as-validate-quick-flow input: @specs/cycle-03_quick-flow_add-health-check
+   → tests + static checks + code review, with a fix loop → PASS → tasks.md = Done
 ```
 
 > If it turns out during the interview (②) that the task is bigger after all, the agent stops here and proposes the full flow (`01-add-cycles`) — see the "it outgrows this" branch of diagram 5.1. The decision to switch flows is yours.
 
----
+## 5.7 The mandatory validation, the inputs and the write boundary
+
+**The validation is mandatory.** After the closing commit of phase 3 the status of `tasks.md` is `Ready for validation`, and the cycle is validated by **`/as-validate-quick-flow`** — with the same round and fix loop as `/as-validate` of the full flow (at most three fix attempts, `implement-fixer` / `review-fixer`), but without the DoD gate and the test review. The green full round (PASS) writes the `Done` status into `tasks.md`. The same skill runs in the PR round too (`pr-validate/`). If the loop stops, a `failed-validation-NN.md` failure description is written, and it comes back to `/as-quick-flow` as an open input.
+
+| | `/as-validate` (full flow) | `/as-validate-quick-flow` |
+|---|---|---|
+| Plan | `spec.md`, `plan.md`, `tasks.md` | `spec-plan.md`, `tasks.md` |
+| Tests | from the machine-readable run table of `plan.md` | from the project-level table of `conventions.md`, filtered to the `Validation categories` field of `spec-plan.md` |
+| Static checks and code review | yes | yes |
+| DoD gate · `test-reviewer` | yes | no |
+| Fix loop | at most three fix attempts | the same |
+| After PASS | `spec.md`, `plan.md` and `tasks.md` become `Done` | `tasks.md` becomes `Done` |
+| On a stop | `failed-validation-NN.md` | the same |
+
+**The two category fields.** At the end of `spec-plan.md` there is one line with two fields: **`Validation categories`** (the validation runs these) and **`Dev-test categories`** (only if `conventions.md` prescribes a deploy section; otherwise the field is omitted). *How it runs* stays in the table of `conventions.md`, here you only select; it cannot be left empty — if there is nothing to run, it holds `none` and half a sentence of reason. **Without a PR** the quick-flow cycle also closes with `/as-merge-deploy-test`: deploy to the test environment and dev test from the second field; with `none` the health check is the evidence.
+
+**Inputs.** `/as-quick-flow` also accepts an open input: `input: @…/failed-validation-NN.md`, or a `Recorded` bug ticket (`bugfix-XX/`) / `Open` failure description standing in the cycle. It is an input in a closed cycle too: the document where the defect belongs is reopened (`Draft`; for a code defect the fix becomes a new task), and after the usual approval the status of the input becomes `Incorporated`.
+
+**Write boundary.** Phases 1 and 2 **write nothing outside the cycle folder** (to the roadmap only the cycle's own entry), even if the user asks for a file to be changed: the request goes into `spec-plan.md`, and carrying it out is the implementation's job. Before the phase-closing commit, `write-scope-check.py` checks the boundary.

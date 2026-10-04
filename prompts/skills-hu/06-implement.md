@@ -18,6 +18,8 @@ scripts:
   - "scripts/report-gate-check.py — riport-fázis kapu (TR6)"
 shared:
   - "shared/parallel-cycles.md"
+  - "shared/reopen-on-input.md"
+  - "shared/validation-failure-input.md"
 ---
 # 06 — Implementálás
 <!-- INCLUDE:lang/output-language.md#output-language -->
@@ -35,14 +37,14 @@ Ez a folyamat **6. fázisa (0–9)**: 0-init · 1-ciklusok · 2-spec · 3-plan �
 
 0. **Ciklus-beazonosítás:** ha a felhasználó megadott ciklust/fájlt, azt használd; különben a legfrissebb `specs/cycle-*` mappát ajánld fel megerősítésre — <!-- INCLUDE:lang/common.md#ciklus-beazonositas --> — és várj a válaszra, mielőtt továbblépsz.
 
-1. Olvasd be a `tasks.md` státuszát. **Ha a státusz nem `<status:ready_for_implement>`, ne kezdj implementálni.** Jelezd a felhasználónak, hogy a tasks lista még nem zárult le.
+1. Olvasd be a `tasks.md` státuszát. **Ha a státusz nem `<status:ready_for_implement>`, ne kezdj implementálni.** Jelezd a felhasználónak, hogy a tasks lista még nem zárult le. (Ha a státusz `<status:ready_for_validate>` vagy `<status:done>`, és nyitott bemenet áll, a lenti *Ha a dokumentumod már kész: újranyitás nyitott bemenetnél* szakasz szerint újranyitod.)
 
 2. **Munkafa-ellenőrzés (csak VCS esetén):** futtasd: `git status --short`. Ha van commitálatlan változtatás:
    - Listázd ki az érintett fájlokat.
    - Jelezd: <!-- INCLUDE:lang/06-implement.md#commit-javaslat -->
    - Kérdezd meg: <!-- INCLUDE:lang/06-implement.md#commit-kerdes --> — Ha igen: commitáld a változtatásokat, majd folytasd. Ha nem: folytasd commit nélkül. (No-VCS projektben kimarad.)
 
-3. **🔴 Párhuzamos-ciklus kapu (PW1/PW2 — csak VCS esetén):** a `06` az első fázis, amely a **forrásfát** írja, ezért az implementációs sáv **egyszálú**. A tervezés párhuzamosan mehet több ciklusban (külön worktree), az implementáció nem — a sávot az **aktív** munka foglalja: egy felfüggesztett (`suspended.md`) ciklus nem számít (a pontosított `PW1`, L16-D16). Futtasd:
+3. **🔴 Párhuzamos-ciklus kapu (PW1/PW2 — csak VCS esetén):** a `06` az első fázis, amely a **forrásfát** írja, ezért az implementációs sáv **egyszálú**. A tervezés párhuzamosan mehet több ciklusban (külön worktree), az implementáció nem — a sávot az **aktív** munka foglalja: egy felfüggesztett (`suspended.md`) ciklus nem számít (a pontosított `PW1`). Futtasd:
 
    ```bash
    git worktree list
@@ -56,10 +58,14 @@ Ez a folyamat **6. fázisa (0–9)**: 0-init · 1-ciklusok · 2-spec · 3-plan �
 
    - **Ha van másik worktree `cycle-*` branch-en** → **STOP.** Egy másik ciklus még nyitott: vagy azt kell végigvinni a `09`-ig, vagy ezt a ciklust kell megvárni. Ne kezdj implementálni, és ne javasolj `--force`-os megkerülést.
    - **Ha linked worktree-ben vagyunk** (a `git rev-parse --git-common-dir` nem `.git`) → **STOP.** A `06`–`09` a **fő** worktree-ben fut (ott lakik a `main`, amit a `09` igényel). A visszaköltözés lépéssorát lásd a *Párhuzamos ciklusok* blokk PW2/3. pontjában.
-   - **Ha a `main` előrement** a ciklus ágának elágazása óta (a `git log` nem üres), **vagy** ha az `analyze-report.md` **`<field:f_validated_base>`** mezőjében szereplő fő branch SHA nem egyezik a jelenlegivel (`git rev-parse origin/main`) → **STOP.** Az `analyze-report.md` `PASS`-a a **régi** alapon készült. Futtasd újra az `05-analyze`-t (`/as-analyze input: @specs/cycle-NN-<cycle-name>`) — az hozza be a friss fő branch-et (BR1) és validál rajta. `PASS` után térj vissza ide; magad ne rebase-elj.
+   - **Ha a `main` előrement** a ciklus ágának elágazása óta (a `git log` nem üres), **vagy** ha az `analyze-report.md` **`<field:f_analyzed_state>`** mezőjében szereplő fő branch SHA nem egyezik a jelenlegivel (`git rev-parse origin/main`) → **STOP.** Az `analyze-report.md` `PASS`-a a **régi** alapon készült. Futtasd újra az `05-analyze`-t (`/as-analyze input: @specs/cycle-NN-<cycle-name>`) — az hozza be a friss fő branch-et (BR1) és validál rajta. `PASS` után térj vissza ide; magad ne rebase-elj.
    - **Egyébként** (egyetlen worktree, friss alap) → folytasd.
 
 <!-- INCLUDE:shared/parallel-cycles.md -->
+
+<!-- INCLUDE:shared/reopen-on-input.md -->
+
+<!-- INCLUDE:shared/validation-failure-input.md -->
 
 ---
 
@@ -71,7 +77,7 @@ Implementáld a `tasks.md` taskjait sorban, egyenként.
 
 **Folytatás megszakított futás után:** az implementáció bármikor félbeszakadhat — akár az első task közepén is, mielőtt bármit pipáltak volna. Mindig ellenőrizd a tényleges kód állapotát, ne csak a jelöléseket.
 
-**Három forrásból érkezhet visszalépés ide:** (a) teszt-/Sonar-/DoD-hiba a 07-validate FAIL ágáról (`## <sec:validation_fixes>` taskok a `tasks.md` végén), (b) kódreview-finding ugyanonnan (`## <sec:review_fixes>` taskok + `test-report/code-review.md`), vagy (c) a **merge utáni verifikáció** bukása (`## <sec:post_merge_fixes>` taskok + a `test-report/post-merge/` riportja). Mindhárom esetben a `tasks.md` végén lévő új taskok az elvégzendők; a review-ágon olvasd be a `test-report/code-review.md`-t is (lásd a Kontextus betöltési szabályok és a Végrehajtási szabályok 2. pontját). A (c) ág **nem új ciklus**, hanem a még nyitott ciklus folytatása (a `VP2` a merge **előtt** fut, L13-D14) — ugyanaz a fix-mód gépezet fut rá, és utána a ciklusvég merge-ága folytatódik, nem a `08`. Az alábbi döntési fa ugyanúgy érvényes — a kód tényleges állapotából indulj ki.
+**Két úton érkezhet vissza ide a validálás:** (a) a 07-validate önjavító hurka a javító ágenseken keresztül (`implement-fixer` / `review-fixer`) — ez a lenti **Fix-mód**, a bukott kör munkalistájából (`test-report/<mappa>/round-NN/validate-task.md`); a `tasks.md`-be ilyenkor nem kerül javítás, mert az a ciklus szerződése. (b) Ha a validálás emberre várt, egy **validálási hibaleírás** (`test-report/*/failed-validation-NN.md`) nevezheti meg a `06`-ot — ez nyitott bemenet: a *Ha a dokumentumod már kész: újranyitás nyitott bemenetnél* szakasz szerint nyitod újra a `tasks.md`-t, és elvégzed a leírás rád eső teendőit (a meglévő taskok mentén; ha a leírás olyan munkát kér, amelyre nincs task, az a `04` dolga). Az alábbi döntési fa ugyanúgy érvényes — a kód tényleges állapotából indulj ki.
 
 Döntési fa a folytatáshoz — **ebben a sorrendben**:
 
@@ -94,7 +100,7 @@ Döntési fa a folytatáshoz — **ebben a sorrendben**:
 ## Kontextus betöltési szabályok
 
 - Implementálás megkezdése előtt olvasd be a `tasks.md`-t, majd a benne felsorolt **Prerequisite dokumentumokat**. Ezek tartalmazzák a függvényszignatúrákat, interfészeket, hibakezelési logikát.
-- **Review visszacsatolás:** Ha a `tasks.md` tartalmaz review-ból származó javítási feladatokat (a 07 review-kapuja `<status:must_fix>`-et talált), olvasd be a `specs/cycle-NN-<cycle-name>/test-report/code-review.md` fájlt is, hogy megértsd a javítások kontextusát és elvárásait.
+- **Validálási visszacsatolás:** ha egy validálási hibaleírás miatt nyitottad újra a `tasks.md`-t, olvasd be a leírást és az abban hivatkozott bizonyítékot (a kör review-ja, a kör `results.json`-ja — a leírás `**Bizonyíték:**` sora adja a kör mappáját), hogy megértsd a javítás kontextusát és elvárásait.
 - Minden tasknál **csak az adott taskban megnevezett forrásfájlokat** olvasd be — és csak a releváns részeiket. A task logikai kontextusa a Prerequisite dokumentumokban van.
 - Ne olvasd be a spec-et.
 - **Forrás lokalizálás**: ha a task komponenst vagy függvényt nevez meg, de a pontos fájl/sor nem ismert — hívd a `researcher` subagentet (`agents/researcher.md`, Mód B) a kereséshez. A subagent visszaadja a path-t és a releváns sorokat, nem a teljes fájlt.
@@ -148,7 +154,7 @@ Döntési fa a folytatáshoz — **ebben a sorrendben**:
 
 1. Vedd a következő elvégzetlen taskot (`- [ ]`).
 
-2. **Visszalépés kódreview-ból (07):** Ha a ciklus a 07 review-kapujának `<status:must_fix>` findingjai miatt került vissza ide, a `tasks.md` végén lévő új feladatokat a `test-report/code-review.md` kritikus észrevételei alapján végezd el. A javítások után a záró `[CHECK]` feladatok újbóli futtatása és commitolása kötelező.
+2. **Visszalépés a validálásból (07):** a 07 hurkának javításai a Fix-módban, a kör munkalistájából futnak, nem itt. Ha a ciklus egy validálási hibaleírás miatt került vissza ide, a leírásban és a hivatkozott bizonyítékban (például a kör review-jában, `test-report/<mappa>/round-NN/code-review.md`) megnevezett hibát javítsd. A javítások után az érintett `[CHECK]` feladatok újbóli futtatása és commitolása kötelező.
 
 3. **Fejezet-szintű előfeltétel ellenőrzés:** A `tasks.md`-ben a fejezetek `##` szintű blokkokra tagolódnak. (Ha egy task nem esik egyetlen `##` blokkba sem — pl. a lista elején áll fejezetcím nélkül —, kezeld önálló, előfeltétel nélküli taskként, és folytasd a 4. ponttal.) Ha a kiválasztott task az adott fejezet (adott `##` blokk) első elvégzetlen taskja (vagyis a fejezeten belül ez az első `- [ ]`): keresd meg a fejezet fejlécét a `tasks.md`-ben, és nézd meg, hogy közvetlenül alatta van-e `> **Gépi előfeltétel:**` blokk. Ha van: olvasd el a feltételeket, és döntsd el, hogy teljesülnek-e. Ha nem teljesülnek: állj meg, és jelezd a felhasználónak pontosan, mit kell beállítani: *„A(z) [fejezet neve] fejezet megkezdéséhez a következő feltételeknek kell teljesülniük: [feltételek]. Teljesülnek-e ezek?"* — várj a válaszra, mielőtt egyetlen taskot is elkezdenél a fejezetből.
 
@@ -255,7 +261,7 @@ Egy törlés, átnevezés vagy szignatúra-változás óhatatlanul átgyűrűzik
 - **Idő** — konkrét string (`YYYY-MM-DD HH:MM`). Shell-behelyettesítés platformfüggő: bash/zsh → `$(date '+%Y-%m-%d %H:%M')`, PowerShell → `(Get-Date -Format 'yyyy-MM-dd HH:mm')`. Ha nem tudod megállapítani, `—` is elfogadható; a többi oszlop a lényeg.
 - **Task** — **pontosan egy** task-azonosító (`T001`, `T030a`, `TREG1`, `TLAST1`). Intervallum (`T030a-T037`), felsorolás (`T031, T032`) és „több task egy sorban" **tilos** (CK1): a napló így nem bizonyíték, hanem összefoglaló, és a `07` kapuja nem tudja taskonként eldönteni, mi futott le.
 - **Próba** — hányadik kísérlet a 3-próba szabályból (8. pont): `1/3`, `2/3`, `3/3`. Ez teszi utólag láthatóvá, hogy egy csoport nehezen ment át.
-- **<field:f_mode>** — `normál` \| `validate-loop` (a 07 önjavító hurka — teszt- és review-javítás egyaránt). A fix-módban futtatott `[CHECK]`-eket **ugyanígy naplózod**, a megfelelő markerrel — így a javító körök is nyomot hagynak.
+- **<field:f_mode>** — `normál` \| `validate-loop` (a 07 önjavító hurka — teszt- és review-javítás egyaránt). A fix-módban futtatott ellenőrzéseket **ugyanezzel a sablonnal**, a bukott kör mappájának `check-log.md`-jébe naplózod, `validate-loop` jelöléssel — így a javító körök is nyomot hagynak, és a `06` saját naplója tiszta marad.
 - **Parancs** — a ténylegesen kiadott parancs **szó szerint**, nem a task szövegében szereplő idealizált változat.
 - **Eredmény** — `✓`/`✗` + a futtató darabszámai (`X passed / Y failed / Z skipped`), bukásnál a bukott teszt(ek) neve rövid hibaüzenettel. **A `[RED]` taskoknál a `✗` nem hiba, hanem a kötelező bizonyíték (RED1)** — a 8/b pont szerint a `[RED]` task pont ettől a sortól lesz lezárható. **Ha a parancs nem teszt** (build, lint, typecheck), a darabszám helyett a lényegi kimenet egy sora (pl. `0 errors`).
 
@@ -309,7 +315,7 @@ python3 <platform-scripts-mappa>/run-tests.py \
 
 > **Ez nem új megállási pont (IM1).** A futtatás a fázis lezárásának része, ugyanabban a körben — a `[CHECK]`-ekkel ellentétben taskonként **nem** fut.
 
-> 🔴 **A `--round-dir` SOHA nem mutathat a `test-runs/` fa alá (D8).** Az a `/as-run-tests` cikluson kívüli, kényelmi futtatásának helye, és az ott keletkező eredmény **nem ciklus-bizonyíték**: a `dod-check.py` és a `report-gate-check.py` a `test-runs/` alatti útvonalat `exit 2`-vel visszautasítja. A fázis bizonyítéka a ciklus `test-report/<fázis>/` mappájába megy — oda, ahol a `07` keresi.
+> 🔴 **A `--round-dir` SOHA nem mutathat a `test-runs/` fa alá.** Az a `/as-run-tests` cikluson kívüli, kényelmi futtatásának helye, és az ott keletkező eredmény **nem ciklus-bizonyíték**: a `dod-check.py` és a `report-gate-check.py` a `test-runs/` alatti útvonalat `exit 2`-vel visszautasítja. A fázis bizonyítéka a ciklus `test-report/<fázis>/` mappájába megy — oda, ahol a `07` keresi.
 
 ## Teszt-tartalom kapu (TB1) — a fázis lezárása előtt
 
@@ -322,7 +328,7 @@ python3 <platform-scripts-mappa>/test-substance-check.py specs/cycle-NN-<cycle-n
 - **`exit 0`** → mehet a *Riport-fázis* és a státuszváltás;
 - **`exit 1`** → **a fázis nem zárható.** A felsorolt teszt-függvényeket **meg kell írni**: ez nem „a teszt majd a 07-ben megíródik" — a `[RED]` task **terméke** a teszt, és üres váz esetén a task nincs elvégezve (RED1). A javítás után futtasd újra a task `[CHECK]`-jét (szó szerint, szűrővel — CK1), naplózz, és csak utána zárj.
 
-> **Miért gépi kapu ez, és nem checklist-sor:** egy üres váz azonnal zöld, tehát a `[CHECK]` számlálója, a `DoD` bizonyítéka és a validálás `PASS`-a **mind teljesíthető** anélkül, hogy bármit ellenőriztünk volna. Az implementálónak érdeke a pipa (`7/j`) — ezért nem az ő ítéletére van bízva.
+> **Miért gépi kapu ez, és nem checklist-sor:** egy üres váz azonnal zöld, tehát a `[CHECK]` számlálója, a `DoD` bizonyítéka és a validálás `PASS`-a **mind teljesíthető** anélkül, hogy bármit ellenőriztünk volna. Az implementálónak érdeke a pipa — ezért nem az ő ítéletére van bízva.
 
 ## Riport-fázis (TR6) — `test-report/implement/`
 
@@ -360,7 +366,7 @@ python3 <platform-scripts-mappa>/report-gate-check.py \
   ```
   **Ellenőrzés a státuszváltás előtt:** lefutott a *Teszt-tartalom kapu (TB1)* szekció (`exit 0`) és a *Riport-fázis (TR6)* szekció (a `--phases` lekérdezés, és ha az `implement` riport-fázis, a kapu `exit 0`-val); a `check-log.md` létezik, és minden csoportzáró `[CHECK]`-hez tartozik benne legalább egy sor. Ha egy csoport `[x]`, de a naplóban nincs hozzá bejegyzés, a bizonyíték hiányzik — pótold a naplósort a tényleges futtatás alapján (ne emlékezetből: ha nem tudod, futtasd újra a `[CHECK]`-et).
 
-Ha a státusz `<status:ready_for_validate>`, állj meg. Jelezd a felhasználónak a következő lépést és a fázis indító parancsát, például:
+Ha a státusz `<status:ready_for_validate>`, állj meg. _(Egy későbbi újrafuttatáskor, nyitott bemenet mellett, a *Ha a dokumentumod már kész: újranyitás nyitott bemenetnél* szakasz érvényes.)_ Jelezd a felhasználónak a következő lépést és a fázis indító parancsát, például:
 <!-- INCLUDE:lang/06-implement.md#zaro-uzenet -->
 > **A válasz végén helyezd el a `tasks.md` és a `check-log.md` közvetlen, kattintható linkjét** — a fázis egyetlen megállás-jelzője ez (IM1).
 

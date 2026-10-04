@@ -3,7 +3,7 @@ name: as-manual-test-plan
 description: "alespec - segédparancs. Kézi tesztterv összeállítása a ciklushoz: komponens-indítás, tesztadatok, kézi hívási szekvenciák (curl + .http), elvárt eredmények, és az automata tesztek eredményének helye. Előfeltétel: az analyze-report.md PASS — egyszerűsített (quick-flow) ciklusban, ahol nincs plan.md, a tasks.md státusza (Implementálásra kész vagy Kész). Nem fázis: a 00-09 folyamatnak nem része, bármikor hívható az analyze után, és bármikor újrafuttatható."
 prerequisites:
   - "specs/cycle-NN-<cycle-name>/analyze/analyze-report.md <field:f_status>: PASS"
-  - "quick-flow ciklusban (nincs plan.md): specs/cycle-NN-<cycle-name>/tasks.md <field:f_status>: <status:ready_for_implement> vagy <status:done>"
+  - "quick-flow ciklusban (nincs plan.md): specs/cycle-NN-<cycle-name>/tasks.md <field:f_status>: <status:ready_for_implement>, <status:ready_for_validate> vagy <status:done>"
 output:
   - "specs/cycle-NN-<cycle-name>/manual-test-plan.md — kézi tesztterv (<status:mtp_planned> vagy <status:mtp_as_built> módban)"
 scripts:
@@ -67,7 +67,7 @@ Ez **nem fázis:** a `00–09` láncnak nem része, a ciklus státusz-láncához
 
    **Ne kezdj el tervet írni**, és ne próbáld a hiányzó koordinátákat kitalálni: `PASS` nélkül a <sec:environment_coords> kitöltöttsége nem garantált, a terv pedig pontosan attól használható, hogy konkrét értékekkel áll.
 
-   **(b) Egyszerűsített (quick-flow) ciklus (NINCS `plan.md`) — státusz-kapu (QF8):** ebben a flow-ban analyze fázis sem volt, tehát az (a) ág nem alkalmazható. Helyette a ciklus `tasks.md`-jének `<field:f_status>` mezőjét olvasd (a quick-flow ciklusmappa neve `cycle-NN_quick-flow_<cycle-name>`, a jelölés előtt indultaké `cycle-NN-<cycle-name>`), és **pontosan két értéket** fogadj el: `<status:ready_for_implement>` vagy `<status:done>`. A státuszok **nem rendezettek**, ezért itt nincs „legalább ilyen" összehasonlítás — a két elfogadott értéket tételesen nézd. Bármi más esetén (`<status:draft>`, hiányzó státusz-mező, hiányzó `tasks.md`) **STOP**:
+   **(b) Egyszerűsített (quick-flow) ciklus (NINCS `plan.md`) — státusz-kapu (QF8):** ebben a flow-ban analyze fázis sem volt, tehát az (a) ág nem alkalmazható. Helyette a ciklus `tasks.md`-jének `<field:f_status>` mezőjét olvasd (a quick-flow ciklusmappa neve `cycle-NN_quick-flow_<cycle-name>`, a jelölés előtt indultaké `cycle-NN-<cycle-name>`), és **pontosan három értéket** fogadj el: `<status:ready_for_implement>`, `<status:ready_for_validate>` (a 3. fázis lezárult, a validálás még hátravan) vagy `<status:done>`. A státuszok **nem rendezettek**, ezért itt nincs „legalább ilyen" összehasonlítás — a három elfogadott értéket tételesen nézd. Bármi más esetén (`<status:draft>`, hiányzó státusz-mező, hiányzó `tasks.md`) **STOP**:
 
    <!-- INCLUDE:lang/manual-test-plan.md#quick-flow-kapu-stop -->
 

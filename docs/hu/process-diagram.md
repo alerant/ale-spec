@@ -56,8 +56,8 @@ flowchart TD
         P07["07 — Validálás és kódreview"]:::dev
         P07_Run{"Tesztek & SonarQube futtatása<br/>(test-runner subagent)"}:::decision
         P07_Review{"Zöld tesztek → kódreview<br/>(reviewer subagent, RV1)"}:::decision
-        DocReport["specs/cycle-NN-*/test-report/<br/>validation-report.md + code-review.md<br/>+ validate/round-NN/ (riportok, sonar)"]:::doc
-        P07_Check{"Sikeres? (PASS)<br/>zöld tesztek + tiszta review"}:::decision
+        DocReport["specs/cycle-NN-*/test-report/validate/<br/>validation-report.md<br/>+ round-NN/ (code-review.md, test-review.md, riportok, sonar)"]:::doc
+        P07_Check{"Sikeres? (PASS)<br/>zöld tesztek + tiszta review<br/>+ tiszta tesztátnézés (test-reviewer)"}:::decision
 
         P08["08 — Doc-sync"]:::dev
         P08_Plan["doc-sync-planner subagent<br/>→ doc-sync-plan.md (per-fájl terv<br/>+ kész csereszöveg-patch)"]:::doc
@@ -129,15 +129,16 @@ flowchart TD
     DocReport --> P07_Check
 
     %% Validate önjavító hurok (07) — tesztek ÉS review egy hurokban
-    P07_Check -- "FAIL: teszt / Sonar / DoD" --> P07_Fixer["implement-fixer subagent<br/>(06 fix-mód, [validate-loop])<br/>## Validációs javítások"]:::dev
-    P07_Check -- "FAIL: Must Fix finding (MF-NN)" --> P07_RFixer["review-fixer subagent<br/>(06 fix-mód, [validate-loop])<br/>## Review javítások"]:::dev
+    P07_Check -- "FAIL: teszt / Sonar / DoD" --> P07_Fixer["implement-fixer subagent<br/>(06 fix-mód, [validate-loop])<br/>munkalista: round-NN/validate-task.md"]:::dev
+    P07_Check -- "FAIL: Must Fix finding (MF-NN)" --> P07_RFixer["review-fixer subagent<br/>(06 fix-mód, [validate-loop])<br/>munkalista: round-NN/validate-task.md"]:::dev
     P07_Fixer -- "javítás kész → könnyű kör,<br/>majd teljes megerősítő kör" --> P07
     P07_RFixer -- "javítás kész → könnyű kör,<br/>majd teljes megerősítő kör + re-review" --> P07
     P07_Fixer -. "eszkalációs jelzés (VD5)" .-> P07_Esc
     P07_RFixer -. "eszkalációs jelzés (VD5)" .-> P07_Esc
-    P07_Check -- "3-próba / 5 összes / 5 FAIL-futás<br/>megrekedt kód-bug" --> P07_Stop["Hurok megáll → STOP + humán<br/>([validate-loop] marker + javító-szekciók maradnak)"]:::doc
-    P07_Check -- "tervezési hiba (VD5):<br/>csak teszt/DoD/finding-módosítással lenne zöld" --> P07_Esc["Eszkaláció: státusz-visszafordítás<br/>03/02-re → tervezési fázis"]:::doc
-    P07_Esc --> P03a
+    P07_Check -- "három javítási kísérlet után sem zöld /<br/>nem javítható eset" --> P07_Stop["Hurok megáll → STOP + failed-validation-NN.md<br/>(a javasolt fázissal és a folytató paranccsal)"]:::doc
+    P07_Check -- "tervezési hiba (VD5):<br/>csak teszt/DoD/finding-módosítással lenne zöld" --> P07_Esc["Hibaleírás a 03/02-nek<br/>(failed-validation-NN.md, státuszt nem vált)"]:::doc
+    P07_Esc -. "a fogadó fázis újranyitja a saját dokumentumát" .-> P03a
+    P07_Stop -. "a javasolt fázis újranyit" .-> P03a
 
     %% Validation Pass
     P07_Check -- "PASS (Igen)" --> DocStatusKesz["spec.md, plan.md, tasks.md státusza: Kész"]:::doc
@@ -154,9 +155,11 @@ flowchart TD
     %% Merge (09) — nincs hurok, nincs subagent; a review már a 07-ben lefutott
     P09 --> P09_DocCheck
     P09_DocCheck -. "Igen → merge előtt újra-doc-sync (DS23.2)" .-> P08
-    P09_DocCheck -- "Nem → a conventions.md `## Review and merge` szerint" --> Merge["09 — Review and merge (PR nélkül)<br/>main behozása → VP2 (tesztek + Sonar) → merge (RD8)"]
-    P09_DocCheck -- "PR submission: yes" --> MergePR["09a create-pr → 09b review → 09c merge<br/>a VP2 a push ELŐTTI kapu"]
+    P09_DocCheck -- "Nem → a conventions.md `## Review and merge` szerint" --> Merge["09 — Merge and deploy test (PR nélkül)<br/>main behozása + léptetés → deploy + dev-teszt (ha van deploy-szekció)<br/>→ merge (RD8) — merge előtti tesztkör nincs"]
+    P09_DocCheck -- "PR submission: yes" --> MergePR["09a create-pr → 09b merge<br/>main behozása + léptetés → as-validate a pr-validate/ mappába<br/>→ a szolgáltató dönt a beolvaszthatóságról → merge"]
+    Merge -. "dev-teszt bukik → failed-validation-NN.md (dev-test/)" .-> P07_Esc
+    MergePR -. "megáll / emberre vár → failed-validation-NN.md (pr-validate/)" .-> P07_Esc
     Merge --> End([Ciklus befejezve])
     MergePR --> End
-    End -. "a merge után" .-> DevTest["Dev deploy + dev-teszt<br/>projekt CI/CD — a kereten kívül"]:::out
+    End -. "a merge után (csak a PR-es ág)" .-> DevTest["Dev deploy + dev-teszt<br/>projekt CI/CD — a kereten kívül"]:::out
 ```

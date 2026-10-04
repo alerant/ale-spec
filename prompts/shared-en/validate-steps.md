@@ -1,0 +1,171 @@
+<!-- Source note: the steps of a validation round — the fast tests, the static
+     layer (the list of static checks, Sonar + the code review, merging the findings into
+     one fix batch), the heavy tests and the regression. The 07-validate and the validate-quick-flow skills include
+     it (build-time INCLUDE). The text is flow-neutral; where the validating skills differ
+     (the round folder, the plan file, the source of the tests), it points to the
+     parameter table of the calling skill. Edit it in one place. -->
+### 1. The fast tests — the cheapest gate (`run-tests.py`, fallback: `test-runner`)
+
+> **The round type (VD10):** the **complete fast set runs in every round** — in a full and in a quick round alike (VD10/4) —, because it costs seconds, and it catches it if a fix broke something elsewhere. **Sonar does not run here** (that is step 2).
+>
+> **If this step fails, the round ends here:** neither the static layer (2.) nor the heavy tests (3.) start. We do not spend a review and an E2E stack on code that is broken at the level of the unit tests.
+
+#### 1/a. The tests — **with a script first, a subagent only if that does not work**
+
+> **🔴 The raw test log should never get into the context.** Running and counting is machine work: this is done by `run-tests.py` from the **machine-readable run table** of `<plan-file>` (see the parameter table of the calling skill), and it answers in 10-20 lines. The `test-runner` subagent is the **fallback**, not the base case.
+
+```bash
+python3 <platform-scripts-mappa>/run-tests.py \
+  specs/cycle-NN-<cycle-name>/<plan-file> \
+  --round-dir specs/cycle-NN-<cycle-name>/test-report/<val-folder>/round-NN \
+  --type gyors --phase <status:phase_validate>
+```
+
+- **`exit 0/1`** → the output contains, per category, the **command issued** and the `X passed / Y failed / Z skipped` counts, and on a failure the **exact names** of the failed tests — these go verbatim into the `--failed-item` values of `failure-counter.py`. The machine result stays in the `results.json` of the round folder.
+- **`exit 2`** → there is **no machine-readable run table** in `<plan-file>` (an old cycle or an incomplete plan). In that case you **fall back to the `test-runner` subagent** (see 1/b), and in the report of the round state in one line that the machine table of the plan is missing — for `08-doc-sync`/`03` this is an item to fix, but it is **not** the FAIL of the round.
+- **`exit 4`** → the table has an **environment error**: a category declared non-local points at a local target (EV5). **Do not run it** — a green result would then not be about the deployed component. This is a gap of the test plan: the target of the command has to be aligned with the declared environment, or the `<field:f_environment>` column corrected to `local` if it really runs there. The fixer agent does not fix this (the code is not at fault), and you do not touch the plan either — **the loop stops** (VD5, the 2nd non-fixable case), the failure description names `03b`.
+- **The output also prints the ENVIRONMENT per category** (`@ dev`, `@ local`), and it goes into `results.json` too. **Carry this into the step table of the round**: it must be visible afterwards from the report where the test was green — a green JUnit XML on its own does not reveal which host it addressed.
+- **`exit 3`** → the table has a **placeholder error**: the substitution produces a double path prefix (`test-report/test-report/…` or `test-report/specs/…`, TR5/c). **Do not run anything, and do NOT fall back to the `test-runner`** — the script prints which row and which field is wrong. This is a gap of the test plan, not a code bug — `<plan-file>` is the contract, the validation does not rewrite it: **the loop stops** (VD5, the 2nd non-fixable case), the failure description names `03b`, and describes which placeholder has to be replaced (`{round}` = the full path, `{phase}` = the phase folder — see 0/a).
+- To confirm a single failed category in a quick round: `--only <category>`.
+
+> **🔴 `EV6` — traffic evidence AFTER the run.** `EV1–EV5` protect the **target** **before** the run (host in the command, a reachability probe, the `localhost` ban). `EV6` protects the **traffic** **after** the run: *a green test does not prove that any request was even issued.* In a real cycle the E2E tests meant for the dev environment issued **not a single dev request** (the test bodies were empty shells), yet the round's `rest-logs` folder looked full — with 50 log files that were all `127.0.0.1` entries inherited from an earlier round.
+>
+> So, for every category with a non-local `<field:f_environment>`, the script checks whether any of the **audit artifacts** declared in the `## <sec:cv_test_reporting>` (TR3) table of `conventions.md` **(a)** came into being during the round and **(b)** contains the target host. On failure the category is a `FAIL` (it goes into `results.json` too) — and the fix is **not** copying a log in, but making the test actually address the target environment (`VD3`).
+>
+> **Cautious branch:** if the TR3 table declares **no** audit artifact, `EV6` is only a **suggestion** (a `·` line, under the `suggestions` key of `results.json`) — not every project takes on a REST audit log, and we do not fail a project for something it never signed up for. The default for `--conventions` is the `conventions.md` at the repo root; if it does not exist, the check is skipped.
+
+#### 1/b. The fallback: the `test-runner` subagent
+
+If `run-tests.py` returned `exit 2` (there is no machine table), call the `test-runner` subagent (`agents/test-runner.md`) to run the fast (unit/integration) tests. The subagent returns a **structured summary** (see the contract of the agent) — you do not ask for the raw test log back.
+
+> **🔴 If the subagent returns with a `## Run blocked (EX1)` section** — on some platforms (e.g. Antigravity) the subagent **cannot ask for command approval**, therefore it cannot run a test —, then:
+> 1. **Do not restart** the subagent, and **do not accept** any estimated result of it (there will not even be one in the report).
+> 2. **Run `run-tests.py` yourself**: as the main agent, approval works for you. On that platform this is the **only** working path, which is why the machine-readable run table of `<plan-file>` is not optional there.
+> 3. **If the table is missing as well** (`exit 2`) **and** the subagent is blocked too: the tests cannot be run automatically on this platform → **STOP + human** with the "Where we are" header: *"The tests cannot be run: there is no machine-readable run table in `<plan-file>`, and the `test-runner` subagent cannot run a command on this platform (EX1). Two solutions: (a) let us complete `<plan-file>` with the machine table in phase 03, or (b) allow the necessary commands on the auto-run list of the platform."* This is the branch of the stop (VD5, the 2nd non-fixable case), with a failure description. **Never close the round as a PASS without a run.**
+
+> **🔴 In the call you must hand over the report folder of the round** (TR5): `specs/cycle-NN-<cycle-name>/test-report/<val-folder>/round-NN/` — with the ordinal of the current `## <sec:round> N`. The subagent puts every artifact (including `sonar-report.md`/`.html`) here. Hand over as well **which categories** it runs in this round, so that in a quick round it does not generate a misleading report for the categories that did not run.
+
+**The subagent works from two sources and nothing else (TR4):** it takes every **cycle-specific** technical detail (commands, URLs, ports, test users, obtaining a token, the start order, the prerequisites) from the `<sec:testing_strategy>` / `<sec:regression_impact>` / `<sec:e2e_infrastructure>` sections of **`<plan-file>`** — this is why phase 03 wrote the plan **self-containedly** by obligation (TC1/a) —, and the **project-level tool information** (the runner, the folder structure, the report table, the Sonar commands) from `conventions.md`. It does **not read** `test-conventions.md`, it does not work from old cycles, and it does **not guess**. At the start, **reference it explicitly** that the plan is the cycle-specific source of truth.
+
+**Evidence check (TR1/TR2):** `run-tests.py` fulfills this **automatically** (it gives the command and the counts from a machine source, and it marks the `0 passed / 0 failed` case as a FAIL by itself — `TR2`). The rules below apply to the **fallback branch** (the `test-runner` subagent): for every category the **command issued** and the **counts** (`X passed / Y failed / Z skipped`) have to be there. If the evidence is missing for a category, or `0 passed / 0 failed` appears, do **not accept it as a PASS**:
+- If, according to the Testing strategy of `<plan-file>`, that category should exist → this is a **FAIL** (`--failed-item "<category>: 0 tests ran"`), not a green result.
+- If, according to the plan, the category deliberately does not exist → `N/A`, and write this out into the step table of the round as well.
+- If the subagent reported without evidence, **ask it again** for the missing datum before you decide. Your own assumption does not substitute for the run.
+
+> **The suggestion lines of `EV7` measure the env variables of NON-local categories.** If the command sets `REMOTE_BASE_URL=…` but that variable name does not appear in the test code being run, then the setting is **decoration**: the "dev" run was byte for byte the same as the local one — while the command, the `<field:f_environment>` field of `results.json` and the log all look like dev. The line **does not stop the run** (a switch read from a `pytest.ini` would be a false positive), but it also lands in the `suggestions` array of `results.json`: look at which variable the code actually reads, and either wire up the code or fix the command to the **actual** switch.
+
+**Handling a plan deficiency (TR4) — it is not a code bug, do not start a fixer on it.** If the `## Plan deficiency (TR4)` section of the report is not empty (the runner left out a test group because a runtime detail is not in `<plan-file>` — e.g. starting the local Keycloak is not described, the test user or obtaining the token is missing):
+
+1. **Look in `<plan-file>` yourself** — the runner may have been wrong, or it may be in another section. If it is there, hand it over to it explicitly, and run that group again.
+2. **If it really is missing:** this is a deficiency of the **test plan**, not of the implementation. The fixer agent cannot fix this (the code is not the fault), therefore **do not start a fix on it**: **the loop stops** (VD5, the 4th non-fixable case). The failure description names `03b`, and **lists item by item what is missing** and for which test — for example: *"`<test group>` cannot be run: `<plan-file>` does not contain `<the missing datum>` (e.g. the start command of the local Keycloak and the data of the test user). This is a design deficiency, not a code error — the `test-runner` deliberately does not guess. The `<sec:testing_strategy>` section has to be completed self-containedly (TC1/a)."* You do not touch the statuses: `03b`, running again with the failure description, reopens the plan itself.
+3. **Log the result of the test groups that did run regardless** into the report of the round — the round is a FAIL, and the skipped group appears in the step table as a "<status:skipped> — plan deficiency" line.
+
+### 2. The static layer — the static checks, Sonar + the code review in one batch (RV1/RV2/VD13)
+
+> **Why here, BEFORE the heavy tests (VD13)?** The static checks, Sonar and the review **do not require a running stack** — and both find errors whose fixing **changes the code**. If the heavy tests (E2E + regression) ran first, the price of every static finding would be a discarded E2E run: after the fix the stack has to be brought up again anyway. Most of the cost of the loop comes exactly from this (VD10), therefore the order is: **cheap → static → expensive**.
+>
+> **The round type (VD10/RV2):** in a **full** round all of them run. In a **quick** round only the one(s) that were the source of the failure to be confirmed:
+> - a failure of a static check (`static: <name>`) → only that check runs again (`--only <name>`);
+> - a Sonar-originated failure (`Sonar QG: …`) → the Sonar analysis and the gate run again, the review does not;
+> - a review item (`MF-NN`) → the quick-round run of the `reviewer`: it receives the review of the previous round and the diff of the fix, and tells about the open items of the previous round whether they closed (a re-review of the whole diff is forbidden);
+> - otherwise the step **is left out**, and a `<status:skipped> — quick round` line goes into the step table.
+>
+> **You evaluate the result of the checks TOGETHER** — see point 2/c. Do not start a fix on the findings of the static checks or of Sonar until the review has also run in the same round.
+
+#### 2/a. The static checks and the Sonar Quality Gate — `static-checks.py` + `sonar-gate.py` (do not read a report)
+
+**One list, locally and in the PR round as well.** The static and security checks (starting the Sonar analysis, lint, type check, dependency and secret scanner) are listed by the `## <sec:cv_static_checks>` table of `conventions.md`, per row with the command verbatim — the pipeline only provides the environment, not the command. The run and the verdict are machine-made:
+
+```bash
+python3 <platform-scripts-mappa>/static-checks.py \
+  --round-dir specs/cycle-NN-<cycle-name>/test-report/<val-folder>/round-NN
+```
+
+- **`exit 0`** → every check is green, and the analyses (`sonar-gate` in the `Failure` column) started;
+- **`exit 1`** → at least one check failed: the printed `static: <name>` items are failed items of the round (`Must fix`), the log is in the round folder (`static-<name>.log`) — the fixer agent gets this, you do not read it;
+- **`exit 4`** → an analysis **did not even start** (its command returned with a non-zero code): this is an error of the environment, not a failure of the code — **the loop stops** (VD5, the 2nd non-fixable case);
+- **`exit 2`** → there is **no such section** in `conventions.md`: this is a project configuration deficiency — the static step does not guess a command. **STOP + human**: ask for the section to be added according to the template of `00-init` (if the project has no such check, with an explicitly empty list). Do not rewrite `conventions.md` yourself.
+
+If the list contains a Sonar analysis, after it the gate is evaluated by `sonar-gate.py` from the API — `sonar-report.md`/`.html` stays as evidence, but you **do not read it**:
+
+```bash
+python3 <platform-scripts-mappa>/sonar-gate.py \
+  --out specs/cycle-NN-<cycle-name>/test-report/<val-folder>/round-NN/sonar-report.md
+```
+
+The exit code decides, not your own judgement:
+- **`0`** → the Quality Gate is OK (the `MINOR`/`INFO` hits do not block);
+- **`1`** → QG FAIL **because of a finding** — the printed `BLOCKER`/`CRITICAL`/`MAJOR` list is the source of the fixing tasks (the filtering has already happened, you do not have to do it);
+- **`3`** → QG FAIL **because of a threshold, without a blocking finding** — this is the **QG1 branch** (see below): starting a fixer with an empty failure list is forbidden;
+- **`2`** → a usage error (there is no URL/projectKey/token) → the gate runs through the `test-runner` subagent, the old way; if it cannot be queried that way either, that is an error of the environment — **the loop stops** (VD5, the 2nd non-fixable case).
+
+> **Give an instruction about Sonar in the call of the `test-runner` too** — the subagent does not guess: if you do not tell it, it **runs it**. Since the analysis is started by the static step, write out explicitly in the call of the `test-runner` that *"Sonar: skipped in this round"* — unless, because of an `exit 2` of `sonar-gate.py`, you are just handing the gate to it (then *"Sonar: should run"*). In the report `skipped (at the request of the caller)` then stands, which is **not** a PASS and **not** an N/A: when evaluating the round do not qualify it as green, and do not add an item to fix for it either.
+
+Based on the report of the subagent:
+- **Quality Gate PASS / N/A:** the informative `MINOR`/`INFO` hits of the `sonar-report.html` and `.md` reports that got into the round folder do not obstruct the validation.
+- **Quality Gate FAIL or any fast test FAIL:** **do not start step 3 (the heavy tests)** — the result of the round is a FAIL, move on to the logging, then to the FAIL branch of the loop. When putting together the fix worklist, consider only the `BLOCKER`, `CRITICAL` and `MAJOR` level Sonar hits as obstacles that must be fixed (the subagent reports all of them, the filtering happens here, at you).
+- **Quality Gate FAIL, but there is no `BLOCKER`/`CRITICAL`/`MAJOR` hit (QG1 — the `exit 3` of `sonar-gate.py`):** the gate was failed not by a finding but by a **threshold** (coverage, duplication, the quality gate on new code) — the script prints which condition and with what value. In that case starting a fixer with an empty failure list is **forbidden** — the loop would spin idle. What to do:
+  - If the failed condition is unambiguous from `sonar-report.md` and it **can be fixed on the code side** (typically: missing test coverage on the new code) → add it as a concrete item to the worklist (e.g. *"Cover the new branches of `<file>` with tests — the coverage threshold of the QG is below X%"*), and let the name of the `--failed-item` be the failed condition (e.g. `Sonar QG: coverage on new code`).
+  - If the failed condition **cannot be fixed within the scope of the cycle** (e.g. inherited duplication, a project-level threshold) → this is not a code bug: **the loop stops** (VD5, the 7th non-fixable case), the failure description names the failed condition, and gives two suggestions (reviewing the threshold in `conventions.md`, or a separate cycle). Do not start a fix.
+
+#### 2/b. The code review — the `reviewer` subagent (RV1)
+
+> The review runs **after the fast tests but before the heavy tests**: the diff compiles by then and is green at unit level, so we are not looking at half-finished code, while its findings can still be fixed before we ran anything expensive on it.
+
+1. **Start the `reviewer` subagent** (the `agents/reviewer.md` system prompt), handing over to it:
+   - the `git diff` between the cycle branch and the main branch (against the target branch named in the Merge strategy of `conventions.md`) — **you run the diff and hand it over**, do not entrust it to the subagent: on several platforms it cannot run a command (EX1). **Narrow the diff down to the source code (RV-SC)** — this is one of the largest token items of the phase:
+     ```
+     git diff <target>...HEAD -- . ':(exclude)specs/**' ':(exclude)*.lock' ':(exclude)package-lock.json'
+     ```
+     Extend it with the directories named as **generated** in `conventions.md` (typically `dist/`, `build/`, `docs-generated/`). The reason: reviewing the diff of the design documents is **pure duplication** — the reviewer receives `spec.md` and `<plan-file>` **as complete files, separately** anyway, and measures the "spec deviation" judgement against their **current** content, not against their change; while generated output and lock files are not subjects of a review. **Do NOT exclude the tests** — reviewing the test code is among the most valuable parts (a missing mock stub, for instance, is only visible there).
+   - `conventions.md`, `<plan-file>` and `spec.md`,
+   - **the path of the review of the round:** `specs/cycle-NN-<cycle-name>/test-report/<val-folder>/round-NN/code-review.md` — every round gets its own file, the review of an earlier round is never overwritten;
+   - **in a quick round:** the review of the previous round as well (`…/<val-folder>/round-<previous>/code-review.md`), with the explicit request to tell about the open items of the previous round whether they closed, and to look only at the diff of the fix (not at the complete diff).
+2. The subagent saves the report into the folder of the round: **`specs/cycle-NN-<cycle-name>/test-report/<val-folder>/round-NN/code-review.md`**.
+   > **If the subagent does not run, or does not produce a `code-review.md`:** this is **not** a code bug, therefore you do **not** start a fixer. The **type of the error** decides what to do — do not deliberate, look at the text of the error message:
+   > - **A platform limit** (the text mentions a quota/allowance/limit — e.g. "usage limit", "quota exceeded", "reached its usage limit", or an allowance reset date): **do NOT retry.** The second call runs deterministically into the same thing, and wastes a round. Jump straight to the branch of the stop (VD5, the 2nd non-fixable case), and **copy the error message verbatim** into the failure description and the console message (together with the reset date) — the decision (an admin permission, waiting for the reset, another model pool) belongs to the user, not to you.
+   > - **Every other error** (a timeout, a one-off crash, an empty answer): retry **once**.
+   >
+   > If the subagent cannot be run even so: **STOP + human** with the "Where we are" header — ask whether I should retry it, or carry out the review directly according to the aspects of `reviewer.md` in the main agent.
+   >
+   > **🔴 If you go down the fallback branch (the review is produced in the main agent), marking the origin of the report is MANDATORY.** The fallback runs on a different model and in a narrower context than the `reviewer` subagent, therefore it is systematically a weaker finding set — whoever reads the report later must see this:
+   > - one line into the header of the `code-review.md` of the round: **Produced by:** the main agent (fallback) — the reviewer subagent could not be run: <reason>;
+   > - in the step table of the round the name of the step should be `code review — done by the main agent (the reviewer could not be run)`, **never** `reviewer subagent`;
+   > - write into the `## <sec:closing_summary>` section that making up for the subagent review is recommended;
+   > - and a **second mandatory line** in the header: **Criteria list:** all <N> points walked through (or the omitted point named, with a justification). Without this, the rigor of the fallback is once again self-declaration.
+
+   > **🔴 In fallback mode you must walk through THE SAME list, point by point (RV-FB1).** The fallback is not "a quick diff summary": the `reviewer` subagent's criteria list is **verbatim** below, and in a fallback **you** are the reviewer. Go through **every** point, and name in `code-review.md` where it is met and where it is not — especially at the **Test coverage** point: in a real cycle it was precisely the fallback branch that ran, and precisely this point that was skipped, which is why it never came to light that the "written" tests were empty shells (`assert True`). Marking the fallback (above) records the **origin**; it does not license lower rigor.
+
+<!-- INCLUDE:shared/review-checklist.md -->
+
+3. **Evaluate the report:**
+   - **`<field:f_review_state>` = `<status:review_running>` in the header** → the reviewer **did not finish** the report (an interrupted run — RV-INC). The review gate **cannot be closed with it**: neither to green, nor to FAIL. The items already written out, however, are **real, only incomplete** — do not discard them and do not overwrite them; handle the step according to the error branch of point 2, and carry the partial items over into the input of the next review. `validate-gate-check.py` fails this mechanically as well.
+   - **The `## <status:must_fix>` section is empty** (and the header says `<field:f_review_state>` = `<status:review_finished>`) → the review gate is ✓. If Sonar is green as well, the static layer is green → step 3 (the heavy tests) may go.
+   - **There is an item in the `## <status:must_fix>` section** → the **round is a FAIL** (not a separate loop!): the items go into the "<sec:round_findings>" table of the round (`round-log.py close --finding`), and you hand them over as `--failed-item`s at the logging.
+     > **🔴 The item name for a review item:** it should be the **identifier** of the item appearing in the `code-review.md` of the round (`MF-01`, `MF-02`, …), never its paraphrased text — the stopping limit builds on a literal name match (the same rule as with `DoD-NN`). If the reviewer did not give an identifier, **add it in `code-review.md`** consecutively, before you log.
+   - **A `<status:suggested>` and a `<status:nice_to_have>` item:** it **does not block**, and you do not ask about it — you decide on your own authority. If the item is within the scope of the cycle and can be fixed without risk, it becomes part of the fix (the next round will test it anyway); if it falls outside the scope or is uncertain, you do not fix it — do not start a scope creep. In both cases it goes into the table of the round, and `<field:f_what_became>` shows its fate (`<status:finding_fixed>`, or `<status:finding_wontfix> — <reason>`). It **never** goes among the `--failed-item`s.
+
+#### 2/c. Merging the findings — one fix batch (VD13)
+
+The failed static checks, the `BLOCKER`/`CRITICAL`/`MAJOR` hits of Sonar and the open `<status:must_fix>` findings are **failed items of the same round**: they go onto one worklist, into one `failure-counter.py` call, and they get fixed **in one fixer run** (the static and Sonar-originated ones → the `implement-fixer`, the review-originated ones → the `review-fixer`; if there are both, in the order of point 7 of the loop: first the `implement-fixer`, then, in the same iteration, the `review-fixer`). This way **one** snapshot and **one** pair of gates belong to one round (VD3a), and one fix attempt on the shared counter.
+
+**If either half of the static layer fails, do NOT start the heavy tests (3.)** — the result of the round is a FAIL, move on to the gates of step 4 only as far as the evidence already available allows, then to the logging and to the FAIL branch of the loop.
+
+### 3. The heavy tests and the regression checks (the `test-runner` subagent)
+
+> **The round type (VD10):** in a **full** round the heavy tests + the **complete** regression set run. In a **quick** round this step **is left out** — the exception: if the failure to be fixed was itself a heavy test, then **exclusively that one item** runs (VD10/3).
+
+Run it only if **steps 1 and 2 were both green** — the heavy tests are only worth it on a diff that is already statically clean. **Primarily with a script** — the same table, a different type filter:
+
+```bash
+python3 <platform-scripts-mappa>/run-tests.py \
+  specs/cycle-NN-<cycle-name>/<plan-file> \
+  --round-dir specs/cycle-NN-<cycle-name>/test-report/<val-folder>/round-NN \
+  --type nehez --phase <status:phase_validate> --append
+```
+
+The `<field:f_prerequisite>` and `Cleanup` columns of the table contain bringing the stack up and tearing it down — the cleanup runs even if the run blew up. In case of `exit 2` (there is no machine table), call the `test-runner` subagent, now to run the heavy tests (E2E + regression) — based on the tasks marked `TREG` in `tasks.md` and the `<sec:regression_impact>` table of `<plan-file>`. **Hand over the same round folder as in step 1** (TR5) — one folder belongs to one round, and the artifacts of the fast and the heavy tests go next to each other, and `--append` adds to the `results.json` of the fast pass, so that the round coverage gate sees both passes. It is the responsibility of the subagent to start the necessary backend services/containers, to resolve port conflicts and to clean up the temporary resources (see the contract of the agent).
+
+> **⚠ A temporary port modification:** if the report of the subagent says a temporary config/port swap was needed, check whether, according to the report, the original state was successfully restored; if not, restore it yourself (`git checkout -- <file>`) before the validate phase ends — this must not get into the diff of the cycle.
+
+**A feature is only done if every test, Sonar and the code review passed as well.** A partial PASS is not acceptable: if any test, Sonar or the review fails, the whole validate is a FAIL.

@@ -14,9 +14,11 @@ output:
   - "specs/cycle-NN-<name>/doc-sync-plan.md (the anchor of the execution and of the continuation)"
   - "specs/cycle-NN-<name>/doc-sync-questions.md (if a decision point / a gate failure comes up)"
 prev: as-validate
-next: as-review-and-merge
+next: as-merge-deploy-test
 subagents:
   - "agents/doc-sync-planner.md"
+shared:
+  - "shared/validation-failure-input.md"
 ---
 # 08 — Documentation sync (doc-sync)
 <!-- INCLUDE:lang/output-language.md#output-language -->
@@ -66,6 +68,8 @@ Your working files:
    - the status of `spec.md`: `<status:done>`
 
    If any of them is not `<status:done>` (e.g. it is still `<status:ready_for_validate>` or a reset `<status:draft>`), the validation has not run successfully yet — return to phase `07`.
+
+<!-- INCLUDE:shared/validation-failure-input.md -->
 
 ---
 
@@ -294,7 +298,7 @@ At the **creation** of the folder (the bootstrap) the index is created as well. 
 
 **What does not belong here:** `conventions.md` records **how** we test (tools, folder structure, run commands, principles) — we do **not repeat** that here. `plan.md` records what is **<status:op_new>** in the given cycle. This file records **what and when it is mandatory** to test, per component, as-built.
 
-> **The environment recipe of the post-merge rounds belongs here (CS4/TC1/c).** In centralized SDD the `VP2` (post-merge) round runs **containerized**, on the test node of the CI: bringing up the `compose`-based test environment with mocks, the test users and the test data are a **recipe**, so promote them here once they became recurring in a cycle. The **on/off switch**, on the other hand, belongs to the `## <sec:cv_review_and_merge>` section of `conventions.md` — that is what the machine reads. (The dev deploy and dev test after the merge belong to the project's CI/CD, outside the framework — L16-D2.)
+> **The environment recipe of the PR round belongs here (CS4/TC1/c).** In centralized SDD the validation of the PR round runs **containerized**, on the test node of the CI: bringing up the `compose`-based test environment with mocks, the test users and the test data are a **recipe**, so promote them here once they became recurring in a cycle. The **switches** (is there a PR, may the round be skipped), on the other hand, belong to the `## <sec:cv_review_and_merge>` section of `conventions.md` — that is what the machine reads. (The dev deploy and dev test after the merge belong to the project's CI/CD, outside the framework.)
 
 ### TC2 — Structure: a coordinate block + exactly three sections
 
@@ -307,9 +311,9 @@ The file starts with a **`## <sec:coordinates>`** block (TC13 — mandatory), fo
 
 For the template see the **Templates** section.
 
-> **⚠ "Do not write prose" — what it means and what it does NOT (TC2/a).** The prohibition applies to **narrative explanation**: introductions, justifications, "in this cycle we decided this way because…", lessons, summaries. These do not belong here — the consumer is phase `02`/`03`, not a human reading it through.
+> **⚠ "Do not write narrative" — what it means and what it does NOT (TC2/a).** The prohibition applies to **narrative explanation**: introductions, justifications, "in this cycle we decided this way because…", lessons, summaries. These do not belong here — the consumer is phase `02`/`03`, not a human reading it through.
 >
-> **It does NOT apply to detailing the test cases.** The **table of section 2/3 is an index**, not the test case itself: a one-line cell is never enough for somebody to reproduce the test. Therefore **a structured detail block is mandatory for every promoted item** below the table (`### L01 — …` / `### I01 — …`), with **<field:f_goal> / <field:f_prerequisite> / <field:f_steps> / <field:f_expected_result>** fields (TC10/b). This is not prose but **structure** — the minimum of reproducibility.
+> **It does NOT apply to detailing the test cases.** The **table of section 2/3 is an index**, not the test case itself: a one-line cell is never enough for somebody to reproduce the test. Therefore **a structured detail block is mandatory for every promoted item** below the table (`### L01 — …` / `### I01 — …`), with **<field:f_goal> / <field:f_prerequisite> / <field:f_steps> / <field:f_expected_result>** fields (TC10/b). This is not free text but **structure** — the minimum of reproducibility.
 >
 > The wrong interpretation (this is the error that occurred in the field): taking the rule to mean that *"only a table may be in the file"*, and shrinking the descriptions of the tests into one-line cells. From a register produced this way, the next cycle cannot run the test.
 
@@ -404,7 +408,7 @@ The TC8 gate checks that the block **exists, stands at the beginning of the file
 **1. Putting the candidate list together.** Collect the tests of the cycle from three sources:
 - `plan.md` → `<sec:testing_strategy>` and `<sec:regression_impact>`;
 - `tasks.md` → the `[RED]` / `[CHECK]` / `TREG` tasks;
-- `test-report/` → **what actually ran**: the step table per round of `validation-report.md`, the test-tool reports of the `validate/round-NN/` folders, and for the checks during the implementation `implement/check-log.md` — these are the evidence.
+- `test-report/` → **what actually ran**: the step table per round of `validate/validation-report.md`, the test-tool reports of the `validate/round-NN/` folders, and for the checks during the implementation `implement/check-log.md` — these are the evidence.
 
 **Only what actually ran and was green in this cycle may get on the list** (TC3). Do not offer what did not run — state on a separate line why it was left out.
 
@@ -493,7 +497,7 @@ The **content** (the goal, the order of the steps, the expected values), however
 
 ### TC9 — The mandatory test report item (TR3) — agreed with the user
 
-**A mandatory report artifact goes into the `specs/cycle-NN-<name>/test-report/` folder in every cycle** — the own, openable report of the test tool (Allure/Playwright HTML, pytest-html, JUnit XML, coverage). The reports live in **per-round subfolders** (TR5): `test-report/validate/round-NN/`, respectively `test-report/review/round-NN/` for the re-validate rounds of 09; in the root of `test-report/` are the logs (`validation-report.md`, `implement/check-log.md`). **The single source of truth for the command and the artifact name is the `## <sec:cv_test_reporting>` table of `conventions.md`** (filled in by phase 00 together with the user); `07-validate` enforces this with a deterministic gate (`report-gate-check.py`). We do **not duplicate** this in the register (TC1) — here only the expectation and the source reference stand, in the **<field:f_required_report>** row of sections 2 and 3.
+**A mandatory report artifact goes into the `specs/cycle-NN-<name>/test-report/` folder in every cycle** — the own, openable report of the test tool (Allure/Playwright HTML, pytest-html, JUnit XML, coverage). The reports live in **per-round subfolders** (TR5): `test-report/validate/round-NN/`, respectively `test-report/review/round-NN/` for the re-validate rounds of 09; the logs stand next to the rounds (`validate/validation-report.md`, `implement/check-log.md`). **The single source of truth for the command and the artifact name is the `## <sec:cv_test_reporting>` table of `conventions.md`** (filled in by phase 00 together with the user); `07-validate` enforces this with a deterministic gate (`report-gate-check.py`). We do **not duplicate** this in the register (TC1) — here only the expectation and the source reference stand, in the **<field:f_required_report>** row of sections 2 and 3.
 
 **The mandatory duties of the doc-sync in every run:**
 
@@ -549,11 +553,11 @@ python3 <platform-scripts-mappa>/tc8-gate-check.py specs/test-conventions.md \
 
 > **🔴 LD1/a — This is not a runnable source either, and not a recipe register.** The `test-runner` and `run-tests.py` do **not** read this file; the truth of execution is the machine-readable table of `plan.md` (at cycle level) and the `## <sec:cv_test_execution>` section of `conventions.md` (at project level). The inventory is the **human- and agent-readable truth** about what is already tested.
 
-**The boundary towards `specs/test-conventions.md` (D3) — field-level ownership:** the inventory is the truth of **<field:f_goal> / <field:f_steps> / <field:f_expected_result>** for **every** test; `test-conventions.md` is the truth of the **recipe** (`<field:f_startup>`, `<field:f_example_call>`, `<field:f_prerequisite>`, `<field:f_cleanup>`, credential pointer) for the **promoted, recurring** expectations. **The two never carry the same field**; on a conflict the given file wins per field. The link is given by the two-way `R-NN` ↔ `TL-NNN` reference (LD6).
+**The boundary towards `specs/test-conventions.md` — field-level ownership:** the inventory is the truth of **<field:f_goal> / <field:f_steps> / <field:f_expected_result>** for **every** test; `test-conventions.md` is the truth of the **recipe** (`<field:f_startup>`, `<field:f_example_call>`, `<field:f_prerequisite>`, `<field:f_cleanup>`, credential pointer) for the **promoted, recurring** expectations. **The two never carry the same field**; on a conflict the given file wins per field. The link is given by the two-way `R-NN` ↔ `TL-NNN` reference (LD6).
 
 **A consequence you MUST STATE:** a test written **outside a cycle** (`/as-run-tests`) or **in the simplified flow** (`/as-quick-flow`) only shows up in the inventory at the **next** doc-sync run — until then the file is out of date for that test. This is what the drift signal of quick-flow is for (QF7/LD10).
 
-**Structure (LD1):** header block (DS17) → `# <sec:test_inventory>` → the introductory paragraphs → **one `##` section per category**, with the name from the `**<field:f_test_categories>:**` dictionary of `conventions.md` (D6) → within the section the `TL-NNN` items **by their number**. The `TL-NNN` is **global and permanent**: the items are **not** reordered on a category change, and they do not get a new number.
+**Structure (LD1):** header block (DS17) → `# <sec:test_inventory>` → the introductory paragraphs → **one `##` section per category**, with the name from the `**<field:f_test_categories>:**` dictionary of `conventions.md` → within the section the `TL-NNN` items **by their number**. The `TL-NNN` is **global and permanent**: the items are **not** reordered on a category change, and they do not get a new number.
 
 ### LD2 — The datasheet of an item (MANDATORY format)
 
@@ -564,10 +568,10 @@ python3 <platform-scripts-mappa>/tc8-gate-check.py specs/test-conventions.md \
 ```
 
 - **`<field:f_environment>`:** exactly `local` or `remote`. This is a **language-independent literal** (EV8): it joins onto the `test-runs/<category>/<timestamp>/<env>/<TL-NNN>/` path segment, so a project-language form would split the result tree under two names.
-- **`<field:f_steps>`:** the steps contain a **concrete command/call and a concrete expected value** (with the density of the `TG-NN` groups of `as-manual-test-plan`, D2) — **not** a behaviour-level summary. A line saying "the test checks the login" is not reproducible, therefore worthless.
+- **`<field:f_steps>`:** the steps contain a **concrete command/call and a concrete expected value** (with the density of the `TG-NN` groups of `as-manual-test-plan`) — **not** a behaviour-level summary. A line saying "the test checks the login" is not reproducible, therefore worthless.
 - **`<field:f_run_command>`:** the **selector-based** run in one line (it runs only this one test). This field joins to the discovery: check 1 of the gate reads from it which test file the item is about.
 - **`<field:f_recipe>`:** an `R-NN` reference into `test-conventions.md`, or `—`. Leaving it empty is not an option (the gate catches the **absence** of the field, while `—` is a legitimate value).
-- **`<field:f_last_run>`:** a date + `local`/`remote`. This is the mitigation of the risk accepted in D2 (LD7).
+- **`<field:f_last_run>`:** a date + `local`/`remote`. This is the mitigation of the risk accepted with a concrete command and a literal host (LD7).
 - **`<field:f_source_cycle>`:** which cycle created the test. On a `<status:retired>` item this is the **only** mandatory field beside the marking.
 
 **A calibration sample** (the floor on its own does not produce detail — copy the sample for its **density**, not for its topic):
@@ -576,7 +580,7 @@ python3 <platform-scripts-mappa>/tc8-gate-check.py specs/test-conventions.md \
 <!-- INCLUDE:lang/08-doc-sync.md#LD2-tl-adatlap-pelda -->
 ```
 
-### LD3 — The life of the identifier (D4)
+### LD3 — The life of the identifier
 
 - The `TL-NNN` is a **project-level, three-digit** number (`TL-001`), and you **never reuse** it.
 - You **do not rewrite an existing item** to a different number: the join (the `test-runs/<TL-NNN>/` result folder, the `TG-NN` group header, the `R-NN` back-reference) builds on a **literal match** — the same rule as for the `TS-NN` and `AF-NN` identifiers.
@@ -622,18 +626,18 @@ python3 <platform-scripts-mappa>/test-inventory-check.py docs-generated/test-des
 | 1 | **Discovery ↔ inventory set match (LD5/1)** — EVERY test file discovered with the globs of the `### Test file locations` of `conventions.md` has at least one `TL-NNN`, and the `<field:f_run_command>` of every live item points to an **existing** file | **FAIL** in both directions, listing the missing element item by item |
 | 2 | **Gapless, unique `TL-NNN` (LD5/2)** — the TS6 pattern | **FAIL** — a gap means that an item was deleted instead of a `<status:retired>` marking |
 | 3 | **Mandatory fields (LD5/3)** — the nine elements of the LD2 datasheet on every item | **FAIL** |
-| 4 | **Category validity (LD5/4)** — the `##` section of the item comes from the dictionary of `conventions.md` (D6) | **FAIL** |
+| 4 | **Category validity (LD5/4)** — the `##` section of the item comes from the dictionary of `conventions.md` | **FAIL** |
 | 5 | **`<field:f_environment>` value (LD5/5)** — exactly `local` or `remote` (the EV8 literal) | **FAIL** |
 | 6 | **Two-way `R-NN` join (LD5/6)** — see LD6 | **FAIL** — a one-sided reference is a failure too |
 | 7 | **Out-of-date target host (LD5/7)** — see LD7 | **WARN** (`exit 0`) → a question into `doc-sync-questions.md` |
 
 **Exit code:** `0` = every hard check PASS (WARN allowed), `1` = at least one FAIL, `2` = a usage error. **If the `docs-generated/` folder does not exist**, the script returns `0` with a "skipped" note (the bootstrap has not run yet); **if the folder exists but the inventory does not**, that is a **FAIL** — the inventory is a mandatory file of the folder (LD8).
 
-> **There is NO `TL-EXEMPT` exemption list.** Narrowing the scope happens **only** in the glob declaration of the `### Test file locations` of `conventions.md` — this is the single regulated loophole (D5). If a set of test files is deliberately left out of the inventory, the glob must be narrowed, agreed with the user.
+> **There is NO `TL-EXEMPT` exemption list.** Narrowing the scope happens **only** in the glob declaration of the `### Test file locations` of `conventions.md` — this is the single regulated loophole. If a set of test files is deliberately left out of the inventory, the glob must be narrowed, agreed with the user.
 
 **On a failure (`1`)** the same **human-driven** fixing loop runs as at DS22: the concrete difference goes into `doc-sync-questions.md` as a `Knn`, then the fix, then the gate runs again until it is green.
 
-### LD6 — Two-way join with `test-conventions.md` (the mitigation of D3)
+### LD6 — Two-way join with `test-conventions.md` (the mitigation of field-level ownership)
 
 If a `TL-NNN` item has a recipe, it must be visible **in both directions**:
 
@@ -644,9 +648,9 @@ Check 6 of the gate measures **both directions** (following the two-way `DoD-NN`
 
 **What this means for the TC10/b detail block:** do **NOT write the steps again** into the TC10/b block of `test-conventions.md` if the test has an inventory item — reference the `TL-NNN`. And the inventory must **NOT repeat** the `<field:f_startup>`, `<field:f_example_call>`, `<field:f_prerequisite>` and `<field:f_cleanup>` fields. The two artifacts may **mention** the same test, but they **never duplicate a single field**.
 
-### LD7 — Freshness (the mitigation of D2)
+### LD7 — Freshness (the mitigation of the accepted risk)
 
-The decision of D2 (a concrete command and a literal host in the inventory) comes with an accepted risk: a port or host change **silently** leaves something out of date. Two mitigations apply:
+The decision (a concrete command and a literal host in the inventory) comes with an accepted risk: a port or host change **silently** leaves something out of date. Two mitigations apply:
 
 1. The `**<field:f_last_run>:**` is **mandatory** on every live item (a date + `local`/`remote`).
 2. Check 7 of the gate performs a comparison: whether the **target hosts** appearing in the commands of the items are a subset of the environments declared in `conventions.md`. If an item calls a host that the project no longer declares, the gate gives a **WARN** with the identifier of the item — and **you put a question** into `doc-sync-questions.md` (you may not ignore the WARN: the answer is either a fix or a question).

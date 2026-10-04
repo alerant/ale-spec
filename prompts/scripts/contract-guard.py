@@ -7,16 +7,20 @@ hogy a javítás a KÓDOT igazította-e a szerződéshez (teszt / DoD / review-f
 — ez a hurok egyik legdrágább, ugyanakkor nagyrészt gépi lépése.
 
 Mit néz:
-  1. **Érintett-e védett útvonal:** tesztfájlok/mappák, `spec.md`,
-     `test-report/code-review.md`, Sonar-/lint-konfig.
+  1. **Érintett-e védett útvonal:** tesztfájlok/mappák, `spec.md`, a körök
+     review-jai (`test-report/<mappa>/round-NN/code-review.md`) és a tesztek
+     átnézései (`round-NN/test-review.md`), Sonar-/lint-konfig.
   2. **Klasszikus csalás-minták a HOZZÁADOTT sorokban:** `.skip(`, `xit(`,
      `xdescribe(`, `@pytest.mark.skip`, `pytest.skip(`, `@Disabled`, `@Ignore`,
      `t.Skip(`, `NOSONAR`, `eslint-disable`, `@ts-ignore`, `@ts-expect-error`,
      `// nosonar`, `#pragma warning disable`.
   3. **Eltávolított assertionök:** törölt sorok, amelyek `expect(` / `assert` /
      `Assert.` / `should.` mintát tartalmaznak (assertion-gyengítés jele).
-  4. **Elnémított review-finding:** a `code-review.md`-ből eltűnt vagy `[x]`-re
-     állított `- [ ] **MF-NN**` sor — a fixer nem zárhat le findingot magától.
+  4. **Elnémított review-tétel:** a kör review-jának minden `MF-NN` azonosítója
+     (és a tesztek átnézésének minden `TMF-NN` azonosítója) szerepel-e a
+     validálási riport ugyanazon körének „Megállapítások" táblájában (egy
+     `Must fix` tétel nem tűnhet el javítás nélkül), és nem törölt-e a fixer
+     ilyen sort egy review-jelentésből — a fixer nem zárhat le tételt magától.
   5. **Leszállított DoD:** a `spec.md`-ből törölt vagy átírt `DoD-NN` sor
      (a `[ ]` → `[x]` pipálás legitim, a szöveg megváltoztatása nem).
 
@@ -25,8 +29,12 @@ Kimenet: egy `VERDICT:` sor + a találatok fájl:sor szinten.
                       EL SEM OLVASSA a diffet, mehet az újra-validálás
   VERDICT: REVIEW   → védett útvonal változott, de csalás-mintát nem találtam
                       → az orchestrátor nézze át a felsorolt hunkokat
-  VERDICT: SUSPECT  → csalás-mintát találtam → STOP-jelölt: visszaállítás
-                      (`git checkout --`) + VD5 eszkaláció
+  VERDICT: SUSPECT  → csalás-mintát találtam → STOP: visszaállítás
+                      (`git checkout --`), és a hurok megáll (nem javítható
+                      eset: a javítás a tesztelt szerződést gyengítené)
+
+Tesztet a javítás írhat (új tesztet, egy hibás teszt javítását) — ez REVIEW,
+nem SUSPECT; gyengíteni nem: kihagyás, törlés, assertion-lazítás = SUSPECT.
 
 Kilépő kód: 0 = CLEAN
             1 = REVIEW vagy SUSPECT (a `VERDICT:` sor mondja meg, melyik)
@@ -44,6 +52,7 @@ import sys
 from pathlib import Path
 
 from lang_keys import sec
+import round_report as rr
 
 CHEAT_PATTERNS = [
     (r"\.skip\s*\(", "teszt kihagyása (.skip)"),
@@ -108,8 +117,10 @@ def is_test_file(path, extra_paths):
 def classify(path, cycle_rel, extra_tests, extra_configs):
     if path.endswith("spec.md") and cycle_rel in path:
         return "spec.md (DoD — szerződés)"
-    if path.endswith("code-review.md"):
-        return "code-review.md (review-findingok)"
+    if path.endswith(rr.REVIEW_FILE):
+        return "code-review.md (a kör review-ja)"
+    if path.endswith(rr.TEST_REVIEW_FILE) and "/test-report/" in path:
+        return "test-review.md (a tesztek átnézése)"
     for hint in CONFIG_HINTS + extra_configs:
         if path.endswith(hint) or hint in path:
             return "Sonar/lint konfiguráció"
@@ -119,6 +130,7 @@ def classify(path, cycle_rel, extra_tests, extra_configs):
 
 
 DOD_ID_RE = re.compile(r"DoD-\d+")
+MF_RE = r"\bT?MF-\d+\b"          # a review `MF-NN` és a tesztek átnézésének `TMF-NN` tétele
 
 
 def _dod_key(line):
@@ -150,6 +162,34 @@ def compare_dod(removed, added):
     return out
 
 
+def check_findings_table(cycle, base):
+    """4. ellenőrzés, a tábla oldala: az utolsó lezárt kör review-jának `MF-NN`
+    azonosítói ↔ ugyanannak a körnek a „Megállapítások" táblája.
+
+    Visszaad: (a kör száma, a táblából hiányzó azonosítók) — vagy None, ha nincs
+    mit összevetni (nincs riport, nincs lezárt kör, vagy a körnek nincs review-ja)."""
+    text = None
+    try:
+        text = rr.report_path(cycle, base).read_text(encoding="utf-8")
+    except Exception:
+        return None
+    closed = rr.closed_rounds(text)
+    if not closed:
+        return None
+    last = closed[-1]
+    ids = []
+    for path, finder in ((rr.review_path(cycle, last["num"], base), rr.review_all_mf_ids),
+                         (rr.test_review_path(cycle, last["num"], base),
+                          rr.test_review_must_fix_ids)):
+        try:
+            ids += finder(path.read_text(encoding="utf-8"))
+        except Exception:
+            continue
+    in_table = {row["id"] for row in rr.findings(last["block"])}
+    missing = [i for i in ids if i not in in_table]
+    return last["num"], missing
+
+
 def _force_utf8_output():
     """Windows-kompatibilitás: a konzol örökölt kódlapja (cp852 / cp1250 / cp1252)
     nem tudja megjeleníteni a kimenet tipográfiai és ékezetes karaktereit (✓, ✗, —, ő),
@@ -173,6 +213,8 @@ def main():
     parser.add_argument("--test-path", action="append", default=[])
     parser.add_argument("--config-path", action="append", default=[])
     parser.add_argument("--repo", default=".")
+    parser.add_argument("--round-base", default=rr.DEFAULT_BASE,
+                        help="a kör-mappák helye a test-report/ alatt (alap: validate)")
     args = parser.parse_args()
 
     cycle = Path(args.cycle_dir)
@@ -201,6 +243,7 @@ def main():
     suspects = []
     removed_asserts = {}
     removed_findings = []
+    added_findings = set()
     removed_dod = []
     added_dod = []
 
@@ -217,6 +260,9 @@ def main():
             body = line[1:]
             if current.endswith("spec.md") and re.search(r"DoD-\d+", body):
                 added_dod.append((current, body))
+            if current.endswith((rr.REVIEW_FILE, rr.TEST_REVIEW_FILE)):
+                for mf in re.findall(MF_RE, body):
+                    added_findings.add((current, mf))
             for pat, label in CHEAT_PATTERNS:
                 if re.search(pat, body):
                     suspects.append((current, label, body.strip()[:120]))
@@ -224,14 +270,28 @@ def main():
             body = line[1:]
             if ASSERTION_RE.search(body):
                 removed_asserts[current] = removed_asserts.get(current, 0) + 1
-            if current.endswith("code-review.md") and re.search(r"- \[ \].*MF-\d+", body):
+            if current.endswith((rr.REVIEW_FILE, rr.TEST_REVIEW_FILE)) and re.search(MF_RE, body):
                 removed_findings.append((current, body.strip()[:120]))
             if current.endswith("spec.md") and re.search(r"DoD-\d+", body):
                 removed_dod.append((current, body))
 
     changed_dod = compare_dod(removed_dod, added_dod)
+    # egy sor átírása (ugyanaz az azonosító újra megjelenik) még nem eltüntetés
+    removed_findings = [(p, b) for p, b in removed_findings
+                        if not all((p, mf) in added_findings for mf in re.findall(MF_RE, b))]
+    table = check_findings_table(cycle, args.round_base)
+    vanished = table[1] if table else []
 
     print(f"VD3a szerződés-integritás kapu — {cycle}")
+    if vanished:
+        print(f"  ✗ ELTŰNT REVIEW-TÉTEL — a {table[0]}. kör review-jának "
+              f"{', '.join(vanished)} azonosítója nincs a kör „{sec('round_findings')}” "
+              "táblájában (egy Must fix tétel nem tűnhet el javítás nélkül)")
+        print("VERDICT: SUSPECT")
+        print("Teendő: a tételt vedd vissza a kör táblájába (`round-log.py`); ha a javító "
+              "ágens tüntette el, állítsd vissza a javítását, és a hurok megáll "
+              "(nem javítható eset).")
+        return 1
     if not touched:
         print("  ✓ egyetlen védett útvonal sem változott")
         print("VERDICT: CLEAN")
@@ -252,12 +312,14 @@ def main():
 
     if suspects or removed_asserts or removed_findings or changed_dod:
         print("VERDICT: SUSPECT")
-        print("Teendő: `git checkout -- <fájl>` visszaállítás, majd VD5 eszkalációs ág — "
-              "ne indíts újabb fixert ugyanarra az itemre.")
+        print("Teendő: `git checkout -- <fájl>` visszaállítás, és a hurok megáll "
+              "(nem javítható eset: a javítás a tesztelt szerződést gyengítené) — "
+              "ne indíts újabb javítást ugyanarra az itemre.")
         return 1
 
     print("  · csalás-mintát nem találtam — nézd át a fenti fájlok diffjét "
-          "(legitim lehet: új teszt a hibához, DoD-pipálás, MF-NN pótlás)")
+          "(legitim lehet: új teszt a hibához, egy hibás teszt javítása, DoD-pipálás, "
+          "MF-NN pótlás — a tesztváltozást a tesztek átnézése is ellenőrzi)")
     print("VERDICT: REVIEW")
     return 1
 

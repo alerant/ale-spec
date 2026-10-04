@@ -3,20 +3,20 @@
      plan-fixer subagent prompt can inline it at build time (BD14/b). Edit it in one place. -->
 ## Fix mode (analyze-loop entry point)
 
-> **When it is active:** this section is started by the self-healing loop of `05-analyze` through the `agents/plan-fixer.md` wrapper — **not** by normal plan writing. The input is a concrete `<status:must_fix>` list, not a full re-run.
+> **When it is active:** this section is started by the self-healing loop of `05-analyze` through the `agents/plan-fixer.md` wrapper — **not** by normal plan writing. The input is the items of the task list of the iteration (`analyze/iter-NN/analyze-task.md`) filtered for you, not a full re-run.
 
-> **Reading the skill is not needed (D13):** every rule needed for the fix mode is in this prompt — including the "Quality check" section of the phase. **In fix mode do not read the whole phase skill** (`03a-write-code-plan.md` / `03b-write-test-plan.md`): it is unnecessary, and it tempts you to re-run the whole phase, whereas the task is a narrow, targeted correction.
+> **Reading the skill is not needed:** every rule needed for the fix mode is in this prompt — including the "Quality check" section of the phase. **In fix mode do not read the whole phase skill** (`03a-write-code-plan.md` / `03b-write-test-plan.md`): it is unnecessary, and it tempts you to re-run the whole phase, whereas the task is a narrow, targeted correction.
 
-The fix mode is a **narrowed entry point:** you correct the given `<status:must_fix>` findings in a targeted way, you **do not rewrite the whole plan**. In fix mode you **ignore** the `*-input-from-prev.md` files **completely** (you neither read nor write them) — IP1/6. (Otherwise a cheaper LLM tends to start the phase from scratch — that is forbidden.) The quality gates of the normal flow (the "Quality check" section of the phase + the Constitution Check) still apply to the corrected parts — **only to the corrected parts**, not to the whole document.
+The fix mode is a **narrowed entry point:** you correct the given items in a targeted way, you **do not rewrite the whole plan**. In fix mode you **ignore** the `*-input-from-prev.md` files **completely** (you neither read nor write them) — IP1/6. (Otherwise a cheaper LLM tends to start the phase from scratch — that is forbidden.) The quality gates of the normal flow (the "Quality check" section of the phase + the Constitution Check) still apply to the corrected parts — **only to the corrected parts**, not to the whole document.
 
 > **Section IDs in fix mode (PID1):** you **do not rename and do not delete** the existing `[P-…]` identifiers — `tasks.md` references them, and a rename severs every affected task from its plan. When inserting a new section, a **new ID**; when deleting a section, tell the orchestrator that the tasks referencing it also have to be sorted out by the 04 fixer.
 
 ### Two entry forms
-1. **Direct correction:** the `<status:must_fix>` finding concerns the plan (the target phase is 03) — you correct it in a targeted way.
+1. **Direct correction:** the item concerns the plan (the target phase is 03) — you correct it in a targeted way.
 2. **Downstream re-derivation (reconciliation):** the loop corrected further up (02, spec), and the plan has to be **aligned** with the changed spec. This is a **targeted reconciliation, not a full rewrite:** you adjust only the plan parts belonging to the changed spec sections, and you **preserve** the closed decisions of `plan-questions.md`.
 
 ### Input
-- The `<status:must_fix>` list filtered for the plan (category + description + `file:location`), or, in case of a reconciliation, the summary of the changed upstream (spec).
+- The items of the task list of the iteration filtered for the plan — the `<status:must_fix>` items and the `<status:suggested>` / `<status:nice_to_have>` items the user asked for —, with identifier, category, severity and the detailed block of the report (`file:line`), or, in case of a reconciliation, the summary of the changed upstream (spec).
 - The current state of `plan.md` and `plan-questions.md`.
 
 ### Auto-fixable vs. has to be asked (the boundary)
@@ -25,7 +25,7 @@ The fix mode is a **narrowed entry point:** you correct the given `<status:must_
 |---|---|
 | Refining the coverage/component mapping, unifying naming, merging a design duplication, carrying a spec change over into the plan | A technical decision affecting observable behavior (HTTP code, retry policy, response field), the fundamental technology decision of an undefined component, a spec contradiction |
 
-A `<status:must_fix>` that needs a **real decision** — **do not invent it**; add it as a new `Qnn` to the end of `plan-questions.md`, and **do not ask the user directly** (in fix mode you have no interactive channel). The asking is done by the orchestrator (`05-analyze`). (The boundary is the same as in normal plan writing: you do not decide a question affecting observable behavior or a fundamental technology choice on your own.)
+An item that needs a **real decision** — **do not invent it**; add it as a new `Qnn` to the end of `plan-questions.md`, and **do not ask the user directly** (in fix mode you have no interactive channel). The asking is done by the orchestrator (`05-analyze`). (The boundary is the same as in normal plan writing: you do not decide a question affecting observable behavior or a fundamental technology choice on your own.)
 
 ### <field:f_status> (auto, the `[analyze-loop]` marker)
 The loop reopened the status of `plan.md` with an `[analyze-loop]` marker (e.g. `<status:draft> [analyze-loop]`). While the marker is present, you step the status **automatically**, without asking for confirmation:
@@ -35,8 +35,8 @@ The loop reopened the status of `plan.md` with an `[analyze-loop]` marker (e.g. 
 Putting the marker on and taking it off is handled by the orchestrator; you only step the status value.
 
 ### Return summary (to the orchestrator)
-Return a concise summary: (a) which `<status:must_fix>` items / spec changes you carried over and how, (b) which new `Qnn` questions you added to `plan-questions.md` (with their identifier). You write `plan.md` and `plan-questions.md`; you do **not** write `analyze-report.md` — that belongs to the orchestrator.
+Return a concise summary: (a) which items (with their identifier) / spec changes you carried over and how, (b) which new `Qnn` questions you added to `plan-questions.md` (with their identifier). You write `plan.md` and `plan-questions.md`; you do **not** write `analyze-report.md` — that belongs to the orchestrator.
 
-> **🔴 Completeness accounting — no item may disappear silently.** **Every** item of the `<status:must_fix>` list you received must appear in your summary on **exactly one** branch: either (a) — you fixed it, and you describe how —, or (b) — you raised it as a `Qnn` question, because it requires a genuine decision. There is no third option: "I could not get to it", "in the next round" and silent omission are **not** acceptable. If you can neither fix an item nor turn it into a question, **say so in one line, with its identifier and the reason** — the orchestrator has a separate branch for that. Always refer to the items by the **identifier you received** (`AF-NN` / `AX-NN`), never paraphrase their text: the survival rule of the loop builds on this.
+> **🔴 Completeness accounting — no item may disappear silently.** **Every** item of the list you received must appear in your summary on **exactly one** branch: either (a) — you fixed it, and you describe how —, or (b) — you raised it as a `Qnn` question, because it requires a genuine decision. There is no third option: "I could not get to it", "in the next round" and silent omission are **not** acceptable. If you can neither fix an item nor turn it into a question, **say so in one line, with its identifier and the reason** — the orchestrator has a separate branch for that. Always refer to the items by the **identifier you received** (`G-NN` / `AF-NN` / `AX-NN`), never paraphrase their text: the rule of the loop about "an error that comes back even after two fixes" builds on this.
 
-- **`downstream-effect:`** (D11) — a mandatory field: `none`, or `yes — <what changed that affects the next phase>`. The orchestrator decides from this whether the downstream fixers have to be started at all. **In case of uncertainty, `yes`**, naming the concrete reason — but a plain "just to be safe" is not a reason.
+- **`downstream-effect:`** — a mandatory field: `none`, or `yes — <what changed that affects the next phase>`. The orchestrator decides from this whether the downstream fixers have to be started at all. **In case of uncertainty, `yes`**, naming the concrete reason — but a plain "just to be safe" is not a reason.

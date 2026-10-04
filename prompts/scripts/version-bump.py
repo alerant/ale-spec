@@ -1,30 +1,30 @@
 #!/usr/bin/env python3
-"""A termék verziójának léptetése a ciklusvég merge-ágán (L16-D4–D7, L16-D22–D27).
+"""A termék verziójának léptetése a ciklusvég merge-ágán.
 
-Miért script: a léptetés teljesen mechanikus, és prózában négy helyen íródna le
-(`09`, `09c`, `ci-run-review-merge.sh`, közvetve a quick-flow) — *ami gépiesen
-eldönthető, azt script döntse el* (L16-D25).
+Miért script: a léptetés teljesen mechanikus, és szövegesen négy helyen íródna le
+(`09`, `09b`, `ci-run-review-merge.sh`, közvetve a quick-flow) — *ami gépiesen
+eldönthető, azt script döntse el*.
 
 Mit csinál:
 
   1. a **fő branch** `VERSION`-jét olvassa (`git show <base>:VERSION`), NEM a
-     munkafáét — így az újrafuttatás sosem léptet kétszer (L16-D22);
+     munkafáét — így az újrafuttatás sosem léptet kétszer;
   2. a lépés-típus: a ciklus `plan.md`-jének (quick-flow-ban a `spec-plan.md`-nek)
-     `**Verzió-lépés:** major` mezője → `MAJOR` (L16-D23); a ciklusmappa nevének
-     `bugfix-for-NN` tagje (bárhol a névben, L16-D28) → `PATCH` (L16-D11);
-     egyébként `MINOR` (L16-D5) — a nullázásokkal;
+     `**Verzió-lépés:** major` mezője → `MAJOR`; a ciklusmappa nevének
+     `bugfix-for-NN` tagje (bárhol a névben) → `PATCH`;
+     egyébként `MINOR` — a nullázásokkal;
   3. beírja a `VERSION`-t, és lefuttatja a `conventions.md` `## Verziózás`
-     szekciójának `**Verzió-szinkron parancs:**` mezőjét (`—` → kihagyja, L16-D6);
+     szekciójának `**Verzió-szinkron parancs:**` mezőjét (`—` → kihagyja);
      a parancsban a `{version}` helyőrző az új verzióra cserélődik, és az
      `AS_VERSION` környezeti változó is ezt hordozza;
   4. bukott szinkronnál **visszaállít** — a `VERSION`-t és a szinkron által
-     módosított fájlokat (L16-D22);
+     módosított fájlokat;
   5. a ciklus mappájába `version-bump.json` NYOMOT ír (honnan, hova, milyen
      lépéssel, mely fájlok változtak). Ebből dolgozik a `--restore`, és No-VCS
-     projektben ez az őr a kettős léptetés ellen (L16-D27).
+     projektben ez az őr a kettős léptetés ellen.
 
 A keret natív verzió-fájlt (`pom.xml`, `package.json`, `.csproj`) SOHA nem ír
-maga — csak a projekt deklarált szinkron-parancsa (L16-D6).
+maga — csak a projekt deklarált szinkron-parancsa.
 
 Használat:
 
@@ -35,9 +35,14 @@ Használat:
   --base     a fő branch ref-je (pl. `origin/main`); alapból a `conventions.md`
              `**Fő branch:**` mezőjéből, `origin/<név>`, majd `<név>`
   --dry-run  csak kiírja a várható értéket és a lépés-típust, nem ír semmit
-             (a `cycle-status.py` is ezt használja, L16-D26)
-  --restore  a nyom alapján visszaállítja a léptetést (pl. a `VP2` bukása után,
-             hogy a ciklus ágán ne maradjon léptetett `VERSION`)
+             (a `cycle-status.py` is ezt használja)
+  --restore  a nyom alapján visszaállítja a léptetést (a merge előtti kapu — a PR
+             köre vagy a dev-teszt — bukása után, hogy a ciklus ágán ne maradjon
+             léptetett `VERSION`). A nyom a léptetés pillanatának `HEAD`-jét is
+             rögzíti, ezért akkor is visszaállít, ha a léptetést közben
+             commitolták (a dev-teszt előtti deploy a commitolt állapotot
+             telepíti): a fájlok a léptetés előtti tartalmukra állnak vissza a
+             munkafában és az indexben — a visszaállítást ilyenkor commitolni kell
   --no-vcs   No-VCS projekt (BD11): a kiinduló érték a HELYI `VERSION`; ha a nyom
              már megvan, nem lép újra. Git-munkafa hiányában magától is ez az ág.
 
@@ -49,7 +54,7 @@ A gépi kimenet utolsó sorai (a hívóknak):
   CHANGED<TAB><útvonal>      (soronként; a commitolandó fájlok, a nyommal együtt)
 
 Kilépő kód: 0 = kész (vagy `--dry-run` / már léptetve No-VCS-ben)
-            1 = a szinkron-parancs bukott — a léptetés VISSZAÁLLÍTVA (L16-D22)
+            1 = a szinkron-parancs bukott — a léptetés VISSZAÁLLÍTVA
             2 = használati hiba: nincs `VERSION` a fő branch-en, nem semver alak,
                 a fő branch nem oldható fel, ismeretlen `Verzió-lépés` érték
 """
@@ -63,7 +68,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from lang_keys import fld, sec  # noqa: E402
+from lang_keys import fld, sec, ui  # noqa: E402
 
 SEMVER_RE = re.compile(r"^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$")
 BUGFIX_RE = re.compile(r"bugfix-for-\d+")
@@ -153,10 +158,10 @@ def step_type(cycle):
         if value.lower() == "major":
             return "MAJOR", f"{name} `{field}: major`"
         raise SystemExit(f"HIBA: a {p} `{field}` mezőjének értéke `{value}` — csak a `major` "
-                         "érték értelmezett (a hiánya = mechanikus lépés, L16-D23). Nem találgatok.")
+                         "érték értelmezett (a hiánya = mechanikus lépés). Nem találgatok.")
     if BUGFIX_RE.search(cycle.name):
-        return "PATCH", f"a ciklusnév `{BUGFIX_RE.search(cycle.name).group(0)}` tagje"
-    return "MINOR", "normál ciklus"
+        return "PATCH", ui("vb_reason_bugfix").format(tag=BUGFIX_RE.search(cycle.name).group(0))
+    return "MINOR", ui("vb_reason_normal")
 
 
 def bump(version, step):
@@ -187,12 +192,27 @@ def is_tracked(path):
     return rc == 0
 
 
-def restore(paths, old_version, vcs):
-    """A léptetés visszaállítása (L16-D22).
+def in_commit(rev, path):
+    rc, _ = git(["cat-file", "-e", f"{rev}:{path}"])
+    return rc == 0
+
+
+def restore(paths, old_version, vcs, head=None):
+    """A léptetés visszaállítása.
 
     Git-munkafában: a követett fájl `git checkout`-tal a HEAD állapotára áll
     vissza (a `VERSION` is), a szinkron által létrehozott új fájl törlődik.
+    Ha a nyom a léptetés előtti `HEAD`-et is rögzítette (`head`), onnan áll
+    vissza — így a közben commitolt léptetés is visszavonható.
     No-VCS-ben csak a `VERSION` régi értéke írható vissza."""
+    if head and vcs and git(["cat-file", "-e", f"{head}^{{commit}}"])[0] == 0:
+        for path in sorted(set(paths) | {"VERSION"}):
+            if in_commit(head, path):
+                git(["checkout", head, "--", path])
+            else:
+                git(["rm", "-q", "--cached", "--ignore-unmatch", "--", path])
+                Path(path).unlink(missing_ok=True)
+        return
     for path in sorted(paths):
         if not vcs or path == "VERSION":
             continue
@@ -239,9 +259,16 @@ def main():
         except (OSError, ValueError):
             print(f"MEGJEGYZÉS: nincs {trace_path} — nincs mit visszaállítani.")
             return 0
-        restore(set(trace.get("changed", [])), trace.get("from"), vcs)
+        head = trace.get("head")
+        committed = bool(vcs and head and git(["rev-parse", "HEAD"])[1].strip() != head)
+        restore(set(trace.get("changed", [])), trace.get("from"), vcs, head=head)
+        if vcs and git(["ls-files", "--error-unmatch", "--", str(trace_path)])[0] == 0:
+            git(["rm", "-q", "--cached", "--", str(trace_path)])
         trace_path.unlink(missing_ok=True)
         print(f"✓ a léptetés visszaállítva: {trace.get('to')} → {trace.get('from')}")
+        if committed:
+            print("  · a léptetés már commitolva volt: a visszaállítás a munkafában és az "
+                  "indexben van — commitold (a bizonyítékkal együtt)")
         return 0
 
     try:
@@ -259,7 +286,7 @@ def main():
         rc, out = git(["show", f"{base}:VERSION"])
         if rc != 0:
             print(f"HIBA: a `{base}` ágon nincs `VERSION` fájl — a `00-init-project` hozza létre "
-                  "(L16-D24). A léptetés a FŐ BRANCH értékéből számol, nem a munkafáéból.",
+                  ". A léptetés a FŐ BRANCH értékéből számol, nem a munkafáéból.",
                   file=sys.stderr)
             return 2
         current, origin = out.strip(), base
@@ -269,7 +296,7 @@ def main():
                 trace = json.loads(trace_path.read_text(encoding="utf-8"))
             except ValueError:
                 trace = {}
-            print(f"MEGJEGYZÉS (L16-D27): ez a ciklus már léptetett "
+            print(f"MEGJEGYZÉS: ez a ciklus már léptetett "
                   f"({trace.get('from')} → {trace.get('to')}, {trace_path}) — nem lépek újra.")
             emit(trace.get("from"), trace.get("to"), trace.get("step"))
             return 0
@@ -277,7 +304,7 @@ def main():
             current = Path("VERSION").read_text(encoding="utf-8").strip()
         except OSError:
             print("HIBA: nincs `VERSION` fájl a projekt gyökerében — a `00-init-project` hozza "
-                  "létre (L16-D24).", file=sys.stderr)
+                  "létre.", file=sys.stderr)
             return 2
         origin = "a helyi VERSION (No-VCS)"
 
@@ -295,10 +322,11 @@ def main():
     # Egy korábbi, még nem commitolt léptetés nyoma (pl. újrafuttatás a `VP2` előtt):
     # az általa módosított fájlok is ehhez a léptetéshez tartoznak — a `before`
     # halmazban már piszkosak, ezért a különbségből kiesnének.
-    prev_changed = set()
+    prev_changed, prev_head = set(), None
     if vcs and trace_path.is_file():
         try:
-            prev_changed = set(json.loads(trace_path.read_text(encoding="utf-8")).get("changed", []))
+            prev = json.loads(trace_path.read_text(encoding="utf-8"))
+            prev_changed, prev_head = set(prev.get("changed", [])), prev.get("head")
         except ValueError:
             pass
     before = dirty_paths() if vcs else set()
@@ -319,7 +347,7 @@ def main():
             restore(changed, old_worktree, vcs)
             trace_path.unlink(missing_ok=True)
             tail = "\n".join((proc.stdout + proc.stderr).strip().splitlines()[-30:])
-            print(f"HIBA (L16-D22): a szinkron-parancs exit {proc.returncode}-tal bukott — "
+            print(f"HIBA: a szinkron-parancs exit {proc.returncode}-tal bukott — "
                   f"a léptetés VISSZAÁLLÍTVA ({target} → {old_worktree}). A `VP2` és a merge "
                   f"NEM futhat.\n{tail}", file=sys.stderr)
             if not vcs:
@@ -331,8 +359,11 @@ def main():
 
     changed = sorted(((dirty_paths() - before) | prev_changed | {"VERSION"}) if vcs else {"VERSION"})
     changed = [p for p in changed if p != str(trace_path)]
+    # `head`: a léptetés ELŐTTI állapot — egy újrafuttatás az első léptetés alapját tartja meg
+    head = (prev_head or git(["rev-parse", "HEAD"])[1].strip() or None) if vcs else None
     trace = {"from": current, "to": target, "step": step, "reason": why, "base": origin,
-             "changed": changed, "at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%MZ")}
+             "changed": changed, "head": head,
+             "at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%MZ")}
     trace_path.write_text(json.dumps(trace, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     emit(current, target, step, changed + [str(trace_path)])
     return 0

@@ -1,24 +1,26 @@
 ---
 name: as-synchronize-cycle
-description: "alespec - segédparancs. Egy ciklus szinkronizálása egy soron kívüli hibajavítás után (L16-D12) — EGY belépő, két ág. A ág: a felfüggesztett ciklusba visszatérve behozza a friss fő branch-et (rebase, ha nincs pusholva; merge, ha PR van rá), törli a felfüggesztés jelölőjét, és az újravalidálásra (05-analyze) adja át a szót. B ág: a be nem dolgozott 'bugfix-XX/' hibajegyekhez megmondja, melyik fázistól kell a ciklust újrajárni. Nem ír felül jóváhagyott artefaktumot, és fázist maga nem futtat."
+description: "alespec - segédparancs. Egy ciklus szinkronizálása, ha a fő branch előrement alatta, vagy egy soron kívüli hibajavítás után — EGY belépő, három ág. A ág: a felfüggesztett ciklusba visszatérve behozza a friss fő branch-et (rebase, ha az ág nincs pusholva; merge, ha pusholva van vagy PR van rá), és törli a felfüggesztés jelölőjét. C ág: ugyanez jelölő nélkül, ha a fő branch egyszerűen előrébb jár. Mindkettő után a ciklus helyzete szerint adja át a szót: elemzés után az újraelemzésnek (05-analyze), tervezés közben a soron következő fázisnak, quick-flow ciklusban a quick-flow folytatásának. B ág: a be nem dolgozott 'bugfix-XX/' hibajegyekhez megmondja, melyik fázistól kell a ciklust újrajárni. Nem ír felül jóváhagyott artefaktumot, és fázist maga nem futtat."
 output:
-  - "a ciklus ága a friss fő branch-csel (A ág)"
-  - "a specs/cycle-NN-<name>/suspended.md törlése, commitolva (A ág, L16-D31)"
+  - "a ciklus ága a friss fő branch-csel (A és C ág)"
+  - "a specs/cycle-NN-<name>/suspended.md törlése, commitolva (A ág)"
   - "az újrajárandó fázisok listája és az első parancs (B ág)"
 next: as-analyze
 scripts:
   - "scripts/cycle-status.py — hol tart a ciklus, és melyik hibajegy vár bedolgozásra"
 ---
-# Synchronize cycle — a ciklus szinkronizálása egy soron kívüli hibajavítás után
+# Synchronize cycle — a ciklus szinkronizálása
 <!-- INCLUDE:lang/output-language.md#output-language -->
 
-Ez **nem fázis**, hanem segédparancs (L16-D12): **irányít és könyvel**, a fázisokat a felhasználó futtatja. **Egy belépő, két ág** — a helyzetet a lemezről olvasod, nem a beszélgetésből:
+Ez **nem fázis**, hanem segédparancs: **irányít és könyvel**, a fázisokat a felhasználó futtatja. **Egy belépő, három ág** — a helyzetet a lemezről és a gitből olvasod, nem a beszélgetésből:
 
-| Amit a ciklus mappájában találsz | Ág |
+| Amit találsz | Ág |
 |---|---|
-| `suspended.md` (az `as-report-bug` felfüggesztette a ciklust egy külön hibajavító ciklus miatt) | **A** |
+| `suspended.md` a ciklus mappájában (az `as-report-bug` felfüggesztette a ciklust egy külön hibajavító ciklus miatt) | **A** |
 | `bugfix-XX/bug-report.md` `<status:bugfix_recorded>` státusszal, és a ciklus már túl van az olvasó fázison | **B** |
-| mindkettő | előbb **A**, utána **B** |
+| jelölő nincs, de a fő branch előrébb jár: a ciklus ágának elágazása óta új commit került rá (lásd lent, *A fő branch előrébb jár-e*) | **C** |
+| `suspended.md` és hibajegy | előbb **A**, utána **B** |
+| hibajegy, és a fő branch előrébb jár | előbb **C**, utána **B** — a hibajegy már a friss alapon kerül a tervbe |
 | egyik sem | nincs teendő |
 
 <!-- INCLUDE:lang/synchronize-cycle.md#nincs-teendo -->
@@ -27,12 +29,21 @@ Ez **nem fázis**, hanem segédparancs (L16-D12): **irányít és könyvel**, a 
 
 <!-- INCLUDE:shared/context-check.md -->
 
+**A fő branch előrébb jár-e** (csak VCS esetén; No-VCS projektben a C ág nem létezik):
+
+```bash
+git fetch origin
+git log --oneline HEAD..origin/main
+```
+
+_Remote nélkül `main`, `git fetch` nélkül; a `main` helyére a `conventions.md` `<field:f_main_branch>` mezője kerül. Nem üres kimenet → a fő branch előrébb jár._
+
 ---
 
 ## Amit NEM csinálsz
 
-- **Nem írsz felül jóváhagyott, commitolt artefaktumot** (L16-D12/1). A `spec.md` → `plan.md` → `tasks.md` újraírása elvesztené a jóváhagyás nyomát, és a `DoD` megírt kód alatt változna meg. Helyette **újravalidálás**: az `05` a friss fő branch-en megmondja, kell-e bármit módosítani — a legtöbb hibajavítás után `PASS`.
-- **Nem futtatsz fázist** (L16-D12/2, `PE1`). A fázisok külön skillek, saját belépő kapuval, jóváhagyással és `/clear`-határral. Te megmondod, mi következik, és átadod a szót.
+- **Nem írsz felül jóváhagyott, commitolt artefaktumot.** A `spec.md` → `plan.md` → `tasks.md` újraírása elvesztené a jóváhagyás nyomát, és a `DoD` megírt kód alatt változna meg. Helyette a ciklus a friss alapon megy tovább: ha már túl van az elemzésen, az `05` a friss fő branch-en megmondja, kell-e bármit módosítani — a legtöbb esetben `PASS`.
+- **Nem futtatsz fázist** (`PE1`). A fázisok külön skillek, saját belépő kapuval, jóváhagyással és `/clear`-határral. Te megmondod, mi következik, és átadod a szót.
 - **Nem keresel bugfix-ágat.** A hibajavító ciklus ága a merge után jellemzően törlődik, és közben több is landolhatott — a referenciapont a **fő branch** (lásd A/2).
 
 <!-- INCLUDE:shared/python-cmd.md -->
@@ -41,40 +52,70 @@ Ez **nem fázis**, hanem segédparancs (L16-D12): **irányít és könyvel**, a 
 
 ## A ág — a hibajavító ciklus landolt, visszatérünk a felfüggesztett ciklusba
 
-1. **A ciklus ága.** Ha nem a ciklus ágán állsz, válts rá (`git switch feature/cycle-NN-<cycle-name>`) — tiszta munkafa mellett; commitolatlan munkánál előbb kérdezz.
+1. **A ciklus ága.** Ha nem a ciklus ágán állsz, válts rá: `git switch <a ciklus ága>` — a név a `conventions.md` `## <sec:cv_git_conventions>` szekciójának `<field:f_branch_naming>` mezője szerint (a hibajavító ciklus hibajegyének `<field:f_suspended_cycle>` mezője is megnevezi). Csak tiszta munkafa mellett válts; commitolatlan munkánál előbb kérdezz.
 2. **Mi változott a fő branch-en az elágazás óta** — a referenciapont a `main`, nem a bugfix-ág:
    ```bash
    git fetch origin
    git diff --name-only "$(git merge-base HEAD origin/main)" origin/main
    ```
    _(Remote nélkül `main`; a `main` helyére a `conventions.md` `<field:f_main_branch>` mezője kerül.)_
-3. **A friss fő branch behozása — a `BR1` szerint, nem hardkódolt rebase-zel:**
-   - az ág **nincs pusholva / nincs rá PR** → `git rebase origin/main`;
-   - az ág **pusholva van** → `git merge origin/main` (egy pusholt ág átírása mások munkáját rontaná el).
+3. **A friss fő branch behozása — a push-állapot szerint, nem hardkódolt rebase-zel:**
+   - az ág **nincs pusholva, és nincs rá PR** (`git ls-remote --heads origin <a ciklus ága>` üres — **és `origin` nélkül is**: a remote nélküli ág nincs pusholva) → `git rebase origin/main`;
+   - az ág **pusholva van, vagy PR van rá** → `git merge origin/main` (egy pusholt ág átírása mások munkáját rontaná el).
    Ütközésnél **ne találd ki a feloldást**: listázd az ütköző fájlokat, és nem egyértelmű esetben STOP, a felhasználó dönt.
-4. **A jelölő törlése — commitolva** (L16-D31), ettől kezdve a fázis-skillek nem állnak meg:
+4. **A jelölő törlése — commitolva**, ettől kezdve a fázis-skillek nem állnak meg:
    ```bash
    git rm specs/cycle-NN-<cycle-name>/suspended.md
    git commit -m "cycle-NN: synchronize-cycle"
    ```
-5. **Átadás az újravalidálásnak.** A ciklus terve a régi alapon készült (a `PW2` logikája): a következő lépés **mindig** az `05-analyze`, **függetlenül attól, hol tart a ciklus**. Ha kimaradna, a `09` belépője észreveszi — az `analyze-report.md` `<field:f_validated_base>` mezője régebbi fő branch SHA-t mutat.
+5. **Átadás** — a lenti *Átadás a ciklus helyzete szerint* szakasz szerint.
 
 <!-- INCLUDE:lang/synchronize-cycle.md#zaro-uzenet-a -->
 
 ---
 
+## C ág — a fő branch előrébb jár, felfüggesztés nélkül
+
+Akkor fut, ha a ciklus nincs felfüggesztve, de a fő branch-re az elágazás óta új commit került (egy másik ciklus beolvadt, egy kolléga javítást vitt be). Ezt a fázis-skillek belépő ellenőrzése jelzi, és ide küld; a felhasználó közvetlenül is hívhatja.
+
+1. **A ciklus ága** — mint az A/1.
+2. **Mi változott a fő branch-en** — mint az A/2.
+3. **A friss fő branch behozása** — mint az A/3: nincs pusholva és nincs rá PR → `rebase`; pusholva van vagy PR van rá → `merge`; ütközésnél STOP, a felhasználó dönt.
+4. **Jelölő nincs, nincs mit törölni.** A `rebase` vagy a `merge` maga a nyom; külön commit nem kell.
+5. **Átadás** — a lenti *Átadás a ciklus helyzete szerint* szakasz szerint.
+
+<!-- INCLUDE:lang/synchronize-cycle.md#zaro-uzenet-c -->
+
+---
+
+## Átadás a ciklus helyzete szerint (A és C ág)
+
+A ciklus eddigi munkája a régi alapon készült. Hogy mi jön, az attól függ, hol tart — olvasd ki a bizonyítékból:
+
+```bash
+python3 <platform-scripts-mappa>/cycle-status.py specs/cycle-NN-<cycle-name>
+```
+
+| A ciklus helyzete | A következő lépés |
+|---|---|
+| **túl van az elemzésen** (van `analyze/analyze-report.md`, `PASS`-szal) | az **`05-analyze`** (`/as-analyze`): a terv a régi alapon ment át, az újraelemzés a friss alapon nézi meg. `PASS` után a ciklus ott folytatódik, ahol állt. Ha kimaradna, a `06` és a ciklusvég merge-ága (`09` / `09b`) észreveszi: az `analyze-report.md` `<field:f_analyzed_state>` mezője régebbi fő branch SHA-t mutat. |
+| **még a tervezésben tart** (`02`–`04`, elemzés még nem volt) | a **soron következő tervezési fázis**, a szokásos paranccsal — az elemzés úgyis a friss alapon fut majd. |
+| **quick-flow ciklus** (a mappa neve `cycle-NN_quick-flow_…`, nincs `plan.md`) | a **quick-flow folytatása** ott, ahol tartott (`/as-quick-flow input: @specs/<a ciklus mappája>`) — a záró ellenőrzései úgyis a friss alapon futnak. |
+
+---
+
 ## B ág — a hibajegy a futó ciklusba került, de a ciklus már túl van az olvasó fázison
 
-A tervezésben (`02`–`04`) a `bugfix-XX/` mappa egyszerűen **bemenet**: a soron következő `02` / `03a` a normál menetben olvassa és dolgozza be. A B ág a **felülbírálás** esete — amikor a felhasználó a tervezés után is a futó ciklusba kérte a javítást.
+A tervezésben (`02`–`04`) a `bugfix-XX/` mappa egyszerűen **bemenet**: a soron következő `02` / `03a` a normál menetben olvassa és dolgozza be. Az olvasó fázis **lezárt**, ha a dokumentuma már nem piszkozat (`02`: a `spec.md` nem `<status:draft>`; `03a`: a `plan.md` túl van a kód-felén). A B ág a **felülbírálás** esete — amikor a hibajegyet olvasó fázis a dokumentumát már lezárta, vagy a felhasználó a tervezés után is a futó ciklusba kérte a javítást.
 
-1. **A be nem dolgozott hibajegyek:** minden `specs/cycle-NN-<cycle-name>/bugfix-*/bug-report.md`, amelynek **Státusz** mezője `<status:bugfix_recorded>`.
+1. **A be nem dolgozott hibajegyek:** minden `specs/cycle-NN-<cycle-name>/bugfix-*/bug-report.md`, amelynek **<field:f_status>** mezője `<status:bugfix_recorded>`.
 2. **Hol tart a ciklus:**
    ```bash
    python3 <platform-scripts-mappa>/cycle-status.py specs/cycle-NN-<cycle-name>
    ```
-3. **Honnan kell újrajárni:** ha a hibajegy **viselkedést** változtat (új vagy módosított elfogadási feltétel), a `02`-től; ha csak a megvalósítást érinti, a `03a`-tól — és onnan minden fázis a szokásos sorrendben (`03a` → `03b` → `04` → `05` → `06` → …), a szokásos belépő kapukkal és jóváhagyásokkal. A jóváhagyott artefaktumot a fázis **kiegészíti**, nem írja újra — a fázis-skill saját szabályai szerint.
+3. **Honnan kell újrajárni:** ha a hibajegy **viselkedést** változtat (új vagy módosított elfogadási feltétel), a `02`-től; ha csak a megvalósítást érinti, a `03a`-tól — és onnan minden fázis a szokásos sorrendben (`03a` → `03b` → `04` → `05` → `06` → …), a szokásos belépő kapukkal és jóváhagyásokkal. **A kész dokumentumú fázis újranyitja a sajátját:** a fázis-skillek közös szabálya szerint a `<status:bugfix_recorded>` hibajegy újranyitási ok, a fázis bedolgozza, és a szokásos jóváhagyással, záró committal lezárja; a következő fázis azért nyit újra, mert az előtte álló dokumentum az ő lezárása után újra lezárult. A fázis a jóváhagyott artefaktumot **kiegészíti**, nem írja újra.
 4. **A bedolgozás nyoma:** a hibajegyet olvasó fázis a bedolgozáskor a státuszát `<status:bugfix_incorporated> (cycle-NN, <fázis>)`-ra írja, a saját fázis-záró commitjában. Te a végén csak ellenőrzöd: maradt-e `<status:bugfix_recorded>` hibajegy.
 
 <!-- INCLUDE:lang/synchronize-cycle.md#zaro-uzenet-b -->
 
-> **Fájl-metszet kapu nincs** (L16-D15): az `05` a teljes munkát elvégzi; egy fájl-metszet csak a **kód**-ütközést mérné, a **spec**-ütközést nem.
+> **Fájl-metszet kapu nincs:** az `05` a teljes munkát elvégzi; egy fájl-metszet csak a **kód**-ütközést mérné, a **spec**-ütközést nem.

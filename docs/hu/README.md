@@ -18,7 +18,7 @@ A keretrendszer referencia-dokumentációja, témánként egy oldal. Az angol fa
 | [Egyszerűsített (lightweight) flow](lightweight-flow.md) | A háromfázisú út: folyamatábra, kör-megszakítók, opcionális ágensek, indító prompt. |
 | [Skillek, agentek és a frontmatter séma](skills-and-agents.md) | A skill-index, az agent-index, és a frontmatter, amit minden prompt-fájl hordoz. |
 | [conventions.md — Projekt konvenciók](conventions.md) | A projekt konvenciós fájlja, a branching stratégia, a worktree-k és a fázis-záró commit. |
-| [Egy ciklus artifact fájljai](cycle-artifacts.md) | Mit hagy maga után egy ciklus, a fázisok közötti átadás, a kérdéskezelés és a `Kész` státusz-lifecycle. |
+| [Egy ciklus artifact fájljai](cycle-artifacts.md) | Mit hagy maga után egy ciklus, a fázisok közötti átadás, a `plan.md` táblái, a kérdéskezelés és a `Kész` státusz-lifecycle. |
 | [docs-generated/ — élő dokumentáció](living-docs.md) | Az élő rendszerdokumentáció, a teszt-konvenciók, a PDF-export és a cikluson kívüli teszt-futtatás. |
 | [Minőségi kapuk, döntési napló és review](quality-gates.md) | A Sonar-ellenőrzés, a döntési napló, a validációs riport és a reviewer ágens. |
 | [Ágens-specifikus integráció](platform-integration.md) | A platform-korlátok: parancs-futtatás a subagentekben, Antigravity CLI, Codex CLI. |

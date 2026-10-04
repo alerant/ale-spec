@@ -14,3 +14,9 @@
 - [ ] I01 — [az átadott információ] _(forrás: 02-write-spec)_
 - [x] I02 — [az átadott információ] _(forrás: 01-add-cycles)_ → beépítve: plan.md „Tervezett módosítások"
 - [x] I03 — [az átadott információ] _(forrás: 02-write-spec)_ → elvetve: a ciklus scope-ján kívül (out of scope)
+<!-- ANCHOR:IP5-kesobbi-ciklus-formatum -->
+# Cycle NN: <cím> — későbbi ciklusoknak szóló tételek
+
+- [ ] L01 — [a tétel] — **ciklus:** <cycle-MM-név | új ciklus> — **miért:** <egy mondat> _(forrás: 03a-write-code-plan)_
+- [x] L02 — [a tétel] — **ciklus:** új ciklus — **miért:** <egy mondat> _(forrás: 02-write-spec)_ → beépítve: roadmap, `cycle-KK-<név>` bejegyzése (`cycle-KK: 01-cycles`)
+- [x] L03 — [a tétel] — **ciklus:** cycle-MM-név — **miért:** <egy mondat> _(forrás: 04-write-tasks)_ → elvetve: <miért>

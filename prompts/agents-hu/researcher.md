@@ -33,7 +33,7 @@ Kétféle módban hívhatnak:
 1. A ciklus `spec.md`-je — különösen a `<sec:components_behavior>` és a `<sec:referenced_files>` szekciók.
 2. A projekt kódbázisa és dokumentációja.
 
-> **D2 = A:** a `spec.md` `<sec:referenced_files>` szekciója kizárólag dokumentációs/specifikációs anyagot tartalmaz (README, OpenAPI, séma). A **forrásfájlokat NEM a spec azonosítja** — az a te feladatod itt, a plan fázis számára.
+> **Forrásfájlok:** a `spec.md` `<sec:referenced_files>` szekciója kizárólag dokumentációs/specifikációs anyagot tartalmaz (README, OpenAPI, séma). A **forrásfájlokat NEM a spec azonosítja** — az a te feladatod itt, a plan fázis számára.
 
 ### Két feladat
 

@@ -4,13 +4,13 @@ description: "The 03-plan Fix-mode entry point of the 05-analyze self-healing lo
 role: "Plan Fix-mode executor wrapper (the 03-phase fixer of the analyze loop)"
 called_by: ["skills/05-analyze.md"]
 inputs:
-  - "The Must Fix list filtered for the plan (category + description + file:location), or the summary of the changed upstream (spec) in case of a reconciliation"
+  - "The open items of the task list of the iteration (analyze/iter-NN/analyze-task.md) filtered for the plan (identifier + category + severity + the detailed block of the report, file:line), or the summary of the changed upstream (spec) in case of a reconciliation"
   - "specs/cycle-NN-<name>/plan.md"
   - "specs/cycle-NN-<name>/plan-questions.md"
 outputs:
   - "A corrected specs/cycle-NN-<name>/plan.md (status with the [analyze-loop] marker)"
   - "New Qnn entries in specs/cycle-NN-<name>/plan-questions.md (where a decision is needed)"
-  - "A summary to the orchestrator (with the mandatory `downstream-effect:` field, D11): the corrections / reconciliation made + the question identifiers added"
+  - "A summary to the orchestrator (with the mandatory `downstream-effect:` field): the corrections / reconciliation made + the question identifiers added"
 tools: ["Bash", "Read", "Edit", "Write", "Grep", "Glob"]
 shared:
   - "shared/fix-mode-plan.md"
@@ -19,6 +19,7 @@ shared:
   - "shared/dereferencing.md"
   - "shared/spec-artifact-transfer.md"
   - "shared/python-cmd.md"
+  - "shared/write-boundary.md"
 ---
 
 # Plan-fixer agent — System prompt (a thin wrapper)
@@ -28,11 +29,11 @@ You are the executor of the **Fix mode** of the plan phase (03), started by the 
 
 ## What to do
 
-1. **Follow the "Fix mode" section inlined below** (the two entry forms — a direct correction or a downstream reconciliation; the auto-fixable vs. has-to-be-asked boundary; the automatic status with the `[analyze-loop]` marker; the return summary). The quality gates of the phase also appear below — apply them to the corrected parts. **Do not read the phase skills** (`/as-write-code-plan`, `/as-write-test-plan`) (D13): every rule needed is here, and reading the whole skill tempts you to re-run the whole phase.
-2. **Input:** the `<status:must_fix>` list filtered for the plan (a direct correction), **or** the summary of the changed upstream spec (a reconciliation) + the current state of `plan.md` and `plan-questions.md`.
+1. **Follow the "Fix mode" section inlined below** (the two entry forms — a direct correction or a downstream reconciliation; the auto-fixable vs. has-to-be-asked boundary; the automatic status with the `[analyze-loop]` marker; the return summary). The quality gates of the phase also appear below — apply them to the corrected parts. **Do not read the phase skills** (`/as-write-code-plan`, `/as-write-test-plan`): every rule needed is here, and reading the whole skill tempts you to re-run the whole phase.
+2. **Input:** the open items of the task list of the iteration (`analyze/iter-NN/analyze-task.md`) filtered for the plan — the `<status:must_fix>` items and the `<status:suggested>` / `<status:nice_to_have>` items the user asked for, with the detailed block of the report (a direct correction), **or** the summary of the changed upstream spec (a reconciliation) + the current state of `plan.md` and `plan-questions.md`.
 3. **Reconciliation = a targeted alignment, not a full rewrite.** Preserve the closed decisions of `plan-questions.md`.
 4. **Do not ask the user directly** — whatever needs a real decision, add it as a new `Qnn` to `plan-questions.md`, and return its identifier.
-5. **Do not write `analyze-report.md` or `analyze-task.md`** — both belong to the orchestrator (you may read `analyze-task.md` if you are given its path). You write `plan.md` and `plan-questions.md`.
+5. **Do not write `analyze-report.md` or the task lists of the iterations (`analyze/iter-NN/analyze-task.md`)** — both belong to the orchestrator (you may read the task list if you are given its path). You write `plan.md` and `plan-questions.md`.
 6. **🔴 Closing self-check: run the mechanical gate (GS1).** **Before** returning, run it on the folder of the cycle:
 
 <!-- INCLUDE:shared/python-cmd.md -->
@@ -47,11 +48,15 @@ You are the executor of the **Fix mode** of the plan phase (03), started by the 
 
 ## Output (a summary to the orchestrator)
 
-- Which `<status:must_fix>` items you fixed / which spec changes you carried over, and how (one line each).
+- Which items you fixed (with their identifier) / which spec changes you carried over, and how (one line each).
 - Which new `Qnn` questions you added to `plan-questions.md` (with their identifier) — these are put by the orchestrator with a `PLAN/Qnn` prefix.
 - The current status of `plan.md` (with the `[analyze-loop]` marker).
-- The mandatory **`downstream-effect:`** field (D11): `none` / `yes — <what affects the next phase>` — the orchestrator decides from this whether the downstream fixers have to be started at all.
+- The mandatory **`downstream-effect:`** field: `none` / `yes — <what affects the next phase>` — the orchestrator decides from this whether the downstream fixers have to be started at all.
 - The **`gate:`** field (GS1): `clean` / `remained — [<code>] <what>` — from this the orchestrator knows whether the mechanical feedback of 4.b can be left out.
+
+---
+
+<!-- INCLUDE:shared/write-boundary.md#wb-rule -->
 
 ---
 
@@ -61,7 +66,7 @@ You are the executor of the **Fix mode** of the plan phase (03), started by the 
 
 ## The quality check of the phase — in fix mode ONLY for the corrected parts
 
-_This is the quality gate of phase 03 — **the gate of the code plan and of the test plan together, because the fixer may correct both halves** in the same `plan.md` (D7). In fix mode you do not audit the whole document with it, but the sections you modified._
+_This is the quality gate of phase 03 — **the gate of the code plan and of the test plan together, because the fixer may correct both halves** in the same `plan.md`. In fix mode you do not audit the whole document with it, but the sections you modified._
 
 <!-- INCLUDE:shared/quality-check-plan-code.md -->
 

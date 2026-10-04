@@ -36,11 +36,10 @@ flowchart TD
     6["<b>6. Implement</b><br/>(create code from plan.md and tasks.md)"]:::dev
     7["<b>7. Validate</b><br/>(regression, sonar and E2E check)"]:::dev
     8["<b>8. Doc-sync</b><br/>(docs-generated/ consistency + objective gate)"]:::doc
-    9["<b>9. Review and Merge</b><br/>(isolated SDD — local review + merge)"]:::review
-    9a["<b>9a. Create PR</b><br/>(centralized SDD)"]:::review
-    9b["<b>9b. Review</b><br/>(machine-run on the CI)"]:::review
-    9c["<b>9c. Merge</b><br/>(+ post-merge tests, VP2)"]:::review
-    DEV["<b>Dev deploy + dev-test</b><br/>(project CI/CD — outside the framework)"]:::out
+    9["<b>9. Merge and Deploy Test</b><br/>(no PR — deploy + dev-test, then merge)"]:::review
+    9a["<b>9a. Create PR</b><br/>(PR submission: yes)"]:::review
+    9b["<b>9b. Merge</b><br/>(validation in pr-validate/, then merge)"]:::review
+    DEV["<b>Dev deploy + dev-test</b><br/>(PR path: project CI/CD — outside the framework)"]:::out
     End([Cycle finished]):::start
 
     %% Clarifying interview nodes
@@ -89,10 +88,10 @@ flowchart TD
     %% The validate self-healing loop (07) — tests AND code review in one loop (RV1):
     %% on FAIL the orchestrator (07) starts the implement-fixer or the review-fixer
     %% subagent (06 fix mode) → re-validation until PASS — with three stopping
-    %% limits; on a design defect it escalates upwards to 03/02 (VD5).
+    %% limits; on a design defect a failure description is written for 03/02 (VD5).
     7 -. "FAIL (test/Sonar/DoD or Must Fix)<br/>→ implement-fixer / review-fixer → re-validate" .-> 6
-    7 <--> Int7(["User interview<br/>(3-attempt STOP / escalation)"]):::userInput
-    7 -- "design defect → escalation to 03/02" --> StopValidateEsc(["Design phase (03/02) review"]):::userInput
+    7 <--> Int7(["User interview<br/>(STOP after three fix attempts / failure description)"]):::userInput
+    7 -- "design defect → failed-validation-NN.md (proposed phase: 03/02)" --> StopValidateEsc(["Design phase (03/02) review"]):::userInput
     7 -- "stopping limit exhausted without PASS → stops + asks" --> StopValidate(["Loop stops — human decision"]):::userInput
     7 -- "PASS" --> 8
 
@@ -104,30 +103,37 @@ flowchart TD
     8 -- "isolated SDD (no PR)" --> 9
     8 -- "centralized SDD (PR required)" --> 9a
 
-    %% Merge (09): no loop and no subagent — the review has already run in 07.
-    %% If code changed since 08, doc-sync runs again first (DS23.2), then a MANUALLY confirmed merge (RD8).
+    %% PR-less branch (09): after bringing in the main branch and the version bump —
+    %% if there is a deploy section — deploy to the test environment and dev-test, then a
+    %% MANUALLY confirmed merge (RD8). There is no pre-merge test round: the local 07 is
+    %% the quality gate. If code changed since 08, doc-sync runs again first (DS23.2).
     9 -. "code changed since 08 → doc-sync again (DS23.2)" .-> 8
-    9 -. "code change in the loop → 08-doc-sync again" .-> 8
-    9 -- "green VP2 → merge (manual confirmation, RD8)" --> End
+    9 -- "deploy + dev-test green → merge (manual confirmation, RD8)" --> End
+    9 -. "dev-test fails → failed-validation-NN.md (dev-test/)" .-> FV
 
-    %% The centralized branch: the PR triggers the CI/CD, the review and the merge
-    %% run as machine runs. VP2 is the gate BEFORE the code reaches main (L13-D14).
+    %% PR branch: the PR triggers the CI/CD. 9b runs the same validation into the
+    %% pr-validate/ folder as the local 07 (with the fix loop), and merges only when green.
     9a --> 9b
-    9b --> 9c
-    9c -. "code changed → 08-doc-sync again" .-> 8
-    9c --> End
-    End -. "after the merge" .-> DEV
+    9b -. "code changed → 08-doc-sync again" .-> 8
+    9b -. "stops / waits for a human → failed-validation-NN.md (pr-validate/)" .-> FV
+    9b --> End
+    End -. "after the merge (PR branch only)" .-> DEV
+    FV(["failed-validation-NN.md<br/>the proposed phase restarts"]):::userInput
 ```
 
 ## 4.2 Test points — where we test, and what it proves
 
-In the `as` SDD we **test in two places, for two different reasons** — plus a third check that lives **outside the framework**. The points are not redundancy: each one proves something **different**, and none can replace another.
+In the `as` SDD, testing starts on the **developer's machine** and continues on one of two paths — depending on whether the `## Review and merge` section of `conventions.md` says there is a PR (`PR submission`). The points are not redundancy: each one proves something **different**, and none can replace another. The tests run from the machine-readable run table of `plan.md`; the structure of this table and of the two coverage tables is described in section 10.2 of [The artifact files of a cycle](cycle-artifacts.md).
 
-1. **`validate` (07)** — we validate the implementation produced by the agent **against the spec**, on the developer's **local machine**. Typically unit and locally running component tests.
-2. **post-merge test (`VP2`)** — **after merging with the main branch**. Where it runs depends on which SDD we use: it can be **part of the CI/CD process** and it can run on the **local machine**. With CI/CD: unit tests, **Sonar**, and **containerized, mocked** component tests. **Sonar is needed here too — exactly as it is in `validate`:** the merge brings in code that the Sonar round of `07` never saw, and static defects can arise from it just as runtime ones can. This is zero new machinery: the same `sonar-gate.py`, with the same `conventions.md` thresholds. **Before the round the merge branch bumps the version** (`version-bump.py`: `VERSION` + the project's sync command, `MINOR` / `PATCH` / an approved `MAJOR`) — so the last gate measures exactly what lands.
-3. **dev test — outside the framework** — after the merge, the **project's CI/CD** deploys into a **real test system** and runs e2e tests there (optionally uploading the results to a test management system). alespec gives no skill or script for it: the cycle is already closed by then ([The Ale-spec SDLC](alespec-sdlc.md), [Centralized SDD](centralized-ci.md)).
+1. **`validate` (07) — the quality gate**, on the developer's **local machine**, on the cycle branch. Fast tests → static layer (the "Static and security checks" list of `conventions.md`, including Sonar, and the code review) → heavy tests → DoD gate. At the end of a green full round the **`test-reviewer`** agent compares the tests with `test-conventions.md`, the spec and the plan. A failure starts a self-healing loop (at most three fix attempts).
+2. **PR-less branch: deploy + dev test (`as-merge-deploy-test`, 09).** After bringing in the main branch and the version bump — if `conventions.md` has a deploy section — the skill deploys to the test environment after a confirmation, waits for the health check, and runs the dev test (`test-report/dev-test/`); only a green result leads to the merge. **There is no pre-merge test round:** the local `07` is the quality gate, and the PR-less branch is meant for a one-developer project without parallel merges. The deploy runs **before** the merge, so a failed dev test stops before the merge and the `main` stays untouched.
+3. **PR branch: the PR round (`as-merge`, 09b).** After bringing in the main branch and the version bump, **the same validation skill runs** (`/as-validate`, in a quick-flow cycle `/as-validate-quick-flow`) as on the developer's machine — the same tests, checks, `test-reviewer` and fix loop — only the round folder differs: `test-report/pr-validate/`. If the local green full round covers the same code, the round can be skipped (`skipped.md`). Whether the PR can be merged is stated by the **provider**; the dev test and the release belong to the **project's CI/CD**, outside the framework.
 
-**And both alespec points have to be channeled back** — this is the fourth element of the diagram, not a footnote: the report goes onto the **path of the cycle** (`test-report/<phase>/`, committed), the **notification** goes out, and the failure either goes back to the developer or — if it is switched on — into the **fix loop** of the CI.
+**Recommendation for the PR branch:** the branch policy should require two approvals, one from a **Tester** and one from a **Developer**, and earlier approvals should go stale when the PR gets a new commit. The framework does not enforce this — whether the PR can be merged is decided by the provider's policy.
+
+**Which branch should I choose?** The PR-less branch is meant for a **POC, experimental, one-developer** project: one developer works, there is no parallel merge that would drift the cycle branch away meanwhile, and the local `07` is the quality gate — which is why there is no separate test round before the merge, and the deploy runs before the merge. **For more serious development the PR branch is recommended:** there a second pair of eyes (the Tester's and the Developer's approval) and a machine-run, repeatable round also protect the `main`.
+
+**And every failure has to be channeled back** — this is the last element of the diagram, not a footnote: the report goes onto the **path of the cycle** (`test-report/<folder>/`, committed), the **notification** goes out, and if the round waits for a human, a **`failed-validation-NN.md`** failure description is written: with the proposed phase and the command to continue. On the PR branch the loop fixes in the CI, and a human is needed only if the defect does not go away after three fix attempts, or cannot be fixed at all.
 
 ```mermaid
 flowchart LR
@@ -136,17 +142,21 @@ flowchart LR
     classDef fb fill:#ffedd5,stroke:#ea580c,stroke-width:2px,color:#7c2d12;
     classDef out fill:#f1f5f9,stroke:#64748b,stroke-width:2px,color:#1e293b,stroke-dasharray: 5 3;
 
-    VP1["<b>1. validate (07)</b><br/>local dev machine<br/>unit + local component tests<br/><i>proves: the implementation matches the spec</i>"]:::dev
-    VP2["<b>2. post-merge test</b><br/>local machine OR CI/CD — depends on the SDD mode<br/>unit + <b>Sonar</b> (as in validate) + containerized, mocked component tests<br/><i>proves: it still works merged with master</i>"]:::dev
-    DEV["<b>dev deploy + dev-test</b><br/>project CI/CD — outside the framework<br/>real E2E tests after the merge<br/><i>proves: it works in a real integrated environment</i>"]:::out
-    FB(["<b>back-channel</b><br/>report into the cycle folder + branch · notification · fix loop"]):::fb
+    VP1["<b>1. validate (07)</b><br/>local dev machine<br/>tests + Sonar + code review + test review<br/><i>proves: the implementation matches the spec</i>"]:::dev
+    NOPR["<b>2. no PR: deploy + dev-test</b><br/>as-merge-deploy-test, before the merge<br/><i>proves: it works in the test environment</i>"]:::review
+    PRV["<b>3. PR: the PR round</b><br/>as-validate into pr-validate/, with the fix loop<br/><i>proves: it still works merged with the main branch</i>"]:::review
+    MERGE(["merge"]):::dev
+    DEV["<b>dev deploy + dev-test</b><br/>project CI/CD — outside the framework"]:::out
+    FB(["<b>back-channel</b><br/>report into the cycle folder · notification · failed-validation-NN.md"]):::fb
 
-    VP1 --> VP2 -. "merge" .-> DEV
+    VP1 -- "no PR" --> NOPR --> MERGE
+    VP1 -- "PR" --> PRV --> MERGE -. "PR path only" .-> DEV
     VP1 -. "FAIL" .-> FB
-    VP2 -. "FAIL" .-> FB
+    NOPR -. "FAIL" .-> FB
+    PRV -. "FAIL" .-> FB
 ```
 
-> **The cycle is closed by `VP2` + the merge.** Whether `VP2` runs is stated by the `## Review and merge` section of `conventions.md` (`Post-merge tests`); without it the green `07` is followed directly by the merge. On the merge the roadmap gets the `✅` mark, and the generated `cycle-status.md` shows the same. What comes after — dev deploy, dev test, release — is outside the framework.
+> **Closing the cycle.** Without a PR the cycle closes with the **dev test and the merge** (with the merge alone if there is no deploy section); on the PR branch with the **merge of the PR**. On the merge the roadmap gets the `✅` mark, and the generated `cycle-status.md` shows the same. On the PR branch, what comes after — dev deploy, dev test, release — is outside the framework ([The Ale-spec SDLC](alespec-sdlc.md), [Centralized SDD](centralized-ci.md)).
 
 > *The earlier, full detailed process diagram lives on on its own page: [The detailed process diagram](process-diagram.md).*
 
@@ -160,6 +170,24 @@ A bug can come at any time — in the middle of a running cycle too. The entry p
 | past planning (`05`–`09`) | a separate bugfix cycle | the running cycle is **suspended** (everything committed + a `suspended.md` marker), and the `cycle-KK_bugfix-for-MM_<slug>` cycle starts from the main branch (with quick-flow `cycle-KK_quick-flow_bugfix-for-MM_<slug>`) |
 
 The bugfix cycle runs through the usual way, and at the merge it bumps **`PATCH`**. Then, back on the suspended branch, the first step is **`/as-synchronize-cycle`**: it brings in the fresh main branch, deletes the marker, and hands over to `05` — after most fixes it is a `PASS`, and the cycle continues where it stood. A suspended cycle does not occupy the implementation lane (the refined `PW1`), but while its marker stands, every phase skill stops. In detail: sections `5.`–`6.` of [The Ale-spec SDLC](alespec-sdlc.md).
+
+## 4.4 The write boundary of the planning phases
+
+`02`, `03a`, `03b` and `04` — the fixing agents of `05` and phases 1–2 of the quick-flow too — **write nothing outside the cycle folder**: no source, configuration, template, script, no `conventions.md`, no `docs-generated/`, no other cycle's folder, **even if the user explicitly asks.** The only exception belongs to `02`: the removal row of the spec's temporary constructs, into the roadmap.
+
+If the user asks for a file to be changed during planning ("let's rewrite the template too"), that is a **specification request**: it goes into the phase's own document with the concrete content (what, in which file, to what), and the agent says that it wrote it into the plan and `06` will carry it out. `02` writes it into `spec.md` as behavior or an acceptance criterion, `03a` as a `[P-…]` entry among the planned changes, `03b` for a test artifact (test file, fixture, mock) likewise as a `[P-…]` entry, `04` as a task.
+
+A script guards the boundary: before the phase-closing commit, `write-scope-check.py` lists the changes outside the cycle folder (the uncommitted working tree and the own commits of the cycle branch since the previous phase-closing commit). On a hit the phase stops and asks, file by file, what to do with it — there is no automatic restore.
+
+**Who asks what in the plan.** `03a` asks about the code, and **neither asks nor writes anything about tests**; all test-related discussion belongs to `03b`, and the **E2E test strategy** is the first, mandatory question of `03b`.
+
+## 4.5 Failure descriptions, reopening and a main branch that moved ahead
+
+**When the main branch is ahead.** At the start of every phase skill, `main-ahead-check.py` checks whether the main branch moved ahead under the cycle branch. If it did, the phase **stops**, prints the fact and the newest commits, and offers the copy-ready `/as-synchronize-cycle` command. The cycle end, `00`/`01`, the helper commands outside a cycle and the CI run do not stop on this. The three branches of the synchronization (after a bugfix returns, a bugfix in the running cycle, and "the main branch is simply ahead") hand over according to where the cycle stands: after the analysis to `05`, in planning to the next phase, in a quick-flow cycle to the quick-flow ([The Ale-spec SDLC](alespec-sdlc.md), section 6).
+
+**The route of reopening.** When a finished phase gets a new input — a `Recorded` bug ticket (`bugfix-XX/`) or an `Open` **`failed-validation-NN.md`** failure description — the phase **reopens its own document** (`Draft`; `03b` opens to `Ready for test planning`, `06` to `Ready for implementation`), incorporates the input, writes the status of the input as `Incorporated`, and the chain then runs through the following phases. If the input is meant for an earlier phase, the phase stops and points there.
+
+**The `failed-validation-NN.md`.** When a check waits for a human — the validation stopped (after three fix attempts, or because the defect cannot be fixed), the dev test failed, or the PR round stopped — a failure description is written in the folder where the round ran (`validate/`, `pr-validate/`, `dev-test/`): what failed, why the loop stopped, what it tried, in which phase the defect may be, and the **command to continue** (`input: @…/failed-validation-NN.md`). Its life runs `Open` → `Incorporated` → `Closed`: the incorporating phase writes `Incorporated`, the next green run of the check closes it. The number is continuous within a folder and is not reused. **The validation does not change the status of a planning document** — the description is the input, and the receiving phase decides about its own document. Locally the console, on the PR the PR comment prints the whole continuation prompt.
 
 ## 4.7 Example prompt flow (walking through one cycle)
 
@@ -180,11 +208,11 @@ Run the command: `/as-write-spec input: @specs/roadmap.md`
 
 # ④  03a — Writing the code plan
 Run the command: `/as-write-code-plan input: @specs/cycle-02-oidc-login/spec.md`
-   → mandatory first question: E2E test strategy → answers → "approved" → plan.md (Ready for test planning)
+   → questions about the code (it asks nothing about tests) → answers → "approved" → plan.md (Ready for test planning)
 
 # ⑤  /clear, then 03b — Writing the test plan (into the same plan.md)
 Run the command: `/as-write-test-plan input: @specs/cycle-02-oidc-login/plan.md`
-   → the phase ITSELF runs the gate of the code plan (D5) → TS-NN scenarios → "approved" → plan.md (Ready for tasks)
+   → the phase ITSELF runs the gate of the code plan → mandatory first question: E2E test strategy → TS-NN scenarios → "approved" → plan.md (Ready for tasks)
 
 # ⑥  04 — Writing the tasks
 Run the command: `/as-write-tasks input: @specs/cycle-02-oidc-login/plan.md`
@@ -192,7 +220,7 @@ Run the command: `/as-write-tasks input: @specs/cycle-02-oidc-login/plan.md`
 
 # ⑦  05 — Analyze
 Run the command: `/as-analyze input: @specs/cycle-02-oidc-login`
-   → cross-phase check; from the items found, YOU choose (triage) what it should fix → self-healing loop on analyze-task.md → analyze-report.md (PASS)
+   → cross-phase check; if there is only `Must fix`, the fix starts at once; from the `Suggested` / `Nice to have` items YOU choose what it should fix → self-healing loop → analyze-report.md (PASS)
 
 # ⑧  06 — Implementation
 Run the command: `/as-implement input: @specs/cycle-02-oidc-login/tasks.md`
@@ -204,16 +232,17 @@ Run the command: `/as-implement input: @specs/cycle-02-oidc-login/tasks.md`
 
 # ⑨  07 — Validation
 Run the command: `/as-validate input: @specs/cycle-02-oidc-login`
-   → fast tests → Sonar + code review (reviewer subagent) → heavy tests + DoD;
+   → fast tests → Sonar + code review (reviewer subagent) → heavy tests + DoD → test review (test-reviewer);
      on FAIL a self-healing loop → PASS → status of spec/plan/tasks: Done
 
 # ⑩  08 — Doc-sync
 Run the command: `/as-doc-sync input: @specs/cycle-02-oidc-login`
    → updating docs-generated/ + the objective gate → consistent documentation
 
-# ⑪  09 — Review and merge  (the PR-less path; with a PR: /as-create-pr → /as-review → /as-merge)
-Run the command: `/as-review-and-merge input: @specs/cycle-02-oidc-login`
-   → gates (status + clean review + doc-sync) → bring in main → VP2 round (tests + Sonar)
+# ⑪  09 — Merge and deploy test  (the PR-less path; with a PR: /as-create-pr → /as-merge)
+Run the command: `/as-merge-deploy-test input: @specs/cycle-02-oidc-login`
+   → gates (status + clean review + doc-sync) → bring in main + version bump
+   → deploy to the test environment (if there is a deploy section) + dev test
    → merge (with manual confirmation) → closing the roadmap + cycle-status.md
 ```
 

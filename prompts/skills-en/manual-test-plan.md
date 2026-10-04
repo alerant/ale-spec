@@ -3,7 +3,7 @@ name: as-manual-test-plan
 description: "alespec - helper command. Assembling the manual test plan of the cycle: component startup, test data, manual call sequences (curl + .http), expected results, and where the results of the automated tests go. Prerequisite: analyze-report.md is PASS — in a simplified (quick-flow) cycle, where there is no plan.md, the status of tasks.md (Ready for implementation or Done). Not a phase: it is not part of the 00-09 process, it can be called any time after the analyze, and it can be re-run any time."
 prerequisites:
   - "specs/cycle-NN-<cycle-name>/analyze/analyze-report.md <field:f_status>: PASS"
-  - "in a quick-flow cycle (no plan.md): specs/cycle-NN-<cycle-name>/tasks.md <field:f_status>: <status:ready_for_implement> or <status:done>"
+  - "in a quick-flow cycle (no plan.md): specs/cycle-NN-<cycle-name>/tasks.md <field:f_status>: <status:ready_for_implement>, <status:ready_for_validate> or <status:done>"
 output:
   - "specs/cycle-NN-<cycle-name>/manual-test-plan.md — the manual test plan (in <status:mtp_planned> or <status:mtp_as_built> mode)"
 scripts:
@@ -67,7 +67,7 @@ This is **not a phase:** it is not part of the `00–09` chain, it **does not to
 
    **Do not start writing a plan**, and do not try to invent the missing coordinates: without a `PASS` it is not guaranteed that <sec:environment_coords> is filled in, and the plan is usable precisely because it stands there with concrete values.
 
-   **(b) Simplified (quick-flow) cycle (there is NO `plan.md`) — the status gate (QF8):** in this flow there was no analyze phase either, so branch (a) is not applicable. Instead, read the `<field:f_status>` field of the `tasks.md` of the cycle (the quick-flow cycle folder is named `cycle-NN_quick-flow_<cycle-name>`; cycles started before the marker keep `cycle-NN-<cycle-name>`), and accept **exactly two values**: `<status:ready_for_implement>` or `<status:done>`. The statuses are **not ordered**, so there is no "at least this" comparison here — check the two accepted values item by item. For anything else (`<status:draft>`, a missing status field, a missing `tasks.md`) **STOP**:
+   **(b) Simplified (quick-flow) cycle (there is NO `plan.md`) — the status gate (QF8):** in this flow there was no analyze phase either, so branch (a) is not applicable. Instead, read the `<field:f_status>` field of the `tasks.md` of the cycle (the quick-flow cycle folder is named `cycle-NN_quick-flow_<cycle-name>`; cycles started before the marker keep `cycle-NN-<cycle-name>`), and accept **exactly three values**: `<status:ready_for_implement>`, `<status:ready_for_validate>` (Phase 3 is closed, the validation is still ahead) or `<status:done>`. The statuses are **not ordered**, so there is no "at least this" comparison here — check the three accepted values item by item. For anything else (`<status:draft>`, a missing status field, a missing `tasks.md`) **STOP**:
 
    <!-- INCLUDE:lang/manual-test-plan.md#quick-flow-kapu-stop -->
 

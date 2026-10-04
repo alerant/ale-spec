@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Szabványosított értesítés a ciklusvég bukásairól (CS6 / L13-D11).
+"""Szabványosított értesítés a ciklusvég bukásairól (CS6).
 
 A keret a MECHANIZMUST rögzíti, a csatornát a projekt választja. A konfiguráció
 a `conventions.md` `## Review and merge` szekciójában él (ANGOL literálok):
@@ -107,11 +107,11 @@ def send_webhook(url, payload, timeout=15):
 
 def main():
     parser = argparse.ArgumentParser(
-        description="Értesítés a ciklusvég bukásairól (CS6/L13-D11).")
+        description="Értesítés a ciklusvég bukásairól (CS6).")
     parser.add_argument("--channel", choices=KNOWN_CHANNELS,
                         help="felülbírálja a conventions.md `Notification channel` mezőjét")
     parser.add_argument("--phase", default="",
-                        help="melyik fázis szól (review / post-merge)")
+                        help="melyik fázis szól (pr-validate / merge)")
     parser.add_argument("--cycle", default="", help="a ciklus mappája")
     parser.add_argument("--status", default="fail", choices=["fail", "pass", "info"])
     parser.add_argument("--title", default="", help="az üzenet címe (alapból generált)")

@@ -33,7 +33,7 @@ You can be called in two modes:
 1. The cycle's `spec.md` — especially the `<sec:components_behavior>` and `<sec:referenced_files>` sections.
 2. The project's codebase and documentation.
 
-> **D2 = A:** the `spec.md`'s `<sec:referenced_files>` section contains exclusively documentation/specification material (README, OpenAPI, schema). **The source files are NOT identified by the spec** — that is your job here, for the plan phase.
+> **Source files:** the `spec.md`'s `<sec:referenced_files>` section contains exclusively documentation/specification material (README, OpenAPI, schema). **The source files are NOT identified by the spec** — that is your job here, for the plan phase.
 
 ### Two tasks
 

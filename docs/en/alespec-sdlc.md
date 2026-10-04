@@ -8,19 +8,17 @@ one explains **where the framework's boundary is**, and what happens beyond it.
 
 ## 1. The most important boundary
 
-**Ale-spec ends at the PR merge.** Everything beyond that belongs to the project's CI/CD.
+**Ale-spec lasts until the cycle closes — and where the cycle closes is decided by whether there is a PR** (the `PR submission` field of the `## Review and merge` section of `conventions.md`). Everything beyond that belongs to the project's CI/CD.
 
-| Stage | Who does it |
-|---|---|
-| Opening a cycle → spec → plan → tasks → implementation → validation → doc-sync → **merge** | **ale-spec** (`00`–`09`) |
-| Dev deploy · dev test · test-management upload · tagging · **release** · production | **the project's CI/CD** |
+| Stage | Without a PR | On the PR branch |
+|---|---|---|
+| Opening a cycle → spec → plan → tasks → implementation → validation → doc-sync | **ale-spec** (`00`–`08`) | **ale-spec** (`00`–`08`) |
+| Cycle end | **ale-spec**: bring in the main branch + version bump → deploy to the test environment + **dev test** (if there is a deploy section) → **merge** (`09`, `as-merge-deploy-test`) | **ale-spec**: open the PR (`09a`) → the PR round: validation into the `pr-validate/` folder → **merge** (`09b`, `as-merge`) |
+| Dev deploy · dev test · test-management upload · tagging · **release** · production | without a PR the deploy and the dev test are part of the cycle; the rest belongs to **the project's CI/CD** | **the project's CI/CD** |
 
-This is a decision, not a gap. The framework works with **cycle concepts**: every piece of
-evidence it produces is bound to one cycle and one round. The dev environment, however, is a
-shared resource, and a deployment takes out a **state of `main`** — not a cycle. A green dev test
-proves that "this state of `main` works"; it says nothing about one cycle in particular. A
-capability the framework cannot honestly bind to its own concepts is better left out than used to
-produce false evidence.
+**Why do the two branches differ?** The framework works with **cycle concepts**: every piece of evidence it produces is bound to one cycle and one round. On the PR branch the dev environment is a shared resource, and a deployment takes out a **state of `main`** — not a cycle: a green dev test proves that "this state of `main` works"; it says nothing about one cycle in particular. A capability the framework cannot honestly bind to its own concepts is better left out than used to produce false evidence.
+
+On the **PR-less branch** the picture is different: one developer works, there is no parallel merge, and the deploy runs **before** the merge, with the code of the cycle branch — so the dev test measures exactly the cycle, its evidence goes into the cycle folder (`test-report/dev-test/`), and a failure stops before the merge. That is why the PR-less branch is meant for **POC, experimental, one-developer** projects; for more serious development the PR branch is recommended.
 
 ## 2. Cycles and versions
 
@@ -54,7 +52,7 @@ The version is semver: `MAJOR.MINOR.PATCH`.
 
 A breaking interface is not a signal if the old version stays next to it (in-app versioning, `3.1`) — there `MINOR` is enough.
 
-The step happens in the **merge branch**, **before** the post-merge test round (`VP2`) — so the
+The step happens in the **merge branch**, after bringing in the main branch and **before** the validation of the PR round (without a PR: before the deploy) — so the
 last gate measures exactly what lands, and an abandoned cycle does not "consume" a version.
 
 Keeping the native version (`pom.xml`, `package.json`, `Chart.yaml`) in sync goes through the
@@ -130,7 +128,7 @@ created.**
 | A compatibility version (in-app) | the retiring cycle |
 | A feature flag | the flag's removal, **with a date** |
 
-**How (L16-D29/L16-D30):** the mandatory `## Temporary structures` section of the spec declares one `TMP-NN` per row (type · what it keeps · removal criterion · deadline — a mandatory date for a flag; if there is none: `no temporary structure`), and `02` adds the row to the `## Removal items` table of the roadmap in the same commit. `01` proposes the unscheduled rows as cycles. The gate (`analyze-gate-check.py --temp-only`, and in every round of `05`) joins the two in both directions; that the spec introduces something without declaring it is caught by `quality-check-spec` and the `analyzer`. Every live version gets a mandatory test.
+**How:** the mandatory `## Temporary structures` section of the spec declares one `TMP-NN` per row (type · what it keeps · removal criterion · deadline — a mandatory date for a flag; if there is none: `no temporary structure`), and `02` adds the row to the `## Removal items` table of the roadmap in the same commit. `01` proposes the unscheduled rows as cycles. The gate (`analyze-gate-check.py --temp-only`, and in every round of `05`) joins the two in both directions; that the spec introduces something without declaring it is caught by `quality-check-spec` and the `analyzer`. Every live version gets a mandatory test.
 
 "We will retire it in some future cycle" is an **intention, not an artifact**. Without this,
 versions and flags accumulate and the application becomes a museum. The spec should also record
@@ -211,7 +209,7 @@ be forgotten.
 
 ## 6. Synchronisation — `/as-synchronize-cycle`
 
-One entry point, two branches.
+One entry point, three branches. If the main branch is **ahead** of the cycle branch, every phase skill stops, prints the fact, and offers this command (the cycle end, `00`/`01`, the helper commands outside a cycle and the CI run are exceptions).
 
 **A) There was a bugfix cycle.** It brings fresh `main` into the cycle branch — rebase if the
 branch is not pushed, **merge** if a PR is open on it —, deletes the suspension marker, and hands
@@ -224,7 +222,9 @@ after its merge, and several of them may have landed meanwhile.
 **B) The bugfix went into the running cycle.** It works from the `bugfix-XX/` bug reports not
 incorporated yet (`Recorded`), determines how far the cycle got, and tells from which phase to
 walk again (from `02` if the behavior changes; from `03a` if only the realization does). The
-incorporating phase writes the status of the bug report as `Incorporated`.
+incorporating phase **reopens its own, already finished document**, incorporates the bug report, and writes its status as `Incorporated`; from there the chain runs through the following phases. A `failed-validation-NN.md` failure description works the same way (see section 7).
+
+**C) The main branch is simply ahead.** Without a marker or a bug report: it brings fresh `main` into the cycle branch (with the rules of branch A), and hands over according to where the cycle stands: after the analysis to `05`, in planning to the next phase, in a quick-flow cycle to the quick-flow.
 
 **What neither branch does:** it never overwrites an approved artifact, and it **does not run the
 phases itself**. The phases are separate skills with their own entry gates; the command
@@ -232,37 +232,30 @@ phases itself**. The phases are separate skills with their own entry gates; the 
 
 ## 7. Where code review and tests live
 
-The framework knows **two verification points**.
+Testing starts on the developer's machine and continues along the two branches of the cycle end.
 
-**`VP1` — the `07-validate` round.** On the cycle branch, before the merge. Four steps, cheapest
-first:
+**The `07-validate` round — the quality gate.** On the cycle branch, before the merge. Four steps, cheapest first:
 
 1. **fast tests** (unit, integration, typecheck);
-2. **static layer** — Sonar **and code review** (the `reviewer` agent on the cycle diff), only if
-   the fast tests are green;
+2. **static layer** — the "Static and security checks" list of `conventions.md` (including Sonar) **and the code review** (the `reviewer` agent on the cycle diff), only if the fast tests are green;
 3. **heavy tests** and regression (E2E);
 4. **DoD, task and report gates.**
 
-The static layer comes before the heavy tests because fixing its findings changes the code — in
-the reverse order, every static finding would cost a discarded E2E run. A failure in any step
-fails the round and starts a self-healing loop.
+At the end of a green full round the **`test-reviewer`** agent compares the tests with `test-conventions.md`, the spec and the plan. The static layer comes before the heavy tests because fixing its findings changes the code — in the reverse order, every static finding would cost a discarded E2E run. The report is `test-report/validate/validation-report.md`, with a `round-NN/` folder per round (holding the review of the round, `code-review.md`, and the test review, `test-review.md`). The loop makes **at most three fix attempts**; if the defect does not go away, or cannot be fixed at all, the validation stops and a `failed-validation-NN.md` failure description is written with the proposed phase.
 
-**`VP2` — the post-merge round.** After bringing in fresh `main`, but still **before** getting
-onto the main branch: tests and Sonar on the state merged with `main`. On failure `main` stays
-untouched. **This is the last gate**, and the cycle closes with it.
+**On the PR branch — the PR round (`09b`, `as-merge`).** After bringing in the main branch and the version bump, **the same validation skill runs** into the `test-report/pr-validate/` folder (in a quick-flow cycle `as-validate-quick-flow`) as on the developer's machine, with the same fix loop — so the code and test review is not a separate step on the PR, but part of the validation. If the local green full round covers the same code, the round can be skipped (`skipped.md`); if it fixes something anyway, the local validation was incomplete. A human is needed only if the defect does not go away after three attempts, or cannot be fixed; after a fix the PR gets a comment, and the host of the cycle a notification (the developer runs `git pull` before continuing). **Whether the PR can be merged is stated by the provider's policy**; recommendation: two required approvals, one from a **Tester** and one from a **Developer** — the framework does not enforce this.
 
-**In PR mode** the review runs twice: the `07` round on the cycle branch (`code-review.md`), and
-once more on the PR in CI (`ci-code-review.md`). Neither overwrites the other.
+**On the PR-less branch — deploy + dev test (`09`, `as-merge-deploy-test`).** There is no pre-merge test round: the local `07` is the quality gate. After bringing in the main branch and the version bump — if there is a deploy section — the skill deploys to the test environment, waits for the health check, and runs the dev test (`test-report/dev-test/`). On a failure the evidence stays, the test environment and the version bump are restored, and `test-report/dev-test/failed-validation-NN.md` is written; the `main` stays untouched.
 
 **Outside a cycle**, `/as-run-tests` runs tests from the project-level run table. Its result is
 **never cycle evidence** — the gates reject it mechanically.
 
 ## 8. What lies beyond the framework
 
-After the merge, the project's CI/CD takes over. Ale-spec provides **no script and no skill**
+On the PR branch, after the merge the project's CI/CD takes over (without a PR the deploy and the dev test are still part of the cycle, and the rest is outside the framework). Ale-spec provides **no script and no skill**
 for any of this:
 
-- **dev deploy and dev test** in an integrated environment;
+- **dev deploy and dev test** in an integrated environment (on the PR branch);
 - **test-management integration** (e.g. TestDino) — see the
   [Centralized SDD](centralized-ci.md) page;
 - **tagging and release.** A release does not happen after every cycle, but when a release worth

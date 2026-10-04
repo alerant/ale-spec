@@ -21,7 +21,7 @@ This is **not a phase:** it is not part of the `00–09` chain, it does **not to
 
 **Why it is needed:** so far every machine run of the framework was bound to **one cycle and one round** (`run-tests.py` asked for a `plan.md` and a `--round-dir`). The request "run all the e2e tests" was thus pushed **outside** the framework: by hand, without evidence. This command brings it inside the framework — **but not into the evidence logic**.
 
-> 🔴 **The most important rule you have to state (D8):** the result produced here is **NEVER cycle evidence**. A run under `test-runs/` has no `DoD-NN`/`TS-NN` join, no round number, so neither the TR7 freshness nor the RUN1 round coverage is interpretable for it. `dod-check.py` and `report-gate-check.py` **reject** a path under `test-runs/` with `exit 2` — do not try to work around this.
+> 🔴 **The most important rule you have to state:** the result produced here is **NEVER cycle evidence**. A run under `test-runs/` has no `DoD-NN`/`TS-NN` join, no round number, so neither the TR7 freshness nor the RUN1 round coverage is interpretable for it. `dod-check.py` and `report-gate-check.py` **reject** a path under `test-runs/` with `exit 2` — do not try to work around this.
 
 ---
 
@@ -31,11 +31,11 @@ This is **not a phase:** it is not part of the `00–09` chain, it does **not to
 |---|---|
 | The prerequisite (KT1) | The `## <sec:cv_test_execution>` section of `conventions.md` filled in. Without it **STOP** — this is a gap of `00-init-project`, not yours. |
 | The entry (KT4) | `/as-run-tests` (ask), `/as-run-tests <category>`, `/as-run-tests <category> <local\|remote>`. |
-| Not a phase (D10) | It does not change a status, does not write a cycle artifact, runs without a subagent, does not touch the `00`–`09` chain. |
+| Not a phase | It does not change a status, does not write a cycle artifact, runs without a subagent, does not touch the `00`–`09` chain. |
 | The output (KT5) | `test-runs/<category>/<UTC-timestamp>/<env>/` + `test-runs/latest.json`. You write **nowhere** else. |
-| The firewall (D8) | The result is not cycle evidence; the gates of `07` reject it. **You state this in the closing message.** |
+| The firewall | The result is not cycle evidence; the gates of `07` reject it. **You state this in the closing message.** |
 | The inventory join (KT5) | The `<TL-NNN>` path segment joins the result to the test inventory — traceable per item. |
-| Cleanup (D12) | `test-runs/` **never cleans up by itself**; you print its size, and you offer thinning only on an explicit request. |
+| Cleanup | `test-runs/` **never cleans up by itself**; you print its size, and you offer thinning only on an explicit request. |
 
 ---
 
@@ -63,7 +63,7 @@ This is **not a phase:** it is not part of the `00–09` chain, it does **not to
 
 2. **A `remote` target: the probe runs FIRST (EV4).** The `Prerequisite` cell of the row contains the reachability probe. `run-tests.py` runs it on its own, but if the probe fails, the category becomes `FAIL` — in that case **do not blindly re-run it**: in the closing message state that the target is not reachable, and that the test result is therefore not interpretable.
 
-3. **The timestamp and the folder (KT5, D11).** Produce a **UTC** timestamp in the `YYYY-MM-DDTHH-MMZ` form (sortable, without a colon — a valid folder name on Windows too), and from that the round folder:
+3. **The timestamp and the folder (KT5).** Produce a **UTC** timestamp in the `YYYY-MM-DDTHH-MMZ` form (sortable, without a colon — a valid folder name on Windows too), and from that the round folder:
 
    ```
    test-runs/<category>/<YYYY-MM-DDTHH-MMZ>/<env>/
@@ -89,7 +89,7 @@ This is **not a phase:** it is not part of the `00–09` chain, it does **not to
 
 6. **The inventory join (KT5).** If the `docs-generated/test-description.md` test inventory exists in the project, place the result of the run **per item** as well: inside the round folder, into a `<TL-NNN>/` subfolder the report artifact belonging to that item. **This is the second benefit of the inventory**: the result of a central run is traceable per item. If a run test **cannot be mapped** to a `TL-NNN`, it goes under `unmapped/<test-name>/`, and you flag it in the closing message — this signals a gap of the `LD5` gate, so it is a task for the next `08-doc-sync`. **Do NOT touch the inventory itself** (its owner is `08`, LD1).
 
-7. **Updating `test-runs/latest.json`.** The path and the summary of the **last** run per category. The file stands in the root of `test-runs/`, and it is a **file, not a symlink** (D11 — a symlink requires a separate right on Windows):
+7. **Updating `test-runs/latest.json`.** The path and the summary of the **last** run per category. The file stands in the root of `test-runs/`, and it is a **file, not a symlink** (a symlink requires a separate right on Windows):
 
    ```json
    <!-- INCLUDE:lang/run-tests.md#latest-json-vaz -->
@@ -99,7 +99,7 @@ This is **not a phase:** it is not part of the `00–09` chain, it does **not to
 
 ---
 
-## Retention and cleanup (D12)
+## Retention and cleanup
 
 - `test-runs/` **never cleans up by itself.** The cleanup safety rule of the framework applies here too: **only an element created by the current run** may be deleted.
 - In the closing message **print the total size of the `test-runs/` folder** (e.g. `du -sh test-runs/`).
@@ -108,7 +108,7 @@ This is **not a phase:** it is not part of the `00–09` chain, it does **not to
 
 ---
 
-## The evidence firewall (D8) — stated
+## The evidence firewall — stated
 
 <!-- INCLUDE:lang/run-tests.md#tuzfal-figyelmeztetes -->
 
@@ -137,9 +137,9 @@ The PE1 part of the common block (the phase boundary + the command of the next p
 
 ## What NOT to do
 
-- **Do not write into the `test-report/` folder of the cycle** and do not copy anything there from `test-runs/` (D8).
+- **Do not write into the `test-report/` folder of the cycle** and do not copy anything there from `test-runs/`.
 - **Do not touch the status chain of the cycle** (`spec.md` / `plan.md` / `tasks.md`) or the artifacts of `06`/`07`/`08`/`09`.
 - **Do not write the `docs-generated/test-description.md` test inventory** — its owner is `08-doc-sync` (LD1). A test that cannot be matched to a `TL-NNN` you only **flag**.
 - **Do not edit `conventions.md`** without the explicit confirmation of the user, and even then **only** the `## <sec:cv_test_execution>` section.
 - **Do not guess a command.** If the table gives no command for a category, that is a gap of `conventions.md` — a question, not improvisation.
-- **Do not delete an earlier run** without asking (D12).
+- **Do not delete an earlier run** without asking.

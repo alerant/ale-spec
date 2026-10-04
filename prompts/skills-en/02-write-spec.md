@@ -14,10 +14,14 @@ subagents:
   - "agents/researcher.md"
 scripts:
   - "scripts/analyze-gate-check.py"
+  - "scripts/write-scope-check.py"
 shared:
   - "shared/input-from-prev.md"
   - "shared/artifact-voice.md"
   - "shared/phase-commit.md"
+  - "shared/write-boundary.md"
+  - "shared/reopen-on-input.md"
+  - "shared/validation-failure-input.md"
   - "shared/quality-check-spec.md"
   - "shared/fix-mode-spec.md"
 ---
@@ -61,6 +65,8 @@ This is **phase 2 (0–9)** of the process: 0-init · 1-cycles · **2-spec ←**
 
    The spec, plan, tasks files and the schema artifacts all go onto this branch.
 
+<!-- INCLUDE:shared/reopen-on-input.md -->
+
 ---
 
 ## What you have to do
@@ -70,6 +76,10 @@ This is **phase 2 (0–9)** of the process: 0-init · 1-cycles · **2-spec ←**
 **If `spec.md` does not exist yet:** create it in the `specs/cycle-NN-<cycle-name>/` folder according to the structure below.
 
 **Do not produce a plan, a task list or an implementation.** The goal of the spec is to record the requirements, the scope and the behavior — not to design the realization.
+
+<!-- INCLUDE:shared/write-boundary.md#wb-rule -->
+
+<!-- INCLUDE:shared/write-boundary.md#wb-request -->
 
 ### Spec vs plan — what belongs where (examples)
 
@@ -209,7 +219,7 @@ _**What does NOT go here** (all of it belongs into `plan.md`, to be filtered out
 - _a port, host, base URL, a concrete `localhost:NNNN` — only a symbolic reference (`{PUBLIC_BASE_URL}`);_
 - _a build, deploy or installation command and step sequence (image build, registry push, deployment swap, `oc`/`mvn`/`npm`) — **this is not a test but a runbook**;_
 - _the name of the test tool and framework, a test file path (recorded by `conventions.md`, referenced by `plan.md`);_
-- _the level of mocking and the containerization decision ("a real stack vs. partial mocking", which service runs in a container) — this is the mandatory first question (`Q01`) of phase `03`, not the business of the spec;_
+- _the level of mocking and the containerization decision ("a real stack vs. partial mocking", which service runs in a container) — this is the mandatory first question of the `03b` test plan phase, not the business of the spec;_
 - _a test-environment credential and an `.env` value._
 
 _Naming the **test levels** (unit / integration / E2E) is fine if it marks the level of the behavior — but the **infrastructure** of the levels belongs to the plan._
@@ -222,7 +232,7 @@ _What can go wrong? What assumptions is the spec based on? Accepted POC limitati
 
 ## <sec:spec_temp_structures>
 
-_Every **temporary structure** the cycle introduces (L16-D8/L16-D9/L16-D29): a **compatibility version** — the old service stays next to a breaking interface change (e.g. `/v1/orders` next to `/v2`) — or a **feature flag** — a feature that cannot go live yet ships switched off (e.g. because the cycle also carries a bugfix that can already go out). One `TMP-NN` per row (consecutive, from `TMP-01`), **with a removal criterion** — without it the temporary layer petrifies into a permanent one. If the cycle introduces none, the single line of the section is: `<status:tmp_none>`._
+_Every **temporary structure** the cycle introduces: a **compatibility version** — the old service stays next to a breaking interface change (e.g. `/v1/orders` next to `/v2`) — or a **feature flag** — a feature that cannot go live yet ships switched off (e.g. because the cycle also carries a bugfix that can already go out). One `TMP-NN` per row (consecutive, from `TMP-01`), **with a removal criterion** — without it the temporary layer petrifies into a permanent one. If the cycle introduces none, the single line of the section is: `<status:tmp_none>`._
 
 | TMP | Type | What it keeps / what is behind it | Removal criterion | Deadline |
 |---|---|---|---|---|
@@ -230,7 +240,7 @@ _Every **temporary structure** the cycle introduces (L16-D8/L16-D9/L16-D29): a *
 
 _**The removal item goes into the roadmap** — when closing the spec, **in the same phase-closing commit** (PE1) you add the row to the `## <sec:roadmap_removal_items>` table of `specs/roadmap.md` (`TMP-NN` · the creating `cycle-NN` · what · criterion · deadline · an empty removing cycle); if the table does not exist yet, you create it following the roadmap template. **You reserve no cycle number** (BQ2): the removing-cycle cell stays empty, `01` fills it in. This is the only exception to the ownership of the roadmap — the phase writes the trace of its own decision, not the plan of the roadmap (the pattern of GC1)._
 
-_**Every live version has its own DoD item** (L16-D8): for a compatibility version a separate `DoD-NN` is needed for the old **and** the new contract — the working of the old caller's path is not "self-evident", and `03b` plans a test for both._
+_**Every live version has its own DoD item**: for a compatibility version a separate `DoD-NN` is needed for the old **and** the new contract — the working of the old caller's path is not "self-evident", and `03b` plans a test for both._
 
 ## <sec:definition_of_done>
 
@@ -244,7 +254,7 @@ _Verifiable, checkable conditions. Every item should be concrete and unambiguous
 
 > **The evidence field (DI2) — strongly recommended.** For every DoD item, name **what proves** that it is fulfilled: a **test name** (from the test specification of `plan.md`), a **`cmd:` command**, or — if it really can only be checked by hand — `manual: <what>`. `07-validate` evaluates these with `dod-check.py` by a **machine join** with the run results of the round: for an item that has evidence, no LLM judgement is needed, and a ✓ given from memory cannot happen. An item without evidence is not an error, but 07 marks it with a `?` and asks for a manual judgement — if there are many of these, that signals a weakness in the verifiability of the spec. *(The evidence here is a **behavior-level name**, not a test file path or a run command fragment — the spec/plan boundary stays valid; the `cmd:` form is only justified if there is no test case for it.)*
 
-> **The `DoD-NN` identifier is mandatory and stable (DI1).** Every DoD item gets its own, consecutive identifier (`DoD-01`, `DoD-02`, …), and this identifier **never changes** during the cycle — `07-validate` logs the failed DoD items into the `# <sec:validation_history>` under this name, and counts the 3-attempt stop under this name. If an item is inserted later, it gets the next free number (do not renumber the list); if an item is deleted, its number cannot be reused. With a paraphrased DoD item or one without an identifier, the stopping mechanism of the loop breaks silently.
+> **The `DoD-NN` identifier is mandatory and stable (DI1).** Every DoD item gets its own, consecutive identifier (`DoD-01`, `DoD-02`, …), and this identifier **never changes** during the cycle — `07-validate` logs the failed DoD items into the failure counter and into the table of the round under this name, and counts the 3-attempt stop under this name. If an item is inserted later, it gets the next free number (do not renumber the list); if an item is deleted, its number cannot be reused. With a paraphrased DoD item or one without an identifier, the stopping mechanism of the loop breaks silently.
 
 ---
 
@@ -268,6 +278,8 @@ _Verifiable, checkable conditions. Every item should be concrete and unambiguous
 <!-- INCLUDE:shared/input-from-prev.md -->
 
 <!-- INCLUDE:shared/bugfix-input.md -->
+
+<!-- INCLUDE:shared/validation-failure-input.md -->
 
 ---
 
@@ -339,13 +351,13 @@ Always append a new question to the end of the list, with the next sequential `Q
 3. If the answer opens a new question: add it immediately to the end of the `spec-questions.md` list with the next `Qnn` number, before you continue.
 4. Iterate until every question has an `[x]` status.
 5. If every question is closed, run the quality check. If it passed, **put the question to the user**: <!-- INCLUDE:lang/02-write-spec.md#statusz-megerosites --> — Do not switch the status before the confirmation. **At the end of the answer, place the direct, clickable link of `spec.md`.**
-6. If the user confirms explicitly (e.g. "yes", "done", "go ahead"), set the status of `spec.md` to `<status:ready_for_plan>`, **and commit immediately** — see the *Phase-closing commit* section below (`<PHASE-TAG>` = `02-spec`). Confirmation → writing the status → commit: this is a single sequence of steps.
+6. If the user confirms explicitly (e.g. "yes", "done", "go ahead"), set the status of `spec.md` to `<status:ready_for_plan>`, **and commit immediately** — see the *Phase-closing commit* section below (`<PHASE-TAG>` = `02-spec`). Confirmation → writing the status → commit: this is a single sequence of steps; the *write boundary check* (below, WB3) runs after the confirmation, before the status write.
 
 Every iteration can be started with a new context: the current state of `spec.md` and `spec-questions.md` + this prompt is enough. At a restart, read `spec-questions.md`, and continue from the first question with a `[ ]` status.
 
 ---
 
-## Version step — the signals of `MAJOR` (L16-D23)
+## Version step — the signals of `MAJOR`
 
 <!-- INCLUDE:shared/version-major.md -->
 
@@ -360,7 +372,7 @@ If any of the following holds, **STOP — stop and do not move on**:
 - **The confirmation of the user is missing** — the status can only be set to `<status:ready_for_plan>` after an explicit confirmation. Do not switch it without asking.
 - **The spec contains an element with plan content** (e.g. a technology choice, an implementation detail, a concrete file plan) — delete it, it does not belong into the spec.
 - **The status is `<status:ready_for_plan>` but the phase-closing commit is missing** (a VCS project, `git log -1 --oneline` does not show the `cycle-NN: 02-spec` commit) — commit first according to the *Phase-closing commit*, and only close the phase afterwards.
-- **The status is already `<status:ready_for_plan>`** (and the commit is there) — stop. Do not start a plan or a task list. Tell the user the next step and the starting command of the phase, for example:
+- **The status is already `<status:ready_for_plan>`** (and the commit is there), **and there is no open input** — stop. (With an open input you reopen it per the section *If your document is already done: reopening on an open input*.) Do not start a plan or a task list. Tell the user the next step and the starting command of the phase, for example:
 <!-- INCLUDE:lang/02-write-spec.md#zaro-uzenet -->
 > **At the end of the answer, place the direct, clickable link of `spec.md`.**
 
@@ -377,7 +389,9 @@ If any of the following holds, **STOP — stop and do not move on**:
 
 After switching to `<status:ready_for_plan>`, a git commit (`cycle-NN: 02-spec`) is **mandatory** — for the procedure see the *Phase-closing commit* section. Do not switch the status without a confirmation.
 
-**If the spec declares a `TMP-NN` row (L16-D29), the closing commit carries the roadmap too:** because of the row(s) added to the `## <sec:roadmap_removal_items>` table of `specs/roadmap.md`, `git add specs/roadmap.md` is needed next to the `git add` of step 3 below — the removal item goes into the roadmap at the moment of creation, in the same commit, and the `--temp-only` gate (`TMP4`) measures this.
+**If the spec declares a `TMP-NN` row, the closing commit carries the roadmap too:** because of the row(s) added to the `## <sec:roadmap_removal_items>` table of `specs/roadmap.md`, `git add specs/roadmap.md` is needed next to the `git add` of step 3 below — the removal item goes into the roadmap at the moment of creation, in the same commit, and the `--temp-only` gate (`TMP4`) measures this.
+
+<!-- INCLUDE:shared/write-boundary.md#wb-check -->
 
 <!-- INCLUDE:shared/phase-commit.md -->
 

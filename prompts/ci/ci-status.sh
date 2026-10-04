@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# ci-status.sh — a központosított SDD gépi PIPÁJA (L15-D5 · L15-D6 · L15-D21).
+# ci-status.sh — a központosított SDD gépi PIPÁJA.
 #
 #   .ci/ci-status.sh <success|failure|pending> [--url <run-url>] [--sha <sha>]
 #                    [--description <szöveg>] [--only-if-missing]
@@ -13,14 +13,14 @@
 # `pending` · `none`) — a `ci-run-review-merge.sh` idempotencia-ága (CE9) ebből
 # dönti el, hogy a kör erre a commitra már lefutott-e.
 #
-# EGY közös pipa, mindkét szolgáltatón AZONOS névvel (L15-D7):
+# EGY közös pipa, mindkét szolgáltatón AZONOS névvel:
 #
 #     alespec/review-and-test-runner
 #
 # A branch policy ezt a NEVET követeli meg, nem egy workflow lefutását — a külső
-# rendszer mondja ki a verdiktet, nem a build lefutásának ténye (L13-D13).
+# rendszer mondja ki a verdiktet, nem a build lefutásának ténye.
 #
-# 🔴 MIÉRT ÖNÁLLÓ SCRIPT (L15-D21) — nem az újrahasznosítás, hanem a TÚLÉLÉS.
+# 🔴 MIÉRT ÖNÁLLÓ SCRIPT — nem az újrahasznosítás, hanem a TÚLÉLÉS.
 # A pipeline `always()` ága AKKOR IS ki kell hogy tegye a piros pipát, ha a fő
 # script elszállt (timeout, OOM, runner-vesztés). Ha a kiírás abban a scriptben
 # élne, ami épp meghalt, nincs mivel kitenni, és a PR örökre, NÉMÁN vár.
@@ -41,7 +41,7 @@
 # környezetéből (`TF_BUILD` → azure, `GITHUB_ACTIONS` → github), végül ha van
 # `gh` és `GH_TOKEN`/`GITHUB_TOKEN`, github.
 #
-# ⚠ AZURE DEVOPS: UNDER DEVELOPMENT (L15-D11). A PR Status API hívása megvan és a
+# ⚠ AZURE DEVOPS: UNDER DEVELOPMENT. A PR Status API hívása megvan és a
 # szerződést tartja (`genre: alespec` · `name: review-and-test-runner`, a PR
 # `{id}`-jával — `AS_PR_ID`), de valódi Azure szervezet ellen MÉG NEM FUTOTT.
 #
@@ -56,6 +56,34 @@ AZ_GENRE="alespec"
 AZ_NAME="review-and-test-runner"
 
 log()  { printf '%s\n' "$*"; }
+# ── a projekt nyelvén írt leírás: a platform scripts-mappa felderítése ────────
+CI_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+PROJECT_ROOT="${AS_PROJECT_ROOT:-$(cd "${CI_DIR}/.." && pwd)}"
+PYTHON_BIN="${AS_PYTHON:-python3}"
+SCRIPT_DIR=""
+if [ -n "${AS_SCRIPTS_DIR:-}" ]; then
+  SCRIPT_DIR="${AS_SCRIPTS_DIR}"
+else
+  for _d in .claude/scripts .cursor/scripts .agents/scripts .codex/scripts .github/scripts; do
+    if [ -f "${PROJECT_ROOT}/${_d}/lang_keys.py" ]; then SCRIPT_DIR="${PROJECT_ROOT}/${_d}"; break; fi
+  done
+fi
+# A projekt nyelvén írt szöveg a `lang-keys.json`-ból (a commit-üzenetek és a pipa leírása
+# egy angol projekt repójába nem mehet magyarul). Hiányzó scripts-mappa vagy kulcs →
+# a második argumentum (az alapértelmezett szöveg).
+ui_text() {
+  local key="$1" dflt="$2"; shift 2
+  local out=""
+  if [ -n "${SCRIPT_DIR:-}" ] && [ -f "${SCRIPT_DIR}/lang_keys.py" ]; then
+    out="$("${PYTHON_BIN:-python3}" -c 'import sys
+sys.path.insert(0, sys.argv[1])
+import lang_keys as l
+d = dict(a.split("=", 1) for a in sys.argv[3:])
+print(l.ui(sys.argv[2]).format(**d))' "$SCRIPT_DIR" "$key" "$@" 2>/dev/null)" || out=""
+  fi
+  printf '%s' "${out:-$dflt}"
+}
+
 warn() { printf '%s\n' "$*" >&2; }
 
 usage() {
@@ -112,7 +140,7 @@ gh_ready() {
   fi
   if [ -z "${GH_TOKEN:-${GITHUB_TOKEN:-}}" ]; then
     warn 'HIBA: a GH_TOKEN (vagy GITHUB_TOKEN) nincs beállítva — a pipa nem írható ki.'
-    warn '      A pipeline `statuses: write` joggal adja át (L15-D6).'
+    warn '      A pipeline `statuses: write` joggal adja át.'
     return 2
   fi
   export GH_TOKEN="${GH_TOKEN:-${GITHUB_TOKEN:-}}"
@@ -147,7 +175,7 @@ gh_post() {
 az_ready() {
   if [ -z "${SYSTEM_ACCESSTOKEN:-}" ]; then
     warn 'HIBA: a SYSTEM_ACCESSTOKEN nincs beállítva — a pipeline adja át:'
-    warn '      env: SYSTEM_ACCESSTOKEN: $(System.AccessToken)   (L15-D8)'
+    warn '      env: SYSTEM_ACCESSTOKEN: $(System.AccessToken)'
     return 2
   fi
   if [ -z "${AS_PR_ID:-}" ]; then
@@ -166,7 +194,7 @@ az_ready() {
     warn 'HIBA: a `curl` nem található a futtatón.'
     return 2
   fi
-  warn '⚠ Azure DevOps PR Status: UNDER DEVELOPMENT (L15-D11) — valódi szervezet ellen még nem futott.'
+  warn '⚠ Azure DevOps PR Status: UNDER DEVELOPMENT — valódi szervezet ellen még nem futott.'
 }
 
 az_base() {
@@ -271,9 +299,9 @@ main() {
   [ -n "$url" ] || url="$(default_run_url)"
   if [ -z "$desc" ]; then
     case "$state" in
-      success) desc="review zöld, merge utáni tesztek zöldek" ;;
-      failure) desc="a kör bukott — a bizonyíték a ciklus test-report/ mappájában" ;;
-      pending) desc="a kör fut" ;;
+      success) desc="$(ui_text ci_status_success 'a PR körének validálása zöld')" ;;
+      failure) desc="$(ui_text ci_status_failure 'a kör bukott — a bizonyíték a ciklus test-report/ mappájában')" ;;
+      pending) desc="$(ui_text ci_status_pending 'a kör fut')" ;;
     esac
   fi
 

@@ -56,8 +56,8 @@ flowchart TD
         P07["07 — Validation and code review"]:::dev
         P07_Run{"Running the tests & SonarQube<br/>(test-runner subagent)"}:::decision
         P07_Review{"Green tests → code review<br/>(reviewer subagent, RV1)"}:::decision
-        DocReport["specs/cycle-NN-*/test-report/<br/>validation-report.md + code-review.md<br/>+ validate/round-NN/ (reports, sonar)"]:::doc
-        P07_Check{"Successful? (PASS)<br/>green tests + clean review"}:::decision
+        DocReport["specs/cycle-NN-*/test-report/validate/<br/>validation-report.md<br/>+ round-NN/ (code-review.md, test-review.md, reports, sonar)"]:::doc
+        P07_Check{"Successful? (PASS)<br/>green tests + clean review<br/>+ clean test review (test-reviewer)"}:::decision
 
         P08["08 — Doc-sync"]:::dev
         P08_Plan["doc-sync-planner subagent<br/>→ doc-sync-plan.md (per-file plan<br/>+ finished replacement-text patch)"]:::doc
@@ -129,15 +129,16 @@ flowchart TD
     DocReport --> P07_Check
 
     %% The validate self-healing loop (07) — tests AND review in one loop
-    P07_Check -- "FAIL: test / Sonar / DoD" --> P07_Fixer["implement-fixer subagent<br/>(06 fix mode, [validate-loop])<br/>## Validation fixes"]:::dev
-    P07_Check -- "FAIL: Must Fix finding (MF-NN)" --> P07_RFixer["review-fixer subagent<br/>(06 fix mode, [validate-loop])<br/>## Review fixes"]:::dev
+    P07_Check -- "FAIL: test / Sonar / DoD" --> P07_Fixer["implement-fixer subagent<br/>(06 fix mode, [validate-loop])<br/>work list: round-NN/validate-task.md"]:::dev
+    P07_Check -- "FAIL: Must Fix finding (MF-NN)" --> P07_RFixer["review-fixer subagent<br/>(06 fix mode, [validate-loop])<br/>work list: round-NN/validate-task.md"]:::dev
     P07_Fixer -- "fix done → light round,<br/>then a full confirming round" --> P07
     P07_RFixer -- "fix done → light round,<br/>then a full confirming round + re-review" --> P07
     P07_Fixer -. "escalation signal (VD5)" .-> P07_Esc
     P07_RFixer -. "escalation signal (VD5)" .-> P07_Esc
-    P07_Check -- "3 attempts / 5 total / 5 FAIL runs<br/>stuck code bug" --> P07_Stop["Loop stops → STOP + human<br/>(the [validate-loop] marker + fix sections stay)"]:::doc
-    P07_Check -- "design defect (VD5):<br/>it would only be green by changing a test/DoD/finding" --> P07_Esc["Escalation: status rollback<br/>to 03/02 → design phase"]:::doc
-    P07_Esc --> P03a
+    P07_Check -- "not green after three fix attempts /<br/>a case that cannot be fixed" --> P07_Stop["Loop stops → STOP + failed-validation-NN.md<br/>(with the proposed phase and the command to continue)"]:::doc
+    P07_Check -- "design defect (VD5):<br/>it would only be green by changing a test/DoD/finding" --> P07_Esc["Failure description for 03/02<br/>(failed-validation-NN.md, changes no status)"]:::doc
+    P07_Esc -. "the receiving phase reopens its own document" .-> P03a
+    P07_Stop -. "the proposed phase reopens" .-> P03a
 
     %% Validation Pass
     P07_Check -- "PASS (Yes)" --> DocStatusKesz["status of spec.md, plan.md, tasks.md: Done"]:::doc
@@ -154,9 +155,11 @@ flowchart TD
     %% Merge (09) — no loop, no subagent; the review has already run in 07
     P09 --> P09_DocCheck
     P09_DocCheck -. "Yes → doc-sync again before the merge (DS23.2)" .-> P08
-    P09_DocCheck -- "No → according to `## Review and merge` in conventions.md" --> Merge["09 — Review and merge (no PR)<br/>bring in main → VP2 (tests + Sonar) → merge (RD8)"]
-    P09_DocCheck -- "PR submission: yes" --> MergePR["09a create-pr → 09b review → 09c merge<br/>VP2 is the gate BEFORE the push"]
+    P09_DocCheck -- "No → according to `## Review and merge` in conventions.md" --> Merge["09 — Merge and deploy test (no PR)<br/>bring in main + bump → deploy + dev-test (if there is a deploy section)<br/>→ merge (RD8) — no pre-merge test round"]
+    P09_DocCheck -- "PR submission: yes" --> MergePR["09a create-pr → 09b merge<br/>bring in main + bump → as-validate into pr-validate/<br/>→ the provider decides on mergeability → merge"]
+    Merge -. "dev-test fails → failed-validation-NN.md (dev-test/)" .-> P07_Esc
+    MergePR -. "stops / waits for a human → failed-validation-NN.md (pr-validate/)" .-> P07_Esc
     Merge --> End([Cycle finished])
     MergePR --> End
-    End -. "after the merge" .-> DevTest["Dev deploy + dev-test<br/>project CI/CD — outside the framework"]:::out
+    End -. "after the merge (PR branch only)" .-> DevTest["Dev deploy + dev-test<br/>project CI/CD — outside the framework"]:::out
 ```

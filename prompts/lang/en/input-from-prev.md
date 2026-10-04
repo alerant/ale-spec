@@ -14,3 +14,9 @@
 - [ ] I01 — [the handed-over information] _(source: 02-write-spec)_
 - [x] I02 — [the handed-over information] _(source: 01-add-cycles)_ → incorporated: plan.md "Planned changes"
 - [x] I03 — [the handed-over information] _(source: 02-write-spec)_ → dropped: outside the cycle scope (out of scope)
+<!-- ANCHOR:IP5-kesobbi-ciklus-formatum -->
+# Cycle NN: <title> — items meant for later cycles
+
+- [ ] L01 — [the item] — **cycle:** <cycle-MM-name | a new cycle> — **why:** <one sentence> _(source: 03a-write-code-plan)_
+- [x] L02 — [the item] — **cycle:** a new cycle — **why:** <one sentence> _(source: 02-write-spec)_ → incorporated: roadmap, the entry of `cycle-KK-<name>` (`cycle-KK: 01-cycles`)
+- [x] L03 — [the item] — **cycle:** cycle-MM-name — **why:** <one sentence> _(source: 04-write-tasks)_ → rejected: <why>
