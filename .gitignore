@@ -8,3 +8,6 @@ __pycache__/
 # Claude Code beállítások
 .claude/settings.json
 .claude/settings.local.json
+
+# Ideiglenes jegyzetek
+/tmp/
