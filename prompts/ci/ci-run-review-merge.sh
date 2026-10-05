@@ -42,6 +42,9 @@
 #            dokumentáció kapuja (`ds22-gate-check.py`)
 #   CE6      bizonyíték: commit + push a forrás-ágra `[skip ci]`-vel  2. (lezárás)
 #   CE7      zöld PIPA a friss head SHA-ra (`.ci/ci-status.sh`)     3.
+#   CE7/b    a roadmap lezárása (`✅`) + `cycle-status.md`: commit    3.
+#            és push a forrás-ágra `[skip ci]`-vel, a zöld pipa az
+#            ÚJ head SHA-ra is kikerül (a lezárás a PR része)
 #   CE8      beolvaszthatóság + merge — a SZOLGÁLTATÓ mondja meg     3. + 4.
 #   CE-FAIL  bármely megállás: a léptetés visszaállítása →          4. (bukás)
 #            bizonyíték commit + push → piros pipa → PR-komment a
@@ -513,7 +516,8 @@ ce2_install() {
   else
     for f in run-tests.py sonar-gate.py static-checks.py report-gate-check.py \
              validate-gate-check.py write-scope-check.py failed-validation.py pr-round.py \
-             ds22-gate-check.py version-bump.py notify.py cycle-status.py lang_keys.py; do
+             ds22-gate-check.py version-bump.py notify.py cycle-status.py lang_keys.py \
+             secrets_env.py secrets-check.py sonar_common.py roadmap-close.py; do
       [ -f "${SCRIPT_DIR}/${f}" ] || { warn "HIBA: hiányzó script: ${SCRIPT_DIR}/${f}"; missing=1; }
     done
   fi
@@ -536,6 +540,36 @@ resolve_cycle() {
     log "  · megadva: ${CYCLE}"
   fi
   [ -d "$CYCLE" ] || { warn "HIBA: nincs ilyen ciklusmappa: ${CYCLE}"; exit 2; }
+}
+
+# ── a `secrets/` mappa betöltése (a `secrets_env.py` szabályaival) ───────────
+# Szövegként olvassa a `NÉV=érték` sorokat (nem `source`), az env var nyer, csak
+# a nevet írja ki, hiányzó mappa nem hiba.
+load_secrets() {
+  local f line name value loaded=""
+  [ -d secrets ] || return 0
+  for f in secrets/*; do
+    [ -f "$f" ] || continue
+    [ "$(basename "$f")" = "README.md" ] && continue
+    while IFS= read -r line || [ -n "$line" ]; do
+      line="${line#"${line%%[![:space:]]*}"}"
+      case "$line" in ''|'#'*) continue ;; esac
+      line="${line#export }"
+      [[ "$line" == *=* ]] || continue
+      name="${line%%=*}"; value="${line#*=}"
+      name="${name//[[:space:]]/}"
+      [[ "$name" =~ ^[A-Za-z_][A-Za-z0-9_]*$ ]] || continue
+      value="${value#"${value%%[![:space:]]*}"}"; value="${value%"${value##*[![:space:]]}"}"
+      if [[ ${#value} -ge 2 && ( ( "${value:0:1}" == '"' && "${value: -1}" == '"' ) || ( "${value:0:1}" == "'" && "${value: -1}" == "'" ) ) ]]; then
+        value="${value:1:${#value}-2}"
+      fi
+      [ -n "${!name+x}" ] && continue
+      export "$name=$value"
+      loaded="${loaded:+$loaded, }$name"
+    done < "$f"
+  done
+  [ -n "$loaded" ] && log "  · secrets/: ${loaded}"
+  return 0
 }
 
 require_env() {
@@ -637,7 +671,31 @@ ce_pre() {
     log '    ellenőrzések listájába tartozik (a scanner a pipeline képéből is hívható onnan)'
   fi
   if has_section "$(lang_sec cv_sonar)"; then
-    require_env SONAR_TOKEN 'a sonar-gate.py a Quality Gate-et az API-ból kérdezi' || bad=1
+    local sonar_mode
+    if ! sonar_mode="$("$PYTHON_BIN" "${SCRIPT_DIR}/sonar_common.py" mode "$CONVENTIONS" 2>&1)"; then
+      warn "  ✗ ${sonar_mode#HIBA: }"; bad=1
+    else
+      case "$sonar_mode" in
+        none) log '  · Sonar mode: none — a Sonar-réteg kimarad' ;;
+        local)
+          if [ "$LOCAL" -eq 1 ]; then
+            # Helyi, auth nélküli Sonar: token nem kell, de az elérés igen — a drága
+            # ágens-futás ELŐTT derüljön ki, ha a szerver nem megy vagy tokent kér.
+            local smsg
+            if smsg="$("$PYTHON_BIN" "${SCRIPT_DIR}/sonar_common.py" reachable "$CONVENTIONS" 2>&1)"; then
+              log "  ✓ Sonar (local): ${smsg}"
+            else
+              warn "  ✗ Sonar (local): ${smsg#HIBA: }"
+              warn '    Teendő: indítsd a helyi Sonart a conventions.md Sonar-szekciója szerint (auth nélkül),'
+              warn '    vagy add meg a SONAR_TOKEN-t (secrets/ mappa vagy env var).'
+              bad=1
+            fi
+          else
+            require_env SONAR_TOKEN 'CI-ben a Sonar-lekérdezéshez token kell (Sonar mode: local csak --local alatt token nélküli)' || bad=1
+          fi ;;
+        central) require_env SONAR_TOKEN 'Sonar mode: central — a sonar-gate.py a Quality Gate-et az API-ból kérdezi' || bad=1 ;;
+      esac
+    fi
   fi
 
   # Értesítés: ha épp ennek a titka hiányzik, nincs mivel szólni — ezért itt,
@@ -905,6 +963,39 @@ ce5_docs_gate() {
   ce_fail 2 'a generált dokumentáció kapuja bukott a javítás után — a doc-sync (08) kell'
 }
 
+# ── CE7/b — a roadmap lezárása a beolvasztás ELŐTT ────────────────────────────
+# A merge-kapu zöld (CE5), a pipa kint (CE7): a `✅` és a friss `cycle-status.md`
+# a ciklus ágára kerül, így a PR része és a `main`-en is ott lesz. Megálláskor
+# (CE-FAIL) ez a lépés nem fut, a roadmap érintetlen. A push új head SHA-t ad,
+# ezért a zöld pipa az új SHA-ra is kikerül, különben a kötelező check hiányozna.
+ce7b_close_roadmap() {
+  PHASE="merge"
+  step 'CE7/b — roadmap lezárása'
+  if [ "$FORK" -eq 1 ]; then
+    log '  · forkból nyitott PR: nincs push — a roadmap lezárása kimarad'
+    return 0
+  fi
+  if ! "$PYTHON_BIN" "${SCRIPT_DIR}/roadmap-close.py" "$CYCLE"; then
+    warn '  ⚠ a roadmap nem zárható le automatikusan — a beolvasztás után kézzel pótolandó'
+    return 0
+  fi
+  "$PYTHON_BIN" "${SCRIPT_DIR}/cycle-status.py" "$CYCLE" --write >/dev/null 2>&1 || true
+  local before; before="$(git rev-parse HEAD)"
+  git add -- specs/roadmap.md "${CYCLE}/cycle-status.md" 2>/dev/null || true
+  if git diff --cached --quiet 2>/dev/null; then
+    log '  · a roadmap és a cycle-status már naprakész'
+    return 0
+  fi
+  ci_git commit -q -m "$(cycle_prefix): ci — roadmap lezárva [skip ci]" || {
+    warn 'HIBA: a roadmap-lezárás commitja nem sikerült.'; ce_fail 1 'a roadmap-lezárás commitja nem sikerült'; }
+  if ! git push -q origin "HEAD:refs/heads/${HEAD_REF}"; then
+    ce_fail 1 'a roadmap-lezárás push-olása nem sikerült'
+  fi
+  log "  ✓ push → origin/${HEAD_REF} ($(git rev-parse --short HEAD)), előző: ${before:0:12}"
+  bash "${CI_DIR}/ci-status.sh" success --sha "$(git rev-parse HEAD)" \
+    || warn '  ⚠ a zöld pipa az új head SHA-ra nem írható ki'
+}
+
 # ── CE8 — beolvaszthatóság + merge: a SZOLGÁLTATÓ dönt ────────────────────────
 ce8_merge() {
   PHASE="merge"
@@ -987,6 +1078,7 @@ main() {
   done
 
   cd "$PROJECT_ROOT" || { warn "HIBA: a projekt gyökere nem elérhető: ${PROJECT_ROOT}"; exit 2; }
+  load_secrets
   log "ci-run-review-merge.sh — ${PROJECT_ROOT}$([ "$LOCAL" -eq 1 ] && printf ' (lokális mód)')"
   SCRATCH="$(mktemp -d "${TMPDIR:-/tmp}/alespec-pr-round.XXXXXX")" || { warn 'HIBA: nincs ideiglenes mappa'; exit 2; }
   trap 'rm -rf "$SCRATCH"' EXIT
@@ -995,6 +1087,11 @@ main() {
   ce2_install
   BASE="${AS_BASE_REF:-}"
   BASE="${BASE#refs/heads/}"
+  if [ -z "$BASE" ] && [ "$LOCAL" -eq 1 ] && command -v gh >/dev/null 2>&1 && [ -n "${HEAD_REF:-}" ]; then
+    # Lokálisan nincs a pipeline által adott cél-ág: a PR-ből olvassuk (az `origin/HEAD`
+    # elavult vagy a feature ágra mutathat, és téves kihagyási döntést adna).
+    BASE="$(gh pr view "$HEAD_REF" --json baseRefName --jq .baseRefName 2>/dev/null || true)"
+  fi
   if [ -z "$BASE" ]; then
     BASE="$(git symbolic-ref --quiet --short refs/remotes/origin/HEAD 2>/dev/null || true)"
     BASE="${BASE#origin/}"
@@ -1012,7 +1109,7 @@ main() {
     git fetch -q origin "$BASE" 2>/dev/null || true
     log "  a kihagyás feltétele most: $(skip_decision)"
     log "  CE9 → CE4 merge origin/${BASE} → CE4/b verzió-léptetés → CE5 ${plan_skill} (pr-validate/,"
-    log "      kihagyható, ha a helyi PASS ugyanerre a kódra szól) → CE6 bizonyíték push → CE7 pipa → CE8 merge"
+    log "      kihagyható, ha a helyi PASS ugyanerre a kódra szól) → CE6 bizonyíték push → CE7 pipa → CE7/b roadmap-lezárás → CE8 merge"
     log '  ✓ minden előfeltétel megvan — exit 0'
     exit 0
   fi
@@ -1031,6 +1128,7 @@ main() {
 
   PHASE="merge"
   step 'CE6 — bizonyíték: commit + push'
+  "$PYTHON_BIN" "${SCRIPT_DIR}/secrets-check.py" || ce_fail 1 'követett titokfájl a secrets/ alatt'
   "$PYTHON_BIN" "${SCRIPT_DIR}/cycle-status.py" "$CYCLE" --write >/dev/null 2>&1 || true
   local what; what="$(ui_text ci_ev_green 'validálás (zöld)')"
   [ "$SKIPPED" -eq 1 ] && what="$(ui_text ci_ev_skipped 'validálás kihagyva (a helyi PASS ugyanerre a kódra szól)')"
@@ -1061,6 +1159,8 @@ main() {
       ce_fail 1 'a zöld pipa kiírása nem sikerült (ci-status.sh)'
     fi
   fi
+
+  ce7b_close_roadmap
 
   ce8_merge
 }

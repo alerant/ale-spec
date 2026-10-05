@@ -97,7 +97,8 @@ A kilépő kód dönt, nem a saját ítéleted:
 - **`0`** → Quality Gate OK (a `MINOR`/`INFO` találatok nem blokkolnak);
 - **`1`** → QG FAIL **finding miatt** — a kiírt `BLOCKER`/`CRITICAL`/`MAJOR` lista a javító-taskok forrása (a szűrés már megtörtént, nem neked kell);
 - **`3`** → QG FAIL **küszöb miatt, blokkoló finding nélkül** — ez a **QG1 ág** (lásd lent): tilos üres hibalistával fixert indítani;
-- **`2`** → használati hiba (nincs URL/projectKey/token) → a kapu a `test-runner` subagenten keresztül fut, a régi módon; ha így sem kérdezhető le, az környezeti hiba — **a hurok megáll** (VD5, a 2. nem javítható eset).
+- **`0` és `VERDICT: SKIPPED`** → a `Sonar mode: none` kimondta, hogy a réteg nem fut: ez **nem** zöld Quality Gate (a riport is ezt mondja), tételt nem vesz fel;
+- **`2`** → használati hiba (nincs URL/projectKey/token, vagy a `Sonar mode` hiányzik/ismeretlen) → a kapu a `test-runner` subagenten keresztül fut, a régi módon; ha így sem kérdezhető le, az környezeti hiba — **a hurok megáll** (VD5, a 2. nem javítható eset).
 
 > **A Sonarról a `test-runner` hívásában is rendelkezz** — a subagent nem találgat: ha nem mondod meg, **futtatja**. Mivel az elemzést a statikus lépés indítja, a `test-runner` hívásában írd ki explicit, hogy *„Sonar: kihagyva ebben a körben"* — kivéve, ha a `sonar-gate.py` `exit 2`-je miatt épp rá bízod a kaput (akkor *„Sonar: fusson"*). A jelentésben ilyenkor `kihagyva (a hívó kérésére)` áll, ami **nem** PASS és **nem** N/A: a kör értékelésénél ne minősítsd zöldnek, és ne is vegyél fel rá javítandó tételt.
 

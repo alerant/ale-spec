@@ -42,6 +42,8 @@ import urllib.request
 from pathlib import Path
 
 from lang_keys import fld, sec
+from secrets_env import load_secrets
+from sonar_common import cycle_token, project_key_for, read_mode, read_url_and_key
 
 BLOCKING = ("BLOCKER", "CRITICAL", "MAJOR")
 ALL_SEVERITIES = ("BLOCKER", "CRITICAL", "MAJOR", "MINOR", "INFO")
@@ -58,8 +60,33 @@ def api_get(base_url, path, params, token):
         return json.loads(resp.read().decode("utf-8"))
 
 
+def wait_for_analysis(base_url, key, token, timeout):
+    """Megvárja, míg a szerver feldolgozza a scanner feltöltését (compute engine).
+
+    A scanner a feltöltés után visszatér, a Quality Gate viszont csak a háttérfeldolgozás
+    végén áll elő; előtte a lekérdezés `NONE`-t ad, ami hamis küszöb-bukásnak látszana.
+    Hiba vagy időtúllépés esetén csendben továbblép (a gate maga dönt)."""
+    import time
+    deadline = time.time() + timeout
+    while True:
+        try:
+            data = api_get(base_url, "/api/ce/component", {"component": key}, token)
+        except Exception:
+            return
+        if not data.get("queue"):
+            return
+        if time.time() >= deadline:
+            print("FIGYELEM: a Sonar még dolgozza fel az elemzést — a lekérdezés idő előtti lehet.",
+                  file=sys.stderr)
+            return
+        time.sleep(3)
+
+
 def from_conventions(path):
     """(url, project_key) best-effort a conventions.md Sonar szekciójából."""
+    c_url, c_key = read_url_and_key(path)
+    if c_url or c_key:
+        return c_url, c_key
     try:
         text = Path(path).read_text(encoding="utf-8")
     except Exception:
@@ -133,19 +160,38 @@ def _force_utf8_output():
 
 def main():
     _force_utf8_output()
+    load_secrets()
     parser = argparse.ArgumentParser(description="Sonar Quality Gate determinisztikus kapu.")
     parser.add_argument("--url", default=os.environ.get("SONAR_HOST_URL"))
     parser.add_argument("--project-key", default=os.environ.get("SONAR_PROJECT_KEY"))
     parser.add_argument("--token", default=os.environ.get("SONAR_TOKEN"))
     parser.add_argument("--branch", default=None)
+    parser.add_argument("--cycle", default=None,
+                        help="a ciklus mappája vagy neve; `Sonar mode: central` esetén a projekt-kulcs "
+                             "`<kulcs>-cycle-NN` lesz (alapból a --out útvonalából)")
     parser.add_argument("--conventions", default="conventions.md")
     parser.add_argument("--repo", default=".")
     parser.add_argument("--out", default=None, help="markdown összefoglaló ide (kör-mappa/sonar-report.md)")
+    parser.add_argument("--wait", type=int, default=120,
+                        help="ennyi másodpercig vár a szerver háttérfeldolgozására (alap: 120)")
     parser.add_argument("--max-issues", type=int, default=50)
     parser.add_argument("--fail-on", default=None,
                         help="vesszős súlyosság-lista (pl. BLOCKER vagy BLOCKER,CRITICAL): "
                              "ilyen nyitott finding esetén akkor is FAIL, ha a Quality Gate OK")
     args = parser.parse_args()
+
+    mode, mode_err = read_mode(args.conventions)
+    if mode_err:
+        print("HIBA: " + mode_err, file=sys.stderr)
+        return 2
+    if mode == "none":
+        print("Sonar: kihagyva (Sonar mode: none)")
+        if args.out:
+            Path(args.out).parent.mkdir(parents=True, exist_ok=True)
+            Path(args.out).write_text("# Sonar Quality Gate\n\n**Kihagyva:** a projekt `Sonar mode` mezője `none` — "
+                                      "a Sonar-réteg nem fut, ez NEM zöld Quality Gate.\n", encoding="utf-8")
+        print("VERDICT: SKIPPED — Sonar mode: none")
+        return 0
 
     url, key = args.url, args.project_key
     if not (url and key):
@@ -153,12 +199,24 @@ def main():
         p_url, p_key = from_properties(args.repo)
         url = url or c_url or p_url
         key = key or c_key or p_key
+    if mode == "central":
+        cycle = cycle_token(args.cycle, args.out)
+        if not cycle:
+            print("HIBA: `Sonar mode: central` — a ciklus nem állapítható meg a projekt-kulcshoz; "
+                  "add meg a --cycle kapcsolóval.", file=sys.stderr)
+            return 2
+        key = project_key_for(key, cycle)
+        if not args.token:
+            print("HIBA: `Sonar mode: central` — a SONAR_TOKEN kötelező (a secrets/ mappából vagy env varból).",
+                  file=sys.stderr)
+            return 2
     if not url or not key:
         print("HIBA: hiányzik a Sonar URL vagy a projectKey. Add meg a --url / --project-key "
               "kapcsolóval, vagy a SONAR_HOST_URL / SONAR_PROJECT_KEY env-változóval.",
               file=sys.stderr)
         return 2
 
+    wait_for_analysis(url, key, args.token, args.wait)
     params = {"projectKey": key}
     if args.branch:
         params["branch"] = args.branch

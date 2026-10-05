@@ -20,6 +20,8 @@ scripts:
   - "scripts/validate-gate-check.py --review-only --folder pr-validate — the merge gate"
   - "scripts/notify.py — notification on a halt"
   - "scripts/cycle-status.py — the generated cycle-status.md (--write)"
+  - "scripts/roadmap-close.py — closing the cycle in the roadmap (✅), before the merge"
+  - "scripts/secrets-check.py — before the closing commit: no tracked secret file under secrets/"
 ---
 # 09b — Merge (with the validation of the PR round)
 <!-- INCLUDE:lang/output-language.md#output-language -->
@@ -56,7 +58,7 @@ This is the **second and last step of the end of the cycle on the PR path**: 9a-
 3. **Mergeability** — according to the policy of the provider.
 4. **The merge** — on a halt restoring the bump and the notification.
 
-> **🔴 `ci-run-review-merge.sh` carries out exactly these four steps** (`CE11` — the step-code table in the header of the script: `CE4` + `CE4/b` · `CE5` · `CE7` + `CE8` · `CE8` / `CE-FAIL`). If the steps of this skill change, the script has to be changed too, and vice versa. On the isolated PR path the developer runs this same skill on their machine.
+> **🔴 `ci-run-review-merge.sh` carries out exactly these four steps** (`CE11` — the step-code table in the header of the script: `CE4` + `CE4/b` · `CE5` · `CE7` + `CE7/b` + `CE8` · `CE8` / `CE-FAIL`). If the steps of this skill change, the script has to be changed too, and vice versa. On the isolated PR path the developer runs this same skill on their machine.
 
 ---
 
@@ -142,13 +144,25 @@ python3 <platform-scripts-mappa>/ds22-gate-check.py docs-generated/ --marker cyc
    ```
    There may be no open `<status:must_fix>` in the "<sec:round_findings>" table of the round, and the review of the round may not be unfinished (RV-INC). A failure → **STOP** (the validation did not close with a green full round).
 
-2. **The state of the PR at the provider** — is it approved, and are the branch protection requirements met:
+2. **The closing — BEFORE the merge, on the cycle's branch** (so the closing is part of the PR and is on `main` too). Only after a green merge gate:
+   ```bash
+   python3 <platform-scripts-mappa>/roadmap-close.py specs/cycle-NN-<cycle-name>
+   python3 <platform-scripts-mappa>/cycle-status.py specs/cycle-NN-<cycle-name> --write
+   python3 <platform-scripts-mappa>/secrets-check.py
+   git add specs/roadmap.md specs/cycle-NN-<cycle-name>/cycle-status.md \
+     && git commit -m "cycle-NN: 09b-merge - roadmap closed" && git push
+   ```
+   `roadmap-close.py` writes `✅` after the heading of the cycle (`exit 1`: there is no such heading — **STOP**, do not guess). The push adds a commit to the PR, so an old approval at the provider may go stale: the order is intentional, and point 3 of this step measures the new state. **On a stop the roadmap stays untouched** (every stop arriving at this point is before it); if point 3 stops (waiting for approval), the closing is already on the cycle's branch, but it appears on `main` only with the merge.
+
+3. **The state of the PR at the provider** — is it approved, and are the branch protection requirements met:
    ```bash
    gh pr view feature/cycle-NN-<cycle-name> --json state,reviewDecision,mergeStateStatus
    ```
    _(GitLab: `glab mr view`; Bitbucket: the access command of `conventions.md`.)_
    - **`reviewDecision: APPROVED` + no blocking check** → on to step 4.
-   - **anything else** (an open change request, a pending required check, a missing approval, a draft PR) → **STOP**: every machine gate is green, the PR is waiting for approval. Without this `RD8` would not be relocated but would **disappear**.
+   - **`reviewDecision` empty** (the repo has no required approval: no branch protection, or it asks for no review) **and `mergeStateStatus` is `CLEAN`, `HAS_HOOKS` or `UNSTABLE`** → on to step 4: the provider does not demand an approval, and it declared the PR mergeable. (This is the rule of the CI entry point too. You cannot approve your own PR anyway.)
+   - **`mergeStateStatus: UNKNOWN`** → the provider is still computing after the push: ask again every few seconds, for at most a minute, and only then evaluate.
+   - **anything else** (an open change request, `REVIEW_REQUIRED`, `BLOCKED`, `DIRTY`, `BEHIND`, a pending required check, a draft PR) → **STOP**: every machine gate is green, the PR is waiting for approval. Without this `RD8` would not be relocated but would **disappear**.
 
 ---
 
@@ -187,12 +201,9 @@ In a machine run the CI entry point does the same, and the continuation also goe
 
 ## 5. Closing
 
-1. **Roadmap:** mark the cycle as closed (`✅`) — the cycle is closed by the validation of the PR round and the merge.
-2. **Generated cycle status:**
-   ```bash
-   python3 <platform-scripts-mappa>/cycle-status.py specs/cycle-NN-<cycle-name> --write
-   ```
-3. Announce the next step:
+The roadmap and `cycle-status.md` were closed before the merge, in point 2 of step 3 (that is where they belong: the closing is part of the PR). Only the announcement of the next step is left here:
+
+1. Announce the next step:
    **For a bugfix cycle** (the `bugfix-for-MM` tag of the name) look at the **<field:f_suspended_cycle>** field of `bugfix-01/bug-report.md`: if it names a suspended cycle, state the return as well in the closing message — `git switch <the suspended branch>`, then `/as-synchronize-cycle input: @specs/<the suspended cycle>` (until then its marker stops every phase skill).
 
 <!-- INCLUDE:lang/09-merge.md#zaro-uzenet-merge -->

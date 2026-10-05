@@ -6,6 +6,8 @@
 
 The validate phase (07) — if `conventions.md` contains a `## Sonar quality check` section — runs a Podman-based SonarQube analysis.
 
+**The `Sonar mode` field decides** (in the Sonar section of `conventions.md`, mandatory, no default): `local` — a server running in podman on the developer's machine (without a token, or with an automatically generated token; instead of a token, the `--local` CI entry point checks that the server is reachable before the expensive step) · `central` — a central server, `SONAR_TOKEN` is mandatory, the project key is separate per cycle (`<project-key>-cycle-NN`, `{cycle}` in the scanner command) · `none` — the layer is skipped: `sonar-gate.py` writes `VERDICT: SKIPPED`, and this is **not** a green Quality Gate. The token comes from the project's `secrets/` folder or from the environment.
+
 **The process:**
 1. Starting the SonarQube server (if it is not running yet).
 2. Running the scanner from the "Static and security checks" list of `conventions.md` (with the project's test-tooling script) — the items of the list are run verbatim by `static-checks.py`, and the Sonar analysis belongs there too.
@@ -14,7 +16,8 @@ The validate phase (07) — if `conventions.md` contains a `## Sonar quality che
    - **`0`** — QG OK (the `MINOR`/`INFO` hits do not block);
    - **`1`** — QG FAIL **because of a finding**: the printed `BLOCKER`/`CRITICAL`/`MAJOR` list in `file:line + message` form is the source of the fix tasks (the severity filtering has already happened);
    - **`3`** — QG FAIL **because of a threshold, without a blocking finding** (QG1): the script names the failed condition (e.g. `new_coverage: 71.2 (threshold: < 80)`). In that case **starting a fixer with an empty defect list is forbidden** — either a concrete coverage task is created, or STOP + human;
-   - **`2`** — a usage error (a missing URL/projectKey/token) → Sonar then runs through the `test-runner` subagent, the old way.
+   - **`0` + `VERDICT: SKIPPED`** — `Sonar mode: none` stated that the layer does not run;
+   - **`2`** — a usage error (a missing URL/projectKey/token, or a missing/unknown `Sonar mode`) → Sonar then runs through the `test-runner` subagent, the old way.
 
    With the `--out` switch the script also generates the `sonar-report.md` evidence into the round folder (TR3).
 
@@ -51,7 +54,7 @@ The validate phase (07) — if `conventions.md` contains a `## Sonar quality che
 
 The chapters are **appended**: an earlier round is never overwritten, and the `## Overall summary` collects which items ran more than once. An interrupted run is marked "interrupted", it does not vanish. There is no machine log at the end of the report.
 
-**Stopping limit:** at most **three fix attempts**, on one shared counter — test, static, review and gate fixes all consume the same counter, because the steps are sequential: a test fix triggers a new review, and a review fix can break a test. `failure-counter.py` stops with `exit 3` on a full round that failed even after the third fix, and with `exit 4` if an item comes back even after two fixes; in both cases the loop stops and a `failed-validation-NN.md` failure description is made, with the suggested phase (the mechanics of the loop are described in [section 4.5](self-healing-loops.md)). **One validation round = one entry** — logging a partial result is forbidden.
+**Stopping limit:** at most **three fix attempts**, on one shared counter — test, static, review and gate fixes all consume the same counter, because the steps are sequential: a test fix triggers a new review, and a review fix can break a test. `failure-counter.py` stops with `exit 3` on the **fourth failed round** (fast or full alike: both consume the three fixes), and with `exit 4` if an item comes back even after two fixes; in both cases the loop stops and a `failed-validation-NN.md` failure description is made, with the suggested phase (the mechanics of the loop are described in [section 4.5](self-healing-loops.md)). **One validation round = one entry** — logging a partial result is forbidden.
 
 **The `test-report/` folder belongs to the reports too — broken down per round (TR5):** the artifacts declared in the `## Test reporting` table of `conventions.md` (Allure/Playwright HTML, coverage, JUnit XML) go here in every cycle, and are part of the cycle's git diff. Not into the root, but **into a separate subfolder per round**, so that evidence is kept of every round of a self-healing loop — the report belonging to a failure marked in the report's step table can thus be opened:
 

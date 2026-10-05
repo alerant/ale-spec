@@ -60,6 +60,10 @@ A `.ci/` **keret-tulajdon** (újratelepítéskor felülíródik), a CI-ágens pe
 
 **A működés részletei — a lánc, a `.ci/` belépők, a szolgáltatói beállítások, a titkok és a hibakeresés:** [CICD](centralized-ci.md).
 
+### A `secrets/` mappa és az ágens olvasási tilalma
+
+A telepítő a célprojekt gyökerében létrehoz egy **`secrets/`** mappát egy `README.md`-vel (a README csak a változók **neveit** sorolja; érték soha), és a projekt `.gitignore`-jába beírja a `secrets/*` és `!secrets/README.md` sorokat. A mappa a helyi futtatás titkait tartalmazza (`NÉV=érték` sorok, pl. `local.env`); a keret scriptjei szövegként olvassák be. **Claude Code** esetén a telepítő a `.claude/settings.json` `permissions.deny` listájára felveszi a `Read(./secrets/**)` és `Edit(./secrets/**)` szabályt (a meglévő beállításokat megőrzi), így az ágens a mappát — a README-t is — nem olvashatja. **Más platformon** (Cursor, Copilot, Codex, Antigravity) ilyen szabályt a telepítő nem tud beírni: a README leírja, hogy a `secrets/` útvonalat a platform saját beállításában kell az ágens számára olvashatatlanná tenni. Az újratelepítés a meglévő README-t és a titokfájlokat nem írja felül.
+
 ## Támogatott platformok és ágensek:
 A keretrendszer öt népszerű fejlesztő platformra képes beállítani a környezetet:
 

@@ -1190,7 +1190,7 @@ def main():
     print(f"Teszt-futtatás — kör-mappa: {round_dir}")
     for e in results:
         mark = "✓" if e["status"] == "PASS" else "✗"
-        print(f"  {mark} {e['kategoria']} [{e['tipus']}] @ {e.get('kornyezet', '—')} — `{e['parancs']}` → "
+        print(f"  {mark} {e['kategoria']} [{e['tipus']}] @ {e.get('kornyezet', '—')} · fázis: {', '.join(e.get('fazis') or []) or '—'} — `{e['parancs']}` → "
               f"{e['passed']} passed / {e['failed']} failed / {e['skipped']} skipped"
               + (f"  ({e['elapsed_s']}s)" if e.get("elapsed_s") else ""))
         if e.get("megjegyzes"):

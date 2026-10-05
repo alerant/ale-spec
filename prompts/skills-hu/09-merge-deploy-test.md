@@ -169,11 +169,13 @@ _Remote nélküli repóban `--base main`; a `main` helyére a `<field:f_main_bra
 
 **Csak akkor fut, ha a `conventions.md`-ben van `## <sec:cv_deploy>` szekció, és a <field:f_deploy_command> mezőjében valós parancs áll.** Ha a szekció hiányzik, vagy a parancs `—`, mondd ki egy mondatban, hogy ebben a projektben nincs deploy, és ugorj a 4. lépésre. _(Ha ilyenkor a plan gépi táblájában `<status:phase_dev_test>` sor áll, az a terv hibája: az `05` kapuja és a `run-tests.py` is megállítja — `exit 3`.)_
 
-A deploy-szekció mezői: **<field:f_deploy_env>** (név és elérés) · **<field:f_deploy_command>** (szó szerint; a `{version}` helyőrző a léptetett verzióra cserélődik) · **<field:f_deploy_tag>** (a léptetett `VERSION`) · **<field:f_deploy_health_check>** (parancs a cél-hostra) · **<field:f_deploy_rollout_timeout>** · **<field:f_deploy_rollback_command>** · opcionálisan **<field:f_deploy_running_version>**. **Ha a <field:f_deploy_rollback_command> mező üres, a deploy NEM indul:** STOP, és kérd a pótlását — visszaállítás nélkül egy bukott dev-teszt a teszt-környezetet hibás verzión hagyná.
+A deploy-szekció mezői: **<field:f_deploy_env>** (név és elérés) · **<field:f_deploy_command>** (szó szerint; a `{version}` helyőrző a léptetett verzióra cserélődik) · **<field:f_deploy_tag>** (a léptetett `VERSION`) · **<field:f_deploy_health_check>** (parancs a cél-hostra) · **<field:f_deploy_rollout_timeout>** · **<field:f_deploy_rollback_command>** · opcionálisan **<field:f_deploy_running_version>**. A szekció al-címsorokkal csoportosított is lehet (`### <sec:cv_deploy_where>` · `<sec:cv_deploy_prereq>` · `<sec:cv_deploy_build>` · `<sec:cv_deploy_verify>` · `<sec:cv_deploy_rollback>`), és további **opcionális** mezőket hordozhat: **<field:f_deploy_allowed_targets>** (csak ezek érinthetők — más célra nem deployolsz) · **<field:f_deploy_access>** · **<field:f_deploy_precheck>** · **<field:f_deploy_tools>** · **<field:f_deploy_secrets>** (változónevek) · **<field:f_deploy_network>** · **<field:f_deploy_registry>** · **<field:f_deploy_when_to_use>**. A mezőket **név szerint** használd; **ha az új mezők hiányoznak (lapos, régi szekció), a viselkedés a régi.** **Ha a <field:f_deploy_rollback_command> mező üres, a deploy NEM indul:** STOP, és kérd a pótlását — visszaállítás nélkül egy bukott dev-teszt a teszt-környezetet hibás verzión hagyná.
 
 > **Lokális futtatás — nem kötelező a konténerizáltság (RM10).** Ezen az úton minden a fejlesztő gépéről indul, tehát a dev-teszt tesztjeinek **nem** kell teljesen konténerizálhatónak lenniük.
 
 ### 3/a. Megerősítés — minden deploy előtt
+
+**Előbb az előfeltétel-ellenőrzés** (csak ha a <field:f_deploy_precheck> ki van töltve): futtasd le a parancsát a megerősítés ELŐTT, és vesd össze az elvárt eredménnyel. Eltérés (nincs belépve, rossz névtér) → **STOP** a kimenettel, a megerősítést nem kéred: a deploy el sem indulhat, a gyors bukás olcsóbb a félbemaradt deploynál.
 
 Kérdezd meg, és **várj explicit megerősítésre** — a deploy egy közös környezetet ír felül:
 <!-- INCLUDE:lang/09-merge.md#deploy-megerosites -->
@@ -196,7 +198,7 @@ Nem nulla kilépő kód → *A dev-teszt bukása* szakasz.
 
 ### 3/c. Health-check — amíg nem zöld, a dev-teszt nem indul
 
-Futtasd a **<field:f_deploy_health_check>** parancsot ismételten (néhány másodperces szünetekkel), amíg zöld nem lesz, legfeljebb a **<field:f_deploy_rollout_timeout>** idejéig. Az eredményt (az első zöld válasz ideje, vagy az időkorlát lejárta az utolsó kimenettel) írd a deploy naplójába. Ha a <field:f_deploy_running_version> ki van töltve, futtasd le, és rögzítsd: a futó verzió egyezik-e a címkével. **Lejárt időkorlát vagy eltérő futó verzió** → *A dev-teszt bukása*.
+Futtasd a **<field:f_deploy_health_check>** parancsot ismételten (néhány másodperces szünetekkel), amíg zöld nem lesz, legfeljebb a **<field:f_deploy_rollout_timeout>** idejéig. Az eredményt (az első zöld válasz ideje, vagy az időkorlát lejárta az utolsó kimenettel) írd a deploy naplójába. Ha a <field:f_deploy_health_check> megad **elvárt eredményt**, vesd össze vele a kimenetet. Ha a <field:f_deploy_running_version> ki van töltve, futtasd le, és rögzítsd: a futó verzió egyezik-e a címkével és a `VERSION`-nel (a rossz verzió a dev-teszt bukása előtt kiderül). **Lejárt időkorlát vagy eltérő futó verzió** → *A dev-teszt bukása*.
 
 ### 3/d. Dev-teszt
 

@@ -60,6 +60,10 @@ If flags are given partially, it uses the ones provided and asks for the rest in
 
 **The details of how it works — the chain, the `.ci/` entry points, the provider setup, the secrets and troubleshooting:** [CICD in ale-spec](centralized-ci.md).
 
+### The `secrets/` folder and the agent's read ban
+
+The installer creates a **`secrets/`** folder with a `README.md` at the root of the target project (the README lists only the **names** of the variables, never a value), and writes the `secrets/*` and `!secrets/README.md` lines into the project's `.gitignore`. The folder holds the secrets of local runs (`NAME=value` lines, e.g. `local.env`); the framework's scripts read it as text. On **Claude Code** the installer adds the `Read(./secrets/**)` and `Edit(./secrets/**)` rules to the `permissions.deny` list of `.claude/settings.json` (it keeps the existing settings), so the agent cannot read the folder — the README included. On **other platforms** (Cursor, Copilot, Codex, Antigravity) the installer cannot write such a rule: the README says that the `secrets/` path must be made unreadable for the agent in the platform's own settings. A reinstall does not overwrite an existing README or the secret files.
+
 ## Supported platforms and agents:
 The framework can set up the environment for five popular developer platforms:
 1. **Google Antigravity CLI:**

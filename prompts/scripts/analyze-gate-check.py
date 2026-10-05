@@ -122,6 +122,14 @@ Mit ellenőriz:
                                        (`REMOTE-N/A: <indok>` sorral felmenthető)
   EV10 címke ↔ gépi tábla              — `[remote]` forgatókönyv mellé kell
                                        nem-lokális kategória is a táblába
+  EV11 telepítés-sorrend (WARN)       — nem-lokális kategória `validate`
+                                       fázissal: a plan kimondja-e, hogy a
+                                       céltelepítés a validálás ELŐTT megtörtént
+                                       (PR nélküli projektben)
+  EV12 a ciklusvég telepítése a planben — PR nélküli projektben, valós
+                                       `Build és deploy parancs` mellett a
+                                       `Környezeti koordináták` alatt ott a
+                                       `Telepítés` alszakasz (WARN)
   R1  útvonal-formátum (RP1)           — `file://`, gép-specifikus (`/home/…`,
                                        `C:/Users/…`), placeholder és abszolút
                                        repó-útvonal a tervezési dokumentumokban
@@ -2547,6 +2555,79 @@ def check_scenario_scope(plan_text, f):
                f"{len(remote_blocks)} `[remote]`, {len(blocks) - len(remote_blocks)} `[local]`")
 
 
+# ── EV11 — a nem-lokális `validate` kategória mögött ott van-e a telepítés ─────
+# Miért kell: a `Fázis` oszlop egy `remote` kategóriát `validate`-re tehet, miközben a
+# ciklus saját telepítése csak a ciklusvégen (a `09`-ben) történik. Ilyenkor a validálás
+# a MÁR FUTÓ — régi — verziót ellenőrzi, és a zöld kör félrevezet. WARN, nem FAIL: a
+# telepítés időrendje nem minden tervből gépileg eldönthető. PR-es projektben nem szól:
+# ott nincs `dev-test`, a telepítés a beolvasztás utáni CI/CD dolga, a kereten kívül.
+DEPLOY_WORDS_RE = re.compile(r"verzi[óo]|version", re.IGNORECASE)
+# A kimondott sorrend: a telepítés a validálás ELŐTT történik (a puszta „telepítő szkript"
+# említés még nem sorrend — a ciklus létrehozhatja a szkriptet anélkül, hogy lefuttatná).
+DEPLOY_BEFORE_VALIDATION_RE = re.compile(
+    r"valid[aá]l[aá]s\w*\s+el[oő]tt|before\s+(?:the\s+)?validation", re.IGNORECASE)
+
+
+def _pr_submission_on(conventions_path):
+    try:
+        text = Path(conventions_path).read_text(encoding="utf-8")
+    except (OSError, TypeError):
+        return False
+    m = re.search(r"\*\*PR submission:\*\*\s*`?(\w+)`?", text, re.IGNORECASE)
+    return bool(m) and m.group(1).lower() in ("yes", "igen", "true")
+
+
+def check_remote_validate_order(plan_text, conventions_path, f):
+    """EV11 — nem-lokális kategória `validate` fázissal, kimondott telepítés-sorrend nélkül."""
+    if _pr_submission_on(conventions_path):
+        return
+    rows = table_rows(plan_text, sec("machine_run_table"))
+    flagged = []
+    for row in rows:
+        env = row[7] if len(row) > 7 else ""
+        if not env.strip() or _env_is_local(env):
+            continue
+        phases, ok, _legacy = _phase_set(row[8] if len(row) > 8 else "")
+        if not ok or "validate" not in phases:
+            continue
+        pre = row[2] if len(row) > 2 else ""
+        if DEPLOY_WORDS_RE.search(pre):
+            continue                # az Előfeltétel a futó verziót ellenőrzi (`Futó verzió lekérdezése`)
+        flagged.append(row[0] if row else "(névtelen)")
+    if not flagged:
+        return
+    stated = (section_body(plan_text, sec("planned_changes")) or "") + \
+             (section_body(plan_text, sec("environment_coords")) or "")
+    if DEPLOY_BEFORE_VALIDATION_RE.search(stated):
+        return
+    f.suggest("EV11", "03",
+              f"a(z) {', '.join('`' + c + '`' for c in flagged)} kategória nem-lokális környezetre szól, és a "
+              f"`{st('phase_validate')}` fázisban fut, de a plan nem mondja ki, hogy a céltelepítés a validálás "
+              "ELŐTT megtörténik (EV11) — a validálás különben a már futó, régi verziót ellenőrzi, és a zöld kör "
+              f"félrevezet. Vagy a `{sec('planned_changes')}` mondja ki a ciklus saját telepítését az "
+              f"implementálásban, vagy az `{fld('f_prerequisite')}` ellenőrzi a futó verziót (a `conventions.md` "
+              f"`Futó verzió lekérdezése` parancsával), vagy a kategória fázisa legyen `{st('phase_dev_test')}`")
+
+
+# ── EV12 — a plan kimondja a ciklusvég telepítését ──────────────────────────────
+# Miért kell: a telepítés ciklusonként visszatérő információ (mikor, melyik parancs, mely
+# dev-test sorok futnak utána), mégsem állt egyik ciklus tervében sem. WARN, nem FAIL: a
+# hiány nem mindig hiba. PR-es úton nem kötelező (ott a telepítés a projekt CI/CD-jéé).
+def check_deployment_subsection(plan_text, conventions_path, f):
+    """EV12 — a `Telepítés` alszakasz megléte PR nélküli, deploy-szekciós projektben."""
+    if _pr_submission_on(conventions_path) or not deploy_command(conventions_path):
+        return
+    coords = section_body(plan_text, sec("environment_coords"))
+    if re.search(r"^#{3,4}\s*" + re.escape(sec("plan_deployment")), coords or "", re.MULTILINE):
+        return
+    f.suggest("EV12", "03",
+              f"a `{sec('environment_coords')}` alatt nincs `{sec('plan_deployment')}` alszakasz (EV12), pedig a "
+              f"projekt PR nélküli, és a `conventions.md`-ben valós `{fld('f_deploy_command')}` van — a plan "
+              "mondja ki, hogy a ciklus telepítése a ciklusvégen, a `09`-ben történik (a validálás után), hol a parancs "
+              f"forrása (a `conventions.md` `{sec('cv_deploy')}` szekciója, hivatkozással), és mely "
+              f"`{st('phase_dev_test')}` sorok futnak utána")
+
+
 # ── R1 — útvonal-formátum (RP1) ───────────────────────────────────────────────
 # A tervezési dokumentumokban a kód-/fájl-hivatkozás a REPÓ GYÖKERÉHEZ képest
 # relatív (a parancsok ott futnak, és a kapu is oda oldja fel a horgonyokat), a
@@ -3576,6 +3657,8 @@ def main():
         check_run_table_phase(plan_text, f, plan_only=args.plan_only,
                               conventions_path=Path(args.conventions))
         check_run_table_categories(plan_text, Path(args.conventions), f)
+        check_remote_validate_order(plan_text, Path(args.conventions), f)
+        check_deployment_subsection(plan_text, Path(args.conventions), f)
         check_test_ids(plan_text, f)
     if code_only:
         check_gate_stamp(plan_text, f, field="f_gate_code",

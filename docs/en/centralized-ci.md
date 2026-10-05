@@ -9,7 +9,7 @@
 > | the `.ci/` file class · wiring the CI agent in at build time · installer flags | ✅ **done** |
 > | the `ci-run-skill.sh` adapter (running one skill + the gates + cycle resolution from the PR diff) | ✅ **done** |
 > | `ci-run-review-merge.sh` (the entry point of the PR round) · `ci-status.sh` (the status check) | ✅ **done, for GitHub** — measured locally (throwaway repository, `gh` stub); **not yet run on a real CI runner** |
-> | the `Sonar mode` field (`central` · `container` · `none`) | 🚧 **under development** — today the **presence** of the Sonar section switches the layer on |
+> | the `Sonar mode` field (`local` · `central` · `none`) | ✅ **done** — the entry point and `sonar-gate.py` decide from it; `container` (an ephemeral server in CI) is **not** implemented |
 > | the GitHub Actions and Azure Pipelines templates | 🚧 **under development** |
 > | PR handling on Azure DevOps (`09a` opening a PR, `09b` merging) | 🚧 **under development** |
 
@@ -126,6 +126,7 @@ The **single entry point** of the PR round. Its contract in one sentence: *start
 | `CE5` | the validation: the decision to skip, otherwise `ci-run-skill.sh as-validate --folder pr-validate` with a timeout and the write-scope gate; after a fix, the gate of the generated documentation |
 | `CE6` | evidence: commit + push to the source branch with `[skip ci]` |
 | `CE7` | the green check on the fresh head SHA |
+| `CE7/b` | closing the roadmap (`✅`) and `cycle-status.md`: commit + push to the source branch with `[skip ci]`, the green check goes out for the **new** head SHA too — the closing is part of the PR |
 | `CE8` | mergeability and merge — **the provider** says |
 | `CE-FAIL` | any stop: restoring the bump → evidence → red check → PR comment with the way to continue → notification → `exit 1` or `2` |
 | `CE-ID` | identifying the PR: `AS_PR_ID`, otherwise the pair of source and target branch |
@@ -167,8 +168,9 @@ flowchart TD
     subgraph CLS ["<b>④ CLOSING</b>"]
         CE6["<b>CE6</b> · evidence<br/>commit + push to the PR branch"]:::step
         CE7["<b>CE7</b> · CHECK written via the API<br/><i>ci-status.sh success</i>"]:::step
+        CE7b["<b>CE7/b</b> · roadmap ✅<br/>commit + push + check on the new SHA"]:::step
         CE8{"<b>CE8</b> · mergeable NOW?<br/><i>the provider decides</i>"}:::gate
-        CE6 --> CE7 --> CE8
+        CE6 --> CE7 --> CE7b --> CE8
     end
 
     FAIL["<b>CE-FAIL</b><br/>① restore the bump<br/>② evidence commit + push<br/>③ RED check · PR comment<br/>④ notify.py (Slack / Teams)"]:::fail
@@ -302,13 +304,13 @@ The service principal / managed identity route was **deliberately rejected**: Az
 
 **The secret lives in an environment variable and the script reads it itself — never as a command-line argument.** The agent runs shell commands, and the **text** of the command ends up in the transcript, in `check-log.md` and in the CI log: a webhook URL passed as a command-line argument would leak into three places, and it cannot be pulled back from there. On a CI this is **worse**, not milder: the job log is often readable by anyone in the organisation.
 
-**Only the NAME goes into `conventions.md`, never the VALUE.**
+**Only the NAME goes into `conventions.md`, never the VALUE.** Locally the secrets live in the **`secrets/`** folder at the project root (`NAME=value` lines, gitignored): the scripts (`sonar-gate.py`, `notify.py`, `static-checks.py`, `ci-run-review-merge.sh`) read it **as text** on startup (not `source`), an already set env var **wins** (in CI the secret store injects it, with no file), and they print only the name, never the value.
 
 | secret | what it is for | who reads it | the name |
 |---|---|---|---|
 | provider token | git push · writing the status · mergeability + merge | the CI entry point | **fixed**: GitHub `GH_TOKEN` · Azure `SYSTEM_ACCESSTOKEN` |
 | agent API key | the validation (review, fixing) | the agent CLI itself | **fixed**: `ANTHROPIC_API_KEY` · `CURSOR_API_KEY` · … |
-| Sonar | the static layer | `sonar-gate.py` | **fixed**: `SONAR_HOST_URL` · `SONAR_PROJECT_KEY` · `SONAR_TOKEN` |
+| Sonar | the static layer | `sonar-gate.py` | **fixed**: `SONAR_HOST_URL` · `SONAR_PROJECT_KEY` · `SONAR_TOKEN` (with `Sonar mode: local` on a local server the token is **not needed**) |
 | notification (Slack / Teams webhook) | the failure branch and the close after a fix | `notify.py` | **configurable**: the `Notification secret (env var)` field gives its NAME |
 
 > **Two different authentications, easy to confuse:** the **git push** goes through the credential helper, the **API call** (status, PR state, merge) through the token. The same token may serve both, but setting them up is a **separate step**.
@@ -323,6 +325,7 @@ The service principal / managed identity route was **deliberately rejected**: Az
 | `ANTHROPIC_API_KEY` / `CLAUDE_CODE_OAUTH_TOKEN` (the `claude-code` agent) | not needed: `claude auth status` confirms the local login, and `claude -p` runs with it. A logged-out `claude` → `exit 2` (`claude auth login`) |
 | `AS_HEAD_REF` · `AS_BASE_REF` · `AS_HEAD_SHA` | not needed: the current branch, the base branch of origin (`main`), the head of the branch |
 | authentication of the git push | the machine's own credential helper or SSH key |
+| `SONAR_TOKEN` (`Sonar mode: local`) | not needed if the local server runs without auth; the entry point checks that the server is **reachable** before the expensive step (not reachable, or asks for a token → `exit 2`, with the action to take). With `Sonar mode: central` the token is mandatory under `--local` as well |
 
 **Two guards that run only locally**, because a CI gets a fresh checkout and the developer's machine does not: the tracked files **must have no uncommitted change**, and the local branch **must not be ahead of origin** — otherwise a half-done local change would reach the PR with the evidence commit, and the review would evaluate something other than what is on the PR. Both are `exit 2`, with what to do.
 
@@ -330,7 +333,7 @@ The service principal / managed identity route was **deliberately rejected**: Az
 
 **The static checks come from the list in `conventions.md`, the environment from the pipeline.** The static step of the validation runs the list "Static and security checks" of `conventions.md` verbatim — locally and on the CI alike (`static-checks.py`); starting the Sonar analysis belongs in this list as well. The pipeline supplies only the environment: the runner image (with the scanner in it), the network and the secrets. `sonar-gate.py` asks the API for the Quality Gate — it does not run the analysis. If the section of the list is missing, the round does not even start (`exit 2`); if there is a Sonar section, `SONAR_TOKEN` is mandatory. `AS_SONAR_SCAN_CMD` is gone: a value that is still set gets a warning and does not run.
 
-**Sonar's mode is an explicit field, with no implicit fallback** *(🚧 the field is not wired in yet)*. The `Sonar mode` field of the `## Sonar` section takes three values: `central` (the organisation's central Sonar — the three env vars are mandatory), `container` (an ephemeral server — **under development**), `none` (the layer is skipped, and that shows in the report). There is no "if there is no env var, start a container" branch because a fresh SonarQube has **no history**, while the Quality Gate is largely about **new code**: on an instance without history the "new code" is the **entire** codebase. Same script, same thresholds, **different meaning** — the worst failure mode of the framework: not loudly broken, but quietly measuring something else.
+**Sonar's mode is an explicit field, with no implicit fallback.** The `Sonar mode` field of the `## Sonar` section takes three values: `local` (a server running in podman on the developer's machine — without a token or with an automatically generated token; a local Sonar is the developer's own decision on the machine), `central` (the organisation's central Sonar — the three env vars are mandatory, and the project key is separate per cycle: `<project-key>-cycle-NN`), `none` (the layer is skipped, and that shows in the report). A missing or unknown value is `exit 2`. An ephemeral server started for a **single run** in CI — a `container` mode — is **not** implemented. There is no "if there is no env var, start a container" branch because a fresh SonarQube has **no history**: by measured behaviour, on the first analysis the condition list of the Quality Gate is **empty** (green by emptiness), and the evaluation starts from the second analysis. Same script, same thresholds, **different meaning** — the worst failure mode of the framework: not loudly broken, but silently measuring something else.
 
 **The security of the agent running in the CI.** The agent reads the content of the PR and runs shell commands in an environment full of secrets — this is the largest risk of the round.
 
@@ -438,13 +441,13 @@ bash .ci/ci-run-review-merge.sh --dry-run
   ciklus: specs/cycle-05-demo · forrás-ág: feature/cycle-05-demo · cél-ág: main · szolgáltató: github
   a kihagyás feltétele most: …
   CE9 → CE4 merge origin/main → CE4/b verzió-léptetés → CE5 as-validate (pr-validate/,
-      kihagyható, ha a helyi PASS ugyanerre a kódra szól) → CE6 bizonyíték push → CE7 pipa → CE8 merge
+      kihagyható, ha a helyi PASS ugyanerre a kódra szól) → CE6 bizonyíték push → CE7 pipa → CE7/b roadmap-lezárás → CE8 merge
   ✓ minden előfeltétel megvan — exit 0
 ```
 
 With a missing token the same stops with `exit 2`, naming the **variable**: `✗ hiányzik a GH_TOKEN (vagy GITHUB_TOKEN) — CE7 pipa · CE8 merge` ("GH_TOKEN (or GITHUB_TOKEN) is missing").
 
-**5. With Sonar** — the command of the Sonar analysis stands in the list "Static and security checks" of `conventions.md`, and the scanner can be called from the pipeline's image; the entry point only asks the API for the Quality Gate, for which the token is **mandatory** (otherwise `exit 2`):
+**5. With Sonar** — the command of the Sonar analysis stands in the list "Static and security checks" of `conventions.md`, and the scanner can be called from the pipeline's image; the entry point only asks the API for the Quality Gate, for which, with `Sonar mode: central`, the token is **mandatory** (otherwise `exit 2`):
 
 ```bash
 export SONAR_TOKEN=<the Sonar token>
@@ -581,7 +584,7 @@ steps:
 
 _The entry point strips the `refs/heads/` prefix itself; from the detached `refs/pull/N/merge` checkout `CE1` switches over to the source branch._
 
-**12. A local run without CI** — on the developer's machine, on the **pushed** branch of the cycle (clean working tree, every commit pushed), with the machine's existing `gh` and `claude` logins. No env var and no token is needed (see *Local mode* in section 5):
+**12. A local run without CI** — on the developer's machine, on the **pushed** branch of the cycle (clean working tree, every commit pushed), with the machine's existing `gh` and `claude` logins. No `GH_TOKEN`, `ANTHROPIC_API_KEY` / `CLAUDE_CODE_OAUTH_TOKEN` and no git push token is needed, and with `Sonar mode: local` none for Sonar either (see *Local mode* in section 5, and example 13):
 
 ```bash
 gh auth status && claude auth status --text      # once: are both logged in?
@@ -609,7 +612,48 @@ bash .ci/ci-run-review-merge.sh --local
 
 Without `--local` the script runs in CI mode and asks for the key of the `claude-code` agent from an env var (`✗ hiányzik az ANTHROPIC_API_KEY (vagy CLAUDE_CODE_OAUTH_TOKEN)`) — it does not look at the local login.
 
-**13. The exit codes in the pipeline** — `0` merged or waiting for approval · `1` failure (the three fix attempts ran out, or on a fork PR it failed without fixing; the evidence is up, the red check is out, the notification went) · `2` a human decision is needed (conflict, missing plan, an open `*-questions.md`, a missing precondition):
+**13. A local run with a local Sonar (podman)** — `Sonar mode: local` in the Sonar section of `conventions.md`, the scanner command in the list of static checks. The local server can be used in two ways; **both are measured**, on SonarQube Community Build, on a fresh container.
+
+**(A) Without a token.** The server starts with `SONAR_FORCEAUTHENTICATION=false`, and on the fresh server the anonymous user (the `Anyone` group) gets the permission to analyse and to create projects. Do this only on a disposable, local server:
+
+```bash
+podman run -d --name sonarqube -p 9000:9000 -e SONAR_FORCEAUTHENTICATION=false docker.io/library/sonarqube:community
+until curl -s http://localhost:9000/api/system/status | grep -q '"status":"UP"'; do sleep 5; done
+for p in scan provisioning; do
+  curl -s -o /dev/null -w "%{http_code}\n" -u admin:admin -X POST http://localhost:9000/api/permissions/add_group \
+       -d groupName=Anyone -d permission=$p                      # 204 · 204
+done
+bash .ci/ci-run-review-merge.sh --local --dry-run
+```
+
+```text
+── CE-PRE — előfeltételek (a drága lépés előtt)
+  ✓ a statikus ellenőrzések listája: „Statikus és biztonsági ellenőrzések”
+  ✓ Sonar (local): elérhető
+  …
+  ✓ minden előfeltétel megvan — exit 0
+```
+
+**(B) With an automatically generated token.** A server with the default settings rejects everything without auth with `401`; the token can be generated with one API call, and goes into the `secrets/` folder (the scanner command refers to it with `-Dsonar.token=$SONAR_TOKEN`):
+
+```bash
+podman run -d --name sonarqube -p 9000:9000 docker.io/library/sonarqube:community
+until curl -s http://localhost:9000/api/system/status | grep -q '"status":"UP"'; do sleep 5; done
+TOKEN=$(curl -s -u admin:admin -X POST http://localhost:9000/api/user_tokens/generate -d name=ale-spec \
+        | python3 -c 'import sys,json; print(json.load(sys.stdin)["token"])')
+printf 'SONAR_TOKEN=%s\n' "$TOKEN" > secrets/local.env ; unset TOKEN
+bash .ci/ci-run-review-merge.sh --local --dry-run
+```
+
+```text
+  · secrets/: SONAR_TOKEN
+  ✓ Sonar (local): elérhető
+  ✓ minden előfeltétel megvan — exit 0
+```
+
+If the server is not running, or you call it with its default settings (auth on) without a token, the entry point stops **before the expensive step**: `✗ Sonar (local): a Sonar auth nélkül nem kérdezhető le (401)` → `exit 2`, with the action to take (start the server according to the `00` template, or give the `SONAR_TOKEN`). **Things to know:** on the first analysis the "new code" gate is empty, so it is green (the evaluation starts from the second); on an SELinux machine the scanner's volume is `":/usr/src:z"`; `sonar-gate.py` waits for the server's background processing before it queries the Quality Gate.
+
+**14. The exit codes in the pipeline** — `0` merged or waiting for approval · `1` failure (the three fix attempts ran out, or on a fork PR it failed without fixing; the evidence is up, the red check is out, the notification went) · `2` a human decision is needed (conflict, missing plan, an open `*-questions.md`, a missing precondition):
 
 ```bash
 set +e
@@ -624,7 +668,7 @@ case "$rc" in
 esac
 ```
 
-**14. The version bump in the CI** — the `CE4/b` step runs **after** the `CE4` merge-in and **before** the `CE5` validation: `version-bump.py` computes from the `VERSION` of the main branch, writes `VERSION`, and runs the `Version sync command` of the `## Versioning` section of `conventions.md`; the bump reaches the PR branch with the `CE6` evidence commit, so it is part of the merge commit. **The pipeline's only job:** the tool of the sync command has to be on the runner — e.g. for a Maven project:
+**15. The version bump in the CI** — the `CE4/b` step runs **after** the `CE4` merge-in and **before** the `CE5` validation: `version-bump.py` computes from the `VERSION` of the main branch, writes `VERSION`, and runs the `Version sync command` of the `## Versioning` section of `conventions.md`; the bump reaches the PR branch with the `CE6` evidence commit, so it is part of the merge commit. **The pipeline's only job:** the tool of the sync command has to be on the runner — e.g. for a Maven project:
 
 ```yaml
       - uses: actions/setup-java@v4

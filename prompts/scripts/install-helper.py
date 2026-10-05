@@ -1178,6 +1178,48 @@ def process_cursor(src_dir, dest_path, models):
     scripts_dest = dest_path / ".cursor/scripts"
     copy_helper_scripts(src_dir, scripts_dest)
 
+# ── a `secrets/` mappa a célprojektben ─────────────────────
+_SECRETS_GITIGNORE = ("secrets/*", "!secrets/README.md")
+_SECRETS_DENY = ("Read(./secrets/**)", "Edit(./secrets/**)")
+
+
+def setup_secrets(src_dir, dest_path, platform):
+    """`secrets/README.md` (meglévőt nem ír felül), `.gitignore`-szabály, és Claude Code-nál
+    a `permissions.deny`. A mappa tartalmát (a titokfájlokat) soha nem érinti."""
+    dest = Path(dest_path)
+    secrets_dir = dest / "secrets"
+    secrets_dir.mkdir(parents=True, exist_ok=True)
+    readme = secrets_dir / "README.md"
+    readme_src = Path(src_dir) / "prompts" / "lang" / PROJECT_LANG / "secrets-readme.md"
+    if not readme.exists() and readme_src.is_file():
+        shutil.copy(readme_src, readme)
+
+    gitignore = dest / ".gitignore"
+    lines = gitignore.read_text(encoding="utf-8").splitlines() if gitignore.exists() else []
+    missing = [r for r in _SECRETS_GITIGNORE if r not in lines]
+    if missing:
+        if lines and lines[-1].strip():
+            lines.append("")
+        lines.extend(missing)
+        gitignore.write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+    if platform == "claude":
+        settings = dest / ".claude" / "settings.json"
+        data = {}
+        if settings.exists():
+            try:
+                data = json.loads(settings.read_text(encoding="utf-8"))
+            except json.JSONDecodeError:
+                print(f"  Figyelem: {settings} nem érvényes JSON — a secrets/ tiltást kézzel add hozzá.")
+                return
+        deny = data.setdefault("permissions", {}).setdefault("deny", [])
+        for rule in _SECRETS_DENY:
+            if rule not in deny:
+                deny.append(rule)
+        settings.parent.mkdir(parents=True, exist_ok=True)
+        settings.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+
+
 def _parse_ci_flags(argv):
     """A három CI-flag kiemelése a pozicionális argumentumok közül.
 
@@ -1313,6 +1355,7 @@ def main():
     # A `.ci/` a projekt GYÖKERÉBE megy, nem az ágens-mappába (CE13) — ezért
     # a platform-ág UTÁN, egyszer, platformfüggetlenül.
     copy_ci_scripts(src_dir, dest_path)
+    setup_secrets(src_dir, dest_path, platform)
 
     print("Success")
 

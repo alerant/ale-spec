@@ -160,15 +160,37 @@ _Examples (GNU `sed`):_
 
 _**Used only by the PR-less end of the cycle (`/as-merge-deploy-test`)**, and only if the `Build and deploy command` field holds a real command. The value `—` means: this project has no deploy — the cycle is merged after the version bump, and the `dev-test` phase is not allowed in the plan either (`exit 3`). On the PR path there is no deploy step: whatever comes after the merge belongs to the project's CI/CD._
 
-**Target environment:** —
+### Where
+
+**Target environment:** — _(cluster, namespace / place, address)_
+**Allowed targets:** — _(only these may be touched; the "no other environment may be touched" limit goes here)_
+
+### Prerequisites
+
+**Access:** — _(how you log in to the target)_
+**Prerequisite check:** — _(a command and its expected result, e.g. the login and the namespace)_
+**Required tools:** —
+**Required secrets:** — _(only the NAMES of the variables, their values live in the `secrets/` folder)_
+**Network:** — _(VPN, proxy)_
+
+### Build
+
 **Build and deploy command:** —
 **Package tag:** —
-**Health check:** —
-**Rollout timeout:** —
-**Rollback command:** —
-**Running version query:** —
+**Package registry:** —
 
-_**The fields (all verbatim values that the skill executes).** **Target environment:** the name and the address (e.g. `dev — https://dev.example.com`). **Build and deploy command:** producing and installing the package; the `{version}` placeholder is replaced by the bumped `VERSION`. **Package tag:** the tag of the package / image — the bumped `VERSION`, e.g. `registry.example.com/app:{version}`. **Health check:** a command against the target host that exits with zero when the system is ready for the test. **Rollout timeout:** how long the skill waits for a green health check before it takes the deploy as failed (e.g. `5m`). **Rollback command:** puts the test environment back on the previous version — **without it the deploy does not start**, because a failed dev test would leave the environment on a faulty version. **Running version query:** optional; if present, the skill compares the running version with the tag._
+### Deploy verification
+
+**Health check:** — _(the command and the **expected result**)_
+**Running version query:** — _(and that it must match `VERSION`)_
+**Rollout timeout:** —
+
+### Rollback
+
+**Rollback command:** —
+**When to use:** — _(e.g. after a failed health check or a failed dev test)_
+
+_**The fields (all verbatim values that the skill executes).** **Target environment:** the name and the address (e.g. `dev — https://dev.example.com`). **Build and deploy command:** producing and installing the package; the `{version}` placeholder is replaced by the bumped `VERSION`. **Package tag:** the tag of the package / image — the bumped `VERSION`, e.g. `registry.example.com/app:{version}`. **Health check:** a command against the target host that exits with zero when the system is ready for the test. **Rollout timeout:** how long the skill waits for a green health check before it takes the deploy as failed (e.g. `5m`). **Rollback command:** puts the test environment back on the previous version — **without it the deploy does not start**, because a failed dev test would leave the environment on a faulty version. **Running version query:** optional; if present, the skill compares the running version with `VERSION` and the tag. **The new fields** (`Allowed targets`, `Access`, `Prerequisite check`, `Required tools`, `Required secrets`, `Network`, `Package registry`, `When to use`) **are all optional**; the names and the shape of the fields stay the old ones (`**Field:** value`) next to the grouping, so a flat, old section works unchanged. If the `Prerequisite check` is filled in, the skill runs it BEFORE the deploy confirmation; the expected result of the `Health check` is compared with the output._
 
 _The deploy runs BEFORE the merge, from the merged and version-bumped branch of the cycle, every time **after an explicit confirmation**. The tests of the dev test come from the rows of the machine table of `plan.md` with the `dev-test` value (the `dev-test` value of the `Report phases` field demands their report set)._
 
@@ -290,20 +312,25 @@ _The ports of the application's components. For example:_
 
 ## Environment variables
 
-_The location of the project-level `.env` file and the list of the mandatory variables._
+_Secrets live in the `secrets/` folder at the project root (`NAME=value` lines, gitignored; `secrets/README.md` describes it). List only the **names** of the mandatory variables here, with a one-sentence description — never a value._
 
 ## Sonar quality check
 
 _(Skip this section if the project does not use SonarQube.)_
 
-- **Starting the Sonar server (Podman):** `podman run -d --name sonarqube -p 9000:9000 docker.io/library/sonarqube:community`
+- **Sonar mode:** `local` _(one of the three values, mandatory — there is no default: `local` = a server running in podman on the developer's machine · `central` = a central server, `SONAR_TOKEN` is mandatory and the project key is separate per cycle · `none` = the Sonar layer is skipped, and the report says so)_
+- **Starting the Sonar server (Podman):** _(`Sonar mode: local`; the server can be used without a token or with an automatically generated token)_
+  - **(A) without a token:** `podman run -d --name sonarqube -p 9000:9000 -e SONAR_FORCEAUTHENTICATION=false docker.io/library/sonarqube:community` — once the server is `UP` (`curl -s http://localhost:9000/api/system/status`), grant the `Anyone` group the `scan` and `provisioning` permissions on the fresh server (with the default `admin:admin` account): `curl -s -u admin:admin -X POST http://localhost:9000/api/permissions/add_group -d groupName=Anyone -d permission=scan` and the same with `permission=provisioning`. After that the scanner and `sonar-gate.py` run without a token.
+  - **(B) with an automatic token:** `podman run -d --name sonarqube -p 9000:9000 docker.io/library/sonarqube:community` — once the server is `UP`: `curl -s -u admin:admin -X POST http://localhost:9000/api/user_tokens/generate -d name=ale-spec` (the `token` field of the response), and write it into a file of the `secrets/` folder as a `SONAR_TOKEN=<token>` line (the README describes it). The scanner and the gate use it.
+  - _(On the first analysis the "new code" gate is empty, so it is green; evaluation starts from the second one.)_
 - **Running the scanner:** the command goes into the `sonar` row of the `## Static and security checks` list, verbatim — for example:
-  - TypeScript/JavaScript: `podman run --rm --network=host -v ".:/usr/src" docker.io/sonarsource/sonar-scanner-cli -Dsonar.projectKey=<project-key> -Dsonar.host.url=http://localhost:9000 -Dsonar.token=<token>`
-  - Java (Maven): `mvn sonar:sonar -Dsonar.host.url=http://localhost:9000 -Dsonar.token=<token>`
+  - TypeScript/JavaScript: `podman run --rm --network=host -v ".:/usr/src" docker.io/sonarsource/sonar-scanner-cli -Dsonar.projectKey=<project-key> -Dsonar.host.url=http://localhost:9000` _(for a local server without a token; with a token: `-Dsonar.token=$SONAR_TOKEN`; on an SELinux machine the volume should be `":/usr/src:z"`)_
+  - Java (Maven): `mvn sonar:sonar -Dsonar.host.url=http://localhost:9000` _(with a token: `-Dsonar.token=$SONAR_TOKEN`)_
+  - With `Sonar mode: central` the key is separate per cycle: `-Dsonar.projectKey=<project-key>-{cycle}` — `static-checks.py` fills the `{cycle}` placeholder (`cycle-NN`), and `sonar-gate.py` builds the key from the same rule
   - _(further languages: fill in the scanner command adjusted to the structure of the project)_
 - **Project key (`sonar.projectKey`):** _fill in with the identifier of the project_
 - **Sonar host URL:** `http://localhost:9000` _(`sonar-gate.py` queries the Quality Gate from here through the API)_
-- **Token env variable:** `SONAR_TOKEN` _(NEVER write the token here — only the name of the variable; `sonar-gate.py` also accepts the `SONAR_HOST_URL` / `SONAR_PROJECT_KEY` / `SONAR_TOKEN` env variables)_
+- **Token env variable:** `SONAR_TOKEN` _(NEVER write the token here — only the name of the variable; its value goes into the `secrets/` folder or the environment; `sonar-gate.py` also accepts the `SONAR_HOST_URL` / `SONAR_PROJECT_KEY` / `SONAR_TOKEN` env variables)_
 - **Quality Gate expectation:** PASSED — it blocks in the `07-validate` phase until it is fulfilled. The gate is evaluated by `sonar-gate.py` from the API (QG status + failed conditions + BLOCKER/CRITICAL/MAJOR findings), not by an LLM reading the report
 - **Location of the Sonar report:** the folder of the validation round — `specs/cycle-NN-<cycle-name>/test-report/validate/round-NN/sonar-report.md` (+ `.html`); it is generated automatically during validation, separately per round (TR5)
 
@@ -356,6 +383,8 @@ _Project-level technical limitations, accepted POC boundaries._
 
 <!-- ANCHOR:deploy-kerdes -->
 *"Does the project have a **test environment** the cycle can be deployed to before the merge, and where the dev test can run? If so, please give: the name and address of the environment, the build and deploy command **verbatim** (with the `{version}` placeholder), the package tag, the health-check command, the rollout timeout and — **mandatorily** — the **rollback command** that puts the environment back on the previous version. If there is none, say so: then the cycle is merged after the version bump, without a dev test."*
+
+_Ask **group by group, one group at a time**, following the sub-headings of the deploy section: (1) **Where** — the target environment and the allowed targets; (2) **Prerequisites** — access, the prerequisite check, tools, secrets (only their names), network; (3) **Build** — the build and deploy command, the tag, the package registry; (4) **Deploy verification** — the health check and its expected result, the running version query, the timeout; (5) **Rollback** — the command and when it is needed. The new fields (all except the allowed targets of group 1, the `Rollback command` and the `Build and deploy command`) may be skipped._
 
 <!-- ANCHOR:VS1-verzio-kerdes -->
 *"Which version is the product at right now? **For a new project `0.0.0`** — nothing has been delivered yet, the merge of the first cycle gives `0.1.0`. If the framework goes onto a **live product**, give the current version (e.g. from `pom.xml`: `2.3.1`) — otherwise the first merge would step the native version back. And is there a **native version file** (`pom.xml`, `package.json`, `.csproj`, `gradle.properties`) that has to be bumped together with `VERSION`? If so, with which command (the `{version}` placeholder is the new version)?"*

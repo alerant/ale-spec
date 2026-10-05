@@ -97,7 +97,8 @@ The exit code decides, not your own judgement:
 - **`0`** → the Quality Gate is OK (the `MINOR`/`INFO` hits do not block);
 - **`1`** → QG FAIL **because of a finding** — the printed `BLOCKER`/`CRITICAL`/`MAJOR` list is the source of the fixing tasks (the filtering has already happened, you do not have to do it);
 - **`3`** → QG FAIL **because of a threshold, without a blocking finding** — this is the **QG1 branch** (see below): starting a fixer with an empty failure list is forbidden;
-- **`2`** → a usage error (there is no URL/projectKey/token) → the gate runs through the `test-runner` subagent, the old way; if it cannot be queried that way either, that is an error of the environment — **the loop stops** (VD5, the 2nd non-fixable case).
+- **`0` and `VERDICT: SKIPPED`** → `Sonar mode: none` stated that the layer does not run: this is **not** a green Quality Gate (the report says so too), and it adds no item;
+- **`2`** → a usage error (there is no URL/projectKey/token, or `Sonar mode` is missing/unknown) → the gate runs through the `test-runner` subagent, the old way; if it cannot be queried that way either, that is an error of the environment — **the loop stops** (VD5, the 2nd non-fixable case).
 
 > **Give an instruction about Sonar in the call of the `test-runner` too** — the subagent does not guess: if you do not tell it, it **runs it**. Since the analysis is started by the static step, write out explicitly in the call of the `test-runner` that *"Sonar: skipped in this round"* — unless, because of an `exit 2` of `sonar-gate.py`, you are just handing the gate to it (then *"Sonar: should run"*). In the report `skipped (at the request of the caller)` then stands, which is **not** a PASS and **not** an N/A: when evaluating the round do not qualify it as green, and do not add an item to fix for it either.
 

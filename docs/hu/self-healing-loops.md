@@ -191,6 +191,28 @@ flowchart TD
 9. **Megállás — a validálás emberre vár.** Ha a hurok megáll (elfogyott a három kísérlet, nem javítható eset, vagy a hívó nem engedett javítást), a teendő mindig ugyanaz: a riport végállapota (`FAIL (megállt)`), a hibaleírás (`failed-validation-NN.md`, lásd lent), a számláló lezárása (`--result STOP`), a `[validate-loop]` marker levétele, egyetlen lezáró commit — és a konzolon a teljes folytató prompt. **A validálás nem állít státuszt a tervezési dokumentumokon:** nem tudhatja, a spec, a terv vagy a task hibás-e; a döntés a fogadó fázisé, amely a leírással újra lefutva maga nyitja újra a saját dokumentumát.
 10. **A `validation-report.md` = teljes validálási riport (VD9):** a `test-report/validate/validation-report.md` (a PR körében `pr-validate/`), az embernek szól, nem kód-lista. Az elején egy mondat a két körtípusról (teljes kör / gyors kör); körönként egy `## Kör N` fejezet — a **lépés-tábla** (egy lépés egy sor, időbélyeggel és a kezdés sorrendjében: mi futott, mi maradt ki és miért; az eredményben előbb a következtetés, utána a `test-runner` szó szerinti bizonyítéka), a **„Megállapítások”** tábla (`Azonosító` · `Súlyosság` · `Mi a baj` · `Mi lett vele`; a review-tételeknél link a kör review-jára), a **„Javítás”** alfejezet (a javító ágens bemenete, mi változott, mit mondott a két kapu) és a kör döntése. A fejezetek **hozzáfűződnek** (korábbi kör nem íródik felül), a végén `## Összegzés` kigyűjti, mely elemek futottak többször. Egy megszakadt futás „megszakadt” jelölést kap, nem tűnik el. A gépi bukás-számláló nem a riportban él (`failure-counter.json`). `/clear` után ez az egyetlen hely, ahol a validálás rekonstruálható — a chat nem az.
 
+**A hurok számlálói és hossza.** A hurok két számlálóval dolgozik, és a kettő mást véd (`failure-counter.py`, a `failure-counter.json` fájlban):
+
+- A **közös javítás-számláló a költségvetés.** Minden bukott kör — gyors és teljes egyaránt — után egy javítás jön, és ez fogy, legfeljebb háromig. A negyedik bukott kör `exit 3`-mal megállítja a hurkot. A zöld gyors kör nem fogyaszt és nem nulláz; csak a zöld teljes kör (a validálás konvergált) vagy a megállás (`--result STOP`) zárja le a számlálót.
+- A **tételenkénti ismétlődés-számláló a gyors leállás.** Ha ugyanaz a tétel a mostani körrel együtt háromszor bukott az aktuális validálásban — vagyis két javítás után is visszajött —, a hurok `exit 4`-gyel megáll, hiába van még javítási kísérlet: ugyanazt a hibát egy harmadik javítás sem fogja megoldani, ez emberi döntés.
+
+**Legfeljebb 7 kör lehet.** A piros és a zöld kör váltakozhat, mert a zöld gyors kör után még megerősítő teljes kör jön, és az bukhat. A leghosszabb menet: teljes FAIL → gyors PASS → teljes FAIL → gyors PASS → teljes FAIL → gyors PASS → teljes FAIL — négy bukott és három zöld kör, a negyedik bukásnál `exit 3`. Egy tipikus, sikeres menet:
+
+| Kör | Típus | Eredmény | Javítási kísérlet utána | Mi történik |
+|---|---|---|---|---|
+| 1 | teljes | FAIL | 1/3 | az 1. javítás |
+| 2 | gyors | FAIL | 2/3 | a 2. javítás (a gyors kör is fogyaszt) |
+| 3 | gyors | PASS | 2/3 | nem fogyaszt, nem nulláz — jön a megerősítő kör |
+| 4 | teljes | FAIL | 3/3 | a megerősítő kör bukott: a 3. és egyben utolsó javítás |
+| 5 | gyors | PASS | 3/3 | megint megerősítő kör kell |
+| 6 | teljes | PASS | lezárul | a validálás konvergált, a számláló lezárul |
+
+A menetet a `failure-counter.py` szimulált futása igazolja: a hat kör mind `exit 0`, a hetedik, bukott kör a leghosszabb menetben `exit 3`.
+
+**Ugyanez a hurok a PR körében is.** A szabályok a helyi validálásra (`test-report/validate/`) és a PR körére (`test-report/pr-validate/`) egyaránt érvényesek; a két mappának külön számlálója van, tehát a PR köre a helyi validálás elhasznált javításaiból nem örököl semmit.
+
+**A STOP után az újraindítás új validálás.** A megállás (`--result STOP`) lezárja az aktuális validálást: ha az ember a hibaleírás alapján javít, és újra elindítja a validálást, a számlálók nulláról indulnak — a három javítás újra rendelkezésre áll.
+
 **A megállás nyoma: `failed-validation-NN.md`.** **Mikor:** minden megállásnál — három javítási kísérlet után, nem javítható esetnél, vagy ha a hívó nem engedett javítást (például forkos PR) — és a dev-teszt (`test-report/dev-test/`) bukásánál is. **Mi van benne:** a fejléc (`Státusz`, `Ellenőrzés`, `Bizonyíték`, **`Javasolt fázis`**, `Előzmény`) és öt rész teljes mondatokban: mi bukott, miért állt meg a hurok, mit próbált és miért nem sikerült, melyik fázisban lehet a hiba (kód → `06`, task → `04`, teszt-terv → `03b`, kód-terv → `03a`, spec vagy elfogadási feltétel → `02`, generált dokumentáció → `08`; környezeti hiba esetén „nincs fázis, ember dönt”), és a **kész belépő parancs** (`/as-<fázis> input: @…/failed-validation-NN.md`). **Hol él:** abban a mappában, ahol a megállás történt (`validate/`, `pr-validate/`, `dev-test/`), mappánként külön sorszámozva, a sorszámot sosem használja újra. **Életút:** `Nyitott` → a fogadó fázis újranyitja a saját dokumentumát, és a leírást `Bedolgozva (<fázis>)` állapotra írja → az az ellenőrzés, amelyik megállt, a következő zöld futásakor `Lezárva`-ra írja. **Ki olvassa:** a fogadó fázis (a `Nyitott` leírást újranyitási okként fogadja el), az `as-cycle-status` fejléc-sora („Validálási hibaleírások”), helyben a konzol (a folytató prompt), a PR-en a PR-komment és az értesítés. A javasolt fázis javaslat, nem döntés: a felhasználó mást is választhat.
 
 ## 4.6 Önjavító hurkok (analyze + validate) — közös konvenciók

@@ -169,11 +169,13 @@ _In a remote-less repository `--base main`; in place of `main` goes the `<field:
 
 **It runs only if `conventions.md` has a `## <sec:cv_deploy>` section and its <field:f_deploy_command> field holds a real command.** If the section is missing or the command is `—`, say in one sentence that this project has no deploy, and jump to step 4. _(If in that case the machine table of the plan has a `<status:phase_dev_test>` row, that is an error of the plan: the gate of `05` and `run-tests.py` both stop it — `exit 3`.)_
 
-The fields of the deploy section: **<field:f_deploy_env>** (name and address) · **<field:f_deploy_command>** (verbatim; the `{version}` placeholder is replaced by the bumped version) · **<field:f_deploy_tag>** (the bumped `VERSION`) · **<field:f_deploy_health_check>** (a command against the target host) · **<field:f_deploy_rollout_timeout>** · **<field:f_deploy_rollback_command>** · optionally **<field:f_deploy_running_version>**. **If the <field:f_deploy_rollback_command> field is empty, the deploy does NOT start:** STOP, and ask for it to be filled in — without a rollback a failed dev test would leave the test environment on a faulty version.
+The fields of the deploy section: **<field:f_deploy_env>** (name and address) · **<field:f_deploy_command>** (verbatim; the `{version}` placeholder is replaced by the bumped version) · **<field:f_deploy_tag>** (the bumped `VERSION`) · **<field:f_deploy_health_check>** (a command against the target host) · **<field:f_deploy_rollout_timeout>** · **<field:f_deploy_rollback_command>** · optionally **<field:f_deploy_running_version>**. The section may also be grouped under sub-headings (`### <sec:cv_deploy_where>` · `<sec:cv_deploy_prereq>` · `<sec:cv_deploy_build>` · `<sec:cv_deploy_verify>` · `<sec:cv_deploy_rollback>`) and may carry further **optional** fields: **<field:f_deploy_allowed_targets>** (only these may be touched — you do not deploy to any other target) · **<field:f_deploy_access>** · **<field:f_deploy_precheck>** · **<field:f_deploy_tools>** · **<field:f_deploy_secrets>** (variable names) · **<field:f_deploy_network>** · **<field:f_deploy_registry>** · **<field:f_deploy_when_to_use>**. Use the fields **by name**; **if the new fields are missing (a flat, old section), the behaviour is the old one.** **If the <field:f_deploy_rollback_command> field is empty, the deploy does NOT start:** STOP, and ask for it to be filled in — without a rollback a failed dev test would leave the test environment on a faulty version.
 
 > **Local run — containerization is not required (RM10).** On this path everything starts from the developer's machine, so the tests of the dev test do **not** have to be fully containerizable.
 
 ### 3/a. Confirmation — before every deploy
+
+**First the prerequisite check** (only if <field:f_deploy_precheck> is filled in): run its command BEFORE the confirmation, and compare it with the expected result. A mismatch (not logged in, wrong namespace) → **STOP** with the output, and you do not ask for the confirmation: the deploy cannot even start, and a fast failure is cheaper than a half-done deploy.
 
 Ask, and **wait for an explicit confirmation** — the deploy overwrites a shared environment:
 <!-- INCLUDE:lang/09-merge.md#deploy-megerosites -->
@@ -196,7 +198,7 @@ A non-zero exit code → the *Failure of the dev test* section.
 
 ### 3/c. Health check — until it is green, the dev test does not start
 
-Run the **<field:f_deploy_health_check>** command repeatedly (with a few seconds' pauses) until it is green, for at most the time of the **<field:f_deploy_rollout_timeout>**. Write the result (the time of the first green answer, or the expiry of the timeout with the last output) into the deploy log. If the <field:f_deploy_running_version> field is filled in, run it, and record: does the running version match the tag. **An expired timeout or a different running version** → *Failure of the dev test*.
+Run the **<field:f_deploy_health_check>** command repeatedly (with a few seconds' pauses) until it is green, for at most the time of the **<field:f_deploy_rollout_timeout>**. Write the result (the time of the first green answer, or the expiry of the timeout with the last output) into the deploy log. If the <field:f_deploy_health_check> gives an **expected result**, compare the output with it. If the <field:f_deploy_running_version> field is filled in, run it, and record: does the running version match the tag and `VERSION` (a wrong version turns up before the dev test fails). **An expired timeout or a different running version** → *Failure of the dev test*.
 
 ### 3/d. Dev test
 

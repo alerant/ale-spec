@@ -160,15 +160,37 @@ _Példák (GNU `sed`):_
 
 _**Csak a PR nélküli ciklusvég (`/as-merge-deploy-test`) használja**, és csak akkor, ha a `Build és deploy parancs` mező valós parancsot tartalmaz. Az `—` érték azt jelenti: ebben a projektben nincs deploy — a ciklus a verzió-léptetés után beolvad, és a `dev-test` fázis a tervben sem engedélyezett (`exit 3`). PR-es úton nincs deploy-lépés: ami a merge után jön, az a projekt CI/CD-jéé._
 
-**Cél-környezet:** —
+### Hova
+
+**Cél-környezet:** — _(klaszter, névtér / hely, elérés)_
+**Engedélyezett célok:** — _(csak ezek érinthetők; ide kerül a „semmi más környezetet nem szabad érinteni” korlát)_
+
+### Előfeltételek
+
+**Hozzáférés:** — _(hogyan lépsz be a célra)_
+**Előfeltétel-ellenőrzés:** — _(parancs és az elvárt eredménye, pl. a bejelentkezés és a névtér)_
+**Szükséges eszközök:** —
+**Szükséges titkok:** — _(csak a változók NEVE, az értékük a `secrets/` mappában)_
+**Hálózat:** — _(VPN, proxy)_
+
+### Előállítás
+
 **Build és deploy parancs:** —
 **Csomag-címke:** —
-**Health-check:** —
-**Rollout-időkorlát:** —
-**Visszaállító parancs:** —
-**Futó verzió lekérdezése:** —
+**Csomag tárolója:** —
 
-_**A mezők (mind szó szerinti érték, amit a skill végrehajt).** **Cél-környezet:** a név és az elérés (pl. `dev — https://dev.example.com`). **Build és deploy parancs:** a csomag előállítása és telepítése; a `{version}` helyőrző a léptetett `VERSION`-re cserélődik. **Csomag-címke:** a csomag / image címkéje — a léptetett `VERSION`, pl. `registry.example.com/app:{version}`. **Health-check:** a cél-hostra irányuló parancs, amely akkor ad nulla kilépő kódot, ha a rendszer kész a tesztre. **Rollout-időkorlát:** meddig vár a skill a zöld health-checkre, mielőtt a deployt bukottnak veszi (pl. `5m`). **Visszaállító parancs:** a teszt-környezetet az előző verzióra állítja — **nélküle a deploy nem indul**, mert egy bukott dev-teszt a környezetet hibás verzión hagyná. **Futó verzió lekérdezése:** opcionális; ha van, a skill összeveti a futó verziót a címkével._
+### Deploy-ellenőrzés
+
+**Health-check:** — _(a parancs és az **elvárt eredmény**)_
+**Futó verzió lekérdezése:** — _(és hogy a `VERSION`-nel kell egyeznie)_
+**Rollout-időkorlát:** —
+
+### Visszaállítás
+
+**Visszaállító parancs:** —
+**Mikor használandó:** — _(pl. bukott health-check vagy bukott dev-teszt után)_
+
+_**A mezők (mind szó szerinti érték, amit a skill végrehajt).** **Cél-környezet:** a név és az elérés (pl. `dev — https://dev.example.com`). **Build és deploy parancs:** a csomag előállítása és telepítése; a `{version}` helyőrző a léptetett `VERSION`-re cserélődik. **Csomag-címke:** a csomag / image címkéje — a léptetett `VERSION`, pl. `registry.example.com/app:{version}`. **Health-check:** a cél-hostra irányuló parancs, amely akkor ad nulla kilépő kódot, ha a rendszer kész a tesztre. **Rollout-időkorlát:** meddig vár a skill a zöld health-checkre, mielőtt a deployt bukottnak veszi (pl. `5m`). **Visszaállító parancs:** a teszt-környezetet az előző verzióra állítja — **nélküle a deploy nem indul**, mert egy bukott dev-teszt a környezetet hibás verzión hagyná. **Futó verzió lekérdezése:** opcionális; ha van, a skill összeveti a futó verziót a `VERSION`-nel és a címkével. **Az új mezők** (`Engedélyezett célok`, `Hozzáférés`, `Előfeltétel-ellenőrzés`, `Szükséges eszközök`, `Szükséges titkok`, `Hálózat`, `Csomag tárolója`, `Mikor használandó`) **mind opcionálisak**; a mezők neve és alakja a csoportosítás mellett is a régi (`**Mező:** érték`), így egy lapos, régi szekció változatlanul működik. Ha az `Előfeltétel-ellenőrzés` ki van töltve, a skill a deploy megerősítése ELŐTT lefuttatja; a `Health-check` elvárt eredményét összeveti a kimenettel._
 
 _A deploy a beolvasztás ELŐTT fut, a ciklus egyesített és léptetett ágáról, minden alkalommal **kifejezett megerősítés után**. A dev-teszt tesztjeit a `plan.md` gépi táblájának `dev-test` értékű sorai adják (a `Riport-fázisok` mező `dev-test` értéke kéri számon a riport-készletüket)._
 
@@ -290,20 +312,25 @@ _Az alkalmazás komponenseinek portjai. Például:_
 
 ## Környezeti változók
 
-_A projekt szintű `.env` fájl helye és a kötelező változók listája._
+_A titkok helye a projekt gyökerének `secrets/` mappája (`NÉV=érték` sorok, gitignore-olt; a `secrets/README.md` leírja). Ide csak a kötelező változók **nevei** kerülnek, egy-egy mondatos leírással — érték soha._
 
 ## Sonar minőségellenőrzés
 
 _(Hagyd ki ezt a szekciót, ha a projekt nem használ SonarQube-ot.)_
 
-- **Sonar szerver indítása (Podman):** `podman run -d --name sonarqube -p 9000:9000 docker.io/library/sonarqube:community`
+- **Sonar mode:** `local` _(a három érték egyike, kötelező — nincs alapérték: `local` = a fejlesztő gépén, podmanban futó szerver · `central` = központi szerver, a `SONAR_TOKEN` kötelező, és a projekt-kulcs ciklusonként külön · `none` = a Sonar-réteg kimarad, és ez látszik a riportban)_
+- **Sonar szerver indítása (Podman):** _(`Sonar mode: local`; a szerver token nélkül vagy automatikusan előállított tokennel is használható)_
+  - **(A) token nélkül:** `podman run -d --name sonarqube -p 9000:9000 -e SONAR_FORCEAUTHENTICATION=false docker.io/library/sonarqube:community` — ha a szerver `UP` (`curl -s http://localhost:9000/api/system/status`), a friss szerveren a `Anyone` csoportnak add meg a `scan` és a `provisioning` jogot (az alapértelmezett `admin:admin` fiókkal): `curl -s -u admin:admin -X POST http://localhost:9000/api/permissions/add_group -d groupName=Anyone -d permission=scan` és ugyanez `permission=provisioning` mellett. Utána a scanner és a `sonar-gate.py` token nélkül fut.
+  - **(B) automatikus tokennel:** `podman run -d --name sonarqube -p 9000:9000 docker.io/library/sonarqube:community` — ha a szerver `UP`: `curl -s -u admin:admin -X POST http://localhost:9000/api/user_tokens/generate -d name=ale-spec` (a válasz `token` mezője), és ezt írd a `secrets/` mappa egy fájljába `SONAR_TOKEN=<token>` sorként (a README leírja). A scanner és a kapu ezt használja.
+  - _(Az első elemzésnél az „új kód” kapu üres, tehát zöld; az értékelés a másodiktól indul.)_
 - **Scanner futtatás:** a parancs a `## Statikus és biztonsági ellenőrzések` lista `sonar` sorába kerül, szó szerint — például:
-  - TypeScript/JavaScript: `podman run --rm --network=host -v ".:/usr/src" docker.io/sonarsource/sonar-scanner-cli -Dsonar.projectKey=<project-key> -Dsonar.host.url=http://localhost:9000 -Dsonar.token=<token>`
-  - Java (Maven): `mvn sonar:sonar -Dsonar.host.url=http://localhost:9000 -Dsonar.token=<token>`
+  - TypeScript/JavaScript: `podman run --rm --network=host -v ".:/usr/src" docker.io/sonarsource/sonar-scanner-cli -Dsonar.projectKey=<project-key> -Dsonar.host.url=http://localhost:9000` _(token nélküli helyi szervernél; tokennel: `-Dsonar.token=$SONAR_TOKEN`; SELinuxos gépen a kötet `":/usr/src:z"` legyen)_
+  - Java (Maven): `mvn sonar:sonar -Dsonar.host.url=http://localhost:9000` _(tokennel: `-Dsonar.token=$SONAR_TOKEN`)_
+  - `Sonar mode: central` esetén a kulcs ciklusonként külön: `-Dsonar.projectKey=<project-key>-{cycle}` — a `{cycle}` helyőrzőt (`cycle-NN`) a `static-checks.py` tölti be, és a `sonar-gate.py` ugyanabból a szabályból képzi a kulcsot
   - _(további nyelvek: scanner parancsot a projekt struktúrájához igazítva tölts ki)_
 - **Projekt kulcs (`sonar.projectKey`):** _töltsd ki a projekt azonosítójával_
 - **Sonar host URL:** `http://localhost:9000` _(a `sonar-gate.py` innen kérdezi le a Quality Gate-et az API-n)_
-- **Token env-változó:** `SONAR_TOKEN` _(a tokent SOHA ne írd ide — csak a változó nevét; a `sonar-gate.py` a `SONAR_HOST_URL` / `SONAR_PROJECT_KEY` / `SONAR_TOKEN` env-változókat is elfogadja)_
+- **Token env-változó:** `SONAR_TOKEN` _(a tokent SOHA ne írd ide — csak a változó nevét; az értéke a `secrets/` mappába vagy a környezetbe kerül; a `sonar-gate.py` a `SONAR_HOST_URL` / `SONAR_PROJECT_KEY` / `SONAR_TOKEN` env-változókat is elfogadja)_
 - **Quality Gate elvárás:** PASSED — a `07-validate` fázisban blokkol, amíg nem teljesül. A kaput a `sonar-gate.py` értékeli az API-ból (QG státusz + bukott feltételek + BLOCKER/CRITICAL/MAJOR findingek), nem a riport LLM-es elolvasásával
 - **Sonar riport helye:** a validálási kör mappája — `specs/cycle-NN-<cycle-name>/test-report/validate/round-NN/sonar-report.md` (+ `.html`); automatikusan generálódik a validálás során, körönként külön (TR5)
 
@@ -356,6 +383,8 @@ _Projekt szintű technikai korlátok, elfogadott POC határok._
 
 <!-- ANCHOR:deploy-kerdes -->
 *„Van-e a projektnek **teszt-környezete**, ahová a ciklus a beolvasztás előtt települhet, és ahol a dev-teszt lefuthat? Ha igen, kérem: a környezet nevét és elérését, a build és deploy parancsot **szó szerint** (a `{version}` helyőrzővel), a csomag-címkét, a health-check parancsot, a rollout-időkorlátot és — **kötelezően** — a **visszaállító parancsot**, amely az előző verzióra állítja a környezetet. Ha nincs ilyen, mondd ki: akkor a ciklus a verzió-léptetés után beolvad, dev-teszt nélkül."*
+
+_A kérdezés **csoportonként, egyszerre egy csoportra** megy a deploy-szekció al-címsorai szerint: (1) **Hova** — a cél-környezet és az engedélyezett célok; (2) **Előfeltételek** — hozzáférés, előfeltétel-ellenőrzés, eszközök, titkok (csak a nevük), hálózat; (3) **Előállítás** — a build és deploy parancs, a címke, a csomag tárolója; (4) **Deploy-ellenőrzés** — a health-check és az elvárt eredménye, a futó verzió lekérdezése, az időkorlát; (5) **Visszaállítás** — a parancs és mikor kell. Az új mezők (az 1. csoport engedélyezett céljain, a `Visszaállító parancson` és a `Build és deploy parancson` kívül mind) kihagyhatók._
 
 <!-- ANCHOR:VS1-verzio-kerdes -->
 *„Milyen verzión áll most a termék? **Új projektnél `0.0.0`** — még semmi nincs leszállítva, az első ciklus merge-e `0.1.0`-t ad. Ha a keret egy **élő termékre** kerül, a mostani verziót add meg (pl. a `pom.xml`-ből: `2.3.1`) — különben az első merge visszaléptetné a natív verziót. És van-e **natív verzió-fájl** (`pom.xml`, `package.json`, `.csproj`, `gradle.properties`), amit a `VERSION`-nel együtt kell léptetni? Ha igen, milyen paranccsal (a `{version}` helyőrző az új verzió)?"*

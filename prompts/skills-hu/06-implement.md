@@ -16,6 +16,8 @@ subagents:
 scripts:
   - "scripts/test-substance-check.py — vacuous teszt-törzs kapu (TB1)"
   - "scripts/report-gate-check.py — riport-fázis kapu (TR6)"
+  - "scripts/secrets-check.py — a záró commit előtt: nincs követett titokfájl a secrets/ alatt"
+  - "scripts/cycle-status.py — a generált cycle-status.md (--write) a záró commitban"
 shared:
   - "shared/parallel-cycles.md"
   - "shared/reopen-on-input.md"
@@ -357,10 +359,12 @@ python3 <platform-scripts-mappa>/report-gate-check.py \
 
 ## Státusz kezelés
 
-- Implementálás közben: `<status:implement_in_progress>`
 - Ha minden task `[x]`: frissítsd a `tasks.md` státuszát `<status:ready_for_validate>`-re, és **commitold ezt az állapotváltozást** (a végső státusz külön legyen rögzítve) — a `check-log.md` utolsó bejegyzéseivel együtt:
   ```bash
+  python3 <platform-scripts-mappa>/secrets-check.py
+  python3 <platform-scripts-mappa>/cycle-status.py specs/cycle-NN-<cycle-name> --write
   git add specs/cycle-NN-<cycle-name>/tasks.md \
+          specs/cycle-NN-<cycle-name>/cycle-status.md \
           specs/cycle-NN-<cycle-name>/test-report/implement/ \
     && git commit -m "cycle-NN: 06-implement - kész, validálásra kész"
   ```

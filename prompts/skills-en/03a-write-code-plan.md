@@ -276,6 +276,15 @@ _**Rules:** a placeholder is **forbidden** (`<TODO>`, `<here comes the password>
 
 _**Mandatory field (EV1).** It has to be stated WHICH environment this cycle is about — because a green test on its own does not prove WHERE it was green. A live cycle deployed to dev, but its tests ran against a local target (a script named `…:dev-e2e` had `baseURL: "http://127.0.0.1:5178"` in its config): everything went green, and so it never came to light that the component deployed to dev did not even start. This field binds the test target to the intent of the cycle, and the gate of `05` measures the `<field:f_environment>` column of the run table and the `TS-NN` calls against it (EV1–EV5)._
 
+### <sec:plan_deployment>
+
+_**Only if `## <sec:cv_review_and_merge>` in `conventions.md` says `PR submission: no`, and the `<field:f_deploy_command>` field of the `## <sec:cv_deploy>` section is a real command** (on the PR path the installation belongs to the project's CI/CD, outside the framework — there the section is not mandatory). State four things, **by reference, not by copy** (the value lives in one place, in `conventions.md`):_
+
+1. _the cycle's installation happens at **the end of the cycle, in `09`**, after the validation (unless `<sec:planned_changes>` explicitly puts it into the implementation — then stated there);_
+2. _the source of the command: the `## <sec:cv_deploy>` section of `conventions.md` (`<field:f_deploy_command>`, `<field:f_deploy_rollback_command>`) — **you do not copy it here**;_
+3. _which `<field:f_phase>: dev-test` rows run after the installation (by the names in `<sec:machine_run_table>`; if there is no table yet, `03b` completes it);_
+4. _if the cycle itself changes the installation process (a new install script, a template), `<sec:planned_changes>` says whether it differs from the command in `conventions.md`, and why._
+
 ### <sec:components_endpoints>
 
 | Component | Repo path / image | Base URL | Port(s) | Health endpoint | Startup (verbatim command) | Shutdown / cleanup |

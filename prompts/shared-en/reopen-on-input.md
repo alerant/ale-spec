@@ -15,7 +15,7 @@ On a rerun your own document may already stand on a closed status. Then you **do
 | `02` | `spec.md` | `<status:ready_for_plan>` · `<status:done>` | `<status:draft>` |
 | `03a` | `plan.md` (its code half) | `<status:ready_for_test_plan>` · `<status:ready_for_tasks>` · `<status:done>` | `<status:draft>` |
 | `03b` | `plan.md` (its test half) | `<status:ready_for_tasks>` · `<status:done>` | `<status:ready_for_test_plan>` — the code half stays closed |
-| `04` | `tasks.md` | `<status:ready_for_implement>` · `<status:implement_in_progress>` · `<status:ready_for_validate>` · `<status:done>` | `<status:draft>` |
+| `04` | `tasks.md` | `<status:ready_for_implement>` · `<status:ready_for_validate>` · `<status:done>` | `<status:draft>` |
 | `06` | `tasks.md` (the realization) | `<status:ready_for_validate>` · `<status:done>` | `<status:ready_for_implement>` |
 
 **RO1 — what counts as an open input.** Three kinds, all in the folder of the cycle:

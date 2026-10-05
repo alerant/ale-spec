@@ -20,6 +20,8 @@ scripts:
   - "scripts/validate-gate-check.py --review-only --folder pr-validate — a merge-kapu"
   - "scripts/notify.py — értesítés megálláskor"
   - "scripts/cycle-status.py — a generált cycle-status.md (--write)"
+  - "scripts/roadmap-close.py — a ciklus lezárása a roadmapban (✅), a beolvasztás előtt"
+  - "scripts/secrets-check.py — a lezáró commit előtt: nincs követett titokfájl a secrets/ alatt"
 ---
 # 09b — Merge (a PR körének validálásával)
 <!-- INCLUDE:lang/output-language.md#output-language -->
@@ -56,7 +58,7 @@ Ez a ciklusvég **második, utolsó lépése a PR-es úton**: 9a-create-pr · **
 3. **A beolvaszthatóság** — a szolgáltató policy-je szerint.
 4. **A beolvasztás** — megálláskor a léptetés visszaállítása és az értesítés.
 
-> **🔴 A `ci-run-review-merge.sh` pontosan ezt a négy lépést hajtja végre** (`CE11` — a script fejlécének lépés-kód táblája: `CE4` + `CE4/b` · `CE5` · `CE7` + `CE8` · `CE8` / `CE-FAIL`). Ha ennek a skillnek a lépései változnak, a scriptet is módosítani kell, és fordítva. Izolált, PR-es úton a fejlesztő ugyanezt a skillt futtatja a gépén.
+> **🔴 A `ci-run-review-merge.sh` pontosan ezt a négy lépést hajtja végre** (`CE11` — a script fejlécének lépés-kód táblája: `CE4` + `CE4/b` · `CE5` · `CE7` + `CE7/b` + `CE8` · `CE8` / `CE-FAIL`). Ha ennek a skillnek a lépései változnak, a scriptet is módosítani kell, és fordítva. Izolált, PR-es úton a fejlesztő ugyanezt a skillt futtatja a gépén.
 
 ---
 
@@ -142,13 +144,25 @@ python3 <platform-scripts-mappa>/ds22-gate-check.py docs-generated/ --marker cyc
    ```
    Nem lehet nyitott `<status:must_fix>` a kör „<sec:round_findings>” táblájában, és a kör review-ja nem lehet befejezetlen (RV-INC). Bukás → **STOP** (a validálás nem zárult zöld teljes körrel).
 
-2. **A PR állapota a szolgáltatónál** — elfogadott-e, és teljesülnek-e a branch-védelmi követelmények:
+2. **A lezárás — a beolvasztás ELŐTT, a ciklus ágán** (a lezárás így a PR része, és a `main`-en is ott van). Csak a zöld merge-kapu után:
+   ```bash
+   python3 <platform-scripts-mappa>/roadmap-close.py specs/cycle-NN-<cycle-name>
+   python3 <platform-scripts-mappa>/cycle-status.py specs/cycle-NN-<cycle-name> --write
+   python3 <platform-scripts-mappa>/secrets-check.py
+   git add specs/roadmap.md specs/cycle-NN-<cycle-name>/cycle-status.md \
+     && git commit -m "cycle-NN: 09b-merge - roadmap lezárva" && git push
+   ```
+   A `roadmap-close.py` a ciklus címsorához `✅`-t ír (`exit 1`: nincs ilyen címsor — **STOP**, ne találgass). A push új commitot ad a PR-re, ezért a szolgáltatónál a régi jóváhagyás elévülhet: ez a sorrend szándékos, a 3. lépés 3. pontja már az új állapotot méri. **Megálláskor a roadmap érintetlen marad** (az ebbe a pontba érkező megállások mind ez előtt vannak); ha a 3. pont áll meg (jóváhagyásra vár), a lezárás már a ciklus ágán van, a `main`-en viszont csak a beolvasztással jelenik meg.
+
+3. **A PR állapota a szolgáltatónál** — elfogadott-e, és teljesülnek-e a branch-védelmi követelmények:
    ```bash
    gh pr view feature/cycle-NN-<cycle-name> --json state,reviewDecision,mergeStateStatus
    ```
    _(GitLab: `glab mr view`; Bitbucket: a `conventions.md` access-parancsa.)_
    - **`reviewDecision: APPROVED` + nincs blokkoló check** → tovább a 4. lépésre.
-   - **bármi más** (nyitott change request, függő kötelező check, hiányzó jóváhagyás, draft PR) → **STOP**: minden gépi kapu zöld, a PR jóváhagyásra vár. Enélkül az `RD8` nem áthelyeződne, hanem **eltűnne**.
+   - **`reviewDecision` üres** (a repóban nincs kötelező jóváhagyás: nincs ágvédelem, vagy az nem kér review-t) **és `mergeStateStatus` `CLEAN`, `HAS_HOOKS` vagy `UNSTABLE`** → tovább a 4. lépésre: a szolgáltató nem követel jóváhagyást, a beolvaszthatóságot ő mondta ki. (Ez a CI-belépő szabálya is. A saját PR-t egyébként sem lehet jóváhagyni.)
+   - **`mergeStateStatus: UNKNOWN`** → a szolgáltató a push után még számol: kérdezd újra néhány másodpercenként, legfeljebb egy percig, és csak utána értékeld.
+   - **bármi más** (nyitott change request, `REVIEW_REQUIRED`, `BLOCKED`, `DIRTY`, `BEHIND`, függő kötelező check, draft PR) → **STOP**: minden gépi kapu zöld, a PR jóváhagyásra vár. Enélkül az `RD8` nem áthelyeződne, hanem **eltűnne**.
 
 ---
 
@@ -187,12 +201,9 @@ Gépi futtatásban a CI-belépő ugyanezt teszi, és a folytatás a PR-kommentbe
 
 ## 5. Lezárás
 
-1. **Roadmap:** jelöld a ciklust lezártként (`✅`) — a ciklust a PR körének validálása és a merge zárja.
-2. **Generált ciklus-státusz:**
-   ```bash
-   python3 <platform-scripts-mappa>/cycle-status.py specs/cycle-NN-<cycle-name> --write
-   ```
-3. Jelezd a következő lépést:
+A roadmap és a `cycle-status.md` a beolvasztás előtt, a 3. lépés 2. pontjában lezárult (ott a helye: a lezárás a PR része). Itt már csak a következő lépés jelzése van:
+
+1. Jelezd a következő lépést:
    **Hibajavító ciklusnál** (a név `bugfix-for-MM` tagje) nézd meg a `bugfix-01/bug-report.md` **<field:f_suspended_cycle>** mezőjét: ha egy felfüggesztett ciklust nevez meg, a záró üzenetben mondd ki a visszatérést is — `git switch <a felfüggesztett ág>`, majd `/as-synchronize-cycle input: @specs/<a felfüggesztett ciklus>` (a jelölője addig minden fázis-skillt megállít).
 
 <!-- INCLUDE:lang/09-merge.md#zaro-uzenet-merge -->

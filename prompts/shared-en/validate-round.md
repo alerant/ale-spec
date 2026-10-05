@@ -146,6 +146,7 @@ python3 <platform-scripts-mappa>/round-log.py step \
 
 - **The result cell states the conclusion first, in human language, then — if needed — the technical detail** (a count, a size, the name of the failed item). An exit code alone is not a result.
 - **The report is written for a human: there is no rule code in the step name and in the result** (the codes of the prompt — `VD10`, `TR3`, `RV1` — do not go into the report); instead an understandable half-sentence (`code review`, `test report check`, `skipped — quick round`).
+- **The test steps get one row per category, with the environment and the phase** — from the output of `run-tests.py` (`@ <environment> · fázis: <phases>` — the script prints this label in Hungarian; the `kornyezet` and `fazis` fields of `results.json`): `Test category: rest-e2e (remote · validate, dev-test)`. This way, after the round, it is visible which test ran where and in which phase.
 - **A test category left out deliberately** is a "skipped" row of the step table, with a reason: `round-log.py step … --skip-category "<category>|<why>"` (e.g. "no VPN in this round"). The round coverage gate (RUN1) accepts this row as an exemption — without a reason it does not.
 
 This way, even after an interrupted run, it is visible how far it got (see "Handling an interrupted run").

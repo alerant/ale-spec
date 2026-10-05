@@ -144,6 +144,13 @@ def count_checkboxes(file_path):
     boxes = re.findall(r'^\s*[-*]\s+\[([ xX])\]', content, re.MULTILINE)
     return (sum(1 for b in boxes if b in 'xX'), len(boxes))
 
+def _with_progress(label, tasks_file):
+    """A Megvalósítás sor címkéje a haladással: `<címke> (kész/összes)`. A fejlécet
+    a pipák nem írják felül — ez csak kijelzés; pipák nélkül a címke változatlan."""
+    checked, total = count_checkboxes(tasks_file)
+    return f"{label} ({checked}/{total})" if total else label
+
+
 def get_manual_test_plan_state(cycle_path):
     """A kézi tesztterv (`/as-manual-test-plan`, MT8) állapota egyetlen
     megjelenítendő stringként.
@@ -400,7 +407,7 @@ def analyze_cycle(cycle_path):
             if tasks_status in [_S_READY_VALIDATE, _S_DONE]:
                 phases.append((ui("ph_implement"), DONE))
             elif tasks_status == _S_READY_IMPL:
-                phases.append((ui("ph_implement"), IN_PROGRESS))
+                phases.append((_with_progress(ui("ph_implement"), tasks_file), IN_PROGRESS))
             else:
                 phases.append((ui("ph_implement"), NOT_RUN))
         else:
@@ -517,7 +524,7 @@ def analyze_cycle(cycle_path):
             if tasks_status in [_S_READY_VALIDATE, _S_DONE]:
                 phases.append((ui("ph_implement_light"), DONE))
             elif tasks_status == _S_READY_IMPL:
-                phases.append((ui("ph_implement_light"), IN_PROGRESS))
+                phases.append((_with_progress(ui("ph_implement_light"), tasks_file), IN_PROGRESS))
             else:
                 phases.append((ui("ph_implement_light"), NOT_RUN))
         elif tasks_file.exists():
@@ -526,7 +533,7 @@ def analyze_cycle(cycle_path):
             if total and checked == total:
                 phases.append((ui("ph_implement_light"), INDIRECT))
             elif checked:
-                phases.append((ui("ph_implement_light"), IN_PROGRESS))
+                phases.append((_with_progress(ui("ph_implement_light"), tasks_file), IN_PROGRESS))
             else:
                 phases.append((ui("ph_implement_light"), NOT_RUN))
         else:

@@ -6,6 +6,8 @@
 
 A validate fázis (07) — ha a `conventions.md` tartalmaz `## Sonar minőségellenőrzés` szekciót — Podman-alapú SonarQube analízist futtat.
 
+**A `Sonar mode` mező dönt** (a `conventions.md` Sonar-szekciójában, kötelező, nincs alapértéke): `local` — a fejlesztő gépén podmanban futó szerver (token nélkül, vagy automatikusan előállított tokennel; a `--local` CI-belépő token helyett a szerver elérését ellenőrzi a drága lépés előtt) · `central` — központi szerver, a `SONAR_TOKEN` kötelező, a projekt-kulcs ciklusonként külön (`<projekt-kulcs>-cycle-NN`, a scanner parancsában `{cycle}`) · `none` — a réteg kimarad: a `sonar-gate.py` `VERDICT: SKIPPED`-et ír, és ez **nem** zöld Quality Gate. A token a projekt `secrets/` mappájából vagy a környezetből jön.
+
 **Folyamat:**
 1. SonarQube szerver indítása (ha még nem fut).
 2. Scanner futtatása a `conventions.md` „Statikus és biztonsági ellenőrzések” listájából (a projekt teszt-tooling scriptjével) — a lista elemeit a `static-checks.py` futtatja szó szerint, a Sonar-elemzés is ide tartozik.
@@ -14,7 +16,8 @@ A validate fázis (07) — ha a `conventions.md` tartalmaz `## Sonar minőségel
    - **`0`** — QG OK (a `MINOR`/`INFO` találatok nem blokkolnak);
    - **`1`** — QG FAIL **finding miatt**: a kiírt `BLOCKER`/`CRITICAL`/`MAJOR` lista `fájl:sor + üzenet` alakban a javító-taskok forrása (a severity-szűrés már megtörtént);
    - **`3`** — QG FAIL **küszöb miatt, blokkoló finding nélkül** (QG1): a szkript megnevezi a bukott feltételt (pl. `new_coverage: 71.2 (küszöb: < 80)`). Ilyenkor **tilos üres hibalistával fixert indítani** — vagy konkrét lefedettségi task készül, vagy STOP + humán;
-   - **`2`** — használati hiba (hiányzó URL/projectKey/token) → a Sonar a `test-runner` subagenten keresztül fut, a régi módon.
+   - **`0` + `VERDICT: SKIPPED`** — a `Sonar mode: none` kimondta, hogy a réteg nem fut;
+   - **`2`** — használati hiba (hiányzó URL/projectKey/token, vagy hiányzó/ismeretlen `Sonar mode`) → a Sonar a `test-runner` subagenten keresztül fut, a régi módon.
 
    A `--out` kapcsolóval a szkript a `sonar-report.md` bizonyítékot is legenerálja a kör-mappába (TR3).
 
@@ -52,7 +55,7 @@ A `test-report/validate/validation-report.md` a validate fázis (07) futásait, 
 
 A fejezetek **hozzáfűződnek**: korábbi kör nem íródik felül, az `## Összegzés` pedig kigyűjti, mely elemek futottak többször. Egy megszakadt futás „megszakadt” jelölést kap, nem tűnik el. A riport végén nincs gépi napló.
 
-**Leállási korlát:** legfeljebb **három javítási kísérlet**, egy közös számlálón — a teszt-, a statikus, a review- és a kapu-javítás ugyanazt a számlálót fogyasztja, mert a lépések sorosak: egy tesztjavítás új review-t indít, egy review-javítás eltörhet egy tesztet. A `failure-counter.py` `exit 3`-mal áll meg a harmadik javítás után is bukott teljes körnél, `exit 4`-gyel akkor, ha egy elem két javítás után is visszajön; mindkét esetben a hurok megáll, és `failed-validation-NN.md` hibaleírás készül a javasolt fázissal (a hurok mechanikáját a [4.5 szekció](self-healing-loops.md) írja le). **Egy validálási kör = egy bejegyzés** — részeredményt naplózni tilos.
+**Leállási korlát:** legfeljebb **három javítási kísérlet**, egy közös számlálón — a teszt-, a statikus, a review- és a kapu-javítás ugyanazt a számlálót fogyasztja, mert a lépések sorosak: egy tesztjavítás új review-t indít, egy review-javítás eltörhet egy tesztet. A `failure-counter.py` `exit 3`-mal áll meg a **negyedik bukott körnél** (akár gyors, akár teljes kör: mindkettő fogyasztja a három javítást), `exit 4`-gyel akkor, ha egy elem két javítás után is visszajön; mindkét esetben a hurok megáll, és `failed-validation-NN.md` hibaleírás készül a javasolt fázissal (a hurok mechanikáját a [4.5 szekció](self-healing-loops.md) írja le). **Egy validálási kör = egy bejegyzés** — részeredményt naplózni tilos.
 
 **A `test-report/` mappa a riportoké is — körönkénti bontásban (TR5):** a `conventions.md` `## Teszt-riportolás` táblájában deklarált artefaktumok (Allure/Playwright HTML, coverage, JUnit XML) minden ciklusban ide kerülnek, és a ciklus git-diffjének részei. Nem a gyökérbe, hanem **körönként külön almappába**, hogy egy önjavító hurok minden köréről megmaradjon a bizonyíték — a riport lépés-táblájában jelzett bukáshoz így megnyitható a hozzá tartozó riport:
 

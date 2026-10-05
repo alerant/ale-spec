@@ -157,7 +157,7 @@ flowchart LR
     PRV -. "FAIL" .-> FB
 ```
 
-> **A ciklus zárása.** PR nélkül a ciklus a **dev-teszttel és a beolvasztással** zárul (deploy-szekció híján csak a beolvasztással), PR-es ágon a **PR beolvasztásával**. A merge-nél a roadmap `✅` jelölést kap, és a generált `cycle-status.md` is ezt mutatja. A PR-es ágon ami utána jön — dev deploy, dev-teszt, kiadás —, az a kereten kívül van ([Az Ale-spec SDLC](alespec-sdlc.md), [Központosított SDD](centralized-ci.md)).
+> **A ciklus zárása.** PR nélkül a ciklus a **dev-teszttel és a beolvasztással** zárul (deploy-szekció híján csak a beolvasztással), PR-es ágon a **PR beolvasztásával**. PR nélkül a merge-nél, PR-es ágon a **merge-kapu zöld eredménye után, a beolvasztás előtt** (a ciklus ágán, így a lezárás a PR része és a `main`-en is ott van) a roadmap `✅` jelölést kap, és a generált `cycle-status.md` is ezt mutatja. A PR nélküli út telepítésének paraméterei egy helyen élnek: [conventions.md: Deploy a teszt-környezetre](conventions.md#deploy-a-teszt-környezetre-a-telepítés-egy-helyen). A PR-es ágon ami utána jön — dev deploy, dev-teszt, kiadás —, az a kereten kívül van ([Az Ale-spec SDLC](alespec-sdlc.md), [Központosított SDD](centralized-ci.md)).
 
 > *A korábbi, teljes részletes folyamatábra saját oldalon él tovább: [A részletes folyamatábra](process-diagram.md).*
 

@@ -26,7 +26,9 @@ A szekció várt alakja (a fejléc szövege nem számít, az OSZLOPSORREND igen)
   · Minden más sorban a nem nulla kilépő kód a kör bukott eleme
     (`static: <ellenőrzés>`), amit a javító hurok javíthat (exit 1).
   · A parancsban a `{round}` helyőrző a kör mappája (repó-gyökér bázisú
-    útvonal) — oda írhat riportot.
+    útvonal) — oda írhat riportot; a `{cycle}` a ciklus (`cycle-NN`), a
+    `Sonar mode: central` projekt-kulcsához: `<projekt-kulcs>-{cycle}`.
+  · `Sonar mode: none` esetén a `sonar-gate` sor kimarad (és ezt kiírja).
   · Üres tábla (vagy egy `—` sor) = a projekt kimondta, hogy nincs ilyen
     ellenőrzése: exit 0.
 
@@ -49,6 +51,8 @@ import sys
 from pathlib import Path
 
 from lang_keys import sec
+from secrets_env import load_secrets
+from sonar_common import cycle_token, read_mode
 
 SEP_RE = re.compile(r"^\s*\|[\s:|-]+\|\s*$")
 EMPTY = {"", "-", "–", "—", "n/a", "nincs", "none"}
@@ -102,12 +106,15 @@ def _force_utf8_output():
 
 def main():
     _force_utf8_output()
+    load_secrets()  # a scanner gyermekfolyamatként örökli az env varokat
     ap = argparse.ArgumentParser(description="Statikus és biztonsági ellenőrzések a conventions.md listájából.")
     ap.add_argument("--conventions", default="conventions.md")
     ap.add_argument("--round-dir", required=True,
                     help="a kör mappája (repó-gyökér bázisú útvonal) — ide kerülnek a naplók")
     ap.add_argument("--only", action="append", default=[],
                     help="csak ez az ellenőrzés fusson (ismételhető — gyors körben a bukott elem)")
+    ap.add_argument("--cycle", default=None,
+                    help="a ciklus mappája vagy neve (`{cycle}` helyőrző); alapból a --round-dir-ből")
     ap.add_argument("--timeout", type=int, default=1800, help="ellenőrzésenként, másodpercben")
     args = ap.parse_args()
 
@@ -142,9 +149,25 @@ def main():
 
     round_dir = Path(args.round_dir)
     round_dir.mkdir(parents=True, exist_ok=True)
+    cycle = cycle_token(args.cycle, round_dir.as_posix())
+    mode, mode_err = read_mode(conv)
+    if mode_err and any(c["sonar"] for c in checks):
+        print("HIBA: " + mode_err, file=sys.stderr)
+        return 2
+    if mode == "none":
+        skipped = [c["name"] for c in checks if c["sonar"]]
+        for name in skipped:
+            print(f"- {name}: kihagyva (Sonar mode: none)")
+        checks = [c for c in checks if not c["sonar"]]
+        if not checks:
+            return 0
+    if any("{cycle}" in c["command"] for c in checks) and not cycle:
+        print("HIBA: a parancsban `{cycle}` áll, de a ciklus nem állapítható meg — add meg a --cycle kapcsolóval.",
+              file=sys.stderr)
+        return 2
     results, failed, not_started = [], [], []
     for c in checks:
-        cmd = c["command"].replace("{round}", round_dir.as_posix())
+        cmd = c["command"].replace("{round}", round_dir.as_posix()).replace("{cycle}", cycle or "{cycle}")
         log = round_dir / f"static-{slug(c['name'])}.log"
         try:
             proc = subprocess.run(cmd, shell=True, capture_output=True, text=True,

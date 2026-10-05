@@ -14,7 +14,7 @@
 | `02` | `spec.md` | `<status:ready_for_plan>` · `<status:done>` | `<status:draft>` |
 | `03a` | `plan.md` (a kód-fele) | `<status:ready_for_test_plan>` · `<status:ready_for_tasks>` · `<status:done>` | `<status:draft>` |
 | `03b` | `plan.md` (a teszt-fele) | `<status:ready_for_tasks>` · `<status:done>` | `<status:ready_for_test_plan>` — a kód-fél lezárva marad |
-| `04` | `tasks.md` | `<status:ready_for_implement>` · `<status:implement_in_progress>` · `<status:ready_for_validate>` · `<status:done>` | `<status:draft>` |
+| `04` | `tasks.md` | `<status:ready_for_implement>` · `<status:ready_for_validate>` · `<status:done>` | `<status:draft>` |
 | `06` | `tasks.md` (a megvalósítás) | `<status:ready_for_validate>` · `<status:done>` | `<status:ready_for_implement>` |
 
 **RO1 — mi számít nyitott bemenetnek.** Háromféle, mind a ciklus mappájában:

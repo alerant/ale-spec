@@ -146,6 +146,7 @@ python3 <platform-scripts-mappa>/round-log.py step \
 
 - **Az eredmény-cellában előbb a következtetés áll, emberi nyelven, utána — ha kell — a technikai részlet** (darabszám, méret, a bukott elem neve). Egy kilépő kód önmagában nem eredmény.
 - **A riport az embernek szól: a lépés nevében és az eredményben nincs szabálykód** (a prompt kódjai — `VD10`, `TR3`, `RV1` — a riportba nem kerülnek); helyettük egy érthető félmondat (`kódreview`, `teszt-riportok ellenőrzése`, `kihagyva — gyors kör`).
+- **A teszt-lépések kategóriánként külön sort kapnak, a környezettel és a fázissal** — a `run-tests.py` kimenetéből (`@ <környezet> · fázis: <fázisok>`; a `results.json` `kornyezet` és `fazis` mezője): `Teszt-kategória: rest-e2e (remote · validate, dev-test)`. Így a kör után látszik, melyik teszt hol és melyik fázisban futott.
 - **Egy tudatosan kihagyott teszt-kategória** a lépés-tábla „kihagyva” sora, indokkal: `round-log.py step … --skip-category "<kategória>|<miért>"` (pl. „nincs VPN ebben a körben”). A kör-lefedettség kapuja (RUN1) ezt a sort fogadja el felmentésként — indok nélkül nem.
 
 Így egy megszakadt futás után is látszik, meddig jutott (lásd „Megszakított futás kezelése").

@@ -276,6 +276,15 @@ _**Szabályok:** placeholder **tilos** (`<TODO>`, `<ide jön a jelszó>`, `TBD`)
 
 _**Kötelező mező (EV1).** Ki kell mondani, MELY környezetre szól ez a ciklus — mert egy zöld teszt önmagában nem bizonyítja, HOL volt zöld. Egy éles ciklus a dev-re telepített, a tesztjei viszont lokális célpontra futottak (egy `…:dev-e2e` nevű script configjában `baseURL: "http://127.0.0.1:5178"` állt): minden zöld lett, és így nem derült ki, hogy a dev-re telepített komponens el sem indult. Ez a mező köti a teszt-célpontot a ciklus szándékához, és erre méri az `05` kapuja a futtatási tábla `<field:f_environment>` oszlopát és a `TS-NN` hívásait (EV1–EV5)._
 
+### <sec:plan_deployment>
+
+_**Csak ha a `conventions.md` `## <sec:cv_review_and_merge>` szekciójában `PR submission: no`, és a `## <sec:cv_deploy>` szekció `<field:f_deploy_command>` mezője valós parancs** (PR-es úton a telepítés a projekt CI/CD-jéé, a kereten kívül — ott a szekció nem kötelező). Négy dolgot mondj ki, **hivatkozással, nem másolattal** (az érték egy helyen él, a `conventions.md`-ben):_
+
+1. _a ciklus telepítése a **ciklusvégen, a `09`-ben** történik, a validálás után (kivéve, ha a `<sec:planned_changes>` kifejezetten az implementálásba teszi — akkor ott kimondva);_
+2. _a parancs forrása: a `conventions.md` `## <sec:cv_deploy>` szekciója (`<field:f_deploy_command>`, `<field:f_deploy_rollback_command>`) — **nem másolod ide**;_
+3. _mely `<field:f_phase>: dev-test` sorok futnak a telepítés után (a `<sec:machine_run_table>` neveivel; ha még nincs tábla, a `03b` pótolja);_
+4. _ha a ciklus maga módosítja a telepítési folyamatot (új telepítő szkript, sablon), a `<sec:planned_changes>` megmondja, eltér-e a `conventions.md` parancsától, és miért._
+
 ### <sec:components_endpoints>
 
 | Komponens | Repo-útvonal / image | Base URL | Port(ok) | Health endpoint | Indítás (szó szerinti parancs) | Leállítás / takarítás |

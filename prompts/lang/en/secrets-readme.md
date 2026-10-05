@@ -1,0 +1,38 @@
+# `secrets/` — the project's secrets
+
+This folder holds the secrets needed for **local** runs (for example the Sonar token, or a notification webhook address). Its contents **never go into the repo**: `.gitignore` excludes them with the `secrets/*` rule, except for `README.md`.
+
+## The shape of the files
+
+- Any file name in the folder (recommended: `local.env`), one `NAME=value` pair per line.
+- Lines starting with `#` are comments. Quotes around the value are optional.
+- The framework's scripts read the file **as text** and never `source` it: command substitution (`$(…)`) is not executed.
+
+## Who loads it?
+
+`sonar-gate.py`, `notify.py`, `static-checks.py` and `ci-run-review-merge.sh` load it on startup. Two rules:
+
+1. If the variable is already set in the environment (for example in CI, from the secret store), **the environment wins** — the file does not overwrite it.
+2. Only the variable **name** appears in the output, never its value.
+
+A missing file is not an error: in CI the secret store injects the secrets, with no file.
+
+## What you must not do
+
+- Commit or share it (chat, ticket, screenshot).
+- Show or type its contents to the agent. The prompts and `conventions.md` refer only to the variable **names**.
+- Put real values in this README: only names belong here.
+
+If a secret did get into a commit, replace it: git history keeps it.
+
+## The agent's read ban
+
+On Claude Code the installer forbids reading and writing `secrets/**` with a `permissions.deny` rule in `.claude/settings.json`. On other platforms (Cursor, Copilot, Codex, Antigravity) you must do this by hand in the platform's own settings: make the `secrets/` path unreadable for the agent (for example add it to the platform's ignore list).
+
+## The project's variables
+
+_The **names** of the variables in use, with a one-sentence description (no values):_
+
+| Name | What it is for |
+|------|----------------|
+| `SONAR_TOKEN` | access to Sonar (only `Sonar mode: central`, or if the local server asks for a token) |

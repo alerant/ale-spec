@@ -205,6 +205,7 @@ A `--require-review` a **PASS előtti** futtatáshoz kell: ott az utolsó lezár
 2. **A státusz és a marker rendezése** az adott lezáró ág szerint: PASS-nál a `tasks.md` → `<status:done>` (marker nélkül) + a hibaleírások lezárása; megállásnál a hibaleírás + a marker le (a státusz `<status:ready_for_validate>` marad).
 3. **Stage + commit** a ciklus mappájára — az üzenet a `conventions.md` git-szekciójának formátuma szerint (mint a quick-flow fázis-zárásainál), nem `cycle-NN: <fázis-tag>`:
    ```bash
+   python3 <platform-scripts-mappa>/secrets-check.py   # exit 1 → ne commitolj: git rm --cached a kiírt fájlra
    git add specs/cycle-NN_quick-flow_<cycle-name>/
    git add -u            # a hurok javításai által módosított kód- és tesztfájlok (a fázis commitolt fáról indult)
    git commit -m "<a conventions.md szerinti üzenet — a quick-flow validálása>"

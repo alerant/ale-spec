@@ -277,7 +277,10 @@ def append_steps(block, steps, start=False):
         replaced = False
         for idx in range(sep_idx + 1, end):
             cells = [c.strip() for c in lines[idx].strip().strip("|").split("|")]
-            if len(cells) >= 5 and cells[2] == name and cells[4] == _STARTED and not start:
+            # A kategória-lépés neve a befejezéskor `(környezet · fázis)` utótagot kap — az
+            # „elindult" sort az utótag előtti névre is illesztjük, különben árván maradna.
+            if (len(cells) >= 5 and cells[4] == _STARTED and not start
+                    and cells[2].split(" (")[0] == name.split(" (")[0]):
                 new_cmd = _fmt_cmd(cmd) if cmd not in ("—", "") else cells[3]
                 lines[idx] = f"| {cells[0]} | {cells[1]} | {name} | {new_cmd} | {result} |"
                 replaced = True

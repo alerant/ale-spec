@@ -16,6 +16,8 @@ subagents:
 scripts:
   - "scripts/test-substance-check.py — the vacuous test-body gate (TB1)"
   - "scripts/report-gate-check.py — the report-phase gate (TR6)"
+  - "scripts/secrets-check.py — before the closing commit: no tracked secret file under secrets/"
+  - "scripts/cycle-status.py — the generated cycle-status.md (--write) in the closing commit"
 shared:
   - "shared/parallel-cycles.md"
   - "shared/reopen-on-input.md"
@@ -357,10 +359,12 @@ python3 <platform-scripts-mappa>/report-gate-check.py \
 
 ## Status handling
 
-- While implementing: `<status:implement_in_progress>`
 - If every task is `[x]`: update the `tasks.md` status to `<status:ready_for_validate>`, and **commit this state change** (the final status must be recorded separately) — together with the last entries of `check-log.md`:
   ```bash
+  python3 <platform-scripts-mappa>/secrets-check.py
+  python3 <platform-scripts-mappa>/cycle-status.py specs/cycle-NN-<cycle-name> --write
   git add specs/cycle-NN-<cycle-name>/tasks.md \
+          specs/cycle-NN-<cycle-name>/cycle-status.md \
           specs/cycle-NN-<cycle-name>/test-report/implement/ \
     && git commit -m "cycle-NN: 06-implement - done, ready for validation"
   ```

@@ -156,7 +156,7 @@ flowchart LR
     PRV -. "FAIL" .-> FB
 ```
 
-> **Closing the cycle.** Without a PR the cycle closes with the **dev test and the merge** (with the merge alone if there is no deploy section); on the PR branch with the **merge of the PR**. On the merge the roadmap gets the `✅` mark, and the generated `cycle-status.md` shows the same. On the PR branch, what comes after — dev deploy, dev test, release — is outside the framework ([The Ale-spec SDLC](alespec-sdlc.md), [Centralized SDD](centralized-ci.md)).
+> **Closing the cycle.** Without a PR the cycle closes with the **dev test and the merge** (with the merge alone if there is no deploy section); on the PR branch with the **merge of the PR**. Without a PR at the merge; on the PR branch **after the green result of the merge gate, before the merge** (on the cycle's branch, so the closing is part of the PR and is on `main` too) the roadmap gets the `✅` mark, and the generated `cycle-status.md` shows the same. The parameters of the installation on the PR-less path live in one place: [conventions.md: Deploy to the test environment](conventions.md#deploy-to-the-test-environment-the-installation-in-one-place). On the PR branch, what comes after — dev deploy, dev test, release — is outside the framework ([The Ale-spec SDLC](alespec-sdlc.md), [Centralized SDD](centralized-ci.md)).
 
 > *The earlier, full detailed process diagram lives on on its own page: [The detailed process diagram](process-diagram.md).*
 

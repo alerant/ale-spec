@@ -28,12 +28,12 @@ _Full round: every test, the static checks, a complete code review, the Definiti
 
 | # | Time | Step | What it ran | Result |
 |---|---|---|---|---|
-| 1 | 10:32 | fast tests | `run-tests.py … --type gyors` | ✓ every fast test passed — 43 passed / 0 failed / 0 skipped |
+| 1 | 10:32 | Test category: `unit` (local · implement, validate) | `run-tests.py … --type gyors` | ✓ every fast test passed — 43 passed / 0 failed / 0 skipped |
 | 2 | 10:33 | static checks | `static-checks.py --round-dir …/round-01` | ✓ the lint and the dependency check are green, the Sonar analysis started |
 | 3 | 10:34 | Sonar quality gate | `sonar-gate.py --out …/round-01/sonar-report.md` | ✓ the gate passed — no blocking finding (MINOR: 3) |
 | 4 | 10:41 | code review | `reviewer` — the complete diff (`main…cycle-07`) | ✗ 2 Must fix, 1 Suggested — see the Findings |
 | 5 | — | heavy tests | — | skipped — the static layer failed |
-| 6 | — | Test category: `e2e` | — | skipped — no VPN in this round |
+| 6 | — | Test category: `rest-e2e` (remote · validate, dev-test) | — | skipped — no VPN in this round |
 | 7 | 10:42 | test report check | `report-gate-check.py … --report-subdir test-report/validate/round-01` | ✓ every required report was produced — `unit-report.html` (88 KB) |
 | 8 | 10:42 | Definition of done | `dod-check.py … --apply` | ✗ one item is not fulfilled: DoD-03 |
 | 9 | — | the test review | — | skipped — the round is not green (it runs only at the end of the green full round) |

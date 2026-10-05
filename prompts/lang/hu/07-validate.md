@@ -28,12 +28,12 @@ _Teljes kör: minden teszt, a statikus ellenőrzések, teljes kódreview, a Defi
 
 | # | Idő | Lépés | Mit futtatott | Eredmény |
 |---|---|---|---|---|
-| 1 | 10:32 | gyors tesztek | `run-tests.py … --type gyors` | ✓ minden gyors teszt átment — 43 passed / 0 failed / 0 skipped |
+| 1 | 10:32 | Teszt-kategória: `unit` (local · implement, validate) | `run-tests.py … --type gyors` | ✓ minden gyors teszt átment — 43 passed / 0 failed / 0 skipped |
 | 2 | 10:33 | statikus ellenőrzések | `static-checks.py --round-dir …/round-01` | ✓ a lint és a függőség-ellenőrzés zöld, a Sonar-elemzés elindult |
 | 3 | 10:34 | Sonar minőségi kapu | `sonar-gate.py --out …/round-01/sonar-report.md` | ✓ a kapu átment — blokkoló találat nincs (MINOR: 3) |
 | 4 | 10:41 | kódreview | `reviewer` — a teljes diff (`main…cycle-07`) | ✗ 2 Must fix, 1 Suggested — lásd a Megállapításokat |
 | 5 | — | nehéz tesztek | — | kihagyva — a statikus réteg bukott |
-| 6 | — | Teszt-kategória: `e2e` | — | kihagyva — nincs VPN ebben a körben |
+| 6 | — | Teszt-kategória: `rest-e2e` (remote · validate, dev-test) | — | kihagyva — nincs VPN ebben a körben |
 | 7 | 10:42 | teszt-riportok ellenőrzése | `report-gate-check.py … --report-subdir test-report/validate/round-01` | ✓ minden előírt riport elkészült — `unit-report.html` (88 KB) |
 | 8 | 10:42 | Definition of done | `dod-check.py … --apply` | ✗ egy pont nem teljesül: DoD-03 |
 | 9 | — | a tesztek átnézése | — | kihagyva — a kör nem zöld (csak a zöld teljes kör végén fut) |
