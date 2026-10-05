@@ -2,3 +2,12 @@
 - minden egyes skill mindig ellenörizze, hogy a master előrébb van e mint nála van és ha igen, akkor figyelmeztesse, hogy syncronize-t kell futtatni
 - az alalize fázis ne kérdezzen semmit ha csak must fix van, kezdje el futtatni. 
 - a syncronize és bug-fix skill-ek már kész vannak? azokat ellenörizni kell. 
+- jira jegyek kezelése, jira integráció 
+- hol írodnak meg a tesztek, ha új teszt kell: impl vagy validate
+
+
+
+
+- párhuzamos ciklusok: git branch tree setén  cikluson kívül írni kell a roadmap-et, ott ütközés lehet merge esetén !
+- mi legyen a bugix branch neve
+- CICD-ben nem jók a példa parancsok. elavulatk 
