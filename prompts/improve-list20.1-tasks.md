@@ -1,0 +1,60 @@
+# `list20.1` — 20.1 improvement: feladatlista és állapot
+
+> A `prompts/improve-list20.1.md` tételeinek állapota. `[x]` = kész, `[ ]` = hátra van.
+> **Helye a sorban:** a `list20` után, a `list21` és a `list22` előtt. Branch: `improve-list20.1` (a `main`-ről).
+> **Minden csomag végén:** `lang-parity-check.py` (default + `--strict`) · `docs-tree-check.py` · `product-text-check.py` · a quick-flow sorszáma (≤ 445) · napló-sor a forrás 7.-ében. A végrehajtás csomagonként commitol (a forrás 8./7.).
+
+---
+
+## A. Felvétel
+
+- [x] a kör felvéve, branch létrehozva (2026-10-06)
+- [x] a két hibaelemzés (`analizis1.md`, `analizis2.md`) feldolgozva, az állításaik a keret forrásán ellenőrizve (a forrás 2.)
+- [x] a Felhasználó drift-modellje felvéve (2. téma)
+- [x] a Felhasználó további témái felvéve: Sonar és biztonsági ellenőrzések (9.), fázis-záró commit (10.), a távoli deploy életciklusa (11.)
+
+## B. Mérések
+
+- [x] a `cycle-01` `03b` újrafutása (`6f3693a`) célzott volt-e — igen; a költség az `05` teljes újradiagnózisa (M1) → `D9` szűkítve
+- [x] a lint-prototípus újraírása és lefuttatása a korpuszon — 7/7 valódi hiba, 84 tiszta cellán 0 jelzés; új hiba: a pipe (M2, M3)
+- [x] a `contract-guard.py`: szerkezeti összevetés a kapuk parsereivel, kivétel a drift által megnevezett tételekre (M4) → `D13`
+- [x] Cursor: `claude-opus-5-5-high`; a szinten csak az `analyzer` (M5) → `D12`
+- [x] Sonar: az `00` nem kérdez, a helyi szervert semmi nem indítja, a flowx `06`-ban egy projekt-saját riport-generátor miatt futott (9. téma)
+- [x] fázis-záró commit: a szabály hét skillben kimondva, a kérdés forrása a fázis eleji munkafa-ellenőrzés és a platform alapszabálya (10. téma)
+- [x] deploy: két állapot, a flowx `00` működőnek állított egy még nem létező deployt, projekt-szintű dev-teszt készlet nincs (11. téma)
+- [ ] platformonként (élő próba): elég-e a skill-szöveg a kérdés nélküli commithoz, vagy kell a projekt-szintű utasításfájl is — `D26`
+
+## C. Specifikáció
+
+- [x] `Q1`–`Q21` lezárása (a forrás 4.)
+- [x] a nyitott részletek: új `drift-check.py` (`Q14`); az `05` újrafutása a változásra szűkítve (`Q13`)
+- [x] konzisztencia-ellenőrzés: ellentmondások javítva, a quick-flow és az ágens-szerződések témánként (3.11), az új mezők nyelvi kulcsai, a csomagok sorrendje
+- [x] az ágens-javaslatok jóváhagyva (a forrás 3.12): `D5`, `D7`, `D8`, `D10`, `D12`, `D16`, `D27`
+- [x] a drift-fájlok formátuma és a `drift-check.py` kilépési kódjai (a forrás 3.13)
+- [x] a meta-prompt új elveinek szövege: `7/s`, `7/t`, `7/u` (a forrás 9.)
+- [x] a cella-ellenőrzés prototípusa és határeset-táblája a forrásban (A. függelék)
+- [x] a végrehajtási utasítás: egy futásban, megállás nélkül, a tesztekkel együtt (a forrás 8.)
+- [x] a specifikáció lezárva (2026-10-06)
+
+## D. Végrehajtás (a Felhasználó jelére; egy futásban, megállás nélkül — a forrás 8. szakasza)
+
+> Sorrend: `P1` → `P2` → `P3` → `P7` → `P9` → `P10` → `P4` → `P5` → `P6` → `P8` → `P11` → `P13` → `P14` → `P15` → `P16`, majd a záró összefoglaló. A `nyitott:` tételek ide, a csomag sora alá kerülnek.
+
+- [ ] `P1` — közös parser-modul (`split_cells`, `parse_matrix`), a pipe-javítás, `run-tests.py --lint` (`G1`–`G6`, `S1`), `shlex`-darabolás, statikus ellenőrzés minden soron, `${VAR}`-gyűjtés, `--dry-run`, `load_secrets()` (`D1`, `D4`)
+- [ ] `P2` — `analyze-gate-check.py` `PH2` (`D2`)
+- [ ] `P3` — a cella-szabály és a lint a skillekben: `03b`, `quality-check-plan-test`, `fix-mode-plan`, `06` PH1, `07` belépő, `00`, quick-flow (`D2`)
+- [ ] `P4` — drift-modell, gépi rész: új `drift-check.py`, a közös parser-modul második része, `contract-guard.py`, `write-scope-check.py` (`plan`/`spec`/`tasks` + roadmap), `failure-counter.py`, `cycle-status.py`, `failed-validation.py`, nyelvi kulcsok (`D13`, `D16`, `D17`)
+- [ ] `P5` — drift-modell, szöveges rész: `shared-*/drift.md`, `validate-loop.md`, `06`, `07`, `08`, `09a`, `02`/`03a`/`03b` újrafutás, `input-from-prev.md`, `validation-failure-input.md` kivezetése, `fix-mode-implement.md` + `implement-fixer`, quick-flow (`D13`–`D16`, `D18`)
+- [ ] `P6` — roadmap: `Input from prev cycle`, `Input for future cycles`, az `as-add-cycles` beosztása (`D17`)
+- [ ] `P7` — környezeti előfeltételek: a `07` belépője, eszköz-verzió, a `00` próbafuttatása (`D4`)
+- [ ] `P8` — a közös teszt-infrastruktúra a tervben; a `06` hiányánál drift (`D5`)
+- [ ] `P9` — `FD7` / `csere:`, `MK2` teljes lista, bizonyíték nélküli állítás (`D7`, `D8`)
+- [ ] `P10` — az `05` újrafutása lezárt futás után, záró ellenőrzés a korlátnál, az `analyzer` diffre szűkített hatóköre (`D9`, `D10`)
+- [ ] `P11` — Cursor: az `analyzer` mért, rögzített modellje, a telepítő ellenőrzése (`D12`)
+- [ ] `P13` — Sonar és biztonsági ellenőrzések: az `00` interjúja, a sablon, automatikus helyi indítás, SARIF-ítélet, `Sonar in CI`, a `03b` szabálya, a `Fázis` oszlop és a `06` statikus lépése (`D19`–`D24`)
+- [ ] `P14` — fázis-záró commit kérdés nélkül: közös mondat minden commitoló skillben, a fázis eleji ellenőrzés szűkítése, a platform utasításfájlja (`D25`–`D27`)
+- [ ] `P15` — deploy-életciklus: `Deploy állapota` (`under construction`), a telepítőt építő ciklus, állandó dev-teszt készlet a projekt-táblában (`D28`–`D31`)
+- [ ] `P16` — dokumentáció HU+EN, meta-prompt: állapot-bekezdés, script-tábla, új elvek
+- [ ] elfogadási próbák (a forrás 6., 1–29) — csomagonként a hozzá tartozók, a 29. élő próba a flowx klónján
+- [ ] telepítési próba: `install.sh` egy scratchpad-projektbe, HU és EN, legalább `claude` és `cursor` platform
+- [ ] záró összefoglaló: kész csomagok, próbák eredménye, `nyitott:` tételek
