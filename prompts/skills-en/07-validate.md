@@ -82,6 +82,7 @@ The caller may give two parameters in the input (see "The parameters of the call
    - **`exit 1`** → according to the ✗ points printed:
      - **the status of `tasks.md` is not `<status:ready_for_validate>`** (in the PR round, with `round-folder: pr-validate`, `<status:done>` without a `[validate-loop]` marker is **also acceptable**: the local validation has already passed, and the PR round re-validates the merged code) → the implementation is not closed yet: report it, and return to phase `06`;
      - **the status of `plan.md` / `spec.md` is not acceptable** (acceptable: `plan.md` → `<status:ready_for_tasks>` or `<status:done>`; `spec.md` → `<status:ready_for_plan>` or `<status:done>`) → if either is reset to `<status:draft>`, tell the user: a decision was made in an earlier phase that requires a sync.
+     - **a `${…}` variable is set nowhere** (a validation row of the machine-readable table references it, but it is neither in the environment nor in the `secrets/` folder) → **stop before the round**, and name the variable to the user: it has to be set in `secrets/<file>` (`NAME=value`) or as an env var. This is a missing piece of the environment, not the failure of the category — you open no round and start no fixer.
    - `<status:done>` is **normal** for both of them if we came back here after `08-doc-sync` (or the doc-sync re-run before the cycle-closing merge branch).
    - The `·` lines of the script are INFO (the marker of an interrupted loop, open `input-from-prev` items) — process these, but they do not stop you.
 

@@ -80,6 +80,7 @@ A hívó két paramétert adhat meg a bemenetben (lásd „A hívó skill param�
      - **a `tasks.md` státusza nem `<status:ready_for_validate>`** (a PR körében, `round-folder: pr-validate` esetén a `[validate-loop]` marker nélküli `<status:done>` is **elfogadható**: a helyi validálás már zöld volt) → a 3. fázis még nem zárult le: jelezd, és térj vissza a `/as-quick-flow` 3. fázisához;
      - **a `spec-plan.md` státusza nem `<status:ready_for_tasks>` vagy `<status:done>`** → a spec-terv nincs jóváhagyva, vagy újranyitották: vissza a `/as-quick-flow` 1. fázisához;
      - **a `spec-plan.md`-ben nincs `**<field:f_validation_categories>:**` mező** → a validálás nem tudja, mit futtasson; ez a `spec-plan.md` hiánya: a `/as-quick-flow` 1. fázisában pótolandó. Magad ne találd ki a kategóriákat.
+     - **egy `${…}` változó sehol nincs beállítva** (a `conventions.md` táblájának egy felsorolt kategóriája hivatkozik rá, de se a környezetben, se a `secrets/` mappában nincs) → **a kör előtt állj meg**, és nevezd meg a felhasználónak a változót: a `secrets/<fájl>`-ba (`NÉV=érték`) vagy env varként kell beállítania. Ez környezeti hiány, nem a kategória bukása — kört nem nyitsz, javítót nem indítasz.
 
 4. **Futtathatósági kapu (PH2) — a projekt-szintű tábla minden sora, a kör ELŐTT:**
 

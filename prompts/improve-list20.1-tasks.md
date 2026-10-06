@@ -46,7 +46,7 @@
 - [ ] `P4` — drift-modell, gépi rész: új `drift-check.py`, a közös parser-modul második része, `contract-guard.py`, `write-scope-check.py` (`plan`/`spec`/`tasks` + roadmap), `failure-counter.py`, `cycle-status.py`, `failed-validation.py`, nyelvi kulcsok (`D13`, `D16`, `D17`)
 - [ ] `P5` — drift-modell, szöveges rész: `shared-*/drift.md`, `validate-loop.md`, `06`, `07`, `08`, `09a`, `02`/`03a`/`03b` újrafutás, `input-from-prev.md`, `validation-failure-input.md` kivezetése, `fix-mode-implement.md` + `implement-fixer`, quick-flow (`D13`–`D16`, `D18`)
 - [ ] `P6` — roadmap: `Input from prev cycle`, `Input for future cycles`, az `as-add-cycles` beosztása (`D17`)
-- [ ] `P7` — környezeti előfeltételek: a `07` belépője, eszköz-verzió, a `00` próbafuttatása (`D4`)
+- [x] `P7` — környezeti előfeltételek: a `07` belépője, eszköz-verzió, a `00` próbafuttatása (`D4`)
 - [ ] `P8` — a közös teszt-infrastruktúra a tervben; a `06` hiányánál drift (`D5`)
 - [ ] `P9` — `FD7` / `csere:`, `MK2` teljes lista, bizonyíték nélküli állítás (`D7`, `D8`)
 - [ ] `P10` — az `05` újrafutása lezárt futás után, záró ellenőrzés a korlátnál, az `analyzer` diffre szűkített hatóköre (`D9`, `D10`)

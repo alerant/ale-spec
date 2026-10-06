@@ -13,6 +13,8 @@ Két szakasz:
       folytatás), plan.md / spec.md státusza elfogadható értéken áll
     · a `[validate-loop]` marker jelenléte → megszakadt hurok jelzése
     · nyitott `validate-input-from-prev.md` tételek felsorolása (IP1, INFO)
+    · a validálás tesztsorainak `${VAR}` hivatkozásai be vannak-e állítva (a
+      környezetben vagy a `secrets/` mappában) — a hiány a kör ELŐTT állít meg
 
   --stage close   (alapértelmezett — a kör lezárása / PASS előtt)
     · tasks.md: nincs nyitott `- [ ]` (egy régebbi ciklus javító-szekcióit külön
@@ -1288,6 +1290,41 @@ def check_start_statuses(cycle, rep):
                 f"`{st('ready_for_plan')}` vagy `{st('done')}`")
 
 
+def check_env_variables(cycle, rep, conventions_path):
+    """A validálás tesztsorainak `${VAR}` hivatkozásai be vannak-e állítva — a kör
+    ELŐTT, név szerint (nem egy kategória két másodperces bukásaként).
+
+    A `secrets/` mappát a `run-tests.py` is betölti; itt ugyanaz a betöltő fut, így
+    ami innen hiányzik, az a futtatónak is hiányozna. A teljes flow-ban a terv
+    `validate` fázisú sorai, a quick-flow-ban a `conventions.md` projekt-szintű
+    táblájának a `spec-plan.md`-ben felsorolt kategóriái számítanak."""
+    rt = _load_run_tests_module()
+    if rt is None:
+        rep.info("run-tests.py nem tölthető be a scriptek mellől — a változó-ellenőrzés kimarad")
+        return
+    from doc_parsers import cell_variables, parse_matrix, unresolved_variables
+    from secrets_env import load_secrets
+    load_secrets(quiet=True)
+    if is_quick_flow(cycle):
+        cats, _raw = quick_flow_categories(cycle)
+        text = read(Path(conventions_path)) or ""
+        rows = parse_matrix(text, sec("cv_test_execution"))
+        wanted = {c.lower() for c in (cats or [])}
+        rows = [r for r in rows if r["kategoria"].lower() in wanted]
+    else:
+        rows = [r for r in parse_matrix(read(cycle / "plan.md") or "")
+                if "validate" in rt.row_phases(r)]
+    missing = unresolved_variables(rows)
+    if missing:
+        for name, cats in missing.items():
+            rep.bad(f"a `${{{name}}}` változó se a környezetben, se a `secrets/` mappában nincs "
+                    f"beállítva — a gépi tábla {', '.join(f'`{c}`' for c in cats)} sora "
+                    "hivatkozik rá. Állítsd be (`secrets/<fájl>`: `NÉV=érték`, vagy env var), "
+                    "mielőtt a kör indul")
+    elif any(cell_variables(r) for r in rows):
+        rep.ok("a tesztsorok változói be vannak állítva")
+
+
 def _force_utf8_output():
     """Windows-kompatibilitás: a konzol örökölt kódlapja (cp852 / cp1250 / cp1252)
     nem tudja megjeleníteni a kimenet tipográfiai és ékezetes karaktereit (✓, ✗, —, ő),
@@ -1353,6 +1390,7 @@ def main():
     print(f"07-validate kapu — {cycle} — szakasz: {args.stage}")
     if args.stage == "start":
         check_start_statuses(cycle, rep)
+        check_env_variables(cycle, rep, args.conventions)
     check_tasks(cycle, rep, args.stage, args.folder)
     check_command_integrity(cycle, rep, args.stage)
     check_red_proof(cycle, rep, args.stage)
