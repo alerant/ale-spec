@@ -110,7 +110,7 @@ This is **phase 3b (0–9)** of the process: 0-init · 1-cycles · 2-spec · 3a-
 0. **Identifying the cycle:** if the user gave a cycle/file, use that; otherwise offer the most recent `specs/cycle-*` folder for confirmation — <!-- INCLUDE:lang/common.md#ciklus-beazonositas --> — and wait for the answer before you move on.
 
 1. **`conventions.md` existence check:** read `conventions.md` in the root of the project. If it does not exist, STOP — go back to phase `00`.
-2. **Working-tree check (only with VCS):** run `git status --short`. If there are uncommitted changes, list them, and ask in one round whether to commit them or to continue. (Skipped in a no-VCS project.)
+2. **Working-tree check (only with VCS):** run `git status --short`. <!-- INCLUDE:shared/commit-no-ask.md#worktree-check --> (Skipped in a no-VCS project.)
 3. **Read the status of `plan.md`.** If it is not `<status:ready_for_test_plan>`:
    - `<status:open_questions>`, **and** the `**<field:f_gate_code>:**` line of the header shows PASS → **your own (test plan) questions are open**, the code plan has been closed: continue according to *Continuing after an interrupted run* (run the gate of point 4 in this case too).
    - `<status:draft>`, or `<status:open_questions>` without a PASS stamp → **the code plan has not been closed.** STOP, and send the user back to `/as-write-code-plan`.

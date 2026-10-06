@@ -66,7 +66,7 @@ A hívó két paramétert adhat meg a bemenetben (lásd „A hívó skill param�
 
 2. **Munkafa-ellenőrzés (csak VCS esetén):** futtasd `git status --short`. (No-VCS projektben kimarad.)
    - **Előbb nézd meg a `tasks.md` státuszát.** Ha `[validate-loop]` markert visel, egy korábbi hurok szakadt meg: a ciklus mappájában lévő commitálatlan változások (a `tasks.md` markere, `test-report/` a körök munkalistáival) **a hurok saját, még nem commitolt állapota** (a hurok alatt nincs köztes commit). Ilyenkor **ne ajánld fel commitra** és ne kérdezz — jelezd egy sorban, hogy megszakadt hurkot folytatsz, és menj a „Megszakított futás kezelése" 4. pontjára.
-   - Egyébként, ha van commitálatlan változtatás, listázd, és kérdezd meg egy körben, hogy commitáljam-e most vagy folytassam — várj a válaszra. **A PR körében (`round-folder: pr-validate`) a merge-ág verzió-léptetése várhatóan commitálatlan** (`VERSION`, a projekt szinkron-parancsának fájljai, `version-bump.json`): ne listázd és ne kérdezz — folytasd; nem interaktív futásban (a CI-ben) itt soha nem kérdezel: minden más commitálatlan változtatást a riportban rögzíts, és a futás folytatódik.
+   - Egyébként: <!-- INCLUDE:shared/commit-no-ask.md#worktree-check --> **A PR körében (`round-folder: pr-validate`) a merge-ág verzió-léptetése várhatóan commitálatlan** (`VERSION`, a projekt szinkron-parancsának fájljai, `version-bump.json`): ne listázd és ne kérdezz — folytasd; nem interaktív futásban (a CI-ben) itt soha nem kérdezel: minden más commitálatlan változtatást a riportban rögzíts, és a futás folytatódik.
 
 3. **Előfeltétel-kapu — szkripttel, ne fájlbeolvasással.** A két státusz, a `[validate-loop]` marker és a validálás kategóriái egyetlen hívásból kiderülnek (a szkript a `plan.md` hiányából és a `spec-plan.md` jelenlétéből ismeri fel a quick-flow ciklust):
 
@@ -212,6 +212,8 @@ A `--require-review` a **PASS előtti** futtatáshoz kell: ott az utolsó lezár
 <!-- INCLUDE:shared/validate-loop.md#loop-core -->
 
 ### Fázis-záró commit
+
+<!-- INCLUDE:shared/commit-no-ask.md#commit-rule -->
 
 > **A validálás nem attól kész, hogy a státusz átáll, hanem attól, hogy a státuszváltás COMMITOLVA van.** A hurok alatt nincs köztes commit; a lezáró commit a hurok végén **egyszer** történik, **minden lezáró ágon** (PASS és megállás) — commit nélkül nem adod vissza a vezérlést.
 

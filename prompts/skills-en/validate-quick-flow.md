@@ -66,7 +66,7 @@ The caller may give two parameters in the input (see "The parameters of the call
 
 2. **Working-tree check (only with VCS):** run `git status --short`. (In a No-VCS project it is skipped.)
    - **First look at the status of `tasks.md`.** If it bears a `[validate-loop]` marker, an earlier loop was interrupted: the uncommitted changes in the folder of the cycle (the marker of `tasks.md`, `test-report/` with the worklists of the rounds) are the **own, not yet committed state of the loop** (there is no intermediate commit during the loop). In that case **do not offer them for a commit** and do not ask — say in one line that you are continuing an interrupted loop, and go to point 4 of "Handling an interrupted run".
-   - Otherwise, if there are uncommitted changes, list them, and ask in one round whether I should commit now or continue — wait for the answer. **In the PR round (`round-folder: pr-validate`) the version bump of the merge branch is expected to be uncommitted** (`VERSION`, the files of the project's sync command, `version-bump.json`): do not list it and do not ask — continue; and in a non-interactive run (the CI) you never ask here: any other uncommitted change is recorded in the report and the run continues.
+   - Otherwise: <!-- INCLUDE:shared/commit-no-ask.md#worktree-check --> **In the PR round (`round-folder: pr-validate`) the version bump of the merge branch is expected to be uncommitted** (`VERSION`, the files of the project's sync command, `version-bump.json`): do not list it and do not ask — continue; and in a non-interactive run (the CI) you never ask here: any other uncommitted change is recorded in the report and the run continues.
 
 3. **The prerequisite gate — with a script, not by reading files.** The two statuses, the `[validate-loop]` marker and the categories of the validation all come out of a single call (the script recognizes the quick-flow cycle from the absence of `plan.md` and the presence of `spec-plan.md`):
 
@@ -212,6 +212,8 @@ python3 <platform-scripts-mappa>/validate-gate-check.py \
 <!-- INCLUDE:shared/validate-loop.md#loop-core -->
 
 ### Phase-closing commit
+
+<!-- INCLUDE:shared/commit-no-ask.md#commit-rule -->
 
 > **The validation is not done when the status switches, but when the status switch is COMMITTED.** There is no intermediate commit during the loop; the closing commit happens **once**, at the end of the loop, **on every closing branch** (PASS and a stop) — you do not hand control back without a commit.
 

@@ -175,6 +175,8 @@ If any of these is not, complete it before closing.
 
 ### Commit, back-integration and notification
 
+<!-- INCLUDE:shared/commit-no-ask.md#commit-rule -->
+
 If the quality check has passed:
 
 1. **Commit (VCS only) — on the `feature/init-project` branch** (BD12):

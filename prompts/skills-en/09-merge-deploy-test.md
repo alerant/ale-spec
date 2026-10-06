@@ -55,7 +55,7 @@ This is **phase 9 of the process (0–9)**: 0-init · 1-cycles · 2-spec · 3-pl
    - **`yes`** → **STOP, error.** This skill may only be used in the PR-less (single-step) mode: <!-- INCLUDE:lang/09-merge.md#pr-kotelezo --> Do not bypass the PR — code pushed onto `main` cannot be taken back afterwards, and bypassing the PR is a **policy violation**, not a matter of convenience.
    - **`n/a` (No-VCS project, BD11)** → in this project the cycle closes after `08-doc-sync`: no skill of the merge family runs. Say so; **before closing the roadmap entry** bump the version: `python3 <platform-scripts-folder>/version-bump.py specs/cycle-NN-<cycle-name> --no-vcs` (it steps from the local `VERSION`; the `version-bump.json` trace written into the cycle folder protects against a double bump; `exit 1`/`2` → STOP, as in step 2/b). Then close the cycle on the roadmap and stop.
 
-2. **Working-tree check:** run `git status --short`. If there are uncommitted changes, list them and ask in one round whether I should commit them now or continue — wait for the answer. You work on the cycle's **own feature branch**; switching to the main branch happens later, in the Merge step, after the user's confirmation (RD8) — do not switch here.
+2. **Working-tree check:** run `git status --short`. <!-- INCLUDE:shared/commit-no-ask.md#worktree-check --> You work on the cycle's **own feature branch**; switching to the main branch happens later, in the Merge step, after the user's confirmation (RD8) — do not switch here.
 
 2.b **Worktree situation (W1):** this phase switches to the main branch, so **it has to run in the worktree that contains `main`**. Check:
 
@@ -87,7 +87,7 @@ Closing the cycle takes **five steps, in a fixed order**:
 1. **Pre-merge doc-sync check** (DS23.2) — has code changed since `08` (in a quick-flow cycle skipped: there is no doc-sync).
 2. **Integration update:** **bringing the main branch into the cycle branch** (rebase or merge, W2/RM5), then the **version bump** (`version-bump.py`).
 3. **Deploy to the test environment and dev test** — only if `conventions.md` has a deploy section: confirmation → deploy → health check → dev test → evidence into the `test-report/dev-test/` folder.
-4. **Merge** after a mandatory user confirmation (RD8), then **deleting the cycle branch**.
+4. **Merge** after a mandatory user confirmation (RD8), then **deleting the cycle branch**. <!-- INCLUDE:shared/commit-no-ask.md#commit-rule -->
 5. **Roadmap closing** and the generated `cycle-status.md`.
 
 > **🔴 The order is not interchangeable.** The deploy and the dev test run **before** the merge, from the cycle branch. Done the other way round, at the moment of a failure the whole diff of the cycle would already sit on `main`, and carrying the fix back would be a **second** squash merge. This way, on a failure `main` stays **untouched**, the test environment goes back to the previous version, the fix goes on the cycle branch, and the merge happens once.

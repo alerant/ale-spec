@@ -46,10 +46,7 @@ Ez a folyamat **6. fázisa (0–9)**: 0-init · 1-ciklusok · 2-spec · 3-plan �
 
 1. Olvasd be a `tasks.md` státuszát. **Ha a státusz nem `<status:ready_for_implement>`, ne kezdj implementálni.** Jelezd a felhasználónak, hogy a tasks lista még nem zárult le. (Ha a státusz `<status:ready_for_validate>` vagy `<status:done>`, és nyitott bemenet áll, a lenti *Ha a dokumentumod már kész: újranyitás nyitott bemenetnél* szakasz szerint újranyitod.)
 
-2. **Munkafa-ellenőrzés (csak VCS esetén):** futtasd: `git status --short`. Ha van commitálatlan változtatás:
-   - Listázd ki az érintett fájlokat.
-   - Jelezd: <!-- INCLUDE:lang/06-implement.md#commit-javaslat -->
-   - Kérdezd meg: <!-- INCLUDE:lang/06-implement.md#commit-kerdes --> — Ha igen: commitáld a változtatásokat, majd folytasd. Ha nem: folytasd commit nélkül. (No-VCS projektben kimarad.)
+2. **Munkafa-ellenőrzés (csak VCS esetén):** futtasd: `git status --short`. <!-- INCLUDE:shared/commit-no-ask.md#worktree-check --> A forrásfa változása (egy megszakadt task félkész kódja) nem ide tartozik: azt a megszakadás-folytatás szabályai szerint kezeled (az `imp-decision.md` félbehagyott tétele), nem kérdéssel. (No-VCS projektben kimarad.)
 
 3. **🔴 Párhuzamos-ciklus kapu (PW1/PW2 — csak VCS esetén):** a `06` az első fázis, amely a **forrásfát** írja, ezért az implementációs sáv **egyszálú**. A tervezés párhuzamosan mehet több ciklusban (külön worktree), az implementáció nem — a sávot az **aktív** munka foglalja: egy felfüggesztett (`suspended.md`) ciklus nem számít (a pontosított `PW1`). Futtasd:
 
@@ -214,7 +211,7 @@ Döntési fa a folytatáshoz — **ebben a sorrendben**:
 
 11. **Jelöld késznek a `tasks.md`-ben:** állítsd a task checkboxát `- [x]`-re. **Ez a `tasks.md` módosítás is a commit része** — a kód és a workflow-állapot nem csúszhat szét.
 
-12. **Git commit:** A task sikeres befejezése és a csoportzáró `[CHECK]` (vagy a task saját ellenőrzése, ha nincs csoport) zöldre futása után commitáld a változtatást **az érintett forrásfájlokkal, a `tasks.md`-vel ÉS a `check-log.md`-vel együtt**:
+12. **Git commit:** A task sikeres befejezése és a csoportzáró `[CHECK]` (vagy a task saját ellenőrzése, ha nincs csoport) zöldre futása után commitáld a változtatást **az érintett forrásfájlokkal, a `tasks.md`-vel ÉS a `check-log.md`-vel együtt**: <!-- INCLUDE:shared/commit-no-ask.md#commit-rule -->
     ```bash
     git add <érintett fájlok> \
             specs/cycle-NN-<cycle-name>/tasks.md \

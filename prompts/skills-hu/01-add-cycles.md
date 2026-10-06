@@ -144,6 +144,8 @@ Ami egy **későbbi ciklusnak** szól, azt a felfedező fázis (tervezés, `06`,
 
 ---
 
+<!-- INCLUDE:shared/commit-no-ask.md#commit-rule -->
+
 <!-- INCLUDE:shared/subagent-missing.md -->
 
 ## A. mód — Teljes roadmap tervezés

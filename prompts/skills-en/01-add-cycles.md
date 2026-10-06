@@ -145,6 +145,8 @@ What is meant for a **later cycle** is written **into the roadmap at once** by t
 
 ---
 
+<!-- INCLUDE:shared/commit-no-ask.md#commit-rule -->
+
 <!-- INCLUDE:shared/subagent-missing.md -->
 
 ## Mode A — Full roadmap planning

@@ -48,7 +48,7 @@ Ez a ciklusvég **első lépése a két lépéses (PR-es) úton**: **9a-create-p
    <!-- INCLUDE:lang/09-merge.md#pr-felesleges -->
    Ha a felhasználó az `as-merge-deploy-test`-öt választja, irányítsd oda, és állj meg.
 
-2. **Munkafa-ellenőrzés:** `git status --short`. Commitálatlan változtatásnál listázd, és kérdezd meg egy körben, hogy commitáljam-e most vagy folytassam — várj a válaszra. Itt **nem** váltunk branch-et: a ciklus saját ágán maradunk, azt küldjük fel.
+2. **Munkafa-ellenőrzés:** `git status --short`. <!-- INCLUDE:shared/commit-no-ask.md#worktree-check --> Itt **nem** váltunk branch-et: a ciklus saját ágán maradunk, azt küldjük fel.
 
 3. **Státusz-kapu:** `tasks.md` / `plan.md` / `spec.md` státusza `<status:done>`, és a `tasks.md`-n **nincs `[validate-loop]` marker**. Ha bármelyik nem teljesül, térj vissza a `07` fázishoz.
 
@@ -62,7 +62,7 @@ Ez a ciklusvég **első lépése a két lépéses (PR-es) úton**: **9a-create-p
 
 1. **Merge előtti doc-sync ellenőrzés** (DS23.2) — változott-e kód a `08` óta.
 2. **Integrációs frissítés:** a fő branch behozása a ciklus ágába (W2) — hogy a PR-t ne egy elavult alapra nyissuk.
-3. **A ciklus ágának felküldése és a PR megnyitása.**
+3. **A ciklus ágának felküldése és a PR megnyitása.** <!-- INCLUDE:shared/commit-no-ask.md#commit-rule -->
 4. **A generált `cycle-status.md` frissítése** a PR linkjével, és átadás az `as-merge`-nek.
 
 > **🔴 A PR körének validálása NEM itt fut.** Ezen az úton a friss fő branch-csel egyesített kód validálása az **`as-merge`** fázisban, a fő branch-re juttatás **előtt** történik. Itt csak a PR nyílik meg.

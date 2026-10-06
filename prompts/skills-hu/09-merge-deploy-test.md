@@ -55,7 +55,7 @@ Ez a folyamat **9. fázisa (0–9)**: 0-init · 1-ciklusok · 2-spec · 3-plan �
    - **`yes`** → **STOP, hiba.** Ez a skill csak PR nélküli (osztatlan) üzemmódban használható: <!-- INCLUDE:lang/09-merge.md#pr-kotelezo --> Ne kerüld meg a PR-t — a `main`-re nyomott kód utólag nem vonható vissza, és a PR megkerülése **policy-sértés**, nem kényelmi kérdés.
    - **`n/a` (No-VCS projekt, BD11)** → ebben a projektben a ciklus a `08-doc-sync` után lezárul: a merge-család egyetlen skillje sem fut. Jelezd; **a roadmap-lezárás előtt** léptesd a verziót: `python3 <platform-scripts-mappa>/version-bump.py specs/cycle-NN-<cycle-name> --no-vcs` (a helyi `VERSION`-ből lép, a ciklus mappájába írt `version-bump.json` nyom véd a kettős léptetés ellen; `exit 1`/`2` → STOP, mint a 2/b lépésben). Utána zárd le a roadmap-en a ciklust, és állj meg.
 
-2. **Munkafa-ellenőrzés:** futtasd `git status --short`. Ha van commitálatlan változtatás, listázd, és kérdezd meg egy körben, hogy commitáljam-e most vagy folytassam — várj a válaszra. A ciklus **saját feature branch-én** dolgozol; a fő branch-re váltás majd a Merge lépésben, felhasználói megerősítés után történik (RD8) — itt ne válts.
+2. **Munkafa-ellenőrzés:** futtasd `git status --short`. <!-- INCLUDE:shared/commit-no-ask.md#worktree-check --> A ciklus **saját feature branch-én** dolgozol; a fő branch-re váltás majd a Merge lépésben, felhasználói megerősítés után történik (RD8) — itt ne válts.
 
 2.b **Worktree-helyzet (W1):** ez a fázis a fő branch-re vált, ezért **a `main`-t tartalmazó worktree-ben kell futnia**. Ellenőrizd:
 
@@ -87,7 +87,7 @@ A ciklus lezárása **öt lépésben, kötött sorrendben**:
 1. **Merge előtti doc-sync ellenőrzés** (DS23.2) — változott-e kód a `08` óta (quick-flow ciklusban kimarad: ott nincs doc-sync).
 2. **Integrációs frissítés:** a fő branch **behozása a ciklus ágába** (rebase vagy merge, W2/RM5), utána a **verzió-léptetés** (`version-bump.py`).
 3. **Deploy a teszt-környezetre és dev-teszt** — csak ha a `conventions.md`-ben van deploy-szekció: megerősítés → deploy → health-check → dev-teszt → bizonyíték a `test-report/dev-test/` mappába.
-4. **Beolvasztás** kötelező felhasználói megerősítés után (RD8), majd **a ciklus ágának törlése**.
+4. **Beolvasztás** kötelező felhasználói megerősítés után (RD8), majd **a ciklus ágának törlése**. <!-- INCLUDE:shared/commit-no-ask.md#commit-rule -->
 5. **Roadmap-lezárás** és a generált `cycle-status.md`.
 
 > **🔴 A sorrend nem felcserélhető.** A deploy és a dev-teszt a beolvasztás **előtt** fut, a ciklus ágáról. Ha fordítva tennénk, a bukás pillanatában a `main`-en már ott állna a ciklus teljes diffje, és a javítás visszavezetése egy **második** squash merge lenne. Így viszont bukásnál a `main` **érintetlen**, a teszt-környezet visszaáll az előző verzióra, a javítás a ciklus ágán megy, és a beolvasztás egyszer történik.

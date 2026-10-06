@@ -144,7 +144,7 @@ python3 <platform-scripts-mappa>/ds22-gate-check.py docs-generated/ --marker cyc
    ```
    There may be no open `<status:must_fix>` in the "<sec:round_findings>" table of the round, and the review of the round may not be unfinished (RV-INC). A failure → **STOP** (the validation did not close with a green full round).
 
-2. **The closing — BEFORE the merge, on the cycle's branch** (so the closing is part of the PR and is on `main` too). Only after a green merge gate:
+2. **The closing — BEFORE the merge, on the cycle's branch** (so the closing is part of the PR and is on `main` too). Only after a green merge gate: <!-- INCLUDE:shared/commit-no-ask.md#commit-rule -->
    ```bash
    python3 <platform-scripts-mappa>/roadmap-close.py specs/cycle-NN-<cycle-name>
    python3 <platform-scripts-mappa>/cycle-status.py specs/cycle-NN-<cycle-name> --write

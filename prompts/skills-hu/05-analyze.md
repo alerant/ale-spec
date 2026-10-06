@@ -99,10 +99,7 @@ Ha egy analízis-segédfájlra szükséged van (jegyzet, köztes lista), az is *
 
 2. **Tasks státusz:** olvasd be a `specs/cycle-NN-<cycle-name>/tasks.md` státuszát. **Ha nem `<status:ready_for_implement>`, STOP** — a task lista még nem zárult le. Jelezd, és térjenek vissza a `04` tasks fázishoz. (Kivétel: ha a státusz `<status:ready_for_implement> [analyze-loop]` markert visel, egy korábbi analyze-hurok szakadt meg — lásd „Folytatás megszakított futás után".)
 
-3. **Munkafa-ellenőrzés (csak VCS esetén):** futtasd: `git status --short`. Ha van commitálatlan változtatás:
-   - Listázd ki az érintett fájlokat.
-   - Jelezd: *"Az analízis hurok módosíthatja a tervezési dokumentumokat; a tiszta munkafa megkönnyíti a visszakövetést."*
-   - Kérdezd meg: *"Commitáljam ezeket most, vagy folytassam?"* — egy kérdés, várj a válaszra, majd folytasd. (No-VCS projektben kimarad.)
+3. **Munkafa-ellenőrzés (csak VCS esetén):** futtasd: `git status --short`. <!-- INCLUDE:shared/commit-no-ask.md#worktree-check --> (No-VCS projektben kimarad.)
 
 4. **🔴 Friss alap (BR1 — csak VCS esetén, feltételes):** az analyze értéke abból jön, hogy a tervet a **tényleges** kódbázishoz méri (horgonyok `path:sor`, futtatott artefaktumok létezése, plan↔kód konzisztencia). Ha a fő branch időközben előrement (másik ciklus merge-elődött, hotfix érkezett), akkor egy elavult fán elemeznél — a zöld eredmény hamis. Ellenőrizd:
 

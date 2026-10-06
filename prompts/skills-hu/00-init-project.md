@@ -175,6 +175,8 @@ Ha bármelyikre nem, egészítsd ki, mielőtt lezárod.
 
 ### Commit, visszaintegrálás és jelzés
 
+<!-- INCLUDE:shared/commit-no-ask.md#commit-rule -->
+
 Ha a minőségellenőrzés átment:
 
 1. **Commit (csak VCS esetén) — a `feature/init-project` branch-en** (BD12):

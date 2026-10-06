@@ -46,10 +46,7 @@ This is **phase 6 (0–9)** of the process: 0-init · 1-cycles · 2-spec · 3-pl
 
 1. Read the `tasks.md` status. **If the status is not `<status:ready_for_implement>`, do not start implementing.** Inform the user that the task list has not yet been finalized. (If the status is `<status:ready_for_validate>` or `<status:done>`, and an open input exists, you reopen it per the section *If your document is already done: reopening on an open input* below.)
 
-2. **Working tree check (VCS only):** run: `git status --short`. If there are uncommitted changes:
-   - List the affected files.
-   - State: <!-- INCLUDE:lang/06-implement.md#commit-javaslat -->
-   - Ask: <!-- INCLUDE:lang/06-implement.md#commit-kerdes --> — If yes: commit the changes, then continue. If no: continue without committing. (Omitted in a no-VCS project.)
+2. **Working tree check (VCS only):** run: `git status --short`. <!-- INCLUDE:shared/commit-no-ask.md#worktree-check --> A change of the source tree (the half-done code of an interrupted task) does not belong here: you handle it by the rules of continuing after an interruption (the half-done item of `imp-decision.md`), not with a question. (Omitted in a no-VCS project.)
 
 3. **🔴 Parallel-cycle gate (PW1/PW2 — VCS only):** `06` is the first phase that writes to the **source tree**, so the implementation lane is **single-threaded**. Planning can happen in parallel across several cycles (separate worktrees), implementation cannot — the lane is occupied by **active** work: a suspended (`suspended.md`) cycle does not count (the refined `PW1`). Run:
 
@@ -214,7 +211,7 @@ Decision tree for resuming — **in this order**:
 
 11. **Mark it done in `tasks.md`:** set the task's checkbox to `- [x]`. **This `tasks.md` change is also part of the commit** — the code and the workflow state must not drift apart.
 
-12. **Git commit:** After the task is successfully completed and the group-closing `[CHECK]` (or the task's own check, if there is no group) is green, commit the change **together with the affected source files, `tasks.md`, AND `check-log.md`**:
+12. **Git commit:** After the task is successfully completed and the group-closing `[CHECK]` (or the task's own check, if there is no group) is green, commit the change **together with the affected source files, `tasks.md`, AND `check-log.md`**: <!-- INCLUDE:shared/commit-no-ask.md#commit-rule -->
     ```bash
     git add <affected files> \
             specs/cycle-NN-<cycle-name>/tasks.md \

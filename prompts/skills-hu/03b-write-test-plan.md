@@ -110,7 +110,7 @@ Ez a folyamat **3b. fázisa (0–9)**: 0-init · 1-ciklusok · 2-spec · 3a-kód
 0. **Ciklus-beazonosítás:** ha a felhasználó megadott ciklust/fájlt, azt használd; különben a legfrissebb `specs/cycle-*` mappát ajánld fel megerősítésre — <!-- INCLUDE:lang/common.md#ciklus-beazonositas --> — és várj a válaszra, mielőtt továbblépsz.
 
 1. **`conventions.md` létezés-ellenőrzés:** olvasd be a projekt gyökerében a `conventions.md`-t. Ha nem létezik, STOP — térjenek vissza a `00` fázishoz.
-2. **Munkafa-ellenőrzés (csak VCS esetén):** futtasd `git status --short`. Ha van commitálatlan változtatás, listázd, és kérdezd meg egy körben, hogy commitáljam-e vagy folytassam. (No-VCS projektben kimarad.)
+2. **Munkafa-ellenőrzés (csak VCS esetén):** futtasd `git status --short`. <!-- INCLUDE:shared/commit-no-ask.md#worktree-check --> (No-VCS projektben kimarad.)
 3. **Olvasd be a `plan.md` státuszát.** Ha nem `<status:ready_for_test_plan>`:
    - `<status:open_questions>`, **és** a fejléc `**<field:f_gate_code>:**` sora PASS-t mutat → **a saját (teszt-terv) kérdéseid nyitottak**, a kód-terv lezárult: folytasd a *Folytatás megszakított futás után* szerint (a 4. pont kapuját ilyenkor is futtasd).
    - `<status:draft>`, vagy `<status:open_questions>` PASS-bélyeg nélkül → **a kód-terv nem zárult le.** STOP, és irányítsd vissza a felhasználót a `/as-write-code-plan`-ra.

@@ -86,7 +86,7 @@ The user **may choose either**. For branch 2 also ask whether the full flow or `
    <!-- INCLUDE:lang/report-bug.md#bug-report-sablon -->
    ```
 
-3. **Commit (only with VCS)** — so the bug report survives `/clear` and a change of machine:
+3. **Commit (only with VCS)** — so the bug report survives `/clear` and a change of machine: <!-- INCLUDE:shared/commit-no-ask.md#commit-rule -->
    ```bash
    git add specs/cycle-NN-<cycle-name>/bugfix-XX/
    git commit -m "cycle-NN: report-bug XX"

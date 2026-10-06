@@ -99,10 +99,7 @@ If you need a helper file for the analysis (a note, an intermediate list), it go
 
 2. **Tasks status:** read the status of `specs/cycle-NN-<cycle-name>/tasks.md`. **If it is not `<status:ready_for_implement>`, STOP** — the task list is not closed yet. Report it, and they should return to the `04` tasks phase. (Exception: if the status bears a `<status:ready_for_implement> [analyze-loop]` marker, an earlier analyze loop was interrupted — see "Continuing after an interrupted run".)
 
-3. **Working-tree check (only with VCS):** run: `git status --short`. If there are uncommitted changes:
-   - List the affected files.
-   - Report: *"The analysis loop may modify the design documents; a clean working tree makes it easier to follow what changed."*
-   - Ask: *"Should I commit these now, or shall I continue?"* — one question, wait for the answer, then continue. (In a No-VCS project it is skipped.)
+3. **Working-tree check (only with VCS):** run: `git status --short`. <!-- INCLUDE:shared/commit-no-ask.md#worktree-check --> (In a No-VCS project it is skipped.)
 
 4. **🔴 A fresh base (BR1 — only with VCS, conditional):** the value of the analyze comes from measuring the plan against the **actual** code base (anchors `path:line`, the existence of the artifacts being run, plan↔code consistency). If the main branch has moved ahead in the meantime (another cycle got merged, a hotfix arrived), you would be analyzing an outdated tree — the green result is false. Check it:
 

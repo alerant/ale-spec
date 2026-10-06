@@ -44,7 +44,7 @@ This is **phase 2 (0–9)** of the process: 0-init · 1-cycles · **2-spec ←**
 
 1. **`conventions.md` existence check:** read `conventions.md` in the root of the project. If it does not exist, STOP — they should return to phase `00`.
 
-1.a **Working-tree check (only with VCS):** run `git status --short`. If there are uncommitted changes, list them, and ask in one round whether I should commit now or continue — wait for the answer. (In a No-VCS project — according to `conventions.md` there is no version control — this and the branch step below are skipped.)
+1.a **Working-tree check (only with VCS):** run `git status --short`. <!-- INCLUDE:shared/commit-no-ask.md#worktree-check --> (In a No-VCS project — according to `conventions.md` there is no version control — this and the branch step below are skipped.)
 
 2. **Roadmap check:** read `specs/roadmap.md`. **If the status is not `<status:done>`, do not start writing a spec.** Tell the user that the roadmap is not closed yet, and that they should return to the `01` cycle management phase. If the status is `<status:done>`, find the entry of the given cycle (`cycle-NN-<cycle-name>`) in the roadmap, and use that as the starting point of the spec — the behavior, the affected components, the prerequisites and the test criterion all give a basis for elaborating the spec in detail.
 

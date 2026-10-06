@@ -22,7 +22,7 @@
 - [x] Sonar: az `00` nem kérdez, a helyi szervert semmi nem indítja, a flowx `06`-ban egy projekt-saját riport-generátor miatt futott (9. téma)
 - [x] fázis-záró commit: a szabály hét skillben kimondva, a kérdés forrása a fázis eleji munkafa-ellenőrzés és a platform alapszabálya (10. téma)
 - [x] deploy: két állapot, a flowx `00` működőnek állított egy még nem létező deployt, projekt-szintű dev-teszt készlet nincs (11. téma)
-- [ ] platformonként (élő próba): elég-e a skill-szöveg a kérdés nélküli commithoz, vagy kell a projekt-szintű utasításfájl is — `D26`
+- [x] platformonként (élő próba): elég-e a skill-szöveg a kérdés nélküli commithoz, vagy kell a projekt-szintű utasításfájl is — `D26` (2026-10-06: Claude Code, Cursor, Antigravity: elég; Copilot: nem mérhető, lásd `P14` nyitott tétele)
 
 ## C. Specifikáció
 
@@ -52,7 +52,8 @@
 - [x] `P10` — az `05` újrafutása lezárt futás után, záró ellenőrzés a korlátnál, az `analyzer` diffre szűkített hatóköre (`D9`, `D10`)
 - [x] `P11` — Cursor: az `analyzer` mért, rögzített modellje, a telepítő ellenőrzése (`D12`)
 - [x] `P13` — Sonar és biztonsági ellenőrzések: az `00` interjúja, a sablon, automatikus helyi indítás, SARIF-ítélet, `Sonar in CI`, a `03b` szabálya, a `Fázis` oszlop és a `06` statikus lépése (`D19`–`D24`)
-- [ ] `P14` — fázis-záró commit kérdés nélkül: közös mondat minden commitoló skillben, a fázis eleji ellenőrzés szűkítése, a platform utasításfájlja (`D25`–`D27`)
+- [x] `P14` — fázis-záró commit kérdés nélkül: közös mondat minden commitoló skillben, a fázis eleji ellenőrzés szűkítése, a platform utasításfájlja (`D25`–`D27`)
+  - [ ] nyitott: a Copilot CLI (`copilot -p`, a VS Code-ba telepített változat) a keret telepítése után el sem indul: „Static system messages and tool definitions exceed the model's usable context budget” — az alapmodellel, a `claude-sonnet-5`-tel és a `gpt-5.6-sol`-lal is (a `claude-opus-5-5` nem elérhető). A telepített `.github/instructions/` 22 fájlja együtt 1,6 MB, és a CLI mindet statikus kontextusként tölti be. Ez nem ennek a körnek a változása, hanem a Copilot-telepítés alakja; a `D26` Copilotra emiatt nem mérhető. Lehetőségek: a Copilot-skillek `applyTo` mezővel vagy a `.github/skills/` alá telepítve; a kérdés egy külön kör tárgya
 - [ ] `P15` — deploy-életciklus: `Deploy állapota` (`under construction`), a telepítőt építő ciklus, állandó dev-teszt készlet a projekt-táblában (`D28`–`D31`)
 - [ ] `P16` — dokumentáció HU+EN, meta-prompt: állapot-bekezdés, script-tábla, új elvek
 - [ ] elfogadási próbák (a forrás 6., 1–29) — csomagonként a hozzá tartozók, a 29. élő próba a flowx klónján

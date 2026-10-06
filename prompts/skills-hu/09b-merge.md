@@ -144,7 +144,7 @@ python3 <platform-scripts-mappa>/ds22-gate-check.py docs-generated/ --marker cyc
    ```
    Nem lehet nyitott `<status:must_fix>` a kör „<sec:round_findings>” táblájában, és a kör review-ja nem lehet befejezetlen (RV-INC). Bukás → **STOP** (a validálás nem zárult zöld teljes körrel).
 
-2. **A lezárás — a beolvasztás ELŐTT, a ciklus ágán** (a lezárás így a PR része, és a `main`-en is ott van). Csak a zöld merge-kapu után:
+2. **A lezárás — a beolvasztás ELŐTT, a ciklus ágán** (a lezárás így a PR része, és a `main`-en is ott van). Csak a zöld merge-kapu után: <!-- INCLUDE:shared/commit-no-ask.md#commit-rule -->
    ```bash
    python3 <platform-scripts-mappa>/roadmap-close.py specs/cycle-NN-<cycle-name>
    python3 <platform-scripts-mappa>/cycle-status.py specs/cycle-NN-<cycle-name> --write

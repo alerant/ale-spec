@@ -65,4 +65,4 @@
 - Do **not** report the phase as done, and do **not** give the starting command of the next phase without a commit (except on the No-VCS branch).
 - Do **not** postpone the commit to the next phase ("03 will commit it") — every phase commits its own.
 - Do **not** start the next phase after the commit in the same round (PE1) — you do **not even create** the artifact of the next phase (`plan.md`, `tasks.md`, code). If you did it anyway, **delete** the file created, restore the clean working tree, and tell the user.
-- Do **not** ask for separate permission for the commit: confirming the closing of the phase **includes** the approval of the commit. (About the uncommitted, foreign changes left over from earlier, the working-tree check at the beginning of the phase has already decided.)
+- <!-- INCLUDE:shared/commit-no-ask.md#commit-rule --> (About the uncommitted changes left over from earlier, the working-tree check at the start of the phase has already decided.)

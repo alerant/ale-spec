@@ -48,7 +48,7 @@ This is the **first step of the end of the cycle on the two-step (PR) path**: **
    <!-- INCLUDE:lang/09-merge.md#pr-felesleges -->
    If the user chooses `as-merge-deploy-test`, redirect there and stop.
 
-2. **Working tree check:** `git status --short`. With uncommitted changes, list them and ask in one round whether I should commit now or continue — wait for the answer. We do **not** switch branches here: we stay on the own branch of the cycle, that is what we push.
+2. **Working tree check:** `git status --short`. <!-- INCLUDE:shared/commit-no-ask.md#worktree-check --> We do **not** switch branches here: we stay on the own branch of the cycle, that is what we push.
 
 3. **Status gate:** the status of `tasks.md` / `plan.md` / `spec.md` is `<status:done>`, and there is **no `[validate-loop]` marker** on `tasks.md`. If any of these does not hold, return to phase `07`.
 
@@ -62,7 +62,7 @@ This is the **first step of the end of the cycle on the two-step (PR) path**: **
 
 1. **Pre-merge doc-sync check** (DS23.2) — has code changed since `08`.
 2. **Integration update:** bringing the main branch into the cycle branch (W2) — so that we do not open the PR on an obsolete base.
-3. **Pushing the cycle branch and opening the PR.**
+3. **Pushing the cycle branch and opening the PR.** <!-- INCLUDE:shared/commit-no-ask.md#commit-rule -->
 4. **Updating the generated `cycle-status.md`** with the PR link, and handing over to `as-merge`.
 
 > **🔴 The validation of the PR round does NOT run here.** On this path the validation of the code merged with the fresh main branch happens in the **`as-merge`** phase, **before** the code reaches the main branch. Here only the PR is opened.
