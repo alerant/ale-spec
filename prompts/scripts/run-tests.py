@@ -40,8 +40,15 @@ A parancsok forrása a `plan.md` `## Tesztelési stratégia` szekciójában lév
     LEGACY (`implement` + `validate`, WARN-nal); egy régi, 7-8 oszlopos
     tábla így változatlanul fut. **Az ISMERETLEN érték — például egy elgépelés —
     nem esik vissza semmire: `exit 3`**, a cella értékével, futtatás nélkül.
-  · **Előfeltétel / Takarítás:** `;`-vel több parancs is megadható. A takarítás
-    akkor is lefut, ha a futtatás elszállt.
+  · **Előfeltétel / Takarítás:** `;`-vel több parancs is megadható (az idézőjelen
+    belüli `;` nem vág). A takarítás akkor is lefut, ha a futtatás elszállt.
+  · **Csak parancs:** az `Előfeltétel`, a `Parancs` és a `Takarítás` cellában
+    csak shell-parancs állhat; a parancsban álló pipe `\\|` alakban íródik (a
+    markdown-tábla különben cellahatárnak venné). A `--lint` ezt minden soron
+    ellenőrzi (a közös `doc_parsers.py` szabályai: `G1`–`G6`, `S1`).
+  · **Változók:** a cellák `${VAR}` hivatkozásait a szkript a környezetből és a
+    `secrets/` mappából (`secrets_env.py`) oldja fel; ami egyikben sincs, az a
+    futtatás ELŐTT állít meg (exit 4), név szerint.
   · **Eredményfájl:** a repóhoz képest relatív; a szkript a kör-mappába másolja.
   · **Formátum:** `junit` (alap) vagy `text` (a stdout-ból regexszel számol).
   · A `{round}` helyőrző a parancsban és az eredményfájlban a kör-mappára cserélődik.
@@ -58,6 +65,11 @@ bontja (gyors → statikus réteg → nehéz, a VD13 rendje). A második teszt-m
 `started_at` a legkorábbi marad (TR7), eltérő `cycle`/`table_source`/`commit`/`dirty`
 esetén exit 2.
 
+LINT MÓD (`--lint`): a tábla MINDEN sorának statikus ellenőrzése, futtatás
+nélkül, a `--phase`/`--type` szűrés előtt — exit 0 tiszta, 1 kötelező javítás
+(a `G3`–`G5` heurisztika és az EV7 csak javaslat). A `--require-env` mellett a
+be nem állított `${VAR}` is hiba. A `--round-dir` itt nem kell.
+
 KÓDÁLLAPOT: a `results.json` rögzíti, MILYEN KÓDON futott a kör — `commit`
 (a `git rev-parse HEAD` a kör indításakor) és `dirty` (`true`, ha egy KÖVETETT fájlon
 commitolatlan változás volt: `git status --porcelain --untracked-files=no`). Az
@@ -71,9 +83,10 @@ Kilépő kód: 0 = minden futtatott kategória zöld
             2 = használati hiba: nincs gépi tábla a planban, vagy a megadott
                 kategória nem szerepel benne → **ilyenkor a hívó a `test-runner`
                 subagentre esik vissza**, és jelzi a 03-nak a hiányzó táblát
-            4 = a tábla KÖRNYEZET-hibás: egy nem-lokálisnak deklarált kategória
+            4 = KÖRNYEZET-hiba: egy nem-lokálisnak deklarált kategória
                 lokális célra mutat (EV5) → **NEM szabad futtatni**: a zöld
-                eredmény ilyenkor nem a telepített komponensről szólna
+                eredmény ilyenkor nem a telepített komponensről szólna; vagy egy
+                cella `${VAR}` hivatkozása sehol nincs beállítva (semmi nem futott)
             3 = a tábla CELLA-hibás: a behelyettesítés dupla útvonal-prefixet
                 ad (`test-report/test-report/…` vagy `test-report/specs/…`,
                 TR5/c), vagy egy `Fázis` cella ismeretlen értéket hordoz
@@ -103,104 +116,11 @@ from pathlib import Path
 
 from lang_keys import fld, sec
 
-TABLE_ROW_RE = re.compile(r"^\|(?!\s*-)(.+)\|\s*$")
-SEPARATOR_ROW_RE = re.compile(r"^\|[\s:|-]+\|$")
-# Másodlagos fejléc-felismerés (5.0): elválasztó sor NÉLKÜL, kézzel írt táblákra.
-# Mindkét prompt-fa első oszlop-neve szerepel benne — a szerkezeti ág az elsődleges.
-HEADER_FIRST_CELL_WORDS = ("kategória", "kategoria", "category")
-EMPTY = ("", "-", "—", "n/a", "na", "nincs")
-
-
-def strip_cell(cell):
-    return cell.strip().strip("`").strip()
-
-
-def _has_run_table_header(block):
-    """Van-e a blokkban fejléces (elválasztó sorral követett), legalább 8 oszlopos
-    tábla — a gépi futtatási tábla alakja (TP4/b)."""
-    lines = [l.strip() for l in block.splitlines()]
-    for i, line in enumerate(lines):
-        if i > 0 and SEPARATOR_ROW_RE.match(line) and TABLE_ROW_RE.match(lines[i - 1]):
-            if lines[i - 1].strip("|").count("|") + 1 >= 8:
-                return True
-    return False
-
-
-def parse_matrix(plan_text, section=None):
-    """A gépi futtatási tábla sorai dict-ként. Üres lista = nincs tábla.
-
-    A `section` a tábla SZEKCIÓ-CÍMSORÁT adja meg; az alapérték a plan
-    `Gépi futtatási tábla` szekciója. A cikluson kívüli futtatás (KT3) a
-    `conventions.md` `Teszt-futtatás` szekcióját adja át — a tábla OSZLOP-SÉMÁJA
-    ott is UGYANEZ (TP4/b), ezért a parser törzse változatlan: egy parser,
-    egy szabály (a parsert nem tesszük „okossá", hogy kétféle táblát is
-    megegyen)."""
-    if section is None:
-        section = sec("machine_run_table")
-    m = re.search(r"^#+\s*" + re.escape(section) + r".*$",
-                  plan_text, re.MULTILINE | re.IGNORECASE)
-    if not m:
-        return []
-    tail = plan_text[m.end():]
-    nxt = re.search(r"^#+\s", tail, re.MULTILINE)
-    block = tail[: nxt.start()] if nxt else tail
-    if not any(TABLE_ROW_RE.match(l.strip()) for l in block.splitlines()):
-        # A tábla a szekció egy ALFEJEZETÉBEN is állhat — a `conventions.md` sablonja
-        # így írja: `## Teszt-futtatás` → `### Projekt-szintű futtatási tábla`. Ilyenkor
-        # (ha magában a szekcióban nincs táblasor) a szekción belüli, mélyebb szintű
-        # alfejezetek közül az első, amelyben fejléces,
-        # legalább 8 oszlopos tábla áll; a szekció határán (azonos vagy magasabb szintű
-        # címsor) túl nem keres.
-        level = len(m.group(0)) - len(m.group(0).lstrip("#"))
-        for sub in re.finditer(r"^(#+)\s.*$", tail, re.MULTILINE):
-            if len(sub.group(1)) <= level:
-                break
-            rest = tail[sub.end():]
-            nxt2 = re.search(r"^#+\s", rest, re.MULTILINE)
-            candidate = rest[: nxt2.start()] if nxt2 else rest
-            if _has_run_table_header(candidate):
-                block = candidate
-                break
-
-    # A FEJLÉCSOR felismerése SZERKEZETBŐL, nem szóból (5.0). A korábbi
-    # literál-lista (`kategória`/`kategoria`) csak a magyar projekt-nyelvre
-    # illeszkedett: egy angol fejlécű (`| Category | Type | … |`) tábla ELSŐ
-    # SORA adatsorként került a listába, és a szkript megpróbálta lefuttatni a
-    # `Command` szót shell parancsként. A fejléc az a sor, amelyet KÖZVETLENÜL
-    # elválasztó sor (`|---|---|…`) követ — ez nyelvfüggetlen. A literál-listát
-    # másodlagos ágként megtartjuk, hogy az elválasztó nélkül, kézzel írt
-    # táblák se törjenek el.
-    lines = [l.strip() for l in block.splitlines()]
-    header_idx = None
-    for i, line in enumerate(lines):
-        if SEPARATOR_ROW_RE.match(line) and i > 0 and TABLE_ROW_RE.match(lines[i - 1]):
-            header_idx = i - 1
-            break
-
-    rows = []
-    for i, line in enumerate(lines):
-        if header_idx is not None and i == header_idx:
-            continue
-        mm = TABLE_ROW_RE.match(line)
-        if not mm:
-            continue
-        cells = [strip_cell(c) for c in mm.group(1).split("|")]
-        if not cells or cells[0].lower() in HEADER_FIRST_CELL_WORDS:
-            continue
-        while len(cells) < 9:
-            cells.append("")
-        rows.append({
-            "kategoria": cells[0],
-            "tipus": cells[1].lower(),
-            "elofeltetel": cells[2],
-            "parancs": cells[3],
-            "eredmeny": cells[4],
-            "formatum": (cells[5] or "junit").lower(),
-            "takaritas": cells[6],
-            "kornyezet": cells[7],
-            "fazis": cells[8].strip().lower().strip("`*"),
-        })
-    return [r for r in rows if r["kategoria"] and r["parancs"] not in EMPTY]
+# A tábla bontása, a cellák `;`-darabolása és a lint a közös parser-modulban él:
+# a kapu (`analyze-gate-check.py`) és ez a futtató UGYANAZT a cellát látja.
+from doc_parsers import (EMPTY, MUST, cell_variables, format_finding, is_empty,
+                         lint_run_table, parse_matrix, split_commands, unresolved_variables)
+from secrets_env import load_secrets
 
 
 PHASE_ALIASES = {
@@ -295,10 +215,6 @@ def warn_legacy_phases():
           + ". Új plan-ben az érték KÖTELEZŐ és explicit "
             "(`implement` / `validate` / `dev-test`, vesszős felsorolásban) — "
             "a `03b` lezáró kapuja már nem engedi át az üres cellát.", file=sys.stderr)
-
-
-def is_empty(value):
-    return (value or "").strip().lower() in EMPTY
 
 
 def deploy_command(conventions_path):
@@ -833,6 +749,81 @@ def append_results(out_json, payload):
             "suggestions": suggestions}
 
 
+def lint_main(args, table_file, table_text, table_section, cycle, from_secrets):
+    """`--lint`: a tábla MINDEN sorának statikus ellenőrzése, futtatás nélkül.
+
+    A tervezés végén (a `03b` lezárása, az `05` kapuja), a `06` futtatása előtt
+    és a validálás belépőjénél fut: egy hibás cella így nem a saját fázisában,
+    egy két másodperces kategória-bukásként derül ki. A fázis- és a
+    típus-szűrés itt nem érvényes — épp a most nem futó sorok rejtett hibája a
+    cél."""
+    rows, findings = lint_run_table(table_text, table_section)
+    for row in rows:
+        row_phases(row)
+    for cell in sorted(_UNKNOWN_PHASE_CELLS):
+        findings.append({"sor": "—", "kategoria": cell.split(":")[0], "oszlop": "Fázis",
+                         "szabaly": "PH1", "sulyossag": MUST,
+                         "uzenet": f"ismeretlen `Fázis` érték — {cell}",
+                         "javaslat": "érvényes: `implement` · `validate` · `dev-test`, `—`"})
+    dev_rows = explicit_dev_test_rows(rows)
+    if dev_rows and not deploy_command(args.conventions):
+        for cat in dev_rows:
+            findings.append({"sor": "—", "kategoria": cat, "oszlop": "Fázis", "szabaly": "PH1",
+                             "sulyossag": MUST,
+                             "uzenet": "`dev-test` fázisú sor, de a `conventions.md` deploy-szakasza "
+                                       "nincs kitöltve",
+                             "javaslat": "a deploy-szakasz kitöltése, vagy a `dev-test` érték elhagyása"})
+    for kat, env, field, hit in check_environment_mismatch(rows):
+        findings.append({"sor": "—", "kategoria": kat, "oszlop": field, "szabaly": "EV5",
+                         "sulyossag": MUST,
+                         "uzenet": f"a `{env}` környezetű sor lokális célra mutat (`{hit}`)",
+                         "javaslat": "a célpont a deklarált környezethez igazítva, vagy a "
+                                     "`Környezet` oszlop `lokális`"})
+    lint_round = (cycle / "test-report" / "validate" / "round-01") if cycle else Path("validate/round-01")
+    for kat, field, text in check_placeholder_collision(rows, lint_round, "validate/round-01"):
+        findings.append({"sor": "—", "kategoria": kat, "oszlop": field, "szabaly": "TR5/c",
+                         "sulyossag": MUST, "uzenet": f"dupla útvonal-prefix: {text}",
+                         "javaslat": "`{round}` = teljes kör-mappa, `{phase}` = fázis-mappa"})
+    env_findings, _ = check_env_binding(rows, args.repo)
+    for kat, kornyezet, unbound, _tipus, n_files in env_findings:
+        findings.append({"sor": "—", "kategoria": kat, "oszlop": "Parancs", "szabaly": "EV7",
+                         "sulyossag": "suggested",
+                         "uzenet": "a parancs " + ", ".join(f"`{v}=…`" for v in unbound)
+                                   + f"-t állít, de a teszt-kód nem olvassa ({n_files} fájl)",
+                         "javaslat": "a kód olvassa a változót, vagy a parancs a tényleges "
+                                     "kapcsolót használja"})
+
+    must = [f for f in findings if f["sulyossag"] == MUST]
+    print(f"LINT — {table_file} `{table_section}`: {len(rows)} sor, "
+          f"{len(findings)} megállapítás ({len(must)} kötelező javítás)")
+    for item in findings:
+        print("  " + ("✗ " if item["sulyossag"] == MUST else "· ") + format_finding(item))
+
+    referenced = []
+    for row in rows:
+        for name in cell_variables(row):
+            if name not in referenced:
+                referenced.append(name)
+    missing = unresolved_variables(rows)
+    if referenced:
+        print("Változók a cellákban:")
+        for name in referenced:
+            if name in missing:
+                state = "NINCS BEÁLLÍTVA (" + ", ".join(f"`{c}`" for c in missing[name]) + ")"
+            elif name in from_secrets:
+                state = "a `secrets/` mappából"
+            else:
+                state = "a környezetből"
+            print(f"  {'✗' if name in missing and args.require_env else '·'} ${{{name}}} — {state}")
+    env_fail = bool(missing) and args.require_env
+    if env_fail:
+        print("HIBA (környezet): a fenti változók se a környezetben, se a `secrets/` mappában "
+              "nincsenek — a kör nem indulhat. Állítsd be őket (`secrets/<fájl>`: "
+              "`NÉV=érték`, vagy env var).", file=sys.stderr)
+    print("VERDICT: " + ("FAIL" if must or env_fail else "PASS"))
+    return 1 if must or env_fail else 0
+
+
 def main():
     _force_utf8_output()
     parser = argparse.ArgumentParser(
@@ -849,7 +840,7 @@ def main():
                              "— a projekt-szintű, cikluson kívüli futtatás (`/as-run-tests`). "
                              "Az oszlop-séma a kettőben AZONOS, ezért ugyanaz a parser "
                              "olvassa mindkettőt")
-    parser.add_argument("--round-dir", required=True,
+    parser.add_argument("--round-dir", default=None,
                         help="a kör riport-mappája; mind a három útvonal-alak elfogadott "
                              "(TR5/c): `specs/cycle-NN-<name>/test-report/validate/round-NN`, "
                              "`test-report/validate/round-NN` vagy `validate/round-NN`")
@@ -872,7 +863,19 @@ def main():
                              "az EV6 kimarad egy `·` sorral (nem bukat)")
     parser.add_argument("--timeout", type=int, default=3600)
     parser.add_argument("--json", default=None, help="gépi eredmény ide (alap: <round-dir>/results.json)")
-    parser.add_argument("--dry-run", action="store_true", help="csak a futtatandó parancsokat listázza")
+    parser.add_argument("--dry-run", action="store_true",
+                        help="csak a futtatandó parancsokat listázza (az `Előfeltétel` és a "
+                             "`Takarítás` parancsait is), futtatás nélkül")
+    parser.add_argument("--lint", action="store_true",
+                        help="a tábla MINDEN sorának statikus ellenőrzése futtatás nélkül, a "
+                             "`--phase`/`--type` szűrés előtt: cella-szintaxis (G1–G6, S1), "
+                             "környezet-eltérés (EV5), env-kötés (EV7), helyőrző-ütközés "
+                             "(TR5/c), `Fázis`-érték (PH1), és a cellák `${VAR}` hivatkozásai. "
+                             "exit 0 = tiszta, 1 = kötelező javítás")
+    parser.add_argument("--require-env", action="store_true",
+                        help="a `--lint` mellett: a cellák olyan `${VAR}` hivatkozása, amely se a "
+                             "környezetben, se a `secrets/` mappában nincs, hiba (a validálás "
+                             "belépője így a kör ELŐTT áll meg, név szerint)")
     parser.add_argument("--append", action="store_true",
                         help="a kör-mappa MEGLÉVŐ `results.json`-jához fűz, nem írja felül "
                              ": a validálási kör gyors és nehéz menetei így EGY "
@@ -881,6 +884,11 @@ def main():
                              "eltérő `cycle`/`table_source`/`commit`/`dirty` esetén exit 2. Ha még nincs "
                              "`results.json`, a futás a szokásos módon ír")
     args = parser.parse_args()
+    if not args.round_dir and not args.lint:
+        parser.error("a --round-dir kötelező (csak a --lint futhat nélküle)")
+    # A `secrets/` mappa titkai a cellák `${VAR}` hivatkozásaihoz — az env var nyer,
+    # csak a név íródik ki (a `sonar-gate.py` / `static-checks.py` mintája).
+    from_secrets = set(load_secrets())
     # A kör KEZDETE — a report-gate-check.py frissesség-padlója (TR7) ebből dolgozik:
     # a results.json a futás VÉGÉN íródik, tehát a saját mtime-ja padlóként
     # minden, a körben keletkezett artefaktumot elavultnak minősítene.
@@ -909,7 +917,10 @@ def main():
             return 2
         cycle = table_file.parent
     plan = table_file
-    matrix = parse_matrix(table_file.read_text(encoding="utf-8"), table_section)
+    table_text = table_file.read_text(encoding="utf-8")
+    matrix = parse_matrix(table_text, table_section)
+    if args.lint and matrix:
+        return lint_main(args, table_file, table_text, table_section, cycle, from_secrets)
     if not matrix:
         if args.table_source == "conventions":
             print(f"HIBA: a {table_file} nem tartalmaz `## {table_section}` szekciót "
@@ -998,7 +1009,23 @@ def main():
           f"soha ne a fenti teljes útvonalat.")
 
     sys.stdout.flush()
-    mismatch = check_environment_mismatch(selected)
+    # A statikus tábla-ellenőrzések a tábla MINDEN során futnak (a fázis- és a
+    # típus-szűrés nem rejthet el egy hibás sort a következő fázis elől); megállítani
+    # csak a most futó sorok hibája állít meg, a többi figyelmeztetés.
+    selected_names = {r["kategoria"] for r in selected}
+    # A cella-ellenőrzés (a `--lint` biztos szabályai) is minden soron: egy most nem
+    # futó sor hibás cellája így már ebben a fázisban látszik.
+    for item in lint_run_table(table_text, table_section)[1]:
+        if item["sulyossag"] == MUST:
+            later = "" if item["kategoria"] in selected_names else " (a sor most nem fut)"
+            print(f"WARN (lint){later}: " + format_finding(item), file=sys.stderr)
+    mismatch_all = check_environment_mismatch(matrix_all)
+    mismatch = [m for m in mismatch_all if m[0] in selected_names]
+    for kat, env, field, hit in mismatch_all:
+        if kat not in selected_names:
+            print(f"WARN (EV5): a most nem futó `{kat}` [{env}] sor {field} cellája lokális "
+                  f"célra mutat (`{hit}`) — a saját fázisában meg fog állni; javítsd most.",
+                  file=sys.stderr)
     if mismatch:
         print("HIBA (EV5) — nem-lokális kategória LOKÁLIS célra mutat:", file=sys.stderr)
         for kat, env, field, hit in mismatch:
@@ -1038,7 +1065,12 @@ def main():
         print(f"  {'✗' if note.startswith('🔴') else '·'} {note}")
     sys.stdout.flush()
 
-    collisions = check_placeholder_collision(selected, round_dir, phase_dir)
+    collisions_all = check_placeholder_collision(matrix_all, round_dir, phase_dir)
+    collisions = [c for c in collisions_all if c[0] in selected_names]
+    for kat, field, text in collisions_all:
+        if kat not in selected_names:
+            print(f"WARN (TR5/c): a most nem futó `{kat}` sor {field} cellájában dupla "
+                  f"útvonal-prefix: {text}", file=sys.stderr)
     if collisions:
         print("HIBA (TR5/c) — dupla útvonal-prefix a gépi futtatási tábla parancsaiban:",
               file=sys.stderr)
@@ -1055,7 +1087,24 @@ def main():
         for row in selected:
             print(f"{row['kategoria']} [{row['tipus']}] @ {(row.get('kornyezet') or '—').strip()}: "
                   f"{subst(row['parancs'], round_dir, phase_dir)}")
+            for label, key in (("előfeltétel", "elofeltetel"), ("takarítás", "takaritas")):
+                if not is_empty(row[key]):
+                    for part in split_commands(row[key]):
+                        print(f"    {label}: {subst(part, round_dir, phase_dir)}")
         return 0
+
+    # A cellák `${VAR}` hivatkozásai: ami se a környezetben, se a `secrets/` mappában
+    # nincs, az a kör ELŐTT állít meg, név szerint — nem a kategória bukásaként.
+    missing_vars = unresolved_variables(selected)
+    if missing_vars:
+        print("HIBA (környezet): a gépi futtatási tábla cellái olyan változóra hivatkoznak, "
+              "amely se a környezetben, se a `secrets/` mappában nincs beállítva:",
+              file=sys.stderr)
+        for name, cats in missing_vars.items():
+            print(f"  ✗ ${{{name}}} — {', '.join(f'`{c}`' for c in cats)}", file=sys.stderr)
+        print("\nÁllítsd be a változót (`secrets/<fájl>`: `NÉV=érték`, vagy env var), és "
+              "futtasd újra. Semmi nem futott.", file=sys.stderr)
+        return 4
 
     results = []
     any_fail = False
@@ -1070,8 +1119,8 @@ def main():
                  "eredmeny": None, "status": "FAIL"}
 
         if not is_empty(row["elofeltetel"]):
-            for pre in row["elofeltetel"].split(";"):
-                pre = subst(pre.strip(), round_dir, phase_dir)
+            for pre in split_commands(row["elofeltetel"]):
+                pre = subst(pre, round_dir, phase_dir)
                 if not pre:
                     continue
                 code, out, _ = run_shell(pre, args.repo, args.timeout)
@@ -1140,8 +1189,8 @@ def main():
             entry["log_tail"] = output[-1500:]
 
         if not is_empty(row["takaritas"]):
-            for post in row["takaritas"].split(";"):
-                post = subst(post.strip(), round_dir, phase_dir)
+            for post in split_commands(row["takaritas"]):
+                post = subst(post, round_dir, phase_dir)
                 if post:
                     run_shell(post, args.repo, args.timeout)
 

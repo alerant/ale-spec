@@ -240,14 +240,9 @@ REQUIRED_TASKS_TABLES = [
 ]
 
 
-CELL_SPLIT_RE = re.compile(r"(?<!\\)\|")
-
-
-def split_cells(row_body):
-    """Markdown-táblasor cellái. A `\\|` ESCAPE-elt függőleges vonal (tipikusan
-    shell-pipe egy parancs-cellában), nem cellahatár — a naiv `split("|")`
-    ilyenkor elcsúsztatja az oszlopokat, és a kapu rossz cellát ítél meg."""
-    return [c.replace("\\|", "|").strip() for c in CELL_SPLIT_RE.split(row_body)]
+# A táblasor cellákra bontása a közös parser-modulból: a futtató (`run-tests.py`)
+# és ez a kapu ugyanazt a cellát látja (egy escape-elt `\|` egyiknek sem határ).
+from doc_parsers import split_cells  # noqa: E402
 
 
 class Findings:
