@@ -92,6 +92,11 @@ Mit ellenőriz:
                                        elsőt, a bizonyíték eltűnik
   PH1 futtatási fázis                  — a gépi tábla `Fázis` oszlopának értékei
                                        érvényesek, és marad kategória a 07-re
+  PH2 futtatható cella                 — a gépi tábla `Előfeltétel`, `Parancs`,
+                                       `Takarítás` cellájában csak parancs áll,
+                                       MINDEN soron (a `run-tests.py --lint`
+                                       közös szabályai: `G1`, `G2`, `G6`, `S1`
+                                       kötelező javítás; `G3`–`G5` javaslat)
   TS7 spec-teszteset → `TS-NN`         — a `Spec-lefedettség` tábla minden sora
                                        megnevez egy forgatókönyvet (vagy az
                                        indoklást, ha nem tesztelhető): a spec
@@ -2254,6 +2259,27 @@ def deploy_command(conventions_path):
     return None if is_empty_cell(value) or value.startswith("_") else value
 
 
+def check_run_table_cells(plan_text, f):
+    """PH2 — a gépi tábla parancs-cellái futtathatók, MINDEN soron.
+
+    A `run-tests.py --lint` közös szabályai (`doc_parsers.lint_run_table`),
+    importként, nem alfolyamatként: a kapu és a futtató ugyanazzal a parserrel
+    olvassa a táblát. A biztos szabályok (`G1` backtick-maradvány, `G2` önálló
+    zárójel, `G6` elcsúszott oszlopok, `S1` shell-szintaxis) kötelező javítást
+    adnak; a heurisztikák (`G3`–`G5`) javaslatot. A fázis-szűrés itt nem
+    érvényes: egy csak a `07`-ben futó sor hibás cellája is most akad fenn."""
+    from doc_parsers import lint_run_table
+    _rows, findings = lint_run_table(plan_text, sec("machine_run_table"))
+    for item in findings:
+        msg = (f"a `{sec('machine_run_table')}` {item['sor']}. sora (`{item['kategoria']}`), "
+               f"`{item['oszlop']}` cella — {item['szabaly']}: {item['uzenet']} (PH2). "
+               f"Javítás: {item['javaslat']}")
+        if item["sulyossag"] == "must":
+            f.add("PH2", "03", msg)
+        else:
+            f.suggest("PH2", "03", msg)
+
+
 def check_run_table_phase(plan_text, f, plan_only=False, conventions_path=None):
     """PH1 — a `Fázis` oszlop KÖTELEZŐ, explicit, és marad mit futtatni a 07-ben.
 
@@ -3009,7 +3035,7 @@ MK_RE = re.compile(r"\bMK([1-6])\b")
 # task-szám, egy `S3` tároló), a hosszabbak viszont egyértelműek.
 RULE_CODE_RE = re.compile(
     r"\b(?:AR1|TR1|BR1|AD1|LF1|AG[1-4]|SH1|PID1|KX[23]|TP[1-4]|KF1|KO1|GC1|RP1|IP1|CD1|AV1|DS4|GS1|"
-    r"TS[1-8]|TA1|WY1|TI[12]|TX1|TT1|PH1|GA1|EV(?:10|[1-9])|TMP[1-5]|SC[1-3]|RC(?:10|[1-9])|MK[1-6]|A2[bc])\b"
+    r"TS[1-8]|TA1|WY1|TI[12]|TX1|TT1|PH[12]|GA1|EV(?:10|[1-9])|TMP[1-5]|SC[1-3]|RC(?:10|[1-9])|MK[1-6]|A2[bc])\b"
     r"|[(`](?:P[1-5]|T[1-6]|D[12]|S[1-3]|A[1-3]|C[1-6]|V[12]|R1|G1)[)`]"
 )
 
@@ -3651,6 +3677,7 @@ def main():
         check_run_table_schema(plan_text, f)
         check_run_table_phase(plan_text, f, plan_only=args.plan_only,
                               conventions_path=Path(args.conventions))
+        check_run_table_cells(plan_text, f)
         check_run_table_categories(plan_text, Path(args.conventions), f)
         check_remote_validate_order(plan_text, Path(args.conventions), f)
         check_deployment_subsection(plan_text, Path(args.conventions), f)
