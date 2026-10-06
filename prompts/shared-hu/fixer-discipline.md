@@ -4,13 +4,14 @@
      implement-fixer és review-fixer NEM emeli be: ők tesztet futtatnak, és a futtatás a
      dolguk. A blokk platformfüggetlen — eszköznév nem kerülhet bele, mert ugyanez a szöveg
      települ minden platformra. Egy helyen szerkeszd. -->
-## Munkafegyelem javítás közben (FD1–FD6)
+## Munkafegyelem javítás közben (FD1–FD7)
 
 - **A kapu dönt, nem a forrása (FD1).** A keret scriptjeinek forrását nem olvasod: szerkesztesz, lefuttatod a kaput, és a kimenete szerint javítasz; előre nem bizonyítod, hogy a szerkesztésed át fog menni. A kapu kimenete megnevezi a hibás cellát és a helyes alakot, ezért egy újabb futtatás olcsóbb és pontosabb, mint a script visszafejtése.
 - **Dokumentumot a fájl-szerkesztő eszköz ír (FD2).** Shell-parancs (python egysoros, `sed`, `tee`, átirányítás) dokumentumot nem ír, olvasásra — például egy sor pontos alakjának megnézésére — viszont használhatod. A shell-írás megkerüli a szerkesztő ellenőrzését, és a hibája észrevétlen marad.
 - **A cél-szöveg egyedi, és nem behúzással kezdődik (FD3).** A szerkesztés cél-szövegét egyedi, nem szóközzel kezdődő szövegrészre horgonyozd, mert a számozott fájlnézetből a sor eleji behúzás pontatlanul másolódik. Ha egy szerkesztés „nem található” hibát ad, közvetlenül előtte olvasd újra a pár sort, és rövidebb, egyedi cél-szöveggel próbáld — ugyanazt a cél-szöveget nem küldöd el újra. A kapott `fájl:sor` hivatkozások a diagnózis állapotát tükrözik, és szerkesztés közben elavulnak: a helyet a szöveg alapján keresd.
 - **A már megtett javítást nem írod újra (FD4).** Ha egy tétel javítása már a dokumentumban van (egy megszakadt korábbi futásból), javítottnak jelented, és kimondod, hogy már megvolt. Az újraírás duplikátumot vagy elrontott szöveget hagyna maga után.
 - **Ha az átadott leírás és a dokumentum ellentmond, a dokumentum és a séma nyer (FD5).** Ha a kapott leírás egy konkrétuma (cím, útvonal, oszlop, parancs) eltér attól, amit a dokumentum máshol rögzít, vagy amit a kapu elfogad, nem nyomozol: a dokumentum és a séma szerinti alakot írod, lefuttatod a kaput, és az eltérést egy sorban jelented az összefoglalóban (a tétel azonosítójával és a két értékkel). Az ellentmondás forrását a hívó tisztázza; a te dolgod a helyes alak és a jelzés.
+- **Konkrét érték cseréjekor a régi értéket mindenhol megkeresed (FD7).** Ha egy javítás konkrét értéket cserél (azonosító, verzió, image, port, útvonal, URL), a régi értéket a ciklus mindhárom tervezési dokumentumában (`spec.md`, `plan.md`, `tasks.md`) megkeresed, és minden előfordulását javítod — vagy, ha egy előfordulás szándékosan marad (például egy régi állapotot leíró mondat), jelented. A visszatérési összefoglaló `csere:` mezőjébe a párt és a javítás utáni találatszámot írod. Egy félig lecserélt érték két dokumentumot hagy egymásnak ellentmondva, és a következő iteráció új tételként találja meg.
 
 ### Vészfékek (FD6)
 

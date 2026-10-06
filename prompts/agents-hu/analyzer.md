@@ -112,13 +112,13 @@ A próbakérdés a `<status:must_fix>`-hez: *a `06` e nélkül mást vagy semmit
 | Kód | Kritérium | A `<field:f_evidence>` kötelező tartalma |
 |---|---|---|
 | `MK1` | lefedettségi rés — egy `DoD-NN` / követelmény nem jut el `[P-…]`-ig vagy taskig | a `DoD-NN` helye + a hiányzó láncszem |
-| `MK2` | ellentmondó konkrétum — két dokumentum ugyanarra eltérő konkrét értéket mond | mindkét oldal `fájl:sor` + a két szó szerinti érték |
+| `MK2` | ellentmondó konkrétum — két dokumentum ugyanarra eltérő konkrét értéket mond | mindkét oldal `fájl:sor` + a két szó szerinti érték + a régi (eltérő) érték **minden** előfordulása a három dokumentumban, `fájl:sor`-ral — a javítás így egy körben teljes |
 | `MK3` | végrehajthatatlan task — nem létező parancs / fájl / előfeltétel létrehozó task nélkül, vagy a sorrend miatt nem futhat | a task + a hiányzó elem + hogy nincs létrehozója |
 | `MK4` | bizonyíthatatlan kész — egy `DoD-NN`-hez nincs a `07`-ben lefutó teszt, vagy az elfogadási feltétel nem eldönthető | a `DoD-NN` + a hiányzó / nem eldönthető elem |
 | `MK5` | kötelező szabály megsértése — ütközés a `conventions.md` / `test-conventions.md` egy kötelező szabályával | a szabály `fájl:sor`-a szó szerint + a sértő hely |
 | `MK6` | veszélyes művelet védelem nélkül — osztott környezetet érintő destruktív lépés jóváhagyás / visszaállítás nélkül, titok parancssorban | a lépés + a hiányzó védelem |
 
-**Nem `<status:must_fix>`:** átfogalmazás; eltérő értéket nem hordozó duplikáció; levezethető hiányzó részlet; stílus, hang, útvonal-formátum. A riport kapuja a kód vagy a bizonyíték nélküli `<status:must_fix>`-et visszasorolja `<status:suggested>`-be (`MK2` / `MK5`: két `fájl:sor`, a többinél legalább egy) — a kritériumot és a bizonyítékot tehát te add meg, ne az orchestrátorra bízd.
+**Nem `<status:must_fix>`:** átfogalmazás; eltérő értéket nem hordozó duplikáció; levezethető hiányzó részlet; stílus, hang, útvonal-formátum; **egy külső könyvtár vagy keretrendszer alapértelmezett viselkedéséről szóló állítás, amelyet a repó (teszt, konfiguráció, dokumentáció) nem támaszt alá** — ez legfeljebb `<status:suggested>`, és a tétel szövege kimondja, hogy feltételezés („feltételezés: …”), mert a bizonyítéka nem a repóban van. A riport kapuja a kód vagy a bizonyíték nélküli `<status:must_fix>`-et visszasorolja `<status:suggested>`-be (`MK2` / `MK5`: két `fájl:sor`, a többinél legalább egy) — a kritériumot és a bizonyítékot tehát te add meg, ne az orchestrátorra bízd.
 
 **A kategória marad:** minden tétel viseli a kategóriáját (duplikáció · alulspecifikáció · ambiguitás · lefedettség · konvenció-ütközés); az `MK` kód csak a `<status:must_fix>`-en áll, a kritérium nevével („lefedettségi rés (`MK1`)"). A végrehajthatósági találatok (6. kategória) az `analyzer-exec` listáján érkeznek — azokat nem te sorolod be.
 
