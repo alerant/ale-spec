@@ -251,7 +251,7 @@ In this phase the actual coding happens according to the task list.
 
 ## 4. Specialist agents used
 
-The simplified flow knows **two** specialist agents, both of them **optionally** (the `reviewer` and the fixer agents belong to the closing validation) — for a small task the main agent does the work without a subagent, and **with a weaker/cheaper model feel free to skip both** (orchestrating subagents itself carries error risk). The third column of the table is the **contract substitution (QF18)**: the body of the agent prompts was written for the full flow and stays unchanged, so **state explicitly in your call** what goes in place of the missing inputs and where the output is written — otherwise the agent will look for files that do not exist.
+The simplified flow knows **two** specialist agents, both of them **optionally** (the `reviewer` and the fixer agents belong to the closing validation) — for a small task the main agent does the work without a subagent, and **with a weaker/cheaper model feel free to skip both** (orchestrating subagents itself carries error risk). The third column of the table is the **contract substitution (QF18)**: the body of the agent prompts was written for the full flow and stays unchanged, so **state explicitly in your call** what goes in place of the missing inputs and where the output is written — otherwise the agent will look for files that do not exist. **If the platform does not know the agent's name**, do not write, summarize or define its prompt yourself, and do not offer taking over either: stop, and say: <!-- INCLUDE:lang/subagent-missing.md#hianyzo-subagent -->
 
 | Agent (phase) | When it is worth it | What to state in place of the missing input (QF18) |
 |---|---|---|

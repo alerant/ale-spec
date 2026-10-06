@@ -19,6 +19,7 @@ subagents:
   - "agents/doc-sync-planner.md"
 shared:
   - "shared/validation-failure-input.md"
+  - "shared/subagent-missing.md"
 ---
 # 08 — Dokumentáció szinkron (doc-sync)
 <!-- INCLUDE:lang/output-language.md#output-language -->
@@ -162,6 +163,8 @@ A nehéz munkát (forrásgyűjtés, per-fájl diagnózis, drift-megállapításo
 1. A `doc-sync-planner` subagentet a platform **telepített agent-definíciója** adja — ezen a néven hívd, ne keresd fájlként a projektben.
 2. Indítsd el, átadva neki: a ciklus mappáját (`spec.md`/`plan.md`/`tasks.md`), a ciklus `git diff`-jét a `master`-höz, a `conventions.md`-t (a `## <sec:cv_references>`-kal), és a `docs-generated/` mappa aktuális tartalmát.
 3. A subagent visszaadja a **per-fájl pipálható tervet** (a mappa minden fájljára + a szükséges új fájlokra: „mit kell tenni" vagy „nincs teendő" + a drift-megállapítások) **és minden `<status:op_reconciliation>`/`<status:op_new>` tételhez a kész `<field:f_replacement_text>`et** (lecserélendő jelenlegi részlet + megírt új szöveg). **A fő ágens a tervet ÉS a csereszövegeket a `doc-sync-plan.md`-be írja** (inkrementálisan: `specs/cycle-NN-<cycle-name>/doc-sync-plan.md`; bootstrapnél: `temp/doc-sync-plan.md`) — így a csereszöveg perzisztens, egy megszakadt futás resume-ja a fájlból folytat (DS10). Mivel a subagent **már beolvasta** a teljes `docs-generated/` tartalmat és megírta a csereszöveget, a fő ágensnek a fájlokat **nem kell újraolvasnia és újrakomponálnia** — csak alkalmaz.
+
+<!-- INCLUDE:shared/subagent-missing.md -->
 
 > **Ha a subagent nem fut le, vagy nem ad tervet:** ne kezdj el „fejből" doksit írni. A teendőt a **hiba típusa** dönti el: **platform-korlátnál** (a szövegben kvóta/keret/limit szerepel — pl. „usage limit", „quota exceeded", vagy egy keret-reset dátum) **ne próbáld újra**, mert a második hívás determinisztikusan ugyanabba fut; **minden más hibánál** (időtúllépés, egyszeri összeomlás) egy újrapróbálás indokolt. Utána **STOP**, jelezd a felhasználónak — platform-korlátnál a hibaüzenetet **szó szerint** bemásolva, a reset-dátummal együtt —, és kérdezd, hogy próbáljam-e újra a subagentet, vagy állítsam-e össze a tervet közvetlenül a `doc-sync-planner` szempontjai szerint a fő ágensben.
 >

@@ -31,6 +31,7 @@ shared:
   - "shared/validate-round.md"
   - "shared/validate-steps.md"
   - "shared/validate-loop.md"
+  - "shared/subagent-missing.md"
 ---
 # Quick-flow validation and code review
 <!-- INCLUDE:lang/output-language.md#output-language -->
@@ -106,7 +107,7 @@ Check that the implementation of the cycle is complete, correct **and has passed
 3. **`tasks.md`**: is every task in `[x]` status?
 4. **The `reviewer` subagent — the code review**: did any open `<status:must_fix>` item remain in the diff of the cycle?
 
-**Your role is a deterministic checker until a PASS, and an orchestrator in case of a FAIL.** If the validation finds a FAIL, you do **not** simply hand control back to the user, but **conduct a self-healing loop** (a fixer agent → the write-scope and the contract integrity gate → a re-validation), until there is a PASS — **for at most three fix attempts, on one shared counter**; in a non-fixable case you stop at once, and write a **failure description** for the quick-flow. The fixing is not done by you: for a test/static/Sonar failure the `agents/implement-fixer.md`, for a review item the `agents/review-fixer.md` subagent, from the worklist in the round folder.
+**Your role is a deterministic checker until a PASS, and an orchestrator in case of a FAIL.** If the validation finds a FAIL, you do **not** simply hand control back to the user, but **conduct a self-healing loop** (a fixer agent → the write-scope and the contract integrity gate → a re-validation), until there is a PASS — **for at most three fix attempts, on one shared counter**; in a non-fixable case you stop at once, and write a **failure description** for the quick-flow. The fixing is not done by you: for a test/static/Sonar failure the `implement-fixer`, for a review item the `review-fixer` subagent, from the worklist in the round folder.
 
 > **Why it is mandatory here too:** the three phases of the quick-flow run the tests step by step, but without a review, a static check and machine evidence. This skill adds the same quality gate that the full flow has in `07` — the size of the quick-flow does not grow because of it, since the validation lives in a separate skill and is only loaded when it runs.
 
@@ -143,6 +144,8 @@ Part of the sections below (the round handling, the validation steps, the self-h
 - Do not read the whole source code — only what is needed for a concrete check.
 
 ---
+
+<!-- INCLUDE:shared/subagent-missing.md -->
 
 ## The tests in this skill — the project-level table, for the listed categories
 

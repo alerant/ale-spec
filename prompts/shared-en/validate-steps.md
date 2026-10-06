@@ -36,7 +36,7 @@ python3 <platform-scripts-mappa>/run-tests.py \
 
 #### 1/b. The fallback: the `test-runner` subagent
 
-If `run-tests.py` returned `exit 2` (there is no machine table), call the `test-runner` subagent (`agents/test-runner.md`) to run the fast (unit/integration) tests. The subagent returns a **structured summary** (see the contract of the agent) — you do not ask for the raw test log back.
+If `run-tests.py` returned `exit 2` (there is no machine table), call the `test-runner` subagent to run the fast (unit/integration) tests. The subagent returns a **structured summary** (see the contract of the agent) — you do not ask for the raw test log back.
 
 > **🔴 If the subagent returns with a `## Run blocked (EX1)` section** — on some platforms (e.g. Antigravity) the subagent **cannot ask for command approval**, therefore it cannot run a test —, then:
 > 1. **Do not restart** the subagent, and **do not accept** any estimated result of it (there will not even be one in the report).
@@ -113,7 +113,7 @@ Based on the report of the subagent:
 
 > The review runs **after the fast tests but before the heavy tests**: the diff compiles by then and is green at unit level, so we are not looking at half-finished code, while its findings can still be fixed before we ran anything expensive on it.
 
-1. **Start the `reviewer` subagent** (the `agents/reviewer.md` system prompt), handing over to it:
+1. **Start the `reviewer` subagent** (its installed definition, called by its name), handing over to it:
    - the `git diff` between the cycle branch and the main branch (against the target branch named in the Merge strategy of `conventions.md`) — **you run the diff and hand it over**, do not entrust it to the subagent: on several platforms it cannot run a command (EX1). **Narrow the diff down to the source code (RV-SC)** — this is one of the largest token items of the phase:
      ```
      git diff <target>...HEAD -- . ':(exclude)specs/**' ':(exclude)*.lock' ':(exclude)package-lock.json'

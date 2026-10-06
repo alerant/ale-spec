@@ -8,7 +8,8 @@ A `prompts/skills-hu/` és `prompts/agents-hu/` a **single source of truth**. A 
 |---|---|---|
 | Claude Code | `~/.claude/skills/as-{skill_name}/SKILL.md` vagy `.claude/skills/…` | `~/.claude/agents/` vagy `.claude/agents/` |
 | Cursor (Agent CLI) | `.cursor/skills/as-{skill_name}/SKILL.md` | `.cursor/agents/{agent_name}.md` |
-| Antigravity | `.agents/skills/{skill_name}/SKILL.md` | `.agents/agents/{agent_name}/agent.json` |
+| Antigravity (`agy` 1.2.11 vagy újabb) | `.agents/skills/{skill_name}/SKILL.md` | `.agents/agents/{agent_name}/agent.md` |
+| Antigravity — régi, `agy` 1.2.11 előtti (deprecated) | `.agents/skills/{skill_name}/SKILL.md` | `.agents/agents/{agent_name}/agent.json` |
 | GitHub Copilot | `.github/instructions/as-{name}.instructions.md` | `.github/agents/{agent_name}.agent.md` |
 | Codex CLI | `.agents/skills/as-{skill_name}/SKILL.md` (közös az Antigravity-vel) | `.codex/agents/{agent_name}.toml` |
 
@@ -25,7 +26,7 @@ Az integrációk beállításához futtasd a [`install.sh`](../../install.sh) va
 
 ## 18.0 Platform-korlát: parancs-futtatás a subagentekben (EX1)
 
-**A subagentek nem mindenhol tudnak parancsot futtatni.** Az ok nem a tool-deklaráció (az Antigravity `agent.json`-ban a `run_command` ott van a `test-runner`, `reviewer`, `implement-fixer`, `review-fixer` és `doc-sync-planner` `toolNames` listájában), hanem a **jóváhagyás**: a subagent nem tud engedélykérő promptot mutatni a felhasználónak, ezért minden parancs elhasal, ami nincs auto-engedélyezve. Antigravityn ezt visszaigazolt viselkedésként láttuk.
+**A subagentek nem mindenhol tudnak parancsot futtatni.** Az ok nem a tool-deklaráció (az Antigravity-ágens `tools` listájában a `run_command` ott van a `test-runner`, `reviewer`, `implement-fixer`, `review-fixer` és `doc-sync-planner` esetén), hanem a **jóváhagyás**: a subagent nem tud engedélykérő promptot mutatni a felhasználónak, ezért minden parancs elhasal, ami nincs auto-engedélyezve. Antigravityn ezt visszaigazolt viselkedésként láttuk.
 
 | Ki futtat parancsot | Hol fut | Érinti-e az EX1 |
 |---|---|---|
@@ -46,10 +47,27 @@ Az integrációk beállításához futtasd a [`install.sh`](../../install.sh) va
 ## 18.1 Antigravity CLI (Google DeepMind)
 
 Ha az **Antigravity** ágenst használod a fejlesztési ciklusok futtatására, a fenti script automatikusan előkészíti a lokális munkakörnyezetet:
-1. Létrehozza a `.agents/skills/` könyvtárat, és mindegyik fázishoz symlinkeli a `SKILL.md`-t.
-2. Létrehozza a `.agents/agents/` könyvtárat, és a markdown ágens-definíciókat automatikusan a CLI által elvárt `agent.json` formátumra fordítja.
+1. Létrehozza a `.agents/skills/` könyvtárat, és mindegyik fázishoz bemásolja a `SKILL.md`-t.
+2. Létrehozza a `.agents/agents/<név>/agent.md` ágens-definíciókat (YAML frontmatter + a prompt törzse), közvetlenül a `prompts/agents-<nyelv>/<név>.md` forrásból — ugyanabból, amiből a többi platform ágense készül.
 
-> **🔴 Az Antigravity nem lehet a központosított SDD CI-ágense.** Mérve 2026-09-22-én (CLI 1.107.0): az egyetlen prompt-fogadó belépő az `antigravity chat "<prompt>"`, ami **GUI chat-session-t nyit** — nincs `-p/--print`-szerű nem-interaktív mód, tehát display nélküli CI-futtatón nem fut le. A `ci-run-skill.sh --selftest` ezt kimondja, és `exit 2`-vel megáll. Ilyen projektben a `conventions.md` `## Review and merge` szekciójában `CI agent: command` a helyes érték (a platform saját, esemény-vezérelt PR-integrációja vagy bármely más parancs). **A lokális használatot ez nem érinti:** az interaktív Antigravity felületen a keret minden fázisa fut.
+**Két telepítő-sor, a CLI verziója szerint.** Az `agy` a projekt `.agents/agents/` alatti ágenseit **Markdown** formátumban (`agent.md`) tölti be; a régi `agent.json`-t mérve **nem** (2026-10-06, `agy` 1.3.0). A changelog szerint a Markdown-formátum az 1.1.6-ban jelent meg, a projekt-ágensek betöltése az 1.2.11-ben javult — egy 1.2.11 körüli verzión nem mértünk, a határ a changelogra támaszkodik. Ezért a telepítő két sort kínál:
+
+| Sor | Platform-kulcs | Ágens-formátum | Mikor |
+|---|---|---|---|
+| Google Antigravity CLI (agy 1.2.11 vagy újabb) | `antigravity` | `.agents/agents/<név>/agent.md` | az alapértelmezés |
+| Google Antigravity CLI — régi (deprecated) | `antigravity-legacy` | `.agents/agents/<név>/agent.json` | csak egy 1.2.11 előtti CLI-hez |
+
+A régi sor választásakor a telepítő figyelmeztet és megerősítést kér; nem-interaktívan (`--platform antigravity-legacy`) csak `--force` mellett telepít. **Ha az `agent.json`-t egy újabb CLI kapja,** a subagentek nem lesznek hívhatók, és a hívó skill ágense a promptjukat maga írja újra — mérve egy 77 KB-os prompt helyett 8 KB-os kivonatot, a szabályok nagy része nélkül. Ezért a skillek ilyenkor nem rögtönöznek: ha a platform nem ismeri a subagent nevét, a futás megáll, és újratelepítést kér.
+
+**Az `agent.md` frontmattere** (a telepítő írja, kézzel ne szerkeszd):
+* `name`, `description` (a projekt nyelvén), `model` — a `models.json` tierje (`pro` / `flash` / `inherit`); `@inherit` esetén a mező elmarad;
+* `tools` — a forrás frontmatterének eszközei az Antigravity eszköz-neveire fordítva: `Read` → `view_file`, `list_dir` · `Grep` → `grep_search` · `Glob` → `find_by_name` · `Bash` → `run_command` · `Edit` → `replace_file_content` · `Write` → `write_to_file`. Csak a platform által feloldott név kerülhet ide: egy ismeretlen név mellett az ágens el sem indul (*„unknown component: tool … not found in registry”*), ezért ismeretlen forrás-eszköznél a telepítés hibával megáll;
+* `inheritCustomizations: false`, `inheritMcp: false` — az ágens nem lát skill-katalógust és MCP-szervert (a javító ágensek nem olvashatnak fázis-skillt);
+* `hidden: false` — a `hidden: true` ágens kimarad a hívó ágens subagent-listájából, és a skill orchestrátora így nem látja.
+
+Az effortnak nincs mezője: az ajánlott modell és effort a törzs elején, látható blokkban áll.
+
+> **🔴 Az Antigravity CI-ágensként nincs bekötve.** A 2026-09-22-i mérés (*„nincs headless mód”*) az **IDE-binárisra** (`antigravity` 1.107.0) szólt: az `antigravity chat "<prompt>"` **GUI chat-session-t nyit**, display nélküli CI-futtatón nem fut le. Az **`agy` CLI-nek van headless módja** — mérve 2026-10-06-án (`agy` 1.3.0): `agy -p "<prompt>" --output-format json` kijelző, TTY és standard bemenet nélkül is lefut; érvénytelen modellnél `exit 1`; egy engedély nélküli eszköznél viszont `exit 0`, a művelet elmarad, és csak egy figyelmeztetés jelzi (az ágens kilépési kódja tehát CI-ben sem verdikt). A CI-belépők (`ci-run-skill.sh`) ezt az utat még nem kezelik, és a hitelesítése CI-futtatón nem mért, ezért a telepítő az `--ci-agent antigravity`-t továbbra is visszautasítja, a `ci-run-skill.sh --selftest` pedig `exit 2`-vel megáll. Ilyen projektben a `command` ág a helyes választás (a platform saját, esemény-vezérelt PR-integrációja, vagy egy saját parancs — akár egy `agy -p` hívás, nem tesztelt lehetőségként). **A lokális használatot ez nem érinti:** az interaktív Antigravity felületen a keret minden fázisa fut.
 
 ### 18.1.1 Tervezési és naplózási folyamat (Planning Mode)
 Az ágens a saját belső alkalmazásmappájában (`~/.gemini/antigravity-cli/brain/`) naplóz, így ezek a fájlok nem szennyezik a projekt Git repository-ját:

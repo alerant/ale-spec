@@ -19,6 +19,7 @@ subagents:
   - "agents/doc-sync-planner.md"
 shared:
   - "shared/validation-failure-input.md"
+  - "shared/subagent-missing.md"
 ---
 # 08 — Documentation sync (doc-sync)
 <!-- INCLUDE:lang/output-language.md#output-language -->
@@ -162,6 +163,8 @@ The heavy work (collecting the sources, the per-file diagnosis, the drift findin
 1. The `doc-sync-planner` subagent is given by the **installed agent definition** of the platform — call it by this name, do not look for it as a file in the project.
 2. Start it, handing over: the folder of the cycle (`spec.md`/`plan.md`/`tasks.md`), the `git diff` of the cycle against `master`, `conventions.md` (with the `## <sec:cv_references>`), and the current content of the `docs-generated/` folder.
 3. The subagent returns the **checkable plan per file** (for every file of the folder + for the new files needed: "what has to be done" or "no action" + the drift findings) **and, for every `<status:op_reconciliation>`/`<status:op_new>` item, the finished `<field:f_replacement_text>`** (the current snippet to be replaced + the new text written). **The main agent writes the plan AND the replacement texts into `doc-sync-plan.md`** (incrementally: `specs/cycle-NN-<cycle-name>/doc-sync-plan.md`; at the bootstrap: `temp/doc-sync-plan.md`) — this way the replacement text is persistent, and the resume of an interrupted run continues from the file (DS10). Since the subagent **has already read** the whole content of `docs-generated/` and written the replacement text, the main agent does **not have to read and recompose** the files — it only applies.
+
+<!-- INCLUDE:shared/subagent-missing.md -->
 
 > **If the subagent does not run, or does not give a plan:** do not start writing documents "from your head". The **type of the error** decides what to do: at **a platform limit** (the text mentions a quota/allowance/limit — e.g. "usage limit", "quota exceeded", or an allowance reset date) **do not retry**, because the second call runs deterministically into the same thing; at **every other error** (a timeout, a one-off crash) one retry is justified. After that **STOP**, tell the user — at a platform limit copying the error message **verbatim**, together with the reset date —, and ask whether I should retry the subagent, or put the plan together directly in the main agent according to the aspects of the `doc-sync-planner`.
 >

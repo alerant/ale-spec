@@ -11,6 +11,7 @@ subagents:
   - "agents/researcher.md"
 shared:
   - "shared/git-preflight.md"
+  - "shared/subagent-missing.md"
 ---
 # 00 — Projekt inicializálás
 <!-- INCLUDE:lang/output-language.md#output-language -->
@@ -68,7 +69,7 @@ Az alábbi szekcióknál **aktívan rá kell kérdezned** (nem elég csak pre-fi
 
   Ha `NINCS_BENNE`, ajánld fel a felvételét: <!-- INCLUDE:lang/00-init-project.md#KT7-gitignore-felajanlas --> Csak **jóváhagyás után** írj a `.gitignore`-ba, és **pontosan ezt az egy sort** vedd fel: `test-runs/`. Ha nemet mond, rögzítsd, és **ne kérdezd újra**. _(Ez a `/as-run-tests` cikluson kívüli futtatásainak eredmény-fája: gépfüggő, újragenerálható, és a D8 szerint soha nem ciklus-bizonyíték — a verziókezelésben csak zaj.)_
 - **API-szabályzat / API design guideline (BD9):** <!-- INCLUDE:lang/00-init-project.md#BD9-api-guideline-kerdes --> A pointer a `## <sec:cv_references>` szekcióba kerül, hogy a 02–03 fázis ebből dolgozhasson.
-- **Nagy külső szabály-dokumentumok (BD10 — hibrid: pointer + kivonat):** ha a felhasználó **nagy** dokumentumra mutat (API-guideline, terjedelmes branching-szabályzat), azt **NE** tedd be teljes szöveggel a `conventions.md`-be (minden fázis behúzná → token-duzzadás). Helyette: **(a)** pointer a `## <sec:cv_references>`-ba (forrás elérési útja/URL + egysoros leírás, mit szabályoz); **(b)** a `researcher` subagenttel (`agents/researcher.md`) **egyszer** olvastasd be, és hozass ki belőle egy tömör, normatív **szabály-checklistet** (konkrét do/don't pontok), ami a `conventions.md`-be kerül. A mély/ritka részleteket a fogyasztó fázis (branching → 01, API → 02–03) on-demand a `researcher`-rel olvassa. A pointer megőrzi a forrást, így a kivonat újragenerálható, ha a doksi változik.
+- **Nagy külső szabály-dokumentumok (BD10 — hibrid: pointer + kivonat):** ha a felhasználó **nagy** dokumentumra mutat (API-guideline, terjedelmes branching-szabályzat), azt **NE** tedd be teljes szöveggel a `conventions.md`-be (minden fázis behúzná → token-duzzadás). Helyette: **(a)** pointer a `## <sec:cv_references>`-ba (forrás elérési útja/URL + egysoros leírás, mit szabályoz); **(b)** a `researcher` subagenttel **egyszer** olvastasd be, és hozass ki belőle egy tömör, normatív **szabály-checklistet** (konkrét do/don't pontok), ami a `conventions.md`-be kerül. A mély/ritka részleteket a fogyasztó fázis (branching → 01, API → 02–03) on-demand a `researcher`-rel olvassa. A pointer megőrzi a forrást, így a kivonat újragenerálható, ha a doksi változik.
 
 Ne kezdj spec-et, plan-t vagy implementációt. Ez a lépés kizárólag a projekt konvencióit rögzíti.
 
@@ -77,7 +78,9 @@ Ne kezdj spec-et, plan-t vagy implementációt. Ez a lépés kizárólag a proje
 ## Kontextus betöltési szabályok
 
 - Csak annyi információt gyűjts be a projektről, amennyi a `conventions.md` kitöltéséhez szükséges.
-- Ha a projekt már létező kódot tartalmaz és egy komponens mélyebb megértése kell, hívd a `researcher` subagentet (`agents/researcher.md`, Mód B) — csak összefoglalót ad vissza, a nyers fájltartalom nem kerül be a fő kontextusba.
+- Ha a projekt már létező kódot tartalmaz és egy komponens mélyebb megértése kell, hívd a `researcher` subagentet (Mód B) — csak összefoglalót ad vissza, a nyers fájltartalom nem kerül be a fő kontextusba.
+
+<!-- INCLUDE:shared/subagent-missing.md -->
 
 ## Kérdezési szabályok
 

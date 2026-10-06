@@ -9,7 +9,9 @@
 #   .\install.ps1 -Platform claude -PromptLang en -ProjectLang hu -Path C:\projekt
 # ─────────────────────────────────────────────────────────────────────────────
 param(
-    [ValidateSet("claude", "codex", "antigravity", "cursor", "copilot")]
+    # Az `antigravity-legacy` deprecated (agent.json, az agy 1.2.11 előtti CLI-knek):
+    # csak -Force mellett telepít.
+    [ValidateSet("claude", "codex", "antigravity", "antigravity-legacy", "cursor", "copilot")]
     [string]$Platform = "",
 
     # Az ágens INSTRUKCIÓINAK nyelve (default: en) — LG7
@@ -33,8 +35,9 @@ param(
 
     # A CI-ben futó ágens. BUILD-TIME dől el és BEDRÓTOZÓDIK a `.ci/` belépőibe
     # — nem a `conventions.md` futásidejű mezője. Az `antigravity` SZÁNDÉKOSAN
-    # nincs a listában: mérve 2026-09-22-én (CLI 1.107.0), hogy nincs headless
-    # módja, tehát CI-futtatón nem fut le.
+    # nincs a listában: CI-ágensként nincs bekötve. A 2026-09-22-i „nincs headless
+    # mód” mérés az IDE-binárisra (`antigravity chat`, GUI) szólt; az `agy -p`
+    # headless módja mérve fut, de a CI-belépőkben nincs ága.
     [ValidateSet("claude-code", "cursor", "copilot", "command")]
     [string]$CiAgent = "",
 
@@ -93,6 +96,9 @@ function Save-History {
             "# AleSpec telepitesi elozmeny - automatikusan generalt, ne szerkeszd kezzel.",
             "# Ebbol tolti ki a telepito az alapertelmezett celmappat ujrafuttataskor.",
             "LAST_PROJECT_PATH=$Path",
+            # Mindkét Antigravity-kulcs így kerül be. A mezőt a telepítő nem olvassa
+            # vissza; ha egyszer visszaolvasnánk, a régi `antigravity` érték az új
+            # (`agent.md`) sort jelenti.
             "LAST_PLATFORM=$Platform",
             "LAST_INSTALL=$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss')"
         ) | Set-Content -Path $HISTORY_FILE -Encoding UTF8
@@ -106,7 +112,7 @@ function Save-History {
 # választja ki. Korábban itt három változó állt, de egyik sem volt használatban.
 # Globális állapot változók
 $PROJECT_PATH = ""
-$PLATFORM_CHOICE = "" # "antigravity" vagy "claude" vagy "copilot" vagy "cursor"
+$PLATFORM_CHOICE = "" # "antigravity" · "antigravity-legacy" · "claude" · "cursor" · "copilot" · "codex"
 $INSTALL_STATUS = ""  # "done" vagy "skipped"
 $CONFLICT_ANSWER = 0
 $PYTHON_CMD = ""
@@ -251,23 +257,81 @@ function Ask-ProjectPath {
     $script:PROJECT_PATH = $project_path
 }
 
+# ── Az Antigravity két sora (agent.md / agent.json) ─────────────────────────
+# Az `agy` 1.2.11-től tölti be megbízhatóan a projekt `.agents/agents/` Markdown-
+# ágenseit (`agent.md`); a régi `agent.json`-t mérve NEM (2026-10-06, agy 1.3.0).
+# Ezért két sor él: az új és a deprecated régi. A választást a felhasználó teszi;
+# ha az `agy` a PATH-on van, a verziójához illő sort „(ajánlott)” jelöléssel látjuk el.
+$AGY_MD_MIN_VERSION = "1.2.11"
+
+# Az `agy` verziója (pl. `1.3.0`), vagy üres, ha nem érhető el.
+function Get-AgyVersion {
+    if (-not (Get-Command "agy" -ErrorAction SilentlyContinue)) { return "" }
+    try {
+        $out = (& agy --version 2>$null) -join " "
+        if ($out -match '(\d+\.\d+\.\d+)') { return $Matches[1] }
+    } catch { }
+    return ""
+}
+
+# A régi sor figyelmeztetése; `-ToStdErr` mellett a standard hibakimenetre.
+function Write-LegacyAntigravityWarning {
+    param([switch]$ToStdErr)
+    $lines = @(
+        "  ⚠  A régi Antigravity-formátum (agent.json) az agy $AGY_MD_MIN_VERSION-től nem kompatibilis:",
+        "    a CLI nem tölti be, a subagentek nem lesznek hívhatók, és az ágens a promptjukat",
+        "    maga írja újra — rövidítve, a szabályok egy részével."
+    )
+    foreach ($l in $lines) {
+        if ($ToStdErr) { [Console]::Error.WriteLine($l) } else { Write-Host "${YELLOW}$l${RESET}" }
+    }
+}
+
+# Nem-interaktív `-Platform antigravity-legacy`: figyelmeztetés a stderr-re, és
+# folytatás csak `-Force` mellett — egy szkriptelt telepítés se kapjon csendben
+# nem működő ágenseket.
+function Test-LegacyAntigravityParam {
+    if ($script:PLATFORM_CHOICE -ne "antigravity-legacy") { return }
+    Write-LegacyAntigravityWarning -ToStdErr
+    if (-not $script:FORCE_OVERWRITE) {
+        [Console]::Error.WriteLine("  ✖  A régi Antigravity-sor (deprecated) csak -Force mellett telepíthető.")
+        exit 2
+    }
+    [Console]::Error.WriteLine("  ⚠  Folytatás a régi sorral (-Force).")
+}
+
 # ── 2. lépés: Agent platform választó ───────────────────────────────────────
 function Ask-AgentPlatform {
     Write-Step "2. lépés: Agent platform kiválasztása"
     Write-Host ""
+
+    $mark_new = ""
+    $mark_legacy = ""
+    $agy_version = Get-AgyVersion
+    if ($agy_version) {
+        Write-Host "  ${GRAY}Telepített Antigravity CLI: ${BOLD}agy $agy_version${RESET}"
+        if ([version]$agy_version -ge [version]$AGY_MD_MIN_VERSION) {
+            $mark_new = " ${GREEN}(ajánlott)${RESET}"
+        } else {
+            $mark_legacy = " ${GREEN}(ajánlott)${RESET}"
+        }
+        Write-Host ""
+    }
+
     Write-Host "  ${GRAY}Melyik AI agent platformot használod?${RESET}"
     Write-Host ""
-    Write-Host "  ${CYAN}1)${RESET} ${GREEN}●${RESET} Google Antigravity CLI"
-    Write-Host "  ${CYAN}2)${RESET} ${GRAY}○${RESET} Google Gemini CLI"
-    Write-Host "  ${CYAN}3)${RESET} ${GREEN}●${RESET} Claude Code"
-    Write-Host "  ${CYAN}4)${RESET} ${GREEN}●${RESET} Cursor"
-    Write-Host "  ${CYAN}5)${RESET} ${GREEN}●${RESET} GitHub Copilot (CLI & IDE)"
-    Write-Host "  ${CYAN}6)${RESET} ${GREEN}●${RESET} Codex CLI"
+    Write-Host "  ${CYAN}1)${RESET} ${GREEN}●${RESET} Google Antigravity CLI (agy $AGY_MD_MIN_VERSION vagy újabb)$mark_new"
+    Write-Host "  ${CYAN}2)${RESET} ${GREEN}●${RESET} Google Antigravity CLI — régi, agy $AGY_MD_MIN_VERSION előtti (deprecated)$mark_legacy"
+    Write-Host "  ${CYAN}3)${RESET} ${GRAY}○${RESET} Google Gemini CLI"
+    Write-Host "  ${CYAN}4)${RESET} ${GREEN}●${RESET} Claude Code"
+    Write-Host "  ${CYAN}5)${RESET} ${GREEN}●${RESET} Cursor"
+    Write-Host "  ${CYAN}6)${RESET} ${GREEN}●${RESET} GitHub Copilot (CLI & IDE)"
+    Write-Host "  ${CYAN}7)${RESET} ${GREEN}●${RESET} Codex CLI"
     Write-Host ""
 
     $choice = ""
     while ($true) {
-        Write-Host -NoNewline "  ${MAGENTA}❯${RESET} Választás [1-6]: "
+        Write-Host -NoNewline "  ${MAGENTA}❯${RESET} Választás [1-7]: "
         $choice = Read-Host
 
         switch ($choice) {
@@ -275,23 +339,35 @@ function Ask-AgentPlatform {
                 $script:PLATFORM_CHOICE = "antigravity"
                 break
             }
-            "3" {
-                $script:PLATFORM_CHOICE = "claude"
+            "2" {
+                Write-Host ""
+                Write-LegacyAntigravityWarning
+                Write-Host -NoNewline "  Biztosan a régi változat kell? [i/${BOLD}N${RESET}]: "
+                $confirm = Read-Host
+                if ($confirm -eq "i" -or $confirm -eq "igen") {
+                    $script:PLATFORM_CHOICE = "antigravity-legacy"
+                } else {
+                    Write-Host ""
+                }
                 break
             }
             "4" {
-                $script:PLATFORM_CHOICE = "cursor"
+                $script:PLATFORM_CHOICE = "claude"
                 break
             }
             "5" {
-                $script:PLATFORM_CHOICE = "copilot"
+                $script:PLATFORM_CHOICE = "cursor"
                 break
             }
             "6" {
+                $script:PLATFORM_CHOICE = "copilot"
+                break
+            }
+            "7" {
                 $script:PLATFORM_CHOICE = "codex"
                 break
             }
-            "2" {
+            "3" {
                 Write-Host ""
                 Write-Separator
                 Write-Host ""
@@ -305,7 +381,7 @@ function Ask-AgentPlatform {
                 exit 0
             }
             default {
-                Write-Warn "Kérlek válassz 1-6 közötti számot."
+                Write-Warn "Kérlek válassz 1-7 közötti számot."
             }
         }
         if ($script:PLATFORM_CHOICE) { break }
@@ -314,6 +390,8 @@ function Ask-AgentPlatform {
     Write-Host ""
     if ($script:PLATFORM_CHOICE -eq "antigravity") {
         Write-Success "Platform: ${BOLD}Google Antigravity CLI${RESET}"
+    } elseif ($script:PLATFORM_CHOICE -eq "antigravity-legacy") {
+        Write-Success "Platform: ${BOLD}Google Antigravity CLI — régi (deprecated)${RESET}"
     } elseif ($script:PLATFORM_CHOICE -eq "claude") {
         Write-Success "Platform: ${BOLD}Claude Code${RESET}"
     } elseif ($script:PLATFORM_CHOICE -eq "cursor") {
@@ -325,7 +403,7 @@ function Ask-AgentPlatform {
     }
 
     # ── Codex ↔ Antigravity kölcsönös kizárás — előzetes figyelmeztetés ──
-    if ($script:PLATFORM_CHOICE -eq "codex" -or $script:PLATFORM_CHOICE -eq "antigravity") {
+    if ($script:PLATFORM_CHOICE -eq "codex" -or $script:PLATFORM_CHOICE -like "antigravity*") {
         Write-Host ""
         Write-Warn "A ${BOLD}Codex CLI${RESET} és a ${BOLD}Google Antigravity CLI${RESET} a közös ${BOLD}.agents/skills/${RESET} mappát használja."
         Write-Host "  ${GRAY}Ezért egy projektbe gyakorlatilag csak az egyik telepíthető — ha ezt"
@@ -473,7 +551,7 @@ function Ask-SddMode {
     Write-Host "  ${CYAN}1)${RESET} claude-code  ${GRAY}claude -p ... --permission-mode acceptEdits${RESET}"
     Write-Host "  ${CYAN}2)${RESET} cursor       ${GRAY}cursor-agent -p ... --force${RESET}"
     Write-Host "  ${CYAN}3)${RESET} copilot      ${GRAY}copilot -p ... --allow-all-tools${RESET}"
-    Write-Host "  ${DIM}  ) antigravity  (nincs headless mód - CI-ben nem futtatható)${RESET}"
+    Write-Host "  ${DIM}  ) antigravity  (CI-ágensként nincs bekötve)${RESET}"
     Write-Host "  ${CYAN}4)${RESET} command      ${GRAY}saját parancs (a platform esemény-vezérelt integrációja, stb.)${RESET}"
     Write-Host ""
     while ($true) {
@@ -484,11 +562,13 @@ function Ask-SddMode {
             "2" { $script:CI_AGENT_CHOICE = "cursor" }
             "3" { $script:CI_AGENT_CHOICE = "copilot" }
             "4" { $script:CI_AGENT_CHOICE = "command" }
-            # Az antigravity LÁTSZIK a listában, de nem választható. Mérve
-            # 2026-09-22-én (CLI 1.107.0): GUI chat-session-t nyit. Kipróbálatlan
-            # ágenst csendben felajánlani nem szabad - de elhallgatni sem.
+            # Az antigravity LÁTSZIK a listában, de nem választható: CI-ágensként
+            # nincs bekötve. A 2026-09-22-i „nincs headless mód” mérés az
+            # IDE-binárisra (`antigravity chat`, GUI) szólt; az `agy -p` headless
+            # módja mérve fut, de a CI-belépőkben nincs ága. Kipróbálatlan ágenst
+            # csendben felajánlani nem szabad - de elhallgatni sem.
             "antigravity" {
-                Write-Warn "Az antigravity CLI-nek (1.107.0) nincs headless módja - CI-ben nem futtatható."
+                Write-Warn "Az antigravity CI-ágensként nincs bekötve (az agy -p headless módja a CI-belépőkben még nincs kezelve)."
                 Write-Host "  ${GRAY}Válaszd a ${BOLD}command${RESET}${GRAY} ágat (4).${RESET}"
             }
             default { Write-Warn "Kérlek válassz 1 és 4 közül." }
@@ -645,7 +725,7 @@ function Install-Antigravity {
     $helper_script = Join-Path $SCRIPT_DIR "prompts/scripts/install-helper.py"
     # A splatting egyertelmu alakja: elobb lokalis valtozoba, aztan @ci_args.
     $ci_args = $script:HELPER_CI_ARGS
-    & $script:PYTHON_CMD $helper_script "antigravity" $SCRIPT_DIR $script:PROJECT_PATH $script:PROMPT_LANG_CHOICE $script:PROJECT_LANG_CHOICE @ci_args
+    & $script:PYTHON_CMD $helper_script $script:PLATFORM_CHOICE $SCRIPT_DIR $script:PROJECT_PATH $script:PROMPT_LANG_CHOICE $script:PROJECT_LANG_CHOICE @ci_args
     if ($LASTEXITCODE -eq 0) {
         Write-Success "Antigravity ágensek és skillek sikeresen konfigurálva és másolva!"
         $script:INSTALL_STATUS = "done"
@@ -868,7 +948,7 @@ function Create-Symlinks {
     Write-Step "3. lépés: Telepítés"
     Write-Host ""
 
-    if ($script:PLATFORM_CHOICE -eq "antigravity") {
+    if ($script:PLATFORM_CHOICE -like "antigravity*") {
         Install-Antigravity
     } elseif ($script:PLATFORM_CHOICE -eq "claude") {
         Install-Claude
@@ -924,12 +1004,18 @@ function Show-Summary {
         Write-Host "  az a pipeline-fájlban él, amit a telepítő ${BOLD}soha nem ír felül${RESET}${GRAY}.${RESET}"
     }
 
-    if ($script:PLATFORM_CHOICE -eq "antigravity") {
-        Write-Host "  ${WHITE}Platform:${RESET} ${BOLD}Google Antigravity CLI${RESET}"
+    if ($script:PLATFORM_CHOICE -like "antigravity*") {
+        $agent_format = "agent.md"
+        $agent_label = "Google Antigravity CLI"
+        if ($script:PLATFORM_CHOICE -eq "antigravity-legacy") {
+            $agent_format = "agent.json"
+            $agent_label = "Google Antigravity CLI — régi (deprecated)"
+        }
+        Write-Host "  ${WHITE}Platform:${RESET} ${BOLD}$agent_label${RESET}"
         Write-Host ""
         Write-Host "  ${GRAY}A telepített struktúra:${RESET}"
         Write-Host "  ${DIM}$($script:PROJECT_PATH)/.agents/"
-        Write-Host "  ├── agents/        ${CYAN}(agent JSON fájlok modell-konfigurációval)${RESET}${DIM}"
+        Write-Host "  ├── agents/        ${CYAN}(<név>/$agent_format — ágens-definíciók modell-konfigurációval)${RESET}${DIM}"
         Write-Host "  └── skills/        ${CYAN}(fázis-skillek, SKILL.md)${RESET}"
         Write-Host ""
         Write-Separator
@@ -956,7 +1042,7 @@ function Show-Summary {
         Write-Host "  ├── agents/        ${CYAN}(subagent MD fájlok model + effort + readonly konfigurációval)${RESET}${DIM}"
         Write-Host "  └── skills/        ${CYAN}(fázis-skillek, SKILL.md)${RESET}"
         Write-Host ""
-        Write-Host "  ${DIM}${GRAY}Megjegyzés: a subagent \`model\` mezője natívan hat; az \`effort\`"
+        Write-Host "  ${DIM}${GRAY}Megjegyzés: a subagent ``model`` mezője natívan hat; az ``effort``"
         Write-Host "  látható ajánlás (a Cursor a nem ismert frontmatter-kulcsot kihagyja).${RESET}"
         Write-Host ""
         Write-Separator
@@ -973,7 +1059,7 @@ function Show-Summary {
         Write-Host "  $($script:PROJECT_PATH)/.agents/"
         Write-Host "  └── skills/        ${CYAN}(skill SKILL.md fájlok — a Codex innen olvassa a projekt-skilleket)${RESET}"
         Write-Host ""
-        Write-Host "  ${DIM}${GRAY}Megjegyzés: a subagent \`model\` és \`model_reasoning_effort\` mezője"
+        Write-Host "  ${DIM}${GRAY}Megjegyzés: a subagent ``model`` és ``model_reasoning_effort`` mezője"
         Write-Host "  natívan hat. A skillek az Antigravity-vel KÖZÖS .agents/skills/ mappát"
         Write-Host "  használják — ugyanabba a projektbe a kettő közül csak az egyik telepíthető.${RESET}"
         Write-Host ""
@@ -1009,6 +1095,8 @@ Hasznalat:
 
 Parameterek:
   -Platform <nev>        claude | codex | antigravity | cursor | copilot
+                         | antigravity-legacy (deprecated: agent.json, az agy
+                         1.2.11 elotti CLI-knek - csak -Force mellett)
   -PromptLang <nyelv>    hu | en    - az agens INSTRUKCIOINAK nyelve   (default: en)
   -ProjectLang <nyelv>   hu | en    - amit az agens IR a projektbe     (default: hu)
   -Path <utvonal>        a celprojekt konyvtara
@@ -1017,8 +1105,10 @@ Parameterek:
                          `centralized` eseten jon letre a `.ci/` mappa
   -CiAgent <nev>         claude-code | cursor | copilot | command
                          KOTELEZO `-SddMode centralized` mellett.
-                         Az `antigravity` NEM valaszthato: a CLI-nek (1.107.0)
-                         nincs headless modja, CI-futtaton nem fut le.
+                         Az 'antigravity' NEM valaszthato: CI-agenskent nincs
+                         bekotve (a 2026-09-22-i "nincs headless mod" meres az
+                         IDE-binaris 'antigravity chat' parancsara szolt; az
+                         'agy -p' headless modja meg nincs a CI-belepokben).
   -CiAgentCommand <s>    a `command` ag parancs-sablonja, `{prompt}` helyorzovel
   -Help                  ez a sugo
 
@@ -1085,6 +1175,7 @@ function Initialize-FromParams {
 
 function Main {
     Initialize-FromParams
+    Test-LegacyAntigravityParam
 
     # Python detektálása
     $python_cmd = ""

@@ -2,7 +2,7 @@
      tasks-fixer subagent prompt build-time beemelhesse (BD14/b). Egy helyen szerkeszd. -->
 ## Fix-mód (analyze-hurok belépő)
 
-> **Mikor aktív:** ezt a szekciót az `05-analyze` önjavító hurka indítja az `agents/tasks-fixer.md` wrapperen keresztül — **nem** a normál tasks-írás. A bemenet az iteráció task-listájának (`analyze/iter-NN/analyze-task.md`) rád szűrt tételei, nem teljes újrafutás.
+> **Mikor aktív:** ezt a szekciót az `05-analyze` önjavító hurka indítja a `tasks-fixer` wrapperen keresztül — **nem** a normál tasks-írás. A bemenet az iteráció task-listájának (`analyze/iter-NN/analyze-task.md`) rád szűrt tételei, nem teljes újrafutás.
 
 > **Skill-beolvasás nem kell:** a fix-módhoz szükséges összes szabály ebben a promptban van — a fázis „Minőségellenőrzés” szekciója is. **Fix-módban ne olvasd be a teljes fázis-skillt** (`04-write-tasks.md`): felesleges, és a teljes fázis újrafuttatására csábít, holott a feladat egy szűk, célzott javítás.
 

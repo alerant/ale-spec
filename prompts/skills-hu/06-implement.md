@@ -22,6 +22,7 @@ shared:
   - "shared/parallel-cycles.md"
   - "shared/reopen-on-input.md"
   - "shared/validation-failure-input.md"
+  - "shared/subagent-missing.md"
 ---
 # 06 — Implementálás
 <!-- INCLUDE:lang/output-language.md#output-language -->
@@ -105,8 +106,11 @@ Döntési fa a folytatáshoz — **ebben a sorrendben**:
 - **Validálási visszacsatolás:** ha egy validálási hibaleírás miatt nyitottad újra a `tasks.md`-t, olvasd be a leírást és az abban hivatkozott bizonyítékot (a kör review-ja, a kör `results.json`-ja — a leírás `**Bizonyíték:**` sora adja a kör mappáját), hogy megértsd a javítás kontextusát és elvárásait.
 - Minden tasknál **csak az adott taskban megnevezett forrásfájlokat** olvasd be — és csak a releváns részeiket. A task logikai kontextusa a Prerequisite dokumentumokban van.
 - Ne olvasd be a spec-et.
-- **Forrás lokalizálás**: ha a task komponenst vagy függvényt nevez meg, de a pontos fájl/sor nem ismert — hívd a `researcher` subagentet (`agents/researcher.md`, Mód B) a kereséshez. A subagent visszaadja a path-t és a releváns sorokat, nem a teljes fájlt.
-- **Nagy fájl**: ha az érintett fájl nagy és csak egy szekció releváns — hívd a `researcher` subagentet (`agents/researcher.md`, Mód B) a kinyeréshez. Ne töltsd be a teljes fájlt a fő kontextusba.
+- **Forrás lokalizálás**: ha a task komponenst vagy függvényt nevez meg, de a pontos fájl/sor nem ismert — hívd a `researcher` subagentet (Mód B) a kereséshez. A subagent visszaadja a path-t és a releváns sorokat, nem a teljes fájlt.
+- **Nagy fájl**: ha az érintett fájl nagy és csak egy szekció releváns — hívd a `researcher` subagentet (Mód B) a kinyeréshez. Ne töltsd be a teljes fájlt a fő kontextusba.
+
+<!-- INCLUDE:shared/subagent-missing.md -->
+
 - Kis, ismert fájloknál: direkt read.
 
 ---

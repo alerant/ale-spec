@@ -1,0 +1,5 @@
+> **🔴 If the platform does not know the subagent** (the call comes back saying there is no agent of that name, or the name is not among the invocable subagents), that is an **installation** error, not a runtime one:
+> - **do not search** for its definition in the file system (neither in the project nor outside it) — the list of invocable subagents and the answer of the call decide, a file found would not help;
+> - **do not write, summarize or define** the subagent's prompt yourself — do not create an agent in its place, and do not read its definition as a file to pass it on: an excerpt would run instead of the installed definition, and this would show nowhere;
+> - **stop**, and tell the user in one sentence (the missing agent's name goes in place of `<agent>`): <!-- INCLUDE:lang/subagent-missing.md#hianyzo-subagent -->
+> - **do not offer** the main agent taking over **on this branch**: the error belongs to the installation, not the run — the branches for runtime errors (a retry, taking over) do not apply to this case.

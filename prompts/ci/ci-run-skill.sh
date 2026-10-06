@@ -70,11 +70,15 @@
 #                              hogy az ágens exit kódja NEM verdikt
 #   copilot      1.0.80        `copilot -p "<prompt>" --allow-all-tools`
 #                              ✓ nem-interaktív mód dokumentálva
-#   antigravity  1.107.0       🔴 NINCS headless mód: a CLI egy VS Code-szerű
-#                              szerkesztő, az `antigravity chat "<prompt>"` GUI
-#                              chat-session-t NYIT. CI-futtatón (display nélkül)
-#                              ez nem használható — ott a `CI agent: command` ág a
-#                              becsületes válasz (pl. a platform saját, esemény-
+#   antigravity  1.107.0       🔴 CI-ágensként NINCS bekötve. A mérés az IDE-
+#                (IDE-bináris)  binárisra szólt: az `antigravity chat "<prompt>"`
+#                              GUI chat-session-t NYIT, CI-futtatón (display
+#                              nélkül) nem használható. Az `agy` CLI-nek VAN
+#                              headless módja (mérve 2026-10-06, agy 1.3.0:
+#                              `agy -p`, JSON-kimenet, kijelző nélkül is), de ez
+#                              az adapter még nem kezeli, és a hitelesítése CI-
+#                              futtatón nem mért — addig a `CI agent: command` ág
+#                              a becsületes válasz (pl. a platform saját, esemény-
 #                              vezérelt integrációja a PR-en).
 
 set -u
@@ -281,8 +285,9 @@ agent_command_for() {
     copilot)
       printf 'copilot -p %q --allow-all-tools' "$prompt" ;;
     antigravity)
-      # 🔴 MÉRVE (1.107.0): nincs headless mód — az `antigravity chat` GUI
-      # chat-session-t nyit, tehát CI-futtatón nem futtatható. A parancsot
+      # 🔴 MÉRVE (az IDE-bináris, 1.107.0): az `antigravity chat` GUI
+      # chat-session-t nyit, tehát CI-futtatón nem futtatható. (Az `agy` CLI
+      # headless módját — `agy -p` — ez az adapter még nem kezeli.) A parancsot
       # megépítjük (interaktív gépen használható), de a selftest KIMONDJA a
       # korlátot: kipróbálatlan/alkalmatlan ágenst csendben beleírni nem szabad.
       # (Az Antigravity allowlistje ráadásul PREFIX-ILLESZTÉSES, és a `$( )`
@@ -403,8 +408,9 @@ selftest() {
   log "  · a felépített parancs: ${cmd}"
 
   if [ "$agent" = "antigravity" ]; then
-    warn '  ✗ az antigravity CLI (1.107.0) NEM ismer headless módot: az `antigravity chat`'
-    warn '    GUI chat-session-t nyit, ami egy CI-futtatón (display nélkül) nem fut le.'
+    warn '  ✗ az antigravity CI-ágensként nincs bekötve: az `antigravity chat` (az IDE-bináris)'
+    warn '    GUI chat-session-t nyit, ami egy CI-futtatón (display nélkül) nem fut le; az'
+    warn '    `agy -p` headless módját ez az adapter még nem kezeli.'
     warn '    Központosított úton válaszd a `CI agent: command` ágat, vagy a platform saját,'
     warn '    esemény-vezérelt PR-integrációját. Interaktív gépen a felépített parancs jó.'
     rc=2

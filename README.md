@@ -137,7 +137,7 @@ flowchart LR
     CICD -. "failure" .-> NOTIF
 ```
 
-> **The platform limit of the CI branch:** the Antigravity CLI has **no headless mode** (measured with 1.107.0), so on the CI branch of the centralized route the `command` run mode has to be chosen. For local, interactive work Antigravity is fully supported. Details: [Agent-specific integration](docs/en/platform-integration.md).
+> **The platform limit of the CI branch:** Antigravity is **not wired in** as a CI agent (the CI entry points do not handle the headless mode of `agy -p` yet), so on the CI branch of the centralized route the `command` run mode has to be chosen. For local, interactive work Antigravity is fully supported. Details: [Agent-specific integration](docs/en/platform-integration.md).
 
 ### 3.5 Test-first — the test plan before the code
 

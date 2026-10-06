@@ -11,6 +11,7 @@ subagents:
   - "agents/researcher.md"
 shared:
   - "shared/git-preflight.md"
+  - "shared/subagent-missing.md"
 ---
 # 00 — Project initialization
 <!-- INCLUDE:lang/output-language.md#output-language -->
@@ -68,7 +69,7 @@ For the sections below you **must actively ask** (it is not enough to just pre-f
 
   If it is `NINCS_BENNE`, offer to add it: <!-- INCLUDE:lang/00-init-project.md#KT7-gitignore-felajanlas --> Write into `.gitignore` only **after approval**, and add **exactly this one line**: `test-runs/`. If they say no, record it, and **do not ask again**. _(This is the result tree of the out-of-cycle runs of `/as-run-tests`: machine-dependent, regenerable, and per D8 never cycle evidence — in version control it is only noise.)_
 - **API policy / API design guideline (BD9):** <!-- INCLUDE:lang/00-init-project.md#BD9-api-guideline-kerdes --> The pointer goes into the `## <sec:cv_references>` section, so phases 02–03 can work from it.
-- **Large external rule documents (BD10 — hybrid: pointer + excerpt):** if the user points to a **large** document (API guideline, extensive branching policy), do **NOT** put it into `conventions.md` with full text (every phase would pull it in → token bloat). Instead: **(a)** a pointer into `## <sec:cv_references>` (source path/URL + one-line description of what it governs); **(b)** have the `researcher` subagent (`agents/researcher.md`) read it in **once**, and have it produce a compact, normative **rule checklist** (concrete do/don't points), which goes into `conventions.md`. The deep/rare details are read on-demand by the consuming phase (branching → 01, API → 02–03) via the `researcher`. The pointer preserves the source, so the excerpt can be regenerated if the document changes.
+- **Large external rule documents (BD10 — hybrid: pointer + excerpt):** if the user points to a **large** document (API guideline, extensive branching policy), do **NOT** put it into `conventions.md` with full text (every phase would pull it in → token bloat). Instead: **(a)** a pointer into `## <sec:cv_references>` (source path/URL + one-line description of what it governs); **(b)** have the `researcher` subagent read it in **once**, and have it produce a compact, normative **rule checklist** (concrete do/don't points), which goes into `conventions.md`. The deep/rare details are read on-demand by the consuming phase (branching → 01, API → 02–03) via the `researcher`. The pointer preserves the source, so the excerpt can be regenerated if the document changes.
 
 Do not start a spec, plan, or implementation. This step only records the project's conventions.
 
@@ -77,7 +78,9 @@ Do not start a spec, plan, or implementation. This step only records the project
 ## Context loading rules
 
 - Only gather as much information about the project as is needed to fill in `conventions.md`.
-- If the project already contains existing code and a deeper understanding of a component is needed, call the `researcher` subagent (`agents/researcher.md`, Mode B) — it returns only a summary, the raw file content does not enter the main context.
+- If the project already contains existing code and a deeper understanding of a component is needed, call the `researcher` subagent (Mode B) — it returns only a summary, the raw file content does not enter the main context.
+
+<!-- INCLUDE:shared/subagent-missing.md -->
 
 ## Questioning rules
 

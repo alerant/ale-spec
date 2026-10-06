@@ -41,6 +41,7 @@ shared:
   - "shared/validate-round.md"
   - "shared/validate-steps.md"
   - "shared/validate-loop.md"
+  - "shared/subagent-missing.md"
 ---
 # 07 — Validálás és kódreview
 <!-- INCLUDE:lang/output-language.md#output-language -->
@@ -123,7 +124,7 @@ Ellenőrizd, hogy a ciklus implementációja teljes, helyes **és review-n átme
 4. **`reviewer` subagent — kódreview (RV1)**: maradt-e nyitott `<status:must_fix>` tétel a ciklus diffjében?
 5. **`test-reviewer` subagent — a tesztek átnézése**: a zöld teljes kör végén a tesztek megfelelnek-e a `test-conventions.md`-nek, a spec-nek és a plannek?
 
-**Szereped PASS-ig determinisztikus ellenőrző, FAIL esetén orchestrátor.** Ha a validálás FAIL-t talál — akár teszt/statikus ellenőrzés/Sonar/DoD, akár review- vagy teszt-átnézési tétel —, **nem** adod vissza egyszerűen a vezérlést a felhasználónak („futtasd újra a 06-ot"), hanem **levezényelsz egy önjavító hurkot** (javító ágens → írás-hatókör és szerződés-integritás kapu → újra-validálás), amíg PASS nem lesz — **legfeljebb három javítási kísérletig, egy közös számlálón**; egy nem javítható esetben azonnal megállsz, és **hibaleírást** írsz a fogadó fázisnak. A javítást nem te végzed: teszt-/statikus/Sonar-/DoD-bukásra az `agents/implement-fixer.md`, review- és teszt-átnézési tételre az `agents/review-fixer.md` subagent (mindkettő = a 06 Fix-módja), a kör mappájában lévő munkalistából. Lásd „Az önjavító hurok (orchestrátor-hurok)".
+**Szereped PASS-ig determinisztikus ellenőrző, FAIL esetén orchestrátor.** Ha a validálás FAIL-t talál — akár teszt/statikus ellenőrzés/Sonar/DoD, akár review- vagy teszt-átnézési tétel —, **nem** adod vissza egyszerűen a vezérlést a felhasználónak („futtasd újra a 06-ot"), hanem **levezényelsz egy önjavító hurkot** (javító ágens → írás-hatókör és szerződés-integritás kapu → újra-validálás), amíg PASS nem lesz — **legfeljebb három javítási kísérletig, egy közös számlálón**; egy nem javítható esetben azonnal megállsz, és **hibaleírást** írsz a fogadó fázisnak. A javítást nem te végzed: teszt-/statikus/Sonar-/DoD-bukásra az `implement-fixer`, review- és teszt-átnézési tételre a `review-fixer` subagent (mindkettő = a 06 Fix-módja), a kör mappájában lévő munkalistából. Lásd „Az önjavító hurok (orchestrátor-hurok)".
 
 > **Miért egy fázis (RV1)?** A review-javítás **elronthat egy tesztet**, ezért a fix után úgyis újra kell tesztelni — ez korábban a `09` saját „re-validate" ága volt, a 07 teljes gépezetének megismétlésével. Egy hurokban a review egyszerűen a **teljes kör 2. lépése** (a statikus réteg fele, a Sonar mellett): csak akkor fut, ha a gyors tesztek zöldek, és a findingjei ugyanabba a naplóba, ugyanazokkal a leállási korlátokkal kerülnek. A `09` így már csak a merge.
 
@@ -164,6 +165,8 @@ Az alábbi szakaszok egy része (a kör kezelése, a validálási lépések, az 
 - Ne olvasd be az egész forráskódot — csak azt, ami egy konkrét ellenőrzéshez szükséges.
 
 ---
+
+<!-- INCLUDE:shared/subagent-missing.md -->
 
 ## Fázisok közötti átadás (`*-input-from-prev.md`) — IP1
 
@@ -269,7 +272,7 @@ python3 <platform-scripts-mappa>/report-gate-check.py \
 
 > **Mikor fut:** **csak teljes körben, és csak akkor, ha a kör minden más lépése zöld** (gyors tesztek, statikus réteg, nehéz tesztek, a DoD-, a tasks- és a riport-kapu). Gyors körben nem fut, mert ott a tesztek még változhatnak; egy bukott teljes körben sem, mert a javítás úgyis új megerősítő kört hoz. Így minden javítás után, amely tesztet érintett, a következő zöld teljes kör végén újra lefut.
 
-1. **Indítsd a `test-reviewer` subagentet** (`agents/test-reviewer.md`), átadva neki: a ciklus diffjének teszt-részét (ugyanazzal a szűréssel, mint a review-nál, de csak a tesztfájlokra), a `specs/test-conventions.md`-t, a `spec.md`-t, a `plan.md`-t, a kör `results.json`-ját, és **a kimenet útvonalát:** `specs/cycle-NN-<cycle-name>/test-report/<val-mappa>/round-NN/test-review.md`. Ha a hurokban tesztváltozás volt (a szerződés-integritás kapu `REVIEW` ítélete), add át a kör „<sec:round_fix>” soraiból azt is, mit és miért változtatott a javítás.
+1. **Indítsd a `test-reviewer` subagentet**, átadva neki: a ciklus diffjének teszt-részét (ugyanazzal a szűréssel, mint a review-nál, de csak a tesztfájlokra), a `specs/test-conventions.md`-t, a `spec.md`-t, a `plan.md`-t, a kör `results.json`-ját, és **a kimenet útvonalát:** `specs/cycle-NN-<cycle-name>/test-report/<val-mappa>/round-NN/test-review.md`. Ha a hurokban tesztváltozás volt (a szerződés-integritás kapu `REVIEW` ítélete), add át a kör „<sec:round_fix>” soraiból azt is, mit és miért változtatott a javítás.
 2. **A határ a meglévő ellenőrzésekkel:** a `reviewer` két teszt-pontja (lefedik-e a tesztek az új logikát, nincs-e üres teszt-törzs) és a `test-substance-check.py` a helyén marad — a `test-reviewer` azt nézi, ami máshol nincs: a tesztek összevetését a `test-conventions.md`-vel, a spec-kel és a plannel.
 3. **Értékeld a jelentést:** a fejléc `<field:f_review_state>`-je `<status:review_running>` → befejezetlen, a kör nem zárható le vele (mint a review-nál). A `## <status:must_fix>` szakasz tételei (`TMF-NN`) **a kört FAIL-re fordítják**: a kör táblájába kerülnek (`round-log.py close --finding`), `--failed-item`-ként a számlálóba, és a munkalistán a `review-fixer` javítja őket — ez egy javítási kísérlet a közös számlálón. A `<status:suggested>` / `<status:nice_to_have>` tétel (`TSG-NN` / `TNH-NN`) nem blokkol, a sorsáról a review tételeihez hasonlóan te döntesz.
 4. **Ha a subagent nem futtatható:** ugyanaz a szabály, mint a `reviewer`-nél (platform-korlát → megállás; egyszeri hiba → egy újrapróba). Fallback a fő ágensben csak a felhasználó kérésére, a jelentés fejlécében jelölve.

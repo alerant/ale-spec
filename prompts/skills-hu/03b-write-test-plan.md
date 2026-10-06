@@ -29,6 +29,7 @@ shared:
   - "shared/reopen-on-input.md"
   - "shared/validation-failure-input.md"
   - "shared/quality-check-plan-test.md"
+  - "shared/subagent-missing.md"
 ---
 # 03b — Teszt-terv írás
 <!-- INCLUDE:lang/output-language.md#output-language -->
@@ -225,6 +226,9 @@ A `plan-questions.md` a plan fázis (03a **és** 03b) **közös** kérdés-nyilv
 
 - **🔴 NEM indítasz `researcher`-t forrásfájl-azonosításra.** Azt a `03a` elvégezte, és az eredménye a `<sec:planned_changes>`-ban van. Ez a fázis kontextus-fegyelme: a kódbázis újra-feltárása itt duplikált munka, és a teszt-terv a plan-ből épül, nem a kódból.
 - **`researcher` Mód B — csak egy célra:** ha egy **meglévő tesztfájl tényleges hívásláncát** kell literálisan kinyerni (fixture, seed, helper, elvárt válasz), indíthatod — **literál értékeket kérve**, a *Hivatkozás-feloldás* szabálya szerint.
+
+<!-- INCLUDE:shared/subagent-missing.md -->
+
 - **Korábbi ciklusok `plan.md`-jei — csak a TP3/a kivétellel:** ha a teszt futtatásához olyan környezeti előfeltétel kell, amit egy korábbi ciklus épített ki (egyedi plugin/SPI, mock szerver, seed-adat, konténer-stack, teszt-user, token-beszerző helper), **és a parancsai nincsenek a `specs/test-conventions.md`-ben**, azokat a `researcher` Mód B-vel, **szó szerint** hozod át, `_(forrás: cycle-NN plan.md)_` provenance-szal. Csak a végrehajtáshoz szükséges receptet — nem a korábbi ciklus tervét.
 
 ---

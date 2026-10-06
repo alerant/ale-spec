@@ -24,6 +24,7 @@ shared:
   - "shared/validation-failure-input.md"
   - "shared/quality-check-spec.md"
   - "shared/fix-mode-spec.md"
+  - "shared/subagent-missing.md"
 ---
 # 02 — Spec írás
 <!-- INCLUDE:lang/output-language.md#output-language -->
@@ -261,7 +262,10 @@ _Ellenőrizhető, pipálható feltételek. Minden pont legyen konkrét és egyé
 ## Kontextus betöltési szabályok
 
 - Csak azt olvasd be, ami a spec megírásához feltétlenül szükséges.
-- Ha egy bonyolult meglévő modult vagy logikát kell megértened, hívd a `researcher` subagentet (`agents/researcher.md`, Mód B) a kutatáshoz. A subagent csak az összefoglalót adja vissza — a nyers fájltartalom nem kerül be a fő kontextusba.
+- Ha egy bonyolult meglévő modult vagy logikát kell megértened, hívd a `researcher` subagentet (Mód B) a kutatáshoz. A subagent csak az összefoglalót adja vissza — a nyers fájltartalom nem kerül be a fő kontextusba.
+
+<!-- INCLUDE:shared/subagent-missing.md -->
+
 - Ha az előző ciklusok architektúrájára van szükség, kérdezz rá egy mondatban — ne olvasd be az összes korábbi spec-et.
 - Ha konkrét meglévő kódot kell érteni, csak az érintett fájlt vagy részt olvasd be.
 

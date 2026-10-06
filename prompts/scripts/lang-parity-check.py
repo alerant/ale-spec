@@ -282,18 +282,6 @@ def check_file_sets(prompts_dir, langs, ref, rep, strict):
             for name in sorted(b - a):
                 where = f"{base}-{ref}/{name}" if base != "lang" else f"lang/{ref}/{name}"
                 (rep.fail if strict else rep.warn)("11.1", where, f"hiányzik (a {lang} oldalon megvan)")
-    # a gemini-tükrök: csak fájllista, a tartalmat a sync-gemini-agents.py őrzi
-    for lang in langs:
-        gem = tree_dir(prompts_dir, "agents", lang) / "gemini-agent"
-        ref_gem = tree_dir(prompts_dir, "agents", ref) / "gemini-agent"
-        if lang == ref or not ref_gem.is_dir() or not gem.is_dir():
-            continue
-        a = {d.name for d in ref_gem.iterdir() if d.is_dir()}
-        b = {d.name for d in gem.iterdir() if d.is_dir()}
-        for name in sorted(a ^ b):
-            side = lang if name in a else ref
-            (rep.fail if strict else rep.warn)(
-                "11.1", f"agents-{side}/gemini-agent/{name}", "féloldalas gemini-tükör")
     return pairs
 
 

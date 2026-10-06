@@ -17,6 +17,7 @@ subagents:
   - "agents/tasks-fixer.md"
 shared:
   - "shared/phase-commit.md"
+  - "shared/subagent-missing.md"
 scripts:
   - "scripts/analyze-gate-check.py"
   - "scripts/write-scope-check.py"
@@ -42,7 +43,7 @@ This is **phase 5 (0–9)** of the process: 0-init · 1-cycles · 2-spec · 3-pl
 | Your role | **Orchestrator (read-only):** you yourself do not edit a design document — you orchestrate, write the report, ask, and switch statuses. |
 | Iteration | One iteration = **one diagnosis + the decision of the user + the fix**. Every re-analysis opens a new iteration; `max X = 3` counts these. |
 | Mechanical gate | Before every diagnosis `analyze-gate-check.py --emit-slices --iteration N`: the items of the gate come with a `G-NN` identifier (the blocking ones are `<status:must_fix>`, the rest `<status:nice_to_have>`), its `## <sec:inventory>` block is the input of `analyzer-exec` (AG3), and `--emit-slices` cuts out the slice of the three semantic analyses (SH1). |
-| Four analyses | Every iteration runs **four analyses** at the same time: the `agents/analyzer.md` subagent three times (`s1-dup-underspec` = duplication and under-specification, `s2-coverage` = ambiguity and coverage, `s3-conventions` = convention conflict), plus the `analyzer-exec` subagent (executability) — you merge the four lists and that of the gate. |
+| Four analyses | Every iteration runs **four analyses** at the same time: the `analyzer` subagent three times (`s1-dup-underspec` = duplication and under-specification, `s2-coverage` = ambiguity and coverage, `s3-conventions` = convention conflict), plus the `analyzer-exec` subagent (executability) — you merge the four lists and that of the gate. |
 | Three severities | `<status:must_fix>` (a closed list of criteria, `MK1`–`MK6`, with evidence — the loop fixes it without asking) · `<status:suggested>` (suggested, may block) · `<status:nice_to_have>` (a non-blocking refinement). The labels are not translated. |
 | The decision of the user | After every diagnosis the user decides **only about the `<status:suggested>` and `<status:nice_to_have>` items**, in one message, with your recommendation. The decision goes into the last column of the table of the report, and it does not change afterwards. |
 | Live report (AR1) | `analyze-report.md` is created **right after the first diagnosis** with an `IN_PROGRESS` status; every iteration gets its own subsection under `## <sec:loop_log>` (`Checks run` · findings table · details · fix). A closed iteration is not rewritten. The gate of the report (`analyze-gate-check.py --report-only`) runs after the table of every iteration and at the closing. |
@@ -207,6 +208,9 @@ The diagnosis looks for problems in **5 categories** (done by the three semantic
 
 - The cross-examination requires reading many files together — **starting all four analyses is mandatory, in a single message, in parallel** (E/SH1): the `analyzer` subagent three times (per scope `s1-dup-underspec` = categories 1+3, `s2-coverage` = 2+5, `s3-conventions` = 4) and the `analyzer-exec` subagent once (category 6). Each of them **returns exclusively the structured findings list** (the raw file content does not load the main context).
 - Their system prompt is given by the **installed agent definition** of the platform (`analyzer`, `analyzer-exec`) — call them by these names, do not look for them as files in the project. The three semantic analyses use **the same `analyzer` definition**; the difference is the scope, which you give in the starting message.
+
+<!-- INCLUDE:shared/subagent-missing.md -->
+
 - **Hand over the corresponding part of the output of the gate to every analysis, verbatim:**
   - `analyzer-exec` → the **`## <sec:inventory>`** (`<status:mk_artifact>` / `<status:mk_anchor>` / `<status:mk_tone_suspect>` / `<status:mk_test_promise>` / `<status:mk_destructive>`, AG3): this replaces the repo and document exploration, which was the main cost of category 6;
   - `s2-coverage` → the **`## <sec:coverage_matrix>`** (AG4): the `DoD-NN → [P-…] → task` chain ready-made, so that it does not derive it again;
@@ -220,7 +224,7 @@ The diagnosis looks for problems in **5 categories** (done by the three semantic
   > If it cannot be run even so: **STOP + human** — ask whether I should retry it, or carry out the missing categories directly in the main agent according to the aspects of `analyzer` / `analyzer-exec`. **Name the scope** of the missing analysis in the question (which categories were left without a diagnosis).
   >
   > **If you go down the fallback branch, marking the origin of the diagnosis is MANDATORY.** The main agent works on a different model and in a narrower context than the subagent, and on top of that it is the orchestrator itself — so the diagnosis **loses its independence**, and is systematically a weaker finding set. One line should go into the header of `analyze-report.md`: **Diagnosis:** the main agent (fallback) — <subagent> could not be run: <reason>. A PASS produced this way is **not of full value** — note there that making up for the subagent diagnosis is recommended.
-- You start the fixing fixer subagents also as Task tool subagents, with their own wrapper prompt (`agents/spec-fixer.md`, `agents/plan-fixer.md`, `agents/tasks-fixer.md`) — see "The self-healing loop".
+- You start the fixing fixer subagents also as subagents of the platform, by the name of their installed definition (`spec-fixer`, `plan-fixer`, `tasks-fixer`), with their own wrapper prompt — see "The self-healing loop".
 - **The `*-input-from-prev.md` files (IP1) are inputs too:** the subagent reads the `spec-`/`plan-`/`tasks-input-from-prev.md` files in the folder of the cycle (whichever exists), and reports an open `[ ]` item **as a coverage gap**. The reason: an open item means that an earlier phase handed over a piece of information that the consuming phase neither built in nor dropped — this is just as much a gap as a requirement without a task.
 
   > **05 does NOT examine `validate-input-from-prev.md`:** its consumer is 07, which runs after the analyze — there it is rightfully still open.
@@ -492,10 +496,10 @@ The diagnosis of every iteration is done by **four parallel analyses**, with mut
 
 | Analysis (scope) | Definition | Categories | Its input | Prefix |
 |---|---|---|---|---|
-| `s1-dup-underspec` | `agents/analyzer.md` | **1. duplication + 3. under-specification** (the KX3 truncation too) | `analyze/slices/s1-dup-underspec.md` | `AF-NN` |
-| `s2-coverage` | `agents/analyzer.md` | **2. ambiguity + 5. the content judgement of coverage** | `analyze/slices/s2-coverage.md` + the **generated coverage block** of the gate + the handover files + `cycle-design-input.md` | `AC-NN` |
-| `s3-conventions` | `agents/analyzer.md` | **4. convention conflict** | `analyze/slices/s3-conventions.md` | `AN-NN` |
-| `analyzer-exec` | `agents/analyzer-exec.md` | **category 6** (a test promised in the text of the plan, artifact ownership, destructive operation, anchor symbol, artifact voice) | `plan.md` + `tasks.md` + the **`## <sec:inventory>`** block of the gate | `AX-NN` |
+| `s1-dup-underspec` | `analyzer` | **1. duplication + 3. under-specification** (the KX3 truncation too) | `analyze/slices/s1-dup-underspec.md` | `AF-NN` |
+| `s2-coverage` | `analyzer` | **2. ambiguity + 5. the content judgement of coverage** | `analyze/slices/s2-coverage.md` + the **generated coverage block** of the gate + the handover files + `cycle-design-input.md` | `AC-NN` |
+| `s3-conventions` | `analyzer` | **4. convention conflict** | `analyze/slices/s3-conventions.md` | `AN-NN` |
+| `analyzer-exec` | `analyzer-exec` | **category 6** (a test promised in the text of the plan, artifact ownership, destructive operation, anchor symbol, artifact voice) | `plan.md` + `tasks.md` + the **`## <sec:inventory>`** block of the gate | `AX-NN` |
 
 _The input of all four analyses is extended with the **rebase file list** if BR1 brought in the main branch (see below)._
 
@@ -517,7 +521,7 @@ The file list is **focus, not narrowing** (the same principle as with the docume
 ### Starting a fixer subagent
 
 - **First step — BEFORE starting the fixer: the header of the report and the task list.** Write into the `<field:f_current_step>` line of the header of the report which fixer runs on which identifiers, and set the affected items on the task list of the iteration to `being fixed` (together with the counter in the header of the list). Start the fixer only after that. If the run of the fixer is interrupted, or the user stops it, these two traces show what it was working on — without them a restarted run would see an already partly fixed item as open.
-- The **system prompt** of the fixer subagent is the fixer wrapper of the target phase: `agents/spec-fixer.md` (02), `agents/plan-fixer.md` (03), `agents/tasks-fixer.md` (04). The wrapper **contains** the Fix-mode section of the phase and the quality gate of the phase (from a common source, inlined at build time) — there is no duplicated fixing logic, and the own gates of the phase apply automatically.
+- The **system prompt** of the fixer subagent is the installed definition of the fixer wrapper of the target phase (call it by its name, not as a file): `spec-fixer` (02), `plan-fixer` (03), `tasks-fixer` (04). The wrapper **contains** the Fix-mode section of the phase and the quality gate of the phase (from a common source, inlined at build time) — there is no duplicated fixing logic, and the own gates of the phase apply automatically.
 - **The fixer does not read a phase skill.** Every rule is in the wrapper; if a fixer still announces reading the skill, that is an error (it tempts a rerun of the whole phase instead of a targeted fix).
 - **The input** to the subagent — **verbatim, without additions of your own:** the **open** items of the task list of the iteration (`analyze/iter-NN/analyze-task.md`) filtered for the target phase **together with the identifiers** (identifier + category + severity + the detailed block of the report: the problem with `file:line`, the `<field:f_why_blocks>` and the `<field:f_how_correct>` field) + the documents of the target phase. You copy the text of the items and of the detailed block; you do not add a "how to fix it" instruction or a concrete detail of your own (an address, a URL scheme, a path, a column name, a command). **Why:** a concrete detail invented by the caller may contradict what the document records elsewhere, and the fixer then starts resolving the contradiction instead of fixing. The message says in one sentence that the `file:line` references reflect the state of the diagnosis, and may go stale during the editing. `<field:f_how_correct>` is the **target state** of the fix — if it contains a question, the user answers first, and the answer goes to the fixer. **Do not drop and do not rewrite** the identifiers — the rule of "an error that comes back even after two fixes" builds on a verbatim identifier match.
 - **The output** from the subagent: (a) a summary of the (mechanical) fixes done, (b) the **`downstream-effect:`** field (`none` / `yes — <what affects the next phase>`), (c) the identifiers of the **<status:op_new>** questions added to `*-questions.md` — those of the points for which a real decision is needed —, and (d) the **`gate:`** field (GS1): the result of its own closing gate run. The subagent **does not ask the user directly** (it has no interactive channel); it only collects and returns. Asking is your business.

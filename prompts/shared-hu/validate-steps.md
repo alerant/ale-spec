@@ -36,7 +36,7 @@ python3 <platform-scripts-mappa>/run-tests.py \
 
 #### 1/b. Fallback: `test-runner` subagent
 
-Ha a `run-tests.py` `exit 2`-t adott (nincs gépi tábla), hívd a `test-runner` subagentet (`agents/test-runner.md`) a gyors (unit/integration) tesztek lefuttatására. A subagent **strukturált összefoglalót** ad vissza (lásd az agent kontraktusát) — a nyers teszt-logot nem kéred vissza.
+Ha a `run-tests.py` `exit 2`-t adott (nincs gépi tábla), hívd a `test-runner` subagentet a gyors (unit/integration) tesztek lefuttatására. A subagent **strukturált összefoglalót** ad vissza (lásd az agent kontraktusát) — a nyers teszt-logot nem kéred vissza.
 
 > **🔴 Ha a subagent `## Futtatás blokkolva (EX1)` szekcióval tér vissza** — egyes platformokon (pl. Antigravity) a subagent **nem tud parancs-jóváhagyást kérni**, ezért nem tud tesztet futtatni —, akkor:
 > 1. **Ne indítsd újra** a subagentet, és **ne fogadd el** semmilyen becsült eredményét (a jelentésben nem is lesz).
@@ -113,7 +113,7 @@ A subagent jelentése alapján:
 
 > A review a **gyors tesztek után, de a nehéz tesztek előtt** fut: a diff ilyenkor már fordul és unit-szinten zöld, tehát nem félkész kódot nézünk, viszont a findingjai még azelőtt javíthatók, hogy bármi drágát futtattunk volna rá.
 
-1. **Indítsd a `reviewer` subagentet** (`agents/reviewer.md` rendszerprompt), átadva neki:
+1. **Indítsd a `reviewer` subagentet** (a telepített definíciója, a nevén hívva), átadva neki:
    - a ciklus branch és a fő branch közötti `git diff`-et (a `conventions.md` Merge stratégiájában megnevezett target branch-hez képest) — **a diffet te futtatod le és adod át**, ne bízd a subagentre: több platformon nem tud parancsot futtatni (EX1). **A diffet szűkítsd a forráskódra (RV-SC)** — ez a fázis egyik legnagyobb token-tétele:
      ```
      git diff <target>...HEAD -- . ':(exclude)specs/**' ':(exclude)*.lock' ':(exclude)package-lock.json'

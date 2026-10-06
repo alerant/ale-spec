@@ -22,6 +22,7 @@ shared:
   - "shared/parallel-cycles.md"
   - "shared/reopen-on-input.md"
   - "shared/validation-failure-input.md"
+  - "shared/subagent-missing.md"
 ---
 # 06 — Implementation
 <!-- INCLUDE:lang/output-language.md#output-language -->
@@ -105,8 +106,11 @@ Decision tree for resuming — **in this order**:
 - **Validation feedback:** if you reopened `tasks.md` because of a validation failure description, read the description and the evidence it references (the review of the round, the `results.json` of the round — the `**Evidence:**` line of the description gives the round folder), to understand the context and the expectations of the fix.
 - For each task, read **only the source files named in that task** — and only the relevant parts of them. The task's logical context lives in the Prerequisite documents.
 - Do not read the spec.
-- **Source localization**: if the task names a component or function but the exact file/line is unknown — call the `researcher` subagent (`agents/researcher.md`, Mode B) for the search. The subagent returns the path and the relevant lines, not the entire file.
-- **Large file**: if the affected file is large and only one section is relevant — call the `researcher` subagent (`agents/researcher.md`, Mode B) for extraction. Do not load the entire file into the main context.
+- **Source localization**: if the task names a component or function but the exact file/line is unknown — call the `researcher` subagent (Mode B) for the search. The subagent returns the path and the relevant lines, not the entire file.
+- **Large file**: if the affected file is large and only one section is relevant — call the `researcher` subagent (Mode B) for extraction. Do not load the entire file into the main context.
+
+<!-- INCLUDE:shared/subagent-missing.md -->
+
 - For small, known files: read directly.
 
 ---

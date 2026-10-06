@@ -169,8 +169,8 @@ Két javító ágens van, **azonos szabályokkal** — mindkettő vékony wrappe
 
 | Javító ágens | Mikor | Bemenet |
 |---|---|---|
-| `agents/implement-fixer.md` | teszt / statikus ellenőrzés / Sonar / DoD bukás | a bukott kör munkalistája (`test-report/<val-mappa>/round-NN/validate-task.md`) a saját tételeivel, és a lista bizonyíték-hivatkozásai (a kör `results.json`-ja, és ha Sonar bukott, **ennek a körnek** a `sonar-report.md`-je — a kör-számot konkrétan add meg, TR5) |
-| `agents/review-fixer.md` | review-tétel (`MF-NN`, és a javításra kiválasztott `SG-NN` / `NH-NN`), a tesztek átnézésének tétele (`TMF-NN`, …) | ugyanez a munkalista a saját tételeivel, és a bukott kör review-ja (`round-NN/code-review.md`) vagy a tesztek átnézése (`round-NN/test-review.md`), a tételek teljes szövegével |
+| `implement-fixer` | teszt / statikus ellenőrzés / Sonar / DoD bukás | a bukott kör munkalistája (`test-report/<val-mappa>/round-NN/validate-task.md`) a saját tételeivel, és a lista bizonyíték-hivatkozásai (a kör `results.json`-ja, és ha Sonar bukott, **ennek a körnek** a `sonar-report.md`-je — a kör-számot konkrétan add meg, TR5) |
+| `review-fixer` | review-tétel (`MF-NN`, és a javításra kiválasztott `SG-NN` / `NH-NN`), a tesztek átnézésének tétele (`TMF-NN`, …) | ugyanez a munkalista a saját tételeivel, és a bukott kör review-ja (`round-NN/code-review.md`) vagy a tesztek átnézése (`round-NN/test-review.md`), a tételek teljes szövegével |
 
 - **Kimenet (mindkettőnél):** (a) az elvégzett javítások összefoglalója (melyik tételt mivel zárta le), és (b) **eszkalációs jelzés**, ha valamelyik hibát csak a teszt/DoD/spec módosításával vagy a finding elnémításával lehetne „zöldre" vinni (VD3), vagy **kérdés**, ha a javításhoz döntés kell. A javító ágens **nem** gyengítheti a tesztet/DoD-ot/findingot, és **nem** írja a `validation-report.md`-t, a kör review-ját, a tesztek átnézését, a `tasks.md`-t — a riportot te (az orchestrátor) írod, a review a `reviewer`-é, a tesztek átnézése a `test-reviewer`-é.
 

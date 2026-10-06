@@ -137,7 +137,7 @@ flowchart LR
     CICD -. "hiba" .-> NOTIF
 ```
 
-> **A CI-ág platform-korlátja:** az Antigravity CLI-nek **nincs headless módja** (mérve 1.107.0-val), ezért a központosított út CI-ágán a `command` futtatási ágat kell választani. Lokális, interaktív munkára az Antigravity teljes értékű. Részletek: [Ágens-specifikus integráció](docs/hu/platform-integration.md).
+> **A CI-ág platform-korlátja:** az Antigravity CI-ágensként **nincs bekötve** (az `agy -p` headless módját a CI-belépők még nem kezelik), ezért a központosított út CI-ágán a `command` futtatási ágat kell választani. Lokális, interaktív munkára az Antigravity teljes értékű. Részletek: [Ágens-specifikus integráció](docs/hu/platform-integration.md).
 
 ### 3.5 Test-first — a tesztterv a kód előtt
 

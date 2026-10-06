@@ -9,6 +9,7 @@ subagents:
   - "agents/researcher.md"
 shared:
   - "shared/path-format.md"
+  - "shared/subagent-missing.md"
 ---
 # Brainstorm — exploratory ideation and joint planning
 <!-- INCLUDE:lang/output-language.md#output-language -->
@@ -124,6 +125,8 @@ The value of a brainstorm stands or falls on whether the proposals fit **this sp
 ### 2.d Exploration with cheap subagents (BS7)
 
 **Wherever possible, do the exploration with the `researcher` subagent**, not yourself. The agent runs on a cheap/fast model, is read-only (`Read`/`Grep`/`Glob`), and by its contract **never returns raw file content**, but a list of `path` + location + one-line summary — this is precisely why it protects the conversation's context. **Mode B (ad-hoc question)** was built for this.
+
+<!-- INCLUDE:shared/subagent-missing.md -->
 
 - **Launch several in parallel**, in one round, with independent questions. For example, for a "central cert management" topic: (1) *where is TLS/certificate handling currently in the code and config?*, (2) *what is the current pattern for secret and config management?*, (3) *what do the roadmap and `design-drift.md` say about this area?*
 - **One agent = one well-bounded question.** Do not give it a design decision ("propose an architecture") — that is your job with the user; the agent brings back findings, not a verdict.

@@ -6,10 +6,10 @@ import re
 import shutil
 from pathlib import Path
 
-# Az agent azonosítója: Claude/Copilot esetén a fájlnév ("researcher.md"),
-# Antigravity esetén az agent.json-t tartalmazó mappa neve ("researcher",
-# .md kiterjesztés nélkül) kerül ide. A ".md" levágásával mindkét eset
-# ugyanarra a stem-re fut, így a lenti egyezés-listák platformfüggetlenek.
+# Az agent azonosítója: a forrás fájlneve ("researcher.md") vagy a telepített
+# ágens mappájának neve ("researcher", .md kiterjesztés nélkül) kerül ide. A ".md"
+# levágásával mindkét eset ugyanarra a stem-re fut, így a lenti egyezés-listák
+# platformfüggetlenek.
 def _agent_stem(filename):
     name = Path(filename).name.lower()
     if name.endswith(".md"):
@@ -100,7 +100,7 @@ READONLY_AGENTS = {"analyzer", "analyzer-exec", "researcher", "doc-sync-planner"
 # models.json-ban `high` (biztonságos, mély alapértelmezés).
 #
 # Az effort NATÍVAN a Claude Code subagent-frontmatter `effort:` mezőjében
-# hat. Az Antigravity (agent.json), a Copilot és a Cursor configba is kiírjuk
+# hat. Az Antigravity (agent.md), a Copilot és a Cursor configba is kiírjuk
 # (natív mező + látható "Recommended Effort" alert), hogy platformtól
 # függetlenül egyetlen helyről (models.json) legyen hangolható.
 
@@ -177,11 +177,13 @@ SDD_MODE = "isolated"
 CI_AGENT = ""
 CI_AGENT_COMMAND = ""
 SUPPORTED_SDD_MODES = ("isolated", "centralized")
-# Az `antigravity` SZÁNDÉKOSAN nincs benne: mérve 2026-09-22-én (CLI 1.107.0),
-# hogy nincs headless módja — az `antigravity chat` GUI chat-session-t nyit,
-# tehát display nélküli CI-futtatón nem fut le. Kipróbálatlan/alkalmatlan
-# ágenst csendben felajánlani nem szabad, de elhallgatni sem: a telepítő
-# BESZÉDES hibával utasítja vissza, nem néma átlépéssel.
+# Az `antigravity` SZÁNDÉKOSAN nincs benne: CI-ágensként nincs bekötve. A
+# 2026-09-22-i mérés („nincs headless mód”) az IDE-binárisra szólt (`antigravity`
+# 1.107.0 — a `chat` alparancs GUI chat-session-t nyit). Az `agy` CLI-nek VAN
+# headless módja (mérve 2026-10-06, agy 1.3.0: `agy -p`, JSON-kimenet, kijelző
+# nélkül is), de a CI-belépőkben nincs ága, és a hitelesítése CI-futtatón nem
+# mért. Kipróbálatlan ágenst csendben felajánlani nem szabad, de elhallgatni
+# sem: a telepítő BESZÉDES hibával utasítja vissza, nem néma átlépéssel.
 SUPPORTED_CI_AGENTS = ("claude-code", "cursor", "copilot", "command")
 
 # A `hu` a fordítás kanonikus forrás-fája, a mappanevekben viszont TELJES A
@@ -196,10 +198,9 @@ def skills_src_dir(src_dir):
     """A prompt-nyelv szerinti skill-forrásmappa."""
     return Path(src_dir) / "prompts" / _lang_subdir("skills", PROMPT_LANG)
 
-def agents_src_dir(src_dir, gemini=False):
-    """A prompt-nyelv szerinti agent-forrásmappa (a gemini-agent alfa is)."""
-    base = Path(src_dir) / "prompts" / _lang_subdir("agents", PROMPT_LANG)
-    return base / "gemini-agent" if gemini else base
+def agents_src_dir(src_dir):
+    """A prompt-nyelv szerinti agent-forrásmappa — minden platform innen dolgozik."""
+    return Path(src_dir) / "prompts" / _lang_subdir("agents", PROMPT_LANG)
 
 # Minden helper scriptet (prompts/scripts/*.py és *.sh) átmásol a cél
 # scripts_dest mappába, kivéve saját magát (install-helper.py, ami csak a
@@ -212,8 +213,7 @@ def copy_helper_scripts(src_dir, scripts_dest):
     sources = sorted(scripts_src_dir.glob("*.py")) + sorted(scripts_src_dir.glob("*.sh"))
     for script_src in sources:
         # A repó-karbantartó szkriptek nem a célprojekt eszközei
-        if script_src.name in ("install-helper.py", "sync-gemini-agents.py",
-                               "lang-parity-check.py",
+        if script_src.name in ("install-helper.py", "lang-parity-check.py",
                                # a repó saját docs/en + docs/hu fájának kapuja — a
                                # célprojektben nincs ilyen fa
                                "docs-tree-check.py",
@@ -307,6 +307,7 @@ def write_lang_keys(src_dir, scripts_dest):
 SCRIPTS_DIR_BY_PLATFORM = {
     "claude": ".claude/scripts",
     "antigravity": ".agents/scripts",
+    "antigravity-legacy": ".agents/scripts",
     "codex": ".codex/scripts",
     "copilot": ".github/scripts",
     "cursor": ".cursor/scripts",
@@ -982,88 +983,191 @@ def process_codex(src_dir, dest_path, models):
     scripts_dest = dest_path / ".codex/scripts"
     copy_helper_scripts(src_dir, scripts_dest)
 
-def process_antigravity(src_dir, dest_path, models):
+# ── Google Antigravity CLI (.agents/agents/<név>/agent.md + .agents/skills/) ──
+# Az `agy` a projekt `.agents/agents/` alatti ágenseit MARKDOWN formátumban tölti
+# be (`agent.md`: YAML frontmatter + a prompt törzse); a régi `agent.json`-t mérve
+# NEM (2026-10-06, `agy` 1.3.0: az `agent.json` ágens nem jelent meg a hívhatók
+# közt, és a hívó skill orchestrátora a promptját maga gépelte újra — a nagy
+# promptokat a tizedére rövidítve). A changelog szerint a Markdown-formátum az
+# 1.1.6-ban jelent meg, a projekt-ágensek betöltése az 1.2.11-ben javult; ezért két
+# platform-kulcs él: `antigravity` (agent.md, agy 1.2.11+) és a deprecated
+# `antigravity-legacy` (agent.json, a régebbi CLI-knek).
+#
+# A forrás MINDKÉT sorban az `agents-<lang>/<név>.md` — ugyanaz, amiből a Claude-,
+# Codex-, Copilot- és Cursor-ágens készül; külön JSON-tükör nincs.
+
+# A frontmatter `tools:` → az Antigravity eszköz-regiszterének nevei. KIMENETI NÉV
+# CSAK MÉRT REGISZTER-NÉV LEHET: egy ismeretlen név (pl. `Edit`, `Glob`) mellett az
+# ágens el sem indul (`unknown component: tool "Edit" not found in registry`). A
+# mérés (2026-10-06, agy 1.3.0, headless próba-ágens):
+#   - `view_file`, `list_dir`, `grep_search`, `find_by_name`, `run_command`,
+#     `replace_file_content`, `write_to_file` feloldódik és az ágens látja;
+#   - a `find_by_name` mintára keres fájlnevet (`alpha*`), tehát a `Glob` párja;
+#   - a `multi_replace_file_content` hibát nem ad, de az ágens eszközei közt NEM
+#     jelenik meg — ezért kimarad (a `replace_file_content` a szerkesztő eszköz).
+ANTIGRAVITY_TOOL_MAP = {
+    "Read": ["view_file", "list_dir"],
+    "Grep": ["grep_search"],
+    "Glob": ["find_by_name"],
+    "Bash": ["run_command"],
+    "Edit": ["replace_file_content"],
+    "Write": ["write_to_file"],
+}
+
+# A régi (`agent.json`) sor a korábbi tükrök eszköznév-készletét kapja, `Edit`/
+# `Glob`-bal együtt: a régi formátumú platform regiszterét nem mértük, a kimenet
+# tehát tartalmilag a korábbi telepítés. A tükrökben két ágens (`analyzer-exec`,
+# `test-reviewer`) a frontmatter `Glob`-ja ellenére `Glob` nélkül állt — ezt a
+# kivétel-lista őrzi, hogy a régi sor kimenete ne változzon.
+ANTIGRAVITY_LEGACY_TOOL_MAP = {
+    "Read": ["view_file", "list_dir"],
+    "Grep": ["grep_search"],
+    "Glob": ["Glob"],
+    "Bash": ["run_command"],
+    "Edit": ["Edit", "replace_file_content", "multi_replace_file_content"],
+    "Write": ["write_to_file"],
+}
+_ANTIGRAVITY_LEGACY_NO_GLOB = {"analyzer-exec", "test-reviewer"}
+
+_FM_TOOLS_RE = re.compile(r'^tools:\s*(\[.*\])\s*$', re.MULTILINE)
+
+
+def _frontmatter_tools(content, source_name):
+    """A frontmatter `tools:` listája (JSON-alakú egysoros lista)."""
+    m = re.match(r'^---\n(.*?)\n---', content, re.DOTALL)
+    t = _FM_TOOLS_RE.search(m.group(1)) if m else None
+    if not t:
+        print(f"HIBA: a(z) {source_name} frontmatterében nincs `tools:` lista.",
+              file=sys.stderr)
+        sys.exit(1)
+    return json.loads(t.group(1))
+
+
+def antigravity_tools(fm_tools, source_name, legacy=False):
+    """A frontmatter-eszközök Antigravity-neve, a frontmatter sorrendjében,
+    ismétlés nélkül. ISMERETLEN frontmatter-eszköz → a telepítés megáll: egy
+    csendben elrontott ágens drágább, mint egy megállt telepítés."""
+    table = ANTIGRAVITY_LEGACY_TOOL_MAP if legacy else ANTIGRAVITY_TOOL_MAP
+    out = []
+    for tool in fm_tools:
+        if tool not in table:
+            print(f"HIBA: a(z) {source_name} `{tool}` eszközének nincs Antigravity-"
+                  f"megfelelője (ismert: {', '.join(table)}). Vedd fel a "
+                  f"leképezésbe, de csak mért regiszter-névvel.", file=sys.stderr)
+            sys.exit(1)
+        if legacy and tool == "Glob" and _agent_stem(source_name) in _ANTIGRAVITY_LEGACY_NO_GLOB:
+            continue
+        for name in table[tool]:
+            if name not in out:
+                out.append(name)
+    return out
+
+
+def _antigravity_agent_files(src_dir):
+    return sorted(agents_src_dir(src_dir).glob("*.md"))
+
+
+def _remove_stale_agent_file(agents_dest, stem, filename):
+    """A keret SAJÁT ágensének másik formátumú definíciója (újratelepítés vagy
+    sorváltás után) eltávolítva — a két formátum együtt nem él."""
+    stale = agents_dest / stem / filename
+    if stale.is_file():
+        stale.unlink()
+        print(f"  Régi ágens-definíció eltávolítva: {stale}")
+
+
+def process_antigravity(src_dir, dest_path, models, legacy=False):
     dest_path = Path(dest_path)
-    agents_src = agents_src_dir(src_dir, gemini=True)
     skills_src = skills_src_dir(src_dir)
-    
-    # 1. Process agents
+
+    # 1. Agents → .agents/agents/<név>/agent.md (régi sor: agent.json)
     agents_dest = dest_path / ".agents/agents"
     agents_dest.mkdir(parents=True, exist_ok=True)
-    
-    for agent_dir in agents_src.iterdir():
-        if not agent_dir.is_dir():
-            continue
-        agent_name = agent_dir.name
-        agent_json_src = agent_dir / "agent.json"
-        if not agent_json_src.exists():
-            continue
-            
-        model = get_model(models, "antigravity", agent_name)
-        effort = get_effort(models, "antigravity", agent_name)
 
-        with open(agent_json_src, 'r', encoding='utf-8') as f:
-            data = json.load(f)
-
-        # Az Antigravity `model` mezője MODELL-TIER enum (`inherit` / `flash` /
-        # `pro`), nem modellnév: egy "Claude Opus 4.6" érték érvénytelen, és a
-        # subagent az `inherit` alapértelmezésre esik vissza (a szülő ágens
-        # modelljén fut). Ezért a models.json antigravity-szekciójába tiert kell
-        # írni. Külön `effort` mező nincs a sémában — csak látható ajánlásként
-        # (alert) tesszük ki, a JSON-ba nem írjuk, hogy ne sugalljon nem létező
-        # képességet.
-        # `@inherit` (MA1) → az Antigravity saját `inherit` tierje: ugyanaz a jelentés
-        # (a szülő ágens modellje), csak a séma nyelvén kimondva.
-        data["model"] = "inherit" if is_auto_model(model) else model
-
-        # A `description` a PROJEKT nyelvét követi (LG26); a mai tükörben ez a
-        # markdown `role:` mezőjével egyezik, ezért abból jön. (A `displayName`
-        # az agent NEVE, nem leíró — azt nem fordítjuk, LG6.) Az agent.json a prompt-nyelvű
-        # gemini-tükörből jön, ezért itt build-time cseréljük — különben
-        # `EN` prompt + `HU` projekt esetén angol leíró illesztené a magyar
-        # felhasználói kérést.
-        _lang_entry = load_descriptions(src_dir).get(agent_name)
-        if isinstance(_lang_entry, dict):
-            data["description"] = _lang_entry.get("role") or _lang_entry["description"]
-        elif _lang_entry is None:
-            print(f"HIBA: a '{agent_name}' nincs a projekt-nyelvi descriptions.json-ban.",
-                  file=sys.stderr)
-            sys.exit(1)
-
-        try:
-            sections = data["customAgentSpec"]["customAgent"]["systemPromptSections"]
-            for section in sections:
-                if section.get("title") == "Instructions":
-                    content = inline_shared_includes(section.get("content", ""), src_dir)
-                    # A nyelvi tokenek az INCLUDE UTÁN oldódnak fel — ugyanaz a
-                    # sorrend, mint a `prepare_agent_content`-ben (9.7.3). Az
-                    # Antigravity a gemini-tükörből dolgozik, ezért nem megy át a
-                    # `prepare_agent_content`-en: a feloldást itt kell elvégezni,
-                    # különben a telepített agent.json feloldatlan `<sec:…>`
-                    # tokent hordozna.
-                    content = resolve_lang_tokens(content, src_dir)
-                    content = substitute_scripts_dir(content, "antigravity")
-                    section["content"] = _build_alert(model, "Antigravity", effort) + content
-        except KeyError:
-            pass
-            
-        agent_dest_dir = agents_dest / agent_name
+    for agent_file in _antigravity_agent_files(src_dir):
+        stem = _agent_stem(agent_file.name)
+        model = get_model(models, "antigravity", agent_file.name)
+        effort = get_effort(models, "antigravity", agent_file.name)
+        # A `model` MODELL-TIER enum (`inherit` / `flash` / `pro`), nem modellnév:
+        # egy modellnév érvénytelen, és a subagent az `inherit`-re esik vissza. Külön
+        # `effort` mező nincs — az effort csak a látható ajánlásban (alert) áll.
+        content = prepare_agent_content(agent_file, src_dir, "antigravity")
+        name, _role, _description, body = _split_agent_markdown(content)
+        name = name or stem
+        # A leíró a projekt nyelvén, közvetlenül a `descriptions.json`-ból (a
+        # frontmatter-sorból kiolvasva az idézőjel-escape-ek megmaradnának).
+        description = load_descriptions(src_dir)[name]["description"]
+        tools = antigravity_tools(_frontmatter_tools(content, agent_file.name),
+                                  agent_file.name, legacy=legacy)
+        agent_dest_dir = agents_dest / stem
         agent_dest_dir.mkdir(parents=True, exist_ok=True)
-        
-        with open(agent_dest_dir / "agent.json", 'w', encoding='utf-8') as f:
-            json.dump(data, f, indent=2, ensure_ascii=False)
-            
-    # 2. Process skills
+
+        if legacy:
+            _remove_stale_agent_file(agents_dest, stem, "agent.md")
+            write_antigravity_legacy_agent(agent_dest_dir, src_dir, name, model,
+                                           effort, body, tools)
+            continue
+
+        _remove_stale_agent_file(agents_dest, stem, "agent.json")
+        # A frontmatter: `inheritCustomizations: false` — a fixerek nem olvashatnak
+        # fázis-skillt, egy örökölt skill-katalógus erre csábítana (mérve: a
+        # subagent ilyenkor nem lát skillt, és MCP-szervert sem az `inheritMcp:
+        # false` mellett). `hidden: false` KÖTELEZŐ: a `hidden: true` ágens
+        # kimarad a hívó ágens subagent-listájából (mérve 2026-10-06), és a hívó
+        # skill orchestrátora ilyenkor nem létezőnek látja, és nem hívja.
+        fm = ["---", f"name: {name}", f"description: {_yaml_quoted(description)}"]
+        if not is_auto_model(model):
+            fm.append(f"model: {model}")
+        fm.append("tools:")
+        fm.extend(f"  - {t}" for t in tools)
+        fm += ["inheritCustomizations: false", "inheritMcp: false", "hidden: false", "---"]
+        # A törzs a Claude-ágensével azonos (ugyanaz a `prepare_agent_content`),
+        # csak a modell-ajánló blokk platformja más; `@inherit` esetén nincs blokk.
+        alert = "" if is_auto_model(model) else _build_alert(model, "Antigravity", effort)
+        with open(agent_dest_dir / "agent.md", 'w', encoding='utf-8') as f:
+            f.write("\n".join(fm) + "\n" + alert + body.lstrip())
+
+    # 2. Skills → .agents/skills/as-<name>/SKILL.md
     skills_dest = dest_path / ".agents/skills"
     skills_dest.mkdir(parents=True, exist_ok=True)
-    
+
     for skill_file in skills_src.glob("*.md"):
         write_markdown_skill(skill_file, skills_dest, src_dir, "antigravity")
     remove_deprecated_skills(skills_src, skills_dest)
 
-    # 3. Process helper scripts
+    # 3. Helper scripts → .agents/scripts/
     scripts_dest = dest_path / ".agents/scripts"
     copy_helper_scripts(src_dir, scripts_dest)
+
+
+def write_antigravity_legacy_agent(agent_dest_dir, src_dir, name, model, effort, body, tools):
+    """A deprecated `antigravity-legacy` sor `agent.json`-ja, a korábbi tükrök
+    sémájával. A `description` a projekt-nyelvi `role` (a korábbi tükrökben ez
+    állt), a `displayName` az ágens neve (nem fordítjuk, LG6)."""
+    entry = load_descriptions(src_dir).get(name)
+    if not isinstance(entry, dict):
+        print(f"HIBA: a '{name}' nincs a projekt-nyelvi descriptions.json-ban.",
+              file=sys.stderr)
+        sys.exit(1)
+    # `@inherit` (MA1) → az Antigravity saját `inherit` tierje.
+    data = {
+        "name": name,
+        "displayName": name,
+        "description": entry.get("role") or entry["description"],
+        "hidden": False,
+        "customAgentSpec": {
+            "customAgent": {
+                "systemPromptSections": [{
+                    "title": "Instructions",
+                    "content": _build_alert(model, "Antigravity", effort) + body.strip() + "\n",
+                }],
+                "toolNames": tools,
+            }
+        },
+        "model": "inherit" if is_auto_model(model) else model,
+    }
+    with open(agent_dest_dir / "agent.json", 'w', encoding='utf-8') as f:
+        json.dump(data, f, indent=2, ensure_ascii=False)
 
 def process_claude(src_dir, dest_path, models):
     dest_path = Path(dest_path)
@@ -1272,9 +1376,10 @@ def _validate_ci_flags():
               f"(támogatott: {', '.join(SUPPORTED_CI_AGENTS)}).")
         sys.exit(1)
     if CI_AGENT == "antigravity":
-        print("Error: az `antigravity` nem lehet CI-ágens. Mérve 2026-09-22-én "
-              "(CLI 1.107.0): nincs headless módja — az `antigravity chat` GUI "
-              "chat-session-t nyit, ami display nélküli CI-futtatón nem fut le.\n"
+        print("Error: az `antigravity` nem lehet CI-ágens: CI-ágensként nincs bekötve. "
+              "(A 2026-09-22-i „nincs headless mód” mérés az IDE-bináris `antigravity "
+              "chat` parancsára szólt; az `agy -p` headless módja a CI-belépőkben még "
+              "nincs kezelve.)\n"
               "       Válaszd a `command` ágat (a platform saját, esemény-vezérelt "
               "PR-integrációja vagy bármely más parancs).")
         sys.exit(1)
@@ -1345,6 +1450,11 @@ def main():
         
     if platform == "antigravity":
         process_antigravity(src_dir, dest_path, models)
+    elif platform == "antigravity-legacy":
+        print("  FIGYELEM: az `antigravity-legacy` (agent.json) deprecated — az agy "
+              "1.2.11-től a CLI nem tölti be, a subagentek nem lesznek hívhatók.",
+              file=sys.stderr)
+        process_antigravity(src_dir, dest_path, models, legacy=True)
     elif platform == "claude":
         process_claude(src_dir, dest_path, models)
     elif platform == "copilot":

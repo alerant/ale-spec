@@ -1,6 +1,6 @@
 # Az Antigravity CLI (`agy`) mint a központosított SDD CI-ágense
 
-> **Állapot: FELVÉVE (2026-10-06), a specifikálás a `list20` után indul.** A kör a `list20`-ból vált ki (`Q4`): ott csak a téves „nincs headless Antigravity” állítás javítása marad, a CI-ágens felvétele ide kerül. Végrehajtás nem indult; a mérések egy része a `list20` 2.5-ös szakaszában már megvan, a többi (2.3) nyitott. **Előfeltétel:** a `list20` végrehajtása (az `agent.md`-telepítés) — nélküle CI-ben is az orchestrátor gépelné újra a subagentek promptját.
+> **Állapot: FELVÉVE (2026-10-06), a specifikálás a `list20` után indul.** A kör a `list20`-ból vált ki (`Q4`): ott csak a téves „nincs headless Antigravity” állítás javítása marad, a CI-ágens felvétele ide kerül. Végrehajtás nem indult; a mérések egy része a `list20` 2.5-ös szakaszában már megvan, a többi (2.3) nyitott. **Előfeltétel:** a `list20` végrehajtása (az `agent.md`-telepítés) — nélküle CI-ben is az orchestrátor gépelné újra a subagentek promptját. **Előfeltétel (2026-10-06 óta):** a `list22` tesztkészlete is, hogy a telepítő CI-ágának módosítását már a tesztek védjék.
 >
 > | téma | állapot | döntések | kérdés |
 > |---|---|---|---|

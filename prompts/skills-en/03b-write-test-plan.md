@@ -29,6 +29,7 @@ shared:
   - "shared/reopen-on-input.md"
   - "shared/validation-failure-input.md"
   - "shared/quality-check-plan-test.md"
+  - "shared/subagent-missing.md"
 ---
 # 03b — Writing the test plan
 <!-- INCLUDE:lang/output-language.md#output-language -->
@@ -225,6 +226,9 @@ The current state of `plan.md`, `plan-questions.md` + this prompt is enough for 
 
 - **🔴 You do NOT start a `researcher` for source-file identification.** `03a` did that, and its result is in `<sec:planned_changes>`. This is the context discipline of this phase: re-exploring the code base here is duplicated work, and the test plan is built from the plan, not from the code.
 - **`researcher` Mode B — for one purpose only:** if the **actual call chain of an existing test file** has to be extracted literally (a fixture, a seed, a helper, an expected response), you may start it — **asking for literal values**, according to the rule of *Reference resolution*.
+
+<!-- INCLUDE:shared/subagent-missing.md -->
+
 - **The `plan.md` files of earlier cycles — only with the TP3/a exception:** if running the test requires an environment prerequisite built by an earlier cycle (a custom plugin/SPI, a mock server, seed data, a container stack, a test user, a token-obtaining helper), **and its commands are not in `specs/test-conventions.md`**, you lift those over with `researcher` Mode B, **verbatim**, with a `_(source: cycle-NN plan.md)_` provenance. Only the recipe needed for the execution — not the design of the earlier cycle.
 
 ---

@@ -170,8 +170,8 @@ There are two fixer agents, **with identical rules** — both are a thin wrapper
 
 | Fixer agent | When | Input |
 |---|---|---|
-| `agents/implement-fixer.md` | a test / static check / Sonar / DoD failure | the worklist of the failed round (`test-report/<val-folder>/round-NN/validate-task.md`) with its own items, and the evidence references of the list (the `results.json` of the round, and if Sonar failed, the `sonar-report.md` **of this round** — give the round number concretely, TR5) |
-| `agents/review-fixer.md` | a review item (`MF-NN`, and the `SG-NN` / `NH-NN` chosen for fixing), an item of the test review (`TMF-NN`, …) | the same worklist with its own items, and the review of the failed round (`round-NN/code-review.md`) or the test review (`round-NN/test-review.md`), with the full text of the items |
+| `implement-fixer` | a test / static check / Sonar / DoD failure | the worklist of the failed round (`test-report/<val-folder>/round-NN/validate-task.md`) with its own items, and the evidence references of the list (the `results.json` of the round, and if Sonar failed, the `sonar-report.md` **of this round** — give the round number concretely, TR5) |
+| `review-fixer` | a review item (`MF-NN`, and the `SG-NN` / `NH-NN` chosen for fixing), an item of the test review (`TMF-NN`, …) | the same worklist with its own items, and the review of the failed round (`round-NN/code-review.md`) or the test review (`round-NN/test-review.md`), with the full text of the items |
 
 - **Output (for both):** (a) the summary of the fixes made (which item it closed with what), and (b) an **escalation signal**, if one of the errors could be brought "to green" only by modifying the test/DoD/spec or by silencing the finding (VD3), or a **question**, if the fix needs a decision. The fixer agent may **not** weaken the test/DoD/finding, and does **not** write `validation-report.md`, the review of the round, the test review, `tasks.md` — the report is written by you (the orchestrator), the review belongs to the `reviewer`, the test review to the `test-reviewer`.
 

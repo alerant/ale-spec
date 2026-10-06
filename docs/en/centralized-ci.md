@@ -704,7 +704,7 @@ Wherever the round stops — a merge conflict when bringing in, an exhausted or 
 
 ## 8. Limits and measured facts
 
-**Antigravity cannot be the CI agent.** Its CLI (1.107.0) has no headless mode. The installer therefore **rejects** the value `--ci-agent antigravity` with a speaking error. This does not affect local, interactive use. The measured details: [Agent-specific integration](platform-integration.md).
+**Antigravity is not wired in as a CI agent.** The earlier "no headless mode" measurement concerned the `antigravity chat` command of the IDE binary; the headless mode of the `agy` CLI (`agy -p`) measurably runs, but the CI entry points do not handle it yet, and its authentication on a CI runner was not measured. The installer therefore **rejects** the value `--ci-agent antigravity` with a speaking error. This does not affect local, interactive use. The measured details: [Agent-specific integration](platform-integration.md).
 
 **Azure DevOps is `under development`.** What **will be** ready: the pipeline template, the status writing and the plan for the mergeability question, the recipe for the machine identity. What is **not**: opening the PR in `09a` and merging in `09b` — that is, on the Azure branch the chain **stalls at `09a`**. This is why we do not simply write "CI/CD ready: GitHub and Azure DevOps": the reader would take it to mean that their Azure project runs through, and it would stop at the worst possible place — after they had already completed phases `00`–`08`.
 

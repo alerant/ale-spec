@@ -108,13 +108,41 @@ echo "── 16.3 nyelvi paritás-kapu"
 python3 prompts/scripts/lang-parity-check.py --strict --check >/dev/null 2>&1
 say $? "lang-parity-check.py --check --strict → exit 0"
 
-echo "── 16.4 gemini agent.json tükrök"
-python3 prompts/scripts/sync-gemini-agents.py --check >/dev/null 2>&1
-say $? "sync-gemini-agents.py --check → exit 0 (minden prompt-nyelvre)"
+echo "── 16.4 az Antigravity agent.md-k"
+# A JSON-tükrök megszűntek: az Antigravity-ágens a `.md` forrásból készül. Amit itt
+# mérünk, az a telepített kimenet: érvényes frontmatter, és eszköznév csak a
+# telepítő leképezéséből (a platform regiszteréből — egy ismeretlen név mellett az
+# ágens el sem indul), régi `agent.json` nélkül.
+python3 - "${WORK}/inst" <<'PYEOF4'
+import importlib.util, pathlib, re, sys
+spec = importlib.util.spec_from_file_location("ih", "prompts/scripts/install-helper.py")
+m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
+registry = {n for names in m.ANTIGRAVITY_TOOL_MAP.values() for n in names}
+root = pathlib.Path(sys.argv[1]); bad = []
+mds = sorted(root.glob("*/antigravity/.agents/agents/*/agent.md"))
+for p in mds:
+    fm = re.match(r"^---\n(.*?)\n---\n", p.read_text(encoding="utf-8"), re.S)
+    if not fm:
+        bad.append(f"{p}: nincs frontmatter"); continue
+    keys = dict(re.findall(r"^(\w+):\s*(.*)$", fm.group(1), re.M))
+    for k, v in (("inheritCustomizations", "false"), ("inheritMcp", "false"), ("hidden", "false")):
+        if keys.get(k) != v:
+            bad.append(f"{p}: {k} != {v}")
+    if keys.get("name") != p.parent.name or not keys.get("description"):
+        bad.append(f"{p}: name/description")
+    tools = re.findall(r"^  - (\S+)$", fm.group(1), re.M)
+    if not tools or set(tools) - registry:
+        bad.append(f"{p}: eszköznév a regiszteren kívül: {sorted(set(tools) - registry)}")
+bad += [str(p) for p in root.glob("*/antigravity/.agents/agents/*/agent.json")]
+if bad:
+    print("\n".join(bad))
+sys.exit(0 if len(mds) == 48 and not bad else 1)
+PYEOF4
+say $? "48 agent.md (4 nyelvkombináció × 12): érvényes frontmatter, regiszter-eszköznevek, agent.json nélkül"
 
 echo "── 16.5 nyelvi tisztaság az en fákon"
 # KIVÉTEL: a scriptek kimenetének magyar literáljai, amelyeket a skillek idéznek (a script a projekt nyelvén ír, nem a prompt nyelvén)
-[ -z "$(grep -rn '[áéíóöőúüűÁÉÍÓÖŐÚÜŰ]' prompts/skills-en prompts/agents-en prompts/shared-en prompts/lang/en 2>/dev/null | grep -v 'célfázis\|nehéz\|MEGJEGYZÉS\|előző:\|Szeletek\|Leltár')" ]
+[ -z "$(grep -rn '[áéíóöőúüűÁÉÍÓÖŐÚÜŰ]' prompts/skills-en prompts/agents-en prompts/shared-en prompts/lang/en 2>/dev/null | grep -v 'célfázis\|nehéz\|MEGJEGYZÉS\|előző:\|Szeletek\|Leltár\|· fázis:')" ]
 say $? "0 magyar ékezet a négy en fán"
 
 echo ""

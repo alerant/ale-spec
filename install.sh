@@ -40,7 +40,7 @@ readonly HISTORY_FILE="${SCRIPT_DIR}/history"
 
 # Globális állapot változók
 PROJECT_PATH=""
-PLATFORM_CHOICE="" # "antigravity" vagy "claude" vagy "copilot"
+PLATFORM_CHOICE="" # "antigravity" · "antigravity-legacy" · "claude" · "cursor" · "copilot" · "codex"
 INSTALL_STATUS=""  # "done" vagy "skipped" (ütközés esetén kihagyva)
 
 # ── Nyelvi választás (LG1/LG7) ──────────────────────────────────────────────
@@ -94,6 +94,11 @@ save_history() {
     echo "# AleSpec telepítési előzmény — automatikusan generált, ne szerkeszd kézzel."
     echo "# Ebből tölti ki a telepítő az alapértelmezett célmappát újrafuttatáskor."
     echo "LAST_PROJECT_PATH=${path}"
+    # Mindkét Antigravity-kulcs (`antigravity`, `antigravity-legacy`) így kerül be. A
+    # mezőt a telepítő nem olvassa vissza: egy régi előzmény `antigravity` értéke
+    # tehát nem választ helyetted sort — és ha egyszer visszaolvasnánk, az új
+    # (`agent.md`) sort kell jelentenie, a régi formátumot ne kapja meg senki
+    # véletlenül.
     echo "LAST_PLATFORM=${platform}"
     echo "LAST_INSTALL=$(date '+%Y-%m-%d %H:%M:%S')"
   } > "${HISTORY_FILE}" 2>/dev/null || warn "A telepítési előzményt nem sikerült elmenteni (${HISTORY_FILE})."
@@ -202,23 +207,76 @@ ask_project_path() {
   PROJECT_PATH="${project_path}"
 }
 
+# ── Az Antigravity két sora (agent.md / agent.json) ─────────────────────────
+# Az `agy` 1.2.11-től tölti be megbízhatóan a projekt `.agents/agents/` Markdown-
+# ágenseit (`agent.md`); a régi `agent.json`-t mérve NEM (2026-10-06, agy 1.3.0).
+# Ezért két sor él: az új és a deprecated régi. A választást a felhasználó teszi;
+# ha az `agy` a PATH-on van, a verziójához illő sort „(ajánlott)” jelöléssel látjuk el.
+readonly AGY_MD_MIN_VERSION="1.2.11"
+
+# Kiírja az `agy` verzióját (pl. `1.3.0`), vagy semmit, ha nem érhető el.
+detect_agy_version() {
+  command -v agy >/dev/null 2>&1 || return 0
+  agy --version 2>/dev/null | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | head -n 1 || true
+}
+
+# 0, ha az első verzió >= a másodiknál.
+version_ge() {
+  [[ "$(printf '%s\n%s\n' "$1" "$2" | sort -V | head -n 1)" == "$2" ]]
+}
+
+# A régi sor figyelmeztetése — interaktívan a képernyőre, nem-interaktívan a
+# standard hibakimenetre.
+legacy_antigravity_warning() {
+  echo -e "  ${YELLOW}⚠${RESET}  A régi Antigravity-formátum (agent.json) az agy ${AGY_MD_MIN_VERSION}-től nem kompatibilis:"
+  echo -e "    a CLI nem tölti be, a subagentek nem lesznek hívhatók, és az ágens a promptjukat"
+  echo -e "    maga írja újra — rövidítve, a szabályok egy részével."
+}
+
+# Nem-interaktív `--platform antigravity-legacy`: figyelmeztetés a stderr-re, és
+# folytatás csak `--force` mellett — egy szkriptelt telepítés se kapjon csendben
+# nem működő ágenseket.
+check_legacy_antigravity_flag() {
+  [[ "${PLATFORM_CHOICE}" == "antigravity-legacy" ]] || return 0
+  legacy_antigravity_warning >&2
+  if [[ "${FORCE}" -ne 1 ]]; then
+    error "A régi Antigravity-sor (deprecated) csak --force mellett telepíthető." >&2
+    exit 2
+  fi
+  warn "Folytatás a régi sorral (--force)." >&2
+}
+
 # ── 2. lépés: Agent platform választó ───────────────────────────────────────
 ask_agent_platform() {
   step "2. lépés: Agent platform kiválasztása"
   echo ""
+
+  local agy_version="" mark_new="" mark_legacy=""
+  agy_version="$(detect_agy_version)"
+  if [[ -n "${agy_version}" ]]; then
+    echo -e "  ${GRAY}Telepített Antigravity CLI: ${BOLD}agy ${agy_version}${RESET}"
+    if version_ge "${agy_version}" "${AGY_MD_MIN_VERSION}"; then
+      mark_new=" ${GREEN}(ajánlott)${RESET}"
+    else
+      mark_legacy=" ${GREEN}(ajánlott)${RESET}"
+    fi
+    echo ""
+  fi
+
   echo -e "  ${GRAY}Melyik AI agent platformot használod?${RESET}"
   echo ""
-  echo -e "  ${CYAN}1)${RESET} ${GREEN}●${RESET} Google Antigravity CLI"
-  echo -e "  ${CYAN}2)${RESET} ${GRAY}○${RESET} Google Gemini CLI"
-  echo -e "  ${CYAN}3)${RESET} ${GREEN}●${RESET} Claude Code"
-  echo -e "  ${CYAN}4)${RESET} ${GREEN}●${RESET} Cursor"
-  echo -e "  ${CYAN}5)${RESET} ${GREEN}●${RESET} GitHub Copilot (CLI & IDE)"
-  echo -e "  ${CYAN}6)${RESET} ${GREEN}●${RESET} Codex CLI"
+  echo -e "  ${CYAN}1)${RESET} ${GREEN}●${RESET} Google Antigravity CLI (agy ${AGY_MD_MIN_VERSION} vagy újabb)${mark_new}"
+  echo -e "  ${CYAN}2)${RESET} ${GREEN}●${RESET} Google Antigravity CLI — régi, agy ${AGY_MD_MIN_VERSION} előtti (deprecated)${mark_legacy}"
+  echo -e "  ${CYAN}3)${RESET} ${GRAY}○${RESET} Google Gemini CLI"
+  echo -e "  ${CYAN}4)${RESET} ${GREEN}●${RESET} Claude Code"
+  echo -e "  ${CYAN}5)${RESET} ${GREEN}●${RESET} Cursor"
+  echo -e "  ${CYAN}6)${RESET} ${GREEN}●${RESET} GitHub Copilot (CLI & IDE)"
+  echo -e "  ${CYAN}7)${RESET} ${GREEN}●${RESET} Codex CLI"
   echo ""
 
-  local choice=""
+  local choice="" confirm=""
   while true; do
-    echo -ne "  ${MAGENTA}❯${RESET} Választás [1-6]: "
+    echo -ne "  ${MAGENTA}❯${RESET} Választás [1-7]: "
     read -r choice
 
     case "${choice}" in
@@ -226,23 +284,38 @@ ask_agent_platform() {
         PLATFORM_CHOICE="antigravity"
         break
         ;;
-      3)
+      2)
+        echo ""
+        legacy_antigravity_warning
+        echo -ne "  Biztosan a régi változat kell? [i/${BOLD}N${RESET}]: "
+        read -r confirm
+        case "${confirm,,}" in
+          i|igen)
+            PLATFORM_CHOICE="antigravity-legacy"
+            break
+            ;;
+          *)
+            echo ""
+            ;;
+        esac
+        ;;
+      4)
         PLATFORM_CHOICE="claude"
         break
         ;;
-      4)
+      5)
         PLATFORM_CHOICE="cursor"
         break
         ;;
-      5)
+      6)
         PLATFORM_CHOICE="copilot"
         break
         ;;
-      6)
+      7)
         PLATFORM_CHOICE="codex"
         break
         ;;
-      2)
+      3)
         echo ""
         separator
         echo ""
@@ -256,7 +329,7 @@ ask_agent_platform() {
         exit 0
         ;;
       *)
-        warn "Kérlek válassz 1-6 közötti számot."
+        warn "Kérlek válassz 1-7 közötti számot."
         ;;
     esac
   done
@@ -264,6 +337,8 @@ ask_agent_platform() {
   echo ""
   if [[ "${PLATFORM_CHOICE}" == "antigravity" ]]; then
     success "Platform: ${BOLD}Google Antigravity CLI${RESET}"
+  elif [[ "${PLATFORM_CHOICE}" == "antigravity-legacy" ]]; then
+    success "Platform: ${BOLD}Google Antigravity CLI — régi (deprecated)${RESET}"
   elif [[ "${PLATFORM_CHOICE}" == "claude" ]]; then
     success "Platform: ${BOLD}Claude Code${RESET}"
   elif [[ "${PLATFORM_CHOICE}" == "cursor" ]]; then
@@ -275,7 +350,7 @@ ask_agent_platform() {
   fi
 
   # ── Codex ↔ Antigravity kölcsönös kizárás — előzetes figyelmeztetés ──
-  if [[ "${PLATFORM_CHOICE}" == "codex" || "${PLATFORM_CHOICE}" == "antigravity" ]]; then
+  if [[ "${PLATFORM_CHOICE}" == "codex" || "${PLATFORM_CHOICE}" == antigravity* ]]; then
     echo ""
     warn "A ${BOLD}Codex CLI${RESET} és a ${BOLD}Google Antigravity CLI${RESET} a közös ${BOLD}.agents/skills/${RESET} mappát használja."
     echo -e "  ${GRAY}Ezért egy projektbe gyakorlatilag csak az egyik telepíthető — ha ezt"
@@ -394,7 +469,7 @@ ask_sdd_mode() {
   echo -e "  ${CYAN}1)${RESET} claude-code  ${GRAY}claude -p … --permission-mode acceptEdits${RESET}"
   echo -e "  ${CYAN}2)${RESET} cursor       ${GRAY}cursor-agent -p … --force${RESET}"
   echo -e "  ${CYAN}3)${RESET} copilot      ${GRAY}copilot -p … --allow-all-tools${RESET}"
-  echo -e "  ${DIM}  ) antigravity  (nincs headless mód — CI-ben nem futtatható)${RESET}"
+  echo -e "  ${DIM}  ) antigravity  (CI-ágensként nincs bekötve)${RESET}"
   echo -e "  ${CYAN}4)${RESET} command      ${GRAY}saját parancs (a platform esemény-vezérelt integrációja, stb.)${RESET}"
   echo ""
   while true; do
@@ -405,12 +480,13 @@ ask_sdd_mode() {
       2) CI_AGENT_CHOICE="cursor"; break ;;
       3) CI_AGENT_CHOICE="copilot"; break ;;
       4) CI_AGENT_CHOICE="command"; break ;;
-      # Az antigravity LÁTSZIK a listában, de nem választható. Mérve
-      # 2026-09-22-én (CLI 1.107.0): az `antigravity chat` GUI chat-session-t
-      # nyit, display nélküli futtatón nem fut le. Kipróbálatlan/alkalmatlan
-      # ágenst csendben felajánlani nem szabad — de elhallgatni sem.
+      # Az antigravity LÁTSZIK a listában, de nem választható: CI-ágensként
+      # nincs bekötve. A 2026-09-22-i „nincs headless mód” mérés az IDE-binárisra
+      # (`antigravity chat`, GUI) szólt; az `agy -p` headless módja mérve fut, de a
+      # CI-belépőkben nincs ága. Kipróbálatlan ágenst csendben felajánlani nem
+      # szabad — de elhallgatni sem.
       antigravity|Antigravity)
-        warn "Az antigravity CLI-nek (1.107.0) nincs headless módja — CI-ben nem futtatható."
+        warn "Az antigravity CI-ágensként nincs bekötve (az agy -p headless módja a CI-belépőkben még nincs kezelve)."
         echo -e "  ${GRAY}Válaszd a ${BOLD}command${RESET}${GRAY} ágat (4).${RESET}" ;;
       *) warn "Kérlek válassz 1 és 4 közül." ;;
     esac
@@ -590,7 +666,7 @@ install_antigravity() {
   separator
 
   info "Fájlok másolása és modellek konfigurálása..."
-  if python3 "${SCRIPT_DIR}/prompts/scripts/install-helper.py" "antigravity" "${SCRIPT_DIR}" "${PROJECT_PATH}" "${PROMPT_LANG_CHOICE}" "${PROJECT_LANG_CHOICE}" "${HELPER_CI_ARGS[@]}"; then
+  if python3 "${SCRIPT_DIR}/prompts/scripts/install-helper.py" "${PLATFORM_CHOICE}" "${SCRIPT_DIR}" "${PROJECT_PATH}" "${PROMPT_LANG_CHOICE}" "${PROJECT_LANG_CHOICE}" "${HELPER_CI_ARGS[@]}"; then
     success "Antigravity ágensek és skillek sikeresen konfigurálva és másolva!"
     INSTALL_STATUS="done"
   else
@@ -793,7 +869,7 @@ create_symlinks() {
   step "3. lépés: Telepítés"
   echo ""
 
-  if [[ "${PLATFORM_CHOICE}" == "antigravity" ]]; then
+  if [[ "${PLATFORM_CHOICE}" == antigravity* ]]; then
     install_antigravity
   elif [[ "${PLATFORM_CHOICE}" == "claude" ]]; then
     install_claude
@@ -848,12 +924,17 @@ show_summary() {
     echo -e "  az a pipeline-fájlban él, amit a telepítő ${BOLD}soha nem ír felül${RESET}${GRAY}.${RESET}"
   fi
 
-  if [[ "${PLATFORM_CHOICE}" == "antigravity" ]]; then
-    echo -e "  ${WHITE}Platform:${RESET} ${BOLD}Google Antigravity CLI${RESET}"
+  if [[ "${PLATFORM_CHOICE}" == antigravity* ]]; then
+    local agent_format="agent.md" agent_label="Google Antigravity CLI"
+    if [[ "${PLATFORM_CHOICE}" == "antigravity-legacy" ]]; then
+      agent_format="agent.json"
+      agent_label="Google Antigravity CLI — régi (deprecated)"
+    fi
+    echo -e "  ${WHITE}Platform:${RESET} ${BOLD}${agent_label}${RESET}"
     echo ""
     echo -e "  ${GRAY}A telepített struktúra:${RESET}"
     echo -e "  ${DIM}${PROJECT_PATH}/.agents/"
-    echo -e "  ├── agents/        ${CYAN}(agent JSON fájlok modell-konfigurációval)${RESET}${DIM}"
+    echo -e "  ├── agents/        ${CYAN}(<név>/${agent_format} — ágens-definíciók modell-konfigurációval)${RESET}${DIM}"
     echo -e "  └── skills/        ${CYAN}(fázis-skillek, SKILL.md)${RESET}"
     echo ""
     separator
@@ -932,6 +1013,8 @@ Használat:
 
 Flagek:
   --platform <név>       claude | codex | antigravity | cursor | copilot
+                         | antigravity-legacy (deprecated: agent.json, az agy
+                         1.2.11 előtti CLI-knek — csak --force mellett)
   --prompt-lang <nyelv>  hu | en    — az ágens INSTRUKCIÓINAK nyelve   (default: en)
   --project-lang <nyelv> hu | en    — amit az ágens ÍR a projektbe     (default: hu)
   --path <útvonal>       a célprojekt könyvtára
@@ -940,8 +1023,10 @@ Flagek:
                          `centralized` esetén jön létre a `.ci/` mappa
   --ci-agent <név>       claude-code | cursor | copilot | command
                          KÖTELEZŐ `--sdd-mode centralized` mellett.
-                         Az `antigravity` NEM választható: a CLI-nek (1.107.0)
-                         nincs headless módja, CI-futtatón nem fut le.
+                         Az `antigravity` NEM választható: CI-ágensként nincs
+                         bekötve (a 2026-09-22-i „nincs headless mód” mérés az
+                         IDE-bináris `antigravity chat` parancsára szólt; az
+                         `agy -p` headless módja még nincs a CI-belépőkben).
   --ci-agent-command <s> a `command` ág parancs-sablonja, `{prompt}` helyőrzővel
   -h, --help             ez a súgó
 
@@ -978,8 +1063,8 @@ parse_args() {
       --platform)
         [[ -n "${2:-}" ]] || { error "A --platform után hiányzik az érték."; exit 2; }
         case "$2" in
-          claude|codex|antigravity|cursor|copilot) PLATFORM_CHOICE="$2" ;;
-          *) error "Ismeretlen platform: '$2'. Lehetséges: claude, codex, antigravity, cursor, copilot."; exit 2 ;;
+          claude|codex|antigravity|antigravity-legacy|cursor|copilot) PLATFORM_CHOICE="$2" ;;
+          *) error "Ismeretlen platform: '$2'. Lehetséges: claude, codex, antigravity, antigravity-legacy (deprecated), cursor, copilot."; exit 2 ;;
         esac
         NON_INTERACTIVE=1; shift 2 ;;
       --prompt-lang)
@@ -1004,12 +1089,16 @@ parse_args() {
         [[ -n "${2:-}" ]] || { error "A --ci-agent után hiányzik az érték."; exit 2; }
         case "$2" in
           claude-code|cursor|copilot|command) CI_AGENT_CHOICE="$2" ;;
-          # Mérve 2026-09-22 (CLI 1.107.0): nincs headless mód. A visszautasítás
-          # BESZÉDES, nem néma átlépés — egy csendben elfogadott érték a CI
-          # legdrágább pontján derülne ki.
+          # Az antigravity CI-ágensként nincs bekötve. A 2026-09-22-i mérés
+          # („nincs headless mód”) az IDE-binárisra (`antigravity` 1.107.0, a
+          # `chat` alparancs GUI-t nyit) szólt; az `agy` CLI headless módját
+          # (`agy -p`) 2026-10-06-án mértük, de a CI-belépőkben még nincs ága. A
+          # visszautasítás BESZÉDES, nem néma átlépés — egy csendben elfogadott
+          # érték a CI legdrágább pontján derülne ki.
           antigravity)
-            error "Az 'antigravity' nem lehet CI-ágens: a CLI-nek (1.107.0) nincs headless módja,"
-            echo -e "  ${GRAY}az \`antigravity chat\` GUI chat-session-t nyit, ami CI-futtatón nem fut le."
+            error "Az 'antigravity' nem lehet CI-ágens: CI-ágensként nincs bekötve."
+            echo -e "  ${GRAY}(A régi „nincs headless mód” mérés az IDE-bináris \`antigravity chat\` parancsára szólt;"
+            echo -e "  az \`agy -p\` headless módja a CI-belépőkben még nincs kezelve.)"
             echo -e "  Válaszd a ${BOLD}--ci-agent command${RESET}${GRAY} ágat.${RESET}"
             exit 2 ;;
           *) error "Ismeretlen CI agent: '$2'. Lehetséges: claude-code, cursor, copilot, command."; exit 2 ;;
@@ -1063,6 +1152,7 @@ parse_args() {
 # ── Főprogram ───────────────────────────────────────────────────────────────
 main() {
   parse_args "$@"
+  check_legacy_antigravity_flag
   show_logo
   show_welcome
   [[ -n "${PROJECT_PATH}" ]] || ask_project_path

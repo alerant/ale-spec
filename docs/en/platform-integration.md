@@ -8,7 +8,8 @@
 |---|---|---|
 | Claude Code | `~/.claude/skills/as-{skill_name}/SKILL.md` or `.claude/skills/…` | `~/.claude/agents/` or `.claude/agents/` |
 | Cursor (Agent CLI) | `.cursor/skills/as-{skill_name}/SKILL.md` | `.cursor/agents/{agent_name}.md` |
-| Antigravity | `.agents/skills/{skill_name}/SKILL.md` | `.agents/agents/{agent_name}/agent.json` |
+| Antigravity (`agy` 1.2.11 or newer) | `.agents/skills/{skill_name}/SKILL.md` | `.agents/agents/{agent_name}/agent.md` |
+| Antigravity — legacy, before `agy` 1.2.11 (deprecated) | `.agents/skills/{skill_name}/SKILL.md` | `.agents/agents/{agent_name}/agent.json` |
 | GitHub Copilot | `.github/instructions/as-{name}.instructions.md` | `.github/agents/{agent_name}.agent.md` |
 | Codex CLI | `.agents/skills/as-{skill_name}/SKILL.md` (shared with Antigravity) | `.codex/agents/{agent_name}.toml` |
 
@@ -25,7 +26,7 @@ To set up the integrations, run the [`install.sh`](../../install.sh) or the [`in
 
 ## 18.0 A platform limitation: running commands in the subagents (EX1)
 
-**The subagents cannot run commands everywhere.** The reason is not the tool declaration (in the Antigravity `agent.json`, `run_command` is there in the `toolNames` list of `test-runner`, `reviewer`, `implement-fixer`, `review-fixer` and `doc-sync-planner`), but the **approval**: a subagent cannot show a permission prompt to the user, so every command that is not auto-approved fails. On Antigravity we saw this as confirmed behaviour.
+**The subagents cannot run commands everywhere.** The reason is not the tool declaration (in the `tools` list of the Antigravity agent, `run_command` is there for `test-runner`, `reviewer`, `implement-fixer`, `review-fixer` and `doc-sync-planner`), but the **approval**: a subagent cannot show a permission prompt to the user, so every command that is not auto-approved fails. On Antigravity we saw this as confirmed behaviour.
 
 | Who runs a command | Where it runs | Is it affected by EX1 |
 |---|---|---|
@@ -46,10 +47,27 @@ To set up the integrations, run the [`install.sh`](../../install.sh) or the [`in
 ## 18.1 Antigravity CLI (Google DeepMind)
 
 If you use the **Antigravity** agent to run the development cycles, the script above prepares the local working environment automatically:
-1. It creates the `.agents/skills/` directory and symlinks the `SKILL.md` for each phase.
-2. It creates the `.agents/agents/` directory and automatically translates the markdown agent definitions into the `agent.json` format expected by the CLI.
+1. It creates the `.agents/skills/` directory and copies the `SKILL.md` of each phase into it.
+2. It creates the `.agents/agents/<name>/agent.md` agent definitions (YAML frontmatter + the prompt body), directly from the `prompts/agents-<lang>/<name>.md` source — the same one the agents of the other platforms are built from.
 
-> **🔴 Antigravity cannot be the CI agent of centralized SDD.** Measured on 2026-09-22 (CLI 1.107.0): the only prompt entry point is `antigravity chat "<prompt>"`, which opens a **GUI chat session** — there is no `-p/--print`-style non-interactive mode, so it does not run on a CI runner without a display. `ci-run-skill.sh --selftest` states this and stops with `exit 2`. In such a project set `CI agent: command` in the `## Review and merge` section of `conventions.md` (the platform's own event-driven PR integration, or any other command). **This does not affect local use:** in the interactive Antigravity interface every phase of the framework runs.
+**Two installer rows, by CLI version.** `agy` loads the project's agents under `.agents/agents/` in **Markdown** format (`agent.md`); the old `agent.json` it measurably does **not** load (2026-10-06, `agy` 1.3.0). According to the changelog the Markdown format appeared in 1.1.6, and loading the project agents was fixed in 1.2.11 — we did not measure on a version around 1.2.11, the boundary relies on the changelog. So the installer offers two rows:
+
+| Row | Platform key | Agent format | When |
+|---|---|---|---|
+| Google Antigravity CLI (agy 1.2.11 or newer) | `antigravity` | `.agents/agents/<name>/agent.md` | the default |
+| Google Antigravity CLI — legacy (deprecated) | `antigravity-legacy` | `.agents/agents/<name>/agent.json` | only for a CLI before 1.2.11 |
+
+When the legacy row is chosen, the installer warns and asks for confirmation; non-interactively (`--platform antigravity-legacy`) it installs only with `--force`. **If a newer CLI gets the `agent.json`,** the subagents cannot be invoked, and the agent of the calling skill rewrites their prompt itself — measured: an 8 KB excerpt instead of a 77 KB prompt, without most of the rules. That is why the skills do not improvise in this case: if the platform does not know the subagent's name, the run stops and asks for a reinstall.
+
+**The frontmatter of `agent.md`** (written by the installer, do not edit it by hand):
+* `name`, `description` (in the project language), `model` — the tier from `models.json` (`pro` / `flash` / `inherit`); with `@inherit` the field is left out;
+* `tools` — the tools of the source frontmatter translated to Antigravity tool names: `Read` → `view_file`, `list_dir` · `Grep` → `grep_search` · `Glob` → `find_by_name` · `Bash` → `run_command` · `Edit` → `replace_file_content` · `Write` → `write_to_file`. Only a name the platform resolves may go here: with an unknown name the agent does not even start (*"unknown component: tool … not found in registry"*), so for an unknown source tool the installation stops with an error;
+* `inheritCustomizations: false`, `inheritMcp: false` — the agent sees no skill catalogue and no MCP server (the fixer agents must not read phase skills);
+* `hidden: false` — a `hidden: true` agent is left out of the calling agent's subagent list, and the orchestrator of the skill then does not see it.
+
+Effort has no field: the recommended model and effort stand in a visible block at the top of the body.
+
+> **🔴 Antigravity is not wired in as a CI agent.** The measurement of 2026-09-22 (*"no headless mode"*) concerned the **IDE binary** (`antigravity` 1.107.0): `antigravity chat "<prompt>"` **opens a GUI chat session** and does not run on a CI runner without a display. The **`agy` CLI does have a headless mode** — measured on 2026-10-06 (`agy` 1.3.0): `agy -p "<prompt>" --output-format json` runs even without a display, a TTY or standard input; with an invalid model it exits `1`; with a tool lacking permission, however, it exits `0`, the action is skipped, and only a warning shows it (so the agent's exit code is not a verdict in CI either). The CI entry points (`ci-run-skill.sh`) do not handle this route yet, and its authentication on a CI runner was not measured, so the installer still rejects `--ci-agent antigravity`, and `ci-run-skill.sh --selftest` stops with `exit 2`. In such a project the `command` branch is the right choice (the platform's own event-driven PR integration, or a command of your own — even an `agy -p` call, as an untested option). **This does not affect local use:** in the interactive Antigravity interface every phase of the framework runs.
 
 ### 18.1.1 The planning and logging process (Planning Mode)
 The agent logs in its own internal application folder (`~/.gemini/antigravity-cli/brain/`), so these files do not pollute the project's Git repository:

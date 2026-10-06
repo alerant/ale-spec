@@ -22,7 +22,7 @@ Az AleSpec keretrendszer beállítása a célprojektben rendkívül egyszerű é
 3. A script interaktív módon üdvözöl, és bekéri a célprojekted gyökérmappáját.
    * *Tipp:* Az útvonal beírása közben a **Tab** billentyűvel automatikusan kiegészítheted a mappaneveket, míg a **Tab kétszeri megnyomásával** kilistázhatod az aktuális könyvtár tartalmát.
    * **Újratelepítéskor a legutóbbi célmappa automatikusan fel van kínálva** — Linux/macOS-en előre kitöltve jelenik meg (Enter = elfogadás, nyilakkal szerkeszthető), Windowson a script kiírja és üres Enterre elfogadja. A telepítő ehhez a repo gyökerében lévő **`history`** fájlt használja (`LAST_PROJECT_PATH`, `LAST_PLATFORM`, `LAST_INSTALL`). A fájl gépfüggő, ezért a `.gitignore` kizárja; ha a benne tárolt mappa időközben megszűnt, a script jelzi és újat kér.
-4. Válaszd ki az általad használt AI agent platformot (1–6).
+4. Válaszd ki az általad használt AI agent platformot (1–7). Az Antigravitynek két sora van: `1) Google Antigravity CLI (agy 1.2.11 vagy újabb)` és `2) Google Antigravity CLI — régi, agy 1.2.11 előtti (deprecated)`. Ha az `agy` elérhető a `PATH`-on, a telepítő kiírja a verzióját, és a hozzá illő sort „(ajánlott)” jelöléssel látja el. A régi sor választásakor figyelmeztet (az `agent.json`-t az újabb CLI nem tölti be, a subagentek nem lesznek hívhatók), és megerősítést kér (`[i/N]`); nemre visszatér a menübe.
 5. Válaszd ki a **két nyelvet** — lásd a *Nyelvi beállítások* szekciót lentebb. Mindkettőnél van alapértelmezés, Enterrel elfogadható:
    * **Promptok nyelve** (amit az ágens *olvas*): `1) English [alapértelmezett]` / `2) Magyar`
    * **Projekt nyelve** (amit az ágens *ír*): `1) Magyar [alapértelmezett]` / `2) English`
@@ -35,7 +35,7 @@ Az AleSpec keretrendszer beállítása a célprojektben rendkívül egyszerű é
 
 | Flag (`install.sh`) | PowerShell | Érték | Alapértelmezés |
 |---|---|---|---|
-| `--platform` | `-Platform` | `claude` \| `codex` \| `antigravity` \| `cursor` \| `copilot` | — (kérdezi) |
+| `--platform` | `-Platform` | `claude` \| `codex` \| `antigravity` \| `antigravity-legacy` (deprecated, csak `--force` mellett) \| `cursor` \| `copilot` | — (kérdezi) |
 | `--prompt-lang` | `-PromptLang` | `hu` \| `en` | `en` |
 | `--project-lang` | `-ProjectLang` | `hu` \| `en` | `hu` |
 | `--path` | `-Path` | a célprojekt könyvtára | — (kérdezi) |
@@ -56,7 +56,7 @@ A `--sdd-mode` dönti el, hogyan zárul egy ciklus: **izoláltan** (minden a fej
              --sdd-mode centralized --ci-agent claude-code
 ```
 
-A `.ci/` **keret-tulajdon** (újratelepítéskor felülíródik), a CI-ágens pedig **build-time dől el**, mint a két nyelv — a `conventions.md`-ben nincs `CI agent` mező. Az `antigravity` nem választható: a CLI-nek (1.107.0) nincs headless módja, a telepítő beszédes hibával utasítja vissza.
+A `.ci/` **keret-tulajdon** (újratelepítéskor felülíródik), a CI-ágens pedig **build-time dől el**, mint a két nyelv — a `conventions.md`-ben nincs `CI agent` mező. Az `antigravity` nem választható: CI-ágensként nincs bekötve (az `agy -p` headless módját a CI-belépők még nem kezelik), a telepítő beszédes hibával utasítja vissza.
 
 **A működés részletei — a lánc, a `.ci/` belépők, a szolgáltatói beállítások, a titkok és a hibakeresés:** [CICD](centralized-ci.md).
 
@@ -69,8 +69,8 @@ A keretrendszer öt népszerű fejlesztő platformra képes beállítani a körn
 
 1. **Google Antigravity CLI:**
    * A projekt gyökerében létrehozza a `.agents/` konfigurációs mappát.
-   * Az ágenseket a `.agents/agents/<név>/agent.json` mappaszerkezetbe, a skilleket pedig a `.agents/skills/as-<név>/SKILL.md` könyvtárba linkeli be.
-   * ⚠️ **Csak interaktív használatra.** Mérve 2026-09-22-én, az 1.107.0-s CLI-vel: **nincs headless mód** (az `antigravity chat "<prompt>"` GUI chat-session-t nyit), ezért az Antigravity **nem tudja CI-futtatón végigvinni a ciklust**. Ez kizárólag a **központosított SDD-t** érinti, ahol a CI hajtja az `as-review`/`as-merge`-öt: ott válaszd a `CI agent: command` ágat (lásd a 9. szakasz `## Review and merge` leírását). Lokális, interaktív munkára az Antigravity teljes értékű.
+   * Az ágenseket a `.agents/agents/<név>/agent.md` mappaszerkezetbe (YAML frontmatter + a prompt), a skilleket pedig a `.agents/skills/as-<név>/SKILL.md` könyvtárba telepíti. A régi, `agy` 1.2.11 előtti CLI-khez a **deprecated** `antigravity-legacy` sor `agent.json`-t ír — az újabb CLI ezt nem tölti be, ezért csak megerősítéssel (nem-interaktívan `--platform antigravity-legacy --force`) választható. Részletek: [Ágens-specifikus integráció](platform-integration.md).
+   * ⚠️ **CI-ágensként nincs bekötve.** A korábbi (2026-09-22) „nincs headless mód” mérés az IDE-bináris `antigravity chat` parancsára szólt; az `agy` CLI headless módja (`agy -p`) mérve fut, de a CI-belépők még nem kezelik. Ez kizárólag a **központosított SDD-t** érinti: ott válaszd a `command` ágat (lásd a 9. szakasz `## Review and merge` leírását). Lokális, interaktív munkára az Antigravity teljes értékű.
 2. **Claude Code:**
    * A projekt gyökerében létrehozza a `.claude/` konfigurációs mappát.
    * Az ágenseket a `.claude/agents/<név>.md` (Markdown) formátumban linkeli be, a skilleket pedig a `.claude/skills/as-<név>/SKILL.md` alá.

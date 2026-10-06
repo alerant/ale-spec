@@ -24,6 +24,7 @@ shared:
   - "shared/validation-failure-input.md"
   - "shared/quality-check-spec.md"
   - "shared/fix-mode-spec.md"
+  - "shared/subagent-missing.md"
 ---
 # 02 — Writing the spec
 <!-- INCLUDE:lang/output-language.md#output-language -->
@@ -261,7 +262,10 @@ _Verifiable, checkable conditions. Every item should be concrete and unambiguous
 ## Context loading rules
 
 - Read only what is absolutely necessary for writing the spec.
-- If you have to understand a complex existing module or logic, call the `researcher` subagent (`agents/researcher.md`, Mode B) for the research. The subagent returns only the summary — the raw file content does not get into the main context.
+- If you have to understand a complex existing module or logic, call the `researcher` subagent (Mode B) for the research. The subagent returns only the summary — the raw file content does not get into the main context.
+
+<!-- INCLUDE:shared/subagent-missing.md -->
+
 - If the architecture of earlier cycles is needed, ask about it in one sentence — do not read all the earlier specs.
 - If you have to understand concrete existing code, read only the affected file or part.
 

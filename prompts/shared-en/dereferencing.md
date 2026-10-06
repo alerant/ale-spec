@@ -19,7 +19,7 @@
 **How, token-efficiently:**
 
 - **A small, targeted source** (one script, one env template, one compose file): read it **directly**.
-- **A large or scattered source** (a code base search for a keyword, reviewing many test files): start the `researcher` subagent (`agents/researcher.md`) — **but explicitly ask for literal values in the request**: *"return the commands / the URL / the complete JSON payload verbatim, not a summary"*. The researcher compresses by default; here **precision takes priority over brevity**.
+- **A large or scattered source** (a code base search for a keyword, reviewing many test files): start the `researcher` subagent — **but explicitly ask for literal values in the request**: *"return the commands / the URL / the complete JSON payload verbatim, not a summary"*. The researcher compresses by default; here **precision takes priority over brevity**.
 - **Follow the chain:** if the script references another script or an `.env` file, go on until you get a concrete value. **Exception:** a real secret (a cluster, registry, VPN, IAM credential) — there **stop and write a pointer** (TC5), not the value.
 - **Do not copy in the whole REPO FILE:** from a source file/script lift over only the part needed for the execution (commands, coordinates, schema, parameters) — the plan is a plan, not an archive. **This rule applies to the source files of the repo, NOT to the elaborated artifacts coming from the spec** (OpenAPI, payload, error matrix, test scenario): those have to be carried over in their entirety, see `KX3`.
 - **Do not paraphrase:** carry the command and the JSON over **verbatim**. A "roughly like this" payload is worse than nothing, because it creates false confidence.

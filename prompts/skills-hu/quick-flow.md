@@ -251,7 +251,7 @@ Ebben a fázisban történik a tényleges kódolás a feladatlista alapján.
 
 ## 4. Felhasznált specialista ágensek
 
-Az egyszerűsített flow **két** specialista ágenst ismer, mindkettőt **opcionálisan** (a `reviewer` és a javító ágensek a záró validálásé) — kis feladatnál a fő ágens subagent nélkül is elvégzi a munkát, és **gyengébb/olcsóbb modellel bátran hagyd ki mindkettőt** (magának a vezénylésnek is van hibakockázata). A tábla harmadik oszlopa a **kontraktus-helyettesítés (QF18)**: az agent-promptok törzse a teljes flow-hoz készült és változatlan, ezért a hívásodban **mondd ki explicit**, mi kerül a hiányzó bemenetek helyére és hova íródik a kimenet — különben az ágens nem létező fájlokat keres.
+Az egyszerűsített flow **két** specialista ágenst ismer, mindkettőt **opcionálisan** (a `reviewer` és a javító ágensek a záró validálásé) — kis feladatnál a fő ágens subagent nélkül is elvégzi a munkát, és **gyengébb/olcsóbb modellel bátran hagyd ki mindkettőt** (magának a vezénylésnek is van hibakockázata). A tábla harmadik oszlopa a **kontraktus-helyettesítés (QF18)**: az agent-promptok törzse a teljes flow-hoz készült és változatlan, ezért a hívásodban **mondd ki explicit**, mi kerül a hiányzó bemenetek helyére és hova íródik a kimenet — különben az ágens nem létező fájlokat keres. **Ha a platform nem ismeri az ágens nevét**, a promptját ne írd meg, ne foglald össze és ne definiáld magad, átvételt se ajánlj: állj meg, és mondd: <!-- INCLUDE:lang/subagent-missing.md#hianyzo-subagent -->
 
 | Ágens (fázis) | Mikor érdemes | Mit mondj a hiányzó bemenet helyett (QF18) |
 |---|---|---|

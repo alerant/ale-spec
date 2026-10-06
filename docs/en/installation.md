@@ -22,7 +22,7 @@ Setting up the AleSpec framework in the target project is extremely simple and a
 3. The script greets you interactively and asks for the root folder of your target project.
    * *Tip:* while typing the path you can auto-complete folder names with the **Tab** key, and **pressing Tab twice** lists the contents of the current directory.
    * **On reinstall the most recent target folder is offered automatically** — on Linux/macOS it appears pre-filled (Enter = accept, editable with the arrow keys), on Windows the script prints it and accepts it on an empty Enter. For this the installer uses the **`history`** file in the repo root (`LAST_PROJECT_PATH`, `LAST_PLATFORM`, `LAST_INSTALL`). The file is machine-specific, so `.gitignore` excludes it; if the folder stored in it has disappeared in the meantime, the script says so and asks for a new one.
-4. Select the AI agent platform you use (1–6).
+4. Select the AI agent platform you use (1–7). Antigravity has two rows: `1) Google Antigravity CLI (agy 1.2.11 vagy újabb)` and `2) Google Antigravity CLI — régi, agy 1.2.11 előtti (deprecated)` (the installer speaks Hungarian: "or newer" / "legacy, before agy 1.2.11"). If `agy` is on the `PATH`, the installer prints its version and marks the matching row "(ajánlott)" (recommended). When the legacy row is chosen, it warns (a newer CLI does not load `agent.json`, the subagents cannot be invoked) and asks for confirmation (`[i/N]`); on no it returns to the menu.
 5. Select the **two languages** — see the *Language settings* section below. Both have a default, acceptable with Enter:
    * **Language of the prompts** (what the agent *reads*): `1) English [default]` / `2) Magyar`
    * **Language of the project** (what the agent *writes*): `1) Magyar [default]` / `2) English`
@@ -35,7 +35,7 @@ Setting up the AleSpec framework in the target project is extremely simple and a
 
 | Flag (`install.sh`) | PowerShell | Value | Default |
 |---|---|---|---|
-| `--platform` | `-Platform` | `claude` \| `codex` \| `antigravity` \| `cursor` \| `copilot` | — (asks) |
+| `--platform` | `-Platform` | `claude` \| `codex` \| `antigravity` \| `antigravity-legacy` (deprecated, only with `--force`) \| `cursor` \| `copilot` | — (asks) |
 | `--prompt-lang` | `-PromptLang` | `hu` \| `en` | `en` |
 | `--project-lang` | `-ProjectLang` | `hu` \| `en` | `hu` |
 | `--path` | `-Path` | the directory of the target project | — (asks) |
@@ -56,7 +56,7 @@ If flags are given partially, it uses the ones provided and asks for the rest in
              --sdd-mode centralized --ci-agent claude-code
 ```
 
-`.ci/` is **owned by the framework** (a reinstall overwrites it), and the CI agent is **decided at build time**, like the two languages — there is no `CI agent` field in `conventions.md`. `antigravity` cannot be chosen: its CLI (1.107.0) has no headless mode, and the installer rejects it with a speaking error.
+`.ci/` is **owned by the framework** (a reinstall overwrites it), and the CI agent is **decided at build time**, like the two languages — there is no `CI agent` field in `conventions.md`. `antigravity` cannot be chosen: it is not wired in as a CI agent (the CI entry points do not handle the headless mode of `agy -p` yet), and the installer rejects it with a speaking error.
 
 **The details of how it works — the chain, the `.ci/` entry points, the provider setup, the secrets and troubleshooting:** [CICD in ale-spec](centralized-ci.md).
 
@@ -68,8 +68,8 @@ The installer creates a **`secrets/`** folder with a `README.md` at the root of 
 The framework can set up the environment for five popular developer platforms:
 1. **Google Antigravity CLI:**
    * Creates the `.agents/` configuration folder in the project root.
-   * Links the agents into the `.agents/agents/<name>/agent.json` folder structure, and the skills into the `.agents/skills/as-<name>/SKILL.md` directory.
-   * ⚠️ **Interactive use only.** Measured on 2026-09-22 with CLI 1.107.0: there is **no headless mode** (`antigravity chat "<prompt>"` opens a GUI chat session), so Antigravity **cannot run the cycle on a CI runner**. This matters only for **centralized SDD**, where the CI drives `as-review`/`as-merge`: there choose `CI agent: command` (see section 9, `## Review and merge`). For local, interactive work Antigravity is fully supported.
+   * Installs the agents into the `.agents/agents/<name>/agent.md` folder structure (YAML frontmatter + the prompt), and the skills into the `.agents/skills/as-<name>/SKILL.md` directory. For old CLIs before `agy` 1.2.11 the **deprecated** `antigravity-legacy` row writes `agent.json` — a newer CLI does not load it, so it can only be chosen with a confirmation (non-interactively `--platform antigravity-legacy --force`). Details: [Agent-specific integration](platform-integration.md).
+   * ⚠️ **Not wired in as a CI agent.** The earlier (2026-09-22) "no headless mode" measurement concerned the `antigravity chat` command of the IDE binary; the headless mode of the `agy` CLI (`agy -p`) measurably runs, but the CI entry points do not handle it yet. This matters only for **centralized SDD**: there choose the `command` branch (see section 9, `## Review and merge`). For local, interactive work Antigravity is fully supported.
 2. **Claude Code:**
    * Creates the `.claude/` configuration folder in the project root.
    * Links the agents in `.claude/agents/<name>.md` (Markdown) format, and the skills under `.claude/skills/as-<name>/SKILL.md`.

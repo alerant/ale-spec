@@ -31,6 +31,7 @@ shared:
   - "shared/validate-round.md"
   - "shared/validate-steps.md"
   - "shared/validate-loop.md"
+  - "shared/subagent-missing.md"
 ---
 # Quick-flow validálás és kódreview
 <!-- INCLUDE:lang/output-language.md#output-language -->
@@ -106,7 +107,7 @@ Ellenőrizd, hogy a ciklus implementációja teljes, helyes **és review-n átme
 3. **`tasks.md`**: minden task `[x]` státuszban van-e?
 4. **`reviewer` subagent — kódreview**: maradt-e nyitott `<status:must_fix>` tétel a ciklus diffjében?
 
-**Szereped PASS-ig determinisztikus ellenőrző, FAIL esetén orchestrátor.** Ha a validálás FAIL-t talál, **nem** adod vissza egyszerűen a vezérlést a felhasználónak, hanem **levezényelsz egy önjavító hurkot** (javító ágens → írás-hatókör és szerződés-integritás kapu → újra-validálás), amíg PASS nem lesz — **legfeljebb három javítási kísérletig, egy közös számlálón**; egy nem javítható esetben azonnal megállsz, és **hibaleírást** írsz a quick-flow-nak. A javítást nem te végzed: teszt-/statikus/Sonar-bukásra az `agents/implement-fixer.md`, review-tételre az `agents/review-fixer.md` subagent, a kör mappájában lévő munkalistából.
+**Szereped PASS-ig determinisztikus ellenőrző, FAIL esetén orchestrátor.** Ha a validálás FAIL-t talál, **nem** adod vissza egyszerűen a vezérlést a felhasználónak, hanem **levezényelsz egy önjavító hurkot** (javító ágens → írás-hatókör és szerződés-integritás kapu → újra-validálás), amíg PASS nem lesz — **legfeljebb három javítási kísérletig, egy közös számlálón**; egy nem javítható esetben azonnal megállsz, és **hibaleírást** írsz a quick-flow-nak. A javítást nem te végzed: teszt-/statikus/Sonar-bukásra az `implement-fixer`, review-tételre a `review-fixer` subagent, a kör mappájában lévő munkalistából.
 
 > **Miért kötelező itt is:** a quick-flow három fázisa a teszteket lépésenként futtatja, de review, statikus ellenőrzés és gépi bizonyíték nélkül. Ez a skill adja hozzá ugyanazt a minőségi kaput, amit a teljes flow a `07`-ben — a quick-flow mérete ettől nem nő, mert a validálás külön skillben él, és csak a futtatásakor töltődik be.
 
@@ -143,6 +144,8 @@ Az alábbi szakaszok egy része (a kör kezelése, a validálási lépések, az 
 - Ne olvasd be az egész forráskódot — csak azt, ami egy konkrét ellenőrzéshez szükséges.
 
 ---
+
+<!-- INCLUDE:shared/subagent-missing.md -->
 
 ## A tesztek ebben a skillben — a projekt-szintű tábla, a felsorolt kategóriákra
 

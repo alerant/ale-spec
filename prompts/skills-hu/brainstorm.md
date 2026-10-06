@@ -9,6 +9,7 @@ subagents:
   - "agents/researcher.md"
 shared:
   - "shared/path-format.md"
+  - "shared/subagent-missing.md"
 ---
 # Brainstorm — feltáró ötletelés és közös tervezés
 <!-- INCLUDE:lang/output-language.md#output-language -->
@@ -124,6 +125,8 @@ A brainstorm értéke azon áll vagy bukik, hogy a javaslatok **ehhez a rendszer
 ### 2.d Feltárás olcsó subagentekkel (BS7)
 
 **Ahol csak lehet, a felkutatást a `researcher` subagenttel végezd**, ne magad. Az ágens olcsó/gyors modellen fut, read-only (`Read`/`Grep`/`Glob`), és a szerződése szerint **soha nem nyers fájltartalmat**, hanem `path` + hely + egysoros összefoglaló listát ad vissza — pontosan ezért védi a beszélgetés kontextusát. A **Mód B (ad-hoc kérdés)** ága készült erre.
+
+<!-- INCLUDE:shared/subagent-missing.md -->
 
 - **Indíts többet párhuzamosan**, egy körben, egymástól független kérdésekkel. Például egy „központi cert kezelés" témára: (1) *hol van ma TLS/tanúsítvány-kezelés a kódban és a konfigban?*, (2) *mi a titok- és konfig-kezelés jelenlegi mintája?*, (3) *mit mond a roadmap és a `design-drift.md` erről a területről?*
 - **Egy ágens = egy jól körülhatárolt kérdés.** Ne adj neki tervezési döntést („javasolj architektúrát") — az a te dolgod a felhasználóval; az ágens leletet hoz, nem ítéletet.

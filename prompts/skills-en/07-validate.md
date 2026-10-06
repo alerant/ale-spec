@@ -41,6 +41,7 @@ shared:
   - "shared/validate-round.md"
   - "shared/validate-steps.md"
   - "shared/validate-loop.md"
+  - "shared/subagent-missing.md"
 ---
 # 07 — Validation and code review
 <!-- INCLUDE:lang/output-language.md#output-language -->
@@ -123,7 +124,7 @@ Check that the implementation of the cycle is complete, correct **and has passed
 4. **The `reviewer` subagent — the code review (RV1)**: did any open `<status:must_fix>` item remain in the diff of the cycle?
 5. **The `test-reviewer` subagent — the test review**: at the end of the green full round, do the tests meet `test-conventions.md`, the spec and the plan?
 
-**Your role is a deterministic checker until a PASS, and an orchestrator in case of a FAIL.** If the validation finds a FAIL — be it a test/static check/Sonar/DoD, or a review or test-review item —, you do **not** simply hand control back to the user ("run 06 again"), but **conduct a self-healing loop** (a fixer agent → the write-scope and the contract integrity gate → a re-validation), until there is a PASS — **for at most three fix attempts, on one shared counter**; in a non-fixable case you stop at once, and write a **failure description** for the receiving phase. The fixing is not done by you: for a test/static/Sonar/DoD failure the `agents/implement-fixer.md`, for a review or test-review item the `agents/review-fixer.md` subagent (both = the Fix mode of 06), from the worklist in the round folder. See "The self-healing loop (the orchestrator loop)".
+**Your role is a deterministic checker until a PASS, and an orchestrator in case of a FAIL.** If the validation finds a FAIL — be it a test/static check/Sonar/DoD, or a review or test-review item —, you do **not** simply hand control back to the user ("run 06 again"), but **conduct a self-healing loop** (a fixer agent → the write-scope and the contract integrity gate → a re-validation), until there is a PASS — **for at most three fix attempts, on one shared counter**; in a non-fixable case you stop at once, and write a **failure description** for the receiving phase. The fixing is not done by you: for a test/static/Sonar/DoD failure the `implement-fixer`, for a review or test-review item the `review-fixer` subagent (both = the Fix mode of 06), from the worklist in the round folder. See "The self-healing loop (the orchestrator loop)".
 
 > **Why one phase (RV1)?** A review fix **may break a test**, therefore after the fix everything has to be tested again anyway — this used to be the own "re-validate" branch of `09`, repeating the whole machinery of 07. In one loop, the review is simply **step 2 of the full round** (half of the static layer, next to Sonar): it only runs if the fast tests are green, and its findings go into the same log, with the same stopping limits. This way `09` is only the merge.
 
@@ -166,6 +167,8 @@ Part of the sections below (the round handling, the validation steps, the self-h
 - Do not read the whole source code — only what is needed for a concrete check.
 
 ---
+
+<!-- INCLUDE:shared/subagent-missing.md -->
 
 ## Handover between phases (`*-input-from-prev.md`) — IP1
 
@@ -271,7 +274,7 @@ python3 <platform-scripts-mappa>/report-gate-check.py \
 
 > **When it runs:** **only in a full round, and only if every other step of the round is green** (the fast tests, the static layer, the heavy tests, the DoD, the tasks and the report gate). In a quick round it does not run, because the tests may still change there; in a failed full round neither, because the fix brings a new confirmation round anyway. So after every fix that touched a test, it runs again at the end of the next green full round.
 
-1. **Start the `test-reviewer` subagent** (`agents/test-reviewer.md`), handing over to it: the test part of the diff of the cycle (with the same filtering as for the review, but only for the test files), `specs/test-conventions.md`, `spec.md`, `plan.md`, the `results.json` of the round, and **the path of the output:** `specs/cycle-NN-<cycle-name>/test-report/<val-folder>/round-NN/test-review.md`. If there was a test change in the loop (a `REVIEW` verdict of the contract integrity gate), hand over from the lines of the "<sec:round_fix>" of the round also what and why the fix changed.
+1. **Start the `test-reviewer` subagent**, handing over to it: the test part of the diff of the cycle (with the same filtering as for the review, but only for the test files), `specs/test-conventions.md`, `spec.md`, `plan.md`, the `results.json` of the round, and **the path of the output:** `specs/cycle-NN-<cycle-name>/test-report/<val-folder>/round-NN/test-review.md`. If there was a test change in the loop (a `REVIEW` verdict of the contract integrity gate), hand over from the lines of the "<sec:round_fix>" of the round also what and why the fix changed.
 2. **The boundary with the existing checks:** the two test points of the `reviewer` (do the tests cover the new logic, is there no empty test body) and `test-substance-check.py` stay where they are — the `test-reviewer` looks at what is nowhere else: comparing the tests with `test-conventions.md`, the spec and the plan.
 3. **Evaluate the report:** the `<field:f_review_state>` of the header is `<status:review_running>` → unfinished, the round cannot be closed with it (as with the review). The items of the `## <status:must_fix>` section (`TMF-NN`) **turn the round into a FAIL**: they go into the table of the round (`round-log.py close --finding`), into the counter as `--failed-item`, and on the worklist the `review-fixer` fixes them — this is one fix attempt on the shared counter. A `<status:suggested>` / `<status:nice_to_have>` item (`TSG-NN` / `TNH-NN`) does not block, you decide about its fate the same way as for the items of the review.
 4. **If the subagent cannot be run:** the same rule as for the `reviewer` (a platform limit → the stop; a one-off error → one retry). A fallback in the main agent only at the request of the user, marked in the header of the report.

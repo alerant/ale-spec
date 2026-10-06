@@ -704,7 +704,7 @@ Bárhol megáll a kör — merge-ütközés a behozáskor, kimerült vagy nem ja
 
 ## 8. Korlátok és mért tények
 
-**Az Antigravity nem lehet CI-ágens.** A CLI-nek (1.107.0) nincs headless módja. A telepítő ezért **vissza is utasítja** az `--ci-agent antigravity` értéket, beszédes hibával. A lokális, interaktív használatot ez nem érinti. A mért részletek: [Ágens-specifikus integráció](platform-integration.md).
+**Az Antigravity CI-ágensként nincs bekötve.** A korábbi „nincs headless mód” mérés az IDE-bináris `antigravity chat` parancsára szólt; az `agy` CLI headless módja (`agy -p`) mérve fut, de a CI-belépők még nem kezelik, és a hitelesítése CI-futtatón nem mért. A telepítő ezért **vissza is utasítja** az `--ci-agent antigravity` értéket, beszédes hibával. A lokális, interaktív használatot ez nem érinti. A mért részletek: [Ágens-specifikus integráció](platform-integration.md).
 
 **A Azure DevOps `under development`.** Ami **kész lesz**: a pipeline-minta, a státusz-kiírás és a beolvaszthatóság-kérdés terve, a gépi identitás receptje. Ami **nem**: a `09a` PR-nyitása és a `09b` beolvasztása — vagyis a lánc az Azure-ágon **a `09a`-nál elakad**. Ezért nem azt írjuk, hogy „CI/CD ready: GitHub és Azure DevOps", pont: az olvasó ebből azt értené, hogy az Azure-os projektje végigfut, és a legrosszabb helyen állna meg — azután, hogy a `00`–`08` fázisokat már végigcsinálta.
 
