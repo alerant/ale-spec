@@ -45,7 +45,7 @@ A parancsok forrása a `plan.md` `## Tesztelési stratégia` szekciójában lév
   · **Csak parancs:** az `Előfeltétel`, a `Parancs` és a `Takarítás` cellában
     csak shell-parancs állhat; a parancsban álló pipe `\\|` alakban íródik (a
     markdown-tábla különben cellahatárnak venné). A `--lint` ezt minden soron
-    ellenőrzi (a közös `doc_parsers.py` szabályai: `G1`–`G6`, `S1`).
+    ellenőrzi (a közös `doc_parsers.py` szabályai: `G1`–`G7`, `S1`).
   · **Változók:** a cellák `${VAR}` hivatkozásait a szkript a környezetből és a
     `secrets/` mappából (`secrets_env.py`) oldja fel; ami egyikben sincs, az a
     futtatás ELŐTT állít meg (exit 4), név szerint.
@@ -868,7 +868,7 @@ def main():
                              "`Takarítás` parancsait is), futtatás nélkül")
     parser.add_argument("--lint", action="store_true",
                         help="a tábla MINDEN sorának statikus ellenőrzése futtatás nélkül, a "
-                             "`--phase`/`--type` szűrés előtt: cella-szintaxis (G1–G6, S1), "
+                             "`--phase`/`--type` szűrés előtt: cella-szintaxis (G1–G7, S1), "
                              "környezet-eltérés (EV5), env-kötés (EV7), helyőrző-ütközés "
                              "(TR5/c), `Fázis`-érték (PH1), és a cellák `${VAR}` hivatkozásai. "
                              "exit 0 = tiszta, 1 = kötelező javítás")

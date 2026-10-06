@@ -19,6 +19,7 @@ scripts:
   - "scripts/secrets-check.py — before the closing commit: no tracked secret file under secrets/"
   - "scripts/cycle-status.py — the generated cycle-status.md (--write) in the closing commit"
   - "scripts/drift-check.py — the gate of a pending drift and the check of the incorporation"
+  - "scripts/static-checks.py — the quick static checks at the end of the phase (--phase implement)"
 shared:
   - "shared/parallel-cycles.md"
   - "shared/reopen-on-input.md"
@@ -342,6 +343,20 @@ python3 <platform-scripts-mappa>/run-tests.py \
 > **This is not a new stopping point (IM1).** The run is part of closing the phase, in the same turn — unlike the `[CHECK]`s it does **not** run per task.
 
 > 🔴 **The `--round-dir` may NEVER point under the `test-runs/` tree.** That is the place of the out-of-cycle, convenience run of `/as-run-tests`, and the result produced there is **not cycle evidence**: `dod-check.py` and `report-gate-check.py` reject a path under `test-runs/` with `exit 2`. The evidence of the phase goes into the `test-report/<phase>/` folder of the cycle — where `07` looks for it.
+
+## Quick static checks — at the end of the phase, after the PH1 tests
+
+The `implement` rows of the `## <sec:cv_static_checks>` table of `conventions.md` (quick checks without a server: lint, type check, a quick secret scanner) run **once**, after the PH1 tests — Sonar and the heavy scanners do not (those belong to the validation):
+
+```bash
+python3 <platform-scripts-mappa>/static-checks.py --phase implement \
+  --round-dir specs/cycle-NN-<cycle-name>/test-report/implement
+```
+
+- **`exit 0`** → green (or the table has no `implement` row) — go on;
+- **`exit 1`** → the printed `static: <name>` item is an error of **your own code**: fix it, the same way as a PH1 test failure (the 3-attempt rule, the log goes into the `test-report/implement/` folder), and run it again;
+- **`exit 2`** → the table is wrong (an unknown `Phase` value, a `sonar` row with `implement`) — a gap of the project configuration: report it in one line in the closing message of the phase, you do not touch `conventions.md`;
+- **`exit 4`** → a check did not even start (an environment error): report it, and the phase can close — the validation runs it again.
 
 ## Test-substance gate (TB1) — before closing the phase
 

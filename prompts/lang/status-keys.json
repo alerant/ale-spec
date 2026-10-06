@@ -252,7 +252,10 @@
       "f_drift_affected": "Érintett dokumentumok",
       "f_drift_dod_weakening": "DoD-gyengítés",
       "f_drift_approved_by": "Jóváhagyta",
-      "f_drift_ids": "érintett azonosítók"
+      "f_drift_ids": "érintett azonosítók",
+      "f_sonar_in_ci": "Sonar in CI",
+      "f_sonar_scanner_settings": "Scanner-beállítások helye",
+      "f_sonar_special": "Speciális beállítások"
     },
     "status": {
       "draft": "Piszkozat",
@@ -715,7 +718,10 @@
       "f_drift_affected": "Affected documents",
       "f_drift_dod_weakening": "DoD weakening",
       "f_drift_approved_by": "Approved by",
-      "f_drift_ids": "affected identifiers"
+      "f_drift_ids": "affected identifiers",
+      "f_sonar_in_ci": "Sonar in CI",
+      "f_sonar_scanner_settings": "Scanner settings location",
+      "f_sonar_special": "Special settings"
     },
     "status": {
       "draft": "Draft",

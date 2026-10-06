@@ -19,6 +19,7 @@ scripts:
   - "scripts/secrets-check.py — a záró commit előtt: nincs követett titokfájl a secrets/ alatt"
   - "scripts/cycle-status.py — a generált cycle-status.md (--write) a záró commitban"
   - "scripts/drift-check.py — a függő drift kapuja és a beépítés ellenőrzése"
+  - "scripts/static-checks.py — a gyors statikus ellenőrzések a fázis végén (--phase implement)"
 shared:
   - "shared/parallel-cycles.md"
   - "shared/reopen-on-input.md"
@@ -342,6 +343,20 @@ python3 <platform-scripts-mappa>/run-tests.py \
 > **Ez nem új megállási pont (IM1).** A futtatás a fázis lezárásának része, ugyanabban a körben — a `[CHECK]`-ekkel ellentétben taskonként **nem** fut.
 
 > 🔴 **A `--round-dir` SOHA nem mutathat a `test-runs/` fa alá.** Az a `/as-run-tests` cikluson kívüli, kényelmi futtatásának helye, és az ott keletkező eredmény **nem ciklus-bizonyíték**: a `dod-check.py` és a `report-gate-check.py` a `test-runs/` alatti útvonalat `exit 2`-vel visszautasítja. A fázis bizonyítéka a ciklus `test-report/<fázis>/` mappájába megy — oda, ahol a `07` keresi.
+
+## Gyors statikus ellenőrzések — a fázis végén, a PH1 tesztek után
+
+A `conventions.md` `## <sec:cv_static_checks>` táblájának `implement` fázisú sorai (gyors, szerver nélküli ellenőrzések: lint, típus-ellenőrzés, gyors titok-szkenner) **egyszer**, a PH1 tesztek után futnak — a Sonar és a nehéz szkennerek nem (azok a validálásé):
+
+```bash
+python3 <platform-scripts-mappa>/static-checks.py --phase implement \
+  --round-dir specs/cycle-NN-<cycle-name>/test-report/implement
+```
+
+- **`exit 0`** → zöld (vagy a táblában nincs `implement` fázisú sor) — tovább;
+- **`exit 1`** → a kiírt `static: <név>` tétel a **saját kódod** hibája: javítsd, ugyanúgy, mint egy PH1 tesztbukást (3-próba szabály, a napló a `test-report/implement/` mappába kerül), és futtasd újra;
+- **`exit 2`** → a tábla hibás (ismeretlen `Fázis` érték, `implement` fázisú `sonar` sor) — ez a projekt-konfiguráció hiánya: jelezd egy sorban a fázis záró üzenetében, a `conventions.md`-hez nem nyúlsz;
+- **`exit 4`** → egy ellenőrzés el sem indult (környezeti hiba): jelezd, és a fázis lezárható — a validálás újra futtatja.
 
 ## Teszt-tartalom kapu (TB1) — a fázis lezárása előtt
 

@@ -51,7 +51,7 @@
 - [x] `P9` — `FD7` / `csere:`, `MK2` teljes lista, bizonyíték nélküli állítás (`D7`, `D8`)
 - [x] `P10` — az `05` újrafutása lezárt futás után, záró ellenőrzés a korlátnál, az `analyzer` diffre szűkített hatóköre (`D9`, `D10`)
 - [x] `P11` — Cursor: az `analyzer` mért, rögzített modellje, a telepítő ellenőrzése (`D12`)
-- [ ] `P13` — Sonar és biztonsági ellenőrzések: az `00` interjúja, a sablon, automatikus helyi indítás, SARIF-ítélet, `Sonar in CI`, a `03b` szabálya, a `Fázis` oszlop és a `06` statikus lépése (`D19`–`D24`)
+- [x] `P13` — Sonar és biztonsági ellenőrzések: az `00` interjúja, a sablon, automatikus helyi indítás, SARIF-ítélet, `Sonar in CI`, a `03b` szabálya, a `Fázis` oszlop és a `06` statikus lépése (`D19`–`D24`)
 - [ ] `P14` — fázis-záró commit kérdés nélkül: közös mondat minden commitoló skillben, a fázis eleji ellenőrzés szűkítése, a platform utasításfájlja (`D25`–`D27`)
 - [ ] `P15` — deploy-életciklus: `Deploy állapota` (`under construction`), a telepítőt építő ciklus, állandó dev-teszt készlet a projekt-táblában (`D28`–`D31`)
 - [ ] `P16` — dokumentáció HU+EN, meta-prompt: állapot-bekezdés, script-tábla, új elvek

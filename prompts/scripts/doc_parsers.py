@@ -29,6 +29,9 @@ A lint szabályai:
     G6  a sor cellaszáma eltér a fejlécétől (elcsúszott oszlopok)
     S1  a cella nem érvényes shell-parancs (`sh -n`; Windowson a `shlex`
         hibája helyettesíti)
+    G7  Sonar-parancs a gépi tesztfuttatási táblában (`sonar`, `sonar-scanner`,
+        `sonar:sonar`, `-Dsonar.…`) — a Sonar a statikus ellenőrzések útján fut
+        (`static-checks.py` + `sonar-gate.py`), a tesztfuttatásba nem kerül
   heurisztika (javaslat):
     G3  idézőjelen kívüli ékezetes szó (útvonalnak látszó token nem számít)
     G4  stopszó (`zöld`, `kész`, `pl.`, `green`, `ready` …)
@@ -494,6 +497,8 @@ ACCENT_RE = re.compile(r"[áéíóöőúüűÁÉÍÓÖŐÚÜŰ]")
 PATH_LIKE_RE = re.compile(r"/|\.[A-Za-z0-9]{1,5}$")
 PROSE_FIRST_RE = re.compile(r"[a-záéíóöőúüű]+\.")
 CELL_LABELS = {"elofeltetel": "Előfeltétel", "parancs": "Parancs", "takaritas": "Takarítás"}
+SONAR_ADVICE = ("a Sonar-elemzés a `conventions.md` statikus és biztonsági ellenőrzéseinek "
+                "`sonar` sorába való (`validate` fázis); a sorból a Sonar-parancs kikerül")
 ADVICE = ("a cellában csak parancs állhat (több parancs `;` / `&&` mentén); a magyarázat "
           "a táblán kívülre való, a terv E2E-infrastruktúra szakaszába")
 
@@ -541,6 +546,15 @@ def _sh_syntax(cell):
     return lines[-1][:120]
 
 
+SONAR_TOKENS = {"sonar", "sonar-scanner", "sonar:sonar", "sonarqube"}
+
+
+def _is_sonar_token(tok):
+    t = tok.strip("\"'").lower()
+    return (t in SONAR_TOKENS or t.endswith("/sonar-scanner") or t.startswith("-dsonar.")
+            or t.endswith("sonar-scanner-cli"))
+
+
 def lint_cell(value):
     """Egy parancs-cella megállapításai: [(szabály, súlyosság, üzenet)]."""
     out = []
@@ -562,6 +576,11 @@ def lint_cell(value):
         if not syntax:
             out.append(("S1", MUST, f"nem érvényes shell-parancs (shlex: {exc})"))
         return out
+    sonar = sorted({tok for cmd in commands for tok, _q in cmd if _is_sonar_token(tok)})
+    if sonar:
+        out.append(("G7", MUST, "Sonar-parancs a tesztfuttatási táblában (`" + "`, `".join(sonar)
+                    + "`) — a Sonar a statikus ellenőrzések útján fut, a riportot a "
+                      "`sonar-gate.py` adja"))
     for cmd in commands:
         for tok, quoted in cmd:
             if quoted:
@@ -599,7 +618,7 @@ def lint_run_table(text, section=None):
                 findings.append({
                     "sor": row["_sor"], "kategoria": row["kategoria"],
                     "oszlop": CELL_LABELS[key], "szabaly": code, "sulyossag": severity,
-                    "uzenet": message, "javaslat": ADVICE})
+                    "uzenet": message, "javaslat": SONAR_ADVICE if code == "G7" else ADVICE})
     return rows, findings
 
 

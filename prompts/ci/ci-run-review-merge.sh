@@ -678,21 +678,31 @@ ce_pre() {
       case "$sonar_mode" in
         none) log '  · Sonar mode: none — a Sonar-réteg kimarad' ;;
         local)
+          # Helyi Sonar, központi szerver nélkül. A fejlesztő gépén (--local) a
+          # `static-checks.py` a szervert magától elindítja — itt csak a drága ágens-
+          # futás ELŐTT derül ki, ha ez nem lehetséges. A CI-ben a `Sonar in CI` mező
+          # dönt (`container` · `none`); a hiánya emberi döntés (a CI nem találgat).
+          local smsg ci_mode
           if [ "$LOCAL" -eq 1 ]; then
-            # Helyi, auth nélküli Sonar: token nem kell, de az elérés igen — a drága
-            # ágens-futás ELŐTT derüljön ki, ha a szerver nem megy vagy tokent kér.
-            local smsg
-            if smsg="$("$PYTHON_BIN" "${SCRIPT_DIR}/sonar_common.py" reachable "$CONVENTIONS" 2>&1)"; then
-              log "  ✓ Sonar (local): ${smsg}"
-            else
-              warn "  ✗ Sonar (local): ${smsg#HIBA: }"
-              warn '    Teendő: indítsd a helyi Sonart a conventions.md Sonar-szekciója szerint (auth nélkül),'
-              warn '    vagy add meg a SONAR_TOKEN-t (secrets/ mappa vagy env var).'
-              bad=1
-            fi
-          else
-            require_env SONAR_TOKEN 'CI-ben a Sonar-lekérdezéshez token kell (Sonar mode: local csak --local alatt token nélküli)' || bad=1
-          fi ;;
+            ci_mode=container
+          elif ! ci_mode="$("$PYTHON_BIN" "${SCRIPT_DIR}/sonar_common.py" ci-mode "$CONVENTIONS" 2>&1)"; then
+            warn "  ✗ ${ci_mode#HIBA: }"
+            warn '    Teendő: a conventions.md Sonar-szekciójába a `Sonar in CI: container` vagy'
+            warn '    `Sonar in CI: none` mező (az 00 kérdése szerint).'
+            bad=1; ci_mode=""
+          fi
+          case "$ci_mode" in
+            none) log '  · Sonar in CI: none — a PR körében a Sonar kimarad' ;;
+            container)
+              if smsg="$("$PYTHON_BIN" "${SCRIPT_DIR}/sonar_common.py" ensure-local "$CONVENTIONS" 2>&1)"; then
+                log "  ✓ Sonar (local): ${smsg##*$'\n'}"
+              else
+                warn "  ✗ Sonar (local): ${smsg##*$'\n'}"
+                warn '    Teendő: a futtatón podman vagy docker-in-docker és hálózat kell a Sonar-konténerhez,'
+                warn '    vagy a `Sonar in CI: none`.'
+                bad=1
+              fi ;;
+          esac ;;
         central) require_env SONAR_TOKEN 'Sonar mode: central — a sonar-gate.py a Quality Gate-et az API-ból kérdezi' || bad=1 ;;
       esac
     fi

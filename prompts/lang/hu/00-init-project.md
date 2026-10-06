@@ -316,12 +316,12 @@ _A titkok helye a projekt gyökerének `secrets/` mappája (`NÉV=érték` sorok
 
 ## Sonar minőségellenőrzés
 
-_(Hagyd ki ezt a szekciót, ha a projekt nem használ SonarQube-ot.)_
+_(A szekció nem hagyható ki: az `00` Sonar-interjúja tölti ki, és a lezáró kapuja (`sonar_common.py check`) nézi. Ha nincs központi szerver, a `local` mód az alap — a helyi konténert a `static-checks.py` magától indítja. Sonar nélkül a projekt csak a felhasználó kifejezett utasítására fut: `none — <ki és mikor mondta ki>`.)_
 
-- **Sonar mode:** `local` _(a három érték egyike, kötelező — nincs alapérték: `local` = a fejlesztő gépén, podmanban futó szerver · `central` = központi szerver, a `SONAR_TOKEN` kötelező, és a projekt-kulcs ciklusonként külön · `none` = a Sonar-réteg kimarad, és ez látszik a riportban)_
-- **Sonar szerver indítása (Podman):** _(`Sonar mode: local`; a szerver token nélkül vagy automatikusan előállított tokennel is használható)_
+- **Sonar mode:** `local` _(a három érték egyike, kötelező: `central` = központi szerver — az URL, a token env-változója és a projekt-kulcs képzése az interjúból; a projekt-kulcs ciklusonként külön · `local` = **ha nincs központi szerver, ez az alap**: a fejlesztő gépén, podmanban futó szerver, token nélkül (az (A) út) · `none — <a felhasználó utasítása, dátum>` = a Sonar-réteg kimarad — csak a felhasználó kifejezett utasítására, a mező rögzíti, ki és mikor mondta ki, és ez látszik a riportban)_
+- **Sonar szerver indítása (Podman):** _(`Sonar mode: local`; a `static-checks.py` a `sonar` sor előtt megnézi a szervert, és ha nem fut, **kérdés nélkül elindítja** az (A) sor parancsával — a meglévő, leállt konténert `start`-tal —, megvárja az `UP`-ot, és a friss szerveren beállítja a token nélküli hozzáférést; a konténer-futtató hiánya vagy a sikertelen indítás környezeti hiba)_
   - **(A) token nélkül:** `podman run -d --name sonarqube -p 9000:9000 -e SONAR_FORCEAUTHENTICATION=false docker.io/library/sonarqube:community` — ha a szerver `UP` (`curl -s http://localhost:9000/api/system/status`), a friss szerveren a `Anyone` csoportnak add meg a `scan` és a `provisioning` jogot (az alapértelmezett `admin:admin` fiókkal): `curl -s -u admin:admin -X POST http://localhost:9000/api/permissions/add_group -d groupName=Anyone -d permission=scan` és ugyanez `permission=provisioning` mellett. Utána a scanner és a `sonar-gate.py` token nélkül fut.
-  - **(B) automatikus tokennel:** `podman run -d --name sonarqube -p 9000:9000 docker.io/library/sonarqube:community` — ha a szerver `UP`: `curl -s -u admin:admin -X POST http://localhost:9000/api/user_tokens/generate -d name=ale-spec` (a válasz `token` mezője), és ezt írd a `secrets/` mappa egy fájljába `SONAR_TOKEN=<token>` sorként (a README leírja). A scanner és a kapu ezt használja.
+  - **(B) automatikus tokennel — csak, ha a felhasználó a helyi szervert kifejezetten tokennel kéri:** `podman run -d --name sonarqube -p 9000:9000 docker.io/library/sonarqube:community` — ha a szerver `UP`: `curl -s -u admin:admin -X POST http://localhost:9000/api/user_tokens/generate -d name=ale-spec` (a válasz `token` mezője), és ezt írd a `secrets/` mappa egy fájljába `SONAR_TOKEN=<token>` sorként (a README leírja). A scanner és a kapu ezt használja.
   - _(Az első elemzésnél az „új kód” kapu üres, tehát zöld; az értékelés a másodiktól indul.)_
 - **Scanner futtatás:** a parancs a `## Statikus és biztonsági ellenőrzések` lista `sonar` sorába kerül, szó szerint — például:
   - TypeScript/JavaScript: `podman run --rm --network=host -v ".:/usr/src" docker.io/sonarsource/sonar-scanner-cli -Dsonar.projectKey=<project-key> -Dsonar.host.url=http://localhost:9000` _(token nélküli helyi szervernél; tokennel: `-Dsonar.token=$SONAR_TOKEN`; SELinuxos gépen a kötet `":/usr/src:z"` legyen)_
@@ -330,19 +330,23 @@ _(Hagyd ki ezt a szekciót, ha a projekt nem használ SonarQube-ot.)_
   - _(további nyelvek: scanner parancsot a projekt struktúrájához igazítva tölts ki)_
 - **Projekt kulcs (`sonar.projectKey`):** _töltsd ki a projekt azonosítójával_
 - **Sonar host URL:** `http://localhost:9000` _(a `sonar-gate.py` innen kérdezi le a Quality Gate-et az API-n)_
+- **Sonar in CI:** `n/a` _(csak `PR submission: yes` mellett, ha nincs központi Sonar: `container` = a PR körében a CI Sonar-konténert indít (a futtatón podman vagy docker-in-docker és hálózat kell) · `none` = a PR körében a Sonar kimarad; a mező hiánya a PR körében emberi döntés)_
+- **Scanner-beállítások helye:** _(hol élnek a projekt-specifikus scanner-beállítások — `build.gradle` `sonar { }`, `sonar-project.properties`, `pom.xml`, vagy a scanner-parancs kapcsolói —, a fájl megnevezésével)_
+- **Speciális beállítások:** _(kizárások, a lefedettségi riport útvonala, Quality Gate / profil, nyelvi beállítások — mindegyik a forrásfájl megnevezésével; vagy `nincs`)_
 - **Token env-változó:** `SONAR_TOKEN` _(a tokent SOHA ne írd ide — csak a változó nevét; az értéke a `secrets/` mappába vagy a környezetbe kerül; a `sonar-gate.py` a `SONAR_HOST_URL` / `SONAR_PROJECT_KEY` / `SONAR_TOKEN` env-változókat is elfogadja)_
 - **Quality Gate elvárás:** PASSED — a `07-validate` fázisban blokkol, amíg nem teljesül. A kaput a `sonar-gate.py` értékeli az API-ból (QG státusz + bukott feltételek + BLOCKER/CRITICAL/MAJOR findingek), nem a riport LLM-es elolvasásával
-- **Sonar riport helye:** a validálási kör mappája — `specs/cycle-NN-<cycle-name>/test-report/validate/round-NN/sonar-report.md` (+ `.html`); automatikusan generálódik a validálás során, körönként külön (TR5)
+- **Sonar riport helye:** a validálási kör mappája — `specs/cycle-NN-<cycle-name>/test-report/validate/round-NN/sonar-report.md` (+ `.html`); automatikusan generálódik a validálás során, körönként külön (TR5). **A Sonar-riportot csak a `sonar-gate.py` állítja elő** (`--out`): saját Sonar-riport generátor nem kerül a riport-táblába, és a gépi tesztfuttatási táblába sem kerül Sonar-parancs
 
 ## Statikus és biztonsági ellenőrzések
 
-_A validálás statikus lépése ebből a listából futtat — a fejlesztő gépén és a PR körében is ugyanebből; a pipeline csak a környezetet adja (futtatókép, hálózat, titkok env varban), a parancsot nem. Soronként egy ellenőrzés, a parancs **szó szerint**. A `Bukás` oszlop: `kilépő kód ≠ 0`, vagy a Sonar-elemzés sorában a `sonar-gate.py` küszöbei — ez a sor csak elindítja az elemzést, az ítéletet a `sonar-gate.py` adja. A parancsban a `{round}` helyőrző a validálási kör mappája (oda írhat riportot). Ha a projektnek nincs ilyen ellenőrzése, a tábla maradjon üresen — ez kimondott válasz._
+_A validálás statikus lépése ebből a listából futtat — a fejlesztő gépén és a PR körében is ugyanebből; a pipeline csak a környezetet adja (futtatókép, hálózat, titkok env varban), a parancsot nem. Soronként egy ellenőrzés, a parancs **szó szerint**. A `Bukás` oszlop: `kilépő kód ≠ 0`, vagy a Sonar-elemzés sorában a `sonar-gate.py` küszöbei — ez a sor csak elindítja az elemzést, az ítéletet a `sonar-gate.py` adja. A parancsban a `{round}` helyőrző a validálási kör mappája (oda írhat riportot). A `Bukás` harmadik alakja a SARIF-küszöb: `sarif: <fájl> ≥ <súlyosság>` (`low` · `medium` · `high` · `critical`) — a küszöb feletti találat tételenként a kör bukott eleme, az alatti csak a riportba kerül. A `Fázis` oszlop (`implement`, `validate`, vesszős felsorolás) mondja meg, ki futtatja: az `implement` sort a `06` a fázis végén (csak gyors, szerver nélküli ellenőrzés: lint, típus-ellenőrzés, gyors titok-szkenner), a `validate` sort a validálás; a `sonar` sor és a nehéz szkennerek csak `validate`. Ha a projektnek nincs ilyen ellenőrzése, a tábla maradjon üresen — ez kimondott válasz._
 
-| Ellenőrzés | Parancs | Bukás |
-|---|---|---|
-| sonar | `<a Sonar-scanner parancsa, a fenti Sonar-szekció szerint>` | `sonar-gate.py` küszöbei |
-| lint | `<a lint parancsa>` | kilépő kód ≠ 0 |
-| függőségek | `<a függőség-szkenner parancsa, pl. npm audit --audit-level=high>` | kilépő kód ≠ 0 |
+| Ellenőrzés | Parancs | Bukás | Fázis |
+|---|---|---|---|
+| sonar | `<a Sonar-scanner parancsa, a fenti Sonar-szekció szerint>` | `sonar-gate.py` küszöbei | validate |
+| lint | `<a lint parancsa>` | kilépő kód ≠ 0 | implement, validate |
+| függőségek | `<a függőség-szkenner parancsa, pl. npm audit --audit-level=high>` | kilépő kód ≠ 0 | validate |
+| semgrep | `<pl. podman run --rm -v "$PWD:/src" docker.io/semgrep/semgrep semgrep scan --config auto --sarif -o /src/{round}/semgrep.sarif>` | `sarif: {round}/semgrep.sarif ≥ high` | validate |
 
 ## Kockázatok és ismert korlátok
 
@@ -359,6 +363,15 @@ _Projekt szintű technikai korlátok, elfogadott POC határok._
 
 <!-- ANCHOR:statikus-ellenorzes-kerdes -->
 *„Milyen statikus és biztonsági ellenőrzések fussanak minden validálásban (a fejlesztő gépén és a PR körében is ugyanezek)? Például a Sonar-elemzés, lint, típus-ellenőrzés, függőség- és titok-szkenner — mindegyikhez a **szó szerinti parancsot** kérem, és hogy mi számít bukásnak. Ha egy sincs, mondd ki: akkor a lista üresen marad."*
+
+<!-- ANCHOR:sonar-interju -->
+*„A Sonarról három kérdésem van, egyenként: (1) Van-e a projektnek **központi Sonar szervere**? Ha igen: az URL, a token env-változójának neve, és hogyan képezzük a projekt-kulcsot. Ha nincs, a fejlesztő gépén futó helyi konténer lesz (token nélkül, a validálás magától indítja). (2) Hol élnek a **scanner-beállítások** (`build.gradle` `sonar { }`, `sonar-project.properties`, `pom.xml`, vagy a scanner-parancs kapcsolói)? (3) Van-e **speciális beállítás** — kizárás, a lefedettségi riport útvonala, Quality Gate / profil, nyelvi beállítás?"*
+
+<!-- ANCHOR:biztonsagi-szkenner-kerdes -->
+*„A Sonar mellett fusson-e további biztonsági ellenőrzés? A projekt stackje alapján ezeket ajánlom (mind választható, a parancs lehetőleg konténerből, hogy ne kelljen telepíteni): <a stackhez illő lista — függőség-sebezhetőség: `npm audit` / OWASP Dependency-Check / `trivy fs` · SAST: `semgrep` · titok-szkenner: `gitleaks` · konténer-image: `trivy image`>. Amelyiket kéred, ahhoz a bukási küszöböt is megkérdezem (SARIF-nál a súlyosság: `high`, `critical` …)."*
+
+<!-- ANCHOR:sonar-ci-kerdes -->
+*„A PR körében, központi Sonar nélkül: indítson-e a CI Sonar-konténert (ehhez a futtatón podman vagy docker-in-docker és hálózat kell), vagy a PR körében maradjon ki a Sonar?"*
 
 <!-- ANCHOR:teszt-stack-kerdes -->
 *„A javasolt teszt stack: <default>. Megfelelő, vagy mást szeretnél?"*

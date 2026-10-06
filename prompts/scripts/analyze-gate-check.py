@@ -95,8 +95,8 @@ Mit ellenőriz:
   PH2 futtatható cella                 — a gépi tábla `Előfeltétel`, `Parancs`,
                                        `Takarítás` cellájában csak parancs áll,
                                        MINDEN soron (a `run-tests.py --lint`
-                                       közös szabályai: `G1`, `G2`, `G6`, `S1`
-                                       kötelező javítás; `G3`–`G5` javaslat)
+                                       közös szabályai: `G1`, `G2`, `G6`, `G7`,
+                                       `S1` kötelező javítás; `G3`–`G5` javaslat)
   TS7 spec-teszteset → `TS-NN`         — a `Spec-lefedettség` tábla minden sora
                                        megnevez egy forgatókönyvet (vagy az
                                        indoklást, ha nem tesztelhető): a spec
