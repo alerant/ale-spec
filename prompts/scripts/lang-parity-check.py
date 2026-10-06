@@ -383,6 +383,13 @@ def check_descriptions(prompts_dir, langs, ref, rep):
                          f"'{name}' agent-bejegyzésből hiányzik a description vagy a role (LG26)")
 
 
+# A 11.5 literál-ellenőrzés alól kivett kulcsok: az értékük a nyelv egy GYAKORI szava
+# (`kész`, `nincs`), amely a nyelvi blokkok szövegében a kulcstól függetlenül, más
+# jelentésben áll — a „párja hiányzik” jelzés ott téves riasztás volna. A kulcs-paritás
+# (mindkét nyelvi szeletben megvan) rájuk is érvényes.
+LITERAL_CHECK_EXEMPT = {("status", "deploy_ready"), ("status", "deploy_none")}
+
+
 def check_status_keys(prompts_dir, langs, ref, rep):
     """11.5 — a `status-keys.json` kulcs-paritása, és a 10.4 kétigazság-hiba:
     ha a kulcs értéke LITERÁLKÉNT szerepel az egyik nyelv `lang/` blokkjában,
@@ -419,7 +426,7 @@ def check_status_keys(prompts_dir, langs, ref, rep):
             for g in data[ref]:
                 for k, ref_val in data[ref][g].items():
                     other_val = data[lang].get(g, {}).get(k)
-                    if other_val is None:
+                    if other_val is None or (g, k) in LITERAL_CHECK_EXEMPT:
                         continue
                     if contains_literal(a, ref_val) and not contains_literal(b, other_val):
                         rep.fail("11.5", f"lang/{lang}/{name}",

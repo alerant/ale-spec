@@ -720,6 +720,17 @@ def pending_drifts(cycle_path):
         return []
 
 
+def deploy_line():
+    """`under construction` deploy-szakasznál a státusz-sor (a ciklusvég ilyenkor
+    telepítés és dev-teszt nélkül olvaszt be); más állapotban None."""
+    try:
+        from doc_parsers import deploy_state
+        info = deploy_state(Path("conventions.md").read_text(encoding="utf-8"))
+    except Exception:          # noqa: BLE001
+        return None
+    return st("deploy_under_construction") if info["state"] == "deploy_under_construction" else None
+
+
 def render_cycle_status(cycle_path):
     """A `cycle-status.md` tartalma stringként."""
     is_full_flow, phases, overall = analyze_cycle(cycle_path)
@@ -739,6 +750,9 @@ def render_cycle_status(cycle_path):
         lines.append(f"**{fld('f_status')}:** ⏸ {ui('cs_suspended')} (`suspended.md`)")
     if reports:
         lines.append(f"**{ui('cs_bug_reports')}:** " + " · ".join(f"`{n}` — {s}" for n, s in reports))
+    dline = deploy_line()
+    if dline:
+        lines.append(f"**{ui('cs_deploy')}:** {dline}")
     drifts = pending_drifts(cycle_path)
     if drifts:
         lines.append(f"**{ui('cs_pending_drift')}:** ⏸ " + " · ".join(drifts)
@@ -805,6 +819,9 @@ def print_cycle_phases(cycle_path):
         print(f"{BOLD}{YELLOW}⏸ {ui('cs_suspended')}{RESET}")
     if reports:
         print(f"{BOLD}{ui('cs_bug_reports')}:{RESET} " + " · ".join(f"{n} — {s}" for n, s in reports))
+    dline = deploy_line()
+    if dline:
+        print(f"{BOLD}{ui('cs_deploy')}:{RESET} {dline}")
     drifts = pending_drifts(cycle_path)
     if drifts:
         print(f"{BOLD}{YELLOW}⏸ {ui('cs_pending_drift')}:{RESET} " + " · ".join(drifts)

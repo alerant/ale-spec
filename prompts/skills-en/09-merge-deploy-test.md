@@ -172,7 +172,10 @@ _In a remote-less repository `--base main`; in place of `main` goes the `<field:
 
 ## 3. Deploy to the test environment and dev test
 
-**It runs only if `conventions.md` has a `## <sec:cv_deploy>` section and its <field:f_deploy_command> field holds a real command.** If the section is missing or the command is `—`, say in one sentence that this project has no deploy, and jump to step 4. _(If in that case the machine table of the plan has a `<status:phase_dev_test>` row, that is an error of the plan: the gate of `05` and `run-tests.py` both stop it — `exit 3`.)_
+**The state of the deploy section decides — read from one place:** `python3 <platform-scripts-mappa>/run-tests.py --deploy-state --conventions conventions.md` (`exit 2` → the section contradicts itself: STOP, with the printed error). Three branches:
+- **`ready`** → steps 3/a–3/e below run.
+- **`under construction`** → the remote deploy is still being built: say in one sentence that you skip the deploy and the dev test because the deploy is still being built, and jump to step 4; the closing message and `cycle-status.md` say `deploy: under construction`, not "no deploy". In a quick-flow cycle the same.
+- **`none`** (or no section) → say in one sentence that this project has no deploy, and jump to step 4. _(If in that case the machine table of the plan has a `<status:phase_dev_test>` row, that is an error of the plan: the gate of `05` and `run-tests.py` both stop it — `exit 3`.)_
 
 The fields of the deploy section: **<field:f_deploy_env>** (name and address) · **<field:f_deploy_command>** (verbatim; the `{version}` placeholder is replaced by the bumped version) · **<field:f_deploy_tag>** (the bumped `VERSION`) · **<field:f_deploy_health_check>** (a command against the target host) · **<field:f_deploy_rollout_timeout>** · **<field:f_deploy_rollback_command>** · optionally **<field:f_deploy_running_version>**. The section may also be grouped under sub-headings (`### <sec:cv_deploy_where>` · `<sec:cv_deploy_prereq>` · `<sec:cv_deploy_build>` · `<sec:cv_deploy_verify>` · `<sec:cv_deploy_rollback>`) and may carry further **optional** fields: **<field:f_deploy_allowed_targets>** (only these may be touched — you do not deploy to any other target) · **<field:f_deploy_access>** · **<field:f_deploy_precheck>** · **<field:f_deploy_tools>** · **<field:f_deploy_secrets>** (variable names) · **<field:f_deploy_network>** · **<field:f_deploy_registry>** · **<field:f_deploy_when_to_use>**. Use the fields **by name**; **if the new fields are missing (a flat, old section), the behaviour is the old one.** **If the <field:f_deploy_rollback_command> field is empty, the deploy does NOT start:** STOP, and ask for it to be filled in — without a rollback a failed dev test would leave the test environment on a faulty version.
 
@@ -207,7 +210,7 @@ Run the **<field:f_deploy_health_check>** command repeatedly (with a few seconds
 
 ### 3/d. Dev test
 
-**In the full flow** the `<status:phase_dev_test>` rows of the machine table of the plan run:
+**In the full flow** the `<status:phase_dev_test>` rows of the machine table of the plan **and** the permanent `<status:phase_dev_test>` set of the project-level table of `conventions.md` run, in one round (the runner appends the rows of the project table itself; for the same category the row of the cycle wins):
 
 ```bash
 python3 <platform-scripts-folder>/run-tests.py \
@@ -229,7 +232,7 @@ _If the field is missing, the dev test does not know what to run: **STOP**, and 
 
 - **`exit 0`** → the dev test is green, `results.json` and the report artifacts are in the `test-report/dev-test/` folder.
 - **`exit 1`** → a failure → the *Failure of the dev test* section.
-- **a `NOTE (PH1)` line "nothing to run"** → not a single row of the table of the plan carries the `<status:phase_dev_test>` value, although the project has a deploy. **This is not "nothing to do" but a hole in the plan:** STOP, and ask the user which categories measure the deployed system — the answer goes into the `<field:f_phase>` column of the machine table of `plan.md` (fixing `plan.md` is then part of the cycle, GC1).
+- **a `NOTE (PH1)` line "nothing to run"** → neither the table of the plan nor the permanent set of the project table has a `<status:phase_dev_test>` row, although the project has a deploy (if only the cycle's own row is missing, the permanent set runs, and that is fine). **This is not "nothing to do" but a hole in the plan:** STOP, and ask the user which categories measure the deployed system — the answer goes into the `<field:f_phase>` column of the machine table of `plan.md` (fixing `plan.md` is then part of the cycle, GC1).
 - **`exit 2/3/4`** → the same meaning as in `07` (missing machine table / a cell or placeholder error, including a `<status:phase_dev_test>` without a deploy section / an environment error): the plan is missing something, it is not a code bug — the right phase is `03b` (in a quick-flow cycle `spec-plan.md`).
 
 ### 3/e. Report gate and closing

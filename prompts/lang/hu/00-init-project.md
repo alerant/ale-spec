@@ -158,7 +158,9 @@ _Példák (GNU `sed`):_
 
 ## Deploy a teszt-környezetre
 
-_**Csak a PR nélküli ciklusvég (`/as-merge-deploy-test`) használja**, és csak akkor, ha a `Build és deploy parancs` mező valós parancsot tartalmaz. Az `—` érték azt jelenti: ebben a projektben nincs deploy — a ciklus a verzió-léptetés után beolvad, és a `dev-test` fázis a tervben sem engedélyezett (`exit 3`). PR-es úton nincs deploy-lépés: ami a merge után jön, az a projekt CI/CD-jéé._
+_**Csak a PR nélküli ciklusvég (`/as-merge-deploy-test`) használja.** A `Deploy állapota` mező három értéke: `kész` — a `Build és deploy parancs`, a `Health-check` és a `Visszaállító parancs` valós (csak így írható), a ciklusvég telepít és dev-tesztet futtat; `under construction` — **lesz** távoli deploy és dev-teszt, de a részletek még nem ismertek: parancs nincs a szakaszban, csak a cél-környezet és az engedélyezett célok (ha tudhatók), és ha ismert, melyik ciklus építi meg a telepítőt; addig a ciklusvég telepítés és dev-teszt nélkül olvaszt be (`deploy: under construction`), és a szakaszt az a ciklus tölti ki `kész`-re, amelyik a telepítőt építi; `nincs` — ebben a projektben nincs deploy, a `dev-test` fázis a tervben sem engedélyezett. A mező nélküli régi szakasz: valós parancs → `kész`, `—` → `nincs`. A szakaszt egy helyről olvassa a keret (`run-tests.py --deploy-state`). PR-es úton nincs deploy-lépés: ami a merge után jön, az a projekt CI/CD-jéé._
+
+**Deploy állapota:** `nincs` _(`kész` · `under construction` · `nincs`)_
 
 ### Hova
 
@@ -395,7 +397,7 @@ _Projekt szintű technikai korlátok, elfogadott POC határok._
 *„A PR körében a validálás a friss fő branch-csel egyesített kódon újra lefut (ugyanaz, mint a te gépeden). **Kihagyható-e**, ha a helyi validálás zöld teljes köre ugyanerre a kódra szól — a fő branch azóta nem ment előre, és kódváltozás sem történt?"*
 
 <!-- ANCHOR:deploy-kerdes -->
-*„Van-e a projektnek **teszt-környezete**, ahová a ciklus a beolvasztás előtt települhet, és ahol a dev-teszt lefuthat? Ha igen, kérem: a környezet nevét és elérését, a build és deploy parancsot **szó szerint** (a `{version}` helyőrzővel), a csomag-címkét, a health-check parancsot, a rollout-időkorlátot és — **kötelezően** — a **visszaállító parancsot**, amely az előző verzióra állítja a környezetet. Ha nincs ilyen, mondd ki: akkor a ciklus a verzió-léptetés után beolvad, dev-teszt nélkül."*
+*„Van-e a projektnek **teszt-környezete**, ahová a ciklus a beolvasztás előtt települhet, és ahol a dev-teszt lefuthat? Ha igen, kérem: a környezet nevét és elérését, a build és deploy parancsot **szó szerint** (a `{version}` helyőrzővel), a csomag-címkét, a health-check parancsot, a rollout-időkorlátot és — **kötelezően** — a **visszaállító parancsot**, amely az előző verzióra állítja a környezetet. Ha nincs ilyen, mondd ki: akkor a ciklus a verzió-léptetés után beolvad, dev-teszt nélkül. **Ha lesz, de a részletek még nem ismertek** (például a telepítőt egy későbbi ciklus építi meg), az is jó válasz: akkor a szakasz `under construction` állapotot kap, parancs nélkül — elég a cél-környezet, az engedélyezett célok, és ha tudod, melyik ciklus építi meg."*
 
 _A kérdezés **csoportonként, egyszerre egy csoportra** megy a deploy-szekció al-címsorai szerint: (1) **Hova** — a cél-környezet és az engedélyezett célok; (2) **Előfeltételek** — hozzáférés, előfeltétel-ellenőrzés, eszközök, titkok (csak a nevük), hálózat; (3) **Előállítás** — a build és deploy parancs, a címke, a csomag tárolója; (4) **Deploy-ellenőrzés** — a health-check és az elvárt eredménye, a futó verzió lekérdezése, az időkorlát; (5) **Visszaállítás** — a parancs és mikor kell. Az új mezők (az 1. csoport engedélyezett céljain, a `Visszaállító parancson` és a `Build és deploy parancson` kívül mind) kihagyhatók._
 

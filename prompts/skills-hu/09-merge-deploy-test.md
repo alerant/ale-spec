@@ -172,7 +172,10 @@ _Remote nélküli repóban `--base main`; a `main` helyére a `<field:f_main_bra
 
 ## 3. Deploy a teszt-környezetre és dev-teszt
 
-**Csak akkor fut, ha a `conventions.md`-ben van `## <sec:cv_deploy>` szekció, és a <field:f_deploy_command> mezőjében valós parancs áll.** Ha a szekció hiányzik, vagy a parancs `—`, mondd ki egy mondatban, hogy ebben a projektben nincs deploy, és ugorj a 4. lépésre. _(Ha ilyenkor a plan gépi táblájában `<status:phase_dev_test>` sor áll, az a terv hibája: az `05` kapuja és a `run-tests.py` is megállítja — `exit 3`.)_
+**A deploy-szakasz állapota dönt — egy helyről olvasva:** `python3 <platform-scripts-mappa>/run-tests.py --deploy-state --conventions conventions.md` (`exit 2` → a szakasz ellentmondásos: STOP, a kiírt hibával). Három ág:
+- **`kész`** → a lenti 3/a–3/e lépések futnak.
+- **`under construction`** → a távoli deploy még épül: mondd ki egy mondatban, hogy a telepítést és a dev-tesztet kihagyod, mert a deploy még épül, és ugorj a 4. lépésre; a záró üzenetben és a `cycle-status.md`-ben `deploy: under construction` áll, nem „nincs deploy”. Quick-flow ciklusban ugyanígy.
+- **`nincs`** (vagy nincs szekció) → mondd ki egy mondatban, hogy ebben a projektben nincs deploy, és ugorj a 4. lépésre. _(Ha ilyenkor a plan gépi táblájában `<status:phase_dev_test>` sor áll, az a terv hibája: az `05` kapuja és a `run-tests.py` is megállítja — `exit 3`.)_
 
 A deploy-szekció mezői: **<field:f_deploy_env>** (név és elérés) · **<field:f_deploy_command>** (szó szerint; a `{version}` helyőrző a léptetett verzióra cserélődik) · **<field:f_deploy_tag>** (a léptetett `VERSION`) · **<field:f_deploy_health_check>** (parancs a cél-hostra) · **<field:f_deploy_rollout_timeout>** · **<field:f_deploy_rollback_command>** · opcionálisan **<field:f_deploy_running_version>**. A szekció al-címsorokkal csoportosított is lehet (`### <sec:cv_deploy_where>` · `<sec:cv_deploy_prereq>` · `<sec:cv_deploy_build>` · `<sec:cv_deploy_verify>` · `<sec:cv_deploy_rollback>`), és további **opcionális** mezőket hordozhat: **<field:f_deploy_allowed_targets>** (csak ezek érinthetők — más célra nem deployolsz) · **<field:f_deploy_access>** · **<field:f_deploy_precheck>** · **<field:f_deploy_tools>** · **<field:f_deploy_secrets>** (változónevek) · **<field:f_deploy_network>** · **<field:f_deploy_registry>** · **<field:f_deploy_when_to_use>**. A mezőket **név szerint** használd; **ha az új mezők hiányoznak (lapos, régi szekció), a viselkedés a régi.** **Ha a <field:f_deploy_rollback_command> mező üres, a deploy NEM indul:** STOP, és kérd a pótlását — visszaállítás nélkül egy bukott dev-teszt a teszt-környezetet hibás verzión hagyná.
 
@@ -207,7 +210,7 @@ Futtasd a **<field:f_deploy_health_check>** parancsot ismételten (néhány más
 
 ### 3/d. Dev-teszt
 
-**Teljes flow-ban** a plan gépi táblájának `<status:phase_dev_test>` sorai futnak:
+**Teljes flow-ban** a plan gépi táblájának `<status:phase_dev_test>` sorai **és** a `conventions.md` projekt-szintű táblájának állandó `<status:phase_dev_test>` készlete futnak, egy körben (a futtató maga fűzi hozzá a projekt-tábla sorait; azonos kategóriánál a ciklus sora nyer):
 
 ```bash
 python3 <platform-scripts-mappa>/run-tests.py \
@@ -229,7 +232,7 @@ _Ha a mező hiányzik, a dev-teszt nem tudja, mit futtasson: **STOP**, és kérd
 
 - **`exit 0`** → a dev-teszt zöld, a `results.json` és a riport-artefaktumok a `test-report/dev-test/` mappában.
 - **`exit 1`** → bukás → *A dev-teszt bukása* szakasz.
-- **`MEGJEGYZÉS (PH1)` sor „nincs mit futtatni"** → a plan táblájának egyetlen sora sem visel `<status:phase_dev_test>` értéket, miközben a projektben van deploy. **Ez nem „nincs teendő", hanem terv-hiány:** STOP, és kérdezd meg a felhasználót, mely kategóriák mérik a telepített rendszert — a válasz a `plan.md` gépi táblájának `<field:f_phase>` oszlopába kerül (a `plan.md` javítása ilyenkor a ciklus része, GC1).
+- **`MEGJEGYZÉS (PH1)` sor „nincs mit futtatni"** → sem a plan táblájának, sem a projekt-tábla állandó készletének nincs `<status:phase_dev_test>` sora, miközben a projektben van deploy (ha csak a ciklus saját sora hiányzik, az állandó készlet fut, és ez rendben van). **Ez nem „nincs teendő", hanem terv-hiány:** STOP, és kérdezd meg a felhasználót, mely kategóriák mérik a telepített rendszert — a válasz a `plan.md` gépi táblájának `<field:f_phase>` oszlopába kerül (a `plan.md` javítása ilyenkor a ciklus része, GC1).
 - **`exit 2/3/4`** → ugyanaz a jelentés, mint a `07`-ben (hiányzó gépi tábla / cella- vagy helyőrző-hiba, köztük a deploy-szekció nélküli `<status:phase_dev_test>` / környezet-hiba): a terv hiánya, nem kód-bug — a helyes fázis a `03b` (quick-flow ciklusban a `spec-plan.md`).
 
 ### 3/e. Riport-kapu és lezárás

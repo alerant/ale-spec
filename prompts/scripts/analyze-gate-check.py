@@ -2174,20 +2174,20 @@ def check_run_table_categories(plan_text, conventions_path, f):
 
 
 def deploy_command(conventions_path):
-    """A `conventions.md` deploy-szekciójának build és deploy parancsa, vagy None
-    (nincs szekció, nincs benne a mező, vagy `—`). Ugyanaz a szabály, mint a
-    `run-tests.py`-ban: a `dev-test` fázis csak e mellett érvényes."""
+    """A `conventions.md` deploy-szakaszának parancsa, ha az állapota `kész`; különben
+    None. Ugyanaz az olvasó (`doc_parsers.deploy_state`), mint a `run-tests.py`-é."""
+    from doc_parsers import deploy_state
     if not conventions_path or not Path(conventions_path).is_file():
         return None
-    body = section_body(Path(conventions_path).read_text(encoding="utf-8"), sec("cv_deploy"))
-    if not body:
-        return None
-    m = re.search(r"^\s*[-*]?\s*\*\*" + re.escape(fld("f_deploy_command")) + r":\*\*\s*(.*)$",
-                  body, re.MULTILINE | re.IGNORECASE)
-    if not m:
-        return None
-    value = m.group(1).strip().strip("`").strip()
-    return None if is_empty_cell(value) or value.startswith("_") else value
+    return deploy_state(Path(conventions_path).read_text(encoding="utf-8"))["command"]
+
+
+def deploy_under_construction(conventions_path):
+    from doc_parsers import deploy_state
+    if not conventions_path or not Path(conventions_path).is_file():
+        return False
+    return deploy_state(Path(conventions_path).read_text(encoding="utf-8"))["state"] == \
+        "deploy_under_construction"
 
 
 def check_run_table_cells(plan_text, f):
@@ -2247,12 +2247,16 @@ def check_run_table_phase(plan_text, f, plan_only=False, conventions_path=None):
                 continue        # a sor semmilyen fázisban nem fut — a fenti jelzés elég
         if "dev-test" in phases:
             if has_deploy is None:
-                has_deploy = bool(deploy_command(conventions_path))
+                from doc_parsers import builds_deployer
+                has_deploy = bool(deploy_command(conventions_path)) or (
+                    deploy_under_construction(conventions_path) and builds_deployer(plan_text))
             if not has_deploy:
                 f.add("PH1", "03", f"a gépi futtatási tábla `{cat}` sora a "
                       f"`{st('phase_dev_test')}` fázist sorolja fel, de a `conventions.md`-ben "
-                      f"nincs kitöltött `## {sec('cv_deploy')}` szekció (a "
-                      f"`{fld('f_deploy_command')}` mező üres vagy hiányzik) — deploy nélkül a "
+                      f"nincs kész `## {sec('cv_deploy')}` szekció (a `{fld('f_deploy_state')}` nem "
+                      f"`{st('deploy_ready')}`; `{st('deploy_under_construction')}` mellett "
+                      f"`{st('phase_dev_test')}` sor csak a telepítőt építő ciklus tervében állhat, "
+                      f"`**{fld('f_builds_deploy')}:** igen` mezővel) — deploy nélkül a "
                       f"dev-teszt soha nem fut le, a `run-tests.py` `exit 3`-mal áll meg rá. Vagy "
                       f"a deploy-szekciót töltsétek ki (a `00` kérdései szerint), vagy vedd ki a "
                       f"`{st('phase_dev_test')}` értéket")

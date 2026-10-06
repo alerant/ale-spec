@@ -400,6 +400,67 @@ def approved_drift_ids(cycle):
     return ids
 
 
+# ── a deploy-szakasz állapota (a `conventions.md` `Deploy a teszt-környezetre`) ──
+# Egy olvasó, egy szabály: a `run-tests.py` (`dev-test` fázis, `--deploy-state`), az
+# `analyze-gate-check.py` (PH1) és a ciklusvég ebből dönt. Három állapot: `kész` (valós
+# parancs, health-check és visszaállító parancs), `under construction` (lesz deploy, de a
+# részletek még nem ismertek — parancs nélkül; a telepítőt építő ciklus tölti ki), `nincs`.
+# A mező hiánya (régi projekt): valós parancs → `kész`, `—` → `nincs`.
+
+DEPLOY_STATES = ("deploy_ready", "deploy_under_construction", "deploy_none")
+
+
+def _deploy_field(body, key):
+    m = re.search(r"^\s*[-*]?\s*\*\*" + re.escape(fld(key)) + r":\*\*\s*(.*)$", body,
+                  re.MULTILINE | re.IGNORECASE)
+    if not m:
+        return None
+    value = m.group(1).strip().strip("`").strip()
+    return None if value.lower() in EMPTY or value.startswith("_") else value
+
+
+def deploy_state(conventions_text):
+    """{"state": "deploy_ready" | "deploy_under_construction" | "deploy_none",
+    "command": str|None, "declared": bool, "errors": [..]} — a deploy-szakaszból."""
+    body = section_body(conventions_text or "", sec("cv_deploy"))
+    command = _deploy_field(body, "f_deploy_command") if body else None
+    m = re.search(r"^\s*[-*]?\s*\*\*" + re.escape(fld("f_deploy_state")) + r":\*\*\s*(.*)$",
+                  body or "", re.MULTILINE | re.IGNORECASE)
+    raw = m.group(1).strip().strip("`").strip() if m else None
+    raw = raw if raw and not raw.startswith("_") else None
+    errors, state = [], None
+    if raw:
+        low = raw.lower()
+        state = next((k for k in DEPLOY_STATES if low.startswith(st(k).lower())), None)
+        if state is None:
+            errors.append(f"a `{fld('f_deploy_state')}` mező értéke ismeretlen (`{raw}`) — érvényes: "
+                          + " · ".join(f"`{st(k)}`" for k in DEPLOY_STATES))
+    if state is None:
+        state = "deploy_ready" if command else "deploy_none"
+    if state == "deploy_ready":
+        missing = [fld(k) for k in ("f_deploy_command", "f_deploy_health_check",
+                                    "f_deploy_rollback_command") if not _deploy_field(body or "", k)]
+        if missing:
+            errors.append(f"`{fld('f_deploy_state')}: {st('deploy_ready')}`, de hiányzik: "
+                          + ", ".join(f"`{m}`" for m in missing)
+                          + " — a `kész` állapot csak valós parancsokkal írható")
+    elif command:
+        errors.append(f"`{fld('f_deploy_state')}: {st(state)}`, mégis van "
+                      f"`{fld('f_deploy_command')}` — parancs csak `{st('deploy_ready')}` "
+                      "állapotban állhat (a parancs nélküli állapot nem állíthat működő deployt)")
+    return {"state": state, "command": command if state == "deploy_ready" else None,
+            "declared": raw is not None, "errors": errors}
+
+
+def builds_deployer(plan_text):
+    """A terv kimondja-e, hogy a ciklus a telepítőt építi (`**<A ciklus a telepítőt
+    építi>:** igen`). Csak ebben a ciklusban állhat `dev-test` sor `under construction`
+    deploy mellett: a `06` tervezett taskként tölti ki a deploy-szakaszt."""
+    m = re.search(r"^\s*[-*]?\s*\*\*" + re.escape(fld("f_builds_deploy")) + r":\*\*\s*`?(\w+)",
+                  plan_text or "", re.MULTILINE | re.IGNORECASE)
+    return bool(m) and m.group(1).lower() in ("igen", "yes", "true")
+
+
 # ── egy cella parancsai ─────────────────────────────────────────────────────
 
 def split_commands(cell):

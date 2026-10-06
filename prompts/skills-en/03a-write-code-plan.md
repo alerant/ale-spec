@@ -289,6 +289,8 @@ _**Only if `## <sec:cv_review_and_merge>` in `conventions.md` says `PR submissio
 3. _which `<field:f_phase>: dev-test` rows run after the installation (by the names in `<sec:machine_run_table>`; if there is no table yet, `03b` completes it);_
 4. _if the cycle itself changes the installation process (a new install script, a template), `<sec:planned_changes>` says whether it differs from the command in `conventions.md`, and why._
 
+_**The cycle that builds the deployer** (the `<field:f_deploy_state>` field of the deploy section is `<status:deploy_under_construction>`, and this cycle builds the deployer): the plan states it in its header — `**<field:f_builds_deploy>:** yes` —, and `<sec:planned_changes>` gets a `[P-…]` section for the manifests, the deploy script and the **deploy section of `conventions.md`** (the gate configuration moves together): `06` fills it in to `<status:deploy_ready>` as a planned task — where the deploy script is, what it does (re-deploys everything every time, or swaps only the image after the first deploy: the script decides, the section describes it), the package tag, the health-check, the rollout timeout, the rollback command, how to query the running version. In the same way **the permanent dev-test set of the project table** gets a task: of the remote e2e tests of the cycle, those that prove the success of the deploy (health, basic endpoints, authentication) go into the project-level machine table of `conventions.md` as `dev-test` rows — every later end of a cycle runs these too. The `09` of this same cycle already deploys with this section._
+
 ### <sec:components_endpoints>
 
 | Component | Repo path / image | Base URL | Port(s) | Health endpoint | Startup (verbatim command) | Shutdown / cleanup |

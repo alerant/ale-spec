@@ -118,8 +118,9 @@ from lang_keys import fld, sec
 
 # A tábla bontása, a cellák `;`-darabolása és a lint a közös parser-modulban él:
 # a kapu (`analyze-gate-check.py`) és ez a futtató UGYANAZT a cellát látja.
-from doc_parsers import (EMPTY, MUST, cell_variables, format_finding, is_empty,
-                         lint_run_table, parse_matrix, split_commands, unresolved_variables)
+from doc_parsers import (EMPTY, MUST, builds_deployer, cell_variables, deploy_state,
+                         format_finding, is_empty, lint_run_table, parse_matrix,
+                         split_commands, unresolved_variables)
 from secrets_env import load_secrets
 
 
@@ -218,29 +219,15 @@ def warn_legacy_phases():
 
 
 def deploy_command(conventions_path):
-    """A `conventions.md` deploy-szekciójának build és deploy parancsa, vagy None.
+    """A `conventions.md` deploy-szakaszának parancsa, ha az állapota `kész`; különben None.
 
-    A `dev-test` fázis CSAK e mellett érvényes: deploy nélkül nincs mire futtatni
-    a dev-tesztet, és egy ilyen sor csendben soha nem futna le. Nincs szekció,
-    nincs benne a parancs mező, vagy az értéke `—` → None."""
+    A `dev-test` fázis CSAK e mellett fut: `under construction` vagy `nincs` deploy
+    mellett nincs mire futtatni a dev-tesztet. Az olvasás a közös `deploy_state`-é."""
     try:
         text = Path(conventions_path).read_text(encoding="utf-8")
     except OSError:
         return None
-    head = re.compile(r"^##\s+" + re.escape(sec("cv_deploy")) + r"\s*$", re.IGNORECASE)
-    field = re.compile(r"^\s*[-*]?\s*\*\*" + re.escape(fld("f_deploy_command"))
-                       + r":\*\*\s*(.*)$", re.IGNORECASE)
-    inside = False
-    for line in text.splitlines():
-        if line.startswith("## "):
-            inside = bool(head.match(line.strip()))
-            continue
-        if inside:
-            m = field.match(line)
-            if m:
-                value = m.group(1).strip().strip("`").strip()
-                return None if value.lower() in EMPTY or value.startswith("_") else value
-    return None
+    return deploy_state(text)["command"]
 
 
 def explicit_dev_test_rows(matrix):
@@ -749,6 +736,45 @@ def append_results(out_json, payload):
             "suggestions": suggestions}
 
 
+def deploy_state_main(conventions_path):
+    """`--deploy-state`: a deploy-szakasz állapota, egy helyről olvasva."""
+    from lang_keys import st
+    try:
+        text = Path(conventions_path).read_text(encoding="utf-8")
+    except OSError:
+        print(f"HIBA: nincs ilyen conventions.md: {conventions_path}", file=sys.stderr)
+        return 2
+    info = deploy_state(text)
+    print(f"{fld('f_deploy_state')}: {st(info['state'])}"
+          + ("" if info["declared"] else " (a mező hiányzik — a parancsból kikövetkeztetve)"))
+    if info["command"]:
+        print(f"{fld('f_deploy_command')}: {info['command']}")
+    for err in info["errors"]:
+        print(f"HIBA: {err}", file=sys.stderr)
+    return 2 if info["errors"] else 0
+
+
+def project_dev_test_rows(conventions_path, plan_rows):
+    """A `conventions.md` projekt-szintű táblájának KIMONDOTT `dev-test` sorai — az
+    állandó dev-teszt készlet, amely minden ciklusvégi telepítés után fut. A ciklus
+    saját sora nyer, ha ugyanaz a kategória mindkettőben szerepel."""
+    try:
+        text = Path(conventions_path).read_text(encoding="utf-8")
+    except OSError:
+        return []
+    own = {r["kategoria"].lower() for r in plan_rows}
+    out = []
+    for row in parse_matrix(text, sec("cv_test_execution")):
+        raw = (row.get("fazis") or "").strip().lower()
+        if raw in PHASE_ANY_WORDS or "dev-test" not in row_phases(row):
+            continue
+        if row["kategoria"].lower() in own:
+            continue
+        row["forras"] = "conventions"
+        out.append(row)
+    return out
+
+
 def lint_main(args, table_file, table_text, table_section, cycle, from_secrets):
     """`--lint`: a tábla MINDEN sorának statikus ellenőrzése, futtatás nélkül.
 
@@ -766,7 +792,13 @@ def lint_main(args, table_file, table_text, table_section, cycle, from_secrets):
                          "uzenet": f"ismeretlen `Fázis` érték — {cell}",
                          "javaslat": "érvényes: `implement` · `validate` · `dev-test`, `—`"})
     dev_rows = explicit_dev_test_rows(rows)
-    if dev_rows and not deploy_command(args.conventions):
+    try:
+        conv_state = deploy_state(Path(args.conventions).read_text(encoding="utf-8"))["state"]
+    except OSError:
+        conv_state = "deploy_none"
+    builder = (conv_state == "deploy_under_construction" and args.table_source == "plan"
+               and builds_deployer(table_text))
+    if dev_rows and not deploy_command(args.conventions) and not builder:
         for cat in dev_rows:
             findings.append({"sor": "—", "kategoria": cat, "oszlop": "Fázis", "szabaly": "PH1",
                              "sulyossag": MUST,
@@ -872,6 +904,10 @@ def main():
                              "környezet-eltérés (EV5), env-kötés (EV7), helyőrző-ütközés "
                              "(TR5/c), `Fázis`-érték (PH1), és a cellák `${VAR}` hivatkozásai. "
                              "exit 0 = tiszta, 1 = kötelező javítás")
+    parser.add_argument("--deploy-state", action="store_true",
+                        help="csak a `--conventions` deploy-szakaszának állapotát írja ki (`kész` · "
+                             "`under construction` · `nincs`) és az ellentmondásait; exit 0 rendben, "
+                             "2 ellentmondásos szakasz. A ciklusvég belépője és az `00` kapuja hívja")
     parser.add_argument("--require-env", action="store_true",
                         help="a `--lint` mellett: a cellák olyan `${VAR}` hivatkozása, amely se a "
                              "környezetben, se a `secrets/` mappában nincs, hiba (a validálás "
@@ -884,6 +920,8 @@ def main():
                              "eltérő `cycle`/`table_source`/`commit`/`dirty` esetén exit 2. Ha még nincs "
                              "`results.json`, a futás a szokásos módon ír")
     args = parser.parse_args()
+    if args.deploy_state:
+        return deploy_state_main(args.conventions)
     if not args.round_dir and not args.lint:
         parser.error("a --round-dir kötelező (csak a --lint futhat nélküle)")
     # A `secrets/` mappa titkai a cellák `${VAR}` hivatkozásaihoz — az env var nyer,
@@ -962,6 +1000,14 @@ def main():
         return 3
     # a csak `post-merge`-ként jelölt (megszűnt) sor semmilyen fázisban nem fut
     matrix = [r for r in matrix if row_phases(r)]
+    # A dev-teszt két forrásból, egy körben: a ciklus saját `dev-test` sorai és a
+    # `conventions.md` projekt-táblájának állandó `dev-test` készlete.
+    if args.phase == "dev-test" and args.table_source == "plan":
+        extra = project_dev_test_rows(args.conventions, matrix)
+        if extra:
+            print("· a dev-teszt a projekt állandó készletét is futtatja: "
+                  + ", ".join(f"`{r['kategoria']}`" for r in extra))
+        matrix = matrix + extra
     if args.phase != "all":
         matrix = [r for r in matrix if args.phase in row_phases(r)]
         if not matrix:
@@ -1113,6 +1159,7 @@ def main():
         cat = row["kategoria"]
         cmd = subst(row["parancs"], round_dir, phase_dir)
         entry = {"kategoria": cat, "tipus": row["tipus"], "fazis": sorted(row_phases(row)),
+                 "forras": row.get("forras", args.table_source),
                  "parancs": cmd,
                  "kornyezet": (row.get("kornyezet") or "").strip() or "—",
                  "passed": 0, "failed": 0, "skipped": 0, "failed_items": [],

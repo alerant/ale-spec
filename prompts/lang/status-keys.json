@@ -255,7 +255,9 @@
       "f_drift_ids": "érintett azonosítók",
       "f_sonar_in_ci": "Sonar in CI",
       "f_sonar_scanner_settings": "Scanner-beállítások helye",
-      "f_sonar_special": "Speciális beállítások"
+      "f_sonar_special": "Speciális beállítások",
+      "f_deploy_state": "Deploy állapota",
+      "f_builds_deploy": "A ciklus a telepítőt építi"
     },
     "status": {
       "draft": "Piszkozat",
@@ -333,7 +335,10 @@
       "drift_reason_infeasible": "nem megvalósítható",
       "drift_reason_missed": "kimaradt",
       "drift_reason_new": "új igény",
-      "drift_not_affected": "nem érintett"
+      "drift_not_affected": "nem érintett",
+      "deploy_ready": "kész",
+      "deploy_under_construction": "under construction",
+      "deploy_none": "nincs"
     },
     "ui": {
       "cs_title": "CIKLUS STÁTUSZ",
@@ -462,7 +467,8 @@
       "mac_fetch_failed": "Figyelmeztetés: a `git fetch` nem sikerült ({error}) — a fő branch előresietését most nem tudom ellenőrizni, folytatom.",
       "mac_cycle_placeholder": "<a ciklus mappája>",
       "cs_pending_drift": "Függő drift",
-      "cs_pending_drift_note": "a drift beépítéséig a 06, a 07, a 08 és a ciklusvég nem indul"
+      "cs_pending_drift_note": "a drift beépítéséig a 06, a 07, a 08 és a ciklusvég nem indul",
+      "cs_deploy": "Deploy"
     }
   },
   "en": {
@@ -721,7 +727,9 @@
       "f_drift_ids": "affected identifiers",
       "f_sonar_in_ci": "Sonar in CI",
       "f_sonar_scanner_settings": "Scanner settings location",
-      "f_sonar_special": "Special settings"
+      "f_sonar_special": "Special settings",
+      "f_deploy_state": "Deploy status",
+      "f_builds_deploy": "The cycle builds the deployer"
     },
     "status": {
       "draft": "Draft",
@@ -799,7 +807,10 @@
       "drift_reason_infeasible": "not feasible",
       "drift_reason_missed": "missed",
       "drift_reason_new": "new requirement",
-      "drift_not_affected": "not affected"
+      "drift_not_affected": "not affected",
+      "deploy_ready": "ready",
+      "deploy_under_construction": "under construction",
+      "deploy_none": "none"
     },
     "ui": {
       "cs_title": "CYCLE STATUS",
@@ -928,7 +939,8 @@
       "mac_fetch_failed": "Warning: `git fetch` failed ({error}) — I cannot check now whether the main branch is ahead, so I continue.",
       "mac_cycle_placeholder": "<the cycle folder>",
       "cs_pending_drift": "Pending drift",
-      "cs_pending_drift_note": "until the drift is applied, 06, 07, 08 and the end of the cycle do not start"
+      "cs_pending_drift_note": "until the drift is applied, 06, 07, 08 and the end of the cycle do not start",
+      "cs_deploy": "Deploy"
     }
   }
 }

@@ -289,6 +289,8 @@ _**Csak ha a `conventions.md` `## <sec:cv_review_and_merge>` szekciójában `PR 
 3. _mely `<field:f_phase>: dev-test` sorok futnak a telepítés után (a `<sec:machine_run_table>` neveivel; ha még nincs tábla, a `03b` pótolja);_
 4. _ha a ciklus maga módosítja a telepítési folyamatot (új telepítő szkript, sablon), a `<sec:planned_changes>` megmondja, eltér-e a `conventions.md` parancsától, és miért._
 
+_**A telepítőt építő ciklus** (a deploy-szakasz `<field:f_deploy_state>` mezője `<status:deploy_under_construction>`, és ez a ciklus építi meg a telepítőt): a terv fejlécében kimondja — `**<field:f_builds_deploy>:** igen` —, és a `<sec:planned_changes>` `[P-…]` szekciót kap a manifestekre, a deploy-scriptre és a **`conventions.md` deploy-szakaszára** (a kapu-konfiguráció együtt mozog): a `06` tervezett taskként tölti ki `<status:deploy_ready>`-re — hol a deploy-script, mit csinál (minden alkalommal a teljes telepítést újrahúzza, vagy első telepítés után csak image-et cserél: a script dönti el, a szakasz leírja), a csomag-címke, a health-check, a rollout-időkorlát, a visszaállító parancs, a futó verzió lekérdezése. Ugyanígy taskot kap a **projekt-tábla állandó dev-teszt készlete**: a ciklus távoli e2e tesztjei közül azok, amelyek a telepítés sikerét igazolják (health, alap-végpontok, hitelesítés), a `conventions.md` projekt-szintű gépi táblájába kerülnek `dev-test` fázisú sorként — minden későbbi ciklusvég ezeket is futtatja. Ugyanennek a ciklusnak a `09`-e már ezzel a szakasszal telepít._
+
 ### <sec:components_endpoints>
 
 | Komponens | Repo-útvonal / image | Base URL | Port(ok) | Health endpoint | Indítás (szó szerinti parancs) | Leállítás / takarítás |
