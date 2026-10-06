@@ -45,6 +45,7 @@
 - [x] `P3` — a cella-szabály és a lint a skillekben: `03b`, `quality-check-plan-test`, `fix-mode-plan`, `06` PH1, `07` belépő, `00`, quick-flow (`D2`)
 - [x] `P4` — drift-modell, gépi rész: új `drift-check.py`, a közös parser-modul második része, `contract-guard.py`, `write-scope-check.py` (`plan`/`spec`/`tasks` + roadmap), `failure-counter.py`, `cycle-status.py`, `failed-validation.py`, nyelvi kulcsok (`D13`, `D16`, `D17`)
 - [x] `P5` — drift-modell, szöveges rész: `shared-*/drift.md`, `validate-loop.md`, `06`, `07`, `08`, `09a`, `02`/`03a`/`03b` újrafutás, `input-from-prev.md`, `validation-failure-input.md` kivezetése, `fix-mode-implement.md` + `implement-fixer`, quick-flow (`D13`–`D16`, `D18`)
+  - [ ] nyitott: a 26. próba (az `analyzer` bizonyíték nélküli keretrendszer-állítása legfeljebb `Suggested`, „feltételezés” jelöléssel) élőben nem volt kiváltható: két elrendezésben (egy ellentmondó és egy önkonzisztens „a Fastify alapértelmezése” megjegyzéssel a tervben) az `analyzer` egyszer sem tett ilyen állítást. A szabály szövegben él (`agents-*/analyzer.md`), gépi kapu nem méri. Lehetőség: egy célzott fixture (egy terv, amelynek egyetlen kérdése egy keretrendszer-alapértelmezés) a `list22` tesztkészletében
 - [x] `P6` — roadmap: `Input from prev cycle`, `Input for future cycles`, az `as-add-cycles` beosztása (`D17`)
 - [x] `P7` — környezeti előfeltételek: a `07` belépője, eszköz-verzió, a `00` próbafuttatása (`D4`)
 - [x] `P8` — a közös teszt-infrastruktúra a tervben; a `06` hiányánál drift (`D5`)
@@ -56,6 +57,6 @@
   - [ ] nyitott: a Copilot CLI (`copilot -p`, a VS Code-ba telepített változat) a keret telepítése után el sem indul: „Static system messages and tool definitions exceed the model's usable context budget” — az alapmodellel, a `claude-sonnet-5`-tel és a `gpt-5.6-sol`-lal is (a `claude-opus-5-5` nem elérhető). A telepített `.github/instructions/` 22 fájlja együtt 1,6 MB, és a CLI mindet statikus kontextusként tölti be. Ez nem ennek a körnek a változása, hanem a Copilot-telepítés alakja; a `D26` Copilotra emiatt nem mérhető. Lehetőségek: a Copilot-skillek `applyTo` mezővel vagy a `.github/skills/` alá telepítve; a kérdés egy külön kör tárgya
 - [x] `P15` — deploy-életciklus: `Deploy állapota` (`under construction`), a telepítőt építő ciklus, állandó dev-teszt készlet a projekt-táblában (`D28`–`D31`)
 - [x] `P16` — dokumentáció HU+EN, meta-prompt: állapot-bekezdés, script-tábla, új elvek
-- [ ] elfogadási próbák (a forrás 6., 1–29) — csomagonként a hozzá tartozók, a 29. élő próba a flowx klónján
-- [ ] telepítési próba: `install.sh` egy scratchpad-projektbe, HU és EN, legalább `claude` és `cursor` platform
+- [x] elfogadási próbák (a forrás 6., 1–29) — csomagonként a hozzá tartozók, a 29. élő próba a flowx klónján (28 zöld; a 26. élőben nem volt kiváltható — `nyitott:` tétel a `P5` alatt)
+- [x] telepítési próba: `install.sh` egy scratchpad-projektbe, HU és EN, legalább `claude` és `cursor` platform (2026-10-07: mind a négy kombináció `exit 0`, 22 skill, 12 ágens, az új `drift-check.py` és `doc_parsers.py` a scripts-mappában, feloldatlan INCLUDE és nyelvi token nincs; a telepített `drift-check.py` és `run-tests.py --deploy-state` a célprojektben fut, EN projektben angol mezőnevekkel)
 - [ ] záró összefoglaló: kész csomagok, próbák eredménye, `nyitott:` tételek

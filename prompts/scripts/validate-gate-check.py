@@ -259,6 +259,21 @@ def _check_log(cycle):
     return cycle / "test-report" / "implement" / "check-log.md"
 
 
+def _round_task_rows(cycle):
+    """A validálási körök `check-log.md`-jeinek TASK-sorai (`T…` azonosítóval): egy
+    beépített drift `## drift-NN` taskjait az `implement-fixer` a kör mappájába naplózza,
+    nem az implementálás naplójába. A javító tételek (`MF-NN`, teszt-nevek) sorai
+    kimaradnak — azok nem a `tasks.md` taskjai."""
+    out = []
+    for path in sorted((cycle / "test-report").glob("*/round-*/check-log.md")):
+        text = read(path) or ""
+        for lineno, task_cell, cmd_cell, result in _log_table_rows(text):
+            if len(TASK_ID_RE.findall(task_cell)) == 1 and \
+                    TASK_ID_RE.fullmatch(task_cell.strip().strip("`*")):
+                out.append((f"{path.parent.name}:{lineno}", task_cell, cmd_cell, result))
+    return out
+
+
 def check_command_integrity(cycle, rep, stage):
     """CK1 — a [CHECK] taskok parancsai szó szerint, egyenként futottak-e.
 
@@ -284,7 +299,7 @@ def check_command_integrity(cycle, rep, stage):
         return
     if tasks_text is None:
         return                      # a check_tasks már jelezte
-    rows = _log_table_rows(log_text)
+    rows = _log_table_rows(log_text) + _round_task_rows(cycle)
     if not rows:
         rep.info("check-log.md: nincs értelmezhető tábla-sor (a CK1 join kimarad)")
         return
@@ -359,7 +374,7 @@ def check_red_proof(cycle, rep, stage):
         rep.info("tasks.md: nincs `[RED]` task (a RED1 join kimarad)")
         return
     failing = set()
-    for _lineno, task_cell, _cmd, result in _log_table_rows(log_text):
+    for _lineno, task_cell, _cmd, result in _log_table_rows(log_text) + _round_task_rows(cycle):
         ids = TASK_ID_RE.findall(task_cell)
         if len(ids) == 1 and "✗" in result:
             failing.add(ids[0])
@@ -570,8 +585,10 @@ def check_report(cycle, rep, stage):
     rounds = [b["num"] for b in blocks]
     counter = rr.counter_path(cycle, BASE)
     runs = rr.load_counter(counter)
-    # a STOP-bejegyzés a validálás megállása, nem kör — nem kell hozzá kör-blokk
-    n_runs = (sum(1 for r in runs if str(r.get("result", "")).upper() != "STOP") if counter.exists()
+    # a STOP-bejegyzés a validálás megállása, a DRIFT egy beépített drift (a számláló
+    # újraindulása) — egyik sem kör, nem kell hozzájuk kör-blokk
+    n_runs = (sum(1 for r in runs if str(r.get("result", "")).upper() not in ("STOP", "DRIFT"))
+              if counter.exists()
               else len(re.findall(r"^\s*- \*\*Run \d+", text, re.MULTILINE)))
     log_label = (counter.relative_to(cycle).as_posix() if counter.exists()
                  else "a riport régi gépi naplója")
@@ -583,7 +600,7 @@ def check_report(cycle, rep, stage):
                 f"({log_label}) — hiányzó kör-blokk(ok)")
     else:
         rep.ok(f"{rel}: {len(rounds)} kör-blokk, {n_runs} naplózott futás")
-    real_runs = [r for r in runs if str(r.get("result", "")).upper() != "STOP"]
+    real_runs = [r for r in runs if str(r.get("result", "")).upper() not in ("STOP", "DRIFT")]
     if real_runs and str(real_runs[-1].get("result", "")).upper() == "PASS":
         rtype = str(real_runs[-1].get("round_type", "")).strip().lower()
         if rtype and rtype not in ("full", "teljes", "teljes kör", "full round"):
