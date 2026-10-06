@@ -118,7 +118,13 @@
       "an_supporting": "Támogató plan-szekciók (nem egy DoD-hoz tartoznak)",
       "round_findings": "Megállapítások",
       "round_fix": "Javítás",
-      "review_prev_items": "Az előző kör tételei"
+      "review_prev_items": "Az előző kör tételei",
+      "drift_reasoning": "Indoklás",
+      "drift_items": "Tételek",
+      "drift_rejection": "Elvetés indoka",
+      "changes_log": "Módosítások",
+      "roadmap_input_from_prev": "Input from prev cycle",
+      "roadmap_input_future": "Input for future cycles"
     },
     "fields": {
       "f_status": "Státusz",
@@ -238,7 +244,15 @@
       "f_review_state": "Review állapota",
       "f_review_round": "Kör",
       "f_what_reviewed": "Mit nézett",
-      "f_sonar_mode": "Sonar mode"
+      "f_sonar_mode": "Sonar mode",
+      "f_drift_state": "Állapot",
+      "f_drift_document": "Dokumentum",
+      "f_drift_created_by": "Létrehozta",
+      "f_drift_reason": "Ok-kategória",
+      "f_drift_affected": "Érintett dokumentumok",
+      "f_drift_dod_weakening": "DoD-gyengítés",
+      "f_drift_approved_by": "Jóváhagyta",
+      "f_drift_ids": "érintett azonosítók"
     },
     "status": {
       "draft": "Piszkozat",
@@ -308,7 +322,15 @@
       "review_finished": "befejezve",
       "fv_open": "Nyitott",
       "fv_incorporated": "Bedolgozva",
-      "fv_closed": "Lezárva"
+      "fv_closed": "Lezárva",
+      "drift_pending": "jóváhagyásra vár",
+      "drift_approved": "jóváhagyva",
+      "drift_applied": "bedolgozva",
+      "drift_rejected": "elvetve",
+      "drift_reason_infeasible": "nem megvalósítható",
+      "drift_reason_missed": "kimaradt",
+      "drift_reason_new": "új igény",
+      "drift_not_affected": "nem érintett"
     },
     "ui": {
       "cs_title": "CIKLUS STÁTUSZ",
@@ -435,7 +457,9 @@
       "mac_no_main": "A fő branch ({main}) nem található: az előresietés nem ellenőrizhető (a `conventions.md` `Fő branch` mezője?).",
       "mac_on_main": "A munkafa magán a fő branch-en (`{main}`) áll, nem egy ciklus ágán: az előresietés itt nem értelmezhető.",
       "mac_fetch_failed": "Figyelmeztetés: a `git fetch` nem sikerült ({error}) — a fő branch előresietését most nem tudom ellenőrizni, folytatom.",
-      "mac_cycle_placeholder": "<a ciklus mappája>"
+      "mac_cycle_placeholder": "<a ciklus mappája>",
+      "cs_pending_drift": "Függő drift",
+      "cs_pending_drift_note": "a drift beépítéséig a 06, a 07, a 08 és a ciklusvég nem indul"
     }
   },
   "en": {
@@ -557,7 +581,13 @@
       "an_supporting": "Supporting plan sections (not tied to one DoD)",
       "round_findings": "Findings",
       "round_fix": "Fix",
-      "review_prev_items": "Items of the previous round"
+      "review_prev_items": "Items of the previous round",
+      "drift_reasoning": "Justification",
+      "drift_items": "Items",
+      "drift_rejection": "Reason for rejection",
+      "changes_log": "Changes",
+      "roadmap_input_from_prev": "Input from prev cycle",
+      "roadmap_input_future": "Input for future cycles"
     },
     "fields": {
       "f_status": "Status",
@@ -677,7 +707,15 @@
       "f_review_state": "Review state",
       "f_review_round": "Round",
       "f_what_reviewed": "What it reviewed",
-      "f_sonar_mode": "Sonar mode"
+      "f_sonar_mode": "Sonar mode",
+      "f_drift_state": "State",
+      "f_drift_document": "Document",
+      "f_drift_created_by": "Created by",
+      "f_drift_reason": "Reason category",
+      "f_drift_affected": "Affected documents",
+      "f_drift_dod_weakening": "DoD weakening",
+      "f_drift_approved_by": "Approved by",
+      "f_drift_ids": "affected identifiers"
     },
     "status": {
       "draft": "Draft",
@@ -747,7 +785,15 @@
       "review_finished": "finished",
       "fv_open": "Open",
       "fv_incorporated": "Incorporated",
-      "fv_closed": "Closed"
+      "fv_closed": "Closed",
+      "drift_pending": "awaiting approval",
+      "drift_approved": "approved",
+      "drift_applied": "applied",
+      "drift_rejected": "rejected",
+      "drift_reason_infeasible": "not feasible",
+      "drift_reason_missed": "missed",
+      "drift_reason_new": "new requirement",
+      "drift_not_affected": "not affected"
     },
     "ui": {
       "cs_title": "CYCLE STATUS",
@@ -874,7 +920,9 @@
       "mac_no_main": "The main branch ({main}) cannot be found: whether it is ahead cannot be checked (the `Main branch` field of `conventions.md`?).",
       "mac_on_main": "The worktree is on the main branch itself (`{main}`), not on a cycle branch: being ahead has no meaning here.",
       "mac_fetch_failed": "Warning: `git fetch` failed ({error}) — I cannot check now whether the main branch is ahead, so I continue.",
-      "mac_cycle_placeholder": "<the cycle folder>"
+      "mac_cycle_placeholder": "<the cycle folder>",
+      "cs_pending_drift": "Pending drift",
+      "cs_pending_drift_note": "until the drift is applied, 06, 07, 08 and the end of the cycle do not start"
     }
   }
 }

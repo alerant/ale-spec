@@ -705,6 +705,21 @@ def validation_rounds(cycle_path):
                                             last=blocks[-1]["result"].upper())
 
 
+def pending_drifts(cycle_path):
+    """A függő driftek (`jóváhagyásra vár` / `jóváhagyva`, vagy hiányzó lánc-tag)
+    egysoros leírásai — a `drift-check.py` szabályai szerint."""
+    try:
+        import importlib.util
+        spec = importlib.util.spec_from_file_location(
+            "_drift_check", Path(__file__).resolve().parent / "drift-check.py")
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        pending, _incomplete, _errors = mod.evaluate(Path(cycle_path))
+        return pending
+    except Exception:          # noqa: BLE001 — a státusz-kiírás ne álljon meg rajta
+        return []
+
+
 def render_cycle_status(cycle_path):
     """A `cycle-status.md` tartalma stringként."""
     is_full_flow, phases, overall = analyze_cycle(cycle_path)
@@ -724,6 +739,10 @@ def render_cycle_status(cycle_path):
         lines.append(f"**{fld('f_status')}:** ⏸ {ui('cs_suspended')} (`suspended.md`)")
     if reports:
         lines.append(f"**{ui('cs_bug_reports')}:** " + " · ".join(f"`{n}` — {s}" for n, s in reports))
+    drifts = pending_drifts(cycle_path)
+    if drifts:
+        lines.append(f"**{ui('cs_pending_drift')}:** ⏸ " + " · ".join(drifts)
+                     + f" — {ui('cs_pending_drift_note')}")
     fvs = failed_validations(cycle_path)
     if fvs:
         lines.append(f"**{ui('cs_failed_validations')}:** " + " · ".join(
@@ -786,6 +805,10 @@ def print_cycle_phases(cycle_path):
         print(f"{BOLD}{YELLOW}⏸ {ui('cs_suspended')}{RESET}")
     if reports:
         print(f"{BOLD}{ui('cs_bug_reports')}:{RESET} " + " · ".join(f"{n} — {s}" for n, s in reports))
+    drifts = pending_drifts(cycle_path)
+    if drifts:
+        print(f"{BOLD}{YELLOW}⏸ {ui('cs_pending_drift')}:{RESET} " + " · ".join(drifts)
+              + f" — {ui('cs_pending_drift_note')}")
     fvs = failed_validations(cycle_path)
     if fvs:
         print(f"{BOLD}{YELLOW}{ui('cs_failed_validations')}:{RESET} " + " · ".join(

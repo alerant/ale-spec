@@ -10,6 +10,12 @@ elcsúsztak. Ezért a tábla bontása, a cellák `;`-darabolása és a cellák
 statikus ellenőrzése (lint) itt él, és minden olvasó innen importál.
 
 Tartalom:
+  · `section_body`, `parse_ts_blocks`, `ts_step_rows`, `ts_expected_results` —
+    a terv szakaszai és `TS-NN` forgatókönyvei (a kapu, a `contract-guard.py`
+    és a `drift-check.py` közös olvasója);
+  · `dod_key`, `dod_rows` — a spec `DoD-NN` sorai;
+  · `parse_drift_file`, `cycle_drifts` — a drift-fájlok (`spec-drift-NN.md`,
+    `plan-drift-NN.md`, a `tasks.md` `## drift-NN` szekciói);
   · `split_cells`, `strip_cell`, `parse_matrix` — a gépi futtatási tábla;
   · `split_commands` — egy cella parancsai `;` mentén, idézőjel-tudatosan;
   · `lint_run_table` — a cellák statikus ellenőrzése futtatás nélkül
@@ -36,7 +42,7 @@ import shutil
 import subprocess
 import sys
 
-from lang_keys import sec
+from lang_keys import fld, sec, st
 
 TABLE_ROW_RE = re.compile(r"^\|(?!\s*-)(.+)\|\s*$")
 SEPARATOR_ROW_RE = re.compile(r"^\|[\s:|-]+\|$")
@@ -156,6 +162,239 @@ def parse_matrix(text, section=None, with_meta=False):
 
 def is_empty(value):
     return (value or "").strip().lower() in EMPTY
+
+
+# ── markdown-szerkezet: szakaszok, forgatókönyvek, DoD ─────────────────────
+
+HEADING_RE = re.compile(r"^(#{2,4})\s+(.*)$")
+MD_ROW_RE = re.compile(r"^\s*\|(.+)\|\s*$")
+MD_SEPARATOR_RE = re.compile(r"^\s*\|[\s:|-]+\|\s*$")
+PLACEHOLDER_CELL_RE = re.compile(r"^\s*(_.*_|\.\.\.|—|-{1,3}|<.*>)\s*$")
+
+
+def section_body(text, title_substr):
+    """Egy címsor (`##`–`####`) törzse a következő, azonos vagy magasabb szintű
+    címsorig. A kódblokkon belüli `###` sor nem címsor."""
+    lines = text.splitlines()
+    start = level = None
+    in_fence = False
+    for i, line in enumerate(lines):
+        if re.match(r"^\s*(```|~~~)", line):
+            in_fence = not in_fence
+            continue
+        if in_fence:
+            continue
+        m = HEADING_RE.match(line)
+        if not m:
+            continue
+        if start is None:
+            if title_substr in m.group(2):
+                start, level = i + 1, len(m.group(1))
+            continue
+        if len(m.group(1)) <= level:
+            return "\n".join(lines[start:i])
+    if start is None:
+        return ""
+    return "\n".join(lines[start:])
+
+
+# A hatókör-címke (`[local]`/`[remote]`) OPCIONÁLIS a regexben, mert a régi
+# tervek nem hordozzák — a meglétét a kapu méri, nem a parse. A címke
+# nyelvfüggetlen literál; a kis/nagybetű-tűrés CSAK a címkére szól.
+TS_HEADING_RE = re.compile(
+    r"^#{3,5}\s*(TS-(\d+))\s*(?:\[(?i:(local|remote))\])?\s*[—–-]\s*(.+?)\s*$")
+
+
+def parse_ts_blocks(plan_text):
+    """A `Teszt-forgatókönyvek` szekció `TS-NN` blokkjai → [{id, num, scope, cim, lines}].
+
+    A `scope` a fejléc hatókör-címkéje (`"local"` / `"remote"`), címke nélkül `None`."""
+    body = section_body(plan_text, sec("plan_test_scenarios"))
+    blocks, cur = [], None
+    for line in body.splitlines():
+        m = TS_HEADING_RE.match(line.strip())
+        if m:
+            cur = {"id": m.group(1), "num": int(m.group(2)),
+                   "scope": (m.group(3) or "").lower() or None,
+                   "cim": m.group(4), "lines": []}
+            blocks.append(cur)
+            continue
+        if cur is not None:
+            cur["lines"].append(line)
+    return blocks
+
+
+def _first_table(lines):
+    """(fejléc-cellák, adatsorok) a blokk ELSŐ táblájából; a sablonsorok nélkül."""
+    header, rows, seen_separator, prev = [], [], False, None
+    for line in lines:
+        m = MD_ROW_RE.match(line)
+        if not m:
+            if rows:
+                break
+            prev = None
+            continue
+        if MD_SEPARATOR_RE.match(line):
+            seen_separator = True
+            header = split_cells(prev.group(1)) if prev is not None else []
+            continue
+        prev = m
+        if not seen_separator:
+            continue
+        cells = split_cells(m.group(1))
+        if cells and all(PLACEHOLDER_CELL_RE.match(c) or not c for c in cells):
+            continue
+        rows.append(cells)
+    return header, rows
+
+
+def ts_step_rows(lines):
+    """A blokk ELSŐ táblájának adatsorai. A sablonsorokat kihagyja."""
+    return _first_table(lines)[1]
+
+
+def ts_expected_results(block):
+    """Egy `TS-NN` blokk lépés-táblájának `Elvárt eredmény` oszlopa, soronként.
+    Ha a fejlécben nincs ilyen oszlop, az utolsó oszlop számít."""
+    header, rows = _first_table(block["lines"])
+    want = fld("f_expected_result").lower()
+    col = next((i for i, h in enumerate(header) if h.strip("*` ").lower() == want), None)
+    out = []
+    for cells in rows:
+        idx = col if col is not None and col < len(cells) else len(cells) - 1
+        out.append(cells[idx].strip() if cells else "")
+    return out
+
+
+DOD_ID_RE = re.compile(r"DoD-\d+[a-z]?")
+_CHECKBOX_RE = re.compile(r"^\s*- \[[ xX]\]\s*")
+
+
+def dod_key(line):
+    """(a DoD-sor azonosítója, a checkbox-tól megtisztított szövege) vagy (None, None)."""
+    m = DOD_ID_RE.search(line)
+    if not m:
+        return None, None
+    return m.group(0), _CHECKBOX_RE.sub("", line).strip()
+
+
+def dod_rows(spec_text):
+    """{DoD-NN: a sor szövege a checkbox nélkül} a spec `Definition of done` szakaszából."""
+    out = {}
+    for line in section_body(spec_text, sec("definition_of_done")).splitlines():
+        if not _CHECKBOX_RE.match(line):
+            continue
+        key, text = dod_key(line)
+        if key and key not in out:
+            out[key] = text
+    return out
+
+
+# ── drift-fájlok ────────────────────────────────────────────────────────────
+# A formátum kötött, mert gép olvassa: a `drift-check.py` az állapotot, a láncot és
+# a beépítést, a `contract-guard.py` a tételesen megnevezett azonosítókat. A
+# mezőnevek és az állapot-értékek a nyelvi kulcsokon át íródnak és olvasódnak.
+
+DRIFT_FILE_RE = re.compile(r"^(spec|plan)-drift-(\d{2})\.md$")
+DRIFT_ID_RE = re.compile(r"\bdrift-(\d{2})\b")
+DRIFT_SECTION_RE = re.compile(r"^##\s+drift-(\d{2})\b.*$", re.MULTILINE)
+DRIFT_STATES = ("drift_pending", "drift_approved", "drift_applied", "drift_rejected")
+AFFECTED_ID_RE = re.compile(r"DoD-\d+[a-z]?|TS-\d+|TC-\d+|\[P-[A-Za-z0-9-]+\]|run-table:\s*[^,;`|]+")
+
+
+def _field(text, key):
+    m = re.search(r"^\*\*" + re.escape(fld(key)) + r":\*\*\s*(.*?)\s*$", text, re.MULTILINE)
+    return m.group(1).strip() if m else None
+
+
+def drift_state_key(value):
+    """Az állapot-mező értéke → a kulcs (`drift_pending` …), vagy None."""
+    v = (value or "").strip().strip("`*").lower()
+    for key in DRIFT_STATES:
+        if v.startswith(st(key).lower()):
+            return key
+    return None
+
+
+def parse_affected(value):
+    """Az `Érintett dokumentumok` sor → {spec|plan|tasks: True (érintett) / False}."""
+    out = {}
+    for part in re.split(r"\s+·\s+", value or ""):
+        name = part.strip().split(":")[0].strip().strip("`").lower()
+        if name in ("spec", "plan", "tasks"):
+            out[name] = st("drift_not_affected").lower() not in part.lower()
+    return out
+
+
+def parse_drift_file(text):
+    """Egy `spec-drift-NN.md` / `plan-drift-NN.md` → dict, vagy None (nincs fejléc)."""
+    head = re.search(r"^#\s+drift-(\d{2})\b", text, re.MULTILINE)
+    if not head:
+        return None
+    items = []
+    _hdr, rows = _first_table(section_body(text, sec("drift_items")).splitlines())
+    for cells in rows:
+        ids = AFFECTED_ID_RE.findall(cells[-1]) if cells else []
+        items.append({"hely": cells[1] if len(cells) > 1 else "",
+                      "ids": [i.replace("run-table: ", "run-table:").strip() for i in ids],
+                      "cells": cells})
+    affected = _field(text, "f_drift_affected")
+    return {
+        "num": head.group(1),
+        "state_raw": _field(text, "f_drift_state"),
+        "state": drift_state_key(_field(text, "f_drift_state")),
+        "document": (_field(text, "f_drift_document") or "").strip("`").lower(),
+        "created_by": _field(text, "f_drift_created_by") or "",
+        "reason": _field(text, "f_drift_reason") or "",
+        "affected_raw": affected,
+        "affected": parse_affected(affected) if affected else None,
+        "weakening": _field(text, "f_drift_dod_weakening") or "",
+        "approved_by": _field(text, "f_drift_approved_by") or "",
+        "items": items,
+    }
+
+
+def cycle_drifts(cycle):
+    """{"NN": {"spec": dict|None, "plan": dict|None, "tasks": bool, "files": [..],
+    "errors": [..]}} — a ciklus mappájának drift-fájljai és a `tasks.md` szekciói."""
+    from pathlib import Path
+    cycle = Path(cycle)
+    out = {}
+    for path in sorted(cycle.glob("*-drift-*.md")):
+        m = DRIFT_FILE_RE.match(path.name)
+        if not m:
+            continue
+        entry = out.setdefault(m.group(2), {"spec": None, "plan": None, "tasks": False,
+                                            "files": [], "errors": []})
+        try:
+            parsed = parse_drift_file(path.read_text(encoding="utf-8"))
+        except OSError:
+            parsed = None
+        entry["files"].append(path.name)
+        if parsed is None:
+            entry["errors"].append(f"{path.name}: olvashatatlan fejléc (`# drift-NN — …`)")
+            continue
+        entry[m.group(1)] = parsed
+    tasks = cycle / "tasks.md"
+    if tasks.is_file():
+        for m in DRIFT_SECTION_RE.finditer(tasks.read_text(encoding="utf-8")):
+            out.setdefault(m.group(1), {"spec": None, "plan": None, "tasks": False,
+                                        "files": [], "errors": []})["tasks"] = True
+    return out
+
+
+def approved_drift_ids(cycle):
+    """A `jóváhagyva` / `bedolgozva` driftek által tételesen megnevezett azonosítók
+    (`DoD-NN`, `TS-NN`, `TC-NN`, `[P-…]`, `run-table:<Kategória>/<Fázis>`) — a
+    `contract-guard.py` kivétel-listája."""
+    ids = set()
+    for entry in cycle_drifts(cycle).values():
+        for part in ("spec", "plan"):
+            d = entry.get(part)
+            if d and d["state"] in ("drift_approved", "drift_applied"):
+                for item in d["items"]:
+                    ids.update(item["ids"])
+    return ids
 
 
 # ── egy cella parancsai ─────────────────────────────────────────────────────

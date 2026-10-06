@@ -741,10 +741,13 @@ def check_artifact_voice(docs, f):
 # szkript ezt is ellenőrzi. Ami marad az analyzernek: a TARTALMI ítélet — a
 # megtalált task valóban lefedi-e a DoD-pont szándékát.
 
-HEADING_RE = re.compile(r"^(#{2,4})\s+(.*)$")
-TABLE_ROW_RE = re.compile(r"^\s*\|(.+)\|\s*$")
-SEPARATOR_ROW_RE = re.compile(r"^\s*\|[\s:|-]+\|\s*$")
-PLACEHOLDER_CELL_RE = re.compile(r"^\s*(_.*_|\.\.\.|—|-{1,3}|<.*>)\s*$")
+# A markdown-szerkezet alap-mintái, a `section_body`, a `TS-NN` blokkok és a
+# lépés-táblák parsere a közös modulban élnek: a kapu, a `contract-guard.py` és a
+# `drift-check.py` ugyanazzal olvassa a tervet.
+from doc_parsers import (HEADING_RE, MD_ROW_RE as TABLE_ROW_RE,  # noqa: E402
+                         MD_SEPARATOR_RE as SEPARATOR_ROW_RE, PLACEHOLDER_CELL_RE,
+                         TS_HEADING_RE, parse_ts_blocks, section_body,
+                         ts_step_rows as _ts_step_rows)
 SHELL_ASSIGN_RE = re.compile(r"(?:^|[\s;`(&|])(?:export\s+)?([A-Z][A-Z0-9_]{2,})=")
 SHELL_USE_RE = re.compile(r"\$\{?([A-Z][A-Z0-9_]{2,})")
 # Környezeti/CI-változók: ezek nem task-ban keletkeznek, ezért a C5 kihagyja őket.
@@ -760,34 +763,6 @@ DESTRUCTIVE_RE = re.compile(
     re.IGNORECASE,
 )
 INVENTORY_MAX = 12
-
-
-def section_body(text, title_substr):
-    """Egy címsor (`##`–`####`) törzse a következő, azonos vagy magasabb szintű
-    címsorig. A `section_text`-nél általánosabb: a kötelező táblák `###` alatt
-    élnek."""
-    lines = text.splitlines()
-    start = level = None
-    in_fence = False
-    for i, line in enumerate(lines):
-        # a kódblokkon belüli `###` sor (pl. egy ```http blokk megjegyzése) nem címsor
-        if re.match(r"^\s*(```|~~~)", line):
-            in_fence = not in_fence
-            continue
-        if in_fence:
-            continue
-        m = HEADING_RE.match(line)
-        if not m:
-            continue
-        if start is None:
-            if title_substr in m.group(2):
-                start, level = i + 1, len(m.group(1))
-            continue
-        if len(m.group(1)) <= level:
-            return "\n".join(lines[start:i])
-    if start is None:
-        return ""
-    return "\n".join(lines[start:])
 
 
 def table_rows(text, title_substr):
@@ -1425,54 +1400,10 @@ def check_test_section_volume(spec_text, plan_text, f):
 # állnak. A kis/nagybetű-tűrés CSAK a címkére szól (`(?i:…)`), a `TS-` prefixre NEM:
 # egy `ts-01` fejléc azonosítója a megállapítás-szövegekbe és a TS6 számozásba is
 # beszivárogna.
-TS_HEADING_RE = re.compile(
-    r"^#{3,5}\s*(TS-(\d+))\s*(?:\[(?i:(local|remote))\])?\s*[—–-]\s*(.+?)\s*$")
 # A fejléc DoD-hivatkozásai zárójelben: `#### TS-03 — Legacy login  (DoD-02, DoD-05)`
 TS_CONCRETE_RE = re.compile(r"`[^`]+`|\d")
 # A `Mit tesztelünk` sor tartalmi padlója (TD7): ennél rövidebb nem állítás.
 TS_PURPOSE_MIN_CHARS = 45
-
-
-def parse_ts_blocks(plan_text):
-    """A `Teszt-forgatókönyvek` szekció `TS-NN` blokkjai → [{id, num, scope, cim, sorok}].
-
-    A `scope` a fejléc hatókör-címkéje (`"local"` / `"remote"`), címke nélkül `None`.
-    SZÁNDÉKOSAN itt születik, ebben az EGY parse-olóban: az `EV8`/`EV9`/`EV10` és a
-    `07` oldali `RL2` mind ezt fogyasztja, tehát nincs második címke-értelmező."""
-    body = section_body(plan_text, sec("plan_test_scenarios"))
-    blocks, cur = [], None
-    for line in body.splitlines():
-        m = TS_HEADING_RE.match(line.strip())
-        if m:
-            cur = {"id": m.group(1), "num": int(m.group(2)),
-                   "scope": (m.group(3) or "").lower() or None,
-                   "cim": m.group(4), "lines": []}
-            blocks.append(cur)
-            continue
-        if cur is not None:
-            cur["lines"].append(line)
-    return blocks
-
-
-def _ts_step_rows(lines):
-    """A blokk ELSŐ táblájának adatsorai. A sablonsorokat kihagyja."""
-    rows, seen_separator = [], False
-    for line in lines:
-        m = TABLE_ROW_RE.match(line)
-        if not m:
-            if rows:
-                break
-            continue
-        if SEPARATOR_ROW_RE.match(line):
-            seen_separator = True
-            continue
-        if not seen_separator:
-            continue
-        cells = split_cells(m.group(1))
-        if cells and all(PLACEHOLDER_CELL_RE.match(c) or not c for c in cells):
-            continue
-        rows.append(cells)
-    return rows
 
 
 def check_test_scenarios(spec_text, plan_text, f):
