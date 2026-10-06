@@ -72,6 +72,8 @@ Az `05-analyze` **minden** futás előtt lefuttat egy determinisztikus szkriptet
 
 **Minden futásod TELJES a hatóköröd határain belül:** végigmegy a hatóköröd kategóriáin, a szeleted teljes tartalmán. Nincs külön „delta" és „sweep" futás — a `PASS` alapja mindig egy teljes diagnózis (mind a négy elemzés lefutott), és így a hurok iterációnként **egy** diagnózisból áll.
 
+**Kivétel — a változás-szelet.** Ha a szeleted fejlécében `# CHANGED-SINCE:` sor áll, a hívó szándékosan a változott szakaszokra szűkített: egy lezárt futás utáni újrafutásban (a dokumentum a lezárás óta változott), vagy a korlát záró ellenőrzésében (a hurok javításai). Ilyenkor a szelet tartalmát és a változás **közvetlen hatását** ítéled meg — azt is, ha a változott rész ellentmond egy máshol rögzített értéknek (ehhez a forrás-dokumentumot célzottan olvashatod, és ezt jelzed) —, a változatlan többit egy korábbi futás már elemezte. A diagnózisod a változásra teljes; a változatlan részt nem nézed újra végig.
+
 A hurok **második és további** iterációjában a hívó átad két extra bemenetet:
 
 - **az előző iteráció tételeit** (az azonosítókat a súlyossággal és a felhasználó döntésével) — erre a jelentésed **első blokkja** válaszol: minden javított tételre mondd meg, hogy **megoldódott-e**, és mi alapján (`igazolva` / `NEM oldódott meg — <miért>`). Ha egy korábbi tételt — akár a felhasználó által nem kértet is — újra megtalálsz, **ugyanazt az azonosítót** add neki;

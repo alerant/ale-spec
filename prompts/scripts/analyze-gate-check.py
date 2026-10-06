@@ -2906,8 +2906,155 @@ def _slice_part(doc, text, key):
     return f"<!-- SLICE-CUT: {doc} § {title} -->\n## {title}\n{body.strip()}\n", None
 
 
-def emit_slices(cycle, texts):
+def _section_range(text, title_substr):
+    """(első törzs-sor, vége) 0-alapú sorindexek a `section_body` szabályai szerint, vagy None."""
+    lines = text.splitlines()
+    start = level = None
+    in_fence = False
+    for i, line in enumerate(lines):
+        if re.match(r"^\s*(```|~~~)", line):
+            in_fence = not in_fence
+            continue
+        if in_fence:
+            continue
+        m = HEADING_RE.match(line)
+        if not m:
+            continue
+        if start is None:
+            if title_substr in m.group(2):
+                start, level = i, len(m.group(1))
+            continue
+        if len(m.group(1)) <= level:
+            return start, i
+    return (start, len(lines)) if start is not None else None
+
+
+_CLOSE_TAG = "05-analyze"
+# A változás „nagy”, ha egy dokumentum sorainak legalább ekkora része érintett:
+# ilyenkor a szűkítés többet rejtene el, mint amennyit megtakarít.
+LARGE_CHANGE_RATIO = 0.5
+
+
+def _cycle_tag(cycle):
+    m = re.match(r"(cycle-\d+)", cycle.resolve().name)
+    return m.group(1) if m else None
+
+
+def _git(cycle, *argv):
+    import subprocess
+    try:
+        proc = subprocess.run(["git", "-C", str(cycle), *argv], capture_output=True,
+                              text=True, timeout=60)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    return proc.stdout if proc.returncode == 0 else None
+
+
+def closing_commit(cycle):
+    """A ciklus utolsó `cycle-NN: 05-analyze` commitja, vagy None."""
+    tag = _cycle_tag(cycle)
+    if not tag:
+        return None
+    out = _git(cycle, "log", "-1", "--format=%H", "--fixed-strings",
+               f"--grep={tag}: {_CLOSE_TAG}")
+    return (out or "").strip() or None
+
+
+def changed_lines_since(cycle, since):
+    """({dok: {0-alapú sorindexek a mostani szövegben}}, megjegyzés) — a megadott commit
+    óta. None az első elemben = nincs szűkítés (nagy változás vagy nincs commit)."""
+    commit = closing_commit(cycle) if since == "auto" else since
+    if not commit:
+        return None, "nincs `05-analyze` lezáró commit — teljes szeletek"
+    changed, large = {}, []
+    for doc in ("spec.md", "plan.md", "tasks.md"):
+        out = _git(cycle, "diff", "-U0", commit, "--", doc)
+        if out is None:
+            return None, f"a `git diff {commit[:10]}` nem futott — teljes szeletek"
+        idx = set()
+        for m in re.finditer(r"^@@ -\d+(?:,\d+)? \+(\d+)(?:,(\d+))? @@", out, re.MULTILINE):
+            start, count = int(m.group(1)), int(m.group(2) or "1")
+            if count == 0:
+                idx.add(max(start - 1, 0))       # törlés: a helye utáni sor
+            else:
+                idx.update(range(start - 1, start - 1 + count))
+        total = len(read(cycle / doc).splitlines()) if (cycle / doc).is_file() else 0
+        if total and len(idx) >= LARGE_CHANGE_RATIO * total:
+            large.append(doc)
+        changed[doc] = idx
+    if large:
+        return None, (f"a `{commit[:10]}` óta a {', '.join(large)} nagyobb része változott — "
+                      "teljes újraelemzés, teljes szeletek")
+    n = sum(len(v) for v in changed.values())
+    return changed, f"a `{commit[:10]}` óta változott {n} sor ({', '.join(f'{d}: {len(v)}' for d, v in changed.items())})"
+
+
+def rerun_check(cycle):
+    """`--rerun-check`: változott-e a három tervezési dokumentum a lezáró commit óta."""
+    commit = closing_commit(cycle)
+    if not commit:
+        print(f"NINCS LEZÁRÓ COMMIT: a ciklusnak nincs `{_cycle_tag(cycle)}: {_CLOSE_TAG}` "
+              "commitja — a riport állapota dönt.")
+        return 2
+    out = _git(cycle, "diff", "--stat", commit, "--", "spec.md", "plan.md", "tasks.md")
+    if out is None:
+        print("HIBA: a git diff nem futott", file=sys.stderr)
+        return 2
+    if not out.strip():
+        print(f"VÁLTOZATLAN: a `{commit[:10]}` lezáró commit óta a spec.md / plan.md / "
+              "tasks.md nem változott — az analízis lezárult.")
+        return 0
+    print(f"VÁLTOZOTT a `{commit[:10]}` lezáró commit óta — új futás kell "
+          f"(`--archive-run`, majd `--emit-slices --since auto`):\n{out.rstrip()}")
+    return 1
+
+
+def archive_run(cycle):
+    """`--archive-run`: az `analyze/` meglévő tartalma az `analyze/archive/run-NN/` mappába."""
+    import shutil
+    base = cycle / ANALYZE_DIR_NAME
+    if not base.is_dir():
+        print(f"NINCS MIT ARCHIVÁLNI: {base} nem létezik")
+        return 0
+    items = [p for p in sorted(base.iterdir()) if p.name not in ("archive", SLICE_DIR_NAME)]
+    if not items:
+        print(f"NINCS MIT ARCHIVÁLNI: {base} üres")
+        return 0
+    arch = base / "archive"
+    nums = [int(m.group(1)) for p in (arch.iterdir() if arch.is_dir() else [])
+            for m in [re.match(r"run-(\d+)$", p.name)] if m]
+    dest = arch / f"run-{(max(nums) + 1 if nums else 1):02d}"
+    dest.mkdir(parents=True)
+    for item in items:
+        target = dest / item.name
+        if _git(cycle, "mv", str(item.resolve()), str(target.resolve())) is None:
+            shutil.move(str(item), str(target))
+    print(f"ARCHIVÁLVA: {dest.as_posix()} ({len(items)} elem) — a friss riport fejléce erre "
+          "a mappára hivatkozik")
+    return 0
+
+
+def _changed_top_sections(doc, text, hit):
+    """A `*` (teljes dokumentum) rész változás-szeletben: csak a változott sorokat
+    tartalmazó `##` szakaszok (a fejléc-rész a címsor előtt, ha ott változott)."""
+    lines = text.splitlines()
+    starts = [i for i, l in enumerate(lines) if l.startswith("## ")] + [len(lines)]
+    bounds = [(0, starts[0])] + list(zip(starts[:-1], starts[1:]))
+    out = []
+    for a, b in bounds:
+        if b > a and any(a <= i < b for i in hit):
+            title = lines[a][3:].strip() if lines[a].startswith("## ") else "(header)"
+            out.append(f"<!-- SLICE-CUT: {doc} § {title} (changed) -->\n"
+                       + "\n".join(lines[a:b]).strip() + "\n")
+    return out
+
+
+def emit_slices(cycle, texts, changed=None, since=None):
     """A három szemantikai analyzer-kör bemenetének kiírása.
+
+    `changed` ({dok: sorindexek}) mellett csak azok a szakaszok kerülnek a szeletbe,
+    amelyekben a sorok változtak (`--since`); a változás nélküli szelet nem készül
+    el, és a visszaadott útvonala None — az `05` azt a kört nem indítja.
 
     A mappa ÖNMAGÁT rejti el a git elől (`.gitignore` = `*`), ezért a fázis-záró
     `git add specs/cycle-NN-<name>/` nem stage-eli, és a munkafa tisztaság-
@@ -2923,13 +3070,35 @@ def emit_slices(cycle, texts):
             keys = spec_def.get(doc) or []
             if not keys or not texts.get(doc, "").strip():
                 continue
+            if changed is not None:
+                hit = changed.get(doc, set())
+                if not hit:
+                    continue
+                keep = []
+                for key in keys:
+                    rng = (0, len(texts[doc].splitlines())) if key == "*" else \
+                        _section_range(texts[doc], sec(key))
+                    if rng and any(rng[0] <= i < rng[1] for i in hit):
+                        keep.append(key)
+                keys = keep
+                if not keys:
+                    continue
             used_docs.append(doc)
             for key in keys:
+                if changed is not None and key == "*":
+                    parts.extend(_changed_top_sections(doc, texts[doc], changed.get(doc, set())))
+                    continue
                 block, gap = _slice_part(doc, texts[doc], key)
                 if gap:
                     missing.append(gap)
                 else:
                     parts.append(block)
+        if changed is not None and not parts:
+            stale = out_dir / f"{name}.md"
+            if stale.exists():
+                stale.unlink()
+            written.append((name, None, spec_def["scope"], []))
+            continue
         header = [
             f"# SLICE: {name}",
             f"# SCOPE: {spec_def['scope']}",
@@ -2939,8 +3108,13 @@ def emit_slices(cycle, texts):
             "#       An ABSENT section is either optional in this cycle, or already reported by",
             "#       the mechanical gate (S1/S2) — do NOT go hunting for it. Read from the source",
             "#       document only if you genuinely need it, and say so in your report.",
-            "",
         ]
+        if changed is not None:
+            header += [f"# CHANGED-SINCE: {since}",
+                       "# SCOPE-RULE: only the sections changed since the closing commit of the",
+                       "#       previous run are cut here. Judge the change and its direct effect;",
+                       "#       the unchanged rest was analysed in the archived run."]
+        header += [""]
         path = out_dir / f"{name}.md"
         path.write_text("\n".join(header) + "\n".join(parts), encoding="utf-8")
         written.append((name, path, spec_def["scope"], missing))
@@ -3510,6 +3684,29 @@ def main():
              "fájlba is kiírja — a --report-only ebből ellenőrzi az iteráció tábláját.",
     )
     parser.add_argument(
+        "--since",
+        metavar="COMMIT|auto",
+        help="az `--emit-slices` mellett: a szeleteket a megadott commit óta VÁLTOZOTT "
+             "szakaszokra szűkíti (az `05` újrafutása lezárt futás után); `auto` = a ciklus "
+             "utolsó `cycle-NN: 05-analyze` commitja. Ha a változás egy dokumentum nagyobb "
+             "részét érinti, a teljes szeletek készülnek. A mechanikus kapu ettől "
+             "függetlenül a teljes ciklusra fut.",
+    )
+    parser.add_argument(
+        "--rerun-check",
+        action="store_true",
+        help="az `05` indulásakor, lezárt (`PASS`/`FAIL`) riport mellett: változott-e a "
+             "spec.md / plan.md / tasks.md a ciklus utolsó `cycle-NN: 05-analyze` commitja óta. "
+             "exit 0 = nem változott, 1 = változott (új futás kell), 2 = nincs ilyen commit.",
+    )
+    parser.add_argument(
+        "--archive-run",
+        action="store_true",
+        help="az `05` új futása előtt: az `analyze/` meglévő tartalmát (az `archive/` és a "
+             "`slices/` kivételével) az `analyze/archive/run-NN/` mappába helyezi (`git mv`, "
+             "követetlen fájlnál sima áthelyezés), és kiírja az új mappát.",
+    )
+    parser.add_argument(
         "--report-only",
         action="store_true",
         help="az <ciklus>/analyze/analyze-report.md kapuja (RC1-RC10): iterációnként a "
@@ -3543,6 +3740,11 @@ def main():
     if not cycle.is_dir():
         print(f"HIBA: {cycle} nem létező könyvtár", file=sys.stderr)
         return 2
+
+    if args.rerun_check:
+        return rerun_check(cycle)
+    if args.archive_run:
+        return archive_run(cycle)
 
     # `--report-only`: az analyze-riport kapuja (RC1-RC10) — lásd a `check_report`
     # fejléc-kommentjét. Önálló, minimál ág, mint a `--paths-only`: nem igényli a
@@ -3760,14 +3962,23 @@ def main():
             print(f"[{kind}] {message}")
 
     if args.emit_slices and not args.plan_only:
+        changed, since_note = None, None
+        if args.since:
+            changed, since_note = changed_lines_since(cycle, args.since)
         written = emit_slices(cycle, {
             "spec.md": spec_text, "plan.md": plan_text, "tasks.md": tasks_text,
             "conventions.md": read(Path(args.conventions)) if Path(args.conventions).is_file() else "",
-        })
+        }, changed=changed, since=since_note)
         print(f"\n## Szeletek (SH1) — a szemantikai analyzer-körök BEMENETE")
         print("Minden körnek a SAJÁT szeletét add át; a szelet a dokumentumok szó szerinti")
         print("kimetszése, tehát a subagentnek nem kell a teljes négyest beolvasnia.")
+        if args.since:
+            print(f"VÁLTOZÁS-SZELET: {since_note}")
         for name, path, scope, missing in written:
+            if path is None:
+                print(f"[SZELET] {name} — nincs változás a hatókörében: ezt az analyzer-kört "
+                      "nem indítod")
+                continue
             print(f"[SZELET] {name} → {path} ({scope})")
             if missing:
                 print(f"         nem talált szekció (opcionális vagy S1/S2 által már jelzett): "

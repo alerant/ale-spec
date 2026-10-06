@@ -72,6 +72,8 @@ Before **every** run, `05-analyze` runs a deterministic script (`analyze-gate-ch
 
 **Every run of yours is COMPLETE within the bounds of your scope:** it goes through the categories of your scope, over the full content of your slice. There is no separate "delta" and "sweep" run — the basis for `PASS` is always a complete diagnosis (all four analyses ran), so the loop consists of **one** diagnosis per iteration.
 
+**Exception — the change slice.** If the header of your slice has a `# CHANGED-SINCE:` line, the caller deliberately narrowed it to the changed sections: in a re-run after a closed run (the document changed since the closing), or in the closing check at the limit (the fixes of the loop). Then you judge the content of the slice and the **direct effect** of the change — including when the changed part contradicts a value recorded elsewhere (for this you may read the source document in a targeted way, and you say so) —, the unchanged rest was analysed by an earlier run. Your diagnosis is complete for the change; you do not go through the unchanged part again.
+
 In the **second and subsequent** iterations of the loop, the caller passes two extra inputs:
 
 - **the items of the previous iteration** (the identifiers with the severity and the decision of the user) — your report's **first block** responds to this: for every fixed item, say whether it **has been resolved**, and based on what (`confirmed` / `NOT resolved — <why>`). If you find an earlier item again — even one the user did not ask for —, give it **the same identifier**;

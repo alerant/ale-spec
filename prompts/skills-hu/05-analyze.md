@@ -167,6 +167,18 @@ Az analyze **diagnózisa** read-only, de a hurok már módosíthatta a tervezés
           re-deriválással, majd indítsd a következő iterációt.
 
 2. Nincs [analyze-loop] marker, de létezik analyze-report.md.
+   → Ha státusza PASS vagy FAIL: előbb nézd meg, változtak-e a dokumentumok
+     a lezárás óta:
+       analyze-gate-check.py specs/cycle-NN-<cycle-name> --rerun-check
+     exit 1 (a spec/plan/tasks a `cycle-NN: 05-analyze` commit óta változott):
+       ÚJ FUTÁS, megerősítés nélkül. `--archive-run` (a meglévő analyze/
+       tartalom az analyze/archive/run-NN/-be kerül, git mv), friss riport,
+       a fejlécben az előző futás mappájával. A diagnózis kapu-futása
+       `--emit-slices --since auto`: a mechanikus kapu a TELJES ciklusra fut,
+       az analyzer-körök csak a változott szakaszok szeletét kapják; a
+       változás nélküli kört nem indítod, és ha a változás egy dokumentum
+       nagyobb részét érinti, a script maga ad teljes szeleteket.
+     exit 0 vagy 2: a lenti két ág érvényes.
    → Ha státusza PASS: az analízis lezárult, tovább a 06-ra.
    → Ha státusza FAIL és nincs marker sehol: a hurok lezárult max X feladással
      (lásd a riport utolsó iterációját). Jelezd a felhasználónak a megrekedt
@@ -271,7 +283,7 @@ A gépiesen eldönthető ellenőrzéseket **nem az `analyzer` subagent végzi**,
 python3 <platform-scripts-mappa>/analyze-gate-check.py specs/cycle-NN-<cycle-name> --emit-slices --iteration <N>
 ```
 
-_(A projekt gyökeréből futtatva a `--repo-root .` és a `--conventions conventions.md` alapérték jó. Ha a `conventions.md` máshol van, add meg: `--conventions <útvonal>` — enélkül a `G1` kapu-konfiguráció check kimarad. Az `--iteration <N>` a most induló iteráció sorszáma: a kapu a tételeit és a terv akkor létező teszt-azonosítóit az `analyze/iter-NN/gate-findings.md` kapu-naplóba is kiírja — a riport kapuja ebből ellenőrzi, hogy egyetlen kapu-tétel sem tűnt el, és hogy a „hogyan lenne helyes" mező nem a javításkor született azonosítóra hivatkozik. A javítás utáni visszacsatoló futásokon (4.b) az `--iteration` **nem** kell: a napló a diagnózis pillanatáé.)_
+_(A projekt gyökeréből futtatva a `--repo-root .` és a `--conventions conventions.md` alapérték jó. Ha a `conventions.md` máshol van, add meg: `--conventions <útvonal>` — enélkül a `G1` kapu-konfiguráció check kimarad. Az `--iteration <N>` a most induló iteráció sorszáma: a kapu a tételeit és a terv akkor létező teszt-azonosítóit az `analyze/iter-NN/gate-findings.md` kapu-naplóba is kiírja — a riport kapuja ebből ellenőrzi, hogy egyetlen kapu-tétel sem tűnt el, és hogy a „hogyan lenne helyes" mező nem a javításkor született azonosítóra hivatkozik. A javítás utáni visszacsatoló futásokon (4.b) az `--iteration` **nem** kell: a napló a diagnózis pillanatáé. Lezárt futás utáni új futásban (a „Folytatás” 2. ága) a hívás kiegészül a `--since auto` kapcsolóval: a kapu ettől még a teljes ciklust méri, csak a szeletek szűkülnek a változásra.)_
 
 **Mit fed le:** plan-ID formátum/egyediség (P1), task→plan hivatkozás megléte (P2), nem létező ID-ra hivatkozás (P3), ID task nélkül (P4), sorszámos hivatkozás (P5), marker minden taskon (T1), `[OPS]` repo-fájlon (T2), státusz-frissítő task (T3), `⟂` szimmetria (T4), kitöltetlen placeholder a `[CHECK]`/`[OPS]` parancsban (T5), `DoD-NN` hiány/duplikáció (D1), `DoD-NNb` alakú utólagos azonosító (D2), kötelező táblák megléte (S1/S2), a **scope-kapu** (`SC2`: a `<sec:reverse_coverage>` minden sora spec-forrást nevez meg — `DoD-NN`-t, `spec.md`-helyet vagy `<status:support_marker> — <indok>` jelölést; `SC3`: a `<sec:planned_changes>` minden `[P-…]` szekciója szerepel a táblában) — **és a 6. kategória gépies rétege (AG3):** futtatott artefaktum létezése / létrehozó task (A1 = 6.a), plan-`path:sor` horgony feloldása (A2 = 6.g fájl-szintje), horgony-sorszám érvényessége (A2b, javaslat), a dokumentum hangja kemény padlója (A3 = 6.h `🔴`/„Tilos", javaslat) — **továbbá:** a spec kidolgozott artefaktumainak átvétele (`V1`) és a teszt-szekciók terjedelme (`V2`, KX3), a **teszt-cél környezet** egyezése (`EV1`–`EV5`: van-e deklarált cél-környezet, megmondja-e minden futtatási kategória, hol fut, a parancsban van-e a cél-host, van-e elérhetőségi probe, és nem mutat-e nem-lokális kategória localhostra), a plan **teszt-forgatókönyveinek** végrehajthatósága (`TS1`–`TS6`: van-e `TS-NN` blokk, teljes-e, konkrét-e lépésenként a hívás és az elvárt eredmény, placeholder-mentes-e, kétirányú-e a `DoD-NN` lefedettség, hézagmentes-e a sorszámozás), a spec-tesztesetek **konvertálása** forgatókönyvvé (`TS7`: a `Spec-lefedettség` tábla minden sora megnevez egy `TS-NN`-t vagy az indoklást), a **teszt-artefaktum adatlapja** (`TA1`: mit ellenőriz a fájl, futtató parancs, fixture/tesztadat, teszt-függvény → `TC-ID`/`TS-NN`, és a teszteset-tábla `Mit ellenőriz` oszlopa — TD7), a tervezett módosítás **célja** (`WY1`: minden `[P-…]` bejegyzés megmondja, mit akarunk elérni és miért), a REST-forgatókönyvek **`.http` alakja** (`TS8`: ahol `curl` van, ott ```http blokk is — és fordítva), valamint a **futtatási fázis** (`PH1`: a gépi tábla `<field:f_phase>` oszlopa érvényes értékű, és marad kategória a 07-re), a **teszt-azonosítók** (`TI1`: `TC-NN` szigorú, hézagmentes számsor; `TI2`: a task `— test [TC-01]` hivatkozása létező plan-tesztre mutat; `TX1`: egy futtató `[CHECK]` egy tesztet futtat), a **teszt-lefedettség** (`TT1`: minden `TS-NN`, `TC-NN` és minden futtatási kategória kap gazdát a tasks.md `<sec:test_coverage>` táblájában), a `[CHECK]`-ek **kimenet-ütközése** (`T6`: két task `>`-tal ugyanabba a logfájlba ír) és a **kapu-bélyeg** (`GA1`, javaslat: lezárt plan fejlécében ott a kapu-futás eredménye), az útvonal-formátum (`R1`, RP1) és a horgony-formátum (`A2c`, javaslat), valamint a **kapu-konfiguráció együtt mozgása** (`G1`, GC1: a ciklus a riport-struktúrát érinti, de a `conventions.md` `## <sec:cv_test_reporting>` táblája nem mozdul → a 07 TR3 kapuja a régi helyen keresne).
 
@@ -534,6 +546,7 @@ A fájllista **fókusz, nem szűkítés** (ugyanaz az elv, mint a dokumentum-dif
 - **Két, egymástól független kilépési feltétel:**
   1. **Nyitott kérdés** → a hurok megáll, kérdez; a user válaszol; a hurok **folytatódik** (ez nem hiba, és nem fogyaszt iterációt).
   2. **`max X` elérve konvergencia nélkül** → a hurok feladja (lásd „Státusz kezelés → FAIL").
+- **A korlát tiszta záró ellenőrzéssel `PASS` lehet.** Ha a `max X` elérésekor **nincs nyitott `<status:must_fix>`**, és csak a felhasználó által kért `<status:suggested>` javítás maradt újraelemzés nélkül, a feladás előtt egy záró ellenőrzést futtatsz: a mechanikus kaput a teljes ciklusra, és az elemzéseket a hurok javításaira szűkítve (`analyze-gate-check.py specs/cycle-NN-<cycle-name> --emit-slices --since HEAD` — a hurok alatt nincs köztes commit, így a `HEAD` óta változott sorok épp a javítások). Tiszta → `PASS`, a riport utolsó iterációja „záró ellenőrzés” jelöléssel; új `<status:must_fix>` → `FAIL` marad. A záró ellenőrzés nem nyit új iterációt, és nem javít.
 
 ### `[analyze-loop]` státusz-marker
 
