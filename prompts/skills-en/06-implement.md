@@ -77,6 +77,7 @@ If reality (permissions, an unavailable image, a cluster limit, the user's decis
 
 - **a mechanical deviation** (a command cell of the run table, a typo, an outdated cross-reference) → fix it in place in `plan.md`/`spec.md`, and then run: `python3 <platform-scripts-mappa>/contract-guard.py specs/cycle-NN-<cycle-name>`. `VERDICT: CLEAN` → the fix can stay, and the next task commit carries it; `VERDICT: SUSPECT` → the change is a content one: restore the content part, and a drift comes.
 - **a content deviation** (a planned step cannot be implemented the way it stands; a necessary element was missed from the plan) → **a drift**: with the next free number you write the drift file in the `<status:drift_pending>` state (`<field:f_drift_created_by>`: `06-implement`), commit it, and **stop** until the user approves it. After the approval you carry the incorporation through yourself (spec → plan → tasks), and you continue the implementation with the tasks of the `## drift-NN` section of `tasks.md`. The task left half-done continues according to the interruption rules.
+- **information meant for a later cycle** (what you do not solve in this cycle, or what the user postpones to the next cycle) is not a drift: you append it to the `### <sec:roadmap_input_from_prev>` subsection of the target cycle in the roadmap, naming the source (if the target cycle is not in the roadmap yet, to the `## <sec:roadmap_input_future>` section), and the next task commit carries it.
 
 <!-- INCLUDE:shared/drift.md#drift-rules -->
 

@@ -135,13 +135,13 @@ This formula applies in every mode (A/B/C) where a new cycle number is needed �
 
 > **The heading rule (recognizing the roadmap closing):** `cycle-status.py` reads the closing from the **headings** (`cycle-NN` in a heading). This table is not a heading, so it does not interfere — but **do not write** a `cycle-NN` form referring to another cycle into a cycle heading.
 
-## Items meant for later cycles (`later-cycles-input.md`, IP1)
+## Items meant for later cycles (`<sec:roadmap_input_from_prev>`, `<sec:roadmap_input_future>`, IP1)
 
-The planning phases (`02`–`04`) do not touch the roadmap: what is meant for a **later cycle**, they write into the `later-cycles-input.md` file of their own cycle folder (IP1, rule 5). You maintain the roadmap, so you carry these items over — in all three modes, before writing the roadmap:
+What is meant for a **later cycle** is written **into the roadmap at once** by the phase that discovers it (planning, `06`, `07`), by appending only (IP1, rule 5): into the `### <sec:roadmap_input_from_prev>` subsection of the entry of the target cycle, or — if the target cycle is not in the roadmap yet — into the `## <sec:roadmap_input_future>` section at the end of the roadmap. Assigning them is your business — in all three modes, before writing the roadmap:
 
-1. **Collecting.** Read every `[ ]` item of every `specs/cycle-*/later-cycles-input.md`. You only see what is in your working tree: a file standing on the branch of a cycle not merged yet comes up after its merge. If there is no such file, or all its items are closed, the step is skipped, and you do not mention it.
-2. **Offering, in a single question.** List the items (which cycle folder it came from, what the item is, which cycle it is meant for, why), and ask which of them goes into the roadmap now: into the entry of the new cycle being added, into a further new cycle, into the entry of the named existing cycle (that is fixed by mode C on the cycle's own branch), or stays for later. The decision is the user's; do not carry an item over without asking.
-3. **Marking in the source file** (per rule 1 of IP1, without deleting): an incorporated item gets `[x]` and `→ incorporated: roadmap, the entry of <cycle-KK-name>`; a rejected one `[x]` and `→ rejected: <why>`; what stays for later stays open. The changed `later-cycles-input.md` files are carried by the phase-closing commit too (`git add specs/cycle-*/later-cycles-input.md` next to the roadmap).
+1. **Collecting.** Read every `[ ]` item of the `## <sec:roadmap_input_future>` section, and the open items of the `specs/cycle-*/later-cycles-input.md` files of older cycles (the earlier way of handing over; no new item goes there any more). You only see what is in your working tree: an item standing on the branch of a cycle not merged yet comes up after its merge. If there is no such item, the step is skipped, and you do not mention it.
+2. **Offering, in a single question.** List the items (where it came from, what the item is, which cycle it is meant for, why), and ask where each of them goes: into the entry of the new cycle being added, into a further new cycle, into the entry of an existing cycle, or stays for later. The decision is the user's; do not carry an item over without asking.
+3. **Assigning and marking** (per rule 1 of IP1, without deleting): an assigned item goes into the `### <sec:roadmap_input_from_prev>` subsection of the target cycle (naming its source), in its source it gets `[x]` and `→ assigned: <cycle-KK-name>`; a rejected one `[x]` and `→ rejected: <why>`; what stays for later stays open. The changed old `later-cycles-input.md` files are carried by the phase-closing commit too (`git add specs/cycle-*/later-cycles-input.md` next to the roadmap).
 
 ---
 

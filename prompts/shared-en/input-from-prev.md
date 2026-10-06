@@ -20,7 +20,7 @@
 | `plan-input-from-prev.md` | 01, 02 | **03**-write-plan |
 | `tasks-input-from-prev.md` | 02, 03 | **04**-write-tasks |
 | `validate-input-from-prev.md` | 03, 04 | **07**-validate |
-| `later-cycles-input.md` — an item meant for a **later cycle** (rule 5) | 02, 03, 04 | **01**-add-cycles, at the next maintenance of the roadmap |
+| the `<sec:roadmap_input_from_prev>` subsection of the entry of the target cycle in the roadmap (or the `<sec:roadmap_input_future>` section) — an item meant for a **later cycle** (rule 5) | any phase (planning, `06`, `07`), by appending only | **02** of the target cycle; the items of `<sec:roadmap_input_future>` are assigned by **01**-add-cycles |
 
 **One phase may write into several files** in the same run, if the information has to be spread out (e.g. a technical detail coming up in 02 goes into the `plan-input`, and the testing prerequisite following from it goes into the `validate-input`).
 
@@ -34,18 +34,18 @@
 
 **Rules:**
 
-1. **We never delete.** A closed item is marked with `[x]`, and a one-line note is written next to it (`→ incorporated: <where>` or `→ dropped: <why>`). The text and the decision stay.
+1. **We never delete.** A closed item is marked with `[x]`, and a one-line note is written next to it (`→ incorporated: <where>` or `→ rejected: <why>`). The text and the decision stay.
 2. **It does not block** — in contrast to the open questions of `*-questions.md`, an open `[ ]` item **does not stop** the phase along the way. **But no open item may remain when the phase is closed:** it is a mandatory point of the quality check that every item is either **incorporated** or **explicitly dropped with a justification**. Silently stepping over it is forbidden.
 3. **It does not ask.** The boundary towards `*-questions.md`: a **question** = "I do not know, you decide"; the **input-from-prev** = "I do know, but it does not belong here". If an item **also** is a question to be decided, then raise it as a question in the `*-questions.md` of your own phase — the input file only hands over, it does not ask.
 4. **Do not create an empty skeleton.** The file **comes into existence only** if there is something to write into it. If there is no information to hand over, the file should not exist — the consuming phase does not treat its absence as an error.
    > **One single exception: `01-add-cycles` ALWAYS creates `spec-input-from-prev.md`**, with an empty template as well. The reason: this is the **first** handoff file of the chain, and 01 is the only phase that builds the cycle folder from scratch — if it is missing here, 02 does not see the "there is no information to hand over" case, but that the channel does not even exist, and from 03 onward nobody knows there would have been anywhere to write. **For the other three files (`plan-`, `tasks-`, `validate-input-from-prev.md`) the rule above applies unchanged.**
    > **An empty skeleton is not a call to fill it in:** if there is no item to hand over, the list should stay empty — do not invent items so that "the file is not empty".
-5. **What belongs not into the next phase but into a later CYCLE** goes **neither into the four files above, nor into the roadmap** (a planning phase does not write outside the folder of the cycle), but into the `later-cycles-input.md` file of the cycle folder: the item, which cycle it is meant for (an existing cycle, or a new one not added yet), and why. It is carried into the roadmap by `01-add-cycles` at its next run, which marks it as incorporated there. (`01` itself is the owner of the roadmap: it writes an item meant for a later cycle directly into the roadmap.) Format:
+5. **What belongs not into the next phase but into a later CYCLE** (or an item we postpone to the next cycle) goes **into the roadmap at once**, **by appending only**, naming the source cycle and phase: into the `### <sec:roadmap_input_from_prev>` subsection of the entry of the target cycle (if it does not exist yet, the appending creates it at the end of the entry); if the target cycle is not in the roadmap yet, into the `## <sec:roadmap_input_future>` section at the end of the roadmap — that is assigned by `01-add-cycles` when it adds the cycle. This is the only roadmap write allowed to every phase (the exception of the write boundary; `write-scope-check.py` allows only appending). `02` of the target cycle reads the subsection of the entry as input. Format:
 
    ```md
    <!-- INCLUDE:lang/input-from-prev.md#IP5-kesobbi-ciklus-formatum -->
    ```
 
-   Only information meant for the further phases of the **current cycle** goes into the four handover files. `later-cycles-input.md` does not delete a closed item either (rule 1), and it may stay open when the phase closes — its owner is the next `01`.
+   Only information meant for the further phases of the **current cycle** goes into the four handover files. A roadmap input item is not deleted when closed either (rule 1), and it may stay open when the phase closes — its owner is `02` of the target cycle, and until the assignment `01`. (The `later-cycles-input.md` files of older cycles are still assigned by `01`; no new item goes there.)
 6. **The self-healing loops (the fix modes of 05/07/09) ignore these files completely** — they neither read nor write them. The fix mode is a targeted correction for a `<status:must_fix>` list; re-running the handover mechanism there would only be cost and noise. (The **read-only diagnosis** of 05 is a separate matter: it does report if an item was left open — see the 05 skill.)
 7. **Do not rewrite the artifact of another phase.** If a plan-level detail comes up in 02, you write it into `plan-input-from-prev.md` — **not** into `plan.md` (which does not even exist yet, or is not managed by your phase).

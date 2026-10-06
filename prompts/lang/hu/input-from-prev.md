@@ -15,8 +15,12 @@
 - [x] I02 — [az átadott információ] _(forrás: 01-add-cycles)_ → beépítve: plan.md „Tervezett módosítások"
 - [x] I03 — [az átadott információ] _(forrás: 02-write-spec)_ → elvetve: a ciklus scope-ján kívül (out of scope)
 <!-- ANCHOR:IP5-kesobbi-ciklus-formatum -->
-# Cycle NN: <cím> — későbbi ciklusoknak szóló tételek
+### Input from prev cycle
 
-- [ ] L01 — [a tétel] — **ciklus:** <cycle-MM-név | új ciklus> — **miért:** <egy mondat> _(forrás: 03a-write-code-plan)_
-- [x] L02 — [a tétel] — **ciklus:** új ciklus — **miért:** <egy mondat> _(forrás: 02-write-spec)_ → beépítve: roadmap, `cycle-KK-<név>` bejegyzése (`cycle-KK: 01-cycles`)
-- [x] L03 — [a tétel] — **ciklus:** cycle-MM-név — **miért:** <egy mondat> _(forrás: 04-write-tasks)_ → elvetve: <miért>
+- [ ] [a tétel] — **miért:** <egy mondat> _(forrás: cycle-NN · 03a-write-code-plan · ÉÉÉÉ-HH-NN)_
+- [x] [a tétel] — **miért:** <egy mondat> _(forrás: cycle-NN · 07-validate · ÉÉÉÉ-HH-NN)_ → beépítve: spec.md, <szakasz>
+
+## Input for future cycles
+
+- [ ] [a tétel] — **ciklus:** <cycle-MM-név | új ciklus: <téma>> — **miért:** <egy mondat> _(forrás: cycle-NN · 06-implement · ÉÉÉÉ-HH-NN)_
+- [x] [a tétel] — **ciklus:** új ciklus — **miért:** <egy mondat> _(forrás: cycle-NN · 02-write-spec · ÉÉÉÉ-HH-NN)_ → beosztva: `cycle-KK-<név>`

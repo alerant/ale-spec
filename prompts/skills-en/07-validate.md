@@ -190,7 +190,7 @@ Part of the sections below (the round handling, the validation steps, the self-h
 
 **What you READ:** if `specs/cycle-NN-<cycle-name>/validate-input-from-prev.md` exists, read it **before starting** the validation. It contains the runtime prerequisites and operational notes that came to light in phase 03/04 (e.g. "a VPN is needed before starting the stack", "this test can only be run after the seed step", "the port conflicts with the developer stack"). These typically **prevent** a test failure if you take them into account — therefore process them **before** starting the `test-runner`, and **hand the relevant items over in the input of the subagent**.
 
-Close every `[ ]` item: either you took it into account during the validation (`→ taken into account: <how>`), or it is explicitly dropped with a justification (`→ dropped: <why>`). **Guard:** if the file does not exist, that is not an error — continue.
+Close every `[ ]` item: either you took it into account during the validation (`→ taken into account: <how>`), or it is explicitly dropped with a justification (`→ rejected: <why>`). **Guard:** if the file does not exist, that is not an error — continue.
 
 **What you MAY WRITE INTO:** nothing — 07 is the **end** of the chain. If a lasting piece of knowledge comes to light during the validation that will be needed in the **following cycles** as well, it does not belong here: it belongs into `specs/test-conventions.md`, owned by `08-doc-sync` (TC3 — suggest the promotion there, do not write it yourself).
 
