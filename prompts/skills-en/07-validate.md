@@ -97,6 +97,16 @@ The caller may give two parameters in the input (see "The parameters of the call
 
    `--selectors-only` deliberately runs **only** `TB2`: the `TB1` vacuous check makes sense at closing time (the A/2 + B block), when the tests are already written.
 
+5. **Runnability gate (PH2) — every row of the machine-readable table, BEFORE the round.** The runner issues a cell as a shell command; a cell extended with an explanation would fail the category even though the test would be green:
+
+   ```bash
+   python3 <platform-scripts-mappa>/run-tests.py \
+     specs/cycle-NN-<cycle-name>/plan.md --lint
+   ```
+
+   - **`exit 0`** → you can go on;
+   - **`exit 1`** → the cell in the printed row and column holds something other than a command: this is a **mechanical** error — fix the cell (only the command stays; the explanation goes outside the table), leave the other columns of the row alone, and run it again. The `G3`–`G5` lines (`·`) are suggestions, they do not stop you.
+
 ---
 
 ## An early check of repeated failures

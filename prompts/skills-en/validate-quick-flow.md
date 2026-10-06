@@ -81,6 +81,15 @@ The caller may give two parameters in the input (see "The parameters of the call
      - **the status of `spec-plan.md` is not `<status:ready_for_tasks>` or `<status:done>`** → the spec-plan is not approved, or it was reopened: back to Phase 1 of `/as-quick-flow`;
      - **there is no `**<field:f_validation_categories>:**` field in `spec-plan.md`** → the validation does not know what to run; this is a gap of `spec-plan.md`: to be added in Phase 1 of `/as-quick-flow`. Do not make up the categories yourself.
 
+4. **Runnability gate (PH2) — every row of the project-level table, BEFORE the round:**
+
+   ```bash
+   python3 <platform-scripts-mappa>/run-tests.py --table-source conventions --lint
+   ```
+
+   - **`exit 0`** → the validation can start;
+   - **`exit 1`** → the printed cell holds something other than a command (an explanation, a parenthesised remark): this is a **mechanical** error — fix the cell in the table of `conventions.md` (only the command stays), leave the other columns of the row alone, and run it again.
+
 <!-- INCLUDE:shared/python-cmd.md -->
 
 ---

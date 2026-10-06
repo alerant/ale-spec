@@ -42,7 +42,7 @@
 
 - [x] `P1` — közös parser-modul (`split_cells`, `parse_matrix`), a pipe-javítás, `run-tests.py --lint` (`G1`–`G6`, `S1`), `shlex`-darabolás, statikus ellenőrzés minden soron, `${VAR}`-gyűjtés, `--dry-run`, `load_secrets()` (`D1`, `D4`)
 - [x] `P2` — `analyze-gate-check.py` `PH2` (`D2`)
-- [ ] `P3` — a cella-szabály és a lint a skillekben: `03b`, `quality-check-plan-test`, `fix-mode-plan`, `06` PH1, `07` belépő, `00`, quick-flow (`D2`)
+- [x] `P3` — a cella-szabály és a lint a skillekben: `03b`, `quality-check-plan-test`, `fix-mode-plan`, `06` PH1, `07` belépő, `00`, quick-flow (`D2`)
 - [ ] `P4` — drift-modell, gépi rész: új `drift-check.py`, a közös parser-modul második része, `contract-guard.py`, `write-scope-check.py` (`plan`/`spec`/`tasks` + roadmap), `failure-counter.py`, `cycle-status.py`, `failed-validation.py`, nyelvi kulcsok (`D13`, `D16`, `D17`)
 - [ ] `P5` — drift-modell, szöveges rész: `shared-*/drift.md`, `validate-loop.md`, `06`, `07`, `08`, `09a`, `02`/`03a`/`03b` újrafutás, `input-from-prev.md`, `validation-failure-input.md` kivezetése, `fix-mode-implement.md` + `implement-fixer`, quick-flow (`D13`–`D16`, `D18`)
 - [ ] `P6` — roadmap: `Input from prev cycle`, `Input for future cycles`, az `as-add-cycles` beosztása (`D17`)

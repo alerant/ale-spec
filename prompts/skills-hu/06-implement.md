@@ -305,7 +305,16 @@ A README.md az implementáció része — nem utólagos dokumentáció. Akkor ke
 
 ## Implement-fázisú tesztek (PH1) — a fázis végén, egyszer
 
-A `plan.md` gépi futtatási táblájának `<field:f_phase>` oszlopa megmondja, mely kategóriákat kell **ebben** a fázisban futtatni (a `<field:f_phase>` felsorolásában szerepel az `<status:phase_implement>`; **a cella kötelezően kitöltött** — az üres cella hiba, nem alapértelmezés). Ez nem a taskonkénti `[CHECK]` helyett van: a `[CHECK]` a csoport zöldjét igazolja, ez pedig a **fázis záró állapotát**, gépi darabszámokkal és bizonyítékkal. Miután minden task `[x]`, de a státuszváltás ELŐTT, **egyszer**:
+A `plan.md` gépi futtatási táblájának `<field:f_phase>` oszlopa megmondja, mely kategóriákat kell **ebben** a fázisban futtatni (a `<field:f_phase>` felsorolásában szerepel az `<status:phase_implement>`; **a cella kötelezően kitöltött** — az üres cella hiba, nem alapértelmezés). Ez nem a taskonkénti `[CHECK]` helyett van: a `[CHECK]` a csoport zöldjét igazolja, ez pedig a **fázis záró állapotát**, gépi darabszámokkal és bizonyítékkal. Miután minden task `[x]`, de a státuszváltás ELŐTT, **egyszer** — előbb a tábla **minden** sorának cella-ellenőrzése (PH2), a `<field:f_phase>` szűrése nélkül:
+
+```bash
+python3 <platform-scripts-mappa>/run-tests.py \
+  specs/cycle-NN-<cycle-name>/plan.md --lint
+```
+
+- **`exit 1`** → egy cellában nem parancs áll (magyarázat, zárójeles megjegyzés, árva backtick): ez **mechanikus** hiba — javítsd a cellát a táblában (csak a parancs marad, a magyarázat a táblán kívülre), a sor többi oszlopához nem nyúlsz; utána futtasd újra. Egy most nem futó (`<status:phase_validate>`-only) sor hibáját is most javítod: a validálás különben ezen állna meg.
+
+Utána a futtatás:
 
 ```bash
 python3 <platform-scripts-mappa>/run-tests.py \

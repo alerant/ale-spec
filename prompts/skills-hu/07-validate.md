@@ -97,6 +97,16 @@ A hívó két paramétert adhat meg a bemenetben (lásd „A hívó skill param�
 
    A `--selectors-only` szándékosan **csak** a `TB2`-t futtatja: a `TB1` vacuous-vizsgálat a lezárásnál értelmes (A/2 + B blokk), amikor a tesztek már készek.
 
+5. **Futtathatósági kapu (PH2) — a gépi tábla minden sora, a kör ELŐTT.** A futtató egy cellát shell-parancsként ad ki; egy magyarázattal kiegészített cella a kategória bukását adná, holott a teszt zöld lenne:
+
+   ```bash
+   python3 <platform-scripts-mappa>/run-tests.py \
+     specs/cycle-NN-<cycle-name>/plan.md --lint
+   ```
+
+   - **`exit 0`** → mehet tovább;
+   - **`exit 1`** → a kiírt sor és oszlop cellájában nem parancs áll: ez **mechanikus** hiba — javítsd a cellát (csak a parancs marad; a magyarázat a táblán kívülre), a sor többi oszlopához nem nyúlsz, és futtasd újra. A `G3`–`G5` sorok (`·`) javaslatok, nem állítanak meg.
+
 ---
 
 ## Ismételt hibák korai ellenőrzése

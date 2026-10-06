@@ -11,6 +11,8 @@ A fix-mód egy **szűkített belépő:** a megadott tételeket javítod célzott
 
 > **Szekció-ID-k fix-módban (PID1):** a meglévő `[P-…]` azonosítókat **nem nevezed át és nem törlöd** — a `tasks.md` rájuk hivatkozik, egy átnevezés az összes érintett taskot elszakítja a tervétől. Új szekció beszúrásakor **új ID**; szekció törlésekor jelezd az orchestrátornak, hogy a rá hivatkozó taskokat a 04 fixernek is rendeznie kell.
 
+> **🔴 A gépi futtatási tábla cellái fix-módban is csak parancsot hordoznak (PH2).** Ha a javítás a `<sec:machine_run_table>` `Előfeltétel`, `Parancs` vagy `Takarítás` cellájához nyúl (például egy URL vagy egy port cseréjekor), a cellába csak parancs kerül (több parancs `;` / `&&` mentén) — a magyarázat, a zárójeles megjegyzés a táblán kívülre, a `## <sec:e2e_infrastructure>` szekcióba; a parancsban álló pipe `\|` alakban. A cellát egy script futtatja: a hurok mechanikus kapuja minden visszatérésed után a tábla minden sorát ellenőrzi, és a beírt magyarázat ott azonnal fennakad.
+
 ### Két belépési alak
 1. **Közvetlen javítás:** a tétel a plant érinti (a célfázis 03) — célzottan javítod.
 2. **Downstream re-deriválás (reconciliation):** a hurok feljebb (02, spec) javított, és a plant a megváltozott spec-hez kell **összehangolni**. Ez **célzott reconciliation, nem teljes újraírás:** csak a megváltozott spec-szakaszokhoz tartozó plan-részeket igazítod, a lezárt `plan-questions.md` döntéseket **megőrzöd**.

@@ -81,6 +81,15 @@ A hívó két paramétert adhat meg a bemenetben (lásd „A hívó skill param�
      - **a `spec-plan.md` státusza nem `<status:ready_for_tasks>` vagy `<status:done>`** → a spec-terv nincs jóváhagyva, vagy újranyitották: vissza a `/as-quick-flow` 1. fázisához;
      - **a `spec-plan.md`-ben nincs `**<field:f_validation_categories>:**` mező** → a validálás nem tudja, mit futtasson; ez a `spec-plan.md` hiánya: a `/as-quick-flow` 1. fázisában pótolandó. Magad ne találd ki a kategóriákat.
 
+4. **Futtathatósági kapu (PH2) — a projekt-szintű tábla minden sora, a kör ELŐTT:**
+
+   ```bash
+   python3 <platform-scripts-mappa>/run-tests.py --table-source conventions --lint
+   ```
+
+   - **`exit 0`** → mehet a validálás;
+   - **`exit 1`** → a kiírt cellában nem parancs áll (magyarázat, zárójeles megjegyzés): ez **mechanikus** hiba — javítsd a cellát a `conventions.md` táblájában (csak a parancs marad), a sor többi oszlopához nem nyúlsz, és futtasd újra.
+
 <!-- INCLUDE:shared/python-cmd.md -->
 
 ---

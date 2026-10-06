@@ -11,6 +11,8 @@ The fix mode is a **narrowed entry point:** you correct the given items in a tar
 
 > **Section IDs in fix mode (PID1):** you **do not rename and do not delete** the existing `[P-…]` identifiers — `tasks.md` references them, and a rename severs every affected task from its plan. When inserting a new section, a **new ID**; when deleting a section, tell the orchestrator that the tasks referencing it also have to be sorted out by the 04 fixer.
 
+> **🔴 The cells of the machine-readable run table carry commands only in fix mode as well (PH2).** If the fix touches a `Prerequisite`, `Command` or `Cleanup` cell of `<sec:machine_run_table>` (for example when replacing a URL or a port), only a command goes into the cell (several commands along `;` / `&&`) — the explanation or the parenthesised remark goes outside the table, into the `## <sec:e2e_infrastructure>` section; a pipe inside a command is written as `\|`. The cell is run by a script: the mechanical gate of the loop checks every row of the table after each of your returns, and an explanation written into it is caught there at once.
+
 ### Two entry forms
 1. **Direct correction:** the item concerns the plan (the target phase is 03) — you correct it in a targeted way.
 2. **Downstream re-derivation (reconciliation):** the loop corrected further up (02, spec), and the plan has to be **aligned** with the changed spec. This is a **targeted reconciliation, not a full rewrite:** you adjust only the plan parts belonging to the changed spec sections, and you **preserve** the closed decisions of `plan-questions.md`.

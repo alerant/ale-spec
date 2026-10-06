@@ -75,7 +75,7 @@ A **⛔** jelnél SOHA ne lépj tovább a Felhasználó kifejezett „igen"-je n
 
 <!-- INCLUDE:shared/path-format.md -->
 
-> **Ez a flow EGYETLEN kötelező tartalmi kapuja (QF11)** (a fázis-zárások írási határát a `write-scope-check.py` őrzi). Az `--paths-only` a ciklus mappájának `spec-plan.md` / `tasks.md` párjára fut, tehát az 1. és a 2. fázis lezárása előtt is. A többi kapu-script (`analyze-gate-check.py` teljes mód, `run-tests.py`, `dod-check.py`, `report-gate-check.py`) a három fázisban **nem fut**: a `run-tests.py` a záró `/as-validate-quick-flow`-ban fut (a projekt-szintű táblából), a többi a teljes flow-é — ha azokra lenne szükséged, az a túlnövés jele.
+> **Ez a flow EGYETLEN kötelező tartalmi kapuja (QF11)** (a fázis-zárások írási határát a `write-scope-check.py` őrzi). Az `--paths-only` a ciklus mappájának `spec-plan.md` / `tasks.md` párjára fut, tehát az 1. és a 2. fázis lezárása előtt is. A többi kapu-script (`analyze-gate-check.py` teljes mód, `run-tests.py`, `dod-check.py`, `report-gate-check.py`) a három fázisban **nem fut**: a `run-tests.py` a záró `/as-validate-quick-flow`-ban fut (a projekt-szintű táblából) — kivéve a cella-ellenőrzését: ha a ciklus a `conventions.md` táblájához nyúl, a 2. fázis lezárása előtt `run-tests.py --table-source conventions --lint` (a cellákban csak parancs, PH2; `exit 1` → a cella javítandó) —, a többi a teljes flow-é — ha azokra lenne szükséged, az a túlnövés jele.
 
 ---
 

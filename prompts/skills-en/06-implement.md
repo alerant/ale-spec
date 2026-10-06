@@ -305,7 +305,16 @@ The README.md is part of the implementation — not after-the-fact documentation
 
 ## Implement-phase tests (PH1) — once, at the end of the phase
 
-The `<field:f_phase>` column of the machine-readable run table of `plan.md` says which categories have to run in **this** phase (the `<field:f_phase>` list contains `<status:phase_implement>`; **the cell is mandatory** — an empty cell is an error, not a default). This does not replace the per-task `[CHECK]`: the `[CHECK]` proves the green of a group, this proves the **closing state of the phase**, with machine counts and evidence. After every task is `[x]`, but BEFORE the status change, **once**:
+The `<field:f_phase>` column of the machine-readable run table of `plan.md` says which categories have to run in **this** phase (the `<field:f_phase>` list contains `<status:phase_implement>`; **the cell is mandatory** — an empty cell is an error, not a default). This does not replace the per-task `[CHECK]`: the `[CHECK]` proves the green of a group, this proves the **closing state of the phase**, with machine counts and evidence. After every task is `[x]`, but BEFORE the status change, **once** — first the cell check of **every** row of the table (PH2), without the `<field:f_phase>` filter:
+
+```bash
+python3 <platform-scripts-mappa>/run-tests.py \
+  specs/cycle-NN-<cycle-name>/plan.md --lint
+```
+
+- **`exit 1`** → a cell holds something other than a command (an explanation, a parenthesised remark, an orphan backtick): this is a **mechanical** error — fix the cell in the table (only the command stays, the explanation goes outside the table), and leave the other columns of the row alone; then run it again. Fix the error of a row that does not run now (a `<status:phase_validate>`-only row) now as well: otherwise the validation would stop on it.
+
+Then the run:
 
 ```bash
 python3 <platform-scripts-mappa>/run-tests.py \

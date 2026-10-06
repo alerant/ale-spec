@@ -75,7 +75,7 @@ At the **⛔** mark NEVER proceed without the User's explicit "yes". The signal 
 
 <!-- INCLUDE:shared/path-format.md -->
 
-> **This is the ONLY mandatory content gate of this flow (QF11)** (the write boundary of the phase closings is guarded by `write-scope-check.py`). The `--paths-only` call runs on the `spec-plan.md` / `tasks.md` pair of the cycle folder, so it also runs before closing Phase 1 and Phase 2. The other gate scripts (`analyze-gate-check.py` in full mode, `run-tests.py`, `dod-check.py`, `report-gate-check.py`) **do not run** in the three phases: `run-tests.py` runs in the closing `/as-validate-quick-flow` (from the project-level table), the others belong to the full flow — if you would need them, that is a sign of outgrowing.
+> **This is the ONLY mandatory content gate of this flow (QF11)** (the write boundary of the phase closings is guarded by `write-scope-check.py`). The `--paths-only` call runs on the `spec-plan.md` / `tasks.md` pair of the cycle folder, so it also runs before closing Phase 1 and Phase 2. The other gate scripts (`analyze-gate-check.py` in full mode, `run-tests.py`, `dod-check.py`, `report-gate-check.py`) **do not run** in the three phases: `run-tests.py` runs in the closing `/as-validate-quick-flow` (from the project-level table) — except its cell check: if the cycle touches the table of `conventions.md`, `run-tests.py --table-source conventions --lint` runs before closing Phase 2 (commands only in the cells, PH2; `exit 1` → the cell has to be fixed) —, the others belong to the full flow — if you would need them, that is a sign of outgrowing.
 
 ---
 
