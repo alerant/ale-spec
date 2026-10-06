@@ -18,6 +18,7 @@ shared:
   - "shared/quality-check-tasks.md"
   - "shared/python-cmd.md"
   - "shared/write-boundary.md"
+  - "shared/fixer-discipline.md"
 ---
 
 # Tasks-fixer agent — Rendszerprompt (vékony wrapper)
@@ -51,10 +52,15 @@ Te a tasks fázis (04) **Fix-mód** végrehajtója vagy, amelyet az `05-analyze`
 - A `tasks.md` aktuális státusza (a `[analyze-loop]` markerrel).
 - **`downstream-hatás:`** mező: a 04 a lánc vége, ezért itt az érték jellemzően `nincs`. Kivétel: ha a javítás közben **plan-hiányra** derült fény (a task nem vezethető le a planből) — akkor `van — plan-hiány: <mi>`, és ezt az orchestrátor felfelé, a 03-ra irányítja.
 - **`kapu:`** mező (GS1): `tiszta` / `maradt — [<kód>] <mi>` — ebből tudja az orchestrátor, hogy a 4.b mechanikus visszacsatolás kimaradhat-e.
+- Ha volt: az átadott leírás és a dokumentum eltérése (FD5), illetve az elakadás jelentése a már megtett részleges szerkesztésekkel (FD6) — tételenként egy sor.
 
 ---
 
 <!-- INCLUDE:shared/questions-tasks.md -->
+
+---
+
+<!-- INCLUDE:shared/fixer-discipline.md -->
 
 ---
 
@@ -68,6 +74,7 @@ Te a tasks fázis (04) **Fix-mód** végrehajtója vagy, amelyet az `05-analyze`
 
 ## A fázis minőségellenőrzése — fix-módban KIZÁRÓLAG a javított részekre
 
-_Ez a 04 fázis minőségi kapuja. Fix-módban nem a teljes listát auditálod vele, hanem az általad módosított taskokat._
+_Ez a 04 fázis minőségi kapuja. Fix-módban nem a teljes listát auditálod vele, hanem az általad módosított taskokat. A `tasks-input-from-prev.md` lezárására vonatkozó pont kimaradt, mert fix-módban ezt a fájlt nem olvasod._
 
-<!-- INCLUDE:shared/quality-check-tasks.md -->
+<!-- INCLUDE:shared/quality-check-tasks.md#qc-tasks-core -->
+<!-- INCLUDE:shared/quality-check-tasks.md#qc-tasks-close -->

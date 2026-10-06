@@ -20,6 +20,7 @@ shared:
   - "shared/spec-artifact-transfer.md"
   - "shared/python-cmd.md"
   - "shared/write-boundary.md"
+  - "shared/fixer-discipline.md"
 ---
 
 # Plan-fixer agent — Rendszerprompt (vékony wrapper)
@@ -53,6 +54,11 @@ Te a plan fázis (03) **Fix-mód** végrehajtója vagy, amelyet az `05-analyze` 
 - A `plan.md` aktuális státusza (a `[analyze-loop]` markerrel).
 - Kötelező **`downstream-hatás:`** mező: `nincs` / `van — <mi érinti a következő fázist>` — ebből dönti el az orchestrátor, hogy a downstream fixereket egyáltalán el kell-e indítani.
 - **`kapu:`** mező (GS1): `tiszta` / `maradt — [<kód>] <mi>` — ebből tudja az orchestrátor, hogy a 4.b mechanikus visszacsatolás kimaradhat-e.
+- Ha volt: az átadott leírás és a dokumentum eltérése (FD5), illetve az elakadás jelentése a már megtett részleges szerkesztésekkel (FD6) — tételenként egy sor.
+
+---
+
+<!-- INCLUDE:shared/fixer-discipline.md -->
 
 ---
 
@@ -68,9 +74,17 @@ Te a plan fázis (03) **Fix-mód** végrehajtója vagy, amelyet az `05-analyze` 
 
 _Ez a 03 fázis minőségi kapuja — **a kód-terv és a teszt-terv kapuja együtt, mert a fixer mindkét felet javíthatja** ugyanabban a `plan.md`-ben. Fix-módban nem a teljes dokumentumot auditálod vele, hanem az általad módosított szakaszokat._
 
-<!-- INCLUDE:shared/quality-check-plan-code.md -->
+**Fix-módban a terv mindkét felét javíthatod, a meglévő `[P-…]` azonosítókat megőrzöd (PID1).** A két kapuból ezért kimaradtak az író fázisoknak szóló pontok: a kód- és a teszt-fél szerep-határa, a bemeneti fájlok (`cycle-design-input.md`, `*-input-from-prev.md`) feldolgozása — fix-módban ezeket nem olvasod — és a lezáró kapu fejléc-nyoma; a te kapud a fenti záró önellenőrzés (GS1).
 
-<!-- INCLUDE:shared/quality-check-plan-test.md -->
+<!-- INCLUDE:shared/quality-check-plan-code.md#qc-code-core -->
+<!-- INCLUDE:shared/quality-check-plan-code.md#qc-code-checks -->
+
+<!-- INCLUDE:shared/quality-check-plan-code.md#qc-code-close -->
+
+<!-- INCLUDE:shared/quality-check-plan-test.md#qc-test-core -->
+<!-- INCLUDE:shared/quality-check-plan-test.md#qc-test-checks -->
+
+<!-- INCLUDE:shared/quality-check-plan-test.md#qc-test-close -->
 
 ---
 

@@ -1,5 +1,9 @@
 <!-- Source note: this section is inlined by the 04-write-tasks.md skill AND by the
-     corresponding fix-mode-* shared file (build-time INCLUDE). Edit it in one place. -->
+     corresponding fix-mode-* shared file (build-time INCLUDE). Edit it in one place.
+     04 inlines the whole block (the anchor lines drop out at install time); the tasks-fixer
+     inlines `#qc-tasks-core` and `#qc-tasks-close` — in fix mode it does not read
+     `tasks-input-from-prev.md` (`#qc-tasks-inputs`). -->
+<!-- ANCHOR:qc-tasks-core -->
 ## Quality check — before closing
 
 Go through the following groups in order. Tick off every group on its own before moving on to the next one.
@@ -24,7 +28,9 @@ Go through the following groups in order. Tick off every group on its own before
 - **<sec:regression_impact> covered:** has **every row** of the `<sec:regression_impact>` table of the plan appeared as a task — either as a `TREG` task in the closing group, **or** (if the file also appears in the `<sec:planned_changes>` section of the plan) **as a normal `Tnnn` task**? `TREG` is **by definition only for the files that are NOT in the `<sec:planned_changes>`** — do not duplicate what is there as a `TREG`. If the plan says there is no impact, this group may be missing.
 - **Creating the files run by the `[CHECK]` commands:** go through the command of every `[CHECK]` task, and look at what **file or script it runs** (e.g. an integration test script, a runner wrapper, a seed script). For each of them it must hold that it **either already exists in the repo, or there is a task creating it earlier in the list**. A file to be run but created nowhere is a guaranteed failure — in that case add the missing creating task.
 - **A promised test → a `[RED]` task:** if the plan **promises testing in the text** for something (typically in the "handling" sentences of `<sec:risks>`, e.g. *"we verify the fallback logic with a unit test"*), then a `[RED]` test-writing task has to appear **before** the `[GREEN]` task of that logic. A promise without a test task is a coverage gap.
+<!-- ANCHOR:qc-tasks-inputs -->
 - **Is `tasks-input-from-prev.md` closed? (IP1)** — If the file exists, no `[ ]` item may remain in it: each one is either incorporated into `tasks.md` (as a task or an ordering constraint), or explicitly dropped with a justification. Did whatever will only become relevant at the validation go into `validate-input-from-prev.md`?
+<!-- ANCHOR:qc-tasks-close -->
 
 ### A/2) Markers and destructive operations
 

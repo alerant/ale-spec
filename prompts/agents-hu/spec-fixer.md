@@ -17,6 +17,7 @@ shared:
   - "shared/quality-check-spec.md"
   - "shared/python-cmd.md"
   - "shared/write-boundary.md"
+  - "shared/fixer-discipline.md"
 ---
 
 # Spec-fixer agent — Rendszerprompt (vékony wrapper)
@@ -49,6 +50,11 @@ Te a spec fázis (02) **Fix-mód** végrehajtója vagy, amelyet az `05-analyze` 
 - A `spec.md` aktuális státusza (a `[analyze-loop]` markerrel).
 - Kötelező **`downstream-hatás:`** mező: `nincs` / `van — <mi érinti a következő fázist>` — ebből dönti el az orchestrátor, hogy a downstream fixereket egyáltalán el kell-e indítani.
 - **`kapu:`** mező (GS1): `tiszta` / `maradt — [<kód>] <mi>` — ebből tudja az orchestrátor, hogy a 4.b mechanikus visszacsatolás kimaradhat-e.
+- Ha volt: az átadott leírás és a dokumentum eltérése (FD5), illetve az elakadás jelentése a már megtett részleges szerkesztésekkel (FD6) — tételenként egy sor.
+
+---
+
+<!-- INCLUDE:shared/fixer-discipline.md -->
 
 ---
 
@@ -62,6 +68,9 @@ Te a spec fázis (02) **Fix-mód** végrehajtója vagy, amelyet az `05-analyze` 
 
 ## A fázis minőségellenőrzése — fix-módban KIZÁRÓLAG a javított részekre
 
-_Ez a 02 fázis minőségi kapuja. Fix-módban nem a teljes dokumentumot auditálod vele, hanem az általad módosított szakaszokat._
+_Ez a 02 fázis minőségi kapuja. Fix-módban nem a teljes dokumentumot auditálod vele, hanem az általad módosított szakaszokat. A bemeneti fájlok (`cycle-design-input.md`, `*-input-from-prev.md`) feldolgozására vonatkozó pontok kimaradtak, mert fix-módban ezeket nem olvasod; a részlet-megőrzés (KX2) pontja ezért a javítás előtti állapothoz mér._
 
-<!-- INCLUDE:shared/quality-check-spec.md -->
+<!-- INCLUDE:shared/quality-check-spec.md#qc-spec-core -->
+- **Nem veszett el részlet a javítás során (KX2)?** — Vesd össze a javított `<sec:test_specification>`-t (és az érintett viselkedés-leírásokat) a javítás előtti állapotával és a roadmap-bejegyzéssel, **lépésszám-szinten**: minden lépés, elágazás, közbenső ellenőrzés és elvárt eredmény megmaradt? A KX **csak** koordinátát cserélhetett szimbolikus hivatkozásra; az összevont vagy „a folyamat végigfut” típusú összefoglaló nem elfogadható helyettesítés. **Az átfogalmazás, a pontosítás, a hiányzó lépés kifejtése és az indokolt átrendezés nem hiba** (KX2/b) — csak az elhagyás és az összevonás az.
+<!-- INCLUDE:shared/quality-check-spec.md#qc-spec-checks -->
+<!-- INCLUDE:shared/quality-check-spec.md#qc-spec-close -->

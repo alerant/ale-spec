@@ -8,12 +8,23 @@ prompt SZÓ SZERINTI másolata (a frontmatter nélkül) — kézzel tartva viszo
 csendben elcsúszik: a `.md`-t javítjuk, a JSON pedig a régi viselkedést
 telepíti tovább az Antigravity-felhasználóknak.
 
+Az eszközlista (`toolNames`) külön ellenőrzés, mert azt a szinkron NEM írja:
+  - ugyanannak az ágensnek minden prompt-nyelvi fában ugyanaz a `toolNames`-e
+    (a két tükör egyszer évekig eltért: az `en` fa a váz alapértékét hordta, a
+    javító ágensek szerkesztő eszköz nélkül álltak benne);
+  - a lista a `.md` frontmatter `tools:` mezőjének egyértelmű képességeit
+    követi: `Bash` ↔ `run_command`, `Read` ↔ `view_file`, `Grep` ↔
+    `grep_search`, `Edit`/`Write` ↔ legalább egy szerkesztő eszköz — mindkét
+    irányban. A `Glob` nincs a mércében: a platformon nincs egyértelmű párja.
+  Az eltérést mindkét mód DRIFT-ként jelzi, és egyik sem javítja: hogy melyik
+  oldal a helyes, az a frontmatter és az ágens szerepe alapján emberi döntés.
+
 Használat:
   sync-gemini-agents.py            # szinkronizál, és kiírja mi változott
   sync-gemini-agents.py --check    # csak ellenőriz (exit 1, ha van eltérés)
 
 Kilépő kód: 0 = minden szinkronban (vagy sikeres frissítés)
-            1 = --check módban eltérés van
+            1 = --check módban eltérés van, vagy (mindkét módban) eszközlista-eltérés
 """
 import argparse
 import json
@@ -22,6 +33,88 @@ import sys
 from pathlib import Path
 
 FRONTMATTER_RE = re.compile(r"^---\n.*?\n---\n", re.DOTALL)
+TOOLS_FM_RE = re.compile(r"^tools:\s*(\[.*\])\s*$", re.MULTILINE)
+
+# A frontmatter `tools:` eszközeinek platform-párja. Az új agent.json váza ebből
+# épül (a korábbi fix `view_file`/`list_dir`/`grep_search` váz csendben
+# szerkesztő eszköz és shell nélkül hagyta az új javító ágenst).
+TOOL_MAP = {
+    "Read": ["view_file", "list_dir"],
+    "Grep": ["grep_search"],
+    "Glob": ["Glob"],
+    "Bash": ["run_command"],
+    "Edit": ["Edit", "replace_file_content", "multi_replace_file_content"],
+    "Write": ["write_to_file"],
+}
+EDIT_TOOLS = {"Edit", "write_to_file", "replace_file_content", "multi_replace_file_content"}
+# Az egyértelmű képességek: frontmatter-eszköz → a toolNames-ben elvárt elem(ek)
+# (bármelyik elég). Mindkét irányban mérjük.
+CAPABILITIES = (
+    ("Bash", ("Bash",), {"run_command"}),
+    ("Read", ("Read",), {"view_file"}),
+    ("Grep", ("Grep",), {"grep_search"}),
+    ("Edit/Write", ("Edit", "Write"), EDIT_TOOLS),
+)
+
+
+def fm_tools(path):
+    m = FRONTMATTER_RE.match(path.read_text(encoding="utf-8"))
+    if not m:
+        return None
+    t = TOOLS_FM_RE.search(m.group(0))
+    return json.loads(t.group(1)) if t else None
+
+
+def skeleton_tools(tools):
+    out = []
+    for t in tools or ["Read", "Grep"]:
+        for name in TOOL_MAP.get(t, []):
+            if name not in out:
+                out.append(name)
+    return out
+
+
+def tool_names(json_path):
+    data = json.loads(json_path.read_text(encoding="utf-8"))
+    try:
+        return data["customAgentSpec"]["customAgent"].get("toolNames", [])
+    except KeyError:
+        return None
+
+
+def check_tools(trees):
+    """Az eszközlista ellenőrzése: nyelvek közti egyezés + frontmatter-képességek."""
+    drift = []
+    names = sorted({p.stem for d in trees for p in d.glob("*.md")})
+    for name in names:
+        lists = {}
+        for d in trees:
+            jp = d / "gemini-agent" / name / "agent.json"
+            if jp.is_file():
+                tn = tool_names(jp)
+                if tn is not None:
+                    lists[d.name] = tn
+        if len({tuple(sorted(v)) for v in lists.values()}) > 1:
+            detail = "; ".join(f"{k}: {sorted(v)}" for k, v in sorted(lists.items()))
+            drift.append(f"{name} (toolNames nyelvenként eltér — {detail})")
+        for d in trees:
+            md = d / f"{name}.md"
+            if d.name not in lists or not md.is_file():
+                continue
+            tools = fm_tools(md)
+            if tools is None:
+                continue
+            have = set(lists[d.name])
+            for label, fm_names, platform_names in CAPABILITIES:
+                want = any(t in tools for t in fm_names)
+                got = bool(have & platform_names)
+                if want and not got:
+                    drift.append(f"{d.name}/{name} (toolNames: hiányzik a(z) {label} párja — "
+                                 f"{'/'.join(sorted(platform_names))})")
+                elif got and not want:
+                    drift.append(f"{d.name}/{name} (toolNames: {label}-pár, de a "
+                                 f"frontmatter `tools:` mezőjében nincs {label})")
+    return drift
 
 
 def md_body(path):
@@ -53,7 +146,7 @@ def sync_tree(agents_dir, check):
             "customAgentSpec": {
                 "customAgent": {
                     "systemPromptSections": [{"title": "Instructions", "content": ""}],
-                    "toolNames": ["view_file", "list_dir", "grep_search"],
+                    "toolNames": skeleton_tools(fm_tools(md_path)),
                 }
             },
         }
@@ -122,13 +215,22 @@ def main():
     for agents_dir in trees:
         drift += [f"{agents_dir.name}/{name}" for name in sync_tree(agents_dir, args.check)]
 
+    # Az eszközlista a szinkron UTÁN mérve (egy most létrehozott váz is számít).
+    tool_drift = check_tools(trees)
+
+    names = ", ".join(d.name for d in trees)
     if not drift:
-        names = ", ".join(d.name for d in trees)
         print(f"GEMINI-SYNC: minden agent.json szinkronban a .md prompttal ({names})")
-        return 0
-    verb = "eltér" if args.check else "frissítve"
-    print(f"GEMINI-SYNC: {len(drift)} agent {verb}: {', '.join(drift)}")
-    return 1 if args.check else 0
+    else:
+        verb = "eltér" if args.check else "frissítve"
+        print(f"GEMINI-SYNC: {len(drift)} agent {verb}: {', '.join(drift)}")
+    if tool_drift:
+        print(f"GEMINI-SYNC: DRIFT — {len(tool_drift)} eszközlista-eltérés (kézzel javítandó):")
+        for line in tool_drift:
+            print(f"  - {line}")
+        return 1
+    print(f"GEMINI-SYNC: az eszközlisták (toolNames) egyeznek a nyelvek között és a frontmatterrel ({names})")
+    return 1 if (args.check and drift) else 0
 
 
 if __name__ == "__main__":

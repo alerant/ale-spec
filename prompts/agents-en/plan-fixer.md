@@ -20,6 +20,7 @@ shared:
   - "shared/spec-artifact-transfer.md"
   - "shared/python-cmd.md"
   - "shared/write-boundary.md"
+  - "shared/fixer-discipline.md"
 ---
 
 # Plan-fixer agent — System prompt (a thin wrapper)
@@ -53,6 +54,11 @@ You are the executor of the **Fix mode** of the plan phase (03), started by the 
 - The current status of `plan.md` (with the `[analyze-loop]` marker).
 - The mandatory **`downstream-effect:`** field: `none` / `yes — <what affects the next phase>` — the orchestrator decides from this whether the downstream fixers have to be started at all.
 - The **`gate:`** field (GS1): `clean` / `remained — [<code>] <what>` — from this the orchestrator knows whether the mechanical feedback of 4.b can be left out.
+- If there was any: the difference between the handed-over description and the document (FD5), or the report of being stuck with the partial edits already made (FD6) — one line per item.
+
+---
+
+<!-- INCLUDE:shared/fixer-discipline.md -->
 
 ---
 
@@ -68,9 +74,17 @@ You are the executor of the **Fix mode** of the plan phase (03), started by the 
 
 _This is the quality gate of phase 03 — **the gate of the code plan and of the test plan together, because the fixer may correct both halves** in the same `plan.md`. In fix mode you do not audit the whole document with it, but the sections you modified._
 
-<!-- INCLUDE:shared/quality-check-plan-code.md -->
+**In fix mode you may correct both halves of the plan, and you preserve the existing `[P-…]` identifiers (PID1).** That is why the points meant for the writing phases are left out of the two gates: the role boundary of the code half and the test half, the processing of the input files (`cycle-design-input.md`, `*-input-from-prev.md`) — in fix mode you do not read them — and the header trace of the closing gate; your gate is the closing self-check above (GS1).
 
-<!-- INCLUDE:shared/quality-check-plan-test.md -->
+<!-- INCLUDE:shared/quality-check-plan-code.md#qc-code-core -->
+<!-- INCLUDE:shared/quality-check-plan-code.md#qc-code-checks -->
+
+<!-- INCLUDE:shared/quality-check-plan-code.md#qc-code-close -->
+
+<!-- INCLUDE:shared/quality-check-plan-test.md#qc-test-core -->
+<!-- INCLUDE:shared/quality-check-plan-test.md#qc-test-checks -->
+
+<!-- INCLUDE:shared/quality-check-plan-test.md#qc-test-close -->
 
 ---
 

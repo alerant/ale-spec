@@ -434,7 +434,12 @@ def _read_shared_include(src_dir, rel_path):
     if anchor:
         text = _extract_anchor_section(text, anchor, include_path)
     else:
-        text = text.strip('\n')
+        # A teljes fájl beemelésekor a horgony-sorok kiesnek: egy blokk
+        # horgonyokkal RÉSZHALMAZOKRA bontható (a fixer-wrapperek így hagyják ki
+        # a kapu író fázisnak szóló pontjait), és a teljes blokkot beemelő skill
+        # telepített szövege ettől bájtra változatlan marad.
+        text = '\n'.join(l for l in text.split('\n')
+                         if not _ANCHOR_LINE_RE.match(l)).strip('\n')
     _shared_include_cache[key] = text
     return text
 

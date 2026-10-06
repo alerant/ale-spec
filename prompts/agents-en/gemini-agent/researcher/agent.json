@@ -14,7 +14,8 @@
       "toolNames": [
         "view_file",
         "list_dir",
-        "grep_search"
+        "grep_search",
+        "Glob"
       ]
     }
   }

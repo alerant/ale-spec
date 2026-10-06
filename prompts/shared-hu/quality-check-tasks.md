@@ -1,5 +1,9 @@
 <!-- Forrás-jegyzet: ezt a szekciót a 04-write-tasks.md skill ÉS a hozzá tartozó
-     fix-mode-* shared fájl is beemeli (build-time INCLUDE). Egy helyen szerkeszd. -->
+     fix-mode-* shared fájl is beemeli (build-time INCLUDE). Egy helyen szerkeszd.
+     A 04 a teljes blokkot emeli be (a horgony-sorok a telepítéskor kiesnek); a tasks-fixer
+     a `#qc-tasks-core` és `#qc-tasks-close` részt — a `tasks-input-from-prev.md`-t
+     (`#qc-tasks-inputs`) fix-módban nem olvassa. -->
+<!-- ANCHOR:qc-tasks-core -->
 ## Minőségellenőrzés — lezárás előtt
 
 Menj végig a következő csoportokon sorban. Minden csoportot önállóan pipáld ki, mielőtt a következőre lépsz.
@@ -24,7 +28,9 @@ Menj végig a következő csoportokon sorban. Minden csoportot önállóan pipá
 - **<sec:regression_impact> lefedve:** a plan `<sec:regression_impact>` táblázatának **minden sora megjelent-e taskként** — vagy `TREG` taskként a záró csoportban, **vagy** (ha a fájl a plan `<sec:planned_changes>` szekciójában is szerepel) **normál `Tnnn` taskként**? A `TREG` **definíció szerint csak azokra a fájlokra jár, amelyek a `<sec:planned_changes>`-ban NINCSENEK** — ami ott van, azt ne duplikáld `TREG`-ként. Ha a plan azt mondja, nincs érintettség, ez a csoport hiányozhat.
 - **`[CHECK]` parancsok által futtatott fájlok létrehozása:** menj végig minden `[CHECK]` task parancsán, és nézd meg, milyen **fájlt vagy scriptet futtat** (pl. integrációs teszt script, futtató wrapper, seed script). Mindegyikre igaz kell legyen, hogy **vagy már létezik a repóban, vagy van rá létrehozó task korábban a listában**. Egy futtatandó, de sehol nem létrehozott állomány garantált bukás — ilyenkor vedd fel a hiányzó létrehozó taskot.
 - **Ígért teszt → `[RED]` task:** ha a plan **szövegesen tesztelést ígér** valamire (jellemzően a `<sec:risks>` „kezelés" mondataiban, pl. *„a fallback logikát egységteszttel igazoljuk"*), akkor annak a logikának a `[GREEN]` taskja **előtt** szerepelnie kell egy `[RED]` teszt-írási tasknak. Ígéret teszt-task nélkül lefedettségi rés.
+<!-- ANCHOR:qc-tasks-inputs -->
 - **`tasks-input-from-prev.md` lezárva? (IP1)** — Ha a fájl létezik, nem maradhat benne `[ ]` tétel: mindegyik vagy beépült a `tasks.md`-be (task vagy sorrend-megkötés), vagy explicit indokkal elvetett. Ami a validálásnál lesz csak releváns, az a `validate-input-from-prev.md`-be került?
+<!-- ANCHOR:qc-tasks-close -->
 
 ### A/2) Marker és destruktív műveletek
 

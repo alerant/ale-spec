@@ -18,6 +18,7 @@ shared:
   - "shared/quality-check-tasks.md"
   - "shared/python-cmd.md"
   - "shared/write-boundary.md"
+  - "shared/fixer-discipline.md"
 ---
 
 # Tasks-fixer agent — System prompt (a thin wrapper)
@@ -51,10 +52,15 @@ You are the executor of the **Fix mode** of the tasks phase (04), started by the
 - The current status of `tasks.md` (with the `[analyze-loop]` marker).
 - The **`downstream-effect:`** field: 04 is the end of the chain, therefore the value here is typically `none`. Exception: if a **plan deficiency** came to light during the correction (the task cannot be derived from the plan) — then `yes — plan deficiency: <what>`, and the orchestrator directs this upwards, to 03.
 - The **`gate:`** field (GS1): `clean` / `remained — [<code>] <what>` — from this the orchestrator knows whether the mechanical feedback of 4.b can be left out.
+- If there was any: the difference between the handed-over description and the document (FD5), or the report of being stuck with the partial edits already made (FD6) — one line per item.
 
 ---
 
 <!-- INCLUDE:shared/questions-tasks.md -->
+
+---
+
+<!-- INCLUDE:shared/fixer-discipline.md -->
 
 ---
 
@@ -68,6 +74,7 @@ You are the executor of the **Fix mode** of the tasks phase (04), started by the
 
 ## The quality check of the phase — in fix mode ONLY for the corrected parts
 
-_This is the quality gate of phase 04. In fix mode you do not audit the whole list with it, but the tasks you modified._
+_This is the quality gate of phase 04. In fix mode you do not audit the whole list with it, but the tasks you modified. The point about closing `tasks-input-from-prev.md` is left out, because in fix mode you do not read this file._
 
-<!-- INCLUDE:shared/quality-check-tasks.md -->
+<!-- INCLUDE:shared/quality-check-tasks.md#qc-tasks-core -->
+<!-- INCLUDE:shared/quality-check-tasks.md#qc-tasks-close -->

@@ -72,7 +72,7 @@ An **agent is a specialist executor**: a dedicated system prompt that a skill st
 | `spec-fixer.md` · `plan-fixer.md` · `tasks-fixer.md` | The fix-mode entry points of the 05 loop for phases 02/03/04. Thin wrappers: the fix-mode section and the phase's quality gate are inlined into them at build time, so they never read a phase skill. | no |
 | `implement-fixer.md` | The fix-mode entry point of the validation loop for test/Sonar/DoD failures, working from the round's `validate-task.md`. | no |
 | `review-fixer.md` | The fix-mode entry point of the validation loop for review findings, working from the round's `validate-task.md`. | no |
-| `gemini-agent/<name>/agent.json` | Antigravity-specific mirrors of the agent prompts, one subfolder per agent. Kept in sync by `sync-gemini-agents.py`; **never edit them by hand**. | — |
+| `gemini-agent/<name>/agent.json` | Antigravity-specific mirrors of the agent prompts, one subfolder per agent. The `Instructions` section is kept in sync by `sync-gemini-agents.py` — **never edit it by hand**; the `toolNames` list is the only hand-edited part, and the same script checks it (identical in every prompt language, matching the `tools:` frontmatter). | — |
 
 ### 1.4 `prompts/shared-<lang>/` — shared text blocks
 
@@ -124,7 +124,7 @@ The installer copies **every `*.py` and `*.sh`** into the target project's platf
 | Script | Phase | What it decides / does | Copied into the project |
 |---|---|---|---|
 | `install-helper.py` | — | The engine of the installer: model + effort assignment, file copying, `INCLUDE` inlining (BD14), token resolution, resolving `<platform-scripts-folder>` (BD15). | **no** |
-| `sync-gemini-agents.py` | — | Keeps the `Instructions` section of `gemini-agent/*/agent.json` in sync with the `agents/*.md` prompt (`--check` for a gate run). | **no** |
+| `sync-gemini-agents.py` | — | Keeps the `Instructions` section of `gemini-agent/*/agent.json` in sync with the `agents/*.md` prompt (`--check` for a gate run), and checks the `toolNames` lists: identical across the prompt languages, and matching the unambiguous capabilities of the `tools:` frontmatter (`Bash`, `Read`, `Grep`, `Edit`/`Write`) — a mismatch is a DRIFT in both modes. A new agent's skeleton gets its `toolNames` from the frontmatter. | **no** |
 | `lang-parity-check.py` | — | The parity gate of the two prompt trees: file list, INCLUDE markers, frontmatter, rule IDs, heading structure, code blocks, imperative count, language tokens. `--strict` for closing a PR. | **no** |
 | `docs-tree-check.py` | — | The gate of the framework's own `docs/` tree: file-set and section parity between `docs/en` and `docs/hu`, resolution of every relative link and heading anchor, set equality of the page indexes with the actual pages, the **400-line hard limit** of the landing pages plus the ban on the generated `<!-- TOC -->` marker, and mermaid-diagram parity (`DG1`–`DG6`). | **no** |
 | `lang_keys.py` | — | The shared language-key loader **imported by every gate script**: it resolves the section names, field names and status values from the `lang-keys.json` written next to the scripts by the installer (or, when run inside this repo, from the `hu` slice of `prompts/lang/status-keys.json`). This is why the gates match on the language of the project rather than on hardcoded text. Not a standalone command. | yes |

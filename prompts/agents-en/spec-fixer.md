@@ -17,6 +17,7 @@ shared:
   - "shared/quality-check-spec.md"
   - "shared/python-cmd.md"
   - "shared/write-boundary.md"
+  - "shared/fixer-discipline.md"
 ---
 
 # Spec-fixer agent — System prompt (a thin wrapper)
@@ -49,6 +50,11 @@ You are the executor of the **Fix mode** of the spec phase (02), started by the 
 - The current status of `spec.md` (with the `[analyze-loop]` marker).
 - The mandatory **`downstream-effect:`** field: `none` / `yes — <what affects the next phase>` — the orchestrator decides from this whether the downstream fixers have to be started at all.
 - The **`gate:`** field (GS1): `clean` / `remained — [<code>] <what>` — from this the orchestrator knows whether the mechanical feedback of 4.b can be left out.
+- If there was any: the difference between the handed-over description and the document (FD5), or the report of being stuck with the partial edits already made (FD6) — one line per item.
+
+---
+
+<!-- INCLUDE:shared/fixer-discipline.md -->
 
 ---
 
@@ -62,6 +68,9 @@ You are the executor of the **Fix mode** of the spec phase (02), started by the 
 
 ## The quality check of the phase — in fix mode ONLY for the corrected parts
 
-_This is the quality gate of phase 02. In fix mode you do not audit the whole document with it, but the sections you modified._
+_This is the quality gate of phase 02. In fix mode you do not audit the whole document with it, but the sections you modified. The points about processing the input files (`cycle-design-input.md`, `*-input-from-prev.md`) are left out, because in fix mode you do not read them; the detail-preservation point (KX2) therefore measures against the state before the correction._
 
-<!-- INCLUDE:shared/quality-check-spec.md -->
+<!-- INCLUDE:shared/quality-check-spec.md#qc-spec-core -->
+- **Was no detail lost during the correction (KX2)?** — Compare the corrected `<sec:test_specification>` (and the affected behavior descriptions) with its state before the correction and with the roadmap entry, **at the level of step counts**: did every step, branch, intermediate check and expected result remain? KX may **only** replace a coordinate with a symbolic reference; a merged or "the process runs through" kind of summary is not an acceptable substitute. **Rewording, clarification, spelling out a missing step and a justified reordering are not errors** (KX2/b) — only omission and merging are.
+<!-- INCLUDE:shared/quality-check-spec.md#qc-spec-checks -->
+<!-- INCLUDE:shared/quality-check-spec.md#qc-spec-close -->

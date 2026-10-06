@@ -139,7 +139,7 @@ sor akkor, ha a felhasználó válasza javítást kér). A javító ágensek ebb
 listát csak az orchestrátor írja. Egy lezárt iteráció listája nem íródik át._
 
 - [ ] **AX-01** · végrehajthatóság · Must fix · célfázis: 04-tasks
-      **Mit kell tenni:** <a riport „Hogyan lenne helyes" mezője: a javítás célállapota>
+      **Mit kell tenni:** <a riport „Hogyan lenne helyes" mezője szó szerint: a javítás célállapota, saját kiegészítés nélkül>
       **Hol:** `fájl:sor` <(+ a másik oldal: `fájl:sor`)>
       **Állapot:** nyitott | javítás alatt | kérdés (<FÁZIS>/K<nn>) | kész
 

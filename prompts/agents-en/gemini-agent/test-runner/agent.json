@@ -12,6 +12,7 @@
         }
       ],
       "toolNames": [
+        "run_command",
         "view_file",
         "list_dir",
         "grep_search"

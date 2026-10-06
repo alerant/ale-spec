@@ -1,6 +1,11 @@
 <!-- Source note: this section is inlined by the 03a-write-code-plan.md skill AND the
      plan-fixer agent (build-time INCLUDE). Edit it in one place. Its test-side pair is
-     quality-check-plan-test.md (D7). -->
+     quality-check-plan-test.md (D7).
+     03a inlines the whole block (the anchor lines drop out at install time); the plan-fixer
+     inlines only `#qc-code-core`, `#qc-code-checks` and `#qc-code-close` — the input
+     files (`#qc-code-inputs`) and the role boundary and closing trace of the writing phase
+     (`#qc-code-writer`) would contradict the fix-mode rules. -->
+<!-- ANCHOR:qc-code-core -->
 ## Quality check — before closing the code plan
 
 Before you switch to `<status:ready_for_test_plan>` status, ask yourself:
@@ -41,17 +46,21 @@ Before you switch to `<status:ready_for_test_plan>` status, ask yourself:
 - **Value sanity:** are the ports, time units, URL scheme↔port, versions, paths reviewed (a typical typo: `433` instead of `443`)?
 - **Does the gate configuration move along? (GC1)** — If the cycle touches the report structure, the report commands, the Sonar configuration, the test commands, the ports or the merge strategy: does the **affected section of `conventions.md` appear in the `<sec:planned_changes>`, with concrete new content**, and can 04 write a task for it? (Updating `specs/test-conventions.md` is **not** a substitute for this — the TR3 gate reads `conventions.md`.)
 - **Did the elaborated spec artifacts come over WITHOUT TRUNCATION? (KX3)** — Go through the code blocks (OpenAPI/JSON/YAML/SQL/payload) and error matrices of the spec (the test scenarios are carried over by `03b`): does each of them appear in the plan **verbatim and in full**? Is there no merged step, no payload replaced by a list of field names, no table replaced by free text, and no "see the spec" / "the other cases are similar" reference? **The affected section of the plan is not shorter than its source section in the spec** — and if it is, can you name where the rest went?
+<!-- ANCHOR:qc-code-inputs -->
 - **Is `cycle-design-input.md` processed? (CD1)** — If the file exists and contains substantive content, did you read it, and does every technical/procedural item of it have a traceable fate: it was incorporated into `plan.md` **verbatim, self-containedly** (not as a reference!), or it moved into `tasks-`/`validate-input-from-prev.md`, or it became a `Qnn` question, or it is a spec deficiency directed back into 02. Did you leave the file **unchanged**?
 - **Is every item of `plan-input-from-prev.md` closed? (IP1)** — If the file exists, no `[ ]` item may remain in it: each one is either incorporated into `plan.md` (the note shows where), or explicitly dropped with a justification.
 - **Was the valuable information left out of the plan handed over? (IP1)** — Did a task-level preparatory step go into `tasks-input-from-prev.md`, and a validation-specific runtime prerequisite into `validate-input-from-prev.md`?
+<!-- ANCHOR:qc-code-checks -->
 - Is every required schema artifact identified and present in the table?
 - **Database changes:** if the cycle introduces a schema change/a new entity, is the migration and rollback (restore) scenario planned and documented?
 - Is the status of every schema artifact `<status:reviewed>`? (If there is a `<status:review_required>`, the plan cannot be closed.)
 - **Constitution Check (SK4):** is every plan decision (tech stack, naming, structure, merge strategy, security) in line with `conventions.md`?
   - **A small deviation** (e.g. refining a name): add it to `plan-questions.md`, and ask the user about it.
   - **A severe deviation** (it fundamentally conflicts with the conventions): **STOP**, back to phase `02` or `00` to review the convention.
+<!-- ANCHOR:qc-code-writer -->
 - **🔴 Has the code-plan gate run, and is its trace inside? (GS2/a)** — Before closing, did you actually run `analyze-gate-check.py --plan-code-only`, did it return `0`, and is the result visible in **two places**: in the `**<field:f_gate_code>:**` line of the `plan.md` header and in the `ANALYZE-GATE: …` line of your phase-closing answer? The status field is self-declared — the entry gate of `03b` **runs this very gate again**, so an untrue stamp comes out one phase later anyway.
 - **🔴 You are NOT the one who writes the test sections.** You do **not even open** the `<sec:testing_strategy>`, `<sec:plan_test_scenarios>`, `<sec:machine_run_table>`, `<sec:e2e_infrastructure>`, `<sec:regression_impact>` and `<sec:test_specification>` sections, and you write no `TS-NN` / `TC-NN` identifier. If the test cases of the spec are "pushing to get out", they are inputs of `03b` — you may add the corresponding row to the `<sec:reverse_coverage>` table, but not the scenario. **Why this is a gate:** a half-finished test section is **worse than an empty one**, because the `TS7` conversion of `03b` would carry an already existing, faulty structure forward — exactly the defect this phase was split for.
+<!-- ANCHOR:qc-code-close -->
 
 If any of these is not satisfied (or something is missing), complete the plan before you close it.
 

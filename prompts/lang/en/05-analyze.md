@@ -139,7 +139,7 @@ decision needed" row when the answer of the user asks for a fix). The fixing age
 from this; only the orchestrator writes the list. The list of a closed iteration is not rewritten._
 
 - [ ] **AX-01** · executability · Must fix · target phase: 04-tasks
-      **What has to be done:** <the "How it would be correct" field of the report: the target state of the fix>
+      **What has to be done:** <the "How it would be correct" field of the report, verbatim: the target state of the fix, without additions of your own>
       **Where:** `file:line` <(+ the other side: `file:line`)>
       **State:** open | being fixed | question (<PHASE>/Q<nn>) | done
 

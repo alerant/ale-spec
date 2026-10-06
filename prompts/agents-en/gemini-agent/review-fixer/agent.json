@@ -14,7 +14,13 @@
       "toolNames": [
         "view_file",
         "list_dir",
-        "grep_search"
+        "Edit",
+        "replace_file_content",
+        "multi_replace_file_content",
+        "write_to_file",
+        "grep_search",
+        "Glob",
+        "run_command"
       ]
     }
   }

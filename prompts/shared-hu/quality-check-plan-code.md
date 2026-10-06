@@ -1,6 +1,11 @@
 <!-- Forrás-jegyzet: ezt a szekciót a 03a-write-code-plan.md skill ÉS a plan-fixer
      agent emeli be (build-time INCLUDE). Egy helyen szerkeszd. A teszt-oldali párja a
-     quality-check-plan-test.md (D7). -->
+     quality-check-plan-test.md (D7).
+     A 03a a teljes blokkot emeli be (a horgony-sorok a telepítéskor kiesnek); a plan-fixer
+     csak a `#qc-code-core`, `#qc-code-checks` és `#qc-code-close` részt — a bemeneti
+     fájlok (`#qc-code-inputs`) és az író fázis szerep-határa meg lezáró nyoma
+     (`#qc-code-writer`) fix-módban ellentmondana a fix-mód szabályainak. -->
+<!-- ANCHOR:qc-code-core -->
 ## Minőségellenőrzés — a kód-terv lezárása előtt
 
 Mielőtt `<status:ready_for_test_plan>` státuszra váltasz, tedd fel magadnak:
@@ -41,17 +46,21 @@ Mielőtt `<status:ready_for_test_plan>` státuszra váltasz, tedd fel magadnak:
 - **Érték-józanság:** portok, időegységek, URL-séma↔port, verziók, útvonalak átnézve (tipikus elgépelés: `433` a `443` helyett)?
 - **A kapu-konfiguráció együtt mozog? (GC1)** — Ha a ciklus a riport-struktúrát, a riport-parancsokat, a Sonar-konfigot, a teszt-parancsokat, a portokat vagy a merge-stratégiát érinti: a `conventions.md` **érintett szekciója szerepel a `<sec:planned_changes>`-ban, konkrét új tartalommal**, és a 04 tud rá taskot írni? (A `specs/test-conventions.md` frissítése ezt **nem** helyettesíti — a TR3 kapu a `conventions.md`-t olvassa.)
 - **A kidolgozott spec-artefaktumok CSONKÍTÁS NÉLKÜL jöttek át? (KX3)** — Menj végig a spec kód-blokkjain (OpenAPI/JSON/YAML/SQL/payload) és hibamátrixain (a teszt-forgatókönyveket a `03b` viszi át): mindegyik **szó szerint, teljes egészében** szerepel a plan-ben? Nincs összevont lépés, mezőnév-felsorolásra cserélt payload, szabad szövegre cserélt tábla, sem „lásd a spec-et" / „a többi eset hasonlóan" hivatkozás? **A plan érintett szekciója nem rövidebb a spec forrás-szekciójánál** — ha mégis, meg tudod nevezni, hova került át a többi?
+<!-- ANCHOR:qc-code-inputs -->
 - **A `cycle-design-input.md` feldolgozva? (CD1)** — Ha a fájl létezik és van benne érdemi tartalom, beolvastad, és minden technikai/eljárás-jellegű tételének van követhető sorsa: **szó szerint, önhordóan** beépült a `plan.md`-be (nem hivatkozásként!), vagy átkerült a `tasks-`/`validate-input-from-prev.md`-be, vagy `Knn` kérdés lett, vagy a 02-be visszairányított spec-hiányosság. A fájlt **nem** írtad át?
 - **A `plan-input-from-prev.md` minden tétele lezárva? (IP1)** — Ha a fájl létezik, nem maradhat benne `[ ]` tétel: mindegyik vagy beépült a `plan.md`-be (a megjegyzés mutatja, hova), vagy explicit indokkal elvetett.
 - **A plan-ből kihagyott, de értékes infó át lett adva? (IP1)** — Task-szintű előkészítő lépés a `tasks-input-from-prev.md`-be, validálás-specifikus futtatási előfeltétel a `validate-input-from-prev.md`-be került?
+<!-- ANCHOR:qc-code-checks -->
 - Minden szükséges schema artifact azonosítva és a táblázatban szerepel?
 - **Adatbázis módosítások:** Ha a ciklus sémaváltozást/új entitást hoz be, meg van-e tervezve és dokumentálva a migrációs és rollback (visszaállítási) forgatókönyv?
 - Minden schema artifact státusza `<status:reviewed>`? (Ha van `<status:review_required>`, a plan nem zárható le.)
 - **Constitution Check (SK4):** minden plan-döntés (tech stack, naming, struktúra, merge stratégia, biztonság) összhangban van a `conventions.md`-vel?
   - **Kis eltérés** (pl. egy elnevezés finomítása): vedd fel a `plan-questions.md`-be, és kérdezz rá a felhasználótól.
   - **Súlyos eltérés** (alapvetően ütközik a konvenciókkal): **STOP**, vissza a `02` vagy `00` fázishoz a konvenció felülvizsgálatára.
+<!-- ANCHOR:qc-code-writer -->
 - **🔴 A kód-terv kapuja lefutott, és a nyoma bent van? (GS2/a)** — A lezárás előtt tényleg lefuttattad az `analyze-gate-check.py --plan-code-only`-t, `0`-t adott, és az eredménye **két helyen** látszik: a `plan.md` fejlécének `**<field:f_gate_code>:**` sorában és a fázis-záró válaszod `ANALYZE-GATE: …` sorában? A státusz-mező önbevallás — a `03b` belépő kapuja ugyanezt a kaput **újra lefuttatja**, tehát a valótlan bélyeg egy fázissal később úgyis kiderül.
 - **🔴 A teszt-szekciókat NEM te írod.** A `<sec:testing_strategy>`, a `<sec:plan_test_scenarios>`, a `<sec:machine_run_table>`, a `<sec:e2e_infrastructure>`, a `<sec:regression_impact>` és a `<sec:test_specification>` szekciót **meg sem nyitod**, és nem írsz `TS-NN` / `TC-NN` azonosítót. Ha a spec tesztesetei „kikéredzkednek", azok a `03b` bemenetei — a `<sec:reverse_coverage>` táblába felveheted a hozzájuk tartozó sort, a forgatókönyvet nem. **Miért kapu ez:** a fél-kész teszt-szekció **rosszabb az üresnél**, mert a `03b` `TS7`-konverziója egy már meglévő, hibás szerkezetet másolna tovább — pontosan azt a hibát, ami miatt ez a fázis kettéhasadt.
+<!-- ANCHOR:qc-code-close -->
 
 Ha bármelyikre nem teljesül a feltétel (vagy hiányzik valami), egészítsd ki a plan-t, mielőtt lezárod.
 
