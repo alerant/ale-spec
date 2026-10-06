@@ -20,7 +20,6 @@ shared:
   - "shared/phase-commit.md"
   - "shared/write-boundary.md"
   - "shared/reopen-on-input.md"
-  - "shared/validation-failure-input.md"
   - "shared/quality-check-tasks.md"
   - "shared/questions-tasks.md"
   - "shared/fix-mode-tasks.md"
@@ -60,8 +59,6 @@ Ez a folyamat **4. fázisa (0–9)**: 0-init · 1-ciklusok · 2-spec · 3-plan �
 3. **Nyitott kérdések lezártsága:** a `<status:ready_for_tasks>` státusz implikálja, de explicit ellenőrizd — a `spec-questions.md` és `plan-questions.md` egyikében sincs `[ ]` nyitott kérdés. Ha van, a plan nem zárult le valójában: jelezd, és térjenek vissza a `03` (vagy `02`) fázishoz.
 
 <!-- INCLUDE:shared/reopen-on-input.md -->
-
-<!-- INCLUDE:shared/validation-failure-input.md -->
 
 ---
 

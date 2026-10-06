@@ -1,12 +1,12 @@
 <!-- Source note: REOPENING a done document when an open input exists — a shared
      rule for the `02`, `03a`, `03b`, `04` and `06` phases. Included at the end of the
-     phase's entry section. The `bugfix-input.md` (the bug report as input) and the
-     input block of the validation failure description (`validation-failure-input.md`)
-     build on it: those tell WHAT the phase carries over from the input, this one tells
-     WHEN it reopens its already done document. Without an input the current stop rule
+     phase's entry section. The `bugfix-input.md` (the bug report as input) builds on
+     it: that tells WHAT the phase carries over from the input, this one tells WHEN it
+     reopens its already done document. A content change to the approved spec and plan
+     is not a reopening but a drift (RO5, `drift.md`). Without an input the current stop rule
      of the phase is unchanged.
      Edit it in one place. -->
-### If your document is already done: reopening on an open input (RO1–RO4)
+### If your document is already done: reopening on an open input (RO1–RO5)
 
 On a rerun your own document may already stand on a closed status. Then you **do not stop right away**: first look at whether an open input waits in the cycle. If yes, you reopen your document, incorporate the input, and close it the usual way. If not, the current stop rule of the phase applies (the document is done, tell the next step).
 
@@ -21,7 +21,7 @@ On a rerun your own document may already stand on a closed status. Then you **do
 **RO1 — what counts as an open input.** Three kinds, all in the folder of the cycle:
 
 - **Bug report:** `bugfix-*/bug-report.md` with the `<status:bugfix_recorded>` status (written by `as-report-bug`). Its readers are `02` (behavior) and `03a` (realization) — the details are told by the bug report input rule.
-- **Validation failure description:** `test-report/*/failed-validation-NN.md` with the `<status:fv_open>` status (written by the validation when it waited for a human). It is yours if the user handed it to you as input (`input: @…/failed-validation-NN.md`), or if its `<field:f_fv_phase>` field names your phase.
+- **Validation failure description (only for `06`):** `test-report/*/failed-validation-NN.md` with the `<status:fv_open>` status, its `<field:f_fv_phase>` field `06` — the validation could not bring the code to green with three fix attempts, or the fix needed a decision. The failure description describes a real stop, it does not send anyone back to a planning phase: a content error of the plan is a drift, not a reopening (RO5).
 - **A previous document closed again** (only at `03a` and `04`): the phase before you reopened and closed its own document again **after** your closing — `02` the `spec.md` (for `03a`), `03b` the test half of `plan.md` (for `04`). This is how the reopening travels along the chain. You read it from git: which of the two phase-closing commits is newer (the first line):
 
   ```bash
@@ -30,7 +30,7 @@ On a rerun your own document may already stand on a closed status. Then you **do
 
   If the first line belongs to the previous phase (`02-spec`, respectively `03b-test-plan`), your document was made on an older base. In a No-VCS project ask the user whether the previous document changed since your closing.
 
-**RO2 — if the input belongs to an earlier phase, not to you.** A `<status:bugfix_recorded>` bug report is not incorporated by `03b`, `04` and `06`, nor by `03a` if the bug report changes behavior that the spec does not contain yet; a failure description that names an earlier phase and was not handed to you is not yours either. Then **do not reopen your document**: STOP, name the input and the phase where the chain restarts, and give its command (`/as-write-spec`, respectively `/as-write-code-plan`, `input: @specs/<the folder of the cycle>`). A failure description naming a later phase is not a reason to reopen — the current stop rule applies to it.
+**RO2 — if the input belongs to an earlier phase, not to you.** A `<status:bugfix_recorded>` bug report is not incorporated by `03b`, `04` and `06`, nor by `03a` if the bug report changes behavior that the spec does not contain yet. Then **do not reopen your document**: STOP, name the input and the phase where the chain restarts, and give its command (`/as-write-spec`, respectively `/as-write-code-plan`, `input: @specs/<the folder of the cycle>`).
 
 **RO3 — the course of the reopening.**
 
@@ -40,3 +40,5 @@ On a rerun your own document may already stand on a closed status. Then you **do
 4. Close it the usual way: quality check, the user's explicit confirmation, the check of the write boundary, status writing, phase-closing commit. You rewrite the status of the input **in the same commit**: for a bug report `<status:bugfix_incorporated> (cycle-NN, <phase>)`, for a failure description `<status:fv_incorporated> (<phase>)` — if an earlier phase already rewrote it, you do not overwrite it. For a previous document closed again there is nothing to rewrite.
 
 **RO4 — the reopening also stays inside the folder of the cycle.** A planning phase (`02`–`04`) writes only in the folder of the cycle on reopening too: into its own document, its question file, the handover files and the status field of the input. You do not touch the rest of the bug report and the failure description — they are evidence. The `<status:fv_closed>` status is not written by you: the failure description is closed by the next green validation.
+
+**RO5 — re-running an approved document after `05` closed: a drift, not a rewrite (`02`, `03a`, `03b`).** If the user starts again on an already approved `spec.md` or `plan.md`, look at where the cycle is: is there a `cycle-NN: 05-analyze` commit (`git log --oneline --fixed-strings --grep='cycle-NN: 05-analyze'`), or has `06` run already (is there a `cycle-NN: T…` or `cycle-NN: 06-implement` commit). If yes, you **do not rewrite** the document: you offer to turn the requested change into a drift (the creator is then the user's request, according to the drift rules), and after the approval you carry the incorporation through. If the cycle is before the closing of `05`, you may modify it in a targeted way — only the requested change, you do not rewrite the document from the beginning.

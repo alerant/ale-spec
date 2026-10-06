@@ -21,7 +21,7 @@ shared:
   - "shared/phase-commit.md"
   - "shared/write-boundary.md"
   - "shared/reopen-on-input.md"
-  - "shared/validation-failure-input.md"
+  - "shared/drift.md"
   - "shared/quality-check-spec.md"
   - "shared/fix-mode-spec.md"
   - "shared/subagent-missing.md"
@@ -283,7 +283,7 @@ _Ellenőrizhető, pipálható feltételek. Minden pont legyen konkrét és egyé
 
 <!-- INCLUDE:shared/bugfix-input.md -->
 
-<!-- INCLUDE:shared/validation-failure-input.md -->
+<!-- INCLUDE:shared/drift.md#drift-rules -->
 
 ---
 

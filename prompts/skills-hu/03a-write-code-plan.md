@@ -26,7 +26,7 @@ shared:
   - "shared/phase-commit.md"
   - "shared/write-boundary.md"
   - "shared/reopen-on-input.md"
-  - "shared/validation-failure-input.md"
+  - "shared/drift.md"
   - "shared/quality-check-plan-code.md"
   - "shared/subagent-missing.md"
 ---
@@ -192,7 +192,7 @@ Az új kérdést mindig a lista végére fűzd, a következő szekvenciális `Kn
 
 <!-- INCLUDE:shared/bugfix-input.md -->
 
-<!-- INCLUDE:shared/validation-failure-input.md -->
+<!-- INCLUDE:shared/drift.md#drift-rules -->
 
 ---
 ---

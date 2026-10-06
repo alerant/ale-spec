@@ -18,15 +18,18 @@ scripts:
   - "scripts/report-gate-check.py — the report-phase gate (TR6)"
   - "scripts/secrets-check.py — before the closing commit: no tracked secret file under secrets/"
   - "scripts/cycle-status.py — the generated cycle-status.md (--write) in the closing commit"
+  - "scripts/drift-check.py — the gate of a pending drift and the check of the incorporation"
 shared:
   - "shared/parallel-cycles.md"
   - "shared/reopen-on-input.md"
-  - "shared/validation-failure-input.md"
+  - "shared/drift.md"
   - "shared/subagent-missing.md"
 ---
 # 06 — Implementation
 <!-- INCLUDE:lang/output-language.md#output-language -->
 <!-- INCLUDE:shared/context-check.md -->
+
+<!-- INCLUDE:shared/drift.md#drift-gate -->
 
 ---
 
@@ -68,7 +71,14 @@ This is **phase 6 (0–9)** of the process: 0-init · 1-cycles · 2-spec · 3-pl
 
 <!-- INCLUDE:shared/reopen-on-input.md -->
 
-<!-- INCLUDE:shared/validation-failure-input.md -->
+### A deviation from the plan: a mechanical fix or a drift
+
+If reality (permissions, an unavailable image, a cluster limit, the user's decision) forces you to deviate from the plan, you do not improvise, and you do not write a `*-input-from-prev.md` — `06` deliberately gets no such file, the channel for deviating from the plan is the drift:
+
+- **a mechanical deviation** (a command cell of the run table, a typo, an outdated cross-reference) → fix it in place in `plan.md`/`spec.md`, and then run: `python3 <platform-scripts-mappa>/contract-guard.py specs/cycle-NN-<cycle-name>`. `VERDICT: CLEAN` → the fix can stay, and the next task commit carries it; `VERDICT: SUSPECT` → the change is a content one: restore the content part, and a drift comes.
+- **a content deviation** (a planned step cannot be implemented the way it stands; a necessary element was missed from the plan) → **a drift**: with the next free number you write the drift file in the `<status:drift_pending>` state (`<field:f_drift_created_by>`: `06-implement`), commit it, and **stop** until the user approves it. After the approval you carry the incorporation through yourself (spec → plan → tasks), and you continue the implementation with the tasks of the `## drift-NN` section of `tasks.md`. The task left half-done continues according to the interruption rules.
+
+<!-- INCLUDE:shared/drift.md#drift-rules -->
 
 ---
 
@@ -80,7 +90,7 @@ Implement the tasks in `tasks.md` in order, one by one.
 
 **Resuming after an interrupted run:** implementation can be interrupted at any time — even in the middle of the first task, before anything was checked off. Always verify the actual state of the code, not just the markings.
 
-**The validation can come back here in two ways:** (a) the self-healing loop of 07-validate through the fixer agents (`implement-fixer` / `review-fixer`) — this is the **Fix mode** below, from the worklist of the failed round (`test-report/<folder>/round-NN/validate-task.md`); no fix goes into `tasks.md` then, because it is the contract of the cycle. (b) If the validation waited for a human, a **validation failure description** (`test-report/*/failed-validation-NN.md`) may name `06` — this is an open input: following the *If your document is already done: reopening on an open input* section you reopen `tasks.md`, and you carry out the tasks of the description that fall to you (along the existing tasks; if the description asks for work that has no task, that is the business of `04`). The decision tree below applies the same way — start from the actual state of the code.
+**The validation can come back here in two ways:** (a) the self-healing loop of 07-validate through the fixer agents (`implement-fixer` / `review-fixer`) — this is the **Fix mode** below, from the worklist of the failed round (`test-report/<folder>/round-NN/validate-task.md`); no fix goes into `tasks.md` then, because it is the contract of the cycle. (b) If the validation waited for a human because it could not bring the code to green with three fixes, or the fix needed a decision, a **validation failure description** (`test-report/*/failed-validation-NN.md`) may name `06` — this is an open input: following the *If your document is already done: reopening on an open input* section you reopen `tasks.md`, and you carry out the tasks of the description that fall to you (along the existing tasks; if the description asks for work that has no task, that is the business of `04`). The decision tree below applies the same way — start from the actual state of the code.
 
 Decision tree for resuming — **in this order**:
 

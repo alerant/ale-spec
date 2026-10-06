@@ -34,6 +34,7 @@ scripts:
   - "scripts/failure-counter.py — futás-napló és a leállás: legfeljebb három javítási kísérlet (VD4)"
   - "scripts/write-scope-check.py — a javítás írás-hatóköre (validálási mód: pillanatkép + összevetés)"
   - "scripts/failed-validation.py — a hibaleírás sorszáma és lezárása"
+  - "scripts/drift-check.py — a függő drift kapuja és a beépítés ellenőrzése"
 shared:
   - "shared/review-checklist.md"
   - "shared/input-from-prev.md"
@@ -42,10 +43,13 @@ shared:
   - "shared/validate-steps.md"
   - "shared/validate-loop.md"
   - "shared/subagent-missing.md"
+  - "shared/drift.md"
 ---
 # 07 — Validálás és kódreview
 <!-- INCLUDE:lang/output-language.md#output-language -->
 <!-- INCLUDE:shared/context-check.md -->
+
+<!-- INCLUDE:shared/drift.md#drift-gate -->
 
 ---
 
@@ -153,7 +157,8 @@ Az alábbi szakaszok egy része (a kör kezelése, a validálási lépések, az 
 | javíthat-e — a hívótól | igen (alapérték); `javíthat: nem` mellett a kör a diagnózisig fut, bukásnál javítás nélkül hibaleírással áll meg |
 | a terv fájlja (`<terv-fájl>`) | `plan.md` |
 | a tesztek forrása | a `plan.md` gépi futtatási táblája (`run-tests.py`) |
-| a hibaleírás fogadó fázisai | `06` (kód) · `04` (task) · `03b` (teszt-terv) · `03a` (kód-terv) · `02` (spec, DoD) · `08` (generált dokumentáció) — a validálás maga nem állít státuszt |
+| a hibaleírás fogadó fázisai | `06` (kód: a javítás nem konvergált, vagy döntés kell) · `08` (generált dokumentáció) — a terv és a spec hibája nem ide tartozik (VD3b); a validálás maga nem állít státuszt |
+| a tartalmi változás útja (`drift`) | drift, a drift-szabályok szerint — lásd „Drift a validálásban” |
 | a PASS státusz-írása | `spec.md` / `plan.md` / `tasks.md` → `<status:done>` (lásd „Státusz kezelés → PASS") |
 | DoD-kapu (`dod-check.py`) és `test-reviewer` | igen |
 
@@ -319,6 +324,21 @@ A user-felé tett megállási üzeneteknél (a megállás — VD5 —, és a kon
 ```
 
 A válaszod végén kötelezően helyezz el egy közvetlen, kattintható linket a `validation-report.md`-re.
+
+## Drift a validálásban
+
+A validálás a terv és a spec **tartalmi** hibáját drift útján viszi végig (az önjavító hurok VD3b pontja) — a mechanikus hibát kérdés nélkül javítod. A drift menete a validálásban:
+
+1. **A korlát:** `python3 <platform-scripts-mappa>/failure-counter.py specs/cycle-NN-<cycle-name> --folder <val-mappa> --can-open-drift` — `exit 3` → egy negyedik drift kellene, a ciklus nem konvergál: megállás (VD5), a hibaleírás okával.
+2. **A drift megírása:** a következő szabad sorszámmal (`drift-check.py … --next`) a láncot nyitó fájl, `<field:f_drift_created_by>`: `07-validate` (a PR körében `pr-validate`), az indoklásban a kör bizonyítékával; a kör „<sec:round_fix>” alfejezetébe egy sor. **A PR körében itt vége:** a megállás ága jön (VD5), emberi döntésre.
+3. **Megállás a jóváhagyásig:** a felhasználó elé teszed a driftet (mi változik, miért, van-e `DoD`-gyengítés), és megvárod a döntését. A `[validate-loop]` marker marad. Elvetésnél a drift `<status:drift_rejected>` lesz, és a hurok a megmaradt tételekkel megy tovább, vagy — ha a hiba csak a drifttel oldható meg — megáll (VD5).
+4. **A beépítés sorban:** spec → plan → tasks; minden rész a felhasználó jóváhagyása után, és minden beépítés után `drift-check.py specs/cycle-NN-<cycle-name> --stage after-apply`.
+5. **A drift taskjai:** a `tasks.md` `## drift-NN` szekcióját az `implement-fixer` végzi — a bemenete a drift-szekció taskjai (lásd a 06 Fix-módját); a `06`-ra nem mész vissza.
+6. **A számláló újraindul:** `failure-counter.py specs/cycle-NN-<cycle-name> --folder <val-mappa> --result DRIFT --drift drift-NN --timestamp "<ÉÉÉÉ-HH-NN ÓÓ:PP>"`, és **teljes kör** jön, a sikeres validálásig.
+
+Megszakadás után az indulási drift-kapu a te driftedet sorolja (`exit 1`): ez nem megállás — `<status:drift_pending>` állapotban a jóváhagyásra kérdezel rá, `<status:drift_approved>` állapotban kérdés nélkül befejezed a beépítést.
+
+<!-- INCLUDE:shared/drift.md#drift-rules -->
 
 ---
 

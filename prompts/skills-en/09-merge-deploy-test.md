@@ -22,10 +22,15 @@ scripts:
   - "scripts/failed-validation.py — the number and the closing of the dev-test failure description (--folder dev-test)"
   - "scripts/notify.py — notification on failure"
   - "scripts/cycle-status.py — the generated cycle-status.md (--write)"
+  - "scripts/drift-check.py — the gate of a pending drift and the check of the incorporation"
+shared:
+  - "shared/drift.md"
 ---
 # 09 — Merge, deploy and dev test (isolated path, without a PR)
 <!-- INCLUDE:lang/output-language.md#output-language -->
 <!-- INCLUDE:shared/context-check.md -->
+
+<!-- INCLUDE:shared/drift.md#drift-gate -->
 
 ---
 

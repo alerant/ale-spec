@@ -18,12 +18,14 @@ next: as-merge-deploy-test
 subagents:
   - "agents/doc-sync-planner.md"
 shared:
-  - "shared/validation-failure-input.md"
+  - "shared/drift.md"
   - "shared/subagent-missing.md"
 ---
 # 08 — Documentation sync (doc-sync)
 <!-- INCLUDE:lang/output-language.md#output-language -->
 <!-- INCLUDE:shared/context-check.md -->
+
+<!-- INCLUDE:shared/drift.md#drift-gate -->
 
 ---
 
@@ -70,7 +72,7 @@ Your working files:
 
    If any of them is not `<status:done>` (e.g. it is still `<status:ready_for_validate>` or a reset `<status:draft>`), the validation has not run successfully yet — return to phase `07`.
 
-<!-- INCLUDE:shared/validation-failure-input.md -->
+**The failure description of the generated-documentation gate as an input.** If the PR round wrote a failure description from the generated-documentation gate (`test-report/pr-validate/failed-validation-NN.md`, with the `<status:fv_open>` status, its `<field:f_fv_phase>` field `08`), the named differences go into `doc-sync-plan.md` as new items, and the green of the gate is the evidence. You write the status of the description to `<status:fv_incorporated> (08)` in your own phase-closing commit; the closing (`<status:fv_closed>`) is written by the next green run of the gate.
 
 ---
 

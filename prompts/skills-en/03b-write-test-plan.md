@@ -27,7 +27,7 @@ shared:
   - "shared/phase-commit.md"
   - "shared/write-boundary.md"
   - "shared/reopen-on-input.md"
-  - "shared/validation-failure-input.md"
+  - "shared/drift.md"
   - "shared/quality-check-plan-test.md"
   - "shared/subagent-missing.md"
 ---
@@ -134,7 +134,7 @@ This is **phase 3b (0–9)** of the process: 0-init · 1-cycles · 2-spec · 3a-
 
 <!-- INCLUDE:shared/reopen-on-input.md -->
 
-<!-- INCLUDE:shared/validation-failure-input.md -->
+<!-- INCLUDE:shared/drift.md#drift-rules -->
 
 ---
 

@@ -22,10 +22,15 @@ scripts:
   - "scripts/failed-validation.py — a dev-teszt hibaleírásának sorszáma és lezárása (--folder dev-test)"
   - "scripts/notify.py — értesítés bukásnál"
   - "scripts/cycle-status.py — a generált cycle-status.md (--write)"
+  - "scripts/drift-check.py — a függő drift kapuja és a beépítés ellenőrzése"
+shared:
+  - "shared/drift.md"
 ---
 # 09 — Merge, deploy és dev-teszt (izolált út, PR nélkül)
 <!-- INCLUDE:lang/output-language.md#output-language -->
 <!-- INCLUDE:shared/context-check.md -->
+
+<!-- INCLUDE:shared/drift.md#drift-gate -->
 
 ---
 

@@ -16,10 +16,15 @@ next: as-merge
 scripts:
   - "scripts/cycle-status.py — the generated cycle-status.md (--write)"
   - "scripts/notify.py — notification if opening the PR stops in non-interactive mode"
+  - "scripts/drift-check.py — the gate of a pending drift and the check of the incorporation"
+shared:
+  - "shared/drift.md"
 ---
 # 09a — Creating the PR
 <!-- INCLUDE:lang/output-language.md#output-language -->
 <!-- INCLUDE:shared/context-check.md -->
+
+<!-- INCLUDE:shared/drift.md#drift-gate -->
 
 ---
 

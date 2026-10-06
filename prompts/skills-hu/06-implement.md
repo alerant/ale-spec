@@ -18,15 +18,18 @@ scripts:
   - "scripts/report-gate-check.py — riport-fázis kapu (TR6)"
   - "scripts/secrets-check.py — a záró commit előtt: nincs követett titokfájl a secrets/ alatt"
   - "scripts/cycle-status.py — a generált cycle-status.md (--write) a záró commitban"
+  - "scripts/drift-check.py — a függő drift kapuja és a beépítés ellenőrzése"
 shared:
   - "shared/parallel-cycles.md"
   - "shared/reopen-on-input.md"
-  - "shared/validation-failure-input.md"
+  - "shared/drift.md"
   - "shared/subagent-missing.md"
 ---
 # 06 — Implementálás
 <!-- INCLUDE:lang/output-language.md#output-language -->
 <!-- INCLUDE:shared/context-check.md -->
+
+<!-- INCLUDE:shared/drift.md#drift-gate -->
 
 ---
 
@@ -68,7 +71,14 @@ Ez a folyamat **6. fázisa (0–9)**: 0-init · 1-ciklusok · 2-spec · 3-plan �
 
 <!-- INCLUDE:shared/reopen-on-input.md -->
 
-<!-- INCLUDE:shared/validation-failure-input.md -->
+### Eltérés a tervtől: mechanikus javítás vagy drift
+
+Ha a valóság (jogosultság, elérhetetlen image, klaszter-korlát, a felhasználó döntése) miatt a tervtől el kell térned, nem rögtönzöl, és nem írsz `*-input-from-prev.md`-t — a `06` szándékosan nem kap ilyen fájlt, a tervtől eltérés csatornája a drift:
+
+- **mechanikus eltérés** (a futtatási tábla egy parancs-cellája, egy elírás, egy elavult kereszthivatkozás) → javítsd a `plan.md`/`spec.md` helyén, és utána futtasd: `python3 <platform-scripts-mappa>/contract-guard.py specs/cycle-NN-<cycle-name>`. `VERDICT: CLEAN` → a javítás maradhat, és a következő task-commit viszi; `VERDICT: SUSPECT` → a változás tartalmi: a tartalmi részt állítsd vissza, és drift jön.
+- **tartalmi eltérés** (egy tervezett lépés nem valósítható meg úgy, ahogy áll; egy szükséges elem kimaradt a tervből) → **drift**: a következő szabad sorszámmal megírod a drift-fájlt `<status:drift_pending>` állapotban (`<field:f_drift_created_by>`: `06-implement`), commitolod, és **megállsz** a felhasználó jóváhagyásáig. Jóváhagyás után a beépítést te viszed végig (spec → plan → tasks), és a `tasks.md` `## drift-NN` szekciójának taskjaival folytatod a megvalósítást. A félbehagyott task a megszakadás szabályai szerint folytatódik.
+
+<!-- INCLUDE:shared/drift.md#drift-rules -->
 
 ---
 
@@ -80,7 +90,7 @@ Implementáld a `tasks.md` taskjait sorban, egyenként.
 
 **Folytatás megszakított futás után:** az implementáció bármikor félbeszakadhat — akár az első task közepén is, mielőtt bármit pipáltak volna. Mindig ellenőrizd a tényleges kód állapotát, ne csak a jelöléseket.
 
-**Két úton érkezhet vissza ide a validálás:** (a) a 07-validate önjavító hurka a javító ágenseken keresztül (`implement-fixer` / `review-fixer`) — ez a lenti **Fix-mód**, a bukott kör munkalistájából (`test-report/<mappa>/round-NN/validate-task.md`); a `tasks.md`-be ilyenkor nem kerül javítás, mert az a ciklus szerződése. (b) Ha a validálás emberre várt, egy **validálási hibaleírás** (`test-report/*/failed-validation-NN.md`) nevezheti meg a `06`-ot — ez nyitott bemenet: a *Ha a dokumentumod már kész: újranyitás nyitott bemenetnél* szakasz szerint nyitod újra a `tasks.md`-t, és elvégzed a leírás rád eső teendőit (a meglévő taskok mentén; ha a leírás olyan munkát kér, amelyre nincs task, az a `04` dolga). Az alábbi döntési fa ugyanúgy érvényes — a kód tényleges állapotából indulj ki.
+**Két úton érkezhet vissza ide a validálás:** (a) a 07-validate önjavító hurka a javító ágenseken keresztül (`implement-fixer` / `review-fixer`) — ez a lenti **Fix-mód**, a bukott kör munkalistájából (`test-report/<mappa>/round-NN/validate-task.md`); a `tasks.md`-be ilyenkor nem kerül javítás, mert az a ciklus szerződése. (b) Ha a validálás emberre várt, mert a kódot három javítással sem tudta zöldre vinni, vagy a javításhoz döntés kellett, egy **validálási hibaleírás** (`test-report/*/failed-validation-NN.md`) nevezheti meg a `06`-ot — ez nyitott bemenet: a *Ha a dokumentumod már kész: újranyitás nyitott bemenetnél* szakasz szerint nyitod újra a `tasks.md`-t, és elvégzed a leírás rád eső teendőit (a meglévő taskok mentén; ha a leírás olyan munkát kér, amelyre nincs task, az a `04` dolga). Az alábbi döntési fa ugyanúgy érvényes — a kód tényleges állapotából indulj ki.
 
 Döntési fa a folytatáshoz — **ebben a sorrendben**:
 

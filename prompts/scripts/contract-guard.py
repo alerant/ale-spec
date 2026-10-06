@@ -195,10 +195,30 @@ def run_table_key(row):
     return f"run-table:{row['kategoria']}/{_phase_key(row['fazis'])}"
 
 
+VALID_PHASE_WORDS = {"implement", "validate", "dev-test", "—", "-", "–", ""}
+
+
+def _phase_is_valid(value):
+    return all(p in VALID_PHASE_WORDS for p in re.split(r"[,;/+ ]+", (value or "").lower()))
+
+
+def _pair_typo_rows(old, new):
+    """Egy ismeretlen (elírt) `Fázis`-értékű régi sor és ugyanannak a kategóriának
+    egyetlen új sora egy sornak számít: az elírás javítása mechanikus (a futtató az
+    ismeretlen értéket el sem fogadja, `exit 3`)."""
+    for ok in [k for k in old if k not in new and not _phase_is_valid(old[k]["fazis"])]:
+        cat = old[ok]["kategoria"]
+        cands = [nk for nk in new if nk not in old and new[nk]["kategoria"] == cat]
+        if len(cands) == 1:
+            new[ok] = new.pop(cands[0])
+    return old, new
+
+
 def compare_run_table(old_text, new_text):
     """[(azonosító, leírás)] a futtatási tábla tartalmi változásaira."""
     old = {run_table_key(r): r for r in parse_matrix(old_text)}
     new = {run_table_key(r): r for r in parse_matrix(new_text)}
+    old, new = _pair_typo_rows(old, new)
     out = []
     for key in old.keys() - new.keys():
         out.append((key, "a sor eltűnt (vagy a `Kategória` / `Fázis` cellája változott)"))

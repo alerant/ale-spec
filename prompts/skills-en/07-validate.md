@@ -34,6 +34,7 @@ scripts:
   - "scripts/failure-counter.py — the run log and the stop: at most three fix attempts (VD4)"
   - "scripts/write-scope-check.py — the write scope of the fix (validation mode: a snapshot + a comparison)"
   - "scripts/failed-validation.py — the number and the closing of the failure description"
+  - "scripts/drift-check.py — the gate of a pending drift and the check of the incorporation"
 shared:
   - "shared/review-checklist.md"
   - "shared/input-from-prev.md"
@@ -42,10 +43,13 @@ shared:
   - "shared/validate-steps.md"
   - "shared/validate-loop.md"
   - "shared/subagent-missing.md"
+  - "shared/drift.md"
 ---
 # 07 — Validation and code review
 <!-- INCLUDE:lang/output-language.md#output-language -->
 <!-- INCLUDE:shared/context-check.md -->
+
+<!-- INCLUDE:shared/drift.md#drift-gate -->
 
 ---
 
@@ -155,7 +159,8 @@ Part of the sections below (the round handling, the validation steps, the self-h
 | may it fix — from the caller | yes (the default); with `may-fix: no` the round runs up to the diagnosis, and at a failure it stops with a failure description, without a fix |
 | the plan file (`<plan-file>`) | `plan.md` |
 | the source of the tests | the machine-readable run table of `plan.md` (`run-tests.py`) |
-| the receiving phases of the failure description | `06` (code) · `04` (task) · `03b` (test plan) · `03a` (code plan) · `02` (spec, DoD) · `08` (generated documentation) — the validation itself does not set a status |
+| the receiving phases of the failure description | `06` (code: the fix did not converge, or a decision is needed) · `08` (generated documentation) — an error of the plan and the spec does not belong here (VD3b); the validation itself does not set a status |
+| the route of a content change (`drift`) | a drift, according to the drift rules — see "Drift in the validation" |
 | the status write of the PASS | `spec.md` / `plan.md` / `tasks.md` → `<status:done>` (see "Status handling → PASS") |
 | the DoD gate (`dod-check.py`) and `test-reviewer` | yes |
 
@@ -321,6 +326,21 @@ In the stopping messages towards the user (the stop — VD5 —, and the configu
 ```
 
 At the end of your answer you must place a direct, clickable link to `validation-report.md`.
+
+## Drift in the validation
+
+The validation carries a **content** error of the plan and the spec through as a drift (point VD3b of the self-healing loop) — you fix a mechanical error without asking. The course of a drift in the validation:
+
+1. **The limit:** `python3 <platform-scripts-mappa>/failure-counter.py specs/cycle-NN-<cycle-name> --folder <val-folder> --can-open-drift` — `exit 3` → a fourth drift would be needed, the cycle does not converge: the stop (VD5), with the reason in the failure description.
+2. **Writing the drift:** with the next free number (`drift-check.py … --next`) the file opening the chain, `<field:f_drift_created_by>`: `07-validate` (in the PR round `pr-validate`), with the evidence of the round in the justification; one line into the "<sec:round_fix>" subsection of the round. **In the PR round it ends here:** the stop branch comes (VD5), for a human decision.
+3. **Stopping until the approval:** you put the drift before the user (what changes, why, is there a `DoD` weakening), and wait for the decision. The `[validate-loop]` marker stays. On a rejection the drift becomes `<status:drift_rejected>`, and the loop goes on with the remaining items, or — if the error can only be solved with the drift — it stops (VD5).
+4. **The incorporation in order:** spec → plan → tasks; every part after the user's approval, and after every incorporation `drift-check.py specs/cycle-NN-<cycle-name> --stage after-apply`.
+5. **The tasks of the drift:** the `## drift-NN` section of `tasks.md` is done by `implement-fixer` — its input is the tasks of the drift section (see the Fix mode of 06); you do not go back to `06`.
+6. **The counter restarts:** `failure-counter.py specs/cycle-NN-<cycle-name> --folder <val-folder> --result DRIFT --drift drift-NN --timestamp "<YYYY-MM-DD HH:MM>"`, and a **full round** comes, until the validation succeeds.
+
+After an interruption the start drift gate lists your drift (`exit 1`): this is not a stop — in the `<status:drift_pending>` state you ask for the approval, in the `<status:drift_approved>` state you finish the incorporation without asking.
+
+<!-- INCLUDE:shared/drift.md#drift-rules -->
 
 ---
 

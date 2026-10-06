@@ -18,12 +18,14 @@ next: as-merge-deploy-test
 subagents:
   - "agents/doc-sync-planner.md"
 shared:
-  - "shared/validation-failure-input.md"
+  - "shared/drift.md"
   - "shared/subagent-missing.md"
 ---
 # 08 — Dokumentáció szinkron (doc-sync)
 <!-- INCLUDE:lang/output-language.md#output-language -->
 <!-- INCLUDE:shared/context-check.md -->
+
+<!-- INCLUDE:shared/drift.md#drift-gate -->
 
 ---
 
@@ -70,7 +72,7 @@ A munkafájljaid:
 
    Ha bármelyik nem `<status:done>` (pl. még `<status:ready_for_validate>` vagy visszaállított `<status:draft>`), a validálás még nem futott le sikeresen — térj vissza a `07` fázishoz.
 
-<!-- INCLUDE:shared/validation-failure-input.md -->
+**A generált dokumentáció kapujának hibaleírása mint bemenet.** Ha a PR köre a generált dokumentáció kapujából hibaleírást írt (`test-report/pr-validate/failed-validation-NN.md`, `<status:fv_open>` státusszal, a `<field:f_fv_phase>` mezője `08`), a megnevezett eltérések új tételként a `doc-sync-plan.md`-be kerülnek, és a kapu zöldje a bizonyíték. A leírás státuszát a saját fázis-záró commitodban `<status:fv_incorporated> (08)`-ra írod; a lezárást (`<status:fv_closed>`) a kapu következő zöld futása írja.
 
 ---
 

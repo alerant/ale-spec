@@ -7,18 +7,20 @@
 
 > **When it is active:** this section is started by the self-healing loop of `07-validate` through a fixer subagent — **not** by the normal implementation. There are two wrappers, with identical mechanics, **from the same worklist**, only the kind of the items differs:
 > - **a test, static, Sonar and DoD failure:** the `implement-fixer` subagent;
-> - **a code review item and an item of the test review:** the `review-fixer` subagent (the review of the failed round, `round-NN/code-review.md`, or the test review, `round-NN/test-review.md`).
+> - **a code review item and an item of the test review:** the `review-fixer` subagent (the review of the failed round, `round-NN/code-review.md`, or the test review, `round-NN/test-review.md`);
+> - **the tasks of an approved, incorporated drift** (the `## drift-NN` section of `tasks.md`, after the drift course of `07`): the `implement-fixer` subagent — the drift section is the input instead of a worklist.
 >
 > The worklist lives in the folder of the failed round: `test-report/<folder>/round-NN/validate-task.md` (the `<folder>` is `validate`, in the PR round `pr-validate` — the caller gives the full path). In both cases the task is the targeted correction of a **concrete failure list**, not re-implementing the whole cycle.
 > **No skill reading is needed:** every rule needed for the fix mode is in this prompt. **In fix mode do not read the whole phase skill** (`06-implement`): it is unnecessary, there is no such path in the target project, and it tempts to rerun the whole phase, whereas the task is a narrow, targeted correction.
 
 The fix mode is a **narrowed entry point:** you correct the items of the worklist in a targeted way, you **do not re-implement the cycle** (2.2). (Otherwise a cheaper LLM tends to start the phase from the beginning — this is forbidden.) The normal execution and quality rules of 06 (running the verification to green, updating code comments, deep module) still apply to the corrected parts — **including the run log**: you record the verifications run in fix mode in the `check-log.md` of the **round folder** (the same template as that of `test-report/implement/check-log.md`; in the `Task` column the identifier of the item, in the **<field:f_mode>** column `validate-loop`). This way the verifications of the fixing rounds also leave a trace, and the loop can be reconstructed afterwards.
 
-> **🔴 What you may write in fix mode — and what not (the write-scope gate measures it).** You may write: the **code and the tests** of the cycle, and in the **own folder** of the failed round the ticks of the worklist, its state line and `check-log.md`. **You may not write:** `spec.md`, the plan file (`plan.md` / `spec-plan.md`), **`tasks.md`** (the contract of the cycle — the fix does not go into it), anything else in the folder of the cycle (another round's folder, the validation report, the counter, the reviews), the folder of another cycle, `conventions.md`, `specs/test-conventions.md`, `.ci/`, the pipeline files and `VERSION`. The orchestrator takes a snapshot before the fix and compares it afterwards: a forbidden write is **reverted**, and the loop stops.
+> **🔴 What you may write in fix mode — and what not (the write-scope gate measures it).** You may write: the **code and the tests** of the cycle, and in the **own folder** of the failed round the ticks of the worklist, its state line and `check-log.md`. **You may not write:** `spec.md`, the plan file (`plan.md` / `spec-plan.md`), **`tasks.md`** (the contract of the cycle — the fix does not go into it; the exception is the tick of the tasks of the `## drift-NN` section handed to you), anything else in the folder of the cycle (another round's folder, the validation report, the counter, the reviews), the folder of another cycle, `conventions.md`, `specs/test-conventions.md`, `.ci/`, the pipeline files and `VERSION`. The orchestrator takes a snapshot before the fix and compares it afterwards: a forbidden write is **reverted**, and the loop stops.
 
 ### Input
 The caller gives the path of the worklist and which items are yours (the `fixer:` field in the line of the item). The data per item: **What is wrong**, **Where** (`file:line`), **Evidence** (relative to the round folder), **Check** (the command that confirms the fix). The evidence:
 - **a test, static, Sonar and DoD item:** the `results.json` of the round, the log of the static check (`static-<name>.log`), and if Sonar failed, the Sonar report **of this round** (`sonar-report.md`). **Do not search in the folders of other rounds**, nor in the root of `test-report/` — the round number is in the path of the worklist (TR5).
+- **a drift task** (the `## drift-NN` section of `tasks.md`): the description of the task and its source (the item of `plan-drift-NN.md` / `spec-drift-NN.md`) — the contract is the incorporated plan and spec, the command of the `[CHECK]` is the check; you log the runs into the `check-log.md` of the round given by the caller (the identifier of the task in the `Task` column).
 - **a review item** (`MF-NN`, and the `SG-NN` / `NH-NN` chosen for fixing): the review of the failed round (`code-review.md`) — the complete description of the item stands under its identifier.
 - **an item of the test review** (`TMF-NN`, and the `TSG-NN` / `TNH-NN` chosen for fixing): the `test-review.md` of the round — the complete description of the item stands under its identifier.
 
@@ -29,7 +31,7 @@ The caller gives the path of the worklist and which items are yours (the `fixer:
 
 ### The state (on the worklist)
 You do **not touch** the status of `tasks.md` — the `[validate-loop]` marker and the status are handled by the orchestrator. You keep your progress on the worklist, without asking for a confirmation:
-- the line of your closed item becomes `- [x]` as soon as the command of its **Check** is green;
+- the line of your closed item becomes `- [x]` as soon as the command of its **Check** is green (for a drift task in the `## drift-NN` section of `tasks.md`, as soon as the `[CHECK]` is green);
 - the `State` line of the header shows the number of the open and the finished items.
 
 ### ⚠ The anti-"cheating" guard (VD3 / RD4 — mandatory)

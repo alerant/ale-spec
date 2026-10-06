@@ -16,10 +16,15 @@ next: as-merge
 scripts:
   - "scripts/cycle-status.py — a generált cycle-status.md (--write)"
   - "scripts/notify.py — értesítés, ha a PR nyitása nem-interaktív módban megáll"
+  - "scripts/drift-check.py — a függő drift kapuja és a beépítés ellenőrzése"
+shared:
+  - "shared/drift.md"
 ---
 # 09a — PR létrehozása
 <!-- INCLUDE:lang/output-language.md#output-language -->
 <!-- INCLUDE:shared/context-check.md -->
+
+<!-- INCLUDE:shared/drift.md#drift-gate -->
 
 ---
 
