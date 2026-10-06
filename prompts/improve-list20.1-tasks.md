@@ -47,7 +47,7 @@
 - [x] `P5` — drift-modell, szöveges rész: `shared-*/drift.md`, `validate-loop.md`, `06`, `07`, `08`, `09a`, `02`/`03a`/`03b` újrafutás, `input-from-prev.md`, `validation-failure-input.md` kivezetése, `fix-mode-implement.md` + `implement-fixer`, quick-flow (`D13`–`D16`, `D18`)
 - [x] `P6` — roadmap: `Input from prev cycle`, `Input for future cycles`, az `as-add-cycles` beosztása (`D17`)
 - [x] `P7` — környezeti előfeltételek: a `07` belépője, eszköz-verzió, a `00` próbafuttatása (`D4`)
-- [ ] `P8` — a közös teszt-infrastruktúra a tervben; a `06` hiányánál drift (`D5`)
+- [x] `P8` — a közös teszt-infrastruktúra a tervben; a `06` hiányánál drift (`D5`)
 - [x] `P9` — `FD7` / `csere:`, `MK2` teljes lista, bizonyíték nélküli állítás (`D7`, `D8`)
 - [x] `P10` — az `05` újrafutása lezárt futás után, záró ellenőrzés a korlátnál, az `analyzer` diffre szűkített hatóköre (`D9`, `D10`)
 - [ ] `P11` — Cursor: az `analyzer` mért, rögzített modellje, a telepítő ellenőrzése (`D12`)
