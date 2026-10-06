@@ -153,7 +153,7 @@ A **third column** (for example `Reason`) is allowed, but it is meant for human 
 |---|---|---|---|
 | 1 | `Category` | a name from the category dictionary of the `Test execution` section of `conventions.md` | we do not invent new names: the results about the same thing would gather under two names |
 | 2 | `Type` | `gyors` (fast: unit, integration, type check) or `nehéz` (heavy: E2E, regression) | the quick round runs only the fast rows, the heavy ones run only in a full round |
-| 3 | `Precondition` | the command(s) before the run | several commands can be listed with `;`, **each runs in a separate shell**; for a non-local environment the reachability probe goes here |
+| 3 | `Precondition` | the command(s) before the run | several commands can be listed with `;`, **each runs in a separate shell** (a `;` inside quotes does not split); for a non-local environment the reachability probe goes here. **Only a command** may stand in it — the explanation goes outside the table, a pipe inside a command as `\|`; `run-tests.py --lint` and rule `PH2` of the gate check **every** row of the table, without the `Phase` filter. The `${VAR}` references resolve from the environment and from the `secrets/` folder; one that is set nowhere stops the validation at its entry, before the round |
 | 4 | `Command` | the verbatim command of the test, preferably with a machine reporter (`--reporter=junit`, `--junitxml=…`) | the counts and the names of the failed tests are then exact, not estimated |
 | 5 | `Result file` | a path relative to the repo root | the script copies it into the round folder as evidence |
 | 6 | `Format` | `junit` (recommended) or `text` | `text` counts from the output with a regex: weaker evidence |
@@ -189,6 +189,19 @@ Rules: a test proving a `DoD-NN` is never `implement` only, because `07` joins o
 **The related table.** The project-level table of the `Test execution` section of `conventions.md` uses the same column schema (the `Phase` there is `—`), is read by the same `run-tests.py`, and serves the runs outside the cycles — see [Living documents](living-docs.md), 11.3.
 
 ---
+
+### 10.3 Drift files and the `Changes` log
+
+A **content** change to the approved spec and plan (see [The full flow](full-flow.md) 4.6) is a numbered drift. The files live in the folder of the cycle, their format is fixed because a machine reads them (`drift-check.py`, `contract-guard.py`, `failure-counter.py`):
+
+| File | When | What it holds |
+|---|---|---|
+| `spec-drift-NN.md` | if the change touches the spec — this opens the chain | header: `State` (`awaiting approval` → `approved` → `applied`, or `rejected`), `Document`, `Created by`, `Reason category`, `Affected documents` (only in the opening file), `DoD weakening`, `Approved by`; the `Justification` and the `Items` table (`affected identifiers`: `DoD-NN`, `TS-NN`, `TC-NN`, `[P-…]`, `run-table: <Category>/<Phase>`) |
+| `plan-drift-NN.md` | after incorporating the spec drift, or if the spec is not affected, this opens the chain | the same format |
+| the `## drift-NN` section of `tasks.md` | after the plan drift | the tasks of the drift, continuing the existing numbering |
+| `## Changes` (at the end of `spec.md` / `plan.md`) | at every incorporation | one drift per row: reason category, what changed, who approved it and when, the drift file |
+
+The number is cycle-level, and it identifies one change, not one file (the next free one is given by `drift-check.py --next`; a rejected one is taken too). After the approval the change is incorporated in place in the document: for text and a `DoD` row with a `(drift-NN)` marker, for a table row without a marker (the log and the drift file tie it) — so `run-tests.py`, `dod-check.py` and the gates read the fresh state unchanged. `drift-check.py` tells whether there is a pending drift (then `06`, `07`, `08` and the end of the cycle do not start), and whether the incorporation is complete.
 
 ## 12. Question handling (spec-questions.md / plan-questions.md / tasks-questions.md / doc-sync-questions.md)
 

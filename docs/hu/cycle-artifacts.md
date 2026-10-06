@@ -153,7 +153,7 @@ Egy **harmadik oszlop** (például `Indoklás`) megengedett, de csak emberi olva
 |---|---|---|---|
 | 1 | `Kategória` | a `conventions.md` `Teszt-futtatás` szekciójának kategória-szótárából való név | új nevet nem találunk ki: két néven gyűlne az eredmény ugyanarról |
 | 2 | `Típus` | `gyors` (unit, integrációs, típus-ellenőrzés) vagy `nehéz` (E2E, regresszió) | a gyors kör csak a `gyors` sorokat futtatja, a `nehéz` csak teljes körben fut |
-| 3 | `Előfeltétel` | a futás előtti parancs(ok) | `;`-vel több parancs is felsorolható, **mindegyik külön shellben fut**; nem-lokális környezetnél ide kerül az elérhetőségi probe |
+| 3 | `Előfeltétel` | a futás előtti parancs(ok) | `;`-vel több parancs is felsorolható, **mindegyik külön shellben fut** (az idézőjelen belüli `;` nem vág); nem-lokális környezetnél ide kerül az elérhetőségi probe. **Csak parancs** állhat benne — a magyarázat a táblán kívülre, a parancsban álló pipe `\|` alakban; a `run-tests.py --lint` és a kapu `PH2` szabálya a tábla **minden** sorát ellenőrzi, a `Fázis` szűrése nélkül. A `${VAR}` hivatkozások a környezetből és a `secrets/` mappából oldódnak fel; ami sehol nincs, az a validálás belépőjénél, a kör előtt állít meg |
 | 4 | `Parancs` | a teszt szó szerinti parancsa, lehetőleg gépi riporterrel (`--reporter=junit`, `--junitxml=…`) | a darabszám és a bukott tesztnevek így pontosak, nem becsültek |
 | 5 | `Eredményfájl` | a repó gyökeréhez képest relatív útvonal | a script a kör-mappába másolja bizonyítéknak |
 | 6 | `Formátum` | `junit` (ajánlott) vagy `text` | a `text` a kimenetből regexszel számol: gyengébb bizonyíték |
@@ -189,6 +189,19 @@ Szabályok: a `DoD-NN`-t bizonyító teszt sosem csak `implement`, mert a `07` a
 **Rokon tábla.** A `conventions.md` `Teszt-futtatás` szekciójának projekt-szintű táblája azonos oszlop-sémát használ (a `Fázis` ott `—`), ugyanazt a `run-tests.py`-t olvassa, és a ciklusokon kívüli futtatást szolgálja — lásd [Élő dokumentumok](living-docs.md), 11.3.
 
 ---
+
+### 10.3 Drift-fájlok és a `Módosítások` napló
+
+A jóváhagyott spec és terv **tartalmi** változása (lásd [Teljes flow](full-flow.md) 4.6) sorszámozott drift. A fájlok a ciklus mappájában élnek, a formátumuk kötött, mert gép olvassa (`drift-check.py`, `contract-guard.py`, `failure-counter.py`):
+
+| Fájl | Mikor | Mit tartalmaz |
+|---|---|---|
+| `spec-drift-NN.md` | ha a változás a spec-et érinti — ez nyitja a láncot | fejléc: `Állapot` (`jóváhagyásra vár` → `jóváhagyva` → `bedolgozva`, vagy `elvetve`), `Dokumentum`, `Létrehozta`, `Ok-kategória`, `Érintett dokumentumok` (csak a nyitó fájlban), `DoD-gyengítés`, `Jóváhagyta`; az `Indoklás` és a `Tételek` tábla (`érintett azonosítók`: `DoD-NN`, `TS-NN`, `TC-NN`, `[P-…]`, `run-table: <Kategória>/<Fázis>`) |
+| `plan-drift-NN.md` | a spec-drift beépítése után, vagy ha a spec nem érintett, ez nyitja a láncot | ugyanez a formátum |
+| a `tasks.md` `## drift-NN` szekciója | a plan-drift után | a drift taskjai, a meglévő számozást folytatva |
+| `## Módosítások` (a `spec.md` / `plan.md` végén) | minden beépítéskor | soronként egy drift: ok-kategória, mi változott, ki és mikor hagyta jóvá, a drift-fájl |
+
+A sorszám ciklusszintű, és egy változást azonosít, nem egy fájlt (a következő szabadot a `drift-check.py --next` adja; az elvetett is foglalt). Jóváhagyás után a változás a dokumentum helyére épül: szövegnél és `DoD`-sornál `(drift-NN)` jelöléssel, táblasornál jelölés nélkül (azt a napló és a drift-fájl köti) — így a `run-tests.py`, a `dod-check.py` és a kapuk változatlanul a friss állapotot olvassák. A `drift-check.py` mondja meg, van-e függő drift (ilyenkor a `06`, a `07`, a `08` és a ciklusvég nem indul), és hogy a beépítés teljes-e.
 
 ## 12. Kérdéskezelés (spec-questions.md / plan-questions.md / tasks-questions.md / doc-sync-questions.md)
 
