@@ -10,23 +10,34 @@
 
 - [x] a kör felvéve a `list20.2` körön kívüli leleteiből (2026-10-07)
 - [x] mérve: a `descriptions.json` elavult / hiányos sorai (2.1), a nem elavult találatok (2.2), a demó `conventions.md`-je (2.3)
+- [x] a 3. téma felvéve: a projekt architektúrája a tervben (flowx `cycle-02`, az Antigravity elemzése); mérve: a keret mai állapota és a javaslatok értékelése (2.4)
 
 ## B. Specifikáció
 
-- [ ] `Q1` — a hívók a leírásban
-- [ ] `Q2` — gépi őr az elavult leírásra
-- [ ] `Q3` — a demó projekt
-- [ ] a `D2` átnézésének előzetes mérése (a teljes `descriptions.json` ↔ a skillek és ágensek törzse)
-- [ ] a csomagok és az elfogadási próbák véglegesítése (5., 6.)
-- [ ] végrehajtási utasítás (8.)
-- [ ] a specifikáció lezárva — a fejléc `Végrehajtásra kész`
+- [x] `Q1` — a hívók a leírásban → (a): a mondat kikerül, a forrás a `called_by` (2026-10-07)
+- [x] `Q2` — gépi őr az elavult leírásra → (a): a `product-text-check.py` bővül, három szabály (2026-10-07)
+- [x] `Q3`/1 — a `09` merge-típusa → (a): a `09` olvassa a `Merge típusa` mezőt (2026-10-07)
+- [x] `Q3`/2 — a demó projekt elavult skill-neve → (a): javítás a demó `main`-jén, push megerősítéssel (2026-10-07)
+- [x] `Q4` — a 3. téma hatóköre → (b): `D4`–`D6`, `D8` (2026-10-07)
+- [x] `Q5` — a `Réteg:` mező gépi őre → (a): kapu az `analyze-gate-check.py`-ban (2026-10-07)
+- [x] `Q6` — a `03b` és a `04` → (a): nincs keret-szabály, a `conventions.md` tesztelési következménye (2026-10-07)
+- [x] `Q7` — a quick-flow → (a): félmondat a meglévő sorban (2026-10-07)
+- [x] `Q8`/1 — mikor kötelező az architektúra-alszakasz → (b): mindig, átmenettel (2026-10-07)
+- [x] `Q8`/2 — egy alszakasz vagy kettő → (a): egy (2026-10-07)
+- [x] a `D2` átnézésének előzetes mérése (a teljes `descriptions.json` ↔ a skillek és ágensek törzse) — 2.2a (2026-10-07)
+- [x] `Q9` — a leírás két forrása → (a): jelölő a forrás-frontmatterben, a szöveg csak a JSON-ban (2026-10-07)
+- [x] `Q10` — a `D13` átmenete a futó ciklusokra → (a): a terv státusza dönt (2026-10-07)
+- [x] a csomagok és az elfogadási próbák véglegesítése (5., 6.)
+- [x] végrehajtási utasítás (8.)
+- [x] a specifikáció lezárva — a fejléc `Végrehajtásra kész` (2026-10-07)
 
 ## C. Végrehajtás (a Felhasználó jelére)
 
 - [ ] a fejléc `Végrehajtás alatt` (az első csomag commitjában)
-- [ ] `P1` — a leírások javítása és a teljes átnézés
-- [ ] `P2` — a hívók és a gépi őr
-- [ ] `P3` — a demó projekt (a `Q3` szerint)
+- [ ] `P1` — a leírások javítása, a teljes átnézés (2.2a) és az elavult törzsek
+- [ ] `P2` — a hívók, a gépi őr és az egy forrás (`D3`, `D10`, `D14`)
+- [ ] `P3` — a `09` merge-típusa és a demó projekt (a `Q3` szerint)
+- [ ] `P5` — a projekt architektúrája a tervben (`D4`–`D9`, `D13`)
 - [ ] `P4` — meta-prompt
 - [ ] az elfogadási próbák lefutottak
 - [ ] a fejléc `Végrehajtás kész` (a záró commitban)
