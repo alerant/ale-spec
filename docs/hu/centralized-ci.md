@@ -107,8 +107,9 @@ A PR körének **egyetlen belépője**. A szerződése egy mondatban: *a PR-ből
   exit 0 = zöld   (beolvasztva, VAGY minden gépi kapu zöld és emberi jóváhagyásra vár)
   exit 1 = bukás  (a validálás bukott: elfogyott a három javítási kísérlet, vagy a
                    forkos PR-en javítás nélkül bukott — bizonyíték a lemezen)
-  exit 2 = emberi döntés kell (nem javítható eset: merge-ütközés, tábla- vagy
-           környezet-hiba, szerződés-gyengítés, terv- vagy spec-hiba, nyitott
+  exit 2 = emberi döntés kell (nem javítható eset: merge-ütközés,
+           környezet-hiba, szerződés-gyengítés, drift-javaslat — tartalmi
+           változás a spec-ben vagy a tervben —, a drift-korlát, nyitott
            *-questions.md, visszatérő hiba, másik ciklus bukása; a generált
            dokumentáció kapuja; hiányzó előfeltétel)
 ```
@@ -653,7 +654,7 @@ bash .ci/ci-run-review-merge.sh --local --dry-run
 
 Ha a szerver nem fut, vagy az alapbeállításával (auth bekapcsolva) token nélkül hívod, a belépő a **drága lépés előtt** megáll: `✗ Sonar (local): a Sonar auth nélkül nem kérdezhető le (401)` → `exit 2`, a teendővel (indítsd a szervert a `00` sablon szerint, vagy add meg a `SONAR_TOKEN`-t). **Tudnivalók:** az első elemzésnél az „új kód” kapu üres, tehát zöld (az értékelés a másodiktól indul); SELinuxos gépen a scanner kötete `":/usr/src:z"`; a `sonar-gate.py` megvárja a szerver háttérfeldolgozását, mielőtt a Quality Gate-et lekérdezi.
 
-**14. A kilépő kódok a pipeline-ban** — `0` beolvasztva vagy jóváhagyásra vár · `1` bukás (elfogyott a három javítási kísérlet, vagy forkos PR-en javítás nélkül bukott; a bizonyíték fent, a piros pipa kint, az értesítés elment) · `2` emberi döntés kell (ütközés, hiányzó terv, nyitott `*-questions.md`, hiányzó előfeltétel):
+**14. A kilépő kódok a pipeline-ban** — `0` beolvasztva vagy jóváhagyásra vár · `1` bukás (elfogyott a három javítási kísérlet, vagy forkos PR-en javítás nélkül bukott; a bizonyíték fent, a piros pipa kint, az értesítés elment) · `2` emberi döntés kell (ütközés, hiányzó terv, drift-javaslat, nyitott `*-questions.md`, hiányzó előfeltétel):
 
 ```bash
 set +e

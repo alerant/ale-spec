@@ -108,9 +108,10 @@ The **single entry point** of the PR round. Its contract in one sentence: *start
   exit 1 = failure (the validation failed: the three fix attempts ran out, or on a
                     fork PR it failed without fixing — evidence on disk)
   exit 2 = a human decision is needed (a case that cannot be fixed: merge conflict,
-           table or environment error, weakening of the contract, a plan or spec
-           error, an open *-questions.md, a recurring error, the failure of another
-           cycle; the gate of the generated documentation; a missing precondition)
+           environment error, weakening of the contract, a drift proposal — a
+           content change in the spec or the plan —, the drift limit, an open
+           *-questions.md, a recurring error, the failure of another cycle; the
+           gate of the generated documentation; a missing precondition)
 ```
 
 **The step codes.** The log and the error messages of the script refer to the steps by these codes:
@@ -653,7 +654,7 @@ bash .ci/ci-run-review-merge.sh --local --dry-run
 
 If the server is not running, or you call it with its default settings (auth on) without a token, the entry point stops **before the expensive step**: `✗ Sonar (local): a Sonar auth nélkül nem kérdezhető le (401)` → `exit 2`, with the action to take (start the server according to the `00` template, or give the `SONAR_TOKEN`). **Things to know:** on the first analysis the "new code" gate is empty, so it is green (the evaluation starts from the second); on an SELinux machine the scanner's volume is `":/usr/src:z"`; `sonar-gate.py` waits for the server's background processing before it queries the Quality Gate.
 
-**14. The exit codes in the pipeline** — `0` merged or waiting for approval · `1` failure (the three fix attempts ran out, or on a fork PR it failed without fixing; the evidence is up, the red check is out, the notification went) · `2` a human decision is needed (conflict, missing plan, an open `*-questions.md`, a missing precondition):
+**14. The exit codes in the pipeline** — `0` merged or waiting for approval · `1` failure (the three fix attempts ran out, or on a fork PR it failed without fixing; the evidence is up, the red check is out, the notification went) · `2` a human decision is needed (conflict, missing plan, a drift proposal, an open `*-questions.md`, a missing precondition):
 
 ```bash
 set +e

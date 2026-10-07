@@ -88,10 +88,10 @@ flowchart TD
     %% The validate self-healing loop (07) — tests AND code review in one loop (RV1):
     %% on FAIL the orchestrator (07) starts the implement-fixer or the review-fixer
     %% subagent (06 fix mode) → re-validation until PASS — with three stopping
-    %% limits; on a design defect a failure description is written for 03/02 (VD5).
+    %% limits; an error of the approved spec/plan is a mechanical fix or a drift (VD3b).
     7 -. "FAIL (test/Sonar/DoD or Must Fix)<br/>→ implement-fixer / review-fixer → re-validate" .-> 6
     7 <--> Int7(["User interview<br/>(STOP after three fix attempts / failure description)"]):::userInput
-    7 -- "design defect → failed-validation-NN.md (proposed phase: 03/02)" --> StopValidateEsc(["Design phase (03/02) review"]):::userInput
+    7 -- "a content gap in the spec / plan → drift-NN" --> StopValidateEsc(["Approving the drift (user)<br/>→ incorporation → implement-fixer → a new full round"]):::userInput
     7 -- "stopping limit exhausted without PASS → stops + asks" --> StopValidate(["Loop stops — human decision"]):::userInput
     7 -- "PASS" --> 8
 

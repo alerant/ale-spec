@@ -60,3 +60,8 @@
 - [x] elfogadási próbák (a forrás 6., 1–29) — csomagonként a hozzá tartozók, a 29. élő próba a flowx klónján (28 zöld; a 26. élőben nem volt kiváltható — `nyitott:` tétel a `P5` alatt)
 - [x] telepítési próba: `install.sh` egy scratchpad-projektbe, HU és EN, legalább `claude` és `cursor` platform (2026-10-07: mind a négy kombináció `exit 0`, 22 skill, 12 ágens, az új `drift-check.py` és `doc_parsers.py` a scripts-mappában, feloldatlan INCLUDE és nyelvi token nincs; a telepített `drift-check.py` és `run-tests.py --deploy-state` a célprojektben fut, EN projektben angol mezőnevekkel)
 - [x] záró összefoglaló: kész csomagok, próbák eredménye, `nyitott:` tételek (2026-10-07)
+
+## E. Pótlás a végrehajtás után
+
+- [x] `P17` — dokumentációs pótlás HU+EN (a forrás B. függeléke): `process-diagram.md`, `alespec-sdlc.md`, `centralized-ci.md`, `cycle-artifacts.md`, `quality-gates.md`, `lightweight-flow.md`, `installation.md`, a nyitólapok és a `quick-start.md`; ellenőrzés: paritás (default + `--strict`), docs-fa, termék-szöveg
+  - [ ] nyitott: `prompts/skills-{hu,en}/09-merge-deploy-test.md` 236. sora: a tábla `exit 2/3/4`-énél „a helyes fázis a `03b`” — a kör modelljében a tábla cellahibája mechanikus javítás, a `Javasolt fázis` értékkészletében nincs `03b`; skill-szöveg, a `P17` (docs) határán kívül → a `list20.2`-be

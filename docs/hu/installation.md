@@ -77,6 +77,7 @@ A keretrendszer öt népszerű fejlesztő platformra képes beállítani a körn
 3. **Cursor (Agent CLI):**
    * A projekt gyökerében létrehozza a `.cursor/` konfigurációs mappát.
    * A subagenteket a `.cursor/agents/<név>.md` (Markdown) formátumban linkeli be (a read-only agentek `readonly: true`-t kapnak), a skilleket pedig a `.cursor/skills/as-<név>/SKILL.md` alá.
+   * A nevesített modell-azonosítókat (a `models.json` `cursor` blokkja, pl. az `analyzer` `claude-opus-5-5-high`-ja) összeveti a `cursor-agent --list-models` listájával: ha egy azonosító nincs benne, figyelmeztet — a Cursor ilyenkor csendben más modellt választana. Ha a CLI nem érhető el, vagy nincs bejelentkezve, csak megjegyzést ír, hogy az ellenőrzés elmaradt ([Modellválasztás](model-selection.md)).
 4. **GitHub Copilot (CLI & IDE):**
    * A projekt gyökerében létrehozza a `.github/` konfigurációs mappát.
    * Az ágenseket a `.github/agents/<név>.agent.md` fájlként linkeli be, a skilleket pedig globális utasításokként a `.github/instructions/as-<név>.instructions.md` fájlba rendezi.

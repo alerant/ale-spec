@@ -133,12 +133,14 @@ flowchart TD
     P07_Check -- "FAIL: Must Fix finding (MF-NN)" --> P07_RFixer["review-fixer subagent<br/>(06 fix mode, [validate-loop])<br/>work list: round-NN/validate-task.md"]:::dev
     P07_Fixer -- "fix done → light round,<br/>then a full confirming round" --> P07
     P07_RFixer -- "fix done → light round,<br/>then a full confirming round + re-review" --> P07
-    P07_Fixer -. "escalation signal (VD5)" .-> P07_Esc
-    P07_RFixer -. "escalation signal (VD5)" .-> P07_Esc
-    P07_Check -- "not green after three fix attempts /<br/>a case that cannot be fixed" --> P07_Stop["Loop stops → STOP + failed-validation-NN.md<br/>(with the proposed phase and the command to continue)"]:::doc
-    P07_Check -- "design defect (VD5):<br/>it would only be green by changing a test/DoD/finding" --> P07_Esc["Failure description for 03/02<br/>(failed-validation-NN.md, changes no status)"]:::doc
-    P07_Esc -. "the receiving phase reopens its own document" .-> P03a
-    P07_Stop -. "the proposed phase reopens" .-> P03a
+    P07_Fixer -. "escalation signal (VD3b)" .-> P07_Esc
+    P07_RFixer -. "escalation signal (VD3b)" .-> P07_Esc
+    P07_Check -- "a MECHANICAL error of the plan / spec<br/>(a command cell, a typo — VD3b)" --> P07_Mech["the validation fixes it in place<br/>(contract-guard.py decides whether it is mechanical)"]:::dev
+    P07_Mech -- "the same round again" --> P07
+    P07_Check -- "not green after three fix attempts /<br/>a case that cannot be fixed / the drift limit" --> P07_Stop["Loop stops → STOP + failed-validation-NN.md<br/>(a real stop: an external cause, no convergence;<br/>for a code failure 06 continues)"]:::doc
+    P07_Check -- "a CONTENT gap (VD3b):<br/>it would only be green by changing a test/DoD,<br/>or the plan covers no scenario for a DoD" --> P07_Esc["Drift: spec-/plan-drift-NN.md<br/>(awaiting approval) → incorporated in place<br/>→ implement-fixer on the tasks of the drift<br/>(in the PR round only a proposal)"]:::doc
+    P07_Esc -. "after the user's approval:<br/>a full round, the counter restarts" .-> P07
+    P07_Stop -. "a code failure: 06 continues" .-> P06
 
     %% Validation Pass
     P07_Check -- "PASS (Yes)" --> DocStatusKesz["status of spec.md, plan.md, tasks.md: Done"]:::doc
@@ -157,8 +159,8 @@ flowchart TD
     P09_DocCheck -. "Yes → doc-sync again before the merge (DS23.2)" .-> P08
     P09_DocCheck -- "No → according to `## Review and merge` in conventions.md" --> Merge["09 — Merge and deploy test (no PR)<br/>bring in main + bump → deploy + dev-test (if there is a deploy section)<br/>→ merge (RD8) — no pre-merge test round"]
     P09_DocCheck -- "PR submission: yes" --> MergePR["09a create-pr → 09b merge<br/>bring in main + bump → as-validate into pr-validate/<br/>→ the provider decides on mergeability → merge"]
-    Merge -. "dev-test fails → failed-validation-NN.md (dev-test/)" .-> P07_Esc
-    MergePR -. "stops / waits for a human → failed-validation-NN.md (pr-validate/)" .-> P07_Esc
+    Merge -. "dev-test fails → failed-validation-NN.md (dev-test/)" .-> P07_Stop
+    MergePR -. "stops / waits for a human → failed-validation-NN.md (pr-validate/)" .-> P07_Stop
     Merge --> End([Cycle finished])
     MergePR --> End
     End -. "after the merge (PR branch only)" .-> DevTest["Dev deploy + dev-test<br/>project CI/CD — outside the framework"]:::out

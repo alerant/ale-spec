@@ -89,10 +89,10 @@ flowchart TD
     %% Validate önjavító hurok (07) — tesztek ÉS kódreview egy hurokban (RV1):
     %% FAIL esetén az orchestrátor (07) az implement-fixer vagy a review-fixer
     %% subagentet (06 fix-mód) indítja → újra-validálás, amíg PASS — legfeljebb három
-    %% javítási kísérlettel; tervezési hiba esetén hibaleírás készül a 03/02-nek (VD5).
+    %% javítási kísérlettel; a jóváhagyott spec/terv hibája mechanikus javítás vagy drift (VD3b).
     7 -. "FAIL (teszt/Sonar/DoD vagy Must Fix)<br/>→ implement-fixer / review-fixer → re-validate" .-> 6
     7 <--> Int7(["Felhasználói interjú<br/>(három javítási kísérlet után STOP / hibaleírás)"]):::userInput
-    7 -- "tervezési hiba → failed-validation-NN.md (javasolt fázis: 03/02)" --> StopValidateEsc(["Tervezési fázis (03/02) felülvizsgálat"]):::userInput
+    7 -- "tartalmi hiány a spec-ben / tervben → drift-NN" --> StopValidateEsc(["Drift jóváhagyása (felhasználó)<br/>→ beépítés → implement-fixer → új teljes kör"]):::userInput
     7 -- "leállási korlát betelt PASS nélkül → megáll + kérdez" --> StopValidate(["Hurok megáll — humán döntés"]):::userInput
     7 -- "PASS" --> 8
 
