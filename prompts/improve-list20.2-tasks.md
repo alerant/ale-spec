@@ -74,5 +74,5 @@
 
 ## D. Beolvasztás (a végrehajtás után, külön lépés)
 
-- [ ] a `main`-be olvasztás; a fejléc `Master merge kész` a merge commitban
-- [ ] utána az `improvement-status.md` újragenerálva, külön commitban a `main`-en (`chore: improvement-status`); `improvement-status.py --check` zöld
+- [x] a `main`-be olvasztás; a fejléc `Master merge kész` a merge commitban
+- [x] utána az `improvement-status.md` újragenerálva, külön commitban a `main`-en (`chore: improvement-status`); `improvement-status.py --check` zöld

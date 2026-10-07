@@ -1,6 +1,6 @@
 # `list20.2` — 20.2 improvement
 
-> **Állapot:** `Végrehajtás kész` (2026-10-07) — mind a 10 csomag és a 12 próba kész; a link megnyitása a privát repó miatt nem mért
+> **Állapot:** `Master merge kész` (2026-10-07) — a link megnyitása a privát repó miatt nem mért
 > **Branch:** `improve-list20.2`
 >
 > A kör a `list20.1` végrehajtásából maradt **két nyitott tételt** viszi tovább (és öt új témát), a `list21` (az `agy` mint CI-ágens) és a `list22` (a keret tesztkészlete) **elé** beszúrva. Minden tétel mögött mérés áll (2. szakasz), és minden kérdés lezárva (4. szakasz).
