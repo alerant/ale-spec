@@ -53,7 +53,7 @@
 - [x] `P3` — a `09` / `09b` merge-típusa és a demó projekt (`D11`, `D12`)
 - [x] `P5` — a projekt architektúrája a tervben (`D4`–`D9`, `D13`)
 - [x] `P6` — a következő ciklus részletes bemenete (`D15`–`D17`, `D19`–`D21`)
-- [ ] `P4` — meta-prompt
+- [x] `P4` — meta-prompt
 - [ ] az elfogadási próbák lefutottak (1–13)
   - nyitott: a 4., 5., 11. és 12. (élő) próba nem futott — a headless `claude` indítását az engedély-osztályozó letiltotta; a Felhasználó engedélye kell (lásd a napló `P5` sorát)
 - [ ] a demó push-a (`D12`) — a futás végén a Felhasználó dönt
