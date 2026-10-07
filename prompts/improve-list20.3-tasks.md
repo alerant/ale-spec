@@ -30,6 +30,14 @@
 - [x] a csomagok és az elfogadási próbák véglegesítése (5., 6.)
 - [x] végrehajtási utasítás (8.)
 - [x] a specifikáció lezárva — a fejléc `Végrehajtásra kész` (2026-10-07)
+- [x] újranyitva a 4. témával — a fejléc `Specifikáció alatt` (2026-10-07); mérve (2.5)
+- [ ] `Q11` — a mappa neve és helye
+- [ ] `Q12` — a mappa tartalma
+- [ ] `Q13` — az `01` beosztása
+- [ ] `Q14` — az írási határ és a quick-flow
+- [ ] `Q15` — mikor mappa, mikor roadmap-sor
+- [ ] a 4. téma csomagja és próbái (5., 6.), a 8. szakasz igazítása
+- [ ] a specifikáció újra lezárva — a fejléc `Végrehajtásra kész`
 
 ## C. Végrehajtás (a Felhasználó jelére)
 
