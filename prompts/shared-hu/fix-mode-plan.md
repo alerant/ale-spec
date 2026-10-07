@@ -11,6 +11,8 @@ A fix-mód egy **szűkített belépő:** a megadott tételeket javítod célzott
 
 > **Szekció-ID-k fix-módban (PID1):** a meglévő `[P-…]` azonosítókat **nem nevezed át és nem törlöd** — a `tasks.md` rájuk hivatkozik, egy átnevezés az összes érintett taskot elszakítja a tervétől. Új szekció beszúrásakor **új ID**; szekció törlésekor jelezd az orchestrátornak, hogy a rá hivatkozó taskokat a 04 fixernek is rendeznie kell.
 
+> **🔴 A gépi futtatási tábla cellái fix-módban is csak parancsot hordoznak (PH2).** Ha a javítás a `<sec:machine_run_table>` `Előfeltétel`, `Parancs` vagy `Takarítás` cellájához nyúl (például egy URL vagy egy port cseréjekor), a cellába csak parancs kerül (több parancs `;` / `&&` mentén) — a magyarázat, a zárójeles megjegyzés a táblán kívülre, a `## <sec:e2e_infrastructure>` szekcióba; a parancsban álló pipe `\|` alakban. A cellát egy script futtatja: a hurok mechanikus kapuja minden visszatérésed után a tábla minden sorát ellenőrzi, és a beírt magyarázat ott azonnal fennakad.
+
 ### Két belépési alak
 1. **Közvetlen javítás:** a tétel a plant érinti (a célfázis 03) — célzottan javítod.
 2. **Downstream re-deriválás (reconciliation):** a hurok feljebb (02, spec) javított, és a plant a megváltozott spec-hez kell **összehangolni**. Ez **célzott reconciliation, nem teljes újraírás:** csak a megváltozott spec-szakaszokhoz tartozó plan-részeket igazítod, a lezárt `plan-questions.md` döntéseket **megőrzöd**.
@@ -39,4 +41,5 @@ Adj vissza tömör összefoglalót: (a) mely tételeket (azonosítóval) / spec-
 
 > **🔴 Teljességi elszámolás — egy tétel sem tűnhet el némán.** A kapott lista **minden** tétele jelenjen meg az összefoglalódban **pontosan egy** ágon: vagy (a) — megjavítottad, és leírod hogyan —, vagy (b) — `Knn` kérdésként felvetted, mert valódi döntést igényel. Harmadik lehetőség nincs: a „nem fértem hozzá", a „majd a következő körben" és a csendes kihagyás **nem** elfogadható. Ha egy tételt sem javítani, sem kérdéssé alakítani nem tudsz, azt **mondd ki egy sorban, azonosítóval és indokkal** — az orchestrátornak erre külön ága van. A tételekre mindig a **kapott azonosítóval** hivatkozz (`G-NN` / `AF-NN` / `AX-NN`), soha ne parafrazeáld a szövegüket: erre épül a hurok „két javítás után is visszajövő hiba" szabálya.
 
+- **`csere:`** — kötelező mező: `nincs`, vagy soronként `<régi> => <új> — <a régi érték találatainak száma a három tervezési dokumentumban a javítás után>` (FD7). Ha a szám nem `0`, a meghagyott előfordulást `fájl:sor`-ral és egy mondatos indokkal sorold fel. Ebből futtat az orchestrátor ellenőrző keresést a tétel lezárása előtt.
 - **`downstream-hatás:`** — kötelező mező: `nincs`, vagy `van — <mi változott, ami a következő fázist érinti>`. Ebből dönti el az orchestrátor, hogy kell-e egyáltalán elindítani a downstream fixereket. **Bizonytalanság esetén `van`**, a konkrét ok megnevezésével — a puszta „biztos, ami biztos” viszont nem ok.

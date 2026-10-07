@@ -65,4 +65,4 @@
 - **Ne** jelentsd késznek a fázist, és **ne** add meg a következő fázis indító parancsát commit nélkül (No-VCS ágat kivéve).
 - **Ne** halaszd a commitot a következő fázisra („majd a 03 commitolja") — minden fázis a sajátját commitolja.
 - **Ne** kezdd el a következő fázist a commit után ugyanabban a körben (PE1) — a következő fázis artefaktumát (`plan.md`, `tasks.md`, kód) **létre sem hozod**. Ha mégis megtetted, **töröld** a keletkezett fájlt, állítsd vissza a tiszta munkafát, és jelezd a felhasználónak.
-- **Ne** kérj külön engedélyt a commitra: a fázis lezárásának megerősítése **magában foglalja** a commit jóváhagyását. (A commitálatlan, korábbról ottmaradt idegen változtatásokról a fáziseleji munkafa-ellenőrzés már döntött.)
+- <!-- INCLUDE:shared/commit-no-ask.md#commit-rule --> (A commitálatlan, korábbról ottmaradt változtatásokról a fázis eleji munkafa-ellenőrzés már döntött.)

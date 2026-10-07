@@ -72,6 +72,8 @@ Before **every** run, `05-analyze` runs a deterministic script (`analyze-gate-ch
 
 **Every run of yours is COMPLETE within the bounds of your scope:** it goes through the categories of your scope, over the full content of your slice. There is no separate "delta" and "sweep" run — the basis for `PASS` is always a complete diagnosis (all four analyses ran), so the loop consists of **one** diagnosis per iteration.
 
+**Exception — the change slice.** If the header of your slice has a `# CHANGED-SINCE:` line, the caller deliberately narrowed it to the changed sections: in a re-run after a closed run (the document changed since the closing), or in the closing check at the limit (the fixes of the loop). Then you judge the content of the slice and the **direct effect** of the change — including when the changed part contradicts a value recorded elsewhere (for this you may read the source document in a targeted way, and you say so) —, the unchanged rest was analysed by an earlier run. Your diagnosis is complete for the change; you do not go through the unchanged part again.
+
 In the **second and subsequent** iterations of the loop, the caller passes two extra inputs:
 
 - **the items of the previous iteration** (the identifiers with the severity and the decision of the user) — your report's **first block** responds to this: for every fixed item, say whether it **has been resolved**, and based on what (`confirmed` / `NOT resolved — <why>`). If you find an earlier item again — even one the user did not ask for —, give it **the same identifier**;
@@ -112,13 +114,13 @@ The test question for `<status:must_fix>`: *without this would `06` implement so
 | Code | Criterion | The mandatory content of `<field:f_evidence>` |
 |---|---|---|
 | `MK1` | coverage gap — a `DoD-NN` / requirement does not reach a `[P-…]` or a task | the place of the `DoD-NN` + the missing link |
-| `MK2` | contradicting specifics — two documents give different concrete values for the same thing | `file:line` of both sides + the two verbatim values |
+| `MK2` | contradicting specifics — two documents give different concrete values for the same thing | `file:line` of both sides + the two verbatim values + **every** occurrence of the old (differing) value in the three documents, with `file:line` — so the fix is complete in one round |
 | `MK3` | unexecutable task — a non-existent command / file / prerequisite without a creating task, or it cannot run because of the order | the task + the missing element + that it has no creator |
 | `MK4` | unprovable done — for a `DoD-NN` there is no test running in `07`, or the acceptance criterion cannot be decided | the `DoD-NN` + the missing / undecidable element |
 | `MK5` | violation of a mandatory rule — a conflict with a mandatory rule of `conventions.md` / `test-conventions.md` | the `file:line` of the rule verbatim + the violating place |
 | `MK6` | dangerous operation without protection — a destructive step affecting a shared environment without approval / restore, a secret on the command line | the step + the missing protection |
 
-**Not `<status:must_fix>`:** rewording; duplication that carries no different value; a missing detail that can be derived; style, tone, path format. The gate of the report re-classifies a `<status:must_fix>` without a code or evidence as `<status:suggested>` (`MK2` / `MK5`: two `file:line`, for the rest at least one) — so you give the criterion and the evidence, do not leave it to the orchestrator.
+**Not `<status:must_fix>`:** rewording; duplication that carries no different value; a missing detail that can be derived; style, tone, path format; **a claim about the default behaviour of an external library or framework that the repo (a test, a configuration, documentation) does not support** — this is `<status:suggested>` at most, and the text of the item states that it is an assumption ("assumption: …"), because its evidence is not in the repo. The gate of the report re-classifies a `<status:must_fix>` without a code or evidence as `<status:suggested>` (`MK2` / `MK5`: two `file:line`, for the rest at least one) — so you give the criterion and the evidence, do not leave it to the orchestrator.
 
 **The category stays:** every item bears its category (duplication · under-specification · ambiguity · coverage · convention conflict); the `MK` code stands only on a `<status:must_fix>`, with the name of the criterion ("coverage gap (`MK1`)"). Executability findings (category 6) arrive on `analyzer-exec`'s list — you don't classify those.
 

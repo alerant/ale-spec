@@ -144,7 +144,7 @@ python3 <platform-scripts-mappa>/ds22-gate-check.py docs-generated/ --marker cyc
    ```
    Nem lehet nyitott `<status:must_fix>` a kör „<sec:round_findings>” táblájában, és a kör review-ja nem lehet befejezetlen (RV-INC). Bukás → **STOP** (a validálás nem zárult zöld teljes körrel).
 
-2. **A lezárás — a beolvasztás ELŐTT, a ciklus ágán** (a lezárás így a PR része, és a `main`-en is ott van). Csak a zöld merge-kapu után:
+2. **A lezárás — a beolvasztás ELŐTT, a ciklus ágán** (a lezárás így a PR része, és a `main`-en is ott van). Csak a zöld merge-kapu után: <!-- INCLUDE:shared/commit-no-ask.md#commit-rule -->
    ```bash
    python3 <platform-scripts-mappa>/roadmap-close.py specs/cycle-NN-<cycle-name>
    python3 <platform-scripts-mappa>/cycle-status.py specs/cycle-NN-<cycle-name> --write
@@ -193,7 +193,7 @@ _(GitLab: `glab mr merge`; Bitbucket: a `conventions.md` access-parancsa. A merg
    python3 <platform-scripts-mappa>/notify.py --phase pr-validate --status fail \
      --cycle specs/cycle-NN-<cycle-name> --body "<a megállás oka> — <a hibaleírás útvonala>"
    ```
-4. **A folytatás a hibaleírásé:** a *Hogyan folytasd* szakasza adja a fogadó fázis pontos parancsát (`input: @…/test-report/pr-validate/failed-validation-NN.md`). Írd ki a felhasználónak szó szerint — a fogadó fázis újranyitja a saját dokumentumát, és a lánc onnan tér vissza ide. Ha a bukás **nem ehhez a ciklushoz tartozik** (másik ciklus regressziója, környezeti hiba), a leírás nem javasol fázist: a döntés emberi (új ciklus indulhat rá).
+4. **A folytatás a hibaleírásé:** a *Hogyan folytasd* szakasza adja a pontos parancsot (`input: @…/test-report/pr-validate/failed-validation-NN.md`). Írd ki a felhasználónak szó szerint. Kódhibánál a `06` folytatja, és a lánc onnan tér vissza ide; **drift-javaslatnál** (a PR köre egy tartalmi hiányt talált) a felhasználó dönt a `drift-NN`-ről — jóváhagyás után a helyi `/as-validate` viszi végig (beépítés, a drift taskjai, teljes kör), és a PR köre újra fut. Ha a bukás **nem ehhez a ciklushoz tartozik** (másik ciklus regressziója, környezeti hiba), a leírás nem javasol fázist: a döntés emberi (új ciklus indulhat rá).
 
 Gépi futtatásban a CI-belépő ugyanezt teszi, és a folytatás a PR-kommentbe is bekerül.
 

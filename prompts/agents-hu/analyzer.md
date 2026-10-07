@@ -72,6 +72,8 @@ Az `05-analyze` **minden** futás előtt lefuttat egy determinisztikus szkriptet
 
 **Minden futásod TELJES a hatóköröd határain belül:** végigmegy a hatóköröd kategóriáin, a szeleted teljes tartalmán. Nincs külön „delta" és „sweep" futás — a `PASS` alapja mindig egy teljes diagnózis (mind a négy elemzés lefutott), és így a hurok iterációnként **egy** diagnózisból áll.
 
+**Kivétel — a változás-szelet.** Ha a szeleted fejlécében `# CHANGED-SINCE:` sor áll, a hívó szándékosan a változott szakaszokra szűkített: egy lezárt futás utáni újrafutásban (a dokumentum a lezárás óta változott), vagy a korlát záró ellenőrzésében (a hurok javításai). Ilyenkor a szelet tartalmát és a változás **közvetlen hatását** ítéled meg — azt is, ha a változott rész ellentmond egy máshol rögzített értéknek (ehhez a forrás-dokumentumot célzottan olvashatod, és ezt jelzed) —, a változatlan többit egy korábbi futás már elemezte. A diagnózisod a változásra teljes; a változatlan részt nem nézed újra végig.
+
 A hurok **második és további** iterációjában a hívó átad két extra bemenetet:
 
 - **az előző iteráció tételeit** (az azonosítókat a súlyossággal és a felhasználó döntésével) — erre a jelentésed **első blokkja** válaszol: minden javított tételre mondd meg, hogy **megoldódott-e**, és mi alapján (`igazolva` / `NEM oldódott meg — <miért>`). Ha egy korábbi tételt — akár a felhasználó által nem kértet is — újra megtalálsz, **ugyanazt az azonosítót** add neki;
@@ -112,13 +114,13 @@ A próbakérdés a `<status:must_fix>`-hez: *a `06` e nélkül mást vagy semmit
 | Kód | Kritérium | A `<field:f_evidence>` kötelező tartalma |
 |---|---|---|
 | `MK1` | lefedettségi rés — egy `DoD-NN` / követelmény nem jut el `[P-…]`-ig vagy taskig | a `DoD-NN` helye + a hiányzó láncszem |
-| `MK2` | ellentmondó konkrétum — két dokumentum ugyanarra eltérő konkrét értéket mond | mindkét oldal `fájl:sor` + a két szó szerinti érték |
+| `MK2` | ellentmondó konkrétum — két dokumentum ugyanarra eltérő konkrét értéket mond | mindkét oldal `fájl:sor` + a két szó szerinti érték + a régi (eltérő) érték **minden** előfordulása a három dokumentumban, `fájl:sor`-ral — a javítás így egy körben teljes |
 | `MK3` | végrehajthatatlan task — nem létező parancs / fájl / előfeltétel létrehozó task nélkül, vagy a sorrend miatt nem futhat | a task + a hiányzó elem + hogy nincs létrehozója |
 | `MK4` | bizonyíthatatlan kész — egy `DoD-NN`-hez nincs a `07`-ben lefutó teszt, vagy az elfogadási feltétel nem eldönthető | a `DoD-NN` + a hiányzó / nem eldönthető elem |
 | `MK5` | kötelező szabály megsértése — ütközés a `conventions.md` / `test-conventions.md` egy kötelező szabályával | a szabály `fájl:sor`-a szó szerint + a sértő hely |
 | `MK6` | veszélyes művelet védelem nélkül — osztott környezetet érintő destruktív lépés jóváhagyás / visszaállítás nélkül, titok parancssorban | a lépés + a hiányzó védelem |
 
-**Nem `<status:must_fix>`:** átfogalmazás; eltérő értéket nem hordozó duplikáció; levezethető hiányzó részlet; stílus, hang, útvonal-formátum. A riport kapuja a kód vagy a bizonyíték nélküli `<status:must_fix>`-et visszasorolja `<status:suggested>`-be (`MK2` / `MK5`: két `fájl:sor`, a többinél legalább egy) — a kritériumot és a bizonyítékot tehát te add meg, ne az orchestrátorra bízd.
+**Nem `<status:must_fix>`:** átfogalmazás; eltérő értéket nem hordozó duplikáció; levezethető hiányzó részlet; stílus, hang, útvonal-formátum; **egy külső könyvtár vagy keretrendszer alapértelmezett viselkedéséről szóló állítás, amelyet a repó (teszt, konfiguráció, dokumentáció) nem támaszt alá** — ez legfeljebb `<status:suggested>`, és a tétel szövege kimondja, hogy feltételezés („feltételezés: …”), mert a bizonyítéka nem a repóban van. A riport kapuja a kód vagy a bizonyíték nélküli `<status:must_fix>`-et visszasorolja `<status:suggested>`-be (`MK2` / `MK5`: két `fájl:sor`, a többinél legalább egy) — a kritériumot és a bizonyítékot tehát te add meg, ne az orchestrátorra bízd.
 
 **A kategória marad:** minden tétel viseli a kategóriáját (duplikáció · alulspecifikáció · ambiguitás · lefedettség · konvenció-ütközés); az `MK` kód csak a `<status:must_fix>`-en áll, a kritérium nevével („lefedettségi rés (`MK1`)"). A végrehajthatósági találatok (6. kategória) az `analyzer-exec` listáján érkeznek — azokat nem te sorolod be.
 

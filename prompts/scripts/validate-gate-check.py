@@ -13,6 +13,8 @@ Két szakasz:
       folytatás), plan.md / spec.md státusza elfogadható értéken áll
     · a `[validate-loop]` marker jelenléte → megszakadt hurok jelzése
     · nyitott `validate-input-from-prev.md` tételek felsorolása (IP1, INFO)
+    · a validálás tesztsorainak `${VAR}` hivatkozásai be vannak-e állítva (a
+      környezetben vagy a `secrets/` mappában) — a hiány a kör ELŐTT állít meg
 
   --stage close   (alapértelmezett — a kör lezárása / PASS előtt)
     · tasks.md: nincs nyitott `- [ ]` (egy régebbi ciklus javító-szekcióit külön
@@ -257,6 +259,21 @@ def _check_log(cycle):
     return cycle / "test-report" / "implement" / "check-log.md"
 
 
+def _round_task_rows(cycle):
+    """A validálási körök `check-log.md`-jeinek TASK-sorai (`T…` azonosítóval): egy
+    beépített drift `## drift-NN` taskjait az `implement-fixer` a kör mappájába naplózza,
+    nem az implementálás naplójába. A javító tételek (`MF-NN`, teszt-nevek) sorai
+    kimaradnak — azok nem a `tasks.md` taskjai."""
+    out = []
+    for path in sorted((cycle / "test-report").glob("*/round-*/check-log.md")):
+        text = read(path) or ""
+        for lineno, task_cell, cmd_cell, result in _log_table_rows(text):
+            if len(TASK_ID_RE.findall(task_cell)) == 1 and \
+                    TASK_ID_RE.fullmatch(task_cell.strip().strip("`*")):
+                out.append((f"{path.parent.name}:{lineno}", task_cell, cmd_cell, result))
+    return out
+
+
 def check_command_integrity(cycle, rep, stage):
     """CK1 — a [CHECK] taskok parancsai szó szerint, egyenként futottak-e.
 
@@ -282,7 +299,7 @@ def check_command_integrity(cycle, rep, stage):
         return
     if tasks_text is None:
         return                      # a check_tasks már jelezte
-    rows = _log_table_rows(log_text)
+    rows = _log_table_rows(log_text) + _round_task_rows(cycle)
     if not rows:
         rep.info("check-log.md: nincs értelmezhető tábla-sor (a CK1 join kimarad)")
         return
@@ -357,7 +374,7 @@ def check_red_proof(cycle, rep, stage):
         rep.info("tasks.md: nincs `[RED]` task (a RED1 join kimarad)")
         return
     failing = set()
-    for _lineno, task_cell, _cmd, result in _log_table_rows(log_text):
+    for _lineno, task_cell, _cmd, result in _log_table_rows(log_text) + _round_task_rows(cycle):
         ids = TASK_ID_RE.findall(task_cell)
         if len(ids) == 1 and "✗" in result:
             failing.add(ids[0])
@@ -568,8 +585,10 @@ def check_report(cycle, rep, stage):
     rounds = [b["num"] for b in blocks]
     counter = rr.counter_path(cycle, BASE)
     runs = rr.load_counter(counter)
-    # a STOP-bejegyzés a validálás megállása, nem kör — nem kell hozzá kör-blokk
-    n_runs = (sum(1 for r in runs if str(r.get("result", "")).upper() != "STOP") if counter.exists()
+    # a STOP-bejegyzés a validálás megállása, a DRIFT egy beépített drift (a számláló
+    # újraindulása) — egyik sem kör, nem kell hozzájuk kör-blokk
+    n_runs = (sum(1 for r in runs if str(r.get("result", "")).upper() not in ("STOP", "DRIFT"))
+              if counter.exists()
               else len(re.findall(r"^\s*- \*\*Run \d+", text, re.MULTILINE)))
     log_label = (counter.relative_to(cycle).as_posix() if counter.exists()
                  else "a riport régi gépi naplója")
@@ -581,7 +600,7 @@ def check_report(cycle, rep, stage):
                 f"({log_label}) — hiányzó kör-blokk(ok)")
     else:
         rep.ok(f"{rel}: {len(rounds)} kör-blokk, {n_runs} naplózott futás")
-    real_runs = [r for r in runs if str(r.get("result", "")).upper() != "STOP"]
+    real_runs = [r for r in runs if str(r.get("result", "")).upper() not in ("STOP", "DRIFT")]
     if real_runs and str(real_runs[-1].get("result", "")).upper() == "PASS":
         rtype = str(real_runs[-1].get("round_type", "")).strip().lower()
         if rtype and rtype not in ("full", "teljes", "teljes kör", "full round"):
@@ -1288,6 +1307,41 @@ def check_start_statuses(cycle, rep):
                 f"`{st('ready_for_plan')}` vagy `{st('done')}`")
 
 
+def check_env_variables(cycle, rep, conventions_path):
+    """A validálás tesztsorainak `${VAR}` hivatkozásai be vannak-e állítva — a kör
+    ELŐTT, név szerint (nem egy kategória két másodperces bukásaként).
+
+    A `secrets/` mappát a `run-tests.py` is betölti; itt ugyanaz a betöltő fut, így
+    ami innen hiányzik, az a futtatónak is hiányozna. A teljes flow-ban a terv
+    `validate` fázisú sorai, a quick-flow-ban a `conventions.md` projekt-szintű
+    táblájának a `spec-plan.md`-ben felsorolt kategóriái számítanak."""
+    rt = _load_run_tests_module()
+    if rt is None:
+        rep.info("run-tests.py nem tölthető be a scriptek mellől — a változó-ellenőrzés kimarad")
+        return
+    from doc_parsers import cell_variables, parse_matrix, unresolved_variables
+    from secrets_env import load_secrets
+    load_secrets(quiet=True)
+    if is_quick_flow(cycle):
+        cats, _raw = quick_flow_categories(cycle)
+        text = read(Path(conventions_path)) or ""
+        rows = parse_matrix(text, sec("cv_test_execution"))
+        wanted = {c.lower() for c in (cats or [])}
+        rows = [r for r in rows if r["kategoria"].lower() in wanted]
+    else:
+        rows = [r for r in parse_matrix(read(cycle / "plan.md") or "")
+                if "validate" in rt.row_phases(r)]
+    missing = unresolved_variables(rows)
+    if missing:
+        for name, cats in missing.items():
+            rep.bad(f"a `${{{name}}}` változó se a környezetben, se a `secrets/` mappában nincs "
+                    f"beállítva — a gépi tábla {', '.join(f'`{c}`' for c in cats)} sora "
+                    "hivatkozik rá. Állítsd be (`secrets/<fájl>`: `NÉV=érték`, vagy env var), "
+                    "mielőtt a kör indul")
+    elif any(cell_variables(r) for r in rows):
+        rep.ok("a tesztsorok változói be vannak állítva")
+
+
 def _force_utf8_output():
     """Windows-kompatibilitás: a konzol örökölt kódlapja (cp852 / cp1250 / cp1252)
     nem tudja megjeleníteni a kimenet tipográfiai és ékezetes karaktereit (✓, ✗, —, ő),
@@ -1353,6 +1407,7 @@ def main():
     print(f"07-validate kapu — {cycle} — szakasz: {args.stage}")
     if args.stage == "start":
         check_start_statuses(cycle, rep)
+        check_env_variables(cycle, rep, args.conventions)
     check_tasks(cycle, rep, args.stage, args.folder)
     check_command_integrity(cycle, rep, args.stage)
     check_red_proof(cycle, rep, args.stage)

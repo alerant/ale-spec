@@ -18,12 +18,14 @@ next: as-merge-deploy-test
 subagents:
   - "agents/doc-sync-planner.md"
 shared:
-  - "shared/validation-failure-input.md"
+  - "shared/drift.md"
   - "shared/subagent-missing.md"
 ---
 # 08 — Documentation sync (doc-sync)
 <!-- INCLUDE:lang/output-language.md#output-language -->
 <!-- INCLUDE:shared/context-check.md -->
+
+<!-- INCLUDE:shared/drift.md#drift-gate -->
 
 ---
 
@@ -61,7 +63,7 @@ Your working files:
 
 1. **`conventions.md` existence check:** read `conventions.md` in the root of the project (especially the `## <sec:cv_references>` section — this is the register of source grounding, DS19). If it does not exist, STOP — they should return to phase `00`.
 
-2. **Working-tree check (only with VCS):** run `git status --short`. If there are uncommitted changes, list them, and ask in one round whether I should commit now or continue — wait for the answer. (The doc-sync looks at the diff of the cycle against the main branch; without a clean working tree the diff is misleading. In a No-VCS project it is skipped.)
+2. **Working-tree check (only with VCS):** run `git status --short`. <!-- INCLUDE:shared/commit-no-ask.md#worktree-check --> (The doc-sync looks at the diff of the cycle against the main branch; without a clean working tree the diff is misleading. In a No-VCS project it is skipped.)
 
 3. **Status gate (checking the PASS of 07-validate):** in case of a PASS, the validate phase (07) sets the status of all three files to `<status:done>`. Check:
    - the status of `tasks.md`: `<status:done>`
@@ -70,7 +72,7 @@ Your working files:
 
    If any of them is not `<status:done>` (e.g. it is still `<status:ready_for_validate>` or a reset `<status:draft>`), the validation has not run successfully yet — return to phase `07`.
 
-<!-- INCLUDE:shared/validation-failure-input.md -->
+**The failure description of the generated-documentation gate as an input.** If the PR round wrote a failure description from the generated-documentation gate (`test-report/pr-validate/failed-validation-NN.md`, with the `<status:fv_open>` status, its `<field:f_fv_phase>` field `08`), the named differences go into `doc-sync-plan.md` as new items, and the green of the gate is the evidence. You write the status of the description to `<status:fv_incorporated> (08)` in your own phase-closing commit; the closing (`<status:fv_closed>`) is written by the next green run of the gate.
 
 ---
 
@@ -875,6 +877,8 @@ Every item is one line + (for the `<status:op_reconciliation>`/`<status:op_new>`
 ---
 
 ## Commit + moving on to 09 (1.13)
+
+<!-- INCLUDE:shared/commit-no-ask.md#commit-rule -->
 
 After the gate runs green — **and only if the answer to the TC12 promotion offer has arrived** (the phase cannot be closed with an open `[ ]` promotion question):
 

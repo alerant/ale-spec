@@ -63,7 +63,7 @@ _Remote nélkül `main`, `git fetch` nélkül; a `main` helyére a `conventions.
    - az ág **nincs pusholva, és nincs rá PR** (`git ls-remote --heads origin <a ciklus ága>` üres — **és `origin` nélkül is**: a remote nélküli ág nincs pusholva) → `git rebase origin/main`;
    - az ág **pusholva van, vagy PR van rá** → `git merge origin/main` (egy pusholt ág átírása mások munkáját rontaná el).
    Ütközésnél **ne találd ki a feloldást**: listázd az ütköző fájlokat, és nem egyértelmű esetben STOP, a felhasználó dönt.
-4. **A jelölő törlése — commitolva**, ettől kezdve a fázis-skillek nem állnak meg:
+4. **A jelölő törlése — commitolva**, ettől kezdve a fázis-skillek nem állnak meg: <!-- INCLUDE:shared/commit-no-ask.md#commit-rule -->
    ```bash
    git rm specs/cycle-NN-<cycle-name>/suspended.md
    git commit -m "cycle-NN: synchronize-cycle"

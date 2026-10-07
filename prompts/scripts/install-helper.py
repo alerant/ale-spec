@@ -1250,6 +1250,49 @@ def process_copilot(src_dir, dest_path, models):
     scripts_dest = dest_path / ".github/scripts"
     copy_helper_scripts(src_dir, scripts_dest)
 
+CURSOR_MODEL_LINE_RE = re.compile(r"^([A-Za-z0-9][A-Za-z0-9._\[\]=,-]*)\s+-\s+")
+
+
+def cursor_available_models(timeout=60):
+    """A `cursor-agent --list-models` azonosítói halmazként, vagy None, ha a CLI nem
+    érhető el / nem futott le (pl. nincs bejelentkezve)."""
+    import shutil
+    import subprocess
+    exe = shutil.which("cursor-agent")
+    if not exe:
+        return None
+    try:
+        proc = subprocess.run([exe, "--list-models"], capture_output=True, text=True,
+                              timeout=timeout)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    if proc.returncode != 0:
+        return None
+    ids = {m.group(1) for line in proc.stdout.splitlines()
+           for m in [CURSOR_MODEL_LINE_RE.match(line.strip())] if m}
+    return ids or None
+
+
+def check_cursor_models(named, available):
+    """A nevesített modell-azonosítók ellenőrzése. Visszaad: a figyelmeztető sorok listája.
+
+    Érvénytelen azonosítónál a Cursor CSENDBEN mást választ — a hiba nem látszik, csak a
+    viselkedésen és a számlán. Ezért a telepítés után hangosan szólunk."""
+    if not named:
+        return []
+    if available is None:
+        return ["MEGJEGYZÉS (Cursor): a `cursor-agent --list-models` nem futtatható (a CLI hiányzik "
+                "vagy nincs bejelentkezve) — a nevesített modell-azonosítók nem ellenőrizhetők: "
+                + ", ".join(sorted(named))]
+    out = []
+    for model in sorted(named):
+        if model not in available:
+            out.append(f"⚠️  FIGYELEM (Cursor): a `{model}` modell-azonosító NINCS a "
+                       "`cursor-agent --list-models` listájában — a Cursor ilyenkor csendben más "
+                       "modellt választ. Javítsd a `models.json` `cursor` blokkjában, és telepíts újra.")
+    return out
+
+
 def process_cursor(src_dir, dest_path, models):
     dest_path = Path(dest_path)
     agents_src = agents_src_dir(src_dir)
@@ -1274,6 +1317,16 @@ def process_cursor(src_dir, dest_path, models):
 
         with open(agents_dest / agent_file.name, 'w', encoding='utf-8') as f:
             f.write(new_content)
+
+    # 1/b. A nevesített (nem `auto`, nem `@inherit`) modell-azonosítók ellenőrzése a
+    #      Cursor saját listájával — a hibás azonosítót a Cursor csendben lecseréli.
+    named = set()
+    for agent_file in agents_src.glob("*.md"):
+        model = get_model(models, "cursor", agent_file.name)
+        if model and not is_auto_model(model) and str(model).strip().lower() != "auto":
+            named.add(str(model).split("[", 1)[0])
+    for line in check_cursor_models(named, cursor_available_models()):
+        print(line, file=sys.stderr)
 
     # 2. Process skills → .cursor/skills/as-<name>/SKILL.md (Agent Skills)
     skills_dest = dest_path / ".cursor/skills"

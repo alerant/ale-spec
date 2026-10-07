@@ -63,7 +63,7 @@ _Without a remote use `main`, without `git fetch`; `main` is replaced by the `<f
    - the branch is **not pushed, and has no PR** (`git ls-remote --heads origin <the cycle branch>` is empty — **and with no `origin` at all** the branch counts as not pushed) → `git rebase origin/main`;
    - the branch **is pushed, or has a PR** → `git merge origin/main` (rewriting a pushed branch would spoil other people's work).
    On a conflict **do not invent the resolution**: list the conflicting files, and in an unclear case STOP, the user decides.
-4. **Deleting the marker — committed**, from here on the phase skills do not stop:
+4. **Deleting the marker — committed**, from here on the phase skills do not stop: <!-- INCLUDE:shared/commit-no-ask.md#commit-rule -->
    ```bash
    git rm specs/cycle-NN-<cycle-name>/suspended.md
    git commit -m "cycle-NN: synchronize-cycle"

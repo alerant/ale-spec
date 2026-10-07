@@ -144,7 +144,7 @@ python3 <platform-scripts-mappa>/ds22-gate-check.py docs-generated/ --marker cyc
    ```
    There may be no open `<status:must_fix>` in the "<sec:round_findings>" table of the round, and the review of the round may not be unfinished (RV-INC). A failure → **STOP** (the validation did not close with a green full round).
 
-2. **The closing — BEFORE the merge, on the cycle's branch** (so the closing is part of the PR and is on `main` too). Only after a green merge gate:
+2. **The closing — BEFORE the merge, on the cycle's branch** (so the closing is part of the PR and is on `main` too). Only after a green merge gate: <!-- INCLUDE:shared/commit-no-ask.md#commit-rule -->
    ```bash
    python3 <platform-scripts-mappa>/roadmap-close.py specs/cycle-NN-<cycle-name>
    python3 <platform-scripts-mappa>/cycle-status.py specs/cycle-NN-<cycle-name> --write
@@ -193,7 +193,7 @@ _(GitLab: `glab mr merge`; Bitbucket: the access command of `conventions.md`. Th
    python3 <platform-scripts-mappa>/notify.py --phase pr-validate --status fail \
      --cycle specs/cycle-NN-<cycle-name> --body "<why it stopped> — <the path of the failure description>"
    ```
-4. **The continuation belongs to the failure description:** its *How to continue* section gives the exact command of the receiving phase (`input: @…/test-report/pr-validate/failed-validation-NN.md`). Write it out to the user word for word — the receiving phase reopens its own document, and the chain returns here from there. If the failure **does not belong to this cycle** (a regression of another cycle, an environment failure), the description suggests no phase: the decision is a human one (a new cycle may start for it).
+4. **The continuation belongs to the failure description:** its *How to continue* section gives the exact command (`input: @…/test-report/pr-validate/failed-validation-NN.md`). Write it out to the user word for word. For a code failure `06` continues, and the chain returns here from there; **for a drift proposal** (the PR round found a content gap) the user decides on `drift-NN` — after the approval the local `/as-validate` carries it through (the incorporation, the tasks of the drift, a full round), and the PR round runs again. If the failure **does not belong to this cycle** (a regression of another cycle, an environment failure), the description suggests no phase: the decision is a human one (a new cycle may start for it).
 
 In a machine run the CI entry point does the same, and the continuation also goes into the PR comment.
 

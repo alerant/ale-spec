@@ -31,12 +31,6 @@ _(Append-only. A 06-implement írja, taskonként. A 07/09 nem ír bele.)_
 **Mit próbáltunk:** <sikertelen kísérletek röviden>
 **Mi lett a megoldás:** <a végül működő megközelítés>
 
-<!-- ANCHOR:commit-javaslat -->
-*"Az implementáció előtt érdemes ezeket commitálni — ha félremegy az implementáció, egy `git reset --hard` visszaállítja a kiindulóállapotot."*
-
-<!-- ANCHOR:commit-kerdes -->
-*"Commitáljam ezeket most?"*
-
 <!-- ANCHOR:zaro-uzenet -->
 > *"Az implementáció kész. Folytathatjuk a 7. lépéssel (validate). Az új fázis megkezdése előtt mindenképpen futtass egy `/clear` parancsot a kontextus kiürítéséhez, majd használd ezt a parancsot:*
 > ```

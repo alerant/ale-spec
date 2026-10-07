@@ -26,7 +26,7 @@ shared:
   - "shared/phase-commit.md"
   - "shared/write-boundary.md"
   - "shared/reopen-on-input.md"
-  - "shared/validation-failure-input.md"
+  - "shared/drift.md"
   - "shared/quality-check-plan-code.md"
   - "shared/subagent-missing.md"
 ---
@@ -99,7 +99,7 @@ Ez a folyamat **3a. fázisa (0–9)**: 0-init · 1-ciklusok · 2-spec · **3a-k�
 0. **Ciklus-beazonosítás:** ha a felhasználó megadott ciklust/fájlt, azt használd; különben a legfrissebb `specs/cycle-*` mappát ajánld fel megerősítésre — <!-- INCLUDE:lang/common.md#ciklus-beazonositas --> — és várj a válaszra, mielőtt továbblépsz.
 
 1. **`conventions.md` létezés-ellenőrzés:** olvasd be a projekt gyökerében a `conventions.md`-t. Ha nem létezik, STOP — térjenek vissza a `00` fázishoz.
-2. **Munkafa-ellenőrzés (csak VCS esetén):** futtasd `git status --short`. Ha van commitálatlan változtatás, listázd, és kérdezd meg egy körben, hogy commitáljam-e vagy folytassam. (No-VCS projektben kimarad.)
+2. **Munkafa-ellenőrzés (csak VCS esetén):** futtasd `git status --short`. <!-- INCLUDE:shared/commit-no-ask.md#worktree-check --> (No-VCS projektben kimarad.)
 3. Olvasd be a \`spec.md\` státuszát. **Ha a státusz nem \`<status:ready_for_plan>\`, ne kezdj el plan-t írni.** Jelezd a felhasználónak, hogy a spec még nem zárult le, és térjenek vissza a `02` spec fázishoz.
 
 4. **Ciklus design input beolvasása (CD1) — automatikus:** ha létezik a `specs/cycle-NN-<cycle-name>/cycle-design-input.md`, olvasd be **minden futásban, külön felszólítás nélkül**. Ezt a felhasználó írta szabad formában a ciklusról; a 02 a viselkedési részét már a spec-be emelte, de a **technikai, eljárás- és koordináta-jellegű tartalma** (parancsok, hostok/portok, meglévő komponensek, build/deploy lépések, teljesítmény- és integrációs korlátok) **közvetlenül a plan bemenete**. A feldolgozás szabályait lásd a *„Ciklus design input feldolgozása (CD1)"* szekcióban. **Guard:** ha a fájl nem létezik vagy csak a sablon-szöveget tartalmazza, egy mondatban jelezd és folytasd — nem hiba, nem megállási ok.
@@ -192,7 +192,7 @@ Az új kérdést mindig a lista végére fűzd, a következő szekvenciális `Kn
 
 <!-- INCLUDE:shared/bugfix-input.md -->
 
-<!-- INCLUDE:shared/validation-failure-input.md -->
+<!-- INCLUDE:shared/drift.md#drift-rules -->
 
 ---
 ---
@@ -288,6 +288,8 @@ _**Csak ha a `conventions.md` `## <sec:cv_review_and_merge>` szekciójában `PR 
 2. _a parancs forrása: a `conventions.md` `## <sec:cv_deploy>` szekciója (`<field:f_deploy_command>`, `<field:f_deploy_rollback_command>`) — **nem másolod ide**;_
 3. _mely `<field:f_phase>: dev-test` sorok futnak a telepítés után (a `<sec:machine_run_table>` neveivel; ha még nincs tábla, a `03b` pótolja);_
 4. _ha a ciklus maga módosítja a telepítési folyamatot (új telepítő szkript, sablon), a `<sec:planned_changes>` megmondja, eltér-e a `conventions.md` parancsától, és miért._
+
+_**A telepítőt építő ciklus** (a deploy-szakasz `<field:f_deploy_state>` mezője `<status:deploy_under_construction>`, és ez a ciklus építi meg a telepítőt): a terv fejlécében kimondja — `**<field:f_builds_deploy>:** igen` —, és a `<sec:planned_changes>` `[P-…]` szekciót kap a manifestekre, a deploy-scriptre és a **`conventions.md` deploy-szakaszára** (a kapu-konfiguráció együtt mozog): a `06` tervezett taskként tölti ki `<status:deploy_ready>`-re — hol a deploy-script, mit csinál (minden alkalommal a teljes telepítést újrahúzza, vagy első telepítés után csak image-et cserél: a script dönti el, a szakasz leírja), a csomag-címke, a health-check, a rollout-időkorlát, a visszaállító parancs, a futó verzió lekérdezése. Ugyanígy taskot kap a **projekt-tábla állandó dev-teszt készlete**: a ciklus távoli e2e tesztjei közül azok, amelyek a telepítés sikerét igazolják (health, alap-végpontok, hitelesítés), a `conventions.md` projekt-szintű gépi táblájába kerülnek `dev-test` fázisú sorként — minden későbbi ciklusvég ezeket is futtatja. Ugyanennek a ciklusnak a `09`-e már ezzel a szakasszal telepít._
 
 ### <sec:components_endpoints>
 

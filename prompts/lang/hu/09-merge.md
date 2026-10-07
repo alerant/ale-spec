@@ -71,7 +71,7 @@
 > ```
 > *<egy-két mondat arról, mit kell a fogadó fázisban figyelembe venni>. A folyamat onnan a szokásos úton tér vissza ide: … → 07 → 08 → `/as-merge-deploy-test`; a léptetés újraszámolódik, a deploy és a dev-teszt újra fut."*
 >
-> _A parancs a javasolt fázisé: kód → `/as-implement` · teszt-terv → `/as-write-test-plan` · kód-terv → `/as-write-code-plan` · quick-flow ciklusban (`spec-plan.md`, `tasks.md` vagy a kód) → `/as-quick-flow` · környezeti hiba → nincs fázis: a hiba elhárítása után `/as-merge-deploy-test input: @specs/cycle-NN-<cycle-name>`._
+> _A parancs a javasolt fázisé: kód, vagy a terv tartalmi hiánya → `/as-implement` (a terv hiányára driftet nyit) · quick-flow ciklusban (`spec-plan.md`, `tasks.md` vagy a kód) → `/as-quick-flow` · környezeti hiba → nincs fázis: a hiba elhárítása után `/as-merge-deploy-test input: @specs/cycle-NN-<cycle-name>`._
 > **A válasz végén: kattintható link a hibaleírásra és a `deploy-log.md`-re.**
 
 <!-- ANCHOR:zaro-uzenet-create-pr -->

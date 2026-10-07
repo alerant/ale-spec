@@ -71,7 +71,7 @@
 > ```
 > *<one or two sentences on what the receiving phase has to take into account>. From there the flow returns here the usual way: … → 07 → 08 → `/as-merge-deploy-test`; the version bump is recalculated, and the deploy and the dev test run again."*
 >
-> _The command belongs to the proposed phase: code → `/as-implement` · test plan → `/as-write-test-plan` · code plan → `/as-write-code-plan` · in a quick-flow cycle (`spec-plan.md`, `tasks.md` or the code) → `/as-quick-flow` · environment fault → no phase: after the fault is removed, `/as-merge-deploy-test input: @specs/cycle-NN-<cycle-name>`._
+> _The command belongs to the proposed phase: code, or a content gap of the plan → `/as-implement` (it opens a drift for the gap of the plan) · in a quick-flow cycle (`spec-plan.md`, `tasks.md` or the code) → `/as-quick-flow` · environment fault → no phase: after the fault is removed, `/as-merge-deploy-test input: @specs/cycle-NN-<cycle-name>`._
 > **At the end of the answer: a clickable link to the failure description and to `deploy-log.md`.**
 
 <!-- ANCHOR:zaro-uzenet-create-pr -->

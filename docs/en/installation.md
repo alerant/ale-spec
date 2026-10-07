@@ -76,6 +76,7 @@ The framework can set up the environment for five popular developer platforms:
 3. **Cursor (Agent CLI):**
    * Creates the `.cursor/` configuration folder in the project root.
    * Links the subagents in `.cursor/agents/<name>.md` (Markdown) format (the read-only agents get `readonly: true`), and the skills under `.cursor/skills/as-<name>/SKILL.md`.
+   * It compares the named model identifiers (the `cursor` block of `models.json`, e.g. the `claude-opus-5-5-high` of `analyzer`) with the list of `cursor-agent --list-models`: if an identifier is not in it, it warns — Cursor would silently pick another model. If the CLI is not available or not logged in, it only writes a note that the check was skipped ([Model selection](model-selection.md)).
 4. **GitHub Copilot (CLI & IDE):**
    * Creates the `.github/` configuration folder in the project root.
    * Links the agents as `.github/agents/<name>.agent.md` files, and arranges the skills as global instructions in `.github/instructions/as-<name>.instructions.md`.

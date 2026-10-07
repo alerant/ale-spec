@@ -66,7 +66,7 @@ The caller may give two parameters in the input (see "The parameters of the call
 
 2. **Working-tree check (only with VCS):** run `git status --short`. (In a No-VCS project it is skipped.)
    - **First look at the status of `tasks.md`.** If it bears a `[validate-loop]` marker, an earlier loop was interrupted: the uncommitted changes in the folder of the cycle (the marker of `tasks.md`, `test-report/` with the worklists of the rounds) are the **own, not yet committed state of the loop** (there is no intermediate commit during the loop). In that case **do not offer them for a commit** and do not ask — say in one line that you are continuing an interrupted loop, and go to point 4 of "Handling an interrupted run".
-   - Otherwise, if there are uncommitted changes, list them, and ask in one round whether I should commit now or continue — wait for the answer. **In the PR round (`round-folder: pr-validate`) the version bump of the merge branch is expected to be uncommitted** (`VERSION`, the files of the project's sync command, `version-bump.json`): do not list it and do not ask — continue; and in a non-interactive run (the CI) you never ask here: any other uncommitted change is recorded in the report and the run continues.
+   - Otherwise: <!-- INCLUDE:shared/commit-no-ask.md#worktree-check --> **In the PR round (`round-folder: pr-validate`) the version bump of the merge branch is expected to be uncommitted** (`VERSION`, the files of the project's sync command, `version-bump.json`): do not list it and do not ask — continue; and in a non-interactive run (the CI) you never ask here: any other uncommitted change is recorded in the report and the run continues.
 
 3. **The prerequisite gate — with a script, not by reading files.** The two statuses, the `[validate-loop]` marker and the categories of the validation all come out of a single call (the script recognizes the quick-flow cycle from the absence of `plan.md` and the presence of `spec-plan.md`):
 
@@ -80,6 +80,16 @@ The caller may give two parameters in the input (see "The parameters of the call
      - **the status of `tasks.md` is not `<status:ready_for_validate>`** (in the PR round, with `round-folder: pr-validate`, `<status:done>` without a `[validate-loop]` marker is **also acceptable**: the local validation has already passed) → Phase 3 is not closed yet: report it, and return to Phase 3 of `/as-quick-flow`;
      - **the status of `spec-plan.md` is not `<status:ready_for_tasks>` or `<status:done>`** → the spec-plan is not approved, or it was reopened: back to Phase 1 of `/as-quick-flow`;
      - **there is no `**<field:f_validation_categories>:**` field in `spec-plan.md`** → the validation does not know what to run; this is a gap of `spec-plan.md`: to be added in Phase 1 of `/as-quick-flow`. Do not make up the categories yourself.
+     - **a `${…}` variable is set nowhere** (a listed category of the table of `conventions.md` references it, but it is neither in the environment nor in the `secrets/` folder) → **stop before the round**, and name the variable to the user: it has to be set in `secrets/<file>` (`NAME=value`) or as an env var. This is a missing piece of the environment, not the failure of the category — you open no round and start no fixer.
+
+4. **Runnability gate (PH2) — every row of the project-level table, BEFORE the round:**
+
+   ```bash
+   python3 <platform-scripts-mappa>/run-tests.py --table-source conventions --lint
+   ```
+
+   - **`exit 0`** → the validation can start;
+   - **`exit 1`** → the printed cell holds something other than a command (an explanation, a parenthesised remark): this is a **mechanical** error — fix the cell in the table of `conventions.md` (only the command stays), leave the other columns of the row alone, and run it again.
 
 <!-- INCLUDE:shared/python-cmd.md -->
 
@@ -124,7 +134,8 @@ Part of the sections below (the round handling, the validation steps, the self-h
 | the plan file (`<plan-file>`) | `spec-plan.md` — where the shared text mentions `spec.md`, the <sec:definition_of_done> or the <sec:testing_strategy> section of the plan, here the goal, the technical outline and the testing strategy of `spec-plan.md` stand; there is no `DoD-NN` identifier, the DoD table and the `--dod` line are left out |
 | the source of the tests | the `## <sec:cv_test_execution>` table of `conventions.md`, filtered to the categories of the `<field:f_validation_categories>` field of `spec-plan.md` — the form of the command per "The tests in this skill"; there is **no** `test-runner` fallback (the `exit 2` of the runner is the 2nd non-fixable case here) |
 | the round coverage (RUN1) | every category of the `<field:f_validation_categories>` appears in the `results.json` of the full round — measured by `validate-gate-check.py`; the skip and REST log gates built on the data sheets of the plan (SK1, RL1, RL2) are left out |
-| the receiving phases of the failure description | the quick-flow: a spec or plan failure (where the shared text names `02`, `03a` or `03b`) → `spec-plan.md`; a task failure (`04`) → `tasks.md`; a code failure (`06`) → `tasks.md` (the fix as a new task); environment → no phase, a human decides. The value of `<field:f_fv_phase>` is `quick-flow: spec-plan.md` or `quick-flow: tasks.md`, the entry command is `/as-quick-flow input: @specs/cycle-NN_quick-flow_<cycle-name>/test-report/<val-folder>/failed-validation-NN.md`. The validation itself does not set a status |
+| the receiving phases of the failure description | the quick-flow: a code failure (`06`) that did not get green with three fixes → `tasks.md` (the fix as a new task); environment → no phase, a human decides. The value of `<field:f_fv_phase>` is `quick-flow: tasks.md`, the entry command is `/as-quick-flow input: @specs/cycle-NN_quick-flow_<cycle-name>/test-report/<val-folder>/failed-validation-NN.md`. The validation itself does not set a status |
+| the route of a content change (`drift`) | **no drift:** the validation fixes `spec-plan.md` directly (both the mechanical and the content part) — the change is visible in git and in the "<sec:round_fix>" subsection of the round. A silent weakening of the tests and the expectations (removing a validation category, skipping a test) is signalled by `contract-guard.py` here too: if the weakening is deliberate, one sentence of the user is enough for it, and it goes into the report |
 | the status write of the PASS | `tasks.md` → `<status:done>` (see "Status handling → PASS"); the status of `spec-plan.md` does not change |
 | the DoD gate (`dod-check.py`), `test-reviewer`, the test report gate | none — of the "DoD/tasks/report gate" step only the tasks and the gates of the round remain here (step 4), the test review is left out |
 | the command of the validation | `/as-validate-quick-flow` — where the shared text mentions `/as-validate` or `07-validate` |
@@ -201,6 +212,8 @@ python3 <platform-scripts-mappa>/validate-gate-check.py \
 <!-- INCLUDE:shared/validate-loop.md#loop-core -->
 
 ### Phase-closing commit
+
+<!-- INCLUDE:shared/commit-no-ask.md#commit-rule -->
 
 > **The validation is not done when the status switches, but when the status switch is COMMITTED.** There is no intermediate commit during the loop; the closing commit happens **once**, at the end of the loop, **on every closing branch** (PASS and a stop) — you do not hand control back without a commit.
 

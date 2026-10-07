@@ -22,10 +22,16 @@ scripts:
   - "scripts/failed-validation.py — the number and the closing of the dev-test failure description (--folder dev-test)"
   - "scripts/notify.py — notification on failure"
   - "scripts/cycle-status.py — the generated cycle-status.md (--write)"
+  - "scripts/drift-check.py — the gate of a pending drift and the check of the incorporation"
+  - "scripts/contract-guard.py — whether a cell of the machine table fixed in place really is mechanical"
+shared:
+  - "shared/drift.md"
 ---
 # 09 — Merge, deploy and dev test (isolated path, without a PR)
 <!-- INCLUDE:lang/output-language.md#output-language -->
 <!-- INCLUDE:shared/context-check.md -->
+
+<!-- INCLUDE:shared/drift.md#drift-gate -->
 
 ---
 
@@ -50,7 +56,7 @@ This is **phase 9 of the process (0–9)**: 0-init · 1-cycles · 2-spec · 3-pl
    - **`yes`** → **STOP, error.** This skill may only be used in the PR-less (single-step) mode: <!-- INCLUDE:lang/09-merge.md#pr-kotelezo --> Do not bypass the PR — code pushed onto `main` cannot be taken back afterwards, and bypassing the PR is a **policy violation**, not a matter of convenience.
    - **`n/a` (No-VCS project, BD11)** → in this project the cycle closes after `08-doc-sync`: no skill of the merge family runs. Say so; **before closing the roadmap entry** bump the version: `python3 <platform-scripts-folder>/version-bump.py specs/cycle-NN-<cycle-name> --no-vcs` (it steps from the local `VERSION`; the `version-bump.json` trace written into the cycle folder protects against a double bump; `exit 1`/`2` → STOP, as in step 2/b). Then close the cycle on the roadmap and stop.
 
-2. **Working-tree check:** run `git status --short`. If there are uncommitted changes, list them and ask in one round whether I should commit them now or continue — wait for the answer. You work on the cycle's **own feature branch**; switching to the main branch happens later, in the Merge step, after the user's confirmation (RD8) — do not switch here.
+2. **Working-tree check:** run `git status --short`. <!-- INCLUDE:shared/commit-no-ask.md#worktree-check --> You work on the cycle's **own feature branch**; switching to the main branch happens later, in the Merge step, after the user's confirmation (RD8) — do not switch here.
 
 2.b **Worktree situation (W1):** this phase switches to the main branch, so **it has to run in the worktree that contains `main`**. Check:
 
@@ -82,7 +88,7 @@ Closing the cycle takes **five steps, in a fixed order**:
 1. **Pre-merge doc-sync check** (DS23.2) — has code changed since `08` (in a quick-flow cycle skipped: there is no doc-sync).
 2. **Integration update:** **bringing the main branch into the cycle branch** (rebase or merge, W2/RM5), then the **version bump** (`version-bump.py`).
 3. **Deploy to the test environment and dev test** — only if `conventions.md` has a deploy section: confirmation → deploy → health check → dev test → evidence into the `test-report/dev-test/` folder.
-4. **Merge** after a mandatory user confirmation (RD8), then **deleting the cycle branch**.
+4. **Merge** after a mandatory user confirmation (RD8), then **deleting the cycle branch**. <!-- INCLUDE:shared/commit-no-ask.md#commit-rule -->
 5. **Roadmap closing** and the generated `cycle-status.md`.
 
 > **🔴 The order is not interchangeable.** The deploy and the dev test run **before** the merge, from the cycle branch. Done the other way round, at the moment of a failure the whole diff of the cycle would already sit on `main`, and carrying the fix back would be a **second** squash merge. This way, on a failure `main` stays **untouched**, the test environment goes back to the previous version, the fix goes on the cycle branch, and the merge happens once.
@@ -167,7 +173,10 @@ _In a remote-less repository `--base main`; in place of `main` goes the `<field:
 
 ## 3. Deploy to the test environment and dev test
 
-**It runs only if `conventions.md` has a `## <sec:cv_deploy>` section and its <field:f_deploy_command> field holds a real command.** If the section is missing or the command is `—`, say in one sentence that this project has no deploy, and jump to step 4. _(If in that case the machine table of the plan has a `<status:phase_dev_test>` row, that is an error of the plan: the gate of `05` and `run-tests.py` both stop it — `exit 3`.)_
+**The state of the deploy section decides — read from one place:** `python3 <platform-scripts-mappa>/run-tests.py --deploy-state --conventions conventions.md` (`exit 2` → the section contradicts itself: STOP, with the printed error). Three branches:
+- **`ready`** → steps 3/a–3/e below run.
+- **`under construction`** → the remote deploy is still being built: say in one sentence that you skip the deploy and the dev test because the deploy is still being built, and jump to step 4; the closing message and `cycle-status.md` say `deploy: under construction`, not "no deploy". In a quick-flow cycle the same.
+- **`none`** (or no section) → say in one sentence that this project has no deploy, and jump to step 4. _(If in that case the machine table of the plan has a `<status:phase_dev_test>` row, that is an error of the plan: the gate of `05` and `run-tests.py` both stop it — `exit 3`.)_
 
 The fields of the deploy section: **<field:f_deploy_env>** (name and address) · **<field:f_deploy_command>** (verbatim; the `{version}` placeholder is replaced by the bumped version) · **<field:f_deploy_tag>** (the bumped `VERSION`) · **<field:f_deploy_health_check>** (a command against the target host) · **<field:f_deploy_rollout_timeout>** · **<field:f_deploy_rollback_command>** · optionally **<field:f_deploy_running_version>**. The section may also be grouped under sub-headings (`### <sec:cv_deploy_where>` · `<sec:cv_deploy_prereq>` · `<sec:cv_deploy_build>` · `<sec:cv_deploy_verify>` · `<sec:cv_deploy_rollback>`) and may carry further **optional** fields: **<field:f_deploy_allowed_targets>** (only these may be touched — you do not deploy to any other target) · **<field:f_deploy_access>** · **<field:f_deploy_precheck>** · **<field:f_deploy_tools>** · **<field:f_deploy_secrets>** (variable names) · **<field:f_deploy_network>** · **<field:f_deploy_registry>** · **<field:f_deploy_when_to_use>**. Use the fields **by name**; **if the new fields are missing (a flat, old section), the behaviour is the old one.** **If the <field:f_deploy_rollback_command> field is empty, the deploy does NOT start:** STOP, and ask for it to be filled in — without a rollback a failed dev test would leave the test environment on a faulty version.
 
@@ -202,7 +211,7 @@ Run the **<field:f_deploy_health_check>** command repeatedly (with a few seconds
 
 ### 3/d. Dev test
 
-**In the full flow** the `<status:phase_dev_test>` rows of the machine table of the plan run:
+**In the full flow** the `<status:phase_dev_test>` rows of the machine table of the plan **and** the permanent `<status:phase_dev_test>` set of the project-level table of `conventions.md` run, in one round (the runner appends the rows of the project table itself; for the same category the row of the cycle wins):
 
 ```bash
 python3 <platform-scripts-folder>/run-tests.py \
@@ -224,8 +233,10 @@ _If the field is missing, the dev test does not know what to run: **STOP**, and 
 
 - **`exit 0`** → the dev test is green, `results.json` and the report artifacts are in the `test-report/dev-test/` folder.
 - **`exit 1`** → a failure → the *Failure of the dev test* section.
-- **a `NOTE (PH1)` line "nothing to run"** → not a single row of the table of the plan carries the `<status:phase_dev_test>` value, although the project has a deploy. **This is not "nothing to do" but a hole in the plan:** STOP, and ask the user which categories measure the deployed system — the answer goes into the `<field:f_phase>` column of the machine table of `plan.md` (fixing `plan.md` is then part of the cycle, GC1).
-- **`exit 2/3/4`** → the same meaning as in `07` (missing machine table / a cell or placeholder error, including a `<status:phase_dev_test>` without a deploy section / an environment error): the plan is missing something, it is not a code bug — the right phase is `03b` (in a quick-flow cycle `spec-plan.md`).
+- **a `NOTE (PH1)` line "nothing to run"** → neither the table of the plan nor the permanent set of the project table has a `<status:phase_dev_test>` row, although the project has a deploy (if only the cycle's own row is missing, the permanent set runs, and that is fine). **This is not "nothing to do" but a hole in the plan:** STOP, and ask the user which categories measure the deployed system — the answer goes into the `<field:f_phase>` column of the machine table of `plan.md` (fixing `plan.md` is then part of the cycle, GC1).
+- **`exit 3`** → the table has a **cell or placeholder error** (the script prints the row and the field). This is a **mechanical** error of the plan, not a code bug, and it does not lead back to a design phase: **you fix it in place**, without asking, in the table the row came from (the machine table of `plan.md`; in a quick-flow cycle and for the rows of the permanent set, the project-level table of `conventions.md`) — only the faulty cell changes, not the other columns of the row. Then `run-tests.py <the same table> --lint`, and if you fixed `plan.md`, `python3 <platform-scripts-mappa>/contract-guard.py specs/cycle-NN-<cycle-name>`. A green lint and `VERDICT: CLEAN` → the dev test runs again (the deploy is not repeated), and the fix goes into the commit of the cycle end. If the fix would change another column of the row too, or `contract-guard.py` reports a content change → you restore the fix, and *The failure of the dev test* follows (a content gap of the plan, `06`).
+- **`exit 4`** → an **environment error**: a `${…}` variable of a cell is set nowhere — the variable has to be set (the environment or the project's `secrets/` folder), not the plan —, or a category declared non-local points at a local target. If the target of the command is wrong and it can be resolved in favour of the already declared `<field:f_environment>`, that is mechanical, like `exit 3`. Otherwise *The failure of the dev test*, without a proposed phase.
+- **`exit 2`** → there is no machine table: a configuration gap → *The failure of the dev test*, without a proposed phase.
 
 ### 3/e. Report gate and closing
 
@@ -258,7 +269,7 @@ A failure is **not a reopening**, it is the continuation of the still open cycle
    ```bash
    python3 <platform-scripts-folder>/failed-validation.py next specs/cycle-NN-<cycle-name> --folder dev-test
    ```
-   — and write the printed `test-report/dev-test/failed-validation-NN.md` with this template (the **Check** is the dev test, the **Evidence** is `test-report/dev-test/`, in the *What the loop tried* section: there is no fixing loop here — the result of the deploy and of the health check goes there; for *In which phase the fault can be*: a code fault → `06`, a fault in the test of the dev test or in the plan → `03b` / `03a`, in a quick-flow cycle `spec-plan.md` / `tasks.md`, an environment fault → no phase, retry after the fault is removed):
+   — and write the printed `test-report/dev-test/failed-validation-NN.md` with this template (the **Check** is the dev test, the **Evidence** is `test-report/dev-test/`, in the *What the loop tried* section: there is no fixing loop here — the result of the deploy and of the health check goes there; for *In which phase the fault can be*: a code fault → `06`; a content gap of the test of the dev test or of the plan (the test would only be green by changing the scenario or the `DoD`, or the scenario measuring the deployed system is missing) → `06` as well — an error of the approved plan does not lead back to a design phase, `06` opens a drift by its own rule; in a quick-flow cycle `tasks.md` (`/as-quick-flow` fixes an error of `spec-plan.md` directly); an environment fault → no phase, retry after the fault is removed):
    <!-- INCLUDE:lang/07-validate.md#failed-validation-sablon -->
 5. **Commit onto the cycle branch** — the evidence, the reverted bump and the failure description together; `main` is untouched:
    ```bash

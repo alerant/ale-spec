@@ -18,15 +18,19 @@ scripts:
   - "scripts/report-gate-check.py — the report-phase gate (TR6)"
   - "scripts/secrets-check.py — before the closing commit: no tracked secret file under secrets/"
   - "scripts/cycle-status.py — the generated cycle-status.md (--write) in the closing commit"
+  - "scripts/drift-check.py — the gate of a pending drift and the check of the incorporation"
+  - "scripts/static-checks.py — the quick static checks at the end of the phase (--phase implement)"
 shared:
   - "shared/parallel-cycles.md"
   - "shared/reopen-on-input.md"
-  - "shared/validation-failure-input.md"
+  - "shared/drift.md"
   - "shared/subagent-missing.md"
 ---
 # 06 — Implementation
 <!-- INCLUDE:lang/output-language.md#output-language -->
 <!-- INCLUDE:shared/context-check.md -->
+
+<!-- INCLUDE:shared/drift.md#drift-gate -->
 
 ---
 
@@ -42,10 +46,7 @@ This is **phase 6 (0–9)** of the process: 0-init · 1-cycles · 2-spec · 3-pl
 
 1. Read the `tasks.md` status. **If the status is not `<status:ready_for_implement>`, do not start implementing.** Inform the user that the task list has not yet been finalized. (If the status is `<status:ready_for_validate>` or `<status:done>`, and an open input exists, you reopen it per the section *If your document is already done: reopening on an open input* below.)
 
-2. **Working tree check (VCS only):** run: `git status --short`. If there are uncommitted changes:
-   - List the affected files.
-   - State: <!-- INCLUDE:lang/06-implement.md#commit-javaslat -->
-   - Ask: <!-- INCLUDE:lang/06-implement.md#commit-kerdes --> — If yes: commit the changes, then continue. If no: continue without committing. (Omitted in a no-VCS project.)
+2. **Working tree check (VCS only):** run: `git status --short`. <!-- INCLUDE:shared/commit-no-ask.md#worktree-check --> A change of the source tree (the half-done code of an interrupted task) does not belong here: you handle it by the rules of continuing after an interruption (the half-done item of `imp-decision.md`), not with a question. (Omitted in a no-VCS project.)
 
 3. **🔴 Parallel-cycle gate (PW1/PW2 — VCS only):** `06` is the first phase that writes to the **source tree**, so the implementation lane is **single-threaded**. Planning can happen in parallel across several cycles (separate worktrees), implementation cannot — the lane is occupied by **active** work: a suspended (`suspended.md`) cycle does not count (the refined `PW1`). Run:
 
@@ -68,7 +69,15 @@ This is **phase 6 (0–9)** of the process: 0-init · 1-cycles · 2-spec · 3-pl
 
 <!-- INCLUDE:shared/reopen-on-input.md -->
 
-<!-- INCLUDE:shared/validation-failure-input.md -->
+### A deviation from the plan: a mechanical fix or a drift
+
+If reality (permissions, an unavailable image, a cluster limit, the user's decision) forces you to deviate from the plan, you do not improvise, and you do not write a `*-input-from-prev.md` — `06` deliberately gets no such file, the channel for deviating from the plan is the drift:
+
+- **a mechanical deviation** (a command cell of the run table, a typo, an outdated cross-reference) → fix it in place in `plan.md`/`spec.md`, and then run: `python3 <platform-scripts-mappa>/contract-guard.py specs/cycle-NN-<cycle-name>`. `VERDICT: CLEAN` → the fix can stay, and the next task commit carries it; `VERDICT: SUSPECT` → the change is a content one: restore the content part, and a drift comes.
+- **a content deviation** (a planned step cannot be implemented the way it stands; a necessary element was missed from the plan) → **a drift**: with the next free number you write the drift file in the `<status:drift_pending>` state (`<field:f_drift_created_by>`: `06-implement`), commit it, and **stop** until the user approves it. After the approval you carry the incorporation through yourself (spec → plan → tasks), and you continue the implementation with the tasks of the `## drift-NN` section of `tasks.md`. The task left half-done continues according to the interruption rules.
+- **information meant for a later cycle** (what you do not solve in this cycle, or what the user postpones to the next cycle) is not a drift: you append it to the `### <sec:roadmap_input_from_prev>` subsection of the target cycle in the roadmap, naming the source (if the target cycle is not in the roadmap yet, to the `## <sec:roadmap_input_future>` section), and the next task commit carries it.
+
+<!-- INCLUDE:shared/drift.md#drift-rules -->
 
 ---
 
@@ -80,7 +89,7 @@ Implement the tasks in `tasks.md` in order, one by one.
 
 **Resuming after an interrupted run:** implementation can be interrupted at any time — even in the middle of the first task, before anything was checked off. Always verify the actual state of the code, not just the markings.
 
-**The validation can come back here in two ways:** (a) the self-healing loop of 07-validate through the fixer agents (`implement-fixer` / `review-fixer`) — this is the **Fix mode** below, from the worklist of the failed round (`test-report/<folder>/round-NN/validate-task.md`); no fix goes into `tasks.md` then, because it is the contract of the cycle. (b) If the validation waited for a human, a **validation failure description** (`test-report/*/failed-validation-NN.md`) may name `06` — this is an open input: following the *If your document is already done: reopening on an open input* section you reopen `tasks.md`, and you carry out the tasks of the description that fall to you (along the existing tasks; if the description asks for work that has no task, that is the business of `04`). The decision tree below applies the same way — start from the actual state of the code.
+**The validation can come back here in two ways:** (a) the self-healing loop of 07-validate through the fixer agents (`implement-fixer` / `review-fixer`) — this is the **Fix mode** below, from the worklist of the failed round (`test-report/<folder>/round-NN/validate-task.md`); no fix goes into `tasks.md` then, because it is the contract of the cycle. (b) If the validation waited for a human because it could not bring the code to green with three fixes, or the fix needed a decision, a **validation failure description** (`test-report/*/failed-validation-NN.md`) may name `06` — this is an open input: following the *If your document is already done: reopening on an open input* section you reopen `tasks.md`, and you carry out the tasks of the description that fall to you (along the existing tasks; if the description asks for work that has no task, that is the business of `04`). The decision tree below applies the same way — start from the actual state of the code.
 
 Decision tree for resuming — **in this order**:
 
@@ -154,7 +163,7 @@ Decision tree for resuming — **in this order**:
 >
 > **`pytest.skip` / `it.skip` / `@Disabled` do not close out a task either (SK1).** A conditional skip (`if os.environ.get("RUN_REMOTE_E2E") != "true": pytest.skip(...)`) is just as empty a shell as `assert True` — it is only harder to notice, because it shows up as `skipped` rather than `failed` in the runner's output. It does not count in the evidence join of `07` either: `dod-check.py` does **not** accept a `skipped` case as `DoD-NN` evidence, and `validate-gate-check.py` **fails the round** if the data sheet of the plan refers to it as `TC-NN`. If the test can only run in a separate environment, the **condition has to be made satisfiable** (the switch belongs in the command of the machine run table of the plan), not the test silently skipped.
 >
-> **🔴 The marking of the test is not decoration (RL1/RL2).** If the `TS-NN` block of the plan is `[remote]`, the test has to carry the corresponding marking (`@pytest.mark.remote`, a Playwright `@remote` tag), and the REST logging fixture picks the folder **from that**: `<round folder>/<category>/rest-logs/<local|remote>/<test-name>/`. The test name is the name of the test function, normalized to be path-safe (`[^A-Za-z0-9._-]` → `-`, leading and trailing `-` trimmed; `test_foo[dsp01]` → `test_foo-dsp01`). **The classification is a property of the test AS A WHOLE:** if the test calls even a single component that does not run on the local machine, the whole test is `remote` — this is why the fixture moves things in the teardown, not per request. **We do not classify by the address called:** a `127.0.0.1` behind an `oc port-forward` is remote, while a compose service name is local. The gate of `07` looks at two things: whether the `remote/` folder really contains a non-local address (`RL1` — a remote folder left empty or containing only `127.0.0.1` is a **failure**, unless the address is declared as a port-forward in the `Environments and endpoints` table), and whether the test of every `[remote]` scenario produced a log at all (`RL2`).
+> **🔴 The marking of the test is not decoration (RL1/RL2).** If the `TS-NN` block of the plan is `[remote]`, the test has to carry the corresponding marking (`@pytest.mark.remote`, a Playwright `@remote` tag), and the REST logging fixture picks the folder **from that**: `<round folder>/<category>/rest-logs/<local|remote>/<test-name>/`. The test name is the name of the test function, normalized to be path-safe (`[^A-Za-z0-9._-]` → `-`, leading and trailing `-` trimmed; `test_foo[dsp01]` → `test_foo-dsp01`). **The classification is a property of the test AS A WHOLE:** if the test calls even a single component that does not run on the local machine, the whole test is `remote` — this is why the fixture moves things in the teardown, not per request. **We do not classify by the address called:** a `127.0.0.1` behind an `oc port-forward` is remote, while a compose service name is local. The gate of `07` looks at two things: whether the `remote/` folder really contains a non-local address (`RL1` — a remote folder left empty or containing only `127.0.0.1` is a **failure**, unless the address is declared as a port-forward in the `Environments and endpoints` table), and whether the test of every `[remote]` scenario produced a log at all (`RL2`). **Before marking, check that the shared infrastructure exists** (the file registering the marker and the shared REST logging fixture — according to the test-artifact section of the plan). If it does not, and the plan does not prescribe it either, that is a gap of the plan: **a drift** (`<status:drift_reason_missed>`) — not a module-local copy, and not a silent creation without a plan.
 >
 > This is **not** advice but the precondition of the phase's two gates: a `[RED]` task requires failure evidence (item 8/b, `RED1`), and before the phase is closed the test-substance gate (`TB1`) reads through the test files listed in the `TA1` data sheets of the plan. An empty skeleton is not "we will fix it later" — it is an obstacle **now**.
 
@@ -202,7 +211,7 @@ Decision tree for resuming — **in this order**:
 
 11. **Mark it done in `tasks.md`:** set the task's checkbox to `- [x]`. **This `tasks.md` change is also part of the commit** — the code and the workflow state must not drift apart.
 
-12. **Git commit:** After the task is successfully completed and the group-closing `[CHECK]` (or the task's own check, if there is no group) is green, commit the change **together with the affected source files, `tasks.md`, AND `check-log.md`**:
+12. **Git commit:** After the task is successfully completed and the group-closing `[CHECK]` (or the task's own check, if there is no group) is green, commit the change **together with the affected source files, `tasks.md`, AND `check-log.md`**: <!-- INCLUDE:shared/commit-no-ask.md#commit-rule -->
     ```bash
     git add <affected files> \
             specs/cycle-NN-<cycle-name>/tasks.md \
@@ -305,7 +314,16 @@ The README.md is part of the implementation — not after-the-fact documentation
 
 ## Implement-phase tests (PH1) — once, at the end of the phase
 
-The `<field:f_phase>` column of the machine-readable run table of `plan.md` says which categories have to run in **this** phase (the `<field:f_phase>` list contains `<status:phase_implement>`; **the cell is mandatory** — an empty cell is an error, not a default). This does not replace the per-task `[CHECK]`: the `[CHECK]` proves the green of a group, this proves the **closing state of the phase**, with machine counts and evidence. After every task is `[x]`, but BEFORE the status change, **once**:
+The `<field:f_phase>` column of the machine-readable run table of `plan.md` says which categories have to run in **this** phase (the `<field:f_phase>` list contains `<status:phase_implement>`; **the cell is mandatory** — an empty cell is an error, not a default). This does not replace the per-task `[CHECK]`: the `[CHECK]` proves the green of a group, this proves the **closing state of the phase**, with machine counts and evidence. After every task is `[x]`, but BEFORE the status change, **once** — first the cell check of **every** row of the table (PH2), without the `<field:f_phase>` filter:
+
+```bash
+python3 <platform-scripts-mappa>/run-tests.py \
+  specs/cycle-NN-<cycle-name>/plan.md --lint
+```
+
+- **`exit 1`** → a cell holds something other than a command (an explanation, a parenthesised remark, an orphan backtick): this is a **mechanical** error — fix the cell in the table (only the command stays, the explanation goes outside the table), and leave the other columns of the row alone; then run it again. Fix the error of a row that does not run now (a `<status:phase_validate>`-only row) now as well: otherwise the validation would stop on it.
+
+Then the run:
 
 ```bash
 python3 <platform-scripts-mappa>/run-tests.py \
@@ -322,6 +340,20 @@ python3 <platform-scripts-mappa>/run-tests.py \
 > **This is not a new stopping point (IM1).** The run is part of closing the phase, in the same turn — unlike the `[CHECK]`s it does **not** run per task.
 
 > 🔴 **The `--round-dir` may NEVER point under the `test-runs/` tree.** That is the place of the out-of-cycle, convenience run of `/as-run-tests`, and the result produced there is **not cycle evidence**: `dod-check.py` and `report-gate-check.py` reject a path under `test-runs/` with `exit 2`. The evidence of the phase goes into the `test-report/<phase>/` folder of the cycle — where `07` looks for it.
+
+## Quick static checks — at the end of the phase, after the PH1 tests
+
+The `implement` rows of the `## <sec:cv_static_checks>` table of `conventions.md` (quick checks without a server: lint, type check, a quick secret scanner) run **once**, after the PH1 tests — Sonar and the heavy scanners do not (those belong to the validation):
+
+```bash
+python3 <platform-scripts-mappa>/static-checks.py --phase implement \
+  --round-dir specs/cycle-NN-<cycle-name>/test-report/implement
+```
+
+- **`exit 0`** → green (or the table has no `implement` row) — go on;
+- **`exit 1`** → the printed `static: <name>` item is an error of **your own code**: fix it, the same way as a PH1 test failure (the 3-attempt rule, the log goes into the `test-report/implement/` folder), and run it again;
+- **`exit 2`** → the table is wrong (an unknown `Phase` value, a `sonar` row with `implement`) — a gap of the project configuration: report it in one line in the closing message of the phase, you do not touch `conventions.md`;
+- **`exit 4`** → a check did not even start (an environment error): report it, and the phase can close — the validation runs it again.
 
 ## Test-substance gate (TB1) — before closing the phase
 

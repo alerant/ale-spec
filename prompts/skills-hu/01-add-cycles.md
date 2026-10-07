@@ -134,15 +134,17 @@ A táblát **nem te töltöd fel**: a sort a létrehozó ciklus `02`-je veszi fe
 
 > **A címsor-szabály (a roadmap-lezárás felismerése):** a lezárást a `cycle-status.py` a **címsorokból** olvassa (`cycle-NN` a címsorban). Ez a tábla nem címsor, tehát nem zavarja — de ciklus-címsorba **ne írj** másik ciklusra utaló `cycle-NN` alakot.
 
-## Későbbi ciklusoknak szóló tételek (`later-cycles-input.md`, IP1)
+## Későbbi ciklusoknak szóló tételek (`<sec:roadmap_input_from_prev>`, `<sec:roadmap_input_future>`, IP1)
 
-A tervezési fázisok (`02`–`04`) a roadmaphoz nem nyúlnak: ami egy **későbbi ciklusnak** szól, azt a saját ciklusuk mappájának `later-cycles-input.md` fájljába írják (IP1, 5. szabály). A roadmapot te tartod karban, ezért ezeket a tételeket te viszed át — mindhárom módban, a roadmap írása előtt:
+Ami egy **későbbi ciklusnak** szól, azt a felfedező fázis (tervezés, `06`, `07`) **azonnal a roadmapba írja**, csak hozzáfűzéssel (IP1, 5. szabály): a célciklus bejegyzésének `### <sec:roadmap_input_from_prev>` alszakaszába, vagy — ha a célciklus még nincs a roadmapban — a roadmap végi `## <sec:roadmap_input_future>` szakaszba. A beosztás a te dolgod — mindhárom módban, a roadmap írása előtt:
 
-1. **Gyűjtés.** Olvasd be minden `specs/cycle-*/later-cycles-input.md` minden `[ ]` tételét. Csak azt látod, ami a munkafádban van: egy még be nem olvadt ciklus ágán álló fájl a beolvadása után kerül sorra. Ha nincs ilyen fájl, vagy minden tétele lezárt, a lépés kimarad, és nem jelzed külön.
-2. **Ajánlás, egyetlen kérdésben.** Sorold fel a tételeket (melyik ciklus mappájából jött, mi a tétel, melyik ciklusnak szól, miért), és kérdezd meg, melyik kerüljön most a roadmapba: az éppen felvett új ciklus bejegyzésébe, egy további új ciklusba, a megnevezett meglévő ciklus bejegyzésébe (azt a ciklus saját ágán a C. mód javítja), vagy maradjon későbbre. A döntés a felhasználóé; tételt kérdés nélkül ne vigyél át.
-3. **Jelölés a forrás-fájlban** (az IP1 1. szabálya szerint, törlés nélkül): a bedolgozott tétel `[x]` és `→ beépítve: roadmap, <cycle-KK-név> bejegyzése`; az elvetett `[x]` és `→ elvetve: <miért>`; ami későbbre marad, nyitva marad. A módosított `later-cycles-input.md` fájlokat a fázis-záró commit is viszi (`git add specs/cycle-*/later-cycles-input.md` a roadmap mellé).
+1. **Gyűjtés.** Olvasd be a `## <sec:roadmap_input_future>` szakasz minden `[ ]` tételét, és a régi ciklusok `specs/cycle-*/later-cycles-input.md` fájljainak nyitott tételeit (a korábbi átadási mód; új tétel oda már nem kerül). Csak azt látod, ami a munkafádban van: egy még be nem olvadt ciklus ágán álló tétel a beolvadása után kerül sorra. Ha nincs ilyen tétel, a lépés kimarad, és nem jelzed külön.
+2. **Ajánlás, egyetlen kérdésben.** Sorold fel a tételeket (honnan jött, mi a tétel, melyik ciklusnak szól, miért), és kérdezd meg, melyik hova kerüljön: az éppen felvett új ciklus bejegyzésébe, egy további új ciklusba, egy meglévő ciklus bejegyzésébe, vagy maradjon későbbre. A döntés a felhasználóé; tételt kérdés nélkül ne vigyél át.
+3. **Beosztás és jelölés** (az IP1 1. szabálya szerint, törlés nélkül): a beosztott tétel a célciklus `### <sec:roadmap_input_from_prev>` alszakaszába kerül (a forrás megnevezésével), a forrásában `[x]` és `→ beosztva: <cycle-KK-név>`; az elvetett `[x]` és `→ elvetve: <miért>`; ami későbbre marad, nyitva marad. A módosított régi `later-cycles-input.md` fájlokat a fázis-záró commit is viszi (`git add specs/cycle-*/later-cycles-input.md` a roadmap mellé).
 
 ---
+
+<!-- INCLUDE:shared/commit-no-ask.md#commit-rule -->
 
 <!-- INCLUDE:shared/subagent-missing.md -->
 

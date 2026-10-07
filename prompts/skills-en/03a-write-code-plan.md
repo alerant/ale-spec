@@ -26,7 +26,7 @@ shared:
   - "shared/phase-commit.md"
   - "shared/write-boundary.md"
   - "shared/reopen-on-input.md"
-  - "shared/validation-failure-input.md"
+  - "shared/drift.md"
   - "shared/quality-check-plan-code.md"
   - "shared/subagent-missing.md"
 ---
@@ -99,7 +99,7 @@ This is **phase 3a (0–9)** of the process: 0-init · 1-cycles · 2-spec · **3
 0. **Identifying the cycle:** if the user gave a cycle/file, use that; otherwise offer the most recent `specs/cycle-*` folder for confirmation — <!-- INCLUDE:lang/common.md#ciklus-beazonositas --> — and wait for the answer before moving on.
 
 1. **`conventions.md` existence check:** read `conventions.md` in the root of the project. If it does not exist, STOP — they should return to phase `00`.
-2. **Working-tree check (only with VCS):** run `git status --short`. If there are uncommitted changes, list them, and ask in one round whether I should commit or continue. (In a No-VCS project it is skipped.)
+2. **Working-tree check (only with VCS):** run `git status --short`. <!-- INCLUDE:shared/commit-no-ask.md#worktree-check --> (In a No-VCS project it is skipped.)
 3. Read the status of \`spec.md\`. **If the status is not \`<status:ready_for_plan>\`, do not start writing a plan.** Tell the user that the spec is not closed yet, and that they should return to the `02` spec phase.
 
 4. **Reading the cycle design input (CD1) — automatic:** if `specs/cycle-NN-<cycle-name>/cycle-design-input.md` exists, read it **in every run, without a separate prompt**. This was written by the user in free form about the cycle; 02 has already lifted its behavioral part into the spec, but its **technical, procedural and coordinate content** (commands, hosts/ports, existing components, build/deploy steps, performance and integration constraints) is **directly the input of the plan**. For the rules of processing it, see the *"Processing the cycle design input (CD1)"* section. **Guard:** if the file does not exist or contains only the template text, say so in one sentence and continue — it is not an error and not a reason to stop.
@@ -192,7 +192,7 @@ Always append a new question to the end of the list, with the next sequential `Q
 
 <!-- INCLUDE:shared/bugfix-input.md -->
 
-<!-- INCLUDE:shared/validation-failure-input.md -->
+<!-- INCLUDE:shared/drift.md#drift-rules -->
 
 ---
 ---
@@ -288,6 +288,8 @@ _**Only if `## <sec:cv_review_and_merge>` in `conventions.md` says `PR submissio
 2. _the source of the command: the `## <sec:cv_deploy>` section of `conventions.md` (`<field:f_deploy_command>`, `<field:f_deploy_rollback_command>`) — **you do not copy it here**;_
 3. _which `<field:f_phase>: dev-test` rows run after the installation (by the names in `<sec:machine_run_table>`; if there is no table yet, `03b` completes it);_
 4. _if the cycle itself changes the installation process (a new install script, a template), `<sec:planned_changes>` says whether it differs from the command in `conventions.md`, and why._
+
+_**The cycle that builds the deployer** (the `<field:f_deploy_state>` field of the deploy section is `<status:deploy_under_construction>`, and this cycle builds the deployer): the plan states it in its header — `**<field:f_builds_deploy>:** yes` —, and `<sec:planned_changes>` gets a `[P-…]` section for the manifests, the deploy script and the **deploy section of `conventions.md`** (the gate configuration moves together): `06` fills it in to `<status:deploy_ready>` as a planned task — where the deploy script is, what it does (re-deploys everything every time, or swaps only the image after the first deploy: the script decides, the section describes it), the package tag, the health-check, the rollout timeout, the rollback command, how to query the running version. In the same way **the permanent dev-test set of the project table** gets a task: of the remote e2e tests of the cycle, those that prove the success of the deploy (health, basic endpoints, authentication) go into the project-level machine table of `conventions.md` as `dev-test` rows — every later end of a cycle runs these too. The `09` of this same cycle already deploys with this section._
 
 ### <sec:components_endpoints>
 

@@ -22,10 +22,16 @@ scripts:
   - "scripts/failed-validation.py — a dev-teszt hibaleírásának sorszáma és lezárása (--folder dev-test)"
   - "scripts/notify.py — értesítés bukásnál"
   - "scripts/cycle-status.py — a generált cycle-status.md (--write)"
+  - "scripts/drift-check.py — a függő drift kapuja és a beépítés ellenőrzése"
+  - "scripts/contract-guard.py — a gépi tábla helyben javított cellája tényleg mechanikus-e"
+shared:
+  - "shared/drift.md"
 ---
 # 09 — Merge, deploy és dev-teszt (izolált út, PR nélkül)
 <!-- INCLUDE:lang/output-language.md#output-language -->
 <!-- INCLUDE:shared/context-check.md -->
+
+<!-- INCLUDE:shared/drift.md#drift-gate -->
 
 ---
 
@@ -50,7 +56,7 @@ Ez a folyamat **9. fázisa (0–9)**: 0-init · 1-ciklusok · 2-spec · 3-plan �
    - **`yes`** → **STOP, hiba.** Ez a skill csak PR nélküli (osztatlan) üzemmódban használható: <!-- INCLUDE:lang/09-merge.md#pr-kotelezo --> Ne kerüld meg a PR-t — a `main`-re nyomott kód utólag nem vonható vissza, és a PR megkerülése **policy-sértés**, nem kényelmi kérdés.
    - **`n/a` (No-VCS projekt, BD11)** → ebben a projektben a ciklus a `08-doc-sync` után lezárul: a merge-család egyetlen skillje sem fut. Jelezd; **a roadmap-lezárás előtt** léptesd a verziót: `python3 <platform-scripts-mappa>/version-bump.py specs/cycle-NN-<cycle-name> --no-vcs` (a helyi `VERSION`-ből lép, a ciklus mappájába írt `version-bump.json` nyom véd a kettős léptetés ellen; `exit 1`/`2` → STOP, mint a 2/b lépésben). Utána zárd le a roadmap-en a ciklust, és állj meg.
 
-2. **Munkafa-ellenőrzés:** futtasd `git status --short`. Ha van commitálatlan változtatás, listázd, és kérdezd meg egy körben, hogy commitáljam-e most vagy folytassam — várj a válaszra. A ciklus **saját feature branch-én** dolgozol; a fő branch-re váltás majd a Merge lépésben, felhasználói megerősítés után történik (RD8) — itt ne válts.
+2. **Munkafa-ellenőrzés:** futtasd `git status --short`. <!-- INCLUDE:shared/commit-no-ask.md#worktree-check --> A ciklus **saját feature branch-én** dolgozol; a fő branch-re váltás majd a Merge lépésben, felhasználói megerősítés után történik (RD8) — itt ne válts.
 
 2.b **Worktree-helyzet (W1):** ez a fázis a fő branch-re vált, ezért **a `main`-t tartalmazó worktree-ben kell futnia**. Ellenőrizd:
 
@@ -82,7 +88,7 @@ A ciklus lezárása **öt lépésben, kötött sorrendben**:
 1. **Merge előtti doc-sync ellenőrzés** (DS23.2) — változott-e kód a `08` óta (quick-flow ciklusban kimarad: ott nincs doc-sync).
 2. **Integrációs frissítés:** a fő branch **behozása a ciklus ágába** (rebase vagy merge, W2/RM5), utána a **verzió-léptetés** (`version-bump.py`).
 3. **Deploy a teszt-környezetre és dev-teszt** — csak ha a `conventions.md`-ben van deploy-szekció: megerősítés → deploy → health-check → dev-teszt → bizonyíték a `test-report/dev-test/` mappába.
-4. **Beolvasztás** kötelező felhasználói megerősítés után (RD8), majd **a ciklus ágának törlése**.
+4. **Beolvasztás** kötelező felhasználói megerősítés után (RD8), majd **a ciklus ágának törlése**. <!-- INCLUDE:shared/commit-no-ask.md#commit-rule -->
 5. **Roadmap-lezárás** és a generált `cycle-status.md`.
 
 > **🔴 A sorrend nem felcserélhető.** A deploy és a dev-teszt a beolvasztás **előtt** fut, a ciklus ágáról. Ha fordítva tennénk, a bukás pillanatában a `main`-en már ott állna a ciklus teljes diffje, és a javítás visszavezetése egy **második** squash merge lenne. Így viszont bukásnál a `main` **érintetlen**, a teszt-környezet visszaáll az előző verzióra, a javítás a ciklus ágán megy, és a beolvasztás egyszer történik.
@@ -167,7 +173,10 @@ _Remote nélküli repóban `--base main`; a `main` helyére a `<field:f_main_bra
 
 ## 3. Deploy a teszt-környezetre és dev-teszt
 
-**Csak akkor fut, ha a `conventions.md`-ben van `## <sec:cv_deploy>` szekció, és a <field:f_deploy_command> mezőjében valós parancs áll.** Ha a szekció hiányzik, vagy a parancs `—`, mondd ki egy mondatban, hogy ebben a projektben nincs deploy, és ugorj a 4. lépésre. _(Ha ilyenkor a plan gépi táblájában `<status:phase_dev_test>` sor áll, az a terv hibája: az `05` kapuja és a `run-tests.py` is megállítja — `exit 3`.)_
+**A deploy-szakasz állapota dönt — egy helyről olvasva:** `python3 <platform-scripts-mappa>/run-tests.py --deploy-state --conventions conventions.md` (`exit 2` → a szakasz ellentmondásos: STOP, a kiírt hibával). Három ág:
+- **`kész`** → a lenti 3/a–3/e lépések futnak.
+- **`under construction`** → a távoli deploy még épül: mondd ki egy mondatban, hogy a telepítést és a dev-tesztet kihagyod, mert a deploy még épül, és ugorj a 4. lépésre; a záró üzenetben és a `cycle-status.md`-ben `deploy: under construction` áll, nem „nincs deploy”. Quick-flow ciklusban ugyanígy.
+- **`nincs`** (vagy nincs szekció) → mondd ki egy mondatban, hogy ebben a projektben nincs deploy, és ugorj a 4. lépésre. _(Ha ilyenkor a plan gépi táblájában `<status:phase_dev_test>` sor áll, az a terv hibája: az `05` kapuja és a `run-tests.py` is megállítja — `exit 3`.)_
 
 A deploy-szekció mezői: **<field:f_deploy_env>** (név és elérés) · **<field:f_deploy_command>** (szó szerint; a `{version}` helyőrző a léptetett verzióra cserélődik) · **<field:f_deploy_tag>** (a léptetett `VERSION`) · **<field:f_deploy_health_check>** (parancs a cél-hostra) · **<field:f_deploy_rollout_timeout>** · **<field:f_deploy_rollback_command>** · opcionálisan **<field:f_deploy_running_version>**. A szekció al-címsorokkal csoportosított is lehet (`### <sec:cv_deploy_where>` · `<sec:cv_deploy_prereq>` · `<sec:cv_deploy_build>` · `<sec:cv_deploy_verify>` · `<sec:cv_deploy_rollback>`), és további **opcionális** mezőket hordozhat: **<field:f_deploy_allowed_targets>** (csak ezek érinthetők — más célra nem deployolsz) · **<field:f_deploy_access>** · **<field:f_deploy_precheck>** · **<field:f_deploy_tools>** · **<field:f_deploy_secrets>** (változónevek) · **<field:f_deploy_network>** · **<field:f_deploy_registry>** · **<field:f_deploy_when_to_use>**. A mezőket **név szerint** használd; **ha az új mezők hiányoznak (lapos, régi szekció), a viselkedés a régi.** **Ha a <field:f_deploy_rollback_command> mező üres, a deploy NEM indul:** STOP, és kérd a pótlását — visszaállítás nélkül egy bukott dev-teszt a teszt-környezetet hibás verzión hagyná.
 
@@ -202,7 +211,7 @@ Futtasd a **<field:f_deploy_health_check>** parancsot ismételten (néhány más
 
 ### 3/d. Dev-teszt
 
-**Teljes flow-ban** a plan gépi táblájának `<status:phase_dev_test>` sorai futnak:
+**Teljes flow-ban** a plan gépi táblájának `<status:phase_dev_test>` sorai **és** a `conventions.md` projekt-szintű táblájának állandó `<status:phase_dev_test>` készlete futnak, egy körben (a futtató maga fűzi hozzá a projekt-tábla sorait; azonos kategóriánál a ciklus sora nyer):
 
 ```bash
 python3 <platform-scripts-mappa>/run-tests.py \
@@ -224,8 +233,10 @@ _Ha a mező hiányzik, a dev-teszt nem tudja, mit futtasson: **STOP**, és kérd
 
 - **`exit 0`** → a dev-teszt zöld, a `results.json` és a riport-artefaktumok a `test-report/dev-test/` mappában.
 - **`exit 1`** → bukás → *A dev-teszt bukása* szakasz.
-- **`MEGJEGYZÉS (PH1)` sor „nincs mit futtatni"** → a plan táblájának egyetlen sora sem visel `<status:phase_dev_test>` értéket, miközben a projektben van deploy. **Ez nem „nincs teendő", hanem terv-hiány:** STOP, és kérdezd meg a felhasználót, mely kategóriák mérik a telepített rendszert — a válasz a `plan.md` gépi táblájának `<field:f_phase>` oszlopába kerül (a `plan.md` javítása ilyenkor a ciklus része, GC1).
-- **`exit 2/3/4`** → ugyanaz a jelentés, mint a `07`-ben (hiányzó gépi tábla / cella- vagy helyőrző-hiba, köztük a deploy-szekció nélküli `<status:phase_dev_test>` / környezet-hiba): a terv hiánya, nem kód-bug — a helyes fázis a `03b` (quick-flow ciklusban a `spec-plan.md`).
+- **`MEGJEGYZÉS (PH1)` sor „nincs mit futtatni"** → sem a plan táblájának, sem a projekt-tábla állandó készletének nincs `<status:phase_dev_test>` sora, miközben a projektben van deploy (ha csak a ciklus saját sora hiányzik, az állandó készlet fut, és ez rendben van). **Ez nem „nincs teendő", hanem terv-hiány:** STOP, és kérdezd meg a felhasználót, mely kategóriák mérik a telepített rendszert — a válasz a `plan.md` gépi táblájának `<field:f_phase>` oszlopába kerül (a `plan.md` javítása ilyenkor a ciklus része, GC1).
+- **`exit 3`** → a tábla **cella- vagy helyőrző-hibás** (a szkript kiírja a sort és a mezőt). Ez a terv **mechanikus** hibája, nem kód-bug, és nem visz vissza tervezési fázisba: **helyben javítod**, kérdés nélkül, abban a táblában, amelyből a sor jött (a `plan.md` gépi táblája; quick-flow ciklusban és az állandó készlet sorainál a `conventions.md` projekt-szintű táblája) — csak a hibás cella változik, a sor többi oszlopa nem. Utána `run-tests.py <ugyanaz a tábla> --lint`, és ha a `plan.md`-t javítottad, `python3 <platform-scripts-mappa>/contract-guard.py specs/cycle-NN-<cycle-name>`. Zöld lint és `VERDICT: CLEAN` → a dev-teszt újra fut (a deploy nem ismétlődik), a javítás a ciklusvég commitjába kerül. Ha a javításhoz a sor más oszlopa is változna, vagy a `contract-guard.py` tartalmi változást jelez → a javítást visszaállítod, és *A dev-teszt bukása* jön (a terv tartalmi hiánya, `06`).
+- **`exit 4`** → **környezet-hiba**: egy cella `${…}` változója sehol nincs beállítva — a változót kell beállítani (környezet vagy a projekt `secrets/` mappája), nem a tervet —, vagy egy nem-lokálisnak deklarált kategória lokális célra mutat. Ha a parancs célpontja téves, és a már deklarált `<field:f_environment>` javára feloldható, az mechanikus, mint az `exit 3`. Különben *A dev-teszt bukása*, javasolt fázis nélkül.
+- **`exit 2`** → nincs gépi tábla: konfigurációs hiány → *A dev-teszt bukása*, javasolt fázis nélkül.
 
 ### 3/e. Riport-kapu és lezárás
 
@@ -258,7 +269,7 @@ A bukás **nem visszanyitás**, hanem a még nyitott ciklus folytatása. Ebben a
    ```bash
    python3 <platform-scripts-mappa>/failed-validation.py next specs/cycle-NN-<cycle-name> --folder dev-test
    ```
-   — és írd meg a kiírt `test-report/dev-test/failed-validation-NN.md`-t ezzel a sablonnal (az **Ellenőrzés** a dev-teszt, a **Bizonyíték** a `test-report/dev-test/`, a *Mit próbált a hurok* szakaszba: itt nincs javító hurok — a deploy és a health-check eredménye kerül; a *Melyik fázisban lehet a hiba*: kódhiba → `06`, a dev-teszt tesztje vagy a terv hibája → `03b` / `03a`, quick-flow ciklusban a `spec-plan.md` / `tasks.md`, környezeti hiba → nincs fázis, a hiba elhárítása után újrapróbálás):
+   — és írd meg a kiírt `test-report/dev-test/failed-validation-NN.md`-t ezzel a sablonnal (az **Ellenőrzés** a dev-teszt, a **Bizonyíték** a `test-report/dev-test/`, a *Mit próbált a hurok* szakaszba: itt nincs javító hurok — a deploy és a health-check eredménye kerül; a *Melyik fázisban lehet a hiba*: kódhiba → `06`; a dev-teszt tesztjének vagy a tervnek a tartalmi hiánya (a teszt csak a forgatókönyv vagy a `DoD` módosításával lenne zöld, vagy a telepített rendszert mérő forgatókönyv hiányzik) → szintén `06` — a jóváhagyott terv hibája nem visz vissza tervezési fázisba, a `06` a saját szabálya szerint driftet nyit; quick-flow ciklusban a `tasks.md` (a `spec-plan.md` hibáját a `/as-quick-flow` közvetlenül javítja); környezeti hiba → nincs fázis, a hiba elhárítása után újrapróbálás):
    <!-- INCLUDE:lang/07-validate.md#failed-validation-sablon -->
 5. **Commit a ciklus ágára** — a bizonyíték, a visszaállított léptetés és a hibaleírás együtt; a `main` érintetlen:
    ```bash

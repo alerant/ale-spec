@@ -158,7 +158,9 @@ _Examples (GNU `sed`):_
 
 ## Deploy to the test environment
 
-_**Used only by the PR-less end of the cycle (`/as-merge-deploy-test`)**, and only if the `Build and deploy command` field holds a real command. The value `—` means: this project has no deploy — the cycle is merged after the version bump, and the `dev-test` phase is not allowed in the plan either (`exit 3`). On the PR path there is no deploy step: whatever comes after the merge belongs to the project's CI/CD._
+_**Used only by the PR-less end of the cycle (`/as-merge-deploy-test`).** The three values of the `Deploy status` field: `ready` — the `Build and deploy command`, the `Health-check` and the `Rollback command` are real (only then can it be written), the end of the cycle deploys and runs the dev test; `under construction` — there **will be** a remote deploy and dev test, but the details are not known yet: there is no command in the section, only the target environment and the allowed targets (if they can be known), and if known, which cycle builds the deployer; until then the end of the cycle merges without a deploy and a dev test (`deploy: under construction`), and the section is filled in to `ready` by the cycle that builds the deployer; `none` — this project has no deploy, the `dev-test` phase is not allowed in the plan either. An old section without the field: a real command → `ready`, `—` → `none`. The framework reads the section from one place (`run-tests.py --deploy-state`). On the PR path there is no deploy step: whatever comes after the merge belongs to the project's CI/CD._
+
+**Deploy status:** `none` _(`ready` · `under construction` · `none`)_
 
 ### Where
 
@@ -316,12 +318,12 @@ _Secrets live in the `secrets/` folder at the project root (`NAME=value` lines, 
 
 ## Sonar quality check
 
-_(Skip this section if the project does not use SonarQube.)_
+_(The section cannot be skipped: the Sonar interview of `00` fills it in, and its closing gate (`sonar_common.py check`) checks it. If there is no central server, the `local` mode is the default — `static-checks.py` starts the local container by itself. The project runs without Sonar only on the user's explicit instruction: `none — <who said so and when>`.)_
 
-- **Sonar mode:** `local` _(one of the three values, mandatory — there is no default: `local` = a server running in podman on the developer's machine · `central` = a central server, `SONAR_TOKEN` is mandatory and the project key is separate per cycle · `none` = the Sonar layer is skipped, and the report says so)_
-- **Starting the Sonar server (Podman):** _(`Sonar mode: local`; the server can be used without a token or with an automatically generated token)_
+- **Sonar mode:** `local` _(one of the three values, mandatory: `central` = a central server — the URL, the env variable of the token and how the project key is formed come from the interview; the project key is separate per cycle · `local` = **if there is no central server, this is the default**: a server running in podman on the developer's machine, without a token (path (A)) · `none — <the user's instruction, date>` = the Sonar layer is skipped — only on the user's explicit instruction, the field records who said so and when, and the report shows it)_
+- **Starting the Sonar server (Podman):** _(`Sonar mode: local`; before the `sonar` row `static-checks.py` checks the server, and if it does not run, **starts it without asking** with the command of row (A) — an existing, stopped container with `start` —, waits for `UP`, and on a fresh server sets up the access without a token; a missing container runner or a failed start is an environment error)_
   - **(A) without a token:** `podman run -d --name sonarqube -p 9000:9000 -e SONAR_FORCEAUTHENTICATION=false docker.io/library/sonarqube:community` — once the server is `UP` (`curl -s http://localhost:9000/api/system/status`), grant the `Anyone` group the `scan` and `provisioning` permissions on the fresh server (with the default `admin:admin` account): `curl -s -u admin:admin -X POST http://localhost:9000/api/permissions/add_group -d groupName=Anyone -d permission=scan` and the same with `permission=provisioning`. After that the scanner and `sonar-gate.py` run without a token.
-  - **(B) with an automatic token:** `podman run -d --name sonarqube -p 9000:9000 docker.io/library/sonarqube:community` — once the server is `UP`: `curl -s -u admin:admin -X POST http://localhost:9000/api/user_tokens/generate -d name=ale-spec` (the `token` field of the response), and write it into a file of the `secrets/` folder as a `SONAR_TOKEN=<token>` line (the README describes it). The scanner and the gate use it.
+  - **(B) with an automatic token — only if the user explicitly asks for the local server with a token:** `podman run -d --name sonarqube -p 9000:9000 docker.io/library/sonarqube:community` — once the server is `UP`: `curl -s -u admin:admin -X POST http://localhost:9000/api/user_tokens/generate -d name=ale-spec` (the `token` field of the response), and write it into a file of the `secrets/` folder as a `SONAR_TOKEN=<token>` line (the README describes it). The scanner and the gate use it.
   - _(On the first analysis the "new code" gate is empty, so it is green; evaluation starts from the second one.)_
 - **Running the scanner:** the command goes into the `sonar` row of the `## Static and security checks` list, verbatim — for example:
   - TypeScript/JavaScript: `podman run --rm --network=host -v ".:/usr/src" docker.io/sonarsource/sonar-scanner-cli -Dsonar.projectKey=<project-key> -Dsonar.host.url=http://localhost:9000` _(for a local server without a token; with a token: `-Dsonar.token=$SONAR_TOKEN`; on an SELinux machine the volume should be `":/usr/src:z"`)_
@@ -330,19 +332,23 @@ _(Skip this section if the project does not use SonarQube.)_
   - _(further languages: fill in the scanner command adjusted to the structure of the project)_
 - **Project key (`sonar.projectKey`):** _fill in with the identifier of the project_
 - **Sonar host URL:** `http://localhost:9000` _(`sonar-gate.py` queries the Quality Gate from here through the API)_
+- **Sonar in CI:** `n/a` _(only with `PR submission: yes`, if there is no central Sonar: `container` = in the PR round the CI starts a Sonar container (the runner needs podman or docker-in-docker and network) · `none` = in the PR round Sonar is skipped; a missing field is a human decision in the PR round)_
+- **Scanner settings location:** _(where the project-specific scanner settings live — `build.gradle` `sonar { }`, `sonar-project.properties`, `pom.xml`, or the flags of the scanner command —, naming the file)_
+- **Special settings:** _(exclusions, the path of the coverage report, Quality Gate / profile, language settings — each naming the source file; or `none`)_
 - **Token env variable:** `SONAR_TOKEN` _(NEVER write the token here — only the name of the variable; its value goes into the `secrets/` folder or the environment; `sonar-gate.py` also accepts the `SONAR_HOST_URL` / `SONAR_PROJECT_KEY` / `SONAR_TOKEN` env variables)_
 - **Quality Gate expectation:** PASSED — it blocks in the `07-validate` phase until it is fulfilled. The gate is evaluated by `sonar-gate.py` from the API (QG status + failed conditions + BLOCKER/CRITICAL/MAJOR findings), not by an LLM reading the report
-- **Location of the Sonar report:** the folder of the validation round — `specs/cycle-NN-<cycle-name>/test-report/validate/round-NN/sonar-report.md` (+ `.html`); it is generated automatically during validation, separately per round (TR5)
+- **Location of the Sonar report:** the folder of the validation round — `specs/cycle-NN-<cycle-name>/test-report/validate/round-NN/sonar-report.md` (+ `.html`); it is generated automatically during validation, separately per round (TR5). **The Sonar report is produced only by `sonar-gate.py`** (`--out`): no own Sonar report generator goes into the report table, and no Sonar command goes into the machine-readable test run table either
 
 ## Static and security checks
 
-_The static step of the validation runs from this list — on the developer's machine and in the PR round as well from this same one; the pipeline only provides the environment (the runner image, the network, the secrets in env vars), not the command. One check per row, the command **verbatim**. The `Failure` column: `exit code ≠ 0`, or in the row of the Sonar analysis the thresholds of `sonar-gate.py` — this row only starts the analysis, the verdict is given by `sonar-gate.py`. In the command the `{round}` placeholder is the folder of the validation round (it may write a report there). If the project has no such check, leave the table empty — that is an explicit answer._
+_The static step of the validation runs from this list — on the developer's machine and in the PR round as well from this same one; the pipeline only provides the environment (the runner image, the network, the secrets in env vars), not the command. One check per row, the command **verbatim**. The `Failure` column: `exit code ≠ 0`, or in the row of the Sonar analysis the thresholds of `sonar-gate.py` — this row only starts the analysis, the verdict is given by `sonar-gate.py`. In the command the `{round}` placeholder is the folder of the validation round (it may write a report there). The third form of `Failure` is the SARIF threshold: `sarif: <file> ≥ <severity>` (`low` · `medium` · `high` · `critical`) — a finding above the threshold is a failed item of the round one by one, one below goes into the report only. The `Phase` column (`implement`, `validate`, a comma-separated list) says who runs it: an `implement` row is run by `06` at the end of the phase (only a quick check without a server: lint, type check, a quick secret scanner), a `validate` row by the validation; the `sonar` row and the heavy scanners are `validate` only. If the project has no such check, leave the table empty — that is an explicit answer._
 
-| Check | Command | Failure |
-|---|---|---|
-| sonar | `<the Sonar scanner command, according to the Sonar section above>` | the thresholds of `sonar-gate.py` |
-| lint | `<the lint command>` | exit code ≠ 0 |
-| dependencies | `<the dependency scanner command, e.g. npm audit --audit-level=high>` | exit code ≠ 0 |
+| Check | Command | Failure | Phase |
+|---|---|---|---|
+| sonar | `<the Sonar scanner command, according to the Sonar section above>` | the thresholds of `sonar-gate.py` | validate |
+| lint | `<the lint command>` | exit code ≠ 0 | implement, validate |
+| dependencies | `<the dependency scanner command, e.g. npm audit --audit-level=high>` | exit code ≠ 0 | validate |
+| semgrep | `<e.g. podman run --rm -v "$PWD:/src" docker.io/semgrep/semgrep semgrep scan --config auto --sarif -o /src/{round}/semgrep.sarif>` | `sarif: {round}/semgrep.sarif ≥ high` | validate |
 
 ## Risks and known limitations
 
@@ -359,6 +365,15 @@ _Project-level technical limitations, accepted POC boundaries._
 
 <!-- ANCHOR:statikus-ellenorzes-kerdes -->
 *"Which static and security checks should run in every validation (the same ones on the developer's machine and in the PR round)? For example the Sonar analysis, lint, type check, dependency and secret scanner — for each I ask for the **verbatim command**, and what counts as a failure. If there is none, say so: then the list stays empty."*
+
+<!-- ANCHOR:sonar-interju -->
+*"I have three questions about Sonar, one at a time: (1) Does the project have a **central Sonar server**? If yes: the URL, the name of the env variable of the token, and how we form the project key. If not, it will be a local container running on the developer's machine (without a token, the validation starts it by itself). (2) Where do the **scanner settings** live (`build.gradle` `sonar { }`, `sonar-project.properties`, `pom.xml`, or the flags of the scanner command)? (3) Is there a **special setting** — an exclusion, the path of the coverage report, a Quality Gate / profile, a language setting?"*
+
+<!-- ANCHOR:biztonsagi-szkenner-kerdes -->
+*"Besides Sonar, should a further security check run? Based on the stack of the project I recommend these (all optional, the command preferably from a container, so nothing has to be installed): <a list fitting the stack — dependency vulnerabilities: `npm audit` / OWASP Dependency-Check / `trivy fs` · SAST: `semgrep` · secret scanner: `gitleaks` · container image: `trivy image`>. For the one you ask for I also ask the failure threshold (for SARIF the severity: `high`, `critical` …)."*
+
+<!-- ANCHOR:sonar-ci-kerdes -->
+*"In the PR round, without a central Sonar: should the CI start a Sonar container (the runner needs podman or docker-in-docker and network for it), or should Sonar be skipped in the PR round?"*
 
 <!-- ANCHOR:teszt-stack-kerdes -->
 *"The suggested test stack: <default>. Is it suitable, or would you like something else?"*
@@ -382,7 +397,7 @@ _Project-level technical limitations, accepted POC boundaries._
 *"In the PR round the validation runs again on the code merged with the fresh main branch (the same as on your machine). **May it be skipped** if the green full round of the local validation is for this same code — the main branch has not moved ahead since, and there has been no code change either?"*
 
 <!-- ANCHOR:deploy-kerdes -->
-*"Does the project have a **test environment** the cycle can be deployed to before the merge, and where the dev test can run? If so, please give: the name and address of the environment, the build and deploy command **verbatim** (with the `{version}` placeholder), the package tag, the health-check command, the rollout timeout and — **mandatorily** — the **rollback command** that puts the environment back on the previous version. If there is none, say so: then the cycle is merged after the version bump, without a dev test."*
+*"Does the project have a **test environment** the cycle can be deployed to before the merge, and where the dev test can run? If so, please give: the name and address of the environment, the build and deploy command **verbatim** (with the `{version}` placeholder), the package tag, the health-check command, the rollout timeout and — **mandatorily** — the **rollback command** that puts the environment back on the previous version. If there is none, say so: then the cycle is merged after the version bump, without a dev test. **If there will be one, but the details are not known yet** (for example a later cycle builds the deployer), that is a good answer too: then the section gets the `under construction` state, without a command — the target environment, the allowed targets, and if you know it, which cycle builds it, are enough."*
 
 _Ask **group by group, one group at a time**, following the sub-headings of the deploy section: (1) **Where** — the target environment and the allowed targets; (2) **Prerequisites** — access, the prerequisite check, tools, secrets (only their names), network; (3) **Build** — the build and deploy command, the tag, the package registry; (4) **Deploy verification** — the health check and its expected result, the running version query, the timeout; (5) **Rollback** — the command and when it is needed. The new fields (all except the allowed targets of group 1, the `Rollback command` and the `Build and deploy command`) may be skipped._
 

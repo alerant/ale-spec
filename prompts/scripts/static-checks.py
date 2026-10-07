@@ -13,11 +13,22 @@ A szekció várt alakja (a fejléc szövege nem számít, az OSZLOPSORREND igen)
 
   ## Statikus és biztonsági ellenőrzések
 
-  | Ellenőrzés | Parancs | Bukás |
-  |---|---|---|
-  | sonar | `sonar-scanner -Dsonar.projectKey=shop` | `sonar-gate.py` küszöbei |
-  | lint | `npm run lint` | kilépő kód ≠ 0 |
-  | függőségek | `npm audit --audit-level=high` | kilépő kód ≠ 0 |
+  | Ellenőrzés | Parancs | Bukás | Fázis |
+  |---|---|---|---|
+  | sonar | `sonar-scanner -Dsonar.projectKey=shop` | `sonar-gate.py` küszöbei | validate |
+  | lint | `npm run lint` | kilépő kód ≠ 0 | implement, validate |
+  | semgrep | `podman run --rm -v .:/src semgrep/semgrep semgrep --sarif -o {round}/semgrep.sarif` | `sarif: {round}/semgrep.sarif ≥ high` | validate |
+
+  · A `Fázis` oszlop (`implement`, `validate`, vesszős felsorolás) mondja meg, melyik
+    fázis futtatja a sort: a `06` a fázis végén `--phase implement`-tel (csak gyors,
+    szerver nélküli ellenőrzés), a validálás `--phase validate`-tel. A `sonar` sor csak
+    `validate` lehet (`implement` értékkel `exit 2`). A RÉGI, háromoszlopos tábla
+    minden sora `validate` (figyelmeztetéssel).
+  · `sarif: <fájl> ≥ <súlyosság>` a `Bukás` cellában: a script a SARIF-ot dolgozza
+    fel — a küszöb feletti találat tételenként (szabály, fájl:sor, súlyosság) a kör
+    bukott eleme, a küszöb alatti csak a riportba kerül. A súlyosság a SARIF
+    `security-severity` tulajdonságából (≥ 9 critical · ≥ 7 high · ≥ 4 medium · > 0
+    low), ha nincs, a `level`-ből (`error` high · `warning` medium · `note` low).
 
   · A `Bukás` cellában a `sonar-gate` szó azt jelenti: a sor egy elemzés
     INDÍTÁSA, a minőségi ítéletet a `sonar-gate.py` adja utána. Ha ennek a
@@ -29,6 +40,13 @@ A szekció várt alakja (a fejléc szövege nem számít, az OSZLOPSORREND igen)
     útvonal) — oda írhat riportot; a `{cycle}` a ciklus (`cycle-NN`), a
     `Sonar mode: central` projekt-kulcsához: `<projekt-kulcs>-{cycle}`.
   · `Sonar mode: none` esetén a `sonar-gate` sor kimarad (és ezt kiírja).
+  · `Sonar mode: local` esetén a `sonar` sor előtt a script megnézi a helyi szervert;
+    ha nem fut, kérdés nélkül elindítja a Sonar-szekció indító parancsával, megvárja
+    az `UP`-ot, és a friss szerveren beállítja a token nélküli hozzáférést (a konténer-
+    futtató hiánya vagy a sikertelen indítás `exit 4`, az okkal).
+  · A PR körében (a `--round-dir` a `pr-validate/` alatt, vagy `--ci`) központi szerver
+    nélkül a `Sonar in CI` mező dönt: `container` → a helyi indítás a futtatón, `none` →
+    a `sonar` sor kimarad; a mező hiánya `exit 2` (emberi döntés, a mező nevével).
   · Üres tábla (vagy egy `—` sor) = a projekt kimondta, hogy nincs ilyen
     ellenőrzése: exit 0.
 
@@ -50,16 +68,75 @@ import subprocess
 import sys
 from pathlib import Path
 
-from lang_keys import sec
+import os
+
+from lang_keys import fld, sec
 from secrets_env import load_secrets
-from sonar_common import cycle_token, read_mode
+from sonar_common import (cycle_token, ensure_local_server, read_ci_mode, read_mode,
+                          read_url_and_key)
 
 SEP_RE = re.compile(r"^\s*\|[\s:|-]+\|\s*$")
 EMPTY = {"", "-", "–", "—", "n/a", "nincs", "none"}
+PHASES = ("implement", "validate")
+SARIF_RE = re.compile(r"sarif:\s*`?([^`≥>]+?)`?\s*(?:≥|>=)\s*([A-Za-z]+)", re.IGNORECASE)
+SEVERITIES = ("info", "low", "medium", "high", "critical")
+
+
+def sarif_rule(failure):
+    """(fájl, küszöb) a `sarif: <fájl> ≥ <súlyosság>` alakból, vagy None."""
+    m = SARIF_RE.search(failure or "")
+    if not m or m.group(2).lower() not in SEVERITIES:
+        return None
+    return m.group(1).strip(), m.group(2).lower()
+
+
+def _severity(result, rules):
+    props = result.get("properties") or {}
+    rule = rules.get(result.get("ruleId"), {})
+    score = props.get("security-severity") or (rule.get("properties") or {}).get("security-severity")
+    try:
+        score = float(score) if score is not None else None
+    except (TypeError, ValueError):
+        score = None
+    if score is not None:
+        return ("critical" if score >= 9 else "high" if score >= 7 else
+                "medium" if score >= 4 else "low" if score > 0 else "info")
+    level = (result.get("level") or (rule.get("defaultConfiguration") or {}).get("level")
+             or "warning").lower()
+    return {"error": "high", "warning": "medium", "note": "low", "none": "info"}.get(level, "medium")
+
+
+def sarif_findings(path):
+    """[(szabály, fájl:sor, súlyosság, üzenet)] egy SARIF-fájlból; None, ha nem olvasható."""
+    try:
+        data = json.loads(Path(path).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    out = []
+    for run in data.get("runs", []) or []:
+        rules = {r.get("id"): r for r in (((run.get("tool") or {}).get("driver") or {})
+                                          .get("rules") or [])}
+        for res in run.get("results", []) or []:
+            loc = ((res.get("locations") or [{}])[0].get("physicalLocation") or {})
+            uri = (loc.get("artifactLocation") or {}).get("uri", "?")
+            line = (loc.get("region") or {}).get("startLine", "?")
+            msg = ((res.get("message") or {}).get("text") or "").strip().splitlines()
+            out.append((res.get("ruleId") or "?", f"{uri}:{line}", _severity(res, rules),
+                        (msg[0] if msg else "")[:120]))
+    return out
+
+
+def row_phases(raw):
+    """A `Fázis` cella → a fázisok listája; None, ha ismeretlen érték van benne."""
+    parts = [p for p in re.split(r"[,;/+ ]+", (raw or "").strip().strip("`*").lower()) if p]
+    if not parts:
+        return None
+    return parts if all(p in PHASES for p in parts) else None
 
 
 def parse_checks(conventions_text):
-    """[{name, command, sonar}] a szekció táblájából, vagy None, ha nincs szekció."""
+    """[{name, command, sonar, failure, phases, legacy}] a szekció táblájából, vagy None,
+    ha nincs szekció. A háromoszlopos (régi) tábla sora `validate`, `legacy=True`."""
     title = sec("cv_static_checks")
     m = re.search(r"^##\s+" + re.escape(title) + r"\s*$", conventions_text,
                   re.MULTILINE | re.IGNORECASE)
@@ -77,17 +154,21 @@ def parse_checks(conventions_text):
             if in_table and line.strip() and not line.strip().startswith("|"):
                 in_table = False
             continue
-        cells = [c.strip() for c in line.strip().strip("|").split("|")]
-        while len(cells) < 3:
+        cells = [c.replace("\\|", "|").strip()
+                 for c in re.split(r"(?<!\\)\|", line.strip().strip("|"))]
+        legacy = len(cells) < 4
+        while len(cells) < 4:
             cells.append("")
-        name, command, failure = cells[0].strip("`* "), cells[1], cells[2]
+        name, command, failure, phase_raw = cells[0].strip("`* "), cells[1], cells[2], cells[3]
         command = command.strip()
         if command.startswith("`") and command.endswith("`"):
             command = command[1:-1].strip()
         if name.lower() in EMPTY or command.lower() in EMPTY:
             continue
-        rows.append({"name": name, "command": command,
-                     "sonar": "sonar-gate" in failure.lower()})
+        rows.append({"name": name, "command": command, "failure": failure,
+                     "sonar": "sonar-gate" in failure.lower(),
+                     "phases": ["validate"] if legacy else row_phases(phase_raw),
+                     "phase_raw": phase_raw, "legacy": legacy})
     return rows
 
 
@@ -116,6 +197,12 @@ def main():
     ap.add_argument("--cycle", default=None,
                     help="a ciklus mappája vagy neve (`{cycle}` helyőrző); alapból a --round-dir-ből")
     ap.add_argument("--timeout", type=int, default=1800, help="ellenőrzésenként, másodpercben")
+    ap.add_argument("--phase", choices=PHASES, default="validate",
+                    help="melyik fázis sorai fussanak (a tábla `Fázis` oszlopa szerint): a `06` a "
+                         "fázis végén `implement`, a validálás `validate` (alap)")
+    ap.add_argument("--ci", action="store_true",
+                    help="a PR körében fut (a `pr-validate/` alatti --round-dir is ezt jelenti): "
+                         "központi Sonar nélkül a `Sonar in CI` mező dönt")
     args = ap.parse_args()
 
     conv = Path(args.conventions)
@@ -135,6 +222,24 @@ def main():
               + ", ".join(placeholders) + " — pótold a valós parancsot, vagy töröld a sort.",
               file=sys.stderr)
         return 2
+    bad_phase = [c["name"] for c in checks if c["phases"] is None]
+    if bad_phase:
+        print("HIBA: ismeretlen vagy üres `Fázis` érték a listában: " + ", ".join(bad_phase)
+              + " — érvényes: `implement`, `validate` (vesszős felsorolásban).", file=sys.stderr)
+        return 2
+    sonar_impl = [c["name"] for c in checks if c["sonar"] and "implement" in c["phases"]]
+    if sonar_impl:
+        print("HIBA: a Sonar-elemzés sora `implement` fázisú: " + ", ".join(sonar_impl)
+              + " — a Sonar csak a validálásban fut (szervert kér, lassú); a `06` végén csak "
+                "gyors, szerver nélküli ellenőrzés futhat. Írd a cellát `validate`-re.",
+              file=sys.stderr)
+        return 2
+    legacy = [c["name"] for c in checks if c["legacy"]]
+    if legacy:
+        print("FIGYELEM: a lista háromoszlopos (régi alak) — minden sora `validate` fázisú. "
+              "A `Fázis` oszloppal (`implement`, `validate`) a gyors ellenőrzések a `06` végén "
+              "is futhatnak.", file=sys.stderr)
+    checks = [c for c in checks if args.phase in c["phases"]]
     if args.only:
         wanted = {o.strip().lower() for o in args.only}
         unknown = wanted - {c["name"].lower() for c in checks}
@@ -144,7 +249,8 @@ def main():
             return 2
         checks = [c for c in checks if c["name"].lower() in wanted]
     if not checks:
-        print(f"· a `## {sec('cv_static_checks')}` lista üres — nincs futtatandó ellenőrzés")
+        print(f"· a `## {sec('cv_static_checks')}` listában nincs `{args.phase}` fázisú "
+              "ellenőrzés — nincs mit futtatni")
         return 0
 
     round_dir = Path(args.round_dir)
@@ -154,6 +260,19 @@ def main():
     if mode_err and any(c["sonar"] for c in checks):
         print("HIBA: " + mode_err, file=sys.stderr)
         return 2
+    in_ci = args.ci or "/pr-validate/" in "/" + round_dir.as_posix() + "/"
+    has_sonar = any(c["sonar"] for c in checks)
+    if has_sonar and in_ci and mode == "local":
+        ci_mode = read_ci_mode(conv)
+        if ci_mode is None:
+            print(f"HIBA: a PR körében központi Sonar nélkül a `{fld('f_sonar_in_ci')}` mező dönt "
+                  "(`container` · `none`), de a `conventions.md` Sonar-szekciójában nincs ilyen "
+                  "mező — a CI nem találgat: emberi döntés kell (a mező pótlása az `00` szerint).",
+                  file=sys.stderr)
+            return 2
+        if ci_mode == "none":
+            mode = "none"
+            print(f"· a PR körében a Sonar kimarad (`{fld('f_sonar_in_ci')}: none`)")
     if mode == "none":
         skipped = [c["name"] for c in checks if c["sonar"]]
         for name in skipped:
@@ -161,11 +280,21 @@ def main():
         checks = [c for c in checks if not c["sonar"]]
         if not checks:
             return 0
+    elif mode == "local" and any(c["sonar"] for c in checks):
+        url, _key = read_url_and_key(conv)
+        ok, msg = ensure_local_server(conv, os.environ.get("SONAR_HOST_URL") or url
+                                      or "http://localhost:9000")
+        if not ok:
+            print(f"HIBA (környezet): {msg}", file=sys.stderr)
+            print("EREDMÉNY: AZ ELEMZÉS NEM INDULT EL — a helyi Sonar szerver nem indítható "
+                  "(környezeti hiba, a hurok nem javítja)")
+            return 4
+        print(f"· {msg}")
     if any("{cycle}" in c["command"] for c in checks) and not cycle:
         print("HIBA: a parancsban `{cycle}` áll, de a ciklus nem állapítható meg — add meg a --cycle kapcsolóval.",
               file=sys.stderr)
         return 2
-    results, failed, not_started = [], [], []
+    results, failed, not_started, failed_items = [], [], [], []
     for c in checks:
         cmd = c["command"].replace("{round}", round_dir.as_posix()).replace("{cycle}", cycle or "{cycle}")
         log = round_dir / f"static-{slug(c['name'])}.log"
@@ -176,6 +305,40 @@ def main():
         except subprocess.TimeoutExpired:
             code, out = 124, f"időtúllépés ({args.timeout} s)"
         log.write_text(out, encoding="utf-8")
+        sarif = sarif_rule(c["failure"])
+        if sarif and not c["sonar"]:
+            sarif_path = Path(sarif[0].replace("{round}", round_dir.as_posix())
+                              .replace("{cycle}", cycle or "{cycle}"))
+            found = sarif_findings(sarif_path)
+            if found is None:
+                verdict = (f"✗ az elemzés nem adott SARIF-ot (`{sarif_path.as_posix()}`, kilépő kód "
+                           f"{code}) — környezeti hiba")
+                not_started.append(c["name"])
+            else:
+                limit = SEVERITIES.index(sarif[1])
+                above = [f for f in found if SEVERITIES.index(f[2]) >= limit]
+                below = [f for f in found if SEVERITIES.index(f[2]) < limit]
+                if above:
+                    verdict = (f"✗ bukott — {len(above)} találat a küszöb (≥ {sarif[1]}) felett, "
+                               f"{len(below)} alatta (csak riport)")
+                    for rule, where, sev, msg in above:
+                        failed_items.append(f"static: {c['name']}: {rule} {where} ({sev})")
+                    failed.append(c["name"])
+                else:
+                    verdict = f"✓ zöld — 0 találat ≥ {sarif[1]} ({len(below)} alatta, csak riport)"
+                results.append({"name": c["name"], "command": cmd, "exit": code,
+                                "analysis": False, "log": log.as_posix(), "verdict": verdict,
+                                "sarif": sarif_path.as_posix(), "threshold": sarif[1],
+                                "findings": [{"rule": r, "where": w, "severity": sv, "message": m}
+                                             for r, w, sv, m in found]})
+                print(f"- {c['name']}: `{cmd}` → {verdict} · napló: {log.as_posix()}")
+                for rule, where, sev, msg in above:
+                    print(f"    ✗ {rule} {where} ({sev}) {msg}")
+                continue
+            results.append({"name": c["name"], "command": cmd, "exit": code, "analysis": False,
+                            "log": log.as_posix(), "verdict": verdict})
+            print(f"- {c['name']}: `{cmd}` → {verdict} · napló: {log.as_posix()}")
+            continue
         if code == 0:
             verdict = "elindult — az ítéletet a sonar-gate.py adja" if c["sonar"] else "✓ zöld"
         elif c["sonar"]:
@@ -190,8 +353,12 @@ def main():
 
     (round_dir / "static-checks.json").write_text(
         json.dumps({"results": results}, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    sarif_names = {r["name"] for r in results if r.get("sarif")}
     for name in failed:
-        print(f"failure-counter --failed-item: \"static: {name}\"")
+        if name not in sarif_names:
+            print(f"failure-counter --failed-item: \"static: {name}\"")
+    for item in failed_items:
+        print(f"failure-counter --failed-item: \"{item}\"")
     if not_started:
         print("EREDMÉNY: AZ ELEMZÉS NEM INDULT EL — " + ", ".join(not_started)
               + " (környezeti hiba, a hurok nem javítja)")

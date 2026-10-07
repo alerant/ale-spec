@@ -86,7 +86,7 @@ A felhasználó **bármelyiket választhatja**. Ág 2-nél kérdezd meg azt is, 
    <!-- INCLUDE:lang/report-bug.md#bug-report-sablon -->
    ```
 
-3. **Commit (csak VCS esetén)** — a hibajegy túlélje a `/clear`-t és a gépváltást:
+3. **Commit (csak VCS esetén)** — a hibajegy túlélje a `/clear`-t és a gépváltást: <!-- INCLUDE:shared/commit-no-ask.md#commit-rule -->
    ```bash
    git add specs/cycle-NN-<cycle-name>/bugfix-XX/
    git commit -m "cycle-NN: report-bug XX"

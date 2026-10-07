@@ -18,15 +18,19 @@ scripts:
   - "scripts/report-gate-check.py — riport-fázis kapu (TR6)"
   - "scripts/secrets-check.py — a záró commit előtt: nincs követett titokfájl a secrets/ alatt"
   - "scripts/cycle-status.py — a generált cycle-status.md (--write) a záró commitban"
+  - "scripts/drift-check.py — a függő drift kapuja és a beépítés ellenőrzése"
+  - "scripts/static-checks.py — a gyors statikus ellenőrzések a fázis végén (--phase implement)"
 shared:
   - "shared/parallel-cycles.md"
   - "shared/reopen-on-input.md"
-  - "shared/validation-failure-input.md"
+  - "shared/drift.md"
   - "shared/subagent-missing.md"
 ---
 # 06 — Implementálás
 <!-- INCLUDE:lang/output-language.md#output-language -->
 <!-- INCLUDE:shared/context-check.md -->
+
+<!-- INCLUDE:shared/drift.md#drift-gate -->
 
 ---
 
@@ -42,10 +46,7 @@ Ez a folyamat **6. fázisa (0–9)**: 0-init · 1-ciklusok · 2-spec · 3-plan �
 
 1. Olvasd be a `tasks.md` státuszát. **Ha a státusz nem `<status:ready_for_implement>`, ne kezdj implementálni.** Jelezd a felhasználónak, hogy a tasks lista még nem zárult le. (Ha a státusz `<status:ready_for_validate>` vagy `<status:done>`, és nyitott bemenet áll, a lenti *Ha a dokumentumod már kész: újranyitás nyitott bemenetnél* szakasz szerint újranyitod.)
 
-2. **Munkafa-ellenőrzés (csak VCS esetén):** futtasd: `git status --short`. Ha van commitálatlan változtatás:
-   - Listázd ki az érintett fájlokat.
-   - Jelezd: <!-- INCLUDE:lang/06-implement.md#commit-javaslat -->
-   - Kérdezd meg: <!-- INCLUDE:lang/06-implement.md#commit-kerdes --> — Ha igen: commitáld a változtatásokat, majd folytasd. Ha nem: folytasd commit nélkül. (No-VCS projektben kimarad.)
+2. **Munkafa-ellenőrzés (csak VCS esetén):** futtasd: `git status --short`. <!-- INCLUDE:shared/commit-no-ask.md#worktree-check --> A forrásfa változása (egy megszakadt task félkész kódja) nem ide tartozik: azt a megszakadás-folytatás szabályai szerint kezeled (az `imp-decision.md` félbehagyott tétele), nem kérdéssel. (No-VCS projektben kimarad.)
 
 3. **🔴 Párhuzamos-ciklus kapu (PW1/PW2 — csak VCS esetén):** a `06` az első fázis, amely a **forrásfát** írja, ezért az implementációs sáv **egyszálú**. A tervezés párhuzamosan mehet több ciklusban (külön worktree), az implementáció nem — a sávot az **aktív** munka foglalja: egy felfüggesztett (`suspended.md`) ciklus nem számít (a pontosított `PW1`). Futtasd:
 
@@ -68,7 +69,15 @@ Ez a folyamat **6. fázisa (0–9)**: 0-init · 1-ciklusok · 2-spec · 3-plan �
 
 <!-- INCLUDE:shared/reopen-on-input.md -->
 
-<!-- INCLUDE:shared/validation-failure-input.md -->
+### Eltérés a tervtől: mechanikus javítás vagy drift
+
+Ha a valóság (jogosultság, elérhetetlen image, klaszter-korlát, a felhasználó döntése) miatt a tervtől el kell térned, nem rögtönzöl, és nem írsz `*-input-from-prev.md`-t — a `06` szándékosan nem kap ilyen fájlt, a tervtől eltérés csatornája a drift:
+
+- **mechanikus eltérés** (a futtatási tábla egy parancs-cellája, egy elírás, egy elavult kereszthivatkozás) → javítsd a `plan.md`/`spec.md` helyén, és utána futtasd: `python3 <platform-scripts-mappa>/contract-guard.py specs/cycle-NN-<cycle-name>`. `VERDICT: CLEAN` → a javítás maradhat, és a következő task-commit viszi; `VERDICT: SUSPECT` → a változás tartalmi: a tartalmi részt állítsd vissza, és drift jön.
+- **tartalmi eltérés** (egy tervezett lépés nem valósítható meg úgy, ahogy áll; egy szükséges elem kimaradt a tervből) → **drift**: a következő szabad sorszámmal megírod a drift-fájlt `<status:drift_pending>` állapotban (`<field:f_drift_created_by>`: `06-implement`), commitolod, és **megállsz** a felhasználó jóváhagyásáig. Jóváhagyás után a beépítést te viszed végig (spec → plan → tasks), és a `tasks.md` `## drift-NN` szekciójának taskjaival folytatod a megvalósítást. A félbehagyott task a megszakadás szabályai szerint folytatódik.
+- **egy későbbi ciklusnak szóló információ** (amit ebben a ciklusban nem oldasz meg, vagy a felhasználó a következő ciklusra halaszt) nem drift: a roadmap célciklusának `### <sec:roadmap_input_from_prev>` alszakaszába fűzöd hozzá, a forrás megnevezésével (ha a célciklus még nincs a roadmapban, a `## <sec:roadmap_input_future>` szakaszba), és a következő task-commit viszi.
+
+<!-- INCLUDE:shared/drift.md#drift-rules -->
 
 ---
 
@@ -80,7 +89,7 @@ Implementáld a `tasks.md` taskjait sorban, egyenként.
 
 **Folytatás megszakított futás után:** az implementáció bármikor félbeszakadhat — akár az első task közepén is, mielőtt bármit pipáltak volna. Mindig ellenőrizd a tényleges kód állapotát, ne csak a jelöléseket.
 
-**Két úton érkezhet vissza ide a validálás:** (a) a 07-validate önjavító hurka a javító ágenseken keresztül (`implement-fixer` / `review-fixer`) — ez a lenti **Fix-mód**, a bukott kör munkalistájából (`test-report/<mappa>/round-NN/validate-task.md`); a `tasks.md`-be ilyenkor nem kerül javítás, mert az a ciklus szerződése. (b) Ha a validálás emberre várt, egy **validálási hibaleírás** (`test-report/*/failed-validation-NN.md`) nevezheti meg a `06`-ot — ez nyitott bemenet: a *Ha a dokumentumod már kész: újranyitás nyitott bemenetnél* szakasz szerint nyitod újra a `tasks.md`-t, és elvégzed a leírás rád eső teendőit (a meglévő taskok mentén; ha a leírás olyan munkát kér, amelyre nincs task, az a `04` dolga). Az alábbi döntési fa ugyanúgy érvényes — a kód tényleges állapotából indulj ki.
+**Két úton érkezhet vissza ide a validálás:** (a) a 07-validate önjavító hurka a javító ágenseken keresztül (`implement-fixer` / `review-fixer`) — ez a lenti **Fix-mód**, a bukott kör munkalistájából (`test-report/<mappa>/round-NN/validate-task.md`); a `tasks.md`-be ilyenkor nem kerül javítás, mert az a ciklus szerződése. (b) Ha a validálás emberre várt, mert a kódot három javítással sem tudta zöldre vinni, vagy a javításhoz döntés kellett, egy **validálási hibaleírás** (`test-report/*/failed-validation-NN.md`) nevezheti meg a `06`-ot — ez nyitott bemenet: a *Ha a dokumentumod már kész: újranyitás nyitott bemenetnél* szakasz szerint nyitod újra a `tasks.md`-t, és elvégzed a leírás rád eső teendőit (a meglévő taskok mentén; ha a leírás olyan munkát kér, amelyre nincs task, az a `04` dolga). Az alábbi döntési fa ugyanúgy érvényes — a kód tényleges állapotából indulj ki.
 
 Döntési fa a folytatáshoz — **ebben a sorrendben**:
 
@@ -154,7 +163,7 @@ Döntési fa a folytatáshoz — **ebben a sorrendben**:
 >
 > **A `pytest.skip` / `it.skip` / `@Disabled` sem zárja le a taskot (SK1).** A feltételes kihagyás (`if os.environ.get("RUN_REMOTE_E2E") != "true": pytest.skip(...)`) ugyanolyan üres váz, mint az `assert True` — csak nehezebb észrevenni, mert a futtató kimenetében `skipped`-ként, nem `failed`-ként jelenik meg. A `07` bizonyíték-joinjában sem számít: a `dod-check.py` a `skipped` esetet **nem** fogadja el `DoD-NN` bizonyítéknak, a `validate-gate-check.py` pedig **bukatja a kört**, ha a plan adatlapja `TC-NN`-ként hivatkozik rá. Ha a teszt csak külön környezetben futtatható, a **feltételt kell teljesíthetővé tenni** (a kapcsoló a plan gépi táblájának parancsában legyen), nem a tesztet némán kihagyni.
 >
-> **🔴 A teszt jelölése nem dekoráció (RL1/RL2).** Ha a plan `TS-NN` blokkja `[remote]`, a tesztnek hordoznia kell a megfelelő jelölést (`@pytest.mark.remote`, Playwright `@remote` tag), és a REST-naplózó fixture **ebből** választ mappát: `<kör-mappa>/<kategória>/rest-logs/<local|remote>/<teszt-név>/`. A teszt-név a teszt-függvény neve, útvonal-biztosra normalizálva (`[^A-Za-z0-9._-]` → `-`, a széleken lévő `-` levágva; `test_foo[dsp01]` → `test_foo-dsp01`). **A besorolás a teszt EGÉSZÉNEK tulajdonsága:** ha a teszt akár egyetlen nem a lokális gépen futó komponenst is hív, az egész teszt `remote` — a fixture ezért a teardownban mozgat, nem kérésenként. **Nem a hívott címből sorolunk be:** egy `oc port-forward` mögötti `127.0.0.1` remote, egy compose service-név pedig local. A `07` kapuja két dolgot néz: a `remote/` mappában tényleg van-e nem-lokális cím (`RL1` — egy üresen maradt vagy csak `127.0.0.1`-et tartalmazó remote mappa **bukás**, hacsak a cím nincs port-forwardként deklarálva a `Környezetek és végpontok` táblában), és hogy minden `[remote]` forgatókönyv tesztje termelt-e egyáltalán naplót (`RL2`).
+> **🔴 A teszt jelölése nem dekoráció (RL1/RL2).** Ha a plan `TS-NN` blokkja `[remote]`, a tesztnek hordoznia kell a megfelelő jelölést (`@pytest.mark.remote`, Playwright `@remote` tag), és a REST-naplózó fixture **ebből** választ mappát: `<kör-mappa>/<kategória>/rest-logs/<local|remote>/<teszt-név>/`. A teszt-név a teszt-függvény neve, útvonal-biztosra normalizálva (`[^A-Za-z0-9._-]` → `-`, a széleken lévő `-` levágva; `test_foo[dsp01]` → `test_foo-dsp01`). **A besorolás a teszt EGÉSZÉNEK tulajdonsága:** ha a teszt akár egyetlen nem a lokális gépen futó komponenst is hív, az egész teszt `remote` — a fixture ezért a teardownban mozgat, nem kérésenként. **Nem a hívott címből sorolunk be:** egy `oc port-forward` mögötti `127.0.0.1` remote, egy compose service-név pedig local. A `07` kapuja két dolgot néz: a `remote/` mappában tényleg van-e nem-lokális cím (`RL1` — egy üresen maradt vagy csak `127.0.0.1`-et tartalmazó remote mappa **bukás**, hacsak a cím nincs port-forwardként deklarálva a `Környezetek és végpontok` táblában), és hogy minden `[remote]` forgatókönyv tesztje termelt-e egyáltalán naplót (`RL2`). **A jelölés előtt nézd meg, hogy a közös infrastruktúra létezik** (a markert regisztráló fájl és a közös REST-naplózó fixture — a terv teszt-artefaktum szekciója szerint). Ha nincs, és a terv sem írja elő, az a terv hiánya: **drift** (`<status:drift_reason_missed>`) — nem modul-lokális másolat, és nem csendes létrehozás terv nélkül.
 >
 > Ez **nem** jótanács, hanem a fázis két kapujának előfeltétele: a `[RED]` taskhoz bukás-bizonyíték kell (8/b pont, `RED1`), a fázis lezárása előtt pedig a teszt-tartalom kapu (`TB1`) végigolvassa a plan `TA1` adatlapjaiban felsorolt tesztfájlokat. Az üres váz nem „majd javítjuk" — **most** akadály.
 
@@ -202,7 +211,7 @@ Döntési fa a folytatáshoz — **ebben a sorrendben**:
 
 11. **Jelöld késznek a `tasks.md`-ben:** állítsd a task checkboxát `- [x]`-re. **Ez a `tasks.md` módosítás is a commit része** — a kód és a workflow-állapot nem csúszhat szét.
 
-12. **Git commit:** A task sikeres befejezése és a csoportzáró `[CHECK]` (vagy a task saját ellenőrzése, ha nincs csoport) zöldre futása után commitáld a változtatást **az érintett forrásfájlokkal, a `tasks.md`-vel ÉS a `check-log.md`-vel együtt**:
+12. **Git commit:** A task sikeres befejezése és a csoportzáró `[CHECK]` (vagy a task saját ellenőrzése, ha nincs csoport) zöldre futása után commitáld a változtatást **az érintett forrásfájlokkal, a `tasks.md`-vel ÉS a `check-log.md`-vel együtt**: <!-- INCLUDE:shared/commit-no-ask.md#commit-rule -->
     ```bash
     git add <érintett fájlok> \
             specs/cycle-NN-<cycle-name>/tasks.md \
@@ -305,7 +314,16 @@ A README.md az implementáció része — nem utólagos dokumentáció. Akkor ke
 
 ## Implement-fázisú tesztek (PH1) — a fázis végén, egyszer
 
-A `plan.md` gépi futtatási táblájának `<field:f_phase>` oszlopa megmondja, mely kategóriákat kell **ebben** a fázisban futtatni (a `<field:f_phase>` felsorolásában szerepel az `<status:phase_implement>`; **a cella kötelezően kitöltött** — az üres cella hiba, nem alapértelmezés). Ez nem a taskonkénti `[CHECK]` helyett van: a `[CHECK]` a csoport zöldjét igazolja, ez pedig a **fázis záró állapotát**, gépi darabszámokkal és bizonyítékkal. Miután minden task `[x]`, de a státuszváltás ELŐTT, **egyszer**:
+A `plan.md` gépi futtatási táblájának `<field:f_phase>` oszlopa megmondja, mely kategóriákat kell **ebben** a fázisban futtatni (a `<field:f_phase>` felsorolásában szerepel az `<status:phase_implement>`; **a cella kötelezően kitöltött** — az üres cella hiba, nem alapértelmezés). Ez nem a taskonkénti `[CHECK]` helyett van: a `[CHECK]` a csoport zöldjét igazolja, ez pedig a **fázis záró állapotát**, gépi darabszámokkal és bizonyítékkal. Miután minden task `[x]`, de a státuszváltás ELŐTT, **egyszer** — előbb a tábla **minden** sorának cella-ellenőrzése (PH2), a `<field:f_phase>` szűrése nélkül:
+
+```bash
+python3 <platform-scripts-mappa>/run-tests.py \
+  specs/cycle-NN-<cycle-name>/plan.md --lint
+```
+
+- **`exit 1`** → egy cellában nem parancs áll (magyarázat, zárójeles megjegyzés, árva backtick): ez **mechanikus** hiba — javítsd a cellát a táblában (csak a parancs marad, a magyarázat a táblán kívülre), a sor többi oszlopához nem nyúlsz; utána futtasd újra. Egy most nem futó (`<status:phase_validate>`-only) sor hibáját is most javítod: a validálás különben ezen állna meg.
+
+Utána a futtatás:
 
 ```bash
 python3 <platform-scripts-mappa>/run-tests.py \
@@ -322,6 +340,20 @@ python3 <platform-scripts-mappa>/run-tests.py \
 > **Ez nem új megállási pont (IM1).** A futtatás a fázis lezárásának része, ugyanabban a körben — a `[CHECK]`-ekkel ellentétben taskonként **nem** fut.
 
 > 🔴 **A `--round-dir` SOHA nem mutathat a `test-runs/` fa alá.** Az a `/as-run-tests` cikluson kívüli, kényelmi futtatásának helye, és az ott keletkező eredmény **nem ciklus-bizonyíték**: a `dod-check.py` és a `report-gate-check.py` a `test-runs/` alatti útvonalat `exit 2`-vel visszautasítja. A fázis bizonyítéka a ciklus `test-report/<fázis>/` mappájába megy — oda, ahol a `07` keresi.
+
+## Gyors statikus ellenőrzések — a fázis végén, a PH1 tesztek után
+
+A `conventions.md` `## <sec:cv_static_checks>` táblájának `implement` fázisú sorai (gyors, szerver nélküli ellenőrzések: lint, típus-ellenőrzés, gyors titok-szkenner) **egyszer**, a PH1 tesztek után futnak — a Sonar és a nehéz szkennerek nem (azok a validálásé):
+
+```bash
+python3 <platform-scripts-mappa>/static-checks.py --phase implement \
+  --round-dir specs/cycle-NN-<cycle-name>/test-report/implement
+```
+
+- **`exit 0`** → zöld (vagy a táblában nincs `implement` fázisú sor) — tovább;
+- **`exit 1`** → a kiírt `static: <név>` tétel a **saját kódod** hibája: javítsd, ugyanúgy, mint egy PH1 tesztbukást (3-próba szabály, a napló a `test-report/implement/` mappába kerül), és futtasd újra;
+- **`exit 2`** → a tábla hibás (ismeretlen `Fázis` érték, `implement` fázisú `sonar` sor) — ez a projekt-konfiguráció hiánya: jelezd egy sorban a fázis záró üzenetében, a `conventions.md`-hez nem nyúlsz;
+- **`exit 4`** → egy ellenőrzés el sem indult (környezeti hiba): jelezd, és a fázis lezárható — a validálás újra futtatja.
 
 ## Teszt-tartalom kapu (TB1) — a fázis lezárása előtt
 

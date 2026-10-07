@@ -34,6 +34,7 @@ scripts:
   - "scripts/failure-counter.py — the run log and the stop: at most three fix attempts (VD4)"
   - "scripts/write-scope-check.py — the write scope of the fix (validation mode: a snapshot + a comparison)"
   - "scripts/failed-validation.py — the number and the closing of the failure description"
+  - "scripts/drift-check.py — the gate of a pending drift and the check of the incorporation"
 shared:
   - "shared/review-checklist.md"
   - "shared/input-from-prev.md"
@@ -42,10 +43,13 @@ shared:
   - "shared/validate-steps.md"
   - "shared/validate-loop.md"
   - "shared/subagent-missing.md"
+  - "shared/drift.md"
 ---
 # 07 — Validation and code review
 <!-- INCLUDE:lang/output-language.md#output-language -->
 <!-- INCLUDE:shared/context-check.md -->
+
+<!-- INCLUDE:shared/drift.md#drift-gate -->
 
 ---
 
@@ -69,7 +73,7 @@ The caller may give two parameters in the input (see "The parameters of the call
 
 2. **Working-tree check (only with VCS):** run `git status --short`. (In a No-VCS project it is skipped.)
    - **First look at the status of `tasks.md`.** If it bears a `[validate-loop]` marker, an earlier loop was interrupted: the uncommitted changes in the folder of the cycle (the DoD ticks of `spec.md`, the marker of `tasks.md`, `test-report/` with the worklists of the rounds) are the **own, not yet committed state of the loop** (VD8 — there is no intermediate commit during the loop). In that case **do not offer them for a commit** and do not ask — say in one line that you are continuing an interrupted loop, and go to point 4 of "Handling an interrupted run".
-   - Otherwise, if there are uncommitted changes, list them, and ask in one round whether I should commit now or continue — wait for the answer. **In the PR round (`round-folder: pr-validate`) the version bump of the merge branch is expected to be uncommitted** (`VERSION`, the files of the project's sync command, `version-bump.json`): do not list it and do not ask — continue; and in a non-interactive run (the CI) you never ask here: any other uncommitted change is recorded in the report and the run continues.
+   - Otherwise: <!-- INCLUDE:shared/commit-no-ask.md#worktree-check --> **In the PR round (`round-folder: pr-validate`) the version bump of the merge branch is expected to be uncommitted** (`VERSION`, the files of the project's sync command, `version-bump.json`): do not list it and do not ask — continue; and in a non-interactive run (the CI) you never ask here: any other uncommitted change is recorded in the report and the run continues.
 
 3. **The prerequisite gate — with a script, not by reading files.** The three statuses, the `[validate-loop]` marker and the open `validate-input-from-prev.md` items all come out of a single call:
 
@@ -82,6 +86,7 @@ The caller may give two parameters in the input (see "The parameters of the call
    - **`exit 1`** → according to the ✗ points printed:
      - **the status of `tasks.md` is not `<status:ready_for_validate>`** (in the PR round, with `round-folder: pr-validate`, `<status:done>` without a `[validate-loop]` marker is **also acceptable**: the local validation has already passed, and the PR round re-validates the merged code) → the implementation is not closed yet: report it, and return to phase `06`;
      - **the status of `plan.md` / `spec.md` is not acceptable** (acceptable: `plan.md` → `<status:ready_for_tasks>` or `<status:done>`; `spec.md` → `<status:ready_for_plan>` or `<status:done>`) → if either is reset to `<status:draft>`, tell the user: a decision was made in an earlier phase that requires a sync.
+     - **a `${…}` variable is set nowhere** (a validation row of the machine-readable table references it, but it is neither in the environment nor in the `secrets/` folder) → **stop before the round**, and name the variable to the user: it has to be set in `secrets/<file>` (`NAME=value`) or as an env var. This is a missing piece of the environment, not the failure of the category — you open no round and start no fixer.
    - `<status:done>` is **normal** for both of them if we came back here after `08-doc-sync` (or the doc-sync re-run before the cycle-closing merge branch).
    - The `·` lines of the script are INFO (the marker of an interrupted loop, open `input-from-prev` items) — process these, but they do not stop you.
 
@@ -96,6 +101,16 @@ The caller may give two parameters in the input (see "The parameters of the call
    - **`exit 1`** → `tasks.md` and the code have **drifted apart**: the `[CHECK]` commands listed would fail on execution, with no judgment involved. Fix the `tasks.md` command to the actual test name (this is not a substantive change, it does not violate `VD3`), **or** — if the test was never written at all — back to `06`: the `[RED]`/`[GREEN]` task is not done.
 
    `--selectors-only` deliberately runs **only** `TB2`: the `TB1` vacuous check makes sense at closing time (the A/2 + B block), when the tests are already written.
+
+5. **Runnability gate (PH2) — every row of the machine-readable table, BEFORE the round.** The runner issues a cell as a shell command; a cell extended with an explanation would fail the category even though the test would be green:
+
+   ```bash
+   python3 <platform-scripts-mappa>/run-tests.py \
+     specs/cycle-NN-<cycle-name>/plan.md --lint
+   ```
+
+   - **`exit 0`** → you can go on;
+   - **`exit 1`** → the cell in the printed row and column holds something other than a command: this is a **mechanical** error — fix the cell (only the command stays; the explanation goes outside the table), leave the other columns of the row alone, and run it again. The `G3`–`G5` lines (`·`) are suggestions, they do not stop you.
 
 ---
 
@@ -144,7 +159,8 @@ Part of the sections below (the round handling, the validation steps, the self-h
 | may it fix — from the caller | yes (the default); with `may-fix: no` the round runs up to the diagnosis, and at a failure it stops with a failure description, without a fix |
 | the plan file (`<plan-file>`) | `plan.md` |
 | the source of the tests | the machine-readable run table of `plan.md` (`run-tests.py`) |
-| the receiving phases of the failure description | `06` (code) · `04` (task) · `03b` (test plan) · `03a` (code plan) · `02` (spec, DoD) · `08` (generated documentation) — the validation itself does not set a status |
+| the receiving phases of the failure description | `06` (code: the fix did not converge, or a decision is needed) · `08` (generated documentation) — an error of the plan and the spec does not belong here (VD3b); the validation itself does not set a status |
+| the route of a content change (`drift`) | a drift, according to the drift rules — see "Drift in the validation" |
 | the status write of the PASS | `spec.md` / `plan.md` / `tasks.md` → `<status:done>` (see "Status handling → PASS") |
 | the DoD gate (`dod-check.py`) and `test-reviewer` | yes |
 
@@ -174,7 +190,7 @@ Part of the sections below (the round handling, the validation steps, the self-h
 
 **What you READ:** if `specs/cycle-NN-<cycle-name>/validate-input-from-prev.md` exists, read it **before starting** the validation. It contains the runtime prerequisites and operational notes that came to light in phase 03/04 (e.g. "a VPN is needed before starting the stack", "this test can only be run after the seed step", "the port conflicts with the developer stack"). These typically **prevent** a test failure if you take them into account — therefore process them **before** starting the `test-runner`, and **hand the relevant items over in the input of the subagent**.
 
-Close every `[ ]` item: either you took it into account during the validation (`→ taken into account: <how>`), or it is explicitly dropped with a justification (`→ dropped: <why>`). **Guard:** if the file does not exist, that is not an error — continue.
+Close every `[ ]` item: either you took it into account during the validation (`→ taken into account: <how>`), or it is explicitly dropped with a justification (`→ rejected: <why>`). **Guard:** if the file does not exist, that is not an error — continue.
 
 **What you MAY WRITE INTO:** nothing — 07 is the **end** of the chain. If a lasting piece of knowledge comes to light during the validation that will be needed in the **following cycles** as well, it does not belong here: it belongs into `specs/test-conventions.md`, owned by `08-doc-sync` (TC3 — suggest the promotion there, do not write it yourself).
 
@@ -310,6 +326,21 @@ In the stopping messages towards the user (the stop — VD5 —, and the configu
 ```
 
 At the end of your answer you must place a direct, clickable link to `validation-report.md`.
+
+## Drift in the validation
+
+The validation carries a **content** error of the plan and the spec through as a drift (point VD3b of the self-healing loop) — you fix a mechanical error without asking. The course of a drift in the validation:
+
+1. **The limit:** `python3 <platform-scripts-mappa>/failure-counter.py specs/cycle-NN-<cycle-name> --folder <val-folder> --can-open-drift` — `exit 3` → a fourth drift would be needed, the cycle does not converge: the stop (VD5), with the reason in the failure description.
+2. **Writing the drift:** with the next free number (`drift-check.py … --next`) the file opening the chain, `<field:f_drift_created_by>`: `07-validate` (in the PR round `pr-validate`), with the evidence of the round in the justification; one line into the "<sec:round_fix>" subsection of the round. **In the PR round it ends here:** the stop branch comes (VD5), for a human decision.
+3. **Stopping until the approval:** you put the drift before the user (what changes, why, is there a `DoD` weakening), and wait for the decision. The `[validate-loop]` marker stays. On a rejection the drift becomes `<status:drift_rejected>`, and the loop goes on with the remaining items, or — if the error can only be solved with the drift — it stops (VD5).
+4. **The incorporation in order:** spec → plan → tasks; every part after the user's approval, and after every incorporation `drift-check.py specs/cycle-NN-<cycle-name> --stage after-apply`.
+5. **The tasks of the drift:** the `## drift-NN` section of `tasks.md` is done by `implement-fixer` — its input is the tasks of the drift section (see the Fix mode of 06); you do not go back to `06`.
+6. **The counter restarts:** `failure-counter.py specs/cycle-NN-<cycle-name> --folder <val-folder> --result DRIFT --drift drift-NN --timestamp "<YYYY-MM-DD HH:MM>"`, and a **full round** comes, until the validation succeeds.
+
+After an interruption the start drift gate lists your drift (`exit 1`): this is not a stop — in the `<status:drift_pending>` state you ask for the approval, in the `<status:drift_approved>` state you finish the incorporation without asking.
+
+<!-- INCLUDE:shared/drift.md#drift-rules -->
 
 ---
 

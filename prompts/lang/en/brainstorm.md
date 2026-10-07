@@ -32,8 +32,8 @@ document the file name. Prefix an uncertain statement with "(uncertain)".>
 ## 3. Alternatives and trade-offs
 
 <Per option: what it is briefly · what it gives · what we give up for it · what it
-touches in the system. If an option was dropped, do not delete it: mark it
-"(dropped: <why>)".>
+touches in the system. If an option was rejected, do not delete it: mark it
+"(rejected: <why>)".>
 
 ### A) ...
 

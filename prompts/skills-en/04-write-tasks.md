@@ -20,7 +20,6 @@ shared:
   - "shared/phase-commit.md"
   - "shared/write-boundary.md"
   - "shared/reopen-on-input.md"
-  - "shared/validation-failure-input.md"
   - "shared/quality-check-tasks.md"
   - "shared/questions-tasks.md"
   - "shared/fix-mode-tasks.md"
@@ -60,8 +59,6 @@ This is **phase 4 (0–9)** of the process: 0-init · 1-cycles · 2-spec · 3-pl
 3. **The open questions are closed:** the `<status:ready_for_tasks>` status implies it, but check it explicitly — there is no open `[ ]` question in either `spec-questions.md` or `plan-questions.md`. If there is, the plan is not really closed: report it, and they should return to phase `03` (or `02`).
 
 <!-- INCLUDE:shared/reopen-on-input.md -->
-
-<!-- INCLUDE:shared/validation-failure-input.md -->
 
 ---
 

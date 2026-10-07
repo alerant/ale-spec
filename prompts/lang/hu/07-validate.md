@@ -114,13 +114,13 @@ _(megerősítő kör: minden lépés lefutott)_
 
 <!-- ANCHOR:megallas-folytatas-uzenet -->
 > **[VALIDATE · <a megállás oka> · javítási kísérlet N/3]**
-> *"A validálás megállt, emberi döntés kell: <a megállás oka egy mondatban — elfogyott a három javítási kísérlet / melyik nem javítható eset / a hívó nem engedett javítást>. Amit a hurok próbált: <egy mondat>. A teendőt egy hibaleírás rögzíti: `test-report/<mappa>/failed-validation-NN.md` — a hiba valószínűleg a(z) <javasolt fázis> fázisban van, mert <indok>. A tervezési dokumentumok státuszához nem nyúltam: a fogadó fázis a leírással újra lefutva maga nyitja újra a saját dokumentumát. Futtass egy `/clear` parancsot, majd folytasd így:*
+> *"A validálás megállt, emberi döntés kell: <a megállás oka egy mondatban — elfogyott a három javítási kísérlet / melyik nem javítható eset / a drift-korlát / a PR körében egy drift-javaslat vár döntésre / a hívó nem engedett javítást>. Amit a hurok próbált: <egy mondat>. A teendőt egy hibaleírás rögzíti: `test-report/<mappa>/failed-validation-NN.md` — a hiba valószínűleg a(z) <javasolt fázis> fázisban van, mert <indok>. A tervezési dokumentumok státuszához nem nyúltam, és tervezési fázisba nem küldelek vissza: a terv és a spec hibája mechanikus javítás vagy drift. Futtass egy `/clear` parancsot, majd folytasd így:*
 > ```
-> /as-write-test-plan input: @specs/cycle-NN-<cycle-name>/test-report/validate/failed-validation-NN.md
+> /as-implement input: @specs/cycle-NN-<cycle-name>/test-report/validate/failed-validation-NN.md
 > ```
-> *<egy-két mondat arról, mit kell a fogadó fázisban figyelembe venni>. A folyamat onnan a szokásos úton tér vissza ide (teljes flow: … → 05 → 06 → 07; quick-flow ciklusban: a quick-flow 3. fázisa → `/as-validate-quick-flow`)."*
+> *<egy-két mondat arról, mit kell figyelembe venni>. A folyamat onnan a szokásos úton tér vissza ide (teljes flow: 06 → 07; quick-flow ciklusban: a quick-flow 3. fázisa → `/as-validate-quick-flow`)."*
 >
-> _A parancs a javasolt fázisé: kód → `/as-implement` · task → `/as-write-tasks` · teszt-terv → `/as-write-test-plan` · kód-terv → `/as-write-code-plan` · spec, Definition of done → `/as-write-spec` · generált dokumentáció → `/as-doc-sync` · quick-flow ciklusban (`spec-plan.md`, `tasks.md` vagy a kód) → `/as-quick-flow` · környezeti hiba → nincs fázis: a hiba elhárítása után `/as-validate input: @specs/cycle-NN-<cycle-name>` (quick-flow ciklusban `/as-validate-quick-flow`)._
+> _A parancs a javasolt fázisé: kód → `/as-implement` · generált dokumentáció → `/as-doc-sync` · quick-flow ciklusban (`tasks.md` vagy a kód) → `/as-quick-flow` · a PR körének drift-javaslata → a felhasználó dönt a `drift-NN`-ről; jóváhagyás után helyben `/as-validate input: @specs/cycle-NN-<cycle-name>` viszi végig · a drift-korlát → a felhasználó dönt (a ciklus nem konvergál) · környezeti hiba → nincs fázis: a hiba elhárítása után `/as-validate input: @specs/cycle-NN-<cycle-name>` (quick-flow ciklusban `/as-validate-quick-flow`)._
 > **A válasz végén: kattintható link a hibaleírásra és a `validation-report.md`-re.**
 
 <!-- ANCHOR:validate-task-sablon -->
@@ -149,7 +149,7 @@ _A kör bukott tételei, amelyeket ez a javítás javít: minden `Must fix`, és
 **Státusz:** Nyitott
 **Ellenőrzés:** <a validálás a fejlesztő gépén (`test-report/validate/`) | a PR köre (`test-report/pr-validate/`) | a dev-teszt (`test-report/dev-test/`) | a generált dokumentáció kapuja a PR körében>
 **Bizonyíték:** <a kör mappája, pl. `test-report/validate/round-03/`>
-**Javasolt fázis:** <`02` | `03a` | `03b` | `04` | `06` | `08` | quick-flow: `spec-plan.md` / `tasks.md` | nincs — környezeti hiba, ember dönt>
+**Javasolt fázis:** <`06` | `08` | `drift-NN` — a PR körének drift-javaslata | quick-flow: `tasks.md` | nincs — környezeti hiba vagy a drift-korlát, ember dönt>
 **Előzmény:** <`failed-validation-MM.md` — ha ez egy korábbi leírás bedolgozása utáni újabb bukás; egyébként `—`>
 **Készült:** <ÉÉÉÉ-HH-NN ÓÓ:PP>
 
@@ -159,7 +159,7 @@ _A kör bukott tételei, amelyeket ez a javítás javít: minden `Must fix`, és
 
 ## Miért állt meg a javító hurok
 
-<a megállás oka egy-két mondatban: elfogyott a három javítási kísérlet; a javítás csak a teszt vagy az elfogadási feltétel megváltoztatásával sikerülne; a hiba a terv vagy a spec szintjén van; környezeti hiba; emberi döntés kell>
+<a megállás oka egy-két mondatban: elfogyott a három javítási kísérlet; a PR körében tartalmi változás kellene (drift-javaslat, emberi döntésre); a drift-korlát (egy negyedik drift kellene); környezeti hiba; emberi döntés kell>
 
 ## Mit próbált a hurok, és miért nem sikerült
 
@@ -167,16 +167,16 @@ _A kör bukott tételei, amelyeket ez a javítás javít: minden `Must fix`, és
 
 ## Melyik fázisban lehet a hiba, és miért
 
-<a javasolt fázis indoklása: kód → `06` · task → `04` · teszt-terv → `03b` · kód-terv → `03a` · spec vagy elfogadási feltétel → `02` · generált dokumentáció → `08` · quick-flow ciklusban a `spec-plan.md` vagy a `tasks.md` · környezet → nincs fázis. Ez javaslat: a döntés a fogadó fázisé>
+<a javasolt fázis indoklása: kód → `06` · generált dokumentáció → `08` · tartalmi változás a PR körében → a drift-javaslat · quick-flow ciklusban a `tasks.md` · környezet vagy a drift-korlát → nincs fázis. A terv és a spec hibája nem ide tartozik: az mechanikus javítás vagy drift>
 
 ## Hogyan folytasd
 
 <a pontos belépő parancs, például:>
 ```
-/as-write-spec input: @specs/cycle-NN-<cycle-name>/test-report/validate/failed-validation-NN.md
+/as-implement input: @specs/cycle-NN-<cycle-name>/test-report/validate/failed-validation-NN.md
 ```
-<egy-két mondat arról, mit kell a fogadó fázisban figyelembe venni>
+<egy-két mondat arról, mit kell figyelembe venni>
 
 ## Bedolgozás és lezárás
 
-<A leírást az a fázis dolgozza be, amelyiket a fenti paranccsal futtatod: újranyitja a saját dokumentumát, és a lezárásakor a státuszt `Bedolgozva (<fázis>)`-ra írja. A leírást annak az ellenőrzésnek a következő zöld futása zárja le (`Lezárva`), amelyik létrehozta. Ha helyette újra bukás jön, ez a leírás `Bedolgozva` marad, és új sorszámú leírás készül, amely erre hivatkozik. A sorszám a mappán belül folyamatos, és nem hasznosul újra.>
+<A kódhibát (`06`) és a generált dokumentáció eltérését (`08`) az a fázis dolgozza be, amelyiket a fenti paranccsal futtatod, és a lezárásakor a státuszt `Bedolgozva (<fázis>)`-ra írja; a drift-javaslatról a felhasználó dönt. A leírást annak az ellenőrzésnek a következő zöld futása zárja le (`Lezárva`), amelyik létrehozta. Ha helyette újra bukás jön, ez a leírás `Bedolgozva` marad, és új sorszámú leírás készül, amely erre hivatkozik. A sorszám a mappán belül folyamatos, és nem hasznosul újra.>

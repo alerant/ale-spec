@@ -119,11 +119,12 @@ def counter(cycle, folder):
 
 
 def current_window(runs):
-    """Az utolsó futás validálása: az előző zöld teljes kör / megállás utáni futások."""
+    """Az utolsó futás validálása: az előző zöld teljes kör / megállás / beépített drift
+    utáni futások (a drift után a javítási kísérletek számlálója újraindul)."""
     start = 0
     for idx, run in enumerate(runs[:-1]):
         res = str(run.get("result", "")).upper()
-        if res == "STOP" or (res == "PASS" and run.get("round_type") != "quick"):
+        if res in ("STOP", "DRIFT") or (res == "PASS" and run.get("round_type") != "quick"):
             start = idx + 1
     return runs[start:]
 
