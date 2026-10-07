@@ -222,6 +222,7 @@ python3 <platform-scripts-mappa>/validate-gate-check.py \
 3. **Stage + commit** on the folder of the cycle — the message per the format of the git section of `conventions.md` (as at the phase closings of the quick-flow), not `cycle-NN: <phase-tag>`:
    ```bash
    python3 <platform-scripts-mappa>/secrets-check.py   # exit 1 → do not commit: git rm --cached the listed file
+   python3 <platform-scripts-mappa>/alespec-version.py --stamp specs/cycle-NN_quick-flow_<cycle-name> --phase validate-quick-flow
    git add specs/cycle-NN_quick-flow_<cycle-name>/
    git add -u            # the code and test files the fixes of the loop changed (the phase started from a committed tree)
    git commit -m "<the message per conventions.md — the validation of the quick-flow>"

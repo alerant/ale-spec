@@ -184,6 +184,7 @@ SUPPORTED_SDD_MODES = ("isolated", "centralized")
 # nélkül is), de a CI-belépőkben nincs ága, és a hitelesítése CI-futtatón nem
 # mért. Kipróbálatlan ágenst csendben felajánlani nem szabad, de elhallgatni
 # sem: a telepítő BESZÉDES hibával utasítja vissza, nem néma átlépéssel.
+DOCS_BASE_URL = os.environ.get("ALESPEC_DOCS_BASE_URL") or "https://github.com/berkiadamalerant"
 SUPPORTED_CI_AGENTS = ("claude-code", "cursor", "copilot", "command")
 
 # A `hu` a fordítás kanonikus forrás-fája, a mappanevekben viszont TELJES A
@@ -1406,6 +1407,72 @@ def process_cursor(src_dir, dest_path, models):
     scripts_dest = dest_path / ".cursor/scripts"
     copy_helper_scripts(src_dir, scripts_dest)
 
+# ── a telepítés adatfájlja: `<platform-mappa>/alespec-install.json` ──────────────
+# Melyik ale-spec állapot van telepítve: a forrás-repó ága, commitja, `dirty`-je, és a
+# release-címke, ha a fő ágról (`main` / `master`) egy címkézett commitról telepítettünk.
+# Platformonként külön fájl, minden telepítéskor felülírva: ugyanabban a projektben a
+# különböző ágensek más-más verzióból lehetnek telepítve. A forrás helyi útvonala nem
+# kerül bele. Az `alespec-version.py` (az `as-version` skill) ebből olvas.
+
+
+def _git_out(src_dir, *args):
+    import subprocess
+    try:
+        r = subprocess.run(["git", "-C", str(src_dir), *args], capture_output=True, text=True, timeout=30)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    return r.stdout.strip() if r.returncode == 0 else None
+
+
+def source_version(src_dir):
+    """A forrás-repó állapota: {source, branch, commit, dirty, version, docs_ref}."""
+    if _git_out(src_dir, "rev-parse", "--is-inside-work-tree") != "true":
+        return {"source": "no-git", "branch": None, "commit": None, "dirty": None,
+                "version": None, "docs_ref": "main"}
+    commit = _git_out(src_dir, "rev-parse", "HEAD")
+    branch = _git_out(src_dir, "rev-parse", "--abbrev-ref", "HEAD")
+    branch = None if branch in (None, "HEAD") else branch
+    dirty = bool(_git_out(src_dir, "status", "--porcelain", "--untracked-files=no"))
+    tag = _git_out(src_dir, "describe", "--tags", "--exact-match", "HEAD")
+    version = tag if tag and branch in ("main", "master") else None
+    return {"source": "git", "branch": branch, "commit": commit, "dirty": dirty,
+            "version": version, "docs_ref": tag or commit or "main"}
+
+
+def write_install_info(src_dir, dest_path, platform):
+    """Az `alespec-install.json` megírása a platform mappájába; visszaadja az adatot."""
+    from datetime import datetime, timezone
+    info = source_version(src_dir)
+    info.update({
+        "installed_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "platform": platform,
+        "prompt_lang": PROMPT_LANG,
+        "project_lang": PROJECT_LANG,
+        "docs_base_url": DOCS_BASE_URL,
+    })
+    ordered = {k: info[k] for k in ("branch", "commit", "dirty", "version", "source", "installed_at",
+                                    "platform", "prompt_lang", "project_lang", "docs_base_url",
+                                    "docs_ref")}
+    platform_dir = Path(dest_path) / Path(SCRIPTS_DIR_BY_PLATFORM[platform]).parent
+    platform_dir.mkdir(parents=True, exist_ok=True)
+    with open(platform_dir / "alespec-install.json", "w", encoding="utf-8") as f:
+        json.dump(ordered, f, ensure_ascii=False, indent=2)
+        f.write("\n")
+    return ordered
+
+
+def print_install_version(src_dir, info):
+    """A telepítő összefoglalójának verzió-sora — ugyanaz, amit az `as-version` kiír."""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location(
+        "alespec_version", Path(src_dir) / "prompts/scripts/alespec-version.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    print(f"  ale-spec verzió: {mod.format_line(info)}")
+    if info.get("source") == "no-git":
+        print("  (a forrás nem git-repó — a verzió nem rögzíthető; a `version` mező `null`)")
+
+
 # ── a `secrets/` mappa a célprojektben ─────────────────────
 _SECRETS_GITIGNORE = ("secrets/*", "!secrets/README.md")
 _SECRETS_DENY = ("Read(./secrets/**)", "Edit(./secrets/**)")
@@ -1590,6 +1657,7 @@ def main():
     # a platform-ág UTÁN, egyszer, platformfüggetlenül.
     copy_ci_scripts(src_dir, dest_path)
     setup_secrets(src_dir, dest_path, platform)
+    print_install_version(src_dir, write_install_info(src_dir, dest_path, platform))
 
     print("Success")
 

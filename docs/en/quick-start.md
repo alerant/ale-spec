@@ -31,6 +31,7 @@ After installation you can reach the skills in the platform's chat interface by 
 * **`/as-create-pr` → `/as-merge`**: the PR branch **in two steps** when there is a PR submission (`PR submission: yes`) — opening the PR, then the merge: `/as-merge` brings in the main branch, **runs the validation** into the `test-report/pr-validate/` folder (in centralized SDD in the CI, with the fix loop), and merges only after a green result.
 * **After the merge on the PR route — outside the framework:** the dev deploy and the **real e2e tests** in an integrated environment are run by the **project's CI/CD**; the cycle is already closed by the merge on the PR route (without a PR the dev test is part of the framework) ([The Ale-spec SDLC](alespec-sdlc.md)).
 * **`/as-cycle-status`**: checking the status of the cycles (interactive TUI or command-line status).
+* **`/as-version`**: the installed ale-spec version (branch, commit, release tag) — one line.
 * **`/as-brainstorm`**: exploratory ideation and joint design **before the spec** — with a persistent working file (`.as-brainstorm/`) and cheap `researcher` exploration; at the end it hands over to `/as-add-cycles` or `/as-quick-flow`.
 * **`/as-quick-flow`**: starting the simplified (lightweight) flow for small tasks (spec → task → implementation).
 * **`/as-export-doc`**: versioned PDF export from the markdown docs (together with the mermaid diagrams) into the `export/` folder — with no parameter, from `architecture.md` and `system-overview.md`.

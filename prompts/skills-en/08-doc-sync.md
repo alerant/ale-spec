@@ -884,7 +884,8 @@ After the gate runs green — **and only if the answer to the TC12 promotion off
 
 1. **Commit** — the `docs-generated/` + the component READMEs + the working files of the cycle:
    ```bash
-   git add docs-generated/ <the affected READMEs> specs/test-conventions.md specs/cycle-NN-<cycle-name>/doc-sync-plan.md specs/cycle-NN-<cycle-name>/doc-sync-questions.md
+   python3 <platform-scripts-mappa>/alespec-version.py --stamp specs/cycle-NN-<cycle-name> --phase 08-doc-sync
+   git add docs-generated/ <the affected READMEs> specs/test-conventions.md specs/cycle-NN-<cycle-name>/doc-sync-plan.md specs/cycle-NN-<cycle-name>/doc-sync-questions.md specs/cycle-NN-<cycle-name>/ale-spec.version
    git commit -m "cycle-NN: 08-doc-sync"
    ```
    _(Add `specs/test-conventions.md` only if it exists — in an early cycle, without an item to promote, it does not come into existence, TC6.)_

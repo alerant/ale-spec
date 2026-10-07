@@ -222,6 +222,7 @@ A `--require-review` a **PASS előtti** futtatáshoz kell: ott az utolsó lezár
 3. **Stage + commit** a ciklus mappájára — az üzenet a `conventions.md` git-szekciójának formátuma szerint (mint a quick-flow fázis-zárásainál), nem `cycle-NN: <fázis-tag>`:
    ```bash
    python3 <platform-scripts-mappa>/secrets-check.py   # exit 1 → ne commitolj: git rm --cached a kiírt fájlra
+   python3 <platform-scripts-mappa>/alespec-version.py --stamp specs/cycle-NN_quick-flow_<cycle-name> --phase validate-quick-flow
    git add specs/cycle-NN_quick-flow_<cycle-name>/
    git add -u            # a hurok javításai által módosított kód- és tesztfájlok (a fázis commitolt fáról indult)
    git commit -m "<a conventions.md szerinti üzenet — a quick-flow validálása>"
