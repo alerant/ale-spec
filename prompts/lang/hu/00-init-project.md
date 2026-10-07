@@ -409,3 +409,4 @@ _A kérdezés **csoportonként, egyszerre egy csoportra** megy a deploy-szekció
 
 <!-- ANCHOR:zaro-uzenet -->
    *"A projekt konvenciók rögzítve. A következő fázis indítása előtt mindenképpen futtass egy `/clear` parancsot a kontextus kiürítéséhez, majd megkezdhető a ciklusok kezelése: `/as-add-cycles`."*
+   *<doc-link:`/as-add-cycles`|skills-and-agents#as-add-cycles>*

@@ -177,6 +177,8 @@ When the topic has matured — or the user closes it —, do two things.
 | no project convention yet (greenfield) | `/as-init-project`, then `/as-add-cycles brainstorm: NN` |
 | the topic hasn't matured | stays `<status:in_progress>`; continuation via `/as-brainstorm let's continue NN` |
 
+Next to the proposed command, put the line of its description (only that of the offered step): <doc-link:`/as-add-cycles`|skills-and-agents#as-add-cycles> · <doc-link:`/as-quick-flow`|skills-and-agents#as-quick-flow> · <doc-link:`/as-init-project`|skills-and-agents#as-init-project>
+
 `/as-add-cycles` taking it over is the **bridge**: the raw brainstorm is local and gitignored, while the `cycle-design-input.md` distilled from it goes into a commit. **One bridge, one direction** — `02-write-spec` does not read the brainstorm, it reads `cycle-design-input.md`.
 
 ⛔ **Do not enter the next skill on your own.** You give a proposal; the call is the user's. At the end of the response, place a clickable link to the working file.

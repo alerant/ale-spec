@@ -110,7 +110,8 @@ _(megerősítő kör: minden lépés lefutott)_
 4. Jelezd: *"Validálás sikeres. Folytathatjuk a 8. lépéssel: dokumentáció szinkron (08-doc-sync). Az új fázis megkezdése előtt mindenképpen futtass egy `/clear` parancsot a kontextus kiürítéséhez, majd használd ezt a parancsot:*
    > ```
    > /as-doc-sync input: @specs/cycle-NN-<cycle-name>
-   > ```"*
+   > ```
+   > <doc-link:`/as-doc-sync`|skills-and-agents#as-doc-sync>"*
 
 <!-- ANCHOR:megallas-folytatas-uzenet -->
 > **[VALIDATE · <a megállás oka> · javítási kísérlet N/3]**
@@ -118,6 +119,7 @@ _(megerősítő kör: minden lépés lefutott)_
 > ```
 > /as-implement input: @specs/cycle-NN-<cycle-name>/test-report/validate/failed-validation-NN.md
 > ```
+> *<doc-link:megállási út|self-healing-loops#failed-validation>*
 > *<egy-két mondat arról, mit kell figyelembe venni>. A folyamat onnan a szokásos úton tér vissza ide (teljes flow: 06 → 07; quick-flow ciklusban: a quick-flow 3. fázisa → `/as-validate-quick-flow`)."*
 >
 > _A parancs a javasolt fázisé: kód → `/as-implement` · generált dokumentáció → `/as-doc-sync` · quick-flow ciklusban (`tasks.md` vagy a kód) → `/as-quick-flow` · a PR körének drift-javaslata → a felhasználó dönt a `drift-NN`-ről; jóváhagyás után helyben `/as-validate input: @specs/cycle-NN-<cycle-name>` viszi végig · a drift-korlát → a felhasználó dönt (a ciklus nem konvergál) · környezeti hiba → nincs fázis: a hiba elhárítása után `/as-validate input: @specs/cycle-NN-<cycle-name>` (quick-flow ciklusban `/as-validate-quick-flow`)._

@@ -44,6 +44,13 @@ param(
     # A `command` ág parancs-sablonja, `{prompt}` helyőrzővel.
     [string]$CiAgentCommand = "",
 
+    # A záró üzenetek dokumentáció-linkjének alapja (üresen: az install-helper.py
+    # alapértéke, vagy az ALESPEC_DOCS_BASE_URL környezeti változó).
+    [string]$DocsBaseUrl = "",
+
+    # A teljes link-sablon ({ref}, {lang}, {page}, {anchor}) — felülírja a GitHub-alakot.
+    [string]$DocsUrlTemplate = "",
+
     [switch]$Help
 )
 
@@ -605,6 +612,12 @@ function Build-HelperCiArgs {
     if (-not [string]::IsNullOrWhiteSpace($script:CI_AGENT_COMMAND_CHOICE)) {
         $args_list += @("--ci-agent-command", $script:CI_AGENT_COMMAND_CHOICE)
     }
+    if (-not [string]::IsNullOrWhiteSpace($DocsBaseUrl)) {
+        $args_list += @("--docs-base-url", $DocsBaseUrl)
+    }
+    if (-not [string]::IsNullOrWhiteSpace($DocsUrlTemplate)) {
+        $args_list += @("--docs-url-template", $DocsUrlTemplate)
+    }
     $script:HELPER_CI_ARGS = $args_list
 }
 
@@ -1112,6 +1125,11 @@ Parameterek:
                          IDE-binaris 'antigravity chat' parancsara szolt; az
                          'agy -p' headless modja meg nincs a CI-belepokben).
   -CiAgentCommand <s>    a `command` ag parancs-sablonja, `{prompt}` helyorzovel
+  -DocsBaseUrl <URL>     a zaro uzenetek dokumentacio-linkjenek alapja
+                         (default: https://github.com/berkiadamalerant; kornyezeti
+                         valtozoval is: ALESPEC_DOCS_BASE_URL)
+  -DocsUrlTemplate <s>   a teljes link-sablon, felulirja a GitHub-alakot:
+                         {ref}, {lang}, {page}, {anchor} helyorzokkel
   -Help                  ez a sugo
 
 Megjegyzes:

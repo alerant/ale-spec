@@ -43,7 +43,11 @@ Setting up the AleSpec framework in the target project is extremely simple and a
 | `--sdd-mode` | `-SddMode` | `isolated` \| `centralized` | `isolated` |
 | `--ci-agent` | `-CiAgent` | `claude-code` \| `cursor` \| `copilot` \| `command` | — (asks with `centralized`) |
 | `--ci-agent-command` | `-CiAgentCommand` | the template of the `command` branch, with a `{prompt}` placeholder | — |
+| `--docs-base-url` | `-DocsBaseUrl` | the base of the documentation link in the closing messages (also as an environment variable: `ALESPEC_DOCS_BASE_URL`) | `https://github.com/berkiadamalerant` |
+| `--docs-url-template` | `-DocsUrlTemplate` | the full link template with `{ref}`, `{lang}`, `{page}`, `{anchor}` placeholders — overrides the GitHub form built from the base (any other placeholder is an installation error) | — |
 | `--help` | `-Help` | help | — |
+
+**Documentation link in the closing messages.** Wherever a phase or a helper command offers the next step (the closing messages, the continuation messages of a stop), a line below the copyable command points to the description of the offered step: `<base>/ale-spec/blob/<ref>/docs/<project-language>/<page>.md#<anchor>`. The `<ref>` is the installed version: the tag of the source if you installed from a tagged commit, otherwise the SHA of the commit, without git `main` — so the link leads to the documentation that belongs to the installed skills. The installer prints the resolved form in its summary. For GitLab (`/-/blob/`), Bitbucket (`/src/`) or a company mirror, `--docs-url-template` gives the full form. With a private repository the link opens only for those who have access.
 
 If flags are given partially, it uses the ones provided and asks for the rest interactively. **On a conflict without `--force` the non-interactive mode STOPS** — it does not overwrite silently.
 

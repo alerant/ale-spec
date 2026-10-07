@@ -15,4 +15,5 @@
    > /as-merge-deploy-test input: @specs/cycle-NN_quick-flow_<cycle-name>
    > /as-create-pr input: @specs/cycle-NN_quick-flow_<cycle-name>
    > ```
+   > *<doc-link:`/as-merge-deploy-test`|skills-and-agents#as-merge-deploy-test> · <doc-link:`/as-create-pr`|skills-and-agents#as-create-pr>*
    *<ha egy felsorolt kategóriában volt kihagyott teszt: melyik, és mi maradt így bizonyítatlanul>"*

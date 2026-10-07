@@ -106,4 +106,5 @@ Two further rules for the state file:
 > *"The task list is done. We can continue with step 5 (analyze — cross-phase consistency check). Before starting the new phase, be sure to run a `/clear` command to empty the context, then use this command:
 > ```
 > /as-analyze input: @specs/cycle-NN-<cycle-name>
-> ```"*
+> ```
+> <doc-link:`/as-analyze`|skills-and-agents#as-analyze>"*

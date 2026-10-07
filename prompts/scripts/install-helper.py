@@ -184,7 +184,18 @@ SUPPORTED_SDD_MODES = ("isolated", "centralized")
 # nélkül is), de a CI-belépőkben nincs ága, és a hitelesítése CI-futtatón nem
 # mért. Kipróbálatlan ágenst csendben felajánlani nem szabad, de elhallgatni
 # sem: a telepítő BESZÉDES hibával utasítja vissza, nem néma átlépéssel.
+# ── dokumentáció-linkek a záró és folytató üzenetekben ──────────────────────────
+# A forrás a következő lépés leírását tokennel nevezi meg (oldal + horgony a `docs/`
+# fában), nem teljes URL-lel: `<doc:<oldal>#<horgony>>` → a link maga; `<doc-link:
+# <címke>|<oldal>#<horgony>>` → a `lang/<projekt-nyelv>/doc-link.md` mondata a linkkel
+# (a mondat alakja így egy helyen változtatható). A link a TELEPÍTETT verzió
+# dokumentációjára mutat (`docs_ref`: a forrás címkéje, különben a commit SHA-ja, git
+# nélkül `main`), a projekt nyelvén. Az alap paraméterezhető (céges fork, tükör), és a
+# teljes sablon is megadható (GitLab `/-/blob/`, Bitbucket `/src/`).
 DOCS_BASE_URL = os.environ.get("ALESPEC_DOCS_BASE_URL") or "https://github.com/berkiadamalerant"
+DOCS_URL_TEMPLATE = ""
+DOCS_REPO_NAME = "ale-spec"
+DOCS_TEMPLATE_FIELDS = ("ref", "lang", "page", "anchor")
 SUPPORTED_CI_AGENTS = ("claude-code", "cursor", "copilot", "command")
 
 # A `hu` a fordítás kanonikus forrás-fája, a mappanevekben viszont TELJES A
@@ -613,6 +624,49 @@ def resolve_lang_tokens(content, src_dir):
     return _LANG_TOKEN_RE.sub(_repl, content)
 
 
+_DOC_TOKEN_RE = re.compile(r"<doc:(?P<page>[\w.-]+)(?:#(?P<anchor>[^>\s|]+))?>")
+_DOC_LINK_TOKEN_RE = re.compile(r"<doc-link:(?P<label>[^|>\n]+)\|(?P<page>[\w.-]+)(?:#(?P<anchor>[^>\s]+))?>")
+_docs_ref_cache = {}
+
+
+def docs_ref(src_dir):
+    key = str(src_dir)
+    if key not in _docs_ref_cache:
+        _docs_ref_cache[key] = source_version(src_dir)["docs_ref"] if src_dir else "main"
+    return _docs_ref_cache[key]
+
+
+def doc_url(src_dir, page, anchor):
+    """Egy dokumentáció-oldal (és horgony) teljes URL-je, a projekt nyelvén."""
+    ref, lang = docs_ref(src_dir), PROJECT_LANG
+    if DOCS_URL_TEMPLATE:
+        url = DOCS_URL_TEMPLATE.format(ref=ref, lang=lang, page=page, anchor=anchor or "")
+        return url[:-1] if url.endswith("#") else url
+    url = f"{DOCS_BASE_URL.rstrip('/')}/{DOCS_REPO_NAME}/blob/{ref}/docs/{lang}/{page}.md"
+    return url + (f"#{anchor}" if anchor else "")
+
+
+def resolve_doc_tokens(content, src_dir):
+    """A `<doc:…>` és `<doc-link:…>` tokenek feloldása (lásd a `DOCS_BASE_URL` fölött)."""
+    if "<doc" not in content:
+        return content
+    def _link(m):
+        sentence = _read_shared_include(src_dir, "lang/doc-link.md#doc-link").strip()
+        return sentence.replace("{label}", m.group("label").strip()).replace(
+            "{url}", doc_url(src_dir, m.group("page"), m.group("anchor")))
+    content = _DOC_LINK_TOKEN_RE.sub(_link, content)
+    return _DOC_TOKEN_RE.sub(lambda m: doc_url(src_dir, m.group("page"), m.group("anchor")), content)
+
+
+def check_no_doc_tokens(content, where):
+    """A telepített skillben nem maradhat feloldatlan dokumentáció-token."""
+    left = re.findall(r"<doc(?:-link)?:[^>\n]*>", content)
+    if left:
+        print(f"HIBA: feloldatlan dokumentáció-token a telepített skillben ({where}): "
+              + ", ".join(left[:3]), file=sys.stderr)
+        sys.exit(1)
+
+
 def prepare_skill_content(skill_file, src_dir, platform):
     """MINDEN skill-transzformáció egy helyen (8.7) — a `write_markdown_skill` és a
     platform-ágak ezt hívják, hogy a lépések ne csússzanak el egymástól. Sorrend:
@@ -625,6 +679,8 @@ def prepare_skill_content(skill_file, src_dir, platform):
         content = substitute_lang_frontmatter(content, src_dir, 'skill', skill_file.name)
         content = inline_shared_includes(content, src_dir)
         content = resolve_lang_tokens(content, src_dir)
+        content = resolve_doc_tokens(content, src_dir)
+        check_no_doc_tokens(content, skill_file.name)
     return substitute_scripts_dir(content, platform)
 
 
@@ -1469,6 +1525,7 @@ def print_install_version(src_dir, info):
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
     print(f"  ale-spec verzió: {mod.format_line(info)}")
+    print(f"  dokumentáció-linkek: {doc_url(src_dir, '<oldal>', '<horgony>')}")
     if info.get("source") == "no-git":
         print("  (a forrás nem git-repó — a verzió nem rögzíthető; a `version` mező `null`)")
 
@@ -1521,11 +1578,12 @@ def _parse_ci_flags(argv):
     NEVESÍTETT flagek, nem pozicionálisak: a nyelvi argumentumok után egy
     hatodik-hetedik-nyolcadik pozíció már nem olvasható — és a `--ci-agent-command`
     értéke szabad szöveg, amit egy pozíció csendben félrevinne."""
-    global SDD_MODE, CI_AGENT, CI_AGENT_COMMAND
+    global SDD_MODE, CI_AGENT, CI_AGENT_COMMAND, DOCS_BASE_URL, DOCS_URL_TEMPLATE
     rest, i = [], 0
     while i < len(argv):
         arg = argv[i]
-        if arg in ("--sdd-mode", "--ci-agent", "--ci-agent-command"):
+        if arg in ("--sdd-mode", "--ci-agent", "--ci-agent-command", "--docs-base-url",
+                   "--docs-url-template"):
             if i + 1 >= len(argv):
                 print(f"Error: a(z) {arg} után hiányzik az érték.")
                 sys.exit(1)
@@ -1534,6 +1592,10 @@ def _parse_ci_flags(argv):
                 SDD_MODE = value.strip().lower()
             elif arg == "--ci-agent":
                 CI_AGENT = value.strip().lower()
+            elif arg == "--docs-base-url":
+                DOCS_BASE_URL = value.strip()
+            elif arg == "--docs-url-template":
+                DOCS_URL_TEMPLATE = value.strip()
             else:
                 CI_AGENT_COMMAND = value
             i += 2
@@ -1541,6 +1603,28 @@ def _parse_ci_flags(argv):
         rest.append(arg)
         i += 1
     return rest
+
+
+def _validate_docs_flags():
+    """A link-sablonban csak a négy helyőrző állhat — egy elgépelt `{…}` minden
+    telepített linket elrontana, és csak a felhasználó kattintásánál derülne ki."""
+    import string
+    if not DOCS_URL_TEMPLATE:
+        if not re.match(r"^https?://", DOCS_BASE_URL):
+            print(f"Error: a --docs-base-url nem http(s) URL: '{DOCS_BASE_URL}'")
+            sys.exit(1)
+        return
+    try:
+        fields = [f for _t, f, _s, _c in string.Formatter().parse(DOCS_URL_TEMPLATE) if f is not None]
+    except ValueError as exc:
+        print(f"Error: a --docs-url-template hibás: {exc}")
+        sys.exit(1)
+    unknown = sorted(set(fields) - set(DOCS_TEMPLATE_FIELDS))
+    if unknown:
+        print("Error: a --docs-url-template ismeretlen helyőrzőt tartalmaz: "
+              + ", ".join("{" + u + "}" for u in unknown)
+              + " (megengedett: " + ", ".join("{" + f + "}" for f in DOCS_TEMPLATE_FIELDS) + ")")
+        sys.exit(1)
 
 
 def _validate_ci_flags():
@@ -1607,6 +1691,7 @@ def main():
         PROJECT_LANG = argv[4].strip().lower()
 
     _validate_ci_flags()
+    _validate_docs_flags()
 
     for label, lang in (("prompt", PROMPT_LANG), ("projekt", PROJECT_LANG)):
         if lang not in SUPPORTED_LANGS:

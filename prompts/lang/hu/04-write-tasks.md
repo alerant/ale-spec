@@ -106,4 +106,5 @@ Az állapot-fájlra két további szabály:
 > *"A task lista kész. Folytathatjuk az 5. lépéssel (analyze — kereszt-fázisos konzisztencia ellenőrzés). Az új fázis megkezdése előtt mindenképpen futtass egy `/clear` parancsot a kontextus kiürítéséhez, majd használd ezt a parancsot:
 > ```
 > /as-analyze input: @specs/cycle-NN-<cycle-name>
-> ```"*
+> ```
+> <doc-link:`/as-analyze`|skills-and-agents#as-analyze>"*

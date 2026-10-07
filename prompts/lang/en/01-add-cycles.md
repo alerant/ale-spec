@@ -91,6 +91,7 @@ _The **state of the cycle is carried by the mark in the heading**, written by th
 
 <!-- ANCHOR:A-mod-zaro-uzenet -->
 *"The roadmap is done. We can continue with the spec phase of cycle 1 (02). I created the `specs/cycle-01-<name>/cycle-design-input.md` file — you can write the specification of cycle 1 there in your own words. Filling it in is not mandatory, but if you write in it, `as-write-spec` will take it into account."*
+*<doc-link:`/as-write-spec`|skills-and-agents#as-write-spec>*
 
 <!-- ANCHOR:BQ2-ciklusszam-jelzes -->
    > *"Existing cycles: [N pcs — cycle-01-xxx, ...]. Next cycle number: [NN]."*
@@ -115,7 +116,8 @@ _The **state of the cycle is carried by the mark in the heading**, written by th
      > *Next step — writing the spec. Before starting the new phase, be sure to run a `/clear` command to empty the context, then use this command:*
      > ```
      > /as-write-spec input: @specs/roadmap.md, cycle: cycle-NN-<cycle-name>
-     > ```"*
+     > ```
+     > <doc-link:`/as-write-spec`|skills-and-agents#as-write-spec>"*
 
 <!-- ANCHOR:BS18-design-input-brainstormbol -->
 > *"I created the `specs/cycle-NN-<name>/cycle-design-input.md` file and filled it with the decisions of brainstorm session NN. **Read it through** — this will be the starting point of `as-write-spec` (02). Feel free to correct, extend or delete from it; the file is Yours, no phase overwrites it."*

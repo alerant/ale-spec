@@ -63,6 +63,10 @@ PROJECT_LANG_CHOICE=""
 SDD_MODE_CHOICE=""
 CI_AGENT_CHOICE=""
 CI_AGENT_COMMAND_CHOICE=""
+# A dokumentáció-linkek alapja (a záró üzenetek a következő lépés leírására mutatnak).
+# Üresen az install-helper.py alapértéke (vagy az ALESPEC_DOCS_BASE_URL) érvényes.
+DOCS_BASE_URL_CHOICE=""
+DOCS_URL_TEMPLATE_CHOICE=""
 
 # ── Nem interaktív mód (LG20) ───────────────────────────────────────────────
 # Ha EGYETLEN flag sincs megadva, a mai interaktív út fut változatlanul — ez a
@@ -516,6 +520,8 @@ build_helper_ci_args() {
   HELPER_CI_ARGS=(--sdd-mode "${SDD_MODE_CHOICE:-isolated}")
   [[ -n "${CI_AGENT_CHOICE}" ]] && HELPER_CI_ARGS+=(--ci-agent "${CI_AGENT_CHOICE}")
   [[ -n "${CI_AGENT_COMMAND_CHOICE}" ]] && HELPER_CI_ARGS+=(--ci-agent-command "${CI_AGENT_COMMAND_CHOICE}")
+  [[ -n "${DOCS_BASE_URL_CHOICE}" ]] && HELPER_CI_ARGS+=(--docs-base-url "${DOCS_BASE_URL_CHOICE}")
+  [[ -n "${DOCS_URL_TEMPLATE_CHOICE}" ]] && HELPER_CI_ARGS+=(--docs-url-template "${DOCS_URL_TEMPLATE_CHOICE}")
   return 0
 }
 
@@ -1030,6 +1036,12 @@ Flagek:
                          IDE-bináris `antigravity chat` parancsára szólt; az
                          `agy -p` headless módja még nincs a CI-belépőkben).
   --ci-agent-command <s> a `command` ág parancs-sablonja, `{prompt}` helyőrzővel
+  --docs-base-url <URL>  a záró üzenetek dokumentáció-linkjének alapja
+                         (default: https://github.com/berkiadamalerant; környezeti
+                         változóval is: ALESPEC_DOCS_BASE_URL)
+  --docs-url-template <s> a teljes link-sablon, felülírja az alapból képzett GitHub-
+                         alakot: {ref}, {lang}, {page}, {anchor} helyőrzőkkel
+                         (pl. GitLab: https://gitlab.example/x/ale-spec/-/blob/{ref}/docs/{lang}/{page}.md#{anchor})
   -h, --help             ez a súgó
 
 Megjegyzés:
@@ -1109,6 +1121,12 @@ parse_args() {
       --ci-agent-command)
         [[ -n "${2:-}" ]] || { error "A --ci-agent-command után hiányzik az érték."; exit 2; }
         CI_AGENT_COMMAND_CHOICE="$2"; NON_INTERACTIVE=1; shift 2 ;;
+      --docs-base-url)
+        [[ -n "${2:-}" ]] || { error "A --docs-base-url után hiányzik az érték."; exit 2; }
+        DOCS_BASE_URL_CHOICE="$2"; shift 2 ;;
+      --docs-url-template)
+        [[ -n "${2:-}" ]] || { error "A --docs-url-template után hiányzik az érték."; exit 2; }
+        DOCS_URL_TEMPLATE_CHOICE="$2"; shift 2 ;;
       -h|--help)
         usage; exit 0 ;;
       *)

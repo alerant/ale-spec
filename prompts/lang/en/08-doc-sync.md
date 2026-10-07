@@ -245,4 +245,5 @@ _The items are grouped **per category** (following the category dictionary of `c
    > ```
    > /as-merge-deploy-test input: @specs/cycle-NN-<cycle-name>   # PR submission: no
    > /as-create-pr        input: @specs/cycle-NN-<cycle-name>   # PR submission: yes
-   > ```"*
+   > ```
+   > <doc-link:`/as-merge-deploy-test`|skills-and-agents#as-merge-deploy-test> · <doc-link:`/as-create-pr`|skills-and-agents#as-create-pr>"*

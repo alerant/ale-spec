@@ -177,6 +177,8 @@ Amikor a téma megérett — vagy a felhasználó lezárja —, tegyél két dol
 | még nincs projekt-konvenció (greenfield) | `/as-init-project`, majd `/as-add-cycles brainstorm: NN` |
 | a téma nem érett meg | maradjon `<status:in_progress>`; a folytatás `/as-brainstorm folytassuk a NN-est` |
 
+A javasolt parancs mellé tedd a hozzá tartozó leírás sorát (csak a felajánlott lépését): <doc-link:`/as-add-cycles`|skills-and-agents#as-add-cycles> · <doc-link:`/as-quick-flow`|skills-and-agents#as-quick-flow> · <doc-link:`/as-init-project`|skills-and-agents#as-init-project>
+
 A `/as-add-cycles` átvétele a **híd**: a nyers brainstorm helyi és gitignore-olt, a belőle desztillált `cycle-design-input.md` viszont commitba kerül. **Egy híd, egy irány** — a `02-write-spec` nem a brainstormot olvassa, hanem a `cycle-design-input.md`-t.
 
 ⛔ **Ne lépj be magadtól a következő skillbe.** Javaslatot adsz; a hívás a felhasználóé. A válasz végén helyezd el a munkafájl kattintható linkjét.

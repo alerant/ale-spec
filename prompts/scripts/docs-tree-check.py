@@ -20,6 +20,12 @@ Amit ellenőriz:
   DG5  a nyitólap nem hízik  — a gyökér-README-k ≤ 400 sorosak, és nem
                                tartalmaznak `<!-- TOC -->` markert
   DG6  ábra-paritás          — a ```mermaid blokkok száma fájlpáronként egyezik
+  DG7  dokumentáció-token     — a prompt-forrás minden `<doc:<oldal>#<horgony>>` és
+                               `<doc-link:<címke>|<oldal>#<horgony>>` tokenje feloldható:
+                               az oldal mindkét nyelven létezik, a horgony mindkettőben
+                               megvan (fejléc-horgony vagy explicit `<a id="…">`)
+  DG8  link a záró üzenetben  — a következő lépést felajánló üzenet-horgonyok
+                               (`DOC_LINK_REQUIRED`) mindkét nyelven hordoznak tokent
 
 Amit NEM ellenőriz: a fordítás jelentés-helyességét (ugyanaz a korlát, mint a
 `lang-parity-check.py` 11.11-nél), a szövegek minőségét és a külső (http) linkek
@@ -32,6 +38,8 @@ Használat:
   docs-tree-check.py                    # teljes kimenet
   docs-tree-check.py --check            # csendesebb kimenet (csak a verdikt + FAIL)
   docs-tree-check.py --root <repó>      # a repó gyökere (alap: a szkript helyéből)
+  docs-tree-check.py --doc-links        # a dokumentáció-tokenek listája (forrás-fájl:sor →
+                                        # oldal#horgony, mindkét nyelven feloldva), ellenőrzés nélkül
 
 Kilépő kód: 0 = nincs hiba (WARN megengedett), 1 = legalább egy FAIL,
             2 = használati hiba (nincs `docs/` fa, nincs nyelvi ág).
@@ -54,6 +62,27 @@ FENCE_RE = re.compile(r"^\s*`{3,}(.*)$")
 HEADING_RE = re.compile(r"^(#{1,6})\s+(\S.*?)\s*$")
 LINK_RE = re.compile(r"!?\[[^\]]*\]\(\s*([^)\s]+?)\s*(?:\s+\"[^\"]*\")?\s*\)")
 EXTERNAL_RE = re.compile(r"^(?:https?:|mailto:|tel:|#?/)", re.IGNORECASE)
+EXPLICIT_ANCHOR_RE = re.compile(r"<a\s+(?:id|name)=\"([^\"]+)\"", re.IGNORECASE)
+DOC_TOKEN_RE = re.compile(r"<doc:(?P<page>[\w.-]+)(?:#(?P<anchor>[^>\s|]+))?>")
+DOC_LINK_TOKEN_RE = re.compile(r"<doc-link:[^|>\n]+\|(?P<page>[\w.-]+)(?:#(?P<anchor>[^>\s]+))?>")
+# A token-források: a prompt-fák és a projekt-nyelvi blokkok (a telepítő ezekből old fel).
+DOC_TOKEN_TREES = ("skills-hu", "skills-en", "shared-hu", "shared-en", "agents-hu",
+                   "agents-en", "lang/hu", "lang/en")
+# DG8 — a következő lépést felajánló üzenetek (a `lang/<nyelv>/` horgonyai, „fájl#horgony”).
+# Ami ide új záró / folytató üzenetként kerül, annak linket is kell adni.
+DOC_LINK_REQUIRED = (
+    "00-init-project.md#zaro-uzenet", "01-add-cycles.md#A-mod-zaro-uzenet",
+    "01-add-cycles.md#B-mod-zaro-uzenet", "02-write-spec.md#zaro-uzenet",
+    "03a-write-code-plan.md#zaro-uzenet", "03b-write-test-plan.md#zaro-uzenet",
+    "04-write-tasks.md#zaro-uzenet", "05-analyze.md#zaro-uzenet", "06-implement.md#zaro-uzenet",
+    "07-validate.md#zaro-uzenet", "07-validate.md#megallas-folytatas-uzenet",
+    "08-doc-sync.md#zaro-uzenet", "09-merge.md#zaro-uzenet", "09-merge.md#dev-teszt-bukas-uzenet",
+    "09-merge.md#zaro-uzenet-create-pr", "09-merge.md#zaro-uzenet-merge",
+    "report-bug.md#zaro-uzenet-futo", "report-bug.md#zaro-uzenet-kulon",
+    "synchronize-cycle.md#zaro-uzenet-a", "synchronize-cycle.md#zaro-uzenet-b",
+    "synchronize-cycle.md#zaro-uzenet-c", "validate-quick-flow.md#zaro-uzenet",
+)
+ANCHOR_LINE_RE = re.compile(r"^\s*<!--\s*ANCHOR:\s*(\S+?)\s*-->\s*$")
 
 
 def root_page(lang):
@@ -128,6 +157,8 @@ def anchors(lines):
         n = seen.get(base, 0)
         seen[base] = n + 1
         result.add(base if n == 0 else f"{base}-{n}")
+    for line in lines:
+        result.update(EXPLICIT_ANCHOR_RE.findall(line))
     return result
 
 
@@ -287,11 +318,83 @@ def check_root_pages(rep, root, langs):
 
 
 # ── belépő ────────────────────────────────────────────────────────────────────
+def doc_tokens(root):
+    """(forrás-relatív útvonal, sorszám, oldal, horgony) — minden dokumentáció-token."""
+    out = []
+    for tree in DOC_TOKEN_TREES:
+        base = root / "prompts" / tree
+        if not base.is_dir():
+            continue
+        for path in sorted(base.rglob("*.md")):
+            for n, line in enumerate(path.read_text(encoding="utf-8").splitlines(), start=1):
+                for m in list(DOC_TOKEN_RE.finditer(line)) + list(DOC_LINK_TOKEN_RE.finditer(line)):
+                    out.append((path.relative_to(root).as_posix(), n, m.group("page"),
+                                m.group("anchor") or ""))
+    return out
+
+
+def check_doc_tokens(rep, root, docs_dir, langs):
+    """DG7 — minden token oldala és horgonya mindkét nyelven megvan."""
+    cache = {}
+    for rel, n, page, anchor in doc_tokens(root):
+        for lang in langs:
+            path = docs_dir / lang / f"{page}.md"
+            if not path.is_file():
+                rep.fail("DG7", f"{rel}:{n}", f"a `{page}` oldal nem létezik: docs/{lang}/{page}.md")
+                continue
+            if anchor:
+                if path not in cache:
+                    cache[path] = anchors(strip_fences(path.read_text(encoding="utf-8")))
+                if anchor not in cache[path]:
+                    rep.fail("DG7", f"{rel}:{n}", f"a `#{anchor}` horgony nincs meg: docs/{lang}/{page}.md "
+                             "(a nyelvenként eltérő címsor-horgony helyett explicit `<a id=\"…\">` kell)")
+
+
+def anchor_blocks(path):
+    """A `lang/` fájl horgony-blokkjai: {horgony: szöveg}."""
+    blocks, cur = {}, None
+    for line in path.read_text(encoding="utf-8").splitlines():
+        m = ANCHOR_LINE_RE.match(line)
+        if m:
+            cur = m.group(1)
+            blocks[cur] = []
+            continue
+        if cur is not None:
+            blocks[cur].append(line)
+    return {k: "\n".join(v) for k, v in blocks.items()}
+
+
+def check_doc_link_required(rep, root):
+    """DG8 — a következő lépést felajánló üzenetek hordoznak dokumentáció-tokent."""
+    for lang in ("hu", "en"):
+        for ref in DOC_LINK_REQUIRED:
+            name, _, anchor = ref.partition("#")
+            path = root / "prompts" / "lang" / lang / name
+            if not path.is_file():
+                rep.fail("DG8", f"prompts/lang/{lang}/{name}", "a fájl nem létezik")
+                continue
+            body = anchor_blocks(path).get(anchor)
+            if body is None:
+                rep.fail("DG8", f"prompts/lang/{lang}/{ref}", "a horgony nem létezik")
+            elif not (DOC_TOKEN_RE.search(body) or DOC_LINK_TOKEN_RE.search(body)):
+                rep.fail("DG8", f"prompts/lang/{lang}/{ref}",
+                         "a következő lépést felajánló üzenetben nincs `<doc:…>` / `<doc-link:…>` token")
+
+
+def print_doc_links(root, langs):
+    for rel, n, page, anchor in doc_tokens(root):
+        frag = f"#{anchor}" if anchor else ""
+        print(f"{rel}:{n} → {page}{frag}  ·  " +
+              "  ·  ".join(f"docs/{lang}/{page}.md{frag}" for lang in langs))
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--check", action="store_true",
                         help="csendesebb kimenet (csak a verdikt és a FAIL-ok)")
     parser.add_argument("--ref", default="en", help="a referencia nyelvi ág (alap: en)")
+    parser.add_argument("--doc-links", action="store_true",
+                        help="a dokumentáció-tokenek listája, ellenőrzés nélkül")
     parser.add_argument("--root", default=Path(__file__).resolve().parents[2],
                         help="a repó gyökere (alap: a szkript helyéből számolva)")
     args = parser.parse_args()
@@ -309,6 +412,9 @@ def main():
               "(pl. docs/en és docs/hu).", file=sys.stderr)
         return 2
     ref = args.ref if args.ref in langs else langs[0]
+    if args.doc_links:
+        print_doc_links(root, langs)
+        return 0
 
     rep = Report()
     common = check_file_sets(docs_dir, langs, ref, rep)
@@ -331,6 +437,8 @@ def main():
     check_links(rep, root, scanned)
     check_indexes(rep, root, docs_dir, langs)
     check_root_pages(rep, root, langs)
+    check_doc_tokens(rep, root, docs_dir, langs)
+    check_doc_link_required(rep, root)
 
     print(f"DOCS-TREE — nyelvi ágak: {', '.join(langs)} (referencia: {ref}) · "
           f"{len(scanned)} oldal · {pairs} fájlpár ellenőrizve")

@@ -55,10 +55,12 @@ Amíg ez a fájl itt áll, a fázis-skillek **megállnak**. Visszatéréskor —
 ```
 /as-synchronize-cycle input: @specs/<cycle-NN-név>
 ```
+*<doc-link:`/as-synchronize-cycle`|skills-and-agents#as-synchronize-cycle>*
 *"*
 <!-- ANCHOR:zaro-uzenet-kulon -->
 *„A futó ciklus (`<cycle-NN-név>`) felfüggesztve és commitolva a saját ágára (`suspended.md` jelölővel). A hibajavító ciklus elindult: `specs/<cycle-KK_…bugfix-for-MM_slug>/`, ág `<feature/…>`, a hibajegy a `bugfix-01/` alatt. A következő lépés — előtte futtass egy `/clear` parancsot:*
 ```
 <teljes flow: /as-write-spec input: @specs/<cycle-KK_bugfix-for-MM_slug> | quick-flow: /as-quick-flow input: @specs/<cycle-KK_quick-flow_bugfix-for-MM_slug>/bugfix-01/bug-report.md>
 ```
+*<doc-link:hibajavító út|full-flow#bugfix-route>*
 *A hibajavító ciklus beolvasztása után válts vissza a felfüggesztett ágra, és futtasd: `/as-synchronize-cycle input: @specs/<cycle-NN-név>`."*

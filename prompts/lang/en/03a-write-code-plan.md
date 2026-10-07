@@ -22,4 +22,5 @@
 > *"The code plan is done. We can continue with the test plan. Before starting the new phase, be sure to run a `/clear` command to empty the context, then use this command:*
 > ```
 > /as-write-test-plan input: @specs/cycle-NN-<cycle-name>/plan.md
-> ```"*
+> ```
+> <doc-link:`/as-write-test-plan`|skills-and-agents#as-write-test-plan>"*

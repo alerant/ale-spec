@@ -43,7 +43,11 @@ Az AleSpec keretrendszer beállítása a célprojektben rendkívül egyszerű é
 | `--sdd-mode` | `-SddMode` | `isolated` \| `centralized` | `isolated` |
 | `--ci-agent` | `-CiAgent` | `claude-code` \| `cursor` \| `copilot` \| `command` | — (kérdezi, ha `centralized`) |
 | `--ci-agent-command` | `-CiAgentCommand` | a `command` ág sablonja, `{prompt}` helyőrzővel | — |
+| `--docs-base-url` | `-DocsBaseUrl` | a záró üzenetek dokumentáció-linkjének alapja (környezeti változóval is: `ALESPEC_DOCS_BASE_URL`) | `https://github.com/berkiadamalerant` |
+| `--docs-url-template` | `-DocsUrlTemplate` | a teljes link-sablon `{ref}`, `{lang}`, `{page}`, `{anchor}` helyőrzőkkel — felülírja az alapból képzett GitHub-alakot (más helyőrző telepítési hiba) | — |
 | `--help` | `-Help` | súgó | — |
+
+**Dokumentáció-link a záró üzenetekben.** Ahol egy fázis vagy segédparancs a következő lépést ajánlja (a záró üzenetek, a megállás folytató üzenetei), a kimásolható parancs alatt egy sor a felajánlott lépés leírására mutat: `<alap>/ale-spec/blob/<ref>/docs/<projekt-nyelv>/<oldal>.md#<horgony>`. A `<ref>` a telepített verzió: a forrás címkéje, ha címkézett commitról telepítettél, különben a commit SHA-ja, git nélkül `main` — így a link ahhoz a dokumentációhoz vezet, amely a telepített skillekhez tartozik. A telepítő az összefoglalóban kiírja a feloldott alakot. GitLab (`/-/blob/`), Bitbucket (`/src/`) vagy céges tükör esetén a `--docs-url-template` adja a teljes alakot. Privát repónál a link csak annak nyílik meg, akinek hozzáférése van.
 
 Részlegesen megadott flagek esetén a megadottakat használja, a többit interaktívan kérdezi. **Ütközésnél `--force` nélkül a nem interaktív mód MEGÁLL** — nem ír felül csendben.
 

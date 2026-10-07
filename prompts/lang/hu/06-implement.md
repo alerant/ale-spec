@@ -35,4 +35,5 @@ _(Append-only. A 06-implement írja, taskonként. A 07/09 nem ír bele.)_
 > *"Az implementáció kész. Folytathatjuk a 7. lépéssel (validate). Az új fázis megkezdése előtt mindenképpen futtass egy `/clear` parancsot a kontextus kiürítéséhez, majd használd ezt a parancsot:*
 > ```
 > /as-validate input: @specs/cycle-NN-<cycle-name>
-> ```"*
+> ```
+> <doc-link:`/as-validate`|skills-and-agents#as-validate>"*
