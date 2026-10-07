@@ -34,12 +34,13 @@
 ## C. Végrehajtás (a Felhasználó jelére)
 
 - [ ] a fejléc `Végrehajtás alatt` (az első csomag commitjában)
-- [ ] `P1` — a leírások javítása, a teljes átnézés (2.2a) és az elavult törzsek
+- [ ] `P1` — az eleji újramérés (változott-e a 2.2a óta), a leírások javítása, a teljes átnézés (2.2a) és az elavult törzsek
 - [ ] `P2` — a hívók, a gépi őr és az egy forrás (`D3`, `D10`, `D14`)
-- [ ] `P3` — a `09` merge-típusa és a demó projekt (a `Q3` szerint)
+- [ ] `P3` — a `09` / `09b` merge-típusa és a demó projekt (`D11`, `D12`)
 - [ ] `P5` — a projekt architektúrája a tervben (`D4`–`D9`, `D13`)
 - [ ] `P4` — meta-prompt
-- [ ] az elfogadási próbák lefutottak
+- [ ] az elfogadási próbák lefutottak (1–9)
+- [ ] a demó push-a (`D12`) — a futás végén a Felhasználó dönt
 - [ ] a fejléc `Végrehajtás kész` (a záró commitban)
 
 ## D. Beolvasztás
