@@ -55,8 +55,9 @@
 - [x] `P6` — a következő ciklus részletes bemenete (`D15`–`D17`, `D19`–`D21`)
 - [x] `P4` — meta-prompt
 - [x] az elfogadási próbák lefutottak (1–13) — az élő próbák (4., 5., 11., 12.) a Felhasználó engedélyével, lásd a napló „Élő próbák” sorát
-  - nyitott: a quick-flow „nem” ága és a már felvett ciklus tétele; a `cycle-status.py` flow-jelzése `plan.md` előtt (a napló sora)
-- [ ] a demó push-a (`D12`) — a futás végén a Felhasználó dönt
+  - [x] a quick-flow „nem” ága és a már felvett ciklus tétele — javítva (2026-10-08, a Felhasználó döntése, a napló sora)
+  - [x] a `cycle-status.py` flow-jelzése `plan.md` előtt — javítva (2026-10-08, a Felhasználó döntése, a napló sora)
+- [x] a demó push-a (`D12`) — a Felhasználó megerősítésével (2026-10-08): `4bc00aa..11b66ee`, a javítással együtt a két korábbi init-commit is
 - [x] a fejléc `Végrehajtás kész` (a záró commitban)
 
 ## D. Beolvasztás
