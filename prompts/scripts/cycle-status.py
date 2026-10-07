@@ -799,7 +799,52 @@ def write_cycle_status(cycle_path):
     a merge után ugyanazon a stabil útvonalon él a fő branch-en."""
     target = cycle_path / "cycle-status.md"
     target.write_text(render_cycle_status(cycle_path), encoding="utf-8")
+    stamp_version(cycle_path)
     return target
+
+
+# ── `ale-spec.version` — melyik ale-spec verzióval készült a ciklus ──────────
+# Ugyanabban a `--write` hívásban, amely a fázis-záró commit előtt fut: a ciklus első
+# lezárt fázisa írja az első sort, a későbbi csak akkor fűz hozzá, ha a verzió (branch,
+# commit, `dirty`, platform) eltér az utolsó sortól. Az író az `alespec-version.py`
+# (a futó platform `alespec-install.json`-jából); hiányzó fájlnál a sor
+# `ismeretlen verzió`, és a fázis nem áll meg.
+_PHASE_TAGS = {
+    "ph_spec": "02-spec", "ph_code_plan": "03a-code-plan", "ph_test_plan": "03b-test-plan",
+    "ph_tasks": "04-tasks", "ph_analyze": "05-analyze", "ph_implement": "06-implement",
+    "ph_validate": "07-validate", "ph_doc_sync": "08-doc-sync", "ph_merge": "09-merge",
+    "ph_pr_validate": "09b-merge", "ph_spec_plan": "quick-flow-spec-plan",
+    "ph_tasks_light": "quick-flow-tasks", "ph_implement_light": "quick-flow-implement",
+}
+
+
+def last_closed_phase(cycle_path):
+    """A legutolsó lezárt fázis rövid neve a fázis-táblából — vagy None."""
+    is_full_flow, phases, _overall = analyze_cycle(cycle_path)
+    by_label = {ui(k): k for k in _PHASE_TAGS}
+    last = None
+    for label, state in phases:
+        if state == DONE and label in by_label:
+            last = by_label[label]
+    if last is None:
+        return None
+    if last == "ph_validate" and not is_full_flow:
+        return "validate-quick-flow"
+    return _PHASE_TAGS[last]
+
+
+def stamp_version(cycle_path):
+    phase = last_closed_phase(cycle_path)
+    if phase is None:
+        return
+    import importlib.util
+    spec = importlib.util.spec_from_file_location(
+        "alespec_version", Path(__file__).resolve().parent / "alespec-version.py")
+    if spec is None or not Path(spec.origin).is_file():
+        return
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    mod.stamp(cycle_path, phase)
 
 
 def print_cycle_phases(cycle_path):

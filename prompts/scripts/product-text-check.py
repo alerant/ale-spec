@@ -46,6 +46,8 @@ RULES = [
 # (fájl-részlet, minta-részlet, indok) — a találat sorában a minta szerepel
 EXEMPT = [
     ("prompts/scripts/product-text-check.py", "", "a kapu maga a mintákat tartalmazza"),
+    ("prompts/scripts/improvement-status.py", "",
+     "repó-karbantartó (nem települ): a fejlesztési körök fájlneveit olvassa és írja"),
 ]
 
 ROOT_FILES = ["README.md", "README-HU.md", "ale-spec-directory-structure.md",

@@ -22,4 +22,5 @@
 > *"The spec is done. We can continue with step 3 (plan). Before starting the new phase, be sure to run a `/clear` command to empty the context, then use this command:
 > ```
 > /as-write-code-plan input: @specs/cycle-NN-<cycle-name>/spec.md, cycle: cycle-NN-<cycle-name>
-> ```"*
+> ```
+> <doc-link:`/as-write-code-plan`|skills-and-agents#as-write-code-plan>"*

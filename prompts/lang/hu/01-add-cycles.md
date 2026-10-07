@@ -28,7 +28,7 @@ _Az ideiglenes szerkezetek (kompatibilitási verzió, feature flag) kivezetése 
 
 ## Cycle 01 — <cím>
 
-**Viselkedés:** Mit tud a rendszer a ciklus végén? (1-2 mondat, felhasználói perspektívából)
+**Viselkedés:** Mit tud a rendszer a ciklus végén? (1-2 mondat, felhasználói perspektívából — összefoglaló; a részletek, pl. hibaeset, mezőlista, példa kérés/válasz, üzleti szabály, a `spec-input-from-prev.md`-be kerülnek)
 
 **Érintett komponensek:** Mely rendszerrészek változnak?
 
@@ -49,7 +49,7 @@ _A ciklus **állapotát a címsor jelölése** hordozza, és a ciklusvég skillj
 <!-- ANCHOR:BD5-ciklus-blokk-sablon -->
 ## Cycle NN — <cím>
 
-**Viselkedés:** Mit tud a rendszer a ciklus végén? (1-2 mondat, felhasználói perspektívából)
+**Viselkedés:** Mit tud a rendszer a ciklus végén? (1-2 mondat, felhasználói perspektívából — összefoglaló; a részletek, pl. hibaeset, mezőlista, példa kérés/válasz, üzleti szabály, a `spec-input-from-prev.md`-be kerülnek)
 
 **Érintett komponensek:** Mely rendszerrészek változnak?
 
@@ -91,6 +91,7 @@ _A ciklus **állapotát a címsor jelölése** hordozza, és a ciklusvég skillj
 
 <!-- ANCHOR:A-mod-zaro-uzenet -->
 *"A roadmap kész. Folytathatjuk az 1. ciklus spec fázisával (02). Létrehoztam a `specs/cycle-01-<name>/cycle-design-input.md` fájlt — ide leírhatod a saját szavaiddal az 1. ciklus specifikációját. Kitöltése nem kötelező, de ha írsz bele, az `as-write-spec` figyelembe fogja venni."*
+*<doc-link:`/as-write-spec`|skills-and-agents#as-write-spec>*
 
 <!-- ANCHOR:BQ2-ciklusszam-jelzes -->
    > *"Meglévő ciklusok: [N db — cycle-01-xxx, ...]. Következő ciklusszám: [NN]."*
@@ -115,7 +116,8 @@ _A ciklus **állapotát a címsor jelölése** hordozza, és a ciklusvég skillj
      > *Következő lépés — spec írás. Az új fázis megkezdése előtt mindenképpen futtass egy `/clear` parancsot a kontextus kiürítéséhez, majd használd ezt a parancsot:*
      > ```
      > /as-write-spec input: @specs/roadmap.md, ciklus: cycle-NN-<cycle-name>
-     > ```"*
+     > ```
+     > <doc-link:`/as-write-spec`|skills-and-agents#as-write-spec>"*
 
 <!-- ANCHOR:BS18-design-input-brainstormbol -->
 > *„Létrehoztam a `specs/cycle-NN-<name>/cycle-design-input.md` fájlt, és feltöltöttem a NN. brainstorm session döntéseivel. **Olvasd át** — ez lesz az `as-write-spec` (02) kiindulópontja. Bátran javítsd, bővítsd vagy húzz ki belőle; a fájl a Tiéd, egyik fázis sem írja felül."*

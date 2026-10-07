@@ -327,9 +327,12 @@ def check_includes_within_language(prompts_dir, langs, rep):
                 rep.fail("11.3", f"lang/{lang}/{ref}",
                          f"hivatkozott, de nem létező horgony — hivatkozza: "
                          f"{', '.join(sorted(users))}")
-    # (b) árva horgony — egyetlen nyelv egyetlen prompt-fája sem hivatkozza
+    # (b) árva horgony — egyetlen nyelv egyetlen prompt-fája sem hivatkozza. A
+    #     `doc-link.md#doc-link` mondatát nem marker, hanem a telepítő `<doc-link:…>`
+    #     token-feloldása olvassa — az a hivatkozása.
+    installer_read = {"doc-link.md#doc-link"}
     for lang in langs:
-        for a in sorted(anchors[lang] - set(markers)):
+        for a in sorted(anchors[lang] - set(markers) - installer_read):
             rep.fail("11.3", f"lang/{lang}/{a}", "árva horgony — egyetlen marker sem hivatkozza")
 
 
@@ -387,7 +390,8 @@ def check_descriptions(prompts_dir, langs, ref, rep):
 # (`kész`, `nincs`), amely a nyelvi blokkok szövegében a kulcstól függetlenül, más
 # jelentésben áll — a „párja hiányzik” jelzés ott téves riasztás volna. A kulcs-paritás
 # (mindkét nyelvi szeletben megvan) rájuk is érvényes.
-LITERAL_CHECK_EXEMPT = {("status", "deploy_ready"), ("status", "deploy_none")}
+LITERAL_CHECK_EXEMPT = {("status", "deploy_ready"), ("status", "deploy_none"),
+                        ("status", "dev_test_none")}
 
 
 def check_status_keys(prompts_dir, langs, ref, rep):

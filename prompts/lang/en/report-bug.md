@@ -55,10 +55,12 @@ While this file is here, the phase skills **stop**. On returning — after the b
 ```
 /as-synchronize-cycle input: @specs/<cycle-NN-name>
 ```
+*<doc-link:`/as-synchronize-cycle`|skills-and-agents#as-synchronize-cycle>*
 *"*
 <!-- ANCHOR:zaro-uzenet-kulon -->
 *"The running cycle (`<cycle-NN-name>`) is suspended and committed onto its own branch (with the `suspended.md` marker). The bugfix cycle has started: `specs/<cycle-KK_…bugfix-for-MM_slug>/`, branch `<feature/…>`, the bug report under `bugfix-01/`. The next step — run a `/clear` command before it:*
 ```
 <full flow: /as-write-spec input: @specs/<cycle-KK_bugfix-for-MM_slug> | quick-flow: /as-quick-flow input: @specs/<cycle-KK_quick-flow_bugfix-for-MM_slug>/bugfix-01/bug-report.md>
 ```
+*<doc-link:the bug-fix route|full-flow#bugfix-route>*
 *After the bugfix cycle has been merged, switch back to the suspended branch and run: `/as-synchronize-cycle input: @specs/<cycle-NN-name>`."*

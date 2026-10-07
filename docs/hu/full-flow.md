@@ -162,6 +162,7 @@ flowchart LR
 > *A korábbi, teljes részletes folyamatábra saját oldalon él tovább: [A részletes folyamatábra](process-diagram.md).*
 
 ## 4.3 A hibajavítás útja — egy soron kívül érkező hiba
+<a id="bugfix-route"></a>
 
 Egy hiba bármikor jöhet — egy futó ciklus közepén is. A belépő a **`/as-report-bug`**: összegyűjti a hibaanyagot (várt és tapasztalt viselkedés, repró, érintett kiadás, **reprodukáló teszt**), és a futó ciklus fázisa szerint **ajánl**; a döntés a felhasználóé.
 
@@ -183,6 +184,7 @@ A határt gép őrzi: a fázis-záró commit előtt a `write-scope-check.py` lis
 **Ki mit kérdez a tervben.** A `03a` a kódról kérdez, és teszt ügyben **nem kérdez és nem ír**; a teszttel kapcsolatos minden egyeztetés a `03b`-é, az **E2E teszt-stratégia** a `03b` első, kötelező kérdése.
 
 ## 4.5 Hibaleírás, újranyitás és az előrébb járó fő branch
+<a id="main-ahead"></a>
 
 **Ha a fő branch előrébb jár.** Minden fázis-skill elején a `main-ahead-check.py` megnézi, nem ment-e előre a fő branch a ciklus ága alatt. Ha igen, a fázis **megáll**, kiírja a tényt és a legújabb commitokat, és felajánlja a kimásolható `/as-synchronize-cycle` parancsot. A ciklusvég, a `00`/`01`, a cikluson kívüli segédparancsok és a CI-futás nem áll meg ezen. A szinkronizálás három ága (a visszatérés után, a bugfix a futó ciklusban, és „csak előrébb jár a fő branch") a ciklus helyzete szerint ad át: elemzés után az `05`-nek, tervezés közben a soron következő fázisnak, quick-flow ciklusban a quick-flow-nak ([Az Ale-spec SDLC](alespec-sdlc.md) 6. szakasz).
 
@@ -215,6 +217,8 @@ Futtasd a parancsot: `/as-add-cycles input: Új ciklus — OIDC login a mobil-ba
 # ③  02 — Spec írás
 Futtasd a parancsot: `/as-write-spec input: @specs/roadmap.md`
    → spec-questions.md kérdések egyenként → válaszok → "a spec kész, mehet" → spec.md (Tervezésre kész)
+   → záró üzenet: /clear, majd /as-write-code-plan …, alatta a következő lépés leírása:
+     A(z) `/as-write-code-plan` leírása: https://github.com/berkiadamalerant/ale-spec/blob/<címke>/docs/hu/skills-and-agents.md#as-write-code-plan
 
 # ④  03a — Kód-terv írás
 Futtasd a parancsot: `/as-write-code-plan input: @specs/cycle-02-oidc-login/spec.md`

@@ -884,7 +884,8 @@ A kapu zöldre futása után — **és csak akkor, ha a TC12 promóciós ajánla
 
 1. **Commit** — a `docs-generated/` + a komponens README-k + a ciklus munkafájljai:
    ```bash
-   git add docs-generated/ <érintett README-k> specs/test-conventions.md specs/cycle-NN-<cycle-name>/doc-sync-plan.md specs/cycle-NN-<cycle-name>/doc-sync-questions.md
+   python3 <platform-scripts-mappa>/alespec-version.py --stamp specs/cycle-NN-<cycle-name> --phase 08-doc-sync
+   git add docs-generated/ <érintett README-k> specs/test-conventions.md specs/cycle-NN-<cycle-name>/doc-sync-plan.md specs/cycle-NN-<cycle-name>/doc-sync-questions.md specs/cycle-NN-<cycle-name>/ale-spec.version
    git commit -m "cycle-NN: 08-doc-sync"
    ```
    _(A `specs/test-conventions.md`-t csak akkor add hozzá, ha létezik — korai ciklusban, promótálható tétel nélkül nem jön létre, TC6.)_

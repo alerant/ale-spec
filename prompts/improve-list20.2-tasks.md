@@ -1,8 +1,8 @@
 # `list20.2` — 20.2 improvement: feladatlista és állapot
 
 > A `prompts/improve-list20.2.md` tételeinek állapota. `[x]` = kész, `[ ]` = hátra van.
-> **Helye a sorban:** a `list20.1` után, a `list21` és a `list22` előtt. Branch: `improve-list20.2` (az `improve-list20.1`-ről).
-> **A végrehajtás csak a Felhasználó kifejezett jelére indul.** A specifikálás alatt csak ez a fájl és a forrás íródik.
+> **Helye a sorban:** a `list20.1` után, a `list21` és a `list22` előtt. Branch: `improve-list20.2` (az `improve-list20.1`-ről; 2026-10-07-én fast-forward a `main`-re, `a0b21d4`).
+> **A végrehajtás csak a Felhasználó kifejezett jelére indul.** A specifikálás alatt csak a lista és ez a fájl íródik.
 
 ---
 
@@ -18,41 +18,61 @@
 - [x] felvéve: dokumentáció-link a következő lépés ajánlásánál, paraméterezhető alap-URL (Téma 4, a Felhasználó kérése)
 - [x] felvéve: `as-version` — a telepített verzió és forrása, egy fájlból (Téma 5, a Felhasználó kérése)
 - [x] felvéve: a `spec-input-from-prev.md` értelme és a `02` bemenetei (Téma 6, a Felhasználó kérdése)
+- [x] felvéve: a keret fejlesztésének állapota — `improvement-status.md`, gépileg olvasható státusz (Téma 7, a Felhasználó kérése)
+- [x] felvéve: `framework-development.md` a gyökérben, a folyamat-részével (`D31`, a `list22` `L22-D7`-éből előrehozva, a Felhasználó döntése)
 
 ## B. Specifikáció
 
-- [ ] `Q1` — a skill-mappa neve: forrás-fájlnév vagy frontmatter `name` (mérés)
-- [ ] `Q2` — a VS Code Copilot Chat olvassa-e a `.github/skills/`-t (mérés a Felhasználó gépén)
-- [ ] `Q3` — a `.github/agents/*.agent.md` subagentek indulnak-e a Copilot CLI-ben (mérés)
-- [ ] `Q4` — ismer-e a Copilot `SKILL.md` `model` mezőt (mérés)
-- [ ] `Q5` — gépi védőháló a riport kapujában (`D7`), igen / nem (a Felhasználó döntése)
-- [ ] `Q6` — a fixture ebben a körben vagy a `list22`-ben (a Felhasználó döntése)
-- [ ] `Q7` — megfogja-e ma bármelyik kapu a `kész` deploy melletti hiányzó `dev-test` sort (mérés)
-- [ ] `Q8` — a ciklusvégen a `06` vagy a `09` nyissa a driftet (a Felhasználó döntése)
-- [ ] `Q9` — alap-URL elég, vagy teljes URL-sablon is (a Felhasználó döntése)
-- [ ] `Q10` — a repó neve külön paraméter-e (a Felhasználó döntése)
-- [ ] `Q11` — a link a telepített verzió címkéjére vagy a `main`-re mutasson (a Felhasználó döntése)
-- [ ] `Q12` — csak a felajánlott lépés linkje, vagy a lezárt fázisé is (a Felhasználó döntése)
-- [x] `Q13` — az adatfájl helye: a platform saját mappája, nem közös hely (a Felhasználó döntése, 2026-10-07)
-- [ ] `Q14` — a verzió az `as-cycle-status` fejlécében és a hibajegyben is (a Felhasználó döntése)
-- [ ] `Q15` — a fő ág felismerése: `origin/HEAD` vagy rögzített név (a Felhasználó döntése)
-- [ ] `Q17` — a `spec-input-from-prev.md`: marad szigorúbban (A) vagy megszűnik (B) (a Felhasználó döntése)
-- [x] `Q16` — a többi platform verziója: nem jelzi, nincs `--all` — csak a futó platformé (a Felhasználó döntése, 2026-10-07)
-- [ ] a végrehajtási csomagok és az elfogadási próbák véglegesítése (a forrás 5. és 6.)
-- [ ] végrehajtási utasítás (a `list20.1` 8. szakaszának mintájára)
-- [ ] a specifikáció lezárva
+- [x] `Q1` — a skill-mappa neve — mérve: a frontmatter `name` dönt, a mappanév szabad (2026-10-07)
+- [x] `Q2` — a VS Code Copilot Chat és a `.github/skills/` — 1.138 igen, 1.108 nem; a régi VS Code-ot a keret nem kezeli (2026-10-07)
+- [x] `Q3` — a subagentek Copilot alatt — mérve: név szerint indulnak, a `.agent.md` modelljén (2026-10-07)
+- [x] `Q4` — `model` mező a `SKILL.md`-ben — mérve: nem hat (2026-10-07)
+- [x] `Q5` — gépi védőháló a riport kapujában — jelzésként, visszasorolás nélkül (2026-10-07)
+- [x] `Q6` — a fixture ideje — ebben a körben, kézzel (2026-10-07)
+- [x] `Q7` — megfogja-e ma kapu a hiányzó `dev-test` sort — mérve: nem, a kapu bővül (2026-10-07)
+- [x] `Q8` — ki nyitja a ciklusvégi driftet — a `06` (2026-10-07)
+- [x] `Q9` — alap-URL vagy sablon is — mindkettő (2026-10-07)
+- [x] `Q10` — a repó neve paraméter-e — nem (2026-10-07)
+- [x] `Q11` — címke vagy `main` — a telepített címke (2026-10-07)
+- [x] `Q12` — melyik lépés linkje — csak a felajánlotté (2026-10-07)
+- [x] `Q13` — az `alespec-install.json` helye — a platform saját mappája (2026-10-07)
+- [x] `Q14` — a verzió máshol is — az `ale-spec.version` a ciklus mappájában, más nem (2026-10-07)
+- [x] `Q15` — a fő ág felismerése — nincs; branch mindig, címke csak `main`/`master` címkézett commitján (2026-10-07)
+- [x] `Q16` — a többi platform verziója — nem jelzi, nincs `--all` (2026-10-07)
+- [x] `Q17` — a `spec-input-from-prev.md` sorsa — A) marad, szigorúbban (2026-10-07)
+- [x] `Q18` — a más platform skill-mappáját olvasó Copilot — csak a dokumentáció (2026-10-07)
+- [x] `Q19` — mikor íródik az `ale-spec.version` — fázisonként, ha változott (2026-10-07)
+- [x] `Q20` — a fejléc-státusz értékkészlete — öt státusz, release külön oszlop, kezdet + merge dátum (2026-10-07)
+- [x] `Q21` — generált vagy kézzel vezetett `improvement-status.md` — generált, `--check`-kel (2026-10-07)
+- [x] `Q22` — a régi körök státusza — történeti tábla (2026-10-07)
+- [x] `Q23` — a hely és a meta-prompt — `prompts/`, a meta-prompt csak tartalom (2026-10-07)
+- [x] a `D9`/`D10` pontosítása: kimondott `Dev-teszt: nincs — <indok>`, `under construction` mellett nincs követelmény (a Felhasználó döntése, 2026-10-07)
+- [x] a dokumentáció frissítési helyeinek leltára (3.7, a Felhasználó kérése, 2026-10-07)
+- [x] a végrehajtási csomagok és az elfogadási próbák véglegesítése (5., 6.) (2026-10-07)
+- [x] végrehajtási utasítás (8.) (2026-10-07)
+- [x] konzisztencia-átnézés (2026-10-07)
+- [x] a Felhasználó kérése a 20.2 részeként: `framework-development.md` kisbetűvel, visszamenőleges `improvement-status.md`, a meta-prompt kötelező status-szabálya (2026-10-07)
+- [x] a specifikáció lezárva — a fejléc `Végrehajtásra kész` (2026-10-07)
 
-## C. Végrehajtás (a Felhasználó jelére)
+## C. Végrehajtás (a Felhasználó jelére; a sorrend az 5. szakaszé)
 
-- [ ] `P1` — mérések (`Q1`–`Q4`)
-- [ ] `P2` — a Copilot-telepítés új alakja, a migráció és a telepítés utáni ellenőrzés (`D1`–`D3`)
-- [ ] `P3` — a CI selftestje (`D4`)
-- [ ] `P4` — dokumentáció és telepítő-kimenet (`D5`)
-- [ ] `P5` — az `analyzer` szövege, a fixture és az élő próba, a riport-kapu javaslata (`D6`–`D8`)
-- [ ] `P6` — meta-prompt: állapot-bekezdés
-- [ ] `P7` — a `dev-test` sor hiánya: kapu a tervezés végén, a ciklusvég drift-útja, a quick-flow riport-sora (`D9`–`D11`)
-- [ ] `P8` — dokumentáció-link: helyőrző és feloldás, link-sor a záró és folytató üzenetekben, hivatkozás-tábla, gépi őr (`D12`–`D17`)
-- [ ] `P9` — `as-version`: adatfájl, `alespec-version.py`, skill HU+EN, telepítő-kimenet, docs (`D18`–`D22`)
-- [ ] `P10` — a `spec-input-from-prev.md` a `Q17` szerint, a `02` bemeneteinek táblája a docs-ban (`D23`–`D26`)
-- [ ] elfogadási próbák (a forrás 6.)
-- [ ] záró összefoglaló
+- ~~`P1`~~ — nem kell: a `Q1`–`Q4` a specifikációban mérve
+- [x] a fejléc `Végrehajtás alatt` (az első csomag commitjában)
+- [x] `P11` — a keret fejlesztésének állapota: fejléc-alak, `improvement-status.py` (+ a telepítő kizárólistája, a `product-text-check.py` `EXEMPT` sora), `improvement-status.md` visszamenőleg minden körrel (`list1`–`list22`), `improvement-history.json`, `framework-development.md` a gyökérben, kisbetűvel (`D27`–`D31`) — próbák: 11, 12
+- [x] `P2` — a Copilot-telepítés új alakja, a migráció és a telepítés utáni ellenőrzés (`D1`–`D3`) — próbák: 1, 2, 3
+- [x] `P3` — a CI selftestje (`D4`) — próba: 4
+- [x] `P4` — dokumentáció és telepítő-kimenet (`D5`; 3.7, Téma 1)
+- [x] `P5` — az `analyzer` szövege, a fixture és az élő próba, a riport-kapu jelzése (`D6`–`D8`; 3.7, Téma 2) — próbák: 5, 6
+- [x] `P7` — a `dev-test` sor: kapu a tervezés végén a kimondott „nincs” alakkal, a ciklusvég drift-útja, a quick-flow riport-sora (`D9`–`D11`; 3.7, Téma 3) — próba: 7
+- [x] `P9` — `as-version`: adatfájl, `alespec-version.py`, skill HU+EN, telepítő-kimenet, a ciklus `ale-spec.version`-je, docs, a `framework-development.md` verzió-része (`D18`–`D22`; 3.7, Téma 5) — próba: 9
+- [x] `P8` — dokumentáció-link: helyőrző és feloldás, link-sor a záró és folytató üzenetekben, horgonyok, gépi őr (`D12`–`D17`; 3.7, Téma 4) — próba: 8
+- [x] `P10` — a `spec-input-from-prev.md` (A irány, `D23A`–`D25A`), a `02` bemeneteinek táblája a docs-ban (`D26`; 3.7, Téma 6) — próba: 10
+- [x] `P6` — meta-prompt: a `list20.2` tartalmi bekezdése (állapot nélkül), a táblák és listák, az állapot-szakasz első sora, a „Feladatod” új, kötelező bekezdése (a status fájlt mindig írni kell), a „Bármit is módosítasz” 8. pontja (`D27`, `D30`, `D31`)
+- [x] mind a 12 elfogadási próba (6.) lefutott, az eredmény a naplóban
+- [x] a fejléc `Végrehajtás kész` (a záró commitban)
+- [x] záró összefoglaló
+
+## D. Beolvasztás (a végrehajtás után, külön lépés)
+
+- [x] a `main`-be olvasztás; a fejléc `Master merge kész` a merge commitban
+- [ ] utána az `improvement-status.md` újragenerálva, külön commitban a `main`-en (`chore: improvement-status`); `improvement-status.py --check` zöld

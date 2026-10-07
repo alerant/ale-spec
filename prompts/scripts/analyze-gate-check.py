@@ -92,6 +92,11 @@ Mit ellenőriz:
                                        elsőt, a bizonyíték eltűnik
   PH1 futtatási fázis                  — a gépi tábla `Fázis` oszlopának értékei
                                        érvényesek, és marad kategória a 07-re
+  PH3 van mit futtatni a ciklusvégen   — PR nélküli projektben, `kész` deploy
+                                       mellett a terv vagy a `conventions.md`
+                                       állandó készlete ad `dev-test` sort,
+                                       vagy a `Telepítés` alszakasz indokkal
+                                       kimondja: `Dev-teszt: nincs — <indok>`
   PH2 futtatható cella                 — a gépi tábla `Előfeltétel`, `Parancs`,
                                        `Takarítás` cellájában csak parancs áll,
                                        MINDEN soron (a `run-tests.py --lint`
@@ -2565,6 +2570,79 @@ def check_remote_validate_order(plan_text, conventions_path, f):
               f"`Futó verzió lekérdezése` parancsával), vagy a kategória fázisa legyen `{st('phase_dev_test')}`")
 
 
+# ── PH3 — van-e mit futtatni a ciklusvégi dev-tesztben ───────────────────────────
+# Miért kell: ha a deploy kész, de sem a terv, sem a projekt-tábla állandó készlete nem
+# ad `dev-test` sort, a hiány csak a ciklusvégen derült ki — a validálás után, a
+# beolvasztás előtt, ahol a terv már csak drifttel változhat. Itt, a tervezés végén olcsó.
+# Nem minden ciklusban van mit a telepített rendszeren tesztelni: a `Telepítés`
+# alszakasz indokkal kimondhatja (`Dev-teszt: nincs — <indok>`), és akkor a health-check
+# a bizonyíték. Csak a hallgatás hiba. `under construction` deploy mellett nincs mit
+# telepíteni — a kapu semmit nem követel meg; PR-es úton a telepítés a projekt CI/CD-jéé.
+DEV_TEST_NONE_SEP_RE = re.compile(r"^\s*[—–:,-]+\s*")
+
+
+def _deployment_subsection(plan_text):
+    coords = section_body(plan_text, sec("environment_coords")) or ""
+    m = re.search(r"^(#{3,4})\s*" + re.escape(sec("plan_deployment")) + r"\b.*$", coords, re.MULTILINE)
+    if not m:
+        return None
+    rest = coords[m.end():]
+    end = re.search(r"^#{1," + str(len(m.group(1))) + r"}\s", rest, re.MULTILINE)
+    return rest[:end.start()] if end else rest
+
+
+def dev_test_declared_none(plan_text):
+    """(kimondva-e, van-e indok) — a `Telepítés` alszakasz `Dev-teszt: nincs — <indok>` sora."""
+    body = _deployment_subsection(plan_text)
+    if body is None:
+        return False, False
+    m = re.search(r"^\s*[-*]?\s*\*\*" + re.escape(fld("f_dev_test")) + r":\*\*\s*(.*)$", body,
+                  re.MULTILINE | re.IGNORECASE)
+    if not m:
+        return False, False
+    value = m.group(1).strip().strip("`").strip()
+    none = st("dev_test_none").lower()
+    if not value.lower().startswith(none):
+        return False, False
+    reason = DEV_TEST_NONE_SEP_RE.sub("", value[len(none):].lstrip("`").strip())
+    return True, bool(reason) and not RC_PLACEHOLDER_RE.match(reason) and reason not in ("…", "...")
+
+
+def check_dev_test_presence(plan_text, conventions_path, f):
+    """PH3 — PR nélküli projektben, `kész` deploy mellett van mit futtatni a ciklusvégen."""
+    if _pr_submission_on(conventions_path) or not deploy_command(conventions_path):
+        return
+    for row in table_rows(plan_text, sec("machine_run_table")):
+        phases, ok, _legacy = _phase_set(row[8] if len(row) > 8 else "")
+        if ok and "dev-test" in phases:
+            return
+    from doc_parsers import parse_matrix
+    try:
+        conv_text = Path(conventions_path).read_text(encoding="utf-8")
+    except (OSError, TypeError):
+        conv_text = ""
+    for row in parse_matrix(conv_text, sec("cv_test_execution")):
+        phases, ok, _legacy = _phase_set(row.get("fazis") or "")
+        if ok and "dev-test" in phases:
+            return
+    declared, reasoned = dev_test_declared_none(plan_text)
+    if declared and reasoned:
+        return
+    where = f"a `{sec('environment_coords')}` → `{sec('plan_deployment')}` alszakaszban"
+    if declared:
+        f.add("PH3", "03b", f"{where} a `**{fld('f_dev_test')}:** {st('dev_test_none')}` indok nélkül áll — "
+              f"mondd ki, miért nincs mit a telepített rendszeren tesztelni: "
+              f"`**{fld('f_dev_test')}:** {st('dev_test_none')} — <indok>` (PH3)")
+        return
+    f.add("PH3", "03b",
+          f"a projekt PR nélküli, a deploy `{st('deploy_ready')}`, de a ciklusvégi dev-tesztben nincs mit "
+          f"futtatni: a gépi tábla egyetlen sora sem sorolja fel a `{st('phase_dev_test')}` fázist, a "
+          f"`conventions.md` állandó `{st('phase_dev_test')}` készlete üres, és a terv sem mondja ki, hogy "
+          f"nincs rá szükség (PH3). Vagy adj `{st('phase_dev_test')}` sort a gépi táblába (és nevezd meg "
+          f"{where}), vagy {where} indokkal: `**{fld('f_dev_test')}:** {st('dev_test_none')} — <indok>` "
+          f"— ekkor a ciklusvégen a health-check a bizonyíték")
+
+
 # ── EV12 — a plan kimondja a ciklusvég telepítését ──────────────────────────────
 # Miért kell: a telepítés ciklusonként visszatérő információ (mikor, melyik parancs, mely
 # dev-test sorok futnak utána), mégsem állt egyik ciklus tervében sem. WARN, nem FAIL: a
@@ -3129,6 +3207,11 @@ def read_gate_record(path):
 #   RC9  `PASS` csak akkor, ha a lezáró iteráció nem hozott javítandót
 #   RC10 a döntés szabályai: a nem kért tételt nem kérjük utólag; a két javítás
 #        után is visszajövő tétel a felhasználó döntésére vár
+#   RC11 (figyelmeztetés, nem blokkol) feltételezésnek tűnő `Must fix`: a szövege
+#        keretrendszer- vagy függőség-alapértelmezésre hivatkozik, és a bizonyítéka
+#        csak a ciklus dokumentumaira mutat, a repóra (teszt, konfiguráció, kód,
+#        projekt-dokumentáció) nem. Heurisztika — egy jogos `Must fix`-re is
+#        szólhat, ezért nem sorol vissza: a tétel marad, a felhasználó látja.
 
 ITEM_LINE_RE = re.compile(r"^\s*-\s*\[([ xX])\]\s+\*\*([A-Z]{1,4}-\d+)\*\*")
 STATUS_HEADER_RE = re.compile(r"\*\*" + re.escape(fld("f_status")) + r":?\*\*\s*([A-Z_]+)")
@@ -3137,6 +3220,16 @@ REPORT_ITEM_ID_RE = re.compile(r"\b(?:AF|AC|AN|AX|G)-\d{2,}\b")
 DETAIL_START_RE = re.compile(r"^\s*-\s*\*\*((?:AF|AC|AN|AX|G)-\d{2,})\*\*(.*)$")
 DETAIL_FIELD_RE = re.compile(r"^\s*\*\*([^*]+?):\*\*\s*(.*)$")
 FILE_LINE_RE = re.compile(r"[\w./-]+\.[A-Za-z0-9]{1,6}:\d+")
+# RC11 — keretrendszer-alapértelmezésre utaló szöveg, és a ciklus saját dokumentumai
+# (ezek nem a repó alátámasztásai: egy feltevést a terv magáról nem igazolhat)
+FRAMEWORK_DEFAULT_RE = re.compile(r"alapértelmez|\bdefaults?\b|\bby default\b", re.IGNORECASE)
+CYCLE_DOC_NAMES = {"spec.md", "plan.md", "tasks.md", "spec-plan.md", "roadmap.md",
+                   "analyze-report.md", "analyze-task.md"}
+
+
+def _is_repo_ref(ref):
+    path = ref.rsplit(":", 1)[0]
+    return not path.startswith("specs/") and path.rsplit("/", 1)[-1] not in CYCLE_DOC_NAMES
 MK_RE = re.compile(r"\bMK([1-6])\b")
 # A termék saját szabálykódjai, amelyek a felhasználónak szóló szövegben nem
 # állhatnak. A két karakteres kódok (`A1`, `T3`, `C1` …) csak zárójelben vagy
@@ -3502,6 +3595,18 @@ def check_report(cycle, report_text, f):
                     f"a `{fld('f_evidence')}` mező {len(refs)} `fájl:sor` hivatkozást ad, a kritérium {need}-t kér")
                 f.add("RC6", "05", f"{where}: a `{r['id']}` `{st('must_fix')}` — {why}; sorold vissza `{st('suggested')}`-be, és a felhasználó döntsön róla")
 
+        # RC11 — feltételezésnek tűnő Must fix (csak jelzés)
+        for r in rows:
+            if r["severity"] != "must" or r["id"].startswith("G-"):
+                continue
+            fields = details.get(r["id"], {}).get("fields", {})
+            text = " ".join([r["short"], details.get(r["id"], {}).get("head", "")] + list(fields.values()))
+            if not FRAMEWORK_DEFAULT_RE.search(text):
+                continue
+            refs = FILE_LINE_RE.findall(fields.get(fld("f_evidence")) or "")
+            if not any(_is_repo_ref(ref) for ref in refs):
+                f.suggest("RC11", "05", f"{where}: feltételezésnek tűnő `{st('must_fix')}`, repó-bizonyíték nélkül: `{r['id']}` — {r['short'] or '…'} (a tétel `{st('must_fix')}` marad; a felhasználó a döntésnél lássa ezt a jelzést)")
+
         # RC2 + RC7 — a részletes blokk mezői és a szöveg-padló
         test_ids = record[0] if record else None
         for r in rows:
@@ -3692,6 +3797,8 @@ def main():
         f = Findings()
         check_report(cycle, read(report_path), f)
         print(f"REPORT-GATE: {len(f)} {st('must_fix')}")
+        for code, phase, message in f.suggestions:
+            print(f"FIGYELMEZTETÉS [{code}] {message}")
         if f.items:
             print(f"\n## {st('must_fix')}")
             for code, phase, message in f.items:
@@ -3818,6 +3925,7 @@ def main():
         check_run_table_categories(plan_text, Path(args.conventions), f)
         check_remote_validate_order(plan_text, Path(args.conventions), f)
         check_deployment_subsection(plan_text, Path(args.conventions), f)
+        check_dev_test_presence(plan_text, Path(args.conventions), f)
         check_test_ids(plan_text, f)
     if code_only:
         check_gate_stamp(plan_text, f, field="f_gate_code",

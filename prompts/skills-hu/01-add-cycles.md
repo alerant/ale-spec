@@ -7,7 +7,7 @@ prerequisites:
 output:
   - "specs/roadmap.md státusz: <status:done>"
   - "specs/cycle-NN-<name>/cycle-design-input.md (üres sablon, a felhasználó tölti ki — opcionális, CD1; brainstorm-bemenet esetén feltöltve, BS18)"
-  - "specs/cycle-NN-<name>/spec-input-from-prev.md — MINDIG létrejön, üres sablonnal is (IP1)"
+  - "specs/cycle-NN-<name>/spec-input-from-prev.md (csak ha van tétele, IP1)"
   - "specs/cycle-NN-<name>/plan-input-from-prev.md (csak ha van átadandó infó, IP1)"
 prev: as-init-project  # vagy as-brainstorm (BS18 — brainstorm-bemenet)
 next: as-write-spec
@@ -178,7 +178,7 @@ A HLD/LLD alapján határozd meg a fejlesztési ciklusokat, és írd le őket a 
 A ciklustervezés során rendszeresen elhangzik olyan információ, ami **nem a roadmap-be való** (a roadmap-bejegyzés rövid: viselkedés, érintett komponensek, előfeltételek, teszt kritérium), de a következő fázisoknak értékes. **Ne dobd el** — írd a ciklus mappájában lévő megfelelő átadó fájlba:
 
 - **`spec-input-from-prev.md`** — a **02-write-spec**-nek: viselkedési részlet, konkrét hibaeset, adatmező, üzleti szabály, elfogadási feltétel, amit az interjú során a felhasználó elmondott, de a roadmap-bejegyzésbe nem fér bele.
-  > **🔴 Ezt a fájlt MINDIG létrehozod** — a sablonnal, akkor is, ha nem gyűlt össze egyetlen tétel sem (ilyenkor üres listával). Ez a 4. szabály **egyetlen kivétele**. **Nincs semmilyen előfeltétele:** nem függ attól, hogy volt-e `/as-brainstorm` session, melyik módban futsz (A/B), és mennyi hangzott el az interjún. Ha nincs mit átadni, az üres lista **maga az információ** — a 02 ebből tudja, hogy a csatorna megvolt, és nem maradt le semmiről. **Ne tölts bele kitalált tételeket**, csak hogy ne legyen üres.
+  > **🔴 Éles határ a roadmap-bejegyzéssel.** A roadmap-bejegyzés **összefoglaló** (a viselkedés egy bekezdésben, az érintett komponensek, az előfeltétel, a teszt-kritérium); a részletek — konkrét hibaeset, mezőlista, példa kérés/válasz, üzleti szabály, a felhasználó szó szerinti megkötése — ide kerülnek, **nem a roadmapba**. A fájl **csak akkor jön létre**, ha van benne tétel (a 4. szabály ide is érvényes); ha nincs, ne hozd létre, és ne tölts bele kitalált tételeket. Ami egy **korábbi ciklusból** jön (a bejegyzés `### <sec:roadmap_input_from_prev>` alszakasza), azt **ne másold át** ide: annak a roadmap az egyetlen helye, a `02` onnan dolgozza fel.
 - **`plan-input-from-prev.md`** — a **03a-write-code-plan**-nek: technikai megkötés, meglévő komponens- vagy infrastruktúra-információ, ismert integrációs korlát, amit a felhasználó itt mondott el.
 
 **A. módban** (teljes roadmap tervezés) a ciklus mappája még nem feltétlenül létezik — ilyenkor a tételt annak a ciklusnak a mappájába írd, amelyikre vonatkozik, a mappát létrehozva. Ha a tétel **több ciklust** érint, az nem ide tartozik: a `roadmap.md` megfelelő ciklus-bejegyzéseibe menjen.

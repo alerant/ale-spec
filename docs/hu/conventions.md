@@ -94,7 +94,7 @@ A három artefaktum-író fázis (`02`-spec, `03`-plan, `04`-tasks) **a felhaszn
 
 ## Deploy a teszt-környezetre: a telepítés egy helyen
 
-A PR nélküli ciklusvég (`/as-merge-deploy-test`) a ciklust a beolvasztás előtt a teszt-környezetre telepíti, és ott futtatja a dev-tesztet. A telepítés **minden paramétere egy helyen él, a `conventions.md` `## Deploy a teszt-környezetre` szekciójában**; a ciklusok tervei erre **hivatkoznak**, nem másolják (a plan `Környezeti koordináták` szekciója alatt a `Telepítés` alszakasz kimondja, hogy a telepítés a ciklusvégen, a validálás után történik, és mely `dev-test` sorok futnak utána). Ez **csak a PR nélküli ágon** érvényes: PR-es úton a telepítés a projekt CI/CD-jéé, a kereten kívül.
+A PR nélküli ciklusvég (`/as-merge-deploy-test`) a ciklust a beolvasztás előtt a teszt-környezetre telepíti, és ott futtatja a dev-tesztet. A telepítés **minden paramétere egy helyen él, a `conventions.md` `## Deploy a teszt-környezetre` szekciójában**; a ciklusok tervei erre **hivatkoznak**, nem másolják (a plan `Környezeti koordináták` szekciója alatt a `Telepítés` alszakasz kimondja, hogy a telepítés a ciklusvégen, a validálás után történik, és mely `dev-test` sorok futnak utána). A ciklus vagy saját `dev-test` sort ad, vagy az állandó készletre támaszkodik, vagy indokkal kimondja: `Dev-teszt: nincs — <indok>` (ekkor a health-check a bizonyíték) — a hallgatás a tervezés végén megáll; `under construction` állapotban nincs ilyen követelmény. Ez **csak a PR nélküli ágon** érvényes: PR-es úton a telepítés a projekt CI/CD-jéé, a kereten kívül.
 
 | Csoport | Mezők | Szerepük |
 |---|---|---|

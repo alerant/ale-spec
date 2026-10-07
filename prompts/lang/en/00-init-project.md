@@ -409,3 +409,4 @@ _Ask **group by group, one group at a time**, following the sub-headings of the 
 
 <!-- ANCHOR:zaro-uzenet -->
    *"The project conventions are recorded. Before starting the next phase, be sure to run a `/clear` command to empty the context, then cycle management can begin: `/as-add-cycles`."*
+   *<doc-link:`/as-add-cycles`|skills-and-agents#as-add-cycles>*

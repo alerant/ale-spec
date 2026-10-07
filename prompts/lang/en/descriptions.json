@@ -68,5 +68,6 @@
   "test-reviewer": {
     "description": "A read-only test-review diagnostician: it measures the tests of the cycle against test-conventions.md, the spec and the plan, and writes into the round folder (test-report/validate/round-NN/test-review.md; Must fix / Suggested / Nice to have). Called by the 07-validate skill, at the end of the green full round.",
     "role": "Test-review specialist agent"
-  }
+  },
+  "as-version": "alespec - helper command. The installed ale-spec version: from which source branch and commit the installation was made, and if from a tagged commit of the main branch, from which release. It prints one line from the alespec-install.json file of the platform folder; with --json the raw data. It is not a phase: it is not part of the 00-09 process, it can be called at any time."
 }

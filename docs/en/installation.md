@@ -43,7 +43,11 @@ Setting up the AleSpec framework in the target project is extremely simple and a
 | `--sdd-mode` | `-SddMode` | `isolated` \| `centralized` | `isolated` |
 | `--ci-agent` | `-CiAgent` | `claude-code` \| `cursor` \| `copilot` \| `command` | — (asks with `centralized`) |
 | `--ci-agent-command` | `-CiAgentCommand` | the template of the `command` branch, with a `{prompt}` placeholder | — |
+| `--docs-base-url` | `-DocsBaseUrl` | the base of the documentation link in the closing messages (also as an environment variable: `ALESPEC_DOCS_BASE_URL`) | `https://github.com/berkiadamalerant` |
+| `--docs-url-template` | `-DocsUrlTemplate` | the full link template with `{ref}`, `{lang}`, `{page}`, `{anchor}` placeholders — overrides the GitHub form built from the base (any other placeholder is an installation error) | — |
 | `--help` | `-Help` | help | — |
+
+**Documentation link in the closing messages.** Wherever a phase or a helper command offers the next step (the closing messages, the continuation messages of a stop), a line below the copyable command points to the description of the offered step: `<base>/ale-spec/blob/<ref>/docs/<project-language>/<page>.md#<anchor>`. The `<ref>` is the installed version: the tag of the source if you installed from a tagged commit, otherwise the SHA of the commit, without git `main` — so the link leads to the documentation that belongs to the installed skills. The installer prints the resolved form in its summary. For GitLab (`/-/blob/`), Bitbucket (`/src/`) or a company mirror, `--docs-url-template` gives the full form. With a private repository the link opens only for those who have access.
 
 If flags are given partially, it uses the ones provided and asks for the rest interactively. **On a conflict without `--force` the non-interactive mode STOPS** — it does not overwrite silently.
 
@@ -59,6 +63,10 @@ If flags are given partially, it uses the ones provided and asks for the rest in
 `.ci/` is **owned by the framework** (a reinstall overwrites it), and the CI agent is **decided at build time**, like the two languages — there is no `CI agent` field in `conventions.md`. `antigravity` cannot be chosen: it is not wired in as a CI agent (the CI entry points do not handle the headless mode of `agy -p` yet), and the installer rejects it with a speaking error.
 
 **The details of how it works — the chain, the `.ci/` entry points, the provider setup, the secrets and troubleshooting:** [CICD in ale-spec](centralized-ci.md).
+
+### The installed version: `alespec-install.json`
+
+The installer writes an `alespec-install.json` into the platform's own folder (`.claude/`, `.cursor/`, `.codex/`, `.agents/`, `.github/`), overwritten at every installation: the branch of the source repository (`branch`, `null` on a detached HEAD), its full commit (`commit`), whether the source had uncommitted changes (`dirty`), the release tag (`version` — only if you installed from a tagged commit of the main branch, `main` / `master`; otherwise `null`), the time of the installation, the platform and the two languages, and the base of the documentation link (`docs_base_url`, `docs_ref`). With a source without git (e.g. a downloaded zip) `version: null`, `source: "no-git"`, and the installer says so. The local path of the source is not included. **One file per platform**, because in the same project the different agents can be installed from different versions. In its summary the installer prints the same line as `/as-version` (e.g. `ale-spec v0.20.0 (main @ 0b3dac1) — installed 2026-10-07, claude, prompt: en, project: en`). The file is committed together with the platform folder, so every member of the team sees the same.
 
 ### The `secrets/` folder and the agent's read ban
 
@@ -79,7 +87,9 @@ The framework can set up the environment for five popular developer platforms:
    * It compares the named model identifiers (the `cursor` block of `models.json`, e.g. the `claude-opus-5-5-high` of `analyzer`) with the list of `cursor-agent --list-models`: if an identifier is not in it, it warns — Cursor would silently pick another model. If the CLI is not available or not logged in, it only writes a note that the check was skipped ([Model selection](model-selection.md)).
 4. **GitHub Copilot (CLI & IDE):**
    * Creates the `.github/` configuration folder in the project root.
-   * Links the agents as `.github/agents/<name>.agent.md` files, and arranges the skills as global instructions in `.github/instructions/as-<name>.instructions.md`.
+   * Links the agents as `.github/agents/<name>.agent.md` files, and the skills under `.github/skills/as-<name>/SKILL.md` (Copilot loads the body of a skill only when it is invoked).
+   * When updating an old installation, it removes the framework's earlier `.github/instructions/as-*.instructions.md` instruction files (it does not touch your own instruction files; if the folder becomes empty, it removes it too) — Copilot would load these statically into every session, and the CLI would not even start.
+   * At the end it checks with the output of `copilot instruction list` that no framework file is loaded statically: if one is, it warns loudly; if the CLI is not available, it only writes a note that the check was skipped ([Platform integration](platform-integration.md#183-github-copilot-cli-and-vs-code)).
 5. **Codex CLI:**
    * Creates the subagents as `.codex/agents/<name>.toml` **TOML** files (with native `model` + `model_reasoning_effort` fields; the read-only agents get `sandbox_mode = "read-only"`).
    * Places the skills under `.agents/skills/as-<name>/SKILL.md` — Codex reads project-level skills from there.
@@ -118,6 +128,6 @@ The framework knows **two mutually independent** language settings. They are not
 ## How can it be used?
 After installation the given platform reads the symlinked definitions automatically:
 * **Google Antigravity CLI / Claude Code / Cursor Agent CLI / Codex CLI:** Start the CLI in the folder of the target project (with the `agent` command in the case of Cursor). In the chat interface you can bring up the list of skills by pressing the `/` (slash) character. Every skill appears uniformly under the name `alespec - <phase>: <description>`, so you can see the order and purpose of the SDD steps immediately. To start, invoke the `as-init-project` skill! (In Codex you can list/switch between subagents with the `/agent` command.)
-* **GitHub Copilot:** In the Copilot Chat window or in the Copilot CLI you can activate the instructions of the desired phase directly with the `@` symbol (e.g. `@as-init-project`).
+* **GitHub Copilot:** In the Copilot Chat window or in the Copilot CLI you can invoke the skill of the desired phase directly with the `/` character (e.g. `/as-init-project`).
 
 ---

@@ -28,7 +28,7 @@ _The removal of the temporary structures (compatibility version, feature flag) �
 
 ## Cycle 01 — <title>
 
-**Behavior:** What can the system do at the end of the cycle? (1-2 sentences, from the user's perspective)
+**Behavior:** What can the system do at the end of the cycle? (1-2 sentences, from the user's perspective — a summary; the details, e.g. an error case, a field list, an example request/response, a business rule, go into `spec-input-from-prev.md`)
 
 **Affected components:** Which parts of the system change?
 
@@ -49,7 +49,7 @@ _The **state of the cycle is carried by the mark in the heading**, written by th
 <!-- ANCHOR:BD5-ciklus-blokk-sablon -->
 ## Cycle NN — <title>
 
-**Behavior:** What can the system do at the end of the cycle? (1-2 sentences, from the user's perspective)
+**Behavior:** What can the system do at the end of the cycle? (1-2 sentences, from the user's perspective — a summary; the details, e.g. an error case, a field list, an example request/response, a business rule, go into `spec-input-from-prev.md`)
 
 **Affected components:** Which parts of the system change?
 
@@ -91,6 +91,7 @@ _The **state of the cycle is carried by the mark in the heading**, written by th
 
 <!-- ANCHOR:A-mod-zaro-uzenet -->
 *"The roadmap is done. We can continue with the spec phase of cycle 1 (02). I created the `specs/cycle-01-<name>/cycle-design-input.md` file — you can write the specification of cycle 1 there in your own words. Filling it in is not mandatory, but if you write in it, `as-write-spec` will take it into account."*
+*<doc-link:`/as-write-spec`|skills-and-agents#as-write-spec>*
 
 <!-- ANCHOR:BQ2-ciklusszam-jelzes -->
    > *"Existing cycles: [N pcs — cycle-01-xxx, ...]. Next cycle number: [NN]."*
@@ -115,7 +116,8 @@ _The **state of the cycle is carried by the mark in the heading**, written by th
      > *Next step — writing the spec. Before starting the new phase, be sure to run a `/clear` command to empty the context, then use this command:*
      > ```
      > /as-write-spec input: @specs/roadmap.md, cycle: cycle-NN-<cycle-name>
-     > ```"*
+     > ```
+     > <doc-link:`/as-write-spec`|skills-and-agents#as-write-spec>"*
 
 <!-- ANCHOR:BS18-design-input-brainstormbol -->
 > *"I created the `specs/cycle-NN-<name>/cycle-design-input.md` file and filled it with the decisions of brainstorm session NN. **Read it through** — this will be the starting point of `as-write-spec` (02). Feel free to correct, extend or delete from it; the file is Yours, no phase overwrites it."*

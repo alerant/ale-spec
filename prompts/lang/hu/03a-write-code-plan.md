@@ -22,4 +22,5 @@
 > *"A kód-terv kész. Folytathatjuk a teszt-tervvel. Az új fázis megkezdése előtt mindenképpen futtass egy `/clear` parancsot a kontextus kiürítéséhez, majd használd ezt a parancsot:*
 > ```
 > /as-write-test-plan input: @specs/cycle-NN-<cycle-name>/plan.md
-> ```"*
+> ```
+> <doc-link:`/as-write-test-plan`|skills-and-agents#as-write-test-plan>"*

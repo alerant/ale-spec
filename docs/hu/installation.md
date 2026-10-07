@@ -43,7 +43,11 @@ Az AleSpec keretrendszer beállítása a célprojektben rendkívül egyszerű é
 | `--sdd-mode` | `-SddMode` | `isolated` \| `centralized` | `isolated` |
 | `--ci-agent` | `-CiAgent` | `claude-code` \| `cursor` \| `copilot` \| `command` | — (kérdezi, ha `centralized`) |
 | `--ci-agent-command` | `-CiAgentCommand` | a `command` ág sablonja, `{prompt}` helyőrzővel | — |
+| `--docs-base-url` | `-DocsBaseUrl` | a záró üzenetek dokumentáció-linkjének alapja (környezeti változóval is: `ALESPEC_DOCS_BASE_URL`) | `https://github.com/berkiadamalerant` |
+| `--docs-url-template` | `-DocsUrlTemplate` | a teljes link-sablon `{ref}`, `{lang}`, `{page}`, `{anchor}` helyőrzőkkel — felülírja az alapból képzett GitHub-alakot (más helyőrző telepítési hiba) | — |
 | `--help` | `-Help` | súgó | — |
+
+**Dokumentáció-link a záró üzenetekben.** Ahol egy fázis vagy segédparancs a következő lépést ajánlja (a záró üzenetek, a megállás folytató üzenetei), a kimásolható parancs alatt egy sor a felajánlott lépés leírására mutat: `<alap>/ale-spec/blob/<ref>/docs/<projekt-nyelv>/<oldal>.md#<horgony>`. A `<ref>` a telepített verzió: a forrás címkéje, ha címkézett commitról telepítettél, különben a commit SHA-ja, git nélkül `main` — így a link ahhoz a dokumentációhoz vezet, amely a telepített skillekhez tartozik. A telepítő az összefoglalóban kiírja a feloldott alakot. GitLab (`/-/blob/`), Bitbucket (`/src/`) vagy céges tükör esetén a `--docs-url-template` adja a teljes alakot. Privát repónál a link csak annak nyílik meg, akinek hozzáférése van.
 
 Részlegesen megadott flagek esetén a megadottakat használja, a többit interaktívan kérdezi. **Ütközésnél `--force` nélkül a nem interaktív mód MEGÁLL** — nem ír felül csendben.
 
@@ -59,6 +63,10 @@ A `--sdd-mode` dönti el, hogyan zárul egy ciklus: **izoláltan** (minden a fej
 A `.ci/` **keret-tulajdon** (újratelepítéskor felülíródik), a CI-ágens pedig **build-time dől el**, mint a két nyelv — a `conventions.md`-ben nincs `CI agent` mező. Az `antigravity` nem választható: CI-ágensként nincs bekötve (az `agy -p` headless módját a CI-belépők még nem kezelik), a telepítő beszédes hibával utasítja vissza.
 
 **A működés részletei — a lánc, a `.ci/` belépők, a szolgáltatói beállítások, a titkok és a hibakeresés:** [CICD](centralized-ci.md).
+
+### A telepített verzió: `alespec-install.json`
+
+A telepítő a platform saját mappájába (`.claude/`, `.cursor/`, `.codex/`, `.agents/`, `.github/`) egy `alespec-install.json`-t ír, minden telepítéskor felülírva: a forrás-repó ága (`branch`, leválasztott HEAD-nél `null`), teljes commitja (`commit`), volt-e commitolatlan változás a forrásban (`dirty`), a release-címke (`version` — csak ha a fő ág, `main` / `master`, egy címkézett commitjáról telepítettél; különben `null`), a telepítés ideje, a platform és a két nyelv, valamint a dokumentáció-link alapja (`docs_base_url`, `docs_ref`). Git nélküli forrásnál (pl. letöltött zip) `version: null`, `source: "no-git"`, és a telepítő ezt kimondja. A forrás helyi útvonala nem kerül bele. **Platformonként külön fájl**, mert ugyanabban a projektben a különböző ágensek más-más verzióból lehetnek telepítve. A telepítő az összefoglalójában ugyanazt a sort írja ki, amit a `/as-version` (pl. `ale-spec v0.20.0 (main @ 0b3dac1) — telepítve 2026-10-07, claude, prompt: hu, projekt: hu`). A fájl a platform-mappával együtt commitolódik, így a csapat minden tagja ugyanazt látja.
 
 ### A `secrets/` mappa és az ágens olvasási tilalma
 
@@ -80,7 +88,9 @@ A keretrendszer öt népszerű fejlesztő platformra képes beállítani a körn
    * A nevesített modell-azonosítókat (a `models.json` `cursor` blokkja, pl. az `analyzer` `claude-opus-5-5-high`-ja) összeveti a `cursor-agent --list-models` listájával: ha egy azonosító nincs benne, figyelmeztet — a Cursor ilyenkor csendben más modellt választana. Ha a CLI nem érhető el, vagy nincs bejelentkezve, csak megjegyzést ír, hogy az ellenőrzés elmaradt ([Modellválasztás](model-selection.md)).
 4. **GitHub Copilot (CLI & IDE):**
    * A projekt gyökerében létrehozza a `.github/` konfigurációs mappát.
-   * Az ágenseket a `.github/agents/<név>.agent.md` fájlként linkeli be, a skilleket pedig globális utasításokként a `.github/instructions/as-<név>.instructions.md` fájlba rendezi.
+   * Az ágenseket a `.github/agents/<név>.agent.md` fájlként linkeli be, a skilleket pedig a `.github/skills/as-<név>/SKILL.md` alá (a Copilot a skill törzsét csak a hívásakor tölti be).
+   * Egy régi telepítés frissítésekor eltávolítja a keret korábbi, `.github/instructions/as-*.instructions.md` utasításfájljait (a saját utasításfájljaidhoz nem nyúl; ha a mappa kiürül, azt is törli) — ezeket a Copilot minden munkamenetbe statikusan betöltené, és a CLI el sem indulna.
+   * A végén a `copilot instruction list` kimenetével ellenőrzi, hogy nincs-e statikusan betöltött keretfájl: ha van, hangosan figyelmeztet; ha a CLI nem érhető el, csak megjegyzést ír, hogy az ellenőrzés elmaradt ([Platform-integráció](platform-integration.md#183-github-copilot-cli-és-vs-code)).
 5. **Codex CLI:**
    * A subagenteket a `.codex/agents/<név>.toml` **TOML** fájlokként hozza létre (natív `model` + `model_reasoning_effort` mezőkkel; a read-only agentek `sandbox_mode = "read-only"`-t kapnak).
    * A skilleket a `.agents/skills/as-<név>/SKILL.md` alá helyezi — a Codex a projekt-szintű skilleket innen olvassa.
@@ -119,6 +129,6 @@ A keretrendszer **két, egymástól független** nyelvi beállítást ismer. Nem
 ## Hogyan lehet használni?
 A telepítés után az adott platform automatikusan beolvassa a symlinkelt definíciókat:
 * **Google Antigravity CLI / Claude Code / Cursor Agent CLI / Codex CLI:** Indítsd el a CLI-t a célprojekt mappájában (Cursornál az `agent` paranccsal). A chat felületen a `/` (per) karakter leütésével előhívhatod a skillek listáját. Mindegyik skill egységesen az `alespec - <fázis>: <leírás>` névvel fog megjelenni, így azonnal láthatod az SDD lépések sorrendjét és célját. Kezdéshez hívd meg az `as-init-project` skillt! (Codexnél a subagenteket a `/agent` paranccsal listázhatod/válthatsz köztük.)
-* **GitHub Copilot:** A Copilot Chat ablakában vagy a Copilot CLI-ben a `@` szimbólummal (pl. `@as-init-project`) tudod közvetlenül aktiválni a kívánt fázis utasításait.
+* **GitHub Copilot:** A Copilot Chat ablakában vagy a Copilot CLI-ben a `/` karakterrel (pl. `/as-init-project`) tudod közvetlenül meghívni a kívánt fázis skilljét.
 
 ---

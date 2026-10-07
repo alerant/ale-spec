@@ -76,7 +76,7 @@ This is **not a phase:** it is not part of the `00–09` chain, it does **not to
    <!-- INCLUDE:shared/python-cmd.md -->
 
    ```bash
-   python3 <platform-scripts-folder>/run-tests.py \
+   python3 <platform-scripts-mappa>/run-tests.py \
      --table-source conventions \
      --conventions conventions.md \
      --round-dir test-runs/<category>/<YYYY-MM-DDTHH-MMZ>/<env> \

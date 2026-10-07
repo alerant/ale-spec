@@ -23,7 +23,8 @@
 > *Or, if the next cycle is already on the roadmap, straight to the spec phase:*
 > ```
 > /as-write-spec input: @specs/roadmap.md, cycle: cycle-NN-<cycle-name>
-> ```"*
+> ```
+> <doc-link:`/as-add-cycles`|skills-and-agents#as-add-cycles> · <doc-link:`/as-write-spec`|skills-and-agents#as-write-spec>"*
 
 <!-- ANCHOR:pr-kotelezo -->
 > *"According to the `## Review and merge` section of `conventions.md`, this project **submits PRs** (`PR submission: yes`). `/as-merge-deploy-test` may only be used in the PR-less mode — with a PR the end of the cycle is two separate steps:*
@@ -69,6 +70,7 @@
 > ```
 > /as-implement input: @specs/cycle-NN-<cycle-name>/test-report/dev-test/failed-validation-NN.md
 > ```
+> *<doc-link:the stop route|self-healing-loops#failed-validation>*
 > *<one or two sentences on what the receiving phase has to take into account>. From there the flow returns here the usual way: … → 07 → 08 → `/as-merge-deploy-test`; the version bump is recalculated, and the deploy and the dev test run again."*
 >
 > _The command belongs to the proposed phase: code, or a content gap of the plan → `/as-implement` (it opens a drift for the gap of the plan) · in a quick-flow cycle (`spec-plan.md`, `tasks.md` or the code) → `/as-quick-flow` · environment fault → no phase: after the fault is removed, `/as-merge-deploy-test input: @specs/cycle-NN-<cycle-name>`._
@@ -81,6 +83,7 @@
 > ```
 > /as-merge input: @specs/cycle-NN-<cycle-name>
 > ```
+> *<doc-link:`/as-merge`|skills-and-agents#as-merge>*
 > *In centralized SDD the CI/CD starts this automatically when the PR is opened — in that case you have nothing to do, just wait for the PR comment and the notification."*
 
 <!-- ANCHOR:zaro-uzenet-merge -->
@@ -89,4 +92,5 @@
 > *Before starting the next cycle, run a `/clear` command:*
 > ```
 > /as-add-cycles
-> ```"*
+> ```
+> <doc-link:`/as-add-cycles`|skills-and-agents#as-add-cycles>"*

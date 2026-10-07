@@ -46,7 +46,7 @@ The installer interactively asks for the folder of the target project, the platf
 
 ## 2. Basic commands
 
-After installation you can reach the skills in the platform's chat interface by pressing the `/` character (in GitHub Copilot with the `@` symbol). To start: `/as-init-project`.
+After installation you can reach the skills in the platform's chat interface by pressing the `/` character. To start: `/as-init-project`.
 
 | command | what it does |
 |---|---|
@@ -68,6 +68,7 @@ After installation you can reach the skills in the platform's chat interface by 
 | `/as-synchronize-cycle` | Bringing a cycle back in sync after a bug fix: the fresh main branch + revalidation, or walking the phases again for an incorporated bug report. |
 | `/as-quick-flow` | Starting the simplified flow for small tasks (spec → task → implementation). |
 | `/as-cycle-status` | Checking the status of the cycles (interactive TUI or command-line output). |
+| `/as-version` | The installed ale-spec version: the branch and commit of the source and — if there is one — the release tag. |
 | `/as-manual-test-plan` | Assembling the **manual test plan** of the cycle: startup, test data, call sequences. |
 | `/as-run-tests` | **Running tests outside a cycle**, per category; its result is never cycle evidence. |
 | `/as-export-doc` | Versioned PDF export from the markdown docs, together with the mermaid diagrams. |

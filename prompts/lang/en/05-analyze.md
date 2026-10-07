@@ -147,4 +147,5 @@ from this; only the orchestrator writes the list. The list of a closed iteration
    > *"The analysis found the design documents consistent. We can continue with step 6 (implement). Before starting the new phase, be sure to run a `/clear` command to empty the context, then use this command:*
    > ```
    > /as-implement input: @specs/cycle-NN-<cycle-name>/tasks.md
-   > ```"*
+   > ```
+   > <doc-link:`/as-implement`|skills-and-agents#as-implement>"*

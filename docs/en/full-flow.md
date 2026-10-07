@@ -161,6 +161,7 @@ flowchart LR
 > *The earlier, full detailed process diagram lives on on its own page: [The detailed process diagram](process-diagram.md).*
 
 ## 4.3 The bugfix route — a bug that arrives out of turn
+<a id="bugfix-route"></a>
 
 A bug can come at any time — in the middle of a running cycle too. The entry point is **`/as-report-bug`**: it collects the bug material (expected and observed behavior, reproduction, the affected release, a **reproducing test**), and **recommends** by the phase of the running cycle; the decision is the user's.
 
@@ -182,6 +183,7 @@ A script guards the boundary: before the phase-closing commit, `write-scope-chec
 **Who asks what in the plan.** `03a` asks about the code, and **neither asks nor writes anything about tests**; all test-related discussion belongs to `03b`, and the **E2E test strategy** is the first, mandatory question of `03b`.
 
 ## 4.5 Failure descriptions, reopening and a main branch that moved ahead
+<a id="main-ahead"></a>
 
 **When the main branch is ahead.** At the start of every phase skill, `main-ahead-check.py` checks whether the main branch moved ahead under the cycle branch. If it did, the phase **stops**, prints the fact and the newest commits, and offers the copy-ready `/as-synchronize-cycle` command. The cycle end, `00`/`01`, the helper commands outside a cycle and the CI run do not stop on this. The three branches of the synchronization (after a bugfix returns, a bugfix in the running cycle, and "the main branch is simply ahead") hand over according to where the cycle stands: after the analysis to `05`, in planning to the next phase, in a quick-flow cycle to the quick-flow ([The Ale-spec SDLC](alespec-sdlc.md), section 6).
 
@@ -214,6 +216,8 @@ Run the command: `/as-add-cycles input: New cycle — OIDC login for the mobile 
 # ③  02 — Writing the spec
 Run the command: `/as-write-spec input: @specs/roadmap.md`
    → spec-questions.md questions one by one → answers → "the spec is ready, go" → spec.md (Ready for planning)
+   → closing message: /clear, then /as-write-code-plan …, below it the description of the next step:
+     The description of `/as-write-code-plan`: https://github.com/berkiadamalerant/ale-spec/blob/<tag>/docs/en/skills-and-agents.md#as-write-code-plan
 
 # ④  03a — Writing the code plan
 Run the command: `/as-write-code-plan input: @specs/cycle-02-oidc-login/spec.md`

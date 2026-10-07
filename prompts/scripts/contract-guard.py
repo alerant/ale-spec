@@ -263,8 +263,8 @@ def compare_dod_rows(old_text, new_text):
     return sorted(out)
 
 
-def _validation_categories(text):
-    m = re.search(r"\*\*" + re.escape(fld("f_validation_categories")) + r":\*\*\s*(.*)$",
+def _validation_categories(text, key="f_validation_categories"):
+    m = re.search(r"\*\*" + re.escape(fld(key)) + r":\*\*\s*(.*)$",
                   text or "", re.MULTILINE)
     if not m:
         return None
@@ -278,9 +278,9 @@ def _rel(path, repo):
 
 def structural_changes(cycle, repo, base):
     """(nem megnevezett tartalmi változások, megnevezett (drift) változások, quick-flow
-    gyengítés) — [(fájl, azonosító, leírás)]."""
+    gyengítés, quick-flow változás-jelzés) — [(fájl, azonosító, leírás)]."""
     named_ids = approved_drift_ids(cycle)
-    content, named, weakening = [], [], []
+    content, named, weakening, notices = [], [], [], []
     checks = (("spec.md", compare_dod_rows), ("plan.md", compare_run_table),
               ("plan.md", compare_scenarios))
     for name, fn in checks:
@@ -303,7 +303,14 @@ def structural_changes(cycle, repo, base):
             if before and after is not None and before - after:
                 weakening.append(("spec-plan.md", fld("f_validation_categories"),
                                   "kikerült: " + ", ".join(sorted(before - after))))
-    return content, named, weakening
+            # A dev-teszt kategóriáinak változása (pl. a ciklusvégen pótolt mező) nem
+            # gyengítés, de a riportban látszania kell — a terv itt drift nélkül változik.
+            key = "f_dev_test_categories"
+            before, after = _validation_categories(old, key), _validation_categories(qf.read_text(encoding="utf-8"), key)
+            if before != after:
+                fmt = lambda v: "(nincs mező)" if v is None else (", ".join(sorted(v)) or "(üres)")
+                notices.append(("spec-plan.md", fld(key), f"{fmt(before)} → {fmt(after)}"))
+    return content, named, weakening, notices
 
 
 def check_findings_table(cycle, base):
@@ -418,7 +425,7 @@ def main():
             if current.endswith((rr.REVIEW_FILE, rr.TEST_REVIEW_FILE)) and re.search(MF_RE, body):
                 removed_findings.append((current, body.strip()[:120]))
 
-    content, named, weakening = structural_changes(cycle, args.repo, args.base or "HEAD")
+    content, named, weakening, notices = structural_changes(cycle, args.repo, args.base or "HEAD")
     # egy sor átírása (ugyanaz az azonosító újra megjelenik) még nem eltüntetés
     removed_findings = [(p, b) for p, b in removed_findings
                         if not all((p, mf) in added_findings for mf in re.findall(MF_RE, b))]
@@ -437,6 +444,8 @@ def main():
         return 1
     for name, ident, what in named:
         print(f"  · jóváhagyott drift által megnevezett változás — {name} `{ident}`: {what}")
+    for name, ident, what in notices:
+        print(f"  · a dev-teszt kategóriái változtak — {name} `{ident}`: {what}")
     if content:
         print("  ✗ TARTALMI VÁLTOZÁS a jóváhagyott dokumentumban — a javítás nem mechanikus:")
         for name, ident, what in content:

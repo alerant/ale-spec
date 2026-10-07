@@ -184,6 +184,18 @@ SUPPORTED_SDD_MODES = ("isolated", "centralized")
 # nélkül is), de a CI-belépőkben nincs ága, és a hitelesítése CI-futtatón nem
 # mért. Kipróbálatlan ágenst csendben felajánlani nem szabad, de elhallgatni
 # sem: a telepítő BESZÉDES hibával utasítja vissza, nem néma átlépéssel.
+# ── dokumentáció-linkek a záró és folytató üzenetekben ──────────────────────────
+# A forrás a következő lépés leírását tokennel nevezi meg (oldal + horgony a `docs/`
+# fában), nem teljes URL-lel: `<doc:<oldal>#<horgony>>` → a link maga; `<doc-link:
+# <címke>|<oldal>#<horgony>>` → a `lang/<projekt-nyelv>/doc-link.md` mondata a linkkel
+# (a mondat alakja így egy helyen változtatható). A link a TELEPÍTETT verzió
+# dokumentációjára mutat (`docs_ref`: a forrás címkéje, különben a commit SHA-ja, git
+# nélkül `main`), a projekt nyelvén. Az alap paraméterezhető (céges fork, tükör), és a
+# teljes sablon is megadható (GitLab `/-/blob/`, Bitbucket `/src/`).
+DOCS_BASE_URL = os.environ.get("ALESPEC_DOCS_BASE_URL") or "https://github.com/berkiadamalerant"
+DOCS_URL_TEMPLATE = ""
+DOCS_REPO_NAME = "ale-spec"
+DOCS_TEMPLATE_FIELDS = ("ref", "lang", "page", "anchor")
 SUPPORTED_CI_AGENTS = ("claude-code", "cursor", "copilot", "command")
 
 # A `hu` a fordítás kanonikus forrás-fája, a mappanevekben viszont TELJES A
@@ -220,6 +232,9 @@ def copy_helper_scripts(src_dir, scripts_dest):
                                # a repó saját termék-szövegének kapuja — a célprojektben
                                # nincs mit őriznie
                                "product-text-check.py",
+                               # a keret fejlesztési köreinek állapot-táblája — a
+                               # célprojektben nincsenek fejlesztési körök
+                               "improvement-status.py",
                                # repó-karbantartó / elavult (LG19) — nem a célprojekt eszközei
                                "acceptance-check.sh", "init-project.sh"):
             continue
@@ -609,10 +624,52 @@ def resolve_lang_tokens(content, src_dir):
     return _LANG_TOKEN_RE.sub(_repl, content)
 
 
+_DOC_TOKEN_RE = re.compile(r"<doc:(?P<page>[\w.-]+)(?:#(?P<anchor>[^>\s|]+))?>")
+_DOC_LINK_TOKEN_RE = re.compile(r"<doc-link:(?P<label>[^|>\n]+)\|(?P<page>[\w.-]+)(?:#(?P<anchor>[^>\s]+))?>")
+_docs_ref_cache = {}
+
+
+def docs_ref(src_dir):
+    key = str(src_dir)
+    if key not in _docs_ref_cache:
+        _docs_ref_cache[key] = source_version(src_dir)["docs_ref"] if src_dir else "main"
+    return _docs_ref_cache[key]
+
+
+def doc_url(src_dir, page, anchor):
+    """Egy dokumentáció-oldal (és horgony) teljes URL-je, a projekt nyelvén."""
+    ref, lang = docs_ref(src_dir), PROJECT_LANG
+    if DOCS_URL_TEMPLATE:
+        url = DOCS_URL_TEMPLATE.format(ref=ref, lang=lang, page=page, anchor=anchor or "")
+        return url[:-1] if url.endswith("#") else url
+    url = f"{DOCS_BASE_URL.rstrip('/')}/{DOCS_REPO_NAME}/blob/{ref}/docs/{lang}/{page}.md"
+    return url + (f"#{anchor}" if anchor else "")
+
+
+def resolve_doc_tokens(content, src_dir):
+    """A `<doc:…>` és `<doc-link:…>` tokenek feloldása (lásd a `DOCS_BASE_URL` fölött)."""
+    if "<doc" not in content:
+        return content
+    def _link(m):
+        sentence = _read_shared_include(src_dir, "lang/doc-link.md#doc-link").strip()
+        return sentence.replace("{label}", m.group("label").strip()).replace(
+            "{url}", doc_url(src_dir, m.group("page"), m.group("anchor")))
+    content = _DOC_LINK_TOKEN_RE.sub(_link, content)
+    return _DOC_TOKEN_RE.sub(lambda m: doc_url(src_dir, m.group("page"), m.group("anchor")), content)
+
+
+def check_no_doc_tokens(content, where):
+    """A telepített skillben nem maradhat feloldatlan dokumentáció-token."""
+    left = re.findall(r"<doc(?:-link)?:[^>\n]*>", content)
+    if left:
+        print(f"HIBA: feloldatlan dokumentáció-token a telepített skillben ({where}): "
+              + ", ".join(left[:3]), file=sys.stderr)
+        sys.exit(1)
+
+
 def prepare_skill_content(skill_file, src_dir, platform):
-    """MINDEN skill-transzformáció egy helyen (8.7). Két skill-író kódút van
-    (`write_markdown_skill` és a `process_copilot` saját ciklusa), és korábban
-    mindegyik maga hívta a lépéseket — ez előbb-utóbb elcsúszott volna. Sorrend:
+    """MINDEN skill-transzformáció egy helyen (8.7) — a `write_markdown_skill` és a
+    platform-ágak ezt hívják, hogy a lépések ne csússzanak el egymástól. Sorrend:
     projekt-nyelvi frontmatter → INCLUDE-feloldás → nyelvi tokenek → scripts-mappa
     helyőrző. A token-feloldás az INCLUDE UTÁN fut, hogy a beemelt `lang/` és
     `shared/` blokkokban lévő tokenek is feloldódjanak."""
@@ -622,6 +679,8 @@ def prepare_skill_content(skill_file, src_dir, platform):
         content = substitute_lang_frontmatter(content, src_dir, 'skill', skill_file.name)
         content = inline_shared_includes(content, src_dir)
         content = resolve_lang_tokens(content, src_dir)
+        content = resolve_doc_tokens(content, src_dir)
+        check_no_doc_tokens(content, skill_file.name)
     return substitute_scripts_dir(content, platform)
 
 
@@ -810,7 +869,8 @@ def inject_cursor_agent(content, model, effort, readonly=False):
 # NEM része az Agent Skills alap-szabványnak (az csak name/description/license/
 # compatibility/metadata/allowed-tools) — Claude Code-kiterjesztés. A célplatformok
 # vagy egyáltalán nem ismerik (Codex SKILL.md = csak name+description; Copilot
-# instructions = csak applyTo; Antigravity = a `model` az AGENT mezője, nem a skillé;
+# SKILL.md = mérve nem hat, a skill a munkamenet modelljén fut — az `.agent.md`
+# `model` mezője viszont hat; Antigravity = a `model` az AGENT mezője, nem a skillé;
 # Cursor = a `model`-kiterjesztést legfeljebb részlegesen), vagy — Claude Code
 # esetén — a dokumentáció ígéri, de runtime-ban NEM hat (anthropics/claude-code
 # #45191, "not planned"-ként lezárva). Egy beírt skill-`model` így a legjobb
@@ -818,8 +878,7 @@ def inject_cursor_agent(content, model, effort, readonly=False):
 # A modellváltás KIZÁRÓLAG az agentek/subagentek szintjén hat megbízhatóan (Claude
 # subagent model/effort, Codex TOML model/model_reasoning_effort) — ott marad meg.
 # ── Megszűnt skillek eltávolítása frissítéskor ──────────────────────────────
-# A célmappák neve a skill-fájl nevéből képződik (`as-<stem>`, Copilotnál
-# `as-<név>.instructions.md`), ezért egy átnevezett vagy megszűnt skill régi
+# A célmappák neve a skill-fájl nevéből képződik (`as-<stem>`), ezért egy átnevezett vagy megszűnt skill régi
 # telepítése frissítés után is ott maradna — és a régi, már nem létező kapukkal
 # hívná a scripteket. A lista KIMONDOTT: csak a keret saját, egykor telepített
 # skilljei; más mappához a telepítő nem nyúl. A telepítő csak akkor jut ide, ha a
@@ -841,17 +900,13 @@ def _is_framework_skill(path):
         return False
 
 
-def remove_deprecated_skills(skills_src, skills_dest, copilot=False):
+def remove_deprecated_skills(skills_src, skills_dest):
     """A megszűnt skillek régi telepítésének törlése a platform skill-mappájából,
     naplósorral. Ha a forrásban (újra) van ilyen nevű skill, nem töröl."""
     for stem in DEPRECATED_SKILL_STEMS:
         if (Path(skills_src) / f"{stem}.md").exists():
             continue
-        if copilot:
-            clean = re.sub(r'^\d\d-', '', stem)
-            target = Path(skills_dest) / f"as-{clean}.instructions.md"
-        else:
-            target = Path(skills_dest) / f"as-{stem}"
+        target = Path(skills_dest) / f"as-{stem}"
         if not target.exists() or not _is_framework_skill(target):
             continue
         if target.is_dir():
@@ -864,7 +919,7 @@ def remove_deprecated_skills(skills_src, skills_dest, copilot=False):
 def write_markdown_skill(skill_file, skills_dest, src_dir=None, platform=None):
     """Skill másolása modell-injektálás NÉLKÜL a <skills_dest>/as-<stem>/SKILL.md alá.
     Minden tartalmi transzformáció a közös `prepare_skill_content()`-ben él
-    (8.7), hogy a Copilot saját skill-ciklusa se csússzon el tőle."""
+    (8.7)."""
     content = prepare_skill_content(skill_file, src_dir, platform)
     skill_dest_dir = skills_dest / f"as-{skill_file.stem}"
     skill_dest_dir.mkdir(parents=True, exist_ok=True)
@@ -1227,28 +1282,96 @@ def process_copilot(src_dir, dest_path, models):
         with open(agents_dest / f"{agent_name}.agent.md", 'w', encoding='utf-8') as f:
             f.write(new_content)
             
-    # 2. Process skills (instructions)
-    instructions_dest = dest_path / ".github/instructions"
-    instructions_dest.mkdir(parents=True, exist_ok=True)
-    
+    # 2. Process skills → .github/skills/as-<name>/SKILL.md (Agent Skills)
+    #    A CLI a skill-mappát csak a `description` mezővel indexeli, a törzs a
+    #    hívásakor töltődik be; a hívás neve a frontmatter `name` mezője, a
+    #    mappanév szabad — ezért ugyanaz az alak, mint a többi platformon.
+    #    A régi alak (`.github/instructions/as-*.instructions.md`, `applyTo`
+    #    nélkül) minden munkamenetbe statikusan betöltődött, és együtt túllépte a
+    #    modellek kontextus-keretét: a CLI el sem indult.
+    skills_dest = dest_path / ".github/skills"
+    skills_dest.mkdir(parents=True, exist_ok=True)
+
     for skill_file in skills_src.glob("*.md"):
-        skill_name = skill_file.stem
-        clean_name = re.sub(r'^\d\d-', '', skill_name)
-
-        # Nincs modell-injektálás: a Copilot `.instructions.md` frontmatter nem
-        # ismer `model` mezőt (az csak prompt-fájlnál van) → inert lenne. Lásd a
-        # write_markdown_skill fölötti indoklást.
-        # Ugyanaz a transzformáció-lánc, mint a write_markdown_skill-ben (8.7):
-        # projekt-nyelvi frontmatter → INCLUDE-feloldás → scripts-mappa.
-        content = prepare_skill_content(skill_file, src_dir, "copilot")
-
-        with open(instructions_dest / f"as-{clean_name}.instructions.md", 'w', encoding='utf-8') as f:
-            f.write(content)
-    remove_deprecated_skills(skills_src, instructions_dest, copilot=True)
+        write_markdown_skill(skill_file, skills_dest, src_dir, "copilot")
+    remove_deprecated_skills(skills_src, skills_dest)
+    remove_copilot_instruction_skills(dest_path)
 
     # 3. Process helper scripts
     scripts_dest = dest_path / ".github/scripts"
     copy_helper_scripts(src_dir, scripts_dest)
+
+    # 4. A telepítés utáni ellenőrzés: a Copilot nem tölt-e be statikusan keretfájlt.
+    for line in check_copilot_instructions(dest_path, copilot_instruction_list(dest_path)):
+        print(line, file=sys.stderr)
+
+
+def remove_copilot_instruction_skills(dest_path):
+    """A régi Copilot-alak eltávolítása: a `.github/instructions/` alól MINDEN keret
+    által írt `as-*.instructions.md` (az `alespec` jelölés alapján — a felhasználó saját
+    utasításfájljához nem nyúl). Ha a mappa ettől kiürült, a mappát is törli."""
+    instructions_dir = Path(dest_path) / ".github/instructions"
+    if not instructions_dir.is_dir():
+        return
+    removed = []
+    for path in sorted(instructions_dir.glob("as-*.instructions.md")):
+        if path.is_file() and _is_framework_skill(path):
+            path.unlink()
+            removed.append(path.name)
+    if removed:
+        print("  Copilot: a régi utasításfájl-alak eltávolítva: " + ", ".join(removed))
+    if not any(instructions_dir.iterdir()):
+        instructions_dir.rmdir()
+        print(f"  Copilot: az üres mappa eltávolítva: {instructions_dir}")
+
+
+def copilot_instruction_list(dest_path, timeout=60):
+    """A `copilot instruction list` kimenete a projekt mappájában, vagy None, ha a CLI
+    nem érhető el / nem futott le."""
+    import shutil
+    import subprocess
+    exe = shutil.which("copilot")
+    if not exe:
+        return None
+    try:
+        proc = subprocess.run([exe, "instruction", "list"], capture_output=True, text=True,
+                              timeout=timeout, cwd=str(dest_path))
+    except (OSError, subprocess.SubprocessError):
+        return None
+    if proc.returncode != 0:
+        return None
+    return proc.stdout
+
+
+COPILOT_INSTRUCTION_FROM_RE = re.compile(r"^\s*from\s+(\S.*?)\s*$")
+
+
+def check_copilot_instructions(dest_path, listing):
+    """A statikusan betöltött utasításfájlok között van-e keretfájl. Visszaad: a
+    figyelmeztető sorok listája.
+
+    A keret skilljei a `.github/skills/` alatt élnek; ha a Copilot mégis utasításfájlként
+    tölt be keretfájlt, az minden munkamenetbe beleöntődik, és a CLI el sem indulhat —
+    a telepítő ezt nem hagyhatja csendben."""
+    if listing is None:
+        return ["MEGJEGYZÉS (Copilot): a `copilot instruction list` nem futtatható (a CLI hiányzik "
+                "vagy nincs bejelentkezve) — a statikusan betöltött utasításfájlok nem ellenőrizhetők."]
+    found = []
+    for line in listing.splitlines():
+        m = COPILOT_INSTRUCTION_FROM_RE.match(line)
+        if not m:
+            continue
+        path = Path(m.group(1))
+        if not path.is_absolute():
+            path = Path(dest_path) / path
+        if path.is_file() and _is_framework_skill(path):
+            found.append(m.group(1))
+    if not found:
+        return []
+    return ["⚠️  FIGYELEM (Copilot): a `copilot instruction list` keretfájlt sorol statikusan "
+            "betöltött utasításként — a Copilot ezt minden munkamenetbe betölti, és a CLI a "
+            "kontextus-keret túllépése miatt el sem indulhat. Töröld ezeket (a keret skilljei a "
+            "`.github/skills/` alatt élnek), és telepíts újra: " + ", ".join(found)]
 
 CURSOR_MODEL_LINE_RE = re.compile(r"^([A-Za-z0-9][A-Za-z0-9._\[\]=,-]*)\s+-\s+")
 
@@ -1340,6 +1463,73 @@ def process_cursor(src_dir, dest_path, models):
     scripts_dest = dest_path / ".cursor/scripts"
     copy_helper_scripts(src_dir, scripts_dest)
 
+# ── a telepítés adatfájlja: `<platform-mappa>/alespec-install.json` ──────────────
+# Melyik ale-spec állapot van telepítve: a forrás-repó ága, commitja, `dirty`-je, és a
+# release-címke, ha a fő ágról (`main` / `master`) egy címkézett commitról telepítettünk.
+# Platformonként külön fájl, minden telepítéskor felülírva: ugyanabban a projektben a
+# különböző ágensek más-más verzióból lehetnek telepítve. A forrás helyi útvonala nem
+# kerül bele. Az `alespec-version.py` (az `as-version` skill) ebből olvas.
+
+
+def _git_out(src_dir, *args):
+    import subprocess
+    try:
+        r = subprocess.run(["git", "-C", str(src_dir), *args], capture_output=True, text=True, timeout=30)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    return r.stdout.strip() if r.returncode == 0 else None
+
+
+def source_version(src_dir):
+    """A forrás-repó állapota: {source, branch, commit, dirty, version, docs_ref}."""
+    if _git_out(src_dir, "rev-parse", "--is-inside-work-tree") != "true":
+        return {"source": "no-git", "branch": None, "commit": None, "dirty": None,
+                "version": None, "docs_ref": "main"}
+    commit = _git_out(src_dir, "rev-parse", "HEAD")
+    branch = _git_out(src_dir, "rev-parse", "--abbrev-ref", "HEAD")
+    branch = None if branch in (None, "HEAD") else branch
+    dirty = bool(_git_out(src_dir, "status", "--porcelain", "--untracked-files=no"))
+    tag = _git_out(src_dir, "describe", "--tags", "--exact-match", "HEAD")
+    version = tag if tag and branch in ("main", "master") else None
+    return {"source": "git", "branch": branch, "commit": commit, "dirty": dirty,
+            "version": version, "docs_ref": tag or commit or "main"}
+
+
+def write_install_info(src_dir, dest_path, platform):
+    """Az `alespec-install.json` megírása a platform mappájába; visszaadja az adatot."""
+    from datetime import datetime, timezone
+    info = source_version(src_dir)
+    info.update({
+        "installed_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "platform": platform,
+        "prompt_lang": PROMPT_LANG,
+        "project_lang": PROJECT_LANG,
+        "docs_base_url": DOCS_BASE_URL,
+    })
+    ordered = {k: info[k] for k in ("branch", "commit", "dirty", "version", "source", "installed_at",
+                                    "platform", "prompt_lang", "project_lang", "docs_base_url",
+                                    "docs_ref")}
+    platform_dir = Path(dest_path) / Path(SCRIPTS_DIR_BY_PLATFORM[platform]).parent
+    platform_dir.mkdir(parents=True, exist_ok=True)
+    with open(platform_dir / "alespec-install.json", "w", encoding="utf-8") as f:
+        json.dump(ordered, f, ensure_ascii=False, indent=2)
+        f.write("\n")
+    return ordered
+
+
+def print_install_version(src_dir, info):
+    """A telepítő összefoglalójának verzió-sora — ugyanaz, amit az `as-version` kiír."""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location(
+        "alespec_version", Path(src_dir) / "prompts/scripts/alespec-version.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    print(f"  ale-spec verzió: {mod.format_line(info)}")
+    print(f"  dokumentáció-linkek: {doc_url(src_dir, '<oldal>', '<horgony>')}")
+    if info.get("source") == "no-git":
+        print("  (a forrás nem git-repó — a verzió nem rögzíthető; a `version` mező `null`)")
+
+
 # ── a `secrets/` mappa a célprojektben ─────────────────────
 _SECRETS_GITIGNORE = ("secrets/*", "!secrets/README.md")
 _SECRETS_DENY = ("Read(./secrets/**)", "Edit(./secrets/**)")
@@ -1388,11 +1578,12 @@ def _parse_ci_flags(argv):
     NEVESÍTETT flagek, nem pozicionálisak: a nyelvi argumentumok után egy
     hatodik-hetedik-nyolcadik pozíció már nem olvasható — és a `--ci-agent-command`
     értéke szabad szöveg, amit egy pozíció csendben félrevinne."""
-    global SDD_MODE, CI_AGENT, CI_AGENT_COMMAND
+    global SDD_MODE, CI_AGENT, CI_AGENT_COMMAND, DOCS_BASE_URL, DOCS_URL_TEMPLATE
     rest, i = [], 0
     while i < len(argv):
         arg = argv[i]
-        if arg in ("--sdd-mode", "--ci-agent", "--ci-agent-command"):
+        if arg in ("--sdd-mode", "--ci-agent", "--ci-agent-command", "--docs-base-url",
+                   "--docs-url-template"):
             if i + 1 >= len(argv):
                 print(f"Error: a(z) {arg} után hiányzik az érték.")
                 sys.exit(1)
@@ -1401,6 +1592,10 @@ def _parse_ci_flags(argv):
                 SDD_MODE = value.strip().lower()
             elif arg == "--ci-agent":
                 CI_AGENT = value.strip().lower()
+            elif arg == "--docs-base-url":
+                DOCS_BASE_URL = value.strip()
+            elif arg == "--docs-url-template":
+                DOCS_URL_TEMPLATE = value.strip()
             else:
                 CI_AGENT_COMMAND = value
             i += 2
@@ -1408,6 +1603,28 @@ def _parse_ci_flags(argv):
         rest.append(arg)
         i += 1
     return rest
+
+
+def _validate_docs_flags():
+    """A link-sablonban csak a négy helyőrző állhat — egy elgépelt `{…}` minden
+    telepített linket elrontana, és csak a felhasználó kattintásánál derülne ki."""
+    import string
+    if not DOCS_URL_TEMPLATE:
+        if not re.match(r"^https?://", DOCS_BASE_URL):
+            print(f"Error: a --docs-base-url nem http(s) URL: '{DOCS_BASE_URL}'")
+            sys.exit(1)
+        return
+    try:
+        fields = [f for _t, f, _s, _c in string.Formatter().parse(DOCS_URL_TEMPLATE) if f is not None]
+    except ValueError as exc:
+        print(f"Error: a --docs-url-template hibás: {exc}")
+        sys.exit(1)
+    unknown = sorted(set(fields) - set(DOCS_TEMPLATE_FIELDS))
+    if unknown:
+        print("Error: a --docs-url-template ismeretlen helyőrzőt tartalmaz: "
+              + ", ".join("{" + u + "}" for u in unknown)
+              + " (megengedett: " + ", ".join("{" + f + "}" for f in DOCS_TEMPLATE_FIELDS) + ")")
+        sys.exit(1)
 
 
 def _validate_ci_flags():
@@ -1474,6 +1691,7 @@ def main():
         PROJECT_LANG = argv[4].strip().lower()
 
     _validate_ci_flags()
+    _validate_docs_flags()
 
     for label, lang in (("prompt", PROMPT_LANG), ("projekt", PROJECT_LANG)):
         if lang not in SUPPORTED_LANGS:
@@ -1524,6 +1742,7 @@ def main():
     # a platform-ág UTÁN, egyszer, platformfüggetlenül.
     copy_ci_scripts(src_dir, dest_path)
     setup_secrets(src_dir, dest_path, platform)
+    print_install_version(src_dir, write_install_info(src_dir, dest_path, platform))
 
     print("Success")
 

@@ -12,18 +12,21 @@
 ```
 </as-analyze input: @specs/<cycle-NN-név> | a soron következő fázis parancsa | /as-quick-flow input: @specs/<cycle-NN_quick-flow_név>>
 ```
+*<doc-link:fő-branch szinkron|full-flow#main-ahead>*
 *"*
 <!-- ANCHOR:zaro-uzenet-c -->
 *„A fő branch előrébb járt: a friss fő branch be van hozva a ciklus ágába (<rebase | merge>). Az elágazás óta a fő branch-en változott: <a fájlok rövid összegzése>. <túl az elemzésen: A terv a régi alapon ment át, ezért a következő lépés az újraelemzés; `PASS` esetén a ciklus ott folytatódik, ahol állt (`<fázis>`), `FAIL` esetén az `05` megmondja, melyik fázis javít. | tervezés közben: A tervezés a soron következő fázissal folytatódik; az elemzés már a friss alapon fut. | quick-flow ciklusban: A quick-flow ott folytatódik, ahol állt (`<fázis>`); a záró ellenőrzései már a friss alapon futnak.> Előtte futtass egy `/clear` parancsot:*
 ```
 </as-analyze input: @specs/<cycle-NN-név> | a soron következő fázis parancsa | /as-quick-flow input: @specs/<cycle-NN_quick-flow_név>>
 ```
+*<doc-link:fő-branch szinkron|full-flow#main-ahead>*
 *"*
 <!-- ANCHOR:zaro-uzenet-b -->
 *„Be nem dolgozott hibajegy: <`bugfix-XX` — cím>. A ciklus a `<fázis>` fázisban áll, a hibajegyet a `<02 | 03a>` olvassa, ezért onnan kell újrajárni: <a fázisok sorrendben>. A fázisokat a szokásos skillekkel futtasd: a kész dokumentumú fázis a hibajegy miatt újranyitja a sajátját, és a szokásos jóváhagyással zárja le; a bedolgozó fázis a hibajegy státuszát `Bedolgozva`-ra írja. Az első — előtte `/clear`:*
 ```
 <az első újrajárandó fázis parancsa, pl. /as-write-spec input: @specs/<cycle-NN-név>>
 ```
+*<doc-link:hibajavító út|full-flow#bugfix-route>*
 *"*
 <!-- ANCHOR:nincs-teendo -->
 *„Nincs mit szinkronizálni: a ciklus nincs felfüggesztve, a fő branch nem jár előrébb, és minden hibajegye be van dolgozva. Folytasd a ciklust a `<következő fázis>` fázissal."*

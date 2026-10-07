@@ -147,4 +147,5 @@ listát csak az orchestrátor írja. Egy lezárt iteráció listája nem íródi
    > *"Az analízis konzisztensnek találta a tervezési dokumentumokat. Folytathatjuk a 6. lépéssel (implement). Az új fázis megkezdése előtt mindenképpen futtass egy `/clear` parancsot a kontextus kiürítéséhez, majd használd ezt a parancsot:*
    > ```
    > /as-implement input: @specs/cycle-NN-<cycle-name>/tasks.md
-   > ```"*
+   > ```
+   > <doc-link:`/as-implement`|skills-and-agents#as-implement>"*

@@ -10,7 +10,7 @@ A `prompts/skills-hu/` és `prompts/agents-hu/` a **single source of truth**. A 
 | Cursor (Agent CLI) | `.cursor/skills/as-{skill_name}/SKILL.md` | `.cursor/agents/{agent_name}.md` |
 | Antigravity (`agy` 1.2.11 vagy újabb) | `.agents/skills/{skill_name}/SKILL.md` | `.agents/agents/{agent_name}/agent.md` |
 | Antigravity — régi, `agy` 1.2.11 előtti (deprecated) | `.agents/skills/{skill_name}/SKILL.md` | `.agents/agents/{agent_name}/agent.json` |
-| GitHub Copilot | `.github/instructions/as-{name}.instructions.md` | `.github/agents/{agent_name}.agent.md` |
+| GitHub Copilot | `.github/skills/as-{skill_name}/SKILL.md` | `.github/agents/{agent_name}.agent.md` |
 | Codex CLI | `.agents/skills/as-{skill_name}/SKILL.md` (közös az Antigravity-vel) | `.codex/agents/{agent_name}.toml` |
 
 Az integrációk beállításához futtasd a [`install.sh`](../../install.sh) vagy a [`install.ps1`](../../install.ps1) scriptet:
@@ -101,5 +101,22 @@ Ha a **Codex CLI**-t használod, a telepítő két különböző helyre dolgozik
 2. **Skillek → `.agents/skills/as-<név>/SKILL.md`.** A Codex a **projekt-szintű** skilleket a `.agents/skills/` mappából olvassa (a `.codex/skills` csak legacy, user-szintű hely — projekt-szinten nem található meg). A skillek slash-parancsként érhetők el (pl. `/as-analyze`).
 
 > ⚠️ **Codex ↔ Antigravity kölcsönös kizárás.** A `.agents/skills/` mappát **a Codex ÉS az Antigravity is használja**, ezért egy projektbe a kettő közül gyakorlatilag csak az egyik telepíthető. A telepítő ezt figyeli: a platform kiválasztásakor előre figyelmeztet, és ha a másik platform már jelen van (`.codex/agents/` ↔ `.agents/agents/`), a telepítés előtt rákérdez, folytatod-e.
+
+---
+
+## 18.3 GitHub Copilot (CLI és VS Code)
+
+Ha a **GitHub Copilotot** használod, a telepítő a skilleket és a subagenteket külön helyre írja:
+
+1. **Skillek → `.github/skills/as-<név>/SKILL.md`.** A Copilot a skill-mappát csak a leírásával (`description`) indexeli, és a skill törzsét akkor tölti be, amikor meghívod. A hívás neve a skill frontmatterének `name` mezője (pl. `/as-write-spec`), a mappanév nem számít. A hívás `/as-…` — a CLI-ben és a VS Code Chatben is.
+2. **Subagentek → `.github/agents/<név>.agent.md`.** A skill a subagentet a nevén indítja (pl. `researcher`).
+
+**Modellek.** A Copilot a `SKILL.md` `model` mezőjét **nem** veszi figyelembe: a fázis-skill a munkamenet modelljén fut (`--model`, `/model`). Az `.agent.md` `model` mezője viszont hat — a subagentek a `models.json` `copilot` blokkjában megadott modellen futnak.
+
+> ⚠️ **Régi telepítés frissítése.** A keret korábbi Copilot-telepítése a skilleket `.github/instructions/as-*.instructions.md` utasításfájlként írta ki. Ezeket a Copilot minden munkamenetbe statikusan betölti, és együtt túllépik a modellek kontextus-keretét: a CLI el sem indul („Static system messages and tool definitions exceed the model's usable context budget”). Újratelepítéskor a telepítő ezeket a fájlokat eltávolítja (a saját, nem a keret által írt utasításfájljaidhoz nem nyúl), a végén pedig a `copilot instruction list` kimenetével ellenőrzi, hogy nem maradt-e statikusan betöltött keretfájl.
+
+> ⚠️ **A Copilot más platformok skill-mappáit is olvassa** (`.claude/skills/`, `.agents/skills/`). Ha ugyanaz a skill-név a `.github/skills/` alatt is áll, a Copilot-telepítésé nyer. Ha viszont a projektben csak egy másik platform (Claude Code, Codex, Antigravity) van telepítve, a Copilot annak a skilljeit veszi fel — egy másik scripts-mappával és a Copilot-ágensek nélkül. **Copilothoz a Copilot-telepítés kell**; egy másik platform telepítése nem helyettesíti, és a keret ezt nem ellenőrzi.
+
+> ⚠️ **VS Code Copilot Chat:** a skillekhez olyan VS Code kell, amely a `.github/skills/` mappát ismeri (mérve: az 1.138 felkínálja a skilleket, az 1.108 nem, és beállítással sem kapcsolható be). Régebbi VS Code-hoz a keret nem ad tartalék alakot.
 
 ---
