@@ -302,8 +302,14 @@ def pr_round_state(cycle_path):
 def analyze_cycle(cycle_path):
     # Ellenőrizzük a flow típusát
     plan_file = cycle_path / "plan.md"
-    is_full_flow = plan_file.exists()
-    
+    # A `plan.md` csak a 03a-ban jön létre: előtte (01, 02) a teljes flow ciklusát
+    # a mappanév különbözteti meg a quick-flow-étól (`cycle-NN_quick-flow_…`,
+    # ugyanaz a jel, mint a write-scope-check.py-ban), ha `spec-plan.md` sincs.
+    is_full_flow = plan_file.exists() or (
+        "_quick-flow_" not in cycle_path.name
+        and not (cycle_path / "spec-plan.md").exists()
+    )
+
     phases = []
     
     spec_file = cycle_path / "spec.md"
