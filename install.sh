@@ -720,6 +720,8 @@ install_claude() {
 # ── GitHub Copilot Telepítés ──────────────────────────────────
 install_copilot() {
   local agents_dest="${PROJECT_PATH}/.github/agents"
+  local skills_dest="${PROJECT_PATH}/.github/skills"
+  # a régi alak (utasításfájlok) — a telepítő eltávolítja a keret fájljait belőle
   local instructions_dest="${PROJECT_PATH}/.github/instructions"
 
   # ── .github mappa létrehozás ──
@@ -729,8 +731,8 @@ install_copilot() {
   fi
 
   # ── Ütközés ellenőrzés ──
-  if has_existing_content "${agents_dest}" "${instructions_dest}"; then
-    ask_conflict ".github/agents és .github/instructions" "mappa"
+  if has_existing_content "${agents_dest}" "${skills_dest}" "${instructions_dest}"; then
+    ask_conflict ".github/agents és .github/skills" "mappa"
     case "${CONFLICT_ANSWER}" in
       1)
         warn "Copilot telepítés kihagyva, a meglévő fájlok érintetlenek."

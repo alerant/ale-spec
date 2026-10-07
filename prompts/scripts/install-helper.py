@@ -613,9 +613,8 @@ def resolve_lang_tokens(content, src_dir):
 
 
 def prepare_skill_content(skill_file, src_dir, platform):
-    """MINDEN skill-transzformáció egy helyen (8.7). Két skill-író kódút van
-    (`write_markdown_skill` és a `process_copilot` saját ciklusa), és korábban
-    mindegyik maga hívta a lépéseket — ez előbb-utóbb elcsúszott volna. Sorrend:
+    """MINDEN skill-transzformáció egy helyen (8.7) — a `write_markdown_skill` és a
+    platform-ágak ezt hívják, hogy a lépések ne csússzanak el egymástól. Sorrend:
     projekt-nyelvi frontmatter → INCLUDE-feloldás → nyelvi tokenek → scripts-mappa
     helyőrző. A token-feloldás az INCLUDE UTÁN fut, hogy a beemelt `lang/` és
     `shared/` blokkokban lévő tokenek is feloldódjanak."""
@@ -813,7 +812,8 @@ def inject_cursor_agent(content, model, effort, readonly=False):
 # NEM része az Agent Skills alap-szabványnak (az csak name/description/license/
 # compatibility/metadata/allowed-tools) — Claude Code-kiterjesztés. A célplatformok
 # vagy egyáltalán nem ismerik (Codex SKILL.md = csak name+description; Copilot
-# instructions = csak applyTo; Antigravity = a `model` az AGENT mezője, nem a skillé;
+# SKILL.md = mérve nem hat, a skill a munkamenet modelljén fut — az `.agent.md`
+# `model` mezője viszont hat; Antigravity = a `model` az AGENT mezője, nem a skillé;
 # Cursor = a `model`-kiterjesztést legfeljebb részlegesen), vagy — Claude Code
 # esetén — a dokumentáció ígéri, de runtime-ban NEM hat (anthropics/claude-code
 # #45191, "not planned"-ként lezárva). Egy beírt skill-`model` így a legjobb
@@ -821,8 +821,7 @@ def inject_cursor_agent(content, model, effort, readonly=False):
 # A modellváltás KIZÁRÓLAG az agentek/subagentek szintjén hat megbízhatóan (Claude
 # subagent model/effort, Codex TOML model/model_reasoning_effort) — ott marad meg.
 # ── Megszűnt skillek eltávolítása frissítéskor ──────────────────────────────
-# A célmappák neve a skill-fájl nevéből képződik (`as-<stem>`, Copilotnál
-# `as-<név>.instructions.md`), ezért egy átnevezett vagy megszűnt skill régi
+# A célmappák neve a skill-fájl nevéből képződik (`as-<stem>`), ezért egy átnevezett vagy megszűnt skill régi
 # telepítése frissítés után is ott maradna — és a régi, már nem létező kapukkal
 # hívná a scripteket. A lista KIMONDOTT: csak a keret saját, egykor telepített
 # skilljei; más mappához a telepítő nem nyúl. A telepítő csak akkor jut ide, ha a
@@ -844,17 +843,13 @@ def _is_framework_skill(path):
         return False
 
 
-def remove_deprecated_skills(skills_src, skills_dest, copilot=False):
+def remove_deprecated_skills(skills_src, skills_dest):
     """A megszűnt skillek régi telepítésének törlése a platform skill-mappájából,
     naplósorral. Ha a forrásban (újra) van ilyen nevű skill, nem töröl."""
     for stem in DEPRECATED_SKILL_STEMS:
         if (Path(skills_src) / f"{stem}.md").exists():
             continue
-        if copilot:
-            clean = re.sub(r'^\d\d-', '', stem)
-            target = Path(skills_dest) / f"as-{clean}.instructions.md"
-        else:
-            target = Path(skills_dest) / f"as-{stem}"
+        target = Path(skills_dest) / f"as-{stem}"
         if not target.exists() or not _is_framework_skill(target):
             continue
         if target.is_dir():
@@ -867,7 +862,7 @@ def remove_deprecated_skills(skills_src, skills_dest, copilot=False):
 def write_markdown_skill(skill_file, skills_dest, src_dir=None, platform=None):
     """Skill másolása modell-injektálás NÉLKÜL a <skills_dest>/as-<stem>/SKILL.md alá.
     Minden tartalmi transzformáció a közös `prepare_skill_content()`-ben él
-    (8.7), hogy a Copilot saját skill-ciklusa se csússzon el tőle."""
+    (8.7)."""
     content = prepare_skill_content(skill_file, src_dir, platform)
     skill_dest_dir = skills_dest / f"as-{skill_file.stem}"
     skill_dest_dir.mkdir(parents=True, exist_ok=True)
@@ -1230,28 +1225,96 @@ def process_copilot(src_dir, dest_path, models):
         with open(agents_dest / f"{agent_name}.agent.md", 'w', encoding='utf-8') as f:
             f.write(new_content)
             
-    # 2. Process skills (instructions)
-    instructions_dest = dest_path / ".github/instructions"
-    instructions_dest.mkdir(parents=True, exist_ok=True)
-    
+    # 2. Process skills → .github/skills/as-<name>/SKILL.md (Agent Skills)
+    #    A CLI a skill-mappát csak a `description` mezővel indexeli, a törzs a
+    #    hívásakor töltődik be; a hívás neve a frontmatter `name` mezője, a
+    #    mappanév szabad — ezért ugyanaz az alak, mint a többi platformon.
+    #    A régi alak (`.github/instructions/as-*.instructions.md`, `applyTo`
+    #    nélkül) minden munkamenetbe statikusan betöltődött, és együtt túllépte a
+    #    modellek kontextus-keretét: a CLI el sem indult.
+    skills_dest = dest_path / ".github/skills"
+    skills_dest.mkdir(parents=True, exist_ok=True)
+
     for skill_file in skills_src.glob("*.md"):
-        skill_name = skill_file.stem
-        clean_name = re.sub(r'^\d\d-', '', skill_name)
-
-        # Nincs modell-injektálás: a Copilot `.instructions.md` frontmatter nem
-        # ismer `model` mezőt (az csak prompt-fájlnál van) → inert lenne. Lásd a
-        # write_markdown_skill fölötti indoklást.
-        # Ugyanaz a transzformáció-lánc, mint a write_markdown_skill-ben (8.7):
-        # projekt-nyelvi frontmatter → INCLUDE-feloldás → scripts-mappa.
-        content = prepare_skill_content(skill_file, src_dir, "copilot")
-
-        with open(instructions_dest / f"as-{clean_name}.instructions.md", 'w', encoding='utf-8') as f:
-            f.write(content)
-    remove_deprecated_skills(skills_src, instructions_dest, copilot=True)
+        write_markdown_skill(skill_file, skills_dest, src_dir, "copilot")
+    remove_deprecated_skills(skills_src, skills_dest)
+    remove_copilot_instruction_skills(dest_path)
 
     # 3. Process helper scripts
     scripts_dest = dest_path / ".github/scripts"
     copy_helper_scripts(src_dir, scripts_dest)
+
+    # 4. A telepítés utáni ellenőrzés: a Copilot nem tölt-e be statikusan keretfájlt.
+    for line in check_copilot_instructions(dest_path, copilot_instruction_list(dest_path)):
+        print(line, file=sys.stderr)
+
+
+def remove_copilot_instruction_skills(dest_path):
+    """A régi Copilot-alak eltávolítása: a `.github/instructions/` alól MINDEN keret
+    által írt `as-*.instructions.md` (az `alespec` jelölés alapján — a felhasználó saját
+    utasításfájljához nem nyúl). Ha a mappa ettől kiürült, a mappát is törli."""
+    instructions_dir = Path(dest_path) / ".github/instructions"
+    if not instructions_dir.is_dir():
+        return
+    removed = []
+    for path in sorted(instructions_dir.glob("as-*.instructions.md")):
+        if path.is_file() and _is_framework_skill(path):
+            path.unlink()
+            removed.append(path.name)
+    if removed:
+        print("  Copilot: a régi utasításfájl-alak eltávolítva: " + ", ".join(removed))
+    if not any(instructions_dir.iterdir()):
+        instructions_dir.rmdir()
+        print(f"  Copilot: az üres mappa eltávolítva: {instructions_dir}")
+
+
+def copilot_instruction_list(dest_path, timeout=60):
+    """A `copilot instruction list` kimenete a projekt mappájában, vagy None, ha a CLI
+    nem érhető el / nem futott le."""
+    import shutil
+    import subprocess
+    exe = shutil.which("copilot")
+    if not exe:
+        return None
+    try:
+        proc = subprocess.run([exe, "instruction", "list"], capture_output=True, text=True,
+                              timeout=timeout, cwd=str(dest_path))
+    except (OSError, subprocess.SubprocessError):
+        return None
+    if proc.returncode != 0:
+        return None
+    return proc.stdout
+
+
+COPILOT_INSTRUCTION_FROM_RE = re.compile(r"^\s*from\s+(\S.*?)\s*$")
+
+
+def check_copilot_instructions(dest_path, listing):
+    """A statikusan betöltött utasításfájlok között van-e keretfájl. Visszaad: a
+    figyelmeztető sorok listája.
+
+    A keret skilljei a `.github/skills/` alatt élnek; ha a Copilot mégis utasításfájlként
+    tölt be keretfájlt, az minden munkamenetbe beleöntődik, és a CLI el sem indulhat —
+    a telepítő ezt nem hagyhatja csendben."""
+    if listing is None:
+        return ["MEGJEGYZÉS (Copilot): a `copilot instruction list` nem futtatható (a CLI hiányzik "
+                "vagy nincs bejelentkezve) — a statikusan betöltött utasításfájlok nem ellenőrizhetők."]
+    found = []
+    for line in listing.splitlines():
+        m = COPILOT_INSTRUCTION_FROM_RE.match(line)
+        if not m:
+            continue
+        path = Path(m.group(1))
+        if not path.is_absolute():
+            path = Path(dest_path) / path
+        if path.is_file() and _is_framework_skill(path):
+            found.append(m.group(1))
+    if not found:
+        return []
+    return ["⚠️  FIGYELEM (Copilot): a `copilot instruction list` keretfájlt sorol statikusan "
+            "betöltött utasításként — a Copilot ezt minden munkamenetbe betölti, és a CLI a "
+            "kontextus-keret túllépése miatt el sem indulhat. Töröld ezeket (a keret skilljei a "
+            "`.github/skills/` alatt élnek), és telepíts újra: " + ", ".join(found)]
 
 CURSOR_MODEL_LINE_RE = re.compile(r"^([A-Za-z0-9][A-Za-z0-9._\[\]=,-]*)\s+-\s+")
 

@@ -785,6 +785,8 @@ function Install-Claude {
 # ── GitHub Copilot Telepítés ──────────────────────────────────
 function Install-Copilot {
     $agents_dest = Join-Path $script:PROJECT_PATH ".github/agents"
+    $skills_dest = Join-Path $script:PROJECT_PATH ".github/skills"
+    # a régi alak (utasításfájlok) — a telepítő eltávolítja a keret fájljait belőle
     $instructions_dest = Join-Path $script:PROJECT_PATH ".github/instructions"
 
     # .github mappa létrehozás
@@ -795,8 +797,8 @@ function Install-Copilot {
     }
 
     # Ütközés ellenőrzés
-    if (Has-ExistingContent @($agents_dest, $instructions_dest)) {
-        Ask-Conflict ".github/agents és .github/instructions" "mappa"
+    if (Has-ExistingContent @($agents_dest, $skills_dest, $instructions_dest)) {
+        Ask-Conflict ".github/agents és .github/skills" "mappa"
         switch ($script:CONFLICT_ANSWER) {
             1 {
                 Write-Warn "Copilot telepítés kihagyva, a meglévő fájlok érintetlenek."
