@@ -46,7 +46,7 @@ A telepítő interaktívan bekéri a célprojekt mappáját, a platformot és a 
 
 ## 2. Alapvető parancsok
 
-A telepítés után a platform chat felületén a `/` karakter leütésével érheted el a skilleket (GitHub Copilotban `@` szimbólummal). Kezdéshez: `/as-init-project`.
+A telepítés után a platform chat felületén a `/` karakter leütésével érheted el a skilleket. Kezdéshez: `/as-init-project`.
 
 | parancs | mit csinál |
 |---|---|

@@ -814,7 +814,7 @@ function Install-Copilot {
 
     # Agents & Skills
     Write-Host ""
-    Write-Host "  ${BLUE}📦 Copilot Agent-ek és Utasítások telepítése (.github/)${RESET}"
+    Write-Host "  ${BLUE}📦 Copilot ágensek és skillek telepítése (.github/)${RESET}"
     Write-Separator
 
     Write-Info "Fájlok másolása és modellek konfigurálása..."
@@ -1075,12 +1075,12 @@ function Show-Summary {
         Write-Host "  ${GRAY}A telepített struktúra:${RESET}"
         Write-Host "  ${DIM}$($script:PROJECT_PATH)/.github/"
         Write-Host "  ├── agents/        ${CYAN}(*.agent.md fájlok modell-konfigurációval)${RESET}${DIM}"
-        Write-Host "  └── instructions/  ${CYAN}(fázis-skillek, *.instructions.md)${RESET}"
+        Write-Host "  └── skills/        ${CYAN}(fázis-skillek, as-<név>/SKILL.md)${RESET}"
         Write-Host ""
         Write-Separator
         Write-Host ""
         Write-Host "  ${GRAY}Kezdéshez a Copilot Chat ablakban vagy a Copilot CLI-ben"
-        Write-Host "  használd a ${CYAN}@as-init-project${GRAY} utasítást a kezdéshez!${RESET}"
+        Write-Host "  hívd meg a ${CYAN}/as-init-project${GRAY} skillt a kezdéshez!${RESET}"
     }
     Write-Host ""
 }

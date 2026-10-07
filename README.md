@@ -46,7 +46,7 @@ The installer interactively asks for the folder of the target project, the platf
 
 ## 2. Basic commands
 
-After installation you can reach the skills in the platform's chat interface by pressing the `/` character (in GitHub Copilot with the `@` symbol). To start: `/as-init-project`.
+After installation you can reach the skills in the platform's chat interface by pressing the `/` character. To start: `/as-init-project`.
 
 | command | what it does |
 |---|---|

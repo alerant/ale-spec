@@ -748,7 +748,7 @@ install_copilot() {
 
   # ── Agents & Skills ──
   echo ""
-  echo -e "  ${BLUE}📦 Copilot Agent-ek és Utasítások telepítése (.github/)${RESET}"
+  echo -e "  ${BLUE}📦 Copilot ágensek és skillek telepítése (.github/)${RESET}"
   separator
 
   info "Fájlok másolása és modellek konfigurálása..."
@@ -994,12 +994,12 @@ show_summary() {
     echo -e "  ${GRAY}A telepített struktúra:${RESET}"
     echo -e "  ${DIM}${PROJECT_PATH}/.github/"
     echo -e "  ├── agents/        ${CYAN}(*.agent.md fájlok modell-konfigurációval)${RESET}${DIM}"
-    echo -e "  └── instructions/  ${CYAN}(fázis-skillek, *.instructions.md)${RESET}"
+    echo -e "  └── skills/        ${CYAN}(fázis-skillek, as-<név>/SKILL.md)${RESET}"
     echo ""
     separator
     echo ""
     echo -e "  ${GRAY}Kezdéshez a Copilot Chat ablakban vagy a Copilot CLI-ben"
-    echo -e "  használd a ${CYAN}@as-init-project${GRAY} utasítást a kezdéshez!${RESET}"
+    echo -e "  hívd meg a ${CYAN}/as-init-project${GRAY} skillt a kezdéshez!${RESET}"
   fi
   echo ""
 }

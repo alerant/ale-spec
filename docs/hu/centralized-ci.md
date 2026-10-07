@@ -490,6 +490,8 @@ bash .ci/ci-run-skill.sh --resolve-cycle                 # csak a PR diffjéből
 bash .ci/ci-run-skill.sh --selftest                      # a bedrótozott ágens próbája (a 00 is futtatja)
 ```
 
+Copilot-ágensnél a `--selftest` azt is ellenőrzi, hogy a `copilot instruction list` nem sorol statikusan betöltött keret-utasításfájlt (a régi telepítési alak), és hogy a `copilot skill list` ismeri az `as-validate` skillt — a CI a skillt név szerint hívja. Bármelyik hiánya `exit 2`; a megoldás az újratelepítés.
+
 **10. Teljes GitHub Actions job** (`.github/workflows/alespec.yml`):
 
 ```yaml

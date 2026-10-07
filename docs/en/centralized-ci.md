@@ -490,6 +490,8 @@ bash .ci/ci-run-skill.sh --resolve-cycle                 # only the cycle resolv
 bash .ci/ci-run-skill.sh --selftest                      # a trial of the wired-in agent (00 runs it too)
 ```
 
+With the Copilot agent, `--selftest` also checks that `copilot instruction list` lists no statically loaded framework instruction file (the old installation layout), and that `copilot skill list` knows the `as-validate` skill — the CI invokes the skill by name. Either missing is `exit 2`; the fix is a reinstall.
+
 **10. A full GitHub Actions job** (`.github/workflows/alespec.yml`):
 
 ```yaml

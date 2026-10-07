@@ -80,7 +80,9 @@ A keretrendszer öt népszerű fejlesztő platformra képes beállítani a körn
    * A nevesített modell-azonosítókat (a `models.json` `cursor` blokkja, pl. az `analyzer` `claude-opus-5-5-high`-ja) összeveti a `cursor-agent --list-models` listájával: ha egy azonosító nincs benne, figyelmeztet — a Cursor ilyenkor csendben más modellt választana. Ha a CLI nem érhető el, vagy nincs bejelentkezve, csak megjegyzést ír, hogy az ellenőrzés elmaradt ([Modellválasztás](model-selection.md)).
 4. **GitHub Copilot (CLI & IDE):**
    * A projekt gyökerében létrehozza a `.github/` konfigurációs mappát.
-   * Az ágenseket a `.github/agents/<név>.agent.md` fájlként linkeli be, a skilleket pedig globális utasításokként a `.github/instructions/as-<név>.instructions.md` fájlba rendezi.
+   * Az ágenseket a `.github/agents/<név>.agent.md` fájlként linkeli be, a skilleket pedig a `.github/skills/as-<név>/SKILL.md` alá (a Copilot a skill törzsét csak a hívásakor tölti be).
+   * Egy régi telepítés frissítésekor eltávolítja a keret korábbi, `.github/instructions/as-*.instructions.md` utasításfájljait (a saját utasításfájljaidhoz nem nyúl; ha a mappa kiürül, azt is törli) — ezeket a Copilot minden munkamenetbe statikusan betöltené, és a CLI el sem indulna.
+   * A végén a `copilot instruction list` kimenetével ellenőrzi, hogy nincs-e statikusan betöltött keretfájl: ha van, hangosan figyelmeztet; ha a CLI nem érhető el, csak megjegyzést ír, hogy az ellenőrzés elmaradt ([Platform-integráció](platform-integration.md#183-github-copilot-cli-és-vs-code)).
 5. **Codex CLI:**
    * A subagenteket a `.codex/agents/<név>.toml` **TOML** fájlokként hozza létre (natív `model` + `model_reasoning_effort` mezőkkel; a read-only agentek `sandbox_mode = "read-only"`-t kapnak).
    * A skilleket a `.agents/skills/as-<név>/SKILL.md` alá helyezi — a Codex a projekt-szintű skilleket innen olvassa.
@@ -119,6 +121,6 @@ A keretrendszer **két, egymástól független** nyelvi beállítást ismer. Nem
 ## Hogyan lehet használni?
 A telepítés után az adott platform automatikusan beolvassa a symlinkelt definíciókat:
 * **Google Antigravity CLI / Claude Code / Cursor Agent CLI / Codex CLI:** Indítsd el a CLI-t a célprojekt mappájában (Cursornál az `agent` paranccsal). A chat felületen a `/` (per) karakter leütésével előhívhatod a skillek listáját. Mindegyik skill egységesen az `alespec - <fázis>: <leírás>` névvel fog megjelenni, így azonnal láthatod az SDD lépések sorrendjét és célját. Kezdéshez hívd meg az `as-init-project` skillt! (Codexnél a subagenteket a `/agent` paranccsal listázhatod/válthatsz köztük.)
-* **GitHub Copilot:** A Copilot Chat ablakában vagy a Copilot CLI-ben a `@` szimbólummal (pl. `@as-init-project`) tudod közvetlenül aktiválni a kívánt fázis utasításait.
+* **GitHub Copilot:** A Copilot Chat ablakában vagy a Copilot CLI-ben a `/` karakterrel (pl. `/as-init-project`) tudod közvetlenül meghívni a kívánt fázis skilljét.
 
 ---
