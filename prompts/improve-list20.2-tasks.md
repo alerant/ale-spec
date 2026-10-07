@@ -68,9 +68,9 @@
 - [x] `P8` — dokumentáció-link: helyőrző és feloldás, link-sor a záró és folytató üzenetekben, horgonyok, gépi őr (`D12`–`D17`; 3.7, Téma 4) — próba: 8
 - [x] `P10` — a `spec-input-from-prev.md` (A irány, `D23A`–`D25A`), a `02` bemeneteinek táblája a docs-ban (`D26`; 3.7, Téma 6) — próba: 10
 - [x] `P6` — meta-prompt: a `list20.2` tartalmi bekezdése (állapot nélkül), a táblák és listák, az állapot-szakasz első sora, a „Feladatod” új, kötelező bekezdése (a status fájlt mindig írni kell), a „Bármit is módosítasz” 8. pontja (`D27`, `D30`, `D31`)
-- [ ] mind a 12 elfogadási próba (6.) lefutott, az eredmény a naplóban
-- [ ] a fejléc `Végrehajtás kész` (a záró commitban)
-- [ ] záró összefoglaló
+- [x] mind a 12 elfogadási próba (6.) lefutott, az eredmény a naplóban
+- [x] a fejléc `Végrehajtás kész` (a záró commitban)
+- [x] záró összefoglaló
 
 ## D. Beolvasztás (a végrehajtás után, külön lépés)
 
