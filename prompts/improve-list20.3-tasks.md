@@ -34,11 +34,11 @@
 - [x] `Q11` — a mappa neve és helye → nincs új mappa: `spec-input-for-upcoming.md` a saját ciklus mappájában (2026-10-07)
 - [x] `Q12` — a mappa tartalma → okafogyott
 - [x] `Q13` — az `01` szerepe → a `Q16`-ba olvadt
-- [ ] `Q14` — a quick-flow
-- [ ] `Q15` — mikor a fájl, mikor roadmap-sor
-- [ ] `Q16` — melyik fájlt nézi az `01` (az előzőt vagy mindet)
-- [ ] a 4. téma csomagja és próbái (5., 6.), a 8. szakasz igazítása
-- [ ] a specifikáció újra lezárva — a fejléc `Végrehajtásra kész`
+- [x] `Q14` — a quick-flow → rákérdez: megvalósítja, vagy továbbmásolja a saját fájljába (2026-10-07)
+- [x] `Q15` — mikor a fájl, mikor roadmap-sor → (b): fájl + egysoros roadmap-mutató (2026-10-07)
+- [x] `Q16` — melyik fájlt nézi az `01` → (c): lánc + gyűjtés (2026-10-07)
+- [x] a 4. téma csomagja és próbái (5., 6.: `P6`, 10–12. próba), a 8. szakasz igazítása
+- [x] a specifikáció újra lezárva — a fejléc `Végrehajtásra kész` (2026-10-07)
 
 ## C. Végrehajtás (a Felhasználó jelére)
 
@@ -47,8 +47,9 @@
 - [ ] `P2` — a hívók, a gépi őr és az egy forrás (`D3`, `D10`, `D14`)
 - [ ] `P3` — a `09` / `09b` merge-típusa és a demó projekt (`D11`, `D12`)
 - [ ] `P5` — a projekt architektúrája a tervben (`D4`–`D9`, `D13`)
+- [ ] `P6` — a következő ciklus részletes bemenete (`D15`–`D17`, `D19`, `D20`)
 - [ ] `P4` — meta-prompt
-- [ ] az elfogadási próbák lefutottak (1–9)
+- [ ] az elfogadási próbák lefutottak (1–12)
 - [ ] a demó push-a (`D12`) — a futás végén a Felhasználó dönt
 - [ ] a fejléc `Végrehajtás kész` (a záró commitban)
 
