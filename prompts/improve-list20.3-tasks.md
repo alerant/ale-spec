@@ -63,4 +63,4 @@
 ## D. Beolvasztás
 
 - [x] a `main`-be olvasztás; a fejléc `Master merge kész` a merge commitban
-- [ ] utána az `improvement-status.md` újragenerálva, külön commitban (`chore: improvement-status`)
+- [x] utána az `improvement-status.md` újragenerálva, külön commitban (`chore: improvement-status`)
