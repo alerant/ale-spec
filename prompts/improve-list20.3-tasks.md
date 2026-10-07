@@ -39,6 +39,10 @@
 - [x] `Q16` — melyik fájlt nézi az `01` → (c): lánc + gyűjtés (2026-10-07)
 - [x] a 4. téma csomagja és próbái (5., 6.: `P6`, 10–12. próba), a 8. szakasz igazítása
 - [x] a specifikáció újra lezárva — a fejléc `Végrehajtásra kész` (2026-10-07)
+- [x] a 4. téma és a dokumentáció részletes átnézése — két téves 2.2a-lelet javítva, az 5.1 doksi-tábla felvéve; a fejléc vissza `Specifikáció alatt` (2026-10-07)
+- [ ] `Q17` — ha a következő ciklus már fel van véve
+- [ ] `Q18` — a dokumentáció „Hívja” oszlopa
+- [ ] a specifikáció harmadszor lezárva — a fejléc `Végrehajtásra kész`
 
 ## C. Végrehajtás (a Felhasználó jelére)
 
