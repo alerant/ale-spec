@@ -23,6 +23,7 @@ scripts:
   - "scripts/notify.py — notification on failure"
   - "scripts/cycle-status.py — the generated cycle-status.md (--write)"
   - "scripts/drift-check.py — the gate of a pending drift and the check of the incorporation"
+  - "scripts/contract-guard.py — whether a cell of the machine table fixed in place really is mechanical"
 shared:
   - "shared/drift.md"
 ---
@@ -233,7 +234,9 @@ _If the field is missing, the dev test does not know what to run: **STOP**, and 
 - **`exit 0`** → the dev test is green, `results.json` and the report artifacts are in the `test-report/dev-test/` folder.
 - **`exit 1`** → a failure → the *Failure of the dev test* section.
 - **a `NOTE (PH1)` line "nothing to run"** → neither the table of the plan nor the permanent set of the project table has a `<status:phase_dev_test>` row, although the project has a deploy (if only the cycle's own row is missing, the permanent set runs, and that is fine). **This is not "nothing to do" but a hole in the plan:** STOP, and ask the user which categories measure the deployed system — the answer goes into the `<field:f_phase>` column of the machine table of `plan.md` (fixing `plan.md` is then part of the cycle, GC1).
-- **`exit 2/3/4`** → the same meaning as in `07` (missing machine table / a cell or placeholder error, including a `<status:phase_dev_test>` without a deploy section / an environment error): the plan is missing something, it is not a code bug — the right phase is `03b` (in a quick-flow cycle `spec-plan.md`).
+- **`exit 3`** → the table has a **cell or placeholder error** (the script prints the row and the field). This is a **mechanical** error of the plan, not a code bug, and it does not lead back to a design phase: **you fix it in place**, without asking, in the table the row came from (the machine table of `plan.md`; in a quick-flow cycle and for the rows of the permanent set, the project-level table of `conventions.md`) — only the faulty cell changes, not the other columns of the row. Then `run-tests.py <the same table> --lint`, and if you fixed `plan.md`, `python3 <platform-scripts-mappa>/contract-guard.py specs/cycle-NN-<cycle-name>`. A green lint and `VERDICT: CLEAN` → the dev test runs again (the deploy is not repeated), and the fix goes into the commit of the cycle end. If the fix would change another column of the row too, or `contract-guard.py` reports a content change → you restore the fix, and *The failure of the dev test* follows (a content gap of the plan, `06`).
+- **`exit 4`** → an **environment error**: a `${…}` variable of a cell is set nowhere — the variable has to be set (the environment or the project's `secrets/` folder), not the plan —, or a category declared non-local points at a local target. If the target of the command is wrong and it can be resolved in favour of the already declared `<field:f_environment>`, that is mechanical, like `exit 3`. Otherwise *The failure of the dev test*, without a proposed phase.
+- **`exit 2`** → there is no machine table: a configuration gap → *The failure of the dev test*, without a proposed phase.
 
 ### 3/e. Report gate and closing
 
@@ -266,7 +269,7 @@ A failure is **not a reopening**, it is the continuation of the still open cycle
    ```bash
    python3 <platform-scripts-folder>/failed-validation.py next specs/cycle-NN-<cycle-name> --folder dev-test
    ```
-   — and write the printed `test-report/dev-test/failed-validation-NN.md` with this template (the **Check** is the dev test, the **Evidence** is `test-report/dev-test/`, in the *What the loop tried* section: there is no fixing loop here — the result of the deploy and of the health check goes there; for *In which phase the fault can be*: a code fault → `06`, a fault in the test of the dev test or in the plan → `03b` / `03a`, in a quick-flow cycle `spec-plan.md` / `tasks.md`, an environment fault → no phase, retry after the fault is removed):
+   — and write the printed `test-report/dev-test/failed-validation-NN.md` with this template (the **Check** is the dev test, the **Evidence** is `test-report/dev-test/`, in the *What the loop tried* section: there is no fixing loop here — the result of the deploy and of the health check goes there; for *In which phase the fault can be*: a code fault → `06`; a content gap of the test of the dev test or of the plan (the test would only be green by changing the scenario or the `DoD`, or the scenario measuring the deployed system is missing) → `06` as well — an error of the approved plan does not lead back to a design phase, `06` opens a drift by its own rule; in a quick-flow cycle `tasks.md` (`/as-quick-flow` fixes an error of `spec-plan.md` directly); an environment fault → no phase, retry after the fault is removed):
    <!-- INCLUDE:lang/07-validate.md#failed-validation-sablon -->
 5. **Commit onto the cycle branch** — the evidence, the reverted bump and the failure description together; `main` is untouched:
    ```bash

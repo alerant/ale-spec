@@ -23,6 +23,7 @@ scripts:
   - "scripts/notify.py — értesítés bukásnál"
   - "scripts/cycle-status.py — a generált cycle-status.md (--write)"
   - "scripts/drift-check.py — a függő drift kapuja és a beépítés ellenőrzése"
+  - "scripts/contract-guard.py — a gépi tábla helyben javított cellája tényleg mechanikus-e"
 shared:
   - "shared/drift.md"
 ---
@@ -233,7 +234,9 @@ _Ha a mező hiányzik, a dev-teszt nem tudja, mit futtasson: **STOP**, és kérd
 - **`exit 0`** → a dev-teszt zöld, a `results.json` és a riport-artefaktumok a `test-report/dev-test/` mappában.
 - **`exit 1`** → bukás → *A dev-teszt bukása* szakasz.
 - **`MEGJEGYZÉS (PH1)` sor „nincs mit futtatni"** → sem a plan táblájának, sem a projekt-tábla állandó készletének nincs `<status:phase_dev_test>` sora, miközben a projektben van deploy (ha csak a ciklus saját sora hiányzik, az állandó készlet fut, és ez rendben van). **Ez nem „nincs teendő", hanem terv-hiány:** STOP, és kérdezd meg a felhasználót, mely kategóriák mérik a telepített rendszert — a válasz a `plan.md` gépi táblájának `<field:f_phase>` oszlopába kerül (a `plan.md` javítása ilyenkor a ciklus része, GC1).
-- **`exit 2/3/4`** → ugyanaz a jelentés, mint a `07`-ben (hiányzó gépi tábla / cella- vagy helyőrző-hiba, köztük a deploy-szekció nélküli `<status:phase_dev_test>` / környezet-hiba): a terv hiánya, nem kód-bug — a helyes fázis a `03b` (quick-flow ciklusban a `spec-plan.md`).
+- **`exit 3`** → a tábla **cella- vagy helyőrző-hibás** (a szkript kiírja a sort és a mezőt). Ez a terv **mechanikus** hibája, nem kód-bug, és nem visz vissza tervezési fázisba: **helyben javítod**, kérdés nélkül, abban a táblában, amelyből a sor jött (a `plan.md` gépi táblája; quick-flow ciklusban és az állandó készlet sorainál a `conventions.md` projekt-szintű táblája) — csak a hibás cella változik, a sor többi oszlopa nem. Utána `run-tests.py <ugyanaz a tábla> --lint`, és ha a `plan.md`-t javítottad, `python3 <platform-scripts-mappa>/contract-guard.py specs/cycle-NN-<cycle-name>`. Zöld lint és `VERDICT: CLEAN` → a dev-teszt újra fut (a deploy nem ismétlődik), a javítás a ciklusvég commitjába kerül. Ha a javításhoz a sor más oszlopa is változna, vagy a `contract-guard.py` tartalmi változást jelez → a javítást visszaállítod, és *A dev-teszt bukása* jön (a terv tartalmi hiánya, `06`).
+- **`exit 4`** → **környezet-hiba**: egy cella `${…}` változója sehol nincs beállítva — a változót kell beállítani (környezet vagy a projekt `secrets/` mappája), nem a tervet —, vagy egy nem-lokálisnak deklarált kategória lokális célra mutat. Ha a parancs célpontja téves, és a már deklarált `<field:f_environment>` javára feloldható, az mechanikus, mint az `exit 3`. Különben *A dev-teszt bukása*, javasolt fázis nélkül.
+- **`exit 2`** → nincs gépi tábla: konfigurációs hiány → *A dev-teszt bukása*, javasolt fázis nélkül.
 
 ### 3/e. Riport-kapu és lezárás
 
@@ -266,7 +269,7 @@ A bukás **nem visszanyitás**, hanem a még nyitott ciklus folytatása. Ebben a
    ```bash
    python3 <platform-scripts-mappa>/failed-validation.py next specs/cycle-NN-<cycle-name> --folder dev-test
    ```
-   — és írd meg a kiírt `test-report/dev-test/failed-validation-NN.md`-t ezzel a sablonnal (az **Ellenőrzés** a dev-teszt, a **Bizonyíték** a `test-report/dev-test/`, a *Mit próbált a hurok* szakaszba: itt nincs javító hurok — a deploy és a health-check eredménye kerül; a *Melyik fázisban lehet a hiba*: kódhiba → `06`, a dev-teszt tesztje vagy a terv hibája → `03b` / `03a`, quick-flow ciklusban a `spec-plan.md` / `tasks.md`, környezeti hiba → nincs fázis, a hiba elhárítása után újrapróbálás):
+   — és írd meg a kiírt `test-report/dev-test/failed-validation-NN.md`-t ezzel a sablonnal (az **Ellenőrzés** a dev-teszt, a **Bizonyíték** a `test-report/dev-test/`, a *Mit próbált a hurok* szakaszba: itt nincs javító hurok — a deploy és a health-check eredménye kerül; a *Melyik fázisban lehet a hiba*: kódhiba → `06`; a dev-teszt tesztjének vagy a tervnek a tartalmi hiánya (a teszt csak a forgatókönyv vagy a `DoD` módosításával lenne zöld, vagy a telepített rendszert mérő forgatókönyv hiányzik) → szintén `06` — a jóváhagyott terv hibája nem visz vissza tervezési fázisba, a `06` a saját szabálya szerint driftet nyit; quick-flow ciklusban a `tasks.md` (a `spec-plan.md` hibáját a `/as-quick-flow` közvetlenül javítja); környezeti hiba → nincs fázis, a hiba elhárítása után újrapróbálás):
    <!-- INCLUDE:lang/07-validate.md#failed-validation-sablon -->
 5. **Commit a ciklus ágára** — a bizonyíték, a visszaállított léptetés és a hibaleírás együtt; a `main` érintetlen:
    ```bash
