@@ -3129,6 +3129,11 @@ def read_gate_record(path):
 #   RC9  `PASS` csak akkor, ha a lezáró iteráció nem hozott javítandót
 #   RC10 a döntés szabályai: a nem kért tételt nem kérjük utólag; a két javítás
 #        után is visszajövő tétel a felhasználó döntésére vár
+#   RC11 (figyelmeztetés, nem blokkol) feltételezésnek tűnő `Must fix`: a szövege
+#        keretrendszer- vagy függőség-alapértelmezésre hivatkozik, és a bizonyítéka
+#        csak a ciklus dokumentumaira mutat, a repóra (teszt, konfiguráció, kód,
+#        projekt-dokumentáció) nem. Heurisztika — egy jogos `Must fix`-re is
+#        szólhat, ezért nem sorol vissza: a tétel marad, a felhasználó látja.
 
 ITEM_LINE_RE = re.compile(r"^\s*-\s*\[([ xX])\]\s+\*\*([A-Z]{1,4}-\d+)\*\*")
 STATUS_HEADER_RE = re.compile(r"\*\*" + re.escape(fld("f_status")) + r":?\*\*\s*([A-Z_]+)")
@@ -3137,6 +3142,16 @@ REPORT_ITEM_ID_RE = re.compile(r"\b(?:AF|AC|AN|AX|G)-\d{2,}\b")
 DETAIL_START_RE = re.compile(r"^\s*-\s*\*\*((?:AF|AC|AN|AX|G)-\d{2,})\*\*(.*)$")
 DETAIL_FIELD_RE = re.compile(r"^\s*\*\*([^*]+?):\*\*\s*(.*)$")
 FILE_LINE_RE = re.compile(r"[\w./-]+\.[A-Za-z0-9]{1,6}:\d+")
+# RC11 — keretrendszer-alapértelmezésre utaló szöveg, és a ciklus saját dokumentumai
+# (ezek nem a repó alátámasztásai: egy feltevést a terv magáról nem igazolhat)
+FRAMEWORK_DEFAULT_RE = re.compile(r"alapértelmez|\bdefaults?\b|\bby default\b", re.IGNORECASE)
+CYCLE_DOC_NAMES = {"spec.md", "plan.md", "tasks.md", "spec-plan.md", "roadmap.md",
+                   "analyze-report.md", "analyze-task.md"}
+
+
+def _is_repo_ref(ref):
+    path = ref.rsplit(":", 1)[0]
+    return not path.startswith("specs/") and path.rsplit("/", 1)[-1] not in CYCLE_DOC_NAMES
 MK_RE = re.compile(r"\bMK([1-6])\b")
 # A termék saját szabálykódjai, amelyek a felhasználónak szóló szövegben nem
 # állhatnak. A két karakteres kódok (`A1`, `T3`, `C1` …) csak zárójelben vagy
@@ -3502,6 +3517,18 @@ def check_report(cycle, report_text, f):
                     f"a `{fld('f_evidence')}` mező {len(refs)} `fájl:sor` hivatkozást ad, a kritérium {need}-t kér")
                 f.add("RC6", "05", f"{where}: a `{r['id']}` `{st('must_fix')}` — {why}; sorold vissza `{st('suggested')}`-be, és a felhasználó döntsön róla")
 
+        # RC11 — feltételezésnek tűnő Must fix (csak jelzés)
+        for r in rows:
+            if r["severity"] != "must" or r["id"].startswith("G-"):
+                continue
+            fields = details.get(r["id"], {}).get("fields", {})
+            text = " ".join([r["short"], details.get(r["id"], {}).get("head", "")] + list(fields.values()))
+            if not FRAMEWORK_DEFAULT_RE.search(text):
+                continue
+            refs = FILE_LINE_RE.findall(fields.get(fld("f_evidence")) or "")
+            if not any(_is_repo_ref(ref) for ref in refs):
+                f.suggest("RC11", "05", f"{where}: feltételezésnek tűnő `{st('must_fix')}`, repó-bizonyíték nélkül: `{r['id']}` — {r['short'] or '…'} (a tétel `{st('must_fix')}` marad; a felhasználó a döntésnél lássa ezt a jelzést)")
+
         # RC2 + RC7 — a részletes blokk mezői és a szöveg-padló
         test_ids = record[0] if record else None
         for r in rows:
@@ -3692,6 +3719,8 @@ def main():
         f = Findings()
         check_report(cycle, read(report_path), f)
         print(f"REPORT-GATE: {len(f)} {st('must_fix')}")
+        for code, phase, message in f.suggestions:
+            print(f"FIGYELMEZTETÉS [{code}] {message}")
         if f.items:
             print(f"\n## {st('must_fix')}")
             for code, phase, message in f.items:

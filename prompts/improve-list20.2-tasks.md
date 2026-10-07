@@ -62,7 +62,7 @@
 - [x] `P2` — a Copilot-telepítés új alakja, a migráció és a telepítés utáni ellenőrzés (`D1`–`D3`) — próbák: 1, 2, 3
 - [x] `P3` — a CI selftestje (`D4`) — próba: 4
 - [x] `P4` — dokumentáció és telepítő-kimenet (`D5`; 3.7, Téma 1)
-- [ ] `P5` — az `analyzer` szövege, a fixture és az élő próba, a riport-kapu jelzése (`D6`–`D8`; 3.7, Téma 2) — próbák: 5, 6
+- [x] `P5` — az `analyzer` szövege, a fixture és az élő próba, a riport-kapu jelzése (`D6`–`D8`; 3.7, Téma 2) — próbák: 5, 6
 - [ ] `P7` — a `dev-test` sor: kapu a tervezés végén a kimondott „nincs” alakkal, a ciklusvég drift-útja, a quick-flow riport-sora (`D9`–`D11`; 3.7, Téma 3) — próba: 7
 - [ ] `P9` — `as-version`: adatfájl, `alespec-version.py`, skill HU+EN, telepítő-kimenet, a ciklus `ale-spec.version`-je, docs, a `framework-development.md` verzió-része (`D18`–`D22`; 3.7, Téma 5) — próba: 9
 - [ ] `P8` — dokumentáció-link: helyőrző és feloldás, link-sor a záró és folytató üzenetekben, horgonyok, gépi őr (`D12`–`D17`; 3.7, Téma 4) — próba: 8
