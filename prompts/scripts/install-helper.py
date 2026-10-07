@@ -220,6 +220,9 @@ def copy_helper_scripts(src_dir, scripts_dest):
                                # a repó saját termék-szövegének kapuja — a célprojektben
                                # nincs mit őriznie
                                "product-text-check.py",
+                               # a keret fejlesztési köreinek állapot-táblája — a
+                               # célprojektben nincsenek fejlesztési körök
+                               "improvement-status.py",
                                # repó-karbantartó / elavult (LG19) — nem a célprojekt eszközei
                                "acceptance-check.sh", "init-project.sh"):
             continue

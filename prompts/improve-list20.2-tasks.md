@@ -57,8 +57,8 @@
 ## C. Végrehajtás (a Felhasználó jelére; a sorrend az 5. szakaszé)
 
 - ~~`P1`~~ — nem kell: a `Q1`–`Q4` a specifikációban mérve
-- [ ] a fejléc `Végrehajtás alatt` (az első csomag commitjában)
-- [ ] `P11` — a keret fejlesztésének állapota: fejléc-alak, `improvement-status.py` (+ a telepítő kizárólistája, a `product-text-check.py` `EXEMPT` sora), `improvement-status.md` visszamenőleg minden körrel (`list1`–`list22`), `improvement-history.json`, `framework-development.md` a gyökérben, kisbetűvel (`D27`–`D31`) — próbák: 11, 12
+- [x] a fejléc `Végrehajtás alatt` (az első csomag commitjában)
+- [x] `P11` — a keret fejlesztésének állapota: fejléc-alak, `improvement-status.py` (+ a telepítő kizárólistája, a `product-text-check.py` `EXEMPT` sora), `improvement-status.md` visszamenőleg minden körrel (`list1`–`list22`), `improvement-history.json`, `framework-development.md` a gyökérben, kisbetűvel (`D27`–`D31`) — próbák: 11, 12
 - [ ] `P2` — a Copilot-telepítés új alakja, a migráció és a telepítés utáni ellenőrzés (`D1`–`D3`) — próbák: 1, 2, 3
 - [ ] `P3` — a CI selftestje (`D4`) — próba: 4
 - [ ] `P4` — dokumentáció és telepítő-kimenet (`D5`; 3.7, Téma 1)
