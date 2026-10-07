@@ -77,6 +77,17 @@ All of them in the cycle's folder (`specs/cycle-NN-<name>/`). **One phase may wr
 - **The read-only diagnosis of 05-analyze does watch them, though:** the `s2-coverage` round flags an open `[ ]` item of `spec-`/`plan-`/`tasks-input-from-prev.md` as a **coverage gap** (not `validate-input`, because its consumer runs afterwards). The `Must Fix` names **what was left out** of `spec.md`/`plan.md`/`tasks.md` — it does not ask for the ticking, since the fixer does not write these files.
 - It does not touch **`quick-flow`**: that is three-phase, runs in one context, and has nothing to hand over between phases.
 
+**The boundary between the roadmap entry and `spec-input-from-prev.md`.** The roadmap entry is a **summary**: the behaviour in one paragraph, the affected components, the prerequisite, the test criterion. The details of the `01` interview — a concrete error case, a field list, an example request/response, a business rule, the user's verbatim constraint — go into `spec-input-from-prev.md`, not into the roadmap; like the other handover files, the file comes into existence only if it has an item. **One item, one place:** an item that comes from an earlier cycle has one single place, the `Input from prev cycle` subsection of the roadmap entry — `01` does not copy it into the handover files. `02` decides when processing it: behaviour goes into `spec.md`; a technical detail it hands on into `plan-input-from-prev.md`, and closes the roadmap item with `[x] → handed on: plan-input-from-prev.md`.
+
+**The inputs of `02` — which file is for what:**
+
+| Input | What goes into it | Who writes it |
+|---|---|---|
+| the cycle entry of the roadmap | a summary: the behaviour in one paragraph, affected components, prerequisite, test criterion | `01` |
+| the `Input from prev cycle` subsection of the entry | an item for this cycle that came up in any phase of an **earlier cycle** (this is its one place) | any phase, by appending only; for a cycle not yet added, `01` assigns it |
+| `cycle-design-input.md` | the user's own free-text description of the cycle (expectations, a sketch, examples) | the user (or `01`, distilled from a brainstorm); no phase writes it |
+| `spec-input-from-prev.md` | the details of the `01` interview that do not belong in the summary of the roadmap | `01`, only if it has an item |
+
 The shared description of the mechanism lives in one place — `prompts/shared-hu/input-from-prev.md` — which the installer embeds **inline at build time** into the installed version of the referencing skills (`01`, `02`, `03`, `04`, `07`); the skill only writes its own, phase-specific part around the marker (what it reads, which files it may write into).
 
 ### 10.2 The tables of `plan.md`

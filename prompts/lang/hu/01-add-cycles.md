@@ -28,7 +28,7 @@ _Az ideiglenes szerkezetek (kompatibilitási verzió, feature flag) kivezetése 
 
 ## Cycle 01 — <cím>
 
-**Viselkedés:** Mit tud a rendszer a ciklus végén? (1-2 mondat, felhasználói perspektívából)
+**Viselkedés:** Mit tud a rendszer a ciklus végén? (1-2 mondat, felhasználói perspektívából — összefoglaló; a részletek, pl. hibaeset, mezőlista, példa kérés/válasz, üzleti szabály, a `spec-input-from-prev.md`-be kerülnek)
 
 **Érintett komponensek:** Mely rendszerrészek változnak?
 
@@ -49,7 +49,7 @@ _A ciklus **állapotát a címsor jelölése** hordozza, és a ciklusvég skillj
 <!-- ANCHOR:BD5-ciklus-blokk-sablon -->
 ## Cycle NN — <cím>
 
-**Viselkedés:** Mit tud a rendszer a ciklus végén? (1-2 mondat, felhasználói perspektívából)
+**Viselkedés:** Mit tud a rendszer a ciklus végén? (1-2 mondat, felhasználói perspektívából — összefoglaló; a részletek, pl. hibaeset, mezőlista, példa kérés/válasz, üzleti szabály, a `spec-input-from-prev.md`-be kerülnek)
 
 **Érintett komponensek:** Mely rendszerrészek változnak?
 

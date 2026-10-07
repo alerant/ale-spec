@@ -77,6 +77,17 @@ Mind a ciklus mappájában (`specs/cycle-NN-<name>/`). **Egy fázis több fájlb
 - **Az 05-analyze read-only diagnózisa viszont figyeli:** az `s2-coverage` kör a `spec-`/`plan-`/`tasks-input-from-prev.md` nyitott `[ ]` tételét **lefedettségi hiányként** jelzi (a `validate-input`-ot nem, mert annak a fogyasztója utána fut). A `Must Fix` azt nevezi meg, **mi maradt ki** a `spec.md`/`plan.md`/`tasks.md`-ből — nem a pipálást kéri, hiszen a fixer ezeket a fájlokat nem írja.
 - A **`quick-flow`** nem érinti: háromfázisú, egy kontextusban fut, nincs mit átadni fázisok között.
 
+**A roadmap-bejegyzés és a `spec-input-from-prev.md` határa.** A roadmap-bejegyzés **összefoglaló**: a viselkedés egy bekezdésben, az érintett komponensek, az előfeltétel, a teszt-kritérium. Az `01` interjújának részletei — konkrét hibaeset, mezőlista, példa kérés/válasz, üzleti szabály, a felhasználó szó szerinti megkötése — a `spec-input-from-prev.md`-be kerülnek, nem a roadmapba; a fájl, mint a többi átadó fájl, csak akkor jön létre, ha van tétele. **Egy tétel egy helyen:** ami egy korábbi ciklusból jön, annak a roadmap-bejegyzés `Input from prev cycle` alszakasza az egyetlen helye — az `01` nem másolja át az átadó fájlokba. A `02` a feldolgozáskor dönt: a viselkedés a `spec.md`-be kerül; a technikai részletet a `plan-input-from-prev.md`-be adja tovább, és a roadmap-tételt `[x] → továbbadva: plan-input-from-prev.md` jelöléssel zárja.
+
+**A `02` bemenetei — melyik fájl mire való:**
+
+| Bemenet | Mi kerül bele | Ki írja |
+|---|---|---|
+| a roadmap ciklus-bejegyzése | összefoglaló: a viselkedés egy bekezdésben, érintett komponensek, előfeltétel, teszt-kritérium | `01` |
+| a bejegyzés `Input from prev cycle` alszakasza | egy **korábbi ciklus** bármely fázisában felmerült, ennek a ciklusnak szóló tétel (egyetlen helye ez) | bármely fázis, csak hozzáfűzéssel; a még fel nem vett ciklusnak szólót az `01` osztja be |
+| `cycle-design-input.md` | a felhasználó saját, szabad szövegű ciklus-leírása (elvárások, vázlat, példák) | a felhasználó (vagy az `01` egy brainstormból desztillálva); fázis nem írja |
+| `spec-input-from-prev.md` | az `01` interjújának részletei, amelyek a roadmap összefoglalójába nem valók | `01`, csak ha van tétele |
+
 A mechanizmus közös leírása egyetlen helyen él — `prompts/shared-hu/input-from-prev.md` —, amelyet a telepítő **build-time inline** beágyaz a hivatkozó skillek (`01`, `02`, `03`, `04`, `07`) telepített változatába; a skill csak a saját, fázis-specifikus részét írja a marker körül (mit olvas be, mely fájlokba írhat).
 
 ### 10.2 A `plan.md` táblái

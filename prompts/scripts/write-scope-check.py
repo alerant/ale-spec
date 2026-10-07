@@ -34,8 +34,10 @@ Két mód — egy eszköz, két hatókör:
       bejegyzése. Bármely fázisnak megengedett még (3): egy ciklus-bejegyzés
       `Input from prev cycle` alszakaszába és a roadmap végi `Input for future
       cycles` szakaszba CSAK HOZZÁFŰZÉS (a meglévő tartalom változatlan elöl áll) —
-      a következő ciklusnak szóló információ így azonnal a helyére kerül. Más
-      roadmap-változás tiltott.
+      a következő ciklusnak szóló információ így azonnal a helyére kerül —, és egy
+      meglévő tétel LEZÁRÁSA (`- [ ] <szöveg>` → `- [x] <szöveg> → <megjegyzés>`: a
+      szöveg változatlan, csak a jelölés és a mögé írt megjegyzés új; a feldolgozó
+      `02` így zárja a tételt). Más roadmap-változás tiltott.
 
   validálási mód (`--snapshot <fájl>` a javítás ELŐTT, `--compare <fájl>` UTÁNA)
       A javító kör változásait nézi, commit-logika nélkül: a pillanatkép a HEAD-et
@@ -372,6 +374,27 @@ def strip_inputs(text):
     return "\n".join(norm).strip("\n"), inputs
 
 
+CHECKBOX_RE = re.compile(r"^(\s*[-*]\s*)\[([ xX])\](.*)$")
+
+
+def input_section_ok(old, new):
+    """A bemeneti szakasz változása: hozzáfűzés, és a meglévő tételek lezárása
+    (`[ ]` → `[x]`, a szöveg változatlan, mögötte megjegyzés) — más nem."""
+    if new.startswith(old):
+        return True
+    o, n = old.splitlines(), new.splitlines()
+    if len(n) < len(o):
+        return False
+    for a, b in zip(o, n):
+        if a == b:
+            continue
+        ma, mb = CHECKBOX_RE.match(a), CHECKBOX_RE.match(b)
+        if not (ma and mb and ma.group(2) == " " and mb.group(2) in "xX"
+                and ma.group(1) == mb.group(1) and mb.group(3).startswith(ma.group(3).rstrip())):
+            return False
+    return True
+
+
 def roadmap_allowed(before, after, num, phase):
     """A roadmap-változás megengedett-e: a bemeneti szakaszokba csak hozzáfűzés, a
     többi rész változatlan — vagy (a `ROADMAP_PHASES` fázisaiban) csak a saját sor."""
@@ -379,7 +402,7 @@ def roadmap_allowed(before, after, num, phase):
     a_rest, a_in = strip_inputs(after)
     for key, old in b_in.items():
         new = a_in.get(key)
-        if new is None or not new.startswith(old):
+        if new is None or not input_section_ok(old, new):
             return False
     if b_rest == a_rest:
         return True

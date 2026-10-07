@@ -28,7 +28,7 @@ _The removal of the temporary structures (compatibility version, feature flag) �
 
 ## Cycle 01 — <title>
 
-**Behavior:** What can the system do at the end of the cycle? (1-2 sentences, from the user's perspective)
+**Behavior:** What can the system do at the end of the cycle? (1-2 sentences, from the user's perspective — a summary; the details, e.g. an error case, a field list, an example request/response, a business rule, go into `spec-input-from-prev.md`)
 
 **Affected components:** Which parts of the system change?
 
@@ -49,7 +49,7 @@ _The **state of the cycle is carried by the mark in the heading**, written by th
 <!-- ANCHOR:BD5-ciklus-blokk-sablon -->
 ## Cycle NN — <title>
 
-**Behavior:** What can the system do at the end of the cycle? (1-2 sentences, from the user's perspective)
+**Behavior:** What can the system do at the end of the cycle? (1-2 sentences, from the user's perspective — a summary; the details, e.g. an error case, a field list, an example request/response, a business rule, go into `spec-input-from-prev.md`)
 
 **Affected components:** Which parts of the system change?
 
