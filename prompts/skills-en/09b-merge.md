@@ -168,13 +168,13 @@ python3 <platform-scripts-mappa>/ds22-gate-check.py docs-generated/ --marker cyc
 
 ## 4. The merge
 
-According to the **<field:f_provider>** and **Merge type** fields of `## <sec:cv_merge_strategy>` of `conventions.md`:
+According to the **<field:f_provider>** and **<field:f_merge_type>** fields of `## <sec:cv_merge_strategy>` of `conventions.md` — the switch from the value of <field:f_merge_type>: `squash` → `--squash`, `merge commit` → `--merge`, `rebase` → `--rebase`; on a missing or unknown value stop before the merge, and ask:
 
 ```bash
-gh pr merge feature/cycle-NN-<cycle-name> --squash --delete-branch=false
+gh pr merge feature/cycle-NN-<cycle-name> <--squash | --merge | --rebase> --delete-branch=false
 ```
 
-_(GitLab: `glab mr merge`; Bitbucket: the access command of `conventions.md`. The merge type comes from `conventions.md` — squash / merge commit / rebase.)_
+_(GitLab: `glab mr merge`; Bitbucket: the access command of `conventions.md`. The merge type comes from the <field:f_merge_type> field there too.)_
 
 > **Deleting the cycle branch is not the job of this step** — the branch policy of the provider decides about it. After the merge the cycle closes; what comes after it (dev deploy, dev test, release) belongs to the CI/CD of the project, outside the framework.
 >

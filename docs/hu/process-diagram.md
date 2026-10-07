@@ -67,7 +67,7 @@ flowchart TD
         P09["09 — Merge"]:::dev
         P09_DocCheck{"Változott kód a 08 óta?"}:::decision
 
-        Merge["Merge (lokális squash vagy PR, a conventions.md Merge stratégiája szerint)"]:::setup
+        Merge["Merge (lokális beolvasztás a Merge típusa szerint, vagy PR — a conventions.md Merge stratégiája szerint)"]:::setup
         In08(["User Input: Merge megerősítés"]):::userInput
     end
 

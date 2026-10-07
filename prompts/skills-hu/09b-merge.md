@@ -168,13 +168,13 @@ python3 <platform-scripts-mappa>/ds22-gate-check.py docs-generated/ --marker cyc
 
 ## 4. A beolvasztás
 
-A `conventions.md` `## <sec:cv_merge_strategy>` **<field:f_provider>** és **Merge típusa** mezője szerint:
+A `conventions.md` `## <sec:cv_merge_strategy>` **<field:f_provider>** és **<field:f_merge_type>** mezője szerint — a kapcsoló a <field:f_merge_type> értékéből: `squash` → `--squash`, `merge commit` → `--merge`, `rebase` → `--rebase`; hiányzó vagy ismeretlen értéknél a beolvasztás előtt állj meg, és kérdezz:
 
 ```bash
-gh pr merge feature/cycle-NN-<cycle-name> --squash --delete-branch=false
+gh pr merge feature/cycle-NN-<cycle-name> <--squash | --merge | --rebase> --delete-branch=false
 ```
 
-_(GitLab: `glab mr merge`; Bitbucket: a `conventions.md` access-parancsa. A merge típusa a `conventions.md`-ből jön — squash / merge commit / rebase.)_
+_(GitLab: `glab mr merge`; Bitbucket: a `conventions.md` access-parancsa. A merge típusa ott is a <field:f_merge_type> mezőből jön.)_
 
 > **A ciklus ágának törlése nem ennek a lépésnek a dolga** — a szolgáltató branch policy-je dönt róla. A merge után a ciklus lezárul; ami utána jön (dev deploy, dev-teszt, kiadás), az a projekt CI/CD-jéé, a kereten kívül.
 >
