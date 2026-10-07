@@ -36,7 +36,7 @@ In your response say what you did — with this sentence, filling in the placeho
 
 <!-- INCLUDE:lang/write-boundary.md#WB2-tervbe-irtam -->
 
-**If it is not clear whether the request is part of the cycle** (it may belong to a later cycle, or the user is just thinking aloud), do not decide for them: ask, in a single question. If it belongs to a later cycle, it goes into the `later-cycles-input.md` file of the cycle folder (IP1, rule 5), not into the roadmap.
+**If it is not clear whether the request is part of the cycle** (it may belong to a later cycle, or the user is just thinking aloud), do not decide for them: ask, in a single question. If it belongs to a later cycle, it goes into the roadmap, by appending only (rule 5 of IP1); if it is a detailed item meant for the next cycle, into the `spec-input-for-upcoming.md` of your own cycle, with a one-line pointer into the roadmap (rule 8 of IP1).
 
 <!-- ANCHOR:wb-check -->
 ### Checking the write boundary — BEFORE the phase-closing commit (WB3)

@@ -278,6 +278,7 @@ _Verifiable, checkable conditions. Every item should be concrete and unambiguous
 **What you MAY WRITE INTO:**
 - **`plan-input-from-prev.md`** — for **03**: every technical/implementation detail that you took out of the spec or learned during the research (an affected component, an existing solution, a technology constraint, a performance limit).
 - **`tasks-input-from-prev.md`** — for **04**: a concrete preparatory step or ordering constraint that already came to light (e.g. "the key generation has to precede the container build").
+- **`spec-input-for-upcoming.md`** (in your own cycle folder) — for the **next cycle**: if an item is meant for it and carries more concrete data than one sentence (a field list, an error case matrix, an example request / response, a verbatim constraint of the user), the detail goes to the end of the file, with only a one-line pointer into the roadmap (rule 8 of IP1) — you do not write the detail into the roadmap. A short item that fits into one sentence, or one meant for a later cycle, goes into the roadmap (rule 5 of IP1).
 
 <!-- INCLUDE:shared/input-from-prev.md -->
 

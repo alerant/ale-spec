@@ -105,6 +105,7 @@ If writing tasks.md was interrupted and continues in a new session:
 
 **What you MAY WRITE INTO:**
 - **`validate-input-from-prev.md`** — for **07**: a runtime prerequisite or an operational note that came to light during the task breakdown but will only be relevant at the validation (e.g. "the TREG-04 test can only be run after the seed task", "the port conflicts with the developer stack, therefore it has to be stopped before the validate").
+- **`spec-input-for-upcoming.md`** (in your own cycle folder) — for the **next cycle**: if an item is meant for it and carries more concrete data than one sentence (a field list, an error case matrix, an example request / response, a verbatim constraint of the user), the detail goes to the end of the file, with only a one-line pointer into the roadmap (rule 8 of IP1) — you do not write the detail into the roadmap. A short item that fits into one sentence, or one meant for a later cycle, goes into the roadmap (rule 5 of IP1).
 
 <!-- INCLUDE:shared/input-from-prev.md -->
 

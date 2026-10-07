@@ -54,10 +54,10 @@
 - [x] `P5` — a projekt architektúrája a tervben (`D4`–`D9`, `D13`)
 - [x] `P6` — a következő ciklus részletes bemenete (`D15`–`D17`, `D19`–`D21`)
 - [x] `P4` — meta-prompt
-- [ ] az elfogadási próbák lefutottak (1–13)
-  - nyitott: a 4., 5., 11. és 12. (élő) próba nem futott — a headless `claude` indítását az engedély-osztályozó letiltotta; a Felhasználó engedélye kell (lásd a napló `P5` sorát)
+- [x] az elfogadási próbák lefutottak (1–13) — az élő próbák (4., 5., 11., 12.) a Felhasználó engedélyével, lásd a napló „Élő próbák” sorát
+  - nyitott: a quick-flow „nem” ága és a már felvett ciklus tétele; a `cycle-status.py` flow-jelzése `plan.md` előtt (a napló sora)
 - [ ] a demó push-a (`D12`) — a futás végén a Felhasználó dönt
-- [ ] a fejléc `Végrehajtás kész` (a záró commitban)
+- [x] a fejléc `Végrehajtás kész` (a záró commitban)
 
 ## D. Beolvasztás
 

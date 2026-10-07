@@ -34,7 +34,7 @@ A válaszodban mondd ki, mit tettél — ezzel a mondattal, a helyőrzőket kit�
 
 <!-- INCLUDE:lang/write-boundary.md#WB2-tervbe-irtam -->
 
-**Ha nem egyértelmű, hogy a kérés a ciklus része-e** (lehet, hogy egy későbbi ciklusé, vagy a felhasználó csak gondolkodik), ne dönts helyette: kérdezz rá, egyetlen kérdésben. Ha egy későbbi ciklusé, a ciklus mappájának `later-cycles-input.md` fájljába kerül (IP1, 5. szabály), nem a roadmapba.
+**Ha nem egyértelmű, hogy a kérés a ciklus része-e** (lehet, hogy egy későbbi ciklusé, vagy a felhasználó csak gondolkodik), ne dönts helyette: kérdezz rá, egyetlen kérdésben. Ha egy későbbi ciklusé, a roadmapba kerül, csak hozzáfűzéssel (IP1 5. szabálya); ha a következő ciklusnak szóló, részletgazdag tétel, a saját ciklusod `spec-input-for-upcoming.md`-jébe, a roadmapba egysoros mutatóval (IP1 8. szabálya).
 
 <!-- ANCHOR:wb-check -->
 ### Az írási határ ellenőrzése — a fázis-záró commit ELŐTT (WB3)
