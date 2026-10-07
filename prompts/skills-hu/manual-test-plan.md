@@ -28,7 +28,7 @@ Ez **nem fázis:** a `00–09` láncnak nem része, a ciklus státusz-láncához
 | Szekció | Egy mondatban |
 |---|---|
 | Előfeltétel (MT1) | `analyze-report.md` = `PASS`. Enélkül **STOP** és vissza az `05`-re — a `plan.md` <sec:environment_coords> kitöltöttségét az `05` mechanikus kapuja garantálja, és ez a fázis egyetlen valódi bemenete. **Egyszerűsített (quick-flow) ciklusban** — ahol nincs `plan.md` — a kapu a `tasks.md` státuszát nézi (QF8). |
-| Két mód (MT3) | A `tasks.md` státuszából dől el: `<status:mtp_planned>` (még nincs kész kód) vagy `<status:mtp_as_built>` (validálás után). A felhasználó felülbírálhatja. |
+| Két mód (MT3) | A `tasks.md` státuszából dől el: `<status:mtp_planned>` (még nincs kész kód) vagy `<status:mtp_as_built>` (a kód elkészült: `<status:ready_for_validate>` vagy `<status:done>`). A felhasználó felülbírálhatja. |
 | Lefedettség (MT6) | Minden tesztcsoport visszavezet egy `DoD-NN`-re vagy egy spec-tesztesetre, és minden `DoD-NN`-hez tartozik csoport **vagy** MT10-indoklás. **Új követelményt nem találsz ki.** |
 | Kimenet (MT4) | **Kizárólag** a `manual-test-plan.md`. Nincs eredményfájl, nincs végrehajtás-napló, a `07` és a `09` nem kapuz rá. |
 | Újrafuttatás (MT7) | Kérdés nélkül összefésül: a kézi tartalom megmarad, a generált szekciók frissülnek, a változás a <sec:mt_changelog>-ba kerül. |

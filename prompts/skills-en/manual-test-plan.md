@@ -28,7 +28,7 @@ This is **not a phase:** it is not part of the `00–09` chain, it **does not to
 | Section | In one sentence |
 |---|---|
 | Prerequisite (MT1) | `analyze-report.md` = `PASS`. Without it **STOP** and back to `05` — that <sec:environment_coords> of `plan.md` is filled in is guaranteed by the mechanical gate of `05`, and that is the single real input of this phase. **In a simplified (quick-flow) cycle** — where there is no `plan.md` — the gate looks at the status of `tasks.md` (QF8). |
-| Two modes (MT3) | It is decided from the status of `tasks.md`: `<status:mtp_planned>` (there is no finished code yet) or `<status:mtp_as_built>` (after the validation). The user may override it. |
+| Two modes (MT3) | It is decided from the status of `tasks.md`: `<status:mtp_planned>` (there is no finished code yet) or `<status:mtp_as_built>` (the code is finished: `<status:ready_for_validate>` or `<status:done>`). The user may override it. |
 | Coverage (MT6) | Every test group leads back to a `DoD-NN` or to a spec test case, and every `DoD-NN` has a group **or** an MT10 justification. **You do not invent a new requirement.** |
 | Output (MT4) | **Exclusively** `manual-test-plan.md`. There is no result file, no execution log, and neither `07` nor `09` gates on it. |
 | Re-run (MT7) | It merges without a question: the manual content stays, the generated sections are refreshed, the change goes into <sec:mt_changelog>. |

@@ -47,8 +47,8 @@
 
 ## C. Végrehajtás (a Felhasználó jelére)
 
-- [ ] a fejléc `Végrehajtás alatt` (az első csomag commitjában)
-- [ ] `P1` — az eleji újramérés (változott-e a 2.2a óta), a leírások javítása, a teljes átnézés (2.2a) és az elavult törzsek
+- [x] a fejléc `Végrehajtás alatt` (az első csomag commitjában)
+- [x] `P1` — az eleji újramérés (változott-e a 2.2a óta), a leírások javítása, a teljes átnézés (2.2a) és az elavult törzsek
 - [ ] `P2` — a hívók, a gépi őr, az egy forrás és a doksi „Hívja” oszlopa (`D3`, `D10`, `D14`, `D22`)
 - [ ] `P3` — a `09` / `09b` merge-típusa és a demó projekt (`D11`, `D12`)
 - [ ] `P5` — a projekt architektúrája a tervben (`D4`–`D9`, `D13`)

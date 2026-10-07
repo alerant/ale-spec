@@ -34,7 +34,7 @@ shared:
 
 We develop software in spec driven development. The development is split into cycles. Every cycle is an independently developable, independently testable subunit of the complete implementation.
 
-This is **phase 2 (0–9)** of the process: 0-init · 1-cycles · **2-spec ←** · 3-plan · 4-tasks · 5-analyze · 6-implement · 7-validate · 8-doc-sync · 9-review.
+This is **phase 2 (0–9)** of the process: 0-init · 1-cycles · **2-spec ←** · 3-plan · 4-tasks · 5-analyze · 6-implement · 7-validate · 8-doc-sync · 9-merge.
 
 ---
 
