@@ -454,6 +454,43 @@ selftest() {
       else
         log '  ✓ CURSOR_API_KEY beállítva'
       fi ;;
+    copilot)
+      # A Copilot a skilleket a `.github/skills/` alól olvassa, a hívásukkor. A régi
+      # alakot (`.github/instructions/as-*.instructions.md`) minden munkamenetbe
+      # statikusan betölti, és a CLI a kontextus-keret túllépése miatt el sem indul —
+      # ezt itt kell elkapni, az első drága futás előtt.
+      if command -v copilot >/dev/null 2>&1; then
+        local listing src stale=""
+        if listing="$(cd "$PROJECT_ROOT" && copilot instruction list 2>&1)"; then
+          while IFS= read -r src; do
+            [ -f "${PROJECT_ROOT}/${src}" ] || continue
+            if head -c 2000 "${PROJECT_ROOT}/${src}" | grep -q 'alespec'; then
+              stale="${stale} ${src}"
+            fi
+          done < <(printf '%s\n' "$listing" | sed -n 's/^[[:space:]]*from[[:space:]]\{1,\}//p')
+          if [ -n "$stale" ]; then
+            warn '  ✗ a `copilot instruction list` keretfájlt sorol statikusan betöltött utasításként'
+            warn "    (a régi telepítési alak):${stale}"
+            warn '    Telepíts újra (a telepítő eltávolítja őket; a skillek a .github/skills/ alatt élnek).'
+            rc=2
+          else
+            log '  ✓ copilot: nincs statikusan betöltött keret-utasításfájl'
+          fi
+        else
+          warn '  ⚠ a `copilot instruction list` nem futott le — a statikus utasítások nem ellenőrizhetők'
+        fi
+        if listing="$(cd "$PROJECT_ROOT" && copilot skill list 2>&1)"; then
+          if printf '%s\n' "$listing" | grep -Eq '^[[:space:]]*as-validate[[:space:]]+-[[:space:]]'; then
+            log '  ✓ copilot: a `copilot skill list` ismeri az as-validate skillt'
+          else
+            warn '  ✗ a `copilot skill list` nem ismeri az as-validate skillt — a CI a skillt név'
+            warn '    szerint hívja. Telepíts újra: ./install.sh --platform copilot --path <projekt> --force'
+            rc=2
+          fi
+        else
+          warn '  ⚠ a `copilot skill list` nem futott le — a skillek nem ellenőrizhetők'
+        fi
+      fi ;;
   esac
 
   log ""
