@@ -1,7 +1,7 @@
 ---
 phase: 07
 name: as-validate
-description: "alespec - 07. Use it after the implementation (Phase 07), when tasks.md is 'Ready for validation'. Test, static and security checks AND code review in a single self-healing loop (test-runner, reviewer, test-reviewer, implement-fixer, review-fixer subagents), with at most three fix attempts. It creates 'validation-report.md' and, per round, the review of the round; on PASS it sets the status of spec.md/plan.md/tasks.md to 'Done', at a stop it writes a failure description."
+description: "(descriptions.json)"
 prerequisites:
   - "specs/cycle-NN-<name>/tasks.md status: <status:ready_for_validate>"
 output:
@@ -192,7 +192,7 @@ Part of the sections below (the round handling, the validation steps, the self-h
 
 Close every `[ ]` item: either you took it into account during the validation (`→ taken into account: <how>`), or it is explicitly dropped with a justification (`→ rejected: <why>`). **Guard:** if the file does not exist, that is not an error — continue.
 
-**What you MAY WRITE INTO:** nothing — 07 is the **end** of the chain. If a lasting piece of knowledge comes to light during the validation that will be needed in the **following cycles** as well, it does not belong here: it belongs into `specs/test-conventions.md`, owned by `08-doc-sync` (TC3 — suggest the promotion there, do not write it yourself).
+**What you MAY WRITE INTO:** nothing — 07 is the **end** of the chain. If a lasting piece of knowledge comes to light during the validation that will be needed in the **following cycles** as well, it does not belong here: it belongs into `specs/test-conventions.md`, owned by `08-doc-sync` (TC3 — suggest the promotion there, do not write it yourself). What is, however, a detailed item meant for the spec of the **next cycle** (the validation revealed a field list, an error case matrix, a verbatim constraint of the user), goes to the end of the `spec-input-for-upcoming.md` of your own cycle, with a one-line pointer into the roadmap (rule 8 of IP1); a short item that fits into one sentence, or one meant for a later cycle, goes into the roadmap (rule 5 of IP1). The fixing agents do not write this file.
 
 <!-- INCLUDE:shared/input-from-prev.md -->
 

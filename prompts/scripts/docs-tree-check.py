@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""A kétnyelvű `docs/` dokumentáció-fa determinisztikus kapuja (`DG1`–`DG6`).
+"""A kétnyelvű `docs/` dokumentáció-fa determinisztikus kapuja (`DG1`–`DG9`).
 
 Miért kell: a `lang-parity-check.py` docstringje pontosan ezt a hibaosztályt írja
 le a prompt-fákra — a kézzel tartott kétnyelvű fák CSENDBEN szétcsúsznak. A
@@ -26,6 +26,10 @@ Amit ellenőriz:
                                megvan (fejléc-horgony vagy explicit `<a id="…">`)
   DG8  link a záró üzenetben  — a következő lépést felajánló üzenet-horgonyok
                                (`DOC_LINK_REQUIRED`) mindkét nyelven hordoznak tokent
+  DG9  az agent-index hívói   — a `skills-and-agents.md` agent-indexének „Hívja” cellája
+                               soronként ≡ az ágens frontmatterének `called_by` listája,
+                               mindkét nyelven (a fázis-skill a fázisszámával — a `03a` és
+                               a `03b` együtt `03` —, a többi skill `as-<név>` alakban)
 
 Amit NEM ellenőriz: a fordítás jelentés-helyességét (ugyanaz a korlát, mint a
 `lang-parity-check.py` 11.11-nél), a szövegek minőségét és a külső (http) linkek
@@ -381,6 +385,92 @@ def check_doc_link_required(rep, root):
                          "a következő lépést felajánló üzenetben nincs `<doc:…>` / `<doc-link:…>` token")
 
 
+# DG9 — az agent-index sora: | `agents/<név>.md` | <hívók> | …
+AGENT_ROW_RE = re.compile(r"^\|\s*`agents/([\w-]+)\.md`\s*\|([^|]*)\|")
+AGENT_INDEX_PAGE = "skills-and-agents.md"
+PHASE_SKILL_RE = re.compile(r"^(\d\d)([a-z]?)-")
+
+
+def _fm_lines(path):
+    lines = path.read_text(encoding="utf-8").split("\n")
+    if not lines or lines[0].strip() != "---":
+        return []
+    out = []
+    for line in lines[1:]:
+        if line.strip() == "---":
+            break
+        out.append(line)
+    return out
+
+
+def called_by(agent_path):
+    """Az ágens frontmatterének `called_by` listája (inline vagy többsoros)."""
+    lines = _fm_lines(agent_path)
+    for i, line in enumerate(lines):
+        if line.startswith("called_by:"):
+            rest = line[len("called_by:"):].strip()
+            if rest.startswith("["):
+                return [x.strip().strip('"').strip("'") for x in rest.strip("[]").split(",") if x.strip()]
+            items = []
+            for nxt in lines[i + 1:]:
+                if not nxt.startswith((" ", "\t")):
+                    break
+                if nxt.strip().startswith("-"):
+                    items.append(nxt.strip()[1:].strip().strip('"').strip("'"))
+            return items
+    return []
+
+
+def caller_labels(root, lang, refs):
+    """`skills/07-validate.md` → `07`; a `03a` + `03b` együtt `03`; a többi skill
+    a frontmatter `name`-jével (`as-brainstorm`)."""
+    labels, phases = set(), {}
+    for ref in refs:
+        fname = ref.split("/")[-1]
+        m = PHASE_SKILL_RE.match(fname)
+        if m:
+            phases.setdefault(m.group(1), set()).add(m.group(2))
+            continue
+        path = root / "prompts" / f"skills-{lang}" / fname
+        name = ""
+        if path.exists():
+            for line in _fm_lines(path):
+                if line.startswith("name:"):
+                    name = line[len("name:"):].strip().strip('"').strip("'")
+        labels.add(name or fname)
+    for num, subs in phases.items():
+        if subs == {"a", "b"} or subs == {""}:
+            labels.add(num)
+        else:
+            labels.update(num + s for s in subs)
+    return labels
+
+
+def check_agent_callers(rep, root, docs_dir, langs):
+    """DG9 — az agent-index „Hívja” cellája ≡ a `called_by`."""
+    for lang in langs:
+        page = docs_dir / lang / AGENT_INDEX_PAGE
+        agents_dir = root / "prompts" / f"agents-{lang}"
+        if not page.exists() or not agents_dir.is_dir():
+            continue
+        for n, line in enumerate(page.read_text(encoding="utf-8").split("\n"), 1):
+            m = AGENT_ROW_RE.match(line)
+            if not m:
+                continue
+            name = m.group(1)
+            agent = agents_dir / f"{name}.md"
+            where = f"docs/{lang}/{AGENT_INDEX_PAGE}:{n}"
+            if not agent.exists():
+                rep.fail("DG9", where, f"a `{name}` ágensnek nincs forrása: prompts/agents-{lang}/{name}.md")
+                continue
+            cell = {c.strip().strip("`") for c in m.group(2).split(",") if c.strip()}
+            expected = caller_labels(root, lang, called_by(agent))
+            for x in sorted(expected - cell):
+                rep.fail("DG9", where, f"`{name}`: a `{x}` hívó hiányzik a cellából (a `called_by` szerint)")
+            for x in sorted(cell - expected):
+                rep.fail("DG9", where, f"`{name}`: a `{x}` hívó fölös (nincs a `called_by`-ban)")
+
+
 def print_doc_links(root, langs):
     for rel, n, page, anchor in doc_tokens(root):
         frag = f"#{anchor}" if anchor else ""
@@ -439,6 +529,7 @@ def main():
     check_root_pages(rep, root, langs)
     check_doc_tokens(rep, root, docs_dir, langs)
     check_doc_link_required(rep, root)
+    check_agent_callers(rep, root, docs_dir, langs)
 
     print(f"DOCS-TREE — nyelvi ágak: {', '.join(langs)} (referencia: {ref}) · "
           f"{len(scanned)} oldal · {pairs} fájlpár ellenőrizve")

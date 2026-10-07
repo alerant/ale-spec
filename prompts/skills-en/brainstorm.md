@@ -1,6 +1,6 @@
 ---
 name: as-brainstorm
-description: "alespec - helper command. Exploratory ideation and joint planning about the project BEFORE THE SPEC — when the direction of the topic, its implementation approach, or its split into cycles is not yet clear (e.g. 'how should central cert management work?'). Converses, contrasts alternatives, and persists the session's material into the '.as-brainstorm/brainstorm-NN-<slug>.md' working file. Writes NOTHING else besides the working file, no code; at the end it hands off to the '/as-add-cycles' or the '/as-quick-flow' skill."
+description: "(descriptions.json)"
 output:
   - ".as-brainstorm/brainstorm-NN-<slug>.md (the session's live working file — gitignored)"
   - ".gitignore entry: `.as-brainstorm/*` (once, after approval)"

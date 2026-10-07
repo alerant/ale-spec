@@ -1,7 +1,7 @@
 ---
 phase: 07
 name: as-validate
-description: "alespec - 07. Használd az implementáció után (Phase 07), ha a tasks.md 'Validálásra kész'. Teszt-, statikus és biztonsági ellenőrzés ÉS kódreview egyetlen önjavító hurokban (test-runner, reviewer, test-reviewer, implement-fixer, review-fixer subagentek), legfeljebb három javítási kísérlettel. Létrehozza a 'validation-report.md'-t és körönként a kör review-ját; PASS esetén a spec.md/plan.md/tasks.md státuszát 'Kész'-re állítja, megálláskor hibaleírást ír."
+description: "(descriptions.json)"
 prerequisites:
   - "specs/cycle-NN-<name>/tasks.md státusz: <status:ready_for_validate>"
 output:
@@ -190,7 +190,7 @@ Az alábbi szakaszok egy része (a kör kezelése, a validálási lépések, az 
 
 Minden `[ ]` tételt zárj le: vagy figyelembe vetted a validálás során (`→ figyelembe vettem: <hogyan>`), vagy explicit indokkal elvetett (`→ elvetve: <miért>`). **Guard:** ha a fájl nem létezik, ez nem hiba — folytasd.
 
-**Amibe ÍRHATSZ:** semmibe — a 07 a lánc **vége**. Ha a validálás során olyan tartós tudnivaló derül ki, ami a **következő ciklusokban** is kell, az nem ide tartozik: a `specs/test-conventions.md`-be való, aminek a `08-doc-sync` a gazdája (TC3 — a promóciót ott javasold, ne írd magad).
+**Amibe ÍRHATSZ:** semmibe — a 07 a lánc **vége**. Ha a validálás során olyan tartós tudnivaló derül ki, ami a **következő ciklusokban** is kell, az nem ide tartozik: a `specs/test-conventions.md`-be való, aminek a `08-doc-sync` a gazdája (TC3 — a promóciót ott javasold, ne írd magad). Ami viszont a **következő ciklus** spec-jének szóló részletes tétel (a validálásban derült ki egy mezőlista, egy hibaeset-mátrix, a felhasználó szó szerinti megkötése), az a saját ciklusod `spec-input-for-upcoming.md`-jének végére kerül, a roadmapba egysoros mutatóval (IP1 8. szabálya); a rövid, egy mondatba férő vagy egy későbbi ciklusnak szóló tétel a roadmapba (IP1 5. szabálya). A javító ágensek ezt a fájlt nem írják.
 
 <!-- INCLUDE:shared/input-from-prev.md -->
 

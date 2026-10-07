@@ -1,6 +1,6 @@
 ---
 name: as-export-doc
-description: "alespec - helper command. Creates a versioned PDF from markdown documents (together with mermaid diagrams) into the 'export/' folder at the project root. Without a parameter, from the 'docs-generated/architecture.md' and 'system-overview.md' files, otherwise from the named file(s). The version number is independent per file: the last + 1, starting from v1."
+description: "(descriptions.json)"
 output:
   - "export/<name>-v<N>.pdf (independent version number per file)"
 ---

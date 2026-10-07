@@ -1,7 +1,7 @@
 ---
 phase: 04
 name: as-write-tasks
-description: "alespec - 04. Use it when plan.md is 'Ready for tasks' (Phase 04), to split the technical plan into well-structured, individually executable and measurable items (DoD). It creates 'tasks.md' ('Ready for implementation') + 'tasks-questions.md' if needed."
+description: "(descriptions.json)"
 prerequisites:
   - "specs/cycle-NN-<name>/plan.md status: <status:ready_for_tasks>"
 output:
@@ -32,7 +32,7 @@ shared:
 
 We develop software in spec driven development. The development is split into cycles. Every cycle is an independently developable, independently testable subunit of the complete implementation.
 
-This is **phase 4 (0–9)** of the process: 0-init · 1-cycles · 2-spec · 3-plan · **4-tasks ←** · 5-analyze · 6-implement · 7-validate · 8-doc-sync · 9-review.
+This is **phase 4 (0–9)** of the process: 0-init · 1-cycles · 2-spec · 3-plan · **4-tasks ←** · 5-analyze · 6-implement · 7-validate · 8-doc-sync · 9-merge.
 
 ---
 
@@ -105,6 +105,7 @@ If writing tasks.md was interrupted and continues in a new session:
 
 **What you MAY WRITE INTO:**
 - **`validate-input-from-prev.md`** — for **07**: a runtime prerequisite or an operational note that came to light during the task breakdown but will only be relevant at the validation (e.g. "the TREG-04 test can only be run after the seed task", "the port conflicts with the developer stack, therefore it has to be stopped before the validate").
+- **`spec-input-for-upcoming.md`** (in your own cycle folder) — for the **next cycle**: if an item is meant for it and carries more concrete data than one sentence (a field list, an error case matrix, an example request / response, a verbatim constraint of the user), the detail goes to the end of the file, with only a one-line pointer into the roadmap (rule 8 of IP1) — you do not write the detail into the roadmap. A short item that fits into one sentence, or one meant for a later cycle, goes into the roadmap (rule 5 of IP1).
 
 <!-- INCLUDE:shared/input-from-prev.md -->
 

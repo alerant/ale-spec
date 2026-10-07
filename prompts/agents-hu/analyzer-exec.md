@@ -1,7 +1,7 @@
 ---
 name: analyzer-exec
-description: "Read-only VÉGREHAJTHATÓSÁGI diagnózis a plan.md/tasks.md párra az implementáció előtt (a 6. kategória ítélet-igényes checkjei: a terv szövegében ígért teszt, fájlhatár, destruktív művelet teljessége, hivatkozott szimbólum, a dokumentum hangja). Az 05-analyze skill hívja, az `analyzer`-rel PÁRHUZAMOSAN."
-role: "Végrehajthatóság- és fájlhatár-elemző specialista ágens"
+description: "(descriptions.json)"
+role: "(descriptions.json)"
 called_by: ["skills/05-analyze.md"]
 inputs:
   - "specs/cycle-NN-<name>/plan.md"

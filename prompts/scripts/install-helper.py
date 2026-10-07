@@ -517,7 +517,36 @@ def _replace_fm_field(content, field, value):
     return content, False
 
 
+#: A forrás-frontmatter `description` (és agentnél `role`) mezőjének rögzített
+#: értéke: a szöveg egyetlen helye a `lang/<L>/descriptions.json`. A sor maga
+#: kell, mert a `_replace_fm_field` csak meglévő sort cserél.
+DESC_MARKER = "(descriptions.json)"
+
+
+def _check_no_desc_marker(content, source_name):
+    """A csere után a telepített frontmatterben nem maradhat jelölő: ha maradt
+    (hiányzó sor, vagy a JSON-érték maga a jelölő), a telepítés megáll."""
+    lines = content.split('\n')
+    if not lines or lines[0].strip() != '---':
+        return
+    for line in lines[1:]:
+        if line.strip() == '---':
+            break
+        if (line.startswith('description:') or line.startswith('role:')) and DESC_MARKER in line:
+            print(f"HIBA: a '{source_name}' telepített frontmatterében a leírás helyén a "
+                  f"jelölő maradt: {line.strip()}", file=sys.stderr)
+            print("       A szöveg a prompts/lang/<nyelv>/descriptions.json-ban él — "
+                  "javítsd ott, és telepíts újra.", file=sys.stderr)
+            sys.exit(1)
+
+
 def substitute_lang_frontmatter(content, src_dir, kind, source_name):
+    content = _substitute_lang_frontmatter(content, src_dir, kind, source_name)
+    _check_no_desc_marker(content, source_name)
+    return content
+
+
+def _substitute_lang_frontmatter(content, src_dir, kind, source_name):
     """A `description` (skill) ill. `description` + `role` (agent) mező cseréje a
     projekt-nyelvi értékre. Hiányzó kulcs → `sys.exit(1)`: leíró nélkül a skill
     nem triggerel, tehát a csendes átengedés súlyosabb, mint a megállás."""

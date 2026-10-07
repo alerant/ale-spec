@@ -1,7 +1,7 @@
 ---
 phase: 03b
 name: as-write-test-plan
-description: "alespec - 03b. Use it when the plan.md of the cycle is 'Ready for test planning' (Phase 03b), to work out the TEST PLAN: TS-NN test scenarios with a step table and an .http form, the machine-readable run table, environment preparation, test artifact data sheets, spec coverage, regression. It closes plan.md with the 'Ready for tasks' status."
+description: "(descriptions.json)"
 prerequisites:
   - "specs/cycle-NN-<name>/plan.md status: <status:ready_for_test_plan>"
   - "analyze-gate-check.py --plan-code-only = 0 (the phase runs it itself)"
@@ -196,6 +196,7 @@ The current state of `plan.md`, `plan-questions.md` + this prompt is enough for 
 **What you MAY WRITE INTO:**
 - **`tasks-input-from-prev.md`** — for **04**: a preparatory step, an ordering constraint, a concrete command or an environment prerequisite that is needed at the task breakdown but does not fit into the sections of `plan.md`.
 - **`validate-input-from-prev.md`** — for **07**: a runtime prerequisite and an operational note that only becomes relevant at the validation (e.g. "a VPN is needed before starting the stack", "the mock server has to be stopped before running Sonar, because it conflicts on the port").
+- **`spec-input-for-upcoming.md`** (in your own cycle folder) — for the **next cycle**: if an item is meant for it and carries more concrete data than one sentence (a field list, an error case matrix, an example request / response, a verbatim constraint of the user), the detail goes to the end of the file, with only a one-line pointer into the roadmap (rule 8 of IP1) — you do not write the detail into the roadmap. A short item that fits into one sentence, or one meant for a later cycle, goes into the roadmap (rule 5 of IP1).
 
 <!-- INCLUDE:shared/input-from-prev.md -->
 
@@ -246,7 +247,7 @@ The current state of `plan.md`, `plan-questions.md` + this prompt is enough for 
 \`\`\`md
 ## <sec:testing_strategy>
 
-_What kinds of tests are needed (unit / integration / e2e)? Which existing test file is modified, which new file comes into existence?_
+_What kinds of tests are needed (unit / integration / e2e)? Which existing test file is modified, which new file comes into existence? If the `## <sec:cv_architecture>` section of `conventions.md` prescribes a **<field:f_arch_test_consequence>**, the strategy applies it to the tests of the cycle._
 
 _**The recurring expectations lifted over (TC1) — mandatory if `specs/test-conventions.md` exists:** the items of sections 2 and 3 of the register that are needed in this cycle, **self-containedly** (with the recipe data belonging to them, not with a plain reference). Next to every item lifted over, write the provenance: `_(source: test-conventions.md L01)_`. If you corrected the data of an item in `plan-questions.md`, the **corrected** data goes here._
 

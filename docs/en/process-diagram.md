@@ -67,7 +67,7 @@ flowchart TD
         P09["09 — Merge"]:::dev
         P09_DocCheck{"Code changed since 08?"}:::decision
 
-        Merge["Merge (local squash or PR, per the Merge strategy of conventions.md)"]:::setup
+        Merge["Merge (a local merge by the Merge type, or a PR — per the Merge strategy of conventions.md)"]:::setup
         In08(["User Input: merge confirmation"]):::userInput
     end
 

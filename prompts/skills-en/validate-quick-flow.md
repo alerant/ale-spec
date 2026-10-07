@@ -1,6 +1,6 @@
 ---
 name: as-validate-quick-flow
-description: "alespec - quick-flow validation. Use it after Phase 3 of a quick-flow cycle, when tasks.md is 'Ready for validation' — the mandatory closing step of the quick-flow, and the PR round runs it as well. Test, static and security checks AND code review in a single self-healing loop (reviewer, implement-fixer, review-fixer subagents), with at most three fix attempts — the same round and loop as those of as-validate, without a DoD gate and a test review. It runs the tests from the project-level table of conventions.md, filtered to the categories of spec-plan.md. It creates 'validation-report.md' and, per round, the review of the round; on PASS it sets the status of tasks.md to 'Done', at a stop it writes a failure description."
+description: "(descriptions.json)"
 prerequisites:
   - "specs/cycle-NN_quick-flow_<name>/spec-plan.md status: <status:ready_for_tasks>"
   - "specs/cycle-NN_quick-flow_<name>/tasks.md status: <status:ready_for_validate>"

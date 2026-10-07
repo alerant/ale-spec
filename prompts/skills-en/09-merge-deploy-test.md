@@ -1,7 +1,7 @@
 ---
 phase: 09
 name: as-merge-deploy-test
-description: "alespec - 09. Use it as the last step of the cycle (Phase 09) if the code, the review and the documentation are all 'Done', AND the '## Review and merge' section of conventions.md says 'PR submission: no'. A single skill: bringing the main branch into the cycle branch and bumping the version → if conventions.md has a deploy section: after a confirmation, deploy to the test environment, health check and dev test → merge with a mandatory user confirmation (RD8) → closing the roadmap entry. If a PR is required it reports an error and points to the as-create-pr → as-merge chain."
+description: "(descriptions.json)"
 prerequisites:
   - "specs/cycle-NN-<name>/tasks.md status: <status:done>"
   - "specs/cycle-NN-<name>/plan.md status: <status:done> (a quick-flow cycle has no plan.md)"
@@ -91,7 +91,7 @@ Closing the cycle takes **five steps, in a fixed order**:
 4. **Merge** after a mandatory user confirmation (RD8), then **deleting the cycle branch**. <!-- INCLUDE:shared/commit-no-ask.md#commit-rule -->
 5. **Roadmap closing** and the generated `cycle-status.md`.
 
-> **🔴 The order is not interchangeable.** The deploy and the dev test run **before** the merge, from the cycle branch. Done the other way round, at the moment of a failure the whole diff of the cycle would already sit on `main`, and carrying the fix back would be a **second** squash merge. This way, on a failure `main` stays **untouched**, the test environment goes back to the previous version, the fix goes on the cycle branch, and the merge happens once.
+> **🔴 The order is not interchangeable.** The deploy and the dev test run **before** the merge, from the cycle branch. Done the other way round, at the moment of a failure the whole diff of the cycle would already sit on `main`, and carrying the fix back would be a **second** merge. This way, on a failure `main` stays **untouched**, the test environment goes back to the previous version, the fix goes on the cycle branch, and the merge happens once.
 
 In this phase there is **no self-healing loop and no subagent**: if a check fails, the right step is to route back to an earlier phase (the failure description says which), not to fix it in place.
 
@@ -294,7 +294,7 @@ The receiving phase reruns with the failure description, and the chain returns h
 
 Only if the dev test **was green** — or did not run for lack of a deploy section.
 
-Read the `## <sec:cv_merge_strategy>` section of `conventions.md`, and proceed by the **<field:f_provider>** field. **A user confirmation is MANDATORY before the merge** (RD8) — merging into the main branch and deleting the branch are destructive, they cannot be carried out without a confirmation. If in step 3/a the user also approved the merge, that is the confirmation.
+Read the `## <sec:cv_merge_strategy>` section of `conventions.md`, and proceed by the **<field:f_provider>** field. **The way of the merge is decided by the <field:f_merge_type> field** (`squash` · `merge commit` · `rebase`): exactly the branch of the command block below runs that matches the value of the field. **If the field is missing, or its value is not one of these three, stop before the merge**, and ask the user which way to merge (propose adding the field to `conventions.md`) — there is no silent default. **A user confirmation is MANDATORY before the merge** (RD8) — merging into the main branch and deleting the branch are destructive, they cannot be carried out without a confirmation. If in step 3/a the user also approved the merge, that is the confirmation.
 
 ### Confirmation (mandatory)
 
@@ -316,11 +316,16 @@ git commit -m "cycle-NN: 09 - dev test evidence, version <X.Y.Z>"   # so the evi
 #    section of conventions.md, resp. the PR target of `## <sec:cv_merge_strategy>` — `main` by default)
 git switch main
 
-# 2. Squash merge from the cycle branch
+# 2–3. The merge by <field:f_merge_type> — EXACTLY ONE branch runs. The message is the title of the cycle
+#      and the goal of the plan (in a quick-flow cycle from spec-plan.md).
+#   squash — one commit on the main branch, without the commits of the cycle branch:
 git merge --squash feature/cycle-NN-<cycle-name>
-
-# 3. Commit with the title of the cycle and the goal of the plan (in a quick-flow cycle from spec-plan.md)
 git commit -m "cycle-NN: 09-merge - <title>" -m "<goal and approach from plan.md>"
+#   merge commit — a merge commit with two parents, with the commits of the cycle branch:
+git merge --no-ff feature/cycle-NN-<cycle-name> -m "cycle-NN: 09-merge - <title>" -m "<goal and approach from plan.md>"
+#   rebase — the cycle branch onto the top of the main branch (on a conflict, the rule below), then fast-forward:
+git switch feature/cycle-NN-<cycle-name> && git rebase main && git switch main
+git merge --ff-only feature/cycle-NN-<cycle-name>
 
 # 4. Deleting the local cycle branch — ONLY AFTER the green dev test
 git branch -D feature/cycle-NN-<cycle-name>

@@ -35,7 +35,7 @@
 
 <!-- ANCHOR:qc-spec-inputs -->
 - **Is `cycle-design-input.md` processed? (CD1)** — If the file exists and contains substantive user content, does every item of it have a traceable fate: incorporated into `spec.md`, moved into `plan-input-from-prev.md`/`tasks-input-from-prev.md`, made an explicit `<sec:out_of_scope>`, or turned into an open `Qnn` question — and did you tell the user about it? Did you leave the file **unchanged**? If the design input and the entry of `roadmap.md` conflict, did that become a `spec-questions.md` question (not a decision of your own)?
-- **Is every item of `spec-input-from-prev.md` closed? (IP1)** — If the file exists, no `[ ]` item may remain in it: each one is either incorporated into `spec.md` (the note shows where), or explicitly dropped with a justification. Silently stepping over it is forbidden.
+- **Is every item of `spec-input-from-prev.md` closed? (IP1)** — If the file exists, no `[ ]` item may remain in it: each one is either incorporated into `spec.md` (the note shows where), or explicitly dropped with a justification. Silently stepping over it is forbidden. The same holds for the `spec-input-for-upcoming.md` items followed through the pointer of your roadmap entry: each one closed in the source file, and the pointer too.
 - **Was the valuable information removed from the spec handed over? (IP1)** — If you removed a technical/implementation detail from the spec, did it go into `plan-input-from-prev.md` (not into the bin)?
 <!-- ANCHOR:qc-spec-close -->
 

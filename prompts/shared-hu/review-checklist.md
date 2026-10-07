@@ -5,7 +5,7 @@
      Egy helyen szerkeszd. -->
 ## Ellenőrzési szempontok
 
-- **Konvenciók betartása:** Fájl- és változónevek, importálási szabályok, architektúra rétegek tisztasága a `conventions.md` szerint.
+- **Konvenciók betartása:** Fájl- és változónevek, importálási szabályok, az architektúra tisztasága a `conventions.md` `## <sec:cv_architecture>` szakasza szerint (a rétegek közti hívási irány, a feldolgozási modell tiltásai).
 - **Kódminőség:** Felesleges kódismétlések (DRY), túl bonyolult függvények, típusbiztonság (pl. TypeScript/Python típusok).
 - **Scope fegyelem:** A kód nem tartalmaz-e a `plan.md`-ben nem szereplő, tervezetlen funkciókat (scope creep).
 - **Spec eltérés:** A megvalósított viselkedés megfelel-e a `spec.md` követelményeinek? Eltérés a specifikációtól `<status:must_fix>`.

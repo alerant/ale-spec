@@ -1,7 +1,7 @@
 ---
 name: spec-fixer
-description: "The 02-spec Fix-mode entry point of the 05-analyze self-healing loop (a thin wrapper around the Fix mode of 02-write-spec). The 05-analyze skill calls it."
-role: "Spec Fix-mode executor wrapper (the 02-phase fixer of the analyze loop)"
+description: "(descriptions.json)"
+role: "(descriptions.json)"
 called_by: ["skills/05-analyze.md"]
 inputs:
   - "The open items of the task list of the iteration (analyze/iter-NN/analyze-task.md) filtered for the spec (identifier + category + severity + the detailed block of the report, file:line)"

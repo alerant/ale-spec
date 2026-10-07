@@ -1,9 +1,10 @@
 ---
 name: researcher
-description: "Read-only codebase and documentation researcher that returns a concise path+summary list (context saving, not raw file content) — unless the caller explicitly requests literal values (command, URL, JSON payload, signature), in which case those are returned verbatim. Called by phases 00/01/02/03/06 and the as-brainstorm helper command for exploration."
-role: "Codebase and documentation research specialist agent (context guard)"
+description: "(descriptions.json)"
+role: "(descriptions.json)"
 called_by:
   - "skills/00-init-project.md"
+  - "skills/01-add-cycles.md"
   - "skills/02-write-spec.md"
   - "skills/03a-write-code-plan.md"
   - "skills/03b-write-test-plan.md"

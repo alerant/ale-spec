@@ -118,7 +118,7 @@ This is the **only** place where the two language axes meet. The **prompt langua
 |---|---|
 | `status-keys.json` | The dictionary of the project-language **section names, field names and status values**, with an `hu` and an `en` slice. The `<sec:…>` / `<field:…>` / `<status:…>` tokens of the prompts are resolved from it at build time. **A new section name goes into this JSON first, and only then becomes a token.** |
 | `hu/` · `en/` | The project-language blocks: user-facing sentences and artifact templates, in `<!-- ANCHOR:<anchor> -->` sections, referenced from a prompt by `<!-- INCLUDE:lang/<file>.md#<anchor> -->`. Identical file names and identical anchors in both. |
-| `<lang>/descriptions.json` | The skill/agent descriptors (the text shown by the slash-command list). |
+| `<lang>/descriptions.json` | The skill/agent descriptors (the text shown by the slash-command list) — their only source: the source frontmatter carries the `"(descriptions.json)"` marker, and the installer writes the text in its place. |
 
 ### 1.6 `prompts/scripts/` — automation and the deterministic gates
 

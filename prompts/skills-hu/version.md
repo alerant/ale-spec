@@ -1,6 +1,6 @@
 ---
 name: as-version
-description: "alespec - segédparancs. A telepített ale-spec verziója: melyik forrás-ágról és commitról történt a telepítés, és ha a fő ág egy címkézett commitjáról, melyik release-ből. Egy sort ír ki a platform mappájának alespec-install.json fájljából; --json mellett a nyers adatot. Nem fázis: a 00-09 folyamatnak nem része, bármikor hívható."
+description: "(descriptions.json)"
 output: []
 ---
 # A telepített ale-spec verziója

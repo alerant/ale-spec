@@ -1,7 +1,7 @@
 ---
 phase: 06
 name: as-implement
-description: "alespec - 06. Use when analyze-report.md is 'PASS' (Phase 06), for the actual code development. Executes the planned code changes based on the task list, and meanwhile maintains 'tasks.md' until it reaches the 'Ready for validation' state."
+description: "(descriptions.json)"
 prerequisites:
   - "specs/cycle-NN-<name>/tasks.md status: <status:ready_for_implement>"
   - "specs/cycle-NN-<name>/analyze/analyze-report.md status: PASS"
@@ -36,7 +36,7 @@ shared:
 
 We develop software in spec driven development. Development is broken into cycles. Each cycle is an independently developable, independently testable subunit of the full implementation.
 
-This is **phase 6 (0–9)** of the process: 0-init · 1-cycles · 2-spec · 3-plan · 4-tasks · 5-analyze · **6-implement ←** · 7-validate · 8-doc-sync · 9-review.
+This is **phase 6 (0–9)** of the process: 0-init · 1-cycles · 2-spec · 3-plan · 4-tasks · 5-analyze · **6-implement ←** · 7-validate · 8-doc-sync · 9-merge.
 
 ---
 
@@ -75,7 +75,7 @@ If reality (permissions, an unavailable image, a cluster limit, the user's decis
 
 - **a mechanical deviation** (a command cell of the run table, a typo, an outdated cross-reference) → fix it in place in `plan.md`/`spec.md`, and then run: `python3 <platform-scripts-mappa>/contract-guard.py specs/cycle-NN-<cycle-name>`. `VERDICT: CLEAN` → the fix can stay, and the next task commit carries it; `VERDICT: SUSPECT` → the change is a content one: restore the content part, and a drift comes.
 - **a content deviation** (a planned step cannot be implemented the way it stands; a necessary element was missed from the plan) → **a drift**: with the next free number you write the drift file in the `<status:drift_pending>` state (`<field:f_drift_created_by>`: `06-implement`), commit it, and **stop** until the user approves it. After the approval you carry the incorporation through yourself (spec → plan → tasks), and you continue the implementation with the tasks of the `## drift-NN` section of `tasks.md`. The task left half-done continues according to the interruption rules.
-- **information meant for a later cycle** (what you do not solve in this cycle, or what the user postpones to the next cycle) is not a drift: you append it to the `### <sec:roadmap_input_from_prev>` subsection of the target cycle in the roadmap, naming the source (if the target cycle is not in the roadmap yet, to the `## <sec:roadmap_input_future>` section), and the next task commit carries it.
+- **information meant for a later cycle** (what you do not solve in this cycle, or what the user postpones to the next cycle) is not a drift: you append it to the `### <sec:roadmap_input_from_prev>` subsection of the target cycle in the roadmap, naming the source (if the target cycle is not in the roadmap yet, to the `## <sec:roadmap_input_future>` section), and the next task commit carries it. If the item is meant for the **next** cycle and carries more concrete data than one sentence (a field list, error cases, an example request / response, a verbatim constraint of the user), the detail goes to the end of the `spec-input-for-upcoming.md` of your own cycle, and only a one-line pointer into the roadmap (rule 8 of IP1 — `06` may write this file).
 
 <!-- INCLUDE:shared/drift.md#drift-rules -->
 

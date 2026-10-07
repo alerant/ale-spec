@@ -12,7 +12,7 @@
 > *"Validation and review are clean (07), the doc-sync gate is green. I am ready to merge according to the `<provider>` strategy (`feature/cycle-NN-<cycle-name>` → `<target branch>`). May I proceed?"*
 
 <!-- ANCHOR:zaro-uzenet -->
-> *"Validation and code review succeeded in 07, the doc-sync gate is green, and I closed the cycle according to the Merge strategy in `conventions.md` (`<local squash merge` / `PR created>`). The cycle closed successfully, and it produced version `<X.Y.Z>` (`VERSION`).*
+> *"Validation and code review succeeded in 07, the doc-sync gate is green, and I closed the cycle according to the Merge strategy in `conventions.md` (`<local merge: squash | merge commit | rebase — by the Merge type` / `PR created>`). The cycle closed successfully, and it produced version `<X.Y.Z>` (`VERSION`).*
 >
 > *The next cycle can begin. Before starting the new cycle, be sure to run a `/clear` command to empty the context.*
 >

@@ -1,7 +1,7 @@
 ---
 phase: 09
 name: as-merge-deploy-test
-description: "alespec - 09. Használd a ciklus utolsó lépéseként (Phase 09), ha a kód, a review és a dokumentáció is 'Kész', ÉS a conventions.md '## Review and merge' szekciójában 'PR submission: no'. Egyetlen skill: a fő branch behozása a ciklus ágába és a verzió-léptetés → ha a conventions.md-ben van deploy-szekció: megerősítés után deploy a teszt-környezetre, health-check és dev-teszt → beolvasztás kötelező felhasználói megerősítéssel (RD8) → roadmap-lezárás. PR-kötelezettség esetén hibát ad, és az as-create-pr → as-merge láncra irányít."
+description: "(descriptions.json)"
 prerequisites:
   - "specs/cycle-NN-<name>/tasks.md státusz: <status:done>"
   - "specs/cycle-NN-<name>/plan.md státusz: <status:done> (quick-flow ciklusban nincs plan.md)"
@@ -91,7 +91,7 @@ A ciklus lezárása **öt lépésben, kötött sorrendben**:
 4. **Beolvasztás** kötelező felhasználói megerősítés után (RD8), majd **a ciklus ágának törlése**. <!-- INCLUDE:shared/commit-no-ask.md#commit-rule -->
 5. **Roadmap-lezárás** és a generált `cycle-status.md`.
 
-> **🔴 A sorrend nem felcserélhető.** A deploy és a dev-teszt a beolvasztás **előtt** fut, a ciklus ágáról. Ha fordítva tennénk, a bukás pillanatában a `main`-en már ott állna a ciklus teljes diffje, és a javítás visszavezetése egy **második** squash merge lenne. Így viszont bukásnál a `main` **érintetlen**, a teszt-környezet visszaáll az előző verzióra, a javítás a ciklus ágán megy, és a beolvasztás egyszer történik.
+> **🔴 A sorrend nem felcserélhető.** A deploy és a dev-teszt a beolvasztás **előtt** fut, a ciklus ágáról. Ha fordítva tennénk, a bukás pillanatában a `main`-en már ott állna a ciklus teljes diffje, és a javítás visszavezetése egy **második** beolvasztás lenne. Így viszont bukásnál a `main` **érintetlen**, a teszt-környezet visszaáll az előző verzióra, a javítás a ciklus ágán megy, és a beolvasztás egyszer történik.
 
 Ebben a fázisban **nincs önjavító hurok és nincs subagent**: ha egy ellenőrzés bukik, a helyes lépés a visszairányítás egy korábbi fázisra (a hibaleírás megmondja, melyikre), nem a helyben javítás.
 
@@ -294,7 +294,7 @@ A fogadó fázis a hibaleírással újra lefut, a lánc onnan a szokásos úton 
 
 Csak akkor, ha a dev-teszt **zöld volt** — vagy deploy-szekció híján nem futott.
 
-Olvasd be a `conventions.md` `## <sec:cv_merge_strategy>` szekcióját, és a **<field:f_provider>** mező alapján járj el. **A merge előtt KÖTELEZŐ a felhasználói megerősítés** (RD8) — a fő branch-be merge és a branch törlése destruktív, megerősítés nélkül nem hajtható végre. Ha a 3/a lépésben a felhasználó a beolvasztást is jóváhagyta, az a megerősítés.
+Olvasd be a `conventions.md` `## <sec:cv_merge_strategy>` szekcióját, és a **<field:f_provider>** mező alapján járj el. **A beolvasztás módját a <field:f_merge_type> mező dönti el** (`squash` · `merge commit` · `rebase`): a lenti parancsblokkból pontosan az az ág fut, amelyik a mező értéke. **Ha a mező hiányzik, vagy értéke nem e három egyike, a beolvasztás előtt állj meg**, és kérdezd meg a felhasználót, melyik módon olvasszunk be (javasold a mező felvételét a `conventions.md`-be) — csendes alapérték nincs. **A merge előtt KÖTELEZŐ a felhasználói megerősítés** (RD8) — a fő branch-be merge és a branch törlése destruktív, megerősítés nélkül nem hajtható végre. Ha a 3/a lépésben a felhasználó a beolvasztást is jóváhagyta, az a megerősítés.
 
 ### Megerősítés (kötelező)
 
@@ -316,11 +316,16 @@ git commit -m "cycle-NN: 09 - dev-teszt bizonyíték, verzió <X.Y.Z>"   # a biz
 #    <field:f_main_branch> mezője, ill. a `## <sec:cv_merge_strategy>` PR target — alapból `main`)
 git switch main
 
-# 2. Squash merge a ciklus ágáról
+# 2–3. Beolvasztás a <field:f_merge_type> szerint — PONTOSAN EGY ág fut. Az üzenet a ciklus címe és
+#      a plan célkitűzése (quick-flow ciklusban a spec-plan.md-ből).
+#   squash — egy commit a fő branch-en, a ciklus ágának commitjai nélkül:
 git merge --squash feature/cycle-NN-<cycle-name>
-
-# 3. Commit a ciklus címével és a plan célkitűzésével (quick-flow ciklusban a spec-plan.md-ből)
 git commit -m "cycle-NN: 09-merge - <cím>" -m "<cél és megközelítés a plan.md-ből>"
+#   merge commit — két szülős merge commit, a ciklus ágának commitjaival:
+git merge --no-ff feature/cycle-NN-<cycle-name> -m "cycle-NN: 09-merge - <cím>" -m "<cél és megközelítés a plan.md-ből>"
+#   rebase — a ciklus ága a fő branch tetejére (ütközésnél a lenti szabály), utána fast-forward:
+git switch feature/cycle-NN-<cycle-name> && git rebase main && git switch main
+git merge --ff-only feature/cycle-NN-<cycle-name>
 
 # 4. A lokális ciklus ág törlése — CSAK a zöld dev-teszt UTÁN
 git branch -D feature/cycle-NN-<cycle-name>

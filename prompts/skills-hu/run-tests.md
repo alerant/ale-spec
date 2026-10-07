@@ -1,6 +1,6 @@
 ---
 name: as-run-tests
-description: "alespec - segédparancs. Teszt-futtatás CIKLUSON KÍVÜL, kategóriánként: a conventions.md 'Teszt-futtatás' szekciójának projekt-szintű táblájából futtatja a run-tests.py-t, és az eredményt a gitignore-olt 'test-runs/<kategória>/<UTC-időbélyeg>/<env>/' fába írja. Előfeltétel: a conventions.md 'Teszt-futtatás' szekciója kitöltve (a 00-init-project írja). Nem fázis: a 00-09 folyamatnak nem része, nem változtat ciklus-státuszt, bármikor újrafuttatható — és az eredménye SOHA nem ciklus-bizonyíték."
+description: "(descriptions.json)"
 prerequisites:
   - "conventions.md → ## <sec:cv_test_execution> szekció (<field:f_test_categories>, projekt-szintű futtatási tábla, tesztfájl-helyek)"
 output:

@@ -1,7 +1,7 @@
 ---
 name: doc-sync-planner
-description: "Read-only diagnoszta, amely a docs-generated/ frissítésének per-fájl pipálható tervét és kész csereszövegeit állítja elő (doc-sync-plan.md). A 08-doc-sync skill hívja."
-role: "Dokumentáció-szinkron diagnoszta ágens (read-only tervkészítő)"
+description: "(descriptions.json)"
+role: "(descriptions.json)"
 called_by: ["skills/08-doc-sync.md"]
 inputs:
   - "A ciklus mappája: specs/cycle-NN-<name>/spec.md, plan.md, tasks.md"

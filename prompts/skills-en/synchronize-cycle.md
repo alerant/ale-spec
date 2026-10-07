@@ -1,6 +1,6 @@
 ---
 name: as-synchronize-cycle
-description: "alespec - helper command. Synchronizing a cycle when the main branch moved ahead under it, or after an out-of-turn bug fix — ONE entry point, three branches. Branch A: returning to the suspended cycle it brings in the fresh main branch (rebase if the branch is not pushed; merge if it is pushed or has a PR), and deletes the suspension marker. Branch C: the same without a marker, when the main branch is simply ahead. After either one it hands over according to where the cycle stands: after the analysis to the re-analysis (05-analyze), during planning to the next phase, in a quick-flow cycle to the continuation of the quick-flow. Branch B: for the unincorporated 'bugfix-XX/' bug reports it tells from which phase the cycle has to be walked again. It overwrites no approved artifact, and runs no phase itself."
+description: "(descriptions.json)"
 output:
   - "the cycle branch with the fresh main branch (branches A and C)"
   - "deleting specs/cycle-NN-<name>/suspended.md, committed (branch A)"

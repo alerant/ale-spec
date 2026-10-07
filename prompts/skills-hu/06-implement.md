@@ -1,7 +1,7 @@
 ---
 phase: 06
 name: as-implement
-description: "alespec - 06. Használd, ha az analyze-report.md 'PASS' (Phase 06), a tényleges kódfejlesztéshez. Végrehajtja a tervezett kódmódosításokat a feladatlista alapján, és közben vezeti a 'tasks.md'-t, amíg az el nem éri a 'Validálásra kész' állapotot."
+description: "(descriptions.json)"
 prerequisites:
   - "specs/cycle-NN-<name>/tasks.md státusz: <status:ready_for_implement>"
   - "specs/cycle-NN-<name>/analyze/analyze-report.md státusz: PASS"
@@ -36,7 +36,7 @@ shared:
 
 Spec driven development-ben fejlesztünk szoftvert. A fejlesztés ciklusokra van bontva. Minden ciklus egy önállóan lefejleszthető, önállóan tesztelhető részegysége a teljes implementációnak.
 
-Ez a folyamat **6. fázisa (0–9)**: 0-init · 1-ciklusok · 2-spec · 3-plan · 4-tasks · 5-analyze · **6-implement ←** · 7-validate · 8-doc-sync · 9-review.
+Ez a folyamat **6. fázisa (0–9)**: 0-init · 1-ciklusok · 2-spec · 3-plan · 4-tasks · 5-analyze · **6-implement ←** · 7-validate · 8-doc-sync · 9-merge.
 
 ---
 
@@ -75,7 +75,7 @@ Ha a valóság (jogosultság, elérhetetlen image, klaszter-korlát, a felhaszn�
 
 - **mechanikus eltérés** (a futtatási tábla egy parancs-cellája, egy elírás, egy elavult kereszthivatkozás) → javítsd a `plan.md`/`spec.md` helyén, és utána futtasd: `python3 <platform-scripts-mappa>/contract-guard.py specs/cycle-NN-<cycle-name>`. `VERDICT: CLEAN` → a javítás maradhat, és a következő task-commit viszi; `VERDICT: SUSPECT` → a változás tartalmi: a tartalmi részt állítsd vissza, és drift jön.
 - **tartalmi eltérés** (egy tervezett lépés nem valósítható meg úgy, ahogy áll; egy szükséges elem kimaradt a tervből) → **drift**: a következő szabad sorszámmal megírod a drift-fájlt `<status:drift_pending>` állapotban (`<field:f_drift_created_by>`: `06-implement`), commitolod, és **megállsz** a felhasználó jóváhagyásáig. Jóváhagyás után a beépítést te viszed végig (spec → plan → tasks), és a `tasks.md` `## drift-NN` szekciójának taskjaival folytatod a megvalósítást. A félbehagyott task a megszakadás szabályai szerint folytatódik.
-- **egy későbbi ciklusnak szóló információ** (amit ebben a ciklusban nem oldasz meg, vagy a felhasználó a következő ciklusra halaszt) nem drift: a roadmap célciklusának `### <sec:roadmap_input_from_prev>` alszakaszába fűzöd hozzá, a forrás megnevezésével (ha a célciklus még nincs a roadmapban, a `## <sec:roadmap_input_future>` szakaszba), és a következő task-commit viszi.
+- **egy későbbi ciklusnak szóló információ** (amit ebben a ciklusban nem oldasz meg, vagy a felhasználó a következő ciklusra halaszt) nem drift: a roadmap célciklusának `### <sec:roadmap_input_from_prev>` alszakaszába fűzöd hozzá, a forrás megnevezésével (ha a célciklus még nincs a roadmapban, a `## <sec:roadmap_input_future>` szakaszba), és a következő task-commit viszi. Ha a tétel a **következő** ciklusnak szól, és egy mondatnál több konkrét adatot hordoz (mezőlista, hibaesetek, példa kérés / válasz, a felhasználó szó szerinti megkötése), a részlet a saját ciklusod `spec-input-for-upcoming.md`-jének végére kerül, a roadmapba csak egysoros mutató (IP1 8. szabálya — a `06` ezt a fájlt írhatja).
 
 <!-- INCLUDE:shared/drift.md#drift-rules -->
 

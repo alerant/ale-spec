@@ -1,6 +1,6 @@
 ---
 name: as-brainstorm
-description: "alespec - segédparancs. Feltáró ötletelés és közös tervezés a projektről MÉG A SPEC ELŐTT — amikor a téma iránya, megvalósítási módja vagy ciklusokra vágása még nem világos (pl. 'hogyan legyen központi cert kezelés?'). Beszélget, alternatívákat állít szembe, és a session anyagát a '.as-brainstorm/brainstorm-NN-<slug>.md' munkafájlba perzisztálja. Kódot és a munkafájlon kívül SEMMIT nem ír; a végén átad a '/as-add-cycles' vagy a '/as-quick-flow' skillnek."
+description: "(descriptions.json)"
 output:
   - ".as-brainstorm/brainstorm-NN-<slug>.md (a session élő munkafájlja — gitignore-olt)"
   - ".gitignore bejegyzés: `.as-brainstorm/*` (egyszer, jóváhagyás után)"

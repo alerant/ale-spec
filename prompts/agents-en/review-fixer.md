@@ -1,7 +1,7 @@
 ---
 name: review-fixer
-description: "The fixing entry point of the review branch of 07-validate: it delegates to the Fix mode of 06-implement for the items of the review of the round and of the test review, from the worklist of the failed round (round-NN/validate-task.md). The 07-validate skill calls it."
-role: "Review Fix-mode executor wrapper (the review branch of the self-healing loop of 07)"
+description: "(descriptions.json)"
+role: "(descriptions.json)"
 called_by: ["skills/07-validate.md", "skills/validate-quick-flow.md"]
 inputs:
   - "the worklist of the failed round: specs/cycle-NN-<name>/test-report/validate/round-NN/validate-task.md (the caller gives the round folder; in the PR round pr-validate/) — the items with fixer: review-fixer"

@@ -1,6 +1,6 @@
 ---
 name: as-version
-description: "alespec - helper command. The installed ale-spec version: from which source branch and commit the installation was made, and if from a tagged commit of the main branch, from which release. It prints one line from the alespec-install.json file of the platform folder; with --json the raw data. It is not a phase: it is not part of the 00-09 process, it can be called at any time."
+description: "(descriptions.json)"
 output: []
 ---
 # The installed ale-spec version

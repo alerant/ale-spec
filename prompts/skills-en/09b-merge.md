@@ -1,7 +1,7 @@
 ---
 phase: 09b
 name: as-merge
-description: "alespec - 09b. Use it after the PR has been opened (Phase 09b), as the second and last step of the PR end of the cycle. It brings in the main branch and bumps the version, runs the validation into the folder of the PR round (as-validate, in a quick-flow cycle as-validate-quick-flow, with the fix loop — skipped if the local PASS is for this same code), asks the provider about mergeability, and only then merges. In centralized SDD the same four steps are carried out by the CI entry point."
+description: "(descriptions.json)"
 prerequisites:
   - "An opened PR for the cycle branch (as-create-pr has run)"
   - "specs/cycle-NN-<name>/test-report/validate/validation-report.md — the local validation closed with a green full round, no open Must fix"
@@ -168,13 +168,13 @@ python3 <platform-scripts-mappa>/ds22-gate-check.py docs-generated/ --marker cyc
 
 ## 4. The merge
 
-According to the **<field:f_provider>** and **Merge type** fields of `## <sec:cv_merge_strategy>` of `conventions.md`:
+According to the **<field:f_provider>** and **<field:f_merge_type>** fields of `## <sec:cv_merge_strategy>` of `conventions.md` — the switch from the value of <field:f_merge_type>: `squash` → `--squash`, `merge commit` → `--merge`, `rebase` → `--rebase`; on a missing or unknown value stop before the merge, and ask:
 
 ```bash
-gh pr merge feature/cycle-NN-<cycle-name> --squash --delete-branch=false
+gh pr merge feature/cycle-NN-<cycle-name> <--squash | --merge | --rebase> --delete-branch=false
 ```
 
-_(GitLab: `glab mr merge`; Bitbucket: the access command of `conventions.md`. The merge type comes from `conventions.md` — squash / merge commit / rebase.)_
+_(GitLab: `glab mr merge`; Bitbucket: the access command of `conventions.md`. The merge type comes from the <field:f_merge_type> field there too.)_
 
 > **Deleting the cycle branch is not the job of this step** — the branch policy of the provider decides about it. After the merge the cycle closes; what comes after it (dev deploy, dev test, release) belongs to the CI/CD of the project, outside the framework.
 >

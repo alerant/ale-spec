@@ -24,3 +24,14 @@
 
 - [ ] [the item] — **cycle:** <cycle-MM-name | a new cycle: <topic>> — **why:** <one sentence> _(source: cycle-NN · 06-implement · YYYY-MM-DD)_
 - [x] [the item] — **cycle:** a new cycle — **why:** <one sentence> _(source: cycle-NN · 02-write-spec · YYYY-MM-DD)_ → assigned: `cycle-KK-<name>`
+<!-- ANCHOR:IP8-kovetkezo-ciklus-formatum -->
+# Cycle NN: <title> — input for the next cycle
+
+- [ ] U01 — [the item in one line] _(source: cycle-NN · 03a-write-code-plan · YYYY-MM-DD)_
+  [the details: field list, error cases, example request / response, verbatim constraints of the user]
+- [x] U02 — [the item in one line] _(source: cycle-NN · 07-validate · YYYY-MM-DD)_ → taken over: cycle-KK-<name>
+
+The roadmap pointer (in the `### Input from prev cycle` subsection or the `## Input for future cycles` section):
+
+- [ ] <the topic in one line> — details: cycle-NN-<name>/spec-input-for-upcoming.md _(source: cycle-NN · 03a-write-code-plan · YYYY-MM-DD)_
+- [x] <the topic in one line> — details: cycle-NN-<name>/spec-input-for-upcoming.md _(source: …)_ → taken over: cycle-KK-<name>

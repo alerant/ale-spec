@@ -1,7 +1,7 @@
 ---
 name: spec-fixer
-description: "Az 05-analyze önjavító hurok 02-spec Fix-mód belépője (vékony wrapper a 02-write-spec Fix-módjához). Az 05-analyze skill hívja."
-role: "Spec Fix-mód végrehajtó wrapper (az analyze-hurok 02-fázis javítója)"
+description: "(descriptions.json)"
+role: "(descriptions.json)"
 called_by: ["skills/05-analyze.md"]
 inputs:
   - "Az iteráció task-listájának (analyze/iter-NN/analyze-task.md) spec-re szűrt nyitott tételei (azonosító + kategória + súlyosság + a riport részletes blokkja, fájl:sor)"

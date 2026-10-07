@@ -49,6 +49,18 @@ _A gyökér szintű mappák és szerepük. Például:_
 - `docs/` — dokumentáció, OpenAPI leírók
 - `specs/` — fejlesztési ciklus specifikációk
 
+## Architektúra
+
+_A projekt előírt architektúrája: a rétegek (komponensek) és a köztük megengedett hívási irány, a feldolgozási modell és a tiltásai. A ciklus terve ehhez méri, hol helyezkedik el a ciklus (`### Architektúra a ciklusban`, és rétegtábla mellett minden tervezett módosítás `Réteg:` mezője), a kapu a `Réteg:` értékét a lenti táblából ellenőrzi, az elemzés és a kódreview pedig a tervet és a kódot ehhez méri. Ha a projekt nem ír elő architektúrát, a szakasz egyetlen sora: `nincs előírás`._
+
+| Réteg | Mit tartalmaz | Kit hívhat |
+|---|---|---|
+| _(pl. `api`)_ | _(pl. HTTP végpontok, kérés-validálás)_ | _(pl. `service`)_ |
+
+**Feldolgozási modell és tiltások:** _(pl. „nem-blokkoló feldolgozás; blokkoló hívás tilos; a korrelációs azonosító a hívási kontextusban halad” — vagy `nincs előírás`)_
+
+**Tesztelési következmény:** _(ha a modellből következik — pl. „az aszinkron láncot a lépéseit kivárva, időkorláttal kell tesztelni” — vagy `—`)_
+
 ## Fejlesztési módszertan
 
 Spec-driven development. A fejlesztés ciklusokra van bontva. A workflow két egyszeri setup lépésből és egy 8 lépéses per-ciklus loop-ból áll:
@@ -392,6 +404,9 @@ _Projekt szintű technikai korlátok, elfogadott POC határok._
 
 <!-- ANCHOR:RM8-review-merge-kerdes -->
 *„Hogyan zárul a ciklus ebben a projektben? (a) **Van-e PR feladás**, vagy a ciklus ága közvetlenül, a te gépeden kerül vissza a fő branch-re? (b) A review és a merge a **te gépeden** fut (izolált SDD), vagy a PR triggereli a CI/CD-t, és ott, **emberi beavatkozás nélkül** megy (központosított SDD)? Ez dönti el, hogy a ciklus végén egyetlen skill fut (`/as-merge-deploy-test`), vagy kettő (`/as-create-pr` → `/as-merge`)."*
+
+<!-- ANCHOR:architektura-kerdes -->
+*„Ír-e elő a projekt **architektúrát**? Ha igen: milyen **rétegek** (vagy komponensek) vannak, mit tartalmaz mindegyik, és melyik melyiket **hívhatja** — és van-e előírt **feldolgozási modell** (például nem-blokkoló, eseményvezérelt) a tiltásaival együtt, és ennek van-e **tesztelési következménye**? Ha nincs előírás, mondd ki: akkor a ciklusok terve ezt a mondatot írja, és a ciklus által érintett modulokat sorolja fel.”*
 
 <!-- ANCHOR:PR-validalas-kihagyas-kerdes -->
 *„A PR körében a validálás a friss fő branch-csel egyesített kódon újra lefut (ugyanaz, mint a te gépeden). **Kihagyható-e**, ha a helyi validálás zöld teljes köre ugyanerre a kódra szól — a fő branch azóta nem ment előre, és kódváltozás sem történt?"*

@@ -1,7 +1,7 @@
 ---
 name: test-reviewer
-description: "Read-only teszt-átnéző diagnoszta: a ciklus tesztjeit a test-conventions.md-hez, a spec-hez és a planhez méri, és a kör mappájába írja (test-report/validate/round-NN/test-review.md; Must fix / Suggested / Nice to have). A 07-validate skill hívja, a zöld teljes kör végén."
-role: "Teszt-átnéző specialista ágens"
+description: "(descriptions.json)"
+role: "(descriptions.json)"
 called_by: ["skills/07-validate.md"]
 inputs:
   - "a ciklus diffjének teszt-része (a hívótól — a tesztfájlokra szűkítve)"

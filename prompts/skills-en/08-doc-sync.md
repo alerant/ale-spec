@@ -1,7 +1,7 @@
 ---
 phase: 08
 name: as-doc-sync
-description: "alespec - 08. Use it after validation, before the merge (Phase 08), when tasks.md/plan.md/spec.md are all 'Done'. It synchronizes the code changes into the 'docs-generated/' system documentation and into the affected component READMEs (doc-sync-planner subagent, against design drift), maintains the 'specs/test-conventions.md' register of recurring test expectations, and creates 'doc-sync-plan.md'."
+description: "(descriptions.json)"
 prerequisites:
   - "specs/cycle-NN-<name>/tasks.md status: <status:done>"
   - "specs/cycle-NN-<name>/plan.md status: <status:done>"
@@ -31,7 +31,7 @@ shared:
 
 We develop software in spec driven development. The development is split into cycles. Every cycle is an independently developable, independently testable subunit of the complete implementation.
 
-This is **phase 8 (0–9)** of the process: 0-init · 1-cycles · 2-spec · 3-plan · 4-tasks · 5-analyze · 6-implement · 7-validate · **8-doc-sync ←** · 9-review.
+This is **phase 8 (0–9)** of the process: 0-init · 1-cycles · 2-spec · 3-plan · 4-tasks · 5-analyze · 6-implement · 7-validate · **8-doc-sync ←** · 9-merge.
 
 ---
 
@@ -41,7 +41,7 @@ The doc-sync keeps **every generated project document** up to date from cycle to
 
 - It is **not** a copy of the spec (the spec is exhaustive, per feature) and **not** the `architecture.md` (build/ops internals). The `system-overview.md` is the missing intermediate level: "what the system does today, with which flows, with which state".
 - The content follows the project language (like the skills); the file names are **English** (according to the code base convention).
-- The doc-sync runs **before** the review, so the document changes get into the diff and into the commit of the cycle. **But the code review (09) and the doc-sync (08) are INDEPENDENT quality gates:** the reviewer gives findings exclusively on the **code**; the correctness of the generated documents is guaranteed by the **own objective gate** of the doc-sync + its human questions. The reviewer does **not** give a `<status:must_fix>` on the generated documents.
+- The doc-sync runs **before** the end of the cycle (09), so the document changes get into the diff and into the commit of the cycle. **But the code review (in 07) and the doc-sync (08) are INDEPENDENT quality gates:** the reviewer gives findings exclusively on the **code**; the correctness of the generated documents is guaranteed by the **own objective gate** of the doc-sync + its human questions. The reviewer does **not** give a `<status:must_fix>` on the generated documents.
 
 > **GUIDING PRINCIPLE — cheap-LLM compatible.** This phase is written so that a weaker LLM can also carry it out reliably: **"the plan first, then mechanical execution"** (relying on the checkable plan of `doc-sync-plan.md`), **strong guards against "let us start from scratch"/"let us rephrase it"**, and **every decision point as a question** in `doc-sync-questions.md` (never an ad-hoc decision). The thinking condenses into the plan, the execution is mechanical.
 

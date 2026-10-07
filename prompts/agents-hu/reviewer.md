@@ -1,7 +1,7 @@
 ---
 name: reviewer
-description: "Read-only kód-review diagnoszta: a cycle branch diffjét vizsgálja, és a kör mappájába írja a review-ját (test-report/validate/round-NN/code-review.md; Must fix / Suggested / Nice to have). A 07-validate skill hívja, a teljes kör 2. lépéseként (statikus réteg, a Sonar mellett)."
-role: "Kód-review specialista ágens"
+description: "(descriptions.json)"
+role: "(descriptions.json)"
 called_by: ["skills/07-validate.md", "skills/validate-quick-flow.md"]
 inputs:
   - "Cycle branch git diff (vs master) — forráskódra szűkítve (RV-SC): a `specs/**`, a generált könyvtárak és a lockfile-ok nincsenek benne"
