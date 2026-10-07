@@ -3,7 +3,7 @@
 > **Állapot:** `Master merge kész` (2026-10-08) — mind a hat csomag és mind a 13 próba kész, a próbák két nyitott tétele javítva, a demó pusholva; a 7. szakasz naplójában
 > **Branch:** `improve-list20.3`
 >
-> A kör a `list20.2` végrehajtása közben talált **elavult szövegeket** javítja: a skillek és ágensek leírásai (amit a platform a `/` menüben és a skill-listában mutat) részben a korábbi körök állapotát írják le. Második témaként a ciklusvég bedrótozott squash-a és a demó projekt elavult `conventions.md`-je. Harmadik témaként egy élő projekt (flowx, `cycle-02`) tanulsága: **a projekt előírt architektúrája nem jelenik meg a ciklus tervében**. Negyedik témaként: **egy későbbi ciklusnak szóló, részletgazdag tétel ma csak egy roadmap-sorba fér**. Végrehajtás nem indult — a 8. szakasz szerint, a Felhasználó jelére.
+> A kör a `list20.2` végrehajtása közben talált **elavult szövegeket** javítja: a skillek és ágensek leírásai (amit a platform a `/` menüben és a skill-listában mutat) részben a korábbi körök állapotát írják le. Második témaként a ciklusvég bedrótozott squash-a és a demó projekt elavult `conventions.md`-je. Harmadik témaként egy élő projekt (flowx, `cycle-02`) tanulsága: **a projekt előírt architektúrája nem jelenik meg a ciklus tervében**. Negyedik témaként: **egy későbbi ciklusnak szóló, részletgazdag tétel ma csak egy roadmap-sorba fér**. A végrehajtás kész, a kör a `main`-be olvadt (2026-10-08) — a csomagok és a próbák eredménye a 7. szakasz naplójában.
 >
 > | téma | állapot | döntések | kérdés |
 > |---|---|---|---|
