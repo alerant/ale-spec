@@ -183,6 +183,8 @@ A határt gép őrzi: a fázis-záró commit előtt a `write-scope-check.py` lis
 
 **Ki mit kérdez a tervben.** A `03a` a kódról kérdez, és teszt ügyben **nem kérdez és nem ír**; a teszttel kapcsolatos minden egyeztetés a `03b`-é, az **E2E teszt-stratégia** a `03b` első, kötelező kérdése.
 
+**Az architektúra a tervben.** A „döntésre hivatkozz — a végrehajtást írd ki” szabály az architektúrára is áll: hogy a projekt rétegzett, és milyen feldolgozási modellt követ, az döntés (a `conventions.md` `## Architektúra` szakasza); hogy ebben a ciklusban melyik változás melyik rétegbe kerül, és a hívás milyen úton megy át rajtuk, az végrehajtás — a `03a` ezért minden tervbe megírja a `### Architektúra a ciklusban` alszakaszt, rétegtábla mellett minden `[P-…]` bejegyzésbe a `Réteg:` mezőt.
+
 ## 4.5 Hibaleírás, újranyitás és az előrébb járó fő branch
 <a id="main-ahead"></a>
 

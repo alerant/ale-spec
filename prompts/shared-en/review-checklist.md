@@ -5,7 +5,7 @@
      Edit it in one place. -->
 ## Review criteria
 
-- **Convention compliance:** File and variable names, import rules, cleanliness of architecture layers per `conventions.md`.
+- **Convention compliance:** File and variable names, import rules, cleanliness of the architecture per the `## <sec:cv_architecture>` section of `conventions.md` (the call direction between the layers, the prohibitions of the processing model).
 - **Code quality:** Unnecessary code duplication (DRY), overly complex functions, type safety (e.g. TypeScript/Python types).
 - **Scope discipline:** Does the code contain unplanned functionality not listed in `plan.md` (scope creep)?
 - **Spec deviation:** Does the implemented behavior meet the requirements of `spec.md`? A deviation from the specification is `<status:must_fix>`.

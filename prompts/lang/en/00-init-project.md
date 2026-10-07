@@ -49,6 +49,18 @@ _The root-level folders and their role. For example:_
 - `docs/` — documentation, OpenAPI descriptors
 - `specs/` — development cycle specifications
 
+## Architecture
+
+_The prescribed architecture of the project: the layers (components) and the call direction allowed between them, the processing model and its prohibitions. The plan of a cycle is measured against it to tell where the cycle sits (`### Architecture in the cycle`, and with a layer table, the `Layer:` field of every planned change), the gate checks the value of `Layer:` against the table below, and the analysis and the code review measure the plan and the code against it. If the project prescribes no architecture, the only line of the section is: `none prescribed`._
+
+| Layer | Contains | May call |
+|---|---|---|
+| _(e.g. `api`)_ | _(e.g. HTTP endpoints, request validation)_ | _(e.g. `service`)_ |
+
+**Processing model and prohibitions:** _(e.g. "non-blocking processing; a blocking call is forbidden; the correlation id travels in the call context" — or `none prescribed`)_
+
+**Testing consequence:** _(if it follows from the model — e.g. "the asynchronous chain is tested by awaiting its steps, with a timeout" — or `—`)_
+
 ## Development methodology
 
 Spec-driven development. Development is split into cycles. The workflow consists of two one-off setup steps and an 8-step per-cycle loop:
@@ -392,6 +404,9 @@ _Project-level technical limitations, accepted POC boundaries._
 
 <!-- ANCHOR:RM8-review-merge-kerdes -->
 *"How does a cycle close in this project? (a) **Is there a PR submission**, or does the cycle branch go back into the main branch directly, on your machine? (b) Do the review and the merge run **on your machine** (isolated SDD), or does the PR trigger the CI/CD and run there **without human intervention** (centralized SDD)? This decides whether a single skill runs at the end of the cycle (`/as-merge-deploy-test`) or two (`/as-create-pr` → `/as-merge`)."*
+
+<!-- ANCHOR:architektura-kerdes -->
+*"Does the project prescribe an **architecture**? If so: what **layers** (or components) are there, what does each contain, and which one **may call** which — and is there a prescribed **processing model** (for example non-blocking, event-driven) together with its prohibitions, and does it have a **testing consequence**? If nothing is prescribed, say so: then the plans of the cycles write this sentence and list the modules the cycle touches."*
 
 <!-- ANCHOR:PR-validalas-kihagyas-kerdes -->
 *"In the PR round the validation runs again on the code merged with the fresh main branch (the same as on your machine). **May it be skipped** if the green full round of the local validation is for this same code — the main branch has not moved ahead since, and there has been no code change either?"*

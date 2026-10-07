@@ -50,7 +50,7 @@ This is **phase 3a (0–9)** of the process: 0-init · 1-cycles · 2-spec · **3
 | Prerequisite | `spec.md` = `<status:ready_for_plan>`, `conventions.md` exists, a clean working tree. |
 | Open questions | Every question into `plan-questions.md`; **your questions are about the code** — you do not ask about the test strategy, the mocking level or a test recipe (the E2E test strategy is the first question of `03b`). |
 | Context | The spec + the documentation; the source files are identified by the `researcher` subagent. |
-| Plan structure | <sec:goal_and_approach>, <sec:affected_components>, <sec:environment_coords>, <sec:planned_changes>, <sec:new_dependencies>, <sec:config_build_changes>, <sec:schema_artifacts>, <sec:reverse_coverage>, <sec:risks_and_decisions>. |
+| Plan structure | <sec:goal_and_approach> (below it: <sec:architecture_in_cycle>), <sec:affected_components>, <sec:environment_coords>, <sec:planned_changes>, <sec:new_dependencies>, <sec:config_build_changes>, <sec:schema_artifacts>, <sec:reverse_coverage>, <sec:risks_and_decisions>. |
 | Section ID | A stable `[P-…]` identifier in the title of every executable plan section (PID1) — `tasks.md` references this, not an ordinal. An ID once issued never changes. |
 | The scope gate | A spec source (a requirement/`DoD-NN`) for every plan capability — the `<sec:reverse_coverage>` table (SC1), with the `[P-…]` identifier of the section in the first column; whatever has none goes back into 02 or into `<sec:out_of_scope>`. |
 | Phase handover | `plan-input-from-prev.md` read and closed; the information that does not belong here into `tasks-`/`validate-input-from-prev.md` (IP1). |
@@ -83,6 +83,8 @@ This is **phase 3a (0–9)** of the process: 0-init · 1-cycles · 2-spec · **3
 > **Reference the DECISION — write out the EXECUTION.**
 >
 > An example: which build tool the project uses is a **decision** → you reference `conventions.md`, you do not repeat it. But **with which command, on which module, in which environment** the build runs **in this cycle** is **execution** → you write it into the plan concretely. If you are uncertain which side something falls on, ask the question: *"can the downstream phase (04/06/07) obtain this information from somewhere else?"* If not — then it has to go into the plan.
+>
+> A second example — the architecture: that the project is **layered**, and which **processing model** it follows, is a **decision** → you reference the `## <sec:cv_architecture>` section of `conventions.md`. But **in this cycle** which change goes into which layer, which way the call passes through the layers, and what the processing model means for the main flow of the cycle (the error branch, passing on the context) is **execution** → you write it into the `### <sec:architecture_in_cycle>` subsection and into the `<field:f_layer>:` field of the `[P-…]` entries.
 
 <!-- INCLUDE:shared/write-boundary.md#wb-rule -->
 
@@ -266,6 +268,13 @@ Always append a new question to the end of the list, with the next sequential `Q
 
 _One paragraph: what we realize and how. It does not repeat the objective of the spec, but summarizes the technical approach._
 
+### <sec:architecture_in_cycle>
+
+_**Always mandatory** (the gate measures it). Where the cycle sits in the architecture of the project — by the `## <sec:cv_architecture>` section of `conventions.md`:_
+- _if the section lists **layers**: per layer, what the cycle gets; the main call chain through the layers (consistent with the `<field:f_arch_may_call>` column of the table); and the consequence of the **processing model** for the main flow of the cycle (error branch, passing on the context) — if the project prescribes no model, one sentence says so;_
+- _if the section prescribes only a **processing model**: the consequence of the model for the main flow of the cycle, and the affected modules;_
+- _if **nothing is prescribed** (no section, or `<status:arch_none>`): the sentence said out loud — "<status:arch_not_prescribed>; the cycle touches the following modules / components: …" —, the modules taken from the affected files of the `[P-…]` entries._
+
 ## <sec:affected_components>
 
 _A list: which file / component changes, what kind of change it is (a new file, an extension, a modification)._
@@ -343,6 +352,7 @@ _Per file, at the function/class level: what changes and why. Not code, but inte
 - _the interface change, if there is one (a new parameter, a new return type, a new export)_
 - _for a new file, the names of the main exported units_
 - _for an existing file, the location of the affected code fragment (e.g. `src/file.ts:14–25`) as a navigation target, if you read the source file_
+- _if the table of the `## <sec:cv_architecture>` section of `conventions.md` lists layers: the **<field:f_layer>** field — a layer name of the table verbatim, for an entry touching several layers listed with commas, for a non-code entry (build, configuration, deployment) `—`; the gate checks it_
 
 > **The path format (RP1) — this is where it is most frequently got wrong.** A code and file reference is **relative to the root of the repo**: `src/token-store.ts`, `apps/web/src/index.ts:42`. **Not** relative to the folder of `plan.md` (`../../src/...`), **not** absolute (`/home/...`, `C:\...`), and **not** a `file://` link. The reason: the commands run in the root of the repo, and the gate of `05-analyze` also resolves the anchors there — a reference of the `../../` form cannot be resolved there. The **document links** (e.g. `[spec.md](./spec.md)`), however, are relative to the own directory of the file, so that they are clickable. The detailed rule is in the quality check of the phase.
 
@@ -361,6 +371,7 @@ _Per file, at the function/class level: what changes and why. Not code, but inte
 ```md
 ### [P-30-02] Storing the S2S machine token in the Redis session store
 - **Affected files:** `src/services/session-store-service.ts`, `src/types/session.ts:41-58`
+- **<field:f_layer>:** `data-access`
 - **<field:f_purpose>:** the `tmp-s2s` machine token moves onto a Redis key read by all pods (`{namespace}_tmp:tokens:s2s`), so that out of three instances running in parallel **one** asks the Keycloak for a new token, not all three — because today every instance keeps it in its own memory, and every cold start produces as many `client_credentials` calls as there are pods running. (<sec:definition_of_done>: DoD-01, DoD-04)
 - **Change details:**
   1. …
@@ -570,7 +581,7 @@ The **code-side half of the deterministic gate of `05-analyze` runs here as well
 python3 <platform-scripts-mappa>/analyze-gate-check.py specs/cycle-NN-<cycle-name> --plan-code-only
 ```
 
-**What it covers in this mode:** the format and uniqueness of the `[P-…]` identifiers (P1), the presence of the code-side mandatory plan tables — `<sec:reverse_coverage>` and `<sec:environment_coords>` (S1) —, the scope gate (`SC2`: every row of `<sec:reverse_coverage>` names a spec source; `SC3`: every planned `[P-…]` section is listed in it), the empty cells of `<sec:config_lifecycle>` (C4; the `→ 03b` marker of the test column is accepted here), the placeholders and empty cells of `<sec:environment_coords>` (C6, KO1), the presence of the `**<field:f_target_env>:**` field (EV1), the purpose of every `[P-…]` entry (WY1), the gate configuration moving along (GC1), the `path:line` anchors of the plan (A2/A2b), the path format (R1), the hard floor of the artifact voice (A3) and the `DoD-NN` identifiers in the spec (D2).
+**What it covers in this mode:** the format and uniqueness of the `[P-…]` identifiers (P1), the presence of the code-side mandatory plan tables — `<sec:reverse_coverage>` and `<sec:environment_coords>` (S1) —, the scope gate (`SC2`: every row of `<sec:reverse_coverage>` names a spec source; `SC3`: every planned `[P-…]` section is listed in it), the empty cells of `<sec:config_lifecycle>` (C4; the `→ 03b` marker of the test column is accepted here), the placeholders and empty cells of `<sec:environment_coords>` (C6, KO1), the presence of the `**<field:f_target_env>:**` field (EV1), the purpose of every `[P-…]` entry (WY1), the `### <sec:architecture_in_cycle>` subsection and, with a layer table, the `<field:f_layer>:` field (AT1/AT2 — it blocks only for a plan not approved yet), the gate configuration moving along (GC1), the `path:line` anchors of the plan (A2/A2b), the path format (R1), the hard floor of the artifact voice (A3) and the `DoD-NN` identifiers in the spec (D2).
 
 > **The test-side checks deliberately do NOT run in this mode** (`TS1–TS8`, `TA1`, `TI1`, `PH1`, `TS7`, the coverage chain and the presence of `<sec:machine_run_table>`) — those are measured by the closing of `03b` with the full `--plan-only` mode. A `DoD-NN` proven exclusively by a test **cannot yet** be covered here; measuring these now would make the gate give a false FAIL.
 

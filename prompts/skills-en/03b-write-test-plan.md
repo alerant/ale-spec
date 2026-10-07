@@ -246,7 +246,7 @@ The current state of `plan.md`, `plan-questions.md` + this prompt is enough for 
 \`\`\`md
 ## <sec:testing_strategy>
 
-_What kinds of tests are needed (unit / integration / e2e)? Which existing test file is modified, which new file comes into existence?_
+_What kinds of tests are needed (unit / integration / e2e)? Which existing test file is modified, which new file comes into existence? If the `## <sec:cv_architecture>` section of `conventions.md` prescribes a **<field:f_arch_test_consequence>**, the strategy applies it to the tests of the cycle._
 
 _**The recurring expectations lifted over (TC1) — mandatory if `specs/test-conventions.md` exists:** the items of sections 2 and 3 of the register that are needed in this cycle, **self-containedly** (with the recipe data belonging to them, not with a plain reference). Next to every item lifted over, write the provenance: `_(source: test-conventions.md L01)_`. If you corrected the data of an item in `plan-questions.md`, the **corrected** data goes here._
 

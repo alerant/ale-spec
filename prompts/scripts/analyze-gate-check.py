@@ -112,6 +112,15 @@ Mit ellenőriz:
                                        teszt-függvény → `TC-ID`/`TS-NN` leképezés
   WY1 a tervezett módosítás CÉLJA      — minden `[P-…]` bejegyzés megmondja, mit
                                        akarunk elérni és miért (spec-forrással)
+  AT1 az architektúra a tervben        — a `### Architektúra a ciklusban`
+                                       alszakasz megvan és nem üres; ha a
+                                       `conventions.md` nem ír elő architektúrát,
+                                       benne a kimondott „nincs előírt” mondat
+  AT2 a `Réteg:` mező                  — rétegtábla mellett minden `[P-…]`
+                                       bejegyzésben, értéke a tábla rétegneve
+                                       (vesszővel több) vagy `—`. AT1/AT2 csak a
+                                       `Piszkozat` / `Nyitott kérdések vannak`
+                                       tervnél blokkol, egyébként figyelmeztet
   EV1 cél-környezet deklarálva         — a `Környezeti koordináták` szekcióban
                                        ott a `**Cél-környezet:**` mező
   EV2 kategóriánkénti `Környezet`      — a gépi futtatási tábla minden sora
@@ -1584,6 +1593,158 @@ def check_planned_change_purpose(plan_text, f):
             f.add("WY1", "03", f"a(z) `[{e['id']}]` bejegyzés `{fld('f_purpose')}` sora egy "
                   f"töredék (`{found[:50]}`) — WY1: a viselkedés, ami a változás UTÁN igaz lesz, "
                   "PLUSZ a baj, amit megszüntet, PLUSZ a spec-forrás")
+
+
+# ── AT1 / AT2 — a projekt architektúrája a tervben ───────────────────────────
+# Miért kell: egy éles ciklusban a `conventions.md` háromrétegű architektúrát és
+# nem-blokkoló feldolgozási modellt írt elő, a terv pedig egy szót sem írt róla —
+# a rétegek csak a csomagnevekből látszottak. A hallgatás nem ütközés, ezért az
+# elemzés sem fogta meg. AT1: a `### Architektúra a ciklusban` alszakasz MINDIG
+# kötelező (előírás nélkül a kimondott „nincs előírt architektúra” mondattal);
+# AT2: rétegtábla mellett minden `[P-…]` bejegyzés `Réteg:` mezője a tábla egy
+# rétegneve (vesszővel több is) vagy `—`. A hívási irány és az alszakasz tartalma
+# NEM gépi — az az `analyzer` dolga.
+#
+# Átmenet: a már jóváhagyott terv nem bukhat el a keret frissítése miatt — a
+# terv státusza dönt. `Piszkozat` / `Nyitott kérdések vannak` (a 03a lezáró
+# kapuja a státusz-váltás előtt fut) → FAIL; minden más státusz → figyelmeztetés.
+
+AT_BLOCKING_STATUSES = ("draft", "open_questions")
+AT_NONE_VALUES = {"—", "-", "–"}
+
+
+def _plan_status(plan_text):
+    head = "\n".join(plan_text.splitlines()[:20])
+    m = re.search(r"\*\*" + re.escape(fld("f_status")) + r":\*\*\s*(.+)", head)
+    return m.group(1).strip().strip("`").strip() if m else ""
+
+
+def _at_blocking(plan_text):
+    status = _plan_status(plan_text).lower()
+    return any(st(k).lower() in status for k in AT_BLOCKING_STATUSES)
+
+
+def _heading_body(text, title, level=None):
+    """A PONTOSAN `title` című címsor törzse, vagy None, ha nincs ilyen címsor.
+    (A `section_body` részszöveggel illeszt — itt a `## Architektúra` nem
+    akadhat egy `Architektúra / …` kezdetű címre.)"""
+    lines = text.splitlines()
+    start = lvl = None
+    in_fence = False
+    for i, line in enumerate(lines):
+        if re.match(r"^\s*(```|~~~)", line):
+            in_fence = not in_fence
+            continue
+        if in_fence:
+            continue
+        m = HEADING_RE.match(line)
+        if not m:
+            continue
+        if start is None:
+            name = re.sub(r"\s*\(.*\)\s*$", "", m.group(2)).strip()
+            if name == title and (level is None or len(m.group(1)) == level):
+                start, lvl = i + 1, len(m.group(1))
+            continue
+        if len(m.group(1)) <= lvl:
+            return "\n".join(lines[start:i])
+    return None if start is None else "\n".join(lines[start:])
+
+
+def _is_placeholder(value):
+    v = value.strip().strip("`").strip()
+    return not v or v.startswith("_") or v in AT_NONE_VALUES
+
+
+def conventions_architecture(conventions_path):
+    """A `conventions.md` `## Architektúra` szakasza →
+    {"present", "layers" (halmaz), "model" (van-e előírt feldolgozási modell)}.
+    Hiányzó fájl / szakasz, vagy `nincs előírás` → present=False."""
+    out = {"present": False, "layers": set(), "model": False}
+    if not conventions_path or not Path(conventions_path).is_file():
+        return out
+    body = _heading_body(Path(conventions_path).read_text(encoding="utf-8"),
+                         sec("cv_architecture"), level=2)
+    if body is None:
+        return out
+    none_value = st("arch_none").lower()
+    rows = [r for r in body.splitlines() if TABLE_ROW_RE.match(r)]
+    header = None
+    for row in rows:
+        if SEPARATOR_ROW_RE.match(row):
+            continue
+        cells = [c.strip() for c in split_cells(row.strip().strip("|"))]
+        if header is None:
+            header = cells
+            continue
+        if header and fld("f_layer").lower() in header[0].lower() and cells:
+            name = cells[0].strip("`").strip()
+            if not _is_placeholder(name) and name.lower() != none_value:
+                out["layers"].add(name)
+    m = re.search(r"\*\*" + re.escape(fld("f_arch_processing_model")) + r":?\*\*:?\s*(.*)", body)
+    if m:
+        value = m.group(1).strip()
+        out["model"] = not _is_placeholder(value) and none_value not in value.lower()
+    out["present"] = bool(out["layers"]) or out["model"]
+    return out
+
+
+def _layer_values(lines):
+    """A `[P-…]` bejegyzés `Réteg:` mezőjének értékei, vagy None, ha nincs mező."""
+    label = fld("f_layer").lower()
+    for line in lines:
+        m = BOLD_LABEL_RE.match(line)
+        if m and m.group(1).strip().lower() == label:
+            raw = m.group(2)
+        else:
+            m = re.match(r"^\s*[-*+]?\s*" + re.escape(fld("f_layer")) + r"\s*:\s*(.*)$", line, re.I)
+            if not m:
+                continue
+            raw = m.group(1)
+        return [v.strip().strip("`").strip() for v in raw.split(",") if v.strip()]
+    return None
+
+
+def check_architecture(plan_text, conventions_path, f):
+    """AT1 — a `### Architektúra a ciklusban` alszakasz; AT2 — a `Réteg:` mező."""
+    blocking = _at_blocking(plan_text)
+    report = f.add if blocking else f.suggest
+    tail = ("" if blocking else
+            f" — a terv státusza `{_plan_status(plan_text) or '?'}`: a már jóváhagyott tervnél "
+            "ez figyelmeztetés, nem blokkol")
+    arch = conventions_architecture(conventions_path)
+    sub = _heading_body(plan_text, sec("architecture_in_cycle"))
+    title = f"### {sec('architecture_in_cycle')}"
+    if sub is None or not sub.strip():
+        what = "hiányzik" if sub is None else "üres"
+        report("AT1", "03", f"a `plan.md`-ből {what} a `{title}` alszakasz (a `{sec('goal_and_approach')}` "
+               f"alatt) — MINDEN tervben kötelező: megmondja, hol helyezkedik el a ciklus a projekt "
+               f"architektúrájában" + (
+                   f" (rétegenként, mit kap a ciklus; a fő hívási lánc a rétegeken át; a "
+                   f"feldolgozási modell következménye)" if arch["present"] else
+                   f"; előírás nélkül a kimondott mondattal: „{st('arch_not_prescribed')}; a ciklus "
+                   f"a következő modulokat / komponenseket érinti: …”") + tail)
+    elif not arch["present"] and st("arch_not_prescribed").lower() not in sub.lower():
+        report("AT1", "03", f"a `{title}` alszakaszból hiányzik a kimondott mondat: "
+               f"„{st('arch_not_prescribed')}; a ciklus a következő modulokat / komponenseket "
+               f"érinti: …” — a `conventions.md`-ben nincs `## {sec('cv_architecture')}` előírás, "
+               "ezért a hallgatás helyett ez a mondat áll, az érintett modulok felsorolásával" + tail)
+    if not arch["layers"]:
+        return
+    allowed = ", ".join(f"`{x}`" for x in sorted(arch["layers"]))
+    for e in _pid_sections(plan_text, "planned_changes"):
+        values = _layer_values(e["lines"])
+        if values is None:
+            report("AT2", "03", f"a(z) `[{e['id']}]` bejegyzésből hiányzik a `**{fld('f_layer')}:**` "
+                   f"mező — a `conventions.md` `## {sec('cv_architecture')}` táblája rétegeket sorol "
+                   f"({allowed}); az érték a tábla egy rétegneve (több réteg vesszővel), nem-kód "
+                   "bejegyzésnél `—`" + tail)
+            continue
+        unknown = [v for v in values if v not in arch["layers"] and v not in AT_NONE_VALUES]
+        if not values or unknown:
+            bad = ", ".join(f"`{v}`" for v in unknown) or "üres"
+            report("AT2", "03", f"a(z) `[{e['id']}]` bejegyzés `{fld('f_layer')}` mezőjének értéke "
+                   f"ismeretlen: {bad} — a megengedett értékek a `conventions.md` "
+                   f"`## {sec('cv_architecture')}` táblájának rétegnevei ({allowed}) és a `—`" + tail)
 
 
 # ── TS7 — spec-teszteset → `TS-NN` (a szerkezet-másolás ellen) ───────────────
@@ -3937,6 +4098,7 @@ def main():
         check_check_output_collisions(tasks_text, f)
         check_task_test_refs(plan_text, tasks_text, f)
     check_planned_change_purpose(plan_text, f)
+    check_architecture(plan_text, Path(args.conventions), f)
     check_target_environment(plan_text, f, code_only=code_only)
     check_judgment_candidates(plan_text, tasks_text, f)
 

@@ -182,6 +182,8 @@ A script guards the boundary: before the phase-closing commit, `write-scope-chec
 
 **Who asks what in the plan.** `03a` asks about the code, and **neither asks nor writes anything about tests**; all test-related discussion belongs to `03b`, and the **E2E test strategy** is the first, mandatory question of `03b`.
 
+**The architecture in the plan.** The "reference the decision — write out the execution" rule holds for the architecture too: that the project is layered, and which processing model it follows, is a decision (the `## Architecture` section of `conventions.md`); which change goes into which layer in this cycle, and which way the call passes through them, is execution — so `03a` writes the `### Architecture in the cycle` subsection into every plan, and with a layer table the `Layer:` field into every `[P-…]` entry.
+
 ## 4.5 Failure descriptions, reopening and a main branch that moved ahead
 <a id="main-ahead"></a>
 
