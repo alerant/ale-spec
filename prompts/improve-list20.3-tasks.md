@@ -41,8 +41,9 @@
 - [x] a specifikáció újra lezárva — a fejléc `Végrehajtásra kész` (2026-10-07)
 - [x] a 4. téma és a dokumentáció részletes átnézése — két téves 2.2a-lelet javítva, az 5.1 doksi-tábla felvéve; a fejléc vissza `Specifikáció alatt` (2026-10-07)
 - [x] `Q17` — ha a következő ciklus már fel van véve → (a): a `02` követi a mutatót (2026-10-07)
-- [x] `Q18` — a dokumentáció „Hívja” oszlopa → (a): marad, `DG7` őrzi (2026-10-07)
+- [x] `Q18` — a dokumentáció „Hívja” oszlopa → (a): marad, `DG9` őrzi (2026-10-07; a `DG7` foglalt volt)
 - [x] a specifikáció harmadszor lezárva — a fejléc `Végrehajtásra kész` (2026-10-07)
+- [x] záró átnézés (belső ellentmondások + tényállítások) — javítva, új kérdés nélkül; a fejléc `Végrehajtásra kész` marad (2026-10-07)
 
 ## C. Végrehajtás (a Felhasználó jelére)
 
