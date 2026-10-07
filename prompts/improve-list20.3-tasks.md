@@ -31,11 +31,12 @@
 - [x] végrehajtási utasítás (8.)
 - [x] a specifikáció lezárva — a fejléc `Végrehajtásra kész` (2026-10-07)
 - [x] újranyitva a 4. témával — a fejléc `Specifikáció alatt` (2026-10-07); mérve (2.5)
-- [ ] `Q11` — a mappa neve és helye
-- [ ] `Q12` — a mappa tartalma
-- [ ] `Q13` — az `01` beosztása
-- [ ] `Q14` — az írási határ és a quick-flow
-- [ ] `Q15` — mikor mappa, mikor roadmap-sor
+- [x] `Q11` — a mappa neve és helye → nincs új mappa: `spec-input-for-upcoming.md` a saját ciklus mappájában (2026-10-07)
+- [x] `Q12` — a mappa tartalma → okafogyott
+- [x] `Q13` — az `01` szerepe → a `Q16`-ba olvadt
+- [ ] `Q14` — a quick-flow
+- [ ] `Q15` — mikor a fájl, mikor roadmap-sor
+- [ ] `Q16` — melyik fájlt nézi az `01` (az előzőt vagy mindet)
 - [ ] a 4. téma csomagja és próbái (5., 6.), a 8. szakasz igazítása
 - [ ] a specifikáció újra lezárva — a fejléc `Végrehajtásra kész`
 
