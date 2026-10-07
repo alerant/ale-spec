@@ -387,7 +387,8 @@ def check_descriptions(prompts_dir, langs, ref, rep):
 # (`kész`, `nincs`), amely a nyelvi blokkok szövegében a kulcstól függetlenül, más
 # jelentésben áll — a „párja hiányzik” jelzés ott téves riasztás volna. A kulcs-paritás
 # (mindkét nyelvi szeletben megvan) rájuk is érvényes.
-LITERAL_CHECK_EXEMPT = {("status", "deploy_ready"), ("status", "deploy_none")}
+LITERAL_CHECK_EXEMPT = {("status", "deploy_ready"), ("status", "deploy_none"),
+                        ("status", "dev_test_none")}
 
 
 def check_status_keys(prompts_dir, langs, ref, rep):

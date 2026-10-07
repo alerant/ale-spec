@@ -220,6 +220,7 @@
       "f_fv_phase": "Javasolt fázis",
       "f_validation_categories": "Validálási kategóriák",
       "f_dev_test_categories": "Dev-teszt kategóriák",
+      "f_dev_test": "Dev-teszt",
       "f_fv_closed_by": "Lezárta",
       "f_run_at": "Futás",
       "f_current_step": "Aktuális lépés",
@@ -338,7 +339,8 @@
       "drift_not_affected": "nem érintett",
       "deploy_ready": "kész",
       "deploy_under_construction": "under construction",
-      "deploy_none": "nincs"
+      "deploy_none": "nincs",
+      "dev_test_none": "nincs"
     },
     "ui": {
       "cs_title": "CIKLUS STÁTUSZ",
@@ -692,6 +694,7 @@
       "f_fv_phase": "Suggested phase",
       "f_validation_categories": "Validation categories",
       "f_dev_test_categories": "Dev-test categories",
+      "f_dev_test": "Dev-test",
       "f_fv_closed_by": "Closed by",
       "f_run_at": "Run",
       "f_current_step": "Current step",
@@ -810,7 +813,8 @@
       "drift_not_affected": "not affected",
       "deploy_ready": "ready",
       "deploy_under_construction": "under construction",
-      "deploy_none": "none"
+      "deploy_none": "none",
+      "dev_test_none": "none"
     },
     "ui": {
       "cs_title": "CYCLE STATUS",

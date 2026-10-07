@@ -171,7 +171,7 @@ A **third column** (for example `Reason`) is allowed, but it is meant for human 
 |---|---|---|
 | `implement` | the developer loop of `06` (`--phase implement`) | a cheap, quick check during development that a broader category covers in the validation anyway |
 | `validate` | the validation of `07`, and in the PR round these same rows | everything that proves the cycle green; an expensive category or one needing a deployed environment |
-| `dev-test` | the PR-less end of the cycle after the deploy (`--phase dev-test`) | a category running on the deployed system (typically `remote`); **valid only next to a filled deploy section**, otherwise `exit 3` |
+| `dev-test` | the PR-less end of the cycle after the deploy (`--phase dev-test`) | a category running on the deployed system (typically `remote`); **valid only next to a filled deploy section**, otherwise `exit 3`. With a `ready` deploy at least one `dev-test` row is needed (in the plan or in the permanent set of `conventions.md`), or the plan states with a reason that `Dev-test: none` — then the health check is the evidence |
 
 Rules: a test proving a `DoD-NN` is never `implement` only, because `07` joins on the evidence of the validation round; at least one category has the `validate` phase; an unknown value (for example a typo) is `exit 3`, without running. The old markings do not stop the run, but cannot be written into a new plan: an empty cell and `mindkettő` (both) run as `implement` + `validate` with a warning, the retired `post-merge` is skipped with a warning (and so is the row, if it has no other phase).
 
@@ -184,7 +184,7 @@ Rules: a test proving a `DoD-NN` is never `implement` only, because `07` joins o
 | ui | nehéz | `curl -fsS https://<host>/health` | `PLAYWRIGHT_BASE_URL=https://<host> npx playwright test --reporter=junit` | `results.xml` | junit | — | remote | validate |
 | smoke | gyors | `curl -fsS https://<host>/health` | `API_BASE=https://<host> npm run test:smoke -- --reporter=junit --outputFile={round}/smoke.xml` | `smoke.xml` | junit | — | remote | dev-test |
 
-**What the gate measures.** `TP4/b`: the columns follow the schema of the framework. `PH1`: the `Phase` cell is valid and explicit, there is a `validate` row, and a `dev-test` comes with a deploy section. `EV2`–`EV5`: the target host and the probe of a non-local row. `RUN1`: at the end of the validation, did every category of the plan run (a skipped category is justified in the step table).
+**What the gate measures.** `TP4/b`: the columns follow the schema of the framework. `PH1`: the `Phase` cell is valid and explicit, there is a `validate` row, and a `dev-test` comes with a deploy section. `PH3`: in a project without PRs, with a `ready` deploy, `Must fix` if neither the machine table of the plan nor the permanent set of `conventions.md` gives a `dev-test` row, and the `Deployment` subsection of the plan does not state with a reason that `Dev-test: none — <reason>` either; with an `under construction` deploy it is silent. `EV2`–`EV5`: the target host and the probe of a non-local row. `RUN1`: at the end of the validation, did every category of the plan run (a skipped category is justified in the step table).
 
 **The related table.** The project-level table of the `Test execution` section of `conventions.md` uses the same column schema (the `Phase` there is `—`), is read by the same `run-tests.py`, and serves the runs outside the cycles — see [Living documents](living-docs.md), 11.3.
 

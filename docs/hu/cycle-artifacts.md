@@ -171,7 +171,7 @@ Egy **harmadik oszlop** (például `Indoklás`) megengedett, de csak emberi olva
 |---|---|---|
 | `implement` | a `06` fejlesztői hurka (`--phase implement`) | olcsó, gyors ellenőrzés a fejlesztés közben, amit a validálásban egy bővebb kategória úgyis lefed |
 | `validate` | a `07` validálása, és a PR körében ugyanezek a sorok | minden, ami a ciklus zöldségét bizonyítja; drága vagy telepített környezetet igénylő kategória |
-| `dev-test` | a PR nélküli ciklusvég a deploy után (`--phase dev-test`) | a telepített rendszeren futó kategória (jellemzően `remote`); **csak kitöltött deploy-szekció mellett érvényes**, különben `exit 3` |
+| `dev-test` | a PR nélküli ciklusvég a deploy után (`--phase dev-test`) | a telepített rendszeren futó kategória (jellemzően `remote`); **csak kitöltött deploy-szekció mellett érvényes**, különben `exit 3`. `kész` deploy mellett legalább egy `dev-test` sor kell (a tervben vagy a `conventions.md` állandó készletében), vagy a terv indokkal kimondja, hogy `Dev-teszt: nincs` — ekkor a health-check a bizonyíték |
 
 Szabályok: a `DoD-NN`-t bizonyító teszt sosem csak `implement`, mert a `07` a validálási kör bizonyítékából joinol; legalább egy kategória `validate` fázisú; az ismeretlen érték (például elgépelés) `exit 3`, futtatás nélkül. A régi jelölések nem állítanak meg, de új tervbe nem írhatók: az üres cella és a `mindkettő` figyelmeztetéssel `implement` + `validate`-ként fut, a megszűnt `post-merge` figyelmeztetéssel kimarad (ha a sornak más fázisa nincs, a sor is).
 
@@ -184,7 +184,7 @@ Szabályok: a `DoD-NN`-t bizonyító teszt sosem csak `implement`, mert a `07` a
 | ui | nehéz | `curl -fsS https://<host>/health` | `PLAYWRIGHT_BASE_URL=https://<host> npx playwright test --reporter=junit` | `results.xml` | junit | — | remote | validate |
 | smoke | gyors | `curl -fsS https://<host>/health` | `API_BASE=https://<host> npm run test:smoke -- --reporter=junit --outputFile={round}/smoke.xml` | `smoke.xml` | junit | — | remote | dev-test |
 
-**Mit mér a kapu.** `TP4/b`: az oszlopok a keret sémáját követik. `PH1`: a `Fázis` cella érvényes és explicit, van `validate` sor, és a `dev-test` mellett van deploy-szekció. `EV2`–`EV5`: a nem-lokális sor cél-hostja, probe-ja. `RUN1`: a validálás végén a plan minden kategóriája lefutott-e (a kihagyott kategóriát a lépés-tábla indokolja).
+**Mit mér a kapu.** `TP4/b`: az oszlopok a keret sémáját követik. `PH1`: a `Fázis` cella érvényes és explicit, van `validate` sor, és a `dev-test` mellett van deploy-szekció. `PH3`: PR nélküli projektben, `kész` deploy mellett `Must fix`, ha sem a terv gépi táblája, sem a `conventions.md` állandó készlete nem ad `dev-test` sort, és a terv `Telepítés` alszakasza sem mondja ki indokkal, hogy `Dev-teszt: nincs — <indok>`; `under construction` deploy mellett nem szól. `EV2`–`EV5`: a nem-lokális sor cél-hostja, probe-ja. `RUN1`: a validálás végén a plan minden kategóriája lefutott-e (a kihagyott kategóriát a lépés-tábla indokolja).
 
 **Rokon tábla.** A `conventions.md` `Teszt-futtatás` szekciójának projekt-szintű táblája azonos oszlop-sémát használ (a `Fázis` ott `—`), ugyanazt a `run-tests.py`-t olvassa, és a ciklusokon kívüli futtatást szolgálja — lásd [Élő dokumentumok](living-docs.md), 11.3.
 
