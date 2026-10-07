@@ -40,20 +40,20 @@
 - [x] a 4. téma csomagja és próbái (5., 6.: `P6`, 10–12. próba), a 8. szakasz igazítása
 - [x] a specifikáció újra lezárva — a fejléc `Végrehajtásra kész` (2026-10-07)
 - [x] a 4. téma és a dokumentáció részletes átnézése — két téves 2.2a-lelet javítva, az 5.1 doksi-tábla felvéve; a fejléc vissza `Specifikáció alatt` (2026-10-07)
-- [ ] `Q17` — ha a következő ciklus már fel van véve
-- [ ] `Q18` — a dokumentáció „Hívja” oszlopa
-- [ ] a specifikáció harmadszor lezárva — a fejléc `Végrehajtásra kész`
+- [x] `Q17` — ha a következő ciklus már fel van véve → (a): a `02` követi a mutatót (2026-10-07)
+- [x] `Q18` — a dokumentáció „Hívja” oszlopa → (a): marad, `DG7` őrzi (2026-10-07)
+- [x] a specifikáció harmadszor lezárva — a fejléc `Végrehajtásra kész` (2026-10-07)
 
 ## C. Végrehajtás (a Felhasználó jelére)
 
 - [ ] a fejléc `Végrehajtás alatt` (az első csomag commitjában)
 - [ ] `P1` — az eleji újramérés (változott-e a 2.2a óta), a leírások javítása, a teljes átnézés (2.2a) és az elavult törzsek
-- [ ] `P2` — a hívók, a gépi őr és az egy forrás (`D3`, `D10`, `D14`)
+- [ ] `P2` — a hívók, a gépi őr, az egy forrás és a doksi „Hívja” oszlopa (`D3`, `D10`, `D14`, `D22`)
 - [ ] `P3` — a `09` / `09b` merge-típusa és a demó projekt (`D11`, `D12`)
 - [ ] `P5` — a projekt architektúrája a tervben (`D4`–`D9`, `D13`)
-- [ ] `P6` — a következő ciklus részletes bemenete (`D15`–`D17`, `D19`, `D20`)
+- [ ] `P6` — a következő ciklus részletes bemenete (`D15`–`D17`, `D19`–`D21`)
 - [ ] `P4` — meta-prompt
-- [ ] az elfogadási próbák lefutottak (1–12)
+- [ ] az elfogadási próbák lefutottak (1–13)
 - [ ] a demó push-a (`D12`) — a futás végén a Felhasználó dönt
 - [ ] a fejléc `Végrehajtás kész` (a záró commitban)
 
