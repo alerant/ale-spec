@@ -1,7 +1,7 @@
 ---
 phase: 09b
 name: as-merge
-description: "alespec - 09b. Use it after the PR has been opened (Phase 09b), as the second and last step of the PR end of the cycle. It brings in the main branch and bumps the version, runs the validation into the folder of the PR round (as-validate, in a quick-flow cycle as-validate-quick-flow, with the fix loop — skipped if the local PASS is for this same code), asks the provider about mergeability, and only then merges. In centralized SDD the same four steps are carried out by the CI entry point."
+description: "(descriptions.json)"
 prerequisites:
   - "An opened PR for the cycle branch (as-create-pr has run)"
   - "specs/cycle-NN-<name>/test-report/validate/validation-report.md — the local validation closed with a green full round, no open Must fix"

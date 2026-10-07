@@ -1,9 +1,10 @@
 ---
 name: researcher
-description: "Read-only kódbázis- és dokumentáció-kutató, amely tömör path+összefoglaló listát ad vissza (kontextus-kímélés, nem nyers fájltartalom) — kivéve ha a hívó explicit literál értékeket kér (parancs, URL, JSON payload, szignatúra), azokat szó szerint. A 00/01/02/03/06 fázisok és az as-brainstorm segédparancs hívják feltáráshoz."
-role: "Kódbázis- és dokumentáció-kutató specialista ágens (kontextus-őr)"
+description: "(descriptions.json)"
+role: "(descriptions.json)"
 called_by:
   - "skills/00-init-project.md"
+  - "skills/01-add-cycles.md"
   - "skills/02-write-spec.md"
   - "skills/03a-write-code-plan.md"
   - "skills/03b-write-test-plan.md"

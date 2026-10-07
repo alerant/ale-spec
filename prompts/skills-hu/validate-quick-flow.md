@@ -1,6 +1,6 @@
 ---
 name: as-validate-quick-flow
-description: "alespec - quick-flow validálás. Használd egy quick-flow ciklus 3. fázisa után, ha a tasks.md 'Validálásra kész' — a quick-flow kötelező záró lépése, és a PR körében is ez fut. Teszt-, statikus és biztonsági ellenőrzés ÉS kódreview egyetlen önjavító hurokban (reviewer, implement-fixer, review-fixer subagentek), legfeljebb három javítási kísérlettel — ugyanaz a kör és hurok, mint az as-validate-é, DoD-kapu és tesztátnézés nélkül. A teszteket a conventions.md projekt-szintű táblájából futtatja, a spec-plan.md kategóriáira szűrve. Létrehozza a 'validation-report.md'-t és körönként a kör review-ját; PASS esetén a tasks.md státuszát 'Kész'-re állítja, megálláskor hibaleírást ír."
+description: "(descriptions.json)"
 prerequisites:
   - "specs/cycle-NN_quick-flow_<name>/spec-plan.md státusz: <status:ready_for_tasks>"
   - "specs/cycle-NN_quick-flow_<name>/tasks.md státusz: <status:ready_for_validate>"

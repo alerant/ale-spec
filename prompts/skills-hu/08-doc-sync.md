@@ -1,7 +1,7 @@
 ---
 phase: 08
 name: as-doc-sync
-description: "alespec - 08. Használd a validáció után, merge előtt (Phase 08), ha a tasks.md/plan.md/spec.md mind 'Kész'. A kódváltozásokat a 'docs-generated/' rendszer-dokumentációba és az érintett komponens-README-kbe szinkronizálja (doc-sync-planner subagent, design-drift ellen), karbantartja a 'specs/test-conventions.md' visszatérő teszt-elvárás regisztert, és létrehozza a 'doc-sync-plan.md'-t."
+description: "(descriptions.json)"
 prerequisites:
   - "specs/cycle-NN-<name>/tasks.md státusz: <status:done>"
   - "specs/cycle-NN-<name>/plan.md státusz: <status:done>"

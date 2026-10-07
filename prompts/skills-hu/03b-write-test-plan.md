@@ -1,7 +1,7 @@
 ---
 phase: 03b
 name: as-write-test-plan
-description: "alespec - 03b. Használd, ha a ciklus plan.md-je 'Teszt-tervezésre kész' (Phase 03b), a TESZT-TERV kidolgozásához: TS-NN teszt-forgatókönyvek lépés-táblával és .http alakkal, gépi futtatási tábla, környezet-felkészítés, teszt-artefaktum adatlapok, spec-lefedettség, regresszió. A plan.md-t 'Task írásra kész' státuszra zárja."
+description: "(descriptions.json)"
 prerequisites:
   - "specs/cycle-NN-<name>/plan.md státusz: <status:ready_for_test_plan>"
   - "analyze-gate-check.py --plan-code-only = 0 (a fázis maga futtatja)"

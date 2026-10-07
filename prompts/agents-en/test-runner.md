@@ -1,7 +1,7 @@
 ---
 name: test-runner
-description: "Mechanical execution of tests/Sonar/E2E and factual summary (does not decide PASS/FAIL). Called by 07-validate — and indirectly by 09 re-validate."
-role: "Test and code-quality execution specialist agent (mechanical executor — reports facts, does not decide)"
+description: "(descriptions.json)"
+role: "(descriptions.json)"
 called_by:
   - "skills/07-validate.md"
 inputs:

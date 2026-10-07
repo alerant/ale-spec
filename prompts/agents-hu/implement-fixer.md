@@ -1,7 +1,7 @@
 ---
 name: implement-fixer
-description: "A 07-validate önjavító hurok javító belépője: a 06-implement Fix-módjára delegál a teszt-, statikus, Sonar- és DoD-hibák javításához, a bukott kör munkalistájából (round-NN/validate-task.md). A 07-validate skill hívja."
-role: "Implement Fix-mód végrehajtó wrapper (a validate-hurok 06-fázis javítója)"
+description: "(descriptions.json)"
+role: "(descriptions.json)"
 called_by: ["skills/07-validate.md", "skills/validate-quick-flow.md"]
 inputs:
   - "a bukott kör munkalistája: specs/cycle-NN-<name>/test-report/validate/round-NN/validate-task.md (a hívó adja meg a kör mappáját; a PR körében pr-validate/) — a tételek, amelyeknél javító: implement-fixer"

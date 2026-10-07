@@ -1,7 +1,7 @@
 ---
 phase: 08
 name: as-doc-sync
-description: "alespec - 08. Use it after validation, before the merge (Phase 08), when tasks.md/plan.md/spec.md are all 'Done'. It synchronizes the code changes into the 'docs-generated/' system documentation and into the affected component READMEs (doc-sync-planner subagent, against design drift), maintains the 'specs/test-conventions.md' register of recurring test expectations, and creates 'doc-sync-plan.md'."
+description: "(descriptions.json)"
 prerequisites:
   - "specs/cycle-NN-<name>/tasks.md status: <status:done>"
   - "specs/cycle-NN-<name>/plan.md status: <status:done>"

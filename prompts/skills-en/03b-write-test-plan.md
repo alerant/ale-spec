@@ -1,7 +1,7 @@
 ---
 phase: 03b
 name: as-write-test-plan
-description: "alespec - 03b. Use it when the plan.md of the cycle is 'Ready for test planning' (Phase 03b), to work out the TEST PLAN: TS-NN test scenarios with a step table and an .http form, the machine-readable run table, environment preparation, test artifact data sheets, spec coverage, regression. It closes plan.md with the 'Ready for tasks' status."
+description: "(descriptions.json)"
 prerequisites:
   - "specs/cycle-NN-<name>/plan.md status: <status:ready_for_test_plan>"
   - "analyze-gate-check.py --plan-code-only = 0 (the phase runs it itself)"

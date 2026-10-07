@@ -1,7 +1,7 @@
 ---
 name: plan-fixer
-description: "Az 05-analyze önjavító hurok 03-plan Fix-mód belépője (vékony wrapper a 03a-write-code-plan / 03b-write-test-plan Fix-módjához — a plan.md mindkét felét javíthatja). Az 05-analyze skill hívja."
-role: "Plan Fix-mód végrehajtó wrapper (az analyze-hurok 03-fázis javítója)"
+description: "(descriptions.json)"
+role: "(descriptions.json)"
 called_by: ["skills/05-analyze.md"]
 inputs:
   - "Az iteráció task-listájának (analyze/iter-NN/analyze-task.md) planre szűrt nyitott tételei (azonosító + kategória + súlyosság + a riport részletes blokkja, fájl:sor), vagy a megváltozott upstream (spec) összefoglalója reconciliation esetén"

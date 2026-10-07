@@ -1,7 +1,7 @@
 ---
 phase: 03a
 name: as-write-code-plan
-description: "alespec - 03a. Use it when the spec.md of the cycle is 'Ready for planning' (Phase 03a), to work out the CODE SIDE of the technical implementation plan: environment coordinates, planned changes (with a purpose), configuration, schema artifacts, the scope gate (code base analysis, the researcher subagent if needed). It closes plan.md with the 'Ready for test planning' status; the test plan is written by /as-write-test-plan."
+description: "(descriptions.json)"
 prerequisites:
   - "specs/cycle-NN-<name>/spec.md status: <status:ready_for_plan>"
 output:

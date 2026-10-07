@@ -1,7 +1,7 @@
 ---
 phase: 07
 name: as-validate
-description: "alespec - 07. Használd az implementáció után (Phase 07), ha a tasks.md 'Validálásra kész'. Teszt-, statikus és biztonsági ellenőrzés ÉS kódreview egyetlen önjavító hurokban (test-runner, reviewer, test-reviewer, implement-fixer, review-fixer subagentek), legfeljebb három javítási kísérlettel. Létrehozza a 'validation-report.md'-t és körönként a kör review-ját; PASS esetén a spec.md/plan.md/tasks.md státuszát 'Kész'-re állítja, megálláskor hibaleírást ír."
+description: "(descriptions.json)"
 prerequisites:
   - "specs/cycle-NN-<name>/tasks.md státusz: <status:ready_for_validate>"
 output:

@@ -1,7 +1,7 @@
 ---
 phase: 09b
 name: as-merge
-description: "alespec - 09b. Használd a PR megnyitása után (Phase 09b), a PR-es ciklusvég második, utolsó lépéseként. Behozza a fő branch-et és lépteti a verziót, lefuttatja a validálást a PR körének mappájába (as-validate, quick-flow ciklusban as-validate-quick-flow, javító hurokkal — kihagyva, ha a helyi PASS ugyanerre a kódra szól), megkérdezi a szolgáltatót a beolvaszthatóságról, és csak utána olvaszt be. Központosított SDD-ben ugyanezt a négy lépést a CI-belépő hajtja végre."
+description: "(descriptions.json)"
 prerequisites:
   - "Megnyitott PR a ciklus ágára (as-create-pr lefutott)"
   - "specs/cycle-NN-<name>/test-report/validate/validation-report.md — a helyi validálás zöld teljes körrel zárult, nincs nyitott Must fix"

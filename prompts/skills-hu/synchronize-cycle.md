@@ -1,6 +1,6 @@
 ---
 name: as-synchronize-cycle
-description: "alespec - segédparancs. Egy ciklus szinkronizálása, ha a fő branch előrement alatta, vagy egy soron kívüli hibajavítás után — EGY belépő, három ág. A ág: a felfüggesztett ciklusba visszatérve behozza a friss fő branch-et (rebase, ha az ág nincs pusholva; merge, ha pusholva van vagy PR van rá), és törli a felfüggesztés jelölőjét. C ág: ugyanez jelölő nélkül, ha a fő branch egyszerűen előrébb jár. Mindkettő után a ciklus helyzete szerint adja át a szót: elemzés után az újraelemzésnek (05-analyze), tervezés közben a soron következő fázisnak, quick-flow ciklusban a quick-flow folytatásának. B ág: a be nem dolgozott 'bugfix-XX/' hibajegyekhez megmondja, melyik fázistól kell a ciklust újrajárni. Nem ír felül jóváhagyott artefaktumot, és fázist maga nem futtat."
+description: "(descriptions.json)"
 output:
   - "a ciklus ága a friss fő branch-csel (A és C ág)"
   - "a specs/cycle-NN-<name>/suspended.md törlése, commitolva (A ág)"

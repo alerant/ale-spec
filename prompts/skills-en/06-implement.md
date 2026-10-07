@@ -1,7 +1,7 @@
 ---
 phase: 06
 name: as-implement
-description: "alespec - 06. Use when analyze-report.md is 'PASS' (Phase 06), for the actual code development. Executes the planned code changes based on the task list, and meanwhile maintains 'tasks.md' until it reaches the 'Ready for validation' state."
+description: "(descriptions.json)"
 prerequisites:
   - "specs/cycle-NN-<name>/tasks.md status: <status:ready_for_implement>"
   - "specs/cycle-NN-<name>/analyze/analyze-report.md status: PASS"

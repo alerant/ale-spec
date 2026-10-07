@@ -1,7 +1,7 @@
 ---
 phase: 09a
 name: as-create-pr
-description: "alespec - 09a. Use it as the FIRST step of closing the cycle (Phase 09a) if the '## Review and merge' section of conventions.md says 'PR submission: yes'. Pushing the cycle branch and opening the PR according to the Merge strategy of conventions.md — the PR round (the validation on the PR and the merge) is the next skill (as-merge). It does NOT merge the PR."
+description: "(descriptions.json)"
 prerequisites:
   - "specs/cycle-NN-<name>/tasks.md status: <status:done>"
   - "specs/cycle-NN-<name>/plan.md status: <status:done>"

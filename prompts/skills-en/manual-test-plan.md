@@ -1,6 +1,6 @@
 ---
 name: as-manual-test-plan
-description: "alespec - helper command. Assembling the manual test plan of the cycle: component startup, test data, manual call sequences (curl + .http), expected results, and where the results of the automated tests go. Prerequisite: analyze-report.md is PASS — in a simplified (quick-flow) cycle, where there is no plan.md, the status of tasks.md (Ready for implementation or Done). Not a phase: it is not part of the 00-09 process, it can be called any time after the analyze, and it can be re-run any time."
+description: "(descriptions.json)"
 prerequisites:
   - "specs/cycle-NN-<cycle-name>/analyze/analyze-report.md <field:f_status>: PASS"
   - "in a quick-flow cycle (no plan.md): specs/cycle-NN-<cycle-name>/tasks.md <field:f_status>: <status:ready_for_implement>, <status:ready_for_validate> or <status:done>"

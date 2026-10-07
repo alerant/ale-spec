@@ -1,7 +1,7 @@
 ---
 phase: 02
 name: as-write-spec
-description: "alespec - 02. Use it when starting a cycle (Phase 02) based on the roadmap, to specify the functional/business requirements. It works on the git branch of the cycle (the branch was created in phase 01 from 'main'), and creates 'spec.md' ('Ready for planning') + 'spec-questions.md'. Prerequisite: 'specs/roadmap.md' status 'Done'."
+description: "(descriptions.json)"
 prerequisites:
   - "specs/roadmap.md status: <status:done>"
 output:

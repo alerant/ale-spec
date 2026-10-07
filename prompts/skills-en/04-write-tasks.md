@@ -1,7 +1,7 @@
 ---
 phase: 04
 name: as-write-tasks
-description: "alespec - 04. Use it when plan.md is 'Ready for tasks' (Phase 04), to split the technical plan into well-structured, individually executable and measurable items (DoD). It creates 'tasks.md' ('Ready for implementation') + 'tasks-questions.md' if needed."
+description: "(descriptions.json)"
 prerequisites:
   - "specs/cycle-NN-<name>/plan.md status: <status:ready_for_tasks>"
 output:

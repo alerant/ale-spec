@@ -1,6 +1,6 @@
 ---
 name: as-report-bug
-description: "alespec - helper command. Recording and routing a BUG that arrives out of turn, at any time. It collects the bug material (expected and observed behavior, reproduction steps, the affected release, a reproducing test), asks about the missing data one at a time, and recommends based on the phase of the running cycle: the fix should be part of the running cycle (a 'bugfix-XX/' subfolder), or a separate bugfix cycle ('cycle-NN_bugfix-for-MM_<slug>'), for which it suspends the running cycle. It writes no code, runs no phase, changes no status."
+description: "(descriptions.json)"
 output:
   - "specs/cycle-NN-<name>/bugfix-XX/bug-report.md — the bug report (branch 1: part of the running cycle)"
   - "specs/cycle-NN-<name>/suspended.md — the suspension marker (branch 2)"

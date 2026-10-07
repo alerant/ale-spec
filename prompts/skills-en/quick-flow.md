@@ -1,6 +1,6 @@
 ---
 name: as-quick-flow
-description: "alespec - quick-flow. Simplified, three-phase SDD flow (spec-plan.md → tasks.md → implementation) for SMALL, well-bounded tasks that can be solved in 3-4 steps — configuration, a simpler script, a smaller fix, a local change. For larger code writing, features touching multiple components, or tasks requiring complex design, do NOT use this — recommend the full alespec process (01-add-cycles) instead."
+description: "(descriptions.json)"
 output:
   - "specs/cycle-NN_quick-flow_<cycle-name>/spec-plan.md status: <status:ready_for_tasks>"
   - "specs/cycle-NN_quick-flow_<cycle-name>/tasks.md status: <status:ready_for_implement> → <status:ready_for_validate> (<status:done> is written by the PASS of as-validate-quick-flow)"

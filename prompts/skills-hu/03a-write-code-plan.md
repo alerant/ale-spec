@@ -1,7 +1,7 @@
 ---
 phase: 03a
 name: as-write-code-plan
-description: "alespec - 03a. Használd, ha a ciklus spec.md-je 'Tervezésre kész' (Phase 03a), a technikai megvalósítási terv KÓD-OLDALÁNAK kidolgozásához: környezeti koordináták, tervezett módosítások (céllal), konfiguráció, séma-artefaktumok, scope-kapu (kódbázis-elemzés, szükség esetén researcher subagent). A plan.md-t 'Teszt-tervezésre kész' státuszra zárja; a teszt-tervet a /as-write-test-plan írja."
+description: "(descriptions.json)"
 prerequisites:
   - "specs/cycle-NN-<name>/spec.md státusz: <status:ready_for_plan>"
 output:

@@ -1,7 +1,7 @@
 ---
 phase: 00
 name: as-init-project
-description: "alespec - 00. Use at the very first start of the project (Phase 00), or if the root 'conventions.md' is missing/incomplete. Together with the developer it records the global project conventions (tech stack, test, development flow, git merge strategy) in 'conventions.md' — this is the prerequisite for every further phase."
+description: "(descriptions.json)"
 prerequisites: []
 output:
   - "conventions.md (project root)"

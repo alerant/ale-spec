@@ -54,6 +54,9 @@ TOKEN_GROUPS = {"sec": "sections", "field": "fields", "status": "status"}
 HEADING_RE = re.compile(r"^(#{1,6})\s+\S", re.MULTILINE)
 FENCE_RE = re.compile(r"^\s*\\?`{3,}(.*)$")
 FM_KEYS = ("prerequisites", "output", "prev", "next", "subagents", "shared", "phase")
+#: A forrás-frontmatter `description` / `role` mezőjének rögzített értéke (a szöveg
+#: egyetlen helye a `lang/<L>/descriptions.json`; a telepítő cseréli ki).
+DESC_MARKER = "(descriptions.json)"
 
 # 11.10 — a „kemény padló" jelölések. Fájlonként egyeznie kell a két nyelvi
 # változatban. A magyar és az angol alak UGYANAZT az osztályt jelöli, ezért egy
@@ -371,6 +374,17 @@ def check_descriptions(prompts_dir, langs, ref, rep):
                     names.add(name)
                     if base == "agents":
                         agent_names.add(name)
+                    # A leírás egyetlen forrása a `descriptions.json`: a forrás-
+                    # frontmatterben csak a rögzített jelölő állhat (szöveg → hiba).
+                    if src_lang == lang:
+                        fields = ("description", "role") if base == "agents" else ("description",)
+                        for field in fields:
+                            value = fm.get(field, "").strip().strip('"').strip("'")
+                            if value != DESC_MARKER:
+                                rep.fail("11.4", f"{d.name}/{f.name}",
+                                         f"a frontmatter `{field}:` értéke nem a jelölő "
+                                         f"(`\"{DESC_MARKER}\"`) — a szöveg a "
+                                         f"lang/{lang}/descriptions.json-ban él")
         for extra in sorted(set(data) - names):
             rep.fail("11.4", f"lang/{lang}/descriptions.json",
                      f"'{extra}' bejegyzéshez nincs `name:` a fában")

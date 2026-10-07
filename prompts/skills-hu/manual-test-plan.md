@@ -1,6 +1,6 @@
 ---
 name: as-manual-test-plan
-description: "alespec - segédparancs. Kézi tesztterv összeállítása a ciklushoz: komponens-indítás, tesztadatok, kézi hívási szekvenciák (curl + .http), elvárt eredmények, és az automata tesztek eredményének helye. Előfeltétel: az analyze-report.md PASS — egyszerűsített (quick-flow) ciklusban, ahol nincs plan.md, a tasks.md státusza (Implementálásra kész vagy Kész). Nem fázis: a 00-09 folyamatnak nem része, bármikor hívható az analyze után, és bármikor újrafuttatható."
+description: "(descriptions.json)"
 prerequisites:
   - "specs/cycle-NN-<cycle-name>/analyze/analyze-report.md <field:f_status>: PASS"
   - "quick-flow ciklusban (nincs plan.md): specs/cycle-NN-<cycle-name>/tasks.md <field:f_status>: <status:ready_for_implement>, <status:ready_for_validate> vagy <status:done>"

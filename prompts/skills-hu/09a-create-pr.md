@@ -1,7 +1,7 @@
 ---
 phase: 09a
 name: as-create-pr
-description: "alespec - 09a. Használd a ciklus lezárásának ELSŐ lépéseként (Phase 09a), ha a conventions.md '## Review and merge' szekciójában 'PR submission: yes'. A ciklus ágának felküldése és a PR megnyitása a conventions.md Merge stratégiája szerint — a PR köre (a validálás a PR-en és a beolvasztás) a következő skill (as-merge). A PR-t NEM merge-eli."
+description: "(descriptions.json)"
 prerequisites:
   - "specs/cycle-NN-<name>/tasks.md státusz: <status:done>"
   - "specs/cycle-NN-<name>/plan.md státusz: <status:done>"

@@ -1,7 +1,7 @@
 ---
 phase: 09
 name: as-merge-deploy-test
-description: "alespec - 09. Használd a ciklus utolsó lépéseként (Phase 09), ha a kód, a review és a dokumentáció is 'Kész', ÉS a conventions.md '## Review and merge' szekciójában 'PR submission: no'. Egyetlen skill: a fő branch behozása a ciklus ágába és a verzió-léptetés → ha a conventions.md-ben van deploy-szekció: megerősítés után deploy a teszt-környezetre, health-check és dev-teszt → beolvasztás kötelező felhasználói megerősítéssel (RD8) → roadmap-lezárás. PR-kötelezettség esetén hibát ad, és az as-create-pr → as-merge láncra irányít."
+description: "(descriptions.json)"
 prerequisites:
   - "specs/cycle-NN-<name>/tasks.md státusz: <status:done>"
   - "specs/cycle-NN-<name>/plan.md státusz: <status:done> (quick-flow ciklusban nincs plan.md)"

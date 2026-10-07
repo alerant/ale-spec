@@ -1,7 +1,7 @@
 ---
 phase: 07
 name: as-validate
-description: "alespec - 07. Use it after the implementation (Phase 07), when tasks.md is 'Ready for validation'. Test, static and security checks AND code review in a single self-healing loop (test-runner, reviewer, test-reviewer, implement-fixer, review-fixer subagents), with at most three fix attempts. It creates 'validation-report.md' and, per round, the review of the round; on PASS it sets the status of spec.md/plan.md/tasks.md to 'Done', at a stop it writes a failure description."
+description: "(descriptions.json)"
 prerequisites:
   - "specs/cycle-NN-<name>/tasks.md status: <status:ready_for_validate>"
 output:

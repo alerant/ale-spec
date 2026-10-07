@@ -1,7 +1,7 @@
 ---
 phase: 05
 name: as-analyze
-description: "alespec - 05. Use it before the implementation (Phase 05), when tasks.md is 'Ready for implementation'. A cross-phase consistency gate between spec.md/plan.md/tasks.md: with subagents (analyzer, *-fixer) it identifies and automatically fixes the contradictions. It creates 'analyze-report.md' (PASS/FAIL)."
+description: "(descriptions.json)"
 prerequisites:
   - "specs/cycle-NN-<name>/tasks.md status: <status:ready_for_implement>"
 output:

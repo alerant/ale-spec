@@ -22,51 +22,51 @@
   "as-manual-test-plan": "alespec - segédparancs. Kézi tesztterv összeállítása a ciklushoz: komponens-indítás, tesztadatok, kézi hívási szekvenciák (curl + .http), elvárt eredmények, és az automata tesztek eredményének helye. Két módban dolgozik: 'Tervezett' (a terv alapján, a kódon nem ellenőrizve) vagy 'As-built' (a kódhoz ellenőrizve — már 'Validálásra kész' tasks.md mellett). Előfeltétel: az analyze-report.md PASS — egyszerűsített (quick-flow) ciklusban, ahol nincs plan.md, a tasks.md státusza (Implementálásra kész vagy Kész). Nem fázis: a 00-09 folyamatnak nem része, nem változtat ciklus-státuszt, bármikor hívható az analyze után és bármikor újrafuttatható (a kézi kiegészítéseket megőrzi).",
   "as-run-tests": "alespec - segédparancs. Teszt-futtatás CIKLUSON KÍVÜL, kategóriánként: a conventions.md 'Teszt-futtatás' szekciójának projekt-szintű táblájából futtatja a run-tests.py-t, és az eredményt a gitignore-olt 'test-runs/<kategória>/<UTC-időbélyeg>/<env>/' fába írja, a 'test-runs/latest.json' kategóriánkénti mutatójával. Előfeltétel: a conventions.md 'Teszt-futtatás' szekciója kitöltve (a 00-init-project írja). Nem fázis: a 00-09 folyamatnak nem része, nem változtat ciklus-státuszt, bármikor újrafuttatható — és az eredménye SOHA nem ciklus-bizonyíték: a validálás kapui a test-runs/ alatti útvonalat visszautasítják.",
   "analyzer-exec": {
-    "description": "Read-only VÉGREHAJTHATÓSÁGI diagnózis a plan.md/tasks.md párra az implementáció előtt (a 6. kategória ítélet-igényes checkjei: a terv szövegében ígért teszt, fájlhatár, destruktív művelet teljessége, hivatkozott szimbólum, a dokumentum hangja). Az 05-analyze skill hívja, az `analyzer`-rel PÁRHUZAMOSAN.",
+    "description": "Read-only VÉGREHAJTHATÓSÁGI diagnózis a plan.md/tasks.md párra az implementáció előtt (a 6. kategória ítélet-igényes checkjei: a terv szövegében ígért teszt, fájlhatár, destruktív művelet teljessége, hivatkozott szimbólum, a dokumentum hangja). Az `analyzer`-rel PÁRHUZAMOSAN fut.",
     "role": "Végrehajthatóság- és fájlhatár-elemző specialista ágens"
   },
   "analyzer": {
-    "description": "Read-only kereszt-fázisos SZEMANTIKAI konzisztencia-diagnózis a spec.md/plan.md/tasks.md/conventions.md között, az implementáció előtt (1–5. kategória: duplikáció, ambiguitás, alulspecifikáció, konvenció-ütközés, lefedettség-értelmezés). A hívó HATÓKÖRT ad meg (s1-dup-underspec / s2-coverage / s3-conventions), így három párhuzamos elemzésben fut, mindegyik a kapu által kimetszett szeletből. A 6. kategóriát az analyzer-exec viszi, szintén párhuzamosan. Az 05-analyze skill hívja.",
+    "description": "Read-only kereszt-fázisos SZEMANTIKAI konzisztencia-diagnózis a spec.md/plan.md/tasks.md/conventions.md között, az implementáció előtt (1–5. kategória: duplikáció, ambiguitás, alulspecifikáció, konvenció-ütközés, lefedettség-értelmezés). A hívó HATÓKÖRT ad meg (s1-dup-underspec / s2-coverage / s3-conventions), így három párhuzamos elemzésben fut, mindegyik a kapu által kimetszett szeletből. A 6. kategóriát az analyzer-exec viszi, szintén párhuzamosan.",
     "role": "Kereszt-fázisos konzisztencia elemző specialista ágens"
   },
   "doc-sync-planner": {
-    "description": "Read-only diagnoszta, amely a docs-generated/ frissítésének per-fájl pipálható tervét és kész csereszövegeit javasolja — a doc-sync-plan.md-t a hívó írja belőle. A 08-doc-sync skill hívja.",
+    "description": "Read-only diagnoszta, amely a docs-generated/ frissítésének per-fájl pipálható tervét és kész csereszövegeit javasolja — a doc-sync-plan.md-t a hívó írja belőle.",
     "role": "Dokumentáció-szinkron diagnoszta ágens (read-only tervkészítő)"
   },
   "implement-fixer": {
-    "description": "A 07-validate önjavító hurok javító belépője: a 06-implement Fix-módjára delegál a teszt-, statikus, Sonar- és DoD-hibák javításához, a bukott kör munkalistájából (round-NN/validate-task.md; a PR körében a pr-validate/ alatt), illetve egy jóváhagyott drift után a tasks.md drift-NN taskjainak megvalósításához. A 07-validate skill hívja.",
+    "description": "A 07-validate önjavító hurok javító belépője: a 06-implement Fix-módjára delegál a teszt-, statikus, Sonar- és DoD-hibák javításához, a bukott kör munkalistájából (round-NN/validate-task.md; a PR körében a pr-validate/ alatt), illetve egy jóváhagyott drift után a tasks.md drift-NN taskjainak megvalósításához.",
     "role": "Implement Fix-mód végrehajtó wrapper (a validate-hurok 06-fázis javítója)"
   },
   "plan-fixer": {
-    "description": "Az 05-analyze önjavító hurok 03-plan Fix-mód belépője (vékony wrapper a 03a-write-code-plan / 03b-write-test-plan Fix-módjához — a plan.md mindkét felét javíthatja). Az 05-analyze skill hívja.",
+    "description": "Az 05-analyze önjavító hurok 03-plan Fix-mód belépője (vékony wrapper a 03a-write-code-plan / 03b-write-test-plan Fix-módjához — a plan.md mindkét felét javíthatja).",
     "role": "Plan Fix-mód végrehajtó wrapper (az analyze-hurok 03-fázis javítója)"
   },
   "researcher": {
-    "description": "Read-only kódbázis- és dokumentáció-kutató, amely tömör path+összefoglaló listát ad vissza (kontextus-kímélés, nem nyers fájltartalom) — kivéve ha a hívó explicit literál értékeket kér (parancs, URL, JSON payload, szignatúra), azokat szó szerint; titkot (jelszó, token, kulcs) akkor sem, csak a helyére mutató hivatkozást. A 00/01/02/03/06 fázisok és az as-brainstorm segédparancs hívják feltáráshoz.",
+    "description": "Read-only kódbázis- és dokumentáció-kutató, amely tömör path+összefoglaló listát ad vissza (kontextus-kímélés, nem nyers fájltartalom) — kivéve ha a hívó explicit literál értékeket kér (parancs, URL, JSON payload, szignatúra), azokat szó szerint; titkot (jelszó, token, kulcs) akkor sem, csak a helyére mutató hivatkozást.",
     "role": "Kódbázis- és dokumentáció-kutató specialista ágens (kontextus-őr)"
   },
   "review-fixer": {
-    "description": "A 07-validate review-ágának javító belépője: a 06-implement Fix-módjára delegál a kör review-jának és a tesztek átnézésének tételeihez, a bukott kör munkalistájából (round-NN/validate-task.md). A 07-validate skill hívja.",
+    "description": "A 07-validate review-ágának javító belépője: a 06-implement Fix-módjára delegál a kör review-jának és a tesztek átnézésének tételeihez, a bukott kör munkalistájából (round-NN/validate-task.md).",
     "role": "Review Fix-mód végrehajtó wrapper (a 07 önjavító hurkának review-ága)"
   },
   "reviewer": {
-    "description": "Read-only kód-review diagnoszta: a cycle branch diffjét vizsgálja, és a kör mappájába írja a review-ját (test-report/validate/round-NN/code-review.md; Must fix / Suggested / Nice to have) — a teljes kör 2. lépéseként (statikus réteg, a Sonar mellett), és a javítás utáni gyors körökben az előző kör nyitott tételeire. A 07-validate skill hívja.",
+    "description": "Read-only kód-review diagnoszta: a cycle branch diffjét vizsgálja, és a kör mappájába írja a review-ját (test-report/validate/round-NN/code-review.md; Must fix / Suggested / Nice to have) — a teljes kör 2. lépéseként (statikus réteg, a Sonar mellett), és a javítás utáni gyors körökben az előző kör nyitott tételeire.",
     "role": "Kód-review specialista ágens"
   },
   "spec-fixer": {
-    "description": "Az 05-analyze önjavító hurok 02-spec Fix-mód belépője (vékony wrapper a 02-write-spec Fix-módjához). Az 05-analyze skill hívja.",
+    "description": "Az 05-analyze önjavító hurok 02-spec Fix-mód belépője (vékony wrapper a 02-write-spec Fix-módjához).",
     "role": "Spec Fix-mód végrehajtó wrapper (az analyze-hurok 02-fázis javítója)"
   },
   "tasks-fixer": {
-    "description": "Az 05-analyze önjavító hurok 04-tasks Fix-mód belépője (vékony wrapper a 04-write-tasks Fix-módjához). Az 05-analyze skill hívja.",
+    "description": "Az 05-analyze önjavító hurok 04-tasks Fix-mód belépője (vékony wrapper a 04-write-tasks Fix-módjához).",
     "role": "Tasks Fix-mód végrehajtó wrapper (az analyze-hurok 04-fázis javítója)"
   },
   "test-runner": {
-    "description": "Tesztek/Sonar/E2E mechanikus futtatása és tényszerű összegzése: kategóriánként PASS/FAIL-t jelent, de a hurok szintjén nem dönt (azt a hívó teszi). A run-tests.py tartaléka, ha a gépi futtatási tábla nem futtatható. A 07-validate hívja.",
+    "description": "Tesztek/Sonar/E2E mechanikus futtatása és tényszerű összegzése: kategóriánként PASS/FAIL-t jelent, de a hurok szintjén nem dönt (azt a hívó teszi). A run-tests.py tartaléka, ha a gépi futtatási tábla nem futtatható.",
     "role": "Teszt- és kódminőség-futtató specialista ágens (mechanikus végrehajtó — tényeket jelent, nem dönt)"
   },
   "test-reviewer": {
-    "description": "Read-only teszt-átnéző diagnoszta: a ciklus tesztjeit a test-conventions.md-hez, a spec-hez és a planhez méri, és a kör mappájába írja (test-report/validate/round-NN/test-review.md; Must fix / Suggested / Nice to have). A 07-validate skill hívja, a zöld teljes kör végén.",
+    "description": "Read-only teszt-átnéző diagnoszta: a ciklus tesztjeit a test-conventions.md-hez, a spec-hez és a planhez méri, és a kör mappájába írja (test-report/validate/round-NN/test-review.md; Must fix / Suggested / Nice to have). A zöld teljes kör végén fut.",
     "role": "Teszt-átnéző specialista ágens"
   },
   "as-version": "alespec - segédparancs. A telepített ale-spec verziója: melyik forrás-ágról és commitról történt a telepítés, és ha a fő ág egy címkézett commitjáról, melyik release-ből. Egy sort ír ki a platform mappájának alespec-install.json fájljából; --json mellett a nyers adatot. Nem fázis: a 00-09 folyamatnak nem része, bármikor hívható."

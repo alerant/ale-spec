@@ -1,7 +1,7 @@
 ---
 name: analyzer-exec
-description: "Read-only EXECUTABILITY diagnosis of the plan.md/tasks.md pair before implementation (the judgement-requiring checks of category 6: a test promised in the text of the plan, artifact ownership, completeness of a destructive operation, anchor symbol, artifact voice). Called by the 05-analyze skill, IN PARALLEL with `analyzer`."
-role: "Executability and artifact-ownership analysis specialist agent"
+description: "(descriptions.json)"
+role: "(descriptions.json)"
 called_by: ["skills/05-analyze.md"]
 inputs:
   - "specs/cycle-NN-<name>/plan.md"

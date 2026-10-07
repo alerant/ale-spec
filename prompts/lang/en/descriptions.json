@@ -22,51 +22,51 @@
   "as-manual-test-plan": "alespec - helper command. Assembling the manual test plan of the cycle: component startup, test data, manual call sequences (curl + .http), expected results, and the place of the results of the automated tests. It works in two modes: 'Planned' (from the plan, not checked against the code) or 'As-built' (checked against the code — already with a 'Ready for validation' tasks.md). Prerequisite: analyze-report.md is PASS — in a simplified (quick-flow) cycle, where there is no plan.md, the status of tasks.md (Ready for implementation or Done). Not a phase: it is not part of the 00-09 process, it does not change any cycle status, it can be called any time after the analyze and re-run any time (it keeps the manual additions).",
   "as-run-tests": "alespec - helper command. Running tests OUTSIDE A CYCLE, per category: it runs run-tests.py from the project-level table of the 'Test execution' section of conventions.md, and writes the result into the gitignored 'test-runs/<category>/<UTC-timestamp>/<env>/' tree, with the per-category pointer of 'test-runs/latest.json'. Prerequisite: the 'Test execution' section of conventions.md filled in (written by 00-init-project). Not a phase: it is not part of the 00-09 process, it does not change a cycle status, it can be re-run any time — and its result is NEVER cycle evidence: the validation gates reject a path under test-runs/.",
   "analyzer-exec": {
-    "description": "Read-only EXECUTABILITY diagnosis of the plan.md/tasks.md pair before the implementation (the judgement-heavy checks of category 6: a test promised in the text of the plan, artifact ownership, the completeness of a destructive operation, anchor symbols, artifact voice). The 05-analyze skill calls it, IN PARALLEL with the `analyzer`.",
+    "description": "Read-only EXECUTABILITY diagnosis of the plan.md/tasks.md pair before the implementation (the judgement-heavy checks of category 6: a test promised in the text of the plan, artifact ownership, the completeness of a destructive operation, anchor symbols, artifact voice). It runs IN PARALLEL with the `analyzer`.",
     "role": "Executability and artifact-ownership analysis specialist agent"
   },
   "analyzer": {
-    "description": "Read-only cross-phase SEMANTIC consistency diagnosis across spec.md/plan.md/tasks.md/conventions.md, before implementation (categories 1–5: duplication, ambiguity, under-specification, convention conflict, coverage interpretation). The caller gives a SCOPE (s1-dup-underspec / s2-coverage / s3-conventions), so it runs in three parallel analyses, each from the slice cut by the gate. Category 6 is carried by analyzer-exec, also in parallel. Invoked by the 05-analyze skill.",
+    "description": "Read-only cross-phase SEMANTIC consistency diagnosis across spec.md/plan.md/tasks.md/conventions.md, before implementation (categories 1–5: duplication, ambiguity, under-specification, convention conflict, coverage interpretation). The caller gives a SCOPE (s1-dup-underspec / s2-coverage / s3-conventions), so it runs in three parallel analyses, each from the slice cut by the gate. Category 6 is carried by analyzer-exec, also in parallel.",
     "role": "Cross-phase consistency analyzer specialist agent"
   },
   "doc-sync-planner": {
-    "description": "A read-only diagnostician that proposes the per-file checkable plan of updating docs-generated/ and the finished replacement texts — the caller writes doc-sync-plan.md from it. The 08-doc-sync skill calls it.",
+    "description": "A read-only diagnostician that proposes the per-file checkable plan of updating docs-generated/ and the finished replacement texts — the caller writes doc-sync-plan.md from it.",
     "role": "Documentation-sync diagnostic agent (read-only planner)"
   },
   "implement-fixer": {
-    "description": "The fixing entry point of the 07-validate self-healing loop: it delegates to the Fix mode of 06-implement to fix the test, static, Sonar and DoD failures, from the work list of the failed round (round-NN/validate-task.md; in the PR round under pr-validate/), and after an approved drift to implement the drift-NN tasks of tasks.md. The 07-validate skill calls it.",
+    "description": "The fixing entry point of the 07-validate self-healing loop: it delegates to the Fix mode of 06-implement to fix the test, static, Sonar and DoD failures, from the work list of the failed round (round-NN/validate-task.md; in the PR round under pr-validate/), and after an approved drift to implement the drift-NN tasks of tasks.md.",
     "role": "Implement Fix-mode executor wrapper (the 06-phase fixer of the validate loop)"
   },
   "plan-fixer": {
-    "description": "The 03-plan Fix-mode entry point of the 05-analyze self-healing loop (a thin wrapper around the Fix mode of 03a-write-code-plan / 03b-write-test-plan — it may correct both halves of plan.md). The 05-analyze skill calls it.",
+    "description": "The 03-plan Fix-mode entry point of the 05-analyze self-healing loop (a thin wrapper around the Fix mode of 03a-write-code-plan / 03b-write-test-plan — it may correct both halves of plan.md).",
     "role": "Plan Fix-mode executor wrapper (the 03-phase fixer of the analyze loop)"
   },
   "researcher": {
-    "description": "A read-only code base and documentation researcher that returns a concise path+summary list (context saving, not raw file content) — except when the caller explicitly asks for literal values (command, URL, JSON payload, signature), which it returns verbatim; a secret (password, token, key) not even then, only a reference to where it is. Phases 00/01/02/03/06 and the as-brainstorm helper command call it for exploration.",
+    "description": "A read-only code base and documentation researcher that returns a concise path+summary list (context saving, not raw file content) — except when the caller explicitly asks for literal values (command, URL, JSON payload, signature), which it returns verbatim; a secret (password, token, key) not even then, only a reference to where it is.",
     "role": "Code base and documentation research specialist agent (context guard)"
   },
   "review-fixer": {
-    "description": "The fixing entry point of the review branch of 07-validate: it delegates to the Fix mode of 06-implement for the items of the review of the round and of the test review, from the worklist of the failed round (round-NN/validate-task.md). The 07-validate skill calls it.",
+    "description": "The fixing entry point of the review branch of 07-validate: it delegates to the Fix mode of 06-implement for the items of the review of the round and of the test review, from the worklist of the failed round (round-NN/validate-task.md).",
     "role": "Review Fix-mode executor wrapper (the review branch of the self-healing loop of 07)"
   },
   "reviewer": {
-    "description": "Read-only code review diagnostician: examines the cycle branch diff and writes its review into the folder of the round (test-report/validate/round-NN/code-review.md; Must fix / Suggested / Nice to have) — as step 2 of the full round (the static layer, alongside Sonar), and in the quick rounds after a fix on the open items of the previous round. Called by the 07-validate skill.",
+    "description": "Read-only code review diagnostician: examines the cycle branch diff and writes its review into the folder of the round (test-report/validate/round-NN/code-review.md; Must fix / Suggested / Nice to have) — as step 2 of the full round (the static layer, alongside Sonar), and in the quick rounds after a fix on the open items of the previous round.",
     "role": "Code review specialist agent"
   },
   "spec-fixer": {
-    "description": "The 02-spec Fix-mode entry point of the 05-analyze self-healing loop (a thin wrapper around the Fix mode of 02-write-spec). The 05-analyze skill calls it.",
+    "description": "The 02-spec Fix-mode entry point of the 05-analyze self-healing loop (a thin wrapper around the Fix mode of 02-write-spec).",
     "role": "Spec Fix-mode executor wrapper (the 02-phase fixer of the analyze loop)"
   },
   "tasks-fixer": {
-    "description": "The 04-tasks Fix-mode entry point of the 05-analyze self-healing loop (a thin wrapper around the Fix mode of 04-write-tasks). The 05-analyze skill calls it.",
+    "description": "The 04-tasks Fix-mode entry point of the 05-analyze self-healing loop (a thin wrapper around the Fix mode of 04-write-tasks).",
     "role": "Tasks Fix-mode executor wrapper (the 04-phase fixer of the analyze loop)"
   },
   "test-runner": {
-    "description": "Mechanical execution and factual summary of tests/Sonar/E2E: it reports PASS/FAIL per category, but it does not decide at the level of the loop (the caller does). The fallback of run-tests.py when the machine-readable run table cannot be run. 07-validate calls it.",
+    "description": "Mechanical execution and factual summary of tests/Sonar/E2E: it reports PASS/FAIL per category, but it does not decide at the level of the loop (the caller does). The fallback of run-tests.py when the machine-readable run table cannot be run.",
     "role": "Test and code-quality execution specialist agent (mechanical executor — it reports facts, it does not decide)"
   },
   "test-reviewer": {
-    "description": "A read-only test-review diagnostician: it measures the tests of the cycle against test-conventions.md, the spec and the plan, and writes into the round folder (test-report/validate/round-NN/test-review.md; Must fix / Suggested / Nice to have). Called by the 07-validate skill, at the end of the green full round.",
+    "description": "A read-only test-review diagnostician: it measures the tests of the cycle against test-conventions.md, the spec and the plan, and writes into the round folder (test-report/validate/round-NN/test-review.md; Must fix / Suggested / Nice to have). It runs at the end of the green full round.",
     "role": "Test-review specialist agent"
   },
   "as-version": "alespec - helper command. The installed ale-spec version: from which source branch and commit the installation was made, and if from a tagged commit of the main branch, from which release. It prints one line from the alespec-install.json file of the platform folder; with --json the raw data. It is not a phase: it is not part of the 00-09 process, it can be called at any time."

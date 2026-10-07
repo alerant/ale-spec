@@ -1,7 +1,7 @@
 ---
 phase: 01
 name: as-add-cycles
-description: "alespec - 01. Use it after initialization (Phase 01) to plan development cycles (roadmap), reschedule existing ones, or add a new cycle — breaking down tasks into logical, independently testable units. Input: 'conventions.md', optionally a brainstorm session ('brainstorm: NN' — distils 'cycle-design-input.md' from the '/as-brainstorm' working file, BS18). Creates or updates 'specs/roadmap.md' with 'Done' status."
+description: "(descriptions.json)"
 prerequisites:
   - "conventions.md exists"
 output:

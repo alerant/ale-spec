@@ -1,7 +1,7 @@
 ---
 phase: 09
 name: as-merge-deploy-test
-description: "alespec - 09. Use it as the last step of the cycle (Phase 09) if the code, the review and the documentation are all 'Done', AND the '## Review and merge' section of conventions.md says 'PR submission: no'. A single skill: bringing the main branch into the cycle branch and bumping the version → if conventions.md has a deploy section: after a confirmation, deploy to the test environment, health check and dev test → merge with a mandatory user confirmation (RD8) → closing the roadmap entry. If a PR is required it reports an error and points to the as-create-pr → as-merge chain."
+description: "(descriptions.json)"
 prerequisites:
   - "specs/cycle-NN-<name>/tasks.md status: <status:done>"
   - "specs/cycle-NN-<name>/plan.md status: <status:done> (a quick-flow cycle has no plan.md)"

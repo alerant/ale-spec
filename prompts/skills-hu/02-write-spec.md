@@ -1,7 +1,7 @@
 ---
 phase: 02
 name: as-write-spec
-description: "alespec - 02. Használd egy ciklus indításakor (Phase 02) a roadmap alapján, a funkcionális/üzleti követelmények specifikálásához. A ciklus git branch-én dolgozik (a branch a 01 fázisban jött létre 'main'-ről), és létrehozza a 'spec.md'-t ('Tervezésre kész') + a 'spec-questions.md'-t. Előfeltétel: 'specs/roadmap.md' státusz 'Kész'."
+description: "(descriptions.json)"
 prerequisites:
   - "specs/roadmap.md státusz: <status:done>"
 output:
