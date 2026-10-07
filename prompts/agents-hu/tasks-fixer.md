@@ -1,7 +1,7 @@
 ---
 name: tasks-fixer
-description: "Az 05-analyze önjavító hurok 04-tasks Fix-mód belépője (vékony wrapper a 04-write-tasks Fix-módjához). Az 05-analyze skill hívja."
-role: "Tasks Fix-mód végrehajtó wrapper (az analyze-hurok 04-fázis javítója)"
+description: "(descriptions.json)"
+role: "(descriptions.json)"
 called_by: ["skills/05-analyze.md"]
 inputs:
   - "Az iteráció task-listájának (analyze/iter-NN/analyze-task.md) tasks-re szűrt nyitott tételei (azonosító + kategória + súlyosság + a riport részletes blokkja, fájl:sor), vagy a megváltozott upstream (plan) összefoglalója reconciliation esetén"

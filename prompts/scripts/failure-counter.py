@@ -31,6 +31,13 @@ egy közös számlálóval** (review-, teszt- és kapu-javítás együtt):
     (nem javítható eset — emberi döntés kell);
   · `--result STOP`: a validálás emberre vár (hibaleírás készült) — a
     bejegyzés lezárja az aktuális validálást, a következő futás nulláról számol.
+  · `--result DRIFT --drift drift-NN`: a validálás egy jóváhagyott driftet épít be
+    (új a szerződés) — a bejegyzés lezárja az aktuális validálást, a javítási
+    kísérletek számlálója a drift után NULLÁRÓL indul;
+  · `--can-open-drift`: nyithat-e a validálás új driftet — ciklusonként legfeljebb
+    `--max-drifts` (alap 3) drift születhet a validálásban (a drift-fájlok
+    `Létrehozta` mezője: `07-validate` / `pr-validate`); a negyedik szükségessége
+    azt jelenti, hogy a ciklus nem konvergál → exit 3, a felhasználó dönt.
   A kör típusa (`--round-type teljes|gyors`, angolul `full|quick`) JSON-módban
   kötelező a PASS és a FAIL bejegyzéshez.
 
@@ -106,7 +113,8 @@ def load_json_runs(path):
                      "result": str(r.get("result", "")).upper(),
                      "type": r.get("round_type"),
                      "items": list(r.get("failed_items", [])),
-                     "details": r.get("details", "")})
+                     "details": r.get("details", ""),
+                     "drift": r.get("drift")})
     return runs
 
 
@@ -116,7 +124,8 @@ def write_json_runs(path, runs, limits):
         "limits": limits,
         "runs": [{"run": r["num"], "timestamp": r["ts"], "result": r["result"],
                   "round_type": r.get("type"),
-                  "failed_items": r["items"], "details": r.get("details", "")}
+                  "failed_items": r["items"], "details": r.get("details", ""),
+                  **({"drift": r["drift"]} if r.get("drift") else {})}
                  for r in runs],
     }
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -167,7 +176,8 @@ def current_validation(runs):
     megállás (STOP) utániak. A típus nélküli régi PASS-bejegyzés teljes körnek számít."""
     start = 0
     for idx, run in enumerate(runs):
-        if run["result"] == "STOP" or (run["result"] == "PASS" and run.get("type") != "quick"):
+        if run["result"] in ("STOP", "DRIFT") or (run["result"] == "PASS"
+                                                    and run.get("type") != "quick"):
             start = idx + 1
     return runs[start:]
 
@@ -233,10 +243,54 @@ def _force_utf8_output():
         except (AttributeError, ValueError):
             pass
 
+VALIDATION_CREATORS = ("07-validate", "pr-validate")
+
+
+def validation_drifts(cycle):
+    """A validálásban született driftek sorszámai (a `Létrehozta` mező szerint)."""
+    from doc_parsers import cycle_drifts
+    out = []
+    for num, entry in sorted(cycle_drifts(cycle).items()):
+        opener = entry.get("spec") or entry.get("plan")
+        if opener and any(c in opener["created_by"] for c in VALIDATION_CREATORS):
+            out.append(f"drift-{num}")
+    return out
+
+
 def json_main(args, path, prior_runs):
     """A validálás számlálója: javítási kísérletek egy közös számlálón."""
+    if args.can_open_drift:
+        cycle = Path(args.history_file)
+        made = validation_drifts(cycle)
+        print(f"A validálásban született driftek: {len(made)}/{args.max_drifts}"
+              + (f" ({', '.join(made)})" if made else ""))
+        if len(made) >= args.max_drifts:
+            print(f"DRIFT-KORLÁT — a validálás nem nyithat újabb driftet: {args.max_drifts} drift "
+                  "után is újabb tartalmi változás kellene, a ciklus nem konvergál. Megállás, "
+                  "a felhasználó dönt.")
+            return 3
+        return 0
     if args.status:
         return print_json_status(prior_runs, args.max_fixes, args.max_recur)
+    if args.result == "DRIFT":
+        if not args.drift or not re.fullmatch(r"drift-\d{2}", args.drift):
+            print("HIBA: a DRIFT eredményhez a --drift drift-NN kötelező.", file=sys.stderr)
+            return 1
+        if not args.timestamp:
+            print("HIBA: --timestamp kötelező (formátum: 'YYYY-MM-DD HH:MM').", file=sys.stderr)
+            return 1
+        run_num = (max((r["num"] for r in prior_runs), default=0)) + 1
+        new_run = {"num": run_num, "ts": args.timestamp, "result": "DRIFT", "type": None,
+                   "items": [], "details": args.details, "drift": args.drift}
+        try:
+            write_json_runs(path, prior_runs + [new_run],
+                            {"max_fixes": args.max_fixes, "max_recur": args.max_recur})
+        except OSError as exc:
+            print(f"HIBA: a napló nem írható ({exc}).", file=sys.stderr)
+            return 1
+        print(f"Naplózva: Run {run_num} — DRIFT ({args.drift}) → {path}")
+        print("A szerződés változott: a javítási kísérletek számlálója nulláról indul.")
+        return 0
     if not args.result:
         print("HIBA: --result kötelező (vagy használd a --status módot).", file=sys.stderr)
         return 1
@@ -309,10 +363,17 @@ def main():
     parser.add_argument("--folder", default="validate",
                         help="a ciklus mappájának megadásakor: a test-report/ alatti mappa "
                              "(alap: validate; a PR körében pr-validate)")
-    parser.add_argument("--result", choices=["PASS", "FAIL", "STOP"],
+    parser.add_argument("--result", choices=["PASS", "FAIL", "STOP", "DRIFT"],
                         help="a mostani VALIDÁLÁSI KÖR eredménye (kötelező, ha nem --status); "
                              "JSON-módban a STOP a validálás megállása (emberre vár) — "
                              "lezárja az aktuális validálást")
+    parser.add_argument("--drift", default=None, metavar="drift-NN",
+                        help="a DRIFT eredményhez: a beépített drift sorszáma")
+    parser.add_argument("--can-open-drift", action="store_true",
+                        help="JSON-mód, read-only: nyithat-e a validálás új driftet (exit 3, ha "
+                             "már --max-drifts drift született a validálásban)")
+    parser.add_argument("--max-drifts", type=int, default=3,
+                        help="a validálásban születő driftek felső korlátja ciklusonként (alap: 3)")
     parser.add_argument("--round-type", default=None,
                         help="JSON-módban kötelező a PASS / FAIL mellé: teljes (full) | gyors (quick)")
     parser.add_argument("--max-fixes", type=int, default=3,
@@ -347,8 +408,9 @@ def main():
     if args.status:
         return print_status(parse_history(existing), args.threshold, args.max_item_total,
                             args.max_fail_runs)
-    if args.result == "STOP":
-        print("HIBA: a STOP eredmény csak a validálás JSON-számlálójában értelmes.", file=sys.stderr)
+    if args.result in ("STOP", "DRIFT") or args.can_open_drift:
+        print("HIBA: a STOP / DRIFT eredmény és a drift-korlát csak a validálás "
+              "JSON-számlálójában értelmes.", file=sys.stderr)
         return 1
 
     if not args.result:

@@ -1,7 +1,7 @@
 ---
 phase: 02
 name: as-write-spec
-description: "alespec - 02. Használd egy ciklus indításakor (Phase 02) a roadmap alapján, a funkcionális/üzleti követelmények specifikálásához. A ciklus git branch-én dolgozik (a branch a 01 fázisban jött létre 'main'-ről), és létrehozza a 'spec.md'-t ('Tervezésre kész') + a 'spec-questions.md'-t. Előfeltétel: 'specs/roadmap.md' státusz 'Kész'."
+description: "(descriptions.json)"
 prerequisites:
   - "specs/roadmap.md státusz: <status:done>"
 output:
@@ -21,7 +21,7 @@ shared:
   - "shared/phase-commit.md"
   - "shared/write-boundary.md"
   - "shared/reopen-on-input.md"
-  - "shared/validation-failure-input.md"
+  - "shared/drift.md"
   - "shared/quality-check-spec.md"
   - "shared/fix-mode-spec.md"
   - "shared/subagent-missing.md"
@@ -34,7 +34,7 @@ shared:
 
 Spec driven development-ben fejlesztünk szoftvert. A fejlesztés ciklusokra van bontva. Minden ciklus egy önállóan lefejleszthető, önállóan tesztelhető részegysége a teljes implementációnak.
 
-Ez a folyamat **2. fázisa (0–9)**: 0-init · 1-ciklusok · **2-spec ←** · 3-plan · 4-tasks · 5-analyze · 6-implement · 7-validate · 8-doc-sync · 9-review.
+Ez a folyamat **2. fázisa (0–9)**: 0-init · 1-ciklusok · **2-spec ←** · 3-plan · 4-tasks · 5-analyze · 6-implement · 7-validate · 8-doc-sync · 9-merge.
 
 ---
 
@@ -44,7 +44,7 @@ Ez a folyamat **2. fázisa (0–9)**: 0-init · 1-ciklusok · **2-spec ←** · 
 
 1. **`conventions.md` létezés-ellenőrzés:** olvasd be a projekt gyökerében a `conventions.md`-t. Ha nem létezik, STOP — térjenek vissza a `00` fázishoz.
 
-1.a **Munkafa-ellenőrzés (csak VCS esetén):** futtasd `git status --short`. Ha van commitálatlan változtatás, listázd, és kérdezd meg egy körben, hogy commitáljam-e most vagy folytassam — várj a válaszra. (No-VCS projektben — a `conventions.md` szerint nincs verziókezelő — ez és a lenti branch-lépés kimarad.)
+1.a **Munkafa-ellenőrzés (csak VCS esetén):** futtasd `git status --short`. <!-- INCLUDE:shared/commit-no-ask.md#worktree-check --> (No-VCS projektben — a `conventions.md` szerint nincs verziókezelő — ez és a lenti branch-lépés kimarad.)
 
 2. **Roadmap ellenőrzés:** Olvasd be a `specs/roadmap.md`-t. **Ha a státusz nem `<status:done>`, ne kezdj el spec-et írni.** Jelezd a felhasználónak, hogy a roadmap még nem zárult le, és térjenek vissza a `01` ciklusok kezelése fázishoz. Ha a státusz `<status:done>`, keresd meg a megadott ciklus (`cycle-NN-<cycle-name>`) bejegyzését a roadmap-ben, és használd azt a spec kiindulópontjaként — a viselkedés, az érintett komponensek, az előfeltételek és a teszt kritérium mind alapot adnak a spec részletes kidolgozásához.
 
@@ -273,17 +273,18 @@ _Ellenőrizhető, pipálható feltételek. Minden pont legyen konkrét és egyé
 
 ## Fázisok közötti átadás (`*-input-from-prev.md`) — IP1
 
-**Amit BEOLVASSZ:** ha létezik a `specs/cycle-NN-<cycle-name>/spec-input-from-prev.md`, olvasd be a fázis elején (a spec írása előtt). Ez a 01-add-cycles fázisban elhangzott, de a roadmap-be nem illő viselkedési részleteket tartalmazza. Minden `[ ]` tételt vagy építs be a `spec.md` megfelelő szekciójába, vagy vess el explicit indokkal, és pipáld ki. **Guard:** ha a fájl nem létezik, ez nem hiba — folytasd.
+**Amit BEOLVASSZ:** ha létezik a `specs/cycle-NN-<cycle-name>/spec-input-from-prev.md`, olvasd be a fázis elején (a spec írása előtt). Ez a 01-add-cycles fázisban elhangzott, de a roadmap-be nem illő viselkedési részleteket tartalmazza. Minden `[ ]` tételt vagy építs be a `spec.md` megfelelő szekciójába, vagy vess el explicit indokkal, és pipáld ki. **Guard:** ha a fájl nem létezik, ez nem hiba — folytasd. Ugyanígy dolgozd fel a roadmap bejegyzésed `### <sec:roadmap_input_from_prev>` alszakaszának nyitott tételeit is (egy korábbi ciklus fázisai írták oda): a jelölés ott is `[x]` + `→ beépítve: …` / `→ elvetve: …`, a roadmap-sort a fázis-záró commit viszi. Egy ilyen tételről te döntesz: a viselkedés a `spec.md`-be kerül; a technikai részletet a `plan-input-from-prev.md`-be adod tovább, és a roadmap-tételt `[x] → továbbadva: plan-input-from-prev.md` jelöléssel zárod (a tétel egy helyen él, nem másolod). **Ha a tétel mutató** (`— részletek: cycle-MM-<név>/spec-input-for-upcoming.md`), **kövesd**: olvasd be a megnevezett forrásfájl nyitott tételeit, és ugyanígy dönts róluk — a viselkedés a `spec.md`-be, a technikai részlet a `plan-input-from-prev.md`-be, vagy indokkal elveted —, majd a tételt **a forrásfájlban** zárod (`[x] … → beépítve: …` / `→ elvetve: …`; ez az egyetlen megengedett írás más ciklus mappájában, csak a lezárás), és a mutatót is.
 
 **Amibe ÍRHATSZ:**
 - **`plan-input-from-prev.md`** — a **03**-nak: minden technikai/implementációs részlet, amit a spec-ből kivettél vagy a kutatás során megtudtál (érintett komponens, meglévő megoldás, technológiai megkötés, teljesítmény-korlát).
 - **`tasks-input-from-prev.md`** — a **04**-nek: konkrét előkészítő lépés vagy sorrend-megkötés, ami már most kiderült (pl. „a kulcsgenerálásnak meg kell előznie a konténer-buildet").
+- **`spec-input-for-upcoming.md`** (a saját ciklusod mappájában) — a **következő ciklusnak**: ha egy tétel annak szól, és egy mondatnál több konkrét adatot hordoz (mezőlista, hibaeset-mátrix, példa kérés / válasz, a felhasználó szó szerinti megkötése), a részlet a fájl végére kerül, a roadmapba csak egysoros mutató (IP1 8. szabálya) — a részletet nem írod a roadmapba. A rövid, egy mondatba férő vagy egy későbbi ciklusnak szóló tétel a roadmapba kerül (IP1 5. szabálya).
 
 <!-- INCLUDE:shared/input-from-prev.md -->
 
 <!-- INCLUDE:shared/bugfix-input.md -->
 
-<!-- INCLUDE:shared/validation-failure-input.md -->
+<!-- INCLUDE:shared/drift.md#drift-rules -->
 
 ---
 

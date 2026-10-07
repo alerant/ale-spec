@@ -31,14 +31,9 @@ _(Append-only. Written by 06-implement, per task. 07/09 do not write into it.)_
 **What we tried:** <unsuccessful attempts, briefly>
 **What the solution was:** <the approach that finally worked>
 
-<!-- ANCHOR:commit-javaslat -->
-*"It is worth committing these before the implementation — if the implementation goes wrong, a `git reset --hard` restores the starting state."*
-
-<!-- ANCHOR:commit-kerdes -->
-*"Should I commit these now?"*
-
 <!-- ANCHOR:zaro-uzenet -->
 > *"The implementation is done. We can continue with step 7 (validate). Before starting the new phase, be sure to run a `/clear` command to empty the context, then use this command:*
 > ```
 > /as-validate input: @specs/cycle-NN-<cycle-name>
-> ```"*
+> ```
+> <doc-link:`/as-validate`|skills-and-agents#as-validate>"*

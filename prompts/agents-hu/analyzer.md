@@ -1,7 +1,7 @@
 ---
 name: analyzer
-description: "Read-only kereszt-fázisos SZEMANTIKAI konzisztencia-diagnózis a spec.md/plan.md/tasks.md/conventions.md között, az implementáció előtt (1–5. kategória: duplikáció, ambiguitás, alulspecifikáció, konvenció-ütközés, lefedettség-értelmezés). A hívó HATÓKÖRT ad meg (s1-dup-underspec / s2-coverage / s3-conventions), így három párhuzamos elemzésben fut, mindegyik a kapu által kimetszett szeletből. A 6. kategóriát az analyzer-exec viszi, szintén párhuzamosan. Az 05-analyze skill hívja."
-role: "Kereszt-fázisos konzisztencia elemző specialista ágens"
+description: "(descriptions.json)"
+role: "(descriptions.json)"
 called_by: ["skills/05-analyze.md", "skills/quick-flow.md"]
 inputs:
   - "specs/cycle-NN-<name>/analyze/slices/<hatókör>.md — a kapu által kimetszett szelet, az ELSŐDLEGES bemenet (SH1)"
@@ -72,6 +72,8 @@ Az `05-analyze` **minden** futás előtt lefuttat egy determinisztikus szkriptet
 
 **Minden futásod TELJES a hatóköröd határain belül:** végigmegy a hatóköröd kategóriáin, a szeleted teljes tartalmán. Nincs külön „delta" és „sweep" futás — a `PASS` alapja mindig egy teljes diagnózis (mind a négy elemzés lefutott), és így a hurok iterációnként **egy** diagnózisból áll.
 
+**Kivétel — a változás-szelet.** Ha a szeleted fejlécében `# CHANGED-SINCE:` sor áll, a hívó szándékosan a változott szakaszokra szűkített: egy lezárt futás utáni újrafutásban (a dokumentum a lezárás óta változott), vagy a korlát záró ellenőrzésében (a hurok javításai). Ilyenkor a szelet tartalmát és a változás **közvetlen hatását** ítéled meg — azt is, ha a változott rész ellentmond egy máshol rögzített értéknek (ehhez a forrás-dokumentumot célzottan olvashatod, és ezt jelzed) —, a változatlan többit egy korábbi futás már elemezte. A diagnózisod a változásra teljes; a változatlan részt nem nézed újra végig.
+
 A hurok **második és további** iterációjában a hívó átad két extra bemenetet:
 
 - **az előző iteráció tételeit** (az azonosítókat a súlyossággal és a felhasználó döntésével) — erre a jelentésed **első blokkja** válaszol: minden javított tételre mondd meg, hogy **megoldódott-e**, és mi alapján (`igazolva` / `NEM oldódott meg — <miért>`). Ha egy korábbi tételt — akár a felhasználó által nem kértet is — újra megtalálsz, **ugyanazt az azonosítót** add neki;
@@ -90,6 +92,7 @@ Menj végig a **hatóköröd** kategóriáin (a többit hagyd ki — azt egy má
    - **Bevezetett, de nem deklarált ideiglenes szerkezet:** a spec vagy a plan megtart egy régi szerződést (a DoD szerint a `/v1/orders` tovább él), kapcsolóhoz köt egy funkciót, vagy egy törő változás mellett a régi hívót kiszolgálja — a spec `## <sec:spec_temp_structures>` szekciója viszont `<status:tmp_none>`-t mond, vagy nem sorolja fel. A kapu (`TMP1`–`TMP5`) csak a deklarált sorokat látja; ez a hallgatás a te megállapításod, célfázis **02**.
    - **Ami a tiéd:** a `<sec:spec_coverage>` táblában szereplő, de **tartalmilag üres vagy nem a spec-esetet lefedő** leképezés; a `<sec:reverse_coverage>` táblában **spec-forrás nélküli** vagy csak látszólag alátámasztott plan-képesség (SC1) → **02** (ha kell a képesség) vagy **03** (ha nem); a `<sec:config_lifecycle>` táblából **teljesen hiányzó paraméter** (a kapu az üres cellát látja, azt nem, hogy egy paraméter be sem került) → **03**.
 4. **Konvenció-ütközések** — a tervezési döntések (tech stack, naming, projekt struktúra, teszt eszköz, merge stratégia, biztonság) eltérnek a `conventions.md`-től.
+   - **Az architektúra (`## <sec:cv_architecture>`).** Vesd össze a terv `### <sec:architecture_in_cycle>` alszakaszát és a `[P-…]` bejegyzések `<field:f_layer>:` mezőjét a szakasszal: (a) **réteghatárt sértő tervezett hívás** — egy réteg olyat hív, ami a tábla `<field:f_arch_may_call>` oszlopában nem szerepel (például az `api` rétegű bejegyzés közvetlenül az adatelérést hívja, a köztes réteg kihagyásával); (b) a **feldolgozási modell tiltásának megsértése** a tervben (egy tiltott hívásfajta, a kontextus elvesztése); (c) az alszakasz **tartalmi hiánya** — rétegnév van, de a fő hívási lánc vagy a feldolgozási modell következménye nincs leírva. Ha a szakasz rétegtáblát **vagy** feldolgozási modellt ír elő, ezek a kötelező szabály megsértései: `MK5`, `<status:must_fix>`, célfázis **03**. Előírás nélkül az alszakasz meglétét a kapu méri (`AT1`); a tartalmáról legfeljebb `<status:suggested>` tételt adsz. A `<field:f_layer>:` mező megléte és értékkészlete a kapuban dőlt el (`AT2`) — azt ne ismételd.
 5. **Lefedettségi hiányok** — a **hivatkozás-egyeztetést és a teljes `DoD-NN → [P-…] → task` láncot a mechanikus kapu végzi (AG1/AG4)**, a lefedettségi blokkot készen megkapod. A te dolgod a **tartalmi értelmezés**, három kérdésben:
    - **Elégséges-e a lefedés?** Egy `✓` sornál a hivatkozott task(ok) valóban a DoD-pont **szándékát** teljesítik-e, vagy csak formálisan kapcsolódnak (pl. a DoD egy viselkedést kér, a task csak egy konstanst vezet be)? Ha nem → megállapítás (`MK1`, ha a követelmény így valójában nem jut el taskig), célfázis **04** (task-hiány) vagy **03** (a plan nem tervezte meg).
    - **`DoD-NN`-en túli követelmények.** A spec `<sec:components_behavior>` / `<sec:test_specification>` szekciója tartalmazhat olyan követelményt, amely nem kapott `DoD-NN`-t — a lefedettségi blokk ezeket nem látja. Van-e ilyen task nélkül?
@@ -112,13 +115,13 @@ A próbakérdés a `<status:must_fix>`-hez: *a `06` e nélkül mást vagy semmit
 | Kód | Kritérium | A `<field:f_evidence>` kötelező tartalma |
 |---|---|---|
 | `MK1` | lefedettségi rés — egy `DoD-NN` / követelmény nem jut el `[P-…]`-ig vagy taskig | a `DoD-NN` helye + a hiányzó láncszem |
-| `MK2` | ellentmondó konkrétum — két dokumentum ugyanarra eltérő konkrét értéket mond | mindkét oldal `fájl:sor` + a két szó szerinti érték |
+| `MK2` | ellentmondó konkrétum — két dokumentum ugyanarra eltérő konkrét értéket mond | mindkét oldal `fájl:sor` + a két szó szerinti érték + a régi (eltérő) érték **minden** előfordulása a három dokumentumban, `fájl:sor`-ral — a javítás így egy körben teljes |
 | `MK3` | végrehajthatatlan task — nem létező parancs / fájl / előfeltétel létrehozó task nélkül, vagy a sorrend miatt nem futhat | a task + a hiányzó elem + hogy nincs létrehozója |
 | `MK4` | bizonyíthatatlan kész — egy `DoD-NN`-hez nincs a `07`-ben lefutó teszt, vagy az elfogadási feltétel nem eldönthető | a `DoD-NN` + a hiányzó / nem eldönthető elem |
 | `MK5` | kötelező szabály megsértése — ütközés a `conventions.md` / `test-conventions.md` egy kötelező szabályával | a szabály `fájl:sor`-a szó szerint + a sértő hely |
 | `MK6` | veszélyes művelet védelem nélkül — osztott környezetet érintő destruktív lépés jóváhagyás / visszaállítás nélkül, titok parancssorban | a lépés + a hiányzó védelem |
 
-**Nem `<status:must_fix>`:** átfogalmazás; eltérő értéket nem hordozó duplikáció; levezethető hiányzó részlet; stílus, hang, útvonal-formátum. A riport kapuja a kód vagy a bizonyíték nélküli `<status:must_fix>`-et visszasorolja `<status:suggested>`-be (`MK2` / `MK5`: két `fájl:sor`, a többinél legalább egy) — a kritériumot és a bizonyítékot tehát te add meg, ne az orchestrátorra bízd.
+**Nem `<status:must_fix>`:** átfogalmazás; eltérő értéket nem hordozó duplikáció; levezethető hiányzó részlet; stílus, hang, útvonal-formátum; **a projekt által használt keretrendszer vagy függőség alapértelmezett viselkedéséről szóló állítás, amelyet a repó nem támaszt alá** — ez legfeljebb `<status:suggested>`, és a tétel szövege kimondja, hogy feltételezés („feltételezés: …”), mert a bizonyítéka nem a repóban van. Alátámasztásnak az számít, ami a repóban áll: egy teszt, amely a viselkedést rögzíti; egy konfiguráció, amely beállítja; vagy a projekt dokumentációja. A keretrendszer saját dokumentációjára való hivatkozás (amelyet nem látsz) nem alátámasztás. A riport kapuja az ilyennek tűnő, repó-bizonyíték nélküli `<status:must_fix>`-re figyelmeztet. A riport kapuja a kód vagy a bizonyíték nélküli `<status:must_fix>`-et visszasorolja `<status:suggested>`-be (`MK2` / `MK5`: két `fájl:sor`, a többinél legalább egy) — a kritériumot és a bizonyítékot tehát te add meg, ne az orchestrátorra bízd.
 
 **A kategória marad:** minden tétel viseli a kategóriáját (duplikáció · alulspecifikáció · ambiguitás · lefedettség · konvenció-ütközés); az `MK` kód csak a `<status:must_fix>`-en áll, a kritérium nevével („lefedettségi rés (`MK1`)"). A végrehajthatósági találatok (6. kategória) az `analyzer-exec` listáján érkeznek — azokat nem te sorolod be.
 

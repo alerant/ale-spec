@@ -1,13 +1,13 @@
 ---
 phase: 01
 name: as-add-cycles
-description: "alespec - 01. Használd az inicializálás után (Phase 01) fejlesztési ciklusok (roadmap) tervezéséhez, meglévők átütemezéséhez vagy új ciklus hozzáadásához — a feladatok logikai, önállóan tesztelhető egységekre bontása. Bemenet: 'conventions.md', opcionálisan egy brainstorm session ('brainstorm: NN' — a '/as-brainstorm' munkafájljából desztillálja a 'cycle-design-input.md'-t, BS18). A 'specs/roadmap.md'-t hozza létre vagy frissíti 'Kész' státusszal."
+description: "(descriptions.json)"
 prerequisites:
   - "conventions.md létezik"
 output:
   - "specs/roadmap.md státusz: <status:done>"
   - "specs/cycle-NN-<name>/cycle-design-input.md (üres sablon, a felhasználó tölti ki — opcionális, CD1; brainstorm-bemenet esetén feltöltve, BS18)"
-  - "specs/cycle-NN-<name>/spec-input-from-prev.md — MINDIG létrejön, üres sablonnal is (IP1)"
+  - "specs/cycle-NN-<name>/spec-input-from-prev.md (csak ha van tétele, IP1 — az előző ciklusok spec-input-for-upcoming.md-jéből átvett tételekkel is)"
   - "specs/cycle-NN-<name>/plan-input-from-prev.md (csak ha van átadandó infó, IP1)"
 prev: as-init-project  # vagy as-brainstorm (BS18 — brainstorm-bemenet)
 next: as-write-spec
@@ -27,7 +27,7 @@ shared:
 
 Spec driven development-ben fejlesztünk szoftvert. A fejlesztés ciklusokra van bontva. Minden ciklus egy önállóan lefejleszthető, önállóan tesztelhető részegysége a teljes implementációnak.
 
-Ez a folyamat **1. fázisa (0–9)**: 0-init · **1-ciklusok ←** · 2-spec · 3-plan · 4-tasks · 5-analyze · 6-implement · 7-validate · 8-doc-sync · 9-review.
+Ez a folyamat **1. fázisa (0–9)**: 0-init · **1-ciklusok ←** · 2-spec · 3-plan · 4-tasks · 5-analyze · 6-implement · 7-validate · 8-doc-sync · 9-merge.
 
 ---
 
@@ -134,15 +134,22 @@ A táblát **nem te töltöd fel**: a sort a létrehozó ciklus `02`-je veszi fe
 
 > **A címsor-szabály (a roadmap-lezárás felismerése):** a lezárást a `cycle-status.py` a **címsorokból** olvassa (`cycle-NN` a címsorban). Ez a tábla nem címsor, tehát nem zavarja — de ciklus-címsorba **ne írj** másik ciklusra utaló `cycle-NN` alakot.
 
-## Későbbi ciklusoknak szóló tételek (`later-cycles-input.md`, IP1)
+## Későbbi ciklusoknak szóló tételek (`<sec:roadmap_input_from_prev>`, `<sec:roadmap_input_future>`, IP1)
 
-A tervezési fázisok (`02`–`04`) a roadmaphoz nem nyúlnak: ami egy **későbbi ciklusnak** szól, azt a saját ciklusuk mappájának `later-cycles-input.md` fájljába írják (IP1, 5. szabály). A roadmapot te tartod karban, ezért ezeket a tételeket te viszed át — mindhárom módban, a roadmap írása előtt:
+Ami egy **későbbi ciklusnak** szól, azt a felfedező fázis (tervezés, `06`, `07`) **azonnal a roadmapba írja**, csak hozzáfűzéssel (IP1, 5. szabály): a célciklus bejegyzésének `### <sec:roadmap_input_from_prev>` alszakaszába, vagy — ha a célciklus még nincs a roadmapban — a roadmap végi `## <sec:roadmap_input_future>` szakaszba. A beosztás a te dolgod — mindhárom módban, a roadmap írása előtt:
 
-1. **Gyűjtés.** Olvasd be minden `specs/cycle-*/later-cycles-input.md` minden `[ ]` tételét. Csak azt látod, ami a munkafádban van: egy még be nem olvadt ciklus ágán álló fájl a beolvadása után kerül sorra. Ha nincs ilyen fájl, vagy minden tétele lezárt, a lépés kimarad, és nem jelzed külön.
-2. **Ajánlás, egyetlen kérdésben.** Sorold fel a tételeket (melyik ciklus mappájából jött, mi a tétel, melyik ciklusnak szól, miért), és kérdezd meg, melyik kerüljön most a roadmapba: az éppen felvett új ciklus bejegyzésébe, egy további új ciklusba, a megnevezett meglévő ciklus bejegyzésébe (azt a ciklus saját ágán a C. mód javítja), vagy maradjon későbbre. A döntés a felhasználóé; tételt kérdés nélkül ne vigyél át.
-3. **Jelölés a forrás-fájlban** (az IP1 1. szabálya szerint, törlés nélkül): a bedolgozott tétel `[x]` és `→ beépítve: roadmap, <cycle-KK-név> bejegyzése`; az elvetett `[x]` és `→ elvetve: <miért>`; ami későbbre marad, nyitva marad. A módosított `later-cycles-input.md` fájlokat a fázis-záró commit is viszi (`git add specs/cycle-*/later-cycles-input.md` a roadmap mellé).
+1. **Gyűjtés.** Olvasd be a `## <sec:roadmap_input_future>` szakasz minden `[ ]` tételét, és a régi ciklusok `specs/cycle-*/later-cycles-input.md` fájljainak nyitott tételeit (a korábbi átadási mód; új tétel oda már nem kerül). Csak azt látod, ami a munkafádban van: egy még be nem olvadt ciklus ágán álló tétel a beolvadása után kerül sorra. Ha nincs ilyen tétel, a lépés kimarad, és nem jelzed külön.
+2. **Ajánlás, egyetlen kérdésben.** Sorold fel a tételeket (honnan jött, mi a tétel, melyik ciklusnak szól, miért), és kérdezd meg, melyik hova kerüljön: az éppen felvett új ciklus bejegyzésébe, egy további új ciklusba, egy meglévő ciklus bejegyzésébe, vagy maradjon későbbre. A döntés a felhasználóé; tételt kérdés nélkül ne vigyél át.
+3. **Beosztás és jelölés** (az IP1 1. szabálya szerint, törlés nélkül): a beosztott tétel a célciklus `### <sec:roadmap_input_from_prev>` alszakaszába kerül (a forrás megnevezésével), a forrásában `[x]` és `→ beosztva: <cycle-KK-név>`; az elvetett `[x]` és `→ elvetve: <miért>`; ami későbbre marad, nyitva marad. A módosított régi `later-cycles-input.md` fájlokat a fázis-záró commit is viszi (`git add specs/cycle-*/later-cycles-input.md` a roadmap mellé).
+4. **A következő ciklusnak szóló részletes tételek** (`spec-input-for-upcoming.md`, IP1 8. szabály) — amikor **új ciklust** veszel fel, a mappája és az ága létrehozása után:
+   - **Lánc:** az **előző ciklus** (a munkafa legnagyobb sorszámú meglévő ciklusmappája az új előtt) `spec-input-for-upcoming.md`-jének nyitott `[ ]` tételei.
+   - **Gyűjtés (biztonsági háló):** utána **minden más** `specs/cycle-*/spec-input-for-upcoming.md` nyitott tétele, a forrás megnevezésével — ami egy kimaradt szemen akadt fenn (hibajavító ciklus, később beolvadt ág). **Kivétel:** az a tétel, amelynek roadmap-mutatója egy **már felvett** ciklus `### <sec:roadmap_input_from_prev>` alszakaszában áll nyitva, azé a ciklusé (a `02`-je dolgozza fel) — kihagyod. Csak azt látod, ami a munkafádban van (mint az 1. lépésben).
+   - **Ajánlás:** a 2. lépés kérdésében ezeket is sorold fel (forrás, a tétel egy sorban), azzal az ajánlással, hogy az új ciklusba kerülnek. Amelyiket a felhasználó más ciklusnak szán, **nyitva marad** (a következő `01`-futás gyűjtése újra elé hozza); amelyiket elveti, `[x] … → elvetve: <miért>`.
+   - **Átvétel:** a tétel — a részleteivel együtt, szó szerint — az új ciklus `spec-input-from-prev.md`-jének **végére** kerül, a forrás megnevezésével; a forrásban `[x] … → átvéve: cycle-<NN>-<név>` (törlés nélkül), és a roadmap-mutatója (`— részletek: …/spec-input-for-upcoming.md`) ugyanígy zárul. Az 1. lépés a `## <sec:roadmap_input_future>` ilyen mutatóit **nem** osztja be önálló tételként: a mutató a tétel átvételekor zárul. A módosított forrásfájlokat a fázis-záró commit is viszi (`git add specs/cycle-*/spec-input-for-upcoming.md`).
 
 ---
+
+<!-- INCLUDE:shared/commit-no-ask.md#commit-rule -->
 
 <!-- INCLUDE:shared/subagent-missing.md -->
 
@@ -176,7 +183,7 @@ A HLD/LLD alapján határozd meg a fejlesztési ciklusokat, és írd le őket a 
 A ciklustervezés során rendszeresen elhangzik olyan információ, ami **nem a roadmap-be való** (a roadmap-bejegyzés rövid: viselkedés, érintett komponensek, előfeltételek, teszt kritérium), de a következő fázisoknak értékes. **Ne dobd el** — írd a ciklus mappájában lévő megfelelő átadó fájlba:
 
 - **`spec-input-from-prev.md`** — a **02-write-spec**-nek: viselkedési részlet, konkrét hibaeset, adatmező, üzleti szabály, elfogadási feltétel, amit az interjú során a felhasználó elmondott, de a roadmap-bejegyzésbe nem fér bele.
-  > **🔴 Ezt a fájlt MINDIG létrehozod** — a sablonnal, akkor is, ha nem gyűlt össze egyetlen tétel sem (ilyenkor üres listával). Ez a 4. szabály **egyetlen kivétele**. **Nincs semmilyen előfeltétele:** nem függ attól, hogy volt-e `/as-brainstorm` session, melyik módban futsz (A/B), és mennyi hangzott el az interjún. Ha nincs mit átadni, az üres lista **maga az információ** — a 02 ebből tudja, hogy a csatorna megvolt, és nem maradt le semmiről. **Ne tölts bele kitalált tételeket**, csak hogy ne legyen üres.
+  > **🔴 Éles határ a roadmap-bejegyzéssel.** A roadmap-bejegyzés **összefoglaló** (a viselkedés egy bekezdésben, az érintett komponensek, az előfeltétel, a teszt-kritérium); a részletek — konkrét hibaeset, mezőlista, példa kérés/válasz, üzleti szabály, a felhasználó szó szerinti megkötése — ide kerülnek, **nem a roadmapba**. A fájl **csak akkor jön létre**, ha van benne tétel (a 4. szabály ide is érvényes); ha nincs, ne hozd létre, és ne tölts bele kitalált tételeket. Ami egy **korábbi ciklusból** jön (a bejegyzés `### <sec:roadmap_input_from_prev>` alszakasza), azt **ne másold át** ide: annak a roadmap az egyetlen helye, a `02` onnan dolgozza fel. (Kivétel: egy korábbi ciklus `spec-input-for-upcoming.md`-jéből átvett tétel — annak ez a helye, lásd fent a 4. lépést.)
 - **`plan-input-from-prev.md`** — a **03a-write-code-plan**-nek: technikai megkötés, meglévő komponens- vagy infrastruktúra-információ, ismert integrációs korlát, amit a felhasználó itt mondott el.
 
 **A. módban** (teljes roadmap tervezés) a ciklus mappája még nem feltétlenül létezik — ilyenkor a tételt annak a ciklusnak a mappájába írd, amelyikre vonatkozik, a mappát létrehozva. Ha a tétel **több ciklust** érint, az nem ide tartozik: a `roadmap.md` megfelelő ciklus-bejegyzéseibe menjen.

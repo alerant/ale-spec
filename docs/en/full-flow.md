@@ -88,10 +88,10 @@ flowchart TD
     %% The validate self-healing loop (07) — tests AND code review in one loop (RV1):
     %% on FAIL the orchestrator (07) starts the implement-fixer or the review-fixer
     %% subagent (06 fix mode) → re-validation until PASS — with three stopping
-    %% limits; on a design defect a failure description is written for 03/02 (VD5).
+    %% limits; an error of the approved spec/plan is a mechanical fix or a drift (VD3b).
     7 -. "FAIL (test/Sonar/DoD or Must Fix)<br/>→ implement-fixer / review-fixer → re-validate" .-> 6
     7 <--> Int7(["User interview<br/>(STOP after three fix attempts / failure description)"]):::userInput
-    7 -- "design defect → failed-validation-NN.md (proposed phase: 03/02)" --> StopValidateEsc(["Design phase (03/02) review"]):::userInput
+    7 -- "a content gap in the spec / plan → drift-NN" --> StopValidateEsc(["Approving the drift (user)<br/>→ incorporation → implement-fixer → a new full round"]):::userInput
     7 -- "stopping limit exhausted without PASS → stops + asks" --> StopValidate(["Loop stops — human decision"]):::userInput
     7 -- "PASS" --> 8
 
@@ -161,6 +161,7 @@ flowchart LR
 > *The earlier, full detailed process diagram lives on on its own page: [The detailed process diagram](process-diagram.md).*
 
 ## 4.3 The bugfix route — a bug that arrives out of turn
+<a id="bugfix-route"></a>
 
 A bug can come at any time — in the middle of a running cycle too. The entry point is **`/as-report-bug`**: it collects the bug material (expected and observed behavior, reproduction, the affected release, a **reproducing test**), and **recommends** by the phase of the running cycle; the decision is the user's.
 
@@ -173,7 +174,7 @@ The bugfix cycle runs through the usual way, and at the merge it bumps **`PATCH`
 
 ## 4.4 The write boundary of the planning phases
 
-`02`, `03a`, `03b` and `04` — the fixing agents of `05` and phases 1–2 of the quick-flow too — **write nothing outside the cycle folder**: no source, configuration, template, script, no `conventions.md`, no `docs-generated/`, no other cycle's folder, **even if the user explicitly asks.** The only exception belongs to `02`: the removal row of the spec's temporary constructs, into the roadmap.
+`02`, `03a`, `03b` and `04` — the fixing agents of `05` and phases 1–2 of the quick-flow too — **write nothing outside the cycle folder**: no source, configuration, template, script, no `conventions.md`, no `docs-generated/`, no other cycle's folder, **even if the user explicitly asks.** The only exception belongs to `02`: the removal row of the spec's temporary constructs, into the roadmap. Any phase may append to the input sections of the roadmap, and **may close an existing item in the `spec-input-for-upcoming.md` of another cycle** (`[x] … → taken over / incorporated / handed on / discarded: …`, the text unchanged) — nothing else there either.
 
 If the user asks for a file to be changed during planning ("let's rewrite the template too"), that is a **specification request**: it goes into the phase's own document with the concrete content (what, in which file, to what), and the agent says that it wrote it into the plan and `06` will carry it out. `02` writes it into `spec.md` as behavior or an acceptance criterion, `03a` as a `[P-…]` entry among the planned changes, `03b` for a test artifact (test file, fixture, mock) likewise as a `[P-…]` entry, `04` as a task.
 
@@ -181,13 +182,25 @@ A script guards the boundary: before the phase-closing commit, `write-scope-chec
 
 **Who asks what in the plan.** `03a` asks about the code, and **neither asks nor writes anything about tests**; all test-related discussion belongs to `03b`, and the **E2E test strategy** is the first, mandatory question of `03b`.
 
+**The architecture in the plan.** The "reference the decision — write out the execution" rule holds for the architecture too: that the project is layered, and which processing model it follows, is a decision (the `## Architecture` section of `conventions.md`); which change goes into which layer in this cycle, and which way the call passes through them, is execution — so `03a` writes the `### Architecture in the cycle` subsection into every plan, and with a layer table the `Layer:` field into every `[P-…]` entry.
+
 ## 4.5 Failure descriptions, reopening and a main branch that moved ahead
+<a id="main-ahead"></a>
 
 **When the main branch is ahead.** At the start of every phase skill, `main-ahead-check.py` checks whether the main branch moved ahead under the cycle branch. If it did, the phase **stops**, prints the fact and the newest commits, and offers the copy-ready `/as-synchronize-cycle` command. The cycle end, `00`/`01`, the helper commands outside a cycle and the CI run do not stop on this. The three branches of the synchronization (after a bugfix returns, a bugfix in the running cycle, and "the main branch is simply ahead") hand over according to where the cycle stands: after the analysis to `05`, in planning to the next phase, in a quick-flow cycle to the quick-flow ([The Ale-spec SDLC](alespec-sdlc.md), section 6).
 
 **The route of reopening.** When a finished phase gets a new input — a `Recorded` bug ticket (`bugfix-XX/`) or an `Open` **`failed-validation-NN.md`** failure description — the phase **reopens its own document** (`Draft`; `03b` opens to `Ready for test planning`, `06` to `Ready for implementation`), incorporates the input, writes the status of the input as `Incorporated`, and the chain then runs through the following phases. If the input is meant for an earlier phase, the phase stops and points there.
 
-**The `failed-validation-NN.md`.** When a check waits for a human — the validation stopped (after three fix attempts, or because the defect cannot be fixed), the dev test failed, or the PR round stopped — a failure description is written in the folder where the round ran (`validate/`, `pr-validate/`, `dev-test/`): what failed, why the loop stopped, what it tried, in which phase the defect may be, and the **command to continue** (`input: @…/failed-validation-NN.md`). Its life runs `Open` → `Incorporated` → `Closed`: the incorporating phase writes `Incorporated`, the next green run of the check closes it. The number is continuous within a folder and is not reused. **The validation does not change the status of a planning document** — the description is the input, and the receiving phase decides about its own document. Locally the console, on the PR the PR comment prints the whole continuation prompt.
+**The `failed-validation-NN.md`.** When a check waits for a human — the validation stopped (after three fix attempts, or because the defect cannot be fixed), the dev test failed, or the PR round stopped — a failure description is written in the folder where the round ran (`validate/`, `pr-validate/`, `dev-test/`): what failed, why the loop stopped, what it tried, in which phase the defect may be, and the **command to continue** (`input: @…/failed-validation-NN.md`). Its life runs `Open` → `Incorporated` → `Closed`: the incorporating phase writes `Incorporated`, the next green run of the check closes it. The number is continuous within a folder and is not reused. **The validation does not change the status of a planning document** — the description is the input, and the receiving phase decides about its own document. Locally the console, on the PR the PR comment prints the whole continuation prompt. **The failure description describes a real stop** (an external cause, the loop does not converge, the drift limit, the missing approval in the PR round): an error of the plan and the spec is not a failure description but a mechanical fix or a drift (4.6) — the receiving phase of a failure description is `06` (code) or `08` (generated documentation).
+
+## 4.6 A change to the approved spec and plan: a mechanical fix or a drift
+
+The spec and the plan go through a serious approval, so after the approval **no phase sends the user back** to the spec or the planning phase. There are two routes:
+
+- **A mechanical error** — what does not change what the cycle has to deliver, what we test and what the expected result is: a typo, a cross-reference, a command cell of the machine-readable run table, a difference between two documents in favour of the approved value. Any phase fixes it in place without asking (`05`, `06`, `07` and its fix round too), and `tasks.md` at any time. Whether the fix really was mechanical is decided by a machine: `contract-guard.py` compares the **structure** of the old and the new document (the `DoD` rows, the expected result of the `TS-NN` blocks, the content columns of the run table and the selector of the command), with the same parsers the gates read with.
+- **A content change** — something cannot be implemented the way we designed it; something was missed; a new requirement came. This is a **drift**: a numbered (`drift-NN`, cycle-level), reason-categorised (`not feasible` · `missed` · `new requirement`) change approved by the user in order (spec → plan → tasks). The drift files (`spec-drift-NN.md`, `plan-drift-NN.md`, the `## drift-NN` section of `tasks.md`) live separately until the approval; after it the change is incorporated in place in the document with a `(drift-NN)` marker, with a `Changes` log at the end of the document — so every script reads the fresh state. A `DoD` weakening is stated by the drift file in a highlighted line.
+
+A drift is created by `06` (the plan cannot be implemented that way because of reality), by `07` (the validation finds a content gap — the tasks of the drift are done by `implement-fixer`, then a new full round comes, the counter restarts) and by the user's request (re-running `02`/`03` on an approved document, after `05` closed). In the PR round there is nobody to approve: there the validation writes a drift proposal and stops for a human decision. With a pending drift `06`, `07`, `08` and the end of the cycle do not start (`drift-check.py`); in the validation at most three drifts can be born per cycle. There is no drift in the quick-flow: the validation fixes `spec-plan.md` directly, and a silent weakening of the tests is signalled by `contract-guard.py` there too. **Information meant for the next cycle** is not a drift: it goes into the `Input from prev cycle` subsection of the target cycle in the roadmap at once, by appending (if the target cycle is not in the roadmap yet, into the `Input for future cycles` section, which `as-add-cycles` assigns). If the item is meant for the **next** cycle and carries more concrete data than one sentence (a field list, error cases, an example request / response), the detail goes into the `spec-input-for-upcoming.md` of the own cycle, and only a one-line pointer into the roadmap: `as-add-cycles` takes it over when it takes up the next cycle (from the file of the previous cycle, and as a safety net from every other cycle folder) into the `spec-input-from-prev.md` of the new cycle; if the next cycle had already been taken up, its `02` follows the pointer and works from the source file.
 
 ## 4.7 Example prompt flow (walking through one cycle)
 
@@ -205,6 +218,8 @@ Run the command: `/as-add-cycles input: New cycle — OIDC login for the mobile 
 # ③  02 — Writing the spec
 Run the command: `/as-write-spec input: @specs/roadmap.md`
    → spec-questions.md questions one by one → answers → "the spec is ready, go" → spec.md (Ready for planning)
+   → closing message: /clear, then /as-write-code-plan …, below it the description of the next step:
+     The description of `/as-write-code-plan`: https://github.com/berkiadamalerant/ale-spec/blob/<tag>/docs/en/skills-and-agents.md#as-write-code-plan
 
 # ④  03a — Writing the code plan
 Run the command: `/as-write-code-plan input: @specs/cycle-02-oidc-login/spec.md`

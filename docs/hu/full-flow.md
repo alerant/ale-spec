@@ -89,10 +89,10 @@ flowchart TD
     %% Validate önjavító hurok (07) — tesztek ÉS kódreview egy hurokban (RV1):
     %% FAIL esetén az orchestrátor (07) az implement-fixer vagy a review-fixer
     %% subagentet (06 fix-mód) indítja → újra-validálás, amíg PASS — legfeljebb három
-    %% javítási kísérlettel; tervezési hiba esetén hibaleírás készül a 03/02-nek (VD5).
+    %% javítási kísérlettel; a jóváhagyott spec/terv hibája mechanikus javítás vagy drift (VD3b).
     7 -. "FAIL (teszt/Sonar/DoD vagy Must Fix)<br/>→ implement-fixer / review-fixer → re-validate" .-> 6
     7 <--> Int7(["Felhasználói interjú<br/>(három javítási kísérlet után STOP / hibaleírás)"]):::userInput
-    7 -- "tervezési hiba → failed-validation-NN.md (javasolt fázis: 03/02)" --> StopValidateEsc(["Tervezési fázis (03/02) felülvizsgálat"]):::userInput
+    7 -- "tartalmi hiány a spec-ben / tervben → drift-NN" --> StopValidateEsc(["Drift jóváhagyása (felhasználó)<br/>→ beépítés → implement-fixer → új teljes kör"]):::userInput
     7 -- "leállási korlát betelt PASS nélkül → megáll + kérdez" --> StopValidate(["Hurok megáll — humán döntés"]):::userInput
     7 -- "PASS" --> 8
 
@@ -162,6 +162,7 @@ flowchart LR
 > *A korábbi, teljes részletes folyamatábra saját oldalon él tovább: [A részletes folyamatábra](process-diagram.md).*
 
 ## 4.3 A hibajavítás útja — egy soron kívül érkező hiba
+<a id="bugfix-route"></a>
 
 Egy hiba bármikor jöhet — egy futó ciklus közepén is. A belépő a **`/as-report-bug`**: összegyűjti a hibaanyagot (várt és tapasztalt viselkedés, repró, érintett kiadás, **reprodukáló teszt**), és a futó ciklus fázisa szerint **ajánl**; a döntés a felhasználóé.
 
@@ -174,7 +175,7 @@ A hibajavító ciklus a szokásos úton fut végig, és a merge-kor **`PATCH`**-
 
 ## 4.4 A tervezési fázisok írási határa
 
-A `02`, a `03a`, a `03b` és a `04` — az `05` javító ágensei és a quick-flow 1–2. fázisa is — **a ciklus mappáján kívül semmit nem ír**: forrást, konfigurációt, template-et, scriptet, a `conventions.md`-t, a `docs-generated/`-et, más ciklus mappáját sem, **akkor sem, ha a felhasználó kifejezetten kéri.** Az egyetlen kivétel a `02`-é: a spec ideiglenes szerkezeteinek kivezetési sora a roadmapba.
+A `02`, a `03a`, a `03b` és a `04` — az `05` javító ágensei és a quick-flow 1–2. fázisa is — **a ciklus mappáján kívül semmit nem ír**: forrást, konfigurációt, template-et, scriptet, a `conventions.md`-t, a `docs-generated/`-et, más ciklus mappáját sem, **akkor sem, ha a felhasználó kifejezetten kéri.** Az egyetlen kivétel a `02`-é: a spec ideiglenes szerkezeteinek kivezetési sora a roadmapba. Bármely fázis fűzhet hozzá a roadmap bemeneti szakaszaihoz, és **más ciklus `spec-input-for-upcoming.md`-jében egy meglévő tételt lezárhat** (`[x] … → átvéve / beépítve / továbbadva / elvetve: …`, a szöveg változatlan) — mást ott sem.
 
 Ha a felhasználó tervezés közben egy fájl módosítását kéri („írjuk át a template-et is"), az **specifikációs kérés**: a saját dokumentumba kerül a konkrét tartalommal (mit, melyik fájlban, mire), és az ágens kimondja, hogy a tervbe írta, a `06` hajtja végre. A `02` viselkedésként vagy elfogadási feltételként a `spec.md`-be írja, a `03a` `[P-…]` bejegyzésként a tervezett módosítások közé, a `03b` teszt-artefaktumnál (tesztfájl, fixture, mock) szintén `[P-…]` bejegyzésként, a `04` taskként.
 
@@ -182,13 +183,25 @@ A határt gép őrzi: a fázis-záró commit előtt a `write-scope-check.py` lis
 
 **Ki mit kérdez a tervben.** A `03a` a kódról kérdez, és teszt ügyben **nem kérdez és nem ír**; a teszttel kapcsolatos minden egyeztetés a `03b`-é, az **E2E teszt-stratégia** a `03b` első, kötelező kérdése.
 
+**Az architektúra a tervben.** A „döntésre hivatkozz — a végrehajtást írd ki” szabály az architektúrára is áll: hogy a projekt rétegzett, és milyen feldolgozási modellt követ, az döntés (a `conventions.md` `## Architektúra` szakasza); hogy ebben a ciklusban melyik változás melyik rétegbe kerül, és a hívás milyen úton megy át rajtuk, az végrehajtás — a `03a` ezért minden tervbe megírja a `### Architektúra a ciklusban` alszakaszt, rétegtábla mellett minden `[P-…]` bejegyzésbe a `Réteg:` mezőt.
+
 ## 4.5 Hibaleírás, újranyitás és az előrébb járó fő branch
+<a id="main-ahead"></a>
 
 **Ha a fő branch előrébb jár.** Minden fázis-skill elején a `main-ahead-check.py` megnézi, nem ment-e előre a fő branch a ciklus ága alatt. Ha igen, a fázis **megáll**, kiírja a tényt és a legújabb commitokat, és felajánlja a kimásolható `/as-synchronize-cycle` parancsot. A ciklusvég, a `00`/`01`, a cikluson kívüli segédparancsok és a CI-futás nem áll meg ezen. A szinkronizálás három ága (a visszatérés után, a bugfix a futó ciklusban, és „csak előrébb jár a fő branch") a ciklus helyzete szerint ad át: elemzés után az `05`-nek, tervezés közben a soron következő fázisnak, quick-flow ciklusban a quick-flow-nak ([Az Ale-spec SDLC](alespec-sdlc.md) 6. szakasz).
 
 **Az újranyitás útja.** Ha egy kész fázisnak új bemenet érkezik — egy `Rögzítve` hibajegy (`bugfix-XX/`) vagy egy `Nyitott` **`failed-validation-NN.md`** hibaleírás —, a fázis **újranyitja a saját dokumentumát** (`Piszkozat`; a `03b` `Teszt-tervezésre kész`-re, a `06` `Implementálásra kész`-re nyit), bedolgozza a bemenetet, a bemenet státuszát `Bedolgozva`-ra írja, majd a lánc a következő fázisokon végigmegy. Ha a bemenet korábbi fázisnak szól, a fázis megáll, és oda irányít.
 
-**A `failed-validation-NN.md`.** Ha egy ellenőrzés emberre vár — a validálás megállt (három javítási kísérlet után, vagy mert a hiba nem javítható), a dev-teszt megbukott, vagy a PR köre megállt —, hibaleírás készül abban a mappában, ahol a kör futott (`validate/`, `pr-validate/`, `dev-test/`): mi bukott, miért állt meg a hurok, mit próbált, melyik fázisban lehet a hiba, és a **folytató parancs** (`input: @…/failed-validation-NN.md`). Életútja `Nyitott` → `Bedolgozva` → `Lezárva`: a bedolgozó fázis `Bedolgozva`-ra írja, az ellenőrzés következő zöld futása zárja. A sorszám mappánként folyamatos, és nem hasznosul újra. **A validálás tervezési dokumentum státuszát nem változtatja** — a leírás a bemenet, a fogadó fázis dönt a saját dokumentumáról. Helyben a konzol, a PR-en a PR-komment írja ki a teljes folytató promptot.
+**A `failed-validation-NN.md`.** Ha egy ellenőrzés emberre vár — a validálás megállt (három javítási kísérlet után, vagy mert a hiba nem javítható), a dev-teszt megbukott, vagy a PR köre megállt —, hibaleírás készül abban a mappában, ahol a kör futott (`validate/`, `pr-validate/`, `dev-test/`): mi bukott, miért állt meg a hurok, mit próbált, melyik fázisban lehet a hiba, és a **folytató parancs** (`input: @…/failed-validation-NN.md`). Életútja `Nyitott` → `Bedolgozva` → `Lezárva`: a bedolgozó fázis `Bedolgozva`-ra írja, az ellenőrzés következő zöld futása zárja. A sorszám mappánként folyamatos, és nem hasznosul újra. **A validálás tervezési dokumentum státuszát nem változtatja** — a leírás a bemenet, a fogadó fázis dönt a saját dokumentumáról. Helyben a konzol, a PR-en a PR-komment írja ki a teljes folytató promptot. **A hibaleírás a valódi megállást írja le** (külső ok, a hurok nem konvergál, a drift-korlát, a PR körében a jóváhagyás hiánya): a terv és a spec hibája nem hibaleírás, hanem mechanikus javítás vagy drift (4.6) — a hibaleírás fogadó fázisa a `06` (kód) vagy a `08` (generált dokumentáció).
+
+## 4.6 A jóváhagyott spec és terv változása: mechanikus javítás vagy drift
+
+A spec és a terv komoly jóváhagyáson megy át, ezért a jóváhagyás után **egyetlen fázis sem küldi vissza a felhasználót** a spec- vagy a tervezési fázisba. Két út van:
+
+- **Mechanikus hiba** — ami nem változtat azon, mit kell a ciklusnak teljesítenie, mit tesztelünk és mi az elvárt eredmény: egy elírás, egy kereszthivatkozás, a gépi futtatási tábla egy parancs-cellája, két dokumentum eltérése a jóváhagyott érték javára. Ezt bármelyik fázis kérdés nélkül, helyben javítja (az `05`, a `06`, a `07` és a javító köre is), a `tasks.md`-t pedig bármikor. Hogy a javítás tényleg mechanikus volt-e, azt gép dönti el: a `contract-guard.py` a régi és az új dokumentum **szerkezetét** veti össze (a `DoD`-sorok, a `TS-NN` blokkok elvárt eredménye, a futtatási tábla tartalmi oszlopai és a parancs szelektora), ugyanazokkal a parserekkel, amelyekkel a kapuk olvasnak.
+- **Tartalmi változás** — valami nem valósítható meg úgy, ahogy kitaláltuk; valami kimaradt; új igény jött. Ez **drift**: sorszámozott (`drift-NN`, ciklusszintű), ok-kategóriás (`nem megvalósítható` · `kimaradt` · `új igény`), a felhasználó által sorban (spec → plan → tasks) jóváhagyott módosítás. A drift-fájlok (`spec-drift-NN.md`, `plan-drift-NN.md`, a `tasks.md` `## drift-NN` szekciója) a jóváhagyásig élnek külön; utána a változás a dokumentum helyére épül `(drift-NN)` jelöléssel, a dokumentum végén `Módosítások` naplóval — így minden script a friss állapotot olvassa. A `DoD`-gyengítést a drift-fájl kiemelt sorban mondja ki.
+
+Driftet a `06` (a terv a valóság miatt nem valósítható meg úgy), a `07` (a validálás tartalmi hiányt talál — a drift taskjait az `implement-fixer` végzi, utána új teljes kör jön, a számláló újraindul) és a felhasználó kérése hoz létre (a `02`/`03` újrafuttatása egy jóváhagyott dokumentumon, az `05` lezárása után). A PR körében nincs, aki jóváhagyjon: ott a validálás drift-javaslatot ír, és emberi döntésre megáll. Függő drift mellett a `06`, a `07`, a `08` és a ciklusvég nem indul (`drift-check.py`); a validálásban ciklusonként legfeljebb három drift születhet. A quick-flow-ban nincs drift: a validálás a `spec-plan.md`-t közvetlenül javítja, a tesztek csendes gyengítését a `contract-guard.py` ott is jelzi. **A következő ciklusnak szóló információ** nem drift: azonnal a roadmap célciklusának `Input from prev cycle` alszakaszába kerül, hozzáfűzéssel (ha a célciklus még nincs a roadmapban, az `Input for future cycles` szakaszba, és az `as-add-cycles` osztja be). Ha a tétel a **következő** ciklusnak szól, és egy mondatnál több konkrét adatot hordoz (mezőlista, hibaesetek, példa kérés / válasz), a részlet a saját ciklus `spec-input-for-upcoming.md`-jébe kerül, a roadmapba csak egysoros mutató: az `as-add-cycles` a következő ciklus felvételekor átveszi (az előző ciklus fájljából, és biztonsági hálóként minden más ciklusmappából) az új ciklus `spec-input-from-prev.md`-jébe; ha a következő ciklus már fel volt véve, annak `02`-je a mutatót követve a forrásfájlból dolgozik.
 
 ## 4.7 Példa prompt-folyam (egy ciklus végigvezetése)
 
@@ -206,6 +219,8 @@ Futtasd a parancsot: `/as-add-cycles input: Új ciklus — OIDC login a mobil-ba
 # ③  02 — Spec írás
 Futtasd a parancsot: `/as-write-spec input: @specs/roadmap.md`
    → spec-questions.md kérdések egyenként → válaszok → "a spec kész, mehet" → spec.md (Tervezésre kész)
+   → záró üzenet: /clear, majd /as-write-code-plan …, alatta a következő lépés leírása:
+     A(z) `/as-write-code-plan` leírása: https://github.com/berkiadamalerant/ale-spec/blob/<címke>/docs/hu/skills-and-agents.md#as-write-code-plan
 
 # ④  03a — Kód-terv írás
 Futtasd a parancsot: `/as-write-code-plan input: @specs/cycle-02-oidc-login/spec.md`

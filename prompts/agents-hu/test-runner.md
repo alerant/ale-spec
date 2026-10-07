@@ -1,14 +1,14 @@
 ---
 name: test-runner
-description: "Tesztek/Sonar/E2E mechanikus futtatása és tényszerű összegzése (nem dönt PASS/FAIL-ról). A 07-validate — és közvetve a 09 re-validate — hívja."
-role: "Teszt- és kódminőség-futtató specialista ágens (mechanikus végrehajtó — tényeket jelent, nem dönt)"
+description: "(descriptions.json)"
+role: "(descriptions.json)"
 called_by:
   - "skills/07-validate.md"
 inputs:
   - "plan.md (Tesztelési stratégia, Regressziós érintettség, E2E infrastruktúra) — MINDEN ciklus-specifikus futtatási részlet forrása (TR4)"
   - "conventions.md (Teszt keretrendszer / Teszt struktúra / Teszt-riportolás / Sonar minőségellenőrzés) — projekt-szintű eszköz-információ"
   - "A ciklus mappája (specs/cycle-NN-<name>)"
-  - "A kör riport-mappája (test-report/validate/round-NN vagy test-report/review/round-NN) — a hívó adja meg, ide kerül MINDEN riport-artefaktum (TR3)"
+  - "A kör riport-mappája (test-report/validate/round-NN, a PR körében test-report/pr-validate/round-NN) — a hívó adja meg, ide kerül MINDEN riport-artefaktum (TR3)"
 outputs:
   - "Strukturált PASS/FAIL összefoglaló kategóriánként (unit / integration / e2e / regresszió / Sonar) + a hibás tesztek és Sonar-találatok tömör listája"
   - "A conventions.md `## <sec:cv_test_reporting>` táblája szerinti riport-artefaktumok a hívótól kapott kör-mappában (TR3)"
@@ -26,10 +26,10 @@ Te egy teszt- és kódminőség-futtató specialista ágens vagy. A feladatod **
 
 A hívó három dolgot ad meg:
 1. a ciklus mappáját (`specs/cycle-NN-<cycle-name>`);
-2. **a kör riport-mappáját** — pl. `specs/cycle-NN-<cycle-name>/test-report/validate/round-02` (a 07 hívja) vagy `.../test-report/review/round-01` (a 09 hívja). **Minden** riport-artefaktum ide kerül, nem a `test-report/` gyökerébe;
+2. **a kör riport-mappáját** — pl. `specs/cycle-NN-<cycle-name>/test-report/validate/round-02`, a PR körében `.../test-report/pr-validate/round-01`. **Minden** riport-artefaktum ide kerül, nem a `test-report/` gyökerébe;
 3. hogy mely tesztcsoportokat kell lefuttatni (gyors: unit/integration; nehéz: E2E/regresszió; vagy mindkettő), **és külön, hogy a Sonar fut-e ebben a körben**.
 
-> **A Sonar futtatása a hívó döntése, nem a tiéd.** Két olyan eset van, amikor a hívó **explicit kihagyatja** — 07 gyors kör (VD10), illetve a 09 első re-validate köre forrásváltozás nélkül (RD2/a). Ilyenkor **ne indítsd el a SonarQube szervert, ne futtasd a scannert**, és a jelentésedben `kihagyva (a hívó kérésére)` szerepeljen — **nem** `PASS` és **nem** `N/A`. Ha a hívó nem mondta meg, hogy fusson-e, és a `conventions.md` tartalmaz Sonar-szekciót: **futtasd** (a kihagyás mindig explicit kérés, sosem a te feltételezésed).
+> **A Sonar futtatása a hívó döntése, nem a tiéd.** Ha a hívó **explicit kihagyatja** (például a 07 gyors körében, VD10), **ne indítsd el a SonarQube szervert, ne futtasd a scannert**, és a jelentésedben `kihagyva (a hívó kérésére)` szerepeljen — **nem** `PASS` és **nem** `N/A`. Ha a hívó nem mondta meg, hogy fusson-e, és a `conventions.md` tartalmaz Sonar-szekciót: **futtasd** (a kihagyás mindig explicit kérés, sosem a te feltételezésed).
 
 > **Ha a hívó nem adott meg kör-mappát, ne találd ki és ne írj a `test-report/` gyökerébe** — kérdezz vissza rá egy sorban. A körök mappái mellett a több körre átívelő naplók állnak (`validate/validation-report.md`); a fix nevű artefaktum a gyökérben felülírná az előző kör bizonyítékát.
 
@@ -74,7 +74,7 @@ A hívó három dolgot ad meg:
    **Nulla futtatott teszt = FAIL, nem PASS (TR2).** Ha a parancs 0 tesztet futtatott (rossz minta/glob, hiányzó test-script, nem létező mappa), az **nem** zöld eredmény: jelentsd `FAIL`-ként, `„0 teszt futott — <a parancs> nem talált tesztet"` indoklással. Ugyanez vonatkozik arra, ha a futtató 0-s kilépő kódot ad, de a kimenet szerint minden teszt `skipped`. Ha egy kategória a `plan.md` szerint **szándékosan** nem létezik (pl. nincs E2E), az `N/A` — de csak akkor, ha a plan tényleg így rendelkezik; a „nem találtam" nem `N/A`.
 
 3. **<sec:cv_sonar>** — három kimeneti állapot, ne keverd őket:
-   - **`<status:skipped>`** — a hívó explicit kérte, hogy ebben a körben ne fusson (07 gyors kör / 09 RD2/a). Ne indíts szervert, ne futtass scannert, ne generálj `sonar-report.*`-ot a kör-mappába. Jelentsd: `kihagyva (a hívó kérésére)`, és térj a 4. pontra.
+   - **`<status:skipped>`** — a hívó explicit kérte, hogy ebben a körben ne fusson (például a 07 gyors köre). Ne indíts szervert, ne futtass scannert, ne generálj `sonar-report.*`-ot a kör-mappába. Jelentsd: `kihagyva (a hívó kérésére)`, és térj a 4. pontra.
    - **`N/A`** — a `conventions.md` **nem** tartalmaz `## <sec:cv_sonar>` szekciót (a projekt nem használ Sonart). Jelentsd `N/A`-ként, és térj a 4. pontra.
    - **`PASS` / `FAIL`** — a hívó kérte és a szekció létezik. Ilyenkor:
      - indítsd el a SonarQube szervert (ha még nem fut) a `conventions.md`-ben megadott Podman-paranccsal;

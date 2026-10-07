@@ -118,7 +118,15 @@
       "an_supporting": "Támogató plan-szekciók (nem egy DoD-hoz tartoznak)",
       "round_findings": "Megállapítások",
       "round_fix": "Javítás",
-      "review_prev_items": "Az előző kör tételei"
+      "review_prev_items": "Az előző kör tételei",
+      "drift_reasoning": "Indoklás",
+      "drift_items": "Tételek",
+      "drift_rejection": "Elvetés indoka",
+      "changes_log": "Módosítások",
+      "roadmap_input_from_prev": "Input from prev cycle",
+      "roadmap_input_future": "Input for future cycles",
+      "cv_architecture": "Architektúra",
+      "architecture_in_cycle": "Architektúra a ciklusban"
     },
     "fields": {
       "f_status": "Státusz",
@@ -149,6 +157,7 @@
       "f_target_env": "Cél-környezet",
       "f_environment": "Környezet",
       "f_provider": "Szolgáltató",
+      "f_merge_type": "Merge típusa",
       "f_covered": "Lefedve",
       "f_last_updated": "Utolsó frissítés",
       "f_generator_scope": "Generátor/scope",
@@ -214,6 +223,7 @@
       "f_fv_phase": "Javasolt fázis",
       "f_validation_categories": "Validálási kategóriák",
       "f_dev_test_categories": "Dev-teszt kategóriák",
+      "f_dev_test": "Dev-teszt",
       "f_fv_closed_by": "Lezárta",
       "f_run_at": "Futás",
       "f_current_step": "Aktuális lépés",
@@ -238,7 +248,25 @@
       "f_review_state": "Review állapota",
       "f_review_round": "Kör",
       "f_what_reviewed": "Mit nézett",
-      "f_sonar_mode": "Sonar mode"
+      "f_sonar_mode": "Sonar mode",
+      "f_drift_state": "Állapot",
+      "f_drift_document": "Dokumentum",
+      "f_drift_created_by": "Létrehozta",
+      "f_drift_reason": "Ok-kategória",
+      "f_drift_affected": "Érintett dokumentumok",
+      "f_drift_dod_weakening": "DoD-gyengítés",
+      "f_drift_approved_by": "Jóváhagyta",
+      "f_drift_ids": "érintett azonosítók",
+      "f_sonar_in_ci": "Sonar in CI",
+      "f_sonar_scanner_settings": "Scanner-beállítások helye",
+      "f_sonar_special": "Speciális beállítások",
+      "f_deploy_state": "Deploy állapota",
+      "f_builds_deploy": "A ciklus a telepítőt építi",
+      "f_layer": "Réteg",
+      "f_arch_contains": "Mit tartalmaz",
+      "f_arch_may_call": "Kit hívhat",
+      "f_arch_processing_model": "Feldolgozási modell és tiltások",
+      "f_arch_test_consequence": "Tesztelési következmény"
     },
     "status": {
       "draft": "Piszkozat",
@@ -308,7 +336,21 @@
       "review_finished": "befejezve",
       "fv_open": "Nyitott",
       "fv_incorporated": "Bedolgozva",
-      "fv_closed": "Lezárva"
+      "fv_closed": "Lezárva",
+      "drift_pending": "jóváhagyásra vár",
+      "drift_approved": "jóváhagyva",
+      "drift_applied": "bedolgozva",
+      "drift_rejected": "elvetve",
+      "drift_reason_infeasible": "nem megvalósítható",
+      "drift_reason_missed": "kimaradt",
+      "drift_reason_new": "új igény",
+      "drift_not_affected": "nem érintett",
+      "deploy_ready": "kész",
+      "deploy_under_construction": "under construction",
+      "deploy_none": "nincs",
+      "dev_test_none": "nincs",
+      "arch_none": "nincs előírás",
+      "arch_not_prescribed": "A projekt nem ír elő architektúrát"
     },
     "ui": {
       "cs_title": "CIKLUS STÁTUSZ",
@@ -435,7 +477,10 @@
       "mac_no_main": "A fő branch ({main}) nem található: az előresietés nem ellenőrizhető (a `conventions.md` `Fő branch` mezője?).",
       "mac_on_main": "A munkafa magán a fő branch-en (`{main}`) áll, nem egy ciklus ágán: az előresietés itt nem értelmezhető.",
       "mac_fetch_failed": "Figyelmeztetés: a `git fetch` nem sikerült ({error}) — a fő branch előresietését most nem tudom ellenőrizni, folytatom.",
-      "mac_cycle_placeholder": "<a ciklus mappája>"
+      "mac_cycle_placeholder": "<a ciklus mappája>",
+      "cs_pending_drift": "Függő drift",
+      "cs_pending_drift_note": "a drift beépítéséig a 06, a 07, a 08 és a ciklusvég nem indul",
+      "cs_deploy": "Deploy"
     }
   },
   "en": {
@@ -557,7 +602,15 @@
       "an_supporting": "Supporting plan sections (not tied to one DoD)",
       "round_findings": "Findings",
       "round_fix": "Fix",
-      "review_prev_items": "Items of the previous round"
+      "review_prev_items": "Items of the previous round",
+      "drift_reasoning": "Justification",
+      "drift_items": "Items",
+      "drift_rejection": "Reason for rejection",
+      "changes_log": "Changes",
+      "roadmap_input_from_prev": "Input from prev cycle",
+      "roadmap_input_future": "Input for future cycles",
+      "cv_architecture": "Architecture",
+      "architecture_in_cycle": "Architecture in the cycle"
     },
     "fields": {
       "f_status": "Status",
@@ -588,6 +641,7 @@
       "f_target_env": "Target environment",
       "f_environment": "Environment",
       "f_provider": "Provider",
+      "f_merge_type": "Merge type",
       "f_covered": "Covered",
       "f_last_updated": "Last updated",
       "f_generator_scope": "Generator/scope",
@@ -653,6 +707,7 @@
       "f_fv_phase": "Suggested phase",
       "f_validation_categories": "Validation categories",
       "f_dev_test_categories": "Dev-test categories",
+      "f_dev_test": "Dev-test",
       "f_fv_closed_by": "Closed by",
       "f_run_at": "Run",
       "f_current_step": "Current step",
@@ -677,7 +732,25 @@
       "f_review_state": "Review state",
       "f_review_round": "Round",
       "f_what_reviewed": "What it reviewed",
-      "f_sonar_mode": "Sonar mode"
+      "f_sonar_mode": "Sonar mode",
+      "f_drift_state": "State",
+      "f_drift_document": "Document",
+      "f_drift_created_by": "Created by",
+      "f_drift_reason": "Reason category",
+      "f_drift_affected": "Affected documents",
+      "f_drift_dod_weakening": "DoD weakening",
+      "f_drift_approved_by": "Approved by",
+      "f_drift_ids": "affected identifiers",
+      "f_sonar_in_ci": "Sonar in CI",
+      "f_sonar_scanner_settings": "Scanner settings location",
+      "f_sonar_special": "Special settings",
+      "f_deploy_state": "Deploy status",
+      "f_builds_deploy": "The cycle builds the deployer",
+      "f_layer": "Layer",
+      "f_arch_contains": "Contains",
+      "f_arch_may_call": "May call",
+      "f_arch_processing_model": "Processing model and prohibitions",
+      "f_arch_test_consequence": "Testing consequence"
     },
     "status": {
       "draft": "Draft",
@@ -747,7 +820,21 @@
       "review_finished": "finished",
       "fv_open": "Open",
       "fv_incorporated": "Incorporated",
-      "fv_closed": "Closed"
+      "fv_closed": "Closed",
+      "drift_pending": "awaiting approval",
+      "drift_approved": "approved",
+      "drift_applied": "applied",
+      "drift_rejected": "rejected",
+      "drift_reason_infeasible": "not feasible",
+      "drift_reason_missed": "missed",
+      "drift_reason_new": "new requirement",
+      "drift_not_affected": "not affected",
+      "deploy_ready": "ready",
+      "deploy_under_construction": "under construction",
+      "deploy_none": "none",
+      "dev_test_none": "none",
+      "arch_none": "none prescribed",
+      "arch_not_prescribed": "The project prescribes no architecture"
     },
     "ui": {
       "cs_title": "CYCLE STATUS",
@@ -874,7 +961,10 @@
       "mac_no_main": "The main branch ({main}) cannot be found: whether it is ahead cannot be checked (the `Main branch` field of `conventions.md`?).",
       "mac_on_main": "The worktree is on the main branch itself (`{main}`), not on a cycle branch: being ahead has no meaning here.",
       "mac_fetch_failed": "Warning: `git fetch` failed ({error}) — I cannot check now whether the main branch is ahead, so I continue.",
-      "mac_cycle_placeholder": "<the cycle folder>"
+      "mac_cycle_placeholder": "<the cycle folder>",
+      "cs_pending_drift": "Pending drift",
+      "cs_pending_drift_note": "until the drift is applied, 06, 07, 08 and the end of the cycle do not start",
+      "cs_deploy": "Deploy"
     }
   }
 }

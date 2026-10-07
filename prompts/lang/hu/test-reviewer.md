@@ -17,7 +17,7 @@
 
 ## Összefoglaló
 
-_Két-három mondat kódok nélkül: ellenőrzik-e a tesztek azt, amit a spec és a terv elvár, és ha nem, mi a legfontosabb hiány. Ha egy összevetés kimaradt (például nincs `test-conventions.md`), itt mondd ki._
+_Két-három mondat kódok nélkül: ellenőrzik-e a tesztek azt, amit a spec és a terv elvár, és ha nem, mi a legfontosabb hiány. Ha egy összevetés elmaradt (például nincs `test-conventions.md`), itt mondd ki._
 
 ## Lefedettség
 

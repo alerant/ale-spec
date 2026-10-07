@@ -1,6 +1,6 @@
 ---
 name: as-report-bug
-description: "alespec - segédparancs. Egy soron kívül érkező HIBA rögzítése és irányítása, bármikor. Összegyűjti a hibaanyagot (várt és tapasztalt viselkedés, repró-lépések, érintett kiadás, reprodukáló teszt), a hiányzó adatokra egyesével rákérdez, és a futó ciklus fázisa alapján ajánl: a javítás a futó ciklus része legyen ('bugfix-XX/' almappa), vagy külön hibajavító ciklus ('cycle-NN_bugfix-for-MM_<slug>'), amihez a futó ciklust felfüggeszti. Kódot nem ír, fázist nem futtat, státuszt nem vált."
+description: "(descriptions.json)"
 output:
   - "specs/cycle-NN-<name>/bugfix-XX/bug-report.md — a hibajegy (Ág 1: a futó ciklus része)"
   - "specs/cycle-NN-<name>/suspended.md — a felfüggesztés jelölője (Ág 2)"
@@ -86,7 +86,7 @@ A felhasználó **bármelyiket választhatja**. Ág 2-nél kérdezd meg azt is, 
    <!-- INCLUDE:lang/report-bug.md#bug-report-sablon -->
    ```
 
-3. **Commit (csak VCS esetén)** — a hibajegy túlélje a `/clear`-t és a gépváltást:
+3. **Commit (csak VCS esetén)** — a hibajegy túlélje a `/clear`-t és a gépváltást: <!-- INCLUDE:shared/commit-no-ask.md#commit-rule -->
    ```bash
    git add specs/cycle-NN-<cycle-name>/bugfix-XX/
    git commit -m "cycle-NN: report-bug XX"

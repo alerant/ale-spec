@@ -1,6 +1,6 @@
 ---
 name: as-brainstorm
-description: "alespec - segédparancs. Feltáró ötletelés és közös tervezés a projektről MÉG A SPEC ELŐTT — amikor a téma iránya, megvalósítási módja vagy ciklusokra vágása még nem világos (pl. 'hogyan legyen központi cert kezelés?'). Beszélget, alternatívákat állít szembe, és a session anyagát a '.as-brainstorm/brainstorm-NN-<slug>.md' munkafájlba perzisztálja. Kódot és a munkafájlon kívül SEMMIT nem ír; a végén átad a '/as-add-cycles' vagy a '/as-quick-flow' skillnek."
+description: "(descriptions.json)"
 output:
   - ".as-brainstorm/brainstorm-NN-<slug>.md (a session élő munkafájlja — gitignore-olt)"
   - ".gitignore bejegyzés: `.as-brainstorm/*` (egyszer, jóváhagyás után)"
@@ -176,6 +176,8 @@ Amikor a téma megérett — vagy a felhasználó lezárja —, tegyél két dol
 | egy kicsi, jól körülhatárolt feladat | `/as-quick-flow input: <a feladat egy mondatban>` |
 | még nincs projekt-konvenció (greenfield) | `/as-init-project`, majd `/as-add-cycles brainstorm: NN` |
 | a téma nem érett meg | maradjon `<status:in_progress>`; a folytatás `/as-brainstorm folytassuk a NN-est` |
+
+A javasolt parancs mellé tedd a hozzá tartozó leírás sorát (csak a felajánlott lépését): <doc-link:`/as-add-cycles`|skills-and-agents#as-add-cycles> · <doc-link:`/as-quick-flow`|skills-and-agents#as-quick-flow> · <doc-link:`/as-init-project`|skills-and-agents#as-init-project>
 
 A `/as-add-cycles` átvétele a **híd**: a nyers brainstorm helyi és gitignore-olt, a belőle desztillált `cycle-design-input.md` viszont commitba kerül. **Egy híd, egy irány** — a `02-write-spec` nem a brainstormot olvassa, hanem a `cycle-design-input.md`-t.
 

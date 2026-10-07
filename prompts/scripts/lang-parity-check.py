@@ -54,6 +54,9 @@ TOKEN_GROUPS = {"sec": "sections", "field": "fields", "status": "status"}
 HEADING_RE = re.compile(r"^(#{1,6})\s+\S", re.MULTILINE)
 FENCE_RE = re.compile(r"^\s*\\?`{3,}(.*)$")
 FM_KEYS = ("prerequisites", "output", "prev", "next", "subagents", "shared", "phase")
+#: A forrás-frontmatter `description` / `role` mezőjének rögzített értéke (a szöveg
+#: egyetlen helye a `lang/<L>/descriptions.json`; a telepítő cseréli ki).
+DESC_MARKER = "(descriptions.json)"
 
 # 11.10 — a „kemény padló" jelölések. Fájlonként egyeznie kell a két nyelvi
 # változatban. A magyar és az angol alak UGYANAZT az osztályt jelöli, ezért egy
@@ -327,9 +330,12 @@ def check_includes_within_language(prompts_dir, langs, rep):
                 rep.fail("11.3", f"lang/{lang}/{ref}",
                          f"hivatkozott, de nem létező horgony — hivatkozza: "
                          f"{', '.join(sorted(users))}")
-    # (b) árva horgony — egyetlen nyelv egyetlen prompt-fája sem hivatkozza
+    # (b) árva horgony — egyetlen nyelv egyetlen prompt-fája sem hivatkozza. A
+    #     `doc-link.md#doc-link` mondatát nem marker, hanem a telepítő `<doc-link:…>`
+    #     token-feloldása olvassa — az a hivatkozása.
+    installer_read = {"doc-link.md#doc-link"}
     for lang in langs:
-        for a in sorted(anchors[lang] - set(markers)):
+        for a in sorted(anchors[lang] - set(markers) - installer_read):
             rep.fail("11.3", f"lang/{lang}/{a}", "árva horgony — egyetlen marker sem hivatkozza")
 
 
@@ -368,6 +374,17 @@ def check_descriptions(prompts_dir, langs, ref, rep):
                     names.add(name)
                     if base == "agents":
                         agent_names.add(name)
+                    # A leírás egyetlen forrása a `descriptions.json`: a forrás-
+                    # frontmatterben csak a rögzített jelölő állhat (szöveg → hiba).
+                    if src_lang == lang:
+                        fields = ("description", "role") if base == "agents" else ("description",)
+                        for field in fields:
+                            value = fm.get(field, "").strip().strip('"').strip("'")
+                            if value != DESC_MARKER:
+                                rep.fail("11.4", f"{d.name}/{f.name}",
+                                         f"a frontmatter `{field}:` értéke nem a jelölő "
+                                         f"(`\"{DESC_MARKER}\"`) — a szöveg a "
+                                         f"lang/{lang}/descriptions.json-ban él")
         for extra in sorted(set(data) - names):
             rep.fail("11.4", f"lang/{lang}/descriptions.json",
                      f"'{extra}' bejegyzéshez nincs `name:` a fában")
@@ -381,6 +398,14 @@ def check_descriptions(prompts_dir, langs, ref, rep):
             elif not entry.get("description") or not entry.get("role"):
                 rep.fail("11.4", f"lang/{lang}/descriptions.json",
                          f"'{name}' agent-bejegyzésből hiányzik a description vagy a role (LG26)")
+
+
+# A 11.5 literál-ellenőrzés alól kivett kulcsok: az értékük a nyelv egy GYAKORI szava
+# (`kész`, `nincs`), amely a nyelvi blokkok szövegében a kulcstól függetlenül, más
+# jelentésben áll — a „párja hiányzik” jelzés ott téves riasztás volna. A kulcs-paritás
+# (mindkét nyelvi szeletben megvan) rájuk is érvényes.
+LITERAL_CHECK_EXEMPT = {("status", "deploy_ready"), ("status", "deploy_none"),
+                        ("status", "dev_test_none")}
 
 
 def check_status_keys(prompts_dir, langs, ref, rep):
@@ -419,7 +444,7 @@ def check_status_keys(prompts_dir, langs, ref, rep):
             for g in data[ref]:
                 for k, ref_val in data[ref][g].items():
                     other_val = data[lang].get(g, {}).get(k)
-                    if other_val is None:
+                    if other_val is None or (g, k) in LITERAL_CHECK_EXEMPT:
                         continue
                     if contains_literal(a, ref_val) and not contains_literal(b, other_val):
                         rep.fail("11.5", f"lang/{lang}/{name}",

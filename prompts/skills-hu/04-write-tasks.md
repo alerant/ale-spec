@@ -1,7 +1,7 @@
 ---
 phase: 04
 name: as-write-tasks
-description: "alespec - 04. Használd, ha a plan.md 'Task írásra kész' (Phase 04), a technikai terv jól strukturált, egyenként végrehajtható és mérhető feladatokra (DoD) bontásához. Létrehozza a 'tasks.md'-t ('Implementálásra kész') + szükség esetén a 'tasks-questions.md'-t."
+description: "(descriptions.json)"
 prerequisites:
   - "specs/cycle-NN-<name>/plan.md státusz: <status:ready_for_tasks>"
 output:
@@ -20,7 +20,6 @@ shared:
   - "shared/phase-commit.md"
   - "shared/write-boundary.md"
   - "shared/reopen-on-input.md"
-  - "shared/validation-failure-input.md"
   - "shared/quality-check-tasks.md"
   - "shared/questions-tasks.md"
   - "shared/fix-mode-tasks.md"
@@ -33,7 +32,7 @@ shared:
 
 Spec driven development-ben fejlesztünk szoftvert. A fejlesztés ciklusokra van bontva. Minden ciklus egy önállóan lefejleszthető, önállóan tesztelhető részegysége a teljes implementációnak.
 
-Ez a folyamat **4. fázisa (0–9)**: 0-init · 1-ciklusok · 2-spec · 3-plan · **4-tasks ←** · 5-analyze · 6-implement · 7-validate · 8-doc-sync · 9-review.
+Ez a folyamat **4. fázisa (0–9)**: 0-init · 1-ciklusok · 2-spec · 3-plan · **4-tasks ←** · 5-analyze · 6-implement · 7-validate · 8-doc-sync · 9-merge.
 
 ---
 
@@ -60,8 +59,6 @@ Ez a folyamat **4. fázisa (0–9)**: 0-init · 1-ciklusok · 2-spec · 3-plan �
 3. **Nyitott kérdések lezártsága:** a `<status:ready_for_tasks>` státusz implikálja, de explicit ellenőrizd — a `spec-questions.md` és `plan-questions.md` egyikében sincs `[ ]` nyitott kérdés. Ha van, a plan nem zárult le valójában: jelezd, és térjenek vissza a `03` (vagy `02`) fázishoz.
 
 <!-- INCLUDE:shared/reopen-on-input.md -->
-
-<!-- INCLUDE:shared/validation-failure-input.md -->
 
 ---
 
@@ -108,6 +105,7 @@ Ha a tasks.md írása félbeszakadt és új sessionban folytatódik:
 
 **Amibe ÍRHATSZ:**
 - **`validate-input-from-prev.md`** — a **07**-nek: futtatási előfeltétel vagy üzemeltetési tudnivaló, ami a task-bontás során derült ki, de csak a validálásnál lesz releváns (pl. „a TREG-04 teszt csak a seed task után futtatható", „a port ütközik a fejlesztői stackkel, ezért a validate előtt le kell állítani").
+- **`spec-input-for-upcoming.md`** (a saját ciklusod mappájában) — a **következő ciklusnak**: ha egy tétel annak szól, és egy mondatnál több konkrét adatot hordoz (mezőlista, hibaeset-mátrix, példa kérés / válasz, a felhasználó szó szerinti megkötése), a részlet a fájl végére kerül, a roadmapba csak egysoros mutató (IP1 8. szabálya) — a részletet nem írod a roadmapba. A rövid, egy mondatba férő vagy egy későbbi ciklusnak szóló tétel a roadmapba kerül (IP1 5. szabálya).
 
 <!-- INCLUDE:shared/input-from-prev.md -->
 

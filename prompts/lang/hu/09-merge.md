@@ -12,7 +12,7 @@
 > *"A validálás és a review tiszta (07), a doc-sync kapu zöld. Készen állok a merge-re a `<szolgáltató>` stratégia szerint (`feature/cycle-NN-<cycle-name>` → `<target branch>`). Végrehajthatom?"*
 
 <!-- ANCHOR:zaro-uzenet -->
-> *"A validálás és a kódreview a 07-ben sikeres volt, a doc-sync kapu zöld, és a ciklust lezártam a `conventions.md` Merge stratégiája szerint (`<lokális squash merge` / `PR létrehozva>`). A ciklus sikeresen lezárult, és a `<X.Y.Z>` verziót állította elő (`VERSION`).*
+> *"A validálás és a kódreview a 07-ben sikeres volt, a doc-sync kapu zöld, és a ciklust lezártam a `conventions.md` Merge stratégiája szerint (`<lokális beolvasztás: squash | merge commit | rebase — a Merge típusa szerint` / `PR létrehozva>`). A ciklus sikeresen lezárult, és a `<X.Y.Z>` verziót állította elő (`VERSION`).*
 >
 > *Megkezdhető a következő ciklus. Az új ciklus megkezdése előtt mindenképpen futtass egy `/clear` parancsot a kontextus kiürítéséhez.*
 >
@@ -23,7 +23,8 @@
 > *Vagy ha a következő ciklus már a roadmap-en van, közvetlenül a spec fázissal:*
 > ```
 > /as-write-spec input: @specs/roadmap.md, ciklus: cycle-NN-<cycle-name>
-> ```"*
+> ```
+> <doc-link:`/as-add-cycles`|skills-and-agents#as-add-cycles> · <doc-link:`/as-write-spec`|skills-and-agents#as-write-spec>"*
 
 <!-- ANCHOR:pr-kotelezo -->
 > *"A `conventions.md` `## Review and merge` szekciója szerint ebben a projektben **PR feladás van** (`PR submission: yes`). Az `/as-merge-deploy-test` csak PR nélküli üzemmódban használható — PR mellett a ciklusvég két külön lépés:*
@@ -69,9 +70,10 @@
 > ```
 > /as-implement input: @specs/cycle-NN-<cycle-name>/test-report/dev-test/failed-validation-NN.md
 > ```
+> *<doc-link:megállási út|self-healing-loops#failed-validation>*
 > *<egy-két mondat arról, mit kell a fogadó fázisban figyelembe venni>. A folyamat onnan a szokásos úton tér vissza ide: … → 07 → 08 → `/as-merge-deploy-test`; a léptetés újraszámolódik, a deploy és a dev-teszt újra fut."*
 >
-> _A parancs a javasolt fázisé: kód → `/as-implement` · teszt-terv → `/as-write-test-plan` · kód-terv → `/as-write-code-plan` · quick-flow ciklusban (`spec-plan.md`, `tasks.md` vagy a kód) → `/as-quick-flow` · környezeti hiba → nincs fázis: a hiba elhárítása után `/as-merge-deploy-test input: @specs/cycle-NN-<cycle-name>`._
+> _A parancs a javasolt fázisé: kód, vagy a terv tartalmi hiánya → `/as-implement` (a terv hiányára driftet nyit) · quick-flow ciklusban (`spec-plan.md`, `tasks.md` vagy a kód) → `/as-quick-flow` · környezeti hiba → nincs fázis: a hiba elhárítása után `/as-merge-deploy-test input: @specs/cycle-NN-<cycle-name>`._
 > **A válasz végén: kattintható link a hibaleírásra és a `deploy-log.md`-re.**
 
 <!-- ANCHOR:zaro-uzenet-create-pr -->
@@ -81,6 +83,7 @@
 > ```
 > /as-merge input: @specs/cycle-NN-<cycle-name>
 > ```
+> *<doc-link:`/as-merge`|skills-and-agents#as-merge>*
 > *Központosított SDD-ben ezt a CI/CD indítja automatikusan a PR megnyitására — ilyenkor nincs teendőd, csak a PR-kommentet és az értesítést várd."*
 
 <!-- ANCHOR:zaro-uzenet-merge -->
@@ -89,4 +92,5 @@
 > *A következő ciklus megkezdése előtt futtass egy `/clear` parancsot:*
 > ```
 > /as-add-cycles
-> ```"*
+> ```
+> <doc-link:`/as-add-cycles`|skills-and-agents#as-add-cycles>"*

@@ -31,18 +31,36 @@ Két mód — egy eszköz, két hatókör:
       tételeknél) — a `Kivezetési tételek` / `Removal items` táblában az a sor,
       amelynek létrehozó cellája a saját ciklus, és a tábla vázának első
       létrehozása; (2) `--phase quick-flow` — a saját ciklus `Cycle NN` fejléces
-      bejegyzése. Más roadmap-változás tiltott.
+      bejegyzése. Bármely fázisnak megengedett még (3): egy ciklus-bejegyzés
+      `Input from prev cycle` alszakaszába és a roadmap végi `Input for future
+      cycles` szakaszba CSAK HOZZÁFŰZÉS (a meglévő tartalom változatlan elöl áll) —
+      a következő ciklusnak szóló információ így azonnal a helyére kerül —, és egy
+      meglévő tétel LEZÁRÁSA (`- [ ] <szöveg>` → `- [x] <szöveg> → <megjegyzés>`: a
+      szöveg változatlan, csak a jelölés és a mögé írt megjegyzés új; a feldolgozó
+      `02` így zárja a tételt). Más roadmap-változás tiltott. (4): BÁRMELY más
+      ciklus `spec-input-for-upcoming.md`-jében egy meglévő tétel LEZÁRÁSA (ugyanaz
+      a `[ ]` → `[x] … → <megjegyzés>` alak) — így zárja a forrás-tételt, aki
+      átveszi (`01`, quick-flow) vagy feldolgozza (`02`); más változás abban a
+      fájlban (szöveg-módosítás, új tétel), és más fájl a másik ciklus mappájában
+      továbbra is tiltott.
 
   validálási mód (`--snapshot <fájl>` a javítás ELŐTT, `--compare <fájl>` UTÁNA)
       A javító kör változásait nézi, commit-logika nélkül: a pillanatkép a HEAD-et
       és a munkafa változott fájljainak tartalom-hash-ét rögzíti; az összevetés
       azt listázza, ami azóta változott (commitban vagy a munkafában), és ami a
-      hatókörön kívül esik. Tiltott alapból: a ciklus `spec.md`, `plan.md`,
-      `tasks.md`, `spec-plan.md` fájlja, más ciklus mappája, a `conventions.md`, a
+      hatókörön kívül esik. A ciklus `spec.md`, `plan.md`, `tasks.md`,
+      `spec-plan.md` fájlja és a drift-fájljai (`spec-drift-NN.md`,
+      `plan-drift-NN.md`) írhatók — a mechanikus javítás és a jóváhagyott drift
+      beépítése; hogy a változás mechanikus-e, azt a `contract-guard.py` szerkezeti
+      összevetése dönti el, nem ez a kapu. A `specs/roadmap.md`-ben csak a (3)
+      szerinti hozzáfűzés, más ciklus `spec-input-for-upcoming.md`-jében csak a (4)
+      szerinti lezárás; a SAJÁT ciklus `spec-input-for-upcoming.md`-je a
+      `--round-dir` mellett is hozzáfűzhető. Tiltott alapból: más ciklus mappája, a `conventions.md`, a
       `specs/test-conventions.md`, a `.ci/` mappa, a pipeline-fájlok
       (`.github/workflows/`, `azure-pipelines*.yml`, `.gitlab-ci.yml`, `Jenkinsfile`,
       `bitbucket-pipelines.yml`) és a `VERSION`. A `--round-dir <a kör mappája>`
-      mellett a ciklus mappájában CSAK ez az egy mappa írható — a többi kör, a
+      mellett a ciklus mappájában CSAK ez az egy mappa (és a fenti tervezési
+      dokumentumok) írható — a többi kör, a
       riport, a számláló és minden más ciklus-fájl tiltott (a javító kör a saját
       kör-mappáján kívül a ciklus mappájához nem nyúl). A hívó a `--deny <glob>` és
       az `--allow <glob>` kapcsolóval bővít / szűkít: ha van `--allow`, ami
@@ -303,6 +321,119 @@ def roadmap_only_own(before, after, num, phase):
     return strip_own(before, num, rows, block) == strip_own(after, num, rows, block)
 
 
+def _input_titles():
+    titles = {}
+    for key in ("roadmap_input_from_prev", "roadmap_input_future"):
+        names = set()
+        for lang in ("hu", "en"):
+            try:
+                names.add(load_keys(lang)["sections"][key].strip().lower())
+            except (SystemExit, KeyError, OSError, ValueError):
+                pass
+        try:
+            names.add(sec(key).strip().lower())
+        except SystemExit:
+            pass
+        titles[key] = names
+    return titles
+
+
+def strip_inputs(text):
+    """(a roadmap a bemeneti szakaszok nélkül, {kulcs: a szakasz törzse}) — a kulcs
+    az `Input from prev cycle` alszakasz befoglaló címsora, illetve a
+    `Input for future cycles` szakasz neve."""
+    titles = _input_titles()
+    lines = (text or "").splitlines()
+    rest, inputs, stack, i = [], {}, [], 0
+    while i < len(lines):
+        h = HEADING_RE.match(lines[i])
+        if h:
+            level, title = len(h.group(1)), h.group(2).strip()
+            while stack and stack[-1][0] >= level:
+                stack.pop()
+            low = title.lower()
+            kind = next((k for k, names in titles.items() if low in names), None)
+            if kind:
+                parent = stack[-1][1] if stack else ""
+                key = (kind, parent if kind == "roadmap_input_from_prev" else "")
+                j = i + 1
+                while j < len(lines):
+                    h2 = HEADING_RE.match(lines[j])
+                    if h2 and len(h2.group(1)) <= level:
+                        break
+                    j += 1
+                body = "\n".join(l.rstrip() for l in lines[i + 1:j]).strip("\n")
+                inputs[key] = body
+                i = j
+                continue
+            stack.append((level, title))
+        rest.append(lines[i].rstrip())
+        i += 1
+    norm, blank = [], False
+    for line in rest:
+        if not line:
+            if blank:
+                continue
+            blank = True
+        else:
+            blank = False
+        norm.append(line)
+    return "\n".join(norm).strip("\n"), inputs
+
+
+CHECKBOX_RE = re.compile(r"^(\s*[-*]\s*)\[([ xX])\](.*)$")
+
+
+def input_section_ok(old, new):
+    """A bemeneti szakasz változása: hozzáfűzés, és a meglévő tételek lezárása
+    (`[ ]` → `[x]`, a szöveg változatlan, mögötte megjegyzés) — más nem."""
+    if new.startswith(old):
+        return True
+    o, n = old.splitlines(), new.splitlines()
+    if len(n) < len(o):
+        return False
+    for a, b in zip(o, n):
+        if a == b:
+            continue
+        ma, mb = CHECKBOX_RE.match(a), CHECKBOX_RE.match(b)
+        if not (ma and mb and ma.group(2) == " " and mb.group(2) in "xX"
+                and ma.group(1) == mb.group(1) and mb.group(3).startswith(ma.group(3).rstrip())):
+            return False
+    return True
+
+
+UPCOMING_NAME = "spec-input-for-upcoming.md"
+UPCOMING_RE = re.compile(r"^specs/(cycle-[^/]+)/" + re.escape(UPCOMING_NAME) + r"$")
+
+
+def close_only(old, new):
+    """(4) — csak meglévő tételek lezárása: a sorok száma és minden más sor
+    változatlan; a változott sor `[ ]` → `[x]`, a szöveg változatlan, mögötte
+    megjegyzés. Új tétel, szöveg-módosítás, törlés → nem."""
+    o, n = old.splitlines(), new.splitlines()
+    while n and not n[-1].strip() and len(n) > len(o):
+        n.pop()
+    if len(o) != len(n):
+        return False
+    return input_section_ok(old, "\n".join(n))
+
+
+def roadmap_allowed(before, after, num, phase):
+    """A roadmap-változás megengedett-e: a bemeneti szakaszokba csak hozzáfűzés, a
+    többi rész változatlan — vagy (a `ROADMAP_PHASES` fázisaiban) csak a saját sor."""
+    b_rest, b_in = strip_inputs(before)
+    a_rest, a_in = strip_inputs(after)
+    for key, old in b_in.items():
+        new = a_in.get(key)
+        if new is None or not input_section_ok(old, new):
+            return False
+    if b_rest == a_rest:
+        return True
+    if phase in ROADMAP_PHASES:
+        return roadmap_only_own(b_rest, a_rest, num, phase)
+    return False
+
+
 # ── tervezési mód ────────────────────────────────────────────────────────────
 def find_base(own, cycle_rel, num, quick, since_tag, root):
     """Az előző fázis-záró commit a saját commitok között (újabbtól régebbiig)."""
@@ -343,7 +474,6 @@ def planning(args, root, cycle_rel, num):
         phase_commits.append((sha, subject))
 
     base_ref = base or (git(["merge-base", main_ref, "HEAD"], root) or "").strip() or None
-    roadmap_ok = args.phase in ROADMAP_PHASES
     keep = set(args.keep or [])
     found = []   # (útvonal, forrás)
 
@@ -364,7 +494,9 @@ def planning(args, root, cycle_rel, num):
     def judge(path, source, before, after):
         if inside(path, cycle_rel) or path in keep or noise(path) or restored(path):
             return
-        if path == ROADMAP and roadmap_ok and roadmap_only_own(before(), after(), num, args.phase):
+        if path == ROADMAP and roadmap_allowed(before(), after(), num, args.phase):
+            return
+        if UPCOMING_RE.match(path) and close_only(before() or "", after() or ""):
             return
         found.append((path, source))
 
@@ -440,8 +572,11 @@ def compare(args, root, cycle_rel):
             continue
         if now.get(path, "∅") != before.get(path, "∅"):
             changed[path] = "munkafa"
-    deny = [f"{cycle_rel}/{n}" for n in ("spec.md", "plan.md", "tasks.md", "spec-plan.md")]
-    deny += VALIDATE_DENY + list(args.deny or [])
+    # A tervezési dokumentumok és a drift-fájlok írhatók: a mechanikus javítás és a
+    # jóváhagyott drift beépítése — a tartalmi határt a `contract-guard.py` őrzi.
+    planning_docs = {f"{cycle_rel}/{n}" for n in ("spec.md", "plan.md", "tasks.md", "spec-plan.md")}
+    drift_re = re.compile(r"^" + re.escape(cycle_rel) + r"/(?:spec|plan)-drift-\d{2}\.md$")
+    deny = VALIDATE_DENY + list(args.deny or [])
     allow = list(args.allow or [])
     keep = set(args.keep or [])
     cycle_name = Path(cycle_rel).name
@@ -466,6 +601,26 @@ def compare(args, root, cycle_rel):
         if path in keep or path == snap_rel or noise(path):
             continue
         m = re.match(r"^specs/(cycle-[^/]+)/", path)
+        if path == ROADMAP:
+            before = file_at(snap["head"], path, root) if snap.get("head") else ""
+            if not roadmap_allowed(before, worktree_text(path, root), -1, None):
+                found.append((path, source + " — a roadmapban csak a bemeneti szakaszokba "
+                              "fűzhetsz hozzá"))
+            continue
+        um = UPCOMING_RE.match(path)
+        if um:
+            before = file_at(snap["head"], path, root) if snap.get("head") else ""
+            after = worktree_text(path, root)
+            own_ok = um.group(1) == cycle_name and input_section_ok(before or "", after or "")
+            if not (own_ok or close_only(before or "", after or "")):
+                found.append((path, source + (" — a saját `" + UPCOMING_NAME + "`-be csak hozzáfűzés"
+                              if um.group(1) == cycle_name else
+                              " — más ciklus `" + UPCOMING_NAME + "`-jében csak egy tétel lezárása")))
+            continue
+        if path in planning_docs or drift_re.match(path):
+            if any(glob_match(path, d) for d in (args.deny or [])):
+                found.append((path, source + " — tiltott"))
+            continue
         if m and m.group(1) != cycle_name:
             found.append((path, source + " — más ciklus mappája"))
         elif any(glob_match(path, d) for d in deny):

@@ -15,4 +15,5 @@
 > *"A plan kész. Folytathatjuk a 4. lépéssel (tasks). Az új fázis megkezdése előtt mindenképpen futtass egy `/clear` parancsot a kontextus kiürítéséhez, majd használd ezt a parancsot:*
 > ```
 > /as-write-tasks input: @specs/cycle-NN-<cycle-name>/plan.md
-> ```"*
+> ```
+> <doc-link:`/as-write-tasks`|skills-and-agents#as-write-tasks>"*

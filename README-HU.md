@@ -46,7 +46,7 @@ A telepítő interaktívan bekéri a célprojekt mappáját, a platformot és a 
 
 ## 2. Alapvető parancsok
 
-A telepítés után a platform chat felületén a `/` karakter leütésével érheted el a skilleket (GitHub Copilotban `@` szimbólummal). Kezdéshez: `/as-init-project`.
+A telepítés után a platform chat felületén a `/` karakter leütésével érheted el a skilleket. Kezdéshez: `/as-init-project`.
 
 | parancs | mit csinál |
 |---|---|
@@ -61,13 +61,14 @@ A telepítés után a platform chat felületén a `/` karakter leütésével ér
 | `/as-validate` | Tesztek, statikus ellenőrzés **és kódreview** egyetlen önjavító hurokban (legfeljebb három javítási kísérlet); a PR körében is ez fut. |
 | `/as-validate-quick-flow` | Ugyanez a kör és hurok az egyszerűsített flow-hoz — annak kötelező záró lépése. |
 | `/as-doc-sync` | Az élő dokumentáció (`docs-generated/`) és a teszt-konvenciók szinkronizálása a kóddal. |
-| `/as-merge-deploy-test` | A ciklus lezárása, ha nincs PR feladás: verzió-léptetés → deploy és dev-teszt (ha van deploy-szekció) → beolvasztás. POC-ra, egyfejlesztős projektre való. |
+| `/as-merge-deploy-test` | A ciklus lezárása, ha nincs PR feladás: verzió-léptetés → deploy és dev-teszt (ha a deploy `kész`) → beolvasztás. POC-ra, egyfejlesztős projektre való. |
 | `/as-create-pr` → `/as-merge` | A PR-es ág két lépésben: a PR megnyitása, majd a beolvasztás — a PR körében a validálás önjavító hurokkal fut, központosított SDD-ben a CI-ben. |
 | `/as-brainstorm` | Feltáró ötletelés **a spec előtt**, perzisztens munkafájllal; a végén átad a flow-nak. |
 | `/as-report-bug` | Egy **soron kívül érkező hiba** rögzítése (várt vs. tapasztalt, repró, reprodukáló teszt) és irányítása: a futó ciklus része, vagy külön hibajavító ciklus, ami a futót felfüggeszti. |
 | `/as-synchronize-cycle` | Egy ciklus visszaszinkronizálása egy hibajavítás után: a friss fő branch + újravalidálás, vagy a fázisok újrajárása egy bedolgozandó hibajegyhez. |
 | `/as-quick-flow` | Az egyszerűsített flow elindítása kis feladatokhoz (spec → task → implementáció). |
 | `/as-cycle-status` | A ciklusok státuszának ellenőrzése (interaktív TUI vagy parancssori kiírás). |
+| `/as-version` | A telepített ale-spec verzió: a forrás ága, commitja és — ha van — a release-címke. |
 | `/as-manual-test-plan` | A ciklus **kézi teszttervének** összeállítása: indítás, tesztadatok, hívási szekvenciák. |
 | `/as-run-tests` | **Teszt-futtatás cikluson kívül**, kategóriánként; az eredménye soha nem ciklus-bizonyíték. |
 | `/as-export-doc` | Verziózott PDF export a markdown doksikból, a mermaid ábrákkal együtt. |
@@ -217,9 +218,9 @@ flowchart TD
 | **4. Feladatlista** | A terv lebontása mérhető feladatokra. Újat nem tesz hozzá. | `tasks.md` |
 | **5. Konzisztencia-elemzés** | Kereszt-ellenőrzés: a specifikáció, a terv és a feladatok **ugyanarról szólnak-e**. Eltérésnél önjavító hurok indul. | elemzési riport + javítási lista |
 | **6. Implementáció** | A kód megírása a terv és a feladatlista alapján, a haladás vezetésével. | kód + kipipált feladatlista |
-| **7. Validálás és kódreview** | Gyors tesztek → statikus elemzés (Sonar + AI kódreview) → nehéz tesztek és regresszió → elfogadási kritériumok ellenőrzése. Hibánál önjavító hurok, rögzített leállási korlátokkal. | validációs riport + kódreview |
+| **7. Validálás és kódreview** | Gyors tesztek → statikus elemzés (Sonar + AI kódreview) → nehéz tesztek és regresszió → elfogadási kritériumok ellenőrzése. Hibánál önjavító hurok, rögzített leállási korlátokkal. A jóváhagyott spec vagy terv hibája nem visz vissza tervezési fázisba: a mechanikus hibát a validálás helyben javítja, a tartalmi hiányból jóváhagyott drift lesz. | validációs riport + kódreview |
 | **8. Dokumentáció-szinkron** | Az élő rendszerdokumentáció naprakészen tartása a ténylegesen megvalósult kódhoz: működésleírás, architektúra, changelog, komponens-leírások. | `docs-generated/` |
-| **9. Merge** | A visszaintegrálás. Izolált módban a fejlesztő gépén, egy lépésben (verzió-léptetés → deploy és dev-teszt, ha van deploy-szekció → merge); központosított módban PR-nyitás (9a) → a PR köre (9b: validálás önjavító hurokkal → merge), a CI/CD-ben. | beolvasztott ág / PR + lezárt roadmap |
+| **9. Merge** | A visszaintegrálás. Izolált módban a fejlesztő gépén, egy lépésben (verzió-léptetés → deploy és dev-teszt, ha a deploy `kész` → merge); központosított módban PR-nyitás (9a) → a PR köre (9b: validálás önjavító hurokkal → merge), a CI/CD-ben. | beolvasztott ág / PR + lezárt roadmap |
 | *A merge után — a kereten kívül* | Dev deploy, dev-teszt integrált környezetben, teszt-menedzsment, tagelés és kiadás: ezeket a **projekt CI/CD-je** végzi, az alespec nem ad hozzájuk skillt vagy scriptet ([Az Ale-spec SDLC](docs/hu/alespec-sdlc.md)). | — |
 
 A fázisok részletes leírása: [Teljes alespec flow](docs/hu/full-flow.md) · [Az önjavító hurkok](docs/hu/self-healing-loops.md) · [A részletes folyamatábra](docs/hu/process-diagram.md).

@@ -14,6 +14,18 @@ Amit a termék szövegében tilt (FAIL):
   PT4  `7/<betű>` — hivatkozás a meta-prompt elveire (szóhatárral: a `24/7` nem)
   PT5  `próz…` / `prose` — a „próza" szó (jelentés szerint cserélendő)
 
+A skill- és ágens-leírásokon (`prompts/lang/<L>/descriptions.json`: a skillek és
+az ágensek `description`-je, az ágensek `role`-ja — ezt látja a felhasználó a
+platform skill-listájában, és ezzel illeszti a modell a kérést a skillhez):
+  PT6  megszűnt név (`RETIRED`, indokkal) — amelyik kör megszüntet egy skillt,
+       ágenst vagy ágat, a nevét ide felveszi
+  PT7  nem létező skill-név: a leírásban megnevezett `as-<név>` a telepíthető
+       skillek egyike (a leghosszabb illeszkedő név dönt, a maradék legfeljebb
+       egy kötőjellel tapadó rag — `as-validate-é`; kis- és nagybetű-érzékeny,
+       mert az `As-built` nem skill-név)
+  PT8  hívó-mondat egy ágens leírásában — a hívók egyetlen forrása az ágens
+       frontmatterének `called_by` listája
+
 A „termék": `README.md`, `README-HU.md`, `ale-spec-directory-structure.md`, a
 `docs/` fa, `prompts/{skills,shared,agents}-{hu,en}/`, `prompts/lang/`,
 `prompts/scripts/`, `prompts/ci/`, `install.sh`, `install.ps1`.
@@ -31,6 +43,7 @@ Kilépő kód: 0 = tiszta, 1 = legalább egy találat, 2 = használati hiba.
 REPÓ-KARBANTARTÓ eszköz: a célprojektbe NEM települ.
 """
 import argparse
+import json
 import re
 import sys
 from pathlib import Path
@@ -43,9 +56,34 @@ RULES = [
     ("PT5", re.compile(r"pr[óo]z\w*|\bprose\b", re.IGNORECASE)),
 ]
 
+# PT6 — megszűnt nevek: (minta, indok). Amelyik kör megszüntet egy skillt, ágenst
+# vagy ágat, a nevét ide felveszi.
+RETIRED = [
+    (re.compile(r"(?<![\w-])as-review(?!-and-merge)(?![\w-])"),
+     "az `as-review` skill megszűnt: a PR körében az as-validate fut, a beolvasztás az as-merge"),
+    (re.compile(r"(?<![\w-])as-review-and-merge(?![\w])"),
+     "az `as-review-and-merge` skill megszűnt: PR nélkül as-merge-deploy-test, PR-rel as-create-pr → as-merge"),
+    (re.compile(r"\b09d\b"), "a `09d` (dev-teszt) fázis megszűnt: a dev-teszt az as-merge-deploy-test része"),
+    (re.compile(r"\bVP3\b"), "a `VP3` bizonyítási pont megszűnt"),
+    (re.compile(r"\b09-review\b"), "a `09-review` ág megszűnt: a kódreview a 07-ben van"),
+    (re.compile(r"\bRD2\b"), "az `RD2` (a 09 újravalidálása) megszűnt"),
+    (re.compile(r"re-validate.{0,40}\b09\b|\b09\b.{0,40}re-validate"),
+     "a `09` újravalidáló ága megszűnt"),
+]
+
+# PT7 — a leírásban megnevezett skill-név (kis- és nagybetű-érzékeny)
+SKILL_NAME_RE = re.compile(r"(?<![\w-])as-[\w-]+")
+SUFFIX_RE = re.compile(r"^[^\W\d_]{1,4}$")
+
+# PT8 — hívó-mondat az ágens leírásában
+CALLER_RE = re.compile(r"\bhív(ja|ják)\b|\bcalls? it\b|\bcalled by\b|\binvoked by\b",
+                       re.IGNORECASE)
+
 # (fájl-részlet, minta-részlet, indok) — a találat sorában a minta szerepel
 EXEMPT = [
     ("prompts/scripts/product-text-check.py", "", "a kapu maga a mintákat tartalmazza"),
+    ("prompts/scripts/improvement-status.py", "",
+     "repó-karbantartó (nem települ): a fejlesztési körök fájlneveit olvassa és írja"),
 ]
 
 ROOT_FILES = ["README.md", "README-HU.md", "ale-spec-directory-structure.md",
@@ -68,6 +106,63 @@ def product_files(root):
         for p in sorted(base.rglob("*")):
             if p.is_file() and not (SKIP_PARTS & set(p.parts)) and p.suffix != ".pyc":
                 yield p
+
+
+def skill_names(root):
+    """A telepíthető skillek neve: a `prompts/skills-<L>/*.md` frontmatter `name`-je."""
+    names = set()
+    for d in sorted((root / "prompts").glob("skills-*")):
+        for f in d.glob("*.md"):
+            m = re.search(r"^name:\s*\"?([^\"\n]+?)\"?\s*$", f.read_text(encoding="utf-8"), re.M)
+            if m:
+                names.add(m.group(1))
+    return names
+
+
+def known_skill(token, names):
+    """`as-validate-é` → `as-validate`: a leghosszabb illeszkedő név, a maradék rag."""
+    token = token.rstrip("-")
+    if token in names:
+        return True
+    for name in sorted(names, key=len, reverse=True):
+        if token.startswith(name + "-") and SUFFIX_RE.match(token[len(name) + 1:]):
+            return True
+    return False
+
+
+def check_descriptions(root):
+    """PT6–PT8 a `descriptions.json` minden nyelvi szeletén. Visszaad: találatszám."""
+    names = skill_names(root)
+    hits = 0
+    for path in sorted((root / "prompts" / "lang").glob("*/descriptions.json")):
+        rel = path.relative_to(root).as_posix()
+        try:
+            data = json.loads(path.read_text(encoding="utf-8"))
+        except (json.JSONDecodeError, OSError) as exc:
+            print(f"FAIL PT6 {rel}: olvashatatlan JSON: {exc}")
+            hits += 1
+            continue
+        for key, entry in data.items():
+            is_agent = isinstance(entry, dict)
+            fields = ([("description", entry.get("description", "")), ("role", entry.get("role", ""))]
+                      if is_agent else [("description", entry)])
+            for field, text in fields:
+                where = f"{rel}:{key}.{field}"
+                for rx, why in RETIRED:
+                    m = rx.search(text)
+                    if m:
+                        hits += 1
+                        print(f"FAIL PT6 {where}: {m.group(0)!r} — {why}")
+                for m in SKILL_NAME_RE.finditer(text):
+                    if not known_skill(m.group(0), names):
+                        hits += 1
+                        print(f"FAIL PT7 {where}: {m.group(0)!r} — nincs ilyen skill")
+                if is_agent:
+                    m = CALLER_RE.search(text)
+                    if m:
+                        hits += 1
+                        print(f"FAIL PT8 {where}: {m.group(0)!r} — a hívók forrása a `called_by`")
+    return hits
 
 
 def exempt(rel, line):
@@ -100,6 +195,7 @@ def main():
                 if m:
                     hits += 1
                     print(f"FAIL {code} {rel}:{n}: {m.group(0)!r}")
+    hits += check_descriptions(root)
     verdict = "PASS" if hits == 0 else "FAIL"
     print(f"{verdict}: {files} fájl, {hits} találat")
     return 0 if hits == 0 else 1

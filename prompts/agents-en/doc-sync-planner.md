@@ -1,7 +1,7 @@
 ---
 name: doc-sync-planner
-description: "Read-only diagnostic agent that produces the per-file checkable plan and finished replacement texts for updating docs-generated/ (doc-sync-plan.md). Called by the 08-doc-sync skill."
-role: "Documentation-sync diagnostic agent (read-only planner)"
+description: "(descriptions.json)"
+role: "(descriptions.json)"
 called_by: ["skills/08-doc-sync.md"]
 inputs:
   - "The cycle's folder: specs/cycle-NN-<name>/spec.md, plan.md, tasks.md"

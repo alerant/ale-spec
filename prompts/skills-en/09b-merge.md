@@ -1,7 +1,7 @@
 ---
 phase: 09b
 name: as-merge
-description: "alespec - 09b. Use it after the PR has been opened (Phase 09b), as the second and last step of the PR end of the cycle. It brings in the main branch and bumps the version, runs the validation into the folder of the PR round (as-validate, in a quick-flow cycle as-validate-quick-flow, with the fix loop — skipped if the local PASS is for this same code), asks the provider about mergeability, and only then merges. In centralized SDD the same four steps are carried out by the CI entry point."
+description: "(descriptions.json)"
 prerequisites:
   - "An opened PR for the cycle branch (as-create-pr has run)"
   - "specs/cycle-NN-<name>/test-report/validate/validation-report.md — the local validation closed with a green full round, no open Must fix"
@@ -144,7 +144,7 @@ python3 <platform-scripts-mappa>/ds22-gate-check.py docs-generated/ --marker cyc
    ```
    There may be no open `<status:must_fix>` in the "<sec:round_findings>" table of the round, and the review of the round may not be unfinished (RV-INC). A failure → **STOP** (the validation did not close with a green full round).
 
-2. **The closing — BEFORE the merge, on the cycle's branch** (so the closing is part of the PR and is on `main` too). Only after a green merge gate:
+2. **The closing — BEFORE the merge, on the cycle's branch** (so the closing is part of the PR and is on `main` too). Only after a green merge gate: <!-- INCLUDE:shared/commit-no-ask.md#commit-rule -->
    ```bash
    python3 <platform-scripts-mappa>/roadmap-close.py specs/cycle-NN-<cycle-name>
    python3 <platform-scripts-mappa>/cycle-status.py specs/cycle-NN-<cycle-name> --write
@@ -168,13 +168,13 @@ python3 <platform-scripts-mappa>/ds22-gate-check.py docs-generated/ --marker cyc
 
 ## 4. The merge
 
-According to the **<field:f_provider>** and **Merge type** fields of `## <sec:cv_merge_strategy>` of `conventions.md`:
+According to the **<field:f_provider>** and **<field:f_merge_type>** fields of `## <sec:cv_merge_strategy>` of `conventions.md` — the switch from the value of <field:f_merge_type>: `squash` → `--squash`, `merge commit` → `--merge`, `rebase` → `--rebase`; on a missing or unknown value stop before the merge, and ask:
 
 ```bash
-gh pr merge feature/cycle-NN-<cycle-name> --squash --delete-branch=false
+gh pr merge feature/cycle-NN-<cycle-name> <--squash | --merge | --rebase> --delete-branch=false
 ```
 
-_(GitLab: `glab mr merge`; Bitbucket: the access command of `conventions.md`. The merge type comes from `conventions.md` — squash / merge commit / rebase.)_
+_(GitLab: `glab mr merge`; Bitbucket: the access command of `conventions.md`. The merge type comes from the <field:f_merge_type> field there too.)_
 
 > **Deleting the cycle branch is not the job of this step** — the branch policy of the provider decides about it. After the merge the cycle closes; what comes after it (dev deploy, dev test, release) belongs to the CI/CD of the project, outside the framework.
 >
@@ -193,7 +193,7 @@ _(GitLab: `glab mr merge`; Bitbucket: the access command of `conventions.md`. Th
    python3 <platform-scripts-mappa>/notify.py --phase pr-validate --status fail \
      --cycle specs/cycle-NN-<cycle-name> --body "<why it stopped> — <the path of the failure description>"
    ```
-4. **The continuation belongs to the failure description:** its *How to continue* section gives the exact command of the receiving phase (`input: @…/test-report/pr-validate/failed-validation-NN.md`). Write it out to the user word for word — the receiving phase reopens its own document, and the chain returns here from there. If the failure **does not belong to this cycle** (a regression of another cycle, an environment failure), the description suggests no phase: the decision is a human one (a new cycle may start for it).
+4. **The continuation belongs to the failure description:** its *How to continue* section gives the exact command (`input: @…/test-report/pr-validate/failed-validation-NN.md`). Write it out to the user word for word. For a code failure `06` continues, and the chain returns here from there; **for a drift proposal** (the PR round found a content gap) the user decides on `drift-NN` — after the approval the local `/as-validate` carries it through (the incorporation, the tasks of the drift, a full round), and the PR round runs again. If the failure **does not belong to this cycle** (a regression of another cycle, an environment failure), the description suggests no phase: the decision is a human one (a new cycle may start for it).
 
 In a machine run the CI entry point does the same, and the continuation also goes into the PR comment.
 

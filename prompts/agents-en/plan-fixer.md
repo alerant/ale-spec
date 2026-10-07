@@ -1,7 +1,7 @@
 ---
 name: plan-fixer
-description: "The 03-plan Fix-mode entry point of the 05-analyze self-healing loop (a thin wrapper around the Fix mode of 03a-write-code-plan / 03b-write-test-plan — it may correct both halves of plan.md). The 05-analyze skill calls it."
-role: "Plan Fix-mode executor wrapper (the 03-phase fixer of the analyze loop)"
+description: "(descriptions.json)"
+role: "(descriptions.json)"
 called_by: ["skills/05-analyze.md"]
 inputs:
   - "The open items of the task list of the iteration (analyze/iter-NN/analyze-task.md) filtered for the plan (identifier + category + severity + the detailed block of the report, file:line), or the summary of the changed upstream (spec) in case of a reconciliation"

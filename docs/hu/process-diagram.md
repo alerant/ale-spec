@@ -67,7 +67,7 @@ flowchart TD
         P09["09 — Merge"]:::dev
         P09_DocCheck{"Változott kód a 08 óta?"}:::decision
 
-        Merge["Merge (lokális squash vagy PR, a conventions.md Merge stratégiája szerint)"]:::setup
+        Merge["Merge (lokális beolvasztás a Merge típusa szerint, vagy PR — a conventions.md Merge stratégiája szerint)"]:::setup
         In08(["User Input: Merge megerősítés"]):::userInput
     end
 
@@ -133,12 +133,14 @@ flowchart TD
     P07_Check -- "FAIL: Must Fix finding (MF-NN)" --> P07_RFixer["review-fixer subagent<br/>(06 fix-mód, [validate-loop])<br/>munkalista: round-NN/validate-task.md"]:::dev
     P07_Fixer -- "javítás kész → könnyű kör,<br/>majd teljes megerősítő kör" --> P07
     P07_RFixer -- "javítás kész → könnyű kör,<br/>majd teljes megerősítő kör + re-review" --> P07
-    P07_Fixer -. "eszkalációs jelzés (VD5)" .-> P07_Esc
-    P07_RFixer -. "eszkalációs jelzés (VD5)" .-> P07_Esc
-    P07_Check -- "három javítási kísérlet után sem zöld /<br/>nem javítható eset" --> P07_Stop["Hurok megáll → STOP + failed-validation-NN.md<br/>(a javasolt fázissal és a folytató paranccsal)"]:::doc
-    P07_Check -- "tervezési hiba (VD5):<br/>csak teszt/DoD/finding-módosítással lenne zöld" --> P07_Esc["Hibaleírás a 03/02-nek<br/>(failed-validation-NN.md, státuszt nem vált)"]:::doc
-    P07_Esc -. "a fogadó fázis újranyitja a saját dokumentumát" .-> P03a
-    P07_Stop -. "a javasolt fázis újranyit" .-> P03a
+    P07_Fixer -. "eszkalációs jelzés (VD3b)" .-> P07_Esc
+    P07_RFixer -. "eszkalációs jelzés (VD3b)" .-> P07_Esc
+    P07_Check -- "a terv / spec MECHANIKUS hibája<br/>(egy parancs-cella, elírás — VD3b)" --> P07_Mech["helyben javítja a validálás<br/>(a contract-guard.py dönti el, mechanikus-e)"]:::dev
+    P07_Mech -- "ugyanaz a kör újra" --> P07
+    P07_Check -- "három javítási kísérlet után sem zöld /<br/>nem javítható eset / drift-korlát" --> P07_Stop["Hurok megáll → STOP + failed-validation-NN.md<br/>(valódi megállás: külső ok, nem konvergál;<br/>kódhibánál a 06 folytatja)"]:::doc
+    P07_Check -- "TARTALMI hiány (VD3b):<br/>csak teszt/DoD-módosítással lenne zöld,<br/>vagy a terv nem fed le egy DoD-ot" --> P07_Esc["Drift: spec-/plan-drift-NN.md<br/>(jóváhagyásra vár) → beépítés a helyére<br/>→ implement-fixer a drift taskjaira<br/>(a PR körében csak javaslat)"]:::doc
+    P07_Esc -. "a felhasználó jóváhagyása után:<br/>teljes kör, a számláló újraindul" .-> P07
+    P07_Stop -. "kódhiba: a 06 folytatja" .-> P06
 
     %% Validation Pass
     P07_Check -- "PASS (Igen)" --> DocStatusKesz["spec.md, plan.md, tasks.md státusza: Kész"]:::doc
@@ -157,8 +159,8 @@ flowchart TD
     P09_DocCheck -. "Igen → merge előtt újra-doc-sync (DS23.2)" .-> P08
     P09_DocCheck -- "Nem → a conventions.md `## Review and merge` szerint" --> Merge["09 — Merge and deploy test (PR nélkül)<br/>main behozása + léptetés → deploy + dev-teszt (ha van deploy-szekció)<br/>→ merge (RD8) — merge előtti tesztkör nincs"]
     P09_DocCheck -- "PR submission: yes" --> MergePR["09a create-pr → 09b merge<br/>main behozása + léptetés → as-validate a pr-validate/ mappába<br/>→ a szolgáltató dönt a beolvaszthatóságról → merge"]
-    Merge -. "dev-teszt bukik → failed-validation-NN.md (dev-test/)" .-> P07_Esc
-    MergePR -. "megáll / emberre vár → failed-validation-NN.md (pr-validate/)" .-> P07_Esc
+    Merge -. "dev-teszt bukik → failed-validation-NN.md (dev-test/)" .-> P07_Stop
+    MergePR -. "megáll / emberre vár → failed-validation-NN.md (pr-validate/)" .-> P07_Stop
     Merge --> End([Ciklus befejezve])
     MergePR --> End
     End -. "a merge után (csak a PR-es ág)" .-> DevTest["Dev deploy + dev-teszt<br/>projekt CI/CD — a kereten kívül"]:::out

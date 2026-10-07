@@ -302,8 +302,14 @@ def pr_round_state(cycle_path):
 def analyze_cycle(cycle_path):
     # Ellenőrizzük a flow típusát
     plan_file = cycle_path / "plan.md"
-    is_full_flow = plan_file.exists()
-    
+    # A `plan.md` csak a 03a-ban jön létre: előtte (01, 02) a teljes flow ciklusát
+    # a mappanév különbözteti meg a quick-flow-étól (`cycle-NN_quick-flow_…`,
+    # ugyanaz a jel, mint a write-scope-check.py-ban), ha `spec-plan.md` sincs.
+    is_full_flow = plan_file.exists() or (
+        "_quick-flow_" not in cycle_path.name
+        and not (cycle_path / "spec-plan.md").exists()
+    )
+
     phases = []
     
     spec_file = cycle_path / "spec.md"
@@ -705,6 +711,32 @@ def validation_rounds(cycle_path):
                                             last=blocks[-1]["result"].upper())
 
 
+def pending_drifts(cycle_path):
+    """A függő driftek (`jóváhagyásra vár` / `jóváhagyva`, vagy hiányzó lánc-tag)
+    egysoros leírásai — a `drift-check.py` szabályai szerint."""
+    try:
+        import importlib.util
+        spec = importlib.util.spec_from_file_location(
+            "_drift_check", Path(__file__).resolve().parent / "drift-check.py")
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        pending, _incomplete, _errors = mod.evaluate(Path(cycle_path))
+        return pending
+    except Exception:          # noqa: BLE001 — a státusz-kiírás ne álljon meg rajta
+        return []
+
+
+def deploy_line():
+    """`under construction` deploy-szakasznál a státusz-sor (a ciklusvég ilyenkor
+    telepítés és dev-teszt nélkül olvaszt be); más állapotban None."""
+    try:
+        from doc_parsers import deploy_state
+        info = deploy_state(Path("conventions.md").read_text(encoding="utf-8"))
+    except Exception:          # noqa: BLE001
+        return None
+    return st("deploy_under_construction") if info["state"] == "deploy_under_construction" else None
+
+
 def render_cycle_status(cycle_path):
     """A `cycle-status.md` tartalma stringként."""
     is_full_flow, phases, overall = analyze_cycle(cycle_path)
@@ -724,6 +756,13 @@ def render_cycle_status(cycle_path):
         lines.append(f"**{fld('f_status')}:** ⏸ {ui('cs_suspended')} (`suspended.md`)")
     if reports:
         lines.append(f"**{ui('cs_bug_reports')}:** " + " · ".join(f"`{n}` — {s}" for n, s in reports))
+    dline = deploy_line()
+    if dline:
+        lines.append(f"**{ui('cs_deploy')}:** {dline}")
+    drifts = pending_drifts(cycle_path)
+    if drifts:
+        lines.append(f"**{ui('cs_pending_drift')}:** ⏸ " + " · ".join(drifts)
+                     + f" — {ui('cs_pending_drift_note')}")
     fvs = failed_validations(cycle_path)
     if fvs:
         lines.append(f"**{ui('cs_failed_validations')}:** " + " · ".join(
@@ -766,7 +805,52 @@ def write_cycle_status(cycle_path):
     a merge után ugyanazon a stabil útvonalon él a fő branch-en."""
     target = cycle_path / "cycle-status.md"
     target.write_text(render_cycle_status(cycle_path), encoding="utf-8")
+    stamp_version(cycle_path)
     return target
+
+
+# ── `ale-spec.version` — melyik ale-spec verzióval készült a ciklus ──────────
+# Ugyanabban a `--write` hívásban, amely a fázis-záró commit előtt fut: a ciklus első
+# lezárt fázisa írja az első sort, a későbbi csak akkor fűz hozzá, ha a verzió (branch,
+# commit, `dirty`, platform) eltér az utolsó sortól. Az író az `alespec-version.py`
+# (a futó platform `alespec-install.json`-jából); hiányzó fájlnál a sor
+# `ismeretlen verzió`, és a fázis nem áll meg.
+_PHASE_TAGS = {
+    "ph_spec": "02-spec", "ph_code_plan": "03a-code-plan", "ph_test_plan": "03b-test-plan",
+    "ph_tasks": "04-tasks", "ph_analyze": "05-analyze", "ph_implement": "06-implement",
+    "ph_validate": "07-validate", "ph_doc_sync": "08-doc-sync", "ph_merge": "09-merge",
+    "ph_pr_validate": "09b-merge", "ph_spec_plan": "quick-flow-spec-plan",
+    "ph_tasks_light": "quick-flow-tasks", "ph_implement_light": "quick-flow-implement",
+}
+
+
+def last_closed_phase(cycle_path):
+    """A legutolsó lezárt fázis rövid neve a fázis-táblából — vagy None."""
+    is_full_flow, phases, _overall = analyze_cycle(cycle_path)
+    by_label = {ui(k): k for k in _PHASE_TAGS}
+    last = None
+    for label, state in phases:
+        if state == DONE and label in by_label:
+            last = by_label[label]
+    if last is None:
+        return None
+    if last == "ph_validate" and not is_full_flow:
+        return "validate-quick-flow"
+    return _PHASE_TAGS[last]
+
+
+def stamp_version(cycle_path):
+    phase = last_closed_phase(cycle_path)
+    if phase is None:
+        return
+    import importlib.util
+    spec = importlib.util.spec_from_file_location(
+        "alespec_version", Path(__file__).resolve().parent / "alespec-version.py")
+    if spec is None or not Path(spec.origin).is_file():
+        return
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    mod.stamp(cycle_path, phase)
 
 
 def print_cycle_phases(cycle_path):
@@ -786,6 +870,13 @@ def print_cycle_phases(cycle_path):
         print(f"{BOLD}{YELLOW}⏸ {ui('cs_suspended')}{RESET}")
     if reports:
         print(f"{BOLD}{ui('cs_bug_reports')}:{RESET} " + " · ".join(f"{n} — {s}" for n, s in reports))
+    dline = deploy_line()
+    if dline:
+        print(f"{BOLD}{ui('cs_deploy')}:{RESET} {dline}")
+    drifts = pending_drifts(cycle_path)
+    if drifts:
+        print(f"{BOLD}{YELLOW}⏸ {ui('cs_pending_drift')}:{RESET} " + " · ".join(drifts)
+              + f" — {ui('cs_pending_drift_note')}")
     fvs = failed_validations(cycle_path)
     if fvs:
         print(f"{BOLD}{YELLOW}{ui('cs_failed_validations')}:{RESET} " + " · ".join(

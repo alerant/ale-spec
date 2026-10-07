@@ -1,6 +1,6 @@
 ---
 name: as-run-tests
-description: "alespec - helper command. Running tests OUTSIDE A CYCLE, per category: it runs run-tests.py from the project-level table of the 'Test execution' section of conventions.md, and writes the result into the gitignored 'test-runs/<category>/<UTC-timestamp>/<env>/' tree. Prerequisite: the 'Test execution' section of conventions.md filled in (written by 00-init-project). Not a phase: it is not part of the 00-09 process, it does not change a cycle status, it can be re-run any time — and its result is NEVER cycle evidence."
+description: "(descriptions.json)"
 prerequisites:
   - "conventions.md → the ## <sec:cv_test_execution> section (<field:f_test_categories>, the project-level run table, the test file locations)"
 output:
@@ -76,7 +76,7 @@ This is **not a phase:** it is not part of the `00–09` chain, it does **not to
    <!-- INCLUDE:shared/python-cmd.md -->
 
    ```bash
-   python3 <platform-scripts-folder>/run-tests.py \
+   python3 <platform-scripts-mappa>/run-tests.py \
      --table-source conventions \
      --conventions conventions.md \
      --round-dir test-runs/<category>/<YYYY-MM-DDTHH-MMZ>/<env> \

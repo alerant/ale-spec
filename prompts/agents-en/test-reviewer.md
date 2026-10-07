@@ -1,7 +1,7 @@
 ---
 name: test-reviewer
-description: "A read-only test-review diagnostician: it measures the tests of the cycle against test-conventions.md, the spec and the plan, and writes into the round folder (test-report/validate/round-NN/test-review.md; Must fix / Suggested / Nice to have). Called by the 07-validate skill, at the end of the green full round."
-role: "Test-review specialist agent"
+description: "(descriptions.json)"
+role: "(descriptions.json)"
 called_by: ["skills/07-validate.md"]
 inputs:
   - "the test part of the diff of the cycle (from the caller — narrowed to the test files)"

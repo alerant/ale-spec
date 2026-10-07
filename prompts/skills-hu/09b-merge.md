@@ -1,7 +1,7 @@
 ---
 phase: 09b
 name: as-merge
-description: "alespec - 09b. Használd a PR megnyitása után (Phase 09b), a PR-es ciklusvég második, utolsó lépéseként. Behozza a fő branch-et és lépteti a verziót, lefuttatja a validálást a PR körének mappájába (as-validate, quick-flow ciklusban as-validate-quick-flow, javító hurokkal — kihagyva, ha a helyi PASS ugyanerre a kódra szól), megkérdezi a szolgáltatót a beolvaszthatóságról, és csak utána olvaszt be. Központosított SDD-ben ugyanezt a négy lépést a CI-belépő hajtja végre."
+description: "(descriptions.json)"
 prerequisites:
   - "Megnyitott PR a ciklus ágára (as-create-pr lefutott)"
   - "specs/cycle-NN-<name>/test-report/validate/validation-report.md — a helyi validálás zöld teljes körrel zárult, nincs nyitott Must fix"
@@ -144,7 +144,7 @@ python3 <platform-scripts-mappa>/ds22-gate-check.py docs-generated/ --marker cyc
    ```
    Nem lehet nyitott `<status:must_fix>` a kör „<sec:round_findings>” táblájában, és a kör review-ja nem lehet befejezetlen (RV-INC). Bukás → **STOP** (a validálás nem zárult zöld teljes körrel).
 
-2. **A lezárás — a beolvasztás ELŐTT, a ciklus ágán** (a lezárás így a PR része, és a `main`-en is ott van). Csak a zöld merge-kapu után:
+2. **A lezárás — a beolvasztás ELŐTT, a ciklus ágán** (a lezárás így a PR része, és a `main`-en is ott van). Csak a zöld merge-kapu után: <!-- INCLUDE:shared/commit-no-ask.md#commit-rule -->
    ```bash
    python3 <platform-scripts-mappa>/roadmap-close.py specs/cycle-NN-<cycle-name>
    python3 <platform-scripts-mappa>/cycle-status.py specs/cycle-NN-<cycle-name> --write
@@ -168,13 +168,13 @@ python3 <platform-scripts-mappa>/ds22-gate-check.py docs-generated/ --marker cyc
 
 ## 4. A beolvasztás
 
-A `conventions.md` `## <sec:cv_merge_strategy>` **<field:f_provider>** és **Merge típusa** mezője szerint:
+A `conventions.md` `## <sec:cv_merge_strategy>` **<field:f_provider>** és **<field:f_merge_type>** mezője szerint — a kapcsoló a <field:f_merge_type> értékéből: `squash` → `--squash`, `merge commit` → `--merge`, `rebase` → `--rebase`; hiányzó vagy ismeretlen értéknél a beolvasztás előtt állj meg, és kérdezz:
 
 ```bash
-gh pr merge feature/cycle-NN-<cycle-name> --squash --delete-branch=false
+gh pr merge feature/cycle-NN-<cycle-name> <--squash | --merge | --rebase> --delete-branch=false
 ```
 
-_(GitLab: `glab mr merge`; Bitbucket: a `conventions.md` access-parancsa. A merge típusa a `conventions.md`-ből jön — squash / merge commit / rebase.)_
+_(GitLab: `glab mr merge`; Bitbucket: a `conventions.md` access-parancsa. A merge típusa ott is a <field:f_merge_type> mezőből jön.)_
 
 > **A ciklus ágának törlése nem ennek a lépésnek a dolga** — a szolgáltató branch policy-je dönt róla. A merge után a ciklus lezárul; ami utána jön (dev deploy, dev-teszt, kiadás), az a projekt CI/CD-jéé, a kereten kívül.
 >
@@ -193,7 +193,7 @@ _(GitLab: `glab mr merge`; Bitbucket: a `conventions.md` access-parancsa. A merg
    python3 <platform-scripts-mappa>/notify.py --phase pr-validate --status fail \
      --cycle specs/cycle-NN-<cycle-name> --body "<a megállás oka> — <a hibaleírás útvonala>"
    ```
-4. **A folytatás a hibaleírásé:** a *Hogyan folytasd* szakasza adja a fogadó fázis pontos parancsát (`input: @…/test-report/pr-validate/failed-validation-NN.md`). Írd ki a felhasználónak szó szerint — a fogadó fázis újranyitja a saját dokumentumát, és a lánc onnan tér vissza ide. Ha a bukás **nem ehhez a ciklushoz tartozik** (másik ciklus regressziója, környezeti hiba), a leírás nem javasol fázist: a döntés emberi (új ciklus indulhat rá).
+4. **A folytatás a hibaleírásé:** a *Hogyan folytasd* szakasza adja a pontos parancsot (`input: @…/test-report/pr-validate/failed-validation-NN.md`). Írd ki a felhasználónak szó szerint. Kódhibánál a `06` folytatja, és a lánc onnan tér vissza ide; **drift-javaslatnál** (a PR köre egy tartalmi hiányt talált) a felhasználó dönt a `drift-NN`-ről — jóváhagyás után a helyi `/as-validate` viszi végig (beépítés, a drift taskjai, teljes kör), és a PR köre újra fut. Ha a bukás **nem ehhez a ciklushoz tartozik** (másik ciklus regressziója, környezeti hiba), a leírás nem javasol fázist: a döntés emberi (új ciklus indulhat rá).
 
 Gépi futtatásban a CI-belépő ugyanezt teszi, és a folytatás a PR-kommentbe is bekerül.
 

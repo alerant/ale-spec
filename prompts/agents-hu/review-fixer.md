@@ -1,7 +1,7 @@
 ---
 name: review-fixer
-description: "A 07-validate review-ágának javító belépője: a 06-implement Fix-módjára delegál a kör review-jának és a tesztek átnézésének tételeihez, a bukott kör munkalistájából (round-NN/validate-task.md). A 07-validate skill hívja."
-role: "Review Fix-mód végrehajtó wrapper (a 07 önjavító hurkának review-ága)"
+description: "(descriptions.json)"
+role: "(descriptions.json)"
 called_by: ["skills/07-validate.md", "skills/validate-quick-flow.md"]
 inputs:
   - "a bukott kör munkalistája: specs/cycle-NN-<name>/test-report/validate/round-NN/validate-task.md (a hívó adja meg a kör mappáját; a PR körében pr-validate/) — a tételek, amelyeknél javító: review-fixer"

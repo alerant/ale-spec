@@ -1,6 +1,6 @@
 ---
 name: as-brainstorm
-description: "alespec - helper command. Exploratory ideation and joint planning about the project BEFORE THE SPEC — when the direction of the topic, its implementation approach, or its split into cycles is not yet clear (e.g. 'how should central cert management work?'). Converses, contrasts alternatives, and persists the session's material into the '.as-brainstorm/brainstorm-NN-<slug>.md' working file. Writes NOTHING else besides the working file, no code; at the end it hands off to the '/as-add-cycles' or the '/as-quick-flow' skill."
+description: "(descriptions.json)"
 output:
   - ".as-brainstorm/brainstorm-NN-<slug>.md (the session's live working file — gitignored)"
   - ".gitignore entry: `.as-brainstorm/*` (once, after approval)"
@@ -176,6 +176,8 @@ When the topic has matured — or the user closes it —, do two things.
 | a small, well-bounded task | `/as-quick-flow input: <the task in one sentence>` |
 | no project convention yet (greenfield) | `/as-init-project`, then `/as-add-cycles brainstorm: NN` |
 | the topic hasn't matured | stays `<status:in_progress>`; continuation via `/as-brainstorm let's continue NN` |
+
+Next to the proposed command, put the line of its description (only that of the offered step): <doc-link:`/as-add-cycles`|skills-and-agents#as-add-cycles> · <doc-link:`/as-quick-flow`|skills-and-agents#as-quick-flow> · <doc-link:`/as-init-project`|skills-and-agents#as-init-project>
 
 `/as-add-cycles` taking it over is the **bridge**: the raw brainstorm is local and gitignored, while the `cycle-design-input.md` distilled from it goes into a commit. **One bridge, one direction** — `02-write-spec` does not read the brainstorm, it reads `cycle-design-input.md`.
 

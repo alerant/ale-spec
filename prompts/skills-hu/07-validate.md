@@ -1,7 +1,7 @@
 ---
 phase: 07
 name: as-validate
-description: "alespec - 07. Használd az implementáció után (Phase 07), ha a tasks.md 'Validálásra kész'. Teszt-, statikus és biztonsági ellenőrzés ÉS kódreview egyetlen önjavító hurokban (test-runner, reviewer, test-reviewer, implement-fixer, review-fixer subagentek), legfeljebb három javítási kísérlettel. Létrehozza a 'validation-report.md'-t és körönként a kör review-ját; PASS esetén a spec.md/plan.md/tasks.md státuszát 'Kész'-re állítja, megálláskor hibaleírást ír."
+description: "(descriptions.json)"
 prerequisites:
   - "specs/cycle-NN-<name>/tasks.md státusz: <status:ready_for_validate>"
 output:
@@ -34,6 +34,7 @@ scripts:
   - "scripts/failure-counter.py — futás-napló és a leállás: legfeljebb három javítási kísérlet (VD4)"
   - "scripts/write-scope-check.py — a javítás írás-hatóköre (validálási mód: pillanatkép + összevetés)"
   - "scripts/failed-validation.py — a hibaleírás sorszáma és lezárása"
+  - "scripts/drift-check.py — a függő drift kapuja és a beépítés ellenőrzése"
 shared:
   - "shared/review-checklist.md"
   - "shared/input-from-prev.md"
@@ -42,10 +43,13 @@ shared:
   - "shared/validate-steps.md"
   - "shared/validate-loop.md"
   - "shared/subagent-missing.md"
+  - "shared/drift.md"
 ---
 # 07 — Validálás és kódreview
 <!-- INCLUDE:lang/output-language.md#output-language -->
 <!-- INCLUDE:shared/context-check.md -->
+
+<!-- INCLUDE:shared/drift.md#drift-gate -->
 
 ---
 
@@ -69,7 +73,7 @@ A hívó két paramétert adhat meg a bemenetben (lásd „A hívó skill param�
 
 2. **Munkafa-ellenőrzés (csak VCS esetén):** futtasd `git status --short`. (No-VCS projektben kimarad.)
    - **Előbb nézd meg a `tasks.md` státuszát.** Ha `[validate-loop]` markert visel, egy korábbi hurok szakadt meg: a ciklus mappájában lévő commitálatlan változások (`spec.md` DoD-pipák, a `tasks.md` markere, `test-report/` a körök munkalistáival) **a hurok saját, még nem commitolt állapota** (VD8 — a hurok alatt nincs köztes commit). Ilyenkor **ne ajánld fel commitra** és ne kérdezz — jelezd egy sorban, hogy megszakadt hurkot folytatsz, és menj a „Megszakított futás kezelése" 4. pontjára.
-   - Egyébként, ha van commitálatlan változtatás, listázd, és kérdezd meg egy körben, hogy commitáljam-e most vagy folytassam — várj a válaszra. **A PR körében (`round-folder: pr-validate`) a merge-ág verzió-léptetése várhatóan commitálatlan** (`VERSION`, a projekt szinkron-parancsának fájljai, `version-bump.json`): ne listázd és ne kérdezz — folytasd; nem interaktív futásban (a CI-ben) itt soha nem kérdezel: minden más commitálatlan változtatást a riportban rögzíts, és a futás folytatódik.
+   - Egyébként: <!-- INCLUDE:shared/commit-no-ask.md#worktree-check --> **A PR körében (`round-folder: pr-validate`) a merge-ág verzió-léptetése várhatóan commitálatlan** (`VERSION`, a projekt szinkron-parancsának fájljai, `version-bump.json`): ne listázd és ne kérdezz — folytasd; nem interaktív futásban (a CI-ben) itt soha nem kérdezel: minden más commitálatlan változtatást a riportban rögzíts, és a futás folytatódik.
 
 3. **Előfeltétel-kapu — szkripttel, ne fájlbeolvasással.** A három státusz, a `[validate-loop]` marker és a nyitott `validate-input-from-prev.md` tételek egyetlen hívásból kiderülnek:
 
@@ -82,6 +86,7 @@ A hívó két paramétert adhat meg a bemenetben (lásd „A hívó skill param�
    - **`exit 1`** → a kiírt ✗ pontok szerint:
      - **`tasks.md` státusza nem `<status:ready_for_validate>`** (a PR körében, `round-folder: pr-validate` esetén a `[validate-loop]` marker nélküli `<status:done>` is **elfogadható**: a helyi validálás már zöld volt, a PR köre az egyesített kódot validálja újra) → az implementáció még nem zárult le: jelezd, és térj vissza a `06` fázishoz;
      - **`plan.md` / `spec.md` státusza nem elfogadható** (elfogadható: `plan.md` → `<status:ready_for_tasks>` vagy `<status:done>`; `spec.md` → `<status:ready_for_plan>` vagy `<status:done>`) → ha valamelyik `<status:draft>`-ra van visszaállítva, jelezd a felhasználónak: valamelyik korábbi fázisban döntés született, amely szinkront igényel.
+     - **egy `${…}` változó sehol nincs beállítva** (a gépi tábla egy validálási sora hivatkozik rá, de se a környezetben, se a `secrets/` mappában nincs) → **a kör előtt állj meg**, és nevezd meg a felhasználónak a változót: a `secrets/<fájl>`-ba (`NÉV=érték`) vagy env varként kell beállítania. Ez környezeti hiány, nem a kategória bukása — kört nem nyitsz, javítót nem indítasz.
    - A `<status:done>` mindkettőnél **normális**, ha a `08-doc-sync` (vagy a ciklusvégi merge-ág előtti doc-sync újrafuttatás) után tértünk vissza ide.
    - A szkript `·` sorai INFO-k (megszakadt hurok markere, nyitott `input-from-prev` tételek) — ezeket dolgozd fel, de nem állítanak meg.
 
@@ -96,6 +101,16 @@ A hívó két paramétert adhat meg a bemenetben (lásd „A hívó skill param�
    - **`exit 1`** → a `tasks.md` és a kód **szétcsúszott**: a felsorolt `[CHECK]` parancsok futtatáskor hibával állnának le, tartalmi ítélet nélkül. Javítsd a `tasks.md` parancsát a tényleges teszt-névre (ez nem tartalmi változtatás, nem sérti a `VD3`-at), **vagy** — ha a teszt egyáltalán nem készült el — vissza a `06`-ra: a `[RED]`/`[GREEN]` task nincs elvégezve.
 
    A `--selectors-only` szándékosan **csak** a `TB2`-t futtatja: a `TB1` vacuous-vizsgálat a lezárásnál értelmes (A/2 + B blokk), amikor a tesztek már készek.
+
+5. **Futtathatósági kapu (PH2) — a gépi tábla minden sora, a kör ELŐTT.** A futtató egy cellát shell-parancsként ad ki; egy magyarázattal kiegészített cella a kategória bukását adná, holott a teszt zöld lenne:
+
+   ```bash
+   python3 <platform-scripts-mappa>/run-tests.py \
+     specs/cycle-NN-<cycle-name>/plan.md --lint
+   ```
+
+   - **`exit 0`** → mehet tovább;
+   - **`exit 1`** → a kiírt sor és oszlop cellájában nem parancs áll: ez **mechanikus** hiba — javítsd a cellát (csak a parancs marad; a magyarázat a táblán kívülre), a sor többi oszlopához nem nyúlsz, és futtasd újra. A `G3`–`G5` sorok (`·`) javaslatok, nem állítanak meg.
 
 ---
 
@@ -142,7 +157,8 @@ Az alábbi szakaszok egy része (a kör kezelése, a validálási lépések, az 
 | javíthat-e — a hívótól | igen (alapérték); `javíthat: nem` mellett a kör a diagnózisig fut, bukásnál javítás nélkül hibaleírással áll meg |
 | a terv fájlja (`<terv-fájl>`) | `plan.md` |
 | a tesztek forrása | a `plan.md` gépi futtatási táblája (`run-tests.py`) |
-| a hibaleírás fogadó fázisai | `06` (kód) · `04` (task) · `03b` (teszt-terv) · `03a` (kód-terv) · `02` (spec, DoD) · `08` (generált dokumentáció) — a validálás maga nem állít státuszt |
+| a hibaleírás fogadó fázisai | `06` (kód: a javítás nem konvergált, vagy döntés kell) · `08` (generált dokumentáció) — a terv és a spec hibája nem ide tartozik (VD3b); a validálás maga nem állít státuszt |
+| a tartalmi változás útja (`drift`) | drift, a drift-szabályok szerint — lásd „Drift a validálásban” |
 | a PASS státusz-írása | `spec.md` / `plan.md` / `tasks.md` → `<status:done>` (lásd „Státusz kezelés → PASS") |
 | DoD-kapu (`dod-check.py`) és `test-reviewer` | igen |
 
@@ -174,7 +190,7 @@ Az alábbi szakaszok egy része (a kör kezelése, a validálási lépések, az 
 
 Minden `[ ]` tételt zárj le: vagy figyelembe vetted a validálás során (`→ figyelembe vettem: <hogyan>`), vagy explicit indokkal elvetett (`→ elvetve: <miért>`). **Guard:** ha a fájl nem létezik, ez nem hiba — folytasd.
 
-**Amibe ÍRHATSZ:** semmibe — a 07 a lánc **vége**. Ha a validálás során olyan tartós tudnivaló derül ki, ami a **következő ciklusokban** is kell, az nem ide tartozik: a `specs/test-conventions.md`-be való, aminek a `08-doc-sync` a gazdája (TC3 — a promóciót ott javasold, ne írd magad).
+**Amibe ÍRHATSZ:** semmibe — a 07 a lánc **vége**. Ha a validálás során olyan tartós tudnivaló derül ki, ami a **következő ciklusokban** is kell, az nem ide tartozik: a `specs/test-conventions.md`-be való, aminek a `08-doc-sync` a gazdája (TC3 — a promóciót ott javasold, ne írd magad). Ami viszont a **következő ciklus** spec-jének szóló részletes tétel (a validálásban derült ki egy mezőlista, egy hibaeset-mátrix, a felhasználó szó szerinti megkötése), az a saját ciklusod `spec-input-for-upcoming.md`-jének végére kerül, a roadmapba egysoros mutatóval (IP1 8. szabálya); a rövid, egy mondatba férő vagy egy későbbi ciklusnak szóló tétel a roadmapba (IP1 5. szabálya). A javító ágensek ezt a fájlt nem írják.
 
 <!-- INCLUDE:shared/input-from-prev.md -->
 
@@ -308,6 +324,21 @@ A user-felé tett megállási üzeneteknél (a megállás — VD5 —, és a kon
 ```
 
 A válaszod végén kötelezően helyezz el egy közvetlen, kattintható linket a `validation-report.md`-re.
+
+## Drift a validálásban
+
+A validálás a terv és a spec **tartalmi** hibáját drift útján viszi végig (az önjavító hurok VD3b pontja) — a mechanikus hibát kérdés nélkül javítod. A drift menete a validálásban:
+
+1. **A korlát:** `python3 <platform-scripts-mappa>/failure-counter.py specs/cycle-NN-<cycle-name> --folder <val-mappa> --can-open-drift` — `exit 3` → egy negyedik drift kellene, a ciklus nem konvergál: megállás (VD5), a hibaleírás okával.
+2. **A drift megírása:** a következő szabad sorszámmal (`drift-check.py … --next`) a láncot nyitó fájl, `<field:f_drift_created_by>`: `07-validate` (a PR körében `pr-validate`), az indoklásban a kör bizonyítékával; a kör „<sec:round_fix>” alfejezetébe egy sor. **A PR körében itt vége:** a megállás ága jön (VD5), emberi döntésre.
+3. **Megállás a jóváhagyásig:** a felhasználó elé teszed a driftet (mi változik, miért, van-e `DoD`-gyengítés), és megvárod a döntését. A `[validate-loop]` marker marad. Elvetésnél a drift `<status:drift_rejected>` lesz, és a hurok a megmaradt tételekkel megy tovább, vagy — ha a hiba csak a drifttel oldható meg — megáll (VD5).
+4. **A beépítés sorban:** spec → plan → tasks; minden rész a felhasználó jóváhagyása után, és minden beépítés után `drift-check.py specs/cycle-NN-<cycle-name> --stage after-apply`.
+5. **A drift taskjai:** a `tasks.md` `## drift-NN` szekcióját az `implement-fixer` végzi — a bemenete a drift-szekció taskjai (lásd a 06 Fix-módját); a `06`-ra nem mész vissza.
+6. **A számláló újraindul:** `failure-counter.py specs/cycle-NN-<cycle-name> --folder <val-mappa> --result DRIFT --drift drift-NN --timestamp "<ÉÉÉÉ-HH-NN ÓÓ:PP>"`, és **teljes kör** jön, a sikeres validálásig.
+
+Megszakadás után az indulási drift-kapu a te driftedet sorolja (`exit 1`): ez nem megállás — `<status:drift_pending>` állapotban a jóváhagyásra kérdezel rá, `<status:drift_approved>` állapotban kérdés nélkül befejezed a beépítést.
+
+<!-- INCLUDE:shared/drift.md#drift-rules -->
 
 ---
 

@@ -1,6 +1,6 @@
 ---
 name: as-cycle-status
-description: "alespec - helper command. Checking the status of the cycles. It lists the cycles of the project (Done/In progress), and shows the progress of their phases in detail on an interactive TUI or when given as an argument (DONE, DONE*, IN PROGRESS, NOT RUN YET). It is not a phase: it is not part of the 00-09 process, it can be called at any time."
+description: "(descriptions.json)"
 output: []
 ---
 # Cycle status checker

@@ -1,6 +1,6 @@
 ---
 name: as-export-doc
-description: "alespec - segédparancs. Verziózott PDF-et készít markdown doksikból (mermaid ábrákkal együtt) a projekt gyökerében lévő 'export/' mappába. Paraméter nélkül a 'docs-generated/architecture.md' és 'system-overview.md' fájlokból, egyébként a megnevezett fájl(ok)ból. A verziószám fájlonként független: az utolsó + 1, v1-től."
+description: "(descriptions.json)"
 output:
   - "export/<név>-v<N>.pdf (fájlonként független verziószámmal)"
 ---

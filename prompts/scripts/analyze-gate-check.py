@@ -92,6 +92,16 @@ Mit ellenőriz:
                                        elsőt, a bizonyíték eltűnik
   PH1 futtatási fázis                  — a gépi tábla `Fázis` oszlopának értékei
                                        érvényesek, és marad kategória a 07-re
+  PH3 van mit futtatni a ciklusvégen   — PR nélküli projektben, `kész` deploy
+                                       mellett a terv vagy a `conventions.md`
+                                       állandó készlete ad `dev-test` sort,
+                                       vagy a `Telepítés` alszakasz indokkal
+                                       kimondja: `Dev-teszt: nincs — <indok>`
+  PH2 futtatható cella                 — a gépi tábla `Előfeltétel`, `Parancs`,
+                                       `Takarítás` cellájában csak parancs áll,
+                                       MINDEN soron (a `run-tests.py --lint`
+                                       közös szabályai: `G1`, `G2`, `G6`, `G7`,
+                                       `S1` kötelező javítás; `G3`–`G5` javaslat)
   TS7 spec-teszteset → `TS-NN`         — a `Spec-lefedettség` tábla minden sora
                                        megnevez egy forgatókönyvet (vagy az
                                        indoklást, ha nem tesztelhető): a spec
@@ -102,6 +112,15 @@ Mit ellenőriz:
                                        teszt-függvény → `TC-ID`/`TS-NN` leképezés
   WY1 a tervezett módosítás CÉLJA      — minden `[P-…]` bejegyzés megmondja, mit
                                        akarunk elérni és miért (spec-forrással)
+  AT1 az architektúra a tervben        — a `### Architektúra a ciklusban`
+                                       alszakasz megvan és nem üres; ha a
+                                       `conventions.md` nem ír elő architektúrát,
+                                       benne a kimondott „nincs előírt” mondat
+  AT2 a `Réteg:` mező                  — rétegtábla mellett minden `[P-…]`
+                                       bejegyzésben, értéke a tábla rétegneve
+                                       (vesszővel több) vagy `—`. AT1/AT2 csak a
+                                       `Piszkozat` / `Nyitott kérdések vannak`
+                                       tervnél blokkol, egyébként figyelmeztet
   EV1 cél-környezet deklarálva         — a `Környezeti koordináták` szekcióban
                                        ott a `**Cél-környezet:**` mező
   EV2 kategóriánkénti `Környezet`      — a gépi futtatási tábla minden sora
@@ -240,14 +259,9 @@ REQUIRED_TASKS_TABLES = [
 ]
 
 
-CELL_SPLIT_RE = re.compile(r"(?<!\\)\|")
-
-
-def split_cells(row_body):
-    """Markdown-táblasor cellái. A `\\|` ESCAPE-elt függőleges vonal (tipikusan
-    shell-pipe egy parancs-cellában), nem cellahatár — a naiv `split("|")`
-    ilyenkor elcsúsztatja az oszlopokat, és a kapu rossz cellát ítél meg."""
-    return [c.replace("\\|", "|").strip() for c in CELL_SPLIT_RE.split(row_body)]
+# A táblasor cellákra bontása a közös parser-modulból: a futtató (`run-tests.py`)
+# és ez a kapu ugyanazt a cellát látja (egy escape-elt `\|` egyiknek sem határ).
+from doc_parsers import split_cells  # noqa: E402
 
 
 class Findings:
@@ -741,10 +755,13 @@ def check_artifact_voice(docs, f):
 # szkript ezt is ellenőrzi. Ami marad az analyzernek: a TARTALMI ítélet — a
 # megtalált task valóban lefedi-e a DoD-pont szándékát.
 
-HEADING_RE = re.compile(r"^(#{2,4})\s+(.*)$")
-TABLE_ROW_RE = re.compile(r"^\s*\|(.+)\|\s*$")
-SEPARATOR_ROW_RE = re.compile(r"^\s*\|[\s:|-]+\|\s*$")
-PLACEHOLDER_CELL_RE = re.compile(r"^\s*(_.*_|\.\.\.|—|-{1,3}|<.*>)\s*$")
+# A markdown-szerkezet alap-mintái, a `section_body`, a `TS-NN` blokkok és a
+# lépés-táblák parsere a közös modulban élnek: a kapu, a `contract-guard.py` és a
+# `drift-check.py` ugyanazzal olvassa a tervet.
+from doc_parsers import (HEADING_RE, MD_ROW_RE as TABLE_ROW_RE,  # noqa: E402
+                         MD_SEPARATOR_RE as SEPARATOR_ROW_RE, PLACEHOLDER_CELL_RE,
+                         TS_HEADING_RE, parse_ts_blocks, section_body,
+                         ts_step_rows as _ts_step_rows)
 SHELL_ASSIGN_RE = re.compile(r"(?:^|[\s;`(&|])(?:export\s+)?([A-Z][A-Z0-9_]{2,})=")
 SHELL_USE_RE = re.compile(r"\$\{?([A-Z][A-Z0-9_]{2,})")
 # Környezeti/CI-változók: ezek nem task-ban keletkeznek, ezért a C5 kihagyja őket.
@@ -760,34 +777,6 @@ DESTRUCTIVE_RE = re.compile(
     re.IGNORECASE,
 )
 INVENTORY_MAX = 12
-
-
-def section_body(text, title_substr):
-    """Egy címsor (`##`–`####`) törzse a következő, azonos vagy magasabb szintű
-    címsorig. A `section_text`-nél általánosabb: a kötelező táblák `###` alatt
-    élnek."""
-    lines = text.splitlines()
-    start = level = None
-    in_fence = False
-    for i, line in enumerate(lines):
-        # a kódblokkon belüli `###` sor (pl. egy ```http blokk megjegyzése) nem címsor
-        if re.match(r"^\s*(```|~~~)", line):
-            in_fence = not in_fence
-            continue
-        if in_fence:
-            continue
-        m = HEADING_RE.match(line)
-        if not m:
-            continue
-        if start is None:
-            if title_substr in m.group(2):
-                start, level = i + 1, len(m.group(1))
-            continue
-        if len(m.group(1)) <= level:
-            return "\n".join(lines[start:i])
-    if start is None:
-        return ""
-    return "\n".join(lines[start:])
 
 
 def table_rows(text, title_substr):
@@ -1425,54 +1414,10 @@ def check_test_section_volume(spec_text, plan_text, f):
 # állnak. A kis/nagybetű-tűrés CSAK a címkére szól (`(?i:…)`), a `TS-` prefixre NEM:
 # egy `ts-01` fejléc azonosítója a megállapítás-szövegekbe és a TS6 számozásba is
 # beszivárogna.
-TS_HEADING_RE = re.compile(
-    r"^#{3,5}\s*(TS-(\d+))\s*(?:\[(?i:(local|remote))\])?\s*[—–-]\s*(.+?)\s*$")
 # A fejléc DoD-hivatkozásai zárójelben: `#### TS-03 — Legacy login  (DoD-02, DoD-05)`
 TS_CONCRETE_RE = re.compile(r"`[^`]+`|\d")
 # A `Mit tesztelünk` sor tartalmi padlója (TD7): ennél rövidebb nem állítás.
 TS_PURPOSE_MIN_CHARS = 45
-
-
-def parse_ts_blocks(plan_text):
-    """A `Teszt-forgatókönyvek` szekció `TS-NN` blokkjai → [{id, num, scope, cim, sorok}].
-
-    A `scope` a fejléc hatókör-címkéje (`"local"` / `"remote"`), címke nélkül `None`.
-    SZÁNDÉKOSAN itt születik, ebben az EGY parse-olóban: az `EV8`/`EV9`/`EV10` és a
-    `07` oldali `RL2` mind ezt fogyasztja, tehát nincs második címke-értelmező."""
-    body = section_body(plan_text, sec("plan_test_scenarios"))
-    blocks, cur = [], None
-    for line in body.splitlines():
-        m = TS_HEADING_RE.match(line.strip())
-        if m:
-            cur = {"id": m.group(1), "num": int(m.group(2)),
-                   "scope": (m.group(3) or "").lower() or None,
-                   "cim": m.group(4), "lines": []}
-            blocks.append(cur)
-            continue
-        if cur is not None:
-            cur["lines"].append(line)
-    return blocks
-
-
-def _ts_step_rows(lines):
-    """A blokk ELSŐ táblájának adatsorai. A sablonsorokat kihagyja."""
-    rows, seen_separator = [], False
-    for line in lines:
-        m = TABLE_ROW_RE.match(line)
-        if not m:
-            if rows:
-                break
-            continue
-        if SEPARATOR_ROW_RE.match(line):
-            seen_separator = True
-            continue
-        if not seen_separator:
-            continue
-        cells = split_cells(m.group(1))
-        if cells and all(PLACEHOLDER_CELL_RE.match(c) or not c for c in cells):
-            continue
-        rows.append(cells)
-    return rows
 
 
 def check_test_scenarios(spec_text, plan_text, f):
@@ -1648,6 +1593,158 @@ def check_planned_change_purpose(plan_text, f):
             f.add("WY1", "03", f"a(z) `[{e['id']}]` bejegyzés `{fld('f_purpose')}` sora egy "
                   f"töredék (`{found[:50]}`) — WY1: a viselkedés, ami a változás UTÁN igaz lesz, "
                   "PLUSZ a baj, amit megszüntet, PLUSZ a spec-forrás")
+
+
+# ── AT1 / AT2 — a projekt architektúrája a tervben ───────────────────────────
+# Miért kell: egy éles ciklusban a `conventions.md` háromrétegű architektúrát és
+# nem-blokkoló feldolgozási modellt írt elő, a terv pedig egy szót sem írt róla —
+# a rétegek csak a csomagnevekből látszottak. A hallgatás nem ütközés, ezért az
+# elemzés sem fogta meg. AT1: a `### Architektúra a ciklusban` alszakasz MINDIG
+# kötelező (előírás nélkül a kimondott „nincs előírt architektúra” mondattal);
+# AT2: rétegtábla mellett minden `[P-…]` bejegyzés `Réteg:` mezője a tábla egy
+# rétegneve (vesszővel több is) vagy `—`. A hívási irány és az alszakasz tartalma
+# NEM gépi — az az `analyzer` dolga.
+#
+# Átmenet: a már jóváhagyott terv nem bukhat el a keret frissítése miatt — a
+# terv státusza dönt. `Piszkozat` / `Nyitott kérdések vannak` (a 03a lezáró
+# kapuja a státusz-váltás előtt fut) → FAIL; minden más státusz → figyelmeztetés.
+
+AT_BLOCKING_STATUSES = ("draft", "open_questions")
+AT_NONE_VALUES = {"—", "-", "–"}
+
+
+def _plan_status(plan_text):
+    head = "\n".join(plan_text.splitlines()[:20])
+    m = re.search(r"\*\*" + re.escape(fld("f_status")) + r":\*\*\s*(.+)", head)
+    return m.group(1).strip().strip("`").strip() if m else ""
+
+
+def _at_blocking(plan_text):
+    status = _plan_status(plan_text).lower()
+    return any(st(k).lower() in status for k in AT_BLOCKING_STATUSES)
+
+
+def _heading_body(text, title, level=None):
+    """A PONTOSAN `title` című címsor törzse, vagy None, ha nincs ilyen címsor.
+    (A `section_body` részszöveggel illeszt — itt a `## Architektúra` nem
+    akadhat egy `Architektúra / …` kezdetű címre.)"""
+    lines = text.splitlines()
+    start = lvl = None
+    in_fence = False
+    for i, line in enumerate(lines):
+        if re.match(r"^\s*(```|~~~)", line):
+            in_fence = not in_fence
+            continue
+        if in_fence:
+            continue
+        m = HEADING_RE.match(line)
+        if not m:
+            continue
+        if start is None:
+            name = re.sub(r"\s*\(.*\)\s*$", "", m.group(2)).strip()
+            if name == title and (level is None or len(m.group(1)) == level):
+                start, lvl = i + 1, len(m.group(1))
+            continue
+        if len(m.group(1)) <= lvl:
+            return "\n".join(lines[start:i])
+    return None if start is None else "\n".join(lines[start:])
+
+
+def _is_placeholder(value):
+    v = value.strip().strip("`").strip()
+    return not v or v.startswith("_") or v in AT_NONE_VALUES
+
+
+def conventions_architecture(conventions_path):
+    """A `conventions.md` `## Architektúra` szakasza →
+    {"present", "layers" (halmaz), "model" (van-e előírt feldolgozási modell)}.
+    Hiányzó fájl / szakasz, vagy `nincs előírás` → present=False."""
+    out = {"present": False, "layers": set(), "model": False}
+    if not conventions_path or not Path(conventions_path).is_file():
+        return out
+    body = _heading_body(Path(conventions_path).read_text(encoding="utf-8"),
+                         sec("cv_architecture"), level=2)
+    if body is None:
+        return out
+    none_value = st("arch_none").lower()
+    rows = [r for r in body.splitlines() if TABLE_ROW_RE.match(r)]
+    header = None
+    for row in rows:
+        if SEPARATOR_ROW_RE.match(row):
+            continue
+        cells = [c.strip() for c in split_cells(row.strip().strip("|"))]
+        if header is None:
+            header = cells
+            continue
+        if header and fld("f_layer").lower() in header[0].lower() and cells:
+            name = cells[0].strip("`").strip()
+            if not _is_placeholder(name) and name.lower() != none_value:
+                out["layers"].add(name)
+    m = re.search(r"\*\*" + re.escape(fld("f_arch_processing_model")) + r":?\*\*:?\s*(.*)", body)
+    if m:
+        value = m.group(1).strip()
+        out["model"] = not _is_placeholder(value) and none_value not in value.lower()
+    out["present"] = bool(out["layers"]) or out["model"]
+    return out
+
+
+def _layer_values(lines):
+    """A `[P-…]` bejegyzés `Réteg:` mezőjének értékei, vagy None, ha nincs mező."""
+    label = fld("f_layer").lower()
+    for line in lines:
+        m = BOLD_LABEL_RE.match(line)
+        if m and m.group(1).strip().lower() == label:
+            raw = m.group(2)
+        else:
+            m = re.match(r"^\s*[-*+]?\s*" + re.escape(fld("f_layer")) + r"\s*:\s*(.*)$", line, re.I)
+            if not m:
+                continue
+            raw = m.group(1)
+        return [v.strip().strip("`").strip() for v in raw.split(",") if v.strip()]
+    return None
+
+
+def check_architecture(plan_text, conventions_path, f):
+    """AT1 — a `### Architektúra a ciklusban` alszakasz; AT2 — a `Réteg:` mező."""
+    blocking = _at_blocking(plan_text)
+    report = f.add if blocking else f.suggest
+    tail = ("" if blocking else
+            f" — a terv státusza `{_plan_status(plan_text) or '?'}`: a már jóváhagyott tervnél "
+            "ez figyelmeztetés, nem blokkol")
+    arch = conventions_architecture(conventions_path)
+    sub = _heading_body(plan_text, sec("architecture_in_cycle"))
+    title = f"### {sec('architecture_in_cycle')}"
+    if sub is None or not sub.strip():
+        what = "hiányzik" if sub is None else "üres"
+        report("AT1", "03", f"a `plan.md`-ből {what} a `{title}` alszakasz (a `{sec('goal_and_approach')}` "
+               f"alatt) — MINDEN tervben kötelező: megmondja, hol helyezkedik el a ciklus a projekt "
+               f"architektúrájában" + (
+                   f" (rétegenként, mit kap a ciklus; a fő hívási lánc a rétegeken át; a "
+                   f"feldolgozási modell következménye)" if arch["present"] else
+                   f"; előírás nélkül a kimondott mondattal: „{st('arch_not_prescribed')}; a ciklus "
+                   f"a következő modulokat / komponenseket érinti: …”") + tail)
+    elif not arch["present"] and st("arch_not_prescribed").lower() not in sub.lower():
+        report("AT1", "03", f"a `{title}` alszakaszból hiányzik a kimondott mondat: "
+               f"„{st('arch_not_prescribed')}; a ciklus a következő modulokat / komponenseket "
+               f"érinti: …” — a `conventions.md`-ben nincs `## {sec('cv_architecture')}` előírás, "
+               "ezért a hallgatás helyett ez a mondat áll, az érintett modulok felsorolásával" + tail)
+    if not arch["layers"]:
+        return
+    allowed = ", ".join(f"`{x}`" for x in sorted(arch["layers"]))
+    for e in _pid_sections(plan_text, "planned_changes"):
+        values = _layer_values(e["lines"])
+        if values is None:
+            report("AT2", "03", f"a(z) `[{e['id']}]` bejegyzésből hiányzik a `**{fld('f_layer')}:**` "
+                   f"mező — a `conventions.md` `## {sec('cv_architecture')}` táblája rétegeket sorol "
+                   f"({allowed}); az érték a tábla egy rétegneve (több réteg vesszővel), nem-kód "
+                   "bejegyzésnél `—`" + tail)
+            continue
+        unknown = [v for v in values if v not in arch["layers"] and v not in AT_NONE_VALUES]
+        if not values or unknown:
+            bad = ", ".join(f"`{v}`" for v in unknown) or "üres"
+            report("AT2", "03", f"a(z) `[{e['id']}]` bejegyzés `{fld('f_layer')}` mezőjének értéke "
+                   f"ismeretlen: {bad} — a megengedett értékek a `conventions.md` "
+                   f"`## {sec('cv_architecture')}` táblájának rétegnevei ({allowed}) és a `—`" + tail)
 
 
 # ── TS7 — spec-teszteset → `TS-NN` (a szerkezet-másolás ellen) ───────────────
@@ -2243,20 +2340,41 @@ def check_run_table_categories(plan_text, conventions_path, f):
 
 
 def deploy_command(conventions_path):
-    """A `conventions.md` deploy-szekciójának build és deploy parancsa, vagy None
-    (nincs szekció, nincs benne a mező, vagy `—`). Ugyanaz a szabály, mint a
-    `run-tests.py`-ban: a `dev-test` fázis csak e mellett érvényes."""
+    """A `conventions.md` deploy-szakaszának parancsa, ha az állapota `kész`; különben
+    None. Ugyanaz az olvasó (`doc_parsers.deploy_state`), mint a `run-tests.py`-é."""
+    from doc_parsers import deploy_state
     if not conventions_path or not Path(conventions_path).is_file():
         return None
-    body = section_body(Path(conventions_path).read_text(encoding="utf-8"), sec("cv_deploy"))
-    if not body:
-        return None
-    m = re.search(r"^\s*[-*]?\s*\*\*" + re.escape(fld("f_deploy_command")) + r":\*\*\s*(.*)$",
-                  body, re.MULTILINE | re.IGNORECASE)
-    if not m:
-        return None
-    value = m.group(1).strip().strip("`").strip()
-    return None if is_empty_cell(value) or value.startswith("_") else value
+    return deploy_state(Path(conventions_path).read_text(encoding="utf-8"))["command"]
+
+
+def deploy_under_construction(conventions_path):
+    from doc_parsers import deploy_state
+    if not conventions_path or not Path(conventions_path).is_file():
+        return False
+    return deploy_state(Path(conventions_path).read_text(encoding="utf-8"))["state"] == \
+        "deploy_under_construction"
+
+
+def check_run_table_cells(plan_text, f):
+    """PH2 — a gépi tábla parancs-cellái futtathatók, MINDEN soron.
+
+    A `run-tests.py --lint` közös szabályai (`doc_parsers.lint_run_table`),
+    importként, nem alfolyamatként: a kapu és a futtató ugyanazzal a parserrel
+    olvassa a táblát. A biztos szabályok (`G1` backtick-maradvány, `G2` önálló
+    zárójel, `G6` elcsúszott oszlopok, `S1` shell-szintaxis) kötelező javítást
+    adnak; a heurisztikák (`G3`–`G5`) javaslatot. A fázis-szűrés itt nem
+    érvényes: egy csak a `07`-ben futó sor hibás cellája is most akad fenn."""
+    from doc_parsers import lint_run_table
+    _rows, findings = lint_run_table(plan_text, sec("machine_run_table"))
+    for item in findings:
+        msg = (f"a `{sec('machine_run_table')}` {item['sor']}. sora (`{item['kategoria']}`), "
+               f"`{item['oszlop']}` cella — {item['szabaly']}: {item['uzenet']} (PH2). "
+               f"Javítás: {item['javaslat']}")
+        if item["sulyossag"] == "must":
+            f.add("PH2", "03", msg)
+        else:
+            f.suggest("PH2", "03", msg)
 
 
 def check_run_table_phase(plan_text, f, plan_only=False, conventions_path=None):
@@ -2295,12 +2413,16 @@ def check_run_table_phase(plan_text, f, plan_only=False, conventions_path=None):
                 continue        # a sor semmilyen fázisban nem fut — a fenti jelzés elég
         if "dev-test" in phases:
             if has_deploy is None:
-                has_deploy = bool(deploy_command(conventions_path))
+                from doc_parsers import builds_deployer
+                has_deploy = bool(deploy_command(conventions_path)) or (
+                    deploy_under_construction(conventions_path) and builds_deployer(plan_text))
             if not has_deploy:
                 f.add("PH1", "03", f"a gépi futtatási tábla `{cat}` sora a "
                       f"`{st('phase_dev_test')}` fázist sorolja fel, de a `conventions.md`-ben "
-                      f"nincs kitöltött `## {sec('cv_deploy')}` szekció (a "
-                      f"`{fld('f_deploy_command')}` mező üres vagy hiányzik) — deploy nélkül a "
+                      f"nincs kész `## {sec('cv_deploy')}` szekció (a `{fld('f_deploy_state')}` nem "
+                      f"`{st('deploy_ready')}`; `{st('deploy_under_construction')}` mellett "
+                      f"`{st('phase_dev_test')}` sor csak a telepítőt építő ciklus tervében állhat, "
+                      f"`**{fld('f_builds_deploy')}:** igen` mezővel) — deploy nélkül a "
                       f"dev-teszt soha nem fut le, a `run-tests.py` `exit 3`-mal áll meg rá. Vagy "
                       f"a deploy-szekciót töltsétek ki (a `00` kérdései szerint), vagy vedd ki a "
                       f"`{st('phase_dev_test')}` értéket")
@@ -2609,6 +2731,79 @@ def check_remote_validate_order(plan_text, conventions_path, f):
               f"`Futó verzió lekérdezése` parancsával), vagy a kategória fázisa legyen `{st('phase_dev_test')}`")
 
 
+# ── PH3 — van-e mit futtatni a ciklusvégi dev-tesztben ───────────────────────────
+# Miért kell: ha a deploy kész, de sem a terv, sem a projekt-tábla állandó készlete nem
+# ad `dev-test` sort, a hiány csak a ciklusvégen derült ki — a validálás után, a
+# beolvasztás előtt, ahol a terv már csak drifttel változhat. Itt, a tervezés végén olcsó.
+# Nem minden ciklusban van mit a telepített rendszeren tesztelni: a `Telepítés`
+# alszakasz indokkal kimondhatja (`Dev-teszt: nincs — <indok>`), és akkor a health-check
+# a bizonyíték. Csak a hallgatás hiba. `under construction` deploy mellett nincs mit
+# telepíteni — a kapu semmit nem követel meg; PR-es úton a telepítés a projekt CI/CD-jéé.
+DEV_TEST_NONE_SEP_RE = re.compile(r"^\s*[—–:,-]+\s*")
+
+
+def _deployment_subsection(plan_text):
+    coords = section_body(plan_text, sec("environment_coords")) or ""
+    m = re.search(r"^(#{3,4})\s*" + re.escape(sec("plan_deployment")) + r"\b.*$", coords, re.MULTILINE)
+    if not m:
+        return None
+    rest = coords[m.end():]
+    end = re.search(r"^#{1," + str(len(m.group(1))) + r"}\s", rest, re.MULTILINE)
+    return rest[:end.start()] if end else rest
+
+
+def dev_test_declared_none(plan_text):
+    """(kimondva-e, van-e indok) — a `Telepítés` alszakasz `Dev-teszt: nincs — <indok>` sora."""
+    body = _deployment_subsection(plan_text)
+    if body is None:
+        return False, False
+    m = re.search(r"^\s*[-*]?\s*\*\*" + re.escape(fld("f_dev_test")) + r":\*\*\s*(.*)$", body,
+                  re.MULTILINE | re.IGNORECASE)
+    if not m:
+        return False, False
+    value = m.group(1).strip().strip("`").strip()
+    none = st("dev_test_none").lower()
+    if not value.lower().startswith(none):
+        return False, False
+    reason = DEV_TEST_NONE_SEP_RE.sub("", value[len(none):].lstrip("`").strip())
+    return True, bool(reason) and not RC_PLACEHOLDER_RE.match(reason) and reason not in ("…", "...")
+
+
+def check_dev_test_presence(plan_text, conventions_path, f):
+    """PH3 — PR nélküli projektben, `kész` deploy mellett van mit futtatni a ciklusvégen."""
+    if _pr_submission_on(conventions_path) or not deploy_command(conventions_path):
+        return
+    for row in table_rows(plan_text, sec("machine_run_table")):
+        phases, ok, _legacy = _phase_set(row[8] if len(row) > 8 else "")
+        if ok and "dev-test" in phases:
+            return
+    from doc_parsers import parse_matrix
+    try:
+        conv_text = Path(conventions_path).read_text(encoding="utf-8")
+    except (OSError, TypeError):
+        conv_text = ""
+    for row in parse_matrix(conv_text, sec("cv_test_execution")):
+        phases, ok, _legacy = _phase_set(row.get("fazis") or "")
+        if ok and "dev-test" in phases:
+            return
+    declared, reasoned = dev_test_declared_none(plan_text)
+    if declared and reasoned:
+        return
+    where = f"a `{sec('environment_coords')}` → `{sec('plan_deployment')}` alszakaszban"
+    if declared:
+        f.add("PH3", "03b", f"{where} a `**{fld('f_dev_test')}:** {st('dev_test_none')}` indok nélkül áll — "
+              f"mondd ki, miért nincs mit a telepített rendszeren tesztelni: "
+              f"`**{fld('f_dev_test')}:** {st('dev_test_none')} — <indok>` (PH3)")
+        return
+    f.add("PH3", "03b",
+          f"a projekt PR nélküli, a deploy `{st('deploy_ready')}`, de a ciklusvégi dev-tesztben nincs mit "
+          f"futtatni: a gépi tábla egyetlen sora sem sorolja fel a `{st('phase_dev_test')}` fázist, a "
+          f"`conventions.md` állandó `{st('phase_dev_test')}` készlete üres, és a terv sem mondja ki, hogy "
+          f"nincs rá szükség (PH3). Vagy adj `{st('phase_dev_test')}` sort a gépi táblába (és nevezd meg "
+          f"{where}), vagy {where} indokkal: `**{fld('f_dev_test')}:** {st('dev_test_none')} — <indok>` "
+          f"— ekkor a ciklusvégen a health-check a bizonyíték")
+
+
 # ── EV12 — a plan kimondja a ciklusvég telepítését ──────────────────────────────
 # Miért kell: a telepítés ciklusonként visszatérő információ (mikor, melyik parancs, mely
 # dev-test sorok futnak utána), mégsem állt egyik ciklus tervében sem. WARN, nem FAIL: a
@@ -2885,8 +3080,155 @@ def _slice_part(doc, text, key):
     return f"<!-- SLICE-CUT: {doc} § {title} -->\n## {title}\n{body.strip()}\n", None
 
 
-def emit_slices(cycle, texts):
+def _section_range(text, title_substr):
+    """(első törzs-sor, vége) 0-alapú sorindexek a `section_body` szabályai szerint, vagy None."""
+    lines = text.splitlines()
+    start = level = None
+    in_fence = False
+    for i, line in enumerate(lines):
+        if re.match(r"^\s*(```|~~~)", line):
+            in_fence = not in_fence
+            continue
+        if in_fence:
+            continue
+        m = HEADING_RE.match(line)
+        if not m:
+            continue
+        if start is None:
+            if title_substr in m.group(2):
+                start, level = i, len(m.group(1))
+            continue
+        if len(m.group(1)) <= level:
+            return start, i
+    return (start, len(lines)) if start is not None else None
+
+
+_CLOSE_TAG = "05-analyze"
+# A változás „nagy”, ha egy dokumentum sorainak legalább ekkora része érintett:
+# ilyenkor a szűkítés többet rejtene el, mint amennyit megtakarít.
+LARGE_CHANGE_RATIO = 0.5
+
+
+def _cycle_tag(cycle):
+    m = re.match(r"(cycle-\d+)", cycle.resolve().name)
+    return m.group(1) if m else None
+
+
+def _git(cycle, *argv):
+    import subprocess
+    try:
+        proc = subprocess.run(["git", "-C", str(cycle), *argv], capture_output=True,
+                              text=True, timeout=60)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    return proc.stdout if proc.returncode == 0 else None
+
+
+def closing_commit(cycle):
+    """A ciklus utolsó `cycle-NN: 05-analyze` commitja, vagy None."""
+    tag = _cycle_tag(cycle)
+    if not tag:
+        return None
+    out = _git(cycle, "log", "-1", "--format=%H", "--fixed-strings",
+               f"--grep={tag}: {_CLOSE_TAG}")
+    return (out or "").strip() or None
+
+
+def changed_lines_since(cycle, since):
+    """({dok: {0-alapú sorindexek a mostani szövegben}}, megjegyzés) — a megadott commit
+    óta. None az első elemben = nincs szűkítés (nagy változás vagy nincs commit)."""
+    commit = closing_commit(cycle) if since == "auto" else since
+    if not commit:
+        return None, "nincs `05-analyze` lezáró commit — teljes szeletek"
+    changed, large = {}, []
+    for doc in ("spec.md", "plan.md", "tasks.md"):
+        out = _git(cycle, "diff", "-U0", commit, "--", doc)
+        if out is None:
+            return None, f"a `git diff {commit[:10]}` nem futott — teljes szeletek"
+        idx = set()
+        for m in re.finditer(r"^@@ -\d+(?:,\d+)? \+(\d+)(?:,(\d+))? @@", out, re.MULTILINE):
+            start, count = int(m.group(1)), int(m.group(2) or "1")
+            if count == 0:
+                idx.add(max(start - 1, 0))       # törlés: a helye utáni sor
+            else:
+                idx.update(range(start - 1, start - 1 + count))
+        total = len(read(cycle / doc).splitlines()) if (cycle / doc).is_file() else 0
+        if total and len(idx) >= LARGE_CHANGE_RATIO * total:
+            large.append(doc)
+        changed[doc] = idx
+    if large:
+        return None, (f"a `{commit[:10]}` óta a {', '.join(large)} nagyobb része változott — "
+                      "teljes újraelemzés, teljes szeletek")
+    n = sum(len(v) for v in changed.values())
+    return changed, f"a `{commit[:10]}` óta változott {n} sor ({', '.join(f'{d}: {len(v)}' for d, v in changed.items())})"
+
+
+def rerun_check(cycle):
+    """`--rerun-check`: változott-e a három tervezési dokumentum a lezáró commit óta."""
+    commit = closing_commit(cycle)
+    if not commit:
+        print(f"NINCS LEZÁRÓ COMMIT: a ciklusnak nincs `{_cycle_tag(cycle)}: {_CLOSE_TAG}` "
+              "commitja — a riport állapota dönt.")
+        return 2
+    out = _git(cycle, "diff", "--stat", commit, "--", "spec.md", "plan.md", "tasks.md")
+    if out is None:
+        print("HIBA: a git diff nem futott", file=sys.stderr)
+        return 2
+    if not out.strip():
+        print(f"VÁLTOZATLAN: a `{commit[:10]}` lezáró commit óta a spec.md / plan.md / "
+              "tasks.md nem változott — az analízis lezárult.")
+        return 0
+    print(f"VÁLTOZOTT a `{commit[:10]}` lezáró commit óta — új futás kell "
+          f"(`--archive-run`, majd `--emit-slices --since auto`):\n{out.rstrip()}")
+    return 1
+
+
+def archive_run(cycle):
+    """`--archive-run`: az `analyze/` meglévő tartalma az `analyze/archive/run-NN/` mappába."""
+    import shutil
+    base = cycle / ANALYZE_DIR_NAME
+    if not base.is_dir():
+        print(f"NINCS MIT ARCHIVÁLNI: {base} nem létezik")
+        return 0
+    items = [p for p in sorted(base.iterdir()) if p.name not in ("archive", SLICE_DIR_NAME)]
+    if not items:
+        print(f"NINCS MIT ARCHIVÁLNI: {base} üres")
+        return 0
+    arch = base / "archive"
+    nums = [int(m.group(1)) for p in (arch.iterdir() if arch.is_dir() else [])
+            for m in [re.match(r"run-(\d+)$", p.name)] if m]
+    dest = arch / f"run-{(max(nums) + 1 if nums else 1):02d}"
+    dest.mkdir(parents=True)
+    for item in items:
+        target = dest / item.name
+        if _git(cycle, "mv", str(item.resolve()), str(target.resolve())) is None:
+            shutil.move(str(item), str(target))
+    print(f"ARCHIVÁLVA: {dest.as_posix()} ({len(items)} elem) — a friss riport fejléce erre "
+          "a mappára hivatkozik")
+    return 0
+
+
+def _changed_top_sections(doc, text, hit):
+    """A `*` (teljes dokumentum) rész változás-szeletben: csak a változott sorokat
+    tartalmazó `##` szakaszok (a fejléc-rész a címsor előtt, ha ott változott)."""
+    lines = text.splitlines()
+    starts = [i for i, l in enumerate(lines) if l.startswith("## ")] + [len(lines)]
+    bounds = [(0, starts[0])] + list(zip(starts[:-1], starts[1:]))
+    out = []
+    for a, b in bounds:
+        if b > a and any(a <= i < b for i in hit):
+            title = lines[a][3:].strip() if lines[a].startswith("## ") else "(header)"
+            out.append(f"<!-- SLICE-CUT: {doc} § {title} (changed) -->\n"
+                       + "\n".join(lines[a:b]).strip() + "\n")
+    return out
+
+
+def emit_slices(cycle, texts, changed=None, since=None):
     """A három szemantikai analyzer-kör bemenetének kiírása.
+
+    `changed` ({dok: sorindexek}) mellett csak azok a szakaszok kerülnek a szeletbe,
+    amelyekben a sorok változtak (`--since`); a változás nélküli szelet nem készül
+    el, és a visszaadott útvonala None — az `05` azt a kört nem indítja.
 
     A mappa ÖNMAGÁT rejti el a git elől (`.gitignore` = `*`), ezért a fázis-záró
     `git add specs/cycle-NN-<name>/` nem stage-eli, és a munkafa tisztaság-
@@ -2902,13 +3244,35 @@ def emit_slices(cycle, texts):
             keys = spec_def.get(doc) or []
             if not keys or not texts.get(doc, "").strip():
                 continue
+            if changed is not None:
+                hit = changed.get(doc, set())
+                if not hit:
+                    continue
+                keep = []
+                for key in keys:
+                    rng = (0, len(texts[doc].splitlines())) if key == "*" else \
+                        _section_range(texts[doc], sec(key))
+                    if rng and any(rng[0] <= i < rng[1] for i in hit):
+                        keep.append(key)
+                keys = keep
+                if not keys:
+                    continue
             used_docs.append(doc)
             for key in keys:
+                if changed is not None and key == "*":
+                    parts.extend(_changed_top_sections(doc, texts[doc], changed.get(doc, set())))
+                    continue
                 block, gap = _slice_part(doc, texts[doc], key)
                 if gap:
                     missing.append(gap)
                 else:
                     parts.append(block)
+        if changed is not None and not parts:
+            stale = out_dir / f"{name}.md"
+            if stale.exists():
+                stale.unlink()
+            written.append((name, None, spec_def["scope"], []))
+            continue
         header = [
             f"# SLICE: {name}",
             f"# SCOPE: {spec_def['scope']}",
@@ -2918,8 +3282,13 @@ def emit_slices(cycle, texts):
             "#       An ABSENT section is either optional in this cycle, or already reported by",
             "#       the mechanical gate (S1/S2) — do NOT go hunting for it. Read from the source",
             "#       document only if you genuinely need it, and say so in your report.",
-            "",
         ]
+        if changed is not None:
+            header += [f"# CHANGED-SINCE: {since}",
+                       "# SCOPE-RULE: only the sections changed since the closing commit of the",
+                       "#       previous run are cut here. Judge the change and its direct effect;",
+                       "#       the unchanged rest was analysed in the archived run."]
+        header += [""]
         path = out_dir / f"{name}.md"
         path.write_text("\n".join(header) + "\n".join(parts), encoding="utf-8")
         written.append((name, path, spec_def["scope"], missing))
@@ -2999,6 +3368,11 @@ def read_gate_record(path):
 #   RC9  `PASS` csak akkor, ha a lezáró iteráció nem hozott javítandót
 #   RC10 a döntés szabályai: a nem kért tételt nem kérjük utólag; a két javítás
 #        után is visszajövő tétel a felhasználó döntésére vár
+#   RC11 (figyelmeztetés, nem blokkol) feltételezésnek tűnő `Must fix`: a szövege
+#        keretrendszer- vagy függőség-alapértelmezésre hivatkozik, és a bizonyítéka
+#        csak a ciklus dokumentumaira mutat, a repóra (teszt, konfiguráció, kód,
+#        projekt-dokumentáció) nem. Heurisztika — egy jogos `Must fix`-re is
+#        szólhat, ezért nem sorol vissza: a tétel marad, a felhasználó látja.
 
 ITEM_LINE_RE = re.compile(r"^\s*-\s*\[([ xX])\]\s+\*\*([A-Z]{1,4}-\d+)\*\*")
 STATUS_HEADER_RE = re.compile(r"\*\*" + re.escape(fld("f_status")) + r":?\*\*\s*([A-Z_]+)")
@@ -3007,6 +3381,16 @@ REPORT_ITEM_ID_RE = re.compile(r"\b(?:AF|AC|AN|AX|G)-\d{2,}\b")
 DETAIL_START_RE = re.compile(r"^\s*-\s*\*\*((?:AF|AC|AN|AX|G)-\d{2,})\*\*(.*)$")
 DETAIL_FIELD_RE = re.compile(r"^\s*\*\*([^*]+?):\*\*\s*(.*)$")
 FILE_LINE_RE = re.compile(r"[\w./-]+\.[A-Za-z0-9]{1,6}:\d+")
+# RC11 — keretrendszer-alapértelmezésre utaló szöveg, és a ciklus saját dokumentumai
+# (ezek nem a repó alátámasztásai: egy feltevést a terv magáról nem igazolhat)
+FRAMEWORK_DEFAULT_RE = re.compile(r"alapértelmez|\bdefaults?\b|\bby default\b", re.IGNORECASE)
+CYCLE_DOC_NAMES = {"spec.md", "plan.md", "tasks.md", "spec-plan.md", "roadmap.md",
+                   "analyze-report.md", "analyze-task.md"}
+
+
+def _is_repo_ref(ref):
+    path = ref.rsplit(":", 1)[0]
+    return not path.startswith("specs/") and path.rsplit("/", 1)[-1] not in CYCLE_DOC_NAMES
 MK_RE = re.compile(r"\bMK([1-6])\b")
 # A termék saját szabálykódjai, amelyek a felhasználónak szóló szövegben nem
 # állhatnak. A két karakteres kódok (`A1`, `T3`, `C1` …) csak zárójelben vagy
@@ -3014,7 +3398,7 @@ MK_RE = re.compile(r"\bMK([1-6])\b")
 # task-szám, egy `S3` tároló), a hosszabbak viszont egyértelműek.
 RULE_CODE_RE = re.compile(
     r"\b(?:AR1|TR1|BR1|AD1|LF1|AG[1-4]|SH1|PID1|KX[23]|TP[1-4]|KF1|KO1|GC1|RP1|IP1|CD1|AV1|DS4|GS1|"
-    r"TS[1-8]|TA1|WY1|TI[12]|TX1|TT1|PH1|GA1|EV(?:10|[1-9])|TMP[1-5]|SC[1-3]|RC(?:10|[1-9])|MK[1-6]|A2[bc])\b"
+    r"TS[1-8]|TA1|WY1|TI[12]|TX1|TT1|PH[12]|GA1|EV(?:10|[1-9])|TMP[1-5]|SC[1-3]|RC(?:10|[1-9])|MK[1-6]|A2[bc])\b"
     r"|[(`](?:P[1-5]|T[1-6]|D[12]|S[1-3]|A[1-3]|C[1-6]|V[12]|R1|G1)[)`]"
 )
 
@@ -3372,6 +3756,18 @@ def check_report(cycle, report_text, f):
                     f"a `{fld('f_evidence')}` mező {len(refs)} `fájl:sor` hivatkozást ad, a kritérium {need}-t kér")
                 f.add("RC6", "05", f"{where}: a `{r['id']}` `{st('must_fix')}` — {why}; sorold vissza `{st('suggested')}`-be, és a felhasználó döntsön róla")
 
+        # RC11 — feltételezésnek tűnő Must fix (csak jelzés)
+        for r in rows:
+            if r["severity"] != "must" or r["id"].startswith("G-"):
+                continue
+            fields = details.get(r["id"], {}).get("fields", {})
+            text = " ".join([r["short"], details.get(r["id"], {}).get("head", "")] + list(fields.values()))
+            if not FRAMEWORK_DEFAULT_RE.search(text):
+                continue
+            refs = FILE_LINE_RE.findall(fields.get(fld("f_evidence")) or "")
+            if not any(_is_repo_ref(ref) for ref in refs):
+                f.suggest("RC11", "05", f"{where}: feltételezésnek tűnő `{st('must_fix')}`, repó-bizonyíték nélkül: `{r['id']}` — {r['short'] or '…'} (a tétel `{st('must_fix')}` marad; a felhasználó a döntésnél lássa ezt a jelzést)")
+
         # RC2 + RC7 — a részletes blokk mezői és a szöveg-padló
         test_ids = record[0] if record else None
         for r in rows:
@@ -3489,6 +3885,29 @@ def main():
              "fájlba is kiírja — a --report-only ebből ellenőrzi az iteráció tábláját.",
     )
     parser.add_argument(
+        "--since",
+        metavar="COMMIT|auto",
+        help="az `--emit-slices` mellett: a szeleteket a megadott commit óta VÁLTOZOTT "
+             "szakaszokra szűkíti (az `05` újrafutása lezárt futás után); `auto` = a ciklus "
+             "utolsó `cycle-NN: 05-analyze` commitja. Ha a változás egy dokumentum nagyobb "
+             "részét érinti, a teljes szeletek készülnek. A mechanikus kapu ettől "
+             "függetlenül a teljes ciklusra fut.",
+    )
+    parser.add_argument(
+        "--rerun-check",
+        action="store_true",
+        help="az `05` indulásakor, lezárt (`PASS`/`FAIL`) riport mellett: változott-e a "
+             "spec.md / plan.md / tasks.md a ciklus utolsó `cycle-NN: 05-analyze` commitja óta. "
+             "exit 0 = nem változott, 1 = változott (új futás kell), 2 = nincs ilyen commit.",
+    )
+    parser.add_argument(
+        "--archive-run",
+        action="store_true",
+        help="az `05` új futása előtt: az `analyze/` meglévő tartalmát (az `archive/` és a "
+             "`slices/` kivételével) az `analyze/archive/run-NN/` mappába helyezi (`git mv`, "
+             "követetlen fájlnál sima áthelyezés), és kiírja az új mappát.",
+    )
+    parser.add_argument(
         "--report-only",
         action="store_true",
         help="az <ciklus>/analyze/analyze-report.md kapuja (RC1-RC10): iterációnként a "
@@ -3523,6 +3942,11 @@ def main():
         print(f"HIBA: {cycle} nem létező könyvtár", file=sys.stderr)
         return 2
 
+    if args.rerun_check:
+        return rerun_check(cycle)
+    if args.archive_run:
+        return archive_run(cycle)
+
     # `--report-only`: az analyze-riport kapuja (RC1-RC10) — lásd a `check_report`
     # fejléc-kommentjét. Önálló, minimál ág, mint a `--paths-only`: nem igényli a
     # spec/plan/tasks hármast, csak az analyze/ almappa két riportfájlját.
@@ -3534,6 +3958,8 @@ def main():
         f = Findings()
         check_report(cycle, read(report_path), f)
         print(f"REPORT-GATE: {len(f)} {st('must_fix')}")
+        for code, phase, message in f.suggestions:
+            print(f"FIGYELMEZTETÉS [{code}] {message}")
         if f.items:
             print(f"\n## {st('must_fix')}")
             for code, phase, message in f.items:
@@ -3656,9 +4082,11 @@ def main():
         check_run_table_schema(plan_text, f)
         check_run_table_phase(plan_text, f, plan_only=args.plan_only,
                               conventions_path=Path(args.conventions))
+        check_run_table_cells(plan_text, f)
         check_run_table_categories(plan_text, Path(args.conventions), f)
         check_remote_validate_order(plan_text, Path(args.conventions), f)
         check_deployment_subsection(plan_text, Path(args.conventions), f)
+        check_dev_test_presence(plan_text, Path(args.conventions), f)
         check_test_ids(plan_text, f)
     if code_only:
         check_gate_stamp(plan_text, f, field="f_gate_code",
@@ -3670,6 +4098,7 @@ def main():
         check_check_output_collisions(tasks_text, f)
         check_task_test_refs(plan_text, tasks_text, f)
     check_planned_change_purpose(plan_text, f)
+    check_architecture(plan_text, Path(args.conventions), f)
     check_target_environment(plan_text, f, code_only=code_only)
     check_judgment_candidates(plan_text, tasks_text, f)
 
@@ -3738,14 +4167,23 @@ def main():
             print(f"[{kind}] {message}")
 
     if args.emit_slices and not args.plan_only:
+        changed, since_note = None, None
+        if args.since:
+            changed, since_note = changed_lines_since(cycle, args.since)
         written = emit_slices(cycle, {
             "spec.md": spec_text, "plan.md": plan_text, "tasks.md": tasks_text,
             "conventions.md": read(Path(args.conventions)) if Path(args.conventions).is_file() else "",
-        })
+        }, changed=changed, since=since_note)
         print(f"\n## Szeletek (SH1) — a szemantikai analyzer-körök BEMENETE")
         print("Minden körnek a SAJÁT szeletét add át; a szelet a dokumentumok szó szerinti")
         print("kimetszése, tehát a subagentnek nem kell a teljes négyest beolvasnia.")
+        if args.since:
+            print(f"VÁLTOZÁS-SZELET: {since_note}")
         for name, path, scope, missing in written:
+            if path is None:
+                print(f"[SZELET] {name} — nincs változás a hatókörében: ezt az analyzer-kört "
+                      "nem indítod")
+                continue
             print(f"[SZELET] {name} → {path} ({scope})")
             if missing:
                 print(f"         nem talált szekció (opcionális vagy S1/S2 által már jelzett): "

@@ -1,7 +1,7 @@
 ---
 phase: 08
 name: as-doc-sync
-description: "alespec - 08. Használd a validáció után, merge előtt (Phase 08), ha a tasks.md/plan.md/spec.md mind 'Kész'. A kódváltozásokat a 'docs-generated/' rendszer-dokumentációba és az érintett komponens-README-kbe szinkronizálja (doc-sync-planner subagent, design-drift ellen), karbantartja a 'specs/test-conventions.md' visszatérő teszt-elvárás regisztert, és létrehozza a 'doc-sync-plan.md'-t."
+description: "(descriptions.json)"
 prerequisites:
   - "specs/cycle-NN-<name>/tasks.md státusz: <status:done>"
   - "specs/cycle-NN-<name>/plan.md státusz: <status:done>"
@@ -18,18 +18,20 @@ next: as-merge-deploy-test
 subagents:
   - "agents/doc-sync-planner.md"
 shared:
-  - "shared/validation-failure-input.md"
+  - "shared/drift.md"
   - "shared/subagent-missing.md"
 ---
 # 08 — Dokumentáció szinkron (doc-sync)
 <!-- INCLUDE:lang/output-language.md#output-language -->
 <!-- INCLUDE:shared/context-check.md -->
 
+<!-- INCLUDE:shared/drift.md#drift-gate -->
+
 ---
 
 Spec driven development-ben fejlesztünk szoftvert. A fejlesztés ciklusokra van bontva. Minden ciklus egy önállóan lefejleszthető, önállóan tesztelhető részegysége a teljes implementációnak.
 
-Ez a folyamat **8. fázisa (0–9)**: 0-init · 1-ciklusok · 2-spec · 3-plan · 4-tasks · 5-analyze · 6-implement · 7-validate · **8-doc-sync ←** · 9-review.
+Ez a folyamat **8. fázisa (0–9)**: 0-init · 1-ciklusok · 2-spec · 3-plan · 4-tasks · 5-analyze · 6-implement · 7-validate · **8-doc-sync ←** · 9-merge.
 
 ---
 
@@ -39,7 +41,7 @@ A doc-sync **minden generált projekt-dokumentumot** ciklusról ciklusra naprak�
 
 - **Nem** a spec mása (a spec kimerítő, per-feature) és **nem** az `architecture.md` (build/ops belső). A `system-overview.md` a hiányzó köztes szint: „mit csinál ma a rendszer, milyen flow-kkal, milyen állapottal".
 - A tartalom **magyar** (mint a skillek); a fájlnevek **angolok** (a kódbázis-konvenció szerint).
-- A doc-sync a review **előtt** fut, így a doksi-változások a ciklus diffjébe és a commitba kerülnek. **De a kód-review (09) és a doc-sync (08) FÜGGETLEN minőségi kapuk:** a reviewer kizárólag a **kódra** ad findingot; a generált doksik helyességét a doc-sync **saját objektív kapuja** + emberi kérdései garantálják. A reviewer a generált doksikra **nem** ad `<status:must_fix>`-et.
+- A doc-sync a ciklusvég (09) **előtt** fut, így a doksi-változások a ciklus diffjébe és a commitba kerülnek. **De a kód-review (a 07-ben) és a doc-sync (08) FÜGGETLEN minőségi kapuk:** a reviewer kizárólag a **kódra** ad findingot; a generált doksik helyességét a doc-sync **saját objektív kapuja** + emberi kérdései garantálják. A reviewer a generált doksikra **nem** ad `<status:must_fix>`-et.
 
 > **VEZÉRELV — olcsó-LLM-kompatibilis.** Ez a fázis úgy van megírva, hogy egy gyengébb LLM is megbízhatóan végrehajtsa: **„terv előbb, aztán mechanikus végrehajtás"** (a `doc-sync-plan.md` pipálható tervére támaszkodva), **erős gardek a „kezdjük elölről"/„fogalmazzuk át" ellen**, és **minden döntési pont kérdésként** a `doc-sync-questions.md`-be (sosem ad-hoc döntés). A gondolkodás a tervbe sűrűsödik, a végrehajtás mechanikus.
 
@@ -61,7 +63,7 @@ A munkafájljaid:
 
 1. **`conventions.md` létezés-ellenőrzés:** olvasd be a projekt gyökerében a `conventions.md`-t (különösen a `## <sec:cv_references>` szekciót — ez a forrás-grounding regisztere, DS19). Ha nem létezik, STOP — térjenek vissza a `00` fázishoz.
 
-2. **Munkafa-ellenőrzés (csak VCS esetén):** futtasd `git status --short`. Ha van commitálatlan változtatás, listázd, és kérdezd meg egy körben, hogy commitáljam-e most vagy folytassam — várj a válaszra. (A doc-sync a ciklus diffjét nézi a fő branch-hez; tiszta munkafa nélkül a diff félrevezető. No-VCS projektben kimarad.)
+2. **Munkafa-ellenőrzés (csak VCS esetén):** futtasd `git status --short`. <!-- INCLUDE:shared/commit-no-ask.md#worktree-check --> (A doc-sync a ciklus diffjét nézi a fő branch-hez; tiszta munkafa nélkül a diff félrevezető. No-VCS projektben kimarad.)
 
 3. **Státusz-kapu (a 07-validate PASS ellenőrzése):** a validate fázis (07) PASS esetén mindhárom fájl státuszát `<status:done>`-re állítja. Ellenőrizd:
    - `tasks.md` státusza: `<status:done>`
@@ -70,7 +72,7 @@ A munkafájljaid:
 
    Ha bármelyik nem `<status:done>` (pl. még `<status:ready_for_validate>` vagy visszaállított `<status:draft>`), a validálás még nem futott le sikeresen — térj vissza a `07` fázishoz.
 
-<!-- INCLUDE:shared/validation-failure-input.md -->
+**A generált dokumentáció kapujának hibaleírása mint bemenet.** Ha a PR köre a generált dokumentáció kapujából hibaleírást írt (`test-report/pr-validate/failed-validation-NN.md`, `<status:fv_open>` státusszal, a `<field:f_fv_phase>` mezője `08`), a megnevezett eltérések új tételként a `doc-sync-plan.md`-be kerülnek, és a kapu zöldje a bizonyíték. A leírás státuszát a saját fázis-záró commitodban `<status:fv_incorporated> (08)`-ra írod; a lezárást (`<status:fv_closed>`) a kapu következő zöld futása írja.
 
 ---
 
@@ -876,11 +878,14 @@ Minden tétel egy sor + (a `<status:op_reconciliation>`/`<status:op_new>` tétel
 
 ## Commit + továbblépés a 09-re (1.13)
 
+<!-- INCLUDE:shared/commit-no-ask.md#commit-rule -->
+
 A kapu zöldre futása után — **és csak akkor, ha a TC12 promóciós ajánlatra megjött a válasz** (nyitott `[ ]` promóciós kérdéssel a fázis nem zárható le):
 
 1. **Commit** — a `docs-generated/` + a komponens README-k + a ciklus munkafájljai:
    ```bash
-   git add docs-generated/ <érintett README-k> specs/test-conventions.md specs/cycle-NN-<cycle-name>/doc-sync-plan.md specs/cycle-NN-<cycle-name>/doc-sync-questions.md
+   python3 <platform-scripts-mappa>/alespec-version.py --stamp specs/cycle-NN-<cycle-name> --phase 08-doc-sync
+   git add docs-generated/ <érintett README-k> specs/test-conventions.md specs/cycle-NN-<cycle-name>/doc-sync-plan.md specs/cycle-NN-<cycle-name>/doc-sync-questions.md specs/cycle-NN-<cycle-name>/ale-spec.version
    git commit -m "cycle-NN: 08-doc-sync"
    ```
    _(A `specs/test-conventions.md`-t csak akkor add hozzá, ha létezik — korai ciklusban, promótálható tétel nélkül nem jön létre, TC6.)_

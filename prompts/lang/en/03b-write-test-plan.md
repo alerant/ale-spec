@@ -15,4 +15,5 @@
 > *"The plan is done. We can continue with step 4 (tasks). Before starting the new phase, be sure to run a `/clear` command to empty the context, then use this command:*
 > ```
 > /as-write-tasks input: @specs/cycle-NN-<cycle-name>/plan.md
-> ```"*
+> ```
+> <doc-link:`/as-write-tasks`|skills-and-agents#as-write-tasks>"*

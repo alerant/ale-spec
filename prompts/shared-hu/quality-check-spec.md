@@ -35,7 +35,7 @@
 
 <!-- ANCHOR:qc-spec-inputs -->
 - **A `cycle-design-input.md` feldolgozva? (CD1)** — Ha a fájl létezik és van benne érdemi felhasználói tartalom, minden tételének van követhető sorsa: beépült a `spec.md`-be, átkerült a `plan-input-from-prev.md`/`tasks-input-from-prev.md`-be, explicit `<sec:out_of_scope>` lett, vagy nyitott `Knn` kérdéssé vált — és ezt jelezted a felhasználónak? A fájlt **nem** írtad át? Ha a design input és a `roadmap.md` bejegyzése ütközik, ez `spec-questions.md` kérdés lett (nem saját döntés)?
-- **A `spec-input-from-prev.md` minden tétele lezárva? (IP1)** — Ha a fájl létezik, nem maradhat benne `[ ]` tétel: mindegyik vagy beépült a `spec.md`-be (a megjegyzés mutatja, hova), vagy explicit indokkal elvetett. Csendben átlépni tilos.
+- **A `spec-input-from-prev.md` minden tétele lezárva? (IP1)** — Ha a fájl létezik, nem maradhat benne `[ ]` tétel: mindegyik vagy beépült a `spec.md`-be (a megjegyzés mutatja, hova), vagy explicit indokkal elvetett. Csendben átlépni tilos. Ugyanez áll a roadmap-bejegyzésed mutatóján át követett `spec-input-for-upcoming.md`-tételekre: mindegyik lezárva a forrásfájlban, és a mutató is.
 - **A spec-ből kivett, de értékes infó át lett adva? (IP1)** — Ha technikai/implementációs részletet vettél ki a spec-ből, az a `plan-input-from-prev.md`-be került (nem a kukába)?
 <!-- ANCHOR:qc-spec-close -->
 

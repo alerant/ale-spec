@@ -1,13 +1,13 @@
 ---
 phase: 01
 name: as-add-cycles
-description: "alespec - 01. Use it after initialization (Phase 01) to plan development cycles (roadmap), reschedule existing ones, or add a new cycle — breaking down tasks into logical, independently testable units. Input: 'conventions.md', optionally a brainstorm session ('brainstorm: NN' — distils 'cycle-design-input.md' from the '/as-brainstorm' working file, BS18). Creates or updates 'specs/roadmap.md' with 'Done' status."
+description: "(descriptions.json)"
 prerequisites:
   - "conventions.md exists"
 output:
   - "specs/roadmap.md status: <status:done>"
   - "specs/cycle-NN-<name>/cycle-design-input.md (empty template, filled in by the user — optional, CD1; filled in when there is brainstorm input, BS18)"
-  - "specs/cycle-NN-<name>/spec-input-from-prev.md — ALWAYS created, with an empty template as well (IP1)"
+  - "specs/cycle-NN-<name>/spec-input-from-prev.md (only if it has an item, IP1 — with the items taken over from the spec-input-for-upcoming.md of earlier cycles too)"
   - "specs/cycle-NN-<name>/plan-input-from-prev.md (only if there is info to hand over, IP1)"
 prev: as-init-project  # or as-brainstorm (BS18 — brainstorm input)
 next: as-write-spec
@@ -27,7 +27,7 @@ shared:
 
 We develop software using spec driven development. Development is broken into cycles. Every cycle is an independently developable, independently testable sub-unit of the full implementation.
 
-This is **phase 1 (0–9)** of the process: 0-init · **1-cycles ←** · 2-spec · 3-plan · 4-tasks · 5-analyze · 6-implement · 7-validate · 8-doc-sync · 9-review.
+This is **phase 1 (0–9)** of the process: 0-init · **1-cycles ←** · 2-spec · 3-plan · 4-tasks · 5-analyze · 6-implement · 7-validate · 8-doc-sync · 9-merge.
 
 ---
 
@@ -135,15 +135,22 @@ This formula applies in every mode (A/B/C) where a new cycle number is needed �
 
 > **The heading rule (recognizing the roadmap closing):** `cycle-status.py` reads the closing from the **headings** (`cycle-NN` in a heading). This table is not a heading, so it does not interfere — but **do not write** a `cycle-NN` form referring to another cycle into a cycle heading.
 
-## Items meant for later cycles (`later-cycles-input.md`, IP1)
+## Items meant for later cycles (`<sec:roadmap_input_from_prev>`, `<sec:roadmap_input_future>`, IP1)
 
-The planning phases (`02`–`04`) do not touch the roadmap: what is meant for a **later cycle**, they write into the `later-cycles-input.md` file of their own cycle folder (IP1, rule 5). You maintain the roadmap, so you carry these items over — in all three modes, before writing the roadmap:
+What is meant for a **later cycle** is written **into the roadmap at once** by the phase that discovers it (planning, `06`, `07`), by appending only (IP1, rule 5): into the `### <sec:roadmap_input_from_prev>` subsection of the entry of the target cycle, or — if the target cycle is not in the roadmap yet — into the `## <sec:roadmap_input_future>` section at the end of the roadmap. Assigning them is your business — in all three modes, before writing the roadmap:
 
-1. **Collecting.** Read every `[ ]` item of every `specs/cycle-*/later-cycles-input.md`. You only see what is in your working tree: a file standing on the branch of a cycle not merged yet comes up after its merge. If there is no such file, or all its items are closed, the step is skipped, and you do not mention it.
-2. **Offering, in a single question.** List the items (which cycle folder it came from, what the item is, which cycle it is meant for, why), and ask which of them goes into the roadmap now: into the entry of the new cycle being added, into a further new cycle, into the entry of the named existing cycle (that is fixed by mode C on the cycle's own branch), or stays for later. The decision is the user's; do not carry an item over without asking.
-3. **Marking in the source file** (per rule 1 of IP1, without deleting): an incorporated item gets `[x]` and `→ incorporated: roadmap, the entry of <cycle-KK-name>`; a rejected one `[x]` and `→ rejected: <why>`; what stays for later stays open. The changed `later-cycles-input.md` files are carried by the phase-closing commit too (`git add specs/cycle-*/later-cycles-input.md` next to the roadmap).
+1. **Collecting.** Read every `[ ]` item of the `## <sec:roadmap_input_future>` section, and the open items of the `specs/cycle-*/later-cycles-input.md` files of older cycles (the earlier way of handing over; no new item goes there any more). You only see what is in your working tree: an item standing on the branch of a cycle not merged yet comes up after its merge. If there is no such item, the step is skipped, and you do not mention it.
+2. **Offering, in a single question.** List the items (where it came from, what the item is, which cycle it is meant for, why), and ask where each of them goes: into the entry of the new cycle being added, into a further new cycle, into the entry of an existing cycle, or stays for later. The decision is the user's; do not carry an item over without asking.
+3. **Assigning and marking** (per rule 1 of IP1, without deleting): an assigned item goes into the `### <sec:roadmap_input_from_prev>` subsection of the target cycle (naming its source), in its source it gets `[x]` and `→ assigned: <cycle-KK-name>`; a rejected one `[x]` and `→ rejected: <why>`; what stays for later stays open. The changed old `later-cycles-input.md` files are carried by the phase-closing commit too (`git add specs/cycle-*/later-cycles-input.md` next to the roadmap).
+4. **Detailed items meant for the next cycle** (`spec-input-for-upcoming.md`, rule 8 of IP1) — when you take up a **new cycle**, after creating its folder and branch:
+   - **Chain:** the open `[ ]` items of the `spec-input-for-upcoming.md` of the **previous cycle** (the existing cycle folder with the highest number in the work tree before the new one).
+   - **Collecting (safety net):** then the open items of **every other** `specs/cycle-*/spec-input-for-upcoming.md`, naming the source — what got stuck on a missed link (a bugfix cycle, a branch merged later). **Exception:** an item whose roadmap pointer stands open in the `### <sec:roadmap_input_from_prev>` subsection of an **already taken-up** cycle belongs to that cycle (its `02` processes it) — you skip it. You only see what is in your work tree (as in step 1).
+   - **Offering:** list these too in the question of step 2 (the source, the item in one line), with the recommendation that they go into the new cycle. One the user means for another cycle **stays open** (the collecting of the next `01` run brings it up again); one they discard gets `[x] … → discarded: <why>`.
+   - **Taking over:** the item — with its details, verbatim — goes **to the end** of the `spec-input-from-prev.md` of the new cycle, naming the source; in the source `[x] … → taken over: cycle-<NN>-<name>` (without deleting), and its roadmap pointer (`— details: …/spec-input-for-upcoming.md`) is closed the same way. Step 1 does **not** assign such pointers of `## <sec:roadmap_input_future>` as items of their own: the pointer closes when the item is taken over. The phase-closing commit also carries the modified source files (`git add specs/cycle-*/spec-input-for-upcoming.md`).
 
 ---
+
+<!-- INCLUDE:shared/commit-no-ask.md#commit-rule -->
 
 <!-- INCLUDE:shared/subagent-missing.md -->
 
@@ -177,7 +184,7 @@ Based on the HLD/LLD, determine the development cycles, and describe them in the
 During cycle planning, information regularly comes up that **doesn't belong in the roadmap** (a roadmap entry is short: behavior, affected components, prerequisites, test criterion), but is valuable to later phases. **Don't discard it** — write it into the appropriate handoff file in the cycle's folder:
 
 - **`spec-input-from-prev.md`** — for **02-write-spec**: behavioral detail, concrete error case, data field, business rule, acceptance criterion that the user mentioned during the interview but that doesn't fit into the roadmap entry.
-  > **🔴 You ALWAYS create this file** — with the template, even if not a single item was collected (with an empty list in that case). This is the **one single exception** to rule 4. **It has no prerequisite whatsoever:** it does not depend on whether there was a `/as-brainstorm` session, on which mode you are running in (A/B), or on how much was said during the interview. If there is nothing to hand over, the empty list **is itself the information** — this is how 02 knows that the channel was there and that nothing was missed. **Do not fill it with invented items** just so that it is not empty.
+  > **🔴 A sharp boundary with the roadmap entry.** The roadmap entry is a **summary** (the behavior in one paragraph, the affected components, the prerequisite, the test criterion); the details — a concrete error case, a field list, an example request/response, a business rule, the user's verbatim constraint — go here, **not into the roadmap**. The file **comes into existence only** if it has an item (rule 4 applies here too); if it has none, do not create it, and do not fill it with invented items. What comes from an **earlier cycle** (the `### <sec:roadmap_input_from_prev>` subsection of the entry) you **do not copy** here: its one place is the roadmap, and `02` processes it from there. (Exception: an item taken over from the `spec-input-for-upcoming.md` of an earlier cycle — this is its place, see step 4 above.)
 - **`plan-input-from-prev.md`** — for **03a-write-code-plan**: technical constraint, information about an existing component or infrastructure, known integration limit that the user mentioned here.
 
 **In mode A** (full roadmap planning) the cycle folder may not exist yet — in that case, write the item into the folder of the cycle it concerns, creating the folder. If the item concerns **multiple cycles**, it doesn't belong here: it should go into the relevant cycle entries in `roadmap.md`.

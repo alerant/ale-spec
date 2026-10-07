@@ -110,17 +110,19 @@ _(confirming round: every step ran)_
 4. Report: *"Validation succeeded. We can continue with step 8: documentation sync (08-doc-sync). Before starting the new phase, be sure to run a `/clear` command to empty the context, then use this command:*
    > ```
    > /as-doc-sync input: @specs/cycle-NN-<cycle-name>
-   > ```"*
+   > ```
+   > <doc-link:`/as-doc-sync`|skills-and-agents#as-doc-sync>"*
 
 <!-- ANCHOR:megallas-folytatas-uzenet -->
 > **[VALIDATE · <the reason of the stop> · fix attempt N/3]**
-> *"The validation stopped, a human decision is needed: <the reason of the stop in one sentence — the three fix attempts are used up / which non-fixable case / the caller did not allow fixing>. What the loop tried: <one sentence>. What is to be done is recorded by a failure description: `test-report/<folder>/failed-validation-NN.md` — the error is probably in the <suggested phase> phase, because <reason>. I did not touch the status of the design documents: the receiving phase, running again with the description, reopens its own document itself. Run a `/clear` command, then continue like this:*
+> *"The validation stopped, a human decision is needed: <the reason of the stop in one sentence — the three fix attempts are used up / which non-fixable case / the drift limit / in the PR round a drift proposal waits for a decision / the caller did not allow fixing>. What the loop tried: <one sentence>. What is to be done is recorded by a failure description: `test-report/<folder>/failed-validation-NN.md` — the error is probably in the <suggested phase> phase, because <reason>. I did not touch the status of the design documents, and I do not send you back to a design phase: an error of the plan and the spec is a mechanical fix or a drift. Run a `/clear` command, then continue like this:*
 > ```
-> /as-write-test-plan input: @specs/cycle-NN-<cycle-name>/test-report/validate/failed-validation-NN.md
+> /as-implement input: @specs/cycle-NN-<cycle-name>/test-report/validate/failed-validation-NN.md
 > ```
-> *<a sentence or two about what has to be taken into account in the receiving phase>. From there the process returns here along the usual path (full flow: … → 05 → 06 → 07; in a quick-flow cycle: phase 3 of the quick-flow → `/as-validate-quick-flow`)."*
+> *<doc-link:the stop route|self-healing-loops#failed-validation>*
+> *<a sentence or two about what has to be taken into account>. From there the process returns here along the usual path (full flow: 06 → 07; in a quick-flow cycle: phase 3 of the quick-flow → `/as-validate-quick-flow`)."*
 >
-> _The command is that of the suggested phase: code → `/as-implement` · task → `/as-write-tasks` · test plan → `/as-write-test-plan` · code plan → `/as-write-code-plan` · spec, Definition of done → `/as-write-spec` · generated documentation → `/as-doc-sync` · in a quick-flow cycle (`spec-plan.md`, `tasks.md` or the code) → `/as-quick-flow` · an environment failure → no phase: after fixing the failure `/as-validate input: @specs/cycle-NN-<cycle-name>` (in a quick-flow cycle `/as-validate-quick-flow`)._
+> _The command is that of the suggested phase: code → `/as-implement` · generated documentation → `/as-doc-sync` · in a quick-flow cycle (`tasks.md` or the code) → `/as-quick-flow` · the drift proposal of the PR round → the user decides on `drift-NN`; after the approval `/as-validate input: @specs/cycle-NN-<cycle-name>` carries it through locally · the drift limit → the user decides (the cycle does not converge) · an environment failure → no phase: after fixing the failure `/as-validate input: @specs/cycle-NN-<cycle-name>` (in a quick-flow cycle `/as-validate-quick-flow`)._
 > **At the end of the answer: a clickable link to the failure description and to `validation-report.md`.**
 
 <!-- ANCHOR:validate-task-sablon -->
@@ -149,7 +151,7 @@ _The failed items of the round that this fix corrects: every `Must fix`, and the
 **Status:** Open
 **Check:** <the validation on the developer's machine (`test-report/validate/`) | the PR round (`test-report/pr-validate/`) | the dev test (`test-report/dev-test/`) | the gate of the generated documentation in the PR round>
 **Evidence:** <the folder of the round, e.g. `test-report/validate/round-03/`>
-**Suggested phase:** <`02` | `03a` | `03b` | `04` | `06` | `08` | quick-flow: `spec-plan.md` / `tasks.md` | none — an environment failure, a human decides>
+**Suggested phase:** <`06` | `08` | `drift-NN` — the drift proposal of the PR round | quick-flow: `tasks.md` | none — an environment failure or the drift limit, a human decides>
 **Predecessor:** <`failed-validation-MM.md` — if this is a new failure after an earlier description was incorporated; otherwise `—`>
 **Created:** <YYYY-MM-DD HH:MM>
 
@@ -159,7 +161,7 @@ _The failed items of the round that this fix corrects: every `Must fix`, and the
 
 ## Why the fix loop stopped
 
-<the reason of the stop in one or two sentences: the three fix attempts ran out; the fix would only succeed by changing the test or the acceptance criterion; the failure is at the level of the plan or the spec; an environment failure; a human decision is needed>
+<the reason of the stop in one or two sentences: the three fix attempts ran out; in the PR round a content change would be needed (a drift proposal, for a human decision); the drift limit (a fourth drift would be needed); an environment failure; a human decision is needed>
 
 ## What the loop tried, and why it did not succeed
 
@@ -167,16 +169,16 @@ _The failed items of the round that this fix corrects: every `Must fix`, and the
 
 ## Which phase the failure may be in, and why
 
-<the reasoning for the suggested phase: code → `06` · task → `04` · test plan → `03b` · code plan → `03a` · spec or acceptance criterion → `02` · generated documentation → `08` · in a quick-flow cycle the `spec-plan.md` or the `tasks.md` · environment → no phase. This is a suggestion: the decision belongs to the receiving phase>
+<the reasoning for the suggested phase: code → `06` · generated documentation → `08` · a content change in the PR round → the drift proposal · in a quick-flow cycle the `tasks.md` · environment or the drift limit → no phase. An error of the plan and the spec does not belong here: that is a mechanical fix or a drift>
 
 ## How to continue
 
 <the exact entry command, for example:>
 ```
-/as-write-spec input: @specs/cycle-NN-<cycle-name>/test-report/validate/failed-validation-NN.md
+/as-implement input: @specs/cycle-NN-<cycle-name>/test-report/validate/failed-validation-NN.md
 ```
-<one or two sentences on what has to be taken into account in the receiving phase>
+<one or two sentences on what has to be taken into account>
 
 ## Incorporation and closing
 
-<The description is incorporated by the phase you run with the command above: it reopens its own document, and on closing it writes the status as `Incorporated (<phase>)`. The description is closed (`Closed`) by the next green run of the check that created it. If a failure comes again instead, this description stays `Incorporated`, and a new description with a new number is made, which refers to this one. The number is continuous within the folder, and is not reused.>
+<A code failure (`06`) and a difference of the generated documentation (`08`) are incorporated by the phase you run with the command above, and on closing it writes the status as `Incorporated (<phase>)`; the user decides on a drift proposal. The description is closed (`Closed`) by the next green run of the check that created it. If a failure comes again instead, this description stays `Incorporated`, and a new description with a new number is made, which refers to this one. The number is continuous within the folder, and is not reused.>

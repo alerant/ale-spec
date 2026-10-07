@@ -46,7 +46,7 @@ The installer interactively asks for the folder of the target project, the platf
 
 ## 2. Basic commands
 
-After installation you can reach the skills in the platform's chat interface by pressing the `/` character (in GitHub Copilot with the `@` symbol). To start: `/as-init-project`.
+After installation you can reach the skills in the platform's chat interface by pressing the `/` character. To start: `/as-init-project`.
 
 | command | what it does |
 |---|---|
@@ -61,13 +61,14 @@ After installation you can reach the skills in the platform's chat interface by 
 | `/as-validate` | Tests, static checks **and code review** in a single self-healing loop (at most three fix attempts); it runs in the PR round too. |
 | `/as-validate-quick-flow` | The same round and loop for the simplified flow — its mandatory closing step. |
 | `/as-doc-sync` | Synchronising the living documentation (`docs-generated/`) and the test conventions with the code. |
-| `/as-merge-deploy-test` | Closing the cycle when there is no PR submission: version bump → deploy and dev test (if there is a deploy section) → merge. Meant for a POC or a single-developer project. |
+| `/as-merge-deploy-test` | Closing the cycle when there is no PR submission: version bump → deploy and dev test (if the deploy is `ready`) → merge. Meant for a POC or a single-developer project. |
 | `/as-create-pr` → `/as-merge` | The PR branch in two steps: opening the PR, then the merge — in the PR round the validation runs with a self-healing loop, in centralized SDD in the CI. |
 | `/as-brainstorm` | Exploratory ideation **before the spec**, with a persistent working file; at the end it hands over to the flow. |
 | `/as-report-bug` | Recording an **out-of-turn bug** (expected vs. observed, reproduction, a reproducing test) and routing it: part of the running cycle, or a separate bugfix cycle that suspends the running one. |
 | `/as-synchronize-cycle` | Bringing a cycle back in sync after a bug fix: the fresh main branch + revalidation, or walking the phases again for an incorporated bug report. |
 | `/as-quick-flow` | Starting the simplified flow for small tasks (spec → task → implementation). |
 | `/as-cycle-status` | Checking the status of the cycles (interactive TUI or command-line output). |
+| `/as-version` | The installed ale-spec version: the branch and commit of the source and — if there is one — the release tag. |
 | `/as-manual-test-plan` | Assembling the **manual test plan** of the cycle: startup, test data, call sequences. |
 | `/as-run-tests` | **Running tests outside a cycle**, per category; its result is never cycle evidence. |
 | `/as-export-doc` | Versioned PDF export from the markdown docs, together with the mermaid diagrams. |
@@ -217,9 +218,9 @@ flowchart TD
 | **4. Task list** | Breaking the plan down into measurable tasks. It adds nothing new. | `tasks.md` |
 | **5. Consistency analysis** | Cross-check: do the specification, the plan and the tasks **talk about the same thing**? On a divergence a self-healing loop starts. | analysis report + fix list |
 | **6. Implementation** | Writing the code from the plan and the task list, tracking the progress. | code + a ticked task list |
-| **7. Validation and code review** | Fast tests → static analysis (Sonar + AI code review) → heavy tests and regression → checking the acceptance criteria. On a failure a self-healing loop, with fixed stopping limits. | validation report + code review |
+| **7. Validation and code review** | Fast tests → static analysis (Sonar + AI code review) → heavy tests and regression → checking the acceptance criteria. On a failure a self-healing loop, with fixed stopping limits. An error of the approved spec or plan does not lead back to a design phase: the validation fixes a mechanical error in place, and a content gap becomes an approved drift. | validation report + code review |
 | **8. Documentation sync** | Keeping the living system documentation current with the code that was actually built: behaviour description, architecture, changelog, component descriptions. | `docs-generated/` |
-| **9. Merge** | The integration back. In isolated mode on the developer's machine, in one step (version bump → deploy and dev test, if there is a deploy section → merge); in centralized mode PR opening (9a) → the PR round (9b: validation with a self-healing loop → merge), in the CI/CD. | merged branch / PR + closed roadmap |
+| **9. Merge** | The integration back. In isolated mode on the developer's machine, in one step (version bump → deploy and dev test, if the deploy is `ready` → merge); in centralized mode PR opening (9a) → the PR round (9b: validation with a self-healing loop → merge), in the CI/CD. | merged branch / PR + closed roadmap |
 | *After the merge — outside the framework* | Dev deploy, dev test in an integrated environment, test management, tagging and release: the **project's CI/CD** does these, alespec gives no skill or script for them ([The Ale-spec SDLC](docs/en/alespec-sdlc.md)). | — |
 
 The detailed description of the phases: [The full alespec flow](docs/en/full-flow.md) · [The self-healing loops](docs/en/self-healing-loops.md) · [The detailed process diagram](docs/en/process-diagram.md).

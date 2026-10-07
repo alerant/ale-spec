@@ -9,16 +9,31 @@
 · Az elérés-ellenőrzés: a szerver `UP`, és a projekt Quality Gate-je a
   rendelkezésre álló hitelesítéssel lekérdezhető.
 
-CLI (a bash-belépőnek):
+· A szigorú ellenőrzés (az `00` kapuja): a Sonar-szekció NEM hagyható ki, a `Sonar mode`
+  kötelező, és a `none` csak a felhasználó kimondott utasításával érvényes
+  (`Sonar mode: none — <a felhasználó utasítása, dátum>`).
+· A `Sonar in CI` mező (`container` · `none`): központi szerver nélkül a PR körében
+  indíthat-e a CI Sonar-konténert. A hiánya a PR körében emberi döntés (`exit 2`).
+· A helyi szerver automatikus indítása (`local` mód): ha nem fut, a szekció (A) sorának
+  indító parancsával elindul (a meglévő, leállt konténer `start`-tal), a script megvárja az
+  `UP`-ot, és a friss szerveren beállítja a token nélküli hozzáférést.
+
+CLI (a bash-belépőnek és az `00` kapujának):
 
     sonar_common.py mode <conventions.md>        # a mód neve; exit 2, ha hiányzik/ismeretlen
+    sonar_common.py check <conventions.md>       # az `00` kapuja: szakasz + mód + a `none` indoklása
+    sonar_common.py ci-mode <conventions.md>     # a `Sonar in CI` értéke; exit 2, ha hiányzik
     sonar_common.py reachable <conventions.md>   # exit 0 elérhető · exit 2 nem; a teendőt kiírja
+    sonar_common.py ensure-local <conventions.md> # exit 0 fut · exit 4 nem indítható (az okkal)
 """
 
 import base64
 import json
 import re
+import shutil
+import subprocess
 import sys
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -58,22 +73,138 @@ def sonar_block(text):
     return tail[: nxt.start()] if nxt else tail
 
 
-def read_mode(conventions_path):
-    """(mód, hiba). Szekció nélkül: (None, None) — nincs Sonar-réteg."""
+def _mode_line(block):
+    return re.search(r"\*\*" + re.escape(fld("f_sonar_mode")) + r":\*\*\s*`?([^\s`]*)`?(.*)$",
+                     block, re.MULTILINE)
+
+
+def read_mode(conventions_path, strict=False):
+    """(mód, hiba). Szekció nélkül: (None, None) — nincs Sonar-réteg; `strict=True` (az
+    `00` kapuja) mellett a hiányzó szekció is hiba, és a `none` indoklás nélkül hiba."""
     try:
         text = Path(conventions_path).read_text(encoding="utf-8")
     except OSError:
-        return None, None
+        return None, (f"a `{conventions_path}` nem olvasható" if strict else None)
     block = sonar_block(text)
     if block is None:
+        if strict:
+            return None, (f"a `## {sec('cv_sonar')}` szekció hiányzik — nem hagyható ki: a "
+                          f"`{fld('f_sonar_mode')}` mondja meg, hogyan érhető el a Sonar "
+                          "(`central`, `local`, vagy a felhasználó kimondott utasítására `none`)")
         return None, None
-    m = re.search(r"\*\*" + re.escape(fld("f_sonar_mode")) + r":\*\*\s*`?([^\s`]*)`?", block)
+    m = _mode_line(block)
     value = (m.group(1).strip().lower() if m else "")
     if value not in MODES:
         shown = f"`{value}`" if value else "hiányzik"
         return None, (f"a `## {sec('cv_sonar')}` szekció `{fld('f_sonar_mode')}` mezője {shown}; "
                       f"az érvényes értékek: {' · '.join(MODES)} (nincs implicit alapérték)")
+    if strict and value == "none":
+        reason = re.sub(r"^[\s`*_—–-]+", "", m.group(2) or "").strip()
+        if len(reason) < 8:
+            return None, (f"`{fld('f_sonar_mode')}: none` indoklás nélkül — a Sonar nélküli futás "
+                          "csak a felhasználó kimondott utasítására érvényes, és a mező rögzíti, ki "
+                          "és mikor mondta ki (`none — <a felhasználó utasítása, dátum>`)")
     return value, None
+
+
+def read_ci_mode(conventions_path):
+    """A `Sonar in CI` mező értéke (`container` / `none`), vagy None, ha hiányzik."""
+    try:
+        text = Path(conventions_path).read_text(encoding="utf-8")
+    except OSError:
+        return None
+    block = sonar_block(text) or ""
+    m = re.search(r"\*\*" + re.escape(fld("f_sonar_in_ci")) + r":\*\*\s*`?([^\s`]*)`?", block)
+    value = (m.group(1).strip().lower() if m else "")
+    return value if value in ("container", "none") else None
+
+
+# ── a helyi szerver automatikus indítása (`local` mód) ─────────────────────────
+_RUN_CMD_RE = re.compile(r"`((?:podman|docker)\s+run\s[^`]+)`")
+
+
+def start_command(conventions_path):
+    """A Sonar-szekció indító parancsa: az (A) — token nélküli — sor `podman/docker run`
+    parancsa, ha van; különben az első ilyen parancs. None, ha nincs."""
+    try:
+        block = sonar_block(Path(conventions_path).read_text(encoding="utf-8")) or ""
+    except OSError:
+        return None
+    for line in block.splitlines():
+        if "(A)" in line:
+            m = _RUN_CMD_RE.search(line)
+            if m:
+                return m.group(1).strip()
+    m = _RUN_CMD_RE.search(block)
+    return m.group(1).strip() if m else None
+
+
+def _status(url):
+    try:
+        with _get(url.rstrip("/") + "/api/system/status", None, timeout=5) as resp:
+            return json.loads(resp.read().decode("utf-8")).get("status")
+    except Exception:
+        return None
+
+
+def _post_admin(url, path, data):
+    req = urllib.request.Request(url.rstrip("/") + path, data=urllib.parse.urlencode(data).encode(),
+                                 method="POST")
+    req.add_header("Authorization", "Basic " + base64.b64encode(b"admin:admin").decode())
+    try:
+        with urllib.request.urlopen(req, timeout=15):
+            return True
+    except Exception:
+        return False
+
+
+def ensure_local_server(conventions_path, url, wait_s=300, log=print):
+    """(ok, üzenet). Ha a helyi szerver nem fut, kérdés nélkül elindítja a szekció
+    indító parancsával (meglévő, leállt konténer → `start`), megvárja az `UP`-ot, és a
+    friss szerveren beállítja a token nélküli hozzáférést (az `Anyone` csoport `scan`
+    és `provisioning` joga, az alapértelmezett admin fiókkal)."""
+    if _status(url) == "UP":
+        return True, "a helyi Sonar szerver fut"
+    cmd = start_command(conventions_path)
+    if not cmd:
+        return False, (f"a helyi Sonar szerver nem fut ({url}), és a `## {sec('cv_sonar')}` "
+                       "szekcióban nincs indító parancs (`podman run …` / `docker run …`)")
+    runner = cmd.split()[0]
+    if not shutil.which(runner):
+        return False, (f"a helyi Sonar szerver nem fut, és a konténer-futtató (`{runner}`) nem "
+                       "érhető el ezen a gépen — telepítsd, vagy indítsd el a szervert kézzel")
+    name = re.search(r"--name[ =]([\w.-]+)", cmd)
+    started_fresh = True
+    if name:
+        probe = subprocess.run([runner, "container", "inspect", name.group(1)],
+                               capture_output=True, text=True)
+        if probe.returncode == 0:
+            started_fresh = False
+            log(f"· a `{name.group(1)}` konténer létezik, leállt — `{runner} start`")
+            proc = subprocess.run([runner, "start", name.group(1)], capture_output=True, text=True)
+        else:
+            log(f"· a helyi Sonar szerver nem fut — indítás: `{cmd}`")
+            proc = subprocess.run(cmd, shell=True, capture_output=True, text=True)
+    else:
+        log(f"· a helyi Sonar szerver nem fut — indítás: `{cmd}`")
+        proc = subprocess.run(cmd, shell=True, capture_output=True, text=True)
+    if proc.returncode != 0:
+        return False, ("a Sonar konténer nem indult el: "
+                       + ((proc.stderr or proc.stdout or "").strip().splitlines() or ["?"])[-1][:200])
+    deadline = time.time() + wait_s
+    while time.time() < deadline:
+        if _status(url) == "UP":
+            break
+        time.sleep(5)
+    else:
+        return False, f"a Sonar szerver {wait_s} másodperc alatt sem lett `UP` ({url})"
+    if started_fresh:
+        ok = all(_post_admin(url, "/api/permissions/add_group",
+                             {"groupName": "Anyone", "permission": p}) for p in ("scan", "provisioning"))
+        log("· token nélküli hozzáférés beállítva (Anyone: scan, provisioning)" if ok else
+            "· a token nélküli hozzáférés beállítása nem sikerült (az admin jelszó nem az "
+            "alapértelmezett?) — ha a scanner tokent kér, a szekció (B) útja kell")
+    return True, "a helyi Sonar szerver elindult, `UP`"
 
 
 def _get(url, token, timeout=15):
@@ -124,10 +255,32 @@ def read_url_and_key(conventions_path):
 def _main(argv):
     import os
     from secrets_env import load_secrets
-    if len(argv) < 3 or argv[1] not in ("mode", "reachable"):
+    if len(argv) < 3 or argv[1] not in ("mode", "reachable", "check", "ci-mode", "ensure-local"):
         print(__doc__, file=sys.stderr)
         return 2
     conv = argv[2]
+    if argv[1] == "check":
+        mode, err = read_mode(conv, strict=True)
+        if err:
+            print("HIBA: " + err, file=sys.stderr)
+            return 2
+        print(f"Sonar mode: {mode}")
+        return 0
+    if argv[1] == "ci-mode":
+        value = read_ci_mode(conv)
+        if value is None:
+            print(f"HIBA: a `## {sec('cv_sonar')}` szekcióban nincs `{fld('f_sonar_in_ci')}` mező "
+                  "(`container` · `none`) — a PR köre nem találgat, emberi döntés kell",
+                  file=sys.stderr)
+            return 2
+        print(value)
+        return 0
+    if argv[1] == "ensure-local":
+        url, _key = read_url_and_key(conv)
+        ok, msg = ensure_local_server(conv, os.environ.get("SONAR_HOST_URL") or url or "http://localhost:9000",
+                                      log=lambda m: print(m, file=sys.stderr))
+        print(msg, file=sys.stdout if ok else sys.stderr)
+        return 0 if ok else 4
     mode, err = read_mode(conv)
     if argv[1] == "mode":
         if err:

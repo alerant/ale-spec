@@ -10,7 +10,7 @@
 | Cursor (Agent CLI) | `.cursor/skills/as-{skill_name}/SKILL.md` | `.cursor/agents/{agent_name}.md` |
 | Antigravity (`agy` 1.2.11 or newer) | `.agents/skills/{skill_name}/SKILL.md` | `.agents/agents/{agent_name}/agent.md` |
 | Antigravity — legacy, before `agy` 1.2.11 (deprecated) | `.agents/skills/{skill_name}/SKILL.md` | `.agents/agents/{agent_name}/agent.json` |
-| GitHub Copilot | `.github/instructions/as-{name}.instructions.md` | `.github/agents/{agent_name}.agent.md` |
+| GitHub Copilot | `.github/skills/as-{skill_name}/SKILL.md` | `.github/agents/{agent_name}.agent.md` |
 | Codex CLI | `.agents/skills/as-{skill_name}/SKILL.md` (shared with Antigravity) | `.codex/agents/{agent_name}.toml` |
 
 To set up the integrations, run the [`install.sh`](../../install.sh) or the [`install.ps1`](../../install.ps1) script:
@@ -101,5 +101,22 @@ If you use the **Codex CLI**, the installer works into two different places, bec
 2. **Skills → `.agents/skills/as-<name>/SKILL.md`.** Codex reads the **project-level** skills from the `.agents/skills/` folder (`.codex/skills` is only a legacy, user-level location — it is not found at project level). The skills are available as slash commands (e.g. `/as-analyze`).
 
 > ⚠️ **Codex ↔ Antigravity mutual exclusion.** The `.agents/skills/` folder is used by **both Codex AND Antigravity**, so in practice only one of the two can be installed into a given project. The installer watches for this: it warns you in advance when the platform is selected, and if the other platform is already present (`.codex/agents/` ↔ `.agents/agents/`), it asks before the installation whether you want to continue.
+
+---
+
+## 18.3 GitHub Copilot (CLI and VS Code)
+
+If you use **GitHub Copilot**, the installer writes the skills and the subagents into separate places:
+
+1. **Skills → `.github/skills/as-<name>/SKILL.md`.** Copilot indexes the skill folder only by its description (`description`), and loads the body of a skill when you invoke it. The invocation name is the `name` field of the skill's frontmatter (e.g. `/as-write-spec`); the folder name does not matter. The invocation is `/as-…` — in the CLI and in VS Code Chat alike.
+2. **Subagents → `.github/agents/<name>.agent.md`.** A skill starts a subagent by its name (e.g. `researcher`).
+
+**Models.** Copilot does **not** honour the `model` field of a `SKILL.md`: a phase skill runs on the model of the session (`--model`, `/model`). The `model` field of an `.agent.md`, however, takes effect — the subagents run on the model given in the `copilot` block of `models.json`.
+
+> ⚠️ **Updating an old installation.** Earlier Copilot installations of the framework wrote the skills as `.github/instructions/as-*.instructions.md` instruction files. Copilot loads these statically into every session, and together they exceed the usable context budget of the models: the CLI does not even start ("Static system messages and tool definitions exceed the model's usable context budget"). On reinstall the installer removes these files (it does not touch your own instruction files that the framework did not write), and at the end it checks with the output of `copilot instruction list` that no framework file is left loaded statically.
+
+> ⚠️ **Copilot also reads the skill folders of other platforms** (`.claude/skills/`, `.agents/skills/`). If the same skill name also exists under `.github/skills/`, the Copilot installation wins. But if only another platform (Claude Code, Codex, Antigravity) is installed in the project, Copilot picks up that platform's skills — with a different scripts folder and without the Copilot agents. **Copilot needs the Copilot installation**; installing another platform does not replace it, and the framework does not check this.
+
+> ⚠️ **VS Code Copilot Chat:** the skills need a VS Code that knows the `.github/skills/` folder (measured: 1.138 offers the skills, 1.108 does not, and no setting turns them on). The framework provides no fallback layout for older VS Code versions.
 
 ---

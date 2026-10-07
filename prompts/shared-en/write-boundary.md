@@ -16,7 +16,7 @@
 
 > **🔴 A planning phase writes only inside the cycle folder** (`specs/cycle-NN-<cycle-name>/`). Outside the folder you create, modify and delete **nothing**: source, configuration, template, script, `conventions.md`, `specs/test-conventions.md`, `docs-generated/`, roadmap, another cycle's folder — **not even when the user explicitly asks for it.** The job of planning is to put the change into the plan; carrying it out is the job of `06`.
 
-- **The only exception belongs to `02` (in its fix mode, in `spec-fixer`, too):** it adds the `TMP-NN` removal row of the spec's temporary structures to the `## <sec:roadmap_removal_items>` table of `specs/roadmap.md` (together with the table skeleton if the table does not exist yet) — only the row of its own cycle. Every other part of the roadmap is forbidden for `02` too, and the whole roadmap for the other planning phases.
+- **The only exception belongs to `02` (in its fix mode, in `spec-fixer`, too):** it adds the `TMP-NN` removal row of the spec's temporary structures to the `## <sec:roadmap_removal_items>` table of `specs/roadmap.md` (together with the table skeleton if the table does not exist yet) — only the row of its own cycle. Every other part of the roadmap is forbidden for `02` too, and the whole roadmap for the other planning phases — **with one exception, for every phase:** appending an item meant for a later cycle to the `<sec:roadmap_input_from_prev>` subsection of the target cycle or to the `<sec:roadmap_input_future>` section (IP1, rule 5); you do not touch the existing text there either.
 - **As a fixer agent** (in the analyze loop) the same boundary applies: if fixing an item would need a file outside the folder to change, you do not touch the file — you write the change into your own document (according to the rule of the phase, see below: WB2), and you name the file in the summary.
 - **Why this strict:** the phase-closing commit commits only the cycle folder. A file rewritten outside the folder stays uncommitted in the working tree, nobody notices, and later it slips into the commit of an implementation task — while no plan, task or test knows about the change.
 
@@ -36,7 +36,7 @@ In your response say what you did — with this sentence, filling in the placeho
 
 <!-- INCLUDE:lang/write-boundary.md#WB2-tervbe-irtam -->
 
-**If it is not clear whether the request is part of the cycle** (it may belong to a later cycle, or the user is just thinking aloud), do not decide for them: ask, in a single question. If it belongs to a later cycle, it goes into the `later-cycles-input.md` file of the cycle folder (IP1, rule 5), not into the roadmap.
+**If it is not clear whether the request is part of the cycle** (it may belong to a later cycle, or the user is just thinking aloud), do not decide for them: ask, in a single question. If it belongs to a later cycle, it goes into the roadmap, by appending only (rule 5 of IP1); if it is a detailed item meant for the next cycle, into the `spec-input-for-upcoming.md` of your own cycle, with a one-line pointer into the roadmap (rule 8 of IP1).
 
 <!-- ANCHOR:wb-check -->
 ### Checking the write boundary — BEFORE the phase-closing commit (WB3)

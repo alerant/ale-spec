@@ -1,7 +1,7 @@
 ---
 phase: 03a
 name: as-write-code-plan
-description: "alespec - 03a. Use it when the spec.md of the cycle is 'Ready for planning' (Phase 03a), to work out the CODE SIDE of the technical implementation plan: environment coordinates, planned changes (with a purpose), configuration, schema artifacts, the scope gate (code base analysis, the researcher subagent if needed). It closes plan.md with the 'Ready for test planning' status; the test plan is written by /as-write-test-plan."
+description: "(descriptions.json)"
 prerequisites:
   - "specs/cycle-NN-<name>/spec.md status: <status:ready_for_plan>"
 output:
@@ -26,7 +26,7 @@ shared:
   - "shared/phase-commit.md"
   - "shared/write-boundary.md"
   - "shared/reopen-on-input.md"
-  - "shared/validation-failure-input.md"
+  - "shared/drift.md"
   - "shared/quality-check-plan-code.md"
   - "shared/subagent-missing.md"
 ---
@@ -50,7 +50,7 @@ This is **phase 3a (0–9)** of the process: 0-init · 1-cycles · 2-spec · **3
 | Prerequisite | `spec.md` = `<status:ready_for_plan>`, `conventions.md` exists, a clean working tree. |
 | Open questions | Every question into `plan-questions.md`; **your questions are about the code** — you do not ask about the test strategy, the mocking level or a test recipe (the E2E test strategy is the first question of `03b`). |
 | Context | The spec + the documentation; the source files are identified by the `researcher` subagent. |
-| Plan structure | <sec:goal_and_approach>, <sec:affected_components>, <sec:environment_coords>, <sec:planned_changes>, <sec:new_dependencies>, <sec:config_build_changes>, <sec:schema_artifacts>, <sec:reverse_coverage>, <sec:risks_and_decisions>. |
+| Plan structure | <sec:goal_and_approach> (below it: <sec:architecture_in_cycle>), <sec:affected_components>, <sec:environment_coords>, <sec:planned_changes>, <sec:new_dependencies>, <sec:config_build_changes>, <sec:schema_artifacts>, <sec:reverse_coverage>, <sec:risks_and_decisions>. |
 | Section ID | A stable `[P-…]` identifier in the title of every executable plan section (PID1) — `tasks.md` references this, not an ordinal. An ID once issued never changes. |
 | The scope gate | A spec source (a requirement/`DoD-NN`) for every plan capability — the `<sec:reverse_coverage>` table (SC1), with the `[P-…]` identifier of the section in the first column; whatever has none goes back into 02 or into `<sec:out_of_scope>`. |
 | Phase handover | `plan-input-from-prev.md` read and closed; the information that does not belong here into `tasks-`/`validate-input-from-prev.md` (IP1). |
@@ -83,6 +83,8 @@ This is **phase 3a (0–9)** of the process: 0-init · 1-cycles · 2-spec · **3
 > **Reference the DECISION — write out the EXECUTION.**
 >
 > An example: which build tool the project uses is a **decision** → you reference `conventions.md`, you do not repeat it. But **with which command, on which module, in which environment** the build runs **in this cycle** is **execution** → you write it into the plan concretely. If you are uncertain which side something falls on, ask the question: *"can the downstream phase (04/06/07) obtain this information from somewhere else?"* If not — then it has to go into the plan.
+>
+> A second example — the architecture: that the project is **layered**, and which **processing model** it follows, is a **decision** → you reference the `## <sec:cv_architecture>` section of `conventions.md`. But **in this cycle** which change goes into which layer, which way the call passes through the layers, and what the processing model means for the main flow of the cycle (the error branch, passing on the context) is **execution** → you write it into the `### <sec:architecture_in_cycle>` subsection and into the `<field:f_layer>:` field of the `[P-…]` entries.
 
 <!-- INCLUDE:shared/write-boundary.md#wb-rule -->
 
@@ -99,7 +101,7 @@ This is **phase 3a (0–9)** of the process: 0-init · 1-cycles · 2-spec · **3
 0. **Identifying the cycle:** if the user gave a cycle/file, use that; otherwise offer the most recent `specs/cycle-*` folder for confirmation — <!-- INCLUDE:lang/common.md#ciklus-beazonositas --> — and wait for the answer before moving on.
 
 1. **`conventions.md` existence check:** read `conventions.md` in the root of the project. If it does not exist, STOP — they should return to phase `00`.
-2. **Working-tree check (only with VCS):** run `git status --short`. If there are uncommitted changes, list them, and ask in one round whether I should commit or continue. (In a No-VCS project it is skipped.)
+2. **Working-tree check (only with VCS):** run `git status --short`. <!-- INCLUDE:shared/commit-no-ask.md#worktree-check --> (In a No-VCS project it is skipped.)
 3. Read the status of \`spec.md\`. **If the status is not \`<status:ready_for_plan>\`, do not start writing a plan.** Tell the user that the spec is not closed yet, and that they should return to the `02` spec phase.
 
 4. **Reading the cycle design input (CD1) — automatic:** if `specs/cycle-NN-<cycle-name>/cycle-design-input.md` exists, read it **in every run, without a separate prompt**. This was written by the user in free form about the cycle; 02 has already lifted its behavioral part into the spec, but its **technical, procedural and coordinate content** (commands, hosts/ports, existing components, build/deploy steps, performance and integration constraints) is **directly the input of the plan**. For the rules of processing it, see the *"Processing the cycle design input (CD1)"* section. **Guard:** if the file does not exist or contains only the template text, say so in one sentence and continue — it is not an error and not a reason to stop.
@@ -187,12 +189,13 @@ Always append a new question to the end of the list, with the next sequential `Q
 **What you MAY WRITE INTO:**
 - **`tasks-input-from-prev.md`** — for **04**: a preparatory step, an ordering constraint, a concrete command or an environment prerequisite that is needed at the task breakdown but does not fit into the sections of `plan.md`.
 - **`validate-input-from-prev.md`** — for **07**: a runtime prerequisite and an operational note that only becomes relevant at the validation (e.g. "a VPN is needed before starting the stack", "the mock server has to be stopped before running Sonar, because it conflicts on the port").
+- **`spec-input-for-upcoming.md`** (in your own cycle folder) — for the **next cycle**: if an item is meant for it and carries more concrete data than one sentence (a field list, an error case matrix, an example request / response, a verbatim constraint of the user), the detail goes to the end of the file, with only a one-line pointer into the roadmap (rule 8 of IP1) — you do not write the detail into the roadmap. A short item that fits into one sentence, or one meant for a later cycle, goes into the roadmap (rule 5 of IP1).
 
 <!-- INCLUDE:shared/input-from-prev.md -->
 
 <!-- INCLUDE:shared/bugfix-input.md -->
 
-<!-- INCLUDE:shared/validation-failure-input.md -->
+<!-- INCLUDE:shared/drift.md#drift-rules -->
 
 ---
 ---
@@ -266,6 +269,13 @@ Always append a new question to the end of the list, with the next sequential `Q
 
 _One paragraph: what we realize and how. It does not repeat the objective of the spec, but summarizes the technical approach._
 
+### <sec:architecture_in_cycle>
+
+_**Always mandatory** (the gate measures it). Where the cycle sits in the architecture of the project — by the `## <sec:cv_architecture>` section of `conventions.md`:_
+- _if the section lists **layers**: per layer, what the cycle gets; the main call chain through the layers (consistent with the `<field:f_arch_may_call>` column of the table); and the consequence of the **processing model** for the main flow of the cycle (error branch, passing on the context) — if the project prescribes no model, one sentence says so;_
+- _if the section prescribes only a **processing model**: the consequence of the model for the main flow of the cycle, and the affected modules;_
+- _if **nothing is prescribed** (no section, or `<status:arch_none>`): the sentence said out loud — "<status:arch_not_prescribed>; the cycle touches the following modules / components: …" —, the modules taken from the affected files of the `[P-…]` entries._
+
 ## <sec:affected_components>
 
 _A list: which file / component changes, what kind of change it is (a new file, an extension, a modification)._
@@ -286,8 +296,10 @@ _**Only if `## <sec:cv_review_and_merge>` in `conventions.md` says `PR submissio
 
 1. _the cycle's installation happens at **the end of the cycle, in `09`**, after the validation (unless `<sec:planned_changes>` explicitly puts it into the implementation — then stated there);_
 2. _the source of the command: the `## <sec:cv_deploy>` section of `conventions.md` (`<field:f_deploy_command>`, `<field:f_deploy_rollback_command>`) — **you do not copy it here**;_
-3. _which `<field:f_phase>: dev-test` rows run after the installation (by the names in `<sec:machine_run_table>`; if there is no table yet, `03b` completes it);_
+3. _which `<field:f_phase>: dev-test` rows run after the installation (by the names in `<sec:machine_run_table>`; if there is no table yet, `03b` completes it) — or, if the cycle has nothing to test on the installed system, and the permanent dev-test set of `conventions.md` gives no row either, stated: `**<field:f_dev_test>:** <status:dev_test_none> — <reason>` (then the evidence of the dev-test is the health check). Silence (neither a row nor a stated `<status:dev_test_none>`) stops at the end of planning, and so does a `<status:dev_test_none>` without a reason;_
 4. _if the cycle itself changes the installation process (a new install script, a template), `<sec:planned_changes>` says whether it differs from the command in `conventions.md`, and why._
+
+_**The cycle that builds the deployer** (the `<field:f_deploy_state>` field of the deploy section is `<status:deploy_under_construction>`, and this cycle builds the deployer): the plan states it in its header — `**<field:f_builds_deploy>:** yes` —, and `<sec:planned_changes>` gets a `[P-…]` section for the manifests, the deploy script and the **deploy section of `conventions.md`** (the gate configuration moves together): `06` fills it in to `<status:deploy_ready>` as a planned task — where the deploy script is, what it does (re-deploys everything every time, or swaps only the image after the first deploy: the script decides, the section describes it), the package tag, the health-check, the rollout timeout, the rollback command, how to query the running version. In the same way **the permanent dev-test set of the project table** gets a task: of the remote e2e tests of the cycle, those that prove the success of the deploy (health, basic endpoints, authentication) go into the project-level machine table of `conventions.md` as `dev-test` rows — every later end of a cycle runs these too. The `09` of this same cycle already deploys with this section._
 
 ### <sec:components_endpoints>
 
@@ -341,6 +353,7 @@ _Per file, at the function/class level: what changes and why. Not code, but inte
 - _the interface change, if there is one (a new parameter, a new return type, a new export)_
 - _for a new file, the names of the main exported units_
 - _for an existing file, the location of the affected code fragment (e.g. `src/file.ts:14–25`) as a navigation target, if you read the source file_
+- _if the table of the `## <sec:cv_architecture>` section of `conventions.md` lists layers: the **<field:f_layer>** field — a layer name of the table verbatim, for an entry touching several layers listed with commas, for a non-code entry (build, configuration, deployment) `—`; the gate checks it_
 
 > **The path format (RP1) — this is where it is most frequently got wrong.** A code and file reference is **relative to the root of the repo**: `src/token-store.ts`, `apps/web/src/index.ts:42`. **Not** relative to the folder of `plan.md` (`../../src/...`), **not** absolute (`/home/...`, `C:\...`), and **not** a `file://` link. The reason: the commands run in the root of the repo, and the gate of `05-analyze` also resolves the anchors there — a reference of the `../../` form cannot be resolved there. The **document links** (e.g. `[spec.md](./spec.md)`), however, are relative to the own directory of the file, so that they are clickable. The detailed rule is in the quality check of the phase.
 
@@ -359,6 +372,7 @@ _Per file, at the function/class level: what changes and why. Not code, but inte
 ```md
 ### [P-30-02] Storing the S2S machine token in the Redis session store
 - **Affected files:** `src/services/session-store-service.ts`, `src/types/session.ts:41-58`
+- **<field:f_layer>:** `data-access`
 - **<field:f_purpose>:** the `tmp-s2s` machine token moves onto a Redis key read by all pods (`{namespace}_tmp:tokens:s2s`), so that out of three instances running in parallel **one** asks the Keycloak for a new token, not all three — because today every instance keeps it in its own memory, and every cold start produces as many `client_credentials` calls as there are pods running. (<sec:definition_of_done>: DoD-01, DoD-04)
 - **Change details:**
   1. …
@@ -568,7 +582,7 @@ The **code-side half of the deterministic gate of `05-analyze` runs here as well
 python3 <platform-scripts-mappa>/analyze-gate-check.py specs/cycle-NN-<cycle-name> --plan-code-only
 ```
 
-**What it covers in this mode:** the format and uniqueness of the `[P-…]` identifiers (P1), the presence of the code-side mandatory plan tables — `<sec:reverse_coverage>` and `<sec:environment_coords>` (S1) —, the scope gate (`SC2`: every row of `<sec:reverse_coverage>` names a spec source; `SC3`: every planned `[P-…]` section is listed in it), the empty cells of `<sec:config_lifecycle>` (C4; the `→ 03b` marker of the test column is accepted here), the placeholders and empty cells of `<sec:environment_coords>` (C6, KO1), the presence of the `**<field:f_target_env>:**` field (EV1), the purpose of every `[P-…]` entry (WY1), the gate configuration moving along (GC1), the `path:line` anchors of the plan (A2/A2b), the path format (R1), the hard floor of the artifact voice (A3) and the `DoD-NN` identifiers in the spec (D2).
+**What it covers in this mode:** the format and uniqueness of the `[P-…]` identifiers (P1), the presence of the code-side mandatory plan tables — `<sec:reverse_coverage>` and `<sec:environment_coords>` (S1) —, the scope gate (`SC2`: every row of `<sec:reverse_coverage>` names a spec source; `SC3`: every planned `[P-…]` section is listed in it), the empty cells of `<sec:config_lifecycle>` (C4; the `→ 03b` marker of the test column is accepted here), the placeholders and empty cells of `<sec:environment_coords>` (C6, KO1), the presence of the `**<field:f_target_env>:**` field (EV1), the purpose of every `[P-…]` entry (WY1), the `### <sec:architecture_in_cycle>` subsection and, with a layer table, the `<field:f_layer>:` field (AT1/AT2 — it blocks only for a plan not approved yet), the gate configuration moving along (GC1), the `path:line` anchors of the plan (A2/A2b), the path format (R1), the hard floor of the artifact voice (A3) and the `DoD-NN` identifiers in the spec (D2).
 
 > **The test-side checks deliberately do NOT run in this mode** (`TS1–TS8`, `TA1`, `TI1`, `PH1`, `TS7`, the coverage chain and the presence of `<sec:machine_run_table>`) — those are measured by the closing of `03b` with the full `--plan-only` mode. A `DoD-NN` proven exclusively by a test **cannot yet** be covered here; measuring these now would make the gate give a false FAIL.
 

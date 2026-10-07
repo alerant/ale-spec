@@ -1,7 +1,7 @@
 ---
 phase: 03a
 name: as-write-code-plan
-description: "alespec - 03a. Használd, ha a ciklus spec.md-je 'Tervezésre kész' (Phase 03a), a technikai megvalósítási terv KÓD-OLDALÁNAK kidolgozásához: környezeti koordináták, tervezett módosítások (céllal), konfiguráció, séma-artefaktumok, scope-kapu (kódbázis-elemzés, szükség esetén researcher subagent). A plan.md-t 'Teszt-tervezésre kész' státuszra zárja; a teszt-tervet a /as-write-test-plan írja."
+description: "(descriptions.json)"
 prerequisites:
   - "specs/cycle-NN-<name>/spec.md státusz: <status:ready_for_plan>"
 output:
@@ -26,7 +26,7 @@ shared:
   - "shared/phase-commit.md"
   - "shared/write-boundary.md"
   - "shared/reopen-on-input.md"
-  - "shared/validation-failure-input.md"
+  - "shared/drift.md"
   - "shared/quality-check-plan-code.md"
   - "shared/subagent-missing.md"
 ---
@@ -50,7 +50,7 @@ Ez a folyamat **3a. fázisa (0–9)**: 0-init · 1-ciklusok · 2-spec · **3a-k�
 | Előfeltétel | `spec.md` = `<status:ready_for_plan>`, `conventions.md` létezik, tiszta munkafa. |
 | Nyitott kérdések | Minden kérdés a `plan-questions.md`-be; **a kérdéseid a kódról szólnak** — teszt-stratégiáról, mock-szintről, teszt-receptről nem kérdezel (az E2E teszt-stratégia a `03b` első kérdése). |
 | Kontextus | Spec + dokumentáció; forrásfájlokat a `researcher` subagent azonosítja. |
-| Plan struktúra | <sec:goal_and_approach>, <sec:affected_components>, <sec:environment_coords>, <sec:planned_changes>, <sec:new_dependencies>, <sec:config_build_changes>, <sec:schema_artifacts>, <sec:reverse_coverage>, <sec:risks_and_decisions>. |
+| Plan struktúra | <sec:goal_and_approach> (alatta: <sec:architecture_in_cycle>), <sec:affected_components>, <sec:environment_coords>, <sec:planned_changes>, <sec:new_dependencies>, <sec:config_build_changes>, <sec:schema_artifacts>, <sec:reverse_coverage>, <sec:risks_and_decisions>. |
 | Szekció-ID | Minden végrehajtható terv-szekció címében stabil `[P-…]` azonosító (PID1) — a `tasks.md` erre hivatkozik, nem sorszámra. Kiadott ID soha nem változik. |
 | Scope-kapu | Minden plan-képességhez spec-forrás (követelmény/`DoD-NN`) — `<sec:reverse_coverage>` tábla (SC1), az első oszlopban a szekció `[P-…]` azonosítójával; ami nincs, az vissza a 02-be vagy `<sec:out_of_scope>`. |
 | Fázis-átadás | `plan-input-from-prev.md` beolvasva és lezárva; a nem ide tartozó infó a `tasks-`/`validate-input-from-prev.md`-be (IP1). |
@@ -83,6 +83,8 @@ Ez a folyamat **3a. fázisa (0–9)**: 0-init · 1-ciklusok · 2-spec · **3a-k�
 > **A DÖNTÉSRE hivatkozz — a VÉGREHAJTÁST írd ki.**
 >
 > Példa: hogy a projekt melyik build-eszközt használja, az **döntés** → a `conventions.md`-re hivatkozol, nem ismételed. De hogy **ebben a ciklusban milyen paranccsal, melyik modulra, milyen környezetben** fut a build, az **végrehajtás** → konkrétan a plan-be írod. Ha bizonytalan vagy, melyik oldalra esik valami, tedd fel a kérdést: *„a downstream fázis (04/06/07) ezt az információt máshonnan meg tudja szerezni?"* Ha nem — akkor a plan-be kell.
+>
+> Második példa — az architektúra: hogy a projekt **rétegzett**, és milyen **feldolgozási modellt** követ, az **döntés** → a `conventions.md` `## <sec:cv_architecture>` szakaszára hivatkozol. De hogy **ebben a ciklusban** melyik változás melyik rétegbe kerül, a hívás milyen úton megy át a rétegeken, és a feldolgozási modell mit jelent a ciklus fő folyamatára (a hibaág, a kontextus továbbítása), az **végrehajtás** → a `### <sec:architecture_in_cycle>` alszakaszba és a `[P-…]` bejegyzések `<field:f_layer>:` mezőjébe írod.
 
 <!-- INCLUDE:shared/write-boundary.md#wb-rule -->
 
@@ -99,7 +101,7 @@ Ez a folyamat **3a. fázisa (0–9)**: 0-init · 1-ciklusok · 2-spec · **3a-k�
 0. **Ciklus-beazonosítás:** ha a felhasználó megadott ciklust/fájlt, azt használd; különben a legfrissebb `specs/cycle-*` mappát ajánld fel megerősítésre — <!-- INCLUDE:lang/common.md#ciklus-beazonositas --> — és várj a válaszra, mielőtt továbblépsz.
 
 1. **`conventions.md` létezés-ellenőrzés:** olvasd be a projekt gyökerében a `conventions.md`-t. Ha nem létezik, STOP — térjenek vissza a `00` fázishoz.
-2. **Munkafa-ellenőrzés (csak VCS esetén):** futtasd `git status --short`. Ha van commitálatlan változtatás, listázd, és kérdezd meg egy körben, hogy commitáljam-e vagy folytassam. (No-VCS projektben kimarad.)
+2. **Munkafa-ellenőrzés (csak VCS esetén):** futtasd `git status --short`. <!-- INCLUDE:shared/commit-no-ask.md#worktree-check --> (No-VCS projektben kimarad.)
 3. Olvasd be a \`spec.md\` státuszát. **Ha a státusz nem \`<status:ready_for_plan>\`, ne kezdj el plan-t írni.** Jelezd a felhasználónak, hogy a spec még nem zárult le, és térjenek vissza a `02` spec fázishoz.
 
 4. **Ciklus design input beolvasása (CD1) — automatikus:** ha létezik a `specs/cycle-NN-<cycle-name>/cycle-design-input.md`, olvasd be **minden futásban, külön felszólítás nélkül**. Ezt a felhasználó írta szabad formában a ciklusról; a 02 a viselkedési részét már a spec-be emelte, de a **technikai, eljárás- és koordináta-jellegű tartalma** (parancsok, hostok/portok, meglévő komponensek, build/deploy lépések, teljesítmény- és integrációs korlátok) **közvetlenül a plan bemenete**. A feldolgozás szabályait lásd a *„Ciklus design input feldolgozása (CD1)"* szekcióban. **Guard:** ha a fájl nem létezik vagy csak a sablon-szöveget tartalmazza, egy mondatban jelezd és folytasd — nem hiba, nem megállási ok.
@@ -187,12 +189,13 @@ Az új kérdést mindig a lista végére fűzd, a következő szekvenciális `Kn
 **Amibe ÍRHATSZ:**
 - **`tasks-input-from-prev.md`** — a **04**-nek: előkészítő lépés, sorrend-megkötés, konkrét parancs vagy környezeti előfeltétel, ami a task-bontásnál kell, de a `plan.md` szekcióiba nem illik.
 - **`validate-input-from-prev.md`** — a **07**-nek: futtatási előfeltétel és üzemeltetési tudnivaló, ami csak a validálásnál válik relevánssá (pl. „a stack indítása előtt VPN kell", „a Sonar futtatás előtt a mock szervert le kell állítani, mert ütközik a porton").
+- **`spec-input-for-upcoming.md`** (a saját ciklusod mappájában) — a **következő ciklusnak**: ha egy tétel annak szól, és egy mondatnál több konkrét adatot hordoz (mezőlista, hibaeset-mátrix, példa kérés / válasz, a felhasználó szó szerinti megkötése), a részlet a fájl végére kerül, a roadmapba csak egysoros mutató (IP1 8. szabálya) — a részletet nem írod a roadmapba. A rövid, egy mondatba férő vagy egy későbbi ciklusnak szóló tétel a roadmapba kerül (IP1 5. szabálya).
 
 <!-- INCLUDE:shared/input-from-prev.md -->
 
 <!-- INCLUDE:shared/bugfix-input.md -->
 
-<!-- INCLUDE:shared/validation-failure-input.md -->
+<!-- INCLUDE:shared/drift.md#drift-rules -->
 
 ---
 ---
@@ -266,6 +269,13 @@ A `specs/cycle-NN-<cycle-name>/cycle-design-input.md` a **felhasználó saját, 
 
 _Egy bekezdés: mit valósítunk meg és hogyan. Nem ismétli a spec célkitűzését, hanem a technikai megközelítést összegzi._
 
+### <sec:architecture_in_cycle>
+
+_**Mindig kötelező** (a kapu méri). Hol helyezkedik el a ciklus a projekt architektúrájában — a `conventions.md` `## <sec:cv_architecture>` szakasza szerint:_
+- _ha a szakasz **rétegeket** sorol: rétegenként, mit kap a ciklus; a fő hívási lánc a rétegeken át (a tábla `<field:f_arch_may_call>` oszlopával összhangban); és a **feldolgozási modell** következménye a ciklus fő folyamatára (hibaág, kontextus-továbbítás) — ha a projekt nem ír elő modellt, ezt egy mondat mondja ki;_
+- _ha a szakasz csak **feldolgozási modellt** ír elő: a modell következménye a ciklus fő folyamatára, és az érintett modulok;_
+- _ha **nincs előírás** (nincs szakasz, vagy `<status:arch_none>`): a kimondott mondat — „<status:arch_not_prescribed>; a ciklus a következő modulokat / komponenseket érinti: …” —, a modulok a `[P-…]` bejegyzések érintett fájljaiból._
+
 ## <sec:affected_components>
 
 _Felsorolás: melyik fájl / komponens változik, milyen jellegű változás (új fájl, bővítés, módosítás)._
@@ -286,8 +296,10 @@ _**Csak ha a `conventions.md` `## <sec:cv_review_and_merge>` szekciójában `PR 
 
 1. _a ciklus telepítése a **ciklusvégen, a `09`-ben** történik, a validálás után (kivéve, ha a `<sec:planned_changes>` kifejezetten az implementálásba teszi — akkor ott kimondva);_
 2. _a parancs forrása: a `conventions.md` `## <sec:cv_deploy>` szekciója (`<field:f_deploy_command>`, `<field:f_deploy_rollback_command>`) — **nem másolod ide**;_
-3. _mely `<field:f_phase>: dev-test` sorok futnak a telepítés után (a `<sec:machine_run_table>` neveivel; ha még nincs tábla, a `03b` pótolja);_
+3. _mely `<field:f_phase>: dev-test` sorok futnak a telepítés után (a `<sec:machine_run_table>` neveivel; ha még nincs tábla, a `03b` pótolja) — vagy, ha a ciklusban nincs mit a telepített rendszeren tesztelni, és a `conventions.md` állandó dev-teszt készlete sem ad sort, kimondva: `**<field:f_dev_test>:** <status:dev_test_none> — <indok>` (ekkor a dev-teszt bizonyítéka a health-check). A hallgatás (se sor, se kimondott `<status:dev_test_none>`) a tervezés végén megáll, és az indok nélküli `<status:dev_test_none>` is;_
 4. _ha a ciklus maga módosítja a telepítési folyamatot (új telepítő szkript, sablon), a `<sec:planned_changes>` megmondja, eltér-e a `conventions.md` parancsától, és miért._
+
+_**A telepítőt építő ciklus** (a deploy-szakasz `<field:f_deploy_state>` mezője `<status:deploy_under_construction>`, és ez a ciklus építi meg a telepítőt): a terv fejlécében kimondja — `**<field:f_builds_deploy>:** igen` —, és a `<sec:planned_changes>` `[P-…]` szekciót kap a manifestekre, a deploy-scriptre és a **`conventions.md` deploy-szakaszára** (a kapu-konfiguráció együtt mozog): a `06` tervezett taskként tölti ki `<status:deploy_ready>`-re — hol a deploy-script, mit csinál (minden alkalommal a teljes telepítést újrahúzza, vagy első telepítés után csak image-et cserél: a script dönti el, a szakasz leírja), a csomag-címke, a health-check, a rollout-időkorlát, a visszaállító parancs, a futó verzió lekérdezése. Ugyanígy taskot kap a **projekt-tábla állandó dev-teszt készlete**: a ciklus távoli e2e tesztjei közül azok, amelyek a telepítés sikerét igazolják (health, alap-végpontok, hitelesítés), a `conventions.md` projekt-szintű gépi táblájába kerülnek `dev-test` fázisú sorként — minden későbbi ciklusvég ezeket is futtatja. Ugyanennek a ciklusnak a `09`-e már ezzel a szakasszal telepít._
 
 ### <sec:components_endpoints>
 
@@ -341,6 +353,7 @@ _Fájlonként, függvény/osztály szinten: mi változik és miért. Nem kód, h
 - _az interfész változást, ha van (új paraméter, új return type, új export)_
 - _új fájl esetén a fő exportált egységek nevét_
 - _meglévő fájl esetén az érintett kódrészlet helye (pl. `src/file.ts:14–25`) navigációs célként, ha a forrásfájlt beolvastad_
+- _ha a `conventions.md` `## <sec:cv_architecture>` táblája rétegeket sorol: a **<field:f_layer>** mezőt — a tábla egy rétegneve szó szerint, több réteget érintő bejegyzésnél vesszővel felsorolva, nem-kód bejegyzésnél (build, konfiguráció, telepítés) `—`; a kapu ellenőrzi_
 
 > **Útvonal-formátum (RP1) — itt a leggyakoribb elrontása.** A kód- és fájl-hivatkozás **a repó gyökeréhez képest relatív**: `src/token-store.ts`, `apps/web/src/index.ts:42`. **Nem** a `plan.md` mappájához képest (`../../src/...`), **nem** abszolút (`/home/...`, `C:\...`), és **nem** `file://` link. Indok: a parancsok a repó gyökerében futnak, és a `05-analyze` kapuja is oda oldja fel a horgonyokat — egy `../../` alakú hivatkozás ott feloldhatatlan. A **dokumentum-linkek** (pl. `[spec.md](./spec.md)`) viszont a fájl saját könyvtárához képest relatívak, hogy kattinthatók legyenek. A részletes szabály a fázis minőségellenőrzésében van.
 
@@ -359,6 +372,7 @@ _Fájlonként, függvény/osztály szinten: mi változik és miért. Nem kód, h
 ```md
 ### [P-30-02] S2S gépi token tárolása a Redis session store-ban
 - **Érintett fájlok:** `src/services/session-store-service.ts`, `src/types/session.ts:41-58`
+- **<field:f_layer>:** `data-access`
 - **<field:f_purpose>:** a `tmp-s2s` gépi token a több pod által közösen olvasott Redis kulcsra kerül (`{namespace}_tmp:tokens:s2s`), így három párhuzamosan futó példány közül **egy** kér új tokent a Keycloaktól, nem mind a három — mert ma minden példány a saját memóriájában tartja, és minden hidegindulás annyi `client_credentials` hívást termel, ahány pod fut. (<sec:definition_of_done>: DoD-01, DoD-04)
 - **Módosítási részletek:**
   1. …
@@ -568,7 +582,7 @@ A `05-analyze` determinisztikus kapujának **kód-oldali fele itt is lefut** —
 python3 <platform-scripts-mappa>/analyze-gate-check.py specs/cycle-NN-<cycle-name> --plan-code-only
 ```
 
-**Mit fed le ebben a módban:** `[P-…]` azonosítók formátuma és egyedisége (P1), a kód-oldali kötelező plan-táblák megléte — `<sec:reverse_coverage>` és `<sec:environment_coords>` (S1) —, a scope-kapu (`SC2`: a `<sec:reverse_coverage>` minden sora spec-forrást nevez meg; `SC3`: minden tervezett `[P-…]` szekció szerepel benne), a `<sec:config_lifecycle>` üres cellái (C4; a teszt-oszlop `→ 03b` jelölése itt elfogadott), a `<sec:environment_coords>` placeholderei és üres cellái (C6, KO1), a `**<field:f_target_env>:**` mező megléte (EV1), minden `[P-…]` bejegyzés célja (WY1), a kapu-konfiguráció együttmozgása (GC1), a plan `path:sor` horgonyai (A2/A2b), az útvonal-formátum (R1), az a dokumentum hangja kemény padlója (A3) és a `DoD-NN` azonosítók a specben (D2).
+**Mit fed le ebben a módban:** `[P-…]` azonosítók formátuma és egyedisége (P1), a kód-oldali kötelező plan-táblák megléte — `<sec:reverse_coverage>` és `<sec:environment_coords>` (S1) —, a scope-kapu (`SC2`: a `<sec:reverse_coverage>` minden sora spec-forrást nevez meg; `SC3`: minden tervezett `[P-…]` szekció szerepel benne), a `<sec:config_lifecycle>` üres cellái (C4; a teszt-oszlop `→ 03b` jelölése itt elfogadott), a `<sec:environment_coords>` placeholderei és üres cellái (C6, KO1), a `**<field:f_target_env>:**` mező megléte (EV1), minden `[P-…]` bejegyzés célja (WY1), a `### <sec:architecture_in_cycle>` alszakasz és rétegtábla mellett a `<field:f_layer>:` mező (AT1/AT2 — csak a még jóváhagyatlan tervnél blokkol), a kapu-konfiguráció együttmozgása (GC1), a plan `path:sor` horgonyai (A2/A2b), az útvonal-formátum (R1), az a dokumentum hangja kemény padlója (A3) és a `DoD-NN` azonosítók a specben (D2).
 
 > **A teszt-oldali checkek ebben a módban szándékosan NEM futnak** (`TS1–TS8`, `TA1`, `TI1`, `PH1`, `TS7`, a lefedettségi lánc és a `<sec:machine_run_table>` megléte) — azokat a `03b` lezárása méri a teljes `--plan-only` móddal. Egy kizárólag teszttel igazolt `DoD-NN` itt még **nem lehet** lefedve; ha ezeket most mérnénk, a kapu hamis FAIL-t adna.
 

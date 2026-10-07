@@ -49,6 +49,18 @@ _A gyökér szintű mappák és szerepük. Például:_
 - `docs/` — dokumentáció, OpenAPI leírók
 - `specs/` — fejlesztési ciklus specifikációk
 
+## Architektúra
+
+_A projekt előírt architektúrája: a rétegek (komponensek) és a köztük megengedett hívási irány, a feldolgozási modell és a tiltásai. A ciklus terve ehhez méri, hol helyezkedik el a ciklus (`### Architektúra a ciklusban`, és rétegtábla mellett minden tervezett módosítás `Réteg:` mezője), a kapu a `Réteg:` értékét a lenti táblából ellenőrzi, az elemzés és a kódreview pedig a tervet és a kódot ehhez méri. Ha a projekt nem ír elő architektúrát, a szakasz egyetlen sora: `nincs előírás`._
+
+| Réteg | Mit tartalmaz | Kit hívhat |
+|---|---|---|
+| _(pl. `api`)_ | _(pl. HTTP végpontok, kérés-validálás)_ | _(pl. `service`)_ |
+
+**Feldolgozási modell és tiltások:** _(pl. „nem-blokkoló feldolgozás; blokkoló hívás tilos; a korrelációs azonosító a hívási kontextusban halad” — vagy `nincs előírás`)_
+
+**Tesztelési következmény:** _(ha a modellből következik — pl. „az aszinkron láncot a lépéseit kivárva, időkorláttal kell tesztelni” — vagy `—`)_
+
 ## Fejlesztési módszertan
 
 Spec-driven development. A fejlesztés ciklusokra van bontva. A workflow két egyszeri setup lépésből és egy 8 lépéses per-ciklus loop-ból áll:
@@ -158,7 +170,9 @@ _Példák (GNU `sed`):_
 
 ## Deploy a teszt-környezetre
 
-_**Csak a PR nélküli ciklusvég (`/as-merge-deploy-test`) használja**, és csak akkor, ha a `Build és deploy parancs` mező valós parancsot tartalmaz. Az `—` érték azt jelenti: ebben a projektben nincs deploy — a ciklus a verzió-léptetés után beolvad, és a `dev-test` fázis a tervben sem engedélyezett (`exit 3`). PR-es úton nincs deploy-lépés: ami a merge után jön, az a projekt CI/CD-jéé._
+_**Csak a PR nélküli ciklusvég (`/as-merge-deploy-test`) használja.** A `Deploy állapota` mező három értéke: `kész` — a `Build és deploy parancs`, a `Health-check` és a `Visszaállító parancs` valós (csak így írható), a ciklusvég telepít és dev-tesztet futtat; `under construction` — **lesz** távoli deploy és dev-teszt, de a részletek még nem ismertek: parancs nincs a szakaszban, csak a cél-környezet és az engedélyezett célok (ha tudhatók), és ha ismert, melyik ciklus építi meg a telepítőt; addig a ciklusvég telepítés és dev-teszt nélkül olvaszt be (`deploy: under construction`), és a szakaszt az a ciklus tölti ki `kész`-re, amelyik a telepítőt építi; `nincs` — ebben a projektben nincs deploy, a `dev-test` fázis a tervben sem engedélyezett. A mező nélküli régi szakasz: valós parancs → `kész`, `—` → `nincs`. A szakaszt egy helyről olvassa a keret (`run-tests.py --deploy-state`). PR-es úton nincs deploy-lépés: ami a merge után jön, az a projekt CI/CD-jéé._
+
+**Deploy állapota:** `nincs` _(`kész` · `under construction` · `nincs`)_
 
 ### Hova
 
@@ -316,12 +330,12 @@ _A titkok helye a projekt gyökerének `secrets/` mappája (`NÉV=érték` sorok
 
 ## Sonar minőségellenőrzés
 
-_(Hagyd ki ezt a szekciót, ha a projekt nem használ SonarQube-ot.)_
+_(A szekció nem hagyható ki: az `00` Sonar-interjúja tölti ki, és a lezáró kapuja (`sonar_common.py check`) nézi. Ha nincs központi szerver, a `local` mód az alap — a helyi konténert a `static-checks.py` magától indítja. Sonar nélkül a projekt csak a felhasználó kifejezett utasítására fut: `none — <ki és mikor mondta ki>`.)_
 
-- **Sonar mode:** `local` _(a három érték egyike, kötelező — nincs alapérték: `local` = a fejlesztő gépén, podmanban futó szerver · `central` = központi szerver, a `SONAR_TOKEN` kötelező, és a projekt-kulcs ciklusonként külön · `none` = a Sonar-réteg kimarad, és ez látszik a riportban)_
-- **Sonar szerver indítása (Podman):** _(`Sonar mode: local`; a szerver token nélkül vagy automatikusan előállított tokennel is használható)_
+- **Sonar mode:** `local` _(a három érték egyike, kötelező: `central` = központi szerver — az URL, a token env-változója és a projekt-kulcs képzése az interjúból; a projekt-kulcs ciklusonként külön · `local` = **ha nincs központi szerver, ez az alap**: a fejlesztő gépén, podmanban futó szerver, token nélkül (az (A) út) · `none — <a felhasználó utasítása, dátum>` = a Sonar-réteg kimarad — csak a felhasználó kifejezett utasítására, a mező rögzíti, ki és mikor mondta ki, és ez látszik a riportban)_
+- **Sonar szerver indítása (Podman):** _(`Sonar mode: local`; a `static-checks.py` a `sonar` sor előtt megnézi a szervert, és ha nem fut, **kérdés nélkül elindítja** az (A) sor parancsával — a meglévő, leállt konténert `start`-tal —, megvárja az `UP`-ot, és a friss szerveren beállítja a token nélküli hozzáférést; a konténer-futtató hiánya vagy a sikertelen indítás környezeti hiba)_
   - **(A) token nélkül:** `podman run -d --name sonarqube -p 9000:9000 -e SONAR_FORCEAUTHENTICATION=false docker.io/library/sonarqube:community` — ha a szerver `UP` (`curl -s http://localhost:9000/api/system/status`), a friss szerveren a `Anyone` csoportnak add meg a `scan` és a `provisioning` jogot (az alapértelmezett `admin:admin` fiókkal): `curl -s -u admin:admin -X POST http://localhost:9000/api/permissions/add_group -d groupName=Anyone -d permission=scan` és ugyanez `permission=provisioning` mellett. Utána a scanner és a `sonar-gate.py` token nélkül fut.
-  - **(B) automatikus tokennel:** `podman run -d --name sonarqube -p 9000:9000 docker.io/library/sonarqube:community` — ha a szerver `UP`: `curl -s -u admin:admin -X POST http://localhost:9000/api/user_tokens/generate -d name=ale-spec` (a válasz `token` mezője), és ezt írd a `secrets/` mappa egy fájljába `SONAR_TOKEN=<token>` sorként (a README leírja). A scanner és a kapu ezt használja.
+  - **(B) automatikus tokennel — csak, ha a felhasználó a helyi szervert kifejezetten tokennel kéri:** `podman run -d --name sonarqube -p 9000:9000 docker.io/library/sonarqube:community` — ha a szerver `UP`: `curl -s -u admin:admin -X POST http://localhost:9000/api/user_tokens/generate -d name=ale-spec` (a válasz `token` mezője), és ezt írd a `secrets/` mappa egy fájljába `SONAR_TOKEN=<token>` sorként (a README leírja). A scanner és a kapu ezt használja.
   - _(Az első elemzésnél az „új kód” kapu üres, tehát zöld; az értékelés a másodiktól indul.)_
 - **Scanner futtatás:** a parancs a `## Statikus és biztonsági ellenőrzések` lista `sonar` sorába kerül, szó szerint — például:
   - TypeScript/JavaScript: `podman run --rm --network=host -v ".:/usr/src" docker.io/sonarsource/sonar-scanner-cli -Dsonar.projectKey=<project-key> -Dsonar.host.url=http://localhost:9000` _(token nélküli helyi szervernél; tokennel: `-Dsonar.token=$SONAR_TOKEN`; SELinuxos gépen a kötet `":/usr/src:z"` legyen)_
@@ -330,19 +344,23 @@ _(Hagyd ki ezt a szekciót, ha a projekt nem használ SonarQube-ot.)_
   - _(további nyelvek: scanner parancsot a projekt struktúrájához igazítva tölts ki)_
 - **Projekt kulcs (`sonar.projectKey`):** _töltsd ki a projekt azonosítójával_
 - **Sonar host URL:** `http://localhost:9000` _(a `sonar-gate.py` innen kérdezi le a Quality Gate-et az API-n)_
+- **Sonar in CI:** `n/a` _(csak `PR submission: yes` mellett, ha nincs központi Sonar: `container` = a PR körében a CI Sonar-konténert indít (a futtatón podman vagy docker-in-docker és hálózat kell) · `none` = a PR körében a Sonar kimarad; a mező hiánya a PR körében emberi döntés)_
+- **Scanner-beállítások helye:** _(hol élnek a projekt-specifikus scanner-beállítások — `build.gradle` `sonar { }`, `sonar-project.properties`, `pom.xml`, vagy a scanner-parancs kapcsolói —, a fájl megnevezésével)_
+- **Speciális beállítások:** _(kizárások, a lefedettségi riport útvonala, Quality Gate / profil, nyelvi beállítások — mindegyik a forrásfájl megnevezésével; vagy `nincs`)_
 - **Token env-változó:** `SONAR_TOKEN` _(a tokent SOHA ne írd ide — csak a változó nevét; az értéke a `secrets/` mappába vagy a környezetbe kerül; a `sonar-gate.py` a `SONAR_HOST_URL` / `SONAR_PROJECT_KEY` / `SONAR_TOKEN` env-változókat is elfogadja)_
 - **Quality Gate elvárás:** PASSED — a `07-validate` fázisban blokkol, amíg nem teljesül. A kaput a `sonar-gate.py` értékeli az API-ból (QG státusz + bukott feltételek + BLOCKER/CRITICAL/MAJOR findingek), nem a riport LLM-es elolvasásával
-- **Sonar riport helye:** a validálási kör mappája — `specs/cycle-NN-<cycle-name>/test-report/validate/round-NN/sonar-report.md` (+ `.html`); automatikusan generálódik a validálás során, körönként külön (TR5)
+- **Sonar riport helye:** a validálási kör mappája — `specs/cycle-NN-<cycle-name>/test-report/validate/round-NN/sonar-report.md` (+ `.html`); automatikusan generálódik a validálás során, körönként külön (TR5). **A Sonar-riportot csak a `sonar-gate.py` állítja elő** (`--out`): saját Sonar-riport generátor nem kerül a riport-táblába, és a gépi tesztfuttatási táblába sem kerül Sonar-parancs
 
 ## Statikus és biztonsági ellenőrzések
 
-_A validálás statikus lépése ebből a listából futtat — a fejlesztő gépén és a PR körében is ugyanebből; a pipeline csak a környezetet adja (futtatókép, hálózat, titkok env varban), a parancsot nem. Soronként egy ellenőrzés, a parancs **szó szerint**. A `Bukás` oszlop: `kilépő kód ≠ 0`, vagy a Sonar-elemzés sorában a `sonar-gate.py` küszöbei — ez a sor csak elindítja az elemzést, az ítéletet a `sonar-gate.py` adja. A parancsban a `{round}` helyőrző a validálási kör mappája (oda írhat riportot). Ha a projektnek nincs ilyen ellenőrzése, a tábla maradjon üresen — ez kimondott válasz._
+_A validálás statikus lépése ebből a listából futtat — a fejlesztő gépén és a PR körében is ugyanebből; a pipeline csak a környezetet adja (futtatókép, hálózat, titkok env varban), a parancsot nem. Soronként egy ellenőrzés, a parancs **szó szerint**. A `Bukás` oszlop: `kilépő kód ≠ 0`, vagy a Sonar-elemzés sorában a `sonar-gate.py` küszöbei — ez a sor csak elindítja az elemzést, az ítéletet a `sonar-gate.py` adja. A parancsban a `{round}` helyőrző a validálási kör mappája (oda írhat riportot). A `Bukás` harmadik alakja a SARIF-küszöb: `sarif: <fájl> ≥ <súlyosság>` (`low` · `medium` · `high` · `critical`) — a küszöb feletti találat tételenként a kör bukott eleme, az alatti csak a riportba kerül. A `Fázis` oszlop (`implement`, `validate`, vesszős felsorolás) mondja meg, ki futtatja: az `implement` sort a `06` a fázis végén (csak gyors, szerver nélküli ellenőrzés: lint, típus-ellenőrzés, gyors titok-szkenner), a `validate` sort a validálás; a `sonar` sor és a nehéz szkennerek csak `validate`. Ha a projektnek nincs ilyen ellenőrzése, a tábla maradjon üresen — ez kimondott válasz._
 
-| Ellenőrzés | Parancs | Bukás |
-|---|---|---|
-| sonar | `<a Sonar-scanner parancsa, a fenti Sonar-szekció szerint>` | `sonar-gate.py` küszöbei |
-| lint | `<a lint parancsa>` | kilépő kód ≠ 0 |
-| függőségek | `<a függőség-szkenner parancsa, pl. npm audit --audit-level=high>` | kilépő kód ≠ 0 |
+| Ellenőrzés | Parancs | Bukás | Fázis |
+|---|---|---|---|
+| sonar | `<a Sonar-scanner parancsa, a fenti Sonar-szekció szerint>` | `sonar-gate.py` küszöbei | validate |
+| lint | `<a lint parancsa>` | kilépő kód ≠ 0 | implement, validate |
+| függőségek | `<a függőség-szkenner parancsa, pl. npm audit --audit-level=high>` | kilépő kód ≠ 0 | validate |
+| semgrep | `<pl. podman run --rm -v "$PWD:/src" docker.io/semgrep/semgrep semgrep scan --config auto --sarif -o /src/{round}/semgrep.sarif>` | `sarif: {round}/semgrep.sarif ≥ high` | validate |
 
 ## Kockázatok és ismert korlátok
 
@@ -359,6 +377,15 @@ _Projekt szintű technikai korlátok, elfogadott POC határok._
 
 <!-- ANCHOR:statikus-ellenorzes-kerdes -->
 *„Milyen statikus és biztonsági ellenőrzések fussanak minden validálásban (a fejlesztő gépén és a PR körében is ugyanezek)? Például a Sonar-elemzés, lint, típus-ellenőrzés, függőség- és titok-szkenner — mindegyikhez a **szó szerinti parancsot** kérem, és hogy mi számít bukásnak. Ha egy sincs, mondd ki: akkor a lista üresen marad."*
+
+<!-- ANCHOR:sonar-interju -->
+*„A Sonarról három kérdésem van, egyenként: (1) Van-e a projektnek **központi Sonar szervere**? Ha igen: az URL, a token env-változójának neve, és hogyan képezzük a projekt-kulcsot. Ha nincs, a fejlesztő gépén futó helyi konténer lesz (token nélkül, a validálás magától indítja). (2) Hol élnek a **scanner-beállítások** (`build.gradle` `sonar { }`, `sonar-project.properties`, `pom.xml`, vagy a scanner-parancs kapcsolói)? (3) Van-e **speciális beállítás** — kizárás, a lefedettségi riport útvonala, Quality Gate / profil, nyelvi beállítás?"*
+
+<!-- ANCHOR:biztonsagi-szkenner-kerdes -->
+*„A Sonar mellett fusson-e további biztonsági ellenőrzés? A projekt stackje alapján ezeket ajánlom (mind választható, a parancs lehetőleg konténerből, hogy ne kelljen telepíteni): <a stackhez illő lista — függőség-sebezhetőség: `npm audit` / OWASP Dependency-Check / `trivy fs` · SAST: `semgrep` · titok-szkenner: `gitleaks` · konténer-image: `trivy image`>. Amelyiket kéred, ahhoz a bukási küszöböt is megkérdezem (SARIF-nál a súlyosság: `high`, `critical` …)."*
+
+<!-- ANCHOR:sonar-ci-kerdes -->
+*„A PR körében, központi Sonar nélkül: indítson-e a CI Sonar-konténert (ehhez a futtatón podman vagy docker-in-docker és hálózat kell), vagy a PR körében maradjon ki a Sonar?"*
 
 <!-- ANCHOR:teszt-stack-kerdes -->
 *„A javasolt teszt stack: <default>. Megfelelő, vagy mást szeretnél?"*
@@ -378,11 +405,14 @@ _Projekt szintű technikai korlátok, elfogadott POC határok._
 <!-- ANCHOR:RM8-review-merge-kerdes -->
 *„Hogyan zárul a ciklus ebben a projektben? (a) **Van-e PR feladás**, vagy a ciklus ága közvetlenül, a te gépeden kerül vissza a fő branch-re? (b) A review és a merge a **te gépeden** fut (izolált SDD), vagy a PR triggereli a CI/CD-t, és ott, **emberi beavatkozás nélkül** megy (központosított SDD)? Ez dönti el, hogy a ciklus végén egyetlen skill fut (`/as-merge-deploy-test`), vagy kettő (`/as-create-pr` → `/as-merge`)."*
 
+<!-- ANCHOR:architektura-kerdes -->
+*„Ír-e elő a projekt **architektúrát**? Ha igen: milyen **rétegek** (vagy komponensek) vannak, mit tartalmaz mindegyik, és melyik melyiket **hívhatja** — és van-e előírt **feldolgozási modell** (például nem-blokkoló, eseményvezérelt) a tiltásaival együtt, és ennek van-e **tesztelési következménye**? Ha nincs előírás, mondd ki: akkor a ciklusok terve ezt a mondatot írja, és a ciklus által érintett modulokat sorolja fel.”*
+
 <!-- ANCHOR:PR-validalas-kihagyas-kerdes -->
 *„A PR körében a validálás a friss fő branch-csel egyesített kódon újra lefut (ugyanaz, mint a te gépeden). **Kihagyható-e**, ha a helyi validálás zöld teljes köre ugyanerre a kódra szól — a fő branch azóta nem ment előre, és kódváltozás sem történt?"*
 
 <!-- ANCHOR:deploy-kerdes -->
-*„Van-e a projektnek **teszt-környezete**, ahová a ciklus a beolvasztás előtt települhet, és ahol a dev-teszt lefuthat? Ha igen, kérem: a környezet nevét és elérését, a build és deploy parancsot **szó szerint** (a `{version}` helyőrzővel), a csomag-címkét, a health-check parancsot, a rollout-időkorlátot és — **kötelezően** — a **visszaállító parancsot**, amely az előző verzióra állítja a környezetet. Ha nincs ilyen, mondd ki: akkor a ciklus a verzió-léptetés után beolvad, dev-teszt nélkül."*
+*„Van-e a projektnek **teszt-környezete**, ahová a ciklus a beolvasztás előtt települhet, és ahol a dev-teszt lefuthat? Ha igen, kérem: a környezet nevét és elérését, a build és deploy parancsot **szó szerint** (a `{version}` helyőrzővel), a csomag-címkét, a health-check parancsot, a rollout-időkorlátot és — **kötelezően** — a **visszaállító parancsot**, amely az előző verzióra állítja a környezetet. Ha nincs ilyen, mondd ki: akkor a ciklus a verzió-léptetés után beolvad, dev-teszt nélkül. **Ha lesz, de a részletek még nem ismertek** (például a telepítőt egy későbbi ciklus építi meg), az is jó válasz: akkor a szakasz `under construction` állapotot kap, parancs nélkül — elég a cél-környezet, az engedélyezett célok, és ha tudod, melyik ciklus építi meg."*
 
 _A kérdezés **csoportonként, egyszerre egy csoportra** megy a deploy-szekció al-címsorai szerint: (1) **Hova** — a cél-környezet és az engedélyezett célok; (2) **Előfeltételek** — hozzáférés, előfeltétel-ellenőrzés, eszközök, titkok (csak a nevük), hálózat; (3) **Előállítás** — a build és deploy parancs, a címke, a csomag tárolója; (4) **Deploy-ellenőrzés** — a health-check és az elvárt eredménye, a futó verzió lekérdezése, az időkorlát; (5) **Visszaállítás** — a parancs és mikor kell. Az új mezők (az 1. csoport engedélyezett céljain, a `Visszaállító parancson` és a `Build és deploy parancson` kívül mind) kihagyhatók._
 
@@ -394,3 +424,4 @@ _A kérdezés **csoportonként, egyszerre egy csoportra** megy a deploy-szekció
 
 <!-- ANCHOR:zaro-uzenet -->
    *"A projekt konvenciók rögzítve. A következő fázis indítása előtt mindenképpen futtass egy `/clear` parancsot a kontextus kiürítéséhez, majd megkezdhető a ciklusok kezelése: `/as-add-cycles`."*
+   *<doc-link:`/as-add-cycles`|skills-and-agents#as-add-cycles>*

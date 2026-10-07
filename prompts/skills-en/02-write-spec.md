@@ -1,7 +1,7 @@
 ---
 phase: 02
 name: as-write-spec
-description: "alespec - 02. Use it when starting a cycle (Phase 02) based on the roadmap, to specify the functional/business requirements. It works on the git branch of the cycle (the branch was created in phase 01 from 'main'), and creates 'spec.md' ('Ready for planning') + 'spec-questions.md'. Prerequisite: 'specs/roadmap.md' status 'Done'."
+description: "(descriptions.json)"
 prerequisites:
   - "specs/roadmap.md status: <status:done>"
 output:
@@ -21,7 +21,7 @@ shared:
   - "shared/phase-commit.md"
   - "shared/write-boundary.md"
   - "shared/reopen-on-input.md"
-  - "shared/validation-failure-input.md"
+  - "shared/drift.md"
   - "shared/quality-check-spec.md"
   - "shared/fix-mode-spec.md"
   - "shared/subagent-missing.md"
@@ -34,7 +34,7 @@ shared:
 
 We develop software in spec driven development. The development is split into cycles. Every cycle is an independently developable, independently testable subunit of the complete implementation.
 
-This is **phase 2 (0–9)** of the process: 0-init · 1-cycles · **2-spec ←** · 3-plan · 4-tasks · 5-analyze · 6-implement · 7-validate · 8-doc-sync · 9-review.
+This is **phase 2 (0–9)** of the process: 0-init · 1-cycles · **2-spec ←** · 3-plan · 4-tasks · 5-analyze · 6-implement · 7-validate · 8-doc-sync · 9-merge.
 
 ---
 
@@ -44,7 +44,7 @@ This is **phase 2 (0–9)** of the process: 0-init · 1-cycles · **2-spec ←**
 
 1. **`conventions.md` existence check:** read `conventions.md` in the root of the project. If it does not exist, STOP — they should return to phase `00`.
 
-1.a **Working-tree check (only with VCS):** run `git status --short`. If there are uncommitted changes, list them, and ask in one round whether I should commit now or continue — wait for the answer. (In a No-VCS project — according to `conventions.md` there is no version control — this and the branch step below are skipped.)
+1.a **Working-tree check (only with VCS):** run `git status --short`. <!-- INCLUDE:shared/commit-no-ask.md#worktree-check --> (In a No-VCS project — according to `conventions.md` there is no version control — this and the branch step below are skipped.)
 
 2. **Roadmap check:** read `specs/roadmap.md`. **If the status is not `<status:done>`, do not start writing a spec.** Tell the user that the roadmap is not closed yet, and that they should return to the `01` cycle management phase. If the status is `<status:done>`, find the entry of the given cycle (`cycle-NN-<cycle-name>`) in the roadmap, and use that as the starting point of the spec — the behavior, the affected components, the prerequisites and the test criterion all give a basis for elaborating the spec in detail.
 
@@ -273,17 +273,18 @@ _Verifiable, checkable conditions. Every item should be concrete and unambiguous
 
 ## Handover between phases (`*-input-from-prev.md`) — IP1
 
-**What you READ:** if `specs/cycle-NN-<cycle-name>/spec-input-from-prev.md` exists, read it at the beginning of the phase (before writing the spec). It contains the behavioral details that came up in the 01-add-cycles phase but did not fit into the roadmap. Either build every `[ ]` item into the appropriate section of `spec.md`, or drop it with an explicit justification, and tick it off. **Guard:** if the file does not exist, that is not an error — continue.
+**What you READ:** if `specs/cycle-NN-<cycle-name>/spec-input-from-prev.md` exists, read it at the beginning of the phase (before writing the spec). It contains the behavioral details that came up in the 01-add-cycles phase but did not fit into the roadmap. Either build every `[ ]` item into the appropriate section of `spec.md`, or drop it with an explicit justification, and tick it off. **Guard:** if the file does not exist, that is not an error — continue. Process the open items of the `### <sec:roadmap_input_from_prev>` subsection of your roadmap entry the same way (the phases of an earlier cycle wrote them there): the marking there is also `[x]` + `→ incorporated: …` / `→ rejected: …`, the roadmap line is carried by the phase-closing commit. You decide about such an item: behaviour goes into `spec.md`; a technical detail you hand on into `plan-input-from-prev.md`, and close the roadmap item with `[x] → handed on: plan-input-from-prev.md` (the item lives in one place, you do not copy it). **If the item is a pointer** (`— details: cycle-MM-<name>/spec-input-for-upcoming.md`), **follow it**: read the open items of the named source file, and decide about them the same way — the behavior into `spec.md`, the technical detail into `plan-input-from-prev.md`, or you discard it with a reason —, then close the item **in the source file** (`[x] … → incorporated: …` / `→ discarded: …`; this is the only write allowed in the folder of another cycle, only the closing), and the pointer too.
 
 **What you MAY WRITE INTO:**
 - **`plan-input-from-prev.md`** — for **03**: every technical/implementation detail that you took out of the spec or learned during the research (an affected component, an existing solution, a technology constraint, a performance limit).
 - **`tasks-input-from-prev.md`** — for **04**: a concrete preparatory step or ordering constraint that already came to light (e.g. "the key generation has to precede the container build").
+- **`spec-input-for-upcoming.md`** (in your own cycle folder) — for the **next cycle**: if an item is meant for it and carries more concrete data than one sentence (a field list, an error case matrix, an example request / response, a verbatim constraint of the user), the detail goes to the end of the file, with only a one-line pointer into the roadmap (rule 8 of IP1) — you do not write the detail into the roadmap. A short item that fits into one sentence, or one meant for a later cycle, goes into the roadmap (rule 5 of IP1).
 
 <!-- INCLUDE:shared/input-from-prev.md -->
 
 <!-- INCLUDE:shared/bugfix-input.md -->
 
-<!-- INCLUDE:shared/validation-failure-input.md -->
+<!-- INCLUDE:shared/drift.md#drift-rules -->
 
 ---
 

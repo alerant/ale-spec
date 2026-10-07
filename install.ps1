@@ -44,6 +44,13 @@ param(
     # A `command` ág parancs-sablonja, `{prompt}` helyőrzővel.
     [string]$CiAgentCommand = "",
 
+    # A záró üzenetek dokumentáció-linkjének alapja (üresen: az install-helper.py
+    # alapértéke, vagy az ALESPEC_DOCS_BASE_URL környezeti változó).
+    [string]$DocsBaseUrl = "",
+
+    # A teljes link-sablon ({ref}, {lang}, {page}, {anchor}) — felülírja a GitHub-alakot.
+    [string]$DocsUrlTemplate = "",
+
     [switch]$Help
 )
 
@@ -605,6 +612,12 @@ function Build-HelperCiArgs {
     if (-not [string]::IsNullOrWhiteSpace($script:CI_AGENT_COMMAND_CHOICE)) {
         $args_list += @("--ci-agent-command", $script:CI_AGENT_COMMAND_CHOICE)
     }
+    if (-not [string]::IsNullOrWhiteSpace($DocsBaseUrl)) {
+        $args_list += @("--docs-base-url", $DocsBaseUrl)
+    }
+    if (-not [string]::IsNullOrWhiteSpace($DocsUrlTemplate)) {
+        $args_list += @("--docs-url-template", $DocsUrlTemplate)
+    }
     $script:HELPER_CI_ARGS = $args_list
 }
 
@@ -785,6 +798,8 @@ function Install-Claude {
 # ── GitHub Copilot Telepítés ──────────────────────────────────
 function Install-Copilot {
     $agents_dest = Join-Path $script:PROJECT_PATH ".github/agents"
+    $skills_dest = Join-Path $script:PROJECT_PATH ".github/skills"
+    # a régi alak (utasításfájlok) — a telepítő eltávolítja a keret fájljait belőle
     $instructions_dest = Join-Path $script:PROJECT_PATH ".github/instructions"
 
     # .github mappa létrehozás
@@ -795,8 +810,8 @@ function Install-Copilot {
     }
 
     # Ütközés ellenőrzés
-    if (Has-ExistingContent @($agents_dest, $instructions_dest)) {
-        Ask-Conflict ".github/agents és .github/instructions" "mappa"
+    if (Has-ExistingContent @($agents_dest, $skills_dest, $instructions_dest)) {
+        Ask-Conflict ".github/agents és .github/skills" "mappa"
         switch ($script:CONFLICT_ANSWER) {
             1 {
                 Write-Warn "Copilot telepítés kihagyva, a meglévő fájlok érintetlenek."
@@ -812,7 +827,7 @@ function Install-Copilot {
 
     # Agents & Skills
     Write-Host ""
-    Write-Host "  ${BLUE}📦 Copilot Agent-ek és Utasítások telepítése (.github/)${RESET}"
+    Write-Host "  ${BLUE}📦 Copilot ágensek és skillek telepítése (.github/)${RESET}"
     Write-Separator
 
     Write-Info "Fájlok másolása és modellek konfigurálása..."
@@ -1073,12 +1088,12 @@ function Show-Summary {
         Write-Host "  ${GRAY}A telepített struktúra:${RESET}"
         Write-Host "  ${DIM}$($script:PROJECT_PATH)/.github/"
         Write-Host "  ├── agents/        ${CYAN}(*.agent.md fájlok modell-konfigurációval)${RESET}${DIM}"
-        Write-Host "  └── instructions/  ${CYAN}(fázis-skillek, *.instructions.md)${RESET}"
+        Write-Host "  └── skills/        ${CYAN}(fázis-skillek, as-<név>/SKILL.md)${RESET}"
         Write-Host ""
         Write-Separator
         Write-Host ""
         Write-Host "  ${GRAY}Kezdéshez a Copilot Chat ablakban vagy a Copilot CLI-ben"
-        Write-Host "  használd a ${CYAN}@as-init-project${GRAY} utasítást a kezdéshez!${RESET}"
+        Write-Host "  hívd meg a ${CYAN}/as-init-project${GRAY} skillt a kezdéshez!${RESET}"
     }
     Write-Host ""
 }
@@ -1110,6 +1125,11 @@ Parameterek:
                          IDE-binaris 'antigravity chat' parancsara szolt; az
                          'agy -p' headless modja meg nincs a CI-belepokben).
   -CiAgentCommand <s>    a `command` ag parancs-sablonja, `{prompt}` helyorzovel
+  -DocsBaseUrl <URL>     a zaro uzenetek dokumentacio-linkjenek alapja
+                         (default: https://github.com/berkiadamalerant; kornyezeti
+                         valtozoval is: ALESPEC_DOCS_BASE_URL)
+  -DocsUrlTemplate <s>   a teljes link-sablon, felulirja a GitHub-alakot:
+                         {ref}, {lang}, {page}, {anchor} helyorzokkel
   -Help                  ez a sugo
 
 Megjegyzes:
