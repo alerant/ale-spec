@@ -24,3 +24,14 @@
 
 - [ ] [a tétel] — **ciklus:** <cycle-MM-név | új ciklus: <téma>> — **miért:** <egy mondat> _(forrás: cycle-NN · 06-implement · ÉÉÉÉ-HH-NN)_
 - [x] [a tétel] — **ciklus:** új ciklus — **miért:** <egy mondat> _(forrás: cycle-NN · 02-write-spec · ÉÉÉÉ-HH-NN)_ → beosztva: `cycle-KK-<név>`
+<!-- ANCHOR:IP8-kovetkezo-ciklus-formatum -->
+# Cycle NN: <cím> — a következő ciklus bemenete
+
+- [ ] U01 — [a tétel egy sorban] _(forrás: cycle-NN · 03a-write-code-plan · ÉÉÉÉ-HH-NN)_
+  [a részletek: mezőlista, hibaesetek, példa kérés / válasz, a felhasználó szó szerinti megkötései]
+- [x] U02 — [a tétel egy sorban] _(forrás: cycle-NN · 07-validate · ÉÉÉÉ-HH-NN)_ → átvéve: cycle-KK-<név>
+
+A roadmap-mutató (a `### Input from prev cycle` alszakaszban vagy az `## Input for future cycles` szakaszban):
+
+- [ ] <a téma egy sorban> — részletek: cycle-NN-<név>/spec-input-for-upcoming.md _(forrás: cycle-NN · 03a-write-code-plan · ÉÉÉÉ-HH-NN)_
+- [x] <a téma egy sorban> — részletek: cycle-NN-<név>/spec-input-for-upcoming.md _(forrás: …)_ → átvéve: cycle-KK-<név>
