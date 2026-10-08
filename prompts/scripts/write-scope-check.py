@@ -538,7 +538,12 @@ def snapshot(args, root, cycle_rel):
     if not head or dm is None:
         print("HIBA: a HEAD vagy a `git status` nem olvasható.", file=sys.stderr)
         return 2
-    data = {"cycle": cycle_rel, "head": head, "dirty": dm}
+    # A javítás előtti munkafa (a hurok köztes, commitolatlan javításaival) egy
+    # commit-objektumban — a munkafát és az indexet nem érinti. Ebből építhető fel a
+    # javítás előtti állapot egy ideiglenes worktree-ben, ha egy bukást „örököltnek”
+    # kell bizonyítani (a követetlen új fájlokat nem tartalmazza).
+    stash = (git(["stash", "create"], root, check_rc=False) or "").strip() or None
+    data = {"cycle": cycle_rel, "head": head, "stash": stash, "dirty": dm}
     p = Path(args.snapshot)
     p.parent.mkdir(parents=True, exist_ok=True)
     p.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")

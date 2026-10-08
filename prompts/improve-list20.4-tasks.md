@@ -52,7 +52,7 @@
 - [x] `P5` — apró leletek — az 5., 6., 22. próba és a 14. próba `D19`-része zöld, HU és EN (26/26) (2026-10-08)
 - [x] `P1` — a körblokk — az 1.–4. próba és a 23. próba `round-log` / `failed-validation` része zöld, HU és EN (48/48) (2026-10-08)
 - [x] `P4` — a megállás és a drift — a 7., 8. próba és a 24. próba `D13`-része zöld, HU és EN (12/12) (2026-10-08)
-- [ ] `P2` — a kód-fixer
+- [x] `P2` — a kód-fixer — a 10. élő próba zöld a harmadik futásra (két próba-lelet javítva), headless `claude` CLI-vel (2026-10-08)
 - [ ] `P3` — a hibaág
 - [ ] `P6` — a záró üzenet
 - [ ] `P8` — a Sonar modellje
