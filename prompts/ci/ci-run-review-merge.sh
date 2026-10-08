@@ -686,10 +686,11 @@ ce_pre() {
       case "$sonar_mode" in
         none) log '  · Sonar mode: none — a Sonar-réteg kimarad' ;;
         local)
-          # Helyi Sonar, központi szerver nélkül. A fejlesztő gépén (--local) a
-          # `static-checks.py` a szervert magától elindítja — itt csak a drága ágens-
-          # futás ELŐTT derül ki, ha ez nem lehetséges. A CI-ben a `Sonar in CI` mező
-          # dönt (`container` · `none`); a hiánya emberi döntés (a CI nem találgat).
+          # A keret kezelte helyi Sonar. A fejlesztő gépén (--local) a `static-checks.py` a
+          # keret címkés konténerét magától indítja — itt csak a drága ágens-futás ELŐTT
+          # derül ki, ha ez nem lehetséges. A CI-ben a `Sonar in CI` mező dönt (`container`
+          # · `none`); a hiánya emberi döntés (a CI nem találgat). A CI friss konténerén a
+          # ciklus kulcsa nincs meg, ezért az alap-scan minden futásban lefut.
           local smsg ci_mode
           if [ "$LOCAL" -eq 1 ]; then
             ci_mode=container
@@ -711,7 +712,15 @@ ce_pre() {
                 bad=1
               fi ;;
           esac ;;
-        central) require_env SONAR_TOKEN 'Sonar mode: central — a sonar-gate.py a Quality Gate-et az API-ból kérdezi' || bad=1 ;;
+        remote)
+          # A keret által nem kezelt szerver: a címe a `.alespec-env/`-ben, a token titok —
+          # a hiányzó adatot a `sonar_common.py check` a nevével és a helyével írja ki.
+          local cmsg
+          if cmsg="$("$PYTHON_BIN" "${SCRIPT_DIR}/sonar_common.py" check "$CONVENTIONS" 2>&1)"; then
+            log '  ✓ Sonar (remote): a cím a .alespec-env/-ben, a token megvan'
+          else
+            warn "  ✗ ${cmsg#HIBA: }"; bad=1
+          fi ;;
       esac
     fi
   fi

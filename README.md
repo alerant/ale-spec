@@ -110,7 +110,7 @@ flowchart LR
         direction TB
         C1["<b>9b</b> Validation<br/>(with a fix loop)"]:::ci
         C2["<b>9b</b> Merge"]:::ci
-        SONC["Central<br/>Sonar"]:::ext
+        SONC["Remote<br/>Sonar"]:::ext
         C1 --> C2
         C2 -.-> SONC
     end

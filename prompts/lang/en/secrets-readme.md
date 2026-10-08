@@ -36,4 +36,4 @@ _The **names** of the variables in use, with a one-sentence description (no valu
 
 | Name | What it is for |
 |------|----------------|
-| `SONAR_TOKEN` | access to Sonar (only `Sonar mode: central`, or if the local server asks for a token) |
+| `SONAR_TOKEN` | access to Sonar (only `Sonar mode: remote`: the central server, or a tokened local Sonar managed by the user) |

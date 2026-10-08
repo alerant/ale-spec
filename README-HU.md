@@ -110,7 +110,7 @@ flowchart LR
         direction TB
         C1["<b>9b</b> Validálás<br/>(önjavító hurokkal)"]:::ci
         C2["<b>9b</b> Merge"]:::ci
-        SONC["Központi<br/>Sonar"]:::ext
+        SONC["Távoli (remote)<br/>Sonar"]:::ext
         C1 --> C2
         C2 -.-> SONC
     end

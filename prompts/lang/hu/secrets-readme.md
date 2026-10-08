@@ -36,4 +36,4 @@ _A használt változók **nevei**, egy-egy mondatos leírással (érték nélkü
 
 | Név | Mire kell |
 |-----|-----------|
-| `SONAR_TOKEN` | a Sonar elérése (csak `Sonar mode: central`, vagy ha a helyi szerver tokent kér) |
+| `SONAR_TOKEN` | a Sonar elérése (csak `Sonar mode: remote`: a központi szerver, vagy a felhasználó kezelte, tokenes helyi Sonar) |

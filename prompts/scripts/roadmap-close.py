@@ -3,7 +3,9 @@
 
 A `09b` a merge-kapu zöld eredménye UTÁN, a beolvasztás ELŐTT hívja, hogy a lezárás
 a PR része legyen (és a `main`-en is ott legyen). Idempotens: a már lezárt
-címsort nem írja át.
+címsort nem írja át. `Sonar mode: local` esetén a lezárás a ciklus Sonar-kulcsát is
+törli a keret szerveréről (`sonar_common.delete_cycle_key`; ha a konténer nem fut,
+egy sor — a lezárást nem akasztja meg).
 
   exit 0 — a címsor lezárva (most, vagy már korábban)
   exit 1 — a roadmapban nincs a ciklushoz tartozó címsor (a hívó jelzi, nem találgat)
@@ -17,6 +19,17 @@ Használat (a projekt gyökeréből):
 import re
 import sys
 from pathlib import Path
+
+
+def _delete_sonar_key(num):
+    """`local` módban a lezárt ciklus Sonar-kulcsa törlődik (best-effort)."""
+    try:
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+        from sonar_common import delete_cycle_key
+        if Path("conventions.md").is_file():
+            delete_cycle_key("conventions.md", f"cycle-{num:02d}")
+    except (ImportError, SystemExit, Exception) as exc:   # a lezárást nem akasztja meg
+        print(f"· a ciklus Sonar-kulcsa nem törölhető most: {exc}")
 
 
 def main(argv):
@@ -41,6 +54,7 @@ def main(argv):
         lines[i] = line.rstrip("\r\n") + " ✅" + nl
         roadmap.write_text("".join(lines), encoding="utf-8")
         print(f"✓ lezárva: {lines[i].strip()}")
+        _delete_sonar_key(num)
         return 0
     print(f"HIBA: a roadmapban nincs a cycle-{num:02d} címsora", file=sys.stderr)
     return 1

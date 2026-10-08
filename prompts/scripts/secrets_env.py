@@ -54,6 +54,8 @@ _MSG = {
     "hu": {
         "title": "HIBA: a keret régi beállítás-alakja — a scriptek a régi helyről nem olvasnak:",
         "secrets": "  - létező `secrets/` mappa a `.alespec-secrets/` titkai nélkül",
+        "sonar_central": "  - `Sonar mode: central` a `conventions.md`-ben (a keret által nem kezelt szerver ma `remote`)",
+        "sonar_url": "  - a Sonar címe a `conventions.md` Sonar-szakaszában áll, `.alespec-env/sonar.env` nélkül",
         "steps": (
             "Kézi lépések (egyszer, a projekt gyökerében):\n"
             "  1. a titokfájlok áthelyezése: `mkdir -p .alespec-secrets && mv secrets/*.env .alespec-secrets/`\n"
@@ -73,6 +75,8 @@ _MSG = {
     "en": {
         "title": "ERROR: the old settings layout of the framework — the scripts do not read the old place:",
         "secrets": "  - an existing `secrets/` folder without the secrets of `.alespec-secrets/`",
+        "sonar_central": "  - `Sonar mode: central` in `conventions.md` (a server not managed by the framework is `remote` now)",
+        "sonar_url": "  - the Sonar address stands in the Sonar section of `conventions.md`, without `.alespec-env/sonar.env`",
         "steps": (
             "Manual steps (once, at the project root):\n"
             "  1. move the secret files: `mkdir -p .alespec-secrets && mv secrets/*.env .alespec-secrets/`\n"
