@@ -28,7 +28,7 @@
 | [`list20.1`](improve-list20.1.md) | `list20.1` — 20.1 improvement | `Master merge kész` (2026-10-07) | `improve-list20.1` | 2026-10-06 | 2026-10-07 `a0b21d4` | `v0.20.3` (2026-10-08) | a nyitott Copilot-tétel a `list20.2`-ben folytatódik |
 | [`list20.2`](improve-list20.2.md) | `list20.2` — 20.2 improvement | `Master merge kész` (2026-10-07) | `improve-list20.2` | 2026-10-07 | 2026-10-07 `b1f0546` | `v0.20.3` (2026-10-08) | a link megnyitása a privát repó miatt nem mért |
 | [`list20.3`](improve-list20.3.md) | `list20.3` — 20.3 improvement | `Master merge kész` (2026-10-08) | `improve-list20.3` | 2026-10-07 | 2026-10-08 `02c68c8` | `v0.20.3` (2026-10-08) | mind a hat csomag és mind a 13 próba kész, a próbák két nyitott tétele javítva, a demó pusholva; a 7. szakasz naplójában |
-| [`list21`](improve-list21.md) | Az Antigravity CLI (`agy`) mint a központosított SDD CI-ágense | `Specifikáció alatt` (2026-10-06) | `improve-list21` | 2026-10-06 | — | — | felvéve; a specifikálás a `list20` után indul |
+| [`list21`](improve-list21.md) | Az Antigravity CLI (`agy`) mint a központosított SDD CI-ágense | `Specifikáció alatt` (2026-10-08) | `improve-list21` | 2026-10-06 | — | — | a `main` (list20.1–20.3) beolvasztva, a lista hozzáigazítva; `Q10`–`Q12` nyitott |
 | [`list22`](improve-list22.md) | A keretrendszer saját tesztkészlete: minden platform, minden skill és subagent, a telepítő minden ága | `Specifikáció alatt` (2026-10-06) | — | 2026-10-06 | — | — | nyitott kérdés nincs; a `framework-development.md`-t a `list20.2` hozta létre, ez a kör a teszt-részekkel bővíti |
 
 **Jelmagyarázat.**
