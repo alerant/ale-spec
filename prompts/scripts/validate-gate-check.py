@@ -543,10 +543,26 @@ def check_test_review(cycle, rep, stage, require):
         return
     report_text = read(rr.report_path(cycle, BASE))
     closed = rr.closed_rounds(report_text)
+    by_num = {r["num"]: r for r in rr.rounds(report_text)}
     for path in sorted((cycle / "test-report" / BASE).glob(f"round-*/{rr.TEST_REVIEW_FILE}")):
+        rel = path.relative_to(cycle).as_posix()
         if rr.review_unfinished(read(path)):
-            rep.bad(f"{path.relative_to(cycle).as_posix()}: a tesztek átnézése befejezetlen "
+            rep.bad(f"{rel}: a tesztek átnézése befejezetlen "
                     f"({fld('f_review_state')}: {st('review_running')}) — a kör nem zárható le vele")
+        # Az időzítés őre: a tesztek átnézése csak a zöld teljes kör végén fut — gyors
+        # körben és bukott lépést tartalmazó körben nem (egy „előrehozott” átnézés egy
+        # még változó tesztkészletet ítél meg, és a kör eredményét elfedi).
+        m = re.match(r"round-(\d+)$", path.parent.name)
+        rnd = by_num.get(int(m.group(1))) if m else None
+        if rnd is None:
+            continue
+        if rnd["type"] == "light":
+            rep.bad(f"{rel}: a tesztek átnézése gyors körben futott — csak a zöld teljes kör "
+                    "végén futhat")
+        elif rr.failed_steps(rnd["block"]):
+            rep.bad(f"{rel}: a tesztek átnézése bukott lépést tartalmazó körben futott "
+                    f"({', '.join(rr.failed_steps(rnd['block']))}) — csak a zöld teljes kör "
+                    "végén futhat")
     if not require:
         return
     if not closed:

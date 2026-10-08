@@ -52,6 +52,7 @@ Készíts egy strukturált markdown jelentést a hívó által megadott kör-map
 - **A leírás érthető mondat, kódok nélkül:** mi a baj, és miért számít — a teljes tétel-leírás csak itt áll, a validálási riport csak egy rövid mondatot és egy linket visz át.
 - **Az azonosító stabil:** az orchestrátor ezzel lépteti a leállási számlálót (`failure-counter.py --failed-item "MF-01"`), ezért gyors körben egy tovább élő tétel **ugyanazt az azonosítót** kapja, és egy korábbi kör számát új tételnek nem adod ki — az újak a sor végén folytatódnak.
 - Ha egy szakaszban nincs tétel, a szakasz maradjon meg üresen (vagy „<status:none_marker>") — ne hagyd ki, hogy az olvasás determinisztikus legyen.
+- **Az azonosító csak tételsorban áll azonosítóként:** a `- **MF-NN** — …` sor elején. Az összefoglalóban és az indoklásban a lezárt tételekre a kör számával hivatkozz (*„a korábbi körök lezárt tételei”*), azonosító-tartomány (`MF-01..05`) nélkül — a gép a tételsorokat olvassa, és egy szabad szövegbe írt azonosító eltűnt tételnek látszhat.
 - **A fejléc** három sora: `<field:f_review_state>` (`<status:review_running>` / `<status:review_finished>`), `<field:f_review_round>` (a kör száma és típusa) és `<field:f_what_reviewed>` (a teljes diff, vagy gyors körben az előző kör nyitott tételei és a javítás diffje). Az `## <sec:summary>` két-három mondat, kódok nélkül.
 
 

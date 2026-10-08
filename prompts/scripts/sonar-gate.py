@@ -43,7 +43,7 @@ from pathlib import Path
 
 from lang_keys import fld, sec
 from secrets_env import load_secrets
-from sonar_common import cycle_token, project_key_for, read_mode, read_url_and_key
+from sonar_common import cycle_token, local_mode_warnings, project_key_for, read_mode, read_url_and_key
 
 BLOCKING = ("BLOCKER", "CRITICAL", "MAJOR")
 ALL_SEVERITIES = ("BLOCKER", "CRITICAL", "MAJOR", "MINOR", "INFO")
@@ -184,6 +184,8 @@ def main():
     if mode_err:
         print("HIBA: " + mode_err, file=sys.stderr)
         return 2
+    for warning in local_mode_warnings(args.conventions):
+        print(warning, file=sys.stderr)
     if mode == "none":
         print("Sonar: kihagyva (Sonar mode: none)")
         if args.out:

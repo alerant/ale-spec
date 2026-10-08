@@ -172,6 +172,28 @@ def findings(block):
     return rows
 
 
+def steps(block):
+    """A kör lépés-táblájának sorai: [{num, time, name, ran, result}, ...]."""
+    body = _section(block, sec("steps_execution_order"))
+    if body is None:
+        return []
+    rows = []
+    for line in body.splitlines():
+        if not line.strip().startswith("|"):
+            continue
+        cells = _cells(line)
+        if len(cells) < 5 or set(cells[0]) <= set("-: ") or cells[0] == "#":
+            continue
+        rows.append({"num": cells[0], "time": cells[1], "name": cells[2],
+                     "ran": cells[3], "result": cells[4]})
+    return rows
+
+
+def failed_steps(block):
+    """A bukott lépések neve: az eredmény-cella `✗`-gel kezdődik."""
+    return [r["name"] for r in steps(block) if r["result"].lstrip().startswith("✗")]
+
+
 def is_must_fix(row):
     return row["severity"].strip().lower() in (st("must_fix").lower(), "must fix")
 
@@ -234,8 +256,34 @@ def test_review_must_fix_ids(text):
     return review_section_ids(text, st("must_fix"), TEST_REVIEW_ID_RE)
 
 
+_ITEM_MF_RE = re.compile(r"^\s*-\s*(?:\[[ xX]\]\s*)?\*\*(MF-\d+)\*\*", re.MULTILINE)
+
+
+def _section_body(text, label):
+    m = re.search(r"^##\s+" + re.escape(label) + r"\s*$", text or "", re.MULTILINE | re.IGNORECASE)
+    if not m:
+        return None
+    tail = text[m.end():]
+    nxt = re.search(r"^##\s", tail, re.MULTILINE)
+    return tail[:nxt.start()] if nxt else tail
+
+
 def review_all_mf_ids(text):
-    return list(dict.fromkeys(re.findall(r"\bMF-\d+\b", text or "")))
+    """A review `MF-NN` TÉTELEI: a `Must fix` szakasz és az „Az előző kör tételei”
+    szakasz tételsorai (`- **MF-NN** …`). A szabad szöveg (összefoglaló, indoklás)
+    egy azonosító-említése nem tétel — különben egy „a korábbi MF-01..05 regresszióját
+    nem találtam” mondat eltűnt tételnek látszana. Régi alakú (szakasz nélküli)
+    review-nál a `review_must_fix_ids` olvasása."""
+    found, any_section = [], False
+    for label in (st("must_fix"), sec("review_prev_items")):
+        body = _section_body(text, label)
+        if body is None:
+            continue
+        any_section = True
+        found += _ITEM_MF_RE.findall(body)
+    if not any_section:
+        return review_must_fix_ids(text)
+    return list(dict.fromkeys(found))
 
 
 # ── a bukás-számláló ────────────────────────────────────────────────────────

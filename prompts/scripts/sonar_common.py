@@ -107,6 +107,50 @@ def read_mode(conventions_path, strict=False):
     return value, None
 
 
+_TOKEN_ARG_RE = re.compile(r"sonar\.token|sonar\.login|SONAR_TOKEN", re.IGNORECASE)
+_OWN_REPORT_RE = re.compile(r"[\w./-]*sonar[\w-]*report[\w-]*\.(?:py|sh|js|ts)|"
+                            r"[\w./-]*report[\w-]*sonar[\w-]*\.(?:py|sh|js|ts)", re.IGNORECASE)
+
+
+def _section_text(text, title):
+    m = re.search(r"^##\s+" + re.escape(title) + r"\s*$", text, re.MULTILINE | re.IGNORECASE)
+    if not m:
+        return ""
+    tail = text[m.end():]
+    nxt = re.search(r"^##\s", tail, re.MULTILINE)
+    return tail[: nxt.start()] if nxt else tail
+
+
+def local_mode_warnings(conventions_path):
+    """Figyelmeztetések (nem bukás) a `local` módhoz: a keret helyi konténere token
+    nélkül fut, ezért ha a scanner-parancs tokent kap, vagy a projekt saját Sonar-riport
+    generátort nevez meg, a `conventions.md` egy régebbi útját őrzi. A Sonar-szekciót és
+    a statikus ellenőrzések `sonar` sorát nézi."""
+    try:
+        text = Path(conventions_path).read_text(encoding="utf-8")
+    except OSError:
+        return []
+    mode, _ = read_mode(conventions_path)
+    if mode != "local":
+        return []
+    out = []
+    static = _section_text(text, sec("cv_static_checks"))
+    sonar_rows = [ln for ln in static.splitlines()
+                  if ln.lstrip().startswith("|") and re.search(r"sonar", ln, re.IGNORECASE)]
+    scope = "\n".join(sonar_rows) + "\n" + (sonar_block(text) or "")
+    if any(_TOKEN_ARG_RE.search(ln) and ("-D" in ln or "sonar-scanner" in ln or "scanner" in ln.lower())
+           for ln in scope.splitlines()):
+        out.append("FIGYELEM: `Sonar mode: local`, de a scanner-parancs tokent kap (`sonar.token` / "
+                   "`SONAR_TOKEN`) — a keret helyi konténere token nélkül fut; a parancsból a token "
+                   "elhagyható (lásd az `/as-project-setup` Sonar-interjújának token nélküli útját)")
+    m = _OWN_REPORT_RE.search(scope)
+    if m:
+        out.append(f"FIGYELEM: a `conventions.md` saját Sonar-riport generátort nevez meg (`{m.group(0)}`) "
+                   "— a Sonar-riportot a `sonar-gate.py` állítja elő (`--out`); a generátor kivezethető "
+                   "(lásd az `/as-project-setup` Sonar-interjúját)")
+    return out
+
+
 def read_ci_mode(conventions_path):
     """A `Sonar in CI` mező értéke (`container` / `none`), vagy None, ha hiányzik."""
     try:
@@ -265,6 +309,8 @@ def _main(argv):
             print("HIBA: " + err, file=sys.stderr)
             return 2
         print(f"Sonar mode: {mode}")
+        for w in local_mode_warnings(conv):
+            print(w, file=sys.stderr)
         return 0
     if argv[1] == "ci-mode":
         value = read_ci_mode(conv)

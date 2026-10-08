@@ -271,21 +271,29 @@ def ts_expected_results(block):
 
 DOD_ID_RE = re.compile(r"DoD-\d+[a-z]?")
 _CHECKBOX_RE = re.compile(r"^\s*- \[[ xX]\]\s*")
+# listaelem jelölőnégyzettel vagy anélkül — a sort az azonosítója kulcsolja, a puszta
+# alakcsere (`- **DoD-01:** …` → `- [ ] **DoD-01:** …`) így nem tartalmi változás
+_DOD_ITEM_RE = re.compile(r"^\s*(?:[-*+]|\d+[.)])\s+(?:\[[ xX]\]\s*)?")
 
 
 def dod_key(line):
-    """(a DoD-sor azonosítója, a checkbox-tól megtisztított szövege) vagy (None, None)."""
+    """(a DoD-sor azonosítója, a listajeltől és a jelölőnégyzettől megtisztított
+    szövege) vagy (None, None)."""
     m = DOD_ID_RE.search(line)
     if not m:
         return None, None
-    return m.group(0), _CHECKBOX_RE.sub("", line).strip()
+    return m.group(0), _DOD_ITEM_RE.sub("", line).strip()
 
 
 def dod_rows(spec_text):
-    """{DoD-NN: a sor szövege a checkbox nélkül} a spec `Definition of done` szakaszából."""
+    """{DoD-NN: a sor szövege a listajel és a jelölőnégyzet nélkül} a spec
+    `Definition of done` szakaszából — a jelölőnégyzettől függetlenül (a hiányát a
+    `02` kapuja, az `analyze-gate-check.py` D1-e jelzi)."""
     out = {}
     for line in section_body(spec_text, sec("definition_of_done")).splitlines():
-        if not _CHECKBOX_RE.match(line):
+        # jelölőnégyzetes sor bármilyen behúzással (a régi szabály), jelölőnégyzet
+        # nélküli csak a felső szinten — egy beágyazott „lásd DoD-03” nem DoD-sor
+        if not (_CHECKBOX_RE.match(line) or (_DOD_ITEM_RE.match(line) and not line[:1].isspace())):
             continue
         key, text = dod_key(line)
         if key and key not in out:

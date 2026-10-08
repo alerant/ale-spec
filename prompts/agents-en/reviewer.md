@@ -52,6 +52,7 @@ Produce a structured markdown report into the round folder given by the caller: 
 - **The description is an understandable sentence, without codes:** what is wrong, and why it matters — the complete description of the item is only here, the validation report carries over only a short sentence and a link.
 - **The identifier is stable:** the orchestrator uses it to advance the stop counter (`failure-counter.py --failed-item "MF-01"`), so in a quick round an item that lives on gets **the same identifier**, and you do not reissue the number of an earlier round for a new item — new ones continue at the end of the sequence.
 - If a section has no item, the section should remain, empty (or "<status:none_marker>") — do not omit it, so that the reading stays deterministic.
+- **The identifier stands as an identifier only in an item line:** at the start of the `- **MF-NN** — …` line. In the summary and in a justification refer to the closed items by the number of the round (*"the closed items of the earlier rounds"*), without an identifier range (`MF-01..05`) — the machine reads the item lines, and an identifier written into free text can look like a vanished item.
 - **The header** has three lines: `<field:f_review_state>` (`<status:review_running>` / `<status:review_finished>`), `<field:f_review_round>` (the number and the type of the round) and `<field:f_what_reviewed>` (the complete diff, or in a quick round the open items of the previous round and the diff of the fix). The `## <sec:summary>` is two or three sentences, without codes.
 
 

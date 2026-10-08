@@ -232,6 +232,7 @@ PARALLEL_RE = re.compile(r"⟂\s*(T[A-Z]*\d+)")
 FILE_PATH_RE = re.compile(r"`[^`]*\.[A-Za-z0-9]{1,5}`|\]\(file://[^)]+\)")
 DOD_RE = re.compile(r"DoD-(\d+[a-z]?)")
 DOD_BULLET_RE = re.compile(r"^\s*-\s*\[[ xX]\]\s*(.+)$")
+DOD_LIST_ITEM_RE = re.compile(r"^\s*[-*+]\s+|^\s*\d+[.)]\s+")
 STATUS_TASK_RE = re.compile(
     r"(állítsd|állítsa|frissítsd|frissítse|váltsd|váltsa).{0,60}"
     r"(státusz|statusz|állapot).{0,40}"
@@ -517,6 +518,7 @@ def check_dod(spec_text, f):
     inside = False
     numbers = []
     unlabeled = 0
+    no_checkbox = []
     for line in spec_text.splitlines():
         if line.startswith("## "):
             inside = sec("definition_of_done") in line
@@ -525,6 +527,12 @@ def check_dod(spec_text, f):
             continue
         m = DOD_BULLET_RE.match(line)
         if not m:
+            # A `DoD-NN`-t hordozó, de jelölőnégyzet nélküli sor (`- **DoD-01:** …`)
+            # nem ugorható át csendben: a `dod-check.py` és a lefedettségi lánc csak a
+            # jelölőnégyzetes sort látja, így a pont a validálásig ellenőrizetlen maradna.
+            found = DOD_RE.search(line)
+            if found and DOD_LIST_ITEM_RE.match(line) and not line[:1].isspace():
+                no_checkbox.append(f"DoD-{found.group(1)}")
             continue
         found = DOD_RE.search(m.group(1))
         if found:
@@ -533,6 +541,11 @@ def check_dod(spec_text, f):
             unlabeled += 1
     if unlabeled:
         f.add("D1", "02", f"{unlabeled} DoD-pontnak nincs `DoD-NN` azonosítója — a 07-validate per-item leállító számlálója erre épül")
+    if no_checkbox:
+        shown = ", ".join(no_checkbox[:8]) + (" …" if len(no_checkbox) > 8 else "")
+        f.add("D1", "02", f"{len(no_checkbox)} DoD-sor jelölőnégyzet nélkül áll ({shown}) — a DoD-pont "
+              "alakja `- [ ] **DoD-NN:** …`; jelölőnégyzet nélkül a `dod-check.py` és a "
+              "lefedettségi lánc (C1/C2) nem látja, a pont ellenőrizetlen maradna")
     seen = {}
     for n in numbers:
         seen[n] = seen.get(n, 0) + 1
@@ -1001,7 +1014,10 @@ def check_coverage_chain(spec_text, plan_text, tasks_text, known_ids, f, plan_on
     az analyzernek nem kell újra levezetnie."""
     dods = dod_ids(spec_text)
     if not dods:
-        return  # a D1 check már jelezte, hogy nincs azonosított DoD-pont
+        # nincs jelölőnégyzetes, azonosított DoD-pont: a hiányt (az azonosító nélküli
+        # és a jelölőnégyzet nélküli sort) a `check_dod` D1-e jelzi — a lánc üres
+        # halmazon nem mérhető, ezért itt nem adunk második leletet
+        return
 
     # S3 — a Fordított lefedettség sorai azonosítsák a plan-szekciót ID-val
     reverse_rows = table_rows(plan_text, sec("reverse_coverage"))
