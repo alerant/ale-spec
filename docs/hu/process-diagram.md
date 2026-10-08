@@ -160,7 +160,7 @@ flowchart TD
     P09_DocCheck -. "Igen → merge előtt újra-doc-sync (DS23.2)" .-> P08
     P09_DocCheck -- "Nem → a conventions.md `## Review and merge` szerint" --> Merge["09 — Merge and deploy test (PR nélkül)<br/>main behozása + léptetés → deploy + dev-teszt (ha van deploy-szekció)<br/>→ merge (RD8) — merge előtti tesztkör nincs"]
     P09_DocCheck -- "PR submission: yes" --> MergePR["09a create-pr → 09b merge<br/>main behozása + léptetés → as-validate a pr-validate/ mappába<br/>→ a szolgáltató dönt a beolvaszthatóságról → merge"]
-    Merge -. "dev-teszt bukik → failed-validation-NN.md (dev-test/)" .-> P07_Stop
+    Merge -. "dev-teszt bukik → diagnosztika → diagnostics.log → visszaállítás → failed-validation-NN.md (dev-test/)" .-> P07_Stop
     MergePR -. "megáll / emberre vár → failed-validation-NN.md (pr-validate/)" .-> P07_Stop
     Merge --> End([Ciklus befejezve])
     MergePR --> End

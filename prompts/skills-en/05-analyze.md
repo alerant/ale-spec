@@ -322,6 +322,7 @@ A cheaper LLM has to be given a concrete target, not "back to the appropriate ph
 | An unfilled placeholder in a `[CHECK]`/`[OPS]` command (`T5`) | **04** | `06` issues the command verbatim: it would have to guess |
 | Scope overreach (SC1 — `SC2`/`SC3`): a plan capability has no spec source, or a planned section was left out of the `<sec:reverse_coverage>` table | **02** (if the capability is needed → a DoD point), **03** (if it is not needed → an exception + `<sec:out_of_scope>`; if it is a supporting section → `<status:support_marker> — <reason>`) | it cannot be developed without an acceptance criterion |
 | <sec:config_lifecycle> (KF1) incomplete or missing | **03** | the propagation of the parameter is a planning question |
+| the `Dev deploy` cell names a source injected at deploy time without a reference (`C7`), or the reference does not pass on the value (6.i) | **03** | the link between the deploy-time configuration and the deployment is a planning question |
 | A spec test case was not mapped onto a plan test case (TP1) / a missing environment preparation (TP3) | **03** | `test-runner` reads only the plan |
 | A missing mandatory table (`<sec:spec_coverage>`, `<sec:reverse_coverage>` → 03; `<sec:plan_coverage>` → 04) | the owner of the table | a left-out table = a skipped gate |
 | A missing/duplicated `DoD-NN` identifier | **02** | the per-item counter of 07 builds on this |

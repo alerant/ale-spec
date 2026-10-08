@@ -101,6 +101,7 @@ The caller may give two parameters in the input (see "The parameters of the call
 
    - **`exit 0`** → the validation can start;
    - **`exit 1`** → the printed cell holds something other than a command (an explanation, a parenthesised remark): this is a **mechanical** error — fix the cell in the table of `conventions.md` (only the command stays), leave the other columns of the row alone, and run it again.
+   - **`✗ PS1`** → next to a `ready` deploy the project table has no `package-smoke` row, and no exception either: the validation does not start — the deploy section of `/as-project-setup` adds the row or the exception.
 
 <!-- INCLUDE:shared/python-cmd.md -->
 

@@ -460,8 +460,33 @@ def deploy_state(conventions_text):
         errors.append(f"`{fld('f_deploy_state')}: {st(state)}`, mégis van "
                       f"`{fld('f_deploy_command')}` — parancs csak `{st('deploy_ready')}` "
                       "állapotban állhat (a parancs nélküli állapot nem állíthat működő deployt)")
+    tag = _deploy_field(body or "", "f_deploy_tag")
+    registry = _deploy_field(body or "", "f_deploy_registry")
+    if state == "deploy_ready" and tag_names_registry(tag) and not registry:
+        errors.append(f"a `{fld('f_deploy_tag')}` tárolót nevez (`{tag}`), de a "
+                      f"`{fld('f_deploy_registry')}` üres — a cél-környezet onnan tölti le a csomagot: "
+                      "a mező mondja ki, hogy a parancs feltölti-e, vagy más úton kerül oda")
+    smoke = _deploy_field(body or "", "f_package_smoke")
+    smoke_none = bool(smoke) and smoke.lower().startswith("none")
+    smoke_reasoned = smoke_none and bool(re.match(r"none\s*[—–-]\s*\S", smoke, re.IGNORECASE))
+    if smoke_none and not smoke_reasoned:
+        errors.append(f"`{fld('f_package_smoke')}: none` indok nélkül — a kivétel alakja "
+                      f"`{fld('f_package_smoke')}: none — <ki, mikor, miért>`")
     return {"state": state, "command": command if state == "deploy_ready" else None,
-            "declared": raw is not None, "errors": errors}
+            "declared": raw is not None, "errors": errors,
+            "tag": tag, "registry": registry,
+            "diagnostics": _deploy_field(body or "", "f_deploy_diagnostics"),
+            "rollback": _deploy_field(body or "", "f_deploy_rollback_command"),
+            "package_smoke_none": smoke if smoke_reasoned else None}
+
+
+def tag_names_registry(tag):
+    """A csomag-címke tárolót nevez-e: `host.tld[:port]/…` vagy `localhost[:port]/…`
+    (konténer-registry, artefakt-tár) — egy puszta `app:1.2.3` nem az."""
+    if not tag or "/" not in tag:
+        return False
+    first = tag.split("/", 1)[0]
+    return "." in first or ":" in first or first == "localhost"
 
 
 def builds_deployer(plan_text):

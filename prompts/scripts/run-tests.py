@@ -68,7 +68,17 @@ esetén exit 2.
 LINT MÓD (`--lint`): a tábla MINDEN sorának statikus ellenőrzése, futtatás
 nélkül, a `--phase`/`--type` szűrés előtt — exit 0 tiszta, 1 kötelező javítás
 (a `G3`–`G5` heurisztika és az EV7 csak javaslat). A `--require-env` mellett a
-be nem állított `${VAR}` is hiba. A `--round-dir` itt nem kell.
+be nem állított `${VAR}` is hiba. A `--round-dir` itt nem kell. PS1: ha a
+`conventions.md` deploy-szakasza `kész`, a táblában (vagy a projekt-táblában)
+`package-smoke` sor kell — a csomag a cél-környezet konfigurációjával a ciklusvégi
+deploy előtt is elinduljon —, vagy a szakaszban kimondott kivétel
+(`package-smoke: none — <ki, mikor, miért>`; indok nélkül a `--deploy-state` hibája).
+
+DEPLOY-ÁLLAPOT: `--deploy-state` a szakasz állapota, a `Csomag tárolója`, a
+`Hiba-diagnosztika` és az utolsó sikeres deploy nyoma (`.alespec-env/deploy.env`
+`DEPLOY_LAST_SUCCESS`; hiányzó érték = a lánc még nem futott, nem hiba);
+`--deploy-success <verzió>` ezt a nyomot írja; `--deploy-failure <mappa>` a bukás-ág
+gépi része: előbb a diagnosztika (`diagnostics.log`), utána a visszaállítás.
 
 KÓDÁLLAPOT: a `results.json` rögzíti, MILYEN KÓDON futott a kör — `commit`
 (a `git rev-parse HEAD` a kör indításakor) és `dirty` (`true`, ha egy KÖVETETT fájlon
@@ -114,7 +124,7 @@ import time
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
-from lang_keys import fld, sec
+from lang_keys import fld, sec, st
 
 # A tábla bontása, a cellák `;`-darabolása és a lint a közös parser-modulban él:
 # a kapu (`analyze-gate-check.py`) és ez a futtató UGYANAZT a cellát látja.
@@ -744,14 +754,122 @@ def deploy_state_main(conventions_path):
     except OSError:
         print(f"HIBA: nincs ilyen conventions.md: {conventions_path}", file=sys.stderr)
         return 2
+    from lang_keys import ui
     info = deploy_state(text)
     print(f"{fld('f_deploy_state')}: {st(info['state'])}"
           + ("" if info["declared"] else " (a mező hiányzik — a parancsból kikövetkeztetve)"))
     if info["command"]:
         print(f"{fld('f_deploy_command')}: {info['command']}")
+    if info["state"] == "deploy_ready":
+        if info["registry"]:
+            print(f"{fld('f_deploy_registry')}: {info['registry']}")
+        print(f"{fld('f_deploy_diagnostics')}: {info['diagnostics'] or ui('ds_diagnostics_none')}")
+        last = last_deploy_success(conventions_path)
+        print(f"{ui('ds_last_success')}: {last or ui('ds_first_run')}")
+        if info["package_smoke_none"]:
+            print(f"{fld('f_package_smoke')}: {info['package_smoke_none']}")
     for err in info["errors"]:
         print(f"HIBA: {err}", file=sys.stderr)
     return 2 if info["errors"] else 0
+
+
+DEPLOY_ENV_FILE = Path(".alespec-env") / "deploy.env"
+DEPLOY_LAST_KEY = "DEPLOY_LAST_SUCCESS"
+
+
+def _project_root(conventions_path):
+    from secrets_env import find_root
+    return find_root(Path(conventions_path).resolve().parent) or Path(conventions_path).resolve().parent
+
+
+def last_deploy_success(conventions_path):
+    """Az utolsó sikeres deploy nyoma (`.alespec-env/deploy.env` `DEPLOY_LAST_SUCCESS`),
+    vagy None — hiányzó fájl vagy érték: a lánc még nem futott (nem hiba)."""
+    from secrets_env import read_folder
+    for name, value in read_folder(_project_root(conventions_path) / ".alespec-env"):
+        if name == DEPLOY_LAST_KEY and value:
+            return value
+    return None
+
+
+def deploy_success_main(conventions_path, version):
+    """`--deploy-success <verzió>`: a sikeres deploy nyoma a `.alespec-env/deploy.env`-be
+    (`DEPLOY_LAST_SUCCESS=<dátum> <verzió>`; a fájl többi sora marad). A `conventions.md`
+    ember által szerkesztett szabály — ide a keret nem ír állapotot."""
+    import datetime
+    path = _project_root(conventions_path) / DEPLOY_ENV_FILE
+    path.parent.mkdir(parents=True, exist_ok=True)
+    kept = []
+    if path.is_file():
+        kept = [l for l in path.read_text(encoding="utf-8").splitlines()
+                if not re.match(r"^\s*(?:export\s+)?" + DEPLOY_LAST_KEY + r"\s*=", l)]
+    stamp = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d")
+    line = f"{DEPLOY_LAST_KEY}={stamp} {version}"
+    path.write_text("\n".join(kept + [line]) + "\n", encoding="utf-8")
+    print(f"✓ {path.relative_to(_project_root(conventions_path))}: {line}")
+    return 0
+
+
+def deploy_failure_main(conventions_path, out_dir):
+    """`--deploy-failure <dev-test mappa>`: a bukás-ág gépi része, rögzített sorrendben —
+    (1) a `Hiba-diagnosztika` parancsai a `diagnostics.log`-ba, MIELŐTT bármi
+    visszaállna (a futó példány logja, a cél-környezet eseményei a rollback után
+    elvesznek); (2) a `Visszaállító parancs` a `rollback.log`-ba. Kiírja, amit a
+    hibaleírásnak tudnia kell: a diagnosztika helye (vagy hogy nincs), első futás-e
+    a lánc, a visszaállítás kilépő kódja. Exit 0: a visszaállítás zöld; 1: bukott;
+    2: nincs visszaállító parancs."""
+    from lang_keys import ui
+    text = Path(conventions_path).read_text(encoding="utf-8")
+    info = deploy_state(text)
+    root = _project_root(conventions_path)
+    out = Path(out_dir)
+    out.mkdir(parents=True, exist_ok=True)
+    if info["diagnostics"]:
+        with open(out / "diagnostics.log", "w", encoding="utf-8") as log:
+            log.write(f"$ {info['diagnostics']}\n")
+            log.flush()
+            proc = subprocess.run(info["diagnostics"], shell=True, cwd=root,
+                                  stdout=log, stderr=subprocess.STDOUT)
+            log.write(f"[exit {proc.returncode}]\n")
+        print(f"{fld('f_deploy_diagnostics')}: {out / 'diagnostics.log'}")
+    else:
+        print(f"{fld('f_deploy_diagnostics')}: {ui('ds_diagnostics_none')}")
+    last = last_deploy_success(conventions_path)
+    print(f"{ui('ds_last_success')}: {last or ui('ds_first_run')}")
+    if not info["rollback"]:
+        print(f"HIBA: a `{fld('f_deploy_rollback_command')}` üres — a teszt-környezet nem állítható vissza",
+              file=sys.stderr)
+        return 2
+    with open(out / "rollback.log", "w", encoding="utf-8") as log:
+        log.write(f"$ {info['rollback']}\n")
+        log.flush()
+        proc = subprocess.run(info["rollback"], shell=True, cwd=root, stdout=log, stderr=subprocess.STDOUT)
+    print(f"{fld('f_deploy_rollback_command')}: exit {proc.returncode} ({out / 'rollback.log'})")
+    return 0 if proc.returncode == 0 else 1
+
+
+def package_smoke_finding(conventions_path, rows):
+    """PS1 — `kész` deploy mellett a csomagot a cél-környezet konfigurációjával a `09`
+    előtt el kell indítani: `package-smoke` sor a táblában (vagy a projekt-táblában),
+    vagy kimondott kivétel a deploy-szakaszban (`package-smoke: none — <ki, mikor, miért>`)."""
+    try:
+        text = Path(conventions_path).read_text(encoding="utf-8")
+    except OSError:
+        return None
+    info = deploy_state(text)
+    if info["state"] != "deploy_ready" or info["package_smoke_none"]:
+        return None
+    cats = {(r.get("kategoria") or "").strip().lower() for r in rows}
+    cats |= {(r.get("kategoria") or "").strip().lower()
+             for r in parse_matrix(text, sec("cv_test_execution"))}
+    if "package-smoke" in cats:
+        return None
+    return {"sor": "—", "kategoria": "package-smoke", "oszlop": "Kategória", "szabaly": "PS1",
+            "sulyossag": MUST,
+            "uzenet": f"a deploy-szakasz `{st('deploy_ready')}`, de nincs `package-smoke` sor: a csomag "
+                      "a cél-környezet konfigurációjával először a ciklusvégi deployban indulna el",
+            "javaslat": "`package-smoke` sor (`Fázis: validate`) a tesztelési tervbe, vagy kimondott "
+                        f"kivétel a deploy-szakaszban: `**{fld('f_package_smoke')}:** none — <ki, mikor, miért>`"}
 
 
 def project_dev_test_rows(conventions_path, plan_rows):
@@ -805,6 +923,9 @@ def lint_main(args, table_file, table_text, table_section, cycle, from_secrets):
                              "uzenet": "`dev-test` fázisú sor, de a `conventions.md` deploy-szakasza "
                                        "nincs kitöltve",
                              "javaslat": "a deploy-szakasz kitöltése, vagy a `dev-test` érték elhagyása"})
+    smoke = package_smoke_finding(args.conventions, rows)
+    if smoke:
+        findings.append(smoke)
     for kat, env, field, hit in check_environment_mismatch(rows):
         findings.append({"sor": "—", "kategoria": kat, "oszlop": field, "szabaly": "EV5",
                          "sulyossag": MUST,
@@ -908,6 +1029,14 @@ def main():
                         help="csak a `--conventions` deploy-szakaszának állapotát írja ki (`kész` · "
                              "`under construction` · `nincs`) és az ellentmondásait; exit 0 rendben, "
                              "2 ellentmondásos szakasz. A ciklusvég belépője és az `00` kapuja hívja")
+    parser.add_argument("--deploy-success", metavar="VERZIÓ", default=None,
+                        help="a sikeres deploy nyoma a `.alespec-env/deploy.env`-be "
+                             "(`DEPLOY_LAST_SUCCESS=<dátum> <verzió>`) — a `09` 3/e lépése és az `00` "
+                             "próba-deployja hívja")
+    parser.add_argument("--deploy-failure", metavar="MAPPA", default=None,
+                        help="a deploy / dev-teszt bukás-ága: előbb a `Hiba-diagnosztika` a "
+                             "`<MAPPA>/diagnostics.log`-ba, utána a `Visszaállító parancs` "
+                             "(`<MAPPA>/rollback.log`); exit 0 a visszaállítás zöld, 1 bukott, 2 nincs parancs")
     parser.add_argument("--require-env", action="store_true",
                         help="a `--lint` mellett: a cellák olyan `${VAR}` hivatkozása, amely se a "
                              "környezetben, se a `.alespec-secrets/` mappában nincs, hiba (a validálás "
@@ -922,6 +1051,10 @@ def main():
     args = parser.parse_args()
     if args.deploy_state:
         return deploy_state_main(args.conventions)
+    if args.deploy_success:
+        return deploy_success_main(args.conventions, args.deploy_success)
+    if args.deploy_failure:
+        return deploy_failure_main(args.conventions, args.deploy_failure)
     if not args.round_dir and not args.lint:
         parser.error("a --round-dir kötelező (csak a --lint futhat nélküle)")
     # A `.alespec-secrets/` mappa titkai a cellák `${VAR}` hivatkozásaihoz — az env var nyer,

@@ -122,6 +122,7 @@ The caller may give two parameters in the input (see "The parameters of the call
 
    - **`exit 0`** → you can go on;
    - **`exit 1`** → the cell in the printed row and column holds something other than a command: this is a **mechanical** error — fix the cell (only the command stays; the explanation goes outside the table), leave the other columns of the row alone, and run it again. The `G3`–`G5` lines (`·`) are suggestions, they do not stop you.
+   - **`✗ PS1`** → the deploy section is `ready`, but the table has no `package-smoke` row, and `conventions.md` states no exception either: this is **not** a cell error, but a content gap of the test plan — the round does not start; the failure description (`failed-validation.py next`) proposes `06` (`06` opens a drift by its own rule to add the row), or the user states the exception in the deploy section (`package-smoke: none — <who, when, why>`).
 
 ---
 

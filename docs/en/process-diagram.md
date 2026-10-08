@@ -160,7 +160,7 @@ flowchart TD
     P09_DocCheck -. "Yes → doc-sync again before the merge (DS23.2)" .-> P08
     P09_DocCheck -- "No → according to `## Review and merge` in conventions.md" --> Merge["09 — Merge and deploy test (no PR)<br/>bring in main + bump → deploy + dev-test (if there is a deploy section)<br/>→ merge (RD8) — no pre-merge test round"]
     P09_DocCheck -- "PR submission: yes" --> MergePR["09a create-pr → 09b merge<br/>bring in main + bump → as-validate into pr-validate/<br/>→ the provider decides on mergeability → merge"]
-    Merge -. "dev-test fails → failed-validation-NN.md (dev-test/)" .-> P07_Stop
+    Merge -. "dev-test fails → diagnostics → diagnostics.log → rollback → failed-validation-NN.md (dev-test/)" .-> P07_Stop
     MergePR -. "stops / waits for a human → failed-validation-NN.md (pr-validate/)" .-> P07_Stop
     Merge --> End([Cycle finished])
     MergePR --> End

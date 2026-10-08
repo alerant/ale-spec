@@ -404,7 +404,9 @@ _**Konfiguráció-életút (KF1) — minden új/módosított paraméterhez köte
 
 | Paraméter | Honnan jön (default / fájl / env) | Lokális futás | Unit/integrációs teszt | Konténer / compose | Dev deploy | Ha hiányzik |
 |---|---|---|---|---|---|---|
-| `TMP_CONFIG_PATH` | env, default `config/tmp-config.yaml` | `.env` | `→ 03b` | `docker-compose.yml` `environment:` + kötet-mount | deployment env | fail-fast indulásnál |
+| `TMP_CONFIG_PATH` | env, default `config/tmp-config.yaml` | `.env` | `→ 03b` | `docker-compose.yml` `environment:` + kötet-mount | deployment env — `[P-04]` (`deploy/template.yaml` `env:`) | fail-fast indulásnál |
+
+_**A `Dev deploy` cella — a telepítéskor beadott forrás hivatkozással.** Ha a cella telepítéskor beadott forrást nevez (környezeti változó, titok, konfigurációs objektum — például ConfigMap, Secret —, sablon-paraméter, Helm-érték, mount), akkor **meg is mutatja, mi adja át**: vagy egy `[P-…]` módosítást a telepítési sablonra / leíróra (a terv `<sec:planned_changes>` része), vagy a meglévő sablon fájlját, amely már átadja (`fájl` vagy `fájl:sor`). A puszta „ConfigMap `x`” nem elég: a paraméter nevének a csomagot indító leíróban kell állnia, különben a csomag a cél-környezetben nélküle indul. Ilyen sor mellett a `<sec:plan_deployment>` szakasz nem írhatja, hogy „a telepítés nem változik”. **Titok** esetén a neve a `conventions.md` deploy-szakaszának `Szükséges titkok` mezőjébe is bekerül (GC1). A `—`, „nem releváns”, „mint lokálisan” cella kivétel. A mechanikus kapu (`C7`) a hivatkozás meglétét és a fájl létezését nézi, az elemzés a tartalmát._
 
 _Az utolsó oszlop kötelező: **fail-fast** vagy **konkrét default** — „nincs meghatározva" nem elfogadható. Ha egy cella üres maradna, az **hiányzó terv**: vagy kitöltöd, vagy `plan-questions.md` kérdés lesz belőle._
 

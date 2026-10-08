@@ -174,7 +174,7 @@ _Remote nélküli repóban `--base main`; a `main` helyére a `<field:f_main_bra
 ## 3. Deploy a teszt-környezetre és dev-teszt
 
 **A deploy-szakasz állapota dönt — egy helyről olvasva:** `python3 <platform-scripts-mappa>/run-tests.py --deploy-state --conventions conventions.md` (`exit 2` → a szakasz ellentmondásos: STOP, a kiírt hibával). Három ág:
-- **`kész`** → a lenti 3/a–3/e lépések futnak.
+- **`kész`** → a lenti 3/a–3/e lépések futnak. A kimenet két sorát jegyezd meg: **<field:f_deploy_diagnostics>** (a bukás-ág diagnosztikája, vagy hogy nincs megadva) és az **utolsó sikeres deploy** sora (a `.alespec-env/deploy.env` `DEPLOY_LAST_SUCCESS` nyoma; ha „még nem futott”, ez a deploy-lánc **első futása**).
 - **`under construction`** → a távoli deploy még épül: mondd ki egy mondatban, hogy a telepítést és a dev-tesztet kihagyod, mert a deploy még épül, és ugorj a 4. lépésre; a záró üzenetben és a `cycle-status.md`-ben `deploy: under construction` áll, nem „nincs deploy”. Quick-flow ciklusban ugyanígy.
 - **`nincs`** (vagy nincs szekció) → mondd ki egy mondatban, hogy ebben a projektben nincs deploy, és ugorj a 4. lépésre. _(Ha ilyenkor a plan gépi táblájában `<status:phase_dev_test>` sor áll, az a terv hibája: az `05` kapuja és a `run-tests.py` is megállítja — `exit 3`.)_
 
@@ -186,7 +186,7 @@ A deploy-szekció mezői: **<field:f_deploy_env>** (név és elérés) · **<fie
 
 **Előbb az előfeltétel-ellenőrzés** (csak ha a <field:f_deploy_precheck> ki van töltve): futtasd le a parancsát a megerősítés ELŐTT, és vesd össze az elvárt eredménnyel. Eltérés (nincs belépve, rossz névtér) → **STOP** a kimenettel, a megerősítést nem kéred: a deploy el sem indulhat, a gyors bukás olcsóbb a félbemaradt deploynál.
 
-Kérdezd meg, és **várj explicit megerősítésre** — a deploy egy közös környezetet ír felül:
+Kérdezd meg, és **várj explicit megerősítésre** — a deploy egy közös környezetet ír felül. **Ha a lánc még nem futott** (a `--deploy-state` szerint nincs utolsó sikeres deploy), a kérdés elején mondd ki: *ez a deploy-lánc első futása — a parancsot még senki nem próbálta ki ezen a környezeten, egy bukás nagy valószínűséggel a lánc hibája, nem a cikluséé*:
 <!-- INCLUDE:lang/09-merge.md#deploy-megerosites -->
 
 Ha a felhasználó a beolvasztást is jóváhagyta, a 4. lépésben **nem kérdezel újra**; ha csak a deployt, a beolvasztás előtt igen. Nemleges válasznál állj meg: a ciklus ága a léptetett verzióval él, a `main` érintetlen.
@@ -248,7 +248,15 @@ python3 <platform-scripts-mappa>/report-gate-check.py \
 
 A kapu akkor kéri számon a `conventions.md` TR3 táblájának artefaktumait, ha a `**<field:f_report_phases>:**` mező felsorolja a `<status:phase_dev_test>` fázist (különben kihagyja magát). Bukás (hiányzó vagy elavult artefaktum) → *A dev-teszt bukása*.
 
-Zöld dev-teszt után egy korábbi, ebből a mappából született hibaleírás lezárul:
+Zöld dev-teszt után **a sikeres deploy nyoma** a `.alespec-env/deploy.env`-be kerül (a `conventions.md`-be nem — az ember által szerkesztett szabály, állapotot nem tart), és a ciklus ágán commitolod a bizonyítékkal együtt:
+
+```bash
+python3 <platform-scripts-mappa>/run-tests.py --conventions conventions.md --deploy-success <X.Y.Z>
+git add .alespec-env/deploy.env specs/cycle-NN-<cycle-name>/test-report/dev-test
+git commit -m "cycle-NN: 09 - dev-teszt zöld, deploy <X.Y.Z>"
+```
+
+Egy korábbi, ebből a mappából született hibaleírás lezárul:
 
 ```bash
 python3 <platform-scripts-mappa>/failed-validation.py close specs/cycle-NN-<cycle-name> \
@@ -260,7 +268,12 @@ python3 <platform-scripts-mappa>/failed-validation.py close specs/cycle-NN-<cycl
 A bukás **nem visszanyitás**, hanem a még nyitott ciklus folytatása. Ebben a sorrendben:
 
 1. **A bizonyíték marad** (`test-report/dev-test/`: a `deploy-log.md`, a `deploy.log`, a `results.json`, a tesztriportok) — **ne töröld, ne írd felül**.
-2. **A teszt-környezet visszaállítása:** futtasd a **<field:f_deploy_rollback_command>** mezőt szó szerint, és az eredményét írd a deploy naplójába. Ha a visszaállítás is bukik, mondd ki **hangsúlyosan** a záró üzenetben: a teszt-környezet a hibás verzión áll.
+2. **Diagnosztika, utána a teszt-környezet visszaállítása — egy hívással, ebben a sorrendben** (a futó példány logja és a cél-környezet eseményei a visszaállítás után elvesznek):
+   ```bash
+   python3 <platform-scripts-mappa>/run-tests.py --conventions conventions.md \
+     --deploy-failure specs/cycle-NN-<cycle-name>/test-report/dev-test
+   ```
+   A script előbb a **<field:f_deploy_diagnostics>** parancsát futtatja a `diagnostics.log`-ba, utána a **<field:f_deploy_rollback_command>** mezőt szó szerint (`rollback.log`). A kimenetét írd a deploy naplójába. **Ne futtasd kézzel a visszaállító parancsot a script előtt.** `exit 1` → a visszaállítás is bukott: mondd ki **hangsúlyosan** a záró üzenetben, hogy a teszt-környezet a hibás verzión áll.
 3. **A verzió-léptetés visszaállítása** — a léptetés commitolva volt (2/b), a script a léptetés előtti állapotra állítja vissza a fájlokat a munkafában és az indexben:
    ```bash
    python3 <platform-scripts-mappa>/version-bump.py specs/cycle-NN-<cycle-name> --restore
@@ -269,7 +282,7 @@ A bukás **nem visszanyitás**, hanem a még nyitott ciklus folytatása. Ebben a
    ```bash
    python3 <platform-scripts-mappa>/failed-validation.py next specs/cycle-NN-<cycle-name> --folder dev-test
    ```
-   — és írd meg a kiírt `test-report/dev-test/failed-validation-NN.md`-t ezzel a sablonnal (az **Ellenőrzés** a dev-teszt, a **Bizonyíték** a `test-report/dev-test/`, a *Mit próbált a hurok* szakaszba: itt nincs javító hurok — a deploy és a health-check eredménye kerül; a *Melyik fázisban lehet a hiba*: kódhiba → `06`; a dev-teszt tesztjének vagy a tervnek a tartalmi hiánya (a teszt csak a forgatókönyv vagy a `DoD` módosításával lenne zöld, vagy a telepített rendszert mérő forgatókönyv hiányzik) → szintén `06` — a jóváhagyott terv hibája nem visz vissza tervezési fázisba, a `06` a saját szabálya szerint driftet nyit; quick-flow ciklusban a `tasks.md` (a `spec-plan.md` hibáját a `/as-quick-flow` közvetlenül javítja); környezeti hiba → nincs fázis, a hiba elhárítása után újrapróbálás):
+   — és írd meg a kiírt `test-report/dev-test/failed-validation-NN.md`-t ezzel a sablonnal (az **Ellenőrzés** a dev-teszt, a **Bizonyíték** a `test-report/dev-test/`, a *Mit próbált a hurok* szakaszba: itt nincs javító hurok — a deploy és a health-check eredménye kerül; a *Melyik fázisban lehet a hiba*: kódhiba → `06`; a dev-teszt tesztjének vagy a tervnek a tartalmi hiánya (a teszt csak a forgatókönyv vagy a `DoD` módosításával lenne zöld, vagy a telepített rendszert mérő forgatókönyv hiányzik) → szintén `06` — a jóváhagyott terv hibája nem visz vissza tervezési fázisba, a `06` a saját szabálya szerint driftet nyit; quick-flow ciklusban a `tasks.md` (a `spec-plan.md` hibáját a `/as-quick-flow` közvetlenül javítja); környezeti hiba → nincs fázis, a hiba elhárítása után újrapróbálás). **A *Bizonyíték* sorában** hivatkozz a `diagnostics.log`-ra; ha a <field:f_deploy_diagnostics> nincs megadva, írd ki, hogy az ok a visszaállítás után nem visszakereshető. **Ha ez volt a lánc első futása** (a 3/a szerint) és a deploy vagy a health-check bukott, a leírás a **deploy-lánc** hibáját írja le (a parancs, a csomag eljuttatása, a cél-környezet konfigurációja) — környezeti hiba, nincs fázis —, nem a ciklusét:
    <!-- INCLUDE:lang/07-validate.md#failed-validation-sablon -->
 5. **Commit a ciklus ágára** — a bizonyíték, a visszaállított léptetés és a hibaleírás együtt; a `main` érintetlen:
    ```bash

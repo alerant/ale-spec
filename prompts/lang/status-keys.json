@@ -272,7 +272,9 @@
       "f_fixed_item": "Tétel",
       "f_what_changed": "Mi változott",
       "f_files": "Fájlok",
-      "f_revalidation": "Újravalidálás"
+      "f_revalidation": "Újravalidálás",
+      "f_deploy_diagnostics": "Hiba-diagnosztika",
+      "f_package_smoke": "package-smoke"
     },
     "status": {
       "draft": "Piszkozat",
@@ -504,7 +506,12 @@
       "pc_revalidation_note": "(A validálás a parancsból tudja, hogy a hibaleírás bedolgozása után fut. Azért kell kézzel indítanod, mert a `/clear`-t csak te adhatod ki: így a validálás friss kontextussal indul, és nem cipeli tovább az implementálás teljes előzményét.)",
       "pc_no_command_drift": "Nincs folytató parancs: a `{drift}` drift-javaslatról te döntesz. Jóváhagyás után a `/as-validate input: @{cycle}` viszi végig.",
       "pc_no_command_question": "Nincs folytató parancs: a nyitott spec-kérdés a te döntésed — a kérdés és a két lehetséges döntés a hibaleírásban: `{path}`.",
-      "pc_env": "Környezeti hiba: az elhárítása után futtasd újra az ellenőrzést."
+      "pc_env": "Környezeti hiba: az elhárítása után futtasd újra az ellenőrzést.",
+      "kf_deploy_source_words": "configmap, secret, env, környezeti változó, deployment env, template, sablon, helm, values.yaml, mount, vault, param",
+      "kf_deploy_source_exceptions": "—, -, n/a, nincs, nem releváns, mint lokálisan",
+      "ds_last_success": "Utolsó sikeres deploy",
+      "ds_first_run": "még nem futott — a következő deploy a lánc első futása",
+      "ds_diagnostics_none": "nincs megadva — bukáskor az ok a visszaállítás után nem visszakereshető"
     }
   },
   "en": {
@@ -780,7 +787,9 @@
       "f_fixed_item": "Item",
       "f_what_changed": "What changed",
       "f_files": "Files",
-      "f_revalidation": "Re-validation"
+      "f_revalidation": "Re-validation",
+      "f_deploy_diagnostics": "Failure diagnostics",
+      "f_package_smoke": "package-smoke"
     },
     "status": {
       "draft": "Draft",
@@ -1012,7 +1021,12 @@
       "pc_revalidation_note": "(The validation knows from the command that it runs after the failure description was incorporated. You have to start it by hand because only you can issue `/clear`: this way the validation starts with a fresh context and does not carry on the whole history of the implementation.)",
       "pc_no_command_drift": "No continuation command: you decide on the `{drift}` drift proposal. After the approval `/as-validate input: @{cycle}` carries it through.",
       "pc_no_command_question": "No continuation command: the open spec question is your decision — the question and the two possible decisions are in the failure description: `{path}`.",
-      "pc_env": "An environment failure: after fixing it, run the check again."
+      "pc_env": "An environment failure: after fixing it, run the check again.",
+      "kf_deploy_source_words": "configmap, secret, env, environment variable, deployment env, template, helm, values.yaml, mount, vault, param",
+      "kf_deploy_source_exceptions": "—, -, n/a, none, not relevant, as locally",
+      "ds_last_success": "Last successful deploy",
+      "ds_first_run": "not run yet — the next deploy is the first run of the chain",
+      "ds_diagnostics_none": "not set — on a failure the cause cannot be traced after the rollback"
     }
   }
 }

@@ -320,6 +320,7 @@ Egy olcsóbb LLM-nek konkrét célt kell adni, nem „vissza a megfelelő fázis
 | Kitöltetlen placeholder egy `[CHECK]`/`[OPS]` parancsban (`T5`) | **04** | a `06` szó szerint adja ki a parancsot: találgatnia kellene |
 | Scope-túlnyúlás (SC1 — `SC2`/`SC3`): plan-képességnek nincs spec-forrása, vagy egy tervezett szekció kimaradt a `<sec:reverse_coverage>` táblából | **02** (ha kell a képesség → DoD-pont), **03** (ha nem kell → kivétel + `<sec:out_of_scope>`; ha támogató szekció → `<status:support_marker> — <indok>`) | elfogadási feltétel nélkül nem fejleszthető |
 | <sec:config_lifecycle> (KF1) hiányos vagy hiányzik | **03** | a paraméter propagációja terv-kérdés |
+| a `Dev deploy` cella telepítéskor beadott forrást nevez hivatkozás nélkül (`C7`), vagy a hivatkozás nem adja át az értéket (6.i) | **03** | a deploy-idejű konfiguráció és a telepítés kapcsolata terv-kérdés |
 | Spec-teszteset nem képződött le plan-tesztesetre (TP1) / hiányzó környezet-felkészítés (TP3) | **03** | a `test-runner` csak a plant olvassa |
 | Kötelező tábla hiánya (`<sec:spec_coverage>`, `<sec:reverse_coverage>` → 03; `<sec:plan_coverage>` → 04) | a tábla gazdája | a kimaradt tábla = kihagyott kapu |
 | Hiányzó/duplikált `DoD-NN` azonosító | **02** | a 07 per-item számlálója erre épül |

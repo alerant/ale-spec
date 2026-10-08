@@ -174,7 +174,7 @@ _In a remote-less repository `--base main`; in place of `main` goes the `<field:
 ## 3. Deploy to the test environment and dev test
 
 **The state of the deploy section decides — read from one place:** `python3 <platform-scripts-mappa>/run-tests.py --deploy-state --conventions conventions.md` (`exit 2` → the section contradicts itself: STOP, with the printed error). Three branches:
-- **`ready`** → steps 3/a–3/e below run.
+- **`ready`** → steps 3/a–3/e below run. Note two lines of the output: **<field:f_deploy_diagnostics>** (the diagnostics of the failure branch, or that it is not set) and the **last successful deploy** line (the `DEPLOY_LAST_SUCCESS` trace of `.alespec-env/deploy.env`; if it is "not run yet", this is the **first run** of the deploy chain).
 - **`under construction`** → the remote deploy is still being built: say in one sentence that you skip the deploy and the dev test because the deploy is still being built, and jump to step 4; the closing message and `cycle-status.md` say `deploy: under construction`, not "no deploy". In a quick-flow cycle the same.
 - **`none`** (or no section) → say in one sentence that this project has no deploy, and jump to step 4. _(If in that case the machine table of the plan has a `<status:phase_dev_test>` row, that is an error of the plan: the gate of `05` and `run-tests.py` both stop it — `exit 3`.)_
 
@@ -186,7 +186,7 @@ The fields of the deploy section: **<field:f_deploy_env>** (name and address) ·
 
 **First the prerequisite check** (only if <field:f_deploy_precheck> is filled in): run its command BEFORE the confirmation, and compare it with the expected result. A mismatch (not logged in, wrong namespace) → **STOP** with the output, and you do not ask for the confirmation: the deploy cannot even start, and a fast failure is cheaper than a half-done deploy.
 
-Ask, and **wait for an explicit confirmation** — the deploy overwrites a shared environment:
+Ask, and **wait for an explicit confirmation** — the deploy overwrites a shared environment. **If the chain has not run yet** (no last successful deploy according to `--deploy-state`), say it at the start of the question: *this is the first run of the deploy chain — nobody has tried the command on this environment yet, a failure is most likely a fault of the chain, not of the cycle*:
 <!-- INCLUDE:lang/09-merge.md#deploy-megerosites -->
 
 If the user also approved the merge, in step 4 you **do not ask again**; if only the deploy, you do before the merge. On a negative answer stop: the cycle branch lives on with the bumped version, `main` is untouched.
@@ -248,7 +248,15 @@ python3 <platform-scripts-mappa>/report-gate-check.py \
 
 The gate demands the artifacts of the TR3 table of `conventions.md` if the `**<field:f_report_phases>:**` field lists the `<status:phase_dev_test>` phase (otherwise it skips itself). A failure (a missing or stale artifact) → *Failure of the dev test*.
 
-After a green dev test a failure description born earlier from this folder gets closed:
+After a green dev test **the trace of the successful deploy** goes into `.alespec-env/deploy.env` (not into `conventions.md` — a rule edited by people, it keeps no state), and you commit it on the cycle branch together with the evidence:
+
+```bash
+python3 <platform-scripts-mappa>/run-tests.py --conventions conventions.md --deploy-success <X.Y.Z>
+git add .alespec-env/deploy.env specs/cycle-NN-<cycle-name>/test-report/dev-test
+git commit -m "cycle-NN: 09 - dev test green, deploy <X.Y.Z>"
+```
+
+A failure description born earlier from this folder gets closed:
 
 ```bash
 python3 <platform-scripts-mappa>/failed-validation.py close specs/cycle-NN-<cycle-name> \
@@ -260,7 +268,12 @@ python3 <platform-scripts-mappa>/failed-validation.py close specs/cycle-NN-<cycl
 A failure is **not a reopening**, it is the continuation of the still open cycle. In this order:
 
 1. **The evidence stays** (`test-report/dev-test/`: `deploy-log.md`, `deploy.log`, `results.json`, the test reports) — **do not delete it, do not overwrite it**.
-2. **Rolling back the test environment:** run the **<field:f_deploy_rollback_command>** field verbatim, and write its result into the deploy log. If the rollback fails too, say it **emphatically** in the closing message: the test environment stands on the faulty version.
+2. **Diagnostics, then rolling back the test environment — in one call, in this order** (the log of the running instance and the events of the target environment are lost after the rollback):
+   ```bash
+   python3 <platform-scripts-mappa>/run-tests.py --conventions conventions.md \
+     --deploy-failure specs/cycle-NN-<cycle-name>/test-report/dev-test
+   ```
+   The script first runs the command of **<field:f_deploy_diagnostics>** into `diagnostics.log`, then the **<field:f_deploy_rollback_command>** field verbatim (`rollback.log`). Write its output into the deploy log. **Do not run the rollback command by hand before the script.** `exit 1` → the rollback failed too: say it **emphatically** in the closing message, the test environment stands on the faulty version.
 3. **Reverting the version bump** — the bump was committed (2/b); the script puts the files back to the state before the bump in the working tree and in the index:
    ```bash
    python3 <platform-scripts-mappa>/version-bump.py specs/cycle-NN-<cycle-name> --restore
@@ -269,7 +282,7 @@ A failure is **not a reopening**, it is the continuation of the still open cycle
    ```bash
    python3 <platform-scripts-mappa>/failed-validation.py next specs/cycle-NN-<cycle-name> --folder dev-test
    ```
-   — and write the printed `test-report/dev-test/failed-validation-NN.md` with this template (the **Check** is the dev test, the **Evidence** is `test-report/dev-test/`, in the *What the loop tried* section: there is no fixing loop here — the result of the deploy and of the health check goes there; for *In which phase the fault can be*: a code fault → `06`; a content gap of the test of the dev test or of the plan (the test would only be green by changing the scenario or the `DoD`, or the scenario measuring the deployed system is missing) → `06` as well — an error of the approved plan does not lead back to a design phase, `06` opens a drift by its own rule; in a quick-flow cycle `tasks.md` (`/as-quick-flow` fixes an error of `spec-plan.md` directly); an environment fault → no phase, retry after the fault is removed):
+   — and write the printed `test-report/dev-test/failed-validation-NN.md` with this template (the **Check** is the dev test, the **Evidence** is `test-report/dev-test/`, in the *What the loop tried* section: there is no fixing loop here — the result of the deploy and of the health check goes there; for *In which phase the fault can be*: a code fault → `06`; a content gap of the test of the dev test or of the plan (the test would only be green by changing the scenario or the `DoD`, or the scenario measuring the deployed system is missing) → `06` as well — an error of the approved plan does not lead back to a design phase, `06` opens a drift by its own rule; in a quick-flow cycle `tasks.md` (`/as-quick-flow` fixes an error of `spec-plan.md` directly); an environment fault → no phase, retry after the fault is removed). **In the *Evidence* line** refer to `diagnostics.log`; if <field:f_deploy_diagnostics> is not set, write that the cause cannot be traced after the rollback. **If this was the first run of the chain** (according to 3/a) and the deploy or the health check failed, the description describes a fault of the **deploy chain** (the command, getting the package there, the configuration of the target environment) — an environment fault, no phase —, not one of the cycle:
    <!-- INCLUDE:lang/07-validate.md#failed-validation-sablon -->
 5. **Commit onto the cycle branch** — the evidence, the reverted bump and the failure description together; `main` is untouched:
    ```bash

@@ -101,6 +101,7 @@ A hívó két paramétert adhat meg a bemenetben (lásd „A hívó skill param�
 
    - **`exit 0`** → mehet a validálás;
    - **`exit 1`** → a kiírt cellában nem parancs áll (magyarázat, zárójeles megjegyzés): ez **mechanikus** hiba — javítsd a cellát a `conventions.md` táblájában (csak a parancs marad), a sor többi oszlopához nem nyúlsz, és futtasd újra.
+   - **`✗ PS1`** → `kész` deploy mellett a projekt-táblában nincs `package-smoke` sor, és kivétel sincs: a validálás nem indul — a sort vagy a kivételt az `/as-project-setup` deploy-szakasza pótolja.
 
 <!-- INCLUDE:shared/python-cmd.md -->
 

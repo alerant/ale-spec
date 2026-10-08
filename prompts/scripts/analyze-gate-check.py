@@ -53,6 +53,15 @@ Mit ellenőriz:
                                        üres cella? A teszt-oszlop `→ 03b`
                                        jelölése csak `--plan-code-only`
                                        módban elfogadott.
+  C7  KF1 deploy-forrás               — a `Dev deploy` cella telepítéskor beadott
+                                       forrást nevez (környezeti változó, titok,
+                                       konfigurációs objektum, sablon-paraméter —
+                                       a kulcsszavak a `status-keys.json`-ban):
+                                       a cellában `[P-…]` hivatkozás vagy a
+                                       telepítési sablon / leíró fájlja (`fájl`
+                                       vagy `fájl:sor`) áll-e, és a fájl létezik-e
+                                       (vagy egy `[P-…]` hozza létre)? A `—` /
+                                       „nem releváns” / „mint lokálisan” kivétel.
   C6  KO1                             — a `Környezeti koordináták` szekcióban
                                        nincs placeholder és nincs üres cella?
   C5  task-határon átnyúló shell-változó — `VAR=` az egyik taskban, `$VAR` egy
@@ -218,7 +227,7 @@ import re
 import sys
 from pathlib import Path
 
-from lang_keys import fld, lang, sec, st
+from lang_keys import fld, lang, sec, st, ui
 
 
 PLAN_ID_IN_HEADING_RE = re.compile(r"^#{2,4}\s+.*?\[(P-[A-Za-z0-9][A-Za-z0-9-]*)\]", re.MULTILINE)
@@ -1202,6 +1211,68 @@ def check_config_lifecycle(plan_text, f, code_only=False):
             f.add("C4", "03", f"a `Konfiguráció-életút` tábla `{param}` sorában a `→ 03b` jelölés nem a teszt-oszlopban áll (KF1) — csak a teszt-futtatás oszlopát hagyhatja a kód-terv a teszt-tervre")
         if not code_only and any(i in test_cols for i in marked):
             f.add("C4", "03", f"a `Konfiguráció-életút` tábla `{param}` sorában a teszt-oszlop még `→ 03b` (KF1) — a teszt-terv nem töltötte ki, honnan kapja a teszt a paramétert")
+
+
+KF_FILE_RE = re.compile(
+    r"(?<![\w./-])((?:[\w.-]+/)*(?:[\w-][\w.-]*\.(?:ya?ml|json|properties|env|toml|conf|cfg|ini|tpl|j2|"
+    r"xml|tf|hcl|sh|ps1|txt)|Dockerfile|Containerfile))(?::(\d+))?(?![\w/])", re.IGNORECASE)
+KF_PID_RE = re.compile(r"\[P-[^\]\s]+\]")
+
+
+def _kf_words(key):
+    return [w.strip().lower() for w in ui(key).split(",") if w.strip()]
+
+
+def _plan_created_files(plan_text):
+    """A `[P-…]` címsorú szakaszok szövege — egy ott megnevezett fájlt a terv hoz létre."""
+    out, cur = [], None
+    for line in plan_text.splitlines():
+        if HEADING_RE.match(line):
+            cur = line if KF_PID_RE.search(line) else None
+            if cur:
+                out.append(line)
+            continue
+        if cur and not line.lstrip().startswith("|"):
+            out.append(line)
+    return "\n".join(out)
+
+
+def check_deploy_config_source(plan_text, repo_root, f):
+    """C7 (KF1, a deploy-idejű konfiguráció) — ha egy sor `Dev deploy` cellája
+    telepítéskor beadott forrást nevez (ConfigMap, Secret, env, sablon-paraméter …),
+    a terv vagy egy `[P-…]` módosítást hivatkozik a telepítési sablonra / leíróra,
+    vagy a cellában kimutatja, melyik fájl adja már át (`fájl` vagy `fájl:sor`).
+    Hivatkozás nélkül a paraméter a csomagig nem jut el, és ez csak a `09`-ben,
+    a cél-környezetben derülne ki. A tartalmi párja az `analyzer` 6. kategóriája."""
+    header, rows = config_lifecycle_table(plan_text)
+    col = next((i for i, h in enumerate(header) if "dev deploy" in h.lower()), None)
+    if col is None:
+        return
+    words = _kf_words("kf_deploy_source_words")
+    exceptions = _kf_words("kf_deploy_source_exceptions")
+    word_res = [re.compile(r"(?<![\w])" + re.escape(w), re.IGNORECASE) for w in words]
+    created = None
+    for cells in rows:
+        if col >= len(cells):
+            continue
+        param = cells[0].replace("`", "") or "(üres sor)"
+        cell = cells[col]
+        plain = cell.replace("`", "").strip().lower().rstrip(".")
+        if not plain or plain in exceptions or any(plain.startswith(e + " ") for e in exceptions if len(e) > 2):
+            continue
+        if not any(r.search(cell) for r in word_res):
+            continue
+        if KF_PID_RE.search(cell):
+            continue
+        files = [m.group(1) for m in KF_FILE_RE.finditer(cell)]
+        if not files:
+            f.add("C7", "03", f"a `Konfiguráció-életút` tábla `{param}` sorának `Dev deploy` cellája telepítéskor beadott forrást nevez („{cell.replace('`', '')}”), de nem mutatja meg, mi adja át: kell egy `[P-…]` módosítás a telepítési sablonra / leíróra, vagy a meglévő sablon fájlja (`fájl` vagy `fájl:sor`) — különben a paraméter a csomagig nem jut el")
+            continue
+        if created is None:
+            created = _plan_created_files(plan_text)
+        missing = [x for x in files if not _resolve(repo_root, x) and Path(x).name not in created]
+        if len(missing) == len(files):
+            f.add("C7", "03", f"a `Konfiguráció-életút` tábla `{param}` sorának `Dev deploy` cellája nem létező fájlra hivatkozik ({', '.join(f'`{x}`' for x in missing)}) — a fájl nincs a repóban, és egy `[P-…]` sem hozza létre")
 
 
 KO1_PLACEHOLDER_RE = re.compile(
@@ -4057,6 +4128,7 @@ def main():
     )
     check_scope_gate(plan_text, f)
     check_config_lifecycle(plan_text, f, code_only=code_only)
+    check_deploy_config_source(plan_text, Path(args.repo_root), f)
     check_env_coordinates(plan_text, f)
 
     if not args.plan_only:
