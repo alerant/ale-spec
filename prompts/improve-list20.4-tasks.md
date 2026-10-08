@@ -58,8 +58,8 @@
 - [x] `P8` — a Sonar modellje
 - [x] `P9` — a deploy-lánc és a cél-környezet konfigurációja
 - [x] `P10` — a meta-prompt doksi-szabálya
-- [ ] a doksi minden „kötelező” sora (9.1–9.3) a csomagjával; a söprés (21. próba)
-- [ ] az elfogadási próbák (6.)
+- [x] a doksi minden „kötelező” sora (9.1–9.3) a csomagjával; a söprés (21. próba)
+- [x] az elfogadási próbák (6.)
 
 ## D. Beolvasztás
 
