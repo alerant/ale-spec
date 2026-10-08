@@ -318,7 +318,7 @@ A kérdések felfedezéséhez menj végig az alábbi **10 kategórián**, és ah
 4. **Teljesítmény** — mérőszámok, limitek. (pl. „Van elvárt válaszidő vagy throughput?")
 5. **Biztonság** — auth, jogosultság, titkosítás. (pl. „Milyen scope kell a végponthoz?")
 6. **Integrációk** — külső rendszerek, szerződések. (pl. „A külső API melyik verziójára épülünk?")
-7. **Hibakezelés** — hibaesetek, fallback. (pl. „Timeout esetén retry vagy azonnali hiba?")
+7. **Hibakezelés** — hibaesetek, fallback. (pl. „Timeout esetén retry vagy azonnali hiba?" — „Ha a művelet sikeres, de utána a takarítás / a zár feloldása hibázik, mi a végeredmény: megmarad a siker?")
 8. **Jogosultság / szerepkörök** — ki mit tehet. (pl. „Admin és sima user között van különbség?")
 9. **Observability** — naplózás, metrika, trace. (pl. „Mit kell naplózni a flow-ban korrelációhoz?")
 10. **Egyéb** — minden, ami a fentiekbe nem fér be, de tisztázandó.

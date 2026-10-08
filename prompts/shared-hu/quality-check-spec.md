@@ -30,6 +30,7 @@
   - REST hívásoknál: minden nem-200 válasz esetén meg kell adni a HTTP státuszkódot és az errorCode-ot (ha van), valamint a response body struktúráját
   - Validációs hibáknál: mi a feltétel, mi a visszatérési kód, mi kerül a response body-ba
   - Külső service hibáknál (timeout, 5xx): hogyan kezeli a hívó komponens, mit ad vissza a kliensnek
+  - **A másodlagos művelet hibája egy sikeres elsődleges után:** ha egy művelet a sikeres elsődleges lépés után takarít, felold (például egy zárat), visszagörget vagy naplóz, a DoD mondja ki, mi a végeredmény, ha ez a másodlagos lépés hibázik — megmarad-e az elsődleges eredmény, illetve az elsődleges hiba. A hibaág-DoD a **megfigyelhető végeredményt** rögzítse (mit kap a hívó, mi az állapot), ne csak egy hibakódot: egy szó szerint olvasott „a hiba X” egy sikeres eredményt is hibává tehet
   - Ha egy hibaág nincs specifikálva, ne töltsd ki magad — jelezd nyitott kérdésként
 - **E2E elfogadási feltétel a DoD-ban?** — Ha a ciklus bármilyen funkcionális viselkedést vezet be (API, service, UI flow), a DoD-ban szerepelnie kell egy E2E szintű elfogadási feltételnek. A konkrét módszertant (Playwright, pytest, mock szint) a plan fázis határozza meg — a spec az elvárást rögzíti, nem az implementációt. Ha nincs ilyen pont a DoD-ban, add hozzá.
 

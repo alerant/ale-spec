@@ -53,7 +53,7 @@
 - [x] `P1` — a körblokk — az 1.–4. próba és a 23. próba `round-log` / `failed-validation` része zöld, HU és EN (48/48) (2026-10-08)
 - [x] `P4` — a megállás és a drift — a 7., 8. próba és a 24. próba `D13`-része zöld, HU és EN (12/12) (2026-10-08)
 - [x] `P2` — a kód-fixer — a 10. élő próba zöld a harmadik futásra (két próba-lelet javítva), headless `claude` CLI-vel (2026-10-08)
-- [ ] `P3` — a hibaág
+- [x] `P3` — a hibaág — a 24. próba `D7`/`D8`-része zöld (10/10), a quick-flow 443 / 445; a 9. élő próba fut, az eredménye a `P6` naplósorában (2026-10-08)
 - [ ] `P6` — a záró üzenet
 - [ ] `P8` — a Sonar modellje
 - [ ] `P9` — a deploy-lánc és a cél-környezet konfigurációja

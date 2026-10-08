@@ -208,7 +208,7 @@ The diagnosis looks for problems in **5 categories** (done by the three semantic
 
 1. **Duplications** — the same decision several times within the plan; `tasks.md` describes the test-case steps of the plan again; a redundant task. **Taking over an elaborated artifact of the spec into the plan verbatim is NOT duplication** (KX3) — that is the mandatory self-containedness.
 2. **Ambiguity** — vague notions, missing metrics, an unmeasurable acceptance criterion.
-3. **Under-specification** — a missing acceptance criterion, an undefined component, a plan section that cannot be assigned to a task.
+3. **Under-specification** — a missing acceptance criterion, an undefined component, a plan section that cannot be assigned to a task, an error-handling DoD item that does not state the end result of an error of the secondary operation (a cleanup, a release).
 4. **Convention conflicts** — a deviation from `conventions.md` (tech stack, naming, test tool, merge strategy, structure).
 5. **Coverage gaps** — the mapping of requirement ↔ task: is there a spec requirement to which no task belongs, or a task that cannot be traced back to the plan.
 

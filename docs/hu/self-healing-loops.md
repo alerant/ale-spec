@@ -10,7 +10,7 @@ Ez az ábra **kizárólag az 05-analyze lépést** mutatja be, a subagentek és 
 
 | Elemzés | Ágens | Mit keres | Mit olvas |
 |---|---|---|---|
-| duplikáció és alulspecifikáció | `analyzer` | ugyanaz a dolog két helyen, eltérően; ami hiányzik ahhoz, hogy a `06` ne találgasson | a spec, a terv és a task-lista kivágott része |
+| duplikáció és alulspecifikáció | `analyzer` | ugyanaz a dolog két helyen, eltérően; ami hiányzik ahhoz, hogy a `06` ne találgasson — köztük egy hibakezelő DoD-pont, amely nem mondja ki, mi a végeredmény, ha a sikeres elsődleges után a másodlagos lépés (takarítás, feloldás) hibázik | a spec, a terv és a task-lista kivágott része |
 | ambiguitás és lefedettség | `analyzer` | félreérthető megfogalmazás; olyan elfogadási feltétel (`DoD-NN`), amely nem ér el a taskig | a lefedettségi lánc kivágott része |
 | konvenció-ütközés | `analyzer` | ütközés a `conventions.md` / `test-conventions.md` kötelező szabályaival | a konvenciók és a terv kivágott része |
 | végrehajthatóság | `analyzer-exec` | task, amely nem futhat le: nem létező parancs vagy fájl, rossz sorrend, védelem nélküli destruktív lépés | a task-lista és a kapu leltára |

@@ -10,7 +10,7 @@ This diagram shows **only the 05-analyze step**, with the subagents and the ques
 
 | Analysis | Agent | What it looks for | What it reads |
 |---|---|---|---|
-| duplication and underspecification | `analyzer` | the same thing in two places, stated differently; whatever is missing so that `06` would not have to guess | the cut-out part of the spec, the plan and the task list |
+| duplication and underspecification | `analyzer` | the same thing in two places, stated differently; whatever is missing so that `06` would not have to guess — among them an error-handling DoD item that does not state the end result if the secondary step (a cleanup, a release) fails after a successful primary one | the cut-out part of the spec, the plan and the task list |
 | ambiguity and coverage | `analyzer` | wording that can be read two ways; an acceptance criterion (`DoD-NN`) that never reaches a task | the cut-out part of the coverage chain |
 | convention conflicts | `analyzer` | a clash with a mandatory rule of `conventions.md` / `test-conventions.md` | the cut-out part of the conventions and the plan |
 | executability | `analyzer-exec` | a task that cannot run: a command or file that does not exist, a wrong order, a destructive step without protection | the task list and the gate's inventory |

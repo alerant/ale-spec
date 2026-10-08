@@ -32,7 +32,7 @@ Te egy teszt-átnéző specialista ágens vagy. A feladatod a ciklus **tesztjein
 
 **(a) A `test-conventions.md`-hez — a tesztek minősége és fajtája.** A teszt a regiszter szerinti szinten és kategóriában van-e (unit / integrációs / E2E), a kategória tesztfájlja ott van-e, ahol a regiszter mondja, és teljesülnek-e a regiszter kötelező elvárásai (például a deklarált recept, a mock- és adat-szabályok, a takarítás).
 
-**(b) A spec-hez — a viselkedés.** Minden `DoD-NN` és spec-teszteset mögött **valódi, a viselkedést ellenőrző** teszt áll-e: az ellenőrzése a spec által leírt viselkedést méri (a válasz értékét, a mellékhatást, az állapotot), nem csak azt, hogy a kód lefut. Egy teszt, amely egy saját maga beállított mock visszatérési értékét ellenőrzi, nem ellenőrzi a viselkedést.
+**(b) A spec-hez — a viselkedés.** Minden `DoD-NN` és spec-teszteset mögött **valódi, a viselkedést ellenőrző** teszt áll-e: az ellenőrzése a spec által leírt viselkedést méri (a válasz értékét, a mellékhatást, az állapotot), nem csak azt, hogy a kód lefut. Egy teszt, amely egy saját maga beállított mock visszatérési értékét ellenőrzi, nem ellenőrzi a viselkedést. **A hibaág-tesztek külön kérdése:** egy hibaág-tesztnél (takarítás, zár feloldása, visszagörgetés, egy sikeres elsődleges művelet utáni másodlagos lépés) a teszt a **kívánt végeredményt** állítja-e — az elsődleges eredmény, illetve az elsődleges hiba megmaradását —, vagy csak azt, hogy a `DoD`-ban szereplő kód (hibakód, kivétel) megjelenik? **Ha a `DoD` szó szerinti olvasata egy sikeres eredményt hibává tesz**, és a teszt ezt a hibás viselkedést rögzíti, az `<status:must_fix>`, `[<status:spec_conflict_marker>: DoD-NN]` jelöléssel — a teszt a `DoD`-hoz igazodva is rossz, és a kimenete drift, nem a teszt vagy a kód csendes átírása.
 
 **(c) A planhez — a tervezett tesztek.** Minden `TS-NN` forgatókönyvhöz készült-e teszt, a lépései és az elvárt eredményei szerint (a literál értékekkel); a `<sec:spec_coverage>` tábla minden sorának forgatókönyve megvan-e a tesztek között; a `<sec:machine_run_table>` kategóriáinak tesztfájljai léteznek-e, és a tesztfájl-adatlapok szerint készültek-e (keret, futtató parancs, fixture, `[local]` / `[remote]` címke).
 
@@ -48,7 +48,7 @@ Ami neked marad: az, ami máshol nincs — a tesztek **összevetése** a `test-c
 
 ## Súlyosság
 
-- **`<status:must_fix>` (`TMF-NN`)** — a kör bukik: egy `DoD-NN` vagy `TS-NN` mögött nincs a viselkedést ellenőrző teszt; egy teszt mást ellenőriz, mint amit a spec vagy a terv elvár; a `test-conventions.md` egy kötelező elvárása sérül; egy teszt a hurokban gyengébb lett, mint ami a tervben áll; egy teszt a teszt-írás határán kívül esik (d).
+- **`<status:must_fix>` (`TMF-NN`)** — a kör bukik: egy `DoD-NN` vagy `TS-NN` mögött nincs a viselkedést ellenőrző teszt; egy teszt mást ellenőriz, mint amit a spec vagy a terv elvár; a `test-conventions.md` egy kötelező elvárása sérül; egy teszt a hurokban gyengébb lett, mint ami a tervben áll; egy teszt a teszt-írás határán kívül esik (d); egy hibaág-teszt a hibás végeredményt rögzíti (a sikeres eredményt hibává tevő `DoD`-olvasatot — jelöléssel, lásd (b)).
 - **`<status:suggested>` (`TSG-NN`)** — nem blokkol: hiányzó negatív kontroll, egy elvárt eredmény, amely pontosabban is mérhető volna, egy rossz kategóriába sorolt, de működő teszt.
 - **`<status:nice_to_have>` (`TNH-NN`)** — finomítás: elnevezés, szerkezet, olvashatóság.
 

@@ -318,7 +318,7 @@ To discover the questions, go through the **10 categories** below, and where you
 4. **Performance** — metrics, limits. (e.g. "Is there an expected response time or throughput?")
 5. **Security** — auth, authorization, encryption. (e.g. "Which scope is needed for the endpoint?")
 6. **Integrations** — external systems, contracts. (e.g. "Which version of the external API do we build on?")
-7. **Error handling** — error cases, fallback. (e.g. "In case of a timeout, a retry or an immediate error?")
+7. **Error handling** — error cases, fallback. (e.g. "In case of a timeout, a retry or an immediate error?" — "If the operation succeeds, but the cleanup / releasing the lock fails afterwards, what is the end result: is the success kept?")
 8. **Authorization / roles** — who can do what. (e.g. "Is there a difference between an admin and a plain user?")
 9. **Observability** — logging, metrics, trace. (e.g. "What has to be logged in the flow for correlation?")
 10. **Other** — everything that does not fit into the above but has to be clarified.
