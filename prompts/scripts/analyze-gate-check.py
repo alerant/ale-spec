@@ -2707,12 +2707,9 @@ DEPLOY_BEFORE_VALIDATION_RE = re.compile(
 
 
 def _pr_submission_on(conventions_path):
-    try:
-        text = Path(conventions_path).read_text(encoding="utf-8")
-    except (OSError, TypeError):
-        return False
-    m = re.search(r"\*\*PR submission:\*\*\s*`?(\w+)`?", text, re.IGNORECASE)
-    return bool(m) and m.group(1).lower() in ("yes", "igen", "true")
+    """A `PR submission` mező — a közös olvasóval (`doc_parsers.pr_submission`)."""
+    from doc_parsers import pr_submission
+    return pr_submission(conventions_path) is True
 
 
 def check_remote_validate_order(plan_text, conventions_path, f):

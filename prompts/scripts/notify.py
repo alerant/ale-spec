@@ -50,32 +50,13 @@ from pathlib import Path
 
 from secrets_env import load_secrets
 
-RM_SECTION = "review and merge"
-_FIELD_RE = re.compile(r"^\s*-?\s*\*\*(?P<key>[^:*]+):\*\*\s*(?P<val>.*?)\s*$", re.MULTILINE)
 KNOWN_CHANNELS = ("slack", "teams", "command", "none")
 
 
 def read_review_and_merge(conventions_path):
-    """A `## Review and merge` szekció mezői {kisbetűs kulcs: érték} alakban."""
-    try:
-        text = Path(conventions_path).read_text(encoding="utf-8")
-    except OSError:
-        return {}
-    section = None
-    for block in re.split(r"^##\s+", text, flags=re.MULTILINE)[1:]:
-        head, _, body = block.partition("\n")
-        if head.strip().lower() == RM_SECTION:
-            section = body
-            break
-    if section is None:
-        return {}
-    out = {}
-    for m in _FIELD_RE.finditer(section):
-        val = m.group("val").strip().strip("`")
-        if "|" in val:          # a sablon kitöltetlen sora (`slack | teams | …`)
-            continue
-        out[m.group("key").strip().lower()] = val
-    return out
+    """A `## Review and merge` szekció mezői — a közös olvasó (`doc_parsers`)."""
+    from doc_parsers import read_review_and_merge as _read
+    return _read(conventions_path)
 
 
 def mask(text, secret):

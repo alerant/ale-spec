@@ -119,20 +119,40 @@ _(megerősítő kör: minden lépés lefutott)_
 [VALIDATE · <nem javítható eset>]                        ← a hurok javítás nélkül állt meg
 
 <!-- ANCHOR:zaro-uzenet -->
-4. Jelezd: *"Validálás sikeres. Folytathatjuk a 8. lépéssel: dokumentáció szinkron (08-doc-sync). Az új fázis megkezdése előtt mindenképpen futtass egy `/clear` parancsot a kontextus kiürítéséhez, majd használd ezt a parancsot:*
+5. Jelezd:
+   **A záró üzenet:** a fázis saját mondata, utána a `phase-close.py` kimenete — futtasd, és **szó szerint** add tovább; utána semmi. A script a commit sorát, a következő lépés leírásának linkjét, a `/clear` felszólítást és a parancsot adja, ebben a sorrendben:
+
+   > *"Validálás sikeres. Folytathatjuk a 8. lépéssel: dokumentáció szinkron (08-doc-sync)."*
+
+   ```bash
+   python3 <platform-scripts-mappa>/phase-close.py --phase 07 --result pass --cycle specs/cycle-NN-<cycle-name>
+   ```
+
+   _Ha a script nem futtatható, a farok kézzel, ugyanebben a sorrendben:_
+   > `Commit: <azonosító> — <üzenet>`
+   > <doc-link:`/as-doc-sync`|skills-and-agents#as-doc-sync>
+   > *Az új fázis megkezdése előtt mindenképpen futtass egy `/clear` parancsot a kontextus kiürítéséhez, majd használd ezt a parancsot:*
    > ```
    > /as-doc-sync input: @specs/cycle-NN-<cycle-name>
    > ```
-   > <doc-link:`/as-doc-sync`|skills-and-agents#as-doc-sync>"*
 
 <!-- ANCHOR:megallas-folytatas-uzenet -->
 > **[VALIDATE · <a megállás oka> · javítási kísérlet N/3]**
-> *"A validálás megállt, emberi döntés kell: <a megállás oka egy mondatban — elfogyott a három javítási kísérlet / melyik nem javítható eset / a drift-korlát / a PR körében egy drift-javaslat vár döntésre / a hívó nem engedett javítást>. Amit a hurok próbált: <egy mondat>. A teendőt egy hibaleírás rögzíti: `test-report/<mappa>/failed-validation-NN.md` — a hiba valószínűleg a(z) <javasolt fázis> fázisban van, mert <indok>. A tervezési dokumentumok státuszához nem nyúltam, és tervezési fázisba nem küldelek vissza: a terv és a spec hibája mechanikus javítás vagy drift. Futtass egy `/clear` parancsot, majd folytasd így:*
+> *"A validálás megállt, emberi döntés kell: <a megállás oka egy mondatban — elfogyott a három javítási kísérlet / melyik nem javítható eset / a drift-korlát / a PR körében egy drift-javaslat vár döntésre / a hívó nem engedett javítást>. Amit a hurok próbált: <egy mondat>. A teendőt egy hibaleírás rögzíti: `test-report/<mappa>/failed-validation-NN.md` — a hiba valószínűleg a(z) <javasolt fázis> fázisban van, mert <indok>. A tervezési dokumentumok státuszához nem nyúltam, és tervezési fázisba nem küldelek vissza: a terv és a spec hibája mechanikus javítás vagy drift. <egy-két mondat arról, mit kell figyelembe venni>. A folyamat onnan a szokásos úton tér vissza ide (teljes flow: 06 → 07; quick-flow ciklusban: a quick-flow 3. fázisa → `/as-validate-quick-flow`)."*
+
+Utána a `phase-close.py` kimenete, **szó szerint** — a parancsot a script a hibaleírás `<field:f_fv_phase>` mezőjéből választja (drift-javaslatnál és a drift-korlátnál nincs parancs, hanem a döntés kimondása):
+
+```bash
+python3 <platform-scripts-mappa>/phase-close.py --phase 07 --result stop --cycle specs/cycle-NN-<cycle-name> --failure-description specs/cycle-NN-<cycle-name>/test-report/<mappa>/failed-validation-NN.md
+```
+
+_Ha a script nem futtatható, a farok kézzel, ugyanebben a sorrendben:_
+> `Commit: <azonosító> — <üzenet>`
+> *<doc-link:megállási út|self-healing-loops#failed-validation>*
+> *Futtass egy `/clear` parancsot, majd folytasd így:*
 > ```
 > /as-implement input: @specs/cycle-NN-<cycle-name>/test-report/validate/failed-validation-NN.md
 > ```
-> *<doc-link:megállási út|self-healing-loops#failed-validation>*
-> *<egy-két mondat arról, mit kell figyelembe venni>. A folyamat onnan a szokásos úton tér vissza ide (teljes flow: 06 → 07; quick-flow ciklusban: a quick-flow 3. fázisa → `/as-validate-quick-flow`)."*
 >
 > _A parancs a javasolt fázisé: kód → `/as-implement` · generált dokumentáció → `/as-doc-sync` · quick-flow ciklusban (`tasks.md` vagy a kód) → `/as-quick-flow` · a PR körének drift-javaslata → a felhasználó dönt a `drift-NN`-ről; jóváhagyás után helyben `/as-validate input: @specs/cycle-NN-<cycle-name>` viszi végig · a drift-korlát → **nincs parancs**: a nyitott spec-kérdést (melyik `DoD-NN` / spec-mondat, és mi a két lehetséges döntés) adod a felhasználónak döntésre — nem az `/as-implement`-et · környezeti hiba → nincs fázis: a hiba elhárítása után `/as-validate input: @specs/cycle-NN-<cycle-name>` (quick-flow ciklusban `/as-validate-quick-flow`)._
 > **A válasz végén: kattintható link a hibaleírásra és a `validation-report.md`-re.**

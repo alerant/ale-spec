@@ -61,7 +61,7 @@ Your working files:
 
 0. **Identifying the cycle:** if the user gave a cycle/file, use that; otherwise offer the most recent `specs/cycle-*` folder for confirmation — <!-- INCLUDE:lang/common.md#ciklus-beazonositas --> — and wait for the answer before moving on.
 
-1. **`conventions.md` existence check:** read `conventions.md` in the root of the project (especially the `## <sec:cv_references>` section — this is the register of source grounding, DS19). If it does not exist, STOP — they should return to phase `00`.
+1. **`conventions.md` existence check:** read `conventions.md` in the root of the project (especially the `## <sec:cv_references>` section — this is the register of source grounding, DS19 —, and the `PR submission` field of the `## <sec:cv_review_and_merge>` section: the command of the closing message of the phase is decided by it). If it does not exist, STOP — they should return to phase `00`.
 
 2. **Working-tree check (only with VCS):** run `git status --short`. <!-- INCLUDE:shared/commit-no-ask.md#worktree-check --> (The doc-sync looks at the diff of the cycle against the main branch; without a clean working tree the diff is misleading. In a No-VCS project it is skipped.)
 

@@ -54,7 +54,7 @@
 - [x] `P4` — a megállás és a drift — a 7., 8. próba és a 24. próba `D13`-része zöld, HU és EN (12/12) (2026-10-08)
 - [x] `P2` — a kód-fixer — a 10. élő próba zöld a harmadik futásra (két próba-lelet javítva), headless `claude` CLI-vel (2026-10-08)
 - [x] `P3` — a hibaág — a 24. próba `D7`/`D8`-része zöld (10/10), a quick-flow 443 / 445; a 9. élő próba fut, az eredménye a `P6` naplósorában (2026-10-08)
-- [ ] `P6` — a záró üzenet
+- [x] `P6` — a záró üzenet — a 11., 16. próba és a 23. próba `06`-része zöld a telepített HU és EN példányon (50/50); a 24. próba `D21`-része zöld; a 9. élő próba zöld (2026-10-08)
 - [ ] `P8` — a Sonar modellje
 - [ ] `P9` — a deploy-lánc és a cél-környezet konfigurációja
 - [ ] `P10` — a meta-prompt doksi-szabálya

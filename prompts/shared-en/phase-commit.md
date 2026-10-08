@@ -42,13 +42,19 @@
    - The first line of `git log` must show the `cycle-NN: <PHASE-TAG>` commit just made.
    - The output of `git status --short` for the folder of the cycle must be **empty**.
    - If either does not hold (an empty commit, a hook rejected it, a forgotten `git add`), **fix it and run again** — at most 2 attempts, then STOP and report the error to the user together with the output of the command.
-5. **Feedback:** in the closing message — BEFORE the command of the next phase — write out the identifier and the message of the commit in one line (e.g. `Commit: a1b2c3d — cycle-NN: <PHASE-TAG>`).
+5. **The closing message — the mandatory elements in one place, in this order:** (1) the identifier and the message of the commit in one line → (2) **the link to the description of the next step** → (3) the `/clear` prompt → (4) the command in a code block. The link stands **before** the command. You do not write the four elements by hand, the script gives them — run it, and pass on its output **verbatim**; the phase's own sentences may come before it, nothing after:
+
+   ```bash
+   python3 <platform-scripts-mappa>/phase-close.py --phase <phase> --result <pass|stop> --cycle specs/cycle-NN-<cycle-name>
+   ```
+
+   `--phase` is the short name of the phase (`02`, `03a`, `03b`, `04`, `05`, `07`, …), at a stop `--result stop` and `--failure-description <the path of the failure description>`. The script chooses the command from the state on disk (the `PR submission` field of `conventions.md`, the roadmap, the `<field:f_fv_phase>` field of the failure description), and writes out only the chosen one; if a needed field is missing, `exit 2` with the name of the field — then add it, or ask, do not choose yourself. **If the script cannot run** (no Python), the closing template of the phase gives the four elements in the same order.
 
 > **The message of the commit is EXACTLY `cycle-NN: <PHASE-TAG>`** — no conventional-commit prefix (`docs(...)`, `feat:`), no wording of your own, no additional description in the first line. 07-validate and 09 look for this format retrospectively, and the verification in step 4 matches it as well. If `git log -1 --oneline` shows something else, **fix it** (`git commit --amend -m "cycle-NN: <PHASE-TAG>"`) before you close the phase.
 
 ### Phase boundary — a hard stop after the commit (PE1)
 
-> **The phase ENDS with writing out the identifier of the commit. In the same round you start nothing from the next phase** — you do not create a file, you do not run an analysis, and you do not write into the artifact of the next phase "just as preparation" either. The last element of your closing message is the `/clear` + the starting command of the next phase; **after that you stop and hand control back to the user.**
+> **The phase ENDS with writing out the identifier of the commit. In the same round you start nothing from the next phase** — you do not create a file, you do not run an analysis, and you do not write into the artifact of the next phase "just as preparation" either. The last elements of your closing message are the output of `phase-close.py`: the commit line → the link to the description of the next step → the `/clear` → the starting command of the next phase; **after that you stop and hand control back to the user.**
 
 **This holds even if something encourages you to go on:**
 

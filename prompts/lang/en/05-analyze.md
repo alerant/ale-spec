@@ -144,8 +144,18 @@ from this; only the orchestrator writes the list. The list of a closed iteration
       **State:** open | being fixed | question (<PHASE>/Q<nn>) | done
 
 <!-- ANCHOR:zaro-uzenet -->
-   > *"The analysis found the design documents consistent. We can continue with step 6 (implement). Before starting the new phase, be sure to run a `/clear` command to empty the context, then use this command:*
+   **The closing message:** the phase's own sentence, then the output of `phase-close.py` — run it, and pass it on **verbatim**; nothing after it. The script gives the commit line, the link to the description of the next step, the `/clear` prompt and the command, in this order:
+
+   > *"The analysis found the design documents consistent. We can continue with step 6 (implement)."*
+
+   ```bash
+   python3 <platform-scripts-mappa>/phase-close.py --phase 05 --result pass --cycle specs/cycle-NN-<cycle-name>
+   ```
+
+   _If the script cannot run, the tail by hand, in the same order:_
+   > `Commit: <identifier> — <message>`
+   > <doc-link:`/as-implement`|skills-and-agents#as-implement>
+   > *Before starting the new phase, be sure to run a `/clear` command to empty the context, then use this command:*
    > ```
    > /as-implement input: @specs/cycle-NN-<cycle-name>/tasks.md
    > ```
-   > <doc-link:`/as-implement`|skills-and-agents#as-implement>"*

@@ -423,5 +423,18 @@ _A kérdezés **csoportonként, egyszerre egy csoportra** megy a deploy-szekció
 *„Ha a PR köre megáll, vagy javítás után zöldre zár, **hogyan értesüljön róla a fejlesztő**? (`slack` / `teams` / szabad `command` / `none`.) A titok soha nem kerül a `conventions.md`-be — csak a környezeti változó NEVE. A `none` legitim válasz egyszemélyes projektben, de **kimondott** válasz legyen, ne hallgatás."*
 
 <!-- ANCHOR:zaro-uzenet -->
-   *"A projekt konvenciók rögzítve. A következő fázis indítása előtt mindenképpen futtass egy `/clear` parancsot a kontextus kiürítéséhez, majd megkezdhető a ciklusok kezelése: `/as-add-cycles`."*
-   *<doc-link:`/as-add-cycles`|skills-and-agents#as-add-cycles>*
+   **A záró üzenet:** a fázis saját mondata, utána a `phase-close.py` kimenete — futtasd, és **szó szerint** add tovább; utána semmi. A script a commit sorát, a következő lépés leírásának linkjét, a `/clear` felszólítást és a parancsot adja, ebben a sorrendben:
+
+   > *"A projekt konvenciók rögzítve. Megkezdhető a ciklusok kezelése."*
+
+   ```bash
+   python3 <platform-scripts-mappa>/phase-close.py --phase 00 --result pass
+   ```
+
+   _Ha a script nem futtatható, a farok kézzel, ugyanebben a sorrendben:_
+   > `Commit: <azonosító> — <üzenet>`
+   > <doc-link:`/as-add-cycles`|skills-and-agents#as-add-cycles>
+   > *A következő fázis indítása előtt mindenképpen futtass egy `/clear` parancsot a kontextus kiürítéséhez, majd használd ezt a parancsot:*
+   > ```
+   > /as-add-cycles
+   > ```

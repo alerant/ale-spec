@@ -19,8 +19,18 @@
 *"The spec quality check passed and every question is closed. Is the spec ready for planning? If you confirm, I will switch it to `Ready for planning` status."*
 
 <!-- ANCHOR:zaro-uzenet -->
-> *"The spec is done. We can continue with step 3 (plan). Before starting the new phase, be sure to run a `/clear` command to empty the context, then use this command:
+**The closing message:** the phase's own sentence, then the output of `phase-close.py` — run it, and pass it on **verbatim**; nothing after it. The script gives the commit line, the link to the description of the next step, the `/clear` prompt and the command, in this order:
+
+> *"The spec is done. We can continue with step 3 (plan)."*
+
+```bash
+python3 <platform-scripts-mappa>/phase-close.py --phase 02 --result pass --cycle specs/cycle-NN-<cycle-name>
+```
+
+_If the script cannot run, the tail by hand, in the same order:_
+> `Commit: <identifier> — <message>`
+> <doc-link:`/as-write-code-plan`|skills-and-agents#as-write-code-plan>
+> *Before starting the new phase, be sure to run a `/clear` command to empty the context, then use this command:*
 > ```
 > /as-write-code-plan input: @specs/cycle-NN-<cycle-name>/spec.md, cycle: cycle-NN-<cycle-name>
 > ```
-> <doc-link:`/as-write-code-plan`|skills-and-agents#as-write-code-plan>"*

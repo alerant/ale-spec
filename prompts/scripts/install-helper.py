@@ -242,6 +242,7 @@ def copy_helper_scripts(src_dir, scripts_dest):
         shutil.copy(script_src, script_dest)
         os.chmod(script_dest, 0o755)
     write_lang_keys(src_dir, scripts_dest)
+    write_phase_close_links(src_dir, scripts_dest)
 
 
 # ── `prompts/ci/*.sh` → `<projekt>/.ci/` (CE13) ──────────────────────────────
@@ -685,6 +686,42 @@ def resolve_doc_tokens(content, src_dir):
             "{url}", doc_url(src_dir, m.group("page"), m.group("anchor")))
     content = _DOC_LINK_TOKEN_RE.sub(_link, content)
     return _DOC_TOKEN_RE.sub(lambda m: doc_url(src_dir, m.group("page"), m.group("anchor")), content)
+
+
+def build_phase_close_links(src_dir):
+    """A `phase-close.py` link-táblája: {`oldal#horgony`: {label, line}} — a záró és
+    folytató sablonok `<doc-link:…>` tokenjeiből (a projekt nyelvén feloldva), és a
+    `skills-and-agents` oldal minden skill-horgonyából (`<a id="as-…">`), hogy minden
+    parancsnak legyen linkje. Ugyanaz a feloldó (`doc_url`, `lang/doc-link.md`), mint a
+    telepített skilleké — a forrás egy hely."""
+    src = Path(src_dir)
+    sentence = _read_shared_include(src_dir, "lang/doc-link.md#doc-link").strip()
+    links = {}
+
+    def add(page, anchor, label):
+        key = f"{page}#{anchor}" if anchor else page
+        if key in links:
+            return
+        links[key] = {"label": label, "line": sentence.replace("{label}", label).replace(
+            "{url}", doc_url(src_dir, page, anchor))}
+
+    roots = [src / "prompts" / "lang" / PROJECT_LANG] + sorted((src / "prompts").glob("skills-*"))
+    for root in roots:
+        for f in sorted(root.glob("*.md")):
+            for m in _DOC_LINK_TOKEN_RE.finditer(f.read_text(encoding="utf-8")):
+                add(m.group("page"), m.group("anchor"), m.group("label").strip())
+    index = src / "docs" / PROJECT_LANG / "skills-and-agents.md"
+    if index.is_file():
+        for anchor in re.findall(r'<a id="(as-[\w-]+)"></a>', index.read_text(encoding="utf-8")):
+            add("skills-and-agents", anchor, f"`/{anchor}`")
+    return links
+
+
+def write_phase_close_links(src_dir, scripts_dest):
+    links = build_phase_close_links(src_dir)
+    with open(Path(scripts_dest) / "phase-close-links.json", "w", encoding="utf-8") as f:
+        json.dump(links, f, ensure_ascii=False, indent=2)
+        f.write("\n")
 
 
 def check_no_doc_tokens(content, where):

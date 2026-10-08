@@ -103,8 +103,18 @@ Az állapot-fájlra két további szabály:
 *"A task lista minőségellenőrzése átment. Készen áll a tasks lista implementálásra? Ha megerősíted, átállítom `Implementálásra kész` státuszra."*
 
 <!-- ANCHOR:zaro-uzenet -->
-> *"A task lista kész. Folytathatjuk az 5. lépéssel (analyze — kereszt-fázisos konzisztencia ellenőrzés). Az új fázis megkezdése előtt mindenképpen futtass egy `/clear` parancsot a kontextus kiürítéséhez, majd használd ezt a parancsot:
+**A záró üzenet:** a fázis saját mondata, utána a `phase-close.py` kimenete — futtasd, és **szó szerint** add tovább; utána semmi. A script a commit sorát, a következő lépés leírásának linkjét, a `/clear` felszólítást és a parancsot adja, ebben a sorrendben:
+
+> *"A task lista kész. Folytathatjuk az 5. lépéssel (analyze — kereszt-fázisos konzisztencia ellenőrzés)."*
+
+```bash
+python3 <platform-scripts-mappa>/phase-close.py --phase 04 --result pass --cycle specs/cycle-NN-<cycle-name>
+```
+
+_Ha a script nem futtatható, a farok kézzel, ugyanebben a sorrendben:_
+> `Commit: <azonosító> — <üzenet>`
+> <doc-link:`/as-analyze`|skills-and-agents#as-analyze>
+> *Az új fázis megkezdése előtt mindenképpen futtass egy `/clear` parancsot a kontextus kiürítéséhez, majd használd ezt a parancsot:*
 > ```
 > /as-analyze input: @specs/cycle-NN-<cycle-name>
 > ```
-> <doc-link:`/as-analyze`|skills-and-agents#as-analyze>"*

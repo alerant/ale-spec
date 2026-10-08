@@ -119,20 +119,40 @@ _(confirming round: every step ran)_
 [VALIDATE · <non-fixable case>]                          ← the loop stopped without a fix
 
 <!-- ANCHOR:zaro-uzenet -->
-4. Report: *"Validation succeeded. We can continue with step 8: documentation sync (08-doc-sync). Before starting the new phase, be sure to run a `/clear` command to empty the context, then use this command:*
+5. Report:
+   **The closing message:** the phase's own sentence, then the output of `phase-close.py` — run it, and pass it on **verbatim**; nothing after it. The script gives the commit line, the link to the description of the next step, the `/clear` prompt and the command, in this order:
+
+   > *"Validation succeeded. We can continue with step 8: documentation sync (08-doc-sync)."*
+
+   ```bash
+   python3 <platform-scripts-mappa>/phase-close.py --phase 07 --result pass --cycle specs/cycle-NN-<cycle-name>
+   ```
+
+   _If the script cannot run, the tail by hand, in the same order:_
+   > `Commit: <identifier> — <message>`
+   > <doc-link:`/as-doc-sync`|skills-and-agents#as-doc-sync>
+   > *Before starting the new phase, be sure to run a `/clear` command to empty the context, then use this command:*
    > ```
    > /as-doc-sync input: @specs/cycle-NN-<cycle-name>
    > ```
-   > <doc-link:`/as-doc-sync`|skills-and-agents#as-doc-sync>"*
 
 <!-- ANCHOR:megallas-folytatas-uzenet -->
 > **[VALIDATE · <the reason of the stop> · fix attempt N/3]**
-> *"The validation stopped, a human decision is needed: <the reason of the stop in one sentence — the three fix attempts are used up / which non-fixable case / the drift limit / in the PR round a drift proposal waits for a decision / the caller did not allow fixing>. What the loop tried: <one sentence>. What is to be done is recorded by a failure description: `test-report/<folder>/failed-validation-NN.md` — the error is probably in the <suggested phase> phase, because <reason>. I did not touch the status of the design documents, and I do not send you back to a design phase: an error of the plan and the spec is a mechanical fix or a drift. Run a `/clear` command, then continue like this:*
+> *"The validation stopped, a human decision is needed: <the reason of the stop in one sentence — the three fix attempts are used up / which non-fixable case / the drift limit / in the PR round a drift proposal waits for a decision / the caller did not allow fixing>. What the loop tried: <one sentence>. What is to be done is recorded by a failure description: `test-report/<folder>/failed-validation-NN.md` — the error is probably in the <suggested phase> phase, because <reason>. I did not touch the status of the design documents, and I do not send you back to a design phase: an error of the plan and the spec is a mechanical fix or a drift. <a sentence or two about what has to be taken into account>. From there the process returns here along the usual path (full flow: 06 → 07; in a quick-flow cycle: phase 3 of the quick-flow → `/as-validate-quick-flow`)."*
+
+Then the output of `phase-close.py`, **verbatim** — the script chooses the command from the `<field:f_fv_phase>` field of the failure description (for a drift proposal and at the drift limit there is no command, but the statement of the decision):
+
+```bash
+python3 <platform-scripts-mappa>/phase-close.py --phase 07 --result stop --cycle specs/cycle-NN-<cycle-name> --failure-description specs/cycle-NN-<cycle-name>/test-report/<folder>/failed-validation-NN.md
+```
+
+_If the script cannot run, the tail by hand, in the same order:_
+> `Commit: <identifier> — <message>`
+> *<doc-link:the stop route|self-healing-loops#failed-validation>*
+> *Run a `/clear` command, then continue like this:*
 > ```
 > /as-implement input: @specs/cycle-NN-<cycle-name>/test-report/validate/failed-validation-NN.md
 > ```
-> *<doc-link:the stop route|self-healing-loops#failed-validation>*
-> *<a sentence or two about what has to be taken into account>. From there the process returns here along the usual path (full flow: 06 → 07; in a quick-flow cycle: phase 3 of the quick-flow → `/as-validate-quick-flow`)."*
 >
 > _The command is that of the suggested phase: code → `/as-implement` · generated documentation → `/as-doc-sync` · in a quick-flow cycle (`tasks.md` or the code) → `/as-quick-flow` · the drift proposal of the PR round → the user decides on `drift-NN`; after the approval `/as-validate input: @specs/cycle-NN-<cycle-name>` carries it through locally · the drift limit → **no command**: you give the open spec question (which `DoD-NN` / spec sentence, and the two possible decisions) to the user for a decision — not `/as-implement` · an environment failure → no phase: after fixing the failure `/as-validate input: @specs/cycle-NN-<cycle-name>` (in a quick-flow cycle `/as-validate-quick-flow`)._
 > **At the end of the answer: a clickable link to the failure description and to `validation-report.md`.**

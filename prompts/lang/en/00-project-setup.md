@@ -423,5 +423,18 @@ _Ask **group by group, one group at a time**, following the sub-headings of the 
 *"If the PR round stops, or closes green after a fix, **how should the developer be notified**? (`slack` / `teams` / a free `command` / `none`.) The secret never goes into `conventions.md` — only the NAME of the environment variable. `none` is a legitimate answer in a one-person project, but it has to be an **explicit** answer, not silence."*
 
 <!-- ANCHOR:zaro-uzenet -->
-   *"The project conventions are recorded. Before starting the next phase, be sure to run a `/clear` command to empty the context, then cycle management can begin: `/as-add-cycles`."*
-   *<doc-link:`/as-add-cycles`|skills-and-agents#as-add-cycles>*
+   **The closing message:** the phase's own sentence, then the output of `phase-close.py` — run it, and pass it on **verbatim**; nothing after it. The script gives the commit line, the link to the description of the next step, the `/clear` prompt and the command, in this order:
+
+   > *"The project conventions are recorded. Cycle management can begin."*
+
+   ```bash
+   python3 <platform-scripts-mappa>/phase-close.py --phase 00 --result pass
+   ```
+
+   _If the script cannot run, the tail by hand, in the same order:_
+   > `Commit: <identifier> — <message>`
+   > <doc-link:`/as-add-cycles`|skills-and-agents#as-add-cycles>
+   > *Before starting the next phase, be sure to run a `/clear` command to empty the context, then use this command:*
+   > ```
+   > /as-add-cycles
+   > ```

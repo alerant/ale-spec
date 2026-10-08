@@ -20,7 +20,10 @@ Tartalom:
   · `split_commands` — egy cella parancsai `;` mentén, idézőjel-tudatosan;
   · `lint_run_table` — a cellák statikus ellenőrzése futtatás nélkül
     (`G1`–`G6`, `S1`), a tábla MINDEN során, fázis-szűrés nélkül;
-  · `cell_variables` — a cellák `${VAR}` / `$VAR` hivatkozásai.
+  · `cell_variables` — a cellák `${VAR}` / `$VAR` hivatkozásai;
+  · `read_review_and_merge`, `flag_on`, `pr_submission` — a `conventions.md`
+    `## Review and merge` szekciója (a `cycle-status.py`, az `analyze-gate-check.py`,
+    a `notify.py` és a `phase-close.py` közös olvasója).
 
 A lint szabályai:
   biztos (kötelező javítás):
@@ -40,6 +43,7 @@ A lint szabályai:
 
 import os
 import re
+from pathlib import Path
 import shlex
 import shutil
 import subprocess
@@ -701,3 +705,52 @@ if __name__ == "__main__":
     print("doc_parsers: modul, nem önálló parancs — a `run-tests.py --lint` és az "
           "`analyze-gate-check.py` importálja.", file=sys.stderr)
     sys.exit(2)
+
+
+# ── a `conventions.md` `## Review and merge` szekciója ─────────────────────────
+# A mezőnevek és az értékek ANGOL literálok (a ciklusvégi skillek erre illesztenek),
+# ezért itt nincs nyelvi kulcs. Egy olvasó, négy hívó.
+_RM_SECTION = "review and merge"
+_RM_FIELD_RE = re.compile(r"^\s*-?\s*\*\*(?P<key>[^:*]+):\*\*\s*(?P<val>.*?)\s*$", re.MULTILINE)
+
+
+def read_review_and_merge(conventions_path="conventions.md"):
+    """A `## Review and merge` szekció mezői {kisbetűs kulcs: érték} alakban.
+
+    Hiányzó fájl vagy szekció → üres dict; a sablon kitöltetlen sora (`yes | no`)
+    nem érték."""
+    try:
+        text = Path(conventions_path).read_text(encoding="utf-8")
+    except (OSError, TypeError):
+        return {}
+    section = None
+    for block in re.split(r"^##\s+", text, flags=re.MULTILINE)[1:]:
+        head, _, body = block.partition("\n")
+        if head.strip().lower() == _RM_SECTION:
+            section = body
+            break
+    if section is None:
+        return {}
+    out = {}
+    for m in _RM_FIELD_RE.finditer(section):
+        val = m.group("val").strip().strip("`")
+        if "|" in val:
+            continue
+        out[m.group("key").strip().lower()] = val
+    return out
+
+
+def flag_on(value):
+    return (value or "").strip().lower() in ("yes", "igen", "true", "on")
+
+
+def pr_submission(conventions_path="conventions.md"):
+    """A `PR submission` mező: True / False, vagy None, ha hiányzik vagy érvénytelen."""
+    value = (read_review_and_merge(conventions_path).get("pr submission") or "").strip().lower()
+    value = value.split()[0].strip("`") if value else ""
+    if value in ("yes", "igen", "true", "on"):
+        return True
+    if value in ("no", "nem", "false", "off"):
+        return False
+    return None
+

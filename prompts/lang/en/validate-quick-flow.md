@@ -10,10 +10,20 @@
 -->
 
 <!-- ANCHOR:zaro-uzenet -->
-5. Report: *"Validation succeeded, the status of `tasks.md` is `<status:done>`. We can continue with the end of the cycle, according to the `## <sec:cv_review_and_merge>` section of `conventions.md` (`PR submission: no` → the merge on your machine, `yes` → a pull request). Before the new step, be sure to run a `/clear` command to empty the context, then use the matching command:*
+5. Report:
+   **The closing message:** the phase's own sentence, then the output of `phase-close.py` — run it, and pass it on **verbatim**; nothing after it. The script gives the commit line, the link to the description of the next step, the `/clear` prompt and the command, in this order:
+
+   > *"Validation succeeded, the status of `tasks.md` is `<status:done>`. We can continue with the end of the cycle, according to the `## <sec:cv_review_and_merge>` section of `conventions.md` (`PR submission: no` → the merge on your machine, `yes` → a pull request). <if a listed category had a skipped test: which one, and what remained unproven that way>"*
+
+   ```bash
+   python3 <platform-scripts-mappa>/phase-close.py --phase validate-quick-flow --result pass --cycle specs/cycle-NN_quick-flow_<cycle-name>
+   ```
+
+   _If the script cannot run, the tail by hand, in the same order:_
+   > `Commit: <identifier> — <message>`
+   > <according to the `PR submission` field: `no` → <doc-link:`/as-merge-deploy-test`|skills-and-agents#as-merge-deploy-test> · `yes` → <doc-link:`/as-create-pr`|skills-and-agents#as-create-pr>>
+   > *Before the new step, be sure to run a `/clear` command to empty the context, then use this command:*
    > ```
-   > /as-merge-deploy-test input: @specs/cycle-NN_quick-flow_<cycle-name>
-   > /as-create-pr input: @specs/cycle-NN_quick-flow_<cycle-name>
+   > <ONE command according to the `PR submission` field:>
+   > <no: /as-merge-deploy-test input: @specs/cycle-NN_quick-flow_<cycle-name> | yes: /as-create-pr input: @specs/cycle-NN_quick-flow_<cycle-name>>
    > ```
-   > *<doc-link:`/as-merge-deploy-test`|skills-and-agents#as-merge-deploy-test> · <doc-link:`/as-create-pr`|skills-and-agents#as-create-pr>*
-   *<if a listed category had a skipped test: which one, and what remained unproven that way>"*

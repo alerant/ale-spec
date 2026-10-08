@@ -42,13 +42,19 @@
    - A `git log` első sorában a most készült `cycle-NN: <FÁZIS-TAG>` commitnak kell állnia.
    - A `git status --short` kimenete a ciklus mappájára **üres** kell legyen.
    - Ha bármelyik nem teljesül (üres commit, hook visszautasította, elfelejtett `git add`), **javítsd és futtasd újra** — legfeljebb 2 próbálkozás, utána STOP és jelezd a hibát a felhasználónak a parancs kimenetével együtt.
-5. **Visszajelzés:** a záró üzenetben — a következő fázis parancsa ELŐTT — írd ki egy sorban a commit azonosítóját és üzenetét (pl. `Commit: a1b2c3d — cycle-NN: <FÁZIS-TAG>`).
+5. **A záró üzenet — a kötelező elemek egy helyen, ebben a sorrendben:** (1) a commit azonosítója és üzenete egy sorban → (2) **a következő lépés leírásának linkje** → (3) a `/clear` felszólítás → (4) a parancs kódblokkban. A link a parancs **előtt** áll. A négy elemet nem kézzel írod, hanem a script adja — futtasd, és a kimenetét **szó szerint** add tovább; elé a fázis saját mondatai kerülhetnek, utána semmi:
+
+   ```bash
+   python3 <platform-scripts-mappa>/phase-close.py --phase <fázis> --result <pass|stop> --cycle specs/cycle-NN-<cycle-name>
+   ```
+
+   A `--phase` a fázis rövid neve (`02`, `03a`, `03b`, `04`, `05`, `07`, …), megállásnál `--result stop` és `--failure-description <a hibaleírás útvonala>`. A script a parancsot a lemez állapotából választja ki (a `conventions.md` `PR submission` mezője, a roadmap, a hibaleírás `<field:f_fv_phase>` mezője), és csak a kiválasztottat írja ki; ha egy szükséges mező hiányzik, `exit 2` a mező nevével — ilyenkor pótold, vagy kérdezz, ne válassz magad. **Ha a script nem futtatható** (nincs Python), a fázis záró sablonja a négy elemet ugyanebben a sorrendben adja.
 
 > **A commit üzenete PONTOSAN `cycle-NN: <FÁZIS-TAG>`** — se conventional-commit prefix (`docs(...)`, `feat:`), se saját megfogalmazás, se kiegészítő leírás az első sorban. A 07-validate és a 09 ezt a formátumot keresi visszamenőleg, és a 4. lépés ellenőrzése is erre illeszkedik. Ha a `git log -1 --oneline` mást mutat, **javítsd** (`git commit --amend -m "cycle-NN: <FÁZIS-TAG>"`), mielőtt lezárod a fázist.
 
 ### Fázishatár — kemény megállás a commit után (PE1)
 
-> **A fázis a commit azonosítójának kiírásával VÉGET ÉR. Ugyanabban a körben a következő fázisból semmit nem kezdesz el** — sem fájlt nem hozol létre, sem elemzést nem futtatsz, sem „csak előkészítésként" nem írsz bele a következő fázis artefaktumába. A záró üzeneted utolsó eleme a `/clear` + a következő fázis indító parancsa; **utána megállsz és visszaadod a vezérlést a felhasználónak.**
+> **A fázis a commit azonosítójának kiírásával VÉGET ÉR. Ugyanabban a körben a következő fázisból semmit nem kezdesz el** — sem fájlt nem hozol létre, sem elemzést nem futtatsz, sem „csak előkészítésként" nem írsz bele a következő fázis artefaktumába. A záró üzeneted utolsó elemei a `phase-close.py` kimenete: a commit sora → a következő lépés leírásának linkje → a `/clear` → a következő fázis indító parancsa; **utána megállsz és visszaadod a vezérlést a felhasználónak.**
 
 **Ez akkor is érvényes, ha valami továbbmenetelre biztat:**
 
