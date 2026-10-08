@@ -57,7 +57,7 @@
 - [x] `P6` — a záró üzenet — a 11., 16. próba és a 23. próba `06`-része zöld a telepített HU és EN példányon (50/50); a 24. próba `D21`-része zöld; a 9. élő próba zöld (2026-10-08)
 - [x] `P8` — a Sonar modellje
 - [x] `P9` — a deploy-lánc és a cél-környezet konfigurációja
-- [ ] `P10` — a meta-prompt doksi-szabálya
+- [x] `P10` — a meta-prompt doksi-szabálya
 - [ ] a doksi minden „kötelező” sora (9.1–9.3) a csomagjával; a söprés (21. próba)
 - [ ] az elfogadási próbák (6.)
 

@@ -412,6 +412,15 @@ A skill fájlok a `prompts/skills-{hu,en}/`, a specialista ágensek a `prompts/a
 > doksi-fájlt; a lista így már nem terv volt, hanem egy elkészült változás utólagos leírása, és a
 > Felhasználó nem dönthetett előtte.
 
+> **🔴 A dokumentáció részletes frissítése minden kör része.** Minden `improve-list` tartalmaz egy
+> **Dokumentáció** szakaszt: oldalanként (`docs/{hu,en}`, a nyitólapok, az
+> `ale-spec-directory-structure.md`, a `framework-development.md` és ez a meta-prompt) és
+> döntésenként, szakasz szintjén, méréssel (`grep` a módosított fogalmakra) összeállítva. A
+> végrehajtás a doksit a hozzá tartozó csomag commitjában, mindkét nyelven frissíti; a záró próba
+> a megszűnt fogalmakat söpri a doksiban. „A doksi nem érintett” csak mérés után, kimondva állhat.
+> **Miért:** a `list20.4` első csomag-táblája csomagonként két–hat oldalt sorolt emlékezetből; a
+> grep-mérés minden csomagnál további érintett oldalakat talált.
+
 > **🔴 A kör státusza és az állapot-tábla — kötelező.** Minden lista fejlécének első két sora gépileg olvasható: ``> **Állapot:** `<érték>` (<dátum>) — <rövid megjegyzés>`` és ``> **Branch:** `<ág>` ``. Az érték öt közül egy: `Specifikáció alatt` (a kör felvételekor) → `Végrehajtásra kész` (a specifikáció lezárásakor) → `Végrehajtás alatt` (a végrehajtás első commitjában) → `Végrehajtás kész` (a záró commitban) → `Master merge kész` (a `main`-be olvasztás commitjában). **Minden státuszváltáskor** a fejlécet átírod **és** ugyanabban a commitban újragenerálod a táblát (`python3 prompts/scripts/improvement-status.py`) — a status fájlt mindig írni kell, a kör egyetlen commitja sem hagyhatja elavultan (`improvement-status.py --check` minden kör-commit előtt). A `main`-be olvasztás után a táblát újra kell generálni (a merge-oszlop a merge commitra mutat), és külön commitban (`chore: improvement-status`) a `main`-re tenni. A release nem státusz: a `v*` címkéket a Felhasználó teszi fel, a tábla a gitből olvassa. **A fejlesztési folyamat részletei** (a két szakasz, a kötelező ellenőrzések, a státuszok, az állapot-tábla, verziók és kiadás) a repó gyökerében, a **`framework-development.md`**-ben állnak.
 
 Olvasd be a releváns skill fájlokat a `prompts/skills-hu/` mappából (és szükség szerint az ágenseket a `prompts/agents-hu/`-ból, a közös blokkokat a `prompts/shared-hu/`-ból) — a módosítást viszont **mindig a `-en` páron is** vezesd át —, majd segíts a következő fejlesztési célban:
@@ -426,7 +435,7 @@ Olvasd el a **Tervezési elvek** szekciót is (különösen a `7/*` köröket): 
 
 Ha nincs konkrét cél megadva, végezz általános felülvizsgálatot: keress következetlenségeket, hiányzó megállási szabályokat, scope-szivárgást a fázisok között, és javasolj konkrét javításokat.
 
-**Bármit is módosítasz, tíz dolgot mindig ellenőrizz:**
+**Bármit is módosítasz, tizenegy dolgot mindig ellenőrizz:**
 1. **Mindkét prompt-nyelvi fán** átvezetted-e (`-hu` ÉS `-en`), és zöld-e a `lang-parity-check.py` (default + `--strict`) — agent-frontmatter `tools:` változásnál az is, hogy az eszköz szerepel-e az `install-helper.py` `ANTIGRAVITY_TOOL_MAP`-jében (ismeretlen eszköznél az Antigravity-telepítés hibával megáll; a leképezésbe csak mért regiszter-név kerülhet, `list20`).
 2. **Van-e script, amely a szabályt méri** — ha igen, a próza másodlagos; ha egy artefaktum-szerkezetet írsz át, **melyik script olvassa** (mert az némán rossz cellát fog használni, 7/m).
 3. **Igaz-e ugyanez a MÁSIK ÚTRA** (`as-quick-flow`) — és ha igen, átvihető-e kapu nélkül, prózában (7/o).
@@ -437,3 +446,4 @@ Ha nincs konkrét cél megadva, végezz általános felülvizsgálatot: keress k
 8. **A kör státusza és az állapot-tábla naprakész** — ha a kör státuszt váltott, a fejléc `Állapot:` sora átírva, és a `prompts/improvement-status.md` ugyanabban a commitban újragenerálva; `improvement-status.py --check` zöld (a merge után a tábla újragenerálása külön commit a `main`-en).
 9. **A skill / ágens leírását a `prompts/lang/{hu,en}/descriptions.json`-ban javítod** — a forrás-frontmatter `description` / `role` mezője csak a `"(descriptions.json)"` jelölő (a 11.4 és a telepítő őrzi); az ágens leírásában hívó-mondat nincs, az új hívó a `called_by`-ba és a `docs/{hu,en}/skills-and-agents.md` §7 „Hívja” oszlopába kerül (`DG9`).
 10. **Ha a kör megszüntet egy skillt, ágenst vagy ágat, a nevét felveszed a `product-text-check.py` `RETIRED` listájára**, indokkal — így egyetlen leírás sem ígérheti tovább.
+11. **A dokumentáció részletes frissítése** — a lista Dokumentáció szakaszának minden sora átvezetve (mindkét nyelven, a hozzá tartozó csomag commitjában), és a régi fogalmak söprése zöld.
