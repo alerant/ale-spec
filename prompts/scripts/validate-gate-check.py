@@ -14,7 +14,7 @@ Két szakasz:
     · a `[validate-loop]` marker jelenléte → megszakadt hurok jelzése
     · nyitott `validate-input-from-prev.md` tételek felsorolása (IP1, INFO)
     · a validálás tesztsorainak `${VAR}` hivatkozásai be vannak-e állítva (a
-      környezetben vagy a `secrets/` mappában) — a hiány a kör ELŐTT állít meg
+      környezetben vagy a `.alespec-secrets/` mappában) — a hiány a kör ELŐTT állít meg
 
   --stage close   (alapértelmezett — a kör lezárása / PASS előtt)
     · tasks.md: nincs nyitott `- [ ]` (egy régebbi ciklus javító-szekcióit külön
@@ -999,7 +999,7 @@ def _load_analyze_module():
 
 
 # A `03b` sablonja SZÓ SZERINT ezt a szabályt írja elő a célprojektnek
-# (`00-init-project.md`, TR3 kitöltési szabályok) — a két oldalnak UGYANÚGY kell
+# (`00-project-setup.md`, TR3 kitöltési szabályok) — a két oldalnak UGYANÚGY kell
 # normalizálnia, különben az RL2 néma hamis pozitívokat ad.
 def _scope_dir_name(name):
     """Teszt-függvénynév → útvonal-biztos mappanév.
@@ -1311,7 +1311,7 @@ def check_env_variables(cycle, rep, conventions_path):
     """A validálás tesztsorainak `${VAR}` hivatkozásai be vannak-e állítva — a kör
     ELŐTT, név szerint (nem egy kategória két másodperces bukásaként).
 
-    A `secrets/` mappát a `run-tests.py` is betölti; itt ugyanaz a betöltő fut, így
+    A `.alespec-secrets/` mappát a `run-tests.py` is betölti; itt ugyanaz a betöltő fut, így
     ami innen hiányzik, az a futtatónak is hiányozna. A teljes flow-ban a terv
     `validate` fázisú sorai, a quick-flow-ban a `conventions.md` projekt-szintű
     táblájának a `spec-plan.md`-ben felsorolt kategóriái számítanak."""
@@ -1334,9 +1334,9 @@ def check_env_variables(cycle, rep, conventions_path):
     missing = unresolved_variables(rows)
     if missing:
         for name, cats in missing.items():
-            rep.bad(f"a `${{{name}}}` változó se a környezetben, se a `secrets/` mappában nincs "
+            rep.bad(f"a `${{{name}}}` változó se a környezetben, se a `.alespec-secrets/` mappában nincs "
                     f"beállítva — a gépi tábla {', '.join(f'`{c}`' for c in cats)} sora "
-                    "hivatkozik rá. Állítsd be (`secrets/<fájl>`: `NÉV=érték`, vagy env var), "
+                    "hivatkozik rá. Állítsd be (`.alespec-secrets/<fájl>`: `NÉV=érték`, vagy env var), "
                     "mielőtt a kör indul")
     elif any(cell_variables(r) for r in rows):
         rep.ok("a tesztsorok változói be vannak állítva")

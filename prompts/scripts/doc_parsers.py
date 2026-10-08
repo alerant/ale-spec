@@ -537,7 +537,7 @@ def cell_variables(row):
 
 def unresolved_variables(rows, environ=None):
     """{változó: [kategóriák]} — a sorok hivatkozott, sehol be nem állított
-    változói (a hívó előbb a `secrets/` mappát tölti be)."""
+    változói (a hívó előbb a `.alespec-secrets/` mappát tölti be)."""
     env = os.environ if environ is None else environ
     missing = {}
     for row in rows:

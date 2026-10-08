@@ -305,7 +305,7 @@ A service principal / managed identity utat **szándékosan elvetettük**: az Az
 
 **A titok környezeti változóban él, és a script olvassa ki — soha nem parancssori argumentumként.** Az ágens shell-parancsokat futtat, és a parancs **szövege** bekerül a transzkriptbe, a `check-log.md`-be és a CI-naplóba: egy webhook-URL parancssori argumentumként három helyre szivárogna ki, és onnan nem szedhető vissza. CI-ben ez **súlyosabb**, nem enyhébb: a job-log gyakran a szervezet bármely tagjának olvasható.
 
-**A `conventions.md`-be csak a NÉV kerül, az ÉRTÉK soha.** Lokálisan a titkok a projekt gyökerének **`secrets/`** mappájában élnek (`NÉV=érték` sorok, gitignore-olt): a scriptek (`sonar-gate.py`, `notify.py`, `static-checks.py`, `ci-run-review-merge.sh`) az indulásukkor **szövegként** beolvassák (nem `source`), a már beállított env var **nyer** (CI-ben a titok-tár injektál, fájl nélkül), és csak a nevet írják ki, az értéket soha.
+**A `conventions.md`-be csak a NÉV kerül, az ÉRTÉK soha.** Lokálisan a titkok a projekt gyökerének **`.alespec-secrets/`** mappájában élnek (`NÉV=érték` sorok, gitignore-olt): a scriptek (`sonar-gate.py`, `notify.py`, `static-checks.py`, `ci-run-review-merge.sh`) az indulásukkor **szövegként** beolvassák (nem `source`), a már beállított env var **nyer** (CI-ben a titok-tár injektál, fájl nélkül), és csak a nevet írják ki, az értéket soha. A keret **nem titkos** gépi beállításai (a Sonar címe, portja, sémája, a projekt-kulcs) a **követett** `.alespec-env/` mappában állnak — a CI-ben ugyanaz a fájl, mint a fejlesztő gépén; a sorrend: környezeti változó → `.alespec-secrets/` → `.alespec-env/`. **Régi alak** (a keret régi `secrets/` mappája az új nélkül): a CI-belépő `exit 2`-vel megáll, és felsorolja a kézi lépéseket.
 
 | titok | mire kell | ki olvassa | a név |
 |---|---|---|---|
@@ -637,19 +637,19 @@ bash .ci/ci-run-review-merge.sh --local --dry-run
   ✓ minden előfeltétel megvan — exit 0
 ```
 
-**(B) Automatikusan előállított tokennel.** Az alapbeállítású szerver auth nélkül mindent `401`-gyel utasít el; a token egy API-hívással előállítható, és a `secrets/` mappába kerül (a scanner parancsa `-Dsonar.token=$SONAR_TOKEN`-nel hivatkozik rá):
+**(B) Automatikusan előállított tokennel.** Az alapbeállítású szerver auth nélkül mindent `401`-gyel utasít el; a token egy API-hívással előállítható, és a `.alespec-secrets/` mappába kerül (a scanner parancsa `-Dsonar.token=$SONAR_TOKEN`-nel hivatkozik rá):
 
 ```bash
 podman run -d --name sonarqube -p 9000:9000 docker.io/library/sonarqube:community
 until curl -s http://localhost:9000/api/system/status | grep -q '"status":"UP"'; do sleep 5; done
 TOKEN=$(curl -s -u admin:admin -X POST http://localhost:9000/api/user_tokens/generate -d name=ale-spec \
         | python3 -c 'import sys,json; print(json.load(sys.stdin)["token"])')
-printf 'SONAR_TOKEN=%s\n' "$TOKEN" > secrets/local.env ; unset TOKEN
+printf 'SONAR_TOKEN=%s\n' "$TOKEN" > .alespec-secrets/local.env ; unset TOKEN
 bash .ci/ci-run-review-merge.sh --local --dry-run
 ```
 
 ```text
-  · secrets/: SONAR_TOKEN
+  · .alespec-secrets/: SONAR_TOKEN
   ✓ Sonar (local): elérhető
   ✓ minden előfeltétel megvan — exit 0
 ```
@@ -699,7 +699,7 @@ Bárhol megáll a kör — merge-ütközés a behozáskor, kimerült vagy nem ja
 
 **Merge-ütközésnél a keret nem találgat:** `exit 2` és kérdés. Ez a szabály nem CI-specifikus, csak itt a legfontosabb.
 
-**Az értesítés a központosított út EGYETLEN visszacsatolása**, amikor nincs ember a képernyő előtt. Ha az némán bukik, a bukott ciklusról **senki nem tud**. Ezért a hiányzó env var beszédes hiba, nem néma átlépés, és ezért próbálja ki a `00-init-project` a csatornát a projekt indításakor.
+**Az értesítés a központosított út EGYETLEN visszacsatolása**, amikor nincs ember a képernyő előtt. Ha az némán bukik, a bukott ciklusról **senki nem tud**. Ezért a hiányzó env var beszédes hiba, nem néma átlépés, és ezért próbálja ki a `00-project-setup` a csatornát a projekt indításakor.
 
 **A javítást a hurok végzi, a megállást hibaleírás kíséri.** A kimerült vagy nem javítható validálás a `test-report/pr-validate/failed-validation-NN.md` hibaleírást írja (mappánként számozva, a következő zöld futás zárja le). Ebben szerepel, **miért állt meg** a kör, és hogyan folytasd: melyik fázisnak szól (`Javasolt fázis`), és a kész parancs, például `/as-write-spec input: @…/failed-validation-NN.md`. A PR-kommentben ugyanez áll szó szerint, az értesítés pedig a leírás útvonalával a kommentre mutat. A javító commit a PR ágán van, ezért a fejlesztő **helyben előbb `git pull`-t futtat**, és csak utána folytatja a fázist.
 

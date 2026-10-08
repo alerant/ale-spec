@@ -305,7 +305,7 @@ The service principal / managed identity route was **deliberately rejected**: Az
 
 **The secret lives in an environment variable and the script reads it itself — never as a command-line argument.** The agent runs shell commands, and the **text** of the command ends up in the transcript, in `check-log.md` and in the CI log: a webhook URL passed as a command-line argument would leak into three places, and it cannot be pulled back from there. On a CI this is **worse**, not milder: the job log is often readable by anyone in the organisation.
 
-**Only the NAME goes into `conventions.md`, never the VALUE.** Locally the secrets live in the **`secrets/`** folder at the project root (`NAME=value` lines, gitignored): the scripts (`sonar-gate.py`, `notify.py`, `static-checks.py`, `ci-run-review-merge.sh`) read it **as text** on startup (not `source`), an already set env var **wins** (in CI the secret store injects it, with no file), and they print only the name, never the value.
+**Only the NAME goes into `conventions.md`, never the VALUE.** Locally the secrets live in the **`.alespec-secrets/`** folder at the project root (`NAME=value` lines, gitignored): the scripts (`sonar-gate.py`, `notify.py`, `static-checks.py`, `ci-run-review-merge.sh`) read it **as text** on startup (not `source`), an already set env var **wins** (in CI the secret store injects it, with no file), and they print only the name, never the value. The framework's **non-secret** machine settings (the Sonar host, port, scheme, project key) live in the **tracked** `.alespec-env/` folder — on the CI it is the same file as on the developer's machine; the order: environment variable → `.alespec-secrets/` → `.alespec-env/`. **Old layout** (the framework's old `secrets/` folder without the new one): the CI entry point stops with `exit 2` and lists the manual steps.
 
 | secret | what it is for | who reads it | the name |
 |---|---|---|---|
@@ -637,19 +637,19 @@ bash .ci/ci-run-review-merge.sh --local --dry-run
   ✓ minden előfeltétel megvan — exit 0
 ```
 
-**(B) With an automatically generated token.** A server with the default settings rejects everything without auth with `401`; the token can be generated with one API call, and goes into the `secrets/` folder (the scanner command refers to it with `-Dsonar.token=$SONAR_TOKEN`):
+**(B) With an automatically generated token.** A server with the default settings rejects everything without auth with `401`; the token can be generated with one API call, and goes into the `.alespec-secrets/` folder (the scanner command refers to it with `-Dsonar.token=$SONAR_TOKEN`):
 
 ```bash
 podman run -d --name sonarqube -p 9000:9000 docker.io/library/sonarqube:community
 until curl -s http://localhost:9000/api/system/status | grep -q '"status":"UP"'; do sleep 5; done
 TOKEN=$(curl -s -u admin:admin -X POST http://localhost:9000/api/user_tokens/generate -d name=ale-spec \
         | python3 -c 'import sys,json; print(json.load(sys.stdin)["token"])')
-printf 'SONAR_TOKEN=%s\n' "$TOKEN" > secrets/local.env ; unset TOKEN
+printf 'SONAR_TOKEN=%s\n' "$TOKEN" > .alespec-secrets/local.env ; unset TOKEN
 bash .ci/ci-run-review-merge.sh --local --dry-run
 ```
 
 ```text
-  · secrets/: SONAR_TOKEN
+  · .alespec-secrets/: SONAR_TOKEN
   ✓ Sonar (local): elérhető
   ✓ minden előfeltétel megvan — exit 0
 ```
@@ -699,7 +699,7 @@ Wherever the round stops — a merge conflict when bringing in, an exhausted or 
 
 **On a merge conflict the framework does not guess:** `exit 2` and a question. This rule is not CI-specific, it is merely most important here.
 
-**The notification is the ONLY feedback on the centralized route** when there is no human in front of the screen. If it fails silently, **nobody knows** about the failed cycle. This is why a missing env var is a speaking error rather than a silent skip, and why `00-init-project` tries the channel out when the project starts.
+**The notification is the ONLY feedback on the centralized route** when there is no human in front of the screen. If it fails silently, **nobody knows** about the failed cycle. This is why a missing env var is a speaking error rather than a silent skip, and why `00-project-setup` tries the channel out when the project starts.
 
 **The loop does the fixing, and a stop comes with a failure description.** An exhausted or unfixable validation writes the failure description `test-report/pr-validate/failed-validation-NN.md` (numbered per folder, closed by the next green run). It says **why** the round stopped and how to continue: which phase it is addressed to (`Suggested phase`), and the ready command, for example `/as-write-spec input: @…/failed-validation-NN.md`. The PR comment carries the same verbatim, and the notification points to the comment with the path of the description. The fix commit is on the PR branch, so the developer **runs `git pull` locally first** and only then continues the phase.
 

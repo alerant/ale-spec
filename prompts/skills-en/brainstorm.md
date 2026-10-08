@@ -107,7 +107,7 @@ The value of a brainstorm stands or falls on whether the proposals fit **this sp
 | `docs-generated/README.md` | the folder index: this tells you what else is there |
 | `specs/roadmap.md` | what is already planned, what is done, what depends on what |
 
-**If none of these exist** (greenfield ideation, `00-init-project` has not run yet): this is not an error, and **not a STOP**. Indicate in one line that this is a blank-slate brainstorm, and that the exit gate at the end of the session will be `/as-init-project`, not `/as-add-cycles`.
+**If none of these exist** (greenfield ideation, `00-project-setup` has not run yet): this is not an error, and **not a STOP**. Indicate in one line that this is a blank-slate brainstorm, and that the exit gate at the end of the session will be `/as-project-setup`, not `/as-add-cycles`.
 
 ### 2.b Pulled in by topic (only if needed)
 
@@ -174,10 +174,10 @@ When the topic has matured — or the user closes it —, do two things.
 |---|---|
 | a topic that splits into multiple cycles, in an existing project | `/as-add-cycles brainstorm: NN` — completing the roadmap and populating `cycle-design-input.md` from the brainstorm |
 | a small, well-bounded task | `/as-quick-flow input: <the task in one sentence>` |
-| no project convention yet (greenfield) | `/as-init-project`, then `/as-add-cycles brainstorm: NN` |
+| no project convention yet (greenfield) | `/as-project-setup`, then `/as-add-cycles brainstorm: NN` |
 | the topic hasn't matured | stays `<status:in_progress>`; continuation via `/as-brainstorm let's continue NN` |
 
-Next to the proposed command, put the line of its description (only that of the offered step): <doc-link:`/as-add-cycles`|skills-and-agents#as-add-cycles> · <doc-link:`/as-quick-flow`|skills-and-agents#as-quick-flow> · <doc-link:`/as-init-project`|skills-and-agents#as-init-project>
+Next to the proposed command, put the line of its description (only that of the offered step): <doc-link:`/as-add-cycles`|skills-and-agents#as-add-cycles> · <doc-link:`/as-quick-flow`|skills-and-agents#as-quick-flow> · <doc-link:`/as-project-setup`|skills-and-agents#as-project-setup>
 
 `/as-add-cycles` taking it over is the **bridge**: the raw brainstorm is local and gitignored, while the `cycle-design-input.md` distilled from it goes into a commit. **One bridge, one direction** — `02-write-spec` does not read the brainstorm, it reads `cycle-design-input.md`.
 
@@ -190,7 +190,7 @@ Next to the proposed command, put the line of its description (only that of the 
 - **The user doesn't know what they want.** Do not ask them for a specification. Ask about the *problem*, not the solution: what hurts today, when was it discovered, what's the worst thing that could happen because of it.
 - **The topic is too big for one session.** Do not try to cram it into one file. Close out the current one with the decisions made so far, and propose a separate session for the detachable part — reference it in `## <sec:bs_log>`.
 - **The user asks for implementation.** Not here: propose `/as-quick-flow` or `/as-add-cycles`, and close the brainstorm.
-- **A decision requires changing `conventions.md`.** This is not the brainstorm's job: write it in as a decision and an open question, that the convention change is a separate, deliberate step (`/as-init-project` or per the `conventions-change` process).
+- **A decision requires changing `conventions.md`.** This is not the brainstorm's job: write it in as a decision and an open question, that the convention change is a separate, deliberate step (`/as-project-setup` or per the `conventions-change` process).
 
 ---
 

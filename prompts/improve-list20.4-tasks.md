@@ -47,7 +47,8 @@
 
 ## C. Végrehajtás (a Felhasználó jelére)
 
-- [ ] `P7` — az átnevezések (`.alespec-secrets/`, `as-project-setup`)
+- [x] a fejléc `Végrehajtás alatt` (az első csomag commitjában)
+- [x] `P7` — az átnevezések (`.alespec-secrets/`, `as-project-setup`) — 12. próba zöld (4 platform × HU/EN, a régi `as-00-init-project` eltűnik), a 13. próba titok-része zöld (2026-10-08)
 - [ ] `P5` — apró leletek
 - [ ] `P1` — a körblokk
 - [ ] `P4` — a megállás és a drift

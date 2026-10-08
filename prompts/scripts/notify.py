@@ -189,7 +189,7 @@ def main():
         print(f"HIBA: a(z) `{env_name}` környezeti változó nincs beállítva, pedig az "
               f"értesítési csatorna `{channel}`. A néma értesítő rosszabb, mint a semmi: "
               f"a fejlesztő azt hinné, értesülne, ha baj lenne. Lokálisan a "
-              f"gitignore-olt `secrets/` mappába írd (`NÉV=érték`), CI-ben a titok-tár injektálja "
+              f"gitignore-olt `.alespec-secrets/` mappába írd (`NÉV=érték`), CI-ben a titok-tár injektálja "
               f"(GitHub Actions secrets / GitLab CI variables / Jenkins credentials).",
               file=sys.stderr)
         return 2

@@ -207,8 +207,8 @@ A drift is created by `06` (the plan cannot be implemented that way because of r
 Walking through a concrete cycle, `cycle-02-oidc-login`, in the order of the prompts. `00`/`01` are a **one-off** setup, `02`–`09` repeat **per cycle**. Start every phase with its own starting prompt, in a **new chat session**; replace `<cycle-name>` and the other placeholders. In the block below, the `→` lines mark the interaction taking place in the phase (interview, approval, loop).
 
 ```
-# ①  00 — Project initialisation  (only for an empty project, once)
-Run the command: `/as-init-project input: OIDC-based login for the mobile bank frontend`
+# ①  00 — Project setup  (first for an empty project; can be re-run at any time)
+Run the command: `/as-project-setup input: OIDC-based login for the mobile bank frontend`
    → the agent asks through the conventions (tech stack, tests, merge strategy) → conventions.md
 
 # ②  01 — Managing cycles

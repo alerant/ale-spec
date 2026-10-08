@@ -4,7 +4,7 @@
 
 The user has **two routes**; the weight of the task decides which one fits:
 
-1. **The full alespec flow (phases 00–09)** — for larger, more complex developments. Separate `spec.md` → `plan.md` → `tasks.md` documents, with cross-phase `analyze`, `validate`, `doc-sync` and `review` quality gates and self-healing loops. On an empty project it starts with the `00-init-project` skill, for a new cycle with `01-add-cycles`. The rest of this README describes this route.
+1. **The full alespec flow (phases 00–09)** — for larger, more complex developments. Separate `spec.md` → `plan.md` → `tasks.md` documents, with cross-phase `analyze`, `validate`, `doc-sync` and `review` quality gates and self-healing loops. On an empty project it starts with the `00-project-setup` skill, for a new cycle with `01-add-cycles`. The rest of this README describes this route.
 
 2. **The simplified (lightweight) flow** — for small, well-bounded tasks that can be solved in 3-4 steps (e.g. **assembling a configuration**, **writing a simpler script**, a minor fix). A single three-phase recipe: `spec-plan.md` → `tasks.md` → implementation, in the `/as-quick-flow` skill. Both artifacts carry a **status field**, so the phase boundary is a committed fact (`/as-cycle-status` reads it from there too). There is no separate plan/as-analyze/as-validate/as-doc-sync phase; it calls the optional agents (`researcher`, `analyzer`, `reviewer`) only when they genuinely help.
 
@@ -16,9 +16,9 @@ The user has **two routes**; the weight of the task decides which one fits:
 | Size | solvable in 3-4 steps | self-contained, vertically sliceable cycle(s) |
 | Documents | `spec-plan.md` + `tasks.md` (both with a status field) | `spec.md` + `plan.md` + `tasks.md` |
 | Quality gates | inline + optional agents | `analyze` / `validate` / `doc-sync` / `review` loops |
-| Entry point | `/as-quick-flow` | `/as-init-project` / `/as-add-cycles` |
+| Entry point | `/as-quick-flow` | `/as-project-setup` / `/as-add-cycles` |
 
-**Default flow:** the character of the project is clarified in the `00-init-project` phase (product development vs. configuration/scripting), and based on that a **default flow** is written into the **Default flow** field of the `## Development methodology` section of `conventions.md`. That is the starting point — it can be overridden per task.
+**Default flow:** the character of the project is clarified in the `00-project-setup` phase (product development vs. configuration/scripting), and based on that a **default flow** is written into the **Default flow** field of the `## Development methodology` section of `conventions.md`. That is the starting point — it can be overridden per task.
 
 The two routes are **interchangeable**: if during the simplified flow it turns out that the task outgrows it (more code to write, several components, complex design), the skill stops the work and **redirects to the full process** (`01-add-cycles`). And the other way round: `01-add-cycles` and `03a-write-code-plan` will flag it if the task is too simple for a full cycle, and suggest the simplified flow.
 

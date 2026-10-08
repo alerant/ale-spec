@@ -9,7 +9,7 @@ output:
   - "specs/cycle-NN-<name>/cycle-design-input.md (üres sablon, a felhasználó tölti ki — opcionális, CD1; brainstorm-bemenet esetén feltöltve, BS18)"
   - "specs/cycle-NN-<name>/spec-input-from-prev.md (csak ha van tétele, IP1 — az előző ciklusok spec-input-for-upcoming.md-jéből átvett tételekkel is)"
   - "specs/cycle-NN-<name>/plan-input-from-prev.md (csak ha van átadandó infó, IP1)"
-prev: as-init-project  # vagy as-brainstorm (BS18 — brainstorm-bemenet)
+prev: as-project-setup  # vagy as-brainstorm (BS18 — brainstorm-bemenet)
 next: as-write-spec
 subagents:
   - "agents/researcher.md"
@@ -33,7 +33,7 @@ Ez a folyamat **1. fázisa (0–9)**: 0-init · **1-ciklusok ←** · 2-spec · 
 
 ## <field:f_prerequisite>
 
-1. **`conventions.md` létezés-ellenőrzés:** olvasd be a projekt gyökerében a `conventions.md`-t. Ha nem létezik, STOP — térjenek vissza a `00` projekt inicializálás fázishoz.
+1. **`conventions.md` létezés-ellenőrzés:** olvasd be a projekt gyökerében a `conventions.md`-t. Ha nem létezik, STOP — térjenek vissza a `00` projekt-beállítás fázishoz (`/as-project-setup`).
 2. **Git-preflight (közös leírás):** a 01 **branch-nyitó** fázis — a *teljes* preflight vonatkozik rá (no-VCS kapu + munkafa-ellenőrzés + branch-nyitó preflight: friss, tiszta `main`, illetve resume-felismerés). A tényleges `git switch -c`-t **nem** itt futtatod, hanem a ciklusszám + név meghatározása UTÁN, az adott mód (A/B/C) lezárásában (BD5).
 
 <!-- INCLUDE:shared/git-preflight.md -->

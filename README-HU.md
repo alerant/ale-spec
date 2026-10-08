@@ -46,11 +46,11 @@ A telepítő interaktívan bekéri a célprojekt mappáját, a platformot és a 
 
 ## 2. Alapvető parancsok
 
-A telepítés után a platform chat felületén a `/` karakter leütésével érheted el a skilleket. Kezdéshez: `/as-init-project`.
+A telepítés után a platform chat felületén a `/` karakter leütésével érheted el a skilleket. Kezdéshez: `/as-project-setup`.
 
 | parancs | mit csinál |
 |---|---|
-| `/as-init-project` | A projekt legelső inicializálása — létrehozza a `conventions.md` fájlt. |
+| `/as-project-setup` | Projekt-beállítás, bármikor újrafuttatható — az első futás létrehozza a `conventions.md` fájlt, később egy beállítást (Sonar, deploy) pótol vagy módosít. |
 | `/as-add-cycles` | Új fejlesztési ciklus felvétele az ütemtervbe (`roadmap.md`). |
 | `/as-write-spec` | A követelmények rögzítése, a ciklus specifikációja (`spec.md`). |
 | `/as-write-code-plan` | A technikai terv **kód-oldala**: koordináták, tervezett módosítások, konfiguráció, séma. |
@@ -266,7 +266,7 @@ A feladat súlya dönti el, melyik út illik hozzá. A **teljes flow** (00–09)
 | Méret | 3-4 lépésben megoldható | önálló, vertikálisan vágható ciklus(ok) |
 | Dokumentumok | `spec-plan.md` + `tasks.md` (mindkettő státusz-mezővel) | `spec.md` + `plan.md` + `tasks.md` |
 | Minőségi kapuk | inline + opcionális ágensek | `analyze` / `validate` / `doc-sync` / `review` hurkok |
-| Belépő | `/as-quick-flow` | `/as-init-project` / `/as-add-cycles` |
+| Belépő | `/as-quick-flow` | `/as-project-setup` / `/as-add-cycles` |
 
 A két út **menet közben átjárható**: ha az egyszerűsített flow közben kiderül, hogy a feladat túlnő rajta, a skill megállítja a munkát és átirányít a teljes folyamatra — és fordítva is. Mindkettő előtt ott a közös előszoba, a `/as-brainstorm`, amikor még nem a méret a kérdés, hanem az, hogy **mit és hogyan** akarunk egyáltalán. Részletek: [Teljes ciklus vs. quick flow](docs/hu/routes.md) · [Egyszerűsített flow](docs/hu/lightweight-flow.md).
 

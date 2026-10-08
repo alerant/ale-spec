@@ -16,7 +16,7 @@ flowchart TD
     classDef out fill:#f1f5f9,stroke:#64748b,stroke-width:2px,color:#1e293b,stroke-dasharray: 5 3;
 
     subgraph Setup ["<b>⚙️ PROJECT SETUP (ONCE)</b>"]
-        P00["00 — Project initialisation"]:::setup
+        P00["00 — Project setup (as-project-setup)"]:::setup
         P00_Loop{"Any questions left?"}:::decision
         DocConv["conventions.md"]:::doc
         In00(["User Input: project goals & answers"]):::userInput

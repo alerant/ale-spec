@@ -69,6 +69,10 @@ RETIRED = [
     (re.compile(r"\bRD2\b"), "az `RD2` (a 09 újravalidálása) megszűnt"),
     (re.compile(r"re-validate.{0,40}\b09\b|\b09\b.{0,40}re-validate"),
      "a `09` újravalidáló ága megszűnt"),
+    (re.compile(r"(?<![\w-])as-init-project(?![\w-])"),
+     "az `as-init-project` skill átnevezve: as-project-setup (bármikor újrafuttatható)"),
+    (re.compile(r"Sonar mode:?\s*`?central\b|`central`\s+(mód|mode)|\bcentral\s+Sonar\b"),
+     "a `Sonar mode: central` érték megszűnt: a keret által nem kezelt szerver a `remote`"),
 ]
 
 # PT7 — a leírásban megnevezett skill-név (kis- és nagybetű-érzékeny)

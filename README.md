@@ -46,11 +46,11 @@ The installer interactively asks for the folder of the target project, the platf
 
 ## 2. Basic commands
 
-After installation you can reach the skills in the platform's chat interface by pressing the `/` character. To start: `/as-init-project`.
+After installation you can reach the skills in the platform's chat interface by pressing the `/` character. To start: `/as-project-setup`.
 
 | command | what it does |
 |---|---|
-| `/as-init-project` | The very first initialisation of the project — it creates the `conventions.md` file. |
+| `/as-project-setup` | Project setup, can be re-run at any time — the first run creates the `conventions.md` file, later it adds or changes one setting (Sonar, deploy). |
 | `/as-add-cycles` | Adding a new development cycle to the roadmap (`roadmap.md`). |
 | `/as-write-spec` | Capturing the requirements, the specification of the cycle (`spec.md`). |
 | `/as-write-code-plan` | The **code side** of the technical plan: coordinates, planned changes, configuration, schema. |
@@ -266,7 +266,7 @@ The weight of the task decides which route fits it. The **full flow** (00–09) 
 | Size | solvable in 3-4 steps | self-contained, vertically sliceable cycle(s) |
 | Documents | `spec-plan.md` + `tasks.md` (both with a status field) | `spec.md` + `plan.md` + `tasks.md` |
 | Quality gates | inline + optional agents | `analyze` / `validate` / `doc-sync` / `review` loops |
-| Entry point | `/as-quick-flow` | `/as-init-project` / `/as-add-cycles` |
+| Entry point | `/as-quick-flow` | `/as-project-setup` / `/as-add-cycles` |
 
 The two routes are **interchangeable mid-flight**: if during the simplified flow it turns out that the task outgrows it, the skill stops the work and redirects to the full process — and the other way round as well. In front of both sits the shared antechamber, `/as-brainstorm`, for when the question is not yet the size, but **what and how** we want at all. Details: [Full cycle vs quick flow](docs/en/routes.md) · [Simplified flow](docs/en/lightweight-flow.md).
 

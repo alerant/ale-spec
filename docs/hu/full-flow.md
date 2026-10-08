@@ -208,8 +208,8 @@ Driftet a `06` (a terv a valóság miatt nem valósítható meg úgy), a `07` (a
 Egy konkrét ciklus, `cycle-02-oidc-login` végigvitele a promptok sorrendjében. A `00`/`01` **egyszeri** setup, a `02`–`09` **ciklusonként** ismétlődik. Minden fázist a saját indító promptjával, **új chat sessionban** indíts; a `<cycle-name>` és egyéb helyőrzőket cseréld ki. Az alábbi blokkban a `→` sorok a fázisban zajló interakciót (interjú, jóváhagyás, hurok) jelölik.
 
 ```
-# ①  00 — Projekt inicializálás  (csak üres projektnél, egyszer)
-Futtasd a parancsot: `/as-init-project input: OIDC-alapú bejelentkezés a mobil-bank frontendhez`
+# ①  00 — Projekt-beállítás  (először üres projektnél; bármikor újrafuttatható)
+Futtasd a parancsot: `/as-project-setup input: OIDC-alapú bejelentkezés a mobil-bank frontendhez`
    → az ágens végigkérdezi a konvenciókat (tech stack, teszt, merge stratégia) → conventions.md
 
 # ②  01 — Ciklusok kezelése

@@ -47,7 +47,7 @@ A parancsok forrása a `plan.md` `## Tesztelési stratégia` szekciójában lév
     markdown-tábla különben cellahatárnak venné). A `--lint` ezt minden soron
     ellenőrzi (a közös `doc_parsers.py` szabályai: `G1`–`G7`, `S1`).
   · **Változók:** a cellák `${VAR}` hivatkozásait a szkript a környezetből és a
-    `secrets/` mappából (`secrets_env.py`) oldja fel; ami egyikben sincs, az a
+    `.alespec-secrets/` mappából (`secrets_env.py`) oldja fel; ami egyikben sincs, az a
     futtatás ELŐTT állít meg (exit 4), név szerint.
   · **Eredményfájl:** a repóhoz képest relatív; a szkript a kör-mappába másolja.
   · **Formátum:** `junit` (alap) vagy `text` (a stdout-ból regexszel számol).
@@ -843,14 +843,14 @@ def lint_main(args, table_file, table_text, table_section, cycle, from_secrets):
             if name in missing:
                 state = "NINCS BEÁLLÍTVA (" + ", ".join(f"`{c}`" for c in missing[name]) + ")"
             elif name in from_secrets:
-                state = "a `secrets/` mappából"
+                state = "a `.alespec-secrets/` mappából"
             else:
                 state = "a környezetből"
             print(f"  {'✗' if name in missing and args.require_env else '·'} ${{{name}}} — {state}")
     env_fail = bool(missing) and args.require_env
     if env_fail:
-        print("HIBA (környezet): a fenti változók se a környezetben, se a `secrets/` mappában "
-              "nincsenek — a kör nem indulhat. Állítsd be őket (`secrets/<fájl>`: "
+        print("HIBA (környezet): a fenti változók se a környezetben, se a `.alespec-secrets/` mappában "
+              "nincsenek — a kör nem indulhat. Állítsd be őket (`.alespec-secrets/<fájl>`: "
               "`NÉV=érték`, vagy env var).", file=sys.stderr)
     print("VERDICT: " + ("FAIL" if must or env_fail else "PASS"))
     return 1 if must or env_fail else 0
@@ -910,7 +910,7 @@ def main():
                              "2 ellentmondásos szakasz. A ciklusvég belépője és az `00` kapuja hívja")
     parser.add_argument("--require-env", action="store_true",
                         help="a `--lint` mellett: a cellák olyan `${VAR}` hivatkozása, amely se a "
-                             "környezetben, se a `secrets/` mappában nincs, hiba (a validálás "
+                             "környezetben, se a `.alespec-secrets/` mappában nincs, hiba (a validálás "
                              "belépője így a kör ELŐTT áll meg, név szerint)")
     parser.add_argument("--append", action="store_true",
                         help="a kör-mappa MEGLÉVŐ `results.json`-jához fűz, nem írja felül "
@@ -924,7 +924,7 @@ def main():
         return deploy_state_main(args.conventions)
     if not args.round_dir and not args.lint:
         parser.error("a --round-dir kötelező (csak a --lint futhat nélküle)")
-    # A `secrets/` mappa titkai a cellák `${VAR}` hivatkozásaihoz — az env var nyer,
+    # A `.alespec-secrets/` mappa titkai a cellák `${VAR}` hivatkozásaihoz — az env var nyer,
     # csak a név íródik ki (a `sonar-gate.py` / `static-checks.py` mintája).
     from_secrets = set(load_secrets())
     # A kör KEZDETE — a report-gate-check.py frissesség-padlója (TR7) ebből dolgozik:
@@ -962,7 +962,7 @@ def main():
     if not matrix:
         if args.table_source == "conventions":
             print(f"HIBA: a {table_file} nem tartalmaz `## {table_section}` szekciót "
-                  f"projekt-szintű futtatási táblával (KT1). Ez a `00-init-project` "
+                  f"projekt-szintű futtatási táblával (KT1). Ez a `00-project-setup` "
                   f"kötelező szekciója — pótold a felhasználóval egyeztetve, mielőtt "
                   f"cikluson kívül futtatnál.", file=sys.stderr)
         else:
@@ -1139,16 +1139,16 @@ def main():
                         print(f"    {label}: {subst(part, round_dir, phase_dir)}")
         return 0
 
-    # A cellák `${VAR}` hivatkozásai: ami se a környezetben, se a `secrets/` mappában
+    # A cellák `${VAR}` hivatkozásai: ami se a környezetben, se a `.alespec-secrets/` mappában
     # nincs, az a kör ELŐTT állít meg, név szerint — nem a kategória bukásaként.
     missing_vars = unresolved_variables(selected)
     if missing_vars:
         print("HIBA (környezet): a gépi futtatási tábla cellái olyan változóra hivatkoznak, "
-              "amely se a környezetben, se a `secrets/` mappában nincs beállítva:",
+              "amely se a környezetben, se a `.alespec-secrets/` mappában nincs beállítva:",
               file=sys.stderr)
         for name, cats in missing_vars.items():
             print(f"  ✗ ${{{name}}} — {', '.join(f'`{c}`' for c in cats)}", file=sys.stderr)
-        print("\nÁllítsd be a változót (`secrets/<fájl>`: `NÉV=érték`, vagy env var), és "
+        print("\nÁllítsd be a változót (`.alespec-secrets/<fájl>`: `NÉV=érték`, vagy env var), és "
               "futtasd újra. Semmi nem futott.", file=sys.stderr)
         return 4
 

@@ -16,7 +16,7 @@ flowchart TD
     classDef out fill:#f1f5f9,stroke:#64748b,stroke-width:2px,color:#1e293b,stroke-dasharray: 5 3;
 
     subgraph Setup ["<b>⚙️ PROJEKT SETUP (EGYSZER)</b>"]
-        P00["00 — Projekt inicializálás"]:::setup
+        P00["00 — Projekt-beállítás (as-project-setup)"]:::setup
         P00_Loop{"Vannak még kérdések?"}:::decision
         DocConv["conventions.md"]:::doc
         In00(["User Input: Projekt célok & válaszok"]):::userInput

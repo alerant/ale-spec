@@ -285,7 +285,7 @@ def main():
             return 2
         rc, out = git(["show", f"{base}:VERSION"])
         if rc != 0:
-            print(f"HIBA: a `{base}` ágon nincs `VERSION` fájl — a `00-init-project` hozza létre "
+            print(f"HIBA: a `{base}` ágon nincs `VERSION` fájl — a `00-project-setup` hozza létre "
                   ". A léptetés a FŐ BRANCH értékéből számol, nem a munkafáéból.",
                   file=sys.stderr)
             return 2
@@ -303,7 +303,7 @@ def main():
         try:
             current = Path("VERSION").read_text(encoding="utf-8").strip()
         except OSError:
-            print("HIBA: nincs `VERSION` fájl a projekt gyökerében — a `00-init-project` hozza "
+            print("HIBA: nincs `VERSION` fájl a projekt gyökerében — a `00-project-setup` hozza "
                   "létre.", file=sys.stderr)
             return 2
         origin = "a helyi VERSION (No-VCS)"

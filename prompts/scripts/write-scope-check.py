@@ -109,7 +109,7 @@ CYCLE_NUM_RE = re.compile(r"cycle-0*(\d+)", re.IGNORECASE)
 TABLE_ROW_RE = re.compile(r"^\s*\|")
 TABLE_SEP_RE = re.compile(r"^\s*\|[\s:|-]+\|\s*$")
 HEADING_RE = re.compile(r"^(#{1,6})\s+(.*\S)\s*$")
-VALIDATE_DENY = ["conventions.md", "specs/test-conventions.md", ".ci/**", "VERSION",
+VALIDATE_DENY = ["conventions.md", "specs/test-conventions.md", ".ci/**", "VERSION", ".alespec-env/**",
                  ".github/workflows/**", "azure-pipelines*.yml", ".azure-pipelines/**",
                  ".gitlab-ci.yml", "Jenkinsfile", "bitbucket-pipelines.yml"]
 

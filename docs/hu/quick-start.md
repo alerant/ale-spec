@@ -16,7 +16,7 @@ A feladat összetettségétől függően kétféle flow áll rendelkezésre:
 ## Alapvető parancsok (Slash Commands):
 A telepítés után a platform chat felületén a `/` karakter leütésével érheted el a skilleket:
 
-* **`/as-init-project`**: A projekt legelső inicializálása (létrehozza a `conventions.md` fájlt).
+* **`/as-project-setup`**: projekt-beállítás, bármikor újrafuttatható (az első futás létrehozza a `conventions.md` fájlt; később egy beállítást — pl. a Sonart vagy a deployt — pótol vagy módosít).
 * **`/as-add-cycles`**: Új fejlesztési ciklus hozzáadása az ütemtervhez (`roadmap.md`).
 * **`/as-write-spec`**: Követelmények rögzítése, új ciklus specifikációjának elkészítése (`spec.md` + `spec-questions.md`).
 * **`/as-write-code-plan`**: A technikai megvalósítási terv **kód-oldala** (`plan.md` kód-szekciói + `plan-questions.md`) — koordináták, tervezett módosítások, konfiguráció, séma.

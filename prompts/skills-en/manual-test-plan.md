@@ -57,7 +57,7 @@ This is **not a phase:** it is not part of the `00–09` chain, it **does not to
 
 0. **Cycle identification:** if the user gave a cycle/file, use that; otherwise offer the most recent `specs/cycle-*` folder for confirmation — <!-- INCLUDE:lang/common.md#ciklus-beazonositas --> — and wait for the answer before moving on.
 
-1. **`conventions.md` existence check:** read `conventions.md` in the root of the project. If it does not exist, **STOP** — tell the user to return to the `00` project initialization phase, and do not continue.
+1. **`conventions.md` existence check:** read `conventions.md` in the root of the project. If it does not exist, **STOP** — tell the user to return to the `00` project setup phase (`/as-project-setup`), and do not continue.
 
 2. **🔴 Entry gate (MT1) — two equivalent entry points.** First decide which flow the cycle belongs to: if there **is** a `plan.md` in the cycle folder, branch (a) runs; if there is **not**, branch (b).
 

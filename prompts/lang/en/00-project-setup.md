@@ -1,8 +1,8 @@
 <!--
-  The PROJECT-LANGUAGE blocks of `00-init-project` (9.4 extraction).
+  The PROJECT-LANGUAGE blocks of `00-project-setup` (9.4 extraction).
   The installer inlines this file at build time in place of the INCLUDE markers,
   according to the chosen PROJECT language (`PROJECT_LANG`); the marker form is
-  `lang/00-init-project.md#<anchor>`.
+  `lang/00-project-setup.md#<anchor>`.
   The blocks were moved here VERBATIM — do not rephrase, do not unify.
   The ANCHOR lines are NOT part of the inlined text, they are delimiters only.
   The delimiter is an HTML comment and not a `##` heading because the templates
@@ -66,7 +66,7 @@ _The prescribed architecture of the project: the layers (components) and the cal
 Spec-driven development. Development is split into cycles. The workflow consists of two one-off setup steps and an 8-step per-cycle loop:
 
 **Setup (once):**
-- `00` — project initialization
+- `00` — project setup
 - `01` — cycle management (`specs/roadmap.md`)
 
 **Per-cycle loop:**
@@ -97,16 +97,16 @@ The default is only the **starting point**, it can be overridden per task. If a 
 - **Version control:** _(git | "NO version control (neither GIT nor anything else), and none is planned." — BD11)_ — if the "NO" flag is written in, phases 00/01 and 02–09 **skip every git step** (no branch, no warning, no commit).
 - **Main branch:** `main` — the base the cycle branches are cut from (BD2). _(A project may differ, e.g. `master`; the branch logic reads this field.)_
 - **Cycle branch:** every development cycle lives **on its own branch**, cut from `main` (BD1–BD2). The branch contains the `specs/`, `docs/` and `src/` changes alike.
-- **Opening the branch:** it is created **in the cycle management phase (01)**, at the very beginning of the cycle (not in 02/06); the 00 init itself runs on the `feature/init-project` branch (BD12).
+- **Opening the branch:** it is created **in the cycle management phase (01)**, at the very beginning of the cycle (not in 02/06); the 00 project setup itself runs on the `feature/project-setup` branch (BD12).
 - **Branch naming strategy (BD8):** _(default: `feature/cycle-NN-<name>`; if there is a Jira prefix / another organizational rule / a pointer to a document, it goes here)_ — the **folder name** is always without a prefix regardless of this, plainly `cycle-NN-<name>` (BD3).
-- **Merge / back-integration:** according to the `## Merge strategy` section (PR or direct merge; if there is no decision/remote, the default is the direct merge — BQ7), after the successful run of 09; the same section also governs the back-integration of the 00 init branch (BD7/BD15).
+- **Merge / back-integration:** according to the `## Merge strategy` section (PR or direct merge; if there is no decision/remote, the default is the direct merge — BQ7), after the successful run of 09; the same section also governs the back-integration of the branch of the 00 setup (BD7/BD15).
 - **Commit granularity:** one commit per task.
 
 ## Merge strategy
 
 _The agent uses this when closing the cycle (phase 09). It has to be clarified in phase 00, and the access has to be **tried out** — `conventions.md` cannot be closed until we successfully reach the chosen provider (or the user chooses an alternative / a local merge)._
 
-_**A single source of truth for back-integration (BD15):** this section states how **any** finished branch gets back into `main` — the cycle branch (09), the 01/00 branch warning (BD6), and the back-integration of the own `feature/init-project` branch of 00 (BD12) all work from this. If there is no explicit decision or remote, the **default is the direct merge into `main`** (not a PR — BQ7)._
+_**A single source of truth for back-integration (BD15):** this section states how **any** finished branch gets back into `main` — the cycle branch (09), the 01/00 branch warning (BD6), and the back-integration of the own `feature/project-setup` branch of 00 (BD12) all work from this. If there is no explicit decision or remote, the **default is the direct merge into `main`** (not a PR — BQ7)._
 
 - **Provider:** GitHub | Bitbucket Cloud | Bitbucket Server | GitLab | Local (no PR)
 - **Repository URL:** _(for Bitbucket on-prem, the API endpoint as well)_
@@ -184,7 +184,7 @@ _**Used only by the PR-less end of the cycle (`/as-merge-deploy-test`).** The th
 **Access:** — _(how you log in to the target)_
 **Prerequisite check:** — _(a command and its expected result, e.g. the login and the namespace)_
 **Required tools:** —
-**Required secrets:** — _(only the NAMES of the variables, their values live in the `secrets/` folder)_
+**Required secrets:** — _(only the NAMES of the variables, their values live in the `.alespec-secrets/` folder)_
 **Network:** — _(VPN, proxy)_
 
 ### Build
@@ -326,7 +326,7 @@ _The ports of the application's components. For example:_
 
 ## Environment variables
 
-_Secrets live in the `secrets/` folder at the project root (`NAME=value` lines, gitignored; `secrets/README.md` describes it). List only the **names** of the mandatory variables here, with a one-sentence description — never a value._
+_Secrets live in the `.alespec-secrets/` folder at the project root (`NAME=value` lines, gitignored; `.alespec-secrets/README.md` describes it). List only the **names** of the mandatory variables here, with a one-sentence description — never a value._
 
 ## Sonar quality check
 
@@ -335,7 +335,7 @@ _(The section cannot be skipped: the Sonar interview of `00` fills it in, and it
 - **Sonar mode:** `local` _(one of the three values, mandatory: `central` = a central server — the URL, the env variable of the token and how the project key is formed come from the interview; the project key is separate per cycle · `local` = **if there is no central server, this is the default**: a server running in podman on the developer's machine, without a token (path (A)) · `none — <the user's instruction, date>` = the Sonar layer is skipped — only on the user's explicit instruction, the field records who said so and when, and the report shows it)_
 - **Starting the Sonar server (Podman):** _(`Sonar mode: local`; before the `sonar` row `static-checks.py` checks the server, and if it does not run, **starts it without asking** with the command of row (A) — an existing, stopped container with `start` —, waits for `UP`, and on a fresh server sets up the access without a token; a missing container runner or a failed start is an environment error)_
   - **(A) without a token:** `podman run -d --name sonarqube -p 9000:9000 -e SONAR_FORCEAUTHENTICATION=false docker.io/library/sonarqube:community` — once the server is `UP` (`curl -s http://localhost:9000/api/system/status`), grant the `Anyone` group the `scan` and `provisioning` permissions on the fresh server (with the default `admin:admin` account): `curl -s -u admin:admin -X POST http://localhost:9000/api/permissions/add_group -d groupName=Anyone -d permission=scan` and the same with `permission=provisioning`. After that the scanner and `sonar-gate.py` run without a token.
-  - **(B) with an automatic token — only if the user explicitly asks for the local server with a token:** `podman run -d --name sonarqube -p 9000:9000 docker.io/library/sonarqube:community` — once the server is `UP`: `curl -s -u admin:admin -X POST http://localhost:9000/api/user_tokens/generate -d name=ale-spec` (the `token` field of the response), and write it into a file of the `secrets/` folder as a `SONAR_TOKEN=<token>` line (the README describes it). The scanner and the gate use it.
+  - **(B) with an automatic token — only if the user explicitly asks for the local server with a token:** `podman run -d --name sonarqube -p 9000:9000 docker.io/library/sonarqube:community` — once the server is `UP`: `curl -s -u admin:admin -X POST http://localhost:9000/api/user_tokens/generate -d name=ale-spec` (the `token` field of the response), and write it into a file of the `.alespec-secrets/` folder as a `SONAR_TOKEN=<token>` line (the README describes it). The scanner and the gate use it.
   - _(On the first analysis the "new code" gate is empty, so it is green; evaluation starts from the second one.)_
 - **Running the scanner:** the command goes into the `sonar` row of the `## Static and security checks` list, verbatim — for example:
   - TypeScript/JavaScript: `podman run --rm --network=host -v ".:/usr/src" docker.io/sonarsource/sonar-scanner-cli -Dsonar.projectKey=<project-key> -Dsonar.host.url=http://localhost:9000` _(for a local server without a token; with a token: `-Dsonar.token=$SONAR_TOKEN`; on an SELinux machine the volume should be `":/usr/src:z"`)_
@@ -347,7 +347,7 @@ _(The section cannot be skipped: the Sonar interview of `00` fills it in, and it
 - **Sonar in CI:** `n/a` _(only with `PR submission: yes`, if there is no central Sonar: `container` = in the PR round the CI starts a Sonar container (the runner needs podman or docker-in-docker and network) · `none` = in the PR round Sonar is skipped; a missing field is a human decision in the PR round)_
 - **Scanner settings location:** _(where the project-specific scanner settings live — `build.gradle` `sonar { }`, `sonar-project.properties`, `pom.xml`, or the flags of the scanner command —, naming the file)_
 - **Special settings:** _(exclusions, the path of the coverage report, Quality Gate / profile, language settings — each naming the source file; or `none`)_
-- **Token env variable:** `SONAR_TOKEN` _(NEVER write the token here — only the name of the variable; its value goes into the `secrets/` folder or the environment; `sonar-gate.py` also accepts the `SONAR_HOST_URL` / `SONAR_PROJECT_KEY` / `SONAR_TOKEN` env variables)_
+- **Token env variable:** `SONAR_TOKEN` _(NEVER write the token here — only the name of the variable; its value goes into the `.alespec-secrets/` folder or the environment; `sonar-gate.py` also accepts the `SONAR_HOST_URL` / `SONAR_PROJECT_KEY` / `SONAR_TOKEN` env variables)_
 - **Quality Gate expectation:** PASSED — it blocks in the `07-validate` phase until it is fulfilled. The gate is evaluated by `sonar-gate.py` from the API (QG status + failed conditions + BLOCKER/CRITICAL/MAJOR findings), not by an LLM reading the report
 - **Location of the Sonar report:** the folder of the validation round — `specs/cycle-NN-<cycle-name>/test-report/validate/round-NN/sonar-report.md` (+ `.html`); it is generated automatically during validation, separately per round (TR5). **The Sonar report is produced only by `sonar-gate.py`** (`--out`): no own Sonar report generator goes into the report table, and no Sonar command goes into the machine-readable test run table either
 

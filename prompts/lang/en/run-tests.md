@@ -16,7 +16,7 @@
 *"There is no `## Test execution` section with a project-level run table in
 `conventions.md`, so I cannot run a test outside a cycle: I do not know which categories
 exist, and with which command I start each one. This is a mandatory section of the
-`00-init-project` phase (KT1) — let us add it with `/as-init-project`, or give me the
+`00-project-setup` phase (KT1) — let us add it with `/as-project-setup`, or give me the
 categories and the commands, and I will add the section into `conventions.md` after your confirmation."*
 
 <!-- ANCHOR:kategoria-kerdes -->

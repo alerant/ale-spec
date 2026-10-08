@@ -379,7 +379,7 @@ def main():
 
     if not conv_path.is_file():
         print(f"HIBA: nincs `{conv_path}` — a kategória-szótár és a felderítési globok "
-              f"forrása a `00-init-project` kötelező szekciója (KT1). Enélkül a leltár "
+              f"forrása a `00-project-setup` kötelező szekciója (KT1). Enélkül a leltár "
               f"teljessége nem eldönthető, és a kapu NEM eshet vissza találgatásra.",
               file=sys.stderr)
         return 2

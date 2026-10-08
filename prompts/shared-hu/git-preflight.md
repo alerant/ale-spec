@@ -11,7 +11,7 @@
 
 ### Git-preflight (branch-nyitó fázis — `00` / `01`)
 
-> Ez a leírás a **branch-nyitó** fázisokra (`00-init-project`, `01-add-cycles`) vonatkozik — ők ágaznak le `main`-ről. A `02`–`09` fázisok ezt **nem** használják.
+> Ez a leírás a **branch-nyitó** fázisokra (`00-project-setup`, `01-add-cycles`) vonatkozik — ők ágaznak le `main`-ről. A `02`–`09` fázisok ezt **nem** használják.
 
 #### No-VCS kapu (BD11) — mindig, elsőként
 

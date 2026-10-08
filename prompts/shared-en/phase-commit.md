@@ -23,7 +23,7 @@
 
 1. **No-VCS gate:** if, according to the `## <sec:cv_git_conventions>` section of `conventions.md`, there is **no version control**, steps 2–5 are skipped — the phase closes with writing the status. Otherwise continue.
 2. **Rewriting the <field:f_status>** in the artifact (to the closing status of the phase). **In a loop phase (05, 07)** this also includes writing the status of the report/log and arranging the `[analyze-loop]` / `[validate-loop]` marker, according to the rule of the given closing branch.
-2.a **`secrets/` guard — BEFORE the commit:** `python3 <platform-scripts-mappa>/secrets-check.py`. `exit 1` → do not commit: remove the listed tracked secret file from tracking (`git rm --cached <file>`, the file stays on disk). If the script is missing (an old installation), the step is skipped.
+2.a **`.alespec-secrets/` guard — BEFORE the commit:** `python3 <platform-scripts-mappa>/secrets-check.py`. `exit 1` → do not commit: remove the listed tracked secret file from tracking (`git rm --cached <file>`, the file stays on disk). If the script is missing (an old installation), the step is skipped.
 2.b **Regenerating `cycle-status.md` — BEFORE the commit:**
    ```bash
    python3 <platform-scripts-mappa>/cycle-status.py specs/cycle-NN-<cycle-name> --write

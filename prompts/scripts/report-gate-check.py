@@ -29,7 +29,7 @@ ciklusokhoz — új futásban MINDIG add meg a kör-mappát.
 Mit ellenőriz: a `conventions.md` `## Teszt-riportolás` szekciójának
 táblázatában DEKLARÁLT artefaktumok tényleg léteznek-e a megadott
 kör-mappában, és nem üresek-e. A táblázat a single source of truth (a
-00-init a felhasználóval együtt tölti ki) — a script nem találgat eszközt,
+00-project-setup a felhasználóval együtt tölti ki) — a script nem találgat eszközt,
 csak azt kéri számon, amit a projekt maga vállalt.
 
 Mikor hívd: csak TELJES körben. Könnyű körben (VD10) szándékosan nem fut
@@ -391,7 +391,7 @@ def main():
     section = extract_section(conv.read_text(encoding="utf-8"))
     if section is None:
         print(f"HIBA: a {conv} nem tartalmaz `## {_SEC_REPORTING}` szekciót. "
-              f"Ez a 00-init kötelező szekciója — pótold a felhasználóval egyeztetve, "
+              f"Ez a 00-project-setup kötelező szekciója — pótold a felhasználóval egyeztetve, "
               f"mielőtt a validálás lezárul.", file=sys.stderr)
         return 2
 

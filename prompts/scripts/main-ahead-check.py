@@ -48,7 +48,7 @@ from lang_keys import fld, load_keys  # noqa: E402
 EXEMPT = {
     "synchronize-cycle",                    # ő oldja fel
     "merge", "merge-deploy-test",           # a ciklusvég maga hozza be
-    "init-project", "add-cycles",           # a branch-nyitó preflight méri
+    "project-setup", "add-cycles",           # a branch-nyitó preflight méri
     "brainstorm", "report-bug", "export-doc", "run-tests",  # cikluson kívül
 }
 WARN_ONLY = {"cycle-status"}                # nem áll meg, csak kijelzi

@@ -207,7 +207,7 @@ def main():
             return 2
         key = project_key_for(key, cycle)
         if not args.token:
-            print("HIBA: `Sonar mode: central` — a SONAR_TOKEN kötelező (a secrets/ mappából vagy env varból).",
+            print("HIBA: `Sonar mode: central` — a SONAR_TOKEN kötelező (a .alespec-secrets/ mappából vagy env varból).",
                   file=sys.stderr)
             return 2
     if not url or not key:

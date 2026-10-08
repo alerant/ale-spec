@@ -16,7 +16,7 @@ Depending on the complexity of the task, two flows are available:
 ## Basic commands (slash commands):
 After installation you can reach the skills in the platform's chat interface by pressing the `/` character:
 
-* **`/as-init-project`**: the very first initialisation of the project (creates the `conventions.md` file).
+* **`/as-project-setup`**: project setup, can be re-run at any time (the first run creates the `conventions.md` file; later it adds or changes one setting, e.g. Sonar or the deploy).
 * **`/as-add-cycles`**: adding a new development cycle to the roadmap (`roadmap.md`).
 * **`/as-write-spec`**: capturing the requirements, producing the specification of a new cycle (`spec.md` + `spec-questions.md`).
 * **`/as-write-code-plan`**: the **code side** of the technical implementation plan (the code sections of `plan.md` + `plan-questions.md`) — coordinates, planned changes, configuration, schema.

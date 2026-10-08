@@ -23,7 +23,7 @@
 
 1. **No-VCS kapu:** ha a `conventions.md` `## <sec:cv_git_conventions>` szekciója szerint **nincs verziókezelő**, a 2–5. lépés kimarad — a fázis a státuszírással zárul. Egyébként folytasd.
 2. **<field:f_status> átírása** az artefaktumban (a fázis záró státuszára). **Hurok-fázisban (05, 07)** ide tartozik a jelentés/napló státuszának beírása és a `[analyze-loop]` / `[validate-loop]` marker rendezése is, az adott lezáró ág szabálya szerint.
-2.a **`secrets/` védelem — a commit ELŐTT:** `python3 <platform-scripts-mappa>/secrets-check.py`. `exit 1` → ne commitolj: a kiírt követett titokfájlt vedd ki a követésből (`git rm --cached <fájl>`, a fájl a lemezen marad). Ha a script hiányzik (régi telepítés), a lépés kimarad.
+2.a **`.alespec-secrets/` védelem — a commit ELŐTT:** `python3 <platform-scripts-mappa>/secrets-check.py`. `exit 1` → ne commitolj: a kiírt követett titokfájlt vedd ki a követésből (`git rm --cached <fájl>`, a fájl a lemezen marad). Ha a script hiányzik (régi telepítés), a lépés kimarad.
 2.b **A `cycle-status.md` regenerálása — a commit ELŐTT:**
    ```bash
    python3 <platform-scripts-mappa>/cycle-status.py specs/cycle-NN-<cycle-name> --write

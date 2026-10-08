@@ -9,7 +9,7 @@ output:
   - "specs/cycle-NN-<name>/cycle-design-input.md (empty template, filled in by the user — optional, CD1; filled in when there is brainstorm input, BS18)"
   - "specs/cycle-NN-<name>/spec-input-from-prev.md (only if it has an item, IP1 — with the items taken over from the spec-input-for-upcoming.md of earlier cycles too)"
   - "specs/cycle-NN-<name>/plan-input-from-prev.md (only if there is info to hand over, IP1)"
-prev: as-init-project  # or as-brainstorm (BS18 — brainstorm input)
+prev: as-project-setup  # or as-brainstorm (BS18 — brainstorm input)
 next: as-write-spec
 subagents:
   - "agents/researcher.md"
@@ -33,7 +33,7 @@ This is **phase 1 (0–9)** of the process: 0-init · **1-cycles ←** · 2-spec
 
 ## <field:f_prerequisite>
 
-1. **`conventions.md` existence check:** read `conventions.md` at the project root. If it doesn't exist, STOP — send them back to the `00` project initialization phase.
+1. **`conventions.md` existence check:** read `conventions.md` at the project root. If it doesn't exist, STOP — send them back to the `00` project setup phase (`/as-project-setup`).
 2. **Git preflight (shared description):** 01 is the **branch-opening** phase — the *full* preflight applies to it (no-VCS gate + working-tree check + branch-opening preflight: fresh, clean `main`, and resume detection). You do **not** run the actual `git switch -c` here, but AFTER the cycle number + name have been determined, at the closing of the given mode (A/B/C) (BD5).
 
 <!-- INCLUDE:shared/git-preflight.md -->

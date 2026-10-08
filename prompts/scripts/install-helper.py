@@ -269,7 +269,7 @@ def _shell_double_quoted(value):
 def copy_ci_scripts(src_dir, dest_path):
     """A `.ci/` mappa kiírása a bedrótozott ágens-paranccsal.
 
-    `isolated` üzemmódban NEM jön létre: a `00-init-project` kereszt-ellenőrzése
+    `isolated` üzemmódban NEM jön létre: a `00-project-setup` kereszt-ellenőrzése
     a mappa meglétét/hiányát veti össze az `SDD mode` mezővel, tehát a hiánya
     is információ."""
     if SDD_MODE != "centralized":
@@ -916,6 +916,7 @@ DEPRECATED_SKILL_STEMS = (
     "09b-review",            # as-review — a PR körében ma az as-validate fut
     "09c-merge",             # a régi as-merge — ma 09b-merge
     "09-review-and-merge",   # as-review-and-merge — ma 09-merge-deploy-test
+    "00-init-project",       # as-init-project — ma 00-project-setup (as-project-setup)
 )
 
 
@@ -1559,16 +1560,28 @@ def print_install_version(src_dir, info):
         print("  (a forrás nem git-repó — a verzió nem rögzíthető; a `version` mező `null`)")
 
 
-# ── a `secrets/` mappa a célprojektben ─────────────────────
-_SECRETS_GITIGNORE = ("secrets/*", "!secrets/README.md")
-_SECRETS_DENY = ("Read(./secrets/**)", "Edit(./secrets/**)")
+# ── a `.alespec-secrets/` és a `.alespec-env/` mappa a célprojektben ──────
+# A `.alespec-secrets/` gitignore-olt (a README kivételével) és Claude Code-on
+# `permissions.deny` alatt; a `.alespec-env/` a keret nem titkos, gép által
+# olvasott beállításai — KÖVETETT, ezért nincs rá `.gitignore`-szabály. A régi
+# `secrets/` mappához és a régi szabályokhoz a telepítő nem nyúl: a scriptek a
+# régi alakot felismerik, és a kézi lépésekkel állnak meg.
+_SECRETS_GITIGNORE = (".alespec-secrets/*", "!.alespec-secrets/README.md")
+_SECRETS_DENY = ("Read(./.alespec-secrets/**)", "Edit(./.alespec-secrets/**)")
 
 
 def setup_secrets(src_dir, dest_path, platform):
-    """`secrets/README.md` (meglévőt nem ír felül), `.gitignore`-szabály, és Claude Code-nál
-    a `permissions.deny`. A mappa tartalmát (a titokfájlokat) soha nem érinti."""
+    """`.alespec-secrets/README.md` (meglévőt nem ír felül), `.gitignore`-szabály, és Claude Code-nál
+    a `permissions.deny`; a `.alespec-env/` mappa (üresen, README-vel). A mappák tartalmát
+    (a titok- és a beállításfájlokat) soha nem érinti."""
     dest = Path(dest_path)
-    secrets_dir = dest / "secrets"
+    env_dir = dest / ".alespec-env"
+    env_dir.mkdir(parents=True, exist_ok=True)
+    env_readme = env_dir / "README.md"
+    env_readme_src = Path(src_dir) / "prompts" / "lang" / PROJECT_LANG / "env-readme.md"
+    if not env_readme.exists() and env_readme_src.is_file():
+        shutil.copy(env_readme_src, env_readme)
+    secrets_dir = dest / ".alespec-secrets"
     secrets_dir.mkdir(parents=True, exist_ok=True)
     readme = secrets_dir / "README.md"
     readme_src = Path(src_dir) / "prompts" / "lang" / PROJECT_LANG / "secrets-readme.md"
@@ -1591,7 +1604,7 @@ def setup_secrets(src_dir, dest_path, platform):
             try:
                 data = json.loads(settings.read_text(encoding="utf-8"))
             except json.JSONDecodeError:
-                print(f"  Figyelem: {settings} nem érvényes JSON — a secrets/ tiltást kézzel add hozzá.")
+                print(f"  Figyelem: {settings} nem érvényes JSON — a .alespec-secrets/ tiltást kézzel add hozzá.")
                 return
         deny = data.setdefault("permissions", {}).setdefault("deny", [])
         for rule in _SECRETS_DENY:

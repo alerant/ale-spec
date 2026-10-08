@@ -1,8 +1,8 @@
 <!--
-  A `00-init-project` PROJEKT-NYELVI blokkjai (9.4 kiemelés).
+  A `00-project-setup` PROJEKT-NYELVI blokkjai (9.4 kiemelés).
   Ezt a fájlt a telepítő build-time emeli be az INCLUDE markerek helyére, a
   választott PROJEKT-nyelv (`PROJECT_LANG`) szerint; a marker alakja
-  `lang/00-init-project.md#<horgony>`.
+  `lang/00-project-setup.md#<horgony>`.
   A blokkok SZÓ SZERINT kerültek ide — ne fogalmazd át, ne egységesítsd.
   Az ANCHOR sorok NEM részei a beemelt szövegnek, csak határolók. Azért
   HTML-komment és nem `##` címsor a határoló, mert a sablonok maguk is tele
@@ -66,7 +66,7 @@ _A projekt előírt architektúrája: a rétegek (komponensek) és a köztük me
 Spec-driven development. A fejlesztés ciklusokra van bontva. A workflow két egyszeri setup lépésből és egy 8 lépéses per-ciklus loop-ból áll:
 
 **Setup (egyszer):**
-- `00` — projekt inicializálás
+- `00` — projekt-beállítás
 - `01` — ciklusok kezelése (`specs/roadmap.md`)
 
 **Per-ciklus loop:**
@@ -97,16 +97,16 @@ A default csak a **kiindulópont**, feladatonként felülbírálható. Ha egy ad
 - **Verziókezelő:** _(git | „NINCS verziókezelő (se GIT, se más), és nem is lesz." — BD11)_ — ha a „NINCS" flag van beírva, a 00/01 és a 02–09 fázisok **minden git-lépést kihagynak** (nincs branch, figyelmeztetés, commit).
 - **Fő branch:** `main` — a ciklus-branch-ek leágazási bázisa (BD2). _(Projekt eltérhet, pl. `master`; a branch-logika ezt a mezőt olvassa.)_
 - **Cycle branch:** minden fejlesztési ciklus **saját branch-en** él, `main`-ről ágazva (BD1–BD2). A branch a `specs/`, `docs/` és `src/` változásokat egyaránt tartalmazza.
-- **Branch nyitás:** a **ciklusok kezelése fázisban (01)** jön létre, a ciklus legelején (nem a 02/06-ban); a 00 init maga a `feature/init-project` branch-en fut (BD12).
+- **Branch nyitás:** a **ciklusok kezelése fázisban (01)** jön létre, a ciklus legelején (nem a 02/06-ban); a 00 projekt-beállítás maga a `feature/project-setup` branch-en fut (BD12).
 - **Branch-elnevezési stratégia (BD8):** _(default: `feature/cycle-NN-<name>`; ha van Jira-prefix / más szervezeti szabály / pointer egy dokumentumra, ide)_ — a **mappanév** ettől függetlenül mindig prefix nélkül, tisztán `cycle-NN-<name>` (BD3).
-- **Merge / visszaintegrálás:** a `## Merge stratégia` szekció szerint (PR vagy közvetlen merge; ha nincs döntés/remote, default a közvetlen merge — BQ7), a 09 sikeres lefutása után; ugyanez a szekció adja a 00 init-branch visszaintegrálását is (BD7/BD15).
+- **Merge / visszaintegrálás:** a `## Merge stratégia` szekció szerint (PR vagy közvetlen merge; ha nincs döntés/remote, default a közvetlen merge — BQ7), a 09 sikeres lefutása után; ugyanez a szekció adja a 00 beállító ága visszaintegrálását is (BD7/BD15).
 - **Commit granularitás:** taskonként egy commit.
 
 ## Merge stratégia
 
 _A ciklus lezárásakor (09 fázis) ezt használja az ágens. A 00 fázisban tisztázandó, és az access-t **ki kell próbálni** — a `conventions.md` nem zárható le, amíg a választott szolgáltatóhoz sikeresen hozzá nem férünk (vagy a felhasználó alternatívát/lokális merge-et választ)._
 
-_**Egyetlen igazságforrás a visszaintegrálásra (BD15):** ez a szekció adja meg, hogyan kerül vissza `main`-be **bármely** elkészült branch — a ciklus-branch (09), a 01/00 branch-figyelmeztetés (BD6), és a 00 saját `feature/init-project` branch-ének visszaintegrálása (BD12) is ebből dolgozik. Ha nincs explicit döntés vagy remote, a **default a közvetlen merge `main`-be** (nem PR — BQ7)._
+_**Egyetlen igazságforrás a visszaintegrálásra (BD15):** ez a szekció adja meg, hogyan kerül vissza `main`-be **bármely** elkészült branch — a ciklus-branch (09), a 01/00 branch-figyelmeztetés (BD6), és a 00 saját `feature/project-setup` branch-ének visszaintegrálása (BD12) is ebből dolgozik. Ha nincs explicit döntés vagy remote, a **default a közvetlen merge `main`-be** (nem PR — BQ7)._
 
 - **Szolgáltató:** GitHub | Bitbucket Cloud | Bitbucket Server | GitLab | Lokális (nincs PR)
 - **Repository URL:** _(Bitbucket on-prem esetén az API endpoint is)_
@@ -184,7 +184,7 @@ _**Csak a PR nélküli ciklusvég (`/as-merge-deploy-test`) használja.** A `Dep
 **Hozzáférés:** — _(hogyan lépsz be a célra)_
 **Előfeltétel-ellenőrzés:** — _(parancs és az elvárt eredménye, pl. a bejelentkezés és a névtér)_
 **Szükséges eszközök:** —
-**Szükséges titkok:** — _(csak a változók NEVE, az értékük a `secrets/` mappában)_
+**Szükséges titkok:** — _(csak a változók NEVE, az értékük a `.alespec-secrets/` mappában)_
 **Hálózat:** — _(VPN, proxy)_
 
 ### Előállítás
@@ -326,7 +326,7 @@ _Az alkalmazás komponenseinek portjai. Például:_
 
 ## Környezeti változók
 
-_A titkok helye a projekt gyökerének `secrets/` mappája (`NÉV=érték` sorok, gitignore-olt; a `secrets/README.md` leírja). Ide csak a kötelező változók **nevei** kerülnek, egy-egy mondatos leírással — érték soha._
+_A titkok helye a projekt gyökerének `.alespec-secrets/` mappája (`NÉV=érték` sorok, gitignore-olt; a `.alespec-secrets/README.md` leírja). Ide csak a kötelező változók **nevei** kerülnek, egy-egy mondatos leírással — érték soha._
 
 ## Sonar minőségellenőrzés
 
@@ -335,7 +335,7 @@ _(A szekció nem hagyható ki: az `00` Sonar-interjúja tölti ki, és a lezár�
 - **Sonar mode:** `local` _(a három érték egyike, kötelező: `central` = központi szerver — az URL, a token env-változója és a projekt-kulcs képzése az interjúból; a projekt-kulcs ciklusonként külön · `local` = **ha nincs központi szerver, ez az alap**: a fejlesztő gépén, podmanban futó szerver, token nélkül (az (A) út) · `none — <a felhasználó utasítása, dátum>` = a Sonar-réteg kimarad — csak a felhasználó kifejezett utasítására, a mező rögzíti, ki és mikor mondta ki, és ez látszik a riportban)_
 - **Sonar szerver indítása (Podman):** _(`Sonar mode: local`; a `static-checks.py` a `sonar` sor előtt megnézi a szervert, és ha nem fut, **kérdés nélkül elindítja** az (A) sor parancsával — a meglévő, leállt konténert `start`-tal —, megvárja az `UP`-ot, és a friss szerveren beállítja a token nélküli hozzáférést; a konténer-futtató hiánya vagy a sikertelen indítás környezeti hiba)_
   - **(A) token nélkül:** `podman run -d --name sonarqube -p 9000:9000 -e SONAR_FORCEAUTHENTICATION=false docker.io/library/sonarqube:community` — ha a szerver `UP` (`curl -s http://localhost:9000/api/system/status`), a friss szerveren a `Anyone` csoportnak add meg a `scan` és a `provisioning` jogot (az alapértelmezett `admin:admin` fiókkal): `curl -s -u admin:admin -X POST http://localhost:9000/api/permissions/add_group -d groupName=Anyone -d permission=scan` és ugyanez `permission=provisioning` mellett. Utána a scanner és a `sonar-gate.py` token nélkül fut.
-  - **(B) automatikus tokennel — csak, ha a felhasználó a helyi szervert kifejezetten tokennel kéri:** `podman run -d --name sonarqube -p 9000:9000 docker.io/library/sonarqube:community` — ha a szerver `UP`: `curl -s -u admin:admin -X POST http://localhost:9000/api/user_tokens/generate -d name=ale-spec` (a válasz `token` mezője), és ezt írd a `secrets/` mappa egy fájljába `SONAR_TOKEN=<token>` sorként (a README leírja). A scanner és a kapu ezt használja.
+  - **(B) automatikus tokennel — csak, ha a felhasználó a helyi szervert kifejezetten tokennel kéri:** `podman run -d --name sonarqube -p 9000:9000 docker.io/library/sonarqube:community` — ha a szerver `UP`: `curl -s -u admin:admin -X POST http://localhost:9000/api/user_tokens/generate -d name=ale-spec` (a válasz `token` mezője), és ezt írd a `.alespec-secrets/` mappa egy fájljába `SONAR_TOKEN=<token>` sorként (a README leírja). A scanner és a kapu ezt használja.
   - _(Az első elemzésnél az „új kód” kapu üres, tehát zöld; az értékelés a másodiktól indul.)_
 - **Scanner futtatás:** a parancs a `## Statikus és biztonsági ellenőrzések` lista `sonar` sorába kerül, szó szerint — például:
   - TypeScript/JavaScript: `podman run --rm --network=host -v ".:/usr/src" docker.io/sonarsource/sonar-scanner-cli -Dsonar.projectKey=<project-key> -Dsonar.host.url=http://localhost:9000` _(token nélküli helyi szervernél; tokennel: `-Dsonar.token=$SONAR_TOKEN`; SELinuxos gépen a kötet `":/usr/src:z"` legyen)_
@@ -347,7 +347,7 @@ _(A szekció nem hagyható ki: az `00` Sonar-interjúja tölti ki, és a lezár�
 - **Sonar in CI:** `n/a` _(csak `PR submission: yes` mellett, ha nincs központi Sonar: `container` = a PR körében a CI Sonar-konténert indít (a futtatón podman vagy docker-in-docker és hálózat kell) · `none` = a PR körében a Sonar kimarad; a mező hiánya a PR körében emberi döntés)_
 - **Scanner-beállítások helye:** _(hol élnek a projekt-specifikus scanner-beállítások — `build.gradle` `sonar { }`, `sonar-project.properties`, `pom.xml`, vagy a scanner-parancs kapcsolói —, a fájl megnevezésével)_
 - **Speciális beállítások:** _(kizárások, a lefedettségi riport útvonala, Quality Gate / profil, nyelvi beállítások — mindegyik a forrásfájl megnevezésével; vagy `nincs`)_
-- **Token env-változó:** `SONAR_TOKEN` _(a tokent SOHA ne írd ide — csak a változó nevét; az értéke a `secrets/` mappába vagy a környezetbe kerül; a `sonar-gate.py` a `SONAR_HOST_URL` / `SONAR_PROJECT_KEY` / `SONAR_TOKEN` env-változókat is elfogadja)_
+- **Token env-változó:** `SONAR_TOKEN` _(a tokent SOHA ne írd ide — csak a változó nevét; az értéke a `.alespec-secrets/` mappába vagy a környezetbe kerül; a `sonar-gate.py` a `SONAR_HOST_URL` / `SONAR_PROJECT_KEY` / `SONAR_TOKEN` env-változókat is elfogadja)_
 - **Quality Gate elvárás:** PASSED — a `07-validate` fázisban blokkol, amíg nem teljesül. A kaput a `sonar-gate.py` értékeli az API-ból (QG státusz + bukott feltételek + BLOCKER/CRITICAL/MAJOR findingek), nem a riport LLM-es elolvasásával
 - **Sonar riport helye:** a validálási kör mappája — `specs/cycle-NN-<cycle-name>/test-report/validate/round-NN/sonar-report.md` (+ `.html`); automatikusan generálódik a validálás során, körönként külön (TR5). **A Sonar-riportot csak a `sonar-gate.py` állítja elő** (`--out`): saját Sonar-riport generátor nem kerül a riport-táblába, és a gépi tesztfuttatási táblába sem kerül Sonar-parancs
 

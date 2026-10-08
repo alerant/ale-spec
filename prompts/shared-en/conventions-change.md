@@ -3,7 +3,7 @@
      skill and by the quality check of 03 (so by the plan-fixer too). Edit it in one place. -->
 **The gate configuration moves together with the structure (GC1).**
 
-`conventions.md` is the **project**-level source of truth, and `00-init-project` is its owner — but several **deterministic gates also read from it**, therefore if a cycle changes something that a gate looks for here, `conventions.md` has to be adjusted **in the same cycle**. Otherwise the gate looks in the old place/for the old value, and `07-validate` fails — the error surfaces two phases later, in the validation.
+`conventions.md` is the **project**-level source of truth, and `00-project-setup` is its owner — but several **deterministic gates also read from it**, therefore if a cycle changes something that a gate looks for here, `conventions.md` has to be adjusted **in the same cycle**. Otherwise the gate looks in the old place/for the old value, and `07-validate` fails — the error surfaces two phases later, in the validation.
 
 **What a gate reads from `conventions.md`** (if the cycle touches these, updating the section is part of the cycle):
 
