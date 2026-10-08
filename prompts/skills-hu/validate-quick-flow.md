@@ -48,7 +48,7 @@ Ez az egyszerűsített (quick-flow) ciklusok validálása: a `07` (`/as-validate
 | lefutott-e minden előírt teszt | `RUN1` a plan sorain | `RUN1` a felsorolt kategóriákon |
 | DoD-kapu, tesztátnézés (`test-reviewer`), teszt-riport kapu | igen | nincs — a `spec-plan.md`-ben nincs `DoD-NN`, `TS-NN` és tesztfájl-adatlap, amihez mérnének |
 | a PASS státusz-írása | `spec.md` / `plan.md` / `tasks.md` → `<status:done>` | `tasks.md` → `<status:done>` |
-| a hibaleírás fogadója | a teljes flow fázisai (`02`–`08`) | a quick-flow (`/as-quick-flow input: @…/failed-validation-NN.md`) |
+| a hibaleírás fogadója | a teljes flow: `06` (kód) · `08` (generált dokumentáció) · `drift-NN` (spec / `DoD` szintű döntés) | a quick-flow (`/as-quick-flow input: @…/failed-validation-NN.md`) |
 
 ---
 

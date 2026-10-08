@@ -197,6 +197,36 @@ def failed_steps(block):
     return [r["name"] for r in steps(block) if r["result"].lstrip().startswith("✗")]
 
 
+def spec_conflict_re():
+    """A spec-ütközés jelölése (`[spec-ütközés: DoD-NN]`) — mindkét nyelv szavával."""
+    words = _words(st("spec_conflict_marker"), "spec-ütközés", "spec-conflict")
+    return re.compile(r"\[\s*(?:" + "|".join(re.escape(w) for w in words) + r")\s*:\s*([^\]]+)\]",
+                      re.IGNORECASE)
+
+
+def marked_open_must_fix(block, review_text=None, test_review_text=None):
+    """A kör nyitott `Must fix` tételei, amelyeket a review / a tesztek átnézése (vagy a
+    kör táblájának mondata) spec-ütközéssel jelölt: [(azonosító, a jelölés tárgya)]."""
+    rx = spec_conflict_re()
+    marks = {}
+    for text in (review_text, test_review_text):
+        for line in (text or "").splitlines():
+            m = re.match(r"^\s*-\s*\*\*((?:T)?MF-\d+)\*\*", line)
+            c = rx.search(line)
+            if m and c:
+                marks[m.group(1)] = c.group(1).strip()
+    out = []
+    for row in findings(block):
+        if not (is_must_fix(row) and is_open(row)):
+            continue
+        c = rx.search(row["what"])
+        if c:
+            out.append((row["id"], c.group(1).strip()))
+        elif row["id"] in marks:
+            out.append((row["id"], marks[row["id"]]))
+    return out
+
+
 def fixed_rows(block):
     """A kör „Javított tételek” táblájának sorai: [{id, what, files}, ...]."""
     body = _section(block, sec("round_fixed_items"))

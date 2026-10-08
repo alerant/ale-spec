@@ -45,7 +45,7 @@ You do **not touch** the status of `tasks.md` — the `[validate-loop]` marker a
 - downgrading or rewording a `spec.md` <sec:definition_of_done> item so that it is easier to meet;
 - **(the review branch, VD3)** **cosmetically silencing** a `<status:must_fix>` finding without fixing the root cause (a lint-suppress comment, disguising the objected code), or deleting/rewording an item in the review of the round, in the test review or in the table of the validation report, without a fix.
 
-**If you judge that an error could be made green/clean ONLY by changing the contract (test/DoD/spec) or by silencing the finding** — that is **not a code fix**. **STOP**: do not touch the contract, but hand it back to the orchestrator in the return summary **with an escalation signal** (see below). With this the loop stops, and the failure description directs the decision to the design phase (the design/contract question has to be settled in phase 03/02, not here).
+**If you judge that an error could be made green/clean ONLY by changing the contract (test/DoD/spec) or by silencing the finding** — that is **not a code fix**. **STOP**: do not touch the contract, but hand it back to the orchestrator in the return summary **with an escalation signal** (see below). The orchestrator classifies it: if the question is the content of a `DoD` / spec sentence, it opens a drift (in the quick flow it fixes `spec-plan.md`), otherwise the loop stops — the validation does not send anyone back to a design phase.
 
 ### The return summary (for the orchestrator)
 At the end of your run give a concise summary to the calling orchestrator (`07-validate`):

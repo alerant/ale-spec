@@ -170,7 +170,7 @@ Part of the sections below (the round handling, the validation steps, the self-h
 | may it fix — from the caller | yes (the default); with `may-fix: no` the round runs up to the diagnosis, and at a failure it stops with a failure description, without a fix |
 | the plan file (`<plan-file>`) | `plan.md` |
 | the source of the tests | the machine-readable run table of `plan.md` (`run-tests.py`) |
-| the receiving phases of the failure description | `06` (code: the fix did not converge, or a decision is needed) · `08` (generated documentation) — an error of the plan and the spec does not belong here (VD3b); the validation itself does not set a status |
+| the receiving phases of the failure description | `06` (code: the fix did not converge, or a **code-level** decision is needed) · `08` (generated documentation) · `drift-NN` (a decision at the level of the spec / `DoD` — the route of the drift, locally too); an error of the plan and the spec is a mechanical fix or a drift (VD3b), the validation does not send anyone back to a design phase; the validation itself does not set a status |
 | the route of a content change (`drift`) | a drift, according to the drift rules — see "Drift in the validation" |
 | the status write of the PASS | `spec.md` / `plan.md` / `tasks.md` → `<status:done>` (see "Status handling → PASS") |
 | the DoD gate (`dod-check.py`) and `test-reviewer` | yes |

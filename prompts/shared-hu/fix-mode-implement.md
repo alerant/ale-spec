@@ -45,7 +45,7 @@ A `tasks.md` státuszához **nem nyúlsz** — a `[validate-loop]` markert és a
 - a `spec.md` <sec:definition_of_done> pont leszállítása vagy átfogalmazása, hogy könnyebben teljesüljön;
 - **(review-ág, VD3)** a `<status:must_fix>` finding **kozmetikai elnémítása** a gyökérok javítása nélkül (lint-suppress komment, a kifogásolt kód álcázása), vagy egy tétel törlése/átfogalmazása a kör review-jában, a tesztek átnézésében vagy a validálási riport táblájában, javítás nélkül.
 
-**Ha úgy ítéled meg, hogy egy hibát CSAK a szerződés (teszt/DoD/spec) megváltoztatásával vagy a finding elnémításával lehetne zöldre/tisztára vinni** — az **nem kód-fix**. **STOP**: ne nyúlj a szerződéshez, hanem add vissza az orchestrátornak a visszatérési összefoglalóban **eszkalációs jelzéssel** (lásd lent). Ezzel a hurok megáll, és a hibaleírás a tervezési fázishoz irányítja a döntést (a tervezési/szerződés-kérdést a 03/02 fázisban kell rendezni, nem itt).
+**Ha úgy ítéled meg, hogy egy hibát CSAK a szerződés (teszt/DoD/spec) megváltoztatásával vagy a finding elnémításával lehetne zöldre/tisztára vinni** — az **nem kód-fix**. **STOP**: ne nyúlj a szerződéshez, hanem add vissza az orchestrátornak a visszatérési összefoglalóban **eszkalációs jelzéssel** (lásd lent). Az orchestrátor besorolja: ha a kérdés egy `DoD` / spec-mondat tartalma, driftet nyit (a quick-flow-ban a `spec-plan.md`-t javítja), egyébként a hurok megáll — a validálás tervezési fázisba nem küld vissza.
 
 ### Visszatérési összefoglaló (az orchestrátornak)
 A futásod végén adj tömör összefoglalót a hívó orchestrátornak (`07-validate`):

@@ -51,7 +51,7 @@
 - [x] `P7` — az átnevezések (`.alespec-secrets/`, `as-project-setup`) — 12. próba zöld (4 platform × HU/EN, a régi `as-00-init-project` eltűnik), a 13. próba titok-része zöld (2026-10-08)
 - [x] `P5` — apró leletek — az 5., 6., 22. próba és a 14. próba `D19`-része zöld, HU és EN (26/26) (2026-10-08)
 - [x] `P1` — a körblokk — az 1.–4. próba és a 23. próba `round-log` / `failed-validation` része zöld, HU és EN (48/48) (2026-10-08)
-- [ ] `P4` — a megállás és a drift
+- [x] `P4` — a megállás és a drift — a 7., 8. próba és a 24. próba `D13`-része zöld, HU és EN (12/12) (2026-10-08)
 - [ ] `P2` — a kód-fixer
 - [ ] `P3` — a hibaág
 - [ ] `P6` — a záró üzenet

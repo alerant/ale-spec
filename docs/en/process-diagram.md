@@ -133,14 +133,15 @@ flowchart TD
     P07_Check -- "FAIL: Must Fix finding (MF-NN)" --> P07_RFixer["review-fixer subagent<br/>(06 fix mode, [validate-loop])<br/>work list: round-NN/validate-task.md"]:::dev
     P07_Fixer -- "fix done → light round,<br/>then a full confirming round" --> P07
     P07_RFixer -- "fix done → light round,<br/>then a full confirming round + re-review" --> P07
-    P07_Fixer -. "escalation signal (VD3b)" .-> P07_Esc
-    P07_RFixer -. "escalation signal (VD3b)" .-> P07_Esc
-    P07_Check -- "a MECHANICAL error of the plan / spec<br/>(a command cell, a typo — VD3b)" --> P07_Mech["the validation fixes it in place<br/>(contract-guard.py decides whether it is mechanical)"]:::dev
+    P07_Fixer -. "escalation / question → to the orchestrator" .-> P07_Classify
+    P07_RFixer -. "escalation / question → to the orchestrator" .-> P07_Classify
+    P07_Check -- "a MECHANICAL error of the plan / spec<br/>(a command cell, a typo, a proven e2e prerequisite — VD3b)" --> P07_Mech["the validation fixes it in place<br/>(contract-guard.py decides whether it is mechanical)"]:::dev
     P07_Mech -- "the same round again" --> P07
-    P07_Check -- "not green after three fix attempts /<br/>a case that cannot be fixed / the drift limit" --> P07_Stop["Loop stops → STOP + failed-validation-NN.md<br/>(a real stop: an external cause, no convergence;<br/>for a code failure 06 continues)"]:::doc
-    P07_Check -- "a CONTENT gap (VD3b):<br/>it would only be green by changing a test/DoD,<br/>or the plan covers no scenario for a DoD" --> P07_Esc["Drift: spec-/plan-drift-NN.md<br/>(awaiting approval) → incorporated in place<br/>→ implement-fixer on the tasks of the drift<br/>(in the PR round only a proposal)"]:::doc
+    P07_Check -- "an open Must fix — BEFORE the stop" --> P07_Classify{"VD3b classification: content?<br/>([spec-conflict: DoD-NN] marking · green only by<br/>changing a test/DoD · an uncovered DoD)"}:::decision
+    P07_Classify -- "no — and not green after three fix attempts /<br/>a case that cannot be fixed / the drift limit" --> P07_Stop["Loop stops → STOP + failed-validation-NN.md<br/>(a code-level decision → 06; spec-level → a drift;<br/>the drift limit → the user decides on the spec question)"]:::doc
+    P07_Classify -- "yes — a CONTENT error (even after the three attempts):<br/>the correct fix clashes with a DoD-NN,<br/>it would only be green by changing a test/DoD,<br/>or the plan covers no scenario for a DoD" --> P07_Esc["Drift: spec-/plan-drift-NN.md<br/>(awaiting approval) → incorporated in place<br/>→ implement-fixer on the tasks of the drift<br/>(in the PR round only a proposal — not EXHAUSTED)"]:::doc
     P07_Esc -. "after the user's approval:<br/>a full round, the counter restarts" .-> P07
-    P07_Stop -. "a code failure: 06 continues" .-> P06
+    P07_Stop -. "a code-level decision: 06 continues" .-> P06
 
     %% Validation Pass
     P07_Check -- "PASS (Yes)" --> DocStatusKesz["status of spec.md, plan.md, tasks.md: Done"]:::doc

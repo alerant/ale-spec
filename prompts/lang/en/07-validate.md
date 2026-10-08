@@ -134,7 +134,7 @@ _(confirming round: every step ran)_
 > *<doc-link:the stop route|self-healing-loops#failed-validation>*
 > *<a sentence or two about what has to be taken into account>. From there the process returns here along the usual path (full flow: 06 → 07; in a quick-flow cycle: phase 3 of the quick-flow → `/as-validate-quick-flow`)."*
 >
-> _The command is that of the suggested phase: code → `/as-implement` · generated documentation → `/as-doc-sync` · in a quick-flow cycle (`tasks.md` or the code) → `/as-quick-flow` · the drift proposal of the PR round → the user decides on `drift-NN`; after the approval `/as-validate input: @specs/cycle-NN-<cycle-name>` carries it through locally · the drift limit → the user decides (the cycle does not converge) · an environment failure → no phase: after fixing the failure `/as-validate input: @specs/cycle-NN-<cycle-name>` (in a quick-flow cycle `/as-validate-quick-flow`)._
+> _The command is that of the suggested phase: code → `/as-implement` · generated documentation → `/as-doc-sync` · in a quick-flow cycle (`tasks.md` or the code) → `/as-quick-flow` · the drift proposal of the PR round → the user decides on `drift-NN`; after the approval `/as-validate input: @specs/cycle-NN-<cycle-name>` carries it through locally · the drift limit → **no command**: you give the open spec question (which `DoD-NN` / spec sentence, and the two possible decisions) to the user for a decision — not `/as-implement` · an environment failure → no phase: after fixing the failure `/as-validate input: @specs/cycle-NN-<cycle-name>` (in a quick-flow cycle `/as-validate-quick-flow`)._
 > **At the end of the answer: a clickable link to the failure description and to `validation-report.md`.**
 
 <!-- ANCHOR:validate-task-sablon -->
@@ -181,7 +181,7 @@ _The failed items of the round that this fix corrects: every `Must fix`, and the
 
 ## Which phase the failure may be in, and why
 
-<the reasoning for the suggested phase: code → `06` · generated documentation → `08` · a content change in the PR round → the drift proposal · in a quick-flow cycle the `tasks.md` · environment or the drift limit → no phase. An error of the plan and the spec does not belong here: that is a mechanical fix or a drift>
+<the reasoning for the suggested phase: code → `06` (only for a code-level decision) · generated documentation → `08` · a content change in the PR round → the drift proposal · in a quick-flow cycle the `tasks.md` · environment or the drift limit → no phase (at the drift limit the open spec question is the user's decision). An error of the plan and the spec does not belong here: that is a mechanical fix or a drift; next to an open item marked `[spec-conflict: …]` the phase cannot be `06`. The failure description does not address a design phase (`02`, `03a`, `03b`) — not even in a note>
 
 ## How to continue
 

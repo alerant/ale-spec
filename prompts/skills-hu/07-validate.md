@@ -168,7 +168,7 @@ Az alábbi szakaszok egy része (a kör kezelése, a validálási lépések, az 
 | javíthat-e — a hívótól | igen (alapérték); `javíthat: nem` mellett a kör a diagnózisig fut, bukásnál javítás nélkül hibaleírással áll meg |
 | a terv fájlja (`<terv-fájl>`) | `plan.md` |
 | a tesztek forrása | a `plan.md` gépi futtatási táblája (`run-tests.py`) |
-| a hibaleírás fogadó fázisai | `06` (kód: a javítás nem konvergált, vagy döntés kell) · `08` (generált dokumentáció) — a terv és a spec hibája nem ide tartozik (VD3b); a validálás maga nem állít státuszt |
+| a hibaleírás fogadó fázisai | `06` (kód: a javítás nem konvergált, vagy **kódszintű** döntés kell) · `08` (generált dokumentáció) · `drift-NN` (spec / `DoD` szintű döntés — helyben is a drift útja); a terv és a spec hibája mechanikus javítás vagy drift (VD3b), tervezési fázisba a validálás nem küld vissza; a validálás maga nem állít státuszt |
 | a tartalmi változás útja (`drift`) | drift, a drift-szabályok szerint — lásd „Drift a validálásban” |
 | a PASS státusz-írása | `spec.md` / `plan.md` / `tasks.md` → `<status:done>` (lásd „Státusz kezelés → PASS") |
 | DoD-kapu (`dod-check.py`) és `test-reviewer` | igen |

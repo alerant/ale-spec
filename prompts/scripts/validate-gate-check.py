@@ -588,6 +588,41 @@ def check_test_review(cycle, rep, stage, require):
         rep.ok(f"{label}: a tesztek átnézése megvan (`{rel}`), a tételei a kör táblájában")
 
 
+def check_spec_conflict_stop(cycle, rep, closed):
+    folder = cycle / "test-report" / BASE
+    if not closed or not folder.is_dir():
+        return
+    field = fld("f_fv_phase")
+    phase_rx = re.compile(r"^\*\*" + re.escape(field) + r":\*\*\s*(.*)$", re.MULTILINE)
+    status_rx = re.compile(r"^\*\*" + re.escape(fld("f_status")) + r":\*\*\s*(.*)$", re.MULTILINE)
+    closed_word = st("fv_closed").lower()
+    open_fvs = []
+    for path in sorted(folder.glob("failed-validation-*.md")):
+        text = read(path) or ""
+        sm = status_rx.search(text)
+        if sm and sm.group(1).strip().lower().startswith(closed_word):
+            continue
+        pm = phase_rx.search(text)
+        if pm:
+            open_fvs.append((path, pm.group(1).strip()))
+    if not open_fvs:
+        return
+    last = closed[-1]
+    marked = rr.marked_open_must_fix(last["block"], read(rr.review_path(cycle, last["num"], BASE)),
+                                     read(rr.test_review_path(cycle, last["num"], BASE)))
+    if not marked:
+        return
+    path, phase = open_fvs[-1]
+    if re.match(r"^`?0?6\b", phase):
+        rep.bad(f"{path.relative_to(cycle).as_posix()}: a „{field}” `06`, de a {last['num']}. kör nyitott "
+                f"tétele spec-ütközéssel jelölt ({', '.join(f'{i} → {t}' for i, t in marked)}) — a "
+                "helyes javítás egy jóváhagyott `DoD` / spec-mondat szövegével ütközik: a kimenet drift "
+                "(`drift-NN`) vagy a felhasználó döntése, nem a `06`")
+    else:
+        rep.ok(f"{path.relative_to(cycle).as_posix()}: a spec-ütközéssel jelölt tétel mellett a "
+               f"„{field}” nem a `06` ({phase})")
+
+
 def check_report(cycle, rep, stage):
     if stage == "start":
         return
@@ -629,6 +664,10 @@ def check_report(cycle, rep, stage):
         rep.ok(f"minden körhöz létezik a `{BASE}/round-NN/` mappa (TR5)")
     if any(rr.is_open_round(b) for b in blocks):
         rep.info(f"van még nyitott (`{st('in_progress').lower()}`) kör-blokk — a `round-log.py close` nem futott le")
+    # A spec-ütközés őre: ha a megálló kör egy nyitott `Must fix` tétele spec-ütközéssel
+    # jelölt, a hibaleírás nem javasolhatja a `06`-ot — a kimenet csak drift vagy a
+    # felhasználó döntése lehet (a kód helyes javítása egy `DoD-NN` szövegével ütközik).
+    check_spec_conflict_stop(cycle, rep, closed)
     # A javítás nyoma: egy javított kör döntésében a két kapu ítélete (`round-log.py fix
     # --verdict`) — enélkül nem látszik, hogy a javítás után lefutott-e az írás-hatókör és
     # a szerződés-integritás kapu.

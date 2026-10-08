@@ -33,7 +33,9 @@ Alparancsok:
         VERDICT: NO-FIX        → a hívó nem engedett javítást (`--no-fix`,
                                  forkos PR), és a kör bukott (exit 1)
         VERDICT: NOT-FIXABLE   → a hurok javítás nélkül állt meg, nem javítható
-                                 esetben (exit 2)
+                                 esetben, vagy drift-javaslattal (a hibaleírás
+                                 javasolt fázisa `drift-NN` — akkor is, ha a
+                                 három kísérlet elfogyott) (exit 2)
         VERDICT: INCOMPLETE    → a validálás nem zárult le (nincs futás, vagy
                                  az utolsó futás nem zöld teljes kör és nem
                                  megállás) — emberi döntés kell (exit 2)
@@ -229,6 +231,12 @@ def newest_description(cycle, folder):
     return None, ""
 
 
+def proposes_drift(text):
+    """A hibaleírás javasolt fázisa egy drift (`drift-NN`)?"""
+    m = re.search(r"^\*\*" + re.escape(fld("f_fv_phase")) + r":\*\*\s*(.*)$", text or "", re.MULTILINE)
+    return bool(m) and bool(re.search(r"\bdrift-\d{2}\b", m.group(1)))
+
+
 def stop_reason(text):
     why = section(text, ui("fv_h_why"))
     first = next((l.strip() for l in why.splitlines() if l.strip()), "")
@@ -249,6 +257,11 @@ def classify(cycle, folder, no_fix):
         # az utolsó bukott kör után már nem javítás, hanem a megállás jött
         fixes = max(fails - 1, 0)
         max_fixes = int(limits.get("max_fixes", 3) or 3)
+        # A drift-javaslattal megállt kör emberi döntés (a tartalmi hibát a hurok a
+        # kimerülés ELŐTT sorolja be) — akkor is, ha a három kísérlet elfogyott.
+        _path, text = newest_description(cycle, folder)
+        if proposes_drift(text):
+            return "NOT-FIXABLE", 2, min(fixes, max_fixes), "drift-javaslat — emberi döntés kell"
         if fails > max_fixes:
             return "EXHAUSTED", 1, max_fixes, "elfogyott a három javítási kísérlet"
         if no_fix:

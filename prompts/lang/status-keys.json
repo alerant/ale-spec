@@ -358,7 +358,8 @@
       "arch_none": "nincs előírás",
       "arch_not_prescribed": "A projekt nem ír elő architektúrát",
       "finding_new": "új",
-      "fixed_other": "egyéb"
+      "fixed_other": "egyéb",
+      "spec_conflict_marker": "spec-ütközés"
     },
     "ui": {
       "cs_title": "CIKLUS STÁTUSZ",
@@ -858,7 +859,8 @@
       "arch_none": "none prescribed",
       "arch_not_prescribed": "The project prescribes no architecture",
       "finding_new": "new",
-      "fixed_other": "other"
+      "fixed_other": "other",
+      "spec_conflict_marker": "spec-conflict"
     },
     "ui": {
       "cs_title": "CYCLE STATUS",

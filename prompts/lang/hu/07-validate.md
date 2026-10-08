@@ -134,7 +134,7 @@ _(megerősítő kör: minden lépés lefutott)_
 > *<doc-link:megállási út|self-healing-loops#failed-validation>*
 > *<egy-két mondat arról, mit kell figyelembe venni>. A folyamat onnan a szokásos úton tér vissza ide (teljes flow: 06 → 07; quick-flow ciklusban: a quick-flow 3. fázisa → `/as-validate-quick-flow`)."*
 >
-> _A parancs a javasolt fázisé: kód → `/as-implement` · generált dokumentáció → `/as-doc-sync` · quick-flow ciklusban (`tasks.md` vagy a kód) → `/as-quick-flow` · a PR körének drift-javaslata → a felhasználó dönt a `drift-NN`-ről; jóváhagyás után helyben `/as-validate input: @specs/cycle-NN-<cycle-name>` viszi végig · a drift-korlát → a felhasználó dönt (a ciklus nem konvergál) · környezeti hiba → nincs fázis: a hiba elhárítása után `/as-validate input: @specs/cycle-NN-<cycle-name>` (quick-flow ciklusban `/as-validate-quick-flow`)._
+> _A parancs a javasolt fázisé: kód → `/as-implement` · generált dokumentáció → `/as-doc-sync` · quick-flow ciklusban (`tasks.md` vagy a kód) → `/as-quick-flow` · a PR körének drift-javaslata → a felhasználó dönt a `drift-NN`-ről; jóváhagyás után helyben `/as-validate input: @specs/cycle-NN-<cycle-name>` viszi végig · a drift-korlát → **nincs parancs**: a nyitott spec-kérdést (melyik `DoD-NN` / spec-mondat, és mi a két lehetséges döntés) adod a felhasználónak döntésre — nem az `/as-implement`-et · környezeti hiba → nincs fázis: a hiba elhárítása után `/as-validate input: @specs/cycle-NN-<cycle-name>` (quick-flow ciklusban `/as-validate-quick-flow`)._
 > **A válasz végén: kattintható link a hibaleírásra és a `validation-report.md`-re.**
 
 <!-- ANCHOR:validate-task-sablon -->
@@ -181,7 +181,7 @@ _A kör bukott tételei, amelyeket ez a javítás javít: minden `Must fix`, és
 
 ## Melyik fázisban lehet a hiba, és miért
 
-<a javasolt fázis indoklása: kód → `06` · generált dokumentáció → `08` · tartalmi változás a PR körében → a drift-javaslat · quick-flow ciklusban a `tasks.md` · környezet vagy a drift-korlát → nincs fázis. A terv és a spec hibája nem ide tartozik: az mechanikus javítás vagy drift>
+<a javasolt fázis indoklása: kód → `06` (csak kódszintű döntésnél) · generált dokumentáció → `08` · tartalmi változás a PR körében → a drift-javaslat · quick-flow ciklusban a `tasks.md` · környezet vagy a drift-korlát → nincs fázis (a drift-korlátnál a nyitott spec-kérdés a felhasználó döntése). A terv és a spec hibája nem ide tartozik: az mechanikus javítás vagy drift; egy `[spec-ütközés: …]` jelölésű nyitott tétel mellett a fázis nem lehet `06`. Tervezési fázist (`02`, `03a`, `03b`) a hibaleírás nem címez — egy megjegyzésben sem>
 
 ## Hogyan folytasd
 

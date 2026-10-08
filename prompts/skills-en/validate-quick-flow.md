@@ -48,7 +48,7 @@ This is the validation of the simplified (quick-flow) cycles: the sibling of `07
 | did every prescribed test run | `RUN1` on the rows of the plan | `RUN1` on the listed categories |
 | DoD gate, test review (`test-reviewer`), test report gate | yes | none — `spec-plan.md` has no `DoD-NN`, `TS-NN` and test file data sheet to measure against |
 | the status write of the PASS | `spec.md` / `plan.md` / `tasks.md` → `<status:done>` | `tasks.md` → `<status:done>` |
-| the receiver of the failure description | the phases of the full flow (`02`–`08`) | the quick-flow (`/as-quick-flow input: @…/failed-validation-NN.md`) |
+| the receiver of the failure description | the full flow: `06` (code) · `08` (generated documentation) · `drift-NN` (a decision at the level of the spec / `DoD`) | the quick-flow (`/as-quick-flow input: @…/failed-validation-NN.md`) |
 
 ---
 
