@@ -31,7 +31,7 @@ Te az implement fázis (06) **Fix-mód** végrehajtója vagy, amelyet a `07-vali
 
 ## Kimenet (összefoglaló az orchestrátornak)
 
-- **Elvégzett javítások:** a munkalista mely tételeit zártad le, és milyen kódváltozással lett kész (findingonként egy sor; ha tesztet írtál vagy javítottál, azt is).
+- **Elvégzett javítások:** findingonként egy `JAVÍTVA: <azonosító> | <mi változott> | <fájlok>` sor, a lent beemelt Fix-mód „Visszatérési összefoglaló” szakasza szerint (ha tesztet írtál vagy javítottál, a fájlja is a sorban).
 - **Eszkalációs jelzés (ha van):** `ESZKALÁCIÓ: [finding] csak a szerződés (teszt/DoD/spec) módosításával vagy a finding elnémításával lenne zöld — nem javítottam.` + rövid indok. (Az orchestrátor ebből írja a hibaleírást: szerződés-ügy → a tervezési fázis.)
 - **Kérdés (ha van):** `KÉRDÉS: [finding] — <a döntés, ami kell>`.
 - A munkalista aktuális állapota.

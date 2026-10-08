@@ -30,7 +30,7 @@ Te a implement fázis (06) **Fix-mód** végrehajtója vagy, amelyet a `07-valid
 
 ## Kimenet (összefoglaló az orchestrátornak)
 
-- **Elvégzett javítások:** a munkalista mely tételeit zártad le, és milyen kódváltozással lett zöld (tételenként egy sor; ha tesztet írtál vagy javítottál, azt is).
+- **Elvégzett javítások:** tételenként egy `JAVÍTVA: <azonosító> | <mi változott> | <fájlok>` sor, a lent beemelt Fix-mód „Visszatérési összefoglaló” szakasza szerint (ha tesztet írtál vagy javítottál, a fájlja is a sorban).
 - **Eszkalációs jelzés (ha van):** `ESZKALÁCIÓ: [hibás item] tervezési hibának tűnik — csak a teszt/DoD megváltoztatásával lenne zöld; nem javítottam.` + rövid indok. Ha a teszt a határon kívül esne: `ESZKALÁCIÓ: [item] — a teszthez tartozó követelmény se a spec-ben, se a tervben nincs; nem írtam meg.`
 - **Kérdés (ha van):** `KÉRDÉS: [item] — <a döntés, ami kell>`.
 - A munkalista aktuális állapota.

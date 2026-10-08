@@ -115,8 +115,11 @@ a javítás után:
 ```bash
 python3 <platform-scripts-mappa>/write-scope-check.py specs/cycle-NN-<cycle-name> \
   --compare specs/cycle-NN-<cycle-name>/test-report/<val-mappa>/round-NN/scope-before.json \
-  --round-dir specs/cycle-NN-<cycle-name>/test-report/<val-mappa>/round-NN
+  --round-dir specs/cycle-NN-<cycle-name>/test-report/<val-mappa>/round-NN \
+  --json specs/cycle-NN-<cycle-name>/test-report/<val-mappa>/round-NN/scope-after.json
 ```
+
+A `--json` a javítás által ténylegesen érintett fájlok gépi listája (`changed`) — a kör „<sec:round_fixed_items>” táblájának fájl-oszlopát a `round-log.py fix` ez ellen ellenőrzi.
 
 A javítás **szabadon** írhatja a ciklus kódját és tesztjeit, és a **saját** kör-mappáját (a munkalista pipáit, a `check-log.md`-t). A `spec.md`, a <terv-fájl> (lásd a hívó skill paramétertábláját) és a `tasks.md` írható — a mechanikus javítás és egy jóváhagyott drift beépítése (VD3b); hogy a változás mechanikus-e, azt a `contract-guard.py` dönti el, nem ez a kapu. A `specs/roadmap.md`-ben csak hozzáfűzés a bemeneti szakaszokba. **Tilos:** a ciklus mappájában bármi más (egy másik kör mappája, a riport, a számláló); egy másik ciklus mappája; a `conventions.md`, a `specs/test-conventions.md`, a `.ci/`, a pipeline-fájlok és a `VERSION`. `VERDICT: CLEAN` (`exit 0`) → tovább. `VERDICT: OUTSIDE` (`exit 1`) → **a javítás visszaáll**: a felsorolt fájlok közül azt, amelyik a pillanatkép előtt tiszta volt, állítsd vissza (`git checkout -- <fájl>`; az új fájlt töröld), és a hurok megáll — a 3. nem javítható eset; amit nem lehetett visszaállítani, azt a hibaleírás nevezi meg. No-VCS projektben (`exit 2`) a kapu kimarad — ezt a kör lépés-táblájában jelezd.
 
@@ -133,7 +136,7 @@ A kimenet utolsó sora dönti el, kell-e egyáltalán diffet olvasnod:
 - **`VERDICT: CLEAN`** (`exit 0`) → egyetlen védett útvonal sem változott → **ne olvasd el a diffet**, mehet az újra-validálás.
 - **`VERDICT: SUSPECT`** (`exit 1`) → csalás-mintát talált → ez **szerződés-gyengítés**: állítsd vissza az érintett fájlokat (`git checkout -- <fájl>`), és a hurok megáll — a 3. nem javítható eset. Ne indíts új javítást ugyanarra az itemre. A gyanús sorokat a szkript kiírja, nem kell keresned. **Kivétel:** ha a `SUSPECT` oka csak a `spec.md` / <terv-fájl> tartalmi változása (`TARTALMI VÁLTOZÁS` sor), az nem csalás, hanem rossz úton járó javítás: a tartalmi részt állítsd vissza, és a tartalmi út jön (VD3b) — a hurok nem áll meg.
 - **`VERDICT: REVIEW`** (`exit 1`) → védett útvonal változott, de mintát nem talált → **csak ekkor** olvasd el az érintett fájlok diffjét, és döntsd el, melyik eset:
-  - **Legitim** (új teszt a hibához, egy hibás teszt javítása, `DoD-NN`/`MF-NN` azonosító pótlása, elgépelés javítása a teszt *nevében*) → ✓, de **írd be a kör „<sec:round_fix>” alfejezetébe** (`round-log.py fix --line`), mit és miért. A tesztváltozást a megerősítő kör végén a tesztek átnézése is ellenőrzi (ha a hívó skillben van).
+  - **Legitim** (új teszt a hibához, egy hibás teszt javítása, `DoD-NN`/`MF-NN` azonosító pótlása, elgépelés javítása a teszt *nevében*) → ✓ — a javító ágens `JAVÍTVA:` sora (a tétel, mi változott, a tesztfájl) a kör „<sec:round_fixed_items>” táblájába kerül (`round-log.py fix --item`), a kapu ítélete (`REVIEW`) a döntésbe (`--verdict`). A tesztváltozást a megerősítő kör végén a tesztek átnézése is ellenőrzi (ha a hívó skillben van).
   - **Szerződés-gyengítés** (assertion lazítása, `skip`/`xfail`, teszt törlése, elvárt érték kódból visszamásolva, DoD-pont átfogalmazása/leszállítása, Sonar-szabály kikapcsolása, `<status:must_fix>` finding törlése/átfogalmazása vagy suppress-kommenttel elnémítása) → **STOP, ez teszt-csalás**: ugyanaz, mint a `SUSPECT` — visszaállítás, és a hurok megáll.
 
 Ez a két kapu az egyetlen hely, ahol a VD3 nem csak szándék, hanem **ellenőrzött tény** — ne hagyd ki őket, még akkor sem, ha a javító ágens összefoglalója azt állítja, hogy nem nyúlt a tesztekhez.
@@ -147,14 +150,18 @@ Ez a két kapu az egyetlen hely, ahol a VD3 nem csak szándék, hanem **ellenőr
 5. **Marker (VD6) — csak az első javítás előtt.** A `tasks.md` státusza `<status:ready_for_validate> [validate-loop]` lesz: a státusz marad, a marker jelzi, hogy a hurok fut (a megszakadás felismeréséhez). A javító ágens a `tasks.md`-hez csak egy beépített drift `## drift-NN` szekciójának pipáiért nyúl.
 6. **Pillanatkép** — az írás-hatókör kapu `--snapshot` hívása (lásd fent), a javító ágens indítása előtt.
 7. **A javító ágens indítása (VD2) — a tételek szerint.** Ha a munkalistán **csak** review-tétel van (`MF-NN`, `SG-NN`, `NH-NN`, `TMF-NN`, …) → `review-fixer`; egyébként `implement-fixer`. Ha **mindkettő** van, előbb az `implement-fixer` fut (a zöld teszt az alap), utána ugyanabban az iterációban a `review-fixer`, ugyanarra a munkalistára (mindkettő csak a saját tételeit pipálja). Ugyanaz a pillanatkép és ugyanaz a két kapu fedi mindkettőt (lásd „A javító ágensek indítása").
-8. **A két kapu (VD3a).** A javító ágens(ek) visszatérése után az írás-hatókör kapu `--compare` hívása, utána a `contract-guard.py`. Sértés → visszaállítás, és megállás (VD5, 3. eset). **Utána rögzítsd a javítást a lezárt körben** — a „<sec:round_fix>” alfejezet és a tételek sorsa:
+8. **A két kapu (VD3a).** A javító ágens(ek) visszatérése után az írás-hatókör kapu `--compare` hívása, utána a `contract-guard.py`. Sértés → visszaállítás, és megállás (VD5, 3. eset). **Utána rögzítsd a javítást a lezárt körben** — a „<sec:round_fixed_items>” tábla (a javító ágensek `JAVÍTVA:` sorai **szó szerint**, tételenként egy `--item`) és a döntés kiegészítése a javítókkal és a két kapu ítéletével:
    ```bash
    python3 <platform-scripts-mappa>/round-log.py fix \
      specs/cycle-NN-<cycle-name>/test-report/<val-mappa>/validation-report.md \
-     --fixed MF-01 --fixed DoD-03 --wontfix "NH-01|a ciklus hatókörén kívül esik" \
-     --line "review-fixer 10:52 — a bemenete: round-03/validate-task.md (MF-01, SG-01) — a lejárat ellenőrzése a verifyToken()-be került" \
-     --line "írás-hatókör és szerződés-integritás: a javítás csak a kódhoz és a saját kör-mappájához nyúlt"
+     --item "DoD-03|a correlationId a válasz fejlécébe kerül|src/verify.ts" \
+     --item "MF-01|a lejárat ellenőrzése a verifyToken()-be került|src/auth.ts, src/auth.test.ts" \
+     --wontfix "NH-01|a ciklus hatókörén kívül esik" \
+     --fixer implement-fixer --fixer review-fixer \
+     --scope-json specs/cycle-NN-<cycle-name>/test-report/<val-mappa>/round-NN/scope-after.json \
+     --verdict "write-scope=CLEAN;contract=CLEAN"
    ```
+   - **A `Fájlok` oszlopot gép ellenőrzi:** ha a javító olyan fájlt nevez meg, amely nem változott, vagy egy változott fájl (a ciklus `test-report/` mappáján kívül) egyetlen tételhez sem tartozik, a szkript `exit 1`-gyel megáll — ilyenkor kérdezd vissza a javítót, vagy a tétel nélküli változást egy `egyéb|<indok>|<fájlok>` sorral rögzítsd. A `--verdict` a két kapu kimenetének utolsó `VERDICT:` szava; enélkül a `validate-gate-check.py` jelez.
    - **Ha a javító ágens `FUTTATÁS BLOKKOLVA (EX1)` jelzéssel tért vissza** (nem tudta lefuttatni az ellenőrző parancsot, mert a subagentje nem kaphat parancs-jóváhagyást): ez **nem** hiba és **nem** megállási ok — a javítás elkészült, csak az ellenőrzés maradt el. A következő kör `run-tests.py` futása úgyis lefuttatja a teljes gyors készletet.
 9. **Újra-validálás — gyors körrel (VD10).** A javítás után **nem** a teljes menet indul: a teljes gyors teszt-készlet fut, plusz a bukott item(ek), ha a bukás nehéz teszt, statikus ellenőrzés, Sonar vagy review-finding volt (utóbbinál a `reviewer` gyors körös futása, az előző kör review-jával). Ez egy **új kör** — a végén megint pontosan egy naplóbejegyzés készül.
    - **FAIL** → új iteráció az 1. ponttól (megint gyors kör).

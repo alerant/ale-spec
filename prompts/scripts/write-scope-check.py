@@ -631,6 +631,15 @@ def compare(args, root, cycle_rel):
             found.append((path, source + " — a megengedett halmazon kívül"))
     print(f"Pillanatkép: HEAD {snap['head'][:7]} → {head[:7] if head else '?'} · "
           f"változott útvonal: {len(changed)}")
+    if args.json:
+        # gépi kimenet a kör „Javított tételek” táblájához (`round-log.py fix --scope-json`):
+        # a javítás által ténylegesen érintett fájlok — a zaj és a pillanatkép nélkül
+        listed = sorted(p for p in changed if not (p in keep or p == snap_rel or noise(p)))
+        data = {"verdict": "OUTSIDE" if found else "CLEAN", "changed": listed,
+                "outside": sorted({p for p, _ in found})}
+        out = Path(args.json)
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     return report(found, cycle_rel)
 
 
@@ -666,6 +675,9 @@ def main():
     ap.add_argument("--round-dir", help="validálási mód: a javító kör saját kör-mappája — a "
                     "ciklus mappájában csak ez írható")
     ap.add_argument("--keep", action="append", help="a felhasználó saját fájlja — nem sértés")
+    ap.add_argument("--json", help="validálási mód, `--compare` mellett: gépi kimenet ebbe a "
+                    "fájlba (`verdict`, a javítás által érintett `changed` fájlok, `outside`) — a "
+                    "`round-log.py fix --scope-json` olvassa")
     args = ap.parse_args()
 
     cycle_abs = Path(args.cycle).resolve()

@@ -49,7 +49,7 @@ A `tasks.md` státuszához **nem nyúlsz** — a `[validate-loop]` markert és a
 
 ### Visszatérési összefoglaló (az orchestrátornak)
 A futásod végén adj tömör összefoglalót a hívó orchestrátornak (`07-validate`):
-- **Elvégzett javítások:** mely tételeket zártad le, és hogyan (tételenként egy sor) — milyen kódváltozással lett zöld/kész; ha tesztet írtál vagy javítottál, azt külön sorban, indokkal.
+- **Elvégzett javítások — tételenként egy sor, kötött alakban:** `JAVÍTVA: <azonosító> | <mi változott, egy mondatban> | <a változtatott fájlok, vesszővel>` (pl. `JAVÍTVA: MF-01 | a lejárat ellenőrzése a verifyToken()-be került | src/auth.ts, src/auth.test.ts`). Ami nem egy tételhez tartozik (egy közös segédfüggvény, egy teszt-erőforrás), az egy `JAVÍTVA: egyéb | <indok> | <fájlok>` sor. A fájllista a **ténylegesen változtatott** fájlok — az orchestrátor szó szerint átadja a riportnak, és a gép összeveti a változott fájlokkal: a nem változott fájl megnevezése és a tétel nélkül maradt változott fájl egyaránt hiba. Ha tesztet írtál vagy javítottál, a fájlja ugyanebben a sorban áll, és a mondat kimondja.
 - **Eszkalációs jelzés (ha van):** ha valamelyik hibát csak a szerződés (teszt/DoD/spec) módosításával vagy a finding elnémításával lehetne zöldre/tisztára vinni (VD3/RD4 tiltja) → jelezd egyértelműen: *„ESZKALÁCIÓ: [item] tervezési/szerződés-hibának tűnik — csak a szerződés módosításával vagy a finding elnémításával lenne zöld; nem javítottam."* Add meg, miért.
 - **Kérdés (ha van):** ha egy tétel javításához olyan döntés kell, amit a ciklus dokumentumai nem válaszolnak meg, ne találgass: *„KÉRDÉS: [item] — <a döntés, ami kell>"*. A hurok ezzel is megáll.
 - **A munkalista aktuális állapota** (a nyitott és a kész tételek száma).

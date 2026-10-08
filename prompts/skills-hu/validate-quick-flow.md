@@ -62,6 +62,17 @@ A hívó két paramétert adhat meg a bemenetben (lásd „A hívó skill param�
 
 0. **Ciklus-beazonosítás:** ha a felhasználó megadott ciklust/fájlt, azt használd; különben a legfrissebb `specs/cycle-*` mappát ajánld fel megerősítésre — <!-- INCLUDE:lang/common.md#ciklus-beazonositas --> — és várj a válaszra, mielőtt továbblépsz. Ha a mappában van `plan.md`, a ciklus a teljes flow-é: STOP, a helyes parancs `/as-validate`.
 
+0.a **Újravalidálás egy hibaleírás bedolgozása után.** Ha a bemenet egy hibaleírást nevez (`input: …/test-report/<dev-test|validate>/failed-validation-NN.md` — a 3. fázis záró üzenete így adja, ha egy hibaleírás bedolgozásával zárult), ez a validálás a hiba bedolgozása után fut. **Gépiesen ellenőrizd**, hogy a leírás bedolgozott állapotú-e:
+
+   ```bash
+   python3 <platform-scripts-mappa>/failed-validation.py list specs/cycle-NN-<cycle-name> --folder <dev-test|validate> --status incorporated
+   ```
+
+   - a megnevezett leírás a listában van → rendben;
+   - nincs a listában (`<status:fv_open>` vagy `<status:fv_closed>`) → **STOP**, és kérdezd meg: a bedolgozás nem fejeződött be (a fogadó fázis nem írta a `<status:fv_incorporated>` státuszt), vagy a leírás már lezárult.
+   - **Ha a parancs nem nevez hibaleírást**, futtasd ugyanezt a `dev-test` és a `validate` mappára is: ha egy `<status:fv_incorporated>` leírást talál, ugyanígy járj el, és egy mondatban jelezd, hogy a parancs nem nevezte meg.
+   - **A nyom:** az első kör megnyitásakor a `round-log.py open` kapja meg a `--revalidation <mappa>/failed-validation-NN.md` (és ha volt, a `--revalidation-drift drift-NN`) kapcsolót — a riport fejléce és az első kör döntésének első mondata így rögzíti, miért fut újra a validálás. A leírást ez a validálás nem zárja le: a `dev-test/` leírását a ciklusvég zárja a zöld dev-teszttel , a `validate/` leírását a következő zöld kör.
+
 1. **`conventions.md` létezés-ellenőrzés:** olvasd be a projekt gyökerében a `conventions.md`-t. Ha nem létezik, STOP — térjenek vissza a `00` fázishoz.
 
 2. **Munkafa-ellenőrzés (csak VCS esetén):** futtasd `git status --short`. (No-VCS projektben kimarad.)

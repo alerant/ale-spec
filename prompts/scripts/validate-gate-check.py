@@ -629,6 +629,15 @@ def check_report(cycle, rep, stage):
         rep.ok(f"minden körhöz létezik a `{BASE}/round-NN/` mappa (TR5)")
     if any(rr.is_open_round(b) for b in blocks):
         rep.info(f"van még nyitott (`{st('in_progress').lower()}`) kör-blokk — a `round-log.py close` nem futott le")
+    # A javítás nyoma: egy javított kör döntésében a két kapu ítélete (`round-log.py fix
+    # --verdict`) — enélkül nem látszik, hogy a javítás után lefutott-e az írás-hatókör és
+    # a szerződés-integritás kapu.
+    verdict_re = rr.gates_verdict_re()
+    for b in closed:
+        if rr.has_fixed_section(b["block"]) and not verdict_re.search(rr.verdict_text(b["block"])):
+            rep.bad(f"{rel}: a {b['num']}. kör „{sec('round_fixed_items')}” táblája megvan, de a "
+                    f"„{sec('round_verdict')}” szakaszból hiányzik a javítás utáni két kapu ítélete "
+                    "(`round-log.py fix --verdict 'write-scope=…;contract=…'`)")
 
 
 # ── SK1 — A NÉMA SKIP NEM BIZONYÍTÉK ────────────────────────────────────────

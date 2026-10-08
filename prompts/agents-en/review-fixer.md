@@ -31,7 +31,7 @@ You are the executor of the **Fix mode** of the implement phase (06), started by
 
 ## Output (a summary to the orchestrator)
 
-- **Corrections made:** which items of the worklist you closed, and with what code change it got done (one line per finding; if you wrote or fixed a test, that too).
+- **Corrections made:** one `FIXED: <identifier> | <what changed> | <files>` line per finding, according to the "The return summary" section of the Fix mode included below (if you wrote or fixed a test, its file is in the line too).
 - **Escalation signal (if any):** `ESCALATION: [finding] would only be green by modifying the contract (test/DoD/spec) or by silencing the finding — I did not fix it.` + a short justification. (From this the orchestrator writes the failure description: a contract matter → the design phase.)
 - **Question (if any):** `QUESTION: [finding] — <the decision that is needed>`.
 - The current state of the worklist.

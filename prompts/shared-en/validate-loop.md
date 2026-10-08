@@ -116,8 +116,11 @@ after the fix:
 ```bash
 python3 <platform-scripts-mappa>/write-scope-check.py specs/cycle-NN-<cycle-name> \
   --compare specs/cycle-NN-<cycle-name>/test-report/<val-folder>/round-NN/scope-before.json \
-  --round-dir specs/cycle-NN-<cycle-name>/test-report/<val-folder>/round-NN
+  --round-dir specs/cycle-NN-<cycle-name>/test-report/<val-folder>/round-NN \
+  --json specs/cycle-NN-<cycle-name>/test-report/<val-folder>/round-NN/scope-after.json
 ```
+
+The `--json` is the machine list of the files the fix actually touched (`changed`) — `round-log.py fix` checks the file column of the "<sec:round_fixed_items>" table of the round against it.
 
 The fix may **freely** write the code and the tests of the cycle, and its **own** round folder (the ticks of the worklist, the `check-log.md`). `spec.md`, the <plan-file> (see the parameter table of the calling skill) and `tasks.md` may be written — a mechanical fix and the incorporation of an approved drift (VD3b); whether the change is mechanical is decided by `contract-guard.py`, not by this gate. In `specs/roadmap.md` only appending to the input sections. **Forbidden:** anything else in the folder of the cycle (another round's folder, the report, the counter); the folder of another cycle; `conventions.md`, `specs/test-conventions.md`, `.ci/`, the pipeline files and `VERSION`. `VERDICT: CLEAN` (`exit 0`) → onwards. `VERDICT: OUTSIDE` (`exit 1`) → **the fix is reverted**: of the files listed, restore the one that was clean before the snapshot (`git checkout -- <file>`; delete a new file), and the loop stops — the 3rd non-fixable case; what could not be restored is named by the failure description. In a No-VCS project (`exit 2`) the gate is left out — signal this in the step table of the round.
 
@@ -134,7 +137,7 @@ The last line of the output decides whether you need to read a diff at all:
 - **`VERDICT: CLEAN`** (`exit 0`) → not a single protected path changed → **do not read the diff**, the re-validation may go.
 - **`VERDICT: SUSPECT`** (`exit 1`) → it found a cheating pattern → this is **a weakening of the contract**: restore the affected files (`git checkout -- <file>`), and the loop stops — the 3rd non-fixable case. Do not start a new fix on the same item. The script prints the suspicious lines, you do not have to look for them. **Exception:** if the only reason of the `SUSPECT` is a content change of `spec.md` / the <plan-file> (a `TARTALMI VÁLTOZÁS` line), that is not cheating but a fix on the wrong route: restore the content part, and the content route comes (VD3b) — the loop does not stop.
 - **`VERDICT: REVIEW`** (`exit 1`) → a protected path changed, but it did not find a pattern → **only then** read the diff of the affected files, and decide which case it is:
-  - **Legitimate** (a new test for the error, a fix of a broken test, adding a `DoD-NN`/`MF-NN` identifier, fixing a typo in the *name* of the test) → ✓, but **write into the "<sec:round_fix>" subsection of the round** (`round-log.py fix --line`) what and why. The test change is also checked by the test review at the end of the confirmation round (if the calling skill has it).
+  - **Legitimate** (a new test for the error, a fix of a broken test, adding a `DoD-NN`/`MF-NN` identifier, fixing a typo in the *name* of the test) → ✓ — the `FIXED:` line of the fixing agent (the item, what changed, the test file) goes into the "<sec:round_fixed_items>" table of the round (`round-log.py fix --item`), the verdict of the gate (`REVIEW`) into the decision (`--verdict`). The test change is also checked by the test review at the end of the confirmation round (if the calling skill has it).
   - **A weakening of the contract** (loosening an assertion, `skip`/`xfail`, deleting a test, the expected value copied back from the code, rewording/downgrading a DoD point, switching off a Sonar rule, deleting/rewording a `<status:must_fix>` finding or silencing it with a suppress comment) → **STOP, this is test cheating**: the same as the `SUSPECT` — a revert, and the loop stops.
 
 These two gates are the only place where VD3 is not just an intention but a **checked fact** — do not leave them out, not even if the summary of the fixer agent claims that it did not touch the tests.
@@ -148,14 +151,18 @@ These two gates are the only place where VD3 is not just an intention but a **ch
 5. **The marker (VD6) — only before the first fix.** The status of `tasks.md` becomes `<status:ready_for_validate> [validate-loop]`: the status stays, the marker signals that the loop is running (to recognize an interruption). The fixer agent touches `tasks.md` only for the ticks of the `## drift-NN` section of an incorporated drift.
 6. **The snapshot** — the `--snapshot` call of the write-scope gate (see above), before starting the fixer agent.
 7. **Starting the fixer agent (VD2) — according to the items.** If **only** review items are on the worklist (`MF-NN`, `SG-NN`, `NH-NN`, `TMF-NN`, …) → the `review-fixer`; otherwise the `implement-fixer`. If **both** are there, the `implement-fixer` runs first (the green test is the base), then in the same iteration the `review-fixer`, on the same worklist (each ticks only its own items). The same snapshot and the same two gates cover both (see "Starting the fixer agents").
-8. **The two gates (VD3a).** After the return of the fixer agent(s) the `--compare` call of the write-scope gate, then `contract-guard.py`. A violation → a revert, and the stop (VD5, case 3). **Then record the fix in the closed round** — the "<sec:round_fix>" subsection and the fate of the items:
+8. **The two gates (VD3a).** After the return of the fixer agent(s) the `--compare` call of the write-scope gate, then `contract-guard.py`. A violation → a revert, and the stop (VD5, case 3). **Then record the fix in the closed round** — the "<sec:round_fixed_items>" table (the `FIXED:` lines of the fixing agents **verbatim**, one `--item` per item) and the completion of the decision with the fixers and the verdict of the two gates:
    ```bash
    python3 <platform-scripts-mappa>/round-log.py fix \
      specs/cycle-NN-<cycle-name>/test-report/<val-folder>/validation-report.md \
-     --fixed MF-01 --fixed DoD-03 --wontfix "NH-01|it falls outside the scope of the cycle" \
-     --line "review-fixer 10:52 — its input: round-03/validate-task.md (MF-01, SG-01) — the expiry check moved into verifyToken()" \
-     --line "write scope and contract integrity: the fix touched only the code and its own round folder"
+     --item "DoD-03|the correlationId goes into the response header|src/verify.ts" \
+     --item "MF-01|the expiry check moved into verifyToken()|src/auth.ts, src/auth.test.ts" \
+     --wontfix "NH-01|it falls outside the scope of the cycle" \
+     --fixer implement-fixer --fixer review-fixer \
+     --scope-json specs/cycle-NN-<cycle-name>/test-report/<val-folder>/round-NN/scope-after.json \
+     --verdict "write-scope=CLEAN;contract=CLEAN"
    ```
+   - **A machine checks the `Files` column:** if the fixer names a file that did not change, or a changed file (outside the `test-report/` folder of the cycle) belongs to no item, the script stops with `exit 1` — then ask the fixer back, or record the change without an item in an `other|<reason>|<files>` row. The `--verdict` is the last `VERDICT:` word of the output of the two gates; without it `validate-gate-check.py` signals.
    - **If the fixer agent returned with a `RUN BLOCKED (EX1)` signal** (it could not run the verifying command, because its subagent cannot get a command approval): this is **not** an error and **not** a reason to stop — the fix is done, only the verification was left out. The `run-tests.py` run of the next round runs the whole fast set anyway.
 9. **Re-validation — with a quick round (VD10).** After the fix it is **not** the full pass that starts: the whole fast test set runs, plus the failed item(s), if the failure was a heavy test, a static check, Sonar or a review finding (for the latter a quick-round run of the `reviewer`, with the review of the previous round). This is a **new round** — at its end again exactly one log entry is produced.
    - **FAIL** → a new iteration from point 1 (a quick round again).

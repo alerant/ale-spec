@@ -126,7 +126,9 @@
       "roadmap_input_from_prev": "Input from prev cycle",
       "roadmap_input_future": "Input for future cycles",
       "cv_architecture": "Architektúra",
-      "architecture_in_cycle": "Architektúra a ciklusban"
+      "architecture_in_cycle": "Architektúra a ciklusban",
+      "round_steps": "Teszt lépések",
+      "round_fixed_items": "Javított tételek"
     },
     "fields": {
       "f_status": "Státusz",
@@ -266,7 +268,11 @@
       "f_arch_contains": "Mit tartalmaz",
       "f_arch_may_call": "Kit hívhat",
       "f_arch_processing_model": "Feldolgozási modell és tiltások",
-      "f_arch_test_consequence": "Tesztelési következmény"
+      "f_arch_test_consequence": "Tesztelési következmény",
+      "f_fixed_item": "Tétel",
+      "f_what_changed": "Mi változott",
+      "f_files": "Fájlok",
+      "f_revalidation": "Újravalidálás"
     },
     "status": {
       "draft": "Piszkozat",
@@ -350,7 +356,9 @@
       "deploy_none": "nincs",
       "dev_test_none": "nincs",
       "arch_none": "nincs előírás",
-      "arch_not_prescribed": "A projekt nem ír elő architektúrát"
+      "arch_not_prescribed": "A projekt nem ír elő architektúrát",
+      "finding_new": "új",
+      "fixed_other": "egyéb"
     },
     "ui": {
       "cs_title": "CIKLUS STÁTUSZ",
@@ -480,7 +488,15 @@
       "mac_cycle_placeholder": "<a ciklus mappája>",
       "cs_pending_drift": "Függő drift",
       "cs_pending_drift_note": "a drift beépítéséig a 06, a 07, a 08 és a ciklusvég nem indul",
-      "cs_deploy": "Deploy"
+      "cs_deploy": "Deploy",
+      "vr_explain_steps": "_Mit mutat ez a táblázat: a kör lépéseit a végrehajtás sorrendjében — mi futott, és egy szóval és egy mondattal az eredménye. A tételek a következő táblázatban állnak._",
+      "vr_explain_findings": "_Mit mutat ez a táblázat: a kör minden találatát és az állapotát a kör lezárásakor — `új`: ez a kör találta; `nyitva`: egy korábbi körből átjött, és most is bukik; `lezárult`: egy korábbi körben javítva, ez a kör igazolta; `nem javítjuk`: tudatos döntés, indokkal._",
+      "vr_explain_fixed": "_Mit mutat ez a táblázat: a kör után futott javítást tételenként — mi változott, és melyik fájlban. A fájllistát a gép a ténylegesen változott fájlokkal veti össze; hogy a javítás sikerült-e, a következő kör `lezárult` állapota mutatja._",
+      "vr_explain_verdict": "_Mit mutat ez a szakasz: miért indul új kör, miért állt meg vagy zárult a validálás — és ha volt javítás, ki javított, és mit mondtak a javítás utáni kapuk._",
+      "vr_fixed_by": "Javította: {fixers}.",
+      "vr_gates_after_fix": "A javítás utáni kapuk: írás-hatókör {ws}, szerződés-integritás {cg}.",
+      "vr_revalidation": "Újravalidálás a `{path}` bedolgozása után{drift}.",
+      "vr_revalidation_drift": " (`{drift}`)"
     }
   },
   "en": {
@@ -610,7 +626,9 @@
       "roadmap_input_from_prev": "Input from prev cycle",
       "roadmap_input_future": "Input for future cycles",
       "cv_architecture": "Architecture",
-      "architecture_in_cycle": "Architecture in the cycle"
+      "architecture_in_cycle": "Architecture in the cycle",
+      "round_steps": "Test steps",
+      "round_fixed_items": "Fixed items"
     },
     "fields": {
       "f_status": "Status",
@@ -750,7 +768,11 @@
       "f_arch_contains": "Contains",
       "f_arch_may_call": "May call",
       "f_arch_processing_model": "Processing model and prohibitions",
-      "f_arch_test_consequence": "Testing consequence"
+      "f_arch_test_consequence": "Testing consequence",
+      "f_fixed_item": "Item",
+      "f_what_changed": "What changed",
+      "f_files": "Files",
+      "f_revalidation": "Re-validation"
     },
     "status": {
       "draft": "Draft",
@@ -834,7 +856,9 @@
       "deploy_none": "none",
       "dev_test_none": "none",
       "arch_none": "none prescribed",
-      "arch_not_prescribed": "The project prescribes no architecture"
+      "arch_not_prescribed": "The project prescribes no architecture",
+      "finding_new": "new",
+      "fixed_other": "other"
     },
     "ui": {
       "cs_title": "CYCLE STATUS",
@@ -964,7 +988,15 @@
       "mac_cycle_placeholder": "<the cycle folder>",
       "cs_pending_drift": "Pending drift",
       "cs_pending_drift_note": "until the drift is applied, 06, 07, 08 and the end of the cycle do not start",
-      "cs_deploy": "Deploy"
+      "cs_deploy": "Deploy",
+      "vr_explain_steps": "_What this table shows: the steps of the round in the order of execution — what ran, and its result in a word and a sentence. The items are in the next table._",
+      "vr_explain_findings": "_What this table shows: every finding of the round and its state at the closing of the round — `new`: this round found it; `open`: carried over from an earlier round, and it still fails; `closed`: fixed in an earlier round, this round confirmed it; `not fixing`: a conscious decision, with a reason._",
+      "vr_explain_fixed": "_What this table shows: the fix that ran after the round, item by item — what changed, and in which file. The machine compares the file list with the files that actually changed; whether the fix succeeded is shown by the `closed` state in the next round._",
+      "vr_explain_verdict": "_What this section shows: why a new round starts, why the validation stopped or closed — and if there was a fix, who fixed it, and what the gates said after the fix._",
+      "vr_fixed_by": "Fixed by: {fixers}.",
+      "vr_gates_after_fix": "The gates after the fix: write scope {ws}, contract integrity {cg}.",
+      "vr_revalidation": "Re-validation after incorporating `{path}`{drift}.",
+      "vr_revalidation_drift": " (`{drift}`)"
     }
   }
 }

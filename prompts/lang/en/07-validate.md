@@ -14,6 +14,7 @@
 **Current status:** in progress | PASS | FAIL (stopped)
 **Number of rounds:** N
 **Last updated:** YYYY-MM-DD HH:MM
+**Re-validation:** Re-validation after incorporating `dev-test/failed-validation-01.md` (`drift-03`). _(only in a validation after incorporating a failure description — `round-log.py open --revalidation` writes it, also into the first sentence of the verdict of the round)_
 
 _Full round: every test, the static checks, a complete code review, the Definition of done and at the end the test review — a PASS can only come from such a round. Quick round: after a fix only the fast tests, the failed item and the review of the fix run. A validation has at most three fix attempts._
 
@@ -24,33 +25,37 @@ _Full round: every test, the static checks, a complete code review, the Definiti
 **Trigger:** the first run of 07-validate | after fix N | confirming round | the continuation of an interrupted run
 **Report folder:** `test-report/validate/round-01/`
 
-### Steps (in execution order)
+### Test steps
+
+_What this table shows: the steps of the round in the order of execution — what ran, and its result in a word and a sentence. The items are in the next table._
 
 | # | Time | Step | What it ran | Result |
 |---|---|---|---|---|
 | 1 | 10:32 | Test category: `unit` (local · implement, validate) | `run-tests.py … --type gyors` | ✓ every fast test passed — 43 passed / 0 failed / 0 skipped |
 | 2 | 10:33 | static checks | `static-checks.py --round-dir …/round-01` | ✓ the lint and the dependency check are green, the Sonar analysis started |
 | 3 | 10:34 | Sonar quality gate | `sonar-gate.py --out …/round-01/sonar-report.md` | ✓ the gate passed — no blocking finding (MINOR: 3) |
-| 4 | 10:41 | code review | `reviewer` — the complete diff (`main…cycle-07`) | ✗ 2 Must fix, 1 Suggested — see the Findings |
+| 4 | 10:41 | code review | `reviewer` — the complete diff (`main…cycle-07`) | ✗ the review found a blocking item — see the Findings |
 | 5 | — | heavy tests | — | skipped — the static layer failed |
 | 6 | — | Test category: `rest-e2e` (remote · validate, dev-test) | — | skipped — no VPN in this round |
 | 7 | 10:42 | test report check | `report-gate-check.py … --report-subdir test-report/validate/round-01` | ✓ every required report was produced — `unit-report.html` (88 KB) |
-| 8 | 10:42 | Definition of done | `dod-check.py … --apply` | ✗ one item is not fulfilled: DoD-03 |
+| 8 | 10:42 | Definition of done | `dod-check.py … --apply` | ✗ not every item is fulfilled — see the Findings |
 | 9 | — | the test review | — | skipped — the round is not green (it runs only at the end of the green full round) |
 
 _The result cell states the conclusion first, then — if needed — the technical detail; an exit code alone is not a result. One step is one row: what is still running reads "started, still running", and on completion this row is overwritten._
 
 ### Findings
 
-| Identifier | Severity | What is wrong | What became of it |
-|---|---|---|---|
-| MF-01 | Must fix | `verifyToken()` accepts the expired key as valid — `src/auth.ts:42` ([review](round-01/code-review.md)) | fixed in this round — failure 1 in a row |
-| MF-02 | Must fix | … ([review](round-01/code-review.md)) | fixed in this round — failure 1 in a row |
-| SG-01 | Suggested | the error message is repeated in two places — `src/auth.ts:80` ([review](round-01/code-review.md)) | fixed in this round |
-| NH-01 | Nice to have | … ([review](round-01/code-review.md)) | not fixing — it is outside the scope of the cycle |
-| DoD-03 | Must fix | the `correlationId` is missing from the response of the `/verify` endpoint | fixed in this round — failure 1 in a row |
+_What this table shows: every finding of the round and its state at the closing of the round — `new`: this round found it; `open`: carried over from an earlier round, and it still fails; `closed`: fixed in an earlier round, this round confirmed it; `not fixing`: a conscious decision, with a reason._
 
-_Every finding goes here: the items of the review and the items of the test review (`TMF-NN` …; a short sentence and a link to the review of the round, or to `test-review.md` — the complete description is there), the failed tests, the failed static checks and the unfulfilled DoD items (with a complete description). `What became of it` is one of: fixed in this round · open · not fixing, with a reason; for a `Must fix` item it also shows how many times in a row it has failed._
+| Identifier | Severity | What is wrong | State |
+|---|---|---|---|
+| MF-01 | Must fix | `verifyToken()` accepts the expired key as valid — `src/auth.ts:42` ([review](round-01/code-review.md)) | new |
+| MF-02 | Must fix | … ([review](round-01/code-review.md)) | new |
+| SG-01 | Suggested | the error message is repeated in two places — `src/auth.ts:80` ([review](round-01/code-review.md)) | new |
+| NH-01 | Nice to have | … ([review](round-01/code-review.md)) — not fixing: it is outside the scope of the cycle | not fixing |
+| DoD-03 | Must fix | the `correlationId` is missing from the response of the `/verify` endpoint | new |
+
+_Every finding goes here: the items of the review and the items of the test review (`TMF-NN` …; a short sentence and a link to the review of the round, or to `test-review.md` — the complete description is there), the failed tests, the failed static checks and the unfulfilled DoD items (with a complete description). The `State` is valid at the closing of the round, and it is not rewritten after the fix; in a later round the same item is `open — failure 2 in a row` (if it still fails) or `closed — <what changed>` (if that round confirmed it). The counter stands only on the `open` rows._
 
 ### Definition of done
 
@@ -67,17 +72,24 @@ _Every finding goes here: the items of the review and the items of the test revi
 
 - Every task `[x]`: ✓ / ✗ (if ✗: the list of the unfinished tasks)
 
-### Fix
+### Fixed items
 
-- **The worklist:** `round-01/validate-task.md` — fix attempt 1 of three
-- **Fixing agents:** `implement-fixer` 10:45 — its items: DoD-03; `review-fixer` 10:52 — its items: MF-01, MF-02, SG-01
-- **The fix:** "the expiry check moved into `verifyToken()`; the `correlationId` goes into the response header"
-- **Write scope and contract integrity:** ✓ the fix touched only the code and its own round folder, it did not weaken a test
-  _(or: ✗ — a check in `auth.spec.ts` got looser → restored, the loop stopped, failure description: `failed-validation-01.md`)_
+_What this table shows: the fix that ran after the round, item by item — what changed, and in which file. The machine compares the file list with the files that actually changed; whether the fix succeeded is shown by the `closed` state in the next round._
+
+| Item | What changed | Files |
+|---|---|---|
+| DoD-03 | the `correlationId` goes into the response header | `src/verify.ts` |
+| MF-01 | the expiry check moved into `verifyToken()` | `src/auth.ts` |
+| MF-02 | … | `src/auth.ts`, `src/auth.test.ts` |
+| SG-01 | the error message stands in one place | `src/auth.ts` |
+
+_`round-log.py fix` writes the row from the item-by-item report of the fixing agent; it checks the `Files` column against the actual `changed` set of the write-scope gate — a change not tied to an item is an `other` row, with a reason._
 
 ### Round verdict
 
-FAIL → fix (N/3), then a quick round. | PASS → the fixes worked, the statuses change to `Done`. | Stopped — the three fix attempts are used up, or a non-fixable case came ([which one]) → a human decision is needed, failure description: `failed-validation-NN.md`.
+_What this section shows: why a new round starts, why the validation stopped or closed — and if there was a fix, who fixed it, and what the gates said after the fix._
+
+FAIL → fix (N/3), then a quick round. Fixed by: implement-fixer, review-fixer. The gates after the fix: write scope CLEAN, contract integrity CLEAN. | PASS → the fixes worked, the statuses change to `Done`. | Stopped — the three fix attempts are used up, or a non-fixable case came ([which one]) → a human decision is needed, failure description: `failed-validation-NN.md`.
 
 ---
 

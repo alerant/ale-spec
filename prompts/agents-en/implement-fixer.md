@@ -30,7 +30,7 @@ You are the executor of the **Fix mode** of the implement phase (06), started by
 
 ## Output (a summary to the orchestrator)
 
-- **Corrections made:** which items of the worklist you closed, and with what code change it became green (one line per item; if you wrote or fixed a test, that too).
+- **Corrections made:** one `FIXED: <identifier> | <what changed> | <files>` line per item, according to the "The return summary" section of the Fix mode included below (if you wrote or fixed a test, its file is in the line too).
 - **Escalation signal (if any):** `ESCALATION: [failing item] appears to be a design error — it would only be green by changing the test/DoD; I did not fix it.` + a short justification. If the test would fall outside the boundary: `ESCALATION: [item] — the requirement of the test is in neither the spec nor the plan; I did not write it.`
 - **Question (if any):** `QUESTION: [item] — <the decision that is needed>`.
 - The current state of the worklist.

@@ -24,7 +24,7 @@ import json
 import re
 from pathlib import Path
 
-from lang_keys import fld, sec, st
+from lang_keys import fld, sec, st, ui
 
 DEFAULT_BASE = "validate"
 REVIEW_ID_RE = re.compile(r"\b(MF|SG|NH)-\d+\b")
@@ -173,8 +173,11 @@ def findings(block):
 
 
 def steps(block):
-    """A kör lépés-táblájának sorai: [{num, time, name, ran, result}, ...]."""
-    body = _section(block, sec("steps_execution_order"))
+    """A kör lépés-táblájának sorai: [{num, time, name, ran, result}, ...] — az új
+    (`Teszt lépések`) és a régi (`Lépések (végrehajtási sorrendben)`) címmel is."""
+    body = _section(block, sec("round_steps"))
+    if body is None:
+        body = _section(block, sec("steps_execution_order"))
     if body is None:
         return []
     rows = []
@@ -194,14 +197,61 @@ def failed_steps(block):
     return [r["name"] for r in steps(block) if r["result"].lstrip().startswith("✗")]
 
 
+def fixed_rows(block):
+    """A kör „Javított tételek” táblájának sorai: [{id, what, files}, ...]."""
+    body = _section(block, sec("round_fixed_items"))
+    if body is None:
+        return []
+    rows = []
+    for line in body.splitlines():
+        if not line.strip().startswith("|"):
+            continue
+        cells = _cells(line)
+        if len(cells) < 3 or set(cells[0]) <= set("-: ") or cells[0] == fld("f_fixed_item"):
+            continue
+        rows.append({"id": cells[0].strip("`"), "what": cells[1],
+                     "files": [f.strip().strip("`") for f in cells[2].split(",") if f.strip()]})
+    return rows
+
+
+def has_fixed_section(block):
+    return _section(block, sec("round_fixed_items")) is not None
+
+
+def verdict_text(block):
+    """A kör „A kör döntése” szakaszának szövege (a magyarázó dőlt sor nélkül)."""
+    body = _section(block, sec("round_verdict")) or ""
+    return "\n".join(l for l in body.splitlines()
+                     if l.strip() and not (l.strip().startswith("_") and l.strip().endswith("_")))
+
+
+def gates_verdict_re():
+    """A javítás utáni kapuk ítéletének mintája a döntésben (a `vr_gates_after_fix`
+    szövegéből, a két érték zárt halmazával)."""
+    tpl = re.escape(ui("vr_gates_after_fix"))
+    tpl = tpl.replace(re.escape("{ws}"), r"(CLEAN|OUTSIDE)").replace(re.escape("{cg}"),
+                                                                      r"(CLEAN|REVIEW|SUSPECT)")
+    return re.compile(tpl)
+
+
 def is_must_fix(row):
     return row["severity"].strip().lower() in (st("must_fix").lower(), "must fix")
 
 
+def open_words():
+    """A nyitott tétel állapot-szavai: `új` (a kör találta) és `nyitva` (korábbi körből
+    átjött, most is bukik) — mindkét nyelven. Az `új` is nyitott: különben egy friss
+    `Must fix` mellett az RV1 hamisan átengedné a PASS-t."""
+    return [w.lower() for w in _words(st("finding_new"), st("finding_open"),
+                                      "új", "nyitva", "new", "open")]
+
+
 def is_open(row):
-    """Nyitott-e a tétel: a `Mi lett vele` cella a `nyitva` szóval kezdődik."""
+    """Nyitott-e a tétel: az `Állapot` (régi riportban a `Mi lett vele`) cella az
+    `új` vagy a `nyitva` szóval kezdődik."""
     fate = row["fate"].strip().lower()
-    return any(fate.startswith(w) for w in _words(st("finding_open").lower(), "nyitva", "open"))
+    return any(fate == w or fate.startswith(w + " ") or fate.startswith(w + "—")
+               or fate.startswith(w + " —") for w in open_words())
 
 
 def open_must_fix(block):
