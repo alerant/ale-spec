@@ -115,6 +115,11 @@ Mit ellenőriz:
                                        `helyi klaszter`), különben `package-smoke`
                                        sor (a projekt-tábla öröklött sora is);
                                        a teszt-félben (`--plan-only`, teljes)
+  DA3 a smoke konfigurációja         — próba-cél nélkül és `Telepítést érint:
+                                       igen` mellett a `Smoke-konfiguráció`
+                                       mező (fájl + a lefedett paraméterek),
+                                       benne a KF1 minden telepítéskori sora;
+                                       a kereshető kulcs a fájlban is
   PH3 van mit futtatni a ciklusvégen   — PR nélküli projektben, `kész` deploy
                                        mellett a terv vagy a `conventions.md`
                                        állandó készlete ad `dev-test` sort,
@@ -1407,6 +1412,61 @@ def check_deploy_trial_row(plan_text, conventions_path, f):
               f"módja `{mode}` (próba-cél nincs), de sem a `{sec('machine_run_table')}`, sem a `conventions.md` "
               "projekt-táblája nem ad `package-smoke` sort — a telepítéshez hasonló helyi próba nélkül a "
               "telepítési hiba csak a ciklusvégen derülne ki")
+
+
+def check_smoke_config(plan_text, conventions_path, repo_root, f):
+    """DA3 — próba-cél nélkül (`Próba-telepítés: nincs` / `még nincs kitalálva`) és
+    `Telepítést érint: igen` mellett a `package-smoke` a telepítéshez hasonló
+    konfigurációval fut: a terv `Smoke-konfiguráció` mezője megnevezi a fájlt és a lefedett
+    paramétereket, és a KF1 minden telepítéskor beadott sora a listán van; ahol a kulcs a
+    fájlban szó szerint kereshető, a fájlban is."""
+    from doc_parsers import deploy_affected_field, smoke_config_field
+    info = _deploy_conventions(conventions_path)
+    if not _deploy_gate_active(info) or deploy_affected_field(plan_text)["value"] != "yes":
+        return
+    if info.get("trial_deploy") in ("trial_sandbox", "trial_local_cluster"):
+        return
+    name = fld("f_smoke_config")
+    rows = kf_deploy_source_rows(plan_text)
+    field = smoke_config_field(plan_text)
+    if field is None or not field["file"]:
+        f.add("DA3", "03b", f"a terv `{fld('f_deploy_affected')}: igen`, próba-cél nincs, de a `package-smoke` "
+              f"sor mellett nincs `**{name}:** `<fájl>` — <a lefedett paraméterek>` — a helyi próba "
+              "így nem a telepítéshez hasonló konfigurációval fut"
+              + (" (a KF1 telepítéskori sorai: " + ", ".join(f"`{p}`" for p, _ in rows) + ")" if rows else ""))
+        return
+    listed = {p.strip().lower() for p in field["params"]}
+    missing = [p for p, _ in rows if p.strip().lower() not in listed]
+    if missing:
+        f.add("DA3", "03b", f"plan.md:{field['line']}: a `{name}` listájáról hiányzik a KF1 telepítéskor "
+              f"beadott paramétere: " + ", ".join(f"`{p}`" for p in missing)
+              + " — kitalált, titok nélküli értékkel kell szerepelnie a smoke konfigurációjában")
+    path = Path(repo_root) / field["file"]
+    if path.is_file():
+        try:
+            body = path.read_text(encoding="utf-8", errors="replace")
+        except OSError:
+            body = None
+        if body is not None:
+            absent = [p for p, _ in rows if p not in missing and _key_searchable(p) and not _key_in_text(p, body)]
+            if absent:
+                f.add("DA3", "03b", f"`{field['file']}`: a `{name}` listáján álló paraméter nincs a fájlban: "
+                      + ", ".join(f"`{p}`" for p in absent))
+
+
+def _key_searchable(key):
+    return bool(re.fullmatch(r"[A-Za-z0-9_.\-]+", key or ""))
+
+
+def _key_in_text(key, text):
+    """A kulcs szó szerint, vagy a pontozott alak utolsó tagja (YAML-fa), vagy env-alakban."""
+    if key in text:
+        return True
+    env = re.sub(r"[.\-]", "_", key).upper()
+    if env in text:
+        return True
+    last = key.split(".")[-1]
+    return "." in key and re.search(r"(?m)^\s*" + re.escape(last) + r"\s*:", text) is not None
 
 
 KO1_PLACEHOLDER_RE = re.compile(
@@ -4308,6 +4368,7 @@ def main():
         check_deployment_subsection(plan_text, Path(args.conventions), f)
         check_dev_test_presence(plan_text, Path(args.conventions), f)
         check_deploy_trial_row(plan_text, Path(args.conventions), f)
+        check_smoke_config(plan_text, Path(args.conventions), Path(args.repo_root), f)
         check_test_ids(plan_text, f)
     if code_only:
         check_gate_stamp(plan_text, f, field="f_gate_code",

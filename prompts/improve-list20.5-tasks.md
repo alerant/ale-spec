@@ -64,7 +64,7 @@
 - [x] `P1` — a projekt-beállítás, a hook váza és a közös olvasó (`D4`, `D11`, `D14`, `D15`)
 - [x] `P2` — a terv mezője és kapuja (`D4`)
 - [x] `P3` — a próba-telepítés a `07` teljes körében (`D5`, `D13`)
-- [ ] `P4` — a telepítéshez hasonló helyi próba (`D6`)
+- [x] `P4` — a telepítéshez hasonló helyi próba (`D6`)
 - [ ] `P5` — a `09` javító hurka (`D7`)
 - [ ] `P6` — a PR köre (`D8`)
 - [ ] `P7` — a quick-flow (`D9`)

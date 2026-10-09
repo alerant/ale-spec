@@ -1133,6 +1133,31 @@ def package_smoke_finding(conventions_path, rows):
                         f"kivétel a deploy-szakaszban: `**{fld('f_package_smoke')}:** none — <ki, mikor, miért>`"}
 
 
+def package_smoke_trial_finding(conventions_path, plan_text, rows):
+    """PS1 (próba-cél nélkül) — ha a terv `Telepítést érint: igen`, és a projekt
+    `Próba-telepítés` módja nem `homokozó` / `helyi klaszter`, a `package-smoke` sor a
+    telepítéshez hasonló konfigurációval fut: a terv `Smoke-konfiguráció` mezője kell
+    (a tartalmát az `analyze-gate-check.py` `DA3`-ja veti össze a KF1-gyel)."""
+    from doc_parsers import deploy_affected_field, smoke_config_field
+    try:
+        info = deploy_state(Path(conventions_path).read_text(encoding="utf-8"))
+    except OSError:
+        return None
+    if info.get("trial_deploy") in ("trial_sandbox", "trial_local_cluster", None):
+        return None
+    if deploy_affected_field(plan_text)["value"] != "yes":
+        return None
+    field = smoke_config_field(plan_text)
+    if field and field["file"]:
+        return None
+    return {"sor": "—", "kategoria": "package-smoke", "oszlop": "—", "szabaly": "PS1",
+            "sulyossag": MUST,
+            "uzenet": f"a terv `{fld('f_deploy_affected')}: igen`, próba-cél nincs, de a `package-smoke` "
+                      f"sor mellett nincs `{fld('f_smoke_config')}` — a helyi próba nem a telepítéshez "
+                      "hasonló konfigurációval fut",
+            "javaslat": f"`**{fld('f_smoke_config')}:** `<fájl>` — `<paraméter>`, …` a gépi tábla alá"}
+
+
 def project_dev_test_rows(conventions_path, plan_rows):
     """A `conventions.md` projekt-szintű táblájának KIMONDOTT `dev-test` sorai — az
     állandó dev-teszt készlet, amely minden ciklusvégi telepítés után fut. A ciklus
@@ -1187,6 +1212,10 @@ def lint_main(args, table_file, table_text, table_section, cycle, from_secrets):
     smoke = package_smoke_finding(args.conventions, rows)
     if smoke:
         findings.append(smoke)
+    if args.table_source == "plan":
+        smoke2 = package_smoke_trial_finding(args.conventions, table_text, rows)
+        if smoke2:
+            findings.append(smoke2)
     for kat, env, field, hit in check_environment_mismatch(rows):
         findings.append({"sor": "—", "kategoria": kat, "oszlop": field, "szabaly": "EV5",
                          "sulyossag": MUST,

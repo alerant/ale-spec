@@ -609,6 +609,19 @@ def deploy_affected_field(plan_text):
     return {"value": value, "reason": reason, "line": plan_text.count("\n", 0, m.start()) + 1, "raw": raw}
 
 
+def smoke_config_field(plan_text):
+    """A terv `Smoke-konfiguráció: `<fájl>` — <a lefedett paraméterek>` mezője:
+    {"file": str|None, "params": [..], "line": int} vagy None, ha nincs mező. Az első
+    backtickes token a fájl, a többi a lefedett paraméterek neve."""
+    m = re.search(r"^\s*[-*]?\s*\*\*" + re.escape(fld("f_smoke_config")) + r":\*\*[ \t]*(.*)$",
+                  plan_text or "", re.MULTILINE | re.IGNORECASE)
+    if not m:
+        return None
+    toks = re.findall(r"`([^`]+)`", m.group(1))
+    return {"file": toks[0] if toks else None, "params": toks[1:],
+            "line": plan_text.count("\n", 0, m.start()) + 1}
+
+
 PATH_TOKEN_RE = re.compile(r"`([^`\s]+)`")
 
 
