@@ -391,6 +391,17 @@ python3 <platform-scripts-mappa>/check-log-append.py \
 
 **Kivétel, kimondott sorral a `check-log.md` `## <sec:notes>` szakaszában:** a hosszú, telepítést igénylő sor (`dev-test`, a `sandbox` próba-telepítés) nem fut itt — `ROW-SKIP: <kategória> — telepítést igényel, a validálás futtatja`. `exit 4` (környezeti hiba) → a környezetet rendbe kell tenni, a sor nem a kód hibája; `exit 1` → javítsd, mint egy bukott `[CHECK]`-et.
 
+## A `08` fájljainak határa — a záró commit előtt (minden ágon)
+
+A generált dokumentáció (`docs-generated/**`, benne a teszt-leltár) és a teszt-elvárás regiszter (`specs/test-conventions.md`) a **`08` kizárólagos fájljai**: ez a fázis — a rendes futás, egy hibaleírás és egy drift bedolgozása is — nem írja őket. A záró commit előtt a gép nézi meg:
+
+```bash
+python3 <platform-scripts-mappa>/write-scope-check.py specs/cycle-NN-<cycle-name> \
+  --protected-since <a fázis első task-commitja előtti commit>
+```
+
+`exit 1` → **STOP**, és fájlonként kérdezd meg a felhasználót (visszaállítás, vagy a felhasználó saját változása — akkor `--keep <fájl>`). **Helyette:** egy új tesztfájlnál egy sor a `check-log.md` `## <sec:notes>` szakaszába — `új tesztfájl: <út> — leltározás a 08-ban` —; egy visszatérő teszt-elvárást a `08`-nak szóló `*-input-from-prev.md` tételként adsz át (IP1), nem a regiszterbe írod.
+
 ## Riport-fázis (TR6) — `test-report/implement/`
 
 Az `implement/` **hivatalos fázis-mappa**: nemcsak a `check-log.md` helye, hanem a 06 záró állapotának teljes riport-készletéé is — ha a projekt így rendelkezik. A döntés a `conventions.md` `## <sec:cv_test_reporting>` szekciójának `**<field:f_report_phases>:**` mezőjében él (`implement`, `validate`, vagy mindkettő; a mező hiányában az alapérték `validate`). **Ne találgasd** — kérdezd le determinisztikusan, miután minden task `[x]`, de a státuszváltás ELŐTT:

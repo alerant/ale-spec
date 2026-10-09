@@ -136,6 +136,17 @@ The doc-sync may be interrupted at any time. At a restart, do **NOT** start with
 
 ---
 
+## A re-run after a closed phase
+
+**Recognition:** every item of `doc-sync-plan.md` is ticked, and on the cycle branch there is a non-`08` commit **after** the closing commit of `08` (`cycle-NN: 08-doc-sync`) (a fix from the loop of the validation or of the end of the cycle, the incorporation of a failure description). This is not the interrupted run (DS10 — there an item is open), but the re-run of an already closed `08`: the two branches are told apart by the state of the ticks.
+
+1. **First your own gates** — `ds22-gate-check.py`, `tc8-gate-check.py`, `test-inventory-check.py` (with the commands below): they tell what went stale.
+2. **New items at the end of the plan, you do not touch the old ones:** from the failures of the gates and from the file list of `git diff --name-only <the closing commit of 08>..HEAD` a `## Re-run — <YYYY-MM-DD>` subsection at the end of `doc-sync-plan.md`, with tickable items.
+3. **`doc-sync-planner` only for a larger change:** if the number of changed files is **above 10**, the subagent writes the plan (the usual way, narrowed to the change); up to 10 you write the items yourself.
+4. Execution and gates the usual way; **the message of the closing commit signals the re-run:** `cycle-NN: 08-doc-sync (re-run)`.
+
+**A foreign row of the register.** If `tc8-gate-check.py` finds a row that was not written by `08` (the output names the writing commit and phase), you handle it **as a question** in `doc-sync-questions.md` — taking it in with a recipe · moving it to an existing recipe · an exception into the decision log —, not as a silent fix.
+
 ## What you have to do — the course of the phase
 
 The doc-sync follows the **"the plan first, then mechanical execution"** pattern. The steps:
@@ -164,7 +175,7 @@ The heavy work (collecting the sources, the per-file diagnosis, the drift findin
 **The steps of producing the plan:**
 1. The `doc-sync-planner` subagent is given by the **installed agent definition** of the platform — call it by this name, do not look for it as a file in the project.
 2. Start it, handing over: the folder of the cycle (`spec.md`/`plan.md`/`tasks.md`), the `git diff` of the cycle against `master`, `conventions.md` (with the `## <sec:cv_references>`), and the current content of the `docs-generated/` folder.
-3. The subagent returns the **checkable plan per file** (for every file of the folder + for the new files needed: "what has to be done" or "no action" + the drift findings) **and, for every `<status:op_reconciliation>`/`<status:op_new>` item, the finished `<field:f_replacement_text>`** (the current snippet to be replaced + the new text written). **The main agent writes the plan AND the replacement texts into `doc-sync-plan.md`** (incrementally: `specs/cycle-NN-<cycle-name>/doc-sync-plan.md`; at the bootstrap: `temp/doc-sync-plan.md`) — this way the replacement text is persistent, and the resume of an interrupted run continues from the file (DS10). Since the subagent **has already read** the whole content of `docs-generated/` and written the replacement text, the main agent does **not have to read and recompose** the files — it only applies.
+3. The subagent returns the **checkable plan per file** (for every file of the folder + for the new files needed: "what has to be done" or "no action" + the drift findings) **and, for every `<status:op_reconciliation>`/`<status:op_new>` item, the finished `<field:f_replacement_text>`** (the current snippet to be replaced + the new text written). **The subagent's question proposals go into `doc-sync-questions.md`, not into the plan** — only a tickable item and a replacement text stand in the plan. **The main agent writes the plan AND the replacement texts into `doc-sync-plan.md`** (incrementally: `specs/cycle-NN-<cycle-name>/doc-sync-plan.md`; at the bootstrap: `temp/doc-sync-plan.md`) — this way the replacement text is persistent, and the resume of an interrupted run continues from the file (DS10). Since the subagent **has already read** the whole content of `docs-generated/` and written the replacement text, the main agent does **not have to read and recompose** the files — it only applies.
 
 <!-- INCLUDE:shared/subagent-missing.md -->
 

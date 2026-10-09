@@ -196,4 +196,15 @@ A sorrendet a script tartja: `down` (a megszakadt futás maradéka) → `up` →
 
 A próba-telepítés a `.alespec-env/deploy.env` `DEPLOY_LAST_SUCCESS` sorát **nem** írja — az a valódi, beolvasztott telepítés nyoma. A hookhoz (`.alespec-hooks/**`) a javító ágens nem nyúl: az a projekt fájlja; a telepítő készletet (a **<field:f_deploy_files>** mintái) viszont javíthatja.
 
+### 3/c. A `08` kapuinak korai jelzése — figyelmeztetés
+
+**Teljes** körben, a 3/b után (ha a projektnek van teszt-leltára, a quick-flow-ban is): a generált dokumentáció két saját kapuja **figyelmeztetésként** fut — nem bukás, nem javító tétel, a számláló nem nő:
+
+```bash
+python3 <platform-scripts-mappa>/test-inventory-check.py --conventions conventions.md
+python3 <platform-scripts-mappa>/tc8-gate-check.py specs/test-conventions.md
+```
+
+A kör blokkjába egy sor: „a `08` kapui: N új tesztfájl leltár nélkül · M regiszter-hiba” — a `08` ebből tudja, mi vár rá. A javítás a `08`-é (a validálás javító köre a `docs-generated/**`-hoz és a `specs/test-conventions.md`-hez nem nyúlhat).
+
 **Egy funkció csak akkor kész, ha minden teszt, a Sonar és a kódreview is átment.** Részleges PASS nem elfogadható: ha bármelyik teszt, a Sonar vagy a review hibázik, az egész validate FAIL.

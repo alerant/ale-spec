@@ -391,6 +391,17 @@ python3 <platform-scripts-mappa>/check-log-append.py \
 
 **Exception, with a stated line in the `## <sec:notes>` section of `check-log.md`:** a long row that needs a deployment (`dev-test`, the `sandbox` trial deploy) does not run here — `ROW-SKIP: <category> — needs a deployment, the validation runs it`. `exit 4` (an environment error) → the environment has to be fixed, the row is not the code's fault; `exit 1` → fix it, like a failed `[CHECK]`.
 
+## The boundary of the files of `08` — before the closing commit (on every branch)
+
+The generated documentation (`docs-generated/**`, the test inventory in it) and the test expectation register (`specs/test-conventions.md`) are **the exclusive files of `08`**: this phase — the normal run, the incorporation of a failure description and of a drift too — does not write them. Before the closing commit the machine checks it:
+
+```bash
+python3 <platform-scripts-mappa>/write-scope-check.py specs/cycle-NN-<cycle-name> \
+  --protected-since <the commit before the first task commit of the phase>
+```
+
+`exit 1` → **STOP**, and ask the user file by file (restoring it, or it is the user's own change — then `--keep <file>`). **Instead:** for a new test file one line into the `## <sec:notes>` section of `check-log.md` — `new test file: <path> — inventory in 08` —; a recurring test expectation you hand over as an item of an `*-input-from-prev.md` addressed to `08` (IP1), you do not write it into the register.
+
 ## Report phase (TR6) — `test-report/implement/`
 
 `implement/` is an **official phase folder**: not only the place of `check-log.md`, but also that of the full report set of 06's closing state — if the project decides so. The decision lives in the `**<field:f_report_phases>:**` field of the `## <sec:cv_test_reporting>` section of `conventions.md` (`implement`, `validate`, or both; in the absence of the field the default is `validate`). **Do not guess it** — query it deterministically, after every task is `[x]` but BEFORE the status change:

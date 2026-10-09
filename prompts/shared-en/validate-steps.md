@@ -196,4 +196,15 @@ The script keeps the order: `down` (the leftover of an interrupted run) → `up`
 
 The trial deploy does **not** write the `DEPLOY_LAST_SUCCESS` line of `.alespec-env/deploy.env` — that is the trace of the real, merged deploy. The fixing agent does not touch the hook (`.alespec-hooks/**`): it is the project's file; it may fix the deployment set (the **<field:f_deploy_files>** patterns), though.
 
+### 3/c. The early signal of the gates of `08` — a warning
+
+In a **full** round, after 3/b (if the project has a test inventory, in the quick-flow too): the two own gates of the generated documentation run **as a warning** — not a failure, not a fixing item, the counter does not grow:
+
+```bash
+python3 <platform-scripts-mappa>/test-inventory-check.py --conventions conventions.md
+python3 <platform-scripts-mappa>/tc8-gate-check.py specs/test-conventions.md
+```
+
+One line into the block of the round: "the gates of `08`: N new test files without an inventory · M register errors" — `08` knows from it what awaits it. The fix belongs to `08` (the fix round of the validation may not touch `docs-generated/**` and `specs/test-conventions.md`).
+
 **A feature is only done if every test, Sonar and the code review passed as well.** A partial PASS is not acceptable: if any test, Sonar or the review fails, the whole validate is a FAIL.
