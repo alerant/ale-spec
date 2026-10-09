@@ -27,7 +27,9 @@
 #   CE2      telepítés — A PIPELINE VÉGZI; itt csak ellenőrzés     előkészítés
 #   CE-PRE   előfeltételek a drága lépés előtt: env varok (a        előkészítés
 #            NEVÜK, sosem az értékük), push-próba, értesítés-próba,
-#            a statikus ellenőrzések listája
+#            a statikus ellenőrzések listája, a próba-telepítés hookja
+#            (`.alespec-hooks/sandbox.sh`: kitöltve / váz; a váz a
+#            `homokozó` / `helyi klaszter` mód mellett exit 2)
 #   CE9      idempotencia: ha a zöld pipa már kint van a head       előkészítés
 #            SHA-n → egyenesen a CE8-ra; a CI saját, már bukott
 #            commitjára nem indul újra
@@ -39,7 +41,11 @@
 #            különben `ci-run-skill.sh as-validate --folder
 #            pr-validate` (forkos PR-en `--no-fix`) időkorláttal, az
 #            írás-hatókör kapuval; javítás után a generált
-#            dokumentáció kapuja (`ds22-gate-check.py`)
+#            dokumentáció kapuja (`ds22-gate-check.py`). Telepítést
+#            érintő ciklusnál a teljes kör a projekt hookjával próba-
+#            telepít (`AS_CI_RUN=1`): 1 → a kör bukása (javító hurok),
+#            4 → környezeti hiba (megállás, emberi döntés, exit 2),
+#            3 → kimondott kimaradás, ismeretlen kód → exit 2
 #   CE6      bizonyíték: commit + push a forrás-ágra `[skip ci]`-vel  2. (lezárás)
 #   CE7      zöld PIPA a friss head SHA-ra (`.ci/ci-status.sh`)     3.
 #   CE7/b    a roadmap lezárása (`✅`) + `cycle-status.md`: commit    3.
@@ -722,6 +728,25 @@ ce_pre() {
             warn "  ✗ ${cmsg#HIBA: }"; bad=1
           fi ;;
       esac
+    fi
+  fi
+
+  # A próba-telepítés hookja: a PR körének teljes köre telepítést érintő ciklusnál a
+  # projekt `.alespec-hooks/sandbox.sh`-ját hívja (`AS_CI_RUN=1`). A váz kimondott
+  # kimaradás; a `homokozó` / `helyi klaszter` mód mellett álló váz ellentmondás, amely
+  # a validálást `exit 2`-vel állítaná meg — itt olcsóbb megfogni.
+  local dmsg drc=0
+  dmsg="$("$PYTHON_BIN" "${SCRIPT_DIR}/run-tests.py" --deploy-state --conventions "$CONVENTIONS" 2>&1)" || drc=$?
+  local hook_line
+  hook_line="$(printf '%s\n' "$dmsg" | grep -F '(`.alespec-hooks/sandbox.sh`):' | head -1)"
+' "$dmsg" | grep -F '.alespec-hooks/sandbox.sh' | head -1)"
+  [ -n "$hook_line" ] && log "  · ${hook_line}"
+  if [ "$drc" -ne 0 ]; then
+    if printf '%s
+' "$dmsg" | grep -qF '.alespec-hooks/sandbox.sh`) '; then
+      warn "  ✗ $(printf '%s
+' "$dmsg" | grep -F 'HIBA' | grep -F 'sandbox.sh' | head -1 | sed 's/^HIBA: //')"
+      bad=1
     fi
   fi
 

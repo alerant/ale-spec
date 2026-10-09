@@ -33,6 +33,17 @@
 #   We recommend the loop for repositories with trusted contributors: the agent running in CI
 #   sees its secrets, and the content of the PR may smuggle instructions to it.
 #
+# A PRÓBA-TELEPÍTÉS / THE TRIAL DEPLOY:
+#   ha a ciklus a telepítést érinti, a validálás teljes köre a projekt `.alespec-hooks/sandbox.sh`
+#   hookját hívja (`AS_CI_RUN=1`): a futtatónak el kell érnie a próba-célt (a homokozó API-ját
+#   vagy egy helyi klaszter futtatóját), és a hook titkait env varként kell kapnia. A merge utáni,
+#   valódi dev-telepítés a projekt CI/CD-jéé marad, nem ezé a jobé.
+#   if the cycle affects the deployment, the full round of the validation calls the project's
+#   `.alespec-hooks/sandbox.sh` hook (`AS_CI_RUN=1`): the runner has to reach the trial target
+#   (the API of the sandbox or a runner of a local cluster), and it has to get the secrets of the
+#   hook as env vars. The real dev deploy after the merge stays with the project's CI/CD, not
+#   with this job.
+#
 # A `<…>` helyőrzőket a projekt tölti ki. / The `<…>` placeholders are filled in by the project.
 
 name: alespec PR round

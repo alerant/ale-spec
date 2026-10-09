@@ -158,6 +158,20 @@ def is_closed(text):
 
 
 # ── skip ─────────────────────────────────────────────────────────────────────
+def _deploy_affected(cycle):
+    """A ciklus érinti-e a telepítést (a `run-tests.py` közös döntése) → az ok szövege, vagy ''."""
+    import importlib.util
+    path = Path(__file__).resolve().parent / "run-tests.py"
+    try:
+        spec = importlib.util.spec_from_file_location("_rt_skip", path)
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        yes, why = mod.cycle_deploy_affected(cycle, "conventions.md")
+    except Exception:          # noqa: BLE001 — a döntés hiánya nem akasztja meg a kihagyást
+        return ""
+    return why if yes else ""
+
+
 def cmd_skip(args):
     cycle = Path(args.cycle)
     last = last_closed_round(cycle, "validate")
@@ -177,6 +191,18 @@ def cmd_skip(args):
     if not commit:
         print("RUN: a helyi kör results.json-jában nincs commit mező")
         return 1
+    # Telepítést érintő ciklusnál a kihagyás csak akkor érvényes, ha a helyi zöld teljes
+    # kör próba-telepítése VALÓBAN lefutott — a `package-smoke`-kal helyettesített (vagy
+    # kimondottan kimaradt) próba-telepítés nem fedi, amit a PR körének kell igazolnia.
+    affected = _deploy_affected(cycle)
+    if affected:
+        sandbox = [e for e in data.get("results", []) if (e.get("kategoria") or "").lower() == "sandbox"]
+        if not sandbox or sandbox[-1].get("status") != "PASS":
+            how = (f"`{sandbox[-1].get('status')}` — {sandbox[-1].get('kimaradas') or ''}".rstrip(" —")
+                   if sandbox else "nem futott")
+            print(f"RUN: a ciklus a telepítést érinti ({affected}), de a helyi Kör {last['num']} "
+                  f"próba-telepítése nem futott le zölden ({how}) — a PR körének kell kipróbálnia")
+            return 1
     if data.get("dirty"):
         print(f"RUN: a helyi kör nem tiszta munkafán futott (dirty: true, {commit[:12]})")
         return 1
