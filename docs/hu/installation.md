@@ -80,6 +80,8 @@ Mellette a telepítő létrehozza a **`.alespec-env/`** mappát is, egy `README.
 
 **Minden `.alespec-*` mappa README-je a kereté.** A `.alespec-env/`, a `.alespec-secrets/`, a `.alespec-hooks/`, a `.alespec-tls/` és — ha már létezik — a `.alespec-issues/` gyökerében egy rövid `README.md` mondja meg, mi van a mappában, ki írja, követett-e, és mi nem kerülhet bele. Ez a fájl **generált**: a telepítő minden futáskor felülírja (a kimenetben „frissítve”, ha a tartalma változott), az első sora ezt ki is mondja — a saját jegyzet másik fájlba való. A mappák többi fájljához a telepítő nem nyúl.
 
+**A `.alespec-tls/` mappa — helyi tanúsítványok.** A telepítő létrehozza, és a `.gitignore`-ba veszi (`.alespec-tls/*` + `!.alespec-tls/README.md`): a `local-tls.py` ide generálja futásonként a helyi CA-t és a kiszolgáló-tanúsítványokat a HTTPS-en futó helyi tesztekhez. A tartalma nem kerül a repóba; csak a README követett.
+
 ## Támogatott platformok és ágensek:
 A keretrendszer öt népszerű fejlesztő platformra képes beállítani a környezetet:
 

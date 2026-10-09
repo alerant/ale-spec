@@ -80,6 +80,8 @@ Next to it the installer also creates the **`.alespec-env/`** folder, with a `RE
 
 **The README of every `.alespec-*` folder belongs to the framework.** In the root of `.alespec-env/`, `.alespec-secrets/`, `.alespec-hooks/`, `.alespec-tls/` and — once it exists — `.alespec-issues/` a short `README.md` says what is in the folder, who writes it, whether it is tracked, and what must not go into it. This file is **generated**: the installer overwrites it on every run (the output says "refreshed" if its content changed), and its first line says so — your own notes belong into another file. The installer does not touch the other files of the folders.
 
+**The `.alespec-tls/` folder — local certificates.** The installer creates it and adds it to `.gitignore` (`.alespec-tls/*` + `!.alespec-tls/README.md`): `local-tls.py` generates the local CA and the server certificates for the local tests running on HTTPS into it, per run. Its contents do not go into the repo; only the README is tracked.
+
 ## Supported platforms and agents:
 The framework can set up the environment for five popular developer platforms:
 1. **Google Antigravity CLI:**

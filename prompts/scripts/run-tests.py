@@ -774,6 +774,12 @@ def deploy_state_main(conventions_path):
         if info["package_smoke_none"]:
             print(f"{fld('f_package_smoke')}: {info['package_smoke_none']}")
     errors = list(info["errors"])
+    from doc_parsers import https_everywhere
+    https = https_everywhere(text)
+    errors.extend(https["errors"])
+    if https["value"]:
+        print(f"{fld('f_https_everywhere')}: {'igen' if https['value'] == 'yes' else 'nem'}"
+              + (f" — {https['reason']}" if https["reason"] else ""))
     if info["deploy_files"]:
         print(f"{fld('f_deploy_files')}: " + ", ".join(f"`{g}`" for g in info["deploy_files"]))
     if info["trial_deploy_raw"]:
@@ -1133,6 +1139,33 @@ def package_smoke_finding(conventions_path, rows):
                         f"kivétel a deploy-szakaszban: `**{fld('f_package_smoke')}:** none — <ki, mikor, miért>`"}
 
 
+def http_findings(conventions_path, plan_text, rows):
+    """HT1 — `HTTPS mindenhol: igen` mellett a gépi tábla parancs-celláiban (előkészítés,
+    előfeltétel, parancs, takarítás) álló `http://` cím `Must fix`, ha nem szerepel a terv
+    `HTTP-kivételek` listáján — ugyanaz a szabály, mint az `analyze-gate-check.py` `HT1`-e."""
+    from doc_parsers import http_exceptions, http_exempt, http_urls, https_everywhere
+    try:
+        conv = Path(conventions_path).read_text(encoding="utf-8")
+    except OSError:
+        return []
+    if https_everywhere(conv)["value"] != "yes":
+        return []
+    exceptions = http_exceptions(plan_text)
+    out = []
+    for row in rows:
+        for key, label in (("elokeszites", "Előkészítés"), ("elofeltetel", "Előfeltétel"),
+                           ("parancs", "Parancs"), ("takaritas", "Takarítás")):
+            for url, hostport, _ in http_urls(row.get(key) or ""):
+                if http_exempt(hostport, exceptions):
+                    continue
+                out.append({"sor": row.get("_sor", "—"), "kategoria": row.get("kategoria", "—"),
+                            "oszlop": label, "szabaly": "HT1", "sulyossag": MUST,
+                            "uzenet": f"`{url}` — `{fld('f_https_everywhere')}: igen` mellett sima HTTP-cím",
+                            "javaslat": "`https://` a cél tanúsítványával (helyben `local-tls.py`), vagy a "
+                                        f"terv `{sec('plan_http_exceptions')}` listáján indokkal"})
+    return out
+
+
 def package_smoke_trial_finding(conventions_path, plan_text, rows):
     """PS1 (próba-cél nélkül) — ha a terv `Telepítést érint: igen`, és a projekt
     `Próba-telepítés` módja nem `homokozó` / `helyi klaszter`, a `package-smoke` sor a
@@ -1212,6 +1245,7 @@ def lint_main(args, table_file, table_text, table_section, cycle, from_secrets):
     smoke = package_smoke_finding(args.conventions, rows)
     if smoke:
         findings.append(smoke)
+    findings.extend(http_findings(args.conventions, table_text if args.table_source == "plan" else "", rows))
     if args.table_source == "plan":
         smoke2 = package_smoke_trial_finding(args.conventions, table_text, rows)
         if smoke2:

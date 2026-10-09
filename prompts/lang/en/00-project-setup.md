@@ -217,6 +217,13 @@ _**The trial deploy** (`### Trial deploy`): if a cycle affects the deployment (i
 
 _The deploy runs BEFORE the merge, from the merged and version-bumped branch of the cycle, every time **after an explicit confirmation**. The tests of the dev test come from the rows of the machine table of `plan.md` with the `dev-test` value (the `dev-test` value of the `Report phases` field demands their report set)._
 
+## HTTPS and certificates
+
+**HTTPS everywhere:** yes _(`yes` · `no — <reason>`)_
+**Local certificates:** `local-tls.py` _(or the project's own tool — `<tool> — <reason>`)_
+
+_**In an enterprise environment certificate handling is one of the most frequent deployment errors** — so here every component runs on HTTPS: the developed application, every mock and every helper component, locally and in the tests too. The certificate questions (where the trusted CA comes from, whether the verification can be turned on or off, hostname verification, a client certificate, expiry, the source at deploy time) are questions of the spec and the plan; the plan lists every HTTPS connection in the `TLS connections` table, and plans a positive and a negative test for each. The local certificates are produced by `local-tls.py` into the gitignored `.alespec-tls/` folder (a new CA per run; `--negative`: expired, not yet valid, wrong host name, issued by a foreign CA). A component that cannot do HTTPS goes onto the `HTTP exceptions` list of the plan, with a reason; every other `http://` address in the plan and in the machine table is `Must fix`._
+
 ## Test structure
 
 ```
@@ -433,6 +440,9 @@ _**Trial deploy — before the `ready` state.** When the section is set to `read
 
 <!-- ANCHOR:sandbox-vazlat -->
 _the draft keeps the contract in the header of the skeleton: `up` produces the trial set at run time from the final set — `$AS_CYCLE` and a sandbox suffix go into the names, `$AS_VERSION` into the package tag —, deploys to the trial target and waits for the start (following the `Health check`); `smoke` checks at least the start and the health check, and writes the result into `$AS_RESULT_DIR` (preferably JUnit XML); `diag` saves the log of the instance, the events of the target environment, the generated set and a `deploy-snapshot.md` (the names and keys of the environment variables and of the mounted configuration / secret sources, without values) into `$AS_DIAG_DIR`; `down` tears down by name, idempotently. The code: `0` ok · `1` failed · `4` environment error (the trial target cannot be reached, a missing tool or access). The secrets come from the `.alespec-secrets/` folder, no secret goes into the hook. The documentation shows two filled-in examples (dev sandbox · local single-machine cluster)._
+
+<!-- ANCHOR:https-kiemelt -->
+*"In an enterprise environment every component runs on HTTPS, and certificate handling is one of the most frequent deployment errors: if the local tests run on plain HTTP, nothing tries out the certificate configuration of the clients, and the error shows only in the deployed environment, with the real certificate chain. So by default the framework expects **HTTPS everywhere** — on the developed application, and on **every mock and helper component** too —, a helper (`local-tls.py`) generates the local certificates per run, and every HTTPS connection gets a positive and a negative test. Do we keep the default, or is there a reason why it will not be so in this project?"*
 
 <!-- ANCHOR:VS1-verzio-kerdes -->
 *"Which version is the product at right now? **For a new project `0.0.0`** — nothing has been delivered yet, the merge of the first cycle gives `0.1.0`. If the framework goes onto a **live product**, give the current version (e.g. from `pom.xml`: `2.3.1`) — otherwise the first merge would step the native version back. And is there a **native version file** (`pom.xml`, `package.json`, `.csproj`, `gradle.properties`) that has to be bumped together with `VERSION`? If so, with which command (the `{version}` placeholder is the new version)?"*

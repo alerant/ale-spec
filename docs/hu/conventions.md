@@ -194,3 +194,28 @@ esac
 **Az `00` vázlata.** A projekt-beállítás a választott módhoz a projekt meglévő telepítő készletéből (`Build és deploy parancs`, `Telepítési fájlok`) **vázlatot ír** a `sandbox.sh`-ba, a felhasználó jóváhagyja, és egy próba-futás (`up` → `smoke` → `down`) kipróbálja. A hook a projekt fájlja, bármikor szerkeszthető; a projekt-beállítás újrafuttatása (`/as-project-setup deploy`) is átírhatja.
 
 **Honnan látszik a riportból.** A validálási kör `Teszt lépések` táblájában a `próba-telepítés` sora: lefutott (a `sandbox-log.md` és a smoke eredménye a kör mappájában), bukott (a diagnosztika a kör mappájában, a tétel a `Megállapítások` között), vagy kimaradt — kimondott okkal (`KÖNNYŰ` kör · a ciklus nem érinti a telepítést · `Próba-telepítés: nincs` / `még nincs kitalálva` · a hook váz). A PR körében ugyanez a sor mondja meg, hogy a CI próba-telepítése lefutott-e.
+
+## HTTPS mindenhol és a tanúsítványok
+
+**Miért alapértelmezés.** Enterprise környezetben minden komponens HTTPS-en fut, és a tanúsítvány-kezelés a telepítés egyik leggyakoribb hibája. Ha a helyi tesztek, a mockok és a segédkomponensek sima HTTP-n futnak, a kliensek tanúsítvány-konfigurációját (a megbízott CA, az ellenőrzés kapcsolója, a hostnév-ellenőrzés) semmi nem próbálja ki, és a hiba csak a telepített környezetben, a valódi, belső CA-s tanúsítványlánccal derül ki — ott, ahol már nincs javító hurok. Ezért a keret alapból **mindenhol HTTPS-t** vár: a fejlesztett alkalmazáson, **minden mockon és minden segédkomponensen** is, helyben és a tesztekben.
+
+**A mező.** A `conventions.md` `## HTTPS és tanúsítványok` szakasza (az `/as-project-setup` írja, kiemelt magyarázattal):
+
+| mező | érték | mit jelent |
+|---|---|---|
+| `HTTPS mindenhol` | `igen` (alapérték) · `nem — <indok>` | `igen` mellett a terv és a gépi tábla minden `http://` címe `Must fix` (`HT1`), ha nem kivétel; a `nem` csak indokkal érvényes (indok nélkül a `run-tests.py --deploy-state` `exit 2`-vel jelzi) |
+| `Helyi tanúsítványok` | `local-tls.py` (alapérték) · `<eszköz> — <indok>` | a helyi tesztek tanúsítványainak forrása |
+
+**A kivétel komponensenként.** Ha egy komponens nem tud HTTPS-t (például egy harmadik fél csak HTTP-s eszköze), a ciklus terve a `HTTP-kivételek` listán sorolja, indokkal: `- <host:port vagy komponens> — <indok>`. Ami nincs a listán, és `http://`-n áll, azt a kapu jelzi.
+
+**A helyi tanúsítványok — `local-tls.py`.** A keret segédje egy helyi CA-t és a hozzá tartozó kiszolgáló-tanúsítványt állít elő a megadott hostnevekre (SAN-nal), a gitignore-olt `.alespec-tls/<futás>/` mappába; minden futás új CA-t kap, a régit a következő futás takarítja:
+
+```bash
+python3 <platform-scripts-mappa>/local-tls.py --hosts localhost,127.0.0.1,mock-idp --negative --json
+```
+
+A `--negative` a negatív eseteket is előállítja — **lejárt**, **még nem érvényes**, **rossz hostnevű**, **idegen CA által kiadott** kiszolgáló-tanúsítvány —, amelyekre a kliensnek el kell utasítania a kapcsolatot. A `--json` kimenete (a CA, a tanúsítványok és a kulcsok útvonala) a gépi tábla `Előkészítés` cellájából, a mockok indításából és a kliens konfigurációjából egyaránt használható. Eszköz: a Python `cryptography` csomag, ennek hiányában az `openssl` parancssor; ha egyik sincs, `exit 4` a hiányzó eszköz nevével. Kulcs és tanúsítvány a repóba soha nem kerül: a `secrets-check.py` a követett privát kulcsot `exit 1`-gyel megállítja.
+
+**A kliens oldali megbízás a projekté.** A gyakori alakok: egy CA-fájl útvonala a konfigurációban (a projekt `cert-path`-szerű kulcsa), Node.js-ben a `NODE_EXTRA_CA_CERTS`, Pythonban a `REQUESTS_CA_BUNDLE` / `SSL_CERT_FILE`, Javában egy truststore (`keytool -importcert`), `curl`-nél a `--cacert`. A terv `TLS-kapcsolatok` táblája kapcsolatonként megmondja, melyiket használja a ciklus.
+
+**A saját eszköz.** Ha a projektnek saját tanúsítvány-előállítója van, a `Helyi tanúsítványok` mező és a terv kimondja (`<eszköz> — <indok>`); a negatív esetek ekkor is kötelezők.

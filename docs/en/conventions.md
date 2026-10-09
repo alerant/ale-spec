@@ -194,3 +194,28 @@ esac
 **The draft of `00`.** For the chosen mode the project setup **writes a draft** into `sandbox.sh` from the project's existing deployment set (`Build and deploy command`, `Deploy files`), the user approves it, and a trial run (`up` → `smoke` → `down`) tries it out. The hook is the project's file, it can be edited any time; re-running the project setup (`/as-project-setup deploy`) can rewrite it too.
 
 **How it shows in the report.** In the `Test steps` table of the validation round, the `trial deploy` row: it ran (`sandbox-log.md` and the smoke result in the round folder), it failed (the diagnostics in the round folder, the item among the `Findings`), or it was skipped — with a stated reason (`LIGHT` round · the cycle does not affect the deployment · `Trial deploy: none` / `not decided yet` · the hook is a skeleton). In the PR round the same row tells whether the trial deploy of the CI ran.
+
+## HTTPS everywhere and the certificates
+
+**Why it is the default.** In an enterprise environment every component runs on HTTPS, and certificate handling is one of the most frequent deployment errors. If the local tests, the mocks and the helper components run on plain HTTP, nothing tries out the certificate configuration of the clients (the trusted CA, the switch of the verification, the hostname check), and the error shows only in the deployed environment, with the real certificate chain of an internal CA — where there is no fix loop any more. So by default the framework expects **HTTPS everywhere**: on the developed application, and on **every mock and every helper component** too, locally and in the tests.
+
+**The field.** The `## HTTPS and certificates` section of `conventions.md` (written by `/as-project-setup`, with a highlighted explanation):
+
+| field | value | what it means |
+|---|---|---|
+| `HTTPS everywhere` | `yes` (default) · `no — <reason>` | with `yes` every `http://` address of the plan and of the machine table is `Must fix` (`HT1`), unless it is an exception; `no` is valid only with a reason (without one `run-tests.py --deploy-state` reports `exit 2`) |
+| `Local certificates` | `local-tls.py` (default) · `<tool> — <reason>` | the source of the certificates of the local tests |
+
+**The exception per component.** If a component cannot do HTTPS (for example a third party's HTTP-only tool), the plan of the cycle lists it in the `HTTP exceptions` list, with a reason: `- <host:port or component> — <reason>`. What is not on the list and stands on `http://` is flagged by the gate.
+
+**The local certificates — `local-tls.py`.** The framework's helper produces a local CA and a server certificate for the given host names (with SAN), into the gitignored `.alespec-tls/<run>/` folder; every run gets a new CA, the next run cleans up the old one:
+
+```bash
+python3 <platform-scripts-mappa>/local-tls.py --hosts localhost,127.0.0.1,mock-idp --negative --json
+```
+
+`--negative` also produces the negative cases — an **expired**, a **not yet valid**, a **wrong host name** and a **foreign CA issued** server certificate —, for which the client has to refuse the connection. The `--json` output (the paths of the CA, the certificates and the keys) can be used from the `Preparation` cell of the machine table, from starting the mocks and from the configuration of the client alike. Tool: the Python `cryptography` package, without it the `openssl` command line; if neither is there, `exit 4` with the name of the missing tool. A key or a certificate never goes into the repo: `secrets-check.py` stops a tracked private key with `exit 1`.
+
+**Trust on the client side belongs to the project.** The common forms: the path of a CA file in the configuration (a `cert-path`-like key of the project), in Node.js `NODE_EXTRA_CA_CERTS`, in Python `REQUESTS_CA_BUNDLE` / `SSL_CERT_FILE`, in Java a truststore (`keytool -importcert`), for `curl` `--cacert`. The `TLS connections` table of the plan says per connection which one the cycle uses.
+
+**The project's own tool.** If the project has its own certificate generator, the `Local certificates` field and the plan state it (`<tool> — <reason>`); the negative cases are mandatory then too.

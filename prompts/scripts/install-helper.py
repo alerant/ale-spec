@@ -1603,7 +1603,8 @@ def print_install_version(src_dir, info):
 # olvasott beállításai — KÖVETETT, ezért nincs rá `.gitignore`-szabály. A régi
 # `secrets/` mappához és a régi szabályokhoz a telepítő nem nyúl: a scriptek a
 # régi alakot felismerik, és a kézi lépésekkel állnak meg.
-_SECRETS_GITIGNORE = (".alespec-secrets/*", "!.alespec-secrets/README.md")
+_SECRETS_GITIGNORE = (".alespec-secrets/*", "!.alespec-secrets/README.md",
+                      ".alespec-tls/*", "!.alespec-tls/README.md")
 _SECRETS_DENY = ("Read(./.alespec-secrets/**)", "Edit(./.alespec-secrets/**)")
 
 
@@ -1616,6 +1617,7 @@ def setup_secrets(src_dir, dest_path, platform):
     env_dir.mkdir(parents=True, exist_ok=True)
     secrets_dir = dest / ".alespec-secrets"
     secrets_dir.mkdir(parents=True, exist_ok=True)
+    (dest / ".alespec-tls").mkdir(parents=True, exist_ok=True)
 
     gitignore = dest / ".gitignore"
     lines = gitignore.read_text(encoding="utf-8").splitlines() if gitignore.exists() else []

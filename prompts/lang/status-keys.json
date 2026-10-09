@@ -128,7 +128,10 @@
       "cv_architecture": "Architektúra",
       "architecture_in_cycle": "Architektúra a ciklusban",
       "round_steps": "Teszt lépések",
-      "round_fixed_items": "Javított tételek"
+      "round_fixed_items": "Javított tételek",
+      "cv_tls": "HTTPS és tanúsítványok",
+      "plan_tls_connections": "TLS-kapcsolatok",
+      "plan_http_exceptions": "HTTP-kivételek"
     },
     "fields": {
       "f_status": "Státusz",
@@ -278,7 +281,18 @@
       "f_deploy_files": "Telepítési fájlok",
       "f_trial_deploy": "Próba-telepítés",
       "f_deploy_affected": "Telepítést érint",
-      "f_smoke_config": "Smoke-konfiguráció"
+      "f_smoke_config": "Smoke-konfiguráció",
+      "f_https_everywhere": "HTTPS mindenhol",
+      "f_local_tls": "Helyi tanúsítványok",
+      "f_tls_direction": "Irány",
+      "f_tls_target": "Cél (host:port)",
+      "f_tls_ca_source": "CA-forrás",
+      "f_tls_verify": "Tanúsítvány-ellenőrzés",
+      "f_tls_hostname": "Hostnév-ellenőrzés",
+      "f_tls_mtls": "mTLS",
+      "f_tls_deploy_source": "Telepítéskori forrás",
+      "f_tls_local": "Helyben",
+      "f_tls_ref": "TLS"
     },
     "status": {
       "draft": "Piszkozat",
@@ -538,7 +552,10 @@
       "sb_log_title": "Próba-telepítés",
       "sb_col_step": "alparancs",
       "sb_col_tail": "a kimenet vége",
-      "cs_dev_test_loop": "A ciklusvég javító hurka (dev-teszt)"
+      "cs_dev_test_loop": "A ciklusvég javító hurka (dev-teszt)",
+      "https_none_no_reason": "`{field}: nem` indok nélkül — az alak `{field}: nem — <indok>`",
+      "tls_private_key_tracked": "HIBA: privát kulcs követett fájlban (a git nyilvántartja):",
+      "tls_private_key_action": "Teendő: `git rm --cached <fájl>` (a fájl a lemezen marad); a helyi tanúsítványok helye a gitignore-olt `.alespec-tls/`. Ha a kulcs már bekerült egy commitba, cseréld le — a git-előzmény megőrzi."
     }
   },
   "en": {
@@ -670,7 +687,10 @@
       "cv_architecture": "Architecture",
       "architecture_in_cycle": "Architecture in the cycle",
       "round_steps": "Test steps",
-      "round_fixed_items": "Fixed items"
+      "round_fixed_items": "Fixed items",
+      "cv_tls": "HTTPS and certificates",
+      "plan_tls_connections": "TLS connections",
+      "plan_http_exceptions": "HTTP exceptions"
     },
     "fields": {
       "f_status": "Status",
@@ -820,7 +840,18 @@
       "f_deploy_files": "Deploy files",
       "f_trial_deploy": "Trial deploy",
       "f_deploy_affected": "Affects deployment",
-      "f_smoke_config": "Smoke configuration"
+      "f_smoke_config": "Smoke configuration",
+      "f_https_everywhere": "HTTPS everywhere",
+      "f_local_tls": "Local certificates",
+      "f_tls_direction": "Direction",
+      "f_tls_target": "Target (host:port)",
+      "f_tls_ca_source": "CA source",
+      "f_tls_verify": "Certificate verification",
+      "f_tls_hostname": "Hostname check",
+      "f_tls_mtls": "mTLS",
+      "f_tls_deploy_source": "Source at deploy time",
+      "f_tls_local": "Locally",
+      "f_tls_ref": "TLS"
     },
     "status": {
       "draft": "Draft",
@@ -1080,7 +1111,10 @@
       "sb_log_title": "Trial deploy",
       "sb_col_step": "subcommand",
       "sb_col_tail": "the tail of the output",
-      "cs_dev_test_loop": "The fix loop of the end of the cycle (dev test)"
+      "cs_dev_test_loop": "The fix loop of the end of the cycle (dev test)",
+      "https_none_no_reason": "`{field}: no` without a reason — the form is `{field}: no — <reason>`",
+      "tls_private_key_tracked": "ERROR: a private key in a tracked file (git keeps it):",
+      "tls_private_key_action": "Action: `git rm --cached <file>` (the file stays on disk); local certificates belong in the gitignored `.alespec-tls/`. If the key already went into a commit, replace it — git history keeps it."
     }
   }
 }

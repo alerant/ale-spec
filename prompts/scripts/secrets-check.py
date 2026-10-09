@@ -11,13 +11,14 @@ konkrét érték, `Bearer <token>`, privát kulcs-blokk) szintén figyelmezteté
 titkot a `.alespec-secrets/` mappából olvassa.
 
   exit 0 — rendben (vagy nincs git / nincs `.alespec-secrets/`)
-  exit 1 — követett titokfájl van
+  exit 1 — követett titokfájl van, vagy egy követett fájl privát kulcsot tartalmaz
 
 Használat (a projekt gyökeréből):
 
     python3 <platform-scripts-mappa>/secrets-check.py
 """
 
+import os
 import re
 import subprocess
 import sys
@@ -67,7 +68,47 @@ def literal_secret_hits(folder):
     return hits
 
 
+PEM_KEY_RE = re.compile(rb"-----BEGIN [A-Z ]*PRIVATE KEY-----\r?\n(?:[A-Za-z0-9-]+:[^\n]*\n)*[A-Za-z0-9+/=]{40,}")
+
+
+def tracked_private_keys():
+    """Követett fájlok, amelyek privát kulcsot tartalmaznak (`*.key`, `*.pem`, `*.p12`, `*.pfx`,
+    vagy bármely fájl `-----BEGIN … PRIVATE KEY-----` blokkal) — `fájl` lista. Csak a NEVET adja."""
+    try:
+        proc = subprocess.run(["git", "ls-files", "-z"], capture_output=True, text=True, timeout=60)
+    except (OSError, subprocess.SubprocessError):
+        return []
+    if proc.returncode != 0:
+        return []
+    bad = []
+    for name in (n for n in proc.stdout.split("\0") if n):
+        low = name.lower()
+        try:
+            if os.path.getsize(name) > 1_000_000:
+                continue
+            with open(name, "rb") as fh:
+                head = fh.read()
+        except OSError:
+            continue
+        if PEM_KEY_RE.search(head):
+            bad.append(name)
+        elif low.endswith((".key", ".p12", ".pfx")):
+            bad.append(name)
+    return bad
+
+
 def main():
+    keys = tracked_private_keys()
+    if keys:
+        try:
+            from lang_keys import ui
+            print(ui("tls_private_key_tracked"), file=sys.stderr)
+            for k in keys:
+                print(f"  - {k}", file=sys.stderr)
+            print(ui("tls_private_key_action"), file=sys.stderr)
+        except (ImportError, SystemExit, KeyError):
+            print("HIBA: privát kulcs követett fájlban: " + ", ".join(keys), file=sys.stderr)
+        return 1
     try:
         from lang_keys import ui
         hits = literal_secret_hits(".alespec-hooks")

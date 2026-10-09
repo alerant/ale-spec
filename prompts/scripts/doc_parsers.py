@@ -622,6 +622,86 @@ def smoke_config_field(plan_text):
             "line": plan_text.count("\n", 0, m.start()) + 1}
 
 
+# ── HTTPS mindenhol, a HTTP-kivételek és a TLS-kapcsolatok ───────────────────────
+
+def https_everywhere(conventions_text):
+    """A `conventions.md` `HTTPS mindenhol` mezője (bárhol a dokumentumban):
+    {"value": "yes" | "no" | None, "reason": str, "errors": [..]}. Hiányzó mező: `None`
+    (a projekt-beállítás pótolja — a kapuk ilyenkor nem mérnek). A `nem` indok nélkül hiba."""
+    m = re.search(r"^\s*[-*]?\s*\*\*" + re.escape(fld("f_https_everywhere")) + r":\*\*[ \t]*(.*)$",
+                  conventions_text or "", re.MULTILINE | re.IGNORECASE)
+    if not m:
+        return {"value": None, "reason": "", "errors": []}
+    raw = m.group(1).strip()
+    w = re.match(r"`?([\wáéíóöőúüű]+)`?\s*(?:[—–:-]+\s*(.*))?$", raw, re.IGNORECASE)
+    word = (w.group(1).lower() if w else "")
+    reason = ((w.group(2) or "").strip() if w else "")
+    if word in YES_WORDS:
+        return {"value": "yes", "reason": reason, "errors": []}
+    if word in NO_WORDS:
+        errors = [] if reason else [f"`{fld('f_https_everywhere')}: nem` indok nélkül — az alak "
+                                    f"`{fld('f_https_everywhere')}: nem — <indok>`"]
+        return {"value": "no", "reason": reason, "errors": errors}
+    return {"value": None, "reason": "", "errors": [f"a `{fld('f_https_everywhere')}` mező értéke "
+                                                    f"ismeretlen (`{raw}`) — `igen` vagy `nem — <indok>`"]}
+
+
+HTTP_URL_RE = re.compile(r"http://([^/\s`'\"|)>\]]+)([^\s`'\"|)>\]]*)", re.IGNORECASE)
+
+
+def http_urls(text):
+    """A szöveg `http://` címei: [(url, host:port, sor)] — a `HT1` kapu és a `--lint` közös
+    olvasója. A `host:port` kisbetűs, port nélküli címnél a host."""
+    out = []
+    for no, line in enumerate((text or "").splitlines(), 1):
+        for m in HTTP_URL_RE.finditer(line):
+            out.append((m.group(0), m.group(1).lower(), no))
+    return out
+
+
+def http_exceptions(plan_text):
+    """A terv `HTTP-kivételek` szakaszának sorai: {kulcs: indok}, a kulcs `host:port`,
+    `host` vagy komponens-név (kisbetűvel). Indok nélküli sor nem kivétel."""
+    body = section_body(plan_text or "", sec("plan_http_exceptions"))
+    out = {}
+    for line in body.splitlines():
+        m = re.match(r"^\s*[-*]\s*`?([^`\s—–]+)`?\s*[—–-]+\s*(\S.*)$", line)
+        if m:
+            out[m.group(1).lower().removeprefix("http://")] = m.group(2).strip()
+    return out
+
+
+def http_exempt(hostport, exceptions):
+    host = hostport.split(":")[0]
+    return hostport in exceptions or host in exceptions
+
+
+def tls_connections(plan_text):
+    """A terv `TLS-kapcsolatok` táblája: (fejléc, [{oszlop: cella}], [sorszámok])."""
+    body = section_body(plan_text or "", sec("plan_tls_connections"))
+    if not body:
+        return [], [], []
+    lines = body.splitlines()
+    header, rows, nums = [], [], []
+    base = (plan_text or "").splitlines()
+    for line in lines:
+        mm = TABLE_ROW_RE.match(line.strip())
+        if not mm:
+            continue
+        cells = split_cells(mm.group(1))
+        if not header:
+            header = [strip_cell(c) for c in cells]
+            continue
+        if all(set(c.strip()) <= set("-: ") for c in cells):
+            continue
+        rows.append({header[i] if i < len(header) else str(i): strip_cell(c) for i, c in enumerate(cells)})
+        try:
+            nums.append(base.index(line) + 1)
+        except ValueError:
+            nums.append(0)
+    return header, rows, nums
+
+
 PATH_TOKEN_RE = re.compile(r"`([^`\s]+)`")
 
 

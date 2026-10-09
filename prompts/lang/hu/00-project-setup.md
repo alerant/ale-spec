@@ -217,6 +217,13 @@ _**A próba-telepítés** (`### Próba-telepítés`): ha egy ciklus a telepíté
 
 _A deploy a beolvasztás ELŐTT fut, a ciklus egyesített és léptetett ágáról, minden alkalommal **kifejezett megerősítés után**. A dev-teszt tesztjeit a `plan.md` gépi táblájának `dev-test` értékű sorai adják (a `Riport-fázisok` mező `dev-test` értéke kéri számon a riport-készletüket)._
 
+## HTTPS és tanúsítványok
+
+**HTTPS mindenhol:** igen _(`igen` · `nem — <indok>`)_
+**Helyi tanúsítványok:** `local-tls.py` _(vagy a projekt saját eszköze — `<eszköz> — <indok>`)_
+
+_**Enterprise környezetben a tanúsítvány-kezelés a telepítés egyik leggyakoribb hibája** — ezért itt minden komponens HTTPS-en fut: a fejlesztett alkalmazás, minden mock és minden segédkomponens, helyben és a tesztekben is. A tanúsítvány-kérdések (honnan jön a megbízott CA, be- vagy kikapcsolható-e az ellenőrzés, hostnév-ellenőrzés, kliens-tanúsítvány, lejárat, a telepítéskori forrás) a spec és a terv kérdései; a terv minden HTTPS-kapcsolatot a `TLS-kapcsolatok` táblában sorol, és mindegyikhez pozitív és negatív tesztet tervez. A helyi tanúsítványokat a `local-tls.py` állítja elő a gitignore-olt `.alespec-tls/` mappába (futásonként új CA; `--negative`: lejárt, még nem érvényes, rossz hostnevű, idegen CA által kiadott). Egy komponens, amely nem tud HTTPS-t, a terv `HTTP-kivételek` listájára kerül, indokkal; minden más `http://` cím a tervben és a gépi táblában `Must fix`._
+
 ## Teszt struktúra
 
 ```
@@ -433,6 +440,9 @@ _**Próba-deploy — a `kész` állapot előtt.** Amikor a szakasz `kész`-re á
 
 <!-- ANCHOR:sandbox-vazlat -->
 _a vázlat a telepítő váza fejlécének szerződését tartja: a `up` a végleges készletből futásidőben állítja elő a próba-készletet — a nevekbe a `$AS_CYCLE` és egy homokozó-utótag kerül, a csomag-címkébe a `$AS_VERSION` —, telepít a próba-célba, és megvárja az indulást (a `Health-check` mintájára); a `smoke` legalább az indulást és a health-checket nézi, az eredményt az `$AS_RESULT_DIR`-be írja (lehetőleg JUnit XML); a `diag` a példány logját, a cél-környezet eseményeit, a generált készletet és egy `deploy-snapshot.md`-t (a környezeti változók és a csatolt konfigurációs / titok-források nevei és kulcsai, értékek nélkül) menti az `$AS_DIAG_DIR`-be; a `down` név szerint bont, idempotensen. A kód: `0` rendben · `1` bukott · `4` környezeti hiba (a próba-cél nem érhető el, hiányzó eszköz vagy hozzáférés). A titkok a `.alespec-secrets/` mappából jönnek, a hookba nem kerül titok. Két kitöltött példát a dokumentáció mutat (dev-homokozó · helyi, egygépes klaszter)._
+
+<!-- ANCHOR:https-kiemelt -->
+*„Enterprise környezetben minden komponens HTTPS-en fut, és a tanúsítvány-kezelés a telepítés egyik leggyakoribb hibája: ha a helyi tesztek sima HTTP-n futnak, a kliensek tanúsítvány-konfigurációját semmi nem próbálja ki, és a hiba csak a telepített környezetben, a valódi tanúsítványlánccal derül ki. Ezért a keret alapból **mindenhol HTTPS-t** vár — a fejlesztett alkalmazáson, **minden mockon és segédkomponensen** is —, a helyi tanúsítványokat egy segéd (`local-tls.py`) futásonként generálja, és minden HTTPS-kapcsolathoz pozitív és negatív teszt készül. Marad az alapérték, vagy van indok, amiért ebben a projektben nem így lesz?”*
 
 <!-- ANCHOR:VS1-verzio-kerdes -->
 *„Milyen verzión áll most a termék? **Új projektnél `0.0.0`** — még semmi nincs leszállítva, az első ciklus merge-e `0.1.0`-t ad. Ha a keret egy **élő termékre** kerül, a mostani verziót add meg (pl. a `pom.xml`-ből: `2.3.1`) — különben az első merge visszaléptetné a natív verziót. És van-e **natív verzió-fájl** (`pom.xml`, `package.json`, `.csproj`, `gradle.properties`), amit a `VERSION`-nel együtt kell léptetni? Ha igen, milyen paranccsal (a `{version}` helyőrző az új verzió)?"*
