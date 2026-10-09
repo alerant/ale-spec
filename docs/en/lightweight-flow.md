@@ -133,6 +133,8 @@ Walking through a small task. There is **a single starting prompt** here; after 
 
 ## 5.7 The mandatory validation, the inputs and the write boundary
 
+**A quick-flow cycle that affects the deployment.** `spec-plan.md` gets no field for this: the entry of `/as-validate-quick-flow` decides it mechanically (`run-tests.py --deploy-affected <cycle>`), from the diff of the cycle (since the main branch) and the file references of `spec-plan.md`, by the `Deploy files` patterns of `conventions.md`. If it does, the full round runs a **trial deploy** with the project hook after the heavy tests — the same step as in the full flow; without a trial target `package-smoke` protects, and whether the configuration of the smoke is deployment-like is checked by the review (the quick-flow has no configuration lifecycle table for the gate to compare it with). The fix loop of the PR-less end of the cycle (`round-folder: dev-test`) and the PR round run the same way here.
+
 **The validation is mandatory.** After the closing commit of phase 3 the status of `tasks.md` is `Ready for validation`, and the cycle is validated by **`/as-validate-quick-flow`** — with the same round and fix loop as `/as-validate` of the full flow (at most three fix attempts, `implement-fixer` / `review-fixer`), but without the DoD gate and the test review. The green full round (PASS) writes the `Done` status into `tasks.md`. The same skill runs in the PR round too (`pr-validate/`). If the loop stops, a `failed-validation-NN.md` failure description is written, and it comes back to `/as-quick-flow` as an open input.
 
 | | `/as-validate` (full flow) | `/as-validate-quick-flow` |

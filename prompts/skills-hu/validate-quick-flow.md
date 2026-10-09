@@ -93,6 +93,14 @@ A hívó két paramétert adhat meg a bemenetben (lásd „A hívó skill param�
      - **a `spec-plan.md`-ben nincs `**<field:f_validation_categories>:**` mező** → a validálás nem tudja, mit futtasson; ez a `spec-plan.md` hiánya: a `/as-quick-flow` 1. fázisában pótolandó. Magad ne találd ki a kategóriákat.
      - **egy `${…}` változó sehol nincs beállítva** (a `conventions.md` táblájának egy felsorolt kategóriája hivatkozik rá, de se a környezetben, se a `.alespec-secrets/` mappában nincs) → **a kör előtt állj meg**, és nevezd meg a felhasználónak a változót: a `.alespec-secrets/<fájl>`-ba (`NÉV=érték`) vagy env varként kell beállítania. Ez környezeti hiány, nem a kategória bukása — kört nem nyitsz, javítót nem indítasz.
 
+3.b **Érinti-e a ciklus a telepítést — gépi döntés, mező nélkül.** A `spec-plan.md`-ben nincs `<field:f_deploy_affected>` mező: a döntést a ciklus diffje (a fő branch óta) és a `spec-plan.md` fájl-hivatkozásai adják, a `conventions.md` **<field:f_deploy_files>** mintái szerint:
+
+   ```bash
+   python3 <platform-scripts-mappa>/run-tests.py --deploy-affected specs/cycle-NN_quick-flow_<cycle-name>
+   ```
+
+   `IGEN` (`exit 0`) → a teljes kör a nehéz tesztek után próba-telepít (a lenti 3/b lépés; próba-cél nélkül a `package-smoke` véd, és a review nézi, hogy a smoke konfigurációja a telepítéshez hasonló-e — a quick-flow-ban nincs konfiguráció-életút tábla, amellyel a kapu összevethetné); `NEM` (`exit 1`) → a lépés kimarad, a riport egy sorban kimondja. A kör eredménye a riport első kör-blokkjában.
+
 4. **Futtathatósági kapu (PH2) — a projekt-szintű tábla minden sora, a kör ELŐTT:**
 
    ```bash

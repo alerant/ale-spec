@@ -1334,6 +1334,10 @@ def main():
                              "`results.json`-jához fűz (`sandbox` kategória), a `sandbox-log.md` a kör "
                              "mappájába. exit 0 zöld vagy kimondott kimaradás · 1 bukott · 4 környezeti "
                              "hiba · 2 ellentmondás / ismeretlen hook-kód")
+    parser.add_argument("--deploy-affected", metavar="CIKLUS", default=None,
+                        help="a ciklus érinti-e a telepítést: teljes flow-ban a terv `Telepítést érint` "
+                             "mezője, quick-flow ciklusban a diff (a fő branch óta) és a `spec-plan.md` "
+                             "útvonalai a `Telepítési fájlok` mintáira; exit 0 igen · 1 nem")
     parser.add_argument("--version", default=None,
                         help="a `--sandbox` telepítendő verziója (alap: ciklus-címke "
                              "`<VERSION>-cycle-NN-<rövid commit>`; a ciklusvég hurka a léptetett verziót adja)")
@@ -1357,6 +1361,12 @@ def main():
         return deploy_failure_main(args.conventions, args.deploy_failure)
     if args.sandbox:
         return sandbox_main(args)
+    if args.deploy_affected:
+        yes, why = cycle_deploy_affected(args.deploy_affected, args.conventions, args.repo)
+        from lang_keys import lang
+        words = ("YES", "NO") if lang() == "en" else ("IGEN", "NEM")
+        print(f"{words[0] if yes else words[1]}: {why}")
+        return 0 if yes else 1
     if not args.round_dir and not args.lint:
         parser.error("a --round-dir kötelező (csak a --lint futhat nélküle)")
     # A `.alespec-secrets/` mappa titkai a cellák `${VAR}` hivatkozásaihoz — az env var nyer,

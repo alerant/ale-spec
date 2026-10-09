@@ -93,6 +93,14 @@ The caller may give two parameters in the input (see "The parameters of the call
      - **there is no `**<field:f_validation_categories>:**` field in `spec-plan.md`** → the validation does not know what to run; this is a gap of `spec-plan.md`: to be added in Phase 1 of `/as-quick-flow`. Do not make up the categories yourself.
      - **a `${…}` variable is set nowhere** (a listed category of the table of `conventions.md` references it, but it is neither in the environment nor in the `.alespec-secrets/` folder) → **stop before the round**, and name the variable to the user: it has to be set in `.alespec-secrets/<file>` (`NAME=value`) or as an env var. This is a missing piece of the environment, not the failure of the category — you open no round and start no fixer.
 
+3.b **Does the cycle affect the deployment — a machine decision, without a field.** `spec-plan.md` has no `<field:f_deploy_affected>` field: the decision comes from the diff of the cycle (since the main branch) and the file references of `spec-plan.md`, by the **<field:f_deploy_files>** patterns of `conventions.md`:
+
+   ```bash
+   python3 <platform-scripts-mappa>/run-tests.py --deploy-affected specs/cycle-NN_quick-flow_<cycle-name>
+   ```
+
+   `YES` (`exit 0`) → the full round runs a trial deploy after the heavy tests (step 3/b below; without a trial target `package-smoke` protects, and the review checks that the configuration of the smoke is deployment-like — the quick-flow has no configuration lifecycle table for the gate to compare it with); `NO` (`exit 1`) → the step is skipped, the report states it in one line. The decision goes into the first round block of the report.
+
 4. **Runnability gate (PH2) — every row of the project-level table, BEFORE the round:**
 
    ```bash
