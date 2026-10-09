@@ -21,7 +21,7 @@ scripts:
   - "scripts/notify.py — értesítés megálláskor"
   - "scripts/cycle-status.py — a generált cycle-status.md (--write)"
   - "scripts/roadmap-close.py — a ciklus lezárása a roadmapban (✅), a beolvasztás előtt"
-  - "scripts/secrets-check.py — a lezáró commit előtt: nincs követett titokfájl a secrets/ alatt"
+  - "scripts/secrets-check.py — a lezáró commit előtt: nincs követett titokfájl a .alespec-secrets/ alatt"
 ---
 # 09b — Merge (a PR körének validálásával)
 <!-- INCLUDE:lang/output-language.md#output-language -->

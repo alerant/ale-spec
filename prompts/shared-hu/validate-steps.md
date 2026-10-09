@@ -83,9 +83,11 @@ python3 <platform-scripts-mappa>/static-checks.py \
 
 - **`exit 0`** → minden ellenőrzés zöld, és az elemzések (a `Bukás` oszlopban `sonar-gate`) elindultak;
 - **`exit 1`** → legalább egy ellenőrzés bukott: a kiírt `static: <név>` itemek a kör bukott elemei (`Must fix`), a napló a kör mappájában (`static-<név>.log`) — ezt a javító ágens kapja, te nem olvasod el;
-- **`exit 4`** → egy elemzés **el sem indult** (a parancsa nem nulla kóddal tért vissza, egy SARIF-ot adó eszköz nem adott SARIF-ot, vagy a `local` módú Sonar szerver nem indítható — a script a helyi szervert kérdés nélkül elindítja, ha nem fut): ez környezeti hiba, nem a kód bukása — **a hurok megáll** (VD5, a 2. nem javítható eset);
+- **`exit 4`** → egy elemzés **el sem indult** (a parancsa nem nulla kóddal tért vissza, egy SARIF-ot adó eszköz nem adott SARIF-ot, vagy a `local` módú Sonar szerver nem indítható — a script a keret saját, címkés konténerét kérdés nélkül elindítja vagy létrehozza, ha nem fut, és a ciklus első elemzése előtt alap-scant futtat; egy hitelesítést követelő vagy címke nélküli konténer is ez az eset —, vagy a helyi gépre mutató `remote` Sonar nem fut: annak elindításáról a felhasználót kérdezed, nem indítod magadtól): ez környezeti hiba, nem a kód bukása — **a hurok megáll** (VD5, a 2. nem javítható eset);
 - **SARIF-küszöbös sor** (`sarif: <fájl> ≥ <súlyosság>`): a küszöb feletti találat **tételenként** bukott elem (`static: <név>: <szabály> <fájl:sor> (<súlyosság>)`), a küszöb alatti csak a riportba kerül; a javító ágens a tételeket kapja, nem a nyers naplót;
-- **`exit 2`** → a `conventions.md`-ben **nincs ilyen szekció**: ez projekt-konfigurációs hiány — a statikus lépés nem találgat parancsot. **STOP + humán**: kérd a szekció pótlását a `00-init` sablonja szerint (ha a projektnek nincs ilyen ellenőrzése, egy kimondottan üres listával). Magad ne írd át a `conventions.md`-t.
+- **`exit 2`** → a `conventions.md`-ben **nincs ilyen szekció**: ez projekt-konfigurációs hiány — a statikus lépés nem találgat parancsot. **STOP + humán**: kérd a szekció pótlását a `00-project-setup` sablonja szerint (ha a projektnek nincs ilyen ellenőrzése, egy kimondottan üres listával). Magad ne írd át a `conventions.md`-t.
+
+**A keret helyi Sonar-konténere (`local` mód) a validálás végén leáll** — a PASS és a megállás ágán is, a lezáró commit előtt: `python3 <platform-scripts-mappa>/sonar_common.py stop-local conventions.md` (csak akkor állítja le, ha ez a futás indította; a tár megmarad, a következő validálás `start`-tal indítja, alap-scan nélkül).
 
 Ha a lista tartalmaz Sonar-elemzést, utána a kaput a `sonar-gate.py` értékeli az API-ból — a `sonar-report.md`/`.html` bizonyítéknak marad, de **nem olvasod el**:
 

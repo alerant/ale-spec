@@ -48,7 +48,7 @@ This is the validation of the simplified (quick-flow) cycles: the sibling of `07
 | did every prescribed test run | `RUN1` on the rows of the plan | `RUN1` on the listed categories |
 | DoD gate, test review (`test-reviewer`), test report gate | yes | none — `spec-plan.md` has no `DoD-NN`, `TS-NN` and test file data sheet to measure against |
 | the status write of the PASS | `spec.md` / `plan.md` / `tasks.md` → `<status:done>` | `tasks.md` → `<status:done>` |
-| the receiver of the failure description | the phases of the full flow (`02`–`08`) | the quick-flow (`/as-quick-flow input: @…/failed-validation-NN.md`) |
+| the receiver of the failure description | the full flow: `06` (code) · `08` (generated documentation) · `drift-NN` (a decision at the level of the spec / `DoD`) | the quick-flow (`/as-quick-flow input: @…/failed-validation-NN.md`) |
 
 ---
 
@@ -61,6 +61,17 @@ The caller may give two parameters in the input (see "The parameters of the call
 ## <field:f_prerequisite>
 
 0. **Identifying the cycle:** if the user gave a cycle/file, use that; otherwise offer the most recent `specs/cycle-*` folder for confirmation — <!-- INCLUDE:lang/common.md#ciklus-beazonositas --> — and wait for the answer before moving on. If there is a `plan.md` in the folder, the cycle belongs to the full flow: STOP, the right command is `/as-validate`.
+
+0.a **A re-validation after incorporating a failure description.** If the input names a failure description (`input: …/test-report/<dev-test|validate>/failed-validation-NN.md` — the closing message of phase 3 gives it like this when it closed by incorporating a failure description), this validation runs after the error was incorporated. **Check by machine** that the description is in the incorporated state:
+
+   ```bash
+   python3 <platform-scripts-mappa>/failed-validation.py list specs/cycle-NN-<cycle-name> --folder <dev-test|validate> --status incorporated
+   ```
+
+   - the named description is in the list → fine;
+   - it is not in the list (`<status:fv_open>` or `<status:fv_closed>`) → **STOP**, and ask: the incorporation did not finish (the receiving phase did not write the `<status:fv_incorporated>` status), or the description is already closed.
+   - **If the command names no failure description**, run the same for the `dev-test` and the `validate` folder too: if it finds an `<status:fv_incorporated>` description, proceed the same way, and say in one sentence that the command did not name it.
+   - **The trace:** when the first round is opened, `round-log.py open` gets the `--revalidation <folder>/failed-validation-NN.md` (and if there was one, the `--revalidation-drift drift-NN`) flag — this way the header of the report and the first sentence of the verdict of the first round record why the validation runs again. This validation does not close the description: the description in `dev-test/` is closed by the cycle end with the green dev test , the one in `validate/` by the next green round.
 
 1. **`conventions.md` existence check:** read `conventions.md` in the root of the project. If it does not exist, STOP — they should return to phase `00`.
 
@@ -80,7 +91,7 @@ The caller may give two parameters in the input (see "The parameters of the call
      - **the status of `tasks.md` is not `<status:ready_for_validate>`** (in the PR round, with `round-folder: pr-validate`, `<status:done>` without a `[validate-loop]` marker is **also acceptable**: the local validation has already passed) → Phase 3 is not closed yet: report it, and return to Phase 3 of `/as-quick-flow`;
      - **the status of `spec-plan.md` is not `<status:ready_for_tasks>` or `<status:done>`** → the spec-plan is not approved, or it was reopened: back to Phase 1 of `/as-quick-flow`;
      - **there is no `**<field:f_validation_categories>:**` field in `spec-plan.md`** → the validation does not know what to run; this is a gap of `spec-plan.md`: to be added in Phase 1 of `/as-quick-flow`. Do not make up the categories yourself.
-     - **a `${…}` variable is set nowhere** (a listed category of the table of `conventions.md` references it, but it is neither in the environment nor in the `secrets/` folder) → **stop before the round**, and name the variable to the user: it has to be set in `secrets/<file>` (`NAME=value`) or as an env var. This is a missing piece of the environment, not the failure of the category — you open no round and start no fixer.
+     - **a `${…}` variable is set nowhere** (a listed category of the table of `conventions.md` references it, but it is neither in the environment nor in the `.alespec-secrets/` folder) → **stop before the round**, and name the variable to the user: it has to be set in `.alespec-secrets/<file>` (`NAME=value`) or as an env var. This is a missing piece of the environment, not the failure of the category — you open no round and start no fixer.
 
 4. **Runnability gate (PH2) — every row of the project-level table, BEFORE the round:**
 
@@ -90,6 +101,7 @@ The caller may give two parameters in the input (see "The parameters of the call
 
    - **`exit 0`** → the validation can start;
    - **`exit 1`** → the printed cell holds something other than a command (an explanation, a parenthesised remark): this is a **mechanical** error — fix the cell in the table of `conventions.md` (only the command stays), leave the other columns of the row alone, and run it again.
+   - **`✗ PS1`** → next to a `ready` deploy the project table has no `package-smoke` row, and no exception either: the validation does not start — the deploy section of `/as-project-setup` adds the row or the exception.
 
 <!-- INCLUDE:shared/python-cmd.md -->
 

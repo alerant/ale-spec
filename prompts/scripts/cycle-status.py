@@ -7,6 +7,7 @@ import subprocess
 from pathlib import Path
 
 from lang_keys import fld, st, ui
+from doc_parsers import flag_on, read_review_and_merge as _read_review_and_merge
 import round_report as rr
 
 # A státusz-összehasonlítás mindenhol KISBETŰS, ezért a kulcsokat is így vesszük.
@@ -245,38 +246,15 @@ def is_cycle_branch_merged(cycle_name):
 # ── `## Review and merge` (RM8) — a ciklusvég kapcsolótáblája ────────────────
 # A szekciónév, a mezőnevek és az értékek ANGOL LITERÁLOK, ezért itt
 # nincs nyelvi feloldás: amit gép olvas, az nyelvfüggetlen.
-_RM_FIELD_RE = re.compile(r"^\s*-?\s*\*\*(?P<key>[^:*]+):\*\*\s*(?P<val>.*?)\s*$", re.MULTILINE)
 
 
 def read_review_and_merge(conventions_path=Path("conventions.md")):
-    """A `## Review and merge` szekció mezői {kisbetűs kulcs: érték} alakban.
-
-    Hiányzó szekció → üres dict: egy régi projekt viselkedése változatlan marad,
-    csak a PR körének sora nem jelenik meg."""
-    try:
-        text = conventions_path.read_text(encoding="utf-8")
-    except OSError:
-        return {}
-    section = None
-    for block in re.split(r"^##\s+", text, flags=re.MULTILINE)[1:]:
-        head, _, body = block.partition("\n")
-        if head.strip().lower() == "review and merge":
-            section = body
-            break
-    if section is None:
-        return {}
-    out = {}
-    for m in _RM_FIELD_RE.finditer(section):
-        val = m.group("val").strip().strip("`")
-        # a sablon kitöltetlen sora (`yes | no`) nem érték
-        if "|" in val:
-            continue
-        out[m.group("key").strip().lower()] = val
-    return out
+    """A `## Review and merge` szekció mezői — a közös olvasó (`doc_parsers`)."""
+    return _read_review_and_merge(conventions_path)
 
 
 def _flag_on(value):
-    return (value or "").strip().lower() in ("yes", "igen", "true", "on")
+    return flag_on(value)
 
 
 def pr_round_state(cycle_path):

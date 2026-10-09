@@ -40,10 +40,16 @@ A szekció várt alakja (a fejléc szövege nem számít, az OSZLOPSORREND igen)
     útvonal) — oda írhat riportot; a `{cycle}` a ciklus (`cycle-NN`), a
     `Sonar mode: central` projekt-kulcsához: `<projekt-kulcs>-{cycle}`.
   · `Sonar mode: none` esetén a `sonar-gate` sor kimarad (és ezt kiírja).
-  · `Sonar mode: local` esetén a `sonar` sor előtt a script megnézi a helyi szervert;
-    ha nem fut, kérdés nélkül elindítja a Sonar-szekció indító parancsával, megvárja
-    az `UP`-ot, és a friss szerveren beállítja a token nélküli hozzáférést (a konténer-
-    futtató hiánya vagy a sikertelen indítás `exit 4`, az okkal).
+  · `Sonar mode: local` esetén a `sonar` sor előtt a script a keret saját, címkés
+    konténerét indítja (ha nincs, létrehozza tartós kötettel, `127.0.0.1`-re kötve; ha
+    leállt, `start`), megnézi a token nélküli hozzáférést, a scanner-parancshoz fűzi a
+    `-Dsonar.scm.disabled=true` és a rögzített `sonar.projectVersion` kapcsolót, és ha a
+    ciklus kulcsa még nincs a szerveren, előbb egy alap-scant futtat a ciklus kiinduló
+    állapotán (önálló helyi klónban). A konténert a validálás végén a
+    `sonar_common.py stop-local` állítja le (csak ha ez a futás indította). A konténer-
+    futtató hiánya, a sikertelen indítás vagy a hitelesítést követelő konténer `exit 4`.
+  · `Sonar mode: remote` esetén a szervert nem a keret kezeli: ha a címe a helyi gépre
+    mutat, és nem érhető el, `exit 4` — az elindításáról a felhasználó dönt.
   · A PR körében (a `--round-dir` a `pr-validate/` alatt, vagy `--ci`) központi szerver
     nélkül a `Sonar in CI` mező dönt: `container` → a helyi indítás a futtatón, `none` →
     a `sonar` sor kimarad; a mező hiánya `exit 2` (emberi döntés, a mező nevével).
@@ -72,8 +78,9 @@ import os
 
 from lang_keys import fld, sec
 from secrets_env import load_secrets
-from sonar_common import (cycle_token, ensure_local_server, read_ci_mode, read_mode,
-                          read_url_and_key)
+from sonar_common import (base_scan, check_reachable, cycle_token, ensure_local_server,
+                          is_local_url, local_scan_command, project_exists, project_key_for,
+                          read_ci_mode, read_mode, settings)
 
 SEP_RE = re.compile(r"^\s*\|[\s:|-]+\|\s*$")
 EMPTY = {"", "-", "–", "—", "n/a", "nincs", "none"}
@@ -257,6 +264,9 @@ def main():
     round_dir.mkdir(parents=True, exist_ok=True)
     cycle = cycle_token(args.cycle, round_dir.as_posix())
     mode, mode_err = read_mode(conv)
+    if not mode and not mode_err and any(c["sonar"] for c in checks):
+        # van Sonar-ellenőrzés, de nincs Sonar-szakasz — a hiányzó szakasz itt hiba
+        _, mode_err = read_mode(conv, strict=True)
     if mode_err and any(c["sonar"] for c in checks):
         print("HIBA: " + mode_err, file=sys.stderr)
         return 2
@@ -281,15 +291,25 @@ def main():
         if not checks:
             return 0
     elif mode == "local" and any(c["sonar"] for c in checks):
-        url, _key = read_url_and_key(conv)
-        ok, msg = ensure_local_server(conv, os.environ.get("SONAR_HOST_URL") or url
-                                      or "http://localhost:9000")
+        ok, msg = ensure_local_server(conv)
         if not ok:
             print(f"HIBA (környezet): {msg}", file=sys.stderr)
-            print("EREDMÉNY: AZ ELEMZÉS NEM INDULT EL — a helyi Sonar szerver nem indítható "
+            print("EREDMÉNY: AZ ELEMZÉS NEM INDULT EL — a keret helyi Sonar szervere nem indítható "
                   "(környezeti hiba, a hurok nem javítja)")
             return 4
         print(f"· {msg}")
+    elif mode == "remote" and any(c["sonar"] for c in checks):
+        st = settings(conv, "remote")
+        if st["url"] and is_local_url(st["url"]):
+            ok, msg = check_reachable(st["url"], st["key"], st["token"])
+            if not ok:
+                # a felhasználó kezelte helyi Sonar: nem a keret indítja — rákérdezés, nem magától
+                print(f"HIBA (környezet): a `remote` Sonar a helyi gépen fut ({st['url']}), de nem érhető "
+                      f"el: {msg}. Nem a keret kezeli, ezért nem indítom el magamtól — kérdezd meg a "
+                      "felhasználót, elindíthatod-e (például `podman start <a konténer neve>`).",
+                      file=sys.stderr)
+                print("EREDMÉNY: AZ ELEMZÉS NEM INDULT EL — a helyi, nem a keret kezelte Sonar nem fut")
+                return 4
     if any("{cycle}" in c["command"] for c in checks) and not cycle:
         print("HIBA: a parancsban `{cycle}` áll, de a ciklus nem állapítható meg — add meg a --cycle kapcsolóval.",
               file=sys.stderr)
@@ -298,6 +318,28 @@ def main():
     for c in checks:
         cmd = c["command"].replace("{round}", round_dir.as_posix()).replace("{cycle}", cycle or "{cycle}")
         log = round_dir / f"static-{slug(c['name'])}.log"
+        if c["sonar"] and mode == "local":
+            # a `local`-scan: SCM-dátum nélkül, rögzített verzióval — és a ciklus első
+            # elemzése előtt egy alap-scan a ciklus kiinduló állapotán (önálló klónban)
+            cmd = local_scan_command(cmd, cycle)
+            st = settings(conv, "local")
+            km = re.search(r"sonar\.projectKey=(\S+)", cmd)
+            key = km.group(1).strip("'\"") if km else project_key_for(st["key"], cycle)
+            try:
+                known = project_exists(st["url"], key)
+            except Exception:
+                known = True
+            if not known:
+                ok, msg = base_scan(cmd, Path.cwd(), log=print, timeout=args.timeout)
+                if not ok:
+                    log.write_text(msg + "\n", encoding="utf-8")
+                    results.append({"name": c["name"], "command": cmd, "exit": 4, "analysis": True,
+                                    "log": log.as_posix(),
+                                    "verdict": f"✗ az alap-scan nem futott le — környezeti hiba: {msg}"})
+                    not_started.append(c["name"])
+                    print(f"- {c['name']}: alap-scan → ✗ {msg}")
+                    continue
+                print(f"· {msg}")
         try:
             proc = subprocess.run(cmd, shell=True, capture_output=True, text=True,
                                   encoding="utf-8", errors="replace", timeout=args.timeout)

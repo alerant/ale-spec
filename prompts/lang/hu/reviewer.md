@@ -28,6 +28,7 @@ _(csak gyors körben)_
 ## Must fix
 
 - **MF-01** — `<fájl>:<sor>` — <mi a baj, érthető mondatban, és miért akadályozza a helyes működést>
+- **MF-02** — `<fájl>:<sor>` — <mi a baj — a kód a DoD szövegét szó szerint követi, de így hibás> [spec-ütközés: DoD-NN]
 
 ## Suggested
 

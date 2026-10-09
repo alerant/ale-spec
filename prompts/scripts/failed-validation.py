@@ -16,8 +16,11 @@ Alparancsok:
   next  <ciklus> [--folder validate]
         kiírja a következő szabad leírás útvonalát (`path: …`) — a legnagyobb
         meglévő sorszám + 1, a mappában valaha volt fájlok alapján
-  list  <ciklus> [--folder validate]
-        a mappa leírásai a státuszukkal
+  list  <ciklus> [--folder validate] [--status bedolgozva]
+        a mappa leírásai a státuszukkal; a `--status` szűr (a státusz eleje, kis- és
+        nagybetű nélkül, mindkét nyelven — `bedolgozva` = `incorporated`), és ilyenkor a
+        sor a ciklushoz képesti útvonal (`test-report/<mappa>/failed-validation-NN.md`) —
+        a validálás belépője így ismeri fel, hogy egy hibaleírás bedolgozása után fut
   close <ciklus> [--folder validate] --round <N> --timestamp "YYYY-MM-DD HH:MM" [--ds22]
         a zöld futás után: minden nem lezárt (`Nyitott` / `Bedolgozva …`) leírás
         státuszát `Lezárva`-ra írja, és egy `Lezárta:` sort tesz a fejlécébe (a
@@ -79,8 +82,35 @@ def cmd_next(args):
     return 0
 
 
+_STATUS_ALIASES = {
+    "bedolgozva": ("fv_incorporated", "bedolgozva", "incorporated"),
+    "incorporated": ("fv_incorporated", "bedolgozva", "incorporated"),
+    "nyitott": ("fv_open", "nyitott", "open"),
+    "open": ("fv_open", "nyitott", "open"),
+    "lezárva": ("fv_closed", "lezárva", "closed"),
+    "closed": ("fv_closed", "lezárva", "closed"),
+}
+
+
+def status_words(wanted):
+    aliases = _STATUS_ALIASES.get(wanted.strip().lower())
+    if not aliases:
+        return [wanted.strip().lower()]
+    key, *words = aliases
+    return list(dict.fromkeys([st(key).lower(), *words]))
+
+
 def cmd_list(args):
     items = descriptions(args.cycle, args.folder)
+    if args.status:
+        words = status_words(args.status)
+        hits = [(p, status_of(p.read_text(encoding="utf-8")) or "") for _, p in items]
+        hits = [(p, s_) for p, s_ in hits if any(s_.lower().startswith(w) for w in words)]
+        for p, s_ in hits:
+            print(f"{p.relative_to(Path(args.cycle)).as_posix()}: {s_}")
+        if not hits:
+            print(f"nincs `{args.status}` állapotú hibaleírás a `{args.folder}/` mappában")
+        return 0
     if not items:
         print(f"nincs hibaleírás a `{args.folder}/` mappában")
         return 0
@@ -155,6 +185,9 @@ def main():
         sp.add_argument("cycle", help="a ciklus mappája (specs/cycle-NN-<name>)")
         sp.add_argument("--folder", default="validate",
                         help="a validálás mappája a test-report/ alatt (alap: validate)")
+        if name == "list":
+            sp.add_argument("--status", default=None,
+                            help="csak az ilyen státuszú leírások (pl. bedolgozva / incorporated)")
         if name == "close":
             sp.add_argument("--round", default="0",
                             help="a zöld kör száma (a --ds22 mellett nem kell)")

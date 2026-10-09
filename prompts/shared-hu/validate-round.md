@@ -25,7 +25,7 @@ A validáció bármikor megszakadhat. Újraindítás (ismételt futtatás) eset�
    - Kérdezd le a számláló állapotát: `failure-counter.py specs/cycle-NN-<cycle-name> --folder <val-mappa> --status` — ez adja meg az utolsó futást, a javítási kísérletek számát az aktuális validálásban és a bukott itemeket. Kézzel ne parse-old.
    - Nézd meg az utolsó lezárt kör munkalistáját (`test-report/<val-mappa>/round-NN/validate-task.md`): vannak-e még nyitott `[ ]` tételek?
      - **Ha igen** (a javító ágens nem futott le vagy félbeszakadt): új pillanatkép, majd a megfelelő javító ágens újraindítása a nyitott tételekre (lásd „A javító ágensek indítása"), a két kapu, és újra-validálás. Ez ugyanaz a javítási kísérlet — a számláló nem lép.
-     - **Ha nincs** (a javítás elkészült, de az újra-validálás maradt el): futtasd le a két kaput, ha a kör „<sec:round_fix>” alfejezete hiányzik, aztán az újra-validálást, és értékeld az eredményt a hurok szerint.
+     - **Ha nincs** (a javítás elkészült, de az újra-validálás maradt el): futtasd le a két kaput, ha a kör „<sec:round_fixed_items>” táblája hiányzik, aztán az újra-validálást, és értékeld az eredményt a hurok szerint.
    - A számláló a leállás alapja — a folytatáskor a szkript automatikusan onnan számol tovább (a számláló-fájl a memória). **Ne nullázd, ne írd át kézzel a `test-report/<val-mappa>/failure-counter.json`-t.**
 
 <!-- ANCHOR:round-types-open -->
@@ -132,6 +132,7 @@ python3 <platform-scripts-mappa>/round-log.py open \
 - A `--type` értéke `teljes` vagy `gyors` (lásd „Kör-típusok"), a `--trigger` a kör indítója érthető szavakkal (a 07-validate első futása / a N. javítás után / megerősítő kör / egy megszakadt futás folytatása).
 - A kimenet utolsó sora a **`round-subdir:`** — ezt az útvonalat add át a `run-tests.py`-nak, a `test-runner`-nek és a riport-kapunak.
 - **Megszakadt futás folytatásakor** add hozzá a `--reuse-open` kapcsolót: ha az utolsó kör még `folyamatban`, nem nyit újat.
+- **Újravalidálás egy hibaleírás bedolgozása után** (a belépő felismerte, lásd a skill belépőjét): az első kör megnyitásakor add hozzá a `--revalidation <mappa>/failed-validation-NN.md` kapcsolót (és ha a bedolgozás driftet épített be, a `--revalidation-drift drift-NN`-t) — a szkript a riport fejlécébe és a kör döntésének első mondatába írja, miért fut újra a validálás.
 
 **A lépés-táblát menet közben töltsd — egy lépés = egy sor.** A lépés indulásakor egy „<status:step_started>” sor kerül be (`--start`), a befejezéskor ugyanazzal a lépés-névvel a végleges eredmény: a szkript a saját „elindult” sorát írja felül, az `Idő` a kezdés marad, a sorrend a végrehajtás sorrendje:
 
@@ -147,7 +148,7 @@ python3 <platform-scripts-mappa>/round-log.py step \
 - **Az eredmény-cellában előbb a következtetés áll, emberi nyelven, utána — ha kell — a technikai részlet** (darabszám, méret, a bukott elem neve). Egy kilépő kód önmagában nem eredmény.
 - **A riport az embernek szól: a lépés nevében és az eredményben nincs szabálykód** (a prompt kódjai — `VD10`, `TR3`, `RV1` — a riportba nem kerülnek); helyettük egy érthető félmondat (`kódreview`, `teszt-riportok ellenőrzése`, `kihagyva — gyors kör`).
 - **A teszt-lépések kategóriánként külön sort kapnak, a környezettel és a fázissal** — a `run-tests.py` kimenetéből (`@ <környezet> · fázis: <fázisok>`; a `results.json` `kornyezet` és `fazis` mezője): `Teszt-kategória: rest-e2e (remote · validate, dev-test)`. Így a kör után látszik, melyik teszt hol és melyik fázisban futott.
-- **Egy tudatosan kihagyott teszt-kategória** a lépés-tábla „kihagyva” sora, indokkal: `round-log.py step … --skip-category "<kategória>|<miért>"` (pl. „nincs VPN ebben a körben”). A kör-lefedettség kapuja (RUN1) ezt a sort fogadja el felmentésként — indok nélkül nem.
+- **Egy tudatosan kihagyott teszt-kategória** a lépés-tábla „kihagyva” sora, indokkal: `round-log.py step … --skip-category "<kategória>|<miért>"` (pl. „nincs VPN ebben a körben”). A kör-lefedettség kapuja (RUN1) ezt a sort fogadja el felmentésként — indok nélkül nem. **A kihagyott kategória sorát csak a `--skip-category` írhatja:** egy kézzel beírt „<status:skipped>” sor nem felmentés.
 
 Így egy megszakadt futás után is látszik, meddig jutott (lásd „Megszakított futás kezelése").
 
@@ -170,19 +171,29 @@ python3 <platform-scripts-mappa>/round-log.py close \
   --decision "FAIL → javítás, utána gyors kör."
 ```
 
-- **A `--finding` a kör minden találata**, egy táblában (`<field:f_an_id>` · `<field:f_severity>` · `<field:f_what_is_wrong>` · `<field:f_what_became>`): a review tételei (`MF-NN` / `SG-NN` / `NH-NN` — rövid mondat, a szkript linket tesz mellé a kör review-jára, a teljes leírás ott marad), a bukott tesztek (a `test-runner` szó szerinti nevével) és a nem teljesült DoD-pontok (`DoD-NN`, teljes leírással). A súlyosság `Must fix` / `Suggested` / `Nice to have`; a bukott teszt és a bukott DoD-pont `Must fix`.
-- **A `Mi lett vele` alapértéke `<status:finding_open>`**; a `Must fix` tételhez a szkript hozzáírja, hányadszor bukik egymás után (a számlálóból). Gyors körben az előző kör egy lezárult tételéhez add meg: `"MF-01|Must fix|…|<status:finding_closed> — <mi változott>"`.
-- **A kör eredménye a táblából következik:** FAIL-körben legalább egy nyitott `Must fix` áll, PASS-körben egy sem — a szkript mindkettőt ellenőrzi, és ellentmondásnál `exit 1`-gyel megáll.
+A negyedik mező — az `<field:f_state>` — a négy alak egyike (egy későbbi kör példáján):
+
+```bash
+  --finding "MF-04|Must fix|a cache a hibát is megőrzi — src/cache.ts:12" \
+  --finding "MF-01|Must fix|a verifyToken() a lejárt kulcsot elfogadja — src/auth.ts:42|<status:finding_open>" \
+  --finding "DoD-03|Must fix|hiányzik a correlationId|<status:finding_closed> — a válasz fejlécébe került" \
+  --finding "NH-01|Nice to have|a log-üzenet hosszú|<status:finding_wontfix> — a ciklus hatókörén kívül esik"
+```
+
+- **A `--finding` a kör minden találata**, egy táblában (`<field:f_an_id>` · `<field:f_severity>` · `<field:f_what_is_wrong>` · `<field:f_state>`): a review tételei (`MF-NN` / `SG-NN` / `NH-NN` — rövid mondat, a szkript linket tesz mellé a kör review-jára, a teljes leírás ott marad), a bukott tesztek (a `test-runner` szó szerinti nevével) és a nem teljesült DoD-pontok (`DoD-NN`, teljes leírással). A súlyosság `Must fix` / `Suggested` / `Nice to have`; a bukott teszt és a bukott DoD-pont `Must fix`.
+- **Az `<field:f_state>` a kör lezárásakor érvényes, négy értékkel:** `<status:finding_new>` (a kör találta) · `<status:finding_open>` (egy korábbi körből átjött, most is bukik) · `<status:finding_closed> — <mi változott>` (korábbi körben javítva, ez a kör igazolta) · `<status:finding_wontfix> — <indok>` (a `<status:must_fix>` nem kaphatja; az indok a „<field:f_what_is_wrong>” cella végére kerül). **A 4. mező elhagyható:** ilyenkor — és `<status:finding_new>` / `<status:finding_open>` megadásakor is — a szkript az előző kör táblájából dönti el, `<status:finding_new>`-e vagy `<status:finding_open>`; mindkettő **nyitott**. A „hányadszor bukik egymás után” számláló csak a `<status:finding_open>` `<status:must_fix>` során áll (a számlálóból). Az állapot a javítás után **nem** íródik át: hogy a javítás bevált-e, a következő kör `<status:finding_closed>` sora mondja meg.
+- **A kör eredménye a táblából következik:** FAIL-körben legalább egy nyitott (`<status:finding_new>` / `<status:finding_open>`) `Must fix` áll, PASS-körben egy sem — a szkript mindkettőt ellenőrzi, és ellentmondásnál `exit 1`-gyel megáll; a hibaüzenet megnevezi a tételt és a helyes alakot (egy lezárult tétel 4. mezője: `<status:finding_closed> — <mi változott>`).
 - PASS-nál (vagy STOP/eszkaláció esetén) add hozzá a `--final "PASS"` / `--final "FAIL (megállt)"` / `--final "eszkalálva"` kapcsolót: ez frissíti a fejlécet és újragenerálja az `## <sec:closing_summary>` szekciót.
-- A szkript **csak a nyitott blokkot** módosítja; lezárt kört nem érint — egyetlen kivétellel: a javítás után, a következő kör megnyitása előtt a `round-log.py fix` a lezárt kör „<sec:round_fix>” alfejezetét írja, és a táblában átírja a javított tételek sorsát (lásd az önjavító hurok 7. lépését).
+- A szkript **csak a nyitott blokkot** módosítja; lezárt kört nem érint — egyetlen kivétellel: a javítás után, a következő kör megnyitása előtt a `round-log.py fix` a lezárt kör „<sec:round_fixed_items>” tábláját írja, és a „<sec:round_verdict>” szakaszt kiegészíti a javítókkal és a javítás utáni két kapu ítéletével (lásd az önjavító hurok 8. lépését). A „<sec:round_findings>” tábla `<field:f_state>` celláihoz nem nyúl.
 
 A blokk tartalmi elvárásai (amit a `--step` / `--finding` / `--dod` / `--decision` mezőkkel töltesz):
 
 1. **Fejléc-sor**: a `— folyamatban` helyére a kör eredménye (`— PASS` / `— FAIL` / `— <status:round_interrupted>`); a kör típusa (`<status:round_type_full>` / `<status:round_type_light>`) maradjon.
-2. **`### <sec:steps_execution_order>`** — egy lépés egy sor, a végrehajtás sorrendjében, a kezdés idejével; az eredményben előbb a következtetés, utána a `test-runner` **szó szerinti bizonyítéka** (kiadott parancs + `X passed / Y failed / Z skipped`); a **kihagyott** lépésnél az indok (`kihagyva — az 1. lépés bukott`, `kihagyva — a statikus réteg bukott`, `kihagyva — gyors kör`, `kihagyva — a terv nem írja le, hogyan fut`).
-3. **`### <sec:round_findings>`** — minden találat, a fenti tábla szerint. Külön „bukott elemek” és „kódreview” szakasz nincs: a review eredménye a lépés-tábla egy sora és a tábla tételei.
-4. **`### <sec:definition_of_done>`** tábla, **`### Teszt-riportok`**, **`### Tasks elvégzettsége`**, és ha volt javítás: **`### <sec:round_fix>`** (a javító ágensek a bemenetükkel, a visszajelzésük, a szerződés-integritás kapu eredménye — a `round-log.py fix` írja).
-5. **`### <sec:round_verdict>`** — egy mondat: miért indul új kör, vagy miért állt meg / konvergált a hurok.
+2. **`### <sec:round_steps>`** — egy lépés egy sor, a végrehajtás sorrendjében, a kezdés idejével; az eredményben előbb a következtetés, utána a `test-runner` **szó szerinti bizonyítéka** (kiadott parancs + `X passed / Y failed / Z skipped`); a **kihagyott** lépésnél az indok (`kihagyva — az 1. lépés bukott`, `kihagyva — a statikus réteg bukott`, `kihagyva — gyors kör`, `kihagyva — a terv nem írja le, hogyan fut`).
+3. **`### <sec:round_findings>`** — minden találat, a fenti tábla szerint. Külön „bukott elemek” és „kódreview” szakasz nincs: a review eredménye a lépés-tábla egy sora (egy szó és egy mondat, a tételek felsorolása nélkül), a tételek ebben a táblában állnak.
+4. **`### <sec:definition_of_done>`** tábla, **`### Teszt-riportok`**, **`### Tasks elvégzettsége`**, és ha volt javítás: **`### <sec:round_fixed_items>`** (tételenként: `<field:f_fixed_item>` · `<field:f_what_changed>` · `<field:f_files>` — a `round-log.py fix` írja a javító ágensek tételenkénti jelentéséből, és a fájllistát az írás-hatókör kapu ténylegesen változott fájljai ellen ellenőrzi).
+5. **`### <sec:round_verdict>`** — az első mondatot a `close` írja (`--decision`: miért indul új kör, vagy miért állt meg / konvergált a hurok); javítás után a `fix` egészíti ki a javítók nevével és a két kapu ítéletével (`write-scope`: `CLEAN` / `OUTSIDE`, `contract`: `CLEAN` / `REVIEW` / `SUSPECT`).
+5.a **Minden szakasz címe alatt egy dőlt magyarázó sor** („Mit mutat ez a táblázat: …”) — a szkript írja, az olvasónak szól.
 6. **Frissítsd a fájl fejlécét** (`<field:f_current_status>`, `<field:f_round_count>`, `<field:f_last_updated>`), a fázis lezárásakor (PASS, STOP, eszkaláció — **mindhárom ágon**) pedig az `## <sec:closing_summary>` szekciót is (végeredmény, körök teljes/gyors bontásban, újrafuttatott elemek, eszkaláció, ideiglenes környezeti módosítás).
 
 **Determinisztikus önellenőrzés** — a `round-log.py close` után, a `failure-counter.py` **előtt**:
@@ -215,13 +226,13 @@ Amit ezen felül mér:
 | a javítás munkalistája | `test-report/<val-mappa>/round-NN/validate-task.md` | **te**; a javító ágens csak a pipát és az állapot-sort írja | a bukott kör javítandó tételei — a `tasks.md` szerződés, oda nem kerül javítás |
 | a hibaleírás | `test-report/<val-mappa>/failed-validation-NN.md` | **te**, a megálláskor; a fogadó fázis és a következő zöld validálás a státuszát | ha a validálás emberre vár: mi bukott, miért állt meg, melyik fázisban lehet a hiba |
 
-**🔴 Írási szabály — APPEND-ONLY, a fájlt SOHA nem írod ki egyben újra.** A riportot a `round-log.py` írja: az új kör a fájl végére kerül, a szkript csak az utolsó kör blokkját módosítja. Ha mégis kézzel kell beavatkoznod, **célzott szerkesztéssel** (egyetlen horgony-szövegre illesztve) teszed — a teljes fájl újraírása tilos, mert egy hosszú riportnál a modell menet közben „összefoglalja" vagy elhagyja a korábbi köröket, és a történet visszaállíthatatlanul elvész. Amit felülírhatsz: **kizárólag** a fejléc 3 sora (`<field:f_current_status>` / `<field:f_round_count>` / `<field:f_last_updated>`), az `## <sec:closing_summary>` szekció, a **még nyitott** (`folyamatban`) `## <sec:round> N` blokk, és — a javítás után, a következő kör megnyitása előtt — a lezárt utolsó kör „<sec:round_fix>” alfejezete és a táblájának `<field:f_what_became>` cellái (`round-log.py fix`). **Korábbi kör blokkjához soha nem nyúlsz** — nem szerkeszted, nem rendezed át, nem törlöd.
+**🔴 Írási szabály — APPEND-ONLY, a fájlt SOHA nem írod ki egyben újra.** A riportot a `round-log.py` írja: az új kör a fájl végére kerül, a szkript csak az utolsó kör blokkját módosítja. Ha mégis kézzel kell beavatkoznod, **célzott szerkesztéssel** (egyetlen horgony-szövegre illesztve) teszed — a teljes fájl újraírása tilos, mert egy hosszú riportnál a modell menet közben „összefoglalja" vagy elhagyja a korábbi köröket, és a történet visszaállíthatatlanul elvész. Amit felülírhatsz: **kizárólag** a fejléc 3 sora (`<field:f_current_status>` / `<field:f_round_count>` / `<field:f_last_updated>`), az `## <sec:closing_summary>` szekció, a **még nyitott** (`folyamatban`) `## <sec:round> N` blokk, és — a javítás után, a következő kör megnyitása előtt — a lezárt utolsó kör „<sec:round_fixed_items>” táblája és a „<sec:round_verdict>” kiegészítése (`round-log.py fix`). **Korábbi kör blokkjához soha nem nyúlsz** — nem szerkeszted, nem rendezed át, nem törlöd.
 
 **Mikor írsz:** minden körben — ez a „Validálási lépések" **0/b** és **5.** lépése, nem külön ceremónia:
 1. **a kör elején (0/b)**: a fájl létrehozása, ha még nincs + az új `## <sec:round> N` blokk megnyitása;
 2. **menet közben**: minden lépés (test-runner hívás, kapu, review) sora a lépés-táblába — induláskor és befejezéskor ugyanaz a sor, hogy egy megszakadt futás után is megmaradjon a nyom;
 3. **a kör végén (5.)**: a blokk lezárása + a fejléc (és a fázis lezárásakor az `## <sec:closing_summary>`) frissítése — **a naplózó szkript futtatása előtt**, PASS-nál és FAIL-nál egyaránt;
-4. **a javítás után**: a „<sec:round_fix>” alfejezet és a javított tételek sorsa (`round-log.py fix`), a következő kör megnyitása előtt.
+4. **a javítás után**: a „<sec:round_fixed_items>” tábla és a döntés kiegészítése (`round-log.py fix`), a következő kör megnyitása előtt.
 
 ### A fájl sablonja
 
@@ -231,13 +242,13 @@ Amit ezen felül mér:
 
 ### Kötelező tartalmi elemek (ezek nélkül a riport hiányos)
 
-0. **Kódok nélkül** — a címekben, a lépésnevekben, a cellákban és az összegzésben nincs szabálykód; a fejezet neve „<sec:round> N”, a körön belüli javítás alfejezete „<sec:round_fix>”.
+0. **Kódok nélkül** — a címekben, a lépésnevekben, a cellákban és az összegzésben nincs szabálykód; a fejezet neve „<sec:round> N”, a körön belüli javítás táblája „<sec:round_fixed_items>”.
 1. **Végrehajtási sorrend, időbélyeggel** — a lépés-tábla mutassa, mi futott, milyen sorrendben, és **mi maradt ki, miért** (pl. a nehéz tesztek kihagyása bukott gyors tesztek után). A „<status:skipped>" sor ugyanolyan fontos, mint a lefutott lépés.
 2. **A `test-runner` bizonyítékai szó szerint** — a kiadott parancs és a `X passed / Y failed / Z skipped` darabszámok (TR1), a következtetés után. Ez teszi utólag ellenőrizhetővé, hogy a PASS mögött tényleges futtatás állt.
 2.a **A teszt-eszköz saját riportja a kör mappájában (TR3/TR5)** — a `## <sec:round> N` fejlécében a `**Riport-mappa:**` sor, a lépés-táblában a riport-ellenőrzés eredménye (mely artefaktumok kerültek be, mekkorák). A riport a napló mellett, a kör saját mappájában él; a szöveges napló nem helyettesíti, a riport nem helyettesíti a naplót. **A mappanév száma és a `## <sec:round> N` sorszáma kötelezően egyezik** — ez teszi a bukott lépést és a hozzá tartozó bizonyítékot összepárosíthatóvá.
 3. **Az újrafuttatások láthatósága** — minden kör külön blokk, és az `## <sec:closing_summary>` sorolja fel, mely elemek futottak többször (ez a „mi futott újra" kérdés válasza).
-4. **A találatok és a sorsuk** — a „<sec:round_findings>” tábla minden találattal, és a `<field:f_what_became>` oszlopban, mi lett vele (javítva ebben a körben · nyitva · nem javítjuk, indokkal · hányadszor bukik egymás után). A `<status:suggested>` és a `<status:nice_to_have>` tétel sorsa is itt látszik.
-5. **A javítás nyoma** — a „<sec:round_fix>” alfejezet: mely javító ágens indult, milyen bemenettel, mit adott vissza, mi volt a szerződés-integritás kapu (VD3a) eredménye. Ha a kapu gyengítést talált, **az érintett fájl és a visszaállítás ténye is** kerüljön be.
+4. **A találatok és az állapotuk** — a „<sec:round_findings>” tábla minden találattal, és az `<field:f_state>` oszlopban az állapotuk a kör lezárásakor (`<status:finding_new>` · `<status:finding_open>`, hányadszor bukik egymás után · `<status:finding_closed>` · `<status:finding_wontfix>`, indokkal). A `<status:suggested>` és a `<status:nice_to_have>` tétel sorsa is itt látszik.
+5. **A javítás nyoma** — a „<sec:round_fixed_items>” tábla: tételenként mi változott, melyik fájlban (a változásból, nem a javító szabad összefoglalójából); a „<sec:round_verdict>” szakaszban a javítók és a két kapu (VD3a) ítélete. Ha a kapu gyengítést talált, **az érintett fájl és a visszaállítás ténye is** kerüljön be (a megállás hibaleírásába).
 6. **A kör döntése egy mondatban** — miért indult új kör, vagy miért állt meg a hurok.
 7. **A kör típusa (VD10)** — a `## <sec:round> N` fejlécben `<status:round_type_full>` vagy `<status:round_type_light>`, és a lépés-táblában a kihagyott lépéseknél az indok: „<status:skipped> — gyors kör". Az `## <sec:closing_summary>` **Körök** sora bontsa: hány teljes, hány gyors. Enélkül utólag nem ellenőrizhető, hogy a PASS teljes körből származik-e.
 

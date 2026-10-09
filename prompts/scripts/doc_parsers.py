@@ -20,7 +20,10 @@ Tartalom:
   · `split_commands` — egy cella parancsai `;` mentén, idézőjel-tudatosan;
   · `lint_run_table` — a cellák statikus ellenőrzése futtatás nélkül
     (`G1`–`G6`, `S1`), a tábla MINDEN során, fázis-szűrés nélkül;
-  · `cell_variables` — a cellák `${VAR}` / `$VAR` hivatkozásai.
+  · `cell_variables` — a cellák `${VAR}` / `$VAR` hivatkozásai;
+  · `read_review_and_merge`, `flag_on`, `pr_submission` — a `conventions.md`
+    `## Review and merge` szekciója (a `cycle-status.py`, az `analyze-gate-check.py`,
+    a `notify.py` és a `phase-close.py` közös olvasója).
 
 A lint szabályai:
   biztos (kötelező javítás):
@@ -40,6 +43,7 @@ A lint szabályai:
 
 import os
 import re
+from pathlib import Path
 import shlex
 import shutil
 import subprocess
@@ -271,21 +275,29 @@ def ts_expected_results(block):
 
 DOD_ID_RE = re.compile(r"DoD-\d+[a-z]?")
 _CHECKBOX_RE = re.compile(r"^\s*- \[[ xX]\]\s*")
+# listaelem jelölőnégyzettel vagy anélkül — a sort az azonosítója kulcsolja, a puszta
+# alakcsere (`- **DoD-01:** …` → `- [ ] **DoD-01:** …`) így nem tartalmi változás
+_DOD_ITEM_RE = re.compile(r"^\s*(?:[-*+]|\d+[.)])\s+(?:\[[ xX]\]\s*)?")
 
 
 def dod_key(line):
-    """(a DoD-sor azonosítója, a checkbox-tól megtisztított szövege) vagy (None, None)."""
+    """(a DoD-sor azonosítója, a listajeltől és a jelölőnégyzettől megtisztított
+    szövege) vagy (None, None)."""
     m = DOD_ID_RE.search(line)
     if not m:
         return None, None
-    return m.group(0), _CHECKBOX_RE.sub("", line).strip()
+    return m.group(0), _DOD_ITEM_RE.sub("", line).strip()
 
 
 def dod_rows(spec_text):
-    """{DoD-NN: a sor szövege a checkbox nélkül} a spec `Definition of done` szakaszából."""
+    """{DoD-NN: a sor szövege a listajel és a jelölőnégyzet nélkül} a spec
+    `Definition of done` szakaszából — a jelölőnégyzettől függetlenül (a hiányát a
+    `02` kapuja, az `analyze-gate-check.py` D1-e jelzi)."""
     out = {}
     for line in section_body(spec_text, sec("definition_of_done")).splitlines():
-        if not _CHECKBOX_RE.match(line):
+        # jelölőnégyzetes sor bármilyen behúzással (a régi szabály), jelölőnégyzet
+        # nélküli csak a felső szinten — egy beágyazott „lásd DoD-03” nem DoD-sor
+        if not (_CHECKBOX_RE.match(line) or (_DOD_ITEM_RE.match(line) and not line[:1].isspace())):
             continue
         key, text = dod_key(line)
         if key and key not in out:
@@ -448,8 +460,33 @@ def deploy_state(conventions_text):
         errors.append(f"`{fld('f_deploy_state')}: {st(state)}`, mégis van "
                       f"`{fld('f_deploy_command')}` — parancs csak `{st('deploy_ready')}` "
                       "állapotban állhat (a parancs nélküli állapot nem állíthat működő deployt)")
+    tag = _deploy_field(body or "", "f_deploy_tag")
+    registry = _deploy_field(body or "", "f_deploy_registry")
+    if state == "deploy_ready" and tag_names_registry(tag) and not registry:
+        errors.append(f"a `{fld('f_deploy_tag')}` tárolót nevez (`{tag}`), de a "
+                      f"`{fld('f_deploy_registry')}` üres — a cél-környezet onnan tölti le a csomagot: "
+                      "a mező mondja ki, hogy a parancs feltölti-e, vagy más úton kerül oda")
+    smoke = _deploy_field(body or "", "f_package_smoke")
+    smoke_none = bool(smoke) and smoke.lower().startswith("none")
+    smoke_reasoned = smoke_none and bool(re.match(r"none\s*[—–-]\s*\S", smoke, re.IGNORECASE))
+    if smoke_none and not smoke_reasoned:
+        errors.append(f"`{fld('f_package_smoke')}: none` indok nélkül — a kivétel alakja "
+                      f"`{fld('f_package_smoke')}: none — <ki, mikor, miért>`")
     return {"state": state, "command": command if state == "deploy_ready" else None,
-            "declared": raw is not None, "errors": errors}
+            "declared": raw is not None, "errors": errors,
+            "tag": tag, "registry": registry,
+            "diagnostics": _deploy_field(body or "", "f_deploy_diagnostics"),
+            "rollback": _deploy_field(body or "", "f_deploy_rollback_command"),
+            "package_smoke_none": smoke if smoke_reasoned else None}
+
+
+def tag_names_registry(tag):
+    """A csomag-címke tárolót nevez-e: `host.tld[:port]/…` vagy `localhost[:port]/…`
+    (konténer-registry, artefakt-tár) — egy puszta `app:1.2.3` nem az."""
+    if not tag or "/" not in tag:
+        return False
+    first = tag.split("/", 1)[0]
+    return "." in first or ":" in first or first == "localhost"
 
 
 def builds_deployer(plan_text):
@@ -537,7 +574,7 @@ def cell_variables(row):
 
 def unresolved_variables(rows, environ=None):
     """{változó: [kategóriák]} — a sorok hivatkozott, sehol be nem állított
-    változói (a hívó előbb a `secrets/` mappát tölti be)."""
+    változói (a hívó előbb a `.alespec-secrets/` mappát tölti be)."""
     env = os.environ if environ is None else environ
     missing = {}
     for row in rows:
@@ -693,3 +730,52 @@ if __name__ == "__main__":
     print("doc_parsers: modul, nem önálló parancs — a `run-tests.py --lint` és az "
           "`analyze-gate-check.py` importálja.", file=sys.stderr)
     sys.exit(2)
+
+
+# ── a `conventions.md` `## Review and merge` szekciója ─────────────────────────
+# A mezőnevek és az értékek ANGOL literálok (a ciklusvégi skillek erre illesztenek),
+# ezért itt nincs nyelvi kulcs. Egy olvasó, négy hívó.
+_RM_SECTION = "review and merge"
+_RM_FIELD_RE = re.compile(r"^\s*-?\s*\*\*(?P<key>[^:*]+):\*\*\s*(?P<val>.*?)\s*$", re.MULTILINE)
+
+
+def read_review_and_merge(conventions_path="conventions.md"):
+    """A `## Review and merge` szekció mezői {kisbetűs kulcs: érték} alakban.
+
+    Hiányzó fájl vagy szekció → üres dict; a sablon kitöltetlen sora (`yes | no`)
+    nem érték."""
+    try:
+        text = Path(conventions_path).read_text(encoding="utf-8")
+    except (OSError, TypeError):
+        return {}
+    section = None
+    for block in re.split(r"^##\s+", text, flags=re.MULTILINE)[1:]:
+        head, _, body = block.partition("\n")
+        if head.strip().lower() == _RM_SECTION:
+            section = body
+            break
+    if section is None:
+        return {}
+    out = {}
+    for m in _RM_FIELD_RE.finditer(section):
+        val = m.group("val").strip().strip("`")
+        if "|" in val:
+            continue
+        out[m.group("key").strip().lower()] = val
+    return out
+
+
+def flag_on(value):
+    return (value or "").strip().lower() in ("yes", "igen", "true", "on")
+
+
+def pr_submission(conventions_path="conventions.md"):
+    """A `PR submission` mező: True / False, vagy None, ha hiányzik vagy érvénytelen."""
+    value = (read_review_and_merge(conventions_path).get("pr submission") or "").strip().lower()
+    value = value.split()[0].strip("`") if value else ""
+    if value in ("yes", "igen", "true", "on"):
+        return True
+    if value in ("no", "nem", "false", "off"):
+        return False
+    return None
+

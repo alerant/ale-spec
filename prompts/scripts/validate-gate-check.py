@@ -14,7 +14,7 @@ Két szakasz:
     · a `[validate-loop]` marker jelenléte → megszakadt hurok jelzése
     · nyitott `validate-input-from-prev.md` tételek felsorolása (IP1, INFO)
     · a validálás tesztsorainak `${VAR}` hivatkozásai be vannak-e állítva (a
-      környezetben vagy a `secrets/` mappában) — a hiány a kör ELŐTT állít meg
+      környezetben vagy a `.alespec-secrets/` mappában) — a hiány a kör ELŐTT állít meg
 
   --stage close   (alapértelmezett — a kör lezárása / PASS előtt)
     · tasks.md: nincs nyitott `- [ ]` (egy régebbi ciklus javító-szekcióit külön
@@ -543,10 +543,26 @@ def check_test_review(cycle, rep, stage, require):
         return
     report_text = read(rr.report_path(cycle, BASE))
     closed = rr.closed_rounds(report_text)
+    by_num = {r["num"]: r for r in rr.rounds(report_text)}
     for path in sorted((cycle / "test-report" / BASE).glob(f"round-*/{rr.TEST_REVIEW_FILE}")):
+        rel = path.relative_to(cycle).as_posix()
         if rr.review_unfinished(read(path)):
-            rep.bad(f"{path.relative_to(cycle).as_posix()}: a tesztek átnézése befejezetlen "
+            rep.bad(f"{rel}: a tesztek átnézése befejezetlen "
                     f"({fld('f_review_state')}: {st('review_running')}) — a kör nem zárható le vele")
+        # Az időzítés őre: a tesztek átnézése csak a zöld teljes kör végén fut — gyors
+        # körben és bukott lépést tartalmazó körben nem (egy „előrehozott” átnézés egy
+        # még változó tesztkészletet ítél meg, és a kör eredményét elfedi).
+        m = re.match(r"round-(\d+)$", path.parent.name)
+        rnd = by_num.get(int(m.group(1))) if m else None
+        if rnd is None:
+            continue
+        if rnd["type"] == "light":
+            rep.bad(f"{rel}: a tesztek átnézése gyors körben futott — csak a zöld teljes kör "
+                    "végén futhat")
+        elif rr.failed_steps(rnd["block"]):
+            rep.bad(f"{rel}: a tesztek átnézése bukott lépést tartalmazó körben futott "
+                    f"({', '.join(rr.failed_steps(rnd['block']))}) — csak a zöld teljes kör "
+                    "végén futhat")
     if not require:
         return
     if not closed:
@@ -570,6 +586,41 @@ def check_test_review(cycle, rep, stage, require):
                 f"„{sec('round_findings')}” táblájából: " + ", ".join(missing))
     else:
         rep.ok(f"{label}: a tesztek átnézése megvan (`{rel}`), a tételei a kör táblájában")
+
+
+def check_spec_conflict_stop(cycle, rep, closed):
+    folder = cycle / "test-report" / BASE
+    if not closed or not folder.is_dir():
+        return
+    field = fld("f_fv_phase")
+    phase_rx = re.compile(r"^\*\*" + re.escape(field) + r":\*\*\s*(.*)$", re.MULTILINE)
+    status_rx = re.compile(r"^\*\*" + re.escape(fld("f_status")) + r":\*\*\s*(.*)$", re.MULTILINE)
+    closed_word = st("fv_closed").lower()
+    open_fvs = []
+    for path in sorted(folder.glob("failed-validation-*.md")):
+        text = read(path) or ""
+        sm = status_rx.search(text)
+        if sm and sm.group(1).strip().lower().startswith(closed_word):
+            continue
+        pm = phase_rx.search(text)
+        if pm:
+            open_fvs.append((path, pm.group(1).strip()))
+    if not open_fvs:
+        return
+    last = closed[-1]
+    marked = rr.marked_open_must_fix(last["block"], read(rr.review_path(cycle, last["num"], BASE)),
+                                     read(rr.test_review_path(cycle, last["num"], BASE)))
+    if not marked:
+        return
+    path, phase = open_fvs[-1]
+    if re.match(r"^`?0?6\b", phase):
+        rep.bad(f"{path.relative_to(cycle).as_posix()}: a „{field}” `06`, de a {last['num']}. kör nyitott "
+                f"tétele spec-ütközéssel jelölt ({', '.join(f'{i} → {t}' for i, t in marked)}) — a "
+                "helyes javítás egy jóváhagyott `DoD` / spec-mondat szövegével ütközik: a kimenet drift "
+                "(`drift-NN`) vagy a felhasználó döntése, nem a `06`")
+    else:
+        rep.ok(f"{path.relative_to(cycle).as_posix()}: a spec-ütközéssel jelölt tétel mellett a "
+               f"„{field}” nem a `06` ({phase})")
 
 
 def check_report(cycle, rep, stage):
@@ -613,6 +664,19 @@ def check_report(cycle, rep, stage):
         rep.ok(f"minden körhöz létezik a `{BASE}/round-NN/` mappa (TR5)")
     if any(rr.is_open_round(b) for b in blocks):
         rep.info(f"van még nyitott (`{st('in_progress').lower()}`) kör-blokk — a `round-log.py close` nem futott le")
+    # A spec-ütközés őre: ha a megálló kör egy nyitott `Must fix` tétele spec-ütközéssel
+    # jelölt, a hibaleírás nem javasolhatja a `06`-ot — a kimenet csak drift vagy a
+    # felhasználó döntése lehet (a kód helyes javítása egy `DoD-NN` szövegével ütközik).
+    check_spec_conflict_stop(cycle, rep, closed)
+    # A javítás nyoma: egy javított kör döntésében a két kapu ítélete (`round-log.py fix
+    # --verdict`) — enélkül nem látszik, hogy a javítás után lefutott-e az írás-hatókör és
+    # a szerződés-integritás kapu.
+    verdict_re = rr.gates_verdict_re()
+    for b in closed:
+        if rr.has_fixed_section(b["block"]) and not verdict_re.search(rr.verdict_text(b["block"])):
+            rep.bad(f"{rel}: a {b['num']}. kör „{sec('round_fixed_items')}” táblája megvan, de a "
+                    f"„{sec('round_verdict')}” szakaszból hiányzik a javítás utáni két kapu ítélete "
+                    "(`round-log.py fix --verdict 'write-scope=…;contract=…'`)")
 
 
 # ── SK1 — A NÉMA SKIP NEM BIZONYÍTÉK ────────────────────────────────────────
@@ -999,7 +1063,7 @@ def _load_analyze_module():
 
 
 # A `03b` sablonja SZÓ SZERINT ezt a szabályt írja elő a célprojektnek
-# (`00-init-project.md`, TR3 kitöltési szabályok) — a két oldalnak UGYANÚGY kell
+# (`00-project-setup.md`, TR3 kitöltési szabályok) — a két oldalnak UGYANÚGY kell
 # normalizálnia, különben az RL2 néma hamis pozitívokat ad.
 def _scope_dir_name(name):
     """Teszt-függvénynév → útvonal-biztos mappanév.
@@ -1311,7 +1375,7 @@ def check_env_variables(cycle, rep, conventions_path):
     """A validálás tesztsorainak `${VAR}` hivatkozásai be vannak-e állítva — a kör
     ELŐTT, név szerint (nem egy kategória két másodperces bukásaként).
 
-    A `secrets/` mappát a `run-tests.py` is betölti; itt ugyanaz a betöltő fut, így
+    A `.alespec-secrets/` mappát a `run-tests.py` is betölti; itt ugyanaz a betöltő fut, így
     ami innen hiányzik, az a futtatónak is hiányozna. A teljes flow-ban a terv
     `validate` fázisú sorai, a quick-flow-ban a `conventions.md` projekt-szintű
     táblájának a `spec-plan.md`-ben felsorolt kategóriái számítanak."""
@@ -1334,9 +1398,9 @@ def check_env_variables(cycle, rep, conventions_path):
     missing = unresolved_variables(rows)
     if missing:
         for name, cats in missing.items():
-            rep.bad(f"a `${{{name}}}` változó se a környezetben, se a `secrets/` mappában nincs "
+            rep.bad(f"a `${{{name}}}` változó se a környezetben, se a `.alespec-secrets/` mappában nincs "
                     f"beállítva — a gépi tábla {', '.join(f'`{c}`' for c in cats)} sora "
-                    "hivatkozik rá. Állítsd be (`secrets/<fájl>`: `NÉV=érték`, vagy env var), "
+                    "hivatkozik rá. Állítsd be (`.alespec-secrets/<fájl>`: `NÉV=érték`, vagy env var), "
                     "mielőtt a kör indul")
     elif any(cell_variables(r) for r in rows):
         rep.ok("a tesztsorok változói be vannak állítva")

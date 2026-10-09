@@ -14,6 +14,7 @@
 **Jelenlegi státusz:** folyamatban | PASS | FAIL (megállt)
 **Körök száma:** N
 **Utolsó frissítés:** YYYY-MM-DD HH:MM
+**Újravalidálás:** Újravalidálás a `dev-test/failed-validation-01.md` bedolgozása után (`drift-03`). _(csak egy hibaleírás bedolgozása utáni validálásban — a `round-log.py open --revalidation` írja, a kör döntésének első mondatába is)_
 
 _Teljes kör: minden teszt, a statikus ellenőrzések, teljes kódreview, a Definition of done és a végén a tesztek átnézése — PASS csak ilyen körből adható. Gyors kör: egy javítás után csak a gyors tesztek, a bukott elem és a javítás review-ja fut. Egy validálásban legfeljebb három javítási kísérlet van._
 
@@ -24,33 +25,37 @@ _Teljes kör: minden teszt, a statikus ellenőrzések, teljes kódreview, a Defi
 **Indító:** a 07-validate első futása | a N. javítás után | megerősítő kör | egy megszakadt futás folytatása
 **Riport-mappa:** `test-report/validate/round-01/`
 
-### Lépések (végrehajtási sorrendben)
+### Teszt lépések
+
+_Mit mutat ez a táblázat: a kör lépéseit a végrehajtás sorrendjében — mi futott, és egy szóval és egy mondattal az eredménye. A tételek a következő táblázatban állnak._
 
 | # | Idő | Lépés | Mit futtatott | Eredmény |
 |---|---|---|---|---|
 | 1 | 10:32 | Teszt-kategória: `unit` (local · implement, validate) | `run-tests.py … --type gyors` | ✓ minden gyors teszt átment — 43 passed / 0 failed / 0 skipped |
 | 2 | 10:33 | statikus ellenőrzések | `static-checks.py --round-dir …/round-01` | ✓ a lint és a függőség-ellenőrzés zöld, a Sonar-elemzés elindult |
 | 3 | 10:34 | Sonar minőségi kapu | `sonar-gate.py --out …/round-01/sonar-report.md` | ✓ a kapu átment — blokkoló találat nincs (MINOR: 3) |
-| 4 | 10:41 | kódreview | `reviewer` — a teljes diff (`main…cycle-07`) | ✗ 2 Must fix, 1 Suggested — lásd a Megállapításokat |
+| 4 | 10:41 | kódreview | `reviewer` — a teljes diff (`main…cycle-07`) | ✗ a review blokkoló tételt talált — lásd a Megállapításokat |
 | 5 | — | nehéz tesztek | — | kihagyva — a statikus réteg bukott |
 | 6 | — | Teszt-kategória: `rest-e2e` (remote · validate, dev-test) | — | kihagyva — nincs VPN ebben a körben |
 | 7 | 10:42 | teszt-riportok ellenőrzése | `report-gate-check.py … --report-subdir test-report/validate/round-01` | ✓ minden előírt riport elkészült — `unit-report.html` (88 KB) |
-| 8 | 10:42 | Definition of done | `dod-check.py … --apply` | ✗ egy pont nem teljesül: DoD-03 |
+| 8 | 10:42 | Definition of done | `dod-check.py … --apply` | ✗ nem minden pont teljesül — lásd a Megállapításokat |
 | 9 | — | a tesztek átnézése | — | kihagyva — a kör nem zöld (csak a zöld teljes kör végén fut) |
 
 _Az eredmény-cella előbb a következtetést mondja ki, utána jön — ha kell — a technikai részlet; egy kilépő kód önmagában nem eredmény. Egy lépés egy sor: ami még fut, „elindult, még fut", és a befejezéskor ez a sor íródik felül._
 
 ### Megállapítások
 
-| Azonosító | Súlyosság | Mi a baj | Mi lett vele |
-|---|---|---|---|
-| MF-01 | Must fix | a `verifyToken()` a lejárt kulcsot érvényesnek fogadja el — `src/auth.ts:42` ([review](round-01/code-review.md)) | javítva ebben a körben — egymás után 1. bukás |
-| MF-02 | Must fix | … ([review](round-01/code-review.md)) | javítva ebben a körben — egymás után 1. bukás |
-| SG-01 | Suggested | a hibaüzenet két helyen ismétlődik — `src/auth.ts:80` ([review](round-01/code-review.md)) | javítva ebben a körben |
-| NH-01 | Nice to have | … ([review](round-01/code-review.md)) | nem javítjuk — a ciklus hatókörén kívül esik |
-| DoD-03 | Must fix | a `/verify` végpont válaszából hiányzik a `correlationId` | javítva ebben a körben — egymás után 1. bukás |
+_Mit mutat ez a táblázat: a kör minden találatát és az állapotát a kör lezárásakor — `új`: ez a kör találta; `nyitva`: egy korábbi körből átjött, és most is bukik; `lezárult`: egy korábbi körben javítva, ez a kör igazolta; `nem javítjuk`: tudatos döntés, indokkal._
 
-_Minden találat ide kerül: a review tételei és a tesztek átnézésének tételei (`TMF-NN` …; rövid mondat és link a kör review-jára, illetve a `test-review.md`-re — a teljes leírás ott áll), a bukott tesztek, a bukott statikus ellenőrzések és a nem teljesült DoD-pontok (teljes leírással). A `Mi lett vele` egyike: javítva ebben a körben · nyitva · nem javítjuk, indokkal; a `Must fix` tételnél azt is mutatja, hányadszor bukik egymás után._
+| Azonosító | Súlyosság | Mi a baj | Állapot |
+|---|---|---|---|
+| MF-01 | Must fix | a `verifyToken()` a lejárt kulcsot érvényesnek fogadja el — `src/auth.ts:42` ([review](round-01/code-review.md)) | új |
+| MF-02 | Must fix | … ([review](round-01/code-review.md)) | új |
+| SG-01 | Suggested | a hibaüzenet két helyen ismétlődik — `src/auth.ts:80` ([review](round-01/code-review.md)) | új |
+| NH-01 | Nice to have | … ([review](round-01/code-review.md)) — nem javítjuk: a ciklus hatókörén kívül esik | nem javítjuk |
+| DoD-03 | Must fix | a `/verify` végpont válaszából hiányzik a `correlationId` | új |
+
+_Minden találat ide kerül: a review tételei és a tesztek átnézésének tételei (`TMF-NN` …; rövid mondat és link a kör review-jára, illetve a `test-review.md`-re — a teljes leírás ott áll), a bukott tesztek, a bukott statikus ellenőrzések és a nem teljesült DoD-pontok (teljes leírással). Az `Állapot` a kör lezárásakor érvényes, és a javítás után nem íródik át; egy későbbi körben ugyanez a tétel `nyitva — egymás után 2. bukás` (ha még bukik) vagy `lezárult — <mi változott>` (ha ez a kör igazolta). A számláló csak a `nyitva` sorokon áll._
 
 ### Definition of done
 
@@ -67,17 +72,24 @@ _Minden találat ide kerül: a review tételei és a tesztek átnézésének té
 
 - Minden task `[x]`: ✓ / ✗ (ha ✗: az elvégzetlen taskok felsorolása)
 
-### Javítás
+### Javított tételek
 
-- **A munkalista:** `round-01/validate-task.md` — 1. javítási kísérlet a háromból
-- **Javító ágensek:** `implement-fixer` 10:45 — a tételei: DoD-03; `review-fixer` 10:52 — a tételei: MF-01, MF-02, SG-01
-- **A javítás:** „a lejárat ellenőrzése a `verifyToken()`-be került; a `correlationId` a válasz fejlécébe kerül"
-- **Írás-hatókör és szerződés-integritás:** ✓ a javítás csak a kódhoz és a saját kör-mappájához nyúlt, tesztet nem gyengített
-  _(vagy: ✗ — az `auth.spec.ts` egy ellenőrzése lazább lett → visszaállítva, a hurok megállt, hibaleírás: `failed-validation-01.md`)_
+_Mit mutat ez a táblázat: a kör után futott javítást tételenként — mi változott, és melyik fájlban. A fájllistát a gép a ténylegesen változott fájlokkal veti össze; hogy a javítás sikerült-e, a következő kör `lezárult` állapota mutatja._
+
+| Tétel | Mi változott | Fájlok |
+|---|---|---|
+| DoD-03 | a `correlationId` a válasz fejlécébe kerül | `src/verify.ts` |
+| MF-01 | a lejárat ellenőrzése a `verifyToken()`-be került | `src/auth.ts` |
+| MF-02 | … | `src/auth.ts`, `src/auth.test.ts` |
+| SG-01 | a hibaüzenet egy helyen áll | `src/auth.ts` |
+
+_A sort a javító ágens tételenkénti jelentéséből a `round-log.py fix` írja; a `Fájlok` oszlopot az írás-hatókör kapu tényleges `changed` halmaza ellen ellenőrzi — a nem tételhez kötött változás egy `egyéb` sor, indokkal._
 
 ### A kör döntése
 
-FAIL → javítás (N/3), utána gyors kör. | PASS → a javítások beváltak, a státuszok `Kész`-re váltanak. | Megállt — elfogyott a három javítási kísérlet, vagy nem javítható eset jött ([melyik]) → emberi döntés kell, hibaleírás: `failed-validation-NN.md`.
+_Mit mutat ez a szakasz: miért indul új kör, miért állt meg vagy zárult a validálás — és ha volt javítás, ki javított, és mit mondtak a javítás utáni kapuk._
+
+FAIL → javítás (N/3), utána gyors kör. Javította: implement-fixer, review-fixer. A javítás utáni kapuk: írás-hatókör CLEAN, szerződés-integritás CLEAN. | PASS → a javítások beváltak, a státuszok `Kész`-re váltanak. | Megállt — elfogyott a három javítási kísérlet, vagy nem javítható eset jött ([melyik]) → emberi döntés kell, hibaleírás: `failed-validation-NN.md`.
 
 ---
 
@@ -107,22 +119,42 @@ _(megerősítő kör: minden lépés lefutott)_
 [VALIDATE · <nem javítható eset>]                        ← a hurok javítás nélkül állt meg
 
 <!-- ANCHOR:zaro-uzenet -->
-4. Jelezd: *"Validálás sikeres. Folytathatjuk a 8. lépéssel: dokumentáció szinkron (08-doc-sync). Az új fázis megkezdése előtt mindenképpen futtass egy `/clear` parancsot a kontextus kiürítéséhez, majd használd ezt a parancsot:*
+5. Jelezd:
+   **A záró üzenet:** a fázis saját mondata, utána a `phase-close.py` kimenete — futtasd, és **szó szerint** add tovább; utána semmi. A script a commit sorát, a következő lépés leírásának linkjét, a `/clear` felszólítást és a parancsot adja, ebben a sorrendben:
+
+   > *"Validálás sikeres. Folytathatjuk a 8. lépéssel: dokumentáció szinkron (08-doc-sync)."*
+
+   ```bash
+   python3 <platform-scripts-mappa>/phase-close.py --phase 07 --result pass --cycle specs/cycle-NN-<cycle-name>
+   ```
+
+   _Ha a script nem futtatható, a farok kézzel, ugyanebben a sorrendben:_
+   > `Commit: <azonosító> — <üzenet>`
+   > <doc-link:`/as-doc-sync`|skills-and-agents#as-doc-sync>
+   > *Az új fázis megkezdése előtt mindenképpen futtass egy `/clear` parancsot a kontextus kiürítéséhez, majd használd ezt a parancsot:*
    > ```
    > /as-doc-sync input: @specs/cycle-NN-<cycle-name>
    > ```
-   > <doc-link:`/as-doc-sync`|skills-and-agents#as-doc-sync>"*
 
 <!-- ANCHOR:megallas-folytatas-uzenet -->
 > **[VALIDATE · <a megállás oka> · javítási kísérlet N/3]**
-> *"A validálás megállt, emberi döntés kell: <a megállás oka egy mondatban — elfogyott a három javítási kísérlet / melyik nem javítható eset / a drift-korlát / a PR körében egy drift-javaslat vár döntésre / a hívó nem engedett javítást>. Amit a hurok próbált: <egy mondat>. A teendőt egy hibaleírás rögzíti: `test-report/<mappa>/failed-validation-NN.md` — a hiba valószínűleg a(z) <javasolt fázis> fázisban van, mert <indok>. A tervezési dokumentumok státuszához nem nyúltam, és tervezési fázisba nem küldelek vissza: a terv és a spec hibája mechanikus javítás vagy drift. Futtass egy `/clear` parancsot, majd folytasd így:*
+> *"A validálás megállt, emberi döntés kell: <a megállás oka egy mondatban — elfogyott a három javítási kísérlet / melyik nem javítható eset / a drift-korlát / a PR körében egy drift-javaslat vár döntésre / a hívó nem engedett javítást>. Amit a hurok próbált: <egy mondat>. A teendőt egy hibaleírás rögzíti: `test-report/<mappa>/failed-validation-NN.md` — a hiba valószínűleg a(z) <javasolt fázis> fázisban van, mert <indok>. A tervezési dokumentumok státuszához nem nyúltam, és tervezési fázisba nem küldelek vissza: a terv és a spec hibája mechanikus javítás vagy drift. <egy-két mondat arról, mit kell figyelembe venni>. A folyamat onnan a szokásos úton tér vissza ide (teljes flow: 06 → 07; quick-flow ciklusban: a quick-flow 3. fázisa → `/as-validate-quick-flow`)."*
+
+Utána a `phase-close.py` kimenete, **szó szerint** — a parancsot a script a hibaleírás `<field:f_fv_phase>` mezőjéből választja (drift-javaslatnál és a drift-korlátnál nincs parancs, hanem a döntés kimondása):
+
+```bash
+python3 <platform-scripts-mappa>/phase-close.py --phase 07 --result stop --cycle specs/cycle-NN-<cycle-name> --failure-description specs/cycle-NN-<cycle-name>/test-report/<mappa>/failed-validation-NN.md
+```
+
+_Ha a script nem futtatható, a farok kézzel, ugyanebben a sorrendben:_
+> `Commit: <azonosító> — <üzenet>`
+> *<doc-link:megállási út|self-healing-loops#failed-validation>*
+> *Futtass egy `/clear` parancsot, majd folytasd így:*
 > ```
 > /as-implement input: @specs/cycle-NN-<cycle-name>/test-report/validate/failed-validation-NN.md
 > ```
-> *<doc-link:megállási út|self-healing-loops#failed-validation>*
-> *<egy-két mondat arról, mit kell figyelembe venni>. A folyamat onnan a szokásos úton tér vissza ide (teljes flow: 06 → 07; quick-flow ciklusban: a quick-flow 3. fázisa → `/as-validate-quick-flow`)."*
 >
-> _A parancs a javasolt fázisé: kód → `/as-implement` · generált dokumentáció → `/as-doc-sync` · quick-flow ciklusban (`tasks.md` vagy a kód) → `/as-quick-flow` · a PR körének drift-javaslata → a felhasználó dönt a `drift-NN`-ről; jóváhagyás után helyben `/as-validate input: @specs/cycle-NN-<cycle-name>` viszi végig · a drift-korlát → a felhasználó dönt (a ciklus nem konvergál) · környezeti hiba → nincs fázis: a hiba elhárítása után `/as-validate input: @specs/cycle-NN-<cycle-name>` (quick-flow ciklusban `/as-validate-quick-flow`)._
+> _A parancs a javasolt fázisé: kód → `/as-implement` · generált dokumentáció → `/as-doc-sync` · quick-flow ciklusban (`tasks.md` vagy a kód) → `/as-quick-flow` · a PR körének drift-javaslata → a felhasználó dönt a `drift-NN`-ről; jóváhagyás után helyben `/as-validate input: @specs/cycle-NN-<cycle-name>` viszi végig · a drift-korlát → **nincs parancs**: a nyitott spec-kérdést (melyik `DoD-NN` / spec-mondat, és mi a két lehetséges döntés) adod a felhasználónak döntésre — nem az `/as-implement`-et · környezeti hiba → nincs fázis: a hiba elhárítása után `/as-validate input: @specs/cycle-NN-<cycle-name>` (quick-flow ciklusban `/as-validate-quick-flow`)._
 > **A válasz végén: kattintható link a hibaleírásra és a `validation-report.md`-re.**
 
 <!-- ANCHOR:validate-task-sablon -->
@@ -169,7 +201,7 @@ _A kör bukott tételei, amelyeket ez a javítás javít: minden `Must fix`, és
 
 ## Melyik fázisban lehet a hiba, és miért
 
-<a javasolt fázis indoklása: kód → `06` · generált dokumentáció → `08` · tartalmi változás a PR körében → a drift-javaslat · quick-flow ciklusban a `tasks.md` · környezet vagy a drift-korlát → nincs fázis. A terv és a spec hibája nem ide tartozik: az mechanikus javítás vagy drift>
+<a javasolt fázis indoklása: kód → `06` (csak kódszintű döntésnél) · generált dokumentáció → `08` · tartalmi változás a PR körében → a drift-javaslat · quick-flow ciklusban a `tasks.md` · környezet vagy a drift-korlát → nincs fázis (a drift-korlátnál a nyitott spec-kérdés a felhasználó döntése). A terv és a spec hibája nem ide tartozik: az mechanikus javítás vagy drift; egy `[spec-ütközés: …]` jelölésű nyitott tétel mellett a fázis nem lehet `06`. Tervezési fázist (`02`, `03a`, `03b`) a hibaleírás nem címez — egy megjegyzésben sem>
 
 ## Hogyan folytasd
 

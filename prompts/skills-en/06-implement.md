@@ -16,7 +16,7 @@ subagents:
 scripts:
   - "scripts/test-substance-check.py — the vacuous test-body gate (TB1)"
   - "scripts/report-gate-check.py — the report-phase gate (TR6)"
-  - "scripts/secrets-check.py — before the closing commit: no tracked secret file under secrets/"
+  - "scripts/secrets-check.py — before the closing commit: no tracked secret file under .alespec-secrets/"
   - "scripts/cycle-status.py — the generated cycle-status.md (--write) in the closing commit"
   - "scripts/drift-check.py — the gate of a pending drift and the check of the incorporation"
   - "scripts/static-checks.py — the quick static checks at the end of the phase (--phase implement)"

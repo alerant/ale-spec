@@ -19,8 +19,18 @@
 *"A spec minőségellenőrzése átment és minden kérdés lezárt. Készen áll a spec tervezésre? Ha megerősíted, átállítom `Tervezésre kész` státuszra."*
 
 <!-- ANCHOR:zaro-uzenet -->
-> *"A spec kész. Folytathatjuk a 3. lépéssel (plan). Az új fázis megkezdése előtt mindenképpen futtass egy `/clear` parancsot a kontextus kiürítéséhez, majd használd ezt a parancsot:
+**A záró üzenet:** a fázis saját mondata, utána a `phase-close.py` kimenete — futtasd, és **szó szerint** add tovább; utána semmi. A script a commit sorát, a következő lépés leírásának linkjét, a `/clear` felszólítást és a parancsot adja, ebben a sorrendben:
+
+> *"A spec kész. Folytathatjuk a 3. lépéssel (plan)."*
+
+```bash
+python3 <platform-scripts-mappa>/phase-close.py --phase 02 --result pass --cycle specs/cycle-NN-<cycle-name>
+```
+
+_Ha a script nem futtatható, a farok kézzel, ugyanebben a sorrendben:_
+> `Commit: <azonosító> — <üzenet>`
+> <doc-link:`/as-write-code-plan`|skills-and-agents#as-write-code-plan>
+> *Az új fázis megkezdése előtt mindenképpen futtass egy `/clear` parancsot a kontextus kiürítéséhez, majd használd ezt a parancsot:*
 > ```
 > /as-write-code-plan input: @specs/cycle-NN-<cycle-name>/spec.md, ciklus: cycle-NN-<cycle-name>
 > ```
-> <doc-link:`/as-write-code-plan`|skills-and-agents#as-write-code-plan>"*

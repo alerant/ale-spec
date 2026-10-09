@@ -16,7 +16,7 @@ subagents:
 scripts:
   - "scripts/test-substance-check.py — vacuous teszt-törzs kapu (TB1)"
   - "scripts/report-gate-check.py — riport-fázis kapu (TR6)"
-  - "scripts/secrets-check.py — a záró commit előtt: nincs követett titokfájl a secrets/ alatt"
+  - "scripts/secrets-check.py — a záró commit előtt: nincs követett titokfájl a .alespec-secrets/ alatt"
   - "scripts/cycle-status.py — a generált cycle-status.md (--write) a záró commitban"
   - "scripts/drift-check.py — a függő drift kapuja és a beépítés ellenőrzése"
   - "scripts/static-checks.py — a gyors statikus ellenőrzések a fázis végén (--phase implement)"

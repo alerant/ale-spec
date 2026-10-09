@@ -404,7 +404,9 @@ _**The configuration lifecycle (KF1) — a mandatory row for every new/modified 
 
 | Parameter | Where it comes from (default / file / env) | Local run | Unit/integration test | Container / compose | Dev deploy | If it is missing |
 |---|---|---|---|---|---|---|
-| `TMP_CONFIG_PATH` | env, default `config/tmp-config.yaml` | `.env` | `→ 03b` | `docker-compose.yml` `environment:` + a volume mount | the deployment env | fail-fast at startup |
+| `TMP_CONFIG_PATH` | env, default `config/tmp-config.yaml` | `.env` | `→ 03b` | `docker-compose.yml` `environment:` + a volume mount | the deployment env — `[P-04]` (`deploy/template.yaml` `env:`) | fail-fast at startup |
+
+_**The `Dev deploy` cell — a source injected at deploy time, with a reference.** If the cell names a source injected at deploy time (an environment variable, a secret, a configuration object — for example a ConfigMap, a Secret —, a template parameter, a Helm value, a mount), it also **shows what passes it on**: either a `[P-…]` change to the deployment template / descriptor (part of `<sec:planned_changes>` of the plan), or the file of the existing template that already passes it (`file` or `file:line`). A bare "ConfigMap `x`" is not enough: the name of the parameter has to stand in the descriptor that starts the package, otherwise the package starts without it in the target environment. Next to such a row the `<sec:plan_deployment>` section cannot say that "the deployment does not change". For a **secret** its name also goes into the `Required secrets` field of the deploy section of `conventions.md` (GC1). A `—`, "not relevant", "as locally" cell is an exception. The mechanical gate (`C7`) checks that the reference is there and that the file exists, the analysis checks its content._
 
 _The last column is mandatory: **fail-fast** or a **concrete default** — "it is not defined" is not acceptable. If a cell would stay empty, that is a **missing plan**: either you fill it in, or it becomes a `plan-questions.md` question._
 

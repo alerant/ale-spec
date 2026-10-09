@@ -16,7 +16,7 @@ flowchart TD
     classDef out fill:#f1f5f9,stroke:#64748b,stroke-width:2px,color:#1e293b,stroke-dasharray: 5 3;
 
     subgraph Setup ["<b>⚙️ PROJECT SETUP (ONCE)</b>"]
-        P00["00 — Project initialisation"]:::setup
+        P00["00 — Project setup (as-project-setup)"]:::setup
         P00_Loop{"Any questions left?"}:::decision
         DocConv["conventions.md"]:::doc
         In00(["User Input: project goals & answers"]):::userInput
@@ -133,14 +133,15 @@ flowchart TD
     P07_Check -- "FAIL: Must Fix finding (MF-NN)" --> P07_RFixer["review-fixer subagent<br/>(06 fix mode, [validate-loop])<br/>work list: round-NN/validate-task.md"]:::dev
     P07_Fixer -- "fix done → light round,<br/>then a full confirming round" --> P07
     P07_RFixer -- "fix done → light round,<br/>then a full confirming round + re-review" --> P07
-    P07_Fixer -. "escalation signal (VD3b)" .-> P07_Esc
-    P07_RFixer -. "escalation signal (VD3b)" .-> P07_Esc
-    P07_Check -- "a MECHANICAL error of the plan / spec<br/>(a command cell, a typo — VD3b)" --> P07_Mech["the validation fixes it in place<br/>(contract-guard.py decides whether it is mechanical)"]:::dev
+    P07_Fixer -. "escalation / question → to the orchestrator" .-> P07_Classify
+    P07_RFixer -. "escalation / question → to the orchestrator" .-> P07_Classify
+    P07_Check -- "a MECHANICAL error of the plan / spec<br/>(a command cell, a typo, a proven e2e prerequisite — VD3b)" --> P07_Mech["the validation fixes it in place<br/>(contract-guard.py decides whether it is mechanical)"]:::dev
     P07_Mech -- "the same round again" --> P07
-    P07_Check -- "not green after three fix attempts /<br/>a case that cannot be fixed / the drift limit" --> P07_Stop["Loop stops → STOP + failed-validation-NN.md<br/>(a real stop: an external cause, no convergence;<br/>for a code failure 06 continues)"]:::doc
-    P07_Check -- "a CONTENT gap (VD3b):<br/>it would only be green by changing a test/DoD,<br/>or the plan covers no scenario for a DoD" --> P07_Esc["Drift: spec-/plan-drift-NN.md<br/>(awaiting approval) → incorporated in place<br/>→ implement-fixer on the tasks of the drift<br/>(in the PR round only a proposal)"]:::doc
+    P07_Check -- "an open Must fix — BEFORE the stop" --> P07_Classify{"VD3b classification: content?<br/>([spec-conflict: DoD-NN] marking · green only by<br/>changing a test/DoD · an uncovered DoD)"}:::decision
+    P07_Classify -- "no — and not green after three fix attempts /<br/>a case that cannot be fixed / the drift limit" --> P07_Stop["Loop stops → STOP + failed-validation-NN.md<br/>(a code-level decision → 06; spec-level → a drift;<br/>the drift limit → the user decides on the spec question)"]:::doc
+    P07_Classify -- "yes — a CONTENT error (even after the three attempts):<br/>the correct fix clashes with a DoD-NN,<br/>it would only be green by changing a test/DoD,<br/>or the plan covers no scenario for a DoD" --> P07_Esc["Drift: spec-/plan-drift-NN.md<br/>(awaiting approval) → incorporated in place<br/>→ implement-fixer on the tasks of the drift<br/>(in the PR round only a proposal — not EXHAUSTED)"]:::doc
     P07_Esc -. "after the user's approval:<br/>a full round, the counter restarts" .-> P07
-    P07_Stop -. "a code failure: 06 continues" .-> P06
+    P07_Stop -. "a code-level decision: 06 continues" .-> P06
 
     %% Validation Pass
     P07_Check -- "PASS (Yes)" --> DocStatusKesz["status of spec.md, plan.md, tasks.md: Done"]:::doc
@@ -159,7 +160,7 @@ flowchart TD
     P09_DocCheck -. "Yes → doc-sync again before the merge (DS23.2)" .-> P08
     P09_DocCheck -- "No → according to `## Review and merge` in conventions.md" --> Merge["09 — Merge and deploy test (no PR)<br/>bring in main + bump → deploy + dev-test (if there is a deploy section)<br/>→ merge (RD8) — no pre-merge test round"]
     P09_DocCheck -- "PR submission: yes" --> MergePR["09a create-pr → 09b merge<br/>bring in main + bump → as-validate into pr-validate/<br/>→ the provider decides on mergeability → merge"]
-    Merge -. "dev-test fails → failed-validation-NN.md (dev-test/)" .-> P07_Stop
+    Merge -. "dev-test fails → diagnostics → diagnostics.log → rollback → failed-validation-NN.md (dev-test/)" .-> P07_Stop
     MergePR -. "stops / waits for a human → failed-validation-NN.md (pr-validate/)" .-> P07_Stop
     Merge --> End([Cycle finished])
     MergePR --> End

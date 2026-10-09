@@ -56,7 +56,7 @@
 #      előre engedélyezett eszköz-lista kell, platformonként más alakban.
 #   3. A verdikt forrása — lásd fent.
 #
-# ⚠ A CLI-kapcsolók gyorsan változnak. Ezért van `--selftest`: a `00-init-project`
+# ⚠ A CLI-kapcsolók gyorsan változnak. Ezért van `--selftest`: a `00-project-setup`
 # futtatja a projekt indításakor, hogy az elavulás a PROJEKT INDÍTÁSAKOR
 # derüljön ki, ne éles PR-en.
 #

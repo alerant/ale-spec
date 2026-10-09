@@ -11,7 +11,7 @@
 
 ### Git preflight (branch-opening phase — `00` / `01`)
 
-> This description applies to the **branch-opening** phases (`00-init-project`, `01-add-cycles`) — they are the ones branching off `main`. Phases `02`–`09` do **not** use it.
+> This description applies to the **branch-opening** phases (`00-project-setup`, `01-add-cycles`) — they are the ones branching off `main`. Phases `02`–`09` do **not** use it.
 
 #### No-VCS gate (BD11) — always, first
 

@@ -12,8 +12,18 @@
 *"A teszt-terv minőségellenőrzése átment és minden kérdés lezárt. Készen áll a plan tasks írásra? Ha megerősíted, átállítom `<status:ready_for_tasks>` státuszra."*
 
 <!-- ANCHOR:zaro-uzenet -->
-> *"A plan kész. Folytathatjuk a 4. lépéssel (tasks). Az új fázis megkezdése előtt mindenképpen futtass egy `/clear` parancsot a kontextus kiürítéséhez, majd használd ezt a parancsot:*
+**A záró üzenet:** a fázis saját mondata, utána a `phase-close.py` kimenete — futtasd, és **szó szerint** add tovább; utána semmi. A script a commit sorát, a következő lépés leírásának linkjét, a `/clear` felszólítást és a parancsot adja, ebben a sorrendben:
+
+> *"A plan kész. Folytathatjuk a 4. lépéssel (tasks)."*
+
+```bash
+python3 <platform-scripts-mappa>/phase-close.py --phase 03b --result pass --cycle specs/cycle-NN-<cycle-name>
+```
+
+_Ha a script nem futtatható, a farok kézzel, ugyanebben a sorrendben:_
+> `Commit: <azonosító> — <üzenet>`
+> <doc-link:`/as-write-tasks`|skills-and-agents#as-write-tasks>
+> *Az új fázis megkezdése előtt mindenképpen futtass egy `/clear` parancsot a kontextus kiürítéséhez, majd használd ezt a parancsot:*
 > ```
 > /as-write-tasks input: @specs/cycle-NN-<cycle-name>/plan.md
 > ```
-> <doc-link:`/as-write-tasks`|skills-and-agents#as-write-tasks>"*

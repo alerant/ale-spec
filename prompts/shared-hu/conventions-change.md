@@ -3,7 +3,7 @@
      kapuja (tehát a plan-fixer is) beemeli. Egy helyen szerkeszd. -->
 **Kapu-konfiguráció együtt mozog a struktúrával (GC1).**
 
-A `conventions.md` a **projekt** szintű igazságforrás, és a `00-init-project` a tulajdonosa — de több **determinisztikus kapu is ebből olvas**, ezért ha egy ciklus olyat változtat, amit egy kapu itt keres, a `conventions.md`-t **ugyanabban a ciklusban** hozzá kell igazítani. Ellenkező esetben a kapu a régi helyen/értékkel keres, és a `07-validate` bukik — a hiba két fázissal később, a validálásban derül ki.
+A `conventions.md` a **projekt** szintű igazságforrás, és a `00-project-setup` a tulajdonosa — de több **determinisztikus kapu is ebből olvas**, ezért ha egy ciklus olyat változtat, amit egy kapu itt keres, a `conventions.md`-t **ugyanabban a ciklusban** hozzá kell igazítani. Ellenkező esetben a kapu a régi helyen/értékkel keres, és a `07-validate` bukik — a hiba két fázissal később, a validálásban derül ki.
 
 **Amit kapu olvas a `conventions.md`-ből** (ha a ciklus ezekhez hozzáér, a szekció frissítése a ciklus része):
 

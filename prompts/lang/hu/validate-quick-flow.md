@@ -10,10 +10,20 @@
 -->
 
 <!-- ANCHOR:zaro-uzenet -->
-5. Jelezd: *"Validálás sikeres, a `tasks.md` státusza `<status:done>`. Folytathatjuk a ciklusvéggel, a `conventions.md` `## <sec:cv_review_and_merge>` szekciója szerint (`PR submission: no` → a beolvasztás a gépeden, `yes` → pull request). Az új lépés előtt mindenképpen futtass egy `/clear` parancsot a kontextus kiürítéséhez, majd használd a megfelelő parancsot:*
+5. Jelezd:
+   **A záró üzenet:** a fázis saját mondata, utána a `phase-close.py` kimenete — futtasd, és **szó szerint** add tovább; utána semmi. A script a commit sorát, a következő lépés leírásának linkjét, a `/clear` felszólítást és a parancsot adja, ebben a sorrendben:
+
+   > *"Validálás sikeres, a `tasks.md` státusza `<status:done>`. Folytathatjuk a ciklusvéggel, a `conventions.md` `## <sec:cv_review_and_merge>` szekciója szerint (`PR submission: no` → a beolvasztás a gépeden, `yes` → pull request). <ha egy felsorolt kategóriában volt kihagyott teszt: melyik, és mi maradt így bizonyítatlanul>"*
+
+   ```bash
+   python3 <platform-scripts-mappa>/phase-close.py --phase validate-quick-flow --result pass --cycle specs/cycle-NN_quick-flow_<cycle-name>
+   ```
+
+   _Ha a script nem futtatható, a farok kézzel, ugyanebben a sorrendben:_
+   > `Commit: <azonosító> — <üzenet>`
+   > <a `PR submission` mező szerint: `no` → <doc-link:`/as-merge-deploy-test`|skills-and-agents#as-merge-deploy-test> · `yes` → <doc-link:`/as-create-pr`|skills-and-agents#as-create-pr>>
+   > *Az új lépés előtt mindenképpen futtass egy `/clear` parancsot a kontextus kiürítéséhez, majd használd ezt a parancsot:*
    > ```
-   > /as-merge-deploy-test input: @specs/cycle-NN_quick-flow_<cycle-name>
-   > /as-create-pr input: @specs/cycle-NN_quick-flow_<cycle-name>
+   > <a `PR submission` mező szerint EGY parancs:>
+   > <no: /as-merge-deploy-test input: @specs/cycle-NN_quick-flow_<cycle-name> | yes: /as-create-pr input: @specs/cycle-NN_quick-flow_<cycle-name>>
    > ```
-   > *<doc-link:`/as-merge-deploy-test`|skills-and-agents#as-merge-deploy-test> · <doc-link:`/as-create-pr`|skills-and-agents#as-create-pr>*
-   *<ha egy felsorolt kategóriában volt kihagyott teszt: melyik, és mi maradt így bizonyítatlanul>"*

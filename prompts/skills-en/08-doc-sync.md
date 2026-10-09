@@ -61,7 +61,7 @@ Your working files:
 
 0. **Identifying the cycle:** if the user gave a cycle/file, use that; otherwise offer the most recent `specs/cycle-*` folder for confirmation — <!-- INCLUDE:lang/common.md#ciklus-beazonositas --> — and wait for the answer before moving on.
 
-1. **`conventions.md` existence check:** read `conventions.md` in the root of the project (especially the `## <sec:cv_references>` section — this is the register of source grounding, DS19). If it does not exist, STOP — they should return to phase `00`.
+1. **`conventions.md` existence check:** read `conventions.md` in the root of the project (especially the `## <sec:cv_references>` section — this is the register of source grounding, DS19 —, and the `PR submission` field of the `## <sec:cv_review_and_merge>` section: the command of the closing message of the phase is decided by it). If it does not exist, STOP — they should return to phase `00`.
 
 2. **Working-tree check (only with VCS):** run `git status --short`. <!-- INCLUDE:shared/commit-no-ask.md#worktree-check --> (The doc-sync looks at the diff of the cycle against the main branch; without a clean working tree the diff is misleading. In a No-VCS project it is skipped.)
 
@@ -88,7 +88,7 @@ The skill names **only two files as mandatory**, which the doc-sync produces and
 
 **One further file outside `docs-generated/` is owned by the doc-sync:** **`specs/test-conventions.md`** (next to `specs/roadmap.md`, **not** in `docs-generated/`). This is **outside the scope** of the folder walk (DS11) and of the DS22 folder-index set equality — it has its own rules, see "Maintaining `specs/test-conventions.md` (TC1–TC11)".
 
-> **The boundary towards `conventions.md` (TC1/c) — what the doc-sync does NOT write.** The `conventions.md` in the root of the project is the property of `00-init-project`, and **deterministic gates read it**: the `## <sec:cv_test_reporting>` (report artifacts, `**<field:f_artifact_path_base>:**`, report-generating commands) belongs to the TR3 gate, the `## Sonar` to the Quality Gate. The doc-sync does **not touch** these. What goes into `test-conventions.md` are the **recipes and coordinates** (how the stack starts, which call, which test user) — the **report paths do not**. If a cycle restructures the reporting, that has to be carried over in `conventions.md`, with the cycle's own task (GC1, see `03a-write-code-plan`) — updating `test-conventions.md` is not a substitute for it, and the doc-sync does not make up for it either.
+> **The boundary towards `conventions.md` (TC1/c) — what the doc-sync does NOT write.** The `conventions.md` in the root of the project is the property of `00-project-setup`, and **deterministic gates read it**: the `## <sec:cv_test_reporting>` (report artifacts, `**<field:f_artifact_path_base>:**`, report-generating commands) belongs to the TR3 gate, the `## Sonar` to the Quality Gate. The doc-sync does **not touch** these. What goes into `test-conventions.md` are the **recipes and coordinates** (how the stack starts, which call, which test user) — the **report paths do not**. If a cycle restructures the reporting, that has to be carried over in `conventions.md`, with the cycle's own task (GC1, see `03a-write-code-plan`) — updating `test-conventions.md` is not a substitute for it, and the doc-sync does not make up for it either.
 
 ---
 

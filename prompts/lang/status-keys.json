@@ -126,7 +126,9 @@
       "roadmap_input_from_prev": "Input from prev cycle",
       "roadmap_input_future": "Input for future cycles",
       "cv_architecture": "Architektúra",
-      "architecture_in_cycle": "Architektúra a ciklusban"
+      "architecture_in_cycle": "Architektúra a ciklusban",
+      "round_steps": "Teszt lépések",
+      "round_fixed_items": "Javított tételek"
     },
     "fields": {
       "f_status": "Státusz",
@@ -266,7 +268,13 @@
       "f_arch_contains": "Mit tartalmaz",
       "f_arch_may_call": "Kit hívhat",
       "f_arch_processing_model": "Feldolgozási modell és tiltások",
-      "f_arch_test_consequence": "Tesztelési következmény"
+      "f_arch_test_consequence": "Tesztelési következmény",
+      "f_fixed_item": "Tétel",
+      "f_what_changed": "Mi változott",
+      "f_files": "Fájlok",
+      "f_revalidation": "Újravalidálás",
+      "f_deploy_diagnostics": "Hiba-diagnosztika",
+      "f_package_smoke": "package-smoke"
     },
     "status": {
       "draft": "Piszkozat",
@@ -350,7 +358,10 @@
       "deploy_none": "nincs",
       "dev_test_none": "nincs",
       "arch_none": "nincs előírás",
-      "arch_not_prescribed": "A projekt nem ír elő architektúrát"
+      "arch_not_prescribed": "A projekt nem ír elő architektúrát",
+      "finding_new": "új",
+      "fixed_other": "egyéb",
+      "spec_conflict_marker": "spec-ütközés"
     },
     "ui": {
       "cs_title": "CIKLUS STÁTUSZ",
@@ -480,7 +491,27 @@
       "mac_cycle_placeholder": "<a ciklus mappája>",
       "cs_pending_drift": "Függő drift",
       "cs_pending_drift_note": "a drift beépítéséig a 06, a 07, a 08 és a ciklusvég nem indul",
-      "cs_deploy": "Deploy"
+      "cs_deploy": "Deploy",
+      "vr_explain_steps": "_Mit mutat ez a táblázat: a kör lépéseit a végrehajtás sorrendjében — mi futott, és egy szóval és egy mondattal az eredménye. A tételek a következő táblázatban állnak._",
+      "vr_explain_findings": "_Mit mutat ez a táblázat: a kör minden találatát és az állapotát a kör lezárásakor — `új`: ez a kör találta; `nyitva`: egy korábbi körből átjött, és most is bukik; `lezárult`: egy korábbi körben javítva, ez a kör igazolta; `nem javítjuk`: tudatos döntés, indokkal._",
+      "vr_explain_fixed": "_Mit mutat ez a táblázat: a kör után futott javítást tételenként — mi változott, és melyik fájlban. A fájllistát a gép a ténylegesen változott fájlokkal veti össze; hogy a javítás sikerült-e, a következő kör `lezárult` állapota mutatja._",
+      "vr_explain_verdict": "_Mit mutat ez a szakasz: miért indul új kör, miért állt meg vagy zárult a validálás — és ha volt javítás, ki javított, és mit mondtak a javítás utáni kapuk._",
+      "vr_fixed_by": "Javította: {fixers}.",
+      "vr_gates_after_fix": "A javítás utáni kapuk: írás-hatókör {ws}, szerződés-integritás {cg}.",
+      "vr_revalidation": "Újravalidálás a `{path}` bedolgozása után{drift}.",
+      "vr_revalidation_drift": " (`{drift}`)",
+      "pc_commit": "A fázis commitja: `{sha}` — {subject}",
+      "pc_no_vcs": "A projektnek nincs verziókezelője — commit nem készült.",
+      "pc_clear": "Az új lépés megkezdése előtt mindenképpen futtass egy `/clear` parancsot a kontextus kiürítéséhez, majd használd ezt a parancsot:",
+      "pc_revalidation_note": "(A validálás a parancsból tudja, hogy a hibaleírás bedolgozása után fut. Azért kell kézzel indítanod, mert a `/clear`-t csak te adhatod ki: így a validálás friss kontextussal indul, és nem cipeli tovább az implementálás teljes előzményét.)",
+      "pc_no_command_drift": "Nincs folytató parancs: a `{drift}` drift-javaslatról te döntesz. Jóváhagyás után a `/as-validate input: @{cycle}` viszi végig.",
+      "pc_no_command_question": "Nincs folytató parancs: a nyitott spec-kérdés a te döntésed — a kérdés és a két lehetséges döntés a hibaleírásban: `{path}`.",
+      "pc_env": "Környezeti hiba: az elhárítása után futtasd újra az ellenőrzést.",
+      "kf_deploy_source_words": "configmap, secret, env, környezeti változó, deployment env, template, sablon, helm, values.yaml, mount, vault, param",
+      "kf_deploy_source_exceptions": "—, -, n/a, nincs, nem releváns, mint lokálisan",
+      "ds_last_success": "Utolsó sikeres deploy",
+      "ds_first_run": "még nem futott — a következő deploy a lánc első futása",
+      "ds_diagnostics_none": "nincs megadva — bukáskor az ok a visszaállítás után nem visszakereshető"
     }
   },
   "en": {
@@ -610,7 +641,9 @@
       "roadmap_input_from_prev": "Input from prev cycle",
       "roadmap_input_future": "Input for future cycles",
       "cv_architecture": "Architecture",
-      "architecture_in_cycle": "Architecture in the cycle"
+      "architecture_in_cycle": "Architecture in the cycle",
+      "round_steps": "Test steps",
+      "round_fixed_items": "Fixed items"
     },
     "fields": {
       "f_status": "Status",
@@ -750,7 +783,13 @@
       "f_arch_contains": "Contains",
       "f_arch_may_call": "May call",
       "f_arch_processing_model": "Processing model and prohibitions",
-      "f_arch_test_consequence": "Testing consequence"
+      "f_arch_test_consequence": "Testing consequence",
+      "f_fixed_item": "Item",
+      "f_what_changed": "What changed",
+      "f_files": "Files",
+      "f_revalidation": "Re-validation",
+      "f_deploy_diagnostics": "Failure diagnostics",
+      "f_package_smoke": "package-smoke"
     },
     "status": {
       "draft": "Draft",
@@ -834,7 +873,10 @@
       "deploy_none": "none",
       "dev_test_none": "none",
       "arch_none": "none prescribed",
-      "arch_not_prescribed": "The project prescribes no architecture"
+      "arch_not_prescribed": "The project prescribes no architecture",
+      "finding_new": "new",
+      "fixed_other": "other",
+      "spec_conflict_marker": "spec-conflict"
     },
     "ui": {
       "cs_title": "CYCLE STATUS",
@@ -964,7 +1006,27 @@
       "mac_cycle_placeholder": "<the cycle folder>",
       "cs_pending_drift": "Pending drift",
       "cs_pending_drift_note": "until the drift is applied, 06, 07, 08 and the end of the cycle do not start",
-      "cs_deploy": "Deploy"
+      "cs_deploy": "Deploy",
+      "vr_explain_steps": "_What this table shows: the steps of the round in the order of execution — what ran, and its result in a word and a sentence. The items are in the next table._",
+      "vr_explain_findings": "_What this table shows: every finding of the round and its state at the closing of the round — `new`: this round found it; `open`: carried over from an earlier round, and it still fails; `closed`: fixed in an earlier round, this round confirmed it; `not fixing`: a conscious decision, with a reason._",
+      "vr_explain_fixed": "_What this table shows: the fix that ran after the round, item by item — what changed, and in which file. The machine compares the file list with the files that actually changed; whether the fix succeeded is shown by the `closed` state in the next round._",
+      "vr_explain_verdict": "_What this section shows: why a new round starts, why the validation stopped or closed — and if there was a fix, who fixed it, and what the gates said after the fix._",
+      "vr_fixed_by": "Fixed by: {fixers}.",
+      "vr_gates_after_fix": "The gates after the fix: write scope {ws}, contract integrity {cg}.",
+      "vr_revalidation": "Re-validation after incorporating `{path}`{drift}.",
+      "vr_revalidation_drift": " (`{drift}`)",
+      "pc_commit": "The commit of the phase: `{sha}` — {subject}",
+      "pc_no_vcs": "The project has no version control — no commit was made.",
+      "pc_clear": "Before starting the next step, be sure to run a `/clear` command to empty the context, then use this command:",
+      "pc_revalidation_note": "(The validation knows from the command that it runs after the failure description was incorporated. You have to start it by hand because only you can issue `/clear`: this way the validation starts with a fresh context and does not carry on the whole history of the implementation.)",
+      "pc_no_command_drift": "No continuation command: you decide on the `{drift}` drift proposal. After the approval `/as-validate input: @{cycle}` carries it through.",
+      "pc_no_command_question": "No continuation command: the open spec question is your decision — the question and the two possible decisions are in the failure description: `{path}`.",
+      "pc_env": "An environment failure: after fixing it, run the check again.",
+      "kf_deploy_source_words": "configmap, secret, env, environment variable, deployment env, template, helm, values.yaml, mount, vault, param",
+      "kf_deploy_source_exceptions": "—, -, n/a, none, not relevant, as locally",
+      "ds_last_success": "Last successful deploy",
+      "ds_first_run": "not run yet — the next deploy is the first run of the chain",
+      "ds_diagnostics_none": "not set — on a failure the cause cannot be traced after the rollback"
     }
   }
 }

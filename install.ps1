@@ -525,7 +525,7 @@ function Ask-Languages {
 # ── 2/c. lépés: A ciklusvég üzemmódja és a CI-ágens ────────────────
 # Két kérdés, a másodikat csak a központosított válasz nyitja meg. Izolált
 # válasznál a `.ci/` mappa NEM jön létre — a hiánya is információ: a
-# `00-init-project` kereszt-ellenőrzése ezt veti össze az `SDD mode` mezővel.
+# `00-project-setup` kereszt-ellenőrzése ezt veti össze az `SDD mode` mezővel.
 function Ask-SddMode {
     if (-not [string]::IsNullOrWhiteSpace($script:SDD_MODE_CHOICE)) { return }
 
@@ -1036,7 +1036,7 @@ function Show-Summary {
         Write-Separator
         Write-Host ""
         Write-Host "  ${GRAY}Kezdéshez indítsd el az Antigravity CLI-t a projektedben,"
-        Write-Host "  és kérd a ${CYAN}as-init-project${GRAY} skill futtatását.${RESET}"
+        Write-Host "  és kérd a ${CYAN}as-project-setup${GRAY} skill futtatását.${RESET}"
     } elseif ($script:PLATFORM_CHOICE -eq "claude") {
         Write-Host "  ${WHITE}Platform:${RESET} ${BOLD}Claude Code${RESET}"
         Write-Host ""
@@ -1048,7 +1048,7 @@ function Show-Summary {
         Write-Separator
         Write-Host ""
         Write-Host "  ${GRAY}Kezdéshez indítsd el a Claude Code-ot a projektedben,"
-        Write-Host "  és futtasd a ${CYAN}as-init-project${GRAY} skillt.${RESET}"
+        Write-Host "  és futtasd a ${CYAN}as-project-setup${GRAY} skillt.${RESET}"
     } elseif ($script:PLATFORM_CHOICE -eq "cursor") {
         Write-Host "  ${WHITE}Platform:${RESET} ${BOLD}Cursor${RESET}"
         Write-Host ""
@@ -1063,7 +1063,7 @@ function Show-Summary {
         Write-Separator
         Write-Host ""
         Write-Host "  ${GRAY}Kezdéshez indítsd el a Cursor Agent CLI-t (${CYAN}agent${GRAY}) a projektedben,"
-        Write-Host "  és kérd a ${CYAN}as-init-project${GRAY} skill futtatását.${RESET}"
+        Write-Host "  és kérd a ${CYAN}as-project-setup${GRAY} skill futtatását.${RESET}"
     } elseif ($script:PLATFORM_CHOICE -eq "codex") {
         Write-Host "  ${WHITE}Platform:${RESET} ${BOLD}Codex CLI${RESET}"
         Write-Host ""
@@ -1081,7 +1081,7 @@ function Show-Summary {
         Write-Separator
         Write-Host ""
         Write-Host "  ${GRAY}Kezdéshez indítsd el a Codex CLI-t a projektedben,"
-        Write-Host "  és kérd a ${CYAN}as-init-project${GRAY} skill futtatását.${RESET}"
+        Write-Host "  és kérd a ${CYAN}as-project-setup${GRAY} skill futtatását.${RESET}"
     } else {
         Write-Host "  ${WHITE}Platform:${RESET} ${BOLD}GitHub Copilot (CLI & IDE)${RESET}"
         Write-Host ""
@@ -1093,7 +1093,7 @@ function Show-Summary {
         Write-Separator
         Write-Host ""
         Write-Host "  ${GRAY}Kezdéshez a Copilot Chat ablakban vagy a Copilot CLI-ben"
-        Write-Host "  hívd meg a ${CYAN}/as-init-project${GRAY} skillt a kezdéshez!${RESET}"
+        Write-Host "  hívd meg a ${CYAN}/as-project-setup${GRAY} skillt a kezdéshez!${RESET}"
     }
     Write-Host ""
 }

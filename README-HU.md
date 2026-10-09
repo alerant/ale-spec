@@ -46,11 +46,11 @@ A telepítő interaktívan bekéri a célprojekt mappáját, a platformot és a 
 
 ## 2. Alapvető parancsok
 
-A telepítés után a platform chat felületén a `/` karakter leütésével érheted el a skilleket. Kezdéshez: `/as-init-project`.
+A telepítés után a platform chat felületén a `/` karakter leütésével érheted el a skilleket. Kezdéshez: `/as-project-setup`.
 
 | parancs | mit csinál |
 |---|---|
-| `/as-init-project` | A projekt legelső inicializálása — létrehozza a `conventions.md` fájlt. |
+| `/as-project-setup` | Projekt-beállítás, bármikor újrafuttatható — az első futás létrehozza a `conventions.md` fájlt, később egy beállítást (Sonar, deploy) pótol vagy módosít. |
 | `/as-add-cycles` | Új fejlesztési ciklus felvétele az ütemtervbe (`roadmap.md`). |
 | `/as-write-spec` | A követelmények rögzítése, a ciklus specifikációja (`spec.md`). |
 | `/as-write-code-plan` | A technikai terv **kód-oldala**: koordináták, tervezett módosítások, konfiguráció, séma. |
@@ -110,7 +110,7 @@ flowchart LR
         direction TB
         C1["<b>9b</b> Validálás<br/>(önjavító hurokkal)"]:::ci
         C2["<b>9b</b> Merge"]:::ci
-        SONC["Központi<br/>Sonar"]:::ext
+        SONC["Távoli (remote)<br/>Sonar"]:::ext
         C1 --> C2
         C2 -.-> SONC
     end
@@ -156,7 +156,7 @@ A dokumentáció külön nyilvántartja a megvalósult rendszer **eltéréseit a
 
 A keret a promptok mellé **scripteket** telepít, és a fázishatárokon ezek mondják ki a PASS/FAIL-t: minőségi kapuk (kereszt-fázisos konzisztencia, elfogadási kritérium ↔ bizonyíték, riport-artefaktumok, doksi-konzisztencia, teszt-leltár), futtatás és kiértékelés (tesztek a terv gépi táblájából, Sonar az API-ból, kör-napló és bukás-számlálók), védelmek (a tesztelt szerződés módosításának kiszűrése, tartalom nélküli tesztek) és segédeszközök (ciklus-státusz, cikluson kívüli futtatás, PDF-export, worktree).
 
-A célprojektbe **21 fájl települ** (20 önálló script + egy közös modul); a repó további scriptjei karbantartó eszközök, amelyek nem kerülnek ki. Ezek együtt adják azt, hogy a folyamat nem a modell önértékelésén áll.
+A célprojektbe **34 Python-fájl települ** (29 önálló script — köztük a záró üzenet farkát író `phase-close.py` — és 5 közös modul: `doc_parsers`, `lang_keys`, `round_report`, `secrets_env`, `sonar_common`), mellettük két telepítéskor generált adatfájl (`lang-keys.json`, `phase-close-links.json`); a repó további scriptjei karbantartó eszközök, amelyek nem kerülnek ki. Ezek együtt adják azt, hogy a folyamat nem a modell önértékelésén áll.
 
 ### 3.8 Illeszkedés a csapat eszközeihez
 
@@ -218,7 +218,7 @@ flowchart TD
 | **4. Feladatlista** | A terv lebontása mérhető feladatokra. Újat nem tesz hozzá. | `tasks.md` |
 | **5. Konzisztencia-elemzés** | Kereszt-ellenőrzés: a specifikáció, a terv és a feladatok **ugyanarról szólnak-e**. Eltérésnél önjavító hurok indul. | elemzési riport + javítási lista |
 | **6. Implementáció** | A kód megírása a terv és a feladatlista alapján, a haladás vezetésével. | kód + kipipált feladatlista |
-| **7. Validálás és kódreview** | Gyors tesztek → statikus elemzés (Sonar + AI kódreview) → nehéz tesztek és regresszió → elfogadási kritériumok ellenőrzése. Hibánál önjavító hurok, rögzített leállási korlátokkal. A jóváhagyott spec vagy terv hibája nem visz vissza tervezési fázisba: a mechanikus hibát a validálás helyben javítja, a tartalmi hiányból jóváhagyott drift lesz. | validációs riport + kódreview |
+| **7. Validálás és kódreview** | Gyors tesztek → statikus elemzés (Sonar + AI kódreview) → nehéz tesztek és regresszió (telepíthető projektnél a `package-smoke` is: elindul-e a megépített csomag a telepítési konfigurációval) → elfogadási kritériumok ellenőrzése. Hibánál önjavító hurok, rögzített leállási korlátokkal. A jóváhagyott spec vagy terv hibája nem visz vissza tervezési fázisba: a mechanikus hibát a validálás helyben javítja, a tartalmi hiányból jóváhagyott drift lesz. | validációs riport + kódreview |
 | **8. Dokumentáció-szinkron** | Az élő rendszerdokumentáció naprakészen tartása a ténylegesen megvalósult kódhoz: működésleírás, architektúra, changelog, komponens-leírások. | `docs-generated/` |
 | **9. Merge** | A visszaintegrálás. Izolált módban a fejlesztő gépén, egy lépésben (verzió-léptetés → deploy és dev-teszt, ha a deploy `kész` → merge); központosított módban PR-nyitás (9a) → a PR köre (9b: validálás önjavító hurokkal → merge), a CI/CD-ben. | beolvasztott ág / PR + lezárt roadmap |
 | *A merge után — a kereten kívül* | Dev deploy, dev-teszt integrált környezetben, teszt-menedzsment, tagelés és kiadás: ezeket a **projekt CI/CD-je** végzi, az alespec nem ad hozzájuk skillt vagy scriptet ([Az Ale-spec SDLC](docs/hu/alespec-sdlc.md)). | — |
@@ -266,7 +266,7 @@ A feladat súlya dönti el, melyik út illik hozzá. A **teljes flow** (00–09)
 | Méret | 3-4 lépésben megoldható | önálló, vertikálisan vágható ciklus(ok) |
 | Dokumentumok | `spec-plan.md` + `tasks.md` (mindkettő státusz-mezővel) | `spec.md` + `plan.md` + `tasks.md` |
 | Minőségi kapuk | inline + opcionális ágensek | `analyze` / `validate` / `doc-sync` / `review` hurkok |
-| Belépő | `/as-quick-flow` | `/as-init-project` / `/as-add-cycles` |
+| Belépő | `/as-quick-flow` | `/as-project-setup` / `/as-add-cycles` |
 
 A két út **menet közben átjárható**: ha az egyszerűsített flow közben kiderül, hogy a feladat túlnő rajta, a skill megállítja a munkát és átirányít a teljes folyamatra — és fordítva is. Mindkettő előtt ott a közös előszoba, a `/as-brainstorm`, amikor még nem a méret a kérdés, hanem az, hogy **mit és hogyan** akarunk egyáltalán. Részletek: [Teljes ciklus vs. quick flow](docs/hu/routes.md) · [Egyszerűsített flow](docs/hu/lightweight-flow.md).
 

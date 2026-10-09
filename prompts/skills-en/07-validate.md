@@ -69,6 +69,17 @@ The caller may give two parameters in the input (see "The parameters of the call
 
 0. **Identifying the cycle:** if the user gave a cycle/file, use that; otherwise offer the most recent `specs/cycle-*` folder for confirmation — <!-- INCLUDE:lang/common.md#ciklus-beazonositas --> — and wait for the answer before moving on.
 
+0.a **A re-validation after incorporating a failure description.** If the input names a failure description (`input: …/test-report/<dev-test|validate>/failed-validation-NN.md` — the closing message of `06` gives it like this when it closed by incorporating a failure description), this validation runs after the error was incorporated. **Check by machine** that the description is in the incorporated state:
+
+   ```bash
+   python3 <platform-scripts-mappa>/failed-validation.py list specs/cycle-NN-<cycle-name> --folder <dev-test|validate> --status incorporated
+   ```
+
+   - the named description is in the list → fine; if the description names a drift, the drift gate above (`drift-check.py`) has already checked its build-in;
+   - it is not in the list (`<status:fv_open>` or `<status:fv_closed>`) → **STOP**, and ask: the incorporation did not finish (the receiving phase did not write the `<status:fv_incorporated>` status), or the description is already closed.
+   - **If the command names no failure description**, run the same for the `dev-test` and the `validate` folder too: if it finds an `<status:fv_incorporated>` description, proceed the same way, and say in one sentence that the command did not name it.
+   - **The trace:** when the first round is opened, `round-log.py open` gets the `--revalidation <folder>/failed-validation-NN.md` (and if there was one, the `--revalidation-drift drift-NN`) flag — this way the header of the report and the first sentence of the verdict of the first round record why the validation runs again. This validation does not close the description: the description in `dev-test/` is closed by the cycle end with the green dev test (after the PASS `08` comes, then `09`), the one in `validate/` by the next green round.
+
 1. **`conventions.md` existence check:** read `conventions.md` in the root of the project. If it does not exist, STOP — they should return to phase `00`.
 
 2. **Working-tree check (only with VCS):** run `git status --short`. (In a No-VCS project it is skipped.)
@@ -86,7 +97,7 @@ The caller may give two parameters in the input (see "The parameters of the call
    - **`exit 1`** → according to the ✗ points printed:
      - **the status of `tasks.md` is not `<status:ready_for_validate>`** (in the PR round, with `round-folder: pr-validate`, `<status:done>` without a `[validate-loop]` marker is **also acceptable**: the local validation has already passed, and the PR round re-validates the merged code) → the implementation is not closed yet: report it, and return to phase `06`;
      - **the status of `plan.md` / `spec.md` is not acceptable** (acceptable: `plan.md` → `<status:ready_for_tasks>` or `<status:done>`; `spec.md` → `<status:ready_for_plan>` or `<status:done>`) → if either is reset to `<status:draft>`, tell the user: a decision was made in an earlier phase that requires a sync.
-     - **a `${…}` variable is set nowhere** (a validation row of the machine-readable table references it, but it is neither in the environment nor in the `secrets/` folder) → **stop before the round**, and name the variable to the user: it has to be set in `secrets/<file>` (`NAME=value`) or as an env var. This is a missing piece of the environment, not the failure of the category — you open no round and start no fixer.
+     - **a `${…}` variable is set nowhere** (a validation row of the machine-readable table references it, but it is neither in the environment nor in the `.alespec-secrets/` folder) → **stop before the round**, and name the variable to the user: it has to be set in `.alespec-secrets/<file>` (`NAME=value`) or as an env var. This is a missing piece of the environment, not the failure of the category — you open no round and start no fixer.
    - `<status:done>` is **normal** for both of them if we came back here after `08-doc-sync` (or the doc-sync re-run before the cycle-closing merge branch).
    - The `·` lines of the script are INFO (the marker of an interrupted loop, open `input-from-prev` items) — process these, but they do not stop you.
 
@@ -111,6 +122,7 @@ The caller may give two parameters in the input (see "The parameters of the call
 
    - **`exit 0`** → you can go on;
    - **`exit 1`** → the cell in the printed row and column holds something other than a command: this is a **mechanical** error — fix the cell (only the command stays; the explanation goes outside the table), leave the other columns of the row alone, and run it again. The `G3`–`G5` lines (`·`) are suggestions, they do not stop you.
+   - **`✗ PS1`** → the deploy section is `ready`, but the table has no `package-smoke` row, and `conventions.md` states no exception either: this is **not** a cell error, but a content gap of the test plan — the round does not start; the failure description (`failed-validation.py next`) proposes `06` (`06` opens a drift by its own rule to add the row), or the user states the exception in the deploy section (`package-smoke: none — <who, when, why>`).
 
 ---
 
@@ -159,7 +171,7 @@ Part of the sections below (the round handling, the validation steps, the self-h
 | may it fix — from the caller | yes (the default); with `may-fix: no` the round runs up to the diagnosis, and at a failure it stops with a failure description, without a fix |
 | the plan file (`<plan-file>`) | `plan.md` |
 | the source of the tests | the machine-readable run table of `plan.md` (`run-tests.py`) |
-| the receiving phases of the failure description | `06` (code: the fix did not converge, or a decision is needed) · `08` (generated documentation) — an error of the plan and the spec does not belong here (VD3b); the validation itself does not set a status |
+| the receiving phases of the failure description | `06` (code: the fix did not converge, or a **code-level** decision is needed) · `08` (generated documentation) · `drift-NN` (a decision at the level of the spec / `DoD` — the route of the drift, locally too); an error of the plan and the spec is a mechanical fix or a drift (VD3b), the validation does not send anyone back to a design phase; the validation itself does not set a status |
 | the route of a content change (`drift`) | a drift, according to the drift rules — see "Drift in the validation" |
 | the status write of the PASS | `spec.md` / `plan.md` / `tasks.md` → `<status:done>` (see "Status handling → PASS") |
 | the DoD gate (`dod-check.py`) and `test-reviewer` | yes |
@@ -280,7 +292,7 @@ python3 <platform-scripts-mappa>/report-gate-check.py \
 - **`exit 1`** → a missing or empty artifact. **The round cannot be closed as a PASS**, but this is **not a code bug**, therefore you do **not start a fixer**: producing the report is the business of the `test-runner`.
   1. Call the `test-runner` again **explicitly to produce the missing report(s)**, with the command given in the table, and ask it to put the artifact **into the folder of the current round** (hand over the concrete path).
   2. Run the gate again. If it fails the second time as well → **the loop stops** (VD5, the 2nd non-fixable case): the failure description and the console message: *"The [artifact] report did not come into existence even after two attempts with the `<command>` command."*, together with the output of the script.
-- **`exit 2`** → the `## <sec:cv_test_reporting>` section of `conventions.md` is missing or unfilled (a placeholder remained). This is a **project configuration deficiency**, not a test error: **STOP + human** (the branch of the stop, VD5, with a failure description), and ask for the section to be added with the content according to the `00-init` (category / tool / command / artifact, or an explicit `**<field:f_report_required>:** no` + a justification). Do not invent the command yourself, and **do not rewrite `conventions.md`** — that is a joint decision of phase 00 and the user.
+- **`exit 2`** → the `## <sec:cv_test_reporting>` section of `conventions.md` is missing or unfilled (a placeholder remained). This is a **project configuration deficiency**, not a test error: **STOP + human** (the branch of the stop, VD5, with a failure description), and ask for the section to be added with the content according to the `00-project-setup` (category / tool / command / artifact, or an explicit `**<field:f_report_required>:** no` + a justification). Do not invent the command yourself, and **do not rewrite `conventions.md`** — that is a joint decision of phase 00 and the user.
 
 > The gate runs **in every full round**, not only in the last one — and since every round works into its own folder, the report of the failed rounds is kept as well: it can be opened afterwards, what exactly failed in round 2. The artifacts of the quick rounds (the report of the fast tests) are kept the same way in their own folder, only the gate does not require them.
 

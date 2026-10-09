@@ -46,11 +46,11 @@ The installer interactively asks for the folder of the target project, the platf
 
 ## 2. Basic commands
 
-After installation you can reach the skills in the platform's chat interface by pressing the `/` character. To start: `/as-init-project`.
+After installation you can reach the skills in the platform's chat interface by pressing the `/` character. To start: `/as-project-setup`.
 
 | command | what it does |
 |---|---|
-| `/as-init-project` | The very first initialisation of the project — it creates the `conventions.md` file. |
+| `/as-project-setup` | Project setup, can be re-run at any time — the first run creates the `conventions.md` file, later it adds or changes one setting (Sonar, deploy). |
 | `/as-add-cycles` | Adding a new development cycle to the roadmap (`roadmap.md`). |
 | `/as-write-spec` | Capturing the requirements, the specification of the cycle (`spec.md`). |
 | `/as-write-code-plan` | The **code side** of the technical plan: coordinates, planned changes, configuration, schema. |
@@ -110,7 +110,7 @@ flowchart LR
         direction TB
         C1["<b>9b</b> Validation<br/>(with a fix loop)"]:::ci
         C2["<b>9b</b> Merge"]:::ci
-        SONC["Central<br/>Sonar"]:::ext
+        SONC["Remote<br/>Sonar"]:::ext
         C1 --> C2
         C2 -.-> SONC
     end
@@ -156,7 +156,7 @@ The documentation separately records the **deviations of the implemented system 
 
 The framework installs **scripts** alongside the prompts, and at the phase boundaries it is these that pronounce PASS/FAIL: quality gates (cross-phase consistency, acceptance criterion ↔ evidence, report artifacts, documentation consistency, test inventory), running and evaluation (tests from the machine-readable table of the plan, Sonar from the API, round log and failure counters), defences (catching a modification of the tested contract, tests without substance) and helper tooling (cycle status, out-of-cycle runs, PDF export, worktrees).
 
-**21 files are installed** into the target project (20 standalone scripts + one shared module); the remaining scripts of the repository are maintainer tools that do not ship. Together they are what makes the process rest on something other than the model's self-assessment.
+**34 Python files are installed** into the target project (29 standalone scripts — among them `phase-close.py`, which writes the tail of the closing message — and 5 shared modules: `doc_parsers`, `lang_keys`, `round_report`, `secrets_env`, `sonar_common`), next to them two data files generated at installation (`lang-keys.json`, `phase-close-links.json`); the remaining scripts of the repository are maintainer tools that do not ship. Together they are what makes the process rest on something other than the model's self-assessment.
 
 ### 3.8 Fitting into the team's tooling
 
@@ -218,7 +218,7 @@ flowchart TD
 | **4. Task list** | Breaking the plan down into measurable tasks. It adds nothing new. | `tasks.md` |
 | **5. Consistency analysis** | Cross-check: do the specification, the plan and the tasks **talk about the same thing**? On a divergence a self-healing loop starts. | analysis report + fix list |
 | **6. Implementation** | Writing the code from the plan and the task list, tracking the progress. | code + a ticked task list |
-| **7. Validation and code review** | Fast tests → static analysis (Sonar + AI code review) → heavy tests and regression → checking the acceptance criteria. On a failure a self-healing loop, with fixed stopping limits. An error of the approved spec or plan does not lead back to a design phase: the validation fixes a mechanical error in place, and a content gap becomes an approved drift. | validation report + code review |
+| **7. Validation and code review** | Fast tests → static analysis (Sonar + AI code review) → heavy tests and regression (for a deployable project also the `package-smoke`: does the built package start with the deployment configuration) → checking the acceptance criteria. On a failure a self-healing loop, with fixed stopping limits. An error of the approved spec or plan does not lead back to a design phase: the validation fixes a mechanical error in place, and a content gap becomes an approved drift. | validation report + code review |
 | **8. Documentation sync** | Keeping the living system documentation current with the code that was actually built: behaviour description, architecture, changelog, component descriptions. | `docs-generated/` |
 | **9. Merge** | The integration back. In isolated mode on the developer's machine, in one step (version bump → deploy and dev test, if the deploy is `ready` → merge); in centralized mode PR opening (9a) → the PR round (9b: validation with a self-healing loop → merge), in the CI/CD. | merged branch / PR + closed roadmap |
 | *After the merge — outside the framework* | Dev deploy, dev test in an integrated environment, test management, tagging and release: the **project's CI/CD** does these, alespec gives no skill or script for them ([The Ale-spec SDLC](docs/en/alespec-sdlc.md)). | — |
@@ -266,7 +266,7 @@ The weight of the task decides which route fits it. The **full flow** (00–09) 
 | Size | solvable in 3-4 steps | self-contained, vertically sliceable cycle(s) |
 | Documents | `spec-plan.md` + `tasks.md` (both with a status field) | `spec.md` + `plan.md` + `tasks.md` |
 | Quality gates | inline + optional agents | `analyze` / `validate` / `doc-sync` / `review` loops |
-| Entry point | `/as-quick-flow` | `/as-init-project` / `/as-add-cycles` |
+| Entry point | `/as-quick-flow` | `/as-project-setup` / `/as-add-cycles` |
 
 The two routes are **interchangeable mid-flight**: if during the simplified flow it turns out that the task outgrows it, the skill stops the work and redirects to the full process — and the other way round as well. In front of both sits the shared antechamber, `/as-brainstorm`, for when the question is not yet the size, but **what and how** we want at all. Details: [Full cycle vs quick flow](docs/en/routes.md) · [Simplified flow](docs/en/lightweight-flow.md).
 

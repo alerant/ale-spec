@@ -30,6 +30,7 @@
   - For REST calls: for every non-200 response the HTTP status code and the errorCode (if any) have to be given, together with the structure of the response body
   - For validation errors: what the condition is, what the return code is, what goes into the response body
   - For external service errors (timeout, 5xx): how the calling component handles it, what it returns to the client
+  - **The error of a secondary operation after a successful primary one:** if an operation cleans up, releases (for example a lock), rolls back or logs after the successful primary step, the DoD states what the end result is if this secondary step fails — is the primary result, or the primary error, kept. An error-branch DoD pins down the **observable end result** (what the caller gets, what the state is), not only an error code: a literally read "the error is X" can turn a successful result into an error too
   - If an error branch is not specified, do not fill it in yourself — raise it as an open question
 - **An E2E acceptance criterion in the DoD?** — If the cycle introduces any functional behavior (an API, a service, a UI flow), an E2E-level acceptance criterion has to appear in the DoD. The concrete methodology (Playwright, pytest, the level of mocking) is determined by the plan phase — the spec records the expectation, not the implementation. If there is no such item in the DoD, add it.
 

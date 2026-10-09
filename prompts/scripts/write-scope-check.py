@@ -109,7 +109,7 @@ CYCLE_NUM_RE = re.compile(r"cycle-0*(\d+)", re.IGNORECASE)
 TABLE_ROW_RE = re.compile(r"^\s*\|")
 TABLE_SEP_RE = re.compile(r"^\s*\|[\s:|-]+\|\s*$")
 HEADING_RE = re.compile(r"^(#{1,6})\s+(.*\S)\s*$")
-VALIDATE_DENY = ["conventions.md", "specs/test-conventions.md", ".ci/**", "VERSION",
+VALIDATE_DENY = ["conventions.md", "specs/test-conventions.md", ".ci/**", "VERSION", ".alespec-env/**",
                  ".github/workflows/**", "azure-pipelines*.yml", ".azure-pipelines/**",
                  ".gitlab-ci.yml", "Jenkinsfile", "bitbucket-pipelines.yml"]
 
@@ -538,7 +538,12 @@ def snapshot(args, root, cycle_rel):
     if not head or dm is None:
         print("HIBA: a HEAD vagy a `git status` nem olvasható.", file=sys.stderr)
         return 2
-    data = {"cycle": cycle_rel, "head": head, "dirty": dm}
+    # A javítás előtti munkafa (a hurok köztes, commitolatlan javításaival) egy
+    # commit-objektumban — a munkafát és az indexet nem érinti. Ebből építhető fel a
+    # javítás előtti állapot egy ideiglenes worktree-ben, ha egy bukást „örököltnek”
+    # kell bizonyítani (a követetlen új fájlokat nem tartalmazza).
+    stash = (git(["stash", "create"], root, check_rc=False) or "").strip() or None
+    data = {"cycle": cycle_rel, "head": head, "stash": stash, "dirty": dm}
     p = Path(args.snapshot)
     p.parent.mkdir(parents=True, exist_ok=True)
     p.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
@@ -631,6 +636,15 @@ def compare(args, root, cycle_rel):
             found.append((path, source + " — a megengedett halmazon kívül"))
     print(f"Pillanatkép: HEAD {snap['head'][:7]} → {head[:7] if head else '?'} · "
           f"változott útvonal: {len(changed)}")
+    if args.json:
+        # gépi kimenet a kör „Javított tételek” táblájához (`round-log.py fix --scope-json`):
+        # a javítás által ténylegesen érintett fájlok — a zaj és a pillanatkép nélkül
+        listed = sorted(p for p in changed if not (p in keep or p == snap_rel or noise(p)))
+        data = {"verdict": "OUTSIDE" if found else "CLEAN", "changed": listed,
+                "outside": sorted({p for p, _ in found})}
+        out = Path(args.json)
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     return report(found, cycle_rel)
 
 
@@ -666,6 +680,9 @@ def main():
     ap.add_argument("--round-dir", help="validálási mód: a javító kör saját kör-mappája — a "
                     "ciklus mappájában csak ez írható")
     ap.add_argument("--keep", action="append", help="a felhasználó saját fájlja — nem sértés")
+    ap.add_argument("--json", help="validálási mód, `--compare` mellett: gépi kimenet ebbe a "
+                    "fájlba (`verdict`, a javítás által érintett `changed` fájlok, `outside`) — a "
+                    "`round-log.py fix --scope-json` olvassa")
     args = ap.parse_args()
 
     cycle_abs = Path(args.cycle).resolve()

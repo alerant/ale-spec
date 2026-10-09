@@ -9,7 +9,7 @@
 > | `.ci/` fájlosztály · a CI-ágens build-time bedrótozása · telepítő-flagek | ✅ **kész** |
 > | `ci-run-skill.sh` adapter (egy skill futtatása + kapuk + ciklus-feloldás a PR diffjéből) | ✅ **kész** |
 > | `ci-run-review-merge.sh` (a PR körének belépője) · `ci-status.sh` (a pipa) | ✅ **kész, GitHubra** — helyben mérve (eldobható repó, `gh`-csonk); **valódi CI-futtatón még nem futott** |
-> | a `Sonar mode` mező (`local` · `central` · `none`) és a `Sonar in CI` mező (`container` · `none`) | ✅ **kész** — a belépő, a `static-checks.py` és a `sonar-gate.py` ebből dönt; központi szerver nélkül a PR körében a `Sonar in CI` mondja meg, indít-e a CI Sonar-konténert, a hiánya `exit 2` |
+> | a `Sonar mode` mező (`local` · `remote` · `none`) és a `Sonar in CI` mező (`container` · `none`) | ✅ **kész** — a belépő, a `static-checks.py` és a `sonar-gate.py` ebből dönt; `local` módban a PR körében a `Sonar in CI` mondja meg, indítja-e a CI a keret Sonar-konténerét, a hiánya `exit 2`; az adatok a `.alespec-env/`-ben |
 > | GitHub Actions és Azure Pipelines minta | 🚧 **under development** |
 > | a PR-kezelés Azure DevOps-on (`09a` PR-nyitás, `09b` beolvasztás) | 🚧 **under development** |
 
@@ -209,7 +209,7 @@ flowchart TD
 
 **A `CE5` kihagyható, ha a helyi validálás ugyanerre a kódra szól.** A kihagyást a `conventions.md` `Skip PR validation if unchanged: yes` mezője engedi, a döntést a `pr-round.py skip` hozza. Három feltétel együtt kell: a `test-report/validate/` utolsó lezárt köre **zöld teljes kör** és tiszta munkafán futott; a kör commitja **tartalmazza a fő branch mostani csúcsát**; és a kör óta **nincs kódváltozás** (a `specs/` és a `docs-generated/` változása nem számít kódváltozásnak). Ha mind igaz, a script nem indít ágenst, hanem a `test-report/pr-validate/skipped.md` fájlba írja a bizonyítékot — melyik helyi körre hivatkozik, melyik commiton —, és a merge-kapu ezt a helyi kört olvassa. Bármelyik feltétel bukik (más commit, előrébb járó fő branch, `dirty` futás, bukott kör), a teljes validálás lefut. A `--dry-run` kiírja, mi a kihagyás feltétele *most*.
 
-**A javító hurok a CI-ben.** A `CE5` ugyanazt a hurkot futtatja, mint a fejlesztő gépén: egy bukott kör után a javító ágens a kör munkalistájából dolgozik, a javítás után egy gyors kör, majd egy teljes megerősítő kör következik. A leállás: **három javítási kísérlet egy közös számlálón**. A számláló azért közös, mert a lépések soros függésben állnak — egy tesztjavítás új review-t indít, egy review-javítás újrafuttatja a teszteket —, ezért külön-külön számolni nem lehetne értelmesen. Ha a három kísérlet elfogy, a script `exit 1`-gyel áll meg. Ha a hiba **nem javítható** (hét zárt eset: merge-ütközés a behozáskor; a futtatási tábla vagy a környezet hibája; a javítás a tesztelt szerződést gyengítené, vagy a megengedett körén kívül írna; a hiba a tervben vagy a spec-ben van; a javító ágens kérdést hagyott; ugyanaz a hiba két javítás után is visszajön; a bukás nem ehhez a ciklushoz tartozik), a hurok el sem kezdi a javítást: `exit 2`, és a hibaleírás megnevezi az esetet. **A terv vagy a spec tartalmi hibája a PR körében:** a CI-ben nincs, aki egy driftet jóváhagyjon, ezért a validálás megírja a drift-javaslatot (`spec-drift-NN.md` / `plan-drift-NN.md`, `jóváhagyásra vár`, `Létrehozta: pr-validate`), beépítés nélkül, és emberi döntésre megáll (`exit 2`, a hibaleírás a javaslatra mutat); a jóváhagyás után a helyi `/as-validate` viszi végig, és a PR köre újra fut. A mechanikus hibát (egy futtatási cella, egy elírás) a CI-ben is maga javítja.
+**A javító hurok a CI-ben.** A `CE5` ugyanazt a hurkot futtatja, mint a fejlesztő gépén: egy bukott kör után a javító ágens a kör munkalistájából dolgozik, a javítás után egy gyors kör, majd egy teljes megerősítő kör következik. A leállás: **három javítási kísérlet egy közös számlálón**. A számláló azért közös, mert a lépések soros függésben állnak — egy tesztjavítás új review-t indít, egy review-javítás újrafuttatja a teszteket —, ezért külön-külön számolni nem lehetne értelmesen. Ha a három kísérlet elfogy, a script `exit 1`-gyel áll meg. Ha a hiba **nem javítható** (hét zárt eset: merge-ütközés a behozáskor; a futtatási tábla vagy a környezet hibája; a javítás a tesztelt szerződést gyengítené, vagy a megengedett körén kívül írna; a hiba a tervben vagy a spec-ben van; a javító ágens kérdést hagyott; ugyanaz a hiba két javítás után is visszajön; a bukás nem ehhez a ciklushoz tartozik), a hurok el sem kezdi a javítást: `exit 2`, és a hibaleírás megnevezi az esetet. **A besorolás a kimerülés előtt fut:** egy nyitott `Must fix`, amely tartalmi (a review `[spec-ütközés: DoD-NN]` jelölése, a javító eszkalációja), a három kísérlet elfogyása után is a drift útjára megy — a javító eszkalációja és kérdése az orchestrátorhoz jön, és a besorolás dönt. **A terv vagy a spec tartalmi hibája a PR körében:** a CI-ben nincs, aki egy driftet jóváhagyjon, ezért a validálás megírja a drift-javaslatot (`spec-drift-NN.md` / `plan-drift-NN.md`, `jóváhagyásra vár`, `Létrehozta: pr-validate`), beépítés nélkül, és emberi döntésre megáll (`exit 2`, a hibaleírás a javaslatra mutat — a `pr-round.py verdict` ezt akkor sem sorolja `EXHAUSTED`-be, ha a három kísérlet elfogyott); a jóváhagyás után a helyi `/as-validate` viszi végig, és a PR köre újra fut. A mechanikus hibát (egy futtatási cella, egy elírás) a CI-ben is maga javítja.
 
 **A CI-ágens eszköz-engedélylistája.** CI-ben nincs, aki jóváhagyja a shell-parancsokat, és egy nem megbízott checkoutban a projekt `.claude/settings.json`-ja figyelmen kívül marad — ezért az engedélylista **a parancsban** él, amelyet a `ci-run-skill.sh` a `claude-code` ágra épít: fájl-eszközök, `python3 …` (a keret scriptjei és a tesztek), és csak a **helyi** git-műveletek (`status`, `diff`, `log`, `show`, `add`, `commit`, `rev-parse`, `ls-files`). A push, a pipa és a merge a pipeline dolga, nem az ágensé. A projekt nem `python3`-as teszt-parancsait (pl. `npm test`) az `AS_CI_ALLOWED_TOOLS` env var egészíti ki, vesszővel elválasztva: `Bash(npm test*),Bash(npx playwright*)`. Továbbra is a bezárt, eldobható futtató környezet az ajánlás.
 
@@ -305,13 +305,13 @@ A service principal / managed identity utat **szándékosan elvetettük**: az Az
 
 **A titok környezeti változóban él, és a script olvassa ki — soha nem parancssori argumentumként.** Az ágens shell-parancsokat futtat, és a parancs **szövege** bekerül a transzkriptbe, a `check-log.md`-be és a CI-naplóba: egy webhook-URL parancssori argumentumként három helyre szivárogna ki, és onnan nem szedhető vissza. CI-ben ez **súlyosabb**, nem enyhébb: a job-log gyakran a szervezet bármely tagjának olvasható.
 
-**A `conventions.md`-be csak a NÉV kerül, az ÉRTÉK soha.** Lokálisan a titkok a projekt gyökerének **`secrets/`** mappájában élnek (`NÉV=érték` sorok, gitignore-olt): a scriptek (`sonar-gate.py`, `notify.py`, `static-checks.py`, `ci-run-review-merge.sh`) az indulásukkor **szövegként** beolvassák (nem `source`), a már beállított env var **nyer** (CI-ben a titok-tár injektál, fájl nélkül), és csak a nevet írják ki, az értéket soha.
+**A `conventions.md`-be csak a NÉV kerül, az ÉRTÉK soha.** Lokálisan a titkok a projekt gyökerének **`.alespec-secrets/`** mappájában élnek (`NÉV=érték` sorok, gitignore-olt): a scriptek (`sonar-gate.py`, `notify.py`, `static-checks.py`, `ci-run-review-merge.sh`) az indulásukkor **szövegként** beolvassák (nem `source`), a már beállított env var **nyer** (CI-ben a titok-tár injektál, fájl nélkül), és csak a nevet írják ki, az értéket soha. A keret **nem titkos** gépi beállításai (a Sonar címe, portja, sémája, a projekt-kulcs) a **követett** `.alespec-env/` mappában állnak — a CI-ben ugyanaz a fájl, mint a fejlesztő gépén; a sorrend: környezeti változó → `.alespec-secrets/` → `.alespec-env/`. **Régi alak** (a keret régi `secrets/` mappája az új nélkül): a CI-belépő `exit 2`-vel megáll, és felsorolja a kézi lépéseket.
 
 | titok | mire kell | ki olvassa | a név |
 |---|---|---|---|
 | provider token | git push · státusz-kiírás · beolvaszthatóság + merge | a CI-belépő | **fix**: GitHub `GH_TOKEN` · Azure `SYSTEM_ACCESSTOKEN` |
 | ágens API-kulcs | a validálás (review, javítás) | maga az ágens CLI | **fix**: `ANTHROPIC_API_KEY` · `CURSOR_API_KEY` · … |
-| Sonar | a statikus réteg | `sonar-gate.py` | **fix**: `SONAR_HOST_URL` · `SONAR_PROJECT_KEY` · `SONAR_TOKEN` (a `Sonar mode: local` helyi szervernél a token **nem kell**) |
+| Sonar | a statikus réteg | `sonar-gate.py` | **fix**: `SONAR_TOKEN` — csak `Sonar mode: remote` mellett titok; a cím (`SONAR_HOST`, `SONAR_PORT`, `SONAR_SCHEME`) és a `SONAR_PROJECT_KEY` **nem titok**, a követett `.alespec-env/sonar.env`-ben áll (a `SONAR_HOST_URL` env var felülírja); `local` módban token nem kell |
 | értesítés (Slack / Teams webhook) | a bukás-ág és a javítás utáni zárás | `notify.py` | **konfigurálható**: a `Notification secret (env var)` mező adja a NEVÉT |
 
 > **Két különböző hitelesítés, könnyű összekeverni:** a **git push** a credential helperen megy, az **API-hívás** (státusz, PR-állapot, merge) a tokenen. Ugyanaz a token szolgálhatja mindkettőt, de a beállításuk **külön lépés**.
@@ -326,15 +326,15 @@ A service principal / managed identity utat **szándékosan elvetettük**: az Az
 | `ANTHROPIC_API_KEY` / `CLAUDE_CODE_OAUTH_TOKEN` (`claude-code` ágens) | nem kell: a `claude auth status` igazolja a helyi bejelentkezést, és a `claude -p` azzal fut. Kijelentkezett `claude` → `exit 2` (`claude auth login`) |
 | `AS_HEAD_REF` · `AS_BASE_REF` · `AS_HEAD_SHA` | nem kell: az aktuális ág, az origin alapága (`main`), az ág feje |
 | a git push hitelesítése | a gép saját credential helpere vagy SSH-kulcsa |
-| `SONAR_TOKEN` (`Sonar mode: local`) | nem kell: a helyi szerver token nélkül fut. `--local` alatt a belépő a drága lépés előtt elindítja a helyi szervert, ha nem fut; a CI-ben a `Sonar in CI` mező dönt (`container` → ugyanez a futtatón, `none` → a Sonar kimarad, hiányzó mező → `exit 2`). `Sonar mode: central` esetén a token `--local` alatt is kötelező |
+| `SONAR_TOKEN` (`Sonar mode: local`) | nem kell: a keret konténere token nélkül fut. `--local` alatt a belépő a drága lépés előtt elindítja (vagy létrehozza) a keret címkés konténerét; a CI-ben a `Sonar in CI` mező dönt (`container` → ugyanez a futtatón, friss konténerrel, futásonkénti alap-scannel; `none` → a Sonar kimarad; hiányzó mező → `exit 2`). `Sonar mode: remote` esetén a token `--local` alatt is kötelező |
 
 **Két védelem, ami csak lokálisan fut**, mert a CI friss checkoutot kap, a fejlesztő gépe nem: a követett fájlokban **nem lehet commitolatlan módosítás**, és a helyi ág **nem járhat az origin előtt** — különben egy félkész helyi változás a bizonyíték-committal a PR-re kerülne, a review pedig mást értékelne, mint ami a PR-en van. Mindkettő `exit 2`, a teendővel.
 
 **A kör egyébként azonos**: a fő branch behozása, validálás, bizonyíték-push, pipa és **beolvasztás** — egy nyitott PR-rel a GitHubon. Próbához `--local --dry-run`. A `claude-code`-on kívüli ágensnél (`cursor`, …) a kulcs lokálisan is kötelező marad: a helyi bejelentkezésüket a script nem tudja ellenőrizni, és a `cursor-agent` kulcs nélkül is `exit 0`-val lép ki.
 
-**A statikus ellenőrzéseket a `conventions.md` listája adja, a környezetet a pipeline.** A validálás statikus lépése a `conventions.md` „Statikus és biztonsági ellenőrzések” listájából futtat, szó szerint — helyben és a CI-ben is (`static-checks.py`); a Sonar-elemzés indítása is ebbe a listába tartozik. A pipeline csak a környezetet adja: a futtatóképet (benne a scanner), a hálózatot és a titkokat. A `sonar-gate.py` a Quality Gate-et az API-ból kérdezi — az elemzést nem futtatja. Ha a lista szekciója hiányzik, a kör el sem indul (`exit 2`); ha van Sonar-szekció, a `SONAR_TOKEN` kötelező. Az `AS_SONAR_SCAN_CMD` megszűnt: egy beállított érték figyelmeztetést kap, és nem fut.
+**A statikus ellenőrzéseket a `conventions.md` listája adja, a környezetet a pipeline.** A validálás statikus lépése a `conventions.md` „Statikus és biztonsági ellenőrzések” listájából futtat, szó szerint — helyben és a CI-ben is (`static-checks.py`); a Sonar-elemzés indítása is ebbe a listába tartozik. A pipeline csak a környezetet adja: a futtatóképet (benne a scanner), a hálózatot és a titkokat. A `sonar-gate.py` a Quality Gate-et az API-ból kérdezi — az elemzést nem futtatja. Ha a lista szekciója hiányzik, a kör el sem indul (`exit 2`); `Sonar mode: remote` mellett a `SONAR_TOKEN` kötelező. Az `AS_SONAR_SCAN_CMD` megszűnt: egy beállított érték figyelmeztetést kap, és nem fut.
 
-**A Sonar üzemmódja kimondott mező, nincs implicit fallback.** A `## Sonar` szekció `Sonar mode` mezője három értéket vesz fel: `local` (a fejlesztő gépén, podmanban futó szerver — token nélkül vagy automatikusan előállított tokennel; a helyi Sonar a fejlesztő saját döntése a gépén), `central` (a szervezet központi Sonarja — a három env var kötelező, és a projekt-kulcs ciklusonként külön: `<projekt-kulcs>-cycle-NN`), `none` (a réteg kimarad, és ez látszik a riportban). Hiányzó vagy ismeretlen érték `exit 2`. **Központi szerver nélkül a PR körét a `Sonar in CI` mező dönti el** — az `00` előre megkérdezi, és a CI nem találgat: hiányzó mezőnél a PR köre `exit 2`-vel emberi döntést kér, a mező nevével. `container` → a futtató egyetlen futásra indít Sonar-konténert (a `static-checks.py` indítja, a futtatón podman vagy docker-in-docker és hálózat kell); `none` → a PR körében a Sonar kimarad. A `container` út korlátja kimondott: egy friss SonarQube-nak **nincs előzménye**, ezért a PR körében a Sonar a `sonar-gate.py` finding-listáját (`BLOCKER`/`CRITICAL`/`MAJOR`) méri, a Quality Gate trendjét nem — mért viselkedés szerint az első elemzésnél a Quality Gate feltétel-listája **üres** (üresen zöld), az értékelés a második elemzéstől indul. Ugyanaz a script, ugyanazok a küszöbök, **más jelentés** — a keret legrosszabb hibamódja: nem hangosan törött, hanem csendben mást mér.
+**A Sonar üzemmódja kimondott mező, nincs implicit fallback.** A Sonar-szekció `Sonar mode` mezője három értéket vesz fel: `local` (**a keret kezeli** a szervert: projektenként egy saját, `ale-spec.managed=local` címkés konténer, tartós kötettel, `127.0.0.1`-re kötve, token nélkül — a validálás indítja és állítja le; a ciklus első elemzése előtt alap-scan, minden scan `-Dsonar.scm.disabled=true`-val és rögzített verzióval), `remote` (minden szerver, amelyet nem a keret kezel — a szervezet központi Sonarja, vagy a fejlesztő gépén tartósan futó, tokenes Sonar: a cím a `.alespec-env/`-ben, a token titok), `none` (a réteg kimarad, és ez látszik a riportban). A projekt-kulcs mindkét módban ciklusonként külön: `<projekt-kulcs>-cycle-NN`. Hiányzó vagy ismeretlen érték `exit 2`; a régi beállítás-alak is (a kézi lépésekkel, lásd a 9. hibakeresési táblát). **`local` módban a PR körét a `Sonar in CI` mező dönti el** — az `00` előre megkérdezi, és a CI nem találgat: hiányzó mezőnél a PR köre `exit 2`-vel emberi döntést kér, a mező nevével. `container` → a futtató egyetlen futásra indítja a keret konténerét (a `static-checks.py` indítja, a futtatón podman vagy docker-in-docker és hálózat kell); a friss konténeren a ciklus kulcsa nincs meg, ezért **az alap-scan minden futásban lefut**, és az „új kód” így is pontosan a ciklus változása; `none` → a PR körében a Sonar kimarad.
 
 **A CI-ben futó ágens biztonsága.** Az ágens a PR tartalmát olvassa és shell-parancsokat futtat a titkokkal teli környezetben — ez a kör legnagyobb kockázata.
 
@@ -448,7 +448,7 @@ bash .ci/ci-run-review-merge.sh --dry-run
 
 Hiányzó tokennél ugyanez `exit 2`-vel áll meg, a változó **nevével**: `✗ hiányzik a GH_TOKEN (vagy GITHUB_TOKEN) — CE7 pipa · CE8 merge`.
 
-**5. Sonarral** — a Sonar-elemzés parancsa a `conventions.md` „Statikus és biztonsági ellenőrzések” listájában áll, a scanner a pipeline képéből hívható; a belépő csak a Quality Gate-et kérdezi az API-ból, ehhez a token **kötelező** (különben `exit 2`):
+**5. Sonarral (`remote`)** — a Sonar-elemzés parancsa a `conventions.md` „Statikus és biztonsági ellenőrzések” listájában áll, a scanner a pipeline képéből hívható; a szerver címe a `.alespec-env/sonar.env`-ben (vagy a `SONAR_HOST_URL` env varban), a belépő a Quality Gate-et az API-ból kérdezi, ehhez a token **kötelező** (különben `exit 2`):
 
 ```bash
 export SONAR_TOKEN=<a Sonar tokene>
@@ -615,46 +615,38 @@ bash .ci/ci-run-review-merge.sh --local
 
 `--local` nélkül a script CI-módban fut, és a `claude-code` ágens kulcsát env varból kéri (`✗ hiányzik az ANTHROPIC_API_KEY (vagy CLAUDE_CODE_OAUTH_TOKEN)`) — a helyi bejelentkezést nem nézi.
 
-**13. Lokális futás helyi Sonarral (podman)** — a `conventions.md` Sonar-szekciójában `Sonar mode: local`, a scanner parancsa a statikus ellenőrzések listájában. A helyi szervert kétféleképp lehet használni; **mindkettő mért**, SonarQube Community Build-en, friss konténeren.
-
-**(A) Token nélkül.** A szerver `SONAR_FORCEAUTHENTICATION=false`-szal indul, és a friss szerveren a névtelen felhasználó (az `Anyone` csoport) megkapja az elemzés és a projektlétrehozás jogát. Csak eldobható, helyi szerveren csináld:
+**13. Lokális futás helyi Sonarral (podman)** — a `conventions.md` Sonar-szekciójában `Sonar mode: local`, a scanner parancsa a statikus ellenőrzések listájában. **(A) A keret konténere (`local`).** Az `/as-project-setup` (vagy `sonar_common.py init-local --project-key <kulcs>`) szabad portot választ, és a `.alespec-env/sonar.env`-be írja a konténer és a kötet nevét; a konténert a belépő (és a `static-checks.py`) maga hozza létre és indítja — kézzel nem kell `podman run`:
 
 ```bash
-podman run -d --name sonarqube -p 9000:9000 -e SONAR_FORCEAUTHENTICATION=false docker.io/library/sonarqube:community
-until curl -s http://localhost:9000/api/system/status | grep -q '"status":"UP"'; do sleep 5; done
-for p in scan provisioning; do
-  curl -s -o /dev/null -w "%{http_code}\n" -u admin:admin -X POST http://localhost:9000/api/permissions/add_group \
-       -d groupName=Anyone -d permission=$p                      # 204 · 204
-done
+python3 .claude/scripts/sonar_common.py init-local --project-key shop
 bash .ci/ci-run-review-merge.sh --local --dry-run
 ```
 
 ```text
 ── CE-PRE — előfeltételek (a drága lépés előtt)
   ✓ a statikus ellenőrzések listája: „Statikus és biztonsági ellenőrzések”
-  ✓ Sonar (local): elérhető
+  ✓ Sonar (local): a helyi Sonar szerver fut (`ale-spec-sonar-shop`, http://127.0.0.1:9100)
   …
   ✓ minden előfeltétel megvan — exit 0
 ```
 
-**(B) Automatikusan előállított tokennel.** Az alapbeállítású szerver auth nélkül mindent `401`-gyel utasít el; a token egy API-hívással előállítható, és a `secrets/` mappába kerül (a scanner parancsa `-Dsonar.token=$SONAR_TOKEN`-nel hivatkozik rá):
+A konténer `ale-spec.managed=local` címkét visel, `127.0.0.1`-re kötött, tartós kötettel; a validálás végén a `sonar_common.py stop-local` leállítja. Egy címke nélküli (például régi, kézzel indított `sonarqube`) konténerhez a keret nem nyúl.
+
+**(B) A felhasználó kezelte, tokenes helyi Sonar (`remote`).** Ha a gépeden tartósan futó, saját Sonart használsz (nem a keret indítja és állítja le), az `remote`: a címe a `.alespec-env/sonar.env`-be kerül, a tokene a `.alespec-secrets/`-be (a scanner parancsa `-Dsonar.token=$SONAR_TOKEN`-nel hivatkozik rá):
 
 ```bash
-podman run -d --name sonarqube -p 9000:9000 docker.io/library/sonarqube:community
-until curl -s http://localhost:9000/api/system/status | grep -q '"status":"UP"'; do sleep 5; done
-TOKEN=$(curl -s -u admin:admin -X POST http://localhost:9000/api/user_tokens/generate -d name=ale-spec \
-        | python3 -c 'import sys,json; print(json.load(sys.stdin)["token"])')
-printf 'SONAR_TOKEN=%s\n' "$TOKEN" > secrets/local.env ; unset TOKEN
+printf 'SONAR_MODE=remote\nSONAR_HOST=127.0.0.1\nSONAR_PORT=9000\nSONAR_SCHEME=http\nSONAR_PROJECT_KEY=shop\n' > .alespec-env/sonar.env
+printf 'SONAR_TOKEN=%s\n' "<a tokened>" > .alespec-secrets/local.env
 bash .ci/ci-run-review-merge.sh --local --dry-run
 ```
 
 ```text
-  · secrets/: SONAR_TOKEN
-  ✓ Sonar (local): elérhető
+  · .alespec-secrets/ + .alespec-env/: SONAR_TOKEN, SONAR_MODE, SONAR_HOST, SONAR_PORT, SONAR_SCHEME, SONAR_PROJECT_KEY
+  ✓ Sonar (remote): a cím a .alespec-env/-ben, a token megvan
   ✓ minden előfeltétel megvan — exit 0
 ```
 
-Ha a szerver nem fut, vagy az alapbeállításával (auth bekapcsolva) token nélkül hívod, a belépő a **drága lépés előtt** megáll: `✗ Sonar (local): a Sonar auth nélkül nem kérdezhető le (401)` → `exit 2`, a teendővel (indítsd a szervert a `00` sablon szerint, vagy add meg a `SONAR_TOKEN`-t). **Tudnivalók:** az első elemzésnél az „új kód” kapu üres, tehát zöld (az értékelés a másodiktól indul); SELinuxos gépen a scanner kötete `":/usr/src:z"`; a `sonar-gate.py` megvárja a szerver háttérfeldolgozását, mielőtt a Quality Gate-et lekérdezi.
+Ha egy helyi gépre mutató `remote` szerver nem fut, a validálás nem indítja el magától, hanem rákérdez. **Tudnivalók:** `local` módban az első elemzés előtt alap-scan fut, így az „új kód” kapuja az első körtől mér; SELinuxos gépen a scanner kötete `":/usr/src:z"`; a `sonar-gate.py` megvárja a szerver háttérfeldolgozását, mielőtt a Quality Gate-et lekérdezi.
 
 **14. A kilépő kódok a pipeline-ban** — `0` beolvasztva vagy jóváhagyásra vár · `1` bukás (elfogyott a három javítási kísérlet, vagy forkos PR-en javítás nélkül bukott; a bizonyíték fent, a piros pipa kint, az értesítés elment) · `2` emberi döntés kell (ütközés, hiányzó terv, drift-javaslat, nyitott `*-questions.md`, hiányzó előfeltétel):
 
@@ -699,9 +691,9 @@ Bárhol megáll a kör — merge-ütközés a behozáskor, kimerült vagy nem ja
 
 **Merge-ütközésnél a keret nem találgat:** `exit 2` és kérdés. Ez a szabály nem CI-specifikus, csak itt a legfontosabb.
 
-**Az értesítés a központosított út EGYETLEN visszacsatolása**, amikor nincs ember a képernyő előtt. Ha az némán bukik, a bukott ciklusról **senki nem tud**. Ezért a hiányzó env var beszédes hiba, nem néma átlépés, és ezért próbálja ki a `00-init-project` a csatornát a projekt indításakor.
+**Az értesítés a központosított út EGYETLEN visszacsatolása**, amikor nincs ember a képernyő előtt. Ha az némán bukik, a bukott ciklusról **senki nem tud**. Ezért a hiányzó env var beszédes hiba, nem néma átlépés, és ezért próbálja ki a `00-project-setup` a csatornát a projekt indításakor.
 
-**A javítást a hurok végzi, a megállást hibaleírás kíséri.** A kimerült vagy nem javítható validálás a `test-report/pr-validate/failed-validation-NN.md` hibaleírást írja (mappánként számozva, a következő zöld futás zárja le). Ebben szerepel, **miért állt meg** a kör, és hogyan folytasd: melyik fázisnak szól (`Javasolt fázis`), és a kész parancs, például `/as-write-spec input: @…/failed-validation-NN.md`. A PR-kommentben ugyanez áll szó szerint, az értesítés pedig a leírás útvonalával a kommentre mutat. A javító commit a PR ágán van, ezért a fejlesztő **helyben előbb `git pull`-t futtat**, és csak utána folytatja a fázist.
+**A javítást a hurok végzi, a megállást hibaleírás kíséri.** A kimerült vagy nem javítható validálás a `test-report/pr-validate/failed-validation-NN.md` hibaleírást írja (mappánként számozva, a következő zöld futás zárja le). Ebben szerepel, **miért állt meg** a kör, és hogyan folytasd: melyik fázisnak szól (`Javasolt fázis`), és a kész parancs — kódhibánál `/as-implement input: @…/failed-validation-NN.md`; a spec / `DoD` szintű kérdés nem parancs, hanem a drift-javaslat (`drift-NN`), amelyről a felhasználó dönt. A validálás nem küld vissza specifikálni vagy tervezni. A PR-kommentben ugyanez áll szó szerint, az értesítés pedig a leírás útvonalával a kommentre mutat. A javító commit a PR ágán van, ezért a fejlesztő **helyben előbb `git pull`-t futtat**, és csak utána folytatja a fázist.
 
 ---
 
@@ -733,7 +725,8 @@ Bárhol megáll a kör — merge-ütközés a behozáskor, kimerült vagy nem ja
 | „a CI-ágens NINCS bedrótozva ebbe a scriptbe" | a `.ci/` nem a telepítőtől származik (kézzel másolt vagy régi példány) | futtassátok újra a telepítőt `--sdd-mode centralized --ci-agent <név>`-vel |
 | a scripts-mappa nem található | a keret nincs telepítve ebbe a checkoutba, vagy szokatlan a layout | a pipeline 3. lépése lefutott-e; felülbírálás: `AS_SCRIPTS_DIR` |
 | a `00` STOP-ol: `centralized`, de nincs `.ci/` | a projekt `conventions.md`-je központosított utat mond, a telepítés viszont izolált volt | telepítő újrafuttatása a központosított flagekkel |
-| a Sonar „zöld", de gyanúsan | efemer Sonar-példány előzmény nélkül — az „új kód" az egész kódbázis | a `Sonar mode` mező értéke `central`-e |
+| a Sonar „zöld", de gyanúsan | egy viszonyítási pont nélküli első elemzés — az „új kód” kapuja üres (`local` módban ezt az alap-scan zárja be) | `remote` módban a szerver „új kód”-beállítása; `local` módban, hogy a `static-checks.py` kimenetében szerepel-e az `alap-scan` sor és a `sonar.scm.disabled=true` |
+| a belépő vagy a `static-checks.py` `exit 2`: „a keret régi beállítás-alakja” | a projekt a régi alakot használja: a keret régi `secrets/` mappája `.alespec-secrets/` nélkül, `Sonar mode: central`, vagy a Sonar címe a `conventions.md`-ben `.alespec-env/sonar.env` nélkül — a scriptek a régi helyről nem olvasnak | a hibaüzenet kézi lépései (a mappa átnevezése, a `.gitignore` és a `permissions.deny` sorai, a Sonar-adatok a `.alespec-env/sonar.env`-be, `central` → `remote`), vagy a `/as-project-setup` újrafuttatása |
 | a ciklus-feloldás `exit 2` | a PR diffje nem érint `specs/cycle-*/` útvonalat — nem SDD-ciklus PR-je | kézi hotfix vagy SDD-n kívüli módosítás; a következő ciklus preflightja is figyelmeztet rá |
 
 **Az első kérdés mindig ugyanaz:** *a verdikt melyik kaputól jött?* A job-log a kapu-scriptek kilépő kódját írja ki, és a bizonyíték a ciklus `test-report/` mappájában, a PR-ágra commitolva ott van — sikernél és bukásnál egyaránt. Ha valami „zöld, de nem stimmel", a bizonyítékot nézd, ne a job státuszát.

@@ -542,33 +542,41 @@ resolve_cycle() {
   [ -d "$CYCLE" ] || { warn "HIBA: nincs ilyen ciklusmappa: ${CYCLE}"; exit 2; }
 }
 
-# ── a `secrets/` mappa betöltése (a `secrets_env.py` szabályaival) ───────────
-# Szövegként olvassa a `NÉV=érték` sorokat (nem `source`), az env var nyer, csak
-# a nevet írja ki, hiányzó mappa nem hiba.
+# ── a `.alespec-secrets/` és a `.alespec-env/` betöltése (a `secrets_env.py` szabályaival) ─
+# Szövegként olvassa a `NÉV=érték` sorokat (nem `source`), a sorrend: env var →
+# `.alespec-secrets/` → `.alespec-env/`; csak a nevet írja ki, hiányzó mappa nem hiba;
+# a régi `secrets/` alak → `exit 2` a kézi lépésekkel.
 load_secrets() {
-  local f line name value loaded=""
-  [ -d secrets ] || return 0
-  for f in secrets/*; do
-    [ -f "$f" ] || continue
-    [ "$(basename "$f")" = "README.md" ] && continue
-    while IFS= read -r line || [ -n "$line" ]; do
-      line="${line#"${line%%[![:space:]]*}"}"
-      case "$line" in ''|'#'*) continue ;; esac
-      line="${line#export }"
-      [[ "$line" == *=* ]] || continue
-      name="${line%%=*}"; value="${line#*=}"
-      name="${name//[[:space:]]/}"
-      [[ "$name" =~ ^[A-Za-z_][A-Za-z0-9_]*$ ]] || continue
-      value="${value#"${value%%[![:space:]]*}"}"; value="${value%"${value##*[![:space:]]}"}"
-      if [[ ${#value} -ge 2 && ( ( "${value:0:1}" == '"' && "${value: -1}" == '"' ) || ( "${value:0:1}" == "'" && "${value: -1}" == "'" ) ) ]]; then
-        value="${value:1:${#value}-2}"
-      fi
-      [ -n "${!name+x}" ] && continue
-      export "$name=$value"
-      loaded="${loaded:+$loaded, }$name"
-    done < "$f"
+  local f line name value loaded="" dir
+  if [ -d secrets ] && ! ls .alespec-secrets/ 2>/dev/null | grep -qv '^README.md$' \
+     && { grep -qs '^# `secrets/`' secrets/README.md || grep -qsxF '!secrets/README.md' .gitignore; }; then
+    "$PYTHON_BIN" -c 'import sys; sys.path.insert(0, sys.argv[1]); import secrets_env as s; s.legacy_exit([s.msg("secrets")])' "$SCRIPT_DIR"
+    exit 2
+  fi
+  for dir in .alespec-secrets .alespec-env; do
+  [ -d "$dir" ] || continue
+    for f in "$dir"/*; do
+      [ -f "$f" ] || continue
+      [ "$(basename "$f")" = "README.md" ] && continue
+      while IFS= read -r line || [ -n "$line" ]; do
+        line="${line#"${line%%[![:space:]]*}"}"
+        case "$line" in ''|'#'*) continue ;; esac
+        line="${line#export }"
+        [[ "$line" == *=* ]] || continue
+        name="${line%%=*}"; value="${line#*=}"
+        name="${name//[[:space:]]/}"
+        [[ "$name" =~ ^[A-Za-z_][A-Za-z0-9_]*$ ]] || continue
+        value="${value#"${value%%[![:space:]]*}"}"; value="${value%"${value##*[![:space:]]}"}"
+        if [[ ${#value} -ge 2 && ( ( "${value:0:1}" == '"' && "${value: -1}" == '"' ) || ( "${value:0:1}" == "'" && "${value: -1}" == "'" ) ) ]]; then
+          value="${value:1:${#value}-2}"
+        fi
+        [ -n "${!name+x}" ] && continue
+        export "$name=$value"
+        loaded="${loaded:+$loaded, }$name"
+      done < "$f"
+    done
   done
-  [ -n "$loaded" ] && log "  · secrets/: ${loaded}"
+  [ -n "$loaded" ] && log "  · .alespec-secrets/ + .alespec-env/: ${loaded}"
   return 0
 }
 
@@ -678,10 +686,11 @@ ce_pre() {
       case "$sonar_mode" in
         none) log '  · Sonar mode: none — a Sonar-réteg kimarad' ;;
         local)
-          # Helyi Sonar, központi szerver nélkül. A fejlesztő gépén (--local) a
-          # `static-checks.py` a szervert magától elindítja — itt csak a drága ágens-
-          # futás ELŐTT derül ki, ha ez nem lehetséges. A CI-ben a `Sonar in CI` mező
-          # dönt (`container` · `none`); a hiánya emberi döntés (a CI nem találgat).
+          # A keret kezelte helyi Sonar. A fejlesztő gépén (--local) a `static-checks.py` a
+          # keret címkés konténerét magától indítja — itt csak a drága ágens-futás ELŐTT
+          # derül ki, ha ez nem lehetséges. A CI-ben a `Sonar in CI` mező dönt (`container`
+          # · `none`); a hiánya emberi döntés (a CI nem találgat). A CI friss konténerén a
+          # ciklus kulcsa nincs meg, ezért az alap-scan minden futásban lefut.
           local smsg ci_mode
           if [ "$LOCAL" -eq 1 ]; then
             ci_mode=container
@@ -703,7 +712,15 @@ ce_pre() {
                 bad=1
               fi ;;
           esac ;;
-        central) require_env SONAR_TOKEN 'Sonar mode: central — a sonar-gate.py a Quality Gate-et az API-ból kérdezi' || bad=1 ;;
+        remote)
+          # A keret által nem kezelt szerver: a címe a `.alespec-env/`-ben, a token titok —
+          # a hiányzó adatot a `sonar_common.py check` a nevével és a helyével írja ki.
+          local cmsg
+          if cmsg="$("$PYTHON_BIN" "${SCRIPT_DIR}/sonar_common.py" check "$CONVENTIONS" 2>&1)"; then
+            log '  ✓ Sonar (remote): a cím a .alespec-env/-ben, a token megvan'
+          else
+            warn "  ✗ ${cmsg#HIBA: }"; bad=1
+          fi ;;
       esac
     fi
   fi
@@ -1138,7 +1155,7 @@ main() {
 
   PHASE="merge"
   step 'CE6 — bizonyíték: commit + push'
-  "$PYTHON_BIN" "${SCRIPT_DIR}/secrets-check.py" || ce_fail 1 'követett titokfájl a secrets/ alatt'
+  "$PYTHON_BIN" "${SCRIPT_DIR}/secrets-check.py" || ce_fail 1 'követett titokfájl a .alespec-secrets/ alatt'
   "$PYTHON_BIN" "${SCRIPT_DIR}/cycle-status.py" "$CYCLE" --write >/dev/null 2>&1 || true
   local what; what="$(ui_text ci_ev_green 'validálás (zöld)')"
   [ "$SKIPPED" -eq 1 ] && what="$(ui_text ci_ev_skipped 'validálás kihagyva (a helyi PASS ugyanerre a kódra szól)')"

@@ -48,7 +48,7 @@ Ez az egyszerűsített (quick-flow) ciklusok validálása: a `07` (`/as-validate
 | lefutott-e minden előírt teszt | `RUN1` a plan sorain | `RUN1` a felsorolt kategóriákon |
 | DoD-kapu, tesztátnézés (`test-reviewer`), teszt-riport kapu | igen | nincs — a `spec-plan.md`-ben nincs `DoD-NN`, `TS-NN` és tesztfájl-adatlap, amihez mérnének |
 | a PASS státusz-írása | `spec.md` / `plan.md` / `tasks.md` → `<status:done>` | `tasks.md` → `<status:done>` |
-| a hibaleírás fogadója | a teljes flow fázisai (`02`–`08`) | a quick-flow (`/as-quick-flow input: @…/failed-validation-NN.md`) |
+| a hibaleírás fogadója | a teljes flow: `06` (kód) · `08` (generált dokumentáció) · `drift-NN` (spec / `DoD` szintű döntés) | a quick-flow (`/as-quick-flow input: @…/failed-validation-NN.md`) |
 
 ---
 
@@ -61,6 +61,17 @@ A hívó két paramétert adhat meg a bemenetben (lásd „A hívó skill param�
 ## <field:f_prerequisite>
 
 0. **Ciklus-beazonosítás:** ha a felhasználó megadott ciklust/fájlt, azt használd; különben a legfrissebb `specs/cycle-*` mappát ajánld fel megerősítésre — <!-- INCLUDE:lang/common.md#ciklus-beazonositas --> — és várj a válaszra, mielőtt továbblépsz. Ha a mappában van `plan.md`, a ciklus a teljes flow-é: STOP, a helyes parancs `/as-validate`.
+
+0.a **Újravalidálás egy hibaleírás bedolgozása után.** Ha a bemenet egy hibaleírást nevez (`input: …/test-report/<dev-test|validate>/failed-validation-NN.md` — a 3. fázis záró üzenete így adja, ha egy hibaleírás bedolgozásával zárult), ez a validálás a hiba bedolgozása után fut. **Gépiesen ellenőrizd**, hogy a leírás bedolgozott állapotú-e:
+
+   ```bash
+   python3 <platform-scripts-mappa>/failed-validation.py list specs/cycle-NN-<cycle-name> --folder <dev-test|validate> --status incorporated
+   ```
+
+   - a megnevezett leírás a listában van → rendben;
+   - nincs a listában (`<status:fv_open>` vagy `<status:fv_closed>`) → **STOP**, és kérdezd meg: a bedolgozás nem fejeződött be (a fogadó fázis nem írta a `<status:fv_incorporated>` státuszt), vagy a leírás már lezárult.
+   - **Ha a parancs nem nevez hibaleírást**, futtasd ugyanezt a `dev-test` és a `validate` mappára is: ha egy `<status:fv_incorporated>` leírást talál, ugyanígy járj el, és egy mondatban jelezd, hogy a parancs nem nevezte meg.
+   - **A nyom:** az első kör megnyitásakor a `round-log.py open` kapja meg a `--revalidation <mappa>/failed-validation-NN.md` (és ha volt, a `--revalidation-drift drift-NN`) kapcsolót — a riport fejléce és az első kör döntésének első mondata így rögzíti, miért fut újra a validálás. A leírást ez a validálás nem zárja le: a `dev-test/` leírását a ciklusvég zárja a zöld dev-teszttel , a `validate/` leírását a következő zöld kör.
 
 1. **`conventions.md` létezés-ellenőrzés:** olvasd be a projekt gyökerében a `conventions.md`-t. Ha nem létezik, STOP — térjenek vissza a `00` fázishoz.
 
@@ -80,7 +91,7 @@ A hívó két paramétert adhat meg a bemenetben (lásd „A hívó skill param�
      - **a `tasks.md` státusza nem `<status:ready_for_validate>`** (a PR körében, `round-folder: pr-validate` esetén a `[validate-loop]` marker nélküli `<status:done>` is **elfogadható**: a helyi validálás már zöld volt) → a 3. fázis még nem zárult le: jelezd, és térj vissza a `/as-quick-flow` 3. fázisához;
      - **a `spec-plan.md` státusza nem `<status:ready_for_tasks>` vagy `<status:done>`** → a spec-terv nincs jóváhagyva, vagy újranyitották: vissza a `/as-quick-flow` 1. fázisához;
      - **a `spec-plan.md`-ben nincs `**<field:f_validation_categories>:**` mező** → a validálás nem tudja, mit futtasson; ez a `spec-plan.md` hiánya: a `/as-quick-flow` 1. fázisában pótolandó. Magad ne találd ki a kategóriákat.
-     - **egy `${…}` változó sehol nincs beállítva** (a `conventions.md` táblájának egy felsorolt kategóriája hivatkozik rá, de se a környezetben, se a `secrets/` mappában nincs) → **a kör előtt állj meg**, és nevezd meg a felhasználónak a változót: a `secrets/<fájl>`-ba (`NÉV=érték`) vagy env varként kell beállítania. Ez környezeti hiány, nem a kategória bukása — kört nem nyitsz, javítót nem indítasz.
+     - **egy `${…}` változó sehol nincs beállítva** (a `conventions.md` táblájának egy felsorolt kategóriája hivatkozik rá, de se a környezetben, se a `.alespec-secrets/` mappában nincs) → **a kör előtt állj meg**, és nevezd meg a felhasználónak a változót: a `.alespec-secrets/<fájl>`-ba (`NÉV=érték`) vagy env varként kell beállítania. Ez környezeti hiány, nem a kategória bukása — kört nem nyitsz, javítót nem indítasz.
 
 4. **Futtathatósági kapu (PH2) — a projekt-szintű tábla minden sora, a kör ELŐTT:**
 
@@ -90,6 +101,7 @@ A hívó két paramétert adhat meg a bemenetben (lásd „A hívó skill param�
 
    - **`exit 0`** → mehet a validálás;
    - **`exit 1`** → a kiírt cellában nem parancs áll (magyarázat, zárójeles megjegyzés): ez **mechanikus** hiba — javítsd a cellát a `conventions.md` táblájában (csak a parancs marad), a sor többi oszlopához nem nyúlsz, és futtasd újra.
+   - **`✗ PS1`** → `kész` deploy mellett a projekt-táblában nincs `package-smoke` sor, és kivétel sincs: a validálás nem indul — a sort vagy a kivételt az `/as-project-setup` deploy-szakasza pótolja.
 
 <!-- INCLUDE:shared/python-cmd.md -->
 

@@ -28,6 +28,7 @@ _(only in a quick round)_
 ## Must fix
 
 - **MF-01** — `<file>:<line>` — <what is wrong, in an understandable sentence, and why it prevents correct operation>
+- **MF-02** — `<file>:<line>` — <what is wrong — the code follows the text of the DoD literally, but it is wrong this way> [spec-conflict: DoD-NN]
 
 ## Suggested
 

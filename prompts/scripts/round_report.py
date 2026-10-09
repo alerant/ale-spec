@@ -24,7 +24,7 @@ import json
 import re
 from pathlib import Path
 
-from lang_keys import fld, sec, st
+from lang_keys import fld, sec, st, ui
 
 DEFAULT_BASE = "validate"
 REVIEW_ID_RE = re.compile(r"\b(MF|SG|NH)-\d+\b")
@@ -172,14 +172,116 @@ def findings(block):
     return rows
 
 
+def steps(block):
+    """A kör lépés-táblájának sorai: [{num, time, name, ran, result}, ...] — az új
+    (`Teszt lépések`) és a régi (`Lépések (végrehajtási sorrendben)`) címmel is."""
+    body = _section(block, sec("round_steps"))
+    if body is None:
+        body = _section(block, sec("steps_execution_order"))
+    if body is None:
+        return []
+    rows = []
+    for line in body.splitlines():
+        if not line.strip().startswith("|"):
+            continue
+        cells = _cells(line)
+        if len(cells) < 5 or set(cells[0]) <= set("-: ") or cells[0] == "#":
+            continue
+        rows.append({"num": cells[0], "time": cells[1], "name": cells[2],
+                     "ran": cells[3], "result": cells[4]})
+    return rows
+
+
+def failed_steps(block):
+    """A bukott lépések neve: az eredmény-cella `✗`-gel kezdődik."""
+    return [r["name"] for r in steps(block) if r["result"].lstrip().startswith("✗")]
+
+
+def spec_conflict_re():
+    """A spec-ütközés jelölése (`[spec-ütközés: DoD-NN]`) — mindkét nyelv szavával."""
+    words = _words(st("spec_conflict_marker"), "spec-ütközés", "spec-conflict")
+    return re.compile(r"\[\s*(?:" + "|".join(re.escape(w) for w in words) + r")\s*:\s*([^\]]+)\]",
+                      re.IGNORECASE)
+
+
+def marked_open_must_fix(block, review_text=None, test_review_text=None):
+    """A kör nyitott `Must fix` tételei, amelyeket a review / a tesztek átnézése (vagy a
+    kör táblájának mondata) spec-ütközéssel jelölt: [(azonosító, a jelölés tárgya)]."""
+    rx = spec_conflict_re()
+    marks = {}
+    for text in (review_text, test_review_text):
+        for line in (text or "").splitlines():
+            m = re.match(r"^\s*-\s*\*\*((?:T)?MF-\d+)\*\*", line)
+            c = rx.search(line)
+            if m and c:
+                marks[m.group(1)] = c.group(1).strip()
+    out = []
+    for row in findings(block):
+        if not (is_must_fix(row) and is_open(row)):
+            continue
+        c = rx.search(row["what"])
+        if c:
+            out.append((row["id"], c.group(1).strip()))
+        elif row["id"] in marks:
+            out.append((row["id"], marks[row["id"]]))
+    return out
+
+
+def fixed_rows(block):
+    """A kör „Javított tételek” táblájának sorai: [{id, what, files}, ...]."""
+    body = _section(block, sec("round_fixed_items"))
+    if body is None:
+        return []
+    rows = []
+    for line in body.splitlines():
+        if not line.strip().startswith("|"):
+            continue
+        cells = _cells(line)
+        if len(cells) < 3 or set(cells[0]) <= set("-: ") or cells[0] == fld("f_fixed_item"):
+            continue
+        rows.append({"id": cells[0].strip("`"), "what": cells[1],
+                     "files": [f.strip().strip("`") for f in cells[2].split(",") if f.strip()]})
+    return rows
+
+
+def has_fixed_section(block):
+    return _section(block, sec("round_fixed_items")) is not None
+
+
+def verdict_text(block):
+    """A kör „A kör döntése” szakaszának szövege (a magyarázó dőlt sor nélkül)."""
+    body = _section(block, sec("round_verdict")) or ""
+    return "\n".join(l for l in body.splitlines()
+                     if l.strip() and not (l.strip().startswith("_") and l.strip().endswith("_")))
+
+
+def gates_verdict_re():
+    """A javítás utáni kapuk ítéletének mintája a döntésben (a `vr_gates_after_fix`
+    szövegéből, a két érték zárt halmazával)."""
+    tpl = re.escape(ui("vr_gates_after_fix"))
+    tpl = tpl.replace(re.escape("{ws}"), r"(CLEAN|OUTSIDE)").replace(re.escape("{cg}"),
+                                                                      r"(CLEAN|REVIEW|SUSPECT)")
+    return re.compile(tpl)
+
+
 def is_must_fix(row):
     return row["severity"].strip().lower() in (st("must_fix").lower(), "must fix")
 
 
+def open_words():
+    """A nyitott tétel állapot-szavai: `új` (a kör találta) és `nyitva` (korábbi körből
+    átjött, most is bukik) — mindkét nyelven. Az `új` is nyitott: különben egy friss
+    `Must fix` mellett az RV1 hamisan átengedné a PASS-t."""
+    return [w.lower() for w in _words(st("finding_new"), st("finding_open"),
+                                      "új", "nyitva", "new", "open")]
+
+
 def is_open(row):
-    """Nyitott-e a tétel: a `Mi lett vele` cella a `nyitva` szóval kezdődik."""
+    """Nyitott-e a tétel: az `Állapot` (régi riportban a `Mi lett vele`) cella az
+    `új` vagy a `nyitva` szóval kezdődik."""
     fate = row["fate"].strip().lower()
-    return any(fate.startswith(w) for w in _words(st("finding_open").lower(), "nyitva", "open"))
+    return any(fate == w or fate.startswith(w + " ") or fate.startswith(w + "—")
+               or fate.startswith(w + " —") for w in open_words())
 
 
 def open_must_fix(block):
@@ -234,8 +336,34 @@ def test_review_must_fix_ids(text):
     return review_section_ids(text, st("must_fix"), TEST_REVIEW_ID_RE)
 
 
+_ITEM_MF_RE = re.compile(r"^\s*-\s*(?:\[[ xX]\]\s*)?\*\*(MF-\d+)\*\*", re.MULTILINE)
+
+
+def _section_body(text, label):
+    m = re.search(r"^##\s+" + re.escape(label) + r"\s*$", text or "", re.MULTILINE | re.IGNORECASE)
+    if not m:
+        return None
+    tail = text[m.end():]
+    nxt = re.search(r"^##\s", tail, re.MULTILINE)
+    return tail[:nxt.start()] if nxt else tail
+
+
 def review_all_mf_ids(text):
-    return list(dict.fromkeys(re.findall(r"\bMF-\d+\b", text or "")))
+    """A review `MF-NN` TÉTELEI: a `Must fix` szakasz és az „Az előző kör tételei”
+    szakasz tételsorai (`- **MF-NN** …`). A szabad szöveg (összefoglaló, indoklás)
+    egy azonosító-említése nem tétel — különben egy „a korábbi MF-01..05 regresszióját
+    nem találtam” mondat eltűnt tételnek látszana. Régi alakú (szakasz nélküli)
+    review-nál a `review_must_fix_ids` olvasása."""
+    found, any_section = [], False
+    for label in (st("must_fix"), sec("review_prev_items")):
+        body = _section_body(text, label)
+        if body is None:
+            continue
+        any_section = True
+        found += _ITEM_MF_RE.findall(body)
+    if not any_section:
+        return review_must_fix_ids(text)
+    return list(dict.fromkeys(found))
 
 
 # ── a bukás-számláló ────────────────────────────────────────────────────────

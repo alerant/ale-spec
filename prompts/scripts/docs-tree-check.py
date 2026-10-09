@@ -75,7 +75,7 @@ DOC_TOKEN_TREES = ("skills-hu", "skills-en", "shared-hu", "shared-en", "agents-h
 # DG8 — a következő lépést felajánló üzenetek (a `lang/<nyelv>/` horgonyai, „fájl#horgony”).
 # Ami ide új záró / folytató üzenetként kerül, annak linket is kell adni.
 DOC_LINK_REQUIRED = (
-    "00-init-project.md#zaro-uzenet", "01-add-cycles.md#A-mod-zaro-uzenet",
+    "00-project-setup.md#zaro-uzenet", "01-add-cycles.md#A-mod-zaro-uzenet",
     "01-add-cycles.md#B-mod-zaro-uzenet", "02-write-spec.md#zaro-uzenet",
     "03a-write-code-plan.md#zaro-uzenet", "03b-write-test-plan.md#zaro-uzenet",
     "04-write-tasks.md#zaro-uzenet", "05-analyze.md#zaro-uzenet", "06-implement.md#zaro-uzenet",

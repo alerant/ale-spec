@@ -144,8 +144,18 @@ listát csak az orchestrátor írja. Egy lezárt iteráció listája nem íródi
       **Állapot:** nyitott | javítás alatt | kérdés (<FÁZIS>/K<nn>) | kész
 
 <!-- ANCHOR:zaro-uzenet -->
-   > *"Az analízis konzisztensnek találta a tervezési dokumentumokat. Folytathatjuk a 6. lépéssel (implement). Az új fázis megkezdése előtt mindenképpen futtass egy `/clear` parancsot a kontextus kiürítéséhez, majd használd ezt a parancsot:*
+   **A záró üzenet:** a fázis saját mondata, utána a `phase-close.py` kimenete — futtasd, és **szó szerint** add tovább; utána semmi. A script a commit sorát, a következő lépés leírásának linkjét, a `/clear` felszólítást és a parancsot adja, ebben a sorrendben:
+
+   > *"Az analízis konzisztensnek találta a tervezési dokumentumokat. Folytathatjuk a 6. lépéssel (implement)."*
+
+   ```bash
+   python3 <platform-scripts-mappa>/phase-close.py --phase 05 --result pass --cycle specs/cycle-NN-<cycle-name>
+   ```
+
+   _Ha a script nem futtatható, a farok kézzel, ugyanebben a sorrendben:_
+   > `Commit: <azonosító> — <üzenet>`
+   > <doc-link:`/as-implement`|skills-and-agents#as-implement>
+   > *Az új fázis megkezdése előtt mindenképpen futtass egy `/clear` parancsot a kontextus kiürítéséhez, majd használd ezt a parancsot:*
    > ```
    > /as-implement input: @specs/cycle-NN-<cycle-name>/tasks.md
    > ```
-   > <doc-link:`/as-implement`|skills-and-agents#as-implement>"*

@@ -90,8 +90,21 @@ _A ciklus **állapotát a címsor jelölése** hordozza, és a ciklusvég skillj
 *"A roadmap minőségellenőrzése átment és minden kérdés lezárt. Készen áll a roadmap? Ha megerősíted, átállítom `Kész` státuszra."*
 
 <!-- ANCHOR:A-mod-zaro-uzenet -->
-*"A roadmap kész. Folytathatjuk az 1. ciklus spec fázisával (02). Létrehoztam a `specs/cycle-01-<name>/cycle-design-input.md` fájlt — ide leírhatod a saját szavaiddal az 1. ciklus specifikációját. Kitöltése nem kötelező, de ha írsz bele, az `as-write-spec` figyelembe fogja venni."*
-*<doc-link:`/as-write-spec`|skills-and-agents#as-write-spec>*
+**A záró üzenet:** a fázis saját mondata, utána a `phase-close.py` kimenete — futtasd, és **szó szerint** add tovább; utána semmi. A script a commit sorát, a következő lépés leírásának linkjét, a `/clear` felszólítást és a parancsot adja, ebben a sorrendben:
+
+> *"A roadmap kész. Folytathatjuk az 1. ciklus spec fázisával (02). Létrehoztam a `specs/cycle-01-<name>/cycle-design-input.md` fájlt — ide leírhatod a saját szavaiddal az 1. ciklus specifikációját. Kitöltése nem kötelező, de ha írsz bele, az `as-write-spec` figyelembe fogja venni."*
+
+```bash
+python3 <platform-scripts-mappa>/phase-close.py --phase 01 --result pass --cycle specs/cycle-01-<name>
+```
+
+_Ha a script nem futtatható, a farok kézzel, ugyanebben a sorrendben:_
+> `Commit: <azonosító> — <üzenet>`
+> <doc-link:`/as-write-spec`|skills-and-agents#as-write-spec>
+> *Az új fázis megkezdése előtt mindenképpen futtass egy `/clear` parancsot a kontextus kiürítéséhez, majd használd ezt a parancsot:*
+> ```
+> /as-write-spec input: @specs/roadmap.md, ciklus: cycle-01-<name>
+> ```
 
 <!-- ANCHOR:BQ2-ciklusszam-jelzes -->
    > *"Meglévő ciklusok: [N db — cycle-01-xxx, ...]. Következő ciklusszám: [NN]."*
@@ -109,15 +122,23 @@ _A ciklus **állapotát a címsor jelölése** hordozza, és a ciklusvég skillj
    > *"Hozzáadtam a Cycle NN — [cím] leírást. Ha megerősíted, frissítem a roadmap státuszát `Kész`-re és létrehozom a ciklus könyvtárát."*
 
 <!-- ANCHOR:B-mod-zaro-uzenet -->
+     **A záró üzenet:** a fázis saját mondata, utána a `phase-close.py` kimenete — futtasd, és **szó szerint** add tovább; utána semmi. A script a commit sorát, a következő lépés leírásának linkjét, a `/clear` felszólítást és a parancsot adja, ebben a sorrendben:
+
      > *"Cycle NN — [cím] hozzáadva. Könyvtár létrehozva: `specs/cycle-NN-<cycle-name>/`*
-     >
-     > *Létrehoztam a `specs/cycle-NN-<cycle-name>/cycle-design-input.md` fájlt. **Ide leírhatod a saját szavaiddal a ciklus specifikációját** — elvárásokat, vázlatot, példákat, bármit, ami a fejedben van. **Kitöltése nem kötelező**, üresen is folytatható a flow; de ha írsz bele, az `as-write-spec` (02) beolvassa és a spec kiindulópontjaként figyelembe veszi. Érdemes a spec fázis indítása ELŐTT kitölteni.*
-     >
-     > *Következő lépés — spec írás. Az új fázis megkezdése előtt mindenképpen futtass egy `/clear` parancsot a kontextus kiürítéséhez, majd használd ezt a parancsot:*
+     > >
+     > *Létrehoztam a `specs/cycle-NN-<cycle-name>/cycle-design-input.md` fájlt. **Ide leírhatod a saját szavaiddal a ciklus specifikációját** — elvárásokat, vázlatot, példákat, bármit, ami a fejedben van. **Kitöltése nem kötelező**, üresen is folytatható a flow; de ha írsz bele, az `as-write-spec` (02) beolvassa és a spec kiindulópontjaként figyelembe veszi. Érdemes a spec fázis indítása ELŐTT kitölteni."*
+
+     ```bash
+     python3 <platform-scripts-mappa>/phase-close.py --phase 01 --result pass --cycle specs/cycle-NN-<cycle-name>
+     ```
+
+     _Ha a script nem futtatható, a farok kézzel, ugyanebben a sorrendben:_
+     > `Commit: <azonosító> — <üzenet>`
+     > <doc-link:`/as-write-spec`|skills-and-agents#as-write-spec>
+     > *Az új fázis megkezdése előtt mindenképpen futtass egy `/clear` parancsot a kontextus kiürítéséhez, majd használd ezt a parancsot:*
      > ```
      > /as-write-spec input: @specs/roadmap.md, ciklus: cycle-NN-<cycle-name>
      > ```
-     > <doc-link:`/as-write-spec`|skills-and-agents#as-write-spec>"*
 
 <!-- ANCHOR:BS18-design-input-brainstormbol -->
 > *„Létrehoztam a `specs/cycle-NN-<name>/cycle-design-input.md` fájlt, és feltöltöttem a NN. brainstorm session döntéseivel. **Olvasd át** — ez lesz az `as-write-spec` (02) kiindulópontja. Bátran javítsd, bővítsd vagy húzz ki belőle; a fájl a Tiéd, egyik fázis sem írja felül."*

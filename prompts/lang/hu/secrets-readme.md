@@ -1,6 +1,6 @@
-# `secrets/` — a projekt titkai
+# `.alespec-secrets/` — a projekt titkai
 
-Ez a mappa a **helyi** futtatáshoz szükséges titkokat tartalmazza (például a Sonar tokenjét, egy értesítő webhook címét). A mappa tartalma **soha nem kerül a repóba**: a `.gitignore` a `secrets/*` szabállyal kizárja, a `README.md` kivételével.
+Ez a mappa a **helyi** futtatáshoz szükséges titkokat tartalmazza (például a Sonar tokenjét, egy értesítő webhook címét). A mappa tartalma **soha nem kerül a repóba**: a `.gitignore` a `.alespec-secrets/*` szabállyal kizárja, a `README.md` kivételével.
 
 ## A fájlok alakja
 
@@ -10,9 +10,9 @@ Ez a mappa a **helyi** futtatáshoz szükséges titkokat tartalmazza (például 
 
 ## Ki tölti be?
 
-A `sonar-gate.py`, a `notify.py`, a `static-checks.py` és a `ci-run-review-merge.sh` az indulásukkor betöltik. Két szabály:
+A keret scriptjei (`sonar-gate.py`, `notify.py`, `static-checks.py`, `run-tests.py`, `ci-run-review-merge.sh` …) az indulásukkor betöltik. Két szabály:
 
-1. Ha a változó már be van állítva a környezetben (például CI-ben a titok-tárból), **az nyer** — a fájl nem írja felül.
+1. Ha a változó már be van állítva a környezetben (például CI-ben a titok-tárból), **az nyer** — a fájl nem írja felül. A sorrend: környezeti változó → `.alespec-secrets/` → `.alespec-env/` (a keret követett, nem titkos beállításai).
 2. Csak a változó **neve** jelenik meg a kimenetben, az értéke soha.
 
 Hiányzó fájl nem hiba: CI-ben a titkokat a titok-tár injektálja, fájl nélkül.
@@ -22,12 +22,13 @@ Hiányzó fájl nem hiba: CI-ben a titkokat a titok-tár injektálja, fájl nél
 - Commitolni vagy megosztani (chat, ticket, képernyőkép).
 - Az ágensnek megmutatni vagy beírni a tartalmát. A promptok és a `conventions.md` csak a változók **nevére** hivatkoznak.
 - Ide írni valós értéket a README-be: ide csak nevek kerülhetnek.
+- Titkot a `.alespec-env/`-be írni: az a mappa követett, a repóba kerül — a scriptek figyelmeztetnek, ha ott `*_TOKEN`, `*_PASSWORD` vagy `*_KEY` nevű sort látnak.
 
 Ha egy titok mégis bekerült egy commitba, cseréld le: a git-előzmény megőrzi.
 
 ## Az ágens olvasási tilalma
 
-A telepítő Claude Code-nál a `.claude/settings.json` `permissions.deny` szabályával tiltja a `secrets/**` olvasását és írását. Más platformon (Cursor, Copilot, Codex, Antigravity) ezt a platform saját beállításában kell kézzel megtenni: a `secrets/` útvonalat az ágens számára olvashatatlanná kell tenni (pl. a platform ignore-listájába felvenni).
+A telepítő Claude Code-nál a `.claude/settings.json` `permissions.deny` szabályával tiltja a `.alespec-secrets/**` olvasását és írását. Más platformon (Cursor, Copilot, Codex, Antigravity) ezt a platform saját beállításában kell kézzel megtenni: a `.alespec-secrets/` útvonalat az ágens számára olvashatatlanná kell tenni (pl. a platform ignore-listájába felvenni).
 
 ## A projekt változói
 
@@ -35,4 +36,4 @@ _A használt változók **nevei**, egy-egy mondatos leírással (érték nélkü
 
 | Név | Mire kell |
 |-----|-----------|
-| `SONAR_TOKEN` | a Sonar elérése (csak `Sonar mode: central`, vagy ha a helyi szerver tokent kér) |
+| `SONAR_TOKEN` | a Sonar elérése (csak `Sonar mode: remote`: a központi szerver, vagy a felhasználó kezelte, tokenes helyi Sonar) |
