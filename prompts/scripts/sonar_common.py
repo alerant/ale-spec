@@ -31,7 +31,8 @@ A régi alak (`Sonar mode: central`, a Sonar címe a `conventions.md`-ben `.ales
 nélkül) nem olvasódik: `exit 2` a kézi lépésekkel (a szöveg a `secrets_env` modulban).
 
 CLI:
-    sonar_common.py mode <conventions.md>          # a mód; exit 2, ha hiányzik / ismeretlen / régi
+    sonar_common.py mode <conventions.md>          # a mód; exit 2, ha hiányzik / ismeretlen / régi,
+                                                   # vagy a Sonar-szakasz címe rossz; üres: nincs Sonar-réteg
     sonar_common.py check <conventions.md>         # az `00` kapuja: szakasz + mód + a mód adatai
     sonar_common.py ci-mode <conventions.md>       # a `Sonar in CI` értéke; exit 2, ha hiányzik
     sonar_common.py reachable <conventions.md>     # exit 0 elérhető · exit 2 nem
@@ -96,6 +97,17 @@ def sonar_block(text):
     return tail[: nxt.start()] if nxt else tail
 
 
+def _stray_sonar(text):
+    """Ha a Sonar-szakasz címe rossz (pl. `## Sonar`), vagy a `Sonar mode` mező más szakaszban
+    áll: a lelet leírása; különben None (tényleg nincs Sonar-réteg)."""
+    for m in re.finditer(r"^(#{1,6})\s+(.*?)\s*$", text, re.MULTILINE):
+        if "sonar" in m.group(2).lower():
+            return f"`{m.group(1)} {m.group(2)}` címsor van"
+    if _mode_line(text):
+        return f"a `{fld('f_sonar_mode')}` mező egy másik szakaszban áll"
+    return None
+
+
 def _mode_line(block):
     return re.search(r"\*\*" + re.escape(fld("f_sonar_mode")) + r":\*\*\s*`?([^\s`]*)`?(.*)$",
                      block, re.MULTILINE)
@@ -125,6 +137,11 @@ def read_mode(conventions_path, strict=False):
         return None, (f"a `{conventions_path}` nem olvasható" if strict else None)
     block = sonar_block(text)
     if block is None:
+        stray = _stray_sonar(text)
+        if stray:
+            return None, (f"a `conventions.md`-ben nincs `## {sec('cv_sonar')}` szekció, de {stray} — "
+                          f"a Sonar-szakasz címe pontosan `## {sec('cv_sonar')}` legyen, különben "
+                          "a keret nem találja a `" + fld('f_sonar_mode') + "` mezőt")
         if strict:
             return None, (f"a `## {sec('cv_sonar')}` szekció hiányzik — nem hagyható ki: a "
                           f"`{fld('f_sonar_mode')}` mondja meg, hogyan érhető el a Sonar "

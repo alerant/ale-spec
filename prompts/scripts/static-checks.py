@@ -264,6 +264,9 @@ def main():
     round_dir.mkdir(parents=True, exist_ok=True)
     cycle = cycle_token(args.cycle, round_dir.as_posix())
     mode, mode_err = read_mode(conv)
+    if not mode and not mode_err and any(c["sonar"] for c in checks):
+        # van Sonar-ellenőrzés, de nincs Sonar-szakasz — a hiányzó szakasz itt hiba
+        _, mode_err = read_mode(conv, strict=True)
     if mode_err and any(c["sonar"] for c in checks):
         print("HIBA: " + mode_err, file=sys.stderr)
         return 2

@@ -163,6 +163,9 @@ def main():
     args = parser.parse_args()
 
     mode, mode_err = read_mode(args.conventions)
+    if not mode and not mode_err:
+        # a kapu hívása maga mondja, hogy Sonar-réteg kell — a hiányzó szakasz itt hiba
+        _, mode_err = read_mode(args.conventions, strict=True)
     if mode_err:
         print("HIBA: " + mode_err, file=sys.stderr)
         return 2
