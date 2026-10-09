@@ -78,6 +78,8 @@ Mellette a telepítő létrehozza a **`.alespec-env/`** mappát is, egy `README.
 
 **A `.alespec-hooks/` mappa — a projekt hookjai.** Mindkét üzemmódban létrejön, és **követett**. A telepítő egyetlen fájlt hoz benne létre, és csak akkor, ha nincs meg: a `sandbox.sh` **vázát** — a próba-telepítés hookját (`up` · `smoke` · `diag` · `down`), amelyet a validálás teljes köre hív, ha a ciklus a telepítést érinti. A váz minden alparancsra `exit 3`-at ad („nincs kitöltve”); a kitöltését a projekt-beállítás (`/as-project-setup deploy`) vázolja fel a projekt saját telepítő készletéből. Meglévő hookot a telepítő **soha nem ír felül és nem töröl** (a kimenetben: „megtartva”). Titok ide nem kerül: a hook a `.alespec-secrets/`-ből olvas. A részletek: [a próba-telepítés és a hook](conventions.md#a-próba-telepítés-és-a-alespec-hookssandboxsh).
 
+**Minden `.alespec-*` mappa README-je a kereté.** A `.alespec-env/`, a `.alespec-secrets/`, a `.alespec-hooks/`, a `.alespec-tls/` és — ha már létezik — a `.alespec-issues/` gyökerében egy rövid `README.md` mondja meg, mi van a mappában, ki írja, követett-e, és mi nem kerülhet bele. Ez a fájl **generált**: a telepítő minden futáskor felülírja (a kimenetben „frissítve”, ha a tartalma változott), az első sora ezt ki is mondja — a saját jegyzet másik fájlba való. A mappák többi fájljához a telepítő nem nyúl.
+
 ## Támogatott platformok és ágensek:
 A keretrendszer öt népszerű fejlesztő platformra képes beállítani a környezetet:
 

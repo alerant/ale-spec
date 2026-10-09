@@ -68,7 +68,7 @@
 - [x] `P5` — a `09` javító hurka (`D7`)
 - [x] `P6` — a PR köre (`D8`)
 - [x] `P7` — a quick-flow (`D9`)
-- [ ] `P8` — a `.alespec-*` README-k (`D12`)
+- [x] `P8` — a `.alespec-*` README-k (`D12`)
 - [ ] `P11` — a HTTPS projekt-szintű része és a helyi tanúsítványok (`D17`, `D18`)
 - [ ] `P12` — a tanúsítvány a spec-ben, a tervben és a tesztekben (`D17`, `D19`)
 - [ ] `P13` — a HTTPS a quick-flow-ban (`D20`)

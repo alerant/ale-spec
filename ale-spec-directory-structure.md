@@ -179,6 +179,8 @@ They are installed into the **`.ci/` folder in the project root**, and only with
 
 > **`.ci/` is owned by the framework.** A reinstall **overwrites** it, so the CI team of the project must not edit it. What belongs to the project — secrets, runner pool, organisational rules — lives in the **pipeline file** (`.github/workflows/`, `azure-pipelines.yml`), which the installer **does not create and never overwrites**. The name is dot-prefixed on purpose: every tool folder of the framework is (`.claude` · `.agents` · `.codex` · `.cursor` · `.github` · `.gemini`), the `AGENT_PATHS` list of `worktree-setup.py` handles exactly that set, and the name itself says that this is not project source but an installed tool — so the project may gitignore it.
 
+> **The `README.md` of every `.alespec-*` folder belongs to the framework:** the installer rewrites it on every run from `prompts/lang/<lang>/<name>-readme.md` (`env`, `secrets`, `hooks`, `tls`, `issues`), its first line says it is generated, and the installer prints "refreshed" when the content changed; the other files of the folders are never touched.
+>
 > **`.alespec-hooks/` is owned by the project** — the opposite rule. The installer (in **both** modes) creates the folder and the skeleton of `sandbox.sh` from `prompts/hooks/<lang>/sandbox.sh` **only if it is missing**, and never overwrites or deletes an existing file (only the folder's `README.md` belongs to the framework). The hook is the project's trial deploy (`up` · `smoke` · `diag` · `down`): the full validation round calls it locally, in the PR round and in the fix loop of the PR-less cycle end. Its contract and two filled-in examples: the deploy section of the conventions page of the documentation.
 
 ### 1.7 The remaining files under `prompts/`

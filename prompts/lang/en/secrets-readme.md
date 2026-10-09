@@ -1,6 +1,8 @@
+> A generated file — the installer overwrites it on every run; put your own notes into another file.
+
 # `.alespec-secrets/` — the project's secrets
 
-This folder holds the secrets needed for **local** runs (for example the Sonar token, or a notification webhook address). Its contents **never go into the repo**: `.gitignore` excludes them with the `.alespec-secrets/*` rule, except for `README.md`.
+This folder holds the secrets needed for **local** runs (for example the Sonar token, or a notification webhook address). Its contents **never go into the repo**: `.gitignore` excludes them with the `.alespec-secrets/*` rule, except for `README.md`. The trial deploy hook (`.alespec-hooks/sandbox.sh`) gets the secrets of the deployment from here: the framework loads them into the environment of the hook.
 
 ## The shape of the files
 

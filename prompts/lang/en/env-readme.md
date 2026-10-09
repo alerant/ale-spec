@@ -1,3 +1,5 @@
+> A generated file — the installer overwrites it on every run; put your own notes into another file.
+
 # `.alespec-env/` — the framework's non-secret settings
 
 This folder holds the framework's **machine-read, non-secret** settings, in `NAME=value` lines. It is **tracked**: it goes into the repo, and every developer and the CI see the same values.

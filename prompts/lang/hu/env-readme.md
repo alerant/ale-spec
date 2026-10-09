@@ -1,3 +1,5 @@
+> Generált fájl — a telepítő minden futáskor felülírja; a saját jegyzetet tedd másik fájlba.
+
 # `.alespec-env/` — a keret nem titkos beállításai
 
 Ez a mappa a keret **gép által olvasott, nem titkos** beállításait tartja, `NÉV=érték` sorokban. **Követett**: a repóba kerül, minden fejlesztő és a CI ugyanazt látja.

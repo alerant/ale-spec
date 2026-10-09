@@ -78,6 +78,8 @@ Next to it the installer also creates the **`.alespec-env/`** folder, with a `RE
 
 **The `.alespec-hooks/` folder — the project's hooks.** It is created in both modes, and it is **tracked**. The installer creates a single file in it, and only if it is missing: the **skeleton** of `sandbox.sh` — the trial deploy hook (`up` · `smoke` · `diag` · `down`), which the full validation round calls when the cycle affects the deployment. The skeleton returns `exit 3` ("not filled in") for every subcommand; the project setup (`/as-project-setup deploy`) drafts its content from the project's own deployment set. The installer **never overwrites or deletes** an existing hook (the output says "kept"). No secret goes here: the hook reads `.alespec-secrets/`. The details: [the trial deploy and the hook](conventions.md#the-trial-deploy-and-alespec-hookssandboxsh).
 
+**The README of every `.alespec-*` folder belongs to the framework.** In the root of `.alespec-env/`, `.alespec-secrets/`, `.alespec-hooks/`, `.alespec-tls/` and — once it exists — `.alespec-issues/` a short `README.md` says what is in the folder, who writes it, whether it is tracked, and what must not go into it. This file is **generated**: the installer overwrites it on every run (the output says "refreshed" if its content changed), and its first line says so — your own notes belong into another file. The installer does not touch the other files of the folders.
+
 ## Supported platforms and agents:
 The framework can set up the environment for five popular developer platforms:
 1. **Google Antigravity CLI:**

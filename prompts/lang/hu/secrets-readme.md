@@ -1,6 +1,8 @@
+> Generált fájl — a telepítő minden futáskor felülírja; a saját jegyzetet tedd másik fájlba.
+
 # `.alespec-secrets/` — a projekt titkai
 
-Ez a mappa a **helyi** futtatáshoz szükséges titkokat tartalmazza (például a Sonar tokenjét, egy értesítő webhook címét). A mappa tartalma **soha nem kerül a repóba**: a `.gitignore` a `.alespec-secrets/*` szabállyal kizárja, a `README.md` kivételével.
+Ez a mappa a **helyi** futtatáshoz szükséges titkokat tartalmazza (például a Sonar tokenjét, egy értesítő webhook címét). A mappa tartalma **soha nem kerül a repóba**: a `.gitignore` a `.alespec-secrets/*` szabállyal kizárja, a `README.md` kivételével. A próba-telepítés hookja (`.alespec-hooks/sandbox.sh`) innen kapja a telepítés titkait: a keret betölti őket a hook környezetébe.
 
 ## A fájlok alakja
 
