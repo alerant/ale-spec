@@ -48,6 +48,7 @@
 - [x] `Q22` → (a): a `08` határa, korai jelzés, újrafuttatási ág (`D30`)
 - [x] a 4. téma csomagjai (`P17`–`P21`), próbái (41.–51.) és doksi-sorai (2026-10-09)
 - [x] a specifikáció lezárása: `Végrehajtásra kész` (2026-10-09)
+- [x] a Dokumentáció szakasz újramérése döntésenként (`grep`): a `skills-and-agents.md` skill- és agent-sorai, az `ale-spec-directory-structure.md` skill-, közös blokk- és script-sorai felvéve; a `model-selection.md`, a `platform-integration.md` és a `routes.md` mérve nem érintett (2026-10-09)
 
 ## C. Végrehajtás
 
