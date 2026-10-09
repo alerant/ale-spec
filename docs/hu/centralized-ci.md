@@ -87,6 +87,8 @@ A körben **egyetlen minőségi szerep** fut, egyetlen checkouton (a PR forrás-
 
 A sorrend **fail-fast**: ha a gyors tesztek bukik, a drága lépések el sem indulnak. Ha a helyi validálás zöld teljes köre már ugyanerre a kódra szól, a CI-kör **ki is hagyható** — lásd lent.
 
+**A próba-telepítés a PR körében.** Ha a ciklus a telepítést érinti, a validálás teljes köre — ugyanúgy, mint a fejlesztő gépén — a projekt hookjával (`.alespec-hooks/sandbox.sh`) egy **próba-célba** telepít és smoke-tesztel, `AS_CI_RUN=1` mellett (a hook ebből tudja, hogy CI-ben fut; ha a CI más próba-célt ér el, mint a fejlesztői gép, azt a hook dönti el). A hook `1`-es kódja a kör bukása, és a javító hurokba megy; a `4`-es (a próba-cél nem érhető el) környezeti hiba — a PR köre megáll, emberi döntés; a `3`-as (a váz) kimondott kimaradás, és a helyi, a telepítéshez hasonló próba véd; ismeretlen kód → `exit 2`. A futtatónak el kell érnie a próba-célt, és a hook titkait env varként kell kapnia. **A merge utáni, valódi dev-telepítés továbbra is a projekt CI/CD-jéé.** A kihagyás (`pr-round.py skip`) telepítést érintő ciklusnál csak akkor érvényes, ha a helyi zöld teljes kör próba-telepítése valóban lefutott — a `package-smoke`-kal helyettesített nem elég. A hook szerződése: [conventions.md — a próba-telepítés és a hook](conventions.md#a-próba-telepítés-és-a-alespec-hookssandboxsh).
+
 A végén **egyetlen gépi pipa** kerül a PR-re:
 
 ```
@@ -120,11 +122,11 @@ A PR körének **egyetlen belépője**. A szerződése egy mondatban: *a PR-ből
 |---|---|
 | `CE1` | munkaterület — a pipeline checkoutjának átvétele (forrás-ág, teljes history) |
 | `CE2` | telepítés — **a pipeline végzi**, a script csak ellenőrzi |
-| `CE-PRE` | előfeltételek a drága lépés előtt: az env varok (a **nevük**, sosem az értékük), a push-próba, az értesítés-próba, a statikus ellenőrzések listája |
+| `CE-PRE` | előfeltételek a drága lépés előtt: az env varok (a **nevük**, sosem az értékük), a push-próba, az értesítés-próba, a statikus ellenőrzések listája · a próba-telepítés hookja: kitöltve / váz (a `homokozó` / `helyi klaszter` mód mellett álló váz `exit 2`) |
 | `CE9` | idempotencia: ha a zöld pipa már kint van a head SHA-n, egyenesen a `CE8`-ra ugrik; a CI saját, már bukott commitjára nem indul újra |
 | `CE4` | a fő branch behozása a ciklus ágába (`git merge`, nem rebase: a rebase force pusht kérne); ütközés → `exit 2` |
 | `CE4/b` | verzió-léptetés (`version-bump.py`) a validálás **előtt**, hogy a kör azt mérje, ami landol |
-| `CE5` | a validálás: a kihagyás döntése, különben `ci-run-skill.sh as-validate --folder pr-validate` időkorláttal és írás-hatókör kapuval; javítás után a generált dokumentáció kapuja |
+| `CE5` | a validálás: a kihagyás döntése, különben `ci-run-skill.sh as-validate --folder pr-validate` időkorláttal és írás-hatókör kapuval; javítás után a generált dokumentáció kapuja · telepítést érintő ciklusnál a teljes kör próba-telepít a projekt hookjával (`AS_CI_RUN=1`) |
 | `CE6` | bizonyíték: commit + push a forrás-ágra `[skip ci]`-vel |
 | `CE7` | zöld pipa a friss head SHA-ra |
 | `CE7/b` | a roadmap lezárása (`✅`) és a `cycle-status.md`: commit + push a forrás-ágra `[skip ci]`-vel, a zöld pipa az **új** head SHA-ra is kikerül — a lezárás a PR része |
@@ -252,6 +254,8 @@ sequenceDiagram
 **1. Önfelülírás.** Ha a script futtatná a telepítőt, az **felülírná a saját fájlját** — a telepítő helyben írja a cél-fájlt, a bash viszont bájt-eltolás szerint olvas tovább, tehát egy alatta kicserélt fájl után rossz helyre ugorhat.
 
 **2. Verzió-csúszás a vezénylésben.** A CI mindig a **friss** keretet telepíti, a futó script viszont az utolsó telepítéskori, befagyasztott példány lenne. Az új sorrendben a script és a keret **ugyanabból a friss klónból** jön.
+
+**3. A projekt hookja.** A `.ci/` a kereté, a `.alespec-hooks/` a projekté: a telepítő a hookot nem írja felül. A felálláskor a CI-csapat ellenőrzi, hogy a próba-telepítés hookja **a futtatóról is működik** (eléri a próba-célt, megkapja a titkait env varként) — a `CE-PRE` a hook állapotát kiírja, és a váz-hookot próba-cél mód mellett megállítja.
 
 **A tulajdon-határ**, amit az ábra három sávja mutat:
 
@@ -679,7 +683,7 @@ Bukott szinkronnál a léptetés visszaáll, a validálás és a merge nem fut, 
 
 ## 7. Hibakezelés
 
-Bárhol megáll a kör — merge-ütközés a behozáskor, kimerült vagy nem javítható validálás —, **ugyanaz történik, ebben a sorrendben**:
+Bárhol megáll a kör — merge-ütközés a behozáskor, kimerült vagy nem javítható validálás, a próba-telepítés környezeti hibája (a hook `4`-es kódja) —, **ugyanaz történik, ebben a sorrendben**:
 
 0. a verzió-léptetés visszaállítása (a `main` érintetlen marad);
 1. a **bizonyíték commitolása és push-olása** a forrás-ágra — a bukott kör riportja a fontosabb, és a ciklus ágába kell kerülnie;
@@ -727,6 +731,8 @@ Bárhol megáll a kör — merge-ütközés a behozáskor, kimerült vagy nem ja
 | a `00` STOP-ol: `centralized`, de nincs `.ci/` | a projekt `conventions.md`-je központosított utat mond, a telepítés viszont izolált volt | telepítő újrafuttatása a központosított flagekkel |
 | a Sonar „zöld", de gyanúsan | egy viszonyítási pont nélküli első elemzés — az „új kód” kapuja üres (`local` módban ezt az alap-scan zárja be) | `remote` módban a szerver „új kód”-beállítása; `local` módban, hogy a `static-checks.py` kimenetében szerepel-e az `alap-scan` sor és a `sonar.scm.disabled=true` |
 | a belépő vagy a `static-checks.py` `exit 2`: „a keret régi beállítás-alakja” | a projekt a régi alakot használja: a keret régi `secrets/` mappája `.alespec-secrets/` nélkül, `Sonar mode: central`, vagy a Sonar címe a `conventions.md`-ben `.alespec-env/sonar.env` nélkül — a scriptek a régi helyről nem olvasnak | a hibaüzenet kézi lépései (a mappa átnevezése, a `.gitignore` és a `permissions.deny` sorai, a Sonar-adatok a `.alespec-env/sonar.env`-be, `central` → `remote`), vagy a `/as-project-setup` újrafuttatása |
+| `exit 2` a `CE-PRE`-ben: „`Próba-telepítés: homokozó`, de a hook … váz” | a projekt próba-célt mond, de a `.alespec-hooks/sandbox.sh` még a telepítő váza | a hook kitöltése (`/as-project-setup deploy`), vagy a mód `nincs — <indok>` / `még nincs kitalálva` |
+| a riportban „a próba-telepítés kimaradt — a hook nincs kitöltve” | a hook váz (`exit 3`), és a mód nem próba-cél | rendben van, ha szándékos (a `package-smoke` véd); különben a hook kitöltése |
 | a ciklus-feloldás `exit 2` | a PR diffje nem érint `specs/cycle-*/` útvonalat — nem SDD-ciklus PR-je | kézi hotfix vagy SDD-n kívüli módosítás; a következő ciklus preflightja is figyelmeztet rá |
 
 **Az első kérdés mindig ugyanaz:** *a verdikt melyik kaputól jött?* A job-log a kapu-scriptek kilépő kódját írja ki, és a bizonyíték a ciklus `test-report/` mappájában, a PR-ágra commitolva ott van — sikernél és bukásnál egyaránt. Ha valami „zöld, de nem stimmel", a bizonyítékot nézd, ne a job státuszát.

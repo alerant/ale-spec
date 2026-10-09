@@ -66,7 +66,7 @@
 - [x] `P3` — a próba-telepítés a `07` teljes körében (`D5`, `D13`)
 - [x] `P4` — a telepítéshez hasonló helyi próba (`D6`)
 - [x] `P5` — a `09` javító hurka (`D7`)
-- [ ] `P6` — a PR köre (`D8`)
+- [x] `P6` — a PR köre (`D8`)
 - [ ] `P7` — a quick-flow (`D9`)
 - [ ] `P8` — a `.alespec-*` README-k (`D12`)
 - [ ] `P11` — a HTTPS projekt-szintű része és a helyi tanúsítványok (`D17`, `D18`)

@@ -739,13 +739,12 @@ ce_pre() {
   dmsg="$("$PYTHON_BIN" "${SCRIPT_DIR}/run-tests.py" --deploy-state --conventions "$CONVENTIONS" 2>&1)" || drc=$?
   local hook_line
   hook_line="$(printf '%s\n' "$dmsg" | grep -F '(`.alespec-hooks/sandbox.sh`):' | head -1)"
-' "$dmsg" | grep -F '.alespec-hooks/sandbox.sh' | head -1)"
   [ -n "$hook_line" ] && log "  · ${hook_line}"
   if [ "$drc" -ne 0 ]; then
-    if printf '%s
-' "$dmsg" | grep -qF '.alespec-hooks/sandbox.sh`) '; then
-      warn "  ✗ $(printf '%s
-' "$dmsg" | grep -F 'HIBA' | grep -F 'sandbox.sh' | head -1 | sed 's/^HIBA: //')"
+    local hook_err
+    hook_err="$(printf '%s\n' "$dmsg" | grep -F 'HIBA' | grep -F 'sandbox.sh`) ' | head -1)"
+    if [ -n "$hook_err" ]; then
+      warn "  ✗ ${hook_err#HIBA: }"
       bad=1
     fi
   fi
