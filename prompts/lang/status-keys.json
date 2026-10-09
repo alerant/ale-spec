@@ -139,7 +139,8 @@
       "ai_changes": "5. Mit kell változtatni a keretben",
       "ai_acceptance": "6. Elfogadási kritériumok",
       "ai_open": "7. Nyitott kérdések",
-      "cv_alespec_issue": "Ale-spec hibajelentés"
+      "cv_alespec_issue": "Ale-spec hibajelentés",
+      "plan_key_parity": "Kulcs-paritás"
     },
     "fields": {
       "f_status": "Státusz",
@@ -316,7 +317,10 @@
       "f_ai_command": "Hibajelentés parancs",
       "f_fv_cause": "Kiváltó ok",
       "f_fv_check_method": "Ellenőrzés módja",
-      "f_fv_prior_cause": "Az előzmény oka ennél a bukásnál"
+      "f_fv_prior_cause": "Az előzmény oka ennél a bukásnál",
+      "f_kf_effect": "Hatás",
+      "f_kf_proof_test": "Igazoló teszt",
+      "f_reference_impl": "Referencia-implementáció"
     },
     "status": {
       "draft": "Piszkozat",
@@ -731,7 +735,8 @@
       "ai_changes": "5. What has to change in the framework",
       "ai_acceptance": "6. Acceptance criteria",
       "ai_open": "7. Open questions",
-      "cv_alespec_issue": "Ale-spec issue reporting"
+      "cv_alespec_issue": "Ale-spec issue reporting",
+      "plan_key_parity": "Key parity"
     },
     "fields": {
       "f_status": "Status",
@@ -908,7 +913,10 @@
       "f_ai_command": "Issue command",
       "f_fv_cause": "Root cause",
       "f_fv_check_method": "How it was checked",
-      "f_fv_prior_cause": "The cause of the prior one in this failure"
+      "f_fv_prior_cause": "The cause of the prior one in this failure",
+      "f_kf_effect": "Effect",
+      "f_kf_proof_test": "Proving test",
+      "f_reference_impl": "Reference implementation"
     },
     "status": {
       "draft": "Draft",

@@ -167,6 +167,7 @@ Experience shows that what most often creeps into the spec are **environment coo
 # Cycle NN: <title>
 
 **<field:f_status>:** \`<status:draft>\` | \`<status:open_questions>\` | \`<status:ready_for_plan>\`
+**<field:f_reference_impl>:** — _(if the cycle ports or replaces an existing, old system: the source of the reference; otherwise —)_
 
 ## <sec:objective>
 

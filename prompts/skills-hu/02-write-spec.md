@@ -167,6 +167,7 @@ A `specs/cycle-NN-<cycle-name>/cycle-design-input.md` a **felhasználó saját, 
 # Cycle NN: <cím>
 
 **<field:f_status>:** \`<status:draft>\` | \`<status:open_questions>\` | \`<status:ready_for_plan>\`
+**<field:f_reference_impl>:** — _(ha a ciklus egy meglévő, régi rendszert portol vagy vált ki: a referencia forrása; különben —)_
 
 ## <sec:objective>
 

@@ -120,6 +120,11 @@ Mit ellenőriz:
                                        mező (fájl + a lefedett paraméterek),
                                        benne a KF1 minden telepítéskori sora;
                                        a kereshető kulcs a fájlban is
+  KF2 a kulcs hatása                 — a KF1 `Hatás` és `Igazoló teszt` oszlopa
+                                       (üres cella, nem létező teszt, kapcsolónál
+                                       mindkét érték); régi tábla: jóváhagyott
+                                       tervnél figyelmeztetés; referencia mellett
+                                       a `Kulcs-paritás` tábla
   HT1 HTTPS mindenhol                 — `HTTPS mindenhol: igen` mellett a terv
                                        `http://` címe Must fix, ha nem kivétel;
                                        a spec séma nélküli `localhost:<port>`-ja
@@ -1605,6 +1610,79 @@ def check_tls_connections(plan_text, conventions_path, f, plan_only=False):
                   + f" `TS-NN` forgatókönyv (`**{fld('f_tls_ref')}:** {tid} pozitív|negatív`) — a pozitív a "
                   "megbízott CA-val zöld, a negatív (ismeretlen CA; ahol az ellenőrzés be van kapcsolva: lejárt, "
                   "rossz hostnév — `local-tls.py --negative`) a kapcsolat elutasítását várja, megnevezett hibával")
+
+
+# ── KF2 — a konfigurációs kulcs hatása és az igazoló tesztje ─────────────────────
+BOOL_RE = re.compile(r"(?<![\w])(true|false)(?![\w])", re.IGNORECASE)
+TEST_REF_RE = re.compile(r"\b(?:TC|TS)-\d{2,}\b")
+
+
+def check_config_effect(spec_text, plan_text, f, code_only=False):
+    """KF2 — a `Konfiguráció-életút` tábla `Hatás` és `Igazoló teszt` oszlopa: üres cella,
+    nem létező `TC-NN` / `TS-NN`, kapcsolónál (logikai alapérték vagy `true`/`false` a
+    `Honnan jön` cellában) csak az egyik értékre írt hatás → Must fix. A régi, oszlopok
+    nélküli tábla: a még jóvá nem hagyott tervnél Must fix, a jóváhagyottnál figyelmeztetés
+    (a fejléc dönt — a migrációs őr mintája). A `--plan-code-only` módban az `Igazoló teszt`
+    `→ 03b` jelölése elfogadott. Referenciát nevező spec mellett a `Kulcs-paritás` tábla."""
+    header, rows = config_lifecycle_table(plan_text)
+    blocking = _at_blocking(plan_text)
+    report = f.add if blocking else f.suggest
+    if header:
+        low = [h.lower() for h in header]
+        eff = next((i for i, h in enumerate(low) if h.startswith(fld("f_kf_effect").lower())), None)
+        proof = next((i for i, h in enumerate(low) if h.startswith(fld("f_kf_proof_test").lower())), None)
+        src = next((i for i, h in enumerate(low) if "honnan" in h or "source" in h or "comes from" in h), 1)
+        if eff is None or proof is None:
+            missing = [n for n, c in ((fld("f_kf_effect"), eff), (fld("f_kf_proof_test"), proof)) if c is None]
+            report("KF2", "03", f"a `{sec('config_lifecycle')}` táblából hiányzik az oszlop: "
+                   + ", ".join(f"`{m}`" for m in missing) + " — a kulcs felsorolása nem mondja meg, mit "
+                   "változtat a viselkedésen, és mi igazolja"
+                   + ("" if blocking else f" (a terv státusza `{_plan_status(plan_text) or '?'}`: figyelmeztetés)"))
+        else:
+            ids = set(TEST_REF_RE.findall(plan_text))
+            for cells in rows:
+                param = (cells[0] if cells else "").replace("`", "") or "(üres sor)"
+                effect = cells[eff] if eff < len(cells) else ""
+                ptest = cells[proof] if proof < len(cells) else ""
+                if not effect.strip() or effect.strip() in ("—", "-"):
+                    f.add("KF2", "03", f"a `{param}` sorának `{fld('f_kf_effect')}` cellája üres — mit változtat a "
+                          "viselkedésen (kapcsolónál mindkét értékre; útvonalnál, URL-nél: mire használja a kód)")
+                source = cells[src] if src < len(cells) else ""
+                if BOOL_RE.search(source) or BOOL_RE.search(effect):
+                    vals = {m.lower() for m in BOOL_RE.findall(effect)}
+                    if vals != {"true", "false"}:
+                        f.add("KF2", "03", f"a `{param}` kapcsoló `{fld('f_kf_effect')}` cellája csak az egyik "
+                              "értékre írja le a hatást — kell `true: …` és `false: …` is")
+                pt = ptest.strip()
+                if code_only and ("03b" in pt):
+                    continue
+                if not pt or pt in ("—", "-"):
+                    f.add("KF2", "03b", f"a `{param}` sorának `{fld('f_kf_proof_test')}` cellája üres — melyik "
+                          "`TC-NN` / `TS-NN` igazolja a hatást (kapcsolónál lehetőleg mindkét értékre)")
+                    continue
+                refs = TEST_REF_RE.findall(pt)
+                bad = [r for r in refs if sum(1 for _ in re.finditer(re.escape(r), plan_text)) < 2]
+                if not refs:
+                    f.add("KF2", "03b", f"a `{param}` sorának `{fld('f_kf_proof_test')}` cellája nem `TC-NN` / "
+                          f"`TS-NN` hivatkozás (`{pt}`)")
+                elif bad:
+                    f.add("KF2", "03b", f"a `{param}` sorának `{fld('f_kf_proof_test')}` cellája nem létező "
+                          "tesztre mutat: " + ", ".join(f"`{b}`" for b in bad))
+    m = re.search(r"^\s*[-*]?\s*\*\*" + re.escape(fld("f_reference_impl")) + r":\*\*[ \t]*(.*)$",
+                  spec_text or "", re.MULTILINE | re.IGNORECASE)
+    ref = m.group(1).strip().strip("`") if m else ""
+    if ref and ref.lower() not in ("—", "-", "nincs", "none", "n/a") and not ref.startswith("<"):
+        body = section_body(plan_text, sec("plan_key_parity"))
+        table_rows = [l for l in (body or "").splitlines() if TABLE_ROW_RE.match(l.strip())
+                      and not SEPARATOR_ROW_RE.match(l.strip())]
+        if len(table_rows) < 2:
+            f.add("KF2", "03", f"a spec referencia-implementációt nevez (`{ref}`), de a tervben nincs "
+                  f"`#### {sec('plan_key_parity')}` tábla (referencia-kulcs · új kulcs vagy `nincs — <indok>` · hatás)")
+        else:
+            for line in table_rows[1:]:
+                cells = split_cells(TABLE_ROW_RE.match(line.strip()).group(1))
+                if any(not c.strip() for c in cells):
+                    f.add("KF2", "03", f"a `{sec('plan_key_parity')}` tábla sorában üres cella: `{line.strip()[:80]}`")
 
 
 KO1_PLACEHOLDER_RE = re.compile(
@@ -4482,6 +4560,7 @@ def main():
     )
     check_scope_gate(plan_text, f)
     check_config_lifecycle(plan_text, f, code_only=code_only)
+    check_config_effect(spec_text, plan_text, f, code_only=code_only)
     check_deploy_config_source(plan_text, Path(args.repo_root), f)
     check_deploy_affected(plan_text, Path(args.conventions), f)
     check_http_everywhere(spec_text, plan_text, Path(args.conventions), f)
