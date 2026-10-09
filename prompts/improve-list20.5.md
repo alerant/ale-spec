@@ -1,6 +1,6 @@
-# `list20.5` — A telepítés hibája a hurokban, HTTPS mindenhol, ale-spec hibajelentés és az `analizis8` leletei
+# `list20.5` — A telepítés hibája a hurokban, HTTPS mindenhol, ale-spec hibajelentés, az `analizis8` leletei és a jegyzet nyitott tételei
 
-> **Állapot:** `Végrehajtásra kész` (2026-10-09) — négy téma, 30 döntés, 21 csomag, 52 próba; nyitott kérdés nincs
+> **Állapot:** `Specifikáció alatt` (2026-10-09) — újranyitva: az 5. téma (a `jegyzet.md` nyitott tételei) felvéve, `Q23`–`Q28` nyitott; az 1.–4. téma kész
 > **Branch:** `improve-list20.5`
 >
 > A kör egy élő projekt (flowx-java, `cycle-02`) tapasztalatából indul. **Első téma:** a kód a helyi validáláson átment, a teszt-környezetre telepítve viszont elhalt — egyszer hiányzó ConfigMap/Secret, egyszer a klaszterben máshogy viselkedő kód, egyszer a nem használt tanúsítvány-konfiguráció miatt. Minden esetben a `09` (`as-merge-deploy-test`) dev-tesztje fogta meg, ahol nincs javító hurok: a hibaleírás után kézi `06` → (drift) → `07` → `08` → `09` kör következett. Ha a hiba a `07` hurkában derül ki, a javító ágens maga megoldotta volna. A központosított úton (a projekt CI/CD-je telepít a dev-re a merge után) ugyanez a hiba még később, a kereten kívül jönne elő.
@@ -11,6 +11,7 @@
 > | 2. **HTTPS mindenhol, a tanúsítvány-kérdések a tervezésben** (minden komponens, mock és segédkomponens HTTPS-en; a tanúsítvány-tesztek és -kérdések a spec és a terv része, ha nem egyértelműek) | mérve (2.3) | `L20.5-D16` irány (a Felhasználó), `D17`–`D20` lezárva | `Q11`–`Q14` lezárva |
 > | 3. **automatikus önelemzés, amikor a keret elakad** (a projekt futása közben, a Felhasználó kérésére eddig kézzel írt `tmp/analizis*.md` mintájára) | mérve (2.4) | `L20.5-D21` irány, `D22` (kézi parancs), `D23`–`D25` | `Q15`–`Q18` lezárva |
 > | 4. **az `analizis8` leletei — záró téma** (a téves hibaleírás, a konfigurációs kulcs hatása, a környezet előkészítése, a `08` tulajdona és újrafuttatása, apró kapu-hibák) | mérve (2.5) | `L20.5-D26`–`D30` lezárva | `Q19`–`Q22` lezárva |
+> | 5. **a `jegyzet.md` nyitott tételei** (Jira-integráció, a `synchronize` / `report-bug` élő próbája, a párhuzamos ciklusok roadmap-ütközése, a CI-példák, a `09` deployja, ha a ciklus már telepített, a modernizációs tudásrés) | mérve (2.6) | — | `Q23`–`Q28` nyitott |
 >
 > *(Külső útvonalak — a kör **csak olvassa** őket: a flowx-java projekt `/home/adam/repositories/OTP/sajat/flowx-token-exchange-java/`, a `specs/cycle-02-redis-session-coin-exchange/` mappája: `test-report/dev-test/failed-validation-01.md`–`04.md`, `plan-drift-03.md`, `spec-drift-03.md`, `spec-drift-04.md`; a `docker/image-smoke.sh`, a `test/test-tools/smoke-config.yaml`, a két mock Keycloak (`test/test-tools/mock-*-keycloak-server.mjs`); a `conventions.md` `## Deploy a teszt-környezetre` szakasza; a `tmp/analizis1.md`–`analizis8.md`.)*
 
@@ -23,6 +24,8 @@
 3. **HTTPS mindenhol, a tanúsítvány a tervezés része.** Enterprise környezetben minden komponens HTTPS-en fut; a keret ma semmit nem mond erről, és a projektek helyi mockjai, segédkomponensei sima HTTP-n futnak — a tanúsítvány-kezelés így csak a telepített környezetben kerül próbára (`D16`).
 4. **Ale-spec hibajelentés.** Amikor a keret a projektben elakad (megáll, a hurok kimerül, kézi kerülőút kell) vagy rosszul viselkedik, a fejlesztő egy paranccsal (`/as-report-alespec-issue`) a keret fejlesztőinek szóló, tényekkel alátámasztott elemzést írat — ahogy a flowx-java `tmp/` mappájában a Felhasználó kérésére eddig kézzel születtek —, és alapból issue-ként továbbítja (`D21`–`D25`; az eredeti „automatikus” szándékot a `D22` kézi parancsra pontosította).
 5. **Az `analizis8` leletei (záró téma).** A flowx-java `tmp/analizis8.md` (a `failed-validation-02`/`03` és az utánuk futó `07`/`08` körök elemzése) keret-szintű javaslatai, ahol a lista eddigi döntései nem fedik le őket (2.5).
+
+6. **A `jegyzet.md` nyitott tételei.** A repó gyökerében álló `jegyzet.md` (a Felhasználó ötlet-listája) tételei közül azok, amelyeket egyik kör sem fed le (2.6).
 
 **Nem tartozik ide:** a `list21` és a `list22` témái; a flowx-java `failed-validation-04` (a valódi IdP elutasítja a helyben gyártott teszt-tokeneket — a teszt-identitások a valódi környezetben) — lehetséges későbbi téma, ebben a körben nem specifikált.
 
@@ -107,6 +110,32 @@ A forrás: a flowx-java `tmp/analizis8.md` (289 sor; 1–5. a `failed-validation
 | n | a review-szempont: egy keretrendszer automatikus konfigurációja által létrehozott **második** kliens / kapcsolat / health-ellenőrző (a Spring-példa technológiafüggetlen alakja) (3.B `reviewer`) | nincs | `D26` |
 | o | projekt-szintű teendők (bean-típus szabály, `ConfigKeyCoverageTest`, a teszt-profil Redis-címe, `image-smoke.sh` DNS-függése, inotify-limit) (3.A, 6.3, 8.3 projekt) | a projekté | **nem tartozik ide** |
 | p | a HTTPS / TLS helyi tesztje (8.2/4, 8.3 skillek 2) | — | **lefedi:** `D16`–`D20` |
+
+### 2.6 A `jegyzet.md` tételei a mai `main`-hez mérve (mérve 2026-10-09)
+
+A forrás a repó gyökerének `jegyzet.md`-je (27 sor, 20 tétel). Tételenként: hol fedi le a keret, vagy mi hiányzik.
+
+| `jegyzet.md` sor | tétel | a mai állapot | besorolás |
+|---|---|---|---|
+| 1 | a CI review-and-merge is legyen önjavító | a PR köre javító hurokkal fut (`09b`, `ci-run-review-merge.sh` `CE5`) | kész |
+| 2 | minden skill ellenőrizze, előrébb jár-e a master | `main-ahead-check.py`, a `context-check` blokk hívja | kész |
+| 3 | az analyze ne kérdezzen, ha csak Must fix van | `05-analyze.md:386`: „Csak Must fix tétel van → nincs kérdés” | kész |
+| 4 | kész-e a synchronize és a bug-fix skill — ellenőrizni kell | mindkettő létezik (`synchronize-cycle.md`, `report-bug.md`); élő próba a bevezetésük óta nem futott | **nyitott** → `Q24` |
+| 5 | Jira-jegyek kezelése, Jira-integráció | a Jira három helyen: a branch-név előtagja (`00-project-setup.md:64`), a `report-bug` bemenete (`report-bug.md:40`), a hibajelentés célja (`D25`); jegy olvasása, ciklushoz kötése, státusz-írása nincs | **nyitott** → `Q23` |
+| 6 | hol íródnak a tesztek, ha új teszt kell: impl vagy validate | a `06` írja (TDD, `[RED]`/`[GREEN]`); a `07` javítója új tesztet írhat egy hibához (`fix-mode-implement.md:30`) | kész |
+| 11 | párhuzamos ciklusok: a roadmapot a cikluson kívül is írják, merge-nél ütközhet | a roadmapot az `01` a ciklus ágán írja (`01-add-cycles.md:160`), a `02` a saját `TMP-NN` sorát, a `09` / `09b` a `✅`-t — mind a ciklus ágán; két párhuzamos ciklus ugyanazt a fájlt módosítja, a második merge ütközik; a `parallel-cycles.md`-ben a roadmapról nincs szabály, a ciklusszám ütközését a `BQ2` kezeli, a tartalomét semmi | **nyitott** → `Q25` |
+| 12 | mi legyen a bugfix branch neve | `cycle-KK_bugfix-for-MM_<slug>` (`report-bug`) | kész |
+| 13 | a CI-ben a példa parancsok elavultak | gépi összevetés (2026-10-09): a `ci/pipelines/github-pr-round.example.yml` telepítő-kapcsolói (`--platform`, `--prompt-lang`, `--project-lang`, `--path`, `--force`, `--sdd-mode`, `--ci-agent`) és `AS_*` env varjai mind léteznek a mai scriptekben; a `docs/hu/centralized-ci.md` példáinak kapcsolói is (egy gyanús találat, tévesen a `pr-round.py`-hoz rendelve); a példák utoljára a `list17`-ben változtak (2026-10-04) — a konkrét elavult parancs ezzel a méréssel nem azonosítható | **nyitott** → `Q26` |
+| 16 | hol fut a Sonar: impl vagy validate | a statikus lista `Fázis` oszlopa (`list20.1`) | kész |
+| 17 | az init nem töltötte ki a Sonar részt | az `00` kapuja (`sonar_common.py check`) | kész |
+| 18–19 | ha a ciklus maga már telepített, a `09` ne telepítsen újra, de a dev-teszteket futtassa | a `09` 3/a-ja csak igen / nem választást ad (`09-merge-deploy-test.md:185`–`:193`); a nem a teljes ciklusvéget állítja meg; a flowx-java `cycle-01`-ben a „telepítés kimaradt, a dev-teszt a futó példányon zöld” kézi döntés volt (`deploy-log.md`), szabály nincs rá | **nyitott** → `Q27` |
+| 20 | automatikus commit minden fázis után | `commit-no-ask.md` (`list20.1`) | kész |
+| 21 | az analyze vegye észre, hogy másodszor fut | `--rerun-check`, `--archive-run` (`list20.1`) | kész |
+| 23 | elemzés, amikor megakad | `D21`–`D25` | kész (e kör) |
+| 24 | modernizációs tudásrés | a flowx-java `analizis3-modernizacio.md` (305 sor) és `analizis3.1` (208 sor) javaslatai: hívásfa- és mellékhatás-leltár a referencia-kódból, keresztmetszeti funkciók 10 pontos listája, paritás-kapu, kettős futtatás, modernizációs skillek (`as-mod-deconstruct`, `-slice-roadmap`, `-cross-cutting-audit`); egyik kör sem dolgozta fel (a `list20.3` az `analizis4`-et — architektúra —, ez a kör a `D28` `Kulcs-paritás`-t vette át) | **nyitott** → `Q28` |
+| 25 | dev-komponens változása → telepítés a ciklusban | `D1`–`D15` | kész (e kör) |
+| 26 | milyen biztonsági eszköz kell még a Sonar mellé | az `00` a stack alapján ajánl (`lang/hu/00-project-setup.md:385`, semgrep-példa, SARIF-kapu) | kész |
+| 27 | HTTPS minden mockon | `D16`–`D20` | kész (e kör) |
 
 ## 3. Döntések
 
@@ -292,6 +321,10 @@ A forrás: a flowx-java `tmp/analizis8.md` (289 sor; 1–5. a `failed-validation
   - **A planner kimenete:** a `doc-sync-planner` kérdés-javaslatai a `doc-sync-questions.md`-be mennek; a `doc-sync-plan.md`-ben csak pipálható tétel és csereszöveg marad (az ágens-prompt és a `08` átvételi lépése).
   - **A regiszter idegen sora:** ha a `tc8-gate-check.py` olyan sort talál, amelyet nem a `08` írt (a `D26` (l) commit-megnevezése szerint), a `08` kérdésként kezeli (felvétel recepttel · kivétel a döntés-naplóba), nem csendes javításként.
 
+### 3.5 A `jegyzet.md` nyitott tételei (5. téma)
+
+*(A döntések a `Q23`–`Q28` lezárásával kerülnek ide.)*
+
 ## 4. Kérdések
 
 | kérdés | mi múlik rajta | javaslat |
@@ -318,6 +351,12 @@ A forrás: a flowx-java `tmp/analizis8.md` (289 sor; 1–5. a `failed-validation
 | ~~`Q20` — a konfigurációs kulcs hatása~~ | (a) két KF1-oszlop kapuval + kulcs-paritás + projekt-szintű kötés-ellenőrzés a statikus listán; (b) csak az oszlopok; (c) csak ítélet | **lezárva (2026-10-09): (a)** (`D28`) |
 | ~~`Q21` — a környezet előkészítése a gépi táblában~~ | (a) `Előkészítés` oszlop + futtatható indító + környezeti hiba külön útja + a `06` lefuttatja az érintett sorokat; (b) csak a bukás-fajta; (c) csak a `06` kötelezettsége | **lezárva (2026-10-09): (a)** (`D29`) |
 | ~~`Q22` — a `08` tulajdona és újrafuttatása~~ | (a) határ + a `07` korai jelzése + újrafuttatási ág + a planner kimenete; (b) csak a határ; (c) határ + újrafuttatás | **lezárva (2026-10-09): (a)** (`D30`) |
+| `Q23` — Jira-integráció | 2.6/5: mi legyen a keret dolga (jegy olvasása a `report-bug` / `01` bemeneteként, a ciklus ↔ jegy kötése a roadmapban és a specben, státusz írása a ciklusvégen), hol él a hozzáférés (a `conventions.md` + `.alespec-secrets/`); e körben, vagy külön kör | *(nyitott; javaslat: külön kör — a hatókör nagy, és a projektek Jira-folyamata eltér)* |
+| `Q24` — a `synchronize` és a `report-bug` élő próbája | 2.6/4: a két skill a bevezetése óta élőben nem futott; elfogadási próba mindkét ágra (a `report-bug` 1. és 2. ága, a `synchronize-cycle` A és B ága) a scratchpad mini-projekten | *(nyitott; javaslat: e körbe, a `P10` próbái közé — olcsó, és a `D7`/`D30` is érinti a hibaleírás-utat)* |
+| `Q25` — a párhuzamos ciklusok roadmap-ütközése | 2.6/11: (a) a merge-ág (`09` / `09b` / CI) a roadmap ütközését gépileg oldja fel (ciklus-szakaszonként egyesít, mindkét oldalt megtartva; ami nem egyesíthető, arra STOP); (b) a roadmap ciklusonkénti részfájlokra bomlik, a `roadmap.md` generált; (c) az `01` az új ciklus roadmap-bejegyzését a fő branch-re is commitolja | *(nyitott; javaslat: (a))* |
+| `Q26` — a CI-példák | 2.6/13: a gépi összevetés elavult kapcsolót és env vart nem talált; melyik parancs volt rossz (a Felhasználó példája), és legyen-e gépi őr (a példák kapcsolóinak és env varjainak összevetése a scriptekkel a `docs-tree-check.py`-ban) | *(nyitott; javaslat: a Felhasználó megnevezi a parancsot + gépi őr)* |
+| `Q27` — a `09` deployja, ha a ciklus már telepített | 2.6/18–19: (a) a 3/a harmadik választása: „a deploy kimarad, a dev-teszt a futó példányon fut” — az okkal a `deploy-log.md`-ben, a `DEPLOY_LAST_SUCCESS` nem íródik; (b) gépi felismerés: a futó verzió egyezik a ciklus ágának egy commitjával; (c) a ciklus kimondja a tervben („a ciklus maga telepít”), és a `09` ebből tudja | *(nyitott; javaslat: (a), a (c) jelöléssel ajánlva)* |
+| `Q28` — a modernizációs tudásrés | 2.6/24: e körbe egy minimális rész (a referencia-implementációnál a `02` kötelező leltára: elágazások, mellékhatások, keresztmetszeti funkciók — a `D28` `Kulcs-paritás` mellé), vagy egy külön kör az `analizis3`/`3.1` egészére (dekonstrukciós lépés, hívásfa-leltár, paritás-kapu) | *(nyitott; javaslat: külön kör — e kör már 21 csomag)* |
 
 ## 5. Végrehajtási csomagok
 

@@ -47,8 +47,17 @@
 - [x] `Q21` → (a): `Előkészítés` oszlop, a környezeti hiba külön útja, a `06` záró futtatása (`D29`)
 - [x] `Q22` → (a): a `08` határa, korai jelzés, újrafuttatási ág (`D30`)
 - [x] a 4. téma csomagjai (`P17`–`P21`), próbái (41.–51.) és doksi-sorai (2026-10-09)
-- [x] a specifikáció lezárása: `Végrehajtásra kész` (2026-10-09)
+- [x] a specifikáció lezárása: `Végrehajtásra kész` (2026-10-09) — **újranyitva** ugyanaznap az 5. témával
 - [x] a Dokumentáció szakasz újramérése döntésenként (`grep`): a `skills-and-agents.md` skill- és agent-sorai, az `ale-spec-directory-structure.md` skill-, közös blokk- és script-sorai felvéve; a `model-selection.md`, a `platform-integration.md` és a `routes.md` mérve nem érintett (2026-10-09)
+- [x] felvéve az 5. téma: a `jegyzet.md` nyitott tételei; mérve mind a 20 tétel (2.6): 13 kész, 6 nyitott — `Q23`–`Q28` (2026-10-09)
+- [ ] `Q23` — Jira-integráció
+- [ ] `Q24` — a `synchronize` és a `report-bug` élő próbája
+- [ ] `Q25` — a párhuzamos ciklusok roadmap-ütközése
+- [ ] `Q26` — a CI-példák
+- [ ] `Q27` — a `09` deployja, ha a ciklus már telepített
+- [ ] `Q28` — a modernizációs tudásrés
+- [ ] az 5. téma csomagjai, próbái és doksi-sorai
+- [ ] a specifikáció újbóli lezárása: `Végrehajtásra kész`
 
 ## C. Végrehajtás
 

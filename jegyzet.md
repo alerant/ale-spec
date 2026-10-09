@@ -20,5 +20,8 @@
 - auto commitok minden fázis után. 
 - az analizis vegye észre, hogy másodszor fut, és a plan és a spec is, ha oda vissz kell térni.
    
-- /home/adam/repositories/OTP/sajat/flowx-token-exchange-java/tmp/analizis1.md
-/home/adam/repositories/OTP/sajat/flowx-token-exchange-java/tmp/analizis2.md
+- minden olyan esetben, mikor megakad, vagy hülyeséget csináln, készítsen egy analaízist az esetröl , kérdés, hogy hova és hogy juttassa el 
+- modernizációs témában milyen knowledge gaphot kéne bevezetni 
+- dev test esetben: ha bármilyen dev-es komponenst is érint egy változtatás (config map, stb...) akkor még a ciklus alatt ki kell telepíteni dev-re a teszthez, mert akkor a ciklus rész kell legyen a változtatás 
+- milyen security scan tool kéne még a folyamatba a sonar mellé. 
+- mindig https el kell minden mock-ot készíteni, mert a cert kezelés minden enterpire rendszerben jelen van. 
