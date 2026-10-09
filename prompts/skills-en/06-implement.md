@@ -264,6 +264,16 @@ A deletion, a rename or a signature change inevitably ripples out to files the t
 
 **When to write to it:** **after every `[CHECK]` run, including the failed ones** — not just after the eventual green attempt. The log is **append-only**: you never rewrite or delete an earlier line.
 
+**Who writes the row: the helper, not you by hand.** Run the `[CHECK]` command with the helper — it runs it **verbatim**, reads the counts **right after** the run (also from a result file outside the round folder, and it flags when the result file is older than the run, or the output says `UP-TO-DATE` / `FROM-CACHE` — then the test did not run), saves the output into a per-task log, and appends the row:
+
+```bash
+python3 <platform-scripts-mappa>/check-log-append.py \
+  --log specs/cycle-NN-<cycle-name>/test-report/implement/check-log.md --task <T-identifier> \
+  [--result-file '<the result file of the runner, glob>'] -- <the [CHECK] command verbatim>
+```
+
+The helper returns `exit 0` when it wrote the row — the result of the command is in the last `VERDICT:` line of the output. A row by hand only if the helper cannot be run; the template is the same.
+
 **What you do NOT do per task:** you do not generate an HTML/Allure/coverage report after every task — the `[CHECK]` log is the cheap, text-based evidence. The full report set is produced **once**, at the end of the phase, and only if the project has declared `implement` a report phase (TR6) — see the *Report phase* section.
 
 ### File template
@@ -274,7 +284,7 @@ A deletion, a rename or a signature change inevitably ripples out to files the t
 
 **Columns:**
 - **Time** — a concrete string (`YYYY-MM-DD HH:MM`). Shell substitution is platform-dependent: bash/zsh → `$(date '+%Y-%m-%d %H:%M')`, PowerShell → `(Get-Date -Format 'yyyy-MM-dd HH:mm')`. If you cannot determine it, `—` is acceptable too; the other columns are what matters.
-- **Task** — **exactly one** task identifier (`T001`, `T030a`, `TREG1`, `TLAST1`). A range (`T030a-T037`), a list (`T031, T032`) and "several tasks in one row" are **forbidden** (CK1): that way the log is a summary rather than evidence, and `07`'s gate cannot decide per task what was actually run.
+- **Task** — **exactly one** task identifier (`T001`, `T030a`, `TREG1`, `TLAST1`; for a task-less fix of a failure description `TFV` + the number of the description, e.g. `TFV02` for `failed-validation-02.md`). A range (`T030a-T037`), a list (`T031, T032`) and "several tasks in one row" are **forbidden** (CK1): that way the log is a summary rather than evidence, and `07`'s gate cannot decide per task what was actually run.
 - **Attempt** — which attempt out of the 3-attempt rule (item 8): `1/3`, `2/3`, `3/3`. This is what makes it visible in hindsight that a group was hard to get through.
 - **<field:f_mode>** — `normal` \| `validate-loop` (07's self-healing loop — both test fixes and review fixes). The verifications run in fix mode are logged **with the same template**, into the `check-log.md` of the folder of the failed round, with the `validate-loop` marking — so the fix rounds leave a trace too, and the own log of `06` stays clean.
 - **Command** — the command that was actually issued, **verbatim**, not the idealized version from the task text.

@@ -217,15 +217,26 @@ def parse_ts_blocks(plan_text):
 
     A `scope` a fejléc hatókör-címkéje (`"local"` / `"remote"`), címke nélkül `None`."""
     body = section_body(plan_text, sec("plan_test_scenarios"))
-    blocks, cur = [], None
+    blocks, cur, level = [], None, 0
+    in_fence = False
     for line in body.splitlines():
-        m = TS_HEADING_RE.match(line.strip())
+        if re.match(r"^\s*(```|~~~)", line):
+            in_fence = not in_fence
+        m = None if in_fence else TS_HEADING_RE.match(line.strip())
         if m:
             cur = {"id": m.group(1), "num": int(m.group(2)),
                    "scope": (m.group(3) or "").lower() or None,
                    "cim": m.group(4), "lines": []}
+            level = len(line.strip()) - len(line.strip().lstrip("#"))
             blocks.append(cur)
             continue
+        if cur is not None and not in_fence and re.match(r"^#{1,6}\s", line.strip()):
+            # a blokk az azonos vagy magasabb szintű, nem `TS-NN` címsorig tart — a
+            # szakasz egy későbbi alfejezete (pl. a közös előkészítés) már nem a blokké
+            hashes = len(line.strip()) - len(line.strip().lstrip("#"))
+            if hashes <= level:
+                cur = None
+                continue
         if cur is not None:
             cur["lines"].append(line)
     return blocks

@@ -233,6 +233,11 @@ def warn_legacy_phases():
             "a `03b` lezáró kapuja már nem engedi át az üres cellát.", file=sys.stderr)
 
 
+# A build-eszköz jelzése, hogy a teszt-task nem futott, hanem a gyorsítótárból jött
+# (Gradle: `> Task :test UP-TO-DATE` / `FROM-CACHE`).
+CACHE_RE = re.compile(r"^>?\s*Task\s+\S*test\S*\s+(UP-TO-DATE|FROM-CACHE)\s*$", re.MULTILINE | re.IGNORECASE)
+
+
 def deploy_command(conventions_path):
     """A `conventions.md` deploy-szakaszának parancsa, ha az állapota `kész`; különben None.
 
@@ -1668,16 +1673,31 @@ def main():
             if entry["failed_items"]:
                 continue
 
+        row_started = time.time()
         code, output, elapsed = run_shell(cmd, args.repo, args.timeout)
         entry["exit_code"] = code
         entry["elapsed_s"] = round(elapsed, 1)
+        cached = CACHE_RE.search(output or "")
 
         parsed = None
+        stale_note = None
         result_file = subst(row["eredmeny"], round_dir, phase_dir)
         if not is_empty(result_file):
             src = Path(args.repo) / result_file
             if not src.exists():
                 src = Path(result_file)
+            if not src.exists():
+                # a futtató a kör-mappán kívül írhat (a build saját mappájába): glob is lehet
+                matches = sorted(Path(args.repo).glob(result_file)) if any(ch in result_file for ch in "*?[") else []
+                fresh = [m for m in matches if m.stat().st_mtime >= row_started - 2]
+                if matches and not fresh:
+                    stale_note = (f"a `{result_file}` eredményfájl(ok) régebbi(ek) a futás kezdeténél — "
+                                  "a teszt valószínűleg nem futott (gyorsítótárból jött)")
+                src = fresh[-1] if fresh else Path("/nonexistent")
+            elif src.stat().st_mtime < row_started - 2:
+                stale_note = (f"a `{result_file}` eredményfájl régebbi a futás kezdeténél — a teszt "
+                              "valószínűleg nem futott (gyorsítótárból jött); a darabszám nem ebből a futásból")
+                src = Path("/nonexistent")
             if src.exists():
                 dest = round_dir / Path(result_file).name
                 if src.resolve() != dest.resolve():
@@ -1695,10 +1715,18 @@ def main():
                             f"futott le ({n_cases} eset) — ha a kategória hálózati hívást, "
                             "konkurenciát vagy I/O-t tesztel, ez üres vázra utalhat. "
                             "Nem blokkol; a TB1/TB2 kapu a mérvadó.")
-        if parsed is None:
+        if parsed is None and not (stale_note or cached):
             parsed = parse_text(output)
 
-        if parsed is None:
+        if stale_note or cached:
+            note = stale_note or (f"a futtató kimenete szerint a teszt-task gyorsítótárból jött "
+                                  f"(`{cached.group(0).strip()}`) — a teszt nem futott")
+            entry["megjegyzes"] = note
+        if (stale_note or cached) and parsed is None:
+            # nincs friss darabszám: ez nem bizonyíték — a kör nem fogadja el zöldnek
+            entry["status"] = "FAIL"
+            entry["failed_items"] = [f"{cat}: {entry['megjegyzes']}"]
+        elif parsed is None:
             entry["status"] = "PASS" if code == 0 else "FAIL"
             entry["megjegyzes"] = ("nem sikerült darabszámot kinyerni — "
                                    "csak a kilépő kód áll rendelkezésre (TR1 gyenge bizonyíték)")

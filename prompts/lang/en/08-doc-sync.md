@@ -39,7 +39,9 @@ _Did not run in this cycle (therefore not a candidate): `<test>` — `<why>`._
 <!-- ANCHOR:doc-sync-questions-struktura -->
 # Cycle NN: <title> — Doc-sync questions
 
-- [ ] Q01 — [question text]
+_As an answer the number of the question and the letter of the chosen option are enough; `ok` = the proposal._
+
+- [ ] Q01 — [question text] · (a) … · (b) … · proposal: (a), because …
 - [x] Q02 — [question text] → [decision / short answer]
 - [ ] Q03 — [question text] _(raised by Q02)_
 

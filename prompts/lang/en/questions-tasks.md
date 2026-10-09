@@ -11,6 +11,8 @@
 <!-- ANCHOR:tasks-questions-struktura -->
 # Cycle NN: <title> — Tasks questions
 
-- [ ] Q01 — [question text]
+_As an answer the number of the question and the letter of the chosen option are enough; `ok` = the proposal._
+
+- [ ] Q01 — [question text] · (a) … · (b) … · proposal: (a), because …
 - [x] Q02 — [question text] → [decision / short answer]
 - [ ] Q03 — [question text] _(raised by Q02)_

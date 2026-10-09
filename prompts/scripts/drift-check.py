@@ -23,6 +23,14 @@ Mit néz (driftenként, a sorszám a ciklusban közös):
 Használat:
   drift-check.py <ciklus-mappa> [--stage start|after-apply]
   drift-check.py <ciklus-mappa> --next        → a következő szabad sorszám
+  drift-check.py <ciklus-mappa> --next-ids [--json]
+                                              → a következő szabad `TS-NN` és `TC-NN`
+
+A `--next-ids` azért kell, mert a spec és a terv külön számoz: a `TS-NN` a
+spec-ben, a `TC-NN` a tervben születik, de a terv is hivatkozhat (vagy drifttel
+felvehet) `TS-NN`-t. Egy új tesztforgatókönyvet hozó drift számát ezért a
+`spec.md`, a `plan.md` és a drift-fájlok közös maximumából kell venni, különben
+ütközik.
 
 Kilépő kód:
   0 = nincs függő drift, és minden `bedolgozva` drift teljes
@@ -34,6 +42,7 @@ Kilépő kód:
   2 = használati hiba (nem létező mappa, olvashatatlan drift-fejléc)
 """
 import argparse
+import json
 import re
 import sys
 from pathlib import Path
@@ -54,6 +63,25 @@ def next_number(drifts):
     """A legnagyobb meglévő sorszám + 1 — az `elvetve` sorszám is foglalt."""
     nums = [int(n) for n in drifts]
     return (max(nums) + 1) if nums else 1
+
+
+_NEXT_ID_RE = {"TS": re.compile(r"\bTS-(\d+)\b"), "TC": re.compile(r"\bTC-(\d+)\b")}
+
+
+def next_ids(cycle):
+    """{"TS": "TS-NN", "TC": "TC-NN"} — a `spec.md`, a `plan.md` és a
+    `spec-drift-NN.md` / `plan-drift-NN.md` fájlok legnagyobb sorszáma + 1."""
+    files = [cycle / "spec.md", cycle / "plan.md"]
+    files += sorted(cycle.glob("spec-drift-*.md")) + sorted(cycle.glob("plan-drift-*.md"))
+    top = {k: 0 for k in _NEXT_ID_RE}
+    for path in files:
+        if not path.is_file():
+            continue
+        text = path.read_text(encoding="utf-8")
+        for k, rx in _NEXT_ID_RE.items():
+            for m in rx.finditer(text):
+                top[k] = max(top[k], int(m.group(1)))
+    return {k: f"{k}-{n + 1:02d}" for k, n in top.items()}
 
 
 def _log_rows(doc_text, num):
@@ -79,16 +107,33 @@ def check_applied(cycle, num, part, drift):
     if not _log_rows(text, num):
         gaps.append(f"drift-{num}: a `{part}.md` végén a `## {sec('changes_log')}` naplóban "
                     f"nincs sor a drifthez (`{part}-drift-{num}.md`)")
-    marked = [l for l in text.splitlines() if f"(drift-{num})" in l]
+    lines = text.splitlines()
+    marked = [l for l in lines if f"(drift-{num})" in l]
     for idx, item in enumerate(drift["items"], start=1):
         if _is_table_item(item):
             continue
         anchors = [i for i in item["ids"] if not i.startswith("run-table:")]
         hit = any(any(a in l for a in anchors) for l in marked) if anchors else bool(marked)
         if not hit:
-            what = ", ".join(anchors) if anchors else item["hely"] or f"{idx}. tétel"
-            gaps.append(f"drift-{num}: a `{part}-drift-{num}.md` {idx}. tétele ({what}) nem "
-                        f"jelenik meg a `{part}.md`-ben `(drift-{num})` jelöléssel")
+            # a tétel sorszáma a drift-fájl táblájának `#` oszlopa (ha szám), különben a sorrend
+            first = item["cells"][0].strip() if item["cells"] else ""
+            no = first if first.isdigit() else str(idx)
+            what = ", ".join(anchors) if anchors else (item["hely"] or "azonosító nélkül")
+            # a várt hely: az első sor, ahol a tétel azonosítója már áll (jelölés nélkül)
+            near = next((n for n, l in enumerate(lines, start=1)
+                         if f"drift-{num}" not in l and any(re.search(rf"{re.escape(a)}(?!\d)", l) for a in anchors)),
+                        None) if anchors else None
+            hely_txt = item["hely"] or "—"
+            where = (f"a `{part}.md` {near}. sora körül (ott áll most az azonosító, de "
+                     f"jelölés nélkül)") if near else \
+                (f"a `{part}.md`-ben, a drift-fájl `hely` oszlopa szerint ({hely_txt}); "
+                 f"az azonosító a dokumentumban még sehol nem áll")
+            hely = f", hely: {item['hely']}" if item["hely"] and anchors else ""
+            gaps.append(f"drift-{num}: a `{part}-drift-{num}.md` {no}. tétele ({what}{hely}) nem "
+                        f"jelenik meg a `{part}.md`-ben `(drift-{num})` jelöléssel — várt hely: "
+                        f"{where}; a beépített sorba kell a `(drift-{num})` jelölés. A tételek "
+                        f"számozása a `{part}-drift-{num}.md` `## {sec('drift_items')}` "
+                        f"táblájának `#` oszlopát követi")
     return gaps
 
 
@@ -148,6 +193,10 @@ def main():
     parser = argparse.ArgumentParser(description="A ciklus drift-állapotának ellenőrzése.")
     parser.add_argument("cycle_dir")
     parser.add_argument("--next", action="store_true", help="a következő szabad drift-sorszám")
+    parser.add_argument("--next-ids", action="store_true",
+                        help="a következő szabad TS-NN és TC-NN (a spec.md, a plan.md és a "
+                             "drift-fájlok közös maximuma + 1)")
+    parser.add_argument("--json", action="store_true", help="a --next-ids kimenete JSON-ban")
     parser.add_argument("--stage", choices=["start", "after-apply"], default="start",
                         help="start: a fázis indulásakor (függő drift → a fázis nem indul); "
                              "after-apply: egy beépítés után (függő drift → a beépítés folytatódik)")
@@ -158,6 +207,14 @@ def main():
         return 2
     if args.next:
         print(f"drift-{next_number(cycle_drifts(cycle)):02d}")
+        return 0
+    if args.next_ids:
+        ids = next_ids(cycle)
+        if args.json:
+            print(json.dumps(ids, ensure_ascii=False))
+        else:
+            for k, v in ids.items():
+                print(f"{k}: {v}")
         return 0
     pending, incomplete, errors = evaluate(cycle)
     print(f"DRIFT-CHECK — {cycle}")

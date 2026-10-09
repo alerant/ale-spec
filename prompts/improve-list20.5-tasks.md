@@ -75,7 +75,7 @@
 - [x] `P14` — az `as-report-alespec-issue` skill és a sablon (`D22`–`D24`)
 - [x] `P15` — a továbbítás (`D25`)
 - [x] `P16` — az emlékeztető sor (`D22`)
-- [ ] `P17` — az apró leletek (`D26`)
+- [x] `P17` — az apró leletek (`D26`)
 - [ ] `P18` — a hibaleírás kiváltó oka (`D27`)
 - [ ] `P19` — a konfigurációs kulcs hatása (`D28`)
 - [ ] `P20` — az előkészítés és a környezeti hiba (`D29`)

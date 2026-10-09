@@ -264,6 +264,16 @@ Egy törlés, átnevezés vagy szignatúra-változás óhatatlanul átgyűrűzik
 
 **Mikor írsz bele:** **minden `[CHECK]` futás után, a bukottak után is** — nem csak a végül zöld próba után. A napló **append-only**: korábbi sort nem írsz át és nem törölsz.
 
+**Ki írja a sort: a segéd, nem kézzel.** A `[CHECK]` parancsot a segéddel futtasd — ő futtatja **szó szerint**, a futás után **azonnal** kiolvassa a darabszámot (a kör-mappán kívüli eredményfájlból is, és jelzi, ha az eredményfájl régebbi a futásnál, vagy a kimenet `UP-TO-DATE` / `FROM-CACHE` — a teszt akkor nem futott), a kimenetet egy taskonkénti naplóba menti, és hozzáfűzi a sort:
+
+```bash
+python3 <platform-scripts-mappa>/check-log-append.py \
+  --log specs/cycle-NN-<cycle-name>/test-report/implement/check-log.md --task <T-azonosító> \
+  [--result-file '<a futtató eredményfájlja, glob>'] -- <a [CHECK] parancs szó szerint>
+```
+
+A segéd `exit 0`-val tér vissza, ha a sort megírta — a parancs eredménye a kimenet utolsó `VERDICT:` sorában áll. Kézi sor csak akkor, ha a segéd nem futtatható; a sablon ugyanaz.
+
 **Mit NEM csinálsz taskonként:** nem generálsz HTML/Allure/coverage riportot minden task után — a `[CHECK]`-napló az olcsó, szöveges bizonyíték. A teljes riport-készlet a fázis végén, **egyszer** készül el, és csak akkor, ha a projekt az `implement`-et riport-fázisnak deklarálta (TR6) — lásd a *Riport-fázis* szekciót.
 
 ### A fájl sablonja
@@ -274,7 +284,7 @@ Egy törlés, átnevezés vagy szignatúra-változás óhatatlanul átgyűrűzik
 
 **Oszlopok:**
 - **Idő** — konkrét string (`YYYY-MM-DD HH:MM`). Shell-behelyettesítés platformfüggő: bash/zsh → `$(date '+%Y-%m-%d %H:%M')`, PowerShell → `(Get-Date -Format 'yyyy-MM-dd HH:mm')`. Ha nem tudod megállapítani, `—` is elfogadható; a többi oszlop a lényeg.
-- **Task** — **pontosan egy** task-azonosító (`T001`, `T030a`, `TREG1`, `TLAST1`). Intervallum (`T030a-T037`), felsorolás (`T031, T032`) és „több task egy sorban" **tilos** (CK1): a napló így nem bizonyíték, hanem összefoglaló, és a `07` kapuja nem tudja taskonként eldönteni, mi futott le.
+- **Task** — **pontosan egy** task-azonosító (`T001`, `T030a`, `TREG1`, `TLAST1`; egy hibaleírás task nélküli javításánál `TFV` + a hibaleírás száma, pl. `TFV02` a `failed-validation-02.md`-hez). Intervallum (`T030a-T037`), felsorolás (`T031, T032`) és „több task egy sorban" **tilos** (CK1): a napló így nem bizonyíték, hanem összefoglaló, és a `07` kapuja nem tudja taskonként eldönteni, mi futott le.
 - **Próba** — hányadik kísérlet a 3-próba szabályból (8. pont): `1/3`, `2/3`, `3/3`. Ez teszi utólag láthatóvá, hogy egy csoport nehezen ment át.
 - **<field:f_mode>** — `normál` \| `validate-loop` (a 07 önjavító hurka — teszt- és review-javítás egyaránt). A fix-módban futtatott ellenőrzéseket **ugyanezzel a sablonnal**, a bukott kör mappájának `check-log.md`-jébe naplózod, `validate-loop` jelöléssel — így a javító körök is nyomot hagynak, és a `06` saját naplója tiszta marad.
 - **Parancs** — a ténylegesen kiadott parancs **szó szerint**, nem a task szövegében szereplő idealizált változat.

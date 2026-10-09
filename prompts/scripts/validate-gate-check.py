@@ -204,7 +204,8 @@ def _log_table_rows(text):
     for lineno, line in enumerate(text.splitlines(), start=1):
         if not line.strip().startswith("|"):
             continue
-        cells = [c.strip() for c in line.strip().strip("|").split("|")]
+        # a `\|` (egy parancs-cellában álló shell-pipe) nem cellahatár
+        cells = [c.strip().replace("\\|", "|") for c in re.split(r"(?<!\\)\|", line.strip().strip("|"))]
         if len(cells) < 4:
             continue
         lowered = [c.lower() for c in cells]
@@ -313,7 +314,9 @@ def check_command_integrity(cycle, rep, stage):
         row_map.setdefault(ids[0], []).append(cmd_cell)
     if sloppy:
         rep.bad(f"check-log.md: {len(sloppy)} sor `Task` cellája nem PONTOSAN egy azonosító "
-                f"(intervallum/felsorolás tilos — CK1): " + " · ".join(sloppy[:5]))
+                f"(intervallum/felsorolás tilos — CK1): " + " · ".join(sloppy[:5])
+                + " — a várt alak egy task-azonosító (`T012`, `T030a`), task nélküli javításnál a "
+                  "hibaleírás számával: `TFV02` (a `failed-validation-02.md` javítása)")
     else:
         rep.ok(f"check-log.md: mind a {len(rows)} sor egyetlen task-azonosítóhoz tartozik (CK1)")
 
