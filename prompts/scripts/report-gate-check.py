@@ -350,9 +350,30 @@ def check_sandbox_evidence(report_dir):
             diag = report_dir / "sandbox" / "diag"
             if not diag.is_dir() or not any(diag.iterdir()):
                 problems.append(("sandbox", "sandbox.sh diag", "sandbox/diag/"))
+            elif not (diag / "deploy-snapshot.md").is_file():
+                problems.append(("sandbox", "sandbox.sh diag", "sandbox/diag/deploy-snapshot.md"))
         if status == "NOT_RUN" and not e.get("kimaradas"):
             problems.append(("sandbox", "—", "a kimaradás oka (results.json `kimaradas`)"))
     return problems
+
+
+def check_deploy_snapshot(report_dir, conventions_text):
+    """A `dev-test` mappa telepítési bukásánál a diagnosztika pillanatképe: ha a
+    `Hiba-diagnosztika` parancs ki van töltve és lefutott (`diagnostics.log`), a
+    `deploy-snapshot.md` kötelező (bukás); ha nincs kitöltve, figyelmeztetés."""
+    if report_dir.name != "dev-test" or not (report_dir / "rollback.log").is_file():
+        return [], []
+    try:
+        from doc_parsers import deploy_state
+        diag_cmd = deploy_state(conventions_text)["diagnostics"]
+    except Exception:          # noqa: BLE001
+        diag_cmd = None
+    if not diag_cmd:
+        return [], ["a `Hiba-diagnosztika` parancs nincs kitöltve — a bukásról nincs `deploy-snapshot.md` "
+                    "(a telepített példány nevei és kulcsai)"]
+    if not (report_dir / "deploy-snapshot.md").is_file():
+        return [("dev-test", "Hiba-diagnosztika", "deploy-snapshot.md")], []
+    return [], []
 
 
 def reject_central_run(raw, flag):
@@ -505,6 +526,12 @@ def main():
     for item in check_sandbox_evidence(report_dir):
         print(f"  - {item[0]} ({item[1]}): ✗ hiányzik — {item[2]}")
         failures.append(item)
+    snap_fail, snap_warn = check_deploy_snapshot(report_dir, conv.read_text(encoding="utf-8"))
+    for item in snap_fail:
+        print(f"  - {item[0]} ({item[1]}): ✗ hiányzik — {item[2]}")
+        failures.append(item)
+    for w in snap_warn:
+        print(f"  ⚠ {w}")
 
     if not checked:
         print("HIBA: a táblázat minden sora üres artefaktumot deklarál — "

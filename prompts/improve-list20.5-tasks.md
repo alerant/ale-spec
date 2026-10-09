@@ -76,7 +76,7 @@
 - [x] `P15` — a továbbítás (`D25`)
 - [x] `P16` — az emlékeztető sor (`D22`)
 - [x] `P17` — az apró leletek (`D26`)
-- [ ] `P18` — a hibaleírás kiváltó oka (`D27`)
+- [x] `P18` — a hibaleírás kiváltó oka (`D27`)
 - [ ] `P19` — a konfigurációs kulcs hatása (`D28`)
 - [ ] `P20` — az előkészítés és a környezeti hiba (`D29`)
 - [ ] `P21` — a `08` határa és újrafuttatása (`D30`)

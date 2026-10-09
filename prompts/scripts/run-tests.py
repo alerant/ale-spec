@@ -855,7 +855,10 @@ def deploy_failure_main(conventions_path, out_dir):
         with open(out / "diagnostics.log", "w", encoding="utf-8") as log:
             log.write(f"$ {info['diagnostics']}\n")
             log.flush()
-            proc = subprocess.run(info["diagnostics"], shell=True, cwd=root,
+            # a diagnosztika a bizonyíték-mappába a `deploy-snapshot.md`-t is mentheti (a
+            # környezeti változók és a csatolt források nevei és kulcsai, értékek nélkül)
+            env = dict(os.environ, AS_DIAG_DIR=str(out.resolve()))
+            proc = subprocess.run(info["diagnostics"], shell=True, cwd=root, env=env,
                                   stdout=log, stderr=subprocess.STDOUT)
             log.write(f"[exit {proc.returncode}]\n")
         print(f"{fld('f_deploy_diagnostics')}: {out / 'diagnostics.log'}")

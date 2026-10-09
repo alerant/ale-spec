@@ -661,8 +661,12 @@ def cmd_fix(args):
     items = []
     for raw in args.item:
         parts = [x.strip() for x in raw.split("|")]
+        # opcionális 4. mező: a javító ágens ok-diagnózisa (`OK: ellenőrzött — <bizonyíték>` /
+        # `OK: feltevés`) — a „mi változott” cella végére kerül, hogy a riportból látszódjon
+        if len(parts) == 4 and parts[3]:
+            parts = [parts[0], f"{parts[1]} ({parts[3]})", parts[2]]
         if len(parts) != 3 or not all(parts):
-            print(f"HIBA: az --item alakja 'azonosító|mi változott|fájl1, fájl2' "
+            print(f"HIBA: az --item alakja 'azonosító|mi változott|fájl1, fájl2[|OK: …]' "
                   f"(a nem tételhez kötött változás: '{other}|<indok>|<fájlok>') — kaptam: {raw!r}.",
                   file=sys.stderr)
             return 1

@@ -306,6 +306,8 @@ A bukás **nem visszanyitás**, hanem a még nyitott ciklus folytatása — és 
    ```
    — és írd meg a kiírt `test-report/dev-test/failed-validation-NN.md`-t ezzel a sablonnal (az **Ellenőrzés** a dev-teszt, a **Bizonyíték** a `test-report/dev-test/` és a `diagnostics.log` — ha a <field:f_deploy_diagnostics> nincs megadva, írd ki, hogy az ok a visszaállítás után nem visszakereshető; a *Mit próbált a hurok* szakaszba a deploy és a health-check eredménye, és ha futott, a hurok köreinek összefoglalója; a *Melyik fázisban lehet a hiba*: kódhiba → `06`; a dev-teszt tesztjének vagy a tervnek a tartalmi hiánya → szintén `06`, a `06` a saját szabálya szerint driftet nyit; quick-flow ciklusban a `tasks.md`; környezeti hiba → nincs fázis, a hiba elhárítása után újrapróbálás). **Ha ez volt a lánc első futása**, a leírás a **deploy-lánc** hibáját írja le (a parancs, a csomag eljuttatása, a cél-környezet konfigurációja), nem a ciklusét:
    <!-- INCLUDE:lang/07-validate.md#failed-validation-sablon -->
+
+   A leírás előtt az okot ellenőrzöd (a `Kiváltó ok` és az `Ellenőrzés módja` mező — a diagnosztika `deploy-snapshot.md`-je: mit kapott a telepített példány; kereséssel: olvassa-e a kód a konfiguráció kulcsát), az előzmény oka nem öröklődik; utána a kapu: `python3 <platform-scripts-mappa>/failed-validation.py check specs/cycle-NN-<cycle-name>/test-report/dev-test/failed-validation-NN.md` (`exit 1` → javítsd a hiányzó elemet).
 3. **Commit a ciklus ágára** — a bizonyíték, a visszaállított léptetés és a hibaleírás együtt; a `main` érintetlen:
    ```bash
    git add specs/cycle-NN-<cycle-name>/test-report/dev-test VERSION <a 2/b lépés CHANGED sorainak fájljai>

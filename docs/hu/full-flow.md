@@ -197,6 +197,8 @@ A határt gép őrzi: a fázis-záró commit előtt a `write-scope-check.py` lis
 **A telepítés a tervben.** Ha a `Konfiguráció-életút` (KF1) tábla egy sorának `Dev deploy` cellája telepítéskor beadott forrást nevez meg (környezeti változó, titok, ConfigMap/Secret, sablon-paraméter, Helm-érték, mount), a cellában ott kell lennie a telepítési sablont módosító `[P-…]` hivatkozásnak vagy a meglévő sablon fájljának (`fájl` vagy `fájl:sor`) — különben a beállítás csak lokálisan létezne. A formát az `05` gépi kapuja (`C7`, `Must fix`) őrzi, a tartalmat az `analyzer-exec`: tényleg a sablont módosítja-e a `[P-…]`, és titok esetén szerepel-e a neve a deploy-szekció `Szükséges titkok` mezőjében.
 
 ## 4.5 Hibaleírás, újranyitás és az előrébb járó fő branch
+
+**A hibaleírás oka: ellenőrzött vagy feltevés.** A hibaleírás nem örökli az előzménye okát, és a fejléce kimondja, hogy az ok ellenőrzött (a bizonyíték-mappában egy ellenőrzés kimenete vagy egy `fájl:sor` igazolja) vagy feltevés (akkor az első teendő az ellenőrzése) — a `failed-validation.py check` kapu ezt a commit előtt méri.
 <a id="main-ahead"></a>
 
 **Ha a fő branch előrébb jár.** Minden fázis-skill elején a `main-ahead-check.py` megnézi, nem ment-e előre a fő branch a ciklus ága alatt. Ha igen, a fázis **megáll**, kiírja a tényt és a legújabb commitokat, és felajánlja a kimásolható `/as-synchronize-cycle` parancsot. A ciklusvég, a `00`/`01`, a cikluson kívüli segédparancsok és a CI-futás nem áll meg ezen. A szinkronizálás három ága (a visszatérés után, a bugfix a futó ciklusban, és „csak előrébb jár a fő branch") a ciklus helyzete szerint ad át: elemzés után az `05`-nek, tervezés közben a soron következő fázisnak, quick-flow ciklusban a quick-flow-nak ([Az Ale-spec SDLC](alespec-sdlc.md) 6. szakasz).

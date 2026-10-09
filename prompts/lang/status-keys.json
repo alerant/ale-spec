@@ -313,7 +313,10 @@
       "f_ai_jira_project": "Jira projekt",
       "f_ai_jira_url": "Jira cím",
       "f_ai_jira_token": "Jira token (env var)",
-      "f_ai_command": "Hibajelentés parancs"
+      "f_ai_command": "Hibajelentés parancs",
+      "f_fv_cause": "Kiváltó ok",
+      "f_fv_check_method": "Ellenőrzés módja",
+      "f_fv_prior_cause": "Az előzmény oka ennél a bukásnál"
     },
     "status": {
       "draft": "Piszkozat",
@@ -405,7 +408,12 @@
       "trial_local_cluster": "helyi klaszter",
       "trial_none": "nincs",
       "trial_undecided": "még nincs kitalálva",
-      "ai_target_local": "helyben"
+      "ai_target_local": "helyben",
+      "fv_cause_verified": "ellenőrzött",
+      "fv_cause_assumed": "feltevés",
+      "fv_prior_same": "ugyanaz",
+      "fv_prior_other": "más ok",
+      "fv_prior_unexamined": "nem vizsgált"
     },
     "ui": {
       "cs_title": "CIKLUS STÁTUSZ",
@@ -579,7 +587,8 @@
       "tls_private_key_tracked": "HIBA: privát kulcs követett fájlban (a git nyilvántartja):",
       "tls_private_key_action": "Teendő: `git rm --cached <fájl>` (a fájl a lemezen marad); a helyi tanúsítványok helye a gitignore-olt `.alespec-tls/`. Ha a kulcs már bekerült egy commitba, cseréld le — a git-előzmény megőrzi.",
       "issue_secret_literal": "Figyelem: a `.alespec-issues/` elemzésében titoknak látszó sor áll ({where}) — a követett elemzésbe titok nem kerülhet; töröld, mielőtt commitolod vagy továbbítod.",
-      "pc_alespec_issue": "Ha úgy látod, hogy itt a keret akadt el vagy viselkedett rosszul (nem a projekt hibája), írass róla elemzést a keret fejlesztőinek: `/as-report-alespec-issue`."
+      "pc_alespec_issue": "Ha úgy látod, hogy itt a keret akadt el vagy viselkedett rosszul (nem a projekt hibája), írass róla elemzést a keret fejlesztőinek: `/as-report-alespec-issue`.",
+      "fv_first_check_hu_en": "Előbb az ok ellenőrzése"
     }
   },
   "en": {
@@ -896,7 +905,10 @@
       "f_ai_jira_project": "Jira project",
       "f_ai_jira_url": "Jira URL",
       "f_ai_jira_token": "Jira token (env var)",
-      "f_ai_command": "Issue command"
+      "f_ai_command": "Issue command",
+      "f_fv_cause": "Root cause",
+      "f_fv_check_method": "How it was checked",
+      "f_fv_prior_cause": "The cause of the prior one in this failure"
     },
     "status": {
       "draft": "Draft",
@@ -988,7 +1000,12 @@
       "trial_local_cluster": "local cluster",
       "trial_none": "none",
       "trial_undecided": "not decided yet",
-      "ai_target_local": "local"
+      "ai_target_local": "local",
+      "fv_cause_verified": "verified",
+      "fv_cause_assumed": "assumption",
+      "fv_prior_same": "the same",
+      "fv_prior_other": "a different cause",
+      "fv_prior_unexamined": "not examined"
     },
     "ui": {
       "cs_title": "CYCLE STATUS",
@@ -1162,7 +1179,8 @@
       "tls_private_key_tracked": "ERROR: a private key in a tracked file (git keeps it):",
       "tls_private_key_action": "Action: `git rm --cached <file>` (the file stays on disk); local certificates belong in the gitignored `.alespec-tls/`. If the key already went into a commit, replace it — git history keeps it.",
       "issue_secret_literal": "Warning: a line that looks like a secret stands in an analysis of `.alespec-issues/` ({where}) — no secret may go into the tracked analysis; delete it before you commit or forward it.",
-      "pc_alespec_issue": "If you think the framework got stuck or behaved wrongly here (not a defect of the project), have an analysis written for the framework's developers: `/as-report-alespec-issue`."
+      "pc_alespec_issue": "If you think the framework got stuck or behaved wrongly here (not a defect of the project), have an analysis written for the framework's developers: `/as-report-alespec-issue`.",
+      "fv_first_check_hu_en": "First verify the cause"
     }
   }
 }

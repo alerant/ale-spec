@@ -426,6 +426,8 @@ def cmd_describe(args):
         phase_text, how_text = ui("fv_mc_phase_text"), ui("fv_mc_how")
         command = f"git fetch origin && git merge origin/{base}"
         evidence = f"`{(Path('test-report') / args.folder).as_posix()}/`"
+    cause_ref = (f"`{Path(args.details_file).as_posix()}`" if getattr(args, "details_file", None)
+                 else evidence)
     prev_txt = "—"
     if prev is not None and not is_closed(prev.read_text(encoding="utf-8")):
         prev_txt = f"`{prev.name}`"
@@ -435,7 +437,11 @@ def cmd_describe(args):
         f"**{ui('fv_check')}:** {check}",
         f"**{ui('fv_evidence')}:** {evidence}",
         f"**{fld('f_fv_phase')}:** {phase}",
+        # a gépi leírás oka mindig ellenőrzött: a kapu / a git kimenete a bizonyíték
+        f"**{fld('f_fv_cause')}:** {st('fv_cause_verified')}",
+        f"**{fld('f_fv_check_method')}:** {cause_ref}",
         f"**{ui('fv_predecessor')}:** {prev_txt}",
+        *([f"**{fld('f_fv_prior_cause')}:** {st('fv_prior_unexamined')}"] if prev_txt != "—" else []),
         f"**{ui('fv_created')}:** {now()}", "",
         f"## {ui('fv_h_what')}", "", what, "", "```text", details, "```", "",
         f"## {ui('fv_h_why')}", "", why, "",
