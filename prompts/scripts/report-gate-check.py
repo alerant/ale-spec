@@ -357,6 +357,27 @@ def check_sandbox_evidence(report_dir):
     return problems
 
 
+def check_deploy_skip(report_dir):
+    """A `dev-test` mappa kihagyott deployja (a `09` 3/a harmadik választása, a
+    `run-tests.py --deploy-skip` sora a `deploy-log.md`-ben): a deploy naplója (`deploy.log`)
+    ilyenkor nem kell, de a kihagyás sora az okkal igen, és a dev-teszt bizonyítéka (a
+    táblázat sorai) ugyanúgy. Visszaad: (kihagyott-e, hibák)."""
+    log = report_dir / "deploy-log.md"
+    if report_dir.name != "dev-test" or not log.is_file():
+        return False, []
+    text = log.read_text(encoding="utf-8", errors="replace")
+    if "<!-- deploy-skip -->" not in text:
+        return False, []
+    from lang_keys import ui
+    label = re.escape(ui("ds_skip_reason"))
+    problems = []
+    if not re.search(label + r":\s*[^\s·|]", text):
+        problems.append(("dev-test", "deploy-skip", f"a kihagyás oka (deploy-log.md `{ui('ds_skip_reason')}:`)"))
+    print("  · a deploy kimaradt (deploy-log.md: a kihagyás sora) — a deploy.log nem kell, a "
+          "health-check és a dev-teszt bizonyítéka igen")
+    return True, problems
+
+
 def check_deploy_snapshot(report_dir, conventions_text):
     """A `dev-test` mappa telepítési bukásánál a diagnosztika pillanatképe: ha a
     `Hiba-diagnosztika` parancs ki van töltve és lefutott (`diagnostics.log`), a
@@ -524,6 +545,10 @@ def main():
             failures.append((kategoria, eszkoz, artefakt))
 
     for item in check_sandbox_evidence(report_dir):
+        print(f"  - {item[0]} ({item[1]}): ✗ hiányzik — {item[2]}")
+        failures.append(item)
+    _skipped, skip_fail = check_deploy_skip(report_dir)
+    for item in skip_fail:
         print(f"  - {item[0]} ({item[1]}): ✗ hiányzik — {item[2]}")
         failures.append(item)
     snap_fail, snap_warn = check_deploy_snapshot(report_dir, conv.read_text(encoding="utf-8"))

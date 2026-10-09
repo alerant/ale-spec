@@ -515,6 +515,7 @@ def deploy_state(conventions_text):
             "tag": tag, "registry": registry,
             "diagnostics": _deploy_field(body or "", "f_deploy_diagnostics"),
             "rollback": _deploy_field(body or "", "f_deploy_rollback_command"),
+            "running_version": _deploy_field(body or "", "f_deploy_running_version"),
             "package_smoke_none": smoke if smoke_reasoned else None,
             "deploy_files": deploy_files,
             "trial_deploy": trial, "trial_deploy_raw": trial_raw}
@@ -616,7 +617,18 @@ def deploy_affected_field(plan_text):
     """A terv `Telepítést érint: igen | nem — <indok>` mezője:
     {"value": "yes" | "no" | None, "reason": str, "line": int} — `None`, ha nincs
     a mező, vagy az értéke nem ismert szó (a hívó jelzi)."""
-    pattern = re.compile(r"^\s*[-*]?\s*\*\*" + re.escape(fld("f_deploy_affected")) + r":\*\*[ \t]*(.*)$",
+    return _yes_no_field(plan_text, "f_deploy_affected")
+
+
+def self_deploys_field(plan_text):
+    """A terv opcionális `A ciklus maga telepít: igen — <mikor, hogyan, melyik verziót>`
+    mezője (a telepítési alszakaszban): ugyanaz az alak, mint a `deploy_affected_field`-é;
+    hiányzó mező = a ciklusvég telepít."""
+    return _yes_no_field(plan_text, "f_self_deploys")
+
+
+def _yes_no_field(plan_text, key):
+    pattern = re.compile(r"^\s*[-*]?\s*\*\*" + re.escape(fld(key)) + r":\*\*[ \t]*(.*)$",
                          re.MULTILINE | re.IGNORECASE)
     m = pattern.search(plan_text or "")
     if not m:

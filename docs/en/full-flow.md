@@ -272,6 +272,9 @@ Run the command: `/as-doc-sync input: @specs/cycle-02-oidc-login`
 Run the command: `/as-merge-deploy-test input: @specs/cycle-02-oidc-login`
    → gates (status + clean review + doc-sync) → bring in main + version bump
    → deploy to the test environment (if there is a deploy section; the first run of the chain is flagged) + dev test
+     three choices at the confirmation: deploy · no · the deploy is skipped, the dev test runs on the running instance
+       (the running version printed; if the plan says "The cycle deploys itself: yes", the skip is recommended —
+        the trace in deploy-log.md, DEPLOY_LAST_SUCCESS is not written)
      on failure: Failure diagnostics → dev-test/diagnostics.log → rollback → FIX LOOP
        (/as-validate round-folder: dev-test, with a trial deploy on the bumped version) → deploy + dev test again;
        when the loop runs out / on an environment error: restore the bump + failed-validation-NN.md; when green: DEPLOY_LAST_SUCCESS

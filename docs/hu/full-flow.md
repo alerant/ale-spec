@@ -273,6 +273,9 @@ Futtasd a parancsot: `/as-doc-sync input: @specs/cycle-02-oidc-login`
 Futtasd a parancsot: `/as-merge-deploy-test input: @specs/cycle-02-oidc-login`
    → kapuk (státusz + tiszta review + doc-sync) → main behozása + verzió-léptetés
    → deploy a teszt-környezetre (ha van deploy-szekció; a lánc első futását külön jelzi) + dev-teszt
+     a megerősítés három választása: telepítés · nem · a deploy kimarad, a dev-teszt a futó példányon fut
+       (a futó verzió kiírva; ha a terv „A ciklus maga telepít: igen”, a kihagyás az ajánlott —
+        a nyom a deploy-log.md-ben, a DEPLOY_LAST_SUCCESS nem íródik)
      bukáskor: Hiba-diagnosztika → dev-test/diagnostics.log → visszaállítás → JAVÍTÓ HUROK
        (/as-validate kör-mappa: dev-test, próba-telepítéssel a léptetett verzión) → újra deploy + dev-teszt;
        kimerülésnél / környezeti hibánál: léptetés vissza + failed-validation-NN.md; zölden: DEPLOY_LAST_SUCCESS

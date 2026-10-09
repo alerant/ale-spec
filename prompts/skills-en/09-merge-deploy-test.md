@@ -188,10 +188,20 @@ The fields of the deploy section: **<field:f_deploy_env>** (name and address) ·
 
 **First the prerequisite check** (only if <field:f_deploy_precheck> is filled in): run its command BEFORE the confirmation, and compare it with the expected result. A mismatch (not logged in, wrong namespace) → **STOP** with the output, and you do not ask for the confirmation: the deploy cannot even start, and a fast failure is cheaper than a half-done deploy.
 
+**The running version and the plan's intent.** Before the question run the **<field:f_deploy_running_version>** command (if it is filled in), and print the running version. Read the **<field:f_self_deploys>** field of the `<sec:plan_deployment>` subsection of the plan. The confirmation offers **three choices**: deploy · no (STOP) · **the deploy is skipped, the dev test runs on the running instance**. If the field is `yes`, recommend the third one as the default, quoting the plan's line verbatim at the start of the question; without the field the deploy is the recommended one. The decision is the user's.
+
 Ask, and **wait for an explicit confirmation** — the deploy overwrites a shared environment. **If the chain has not run yet** (no last successful deploy according to `--deploy-state`), say it at the start of the question: *this is the first run of the deploy chain — nobody has tried the command on this environment yet, a failure is most likely a fault of the chain, not of the cycle*:
 <!-- INCLUDE:lang/09-merge.md#deploy-megerosites -->
 
 If the user also approved the merge, in step 4 you **do not ask again**; if only the deploy, you do before the merge. On a negative answer stop: the cycle branch lives on with the bumped version, `main` is untouched.
+
+**If the user chooses the skip:** 3/b is skipped, the trace goes into `deploy-log.md`, and `DEPLOY_LAST_SUCCESS` is not written (the bumped version was not deployed):
+```bash
+python3 <platform-scripts-mappa>/run-tests.py --conventions conventions.md \
+  --deploy-skip "<the plan's field: quote | the user's decision>" \
+  --deploy-dir specs/cycle-NN-<cycle-name>/test-report/dev-test
+```
+After that 3/c (health check) and 3/d (dev test) run the same way, on the running instance; a failure goes into the fix loop. After a fix of the loop the question comes **again** (the fixed code is no longer the same as the running one — skipping is then rarely right). In 3/e the `--deploy-success` call is left out.
 
 ### 3/b. Deploy
 
@@ -250,7 +260,7 @@ python3 <platform-scripts-mappa>/report-gate-check.py \
 
 The gate demands the artifacts of the TR3 table of `conventions.md` if the `**<field:f_report_phases>:**` field lists the `<status:phase_dev_test>` phase (otherwise it skips itself). A failure (a missing or stale artifact) → *Failure of the dev test*.
 
-After a green dev test **the trace of the successful deploy** goes into `.alespec-env/deploy.env` (not into `conventions.md` — a rule edited by people, it keeps no state), and you commit it on the cycle branch together with the evidence:
+After a green dev test (unless the deploy was skipped) **the trace of the successful deploy** goes into `.alespec-env/deploy.env` (not into `conventions.md` — a rule edited by people, it keeps no state), and you commit it on the cycle branch together with the evidence:
 
 ```bash
 python3 <platform-scripts-mappa>/run-tests.py --conventions conventions.md --deploy-success <X.Y.Z>
@@ -292,7 +302,7 @@ A failure is **not a reopening**, it is the continuation of the still open cycle
      python3 <platform-scripts-mappa>/pr-round.py verdict specs/cycle-NN-<cycle-name> --folder dev-test
      ```
      `PASS` → point 5; `exit 1` (the three attempts ran out) or `exit 2` (not fixable, a human decision) → *Stop*.
-5. **After a green loop:** in the full flow the gate of the generated documentation (the code changed) — `python3 <platform-scripts-mappa>/ds22-gate-check.py docs-generated/ --marker cycle-NN --spec-file specs/cycle-NN-<cycle-name>/spec.md --plan-file specs/cycle-NN-<cycle-name>/plan.md`; `exit 1` → you do not fix the generated documentation: a failure description for `08` (`python3 <platform-scripts-mappa>/pr-round.py describe specs/cycle-NN-<cycle-name> --kind ds22 --folder dev-test --details-file <the file of the output>`), and *Stop* — `08` processes it on its re-run-after-a-closed-phase branch. After a green gate **back to step 3/a**: the fixed code is no longer the same as the running instance, so again confirmation → real deploy → health check → dev test (the second exit of the loop: a failure again → this section again, on the same counter). After a green dev test step 3/e writes `DEPLOY_LAST_SUCCESS`, and closes the open failure descriptions of `dev-test/`.
+5. **After a green loop:** in the full flow the gate of the generated documentation (the code changed) — `python3 <platform-scripts-mappa>/ds22-gate-check.py docs-generated/ --marker cycle-NN --spec-file specs/cycle-NN-<cycle-name>/spec.md --plan-file specs/cycle-NN-<cycle-name>/plan.md`; `exit 1` → you do not fix the generated documentation: a failure description for `08` (`python3 <platform-scripts-mappa>/pr-round.py describe specs/cycle-NN-<cycle-name> --kind ds22 --folder dev-test --details-file <the file of the output>`), and *Stop* — `08` processes it on its re-run-after-a-closed-phase branch. After a green gate **back to step 3/a**: the fixed code is no longer the same as the running instance, so again confirmation (with the three choices; a skip is rarely right here) → deploy → health check → dev test (the second exit of the loop: a failure again → this section again, on the same counter). After a green dev test step 3/e writes `DEPLOY_LAST_SUCCESS`, and closes the open failure descriptions of `dev-test/`.
 
 ### Stop — the loop ran out, not fixable, or an environment error
 

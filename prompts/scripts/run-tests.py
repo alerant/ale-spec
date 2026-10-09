@@ -837,6 +837,42 @@ def deploy_success_main(conventions_path, version):
     return 0
 
 
+DEPLOY_SKIP_MARK = "deploy-skip"
+
+
+def deploy_skip_main(conventions_path, out_dir, reason):
+    """`--deploy-skip <ok>`: a `09` 3/a harmadik választása — a deploy kimarad, a dev-teszt
+    a már futó példányon fut. A `<MAPPA>/deploy-log.md`-be a kihagyás sora kerül (az ok, a
+    futó verzió a `Futó verzió lekérdezése` parancsából, a dátum); a `DEPLOY_LAST_SUCCESS`
+    NEM íródik — a léptetett verzió nem települt. Exit 0: a sor megvan; 2: üres ok."""
+    import datetime
+    from lang_keys import ui
+    if not reason.strip():
+        print("HIBA: a --deploy-skip oka üres — a terv mezője vagy a felhasználó döntése", file=sys.stderr)
+        return 2
+    text = Path(conventions_path).read_text(encoding="utf-8")
+    info = deploy_state(text)
+    root = _project_root(conventions_path)
+    running = ui("ds_running_unknown")
+    cmd = info.get("running_version")
+    if cmd:
+        proc = subprocess.run(cmd, shell=True, cwd=root, capture_output=True, text=True)
+        out = (proc.stdout or "").strip().splitlines()
+        running = (out[-1].strip() if out and proc.returncode == 0
+                   else f"{ui('ds_running_failed')} (exit {proc.returncode})")
+    out_dir = Path(out_dir)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    log = out_dir / "deploy-log.md"
+    stamp = datetime.datetime.now().strftime("%Y-%m-%d %H:%M")
+    line = (f"| **{ui('ds_skip_label')}** | {stamp} · {ui('ds_skip_reason')}: {reason.strip()} · "
+            f"{ui('ds_running_version')}: `{running}` <!-- {DEPLOY_SKIP_MARK} --> |\n")
+    prev = log.read_text(encoding="utf-8") if log.is_file() else f"# {ui('ds_skip_title')}\n\n| | |\n|---|---|\n"
+    log.write_text(prev.rstrip("\n") + "\n" + line, encoding="utf-8")
+    print(f"✓ {log}: {ui('ds_skip_label')} — {reason.strip()} · {ui('ds_running_version')}: {running}")
+    print(f"  {DEPLOY_LAST_KEY}: {ui('ds_skip_no_success')}")
+    return 0
+
+
 def deploy_failure_main(conventions_path, out_dir):
     """`--deploy-failure <dev-test mappa>`: a bukás-ág gépi része, rögzített sorrendben —
     (1) a `Hiba-diagnosztika` parancsai a `diagnostics.log`-ba, MIELŐTT bármi
@@ -1381,6 +1417,12 @@ def main():
                         help="a deploy / dev-teszt bukás-ága: előbb a `Hiba-diagnosztika` a "
                              "`<MAPPA>/diagnostics.log`-ba, utána a `Visszaállító parancs` "
                              "(`<MAPPA>/rollback.log`); exit 0 a visszaállítás zöld, 1 bukott, 2 nincs parancs")
+    parser.add_argument("--deploy-skip", metavar="OK", default=None,
+                        help="a `09` 3/a harmadik választása: a deploy kimarad, a dev-teszt a futó példányon "
+                             "fut — a `--deploy-dir` `deploy-log.md`-jébe a kihagyás "
+                             "sora (az ok, a futó verzió); a `DEPLOY_LAST_SUCCESS` nem íródik")
+    parser.add_argument("--deploy-dir", metavar="MAPPA", default=None,
+                        help="a `--deploy-skip` mappája (a ciklus `test-report/dev-test/`-je)")
     parser.add_argument("--sandbox", action="store_true",
                         help="a próba-telepítés a kör lépéseként: a projekt `.alespec-hooks/sandbox.sh` "
                              "hookja (`down` → `up` → `smoke` → bukáskor `diag` → `down`), ha a ciklus a "
@@ -1411,6 +1453,13 @@ def main():
         return deploy_state_main(args.conventions)
     if args.deploy_success:
         return deploy_success_main(args.conventions, args.deploy_success)
+    if args.deploy_skip is not None:
+        target = args.deploy_dir
+        if not target:
+            print("HIBA: a --deploy-skip mellé a --deploy-dir <a ciklus test-report/dev-test/ mappája> kell",
+                  file=sys.stderr)
+            return 2
+        return deploy_skip_main(args.conventions, target, args.deploy_skip)
     if args.deploy_failure:
         return deploy_failure_main(args.conventions, args.deploy_failure)
     if args.sandbox:

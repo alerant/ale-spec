@@ -303,6 +303,14 @@ _**Kötelező mező, mindkét ágon, ha a projekt a telepítést kezeli** (a `co
 
 _**Próba-cél nélkül** (a `conventions.md` **<field:f_trial_deploy>** mezője `<status:trial_none>` vagy `<status:trial_undecided>`) és `igen` mellett egy mondat kimondja a **maradék kockázatot**: mit nem fed a helyi, a telepítéshez hasonló próba (valódi hálózat, valódi titkok, jogosultság, a cél-környezet tényleges konfigurációja), és hogy ezt a ciklusvég valódi telepítése fogja meg._
 
+**<field:f_self_deploys>:** <opcionális: `igen — <mikor, hogyan, melyik verziót>`>
+
+_**Opcionális mező — csak ha a ciklus maga telepít** (például egy telepítő készletet építő ciklus, amely a `06`-ban ki is telepít a teszt-környezetre). Alapból nincs: ilyenkor a ciklusvég (`09`) telepít. Ha a mező `igen`, a `09` a deploy megerősítésénél a „a deploy kimarad, a dev-teszt a futó példányon fut” választást ajánlja (a döntés a felhasználóé), és előtte kiírja a futó verziót. Az `igen` mellett a **<field:f_deploy_affected>** mező is `igen` — az ellentmondás (`igen` + `nem`) a kapuban `Must fix` (`DA1`). Minta:_
+
+```md
+**<field:f_self_deploys>:** igen — a `06` a TASK-07 végén a `deploy/install.sh`-val kitelepíti a ciklus `1.4.0` verzióját a dev-környezetre; a `09` dev-tesztje ezen a példányon fut
+```
+
 _**A szakasz többi része csak ha a `conventions.md` `## <sec:cv_review_and_merge>` szekciójában `PR submission: no`, és a `## <sec:cv_deploy>` szekció `<field:f_deploy_command>` mezője valós parancs** (PR-es úton a telepítés a projekt CI/CD-jéé, a kereten kívül — ott a szekció nem kötelező). Négy dolgot mondj ki, **hivatkozással, nem másolattal** (az érték egy helyen él, a `conventions.md`-ben):_
 
 1. _a ciklus telepítése a **ciklusvégen, a `09`-ben** történik, a validálás után (kivéve, ha a `<sec:planned_changes>` kifejezetten az implementálásba teszi — akkor ott kimondva);_

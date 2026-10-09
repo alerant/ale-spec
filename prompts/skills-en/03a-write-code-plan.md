@@ -303,6 +303,14 @@ _**A mandatory field, on both paths, if the project handles deployment** (the de
 
 _**Without a trial target** (the **<field:f_trial_deploy>** field of `conventions.md` is `<status:trial_none>` or `<status:trial_undecided>`) and with `yes`, one sentence states the **remaining risk**: what the local, deployment-like trial does not cover (the real network, the real secrets, permissions, the actual configuration of the target environment), and that the real deploy at the end of the cycle catches it._
 
+**<field:f_self_deploys>:** <optional: `yes — <when, how, which version>`>
+
+_**Optional field — only if the cycle deploys by itself** (for example a cycle that builds an installer kit and, in `06`, also deploys it to the test environment). By default it is absent: then the end of the cycle (`09`) deploys. If the field is `yes`, at the deploy confirmation `09` recommends the choice “the deploy is skipped, the dev test runs on the running instance” (the decision is the user's), and before that prints the running version. With `yes`, the **<field:f_deploy_affected>** field is `yes` too — the contradiction (`yes` + `no`) is a `Must fix` in the gate (`DA1`). Sample:_
+
+```md
+**<field:f_self_deploys>:** yes — at the end of TASK-07, `06` deploys version `1.4.0` of the cycle to the dev environment with `deploy/install.sh`; the dev test of `09` runs on this instance
+```
+
 _**The rest of the section only if `## <sec:cv_review_and_merge>` in `conventions.md` says `PR submission: no`, and the `<field:f_deploy_command>` field of the `## <sec:cv_deploy>` section is a real command** (on the PR path the installation belongs to the project's CI/CD, outside the framework — there the section is not mandatory). State four things, **by reference, not by copy** (the value lives in one place, in `conventions.md`):_
 
 1. _the cycle's installation happens at **the end of the cycle, in `09`**, after the validation (unless `<sec:planned_changes>` explicitly puts it into the implementation — then stated there);_

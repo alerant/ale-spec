@@ -41,6 +41,8 @@ _If the script cannot run, the tail by hand, in the same order — ONE command a
 
 <!-- ANCHOR:deploy-megerosites -->
 > *"The cycle is ready for the test environment as version `<X.Y.Z>` (`<commit>`). **What:** the tip of the `feature/cycle-NN-<cycle-name>` branch, `<package / image>:<X.Y.Z>`. **Where:** `<target environment>`. **Command:** `<the build and deploy command, verbatim>`. **If the dev test fails:** `<rollback command>` puts the environment back on the previous version, the version bump is reverted, and `main` stays untouched. May I deploy?"*
+>
+> *Choices: **deploy** · **no** (stop, `main` untouched) · **the deploy is skipped, the dev test runs on the running instance** (running version: `<the query result>`). `<If the plan's <field:f_self_deploys> field is yes: “According to the plan the cycle deploys itself: <the field text> — so I recommend the skip.”>`*
 
 <!-- ANCHOR:deploy-naplo-sablon -->
 ```markdown

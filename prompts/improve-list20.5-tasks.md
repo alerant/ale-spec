@@ -82,7 +82,7 @@
 - [x] `P21` — a `08` határa és újrafuttatása (`D30`)
 - [x] `P22` — a roadmap gépi egyesítése (`D33`)
 - [x] `P23` — a CI-példák és az őrük (`D34`)
-- [ ] `P24` — a `09` deployja, ha a ciklus már telepített (`D35`)
+- [x] `P24` — a `09` deployja, ha a ciklus már telepített (`D35`)
 - [ ] `P9` — a dokumentáció és a meta-prompt (`D10`)
 - [ ] `P10` — a záró próbák (21.–23.) és a `report-bug` / `synchronize-cycle` élő próbái (52.–55., `D32`)
 

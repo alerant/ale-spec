@@ -321,7 +321,8 @@
       "f_kf_effect": "Hatás",
       "f_kf_proof_test": "Igazoló teszt",
       "f_reference_impl": "Referencia-implementáció",
-      "f_preparation": "Előkészítés"
+      "f_preparation": "Előkészítés",
+      "f_self_deploys": "A ciklus maga telepít"
     },
     "status": {
       "draft": "Piszkozat",
@@ -597,7 +598,14 @@
       "env_stop": "környezeti hiba — a kör megáll, javító ágens nem indul, a számláló nem nő; a környezet rendbetétele után indítsd újra a kört",
       "ci_ce2_install_hint": "      A pipeline telepítse a keretet a hívás ELŐTT — a parancs a központi CI leírásának futtatási példáiban (centralized-ci.md, 6.2):\n        <alespec-klón>/install.sh --platform <p> ... --path . --force --sdd-mode centralized --ci-agent <ágens>",
       "ci_ce2_no_conventions": "HIBA: nincs {file} a projekt gyökerében — ez nem telepítési hiba, hanem a projekt-beállítás hiánya.\n      Teendő: futtasd a /as-project-setup parancsot, és commitold a {file}-t a PR forrás-ágára.",
-      "ci_pre_no_sonar": "nincs Sonar-szakasz a conventions.md-ben — a Sonar-réteg kimarad; a projekt-beállítás pótolja (/as-project-setup)"
+      "ci_pre_no_sonar": "nincs Sonar-szakasz a conventions.md-ben — a Sonar-réteg kimarad; a projekt-beállítás pótolja (/as-project-setup)",
+      "ds_running_unknown": "ismeretlen — nincs `Futó verzió lekérdezése` parancs",
+      "ds_running_failed": "a lekérdezés nem sikerült",
+      "ds_skip_label": "Deploy kihagyva",
+      "ds_skip_reason": "Kihagyás oka",
+      "ds_running_version": "futó verzió",
+      "ds_skip_title": "Deploy napló — a deploy kimaradt",
+      "ds_skip_no_success": "nem íródik — a léptetett verzió nem települt"
     }
   },
   "en": {
@@ -922,7 +930,8 @@
       "f_kf_effect": "Effect",
       "f_kf_proof_test": "Proving test",
       "f_reference_impl": "Reference implementation",
-      "f_preparation": "Preparation"
+      "f_preparation": "Preparation",
+      "f_self_deploys": "The cycle deploys itself"
     },
     "status": {
       "draft": "Draft",
@@ -1198,7 +1207,14 @@
       "env_stop": "environment error — the round stops, no fixing agent starts, the counter does not grow; restart the round after the environment is fixed",
       "ci_ce2_install_hint": "      The pipeline must install the framework BEFORE the call — the command is in the run examples of the central CI guide (centralized-ci.md, 6.2):\n        <alespec-clone>/install.sh --platform <p> ... --path . --force --sdd-mode centralized --ci-agent <agent>",
       "ci_ce2_no_conventions": "ERROR: there is no {file} in the project root — this is not an installation error but a missing project setup.\n      To do: run /as-project-setup and commit {file} to the source branch of the PR.",
-      "ci_pre_no_sonar": "no Sonar section in conventions.md — the Sonar layer is skipped; the project setup adds it (/as-project-setup)"
+      "ci_pre_no_sonar": "no Sonar section in conventions.md — the Sonar layer is skipped; the project setup adds it (/as-project-setup)",
+      "ds_running_unknown": "unknown — no `Running version query` command",
+      "ds_running_failed": "the query failed",
+      "ds_skip_label": "Deploy skipped",
+      "ds_skip_reason": "Reason for skipping",
+      "ds_running_version": "running version",
+      "ds_skip_title": "Deploy log — the deploy was skipped",
+      "ds_skip_no_success": "not written — the bumped version was not deployed"
     }
   }
 }

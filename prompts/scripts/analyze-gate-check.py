@@ -109,7 +109,10 @@ Mit ellenőriz:
                                        a hiánya vagy a `nem` Must fix; minden
                                        módban, ha a projekt a telepítést
                                        kezeli (`kész` deploy vagy kimondott
-                                       `Próba-telepítés`)
+                                       `Próba-telepítés`); és az opcionális
+                                       `A ciklus maga telepít: igen` mellett a
+                                       `Telepítést érint: nem` ellentmondás
+                                       (minden módban)
   DA2 a telepítés kipróbálása        — `Telepítést érint: igen` mellett a gépi
                                        táblában `sandbox` sor (`homokozó` /
                                        `helyi klaszter`), különben `package-smoke`
@@ -1392,6 +1395,31 @@ def check_deploy_affected(plan_text, conventions_path, f):
     f.add("DA1", "03", f"a ciklus a telepítést érinti — {'; '.join(signals)} —, de a `{name}` mező {state}. "
           f"{where[0].upper() + where[1:]}: `**{name}:** igen — <mi változik>`; a telepítés kipróbálása így a ciklus "
           "saját, tesztelt feladata lesz (a validálás próba-telepítése), nem a ciklusvég fedezi fel")
+
+
+def check_self_deploys(plan_text, f):
+    """DA1 (a mellé) — a terv `A ciklus maga telepít` mezője: `igen` mellett a ciklus
+    telepítést érint, tehát a `Telepítést érint: nem` ellentmondás (Must fix); az `igen`
+    indok nélkül (mikor, hogyan, melyik verziót) szintén. Minden módban."""
+    from doc_parsers import deploy_affected_field, self_deploys_field
+    sd = self_deploys_field(plan_text)
+    if sd["raw"] is None:
+        return
+    name = fld("f_self_deploys")
+    if sd["value"] is None:
+        f.add("DA1", "03", f"plan.md:{sd['line']}: a `{name}` mező értéke ismeretlen (`{sd['raw']}`) — "
+              f"az alak `**{name}:** igen — <mikor, hogyan, melyik verziót>`, vagy a mező elhagyva")
+        return
+    if sd["value"] != "yes":
+        return
+    if not sd["reason"]:
+        f.add("DA1", "03", f"plan.md:{sd['line']}: `{name}: igen` indok nélkül — mondd ki, mikor, hogyan és "
+              "melyik verziót telepíti a ciklus")
+    da = deploy_affected_field(plan_text)
+    if da["value"] == "no":
+        f.add("DA1", "03", f"plan.md:{sd['line']}: `{name}: igen`, de `{fld('f_deploy_affected')}: nem` "
+              f"(plan.md:{da['line']}) — a magát telepítő ciklus a telepítést érinti: a mező `igen`, az indok "
+              "megnevezi, mi változik")
 
 
 def check_deploy_trial_row(plan_text, conventions_path, f):
@@ -4563,6 +4591,7 @@ def main():
     check_config_effect(spec_text, plan_text, f, code_only=code_only)
     check_deploy_config_source(plan_text, Path(args.repo_root), f)
     check_deploy_affected(plan_text, Path(args.conventions), f)
+    check_self_deploys(plan_text, f)
     check_http_everywhere(spec_text, plan_text, Path(args.conventions), f)
     check_tls_connections(plan_text, Path(args.conventions), f, plan_only=not code_only)
     check_env_coordinates(plan_text, f)
