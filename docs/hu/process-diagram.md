@@ -126,10 +126,13 @@ flowchart TD
     P07_Run -- "zöld (teljes kör 1-3. lépés)" --> P07_Review
     P07_Run -. "bukott teszt / Sonar / DoD<br/>(a review nem is fut)" .-> DocReport
     P07_Review --> DocReport
+    P07_Review -- "teljes kör, a ciklus a telepítést érinti" --> P07_Sandbox["próba-telepítés: .alespec-hooks/sandbox.sh<br/>down → up → smoke → (bukáskor diag) → down<br/>egy próba-célba — a dev-környezet futó példányához nem nyúl"]:::dev
+    P07_Sandbox --> DocReport
+    P07_Sandbox -. "exit 4: környezeti hiba → megállás<br/>(nem számlálódik, javító ágens nincs)" .-> P07_Stop
     DocReport --> P07_Check
 
     %% Validate önjavító hurok (07) — tesztek ÉS review egy hurokban
-    P07_Check -- "FAIL: teszt / Sonar / DoD" --> P07_Fixer["implement-fixer subagent<br/>(06 fix-mód, [validate-loop])<br/>munkalista: round-NN/validate-task.md"]:::dev
+    P07_Check -- "FAIL: teszt / Sonar / DoD / próba-telepítés" --> P07_Fixer["implement-fixer subagent<br/>(06 fix-mód, [validate-loop])<br/>munkalista: round-NN/validate-task.md"]:::dev
     P07_Check -- "FAIL: Must Fix finding (MF-NN)" --> P07_RFixer["review-fixer subagent<br/>(06 fix-mód, [validate-loop])<br/>munkalista: round-NN/validate-task.md"]:::dev
     P07_Fixer -- "javítás kész → könnyű kör,<br/>majd teljes megerősítő kör" --> P07
     P07_RFixer -- "javítás kész → könnyű kör,<br/>majd teljes megerősítő kör + re-review" --> P07
@@ -155,12 +158,15 @@ flowchart TD
     P08DS_Q --> P08_Plan
     P08_Gate -- "kapu zöld → docs-generated/ konzisztens" --> P09
 
-    %% Merge (09) — nincs hurok, nincs subagent; a review már a 07-ben lefutott
+    %% Merge (09) — a dev-teszt bukása javító hurkot indít (a validáló skill a dev-test/ mappába); a 09 maga subagentet nem indít
     P09 --> P09_DocCheck
     P09_DocCheck -. "Igen → merge előtt újra-doc-sync (DS23.2)" .-> P08
-    P09_DocCheck -- "Nem → a conventions.md `## Review and merge` szerint" --> Merge["09 — Merge and deploy test (PR nélkül)<br/>main behozása + léptetés → deploy + dev-teszt (ha van deploy-szekció)<br/>→ merge (RD8) — merge előtti tesztkör nincs"]
-    P09_DocCheck -- "PR submission: yes" --> MergePR["09a create-pr → 09b merge<br/>main behozása + léptetés → as-validate a pr-validate/ mappába<br/>→ a szolgáltató dönt a beolvaszthatóságról → merge"]
-    Merge -. "dev-teszt bukik → diagnosztika → diagnostics.log → visszaállítás → failed-validation-NN.md (dev-test/)" .-> P07_Stop
+    P09_DocCheck -- "Nem → a conventions.md `## Review and merge` szerint" --> Merge["09 — Merge and deploy test (PR nélkül)<br/>main behozása + léptetés → megerősítés (telepítés · nem · a deploy kimarad)<br/>→ deploy + dev-teszt (ha van deploy-szekció)<br/>→ merge (RD8) — merge előtti tesztkör nincs"]
+    P09_DocCheck -- "PR submission: yes" --> MergePR["09a create-pr → 09b merge<br/>main behozása + léptetés → as-validate a pr-validate/ mappába<br/>(a próba-telepítés ugyanazzal a projekt-hookkal, a CI-ben is)<br/>→ a szolgáltató dönt a beolvaszthatóságról → merge"]
+    Merge -. "dev-teszt bukik → diagnosztika (diagnostics.log) → visszaállítás" .-> P09_Loop["javító hurok: as-validate a dev-test/ mappába<br/>(teljes kör próba-telepítéssel, a léptetett verzióval;<br/>közös számláló)"]:::dev
+    P09_Loop -- "zöld → újra deploy + dev-teszt" --> Merge
+    P09_Loop -. "kimerült / nem javítható → léptetés vissza,<br/>failed-validation-NN.md (dev-test/)" .-> P07_Stop
+    Merge -. "környezeti hiba (előfeltétel, elérhetetlen cél) → nincs hurok,<br/>léptetés vissza, failed-validation-NN.md (dev-test/)" .-> P07_Stop
     MergePR -. "megáll / emberre vár → failed-validation-NN.md (pr-validate/)" .-> P07_Stop
     Merge --> End([Ciklus befejezve])
     MergePR --> End
