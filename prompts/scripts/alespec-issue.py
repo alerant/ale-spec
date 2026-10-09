@@ -23,6 +23,11 @@ Alparancsok:
         token-szerű sor, hosszú base64/hex blob, privát kulcs. Soronként
         `fajta<TAB>sor<TAB>kivonat` (a kivonat közepe maszkolva); tiszta fájlon
         üres kimenet. Mindig `exit 0` — tájékoztat, nem kapu.
+  pending
+        a még nem továbbított elemzések (nincs `Továbbítva` soruk), soronként
+        `útvonal<TAB>ciklus<TAB>fázis<TAB>cím`; üres kimenet, ha nincs ilyen.
+        Mindig `exit 0`. A skill ebből dönti el, hogy egy meglévő elemzést
+        egészít-e ki újraírás helyett, és a záró üzenet ebből emlékeztet.
   send <fájl> [--dry-run] [--conventions conventions.md]
         továbbítás a `conventions.md` hibajelentés-szakasza szerint
         (`alespec-repo` | `jira` | `command` | `helyben`/`local`). A címe
@@ -389,6 +394,24 @@ def scan_text(text):
             if _is_blob(m.group(0)):
                 add("blob", m.start(), m.end())
     return hits
+
+
+def cmd_pending(args):
+    folder = project_root() / ISSUES_DIR
+    if not folder.is_dir():
+        return 0
+    for path in sorted(folder.iterdir(), key=lambda p: p.name):
+        if not NAME_RE.match(path.name):
+            continue
+        try:
+            text = path.read_text(encoding="utf-8")
+        except (OSError, UnicodeDecodeError):
+            continue
+        if header_value(text, "forwarded"):
+            continue
+        print("\t".join([f"{ISSUES_DIR}/{path.name}", header_value(text, "cycle") or DASH,
+                         header_value(text, "phase") or DASH, h1_of(text) or DASH]))
+    return 0
 
 
 def cmd_scan(args):
@@ -892,6 +915,8 @@ def main():
     p.add_argument("file")
     p.add_argument("--json", action="store_true")
     p.set_defaults(func=cmd_scan)
+    p = sub.add_parser("pending", help="a még nem továbbított elemzések")
+    p.set_defaults(func=cmd_pending)
     p = sub.add_parser("send", help="továbbítás a conventions.md szerint")
     p.add_argument("file")
     p.add_argument("--dry-run", action="store_true")

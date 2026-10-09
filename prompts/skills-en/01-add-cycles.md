@@ -278,7 +278,7 @@ If the user confirms:
   git commit -m "cycle-NN: 01-cycles"
   ```
   where `NN` is the number of the first cycle currently being planned (e.g. `cycle-01: 01-cycles`). **On the No-VCS branch, the commit is skipped** (BI8).
-- Indicate: <!-- INCLUDE:lang/01-add-cycles.md#A-mod-zaro-uzenet --> — **place the clickable link to `cycle-design-input.md` at the end of the response.**
+- Indicate: <!-- INCLUDE:lang/01-add-cycles.md#A-mod-zaro-uzenet --> — **the clickable link to `cycle-design-input.md` goes into the phase's own sentence, before the output of `phase-close.py`** (the script's output is the end of the answer).
 
 ---
 
@@ -362,7 +362,7 @@ If any answer is "no": fix it or ask about it before appending.
      >
      > **Phase boundary — hard stop (PE1):** phase 01 **ends** with this message. Do **not** start writing a spec in the same round (don't even create `spec.md`), even if a context summary/checkpoint to-do list, your own earlier plan, or the user's "let's go through the whole process" sentence from an earlier round encourages it. Only the user's explicit request, made in this round, overrides this.
      >
-     > **Place the direct, clickable link to `cycle-design-input.md` at the end of the response** (e.g. `[cycle-design-input.md](file:///absolute/path/specs/cycle-NN-name/cycle-design-input.md)`), so the user can open it with one click.
+     > **Place the direct, clickable link to `cycle-design-input.md` in the phase's own sentence, before the output of `phase-close.py`** (e.g. `[cycle-design-input.md](file:///absolute/path/specs/cycle-NN-name/cycle-design-input.md)`), so the user can open it with one click.
 
 ---
 
@@ -416,7 +416,7 @@ Instead of the usual CD1 feedback, indicate that the file is **not empty**:
 
 <!-- INCLUDE:lang/01-add-cycles.md#BS18-design-input-brainstormbol -->
 
-Place the clickable link to `cycle-design-input.md` here too, at the end of the response.
+Place the clickable link to `cycle-design-input.md` here too, before the output of `phase-close.py`.
 
 ---
 

@@ -326,7 +326,7 @@ If the status is `<status:ready_for_implement>` **but the phase-closing commit i
 
 If the status is `<status:ready_for_implement>` (and the commit is there), stop. _(On a later rerun, with an open input, the section *If your document is already done: reopening on an open input* applies.)_ Do not start implementing or analyzing. Tell the user the next step and the starting command of the phase, for example:
 <!-- INCLUDE:lang/04-write-tasks.md#zaro-uzenet -->
-> **At the end of the answer, place the direct, clickable link of `tasks.md`.**
+> **Place the direct, clickable link of `tasks.md`** — in the phase's own sentence, **before** the output of `phase-close.py`: the script's output is the end of the answer, nothing after it.
 
 ---
 

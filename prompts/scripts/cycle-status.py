@@ -625,6 +625,25 @@ def cycle_version(cycle_path):
             f"({vals.get('VERSION_STEP', '?')}, {ui('cs_version_from')}: {vals.get('VERSION_FROM', '?')})")
 
 
+def suspended_for(cycle_path):
+    """A felfüggesztést okozó hibajavító ciklus neve a `suspended.md`-ből (a
+    `main-ahead-check.py` olvasójával), vagy None."""
+    try:
+        import importlib.util
+        spec = importlib.util.spec_from_file_location(
+            "main_ahead_check", Path(__file__).resolve().parent / "main-ahead-check.py")
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        return mod.bugfix_cycle_of(cycle_path)
+    except Exception:          # noqa: BLE001 — a név csak kiegészítés
+        return None
+
+
+def suspended_label(cycle_path):
+    fix = suspended_for(cycle_path)
+    return ui("cs_suspended_for").format(cycle=fix) if fix else ui("cs_suspended")
+
+
 def suspension_and_bug_reports(cycle_path):
     """(felfüggesztve-e, [(hibajegy, státusz), …]).
 
@@ -752,7 +771,7 @@ def render_cycle_status(cycle_path):
         lines.append(f"**{ui('cs_version')}:** {version}")
     suspended, reports = suspension_and_bug_reports(cycle_path)
     if suspended:
-        lines.append(f"**{fld('f_status')}:** ⏸ {ui('cs_suspended')} (`suspended.md`)")
+        lines.append(f"**{fld('f_status')}:** ⏸ {suspended_label(cycle_path)} (`suspended.md`)")
     if reports:
         lines.append(f"**{ui('cs_bug_reports')}:** " + " · ".join(f"`{n}` — {s}" for n, s in reports))
     dline = deploy_line()
@@ -869,7 +888,7 @@ def print_cycle_phases(cycle_path):
         print(f"{BOLD}{ui('cs_version')}:{RESET} {version}")
     suspended, reports = suspension_and_bug_reports(cycle_path)
     if suspended:
-        print(f"{BOLD}{YELLOW}⏸ {ui('cs_suspended')}{RESET}")
+        print(f"{BOLD}{YELLOW}⏸ {suspended_label(cycle_path)}{RESET}")
     if reports:
         print(f"{BOLD}{ui('cs_bug_reports')}:{RESET} " + " · ".join(f"{n} — {s}" for n, s in reports))
     dline = deploy_line()

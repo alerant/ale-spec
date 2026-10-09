@@ -380,7 +380,7 @@ Ha az alábbiak bármelyike teljesül, **STOP — állj meg és ne lépj tovább
 - **A státusz `<status:ready_for_plan>`, de a fázis-záró commit hiányzik** (VCS-es projekt, `git log -1 --oneline` nem a `cycle-NN: 02-spec` commitot mutatja) — először commitolj a *Fázis-záró commit* szerint, csak utána zárd le a fázist.
 - **A státusz már `<status:ready_for_plan>`** (és a commit megvan), **és nincs nyitott bemenet** — állj meg. (Nyitott bemenetnél a *Ha a dokumentumod már kész: újranyitás nyitott bemenetnél* szakasz szerint újranyitod.) Ne kezdj plan-t vagy task listát. Jelezd a felhasználónak a következő lépést és a fázis indító parancsát, például:
 <!-- INCLUDE:lang/02-write-spec.md#zaro-uzenet -->
-> **A válasz végén helyezd el a `spec.md` közvetlen, kattintható linkjét.**
+> **Helyezd el a `spec.md` közvetlen, kattintható linkjét** — a fázis saját mondatában, a `phase-close.py` kimenete **előtt**: a script kimenete a válasz vége, utána semmi.
 
 
 ---

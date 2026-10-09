@@ -44,6 +44,7 @@
 **When:** <YYYY-MM-DD HH:MM>
 **At which phase it stood:** <e.g. `06-implement`, at task 5/12 of `tasks.md`>
 **Why:** the `<cycle-NN_bugfix-for-MM_slug>` bugfix cycle runs first (`/as-report-bug`)
+**<field:f_bugfix_cycle>:** `<cycle-NN_bugfix-for-MM_slug>`
 
 While this file is here, the phase skills **stop**. On returning — after the bugfix cycle has been merged — first: `/as-synchronize-cycle input: @specs/<this cycle>`. At the end of the sync this file is deleted, committed.
 <!-- ANCHOR:hianyzo-adat-kerdes -->

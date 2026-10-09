@@ -296,6 +296,6 @@ What to do:
 3. **Take the `[validate-loop]` marker off** (if the loop ran): the status of `tasks.md` switches to `<status:done>` — without a marker. You do not touch the status of `spec-plan.md`. The worklists of the rounds stay in the round folders.
 4. **A single closing commit**, according to the procedure of the *Phase-closing commit* section — **mandatory**.
 <!-- INCLUDE:lang/validate-quick-flow.md#zaro-uzenet -->
-   > **At the end of the answer, place the direct, clickable link of `validation-report.md`.**
+   > **Place the direct, clickable link of `validation-report.md`** — in the phase's own sentence, **before** the output of `phase-close.py`: the script's output is the end of the answer, nothing after it.
 
 <!-- INCLUDE:shared/validate-loop.md#loop-fail-escalation -->

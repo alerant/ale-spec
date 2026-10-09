@@ -384,6 +384,6 @@ What to do:
    ```
    A **new** file that a fix created (a test, a helper) is not covered by `git add -u`: stage it by name — the worklists of the rounds name it. Without the fixes in the commit the validated code and the committed code differ.
 <!-- INCLUDE:lang/07-validate.md#zaro-uzenet -->
-   > **At the end of the answer, place the direct, clickable link of `validation-report.md`.**
+   > **Place the direct, clickable link of `validation-report.md`** — in the phase's own sentence, **before** the output of `phase-close.py`: the script's output is the end of the answer, nothing after it.
 
 <!-- INCLUDE:shared/validate-loop.md#loop-fail-escalation -->

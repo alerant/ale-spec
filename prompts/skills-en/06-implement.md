@@ -443,7 +443,7 @@ python3 <platform-scripts-mappa>/report-gate-check.py \
 
 If the status is `<status:ready_for_validate>`, stop. _(On a later rerun, with an open input, the section *If your document is already done: reopening on an open input* applies.)_ Inform the user of the next step and the phase's launch command, for example:
 <!-- INCLUDE:lang/06-implement.md#zaro-uzenet -->
-> **Place the direct, clickable link to `tasks.md` and `check-log.md` at the end of the response** — this is the phase's single stop signal (IM1).
+> **Place the direct, clickable link to `tasks.md` and `check-log.md`** — this is the phase's single stop signal (IM1) —, in the phase's own sentence, **before** the output of `phase-close.py`: the script's output is the end of the answer, nothing after it.
 
 
 > **Phase boundary — hard stop (PE1).** The phase **ends** with the closing message (commit ID + `/clear` + the next phase's command). In the same turn, you do **not** start anything from the next phase — you do not even create the next phase's artifact. This holds even if a **context summary / checkpoint** to-do list, your own earlier plan, or a "let's go through the whole process" remark from the user in an earlier turn encourages moving on: the skill's phase boundary outranks all of that. Only an **explicit request from the user for this turn** overrides it. If you nonetheless started it, **delete the resulting file**, restore a clean working tree, and report it.

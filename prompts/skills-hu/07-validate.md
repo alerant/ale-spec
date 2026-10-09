@@ -382,6 +382,6 @@ Teendők:
    ```
    A javítás által **létrehozott** új fájlt (teszt, segéd) a `git add -u` nem viszi: add hozzá név szerint — a körök munkalistái megnevezik. A javítások nélküli commitban a validált és a commitolt kód eltér.
 <!-- INCLUDE:lang/07-validate.md#zaro-uzenet -->
-   > **A válasz végén helyezd el a `validation-report.md` közvetlen, kattintható linkjét.**
+   > **Helyezd el a `validation-report.md` közvetlen, kattintható linkjét** — a fázis saját mondatában, a `phase-close.py` kimenete **előtt**: a script kimenete a válasz vége, utána semmi.
 
 <!-- INCLUDE:shared/validate-loop.md#loop-fail-escalation -->

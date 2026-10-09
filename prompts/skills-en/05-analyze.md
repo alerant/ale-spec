@@ -653,7 +653,7 @@ Steps **in order**:
 4. **If the user did not ask for some suggestions:** say in one sentence how many, and that they can be found in the tables of the report with a `[ ]` cell — the `PASS` was born alongside consciously accepted suggestions.
 5. Tell the user the next step and the starting command of the phase:
 <!-- INCLUDE:lang/05-analyze.md#zaro-uzenet -->
-   > **At the end of the answer place the direct, clickable link to `analyze-report.md`.** After it one line: if the user thinks the framework got stuck here (not the project's documents), `/as-report-alespec-issue` writes an analysis about it for the framework's developers — likewise if a fixer stopped with its emergency brake.
+   > **Place the direct, clickable link to `analyze-report.md`** — in the phase's own sentence, **before** the output of `phase-close.py`: the script's output is the end of the answer, nothing after it. Next to the link, also before the script's output, one line: if the user thinks the framework got stuck here (not the project's documents), `/as-report-alespec-issue` writes an analysis about it for the framework's developers — likewise if a fixer stopped with its emergency brake.
 
 ### FAIL (`max X` reached without a PASS)
 

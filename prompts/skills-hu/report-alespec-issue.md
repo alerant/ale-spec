@@ -34,6 +34,16 @@ Ez **nem fázis**, hanem segédparancs: a fejlesztő adja ki, amikor úgy látja
 
 A bemenet szabad szöveg (mi volt a baj), opcionálisan a ciklus és a hibaleírás útvonala. Ha a szövegből kiderül, melyik elakadásról van szó, **kérdés nélkül** írsz. Ha nem, nézd meg a lemezt: a nem lezárt hibaleírások (`specs/cycle-*/test-report/*/failed-validation-*.md`), a nyitott kérdések (`*-questions.md`), a kimerült számlálók (`failure-counter.json`), a megszakadt hurkok (`[analyze-loop]` / `[validate-loop]` marker). **Több jelöltnél egyetlen kérdéssel** választass (a jelöltek felsorolásával); egynél többet nem kérdezel.
 
+**A meglévő, még nem továbbított elemzések** — mielőtt új fájlt nyitnál:
+
+```bash
+python3 <platform-scripts-mappa>/alespec-issue.py pending
+```
+
+- Ha az egyik **ugyanarról az elakadásról** szól (ugyanaz a ciklus és fázis, ugyanaz a kiváltó ok), **nem írsz újat**: azt egészíted ki — új sorok az idővonalban, a pontosított ok és javaslat, a fejléc dátuma és **<field:f_ai_head>**-je frissítve —, és a 6. lépésben azt ajánlod továbbításra.
+- Ha másról szól, új fájl készül; a régi érintetlen marad, és a záró üzenet egy sorban megnevezi.
+- A már továbbított elemzéshez (van **<field:f_ai_forwarded>** sora) nem nyúlsz: ha ugyanaz a baj újra előjött, új elemzés készül, és az összefoglalója hivatkozik a korábbira (az issue linkjével).
+
 ## 2. A források — ebben a sorrendben
 
 1. **A munkamenet kontextusa** — mit csinált az ágens és miért; ez a lemezen nincs meg, ezért az idővonal legértékesebb része.
@@ -90,4 +100,4 @@ Siker után a script a fájl fejlécébe írja a **<field:f_ai_forwarded>** sort
 
 ## 7. A záró üzenet
 
-Egy-két mondat: a fájl útvonala, és a továbbítás eredménye (a link, „csak helyben”, vagy a kézi parancs). Utána **semmi** — a projekt munkája ott folytatódik, ahol elakadt; ez a parancs nem indít fázist.
+Egy-két mondat: a fájl útvonala, és a továbbítás eredménye (a link, „csak helyben”, vagy a kézi parancs). Ha a `pending` más, még nem továbbított elemzést is mutat, egy sor felsorolja őket (útvonallal), és megmondja, hogy a `send` paranccsal később továbbíthatók. Utána **semmi** — a projekt munkája ott folytatódik, ahol elakadt; ez a parancs nem indít fázist.

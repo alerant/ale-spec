@@ -651,7 +651,7 @@ Teendők **sorban**:
 4. **Ha a felhasználó javaslatokat nem kért:** egy mondatban mondd meg, hányat, és hogy a riport tábláiban `[ ]` cellával visszakereshetők — a `PASS` tudatosan elfogadott javaslatok mellett született.
 5. Jelezd a felhasználónak a következő lépést és a fázis indító parancsát:
 <!-- INCLUDE:lang/05-analyze.md#zaro-uzenet -->
-   > **A válasz végén helyezd el az `analyze-report.md` közvetlen, kattintható linkjét.** Utána egy sor: ha a felhasználó úgy látja, hogy itt a keret akadt el (nem a projekt dokumentumai), a `/as-report-alespec-issue` elemzést ír róla a keret fejlesztőinek — ugyanígy, ha egy fixer a vészfékével állt meg.
+   > **Helyezd el az `analyze-report.md` közvetlen, kattintható linkjét** — a fázis saját mondatában, a `phase-close.py` kimenete **előtt**: a script kimenete a válasz vége, utána semmi. A link mellett, szintén a script kimenete előtt, egy sor: ha a felhasználó úgy látja, hogy itt a keret akadt el (nem a projekt dokumentumai), a `/as-report-alespec-issue` elemzést ír róla a keret fejlesztőinek — ugyanígy, ha egy fixer a vészfékével állt meg.
 
 ### FAIL (`max X` elérve PASS nélkül)
 

@@ -52,6 +52,11 @@ _Without a remote use `main`, without `git fetch`; `main` is replaced by the `<f
 
 ## Branch A — the bugfix cycle has landed, we return to the suspended cycle
 
+0. **Has the bugfix cycle really landed** — a machine check, before deleting the marker:
+   ```bash
+   python3 <platform-scripts-mappa>/main-ahead-check.py --suspension specs/cycle-NN-<cycle-name>
+   ```
+   The script reads the bugfix cycle from `suspended.md`, and checks in the `specs/roadmap.md` of the main branch whether it is closed (`✅` — `09b` writes it before the merge). `exit 0` → go on; `exit 1` → **STOP**: the bugfix cycle is not on the main branch yet, the suspended cycle would continue without it — say so, and give the next command of the bugfix cycle (`/as-cycle-status`); `exit 3` → the script could not decide (no cycle name in the marker, no roadmap) — ask the user whether it has been merged.
 1. **The cycle branch.** If you are not on the branch of the cycle, switch to it: `git switch <the cycle branch>` — the name follows the `<field:f_branch_naming>` field of the `## <sec:cv_git_conventions>` section of `conventions.md` (the `<field:f_suspended_cycle>` field of the bugfix cycle's bug report names it too). Switch only with a clean working tree; with uncommitted work ask first.
 2. **What changed on the main branch since the branching point** — the reference point is `main`, not the bugfix branch:
    ```bash

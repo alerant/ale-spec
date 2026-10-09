@@ -34,6 +34,16 @@ This is **not a phase**, it is a helper command: the developer issues it when th
 
 The input is free text (what the problem was), optionally the cycle and the path of a failure description. If the text tells which getting stuck it is about, you write **without a question**. If not, look at the disk: the failure descriptions not closed (`specs/cycle-*/test-report/*/failed-validation-*.md`), the open questions (`*-questions.md`), the exhausted counters (`failure-counter.json`), the interrupted loops (`[analyze-loop]` / `[validate-loop]` marker). **With several candidates let the user choose with one question** (listing the candidates); you ask no more than one.
 
+**The existing analyses not forwarded yet** — before you open a new file:
+
+```bash
+python3 <platform-scripts-mappa>/alespec-issue.py pending
+```
+
+- If one of them is about **the same getting stuck** (the same cycle and phase, the same triggering cause), **you do not write a new one**: you complete that one — new rows in the timeline, the refined cause and proposal, the date and the **<field:f_ai_head>** of the header updated —, and in step 6 you offer that one for forwarding.
+- If it is about something else, a new file is made; the old one stays untouched, and the closing message names it in one line.
+- You do not touch an analysis already forwarded (it has a **<field:f_ai_forwarded>** line): if the same problem came up again, a new analysis is made, and its summary refers to the earlier one (with the link of the issue).
+
 ## 2. The sources — in this order
 
 1. **The context of the session** — what the agent did and why; this is not on the disk, so it is the most valuable part of the timeline.
@@ -90,4 +100,4 @@ After a success the script writes the **<field:f_ai_forwarded>** line (with the 
 
 ## 7. The closing message
 
-One or two sentences: the path of the file, and the result of the forwarding (the link, "local only", or the manual command). After that **nothing** — the work of the project continues where it got stuck; this command starts no phase.
+One or two sentences: the path of the file, and the result of the forwarding (the link, "local only", or the manual command). If `pending` shows other analyses not forwarded yet, one line lists them (with their paths), and says that they can be forwarded later with the `send` command. After that **nothing** — the work of the project continues where it got stuck; this command starts no phase.

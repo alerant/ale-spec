@@ -904,5 +904,5 @@ After the gate runs green — **and only if the answer to the TC12 promotion off
 
 2. **Tell the user the next step:**
 <!-- INCLUDE:lang/08-doc-sync.md#zaro-uzenet -->
-   > **At the end of the answer, place the direct, clickable link of `docs-generated/system-overview.md` (and of `doc-sync-plan.md`).**
+   > **Place the direct, clickable link of `docs-generated/system-overview.md` (and of `doc-sync-plan.md`)** — in the phase's own sentence, **before** the output of `phase-close.py`: the script's output is the end of the answer, nothing after it.
 > **Phase boundary — a hard stop (PE1).** The phase **ends** with the closing message (the commit identifier + `/clear` + the command of the next phase). In the same round you start **nothing** from the next phase — you do not even create the artifact of the next phase. This holds even if the to-do list of a **context summary / checkpoint**, your own earlier plan or a "let us go through the whole process" sentence given by the user in an earlier round encourages you to go on: the phase boundary of the skill stands above all of these. Only the user's **explicit request meant for this round** overrides it. If you did start anyway, **delete the file created**, restore the clean working tree, and report it.

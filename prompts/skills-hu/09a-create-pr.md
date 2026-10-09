@@ -126,7 +126,7 @@ _A `main` helyére a `conventions.md` `## <sec:cv_git_conventions>` **<field:f_m
    ```bash
    python3 <platform-scripts-mappa>/cycle-status.py specs/cycle-NN-<cycle-name> --write
    ```
-   A `cycle-status.md` **generált fájl**: rendering a bizonyítékból, sosem forrás. Commitold a ciklus ágára, a ciklus mappájának `ale-spec.version` fájljával együtt, és küldd fel (`git push`).
+   A `cycle-status.md` **generált fájl**: rendering a bizonyítékból, sosem forrás. Commitold a ciklus ágára, a ciklus mappájának `ale-spec.version` fájljával együtt (`git commit -m "cycle-NN: 09a-create-pr"`), és küldd fel (`git push`).
 2. A roadmap-hez **még NE nyúlj**: a roadmap-lezárást (`✅`) a `09b` végzi: a merge-kapu zöld eredménye után, a beolvasztás előtt, a ciklus ágán.
 3. Jelezd a felhasználónak a PR linkjét és a következő lépést:
 

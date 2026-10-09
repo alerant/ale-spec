@@ -9,7 +9,8 @@ kimásolható mindkét ág rossz választásra csábít. A script a döntést a 
 hozza meg, és csak a kiválasztott parancsot írja ki.
 
 Kimenet, ebben a sorrendben (a fázis saját mondatai elé kerülhetnek, utána semmi):
-  1. a commit sora (`git log -1`; No-VCS projektben a „nincs verziókezelő” sor)
+  1. a commit sora (`git log -1`; ha a tárgysor nem a fázisé — commit nélküli lépés —,
+     „a legutóbbi commit” alakban; No-VCS projektben a „nincs verziókezelő” sor)
   2. a következő lépés leírásának linkje
   3. a `/clear` felszólítás
   4. a parancs kódblokkban — vagy, ha nincs folytató parancs (drift-javaslat, a
@@ -105,7 +106,25 @@ def commit_line():
     if out is None or out.returncode != 0 or not out.stdout.strip():
         return ui("pc_no_vcs")
     sha, _, subject = out.stdout.strip().partition("\t")
+    if not commit_is_phase(subject, getattr(ARGS, "phase", None)):
+        return ui("pc_commit_previous").format(sha=sha, subject=subject)
     return ui("pc_commit").format(sha=sha, subject=subject)
+
+
+# A quick-flow commit-üzenete a projekt konvenciója szerinti — a fázis jele nem várható benne.
+FREE_SUBJECT_PHASES = ("quick-flow", "validate-quick-flow")
+
+
+def commit_is_phase(subject, phase):
+    """A legutóbbi commit ennek a fázisnak a commitja-e: a tárgysor (a `cycle-NN:`
+    előtag után) a fázis jelét önálló szóként tartalmazza (`06-implement`, `09 -`,
+    `synchronize-cycle`, `suspended (report-bug)`). Commit nélküli lépésnél (pl. a
+    szinkron B ága) a legutóbbi commit egy korábbi fázisé — azt nem nevezzük a
+    fázis commitjának."""
+    if not phase or phase in FREE_SUBJECT_PHASES:
+        return True
+    rest = re.sub(r"^\s*cycle-\d+\s*:\s*", "", subject or "", flags=re.IGNORECASE)
+    return re.search(r"(?<![\w.])" + re.escape(phase) + r"(?!\w)", rest) is not None
 
 
 def cycle_rel(cycle):

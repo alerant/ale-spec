@@ -296,6 +296,6 @@ Teendők:
 3. **Vedd le a `[validate-loop]` markert** (ha a hurok futott): a `tasks.md` státusza `<status:done>`-re vált — marker nélkül. A `spec-plan.md` státuszához nem nyúlsz. A körök munkalistái a kör-mappákban maradnak.
 4. **Egyetlen lezáró commit**, a *Fázis-záró commit* szekció eljárása szerint — **kötelező**.
 <!-- INCLUDE:lang/validate-quick-flow.md#zaro-uzenet -->
-   > **A válasz végén helyezd el a `validation-report.md` közvetlen, kattintható linkjét.**
+   > **Helyezd el a `validation-report.md` közvetlen, kattintható linkjét** — a fázis saját mondatában, a `phase-close.py` kimenete **előtt**: a script kimenete a válasz vége, utána semmi.
 
 <!-- INCLUDE:shared/validate-loop.md#loop-fail-escalation -->

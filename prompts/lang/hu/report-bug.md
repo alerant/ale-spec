@@ -44,6 +44,7 @@
 **Mikor:** <ÉÉÉÉ-HH-NN ÓÓ:PP>
 **Melyik fázisnál állt:** <pl. `06-implement`, a `tasks.md` 5/12 taskjánál>
 **Miért:** a `<cycle-NN_bugfix-for-MM_slug>` hibajavító ciklus fut előbb (`/as-report-bug`)
+**<field:f_bugfix_cycle>:** `<cycle-NN_bugfix-for-MM_slug>`
 
 Amíg ez a fájl itt áll, a fázis-skillek **megállnak**. Visszatéréskor — a hibajavító ciklus beolvasztása után — először: `/as-synchronize-cycle input: @specs/<ez a ciklus>`. A szinkron végén ez a fájl commitolva törlődik.
 <!-- ANCHOR:hianyzo-adat-kerdes -->

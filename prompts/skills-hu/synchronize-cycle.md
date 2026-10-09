@@ -52,6 +52,11 @@ _Remote nélkül `main`, `git fetch` nélkül; a `main` helyére a `conventions.
 
 ## A ág — a hibajavító ciklus landolt, visszatérünk a felfüggesztett ciklusba
 
+0. **Landolt-e valóban a hibajavító ciklus** — gépi ellenőrzés, a jelölő törlése előtt:
+   ```bash
+   python3 <platform-scripts-mappa>/main-ahead-check.py --suspension specs/cycle-NN-<cycle-name>
+   ```
+   A script a `suspended.md`-ből kiolvassa a hibajavító ciklust, és a fő branch `specs/roadmap.md`-jében megnézi, lezárt-e (`✅` — a `09b` írja a beolvasztás előtt). `exit 0` → tovább; `exit 1` → **STOP**: a hibajavító ciklus még nincs a fő branch-en, a felfüggesztett ciklus nélküle folytatódna — mondd ki, és add meg a hibajavító ciklus következő parancsát (`/as-cycle-status`); `exit 3` → a script nem tudta eldönteni (nincs ciklusnév a jelölőben, nincs roadmap) — kérdezd meg a felhasználót, beolvadt-e már.
 1. **A ciklus ága.** Ha nem a ciklus ágán állsz, válts rá: `git switch <a ciklus ága>` — a név a `conventions.md` `## <sec:cv_git_conventions>` szekciójának `<field:f_branch_naming>` mezője szerint (a hibajavító ciklus hibajegyének `<field:f_suspended_cycle>` mezője is megnevezi). Csak tiszta munkafa mellett válts; commitolatlan munkánál előbb kérdezz.
 2. **Mi változott a fő branch-en az elágazás óta** — a referenciapont a `main`, nem a bugfix-ág:
    ```bash

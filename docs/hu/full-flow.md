@@ -178,7 +178,7 @@ Egy hiba bármikor jöhet — egy futó ciklus közepén is. A belépő a **`/as
 | a tervezésben (`02`–`04`) | a futó ciklus része | `bugfix-XX/bug-report.md` a ciklus mappájában — a `02`/`03a` bemenetként olvassa és bedolgozza |
 | a tervezésen túl (`05`–`09`) | külön hibajavító ciklus | a futó ciklus **felfüggesztődik** (minden commitolva + `suspended.md` jelölő), és a fő branch-ről indul a `cycle-KK_bugfix-for-MM_<slug>` ciklus (quick-flow-val `cycle-KK_quick-flow_bugfix-for-MM_<slug>`) |
 
-A hibajavító ciklus a szokásos úton fut végig, és a merge-kor **`PATCH`**-et léptet. Utána a felfüggesztett ágra visszatérve az első lépés a **`/as-synchronize-cycle`**: behozza a friss fő branch-et, törli a jelölőt, és az `05`-re adja a szót — a legtöbb javítás után `PASS`, és a ciklus ott folytatódik, ahol állt. A felfüggesztett ciklus nem foglalja az implementációs sávot (a pontosított `PW1`), de amíg a jelölője áll, minden fázis-skill megáll. Részletesen: [Az Ale-spec SDLC](alespec-sdlc.md) `5.`–`6.` szakasza.
+A hibajavító ciklus a szokásos úton fut végig, és a merge-kor **`PATCH`**-et léptet. Utána a felfüggesztett ágra visszatérve az első lépés a **`/as-synchronize-cycle`**: előbb gépileg ellenőrzi, hogy a hibajavító ciklus a fő branch-en már lezárt-e (a roadmap címsorán `✅` — ha nem, megáll, mert a ciklus a javítás nélkül folytatódna), utána behozza a friss fő branch-et, törli a jelölőt, és az `05`-re adja a szót — a legtöbb javítás után `PASS`, és a ciklus ott folytatódik, ahol állt. A felfüggesztett ciklus nem foglalja az implementációs sávot (a pontosított `PW1`), de amíg a jelölője áll, minden fázis-skill megáll. Részletesen: [Az Ale-spec SDLC](alespec-sdlc.md) `5.`–`6.` szakasza.
 
 ## 4.4 A tervezési fázisok írási határa
 

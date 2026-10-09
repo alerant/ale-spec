@@ -323,7 +323,8 @@
       "f_kf_proof_test": "Igazoló teszt",
       "f_reference_impl": "Referencia-implementáció",
       "f_preparation": "Előkészítés",
-      "f_self_deploys": "A ciklus maga telepít"
+      "f_self_deploys": "A ciklus maga telepít",
+      "f_bugfix_cycle": "Hibajavító ciklus"
     },
     "status": {
       "draft": "Piszkozat",
@@ -606,7 +607,14 @@
       "ds_skip_reason": "Kihagyás oka",
       "ds_running_version": "futó verzió",
       "ds_skip_title": "Deploy napló — a deploy kimaradt",
-      "ds_skip_no_success": "nem íródik — a léptetett verzió nem települt"
+      "ds_skip_no_success": "nem íródik — a léptetett verzió nem települt",
+      "pc_commit_previous": "Ez a lépés nem commitolt; a legutóbbi commit: `{sha}` — {subject}",
+      "cs_suspended_for": "FELFÜGGESZTVE a(z) `{cycle}` hibajavító ciklus miatt — előbb /as-synchronize-cycle",
+      "mac_susp_none": "· a `{cycle}` mappában nincs `suspended.md` — a ciklus nincs felfüggesztve.",
+      "mac_susp_unknown": "? a `suspended.md`-ből nem olvasható ki a hibajavító ciklus neve — kérdezd meg a felhasználót, beolvadt-e már.",
+      "mac_susp_no_roadmap": "? a hibajavító ciklusnak (`{fix}`) nincs címsora a roadmapban ({where}) — kérdezd meg a felhasználót, beolvadt-e már.",
+      "mac_susp_landed": "✓ a hibajavító ciklus (`{fix}`) lezárva a fő branch-en ({where}) — a felfüggesztés feloldható.",
+      "mac_susp_pending": "⛔ a hibajavító ciklus (`{fix}`) még nincs lezárva a fő branch-en ({where}: a roadmap címsorán nincs ✅) — előbb a beolvasztása; a felfüggesztett ciklus nélküle folytatódna."
     }
   },
   "en": {
@@ -933,7 +941,8 @@
       "f_kf_proof_test": "Proving test",
       "f_reference_impl": "Reference implementation",
       "f_preparation": "Preparation",
-      "f_self_deploys": "The cycle deploys itself"
+      "f_self_deploys": "The cycle deploys itself",
+      "f_bugfix_cycle": "Bugfix cycle"
     },
     "status": {
       "draft": "Draft",
@@ -1216,7 +1225,14 @@
       "ds_skip_reason": "Reason for skipping",
       "ds_running_version": "running version",
       "ds_skip_title": "Deploy log — the deploy was skipped",
-      "ds_skip_no_success": "not written — the bumped version was not deployed"
+      "ds_skip_no_success": "not written — the bumped version was not deployed",
+      "pc_commit_previous": "This step made no commit; the latest commit: `{sha}` — {subject}",
+      "cs_suspended_for": "SUSPENDED for the `{cycle}` bugfix cycle — run /as-synchronize-cycle first",
+      "mac_susp_none": "· there is no `suspended.md` in `{cycle}` — the cycle is not suspended.",
+      "mac_susp_unknown": "? the name of the bugfix cycle cannot be read from `suspended.md` — ask the user whether it has been merged.",
+      "mac_susp_no_roadmap": "? the bugfix cycle (`{fix}`) has no heading in the roadmap ({where}) — ask the user whether it has been merged.",
+      "mac_susp_landed": "✓ the bugfix cycle (`{fix}`) is closed on the main branch ({where}) — the suspension can be lifted.",
+      "mac_susp_pending": "⛔ the bugfix cycle (`{fix}`) is not closed on the main branch yet ({where}: no ✅ on its roadmap heading) — merge it first; the suspended cycle would continue without it."
     }
   }
 }
