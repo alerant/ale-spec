@@ -25,7 +25,7 @@ A fix-mód egy **szűkített belépő:** a megadott tételeket javítod célzott
 
 | Magától javítsd (auto) | Kérdésbe tedd (`plan-questions.md` új `Knn`) |
 |---|---|
-| Lefedettségi/komponens-leképezés pontosítása, naming-egységesítés, tervezési duplikáció összevonása, spec-változás átvezetése a planbe; a **<field:f_deploy_affected>** mező `igen`-re írása (indokkal), ha a kapu (`DA1`) jelet mutat — a jel a tervben áll, nem döntés | Megfigyelhető viselkedést érintő technikai döntés (HTTP kód, retry policy, response mező), meghatározatlan komponens technológiai alapdöntése, spec-ellentmondás |
+| Lefedettségi/komponens-leképezés pontosítása, naming-egységesítés, tervezési duplikáció összevonása, spec-változás átvezetése a planbe; a **<field:f_deploy_affected>** mező `igen`-re írása (indokkal), ha a kapu (`DA1`) jelet mutat — a jel a tervben áll, nem döntés; a `<sec:plan_tls_connections>` tábla sorainak pótlása a spec válaszaiból és a koordinátákból, a mock-címek `https://`-re cserélése (`HT1`, `HT2`); a pozitív/negatív `TS-NN` pár (`HT3`) | Megfigyelhető viselkedést érintő technikai döntés (HTTP kód, retry policy, response mező), meghatározatlan komponens technológiai alapdöntése, spec-ellentmondás |
 
 Azt a tételt, amihez **valódi döntés** kell, **ne találd ki** — vedd fel új `Knn`-ként a `plan-questions.md` végére, és **ne kérdezd közvetlenül a felhasználót** (fix-módban nincs interaktív csatornád). A kérdezést az orchestrátor (`05-analyze`) végzi. (A határvonal ugyanaz, mint a normál plan-írásban: megfigyelhető viselkedést vagy technológiai alapdöntést érintő kérdést nem döntesz el magad.)
 

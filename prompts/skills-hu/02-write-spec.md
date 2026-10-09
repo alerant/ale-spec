@@ -316,7 +316,7 @@ A kérdések felfedezéséhez menj végig az alábbi **10 kategórián**, és ah
 2. **Adatmodell** — mezők, típusok, kötelezőség, validáció. (pl. „A `userId` opcionális vagy kötelező a payloadban?")
 3. **UX / interfész** — felhasználói vagy API felület viselkedése. (pl. „Hibakor mit lát a kliens — üzenet, kód, redirect?")
 4. **Teljesítmény** — mérőszámok, limitek. (pl. „Van elvárt válaszidő vagy throughput?")
-5. **Biztonság** — auth, jogosultság, titkosítás. (pl. „Milyen scope kell a végponthoz?")
+5. **Biztonság** — auth, jogosultság, titkosítás. (pl. „Milyen scope kell a végponthoz?") — **HTTPS-kapcsolatnál a tanúsítvány-kérdések** (honnan jön a megbízott CA; kikapcsolható-e az ellenőrzés, mi az alapértéke; hostnév-ellenőrzés; kliens-tanúsítvány; lejárt / ismeretlen tanúsítvány; a telepített rendszer honnan kapja) — amire a bemenet nem felel, kérdés, nem feltevés.
 6. **Integrációk** — külső rendszerek, szerződések. (pl. „A külső API melyik verziójára épülünk?")
 7. **Hibakezelés** — hibaesetek, fallback. (pl. „Timeout esetén retry vagy azonnali hiba?" — „Ha a művelet sikeres, de utána a takarítás / a zár feloldása hibázik, mi a végeredmény: megmarad a siker?")
 8. **Jogosultság / szerepkörök** — ki mit tehet. (pl. „Admin és sima user között van különbség?")

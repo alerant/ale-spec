@@ -312,6 +312,19 @@ _**The rest of the section only if `## <sec:cv_review_and_merge>` in `convention
 
 _**The cycle that builds the deployer** (the `<field:f_deploy_state>` field of the deploy section is `<status:deploy_under_construction>`, and this cycle builds the deployer): the plan states it in its header — `**<field:f_builds_deploy>:** yes` —, and `<sec:planned_changes>` gets a `[P-…]` section for the manifests, the deploy script and the **deploy section of `conventions.md`** (the gate configuration moves together): `06` fills it in to `<status:deploy_ready>` as a planned task — where the deploy script is, what it does (re-deploys everything every time, or swaps only the image after the first deploy: the script decides, the section describes it), the package tag, the health-check, the rollout timeout, the rollback command, how to query the running version. In the same way **the permanent dev-test set of the project table** gets a task: of the remote e2e tests of the cycle, those that prove the success of the deploy (health, basic endpoints, authentication) go into the project-level machine table of `conventions.md` as `dev-test` rows — every later end of a cycle runs these too. The `09` of this same cycle already deploys with this section._
 
+#### <sec:plan_tls_connections>
+
+_**Mandatory if `conventions.md` says `<field:f_https_everywhere>: yes`** (and with `no` too, if any address of the plan is `https://`). One row per connection — **the mocks and the helper components too** —, with an answer to every certificate question (what the spec does not answer is not decided here: back to the questions of the spec). The test plan (`03b`) plans a positive and a negative scenario for every row (`**<field:f_tls_ref>:** TLS-NN positive|negative`). The gate (`HT2`) measures: every `https://` target of the coordinates and of the machine table is in the `<field:f_tls_target>` cell of a row, there is no empty cell, and the parameter named in the `<field:f_tls_deploy_source>` cell is injected at deploy time in the `<sec:config_lifecycle>` table._
+
+| ID | <field:f_tls_direction> | <field:f_tls_target> | <field:f_tls_ca_source> | <field:f_tls_verify> | <field:f_tls_hostname> | <field:f_tls_mtls> | <field:f_tls_deploy_source> | <field:f_tls_local> |
+|---|---|---|---|---|---|---|---|---|
+| TLS-01 | out | `idp.example.internal:443` (in dev) · `localhost:8443` (locally, the mock) | the file of the `payment.idp.ca-file` key | on — `payment.idp.verify-cert` (default: `true`) | on | none | `payment.idp.ca-file` ← Secret `idp-ca` | `local-tls.py --hosts localhost,mock-idp` |
+| TLS-02 | in | `app:8443` | — (the server certificate: `server.ssl.*`) | — | — | none | `server.ssl.key-store` ← Secret `app-tls` | `local-tls.py --hosts localhost,app` |
+
+#### <sec:plan_http_exceptions>
+
+_Only if a component cannot do HTTPS (for example a third party's HTTP-only tool) — one line each: `- <host:port or component> — <reason>`. What is not here and stands on `http://` in the plan or in the machine table is flagged by the gate (`HT1`) as `Must fix`. If there is no exception, the section is left out._
+
 ### <sec:components_endpoints>
 
 | Component | Repo path / image | Base URL | Port(s) | Health endpoint | Startup (verbatim command) | Shutdown / cleanup |

@@ -120,6 +120,15 @@ Mit ellenőriz:
                                        mező (fájl + a lefedett paraméterek),
                                        benne a KF1 minden telepítéskori sora;
                                        a kereshető kulcs a fájlban is
+  HT1 HTTPS mindenhol                 — `HTTPS mindenhol: igen` mellett a terv
+                                       `http://` címe Must fix, ha nem kivétel;
+                                       a spec séma nélküli `localhost:<port>`-ja
+                                       javaslat
+  HT2 TLS-kapcsolatok                 — a tábla megléte, minden `https://` cél egy
+                                       sor, nincs üres cella, a telepítéskori
+                                       forrás ↔ KF1
+  HT3 TLS-tesztek                     — minden sorhoz pozitív és negatív `TS-NN`
+                                       (a teszt-félben)
   PH3 van mit futtatni a ciklusvégen   — PR nélküli projektben, `kész` deploy
                                        mellett a terv vagy a `conventions.md`
                                        állandó készlete ad `dev-test` sort,
@@ -1467,6 +1476,135 @@ def _key_in_text(key, text):
         return True
     last = key.split(".")[-1]
     return "." in key and re.search(r"(?m)^\s*" + re.escape(last) + r"\s*:", text) is not None
+
+
+# ── HT1–HT3 — HTTPS mindenhol, a TLS-kapcsolatok és a tesztjeik ────────────────
+HTTPS_URL_RE = re.compile(r"https://([^/\s`'\"|)>\]]+)", re.IGNORECASE)
+TLS_ID_RE = re.compile(r"\bTLS-\d{2}\b")
+TLS_POS_WORDS = ("pozitív", "pozitiv", "positive")
+TLS_NEG_WORDS = ("negatív", "negativ", "negative")
+
+
+def _https_policy(conventions_path):
+    from doc_parsers import https_everywhere
+    try:
+        return https_everywhere(Path(conventions_path).read_text(encoding="utf-8"))
+    except (OSError, TypeError):
+        return {"value": None, "reason": "", "errors": []}
+
+
+def _without_section(text, title):
+    """A szöveg a megadott szakasz (címsor + törzs) nélkül — a kivétel-lista saját
+    `http://` címei nem találatok."""
+    from doc_parsers import section_body
+    body = section_body(text, title)
+    if not body:
+        return text
+    return text.replace(body, "\n" * body.count("\n"), 1)
+
+
+def check_http_everywhere(spec_text, plan_text, conventions_path, f):
+    """HT1 — `HTTPS mindenhol: igen` mellett a terv minden `http://` címe (koordináták,
+    KF1, `[P-…]`, a gépi tábla, a `TS-NN` hívásai és ```http blokkjai) `Must fix`, ha nem
+    szerepel a terv `HTTP-kivételek` listáján. A spec szintjén a séma nélküli
+    `localhost:<port>` alak csak javaslat (a spec viselkedést ír, a séma a tervé)."""
+    from doc_parsers import http_exceptions, http_exempt, http_urls
+    policy = _https_policy(conventions_path)
+    for err in policy["errors"]:
+        f.add("HT1", "00", f"conventions.md: {err}")
+    if policy["value"] != "yes":
+        return
+    exceptions = http_exceptions(plan_text)
+    scan = _without_section(plan_text, sec("plan_http_exceptions"))
+    seen = set()
+    for url, hostport, line in http_urls(scan):
+        if http_exempt(hostport, exceptions) or (url, line) in seen:
+            continue
+        seen.add((url, line))
+        f.add("HT1", "03", f"plan.md:{line}: `{url}` — a projekt `{fld('f_https_everywhere')}: igen`, ez a cím "
+              f"sima HTTP. Vagy `https://` (a helyi tanúsítvány a `local-tls.py`-ból, a kapcsolat a "
+              f"`{sec('plan_tls_connections')}` táblában), vagy a `{sec('plan_http_exceptions')}` listán indokkal "
+              f"(`- {hostport} — <indok>`)")
+    for no, line in enumerate((spec_text or "").splitlines(), 1):
+        for m in re.finditer(r"(?<![/\w.:-])localhost:\d{2,5}\b", line):
+            f.suggest("HT1", "02", f"spec.md:{no}: `{m.group(0)}` séma nélkül — a projekt `HTTPS mindenhol`; "
+                      "a spec mondja ki, hogy a kapcsolat HTTPS-e (a séma és a port a tervé)")
+
+
+def check_tls_connections(plan_text, conventions_path, f, plan_only=False):
+    """HT2 — a `TLS-kapcsolatok` tábla: `HTTPS mindenhol: igen` mellett mindig kötelező
+    (`nem` mellett, ha a tervben `https://` cím áll); minden `https://` cél (a koordináták és
+    a gépi tábla) egy sor `Cél` cellájában; nincs üres cella; a `Telepítéskori forrás`
+    cellában megnevezett KF1-paraméter `Dev deploy` cellája telepítéskor beadott forrást
+    nevez. HT3 (a teszt-félben) — a tábla minden sorához pozitív és negatív `TS-NN`
+    (`**TLS:** TLS-NN pozitív|negatív`)."""
+    from doc_parsers import parse_ts_blocks, tls_connections
+    policy = _https_policy(conventions_path)
+    targets = {}
+    for no, line in enumerate((plan_text or "").splitlines(), 1):
+        for m in HTTPS_URL_RE.finditer(line):
+            targets.setdefault(m.group(1).lower(), no)
+    if policy["value"] != "yes" and not targets:
+        return
+    header, rows, nums = tls_connections(plan_text)
+    table = sec("plan_tls_connections")
+    if not header:
+        why = (f"a projekt `{fld('f_https_everywhere')}: igen`" if policy["value"] == "yes"
+               else f"a terv `https://` címet hordoz ({', '.join(sorted(targets)[:4])})")
+        f.add("HT2", "03", f"hiányzik a `#### {table}` tábla a `{sec('environment_coords')}` alatt — {why}; "
+              "kapcsolatonként egy sor (irány, cél, CA-forrás, ellenőrzés, hostnév, mTLS, telepítéskori forrás, "
+              "helyben), a mockok és a segédkomponensek is")
+        return
+    col_target = next((h for h in header if h.lower().startswith(fld("f_tls_target").lower().split(" (")[0])), None)
+    col_src = next((h for h in header if h.lower() == fld("f_tls_deploy_source").lower()), None)
+    for row, no in zip(rows, nums):
+        empty = [h for h in header if not (row.get(h) or "").strip()]
+        if empty:
+            f.add("HT2", "03", f"plan.md:{no}: a `{table}` tábla sorában üres cella: "
+                  + ", ".join(f"`{h}`" for h in empty) + " — minden tanúsítvány-kérdésre válasz kell (vagy `—` indokkal)")
+    listed = " ".join((r.get(col_target) or "") for r in rows).lower() if col_target else ""
+    for target, no in sorted(targets.items(), key=lambda kv: kv[1]):
+        host = target.split(":")[0]
+        if target not in listed and host not in listed:
+            f.add("HT2", "03", f"plan.md:{no}: a `https://{target}` cél nincs a `{table}` táblában — "
+                  "minden HTTPS-kapcsolat egy sor")
+    if col_src:
+        kf = {p.lower(): c for p, c in kf_deploy_source_rows(plan_text)}
+        header_kf, rows_kf = config_lifecycle_table(plan_text)
+        params = {cells[0].replace("`", "").strip().lower() for cells in rows_kf if cells}
+        for row, no in zip(rows, nums):
+            for tok in re.findall(r"[A-Za-z0-9_][\w.\-]*", row.get(col_src) or ""):
+                key = tok.strip().lower()
+                if key in params and key not in kf:
+                    f.add("HT2", "03", f"plan.md:{no}: a `{table}` sora szerint a `{tok}` telepítéskor jön, "
+                          f"de a `{sec('config_lifecycle')}` táblában a `Dev deploy` cellája nem nevez "
+                          "telepítéskor beadott forrást — a kettő ellentmond")
+    if not plan_only:
+        return
+    ids = []
+    for row in rows:
+        m = TLS_ID_RE.search(" ".join(row.values()))
+        if m:
+            ids.append(m.group(0))
+    refs = {}
+    ref_re = re.compile(r"^\s*[-*]?\s*\*\*" + re.escape(fld("f_tls_ref")) + r":\*\*[ \t]*`?(TLS-\d{2})`?\s*(\S+)",
+                        re.IGNORECASE)
+    for b in parse_ts_blocks(plan_text):
+        for line in b["lines"]:
+            m = ref_re.match(line)
+            if m:
+                kind = m.group(2).strip("`.,").lower()
+                kind = "pos" if kind in TLS_POS_WORDS else "neg" if kind in TLS_NEG_WORDS else None
+                if kind:
+                    refs.setdefault(m.group(1), set()).add(kind)
+    for tid in ids:
+        have = refs.get(tid, set())
+        missing = [w for w, k in (("pozitív", "pos"), ("negatív", "neg")) if k not in have]
+        if missing:
+            f.add("HT3", "03b", f"a `{table}` `{tid}` sorához nincs " + " és ".join(missing)
+                  + f" `TS-NN` forgatókönyv (`**{fld('f_tls_ref')}:** {tid} pozitív|negatív`) — a pozitív a "
+                  "megbízott CA-val zöld, a negatív (ismeretlen CA; ahol az ellenőrzés be van kapcsolva: lejárt, "
+                  "rossz hostnév — `local-tls.py --negative`) a kapcsolat elutasítását várja, megnevezett hibával")
 
 
 KO1_PLACEHOLDER_RE = re.compile(
@@ -4324,6 +4462,8 @@ def main():
     check_config_lifecycle(plan_text, f, code_only=code_only)
     check_deploy_config_source(plan_text, Path(args.repo_root), f)
     check_deploy_affected(plan_text, Path(args.conventions), f)
+    check_http_everywhere(spec_text, plan_text, Path(args.conventions), f)
+    check_tls_connections(plan_text, Path(args.conventions), f, plan_only=not code_only)
     check_env_coordinates(plan_text, f)
 
     if not args.plan_only:

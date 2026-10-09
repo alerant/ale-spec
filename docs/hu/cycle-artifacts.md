@@ -95,6 +95,8 @@ A mechanizmus közös leírása egyetlen helyen él — `prompts/shared-hu/input
 
 ### 10.2 A `plan.md` táblái
 
+**A `TLS-kapcsolatok` tábla és a `HTTP-kivételek` lista.** A `Környezeti koordináták` alatt, ha a projekt `HTTPS mindenhol: igen` (vagy a terv bármely címe `https://`): kapcsolatonként egy sor, **a mockok és a segédkomponensek is** — `ID` (`TLS-NN`) · `Irány` (be / ki) · `Cél (host:port)` · `CA-forrás` · `Tanúsítvány-ellenőrzés` (be / ki + a kapcsoló kulcsa és alapértéke) · `Hostnév-ellenőrzés` · `mTLS` (nincs / a kliens-tanúsítvány forrása) · `Telepítéskori forrás` (Secret / ConfigMap / fájl — a KF1-gyel összevetve) · `Helyben` (`local-tls.py` / a projekt eszköze). A teszt-terv minden sorhoz pozitív és negatív `TS-NN`-t tervez (`**TLS:** TLS-NN pozitív|negatív`). A `HTTP-kivételek` lista (`- <host:port vagy komponens> — <indok>`) a HTTPS-t nem tudó komponenseké; minden más `http://` cím `Must fix` (`HT1`).
+
 A `plan.md` három táblát **gépi úton olvasnak** a kapuk és a futtató script. Ezért kötött az oszlopaik sorrendje és tartalma: egy átfogalmazott fejléc vagy egy szabad szöveges cella nem „csak stílus", hanem a kapu vagy a futtató hibaüzenete. A három tábla két kérdésre és egy végrehajtási feladatra felel:
 
 - **Megterveztünk-e mindent, amit a spec kért?** (spec → terv) — a **Spec-lefedettség** (10.2.2) és, a képességek szintjén, a Fordított lefedettség táblát visszafelé olvasva.
@@ -219,6 +221,8 @@ A jóváhagyott spec és terv **tartalmi** változása (lásd [Teljes flow](full
 A sorszám ciklusszintű, és egy változást azonosít, nem egy fájlt (a következő szabadot a `drift-check.py --next` adja; az elvetett is foglalt). Jóváhagyás után a változás a dokumentum helyére épül: szövegnél és `DoD`-sornál `(drift-NN)` jelöléssel, táblasornál jelölés nélkül (azt a napló és a drift-fájl köti) — így a `run-tests.py`, a `dod-check.py` és a kapuk változatlanul a friss állapotot olvassák. A `drift-check.py` mondja meg, van-e függő drift (ilyenkor a `06`, a `07`, a `08` és a ciklusvég nem indul), és hogy a beépítés teljes-e.
 
 ## 12. Kérdéskezelés (spec-questions.md / plan-questions.md / tasks-questions.md / doc-sync-questions.md)
+
+**A tanúsítvány-kérdések a spec kérdései.** Ha a spec HTTPS-kapcsolatot ír le, és a bemenet nem mondja meg, honnan jön a megbízott CA, kikapcsolható-e az ellenőrzés (és mi az alapértéke), van-e hostnév-ellenőrzés, kell-e kliens-tanúsítvány, mi történik lejárt vagy ismeretlen tanúsítványnál, és honnan kapja a telepített rendszer a tanúsítványt — a kérdés a `spec-questions.md`-be kerül; a `02` nem találgat.
 
 A spec (02), plan (03) és tasks (04) fázisban az ágens nyitott kérdéseit külön fájlban tartja nyilván. A `tasks-questions.md` elsősorban az 05 önjavító hurok fix-módját szolgálja (de a normál 04 flow is hivatkozhat rá). A **08-doc-sync** ugyanezt a mintát követi a `doc-sync-questions.md`-vel: a döntési pontok és a DS22 kapu-bukások `Knn`-ként ide kerülnek, a fő ágens egyenként kérdez, és nyitott `[ ]` kérdésnél a fázis megáll (a subagent — `doc-sync-planner` — sosem kérdez közvetlenül).
 

@@ -17,7 +17,7 @@ A fix-mód egy **szűkített belépő:** a megadott tételeket javítod célzott
 
 | Magától javítsd (auto) | Kérdésbe tedd (`spec-questions.md` új `Knn`) |
 |---|---|
-| Lefedettségi rés szöveges pótlása, naming-egységesítés, megfogalmazás-pontosítás, duplikált követelmény összevonása | Spec-szintű ambiguitás, hiányzó vagy nem eldönthető elfogadási feltétel, meghatározatlan viselkedés, üzleti döntés |
+| Lefedettségi rés szöveges pótlása, naming-egységesítés, megfogalmazás-pontosítás, duplikált követelmény összevonása | Spec-szintű ambiguitás, hiányzó vagy nem eldönthető elfogadási feltétel, meghatározatlan viselkedés, üzleti döntés, egy HTTPS-kapcsolat megválaszolatlan tanúsítvány-kérdése (CA-forrás, ellenőrzés, hostnév, mTLS, lejárat, a telepítéskori forrás) |
 
 Azt a tételt, amihez **valódi döntés** kell, **ne találd ki** — vedd fel új `Knn`-ként a `spec-questions.md` végére (a normál flow szerint), és **ne kérdezd közvetlenül a felhasználót** (fix-módban nincs interaktív csatornád). A kérdezést az orchestrátor (`05-analyze`) végzi, fázis-fejléccel.
 

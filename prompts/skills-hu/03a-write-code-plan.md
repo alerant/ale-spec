@@ -312,6 +312,19 @@ _**A szakasz többi része csak ha a `conventions.md` `## <sec:cv_review_and_mer
 
 _**A telepítőt építő ciklus** (a deploy-szakasz `<field:f_deploy_state>` mezője `<status:deploy_under_construction>`, és ez a ciklus építi meg a telepítőt): a terv fejlécében kimondja — `**<field:f_builds_deploy>:** igen` —, és a `<sec:planned_changes>` `[P-…]` szekciót kap a manifestekre, a deploy-scriptre és a **`conventions.md` deploy-szakaszára** (a kapu-konfiguráció együtt mozog): a `06` tervezett taskként tölti ki `<status:deploy_ready>`-re — hol a deploy-script, mit csinál (minden alkalommal a teljes telepítést újrahúzza, vagy első telepítés után csak image-et cserél: a script dönti el, a szakasz leírja), a csomag-címke, a health-check, a rollout-időkorlát, a visszaállító parancs, a futó verzió lekérdezése. Ugyanígy taskot kap a **projekt-tábla állandó dev-teszt készlete**: a ciklus távoli e2e tesztjei közül azok, amelyek a telepítés sikerét igazolják (health, alap-végpontok, hitelesítés), a `conventions.md` projekt-szintű gépi táblájába kerülnek `dev-test` fázisú sorként — minden későbbi ciklusvég ezeket is futtatja. Ugyanennek a ciklusnak a `09`-e már ezzel a szakasszal telepít._
 
+#### <sec:plan_tls_connections>
+
+_**Kötelező, ha a `conventions.md` `<field:f_https_everywhere>: igen`** (és `nem` mellett is, ha a terv bármely címe `https://`). Kapcsolatonként egy sor — **a mockok és a segédkomponensek is** —, minden tanúsítvány-kérdésre válasszal (amire a spec nem ad választ, az nem itt dől el: vissza a spec kérdéseihez). A teszt-terv (`03b`) minden sorhoz pozitív és negatív forgatókönyvet tervez (`**<field:f_tls_ref>:** TLS-NN pozitív|negatív`). A kapu (`HT2`) méri: minden `https://` cél a koordinátákból és a gépi táblából szerepel egy sor `<field:f_tls_target>` cellájában, nincs üres cella, és a `<field:f_tls_deploy_source>` cellában megnevezett paraméter a `<sec:config_lifecycle>` táblában telepítéskor beadott forrású._
+
+| ID | <field:f_tls_direction> | <field:f_tls_target> | <field:f_tls_ca_source> | <field:f_tls_verify> | <field:f_tls_hostname> | <field:f_tls_mtls> | <field:f_tls_deploy_source> | <field:f_tls_local> |
+|---|---|---|---|---|---|---|---|---|
+| TLS-01 | ki | `idp.example.internal:443` (a dev-ben) · `localhost:8443` (helyben, a mock) | a `payment.idp.ca-file` kulcs fájlja | be — `payment.idp.verify-cert` (alap: `true`) | be | nincs | `payment.idp.ca-file` ← Secret `idp-ca` | `local-tls.py --hosts localhost,mock-idp` |
+| TLS-02 | be | `app:8443` | — (a kiszolgáló tanúsítványa: `server.ssl.*`) | — | — | nincs | `server.ssl.key-store` ← Secret `app-tls` | `local-tls.py --hosts localhost,app` |
+
+#### <sec:plan_http_exceptions>
+
+_Csak ha egy komponens nem tud HTTPS-t (például egy harmadik fél csak HTTP-s eszköze) — soronként `- <host:port vagy komponens> — <indok>`. Ami itt nincs, és `http://`-n áll a tervben vagy a gépi táblában, azt a kapu (`HT1`) `Must fix`-ként jelzi. Ha nincs kivétel, a szakasz elmarad._
+
 ### <sec:components_endpoints>
 
 | Komponens | Repo-útvonal / image | Base URL | Port(ok) | Health endpoint | Indítás (szó szerinti parancs) | Leállítás / takarítás |

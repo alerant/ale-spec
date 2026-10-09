@@ -316,7 +316,7 @@ To discover the questions, go through the **10 categories** below, and where you
 2. **Data model** — fields, types, whether they are mandatory, validation. (e.g. "Is `userId` optional or mandatory in the payload?")
 3. **UX / interface** — the behavior of the user or API interface. (e.g. "What does the client see on an error — a message, a code, a redirect?")
 4. **Performance** — metrics, limits. (e.g. "Is there an expected response time or throughput?")
-5. **Security** — auth, authorization, encryption. (e.g. "Which scope is needed for the endpoint?")
+5. **Security** — auth, authorization, encryption. (e.g. "Which scope is needed for the endpoint?") — **for an HTTPS connection the certificate questions** (where the trusted CA comes from; can the verification be turned off, what is its default; hostname check; a client certificate; an expired / unknown certificate; where the deployed system gets it from) — what the input does not answer is a question, not an assumption.
 6. **Integrations** — external systems, contracts. (e.g. "Which version of the external API do we build on?")
 7. **Error handling** — error cases, fallback. (e.g. "In case of a timeout, a retry or an immediate error?" — "If the operation succeeds, but the cleanup / releasing the lock fails afterwards, what is the end result: is the success kept?")
 8. **Authorization / roles** — who can do what. (e.g. "Is there a difference between an admin and a plain user?")

@@ -95,6 +95,8 @@ The shared description of the mechanism lives in one place — `prompts/shared-h
 
 ### 10.2 The tables of `plan.md`
 
+**The `TLS connections` table and the `HTTP exceptions` list.** Under `Environment coordinates`, if the project says `HTTPS everywhere: yes` (or any address of the plan is `https://`): one row per connection, **the mocks and the helper components too** — `ID` (`TLS-NN`) · `Direction` (in / out) · `Target (host:port)` · `CA source` · `Certificate verification` (on / off + the key of the switch and its default) · `Hostname check` · `mTLS` (none / the source of the client certificate) · `Source at deploy time` (Secret / ConfigMap / file — compared with KF1) · `Locally` (`local-tls.py` / the project's tool). The test plan plans a positive and a negative `TS-NN` for every row (`**TLS:** TLS-NN positive|negative`). The `HTTP exceptions` list (`- <host:port or component> — <reason>`) is for the components that cannot do HTTPS; every other `http://` address is `Must fix` (`HT1`).
+
 The gates and the runner script read three tables of `plan.md` **by machine**. That is why the order and the content of their columns are fixed: a reworded header or a free-text cell is not "just style" but an error message from the gate or the runner. The three tables answer two questions and serve one execution task:
 
 - **Did we plan everything the spec asked for?** (spec → plan) — the **Spec coverage** (10.2.2) and, at the level of capabilities, the Reverse coverage table read backwards.
@@ -219,6 +221,8 @@ A **content** change to the approved spec and plan (see [The full flow](full-flo
 The number is cycle-level, and it identifies one change, not one file (the next free one is given by `drift-check.py --next`; a rejected one is taken too). After the approval the change is incorporated in place in the document: for text and a `DoD` row with a `(drift-NN)` marker, for a table row without a marker (the log and the drift file tie it) — so `run-tests.py`, `dod-check.py` and the gates read the fresh state unchanged. `drift-check.py` tells whether there is a pending drift (then `06`, `07`, `08` and the end of the cycle do not start), and whether the incorporation is complete.
 
 ## 12. Question handling (spec-questions.md / plan-questions.md / tasks-questions.md / doc-sync-questions.md)
+
+**The certificate questions are questions of the spec.** If the spec describes an HTTPS connection, and the input does not say where the trusted CA comes from, whether the verification can be turned off (and what its default is), whether there is a hostname check, whether a client certificate is needed, what happens with an expired or unknown certificate, and where the deployed system gets the certificate from — the question goes into `spec-questions.md`; `02` does not guess.
 
 In the spec (02), plan (03) and tasks (04) phases the agent keeps its open questions in a separate file. `tasks-questions.md` primarily serves the fix mode of the 05 self-healing loop (but the normal 04 flow may reference it too). **08-doc-sync** follows the same pattern with `doc-sync-questions.md`: the decision points and the DS22 gate failures go here as `Knn`s, the main agent asks them one by one, and on an open `[ ]` question the phase stops (the subagent — `doc-sync-planner` — never asks directly).
 
