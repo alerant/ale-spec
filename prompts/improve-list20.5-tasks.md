@@ -73,7 +73,7 @@
 - [x] `P12` — a tanúsítvány a spec-ben, a tervben és a tesztekben (`D17`, `D19`)
 - [x] `P13` — a HTTPS a quick-flow-ban (`D20`)
 - [x] `P14` — az `as-report-alespec-issue` skill és a sablon (`D22`–`D24`)
-- [ ] `P15` — a továbbítás (`D25`)
+- [x] `P15` — a továbbítás (`D25`)
 - [ ] `P16` — az emlékeztető sor (`D22`)
 - [ ] `P17` — az apró leletek (`D26`)
 - [ ] `P18` — a hibaleírás kiváltó oka (`D27`)
@@ -89,3 +89,5 @@
 ## D. Nyitott tételek
 
 *(A végrehajtás tölti ki: `nyitott:` sorok.)*
+
+- nyitott: a 38. próba (valódi küldés egy scratch GitHub-repóba) — a `gh` be van jelentkezve, de egy repó és egy issue létrehozása a Felhasználó fiókjában kifelé menő lépés; jóváhagyásra vár (lehetőségek: privát scratch-repó létrehozása és törlése a próba után · a meglévő keret-repóba egy `alespec-issue` címkés próba-issue, utána lezárva · nem futtatjuk). A `gh`-csonkos próba a valódi utat lefedte.

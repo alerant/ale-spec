@@ -702,6 +702,24 @@ def tls_connections(plan_text):
     return header, rows, nums
 
 
+AI_FIELD_KEYS = {"target": "f_ai_target", "code": "f_ai_project_code", "repo": "f_ai_repo",
+                 "jira_project": "f_ai_jira_project", "jira_url": "f_ai_jira_url",
+                 "jira_token": "f_ai_jira_token", "command": "f_ai_command"}
+
+
+def alespec_issue_settings(conventions_text):
+    """A `conventions.md` „Ale-spec hibajelentés” szakasza: {"present": bool, kulcs: érték|None}
+    (a kulcsok: `target`, `code`, `repo`, `jira_project`, `jira_url`, `jira_token`, `command`)."""
+    body = section_body(conventions_text or "", sec("cv_alespec_issue"))
+    out = {"present": bool(body)}
+    for key, fk in AI_FIELD_KEYS.items():
+        m = re.search(r"^[ \t]*[-*]?[ \t]*\*\*" + re.escape(fld(fk)) + r":\*\*[ \t]*(.*)$", body or "",
+                      re.MULTILINE | re.IGNORECASE)
+        value = m.group(1).strip().strip("`").strip() if m else None
+        out[key] = None if not value or value.lower() in EMPTY or value.startswith("_") else value
+    return out
+
+
 PATH_TOKEN_RE = re.compile(r"`([^`\s]+)`")
 
 

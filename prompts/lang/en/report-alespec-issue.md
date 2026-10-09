@@ -1,4 +1,4 @@
-# Ale-spec issue report — project-language blocks
+# An analysis of the framework getting stuck — project-language blocks
 
 <!-- ANCHOR:sablon -->
 ```markdown

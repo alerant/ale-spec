@@ -219,3 +219,25 @@ python3 <platform-scripts-mappa>/local-tls.py --hosts localhost,127.0.0.1,mock-i
 **Trust on the client side belongs to the project.** The common forms: the path of a CA file in the configuration (a `cert-path`-like key of the project), in Node.js `NODE_EXTRA_CA_CERTS`, in Python `REQUESTS_CA_BUNDLE` / `SSL_CERT_FILE`, in Java a truststore (`keytool -importcert`), for `curl` `--cacert`. The `TLS connections` table of the plan says per connection which one the cycle uses.
 
 **The project's own tool.** If the project has its own certificate generator, the `Local certificates` field and the plan state it (`<tool> — <reason>`); the negative cases are mandatory then too.
+
+## Ale-spec issue reporting
+
+If the framework **gets stuck** in the project (it stops with a failure description, its fix loop runs out, a manual workaround is needed) or behaves wrongly, the developer has an analysis written about it with the `/as-report-alespec-issue` command — with facts and sources, with the root cause, with why the framework did not solve it by itself, and with what should change at which point of the framework. A defect of the project itself does not belong here (that is `/as-report-bug`). The closing message of the stopping skills reminds of the command in one line when the getting stuck is mechanically detectable.
+
+**The folder.** The analysis goes into the **tracked** `.alespec-issues/` folder in the project root, as `NN-<short-name>.md`; the sequence number is continuous within the folder and **never reused** (the `.sequence` counter keeps it). The first analysis creates the folder, the framework keeps its `README.md` fresh. No secret may go into it: `secrets-check.py` warns about a line that looks like a secret.
+
+**The forwarding — the `## Ale-spec issue reporting` section of `conventions.md`** (written by `/as-project-setup`):
+
+| field | value | what it means |
+|---|---|---|
+| `Issue target` | `alespec-repo` (default) · `jira` · `command` · `local` | where the analysis goes |
+| `Project code` | a short, unique identifier (e.g. `ACME-PAY`) | **mandatory for every target** — it shows where the report came from; missing → `exit 2` |
+| `Ale-spec repo` | `<owner>/<repo>` | with `alespec-repo`; empty: the repo derived from the documentation address of the installed framework |
+| `Jira project` · `Jira URL` · `Jira token (env var)` | key · URL · the NAME of the variable | with `jira`; the token in `.alespec-secrets/` |
+| `Issue command` | a command with the `{file}` and `{title}` placeholders | with `command` (on the pattern of the `command` channel of `notify.py`) |
+
+**The content of the issue** (`alespec-issue.py send`, mechanically from the file): its title is `[<project code>] <one sentence about the problem>`; at the start of the body a machine header table — project code, cycle, phase, the agent's platform (and if known, its model), the ale-spec version (branch, commit, tag, `dirty`), the prompt and project language, the project `HEAD`, the date, who detected it —, then the full text of the analysis; labels where the target knows them (`alespec-issue`, `project:<code>`, `phase:<phase>`, `platform:<platform>`; a label that does not exist in the repo is left out, signalled in one line).
+
+**Approval before sending — and why.** Forwarding goes out: the framework's repository may belong to another organization, and the analysis quotes the project's code, host names, logs. So before sending the command shows the title, the start of the body and the findings of the machine search (an internal host name, an IP address, an e-mail address, a token-like line — `alespec-issue.py scan`), and asks for approval with one question: send · send after editing · local only. Without approval it does not send. After a successful send the `Forwarded: <URL>` line goes into the header of the file, and a re-run does not send again.
+
+**Without access.** `gh` is missing, not logged in, or has no right to the repo (or the Jira token is missing): the file stays local, the command prints the manual command (`gh issue create -R … -F …`), `exit 4`. With the `alespec-repo` target `/as-project-setup` already tries it at setup time, with `gh auth status` and reaching the repo.

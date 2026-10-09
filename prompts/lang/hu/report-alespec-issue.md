@@ -1,4 +1,4 @@
-# Ale-spec hibajelentés — projekt-nyelvi blokkok
+# Elemzés a keret elakadásáról — projekt-nyelvi blokkok
 
 <!-- ANCHOR:sablon -->
 ```markdown

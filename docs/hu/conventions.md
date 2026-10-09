@@ -219,3 +219,25 @@ A `--negative` a negatív eseteket is előállítja — **lejárt**, **még nem 
 **A kliens oldali megbízás a projekté.** A gyakori alakok: egy CA-fájl útvonala a konfigurációban (a projekt `cert-path`-szerű kulcsa), Node.js-ben a `NODE_EXTRA_CA_CERTS`, Pythonban a `REQUESTS_CA_BUNDLE` / `SSL_CERT_FILE`, Javában egy truststore (`keytool -importcert`), `curl`-nél a `--cacert`. A terv `TLS-kapcsolatok` táblája kapcsolatonként megmondja, melyiket használja a ciklus.
 
 **A saját eszköz.** Ha a projektnek saját tanúsítvány-előállítója van, a `Helyi tanúsítványok` mező és a terv kimondja (`<eszköz> — <indok>`); a negatív esetek ekkor is kötelezők.
+
+## Ale-spec hibajelentés
+
+Ha a keret a projektben **elakad** (megáll hibaleírással, kimerül a javító hurka, kézi kerülőút kell) vagy rosszul viselkedik, a fejlesztő a `/as-report-alespec-issue` paranccsal elemzést írat róla — tényekkel és forrással, a gyökérokkal, azzal, hogy a keret miért nem oldotta meg magától, és hogy a keret mely pontján mit kellene változtatni. A projekt saját hibája nem ide tartozik (az a `/as-report-bug`). A megálló skillek záró üzenete gépiesen észlelhető elakadásnál egy sorban emlékeztet a parancsra.
+
+**A mappa.** Az elemzés a projekt gyökerének **követett** `.alespec-issues/` mappájába kerül, `NN-<rövid-név>.md` néven; a sorszám a mappán belül folyamatos, és **sosem hasznosul újra** (a `.sequence` számláló őrzi). A mappát az első elemzés hozza létre, a `README.md`-jét a keret frissen tartja. Titok nem kerülhet bele: a `secrets-check.py` a titoknak látszó sorra figyelmeztet.
+
+**A továbbítás — a `conventions.md` `## Ale-spec hibajelentés` szakasza** (az `/as-project-setup` írja):
+
+| mező | érték | mit jelent |
+|---|---|---|
+| `Hibajelentés célja` | `alespec-repo` (alapérték) · `jira` · `command` · `helyben` | hova megy az elemzés |
+| `Projekt-kód` | rövid, egyedi azonosító (pl. `ACME-PAY`) | **minden célnál kötelező** — ebből látszik, honnan jött a jelentés; hiánya `exit 2` |
+| `Ale-spec repó` | `<owner>/<repo>` | `alespec-repo` mellett; üresen a telepített keret dokumentációs címéből képzett repó |
+| `Jira projekt` · `Jira cím` · `Jira token (env var)` | kulcs · URL · a változó NEVE | `jira` mellett; a token a `.alespec-secrets/`-ben |
+| `Hibajelentés parancs` | parancs `{file}` és `{title}` helyőrzővel | `command` mellett (a `notify.py` `command` csatornájának mintájára) |
+
+**Az issue tartalma** (`alespec-issue.py send`, gépiesen a fájlból): a címe `[<projekt-kód>] <egy mondat a bajról>`; a törzs elején gépi fejléc-tábla — projekt-kód, ciklus, fázis, az ágens platformja (és ha ismert, a modellje), az ale-spec verziója (ág, commit, címke, `dirty`), a prompt- és a projekt-nyelv, a projekt `HEAD`-je, a dátum, ki észlelte —, utána az elemzés teljes szövege; címkék, ahol a cél ismeri őket (`alespec-issue`, `project:<kód>`, `phase:<fázis>`, `platform:<platform>`; a repóban nem létező címke kimarad, egy sorban jelezve).
+
+**Jóváhagyás küldés előtt — és miért.** A továbbítás kifelé megy: a keret repója más szervezeté lehet, az elemzés pedig a projekt kódjából, hostneveiből, naplóiból idéz. Ezért a parancs a küldés előtt megmutatja a címet, a törzs elejét és a gépi keresés találatait (belső gépnév, IP-cím, e-mail-cím, token-gyanús sor — `alespec-issue.py scan`), és egyetlen kérdéssel kér jóváhagyást: küldés · küldés szerkesztés után · csak helyben. Jóváhagyás nélkül nem küld. Sikeres küldés után a fájl fejlécébe a `Továbbítva: <URL>` sor kerül, és egy újrafuttatás nem küld újra.
+
+**Ha nincs hozzáférés.** A `gh` hiányzik, nincs bejelentkezve, vagy nincs joga a repóhoz (illetve a Jira tokenje hiányzik): a fájl helyben marad, a parancs kiírja a kézi parancsot (`gh issue create -R … -F …`), `exit 4`. Az `/as-project-setup` `alespec-repo` célnál a `gh auth status`-szal és a repó elérésével már a beállításkor kipróbálja.

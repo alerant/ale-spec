@@ -224,6 +224,14 @@ _The deploy runs BEFORE the merge, from the merged and version-bumped branch of 
 
 _**In an enterprise environment certificate handling is one of the most frequent deployment errors** — so here every component runs on HTTPS: the developed application, every mock and every helper component, locally and in the tests too. The certificate questions (where the trusted CA comes from, whether the verification can be turned on or off, hostname verification, a client certificate, expiry, the source at deploy time) are questions of the spec and the plan; the plan lists every HTTPS connection in the `TLS connections` table, and plans a positive and a negative test for each. The local certificates are produced by `local-tls.py` into the gitignored `.alespec-tls/` folder (a new CA per run; `--negative`: expired, not yet valid, wrong host name, issued by a foreign CA). A component that cannot do HTTPS goes onto the `HTTP exceptions` list of the plan, with a reason; every other `http://` address in the plan and in the machine table is `Must fix`._
 
+## Ale-spec issue reporting
+
+**Issue target:** `alespec-repo` _(`alespec-repo` · `jira` · `command` · `local`)_
+**Project code:** — _(a short, unique identifier, e.g. `ACME-PAY` — mandatory for every target)_
+**Ale-spec repo:** — _(`<owner>/<repo>`; empty: from the documentation address of the installed framework)_
+
+_When the framework gets stuck in the project (it stops, its fix loop runs out, a manual workaround is needed) or behaves wrongly, `/as-report-alespec-issue` writes an analysis into the `.alespec-issues/` folder, and after approval forwards it here: `alespec-repo` — an issue in the framework's repository (`gh issue create`, the project code in the title, with labels); `jira` — the `Jira project`, `Jira URL` and `Jira token (env var)` fields are needed (the token in `.alespec-secrets/`); `command` — the `Issue command` field, with the `{file}` and `{title}` placeholders; `local` — no forwarding. Before sending, the command shows the title, the start of the body and the items that look sensitive (an internal host name, an IP address, an e-mail address, a token-like line), and asks for approval — the project's content goes out._
+
 ## Test structure
 
 ```
@@ -443,6 +451,9 @@ _the draft keeps the contract in the header of the skeleton: `up` produces the t
 
 <!-- ANCHOR:https-kiemelt -->
 *"In an enterprise environment every component runs on HTTPS, and certificate handling is one of the most frequent deployment errors: if the local tests run on plain HTTP, nothing tries out the certificate configuration of the clients, and the error shows only in the deployed environment, with the real certificate chain. So by default the framework expects **HTTPS everywhere** — on the developed application, and on **every mock and helper component** too —, a helper (`local-tls.py`) generates the local certificates per run, and every HTTPS connection gets a positive and a negative test. Do we keep the default, or is there a reason why it will not be so in this project?"*
+
+<!-- ANCHOR:alespec-hibajelentes-kerdes -->
+*"If the ale-spec framework gets stuck or behaves wrongly in this project, `/as-report-alespec-issue` writes an analysis about it — where should we forward it to the framework's developers? By default an issue in the framework's repository (`alespec-repo`); it can be Jira (`jira`), a command of your own (`command`), or local only (`local`). And what should be the short code of the project (e.g. `ACME-PAY`) — it shows where the report came from?"*
 
 <!-- ANCHOR:VS1-verzio-kerdes -->
 *"Which version is the product at right now? **For a new project `0.0.0`** — nothing has been delivered yet, the merge of the first cycle gives `0.1.0`. If the framework goes onto a **live product**, give the current version (e.g. from `pom.xml`: `2.3.1`) — otherwise the first merge would step the native version back. And is there a **native version file** (`pom.xml`, `package.json`, `.csproj`, `gradle.properties`) that has to be bumped together with `VERSION`? If so, with which command (the `{version}` placeholder is the new version)?"*

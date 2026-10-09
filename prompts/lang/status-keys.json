@@ -138,7 +138,8 @@
       "ai_why_not": "4. Miért nem oldotta meg a keret magától",
       "ai_changes": "5. Mit kell változtatni a keretben",
       "ai_acceptance": "6. Elfogadási kritériumok",
-      "ai_open": "7. Nyitott kérdések"
+      "ai_open": "7. Nyitott kérdések",
+      "cv_alespec_issue": "Ale-spec hibajelentés"
     },
     "fields": {
       "f_status": "Státusz",
@@ -306,7 +307,13 @@
       "f_ai_state": "Az elemzés állapota",
       "f_ai_forwarded": "Továbbítva",
       "f_ai_context": "A munkamenet kontextusa",
-      "f_ai_project_code": "Projekt-kód"
+      "f_ai_project_code": "Projekt-kód",
+      "f_ai_target": "Hibajelentés célja",
+      "f_ai_repo": "Ale-spec repó",
+      "f_ai_jira_project": "Jira projekt",
+      "f_ai_jira_url": "Jira cím",
+      "f_ai_jira_token": "Jira token (env var)",
+      "f_ai_command": "Hibajelentés parancs"
     },
     "status": {
       "draft": "Piszkozat",
@@ -397,7 +404,8 @@
       "trial_sandbox": "homokozó",
       "trial_local_cluster": "helyi klaszter",
       "trial_none": "nincs",
-      "trial_undecided": "még nincs kitalálva"
+      "trial_undecided": "még nincs kitalálva",
+      "ai_target_local": "helyben"
     },
     "ui": {
       "cs_title": "CIKLUS STÁTUSZ",
@@ -712,7 +720,8 @@
       "ai_why_not": "4. Why the framework did not solve it by itself",
       "ai_changes": "5. What has to change in the framework",
       "ai_acceptance": "6. Acceptance criteria",
-      "ai_open": "7. Open questions"
+      "ai_open": "7. Open questions",
+      "cv_alespec_issue": "Ale-spec issue reporting"
     },
     "fields": {
       "f_status": "Status",
@@ -880,7 +889,13 @@
       "f_ai_state": "State of the analysis",
       "f_ai_forwarded": "Forwarded",
       "f_ai_context": "Session context",
-      "f_ai_project_code": "Project code"
+      "f_ai_project_code": "Project code",
+      "f_ai_target": "Issue target",
+      "f_ai_repo": "Ale-spec repo",
+      "f_ai_jira_project": "Jira project",
+      "f_ai_jira_url": "Jira URL",
+      "f_ai_jira_token": "Jira token (env var)",
+      "f_ai_command": "Issue command"
     },
     "status": {
       "draft": "Draft",
@@ -971,7 +986,8 @@
       "trial_sandbox": "sandbox",
       "trial_local_cluster": "local cluster",
       "trial_none": "none",
-      "trial_undecided": "not decided yet"
+      "trial_undecided": "not decided yet",
+      "ai_target_local": "local"
     },
     "ui": {
       "cs_title": "CYCLE STATUS",

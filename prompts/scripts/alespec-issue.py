@@ -81,6 +81,29 @@ HEADER_FIELDS = {
     "forwarded": ("Továbbítva", "Forwarded"),
 }
 FORWARDED = {"hu": "Továbbítva", "en": "Forwarded"}
+
+
+def _sync_with_lang_keys():
+    """A projekt nyelvének neveit a telepített kulcs-szelet adja (a `status-keys.json`
+    egyetlen forrása); a másik nyelv neve tartalékként elfogadott marad."""
+    try:
+        sys.path.insert(0, str(HERE))
+        from lang_keys import load_keys
+        keys = load_keys()
+        lang = keys.get("lang")
+        if lang not in ("hu", "en"):
+            return
+        SECTION_TITLES[lang] = keys["sections"].get("cv_alespec_issue", SECTION_TITLES[lang])
+        for key, fk in (("target", "f_ai_target"), ("code", "f_ai_project_code"), ("repo", "f_ai_repo"),
+                        ("jira_project", "f_ai_jira_project"), ("jira_url", "f_ai_jira_url"),
+                        ("jira_token", "f_ai_jira_token"), ("command", "f_ai_command")):
+            FIELDS[key][lang] = keys["fields"].get(fk, FIELDS[key][lang])
+        FORWARDED[lang] = keys["fields"].get("f_ai_forwarded", FORWARDED[lang])
+    except Exception:          # noqa: BLE001 — a beégetett nevek tartalékként működnek
+        pass
+
+
+_sync_with_lang_keys()
 EMPTY = ("", "-", DASH, "n/a", "na", "nincs", "none")
 
 _MSG = {
