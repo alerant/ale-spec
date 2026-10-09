@@ -240,7 +240,7 @@ sequenceDiagram
 
     PR->>PL: push a PR-ágra
     PL->>PL: projekt checkout<br/>(ref = head.ref · fetch-depth 0)
-    PL->>IN: alespec klón (master)
+    PL->>IN: alespec klón (main)
     PL->>IN: install.sh --force<br/>--sdd-mode centralized --ci-agent …
     IN->>CI: megírja a .ci/-t<br/>(az ágens BEDRÓTOZVA)
     IN->>SC: kiírja a kapu-scripteket
@@ -297,7 +297,7 @@ Ez pont az a mechanizmus, amire ezeket kitalálták: **a külső rendszer mondja
 
 A service principal / managed identity utat **szándékosan elvetettük**: az Azure DevOps ezeket hozzáférési szinttel veszi fel a szervezetbe, ugyanúgy, mint a felhasználókat — vagyis Basic szinten **licenc-tétel lehet**. A build service viszont biztosan ingyenes, mert nem tag, hanem a projekt saját szolgáltatás-identitása. Azure-on ehhez a `<Projekt> Build Service` principalnak **Contribute** (a bizonyíték push-olása) és **Contribute to pull requests** (a pipa és a kommentek) jog kell.
 
-**3. Konkurencia: egyszerre EGY kör.** A pipeline konkurencia-csoportja **repó-szintű**, nem PR-szintű. Az indok nem a port-ütközés, hanem a PR körének **értelme**: ha két PR köre párhuzamosan fut, mindkettő olyan masterre egyesít, amelyben a másik még nincs benne — **egyik bizonyíték sem arról az állapotról szól, ami a két merge után létrejön**. Sorosítva a második kör behozza az első merge-ét, és az állítás igaz marad. Egy hosszú kör alatt a csapat többi PR-je vár; ezt a keret tudatosan vállalja, mert a hamis bizonyíték drágább a várakozásnál. A futó kört **soha nem szakítjuk meg** (`cancel-in-progress: false`): egy félbeszakított validálás részleges marad.
+**3. Konkurencia: egyszerre EGY kör.** A pipeline konkurencia-csoportja **repó-szintű**, nem PR-szintű. Az indok nem a port-ütközés, hanem a PR körének **értelme**: ha két PR köre párhuzamosan fut, mindkettő olyan fő ágra egyesít, amelyben a másik még nincs benne — **egyik bizonyíték sem arról az állapotról szól, ami a két merge után létrejön**. Sorosítva a második kör behozza az első merge-ét, és az állítás igaz marad. Egy hosszú kör alatt a csapat többi PR-je vár; ezt a keret tudatosan vállalja, mert a hamis bizonyíték drágább a várakozásnál. A futó kört **soha nem szakítjuk meg** (`cancel-in-progress: false`): egy félbeszakított validálás részleges marad.
 
 **4. „Branches up to date".** A kör minden futásban `git fetch`-el, tehát az egyesítés a friss mainnel történik. A szolgáltatói *Require branches to be up to date* policy ezen felül **ajánlott**, mert a PR felületén is láthatóvá teszi az elmaradást.
 
@@ -357,7 +357,7 @@ A pipeline maga **rövid**, mert az egész vezénylés a `.ci/` belépőben él.
 
 ```
 1. projekt checkout        (ref = head.ref · fetch-depth 0 · persist-credentials)
-2. alespec klón          (master)
+2. alespec klón          (main — vagy --branch <címke>)
 3. install.sh … --force --sdd-mode centralized --ci-agent …
 4. bash .ci/ci-run-review-merge.sh
 ```
@@ -366,7 +366,7 @@ Plusz egy ötödik, ami **mindig lefut**: egy `always()` ág, ami kiteszi a piro
 
 **A telepítő flagjeit a pipeline hordozza** (`--platform`, `--prompt-lang`, `--project-lang`, `--sdd-mode`, `--ci-agent`), négy szolgáltatónál külön. Ez a tulajdon-határ szerint rendben van, és **nem logika-duplikáció, hanem konfiguráció**; a klónozás pedig eleve deklaratív, minden CI natívan fejezi ki, és a `fetch-depth`/`ref`/`persist-credentials` **csak ott** állítható.
 
-**A CI mindig az alespec `master` ágát telepíti.** Nincs verzió-rögzítő mező a `conventions.md`-ben. A következmény kimondva: a CI **frissebb keretverzióval** futtathatja a ciklusvéget, mint amivel a fejlesztő a `00`–`08` fázisokat végigvitte. A védelem a keret **visszafelé kompatibilitása**, nem egy pinning-mező.
+**Melyik keretverzió fut a CI-ben.** Ág nélküli klón (`git clone --depth 1 <az-alespec-repó-url>`) a távoli `HEAD`-et, vagyis a keret fő ágát (`main`) hozza. Nincs verzió-rögzítő mező a `conventions.md`-ben. A következmény kimondva: a CI **frissebb keretverzióval** futtathatja a ciklusvéget, mint amivel a fejlesztő a `00`–`08` fázisokat végigvitte. A védelem a keret **visszafelé kompatibilitása**; aki rögzített változatot akar, a klónban nevezi meg: `git clone --depth 1 --branch <címke> <az-alespec-repó-url> …` (a minta-pipeline megjegyzésben mutatja). A ténylegesen telepített verzió a telepített `alespec-install.json`-ban és a ciklus mappájának `ale-spec.version` fájljában látszik.
 
 ### 6.1 Teszt-menedzsment (pl. TestDino) — a pipeline-ban, a cikluson KÍVÜL
 
@@ -402,11 +402,12 @@ A teszteredmények külső teszt-menedzsment rendszerbe küldése (**TestDino**,
 
 ### 6.2 Futtatási példák
 
-Minden példa **szó szerint kimásolható**; a `<…>` helyőrzőket a projekt tölti ki. A szkriptek naplósorai magyarul szólnak (a kimenet-részletek a valódi futásból valók). **Valódi futtatással ellenőrizve (2026-09-30):** a `--dry-run` (egy központosított módban telepített próbaprojekten, `origin` bare repóval, zöld és hiányzó-tokenes esetben), a `ci-run-skill.sh --selftest` és a `--resolve-cycle`. A szolgáltatói API-t érintő hívások (`ci-status.sh`, a teljes kör) éles PR nélkül nem futtathatók — ezeket a szerződésük szerint írtuk le.
+Minden példa **szó szerint kimásolható**; a `<…>` helyőrzőket a projekt tölti ki. A szkriptek naplósorai magyarul szólnak (a kimenet-részletek a valódi futásból valók). **Valódi futtatással ellenőrizve (2026-10-09):** a `--dry-run` és a `--local --dry-run` (egy központosított módban telepített próbaprojekten, `origin` bare repóval, zöld, hiányzó-tokenes, `conventions.md` nélküli és Sonar-szakasz nélküli esetben, magyar és angol projekt-nyelven), a `ci-run-skill.sh --selftest` és a `--resolve-cycle`. A szolgáltatói API-t érintő hívások (`ci-status.sh`, a teljes kör) éles PR nélkül nem futtathatók — ezeket a szerződésük szerint írtuk le.
 
 **1. Telepítés a CI-ben** — a pipeline klónozza a keretet, és a teljes flag-készlettel telepít (a script maga nem klónoz és nem telepít):
 
 ```bash
+# ág nélkül: a keret fő ága (main); rögzített változat: --depth 1 --branch <címke>
 git clone --depth 1 <az-alespec-repó-url> "$RUNNER_TEMP/ale-spec"
 "$RUNNER_TEMP/ale-spec/install.sh" --platform claude --prompt-lang en --project-lang hu \
   --path . --force --sdd-mode centralized --ci-agent claude-code
@@ -536,6 +537,7 @@ jobs:
         run: npm install -g @anthropic-ai/claude-code
       - name: alespec telepítés
         run: |
+          # ág nélkül: a keret fő ága (main); rögzített változat: --branch <címke>
           git clone --depth 1 <az-alespec-repó-url> "$RUNNER_TEMP/ale-spec"
           "$RUNNER_TEMP/ale-spec/install.sh" --platform claude --prompt-lang en --project-lang hu \
             --path . --force --sdd-mode centralized --ci-agent claude-code
@@ -567,6 +569,7 @@ steps:
   - bash: npm install -g @anthropic-ai/claude-code
     displayName: Az ágens CLI-je
   - bash: |
+      # ág nélkül: a keret fő ága (main); rögzített változat: --branch <címke>
       git clone --depth 1 <az-alespec-repó-url> "$(Agent.TempDirectory)/ale-spec"
       "$(Agent.TempDirectory)/ale-spec/install.sh" --platform claude --prompt-lang en --project-lang hu \
         --path . --force --sdd-mode centralized --ci-agent claude-code
@@ -692,6 +695,8 @@ Bárhol megáll a kör — merge-ütközés a behozáskor, kimerült vagy nem ja
 4. kilépés `1`-gyel (bukás) vagy `2`-vel (emberi döntés).
 
 **A kérdés = STOP.** Ha a skill kérdezni akarna, a kérdés a ciklusmappa `*-questions.md` fájljába kerül, megy az értesítés, és az adapter `exit 2`-vel tér vissza. A PR nyitva marad, a fejlesztő a saját gépén folytatja. **Kitalált válasz gépi futtatásban észrevétlen marad** — nincs ember a hurokban, aki észrevegye.
+
+**Ha a `conventions.md` hiányzik**, a `CE2` nem telepítési hibát jelez: a fájlt a projekt-beállítás (`/as-project-setup`) írja, és a PR forrás-ágán commitolva kell lennie — a telepítő nem hozza létre. Hiányzó `.ci/` fájl vagy script esetén az üzenet a fenti futtatási példák telepítési parancsára mutat. Ha a `conventions.md`-ben nincs Sonar-szakasz, a `CE-PRE` ezt egy figyelmeztető sorban kimondja (a Sonar-réteg kimarad, a projekt-beállítás pótolja), és nem áll meg.
 
 **Merge-ütközésnél a keret nem találgat:** `exit 2` és kérdés. Ez a szabály nem CI-specifikus, csak itt a legfontosabb.
 

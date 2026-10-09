@@ -240,7 +240,7 @@ sequenceDiagram
 
     PR->>PL: push to the PR branch
     PL->>PL: project checkout<br/>(ref = head.ref · fetch-depth 0)
-    PL->>IN: alespec clone (master)
+    PL->>IN: alespec clone (main)
     PL->>IN: install.sh --force<br/>--sdd-mode centralized --ci-agent …
     IN->>CI: writes .ci/<br/>(the agent WIRED IN)
     IN->>SC: writes out the gate scripts
@@ -357,7 +357,7 @@ The pipeline itself is **short**, because all the orchestration lives in the `.c
 
 ```
 1. project checkout        (ref = head.ref · fetch-depth 0 · persist-credentials)
-2. alespec clone         (master)
+2. alespec clone         (main — or --branch <tag>)
 3. install.sh … --force --sdd-mode centralized --ci-agent …
 4. bash .ci/ci-run-review-merge.sh
 ```
@@ -366,7 +366,7 @@ Plus a fifth one that **always runs**: an `always()` branch that writes the red 
 
 **The pipeline carries the installer's flags** (`--platform`, `--prompt-lang`, `--project-lang`, `--sdd-mode`, `--ci-agent`), separately at each of the four providers. By the ownership boundary this is fine, and it is **not logic duplication but configuration**; cloning, moreover, is declarative by nature, every CI expresses it natively, and `fetch-depth`/`ref`/`persist-credentials` can **only** be set there.
 
-**The CI always installs the `master` branch of alespec.** There is no version-pinning field in `conventions.md`. The consequence, stated plainly: the CI may run the cycle end with a **newer framework version** than the one the developer used for phases `00`–`08`. The protection is the framework's **backward compatibility**, not a pinning field.
+**Which framework version runs in CI.** A clone without a branch (`git clone --depth 1 <the-url-of-the-alespec-repo>`) takes the remote `HEAD`, i.e. the main branch of the framework (`main`). There is no version-pinning field in `conventions.md`. The consequence, stated plainly: the CI may run the cycle end with a **newer framework version** than the one the developer used for phases `00`–`08`. The protection is the framework's **backward compatibility**; whoever wants a pinned version names it in the clone: `git clone --depth 1 --branch <tag> <the-url-of-the-alespec-repo> …` (the example pipeline shows it in a comment). The version actually installed shows in the installed `alespec-install.json` and in the `ale-spec.version` file of the cycle folder.
 
 ### 6.1 Test management (e.g. TestDino) — in the pipeline, OUTSIDE the cycle
 
@@ -402,11 +402,12 @@ Sending test results to an external test management system (**TestDino**, Report
 
 ### 6.2 Run examples
 
-Every example can be **copied verbatim**; the `<…>` placeholders are filled in by the project. The log lines of the scripts are in Hungarian (the output excerpts come from a real run). **Verified by a real run (2026-09-30):** `--dry-run` (on a probe project installed in centralized mode, with a bare `origin` repo, in the green case and with a missing token), `ci-run-skill.sh --selftest` and `--resolve-cycle`. Calls touching the provider API (`ci-status.sh`, the full round) cannot run without a live PR — they are written up according to their contract.
+Every example can be **copied verbatim**; the `<…>` placeholders are filled in by the project. The log lines of the scripts are in Hungarian (the output excerpts come from a real run). **Verified by a real run (2026-10-09):** `--dry-run` and `--local --dry-run` (on a probe project installed in centralized mode, with a bare `origin` repo, in the green case, with a missing token, without `conventions.md` and without a Sonar section, with Hungarian and English as the project language), `ci-run-skill.sh --selftest` and `--resolve-cycle`. Calls touching the provider API (`ci-status.sh`, the full round) cannot run without a live PR — they are written up according to their contract.
 
 **1. Installing in the CI** — the pipeline clones the framework and installs with the full flag set (the script itself neither clones nor installs):
 
 ```bash
+# without a branch: the main branch of the framework (main); a pinned version: --depth 1 --branch <tag>
 git clone --depth 1 <the-url-of-the-alespec-repo> "$RUNNER_TEMP/ale-spec"
 "$RUNNER_TEMP/ale-spec/install.sh" --platform claude --prompt-lang en --project-lang hu \
   --path . --force --sdd-mode centralized --ci-agent claude-code
@@ -536,6 +537,7 @@ jobs:
         run: npm install -g @anthropic-ai/claude-code
       - name: Installing alespec
         run: |
+          # without a branch: the main branch of the framework (main); a pinned version: --branch <tag>
           git clone --depth 1 <the-url-of-the-alespec-repo> "$RUNNER_TEMP/ale-spec"
           "$RUNNER_TEMP/ale-spec/install.sh" --platform claude --prompt-lang en --project-lang hu \
             --path . --force --sdd-mode centralized --ci-agent claude-code
@@ -567,6 +569,7 @@ steps:
   - bash: npm install -g @anthropic-ai/claude-code
     displayName: The agent CLI
   - bash: |
+      # without a branch: the main branch of the framework (main); a pinned version: --branch <tag>
       git clone --depth 1 <the-url-of-the-alespec-repo> "$(Agent.TempDirectory)/ale-spec"
       "$(Agent.TempDirectory)/ale-spec/install.sh" --platform claude --prompt-lang en --project-lang hu \
         --path . --force --sdd-mode centralized --ci-agent claude-code
@@ -692,6 +695,8 @@ Wherever the round stops — a merge conflict when bringing in, an exhausted or 
 4. exiting with `1` (failure) or `2` (a human decision is needed).
 
 **A question means STOP.** If the skill wanted to ask something, the question goes into the `*-questions.md` file of the cycle folder, the notification goes out, and the adapter returns `exit 2`. The PR stays open and the developer continues on their own machine. **An invented answer goes unnoticed in a machine run** — there is no human in the loop to notice it.
+
+**If `conventions.md` is missing**, `CE2` does not report an installation error: the file is written by the project setup (`/as-project-setup`) and must be committed on the source branch of the PR — the installer does not create it. For a missing `.ci/` file or script, the message points to the installation command of the run examples above. If `conventions.md` has no Sonar section, `CE-PRE` says so in a warning line (the Sonar layer is skipped, the project setup adds it) and does not stop.
 
 **On a merge conflict the framework does not guess:** `exit 2` and a question. This rule is not CI-specific, it is merely most important here.
 

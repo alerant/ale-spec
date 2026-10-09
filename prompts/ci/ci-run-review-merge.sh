@@ -511,12 +511,12 @@ ce1_local_guard() {
 # ── CE2 — a telepítés ELLENŐRZÉSE (a telepítést a pipeline végzi) ─────────────
 ce2_install() {
   step 'CE2 — telepítés (a pipeline végzi; itt csak ellenőrzés)'
-  local missing=0 f
+  local missing=0 noconv=0 f
+  # Előbb a scripts-mappa: a hibaüzenetek a projekt nyelvén, a `lang-keys.json`-ból jönnek.
+  SCRIPT_DIR="$(resolve_scripts_dir)" || SCRIPT_DIR=""
   for f in ci-run-skill.sh ci-status.sh; do
     [ -f "${CI_DIR}/${f}" ] || { warn "HIBA: hiányzik a .ci/${f}"; missing=1; }
   done
-  [ -f "$CONVENTIONS" ] || { warn "HIBA: nincs ${CONVENTIONS} a projekt gyökerében."; missing=1; }
-  SCRIPT_DIR="$(resolve_scripts_dir)" || SCRIPT_DIR=""
   if [ -z "$SCRIPT_DIR" ]; then
     warn 'HIBA: a platform scripts-mappa nem található (.claude/scripts, .cursor/scripts,'
     warn '      .agents/scripts, .codex/scripts, .github/scripts). Felülbírálás: AS_SCRIPTS_DIR'
@@ -525,16 +525,22 @@ ce2_install() {
     for f in run-tests.py sonar-gate.py static-checks.py report-gate-check.py \
              validate-gate-check.py write-scope-check.py failed-validation.py pr-round.py \
              ds22-gate-check.py version-bump.py notify.py cycle-status.py lang_keys.py \
-             secrets_env.py secrets-check.py sonar_common.py roadmap-close.py; do
+             secrets_env.py secrets-check.py sonar_common.py roadmap-close.py roadmap-merge.py; do
       [ -f "${SCRIPT_DIR}/${f}" ] || { warn "HIBA: hiányzó script: ${SCRIPT_DIR}/${f}"; missing=1; }
     done
   fi
   if [ "$missing" -ne 0 ]; then
-    warn '      A pipeline telepítse a keretet a hívás ELŐTT:'
-    warn '        bash .alespec/install.sh --platform <p> ... --path . --force \'
-    warn '             --sdd-mode centralized --ci-agent <ágens>'
-    exit 2
+    warn "$(ui_text ci_ce2_install_hint '      A pipeline telepítse a keretet a hívás ELŐTT — a parancs a központi CI leírásának futtatási példáiban (centralized-ci.md, 6.2):
+        <alespec-klón>/install.sh --platform <p> ... --path . --force --sdd-mode centralized --ci-agent <ágens>')"
   fi
+  # A `conventions.md` hiánya NEM telepítési hiba: a projekt-beállítás hozza létre, és a
+  # forrás-ágon commitolva kell lennie (a telepítő nem írja).
+  if [ ! -f "$CONVENTIONS" ]; then
+    warn "$(ui_text ci_ce2_no_conventions "HIBA: nincs ${CONVENTIONS} a projekt gyökerében — ez nem telepítési hiba, hanem a projekt-beállítás hiánya.
+      Teendő: futtasd a /as-project-setup parancsot, és commitold a ${CONVENTIONS}-t a PR forrás-ágára." "file=${CONVENTIONS}")"
+    noconv=1
+  fi
+  [ "$missing" -ne 0 ] || [ "$noconv" -ne 0 ] && exit 2
   log "  ✓ .ci/ · ${CONVENTIONS} · scripts-mappa: ${SCRIPT_DIR#"${PROJECT_ROOT}"/}"
 }
 
@@ -686,7 +692,9 @@ ce_pre() {
     log '  ⚠ az AS_SONAR_SCAN_CMD megszűnt, és nem fut: a Sonar-elemzés parancsa a statikus'
     log '    ellenőrzések listájába tartozik (a scanner a pipeline képéből is hívható onnan)'
   fi
-  if has_section "$(lang_sec cv_sonar)"; then
+  if ! has_section "$(lang_sec cv_sonar)"; then
+    log "  ⚠ $(ui_text ci_pre_no_sonar 'nincs Sonar-szakasz a conventions.md-ben — a Sonar-réteg kimarad; a projekt-beállítás pótolja (/as-project-setup)')"
+  else
     local sonar_mode
     if ! sonar_mode="$("$PYTHON_BIN" "${SCRIPT_DIR}/sonar_common.py" mode "$CONVENTIONS" 2>&1)"; then
       warn "  ✗ ${sonar_mode#HIBA: }"; bad=1

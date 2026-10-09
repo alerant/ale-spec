@@ -594,7 +594,10 @@
       "issue_secret_literal": "Figyelem: a `.alespec-issues/` elemzésében titoknak látszó sor áll ({where}) — a követett elemzésbe titok nem kerülhet; töröld, mielőtt commitolod vagy továbbítod.",
       "pc_alespec_issue": "Ha úgy látod, hogy itt a keret akadt el vagy viselkedett rosszul (nem a projekt hibája), írass róla elemzést a keret fejlesztőinek: `/as-report-alespec-issue`.",
       "fv_first_check_hu_en": "Előbb az ok ellenőrzése",
-      "env_stop": "környezeti hiba — a kör megáll, javító ágens nem indul, a számláló nem nő; a környezet rendbetétele után indítsd újra a kört"
+      "env_stop": "környezeti hiba — a kör megáll, javító ágens nem indul, a számláló nem nő; a környezet rendbetétele után indítsd újra a kört",
+      "ci_ce2_install_hint": "      A pipeline telepítse a keretet a hívás ELŐTT — a parancs a központi CI leírásának futtatási példáiban (centralized-ci.md, 6.2):\n        <alespec-klón>/install.sh --platform <p> ... --path . --force --sdd-mode centralized --ci-agent <ágens>",
+      "ci_ce2_no_conventions": "HIBA: nincs {file} a projekt gyökerében — ez nem telepítési hiba, hanem a projekt-beállítás hiánya.\n      Teendő: futtasd a /as-project-setup parancsot, és commitold a {file}-t a PR forrás-ágára.",
+      "ci_pre_no_sonar": "nincs Sonar-szakasz a conventions.md-ben — a Sonar-réteg kimarad; a projekt-beállítás pótolja (/as-project-setup)"
     }
   },
   "en": {
@@ -1192,7 +1195,10 @@
       "issue_secret_literal": "Warning: a line that looks like a secret stands in an analysis of `.alespec-issues/` ({where}) — no secret may go into the tracked analysis; delete it before you commit or forward it.",
       "pc_alespec_issue": "If you think the framework got stuck or behaved wrongly here (not a defect of the project), have an analysis written for the framework's developers: `/as-report-alespec-issue`.",
       "fv_first_check_hu_en": "First verify the cause",
-      "env_stop": "environment error — the round stops, no fixing agent starts, the counter does not grow; restart the round after the environment is fixed"
+      "env_stop": "environment error — the round stops, no fixing agent starts, the counter does not grow; restart the round after the environment is fixed",
+      "ci_ce2_install_hint": "      The pipeline must install the framework BEFORE the call — the command is in the run examples of the central CI guide (centralized-ci.md, 6.2):\n        <alespec-clone>/install.sh --platform <p> ... --path . --force --sdd-mode centralized --ci-agent <agent>",
+      "ci_ce2_no_conventions": "ERROR: there is no {file} in the project root — this is not an installation error but a missing project setup.\n      To do: run /as-project-setup and commit {file} to the source branch of the PR.",
+      "ci_pre_no_sonar": "no Sonar section in conventions.md — the Sonar layer is skipped; the project setup adds it (/as-project-setup)"
     }
   }
 }
