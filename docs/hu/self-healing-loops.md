@@ -120,6 +120,8 @@ A **hívó két paramétere:** a kör mappája (megadás nélkül `validate`; a 
 
 **A hibaleírás oka ellenőrzött, nem örökölt.** Egy megállás hibaleírása előtt a hurok ellenőrzi az okot: konfigurációs vagy kapcsolati hibánál, hogy a kód valóban olvassa-e a kulcsot, és mit kapott a telepített példány (a diagnosztika `deploy-snapshot.md`-je); kódhibánál helyi reprodukálással. A leírás `Kiváltó ok` mezője `ellenőrzött` vagy `feltevés`, az előzmény oka nem öröklődik, és a `failed-validation.py check` kapu a commit előtt fut. A javító ágens tételenként ugyanezt mondja ki (`OK: …`).
 
+**A környezeti hiba nem tesztbukás.** A gépi tábla `Előkészítés` oszlopa (a tábla végén) indítja a stacket és építi a csomagot, az `Előfeltétel` csak ellenőriz. Ha bármelyik bukik, a sor `ENV`, a futtató `exit 4`-gyel tér vissza: a kör az első érthető üzenettel megáll, javító ágens nem indul, a számláló nem nő (a `failure-counter.py` csak `--result ENV` nyomot kap) — a környezet rendbetétele után a kör újraindul. Ugyanígy a próba-telepítés `4`-es kódja.
+
 **A fázis determinisztikus rétege — „ha van rá szkript, ne olvass fájlt" (VD11/b).** A 07 a keretrendszer legszkriptesebb fázisa, mert a kérdéseinek nagy része gépi:
 
 | Kérdés | Ki válaszolja | Mit vált ki |

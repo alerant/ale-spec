@@ -1254,6 +1254,18 @@ def lint_main(args, table_file, table_text, table_section, cycle, from_secrets):
     if smoke:
         findings.append(smoke)
     findings.extend(http_findings(args.conventions, table_text if args.table_source == "plan" else "", rows))
+    # PS1 (frissesség) — a `package-smoke` egy helyben épített csomagot indít: az
+    # `Előkészítés` építse meg (vagy egy frissességi próba igazolja, hogy a csomag újabb a
+    # forrás utolsó változásánál) — különben egy régi csomag zöldje is átmegy.
+    for row in rows:
+        if (row.get("kategoria") or "").strip().lower() == "package-smoke" and row.get("_has_prep") \
+                and is_empty(row.get("elokeszites") or ""):
+            findings.append({"sor": row.get("_sor", "—"), "kategoria": "package-smoke", "oszlop": "Előkészítés",
+                             "szabaly": "PS1", "sulyossag": MUST,
+                             "uzenet": "a `package-smoke` sor `Előkészítés` cellája üres — semmi nem garantálja, "
+                                       "hogy a csomag a mostani forrásból épült",
+                             "javaslat": "az `Előkészítés` építse meg a csomagot, vagy egy frissességi próba "
+                                         "igazolja, hogy újabb, mint a forrás legutolsó változása"})
     if args.table_source == "plan":
         smoke2 = package_smoke_trial_finding(args.conventions, table_text, rows)
         if smoke2:
@@ -1628,7 +1640,7 @@ def main():
         for row in selected:
             print(f"{row['kategoria']} [{row['tipus']}] @ {(row.get('kornyezet') or '—').strip()}: "
                   f"{subst(row['parancs'], round_dir, phase_dir)}")
-            for label, key in (("előfeltétel", "elofeltetel"), ("takarítás", "takaritas")):
+            for label, key in (("előkészítés", "elokeszites"), ("előfeltétel", "elofeltetel"), ("takarítás", "takaritas")):
                 if not is_empty(row[key]):
                     for part in split_commands(row[key]):
                         print(f"    {label}: {subst(part, round_dir, phase_dir)}")
@@ -1649,6 +1661,7 @@ def main():
 
     results = []
     any_fail = False
+    any_env = False
     tb3_notes = []          # TB3 — futásidő-heurisztika, SOHA nem FAIL (BD12)
     for row in selected:
         cat = row["kategoria"]
@@ -1660,21 +1673,35 @@ def main():
                  "passed": 0, "failed": 0, "skipped": 0, "failed_items": [],
                  "eredmeny": None, "status": "FAIL"}
 
-        if not is_empty(row["elofeltetel"]):
-            for pre in split_commands(row["elofeltetel"]):
+        # Az `Előkészítés` (stack-indítás, csomag-építés) és az `Előfeltétel` (elérhetőségi
+        # próba) bukása KÖRNYEZETI hiba, nem tesztbukás: `ENV` státusz, a futás végén
+        # `exit 4` — a hurok nem ad belőle javító tételt, és nem számolja. A `Takarítás`
+        # ilyenkor is lefut, ha az előkészítés elindult.
+        env_fail = None
+        for label, key in (("előkészítés", "elokeszites"), ("előfeltétel", "elofeltetel")):
+            if env_fail or is_empty(row.get(key) or ""):
+                continue
+            for pre in split_commands(row[key]):
                 pre = subst(pre, round_dir, phase_dir)
                 if not pre:
                     continue
                 code, out, _ = run_shell(pre, args.repo, args.timeout)
                 if code != 0:
-                    entry["status"] = "FAIL"
-                    entry["failed_items"] = [f"{cat}: előfeltétel-parancs bukott (`{pre}`)"]
-                    entry["log_tail"] = out[-800:]
-                    results.append(entry)
-                    any_fail = True
+                    env_fail = (label, pre, f"[exit {code}]\n" + out)
                     break
-            if entry["failed_items"]:
-                continue
+        if env_fail:
+            label, pre, out = env_fail
+            entry["status"] = "ENV"
+            entry["failed_items"] = [f"{cat}: az {label} bukott (`{pre}`, {out.splitlines()[0].strip('[]')}) — környezeti hiba"]
+            entry["log_tail"] = out[-800:]
+            any_env = True
+            if not is_empty(row.get("elokeszites") or "") and not is_empty(row["takaritas"]):
+                for post in split_commands(row["takaritas"]):
+                    post = subst(post, round_dir, phase_dir)
+                    if post:
+                        run_shell(post, args.repo, args.timeout)
+            results.append(entry)
+            continue
 
         row_started = time.time()
         code, output, elapsed = run_shell(cmd, args.repo, args.timeout)
@@ -1803,7 +1830,7 @@ def main():
 
     print(f"Teszt-futtatás — kör-mappa: {round_dir}")
     for e in results:
-        mark = "✓" if e["status"] == "PASS" else "✗"
+        mark = {"PASS": "✓", "ENV": "⚠", "NOT_RUN": "·"}.get(e["status"], "✗")
         print(f"  {mark} {e['kategoria']} [{e['tipus']}] @ {e.get('kornyezet', '—')} · fázis: {', '.join(e.get('fazis') or []) or '—'} — `{e['parancs']}` → "
               f"{e['passed']} passed / {e['failed']} failed / {e['skipped']} skipped"
               + (f"  ({e['elapsed_s']}s)" if e.get("elapsed_s") else ""))
@@ -1822,6 +1849,11 @@ def main():
               "`results.json` `cycle` mezője `null`, és a `07` kapui "
               "(`dod-check.py`, `report-gate-check.py`) a `test-runs/` alatti "
               "útvonalat visszautasítják.")
+    if any_env:
+        from lang_keys import ui
+        print("  ⚠ ENV: " + ui("env_stop"))
+        print("VERDICT: ENV")
+        return 4
     print("VERDICT: " + ("FAIL" if any_fail else "PASS"))
     return 1 if any_fail else 0
 

@@ -162,6 +162,8 @@ Egy **harmadik oszlop** (például `Indoklás`) megengedett, de csak emberi olva
 
 #### 10.2.3 Gépi futtatási tábla (`TP4`)
 
+**Az `Előkészítés` oszlop (a gépi tábla és a `conventions.md` projekt-táblája, a tábla végén, a fejlécből felismerve).** Előkészít: stack-indítás, csomag-építés — a nehéz kategóriáknál egyetlen futtatható szkript; az `Előfeltétel` innentől csak ellenőriz (elérhetőségi próba). Az előkészítés vagy az előfeltétel bukása környezeti hiba (`ENV`, `exit 4`), nem tesztbukás; a `Takarítás` ilyenkor is lefut. A régi, oszlop nélküli tábla érvényes marad a régi jelentéssel (a lint javasolja az áthelyezést, `PR2`); a hivatkozott szkript létezését és futtathatóságát a `PR1`, a `package-smoke` sor előkészítését a `PS1` nézi. A `06` a fázis végén egyszer lefuttatja azokat a sorokat, amelyeket a fázisban írt vagy módosított.
+
 **Szerep.** A `run-tests.py` receptje. Ha megvan, a `07` a teszteket **szkripttel** futtatja, és a nyers teszt-log nem kerül LLM-kontextusba; ha hiányzik, a `07` a drágább `test-runner` subagentre esik vissza, és a `03b`-nek jelez a hiányról. A tábla nem új információ: ugyanazok a parancsok, mint a forgatókönyvekben, gépi alakban.
 
 **Oszlopok** (a sorrend kötött; az utolsó kettő opcionális, de új tervben mindkettő kitöltendő):

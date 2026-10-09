@@ -162,6 +162,8 @@ A **third column** (for example `Reason`) is allowed, but it is meant for human 
 
 #### 10.2.3 Machine-readable run table (`TP4`)
 
+**The `Preparation` column (the machine table and the project table of `conventions.md`, at the end of the table, recognized from the header).** It prepares: bringing the stack up, building the package — for the heavy categories one runnable script; `Prerequisite` from now on only checks (a reachability probe). A failure of the preparation or of the prerequisite is an environment error (`ENV`, `exit 4`), not a test failure; `Cleanup` runs then too. An old table without the column stays valid with the old meaning (the lint suggests moving it, `PR2`); `PR1` checks that a referenced script exists and is runnable, `PS1` the preparation of the `package-smoke` row. `06` runs once at the end of the phase the rows it wrote or changed in the phase.
+
 **Role.** The recipe of `run-tests.py`. If it is there, `07` runs the tests with a **script**, and the raw test log does not enter the LLM context; if it is missing, `07` falls back on the more expensive `test-runner` subagent and reports the gap to `03b`. The table is not new information: the same commands as in the scenarios, in machine form.
 
 **Columns** (the order is fixed; the last two are optional, but both must be filled in a new plan):

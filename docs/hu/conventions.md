@@ -245,3 +245,7 @@ Ha a keret a projektben **elakad** (megáll hibaleírással, kimerül a javító
 ## Statikus ellenőrzések: a konfiguráció kötése
 
 **A konfiguráció kötés-ellenőrzése (a „Statikus és biztonsági ellenőrzések” listán).** Egy kulcs, amelyet a kód nem olvas, vagy amelyet a keretrendszer csendben eldob (a kötés nélküli kulcsot nem jelzi), csak a telepített környezetben derül ki — a keret ezért nem ír rá scriptet (technológiafüggő), de az `/as-project-setup` megkérdezi, van-e (vagy legyen-e) ilyen ellenőrzés, és ha igen, a statikus lista egy sora lesz. Három gyakori alak: (1) a deklaratív konfigurációs osztályok **kötés-tesztje** — a valódi konfigurációs fájlt betölti, és a kötés nélküli kulcsra bukik; (2) **sémavalidáció a betöltéskor** — egy séma a megengedett kulcsokkal, ismeretlen kulcsnál indulási hiba; (3) a konfigurációs fájl **kulcs-listájának összevetése** a kódban olvasott kulcsokkal (egy kis script; az indokolt kivételek listája mellette).
+
+## A projekt-szintű futtatási tábla: az előkészítés
+
+**Az `Előkészítés` oszlop a projekt-szintű táblában.** A `## Teszt-futtatás` projekt-táblája a terv gépi táblájával azonos sémájú, az opcionális `Előkészítés` oszloppal a végén: a stack-indítás és a csomag-építés helye (egy futtatható szkript), az `Előfeltétel` csak ellenőriz. Az előkészítés bukása környezeti hiba (`exit 4`), nem tesztbukás.

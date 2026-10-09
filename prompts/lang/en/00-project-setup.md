@@ -308,9 +308,9 @@ _The category dictionary of the project, listed with commas (recommended baselin
 
 _The column schema is **identical** to the machine-readable run table of `plan.md` (TP4/b) — one parser, one rule. `run-tests.py` reads with FIXED column positions, so the first column is always `Category`, and the order cannot be swapped. The values of the `Type` column (`gyors` / `nehez`) are the language-independent values of the script's `--type` flag — they are not translated._
 
-| Category | Type | Prerequisite | Command | Result file | Format | Cleanup | Environment | Phase |
-|---|---|---|---|---|---|---|---|---|
-| unit | gyors | — | `<verbatim command, with a machine-readable reporter>` | `junit.xml` | junit | — | local | — |
+| Category | Type | Prerequisite | Command | Result file | Format | Cleanup | Environment | Phase | Preparation |
+|---|---|---|---|---|---|---|---|---|---|
+| unit | gyors | — | `<verbatim command, with a machine-readable reporter>` | `junit.xml` | junit | — | local | — | — |
 | rest-e2e | nehez | `<the reachability probe of the target>` | `<command with the target host>` | `<file>` | junit | `<teardown>` | `<remote — the name of the target environment>` | — |
 
 _Filling rules:_

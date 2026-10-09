@@ -78,7 +78,7 @@
 - [x] `P17` — az apró leletek (`D26`)
 - [x] `P18` — a hibaleírás kiváltó oka (`D27`)
 - [x] `P19` — a konfigurációs kulcs hatása (`D28`)
-- [ ] `P20` — az előkészítés és a környezeti hiba (`D29`)
+- [x] `P20` — az előkészítés és a környezeti hiba (`D29`)
 - [ ] `P21` — a `08` határa és újrafuttatása (`D30`)
 - [ ] `P22` — a roadmap gépi egyesítése (`D33`)
 - [ ] `P23` — a CI-példák és az őrük (`D34`)

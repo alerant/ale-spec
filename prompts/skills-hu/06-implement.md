@@ -378,6 +378,19 @@ python3 <platform-scripts-mappa>/test-substance-check.py specs/cycle-NN-<cycle-n
 
 > **Miért gépi kapu ez, és nem checklist-sor:** egy üres váz azonnal zöld, tehát a `[CHECK]` számlálója, a `DoD` bizonyítéka és a validálás `PASS`-a **mind teljesíthető** anélkül, hogy bármit ellenőriztünk volna. Az implementálónak érdeke a pipa — ezért nem az ő ítéletére van bízva.
 
+## A gépi tábla érintett sorai — egyszer, a fázis végén
+
+Minden task `[x]`, a státuszváltás **előtt**: ha a fázisban írtál vagy módosítottál olyan gépi tábla-sort, amelynek **parancsát, előkészítését, takarítását vagy hivatkozott szkriptjét** (a terv `<sec:machine_run_table>`-ja vagy a `conventions.md` projekt-táblája), azt a sort egyszer **lefuttatod**, a `--phase` szűrőtől függetlenül — különben egy hibás stack-indító vagy smoke-szkript csak a `07`-ben, egy drága körben derül ki. Melyik sor érintett: a fázis kezdete óta változott fájlok (`git diff --name-only <a fázis első task-commitja előtti állapot>`) és a sorok cellái. A futtatás:
+
+```bash
+python3 <platform-scripts-mappa>/check-log-append.py \
+  --log specs/cycle-NN-<cycle-name>/test-report/implement/check-log.md --task TLAST1 -- \
+  python3 <platform-scripts-mappa>/run-tests.py specs/cycle-NN-<cycle-name>/plan.md \
+    --round-dir specs/cycle-NN-<cycle-name>/test-report/implement/rows --only <kategória>
+```
+
+**Kivétel, kimondott sorral a `check-log.md` `## <sec:notes>` szakaszában:** a hosszú, telepítést igénylő sor (`dev-test`, a `sandbox` próba-telepítés) nem fut itt — `ROW-SKIP: <kategória> — telepítést igényel, a validálás futtatja`. `exit 4` (környezeti hiba) → a környezetet rendbe kell tenni, a sor nem a kód hibája; `exit 1` → javítsd, mint egy bukott `[CHECK]`-et.
+
 ## Riport-fázis (TR6) — `test-report/implement/`
 
 Az `implement/` **hivatalos fázis-mappa**: nemcsak a `check-log.md` helye, hanem a 06 záró állapotának teljes riport-készletéé is — ha a projekt így rendelkezik. A döntés a `conventions.md` `## <sec:cv_test_reporting>` szekciójának `**<field:f_report_phases>:**` mezőjében él (`implement`, `validate`, vagy mindkettő; a mező hiányában az alapérték `validate`). **Ne találgasd** — kérdezd le determinisztikusan, miután minden task `[x]`, de a státuszváltás ELŐTT:

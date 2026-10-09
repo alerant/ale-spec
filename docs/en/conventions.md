@@ -245,3 +245,7 @@ If the framework **gets stuck** in the project (it stops with a failure descript
 ## Static checks: binding the configuration
 
 **The binding check of the configuration (on the "Static and security checks" list).** A key the code does not read, or one the framework silently drops (it does not flag a key without a binding), only surfaces in the deployed environment — so the framework writes no script for it (technology-dependent), but `/as-project-setup` asks whether there is (or should be) such a check, and if so, it becomes a row of the static list. Three common forms: (1) a **binding test** of the declarative configuration classes — it loads the real configuration file, and fails on a key without a binding; (2) **schema validation at load time** — a schema with the allowed keys, a startup error on an unknown key; (3) **comparing the key list** of the configuration file with the keys read in the code (a small script; the list of justified exceptions next to it).
+
+## The project-level run table: the preparation
+
+**The `Preparation` column in the project-level table.** The project table of `## Test execution` has the same schema as the machine table of the plan, with the optional `Preparation` column at its end: the place of bringing the stack up and building the package (one runnable script), `Prerequisite` only checks. A failure of the preparation is an environment error (`exit 4`), not a test failure.

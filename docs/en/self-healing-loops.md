@@ -120,6 +120,8 @@ The **caller's two parameters** are the round folder (`validate` if not given; `
 
 **The cause of a failure description is verified, not inherited.** Before the failure description of a stop the loop verifies the cause: for a configuration or connection error, that the code really reads the key, and what the deployed instance got (the `deploy-snapshot.md` of the diagnostics); for a code error with a local reproduction. The `Root cause` field of the description is `verified` or `assumption`, the predecessor's cause is not inherited, and the `failed-validation.py check` gate runs before the commit. The fixing agent states the same per item (`OK: …`).
 
+**An environment error is not a test failure.** The `Preparation` column of the machine table (at its end) brings the stack up and builds the package, `Prerequisite` only checks. If either fails, the row is `ENV`, the runner returns `exit 4`: the round stops with the first understandable message, no fixing agent starts, the counter does not grow (`failure-counter.py` only gets a `--result ENV` trace) — after the environment is fixed the round restarts. The same goes for code `4` of the trial deploy.
+
 **The deterministic layer of the phase — "if there is a script for it, do not read a file" (VD11/b).** 07 is the most script-driven phase of the framework, because most of its questions are machine-decidable:
 
 | Question | Who answers it | What it saves |

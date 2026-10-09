@@ -291,6 +291,23 @@ def json_main(args, path, prior_runs):
         print(f"Naplózva: Run {run_num} — DRIFT ({args.drift}) → {path}")
         print("A szerződés változott: a javítási kísérletek számlálója nulláról indul.")
         return 0
+    if args.result == "ENV":
+        # Környezeti hiba (az előkészítés / előfeltétel bukott, a próba-cél nem érhető el):
+        # nyom a naplóban, de NEM javítási kísérlet és nem bukott kör — a számlálók érintetlenek.
+        if not args.timestamp:
+            print("HIBA: --timestamp kötelező (formátum: 'YYYY-MM-DD HH:MM').", file=sys.stderr)
+            return 1
+        run_num = (max((r["num"] for r in prior_runs), default=0)) + 1
+        new_run = {"num": run_num, "ts": args.timestamp, "result": "ENV", "type": None,
+                   "items": [], "details": args.details}
+        try:
+            write_json_runs(path, prior_runs + [new_run],
+                            {"max_fixes": args.max_fixes, "max_recur": args.max_recur})
+        except OSError as exc:
+            print(f"HIBA: a napló nem írható ({exc}).", file=sys.stderr)
+            return 1
+        print(f"Naplózva: Run {run_num} — ENV (környezeti hiba, nem számlálódik) → {path}")
+        return 0
     if not args.result:
         print("HIBA: --result kötelező (vagy használd a --status módot).", file=sys.stderr)
         return 1
@@ -363,7 +380,7 @@ def main():
     parser.add_argument("--folder", default="validate",
                         help="a ciklus mappájának megadásakor: a test-report/ alatti mappa "
                              "(alap: validate; a PR körében pr-validate)")
-    parser.add_argument("--result", choices=["PASS", "FAIL", "STOP", "DRIFT"],
+    parser.add_argument("--result", choices=["PASS", "FAIL", "STOP", "DRIFT", "ENV"],
                         help="a mostani VALIDÁLÁSI KÖR eredménye (kötelező, ha nem --status); "
                              "JSON-módban a STOP a validálás megállása (emberre vár) — "
                              "lezárja az aktuális validálást")

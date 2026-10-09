@@ -378,6 +378,19 @@ python3 <platform-scripts-mappa>/test-substance-check.py specs/cycle-NN-<cycle-n
 
 > **Why this is a machine gate and not a checklist line:** an empty shell is green immediately, so the `[CHECK]` counter, the `DoD` evidence and the validation `PASS` are **all satisfiable** without anything having been checked. The implementer has an interest in the checkbox — which is why this is not left to their judgment.
 
+## The affected rows of the machine table — once, at the end of the phase
+
+Every task `[x]`, **before** the status change: if in the phase you wrote or changed a machine table row whose **command, preparation, cleanup or referenced script** (the `<sec:machine_run_table>` of the plan, or the project table of `conventions.md`) changed, you **run** that row once, independently of the `--phase` filter — otherwise a faulty stack start or smoke script only surfaces in `07`, in an expensive round. Which row is affected: the files changed since the start of the phase (`git diff --name-only <the state before the first task commit of the phase>`) and the cells of the rows. The run:
+
+```bash
+python3 <platform-scripts-mappa>/check-log-append.py \
+  --log specs/cycle-NN-<cycle-name>/test-report/implement/check-log.md --task TLAST1 -- \
+  python3 <platform-scripts-mappa>/run-tests.py specs/cycle-NN-<cycle-name>/plan.md \
+    --round-dir specs/cycle-NN-<cycle-name>/test-report/implement/rows --only <category>
+```
+
+**Exception, with a stated line in the `## <sec:notes>` section of `check-log.md`:** a long row that needs a deployment (`dev-test`, the `sandbox` trial deploy) does not run here — `ROW-SKIP: <category> — needs a deployment, the validation runs it`. `exit 4` (an environment error) → the environment has to be fixed, the row is not the code's fault; `exit 1` → fix it, like a failed `[CHECK]`.
+
 ## Report phase (TR6) — `test-report/implement/`
 
 `implement/` is an **official phase folder**: not only the place of `check-log.md`, but also that of the full report set of 06's closing state — if the project decides so. The decision lives in the `**<field:f_report_phases>:**` field of the `## <sec:cv_test_reporting>` section of `conventions.md` (`implement`, `validate`, or both; in the absence of the field the default is `validate`). **Do not guess it** — query it deterministically, after every task is `[x]` but BEFORE the status change:

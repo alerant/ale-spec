@@ -59,7 +59,10 @@ EMPTY = ("", "-", "—", "n/a", "na", "nincs")
 CELL_SPLIT_RE = re.compile(r"(?<!\\)\|")
 
 # A cellák, amelyeket parancsként futtatunk — a lint ezeket nézi.
-COMMAND_CELLS = ("elofeltetel", "parancs", "takaritas")
+COMMAND_CELLS = ("elokeszites", "elofeltetel", "parancs", "takaritas")
+# Az opcionális `Előkészítés` oszlop fejléce mindkét projekt-nyelven (nyelvfüggetlenül
+# felismerve — a tábla a projekt nyelvén áll, a kulcs-szelet csak az egyiket ismeri).
+PREP_HEADER_WORDS = ("előkészítés", "elokeszites", "preparation")
 
 
 def split_cells(row_body):
@@ -132,8 +135,14 @@ def parse_matrix(text, section=None, with_meta=False):
         if SEPARATOR_ROW_RE.match(line) and i > 0 and TABLE_ROW_RE.match(lines[i - 1]):
             header_idx = i - 1
             break
-    header_len = (len(split_cells(TABLE_ROW_RE.match(lines[header_idx]).group(1)))
-                  if header_idx is not None else None)
+    header_cells = ([strip_cell(c) for c in split_cells(TABLE_ROW_RE.match(lines[header_idx]).group(1))]
+                    if header_idx is not None else [])
+    header_len = len(header_cells) if header_idx is not None else None
+    # Az opcionális `Előkészítés` oszlop a tábla VÉGÉN, a fejlécéből felismerve (a régi,
+    # kilenc oszlopos tábla érvényes marad, a régi jelentéssel). A pozíció szerinti
+    # olvasók (a `Fázis` a 9. cella) így változatlanok.
+    prep_idx = next((i for i, h in enumerate(header_cells)
+                     if i >= 9 and h.strip().lower() in PREP_HEADER_WORDS), None)
 
     rows = []
     for i, line in enumerate(lines):
@@ -158,6 +167,8 @@ def parse_matrix(text, section=None, with_meta=False):
             "takaritas": cells[6],
             "kornyezet": cells[7],
             "fazis": cells[8].strip().lower().strip("`*"),
+            "elokeszites": cells[prep_idx] if prep_idx is not None and prep_idx < len(cells) else "",
+            "_has_prep": prep_idx is not None,
         }
         if with_meta:
             row["_sor"] = first_line + i
@@ -884,7 +895,7 @@ STOPWORDS = {"zöld", "zold", "kész", "kesz", "pl.", "pl", "green", "ready", "v
 ACCENT_RE = re.compile(r"[áéíóöőúüűÁÉÍÓÖŐÚÜŰ]")
 PATH_LIKE_RE = re.compile(r"/|\.[A-Za-z0-9]{1,5}$")
 PROSE_FIRST_RE = re.compile(r"[a-záéíóöőúüű]+\.")
-CELL_LABELS = {"elofeltetel": "Előfeltétel", "parancs": "Parancs", "takaritas": "Takarítás"}
+CELL_LABELS = {"elofeltetel": "Előfeltétel", "parancs": "Parancs", "takaritas": "Takarítás", "elokeszites": "Előkészítés"}
 SONAR_ADVICE = ("a Sonar-elemzés a `conventions.md` statikus és biztonsági ellenőrzéseinek "
                 "`sonar` sorába való (`validate` fázis); a sorból a Sonar-parancs kikerül")
 ADVICE = ("a cellában csak parancs állhat (több parancs `;` / `&&` mentén); a magyarázat "
@@ -1007,7 +1018,50 @@ def lint_run_table(text, section=None):
                     "sor": row["_sor"], "kategoria": row["kategoria"],
                     "oszlop": CELL_LABELS[key], "szabaly": code, "sulyossag": severity,
                     "uzenet": message, "javaslat": SONAR_ADVICE if code == "G7" else ADVICE})
+        # PR1 — az `Előkészítés` / `Takarítás` cellában hivatkozott szkript létezik és futtatható
+        for key in ("elokeszites", "takaritas"):
+            for script, problem in _script_problems(row.get(key) or ""):
+                findings.append({
+                    "sor": row["_sor"], "kategoria": row["kategoria"], "oszlop": CELL_LABELS[key],
+                    "szabaly": "PR1", "sulyossag": MUST,
+                    "uzenet": f"a hivatkozott szkript (`{script}`) {problem}",
+                    "javaslat": "a stack-indító / -leállító egyetlen futtatható szkript a repóban (a terv "
+                                "`[P-…]` bejegyzése hozza létre), kézi parancssor helyett"})
+        # PR2 — régi, `Előkészítés` oszlop nélküli tábla, az `Előfeltétel` stacket indít
+        if not row.get("_has_prep") and STACK_START_RE.search(row.get("elofeltetel") or ""):
+            findings.append({
+                "sor": row["_sor"], "kategoria": row["kategoria"], "oszlop": CELL_LABELS["elofeltetel"],
+                "szabaly": "PR2", "sulyossag": SUGGESTED,
+                "uzenet": "az `Előfeltétel` stacket indít — az `Előfeltétel` csak ellenőriz (elérhetőségi "
+                          "próba); az indítás bukása így környezeti hiba helyett tesztbukásnak számít",
+                "javaslat": "tedd az indítást az `Előkészítés` oszlopba (a tábla végén, a fejléccel)"})
     return rows, findings
+
+
+STACK_START_RE = re.compile(r"(docker|podman)[- ]compose\b[^;|]*\bup\b|\bcompose\s+up\b|\bkubectl\s+apply\b|"
+                            r"\b(start|up)[-_]?(stack|env)\b|\bnpm\s+run\s+start\b", re.IGNORECASE)
+
+
+def _script_problems(cell):
+    """[(szkript, probléma)] — a cella szkript-hivatkozásai, amelyek nem léteznek, vagy
+    közvetlen hívásnál nem futtathatók. Csak a kérdésesen fájl-útvonalú tokeneket nézi."""
+    out = []
+    for cmd in split_commands(cell):
+        try:
+            toks = shlex.split(cmd)
+        except ValueError:
+            continue
+        for pos, tok in enumerate(toks):
+            if not re.search(r"\.(sh|py|ps1|bash)$", tok) and not tok.startswith("./"):
+                continue
+            if tok.startswith(("$", "{", "<")) or "*" in tok:
+                continue
+            path = Path(tok)
+            if not path.exists():
+                out.append((tok, "nem létezik"))
+            elif pos == 0 and not os.access(path, os.X_OK):
+                out.append((tok, "nem futtatható (közvetlen hívás, futtatható bit nélkül)"))
+    return out
 
 
 def format_finding(item):
