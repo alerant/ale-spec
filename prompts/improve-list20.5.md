@@ -1,6 +1,6 @@
 # `list20.5` — A telepítés hibája a hurokban, HTTPS mindenhol, ale-spec hibajelentés, az `analizis8` leletei és a jegyzet nyitott tételei
 
-> **Állapot:** `Végrehajtás kész` (2026-10-09) — öt téma, 36 döntés, 24 csomag, 63 próba
+> **Állapot:** `Master merge kész` (2026-10-09) — mind a 24 csomag kész, a 63 elfogadási próba zöld (a 38. a valódi GitHub-küldéssel); nyitott tétel nincs; a `main`-be olvasztva; a napló a 7. szakaszban
 > **Branch:** `improve-list20.5`
 >
 > A kör egy élő projekt (flowx-java, `cycle-02`) tapasztalatából indul. **Első téma:** a kód a helyi validáláson átment, a teszt-környezetre telepítve viszont elhalt — egyszer hiányzó ConfigMap/Secret, egyszer a klaszterben máshogy viselkedő kód, egyszer a nem használt tanúsítvány-konfiguráció miatt. Minden esetben a `09` (`as-merge-deploy-test`) dev-tesztje fogta meg, ahol nincs javító hurok: a hibaleírás után kézi `06` → (drift) → `07` → `08` → `09` kör következett. Ha a hiba a `07` hurkában derül ki, a javító ágens maga megoldotta volna. A központosított úton (a projekt CI/CD-je telepít a dev-re a merge után) ugyanez a hiba még később, a kereten kívül jönne elő.
