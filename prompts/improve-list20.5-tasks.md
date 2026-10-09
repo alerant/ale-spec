@@ -50,14 +50,14 @@
 - [x] a specifikáció lezárása: `Végrehajtásra kész` (2026-10-09) — **újranyitva** ugyanaznap az 5. témával
 - [x] a Dokumentáció szakasz újramérése döntésenként (`grep`): a `skills-and-agents.md` skill- és agent-sorai, az `ale-spec-directory-structure.md` skill-, közös blokk- és script-sorai felvéve; a `model-selection.md`, a `platform-integration.md` és a `routes.md` mérve nem érintett (2026-10-09)
 - [x] felvéve az 5. téma: a `jegyzet.md` nyitott tételei; mérve mind a 20 tétel (2.6): 13 kész, 6 nyitott — `Q23`–`Q28` (2026-10-09)
-- [ ] `Q23` — Jira-integráció
-- [ ] `Q24` — a `synchronize` és a `report-bug` élő próbája
-- [ ] `Q25` — a párhuzamos ciklusok roadmap-ütközése
-- [ ] `Q26` — a CI-példák
-- [ ] `Q27` — a `09` deployja, ha a ciklus már telepített
-- [ ] `Q28` — a modernizációs tudásrés
-- [ ] az 5. téma csomagjai, próbái és doksi-sorai
-- [ ] a specifikáció újbóli lezárása: `Végrehajtásra kész`
+- [x] `Q23` → (a): külön kör, a doksi lehetőségként említi (`D31`)
+- [x] `Q24` → (a): élő próba mind a négy ágra (`D32`)
+- [x] `Q25` → (a): `roadmap-merge.py` a merge-ágon (`D33`)
+- [x] `Q26` → (a): élő futtatással talált négy hiba + gépi őr (`DG10`) (`D34`)
+- [x] `Q27` → (a)+(c): a terv mezője + a 3/a harmadik választása (`D35`)
+- [x] `Q28` → később, külön körben (`D36`)
+- [x] az 5. téma csomagjai (`P22`–`P24`), próbái (52.–62.) és doksi-sorai (2026-10-09)
+- [x] a specifikáció újbóli lezárása: `Végrehajtásra kész` (2026-10-09)
 
 ## C. Végrehajtás
 
@@ -80,8 +80,11 @@
 - [ ] `P19` — a konfigurációs kulcs hatása (`D28`)
 - [ ] `P20` — az előkészítés és a környezeti hiba (`D29`)
 - [ ] `P21` — a `08` határa és újrafuttatása (`D30`)
+- [ ] `P22` — a roadmap gépi egyesítése (`D33`)
+- [ ] `P23` — a CI-példák és az őrük (`D34`)
+- [ ] `P24` — a `09` deployja, ha a ciklus már telepített (`D35`)
 - [ ] `P9` — a dokumentáció és a meta-prompt (`D10`)
-- [ ] `P10` — a záró próbák (21.–23.)
+- [ ] `P10` — a záró próbák (21.–23.) és a `report-bug` / `synchronize-cycle` élő próbái (52.–55., `D32`)
 
 ## D. Nyitott tételek
 
