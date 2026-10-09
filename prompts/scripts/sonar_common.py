@@ -173,7 +173,9 @@ def read_mode(conventions_path, strict=False):
 # ── a beállítások (`.alespec-env/` + `.alespec-secrets/` + env var) ──────────────
 def settings(conventions_path, mode):
     """A Sonar adatai a betöltési sorrend szerint: {url, host, port, scheme, key, token,
-    container, volume}. A `SONAR_HOST_URL` env var (CI) felülírja a hármasból képzett URL-t."""
+    container, volume}. A `SONAR_HOST_URL` env var (CI) felülírja a hármasból képzett URL-t.
+    `local` módban nincs token: a keret konténere token nélkül fut, és egy másik szerverhez
+    való (pl. a `.alespec-secrets/`-ben maradt) token ott 401-et adna."""
     start = Path(conventions_path).resolve().parent
     get = lambda n: (read_env_value(n, start) or "").strip() or None
     root = find_root(start) or start
@@ -183,7 +185,7 @@ def settings(conventions_path, mode):
     url = os.environ.get("SONAR_HOST_URL") or (f"{scheme}://{host}:{port}" if host and port and scheme else None)
     name = re.sub(r"[^a-z0-9_.-]+", "-", root.name.lower()).strip("-") or "project"
     return {"url": url, "host": host, "port": port, "scheme": scheme, "key": get("SONAR_PROJECT_KEY"),
-            "token": get("SONAR_TOKEN"), "container": get("SONAR_CONTAINER") or f"ale-spec-sonar-{name}",
+            "token": None if mode == "local" else get("SONAR_TOKEN"), "container": get("SONAR_CONTAINER") or f"ale-spec-sonar-{name}",
             "volume": get("SONAR_VOLUME") or f"ale-spec-sonar-{name}-data", "root": root}
 
 
