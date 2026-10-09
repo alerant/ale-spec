@@ -85,7 +85,7 @@ Show the user the **title** of the issue, the first lines of the body (the machi
 python3 <platform-scripts-mappa>/alespec-issue.py send .alespec-issues/NN-<short-name>.md
 ```
 
-After a success the script writes the **<field:f_ai_forwarded>** line (with the title / URL of the issue) into the header of the file — commit this too; a re-run does not send again. `exit 4` (`gh` is missing, not logged in, no access; the Jira token is missing) → the file stays local, the script prints the manual command: pass it on verbatim.
+After a success the script writes the **<field:f_ai_forwarded>** line (with the title / URL of the issue) into the header of the file — commit this too; a re-run does not send again. `exit 4` (GitHub rejected the token of `.alespec-secrets/alespec-issue.env`; without a token `gh` is missing, not logged in, no access; the Jira token is missing) → the file stays local, the script prints the manual command: pass it on verbatim.
 
 ## 7. The closing message
 

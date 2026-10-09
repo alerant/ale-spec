@@ -236,15 +236,21 @@ Ha a keret a projektben **elakad** (megáll hibaleírással, kimerül a javító
 |---|---|---|
 | `Hibajelentés célja` | `alespec-repo` (alapérték) · `jira` · `command` · `helyben` | hova megy az elemzés |
 | `Projekt-kód` | rövid, egyedi azonosító (pl. `ACME-PAY`) | **minden célnál kötelező** — ebből látszik, honnan jött a jelentés; hiánya `exit 2` |
-| `Ale-spec repó` | `<owner>/<repo>` | `alespec-repo` mellett; üresen a telepített keret dokumentációs címéből képzett repó |
 | `Jira projekt` · `Jira cím` · `Jira token (env var)` | kulcs · URL · a változó NEVE | `jira` mellett; a token a `.alespec-secrets/`-ben |
 | `Hibajelentés parancs` | parancs `{file}` és `{title}` helyőrzővel | `command` mellett (a `notify.py` `command` csatornájának mintájára) |
+
+**A GitHub-cél adatai — nem a `conventions.md`-ben** (`alespec-repo` célnál; a betöltésük a többi keret-beállításéval azonos: környezeti változó → `.alespec-secrets/` → `.alespec-env/`):
+
+| fájl | sor | mit jelent |
+|---|---|---|
+| `.alespec-env/alespec-issue.env` (követett) | `ALESPEC_ISSUE_REPO=https://github.com/<owner>/<repo>` (vagy `<owner>/<repo>`) | a cél-repó; az `/as-project-setup` írja. Ha nincs, a régi `Ale-spec repó` mező, végül a telepített keret forrás-címe érvényes |
+| `.alespec-secrets/alespec-issue.env` (gitignore-olt) | `ALESPEC_ISSUE_GITHUB_TOKEN=<token>` | GitHub-token, csak a cél-repóra, `Issues: Read and write` joggal; a fejlesztő maga írja be, CI-ben a titok-tár adja. Ha van, a küldés a GitHub API-n megy, `gh` nélkül; ha nincs, a bejelentkezett `gh`-val |
 
 **Az issue tartalma** (`alespec-issue.py send`, gépiesen a fájlból): a címe `[<projekt-kód>] <egy mondat a bajról>`; a törzs elején gépi fejléc-tábla — projekt-kód, ciklus, fázis, az ágens platformja (és ha ismert, a modellje), az ale-spec verziója (ág, commit, címke, `dirty`), a prompt- és a projekt-nyelv, a projekt `HEAD`-je, a dátum, ki észlelte —, utána az elemzés teljes szövege; címkék, ahol a cél ismeri őket (`alespec-issue`, `project:<kód>`, `phase:<fázis>`, `platform:<platform>`; a repóban nem létező címke kimarad, egy sorban jelezve).
 
 **Jóváhagyás küldés előtt — és miért.** A továbbítás kifelé megy: a keret repója más szervezeté lehet, az elemzés pedig a projekt kódjából, hostneveiből, naplóiból idéz. Ezért a parancs a küldés előtt megmutatja a címet, a törzs elejét és a gépi keresés találatait (belső gépnév, IP-cím, e-mail-cím, token-gyanús sor — `alespec-issue.py scan`), és egyetlen kérdéssel kér jóváhagyást: küldés · küldés szerkesztés után · csak helyben. Jóváhagyás nélkül nem küld. Sikeres küldés után a fájl fejlécébe a `Továbbítva: <URL>` sor kerül, és egy újrafuttatás nem küld újra.
 
-**Ha nincs hozzáférés.** A `gh` hiányzik, nincs bejelentkezve, vagy nincs joga a repóhoz (illetve a Jira tokenje hiányzik): a fájl helyben marad, a parancs kiírja a kézi parancsot (`gh issue create -R … -F …`), `exit 4`. Az `/as-project-setup` `alespec-repo` célnál a `gh auth status`-szal és a repó elérésével már a beállításkor kipróbálja.
+**Ha nincs hozzáférés.** A GitHub elutasítja a tokent (lejárt, vagy nincs `Issues` joga a repóra), illetve token nélkül a `gh` hiányzik, nincs bejelentkezve, vagy nincs joga a repóhoz (a Jira tokenje hiányzik): a fájl helyben marad, a parancs kiírja a kézi parancsot (`gh issue create -R … -F …`), `exit 4`. Az `/as-project-setup` `alespec-repo` célnál elmondja a két utat (token vagy `gh`), és token nélkül a `gh auth status`-szal és a repó elérésével már a beállításkor kipróbálja.
 
 ## Statikus ellenőrzések: a konfiguráció kötése
 

@@ -39,3 +39,4 @@ _The **names** of the variables in use, with a one-sentence description (no valu
 | Name | What it is for |
 |------|----------------|
 | `SONAR_TOKEN` | access to Sonar (only `Sonar mode: remote`: the central server, or a tokened local Sonar managed by the user) |
+| `ALESPEC_ISSUE_GITHUB_TOKEN` | sending the framework issue reports (`alespec-issue.env`; with the `alespec-repo` target): a GitHub token, only for the target repo, with `Issues: Read and write`. If it is set, the report goes through the GitHub API, without `gh` |

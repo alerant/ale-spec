@@ -236,15 +236,21 @@ If the framework **gets stuck** in the project (it stops with a failure descript
 |---|---|---|
 | `Issue target` | `alespec-repo` (default) · `jira` · `command` · `local` | where the analysis goes |
 | `Project code` | a short, unique identifier (e.g. `ACME-PAY`) | **mandatory for every target** — it shows where the report came from; missing → `exit 2` |
-| `Ale-spec repo` | `<owner>/<repo>` | with `alespec-repo`; empty: the repo derived from the documentation address of the installed framework |
 | `Jira project` · `Jira URL` · `Jira token (env var)` | key · URL · the NAME of the variable | with `jira`; the token in `.alespec-secrets/` |
 | `Issue command` | a command with the `{file}` and `{title}` placeholders | with `command` (on the pattern of the `command` channel of `notify.py`) |
+
+**The data of the GitHub target — not in `conventions.md`** (with the `alespec-repo` target; they load like the other framework settings: environment variable → `.alespec-secrets/` → `.alespec-env/`):
+
+| file | line | what it means |
+|---|---|---|
+| `.alespec-env/alespec-issue.env` (tracked) | `ALESPEC_ISSUE_REPO=https://github.com/<owner>/<repo>` (or `<owner>/<repo>`) | the target repo; `/as-project-setup` writes it. If it is missing, the old `Ale-spec repo` field applies, finally the source address of the installed framework |
+| `.alespec-secrets/alespec-issue.env` (gitignored) | `ALESPEC_ISSUE_GITHUB_TOKEN=<token>` | a GitHub token, only for the target repo, with `Issues: Read and write`; the developer writes it in, in CI the secret store provides it. If it is set, the report goes through the GitHub API, without `gh`; if not, through the logged-in `gh` |
 
 **The content of the issue** (`alespec-issue.py send`, mechanically from the file): its title is `[<project code>] <one sentence about the problem>`; at the start of the body a machine header table — project code, cycle, phase, the agent's platform (and if known, its model), the ale-spec version (branch, commit, tag, `dirty`), the prompt and project language, the project `HEAD`, the date, who detected it —, then the full text of the analysis; labels where the target knows them (`alespec-issue`, `project:<code>`, `phase:<phase>`, `platform:<platform>`; a label that does not exist in the repo is left out, signalled in one line).
 
 **Approval before sending — and why.** Forwarding goes out: the framework's repository may belong to another organization, and the analysis quotes the project's code, host names, logs. So before sending the command shows the title, the start of the body and the findings of the machine search (an internal host name, an IP address, an e-mail address, a token-like line — `alespec-issue.py scan`), and asks for approval with one question: send · send after editing · local only. Without approval it does not send. After a successful send the `Forwarded: <URL>` line goes into the header of the file, and a re-run does not send again.
 
-**Without access.** `gh` is missing, not logged in, or has no right to the repo (or the Jira token is missing): the file stays local, the command prints the manual command (`gh issue create -R … -F …`), `exit 4`. With the `alespec-repo` target `/as-project-setup` already tries it at setup time, with `gh auth status` and reaching the repo.
+**Without access.** GitHub rejects the token (expired, or no `Issues` permission on the repo), or without a token `gh` is missing, not logged in, or has no right to the repo (or the Jira token is missing): the file stays local, the command prints the manual command (`gh issue create -R … -F …`), `exit 4`. With the `alespec-repo` target `/as-project-setup` explains the two ways (token or `gh`), and without a token already tries it at setup time, with `gh auth status` and reaching the repo.
 
 ## Static checks: binding the configuration
 

@@ -85,7 +85,7 @@ Mutasd meg a felhasználónak az issue **címét**, a törzs első sorait (a gé
 python3 <platform-scripts-mappa>/alespec-issue.py send .alespec-issues/NN-<rövid-név>.md
 ```
 
-Siker után a script a fájl fejlécébe írja a **<field:f_ai_forwarded>** sort (az issue címével / URL-jével) — ezt is commitold; egy újrafuttatás nem küld újra. `exit 4` (a `gh` hiányzik, nincs bejelentkezve, nincs hozzáférés; a Jira tokenje hiányzik) → a fájl helyben marad, a script kiírja a kézi parancsot: add tovább szó szerint.
+Siker után a script a fájl fejlécébe írja a **<field:f_ai_forwarded>** sort (az issue címével / URL-jével) — ezt is commitold; egy újrafuttatás nem küld újra. `exit 4` (a GitHub elutasította a `.alespec-secrets/alespec-issue.env` tokenjét; token nélkül a `gh` hiányzik, nincs bejelentkezve, nincs hozzáférés; a Jira tokenje hiányzik) → a fájl helyben marad, a script kiírja a kézi parancsot: add tovább szó szerint.
 
 ## 7. A záró üzenet
 

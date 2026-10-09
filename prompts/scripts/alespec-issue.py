@@ -34,6 +34,15 @@ Alparancsok:
 A hibajelentés-szakasz (`## Ale-spec hibajelentés` / `## Ale-spec issue reporting`)
 mezői `**Mező:** érték` sorok — lásd a `SECTION_TITLES` és a `FIELDS` szótárt.
 
+Az `alespec-repo` cél adatai a két beállítás-mappában (a `secrets_env` tölti be):
+  `.alespec-env/alespec-issue.env`      `ALESPEC_ISSUE_REPO=<GitHub-cím vagy owner/repo>`
+                                        — követett; a régi `Ale-spec repó` mező
+                                        tartalékként érvényes, végül a telepített
+                                        keret forrása
+  `.alespec-secrets/alespec-issue.env`  `ALESPEC_ISSUE_GITHUB_TOKEN=<token>` — ha van,
+                                        a küldés a GitHub API-n megy, `gh` nélkül;
+                                        ha nincs, a bejelentkezett `gh`-val
+
 Kilépő kód: 0 = rendben · 1 = a küldés más okból bukott
             2 = használati / konfigurációs hiba
             4 = hiányzó eszköz vagy hozzáférés (gh, bejelentkezés, jogosultság, token)
@@ -54,6 +63,9 @@ from datetime import datetime
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
+REPO_ENV = "ALESPEC_ISSUE_REPO"
+TOKEN_ENV = "ALESPEC_ISSUE_GITHUB_TOKEN"
+GITHUB_API = "https://api.github.com"
 ISSUES_DIR = ".alespec-issues"
 SEQUENCE_FILE = ".sequence"
 NAME_RE = re.compile(r"^(\d+)-.+\.md$")
@@ -119,9 +131,12 @@ _MSG = {
         "no_section": "MEGJEGYZÉS: a `conventions.md`-ben nincs `## {title}` szakasz — a cél az alapértelmezett `alespec-repo`.",
         "no_code": "HIBA: hiányzik a `{field}` mező (conventions.md → `## {title}`) — minden célhoz kötelező.",
         "bad_target": "HIBA: ismeretlen hibajelentés-cél: {value!r} — érvényes: alespec-repo · jira · command · helyben/local (`{field}`).",
-        "no_repo": ("HIBA: az ale-spec repója nem állapítható meg (az `alespec-install.json` forrása nem GitHub-cím) — "
-                    "add meg a `{field}` mezőt (`<owner>/<repo>`) a conventions.md `## {title}` szakaszában."),
-        "bad_repo": "HIBA: a `{field}` mező értéke nem `<owner>/<repo>` alakú: {value!r}",
+        "no_repo": ("HIBA: a hibajelentések repója nem állapítható meg (az `alespec-install.json` forrása nem GitHub-cím) — "
+                    "írd be a `.alespec-env/alespec-issue.env` fájlba: `{env}=https://github.com/<owner>/<repo>`."),
+        "bad_repo": "HIBA: a `{field}` értéke nem GitHub-cím és nem `<owner>/<repo>` alakú: {value!r}",
+        "api_access": "HIBA: a GitHub elutasította a tokent vagy a jogosultságot a(z) `{repo}` repóhoz (HTTP {code}) — a fájl helyben marad. A token (`{env}`) kapjon `Issues: Read and write` jogot erre a repóra.",
+        "api_http": "HIBA: a GitHub HTTP {code} — {err}",
+        "api_net": "HIBA: a GitHub nem érhető el: {err}",
         "missing_field": "HIBA: a `{target}` célhoz hiányzik a `{field}` mező (conventions.md → `## {title}`).",
         "no_token": ("HIBA: a(z) `{env}` környezeti változó (a Jira tokenje) nincs beállítva. Írd a gitignore-olt "
                      "`.alespec-secrets/` mappa egy fájljába (`{env}=<token>`, Jira Cloudon `<e-mail>:<token>`) — "
@@ -167,9 +182,12 @@ _MSG = {
         "no_section": "NOTE: `conventions.md` has no `## {title}` section — the target is the default `alespec-repo`.",
         "no_code": "ERROR: the `{field}` field is missing (conventions.md → `## {title}`) — it is mandatory for every target.",
         "bad_target": "ERROR: unknown issue target: {value!r} — valid: alespec-repo · jira · command · helyben/local (`{field}`).",
-        "no_repo": ("ERROR: the ale-spec repo cannot be determined (the source in `alespec-install.json` is not a GitHub URL) — "
-                    "set the `{field}` field (`<owner>/<repo>`) in the `## {title}` section of conventions.md."),
-        "bad_repo": "ERROR: the value of the `{field}` field is not of the form `<owner>/<repo>`: {value!r}",
+        "no_repo": ("ERROR: the repo of the issue reports cannot be determined (the source in `alespec-install.json` is not a GitHub URL) — "
+                    "write it into the `.alespec-env/alespec-issue.env` file: `{env}=https://github.com/<owner>/<repo>`."),
+        "bad_repo": "ERROR: the value of `{field}` is neither a GitHub URL nor of the form `<owner>/<repo>`: {value!r}",
+        "api_access": "ERROR: GitHub rejected the token or the permission for the `{repo}` repo (HTTP {code}) — the file stays local. Give the token (`{env}`) the `Issues: Read and write` permission on this repo.",
+        "api_http": "ERROR: GitHub HTTP {code} — {err}",
+        "api_net": "ERROR: GitHub cannot be reached: {err}",
         "missing_field": "ERROR: the `{field}` field is missing for the `{target}` target (conventions.md → `## {title}`).",
         "no_token": ("ERROR: the `{env}` environment variable (the Jira token) is not set. Write it into a file of the "
                      "gitignored `.alespec-secrets/` folder (`{env}=<token>`, on Jira Cloud `<e-mail>:<token>`) — "
@@ -641,6 +659,55 @@ def send_github(repo, title, body, labels, path, dry_run):
     return 0, (urls[-1] if urls else r.stdout.strip())
 
 
+def _api(method, url, token, payload=None):
+    req = urllib.request.Request(url, method=method,
+                                 data=json.dumps(payload).encode("utf-8") if payload is not None else None,
+                                 headers={"Accept": "application/vnd.github+json",
+                                          "Authorization": f"Bearer {token}",
+                                          "X-GitHub-Api-Version": "2022-11-28",
+                                          "Content-Type": "application/json"})
+    with urllib.request.urlopen(req, timeout=30) as resp:
+        return json.loads(resp.read().decode("utf-8", "replace") or "null")
+
+
+def send_github_api(repo, title, body, labels, token, dry_run):
+    """Küldés a GitHub REST API-n, a `.alespec-secrets/` tokenjével — `gh` nélkül."""
+    if dry_run:
+        print(f"{msg('request')}: POST {GITHUB_API}/repos/{repo}/issues (token: {TOKEN_ENV})")
+        return 0, None
+    try:
+        existing = set()
+        page = 1
+        while True:
+            got = _api("GET", f"{GITHUB_API}/repos/{repo}/labels?per_page=100&page={page}", token) or []
+            existing.update(lb.get("name") for lb in got)
+            if len(got) < 100:
+                break
+            page += 1
+        kept = [lb for lb in labels if lb in existing]
+        dropped = [lb for lb in labels if lb not in existing]
+        if dropped:
+            print(msg("dropped", labels=", ".join(dropped)), flush=True)
+        data = _api("POST", f"{GITHUB_API}/repos/{repo}/issues", token,
+                    {"title": title, "body": body, "labels": kept})
+    except urllib.error.HTTPError as exc:
+        try:
+            detail = json.loads(exc.read().decode("utf-8", "replace")).get("message", "")
+        except (ValueError, OSError, AttributeError):
+            detail = ""
+        if exc.code in (401, 403, 404):
+            err("api_access", repo=repo, code=exc.code, env=TOKEN_ENV)
+            if detail:
+                print(f"GitHub: {detail.replace(token, '…')}", file=sys.stderr)
+            return 4, None
+        err("api_http", code=exc.code, err=str(exc.reason).replace(token, "…"))
+        return 1, None
+    except (urllib.error.URLError, OSError, ValueError) as exc:
+        err("api_net", err=str(exc).replace(token, "…"))
+        return 1, None
+    return 0, (data or {}).get("html_url") or "github"
+
+
 def send_jira(cfg, title, body, labels, dry_run):
     for key in ("jira_url", "jira_project", "jira_token"):
         if not cfg.get(key):
@@ -755,15 +822,24 @@ def cmd_send(args):
 
     repo = None
     if target == "alespec-repo":
-        repo = cfg.get("repo")
-        if repo and not re.fullmatch(r"[\w.-]+/[\w.-]+", repo):
-            repo = github_repo_of(repo) or repo
-            if not re.fullmatch(r"[\w.-]+/[\w.-]+", repo):
-                err("bad_repo", field=fname("repo"), value=cfg.get("repo"))
+        try:
+            from secrets_env import load_secrets
+            load_secrets(quiet=True)
+        except ImportError:
+            pass
+        # A sorrend: `ALESPEC_ISSUE_REPO` (környezet / `.alespec-env/`) → a régi
+        # `conventions.md`-mező → a telepített keret forrása.
+        raw, label = os.environ.get(REPO_ENV, "").strip(), REPO_ENV
+        if not raw:
+            raw, label = (cfg.get("repo") or "").strip(), fname("repo")
+        if raw:
+            repo = raw if re.fullmatch(r"[\w.-]+/[\w.-]+", raw) else github_repo_of(raw)
+            if not repo:
+                err("bad_repo", field=label, value=raw)
                 return 2
         repo = repo or default_repo(info)
         if not repo:
-            err("no_repo", field=fname("repo"), title=title_sec)
+            err("no_repo", env=REPO_ENV)
             return 2
 
     if args.dry_run:
@@ -775,7 +851,11 @@ def cmd_send(args):
         print()
 
     if target == "alespec-repo":
-        rc, url = send_github(repo, title, body, labels, path, args.dry_run)
+        token = os.environ.get(TOKEN_ENV, "").strip()
+        if token:
+            rc, url = send_github_api(repo, title, body, labels, token, args.dry_run)
+        else:
+            rc, url = send_github(repo, title, body, labels, path, args.dry_run)
     elif target == "jira":
         rc, url = send_jira(cfg, title, body, labels, args.dry_run)
     else:
