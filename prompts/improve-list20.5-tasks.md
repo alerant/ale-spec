@@ -80,7 +80,7 @@
 - [x] `P19` — a konfigurációs kulcs hatása (`D28`)
 - [x] `P20` — az előkészítés és a környezeti hiba (`D29`)
 - [x] `P21` — a `08` határa és újrafuttatása (`D30`)
-- [ ] `P22` — a roadmap gépi egyesítése (`D33`)
+- [x] `P22` — a roadmap gépi egyesítése (`D33`)
 - [ ] `P23` — a CI-példák és az őrük (`D34`)
 - [ ] `P24` — a `09` deployja, ha a ciklus már telepített (`D35`)
 - [ ] `P9` — a dokumentáció és a meta-prompt (`D10`)

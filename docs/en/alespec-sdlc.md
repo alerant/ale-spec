@@ -154,6 +154,10 @@ committed, the branch parked, a `suspended.md` marker in its folder) does not oc
 cycle that merges later, **during development, on the cycle branch**, not at merge time. That is
 what `/as-synchronize-cycle` is for (section 6).
 
+**The roadmap is the exception:** both cycles write it even in the planning window, and this causes
+no stop — when the main branch is brought in, `roadmap-merge.py` merges the two sides cycle section
+by cycle section, and asks only if both sides rewrote the same section substantively.
+
 ## 5. Fixing a bug
 
 ### 5.1 The entry point: `/as-report-bug`
@@ -216,7 +220,8 @@ One entry point, three branches. If the main branch is **ahead** of the cycle br
 **A) There was a bugfix cycle.** It brings fresh `main` into the cycle branch — rebase if the
 branch is not pushed, **merge** if a PR is open on it —, deletes the suspension marker, and hands
 over to `05-analyze`: anchors, file existence, plan↔code consistency, semantic round. On `PASS`
-the cycle continues where it left off; on `FAIL` the findings belong to the plan or task phase.
+the cycle continues where it left off; on `FAIL` the findings belong to the plan or task phase. A roadmap conflict
+during the bring-in is resolved mechanically by `roadmap-merge.py`; only a conflict in another file stops it.
 
 The reference point is **`main`**, not the bugfix branch: the bugfix cycle's branch is deleted
 after its merge, and several of them may have landed meanwhile.

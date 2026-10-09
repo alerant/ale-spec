@@ -34,7 +34,9 @@
 #            SHA-n → egyenesen a CE8-ra; a CI saját, már bukott
 #            commitjára nem indul újra
 #   CE4      a fő branch behozása a ciklus ágába (`git merge`, nem   1.
-#            rebase: a rebase force pusht kérne); ütközés → exit 2
+#            rebase: a rebase force pusht kérne); a `specs/roadmap.md`
+#            ütközése gépi egyesítés (`roadmap-merge.py`); más
+#            ütközés → exit 2
 #   CE4/b    verzió-léptetés (`version-bump.py`), a validálás ELŐTT, 1.
 #            hogy a kör azt mérje, ami landol
 #   CE5      a validálás: a kihagyás döntése (`pr-round.py skip`),   2.
@@ -821,6 +823,24 @@ ce4_merge_base() {
     return 0
   fi
   local conflicts; conflicts="$(git diff --name-only --diff-filter=U 2>/dev/null)"
+  # A párhuzamos ciklusok roadmapja: a `specs/roadmap.md` ütközését a keret gépileg
+  # egyesíti (ciklus-szakaszonként, a pipák és a lezárások uniójával); ha ez volt az
+  # EGYETLEN ütköző fájl, és a script feloldotta, a merge commitolható.
+  if printf '%s
+' "$conflicts" | grep -qx 'specs/roadmap.md'; then
+    local rm_out rm_rc=0
+    rm_out="$("$PYTHON_BIN" "${SCRIPT_DIR}/roadmap-merge.py" --file specs/roadmap.md 2>&1)" || rm_rc=$?
+    printf '%s\n' "$rm_out" | sed 's/^/  /' >&2
+    if [ "$rm_rc" -eq 0 ]; then
+      conflicts="$(git diff --name-only --diff-filter=U 2>/dev/null)"
+      if [ -z "$conflicts" ]; then
+        ci_git commit -q --no-edit >/dev/null 2>&1 && {
+          log "  ✓ ${behind} commit behozva az origin/${BASE}-ből; a roadmap ütközése gépileg egyesítve → $(git rev-parse --short HEAD)"
+          return 0
+        }
+      fi
+    fi
+  fi
   git merge --abort 2>/dev/null || true
   if [ -z "$conflicts" ]; then
     # Nem ütközés: a git el sem kezdte az egyesítést — tipikusan a CE2 telepítése

@@ -150,6 +150,10 @@ A sávot az **aktív** munka foglalja, nem a megnyitott ciklus: egy **felfügges
 mergelődő ciklusban **még a fejlesztési időben, a ciklus ágán** kell szinkronizálni, nem a merge
 pillanatában. Erre való a `/as-synchronize-cycle` (6. szakasz).
 
+**A roadmap kivétel:** azt a tervezési ablakban is mindkét ciklus írja, és ez nem okoz megállást —
+a fő branch behozásakor a `roadmap-merge.py` ciklus-szakaszonként egyesíti a két oldalt, és csak
+akkor kérdez, ha ugyanazt a szakaszt mindkét oldal érdemben átírta.
+
 ## 5. A hibajavítás
 
 ### 5.1 A belépő: `/as-report-bug`
@@ -210,7 +214,8 @@ Egy belépő, három ág. Ha a fő branch **előrébb jár** a ciklus ágánál,
 pusholva; **merge**, ha PR van nyitva rá —, törli a felfüggesztés jelölőjét, és az `05-analyze`-ra
 adja át a szót: horgonyok, fájllétezés, terv↔kód konzisztencia, szemantikai kör. `PASS` esetén a
 ciklus ott folytatódik, ahol tartott; `FAIL` esetén a megállapítások a terv- vagy a task-fázis
-dolga.
+dolga. A roadmap ütközését a behozás közben a `roadmap-merge.py` gépileg oldja fel; csak a többi
+fájl ütközése állítja meg.
 
 A referenciapont a **`main`**, nem a bugfix ága: a hibajavító ciklus ága a merge után törlődik, és
 közben több is landolhatott.

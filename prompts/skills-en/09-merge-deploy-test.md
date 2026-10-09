@@ -375,6 +375,9 @@ git branch -D feature/cycle-NN-<cycle-name>
 ### Handling a merge conflict
 
 If a merge conflict occurs during the merge:
+
+**A roadmap conflict is not a question:** if `specs/roadmap.md` is among the conflicting files, first run `python3 <platform-scripts-mappa>/roadmap-merge.py --file specs/roadmap.md` — the script merges the three git versions (common ancestor, the cycle branch, the main branch) cycle section by cycle section, and `git add`s the result (during a rebase too; there again at every stopped commit, then `git rebase --continue`). `exit 0` → the roadmap is resolved; `exit 1` → both sides rewrote the same section substantively: STOP, the script names the section. For the other conflicting files the rule is unchanged.
+
 1. **Do NOT invent the resolution.** List the conflicting files (`git status`).
 2. For each conflicting file look at both sides (the version of the main branch and of the cycle branch), and by `plan.md` / `spec.md` decide which is the right one — or whether the two have to be merged together.
 3. If the resolution is clear from the intent of the cycle, resolve it, rerun the relevant check, then commit.

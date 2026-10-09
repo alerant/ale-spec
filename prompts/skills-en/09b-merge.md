@@ -74,7 +74,9 @@ git log --oneline HEAD..origin/main
   ```bash
   git merge origin/main
   ```
-  **On a conflict do not invent the resolution** — this is a non-fixable case: **STOP**, the main branch is untouched, and tell the user which files conflict. In a machine run the CI entry point writes a failure description (`test-report/pr-validate/failed-validation-NN.md`) and stops with `exit 2`.
+  **A roadmap conflict is not a question:** if `specs/roadmap.md` is among the conflicting files, first run `python3 <platform-scripts-mappa>/roadmap-merge.py --file specs/roadmap.md` — the script merges the three git versions (common ancestor, the cycle branch, the main branch) cycle section by cycle section, and `git add`s the result (during a rebase too; there again at every stopped commit, then `git rebase --continue`). `exit 0` → the roadmap is resolved; `exit 1` → both sides rewrote the same section substantively: STOP, the script names the section. For the other conflicting files the rule is unchanged.
+
+  **On any other conflict do not invent the resolution** — this is a non-fixable case: **STOP**, the main branch is untouched, and tell the user which files conflict. In a machine run the CI entry point writes a failure description (`test-report/pr-validate/failed-validation-NN.md`) and stops with `exit 2`.
 
 After that the **version bump**, with a single script call — BEFORE the validation, so that the round measures what lands:
 

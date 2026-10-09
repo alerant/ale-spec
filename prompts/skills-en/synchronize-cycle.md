@@ -62,7 +62,8 @@ _Without a remote use `main`, without `git fetch`; `main` is replaced by the `<f
 3. **Bringing in the fresh main branch — by the push state, not with a hard-coded rebase:**
    - the branch is **not pushed, and has no PR** (`git ls-remote --heads origin <the cycle branch>` is empty — **and with no `origin` at all** the branch counts as not pushed) → `git rebase origin/main`;
    - the branch **is pushed, or has a PR** → `git merge origin/main` (rewriting a pushed branch would spoil other people's work).
-   On a conflict **do not invent the resolution**: list the conflicting files, and in an unclear case STOP, the user decides.
+   **A roadmap conflict is not a question:** if `specs/roadmap.md` is among the conflicting files, first run `python3 <platform-scripts-mappa>/roadmap-merge.py --file specs/roadmap.md` — the script merges the three git versions (common ancestor, the cycle branch, the main branch) cycle section by cycle section, and `git add`s the result (during a rebase too; there again at every stopped commit, then `git rebase --continue`). `exit 0` → the roadmap is resolved; `exit 1` → both sides rewrote the same section substantively: STOP, the script names the section. For the other conflicting files the rule is unchanged.
+   On any other conflict **do not invent the resolution**: list the conflicting files, and in an unclear case STOP, the user decides.
 4. **Deleting the marker — committed**, from here on the phase skills do not stop: <!-- INCLUDE:shared/commit-no-ask.md#commit-rule -->
    ```bash
    git rm specs/cycle-NN-<cycle-name>/suspended.md
@@ -80,7 +81,7 @@ It runs when the cycle is not suspended, but new commits landed on the main bran
 
 1. **The cycle branch** — as in A/1.
 2. **What changed on the main branch** — as in A/2.
-3. **Bringing in the fresh main branch** — as in A/3: not pushed and no PR → `rebase`; pushed or has a PR → `merge`; on a conflict STOP, the user decides.
+3. **Bringing in the fresh main branch** — as in A/3: not pushed and no PR → `rebase`; pushed or has a PR → `merge`; a roadmap conflict is resolved by `roadmap-merge.py`, on any other conflict STOP, the user decides.
 4. **There is no marker, nothing to delete.** The `rebase` or the `merge` is the trace itself; no separate commit is needed.
 5. **Handover** — per the section *Handover by where the cycle stands* below.
 
