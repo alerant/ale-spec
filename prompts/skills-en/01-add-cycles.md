@@ -33,7 +33,7 @@ This is **phase 1 (0–9)** of the process: 0-init · **1-cycles ←** · 2-spec
 
 ## <field:f_prerequisite>
 
-1. **`conventions.md` existence check:** read `conventions.md` at the project root. If it doesn't exist, STOP — send them back to the `00` project setup phase (`/as-project-setup`).
+1. **`conventions.md` existence check:** read `conventions.md` at the project root. If it doesn't exist, STOP — send them back to the `00` project setup phase (`/as-project-setup`). If the **<field:f_trial_deploy>** field of the `## <sec:cv_deploy>` section is `<status:trial_undecided>`, remind in one line: the trial deploy is not decided yet, so a deployment error of a cycle that affects the deployment only shows at the end of the cycle — it is filled in with `/as-project-setup deploy` (this does not hold up adding the cycle).
 2. **Git preflight (shared description):** 01 is the **branch-opening** phase — the *full* preflight applies to it (no-VCS gate + working-tree check + branch-opening preflight: fresh, clean `main`, and resume detection). You do **not** run the actual `git switch -c` here, but AFTER the cycle number + name have been determined, at the closing of the given mode (A/B/C) (BD5).
 
 <!-- INCLUDE:shared/git-preflight.md -->

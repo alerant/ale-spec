@@ -104,9 +104,93 @@ A PR nélküli ciklusvég (`/as-merge-deploy-test`) a ciklust a beolvasztás el�
 | **Előállítás** | `Build és deploy parancs` · `Csomag-címke` · `Csomag tárolója` | a parancs szó szerint; a `{version}` helyőrző a léptetett `VERSION`-re cserélődik; ha a címke registryt nevez meg, a `Csomag tárolója` mondja ki, honnan tölti le a csomagot a cél-környezet, és hogy a parancs fel is tölti-e (vagy más úton kerül fel) |
 | **Deploy-ellenőrzés** | `Health-check` (az elvárt eredménnyel) · `Futó verzió lekérdezése` · `Rollout-időkorlát` | a health-check zöldjéig a dev-teszt nem indul; a futó verziónak egyeznie kell a `VERSION`-nel |
 | **Visszaállítás** | `Hiba-diagnosztika` · `Visszaállító parancs` · `Mikor használandó` | bukáskor előbb a `Hiba-diagnosztika` parancsa menti az okot (pl. a pod naplóját és a környezet eseményeit, `dev-test/diagnostics.log`), utána a visszaállító parancs a teszt-környezetet az előző verzióra állítja (`rollback.log`) — **visszaállító parancs nélkül a deploy nem indul** |
+| **Próba-telepítés** | `Telepítési fájlok` · `Próba-telepítés` | a telepítő készlet fájljainak mintái (ebből ismeri fel a keret a telepítést érintő ciklust), és a próba-telepítés módja: `homokozó` · `helyi klaszter` · `nincs — <indok>` · `még nincs kitalálva` — lásd lent; **`kész` deploy mellett mindkettő kötelező**, és a próba-telepítés a PR-es úton is él |
 
 Az új mezők **opcionálisak**, egy kivétellel (kötelező továbbra is a `Build és deploy parancs` és a `Visszaállító parancs`). A kivétel a `Csomag tárolója`: ha a `Csomag-címke` registryt nevez meg (`host.tld[:port]/…`), kötelező, és a hiányát a `run-tests.py --deploy-state` hibaként jelzi (`exit 2`). Üres `Hiba-diagnosztika` mellett a hibaleírás kimondja, hogy az ok a visszaállítás után nem nyomozható. A mezők neve és alakja (`**Mező:** érték`) a csoportosítás mellett is a régi, ezért a lapos, régi szekció változatlanul működik. A `remote` kategória `validate` fázisa mellett a `Futó verzió lekérdezése` ajánlott: a validálás ezzel bizonyíthatja, hogy a futó verzió a ciklusé.
 
 **A `package-smoke` és a próba-deploy.** `kész` deploy-szekció mellett a validálás egy `package-smoke` sort kér (a terv gépi táblájában, vagy a projekt-szintű táblában, amelyet minden ciklus örököl): a megépített csomagot a telepítési sablon konfigurációjával indítja el, megvárja a health-checket, majd leállítja. Ha a projekt ezt nem kéri, a szekcióban kivétel áll: `**package-smoke:** none — <ki, mikor, miért>` — indok nélkül hiba, és a hiány a validálás belépőjén megállít (`PS1`). Amikor a szekció `kész` lesz, az `00` (`/as-project-setup`) a felhasználó kifejezett jóváhagyásával próba-deployt ajánl a fő branch aktuális verziójával (build és deploy, health-check, visszaállítás); siker esetén ez lesz az első bejegyzett sikeres deploy.
 
 **Az utolsó sikeres deploy nyoma nem itt él.** A `conventions.md` emberi kézzel írt szabály, állapotot nem tart: az utolsó sikeres deploy dátumát és verzióját a gép írja a követett `.alespec-env/deploy.env` fájlba (`DEPLOY_LAST_SUCCESS=<dátum> <verzió>`, a `run-tests.py --deploy-success <verzió>` hívással — a próba-deploy és minden zöld dev-teszt után). A `--deploy-state` kiírja; ha a sor hiányzik, a következő deploy a lánc **első futása**, és a ciklusvég ezt a megerősítő kérdésben ki is mondja.
+
+### A próba-telepítés és a `.alespec-hooks/sandbox.sh`
+
+**Miért.** A helyi validálás nem hasonlít eléggé a telepített futásra: a telepítési sablonból hiányzó konfiguráció, egy új titok, a klaszterben másképp viselkedő kód (egy `localhost`-ra mutató, csendben létrejövő kapcsolat), egy nem használt tanúsítvány csak a telepítéskor derül ki. Ha ez a ciklusvégi dev-tesztben derül ki, a javítás kézi visszaút; ha a validálás teljes körében, a javító hurok maga kijavítja. Ezért **ha egy ciklus a telepítést érinti** — a terve kimondja (`Telepítést érint: igen`), vagy egy tervezett módosítása a `Telepítési fájlok` mintáira esik, vagy a `Konfiguráció-életút` táblában új, telepítéskor beadott paramétert vesz fel —, a validálás teljes köre a ciklus kódját **egy próba-célba** telepíti, és ott smoke-teszteli. A valódi, közös fejlesztői környezet futó példányához **nem nyúl**: az a ciklusvég (vagy PR-es úton a projekt CI/CD-je) dolga.
+
+**A három mód (`Próba-telepítés`).** A projekt-beállítás (`/as-project-setup deploy`, bármikor újrafuttatható) dönti el, mit ér el a fejlesztői gép és a PR körének CI-je:
+
+| mód | mit jelent | mi fut a validálásban |
+|---|---|---|
+| `homokozó` | a fejlesztői környezet egy homokozója (külön névtér / projekt / erőforráscsoport), ahová a gép telepíthet | a hook: `down` → `up` → `smoke` → (bukáskor) `diag` → `down` |
+| `helyi klaszter` | egygépes, Kubernetes-szerű klaszter vagy konténer-futtató a fejlesztői gépen | ugyanígy, a helyi célra |
+| `nincs — <indok>` | egyik sem elérhető | a `package-smoke` a **telepítéshez hasonló konfigurációval**: a terv minden új, telepítéskor beadott paramétere a smoke konfigurációjában (kitalált, titok nélküli értékkel), a külső függőségek nem a konténer `localhost`-ján; a terv kimondja, mit nem fed (valódi hálózat, valódi titkok, jogosultság) — ezt a ciklusvég valódi telepítése fogja meg |
+| `még nincs kitalálva` | nyitott | a `nincs` ága; a keret emlékeztet (`as-cycle-status` fejléce, `as-add-cycles`, a validálás záró üzenete) |
+
+**A tulajdon.** A `.ci/` a kereté (újratelepítéskor felülíródik, kivétel nélkül); a **`.alespec-hooks/` a projekté**: a telepítő mindkét üzemmódban létrehozza a mappát és a `sandbox.sh` **vázát**, ha nincs meg, meglévőt soha nem ír felül és nem töröl. A mappa `README.md`-je a kereté (minden telepítéskor frissül). A titkok a `.alespec-secrets/`-ben maradnak — a keret betölti őket a hook környezetébe; a `secrets-check.py` a hookban álló, titoknak látszó literálra figyelmeztet.
+
+**A szerződés.** Egy fájl, négy alparancs, ugyanaz helyben, a PR körében és a ciklusvég javító hurkában:
+
+| | |
+|---|---|
+| **bemenet** (env, a keret állítja) | `AS_CYCLE` (a ciklus mappájának neve) · `AS_VERSION` (a validálásban ciklus-címke: `<VERSION>-cycle-NN-<rövid commit>`, a ciklusvég hurkában a léptetett verzió) · `AS_DIAG_DIR` (a diagnosztika mappája a kör alatt) · `AS_RESULT_DIR` (a smoke eredményének mappája) · `AS_CI_RUN` (`1` a PR körében) · a `.alespec-secrets/` titkai |
+| `up` | a próba-készlet **futásidejű előállítása a végleges telepítő készletből** (a nevekben a ciklus neve és egy homokozó-utótag, a címkében a verzió), telepítés a próba-célba, az indulás megvárása |
+| `smoke` | a próba-példány smoke-tesztje — legalább az indulás és a health-check —, az eredmény az `AS_RESULT_DIR`-be (lehetőleg JUnit XML, hogy a riport-kapu olvassa) |
+| `diag` | a bukás okának mentése az `AS_DIAG_DIR`-be: a példány naplója, a cél-környezet eseményei, a generált készlet, és egy `deploy-snapshot.md` — a környezeti változók és a csatolt konfigurációs / titok-források **nevei és kulcsai, értékek nélkül** |
+| `down` | a próba-példány lebontása, idempotensen (a megszakadt futás maradékára is) |
+| **kilépési kód** | `0` rendben · `1` bukott (a telepítés, az indulás vagy a smoke — kód- vagy konfigurációs hiba, **a javító hurokba megy**, ugyanazon a számlálón, mint a többi bukás) · `3` nincs kitöltve (a váz) · `4` környezeti hiba (a próba-cél nem érhető el, hiányzó eszköz vagy hozzáférés — **megállás**, nem javító ágens, nem számlálódik) |
+
+A sorrendet a keret tartja (`run-tests.py --sandbox`): előbb `down` (a megszakadt futás maradéka), aztán `up` és `smoke`; bukáskor a `diag` a lebontás **előtt** fut; a végén **mindig** `down`. A kör mappájában a `sandbox-log.md` rögzíti alparancsonként a kilépési kódot és a kimenet végét. A próba-telepítés a `.alespec-env/deploy.env` `DEPLOY_LAST_SUCCESS` sorát **nem** írja — az a valódi, beolvasztott telepítés nyoma.
+
+**Nincs második készlet.** A hook nem egy külön, kézzel karbantartott telepítő készlet: a végleges sablonokból / chartokból / manifestekből állítja elő a próba-példányt, futásidőben, a nevek és a címke cseréjével. Így ha egy ciklus a végleges készletet bővíti (új ConfigMap-kulcs, új titok, új környezeti változó), a próba-telepítés ugyanazt a bővítést próbálja ki.
+
+**1. példa — homokozó a fejlesztői környezetben** (konténeres alkalmazás Kubernetes-szerű klaszterre, sablon-alapú készlettel; a `<…>` helyőrzőket a projekt adja):
+
+```bash
+#!/usr/bin/env bash
+set -uo pipefail
+NS="<homokozó-névtér>"
+NAME="<alkalmazás>-${AS_CYCLE}-sbx"            # a ciklus neve + homokozó-utótag
+render() { <sablon-renderelő> "$NAME" <készlet-mappa> --set image.tag="$AS_VERSION" --set fullnameOverride="$NAME"; }
+case "${1:-}" in
+  up)    command -v kubectl >/dev/null || exit 4
+         kubectl -n "$NS" auth can-i create deployments >/dev/null 2>&1 || exit 4
+         render > "$AS_DIAG_DIR/rendered.yaml" || exit 1
+         kubectl -n "$NS" apply -f "$AS_DIAG_DIR/rendered.yaml" || exit 1
+         kubectl -n "$NS" rollout status "deploy/$NAME" --timeout=5m || exit 1 ;;
+  smoke) kubectl -n "$NS" exec "deploy/$NAME" -- <health-parancs> > "$AS_RESULT_DIR/smoke.log" 2>&1 || exit 1 ;;
+  diag)  kubectl -n "$NS" logs "deploy/$NAME" --all-containers > "$AS_DIAG_DIR/pod.log" 2>&1
+         kubectl -n "$NS" get events --sort-by=.lastTimestamp > "$AS_DIAG_DIR/events.log" 2>&1
+         <a nevek és kulcsok kiírása a deploymentből, értékek nélkül> > "$AS_DIAG_DIR/deploy-snapshot.md" ;;
+  down)  kubectl -n "$NS" delete all,configmap,secret -l "app.kubernetes.io/instance=$NAME" --ignore-not-found >/dev/null ;;
+  *)     exit 2 ;;
+esac
+```
+
+**2. példa — helyi, egygépes klaszter** (ugyanaz az alkalmazás, a fejlesztői gépen): a különbség a célban és a csomag útjában van — a helyben épített image-et a klaszter saját betöltőjével teszi elérhetővé, és a külső függőségeket (adatbázis, cache, IdP) a klaszterben, nem a gép `localhost`-ján indítja:
+
+```bash
+#!/usr/bin/env bash
+set -uo pipefail
+CTX="<helyi-klaszter-kontextus>"
+NAME="<alkalmazás>-${AS_CYCLE}-sbx"
+k() { kubectl --context "$CTX" -n "$NAME" "$@"; }
+case "${1:-}" in
+  up)    kubectl config get-contexts "$CTX" >/dev/null 2>&1 || exit 4    # nincs helyi klaszter → környezeti hiba
+         <csomag-építés> "<alkalmazás>:$AS_VERSION" || exit 1
+         <a klaszter image-betöltője> "<alkalmazás>:$AS_VERSION" || exit 4
+         kubectl --context "$CTX" create namespace "$NAME" --dry-run=client -o yaml | kubectl --context "$CTX" apply -f - >/dev/null
+         k apply -f <függőségek-készlete> >/dev/null || exit 1           # pl. adatbázis, cache a klaszterben
+         <sablon-renderelő> "$NAME" <készlet-mappa> --set image.tag="$AS_VERSION" > "$AS_DIAG_DIR/rendered.yaml" || exit 1
+         k apply -f "$AS_DIAG_DIR/rendered.yaml" && k rollout status "deploy/$NAME" --timeout=5m || exit 1 ;;
+  smoke) k exec "deploy/$NAME" -- <health-parancs> > "$AS_RESULT_DIR/smoke.log" 2>&1 || exit 1 ;;
+  diag)  k logs "deploy/$NAME" --all-containers > "$AS_DIAG_DIR/pod.log" 2>&1; k get events > "$AS_DIAG_DIR/events.log" 2>&1
+         <a nevek és kulcsok kiírása, értékek nélkül> > "$AS_DIAG_DIR/deploy-snapshot.md" ;;
+  down)  kubectl --context "$CTX" delete namespace "$NAME" --ignore-not-found >/dev/null ;;
+  *)     exit 2 ;;
+esac
+```
+
+**A kitöltetlen hook.** A váz minden alparancsra `exit 3`-at ad. Ha a `Próba-telepítés` mező `nincs` vagy `még nincs kitalálva`, ez rendben van: a lépés kimarad, a riport kimondja, és a `package-smoke` (a telepítéshez hasonló konfigurációval) véd. Ha a mező `homokozó` vagy `helyi klaszter`, a váz **ellentmondás**: a projekt-beállítás befejezetlen, a `--deploy-state` és a validálás belépője `exit 2`-vel megáll.
+
+**Az `00` vázlata.** A projekt-beállítás a választott módhoz a projekt meglévő telepítő készletéből (`Build és deploy parancs`, `Telepítési fájlok`) **vázlatot ír** a `sandbox.sh`-ba, a felhasználó jóváhagyja, és egy próba-futás (`up` → `smoke` → `down`) kipróbálja. A hook a projekt fájlja, bármikor szerkeszthető; a projekt-beállítás újrafuttatása (`/as-project-setup deploy`) is átírhatja.
+
+**Honnan látszik a riportból.** A validálási kör `Teszt lépések` táblájában a `próba-telepítés` sora: lefutott (a `sandbox-log.md` és a smoke eredménye a kör mappájában), bukott (a diagnosztika a kör mappájában, a tétel a `Megállapítások` között), vagy kimaradt — kimondott okkal (`KÖNNYŰ` kör · a ciklus nem érinti a telepítést · `Próba-telepítés: nincs` / `még nincs kitalálva` · a hook váz). A PR körében ugyanez a sor mondja meg, hogy a CI próba-telepítése lefutott-e.

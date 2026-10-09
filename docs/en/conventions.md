@@ -104,9 +104,93 @@ The PR-less cycle end (`/as-merge-deploy-test`) installs the cycle on the test e
 | **Build** | `Build and deploy command` · `Package tag` · `Package registry` | the command verbatim; the `{version}` placeholder is replaced by the bumped `VERSION`; if the tag names a registry, the `Package registry` says where the target environment downloads the package from, and whether the command uploads it too (or it gets there another way) |
 | **Deploy verification** | `Health check` (with the expected result) · `Running version query` · `Rollout timeout` | until the health check is green, the dev test does not start; the running version must match `VERSION` |
 | **Rollback** | `Failure diagnostics` · `Rollback command` · `When to use` | on a failure the `Failure diagnostics` command first saves the cause (e.g. the pod log and the environment events, `dev-test/diagnostics.log`), then the rollback command puts the test environment back on the previous version (`rollback.log`) — **without a rollback command the deploy does not start** |
+| **Trial deploy** | `Deploy files` · `Trial deploy` | the patterns of the files of the deployment set (the framework recognises a cycle that affects the deployment from these), and the mode of the trial deploy: `sandbox` · `local cluster` · `none — <reason>` · `not decided yet` — see below; **both are mandatory next to a `ready` deploy**, and the trial deploy lives on the PR path too |
 
 The new fields are **optional**, with one exception (the `Build and deploy command` and the `Rollback command` stay mandatory). The exception is the `Package registry`: if the `Package tag` names a registry (`host.tld[:port]/…`), it is mandatory, and `run-tests.py --deploy-state` reports its absence as an error (`exit 2`). With an empty `Failure diagnostics` the failure description says that the cause cannot be traced after the rollback. The names and the shape of the fields (`**Field:** value`) stay the old ones next to the grouping, so a flat, old section works unchanged. Next to a `remote` category with the `validate` phase, the `Running version query` is recommended: with it the validation can prove that the running version is the cycle's.
 
 **The `package-smoke` and the trial deploy.** With a `ready` deploy section the validation asks for a `package-smoke` row (in the plan's run table, or in the project-level table that every cycle inherits): it starts the built package with the configuration of the deployment template, waits for the health check, then stops it. If the project does not want it, the section holds an exception: `**package-smoke:** none — <who, when, why>` — without a reason it is an error, and a gap stops at the entry of the validation (`PS1`). When the section becomes `ready`, `00` (`/as-project-setup`) offers a trial deploy with the current version of the main branch, with the user's explicit approval (build and deploy, health check, rollback); on success this becomes the first recorded successful deploy.
 
 **The trace of the last successful deploy does not live here.** `conventions.md` is a human-written rule and keeps no state: the date and version of the last successful deploy are written by the machine into the tracked `.alespec-env/deploy.env` file (`DEPLOY_LAST_SUCCESS=<date> <version>`, with the `run-tests.py --deploy-success <version>` call — after the trial deploy and after every green dev test). `--deploy-state` prints it; if the line is missing, the next deploy is the **first run** of the chain, and the cycle end says so in the confirmation question.
+
+### The trial deploy and `.alespec-hooks/sandbox.sh`
+
+**Why.** The local validation does not resemble the deployed run closely enough: a configuration missing from the deployment template, a new secret, code that behaves differently in the cluster (a connection to `localhost` that is created silently), a certificate that is not used only shows at deploy time. If this shows in the dev test at the end of the cycle, the fix is a manual way back; if it shows in the full round of the validation, the fix loop fixes it itself. So **if a cycle affects the deployment** — its plan states it (`Affects deployment: yes`), or a planned change falls on the patterns of `Deploy files`, or it adds a new parameter given at deploy time to the `Configuration lifecycle` table —, the full round of the validation deploys the code of the cycle **into a trial target**, and smoke-tests it there. It **does not touch** the running instance of the real, shared development environment: that is the job of the end of the cycle (or, on the PR path, of the project's CI/CD).
+
+**The three modes (`Trial deploy`).** The project setup (`/as-project-setup deploy`, it can be re-run any time) decides what the developer machine and the CI of the PR round can reach:
+
+| mode | what it means | what runs in the validation |
+|---|---|---|
+| `sandbox` | a sandbox of the development environment (a separate namespace / project / resource group) the machine can deploy to | the hook: `down` → `up` → `smoke` → (on failure) `diag` → `down` |
+| `local cluster` | a single-machine Kubernetes-like cluster or a container runtime on the developer machine | the same, against the local target |
+| `none — <reason>` | neither is available | `package-smoke` with a **deployment-like configuration**: every new parameter of the plan given at deploy time is in the configuration of the smoke (with an invented value, without a secret), the external dependencies are not on the `localhost` of the container; the plan states what it does not cover (the real network, the real secrets, permissions) — the real deploy at the end of the cycle catches that |
+| `not decided yet` | open | the branch of `none`; the framework reminds you (the header of `as-cycle-status`, `as-add-cycles`, the closing message of the validation) |
+
+**The ownership.** `.ci/` belongs to the framework (overwritten on reinstall, without exception); **`.alespec-hooks/` belongs to the project**: in both modes the installer creates the folder and the **skeleton** of `sandbox.sh` if it is missing, and never overwrites or deletes an existing one. The `README.md` of the folder belongs to the framework (refreshed on every install). The secrets stay in `.alespec-secrets/` — the framework loads them into the environment of the hook; `secrets-check.py` warns about a literal in the hook that looks like a secret.
+
+**The contract.** One file, four subcommands, the same locally, in the PR round and in the fix loop of the end of the cycle:
+
+| | |
+|---|---|
+| **input** (env, set by the framework) | `AS_CYCLE` (the name of the cycle folder) · `AS_VERSION` (in the validation a cycle tag: `<VERSION>-cycle-NN-<short commit>`, in the fix loop of the end of the cycle the bumped version) · `AS_DIAG_DIR` (the diagnostics folder of the round) · `AS_RESULT_DIR` (the folder of the smoke result) · `AS_CI_RUN` (`1` in the PR round) · the secrets of `.alespec-secrets/` |
+| `up` | **produce the trial set at run time from the final deployment set** (the cycle name and a sandbox suffix in the names, the version in the tag), deploy to the trial target, wait for the start |
+| `smoke` | the smoke test of the trial instance — at least the start and the health check —, the result into `AS_RESULT_DIR` (preferably JUnit XML, so that the report gate reads it) |
+| `diag` | save the cause of the failure into `AS_DIAG_DIR`: the log of the instance, the events of the target environment, the generated set, and a `deploy-snapshot.md` — the **names and keys of the environment variables and of the mounted configuration / secret sources, without values** |
+| `down` | tear the trial instance down, idempotently (also the leftover of an interrupted run) |
+| **exit code** | `0` ok · `1` failed (the deploy, the start or the smoke — a code or configuration error, **it goes into the fix loop**, on the same counter as every other failure) · `3` not filled in (the skeleton) · `4` environment error (the trial target cannot be reached, a missing tool or access — **stop**, no fixing agent, not counted) |
+
+The framework keeps the order (`run-tests.py --sandbox`): first `down` (the leftover of an interrupted run), then `up` and `smoke`; on a failure `diag` runs **before** the teardown; at the end **always** `down`. In the round folder `sandbox-log.md` records the exit code and the tail of the output per subcommand. The trial deploy does **not** write the `DEPLOY_LAST_SUCCESS` line of `.alespec-env/deploy.env` — that is the trace of the real, merged deploy.
+
+**No second set.** The hook is not a separate, hand-maintained deployment set: it produces the trial instance from the final templates / charts / manifests, at run time, by replacing the names and the tag. So if a cycle extends the final set (a new ConfigMap key, a new secret, a new environment variable), the trial deploy tries out the same extension.
+
+**Example 1 — a sandbox in the development environment** (a containerised application on a Kubernetes-like cluster, with a template-based set; the project fills in the `<…>` placeholders):
+
+```bash
+#!/usr/bin/env bash
+set -uo pipefail
+NS="<sandbox-namespace>"
+NAME="<application>-${AS_CYCLE}-sbx"            # the cycle name + sandbox suffix
+render() { <template-renderer> "$NAME" <set-folder> --set image.tag="$AS_VERSION" --set fullnameOverride="$NAME"; }
+case "${1:-}" in
+  up)    command -v kubectl >/dev/null || exit 4
+         kubectl -n "$NS" auth can-i create deployments >/dev/null 2>&1 || exit 4
+         render > "$AS_DIAG_DIR/rendered.yaml" || exit 1
+         kubectl -n "$NS" apply -f "$AS_DIAG_DIR/rendered.yaml" || exit 1
+         kubectl -n "$NS" rollout status "deploy/$NAME" --timeout=5m || exit 1 ;;
+  smoke) kubectl -n "$NS" exec "deploy/$NAME" -- <health-command> > "$AS_RESULT_DIR/smoke.log" 2>&1 || exit 1 ;;
+  diag)  kubectl -n "$NS" logs "deploy/$NAME" --all-containers > "$AS_DIAG_DIR/pod.log" 2>&1
+         kubectl -n "$NS" get events --sort-by=.lastTimestamp > "$AS_DIAG_DIR/events.log" 2>&1
+         <print the names and keys from the deployment, without values> > "$AS_DIAG_DIR/deploy-snapshot.md" ;;
+  down)  kubectl -n "$NS" delete all,configmap,secret -l "app.kubernetes.io/instance=$NAME" --ignore-not-found >/dev/null ;;
+  *)     exit 2 ;;
+esac
+```
+
+**Example 2 — a local, single-machine cluster** (the same application, on the developer machine): the difference is in the target and in the path of the package — the locally built image is made available with the cluster's own loader, and the external dependencies (database, cache, IdP) are started inside the cluster, not on the `localhost` of the machine:
+
+```bash
+#!/usr/bin/env bash
+set -uo pipefail
+CTX="<local-cluster-context>"
+NAME="<application>-${AS_CYCLE}-sbx"
+k() { kubectl --context "$CTX" -n "$NAME" "$@"; }
+case "${1:-}" in
+  up)    kubectl config get-contexts "$CTX" >/dev/null 2>&1 || exit 4    # no local cluster → environment error
+         <package-build> "<application>:$AS_VERSION" || exit 1
+         <the cluster's image loader> "<application>:$AS_VERSION" || exit 4
+         kubectl --context "$CTX" create namespace "$NAME" --dry-run=client -o yaml | kubectl --context "$CTX" apply -f - >/dev/null
+         k apply -f <dependency-set> >/dev/null || exit 1                # e.g. a database, a cache inside the cluster
+         <template-renderer> "$NAME" <set-folder> --set image.tag="$AS_VERSION" > "$AS_DIAG_DIR/rendered.yaml" || exit 1
+         k apply -f "$AS_DIAG_DIR/rendered.yaml" && k rollout status "deploy/$NAME" --timeout=5m || exit 1 ;;
+  smoke) k exec "deploy/$NAME" -- <health-command> > "$AS_RESULT_DIR/smoke.log" 2>&1 || exit 1 ;;
+  diag)  k logs "deploy/$NAME" --all-containers > "$AS_DIAG_DIR/pod.log" 2>&1; k get events > "$AS_DIAG_DIR/events.log" 2>&1
+         <print the names and keys, without values> > "$AS_DIAG_DIR/deploy-snapshot.md" ;;
+  down)  kubectl --context "$CTX" delete namespace "$NAME" --ignore-not-found >/dev/null ;;
+  *)     exit 2 ;;
+esac
+```
+
+**A hook that is not filled in.** The skeleton returns `exit 3` for every subcommand. If the `Trial deploy` field is `none` or `not decided yet`, that is fine: the step is skipped, the report states it, and `package-smoke` (with a deployment-like configuration) protects. If the field is `sandbox` or `local cluster`, the skeleton is a **contradiction**: the project setup is unfinished, `--deploy-state` and the entry of the validation stop with `exit 2`.
+
+**The draft of `00`.** For the chosen mode the project setup **writes a draft** into `sandbox.sh` from the project's existing deployment set (`Build and deploy command`, `Deploy files`), the user approves it, and a trial run (`up` → `smoke` → `down`) tries it out. The hook is the project's file, it can be edited any time; re-running the project setup (`/as-project-setup deploy`) can rewrite it too.
+
+**How it shows in the report.** In the `Test steps` table of the validation round, the `trial deploy` row: it ran (`sandbox-log.md` and the smoke result in the round folder), it failed (the diagnostics in the round folder, the item among the `Findings`), or it was skipped — with a stated reason (`LIGHT` round · the cycle does not affect the deployment · `Trial deploy: none` / `not decided yet` · the hook is a skeleton). In the PR round the same row tells whether the trial deploy of the CI ran.

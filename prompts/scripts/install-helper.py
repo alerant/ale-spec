@@ -1651,6 +1651,25 @@ def setup_secrets(src_dir, dest_path, platform):
         settings.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 
 
+def setup_hooks(src_dir, dest_path):
+    """A projekt-tulajdonú `.alespec-hooks/` mappa: a `sandbox.sh` vázat csak akkor hozza
+    létre, ha nincs meg (futtatható bittel), meglévőt SOHA nem ír felül és nem töröl.
+    Mindkét üzemmódban: a próba-telepítés helyben és a PR körében is ezt a hookot hívja."""
+    hooks_dir = Path(dest_path) / ".alespec-hooks"
+    hooks_dir.mkdir(parents=True, exist_ok=True)
+    target = hooks_dir / "sandbox.sh"
+    src = Path(src_dir) / "prompts" / "hooks" / PROJECT_LANG / "sandbox.sh"
+    if not src.is_file():
+        src = Path(src_dir) / "prompts" / "hooks" / "hu" / "sandbox.sh"
+    keys = load_status_keys(src_dir)
+    if target.exists():
+        print(f"  .alespec-hooks/sandbox.sh: {keys['ui']['hook_kept']}")
+        return
+    shutil.copy(src, target)
+    target.chmod(0o755)
+    print(f"  .alespec-hooks/sandbox.sh: {keys['ui']['hook_created']}")
+
+
 def _parse_ci_flags(argv):
     """A három CI-flag kiemelése a pozicionális argumentumok közül.
 
@@ -1821,6 +1840,7 @@ def main():
     # a platform-ág UTÁN, egyszer, platformfüggetlenül.
     copy_ci_scripts(src_dir, dest_path)
     setup_secrets(src_dir, dest_path, platform)
+    setup_hooks(src_dir, dest_path)
     print_install_version(src_dir, write_install_info(src_dir, dest_path, platform))
 
     print("Success")

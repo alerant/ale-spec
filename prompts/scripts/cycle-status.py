@@ -705,14 +705,20 @@ def pending_drifts(cycle_path):
 
 
 def deploy_line():
-    """`under construction` deploy-szakasznál a státusz-sor (a ciklusvég ilyenkor
-    telepítés és dev-teszt nélkül olvaszt be); más állapotban None."""
+    """A deploy-szakasz kimondott, nyitott állapotai egy státusz-sorban: `under
+    construction` (a ciklusvég ilyenkor telepítés és dev-teszt nélkül olvaszt be), és
+    a `Próba-telepítés: még nincs kitalálva` emlékeztetője; más állapotban None."""
     try:
         from doc_parsers import deploy_state
         info = deploy_state(Path("conventions.md").read_text(encoding="utf-8"))
     except Exception:          # noqa: BLE001
         return None
-    return st("deploy_under_construction") if info["state"] == "deploy_under_construction" else None
+    parts = []
+    if info["state"] == "deploy_under_construction":
+        parts.append(st("deploy_under_construction"))
+    if info.get("trial_deploy") == "trial_undecided":
+        parts.append(ui("cs_trial_undecided"))
+    return " · ".join(parts) or None
 
 
 def render_cycle_status(cycle_path):

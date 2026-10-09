@@ -472,12 +472,130 @@ def deploy_state(conventions_text):
     if smoke_none and not smoke_reasoned:
         errors.append(f"`{fld('f_package_smoke')}: none` indok nélkül — a kivétel alakja "
                       f"`{fld('f_package_smoke')}: none — <ki, mikor, miért>`")
+    deploy_files = deploy_file_globs(body or "")
+    trial, trial_raw, trial_errors = _trial_deploy(body or "")
+    errors.extend(trial_errors)
+    if state == "deploy_ready":
+        if trial is None and not trial_errors:
+            errors.append(f"`{fld('f_deploy_state')}: {st('deploy_ready')}`, de hiányzik: "
+                          f"`{fld('f_trial_deploy')}` — a próba-telepítés módja "
+                          f"(`{st('trial_sandbox')}` · `{st('trial_local_cluster')}` · "
+                          f"`{st('trial_none')} — <indok>` · `{st('trial_undecided')}`)")
+        if not deploy_files:
+            errors.append(f"`{fld('f_deploy_state')}: {st('deploy_ready')}`, de hiányzik: "
+                          f"`{fld('f_deploy_files')}` — a telepítő készlet fájljainak mintái "
+                          "(pl. `deploy/**`, `helm/**`, `Dockerfile*`)")
+    if trial in ("trial_sandbox", "trial_local_cluster") and not deploy_files:
+        errors.append(f"`{fld('f_trial_deploy')}: {st(trial)}`, de a `{fld('f_deploy_files')}` "
+                      "üres — a keret ebből ismeri fel a telepítést érintő ciklust")
     return {"state": state, "command": command if state == "deploy_ready" else None,
             "declared": raw is not None, "errors": errors,
             "tag": tag, "registry": registry,
             "diagnostics": _deploy_field(body or "", "f_deploy_diagnostics"),
             "rollback": _deploy_field(body or "", "f_deploy_rollback_command"),
-            "package_smoke_none": smoke if smoke_reasoned else None}
+            "package_smoke_none": smoke if smoke_reasoned else None,
+            "deploy_files": deploy_files,
+            "trial_deploy": trial, "trial_deploy_raw": trial_raw}
+
+
+TRIAL_MODES = ("trial_sandbox", "trial_local_cluster", "trial_none", "trial_undecided")
+
+
+def _trial_deploy(body):
+    """A `Próba-telepítés` mező: (kulcs | None, nyers érték | None, hibák).
+    A `nincs` csak indokkal érvényes (`nincs — <indok>`); a `még nincs kitalálva`
+    a nyitott állapot, a `nincs` ágán viselkedik."""
+    raw = _deploy_field(body, "f_trial_deploy")
+    if raw is None:
+        m = re.search(r"^\s*[-*]?\s*\*\*" + re.escape(fld("f_trial_deploy")) + r":\*\*\s*`?(\S.*)$",
+                      body, re.MULTILINE | re.IGNORECASE)
+        # a `_deploy_field` az üres-szótár `nincs`-ét elnyeli — itt a `nincs` érték
+        raw = m.group(1).strip().strip("`").strip() if m and not m.group(1).startswith("_") else None
+        if raw and raw.lower() in ("—", "-", "n/a"):
+            raw = None
+    if not raw:
+        return None, None, []
+    low = raw.lower()
+    # a hosszabb érték előre: a `még nincs kitalálva` ne essen a `nincs`-re
+    for key in sorted(TRIAL_MODES, key=lambda k: -len(st(k))):
+        word = st(key).lower()
+        if low.startswith(word):
+            if key == "trial_none" and not re.match(re.escape(word) + r"\s*[—–-]\s*\S", low):
+                return None, raw, [f"`{fld('f_trial_deploy')}: {st('trial_none')}` indok nélkül — az alak "
+                                   f"`{fld('f_trial_deploy')}: {st('trial_none')} — <indok>` (ha még nem "
+                                   f"tudod: `{st('trial_undecided')}`)"]
+            return key, raw, []
+    return None, raw, [f"a `{fld('f_trial_deploy')}` mező értéke ismeretlen (`{raw}`) — érvényes: "
+                       + " · ".join(f"`{st(k)}`" for k in TRIAL_MODES)]
+
+
+def deploy_file_globs(body):
+    """A `Telepítési fájlok` mező mintái listaként (backtickes tokenek, vagy vesszővel
+    / szóközzel elválasztva). Üres / `—` → []."""
+    m = re.search(r"^\s*[-*]?\s*\*\*" + re.escape(fld("f_deploy_files")) + r":\*\*\s*(.*)$",
+                  body or "", re.MULTILINE | re.IGNORECASE)
+    if not m:
+        return []
+    value = re.sub(r"_\(.*?\)_", "", m.group(1)).strip()
+    ticks = re.findall(r"`([^`]+)`", value)
+    items = ticks if ticks else re.split(r"[,\s]+", value)
+    return [i.strip() for i in items if i.strip() and i.strip().lower() not in EMPTY]
+
+
+def _glob_regex(pattern):
+    """Útvonal-minta → regex: `**` bármennyi mappa, `*` / `?` egy útvonal-elemen belül.
+    A minta a repó gyökeréhez képest értendő; `/` nélküli minta bármely mappában illeszkedik."""
+    pat = pattern.strip().lstrip("./")
+    out, i = [], 0
+    while i < len(pat):
+        if pat.startswith("**/", i):
+            out.append("(?:.*/)?")
+            i += 3
+        elif pat.startswith("**", i):
+            out.append(".*")
+            i += 2
+        elif pat[i] == "*":
+            out.append("[^/]*")
+            i += 1
+        elif pat[i] == "?":
+            out.append("[^/]")
+            i += 1
+        else:
+            out.append(re.escape(pat[i]))
+            i += 1
+    body = "".join(out)
+    if "/" not in pat:
+        body = "(?:.*/)?" + body
+    return re.compile("^" + body + "(?:/.*)?$")
+
+
+SANDBOX_HOOK = Path(".alespec-hooks") / "sandbox.sh"
+SKELETON_MARKER = "ALESPEC-SKELETON"
+
+
+def sandbox_hook_state(root):
+    """A próba-telepítés hookjának állapota a projekt gyökeréhez képest:
+    `missing` (nincs fájl) · `skeleton` (a telepítő váza, a jelölő sorral) · `filled`."""
+    path = Path(root) / SANDBOX_HOOK
+    if not path.is_file():
+        return "missing"
+    try:
+        text = path.read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return "missing"
+    return "skeleton" if SKELETON_MARKER in text else "filled"
+
+
+def deploy_affected_by_paths(paths, globs):
+    """A telepítést érintés fájl-jele: a `paths` közül azok, amelyek a `Telepítési
+    fájlok` valamelyik mintájára illeszkednek (rendezett lista). Üres mintalista → []."""
+    regexes = [_glob_regex(g) for g in globs or [] if g.strip()]
+    hits = []
+    for p in paths or []:
+        norm = str(p).strip().strip("`").lstrip("./")
+        if norm and any(r.match(norm) for r in regexes):
+            hits.append(norm)
+    return sorted(set(hits))
 
 
 def tag_names_registry(tag):

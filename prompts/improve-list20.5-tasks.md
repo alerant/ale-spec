@@ -61,7 +61,7 @@
 
 ## C. Végrehajtás
 
-- [ ] `P1` — a projekt-beállítás, a hook váza és a közös olvasó (`D4`, `D11`, `D14`, `D15`)
+- [x] `P1` — a projekt-beállítás, a hook váza és a közös olvasó (`D4`, `D11`, `D14`, `D15`)
 - [ ] `P2` — a terv mezője és kapuja (`D4`)
 - [ ] `P3` — a próba-telepítés a `07` teljes körében (`D5`, `D13`)
 - [ ] `P4` — a telepítéshez hasonló helyi próba (`D6`)

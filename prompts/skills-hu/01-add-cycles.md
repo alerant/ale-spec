@@ -33,7 +33,7 @@ Ez a folyamat **1. fázisa (0–9)**: 0-init · **1-ciklusok ←** · 2-spec · 
 
 ## <field:f_prerequisite>
 
-1. **`conventions.md` létezés-ellenőrzés:** olvasd be a projekt gyökerében a `conventions.md`-t. Ha nem létezik, STOP — térjenek vissza a `00` projekt-beállítás fázishoz (`/as-project-setup`).
+1. **`conventions.md` létezés-ellenőrzés:** olvasd be a projekt gyökerében a `conventions.md`-t. Ha nem létezik, STOP — térjenek vissza a `00` projekt-beállítás fázishoz (`/as-project-setup`). Ha a `## <sec:cv_deploy>` szakasz **<field:f_trial_deploy>** mezője `<status:trial_undecided>`, egy sorban emlékeztess: a próba-telepítés még nincs kitalálva, ezért egy telepítést érintő ciklus telepítési hibája csak a ciklus végén derül ki — a pótlása `/as-project-setup deploy` (a ciklus felvételét nem akasztja meg).
 2. **Git-preflight (közös leírás):** a 01 **branch-nyitó** fázis — a *teljes* preflight vonatkozik rá (no-VCS kapu + munkafa-ellenőrzés + branch-nyitó preflight: friss, tiszta `main`, illetve resume-felismerés). A tényleges `git switch -c`-t **nem** itt futtatod, hanem a ciklusszám + név meghatározása UTÁN, az adott mód (A/B/C) lezárásában (BD5).
 
 <!-- INCLUDE:shared/git-preflight.md -->

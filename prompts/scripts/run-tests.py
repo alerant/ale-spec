@@ -76,7 +76,10 @@ deploy előtt is elinduljon —, vagy a szakaszban kimondott kivétel
 
 DEPLOY-ÁLLAPOT: `--deploy-state` a szakasz állapota, a `Csomag tárolója`, a
 `Hiba-diagnosztika` és az utolsó sikeres deploy nyoma (`.alespec-env/deploy.env`
-`DEPLOY_LAST_SUCCESS`; hiányzó érték = a lánc még nem futott, nem hiba);
+`DEPLOY_LAST_SUCCESS`; hiányzó érték = a lánc még nem futott, nem hiba), a
+`Telepítési fájlok` mintái, a `Próba-telepítés` módja és a `.alespec-hooks/sandbox.sh`
+állapota (kitöltve · váz · hiányzik) — `kész` deploy mellett a két mező hiánya, és
+`homokozó` / `helyi klaszter` módnál a váz-hook `exit 2`;
 `--deploy-success <verzió>` ezt a nyomot írja; `--deploy-failure <mappa>` a bukás-ág
 gépi része: előbb a diagnosztika (`diagnostics.log`), utána a visszaállítás.
 
@@ -128,7 +131,8 @@ from lang_keys import fld, sec, st
 
 # A tábla bontása, a cellák `;`-darabolása és a lint a közös parser-modulban él:
 # a kapu (`analyze-gate-check.py`) és ez a futtató UGYANAZT a cellát látja.
-from doc_parsers import (EMPTY, MUST, builds_deployer, cell_variables, deploy_state,
+from doc_parsers import (EMPTY, MUST, SANDBOX_HOOK, builds_deployer, cell_variables, deploy_state,
+                         sandbox_hook_state,
                          format_finding, is_empty, lint_run_table, parse_matrix,
                          split_commands, unresolved_variables)
 from secrets_env import load_secrets
@@ -768,9 +772,20 @@ def deploy_state_main(conventions_path):
         print(f"{ui('ds_last_success')}: {last or ui('ds_first_run')}")
         if info["package_smoke_none"]:
             print(f"{fld('f_package_smoke')}: {info['package_smoke_none']}")
-    for err in info["errors"]:
+    errors = list(info["errors"])
+    if info["deploy_files"]:
+        print(f"{fld('f_deploy_files')}: " + ", ".join(f"`{g}`" for g in info["deploy_files"]))
+    if info["trial_deploy_raw"]:
+        print(f"{fld('f_trial_deploy')}: {info['trial_deploy_raw']}")
+    hook = sandbox_hook_state(_project_root(conventions_path))
+    print(f"{ui('ds_hook')} (`{SANDBOX_HOOK.as_posix()}`): {ui('ds_hook_' + hook)}")
+    if info["trial_deploy"] in ("trial_sandbox", "trial_local_cluster") and hook != "filled":
+        errors.append(f"`{fld('f_trial_deploy')}: {st(info['trial_deploy'])}`, de a hook "
+                      f"(`{SANDBOX_HOOK.as_posix()}`) {ui('ds_hook_' + hook)} — a projekt-beállítás "
+                      "befejezetlen: `/as-project-setup deploy`")
+    for err in errors:
         print(f"HIBA: {err}", file=sys.stderr)
-    return 2 if info["errors"] else 0
+    return 2 if errors else 0
 
 
 DEPLOY_ENV_FILE = Path(".alespec-env") / "deploy.env"

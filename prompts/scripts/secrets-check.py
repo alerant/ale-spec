@@ -5,7 +5,10 @@ Ha a `.alespec-secrets/` alatt a `README.md`-n kívül követett (`git ls-files`
 a fázis megáll (`exit 1`), és kiírja a teendőt. Csak a fájl NEVÉT írja ki,
 a tartalmát soha. A párja: ha a követett `.alespec-env/` mappában titoknak látszó
 név (`*_TOKEN`, `*_PASSWORD`, `*_KEY` — a `SONAR_PROJECT_KEY` kivételével) áll,
-figyelmeztet (nem bukás).
+figyelmeztet (nem bukás). A projekt-tulajdonú `.alespec-hooks/` mappában a titoknak
+látszó literál (egy `*_TOKEN` / `*_PASSWORD` / `*_SECRET` / `*_KEY` változónak adott
+konkrét érték, `Bearer <token>`, privát kulcs-blokk) szintén figyelmeztetés: a hook a
+titkot a `.alespec-secrets/` mappából olvassa.
 
   exit 0 — rendben (vagy nincs git / nincs `.alespec-secrets/`)
   exit 1 — követett titokfájl van
@@ -15,8 +18,10 @@ Használat (a projekt gyökeréből):
     python3 <platform-scripts-mappa>/secrets-check.py
 """
 
+import re
 import subprocess
 import sys
+from pathlib import Path
 
 try:
     from lang_keys import load_keys
@@ -36,7 +41,40 @@ def tracked_secret_files():
     return [p for p in proc.stdout.splitlines() if p and p != ".alespec-secrets/README.md"]
 
 
+SECRET_LITERAL_RES = (
+    re.compile(r"\b[A-Z0-9_]*(?:TOKEN|PASSWORD|PASSWD|SECRET|_KEY)\s*=\s*['\"]?(?![$'\"{<])[^\s'\"#]{8,}"),
+    re.compile(r"\bBearer\s+[A-Za-z0-9._~+/=-]{16,}"),
+    re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----"),
+)
+
+
+def literal_secret_hits(folder):
+    """`fájl:sor` lista a mappa titoknak látszó literáljairól (az értéket nem adja vissza)."""
+    hits = []
+    base = Path(folder)
+    if not base.is_dir():
+        return hits
+    for path in sorted(p for p in base.rglob("*") if p.is_file() and p.name != "README.md"):
+        try:
+            lines = path.read_text(encoding="utf-8", errors="replace").splitlines()
+        except OSError:
+            continue
+        for no, line in enumerate(lines, 1):
+            if line.lstrip().startswith("#") and "PRIVATE KEY" not in line:
+                continue
+            if any(r.search(line) for r in SECRET_LITERAL_RES):
+                hits.append(f"{path.as_posix()}:{no}")
+    return hits
+
+
 def main():
+    try:
+        from lang_keys import ui
+        hits = literal_secret_hits(".alespec-hooks")
+        if hits:
+            print(ui("hook_secret_literal").format(where=", ".join(hits)), file=sys.stderr)
+    except (ImportError, SystemExit, KeyError):
+        pass
     try:
         from secrets_env import env_secret_names, find_root, msg
         suspicious = env_secret_names(find_root())
