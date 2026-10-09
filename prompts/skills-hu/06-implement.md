@@ -435,6 +435,7 @@ python3 <platform-scripts-mappa>/report-gate-check.py \
   python3 <platform-scripts-mappa>/cycle-status.py specs/cycle-NN-<cycle-name> --write
   git add specs/cycle-NN-<cycle-name>/tasks.md \
           specs/cycle-NN-<cycle-name>/cycle-status.md \
+          specs/cycle-NN-<cycle-name>/ale-spec.version \
           specs/cycle-NN-<cycle-name>/test-report/implement/ \
     && git commit -m "cycle-NN: 06-implement - kész, validálásra kész"
   ```

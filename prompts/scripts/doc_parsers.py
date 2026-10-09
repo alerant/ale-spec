@@ -1054,7 +1054,8 @@ def lint_run_table(text, section=None):
             for script, problem in _script_problems(row.get(key) or ""):
                 findings.append({
                     "sor": row["_sor"], "kategoria": row["kategoria"], "oszlop": CELL_LABELS[key],
-                    "szabaly": "PR1", "sulyossag": MUST,
+                    "szabaly": "PR1", "sulyossag": MUST, "szkript": script,
+                    "hianyzik": problem == "nem létezik",
                     "uzenet": f"a hivatkozott szkript (`{script}`) {problem}",
                     "javaslat": "a stack-indító / -leállító egyetlen futtatható szkript a repóban (a terv "
                                 "`[P-…]` bejegyzése hozza létre), kézi parancssor helyett"})

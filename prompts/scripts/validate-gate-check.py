@@ -536,6 +536,22 @@ def check_review(cycle, rep, stage, require_review):
                            f"(`{review.relative_to(cycle).as_posix()}`)")
 
 
+TEST_REVIEW_STEP_RE = re.compile(r"tesztek átnézés|teszt-?átnézés|test[- ]?review", re.IGNORECASE)
+
+
+def _failed_before_test_review(block):
+    """A tesztek átnézése ELŐTT bukott lépések. Maga az átnézés (és ami utána jön)
+    nem számít: ha a `test-reviewer` `TMF-NN`-t talál, a saját lépése `✗` — ez a
+    kör eredménye, nem az időzítés hibája."""
+    out = []
+    for row in rr.steps(block):
+        if TEST_REVIEW_STEP_RE.search(row["name"]):
+            break
+        if row["result"].lstrip().startswith("✗"):
+            out.append(row["name"])
+    return out
+
+
 def check_test_review(cycle, rep, stage, require):
     """A tesztek átnézése (`test-reviewer`) — csak a zöld teljes kör végén fut.
 
@@ -563,10 +579,10 @@ def check_test_review(cycle, rep, stage, require):
         if rnd["type"] == "light":
             rep.bad(f"{rel}: a tesztek átnézése gyors körben futott — csak a zöld teljes kör "
                     "végén futhat")
-        elif rr.failed_steps(rnd["block"]):
+        elif _failed_before_test_review(rnd["block"]):
             rep.bad(f"{rel}: a tesztek átnézése bukott lépést tartalmazó körben futott "
-                    f"({', '.join(rr.failed_steps(rnd['block']))}) — csak a zöld teljes kör "
-                    "végén futhat")
+                    f"({', '.join(_failed_before_test_review(rnd['block']))}) — csak a zöld "
+                    "teljes kör végén futhat")
     if not require:
         return
     if not closed:
@@ -887,6 +903,8 @@ def check_run_coverage(cycle, rep, stage):
     Ha a planban nincs gépi tábla, a check kimarad (`info`) — a régi, lezárt
     ciklusokat bukató kapu használhatatlan, és a tábla hiányát az `S1` amúgy is
     méri a `03b` lezárásakor.
+    A bukott (nem PASS), bukott lépést tartalmazó kör hiányzó kategóriája csak
+    `info`: a hurok az első bukott lépésnél megáll.
     Felmentés: az ADOTT kör lépés-táblájának kihagyott kategória-sora indokkal
     (`round-log.py --skip-category '<kategória>|<indok>'`); a régebbi riportok
     `RUN-EXEMPT: <kategória> — <indok>` sorát is elfogadja.
@@ -998,6 +1016,16 @@ def check_run_coverage(cycle, rep, stage):
             if key in ran:
                 continue
             (excused if key in exempt else missing).append(cat)
+        stopped = rr.failed_steps(block) if b["result"] != "pass" else []
+        if missing and stopped:
+            # A bukott kör a hurok szerint az első bukott lépésnél megáll (a statikus
+            # réteg, a review vagy egy környezeti hiba után a nehéz tesztek már nem
+            # futnak): a hiányzó kategória itt nem lefedettségi hiba. A PASS-t adó
+            # kör mindent lefed — azt ez a kivétel nem érinti.
+            rep.info(f"`round-{n:02d}` bukott kör, a(z) „{stopped[0]}” lépés után megállt — "
+                     "a le nem futott kategória nem RUN1-hiba: " + ", ".join(missing))
+            excused_total += len(missing)
+            missing = []
         for cat in missing:
             rep.bad(f"a `round-{n:02d}` körből ({st('round_type_full')}) hiányzik a `{cat}` "
                     f"kategória (RUN1) — {source} között szerepel, "

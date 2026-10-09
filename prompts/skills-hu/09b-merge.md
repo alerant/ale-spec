@@ -152,6 +152,7 @@ python3 <platform-scripts-mappa>/ds22-gate-check.py docs-generated/ --marker cyc
    python3 <platform-scripts-mappa>/cycle-status.py specs/cycle-NN-<cycle-name> --write
    python3 <platform-scripts-mappa>/secrets-check.py
    git add specs/roadmap.md specs/cycle-NN-<cycle-name>/cycle-status.md \
+           specs/cycle-NN-<cycle-name>/ale-spec.version \
      && git commit -m "cycle-NN: 09b-merge - roadmap lezárva" && git push
    ```
    A `roadmap-close.py` a ciklus címsorához `✅`-t ír (`exit 1`: nincs ilyen címsor — **STOP**, ne találgass). A push új commitot ad a PR-re, ezért a szolgáltatónál a régi jóváhagyás elévülhet: ez a sorrend szándékos, a 3. lépés 3. pontja már az új állapotot méri. **Megálláskor a roadmap érintetlen marad** (az ebbe a pontba érkező megállások mind ez előtt vannak); ha a 3. pont áll meg (jóváhagyásra vár), a lezárás már a ciklus ágán van, a `main`-en viszont csak a beolvasztással jelenik meg.

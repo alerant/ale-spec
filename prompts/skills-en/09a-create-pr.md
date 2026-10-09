@@ -126,7 +126,7 @@ On a conflict the *Handling a merge conflict* rules of `as-merge-deploy-test` ap
    ```bash
    python3 <platform-scripts-mappa>/cycle-status.py specs/cycle-NN-<cycle-name> --write
    ```
-   `cycle-status.md` is a **generated file**: a rendering of the evidence, never a source. Commit it onto the cycle branch and push it (`git push`).
+   `cycle-status.md` is a **generated file**: a rendering of the evidence, never a source. Commit it onto the cycle branch, together with the `ale-spec.version` file of the cycle folder, and push it (`git push`).
 2. Do **NOT** touch the roadmap yet: the roadmap closing (`✅`) is done by `09b`: after the green result of the merge gate, before the merge, on the cycle's branch.
 3. Give the user the PR link and the next step:
 

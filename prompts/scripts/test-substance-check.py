@@ -213,7 +213,7 @@ def task_selectors(tasks_text):
         if sel:
             out.append((task, target, sel.group(1).strip("\"'"), '-t "<név>"'))
             continue
-        sel = re.search(r"-k\s+(\"[^\"]+\"|'[^']+'|\S+)", cmd)
+        sel = re.search(r"-k\s+(\"[^\"]+\"|'[^']+'|[^\s;&|)]+)", cmd)
         if sel:
             pattern = sel.group(1).strip("\"'")
             if re.search(r"\b(and|or|not)\b", pattern):

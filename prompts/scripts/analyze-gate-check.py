@@ -2886,7 +2886,7 @@ def deploy_under_construction(conventions_path):
         "deploy_under_construction"
 
 
-def check_run_table_cells(plan_text, f):
+def check_run_table_cells(plan_text, f, tasks_text=""):
     """PH2 — a gépi tábla parancs-cellái futtathatók, MINDEN soron.
 
     A `run-tests.py --lint` közös szabályai (`doc_parsers.lint_run_table`),
@@ -2894,10 +2894,20 @@ def check_run_table_cells(plan_text, f):
     olvassa a táblát. A biztos szabályok (`G1` backtick-maradvány, `G2` önálló
     zárójel, `G6` elcsúszott oszlopok, `S1` shell-szintaxis) kötelező javítást
     adnak; a heurisztikák (`G3`–`G5`) javaslatot. A fázis-szűrés itt nem
-    érvényes: egy csak a `07`-ben futó sor hibás cellája is most akad fenn."""
+    érvényes: egy csak a `07`-ben futó sor hibás cellája is most akad fenn.
+
+    A `PR1` „nem létezik” ága a tervezés alatt nem hiba, ha a szkriptet a terv
+    `Tervezett módosítások`-a vagy egy task hozza létre: a tervezés a ciklus
+    mappáján kívül nem ír, a szkript a `06`-ban születik. A `run-tests.py --lint`
+    (futtatás előtt) ilyenkor is kötelező javítást ad."""
     from doc_parsers import lint_run_table
     _rows, findings = lint_run_table(plan_text, sec("machine_run_table"))
+    creators = section_text(plan_text, sec("planned_changes")) + "\n" + (tasks_text or "")
     for item in findings:
+        if item.get("hianyzik") and item["szkript"].rsplit("/", 1)[-1] in creators:
+            f.note("ARTEFAKTUM", f"`{item['szkript']}` ({item['oszlop']}) → nem létezik, "
+                   "de a terv vagy egy task létrehozza")
+            continue
         msg = (f"a `{sec('machine_run_table')}` {item['sor']}. sora (`{item['kategoria']}`), "
                f"`{item['oszlop']}` cella — {item['szabaly']}: {item['uzenet']} (PH2). "
                f"Javítás: {item['javaslat']}")
@@ -4637,7 +4647,7 @@ def main():
         check_run_table_schema(plan_text, f)
         check_run_table_phase(plan_text, f, plan_only=args.plan_only,
                               conventions_path=Path(args.conventions))
-        check_run_table_cells(plan_text, f)
+        check_run_table_cells(plan_text, f, tasks_text)
         check_run_table_categories(plan_text, Path(args.conventions), f)
         check_remote_validate_order(plan_text, Path(args.conventions), f)
         check_deployment_subsection(plan_text, Path(args.conventions), f)

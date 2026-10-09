@@ -514,6 +514,12 @@ def rebuild_summary(head):
     return head + "\n\n---\n\n" + summary + "\n"
 
 
+def _row_cells(line):
+    if not line.startswith("|"):
+        return []
+    return [c.strip() for c in line.strip().strip("|").split("|")]
+
+
 def cmd_close(args):
     path = Path(args.report_file)
     if not path.exists():
@@ -558,8 +564,13 @@ def cmd_close(args):
     if block is None:
         return 1
     if f"| {_STARTED} |" in block and args.result != "INTERRUPTED":
-        print(f"FIGYELEM: maradt „{_STARTED}” lépés-sor — a lépés eredménye nem került be.",
-              file=sys.stderr)
+        names = [c[2] for c in (_row_cells(l) for l in block.splitlines())
+                 if len(c) >= 5 and c[4] == _STARTED]
+        print(f"HIBA: maradt „{_STARTED}” lépés-sor ({', '.join(names)}) — a lépés eredménye "
+              f"nem került be. Írd be a `step` paranccsal, UGYANAZZAL a lépés-névvel, mint az "
+              f"indításkor (a szkript a név alapján írja felül az „{_STARTED}” sort); a kör "
+              "ezután zárható.", file=sys.stderr)
+        return 1
     # Az újravalidálás oka (a kör megnyitásakor rögzítve) a döntés első mondata lesz
     reval_rx = re.compile(r"^\*\*" + re.escape(fld("f_revalidation")) + r":\*\*[ \t]*(.*)\n", re.MULTILINE)
     m = reval_rx.search(block)
