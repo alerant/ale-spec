@@ -158,6 +158,8 @@ what `/as-synchronize-cycle` is for (section 6).
 
 ### 5.1 The entry point: `/as-report-bug`
 
+> **The framework getting stuck itself does not belong here:** if not the project is faulty, but ale-spec got stuck or behaved wrongly, `/as-report-alespec-issue` writes an analysis about it for the framework's developers; the stopping closing messages remind of it in one line.
+
 Not a phase: it changes no status, writes no code, and can be run at any time. It does two things.
 
 **It collects.** Bug material, ticket number, reproduction steps, the affected release

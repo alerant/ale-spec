@@ -171,6 +171,8 @@ flowchart LR
 
 Egy hiba bármikor jöhet — egy futó ciklus közepén is. A belépő a **`/as-report-bug`**: összegyűjti a hibaanyagot (várt és tapasztalt viselkedés, repró, érintett kiadás, **reprodukáló teszt**), és a futó ciklus fázisa szerint **ajánl**; a döntés a felhasználóé.
 
+**A projekt hibája vagy a keret elakadása?** A `/as-report-bug` a **projekt** hibájáé. Ha a **keret** akadt el vagy viselkedett rosszul — megállt hibaleírással, kimerült a javító hurka, kézi kerülőút kellett, vagy egy review-ban derült ki, hogy rosszul irányított —, a **`/as-report-alespec-issue`** a keret fejlesztőinek ír elemzést (`.alespec-issues/`, jóváhagyás után issue a keret repójában). A megálló záró üzenetek egy sorban emlékeztetnek rá.
+
 | Hol tart a futó ciklus | Ajánlás | Mi történik |
 |---|---|---|
 | a tervezésben (`02`–`04`) | a futó ciklus része | `bugfix-XX/bug-report.md` a ciklus mappájában — a `02`/`03a` bemenetként olvassa és bedolgozza |

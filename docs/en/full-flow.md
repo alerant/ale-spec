@@ -170,6 +170,8 @@ flowchart LR
 
 A bug can come at any time — in the middle of a running cycle too. The entry point is **`/as-report-bug`**: it collects the bug material (expected and observed behavior, reproduction, the affected release, a **reproducing test**), and **recommends** by the phase of the running cycle; the decision is the user's.
 
+**A defect of the project or the framework getting stuck?** `/as-report-bug` is for a defect of the **project**. If the **framework** got stuck or behaved wrongly — it stopped with a failure description, its fix loop ran out, a manual workaround was needed, or a review showed that it routed wrongly —, **`/as-report-alespec-issue`** writes an analysis for the framework's developers (`.alespec-issues/`, after approval an issue in the framework's repository). The stopping closing messages remind of it in one line.
+
 | Where the running cycle stands | Recommendation | What happens |
 |---|---|---|
 | in planning (`02`–`04`) | part of the running cycle | `bugfix-XX/bug-report.md` in the folder of the cycle — `02`/`03a` read it as an input and incorporate it |

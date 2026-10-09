@@ -154,6 +154,8 @@ pillanatában. Erre való a `/as-synchronize-cycle` (6. szakasz).
 
 ### 5.1 A belépő: `/as-report-bug`
 
+> **A keret saját elakadása nem ide tartozik:** ha nem a projekt hibás, hanem az ale-spec akadt el vagy viselkedett rosszul, a `/as-report-alespec-issue` ír róla elemzést a keret fejlesztőinek; a megálló záró üzenetek egy sorban emlékeztetnek rá.
+
 Nem fázis: státuszt nem változtat, kódot nem ír, bármikor futtatható. Két dolgot csinál.
 
 **Gyűjt.** Hibaanyag, jegyszám, repró-lépések, az érintett kiadás (`found-in: 0.30.0`), és a

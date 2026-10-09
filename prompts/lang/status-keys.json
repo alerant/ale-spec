@@ -578,7 +578,8 @@
       "https_none_no_reason": "`{field}: nem` indok nélkül — az alak `{field}: nem — <indok>`",
       "tls_private_key_tracked": "HIBA: privát kulcs követett fájlban (a git nyilvántartja):",
       "tls_private_key_action": "Teendő: `git rm --cached <fájl>` (a fájl a lemezen marad); a helyi tanúsítványok helye a gitignore-olt `.alespec-tls/`. Ha a kulcs már bekerült egy commitba, cseréld le — a git-előzmény megőrzi.",
-      "issue_secret_literal": "Figyelem: a `.alespec-issues/` elemzésében titoknak látszó sor áll ({where}) — a követett elemzésbe titok nem kerülhet; töröld, mielőtt commitolod vagy továbbítod."
+      "issue_secret_literal": "Figyelem: a `.alespec-issues/` elemzésében titoknak látszó sor áll ({where}) — a követett elemzésbe titok nem kerülhet; töröld, mielőtt commitolod vagy továbbítod.",
+      "pc_alespec_issue": "Ha úgy látod, hogy itt a keret akadt el vagy viselkedett rosszul (nem a projekt hibája), írass róla elemzést a keret fejlesztőinek: `/as-report-alespec-issue`."
     }
   },
   "en": {
@@ -1160,7 +1161,8 @@
       "https_none_no_reason": "`{field}: no` without a reason — the form is `{field}: no — <reason>`",
       "tls_private_key_tracked": "ERROR: a private key in a tracked file (git keeps it):",
       "tls_private_key_action": "Action: `git rm --cached <file>` (the file stays on disk); local certificates belong in the gitignored `.alespec-tls/`. If the key already went into a commit, replace it — git history keeps it.",
-      "issue_secret_literal": "Warning: a line that looks like a secret stands in an analysis of `.alespec-issues/` ({where}) — no secret may go into the tracked analysis; delete it before you commit or forward it."
+      "issue_secret_literal": "Warning: a line that looks like a secret stands in an analysis of `.alespec-issues/` ({where}) — no secret may go into the tracked analysis; delete it before you commit or forward it.",
+      "pc_alespec_issue": "If you think the framework got stuck or behaved wrongly here (not a defect of the project), have an analysis written for the framework's developers: `/as-report-alespec-issue`."
     }
   }
 }

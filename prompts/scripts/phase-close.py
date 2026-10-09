@@ -271,7 +271,7 @@ def spec_closed(c):
 
 
 # ── a kimenet ──────────────────────────────────────────────────────────────────
-def emit(links, command, link_key, note_key=None, note_args=None, extra=None):
+def emit(links, command, link_key, note_key=None, note_args=None, extra=None, reminder=None):
     out = [commit_line()]
     label = f"`{command.split()[0]}`" if command else link_key
     key = (f"skills-and-agents#{link_key}" if link_key and link_key.startswith("as-")
@@ -290,6 +290,8 @@ def emit(links, command, link_key, note_key=None, note_args=None, extra=None):
             out.append(extra)
     else:
         out.append(ui(note_key).format(**(note_args or {})))
+    if reminder:
+        out.append(reminder)
     print("\n".join(out))
     return 0
 
@@ -320,7 +322,9 @@ def main():
         if rerun is None:
             fail(f"a `{ph}` fázisnak nincs megállási ága ebben a scriptben")
         cmd, key, note, args = stop_next(c, ARGS.failure_description, rerun)
-        return emit(links, cmd, key, note, args)
+        # Egy megállás (hibaleírás, kimerült hurok, drift-javaslat) a keret elakadása is
+        # lehet: egy sor emlékeztet a hibajelentés parancsára. A sikeres záráson nincs.
+        return emit(links, cmd, key, note, args, reminder=ui("pc_alespec_issue"))
 
     if ph == "00":
         return emit(links, "/as-add-cycles", "as-add-cycles")
