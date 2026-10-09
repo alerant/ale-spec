@@ -1615,10 +1615,15 @@ def check_tls_connections(plan_text, conventions_path, f, plan_only=False):
     if not plan_only:
         return
     ids = []
-    for row in rows:
+    for row, no in zip(rows, nums):
         m = TLS_ID_RE.search(" ".join(row.values()))
         if m:
             ids.append(m.group(0))
+        else:
+            # azonosító nélküli sor kikerülné a pozitív/negatív pár ellenőrzését
+            f.add("HT3", "03", f"plan.md:{no}: a `{table}` tábla sorában nincs `TLS-NN` azonosító — "
+                  "az első oszlop az `ID` (`TLS-01`, `TLS-02`, …), erre hivatkozik a teszt-forgatókönyv "
+                  f"`**{fld('f_tls_ref')}:** TLS-NN pozitív|negatív` sora")
     refs = {}
     ref_re = re.compile(r"^\s*[-*]?\s*\*\*" + re.escape(fld("f_tls_ref")) + r":\*\*[ \t]*`?(TLS-\d{2})`?\s*(\S+)",
                         re.IGNORECASE)

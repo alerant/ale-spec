@@ -220,13 +220,17 @@ def stop_next(c, desc_path, rerun):
         return f"/as-doc-sync input: @{rel}", "as-doc-sync", None, {}
     if "quick-flow" in low or "tasks.md" in low:
         return f"/as-quick-flow input: @{rel}", "as-quick-flow", None, {}
-    drift = drift_of(low)
+    # a javasolt drift csak a mező ELEJÉN: a `nincs — … drift-01 elvetve` emberi döntés, nem javaslat
+    drift = drift_of(low) if re.match(r"^`?(?:spec-|plan-)?drift-\d{2}\b", low) else None
     if drift:
         return None, "failed-validation", "pc_no_command_drift", {"drift": drift, "cycle": c}
     if "drift" in low:          # a drift-korlát: a spec-kérdés a felhasználóé
         return None, "failed-validation", "pc_no_command_question", {"path": rel}
-    # környezeti hiba / nincs fázis: a hiba elhárítása után az ellenőrzés újra
-    return rerun, rerun.split()[0].lstrip("/") if rerun else "failed-validation", "pc_env", {}
+    if re.search(r"környezeti|environment", low):
+        # környezeti hiba: az elhárítása után az ellenőrzés újra
+        return rerun, rerun.split()[0].lstrip("/") if rerun else "failed-validation", "pc_env", {}
+    # minden más `nincs` (emberi döntés, nem javítható eset): a felhasználó dönt
+    return None, "failed-validation", "pc_no_command_question", {"path": rel}
 
 
 def phase_states(c):

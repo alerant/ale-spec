@@ -404,7 +404,7 @@ Ha a merge során ütközés (merge conflict) lép fel:
    ```bash
    python3 <platform-scripts-mappa>/cycle-status.py specs/cycle-NN-<cycle-name> --write
    ```
-   A `cycle-status.md` **generált fájl, nem kézzel írt**: rendering a bizonyítékból, sosem forrás — kapu soha nem olvassa. Commitold a roadmap-frissítéssel együtt.
+   A `cycle-status.md` **generált fájl, nem kézzel írt**: rendering a bizonyítékból, sosem forrás — kapu soha nem olvassa. Commitold a roadmap-frissítéssel együtt — a ciklus mappájának `ale-spec.version` fájljával is, ha a fázis írta (különben commitolatlan marad a lezárt ciklusban).
 3. Jelezd a felhasználónak a ciklus lezárását és a következő ciklus indító promptját:
    **Hibajavító ciklusnál** (a név `bugfix-for-MM` tagje) nézd meg a `bugfix-01/bug-report.md` **<field:f_suspended_cycle>** mezőjét: ha egy felfüggesztett ciklust nevez meg, a záró üzenetben mondd ki a visszatérést is — `git switch <a felfüggesztett ág>`, majd `/as-synchronize-cycle input: @specs/<a felfüggesztett ciklus>` (a jelölője addig minden fázis-skillt megállít).
 

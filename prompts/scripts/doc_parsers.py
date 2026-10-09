@@ -453,6 +453,22 @@ def _deploy_field(body, key):
     return None if value.lower() in EMPTY or value.startswith("_") else value
 
 
+def _deploy_command(body, key):
+    """Egy futtatandó parancs-mező (`Hiba-diagnosztika`, `Visszaállító parancs`, `Futó verzió
+    lekérdezése`): ha az érték backtickes szakasszal kezdődik (például `echo 1` — megjegyzés),
+    csak az a parancs — a mögötte álló magyarázat nem kerülhet a shellbe."""
+    m = re.search(r"^\s*[-*]?\s*\*\*" + re.escape(fld(key)) + r":\*\*[ \t]*(.*)$", body or "",
+                  re.MULTILINE | re.IGNORECASE)
+    if not m:
+        return None
+    raw = m.group(1).strip()
+    span = re.match(r"^(`+)(.+?)\1", raw)
+    if span:
+        value = span.group(2).strip()
+        return None if value.lower() in EMPTY else value
+    return _deploy_field(body, key)
+
+
 def deploy_state(conventions_text):
     """{"state": "deploy_ready" | "deploy_under_construction" | "deploy_none",
     "command": str|None, "declared": bool, "errors": [..]} — a deploy-szakaszból."""
@@ -513,9 +529,9 @@ def deploy_state(conventions_text):
     return {"state": state, "command": command if state == "deploy_ready" else None,
             "declared": raw is not None, "errors": errors,
             "tag": tag, "registry": registry,
-            "diagnostics": _deploy_field(body or "", "f_deploy_diagnostics"),
-            "rollback": _deploy_field(body or "", "f_deploy_rollback_command"),
-            "running_version": _deploy_field(body or "", "f_deploy_running_version"),
+            "diagnostics": _deploy_command(body or "", "f_deploy_diagnostics"),
+            "rollback": _deploy_command(body or "", "f_deploy_rollback_command"),
+            "running_version": _deploy_command(body or "", "f_deploy_running_version"),
             "package_smoke_none": smoke if smoke_reasoned else None,
             "deploy_files": deploy_files,
             "trial_deploy": trial, "trial_deploy_raw": trial_raw}
@@ -538,6 +554,9 @@ def _trial_deploy(body):
             raw = None
     if not raw:
         return None, None, []
+    # `\`helyi klaszter\` — <indok>`: a backtickes érték kibontva, a kiírás ne csonkuljon
+    mode_part, sep, rest = raw.strip().partition(" — ")
+    raw = mode_part.replace("`", "").strip() + (sep + rest if sep else "")
     low = raw.lower()
     # a hosszabb érték előre: a `még nincs kitalálva` ne essen a `nincs`-re
     for key in sorted(TRIAL_MODES, key=lambda k: -len(st(k))):

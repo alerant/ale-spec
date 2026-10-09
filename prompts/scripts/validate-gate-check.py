@@ -145,13 +145,14 @@ def check_tasks(cycle, rep, stage, folder=None):
         return
     status = get_status(path) or "—"
     if stage == "start":
-        pr_round_done = (folder == "pr-validate" and st("done").lower() in status
+        pr_round_done = (folder in ("pr-validate", "dev-test") and st("done").lower() in status
                          and "[validate-loop]" not in status)
         if st("ready_for_validate").lower() in status:
             rep.ok(f"tasks.md státusz: {status}")
         elif pr_round_done:
-            # a PR köre a helyi, zöld validálás UTÁN fut: a tasks.md már `Kész`
-            rep.ok(f"tasks.md státusz: {status} (a PR körében elfogadott)")
+            # a PR köre és a ciklusvég dev-teszt hurka a helyi, zöld validálás UTÁN fut:
+            # a tasks.md már `Kész`
+            rep.ok(f"tasks.md státusz: {status} (a {folder} körében elfogadott)")
         else:
             back = "a quick-flow 3. fázisára" if is_quick_flow(cycle) else "a 06-ra"
             rep.bad(f"tasks.md státusz: '{status}' — a validálás "
@@ -1451,7 +1452,7 @@ def main():
                              "validálást, a `pr-validate/skipped.md` mellett a helyi `validate/` "
                              "utolsó köre számít)")
     parser.add_argument("--folder", default=rr.DEFAULT_BASE,
-                        help="a kör mappája a test-report/ alatt: validate (alap) | pr-validate")
+                        help="a kör mappája a test-report/ alatt: validate (alap) | pr-validate | dev-test")
     parser.add_argument("--require-test-review", action="store_true",
                         help="PASS előtt: az utolsó lezárt teljes kör mappájában van befejezett "
                              "test-review.md, és a Must fix tételei a kör táblájában állnak")
