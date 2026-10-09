@@ -33,6 +33,10 @@
 
 <melyik szabály / kapu / hiányzó felelősség miatt nem oldotta meg a keret magától; az ágens saját része külön bekezdésben>
 
+## <sec:ai_proposal>
+
+<az ágens saját véleménye, kifejtve: hogyan javítaná a keretet, hogy ez többé ne forduljon elő. Mi a megoldás ötlete, és miért szünteti meg a 3. szakasz okát; milyen más utat mérlegelt, és miért nem azt választaná; mi lehet a mellékhatása (más projektre, más fázisra, a meglévő ciklusokra); mennyire biztos benne — ami nem ellenőrzött, `(következtetés)`>
+
 ## <sec:ai_changes>
 
 | prioritás | a telepített fájl (skill / közös blokk / script) és a szakasz | mit kell változtatni |

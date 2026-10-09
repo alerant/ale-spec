@@ -226,7 +226,7 @@ A `--negative` a negatív eseteket is előállítja — **lejárt**, **még nem 
 
 ## Ale-spec hibajelentés
 
-Ha a keret a projektben **elakad** (megáll hibaleírással, kimerül a javító hurka, kézi kerülőút kell) vagy rosszul viselkedik, a fejlesztő a `/as-report-alespec-issue` paranccsal elemzést írat róla — tényekkel és forrással, a gyökérokkal, azzal, hogy a keret miért nem oldotta meg magától, és hogy a keret mely pontján mit kellene változtatni. A projekt saját hibája nem ide tartozik (az a `/as-report-bug`). A megálló skillek záró üzenete gépiesen észlelhető elakadásnál egy sorban emlékeztet a parancsra.
+Ha a keret a projektben **elakad** (megáll hibaleírással, kimerül a javító hurka, kézi kerülőút kell) vagy rosszul viselkedik, a fejlesztő a `/as-report-alespec-issue` paranccsal elemzést írat róla — tényekkel és forrással, a gyökérokkal, azzal, hogy a keret miért nem oldotta meg magától, egy külön fejezetben az ágens saját javaslatával (hogyan javítaná, milyen más utat mérlegelt, mi a kockázata), és azzal, hogy a keret mely pontján mit kellene változtatni. A projekt saját hibája nem ide tartozik (az a `/as-report-bug`). A megálló skillek záró üzenete gépiesen észlelhető elakadásnál egy sorban emlékeztet a parancsra.
 
 **A mappa.** Az elemzés a projekt gyökerének **követett** `.alespec-issues/` mappájába kerül, `NN-<rövid-név>.md` néven; a sorszám a mappán belül folyamatos, és **sosem hasznosul újra** (a `.sequence` számláló őrzi). A mappát az első elemzés hozza létre, a `README.md`-jét a keret frissen tartja. Titok nem kerülhet bele: a `secrets-check.py` a titoknak látszó sorra figyelmeztet.
 

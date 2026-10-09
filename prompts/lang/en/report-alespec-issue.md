@@ -33,6 +33,10 @@
 
 <because of which rule / gate / missing responsibility the framework did not solve it by itself; the agent's own part in a separate paragraph>
 
+## <sec:ai_proposal>
+
+<the agent's own opinion, spelled out: how it would fix the framework so that this does not happen again. What the idea of the solution is, and why it removes the cause of section 3; which other way it weighed, and why it would not choose that; what its side effects may be (on another project, another phase, the existing cycles); how sure it is — whatever is not verified is `(inference)`>
+
 ## <sec:ai_changes>
 
 | priority | the installed file (skill / shared block / script) and the section | what has to change |

@@ -38,7 +38,7 @@ A bemenet szabad szöveg (mi volt a baj), opcionálisan a ciklus és a hibaleír
 
 1. **A munkamenet kontextusa** — mit csinált az ágens és miért; ez a lemezen nincs meg, ezért az idővonal legértékesebb része.
 2. **A lemez** — a git-történet (`git log --oneline`, a fázis-commitok), a hibaleírások, a riportok és a körök (`validation-report.md`, `round-NN/`), a drift-fájlok, a kérdés-fájlok.
-3. **A telepített keret** — a skillek, a közös blokkok, a scriptek: hogy a 4. és az 5. szakasz **fájlt és szakaszt** nevezzen, ne általánosságot.
+3. **A telepített keret** — a skillek, a közös blokkok, a scriptek: hogy a 4., az 5. és a 6. szakasz **fájlt és szakaszt** nevezzen, ne általánosságot.
 
 **`/clear` után** (a munkamenet nem látta az elakadást) az idővonalat a lemezről rakod össze, a fejléc **<field:f_ai_context>** mezője ezt kimondja, és az ágens saját részét (a 4. szakaszban) `(következtetés)` jelöléssel írod.
 
@@ -58,7 +58,8 @@ Az első a következő szabad útvonalat adja (`.alespec-issues/NN-<rövid-név>
 
 - **Tény és következtetés külön:** minden állítás mellett forrás (`fájl:sor`, commit, hibaleírás, riport-kör), vagy `(következtetés)`.
 - **A 4. szakasz** a keret szabályát / kapuját / hiányzó felelősségét nevezi, és külön bekezdésben az ágens saját részét (mit tett másképp, mint a szabály, vagy mit nem vett észre).
-- **Az 5. szakasz** a **telepített** fájlt és szakaszt nevezi (`as-07-validate` — „A hívó skill paraméterei”, `run-tests.py --sandbox`), prioritással; a projekt saját teendője külön alszakaszban.
+- **Az 5. szakasz** a **te véleményed**, kifejtve, folyó szövegben: hogyan javítanád a keretet, hogy ez ne ismétlődjön meg — a megoldás ötlete és miért szünteti meg az okot, a mérlegelt másik út és miért nem azt választanád, a lehetséges mellékhatás, és mennyire vagy biztos benne. Ez nem a 6. szakasz táblájának ismétlése: a tábla azt mondja meg, **hol** kell változtatni, ez azt, **miért így**.
+- **A 6. szakasz** a **telepített** fájlt és szakaszt nevezi (`as-07-validate` — „A hívó skill paraméterei”, `run-tests.py --sandbox`), prioritással; a projekt saját teendője külön alszakaszban.
 - Titok, token, jelszó és a `.alespec-secrets/` tartalma nem kerülhet bele; egy log-részletből a hostnevet és az azonosítót csak akkor idézd, ha az ok megértéséhez kell.
 
 ## 5. Ellenőrzés és commit

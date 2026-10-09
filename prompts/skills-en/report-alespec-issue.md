@@ -38,7 +38,7 @@ The input is free text (what the problem was), optionally the cycle and the path
 
 1. **The context of the session** — what the agent did and why; this is not on the disk, so it is the most valuable part of the timeline.
 2. **The disk** — the git history (`git log --oneline`, the phase commits), the failure descriptions, the reports and the rounds (`validation-report.md`, `round-NN/`), the drift files, the question files.
-3. **The installed framework** — the skills, the shared blocks, the scripts: so that sections 4 and 5 name **a file and a section**, not a generality.
+3. **The installed framework** — the skills, the shared blocks, the scripts: so that sections 4, 5 and 6 name **a file and a section**, not a generality.
 
 **After `/clear`** (the session did not see the getting stuck) you put the timeline together from the disk, the **<field:f_ai_context>** field of the header states it, and you write the agent's own part (in section 4) marked `(inference)`.
 
@@ -58,7 +58,8 @@ The first gives the next free path (`.alespec-issues/NN-<short-name>.md`, the se
 
 - **Fact and inference apart:** next to every statement a source (`file:line`, commit, failure description, report round), or `(inference)`.
 - **Section 4** names the rule / gate / missing responsibility of the framework, and in a separate paragraph the agent's own part (what it did differently from the rule, or what it did not notice).
-- **Section 5** names the **installed** file and section (`as-07-validate` — "The parameters of the calling skill", `run-tests.py --sandbox`), with a priority; the project's own task in a separate subsection.
+- **Section 5** is **your opinion**, spelled out, in running text: how you would fix the framework so that this does not repeat — the idea of the solution and why it removes the cause, the other way you weighed and why you would not choose it, the possible side effect, and how sure you are. It is not a repeat of the table of section 6: the table says **where** to change, this says **why this way**.
+- **Section 6** names the **installed** file and section (`as-07-validate` — "The parameters of the calling skill", `run-tests.py --sandbox`), with a priority; the project's own task in a separate subsection.
 - A secret, a token, a password and the contents of `.alespec-secrets/` must not go into it; from a log excerpt quote a host name and an identifier only if understanding the cause needs it.
 
 ## 5. Check and commit
