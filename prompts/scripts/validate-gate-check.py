@@ -145,13 +145,14 @@ def check_tasks(cycle, rep, stage, folder=None):
         return
     status = get_status(path) or "—"
     if stage == "start":
-        pr_round_done = (folder == "pr-validate" and st("done").lower() in status
+        pr_round_done = (folder in ("pr-validate", "dev-test") and st("done").lower() in status
                          and "[validate-loop]" not in status)
         if st("ready_for_validate").lower() in status:
             rep.ok(f"tasks.md státusz: {status}")
         elif pr_round_done:
-            # a PR köre a helyi, zöld validálás UTÁN fut: a tasks.md már `Kész`
-            rep.ok(f"tasks.md státusz: {status} (a PR körében elfogadott)")
+            # a PR köre és a ciklusvég dev-teszt hurka a helyi, zöld validálás UTÁN fut:
+            # a tasks.md már `Kész`
+            rep.ok(f"tasks.md státusz: {status} (a {folder} körében elfogadott)")
         else:
             back = "a quick-flow 3. fázisára" if is_quick_flow(cycle) else "a 06-ra"
             rep.bad(f"tasks.md státusz: '{status}' — a validálás "
@@ -204,7 +205,8 @@ def _log_table_rows(text):
     for lineno, line in enumerate(text.splitlines(), start=1):
         if not line.strip().startswith("|"):
             continue
-        cells = [c.strip() for c in line.strip().strip("|").split("|")]
+        # a `\|` (egy parancs-cellában álló shell-pipe) nem cellahatár
+        cells = [c.strip().replace("\\|", "|") for c in re.split(r"(?<!\\)\|", line.strip().strip("|"))]
         if len(cells) < 4:
             continue
         lowered = [c.lower() for c in cells]
@@ -313,7 +315,9 @@ def check_command_integrity(cycle, rep, stage):
         row_map.setdefault(ids[0], []).append(cmd_cell)
     if sloppy:
         rep.bad(f"check-log.md: {len(sloppy)} sor `Task` cellája nem PONTOSAN egy azonosító "
-                f"(intervallum/felsorolás tilos — CK1): " + " · ".join(sloppy[:5]))
+                f"(intervallum/felsorolás tilos — CK1): " + " · ".join(sloppy[:5])
+                + " — a várt alak egy task-azonosító (`T012`, `T030a`), task nélküli javításnál a "
+                  "hibaleírás számával: `TFV02` (a `failed-validation-02.md` javítása)")
     else:
         rep.ok(f"check-log.md: mind a {len(rows)} sor egyetlen task-azonosítóhoz tartozik (CK1)")
 
@@ -532,6 +536,22 @@ def check_review(cycle, rep, stage, require_review):
                            f"(`{review.relative_to(cycle).as_posix()}`)")
 
 
+TEST_REVIEW_STEP_RE = re.compile(r"tesztek átnézés|teszt-?átnézés|test[- ]?review", re.IGNORECASE)
+
+
+def _failed_before_test_review(block):
+    """A tesztek átnézése ELŐTT bukott lépések. Maga az átnézés (és ami utána jön)
+    nem számít: ha a `test-reviewer` `TMF-NN`-t talál, a saját lépése `✗` — ez a
+    kör eredménye, nem az időzítés hibája."""
+    out = []
+    for row in rr.steps(block):
+        if TEST_REVIEW_STEP_RE.search(row["name"]):
+            break
+        if row["result"].lstrip().startswith("✗"):
+            out.append(row["name"])
+    return out
+
+
 def check_test_review(cycle, rep, stage, require):
     """A tesztek átnézése (`test-reviewer`) — csak a zöld teljes kör végén fut.
 
@@ -559,10 +579,10 @@ def check_test_review(cycle, rep, stage, require):
         if rnd["type"] == "light":
             rep.bad(f"{rel}: a tesztek átnézése gyors körben futott — csak a zöld teljes kör "
                     "végén futhat")
-        elif rr.failed_steps(rnd["block"]):
+        elif _failed_before_test_review(rnd["block"]):
             rep.bad(f"{rel}: a tesztek átnézése bukott lépést tartalmazó körben futott "
-                    f"({', '.join(rr.failed_steps(rnd['block']))}) — csak a zöld teljes kör "
-                    "végén futhat")
+                    f"({', '.join(_failed_before_test_review(rnd['block']))}) — csak a zöld "
+                    "teljes kör végén futhat")
     if not require:
         return
     if not closed:
@@ -593,8 +613,8 @@ def check_spec_conflict_stop(cycle, rep, closed):
     if not closed or not folder.is_dir():
         return
     field = fld("f_fv_phase")
-    phase_rx = re.compile(r"^\*\*" + re.escape(field) + r":\*\*\s*(.*)$", re.MULTILINE)
-    status_rx = re.compile(r"^\*\*" + re.escape(fld("f_status")) + r":\*\*\s*(.*)$", re.MULTILINE)
+    phase_rx = re.compile(r"^\*\*" + re.escape(field) + r":\*\*[ \t]*(.*)$", re.MULTILINE)
+    status_rx = re.compile(r"^\*\*" + re.escape(fld("f_status")) + r":\*\*[ \t]*(.*)$", re.MULTILINE)
     closed_word = st("fv_closed").lower()
     open_fvs = []
     for path in sorted(folder.glob("failed-validation-*.md")):
@@ -816,6 +836,7 @@ def check_skipped_evidence(cycle, rep, stage):
 # és nincs gépi nyoma, melyik kategória futott.
 
 _RUN_TESTS_MODULE = None
+CONVENTIONS = "conventions.md"
 
 
 def _load_run_tests_module():
@@ -882,6 +903,8 @@ def check_run_coverage(cycle, rep, stage):
     Ha a planban nincs gépi tábla, a check kimarad (`info`) — a régi, lezárt
     ciklusokat bukató kapu használhatatlan, és a tábla hiányát az `S1` amúgy is
     méri a `03b` lezárásakor.
+    A bukott (nem PASS), bukott lépést tartalmazó kör hiányzó kategóriája csak
+    `info`: a hurok az első bukott lépésnél megáll.
     Felmentés: az ADOTT kör lépés-táblájának kihagyott kategória-sora indokkal
     (`round-log.py --skip-category '<kategória>|<indok>'`); a régebbi riportok
     `RUN-EXEMPT: <kategória> — <indok>` sorát is elfogadja.
@@ -926,6 +949,19 @@ def check_run_coverage(cycle, rep, stage):
             rep.info(f"a gépi futtatási tábla egyetlen sora sem fut a "
                      f"`{st('phase_validate')}` fázisban — a RUN1 join kimarad (ezt a PH1 méri)")
             return
+    # A telepítést érintő ciklus teljes körében a próba-telepítés lépése is kötelező
+    # (`homokozó` / `helyi klaszter` módnál): a `results.json`-ban `sandbox` sor áll —
+    # lefutott, bukott, vagy a script kimondott kimaradásával.
+    rt = _load_run_tests_module()
+    if rt is not None and "sandbox" not in {_norm_category(c) for c in expected}:
+        try:
+            conv = Path(CONVENTIONS)
+            info = rt.deploy_state(conv.read_text(encoding="utf-8"))
+            if info.get("trial_deploy") in ("trial_sandbox", "trial_local_cluster") \
+                    and rt.cycle_deploy_affected(cycle, conv)[0]:
+                expected = list(expected) + ["sandbox"]
+        except (OSError, AttributeError):
+            pass
     source = ("a spec-plan.md validálási kategóriái" if quick
               else f"a plan `{st('phase_validate')}`-fázisú kategóriái")
     rerun = ("run-tests.py --table-source conventions --only <kategória> --append" if quick
@@ -980,6 +1016,16 @@ def check_run_coverage(cycle, rep, stage):
             if key in ran:
                 continue
             (excused if key in exempt else missing).append(cat)
+        stopped = rr.failed_steps(block) if b["result"] != "pass" else []
+        if missing and stopped:
+            # A bukott kör a hurok szerint az első bukott lépésnél megáll (a statikus
+            # réteg, a review vagy egy környezeti hiba után a nehéz tesztek már nem
+            # futnak): a hiányzó kategória itt nem lefedettségi hiba. A PASS-t adó
+            # kör mindent lefed — azt ez a kivétel nem érinti.
+            rep.info(f"`round-{n:02d}` bukott kör, a(z) „{stopped[0]}” lépés után megállt — "
+                     "a le nem futott kategória nem RUN1-hiba: " + ", ".join(missing))
+            excused_total += len(missing)
+            missing = []
         for cat in missing:
             rep.bad(f"a `round-{n:02d}` körből ({st('round_type_full')}) hiányzik a `{cat}` "
                     f"kategória (RUN1) — {source} között szerepel, "
@@ -1317,7 +1363,7 @@ def quick_flow_categories(cycle):
     ha a mező hiányzik. A `nincs` / `none` érték → ([], nyers érték)."""
     text = read(cycle / "spec-plan.md") or ""
     for name in (fld("f_validation_categories"), _LEGACY_QF_CATEGORIES):
-        m = re.search(r"\*\*" + re.escape(name) + r":\*\*\s*(.*)$", text, re.MULTILINE)
+        m = re.search(r"\*\*" + re.escape(name) + r":\*\*[ \t]*(.*)$", text, re.MULTILINE)
         if not m:
             continue
         raw = re.split(r"\s+·\s+|\*\*", m.group(1))[0].strip().strip("`").strip()
@@ -1434,7 +1480,7 @@ def main():
                              "validálást, a `pr-validate/skipped.md` mellett a helyi `validate/` "
                              "utolsó köre számít)")
     parser.add_argument("--folder", default=rr.DEFAULT_BASE,
-                        help="a kör mappája a test-report/ alatt: validate (alap) | pr-validate")
+                        help="a kör mappája a test-report/ alatt: validate (alap) | pr-validate | dev-test")
     parser.add_argument("--require-test-review", action="store_true",
                         help="PASS előtt: az utolsó lezárt teljes kör mappájában van befejezett "
                              "test-review.md, és a Must fix tételei a kör táblájában állnak")
@@ -1445,6 +1491,8 @@ def main():
                              "koordináta-regiszter). Ha egyik sem létezik, a felmentés nem "
                              "alkalmazható — a check attól még fut")
     args = parser.parse_args()
+    global CONVENTIONS
+    CONVENTIONS = args.conventions
 
     cycle = Path(args.cycle_dir)
     if not cycle.is_dir():

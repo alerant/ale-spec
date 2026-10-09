@@ -136,6 +136,17 @@ A doc-sync bármikor megszakadhat. Újraindításkor **NE kezdj tiszta lapról**
 
 ---
 
+## Újrafuttatás egy lezárt fázis után
+
+**Felismerés:** a `doc-sync-plan.md` minden tétele pipált, és a ciklus ágán a `08` záró commitja (`cycle-NN: 08-doc-sync`) **után** van nem-`08`-as commit (egy javítás a validálás vagy a ciklusvég hurkából, egy hibaleírás bedolgozása). Ez nem a megszakadt futás (DS10 — ott nyitott tétel van), hanem egy már lezárt `08` újrafuttatása: a két ágat a pipák állapota különbözteti meg.
+
+1. **Először a saját kapuk** — `ds22-gate-check.py`, `tc8-gate-check.py`, `test-inventory-check.py` (a lenti parancsokkal): ezek mondják meg, mi avult el.
+2. **Új tételek a terv végére, a régiekhez nem nyúlsz:** a kapuk bukásaiból és a `git diff --name-only <a 08 záró commitja>..HEAD` fájllistájából egy `## Újrafuttatás — <ÉÉÉÉ-HH-NN>` alszakasz a `doc-sync-plan.md` végén, pipálható tételekkel.
+3. **A `doc-sync-planner` csak nagyobb változásnál:** ha a változott fájlok száma **10 fölött** van, a tervet a subagent írja (a szokásos módon, a változásra szűkítve); 10-ig magad írod a tételeket.
+4. Végrehajtás és kapuk a szokásos úton; **a záró commit üzenete jelzi az újrafuttatást:** `cycle-NN: 08-doc-sync (újrafuttatás)`.
+
+**A regiszter idegen sora.** Ha a `tc8-gate-check.py` olyan sort talál, amelyet nem a `08` írt (a kimenet az író commitot és fázist nevezi), azt **kérdésként** kezeled a `doc-sync-questions.md`-ben — felvétel recepttel · áthelyezés egy meglévő recepthez · kivétel a döntés-naplóba —, nem csendes javításként.
+
 ## Feladatod — a fázis menete
 
 A doc-sync **„terv előbb, aztán mechanikus végrehajtás"** mintát követ. A lépések:
@@ -164,7 +175,7 @@ A nehéz munkát (forrásgyűjtés, per-fájl diagnózis, drift-megállapításo
 **A tervkészítés lépései:**
 1. A `doc-sync-planner` subagentet a platform **telepített agent-definíciója** adja — ezen a néven hívd, ne keresd fájlként a projektben.
 2. Indítsd el, átadva neki: a ciklus mappáját (`spec.md`/`plan.md`/`tasks.md`), a ciklus `git diff`-jét a `master`-höz, a `conventions.md`-t (a `## <sec:cv_references>`-kal), és a `docs-generated/` mappa aktuális tartalmát.
-3. A subagent visszaadja a **per-fájl pipálható tervet** (a mappa minden fájljára + a szükséges új fájlokra: „mit kell tenni" vagy „nincs teendő" + a drift-megállapítások) **és minden `<status:op_reconciliation>`/`<status:op_new>` tételhez a kész `<field:f_replacement_text>`et** (lecserélendő jelenlegi részlet + megírt új szöveg). **A fő ágens a tervet ÉS a csereszövegeket a `doc-sync-plan.md`-be írja** (inkrementálisan: `specs/cycle-NN-<cycle-name>/doc-sync-plan.md`; bootstrapnél: `temp/doc-sync-plan.md`) — így a csereszöveg perzisztens, egy megszakadt futás resume-ja a fájlból folytat (DS10). Mivel a subagent **már beolvasta** a teljes `docs-generated/` tartalmat és megírta a csereszöveget, a fő ágensnek a fájlokat **nem kell újraolvasnia és újrakomponálnia** — csak alkalmaz.
+3. A subagent visszaadja a **per-fájl pipálható tervet** (a mappa minden fájljára + a szükséges új fájlokra: „mit kell tenni" vagy „nincs teendő" + a drift-megállapítások) **és minden `<status:op_reconciliation>`/`<status:op_new>` tételhez a kész `<field:f_replacement_text>`et** (lecserélendő jelenlegi részlet + megírt új szöveg). **A subagent kérdés-javaslatai a `doc-sync-questions.md`-be kerülnek, nem a tervbe** — a tervben csak pipálható tétel és csereszöveg áll. **A fő ágens a tervet ÉS a csereszövegeket a `doc-sync-plan.md`-be írja** (inkrementálisan: `specs/cycle-NN-<cycle-name>/doc-sync-plan.md`; bootstrapnél: `temp/doc-sync-plan.md`) — így a csereszöveg perzisztens, egy megszakadt futás resume-ja a fájlból folytat (DS10). Mivel a subagent **már beolvasta** a teljes `docs-generated/` tartalmat és megírta a csereszöveget, a fő ágensnek a fájlokat **nem kell újraolvasnia és újrakomponálnia** — csak alkalmaz.
 
 <!-- INCLUDE:shared/subagent-missing.md -->
 
@@ -893,5 +904,5 @@ A kapu zöldre futása után — **és csak akkor, ha a TC12 promóciós ajánla
 
 2. **Jelezd a felhasználónak a következő lépést:**
 <!-- INCLUDE:lang/08-doc-sync.md#zaro-uzenet -->
-   > **A válasz végén helyezd el a `docs-generated/system-overview.md` (és a `doc-sync-plan.md`) közvetlen, kattintható linkjét.**
+   > **Helyezd el a `docs-generated/system-overview.md` (és a `doc-sync-plan.md`) közvetlen, kattintható linkjét** — a fázis saját mondatában, a `phase-close.py` kimenete **előtt**: a script kimenete a válasz vége, utána semmi.
 > **Fázishatár — kemény megállás (PE1).** A fázis a záró üzenettel (commit-azonosító + `/clear` + a következő fázis parancsa) **véget ér**. Ugyanabban a körben a következő fázisból **semmit nem kezdesz el** — a következő fázis artefaktumát létre sem hozod. Ez akkor is érvényes, ha egy **kontextus-összefoglaló / checkpoint** teendő-listája, a saját korábbi terved vagy a felhasználó egy korábbi körben adott „menjünk végig a folyamaton" mondata továbbmenetelre biztat: a skill fázishatára minden ilyen felett áll. Csak a felhasználó **erre a körre szóló, explicit** kérése írja felül. Ha mégis belekezdtél, **töröld a keletkezett fájlt**, állítsd vissza a tiszta munkafát, és jelezd.

@@ -101,6 +101,42 @@ Mit ellenőriz:
                                        elsőt, a bizonyíték eltűnik
   PH1 futtatási fázis                  — a gépi tábla `Fázis` oszlopának értékei
                                        érvényesek, és marad kategória a 07-re
+  DA1 telepítést érint               — a két gépi jel (a `[P-…]` fájljai a
+                                       `conventions.md` `Telepítési fájlok`
+                                       mintáira esnek; a KF1 telepítéskor
+                                       beadott forrású sora) ↔ a terv
+                                       `Telepítést érint` mezője: jel mellett
+                                       a hiánya vagy a `nem` Must fix; minden
+                                       módban, ha a projekt a telepítést
+                                       kezeli (`kész` deploy vagy kimondott
+                                       `Próba-telepítés`); és az opcionális
+                                       `A ciklus maga telepít: igen` mellett a
+                                       `Telepítést érint: nem` ellentmondás
+                                       (minden módban)
+  DA2 a telepítés kipróbálása        — `Telepítést érint: igen` mellett a gépi
+                                       táblában `sandbox` sor (`homokozó` /
+                                       `helyi klaszter`), különben `package-smoke`
+                                       sor (a projekt-tábla öröklött sora is);
+                                       a teszt-félben (`--plan-only`, teljes)
+  DA3 a smoke konfigurációja         — próba-cél nélkül és `Telepítést érint:
+                                       igen` mellett a `Smoke-konfiguráció`
+                                       mező (fájl + a lefedett paraméterek),
+                                       benne a KF1 minden telepítéskori sora;
+                                       a kereshető kulcs a fájlban is
+  KF2 a kulcs hatása                 — a KF1 `Hatás` és `Igazoló teszt` oszlopa
+                                       (üres cella, nem létező teszt, kapcsolónál
+                                       mindkét érték); régi tábla: jóváhagyott
+                                       tervnél figyelmeztetés; referencia mellett
+                                       a `Kulcs-paritás` tábla
+  HT1 HTTPS mindenhol                 — `HTTPS mindenhol: igen` mellett a terv
+                                       `http://` címe Must fix, ha nem kivétel;
+                                       a spec séma nélküli `localhost:<port>`-ja
+                                       javaslat
+  HT2 TLS-kapcsolatok                 — a tábla megléte, minden `https://` cél egy
+                                       sor, nincs üres cella, a telepítéskori
+                                       forrás ↔ KF1
+  HT3 TLS-tesztek                     — minden sorhoz pozitív és negatív `TS-NN`
+                                       (a teszt-félben)
   PH3 van mit futtatni a ciklusvégen   — PR nélküli projektben, `kész` deploy
                                        mellett a terv vagy a `conventions.md`
                                        állandó készlete ad `dev-test` sort,
@@ -1275,6 +1311,413 @@ def check_deploy_config_source(plan_text, repo_root, f):
             f.add("C7", "03", f"a `Konfiguráció-életút` tábla `{param}` sorának `Dev deploy` cellája nem létező fájlra hivatkozik ({', '.join(f'`{x}`' for x in missing)}) — a fájl nincs a repóban, és egy `[P-…]` sem hozza létre")
 
 
+def kf_deploy_source_rows(plan_text):
+    """A KF1 tábla sorai, amelyek `Dev deploy` cellája telepítéskor beadott forrást nevez
+    (a `C7` kulcsszavai, a kivételek nélkül): [(paraméter, cella)]."""
+    header, rows = config_lifecycle_table(plan_text)
+    col = next((i for i, h in enumerate(header) if "dev deploy" in h.lower()), None)
+    if col is None:
+        return []
+    words = _kf_words("kf_deploy_source_words")
+    exceptions = _kf_words("kf_deploy_source_exceptions")
+    word_res = [re.compile(r"(?<![\w])" + re.escape(w), re.IGNORECASE) for w in words]
+    out = []
+    for cells in rows:
+        if col >= len(cells):
+            continue
+        cell = cells[col]
+        plain = cell.replace("`", "").strip().lower().rstrip(".")
+        if not plain or plain in exceptions or any(plain.startswith(e + " ") for e in exceptions if len(e) > 2):
+            continue
+        if any(r.search(cell) for r in word_res):
+            out.append((cells[0].replace("`", "") or "(üres sor)", cell))
+    return out
+
+
+def _deploy_conventions(conventions_path):
+    try:
+        from doc_parsers import deploy_state
+        return deploy_state(Path(conventions_path).read_text(encoding="utf-8"))
+    except (OSError, TypeError):
+        return None
+
+
+def deploy_signals(plan_text, conventions_path):
+    """A telepítést érintés két gépi jele: (1) a `[P-…]` szakaszok fájljai közül a
+    `Telepítési fájlok` mintáira illeszkedők; (2) a KF1 telepítéskor beadott forrású
+    sorai. → (fájl-találatok, KF1-sorok, a deploy-szakasz olvasata vagy None)."""
+    from doc_parsers import deploy_affected_by_paths, planned_change_paths
+    info = _deploy_conventions(conventions_path)
+    globs = info["deploy_files"] if info else []
+    files = deploy_affected_by_paths(planned_change_paths(plan_text), globs)
+    return files, kf_deploy_source_rows(plan_text), info
+
+
+def _deploy_gate_active(info):
+    """A `DA` szabályok csak akkor élnek, ha a projekt a telepítést kezeli: `kész`
+    deploy, vagy kimondott `Próba-telepítés` mód (bármelyik értékkel)."""
+    return bool(info) and (info["state"] == "deploy_ready" or info.get("trial_deploy") is not None)
+
+
+def check_deploy_affected(plan_text, conventions_path, f):
+    """DA1 — a telepítést érintő ciklus felismerése: ha a két gépi jel bármelyike áll,
+    a terv `Telepítést érint` mezője `igen` (hiánya vagy a `nem` Must fix, a jellel és a
+    sorral). Mező `igen`, jel nélkül: elfogadott (az ember többet láthat, mint a minta)."""
+    from doc_parsers import deploy_affected_field
+    files, kf_rows, info = deploy_signals(plan_text, conventions_path)
+    if not _deploy_gate_active(info):
+        return
+    field = deploy_affected_field(plan_text)
+    name = fld("f_deploy_affected")
+    where = f"a `{sec('environment_coords')}` → `{sec('plan_deployment')}` alszakaszban"
+    if field["raw"] is not None and field["value"] is None:
+        f.add("DA1", "03", f"plan.md:{field['line']}: a `{name}` mező értéke ismeretlen (`{field['raw']}`) — "
+              f"az alak `**{name}:** igen — <mi változik>` vagy `**{name}:** nem — <miért elég a sima csomag-csere>`")
+        return
+    if field["value"] == "yes":
+        if not field["reason"]:
+            f.add("DA1", "03", f"plan.md:{field['line']}: `{name}: igen` indok nélkül — nevezd meg, mi változik "
+                  "(konfigurációs kulcs, titok, környezeti változó, tanúsítvány, domain, manifest)")
+        return
+    if field["value"] == "no" and not field["reason"]:
+        f.add("DA1", "03", f"plan.md:{field['line']}: `{name}: nem` indok nélkül — mondd ki, miért elég a "
+              "sima csomag-csere")
+    if not files and not kf_rows:
+        return
+    signals = []
+    if files:
+        signals.append("a tervezett módosítások telepítési fájlt érintenek (" + ", ".join(f"`{x}`" for x in files[:6])
+                       + f" — a `conventions.md` `{fld('f_deploy_files')}` mintái szerint)")
+    if kf_rows:
+        signals.append("a `Konfiguráció-életút` tábla telepítéskor beadott forrású sora(i): "
+                       + ", ".join(f"`{p}` („{c.replace('`', '')}”)" for p, c in kf_rows[:6]))
+    state = "hiányzik" if field["value"] is None else f"`nem` (plan.md:{field['line']})"
+    f.add("DA1", "03", f"a ciklus a telepítést érinti — {'; '.join(signals)} —, de a `{name}` mező {state}. "
+          f"{where[0].upper() + where[1:]}: `**{name}:** igen — <mi változik>`; a telepítés kipróbálása így a ciklus "
+          "saját, tesztelt feladata lesz (a validálás próba-telepítése), nem a ciklusvég fedezi fel")
+
+
+def check_self_deploys(plan_text, f):
+    """DA1 (a mellé) — a terv `A ciklus maga telepít` mezője: `igen` mellett a ciklus
+    telepítést érint, tehát a `Telepítést érint: nem` ellentmondás (Must fix); az `igen`
+    indok nélkül (mikor, hogyan, melyik verziót) szintén. Minden módban."""
+    from doc_parsers import deploy_affected_field, self_deploys_field
+    sd = self_deploys_field(plan_text)
+    if sd["raw"] is None:
+        return
+    name = fld("f_self_deploys")
+    if sd["value"] is None:
+        f.add("DA1", "03", f"plan.md:{sd['line']}: a `{name}` mező értéke ismeretlen (`{sd['raw']}`) — "
+              f"az alak `**{name}:** igen — <mikor, hogyan, melyik verziót>`, vagy a mező elhagyva")
+        return
+    if sd["value"] != "yes":
+        return
+    if not sd["reason"]:
+        f.add("DA1", "03", f"plan.md:{sd['line']}: `{name}: igen` indok nélkül — mondd ki, mikor, hogyan és "
+              "melyik verziót telepíti a ciklus")
+    da = deploy_affected_field(plan_text)
+    if da["value"] == "no":
+        f.add("DA1", "03", f"plan.md:{sd['line']}: `{name}: igen`, de `{fld('f_deploy_affected')}: nem` "
+              f"(plan.md:{da['line']}) — a magát telepítő ciklus a telepítést érinti: a mező `igen`, az indok "
+              "megnevezi, mi változik")
+
+
+def check_deploy_trial_row(plan_text, conventions_path, f):
+    """DA2 — `Telepítést érint: igen` mellett a gépi táblában a telepítés-kipróbáló sor:
+    `homokozó` / `helyi klaszter` módnál a `sandbox` kategóriájú sor (a próba-telepítés,
+    a projekt hookja), `nincs` / `még nincs kitalálva` módnál a `package-smoke` sor (a
+    telepítéshez hasonló helyi próba; a projekt-szintű tábla öröklött sora is elég)."""
+    from doc_parsers import deploy_affected_field, parse_matrix
+    info = _deploy_conventions(conventions_path)
+    if not _deploy_gate_active(info) or deploy_affected_field(plan_text)["value"] != "yes":
+        return
+    cats = {(r.get("kategoria") or "").strip().strip("`").lower()
+            for r in parse_matrix(plan_text, sec("machine_run_table"))}
+    trial = info.get("trial_deploy")
+    if trial in ("trial_sandbox", "trial_local_cluster"):
+        if "sandbox" not in cats:
+            f.add("DA2", "03b", f"a terv `{fld('f_deploy_affected')}: igen`, a projekt "
+                  f"`{fld('f_trial_deploy')}: {st(trial)}`, de a `{sec('machine_run_table')}` táblában nincs "
+                  "`sandbox` kategóriájú sor — a próba-telepítés (a projekt `.alespec-hooks/sandbox.sh` hookja) "
+                  "így nem fut a validálásban. Kell egy sor: `sandbox` · a cél-környezet · `.alespec-hooks/sandbox.sh` · "
+                  f"`{st('phase_validate')}`")
+        return
+    try:
+        conv_cats = {(r.get("kategoria") or "").strip().lower()
+                     for r in parse_matrix(Path(conventions_path).read_text(encoding="utf-8"),
+                                           sec("cv_test_execution"))}
+    except (OSError, TypeError):
+        conv_cats = set()
+    if "package-smoke" not in cats | conv_cats:
+        mode = st(trial) if trial else "—"
+        f.add("DA2", "03b", f"a terv `{fld('f_deploy_affected')}: igen`, a projekt `{fld('f_trial_deploy')}` "
+              f"módja `{mode}` (próba-cél nincs), de sem a `{sec('machine_run_table')}`, sem a `conventions.md` "
+              "projekt-táblája nem ad `package-smoke` sort — a telepítéshez hasonló helyi próba nélkül a "
+              "telepítési hiba csak a ciklusvégen derülne ki")
+
+
+def check_smoke_config(plan_text, conventions_path, repo_root, f):
+    """DA3 — próba-cél nélkül (`Próba-telepítés: nincs` / `még nincs kitalálva`) és
+    `Telepítést érint: igen` mellett a `package-smoke` a telepítéshez hasonló
+    konfigurációval fut: a terv `Smoke-konfiguráció` mezője megnevezi a fájlt és a lefedett
+    paramétereket, és a KF1 minden telepítéskor beadott sora a listán van; ahol a kulcs a
+    fájlban szó szerint kereshető, a fájlban is."""
+    from doc_parsers import deploy_affected_field, smoke_config_field
+    info = _deploy_conventions(conventions_path)
+    if not _deploy_gate_active(info) or deploy_affected_field(plan_text)["value"] != "yes":
+        return
+    if info.get("trial_deploy") in ("trial_sandbox", "trial_local_cluster"):
+        return
+    name = fld("f_smoke_config")
+    rows = kf_deploy_source_rows(plan_text)
+    field = smoke_config_field(plan_text)
+    if field is None or not field["file"]:
+        f.add("DA3", "03b", f"a terv `{fld('f_deploy_affected')}: igen`, próba-cél nincs, de a `package-smoke` "
+              f"sor mellett nincs `**{name}:** `<fájl>` — <a lefedett paraméterek>` — a helyi próba "
+              "így nem a telepítéshez hasonló konfigurációval fut"
+              + (" (a KF1 telepítéskori sorai: " + ", ".join(f"`{p}`" for p, _ in rows) + ")" if rows else ""))
+        return
+    listed = {p.strip().lower() for p in field["params"]}
+    missing = [p for p, _ in rows if p.strip().lower() not in listed]
+    if missing:
+        f.add("DA3", "03b", f"plan.md:{field['line']}: a `{name}` listájáról hiányzik a KF1 telepítéskor "
+              f"beadott paramétere: " + ", ".join(f"`{p}`" for p in missing)
+              + " — kitalált, titok nélküli értékkel kell szerepelnie a smoke konfigurációjában")
+    path = Path(repo_root) / field["file"]
+    if path.is_file():
+        try:
+            body = path.read_text(encoding="utf-8", errors="replace")
+        except OSError:
+            body = None
+        if body is not None:
+            absent = [p for p, _ in rows if p not in missing and _key_searchable(p) and not _key_in_text(p, body)]
+            if absent:
+                f.add("DA3", "03b", f"`{field['file']}`: a `{name}` listáján álló paraméter nincs a fájlban: "
+                      + ", ".join(f"`{p}`" for p in absent))
+
+
+def _key_searchable(key):
+    return bool(re.fullmatch(r"[A-Za-z0-9_.\-]+", key or ""))
+
+
+def _key_in_text(key, text):
+    """A kulcs szó szerint, vagy a pontozott alak utolsó tagja (YAML-fa), vagy env-alakban."""
+    if key in text:
+        return True
+    env = re.sub(r"[.\-]", "_", key).upper()
+    if env in text:
+        return True
+    last = key.split(".")[-1]
+    return "." in key and re.search(r"(?m)^\s*" + re.escape(last) + r"\s*:", text) is not None
+
+
+# ── HT1–HT3 — HTTPS mindenhol, a TLS-kapcsolatok és a tesztjeik ────────────────
+HTTPS_URL_RE = re.compile(r"https://([^/\s`'\"|)>\]]+)", re.IGNORECASE)
+TLS_ID_RE = re.compile(r"\bTLS-\d{2}\b")
+TLS_POS_WORDS = ("pozitív", "pozitiv", "positive")
+TLS_NEG_WORDS = ("negatív", "negativ", "negative")
+
+
+def _https_policy(conventions_path):
+    from doc_parsers import https_everywhere
+    try:
+        return https_everywhere(Path(conventions_path).read_text(encoding="utf-8"))
+    except (OSError, TypeError):
+        return {"value": None, "reason": "", "errors": []}
+
+
+def _without_section(text, title):
+    """A szöveg a megadott szakasz (címsor + törzs) nélkül — a kivétel-lista saját
+    `http://` címei nem találatok."""
+    from doc_parsers import section_body
+    body = section_body(text, title)
+    if not body:
+        return text
+    return text.replace(body, "\n" * body.count("\n"), 1)
+
+
+def check_http_everywhere(spec_text, plan_text, conventions_path, f):
+    """HT1 — `HTTPS mindenhol: igen` mellett a terv minden `http://` címe (koordináták,
+    KF1, `[P-…]`, a gépi tábla, a `TS-NN` hívásai és ```http blokkjai) `Must fix`, ha nem
+    szerepel a terv `HTTP-kivételek` listáján. A spec szintjén a séma nélküli
+    `localhost:<port>` alak csak javaslat (a spec viselkedést ír, a séma a tervé)."""
+    from doc_parsers import http_exceptions, http_exempt, http_urls
+    policy = _https_policy(conventions_path)
+    for err in policy["errors"]:
+        f.add("HT1", "00", f"conventions.md: {err}")
+    if policy["value"] != "yes":
+        return
+    exceptions = http_exceptions(plan_text)
+    scan = _without_section(plan_text, sec("plan_http_exceptions"))
+    seen = set()
+    for url, hostport, line in http_urls(scan):
+        if http_exempt(hostport, exceptions) or (url, line) in seen:
+            continue
+        seen.add((url, line))
+        f.add("HT1", "03", f"plan.md:{line}: `{url}` — a projekt `{fld('f_https_everywhere')}: igen`, ez a cím "
+              f"sima HTTP. Vagy `https://` (a helyi tanúsítvány a `local-tls.py`-ból, a kapcsolat a "
+              f"`{sec('plan_tls_connections')}` táblában), vagy a `{sec('plan_http_exceptions')}` listán indokkal "
+              f"(`- {hostport} — <indok>`)")
+    for no, line in enumerate((spec_text or "").splitlines(), 1):
+        for m in re.finditer(r"(?<![/\w.:-])localhost:\d{2,5}\b", line):
+            f.suggest("HT1", "02", f"spec.md:{no}: `{m.group(0)}` séma nélkül — a projekt `HTTPS mindenhol`; "
+                      "a spec mondja ki, hogy a kapcsolat HTTPS-e (a séma és a port a tervé)")
+
+
+def check_tls_connections(plan_text, conventions_path, f, plan_only=False):
+    """HT2 — a `TLS-kapcsolatok` tábla: `HTTPS mindenhol: igen` mellett mindig kötelező
+    (`nem` mellett, ha a tervben `https://` cím áll); minden `https://` cél (a koordináták és
+    a gépi tábla) egy sor `Cél` cellájában; nincs üres cella; a `Telepítéskori forrás`
+    cellában megnevezett KF1-paraméter `Dev deploy` cellája telepítéskor beadott forrást
+    nevez. HT3 (a teszt-félben) — a tábla minden sorához pozitív és negatív `TS-NN`
+    (`**TLS:** TLS-NN pozitív|negatív`)."""
+    from doc_parsers import parse_ts_blocks, tls_connections
+    policy = _https_policy(conventions_path)
+    targets = {}
+    for no, line in enumerate((plan_text or "").splitlines(), 1):
+        for m in HTTPS_URL_RE.finditer(line):
+            targets.setdefault(m.group(1).lower(), no)
+    if policy["value"] != "yes" and not targets:
+        return
+    header, rows, nums = tls_connections(plan_text)
+    table = sec("plan_tls_connections")
+    if not header:
+        why = (f"a projekt `{fld('f_https_everywhere')}: igen`" if policy["value"] == "yes"
+               else f"a terv `https://` címet hordoz ({', '.join(sorted(targets)[:4])})")
+        f.add("HT2", "03", f"hiányzik a `#### {table}` tábla a `{sec('environment_coords')}` alatt — {why}; "
+              "kapcsolatonként egy sor (irány, cél, CA-forrás, ellenőrzés, hostnév, mTLS, telepítéskori forrás, "
+              "helyben), a mockok és a segédkomponensek is")
+        return
+    col_target = next((h for h in header if h.lower().startswith(fld("f_tls_target").lower().split(" (")[0])), None)
+    col_src = next((h for h in header if h.lower() == fld("f_tls_deploy_source").lower()), None)
+    for row, no in zip(rows, nums):
+        empty = [h for h in header if not (row.get(h) or "").strip()]
+        if empty:
+            f.add("HT2", "03", f"plan.md:{no}: a `{table}` tábla sorában üres cella: "
+                  + ", ".join(f"`{h}`" for h in empty) + " — minden tanúsítvány-kérdésre válasz kell (vagy `—` indokkal)")
+    listed = " ".join((r.get(col_target) or "") for r in rows).lower() if col_target else ""
+    for target, no in sorted(targets.items(), key=lambda kv: kv[1]):
+        host = target.split(":")[0]
+        if target not in listed and host not in listed:
+            f.add("HT2", "03", f"plan.md:{no}: a `https://{target}` cél nincs a `{table}` táblában — "
+                  "minden HTTPS-kapcsolat egy sor")
+    if col_src:
+        kf = {p.lower(): c for p, c in kf_deploy_source_rows(plan_text)}
+        header_kf, rows_kf = config_lifecycle_table(plan_text)
+        params = {cells[0].replace("`", "").strip().lower() for cells in rows_kf if cells}
+        for row, no in zip(rows, nums):
+            for tok in re.findall(r"[A-Za-z0-9_][\w.\-]*", row.get(col_src) or ""):
+                key = tok.strip().lower()
+                if key in params and key not in kf:
+                    f.add("HT2", "03", f"plan.md:{no}: a `{table}` sora szerint a `{tok}` telepítéskor jön, "
+                          f"de a `{sec('config_lifecycle')}` táblában a `Dev deploy` cellája nem nevez "
+                          "telepítéskor beadott forrást — a kettő ellentmond")
+    if not plan_only:
+        return
+    ids = []
+    for row, no in zip(rows, nums):
+        m = TLS_ID_RE.search(" ".join(row.values()))
+        if m:
+            ids.append(m.group(0))
+        else:
+            # azonosító nélküli sor kikerülné a pozitív/negatív pár ellenőrzését
+            f.add("HT3", "03", f"plan.md:{no}: a `{table}` tábla sorában nincs `TLS-NN` azonosító — "
+                  "az első oszlop az `ID` (`TLS-01`, `TLS-02`, …), erre hivatkozik a teszt-forgatókönyv "
+                  f"`**{fld('f_tls_ref')}:** TLS-NN pozitív|negatív` sora")
+    refs = {}
+    ref_re = re.compile(r"^\s*[-*]?\s*\*\*" + re.escape(fld("f_tls_ref")) + r":\*\*[ \t]*`?(TLS-\d{2})`?\s*(\S+)",
+                        re.IGNORECASE)
+    for b in parse_ts_blocks(plan_text):
+        for line in b["lines"]:
+            m = ref_re.match(line)
+            if m:
+                kind = m.group(2).strip("`.,").lower()
+                kind = "pos" if kind in TLS_POS_WORDS else "neg" if kind in TLS_NEG_WORDS else None
+                if kind:
+                    refs.setdefault(m.group(1), set()).add(kind)
+    for tid in ids:
+        have = refs.get(tid, set())
+        missing = [w for w, k in (("pozitív", "pos"), ("negatív", "neg")) if k not in have]
+        if missing:
+            f.add("HT3", "03b", f"a `{table}` `{tid}` sorához nincs " + " és ".join(missing)
+                  + f" `TS-NN` forgatókönyv (`**{fld('f_tls_ref')}:** {tid} pozitív|negatív`) — a pozitív a "
+                  "megbízott CA-val zöld, a negatív (ismeretlen CA; ahol az ellenőrzés be van kapcsolva: lejárt, "
+                  "rossz hostnév — `local-tls.py --negative`) a kapcsolat elutasítását várja, megnevezett hibával")
+
+
+# ── KF2 — a konfigurációs kulcs hatása és az igazoló tesztje ─────────────────────
+BOOL_RE = re.compile(r"(?<![\w])(true|false)(?![\w])", re.IGNORECASE)
+TEST_REF_RE = re.compile(r"\b(?:TC|TS)-\d{2,}\b")
+
+
+def check_config_effect(spec_text, plan_text, f, code_only=False):
+    """KF2 — a `Konfiguráció-életút` tábla `Hatás` és `Igazoló teszt` oszlopa: üres cella,
+    nem létező `TC-NN` / `TS-NN`, kapcsolónál (logikai alapérték vagy `true`/`false` a
+    `Honnan jön` cellában) csak az egyik értékre írt hatás → Must fix. A régi, oszlopok
+    nélküli tábla: a még jóvá nem hagyott tervnél Must fix, a jóváhagyottnál figyelmeztetés
+    (a fejléc dönt — a migrációs őr mintája). A `--plan-code-only` módban az `Igazoló teszt`
+    `→ 03b` jelölése elfogadott. Referenciát nevező spec mellett a `Kulcs-paritás` tábla."""
+    header, rows = config_lifecycle_table(plan_text)
+    blocking = _at_blocking(plan_text)
+    report = f.add if blocking else f.suggest
+    if header:
+        low = [h.lower() for h in header]
+        eff = next((i for i, h in enumerate(low) if h.startswith(fld("f_kf_effect").lower())), None)
+        proof = next((i for i, h in enumerate(low) if h.startswith(fld("f_kf_proof_test").lower())), None)
+        src = next((i for i, h in enumerate(low) if "honnan" in h or "source" in h or "comes from" in h), 1)
+        if eff is None or proof is None:
+            missing = [n for n, c in ((fld("f_kf_effect"), eff), (fld("f_kf_proof_test"), proof)) if c is None]
+            report("KF2", "03", f"a `{sec('config_lifecycle')}` táblából hiányzik az oszlop: "
+                   + ", ".join(f"`{m}`" for m in missing) + " — a kulcs felsorolása nem mondja meg, mit "
+                   "változtat a viselkedésen, és mi igazolja"
+                   + ("" if blocking else f" (a terv státusza `{_plan_status(plan_text) or '?'}`: figyelmeztetés)"))
+        else:
+            ids = set(TEST_REF_RE.findall(plan_text))
+            for cells in rows:
+                param = (cells[0] if cells else "").replace("`", "") or "(üres sor)"
+                effect = cells[eff] if eff < len(cells) else ""
+                ptest = cells[proof] if proof < len(cells) else ""
+                if not effect.strip() or effect.strip() in ("—", "-"):
+                    f.add("KF2", "03", f"a `{param}` sorának `{fld('f_kf_effect')}` cellája üres — mit változtat a "
+                          "viselkedésen (kapcsolónál mindkét értékre; útvonalnál, URL-nél: mire használja a kód)")
+                source = cells[src] if src < len(cells) else ""
+                if BOOL_RE.search(source) or BOOL_RE.search(effect):
+                    vals = {m.lower() for m in BOOL_RE.findall(effect)}
+                    if vals != {"true", "false"}:
+                        f.add("KF2", "03", f"a `{param}` kapcsoló `{fld('f_kf_effect')}` cellája csak az egyik "
+                              "értékre írja le a hatást — kell `true: …` és `false: …` is")
+                pt = ptest.strip()
+                if code_only and ("03b" in pt):
+                    continue
+                if not pt or pt in ("—", "-"):
+                    f.add("KF2", "03b", f"a `{param}` sorának `{fld('f_kf_proof_test')}` cellája üres — melyik "
+                          "`TC-NN` / `TS-NN` igazolja a hatást (kapcsolónál lehetőleg mindkét értékre)")
+                    continue
+                refs = TEST_REF_RE.findall(pt)
+                bad = [r for r in refs if sum(1 for _ in re.finditer(re.escape(r), plan_text)) < 2]
+                if not refs:
+                    f.add("KF2", "03b", f"a `{param}` sorának `{fld('f_kf_proof_test')}` cellája nem `TC-NN` / "
+                          f"`TS-NN` hivatkozás (`{pt}`)")
+                elif bad:
+                    f.add("KF2", "03b", f"a `{param}` sorának `{fld('f_kf_proof_test')}` cellája nem létező "
+                          "tesztre mutat: " + ", ".join(f"`{b}`" for b in bad))
+    m = re.search(r"^\s*[-*]?\s*\*\*" + re.escape(fld("f_reference_impl")) + r":\*\*[ \t]*(.*)$",
+                  spec_text or "", re.MULTILINE | re.IGNORECASE)
+    ref = m.group(1).strip().strip("`") if m else ""
+    if ref and ref.lower() not in ("—", "-", "nincs", "none", "n/a") and not ref.startswith("<"):
+        body = section_body(plan_text, sec("plan_key_parity"))
+        table_rows = [l for l in (body or "").splitlines() if TABLE_ROW_RE.match(l.strip())
+                      and not SEPARATOR_ROW_RE.match(l.strip())]
+        if len(table_rows) < 2:
+            f.add("KF2", "03", f"a spec referencia-implementációt nevez (`{ref}`), de a tervben nincs "
+                  f"`#### {sec('plan_key_parity')}` tábla (referencia-kulcs · új kulcs vagy `nincs — <indok>` · hatás)")
+        else:
+            for line in table_rows[1:]:
+                cells = split_cells(TABLE_ROW_RE.match(line.strip()).group(1))
+                if any(not c.strip() for c in cells):
+                    f.add("KF2", "03", f"a `{sec('plan_key_parity')}` tábla sorában üres cella: `{line.strip()[:80]}`")
+
+
 KO1_PLACEHOLDER_RE = re.compile(
     r"<[^>\n]*(?:ide\s+j|TODO|todo|kitölt|megadni|érték|url|URL|jelszó|password)[^>\n]*>"
     r"|(?<![\w-])(?:TODO|TBD|FIXME|XXX)(?![\w-])"
@@ -1702,7 +2145,7 @@ AT_NONE_VALUES = {"—", "-", "–"}
 
 def _plan_status(plan_text):
     head = "\n".join(plan_text.splitlines()[:20])
-    m = re.search(r"\*\*" + re.escape(fld("f_status")) + r":\*\*\s*(.+)", head)
+    m = re.search(r"\*\*" + re.escape(fld("f_status")) + r":\*\*[ \t]*(.+)", head)
     return m.group(1).strip().strip("`").strip() if m else ""
 
 
@@ -2043,7 +2486,7 @@ def check_gate_stamp(plan_text, f, field="f_gate", status_key="ready_for_tasks",
     semmit (a plan ott `ready_for_test_plan` státuszon áll).
     """
     head = "\n".join(plan_text.splitlines()[:20])
-    status_m = re.search(r"\*\*" + re.escape(fld("f_status")) + r":\*\*\s*(.+)", head)
+    status_m = re.search(r"\*\*" + re.escape(fld("f_status")) + r":\*\*[ \t]*(.+)", head)
     if not status_m or st(status_key).lower() not in status_m.group(1).lower():
         return
     if re.search(r"\*\*" + re.escape(fld(field)) + r"[^*:]*:?\*\*", head):
@@ -2443,7 +2886,7 @@ def deploy_under_construction(conventions_path):
         "deploy_under_construction"
 
 
-def check_run_table_cells(plan_text, f):
+def check_run_table_cells(plan_text, f, tasks_text=""):
     """PH2 — a gépi tábla parancs-cellái futtathatók, MINDEN soron.
 
     A `run-tests.py --lint` közös szabályai (`doc_parsers.lint_run_table`),
@@ -2451,10 +2894,20 @@ def check_run_table_cells(plan_text, f):
     olvassa a táblát. A biztos szabályok (`G1` backtick-maradvány, `G2` önálló
     zárójel, `G6` elcsúszott oszlopok, `S1` shell-szintaxis) kötelező javítást
     adnak; a heurisztikák (`G3`–`G5`) javaslatot. A fázis-szűrés itt nem
-    érvényes: egy csak a `07`-ben futó sor hibás cellája is most akad fenn."""
+    érvényes: egy csak a `07`-ben futó sor hibás cellája is most akad fenn.
+
+    A `PR1` „nem létezik” ága a tervezés alatt nem hiba, ha a szkriptet a terv
+    `Tervezett módosítások`-a vagy egy task hozza létre: a tervezés a ciklus
+    mappáján kívül nem ír, a szkript a `06`-ban születik. A `run-tests.py --lint`
+    (futtatás előtt) ilyenkor is kötelező javítást ad."""
     from doc_parsers import lint_run_table
     _rows, findings = lint_run_table(plan_text, sec("machine_run_table"))
+    creators = section_text(plan_text, sec("planned_changes")) + "\n" + (tasks_text or "")
     for item in findings:
+        if item.get("hianyzik") and item["szkript"].rsplit("/", 1)[-1] in creators:
+            f.note("ARTEFAKTUM", f"`{item['szkript']}` ({item['oszlop']}) → nem létezik, "
+                   "de a terv vagy egy task létrehozza")
+            continue
         msg = (f"a `{sec('machine_run_table')}` {item['sor']}. sora (`{item['kategoria']}`), "
                f"`{item['oszlop']}` cella — {item['szabaly']}: {item['uzenet']} (PH2). "
                f"Javítás: {item['javaslat']}")
@@ -2579,7 +3032,7 @@ def _target_env(plan_text):
     szétcsúszna (az egyik `**Cél-környezet:**`-et keresne, a másik valami mást),
     és a két kapu ellentmondó ítéletet adna ugyanarra a planre."""
     coords = section_body(plan_text, sec("environment_coords"))
-    m = re.search(r"\*\*" + re.escape(fld("f_target_env")) + r":\*\*\s*(.+)", coords or "")
+    m = re.search(r"\*\*" + re.escape(fld("f_target_env")) + r":\*\*[ \t]*(.+)", coords or "")
     target = (m.group(1).strip() if m else "")
     return target, (_env_is_local(target) if target else False)
 
@@ -2841,7 +3294,7 @@ def dev_test_declared_none(plan_text):
     body = _deployment_subsection(plan_text)
     if body is None:
         return False, False
-    m = re.search(r"^\s*[-*]?\s*\*\*" + re.escape(fld("f_dev_test")) + r":\*\*\s*(.*)$", body,
+    m = re.search(r"^\s*[-*]?\s*\*\*" + re.escape(fld("f_dev_test")) + r":\*\*[ \t]*(.*)$", body,
                   re.MULTILINE | re.IGNORECASE)
     if not m:
         return False, False
@@ -3463,7 +3916,7 @@ STATUS_HEADER_RE = re.compile(r"\*\*" + re.escape(fld("f_status")) + r":?\*\*\s*
 FIELD_LINE_RE_TMPL = r"\*\*{label}:?\*\*:?\s*(.*)"
 REPORT_ITEM_ID_RE = re.compile(r"\b(?:AF|AC|AN|AX|G)-\d{2,}\b")
 DETAIL_START_RE = re.compile(r"^\s*-\s*\*\*((?:AF|AC|AN|AX|G)-\d{2,})\*\*(.*)$")
-DETAIL_FIELD_RE = re.compile(r"^\s*\*\*([^*]+?):\*\*\s*(.*)$")
+DETAIL_FIELD_RE = re.compile(r"^\s*\*\*([^*]+?):\*\*[ \t]*(.*)$")
 FILE_LINE_RE = re.compile(r"[\w./-]+\.[A-Za-z0-9]{1,6}:\d+")
 # RC11 — keretrendszer-alapértelmezésre utaló szöveg, és a ciklus saját dokumentumai
 # (ezek nem a repó alátámasztásai: egy feltevést a terv magáról nem igazolhat)
@@ -3948,6 +4401,13 @@ def main():
              "lezárása előtt futtatható, akkor is, ha a többi dokumentum még nincs meg.",
     )
     parser.add_argument(
+        "--http-only",
+        action="store_true",
+        help="a quick-flow validálásának belépője: a `spec-plan.md` (vagy a `plan.md`) `http://` "
+             "címei `HTTPS mindenhol: igen` mellett, a terv `HTTP-kivételek` listájával — csak "
+             "FIGYELMEZTETÉS, mindig exit 0",
+    )
+    parser.add_argument(
         "--temp-only",
         action="store_true",
         help="a 02 lezárásához: csak a TMP1–TMP5 check fut (a spec `Ideiglenes "
@@ -4054,6 +4514,21 @@ def main():
 
     spec_path, plan_path, tasks_path = cycle / "spec.md", cycle / "plan.md", cycle / "tasks.md"
 
+    # `--http-only`: a quick-flow belépőjének figyelmeztetése (a `HT1` szabálya, kapu nélkül:
+    # a quick-flow-ban nincs `TLS-kapcsolatok` tábla és nincs tervezési kapu).
+    if args.http_only:
+        target = next((p for p in (cycle / "spec-plan.md", plan_path) if p.is_file()), None)
+        if target is None:
+            print(f"HIBA: {cycle}: nincs `spec-plan.md` / `plan.md`", file=sys.stderr)
+            return 2
+        f = Findings()
+        check_http_everywhere("", read(target), Path(args.conventions), f)
+        for _code, _phase, message in f.items:
+            print("FIGYELMEZTETÉS (HT1): " + message.replace("plan.md:", f"{target.name}:"))
+        if not f.items:
+            print(f"HT1: {target.name} — nincs kivétel nélküli `http://` cím")
+        return 0
+
     # `--paths-only`: önálló, minimál üzemmód az R1-re. Azért van külön ága, hogy a
     # 02 lezárása előtt is futtatható legyen — ott a plan.md és a tasks.md még nem
     # létezik, tehát a teljes kapu (és a `--plan-only` is) elvérezne az
@@ -4128,7 +4603,12 @@ def main():
     )
     check_scope_gate(plan_text, f)
     check_config_lifecycle(plan_text, f, code_only=code_only)
+    check_config_effect(spec_text, plan_text, f, code_only=code_only)
     check_deploy_config_source(plan_text, Path(args.repo_root), f)
+    check_deploy_affected(plan_text, Path(args.conventions), f)
+    check_self_deploys(plan_text, f)
+    check_http_everywhere(spec_text, plan_text, Path(args.conventions), f)
+    check_tls_connections(plan_text, Path(args.conventions), f, plan_only=not code_only)
     check_env_coordinates(plan_text, f)
 
     if not args.plan_only:
@@ -4167,11 +4647,13 @@ def main():
         check_run_table_schema(plan_text, f)
         check_run_table_phase(plan_text, f, plan_only=args.plan_only,
                               conventions_path=Path(args.conventions))
-        check_run_table_cells(plan_text, f)
+        check_run_table_cells(plan_text, f, tasks_text)
         check_run_table_categories(plan_text, Path(args.conventions), f)
         check_remote_validate_order(plan_text, Path(args.conventions), f)
         check_deployment_subsection(plan_text, Path(args.conventions), f)
         check_dev_test_presence(plan_text, Path(args.conventions), f)
+        check_deploy_trial_row(plan_text, Path(args.conventions), f)
+        check_smoke_config(plan_text, Path(args.conventions), Path(args.repo_root), f)
         check_test_ids(plan_text, f)
     if code_only:
         check_gate_stamp(plan_text, f, field="f_gate_code",

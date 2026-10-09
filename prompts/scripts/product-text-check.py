@@ -31,7 +31,7 @@ platform skill-listájában, és ezzel illeszti a modell a kérést a skillhez):
 
 A „termék": `README.md`, `README-HU.md`, `ale-spec-directory-structure.md`, a
 `docs/` fa, `prompts/{skills,shared,agents}-{hu,en}/`, `prompts/lang/`,
-`prompts/scripts/`, `prompts/ci/`, `install.sh`, `install.ps1`.
+`prompts/scripts/`, `prompts/ci/`, `prompts/hooks/`, `install.sh`, `install.ps1`.
 NEM termék: `prompts/improve-list*.md`, `prompts/meta-improve-prompts.md`.
 
 Kivételek: a `EXEMPT` lista (fájl + minta + indok) — kicsi és indokolt marad.
@@ -104,7 +104,7 @@ ROOT_FILES = ["README.md", "README-HU.md", "ale-spec-directory-structure.md",
               "install.sh", "install.ps1"]
 TREES = ["docs", "prompts/skills-hu", "prompts/skills-en", "prompts/shared-hu",
          "prompts/shared-en", "prompts/agents-hu", "prompts/agents-en",
-         "prompts/lang", "prompts/scripts", "prompts/ci"]
+         "prompts/lang", "prompts/scripts", "prompts/ci", "prompts/hooks"]
 SKIP_PARTS = {"__pycache__", ".git"}
 
 

@@ -59,7 +59,10 @@ EMPTY = ("", "-", "—", "n/a", "na", "nincs")
 CELL_SPLIT_RE = re.compile(r"(?<!\\)\|")
 
 # A cellák, amelyeket parancsként futtatunk — a lint ezeket nézi.
-COMMAND_CELLS = ("elofeltetel", "parancs", "takaritas")
+COMMAND_CELLS = ("elokeszites", "elofeltetel", "parancs", "takaritas")
+# Az opcionális `Előkészítés` oszlop fejléce mindkét projekt-nyelven (nyelvfüggetlenül
+# felismerve — a tábla a projekt nyelvén áll, a kulcs-szelet csak az egyiket ismeri).
+PREP_HEADER_WORDS = ("előkészítés", "elokeszites", "preparation")
 
 
 def split_cells(row_body):
@@ -132,8 +135,14 @@ def parse_matrix(text, section=None, with_meta=False):
         if SEPARATOR_ROW_RE.match(line) and i > 0 and TABLE_ROW_RE.match(lines[i - 1]):
             header_idx = i - 1
             break
-    header_len = (len(split_cells(TABLE_ROW_RE.match(lines[header_idx]).group(1)))
-                  if header_idx is not None else None)
+    header_cells = ([strip_cell(c) for c in split_cells(TABLE_ROW_RE.match(lines[header_idx]).group(1))]
+                    if header_idx is not None else [])
+    header_len = len(header_cells) if header_idx is not None else None
+    # Az opcionális `Előkészítés` oszlop a tábla VÉGÉN, a fejlécéből felismerve (a régi,
+    # kilenc oszlopos tábla érvényes marad, a régi jelentéssel). A pozíció szerinti
+    # olvasók (a `Fázis` a 9. cella) így változatlanok.
+    prep_idx = next((i for i, h in enumerate(header_cells)
+                     if i >= 9 and h.strip().lower() in PREP_HEADER_WORDS), None)
 
     rows = []
     for i, line in enumerate(lines):
@@ -158,6 +167,8 @@ def parse_matrix(text, section=None, with_meta=False):
             "takaritas": cells[6],
             "kornyezet": cells[7],
             "fazis": cells[8].strip().lower().strip("`*"),
+            "elokeszites": cells[prep_idx] if prep_idx is not None and prep_idx < len(cells) else "",
+            "_has_prep": prep_idx is not None,
         }
         if with_meta:
             row["_sor"] = first_line + i
@@ -217,15 +228,26 @@ def parse_ts_blocks(plan_text):
 
     A `scope` a fejléc hatókör-címkéje (`"local"` / `"remote"`), címke nélkül `None`."""
     body = section_body(plan_text, sec("plan_test_scenarios"))
-    blocks, cur = [], None
+    blocks, cur, level = [], None, 0
+    in_fence = False
     for line in body.splitlines():
-        m = TS_HEADING_RE.match(line.strip())
+        if re.match(r"^\s*(```|~~~)", line):
+            in_fence = not in_fence
+        m = None if in_fence else TS_HEADING_RE.match(line.strip())
         if m:
             cur = {"id": m.group(1), "num": int(m.group(2)),
                    "scope": (m.group(3) or "").lower() or None,
                    "cim": m.group(4), "lines": []}
+            level = len(line.strip()) - len(line.strip().lstrip("#"))
             blocks.append(cur)
             continue
+        if cur is not None and not in_fence and re.match(r"^#{1,6}\s", line.strip()):
+            # a blokk az azonos vagy magasabb szintű, nem `TS-NN` címsorig tart — a
+            # szakasz egy későbbi alfejezete (pl. a közös előkészítés) már nem a blokké
+            hashes = len(line.strip()) - len(line.strip().lstrip("#"))
+            if hashes <= level:
+                cur = None
+                continue
         if cur is not None:
             cur["lines"].append(line)
     return blocks
@@ -318,7 +340,7 @@ AFFECTED_ID_RE = re.compile(r"DoD-\d+[a-z]?|TS-\d+|TC-\d+|\[P-[A-Za-z0-9-]+\]|ru
 
 
 def _field(text, key):
-    m = re.search(r"^\*\*" + re.escape(fld(key)) + r":\*\*\s*(.*?)\s*$", text, re.MULTILINE)
+    m = re.search(r"^\*\*" + re.escape(fld(key)) + r":\*\*[ \t]*(.*?)\s*$", text, re.MULTILINE)
     return m.group(1).strip() if m else None
 
 
@@ -423,7 +445,7 @@ DEPLOY_STATES = ("deploy_ready", "deploy_under_construction", "deploy_none")
 
 
 def _deploy_field(body, key):
-    m = re.search(r"^\s*[-*]?\s*\*\*" + re.escape(fld(key)) + r":\*\*\s*(.*)$", body,
+    m = re.search(r"^\s*[-*]?\s*\*\*" + re.escape(fld(key)) + r":\*\*[ \t]*(.*)$", body,
                   re.MULTILINE | re.IGNORECASE)
     if not m:
         return None
@@ -431,12 +453,28 @@ def _deploy_field(body, key):
     return None if value.lower() in EMPTY or value.startswith("_") else value
 
 
+def _deploy_command(body, key):
+    """Egy futtatandó parancs-mező (`Hiba-diagnosztika`, `Visszaállító parancs`, `Futó verzió
+    lekérdezése`): ha az érték backtickes szakasszal kezdődik (például `echo 1` — megjegyzés),
+    csak az a parancs — a mögötte álló magyarázat nem kerülhet a shellbe."""
+    m = re.search(r"^\s*[-*]?\s*\*\*" + re.escape(fld(key)) + r":\*\*[ \t]*(.*)$", body or "",
+                  re.MULTILINE | re.IGNORECASE)
+    if not m:
+        return None
+    raw = m.group(1).strip()
+    span = re.match(r"^(`+)(.+?)\1", raw)
+    if span:
+        value = span.group(2).strip()
+        return None if value.lower() in EMPTY else value
+    return _deploy_field(body, key)
+
+
 def deploy_state(conventions_text):
     """{"state": "deploy_ready" | "deploy_under_construction" | "deploy_none",
     "command": str|None, "declared": bool, "errors": [..]} — a deploy-szakaszból."""
     body = section_body(conventions_text or "", sec("cv_deploy"))
     command = _deploy_field(body, "f_deploy_command") if body else None
-    m = re.search(r"^\s*[-*]?\s*\*\*" + re.escape(fld("f_deploy_state")) + r":\*\*\s*(.*)$",
+    m = re.search(r"^\s*[-*]?\s*\*\*" + re.escape(fld("f_deploy_state")) + r":\*\*[ \t]*(.*)$",
                   body or "", re.MULTILINE | re.IGNORECASE)
     raw = m.group(1).strip().strip("`").strip() if m else None
     raw = raw if raw and not raw.startswith("_") else None
@@ -472,12 +510,306 @@ def deploy_state(conventions_text):
     if smoke_none and not smoke_reasoned:
         errors.append(f"`{fld('f_package_smoke')}: none` indok nélkül — a kivétel alakja "
                       f"`{fld('f_package_smoke')}: none — <ki, mikor, miért>`")
+    deploy_files = deploy_file_globs(body or "")
+    trial, trial_raw, trial_errors = _trial_deploy(body or "")
+    errors.extend(trial_errors)
+    if state == "deploy_ready":
+        if trial is None and not trial_errors:
+            errors.append(f"`{fld('f_deploy_state')}: {st('deploy_ready')}`, de hiányzik: "
+                          f"`{fld('f_trial_deploy')}` — a próba-telepítés módja "
+                          f"(`{st('trial_sandbox')}` · `{st('trial_local_cluster')}` · "
+                          f"`{st('trial_none')} — <indok>` · `{st('trial_undecided')}`)")
+        if not deploy_files:
+            errors.append(f"`{fld('f_deploy_state')}: {st('deploy_ready')}`, de hiányzik: "
+                          f"`{fld('f_deploy_files')}` — a telepítő készlet fájljainak mintái "
+                          "(pl. `deploy/**`, `helm/**`, `Dockerfile*`)")
+    if trial in ("trial_sandbox", "trial_local_cluster") and not deploy_files:
+        errors.append(f"`{fld('f_trial_deploy')}: {st(trial)}`, de a `{fld('f_deploy_files')}` "
+                      "üres — a keret ebből ismeri fel a telepítést érintő ciklust")
     return {"state": state, "command": command if state == "deploy_ready" else None,
             "declared": raw is not None, "errors": errors,
             "tag": tag, "registry": registry,
-            "diagnostics": _deploy_field(body or "", "f_deploy_diagnostics"),
-            "rollback": _deploy_field(body or "", "f_deploy_rollback_command"),
-            "package_smoke_none": smoke if smoke_reasoned else None}
+            "diagnostics": _deploy_command(body or "", "f_deploy_diagnostics"),
+            "rollback": _deploy_command(body or "", "f_deploy_rollback_command"),
+            "running_version": _deploy_command(body or "", "f_deploy_running_version"),
+            "package_smoke_none": smoke if smoke_reasoned else None,
+            "deploy_files": deploy_files,
+            "trial_deploy": trial, "trial_deploy_raw": trial_raw}
+
+
+TRIAL_MODES = ("trial_sandbox", "trial_local_cluster", "trial_none", "trial_undecided")
+
+
+def _trial_deploy(body):
+    """A `Próba-telepítés` mező: (kulcs | None, nyers érték | None, hibák).
+    A `nincs` csak indokkal érvényes (`nincs — <indok>`); a `még nincs kitalálva`
+    a nyitott állapot, a `nincs` ágán viselkedik."""
+    raw = _deploy_field(body, "f_trial_deploy")
+    if raw is None:
+        m = re.search(r"^\s*[-*]?\s*\*\*" + re.escape(fld("f_trial_deploy")) + r":\*\*[ \t]*`?(\S.*)$",
+                      body, re.MULTILINE | re.IGNORECASE)
+        # a `_deploy_field` az üres-szótár `nincs`-ét elnyeli — itt a `nincs` érték
+        raw = m.group(1).strip().strip("`").strip() if m and not m.group(1).startswith("_") else None
+        if raw and raw.lower() in ("—", "-", "n/a"):
+            raw = None
+    if not raw:
+        return None, None, []
+    # `\`helyi klaszter\` — <indok>`: a backtickes érték kibontva, a kiírás ne csonkuljon
+    mode_part, sep, rest = raw.strip().partition(" — ")
+    raw = mode_part.replace("`", "").strip() + (sep + rest if sep else "")
+    low = raw.lower()
+    # a hosszabb érték előre: a `még nincs kitalálva` ne essen a `nincs`-re
+    for key in sorted(TRIAL_MODES, key=lambda k: -len(st(k))):
+        word = st(key).lower()
+        if low.startswith(word):
+            if key == "trial_none" and not re.match(re.escape(word) + r"\s*[—–-]\s*\S", low):
+                return None, raw, [f"`{fld('f_trial_deploy')}: {st('trial_none')}` indok nélkül — az alak "
+                                   f"`{fld('f_trial_deploy')}: {st('trial_none')} — <indok>` (ha még nem "
+                                   f"tudod: `{st('trial_undecided')}`)"]
+            return key, raw, []
+    return None, raw, [f"a `{fld('f_trial_deploy')}` mező értéke ismeretlen (`{raw}`) — érvényes: "
+                       + " · ".join(f"`{st(k)}`" for k in TRIAL_MODES)]
+
+
+def deploy_file_globs(body):
+    """A `Telepítési fájlok` mező mintái listaként (backtickes tokenek, vagy vesszővel
+    / szóközzel elválasztva). Üres / `—` → []."""
+    m = re.search(r"^\s*[-*]?\s*\*\*" + re.escape(fld("f_deploy_files")) + r":\*\*[ \t]*(.*)$",
+                  body or "", re.MULTILINE | re.IGNORECASE)
+    if not m:
+        return []
+    value = re.sub(r"_\(.*?\)_", "", m.group(1)).strip()
+    ticks = re.findall(r"`([^`]+)`", value)
+    items = ticks if ticks else re.split(r"[,\s]+", value)
+    return [i.strip() for i in items if i.strip() and i.strip().lower() not in EMPTY]
+
+
+def _glob_regex(pattern):
+    """Útvonal-minta → regex: `**` bármennyi mappa, `*` / `?` egy útvonal-elemen belül.
+    A minta a repó gyökeréhez képest értendő; `/` nélküli minta bármely mappában illeszkedik."""
+    pat = pattern.strip().lstrip("./")
+    out, i = [], 0
+    while i < len(pat):
+        if pat.startswith("**/", i):
+            out.append("(?:.*/)?")
+            i += 3
+        elif pat.startswith("**", i):
+            out.append(".*")
+            i += 2
+        elif pat[i] == "*":
+            out.append("[^/]*")
+            i += 1
+        elif pat[i] == "?":
+            out.append("[^/]")
+            i += 1
+        else:
+            out.append(re.escape(pat[i]))
+            i += 1
+    body = "".join(out)
+    if "/" not in pat:
+        body = "(?:.*/)?" + body
+    return re.compile("^" + body + "(?:/.*)?$")
+
+
+SANDBOX_HOOK = Path(".alespec-hooks") / "sandbox.sh"
+SKELETON_MARKER = "ALESPEC-SKELETON"
+
+
+def sandbox_hook_state(root):
+    """A próba-telepítés hookjának állapota a projekt gyökeréhez képest:
+    `missing` (nincs fájl) · `skeleton` (a telepítő váza, a jelölő sorral) · `filled`."""
+    path = Path(root) / SANDBOX_HOOK
+    if not path.is_file():
+        return "missing"
+    try:
+        text = path.read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return "missing"
+    return "skeleton" if SKELETON_MARKER in text else "filled"
+
+
+YES_WORDS = ("igen", "yes", "true")
+NO_WORDS = ("nem", "no", "false")
+
+
+def deploy_affected_field(plan_text):
+    """A terv `Telepítést érint: igen | nem — <indok>` mezője:
+    {"value": "yes" | "no" | None, "reason": str, "line": int} — `None`, ha nincs
+    a mező, vagy az értéke nem ismert szó (a hívó jelzi)."""
+    return _yes_no_field(plan_text, "f_deploy_affected")
+
+
+def self_deploys_field(plan_text):
+    """A terv opcionális `A ciklus maga telepít: igen — <mikor, hogyan, melyik verziót>`
+    mezője (a telepítési alszakaszban): ugyanaz az alak, mint a `deploy_affected_field`-é;
+    hiányzó mező = a ciklusvég telepít."""
+    return _yes_no_field(plan_text, "f_self_deploys")
+
+
+def _yes_no_field(plan_text, key):
+    pattern = re.compile(r"^\s*[-*]?\s*\*\*" + re.escape(fld(key)) + r":\*\*[ \t]*(.*)$",
+                         re.MULTILINE | re.IGNORECASE)
+    m = pattern.search(plan_text or "")
+    if not m:
+        return {"value": None, "reason": "", "line": 0, "raw": None}
+    raw = m.group(1).strip()
+    word = re.match(r"`?([\wáéíóöőúüű]+)`?\s*(?:[—–:-]+\s*(.*))?$", raw, re.IGNORECASE)
+    value, reason = None, ""
+    if word:
+        w = word.group(1).lower()
+        value = "yes" if w in YES_WORDS else "no" if w in NO_WORDS else None
+        reason = (word.group(2) or "").strip()
+    return {"value": value, "reason": reason, "line": plan_text.count("\n", 0, m.start()) + 1, "raw": raw}
+
+
+def smoke_config_field(plan_text):
+    """A terv `Smoke-konfiguráció: `<fájl>` — <a lefedett paraméterek>` mezője:
+    {"file": str|None, "params": [..], "line": int} vagy None, ha nincs mező. Az első
+    backtickes token a fájl, a többi a lefedett paraméterek neve."""
+    m = re.search(r"^\s*[-*]?\s*\*\*" + re.escape(fld("f_smoke_config")) + r":\*\*[ \t]*(.*)$",
+                  plan_text or "", re.MULTILINE | re.IGNORECASE)
+    if not m:
+        return None
+    toks = re.findall(r"`([^`]+)`", m.group(1))
+    return {"file": toks[0] if toks else None, "params": toks[1:],
+            "line": plan_text.count("\n", 0, m.start()) + 1}
+
+
+# ── HTTPS mindenhol, a HTTP-kivételek és a TLS-kapcsolatok ───────────────────────
+
+def https_everywhere(conventions_text):
+    """A `conventions.md` `HTTPS mindenhol` mezője (bárhol a dokumentumban):
+    {"value": "yes" | "no" | None, "reason": str, "errors": [..]}. Hiányzó mező: `None`
+    (a projekt-beállítás pótolja — a kapuk ilyenkor nem mérnek). A `nem` indok nélkül hiba."""
+    m = re.search(r"^\s*[-*]?\s*\*\*" + re.escape(fld("f_https_everywhere")) + r":\*\*[ \t]*(.*)$",
+                  conventions_text or "", re.MULTILINE | re.IGNORECASE)
+    if not m:
+        return {"value": None, "reason": "", "errors": []}
+    raw = m.group(1).strip()
+    w = re.match(r"`?([\wáéíóöőúüű]+)`?\s*(?:[—–:-]+\s*(.*))?$", raw, re.IGNORECASE)
+    word = (w.group(1).lower() if w else "")
+    reason = ((w.group(2) or "").strip() if w else "")
+    if word in YES_WORDS:
+        return {"value": "yes", "reason": reason, "errors": []}
+    if word in NO_WORDS:
+        errors = [] if reason else [f"`{fld('f_https_everywhere')}: nem` indok nélkül — az alak "
+                                    f"`{fld('f_https_everywhere')}: nem — <indok>`"]
+        return {"value": "no", "reason": reason, "errors": errors}
+    return {"value": None, "reason": "", "errors": [f"a `{fld('f_https_everywhere')}` mező értéke "
+                                                    f"ismeretlen (`{raw}`) — `igen` vagy `nem — <indok>`"]}
+
+
+HTTP_URL_RE = re.compile(r"http://([^/\s`'\"|)>\]]+)([^\s`'\"|)>\]]*)", re.IGNORECASE)
+
+
+def http_urls(text):
+    """A szöveg `http://` címei: [(url, host:port, sor)] — a `HT1` kapu és a `--lint` közös
+    olvasója. A `host:port` kisbetűs, port nélküli címnél a host."""
+    out = []
+    for no, line in enumerate((text or "").splitlines(), 1):
+        for m in HTTP_URL_RE.finditer(line):
+            out.append((m.group(0), m.group(1).lower(), no))
+    return out
+
+
+def http_exceptions(plan_text):
+    """A terv `HTTP-kivételek` szakaszának sorai: {kulcs: indok}, a kulcs `host:port`,
+    `host` vagy komponens-név (kisbetűvel). Indok nélküli sor nem kivétel."""
+    body = section_body(plan_text or "", sec("plan_http_exceptions"))
+    out = {}
+    for line in body.splitlines():
+        m = re.match(r"^\s*[-*]\s*`?([^`\s—–]+)`?\s*[—–-]+\s*(\S.*)$", line)
+        if m:
+            out[m.group(1).lower().removeprefix("http://")] = m.group(2).strip()
+    return out
+
+
+def http_exempt(hostport, exceptions):
+    host = hostport.split(":")[0]
+    return hostport in exceptions or host in exceptions
+
+
+def tls_connections(plan_text):
+    """A terv `TLS-kapcsolatok` táblája: (fejléc, [{oszlop: cella}], [sorszámok])."""
+    body = section_body(plan_text or "", sec("plan_tls_connections"))
+    if not body:
+        return [], [], []
+    lines = body.splitlines()
+    header, rows, nums = [], [], []
+    base = (plan_text or "").splitlines()
+    for line in lines:
+        mm = TABLE_ROW_RE.match(line.strip())
+        if not mm:
+            continue
+        cells = split_cells(mm.group(1))
+        if not header:
+            header = [strip_cell(c) for c in cells]
+            continue
+        if all(set(c.strip()) <= set("-: ") for c in cells):
+            continue
+        rows.append({header[i] if i < len(header) else str(i): strip_cell(c) for i, c in enumerate(cells)})
+        try:
+            nums.append(base.index(line) + 1)
+        except ValueError:
+            nums.append(0)
+    return header, rows, nums
+
+
+AI_FIELD_KEYS = {"target": "f_ai_target", "code": "f_ai_project_code", "repo": "f_ai_repo",
+                 "jira_project": "f_ai_jira_project", "jira_url": "f_ai_jira_url",
+                 "jira_token": "f_ai_jira_token", "command": "f_ai_command"}
+
+
+def alespec_issue_settings(conventions_text):
+    """A `conventions.md` „Ale-spec hibajelentés” szakasza: {"present": bool, kulcs: érték|None}
+    (a kulcsok: `target`, `code`, `repo`, `jira_project`, `jira_url`, `jira_token`, `command`)."""
+    body = section_body(conventions_text or "", sec("cv_alespec_issue"))
+    out = {"present": bool(body)}
+    for key, fk in AI_FIELD_KEYS.items():
+        m = re.search(r"^[ \t]*[-*]?[ \t]*\*\*" + re.escape(fld(fk)) + r":\*\*[ \t]*(.*)$", body or "",
+                      re.MULTILINE | re.IGNORECASE)
+        value = m.group(1).strip().strip("`").strip() if m else None
+        out[key] = None if not value or value.lower() in EMPTY or value.startswith("_") else value
+    return out
+
+
+PATH_TOKEN_RE = re.compile(r"`([^`\s]+)`")
+
+
+def planned_change_paths(plan_text):
+    """A `[P-…]` címsorú szakaszok backtickes, útvonalnak látszó tokenjei (`a/b.yaml`,
+    `Dockerfile`, `x.py:12-40` → `x.py`) — a telepítést érintés fájl-jelének bemenete."""
+    out, inside, level = [], False, 0
+    for line in (plan_text or "").splitlines():
+        h = HEADING_RE.match(line)
+        if h:
+            hashes = len(line) - len(line.lstrip("#"))
+            if re.search(r"\[P-[^\]]+\]", line):
+                inside, level = True, hashes
+                continue
+            if inside and hashes <= level:
+                inside = False
+            continue
+        if not inside or line.lstrip().startswith("|"):
+            continue
+        for tok in PATH_TOKEN_RE.findall(line):
+            tok = re.sub(r":[\d,\-–]+$", "", tok)
+            if "/" in tok or re.search(r"\.[A-Za-z0-9]{1,8}$", tok) or re.match(r"^[A-Z][\w.-]*file", tok):
+                if not tok.startswith(("http://", "https://", "$", "{", "<")):
+                    out.append(tok)
+    return out
+
+
+def deploy_affected_by_paths(paths, globs):
+    """A telepítést érintés fájl-jele: a `paths` közül azok, amelyek a `Telepítési
+    fájlok` valamelyik mintájára illeszkednek (rendezett lista). Üres mintalista → []."""
+    regexes = [_glob_regex(g) for g in globs or [] if g.strip()]
+    hits = []
+    for p in paths or []:
+        norm = str(p).strip().strip("`").lstrip("./")
+        if norm and any(r.match(norm) for r in regexes):
+            hits.append(norm)
+    return sorted(set(hits))
 
 
 def tag_names_registry(tag):
@@ -493,7 +825,7 @@ def builds_deployer(plan_text):
     """A terv kimondja-e, hogy a ciklus a telepítőt építi (`**<A ciklus a telepítőt
     építi>:** igen`). Csak ebben a ciklusban állhat `dev-test` sor `under construction`
     deploy mellett: a `06` tervezett taskként tölti ki a deploy-szakaszt."""
-    m = re.search(r"^\s*[-*]?\s*\*\*" + re.escape(fld("f_builds_deploy")) + r":\*\*\s*`?(\w+)",
+    m = re.search(r"^\s*[-*]?\s*\*\*" + re.escape(fld("f_builds_deploy")) + r":\*\*[ \t]*`?(\w+)",
                   plan_text or "", re.MULTILINE | re.IGNORECASE)
     return bool(m) and m.group(1).lower() in ("igen", "yes", "true")
 
@@ -594,7 +926,7 @@ STOPWORDS = {"zöld", "zold", "kész", "kesz", "pl.", "pl", "green", "ready", "v
 ACCENT_RE = re.compile(r"[áéíóöőúüűÁÉÍÓÖŐÚÜŰ]")
 PATH_LIKE_RE = re.compile(r"/|\.[A-Za-z0-9]{1,5}$")
 PROSE_FIRST_RE = re.compile(r"[a-záéíóöőúüű]+\.")
-CELL_LABELS = {"elofeltetel": "Előfeltétel", "parancs": "Parancs", "takaritas": "Takarítás"}
+CELL_LABELS = {"elofeltetel": "Előfeltétel", "parancs": "Parancs", "takaritas": "Takarítás", "elokeszites": "Előkészítés"}
 SONAR_ADVICE = ("a Sonar-elemzés a `conventions.md` statikus és biztonsági ellenőrzéseinek "
                 "`sonar` sorába való (`validate` fázis); a sorból a Sonar-parancs kikerül")
 ADVICE = ("a cellában csak parancs állhat (több parancs `;` / `&&` mentén); a magyarázat "
@@ -717,7 +1049,51 @@ def lint_run_table(text, section=None):
                     "sor": row["_sor"], "kategoria": row["kategoria"],
                     "oszlop": CELL_LABELS[key], "szabaly": code, "sulyossag": severity,
                     "uzenet": message, "javaslat": SONAR_ADVICE if code == "G7" else ADVICE})
+        # PR1 — az `Előkészítés` / `Takarítás` cellában hivatkozott szkript létezik és futtatható
+        for key in ("elokeszites", "takaritas"):
+            for script, problem in _script_problems(row.get(key) or ""):
+                findings.append({
+                    "sor": row["_sor"], "kategoria": row["kategoria"], "oszlop": CELL_LABELS[key],
+                    "szabaly": "PR1", "sulyossag": MUST, "szkript": script,
+                    "hianyzik": problem == "nem létezik",
+                    "uzenet": f"a hivatkozott szkript (`{script}`) {problem}",
+                    "javaslat": "a stack-indító / -leállító egyetlen futtatható szkript a repóban (a terv "
+                                "`[P-…]` bejegyzése hozza létre), kézi parancssor helyett"})
+        # PR2 — régi, `Előkészítés` oszlop nélküli tábla, az `Előfeltétel` stacket indít
+        if not row.get("_has_prep") and STACK_START_RE.search(row.get("elofeltetel") or ""):
+            findings.append({
+                "sor": row["_sor"], "kategoria": row["kategoria"], "oszlop": CELL_LABELS["elofeltetel"],
+                "szabaly": "PR2", "sulyossag": SUGGESTED,
+                "uzenet": "az `Előfeltétel` stacket indít — az `Előfeltétel` csak ellenőriz (elérhetőségi "
+                          "próba); az indítás bukása így környezeti hiba helyett tesztbukásnak számít",
+                "javaslat": "tedd az indítást az `Előkészítés` oszlopba (a tábla végén, a fejléccel)"})
     return rows, findings
+
+
+STACK_START_RE = re.compile(r"(docker|podman)[- ]compose\b[^;|]*\bup\b|\bcompose\s+up\b|\bkubectl\s+apply\b|"
+                            r"\b(start|up)[-_]?(stack|env)\b|\bnpm\s+run\s+start\b", re.IGNORECASE)
+
+
+def _script_problems(cell):
+    """[(szkript, probléma)] — a cella szkript-hivatkozásai, amelyek nem léteznek, vagy
+    közvetlen hívásnál nem futtathatók. Csak a kérdésesen fájl-útvonalú tokeneket nézi."""
+    out = []
+    for cmd in split_commands(cell):
+        try:
+            toks = shlex.split(cmd)
+        except ValueError:
+            continue
+        for pos, tok in enumerate(toks):
+            if not re.search(r"\.(sh|py|ps1|bash)$", tok) and not tok.startswith("./"):
+                continue
+            if tok.startswith(("$", "{", "<")) or "*" in tok:
+                continue
+            path = Path(tok)
+            if not path.exists():
+                out.append((tok, "nem létezik"))
+            elif pos == 0 and not os.access(path, os.X_OK):
+                out.append((tok, "nem futtatható (közvetlen hívás, futtatható bit nélkül)"))
+    return out
 
 
 def format_finding(item):
@@ -736,7 +1112,7 @@ if __name__ == "__main__":
 # A mezőnevek és az értékek ANGOL literálok (a ciklusvégi skillek erre illesztenek),
 # ezért itt nincs nyelvi kulcs. Egy olvasó, négy hívó.
 _RM_SECTION = "review and merge"
-_RM_FIELD_RE = re.compile(r"^\s*-?\s*\*\*(?P<key>[^:*]+):\*\*\s*(?P<val>.*?)\s*$", re.MULTILINE)
+_RM_FIELD_RE = re.compile(r"^\s*-?\s*\*\*(?P<key>[^:*]+):\*\*[ \t]*(?P<val>.*?)\s*$", re.MULTILINE)
 
 
 def read_review_and_merge(conventions_path="conventions.md"):

@@ -35,6 +35,9 @@ Kilépő kód: 0 = minden bizonyítékkal bíró DoD-pont ✓, és nincs `?`
             3 = nincs ✗, de van `?` (kézi ítélet szükséges) — a hívó dönt
             2 = használati hiba (nincs spec.md / DoD-pont)
 
+Minden `?` ponthoz a táblázat után kitöltendő sablonsor jön a kézi ítélethez
+(`| DoD-NN | <ítélet: ✓ / ✗> | <bizonyíték: fájl / parancs / kör> | <ki ítélte> |`).
+
 `--apply` esetén a bizonyítottan ✓ pontokat kipipálja a `spec.md`-ben
 (`- [ ]` → `- [x]`) — a ✗ és `?` pontokhoz nem nyúl.
 """
@@ -241,6 +244,18 @@ def main():
         else:
             failed.append(dod_id)
             print(f"| {dod_id} | ✗ | {label} |")
+
+    if manual:
+        # Kitöltendő sablon a `?` pontokhoz: a kézi ítélet is bizonyítékot és
+        # felelőst kap, nem csak egy emlékezetből adott ✓-t.
+        print()
+        print("Kézi ítélet sablona — a `?` pontokhoz, kitöltendő (ítélet, bizonyíték, ki ítélte):")
+        print("| ID | Ítélet | Bizonyíték | Ki ítélte |")
+        print("|---|---|---|---|")
+        for dod_id in manual:
+            print(f"| {dod_id} | <ítélet: ✓ / ✗> | <bizonyíték: fájl / parancs / kör> | "
+                  f"<ki ítélte> |")
+        print()
 
     if args.apply and ok_ids:
         lines = text.splitlines()

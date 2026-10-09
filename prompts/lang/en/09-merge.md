@@ -41,6 +41,8 @@ _If the script cannot run, the tail by hand, in the same order — ONE command a
 
 <!-- ANCHOR:deploy-megerosites -->
 > *"The cycle is ready for the test environment as version `<X.Y.Z>` (`<commit>`). **What:** the tip of the `feature/cycle-NN-<cycle-name>` branch, `<package / image>:<X.Y.Z>`. **Where:** `<target environment>`. **Command:** `<the build and deploy command, verbatim>`. **If the dev test fails:** `<rollback command>` puts the environment back on the previous version, the version bump is reverted, and `main` stays untouched. May I deploy?"*
+>
+> *Choices: **deploy** · **no** (stop, `main` untouched) · **the deploy is skipped, the dev test runs on the running instance** (running version: `<the query result>`). `<If the plan's <field:f_self_deploys> field is yes: “According to the plan the cycle deploys itself: <the field text> — so I recommend the skip.”>`*
 
 <!-- ANCHOR:deploy-naplo-sablon -->
 ```markdown
@@ -68,7 +70,7 @@ _If the script cannot run, the tail by hand, in the same order — ONE command a
 
 <!-- ANCHOR:dev-teszt-bukas-uzenet -->
 > **[DEV TEST · failed · `<the cause in one word: deploy / health check / test / report gate>`]**
-> *"The dev test failed, `main` is untouched. The evidence is in the `test-report/dev-test/` folder. The test environment <is back on the previous version / the rollback failed too — the environment stands on the faulty `<X.Y.Z>` version and has to be fixed by hand>, the version bump has been reverted. The next step is recorded in a failure description: `test-report/dev-test/failed-validation-NN.md` — the fault is probably in phase <proposed phase>, because <reason>. <one or two sentences on what the receiving phase has to take into account>. From there the flow returns here the usual way: … → 07 → 08 → `/as-merge-deploy-test`; the version bump is recalculated, and the deploy and the dev test run again."*
+> *"The dev test failed, and <the fix loop did not get it green after <N> fix attempts / the error cannot be fixed in the loop / an environment error — the fix loop did not start>; `main` is untouched. The evidence is in the `test-report/dev-test/` folder (together with the rounds of the loop). The test environment <is back on the previous version / the rollback failed too — the environment stands on the faulty `<X.Y.Z>` version and has to be fixed by hand>, the version bump has been reverted. The next step is recorded in a failure description: `test-report/dev-test/failed-validation-NN.md` — the fault is probably in phase <proposed phase>, because <reason>. <one or two sentences on what the receiving phase has to take into account>. From there the flow returns here the usual way: … → 07 → 08 → `/as-merge-deploy-test`; the version bump is recalculated, and the deploy and the dev test run again."*
 
 Then the output of `phase-close.py`, **verbatim** — the script chooses the command from the `<field:f_fv_phase>` field of the failure description:
 

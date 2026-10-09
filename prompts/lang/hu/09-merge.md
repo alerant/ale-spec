@@ -41,6 +41,8 @@ _Ha a script nem futtatható, a farok kézzel, ugyanebben a sorrendben — a par
 
 <!-- ANCHOR:deploy-megerosites -->
 > *"A ciklus a `<X.Y.Z>` verzióval (`<commit>`) készen áll a teszt-környezetre. **Mit:** a `feature/cycle-NN-<cycle-name>` ág csúcsa, `<csomag / image>:<X.Y.Z>`. **Hova:** `<cél-környezet>`. **Parancs:** `<a build és deploy parancs szó szerint>`. **Ha a dev-teszt bukik:** a `<visszaállító parancs>` az előző verzióra állítja a környezetet, a léptetés visszaáll, a `main` érintetlen marad. Telepíthetem?"*
+>
+> *Választás: **telepítés** · **nem** (megállás, a `main` érintetlen) · **a deploy kimarad, a dev-teszt a futó példányon fut** (futó verzió: `<a lekérdezés eredménye>`). `<Ha a terv <field:f_self_deploys> mezője igen: „A terv szerint a ciklus maga telepít: <a mező szövege> — ezért a kihagyást ajánlom.”>`*
 
 <!-- ANCHOR:deploy-naplo-sablon -->
 ```markdown
@@ -68,7 +70,7 @@ _Ha a script nem futtatható, a farok kézzel, ugyanebben a sorrendben — a par
 
 <!-- ANCHOR:dev-teszt-bukas-uzenet -->
 > **[DEV-TESZT · bukott · `<a bukás oka egy szóval: deploy / health-check / teszt / riport-kapu>`]**
-> *"A dev-teszt megbukott, a `main` érintetlen. A bizonyíték a `test-report/dev-test/` mappában van. A teszt-környezet <az előző verzióra állt vissza / a visszaállítás is bukott — a környezet a hibás `<X.Y.Z>` verzión áll, ezt kézzel kell rendezni>, a verzió-léptetés visszaállt. A teendőt egy hibaleírás rögzíti: `test-report/dev-test/failed-validation-NN.md` — a hiba valószínűleg a(z) <javasolt fázis> fázisban van, mert <indok>. <egy-két mondat arról, mit kell a fogadó fázisban figyelembe venni>. A folyamat onnan a szokásos úton tér vissza ide: … → 07 → 08 → `/as-merge-deploy-test`; a léptetés újraszámolódik, a deploy és a dev-teszt újra fut."*
+> *"A dev-teszt megbukott, és <a javító hurok <N> javítási kísérlet után sem hozta zöldre / a hiba a hurokban nem javítható / környezeti hiba — a javító hurok nem indult>; a `main` érintetlen. A bizonyíték a `test-report/dev-test/` mappában van (a hurok köreivel együtt). A teszt-környezet <az előző verzióra állt vissza / a visszaállítás is bukott — a környezet a hibás `<X.Y.Z>` verzión áll, ezt kézzel kell rendezni>, a verzió-léptetés visszaállt. A teendőt egy hibaleírás rögzíti: `test-report/dev-test/failed-validation-NN.md` — a hiba valószínűleg a(z) <javasolt fázis> fázisban van, mert <indok>. <egy-két mondat arról, mit kell a fogadó fázisban figyelembe venni>. A folyamat onnan a szokásos úton tér vissza ide: … → 07 → 08 → `/as-merge-deploy-test`; a léptetés újraszámolódik, a deploy és a dev-teszt újra fut."*
 
 Utána a `phase-close.py` kimenete, **szó szerint** — a parancsot a script a hibaleírás `<field:f_fv_phase>` mezőjéből választja:
 

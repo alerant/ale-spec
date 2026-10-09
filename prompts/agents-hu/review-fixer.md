@@ -4,7 +4,7 @@ description: "(descriptions.json)"
 role: "(descriptions.json)"
 called_by: ["skills/07-validate.md", "skills/validate-quick-flow.md"]
 inputs:
-  - "a bukott kör munkalistája: specs/cycle-NN-<name>/test-report/validate/round-NN/validate-task.md (a hívó adja meg a kör mappáját; a PR körében pr-validate/) — a tételek, amelyeknél javító: review-fixer"
+  - "a bukott kör munkalistája: specs/cycle-NN-<name>/test-report/validate/round-NN/validate-task.md (a hívó adja meg a kör mappáját; a PR körében pr-validate/, a PR nélküli ciklusvég javító hurkában dev-test/) — a tételek, amelyeknél javító: review-fixer"
   - "a bukott kör review-ja (round-NN/code-review.md — MF-NN / SG-NN / NH-NN) vagy a tesztek átnézése (round-NN/test-review.md — TMF-NN / TSG-NN / TNH-NN), a tételek teljes leírásával"
 outputs:
   - "Javított forráskód és tesztek + a munkalista lezárt tételei és a kör check-log.md-je (a tasks.md-hez nem nyúl)"

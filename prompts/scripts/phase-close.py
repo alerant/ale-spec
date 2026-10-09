@@ -9,7 +9,8 @@ kimásolható mindkét ág rossz választásra csábít. A script a döntést a 
 hozza meg, és csak a kiválasztott parancsot írja ki.
 
 Kimenet, ebben a sorrendben (a fázis saját mondatai elé kerülhetnek, utána semmi):
-  1. a commit sora (`git log -1`; No-VCS projektben a „nincs verziókezelő” sor)
+  1. a commit sora (`git log -1`; ha a tárgysor nem a fázisé — commit nélküli lépés —,
+     „a legutóbbi commit” alakban; No-VCS projektben a „nincs verziókezelő” sor)
   2. a következő lépés leírásának linkje
   3. a `/clear` felszólítás
   4. a parancs kódblokkban — vagy, ha nincs folytató parancs (drift-javaslat, a
@@ -105,7 +106,25 @@ def commit_line():
     if out is None or out.returncode != 0 or not out.stdout.strip():
         return ui("pc_no_vcs")
     sha, _, subject = out.stdout.strip().partition("\t")
+    if not commit_is_phase(subject, getattr(ARGS, "phase", None)):
+        return ui("pc_commit_previous").format(sha=sha, subject=subject)
     return ui("pc_commit").format(sha=sha, subject=subject)
+
+
+# A quick-flow commit-üzenete a projekt konvenciója szerinti — a fázis jele nem várható benne.
+FREE_SUBJECT_PHASES = ("quick-flow", "validate-quick-flow")
+
+
+def commit_is_phase(subject, phase):
+    """A legutóbbi commit ennek a fázisnak a commitja-e: a tárgysor (a `cycle-NN:`
+    előtag után) a fázis jelét önálló szóként tartalmazza (`06-implement`, `09 -`,
+    `synchronize-cycle`, `suspended (report-bug)`). Commit nélküli lépésnél (pl. a
+    szinkron B ága) a legutóbbi commit egy korábbi fázisé — azt nem nevezzük a
+    fázis commitjának."""
+    if not phase or phase in FREE_SUBJECT_PHASES:
+        return True
+    rest = re.sub(r"^\s*cycle-\d+\s*:\s*", "", subject or "", flags=re.IGNORECASE)
+    return re.search(r"(?<![\w.])" + re.escape(phase) + r"(?!\w)", rest) is not None
 
 
 def cycle_rel(cycle):
@@ -139,7 +158,7 @@ def next_roadmap_cycle(cycle_name):
 
 
 def fv_field(text, key):
-    m = re.search(r"^\*\*" + re.escape(fld(key)) + r":\*\*\s*(.*)$", text, re.MULTILINE)
+    m = re.search(r"^\*\*" + re.escape(fld(key)) + r":\*\*[ \t]*(.*)$", text, re.MULTILINE)
     return m.group(1).strip() if m else None
 
 
@@ -220,13 +239,17 @@ def stop_next(c, desc_path, rerun):
         return f"/as-doc-sync input: @{rel}", "as-doc-sync", None, {}
     if "quick-flow" in low or "tasks.md" in low:
         return f"/as-quick-flow input: @{rel}", "as-quick-flow", None, {}
-    drift = drift_of(low)
+    # a javasolt drift csak a mező ELEJÉN: a `nincs — … drift-01 elvetve` emberi döntés, nem javaslat
+    drift = drift_of(low) if re.match(r"^`?(?:spec-|plan-)?drift-\d{2}\b", low) else None
     if drift:
         return None, "failed-validation", "pc_no_command_drift", {"drift": drift, "cycle": c}
     if "drift" in low:          # a drift-korlát: a spec-kérdés a felhasználóé
         return None, "failed-validation", "pc_no_command_question", {"path": rel}
-    # környezeti hiba / nincs fázis: a hiba elhárítása után az ellenőrzés újra
-    return rerun, rerun.split()[0].lstrip("/") if rerun else "failed-validation", "pc_env", {}
+    if re.search(r"környezeti|environment", low):
+        # környezeti hiba: az elhárítása után az ellenőrzés újra
+        return rerun, rerun.split()[0].lstrip("/") if rerun else "failed-validation", "pc_env", {}
+    # minden más `nincs` (emberi döntés, nem javítható eset): a felhasználó dönt
+    return None, "failed-validation", "pc_no_command_question", {"path": rel}
 
 
 def phase_states(c):
@@ -271,7 +294,7 @@ def spec_closed(c):
 
 
 # ── a kimenet ──────────────────────────────────────────────────────────────────
-def emit(links, command, link_key, note_key=None, note_args=None, extra=None):
+def emit(links, command, link_key, note_key=None, note_args=None, extra=None, reminder=None):
     out = [commit_line()]
     label = f"`{command.split()[0]}`" if command else link_key
     key = (f"skills-and-agents#{link_key}" if link_key and link_key.startswith("as-")
@@ -290,6 +313,8 @@ def emit(links, command, link_key, note_key=None, note_args=None, extra=None):
             out.append(extra)
     else:
         out.append(ui(note_key).format(**(note_args or {})))
+    if reminder:
+        out.append(reminder)
     print("\n".join(out))
     return 0
 
@@ -320,7 +345,9 @@ def main():
         if rerun is None:
             fail(f"a `{ph}` fázisnak nincs megállási ága ebben a scriptben")
         cmd, key, note, args = stop_next(c, ARGS.failure_description, rerun)
-        return emit(links, cmd, key, note, args)
+        # Egy megállás (hibaleírás, kimerült hurok, drift-javaslat) a keret elakadása is
+        # lehet: egy sor emlékeztet a hibajelentés parancsára. A sikeres záráson nincs.
+        return emit(links, cmd, key, note, args, reminder=ui("pc_alespec_issue"))
 
     if ph == "00":
         return emit(links, "/as-add-cycles", "as-add-cycles")

@@ -168,8 +168,43 @@ python3 <platform-scripts-mappa>/run-tests.py \
   --type nehez --phase <status:phase_validate> --append
 ```
 
-The `<field:f_prerequisite>` and `Cleanup` columns of the table contain bringing the stack up and tearing it down — the cleanup runs even if the run blew up. In case of `exit 2` (there is no machine table), call the `test-runner` subagent, now to run the heavy tests (E2E + regression) — based on the tasks marked `TREG` in `tasks.md` and the `<sec:regression_impact>` table of `<plan-file>`. **Hand over the same round folder as in step 1** (TR5) — one folder belongs to one round, and the artifacts of the fast and the heavy tests go next to each other, and `--append` adds to the `results.json` of the fast pass, so that the round coverage gate sees both passes. It is the responsibility of the subagent to start the necessary backend services/containers, to resolve port conflicts and to clean up the temporary resources (see the contract of the agent).
+The `<field:f_preparation>` column of the table (at its end) brings the stack up and builds the package — with one runnable script —, `<field:f_prerequisite>` only **checks** (a reachability probe), `Cleanup` tears down — even if the run blew up. **A failure of the preparation or of the prerequisite is an environment error, not a test failure:** the runner writes the row with an `ENV` status, and returns `exit 4` — the round stops with the first understandable message (which row, which command, the tail of the output), no fixing agent starts, and `failure-counter.py` only gets a `--result ENV` trace (it is not counted); the closing message asks for the environment to be fixed, then for the round to be restarted, the `<field:f_fv_phase>` of the failure description is "none — environment error". In an old table without the `<field:f_preparation>` column `<field:f_prerequisite>` runs with its old meaning (the lint suggests moving it). In case of `exit 2` (there is no machine table), call the `test-runner` subagent, now to run the heavy tests (E2E + regression) — based on the tasks marked `TREG` in `tasks.md` and the `<sec:regression_impact>` table of `<plan-file>`. **Hand over the same round folder as in step 1** (TR5) — one folder belongs to one round, and the artifacts of the fast and the heavy tests go next to each other, and `--append` adds to the `results.json` of the fast pass, so that the round coverage gate sees both passes. It is the responsibility of the subagent to start the necessary backend services/containers, to resolve port conflicts and to clean up the temporary resources (see the contract of the agent).
 
 > **⚠ A temporary port modification:** if the report of the subagent says a temporary config/port swap was needed, check whether, according to the report, the original state was successfully restored; if not, restore it yourself (`git checkout -- <file>`) before the validate phase ends — this must not get into the diff of the cycle.
+
+### 3/b. The trial deploy — if the cycle affects the deployment
+
+> **The round type (VD10):** it runs only in a **full** round, **after** the heavy tests and **before** the DoD and report gates. In a **quick** round it is left out (the next full round deploys again).
+
+Run it only if steps 1–3 were green. The step calls the project's hook (`.alespec-hooks/sandbox.sh`), deploys into a **trial target** — it **does not touch** the running instance of the shared development environment —, and decides by itself whether it has to run (whether the cycle affects the deployment: in the full flow the **<field:f_deploy_affected>** field of the plan, in the quick-flow the diff of the cycle against the **<field:f_deploy_files>** patterns of `conventions.md`; and the **<field:f_trial_deploy>** mode):
+
+```bash
+python3 <platform-scripts-mappa>/run-tests.py \
+  specs/cycle-NN-<cycle-name>/<plan-file> \
+  --round-dir specs/cycle-NN-<cycle-name>/test-report/<val-folder>/round-NN \
+  --sandbox <trial-version>
+```
+
+The script keeps the order: `down` (the leftover of an interrupted run) → `up` → `smoke` → on a failure `diag` **before** the teardown → always `down`; `sandbox-log.md` and the `sandbox/` subfolder (the diagnostics and the smoke result) go into the round folder, and a `sandbox` category is appended to the `results.json` of the round. **Exit code:**
+
+| exit | meaning | what you do |
+|---|---|---|
+| `0` | green, **or a stated skip** (the cycle does not affect the deployment · `<status:trial_none>` / `<status:trial_undecided>` · the hook is a skeleton) | the `trial deploy` row in the step table of the round, with the reason from the script's output; with `<status:trial_undecided>` the closing message suggests `/as-project-setup deploy` in one sentence |
+| `1` | the trial deploy failed (the deploy, the start or the smoke) | the round FAILs; the item goes to `implement-fixer` with the diagnostics (`round-NN/sandbox/diag/`), **on the same counter** as every other failure (by the rules of the fix loop) |
+| `4` | an environment error (the trial target cannot be reached, a missing tool or access) | **not a code error:** the round stops with the first understandable message, **no** fixing agent starts, the counter does **not** grow; the closing message asks for the environment to be fixed, then for the round to be restarted |
+| `2` | a contradiction (the **<field:f_trial_deploy>** is `<status:trial_sandbox>` / `<status:trial_local_cluster>`, but the hook is a skeleton) or an unknown hook code | stop: the project setup is unfinished (`/as-project-setup deploy`), a human decision |
+
+The trial deploy does **not** write the `DEPLOY_LAST_SUCCESS` line of `.alespec-env/deploy.env` — that is the trace of the real, merged deploy. The fixing agent does not touch the hook (`.alespec-hooks/**`): it is the project's file; it may fix the deployment set (the **<field:f_deploy_files>** patterns), though.
+
+### 3/c. The early signal of the gates of `08` — a warning
+
+In a **full** round, after 3/b (if the project has a test inventory, in the quick-flow too): the two own gates of the generated documentation run **as a warning** — not a failure, not a fixing item, the counter does not grow:
+
+```bash
+python3 <platform-scripts-mappa>/test-inventory-check.py --conventions conventions.md
+python3 <platform-scripts-mappa>/tc8-gate-check.py specs/test-conventions.md
+```
+
+One line into the block of the round: "the gates of `08`: N new test files without an inventory · M register errors" — `08` knows from it what awaits it. The fix belongs to `08` (the fix round of the validation may not touch `docs-generated/**` and `specs/test-conventions.md`).
 
 **A feature is only done if every test, Sonar and the code review passed as well.** A partial PASS is not acceptable: if any test, Sonar or the review fails, the whole validate is a FAIL.

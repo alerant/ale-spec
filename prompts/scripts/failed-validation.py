@@ -64,7 +64,7 @@ def descriptions(cycle, folder):
 
 
 def status_line_re():
-    return re.compile(r"^\*\*" + re.escape(fld("f_status")) + r":\*\*\s*(.*)$", re.MULTILINE)
+    return re.compile(r"^\*\*" + re.escape(fld("f_status")) + r":\*\*[ \t]*(.*)$", re.MULTILINE)
 
 
 def status_of(text):
@@ -126,7 +126,7 @@ def is_ds22_born(text):
     label, marker = ui.get("fv_check"), ui.get("fv_check_ds22")
     if not label or not marker:
         return False
-    m = re.search(r"^\*\*" + re.escape(label) + r":\*\*\s*(.*)$", text, re.MULTILINE)
+    m = re.search(r"^\*\*" + re.escape(label) + r":\*\*[ \t]*(.*)$", text, re.MULTILINE)
     return bool(m) and m.group(1).strip() == marker
 
 
@@ -176,6 +176,93 @@ def _force_utf8_output():
             pass
 
 
+def _field_value(text, key):
+    m = re.search(r"^\*\*" + re.escape(fld(key)) + r":\*\*[ \t]*(.*)$", text, re.MULTILINE)
+    return m.group(1).strip() if m else None
+
+
+def _section(text, title_words):
+    """A `## …` szakasz törzse, amelynek címe a megadott szavak egyikével kezdődik."""
+    lines = text.splitlines()
+    out, inside = [], False
+    for line in lines:
+        if line.startswith("## "):
+            inside = any(line[3:].strip().lower().startswith(w.lower()) for w in title_words)
+            continue
+        if inside:
+            out.append(line)
+    return "\n".join(out)
+
+
+def cmd_check(args):
+    """A hibaleírás kiváltó okának gépi ellenőrzése a commit előtt: a `Kiváltó ok` és az
+    `Ellenőrzés módja` mező megvan; `ellenőrzött`-nél a megnevezett fájl a bizonyíték-
+    mappában (a leírás mappájához képest) vagy a `fájl:sor` a repóban létezik; `feltevés`-nél a
+    „Hogyan folytasd” első lépése az ok ellenőrzése, nem a javító parancs; előzmény mellett
+    az előzmény okának mondata megvan. Hiba → exit 1 a hiányzó elem nevével."""
+    path = Path(args.file)
+    try:
+        text = path.read_text(encoding="utf-8")
+    except OSError:
+        print(f"HIBA: nem olvasható: {path}", file=sys.stderr)
+        return 2
+    problems = []
+    cause = _field_value(text, "f_fv_cause")
+    method = _field_value(text, "f_fv_check_method")
+    if not cause or cause.startswith("<"):
+        problems.append(f"hiányzik a `{fld('f_fv_cause')}` mező (`{st('fv_cause_verified')}` | `{st('fv_cause_assumed')}`)")
+    if not method or method.startswith("<"):
+        problems.append(f"hiányzik az `{fld('f_fv_check_method')}` mező")
+    low = (cause or "").strip("` ").lower()
+    verified = low.startswith(st("fv_cause_verified").lower())
+    assumed = low.startswith(st("fv_cause_assumed").lower())
+    if cause and not cause.startswith("<") and not (verified or assumed):
+        problems.append(f"a `{fld('f_fv_cause')}` értéke ismeretlen (`{cause}`) — `{st('fv_cause_verified')}` vagy "
+                        f"`{st('fv_cause_assumed')}`")
+    if verified and method:
+        refs = re.findall(r"`([^`]+)`", method) or [method.split()[0]]
+        found = False
+        for ref in refs:
+            ref = ref.strip()
+            m = re.match(r"^(.+?):(\d+)(?:[-–]\d+)?$", ref)
+            candidates = [path.parent / ref, Path(args.repo) / ref]
+            if m:
+                candidates += [Path(args.repo) / m.group(1)]
+            if any(c.exists() for c in candidates):
+                found = True
+                break
+        if not found:
+            problems.append(f"`{fld('f_fv_cause')}: {st('fv_cause_verified')}`, de az `{fld('f_fv_check_method')}` "
+                            f"fájlja nincs meg a bizonyíték-mappában (`{path.parent.as_posix()}`) és a repóban sem: "
+                            + ", ".join(f"`{r}`" for r in refs))
+    if assumed:
+        how = _section(text, ("Hogyan folytasd", "How to continue"))
+        first = next((l.strip() for l in how.splitlines() if l.strip()), "")
+        word = load_keys().get("ui", {}).get("fv_first_check_hu_en", "Előbb az ok ellenőrzése")
+        if not (first.lower().lstrip("*_>„\"").startswith(word.lower())
+                or first.lower().lstrip("*_>„\"").startswith("előbb az ok ellenőrzése")
+                or first.lower().lstrip("*_>„\"").startswith("first verify the cause")):
+            problems.append(f"`{fld('f_fv_cause')}: {st('fv_cause_assumed')}`, de a „Hogyan folytasd” első lépése "
+                            f"nem az ok ellenőrzése (a sor így kezdődjön: „{word}: …”), hanem: `{first[:80]}`")
+    prior = _field_value(text, "f_fv_predecessor") if "f_fv_predecessor" in load_keys().get("fields", {}) else None
+    if prior is None:
+        m = re.search(r"^\*\*(?:Előzmény|Predecessor):\*\*[ \t]*(.*)$", text, re.MULTILINE)
+        prior = m.group(1).strip() if m else None
+    if prior and prior.strip("` ") not in ("—", "-", "") and not prior.startswith("<"):
+        pc = _field_value(text, "f_fv_prior_cause")
+        ok_words = [st(k).lower() for k in ("fv_prior_same", "fv_prior_other", "fv_prior_unexamined")]
+        if not pc or not any(pc.strip("` ").lower().startswith(w) for w in ok_words):
+            problems.append(f"van előzmény (`{prior}`), de hiányzik vagy érvénytelen „{fld('f_fv_prior_cause')}” "
+                            "mondata (" + " | ".join(f"`{w}`" for w in ok_words) + ")")
+    for p_ in problems:
+        print(f"✗ {p_}", file=sys.stderr)
+    if problems:
+        print("VERDICT: FAIL", file=sys.stderr)
+        return 1
+    print(f"✓ {path.name}: a kiváltó ok rendben ({cause})")
+    return 0
+
+
 def main():
     _force_utf8_output()
     ap = argparse.ArgumentParser(description="A validálási hibaleírások sorszáma és lezárása.")
@@ -196,7 +283,13 @@ def main():
                             help="csak a generált dokumentáció kapujából született leírások "
                                  "(a kapu zöld futása után)")
         sp.set_defaults(func=func)
+    sp = sub.add_parser("check", help="a hibaleírás kiváltó okának ellenőrzése a commit előtt")
+    sp.add_argument("file", help="a hibaleírás (test-report/<mappa>/failed-validation-NN.md)")
+    sp.add_argument("--repo", default=".", help="a repó gyökere a `fájl:sor` feloldásához")
+    sp.set_defaults(func=cmd_check, cycle=None)
     args = ap.parse_args()
+    if args.cmd == "check":
+        return cmd_check(args)
     if not Path(args.cycle).is_dir():
         print(f"HIBA: nincs ilyen ciklusmappa: {args.cycle}", file=sys.stderr)
         return 2

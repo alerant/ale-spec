@@ -514,6 +514,12 @@ def rebuild_summary(head):
     return head + "\n\n---\n\n" + summary + "\n"
 
 
+def _row_cells(line):
+    if not line.startswith("|"):
+        return []
+    return [c.strip() for c in line.strip().strip("|").split("|")]
+
+
 def cmd_close(args):
     path = Path(args.report_file)
     if not path.exists():
@@ -558,10 +564,15 @@ def cmd_close(args):
     if block is None:
         return 1
     if f"| {_STARTED} |" in block and args.result != "INTERRUPTED":
-        print(f"FIGYELEM: maradt „{_STARTED}” lépés-sor — a lépés eredménye nem került be.",
-              file=sys.stderr)
+        names = [c[2] for c in (_row_cells(l) for l in block.splitlines())
+                 if len(c) >= 5 and c[4] == _STARTED]
+        print(f"HIBA: maradt „{_STARTED}” lépés-sor ({', '.join(names)}) — a lépés eredménye "
+              f"nem került be. Írd be a `step` paranccsal, UGYANAZZAL a lépés-névvel, mint az "
+              f"indításkor (a szkript a név alapján írja felül az „{_STARTED}” sort); a kör "
+              "ezután zárható.", file=sys.stderr)
+        return 1
     # Az újravalidálás oka (a kör megnyitásakor rögzítve) a döntés első mondata lesz
-    reval_rx = re.compile(r"^\*\*" + re.escape(fld("f_revalidation")) + r":\*\*\s*(.*)\n", re.MULTILINE)
+    reval_rx = re.compile(r"^\*\*" + re.escape(fld("f_revalidation")) + r":\*\*[ \t]*(.*)\n", re.MULTILINE)
     m = reval_rx.search(block)
     if m:
         block = block[:m.start()] + block[m.end():]
@@ -661,8 +672,12 @@ def cmd_fix(args):
     items = []
     for raw in args.item:
         parts = [x.strip() for x in raw.split("|")]
+        # opcionális 4. mező: a javító ágens ok-diagnózisa (`OK: ellenőrzött — <bizonyíték>` /
+        # `OK: feltevés`) — a „mi változott” cella végére kerül, hogy a riportból látszódjon
+        if len(parts) == 4 and parts[3]:
+            parts = [parts[0], f"{parts[1]} ({parts[3]})", parts[2]]
         if len(parts) != 3 or not all(parts):
-            print(f"HIBA: az --item alakja 'azonosító|mi változott|fájl1, fájl2' "
+            print(f"HIBA: az --item alakja 'azonosító|mi változott|fájl1, fájl2[|OK: …]' "
                   f"(a nem tételhez kötött változás: '{other}|<indok>|<fájlok>') — kaptam: {raw!r}.",
                   file=sys.stderr)
             return 1

@@ -184,7 +184,10 @@ _A kör bukott tételei, amelyeket ez a javítás javít: minden `Must fix`, és
 **Ellenőrzés:** <a validálás a fejlesztő gépén (`test-report/validate/`) | a PR köre (`test-report/pr-validate/`) | a dev-teszt (`test-report/dev-test/`) | a generált dokumentáció kapuja a PR körében>
 **Bizonyíték:** <a kör mappája, pl. `test-report/validate/round-03/`>
 **Javasolt fázis:** <`06` | `08` | `drift-NN` — a PR körének drift-javaslata | quick-flow: `tasks.md` | nincs — környezeti hiba vagy a drift-korlát, ember dönt>
+**Kiváltó ok:** <`ellenőrzött` — a bizonyíték-mappában egy ellenőrző parancs kimenete vagy egy kódhely igazolja | `feltevés` — még nincs ellenőrizve>
+**Ellenőrzés módja:** <`ellenőrzött`-nél: a futtatott ellenőrző parancs naplója a bizonyíték-mappában (pl. `diag/deploy-snapshot.md`, `repro.log`), vagy `fájl:sor`; `feltevés`-nél: mivel ellenőrizhető>
 **Előzmény:** <`failed-validation-MM.md` — ha ez egy korábbi leírás bedolgozása utáni újabb bukás; egyébként `—`>
+**Az előzmény oka ennél a bukásnál:** <`ugyanaz` | `más ok` | `nem vizsgált` — ha van előzmény; az ok nem öröklődik, ki kell mondani; előzmény nélkül `—`>
 **Készült:** <ÉÉÉÉ-HH-NN ÓÓ:PP>
 
 ## Mi bukott
@@ -205,7 +208,7 @@ _A kör bukott tételei, amelyeket ez a javítás javít: minden `Must fix`, és
 
 ## Hogyan folytasd
 
-<a pontos belépő parancs, például:>
+<`feltevés` oknál az első lépés: „Előbb az ok ellenőrzése: <a parancs vagy a megnézendő kódhely>” — csak utána a javító parancs. `ellenőrzött` oknál a pontos belépő parancs, például:>
 ```
 /as-implement input: @specs/cycle-NN-<cycle-name>/test-report/validate/failed-validation-NN.md
 ```

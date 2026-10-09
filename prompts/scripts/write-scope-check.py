@@ -110,6 +110,7 @@ TABLE_ROW_RE = re.compile(r"^\s*\|")
 TABLE_SEP_RE = re.compile(r"^\s*\|[\s:|-]+\|\s*$")
 HEADING_RE = re.compile(r"^(#{1,6})\s+(.*\S)\s*$")
 VALIDATE_DENY = ["conventions.md", "specs/test-conventions.md", ".ci/**", "VERSION", ".alespec-env/**",
+                 ".alespec-hooks/**", "docs-generated/**",
                  ".github/workflows/**", "azure-pipelines*.yml", ".azure-pipelines/**",
                  ".gitlab-ci.yml", "Jenkinsfile", "bitbucket-pipelines.yml"]
 
@@ -135,7 +136,7 @@ def main_branch_name(conventions):
         text = Path(conventions).read_text(encoding="utf-8")
     except OSError:
         return None
-    rx = re.compile(r"^\s*[-*]?\s*\*\*" + re.escape(fld("f_main_branch")) + r":\*\*\s*(.+)$")
+    rx = re.compile(r"^\s*[-*]?\s*\*\*" + re.escape(fld("f_main_branch")) + r":\*\*[ \t]*(.+)$")
     for line in text.splitlines():
         m = rx.match(line)
         if m:
@@ -663,6 +664,36 @@ def report(found, cycle_rel):
     return 1
 
 
+DOC_SYNC_OWNED = ["docs-generated/**", "specs/test-conventions.md"]
+
+
+def protected(args, root):
+    """`--protected-since`: a `08` kizárólagos fájljai (a generált dokumentáció és a teszt-
+    elvárás regiszter) más fázisban nem írhatók — az implementálás a záró commitja előtt ezzel
+    nézi meg, nem írt-e beléjük. Csak a NEVEKET listázza, semmit nem állít vissza."""
+    base = args.protected_since
+    if not ref_exists(base, root):
+        print(f"HIBA: a viszonyítási pont nem oldható fel: {base}", file=sys.stderr)
+        return 2
+    changed = set()
+    out = git(["diff", "--name-only", base, "--"], root) or ""
+    changed.update(l.strip() for l in out.splitlines() if l.strip())
+    untracked = git(["ls-files", "--others", "--exclude-standard"], root) or ""
+    changed.update(l.strip() for l in untracked.splitlines() if l.strip())
+    patterns = DOC_SYNC_OWNED + list(args.deny or [])
+    keep = set(args.keep or [])
+    hits = sorted(p for p in changed if p not in keep and any(glob_match(p, g) for g in patterns))
+    if not hits:
+        print(f"VERDICT: CLEAN — a `08` fájljaihoz nem nyúlt semmi ({base} óta)")
+        return 0
+    print("VERDICT: OUTSIDE — a `08` kizárólagos fájljai változtak (a generált dokumentáció és a "
+          "teszt-elvárás regiszter a `08`-é; a visszatérő teszt-elvárás a `08`-nak szóló "
+          "`*-input-from-prev.md` tétel, az új tesztfájl egy `check-log.md` sor):")
+    for h in hits:
+        print(f"  - {h}")
+    return 1
+
+
 def main():
     ap = argparse.ArgumentParser(description="Írás-hatókör kapu (tervezési és validálási mód).")
     ap.add_argument("cycle", help="a ciklus mappája (pl. specs/cycle-03-orders)")
@@ -680,6 +711,10 @@ def main():
     ap.add_argument("--round-dir", help="validálási mód: a javító kör saját kör-mappája — a "
                     "ciklus mappájában csak ez írható")
     ap.add_argument("--keep", action="append", help="a felhasználó saját fájlja — nem sértés")
+    ap.add_argument("--protected-since", metavar="REF",
+                    help="a `08` fájljainak határa (az implementálás minden ágán, a záró commit "
+                         "előtt): a REF óta (commitok + munkafa) érintett `docs-generated/**` és "
+                         "`specs/test-conventions.md` fájlok — és a `--deny` mintái; exit 1, ha van")
     ap.add_argument("--json", help="validálási mód, `--compare` mellett: gépi kimenet ebbe a "
                     "fájlba (`verdict`, a javítás által érintett `changed` fájlok, `outside`) — a "
                     "`round-log.py fix --scope-json` olvassa")
@@ -708,6 +743,8 @@ def main():
     if args.keep:
         args.keep = [re.sub(r"^\./", "", k.replace("\\", "/")) for k in args.keep]
 
+    if args.protected_since:
+        return protected(args, root)
     modes = [bool(args.phase), bool(args.snapshot), bool(args.compare)]
     if sum(modes) != 1:
         print("HIBA: pontosan egy kell: `--phase` (tervezési mód) vagy `--snapshot` / "

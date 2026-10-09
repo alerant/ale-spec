@@ -43,7 +43,7 @@ Ez **nem fázis:** a `00–09` láncnak nem része, a ciklus státusz-láncához
 
 1. **`conventions.md` beolvasás.** Olvasd be a projekt gyökerében a `conventions.md` `## <sec:cv_test_execution>` szekcióját — **csak ezt a szekciót**, ne a teljes fájlt. Kell belőle: a `**<field:f_test_categories>:**` szótár, a **projekt-szintű futtatási tábla** és a `### Tesztfájl-helyek` tábla.
 
-2. **🔴 Belépő kapu.** Ha a `conventions.md` nem létezik, vagy nincs benne `## <sec:cv_test_execution>` szekció futtatási táblával, **STOP** — ne találgass parancsot, és ne futtass „valószínű" teszt-parancsot:
+2. **🔴 Belépő kapu.** Ha a `conventions.md` nem létezik, vagy nincs benne `## <sec:cv_test_execution>` szekció futtatási táblával, **STOP** — ne találgass parancsot, és ne futtass „valószínű" teszt-parancsot: Ha a sornak van `Előkészítés` cellája (a tábla utolsó oszlopa), az előtte fut (stack-indítás, csomag-építés); az előkészítés vagy a probe bukása **környezeti hiba**: a sor `ENV`, a futtató `exit 4` — a környezetet kell rendbe tenni, nem a tesztet.
 
    <!-- INCLUDE:lang/run-tests.md#nincs-szekcio-stop -->
 

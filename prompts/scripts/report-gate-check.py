@@ -116,16 +116,16 @@ _F_PHASES = fld("f_report_phases")
 
 SECTION_RE = re.compile(r"^##\s+" + re.escape(_SEC_REPORTING) + r"\s*$", re.IGNORECASE)
 NEXT_SECTION_RE = re.compile(r"^##\s+")
-REQUIRED_FLAG_RE = re.compile(r"\*\*" + re.escape(_F_REQUIRED) + r":\*\*\s*(\w+)",
+REQUIRED_FLAG_RE = re.compile(r"\*\*" + re.escape(_F_REQUIRED) + r":\*\*[ \t]*(\w+)",
                               re.IGNORECASE)
 SEPARATOR_ROW_RE = re.compile(r"^\|[\s:|-]+\|$")
-PATH_BASE_RE = re.compile(r"\*\*" + re.escape(_F_PATH_BASE) + r":\*\*\s*([\w-]+)",
+PATH_BASE_RE = re.compile(r"\*\*" + re.escape(_F_PATH_BASE) + r":\*\*[ \t]*([\w-]+)",
                           re.IGNORECASE)
 BASE_ROUND = {"kör-mappa", "kor-mappa", "körmappa", "round", "kör",
               "round-folder", "roundfolder"}
 BASE_FLAT = {"test-report", "testreport", "flat", "gyökér", "gyoker"}
 EMPTY_VALUES = {"", "-", "–", "—", "n/a", "na", "nincs", "none"}
-PHASES_RE = re.compile(r"\*\*" + re.escape(_F_PHASES) + r":\*\*\s*(.+)")
+PHASES_RE = re.compile(r"\*\*" + re.escape(_F_PHASES) + r":\*\*[ \t]*(.+)")
 DEFAULT_PHASES = ("validate",)
 # A riport-fázisok. A régi `post-merge` (a merge előtti, master-egyesített kör)
 # megszűnt: a PR köre a `validate` kötelezettségével fut (`pr-validate/`), a PR
@@ -330,6 +330,73 @@ def check_artifact(report_dir, rel, since=None):
 CENTRAL_RUN_ROOT = "test-runs"
 
 
+def check_sandbox_evidence(report_dir):
+    """A kör próba-telepítésének bizonyítéka: ha a `results.json` `sandbox` sora lefutott
+    (`PASS` / `FAIL`), a kör mappájában ott a `sandbox-log.md`; bukásnál a diagnosztika
+    (`sandbox/diag/`) sem üres. A kimondott kimaradás (`NOT_RUN`) okkal áll a sorban."""
+    import json
+    problems = []
+    try:
+        entries = json.loads((report_dir / "results.json").read_text(encoding="utf-8")).get("results", [])
+    except (OSError, ValueError):
+        return problems
+    for e in entries:
+        if (e.get("kategoria") or "").lower() != "sandbox":
+            continue
+        status = e.get("status")
+        if status in ("PASS", "FAIL") and not (report_dir / "sandbox-log.md").is_file():
+            problems.append(("sandbox", "sandbox.sh", "sandbox-log.md"))
+        if status == "FAIL":
+            diag = report_dir / "sandbox" / "diag"
+            if not diag.is_dir() or not any(diag.iterdir()):
+                problems.append(("sandbox", "sandbox.sh diag", "sandbox/diag/"))
+            elif not (diag / "deploy-snapshot.md").is_file():
+                problems.append(("sandbox", "sandbox.sh diag", "sandbox/diag/deploy-snapshot.md"))
+        if status == "NOT_RUN" and not e.get("kimaradas"):
+            problems.append(("sandbox", "—", "a kimaradás oka (results.json `kimaradas`)"))
+    return problems
+
+
+def check_deploy_skip(report_dir):
+    """A `dev-test` mappa kihagyott deployja (a `09` 3/a harmadik választása, a
+    `run-tests.py --deploy-skip` sora a `deploy-log.md`-ben): a deploy naplója (`deploy.log`)
+    ilyenkor nem kell, de a kihagyás sora az okkal igen, és a dev-teszt bizonyítéka (a
+    táblázat sorai) ugyanúgy. Visszaad: (kihagyott-e, hibák)."""
+    log = report_dir / "deploy-log.md"
+    if report_dir.name != "dev-test" or not log.is_file():
+        return False, []
+    text = log.read_text(encoding="utf-8", errors="replace")
+    if "<!-- deploy-skip -->" not in text:
+        return False, []
+    from lang_keys import ui
+    label = re.escape(ui("ds_skip_reason"))
+    problems = []
+    if not re.search(label + r":\s*[^\s·|]", text):
+        problems.append(("dev-test", "deploy-skip", f"a kihagyás oka (deploy-log.md `{ui('ds_skip_reason')}:`)"))
+    print("  · a deploy kimaradt (deploy-log.md: a kihagyás sora) — a deploy.log nem kell, a "
+          "health-check és a dev-teszt bizonyítéka igen")
+    return True, problems
+
+
+def check_deploy_snapshot(report_dir, conventions_text):
+    """A `dev-test` mappa telepítési bukásánál a diagnosztika pillanatképe: ha a
+    `Hiba-diagnosztika` parancs ki van töltve és lefutott (`diagnostics.log`), a
+    `deploy-snapshot.md` kötelező (bukás); ha nincs kitöltve, figyelmeztetés."""
+    if report_dir.name != "dev-test" or not (report_dir / "rollback.log").is_file():
+        return [], []
+    try:
+        from doc_parsers import deploy_state
+        diag_cmd = deploy_state(conventions_text)["diagnostics"]
+    except Exception:          # noqa: BLE001
+        diag_cmd = None
+    if not diag_cmd:
+        return [], ["a `Hiba-diagnosztika` parancs nincs kitöltve — a bukásról nincs `deploy-snapshot.md` "
+                    "(a telepített példány nevei és kulcsai)"]
+    if not (report_dir / "deploy-snapshot.md").is_file():
+        return [("dev-test", "Hiba-diagnosztika", "deploy-snapshot.md")], []
+    return [], []
+
+
 def reject_central_run(raw, flag):
     """`True`, ha a kapott útvonal a `test-runs/` fa alá mutat."""
     parts = [x for x in str(raw or "").replace("\\", "/").strip("/").split("/")
@@ -476,6 +543,20 @@ def main():
         print(f"  - {kategoria} ({eszkoz}): {msg}")
         if not ok:
             failures.append((kategoria, eszkoz, artefakt))
+
+    for item in check_sandbox_evidence(report_dir):
+        print(f"  - {item[0]} ({item[1]}): ✗ hiányzik — {item[2]}")
+        failures.append(item)
+    _skipped, skip_fail = check_deploy_skip(report_dir)
+    for item in skip_fail:
+        print(f"  - {item[0]} ({item[1]}): ✗ hiányzik — {item[2]}")
+        failures.append(item)
+    snap_fail, snap_warn = check_deploy_snapshot(report_dir, conv.read_text(encoding="utf-8"))
+    for item in snap_fail:
+        print(f"  - {item[0]} ({item[1]}): ✗ hiányzik — {item[2]}")
+        failures.append(item)
+    for w in snap_warn:
+        print(f"  ⚠ {w}")
 
     if not checked:
         print("HIBA: a táblázat minden sora üres artefaktumot deklarál — "

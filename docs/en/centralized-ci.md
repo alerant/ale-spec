@@ -87,6 +87,8 @@ The round runs **a single quality role**, on a single checkout (the source branc
 
 The order is **fail-fast**: if the fast tests fail, the expensive steps do not even start. If the green full round of the local validation already refers to the very same code, the CI round **may be skipped** — see below.
 
+**The trial deploy in the PR round.** If the cycle affects the deployment, the full round of the validation — just as on the developer's machine — deploys into a **trial target** with the project's hook (`.alespec-hooks/sandbox.sh`) and smoke-tests it, with `AS_CI_RUN=1` (the hook knows from it that it runs in CI; if the CI reaches another trial target than the developer machine, the hook decides that). Code `1` of the hook is a failure of the round and goes into the fix loop; code `4` (the trial target cannot be reached) is an environment error — the PR round stops, a human decision; code `3` (the skeleton) is a stated skip, and the local, deployment-like trial protects; an unknown code → `exit 2`. The runner has to reach the trial target, and it has to get the hook's secrets as env vars. **The real dev deploy after the merge still belongs to the project's CI/CD.** Skipping the round (`pr-round.py skip`) is valid for a cycle that affects the deployment only if the trial deploy of the local green full round really ran — one replaced by `package-smoke` is not enough. The contract of the hook: [conventions.md — the trial deploy and the hook](conventions.md#the-trial-deploy-and-alespec-hookssandboxsh).
+
 At the end **a single machine check** goes onto the PR:
 
 ```
@@ -120,11 +122,11 @@ The **single entry point** of the PR round. Its contract in one sentence: *start
 |---|---|
 | `CE1` | workspace — taking over the pipeline's checkout (source branch, full history) |
 | `CE2` | installation — **the pipeline does it**, the script only checks |
-| `CE-PRE` | preconditions before the expensive step: the env vars (their **names**, never their values), the push probe, the notification probe, the list of static checks |
+| `CE-PRE` | preconditions before the expensive step: the env vars (their **names**, never their values), the push probe, the notification probe, the list of static checks · the trial deploy hook: filled in / skeleton (a skeleton next to `sandbox` / `local cluster` is `exit 2`) |
 | `CE9` | idempotency: if the green check is already out on the head SHA, jump straight to `CE8`; it does not restart on a commit of the CI's own that has already failed |
 | `CE4` | bringing the main branch into the cycle branch (`git merge`, not rebase: a rebase would need a force push); a conflict → `exit 2` |
 | `CE4/b` | the version bump (`version-bump.py`) **before** the validation, so that the round measures what lands |
-| `CE5` | the validation: the decision to skip, otherwise `ci-run-skill.sh as-validate --folder pr-validate` with a timeout and the write-scope gate; after a fix, the gate of the generated documentation |
+| `CE5` | the validation: the decision to skip, otherwise `ci-run-skill.sh as-validate --folder pr-validate` with a timeout and the write-scope gate; after a fix, the gate of the generated documentation · for a cycle that affects the deployment the full round runs a trial deploy with the project hook (`AS_CI_RUN=1`) |
 | `CE6` | evidence: commit + push to the source branch with `[skip ci]` |
 | `CE7` | the green check on the fresh head SHA |
 | `CE7/b` | closing the roadmap (`✅`) and `cycle-status.md`: commit + push to the source branch with `[skip ci]`, the green check goes out for the **new** head SHA too — the closing is part of the PR |
@@ -238,7 +240,7 @@ sequenceDiagram
 
     PR->>PL: push to the PR branch
     PL->>PL: project checkout<br/>(ref = head.ref · fetch-depth 0)
-    PL->>IN: alespec clone (master)
+    PL->>IN: alespec clone (main)
     PL->>IN: install.sh --force<br/>--sdd-mode centralized --ci-agent …
     IN->>CI: writes .ci/<br/>(the agent WIRED IN)
     IN->>SC: writes out the gate scripts
@@ -252,6 +254,8 @@ sequenceDiagram
 **1. Self-overwriting.** If the script ran the installer, that would **overwrite its own file** — the installer writes the target file in place, while bash keeps reading by byte offset, so after a file swapped underneath it, it can jump to the wrong place.
 
 **2. Version drift in the orchestration.** The CI always installs the **fresh** framework, while the running script would be the frozen copy from the last install. In the new order the script and the framework come **from the same fresh clone**.
+
+**3. The project's hook.** `.ci/` belongs to the framework, `.alespec-hooks/` to the project: the installer does not overwrite the hook. During setup the CI team checks that the trial deploy hook **also works from the runner** (it reaches the trial target, it gets its secrets as env vars) — `CE-PRE` prints the state of the hook, and stops on a skeleton hook next to a trial target mode.
 
 **The ownership boundary**, which the three lanes of the diagram show:
 
@@ -353,7 +357,7 @@ The pipeline itself is **short**, because all the orchestration lives in the `.c
 
 ```
 1. project checkout        (ref = head.ref · fetch-depth 0 · persist-credentials)
-2. alespec clone         (master)
+2. alespec clone         (main — or --branch <tag>)
 3. install.sh … --force --sdd-mode centralized --ci-agent …
 4. bash .ci/ci-run-review-merge.sh
 ```
@@ -362,7 +366,7 @@ Plus a fifth one that **always runs**: an `always()` branch that writes the red 
 
 **The pipeline carries the installer's flags** (`--platform`, `--prompt-lang`, `--project-lang`, `--sdd-mode`, `--ci-agent`), separately at each of the four providers. By the ownership boundary this is fine, and it is **not logic duplication but configuration**; cloning, moreover, is declarative by nature, every CI expresses it natively, and `fetch-depth`/`ref`/`persist-credentials` can **only** be set there.
 
-**The CI always installs the `master` branch of alespec.** There is no version-pinning field in `conventions.md`. The consequence, stated plainly: the CI may run the cycle end with a **newer framework version** than the one the developer used for phases `00`–`08`. The protection is the framework's **backward compatibility**, not a pinning field.
+**Which framework version runs in CI.** A clone without a branch (`git clone --depth 1 <the-url-of-the-alespec-repo>`) takes the remote `HEAD`, i.e. the main branch of the framework (`main`). There is no version-pinning field in `conventions.md`. The consequence, stated plainly: the CI may run the cycle end with a **newer framework version** than the one the developer used for phases `00`–`08`. The protection is the framework's **backward compatibility**; whoever wants a pinned version names it in the clone: `git clone --depth 1 --branch <tag> <the-url-of-the-alespec-repo> …` (the example pipeline shows it in a comment). The version actually installed shows in the installed `alespec-install.json` and in the `ale-spec.version` file of the cycle folder.
 
 ### 6.1 Test management (e.g. TestDino) — in the pipeline, OUTSIDE the cycle
 
@@ -398,11 +402,12 @@ Sending test results to an external test management system (**TestDino**, Report
 
 ### 6.2 Run examples
 
-Every example can be **copied verbatim**; the `<…>` placeholders are filled in by the project. The log lines of the scripts are in Hungarian (the output excerpts come from a real run). **Verified by a real run (2026-09-30):** `--dry-run` (on a probe project installed in centralized mode, with a bare `origin` repo, in the green case and with a missing token), `ci-run-skill.sh --selftest` and `--resolve-cycle`. Calls touching the provider API (`ci-status.sh`, the full round) cannot run without a live PR — they are written up according to their contract.
+Every example can be **copied verbatim**; the `<…>` placeholders are filled in by the project. The log lines of the scripts are in Hungarian (the output excerpts come from a real run). **Verified by a real run (2026-10-09):** `--dry-run` and `--local --dry-run` (on a probe project installed in centralized mode, with a bare `origin` repo, in the green case, with a missing token, without `conventions.md` and without a Sonar section, with Hungarian and English as the project language), `ci-run-skill.sh --selftest` and `--resolve-cycle`. Calls touching the provider API (`ci-status.sh`, the full round) cannot run without a live PR — they are written up according to their contract.
 
 **1. Installing in the CI** — the pipeline clones the framework and installs with the full flag set (the script itself neither clones nor installs):
 
 ```bash
+# without a branch: the main branch of the framework (main); a pinned version: --depth 1 --branch <tag>
 git clone --depth 1 <the-url-of-the-alespec-repo> "$RUNNER_TEMP/ale-spec"
 "$RUNNER_TEMP/ale-spec/install.sh" --platform claude --prompt-lang en --project-lang hu \
   --path . --force --sdd-mode centralized --ci-agent claude-code
@@ -532,6 +537,7 @@ jobs:
         run: npm install -g @anthropic-ai/claude-code
       - name: Installing alespec
         run: |
+          # without a branch: the main branch of the framework (main); a pinned version: --branch <tag>
           git clone --depth 1 <the-url-of-the-alespec-repo> "$RUNNER_TEMP/ale-spec"
           "$RUNNER_TEMP/ale-spec/install.sh" --platform claude --prompt-lang en --project-lang hu \
             --path . --force --sdd-mode centralized --ci-agent claude-code
@@ -563,6 +569,7 @@ steps:
   - bash: npm install -g @anthropic-ai/claude-code
     displayName: The agent CLI
   - bash: |
+      # without a branch: the main branch of the framework (main); a pinned version: --branch <tag>
       git clone --depth 1 <the-url-of-the-alespec-repo> "$(Agent.TempDirectory)/ale-spec"
       "$(Agent.TempDirectory)/ale-spec/install.sh" --platform claude --prompt-lang en --project-lang hu \
         --path . --force --sdd-mode centralized --ci-agent claude-code
@@ -679,7 +686,7 @@ On a failed sync the bump is restored, the validation and the merge do not run, 
 
 ## 7. Failure handling
 
-Wherever the round stops — a merge conflict when bringing in, an exhausted or unfixable validation — **the same thing happens, in this order**:
+Wherever the round stops — a merge conflict when bringing in, an exhausted or unfixable validation, an environment error of the trial deploy (code `4` of the hook) — **the same thing happens, in this order**:
 
 0. the version bump is restored (main stays untouched);
 1. **committing and pushing the evidence** to the source branch — the report of the failed round is the more important one, and it has to land on the cycle's branch;
@@ -688,6 +695,8 @@ Wherever the round stops — a merge conflict when bringing in, an exhausted or 
 4. exiting with `1` (failure) or `2` (a human decision is needed).
 
 **A question means STOP.** If the skill wanted to ask something, the question goes into the `*-questions.md` file of the cycle folder, the notification goes out, and the adapter returns `exit 2`. The PR stays open and the developer continues on their own machine. **An invented answer goes unnoticed in a machine run** — there is no human in the loop to notice it.
+
+**If `conventions.md` is missing**, `CE2` does not report an installation error: the file is written by the project setup (`/as-project-setup`) and must be committed on the source branch of the PR — the installer does not create it. For a missing `.ci/` file or script, the message points to the installation command of the run examples above. If `conventions.md` has no Sonar section, `CE-PRE` says so in a warning line (the Sonar layer is skipped, the project setup adds it) and does not stop.
 
 **On a merge conflict the framework does not guess:** `exit 2` and a question. This rule is not CI-specific, it is merely most important here.
 
@@ -727,6 +736,8 @@ Wherever the round stops — a merge conflict when bringing in, an exhausted or 
 | `00` stops: `centralized` but no `.ci/` | the project's `conventions.md` says centralized while the installation was isolated | re-run the installer with the centralized flags |
 | Sonar is "green", but suspiciously so | a first analysis without a reference point — the gate of "new code" is empty (in `local` mode the base scan closes this) | in `remote` mode the "new code" setting of the server; in `local` mode whether the output of `static-checks.py` has the base-scan line (`alap-scan`) and `sonar.scm.disabled=true` |
 | the entry point or `static-checks.py` returns `exit 2`: "the old settings layout of the framework" | the project uses the old layout: the framework's old `secrets/` folder without `.alespec-secrets/`, `Sonar mode: central`, or the Sonar address in `conventions.md` without `.alespec-env/sonar.env` — the scripts do not read the old place | the manual steps of the error message (renaming the folder, the lines of `.gitignore` and `permissions.deny`, the Sonar data into `.alespec-env/sonar.env`, `central` → `remote`), or re-running `/as-project-setup` |
+| `exit 2` in `CE-PRE`: "`Trial deploy: sandbox`, but the hook … skeleton" | the project states a trial target, but `.alespec-hooks/sandbox.sh` is still the installer's skeleton | fill in the hook (`/as-project-setup deploy`), or set the mode to `none — <reason>` / `not decided yet` |
+| the report says "the trial deploy was skipped — the hook is not filled in" | the hook is a skeleton (`exit 3`), and the mode is not a trial target | fine if deliberate (`package-smoke` protects); otherwise fill in the hook |
 | cycle resolution returns `exit 2` | the diff of the PR touches no `specs/cycle-*/` path — this is not an SDD cycle's PR | a manual hotfix or a change made outside SDD; the preflight of the next cycle warns about it too |
 
 **The first question is always the same:** *which gate did the verdict come from?* The job log prints the exit code of the gate scripts, and the evidence is there in the cycle's `test-report/` folder, committed to the PR branch — on success and on failure alike. If something is "green but does not add up", look at the evidence, not at the job status.

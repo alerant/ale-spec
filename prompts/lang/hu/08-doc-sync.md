@@ -39,7 +39,9 @@ _Nem futott le ebben a ciklusban (ezért nem jelölt): `<teszt>` — `<miért>`.
 <!-- ANCHOR:doc-sync-questions-struktura -->
 # Cycle NN: <cím> — Doc-sync kérdések
 
-- [ ] K01 — [kérdés szövege]
+_Válaszként elég a kérdés sorszáma és a választott lehetőség betűje; `ok` = a javaslat._
+
+- [ ] K01 — [kérdés szövege] · (a) … · (b) … · javaslat: (a), mert …
 - [x] K02 — [kérdés szövege] → [döntés / válasz röviden]
 - [ ] K03 — [kérdés szövege] _(K02-ből merült fel)_
 

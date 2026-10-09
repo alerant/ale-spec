@@ -74,7 +74,9 @@ git log --oneline HEAD..origin/main
   ```bash
   git merge origin/main
   ```
-  **Ütközésnél ne találd ki a feloldást** — ez nem javítható eset: **STOP**, a fő branch érintetlen, és mondd meg a felhasználónak, mely fájlok ütköznek. Gépi futtatásban a CI-belépő hibaleírást ír (`test-report/pr-validate/failed-validation-NN.md`), és `exit 2`-vel áll meg.
+  **A roadmap ütközése nem kérdés:** ha az ütköző fájlok között ott a `specs/roadmap.md`, előbb futtasd: `python3 <platform-scripts-mappa>/roadmap-merge.py --file specs/roadmap.md` — a script a git három változatából (közös ős, a ciklus ága, a fő branch) ciklus-szakaszonként fésül össze, és `git add`-olja az eredményt (rebase közben is; ott minden megálló commitnál újra, utána `git rebase --continue`). `exit 0` → a roadmap feloldva; `exit 1` → ugyanazt a szakaszt mindkét oldal érdemben átírta: STOP, a script megnevezi a szakaszt. A többi ütköző fájlra a szabály változatlan.
+
+  **A többi ütközésnél ne találd ki a feloldást** — ez nem javítható eset: **STOP**, a fő branch érintetlen, és mondd meg a felhasználónak, mely fájlok ütköznek. Gépi futtatásban a CI-belépő hibaleírást ír (`test-report/pr-validate/failed-validation-NN.md`), és `exit 2`-vel áll meg.
 
 Utána a **verzió-léptetés**, egyetlen script-hívással — a validálás ELŐTT, hogy a kör azt mérje, ami landol:
 
@@ -150,6 +152,7 @@ python3 <platform-scripts-mappa>/ds22-gate-check.py docs-generated/ --marker cyc
    python3 <platform-scripts-mappa>/cycle-status.py specs/cycle-NN-<cycle-name> --write
    python3 <platform-scripts-mappa>/secrets-check.py
    git add specs/roadmap.md specs/cycle-NN-<cycle-name>/cycle-status.md \
+           specs/cycle-NN-<cycle-name>/ale-spec.version \
      && git commit -m "cycle-NN: 09b-merge - roadmap lezárva" && git push
    ```
    A `roadmap-close.py` a ciklus címsorához `✅`-t ír (`exit 1`: nincs ilyen címsor — **STOP**, ne találgass). A push új commitot ad a PR-re, ezért a szolgáltatónál a régi jóváhagyás elévülhet: ez a sorrend szándékos, a 3. lépés 3. pontja már az új állapotot méri. **Megálláskor a roadmap érintetlen marad** (az ebbe a pontba érkező megállások mind ez előtt vannak); ha a 3. pont áll meg (jóváhagyásra vár), a lezárás már a ciklus ágán van, a `main`-en viszont csak a beolvasztással jelenik meg.

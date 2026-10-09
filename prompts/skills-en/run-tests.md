@@ -43,7 +43,7 @@ This is **not a phase:** it is not part of the `00–09` chain, it does **not to
 
 1. **Reading `conventions.md`.** Read the `## <sec:cv_test_execution>` section of `conventions.md` in the root of the project — **only this section**, not the whole file. What is needed from it: the `**<field:f_test_categories>:**` dictionary, the **project-level run table** and the `### Test file locations` table.
 
-2. **🔴 The entry gate.** If `conventions.md` does not exist, or there is no `## <sec:cv_test_execution>` section with a run table in it, **STOP** — do not guess a command, and do not run a "likely" test command:
+2. **🔴 The entry gate.** If `conventions.md` does not exist, or there is no `## <sec:cv_test_execution>` section with a run table in it, **STOP** — do not guess a command, and do not run a "likely" test command: If the row has a `Preparation` cell (the last column of the table), it runs before (bringing the stack up, building the package); a failure of the preparation or of the probe is an **environment error**: the row is `ENV`, the runner `exit 4` — the environment has to be fixed, not the test.
 
    <!-- INCLUDE:lang/run-tests.md#nincs-szekcio-stop -->
 

@@ -37,8 +37,8 @@ The validation may be interrupted at any time. At a restart (a repeated run):
 
 | Round type | When | What runs |
 |---|---|---|
-| **A full round** | (a) the **first** round of the phase; (b) the **closing confirming** round | 1. the fast tests → 2. **the static layer: the static checks, Sonar + the code review** (only if 1 is green) → 3. the heavy tests + the regression (only if 1–2 are green) → 4. the DoD/tasks/report gate, and, if the calling skill has it, the test review at the end |
-| **A quick round** | every round **after a fix**, until it is green | **the complete fast test set** (unit/typecheck) + **exclusively the failed item(s)** that were a heavy test, a static check, Sonar or a review finding — nothing else. For a review item the quick-round run of the `reviewer`: it looks at the open items of the previous round and the diff of the fix, and writes into its own round folder (RV2) |
+| **A full round** | (a) the **first** round of the phase; (b) the **closing confirming** round | 1. the fast tests → 2. **the static layer: the static checks, Sonar + the code review** (only if 1 is green) → 3. the heavy tests + the regression (only if 1–2 are green) → 3/b. the **trial deploy**, if the cycle affects the deployment (only if 1–3 are green) → 4. the DoD/tasks/report gate, and, if the calling skill has it, the test review at the end |
+| **A quick round** | every round **after a fix**, until it is green | **the complete fast test set** (unit/typecheck) + **exclusively the failed item(s)** that were a heavy test, a static check, Sonar or a review finding — nothing else. For a review item the quick-round run of the `reviewer`: it looks at the open items of the previous round and the diff of the fix, and writes into its own round folder (RV2). **The trial deploy does not run in a quick round** — the next full round confirms the fix of a failed trial deploy |
 
 **The course of the loop:**
 
@@ -134,7 +134,7 @@ python3 <platform-scripts-mappa>/round-log.py open \
 - **When continuing an interrupted run** add the `--reuse-open` flag: if the last round is still `in progress`, it does not open a new one.
 - **A re-validation after incorporating a failure description** (the entry recognized it, see the entry of the skill): when opening the first round add the `--revalidation <folder>/failed-validation-NN.md` flag (and if the incorporation built in a drift, `--revalidation-drift drift-NN`) — the script writes into the header of the report and into the first sentence of the verdict of the round why the validation runs again.
 
-**Fill the step table as you go — one step is one row.** When the step starts, a "<status:step_started>" row goes in (`--start`), on completion the final result with the same step name: the script overwrites its own "started" row, the `Time` stays the start, the order is the order of execution:
+**Fill the step table as you go — one step is one row.** When the step starts, a "<status:step_started>" row goes in (`--start`), on completion the final result with the same step name: the script overwrites its own "started" row, the `Time` stays the start, the order is the order of execution. If a "<status:step_started>" row stays without a result (you closed it under another name), `round-log.py close` does not close the round:
 
 ```bash
 python3 <platform-scripts-mappa>/round-log.py step \
@@ -206,7 +206,7 @@ This checks the existence of the round block, the `## <sec:round> N` ↔ `round-
 
 What it measures beyond that:
 
-- **`RUN1` — round coverage.** In the full round **every** `<status:phase_validate>`-phase category of the machine run table of the plan appears in the `results.json` of the round. **If there is no `results.json` in the round folder, you did not drive the round from the machine table** — run it with `run-tests.py`, not with hand-issued commands: a manual run leaves no machine trace, not a single `EV` gate runs on it, and a whole test category can drop out of it without a trace. If a category deliberately cannot run in this round (no VPN, say), record it **in the step table of the round** as skipped, with a reason (`round-log.py step --skip-category "<category>|<why>"`) — this way the exemption is bound to the round, not to the whole report.
+- **`RUN1` — round coverage.** In the full round **every** `<status:phase_validate>`-phase category of the machine run table of the plan appears in the `results.json` of the round. A failed round that stopped at the first failed step (the static layer, the review, an environment error) is an exception: its categories that did not run are not a RUN1 error, and they need no skip row. **If there is no `results.json` in the round folder, you did not drive the round from the machine table** — run it with `run-tests.py`, not with hand-issued commands: a manual run leaves no machine trace, not a single `EV` gate runs on it, and a whole test category can drop out of it without a trace. If a category deliberately cannot run in this round (no VPN, say), record it **in the step table of the round** as skipped, with a reason (`round-log.py step --skip-category "<category>|<why>"`) — this way the exemption is bound to the round, not to the whole report.
 - **`SK1` — a silent skip is not evidence.** If a case is `skipped` in the JUnit XMLs of the round that the test file data sheet of the plan marks as `TC-NN` evidence in its `<field:f_test_cases>` line, the gate fails: the skipped test **verifies nothing**, yet it looks green. Run it (set the env variable that causes the skip), or — if it really cannot run in this round — write a `SKIP-EXEMPT: <test> — <why>` line into the `## <sec:notes>` section of `check-log.md`. The same rule holds in `dod-check.py`: a `skipped` case yields `?` there, not ✓.
 
 ---

@@ -4,7 +4,7 @@ description: "(descriptions.json)"
 role: "(descriptions.json)"
 called_by: ["skills/07-validate.md", "skills/validate-quick-flow.md"]
 inputs:
-  - "the worklist of the failed round: specs/cycle-NN-<name>/test-report/validate/round-NN/validate-task.md (the caller gives the round folder; in the PR round pr-validate/) — the items with fixer: implement-fixer"
+  - "the worklist of the failed round: specs/cycle-NN-<name>/test-report/validate/round-NN/validate-task.md (the caller gives the round folder; in the PR round pr-validate/, in the fix loop of the PR-less end of the cycle dev-test/) — the items with fixer: implement-fixer"
   - "the evidence references of the list in the round folder: results.json, static-<name>.log, and if Sonar failed, the sonar-report.md of the round"
   - "the tasks of an approved, incorporated drift: the ## drift-NN section of tasks.md (after the drift course of 07; the caller gives the number and the round folder)"
 outputs:

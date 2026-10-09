@@ -41,8 +41,8 @@ STATUSES = ["Specifikáció alatt", "Végrehajtásra kész", "Végrehajtás alat
             "Végrehajtás kész", "Master merge kész"]
 MERGED = "Master merge kész"
 
-STATUS_RE = re.compile(r"^>\s*\*\*Állapot:\*\*\s*`([^`]+)`\s*\((\d{4}-\d{2}-\d{2})\)\s*(?:—\s*(.*?))?\s*$")
-BRANCH_RE = re.compile(r"^>\s*\*\*Branch:\*\*\s*`([^`]+)`\s*$")
+STATUS_RE = re.compile(r"^>\s*\*\*Állapot:\*\*[ \t]*`([^`]+)`\s*\((\d{4}-\d{2}-\d{2})\)\s*(?:—\s*(.*?))?\s*$")
+BRANCH_RE = re.compile(r"^>\s*\*\*Branch:\*\*[ \t]*`([^`]+)`\s*$")
 LIST_RE = re.compile(r"^improve-list(\d+(?:\.\d+)?)?\.md$")
 HEADER_LINES = 12
 

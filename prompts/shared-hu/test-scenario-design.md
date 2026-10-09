@@ -60,6 +60,10 @@ A „pontosan egyszer" / „nem duplikálódik" / „nem termel logot" típusú 
 
 Ha a ciklus **hatókört vagy izolációt** vállal (X csak Y-t érinti, Z-t nem), akkor az igazoláshoz **két** megfigyelés kell: hogy X megtörtént, és hogy Z-vel **közben** nem történt semmi. Egyetlen forgatókönyvben legyen olyan lépés, amely a védettnek szánt utat a hatás alatt gyakorolja, és az elvárt eredménye a **változatlanság** (a másik entitás kérése ugyanúgy lefut, a másik kulcs érintetlen). Izolációt vállaló elfogadási feltétel negatív kontroll nélkül **nincs lefedve**.
 
+### 4/b. Tanúsítvány: pozitív és negatív pár (HTTPS-kapcsolat)
+
+A terv `TLS-kapcsolatok` táblájának **minden sorához** legalább két forgatókönyv tartozik: egy **pozitív** (a megbízott CA-val kiadott, érvényes tanúsítvány → a kapcsolat létrejön) és egy **negatív** (ismeretlen CA → a kapcsolat **elutasítva**; ahol a tanúsítvány-ellenőrzés be van kapcsolva, a lejárt és a rossz hostnevű tanúsítvány is). A negatív elvárt eredménye az **elutasítás, megnevezett hibával** — nem egy „nem 200” válasz, mert az a hálózati hibától nem különböztethető meg. A forgatókönyv a sort egy sorral nevezi: `**TLS:** TLS-NN pozitív` / `**TLS:** TLS-NN negatív`. A tanúsítványokat a gépi tábla előkészítése állítja elő, futásonként (`local-tls.py --hosts <hostnevek> --negative --json`, vagy a projekt saját eszköze), a negatív esetek ugyanabból a futásból jönnek.
+
 ### 5. Kalibrációs minta — a sűrűség padlója (TD5)
 
 Az alábbi blokk **nem** a te ciklusod tartalma: a **sűrűségét** és a **megfigyelési pontjait** másold, a témáját ne. Ennél kevesebb megfigyelési ponttal álló forgatókönyv gyanús.

@@ -109,7 +109,7 @@ def _stray_sonar(text):
 
 
 def _mode_line(block):
-    return re.search(r"\*\*" + re.escape(fld("f_sonar_mode")) + r":\*\*\s*`?([^\s`]*)`?(.*)$",
+    return re.search(r"\*\*" + re.escape(fld("f_sonar_mode")) + r":\*\*[ \t]*`?([^\s`]*)`?(.*)$",
                      block, re.MULTILINE)
 
 
@@ -214,7 +214,7 @@ def read_ci_mode(conventions_path):
     except OSError:
         return None
     block = sonar_block(text) or ""
-    m = re.search(r"\*\*" + re.escape(fld("f_sonar_in_ci")) + r":\*\*\s*`?([^\s`]*)`?", block)
+    m = re.search(r"\*\*" + re.escape(fld("f_sonar_in_ci")) + r":\*\*[ \t]*`?([^\s`]*)`?", block)
     value = (m.group(1).strip().lower() if m else "")
     return value if value in ("container", "none") else None
 

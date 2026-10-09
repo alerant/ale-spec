@@ -86,6 +86,15 @@ _This is the quality gate of phase 03 — **the gate of the code plan and of the
 
 <!-- INCLUDE:shared/quality-check-plan-test.md#qc-test-close -->
 
+### The shape of the `<sec:plan_tls_connections>` table (HT2/HT3)
+
+If the table is missing or incomplete, add it **with exactly this header** — the first column is the `ID` (`TLS-01`, `TLS-02`, …): the `**<field:f_tls_ref>:** TLS-NN positive|negative` line of the test half refers to it, and the gate flags a row without an ID as `Must fix`. Do not invent columns of your own; the sample rows only show the shape:
+
+| ID | <field:f_tls_direction> | <field:f_tls_target> | <field:f_tls_ca_source> | <field:f_tls_verify> | <field:f_tls_hostname> | <field:f_tls_mtls> | <field:f_tls_deploy_source> | <field:f_tls_local> |
+|---|---|---|---|---|---|---|---|---|
+| TLS-01 | out | `idp.example.internal:443` (in dev) · `localhost:8443` (locally, the mock) | the file of the `payment.idp.ca-file` key | on — `payment.idp.verify-cert` (default: `true`) | on | none | `payment.idp.ca-file` ← Secret `idp-ca` | `local-tls.py --hosts localhost,mock-idp` |
+| TLS-02 | in | `app:8443` | — (the server certificate: `server.ssl.*`) | — | — | none | `server.ssl.key-store` ← Secret `app-tls` | `local-tls.py --hosts localhost,app` |
+
 ---
 
 <!-- INCLUDE:shared/dereferencing.md -->

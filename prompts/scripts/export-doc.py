@@ -43,7 +43,7 @@ DEFAULT_SOURCES = [
 
 VERSION_RE_TEMPLATE = r"^{stem}-v(\d+)\.pdf$"
 H1_RE = re.compile(r"^#\s+(.+?)\s*$", re.MULTILINE)
-COVERAGE_RE = re.compile(r"\*\*Lefedve:\*\*\s*([^\s·|]+)")
+COVERAGE_RE = re.compile(r"\*\*Lefedve:\*\*[ \t]*([^\s·|]+)")
 YAML_FRONT_RE = re.compile(r"\A---\s*\n.*?\n---\s*\n", re.DOTALL)
 # A DS17 fejléc-blokk a fájl elején áll — csak eddig keresünk `Lefedve:` markert.
 HEADER_SCAN_LINES = 10

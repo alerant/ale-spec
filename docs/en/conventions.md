@@ -30,7 +30,7 @@
 
 Every development cycle runs **on a separate git branch**, and the branch **is created in the `01-add-cycles` phase** off `main` (not in 02/06) — phases 02+ already work on it. The model is driven from the `## Git and branching conventions` and `## Merge strategy` sections of `conventions.md`:
 
-- **Branch = cycle (BD1–BD3):** the cycle branch forks off `main` at the very beginning of the cycle. The default name: **`feature/cycle-NN-<name>`** (the branch naming strategy of `conventions.md` may override it — e.g. with a Jira prefix). The **folder name**, independently of that, is always without a prefix, purely `cycle-NN-<name>`.
+- **Branch = cycle (BD1–BD3):** the cycle branch forks off `main` at the very beginning of the cycle. The default name: **`feature/cycle-NN-<name>`** (the branch naming strategy of `conventions.md` may override it — e.g. with a Jira prefix; where Jira connects to the framework today, and what is not part of it yet: [The Ale-spec SDLC, section 8](alespec-sdlc.md#8-what-lies-beyond-the-framework)). The **folder name**, independently of that, is always without a prefix, purely `cycle-NN-<name>`.
 - **Preflight before forking (BD6/BQ3/BQ4):** before forking, the branch-opening phases (`00`, `01`) make sure we are standing on a fresh, clean `main` (no uncommitted or unpushed changes → `git pull`); in the case of a resume (we are already on the cycle branch) there is nothing to do and no warning (BQ3). If we are neither on `main` nor on the current cycle's branch, the phase gives the merge/PR warning per `## Merge strategy` and asks the user to switch to `main`.
 - **The own branch of 00 (BD12):** `00-project-setup` itself runs on the `feature/project-setup` branch, and at the end it is integrated back into `main` per `## Merge strategy` (BQ7 default: a direct merge).
 - **Numbering by scanning branches (BQ2):** the new cycle number is the maximum of the `cycle-NN` numbers in main's `roadmap.md`/`ls specs/` **and** in the (local + remote) feature branches, + 1 — this way it does not collide with cycles opened in parallel that have not been merged yet.
@@ -75,6 +75,8 @@ A linked worktree receives the **whole tree** in the state of its branch, with i
 
 **`PW2` — crossing the boundary before `06` (the gate of `06` enforces it):** (1) the other cycle is merged, (2) **moving back into the main worktree** (`git worktree remove`, then `git switch feature/cycle-NN-<name>` there), so that `06`–`09` run exactly as in single-threaded work, (3) **re-running `05-analyze`** — this brings in the fresh main branch itself (BR1, see below) and validates on that. `06` only opens after a `PASS`; neither the user nor the agent has to do a separate rebase step.
 
+**Both cycles write the roadmap.** `specs/roadmap.md` is the one shared file that both branches write even in the planning window (a new cycle section, ticked input items, a `TMP-NN` row, the `✅` at closing). When the main branch is brought in (`05` BR1, `09`, `09b`, `/as-synchronize-cycle`), `roadmap-merge.py` merges its conflict mechanically, cycle section by cycle section — taking the union of the `✅` marks, the `[x]` ticks of the input sections and the `TMP-NN` rows; it stops (`exit 1`, naming the section) only if both sides rewrote the same section substantively. The merge branch of the central CI does the same (`CE4`): a roadmap conflict does not stop it, a conflict in any other file does.
+
 ## A fresh base before the analyze (BR1)
 
 The value of `05-analyze` comes from measuring the design against the **actual** codebase (`path:line` anchors, the existence of executed artifacts, plan↔code consistency). That is why the prerequisite of the phase checks whether the main branch has moved forward since the cycle branch forked off (`git log $(git merge-base HEAD origin/main)..origin/main`) — and **only then** does it bring it in (a rebase if the branch has not been pushed; a merge if a PR is open on it), without asking for separate permission, with a STOP in case of a conflict. If the list is empty — in the parallel window this is the normal case, because the other cycle has not been merged yet — the phase **does not touch the branch's history**: `05` can run several times inside the self-healing loop, and needlessly rewriting history would provoke a force push on a pushed branch. This way `05` becomes the **gate of base consistency**: the PW2 gate of `06` does not prescribe a separate rebase, but a fresh `05` `PASS`. The `W2` step of `09` runs the same mechanics before the merge.
@@ -104,9 +106,156 @@ The PR-less cycle end (`/as-merge-deploy-test`) installs the cycle on the test e
 | **Build** | `Build and deploy command` · `Package tag` · `Package registry` | the command verbatim; the `{version}` placeholder is replaced by the bumped `VERSION`; if the tag names a registry, the `Package registry` says where the target environment downloads the package from, and whether the command uploads it too (or it gets there another way) |
 | **Deploy verification** | `Health check` (with the expected result) · `Running version query` · `Rollout timeout` | until the health check is green, the dev test does not start; the running version must match `VERSION` |
 | **Rollback** | `Failure diagnostics` · `Rollback command` · `When to use` | on a failure the `Failure diagnostics` command first saves the cause (e.g. the pod log and the environment events, `dev-test/diagnostics.log`), then the rollback command puts the test environment back on the previous version (`rollback.log`) — **without a rollback command the deploy does not start** |
+| **Trial deploy** | `Deploy files` · `Trial deploy` | the patterns of the files of the deployment set (the framework recognises a cycle that affects the deployment from these), and the mode of the trial deploy: `sandbox` · `local cluster` · `none — <reason>` · `not decided yet` — see below; **both are mandatory next to a `ready` deploy**, and the trial deploy lives on the PR path too |
 
 The new fields are **optional**, with one exception (the `Build and deploy command` and the `Rollback command` stay mandatory). The exception is the `Package registry`: if the `Package tag` names a registry (`host.tld[:port]/…`), it is mandatory, and `run-tests.py --deploy-state` reports its absence as an error (`exit 2`). With an empty `Failure diagnostics` the failure description says that the cause cannot be traced after the rollback. The names and the shape of the fields (`**Field:** value`) stay the old ones next to the grouping, so a flat, old section works unchanged. Next to a `remote` category with the `validate` phase, the `Running version query` is recommended: with it the validation can prove that the running version is the cycle's.
 
 **The `package-smoke` and the trial deploy.** With a `ready` deploy section the validation asks for a `package-smoke` row (in the plan's run table, or in the project-level table that every cycle inherits): it starts the built package with the configuration of the deployment template, waits for the health check, then stops it. If the project does not want it, the section holds an exception: `**package-smoke:** none — <who, when, why>` — without a reason it is an error, and a gap stops at the entry of the validation (`PS1`). When the section becomes `ready`, `00` (`/as-project-setup`) offers a trial deploy with the current version of the main branch, with the user's explicit approval (build and deploy, health check, rollback); on success this becomes the first recorded successful deploy.
 
 **The trace of the last successful deploy does not live here.** `conventions.md` is a human-written rule and keeps no state: the date and version of the last successful deploy are written by the machine into the tracked `.alespec-env/deploy.env` file (`DEPLOY_LAST_SUCCESS=<date> <version>`, with the `run-tests.py --deploy-success <version>` call — after the trial deploy and after every green dev test). `--deploy-state` prints it; if the line is missing, the next deploy is the **first run** of the chain, and the cycle end says so in the confirmation question.
+
+**If the cycle has deployed by itself.** The confirmation offers three choices: deploy · no · **the deploy is skipped, the dev test runs on the running instance**. Before the question the cycle end runs the `Running version query` command and prints the running version. If the `Deployment` subsection of the plan says `The cycle deploys itself: yes — <when, how, which version>` (for example a cycle that builds an installer kit and also deploys it in `06`), the skip is recommended, quoting the plan's line; the decision is the user's. On a skip `run-tests.py --deploy-skip <reason>` writes the skip, its reason and the running version into `deploy-log.md`, and `DEPLOY_LAST_SUCCESS` is not written (the bumped version was not deployed); the health check and the dev test run the same way, and the report gate asks for the skip line instead of the deploy log. After the fix loop the question comes again: the fixed code is no longer the same as the running one.
+
+### The trial deploy and `.alespec-hooks/sandbox.sh`
+
+**Why.** The local validation does not resemble the deployed run closely enough: a configuration missing from the deployment template, a new secret, code that behaves differently in the cluster (a connection to `localhost` that is created silently), a certificate that is not used only shows at deploy time. If this shows in the dev test at the end of the cycle, the fix is a manual way back; if it shows in the full round of the validation, the fix loop fixes it itself. So **if a cycle affects the deployment** — its plan states it (`Affects deployment: yes`), or a planned change falls on the patterns of `Deploy files`, or it adds a new parameter given at deploy time to the `Configuration lifecycle` table —, the full round of the validation deploys the code of the cycle **into a trial target**, and smoke-tests it there. It **does not touch** the running instance of the real, shared development environment: that is the job of the end of the cycle (or, on the PR path, of the project's CI/CD).
+
+**The three modes (`Trial deploy`).** The project setup (`/as-project-setup deploy`, it can be re-run any time) decides what the developer machine and the CI of the PR round can reach:
+
+| mode | what it means | what runs in the validation |
+|---|---|---|
+| `sandbox` | a sandbox of the development environment (a separate namespace / project / resource group) the machine can deploy to | the hook: `down` → `up` → `smoke` → (on failure) `diag` → `down` |
+| `local cluster` | a single-machine Kubernetes-like cluster or a container runtime on the developer machine | the same, against the local target |
+| `none — <reason>` | neither is available | `package-smoke` with a **deployment-like configuration** (under the `Smoke configuration: `<file>` — <parameters>` field of the plan; the gate — `DA3` — compares it with the deploy-time rows of KF1): every new parameter of the plan given at deploy time is in the configuration of the smoke (with an invented value, without a secret), the external dependencies are not on the `localhost` of the container; the plan states what it does not cover (the real network, the real secrets, permissions) — the real deploy at the end of the cycle catches that |
+| `not decided yet` | open | the branch of `none`; the framework reminds you (the header of `as-cycle-status`, `as-add-cycles`, the closing message of the validation) |
+
+**The ownership.** `.ci/` belongs to the framework (overwritten on reinstall, without exception); **`.alespec-hooks/` belongs to the project**: in both modes the installer creates the folder and the **skeleton** of `sandbox.sh` if it is missing, and never overwrites or deletes an existing one. The `README.md` of the folder belongs to the framework (refreshed on every install). The secrets stay in `.alespec-secrets/` — the framework loads them into the environment of the hook; `secrets-check.py` warns about a literal in the hook that looks like a secret.
+
+**The contract.** One file, four subcommands, the same locally, in the PR round and in the fix loop of the end of the cycle:
+
+| | |
+|---|---|
+| **input** (env, set by the framework) | `AS_CYCLE` (the name of the cycle folder) · `AS_VERSION` (in the validation a cycle tag: `<VERSION>-cycle-NN-<short commit>`, in the fix loop of the end of the cycle the bumped version) · `AS_DIAG_DIR` (the diagnostics folder of the round) · `AS_RESULT_DIR` (the folder of the smoke result) · `AS_CI_RUN` (`1` in the PR round) · the secrets of `.alespec-secrets/` |
+| `up` | **produce the trial set at run time from the final deployment set** (the cycle name and a sandbox suffix in the names, the version in the tag), deploy to the trial target, wait for the start |
+| `smoke` | the smoke test of the trial instance — at least the start and the health check —, the result into `AS_RESULT_DIR` (preferably JUnit XML, so that the report gate reads it) |
+| `diag` | save the cause of the failure into `AS_DIAG_DIR`: the log of the instance, the events of the target environment, the generated set, and a `deploy-snapshot.md` — the **names and keys of the environment variables and of the mounted configuration / secret sources, without values** |
+| `down` | tear the trial instance down, idempotently (also the leftover of an interrupted run) |
+| **exit code** | `0` ok · `1` failed (the deploy, the start or the smoke — a code or configuration error, **it goes into the fix loop**, on the same counter as every other failure) · `3` not filled in (the skeleton) · `4` environment error (the trial target cannot be reached, a missing tool or access — **stop**, no fixing agent, not counted) |
+
+The framework keeps the order (`run-tests.py --sandbox`): first `down` (the leftover of an interrupted run), then `up` and `smoke`; on a failure `diag` runs **before** the teardown; at the end **always** `down`. In the round folder `sandbox-log.md` records the exit code and the tail of the output per subcommand. The trial deploy does **not** write the `DEPLOY_LAST_SUCCESS` line of `.alespec-env/deploy.env` — that is the trace of the real, merged deploy.
+
+**No second set.** The hook is not a separate, hand-maintained deployment set: it produces the trial instance from the final templates / charts / manifests, at run time, by replacing the names and the tag. So if a cycle extends the final set (a new ConfigMap key, a new secret, a new environment variable), the trial deploy tries out the same extension.
+
+**Example 1 — a sandbox in the development environment** (a containerised application on a Kubernetes-like cluster, with a template-based set; the project fills in the `<…>` placeholders):
+
+```bash
+#!/usr/bin/env bash
+set -uo pipefail
+NS="<sandbox-namespace>"
+NAME="<application>-${AS_CYCLE}-sbx"            # the cycle name + sandbox suffix
+render() { <template-renderer> "$NAME" <set-folder> --set image.tag="$AS_VERSION" --set fullnameOverride="$NAME"; }
+case "${1:-}" in
+  up)    command -v kubectl >/dev/null || exit 4
+         kubectl -n "$NS" auth can-i create deployments >/dev/null 2>&1 || exit 4
+         render > "$AS_DIAG_DIR/rendered.yaml" || exit 1
+         kubectl -n "$NS" apply -f "$AS_DIAG_DIR/rendered.yaml" || exit 1
+         kubectl -n "$NS" rollout status "deploy/$NAME" --timeout=5m || exit 1 ;;
+  smoke) kubectl -n "$NS" exec "deploy/$NAME" -- <health-command> > "$AS_RESULT_DIR/smoke.log" 2>&1 || exit 1 ;;
+  diag)  kubectl -n "$NS" logs "deploy/$NAME" --all-containers > "$AS_DIAG_DIR/pod.log" 2>&1
+         kubectl -n "$NS" get events --sort-by=.lastTimestamp > "$AS_DIAG_DIR/events.log" 2>&1
+         <print the names and keys from the deployment, without values> > "$AS_DIAG_DIR/deploy-snapshot.md" ;;
+  down)  kubectl -n "$NS" delete all,configmap,secret -l "app.kubernetes.io/instance=$NAME" --ignore-not-found >/dev/null ;;
+  *)     exit 2 ;;
+esac
+```
+
+**Example 2 — a local, single-machine cluster** (the same application, on the developer machine): the difference is in the target and in the path of the package — the locally built image is made available with the cluster's own loader, and the external dependencies (database, cache, IdP) are started inside the cluster, not on the `localhost` of the machine:
+
+```bash
+#!/usr/bin/env bash
+set -uo pipefail
+CTX="<local-cluster-context>"
+NAME="<application>-${AS_CYCLE}-sbx"
+k() { kubectl --context "$CTX" -n "$NAME" "$@"; }
+case "${1:-}" in
+  up)    kubectl config get-contexts "$CTX" >/dev/null 2>&1 || exit 4    # no local cluster → environment error
+         <package-build> "<application>:$AS_VERSION" || exit 1
+         <the cluster's image loader> "<application>:$AS_VERSION" || exit 4
+         kubectl --context "$CTX" create namespace "$NAME" --dry-run=client -o yaml | kubectl --context "$CTX" apply -f - >/dev/null
+         k apply -f <dependency-set> >/dev/null || exit 1                # e.g. a database, a cache inside the cluster
+         <template-renderer> "$NAME" <set-folder> --set image.tag="$AS_VERSION" > "$AS_DIAG_DIR/rendered.yaml" || exit 1
+         k apply -f "$AS_DIAG_DIR/rendered.yaml" && k rollout status "deploy/$NAME" --timeout=5m || exit 1 ;;
+  smoke) k exec "deploy/$NAME" -- <health-command> > "$AS_RESULT_DIR/smoke.log" 2>&1 || exit 1 ;;
+  diag)  k logs "deploy/$NAME" --all-containers > "$AS_DIAG_DIR/pod.log" 2>&1; k get events > "$AS_DIAG_DIR/events.log" 2>&1
+         <print the names and keys, without values> > "$AS_DIAG_DIR/deploy-snapshot.md" ;;
+  down)  kubectl --context "$CTX" delete namespace "$NAME" --ignore-not-found >/dev/null ;;
+  *)     exit 2 ;;
+esac
+```
+
+**A hook that is not filled in.** The skeleton returns `exit 3` for every subcommand. If the `Trial deploy` field is `none` or `not decided yet`, that is fine: the step is skipped, the report states it, and `package-smoke` (with a deployment-like configuration) protects. If the field is `sandbox` or `local cluster`, the skeleton is a **contradiction**: the project setup is unfinished, `--deploy-state` and the entry of the validation stop with `exit 2`.
+
+**The draft of `00`.** For the chosen mode the project setup **writes a draft** into `sandbox.sh` from the project's existing deployment set (`Build and deploy command`, `Deploy files`), the user approves it, and a trial run (`up` → `smoke` → `down`) tries it out. The hook is the project's file, it can be edited any time; re-running the project setup (`/as-project-setup deploy`) can rewrite it too.
+
+**How it shows in the report.** In the `Test steps` table of the validation round, the `trial deploy` row: it ran (`sandbox-log.md` and the smoke result in the round folder), it failed (the diagnostics in the round folder, the item among the `Findings`), or it was skipped — with a stated reason (`LIGHT` round · the cycle does not affect the deployment · `Trial deploy: none` / `not decided yet` · the hook is a skeleton). In the PR round the same row tells whether the trial deploy of the CI ran.
+
+## HTTPS everywhere and the certificates
+
+**Why it is the default.** In an enterprise environment every component runs on HTTPS, and certificate handling is one of the most frequent deployment errors. If the local tests, the mocks and the helper components run on plain HTTP, nothing tries out the certificate configuration of the clients (the trusted CA, the switch of the verification, the hostname check), and the error shows only in the deployed environment, with the real certificate chain of an internal CA — where there is no fix loop any more. So by default the framework expects **HTTPS everywhere**: on the developed application, and on **every mock and every helper component** too, locally and in the tests.
+
+**The field.** The `## HTTPS and certificates` section of `conventions.md` (written by `/as-project-setup`, with a highlighted explanation):
+
+| field | value | what it means |
+|---|---|---|
+| `HTTPS everywhere` | `yes` (default) · `no — <reason>` | with `yes` every `http://` address of the plan and of the machine table is `Must fix` (`HT1`), unless it is an exception; `no` is valid only with a reason (without one `run-tests.py --deploy-state` reports `exit 2`) |
+| `Local certificates` | `local-tls.py` (default) · `<tool> — <reason>` | the source of the certificates of the local tests |
+
+**The exception per component.** If a component cannot do HTTPS (for example a third party's HTTP-only tool), the plan of the cycle lists it in the `HTTP exceptions` list, with a reason: `- <host:port or component> — <reason>`. What is not on the list and stands on `http://` is flagged by the gate.
+
+**The local certificates — `local-tls.py`.** The framework's helper produces a local CA and a server certificate for the given host names (with SAN), into the gitignored `.alespec-tls/<run>/` folder; every run gets a new CA, the next run cleans up the old one:
+
+```bash
+python3 <platform-scripts-mappa>/local-tls.py --hosts localhost,127.0.0.1,mock-idp --negative --json
+```
+
+`--negative` also produces the negative cases — an **expired**, a **not yet valid**, a **wrong host name** and a **foreign CA issued** server certificate —, for which the client has to refuse the connection. The `--json` output (the paths of the CA, the certificates and the keys) can be used from the `Preparation` cell of the machine table, from starting the mocks and from the configuration of the client alike. Tool: the Python `cryptography` package, without it the `openssl` command line; if neither is there, `exit 4` with the name of the missing tool. A key or a certificate never goes into the repo: `secrets-check.py` stops a tracked private key with `exit 1`.
+
+**Trust on the client side belongs to the project.** The common forms: the path of a CA file in the configuration (a `cert-path`-like key of the project), in Node.js `NODE_EXTRA_CA_CERTS`, in Python `REQUESTS_CA_BUNDLE` / `SSL_CERT_FILE`, in Java a truststore (`keytool -importcert`), for `curl` `--cacert`. The `TLS connections` table of the plan says per connection which one the cycle uses.
+
+**The project's own tool.** If the project has its own certificate generator, the `Local certificates` field and the plan state it (`<tool> — <reason>`); the negative cases are mandatory then too.
+
+## Ale-spec issue reporting
+
+If the framework **gets stuck** in the project (it stops with a failure description, its fix loop runs out, a manual workaround is needed) or behaves wrongly, the developer has an analysis written about it with the `/as-report-alespec-issue` command — with facts and sources, with the root cause, with why the framework did not solve it by itself, with the agent's own proposal in a separate chapter (how it would fix it, which other way it weighed, what the risk is), and with what should change at which point of the framework. A defect of the project itself does not belong here (that is `/as-report-bug`). The closing message of the stopping skills reminds of the command in one line when the getting stuck is mechanically detectable.
+
+**The folder.** The analysis goes into the **tracked** `.alespec-issues/` folder in the project root, as `NN-<short-name>.md`; the sequence number is continuous within the folder and **never reused** (the `.sequence` counter keeps it). The first analysis creates the folder, the framework keeps its `README.md` fresh. Before a new analysis the command looks at the ones not forwarded yet (`alespec-issue.py pending`): if one is about the same getting stuck, it completes that one instead of writing a new one; it does not touch one already forwarded (the new analysis refers to it). No secret may go into it: `secrets-check.py` warns about a line that looks like a secret.
+
+**The forwarding — the `## Ale-spec issue reporting` section of `conventions.md`** (written by `/as-project-setup`):
+
+| field | value | what it means |
+|---|---|---|
+| `Issue target` | `alespec-repo` (default) · `jira` · `command` · `local` | where the analysis goes |
+| `Project code` | a short, unique identifier (e.g. `ACME-PAY`) | **mandatory for every target** — it shows where the report came from; missing → `exit 2` |
+| `Jira project` · `Jira URL` · `Jira token (env var)` | key · URL · the NAME of the variable | with `jira`; the token in `.alespec-secrets/` |
+| `Issue command` | a command with the `{file}` and `{title}` placeholders | with `command` (on the pattern of the `command` channel of `notify.py`) |
+
+**The data of the GitHub target — not in `conventions.md`** (with the `alespec-repo` target; they load like the other framework settings: environment variable → `.alespec-secrets/` → `.alespec-env/`):
+
+| file | line | what it means |
+|---|---|---|
+| `.alespec-env/alespec-issue.env` (tracked) | `ALESPEC_ISSUE_REPO=https://github.com/<owner>/<repo>` (or `<owner>/<repo>`) | the target repo; `/as-project-setup` writes it. If it is missing, the old `Ale-spec repo` field applies, finally the source address of the installed framework |
+| `.alespec-secrets/alespec-issue.env` (gitignored) | `ALESPEC_ISSUE_GITHUB_TOKEN=<token>` | a GitHub token, only for the target repo, with `Issues: Read and write`; the developer writes it in, in CI the secret store provides it. If it is set, the report goes through the GitHub API, without `gh`; if not, through the logged-in `gh` |
+
+**The content of the issue** (`alespec-issue.py send`, mechanically from the file): its title is `[<project code>] <one sentence about the problem>`; at the start of the body a machine header table — project code, cycle, phase, the agent's platform (and if known, its model), the ale-spec version (branch, commit, tag, `dirty`), the prompt and project language, the project `HEAD`, the date, who detected it —, then the full text of the analysis; labels where the target knows them (`alespec-issue`, `project:<code>`, `phase:<phase>`, `platform:<platform>`; a label that does not exist in the repo is left out, signalled in one line).
+
+**Approval before sending — and why.** Forwarding goes out: the framework's repository may belong to another organization, and the analysis quotes the project's code, host names, logs. So before sending the command shows the title, the start of the body and the findings of the machine search (an internal host name, an IP address, an e-mail address, a token-like line — `alespec-issue.py scan`), and asks for approval with one question: send · send after editing · local only. Without approval it does not send. After a successful send the `Forwarded: <URL>` line goes into the header of the file, and a re-run does not send again.
+
+**Without access.** GitHub rejects the token (expired, or no `Issues` permission on the repo), or without a token `gh` is missing, not logged in, or has no right to the repo (or the Jira token is missing): the file stays local, the command prints the manual command (`gh issue create -R … -F …`), `exit 4`. With the `alespec-repo` target `/as-project-setup` explains the two ways (token or `gh`), and without a token already tries it at setup time, with `gh auth status` and reaching the repo.
+
+## Static checks: binding the configuration
+
+**The binding check of the configuration (on the "Static and security checks" list).** A key the code does not read, or one the framework silently drops (it does not flag a key without a binding), only surfaces in the deployed environment — so the framework writes no script for it (technology-dependent), but `/as-project-setup` asks whether there is (or should be) such a check, and if so, it becomes a row of the static list. Three common forms: (1) a **binding test** of the declarative configuration classes — it loads the real configuration file, and fails on a key without a binding; (2) **schema validation at load time** — a schema with the allowed keys, a startup error on an unknown key; (3) **comparing the key list** of the configuration file with the keys read in the code (a small script; the list of justified exceptions next to it).
+
+## The project-level run table: the preparation
+
+**The `Preparation` column in the project-level table.** The project table of `## Test execution` has the same schema as the machine table of the plan, with the optional `Preparation` column at its end: the place of bringing the stack up and building the package (one runnable script), `Prerequisite` only checks. A failure of the preparation is an environment error (`exit 4`), not a test failure.

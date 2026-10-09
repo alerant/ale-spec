@@ -1,3 +1,5 @@
+> Generált fájl — a telepítő minden futáskor felülírja; a saját jegyzetet tedd másik fájlba.
+
 # `.alespec-env/` — a keret nem titkos beállításai
 
 Ez a mappa a keret **gép által olvasott, nem titkos** beállításait tartja, `NÉV=érték` sorokban. **Követett**: a repóba kerül, minden fejlesztő és a CI ugyanazt látja.
@@ -5,6 +7,7 @@ Ez a mappa a keret **gép által olvasott, nem titkos** beállításait tartja, 
 ## Mi kerül ide
 
 - `sonar.env` — a Sonar adatai: `SONAR_MODE`, `SONAR_HOST`, `SONAR_PORT`, `SONAR_SCHEME`, `SONAR_PROJECT_KEY`, és `local` módban a keret konténerének és kötetének neve (`SONAR_CONTAINER`, `SONAR_VOLUME`). Az `/as-project-setup` írja.
+- `alespec-issue.env` — a keret-hibajelentések célja: `ALESPEC_ISSUE_REPO=https://github.com/<owner>/<repo>` (vagy `<owner>/<repo>`). Az `/as-project-setup` írja; a tokenje a `.alespec-secrets/`-be való.
 - `deploy.env` — a deploy gép által írt nyoma: `DEPLOY_LAST_SUCCESS=<dátum> <verzió>` (a próba-deploy és minden sikeres ciklusvégi deploy frissíti).
 
 A `conventions.md` a **döntéseket** tartja (miért ez a mód, a küszöbök, a scanner-beállítások helye), és az adatokhoz ide mutat.

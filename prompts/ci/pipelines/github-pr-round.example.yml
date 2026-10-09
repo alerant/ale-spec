@@ -33,6 +33,17 @@
 #   We recommend the loop for repositories with trusted contributors: the agent running in CI
 #   sees its secrets, and the content of the PR may smuggle instructions to it.
 #
+# A PRÓBA-TELEPÍTÉS / THE TRIAL DEPLOY:
+#   ha a ciklus a telepítést érinti, a validálás teljes köre a projekt `.alespec-hooks/sandbox.sh`
+#   hookját hívja (`AS_CI_RUN=1`): a futtatónak el kell érnie a próba-célt (a homokozó API-ját
+#   vagy egy helyi klaszter futtatóját), és a hook titkait env varként kell kapnia. A merge utáni,
+#   valódi dev-telepítés a projekt CI/CD-jéé marad, nem ezé a jobé.
+#   if the cycle affects the deployment, the full round of the validation calls the project's
+#   `.alespec-hooks/sandbox.sh` hook (`AS_CI_RUN=1`): the runner has to reach the trial target
+#   (the API of the sandbox or a runner of a local cluster), and it has to get the secrets of the
+#   hook as env vars. The real dev deploy after the merge stays with the project's CI/CD, not
+#   with this job.
+#
 # A `<…>` helyőrzőket a projekt tölti ki. / The `<…>` placeholders are filled in by the project.
 
 name: alespec PR round
@@ -81,6 +92,14 @@ jobs:
       - name: Az ágens CLI-je / the agent CLI
         run: npm install -g @anthropic-ai/claude-code
 
+      # Melyik keretverzió: ág nélkül a klón a távoli HEAD-et (a fő ágat, `main`) hozza —
+      # a CI így frissebb keretverzióval futhat, mint amivel a fejlesztő dolgozott. Rögzített
+      # változathoz: `git clone --depth 1 --branch <címke> <az-alespec-repó-url> …`. A telepített
+      # verzió az `alespec-install.json`-ban és a ciklus `ale-spec.version` fájljában látszik.
+      # Which framework version: without a branch the clone takes the remote HEAD (the main
+      # branch, `main`) — so CI may run a newer framework version than the developer used. For a
+      # pinned version: `git clone --depth 1 --branch <tag> <alespec-repo-url> …`. The installed
+      # version shows in `alespec-install.json` and in the `ale-spec.version` file of the cycle.
       - name: alespec telepítés / install
         run: |
           git clone --depth 1 <az-alespec-repó-url> "$RUNNER_TEMP/ale-spec"

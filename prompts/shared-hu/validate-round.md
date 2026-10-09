@@ -37,8 +37,8 @@ A validáció bármikor megszakadhat. Újraindítás (ismételt futtatás) eset�
 
 | Kör-típus | Mikor | Mi fut |
 |---|---|---|
-| **Teljes kör** | (a) a fázis **első** köre; (b) a **záró megerősítő** kör | 1. gyors tesztek → 2. **statikus réteg: statikus ellenőrzések, Sonar + kódreview** (csak ha 1. zöld) → 3. nehéz tesztek + regresszió (csak ha 1–2. zöld) → 4. DoD/tasks/riport-kapu, és ha a hívó skillben van, a végén a tesztek átnézése |
-| **Gyors kör** | minden **javítás utáni** kör, amíg zöld nem lesz | **a teljes gyors teszt-készlet** (unit/typecheck) + **kizárólag az(ok) a bukott item(ek)**, ami(k) nehéz teszt, statikus ellenőrzés, Sonar vagy review-finding volt(ak) — semmi más. Review-tételnél a `reviewer` gyors körös futása: az előző kör nyitott tételeit és a javítás diffjét nézi, és a saját kör-mappájába ír (RV2) |
+| **Teljes kör** | (a) a fázis **első** köre; (b) a **záró megerősítő** kör | 1. gyors tesztek → 2. **statikus réteg: statikus ellenőrzések, Sonar + kódreview** (csak ha 1. zöld) → 3. nehéz tesztek + regresszió (csak ha 1–2. zöld) → 3/b. **próba-telepítés**, ha a ciklus a telepítést érinti (csak ha 1–3. zöld) → 4. DoD/tasks/riport-kapu, és ha a hívó skillben van, a végén a tesztek átnézése |
+| **Gyors kör** | minden **javítás utáni** kör, amíg zöld nem lesz | **a teljes gyors teszt-készlet** (unit/typecheck) + **kizárólag az(ok) a bukott item(ek)**, ami(k) nehéz teszt, statikus ellenőrzés, Sonar vagy review-finding volt(ak) — semmi más. Review-tételnél a `reviewer` gyors körös futása: az előző kör nyitott tételeit és a javítás diffjét nézi, és a saját kör-mappájába ír (RV2). **A próba-telepítés gyors körben nem fut** — egy bukott próba-telepítés javítását a következő teljes kör igazolja vissza |
 
 **A hurok menete:**
 
@@ -134,7 +134,7 @@ python3 <platform-scripts-mappa>/round-log.py open \
 - **Megszakadt futás folytatásakor** add hozzá a `--reuse-open` kapcsolót: ha az utolsó kör még `folyamatban`, nem nyit újat.
 - **Újravalidálás egy hibaleírás bedolgozása után** (a belépő felismerte, lásd a skill belépőjét): az első kör megnyitásakor add hozzá a `--revalidation <mappa>/failed-validation-NN.md` kapcsolót (és ha a bedolgozás driftet épített be, a `--revalidation-drift drift-NN`-t) — a szkript a riport fejlécébe és a kör döntésének első mondatába írja, miért fut újra a validálás.
 
-**A lépés-táblát menet közben töltsd — egy lépés = egy sor.** A lépés indulásakor egy „<status:step_started>” sor kerül be (`--start`), a befejezéskor ugyanazzal a lépés-névvel a végleges eredmény: a szkript a saját „elindult” sorát írja felül, az `Idő` a kezdés marad, a sorrend a végrehajtás sorrendje:
+**A lépés-táblát menet közben töltsd — egy lépés = egy sor.** A lépés indulásakor egy „<status:step_started>” sor kerül be (`--start`), a befejezéskor ugyanazzal a lépés-névvel a végleges eredmény: a szkript a saját „elindult” sorát írja felül, az `Idő` a kezdés marad, a sorrend a végrehajtás sorrendje. Ha egy „<status:step_started>” sor eredmény nélkül marad (más névvel zártad le), a `round-log.py close` nem zárja le a kört:
 
 ```bash
 python3 <platform-scripts-mappa>/round-log.py step \
@@ -206,7 +206,7 @@ Ez ellenőrzi a kör-blokk meglétét, a `## <sec:round> N` ↔ `round-NN/` egye
 
 Amit ezen felül mér:
 
-- **`RUN1` — kör-lefedettség.** A teljes körben a plan gépi futtatási táblájának **minden** `<status:phase_validate>`-fázisú kategóriája szerepel a kör `results.json`-jában. **Ha a kör-mappában nincs `results.json`, a kört nem a gépi táblából hajtottad** — futtasd a `run-tests.py`-jal, ne kézzel kiadott parancsokkal: a kézi futásnak nincs gépi nyoma, egyetlen `EV` kapu sem fut le rajta, és egy egész teszt-kategória tud belőle nyomtalanul kimaradni. Ha egy kategória ebben a körben tudatosan nem futtatható (pl. nincs VPN), rögzítsd **a kör lépés-táblájában** kihagyottként, indokkal (`round-log.py step --skip-category "<kategória>|<miért>"`) — a felmentés így a körhöz kötött, nem az egész riporthoz.
+- **`RUN1` — kör-lefedettség.** A teljes körben a plan gépi futtatási táblájának **minden** `<status:phase_validate>`-fázisú kategóriája szerepel a kör `results.json`-jában. A bukott kör, amely az első bukott lépésnél (a statikus rétegnél, a review-nál, egy környezeti hibánál) megállt, kivétel: a le nem futott kategóriája nem RUN1-hiba, kihagyás-sor sem kell hozzá. **Ha a kör-mappában nincs `results.json`, a kört nem a gépi táblából hajtottad** — futtasd a `run-tests.py`-jal, ne kézzel kiadott parancsokkal: a kézi futásnak nincs gépi nyoma, egyetlen `EV` kapu sem fut le rajta, és egy egész teszt-kategória tud belőle nyomtalanul kimaradni. Ha egy kategória ebben a körben tudatosan nem futtatható (pl. nincs VPN), rögzítsd **a kör lépés-táblájában** kihagyottként, indokkal (`round-log.py step --skip-category "<kategória>|<miért>"`) — a felmentés így a körhöz kötött, nem az egész riporthoz.
 - **`SK1` — a néma skip nem bizonyíték.** Ha a kör JUnit XML-jeiben olyan eset `skipped`, amelyet a plan tesztfájl-adatlapja `<field:f_test_cases>` sorában `TC-NN` bizonyítékként jelöl, a kapu bukik: a kihagyott teszt **nem ellenőriz semmit**, mégis zöldnek látszik. Futtasd le (állítsd be a kihagyást okozó env-változót), vagy — ha ebben a körben tényleg nem futtatható — írj `SKIP-EXEMPT: <teszt> — <miért>` sort a `check-log.md` `## <sec:notes>` szekciójába. Ugyanez a szabály a `dod-check.py`-ban is él: a `skipped` eset ott `?`-t ad, nem ✓-t.
 
 ---

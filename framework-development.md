@@ -13,6 +13,8 @@ A keret **fejlesztési körökben** bővül. Egy kör egy `prompts/improve-listN
 
 **A meta-prompt** (`prompts/meta-improve-prompts.md`) az ágens indító promptja egy kör elején: leírja a workflow-t, a prompt-fájlokat, a scripteket, a tervezési elveket és a körök tartalmi összefoglalóját. A körök **állapotát** nem ő tartja nyilván, hanem az állapot-tábla (3. szakasz).
 
+**A körök egyik forrása: a projektekből érkező ale-spec hibajelentések.** Amikor a keret egy projektben elakad, a `/as-report-alespec-issue` elemzést ír, és a projekt beállítása szerint (alapból) issue-ként küldi a keret repójába, `alespec-issue` címkével és `project:<kód>` címkével. Egy kör felvételekor ezek az issue-k a bemenet részei; a jelentés fejléce rögzíti, melyik keret-verzióval készült (ág, commit, címke) — a felvételkor ezt a mai `main`-nel kell összevetni, mert a leírt viselkedés azóta megváltozhatott.
+
 **A lezárt kör a múlt.** Egy lezárt kör fájljához nem nyúlunk — sem a listájához, sem a `-tasks.md`-jéhez; egy új kör felülírhatja, amit a régi épített, de a régi fájl azt rögzíti, ami akkor történt.
 
 **Kötelező ellenőrzések minden commit előtt** (a repó gyökeréből):
@@ -20,7 +22,7 @@ A keret **fejlesztési körökben** bővül. Egy kör egy `prompts/improve-listN
 | ellenőrzés | parancs | mit őriz |
 |---|---|---|
 | a két prompt-nyelvi fa paritása | `python3 prompts/scripts/lang-parity-check.py` és `… --strict` | a `-hu` és az `-en` fa szerkezete azonos |
-| a dokumentáció fája | `python3 prompts/scripts/docs-tree-check.py` | a `docs/hu` ↔ `docs/en` paritás, a linkek, a nyitólapok mérete |
+| a dokumentáció fája | `python3 prompts/scripts/docs-tree-check.py` | a `docs/hu` ↔ `docs/en` paritás, a linkek, a nyitólapok mérete; a doksi-példák script-hívásai a scriptekhez mérve — minden `--kapcsoló` létezik a hívott scriptben, minden `AS_*` változót olvas egy script (`DG10`) |
 | a termék szövege | `python3 prompts/scripts/product-text-check.py --check` | a termékben nincs belső hivatkozás (kör, döntés-azonosító, meta-prompt) |
 | a quick-flow mérete | telepítés egy scratch-projektbe (`./install.sh --platform claude --prompt-lang <hu\|en> --project-lang <hu\|en> --path <scratch> --force --sdd-mode isolated`), majd `wc -l <scratch>/.claude/skills/as-quick-flow/SKILL.md` | a telepített `as-quick-flow` legfeljebb **445 sor**, mindkét nyelven |
 | az állapot-tábla | `python3 prompts/scripts/improvement-status.py --check` | a `prompts/improvement-status.md` naprakész (3. szakasz) |

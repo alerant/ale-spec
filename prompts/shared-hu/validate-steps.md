@@ -168,8 +168,43 @@ python3 <platform-scripts-mappa>/run-tests.py \
   --type nehez --phase <status:phase_validate> --append
 ```
 
-A tábla `<field:f_prerequisite>` és `Takarítás` oszlopa tartalmazza a stack indítását és lebontását — a takarítás akkor is lefut, ha a futtatás elszállt. `exit 2` (nincs gépi tábla) esetén hívd a `test-runner` subagentet, most a nehéz tesztek (E2E + regresszió) lefuttatására — a `tasks.md` `TREG` jelölésű taskjai és a `<terv-fájl>` `<sec:regression_impact>` táblázata alapján. **Ugyanazt a kör-mappát add át, mint az 1. lépésben** (TR5) — egy körhöz egy mappa tartozik, a gyors és a nehéz tesztek artefaktumai egymás mellé kerülnek, és az `--append` a gyors menet `results.json`-jához fűz, hogy a kör-lefedettség kapuja mindkét menetet lássa. A subagent felelőssége a szükséges backend szolgáltatások/konténerek elindítása, a portütközés-elhárítás és az ideiglenes erőforrások takarítása (lásd az agent kontraktusát).
+A tábla `<field:f_preparation>` oszlopa (a tábla végén) indítja a stacket és építi a csomagot — egy futtatható szkripttel —, a `<field:f_prerequisite>` csak **ellenőriz** (elérhetőségi próba), a `Takarítás` bont — akkor is, ha a futtatás elszállt. **Az előkészítés vagy az előfeltétel bukása környezeti hiba, nem tesztbukás:** a futtató a sort `ENV` státusszal írja, és `exit 4`-gyel tér vissza — a kör az első érthető üzenettel megáll (melyik sor, melyik parancs, a kimenet vége), javító ágens nem indul, és a `failure-counter.py` csak `--result ENV` nyomot kap (nem számlálódik); a záró üzenet a környezet rendbetételét kéri, utána a kör újraindítását, a hibaleírás `<field:f_fv_phase>`-a „nincs — környezeti hiba”. A régi, `<field:f_preparation>` oszlop nélküli táblában az `<field:f_prerequisite>` a régi jelentésével fut (a lint javasolja az áthelyezést). `exit 2` (nincs gépi tábla) esetén hívd a `test-runner` subagentet, most a nehéz tesztek (E2E + regresszió) lefuttatására — a `tasks.md` `TREG` jelölésű taskjai és a `<terv-fájl>` `<sec:regression_impact>` táblázata alapján. **Ugyanazt a kör-mappát add át, mint az 1. lépésben** (TR5) — egy körhöz egy mappa tartozik, a gyors és a nehéz tesztek artefaktumai egymás mellé kerülnek, és az `--append` a gyors menet `results.json`-jához fűz, hogy a kör-lefedettség kapuja mindkét menetet lássa. A subagent felelőssége a szükséges backend szolgáltatások/konténerek elindítása, a portütközés-elhárítás és az ideiglenes erőforrások takarítása (lásd az agent kontraktusát).
 
 > **⚠ Átmeneti port-módosítás:** ha a subagent jelentése ideiglenes config-/port-csere kell, ellenőrizd, hogy a jelentés szerint sikeresen visszaállt-e az eredeti állapot; ha nem, állítsd vissza te (`git checkout -- <fájl>`), mielőtt a validate fázis véget ér — ez nem kerülhet be a ciklus diffjébe.
+
+### 3/b. A próba-telepítés — ha a ciklus a telepítést érinti
+
+> **Körtípus (VD10):** csak **teljes** körben fut, a nehéz tesztek **után**, a DoD- és a riport-kapuk **előtt**. **Gyors** körben kimarad (a következő teljes kör újra telepít).
+
+Csak akkor futtasd, ha az 1–3. lépés zöld volt. A lépés a projekt hookját hívja (`.alespec-hooks/sandbox.sh`), egy **próba-célba** telepít — a közös fejlesztői környezet futó példányához **nem nyúl** —, és maga dönti el, kell-e futnia (a ciklus érinti-e a telepítést: teljes flow-ban a terv **<field:f_deploy_affected>** mezője, quick-flow-ban a ciklus diffje a `conventions.md` **<field:f_deploy_files>** mintáira; és a **<field:f_trial_deploy>** mód):
+
+```bash
+python3 <platform-scripts-mappa>/run-tests.py \
+  specs/cycle-NN-<cycle-name>/<terv-fájl> \
+  --round-dir specs/cycle-NN-<cycle-name>/test-report/<val-mappa>/round-NN \
+  --sandbox <próba-verzió>
+```
+
+A sorrendet a script tartja: `down` (a megszakadt futás maradéka) → `up` → `smoke` → bukáskor `diag` a lebontás **előtt** → mindig `down`; a kör mappájába `sandbox-log.md` és a `sandbox/` almappa (a diagnosztika és a smoke eredménye) kerül, a kör `results.json`-jához `sandbox` kategória fűződik. **Kilépő kód:**
+
+| exit | jelentés | mit teszel |
+|---|---|---|
+| `0` | zöld, **vagy kimondott kimaradás** (a ciklus nem érinti a telepítést · `<status:trial_none>` / `<status:trial_undecided>` · a hook váz) | a kör lépés-táblájába a `próba-telepítés` sora a script kimenetének okával; `<status:trial_undecided>`-nél a záró üzenet egy mondatban ajánlja az `/as-project-setup deploy`-t |
+| `1` | a próba-telepítés bukott (a telepítés, az indulás vagy a smoke) | a kör FAIL; a tétel a diagnosztikával (`round-NN/sandbox/diag/`) az `implement-fixer`-hez megy, **ugyanazon a számlálón**, mint a többi bukás (a javító hurok szabályai szerint) |
+| `4` | környezeti hiba (a próba-cél nem érhető el, hiányzó eszköz vagy hozzáférés) | **nem kódhiba:** a kör megáll az első érthető üzenettel, javító ágens **nem** indul, a számláló **nem** nő; a záró üzenet a környezet rendbetételét kéri, utána a kör újraindítását |
+| `2` | ellentmondás (a **<field:f_trial_deploy>** `<status:trial_sandbox>` / `<status:trial_local_cluster>`, de a hook váz) vagy ismeretlen hook-kód | megállás: a projekt-beállítás befejezetlen (`/as-project-setup deploy`), emberi döntés |
+
+A próba-telepítés a `.alespec-env/deploy.env` `DEPLOY_LAST_SUCCESS` sorát **nem** írja — az a valódi, beolvasztott telepítés nyoma. A hookhoz (`.alespec-hooks/**`) a javító ágens nem nyúl: az a projekt fájlja; a telepítő készletet (a **<field:f_deploy_files>** mintái) viszont javíthatja.
+
+### 3/c. A `08` kapuinak korai jelzése — figyelmeztetés
+
+**Teljes** körben, a 3/b után (ha a projektnek van teszt-leltára, a quick-flow-ban is): a generált dokumentáció két saját kapuja **figyelmeztetésként** fut — nem bukás, nem javító tétel, a számláló nem nő:
+
+```bash
+python3 <platform-scripts-mappa>/test-inventory-check.py --conventions conventions.md
+python3 <platform-scripts-mappa>/tc8-gate-check.py specs/test-conventions.md
+```
+
+A kör blokkjába egy sor: „a `08` kapui: N új tesztfájl leltár nélkül · M regiszter-hiba” — a `08` ebből tudja, mi vár rá. A javítás a `08`-é (a validálás javító köre a `docs-generated/**`-hoz és a `specs/test-conventions.md`-hez nem nyúlhat).
 
 **Egy funkció csak akkor kész, ha minden teszt, a Sonar és a kódreview is átment.** Részleges PASS nem elfogadható: ha bármelyik teszt, a Sonar vagy a review hibázik, az egész validate FAIL.

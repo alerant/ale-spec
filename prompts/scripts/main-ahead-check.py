@@ -27,6 +27,19 @@ Menete: `git fetch origin <fő branch>`, majd `git log HEAD..origin/<fő branch>
 Remote nélkül a helyi fő branch-csel vet össze (párhuzamos ciklusok
 worktree-ben).
 
+Felfüggesztés-mód (az `as-synchronize-cycle` A ága hívja, a jelölő törlése előtt):
+
+  main-ahead-check.py --suspension specs/<ciklus> [--main <ág>]
+
+  A ciklus `suspended.md`-jéből kiolvassa a hibajavító ciklust (a `Hibajavító
+  ciklus` mező, régi jelölőben a `Miért` sor `cycle-…` neve), és megnézi, hogy a fő
+  branch `specs/roadmap.md`-jében a címsora `✅`-tel lezárt-e (a `09b` a beolvasztás
+  előtt, a ciklus ágán zárja le — a `main`-re a beolvasztással kerül). Remote nélkül
+  és No-VCS projektben a helyi fő branch, illetve a munkafa roadmapja számít.
+    0 = a hibajavító ciklus a fő branch-en lezárva — a felfüggesztés feloldható
+    1 = még nincs lezárva a fő branch-en — STOP, előbb a beolvasztása
+    3 = nem dönthető el (nincs `suspended.md`, nincs benne ciklusnév, nincs roadmap)
+
 Kilépő kódok:
   0 = nem jár előrébb · kivételes skill · CI-futás · No-VCS · a fő branch
       nem található · a `fetch` nem sikerült (figyelmeztetéssel) · az
@@ -91,7 +104,7 @@ def field(conventions, key):
         text = Path(conventions).read_text(encoding="utf-8")
     except OSError:
         return None
-    rx = re.compile(r"^\s*[-*]?\s*\*\*" + re.escape(fld(key)) + r":\*\*\s*(.+)$")
+    rx = re.compile(r"^\s*[-*]?\s*\*\*" + re.escape(fld(key)) + r":\*\*[ \t]*(.+)$")
     for line in text.splitlines():
         m = rx.match(line)
         if m:
@@ -145,15 +158,98 @@ def resolve_cycle(explicit, root, branch):
     return "specs/" + ui("mac_cycle_placeholder")
 
 
+def bugfix_cycle_of(cycle_dir):
+    """A felfüggesztett ciklus `suspended.md`-jéből a hibajavító ciklus neve, vagy None."""
+    try:
+        text = (Path(cycle_dir) / "suspended.md").read_text(encoding="utf-8")
+    except OSError:
+        return None
+    names = [fld("f_bugfix_cycle"), "Hibajavító ciklus", "Bugfix cycle"]
+    rx = re.compile(r"^\s*\*\*(?:" + "|".join(re.escape(n) for n in names) + r"):\*\*(.*)$", re.MULTILINE)
+    m = rx.search(text)
+    pool = [m.group(1)] if m else []
+    pool.append(text)          # régi jelölő: a `Miért` sor neve
+    for chunk in pool:
+        hit = re.search(r"\b(cycle-\d+[\w.-]*)", chunk)
+        if hit:
+            return hit.group(1).rstrip(".-")
+    return None
+
+
+def roadmap_closed(roadmap_text, cycle_name):
+    """A roadmapban a ciklus címsora `✅`-tel lezárt-e (None: nincs ilyen címsor)."""
+    num = re.match(r"cycle-0*(\d+)", cycle_name)
+    if not num:
+        return None
+    pat = re.compile(rf"cycle[-\s]*0*{num.group(1)}\b", re.IGNORECASE)
+    for line in roadmap_text.splitlines():
+        if line.lstrip().startswith("#") and pat.search(line):
+            return "✅" in line or re.search(r"\((?:kész|done|lezárva|closed)\)", line, re.IGNORECASE) is not None
+    return None
+
+
+def main_ref(root, name, fetch_timeout):
+    """A fő branch hivatkozása (`origin/<név>` vagy a helyi név), vagy None."""
+    has_origin = out(["remote"], root)
+    has_origin = bool(has_origin) and "origin" in has_origin.split()
+    candidates = [name] if name else ["main", "master"]
+    if has_origin:
+        for cand in candidates:
+            r = git(["fetch", "--quiet", "origin", cand], root, timeout=fetch_timeout)
+            if r is not None and r.returncode == 0:
+                return f"origin/{cand}"
+    for cand in candidates:
+        if out(["rev-parse", "--verify", "--quiet", f"{cand}^{{commit}}"], root):
+            return cand
+    return None
+
+
+def check_suspension(args):
+    cycle = Path(args.suspension)
+    if not (cycle / "suspended.md").is_file():
+        print(ui("mac_susp_none", cycle=cycle.as_posix()))
+        return 3
+    fix = bugfix_cycle_of(cycle)
+    if not fix:
+        print(ui("mac_susp_unknown"))
+        return 3
+    top = out(["rev-parse", "--show-toplevel"], None)
+    text, where = None, None
+    if top:
+        root = Path(top)
+        conventions = Path(args.conventions) if args.conventions else root / "conventions.md"
+        if not is_no_vcs(conventions):
+            ref = main_ref(root, main_name(args.main, conventions), args.fetch_timeout)
+            if ref:
+                text, where = out(["show", f"{ref}:specs/roadmap.md"], root), ref
+    if text is None and Path("specs/roadmap.md").is_file():
+        text, where = Path("specs/roadmap.md").read_text(encoding="utf-8"), "specs/roadmap.md"
+    state = roadmap_closed(text or "", fix)
+    if state is None:
+        print(ui("mac_susp_no_roadmap", fix=fix, where=where or "specs/roadmap.md"))
+        return 3
+    if state:
+        print(ui("mac_susp_landed", fix=fix, where=where))
+        return 0
+    print(ui("mac_susp_pending", fix=fix, where=where))
+    return 1
+
+
 def main():
     ap = argparse.ArgumentParser(description="Előrébb jár-e a fő branch a ciklus ágánál.")
-    ap.add_argument("--skill", required=True, help="a hívó skill neve")
+    ap.add_argument("--skill", help="a hívó skill neve")
+    ap.add_argument("--suspension", help="felfüggesztés-mód: a felfüggesztett ciklus mappája")
     ap.add_argument("--cycle", help="a ciklus mappája (a kiírt parancshoz)")
     ap.add_argument("--conventions", help="a conventions.md útja (alap: a repó gyökerében)")
     ap.add_argument("--main", help="a fő branch neve")
     ap.add_argument("--ci", action="store_true", help="CI-futás: nincs ellenőrzés")
     ap.add_argument("--fetch-timeout", type=int, default=60)
     args = ap.parse_args()
+    if args.suspension:
+        return check_suspension(args)
+    if not args.skill:
+        print("HIBA: a --skill (vagy a --suspension) kötelező", file=sys.stderr)
+        return 2
 
     skill = normalize(args.skill)
     if not skill:

@@ -117,7 +117,7 @@ If you need a helper file for the analysis (a note, an intermediate list), it go
      - the branch is **not pushed / there is no PR for it** (`git rev-parse --verify origin/feature/cycle-NN-<cycle-name>` gives an error) → `git rebase origin/main`,
      - the branch **is pushed or a PR is open** → `git merge origin/main` (a rebase would require a force push).
 
-     **Before** bringing it in, note the tip of the branch of the cycle (`PRE=$(git rev-parse HEAD)`). Report in one line what you brought in (`git log --oneline` about the commits brought in) — **do not ask for separate permission**, you are working on the own branch of the cycle, this is not destructive. **In case of a conflict, STOP**: list the conflicting files, and ask for a decision; do **not** resolve the generated documents (`docs-generated/`) and `specs/test-conventions.md` by hand — that is the business of `08`.
+     **Before** bringing it in, note the tip of the branch of the cycle (`PRE=$(git rev-parse HEAD)`). Report in one line what you brought in (`git log --oneline` about the commits brought in) — **do not ask for separate permission**, you are working on the own branch of the cycle, this is not destructive. **A roadmap conflict is not a question:** if `specs/roadmap.md` is among the conflicting files, first run `python3 <platform-scripts-mappa>/roadmap-merge.py --file specs/roadmap.md` — the script merges the three git versions (common ancestor, the cycle branch, the main branch) cycle section by cycle section, and `git add`s the result (during a rebase too; there again at every stopped commit, then `git rebase --continue`). `exit 0` → the roadmap is resolved; `exit 1` → both sides rewrote the same section substantively: STOP, the script names the section. For the other conflicting files the rule is unchanged. **In case of any other conflict, STOP**: list the conflicting files, and ask for a decision; do **not** resolve the generated documents (`docs-generated/`) and `specs/test-conventions.md` by hand — that is the business of `08`.
 
    - **After bringing it in, produce the REBASE FILE LIST (BR1/a):**
      ```bash
@@ -653,7 +653,7 @@ Steps **in order**:
 4. **If the user did not ask for some suggestions:** say in one sentence how many, and that they can be found in the tables of the report with a `[ ]` cell — the `PASS` was born alongside consciously accepted suggestions.
 5. Tell the user the next step and the starting command of the phase:
 <!-- INCLUDE:lang/05-analyze.md#zaro-uzenet -->
-   > **At the end of the answer place the direct, clickable link to `analyze-report.md`.**
+   > **Place the direct, clickable link to `analyze-report.md`** — in the phase's own sentence, **before** the output of `phase-close.py`: the script's output is the end of the answer, nothing after it. Next to the link, also before the script's output, one line: if the user thinks the framework got stuck here (not the project's documents), `/as-report-alespec-issue` writes an analysis about it for the framework's developers — likewise if a fixer stopped with its emergency brake.
 
 ### FAIL (`max X` reached without a PASS)
 

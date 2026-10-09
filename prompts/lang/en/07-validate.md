@@ -184,7 +184,10 @@ _The failed items of the round that this fix corrects: every `Must fix`, and the
 **Check:** <the validation on the developer's machine (`test-report/validate/`) | the PR round (`test-report/pr-validate/`) | the dev test (`test-report/dev-test/`) | the gate of the generated documentation in the PR round>
 **Evidence:** <the folder of the round, e.g. `test-report/validate/round-03/`>
 **Suggested phase:** <`06` | `08` | `drift-NN` — the drift proposal of the PR round | quick-flow: `tasks.md` | none — an environment failure or the drift limit, a human decides>
+**Root cause:** <`verified` — the output of a check command in the evidence folder or a code location proves it | `assumption` — not verified yet>
+**How it was checked:** <with `verified`: the log of the check command run, in the evidence folder (e.g. `diag/deploy-snapshot.md`, `repro.log`), or `file:line`; with `assumption`: how it can be checked>
 **Predecessor:** <`failed-validation-MM.md` — if this is a new failure after an earlier description was incorporated; otherwise `—`>
+**The cause of the prior one in this failure:** <`the same` | `a different cause` | `not examined` — if there is a predecessor; the cause is not inherited, it has to be stated; without a predecessor `—`>
 **Created:** <YYYY-MM-DD HH:MM>
 
 ## What failed
@@ -205,7 +208,7 @@ _The failed items of the round that this fix corrects: every `Must fix`, and the
 
 ## How to continue
 
-<the exact entry command, for example:>
+<with an `assumption` cause the first step: "First verify the cause: <the command or the code location to look at>" — only then the fixing command. With a `verified` cause the exact entry command, for example:>
 ```
 /as-implement input: @specs/cycle-NN-<cycle-name>/test-report/validate/failed-validation-NN.md
 ```

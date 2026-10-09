@@ -143,7 +143,7 @@ def descriptions(cycle, folder):
 
 
 def field_value(text, label):
-    m = re.search(r"^\*\*" + re.escape(label) + r":\*\*\s*(.*)$", text, re.MULTILINE)
+    m = re.search(r"^\*\*" + re.escape(label) + r":\*\*[ \t]*(.*)$", text, re.MULTILINE)
     return m.group(1).strip() if m else None
 
 
@@ -158,6 +158,20 @@ def is_closed(text):
 
 
 # ── skip ─────────────────────────────────────────────────────────────────────
+def _deploy_affected(cycle):
+    """A ciklus érinti-e a telepítést (a `run-tests.py` közös döntése) → az ok szövege, vagy ''."""
+    import importlib.util
+    path = Path(__file__).resolve().parent / "run-tests.py"
+    try:
+        spec = importlib.util.spec_from_file_location("_rt_skip", path)
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        yes, why = mod.cycle_deploy_affected(cycle, "conventions.md")
+    except Exception:          # noqa: BLE001 — a döntés hiánya nem akasztja meg a kihagyást
+        return ""
+    return why if yes else ""
+
+
 def cmd_skip(args):
     cycle = Path(args.cycle)
     last = last_closed_round(cycle, "validate")
@@ -177,6 +191,18 @@ def cmd_skip(args):
     if not commit:
         print("RUN: a helyi kör results.json-jában nincs commit mező")
         return 1
+    # Telepítést érintő ciklusnál a kihagyás csak akkor érvényes, ha a helyi zöld teljes
+    # kör próba-telepítése VALÓBAN lefutott — a `package-smoke`-kal helyettesített (vagy
+    # kimondottan kimaradt) próba-telepítés nem fedi, amit a PR körének kell igazolnia.
+    affected = _deploy_affected(cycle)
+    if affected:
+        sandbox = [e for e in data.get("results", []) if (e.get("kategoria") or "").lower() == "sandbox"]
+        if not sandbox or sandbox[-1].get("status") != "PASS":
+            how = (f"`{sandbox[-1].get('status')}` — {sandbox[-1].get('kimaradas') or ''}".rstrip(" —")
+                   if sandbox else "nem futott")
+            print(f"RUN: a ciklus a telepítést érinti ({affected}), de a helyi Kör {last['num']} "
+                  f"próba-telepítése nem futott le zölden ({how}) — a PR körének kell kipróbálnia")
+            return 1
     if data.get("dirty"):
         print(f"RUN: a helyi kör nem tiszta munkafán futott (dirty: true, {commit[:12]})")
         return 1
@@ -233,7 +259,7 @@ def newest_description(cycle, folder):
 
 def proposes_drift(text):
     """A hibaleírás javasolt fázisa egy drift (`drift-NN`)?"""
-    m = re.search(r"^\*\*" + re.escape(fld("f_fv_phase")) + r":\*\*\s*(.*)$", text or "", re.MULTILINE)
+    m = re.search(r"^\*\*" + re.escape(fld("f_fv_phase")) + r":\*\*[ \t]*(.*)$", text or "", re.MULTILINE)
     return bool(m) and bool(re.search(r"\bdrift-\d{2}\b", m.group(1)))
 
 
@@ -267,7 +293,7 @@ def classify(cycle, folder, no_fix):
         if no_fix:
             return "NO-FIX", 1, 0, "a PR forkból érkezett, a hurok nem javíthatott"
         return "NOT-FIXABLE", 2, fixes, "nem javítható eset"
-    return "INCOMPLETE", 2, fixes, "a validálás nem zárult le (nincs zöld teljes kör, és megállás sem)"
+    return "INCOMPLETE", 2, max(fails - 1, 0), "a validálás nem zárult le (nincs zöld teljes kör, és megállás sem)"
 
 
 def cmd_verdict(args):
@@ -400,6 +426,8 @@ def cmd_describe(args):
         phase_text, how_text = ui("fv_mc_phase_text"), ui("fv_mc_how")
         command = f"git fetch origin && git merge origin/{base}"
         evidence = f"`{(Path('test-report') / args.folder).as_posix()}/`"
+    cause_ref = (f"`{Path(args.details_file).as_posix()}`" if getattr(args, "details_file", None)
+                 else evidence)
     prev_txt = "—"
     if prev is not None and not is_closed(prev.read_text(encoding="utf-8")):
         prev_txt = f"`{prev.name}`"
@@ -409,7 +437,11 @@ def cmd_describe(args):
         f"**{ui('fv_check')}:** {check}",
         f"**{ui('fv_evidence')}:** {evidence}",
         f"**{fld('f_fv_phase')}:** {phase}",
+        # a gépi leírás oka mindig ellenőrzött: a kapu / a git kimenete a bizonyíték
+        f"**{fld('f_fv_cause')}:** {st('fv_cause_verified')}",
+        f"**{fld('f_fv_check_method')}:** {cause_ref}",
         f"**{ui('fv_predecessor')}:** {prev_txt}",
+        *([f"**{fld('f_fv_prior_cause')}:** {st('fv_prior_unexamined')}"] if prev_txt != "—" else []),
         f"**{ui('fv_created')}:** {now()}", "",
         f"## {ui('fv_h_what')}", "", what, "", "```text", details, "```", "",
         f"## {ui('fv_h_why')}", "", why, "",

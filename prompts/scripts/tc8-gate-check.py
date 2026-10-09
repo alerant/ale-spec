@@ -29,6 +29,13 @@ KÍVÜL él (a `specs/roadmap.md` mellett), ezért saját kapuja van. Kilenc che
      blokk (környezetek/végpontok, teszt-userek/kliensek, paraméterek), és
      van-e benne kitöltött — nem placeholder — adatsor.
 
+A 2./3. szekció hibás sora mellé a script kiírja, KI írta a sort: a sort
+behozó commitot (`git log -S`) és a tárgysorából a fázist (`cycle-NN: <fázis>`).
+A regiszter gazdája a `08`; más fázis sora nem csendes javítás tárgya, hanem
+döntésé — ezért a hibaüzenet a három kiutat is felsorolja (új recept · másik
+recepthez tartozik · kivétel a döntés-naplóba, indokkal). Ha a git nem érhető
+el, vagy nincs találat, ezt kimondja, és a check megy tovább.
+
 FAIL (blokkoló) vs WARN (informatív, az ágensnek/embernek szól): a script csak
 ott ad FAIL-t, ahol a jel egyértelmű. Bizonytalan esetben WARN — egy hamis
 blokkolás rosszabb, mint egy emberi ránézés.
@@ -41,10 +48,11 @@ jogosan nincs meg) — ilyenkor a script 0-val, „kihagyva" jelzéssel tér vis
 """
 import argparse
 import re
+import subprocess
 import sys
 from pathlib import Path
 
-from lang_keys import fld
+from lang_keys import fld, sec
 
 # A táblázat-FEJLÉC celláinak felismerése: a halmaz NYELVFÜGGETLEN — a magyar
 # alakokat is bennhagyjuk, hogy egy korábban magyarul indult dokumentum
@@ -350,7 +358,7 @@ def check_last_run(lines, section_of, fenced, marker, stale_after):
 # A mezőnév zárójeles utótagja elé `\s*` kell (a mai viselkedés megőrzése).
 REPORT_LINE_RE = re.compile(
     r"\*\*" + re.escape(fld("f_required_report")).replace(r"\ \(", r"\s*\(")
-    + r":\*\*\s*(.*)$", re.IGNORECASE)
+    + r":\*\*[ \t]*(.*)$", re.IGNORECASE)
 # Parancs-gyanús jelek a riport-sorban (a parancs a conventions.md dolga, TC1).
 COMMAND_HINT_RE = re.compile(
     r"\b(npm|npx|yarn|pnpm|pytest|python3?|go|mvn|gradle|allure|playwright|"
@@ -606,6 +614,93 @@ def check_coordinates(lines, section_of, fenced):
     return {"status": "PASS", "filled": filled, "placeholders": placeholders}
 
 
+# ── A hibás sor írója (a sort behozó commit és fázis) ───────────────────────
+PHASE_TAG_RE = re.compile(r"cycle-\d+:\s*(\S+)")
+
+
+def _git_introducing_commit(tc_path, needle):
+    """A `needle` szöveget a fájlba behozó LEGRÉGEBBI commit (`%h %s`), vagy
+    None. A `git log -S` azokat a commitokat adja, amelyek a szöveg
+    előfordulás-számát változtatták; a `--reverse` után az első a behozó."""
+    try:
+        res = subprocess.run(
+            ["git", "-C", str(tc_path.parent), "log", "--reverse", "-S", needle,
+             "--format=%h %s", "--", tc_path.name],
+            capture_output=True, text=True, encoding="utf-8", errors="replace",
+            timeout=20)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    if res.returncode != 0:
+        return None
+    for line in res.stdout.splitlines():
+        if line.strip():
+            return line.strip()
+    return None
+
+
+class RowOrigin:
+    """A 2./3. szekció hibás sorainak író-megnevezése, soronként egyszer
+    lekérdezve (egy sor több checken is elbukhat)."""
+
+    def __init__(self, tc_path, lines, section_of, fenced):
+        self.tc_path = tc_path.resolve()
+        self.lines = lines
+        self.section_of = section_of
+        self.fenced = fenced
+        self.cache = {}
+        self.shown = set()
+
+    def _lookup(self, idx):
+        if idx in self.cache:
+            return self.cache[idx]
+        line = self.lines[idx].strip()
+        cells = [c.strip() for c in line.strip("|").split("|")]
+        # A leírás-cella stabilabb, mint a teljes sor (a `08` marker-bumpja a
+        # sort átírja, a leírást nem); ha rövid, a teljes sor a jel.
+        needles = []
+        if len(cells) >= 2 and len(cells[1]) >= 10:
+            needles.append(cells[1])
+        needles.append(line)
+        found = None
+        for needle in needles:
+            found = _git_introducing_commit(self.tc_path, needle)
+            if found:
+                break
+        self.cache[idx] = found
+        return found
+
+    def report(self, line_no):
+        """A sor (1-alapú) író-megnevezése, behúzott alpontokként kiírva —
+        csak táblázat-adatsorra a 2./3. szekcióban."""
+        idx = line_no - 1
+        if not (0 <= idx < len(self.lines)) or self.fenced[idx] \
+                or self.section_of[idx] not in (2, 3) or not is_table_data_row(self.lines[idx]):
+            return
+        commit = self._lookup(idx)
+        if commit is None:
+            print("  - Író: az író commit nem állapítható meg (nincs git, vagy a sor "
+                  "nem található a fájl történetében).")
+        else:
+            m = PHASE_TAG_RE.search(commit)
+            phase = m.group(1) if m else None
+            if phase is None:
+                who = "a fázis a tárgysorból nem olvasható ki"
+            elif phase.startswith("08"):
+                who = f"fázis: `{phase}`"
+            else:
+                who = (f"fázis: `{phase}` — NEM a `08` írta (a regiszter gazdája a `08`): "
+                       f"kérdésként kezeld a `doc-sync-questions.md`-ben, ne csendes javításként")
+            print(f"  - Író: `{commit}` ({who})")
+        if idx in self.shown:
+            return
+        self.shown.add(idx)
+        print("  - Kiutak: (1) **új recept** — vedd fel rendesen a regiszterbe: "
+              "`### R-NN` recept az 1. szekcióban, a sor arra hivatkozik; "
+              "(2) **másik recepthez tartozik** — hivatkozz a meglévő `R-NN`-re, "
+              "illetve tedd át oda; "
+              f"(3) **kivétel** — töröld a sort, és rögzítsd döntésként a "
+              f"`## {sec('not_promoted')}` alatt, indokkal.")
+
 
 def _force_utf8_output():
     """Windows-kompatibilitás: a konzol örökölt kódlapja (cp852 / cp1250 / cp1252)
@@ -652,6 +747,7 @@ def main():
     lines = text.splitlines()
     section_of = split_sections(lines)
     fenced = in_fence(lines)
+    origin = RowOrigin(tc_path, lines, section_of, fenced)
 
     if not any(s == 1 for s in section_of):
         print("- **FIGYELEM:** nem találtam `## 1.` … `## 3.` szekció-fejlécet — "
@@ -688,6 +784,7 @@ def main():
         overall_pass = False
         print(f"- **FAIL** {r['section']}. szekció, sor {r['line']} — {r['reason']}: "
               f"`{r['text']}`")
+        origin.report(r["line"])
     if not bad_rows:
         print(f"- Minden tétel létező receptre hivatkozik ({len(ref['rows'])} tétel).")
     if ref["unused_recipes"]:
@@ -723,6 +820,7 @@ def main():
             overall_pass = False
             print(f"- **FAIL** {r['kind']} `{r['id']}` (sor {r['line']}) — "
                   "hiányzik az `Utolsó futás: cycle-NN` marker")
+            origin.report(r["line"])
         elif r["status"] == "WARN":
             warn_count += 1
             print(f"- WARN {r['kind']} `{r['id']}` (sor {r['line']}) — utoljára "
@@ -770,6 +868,7 @@ def main():
               f"(`{d['text']}`) környezeti állapotot vár, de nem hivatkozik receptre: "
               "nem derül ki, HOGYAN kell felhúzni. Hivatkozz `R-ID`-re, vagy vegyél fel "
               "új receptet az indítással (TC11).")
+        origin.report(d["line"])
     if not dangling:
         print("- Minden környezeti előfeltétel receptre hivatkozik.")
     print()
@@ -784,6 +883,7 @@ def main():
         print(f"- **FAIL** {r['section']}. szekció `{r['id']}` (sor {r['line']}) — "
               f"„{r['desc']}” — {'; '.join(r['problems'])}. Írd át viselkedés-szintre: "
               "milyen bemenetre mi a helyes kimenet.")
+        origin.report(r["line"])
     print()
 
     print("### 8. Tétel-részletezés (TC10/b)")
@@ -797,6 +897,7 @@ def main():
                   f"{r['reason']}. A promótált teszt reprodukálható leírása kötelező: "
                   f"{fld('f_goal')} / {fld('f_prerequisite')} / {fld('f_steps')} / "
                   f"{fld('f_expected_result')} (TC10/b).")
+            origin.report(r["line"])
     ok_details = sum(1 for r in details if r["status"] == "PASS")
     if details:
         print(f"- Részletezett tétel: {ok_details}/{len(details)}")

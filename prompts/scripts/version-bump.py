@@ -101,7 +101,7 @@ def section_lines(text, name):
 
 
 def field_value(lines, name):
-    rx = re.compile(r"^\s*-?\s*\*\*" + re.escape(name) + r":\*\*\s*(.*?)\s*$")
+    rx = re.compile(r"^\s*-?\s*\*\*" + re.escape(name) + r":\*\*[ \t]*(.*?)\s*$")
     for line in lines:
         m = rx.match(line)
         if m:

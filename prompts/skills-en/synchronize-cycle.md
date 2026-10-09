@@ -52,6 +52,11 @@ _Without a remote use `main`, without `git fetch`; `main` is replaced by the `<f
 
 ## Branch A — the bugfix cycle has landed, we return to the suspended cycle
 
+0. **Has the bugfix cycle really landed** — a machine check, before deleting the marker:
+   ```bash
+   python3 <platform-scripts-mappa>/main-ahead-check.py --suspension specs/cycle-NN-<cycle-name>
+   ```
+   The script reads the bugfix cycle from `suspended.md`, and checks in the `specs/roadmap.md` of the main branch whether it is closed (`✅` — `09b` writes it before the merge). `exit 0` → go on; `exit 1` → **STOP**: the bugfix cycle is not on the main branch yet, the suspended cycle would continue without it — say so, and give the next command of the bugfix cycle (`/as-cycle-status`); `exit 3` → the script could not decide (no cycle name in the marker, no roadmap) — ask the user whether it has been merged.
 1. **The cycle branch.** If you are not on the branch of the cycle, switch to it: `git switch <the cycle branch>` — the name follows the `<field:f_branch_naming>` field of the `## <sec:cv_git_conventions>` section of `conventions.md` (the `<field:f_suspended_cycle>` field of the bugfix cycle's bug report names it too). Switch only with a clean working tree; with uncommitted work ask first.
 2. **What changed on the main branch since the branching point** — the reference point is `main`, not the bugfix branch:
    ```bash
@@ -62,7 +67,8 @@ _Without a remote use `main`, without `git fetch`; `main` is replaced by the `<f
 3. **Bringing in the fresh main branch — by the push state, not with a hard-coded rebase:**
    - the branch is **not pushed, and has no PR** (`git ls-remote --heads origin <the cycle branch>` is empty — **and with no `origin` at all** the branch counts as not pushed) → `git rebase origin/main`;
    - the branch **is pushed, or has a PR** → `git merge origin/main` (rewriting a pushed branch would spoil other people's work).
-   On a conflict **do not invent the resolution**: list the conflicting files, and in an unclear case STOP, the user decides.
+   **A roadmap conflict is not a question:** if `specs/roadmap.md` is among the conflicting files, first run `python3 <platform-scripts-mappa>/roadmap-merge.py --file specs/roadmap.md` — the script merges the three git versions (common ancestor, the cycle branch, the main branch) cycle section by cycle section, and `git add`s the result (during a rebase too; there again at every stopped commit, then `git rebase --continue`). `exit 0` → the roadmap is resolved; `exit 1` → both sides rewrote the same section substantively: STOP, the script names the section. For the other conflicting files the rule is unchanged.
+   On any other conflict **do not invent the resolution**: list the conflicting files, and in an unclear case STOP, the user decides.
 4. **Deleting the marker — committed**, from here on the phase skills do not stop: <!-- INCLUDE:shared/commit-no-ask.md#commit-rule -->
    ```bash
    git rm specs/cycle-NN-<cycle-name>/suspended.md
@@ -80,7 +86,7 @@ It runs when the cycle is not suspended, but new commits landed on the main bran
 
 1. **The cycle branch** — as in A/1.
 2. **What changed on the main branch** — as in A/2.
-3. **Bringing in the fresh main branch** — as in A/3: not pushed and no PR → `rebase`; pushed or has a PR → `merge`; on a conflict STOP, the user decides.
+3. **Bringing in the fresh main branch** — as in A/3: not pushed and no PR → `rebase`; pushed or has a PR → `merge`; a roadmap conflict is resolved by `roadmap-merge.py`, on any other conflict STOP, the user decides.
 4. **There is no marker, nothing to delete.** The `rebase` or the `merge` is the trace itself; no separate commit is needed.
 5. **Handover** — per the section *Handover by where the cycle stands* below.
 

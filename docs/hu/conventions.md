@@ -30,7 +30,7 @@
 
 Minden fejlesztési ciklus **külön git branch-en** fut, és a branch **a `01-add-cycles` fázisban jön létre** `main`-ről (nem a 02/06-ban) — a 02+ fázisok már ezen dolgoznak. A modell a `conventions.md` `## Git és branching konvenciók` és `## Merge stratégia` szekcióiból vezérlődik:
 
-- **Branch = ciklus (BD1–BD3):** a ciklus-branch a ciklus legelején, `main`-ről ágazik le. Alapértelmezett név: **`feature/cycle-NN-<name>`** (a `conventions.md` branch-elnevezési stratégiája felülírhatja — pl. Jira-prefix). A **mappanév** ettől függetlenül mindig prefix nélkül, tisztán `cycle-NN-<name>`.
+- **Branch = ciklus (BD1–BD3):** a ciklus-branch a ciklus legelején, `main`-ről ágazik le. Alapértelmezett név: **`feature/cycle-NN-<name>`** (a `conventions.md` branch-elnevezési stratégiája felülírhatja — pl. Jira-prefix; hogy a Jira ma hol kapcsolódik a kerethez, és mi nem része még: [Az Ale-spec SDLC, 8. szakasz](alespec-sdlc.md#8-ami-a-kereten-túl-van)). A **mappanév** ettől függetlenül mindig prefix nélkül, tisztán `cycle-NN-<name>`.
 - **Preflight leágazás előtt (BD6/BQ3/BQ4):** a branch-nyitó fázisok (`00`, `01`) a leágazás előtt biztosítják, hogy friss, tiszta `main`-en állunk (nincs commitálatlan vagy nem-pusholt változás → `git pull`); resume esetén (már a ciklus branch-én vagyunk) nincs teendő, nincs figyelmeztetés (BQ3). Ha nem a `main`-en és nem az aktuális ciklus branch-én állunk, a fázis a `## Merge stratégia` szerinti merge/PR-figyelmeztetést ad, és a felhasználót kéri, hogy váltson `main`-re.
 - **A 00 saját branch-e (BD12):** a `00-project-setup` maga a `feature/project-setup` branch-en fut, és a végén a `## Merge stratégia` szerint (BQ7 default: közvetlen merge) integrálódik vissza `main`-be.
 - **Számozás branch-scannel (BQ2):** az új ciklusszám a main `roadmap.md`/`ls specs/` **és** a (lokális + remote) feature branch-ek `cycle-NN` számainak maximuma + 1 — így nem ütközik párhuzamosan nyitott, még nem merge-elt ciklusokkal.
@@ -75,6 +75,8 @@ A linked worktree a **teljes fát** megkapja a branchének állapotában, saját
 
 **`PW2` — határátlépés a `06` előtt (a `06` kapuja kikényszeríti):** (1) a másik ciklus merge-elve, (2) **visszaköltözés a fő worktree-be** (`git worktree remove`, majd ott `git switch feature/cycle-NN-<name>`), így a `06`–`09` pontosan úgy fut, mint egyszálú munkában, (3) **az `05-analyze` újrafuttatása** — ez maga hozza be a friss fő branch-et (BR1, lásd lent) és azon validál. A `06` csak `PASS` után nyílik; a felhasználónak és az ágensnek külön rebase-lépést nem kell csinálnia.
 
+**A roadmapot mindkét ciklus írja.** A `specs/roadmap.md` az egyetlen közös fájl, amelyet a tervezési ablakban is mindkét ág ír (új ciklus-szakasz, kipipált bemeneti tételek, `TMP-NN` sor, a lezáráskor `✅`). A fő branch behozásakor (`05` BR1, `09`, `09b`, `/as-synchronize-cycle`) az ütközését a `roadmap-merge.py` gépileg, ciklus-szakaszonként egyesíti — a `✅`-k, a bemeneti szakaszok `[x]` pipái és a `TMP-NN` sorok uniójával; csak akkor áll meg (`exit 1`, a szakasz nevével), ha ugyanazt a szakaszt mindkét oldal érdemben átírta. A központi CI merge-ága ugyanígy jár el (`CE4`): a roadmap-ütközés nem állítja meg, a többi fájl ütközése igen.
+
 ## Friss alap az analyze előtt (BR1)
 
 Az `05-analyze` értéke abból jön, hogy a tervet a **tényleges** kódbázishoz méri (horgonyok `path:sor`, futtatott artefaktumok létezése, plan↔kód konzisztencia). Ezért a fázis előfeltétele ellenőrzi, hogy a fő branch előrement-e a ciklus ágának elágazása óta (`git log $(git merge-base HEAD origin/main)..origin/main`) — és **csak akkor** hozza be (rebase, ha a branch nincs pusholva; merge, ha PR nyitva van rá), külön engedélykérés nélkül, konfliktus esetén STOP-pal. Ha a lista üres — a párhuzamos ablakban ez a normál eset, mert a másik ciklus még nincs merge-elve —, a fázis **nem nyúl a branch előzményéhez**: az `05` az önjavító hurokban többször is lefuthat, és a fölösleges előzmény-átírás pusholt ágon force-push-t provokálna. Így az `05` lesz az **alap-konzisztencia kapuja**: a `06` PW2-kapuja nem külön rebase-t ír elő, hanem friss `05` `PASS`-t. A `09` `W2` lépése ugyanezt a mechanikát futtatja a merge előtt.
@@ -104,9 +106,156 @@ A PR nélküli ciklusvég (`/as-merge-deploy-test`) a ciklust a beolvasztás el�
 | **Előállítás** | `Build és deploy parancs` · `Csomag-címke` · `Csomag tárolója` | a parancs szó szerint; a `{version}` helyőrző a léptetett `VERSION`-re cserélődik; ha a címke registryt nevez meg, a `Csomag tárolója` mondja ki, honnan tölti le a csomagot a cél-környezet, és hogy a parancs fel is tölti-e (vagy más úton kerül fel) |
 | **Deploy-ellenőrzés** | `Health-check` (az elvárt eredménnyel) · `Futó verzió lekérdezése` · `Rollout-időkorlát` | a health-check zöldjéig a dev-teszt nem indul; a futó verziónak egyeznie kell a `VERSION`-nel |
 | **Visszaállítás** | `Hiba-diagnosztika` · `Visszaállító parancs` · `Mikor használandó` | bukáskor előbb a `Hiba-diagnosztika` parancsa menti az okot (pl. a pod naplóját és a környezet eseményeit, `dev-test/diagnostics.log`), utána a visszaállító parancs a teszt-környezetet az előző verzióra állítja (`rollback.log`) — **visszaállító parancs nélkül a deploy nem indul** |
+| **Próba-telepítés** | `Telepítési fájlok` · `Próba-telepítés` | a telepítő készlet fájljainak mintái (ebből ismeri fel a keret a telepítést érintő ciklust), és a próba-telepítés módja: `homokozó` · `helyi klaszter` · `nincs — <indok>` · `még nincs kitalálva` — lásd lent; **`kész` deploy mellett mindkettő kötelező**, és a próba-telepítés a PR-es úton is él |
 
 Az új mezők **opcionálisak**, egy kivétellel (kötelező továbbra is a `Build és deploy parancs` és a `Visszaállító parancs`). A kivétel a `Csomag tárolója`: ha a `Csomag-címke` registryt nevez meg (`host.tld[:port]/…`), kötelező, és a hiányát a `run-tests.py --deploy-state` hibaként jelzi (`exit 2`). Üres `Hiba-diagnosztika` mellett a hibaleírás kimondja, hogy az ok a visszaállítás után nem nyomozható. A mezők neve és alakja (`**Mező:** érték`) a csoportosítás mellett is a régi, ezért a lapos, régi szekció változatlanul működik. A `remote` kategória `validate` fázisa mellett a `Futó verzió lekérdezése` ajánlott: a validálás ezzel bizonyíthatja, hogy a futó verzió a ciklusé.
 
 **A `package-smoke` és a próba-deploy.** `kész` deploy-szekció mellett a validálás egy `package-smoke` sort kér (a terv gépi táblájában, vagy a projekt-szintű táblában, amelyet minden ciklus örököl): a megépített csomagot a telepítési sablon konfigurációjával indítja el, megvárja a health-checket, majd leállítja. Ha a projekt ezt nem kéri, a szekcióban kivétel áll: `**package-smoke:** none — <ki, mikor, miért>` — indok nélkül hiba, és a hiány a validálás belépőjén megállít (`PS1`). Amikor a szekció `kész` lesz, az `00` (`/as-project-setup`) a felhasználó kifejezett jóváhagyásával próba-deployt ajánl a fő branch aktuális verziójával (build és deploy, health-check, visszaállítás); siker esetén ez lesz az első bejegyzett sikeres deploy.
 
 **Az utolsó sikeres deploy nyoma nem itt él.** A `conventions.md` emberi kézzel írt szabály, állapotot nem tart: az utolsó sikeres deploy dátumát és verzióját a gép írja a követett `.alespec-env/deploy.env` fájlba (`DEPLOY_LAST_SUCCESS=<dátum> <verzió>`, a `run-tests.py --deploy-success <verzió>` hívással — a próba-deploy és minden zöld dev-teszt után). A `--deploy-state` kiírja; ha a sor hiányzik, a következő deploy a lánc **első futása**, és a ciklusvég ezt a megerősítő kérdésben ki is mondja.
+
+**Ha a ciklus maga telepített.** A megerősítés három választást ad: telepítés · nem · **a deploy kimarad, a dev-teszt a futó példányon fut**. A kérdés előtt a ciklusvég lefuttatja a `Futó verzió lekérdezése` parancsot, és kiírja a futó verziót. Ha a terv `Telepítés` alszakaszában `A ciklus maga telepít: igen — <mikor, hogyan, melyik verziót>` áll (például egy telepítő készletet építő ciklus, amely a `06`-ban ki is telepít), a kihagyás az ajánlott, a terv sorát idézve; a döntés a felhasználóé. Kihagyásnál a `run-tests.py --deploy-skip <ok>` a `deploy-log.md`-be írja a kihagyást, az okát és a futó verziót, a `DEPLOY_LAST_SUCCESS` nem íródik (a léptetett verzió nem települt); a health-check és a dev-teszt ugyanúgy fut, a riport-kapu a deploy naplója helyett a kihagyás sorát kéri. A javító hurok után a kérdés újra jön: a javított kód már nem azonos a futóval.
+
+### A próba-telepítés és a `.alespec-hooks/sandbox.sh`
+
+**Miért.** A helyi validálás nem hasonlít eléggé a telepített futásra: a telepítési sablonból hiányzó konfiguráció, egy új titok, a klaszterben másképp viselkedő kód (egy `localhost`-ra mutató, csendben létrejövő kapcsolat), egy nem használt tanúsítvány csak a telepítéskor derül ki. Ha ez a ciklusvégi dev-tesztben derül ki, a javítás kézi visszaút; ha a validálás teljes körében, a javító hurok maga kijavítja. Ezért **ha egy ciklus a telepítést érinti** — a terve kimondja (`Telepítést érint: igen`), vagy egy tervezett módosítása a `Telepítési fájlok` mintáira esik, vagy a `Konfiguráció-életút` táblában új, telepítéskor beadott paramétert vesz fel —, a validálás teljes köre a ciklus kódját **egy próba-célba** telepíti, és ott smoke-teszteli. A valódi, közös fejlesztői környezet futó példányához **nem nyúl**: az a ciklusvég (vagy PR-es úton a projekt CI/CD-je) dolga.
+
+**A három mód (`Próba-telepítés`).** A projekt-beállítás (`/as-project-setup deploy`, bármikor újrafuttatható) dönti el, mit ér el a fejlesztői gép és a PR körének CI-je:
+
+| mód | mit jelent | mi fut a validálásban |
+|---|---|---|
+| `homokozó` | a fejlesztői környezet egy homokozója (külön névtér / projekt / erőforráscsoport), ahová a gép telepíthet | a hook: `down` → `up` → `smoke` → (bukáskor) `diag` → `down` |
+| `helyi klaszter` | egygépes, Kubernetes-szerű klaszter vagy konténer-futtató a fejlesztői gépen | ugyanígy, a helyi célra |
+| `nincs — <indok>` | egyik sem elérhető | a `package-smoke` a **telepítéshez hasonló konfigurációval** (a terv `Smoke-konfiguráció: `<fájl>` — <paraméterek>` mezője alatt; a kapu — `DA3` — a KF1 telepítéskori soraival veti össze): a terv minden új, telepítéskor beadott paramétere a smoke konfigurációjában (kitalált, titok nélküli értékkel), a külső függőségek nem a konténer `localhost`-ján; a terv kimondja, mit nem fed (valódi hálózat, valódi titkok, jogosultság) — ezt a ciklusvég valódi telepítése fogja meg |
+| `még nincs kitalálva` | nyitott | a `nincs` ága; a keret emlékeztet (`as-cycle-status` fejléce, `as-add-cycles`, a validálás záró üzenete) |
+
+**A tulajdon.** A `.ci/` a kereté (újratelepítéskor felülíródik, kivétel nélkül); a **`.alespec-hooks/` a projekté**: a telepítő mindkét üzemmódban létrehozza a mappát és a `sandbox.sh` **vázát**, ha nincs meg, meglévőt soha nem ír felül és nem töröl. A mappa `README.md`-je a kereté (minden telepítéskor frissül). A titkok a `.alespec-secrets/`-ben maradnak — a keret betölti őket a hook környezetébe; a `secrets-check.py` a hookban álló, titoknak látszó literálra figyelmeztet.
+
+**A szerződés.** Egy fájl, négy alparancs, ugyanaz helyben, a PR körében és a ciklusvég javító hurkában:
+
+| | |
+|---|---|
+| **bemenet** (env, a keret állítja) | `AS_CYCLE` (a ciklus mappájának neve) · `AS_VERSION` (a validálásban ciklus-címke: `<VERSION>-cycle-NN-<rövid commit>`, a ciklusvég hurkában a léptetett verzió) · `AS_DIAG_DIR` (a diagnosztika mappája a kör alatt) · `AS_RESULT_DIR` (a smoke eredményének mappája) · `AS_CI_RUN` (`1` a PR körében) · a `.alespec-secrets/` titkai |
+| `up` | a próba-készlet **futásidejű előállítása a végleges telepítő készletből** (a nevekben a ciklus neve és egy homokozó-utótag, a címkében a verzió), telepítés a próba-célba, az indulás megvárása |
+| `smoke` | a próba-példány smoke-tesztje — legalább az indulás és a health-check —, az eredmény az `AS_RESULT_DIR`-be (lehetőleg JUnit XML, hogy a riport-kapu olvassa) |
+| `diag` | a bukás okának mentése az `AS_DIAG_DIR`-be: a példány naplója, a cél-környezet eseményei, a generált készlet, és egy `deploy-snapshot.md` — a környezeti változók és a csatolt konfigurációs / titok-források **nevei és kulcsai, értékek nélkül** |
+| `down` | a próba-példány lebontása, idempotensen (a megszakadt futás maradékára is) |
+| **kilépési kód** | `0` rendben · `1` bukott (a telepítés, az indulás vagy a smoke — kód- vagy konfigurációs hiba, **a javító hurokba megy**, ugyanazon a számlálón, mint a többi bukás) · `3` nincs kitöltve (a váz) · `4` környezeti hiba (a próba-cél nem érhető el, hiányzó eszköz vagy hozzáférés — **megállás**, nem javító ágens, nem számlálódik) |
+
+A sorrendet a keret tartja (`run-tests.py --sandbox`): előbb `down` (a megszakadt futás maradéka), aztán `up` és `smoke`; bukáskor a `diag` a lebontás **előtt** fut; a végén **mindig** `down`. A kör mappájában a `sandbox-log.md` rögzíti alparancsonként a kilépési kódot és a kimenet végét. A próba-telepítés a `.alespec-env/deploy.env` `DEPLOY_LAST_SUCCESS` sorát **nem** írja — az a valódi, beolvasztott telepítés nyoma.
+
+**Nincs második készlet.** A hook nem egy külön, kézzel karbantartott telepítő készlet: a végleges sablonokból / chartokból / manifestekből állítja elő a próba-példányt, futásidőben, a nevek és a címke cseréjével. Így ha egy ciklus a végleges készletet bővíti (új ConfigMap-kulcs, új titok, új környezeti változó), a próba-telepítés ugyanazt a bővítést próbálja ki.
+
+**1. példa — homokozó a fejlesztői környezetben** (konténeres alkalmazás Kubernetes-szerű klaszterre, sablon-alapú készlettel; a `<…>` helyőrzőket a projekt adja):
+
+```bash
+#!/usr/bin/env bash
+set -uo pipefail
+NS="<homokozó-névtér>"
+NAME="<alkalmazás>-${AS_CYCLE}-sbx"            # a ciklus neve + homokozó-utótag
+render() { <sablon-renderelő> "$NAME" <készlet-mappa> --set image.tag="$AS_VERSION" --set fullnameOverride="$NAME"; }
+case "${1:-}" in
+  up)    command -v kubectl >/dev/null || exit 4
+         kubectl -n "$NS" auth can-i create deployments >/dev/null 2>&1 || exit 4
+         render > "$AS_DIAG_DIR/rendered.yaml" || exit 1
+         kubectl -n "$NS" apply -f "$AS_DIAG_DIR/rendered.yaml" || exit 1
+         kubectl -n "$NS" rollout status "deploy/$NAME" --timeout=5m || exit 1 ;;
+  smoke) kubectl -n "$NS" exec "deploy/$NAME" -- <health-parancs> > "$AS_RESULT_DIR/smoke.log" 2>&1 || exit 1 ;;
+  diag)  kubectl -n "$NS" logs "deploy/$NAME" --all-containers > "$AS_DIAG_DIR/pod.log" 2>&1
+         kubectl -n "$NS" get events --sort-by=.lastTimestamp > "$AS_DIAG_DIR/events.log" 2>&1
+         <a nevek és kulcsok kiírása a deploymentből, értékek nélkül> > "$AS_DIAG_DIR/deploy-snapshot.md" ;;
+  down)  kubectl -n "$NS" delete all,configmap,secret -l "app.kubernetes.io/instance=$NAME" --ignore-not-found >/dev/null ;;
+  *)     exit 2 ;;
+esac
+```
+
+**2. példa — helyi, egygépes klaszter** (ugyanaz az alkalmazás, a fejlesztői gépen): a különbség a célban és a csomag útjában van — a helyben épített image-et a klaszter saját betöltőjével teszi elérhetővé, és a külső függőségeket (adatbázis, cache, IdP) a klaszterben, nem a gép `localhost`-ján indítja:
+
+```bash
+#!/usr/bin/env bash
+set -uo pipefail
+CTX="<helyi-klaszter-kontextus>"
+NAME="<alkalmazás>-${AS_CYCLE}-sbx"
+k() { kubectl --context "$CTX" -n "$NAME" "$@"; }
+case "${1:-}" in
+  up)    kubectl config get-contexts "$CTX" >/dev/null 2>&1 || exit 4    # nincs helyi klaszter → környezeti hiba
+         <csomag-építés> "<alkalmazás>:$AS_VERSION" || exit 1
+         <a klaszter image-betöltője> "<alkalmazás>:$AS_VERSION" || exit 4
+         kubectl --context "$CTX" create namespace "$NAME" --dry-run=client -o yaml | kubectl --context "$CTX" apply -f - >/dev/null
+         k apply -f <függőségek-készlete> >/dev/null || exit 1           # pl. adatbázis, cache a klaszterben
+         <sablon-renderelő> "$NAME" <készlet-mappa> --set image.tag="$AS_VERSION" > "$AS_DIAG_DIR/rendered.yaml" || exit 1
+         k apply -f "$AS_DIAG_DIR/rendered.yaml" && k rollout status "deploy/$NAME" --timeout=5m || exit 1 ;;
+  smoke) k exec "deploy/$NAME" -- <health-parancs> > "$AS_RESULT_DIR/smoke.log" 2>&1 || exit 1 ;;
+  diag)  k logs "deploy/$NAME" --all-containers > "$AS_DIAG_DIR/pod.log" 2>&1; k get events > "$AS_DIAG_DIR/events.log" 2>&1
+         <a nevek és kulcsok kiírása, értékek nélkül> > "$AS_DIAG_DIR/deploy-snapshot.md" ;;
+  down)  kubectl --context "$CTX" delete namespace "$NAME" --ignore-not-found >/dev/null ;;
+  *)     exit 2 ;;
+esac
+```
+
+**A kitöltetlen hook.** A váz minden alparancsra `exit 3`-at ad. Ha a `Próba-telepítés` mező `nincs` vagy `még nincs kitalálva`, ez rendben van: a lépés kimarad, a riport kimondja, és a `package-smoke` (a telepítéshez hasonló konfigurációval) véd. Ha a mező `homokozó` vagy `helyi klaszter`, a váz **ellentmondás**: a projekt-beállítás befejezetlen, a `--deploy-state` és a validálás belépője `exit 2`-vel megáll.
+
+**Az `00` vázlata.** A projekt-beállítás a választott módhoz a projekt meglévő telepítő készletéből (`Build és deploy parancs`, `Telepítési fájlok`) **vázlatot ír** a `sandbox.sh`-ba, a felhasználó jóváhagyja, és egy próba-futás (`up` → `smoke` → `down`) kipróbálja. A hook a projekt fájlja, bármikor szerkeszthető; a projekt-beállítás újrafuttatása (`/as-project-setup deploy`) is átírhatja.
+
+**Honnan látszik a riportból.** A validálási kör `Teszt lépések` táblájában a `próba-telepítés` sora: lefutott (a `sandbox-log.md` és a smoke eredménye a kör mappájában), bukott (a diagnosztika a kör mappájában, a tétel a `Megállapítások` között), vagy kimaradt — kimondott okkal (`KÖNNYŰ` kör · a ciklus nem érinti a telepítést · `Próba-telepítés: nincs` / `még nincs kitalálva` · a hook váz). A PR körében ugyanez a sor mondja meg, hogy a CI próba-telepítése lefutott-e.
+
+## HTTPS mindenhol és a tanúsítványok
+
+**Miért alapértelmezés.** Enterprise környezetben minden komponens HTTPS-en fut, és a tanúsítvány-kezelés a telepítés egyik leggyakoribb hibája. Ha a helyi tesztek, a mockok és a segédkomponensek sima HTTP-n futnak, a kliensek tanúsítvány-konfigurációját (a megbízott CA, az ellenőrzés kapcsolója, a hostnév-ellenőrzés) semmi nem próbálja ki, és a hiba csak a telepített környezetben, a valódi, belső CA-s tanúsítványlánccal derül ki — ott, ahol már nincs javító hurok. Ezért a keret alapból **mindenhol HTTPS-t** vár: a fejlesztett alkalmazáson, **minden mockon és minden segédkomponensen** is, helyben és a tesztekben.
+
+**A mező.** A `conventions.md` `## HTTPS és tanúsítványok` szakasza (az `/as-project-setup` írja, kiemelt magyarázattal):
+
+| mező | érték | mit jelent |
+|---|---|---|
+| `HTTPS mindenhol` | `igen` (alapérték) · `nem — <indok>` | `igen` mellett a terv és a gépi tábla minden `http://` címe `Must fix` (`HT1`), ha nem kivétel; a `nem` csak indokkal érvényes (indok nélkül a `run-tests.py --deploy-state` `exit 2`-vel jelzi) |
+| `Helyi tanúsítványok` | `local-tls.py` (alapérték) · `<eszköz> — <indok>` | a helyi tesztek tanúsítványainak forrása |
+
+**A kivétel komponensenként.** Ha egy komponens nem tud HTTPS-t (például egy harmadik fél csak HTTP-s eszköze), a ciklus terve a `HTTP-kivételek` listán sorolja, indokkal: `- <host:port vagy komponens> — <indok>`. Ami nincs a listán, és `http://`-n áll, azt a kapu jelzi.
+
+**A helyi tanúsítványok — `local-tls.py`.** A keret segédje egy helyi CA-t és a hozzá tartozó kiszolgáló-tanúsítványt állít elő a megadott hostnevekre (SAN-nal), a gitignore-olt `.alespec-tls/<futás>/` mappába; minden futás új CA-t kap, a régit a következő futás takarítja:
+
+```bash
+python3 <platform-scripts-mappa>/local-tls.py --hosts localhost,127.0.0.1,mock-idp --negative --json
+```
+
+A `--negative` a negatív eseteket is előállítja — **lejárt**, **még nem érvényes**, **rossz hostnevű**, **idegen CA által kiadott** kiszolgáló-tanúsítvány —, amelyekre a kliensnek el kell utasítania a kapcsolatot. A `--json` kimenete (a CA, a tanúsítványok és a kulcsok útvonala) a gépi tábla `Előkészítés` cellájából, a mockok indításából és a kliens konfigurációjából egyaránt használható. Eszköz: a Python `cryptography` csomag, ennek hiányában az `openssl` parancssor; ha egyik sincs, `exit 4` a hiányzó eszköz nevével. Kulcs és tanúsítvány a repóba soha nem kerül: a `secrets-check.py` a követett privát kulcsot `exit 1`-gyel megállítja.
+
+**A kliens oldali megbízás a projekté.** A gyakori alakok: egy CA-fájl útvonala a konfigurációban (a projekt `cert-path`-szerű kulcsa), Node.js-ben a `NODE_EXTRA_CA_CERTS`, Pythonban a `REQUESTS_CA_BUNDLE` / `SSL_CERT_FILE`, Javában egy truststore (`keytool -importcert`), `curl`-nél a `--cacert`. A terv `TLS-kapcsolatok` táblája kapcsolatonként megmondja, melyiket használja a ciklus.
+
+**A saját eszköz.** Ha a projektnek saját tanúsítvány-előállítója van, a `Helyi tanúsítványok` mező és a terv kimondja (`<eszköz> — <indok>`); a negatív esetek ekkor is kötelezők.
+
+## Ale-spec hibajelentés
+
+Ha a keret a projektben **elakad** (megáll hibaleírással, kimerül a javító hurka, kézi kerülőút kell) vagy rosszul viselkedik, a fejlesztő a `/as-report-alespec-issue` paranccsal elemzést írat róla — tényekkel és forrással, a gyökérokkal, azzal, hogy a keret miért nem oldotta meg magától, egy külön fejezetben az ágens saját javaslatával (hogyan javítaná, milyen más utat mérlegelt, mi a kockázata), és azzal, hogy a keret mely pontján mit kellene változtatni. A projekt saját hibája nem ide tartozik (az a `/as-report-bug`). A megálló skillek záró üzenete gépiesen észlelhető elakadásnál egy sorban emlékeztet a parancsra.
+
+**A mappa.** Az elemzés a projekt gyökerének **követett** `.alespec-issues/` mappájába kerül, `NN-<rövid-név>.md` néven; a sorszám a mappán belül folyamatos, és **sosem hasznosul újra** (a `.sequence` számláló őrzi). A mappát az első elemzés hozza létre, a `README.md`-jét a keret frissen tartja. Új elemzés előtt a parancs megnézi a még nem továbbítottakat (`alespec-issue.py pending`): ha az egyik ugyanarról az elakadásról szól, azt egészíti ki, nem ír újat; a már továbbítotthoz nem nyúl (az új elemzés hivatkozik rá). Titok nem kerülhet bele: a `secrets-check.py` a titoknak látszó sorra figyelmeztet.
+
+**A továbbítás — a `conventions.md` `## Ale-spec hibajelentés` szakasza** (az `/as-project-setup` írja):
+
+| mező | érték | mit jelent |
+|---|---|---|
+| `Hibajelentés célja` | `alespec-repo` (alapérték) · `jira` · `command` · `helyben` | hova megy az elemzés |
+| `Projekt-kód` | rövid, egyedi azonosító (pl. `ACME-PAY`) | **minden célnál kötelező** — ebből látszik, honnan jött a jelentés; hiánya `exit 2` |
+| `Jira projekt` · `Jira cím` · `Jira token (env var)` | kulcs · URL · a változó NEVE | `jira` mellett; a token a `.alespec-secrets/`-ben |
+| `Hibajelentés parancs` | parancs `{file}` és `{title}` helyőrzővel | `command` mellett (a `notify.py` `command` csatornájának mintájára) |
+
+**A GitHub-cél adatai — nem a `conventions.md`-ben** (`alespec-repo` célnál; a betöltésük a többi keret-beállításéval azonos: környezeti változó → `.alespec-secrets/` → `.alespec-env/`):
+
+| fájl | sor | mit jelent |
+|---|---|---|
+| `.alespec-env/alespec-issue.env` (követett) | `ALESPEC_ISSUE_REPO=https://github.com/<owner>/<repo>` (vagy `<owner>/<repo>`) | a cél-repó; az `/as-project-setup` írja. Ha nincs, a régi `Ale-spec repó` mező, végül a telepített keret forrás-címe érvényes |
+| `.alespec-secrets/alespec-issue.env` (gitignore-olt) | `ALESPEC_ISSUE_GITHUB_TOKEN=<token>` | GitHub-token, csak a cél-repóra, `Issues: Read and write` joggal; a fejlesztő maga írja be, CI-ben a titok-tár adja. Ha van, a küldés a GitHub API-n megy, `gh` nélkül; ha nincs, a bejelentkezett `gh`-val |
+
+**Az issue tartalma** (`alespec-issue.py send`, gépiesen a fájlból): a címe `[<projekt-kód>] <egy mondat a bajról>`; a törzs elején gépi fejléc-tábla — projekt-kód, ciklus, fázis, az ágens platformja (és ha ismert, a modellje), az ale-spec verziója (ág, commit, címke, `dirty`), a prompt- és a projekt-nyelv, a projekt `HEAD`-je, a dátum, ki észlelte —, utána az elemzés teljes szövege; címkék, ahol a cél ismeri őket (`alespec-issue`, `project:<kód>`, `phase:<fázis>`, `platform:<platform>`; a repóban nem létező címke kimarad, egy sorban jelezve).
+
+**Jóváhagyás küldés előtt — és miért.** A továbbítás kifelé megy: a keret repója más szervezeté lehet, az elemzés pedig a projekt kódjából, hostneveiből, naplóiból idéz. Ezért a parancs a küldés előtt megmutatja a címet, a törzs elejét és a gépi keresés találatait (belső gépnév, IP-cím, e-mail-cím, token-gyanús sor — `alespec-issue.py scan`), és egyetlen kérdéssel kér jóváhagyást: küldés · küldés szerkesztés után · csak helyben. Jóváhagyás nélkül nem küld. Sikeres küldés után a fájl fejlécébe a `Továbbítva: <URL>` sor kerül, és egy újrafuttatás nem küld újra.
+
+**Ha nincs hozzáférés.** A GitHub elutasítja a tokent (lejárt, vagy nincs `Issues` joga a repóra), illetve token nélkül a `gh` hiányzik, nincs bejelentkezve, vagy nincs joga a repóhoz (a Jira tokenje hiányzik): a fájl helyben marad, a parancs kiírja a kézi parancsot (`gh issue create -R … -F …`), `exit 4`. Az `/as-project-setup` `alespec-repo` célnál elmondja a két utat (token vagy `gh`), és token nélkül a `gh auth status`-szal és a repó elérésével már a beállításkor kipróbálja.
+
+## Statikus ellenőrzések: a konfiguráció kötése
+
+**A konfiguráció kötés-ellenőrzése (a „Statikus és biztonsági ellenőrzések” listán).** Egy kulcs, amelyet a kód nem olvas, vagy amelyet a keretrendszer csendben eldob (a kötés nélküli kulcsot nem jelzi), csak a telepített környezetben derül ki — a keret ezért nem ír rá scriptet (technológiafüggő), de az `/as-project-setup` megkérdezi, van-e (vagy legyen-e) ilyen ellenőrzés, és ha igen, a statikus lista egy sora lesz. Három gyakori alak: (1) a deklaratív konfigurációs osztályok **kötés-tesztje** — a valódi konfigurációs fájlt betölti, és a kötés nélküli kulcsra bukik; (2) **sémavalidáció a betöltéskor** — egy séma a megengedett kulcsokkal, ismeretlen kulcsnál indulási hiba; (3) a konfigurációs fájl **kulcs-listájának összevetése** a kódban olvasott kulcsokkal (egy kis script; az indokolt kivételek listája mellette).
+
+## A projekt-szintű futtatási tábla: az előkészítés
+
+**Az `Előkészítés` oszlop a projekt-szintű táblában.** A `## Teszt-futtatás` projekt-táblája a terv gépi táblájával azonos sémájú, az opcionális `Előkészítés` oszloppal a végén: a stack-indítás és a csomag-építés helye (egy futtatható szkript), az `Előfeltétel` csak ellenőriz. Az előkészítés bukása környezeti hiba (`exit 4`), nem tesztbukás.
