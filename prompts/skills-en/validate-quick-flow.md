@@ -101,6 +101,8 @@ The caller may give two parameters in the input (see "The parameters of the call
 
    `YES` (`exit 0`) → the full round runs a trial deploy after the heavy tests (step 3/b below; without a trial target `package-smoke` protects, and the review checks that the configuration of the smoke is deployment-like — the quick-flow has no configuration lifecycle table for the gate to compare it with); `NO` (`exit 1`) → the step is skipped, the report states it in one line. The decision goes into the first round block of the report.
 
+3.c **HTTPS everywhere — a warning.** If `conventions.md` says `<field:f_https_everywhere>: yes`, one call lists the `http://` addresses of `spec-plan.md` (by the `HT1` rule of the full flow, with the `<sec:plan_http_exceptions>` list of `spec-plan.md`): `python3 <platform-scripts-mappa>/analyze-gate-check.py specs/cycle-NN_quick-flow_<cycle-name> --http-only`. The output is a **warning**, it does not stop the round: write it in one line into the first round block of the report, and the review treats a mock / helper server started on plain HTTP as `Must fix`.
+
 4. **Runnability gate (PH2) — every row of the project-level table, BEFORE the round:**
 
    ```bash

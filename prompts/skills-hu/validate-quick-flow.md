@@ -101,6 +101,8 @@ A hívó két paramétert adhat meg a bemenetben (lásd „A hívó skill param�
 
    `IGEN` (`exit 0`) → a teljes kör a nehéz tesztek után próba-telepít (a lenti 3/b lépés; próba-cél nélkül a `package-smoke` véd, és a review nézi, hogy a smoke konfigurációja a telepítéshez hasonló-e — a quick-flow-ban nincs konfiguráció-életút tábla, amellyel a kapu összevethetné); `NEM` (`exit 1`) → a lépés kimarad, a riport egy sorban kimondja. A kör eredménye a riport első kör-blokkjában.
 
+3.c **HTTPS mindenhol — figyelmeztetés.** Ha a `conventions.md` `<field:f_https_everywhere>: igen`, a `spec-plan.md` `http://` címeit egy hívás sorolja (a teljes flow `HT1` szabályával, a `spec-plan.md` `<sec:plan_http_exceptions>` listájával): `python3 <platform-scripts-mappa>/analyze-gate-check.py specs/cycle-NN_quick-flow_<cycle-name> --http-only`. A kimenet **figyelmeztetés**, nem állítja meg a kört: a riport első kör-blokkjába egy sorban írd, a review pedig a mock / segédszerver sima HTTP-s indítását `Must fix`-ként nézi.
+
 4. **Futtathatósági kapu (PH2) — a projekt-szintű tábla minden sora, a kör ELŐTT:**
 
    ```bash

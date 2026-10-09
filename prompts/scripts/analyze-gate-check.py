@@ -4280,6 +4280,13 @@ def main():
              "lezárása előtt futtatható, akkor is, ha a többi dokumentum még nincs meg.",
     )
     parser.add_argument(
+        "--http-only",
+        action="store_true",
+        help="a quick-flow validálásának belépője: a `spec-plan.md` (vagy a `plan.md`) `http://` "
+             "címei `HTTPS mindenhol: igen` mellett, a terv `HTTP-kivételek` listájával — csak "
+             "FIGYELMEZTETÉS, mindig exit 0",
+    )
+    parser.add_argument(
         "--temp-only",
         action="store_true",
         help="a 02 lezárásához: csak a TMP1–TMP5 check fut (a spec `Ideiglenes "
@@ -4385,6 +4392,21 @@ def main():
         return 0
 
     spec_path, plan_path, tasks_path = cycle / "spec.md", cycle / "plan.md", cycle / "tasks.md"
+
+    # `--http-only`: a quick-flow belépőjének figyelmeztetése (a `HT1` szabálya, kapu nélkül:
+    # a quick-flow-ban nincs `TLS-kapcsolatok` tábla és nincs tervezési kapu).
+    if args.http_only:
+        target = next((p for p in (cycle / "spec-plan.md", plan_path) if p.is_file()), None)
+        if target is None:
+            print(f"HIBA: {cycle}: nincs `spec-plan.md` / `plan.md`", file=sys.stderr)
+            return 2
+        f = Findings()
+        check_http_everywhere("", read(target), Path(args.conventions), f)
+        for _code, _phase, message in f.items:
+            print("FIGYELMEZTETÉS (HT1): " + message.replace("plan.md:", f"{target.name}:"))
+        if not f.items:
+            print(f"HT1: {target.name} — nincs kivétel nélküli `http://` cím")
+        return 0
 
     # `--paths-only`: önálló, minimál üzemmód az R1-re. Azért van külön ága, hogy a
     # 02 lezárása előtt is futtatható legyen — ott a plan.md és a tasks.md még nem
