@@ -101,6 +101,20 @@ Mit ellenőriz:
                                        elsőt, a bizonyíték eltűnik
   PH1 futtatási fázis                  — a gépi tábla `Fázis` oszlopának értékei
                                        érvényesek, és marad kategória a 07-re
+  DA1 telepítést érint               — a két gépi jel (a `[P-…]` fájljai a
+                                       `conventions.md` `Telepítési fájlok`
+                                       mintáira esnek; a KF1 telepítéskor
+                                       beadott forrású sora) ↔ a terv
+                                       `Telepítést érint` mezője: jel mellett
+                                       a hiánya vagy a `nem` Must fix; minden
+                                       módban, ha a projekt a telepítést
+                                       kezeli (`kész` deploy vagy kimondott
+                                       `Próba-telepítés`)
+  DA2 a telepítés kipróbálása        — `Telepítést érint: igen` mellett a gépi
+                                       táblában `sandbox` sor (`homokozó` /
+                                       `helyi klaszter`), különben `package-smoke`
+                                       sor (a projekt-tábla öröklött sora is);
+                                       a teszt-félben (`--plan-only`, teljes)
   PH3 van mit futtatni a ciklusvégen   — PR nélküli projektben, `kész` deploy
                                        mellett a terv vagy a `conventions.md`
                                        állandó készlete ad `dev-test` sort,
@@ -1273,6 +1287,126 @@ def check_deploy_config_source(plan_text, repo_root, f):
         missing = [x for x in files if not _resolve(repo_root, x) and Path(x).name not in created]
         if len(missing) == len(files):
             f.add("C7", "03", f"a `Konfiguráció-életút` tábla `{param}` sorának `Dev deploy` cellája nem létező fájlra hivatkozik ({', '.join(f'`{x}`' for x in missing)}) — a fájl nincs a repóban, és egy `[P-…]` sem hozza létre")
+
+
+def kf_deploy_source_rows(plan_text):
+    """A KF1 tábla sorai, amelyek `Dev deploy` cellája telepítéskor beadott forrást nevez
+    (a `C7` kulcsszavai, a kivételek nélkül): [(paraméter, cella)]."""
+    header, rows = config_lifecycle_table(plan_text)
+    col = next((i for i, h in enumerate(header) if "dev deploy" in h.lower()), None)
+    if col is None:
+        return []
+    words = _kf_words("kf_deploy_source_words")
+    exceptions = _kf_words("kf_deploy_source_exceptions")
+    word_res = [re.compile(r"(?<![\w])" + re.escape(w), re.IGNORECASE) for w in words]
+    out = []
+    for cells in rows:
+        if col >= len(cells):
+            continue
+        cell = cells[col]
+        plain = cell.replace("`", "").strip().lower().rstrip(".")
+        if not plain or plain in exceptions or any(plain.startswith(e + " ") for e in exceptions if len(e) > 2):
+            continue
+        if any(r.search(cell) for r in word_res):
+            out.append((cells[0].replace("`", "") or "(üres sor)", cell))
+    return out
+
+
+def _deploy_conventions(conventions_path):
+    try:
+        from doc_parsers import deploy_state
+        return deploy_state(Path(conventions_path).read_text(encoding="utf-8"))
+    except (OSError, TypeError):
+        return None
+
+
+def deploy_signals(plan_text, conventions_path):
+    """A telepítést érintés két gépi jele: (1) a `[P-…]` szakaszok fájljai közül a
+    `Telepítési fájlok` mintáira illeszkedők; (2) a KF1 telepítéskor beadott forrású
+    sorai. → (fájl-találatok, KF1-sorok, a deploy-szakasz olvasata vagy None)."""
+    from doc_parsers import deploy_affected_by_paths, planned_change_paths
+    info = _deploy_conventions(conventions_path)
+    globs = info["deploy_files"] if info else []
+    files = deploy_affected_by_paths(planned_change_paths(plan_text), globs)
+    return files, kf_deploy_source_rows(plan_text), info
+
+
+def _deploy_gate_active(info):
+    """A `DA` szabályok csak akkor élnek, ha a projekt a telepítést kezeli: `kész`
+    deploy, vagy kimondott `Próba-telepítés` mód (bármelyik értékkel)."""
+    return bool(info) and (info["state"] == "deploy_ready" or info.get("trial_deploy") is not None)
+
+
+def check_deploy_affected(plan_text, conventions_path, f):
+    """DA1 — a telepítést érintő ciklus felismerése: ha a két gépi jel bármelyike áll,
+    a terv `Telepítést érint` mezője `igen` (hiánya vagy a `nem` Must fix, a jellel és a
+    sorral). Mező `igen`, jel nélkül: elfogadott (az ember többet láthat, mint a minta)."""
+    from doc_parsers import deploy_affected_field
+    files, kf_rows, info = deploy_signals(plan_text, conventions_path)
+    if not _deploy_gate_active(info):
+        return
+    field = deploy_affected_field(plan_text)
+    name = fld("f_deploy_affected")
+    where = f"a `{sec('environment_coords')}` → `{sec('plan_deployment')}` alszakaszban"
+    if field["raw"] is not None and field["value"] is None:
+        f.add("DA1", "03", f"plan.md:{field['line']}: a `{name}` mező értéke ismeretlen (`{field['raw']}`) — "
+              f"az alak `**{name}:** igen — <mi változik>` vagy `**{name}:** nem — <miért elég a sima csomag-csere>`")
+        return
+    if field["value"] == "yes":
+        if not field["reason"]:
+            f.add("DA1", "03", f"plan.md:{field['line']}: `{name}: igen` indok nélkül — nevezd meg, mi változik "
+                  "(konfigurációs kulcs, titok, környezeti változó, tanúsítvány, domain, manifest)")
+        return
+    if field["value"] == "no" and not field["reason"]:
+        f.add("DA1", "03", f"plan.md:{field['line']}: `{name}: nem` indok nélkül — mondd ki, miért elég a "
+              "sima csomag-csere")
+    if not files and not kf_rows:
+        return
+    signals = []
+    if files:
+        signals.append("a tervezett módosítások telepítési fájlt érintenek (" + ", ".join(f"`{x}`" for x in files[:6])
+                       + f" — a `conventions.md` `{fld('f_deploy_files')}` mintái szerint)")
+    if kf_rows:
+        signals.append("a `Konfiguráció-életút` tábla telepítéskor beadott forrású sora(i): "
+                       + ", ".join(f"`{p}` („{c.replace('`', '')}”)" for p, c in kf_rows[:6]))
+    state = "hiányzik" if field["value"] is None else f"`nem` (plan.md:{field['line']})"
+    f.add("DA1", "03", f"a ciklus a telepítést érinti — {'; '.join(signals)} —, de a `{name}` mező {state}. "
+          f"{where[0].upper() + where[1:]}: `**{name}:** igen — <mi változik>`; a telepítés kipróbálása így a ciklus "
+          "saját, tesztelt feladata lesz (a validálás próba-telepítése), nem a ciklusvég fedezi fel")
+
+
+def check_deploy_trial_row(plan_text, conventions_path, f):
+    """DA2 — `Telepítést érint: igen` mellett a gépi táblában a telepítés-kipróbáló sor:
+    `homokozó` / `helyi klaszter` módnál a `sandbox` kategóriájú sor (a próba-telepítés,
+    a projekt hookja), `nincs` / `még nincs kitalálva` módnál a `package-smoke` sor (a
+    telepítéshez hasonló helyi próba; a projekt-szintű tábla öröklött sora is elég)."""
+    from doc_parsers import deploy_affected_field, parse_matrix
+    info = _deploy_conventions(conventions_path)
+    if not _deploy_gate_active(info) or deploy_affected_field(plan_text)["value"] != "yes":
+        return
+    cats = {(r.get("kategoria") or "").strip().strip("`").lower()
+            for r in parse_matrix(plan_text, sec("machine_run_table"))}
+    trial = info.get("trial_deploy")
+    if trial in ("trial_sandbox", "trial_local_cluster"):
+        if "sandbox" not in cats:
+            f.add("DA2", "03b", f"a terv `{fld('f_deploy_affected')}: igen`, a projekt "
+                  f"`{fld('f_trial_deploy')}: {st(trial)}`, de a `{sec('machine_run_table')}` táblában nincs "
+                  "`sandbox` kategóriájú sor — a próba-telepítés (a projekt `.alespec-hooks/sandbox.sh` hookja) "
+                  "így nem fut a validálásban. Kell egy sor: `sandbox` · a cél-környezet · `.alespec-hooks/sandbox.sh` · "
+                  f"`{st('phase_validate')}`")
+        return
+    try:
+        conv_cats = {(r.get("kategoria") or "").strip().lower()
+                     for r in parse_matrix(Path(conventions_path).read_text(encoding="utf-8"),
+                                           sec("cv_test_execution"))}
+    except (OSError, TypeError):
+        conv_cats = set()
+    if "package-smoke" not in cats | conv_cats:
+        mode = st(trial) if trial else "—"
+        f.add("DA2", "03b", f"a terv `{fld('f_deploy_affected')}: igen`, a projekt `{fld('f_trial_deploy')}` "
+              f"módja `{mode}` (próba-cél nincs), de sem a `{sec('machine_run_table')}`, sem a `conventions.md` "
+              "projekt-táblája nem ad `package-smoke` sort — a telepítéshez hasonló helyi próba nélkül a "
+              "telepítési hiba csak a ciklusvégen derülne ki")
 
 
 KO1_PLACEHOLDER_RE = re.compile(
@@ -4129,6 +4263,7 @@ def main():
     check_scope_gate(plan_text, f)
     check_config_lifecycle(plan_text, f, code_only=code_only)
     check_deploy_config_source(plan_text, Path(args.repo_root), f)
+    check_deploy_affected(plan_text, Path(args.conventions), f)
     check_env_coordinates(plan_text, f)
 
     if not args.plan_only:
@@ -4172,6 +4307,7 @@ def main():
         check_remote_validate_order(plan_text, Path(args.conventions), f)
         check_deployment_subsection(plan_text, Path(args.conventions), f)
         check_dev_test_presence(plan_text, Path(args.conventions), f)
+        check_deploy_trial_row(plan_text, Path(args.conventions), f)
         check_test_ids(plan_text, f)
     if code_only:
         check_gate_stamp(plan_text, f, field="f_gate_code",

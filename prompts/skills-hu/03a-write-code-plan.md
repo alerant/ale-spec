@@ -292,7 +292,18 @@ _**Kötelező mező (EV1).** Ki kell mondani, MELY környezetre szól ez a ciklu
 
 ### <sec:plan_deployment>
 
-_**Csak ha a `conventions.md` `## <sec:cv_review_and_merge>` szekciójában `PR submission: no`, és a `## <sec:cv_deploy>` szekció `<field:f_deploy_command>` mezője valós parancs** (PR-es úton a telepítés a projekt CI/CD-jéé, a kereten kívül — ott a szekció nem kötelező). Négy dolgot mondj ki, **hivatkozással, nem másolattal** (az érték egy helyen él, a `conventions.md`-ben):_
+**<field:f_deploy_affected>:** <`igen — <mi változik>` vagy `nem — <miért elég a sima csomag-csere>`>
+
+_**Kötelező mező, mindkét ágon, ha a projekt a telepítést kezeli** (a `conventions.md` deploy-szakasza `<status:deploy_ready>`, vagy a **<field:f_trial_deploy>** mezője ki van töltve). Ha a ciklus a futtató környezet manifestjét vagy konfigurációját érinti — minden, ami nem sima csomag-csere: konfigurációs kulcs a telepítési készletben, új titok, új környezeti változó a telepítési leíróban, új tanúsítvány, új domain —, a mező `igen`, és az indok megnevezi, mi változik; ilyenkor a telepítés kipróbálása **a ciklus saját, tesztelt feladata**: a validálás teljes köre próba-telepítést futtat (vagy, próba-cél nélkül, a telepítéshez hasonló `package-smoke`-ot), a teszt-terv (`03b`) erre a gépi táblába sort vesz fel. `nem`-nél az indok mondja ki, miért elég a sima csomag-csere. **A kapu két gépi jelet néz** (`DA1`): egy `[P-…]` érintett fájlja illeszkedik a `conventions.md` **<field:f_deploy_files>** mintáira, vagy a `<sec:config_lifecycle>` tábla egy sorának `Dev deploy` cellája telepítéskor beadott forrást nevez — bármelyik jel mellett a hiányzó mező vagy a `nem` `Must fix`. A mező `igen`-je jel nélkül is elfogadott. Kalibrációs minta mindkét értékre:_
+
+```md
+**<field:f_deploy_affected>:** igen — új `PAYMENT_CLIENT_SECRET` titok és a `payment.timeout` konfigurációs kulcs a telepítési sablonban ([P-07-03]), a titok neve a `conventions.md` `Szükséges titkok` mezőjében
+**<field:f_deploy_affected>:** nem — csak alkalmazás-kód változik (`src/orders/`); a telepítési leíró, a konfigurációs kulcsok és a titkok változatlanok, a ciklusvég csak a csomagot cseréli
+```
+
+_**Próba-cél nélkül** (a `conventions.md` **<field:f_trial_deploy>** mezője `<status:trial_none>` vagy `<status:trial_undecided>`) és `igen` mellett egy mondat kimondja a **maradék kockázatot**: mit nem fed a helyi, a telepítéshez hasonló próba (valódi hálózat, valódi titkok, jogosultság, a cél-környezet tényleges konfigurációja), és hogy ezt a ciklusvég valódi telepítése fogja meg._
+
+_**A szakasz többi része csak ha a `conventions.md` `## <sec:cv_review_and_merge>` szekciójában `PR submission: no`, és a `## <sec:cv_deploy>` szekció `<field:f_deploy_command>` mezője valós parancs** (PR-es úton a telepítés a projekt CI/CD-jéé, a kereten kívül — ott a szekció nem kötelező). Négy dolgot mondj ki, **hivatkozással, nem másolattal** (az érték egy helyen él, a `conventions.md`-ben):_
 
 1. _a ciklus telepítése a **ciklusvégen, a `09`-ben** történik, a validálás után (kivéve, ha a `<sec:planned_changes>` kifejezetten az implementálásba teszi — akkor ott kimondva);_
 2. _a parancs forrása: a `conventions.md` `## <sec:cv_deploy>` szekciója (`<field:f_deploy_command>`, `<field:f_deploy_rollback_command>`) — **nem másolod ide**;_

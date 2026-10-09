@@ -25,7 +25,7 @@ The fix mode is a **narrowed entry point:** you correct the given items in a tar
 
 | Fix it yourself (auto) | Turn it into a question (a new `Qnn` in `plan-questions.md`) |
 |---|---|
-| Refining the coverage/component mapping, unifying naming, merging a design duplication, carrying a spec change over into the plan | A technical decision affecting observable behavior (HTTP code, retry policy, response field), the fundamental technology decision of an undefined component, a spec contradiction |
+| Refining the coverage/component mapping, unifying naming, merging a design duplication, carrying a spec change over into the plan; setting the **<field:f_deploy_affected>** field to `yes` (with a reason) when the gate (`DA1`) shows a signal — the signal stands in the plan, it is not a decision | A technical decision affecting observable behavior (HTTP code, retry policy, response field), the fundamental technology decision of an undefined component, a spec contradiction |
 
 An item that needs a **real decision** — **do not invent it**; add it as a new `Qnn` to the end of `plan-questions.md`, and **do not ask the user directly** (in fix mode you have no interactive channel). The asking is done by the orchestrator (`05-analyze`). (The boundary is the same as in normal plan writing: you do not decide a question affecting observable behavior or a fundamental technology choice on your own.)
 

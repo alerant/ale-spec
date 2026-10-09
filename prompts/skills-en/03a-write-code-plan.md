@@ -292,7 +292,18 @@ _**Mandatory field (EV1).** It has to be stated WHICH environment this cycle is 
 
 ### <sec:plan_deployment>
 
-_**Only if `## <sec:cv_review_and_merge>` in `conventions.md` says `PR submission: no`, and the `<field:f_deploy_command>` field of the `## <sec:cv_deploy>` section is a real command** (on the PR path the installation belongs to the project's CI/CD, outside the framework — there the section is not mandatory). State four things, **by reference, not by copy** (the value lives in one place, in `conventions.md`):_
+**<field:f_deploy_affected>:** <`yes — <what changes>` or `no — <why a plain package swap is enough>`>
+
+_**A mandatory field, on both paths, if the project handles deployment** (the deploy section of `conventions.md` is `<status:deploy_ready>`, or its **<field:f_trial_deploy>** field is filled in). If the cycle affects the manifest or the configuration of the runtime environment — anything that is not a plain package swap: a configuration key in the deployment set, a new secret, a new environment variable in the deployment descriptor, a new certificate, a new domain —, the field is `yes`, and the reason names what changes; then trying out the deployment is **the cycle's own, tested task**: the full round of the validation runs a trial deploy (or, without a trial target, a deployment-like `package-smoke`), and the test plan (`03b`) adds a row for it to the machine table. With `no` the reason states why a plain package swap is enough. **The gate looks at two machine signals** (`DA1`): a file affected by a `[P-…]` matches the **<field:f_deploy_files>** patterns of `conventions.md`, or the `Dev deploy` cell of a row of the `<sec:config_lifecycle>` table names a source injected at deploy time — next to either signal a missing field or a `no` is `Must fix`. A `yes` without a signal is accepted. A calibration sample for both values:_
+
+```md
+**<field:f_deploy_affected>:** yes — a new `PAYMENT_CLIENT_SECRET` secret and the `payment.timeout` configuration key in the deployment template ([P-07-03]), the name of the secret in the `Required secrets` field of `conventions.md`
+**<field:f_deploy_affected>:** no — only application code changes (`src/orders/`); the deployment descriptor, the configuration keys and the secrets are unchanged, the end of the cycle only swaps the package
+```
+
+_**Without a trial target** (the **<field:f_trial_deploy>** field of `conventions.md` is `<status:trial_none>` or `<status:trial_undecided>`) and with `yes`, one sentence states the **remaining risk**: what the local, deployment-like trial does not cover (the real network, the real secrets, permissions, the actual configuration of the target environment), and that the real deploy at the end of the cycle catches it._
+
+_**The rest of the section only if `## <sec:cv_review_and_merge>` in `conventions.md` says `PR submission: no`, and the `<field:f_deploy_command>` field of the `## <sec:cv_deploy>` section is a real command** (on the PR path the installation belongs to the project's CI/CD, outside the framework — there the section is not mandatory). State four things, **by reference, not by copy** (the value lives in one place, in `conventions.md`):_
 
 1. _the cycle's installation happens at **the end of the cycle, in `09`**, after the validation (unless `<sec:planned_changes>` explicitly puts it into the implementation — then stated there);_
 2. _the source of the command: the `## <sec:cv_deploy>` section of `conventions.md` (`<field:f_deploy_command>`, `<field:f_deploy_rollback_command>`) — **you do not copy it here**;_

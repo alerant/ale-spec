@@ -586,6 +586,56 @@ def sandbox_hook_state(root):
     return "skeleton" if SKELETON_MARKER in text else "filled"
 
 
+YES_WORDS = ("igen", "yes", "true")
+NO_WORDS = ("nem", "no", "false")
+
+
+def deploy_affected_field(plan_text):
+    """A terv `Telepítést érint: igen | nem — <indok>` mezője:
+    {"value": "yes" | "no" | None, "reason": str, "line": int} — `None`, ha nincs
+    a mező, vagy az értéke nem ismert szó (a hívó jelzi)."""
+    pattern = re.compile(r"^\s*[-*]?\s*\*\*" + re.escape(fld("f_deploy_affected")) + r":\*\*\s*(.*)$",
+                         re.MULTILINE | re.IGNORECASE)
+    m = pattern.search(plan_text or "")
+    if not m:
+        return {"value": None, "reason": "", "line": 0, "raw": None}
+    raw = m.group(1).strip()
+    word = re.match(r"`?([\wáéíóöőúüű]+)`?\s*(?:[—–:-]+\s*(.*))?$", raw, re.IGNORECASE)
+    value, reason = None, ""
+    if word:
+        w = word.group(1).lower()
+        value = "yes" if w in YES_WORDS else "no" if w in NO_WORDS else None
+        reason = (word.group(2) or "").strip()
+    return {"value": value, "reason": reason, "line": plan_text.count("\n", 0, m.start()) + 1, "raw": raw}
+
+
+PATH_TOKEN_RE = re.compile(r"`([^`\s]+)`")
+
+
+def planned_change_paths(plan_text):
+    """A `[P-…]` címsorú szakaszok backtickes, útvonalnak látszó tokenjei (`a/b.yaml`,
+    `Dockerfile`, `x.py:12-40` → `x.py`) — a telepítést érintés fájl-jelének bemenete."""
+    out, inside, level = [], False, 0
+    for line in (plan_text or "").splitlines():
+        h = HEADING_RE.match(line)
+        if h:
+            hashes = len(line) - len(line.lstrip("#"))
+            if re.search(r"\[P-[^\]]+\]", line):
+                inside, level = True, hashes
+                continue
+            if inside and hashes <= level:
+                inside = False
+            continue
+        if not inside or line.lstrip().startswith("|"):
+            continue
+        for tok in PATH_TOKEN_RE.findall(line):
+            tok = re.sub(r":[\d,\-–]+$", "", tok)
+            if "/" in tok or re.search(r"\.[A-Za-z0-9]{1,8}$", tok) or re.match(r"^[A-Z][\w.-]*file", tok):
+                if not tok.startswith(("http://", "https://", "$", "{", "<")):
+                    out.append(tok)
+    return out
+
+
 def deploy_affected_by_paths(paths, globs):
     """A telepítést érintés fájl-jele: a `paths` közül azok, amelyek a `Telepítési
     fájlok` valamelyik mintájára illeszkednek (rendezett lista). Üres mintalista → []."""
