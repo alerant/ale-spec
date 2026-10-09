@@ -318,7 +318,7 @@ AFFECTED_ID_RE = re.compile(r"DoD-\d+[a-z]?|TS-\d+|TC-\d+|\[P-[A-Za-z0-9-]+\]|ru
 
 
 def _field(text, key):
-    m = re.search(r"^\*\*" + re.escape(fld(key)) + r":\*\*\s*(.*?)\s*$", text, re.MULTILINE)
+    m = re.search(r"^\*\*" + re.escape(fld(key)) + r":\*\*[ \t]*(.*?)\s*$", text, re.MULTILINE)
     return m.group(1).strip() if m else None
 
 
@@ -423,7 +423,7 @@ DEPLOY_STATES = ("deploy_ready", "deploy_under_construction", "deploy_none")
 
 
 def _deploy_field(body, key):
-    m = re.search(r"^\s*[-*]?\s*\*\*" + re.escape(fld(key)) + r":\*\*\s*(.*)$", body,
+    m = re.search(r"^\s*[-*]?\s*\*\*" + re.escape(fld(key)) + r":\*\*[ \t]*(.*)$", body,
                   re.MULTILINE | re.IGNORECASE)
     if not m:
         return None
@@ -436,7 +436,7 @@ def deploy_state(conventions_text):
     "command": str|None, "declared": bool, "errors": [..]} — a deploy-szakaszból."""
     body = section_body(conventions_text or "", sec("cv_deploy"))
     command = _deploy_field(body, "f_deploy_command") if body else None
-    m = re.search(r"^\s*[-*]?\s*\*\*" + re.escape(fld("f_deploy_state")) + r":\*\*\s*(.*)$",
+    m = re.search(r"^\s*[-*]?\s*\*\*" + re.escape(fld("f_deploy_state")) + r":\*\*[ \t]*(.*)$",
                   body or "", re.MULTILINE | re.IGNORECASE)
     raw = m.group(1).strip().strip("`").strip() if m else None
     raw = raw if raw and not raw.startswith("_") else None
@@ -507,7 +507,7 @@ def _trial_deploy(body):
     a nyitott állapot, a `nincs` ágán viselkedik."""
     raw = _deploy_field(body, "f_trial_deploy")
     if raw is None:
-        m = re.search(r"^\s*[-*]?\s*\*\*" + re.escape(fld("f_trial_deploy")) + r":\*\*\s*`?(\S.*)$",
+        m = re.search(r"^\s*[-*]?\s*\*\*" + re.escape(fld("f_trial_deploy")) + r":\*\*[ \t]*`?(\S.*)$",
                       body, re.MULTILINE | re.IGNORECASE)
         # a `_deploy_field` az üres-szótár `nincs`-ét elnyeli — itt a `nincs` érték
         raw = m.group(1).strip().strip("`").strip() if m and not m.group(1).startswith("_") else None
@@ -532,7 +532,7 @@ def _trial_deploy(body):
 def deploy_file_globs(body):
     """A `Telepítési fájlok` mező mintái listaként (backtickes tokenek, vagy vesszővel
     / szóközzel elválasztva). Üres / `—` → []."""
-    m = re.search(r"^\s*[-*]?\s*\*\*" + re.escape(fld("f_deploy_files")) + r":\*\*\s*(.*)$",
+    m = re.search(r"^\s*[-*]?\s*\*\*" + re.escape(fld("f_deploy_files")) + r":\*\*[ \t]*(.*)$",
                   body or "", re.MULTILINE | re.IGNORECASE)
     if not m:
         return []
@@ -594,7 +594,7 @@ def deploy_affected_field(plan_text):
     """A terv `Telepítést érint: igen | nem — <indok>` mezője:
     {"value": "yes" | "no" | None, "reason": str, "line": int} — `None`, ha nincs
     a mező, vagy az értéke nem ismert szó (a hívó jelzi)."""
-    pattern = re.compile(r"^\s*[-*]?\s*\*\*" + re.escape(fld("f_deploy_affected")) + r":\*\*\s*(.*)$",
+    pattern = re.compile(r"^\s*[-*]?\s*\*\*" + re.escape(fld("f_deploy_affected")) + r":\*\*[ \t]*(.*)$",
                          re.MULTILINE | re.IGNORECASE)
     m = pattern.search(plan_text or "")
     if not m:
@@ -661,7 +661,7 @@ def builds_deployer(plan_text):
     """A terv kimondja-e, hogy a ciklus a telepítőt építi (`**<A ciklus a telepítőt
     építi>:** igen`). Csak ebben a ciklusban állhat `dev-test` sor `under construction`
     deploy mellett: a `06` tervezett taskként tölti ki a deploy-szakaszt."""
-    m = re.search(r"^\s*[-*]?\s*\*\*" + re.escape(fld("f_builds_deploy")) + r":\*\*\s*`?(\w+)",
+    m = re.search(r"^\s*[-*]?\s*\*\*" + re.escape(fld("f_builds_deploy")) + r":\*\*[ \t]*`?(\w+)",
                   plan_text or "", re.MULTILINE | re.IGNORECASE)
     return bool(m) and m.group(1).lower() in ("igen", "yes", "true")
 
@@ -904,7 +904,7 @@ if __name__ == "__main__":
 # A mezőnevek és az értékek ANGOL literálok (a ciklusvégi skillek erre illesztenek),
 # ezért itt nincs nyelvi kulcs. Egy olvasó, négy hívó.
 _RM_SECTION = "review and merge"
-_RM_FIELD_RE = re.compile(r"^\s*-?\s*\*\*(?P<key>[^:*]+):\*\*\s*(?P<val>.*?)\s*$", re.MULTILINE)
+_RM_FIELD_RE = re.compile(r"^\s*-?\s*\*\*(?P<key>[^:*]+):\*\*[ \t]*(?P<val>.*?)\s*$", re.MULTILINE)
 
 
 def read_review_and_merge(conventions_path="conventions.md"):

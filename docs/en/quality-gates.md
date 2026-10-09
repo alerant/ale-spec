@@ -53,6 +53,8 @@ The validate phase (07) runs a SonarQube analysis. The `## Sonar quality check` 
 
 **The report is made for human reading.** At its top one sentence explains the two round types: the **full round** runs every test, the static checks, the full code review, the Definition of done and, at the end, the review of the tests — PASS can only be given from such a round; the **fast round**, after a fix, runs only the fast tests, the failed item and the review of the fix. A round's chapter:
 
+**The trial deploy row.** In the full round of a cycle that affects the deployment, the `trial deploy` step in the `Test steps` table: it ran (`sandbox-log.md` in the round folder — the exit code and the tail of the output per subcommand — and the smoke result), it failed (the diagnostics in `round-NN/sandbox/diag/`, the item among the `Findings`), or it was skipped, with a reason. The report gate (`report-gate-check.py`) asks for `sandbox-log.md` next to a row that ran or failed, and for a non-empty diagnostics folder on a failure; the round coverage gate (`RUN1`) asks for the `sandbox` row in the `results.json` of the round.
+
 Four sections, each with an italic explaining line under its title ("What this table shows: …"):
 
 - **Test steps** — one step per row, with the starting time; a skipped step appears with a reason ("skipped — fast round"; the row of a skipped test category can be written only by `round-log.py --skip-category`, a row typed by hand is not an exemption); the result cell holds a word and a sentence — the conclusion, then the `test-runner`'s verbatim evidence (the issued command and `X passed / Y failed / Z skipped`) —, without listing the items;

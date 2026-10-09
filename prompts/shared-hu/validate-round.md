@@ -37,8 +37,8 @@ A validáció bármikor megszakadhat. Újraindítás (ismételt futtatás) eset�
 
 | Kör-típus | Mikor | Mi fut |
 |---|---|---|
-| **Teljes kör** | (a) a fázis **első** köre; (b) a **záró megerősítő** kör | 1. gyors tesztek → 2. **statikus réteg: statikus ellenőrzések, Sonar + kódreview** (csak ha 1. zöld) → 3. nehéz tesztek + regresszió (csak ha 1–2. zöld) → 4. DoD/tasks/riport-kapu, és ha a hívó skillben van, a végén a tesztek átnézése |
-| **Gyors kör** | minden **javítás utáni** kör, amíg zöld nem lesz | **a teljes gyors teszt-készlet** (unit/typecheck) + **kizárólag az(ok) a bukott item(ek)**, ami(k) nehéz teszt, statikus ellenőrzés, Sonar vagy review-finding volt(ak) — semmi más. Review-tételnél a `reviewer` gyors körös futása: az előző kör nyitott tételeit és a javítás diffjét nézi, és a saját kör-mappájába ír (RV2) |
+| **Teljes kör** | (a) a fázis **első** köre; (b) a **záró megerősítő** kör | 1. gyors tesztek → 2. **statikus réteg: statikus ellenőrzések, Sonar + kódreview** (csak ha 1. zöld) → 3. nehéz tesztek + regresszió (csak ha 1–2. zöld) → 3/b. **próba-telepítés**, ha a ciklus a telepítést érinti (csak ha 1–3. zöld) → 4. DoD/tasks/riport-kapu, és ha a hívó skillben van, a végén a tesztek átnézése |
+| **Gyors kör** | minden **javítás utáni** kör, amíg zöld nem lesz | **a teljes gyors teszt-készlet** (unit/typecheck) + **kizárólag az(ok) a bukott item(ek)**, ami(k) nehéz teszt, statikus ellenőrzés, Sonar vagy review-finding volt(ak) — semmi más. Review-tételnél a `reviewer` gyors körös futása: az előző kör nyitott tételeit és a javítás diffjét nézi, és a saját kör-mappájába ír (RV2). **A próba-telepítés gyors körben nem fut** — egy bukott próba-telepítés javítását a következő teljes kör igazolja vissza |
 
 **A hurok menete:**
 

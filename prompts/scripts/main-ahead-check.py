@@ -91,7 +91,7 @@ def field(conventions, key):
         text = Path(conventions).read_text(encoding="utf-8")
     except OSError:
         return None
-    rx = re.compile(r"^\s*[-*]?\s*\*\*" + re.escape(fld(key)) + r":\*\*\s*(.+)$")
+    rx = re.compile(r"^\s*[-*]?\s*\*\*" + re.escape(fld(key)) + r":\*\*[ \t]*(.+)$")
     for line in text.splitlines():
         m = rx.match(line)
         if m:

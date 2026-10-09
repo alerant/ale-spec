@@ -64,7 +64,7 @@ COUNTER_FILE = "failure-counter.json"
 
 
 RUN_HEADER_RE = re.compile(r"^\s*-\s*\*\*Run\s+(\d+)\s*\(([^)]*)\)\s*-\s*(PASS|FAIL)\*\*", re.IGNORECASE)
-FAILED_ITEM_RE = re.compile(r"^\s*-\s*\*\*Failed Item:\*\*\s*(.+?)\s*$")
+FAILED_ITEM_RE = re.compile(r"^\s*-\s*\*\*Failed Item:\*\*[ \t]*(.+?)\s*$")
 
 
 def parse_history(text):

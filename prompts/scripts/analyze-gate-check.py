@@ -1836,7 +1836,7 @@ AT_NONE_VALUES = {"—", "-", "–"}
 
 def _plan_status(plan_text):
     head = "\n".join(plan_text.splitlines()[:20])
-    m = re.search(r"\*\*" + re.escape(fld("f_status")) + r":\*\*\s*(.+)", head)
+    m = re.search(r"\*\*" + re.escape(fld("f_status")) + r":\*\*[ \t]*(.+)", head)
     return m.group(1).strip().strip("`").strip() if m else ""
 
 
@@ -2177,7 +2177,7 @@ def check_gate_stamp(plan_text, f, field="f_gate", status_key="ready_for_tasks",
     semmit (a plan ott `ready_for_test_plan` státuszon áll).
     """
     head = "\n".join(plan_text.splitlines()[:20])
-    status_m = re.search(r"\*\*" + re.escape(fld("f_status")) + r":\*\*\s*(.+)", head)
+    status_m = re.search(r"\*\*" + re.escape(fld("f_status")) + r":\*\*[ \t]*(.+)", head)
     if not status_m or st(status_key).lower() not in status_m.group(1).lower():
         return
     if re.search(r"\*\*" + re.escape(fld(field)) + r"[^*:]*:?\*\*", head):
@@ -2713,7 +2713,7 @@ def _target_env(plan_text):
     szétcsúszna (az egyik `**Cél-környezet:**`-et keresne, a másik valami mást),
     és a két kapu ellentmondó ítéletet adna ugyanarra a planre."""
     coords = section_body(plan_text, sec("environment_coords"))
-    m = re.search(r"\*\*" + re.escape(fld("f_target_env")) + r":\*\*\s*(.+)", coords or "")
+    m = re.search(r"\*\*" + re.escape(fld("f_target_env")) + r":\*\*[ \t]*(.+)", coords or "")
     target = (m.group(1).strip() if m else "")
     return target, (_env_is_local(target) if target else False)
 
@@ -2975,7 +2975,7 @@ def dev_test_declared_none(plan_text):
     body = _deployment_subsection(plan_text)
     if body is None:
         return False, False
-    m = re.search(r"^\s*[-*]?\s*\*\*" + re.escape(fld("f_dev_test")) + r":\*\*\s*(.*)$", body,
+    m = re.search(r"^\s*[-*]?\s*\*\*" + re.escape(fld("f_dev_test")) + r":\*\*[ \t]*(.*)$", body,
                   re.MULTILINE | re.IGNORECASE)
     if not m:
         return False, False
@@ -3597,7 +3597,7 @@ STATUS_HEADER_RE = re.compile(r"\*\*" + re.escape(fld("f_status")) + r":?\*\*\s*
 FIELD_LINE_RE_TMPL = r"\*\*{label}:?\*\*:?\s*(.*)"
 REPORT_ITEM_ID_RE = re.compile(r"\b(?:AF|AC|AN|AX|G)-\d{2,}\b")
 DETAIL_START_RE = re.compile(r"^\s*-\s*\*\*((?:AF|AC|AN|AX|G)-\d{2,})\*\*(.*)$")
-DETAIL_FIELD_RE = re.compile(r"^\s*\*\*([^*]+?):\*\*\s*(.*)$")
+DETAIL_FIELD_RE = re.compile(r"^\s*\*\*([^*]+?):\*\*[ \t]*(.*)$")
 FILE_LINE_RE = re.compile(r"[\w./-]+\.[A-Za-z0-9]{1,6}:\d+")
 # RC11 — keretrendszer-alapértelmezésre utaló szöveg, és a ciklus saját dokumentumai
 # (ezek nem a repó alátámasztásai: egy feltevést a terv magáról nem igazolhat)

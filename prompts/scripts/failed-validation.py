@@ -64,7 +64,7 @@ def descriptions(cycle, folder):
 
 
 def status_line_re():
-    return re.compile(r"^\*\*" + re.escape(fld("f_status")) + r":\*\*\s*(.*)$", re.MULTILINE)
+    return re.compile(r"^\*\*" + re.escape(fld("f_status")) + r":\*\*[ \t]*(.*)$", re.MULTILINE)
 
 
 def status_of(text):
@@ -126,7 +126,7 @@ def is_ds22_born(text):
     label, marker = ui.get("fv_check"), ui.get("fv_check_ds22")
     if not label or not marker:
         return False
-    m = re.search(r"^\*\*" + re.escape(label) + r":\*\*\s*(.*)$", text, re.MULTILINE)
+    m = re.search(r"^\*\*" + re.escape(label) + r":\*\*[ \t]*(.*)$", text, re.MULTILINE)
     return bool(m) and m.group(1).strip() == marker
 
 

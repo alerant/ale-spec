@@ -561,7 +561,7 @@ def cmd_close(args):
         print(f"FIGYELEM: maradt „{_STARTED}” lépés-sor — a lépés eredménye nem került be.",
               file=sys.stderr)
     # Az újravalidálás oka (a kör megnyitásakor rögzítve) a döntés első mondata lesz
-    reval_rx = re.compile(r"^\*\*" + re.escape(fld("f_revalidation")) + r":\*\*\s*(.*)\n", re.MULTILINE)
+    reval_rx = re.compile(r"^\*\*" + re.escape(fld("f_revalidation")) + r":\*\*[ \t]*(.*)\n", re.MULTILINE)
     m = reval_rx.search(block)
     if m:
         block = block[:m.start()] + block[m.end():]

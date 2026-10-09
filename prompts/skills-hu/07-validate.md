@@ -173,6 +173,7 @@ Az alábbi szakaszok egy része (a kör kezelése, a validálási lépések, az 
 | a tartalmi változás útja (`drift`) | drift, a drift-szabályok szerint — lásd „Drift a validálásban” |
 | a PASS státusz-írása | `spec.md` / `plan.md` / `tasks.md` → `<status:done>` (lásd „Státusz kezelés → PASS") |
 | DoD-kapu (`dod-check.py`) és `test-reviewer` | igen |
+| a próba-telepítés verziója (`<próba-verzió>`) | üres — a script a ciklus-címkét adja (`<VERSION>-cycle-NN-<rövid commit>`); a ciklusvég javító hurkában (`kör-mappa: dev-test`) `--version <a léptetett verzió>` |
 
 <!-- INCLUDE:shared/validate-round.md#round-interrupted -->
 

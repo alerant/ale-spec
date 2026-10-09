@@ -139,7 +139,7 @@ def next_roadmap_cycle(cycle_name):
 
 
 def fv_field(text, key):
-    m = re.search(r"^\*\*" + re.escape(fld(key)) + r":\*\*\s*(.*)$", text, re.MULTILINE)
+    m = re.search(r"^\*\*" + re.escape(fld(key)) + r":\*\*[ \t]*(.*)$", text, re.MULTILINE)
     return m.group(1).strip() if m else None
 
 

@@ -350,7 +350,7 @@ def check_last_run(lines, section_of, fenced, marker, stale_after):
 # A mezőnév zárójeles utótagja elé `\s*` kell (a mai viselkedés megőrzése).
 REPORT_LINE_RE = re.compile(
     r"\*\*" + re.escape(fld("f_required_report")).replace(r"\ \(", r"\s*\(")
-    + r":\*\*\s*(.*)$", re.IGNORECASE)
+    + r":\*\*[ \t]*(.*)$", re.IGNORECASE)
 # Parancs-gyanús jelek a riport-sorban (a parancs a conventions.md dolga, TC1).
 COMMAND_HINT_RE = re.compile(
     r"\b(npm|npx|yarn|pnpm|pytest|python3?|go|mvn|gradle|allure|playwright|"

@@ -527,7 +527,17 @@
       "cs_trial_undecided": "a próba-telepítés még nincs kitalálva — pótlása: `/as-project-setup deploy`",
       "hook_kept": "megtartva (a projekt fájlja, a telepítő nem írja felül)",
       "hook_created": "váz létrehozva",
-      "hook_secret_literal": "Figyelem: a `.alespec-hooks/` alatt titoknak látszó literál áll ({where}) — a titok helye a `.alespec-secrets/`, a hook onnan olvassa."
+      "hook_secret_literal": "Figyelem: a `.alespec-hooks/` alatt titoknak látszó literál áll ({where}) — a titok helye a `.alespec-secrets/`, a hook onnan olvassa.",
+      "sb_skipped": "a próba-telepítés kimaradt — {reason}",
+      "sb_not_affected": "a ciklus nem érinti a telepítést",
+      "sb_no_target": "nincs próba-cél (`Próba-telepítés: {mode}`) — a `package-smoke` véd, a telepítéshez hasonló konfigurációval",
+      "sb_skeleton": "a hook nincs kitöltve (váz, `exit 3`) — a `package-smoke` véd; a kitöltése: `/as-project-setup deploy`",
+      "sb_env": "a próba-cél nem érhető el (`sandbox.sh {sub}` → `exit 4`) — környezeti hiba: a kör megáll, javító ágens nélkül; a környezet rendbetétele után indítsd újra a kört",
+      "sb_failed": "a próba-telepítés bukott (`sandbox.sh {sub}` → `exit 1`) — a diagnosztika: `{diag}`",
+      "sb_no_junit": "a smoke nem adott JUnit XML-t — a bizonyíték a hook kilépő kódja",
+      "sb_log_title": "Próba-telepítés",
+      "sb_col_step": "alparancs",
+      "sb_col_tail": "a kimenet vége"
     }
   },
   "en": {
@@ -1058,7 +1068,17 @@
       "cs_trial_undecided": "the trial deploy is not decided yet — to fill it in: `/as-project-setup deploy`",
       "hook_kept": "kept (the project's file, the installer does not overwrite it)",
       "hook_created": "skeleton created",
-      "hook_secret_literal": "Warning: a literal that looks like a secret stands under `.alespec-hooks/` ({where}) — the secret belongs in `.alespec-secrets/`, the hook reads it from there."
+      "hook_secret_literal": "Warning: a literal that looks like a secret stands under `.alespec-hooks/` ({where}) — the secret belongs in `.alespec-secrets/`, the hook reads it from there.",
+      "sb_skipped": "the trial deploy was skipped — {reason}",
+      "sb_not_affected": "the cycle does not affect the deployment",
+      "sb_no_target": "no trial target (`Trial deploy: {mode}`) — `package-smoke` protects, with a deployment-like configuration",
+      "sb_skeleton": "the hook is not filled in (skeleton, `exit 3`) — `package-smoke` protects; to fill it in: `/as-project-setup deploy`",
+      "sb_env": "the trial target cannot be reached (`sandbox.sh {sub}` → `exit 4`) — an environment error: the round stops, without a fixing agent; restart the round after the environment is fixed",
+      "sb_failed": "the trial deploy failed (`sandbox.sh {sub}` → `exit 1`) — the diagnostics: `{diag}`",
+      "sb_no_junit": "the smoke gave no JUnit XML — the evidence is the exit code of the hook",
+      "sb_log_title": "Trial deploy",
+      "sb_col_step": "subcommand",
+      "sb_col_tail": "the tail of the output"
     }
   }
 }

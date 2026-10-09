@@ -37,8 +37,8 @@ The validation may be interrupted at any time. At a restart (a repeated run):
 
 | Round type | When | What runs |
 |---|---|---|
-| **A full round** | (a) the **first** round of the phase; (b) the **closing confirming** round | 1. the fast tests → 2. **the static layer: the static checks, Sonar + the code review** (only if 1 is green) → 3. the heavy tests + the regression (only if 1–2 are green) → 4. the DoD/tasks/report gate, and, if the calling skill has it, the test review at the end |
-| **A quick round** | every round **after a fix**, until it is green | **the complete fast test set** (unit/typecheck) + **exclusively the failed item(s)** that were a heavy test, a static check, Sonar or a review finding — nothing else. For a review item the quick-round run of the `reviewer`: it looks at the open items of the previous round and the diff of the fix, and writes into its own round folder (RV2) |
+| **A full round** | (a) the **first** round of the phase; (b) the **closing confirming** round | 1. the fast tests → 2. **the static layer: the static checks, Sonar + the code review** (only if 1 is green) → 3. the heavy tests + the regression (only if 1–2 are green) → 3/b. the **trial deploy**, if the cycle affects the deployment (only if 1–3 are green) → 4. the DoD/tasks/report gate, and, if the calling skill has it, the test review at the end |
+| **A quick round** | every round **after a fix**, until it is green | **the complete fast test set** (unit/typecheck) + **exclusively the failed item(s)** that were a heavy test, a static check, Sonar or a review finding — nothing else. For a review item the quick-round run of the `reviewer`: it looks at the open items of the previous round and the diff of the fix, and writes into its own round folder (RV2). **The trial deploy does not run in a quick round** — the next full round confirms the fix of a failed trial deploy |
 
 **The course of the loop:**
 

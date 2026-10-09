@@ -175,6 +175,7 @@ Part of the sections below (the round handling, the validation steps, the self-h
 | the route of a content change (`drift`) | a drift, according to the drift rules — see "Drift in the validation" |
 | the status write of the PASS | `spec.md` / `plan.md` / `tasks.md` → `<status:done>` (see "Status handling → PASS") |
 | the DoD gate (`dod-check.py`) and `test-reviewer` | yes |
+| the version of the trial deploy (`<trial-version>`) | empty — the script gives the cycle tag (`<VERSION>-cycle-NN-<short commit>`); in the fix loop of the end of the cycle (`round-folder: dev-test`) `--version <the bumped version>` |
 
 <!-- INCLUDE:shared/validate-round.md#round-interrupted -->
 

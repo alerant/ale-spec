@@ -593,8 +593,8 @@ def check_spec_conflict_stop(cycle, rep, closed):
     if not closed or not folder.is_dir():
         return
     field = fld("f_fv_phase")
-    phase_rx = re.compile(r"^\*\*" + re.escape(field) + r":\*\*\s*(.*)$", re.MULTILINE)
-    status_rx = re.compile(r"^\*\*" + re.escape(fld("f_status")) + r":\*\*\s*(.*)$", re.MULTILINE)
+    phase_rx = re.compile(r"^\*\*" + re.escape(field) + r":\*\*[ \t]*(.*)$", re.MULTILINE)
+    status_rx = re.compile(r"^\*\*" + re.escape(fld("f_status")) + r":\*\*[ \t]*(.*)$", re.MULTILINE)
     closed_word = st("fv_closed").lower()
     open_fvs = []
     for path in sorted(folder.glob("failed-validation-*.md")):
@@ -816,6 +816,7 @@ def check_skipped_evidence(cycle, rep, stage):
 # és nincs gépi nyoma, melyik kategória futott.
 
 _RUN_TESTS_MODULE = None
+CONVENTIONS = "conventions.md"
 
 
 def _load_run_tests_module():
@@ -926,6 +927,19 @@ def check_run_coverage(cycle, rep, stage):
             rep.info(f"a gépi futtatási tábla egyetlen sora sem fut a "
                      f"`{st('phase_validate')}` fázisban — a RUN1 join kimarad (ezt a PH1 méri)")
             return
+    # A telepítést érintő ciklus teljes körében a próba-telepítés lépése is kötelező
+    # (`homokozó` / `helyi klaszter` módnál): a `results.json`-ban `sandbox` sor áll —
+    # lefutott, bukott, vagy a script kimondott kimaradásával.
+    rt = _load_run_tests_module()
+    if rt is not None and "sandbox" not in {_norm_category(c) for c in expected}:
+        try:
+            conv = Path(CONVENTIONS)
+            info = rt.deploy_state(conv.read_text(encoding="utf-8"))
+            if info.get("trial_deploy") in ("trial_sandbox", "trial_local_cluster") \
+                    and rt.cycle_deploy_affected(cycle, conv)[0]:
+                expected = list(expected) + ["sandbox"]
+        except (OSError, AttributeError):
+            pass
     source = ("a spec-plan.md validálási kategóriái" if quick
               else f"a plan `{st('phase_validate')}`-fázisú kategóriái")
     rerun = ("run-tests.py --table-source conventions --only <kategória> --append" if quick
@@ -1317,7 +1331,7 @@ def quick_flow_categories(cycle):
     ha a mező hiányzik. A `nincs` / `none` érték → ([], nyers érték)."""
     text = read(cycle / "spec-plan.md") or ""
     for name in (fld("f_validation_categories"), _LEGACY_QF_CATEGORIES):
-        m = re.search(r"\*\*" + re.escape(name) + r":\*\*\s*(.*)$", text, re.MULTILINE)
+        m = re.search(r"\*\*" + re.escape(name) + r":\*\*[ \t]*(.*)$", text, re.MULTILINE)
         if not m:
             continue
         raw = re.split(r"\s+·\s+|\*\*", m.group(1))[0].strip().strip("`").strip()
@@ -1445,6 +1459,8 @@ def main():
                              "koordináta-regiszter). Ha egyik sem létezik, a felmentés nem "
                              "alkalmazható — a check attól még fut")
     args = parser.parse_args()
+    global CONVENTIONS
+    CONVENTIONS = args.conventions
 
     cycle = Path(args.cycle_dir)
     if not cycle.is_dir():

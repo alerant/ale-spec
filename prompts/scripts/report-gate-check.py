@@ -116,16 +116,16 @@ _F_PHASES = fld("f_report_phases")
 
 SECTION_RE = re.compile(r"^##\s+" + re.escape(_SEC_REPORTING) + r"\s*$", re.IGNORECASE)
 NEXT_SECTION_RE = re.compile(r"^##\s+")
-REQUIRED_FLAG_RE = re.compile(r"\*\*" + re.escape(_F_REQUIRED) + r":\*\*\s*(\w+)",
+REQUIRED_FLAG_RE = re.compile(r"\*\*" + re.escape(_F_REQUIRED) + r":\*\*[ \t]*(\w+)",
                               re.IGNORECASE)
 SEPARATOR_ROW_RE = re.compile(r"^\|[\s:|-]+\|$")
-PATH_BASE_RE = re.compile(r"\*\*" + re.escape(_F_PATH_BASE) + r":\*\*\s*([\w-]+)",
+PATH_BASE_RE = re.compile(r"\*\*" + re.escape(_F_PATH_BASE) + r":\*\*[ \t]*([\w-]+)",
                           re.IGNORECASE)
 BASE_ROUND = {"kör-mappa", "kor-mappa", "körmappa", "round", "kör",
               "round-folder", "roundfolder"}
 BASE_FLAT = {"test-report", "testreport", "flat", "gyökér", "gyoker"}
 EMPTY_VALUES = {"", "-", "–", "—", "n/a", "na", "nincs", "none"}
-PHASES_RE = re.compile(r"\*\*" + re.escape(_F_PHASES) + r":\*\*\s*(.+)")
+PHASES_RE = re.compile(r"\*\*" + re.escape(_F_PHASES) + r":\*\*[ \t]*(.+)")
 DEFAULT_PHASES = ("validate",)
 # A riport-fázisok. A régi `post-merge` (a merge előtti, master-egyesített kör)
 # megszűnt: a PR köre a `validate` kötelezettségével fut (`pr-validate/`), a PR
@@ -330,6 +330,31 @@ def check_artifact(report_dir, rel, since=None):
 CENTRAL_RUN_ROOT = "test-runs"
 
 
+def check_sandbox_evidence(report_dir):
+    """A kör próba-telepítésének bizonyítéka: ha a `results.json` `sandbox` sora lefutott
+    (`PASS` / `FAIL`), a kör mappájában ott a `sandbox-log.md`; bukásnál a diagnosztika
+    (`sandbox/diag/`) sem üres. A kimondott kimaradás (`NOT_RUN`) okkal áll a sorban."""
+    import json
+    problems = []
+    try:
+        entries = json.loads((report_dir / "results.json").read_text(encoding="utf-8")).get("results", [])
+    except (OSError, ValueError):
+        return problems
+    for e in entries:
+        if (e.get("kategoria") or "").lower() != "sandbox":
+            continue
+        status = e.get("status")
+        if status in ("PASS", "FAIL") and not (report_dir / "sandbox-log.md").is_file():
+            problems.append(("sandbox", "sandbox.sh", "sandbox-log.md"))
+        if status == "FAIL":
+            diag = report_dir / "sandbox" / "diag"
+            if not diag.is_dir() or not any(diag.iterdir()):
+                problems.append(("sandbox", "sandbox.sh diag", "sandbox/diag/"))
+        if status == "NOT_RUN" and not e.get("kimaradas"):
+            problems.append(("sandbox", "—", "a kimaradás oka (results.json `kimaradas`)"))
+    return problems
+
+
 def reject_central_run(raw, flag):
     """`True`, ha a kapott útvonal a `test-runs/` fa alá mutat."""
     parts = [x for x in str(raw or "").replace("\\", "/").strip("/").split("/")
@@ -476,6 +501,10 @@ def main():
         print(f"  - {kategoria} ({eszkoz}): {msg}")
         if not ok:
             failures.append((kategoria, eszkoz, artefakt))
+
+    for item in check_sandbox_evidence(report_dir):
+        print(f"  - {item[0]} ({item[1]}): ✗ hiányzik — {item[2]}")
+        failures.append(item)
 
     if not checked:
         print("HIBA: a táblázat minden sora üres artefaktumot deklarál — "

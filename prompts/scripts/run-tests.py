@@ -119,6 +119,7 @@ szkript ezt a futtatás ELŐTT megfogja és exit 3-mal megáll.
 """
 import argparse
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -863,6 +864,251 @@ def deploy_failure_main(conventions_path, out_dir):
     return 0 if proc.returncode == 0 else 1
 
 
+# ── A próba-telepítés (`--sandbox`) ─────────────────────────────────────────────
+# A validálás teljes körének utolsó tesztlépése, ha a ciklus a telepítést érinti: a
+# projekt hookja (`.alespec-hooks/sandbox.sh`) a ciklus kódját egy próba-célba telepíti
+# és smoke-teszteli — a közös fejlesztői környezet futó példányához nem nyúl. A sorrendet
+# itt tartjuk, nem a hookban: `down` (a megszakadt futás maradéka) → `up` → `smoke` →
+# (bukáskor) `diag` a lebontás ELŐTT → mindig `down`. A hook kódja: 0 rendben · 1 bukott
+# (a javító hurokba megy) · 3 nincs kitöltve (kimondott kimaradás) · 4 környezeti hiba
+# (`ENV`: megállás, nem javító ágens, nem számlálódik). Ismeretlen kód → exit 2.
+SANDBOX_CATEGORY = "sandbox"
+HOOK_CODES = {0, 1, 3, 4}
+
+
+def cycle_tag(repo, cycle):
+    """A ciklus-címke a validálás próba-telepítéséhez: `<VERSION>-cycle-NN-<rövid commit>`
+    (a `VERSION` hiányában `0.0.0`, a commit hiányában `nogit`)."""
+    root = Path(repo)
+    version = "0.0.0"
+    try:
+        version = (root / "VERSION").read_text(encoding="utf-8").strip() or version
+    except OSError:
+        pass
+    m = re.match(r"(cycle-\d+)", Path(cycle).name if cycle else "")
+    num = m.group(1) if m else "cycle"
+    try:
+        sha = subprocess.run(["git", "rev-parse", "--short=7", "HEAD"], cwd=root, capture_output=True,
+                             text=True, timeout=30).stdout.strip() or "nogit"
+    except (OSError, subprocess.SubprocessError):
+        sha = "nogit"
+    return f"{version}-{num}-{sha}"
+
+
+def cycle_deploy_affected(cycle, conventions_path, repo="."):
+    """(érinti-e, ok) — a ciklus a telepítést érinti-e. Teljes flow-ban a terv
+    `Telepítést érint` mezője dönt (a kapu a két gépi jellel már összevetette); quick-flow
+    ciklusban (nincs `plan.md`) a ciklus diffje és a `spec-plan.md` fájl-hivatkozásai a
+    `Telepítési fájlok` mintáira."""
+    from doc_parsers import deploy_affected_field
+    cycle = Path(cycle) if cycle else None
+    if cycle and (cycle / "plan.md").is_file():
+        field = deploy_affected_field((cycle / "plan.md").read_text(encoding="utf-8"))
+        return field["value"] == "yes", f"plan.md: {fld('f_deploy_affected')}: {field['raw'] or '—'}"
+    return quick_flow_deploy_affected(cycle, conventions_path, repo)
+
+
+def quick_flow_deploy_affected(cycle, conventions_path, repo="."):
+    """Quick-flow: a fő branch óta változott fájlok és a `spec-plan.md` backtickes
+    útvonalai közül illeszkedik-e bármelyik a `Telepítési fájlok` mintáira."""
+    from doc_parsers import deploy_affected_by_paths
+    try:
+        info = deploy_state(Path(conventions_path).read_text(encoding="utf-8"))
+    except OSError:
+        return False, "nincs conventions.md"
+    globs = info["deploy_files"]
+    if not globs:
+        return False, f"a `{fld('f_deploy_files')}` mező üres"
+    paths = []
+    base = None
+    for ref in ("origin/main", "main", "origin/master", "master"):
+        try:
+            proc = subprocess.run(["git", "merge-base", "HEAD", ref], cwd=repo, capture_output=True,
+                                  text=True, timeout=30)
+        except (OSError, subprocess.SubprocessError):
+            break
+        if proc.returncode == 0 and proc.stdout.strip():
+            base = proc.stdout.strip()
+            break
+    if base:
+        try:
+            out = subprocess.run(["git", "diff", "--name-only", base], cwd=repo, capture_output=True,
+                                 text=True, timeout=60).stdout
+            paths += [l.strip() for l in out.splitlines() if l.strip()]
+        except (OSError, subprocess.SubprocessError):
+            pass
+    sp = Path(cycle) / "spec-plan.md" if cycle else None
+    if sp and sp.is_file():
+        paths += re.findall(r"`([^`\s]+)`", sp.read_text(encoding="utf-8"))
+    hits = deploy_affected_by_paths(paths, globs)
+    if hits:
+        return True, "a változás telepítési fájlt érint: " + ", ".join(f"`{h}`" for h in hits[:6])
+    return False, f"a változás nem érinti a `{fld('f_deploy_files')}` mintáit"
+
+
+def _hook_call(root, sub, env, timeout, log):
+    hook = root / SANDBOX_HOOK
+    started = time.time()
+    try:
+        proc = subprocess.run(["bash", str(hook), sub], cwd=root, env=env, capture_output=True,
+                              text=True, encoding="utf-8", errors="replace", timeout=timeout)
+        code, out = proc.returncode, proc.stdout + proc.stderr
+    except subprocess.TimeoutExpired:
+        code, out = 1, f"IDŐTÚLLÉPÉS ({timeout}s)"
+    except OSError as exc:
+        code, out = 4, f"a hook nem indítható: {exc}"
+    log.append((sub, code, round(time.time() - started, 1), out))
+    return code
+
+
+def sandbox_entry(conventions_path, round_dir, version, cycle, repo, timeout, ci=False):
+    """A próba-telepítés lefuttatása → (results.json-bejegyzés, kilépő kód).
+    Kilépő kód: 0 lefutott zölden vagy kimondottan kimaradt · 1 bukott · 4 környezeti hiba ·
+    2 ellentmondás (a mód `homokozó` / `helyi klaszter`, a hook váz) vagy ismeretlen hook-kód."""
+    from lang_keys import ui
+    root = _project_root(conventions_path) if Path(conventions_path).exists() else Path(repo).resolve()
+    entry = {"kategoria": SANDBOX_CATEGORY, "tipus": "nehez", "fazis": ["validate"],
+             "forras": "sandbox", "parancs": f"{SANDBOX_HOOK.as_posix()} down|up|smoke|diag|down",
+             "kornyezet": "—", "passed": 0, "failed": 0, "skipped": 0, "failed_items": [],
+             "eredmeny": None, "status": "NOT_RUN"}
+
+    def not_run(reason):
+        entry["kimaradas"] = reason
+        entry["megjegyzes"] = ui("sb_skipped").format(reason=reason)
+        return entry, 0
+
+    try:
+        info = deploy_state(Path(conventions_path).read_text(encoding="utf-8"))
+    except OSError:
+        return not_run("nincs conventions.md")
+    affected, why = cycle_deploy_affected(cycle, conventions_path, repo)
+    if not affected:
+        return not_run(ui("sb_not_affected") + f" ({why})")
+    trial = info.get("trial_deploy")
+    if trial not in ("trial_sandbox", "trial_local_cluster"):
+        mode = info.get("trial_deploy_raw") or "—"
+        return not_run(ui("sb_no_target").format(mode=mode))
+    hook_state = sandbox_hook_state(root)
+    if hook_state != "filled":
+        print(f"HIBA: `{fld('f_trial_deploy')}: {st(trial)}`, de a hook (`{SANDBOX_HOOK.as_posix()}`) "
+              f"{ui('ds_hook_' + hook_state)} — a projekt-beállítás befejezetlen: `/as-project-setup deploy`",
+              file=sys.stderr)
+        entry["status"] = "ERROR"
+        return entry, 2
+
+    round_dir = Path(round_dir)
+    diag_dir = round_dir / "sandbox" / "diag"
+    result_dir = round_dir / "sandbox" / "result"
+    diag_dir.mkdir(parents=True, exist_ok=True)
+    result_dir.mkdir(parents=True, exist_ok=True)
+    env = dict(os.environ)
+    env.update({"AS_CYCLE": Path(cycle).name if cycle else "", "AS_VERSION": version,
+                "AS_DIAG_DIR": str(diag_dir.resolve()), "AS_RESULT_DIR": str(result_dir.resolve()),
+                "AS_CI_RUN": "1" if ci or os.environ.get("AS_CI_RUN") == "1" else "0"})
+    log = []
+    outcome = None          # None = zöld; ("FAIL"|"ENV"|"SKEL"|"UNKNOWN", alparancs, kód)
+    for sub in ("down", "up", "smoke"):
+        code = _hook_call(root, sub, env, timeout, log)
+        if code == 0:
+            continue
+        if sub == "down" and code == 1:
+            continue        # a maradék bontása nem a kör ítélete
+        outcome = ({1: "FAIL", 3: "SKEL", 4: "ENV"}.get(code, "UNKNOWN"), sub, code)
+        break
+    if outcome and outcome[0] in ("FAIL", "UNKNOWN"):
+        _hook_call(root, "diag", env, timeout, log)
+    if not (outcome and outcome[0] == "SKEL" and outcome[1] == "down"):
+        _hook_call(root, "down", env, timeout, log)
+
+    lines = [f"# {ui('sb_log_title')}", "",
+             f"- `AS_CYCLE`: `{env['AS_CYCLE']}` · `AS_VERSION`: `{version}` · `AS_CI_RUN`: `{env['AS_CI_RUN']}`",
+             "", f"| {ui('sb_col_step')} | exit | s | {ui('sb_col_tail')} |", "|---|---|---|---|"]
+    for sub, code, secs, out in log:
+        tail = " ".join(out.strip().splitlines()[-3:]).replace("|", "\\|")[:300] or "—"
+        lines.append(f"| `{sub}` | {code} | {secs} | {tail} |")
+    (round_dir / "sandbox-log.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    full = round_dir / "sandbox" / "sandbox-full.log"
+    full.write_text("\n\n".join(f"$ sandbox.sh {s}\n{o}\n[exit {c}]" for s, c, _, o in log),
+                    encoding="utf-8")
+    entry["eredmeny"] = str(round_dir / "sandbox-log.md")
+    entry["sandbox_log"] = [{"alparancs": s, "exit": c} for s, c, _, _ in log]
+
+    if outcome is None:
+        parsed = None
+        xmls = sorted(result_dir.glob("**/*.xml"))
+        for x in xmls:
+            r = parse_junit(x)
+            if r:
+                parsed = r if parsed is None else tuple(a + b if isinstance(a, int) else a + b
+                                                       for a, b in zip(parsed, r))
+        if parsed:
+            entry.update(passed=parsed[0], failed=parsed[1], skipped=parsed[2], failed_items=parsed[3])
+        else:
+            entry["passed"] = 1
+            entry["megjegyzes"] = ui("sb_no_junit")
+        entry["status"] = "FAIL" if entry["failed"] else "PASS"
+        return entry, 1 if entry["failed"] else 0
+    kind, sub, code = outcome
+    if kind == "SKEL":
+        return not_run(ui("sb_skeleton"))
+    if kind == "ENV":
+        entry["status"] = "ENV"
+        entry["failed_items"] = [ui("sb_env").format(sub=sub)]
+        entry["log_tail"] = log[-2][3][-800:] if len(log) > 1 else ""
+        return entry, 4
+    if kind == "UNKNOWN":
+        print(f"HIBA: a hook `{sub}` alparancsa ismeretlen kóddal tért vissza ({code}) — érvényes: "
+              "0 · 1 · 3 · 4. Emberi döntés kell (a hook javítása).", file=sys.stderr)
+        entry["status"] = "ERROR"
+        entry["failed_items"] = [f"sandbox.sh {sub}: exit {code}"]
+        return entry, 2
+    entry["status"] = "FAIL"
+    entry["failed"] = 1
+    entry["failed_items"] = [ui("sb_failed").format(sub=sub, diag=diag_dir.as_posix())]
+    entry["diagnosztika"] = str(diag_dir)
+    fail_out = next((o for s, c, _, o in log if s == sub and c == code), "")
+    entry["log_tail"] = fail_out[-1500:]
+    return entry, 1
+
+
+def sandbox_main(args):
+    """`--sandbox`: a próba-telepítés mint a kör önálló lépése — a kör `results.json`-jához
+    fűz (`sandbox` kategória), a `sandbox-log.md`-t a kör mappájába írja."""
+    if not args.round_dir:
+        print("HIBA: a --sandbox mellé a --round-dir kötelező", file=sys.stderr)
+        return 2
+    load_secrets()
+    cycle = Path(args.plan_file).parent if args.plan_file else cycle_of_round_dir(args.round_dir)
+    round_dir, _phase_dir = normalize_round_dir(args.round_dir, cycle)
+    round_dir.mkdir(parents=True, exist_ok=True)
+    version = args.version or cycle_tag(args.repo, cycle)
+    started_at = time.time()
+    commit, dirty = code_state(args.repo)
+    entry, code = sandbox_entry(args.conventions, round_dir, version, cycle, args.repo, args.timeout)
+    if entry["status"] == "ERROR":
+        return 2
+    out_json = Path(args.json) if args.json else round_dir / "results.json"
+    payload = {"started_at": started_at, "cycle": cycle.name if cycle else None,
+               "table_source": "plan" if args.plan_file else args.table_source,
+               "commit": commit, "dirty": dirty, "results": [entry], "suggestions": []}
+    if out_json.exists():
+        merged = append_results(out_json, payload)
+        if merged is None:
+            return 2
+        payload = merged
+    with open(out_json, "w", encoding="utf-8", newline="\n") as fh:
+        json.dump(payload, fh, ensure_ascii=False, indent=2)
+    mark = {"PASS": "✓", "FAIL": "✗", "ENV": "⚠", "NOT_RUN": "·"}.get(entry["status"], "?")
+    print(f"  {mark} sandbox — `{version}` — {entry['status']}"
+          + (f": {entry.get('megjegyzes')}" if entry.get("megjegyzes") else ""))
+    for item in entry["failed_items"]:
+        print(f"      ✗ {item}")
+    if entry["status"] in ("PASS", "FAIL"):
+        print(f"  sandbox-log.md: {round_dir / 'sandbox-log.md'}")
+    print("VERDICT: " + {"PASS": "PASS", "NOT_RUN": "PASS", "FAIL": "FAIL", "ENV": "ENV"}[entry["status"]])
+    return code
+
+
 def package_smoke_finding(conventions_path, rows):
     """PS1 — `kész` deploy mellett a csomagot a cél-környezet konfigurációjával a `09`
     előtt el kell indítani: `package-smoke` sor a táblában (vagy a projekt-táblában),
@@ -1052,6 +1298,16 @@ def main():
                         help="a deploy / dev-teszt bukás-ága: előbb a `Hiba-diagnosztika` a "
                              "`<MAPPA>/diagnostics.log`-ba, utána a `Visszaállító parancs` "
                              "(`<MAPPA>/rollback.log`); exit 0 a visszaállítás zöld, 1 bukott, 2 nincs parancs")
+    parser.add_argument("--sandbox", action="store_true",
+                        help="a próba-telepítés a kör lépéseként: a projekt `.alespec-hooks/sandbox.sh` "
+                             "hookja (`down` → `up` → `smoke` → bukáskor `diag` → `down`), ha a ciklus a "
+                             "telepítést érinti és a `Próba-telepítés` `homokozó` / `helyi klaszter`; a kör "
+                             "`results.json`-jához fűz (`sandbox` kategória), a `sandbox-log.md` a kör "
+                             "mappájába. exit 0 zöld vagy kimondott kimaradás · 1 bukott · 4 környezeti "
+                             "hiba · 2 ellentmondás / ismeretlen hook-kód")
+    parser.add_argument("--version", default=None,
+                        help="a `--sandbox` telepítendő verziója (alap: ciklus-címke "
+                             "`<VERSION>-cycle-NN-<rövid commit>`; a ciklusvég hurka a léptetett verziót adja)")
     parser.add_argument("--require-env", action="store_true",
                         help="a `--lint` mellett: a cellák olyan `${VAR}` hivatkozása, amely se a "
                              "környezetben, se a `.alespec-secrets/` mappában nincs, hiba (a validálás "
@@ -1070,6 +1326,8 @@ def main():
         return deploy_success_main(args.conventions, args.deploy_success)
     if args.deploy_failure:
         return deploy_failure_main(args.conventions, args.deploy_failure)
+    if args.sandbox:
+        return sandbox_main(args)
     if not args.round_dir and not args.lint:
         parser.error("a --round-dir kötelező (csak a --lint futhat nélküle)")
     # A `.alespec-secrets/` mappa titkai a cellák `${VAR}` hivatkozásaihoz — az env var nyer,
@@ -1163,6 +1421,14 @@ def main():
                   f"fázisban ({len(matrix_all)} sorból) — nincs mit futtatni.")
             return 0
 
+    # A `sandbox` sor deklaráció: a próba-telepítés a kör külön, utolsó tesztlépése
+    # (`--sandbox`), nem a tábla-futás része — itt nem futtatjuk a parancsát.
+    if any(r["kategoria"].lower() == SANDBOX_CATEGORY for r in matrix):
+        print("· a `sandbox` sor a próba-telepítés deklarációja — a kör utolsó tesztlépése "
+              "futtatja (`run-tests.py --sandbox`), a tábla-futás nem")
+        matrix = [r for r in matrix if r["kategoria"].lower() != SANDBOX_CATEGORY]
+        if not matrix:
+            return 0
     selected = matrix
     if args.only:
         wanted = {o.lower() for o in args.only}

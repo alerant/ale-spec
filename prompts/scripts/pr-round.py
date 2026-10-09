@@ -143,7 +143,7 @@ def descriptions(cycle, folder):
 
 
 def field_value(text, label):
-    m = re.search(r"^\*\*" + re.escape(label) + r":\*\*\s*(.*)$", text, re.MULTILINE)
+    m = re.search(r"^\*\*" + re.escape(label) + r":\*\*[ \t]*(.*)$", text, re.MULTILINE)
     return m.group(1).strip() if m else None
 
 
@@ -233,7 +233,7 @@ def newest_description(cycle, folder):
 
 def proposes_drift(text):
     """A hibaleírás javasolt fázisa egy drift (`drift-NN`)?"""
-    m = re.search(r"^\*\*" + re.escape(fld("f_fv_phase")) + r":\*\*\s*(.*)$", text or "", re.MULTILINE)
+    m = re.search(r"^\*\*" + re.escape(fld("f_fv_phase")) + r":\*\*[ \t]*(.*)$", text or "", re.MULTILINE)
     return bool(m) and bool(re.search(r"\bdrift-\d{2}\b", m.group(1)))
 
 

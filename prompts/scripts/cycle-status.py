@@ -636,7 +636,7 @@ def suspension_and_bug_reports(cycle_path):
     reports = []
     for report in sorted(cycle_path.glob("bugfix-*/bug-report.md")):
         state = "?"
-        rx = re.compile(r"^\s*\*\*" + re.escape(fld("f_status")) + r":\*\*\s*(.+?)\s*$")
+        rx = re.compile(r"^\s*\*\*" + re.escape(fld("f_status")) + r":\*\*[ \t]*(.+?)\s*$")
         try:
             for line in report.read_text(encoding="utf-8").splitlines():
                 m = rx.match(line)
@@ -656,8 +656,8 @@ def failed_validations(cycle_path):
     történet — a fejléc azt mutatja, mi vár még bedolgozásra vagy lezárásra."""
     out = []
     closed = st("fv_closed").lower()
-    rx_status = re.compile(r"^\s*\*\*" + re.escape(fld("f_status")) + r":\*\*\s*(.+?)\s*$", re.MULTILINE)
-    rx_phase = re.compile(r"^\s*\*\*" + re.escape(fld("f_fv_phase")) + r":\*\*\s*(.+?)\s*$", re.MULTILINE)
+    rx_status = re.compile(r"^\s*\*\*" + re.escape(fld("f_status")) + r":\*\*[ \t]*(.+?)\s*$", re.MULTILINE)
+    rx_phase = re.compile(r"^\s*\*\*" + re.escape(fld("f_fv_phase")) + r":\*\*[ \t]*(.+?)\s*$", re.MULTILINE)
     for path in sorted(cycle_path.glob("test-report/*/failed-validation-*.md")):
         try:
             text = path.read_text(encoding="utf-8")

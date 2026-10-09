@@ -264,7 +264,7 @@ def compare_dod_rows(old_text, new_text):
 
 
 def _validation_categories(text, key="f_validation_categories"):
-    m = re.search(r"\*\*" + re.escape(fld(key)) + r":\*\*\s*(.*)$",
+    m = re.search(r"\*\*" + re.escape(fld(key)) + r":\*\*[ \t]*(.*)$",
                   text or "", re.MULTILINE)
     if not m:
         return None

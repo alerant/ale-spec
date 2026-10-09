@@ -110,6 +110,7 @@ TABLE_ROW_RE = re.compile(r"^\s*\|")
 TABLE_SEP_RE = re.compile(r"^\s*\|[\s:|-]+\|\s*$")
 HEADING_RE = re.compile(r"^(#{1,6})\s+(.*\S)\s*$")
 VALIDATE_DENY = ["conventions.md", "specs/test-conventions.md", ".ci/**", "VERSION", ".alespec-env/**",
+                 ".alespec-hooks/**",
                  ".github/workflows/**", "azure-pipelines*.yml", ".azure-pipelines/**",
                  ".gitlab-ci.yml", "Jenkinsfile", "bitbucket-pipelines.yml"]
 
@@ -135,7 +136,7 @@ def main_branch_name(conventions):
         text = Path(conventions).read_text(encoding="utf-8")
     except OSError:
         return None
-    rx = re.compile(r"^\s*[-*]?\s*\*\*" + re.escape(fld("f_main_branch")) + r":\*\*\s*(.+)$")
+    rx = re.compile(r"^\s*[-*]?\s*\*\*" + re.escape(fld("f_main_branch")) + r":\*\*[ \t]*(.+)$")
     for line in text.splitlines():
         m = rx.match(line)
         if m:

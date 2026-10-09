@@ -54,6 +54,8 @@ A `test-report/validate/validation-report.md` a validate fázis (07) futásait, 
 
 **A riport emberi olvasásra készül.** A tetején egy mondat elmagyarázza a két körtípust: a **teljes kör** minden tesztet, a statikus ellenőrzéseket, a teljes kódreview-t, a Definition of done-t és a végén a tesztek átnézését futtatja — PASS csak ilyen körből adható; a **gyors kör** egy javítás után csak a gyors teszteket, a bukott elemet és a javítás review-ját. Egy kör fejezete:
 
+**A próba-telepítés sora.** Telepítést érintő ciklus teljes körében a `Teszt lépések` táblában a `próba-telepítés` lépés: lefutott (a kör mappájában a `sandbox-log.md` — alparancsonként a kilépési kód és a kimenet vége — és a smoke eredménye), bukott (a diagnosztika a `round-NN/sandbox/diag/`-ban, a tétel a `Megállapítások` között), vagy kimaradt, okkal. A riport-kapu (`report-gate-check.py`) a lefutott vagy bukott sor mellett a `sandbox-log.md`-t, bukásnál a nem üres diagnosztika-mappát kéri; a kör-lefedettség kapuja (`RUN1`) a `sandbox` sort a kör `results.json`-jában.
+
 Négy szakasz, mindegyik címe alatt egy dőlt magyarázó sorral („Mit mutat ez a táblázat: …”):
 
 - **Teszt lépések** — egy lépés egy sor, a kezdés idejével; a kihagyott lépés indokkal szerepel („kihagyva — gyors kör”; egy kihagyott teszt-kategória sorát csak a `round-log.py --skip-category` írhatja, kézzel írt sor nem felmentés); az eredmény cellában egy szó és egy mondat — a következtetés, utána a `test-runner` szó szerinti bizonyítéka (a kiadott parancs és `X passed / Y failed / Z skipped`) —, a tételek felsorolása nélkül;
