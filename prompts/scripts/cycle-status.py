@@ -689,6 +689,21 @@ def validation_rounds(cycle_path):
                                             last=blocks[-1]["result"].upper())
 
 
+def dev_test_loop(cycle_path):
+    """A PR nélküli ciklusvég javító hurka (`test-report/dev-test/` körei) egy sorban,
+    vagy None, ha a hurok még nem futott."""
+    path = Path(cycle_path) / "test-report" / "dev-test" / "validation-report.md"
+    if not path.exists():
+        return None
+    blocks = rr.rounds(path.read_text(encoding="utf-8"))
+    if not blocks:
+        return None
+    full = sum(1 for b in blocks if b["type"] == "full")
+    light = sum(1 for b in blocks if b["type"] == "light")
+    return ui("cs_rounds_breakdown").format(total=len(blocks), full=full, light=light,
+                                            last=blocks[-1]["result"].upper())
+
+
 def pending_drifts(cycle_path):
     """A függő driftek (`jóváhagyásra vár` / `jóváhagyva`, vagy hiányzó lánc-tag)
     egysoros leírásai — a `drift-check.py` szabályai szerint."""
@@ -754,6 +769,9 @@ def render_cycle_status(cycle_path):
     rounds_line = None if is_full_flow else validation_rounds(cycle_path)
     if rounds_line:
         lines.append(f"**{ui('cs_validation_rounds')}:** {rounds_line}")
+    dt_line = dev_test_loop(cycle_path)
+    if dt_line:
+        lines.append(f"**{ui('cs_dev_test_loop')}:** {dt_line}")
     lines.append(f"**{fld('f_status')}:** {_s_label(overall)}")
     lines.append("")
     lines.append(f"| {ui('cs_phase_col')} | {fld('f_status')} | {ui('cs_evidence')} |")
@@ -868,6 +886,9 @@ def print_cycle_phases(cycle_path):
     rounds_line = None if is_full_flow else validation_rounds(cycle_path)
     if rounds_line:
         print(f"{BOLD}{ui('cs_validation_rounds')}:{RESET} {rounds_line}")
+    dt_line = dev_test_loop(cycle_path)
+    if dt_line:
+        print(f"{BOLD}{ui('cs_dev_test_loop')}:{RESET} {dt_line}")
 
     status_color = GREEN if overall == DONE else YELLOW
     print(f"{BOLD}{fld('f_status')}:{RESET} {status_color}{_s_label(overall)}{RESET}\n")

@@ -537,7 +537,8 @@
       "sb_no_junit": "a smoke nem adott JUnit XML-t — a bizonyíték a hook kilépő kódja",
       "sb_log_title": "Próba-telepítés",
       "sb_col_step": "alparancs",
-      "sb_col_tail": "a kimenet vége"
+      "sb_col_tail": "a kimenet vége",
+      "cs_dev_test_loop": "A ciklusvég javító hurka (dev-teszt)"
     }
   },
   "en": {
@@ -1078,7 +1079,8 @@
       "sb_no_junit": "the smoke gave no JUnit XML — the evidence is the exit code of the hook",
       "sb_log_title": "Trial deploy",
       "sb_col_step": "subcommand",
-      "sb_col_tail": "the tail of the output"
+      "sb_col_tail": "the tail of the output",
+      "cs_dev_test_loop": "The fix loop of the end of the cycle (dev test)"
     }
   }
 }

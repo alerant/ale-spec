@@ -20,6 +20,8 @@ scripts:
   - "scripts/run-tests.py — a dev-teszt a plan gépi táblájából (--phase dev-test), quick-flow ciklusban a projekt-szintű táblából"
   - "scripts/report-gate-check.py — a dev-teszt riport-artefaktumai (TR3)"
   - "scripts/failed-validation.py — a dev-teszt hibaleírásának sorszáma és lezárása (--folder dev-test)"
+  - "scripts/pr-round.py — a dev-teszt javító hurkának ítélete (verdict --folder dev-test) és a ds22 hibaleírása (describe)"
+  - "scripts/ds22-gate-check.py — a generált dokumentáció kapuja a hurok javítása után"
   - "scripts/notify.py — értesítés bukásnál"
   - "scripts/cycle-status.py — a generált cycle-status.md (--write)"
   - "scripts/drift-check.py — a függő drift kapuja és a beépítés ellenőrzése"
@@ -87,13 +89,13 @@ A ciklus lezárása **öt lépésben, kötött sorrendben**:
 
 1. **Merge előtti doc-sync ellenőrzés** (DS23.2) — változott-e kód a `08` óta (quick-flow ciklusban kimarad: ott nincs doc-sync).
 2. **Integrációs frissítés:** a fő branch **behozása a ciklus ágába** (rebase vagy merge, W2/RM5), utána a **verzió-léptetés** (`version-bump.py`).
-3. **Deploy a teszt-környezetre és dev-teszt** — csak ha a `conventions.md`-ben van deploy-szekció: megerősítés → deploy → health-check → dev-teszt → bizonyíték a `test-report/dev-test/` mappába.
+3. **Deploy a teszt-környezetre és dev-teszt** — csak ha a `conventions.md`-ben van deploy-szekció: megerősítés → deploy → health-check → dev-teszt → bizonyíték a `test-report/dev-test/` mappába; bukáskor **javító hurok** (a validáló skill a `dev-test/` mappába), utána újra deploy és dev-teszt.
 4. **Beolvasztás** kötelező felhasználói megerősítés után (RD8), majd **a ciklus ágának törlése**. <!-- INCLUDE:shared/commit-no-ask.md#commit-rule -->
 5. **Roadmap-lezárás** és a generált `cycle-status.md`.
 
 > **🔴 A sorrend nem felcserélhető.** A deploy és a dev-teszt a beolvasztás **előtt** fut, a ciklus ágáról. Ha fordítva tennénk, a bukás pillanatában a `main`-en már ott állna a ciklus teljes diffje, és a javítás visszavezetése egy **második** beolvasztás lenne. Így viszont bukásnál a `main` **érintetlen**, a teszt-környezet visszaáll az előző verzióra, a javítás a ciklus ágán megy, és a beolvasztás egyszer történik.
 
-Ebben a fázisban **nincs önjavító hurok és nincs subagent**: ha egy ellenőrzés bukik, a helyes lépés a visszairányítás egy korábbi fázisra (a hibaleírás megmondja, melyikre), nem a helyben javítás.
+**A dev-teszt bukása javító hurkot indít** (a PR körének mintájára): a validáló skill (`/as-validate`, quick-flow ciklusban `/as-validate-quick-flow`) fut a `test-report/dev-test/` mappába, a saját javító ágenseivel és közös számlálójával — ez a skill maga subagentet nem indít. A kézi visszaút (hibaleírás → a fogadó fázis → `07` → `08` → ide) csak a hurok kimerülése, nem javítható eset vagy környezeti hiba után jön. Minden más bukó ellenőrzésnél (a doc-sync, a review, a beolvasztás kapui) a visszairányítás marad.
 
 ---
 
@@ -263,9 +265,9 @@ python3 <platform-scripts-mappa>/failed-validation.py close specs/cycle-NN-<cycl
   --folder dev-test --timestamp "<ÉÉÉÉ-HH-NN ÓÓ:PP>"
 ```
 
-### A dev-teszt bukása
+### A dev-teszt bukása — a javító hurok
 
-A bukás **nem visszanyitás**, hanem a még nyitott ciklus folytatása. Ebben a sorrendben:
+A bukás **nem visszanyitás**, hanem a még nyitott ciklus folytatása — és **nem kézi visszaút**: a dev-teszt bukása ugyanazt a javító hurkot indítja, mint a PR köre (`09b`), csak a kör mappája a `test-report/dev-test/`. Ebben a sorrendben:
 
 1. **A bizonyíték marad** (`test-report/dev-test/`: a `deploy-log.md`, a `deploy.log`, a `results.json`, a tesztriportok) — **ne töröld, ne írd felül**.
 2. **Diagnosztika, utána a teszt-környezet visszaállítása — egy hívással, ebben a sorrendben** (a futó példány logja és a cél-környezet eseményei a visszaállítás után elvesznek):
@@ -273,33 +275,53 @@ A bukás **nem visszanyitás**, hanem a még nyitott ciklus folytatása. Ebben a
    python3 <platform-scripts-mappa>/run-tests.py --conventions conventions.md \
      --deploy-failure specs/cycle-NN-<cycle-name>/test-report/dev-test
    ```
-   A script előbb a **<field:f_deploy_diagnostics>** parancsát futtatja a `diagnostics.log`-ba, utána a **<field:f_deploy_rollback_command>** mezőt szó szerint (`rollback.log`). A kimenetét írd a deploy naplójába. **Ne futtasd kézzel a visszaállító parancsot a script előtt.** `exit 1` → a visszaállítás is bukott: mondd ki **hangsúlyosan** a záró üzenetben, hogy a teszt-környezet a hibás verzión áll.
-3. **A verzió-léptetés visszaállítása** — a léptetés commitolva volt (2/b), a script a léptetés előtti állapotra állítja vissza a fájlokat a munkafában és az indexben:
+   A script előbb a **<field:f_deploy_diagnostics>** parancsát futtatja a `diagnostics.log`-ba, utána a **<field:f_deploy_rollback_command>** mezőt szó szerint (`rollback.log`). A kimenetét írd a deploy naplójába. **Ne futtasd kézzel a visszaállító parancsot a script előtt.** `exit 1` → a visszaállítás is bukott: mondd ki **hangsúlyosan** a záró üzenetben, hogy a teszt-környezet a hibás verzión áll, és a hurok nem indul (*Megállás*).
+3. **Környezeti hiba vagy a ciklus hibája?** **Környezeti hiba** — nem kódhiba, a javító hurok nem segít rajta: az előfeltétel-ellenőrzés bukott; a cél-környezet nem érhető el (hozzáférés, hálózat, registry, névtér); a dev-teszt futtatója `exit 4`-et vagy `exit 2`-t adott; vagy ez a deploy-lánc **első futása** (a 3/a szerint), és a deploy vagy a health-check bukott (a lánc hibája, nem a cikluské). Ilyenkor a *Megállás* jön, `<field:f_fv_phase>`: nincs — környezeti hiba; hurok nincs, a számláló nem nő. **Minden más bukás** (a csomag nem indul, a health-check a ciklus kódja miatt piros, a dev-teszt tesztje bukik) a javító hurokba megy.
+4. **A javító hurok — a validáló skill a `dev-test/` mappába.** A verzió-léptetés **marad** (a hurok teljes köre a léptetett verzióval próba-telepít). Futtasd a ciklus típusa szerinti validáló skillt:
+
+   ```
+   /as-validate input: @specs/cycle-NN-<cycle-name> kör-mappa: dev-test
+   ```
+
+   _(quick-flow ciklusban: `/as-validate-quick-flow input: @specs/cycle-NN_quick-flow_<cycle-name> kör-mappa: dev-test`.)_
+
+   - A skill a saját szabályai szerint fut (a paramétertáblája a `dev-test` mappára): az **első kör a dev-teszt bukásának bizonyítékából indul** (a `test-report/dev-test/` `results.json`-jának bukott tételei, a health-check vagy a deploy hibája a `diagnostics.log`-gal — `DT-NN` tételként a kör megállapításai közé), a javító ágensek javítanak, a teljes kör a tesztek, a statikus réteg és a review után **próba-telepítést** futtat a léptetett verzióval (ha a projektnek van próba-célja); legfeljebb **három javítási kísérlet egy közös számlálón** (`test-report/dev-test/failure-counter.json`); nem javítható esetben azonnal megáll, és hibaleírást ír a `dev-test/` mappába.
+   - **Ha a platformod skillből nem tud skillt indítani**, állj meg, és add a felhasználónak a fenti parancsot; a validálás után futtasd újra ezt a skillt — a 3. lépéstől folytatja (a `dev-test/` utolsó lezárt köre zöld teljes kör → az 5. pont).
+   - **A hurok ítélete** gépi:
+     ```bash
+     python3 <platform-scripts-mappa>/pr-round.py verdict specs/cycle-NN-<cycle-name> --folder dev-test
+     ```
+     `PASS` → az 5. pont; `exit 1` (elfogyott a három kísérlet) vagy `exit 2` (nem javítható, emberi döntés) → *Megállás*.
+5. **Zöld hurok után:** a teljes flow-ban a generált dokumentáció kapuja (a kód változott) — `python3 <platform-scripts-mappa>/ds22-gate-check.py docs-generated/ --marker cycle-NN --spec-file specs/cycle-NN-<cycle-name>/spec.md --plan-file specs/cycle-NN-<cycle-name>/plan.md`; `exit 1` → a generált dokumentációt nem javítod: hibaleírás a `08`-nak (`python3 <platform-scripts-mappa>/pr-round.py describe specs/cycle-NN-<cycle-name> --kind ds22 --folder dev-test --details-file <a kimenet fájlja>`), és *Megállás* — a `08` a lezárt fázis utáni újrafuttatás ágán dolgozza fel. Zöld kapu után **vissza a 3/a lépéshez**: a javított kód a futó példánnyal már nem azonos, ezért újra megerősítés → valódi deploy → health-check → dev-teszt (a hurok második kimenete: újra bukás → újra ez a szakasz, ugyanazon a számlálón). Zöld dev-teszt után a 3/e lépés a `DEPLOY_LAST_SUCCESS`-et írja, és lezárja a `dev-test/` nyitott hibaleírásait.
+
+### Megállás — a hurok kimerült, nem javítható, vagy környezeti hiba
+
+1. **A verzió-léptetés visszaállítása** — a léptetés commitolva volt (2/b), a script a léptetés előtti állapotra állítja vissza a fájlokat a munkafában és az indexben:
    ```bash
    python3 <platform-scripts-mappa>/version-bump.py specs/cycle-NN-<cycle-name> --restore
    ```
-4. **A hibaleírás:** a sorszámot ne számold kézzel —
+2. **A hibaleírás:** ha a validáló skill már megírta (a hurok megállt), az az irányadó — ne írj másodikat. Környezeti hibánál és a hurok előtti megállásnál te írod; a sorszámot ne számold kézzel —
    ```bash
    python3 <platform-scripts-mappa>/failed-validation.py next specs/cycle-NN-<cycle-name> --folder dev-test
    ```
-   — és írd meg a kiírt `test-report/dev-test/failed-validation-NN.md`-t ezzel a sablonnal (az **Ellenőrzés** a dev-teszt, a **Bizonyíték** a `test-report/dev-test/`, a *Mit próbált a hurok* szakaszba: itt nincs javító hurok — a deploy és a health-check eredménye kerül; a *Melyik fázisban lehet a hiba*: kódhiba → `06`; a dev-teszt tesztjének vagy a tervnek a tartalmi hiánya (a teszt csak a forgatókönyv vagy a `DoD` módosításával lenne zöld, vagy a telepített rendszert mérő forgatókönyv hiányzik) → szintén `06` — a jóváhagyott terv hibája nem visz vissza tervezési fázisba, a `06` a saját szabálya szerint driftet nyit; quick-flow ciklusban a `tasks.md` (a `spec-plan.md` hibáját a `/as-quick-flow` közvetlenül javítja); környezeti hiba → nincs fázis, a hiba elhárítása után újrapróbálás). **A *Bizonyíték* sorában** hivatkozz a `diagnostics.log`-ra; ha a <field:f_deploy_diagnostics> nincs megadva, írd ki, hogy az ok a visszaállítás után nem visszakereshető. **Ha ez volt a lánc első futása** (a 3/a szerint) és a deploy vagy a health-check bukott, a leírás a **deploy-lánc** hibáját írja le (a parancs, a csomag eljuttatása, a cél-környezet konfigurációja) — környezeti hiba, nincs fázis —, nem a ciklusét:
+   — és írd meg a kiírt `test-report/dev-test/failed-validation-NN.md`-t ezzel a sablonnal (az **Ellenőrzés** a dev-teszt, a **Bizonyíték** a `test-report/dev-test/` és a `diagnostics.log` — ha a <field:f_deploy_diagnostics> nincs megadva, írd ki, hogy az ok a visszaállítás után nem visszakereshető; a *Mit próbált a hurok* szakaszba a deploy és a health-check eredménye, és ha futott, a hurok köreinek összefoglalója; a *Melyik fázisban lehet a hiba*: kódhiba → `06`; a dev-teszt tesztjének vagy a tervnek a tartalmi hiánya → szintén `06`, a `06` a saját szabálya szerint driftet nyit; quick-flow ciklusban a `tasks.md`; környezeti hiba → nincs fázis, a hiba elhárítása után újrapróbálás). **Ha ez volt a lánc első futása**, a leírás a **deploy-lánc** hibáját írja le (a parancs, a csomag eljuttatása, a cél-környezet konfigurációja), nem a ciklusét:
    <!-- INCLUDE:lang/07-validate.md#failed-validation-sablon -->
-5. **Commit a ciklus ágára** — a bizonyíték, a visszaállított léptetés és a hibaleírás együtt; a `main` érintetlen:
+3. **Commit a ciklus ágára** — a bizonyíték, a visszaállított léptetés és a hibaleírás együtt; a `main` érintetlen:
    ```bash
    git add specs/cycle-NN-<cycle-name>/test-report/dev-test VERSION <a 2/b lépés CHANGED sorainak fájljai>
    git commit -m "cycle-NN: 09 - dev-teszt bukott (failed-validation-NN)"
    ```
-6. **Értesítés:**
+4. **Értesítés:**
    ```bash
    python3 <platform-scripts-mappa>/notify.py --phase dev-test \
      --cycle specs/cycle-NN-<cycle-name> --status fail \
      --body "<a bukás oka> — test-report/dev-test/failed-validation-NN.md"
    ```
    Ha a `Notification channel` `none`, ez a lépés kimarad.
-7. **A folytatás a felhasználó szeme elé:** regeneráld a `cycle-status.md`-t (5. lépés 2. pont), írd ki szó szerint ezt az üzenetet, és állj meg:
+5. **A folytatás a felhasználó szeme elé:** regeneráld a `cycle-status.md`-t (5. lépés 2. pont), írd ki szó szerint ezt az üzenetet, és állj meg:
    <!-- INCLUDE:lang/09-merge.md#dev-teszt-bukas-uzenet -->
 
-A fogadó fázis a hibaleírással újra lefut, a lánc onnan a szokásos úton tér vissza ide (`07` → `08` → ez a skill, a 2. lépéstől): a léptetés újraszámolódik, a deploy és a dev-teszt újra fut, és zöld dev-teszt után a 3/e lépés lezárja a hibaleírást. Ha a bukás **nem ehhez a ciklushoz tartozik** (másik ciklus regressziója, környezeti hiba), a leírás nem javasol fázist: a döntés emberi (új ciklus indulhat rá, `/as-add-cycles`).
+A kézi út (a fogadó fázis a hibaleírással újra lefut, a lánc onnan a szokásos úton tér vissza ide: `07` → `08` → ez a skill, a 2. lépéstől) **csak a megállás után** jön: a léptetés újraszámolódik, a deploy és a dev-teszt újra fut, és zöld dev-teszt után a 3/e lépés lezárja a hibaleírást. Ha a bukás **nem ehhez a ciklushoz tartozik** (másik ciklus regressziója, környezeti hiba), a leírás nem javasol fázist: a döntés emberi (új ciklus indulhat rá, `/as-add-cycles`).
 
 ---
 

@@ -4,7 +4,7 @@ description: "(descriptions.json)"
 role: "(descriptions.json)"
 called_by: ["skills/07-validate.md", "skills/validate-quick-flow.md"]
 inputs:
-  - "the worklist of the failed round: specs/cycle-NN-<name>/test-report/validate/round-NN/validate-task.md (the caller gives the round folder; in the PR round pr-validate/) — the items with fixer: review-fixer"
+  - "the worklist of the failed round: specs/cycle-NN-<name>/test-report/validate/round-NN/validate-task.md (the caller gives the round folder; in the PR round pr-validate/, in the fix loop of the PR-less end of the cycle dev-test/) — the items with fixer: review-fixer"
   - "the review of the failed round (round-NN/code-review.md — MF-NN / SG-NN / NH-NN) or the test review (round-NN/test-review.md — TMF-NN / TSG-NN / TNH-NN), with the complete description of the items"
 outputs:
   - "Corrected source code and tests + the closed items of the worklist and the check-log.md of the round (it does not touch tasks.md)"

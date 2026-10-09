@@ -4,7 +4,7 @@ description: "(descriptions.json)"
 role: "(descriptions.json)"
 called_by: ["skills/07-validate.md", "skills/validate-quick-flow.md"]
 inputs:
-  - "a bukott kör munkalistája: specs/cycle-NN-<name>/test-report/validate/round-NN/validate-task.md (a hívó adja meg a kör mappáját; a PR körében pr-validate/) — a tételek, amelyeknél javító: implement-fixer"
+  - "a bukott kör munkalistája: specs/cycle-NN-<name>/test-report/validate/round-NN/validate-task.md (a hívó adja meg a kör mappáját; a PR körében pr-validate/, a PR nélküli ciklusvég javító hurkában dev-test/) — a tételek, amelyeknél javító: implement-fixer"
   - "a lista bizonyíték-hivatkozásai a kör mappájában: results.json, static-<név>.log, és ha Sonar hibázott, a kör sonar-report.md-je"
   - "egy jóváhagyott, beépített drift taskjai: a tasks.md ## drift-NN szekciója (a 07 drift-menete után; a hívó megadja a sorszámot és a kör mappáját)"
 outputs:

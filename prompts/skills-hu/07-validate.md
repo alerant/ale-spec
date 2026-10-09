@@ -63,7 +63,7 @@ Ez a folyamat **7. fázisa (0–9)**: 0-init · 1-ciklusok · 2-spec · 3-plan �
 
 A prompt bemenete a ciklus mappája (pl. `specs/cycle-NN-<cycle-name>`). A validációhoz szükséges fájlokat (`spec.md`, `plan.md`, `tasks.md`) ebben a mappában találod.
 
-A hívó két paramétert adhat meg a bemenetben (lásd „A hívó skill paraméterei"): `kör-mappa: pr-validate` — a kör mappája; megadás nélkül **mindig** `validate`, így egy kézi `/as-validate` hívás soha nem kerül a PR körének mappájába — és `javíthat: nem` — megadás nélkül a hurok javíthat. Más paraméter nincs: a validálás ugyanaz a fejlesztő gépén és a PR körében.
+A hívó két paramétert adhat meg a bemenetben (lásd „A hívó skill paraméterei"): `kör-mappa: pr-validate` (a PR köre) vagy `kör-mappa: dev-test` (a PR nélküli ciklusvég javító hurka, a dev-teszt bukása után) — a kör mappája; megadás nélkül **mindig** `validate`, így egy kézi `/as-validate` hívás soha nem kerül a PR körének mappájába — és `javíthat: nem` — megadás nélkül a hurok javíthat. Más paraméter nincs: a validálás ugyanaz a fejlesztő gépén és a PR körében.
 
 ## <field:f_prerequisite>
 
@@ -165,7 +165,7 @@ Az alábbi szakaszok egy része (a kör kezelése, a validálási lépések, az 
 
 | Paraméter | Értéke ebben a skillben |
 |---|---|
-| a kör mappája (`<val-mappa>`) — a hívótól | `validate` (alapérték: `test-report/validate/`); `pr-validate` **csak**, ha a hívó a bemenetben kifejezetten megadja (`kör-mappa: pr-validate` — a PR köre) |
+| a kör mappája (`<val-mappa>`) — a hívótól | `validate` (alapérték: `test-report/validate/`); `pr-validate` **csak**, ha a hívó a bemenetben kifejezetten megadja (`kör-mappa: pr-validate` — a PR köre); `dev-test` **csak** a PR nélküli ciklusvég hívására (`kör-mappa: dev-test` — a dev-teszt bukása után): ilyenkor **az első kör a dev-teszt bukásának bizonyítékából indul** — a `test-report/dev-test/` `results.json`-jának bukott tételei, a health-check vagy a deploy hibája a `diagnostics.log`-gal — `DT-NN` azonosítóval, `<status:must_fix>` tételként a kör megállapításai közé kerül (a kör a saját lépései után is FAIL, amíg egy `DT-NN` nyitott); a javítás után a teljes megerősítő kör zöldje zárja őket, a valódi igazolás a ciklusvég újra-deployja; a PASS státusz-írása elmarad (a ciklus már `<status:done>`) |
 | javíthat-e — a hívótól | igen (alapérték); `javíthat: nem` mellett a kör a diagnózisig fut, bukásnál javítás nélkül hibaleírással áll meg |
 | a terv fájlja (`<terv-fájl>`) | `plan.md` |
 | a tesztek forrása | a `plan.md` gépi futtatási táblája (`run-tests.py`) |

@@ -63,7 +63,7 @@ This is **phase 7 (0–9)** of the process: 0-init · 1-cycles · 2-spec · 3-pl
 
 The input of the prompt is the folder of the cycle (e.g. `specs/cycle-NN-<cycle-name>`). You find the files needed for the validation (`spec.md`, `plan.md`, `tasks.md`) in this folder.
 
-The caller may give two parameters in the input (see "The parameters of the calling skill"): `round-folder: pr-validate` — the round folder; without it **always** `validate`, so a manual `/as-validate` call never ends up in the folder of the PR round — and `may-fix: no` — without it the loop may fix. There is no other parameter: the validation is the same on the developer's machine and in the PR round.
+The caller may give two parameters in the input (see "The parameters of the calling skill"): `round-folder: pr-validate` (the PR round) or `round-folder: dev-test` (the fix loop of the PR-less end of the cycle, after a failure of the dev test) — the round folder; without it **always** `validate`, so a manual `/as-validate` call never ends up in the folder of the PR round — and `may-fix: no` — without it the loop may fix. There is no other parameter: the validation is the same on the developer's machine and in the PR round.
 
 ## <field:f_prerequisite>
 
@@ -167,7 +167,7 @@ Part of the sections below (the round handling, the validation steps, the self-h
 
 | Parameter | Its value in this skill |
 |---|---|
-| the round folder (`<val-folder>`) — from the caller | `validate` (the default: `test-report/validate/`); `pr-validate` **only** if the caller gives it explicitly in the input (`round-folder: pr-validate` — the PR round) |
+| the round folder (`<val-folder>`) — from the caller | `validate` (the default: `test-report/validate/`); `pr-validate` **only** if the caller gives it explicitly in the input (`round-folder: pr-validate` — the PR round); `dev-test` **only** at the call of the PR-less end of the cycle (`round-folder: dev-test` — after a failure of the dev test): then **the first round starts from the evidence of the dev test failure** — the failed items of the `results.json` of `test-report/dev-test/`, the error of the health check or the deploy with `diagnostics.log` — they go among the findings of the round with a `DT-NN` identifier, as `<status:must_fix>` items (the round is a FAIL after its own steps too, while a `DT-NN` is open); after the fix the green of the full confirmation round closes them, the real confirmation is the redeploy of the end of the cycle; the status write of the PASS is left out (the cycle is already `<status:done>`) |
 | may it fix — from the caller | yes (the default); with `may-fix: no` the round runs up to the diagnosis, and at a failure it stops with a failure description, without a fix |
 | the plan file (`<plan-file>`) | `plan.md` |
 | the source of the tests | the machine-readable run table of `plan.md` (`run-tests.py`) |

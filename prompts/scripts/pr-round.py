@@ -267,7 +267,7 @@ def classify(cycle, folder, no_fix):
         if no_fix:
             return "NO-FIX", 1, 0, "a PR forkból érkezett, a hurok nem javíthatott"
         return "NOT-FIXABLE", 2, fixes, "nem javítható eset"
-    return "INCOMPLETE", 2, fixes, "a validálás nem zárult le (nincs zöld teljes kör, és megállás sem)"
+    return "INCOMPLETE", 2, max(fails - 1, 0), "a validálás nem zárult le (nincs zöld teljes kör, és megállás sem)"
 
 
 def cmd_verdict(args):
