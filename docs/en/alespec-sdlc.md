@@ -219,7 +219,7 @@ be forgotten.
 
 One entry point, three branches. If the main branch is **ahead** of the cycle branch, every phase skill stops, prints the fact, and offers this command (the cycle end, `00`/`01`, the helper commands outside a cycle and the CI run are exceptions).
 
-**A) There was a bugfix cycle.** It brings fresh `main` into the cycle branch — rebase if the
+**A) There was a bugfix cycle.** First it checks mechanically whether the bugfix cycle (the `Bugfix cycle` field of `suspended.md`) is closed (`✅`) in the roadmap of the main branch: if not, it stops, because the cycle would continue without the fix (`main-ahead-check.py --suspension`). Then it brings fresh `main` into the cycle branch — rebase if the
 branch is not pushed, **merge** if a PR is open on it —, deletes the suspension marker, and hands
 over to `05-analyze`: anchors, file existence, plan↔code consistency, semantic round. On `PASS`
 the cycle continues where it left off; on `FAIL` the findings belong to the plan or task phase. A roadmap conflict

@@ -212,7 +212,7 @@ felejthető el.
 
 Egy belépő, három ág. Ha a fő branch **előrébb jár** a ciklus ágánál, minden fázis-skill megáll, kiírja a tényt, és felajánlja ezt a parancsot (a ciklusvég, a `00`/`01`, a cikluson kívüli segédparancsok és a CI-futás kivétel).
 
-**A) Volt hibajavító ciklus.** Behozza a friss `main`-t a ciklus ágába — rebase, ha az ág nincs
+**A) Volt hibajavító ciklus.** Előbb gépileg ellenőrzi, hogy a hibajavító ciklus (a `suspended.md` `Hibajavító ciklus` mezője) a fő branch roadmapjában lezárt-e (`✅`): ha nem, megáll, mert a ciklus a javítás nélkül folytatódna (`main-ahead-check.py --suspension`). Utána behozza a friss `main`-t a ciklus ágába — rebase, ha az ág nincs
 pusholva; **merge**, ha PR van nyitva rá —, törli a felfüggesztés jelölőjét, és az `05-analyze`-ra
 adja át a szót: horgonyok, fájllétezés, terv↔kód konzisztencia, szemantikai kör. `PASS` esetén a
 ciklus ott folytatódik, ahol tartott; `FAIL` esetén a megállapítások a terv- vagy a task-fázis

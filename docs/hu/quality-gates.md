@@ -124,7 +124,7 @@ A `reviewer` **read-only diagnoszta** (mint az `analyzer`): csak a jelentést í
 
 ## 18. Test-reviewer agent (agents/test-reviewer.md)
 
-**Mikor hívja meg:** a **07** fázis, **a zöld teljes kör végén** (és csak teljes flow-ban — a quick-flow validálásban nincs). Ekkor minden teszt lefutott és zöld, a review tiszta, a DoD teljesül, a tesztek pedig már nem változnak a körön belül; a kérdés nem az, hogy zöldek-e, hanem hogy **azt ellenőrzik-e, amit kell**.
+**Mikor hívja meg:** a **07** fázis, **a zöld teljes kör végén** (és csak teljes flow-ban — a quick-flow validálásban nincs). Ekkor minden teszt lefutott és zöld, a review tiszta, a DoD teljesül, a tesztek pedig már nem változnak a körön belül; a kérdés nem az, hogy zöldek-e, hanem hogy **azt ellenőrzik-e, amit kell**. Az időzítés őre (a riport-kapu) azt nézi, hogy az átnézés **előtt** nem volt bukott lépés a körben; ha maga az átnézés talál `TMF-NN` tételt, az a kör eredménye, nem időzítési hiba.
 
 **Mit csinál:** read-only diagnoszta, mint a `reviewer` — a ciklus teszt-diffjét három dologhoz méri: a `specs/test-conventions.md` visszatérő teszt-elvárásaihoz, a spec teszt-eseteihez és `DoD-NN` pontjaihoz, és a terv `TS-NN` forgatókönyveihez, a kör `results.json`-ja szerint (a teszteket **nem futtatja**). A `reviewer` két teszt-pontja (lefedik-e a tesztek az új logikát, nincs-e üres teszt-törzs) és a `test-substance-check.py` a helyén marad: a `test-reviewer` azt nézi, ami máshol nincs. Ha a hurokban tesztváltozás volt, azt kiemelten nézi.
 

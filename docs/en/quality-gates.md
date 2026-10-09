@@ -123,7 +123,7 @@ The `reviewer` is a **read-only diagnostician** (like the `analyzer`): it writes
 
 ## 18. The test-reviewer agent (agents/test-reviewer.md)
 
-**When it is called:** the **07** phase, **at the end of the green full round** (and only in the full flow — the quick-flow validation has none). By then every test has run and is green, the review is clean, the DoD is satisfied, and the tests no longer change within the round; the question is not whether they are green but whether **they check what they should**.
+**When it is called:** the **07** phase, **at the end of the green full round** (and only in the full flow — the quick-flow validation has none). By then every test has run and is green, the review is clean, the DoD is satisfied, and the tests no longer change within the round; the question is not whether they are green but whether **they check what they should**. The timing guard (the report gate) checks that there was no failed step in the round **before** the review; if the review itself finds a `TMF-NN` item, that is the result of the round, not a timing error.
 
 **What it does:** a read-only diagnostician like the `reviewer` — it measures the cycle's test diff against three things: the recurring test expectations of `specs/test-conventions.md`, the spec's test cases and `DoD-NN` points, and the plan's `TS-NN` scenarios, according to the round's `results.json` (it does **not run** the tests). The two test points of the `reviewer` (do the tests cover the new logic, is there no empty test body) and `test-substance-check.py` stay where they are: the `test-reviewer` looks at what exists nowhere else. If there was a test change in the loop, it looks at that with emphasis.
 
