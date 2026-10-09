@@ -65,6 +65,7 @@ After installation you can reach the skills in the platform's chat interface by 
 | `/as-create-pr` → `/as-merge` | The PR branch in two steps: opening the PR, then the merge — in the PR round the validation runs with a self-healing loop, in centralized SDD in the CI. |
 | `/as-brainstorm` | Exploratory ideation **before the spec**, with a persistent working file; at the end it hands over to the flow. |
 | `/as-report-bug` | Recording an **out-of-turn bug** (expected vs. observed, reproduction, a reproducing test) and routing it: part of the running cycle, or a separate bugfix cycle that suspends the running one. |
+| `/as-report-alespec-issue` | An analysis of where **the framework** (not the project) got stuck or behaved wrongly — with facts, the installed version, a proposal for fixing the framework; after approval, as an issue to the framework's developers |
 | `/as-synchronize-cycle` | Bringing a cycle back in sync after a bug fix: the fresh main branch + revalidation, or walking the phases again for an incorporated bug report. |
 | `/as-quick-flow` | Starting the simplified flow for small tasks (spec → task → implementation). |
 | `/as-cycle-status` | Checking the status of the cycles (interactive TUI or command-line output). |

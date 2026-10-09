@@ -72,7 +72,7 @@
 - [x] `P11` — a HTTPS projekt-szintű része és a helyi tanúsítványok (`D17`, `D18`)
 - [x] `P12` — a tanúsítvány a spec-ben, a tervben és a tesztekben (`D17`, `D19`)
 - [x] `P13` — a HTTPS a quick-flow-ban (`D20`)
-- [ ] `P14` — az `as-report-alespec-issue` skill és a sablon (`D22`–`D24`)
+- [x] `P14` — az `as-report-alespec-issue` skill és a sablon (`D22`–`D24`)
 - [ ] `P15` — a továbbítás (`D25`)
 - [ ] `P16` — az emlékeztető sor (`D22`)
 - [ ] `P17` — az apró leletek (`D26`)

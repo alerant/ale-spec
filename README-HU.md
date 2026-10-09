@@ -65,6 +65,7 @@ A telepítés után a platform chat felületén a `/` karakter leütésével ér
 | `/as-create-pr` → `/as-merge` | A PR-es ág két lépésben: a PR megnyitása, majd a beolvasztás — a PR körében a validálás önjavító hurokkal fut, központosított SDD-ben a CI-ben. |
 | `/as-brainstorm` | Feltáró ötletelés **a spec előtt**, perzisztens munkafájllal; a végén átad a flow-nak. |
 | `/as-report-bug` | Egy **soron kívül érkező hiba** rögzítése (várt vs. tapasztalt, repró, reprodukáló teszt) és irányítása: a futó ciklus része, vagy külön hibajavító ciklus, ami a futót felfüggeszti. |
+| `/as-report-alespec-issue` | Elemzés arról, hogy **a keret** (nem a projekt) hol akadt el vagy viselkedett rosszul — tényekkel, a telepített verzióval, javaslattal a keret javítására; jóváhagyás után issue-ként a keret fejlesztőihez |
 | `/as-synchronize-cycle` | Egy ciklus visszaszinkronizálása egy hibajavítás után: a friss fő branch + újravalidálás, vagy a fázisok újrajárása egy bedolgozandó hibajegyhez. |
 | `/as-quick-flow` | Az egyszerűsített flow elindítása kis feladatokhoz (spec → task → implementáció). |
 | `/as-cycle-status` | A ciklusok státuszának ellenőrzése (interaktív TUI vagy parancssori kiírás). |

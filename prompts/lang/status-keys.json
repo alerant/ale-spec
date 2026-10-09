@@ -131,7 +131,14 @@
       "round_fixed_items": "Javított tételek",
       "cv_tls": "HTTPS és tanúsítványok",
       "plan_tls_connections": "TLS-kapcsolatok",
-      "plan_http_exceptions": "HTTP-kivételek"
+      "plan_http_exceptions": "HTTP-kivételek",
+      "ai_summary": "1. Összefoglaló",
+      "ai_timeline": "2. Idővonal",
+      "ai_cause": "3. A technikai ok",
+      "ai_why_not": "4. Miért nem oldotta meg a keret magától",
+      "ai_changes": "5. Mit kell változtatni a keretben",
+      "ai_acceptance": "6. Elfogadási kritériumok",
+      "ai_open": "7. Nyitott kérdések"
     },
     "fields": {
       "f_status": "Státusz",
@@ -292,7 +299,14 @@
       "f_tls_mtls": "mTLS",
       "f_tls_deploy_source": "Telepítéskori forrás",
       "f_tls_local": "Helyben",
-      "f_tls_ref": "TLS"
+      "f_tls_ref": "TLS",
+      "f_ai_detected_by": "Észlelte",
+      "f_ai_version": "Ale-spec verzió",
+      "f_ai_head": "A projekt HEAD-je",
+      "f_ai_state": "Az elemzés állapota",
+      "f_ai_forwarded": "Továbbítva",
+      "f_ai_context": "A munkamenet kontextusa",
+      "f_ai_project_code": "Projekt-kód"
     },
     "status": {
       "draft": "Piszkozat",
@@ -555,7 +569,8 @@
       "cs_dev_test_loop": "A ciklusvég javító hurka (dev-teszt)",
       "https_none_no_reason": "`{field}: nem` indok nélkül — az alak `{field}: nem — <indok>`",
       "tls_private_key_tracked": "HIBA: privát kulcs követett fájlban (a git nyilvántartja):",
-      "tls_private_key_action": "Teendő: `git rm --cached <fájl>` (a fájl a lemezen marad); a helyi tanúsítványok helye a gitignore-olt `.alespec-tls/`. Ha a kulcs már bekerült egy commitba, cseréld le — a git-előzmény megőrzi."
+      "tls_private_key_action": "Teendő: `git rm --cached <fájl>` (a fájl a lemezen marad); a helyi tanúsítványok helye a gitignore-olt `.alespec-tls/`. Ha a kulcs már bekerült egy commitba, cseréld le — a git-előzmény megőrzi.",
+      "issue_secret_literal": "Figyelem: a `.alespec-issues/` elemzésében titoknak látszó sor áll ({where}) — a követett elemzésbe titok nem kerülhet; töröld, mielőtt commitolod vagy továbbítod."
     }
   },
   "en": {
@@ -690,7 +705,14 @@
       "round_fixed_items": "Fixed items",
       "cv_tls": "HTTPS and certificates",
       "plan_tls_connections": "TLS connections",
-      "plan_http_exceptions": "HTTP exceptions"
+      "plan_http_exceptions": "HTTP exceptions",
+      "ai_summary": "1. Summary",
+      "ai_timeline": "2. Timeline",
+      "ai_cause": "3. The technical cause",
+      "ai_why_not": "4. Why the framework did not solve it by itself",
+      "ai_changes": "5. What has to change in the framework",
+      "ai_acceptance": "6. Acceptance criteria",
+      "ai_open": "7. Open questions"
     },
     "fields": {
       "f_status": "Status",
@@ -851,7 +873,14 @@
       "f_tls_mtls": "mTLS",
       "f_tls_deploy_source": "Source at deploy time",
       "f_tls_local": "Locally",
-      "f_tls_ref": "TLS"
+      "f_tls_ref": "TLS",
+      "f_ai_detected_by": "Detected by",
+      "f_ai_version": "Ale-spec version",
+      "f_ai_head": "Project HEAD",
+      "f_ai_state": "State of the analysis",
+      "f_ai_forwarded": "Forwarded",
+      "f_ai_context": "Session context",
+      "f_ai_project_code": "Project code"
     },
     "status": {
       "draft": "Draft",
@@ -1114,7 +1143,8 @@
       "cs_dev_test_loop": "The fix loop of the end of the cycle (dev test)",
       "https_none_no_reason": "`{field}: no` without a reason — the form is `{field}: no — <reason>`",
       "tls_private_key_tracked": "ERROR: a private key in a tracked file (git keeps it):",
-      "tls_private_key_action": "Action: `git rm --cached <file>` (the file stays on disk); local certificates belong in the gitignored `.alespec-tls/`. If the key already went into a commit, replace it — git history keeps it."
+      "tls_private_key_action": "Action: `git rm --cached <file>` (the file stays on disk); local certificates belong in the gitignored `.alespec-tls/`. If the key already went into a commit, replace it — git history keeps it.",
+      "issue_secret_literal": "Warning: a line that looks like a secret stands in an analysis of `.alespec-issues/` ({where}) — no secret may go into the tracked analysis; delete it before you commit or forward it."
     }
   }
 }

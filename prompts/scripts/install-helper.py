@@ -243,6 +243,11 @@ def copy_helper_scripts(src_dir, scripts_dest):
         os.chmod(script_dest, 0o755)
     write_lang_keys(src_dir, scripts_dest)
     write_phase_close_links(src_dir, scripts_dest)
+    # Az `alespec-issue.py next` ebből hozza létre a `.alespec-issues/README.md`-t, amikor
+    # az első elemzés a mappát megnyitja (a telepítő a mappát előre nem hozza létre).
+    readme = Path(src_dir) / "prompts" / "lang" / PROJECT_LANG / "issues-readme.md"
+    if readme.is_file():
+        shutil.copy(readme, scripts_dest / "issues-readme.md")
 
 
 # ── `prompts/ci/*.sh` → `<projekt>/.ci/` (CE13) ──────────────────────────────

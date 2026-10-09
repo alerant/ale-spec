@@ -114,6 +114,9 @@ def main():
         hits = literal_secret_hits(".alespec-hooks")
         if hits:
             print(ui("hook_secret_literal").format(where=", ".join(hits)), file=sys.stderr)
+        hits = literal_secret_hits(".alespec-issues")
+        if hits:
+            print(ui("issue_secret_literal").format(where=", ".join(hits)), file=sys.stderr)
     except (ImportError, SystemExit, KeyError):
         pass
     try:
