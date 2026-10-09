@@ -795,6 +795,19 @@ def deploy_state_main(conventions_path):
         errors.append(f"`{fld('f_trial_deploy')}: {st(info['trial_deploy'])}`, de a hook "
                       f"(`{SANDBOX_HOOK.as_posix()}`) {ui('ds_hook_' + hook)} — a projekt-beállítás "
                       "befejezetlen: `/as-project-setup deploy`")
+    if info["trial_deploy"] in ("trial_sandbox", "trial_local_cluster"):
+        # a próba-telepítés a `sandbox` kategóriájú sor: ha a szótárban nincs, a terv
+        # `sandbox` sorát a kapu (KT2) elutasítaná, és ezt a tervezési hurok nem javíthatja
+        from doc_parsers import section_body
+        body = section_body(text, sec("cv_test_execution")) or ""
+        m = re.search(r"^\s*\**\s*" + re.escape(fld("f_test_categories")) + r"\s*:?\s*\**\s*:?\s*(.*)$",
+                      body, re.MULTILINE)
+        if m:
+            cats = {c.strip().strip("`*_").lower() for c in re.split(r"[,;/]+", m.group(1)) if c.strip()}
+            if SANDBOX_CATEGORY not in cats:
+                errors.append(f"`{fld('f_trial_deploy')}: {st(info['trial_deploy'])}`, de a "
+                              f"`{fld('f_test_categories')}` szótárában nincs `{SANDBOX_CATEGORY}` — a próba-"
+                              f"telepítés sora ezzel a kategóriával fut: `/as-project-setup deploy`")
     for err in errors:
         print(f"HIBA: {err}", file=sys.stderr)
     return 2 if errors else 0

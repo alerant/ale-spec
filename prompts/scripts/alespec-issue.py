@@ -75,7 +75,8 @@ TARGETS = {"alespec-repo": "alespec-repo", "jira": "jira", "command": "command",
 
 # Az elemzés saját fejléc-mezői — mindkét nyelven elfogadva.
 HEADER_FIELDS = {
-    "cycle": ("Ciklus", "Cycle"),
+    "cycle": ("Érintett ciklus", "Affected cycle", "Ciklus", "Cycle"),
+    "head": ("A projekt HEAD-je", "Project HEAD"),
     "phase": ("Fázis", "Phase"),
     "detected": ("Észlelte", "Detected by"),
     "forwarded": ("Továbbítva", "Forwarded"),
@@ -498,7 +499,8 @@ def header_value(text, key):
         for name in HEADER_FIELDS[key]:
             m = re.match(r"^[ \t]*[-*]?[ \t]*\*\*" + re.escape(name) + r":\*\*[ \t]*(.*)$", line, re.IGNORECASE)
             if m:
-                v = m.group(1).strip().strip("`").strip()
+                # `\`as-implement\`, 06`: a belső backtickek is mennek (a címke ép maradjon)
+                v = m.group(1).replace("`", "").strip()
                 return None if v.lower() in EMPTY or v.startswith("_") else v
     return None
 
@@ -557,14 +559,17 @@ def build(text, path, code, info):
         ("r_dirty", None if dirty is None else msg("yes" if dirty else "no")),
         ("r_prompt_lang", info.get("prompt_lang")),
         ("r_project_lang", info.get("project_lang") or project_lang()),
-        ("r_head", project_head()), ("r_date", datetime.now().strftime("%Y-%m-%d %H:%M")),
+        ("r_head", header_value(text, "head") or project_head()), ("r_date", datetime.now().strftime("%Y-%m-%d %H:%M")),
         ("r_detected", detected),
     ]
     table = header_table(rows)
     body = f"{table}\n\n---\n\n{text}"
     labels = ["alespec-issue", f"project:{code}"]
     if phase:
-        labels.append(f"phase:{phase}")
+        # a címke egy szó: `as-implement, 06` → `phase:as-implement`
+        word = re.split(r"[\s,;(]+", phase.strip())[0]
+        if word:
+            labels.append(f"phase:{word}")
     if info.get("platform"):
         labels.append(f"platform:{info['platform']}")
     return title, table, body, labels

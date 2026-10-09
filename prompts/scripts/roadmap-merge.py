@@ -342,7 +342,14 @@ def merge_chunks(cb, co, ct, merge_body, conflicts):
     for n, k in enumerate(t_keys):
         if k in merged and k not in order:
             anchor = next((p for p in reversed(t_keys[:n]) if p in order), None)
-            order.insert(order.index(anchor) + 1 if anchor is not None else 0, k)
+            pos = order.index(anchor) + 1 if anchor is not None else 0
+            if CYCLE_RE.search(merged[k][0]):
+                # egy új ciklus-szakasz a mi oldalunk új ciklusai után, de a mi oldalunk új,
+                # nem ciklus-szakasza (pl. `Input for future cycles`) ELÉ kerül
+                while (pos < len(order) and order[pos] not in db
+                       and CYCLE_RE.search(merged[order[pos]][0])):
+                    pos += 1
+            order.insert(pos, k)
     return [(k, merged[k][0], merged[k][1]) for k in order]
 
 
