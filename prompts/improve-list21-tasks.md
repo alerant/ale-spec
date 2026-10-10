@@ -2,7 +2,7 @@
 
 > A `prompts/improve-list21.md` tételeinek állapota. `[x]` = kész, `[ ]` = hátra van.
 > **Előfeltétel:** a `list20` végrehajtása (az `agent.md`-telepítés) — teljesült. A `list22` nem előfeltétel, és a `list21` után fut (a Felhasználó döntése, 2026-10-06). Branch: `improve-list21`.
-> **Állapot:** a forrás fejléce szerint (2026-10-10: specifikáció alatt — a `main` másodszor is beolvasztva, `Q10`–`Q13` lezárva, `Q14` nyitott); a végrehajtás a Felhasználó jelére indul, a forrás 8. szakasza szerint.
+> **Állapot:** a forrás fejléce szerint (2026-10-10: végrehajtásra kész — minden kérdés lezárva); a végrehajtás a Felhasználó jelére indul, a forrás 8. szakasza szerint.
 > **Minden csomag végén:** `lang-parity-check.py` (default + `--strict`) · `docs-tree-check.py` · `product-text-check.py --check` · `improvement-status.py --check` · a telepített `as-quick-flow` ≤ 445 sora mindkét nyelven · a forrás 6.1-es szakaszának csomagra vonatkozó próbái · napló-sor a forrás 7.-ében · csomagonként egy commit (`feat: improve-list21 <csomag> — …`), kérdés nélkül.
 
 ---
@@ -51,8 +51,8 @@
 - [x] `Q12` lezárva — `P5a` OAuth-tokenfájllal, `P5b` fizetős `GEMINI_API_KEY`-jel (tartalék: Flash) (`L21-D5`)
 - [x] a `main` (`list20.4`, `list20.5`, `v1.0.0`) beolvasztása (`5c62c32`) és az átnézés (2.14): sorszámok, átnevezés, kimaradt helyek, 38 script, tizenegy pontos lista, új 9. szakasz (Dokumentáció) (2026-10-10)
 - [x] `Q13` lezárva — a worktree-próba a keret scriptjével, a listára `command(cd)` (`L21-D12`)
-- [ ] `Q14` — a `ci-run-skill.sh` új üzeneteinek nyelve (`ui_text` vagy magyar `warn`)
-- [ ] a fejléc `Végrehajtásra kész`-re, `improvement-status.py` újragenerálva
+- [x] `Q14` lezárva — az új üzenetek `ui_text`-tel a nyelvi táblából (`L21-D13`)
+- [x] a fejléc `Végrehajtásra kész`-re, `improvement-status.py` újragenerálva (2026-10-10)
 
 ## D. Végrehajtás (a Felhasználó jelére)
 
@@ -68,7 +68,7 @@
 - [ ] a fejléc-tábla és a `--selftest` `antigravity` ága (PATH, verzió, hitelesítés, modell, engedély-mód) — a 448. sortól álló `case "$agent"` blokkban; a súgó (244. sor) ágensfelsorolása
 - [ ] új `__BS_…__` helyőrzők a modellnek és az engedély-módnak (a 95–97. sor mintájára)
 - [ ] **első lépés:** az `L21-D12` mérése — `command(cd)` mellett fut-e a `cd <checkouton kívüli út> && <engedélyezett parancs>` (konténer, OAuth csak olvashatóan, Flash); ha nem: `nyitott:` tétel
-- [ ] a szabálylista bővítése: `git checkout --`, `git rm --cached` (`Q10`), `cd` (`L21-D12`); az új üzenetek nyelve a `Q14` szerint
+- [ ] a szabálylista bővítése: `git checkout --`, `git rm --cached` (`Q10`), `cd` (`L21-D12`); az új üzenetek `ui_text`-tel, a kulcsok HU+EN a `status-keys.json`-ba, a `ui_text` segéd a `ci-run-review-merge.sh` mintájára (`L21-D13`)
 - [ ] `prompts/ci/ci-run-review-merge.sh` `CE-PRE` (659–680. sor): `antigravity` hitelesítés-ellenőrzés (`GEMINI_API_KEY` — a `.alespec-secrets/`-ből is — vagy tokenfájl)
 
 ### `P2` — a telepítő (`L21-D1`, `L21-D9`)
