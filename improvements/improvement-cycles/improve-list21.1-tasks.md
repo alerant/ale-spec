@@ -42,7 +42,7 @@
 - [x] `P2` — a kapu-script (`improvement-gate.py`)
 - [x] `P3` — az ellenőrző ágens (`improvement-validator`)
 - [x] `P4` — a hat `asdev-` skill
-- [ ] `P5` — telepítő, `.gitignore`, README
+- [x] `P5` — telepítő, `.gitignore`, README
 - [ ] `P6` — meta-prompt és `framework-development.md`
 - [ ] `P7` — dokumentáció
 - [ ] `P8` — elfogadási próbák (`T4`–`T11`), napló a 7. szakaszban

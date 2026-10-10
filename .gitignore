@@ -12,3 +12,8 @@ __pycache__/
 # Ideiglenes jegyzetek
 /tmp/
 secrets/*
+
+# A fejlesztői skillek és ágens telepítése (improvements/install.sh) — gépre szóló
+.claude/skills/asdev-*
+.claude/agents/improvement-validator.md
+.claude/agents/*.asdev-installed
