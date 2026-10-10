@@ -860,6 +860,17 @@ main() {
   log "ci-run-skill.sh — skill: ${skill} · ciklus: ${cycle} · ágens: ${agent}"
   [ "$agent" = "antigravity" ] && { agy_prepare || exit 2; }
   log "  · indítás: ${cmd}"
+  # A skill a futás végén commitol. Egy friss CI-futtatón nincs git-identitás, és egy
+  # engedélylistás ágens (`rules`) a `git config`-ot nem futtathatja — ezért a commit
+  # szerzőjét itt adjuk, ugyanazzal az alapértékkel, mint a `ci-run-review-merge.sh`
+  # (`AS_CI_GIT_NAME` / `AS_CI_GIT_EMAIL`), és csak ha a git magától nem tud identitást.
+  if ! git config user.email >/dev/null 2>&1; then
+    export GIT_AUTHOR_NAME="${GIT_AUTHOR_NAME:-${AS_CI_GIT_NAME:-alespec CI}}"
+    export GIT_AUTHOR_EMAIL="${GIT_AUTHOR_EMAIL:-${AS_CI_GIT_EMAIL:-alespec-ci@users.noreply.github.com}}"
+    export GIT_COMMITTER_NAME="${GIT_COMMITTER_NAME:-$GIT_AUTHOR_NAME}"
+    export GIT_COMMITTER_EMAIL="${GIT_COMMITTER_EMAIL:-$GIT_AUTHOR_EMAIL}"
+    log "  · git-identitás az ágens commitjaihoz: ${GIT_AUTHOR_NAME} <${GIT_AUTHOR_EMAIL}>"
+  fi
   local agent_rc=0
   # Az `AS_CI_RUN` jelzi a skill scriptjeinek, hogy CI-ben futnak (a
   # `main-ahead-check.py` ilyenkor nem ellenőriz: a fő branch épp előtte jött be).
