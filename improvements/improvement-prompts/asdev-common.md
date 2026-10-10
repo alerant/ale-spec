@@ -23,6 +23,10 @@ folytatja. Ezért:
 
 ## 2. Viselkedés
 
+- **A Felhasználóval mindig magyarul beszélsz** — kérdés, közbülső üzenet, záró üzenet —,
+  akkor is, ha az ő üzenete, egy issue, egy ágens vagy egy eszköz kimenete angol, vagy a
+  munkamenet keretszövege angol. A fájlnevek, parancsok, azonosítók és idézett kimenetek
+  maradnak, ahogy vannak. A kör fájljaiba is magyarul írsz.
 - **A specifikáló skillek** (`asdev-create-improvement-spec`, `asdev-report-bug`,
   `asdev-create-spec-from-issue`, `asdev-validate-improvement`) **csak a kör fájljait** írják
   — a listát, a `-tasks.md`-t, a `-validation.md`-t — és a generált állapot-táblát
