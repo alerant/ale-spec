@@ -63,6 +63,9 @@ PROJECT_LANG_CHOICE=""
 SDD_MODE_CHOICE=""
 CI_AGENT_CHOICE=""
 CI_AGENT_COMMAND_CHOICE=""
+# Az `antigravity` ág engedély-módja: `rules` (a futtató settings.json-jába összefésült
+# szabálylista — az alap) vagy `skip` (--dangerously-skip-permissions). Más ágnál üres.
+CI_AGENT_PERMISSIONS_CHOICE=""
 # A dokumentáció-linkek alapja (a záró üzenetek a következő lépés leírására mutatnak).
 # Üresen az install-helper.py alapértéke (vagy az ALESPEC_DOCS_BASE_URL) érvényes.
 DOCS_BASE_URL_CHOICE=""
@@ -473,29 +476,39 @@ ask_sdd_mode() {
   echo -e "  ${CYAN}1)${RESET} claude-code  ${GRAY}claude -p … --permission-mode acceptEdits${RESET}"
   echo -e "  ${CYAN}2)${RESET} cursor       ${GRAY}cursor-agent -p … --force${RESET}"
   echo -e "  ${CYAN}3)${RESET} copilot      ${GRAY}copilot -p … --allow-all-tools${RESET}"
-  echo -e "  ${DIM}  ) antigravity  (CI-ágensként nincs bekötve)${RESET}"
-  echo -e "  ${CYAN}4)${RESET} command      ${GRAY}saját parancs (a platform esemény-vezérelt integrációja, stb.)${RESET}"
+  echo -e "  ${CYAN}4)${RESET} antigravity  ${GRAY}agy -p … --output-format stream-json (szabálylista a futtatón)${RESET}"
+  echo -e "  ${CYAN}5)${RESET} command      ${GRAY}saját parancs (a platform esemény-vezérelt integrációja, stb.)${RESET}"
   echo ""
   while true; do
-    echo -ne "  ${MAGENTA}❯${RESET} Választás [1-4]: "
+    echo -ne "  ${MAGENTA}❯${RESET} Választás [1-5]: "
     read -r choice
     case "${choice}" in
       1) CI_AGENT_CHOICE="claude-code"; break ;;
       2) CI_AGENT_CHOICE="cursor"; break ;;
       3) CI_AGENT_CHOICE="copilot"; break ;;
-      4) CI_AGENT_CHOICE="command"; break ;;
-      # Az antigravity LÁTSZIK a listában, de nem választható: CI-ágensként
-      # nincs bekötve. A 2026-09-22-i „nincs headless mód” mérés az IDE-binárisra
-      # (`antigravity chat`, GUI) szólt; az `agy -p` headless módja mérve fut, de a
-      # CI-belépőkben nincs ága. Kipróbálatlan ágenst csendben felajánlani nem
-      # szabad — de elhallgatni sem.
-      antigravity|Antigravity)
-        warn "Az antigravity CI-ágensként nincs bekötve (az agy -p headless módja a CI-belépőkben még nincs kezelve)."
-        echo -e "  ${GRAY}Válaszd a ${BOLD}command${RESET}${GRAY} ágat (4).${RESET}" ;;
-      *) warn "Kérlek válassz 1 és 4 közül." ;;
+      4) CI_AGENT_CHOICE="antigravity"; break ;;
+      5) CI_AGENT_CHOICE="command"; break ;;
+      *) warn "Kérlek válassz 1 és 5 közül." ;;
     esac
   done
   echo ""
+
+  if [[ "${CI_AGENT_CHOICE}" == "antigravity" && -z "${CI_AGENT_PERMISSIONS_CHOICE}" ]]; then
+    echo -e "  ${WHITE}Az agy engedély-módja?${RESET}"
+    echo -e "  ${CYAN}1)${RESET} rules  ${GRAY}szabálylista a futtató settings.json-jában (ajánlott)${RESET}"
+    echo -e "  ${CYAN}2)${RESET} skip   ${GRAY}--dangerously-skip-permissions — csak eldobható, izolált futtatón${RESET}"
+    echo ""
+    while true; do
+      echo -ne "  ${MAGENTA}❯${RESET} Választás [1-2]: "
+      read -r choice
+      case "${choice}" in
+        1|"") CI_AGENT_PERMISSIONS_CHOICE="rules"; break ;;
+        2) CI_AGENT_PERMISSIONS_CHOICE="skip"; break ;;
+        *) warn "Kérlek válassz 1 és 2 közül." ;;
+      esac
+    done
+    echo ""
+  fi
 
   if [[ "${CI_AGENT_CHOICE}" == "command" ]]; then
     echo -e "  ${WHITE}Mi legyen a parancs sablonja?${RESET}"
@@ -520,6 +533,7 @@ build_helper_ci_args() {
   HELPER_CI_ARGS=(--sdd-mode "${SDD_MODE_CHOICE:-isolated}")
   [[ -n "${CI_AGENT_CHOICE}" ]] && HELPER_CI_ARGS+=(--ci-agent "${CI_AGENT_CHOICE}")
   [[ -n "${CI_AGENT_COMMAND_CHOICE}" ]] && HELPER_CI_ARGS+=(--ci-agent-command "${CI_AGENT_COMMAND_CHOICE}")
+  [[ -n "${CI_AGENT_PERMISSIONS_CHOICE}" ]] && HELPER_CI_ARGS+=(--ci-agent-permissions "${CI_AGENT_PERMISSIONS_CHOICE}")
   [[ -n "${DOCS_BASE_URL_CHOICE}" ]] && HELPER_CI_ARGS+=(--docs-base-url "${DOCS_BASE_URL_CHOICE}")
   [[ -n "${DOCS_URL_TEMPLATE_CHOICE}" ]] && HELPER_CI_ARGS+=(--docs-url-template "${DOCS_URL_TEMPLATE_CHOICE}")
   return 0
@@ -926,6 +940,9 @@ show_summary() {
     echo ""
     echo -e "  ${WHITE}Ciklusvég:${RESET} ${BOLD}központosított${RESET} ${GRAY}(a review és a merge a CI/CD-n fut)${RESET}"
     echo -e "  ${WHITE}CI-ágens:${RESET}  ${BOLD}${CI_AGENT_CHOICE}${RESET} ${GRAY}(bedrótozva a ${BOLD}.ci/${RESET}${GRAY} belépőibe)${RESET}"
+    if [[ "${CI_AGENT_CHOICE}" == "antigravity" ]]; then
+      echo -e "  ${WHITE}Engedélyek:${RESET} ${BOLD}${CI_AGENT_PERMISSIONS_CHOICE:-rules}${RESET} ${GRAY}(a projekt parancsai: AS_CI_ALLOWED_COMMANDS)${RESET}"
+    fi
     echo ""
     echo -e "  ${GRAY}A ${DIM}${PROJECT_PATH}/.ci/${RESET}${GRAY} mappa ${BOLD}keret-tulajdon${RESET}${GRAY} — újratelepítéskor felülíródik,"
     echo -e "  ezért ne szerkeszd. Ami a tiéd (titkok, runner pool, szervezeti szabály),"
@@ -1029,13 +1046,15 @@ Flagek:
   --force                ütközésnél felülír (enélkül nem interaktív módban MEGÁLL)
   --sdd-mode <mód>       isolated | centralized                       (default: isolated)
                          `centralized` esetén jön létre a `.ci/` mappa
-  --ci-agent <név>       claude-code | cursor | copilot | command
+  --ci-agent <név>       claude-code | cursor | copilot | antigravity | command
                          KÖTELEZŐ `--sdd-mode centralized` mellett.
-                         Az `antigravity` NEM választható: CI-ágensként nincs
-                         bekötve (a 2026-09-22-i „nincs headless mód” mérés az
-                         IDE-bináris `antigravity chat` parancsára szólt; az
-                         `agy -p` headless módja még nincs a CI-belépőkben).
+                         Az `antigravity` az `agy` CLI (`agy -p`, 1.2.11+).
   --ci-agent-command <s> a `command` ág parancs-sablonja, `{prompt}` helyőrzővel
+  --ci-agent-permissions <m>  rules | skip   (default: rules; csak `--ci-agent antigravity` mellett)
+                         rules: a futtató settings.json-jába összefésült szabálylista
+                         (a projekt parancsai: AS_CI_ALLOWED_COMMANDS env var);
+                         skip: --dangerously-skip-permissions — csak eldobható,
+                         izolált futtatón, szűk secret-körrel
   --docs-base-url <URL>  a záró üzenetek dokumentáció-linkjének alapja
                          (default: https://github.com/berkiadamalerant; környezeti
                          változóval is: ALESPEC_DOCS_BASE_URL)
@@ -1102,20 +1121,15 @@ parse_args() {
       --ci-agent)
         [[ -n "${2:-}" ]] || { error "A --ci-agent után hiányzik az érték."; exit 2; }
         case "$2" in
-          claude-code|cursor|copilot|command) CI_AGENT_CHOICE="$2" ;;
-          # Az antigravity CI-ágensként nincs bekötve. A 2026-09-22-i mérés
-          # („nincs headless mód”) az IDE-binárisra (`antigravity` 1.107.0, a
-          # `chat` alparancs GUI-t nyit) szólt; az `agy` CLI headless módját
-          # (`agy -p`) 2026-10-06-án mértük, de a CI-belépőkben még nincs ága. A
-          # visszautasítás BESZÉDES, nem néma átlépés — egy csendben elfogadott
-          # érték a CI legdrágább pontján derülne ki.
-          antigravity)
-            error "Az 'antigravity' nem lehet CI-ágens: CI-ágensként nincs bekötve."
-            echo -e "  ${GRAY}(A régi „nincs headless mód” mérés az IDE-bináris \`antigravity chat\` parancsára szólt;"
-            echo -e "  az \`agy -p\` headless módja a CI-belépőkben még nincs kezelve.)"
-            echo -e "  Válaszd a ${BOLD}--ci-agent command${RESET}${GRAY} ágat.${RESET}"
-            exit 2 ;;
-          *) error "Ismeretlen CI agent: '$2'. Lehetséges: claude-code, cursor, copilot, command."; exit 2 ;;
+          claude-code|cursor|copilot|antigravity|command) CI_AGENT_CHOICE="$2" ;;
+          *) error "Ismeretlen CI agent: '$2'. Lehetséges: claude-code, cursor, copilot, antigravity, command."; exit 2 ;;
+        esac
+        NON_INTERACTIVE=1; shift 2 ;;
+      --ci-agent-permissions)
+        [[ -n "${2:-}" ]] || { error "A --ci-agent-permissions után hiányzik az érték."; exit 2; }
+        case "$2" in
+          rules|skip) CI_AGENT_PERMISSIONS_CHOICE="$2" ;;
+          *) error "Ismeretlen --ci-agent-permissions: '$2'. Lehetséges: rules, skip."; exit 2 ;;
         esac
         NON_INTERACTIVE=1; shift 2 ;;
       --ci-agent-command)
@@ -1147,11 +1161,19 @@ parse_args() {
 
   # A hibát ITT kapjuk el, nem éles PR-en.
   if [[ "${SDD_MODE_CHOICE}" == "centralized" && -z "${CI_AGENT_CHOICE}" && "${NON_INTERACTIVE}" -eq 1 ]]; then
-    error "A --sdd-mode centralized mellett a --ci-agent kötelező (claude-code | cursor | copilot | command)."
+    error "A --sdd-mode centralized mellett a --ci-agent kötelező (claude-code | cursor | copilot | antigravity | command)."
     exit 2
   fi
   if [[ "${SDD_MODE_CHOICE}" != "centralized" && -n "${CI_AGENT_CHOICE}" ]]; then
     error "A --ci-agent csak --sdd-mode centralized mellett értelmes."
+    exit 2
+  fi
+  if [[ -n "${CI_AGENT_PERMISSIONS_CHOICE}" && -n "${CI_AGENT_CHOICE}" && "${CI_AGENT_CHOICE}" != "antigravity" ]]; then
+    error "A --ci-agent-permissions csak --ci-agent antigravity mellett értelmes."
+    exit 2
+  fi
+  if [[ -n "${CI_AGENT_PERMISSIONS_CHOICE}" && "${SDD_MODE_CHOICE}" != "centralized" ]]; then
+    error "A --ci-agent-permissions csak --sdd-mode centralized --ci-agent antigravity mellett értelmes."
     exit 2
   fi
   if [[ "${CI_AGENT_CHOICE}" == "command" && -z "${CI_AGENT_COMMAND_CHOICE}" && "${NON_INTERACTIVE}" -eq 1 ]]; then

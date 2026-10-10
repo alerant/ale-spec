@@ -72,10 +72,10 @@
 - [x] `prompts/ci/ci-run-review-merge.sh` `CE-PRE` (659–680. sor): `antigravity` hitelesítés-ellenőrzés (`GEMINI_API_KEY` — a `.alespec-secrets/`-ből is — vagy tokenfájl)
 
 ### `P2` — a telepítő (`L21-D1`, `L21-D9`)
-- [ ] `install-helper.py`: `SUPPORTED_CI_AGENTS` + `antigravity` (199. sor) és a kommentblokk (180–186.), `_validate_ci_flags` tiltásának törlése (1780–1787.), `--ci-agent-permissions`, a helyőrzők cseréje
-- [ ] `install.sh`: menü (választható, 476–494.), kapcsoló-ellenőrzés (1102–1119.), súgó (1032–1037.), az 1150. sor hibaüzenete; `--ci-agent-permissions rules|skip` (csak `antigravity` mellett; `skip`-nél figyelmeztetés)
-- [ ] `install.ps1`: `[ValidateSet]` (41.) és kommentje, menü (561–579.), súgó (1121–1125.), az 1181. sor hibaüzenete; `-CiAgentPermissions` (`[ValidateSet("rules","skip")]`), `Build-HelperCiArgs` (605.)
-- [ ] ellenőrzés: `install.sh` / `install.ps1` mind az öt CI-ággal; a `--selftest` mindegyiken; a nem-CI kimenet a mostanival egyezik (a `P3` előtt)
+- [x] `install-helper.py`: `SUPPORTED_CI_AGENTS` + `antigravity` (199. sor) és a kommentblokk (180–186.), `_validate_ci_flags` tiltásának törlése (1780–1787.), `--ci-agent-permissions`, a helyőrzők cseréje
+- [x] `install.sh`: menü (választható, 476–494.), kapcsoló-ellenőrzés (1102–1119.), súgó (1032–1037.), az 1150. sor hibaüzenete; `--ci-agent-permissions rules|skip` (csak `antigravity` mellett; `skip`-nél figyelmeztetés)
+- [x] `install.ps1`: `[ValidateSet]` (41.) és kommentje, menü (561–579.), súgó (1121–1125.), az 1181. sor hibaüzenete; `-CiAgentPermissions` (`[ValidateSet("rules","skip")]`), `Build-HelperCiArgs` (605.)
+- [x] ellenőrzés: `install.sh` / `install.ps1` mind az öt CI-ággal; a `--selftest` mindegyiken; a nem-CI kimenet a mostanival egyezik (a `P3` előtt)
 
 ### `P3` — a keret szövege (`L21-D10`)
 - [ ] `prompts/shared-hu/file-writes.md` + `prompts/shared-en/file-writes.md` — feltételes alak („ha fájlt írsz…”), mert a `doc-sync-planner` read-only

@@ -184,13 +184,11 @@ CI_AGENT_MODEL = ""
 CI_AGENT_PERMISSIONS = ""
 SUPPORTED_CI_AGENT_PERMISSIONS = ("rules", "skip")
 SUPPORTED_SDD_MODES = ("isolated", "centralized")
-# Az `antigravity` SZÁNDÉKOSAN nincs benne: CI-ágensként nincs bekötve. A
-# 2026-09-22-i mérés („nincs headless mód”) az IDE-binárisra szólt (`antigravity`
-# 1.107.0 — a `chat` alparancs GUI chat-session-t nyit). Az `agy` CLI-nek VAN
-# headless módja (mérve 2026-10-06, agy 1.3.0: `agy -p`, JSON-kimenet, kijelző
-# nélkül is), de a CI-belépőkben nincs ága, és a hitelesítése CI-futtatón nem
-# mért. Kipróbálatlan ágenst csendben felajánlani nem szabad, de elhallgatni
-# sem: a telepítő BESZÉDES hibával utasítja vissza, nem néma átlépéssel.
+# Az `antigravity` az `agy` CLI print módja (`agy -p`, mérve 2026-10-06, agy 1.3.0:
+# kijelző, TTY és stdin nélkül is fut; az IDE-bináris `antigravity chat` GUI-sessiont
+# nyit, CI-ben nem használható). Saját ága van a `ci-run-skill.sh`-ban: a futtató
+# `settings.json`-jába összefésült szabálylista (`--ci-agent-permissions rules`, az
+# alap) vagy a teljes felmentés (`skip`), és a modell a `models.json`-ból.
 # ── dokumentáció-linkek a záró és folytató üzenetekben ──────────────────────────
 # A forrás a következő lépés leírását tokennel nevezi meg (oldal + horgony a `docs/`
 # fában), nem teljes URL-lel: `<doc:<oldal>#<horgony>>` → a link maga; `<doc-link:
@@ -203,7 +201,7 @@ DOCS_BASE_URL = os.environ.get("ALESPEC_DOCS_BASE_URL") or "https://github.com/b
 DOCS_URL_TEMPLATE = ""
 DOCS_REPO_NAME = "ale-spec"
 DOCS_TEMPLATE_FIELDS = ("ref", "lang", "page", "anchor")
-SUPPORTED_CI_AGENTS = ("claude-code", "cursor", "copilot", "command")
+SUPPORTED_CI_AGENTS = ("claude-code", "cursor", "copilot", "antigravity", "command")
 
 # A `hu` a fordítás kanonikus forrás-fája, a mappanevekben viszont TELJES A
 # SZIMMETRIA (LG5): mindkét nyelv prefixelt mappában él (`skills-hu` /
@@ -327,7 +325,10 @@ def copy_ci_scripts(src_dir, dest_path):
         script_dest = ci_dest / script_src.name
         script_dest.write_text(content, encoding="utf-8")
         os.chmod(script_dest, 0o755)
-    print(f"  CI-belépők: {ci_dest} (ágens: {CI_AGENT})")
+    extra = ""
+    if CI_AGENT == "antigravity":
+        extra = f", modell: {CI_AGENT_MODEL or '(a CLI alapértelmezése)'}, engedélyek: {CI_AGENT_PERMISSIONS}"
+    print(f"  CI-belépők: {ci_dest} (ágens: {CI_AGENT}{extra})")
 
 
 def write_lang_keys(src_dir, scripts_dest):
@@ -1741,12 +1742,12 @@ def _parse_ci_flags(argv):
     NEVESÍTETT flagek, nem pozicionálisak: a nyelvi argumentumok után egy
     hatodik-hetedik-nyolcadik pozíció már nem olvasható — és a `--ci-agent-command`
     értéke szabad szöveg, amit egy pozíció csendben félrevinne."""
-    global SDD_MODE, CI_AGENT, CI_AGENT_COMMAND, DOCS_BASE_URL, DOCS_URL_TEMPLATE
+    global SDD_MODE, CI_AGENT, CI_AGENT_COMMAND, CI_AGENT_PERMISSIONS, DOCS_BASE_URL, DOCS_URL_TEMPLATE
     rest, i = [], 0
     while i < len(argv):
         arg = argv[i]
-        if arg in ("--sdd-mode", "--ci-agent", "--ci-agent-command", "--docs-base-url",
-                   "--docs-url-template"):
+        if arg in ("--sdd-mode", "--ci-agent", "--ci-agent-command", "--ci-agent-permissions",
+                   "--docs-base-url", "--docs-url-template"):
             if i + 1 >= len(argv):
                 print(f"Error: a(z) {arg} után hiányzik az érték.")
                 sys.exit(1)
@@ -1755,6 +1756,8 @@ def _parse_ci_flags(argv):
                 SDD_MODE = value.strip().lower()
             elif arg == "--ci-agent":
                 CI_AGENT = value.strip().lower()
+            elif arg == "--ci-agent-permissions":
+                CI_AGENT_PERMISSIONS = value.strip().lower()
             elif arg == "--docs-base-url":
                 DOCS_BASE_URL = value.strip()
             elif arg == "--docs-url-template":
@@ -1797,10 +1800,15 @@ def _validate_ci_flags():
               f"(támogatott: {', '.join(SUPPORTED_SDD_MODES)})")
         sys.exit(1)
 
+    global CI_AGENT_PERMISSIONS
     if SDD_MODE != "centralized":
         if CI_AGENT:
             print("Error: a --ci-agent csak `--sdd-mode centralized` mellett értelmes "
                   "(izolált úton a CI nem futtat skillt).")
+            sys.exit(1)
+        if CI_AGENT_PERMISSIONS:
+            print("Error: a --ci-agent-permissions csak `--sdd-mode centralized "
+                  "--ci-agent antigravity` mellett értelmes.")
             sys.exit(1)
         return
 
@@ -1808,18 +1816,27 @@ def _validate_ci_flags():
         print("Error: `--sdd-mode centralized` mellett a --ci-agent KÖTELEZŐ "
               f"(támogatott: {', '.join(SUPPORTED_CI_AGENTS)}).")
         sys.exit(1)
-    if CI_AGENT == "antigravity":
-        print("Error: az `antigravity` nem lehet CI-ágens: CI-ágensként nincs bekötve. "
-              "(A 2026-09-22-i „nincs headless mód” mérés az IDE-bináris `antigravity "
-              "chat` parancsára szólt; az `agy -p` headless módja a CI-belépőkben még "
-              "nincs kezelve.)\n"
-              "       Válaszd a `command` ágat (a platform saját, esemény-vezérelt "
-              "PR-integrációja vagy bármely más parancs).")
-        sys.exit(1)
     if CI_AGENT not in SUPPORTED_CI_AGENTS:
         print(f"Error: ismeretlen CI agent: '{CI_AGENT}' "
               f"(támogatott: {', '.join(SUPPORTED_CI_AGENTS)}).")
         sys.exit(1)
+    # Az engedély-mód csak az `antigravity` ágé: a többi ág az engedélyeit a saját
+    # parancsában adja (`--allowedTools`, `--force`, `--allow-all-tools`).
+    if CI_AGENT_PERMISSIONS and CI_AGENT != "antigravity":
+        print(f"Error: a --ci-agent-permissions csak `--ci-agent antigravity` mellett értelmes "
+              f"(a(z) '{CI_AGENT}' ág az engedélyeit a saját parancsában adja).")
+        sys.exit(1)
+    if CI_AGENT == "antigravity":
+        CI_AGENT_PERMISSIONS = CI_AGENT_PERMISSIONS or "rules"
+        if CI_AGENT_PERMISSIONS not in SUPPORTED_CI_AGENT_PERMISSIONS:
+            print(f"Error: ismeretlen --ci-agent-permissions: '{CI_AGENT_PERMISSIONS}' "
+                  f"(támogatott: {', '.join(SUPPORTED_CI_AGENT_PERMISSIONS)}).")
+            sys.exit(1)
+        if CI_AGENT_PERMISSIONS == "skip":
+            print("  FIGYELEM: --ci-agent-permissions skip — az `agy` minden eszköz-hívást "
+                  "jóváhagy (--dangerously-skip-permissions). Csak eldobható, izolált futtatón, "
+                  "szűk secret-körrel; egy PR-tartalomba rejtett utasítás bármit futtathatna.",
+                  file=sys.stderr)
     if CI_AGENT == "command" and not CI_AGENT_COMMAND.strip():
         print("Error: `--ci-agent command` mellett a --ci-agent-command KÖTELEZŐ "
               "(a sablon a `{prompt}` helyőrzőt tartalmazza).")
@@ -1839,7 +1856,7 @@ def main():
         print("Usage: install-helper.py <platform> <src_dir> <dest_path> "
               "[prompt_lang] [project_lang] "
               "[--sdd-mode isolated|centralized] [--ci-agent <név>] "
-              "[--ci-agent-command <sablon>]")
+              "[--ci-agent-command <sablon>] [--ci-agent-permissions rules|skip]")
         sys.exit(1)
 
     platform = argv[0]
