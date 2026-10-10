@@ -115,9 +115,14 @@ def status_of(path):
     raise Closed(f"{path.name}: nincs gépileg olvasható `Állapot:` sor a fejlécben")
 
 
-def validation_subject_prefix(path):
-    """A validáló commit tárgyának eleje: `docs: improve-list21.1 — validálva`."""
-    return f"docs: {path.stem} — validálva"
+def validation_subject_prefixes(path):
+    """A validáló commit tárgyának eleje: `docs: improve-list21.1 — validálva`; hibajavító
+    listánál `docs: bugfix-<slug> — validálva` (a teljes fájlnév-töve is elfogadott)."""
+    out = [f"docs: {path.stem} — validálva"]
+    m = BUGFIX_RE.match(path.name)
+    if m:
+        out.insert(0, f"docs: bugfix-{m.group(2)} — validálva")
+    return out
 
 
 def sections(lines):
@@ -143,11 +148,13 @@ def section_lines(lines, pred):
 def validating_commit(root, path):
     """(commit, {jelenlegi útvonal: útvonal a commitban}) — a legutóbbi validáló commit."""
     rel = path.relative_to(root).as_posix()
-    prefix = validation_subject_prefix(path)
+    prefixes = validation_subject_prefixes(path)
+    prefix = prefixes[0]
     h = None
     for line in git(root, "log", "--format=%H%x09%s", "HEAD").stdout.splitlines():
         c, subj = line.split("\t", 1)
-        if subj.startswith(prefix) and (len(subj) == len(prefix) or not subj[len(prefix)].isalnum()):
+        if any(subj.startswith(p) and (len(subj) == len(p) or not subj[len(p)].isalnum())
+               for p in prefixes):
             h = c
             break
     if h is None:
