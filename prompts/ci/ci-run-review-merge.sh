@@ -674,6 +674,20 @@ ce_pre() {
         warn '    (a fejlesztő gépén a --local a helyi `claude` bejelentkezést fogadja el)'; bad=1
       fi ;;
     cursor) require_env CURSOR_API_KEY 'CE5 validálás (a cursor-agent enélkül is exit 0-val lép ki!)' || bad=1 ;;
+    antigravity)
+      # Két út: a `GEMINI_API_KEY` (env var vagy a `.alespec-secrets/` — fent betöltve) vagy
+      # a tokenfájl; a fejlesztő gépén (`--local`) a CLI a kulcstartóba is bejelentkezhet.
+      local agy_tok="${HOME}/.gemini/antigravity-cli/antigravity-oauth-token"
+      if [ -n "${GEMINI_API_KEY:-}" ]; then
+        log "  ✓ $(ui_text ci_pre_agy_key 'az ágens kulcsa beállítva (antigravity: GEMINI_API_KEY)')"
+      elif [ -f "$agy_tok" ]; then
+        log "  ✓ $(ui_text ci_pre_agy_token "az ágens hitelesítése: OAuth-tokenfájl (${agy_tok})" "path=${agy_tok}")"
+      elif [ "$LOCAL" -eq 1 ] && command -v agy >/dev/null 2>&1 \
+          && AGY_CLI_DISABLE_AUTO_UPDATE=true agy models >/dev/null 2>&1; then
+        log "  ✓ $(ui_text ci_pre_agy_local 'lokális mód: az agy a helyi bejelentkezéssel fut (agy models)')"
+      else
+        warn "  ✗ $(ui_text ci_pre_agy_none "hiányzik a GEMINI_API_KEY (a .alespec-secrets/-ben sincs) és a tokenfájl (${agy_tok}) — CE5 validálás" "path=${agy_tok}")"; bad=1
+      fi ;;
     copilot|command) log "  · CI-ágens: ${agent} — a hitelesítését a selftest nem látja (a projekt dolga)" ;;
     "") warn '  ✗ a .ci/ci-run-skill.sh nem ad bedrótozott ágenst (lásd: .ci/ci-run-skill.sh --selftest)'; bad=1 ;;
     *) log "  · CI-ágens: ${agent}" ;;

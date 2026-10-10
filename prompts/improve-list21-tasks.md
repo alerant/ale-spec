@@ -62,14 +62,14 @@
 - [x] `install-helper.py`: a `ci_agent` beolvasása és átadása a CI-ág paramétereinek
 
 ### `P1` — `prompts/ci/ci-run-skill.sh` (`L21-D1`, `D2`, `D3`, `D6`, `D7`, `D8`, `D9`)
-- [ ] az `antigravity)` ág cseréje: `agy -p … --output-format stream-json --model …` (+ `--dangerously-skip-permissions` `skip` módban)
-- [ ] `AGY_CLI_DISABLE_AUTO_UPDATE=true` export; `agy --version` naplózása, 1.2.11 alatt megállás
-- [ ] a `~/.gemini/antigravity-cli/settings.json` összefésülése: `permissions.allow` (scriptek futáskor felsorolva, két `python`-alakban; `git`-alparancsok; olvasó segédparancsok; `write_file(<checkout>)`; `AS_CI_ALLOWED_COMMANDS`); `modelProvider: "gemini"` csak kulcs esetén
-- [ ] a `result` esemény kiértékelése, a kilépési kódtól függetlenül: `denied_actions` → megáll; hiányzó `result` → megáll; `"status":"ERROR"` / `AGY_ERROR` → figyelmeztetés (`short_error`, `retryable`), utána a kapuk döntenek
-- [ ] a fejléc-tábla és a `--selftest` `antigravity` ága (PATH, verzió, hitelesítés, modell, engedély-mód) — a 448. sortól álló `case "$agent"` blokkban; a súgó (244. sor) ágensfelsorolása
-- [ ] új `__BS_…__` helyőrzők a modellnek és az engedély-módnak (a 95–97. sor mintájára)
-- [ ] a szabálylista bővítése: `git checkout --`, `git rm --cached` (`Q10`), `cd` (`L21-D12`); az új üzenetek `ui_text`-tel, a kulcsok HU+EN a `status-keys.json`-ba, a `ui_text` segéd a `ci-run-review-merge.sh` mintájára (`L21-D13`)
-- [ ] `prompts/ci/ci-run-review-merge.sh` `CE-PRE` (659–680. sor): `antigravity` hitelesítés-ellenőrzés (`GEMINI_API_KEY` — a `.alespec-secrets/`-ből is — vagy tokenfájl)
+- [x] az `antigravity)` ág cseréje: `agy -p … --output-format stream-json --model …` (+ `--dangerously-skip-permissions` `skip` módban)
+- [x] `AGY_CLI_DISABLE_AUTO_UPDATE=true` export; `agy --version` naplózása, 1.2.11 alatt megállás
+- [x] a `~/.gemini/antigravity-cli/settings.json` összefésülése: `permissions.allow` (scriptek futáskor felsorolva, két `python`-alakban; `git`-alparancsok; olvasó segédparancsok; `write_file(<checkout>)`; `AS_CI_ALLOWED_COMMANDS`); `modelProvider: "gemini"` csak kulcs esetén
+- [x] a `result` esemény kiértékelése, a kilépési kódtól függetlenül: `denied_actions` → megáll; hiányzó `result` → megáll; `"status":"ERROR"` / `AGY_ERROR` → figyelmeztetés (`short_error`, `retryable`), utána a kapuk döntenek
+- [x] a fejléc-tábla és a `--selftest` `antigravity` ága (PATH, verzió, hitelesítés, modell, engedély-mód) — a 448. sortól álló `case "$agent"` blokkban; a súgó (244. sor) ágensfelsorolása
+- [x] új `__BS_…__` helyőrzők a modellnek és az engedély-módnak (a 95–97. sor mintájára)
+- [x] a szabálylista bővítése: `git checkout --`, `git rm --cached` (`Q10`), `cd` (`L21-D12`); az új üzenetek `ui_text`-tel, a kulcsok HU+EN a `status-keys.json`-ba, a `ui_text` segéd a `ci-run-review-merge.sh` mintájára (`L21-D13`)
+- [x] `prompts/ci/ci-run-review-merge.sh` `CE-PRE` (659–680. sor): `antigravity` hitelesítés-ellenőrzés (`GEMINI_API_KEY` — a `.alespec-secrets/`-ből is — vagy tokenfájl)
 
 ### `P2` — a telepítő (`L21-D1`, `L21-D9`)
 - [ ] `install-helper.py`: `SUPPORTED_CI_AGENTS` + `antigravity` (199. sor) és a kommentblokk (180–186.), `_validate_ci_flags` tiltásának törlése (1780–1787.), `--ci-agent-permissions`, a helyőrzők cseréje

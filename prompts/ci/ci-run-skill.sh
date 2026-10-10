@@ -38,7 +38,7 @@
 # kódja nem verdikt: a legtöbb CLI `0`-val lép ki akkor is, ha a munka rosszul
 # sikerült. Ezért a kilépő kódot a `report-gate-check.py` / `validate-gate-check.py`
 # adja — ugyanaz az elv, mint a `cycle-status.md`-nél: a tényt a bizonyítékból
-# vezetjük le, nem önbevallásból. EZ TESZI A NÉGY PLATFORMOT VÁLLALHATÓVÁ: egy
+# vezetjük le, nem önbevallásból. EZ TESZI AZ ÖSSZES ÁGAT VÁLLALHATÓVÁ: egy
 # elavult kapcsoló így HANGOS bukást okoz, nem csendben rossz eredményt.
 #
 # 🔴 NEM-INTERAKTÍV SZERZŐDÉS: a kérdés = STOP. Ha a skill kérdezni akar, a kérdés
@@ -70,16 +70,20 @@
 #                              hogy az ágens exit kódja NEM verdikt
 #   copilot      1.0.80        `copilot -p "<prompt>" --allow-all-tools`
 #                              ✓ nem-interaktív mód dokumentálva
-#   antigravity  1.107.0       🔴 CI-ágensként NINCS bekötve. A mérés az IDE-
-#                (IDE-bináris)  binárisra szólt: az `antigravity chat "<prompt>"`
-#                              GUI chat-session-t NYIT, CI-futtatón (display
-#                              nélkül) nem használható. Az `agy` CLI-nek VAN
-#                              headless módja (mérve 2026-10-06, agy 1.3.0:
-#                              `agy -p`, JSON-kimenet, kijelző nélkül is), de ez
-#                              az adapter még nem kezeli, és a hitelesítése CI-
-#                              futtatón nem mért — addig a `CI agent: command` ág
-#                              a becsületes válasz (pl. a platform saját, esemény-
-#                              vezérelt integrációja a PR-en).
+#   antigravity  1.3.0–1.3.3   `agy -p "<prompt>" --output-format stream-json --model <id>`
+#                (az `agy` CLI)  ✓ kijelző, TTY és stdin nélkül is fut (mérve 2026-10-06);
+#                              a slash-parancs és a skill kibomlik, a subagentek a
+#                              telepített `agent.md`-ből indulnak. 🔴 ENGEDÉLY NÉLKÜLI
+#                              ESZKÖZ → a lépés CSENDBEN kimarad, `exit 0` és
+#                              `"status":"SUCCESS"` mellett — a jele a záró `result`
+#                              esemény `denied_actions` tömbje; `"status":"ERROR"`
+#                              is jött már `exit 0`-val. Ezért ez az ág a kilépő
+#                              kódtól függetlenül a `result` eseményt értékeli.
+#                              Az engedélyek a futtató FELHASZNÁLÓI `settings.json`-
+#                              jában élnek (a CLI a repóból nem olvas engedélyt) —
+#                              ezt a script fésüli össze a futás előtt. (Az IDE-
+#                              bináris `antigravity chat` GUI-sessiont nyit, CI-ben
+#                              nem fut — mérve 2026-09-22.)
 
 set -u
 
@@ -95,6 +99,13 @@ PYTHON_BIN="${AS_PYTHON:-python3}"
 CI_AGENT="__BS_CI_AGENT__"
 CI_AGENT_COMMAND_BUILTIN="__BS_CI_AGENT_COMMAND__"
 CI_PROMPT_LANG="__BS_PROMPT_LANG__"
+# Az `antigravity` ág két további paramétere (a többi ágnál üres): a fő ágens
+# modellje (`models.json` → `antigravity.ci_agent`, az `agy` CLI-azonosítója; üres =
+# nincs `--model`) és az engedély-mód (`rules` · `skip`, `--ci-agent-permissions`).
+CI_AGENT_MODEL="__BS_CI_AGENT_MODEL__"
+CI_AGENT_PERMISSIONS="__BS_CI_AGENT_PERMISSIONS__"
+case "$CI_AGENT_MODEL" in __BS_*) CI_AGENT_MODEL="" ;; esac
+case "$CI_AGENT_PERMISSIONS" in __BS_*|"") CI_AGENT_PERMISSIONS="rules" ;; esac
 
 FOLDER=""
 NO_FIX=0
@@ -145,6 +156,23 @@ resolve_scripts_dir() {
 }
 
 SCRIPT_DIR="$(resolve_scripts_dir)" || SCRIPT_DIR=""
+
+# A projekt nyelvén írt szöveg a telepített `lang-keys.json`-ból (a `lang_keys.py`-n
+# át) — ugyanaz a segéd, mint a `ci-run-review-merge.sh`-ban. Hiányzó scripts-mappa
+# vagy kulcs → a második argumentum (az alapértelmezett szöveg). A további
+# argumentumok `név=érték` párok a szöveg `{név}` helyőrzőihez.
+ui_text() {
+  local key="$1" dflt="$2"; shift 2
+  local out=""
+  if [ -n "${SCRIPT_DIR:-}" ] && [ -f "${SCRIPT_DIR}/lang_keys.py" ]; then
+    out="$("${PYTHON_BIN:-python3}" -c 'import sys
+sys.path.insert(0, sys.argv[1])
+import lang_keys as l
+d = dict(a.split("=", 1) for a in sys.argv[3:])
+print(l.ui(sys.argv[2]).format(**d))' "$SCRIPT_DIR" "$key" "$@" 2>/dev/null)" || out=""
+  fi
+  printf '%s' "${out:-$dflt}"
+}
 
 # ── a ciklus feloldása a PR DIFFJÉBŐL ───────────────────────────────
 # Nem a branch-névből: az konfigurálható (BD8 — Jira-prefix, szervezeti szabály),
@@ -241,7 +269,7 @@ ci_agent() {
       warn 'HIBA: a CI-ágens NINCS bedrótozva ebbe a scriptbe.'
       warn '      Ezt a példányt nem a telepítő írta ki. Futtasd:'
       warn '        ./install.sh --platform <p> --path <projekt> --force \'
-      warn '                     --sdd-mode centralized --ci-agent <claude-code|cursor|copilot|command>'
+      warn '                     --sdd-mode centralized --ci-agent <claude-code|cursor|copilot|antigravity|command>'
       return 2 ;;
   esac
   printf '%s' "$CI_AGENT"
@@ -285,15 +313,15 @@ agent_command_for() {
     copilot)
       printf 'copilot -p %q --allow-all-tools' "$prompt" ;;
     antigravity)
-      # 🔴 MÉRVE (az IDE-bináris, 1.107.0): az `antigravity chat` GUI
-      # chat-session-t nyit, tehát CI-futtatón nem futtatható. (Az `agy` CLI
-      # headless módját — `agy -p` — ez az adapter még nem kezeli.) A parancsot
-      # megépítjük (interaktív gépen használható), de a selftest KIMONDJA a
-      # korlátot: kipróbálatlan/alkalmatlan ágenst csendben beleírni nem szabad.
-      # (Az Antigravity allowlistje ráadásul PREFIX-ILLESZTÉSES, és a `$( )`
-      # parancs-behelyettesítés NEM engedélyezhető — ezért nincs a keret
-      # parancsaiban sem, lásd a merge-ág `HEAD..origin/main` alakját.)
-      printf 'antigravity chat %q --mode agent' "$prompt" ;;
+      # Az `agy` CLI print módja. A `stream-json` lépésenként a CI-naplóba írja az
+      # eszköz-hívásokat, a záró `result` eseménye pedig a verdikt előtti ellenőrzés
+      # forrása (`denied_actions`, `status`) — lásd `agy_evaluate`. Engedély-kapcsolója
+      # nincs (`agy --help`): `rules` módban a szabálylista a futtató `settings.json`-
+      # jában él (`agy_prepare`), `skip` módban minden eszköz-hívás jóváhagyott.
+      local extra=""
+      [ -n "$CI_AGENT_MODEL" ] && extra="$(printf ' --model %q' "$CI_AGENT_MODEL")"
+      [ "$CI_AGENT_PERMISSIONS" = "skip" ] && extra="${extra} --dangerously-skip-permissions"
+      printf 'agy -p %q --output-format stream-json%s' "$prompt" "$extra" ;;
     command)
       local tmpl; tmpl="$(ci_agent_command)"
       if [ -z "$tmpl" ]; then
@@ -309,6 +337,255 @@ agent_command_for() {
       warn "HIBA: ismeretlen, bedrótozott CI-ágens: '${agent}'. Megengedett: claude-code | cursor | copilot | antigravity | command"
       return 2 ;;
   esac
+}
+
+# ── az `antigravity` ág: verzió, hitelesítés, szabálylista, a `result` kiértékelése ──
+AGY_MIN_VERSION="1.2.11"
+AGY_SETTINGS="${HOME}/.gemini/antigravity-cli/settings.json"
+AGY_TOKEN_FILE="${HOME}/.gemini/antigravity-cli/antigravity-oauth-token"
+
+# Az önfrissítés kikapcsolása: a CLI minden futásnál háttér-frissítőt indít, egy
+# jobon belül tehát verziót válthatna. Csak a pontos `true` érték hat (mérve: az `1`,
+# a `TRUE` és a `yes` mellett a frissítő némán elindul).
+export AGY_CLI_DISABLE_AUTO_UPDATE=true
+
+agy_version() { agy --version 2>/dev/null | head -1 | sed -n 's/^[^0-9]*\([0-9][0-9.]*\).*$/\1/p'; }
+
+# `a` ≥ `b` verziószám szerint
+version_ge() { [ "$(printf '%s\n%s\n' "$2" "$1" | sort -V | head -1)" = "$2" ]; }
+
+# A verzió minden futás naplójában; 1.2.11 alatt a subagentek `agent.md`-alakját a
+# CLI nem tölti be — ott megállunk.
+agy_check_version() {
+  local v; v="$(agy_version)"
+  if [ -z "$v" ]; then
+    warn "$(ui_text ci_agy_version_unknown 'HIBA: az `agy --version` nem futott le — az agy nincs telepítve, vagy nem indul.')"
+    return 2
+  fi
+  if ! version_ge "$v" "$AGY_MIN_VERSION"; then
+    warn "$(ui_text ci_agy_version_old "HIBA: az agy ${v} túl régi — legalább ${AGY_MIN_VERSION} kell (a subagentek agent.md-alakja). Frissítsd: agy update, vagy a hivatalos telepítő." "v=${v}" "min=${AGY_MIN_VERSION}")"
+    return 2
+  fi
+  log "  · $(ui_text ci_agy_version "az agy verziója: ${v}" "v=${v}")"
+}
+
+# A hitelesítés: a `GEMINI_API_KEY` az elsődleges (mellé `modelProvider: gemini` kell —
+# a kulcs önmagában „authentication required” hibát ad), tartalék a tokenfájl. Ha
+# mindkettő van, a kulcs nyer. Kimenet: `key` · `token` · `none`.
+agy_auth_mode() {
+  if [ -n "${GEMINI_API_KEY:-}" ]; then printf 'key'
+  elif [ -f "$AGY_TOKEN_FILE" ]; then printf 'token'
+  else printf 'none'
+  fi
+}
+
+agy_report_auth() {
+  case "$(agy_auth_mode)" in
+    key)
+      if [ -f "$AGY_TOKEN_FILE" ]; then
+        log "  · $(ui_text ci_agy_auth_both 'hitelesítés: GEMINI_API_KEY és tokenfájl is van — a kulcs nyer')"
+      else
+        log "  · $(ui_text ci_agy_auth_key 'hitelesítés: GEMINI_API_KEY (a settings.json-ba modelProvider: gemini kerül)')"
+      fi ;;
+    token)
+      log "  · $(ui_text ci_agy_auth_token "hitelesítés: OAuth-tokenfájl (${AGY_TOKEN_FILE})" "path=${AGY_TOKEN_FILE}")" ;;
+    none)
+      warn "  ✗ $(ui_text ci_agy_auth_none "nincs GEMINI_API_KEY és tokenfájl sem (${AGY_TOKEN_FILE}) — az agy „authentication required” hibával áll meg. (Fejlesztői gépen a CLI a rendszer kulcstartójába is bejelentkezhet — azt ez az ellenőrzés nem látja.)" "path=${AGY_TOKEN_FILE}")"
+      return 1 ;;
+  esac
+}
+
+# A `rules` mód szabálylistája, soronként egy `agy`-szabály. Az illesztés szavanként
+# előtag, csillag nélkül; összetett parancsnál minden tagnak kell szabály; a fájlba
+# irányítás semmilyen szabállyal nem engedhető (mérve) — ezért írnak az ágensek
+# fájl-eszközzel. Csupasz értelmező (`python3`, `bash`) SZÁNDÉKOSAN nincs a listán:
+# tetszőleges kódot engedne.
+agy_rules() {
+  local s rel g c
+  if [ -n "$SCRIPT_DIR" ]; then
+    rel="${SCRIPT_DIR#"${PROJECT_ROOT}"/}"
+    for s in "${SCRIPT_DIR}"/*.py; do
+      [ -f "$s" ] || continue
+      # Mindkét alak: a keret a `python3`-at írja elő, ha az nem fut, `python`-nal próbál.
+      printf 'command(python3 %s/%s)\n' "$rel" "${s##*/}"
+      printf 'command(python %s/%s)\n' "$rel" "${s##*/}"
+    done
+  fi
+  # A helyi git-műveletek; a push, a merge és a pipa a pipeline-é. A `checkout --` és
+  # az `rm --cached` szűk előtaggal: fájlt állít vissza, ill. vesz ki a követésből —
+  # ágat nem vált, fájlt nem töröl (a validálás két biztonsági ága írja elő őket).
+  for g in status diff log branch show show-ref grep rev-parse ls-files add commit \
+           "checkout --" "rm --cached"; do
+    printf 'command(git %s)\n' "$g"
+  done
+  # A javító ágens a javítás előtti állapotot `cd <worktree> && <teszt>` alakban futtatja.
+  printf 'command(cd)\n'
+  for c in ls cat grep find test echo date head tail wc mkdir; do
+    printf 'command(%s)\n' "$c"
+  done
+  # Fájlírás: a checkout fája (mappa-előtag; a glob nem működik).
+  printf 'write_file(%s)\n' "$PROJECT_ROOT"
+  # A projekt saját parancsai (teszt, build): vesszővel elválasztott `agy`-szabályok.
+  if [ -n "${AS_CI_ALLOWED_COMMANDS:-}" ]; then
+    printf '%s\n' "$AS_CI_ALLOWED_COMMANDS" | tr ',' '\n' | sed 's/^[[:space:]]*//; s/[[:space:]]*$//' | grep -v '^$'
+  fi
+}
+
+# A futtató felhasználói `settings.json`-jának összefésülése: a meglévő kulcsok
+# maradnak, a `permissions.allow` = a meglévő ∪ a keret listája (`rules` módban);
+# kulccsal `modelProvider: "gemini"`. A CLI a repóból engedélyt nem olvas.
+agy_merge_settings() {
+  local provider="" rules=""
+  [ "$(agy_auth_mode)" = "key" ] && provider="gemini"
+  [ "$CI_AGENT_PERMISSIONS" = "rules" ] && rules="$(agy_rules)"
+  local n
+  n="$(AGY_RULES="$rules" "$PYTHON_BIN" - "$AGY_SETTINGS" "$provider" <<'PY'
+import json, os, sys
+path, provider = sys.argv[1], sys.argv[2]
+rules = [r for r in os.environ.get("AGY_RULES", "").splitlines() if r.strip()]
+data = {}
+if os.path.exists(path):
+    try:
+        with open(path, encoding="utf-8") as f:
+            text = f.read()
+        data = json.loads(text) if text.strip() else {}
+    except (OSError, ValueError) as exc:
+        raise SystemExit("  %s: %s" % (path, exc))
+    if not isinstance(data, dict):
+        raise SystemExit("  %s: not a JSON object" % path)
+if provider:
+    data["modelProvider"] = provider
+if rules:
+    perms = data.get("permissions")
+    if not isinstance(perms, dict):
+        perms = {}
+    allow = perms.get("allow")
+    if not isinstance(allow, list):
+        allow = []
+    for r in rules:
+        if r not in allow:
+            allow.append(r)
+    perms["allow"] = allow
+    data["permissions"] = perms
+os.makedirs(os.path.dirname(path), exist_ok=True)
+tmp = path + ".tmp"
+with open(tmp, "w", encoding="utf-8") as f:
+    json.dump(data, f, ensure_ascii=False, indent=2)
+    f.write("\n")
+os.replace(tmp, path)
+print(len(rules))
+PY
+)" || {
+    warn "$(ui_text ci_agy_settings_fail "HIBA: a ${AGY_SETTINGS} nem írható, vagy nem érvényes JSON — a ~/.gemini legyen írható (a futtató felhasználójáé)." "path=${AGY_SETTINGS}")"
+    return 2
+  }
+  if [ "$CI_AGENT_PERMISSIONS" = "skip" ]; then
+    warn "  ⚠ $(ui_text ci_agy_skip 'engedélyek (skip): --dangerously-skip-permissions — minden eszköz-hívás jóváhagyott; csak eldobható, izolált futtatón, szűk secret-körrel')"
+  else
+    log "  · $(ui_text ci_agy_rules "engedélyek (rules): ${n} szabály összefésülve ide: ${AGY_SETTINGS}" "n=${n}" "path=${AGY_SETTINGS}")"
+  fi
+}
+
+agy_report_model() {
+  if [ -n "$CI_AGENT_MODEL" ]; then
+    log "  · $(ui_text ci_agy_model "modell: ${CI_AGENT_MODEL}" "m=${CI_AGENT_MODEL}")"
+  else
+    log "  · $(ui_text ci_agy_model_inherit 'modell: nincs megadva (--model nélkül — a CLI alapértelmezése, a hitelesítéstől függ)')"
+  fi
+}
+
+# A futás előtt: verzió, hitelesítés, modell, a `settings.json`.
+agy_prepare() {
+  agy_check_version || return 2
+  agy_report_auth || true
+  agy_report_model
+  agy_merge_settings || return 2
+}
+
+# A záró `result` esemény kiértékelése, a kilépő kódtól FÜGGETLENÜL (mérve: a
+# kihagyott művelet `exit 0` + `SUCCESS`, és `"status":"ERROR"` is jött `exit 0`-val):
+#   nem üres `denied_actions` → megállás (exit 2), a kapuk nem futnak — a kihagyott
+#       lépést a kapuk nem mindig veszik észre;
+#   `"status":"ERROR"` vagy `AGY_ERROR` sor → figyelmeztetés, utána a kapuk döntenek
+#       (egy záró szolgáltatói hiba kész munkát is jelölhet);
+#   hiányzó `result` (és nincs `AGY_ERROR`) → megállás (exit 2): a futás nem ért véget rendben.
+agy_evaluate() {
+  local outf="$1" errf="$2" agent_rc="$3" parsed
+  parsed="$("$PYTHON_BIN" - "$outf" "$errf" <<'PY'
+import json, sys
+result = None
+with open(sys.argv[1], encoding="utf-8", errors="replace") as f:
+    for line in f:
+        line = line.strip()
+        if not line.startswith("{"):
+            continue
+        try:
+            ev = json.loads(line)
+        except ValueError:
+            continue
+        if isinstance(ev, dict) and ev.get("event") == "result":
+            r = ev.get("result")
+            result = r if isinstance(r, dict) else ev
+def one(v):
+    return " ".join(str(v).split())[:300]
+agy_error = None
+with open(sys.argv[2], encoding="utf-8", errors="replace") as f:
+    for line in f:
+        if "AGY_ERROR" in line:
+            raw = line.split("AGY_ERROR", 1)[1].lstrip(": ").strip()
+            try:
+                obj = json.loads(raw)
+            except ValueError:
+                obj = None
+            if isinstance(obj, dict):
+                retry = obj.get("retryable", "?")
+                agy_error = (obj.get("short_error") or obj.get("message") or obj.get("error") or raw,
+                             json.dumps(retry) if isinstance(retry, bool) else retry)
+            else:
+                agy_error = (raw, "?")
+if result is None:
+    print("result\tmissing")
+else:
+    print("result\tok")
+    print("status\t" + one(result.get("status", "")))
+    if result.get("error"):
+        print("error\t" + one(result["error"]))
+    for d in result.get("denied_actions") or []:
+        if isinstance(d, dict):
+            print("denied\t%s\t%s" % (one(d.get("action", "?")), one(d.get("display_name", "?"))))
+        else:
+            print("denied\t%s\t?" % one(d))
+if agy_error:
+    print("agy_error\t%s\t%s" % (one(agy_error[0]), one(agy_error[1])))
+PY
+)" || parsed=$'result\tmissing'
+
+  local denied status err agyerr result
+  result="$(printf '%s\n' "$parsed" | awk -F'\t' '$1=="result"{print $2}')"
+  denied="$(printf '%s\n' "$parsed" | awk -F'\t' '$1=="denied"{print "      - " $2 " (" $3 ")"}')"
+  status="$(printf '%s\n' "$parsed" | awk -F'\t' '$1=="status"{print $2}')"
+  err="$(printf '%s\n' "$parsed" | awk -F'\t' '$1=="error"{print $2}')"
+  agyerr="$(printf '%s\n' "$parsed" | awk -F'\t' '$1=="agy_error"{print $2 " — retryable: " $3}')"
+
+  if [ -n "$denied" ]; then
+    local n; n="$(printf '%s\n' "$denied" | grep -c .)"
+    warn "$(ui_text ci_agy_denied "HIBA: az agy ${n} eszköz-hívást engedély híján kihagyott — a kapuk nem futnak (a kihagyott lépést a kapuk nem mindig veszik észre):" "n=${n}")"
+    warn "$denied"
+    warn "$(ui_text ci_agy_denied_hint 'Kiút: a projekt parancsa az AS_CI_ALLOWED_COMMANDS-be (vesszővel elválasztott agy-szabályok, pl. command(npm test)), vagy újratelepítés --ci-agent-permissions skip módban (csak eldobható, izolált futtatón).')"
+    return 2
+  fi
+  if [ "$result" != "ok" ]; then
+    if [ -z "$agyerr" ]; then
+      warn "$(ui_text ci_agy_no_result "HIBA: az agy kimenetében nincs záró result esemény — a futás nem ért véget rendben (az ágens kilépő kódja: ${agent_rc})." "rc=${agent_rc}")"
+      return 2
+    fi
+  fi
+  if [ -n "$agyerr" ]; then
+    warn "⚠ $(ui_text ci_agy_agy_error "FIGYELEM: AGY_ERROR (az ágens kilépő kódja: ${agent_rc}): ${agyerr} — a kapuk futnak és döntenek." "rc=${agent_rc}" "detail=${agyerr}")"
+  elif [ "$status" = "ERROR" ]; then
+    warn "⚠ $(ui_text ci_agy_status_error "FIGYELEM: az agy záró státusza ERROR: ${err:-?} — a kapuk futnak és döntenek (egy záró szolgáltatói hiba kész munkát is jelölhet)." "error=${err:-?}")"
+  fi
+  return 0
 }
 
 # A validálás két hívói paramétere a skill-hívás szövegében, a telepített skill
@@ -407,15 +684,6 @@ selftest() {
   cmd="$(agent_command_for "$agent" '/as-validate input: @specs/cycle-00-selftest')" || return 2
   log "  · a felépített parancs: ${cmd}"
 
-  if [ "$agent" = "antigravity" ]; then
-    warn '  ✗ az antigravity CI-ágensként nincs bekötve: az `antigravity chat` (az IDE-bináris)'
-    warn '    GUI chat-session-t nyit, ami egy CI-futtatón (display nélkül) nem fut le; az'
-    warn '    `agy -p` headless módját ez az adapter még nem kezeli.'
-    warn '    Központosított úton válaszd a `CI agent: command` ágat, vagy a platform saját,'
-    warn '    esemény-vezérelt PR-integrációját. Interaktív gépen a felépített parancs jó.'
-    rc=2
-  fi
-
   local exe="${cmd%% *}"
   if ! command -v "$exe" >/dev/null 2>&1; then
     warn "  ✗ a(z) '${exe}' parancs nem található a PATH-on."
@@ -453,6 +721,28 @@ selftest() {
         warn '    A verdikt ezért jön a kapuktól, nem az ágenstől.'
       else
         log '  ✓ CURSOR_API_KEY beállítva'
+      fi ;;
+    antigravity)
+      # Verzió (1.2.11 alatt a subagentek `agent.md`-alakja nem töltődik be), a
+      # hitelesítés, a modell és az engedély-mód; a `~/.gemini` írható legyen (a CLI
+      # ott hoz létre projekt-beállítást, enélkül `exit 1`-gyel áll meg).
+      if command -v agy >/dev/null 2>&1; then
+        if agy_check_version; then
+          log "  ✓ $(ui_text ci_agy_st_version_ok "agy ≥ ${AGY_MIN_VERSION}" "min=${AGY_MIN_VERSION}")"
+        else
+          rc=2
+        fi
+      fi
+      agy_report_auth || rc=2
+      agy_report_model
+      log "  · $(ui_text ci_agy_st_perm "engedély-mód: ${CI_AGENT_PERMISSIONS}" "mode=${CI_AGENT_PERMISSIONS}")"
+      [ "$CI_AGENT_PERMISSIONS" = "skip" ] && \
+        warn "  ⚠ $(ui_text ci_agy_skip 'engedélyek (skip): --dangerously-skip-permissions — minden eszköz-hívás jóváhagyott; csak eldobható, izolált futtatón, szűk secret-körrel')"
+      if mkdir -p "${HOME}/.gemini" 2>/dev/null && [ -w "${HOME}/.gemini" ]; then
+        log "  ✓ $(ui_text ci_agy_st_home_ok "írható: ${HOME}/.gemini" "path=${HOME}/.gemini")"
+      else
+        warn "  ✗ $(ui_text ci_agy_st_home_ro "nem írható: ${HOME}/.gemini — az agy enélkül exit 1-gyel áll meg (failed to get/create default project)" "path=${HOME}/.gemini")"
+        rc=2
       fi ;;
     copilot)
       # A Copilot a skilleket a `.github/skills/` alól olvassa, a hívásukkor. A régi
@@ -551,12 +841,31 @@ main() {
   cmd="$(agent_command_for "$agent" "/${skill} input: @${cycle}${params}")" || exit 2
 
   log "ci-run-skill.sh — skill: ${skill} · ciklus: ${cycle} · ágens: ${agent}"
+  [ "$agent" = "antigravity" ] && { agy_prepare || exit 2; }
   log "  · indítás: ${cmd}"
   local agent_rc=0
   # Az `AS_CI_RUN` jelzi a skill scriptjeinek, hogy CI-ben futnak (a
   # `main-ahead-check.py` ilyenkor nem ellenőriz: a fő branch épp előtte jött be).
-  ( export AS_CI_RUN=1; eval "$cmd" ) || agent_rc=$?
-  log "  · az ágens kilépő kódja: ${agent_rc} — EZ NEM VERDIKT."
+  if [ "$agent" = "antigravity" ]; then
+    # A `stream-json` a CI-naplóba megy (lépésenként látszanak az eszköz-hívások), és
+    # egy példánya a `result` kiértékeléséhez; a stderr a futás után jelenik meg.
+    local agy_out agy_err
+    agy_out="$(mktemp)"; agy_err="$(mktemp)"
+    ( export AS_CI_RUN=1; eval "$cmd" ) 2>"$agy_err" | tee "$agy_out"
+    agent_rc="${PIPESTATUS[0]}"
+    cat "$agy_err" >&2
+    log "  · az ágens kilépő kódja: ${agent_rc} — EZ NEM VERDIKT."
+    local erc=0
+    agy_evaluate "$agy_out" "$agy_err" "$agent_rc" || erc=$?
+    rm -f "$agy_out" "$agy_err"
+    if [ "$erc" -ne 0 ]; then
+      log "  · emberi döntés kell — exit ${erc}"
+      exit "$erc"
+    fi
+  else
+    ( export AS_CI_RUN=1; eval "$cmd" ) || agent_rc=$?
+    log "  · az ágens kilépő kódja: ${agent_rc} — EZ NEM VERDIKT."
+  fi
 
   local rc=0
   run_gates "$skill" "$cycle" || rc=$?
