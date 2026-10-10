@@ -11,48 +11,41 @@
 <!-- ANCHOR:loop-logging-limits -->
 ### Logging and the stop (VD4 — deterministic, with a script)
 
-> **🔴 ONE VALIDATION ROUND = ONE run entry (VD4a).** A round is steps 1–4 (the fast tests → the static layer [the static checks, Sonar, the code review] → the heavy tests → the DoD/tasks/report gate, and, if the calling skill has it, the test review) — **a quick round is a full-value round too** (VD10): at its end exactly one entry is produced the same way, with the same item names. You log the result of the round **at the END of the round, with a single `failure-counter.py` call**, together with all the failed items. **Logging a partial result separately is FORBIDDEN** (e.g. a "the fast tests are green" entry after step 1): the counter sees the rounds together with their type, and an invented entry breaks how many fix attempts there were. The partial result of steps 1–4 goes into the **step table** of the round (see "The `validation-report.md` — the complete validation report"), not into the counter.
+> **🔴 ONE VALIDATION ROUND = ONE run entry (VD4a).** A round is steps 1–4 (the fast tests → the static layer [the static checks, Sonar, the code review] → the heavy tests → the DoD/tasks/report gate, and, if the calling skill has it, the test review) — **a quick round is a full-value round too** (VD10): at its end exactly one entry is produced the same way, with the same item names. The result of the round is logged **at the END of the round by `round-log.py close`** (in the same call that closes the round, through `failure-counter.py`), together with all the open `Must fix` items of the round. **Logging a partial result separately is FORBIDDEN** (e.g. a "the fast tests are green" entry after step 1): the counter sees the rounds together with their type, and an invented entry breaks how many fix attempts there were. The partial result of steps 1–4 goes into the **step table** of the round (see "The `validation-report.md` — the complete validation report"), not into the counter.
 >
 > When does the round close (what goes into one entry)?
 > - **Step 1 (the fast tests) failed** → the round ends here (neither the static layer nor the heavy tests): one FAIL entry with the fast test items.
 > - **1 is green, 2 (the static layer) failed** → **one** FAIL entry in which the static checks, the Sonar item(s) **and** the `MF-NN` findings appear together (VD13) — the heavy tests do not run.
 > - **1–2 are green, 3 (the heavy tests) failed** → one FAIL entry with the heavy test items (you do not log the green fast tests and the clean review separately).
 > - **1–3 are green, 4 (the DoD/tasks/report gate, the test review) failed** → one FAIL entry with the failed `DoD-NN` / `TMF-NN` identifiers.
-> - **Everything is green** → one PASS entry, without a `--failed-item`.
+> - **Everything is green** → one PASS entry, without a failed item.
 
-**Do NOT write/count the run entry and the counter by hand** — the `failure-counter.py` script does it. The path of the scripts is **resolved to a concrete value** in the installed skill (the installer replaces it per platform: `.claude/scripts/` / `.agents/scripts/` / `.cursor/scripts/` / `.github/scripts/` / `.codex/scripts/`); if you do see a `<platform-scripts-mappa>` form, look for which of the five exists in the project. Hand over to it the failed item names returned **verbatim** by the `test-runner` (for a DoD failure the `DoD-NN` identifier — see the step of the DoD gate), and the type of the round (`full` / `quick` — `round-log.py close` prints it):
+**Do NOT write/count the run entry and the counter by hand, and do not call `failure-counter.py` separately for a PASS / FAIL** — closing the round (`round-log.py close`, see closing the round) books it itself: the result of the round, its type (`full` / `quick`, from the header of the block) and for a FAIL the open `<status:must_fix>` items of the "<sec:round_findings>" table (the identifiers of `--finding` — for a failed test the verbatim name of the `test-runner`, for a DoD failure the `DoD-NN`). **The exit code of `round-log.py close` is that of the counter:** `0` — the next step may come; `3` — the three fix attempts ran out; `4` — an item came back even after two fixes (see below); `1` — a wrong call, fix it according to the printed message. The path of the scripts is **resolved to a concrete value** in the installed skill (the installer replaces it per platform: `.claude/scripts/` / `.agents/scripts/` / `.cursor/scripts/` / `.github/scripts/` / `.codex/scripts/`); if you do see a `<platform-scripts-mappa>` form, look for which of the five exists in the project. A separate `failure-counter.py` call is needed only for a stop (STOP), for a drift (DRIFT, see there) and for querying the state:
 
 ```bash
-# FAIL — every failed item as a separate --failed-item (on the verbatim names of the test-runner):
-python3 <platform-scripts-mappa>/failure-counter.py \
-  specs/cycle-NN-<cycle-name> --folder <val-folder> \
-  --result FAIL --round-type <round-type> --timestamp "2026-08-06 14:32" \
-  --failed-item "<the exact test name/identifier>" [--failed-item "<another>" ...] \
-  --details "<a short reason>"
-# PASS (everything green — without a --failed-item):
-python3 <platform-scripts-mappa>/failure-counter.py \
-  specs/cycle-NN-<cycle-name> --folder <val-folder> \
-  --result PASS --round-type <round-type> --timestamp "2026-08-06 14:32"
 # STOP — the validation waits for a human (the failure description is written):
 python3 <platform-scripts-mappa>/failure-counter.py \
   specs/cycle-NN-<cycle-name> --folder <val-folder> \
   --result STOP --timestamp "2026-08-06 14:40" --details "<the reason of the stop>"
+# the state (read-only):
+python3 <platform-scripts-mappa>/failure-counter.py \
+  specs/cycle-NN-<cycle-name> --folder <val-folder> --status
 ```
 
-From the cycle folder the script writes into the `test-report/<val-folder>/failure-counter.json` file (the `<val-folder>` is `validate` or `pr-validate`, according to the parameter table of the calling skill) — this is the machine memory of the loop, it does not go into the report. The `--failed-item` values of a FAIL entry are exactly the ones printed by `round-log.py close` (the `failure-counter --failed-item: …` line).
+The counter is the `test-report/<val-folder>/failure-counter.json` file of the cycle folder (the `<val-folder>` is `validate` or `pr-validate`, according to the parameter table of the calling skill) — this is the machine memory of the loop, it does not go into the report, and **in the PR round the CI verdict comes from it too**: a round that closed in the report but did not get into the counter looks like a lost round in the CI — this is why the closing books it itself. An identical `failure-counter.py` call issued for the same round does not write a second entry.
 
 **The timestamp (portability):** give the value of `--timestamp` as a **concrete string** (`YYYY-MM-DD HH:MM`) — the script deliberately does not read the system time. The time comes from a **separate** call — bash/zsh: `date '+%Y-%m-%d %H:%M'`, PowerShell: `Get-Date -Format 'yyyy-MM-dd HH:mm'` —, and you write the printed value into the switch; do not use command substitution (`$(…)`), because a runner working with an allow-list does not permit it, and the step is skipped.
 
 **The stop: at most three fix attempts, on one shared counter.** After every failed round one fix comes — a review, a test, a static and a gate fix alike, on the same counter. The counter counts the **fixes**, not the rounds: a green quick round does not reset it (the confirmation round still comes after it), only a green full round or a stop closes the validation. *Why shared:* the steps are serial — a test fix changes the code, so it starts a new review, and a review fix may break a test; two separate counters would count the same sequence twice. *Example:* full round 1 — the review fails → fix 1; the quick round is green → a full round — a heavy test fails → fix 2; the quick round is green → the full round is green → PASS. If there is no green full round even after the third fix, a human is needed.
 
-**The exit code decides, not your own judgement:**
+**The exit code decides, not your own judgement** (that of `round-log.py close`, which returns the counter's):
 
 | Code | Meaning | What to do |
 |---|---|---|
 | `0` | logged, the next fix may come (the script prints: "Fix attempt N may come (N/3)") | the loop continues |
 | `3` | the three fix attempts are used up — no green full round even after the third fix | **the stop** (VD5): the failure description with the "the three fix attempts are used up" reason |
 | `4` | an item came back even after two fixes (with this round it fails for the third time) | **the stop** (VD5): a non-fixable case, point 6 |
-| `1` | an error in the call, the log was **not** modified | **logging by hand is forbidden**: read the error message (most often: a `FAIL` without a `--failed-item`, a missing `--timestamp` or `--round-type`, a `--failed-item` next to a `PASS`), fix the call, run it again; if it does not succeed twice either, **STOP + human** with the command and the error message |
+| `1` | an error in the call, the counter was **not** modified | **logging by hand is forbidden**: read the error message (most often: a FAIL round without an open `Must fix`, a PASS round with an open `Must fix`, a missing `--timestamp`), fix the call, run it again; if it does not succeed twice either, **STOP + human** with the command and the error message |
 
 <!-- ANCHOR:loop-core -->
 ## The self-healing loop (the orchestrator loop)
@@ -144,7 +137,7 @@ These two gates are the only place where VD3 is not just an intention but a **ch
 
 ### One iteration of the loop
 
-1. **Closing the round and logging the FAIL (VD4a) — ONCE per round.** First close the `## <sec:round> N` block of the round in `validation-report.md` (VD9), then run `failure-counter.py` with `--result FAIL`, with **all** the failed item names of the round and the type of the round (see "Logging and the stop"). **Not by hand.**
+1. **Closing the round and logging the FAIL (VD4a) — ONCE per round.** Close the `## <sec:round> N` block of the round in `validation-report.md` (VD9) with `round-log.py close`: it also writes the FAIL entry into the counter, with **all** the open `Must fix` items of the round and the type of the round (see "Logging and the stop"); its exit code (`3` / `4`) is the sign of a stop. **Not by hand.**
 2. **The classification BEFORE the stop (VD3b) — for every open `<status:must_fix>` item.** Before you stop according to the exit code of the script, look at it item by item: **is the error a content error?** It is, if it is one of the cases of VD3b — among them an item marked `[<status:spec_conflict_marker>: DoD-NN]` (the review or the test review marked it: the error comes from following a `DoD-NN` / spec sentence literally, or the correct fix would clash with it) and the escalation of the fixer agent ("it would be green only by modifying the contract"). **If any of them is a content error → the route of the caller's `drift` parameter** (full flow: a drift, first `--can-open-drift`), even if `failure-counter.py` gave `exit 3`: the drift limit is its own counter, and a built-in drift (`--result DRIFT`) zeroes the attempts. Only if none of them is a content error does step 3 come.
 3. **The stop decision from the exit code of the script (VD4).** `exit 3` → the three fix attempts are used up → the stop (VD5). `exit 4` → an item came back even after two fixes → the stop (VD5, case 6). `exit 1` → a faulty call, fix it and run it again (logging by hand is FORBIDDEN). `exit 0` → onwards.
 3.a **Checking the non-fixable cases.** If the failure of the round is one of the cases of the closed list above (e.g. an error of the environment, a regression of another cycle), or the previous fix returned with a code-level question or a violation of a gate → **the stop** (VD5), without a fix attempt. If the caller said that it **may not fix**, the stop comes here as well. **The escalation and the question of the fixer agent always come to you, and the classification of step 2 decides on them:** a content error → a drift, otherwise → the stop — there is no other route, and no sending back either.
@@ -229,9 +222,8 @@ If any test, static check, Sonar, the review, the DoD or the test review fails, 
 [ ] 1. ## <sec:round> N block closed (VD9, step 5): the step table in the order of
         execution + the evidence of the test-runner, the "Findings" table,
         the DoD table, the decision of the round
-[ ] 2. failure-counter.py ONCE, at the END of the round (--result FAIL + ALL the failed
-        items of the round + --round-type); exit 1 → fix the call (logging by hand is
-        FORBIDDEN)
+[ ] 2. the counter entry: written by round-log.py close (FAIL + ALL the open Must fix
+        items of the round + the round type); exit 3/4 → stop; exit 1 → fix the call
 [ ] 3. CLASSIFICATION BEFORE the stop: is there an open Must fix that is a content
         error (VD3b, [spec-conflict] marking, an escalation)? → yes: a drift
         (--can-open-drift), the used-up 3 attempts do not exclude it; no: exit 3/4 →

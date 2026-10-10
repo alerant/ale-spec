@@ -289,7 +289,7 @@ A felsorolt kategóriák minden tesztje átment (bizonyítékkal, a kör `result
 > **🔴 A PASS forrása kizárólag teljes kör lehet.** Ha az utolsó kör **gyors** volt, **nincs PASS**: indíts egy teljes megerősítő kört, és annak az eredményéből dönts. Ellenőrzés: a lezárandó `## <sec:round> N` blokk fejlécében `— <status:round_type_full>` áll, és a lépés-táblában szerepel a nehéz teszt (vagy a kihagyás indoka), a Sonar (vagy `N/A`) **és a lefutott kódreview**.
 
 Teendők:
-1. **Zárd le a kör `## <sec:round> N` blokkját** a `validation-report.md`-ben az **5. lépés** szerint, a `--final "PASS"` kapcsolóval, majd naplózz: `failure-counter.py ... --result PASS --round-type teljes --timestamp "..."` (`--failed-item` nélkül). Ez zárja le a validálást a számlálóban.
+1. **Zárd le a kör `## <sec:round> N` blokkját** a `validation-report.md`-ben az **5. lépés** szerint, a `--final "PASS"` kapcsolóval — a `round-log.py close` a PASS-bejegyzést is megírja a számlálóba (külön `failure-counter.py` hívás nem kell). Ez zárja le a validálást a számlálóban.
 2. **Zárd le a hibaleírásokat:** ha a `test-report/<val-mappa>/` alatt van nem lezárt `failed-validation-NN.md`, ez a zöld teljes kör a bizonyíték, hogy a leírt hibák megszűntek:
    ```bash
    python3 <platform-scripts-mappa>/failed-validation.py close specs/cycle-NN_quick-flow_<cycle-name> \

@@ -52,7 +52,7 @@ round 4     full round   → PASS (or FAIL → the loop continues)
 **Mandatory rules:**
 
 1. **A PASS can only be given from a full round** in which the **code review also ran and is clean** (RV1). A green quick round is **not** a validation — after it a full confirming round starts **immediately**, in the same run, without a fix. ("The unit tests were green, it must be fine" → forbidden.)
-2. **A quick round is also ONE round** (VD4a): at its end exactly one `failure-counter.py` entry is produced, with the same item names. After a failed quick round a fix comes the same way, on the same shared counter; a green quick round does not reset the counter.
+2. **A quick round is also ONE round** (VD4a): at its end exactly one counter entry is produced (written by `round-log.py close`), with the same item names. After a failed quick round a fix comes the same way, on the same shared counter; a green quick round does not reset the counter.
 3. **If the failure was a heavy test, Sonar or a review finding**, that **one** item has to be confirmed in the quick round as well (for a review item with the quick-round run of the `reviewer`, which looks at the open items of the previous round), that is, it has to be run (otherwise the fix cannot be confirmed) — but only that, not the whole heavy set. Running a single E2E test case also requires bringing up the stack; if this cannot be solved partially (according to the plan only the whole set can be run), then **that round will be full** — mark it so in the report.
 4. **We do not narrow the fast set.** In a quick round the **complete** unit/typecheck suite runs (not only the failed test file) — it costs seconds, but it catches it if the fix broke something elsewhere. Selecting test files is not your business.
 5. **The lifecycle of the stack is unchanged:** every heavy-test run is a clean start + cleanup. With the incremental loop this typically happens only 2× in a validation.
@@ -154,9 +154,9 @@ python3 <platform-scripts-mappa>/round-log.py step \
 This way, even after an interrupted run, it is visible how far it got (see "Handling an interrupted run").
 
 <!-- ANCHOR:round-close-report -->
-### 5. CLOSING the round in `validation-report.md` (VD9 — mandatory, BEFORE the logging script)
+### 5. CLOSING the round in `validation-report.md` (VD9 — mandatory; the closing writes the counter too)
 
-> **🔴 This step runs in every round — at a PASS and at a FAIL alike, on every branch.** The order is fixed: **first closing the `## <sec:round> N` block, only then `failure-counter.py`.** The closing prints the identifiers to hand over to the counter (the `failure-counter --failed-item: …` line), so the table of the round and the counter cannot drift apart.
+> **🔴 This step runs in every round — at a PASS and at a FAIL alike, on every branch.** **`round-log.py close` closes the block and books the round into the counter in one call** (the result, the type and the open `Must fix` items of the round, from the block), so the table of the round and the counter cannot drift apart, and the booking cannot be left out. Its exit code is that of the counter (`3` / `4` = stop, see "Logging and the stop").
 
 **The block is closed by `round-log.py close`** — the mechanical fields (the result, the step lines, the "<sec:round_findings>" table, the DoD table, the header, the `## <sec:closing_summary>`) are written by the script, you only give the free-text parts:
 
@@ -197,13 +197,13 @@ The content expectations of the block (which you fill with the `--step` / `--fin
 5.a **Under the title of every section an italic explaining line** ("What this table shows: …") — the script writes it, it is for the reader.
 6. **Update the header of the file** (`<field:f_current_status>`, `<field:f_round_count>`, `<field:f_last_updated>`), and when closing the phase (a PASS, a STOP, an escalation — **on all three branches**) the `## <sec:closing_summary>` section as well (the final result, the rounds split into full/quick, the re-run items, the escalation, a temporary environment change).
 
-**A deterministic self-check** — after `round-log.py close`, **before** `failure-counter.py`:
+**A deterministic self-check** — **after** `round-log.py close`:
 
 ```bash
 python3 <platform-scripts-mappa>/validate-gate-check.py specs/cycle-NN-<cycle-name> --folder <val-folder> --stage close --conventions conventions.md
 ```
 
-This checks the existence of the round block, the `## <sec:round> N` ↔ `round-NN/` match (TR5) and the open items. If it is `exit 1`, **do not run the logging script**, and do not close the phase — sort out the ✗ points printed first.
+This checks the existence of the round block, the `## <sec:round> N` ↔ `round-NN/` match (TR5) and the open items. If it is `exit 1`, **do not close the phase** — sort out the ✗ points printed first.
 
 What it measures beyond that:
 
@@ -221,7 +221,7 @@ What it measures beyond that:
 | What | Where | Owner | Content |
 |---|---|---|---|
 | The header + the `## <sec:round> N` blocks + the `## <sec:closing_summary>` | `test-report/<val-folder>/validation-report.md` | **you (the orchestrator)**, with `round-log.py` | the event log of the run, one chapter per round, **appended — you NEVER overwrite an earlier round** |
-| the failure counter | `test-report/<val-folder>/failure-counter.json` | **exclusively `failure-counter.py`** | a machine log for the stop (the number of fix attempts) — not part of the report |
+| the failure counter | `test-report/<val-folder>/failure-counter.json` | **exclusively `failure-counter.py`** (PASS / FAIL: called by `round-log.py close`) | a machine log for the stop (the number of fix attempts) — not part of the report |
 | the review of the round | `test-report/<val-folder>/round-NN/code-review.md` | the `reviewer` | the complete description of the review items — the table of the report refers to it with a short sentence and a link |
 | the test review | `test-report/<val-folder>/round-NN/test-review.md` | the `test-reviewer` (if the calling skill has it) | the complete description of the test items — the table of the report refers to it the same way |
 | the fix worklist | `test-report/<val-folder>/round-NN/validate-task.md` | **you**; the fixer agent writes only the tick and the state line | the items of the failed round to be fixed — `tasks.md` is the contract, no fix goes into it |
@@ -232,7 +232,7 @@ What it measures beyond that:
 **When you write:** in every round — this is step **0/b** and step **5.** of the "Validation steps", not a separate ceremony:
 1. **at the beginning of the round (0/b)**: creating the file, if there is none + opening the new `## <sec:round> N` block;
 2. **along the way**: the line of every step (a test-runner call, a gate, the review) into the step table — the same row at the start and at the end, so that the trace is kept even after an interrupted run;
-3. **at the end of the round (5.)**: closing the block + updating the header (and, when the phase is closed, the `## <sec:closing_summary>`) — **before running the logging script**, at a PASS and at a FAIL alike;
+3. **at the end of the round (5.)**: closing the block + updating the header (and, when the phase is closed, the `## <sec:closing_summary>`) — with `round-log.py close`, which also books the round into the counter, at a PASS and at a FAIL alike;
 4. **after the fix**: the "<sec:round_fixed_items>" table and the completion of the verdict (`round-log.py fix`), before the next round is opened.
 
 ### The template of the file

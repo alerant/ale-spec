@@ -10,48 +10,41 @@
 <!-- ANCHOR:loop-logging-limits -->
 ### Naplózás és a leállás (VD4 — determinisztikus, szkripttel)
 
-> **🔴 EGY VALIDÁLÁSI KÖR = EGY futás-bejegyzés (VD4a).** Egy kör az 1–4. lépés (gyors tesztek → statikus réteg [statikus ellenőrzések, Sonar, kódreview] → nehéz tesztek → DoD/tasks/riport-kapu, és ha a hívó skillben van, a tesztek átnézése) — **a gyors kör is teljes értékű kör** (VD10): a végén ugyanúgy pontosan egy bejegyzés készül, ugyanazokkal az item-nevekkel. A kör eredményét **a kör VÉGÉN, egyetlen `failure-counter.py` hívással** naplózod, az összes bukott itemmel együtt. **TILOS részeredményt külön naplózni** (pl. „a gyors tesztek zöldek" bejegyzést az 1. lépés után): a számláló a köröket a típusukkal együtt látja, és egy kitalált bejegyzés elrontja, hány javítási kísérlet volt. Az 1–4. lépés részeredménye a kör **lépés-táblájába** kerül (lásd „A `validation-report.md` — teljes validálási riport"), nem a számlálóba.
+> **🔴 EGY VALIDÁLÁSI KÖR = EGY futás-bejegyzés (VD4a).** Egy kör az 1–4. lépés (gyors tesztek → statikus réteg [statikus ellenőrzések, Sonar, kódreview] → nehéz tesztek → DoD/tasks/riport-kapu, és ha a hívó skillben van, a tesztek átnézése) — **a gyors kör is teljes értékű kör** (VD10): a végén ugyanúgy pontosan egy bejegyzés készül, ugyanazokkal az item-nevekkel. A kör eredményét **a kör VÉGÉN a `round-log.py close` naplózza** (a kör lezárásával egy hívásban, a `failure-counter.py`-on át), a kör összes nyitott `Must fix` tételével együtt. **TILOS részeredményt külön naplózni** (pl. „a gyors tesztek zöldek" bejegyzést az 1. lépés után): a számláló a köröket a típusukkal együtt látja, és egy kitalált bejegyzés elrontja, hány javítási kísérlet volt. Az 1–4. lépés részeredménye a kör **lépés-táblájába** kerül (lásd „A `validation-report.md` — teljes validálási riport"), nem a számlálóba.
 >
 > Mikor zárul a kör (mi kerül egy bejegyzésbe)?
 > - **Az 1. lépés (gyors tesztek) bukott** → a kör itt véget ér (sem statikus réteg, sem nehéz tesztek): egy FAIL bejegyzés a gyors teszt-itemekkel.
 > - **Az 1. zöld, a 2. (statikus réteg) bukott** → **egy** FAIL bejegyzés, amiben a statikus ellenőrzések, a Sonar-item(ek) **és** az `MF-NN` findingok együtt szerepelnek (VD13) — a nehéz tesztek nem futnak.
 > - **Az 1–2. zöld, a 3. (nehéz tesztek) bukott** → egy FAIL bejegyzés a nehéz teszt-itemekkel (a zöld gyors teszteket és a tiszta review-t nem naplózod külön).
 > - **Az 1–3. zöld, a 4. (DoD/tasks/riport-kapu, a tesztek átnézése) bukott** → egy FAIL bejegyzés a bukott `DoD-NN` / `TMF-NN` azonosítókkal.
-> - **Minden zöld** → egy PASS bejegyzés, `--failed-item` nélkül.
+> - **Minden zöld** → egy PASS bejegyzés, bukott tétel nélkül.
 
-**A futás-bejegyzést és a számlálót NE kézzel írd/számold** — a `failure-counter.py` szkript végzi. A szkriptek útvonala a telepített skillben **konkrét értékre van feloldva** (a telepítő platformonként cseréli: `.claude/scripts/` / `.agents/scripts/` / `.cursor/scripts/` / `.github/scripts/` / `.codex/scripts/`); ha mégis `<platform-scripts-mappa>` alakot látsz, a fenti öt közül keresd meg, melyik létezik a projektben. A `test-runner` által **szó szerint** visszaadott bukott-item neveket add át neki (DoD-bukásnál a `DoD-NN` azonosítót — lásd a DoD-kapu lépését), és a kör típusát (`teljes` / `gyors` — a `round-log.py close` kiírja):
+**A futás-bejegyzést és a számlálót NE kézzel írd/számold, és PASS-hoz / FAIL-hez ne hívd külön a `failure-counter.py`-t** — a kör lezárása (`round-log.py close`, lásd a kör lezárását) maga könyveli: a kör eredményét, a típusát (`teljes` / `gyors`, a blokk fejlécéből) és FAIL-nél a „<sec:round_findings>” tábla nyitott `<status:must_fix>` tételeit (a `--finding` azonosítóit — a bukott tesztnél a `test-runner` szó szerinti nevét, DoD-bukásnál a `DoD-NN`-t). **A `round-log.py close` kilépő kódja a számlálóé:** `0` — jöhet a következő lépés; `3` — elfogyott a három javítási kísérlet; `4` — egy tétel két javítás után is visszajött (lásd lent); `1` — hibás hívás, a kiírt üzenet szerint javítsd. A szkriptek útvonala a telepített skillben **konkrét értékre van feloldva** (a telepítő platformonként cseréli: `.claude/scripts/` / `.agents/scripts/` / `.cursor/scripts/` / `.github/scripts/` / `.codex/scripts/`); ha mégis `<platform-scripts-mappa>` alakot látsz, a fenti öt közül keresd meg, melyik létezik a projektben. Külön `failure-counter.py` hívás csak a megálláshoz (STOP), a drifthez (DRIFT, lásd ott) és az állapot lekérdezéséhez kell:
 
 ```bash
-# FAIL — minden bukott itemet külön --failed-item-ként (a test-runner szó szerinti nevein):
-python3 <platform-scripts-mappa>/failure-counter.py \
-  specs/cycle-NN-<cycle-name> --folder <val-mappa> \
-  --result FAIL --round-type <kör-típus> --timestamp "2026-08-06 14:32" \
-  --failed-item "<pontos tesztnév/azonosító>" [--failed-item "<másik>" ...] \
-  --details "<rövid ok>"
-# PASS (minden zöld — --failed-item nélkül):
-python3 <platform-scripts-mappa>/failure-counter.py \
-  specs/cycle-NN-<cycle-name> --folder <val-mappa> \
-  --result PASS --round-type <kör-típus> --timestamp "2026-08-06 14:32"
 # STOP — a validálás emberre vár (a hibaleírás elkészült):
 python3 <platform-scripts-mappa>/failure-counter.py \
   specs/cycle-NN-<cycle-name> --folder <val-mappa> \
   --result STOP --timestamp "2026-08-06 14:40" --details "<a megállás oka>"
+# az állapot (read-only):
+python3 <platform-scripts-mappa>/failure-counter.py \
+  specs/cycle-NN-<cycle-name> --folder <val-mappa> --status
 ```
 
-A szkript a ciklus mappájából a `test-report/<val-mappa>/failure-counter.json` fájlba ír (a `<val-mappa>` a hívó skill paramétertáblája szerint `validate` vagy `pr-validate`) — ez a hurok gépi memóriája, a riportba nem kerül. A FAIL-bejegyzés `--failed-item` értékei pontosan azok, amelyeket a `round-log.py close` kiírt (`failure-counter --failed-item: …` sor).
+A számláló a ciklus mappájának `test-report/<val-mappa>/failure-counter.json` fájlja (a `<val-mappa>` a hívó skill paramétertáblája szerint `validate` vagy `pr-validate`) — ez a hurok gépi memóriája, a riportba nem kerül, és **a PR körében a CI verdiktje is ebből jön**: egy kör, amely a riportban lezárult, de a számlálóba nem került, a CI-ben elveszett körnek látszik — ezért könyvel a lezárás maga. Egy ugyanerre a körre kiadott, azonos `failure-counter.py` hívás nem ír második bejegyzést.
 
 **Időbélyeg (hordozhatóság):** a `--timestamp` értékét **konkrét stringként** add meg (`YYYY-MM-DD HH:MM`) — a szkript szándékosan nem olvas rendszeridőt. Az időt egy **külön** hívás adja — bash/zsh: `date '+%Y-%m-%d %H:%M'`, PowerShell: `Get-Date -Format 'yyyy-MM-dd HH:mm'` —, a kiírt értéket írod a kapcsolóba; parancs-behelyettesítést (`$(…)`) ne használj, mert egy engedélylistával futó futtató nem engedi, és a lépés kimarad.
 
 **A leállás: legfeljebb három javítási kísérlet, egy közös számlálóval.** Minden bukott kör után egy javítás jön — review-, teszt-, statikus és kapu-javítás egyaránt ugyanazon a számlálón. A számláló a **javításokat** számolja, nem a köröket: egy zöld gyors kör nem nullázza (utána még a megerősítő kör jön), csak a zöld teljes kör vagy a megállás zárja le a validálást. *Miért közös:* a lépések sorosak — egy tesztjavítás kódot változtat, ezért új review-t indít, egy review-javítás pedig eltörhet egy tesztet; két külön számláló ugyanazt a sort kétszer számolná. *Példa:* 1. teljes kör — a review bukik → 1. javítás; gyors kör zöld → teljes kör — egy nehéz teszt bukik → 2. javítás; gyors kör zöld → teljes kör zöld → PASS. Ha a harmadik javítás után sincs zöld teljes kör, ember kell.
 
-**A kilépő kód dönt, nem a saját ítéleted:**
+**A kilépő kód dönt, nem a saját ítéleted** (a `round-log.py close`-é, amely a számlálóét adja vissza):
 
 | Kód | Jelentés | Teendő |
 |---|---|---|
 | `0` | naplózva, jöhet a következő javítás (a szkript kiírja: „Jöhet a(z) N. javítási kísérlet (N/3)”) | a hurok folytatódik |
 | `3` | elfogyott a három javítási kísérlet — a harmadik javítás után sincs zöld teljes kör | **megállás** (VD5): a hibaleírás „elfogyott a három javítási kísérlet” okkal |
 | `4` | egy item két javítás után is visszajött (a mostani körrel harmadszor bukik) | **megállás** (VD5): nem javítható eset, a 6. pont |
-| `1` | hiba a hívásban, a napló **nem** módosult | **tilos kézzel naplózni**: olvasd el a hibaüzenetet (leggyakrabban: `FAIL` `--failed-item` nélkül, hiányzó `--timestamp` vagy `--round-type`, `PASS` melletti `--failed-item`), javítsd a hívást, futtasd újra; ha kétszer sem sikerül, **STOP + humán** a paranccsal és a hibaüzenettel |
+| `1` | hiba a hívásban, a számláló **nem** módosult | **tilos kézzel naplózni**: olvasd el a hibaüzenetet (leggyakrabban: FAIL-kör nyitott `Must fix` nélkül, PASS-kör nyitott `Must fix`-szel, hiányzó `--timestamp`), javítsd a hívást, futtasd újra; ha kétszer sem sikerül, **STOP + humán** a paranccsal és a hibaüzenettel |
 
 <!-- ANCHOR:loop-core -->
 ## Az önjavító hurok (orchestrátor-hurok)
@@ -143,7 +136,7 @@ Ez a két kapu az egyetlen hely, ahol a VD3 nem csak szándék, hanem **ellenőr
 
 ### A hurok egy iterációja
 
-1. **A kör lezárása és a FAIL naplózása (VD4a) — körönként EGYSZER.** Előbb zárd le a kör `## <sec:round> N` blokkját a `validation-report.md`-ben (VD9), utána futtasd a `failure-counter.py`-t `--result FAIL`-lal, a kör **összes** bukott item-nevével és a kör típusával (lásd „Naplózás és a leállás"). **Ne kézzel.**
+1. **A kör lezárása és a FAIL naplózása (VD4a) — körönként EGYSZER.** Zárd le a kör `## <sec:round> N` blokkját a `validation-report.md`-ben (VD9) a `round-log.py close`-zal: ez a FAIL-bejegyzést is megírja a számlálóba, a kör **összes** nyitott `Must fix` tételével és a kör típusával (lásd „Naplózás és a leállás"); a kilépő kódja (`3` / `4`) a megállás jele. **Ne kézzel.**
 2. **Besorolás a megállás ELŐTT (VD3b) — minden nyitott `<status:must_fix>` tételre.** Mielőtt a szkript kilépő kódja szerint megállnál, nézd meg tételenként: **tartalmi-e a hiba?** Tartalmi, ha a VD3b valamelyik esete — köztük a `[<status:spec_conflict_marker>: DoD-NN]` jelölésű tétel (a review vagy a tesztek átnézése jelölte: a hiba oka egy `DoD-NN` / spec-mondat szó szerinti követése, vagy a helyes javítás ütközne vele) és a javító ágens eszkalációja („csak a szerződés módosításával lenne zöld”). **Ha bármelyik tartalmi → a hívó `drift` paramétere szerinti út** (teljes flow: drift, előbb `--can-open-drift`), akkor is, ha a `failure-counter.py` `exit 3`-at adott: a drift-korlát a saját számlálója, a beépített drift (`--result DRIFT`) pedig nullázza a kísérleteket. Csak ha egyik sem tartalmi, jön a 3. lépés.
 3. **Leállás-döntés a szkript kilépő kódjából (VD4).** `exit 3` → elfogyott a három javítási kísérlet → megállás (VD5). `exit 4` → egy item két javítás után is visszajött → megállás (VD5, 6. eset). `exit 1` → hibás hívás, javítsd és futtasd újra (kézzel naplózni TILOS). `exit 0` → tovább.
 3.a **A nem javítható esetek ellenőrzése.** Ha a kör bukása a fenti zárt lista valamelyik esete (pl. környezeti hiba, egy másik ciklus regressziója), vagy az előző javítás kódszintű kérdéssel vagy egy kapu sértésével tért vissza → **megállás** (VD5), javítási kísérlet nélkül. Ha a hívó azt mondta, hogy **nem javíthat**, itt is a megállás jön. **A javító ágens eszkalációja és kérdése mindig hozzád jön, és a 2. lépés besorolása dönt róla:** tartalmi → drift, egyébként → megállás — más út nincs, és visszaküldés sincs.
@@ -228,8 +221,8 @@ Ha bármely teszt, statikus ellenőrzés, a Sonar, a review, a DoD vagy a teszte
 [ ] 1. ## <sec:round> N blokk lezárva (VD9, 5. lépés): lépés-tábla a végrehajtási
         sorrenddel + a test-runner bizonyítékaival, a „Megállapítások” tábla,
         DoD-tábla, a kör döntése
-[ ] 2. failure-counter.py EGYSZER, a kör VÉGÉN (--result FAIL + a kör ÖSSZES bukott
-        iteme + --round-type); exit 1 → javítsd a hívást (kézzel naplózni TILOS)
+[ ] 2. a számláló bejegyzése: a round-log.py close írta (FAIL + a kör ÖSSZES nyitott
+        Must fix tétele + a kör típusa); exit 3/4 → megállás; exit 1 → javítsd a hívást
 [ ] 3. BESOROLÁS a megállás ELŐTT: van-e tartalmi nyitott Must fix (VD3b,
         [spec-ütközés] jelölés, eszkaláció)? → igen: drift (--can-open-drift),
         a 3 kísérlet elfogyása sem zárja ki; nem: exit 3/4 → megállás (VD5);

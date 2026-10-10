@@ -52,7 +52,7 @@ A validáció bármikor megszakadhat. Újraindítás (ismételt futtatás) eset�
 **Kötelező szabályok:**
 
 1. **PASS kizárólag teljes körből adható**, amelyben a **kódreview is lefutott és tiszta** (RV1). Egy zöld gyors kör **nem** validálás — utána **azonnal** teljes megerősítő kör indul, ugyanabban a menetben, javítás nélkül. („Zöld volt a unit, biztos jó" → tilos.)
-2. **A gyors kör is EGY kör** (VD4a): a végén pontosan egy `failure-counter.py` bejegyzés készül, ugyanazokkal az item-nevekkel. A bukott gyors kör után ugyanúgy javítás jön, ugyanazon a közös számlálón; a zöld gyors kör nem nullázza a számlálót.
+2. **A gyors kör is EGY kör** (VD4a): a végén pontosan egy számláló-bejegyzés készül (a `round-log.py close` írja), ugyanazokkal az item-nevekkel. A bukott gyors kör után ugyanúgy javítás jön, ugyanazon a közös számlálón; a zöld gyors kör nem nullázza a számlálót.
 3. **Ha a bukás nehéz teszt, Sonar vagy review-finding volt**, azt az **egy** itemet a gyors körben is vissza kell igazolni (review-tételnél a `reviewer` gyors körös futásával, amely az előző kör nyitott tételeit nézi), azaz le kell futtatni (különben nem lehet visszaigazolni a javítást) — de csak azt, nem a teljes nehéz készletet. Egyetlen E2E teszteset futtatásához a stack felhúzása is kell; ha ez nem oldható meg részlegesen (a plan szerint csak a teljes készlet futtatható), akkor **az a kör teljes lesz** — jelöld így a riportban.
 4. **A gyors készletet nem szűkítjük.** A gyors körben a **teljes** unit/typecheck suite fut (nem csak a bukott tesztfájl) — másodpercekbe kerül, viszont elkapja, ha a javítás máshol tört el valamit. Teszt-fájl kiválogatás nem a te dolgod.
 5. **A stack életciklusa változatlan:** minden nehéz-teszt futás tiszta indítás + takarítás. Az inkrementális hurokkal ez tipikusan csak 2× történik meg egy validálásban.
@@ -154,9 +154,9 @@ python3 <platform-scripts-mappa>/round-log.py step \
 Így egy megszakadt futás után is látszik, meddig jutott (lásd „Megszakított futás kezelése").
 
 <!-- ANCHOR:round-close-report -->
-### 5. A kör LEZÁRÁSA a `validation-report.md`-ben (VD9 — kötelező, a naplózó szkript ELŐTT)
+### 5. A kör LEZÁRÁSA a `validation-report.md`-ben (VD9 — kötelező; a lezárás a számlálót is írja)
 
-> **🔴 Ez a lépés minden körben lefut — PASS-nál és FAIL-nál egyaránt, minden ágon.** A sorrend kötött: **előbb a `## <sec:round> N` blokk lezárása, csak utána a `failure-counter.py`.** A lezárás írja ki a számlálónak átadandó azonosítókat (`failure-counter --failed-item: …` sor), így a kör táblája és a számláló nem csúszhat el egymástól.
+> **🔴 Ez a lépés minden körben lefut — PASS-nál és FAIL-nál egyaránt, minden ágon.** **A `round-log.py close` egy hívásban zárja le a blokkot és könyveli a kört a számlálóba** (a kör eredménye, típusa és a nyitott `Must fix` tételek a blokkból), így a kör táblája és a számláló nem csúszhat el egymástól, és a könyvelés nem maradhat el. A kilépő kódja a számlálóé (`3` / `4` = megállás, lásd „Naplózás és a leállás”).
 
 **A blokkot a `round-log.py close` zárja le** — a mechanikus mezőket (eredmény, lépés-sorok, a „<sec:round_findings>” tábla, DoD-tábla, fejléc, `## <sec:closing_summary>`) a szkript írja, te csak a szabad szöveges részeket adod meg:
 
@@ -197,13 +197,13 @@ A blokk tartalmi elvárásai (amit a `--step` / `--finding` / `--dod` / `--decis
 5.a **Minden szakasz címe alatt egy dőlt magyarázó sor** („Mit mutat ez a táblázat: …”) — a szkript írja, az olvasónak szól.
 6. **Frissítsd a fájl fejlécét** (`<field:f_current_status>`, `<field:f_round_count>`, `<field:f_last_updated>`), a fázis lezárásakor (PASS, STOP, eszkaláció — **mindhárom ágon**) pedig az `## <sec:closing_summary>` szekciót is (végeredmény, körök teljes/gyors bontásban, újrafuttatott elemek, eszkaláció, ideiglenes környezeti módosítás).
 
-**Determinisztikus önellenőrzés** — a `round-log.py close` után, a `failure-counter.py` **előtt**:
+**Determinisztikus önellenőrzés** — a `round-log.py close` **után**:
 
 ```bash
 python3 <platform-scripts-mappa>/validate-gate-check.py specs/cycle-NN-<cycle-name> --folder <val-mappa> --stage close --conventions conventions.md
 ```
 
-Ez ellenőrzi a kör-blokk meglétét, a `## <sec:round> N` ↔ `round-NN/` egyezést (TR5) és a nyitott tételeket. Ha `exit 1`, **ne futtasd a naplózó szkriptet**, és ne zárd le a fázist — előbb rendezd a kiírt ✗ pontokat.
+Ez ellenőrzi a kör-blokk meglétét, a `## <sec:round> N` ↔ `round-NN/` egyezést (TR5) és a nyitott tételeket. Ha `exit 1`, **ne zárd le a fázist** — előbb rendezd a kiírt ✗ pontokat.
 
 Amit ezen felül mér:
 
@@ -221,7 +221,7 @@ Amit ezen felül mér:
 | Mi | Hol | Gazda | Tartalom |
 |---|---|---|---|
 | Fejléc + `## <sec:round> N` blokkok + `## <sec:closing_summary>` | `test-report/<val-mappa>/validation-report.md` | **te (az orchestrátor)**, a `round-log.py`-jal | a futás eseménynaplója, körönként egy fejezet, **hozzáfűzve — korábbi kört SOHA nem írsz felül** |
-| a bukás-számláló | `test-report/<val-mappa>/failure-counter.json` | **kizárólag a `failure-counter.py`** | gépi napló a leálláshoz (a javítási kísérletek száma) — nem a riport része |
+| a bukás-számláló | `test-report/<val-mappa>/failure-counter.json` | **kizárólag a `failure-counter.py`** (PASS / FAIL: a `round-log.py close` hívja) | gépi napló a leálláshoz (a javítási kísérletek száma) — nem a riport része |
 | a kör review-ja | `test-report/<val-mappa>/round-NN/code-review.md` | a `reviewer` | a review-tételek teljes leírása — a riport táblája rövid mondattal és linkkel hivatkozik rá |
 | a tesztek átnézése | `test-report/<val-mappa>/round-NN/test-review.md` | a `test-reviewer` (ha a hívó skillben van) | a tesztek tételeinek teljes leírása — a riport táblája ugyanígy hivatkozik rá |
 | a javítás munkalistája | `test-report/<val-mappa>/round-NN/validate-task.md` | **te**; a javító ágens csak a pipát és az állapot-sort írja | a bukott kör javítandó tételei — a `tasks.md` szerződés, oda nem kerül javítás |
@@ -232,7 +232,7 @@ Amit ezen felül mér:
 **Mikor írsz:** minden körben — ez a „Validálási lépések" **0/b** és **5.** lépése, nem külön ceremónia:
 1. **a kör elején (0/b)**: a fájl létrehozása, ha még nincs + az új `## <sec:round> N` blokk megnyitása;
 2. **menet közben**: minden lépés (test-runner hívás, kapu, review) sora a lépés-táblába — induláskor és befejezéskor ugyanaz a sor, hogy egy megszakadt futás után is megmaradjon a nyom;
-3. **a kör végén (5.)**: a blokk lezárása + a fejléc (és a fázis lezárásakor az `## <sec:closing_summary>`) frissítése — **a naplózó szkript futtatása előtt**, PASS-nál és FAIL-nál egyaránt;
+3. **a kör végén (5.)**: a blokk lezárása + a fejléc (és a fázis lezárásakor az `## <sec:closing_summary>`) frissítése — a `round-log.py close`-zal, amely a kört a számlálóba is könyveli, PASS-nál és FAIL-nál egyaránt;
 4. **a javítás után**: a „<sec:round_fixed_items>” tábla és a döntés kiegészítése (`round-log.py fix`), a következő kör megnyitása előtt.
 
 ### A fájl sablonja

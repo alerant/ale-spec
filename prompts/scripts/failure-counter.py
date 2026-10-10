@@ -331,16 +331,25 @@ def json_main(args, path, prior_runs):
     new_run = {"num": run_num, "ts": args.timestamp, "result": args.result,
                "type": rtype if args.result != "STOP" else None,
                "items": items, "details": args.details if args.result != "PASS" else ""}
-    window = current_validation(prior_runs) + [new_run]
-    try:
-        write_json_runs(path, prior_runs + [new_run],
-                        {"max_fixes": args.max_fixes, "max_recur": args.max_recur})
-    except OSError as exc:
-        print(f"HIBA: a napló nem írható ({exc}).", file=sys.stderr)
-        return 1
-
     kind = {"full": "teljes kör", "quick": "gyors kör"}.get(rtype, "")
-    print(f"Naplózva: Run {run_num} — {args.result}" + (f" ({kind})" if kind else "") + f" → {path}")
+    # Egy kör = egy bejegyzés: a kör lezárása (`round-log.py close`) maga könyvel, ezért egy
+    # utána kiadott, azonos hívás (ugyanaz az időbélyeg, eredmény, típus és tétel-halmaz)
+    # nem ír második bejegyzést — csak az állapotot adja vissza, ugyanazzal a kilépő kóddal.
+    last = prior_runs[-1] if prior_runs else None
+    if (last and last.get("ts") == args.timestamp and last.get("result") == args.result
+            and last.get("type") == new_run["type"] and set(last.get("items") or []) == set(items)):
+        window = current_validation(prior_runs)
+        print(f"Már naplózva: Run {last['num']} — {args.result}" + (f" ({kind})" if kind else "")
+              + f" → {path} (ugyanez a kör; nem írok második bejegyzést)")
+    else:
+        window = current_validation(prior_runs) + [new_run]
+        try:
+            write_json_runs(path, prior_runs + [new_run],
+                            {"max_fixes": args.max_fixes, "max_recur": args.max_recur})
+        except OSError as exc:
+            print(f"HIBA: a napló nem írható ({exc}).", file=sys.stderr)
+            return 1
+        print(f"Naplózva: Run {run_num} — {args.result}" + (f" ({kind})" if kind else "") + f" → {path}")
     if args.result == "STOP":
         print("Az aktuális validálás lezárva (emberre vár) — a következő futás nulláról számol.")
         return 0

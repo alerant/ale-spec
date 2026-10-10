@@ -229,7 +229,7 @@ python3 <platform-scripts-mappa>/dod-check.py \
 ```
 
 - **`exit 0`** → minden DoD-pont bizonyítottan ✓ (a szkript a `--apply`-jal ki is pipálta őket a `spec.md`-ben);
-- **`exit 1`** → van ✗ — a kiírt `DoD-NN` azonosítók mennek szó szerint a `failure-counter.py --failed-item` értékeibe;
+- **`exit 1`** → van ✗ — a kiírt `DoD-NN` azonosítók mennek szó szerint a kör `round-log.py close --finding` azonosítóiba (és onnan a számlálóba);
 - **`exit 3`** → van `?` (bizonyíték nélküli vagy `manual:` pont) — **csak ezekhez** kell a saját ítéleted: adj rájuk ✓/✗-ot egy mondatos indoklással. A bizonyíték hiánya egyben **spec-minőségi jelzés** a 02/05 felé — jegyezd fel a kör riportjába, de ne minősítsd emiatt FAIL-nek a kört;
 - **`exit 2`** → a DoD-pontoknak nincs `DoD-NN` azonosítójuk → pótold őket a `spec.md`-ben (lásd lent), és futtasd újra. **Akkor is `exit 2` jön, ha a `--round-dir` a `test-runs/` fa alá mutat:** az a `/as-run-tests` cikluson kívüli, kényelmi futtatásának helye, és az ott keletkező eredmény **NEM ciklus-bizonyíték** — nincs `DoD-NN`/`TS-NN` join, nincs kör-szám, tehát a TR7 frissesség és a RUN1 kör-lefedettség sem értelmezhető rá. Ciklus-bizonyítékot **ennek a körnek** kell termelnie a ciklus `test-report/<fázis>/round-NN/` mappájába. Ugyanez a tilalom él a `report-gate-check.py --report-subdir` értékére.
 
@@ -237,7 +237,7 @@ python3 <platform-scripts-mappa>/dod-check.py \
 
 > **⚠ A `--apply` nélkül futtatva** neked kell minden teljesített (`✓`) pontot `[x]`-szel jelölnöd a `spec.md` megfelelő sorában — ne várd meg a teljes validálás végét. (Ez a `spec.md`-t commitálatlanul módosítja; a hurok alatt ez így helyes — a commit a hurok végén, egyszer történik, VD8.)
 
-> **🔴 Item-név DoD-bukásnál:** a `failure-counter.py` `--failed-item` értéke **pontosan a `DoD-NN` azonosító** legyen (pl. `--failed-item "DoD-03"`), soha ne a pont parafrazeált szövege. A számláló szó szerinti név-egyezésre épül: körönként másképp megfogalmazott szöveg mellett a leállási korlát csendben soha nem lép életbe. **Ha a `spec.md` DoD-pontjainak nincs `DoD-NN` azonosítójuk** (régebbi ciklus), **először pótold őket a `spec.md`-ben** (sorfolytonosan, a meglévő sorrendben), és csak utána naplózz — a pótlás nem tartalmi változtatás, nem sérti a VD3-at.
+> **🔴 Item-név DoD-bukásnál:** a `round-log.py close` `--finding` azonosítója (és így a számláló tétele) **pontosan a `DoD-NN` azonosító** legyen (pl. `--finding "DoD-03|Must fix|…"`), soha ne a pont parafrazeált szövege. A számláló szó szerinti név-egyezésre épül: körönként másképp megfogalmazott szöveg mellett a leállási korlát csendben soha nem lép életbe. **Ha a `spec.md` DoD-pontjainak nincs `DoD-NN` azonosítójuk** (régebbi ciklus), **először pótold őket a `spec.md`-ben** (sorfolytonosan, a meglévő sorrendben), és csak utána naplózz — a pótlás nem tartalmi változtatás, nem sérti a VD3-at.
 
 #### A/2 + B. A többi kapu egyetlen hívásban (`validate-gate-check.py`)
 
@@ -306,7 +306,7 @@ python3 <platform-scripts-mappa>/report-gate-check.py \
 
 1. **Indítsd a `test-reviewer` subagentet**, átadva neki: a ciklus diffjének teszt-részét (ugyanazzal a szűréssel, mint a review-nál, de csak a tesztfájlokra), a `specs/test-conventions.md`-t, a `spec.md`-t, a `plan.md`-t, a kör `results.json`-ját, és **a kimenet útvonalát:** `specs/cycle-NN-<cycle-name>/test-report/<val-mappa>/round-NN/test-review.md`. Ha a hurokban tesztváltozás volt (a szerződés-integritás kapu `REVIEW` ítélete), add át a kör „<sec:round_fix>” soraiból azt is, mit és miért változtatott a javítás.
 2. **A határ a meglévő ellenőrzésekkel:** a `reviewer` két teszt-pontja (lefedik-e a tesztek az új logikát, nincs-e üres teszt-törzs) és a `test-substance-check.py` a helyén marad — a `test-reviewer` azt nézi, ami máshol nincs: a tesztek összevetését a `test-conventions.md`-vel, a spec-kel és a plannel.
-3. **Értékeld a jelentést:** a fejléc `<field:f_review_state>`-je `<status:review_running>` → befejezetlen, a kör nem zárható le vele (mint a review-nál). A `## <status:must_fix>` szakasz tételei (`TMF-NN`) **a kört FAIL-re fordítják**: a kör táblájába kerülnek (`round-log.py close --finding`), `--failed-item`-ként a számlálóba, és a munkalistán a `review-fixer` javítja őket — ez egy javítási kísérlet a közös számlálón. A `<status:suggested>` / `<status:nice_to_have>` tétel (`TSG-NN` / `TNH-NN`) nem blokkol, a sorsáról a review tételeihez hasonlóan te döntesz.
+3. **Értékeld a jelentést:** a fejléc `<field:f_review_state>`-je `<status:review_running>` → befejezetlen, a kör nem zárható le vele (mint a review-nál). A `## <status:must_fix>` szakasz tételei (`TMF-NN`) **a kört FAIL-re fordítják**: a kör táblájába kerülnek (`round-log.py close --finding`), a lezárással a számlálóba, és a munkalistán a `review-fixer` javítja őket — ez egy javítási kísérlet a közös számlálón. A `<status:suggested>` / `<status:nice_to_have>` tétel (`TSG-NN` / `TNH-NN`) nem blokkol, a sorsáról a review tételeihez hasonlóan te döntesz.
 4. **Ha a subagent nem futtatható:** ugyanaz a szabály, mint a `reviewer`-nél (platform-korlát → megállás; egyszeri hiba → egy újrapróba). Fallback a fő ágensben csak a felhasználó kérésére, a jelentés fejlécében jelölve.
 
 <!-- INCLUDE:shared/validate-loop.md#loop-logging-limits -->
@@ -369,7 +369,7 @@ Minden teszt átment (bizonyítékkal — TR1/TR2), a DoD minden pontja teljesü
 > **🔴 A PASS forrása kizárólag teljes kör lehet (VD10/1).** Ha az utolsó kör **gyors** volt (csak gyors tesztek futottak), a fenti feltételek egy része nem is mérhető — ilyenkor **nincs PASS**: indíts egy teljes megerősítő kört, és annak az eredményéből dönts. Ellenőrzés: a lezárandó `## <sec:round> N` blokk fejlécében `— <status:round_type_full>` áll, és a lépés-táblában szerepel a nehéz teszt, a Sonar (vagy `N/A` a plan szerint) **és a lefutott kódreview**.
 
 Teendők:
-1. **Zárd le a kör `## <sec:round> N` blokkját** a `validation-report.md`-ben az **5. lépés** szerint (ha a blokk nem létezik — mert a 0/b kimaradt —, **most pótold**, a kör bizonyítékaiból), és frissítsd a fejlécet + az `## <sec:closing_summary>` szekciót (VD9), majd naplózz: `failure-counter.py ... --result PASS --round-type teljes --timestamp "..."` (`--failed-item` nélkül). Ez zárja le a validálást a számlálóban.
+1. **Zárd le a kör `## <sec:round> N` blokkját** a `validation-report.md`-ben az **5. lépés** szerint (ha a blokk nem létezik — mert a 0/b kimaradt —, **most pótold**, a kör bizonyítékaiból), és frissítsd a fejlécet + az `## <sec:closing_summary>` szekciót (VD9) — a `round-log.py close` a PASS-bejegyzést is megírja a számlálóba (külön `failure-counter.py` hívás nem kell). Ez zárja le a validálást a számlálóban.
 2. **Zárd le a hibaleírásokat:** ha a `test-report/<val-mappa>/` alatt van nem lezárt `failed-validation-NN.md`, ez a zöld teljes kör a bizonyíték, hogy a leírt hibák megszűntek — a lezárást a szkript írja:
    ```bash
    python3 <platform-scripts-mappa>/failed-validation.py close specs/cycle-NN-<cycle-name> \

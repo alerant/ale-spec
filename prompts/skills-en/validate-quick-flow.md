@@ -289,7 +289,7 @@ Every test of the listed categories passed (with evidence, in the `results.json`
 > **🔴 The source of the PASS can only be a full round.** If the last round was **quick**, there is **no PASS**: start a full confirming round, and decide from its result. The check: `— <status:round_type_full>` stands in the header of the `## <sec:round> N` block to be closed, and the heavy test (or the reason of leaving it out), Sonar (or `N/A`) **and the code review that ran** appear in the step table.
 
 What to do:
-1. **Close the `## <sec:round> N` block of the round** in `validation-report.md` according to **step 5**, with the `--final "PASS"` switch, then log: `failure-counter.py ... --result PASS --round-type full --timestamp "..."` (without a `--failed-item`). This closes the validation in the counter.
+1. **Close the `## <sec:round> N` block of the round** in `validation-report.md` according to **step 5**, with the `--final "PASS"` switch — `round-log.py close` also writes the PASS entry into the counter (no separate `failure-counter.py` call is needed). This closes the validation in the counter.
 2. **Close the failure descriptions:** if there is a not yet closed `failed-validation-NN.md` under `test-report/<val-folder>/`, this green full round is the evidence that the described failures are gone:
    ```bash
    python3 <platform-scripts-mappa>/failed-validation.py close specs/cycle-NN_quick-flow_<cycle-name> \

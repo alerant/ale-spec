@@ -52,6 +52,7 @@ Kilépő kód: 0 = rendben
 import argparse
 import os
 import re
+import subprocess
 import sys
 from pathlib import Path
 
@@ -596,11 +597,29 @@ def cmd_close(args):
 
     write(path, head.rstrip("\n") + "\n" + ("\n" + history if history else ""))
     print(f"{_SEC_ROUND} {n} lezárva — {result}.")
-    if open_mf:
-        print("failure-counter --failed-item: " + " ".join(f'"{i}"' for i, _ in open_mf))
-    if args.result != "INTERRUPTED":
-        print(f"failure-counter --round-type: {rtype}")
-    return 0
+    if args.result == "INTERRUPTED":
+        return 0
+    return record_counter(args, tr_dir, rtype, [i for i, _ in open_mf])
+
+
+def record_counter(args, tr_dir, rtype, items):
+    """A lezárt kör bejegyzése a bukás-számlálóba (`failure-counter.json`), a
+    `failure-counter.py`-jal — ugyanazokkal az adatokkal, amelyekből a kör blokkja
+    készült. Egy hívás: a lezárás és a könyvelés nem válhat el egymástól (a CI
+    verdiktje a számlálóból jön, egy elmaradt bejegyzés a kész kört is elveszítené).
+    Kilépő kód: a számlálóé (0 · 1 hibás hívás · 3 elfogyott a javítási kísérlet ·
+    4 visszatérő hiba)."""
+    counter = Path(__file__).resolve().parent / "failure-counter.py"
+    cmd = [sys.executable, str(counter), str(tr_dir.parent), "--folder", args.round_base,
+           "--result", args.result, "--round-type", rtype, "--timestamp", args.timestamp]
+    for item in items:
+        cmd += ["--failed-item", item]
+    if args.result == "FAIL" and args.decision:
+        cmd += ["--details", args.decision]
+    res = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace")
+    sys.stdout.write(res.stdout)
+    sys.stderr.write(res.stderr)
+    return res.returncode
 
 
 def parse_verdict(raw):
