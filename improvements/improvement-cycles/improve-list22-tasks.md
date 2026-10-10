@@ -28,8 +28,17 @@
 - [x] `Q15` → a CI-út: `--selftest`, valódi hívás, `ci-run-review-merge.sh` (`D18`)
 - [x] `Q16` → a két hiba ebben a körben (`D19`, `D20`)
 - [x] újramérés a mai `main`-en (2.1, 2026-10-10): `D19` kivezetve (a `list20.2` végrehajtotta), `D20` pontosítva; új `D21`, `D22`
-- [ ] `Q17` — más körök fixture-jeinek átvétele (`L20.2-D6`, a `list20.1` valódi bemenetei)
-- [ ] validálás (`/asdev-validate-improvement improve-list22`)
+- [x] `Q17` → más körök próbabemenetei nem kerülnek át (`D3`)
+- [x] `Q18` → a `can-merge` gépileg zöld futást kér (`D21`)
+- [x] `Q19` → a „Tesztelés” a sablonban `### 6.1` alszakasz (`D21`)
+- [x] `Q20` → a `.alespec-*` README-őr a T0 része (`D22`)
+- [x] `Q21` → a `codex` mérve a validálás előtt (2.1): felsorolás és kilétet bizonyító indítás ✓
+- [x] `Q22` → az `--auto` saját `auto` típus, a `D9` hatókörével
+- [x] `Q23` → a `--dry-run` a terv `paths:` mezőjéből számol; a végén a tényleges módosítással összevetve
+- [x] `Q24` → a zöld futás commitja a csúcs őse, azóta csak a kör saját fájljai változtak
+- [x] `Q25` → a kimenet jelölői is a projekt nyelvén, a promptokban `<ui:…>` token
+- [x] `Q26` → a meta-prompt krónika-bekezdése a keret-teszt előtt, a csomagok utolsó commitjában
+- [x] validálás (`/asdev-validate-improvement improve-list22`): 3 kör, 34 lelet, `Q22`–`Q26` (2026-10-10)
 
 ## C. Végrehajtás
 
@@ -39,29 +48,34 @@
 - [ ] a kör tervének beolvasása: a `framework-test` blokk, `--plan`, alapból a branch nevéből (`improve-listNN[.M]`, `bugfix/<slug>`); hiányzó vagy hibás blokk → `fail`; a terv csak bővíthet, a `summary.md` mindkettőt kiírja (`D12`, `D16`)
 - [ ] a legacy sor T2–T3-kivétele indokkal, minden `summary.md`-ben (`Q3`)
 - [ ] szűkítő kapcsolók csak fejlesztéshez; `--accept` a referencia-kimenethez; kör lezárásához szűkített futás nem érvényes
+- [ ] a blokk `paths:` mezője: a `--dry-run` ebből számol tiszta ágon; a végén a tényleges `git diff`-fel unióban, a `paths:`-on kívüli fájlok a `summary.md`-ben (`Q23`)
+- [ ] az `--auto` saját `auto` típus, a `D9` hatókörével (`Q22`)
+- [ ] a `summary.json` `dirty` mezője (a futáskor piszkos fájlok) (`D4`, `D21`)
 - [ ] eredmény: `tests/results/<időbélyeg>-<típus>/` + `latest`, `summary.json` (a terv útjával és a git-committal), `summary.md`, `cases/<id>.log`; a `skip` mindig indokolt (`D4`)
 - [ ] a mátrix a telepítő listáiból, a darabszám a `summary.md`-ben (`D13`)
 - [ ] ütemező: platformonként sor, párhuzamosan a kéréskorlátig; esetenkénti időkorlát; becslés indulás előtt; kemény leállítás 60 percnél (`D14`)
 - [ ] felmentés nélküli `skip` → nem nulla kilépési kód (`D4`)
-- [ ] engedély-módok platformonként egy helyen (`D17`)
+- [ ] engedély-módok és a `codex` `SSL_CERT_FILE`-ja platformonként egy helyen (`D17`)
 - [ ] minden eset saját ideiglenes másolatban (`D14`)
-- [ ] ennek a listának a 6.1-es szakasza `framework-test` blokkot kap (`type: full`, felmentés nélkül) (`D16`)
+- [ ] a 6.1-es `framework-test` blokk beolvasása (a blokk már a specifikációban áll); `--type` terv nélkül is fut, `null` terv-úttal (`D16`)
 - [ ] `.gitignore`: `tests/results/`; `ale-spec-directory-structure.md` 1.1: a `tests/` sora (`D3`)
 
 ### P9. A script-üzenetek nyelve (`D20`) — a `P1` után, a `P2` előtt
 
-- [ ] a `P9` előtti `hu` kimenet rögzítése: a script-hívások (hibaágakkal) egy `--project-lang hu` telepítésben
-- [ ] a Python-scriptek kiírásai a nyelvi tábla `ui` részéből, egy közös segéddel a `lang_keys.py`-n át; a `prompts/ci/` maradék sorai a `ui_text` mintára (~638 sor, 34 fájl)
+- [ ] a rögzített hívás-lista (`tests/`): minden script hibás-argumentumos hívása és `--help`-je, `cycle-status.py` a fixture-ön, `ci-run-skill.sh --selftest`, `ci-run-review-merge.sh --local --dry-run`; a `P9` előtti `hu` kimenet rögzítése, a változó részek helyőrzővel
+- [ ] a Python-scriptek kiírásai a meglévő `lang_keys.ui()`-n át (a segéd a formázott és a hiányzó kulcsú esettel bővül); a `prompts/ci/` maradék sorai a `ui_text` mintára (~638 sor, 34 fájl)
 - [ ] `prompts/lang/status-keys.json` `ui`: az új kulcsok mindkét nyelven
-- [ ] T0 statikus kapu: a nyelvi táblán kívüli ékezetes szöveg kiíró hívásban → `fail`
-- [ ] doksi: `docs/hu/installation.md` 136. / `docs/en/installation.md` 135. sor; `ale-spec-directory-structure.md` 134., 221. sor
-- [ ] a `hu` kimenet a rögzítettel szó szerint egyezik
+- [ ] a promptokban idézett kimenet-jelölők: a pontos jegyzék, `<ui:…>` token a `skills-*`, `shared-*`, `agents-*` fán mindkét nyelven, a feloldás az `install-helper.py`-ban (`_LANG_TOKEN_RE`/`_GROUPS` `:639–640`), a paritás a `lang-parity-check.py`-ban (`TOKEN_RE`/`TOKEN_GROUPS` `:52–53`) az `ui` csoporttal (`Q25`)
+- [ ] T0 statikus kapu: a nyelvi táblán kívüli ékezetes szöveg kiíró hívásban → `fail` (a `hu` értékkel egyező tartalék-szöveg nem hiba)
+- [ ] doksi: `docs/hu/installation.md` 136. / `docs/en/installation.md` 135. sor; `docs/{hu,en}/centralized-ci.md` 410. sor; a `docs/en/centralized-ci.md` kimenet-részletei (447–459., 610–628., 657.) angolul, valódi futásból; `ale-spec-directory-structure.md` 121., 134., 179., 221. sor; meta-prompt 64., 77–79., 160. sor
+- [ ] a telepítő angol projekt-nyelvi figyelmeztetése törlődik (`install.sh:427–433`, `install.ps1:519–527`); `docs/hu/installation.md:138` / `docs/en/installation.md:137` megjegyzése törlődik; a nyitólapok „38 Python-fájl” száma nem változik
+- [ ] a `hu` kimenet a rögzítettel bájtra egyezik (helyőrzők után)
 
 ### P2. T0 – telepítési mátrix
 
 - [ ] a teljes mátrix (ma 144) telepítése ideiglenes mappába, friss mappában, `__pycache__` nélkül
 - [ ] fájlfa, frontmatter platformonként, feloldott hivatkozások, kibontatlan helyőrző nincs
-- [ ] a `.alespec-*` mappák README-je (`D22`)
+- [ ] a `.alespec-*` mappák README-je: a meglévő mappák a telepítés után, és az `ALESPEC_READMES` sablonjai mindkét nyelven (`D22`)
 - [ ] referencia hash-jegyzékként (`tests/golden/manifest.txt`), eltérésnél tartalmi diff a `<base>` újratelepítéséből; `--accept` (`D4`)
 - [ ] az `acceptance-check.sh` törlése; a hivatkozásai: `install-helper.py:242`, `ale-spec-directory-structure.md:127`, `meta-improve-prompts.md:179` (`D10`)
 - [ ] a kiinduló állapotok a keret szerkezeti kapuin; elavult → `fail` (`D15`)
@@ -79,14 +93,12 @@
 
 - [ ] `tests/fixture/` — minimális, függőség nélküli projekt (`D3`)
 - [ ] kiinduló állapot-pillanatképek skillenként, minimálisak (`D14`)
-- [ ] a `Q17` válasza szerinti átvett fixture-ök
 
 ### P5. T2 – betöltési próba
 
 - [ ] a 2.3 engedély-módjainak és felsorolásának újramérése a mai CLI-verziókon; az `agy agents` üres kimenetének oka
-- [ ] a `codex` mérése a Felhasználó gépén (a parancs a lista 2.3-ában)
 - [ ] felsorolás: `claude` `init`, máshol modell-kérdés vagy skillenkénti hívás; a négy nyelvpáron, izoláltan (`D11`)
-- [ ] indítás: minden subagent minden platformon, a telepített modellel
+- [ ] indítás: minden subagent minden platformon, a telepített modellel, kilétet bizonyító jellel (első fejléc + modell); a `codex`-en a skillek delegáló megfogalmazásával is (2.1)
 - [ ] a `copilot` statikus-kontextus üzenete → `fail`
 - [ ] CI-ágensenként (öt) egy valódi hívás a `ci-run-skill.sh`-n át; `command` rögzített tesztsablonnal (`D18`)
 - [ ] hiányzó hitelesítés → indokolt `skip`, a lezárásnál felmentés nélkül piros (`D4`)
@@ -101,21 +113,36 @@
 
 ### P7. Dokumentáció és a fejlesztői eszközök
 
-- [ ] `improvements/framework-development.md`: 1. szakasz új sora, 5. szakasz, új 6. „A keret tesztjei” (`D7`)
+- [ ] `improvements/framework-development.md`: 1. szakasz új sora és „A sorrend kapui” (32.), 5. szakasz, új 6. „A keret tesztjei” (`D7`, `D21`)
 - [ ] meta-prompt: „Feladatod” — az elv, a „Tesztelés” alszakasz, a kör végi futás (`D8`, `D16`)
-- [ ] meta-prompt: 469. sor „tizenkét” → „tizenhárom”, új 13. pont (`D8`)
-- [ ] `asdev-common.md` 6.: `### 6.1 Tesztelés` a fő körnél és a hibajavításnál (`D21`)
-- [ ] `asdev-create-improvement-spec`, `asdev-report-bug`, `asdev-create-spec-from-issue`: a „Tesztelés” kitöltése `--dry-run`-nal (`D21`)
-- [ ] `asdev-impl-improvement-from-spec`: a keret-teszt a zárás előtt, azonosító a Naplóba, pirosnál megállás (`D21`)
-- [ ] `improvement-gate.py can-merge`: zöld futás erre a listára és a csúcsra; `asdev-merge-and-release` és `improvements/README.md` (`D21`)
+- [ ] meta-prompt: 469. sor „tizenkét” → „tizenhárom”, új 13. pont; 451. sor a tesztekkel (`D7`, `D8`)
+- [ ] `asdev-common.md` 6.: `### 6.1 Tesztelés` a fő körnél és a hibajavításnál, az elfogadási próbák `T1 …` → `E1 …`; 53. sor, a kapuk (`D21`)
+- [ ] `asdev-create-improvement-spec`, `asdev-report-bug`, `asdev-create-spec-from-issue`: a „Tesztelés” kitöltése: a `framework-test` blokk (a `paths:` a csomagok fájljaiból) és a `--auto --dry-run --plan <lista>` hatóköre (`D21`, `Q23`)
+- [ ] `asdev-impl-improvement-from-spec`: a keret-teszt a csomagok végén és a zárás előtt (36., 52., 80–86. sor), a krónika-bekezdés a teszt előtt, a záró commit csak kör-fájl, azonosító a Naplóba, pirosnál megállás (`D21`, `Q24`, `Q26`)
+- [ ] `improvement-gate.py can-merge`: zöld futás erre a listára, a commitja a csúcs őse, azóta csak kör-fájl változott (`Q24`); `asdev-merge-and-release`, `improvements/README.md` (21., 23., 44., 45., 78. sor), `ale-spec-directory-structure.md` 25. sor (`D21`)
 - [ ] `improvement-validator.md`: új ellenőrző pont a teszttervre (`D21`)
 
 ### P8. Próba
 
-- [ ] `E1`–`E9` (a lista 6. szakasza)
-- [ ] `E10`: a teljes `full` zöld, felmentés nélkül, 1 órán belül; a mérésből a párhuzamosság felső határa, az esetenkénti időkorlát és a `D9` küszöbe (`D14`)
+- [ ] `E1`
+- [ ] `E2`
+- [ ] `E3`
+- [ ] `E4`
+- [ ] `E5`
+- [ ] `E6`
+- [ ] `E7`
+- [ ] `E8`
+- [ ] `E9`
+- [ ] `E12`
+- [ ] `E13`
+- [ ] `E14`
+- [ ] `E15`
+- [ ] `E16`
+- [ ] `E17`
+- [ ] mérő `full` futás: a párhuzamosság felső határa, az esetenkénti időkorlát és a `D9` küszöbe a futtatóba (`D14`)
+- [ ] „A promptok aktuális állapota” bekezdés a meta-promptban; a mért értékekkel együtt a `P8` csomag-commitja (`Q26`)
+- [ ] `E10`: a végső `full` zöld a `P8` csomag-commitján, felmentés nélkül, 1 órán belül (`Q24`)
 - [ ] `E11`: a szöveges kapuk és az állapot-tábla zöld
-- [ ] a lezáráskor „A promptok aktuális állapota” bekezdés a meta-promptban
 
 ## D. Beolvasztás
 
