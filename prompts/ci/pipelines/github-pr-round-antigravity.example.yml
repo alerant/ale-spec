@@ -121,9 +121,17 @@ jobs:
         if: always()
         run: bash .ci/ci-status.sh failure --only-if-missing --description "a job elszállt"
 
-      - name: A bizonyíték mint artefaktum (forkos PR-en ez az egyetlen nyoma) / the evidence as an artifact
+      # Csak a PR saját ciklusa: a `specs/*` minta a fő ágra már beolvasztott ciklusok
+      # bizonyítékát is felvenné. A ciklust ugyanaz a szabály oldja fel, mint a CI-belépőt.
+      # Only the PR's own cycle: a `specs/*` pattern would also pick up the evidence of the
+      # cycles already merged into the main branch. Resolved by the same rule as the entry point.
+      - name: A PR ciklusa / the cycle of the PR
         if: always()
+        run: echo "PR_CYCLE=$(bash .ci/ci-run-skill.sh --resolve-cycle)" >> "$GITHUB_ENV"
+
+      - name: A bizonyíték mint artefaktum (forkos PR-en ez az egyetlen nyoma) / the evidence as an artifact
+        if: always() && env.PR_CYCLE != ''
         uses: actions/upload-artifact@v4
         with:
           name: alespec-pr-validate
-          path: specs/*/test-report/pr-validate/
+          path: ${{ env.PR_CYCLE }}/test-report/pr-validate/
