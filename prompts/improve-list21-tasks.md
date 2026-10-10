@@ -2,7 +2,7 @@
 
 > A `prompts/improve-list21.md` tételeinek állapota. `[x]` = kész, `[ ]` = hátra van.
 > **Előfeltétel:** a `list20` végrehajtása (az `agent.md`-telepítés) — teljesült. A `list22` nem előfeltétel, és a `list21` után fut (a Felhasználó döntése, 2026-10-06). Branch: `improve-list21`.
-> **Állapot:** a forrás fejléce szerint (2026-10-10: specifikáció alatt — a `main` másodszor is beolvasztva, `Q10`–`Q14` nyitott); a végrehajtás a Felhasználó jelére indul, a forrás 8. szakasza szerint.
+> **Állapot:** a forrás fejléce szerint (2026-10-10: specifikáció alatt — a `main` másodszor is beolvasztva, `Q10` lezárva, `Q11`–`Q14` nyitott); a végrehajtás a Felhasználó jelére indul, a forrás 8. szakasza szerint.
 > **Minden csomag végén:** `lang-parity-check.py` (default + `--strict`) · `docs-tree-check.py` · `product-text-check.py --check` · `improvement-status.py --check` · a telepített `as-quick-flow` ≤ 445 sora mindkét nyelven · a forrás 6.1-es szakaszának csomagra vonatkozó próbái · napló-sor a forrás 7.-ében · csomagonként egy commit (`feat: improve-list21 <csomag> — …`), kérdés nélkül.
 
 ---
@@ -46,7 +46,7 @@
 - [x] az `L21-D10` (`Write` a két ágensnek; a blokk: 9 ágens + 4 CI-skill) és a nevek jóváhagyva (2026-10-06)
 - [x] `Q9` lezárva — az `ERROR` figyelmeztet, a kapuk döntenek; a `denied_actions` megállít (`L21-D7` pontosítva)
 - [x] a `main` (`list20.1`–`20.3`) beolvasztása és az átnézés (2.13): fejléc, sorszámok, kimaradt helyek, `descriptions.json`, `L21-D11` (`RETIRED`), öt kapu, 8. szakasz (2026-10-08)
-- [ ] `Q10` — `git checkout --` és `git rm --cached` a szabálylistán
+- [x] `Q10` lezárva — `git checkout --` és `git rm --cached` szűk előtaggal a szabálylistán (`L21-D3`)
 - [ ] `Q11` — a `file-writes.md` és az FD2 átfedése
 - [ ] `Q12` — a `P5` hitelesítése (helyben és Actions-ben)
 - [x] a `main` (`list20.4`, `list20.5`, `v1.0.0`) beolvasztása (`5c62c32`) és az átnézés (2.14): sorszámok, átnevezés, kimaradt helyek, 38 script, tizenegy pontos lista, új 9. szakasz (Dokumentáció) (2026-10-10)
@@ -67,7 +67,7 @@
 - [ ] a `result` esemény kiértékelése, a kilépési kódtól függetlenül: `denied_actions` → megáll; hiányzó `result` → megáll; `"status":"ERROR"` / `AGY_ERROR` → figyelmeztetés (`short_error`, `retryable`), utána a kapuk döntenek
 - [ ] a fejléc-tábla és a `--selftest` `antigravity` ága (PATH, verzió, hitelesítés, modell, engedély-mód) — a 448. sortól álló `case "$agent"` blokkban; a súgó (244. sor) ágensfelsorolása
 - [ ] új `__BS_…__` helyőrzők a modellnek és az engedély-módnak (a 95–97. sor mintájára)
-- [ ] a szabálylista bővítése a `Q10` és a `Q13` szerint; az új üzenetek nyelve a `Q14` szerint
+- [ ] a szabálylista bővítése: `git checkout --`, `git rm --cached` (`Q10`), és a `Q13` szerint; az új üzenetek nyelve a `Q14` szerint
 - [ ] `prompts/ci/ci-run-review-merge.sh` `CE-PRE` (659–680. sor): `antigravity` hitelesítés-ellenőrzés (`GEMINI_API_KEY` — a `.alespec-secrets/`-ből is — vagy tokenfájl)
 
 ### `P2` — a telepítő (`L21-D1`, `L21-D9`)
