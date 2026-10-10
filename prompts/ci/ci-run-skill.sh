@@ -4,6 +4,7 @@
 #   .ci/ci-run-skill.sh <skill-név> [<ciklus-útvonal>] [--folder <mappa>] [--no-fix]
 #   .ci/ci-run-skill.sh --resolve-cycle
 #   .ci/ci-run-skill.sh --agent
+#   .ci/ci-run-skill.sh --scripts-dir
 #   .ci/ci-run-skill.sh --selftest
 #
 #     → artefaktumok a lemezen (riport, cycle-status.md)
@@ -119,6 +120,7 @@ Használat:
   .ci/ci-run-skill.sh <skill-név> [<ciklus-útvonal>] [--folder <mappa>] [--no-fix]
   .ci/ci-run-skill.sh --resolve-cycle     # csak kiírja a PR diffjéből feloldott ciklust
   .ci/ci-run-skill.sh --agent             # csak kiírja a bedrótozott CI-ágens nevét
+  .ci/ci-run-skill.sh --scripts-dir       # csak kiírja a kapu-scriptek mappáját (az ágens platformjáé előbb)
   .ci/ci-run-skill.sh --selftest
 
 A ciklus-útvonal elhagyható: ilyenkor a PR diffjéből oldódik fel.
@@ -810,6 +812,11 @@ main() {
     --agent)
       ci_agent || exit 2
       printf '\n'; exit 0 ;;
+    --scripts-dir)
+      # A testvér-scriptek (`ci-run-review-merge.sh`, `ci-status.sh`) ugyanezt a mappát
+      # használják — a feloldás szabálya egy helyen él.
+      [ -n "$SCRIPT_DIR" ] || exit 2
+      printf '%s\n' "$SCRIPT_DIR"; exit 0 ;;
     -h|--help|"") usage; exit 2 ;;
   esac
 

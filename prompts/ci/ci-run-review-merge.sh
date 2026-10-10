@@ -183,7 +183,12 @@ rm_field() {
 
 resolve_scripts_dir() {
   if [ -n "${AS_SCRIPTS_DIR:-}" ]; then printf '%s' "${AS_SCRIPTS_DIR}"; return 0; fi
+  # A `ci-run-skill.sh` dönti el (előbb a bedrótozott ágens platform-mappája: egy repóban
+  # több platform telepítése is commitolva lehet); ha az nem fut, a régi sorrend.
   local d
+  if d="$(bash "${CI_DIR}/ci-run-skill.sh" --scripts-dir 2>/dev/null)" && [ -n "$d" ]; then
+    printf '%s' "$d"; return 0
+  fi
   for d in .claude/scripts .cursor/scripts .agents/scripts .codex/scripts .github/scripts; do
     if [ -f "${PROJECT_ROOT}/${d}/validate-gate-check.py" ]; then
       printf '%s' "${PROJECT_ROOT}/${d}"; return 0
