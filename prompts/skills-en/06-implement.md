@@ -283,7 +283,7 @@ The helper returns `exit 0` when it wrote the row — the result of the command 
 ```
 
 **Columns:**
-- **Time** — a concrete string (`YYYY-MM-DD HH:MM`). Shell substitution is platform-dependent: bash/zsh → `$(date '+%Y-%m-%d %H:%M')`, PowerShell → `(Get-Date -Format 'yyyy-MM-dd HH:mm')`. If you cannot determine it, `—` is acceptable too; the other columns are what matters.
+- **Time** — a concrete string (`YYYY-MM-DD HH:MM`). The time comes from a separate call (bash/zsh: `date '+%Y-%m-%d %H:%M'`, PowerShell: `Get-Date -Format 'yyyy-MM-dd HH:mm'`), without command substitution. If you cannot determine it, `—` is acceptable too; the other columns are what matters.
 - **Task** — **exactly one** task identifier (`T001`, `T030a`, `TREG1`, `TLAST1`; for a task-less fix of a failure description `TFV` + the number of the description, e.g. `TFV02` for `failed-validation-02.md`). A range (`T030a-T037`), a list (`T031, T032`) and "several tasks in one row" are **forbidden** (CK1): that way the log is a summary rather than evidence, and `07`'s gate cannot decide per task what was actually run.
 - **Attempt** — which attempt out of the 3-attempt rule (item 8): `1/3`, `2/3`, `3/3`. This is what makes it visible in hindsight that a group was hard to get through.
 - **<field:f_mode>** — `normal` \| `validate-loop` (07's self-healing loop — both test fixes and review fixes). The verifications run in fix mode are logged **with the same template**, into the `check-log.md` of the folder of the failed round, with the `validate-loop` marking — so the fix rounds leave a trace too, and the own log of `06` stays clean.

@@ -145,8 +145,18 @@ resolve_scripts_dir() {
     printf '%s' "${AS_SCRIPTS_DIR}"
     return 0
   fi
-  local d
-  for d in .claude/scripts .cursor/scripts .agents/scripts .codex/scripts .github/scripts; do
+  # Előbb a bedrótozott ágens SAJÁT platform-mappája: egy repóban több platform
+  # telepítése is commitolva lehet (pl. a fejlesztők `.claude/`-ja mellett a CI az
+  # `.agents/`-et telepíti), és a kapuknak — az `antigravity` ágnál a szabálylistának
+  # is — ugyanazokat a scripteket kell látniuk, mint amelyeket az ágens skilljei hívnak.
+  local d own=""
+  case "$CI_AGENT" in
+    claude-code) own=.claude/scripts ;;
+    cursor)      own=.cursor/scripts ;;
+    copilot)     own=.github/scripts ;;
+    antigravity) own=.agents/scripts ;;
+  esac
+  for d in $own .claude/scripts .cursor/scripts .agents/scripts .codex/scripts .github/scripts; do
     if [ -f "${PROJECT_ROOT}/${d}/validate-gate-check.py" ]; then
       printf '%s' "${PROJECT_ROOT}/${d}"
       return 0

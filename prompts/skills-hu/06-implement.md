@@ -283,7 +283,7 @@ A segéd `exit 0`-val tér vissza, ha a sort megírta — a parancs eredménye a
 ```
 
 **Oszlopok:**
-- **Idő** — konkrét string (`YYYY-MM-DD HH:MM`). Shell-behelyettesítés platformfüggő: bash/zsh → `$(date '+%Y-%m-%d %H:%M')`, PowerShell → `(Get-Date -Format 'yyyy-MM-dd HH:mm')`. Ha nem tudod megállapítani, `—` is elfogadható; a többi oszlop a lényeg.
+- **Idő** — konkrét string (`YYYY-MM-DD HH:MM`). Az időt egy külön hívás adja (bash/zsh: `date '+%Y-%m-%d %H:%M'`, PowerShell: `Get-Date -Format 'yyyy-MM-dd HH:mm'`), parancs-behelyettesítés nélkül. Ha nem tudod megállapítani, `—` is elfogadható; a többi oszlop a lényeg.
 - **Task** — **pontosan egy** task-azonosító (`T001`, `T030a`, `TREG1`, `TLAST1`; egy hibaleírás task nélküli javításánál `TFV` + a hibaleírás száma, pl. `TFV02` a `failed-validation-02.md`-hez). Intervallum (`T030a-T037`), felsorolás (`T031, T032`) és „több task egy sorban" **tilos** (CK1): a napló így nem bizonyíték, hanem összefoglaló, és a `07` kapuja nem tudja taskonként eldönteni, mi futott le.
 - **Próba** — hányadik kísérlet a 3-próba szabályból (8. pont): `1/3`, `2/3`, `3/3`. Ez teszi utólag láthatóvá, hogy egy csoport nehezen ment át.
 - **<field:f_mode>** — `normál` \| `validate-loop` (a 07 önjavító hurka — teszt- és review-javítás egyaránt). A fix-módban futtatott ellenőrzéseket **ugyanezzel a sablonnal**, a bukott kör mappájának `check-log.md`-jébe naplózod, `validate-loop` jelöléssel — így a javító körök is nyomot hagynak, és a `06` saját naplója tiszta marad.
