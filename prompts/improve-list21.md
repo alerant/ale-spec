@@ -1,6 +1,6 @@
 # Az Antigravity CLI (`agy`) mint a központosított SDD CI-ágense
 
-> **Állapot:** `Végrehajtás kész` (2026-10-10) — `P0`–`P6` kész; a `rules` mód a Felhasználó döntése szerint szigorú, „megállhat” mód, eldobható futtatón a `skip` az ajánlás
+> **Állapot:** `Master merge kész` (2026-10-10) — `P0`–`P6` kész, a `main`-be olvasztva; a GitHub Actions-ben `skip` módban a PR-kör beolvasztott, a `rules` szigorú, „megállhat” mód; a napló a 7. szakaszban
 > **Branch:** `improve-list21`
 >
 > **Minden kérdés lezárva (`Q1`–`Q14`, 2026-10-10); a végrehajtás a Felhasználó jelére indul.** `Q1`–`Q9` lezárva, a mérések elfogytak — az `L21-D3` + `L21-D10` prototípusa `rules` módban is lefutott (2.12) (2.3; két apró nyitott pont: a régi verziók letölthetősége, 2.3/2, és a tierek kulccsal, 2.3/7 — egyik sem blokkol). A specifikáció 2026-10-06-án egyszer elkészült; 2026-10-08-án a `main` (a `list20.1`–`20.3` végrehajtása) beolvadt az ágba, és a 2.13 szerinti átnézés három új kérdést hozott (`Q10`–`Q12`); 2026-10-10-én a `main` újra beolvadt (a `list20.4`, a `list20.5` és a `v1.0.0`), és a 2.14 szerinti átnézés további kettőt (`Q13`, `Q14`), valamint a kötelező Dokumentáció-szakaszt (9.) hozta. A kör a `list20`-ból vált ki (`Q4`). **Előfeltétel:** a `list20` végrehajtása — **teljesült** (`01f0a4b`); a bázis most a `main` `0d5ab13`-a (merge: `5c62c32`; az előző: `5ad2139`, merge `ee0bbb7`). A `list22` nem előfeltétel, és a `list21` után fut (a Felhasználó döntése, 2026-10-06); a tesztelés a 6.1 szerint. A végrehajtás a Felhasználó jelére indul, a 8. szakasz szerint.
