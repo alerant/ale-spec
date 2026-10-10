@@ -95,7 +95,7 @@ Ha egy analízis-segédfájlra szükséged van (jegyzet, köztes lista), az is *
 
 0. **Ciklus-beazonosítás:** ha a felhasználó megadott ciklust/fájlt, azt használd; különben a legfrissebb `specs/cycle-*` mappát ajánld fel megerősítésre — <!-- INCLUDE:lang/common.md#ciklus-beazonositas --> — és várj a válaszra, mielőtt továbblépsz.
 
-1. **`conventions.md` létezés-ellenőrzés:** olvasd be a projekt gyökerében a `conventions.md`-t. Ha nem létezik, **STOP** — jelezd a felhasználónak, hogy térjenek vissza a `00` projekt inicializálás fázishoz, és ne folytasd.
+1. **`conventions.md` létezés-ellenőrzés:** olvasd be a projekt gyökerében a `conventions.md`-t. Ha nem létezik, **STOP** — jelezd a felhasználónak, hogy térjenek vissza a `00` projekt-beállítás fázishoz (`/as-project-setup`), és ne folytasd.
 
 2. **Tasks státusz:** olvasd be a `specs/cycle-NN-<cycle-name>/tasks.md` státuszát. **Ha nem `<status:ready_for_implement>`, STOP** — a task lista még nem zárult le. Jelezd, és térjenek vissza a `04` tasks fázishoz. (Kivétel: ha a státusz `<status:ready_for_implement> [analyze-loop]` markert visel, egy korábbi analyze-hurok szakadt meg — lásd „Folytatás megszakított futás után".)
 
@@ -117,7 +117,7 @@ Ha egy analízis-segédfájlra szükséged van (jegyzet, köztes lista), az is *
      - a branch **nincs pusholva / nincs rá PR** (`git rev-parse --verify origin/feature/cycle-NN-<cycle-name>` hibát ad) → `git rebase origin/main`,
      - a branch **pusholva van vagy PR nyitva** → `git merge origin/main` (a rebase force-push-t igényelne).
 
-     A behozás **előtt** jegyezd fel a ciklus ágának csúcsát (`PRE=$(git rev-parse HEAD)`). Egy sorban jelezd, mit hoztál be (`git log --oneline` a behozott commitokról) — **külön engedélyt ne kérj**, a ciklus saját ágán dolgozol, ez nem destruktív. **Konfliktus esetén STOP**: listázd az ütköző fájlokat, és kérj döntést; a generált doksit (`docs-generated/`) és a `specs/test-conventions.md`-t **ne** kézzel oldd fel — az a `08` dolga.
+     A behozás **előtt** jegyezd fel a ciklus ágának csúcsát (`PRE=$(git rev-parse HEAD)`). Egy sorban jelezd, mit hoztál be (`git log --oneline` a behozott commitokról) — **külön engedélyt ne kérj**, a ciklus saját ágán dolgozol, ez nem destruktív. **A roadmap ütközése nem kérdés:** ha az ütköző fájlok között ott a `specs/roadmap.md`, előbb futtasd: `python3 <platform-scripts-mappa>/roadmap-merge.py --file specs/roadmap.md` — a script a git három változatából (közös ős, a ciklus ága, a fő branch) ciklus-szakaszonként fésül össze, és `git add`-olja az eredményt (rebase közben is; ott minden megálló commitnál újra, utána `git rebase --continue`). `exit 0` → a roadmap feloldva; `exit 1` → ugyanazt a szakaszt mindkét oldal érdemben átírta: STOP, a script megnevezi a szakaszt. A többi ütköző fájlra a szabály változatlan. **Más konfliktus esetén STOP**: listázd az ütköző fájlokat, és kérj döntést; a generált doksit (`docs-generated/`) és a `specs/test-conventions.md`-t **ne** kézzel oldd fel — az a `08` dolga.
 
    - **A behozás után állítsd elő a REBASE-FÁJLLISTÁT (BR1/a):**
      ```bash
@@ -206,7 +206,7 @@ A diagnózis **5 kategóriában** keres problémát (a három szemantikai `analy
 
 1. **Duplikációk** — ugyanaz a döntés a plan-en belül többször; a `tasks.md` újra leírja a plan teszteset-lépéseit; redundáns task. **A spec kidolgozott artefaktumának szó szerinti átvétele a plan-be NEM duplikáció** (KX3) — az a kötelező önhordóság.
 2. **Ambiguitás** — vágy fogalmak, hiányzó mérőszámok, nem mérhető elfogadási feltétel.
-3. **Alulspecifikáció** — hiányzó elfogadási feltétel, meghatározatlan komponens, taskhoz nem rendelhető plan-szekció.
+3. **Alulspecifikáció** — hiányzó elfogadási feltétel, meghatározatlan komponens, taskhoz nem rendelhető plan-szekció, egy hibakezelő DoD-pont, amely nem mondja ki a másodlagos művelet (takarítás, feloldás) hibájának végeredményét.
 4. **Konvenció-ütközések** — a `conventions.md`-vel szembeni eltérés (tech stack, naming, teszt eszköz, merge stratégia, struktúra).
 5. **Lefedettségi hiányok** — követelmény ↔ task egymáshoz rendelés: van-e spec-követelmény, amelyhez nem tartozik task, vagy task, amely nem vezethető vissza a planre.
 
@@ -320,6 +320,7 @@ Egy olcsóbb LLM-nek konkrét célt kell adni, nem „vissza a megfelelő fázis
 | Kitöltetlen placeholder egy `[CHECK]`/`[OPS]` parancsban (`T5`) | **04** | a `06` szó szerint adja ki a parancsot: találgatnia kellene |
 | Scope-túlnyúlás (SC1 — `SC2`/`SC3`): plan-képességnek nincs spec-forrása, vagy egy tervezett szekció kimaradt a `<sec:reverse_coverage>` táblából | **02** (ha kell a képesség → DoD-pont), **03** (ha nem kell → kivétel + `<sec:out_of_scope>`; ha támogató szekció → `<status:support_marker> — <indok>`) | elfogadási feltétel nélkül nem fejleszthető |
 | <sec:config_lifecycle> (KF1) hiányos vagy hiányzik | **03** | a paraméter propagációja terv-kérdés |
+| a `Dev deploy` cella telepítéskor beadott forrást nevez hivatkozás nélkül (`C7`), vagy a hivatkozás nem adja át az értéket (6.i) | **03** | a deploy-idejű konfiguráció és a telepítés kapcsolata terv-kérdés |
 | Spec-teszteset nem képződött le plan-tesztesetre (TP1) / hiányzó környezet-felkészítés (TP3) | **03** | a `test-runner` csak a plant olvassa |
 | Kötelező tábla hiánya (`<sec:spec_coverage>`, `<sec:reverse_coverage>` → 03; `<sec:plan_coverage>` → 04) | a tábla gazdája | a kimaradt tábla = kihagyott kapu |
 | Hiányzó/duplikált `DoD-NN` azonosító | **02** | a 07 per-item számlálója erre épül |
@@ -650,7 +651,7 @@ Teendők **sorban**:
 4. **Ha a felhasználó javaslatokat nem kért:** egy mondatban mondd meg, hányat, és hogy a riport tábláiban `[ ]` cellával visszakereshetők — a `PASS` tudatosan elfogadott javaslatok mellett született.
 5. Jelezd a felhasználónak a következő lépést és a fázis indító parancsát:
 <!-- INCLUDE:lang/05-analyze.md#zaro-uzenet -->
-   > **A válasz végén helyezd el az `analyze-report.md` közvetlen, kattintható linkjét.**
+   > **Helyezd el az `analyze-report.md` közvetlen, kattintható linkjét** — a fázis saját mondatában, a `phase-close.py` kimenete **előtt**: a script kimenete a válasz vége, utána semmi. A link mellett, szintén a script kimenete előtt, egy sor: ha a felhasználó úgy látja, hogy itt a keret akadt el (nem a projekt dokumentumai), a `/as-report-alespec-issue` elemzést ír róla a keret fejlesztőinek — ugyanígy, ha egy fixer a vészfékével állt meg.
 
 ### FAIL (`max X` elérve PASS nélkül)
 

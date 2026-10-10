@@ -167,6 +167,7 @@ Experience shows that what most often creeps into the spec are **environment coo
 # Cycle NN: <title>
 
 **<field:f_status>:** \`<status:draft>\` | \`<status:open_questions>\` | \`<status:ready_for_plan>\`
+**<field:f_reference_impl>:** — _(if the cycle ports or replaces an existing, old system: the source of the reference; otherwise —)_
 
 ## <sec:objective>
 
@@ -316,9 +317,9 @@ To discover the questions, go through the **10 categories** below, and where you
 2. **Data model** — fields, types, whether they are mandatory, validation. (e.g. "Is `userId` optional or mandatory in the payload?")
 3. **UX / interface** — the behavior of the user or API interface. (e.g. "What does the client see on an error — a message, a code, a redirect?")
 4. **Performance** — metrics, limits. (e.g. "Is there an expected response time or throughput?")
-5. **Security** — auth, authorization, encryption. (e.g. "Which scope is needed for the endpoint?")
+5. **Security** — auth, authorization, encryption. (e.g. "Which scope is needed for the endpoint?") — **for an HTTPS connection the certificate questions** (where the trusted CA comes from; can the verification be turned off, what is its default; hostname check; a client certificate; an expired / unknown certificate; where the deployed system gets it from) — what the input does not answer is a question, not an assumption.
 6. **Integrations** — external systems, contracts. (e.g. "Which version of the external API do we build on?")
-7. **Error handling** — error cases, fallback. (e.g. "In case of a timeout, a retry or an immediate error?")
+7. **Error handling** — error cases, fallback. (e.g. "In case of a timeout, a retry or an immediate error?" — "If the operation succeeds, but the cleanup / releasing the lock fails afterwards, what is the end result: is the success kept?")
 8. **Authorization / roles** — who can do what. (e.g. "Is there a difference between an admin and a plain user?")
 9. **Observability** — logging, metrics, trace. (e.g. "What has to be logged in the flow for correlation?")
 10. **Other** — everything that does not fit into the above but has to be clarified.
@@ -379,7 +380,7 @@ If any of the following holds, **STOP — stop and do not move on**:
 - **The status is `<status:ready_for_plan>` but the phase-closing commit is missing** (a VCS project, `git log -1 --oneline` does not show the `cycle-NN: 02-spec` commit) — commit first according to the *Phase-closing commit*, and only close the phase afterwards.
 - **The status is already `<status:ready_for_plan>`** (and the commit is there), **and there is no open input** — stop. (With an open input you reopen it per the section *If your document is already done: reopening on an open input*.) Do not start a plan or a task list. Tell the user the next step and the starting command of the phase, for example:
 <!-- INCLUDE:lang/02-write-spec.md#zaro-uzenet -->
-> **At the end of the answer, place the direct, clickable link of `spec.md`.**
+> **Place the direct, clickable link of `spec.md`** — in the phase's own sentence, **before** the output of `phase-close.py`: the script's output is the end of the answer, nothing after it.
 
 
 ---

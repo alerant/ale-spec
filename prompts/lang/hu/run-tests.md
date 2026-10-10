@@ -15,8 +15,8 @@
 <!-- ANCHOR:nincs-szekcio-stop -->
 *„A `conventions.md`-ben nincs `## Teszt-futtatás` szekció projekt-szintű futtatási
 táblával, ezért cikluson kívül nem tudok tesztet futtatni: nem tudom, milyen kategóriák
-vannak, és melyiket milyen paranccsal indítom. Ez a `00-init-project` fázis kötelező
-szekciója (KT1) — pótoljuk a `/as-init-project` paranccsal, vagy add meg a kategóriákat és
+vannak, és melyiket milyen paranccsal indítom. Ez a `00-project-setup` fázis kötelező
+szekciója (KT1) — pótoljuk a `/as-project-setup` paranccsal, vagy add meg a kategóriákat és
 a parancsokat, és felveszem a szekciót a `conventions.md`-be a megerősítésed után."*
 
 <!-- ANCHOR:kategoria-kerdes -->

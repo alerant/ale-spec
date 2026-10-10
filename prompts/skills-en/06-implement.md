@@ -16,7 +16,7 @@ subagents:
 scripts:
   - "scripts/test-substance-check.py — the vacuous test-body gate (TB1)"
   - "scripts/report-gate-check.py — the report-phase gate (TR6)"
-  - "scripts/secrets-check.py — before the closing commit: no tracked secret file under secrets/"
+  - "scripts/secrets-check.py — before the closing commit: no tracked secret file under .alespec-secrets/"
   - "scripts/cycle-status.py — the generated cycle-status.md (--write) in the closing commit"
   - "scripts/drift-check.py — the gate of a pending drift and the check of the incorporation"
   - "scripts/static-checks.py — the quick static checks at the end of the phase (--phase implement)"
@@ -264,6 +264,16 @@ A deletion, a rename or a signature change inevitably ripples out to files the t
 
 **When to write to it:** **after every `[CHECK]` run, including the failed ones** — not just after the eventual green attempt. The log is **append-only**: you never rewrite or delete an earlier line.
 
+**Who writes the row: the helper, not you by hand.** Run the `[CHECK]` command with the helper — it runs it **verbatim**, reads the counts **right after** the run (also from a result file outside the round folder, and it flags when the result file is older than the run, or the output says `UP-TO-DATE` / `FROM-CACHE` — then the test did not run), saves the output into a per-task log, and appends the row:
+
+```bash
+python3 <platform-scripts-mappa>/check-log-append.py \
+  --log specs/cycle-NN-<cycle-name>/test-report/implement/check-log.md --task <T-identifier> \
+  [--result-file '<the result file of the runner, glob>'] -- <the [CHECK] command verbatim>
+```
+
+The helper returns `exit 0` when it wrote the row — the result of the command is in the last `VERDICT:` line of the output. A row by hand only if the helper cannot be run; the template is the same.
+
 **What you do NOT do per task:** you do not generate an HTML/Allure/coverage report after every task — the `[CHECK]` log is the cheap, text-based evidence. The full report set is produced **once**, at the end of the phase, and only if the project has declared `implement` a report phase (TR6) — see the *Report phase* section.
 
 ### File template
@@ -274,7 +284,7 @@ A deletion, a rename or a signature change inevitably ripples out to files the t
 
 **Columns:**
 - **Time** — a concrete string (`YYYY-MM-DD HH:MM`). Shell substitution is platform-dependent: bash/zsh → `$(date '+%Y-%m-%d %H:%M')`, PowerShell → `(Get-Date -Format 'yyyy-MM-dd HH:mm')`. If you cannot determine it, `—` is acceptable too; the other columns are what matters.
-- **Task** — **exactly one** task identifier (`T001`, `T030a`, `TREG1`, `TLAST1`). A range (`T030a-T037`), a list (`T031, T032`) and "several tasks in one row" are **forbidden** (CK1): that way the log is a summary rather than evidence, and `07`'s gate cannot decide per task what was actually run.
+- **Task** — **exactly one** task identifier (`T001`, `T030a`, `TREG1`, `TLAST1`; for a task-less fix of a failure description `TFV` + the number of the description, e.g. `TFV02` for `failed-validation-02.md`). A range (`T030a-T037`), a list (`T031, T032`) and "several tasks in one row" are **forbidden** (CK1): that way the log is a summary rather than evidence, and `07`'s gate cannot decide per task what was actually run.
 - **Attempt** — which attempt out of the 3-attempt rule (item 8): `1/3`, `2/3`, `3/3`. This is what makes it visible in hindsight that a group was hard to get through.
 - **<field:f_mode>** — `normal` \| `validate-loop` (07's self-healing loop — both test fixes and review fixes). The verifications run in fix mode are logged **with the same template**, into the `check-log.md` of the folder of the failed round, with the `validate-loop` marking — so the fix rounds leave a trace too, and the own log of `06` stays clean.
 - **Command** — the command that was actually issued, **verbatim**, not the idealized version from the task text.
@@ -368,6 +378,30 @@ python3 <platform-scripts-mappa>/test-substance-check.py specs/cycle-NN-<cycle-n
 
 > **Why this is a machine gate and not a checklist line:** an empty shell is green immediately, so the `[CHECK]` counter, the `DoD` evidence and the validation `PASS` are **all satisfiable** without anything having been checked. The implementer has an interest in the checkbox — which is why this is not left to their judgment.
 
+## The affected rows of the machine table — once, at the end of the phase
+
+Every task `[x]`, **before** the status change: if in the phase you wrote or changed a machine table row whose **command, preparation, cleanup or referenced script** (the `<sec:machine_run_table>` of the plan, or the project table of `conventions.md`) changed, you **run** that row once, independently of the `--phase` filter — otherwise a faulty stack start or smoke script only surfaces in `07`, in an expensive round. Which row is affected: the files changed since the start of the phase (`git diff --name-only <the state before the first task commit of the phase>`) and the cells of the rows. The run:
+
+```bash
+python3 <platform-scripts-mappa>/check-log-append.py \
+  --log specs/cycle-NN-<cycle-name>/test-report/implement/check-log.md --task TLAST1 -- \
+  python3 <platform-scripts-mappa>/run-tests.py specs/cycle-NN-<cycle-name>/plan.md \
+    --round-dir specs/cycle-NN-<cycle-name>/test-report/implement/rows --only <category>
+```
+
+**Exception, with a stated line in the `## <sec:notes>` section of `check-log.md`:** a long row that needs a deployment (`dev-test`, the `sandbox` trial deploy) does not run here — `ROW-SKIP: <category> — needs a deployment, the validation runs it`. `exit 4` (an environment error) → the environment has to be fixed, the row is not the code's fault; `exit 1` → fix it, like a failed `[CHECK]`.
+
+## The boundary of the files of `08` — before the closing commit (on every branch)
+
+The generated documentation (`docs-generated/**`, the test inventory in it) and the test expectation register (`specs/test-conventions.md`) are **the exclusive files of `08`**: this phase — the normal run, the incorporation of a failure description and of a drift too — does not write them. Before the closing commit the machine checks it:
+
+```bash
+python3 <platform-scripts-mappa>/write-scope-check.py specs/cycle-NN-<cycle-name> \
+  --protected-since <the commit before the first task commit of the phase>
+```
+
+`exit 1` → **STOP**, and ask the user file by file (restoring it, or it is the user's own change — then `--keep <file>`). **Instead:** for a new test file one line into the `## <sec:notes>` section of `check-log.md` — `new test file: <path> — inventory in 08` —; a recurring test expectation you hand over as an item of an `*-input-from-prev.md` addressed to `08` (IP1), you do not write it into the register.
+
 ## Report phase (TR6) — `test-report/implement/`
 
 `implement/` is an **official phase folder**: not only the place of `check-log.md`, but also that of the full report set of 06's closing state — if the project decides so. The decision lives in the `**<field:f_report_phases>:**` field of the `## <sec:cv_test_reporting>` section of `conventions.md` (`implement`, `validate`, or both; in the absence of the field the default is `validate`). **Do not guess it** — query it deterministically, after every task is `[x]` but BEFORE the status change:
@@ -401,6 +435,7 @@ python3 <platform-scripts-mappa>/report-gate-check.py \
   python3 <platform-scripts-mappa>/cycle-status.py specs/cycle-NN-<cycle-name> --write
   git add specs/cycle-NN-<cycle-name>/tasks.md \
           specs/cycle-NN-<cycle-name>/cycle-status.md \
+          specs/cycle-NN-<cycle-name>/ale-spec.version \
           specs/cycle-NN-<cycle-name>/test-report/implement/ \
     && git commit -m "cycle-NN: 06-implement - done, ready for validation"
   ```
@@ -408,7 +443,7 @@ python3 <platform-scripts-mappa>/report-gate-check.py \
 
 If the status is `<status:ready_for_validate>`, stop. _(On a later rerun, with an open input, the section *If your document is already done: reopening on an open input* applies.)_ Inform the user of the next step and the phase's launch command, for example:
 <!-- INCLUDE:lang/06-implement.md#zaro-uzenet -->
-> **Place the direct, clickable link to `tasks.md` and `check-log.md` at the end of the response** — this is the phase's single stop signal (IM1).
+> **Place the direct, clickable link to `tasks.md` and `check-log.md`** — this is the phase's single stop signal (IM1) —, in the phase's own sentence, **before** the output of `phase-close.py`: the script's output is the end of the answer, nothing after it.
 
 
 > **Phase boundary — hard stop (PE1).** The phase **ends** with the closing message (commit ID + `/clear` + the next phase's command). In the same turn, you do **not** start anything from the next phase — you do not even create the next phase's artifact. This holds even if a **context summary / checkpoint** to-do list, your own earlier plan, or a "let's go through the whole process" remark from the user in an earlier turn encourages moving on: the skill's phase boundary outranks all of that. Only an **explicit request from the user for this turn** overrides it. If you nonetheless started it, **delete the resulting file**, restore a clean working tree, and report it.

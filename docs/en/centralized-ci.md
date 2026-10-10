@@ -9,7 +9,7 @@
 > | the `.ci/` file class · wiring the CI agent in at build time · installer flags | ✅ **done** |
 > | the `ci-run-skill.sh` adapter (running one skill + the gates + cycle resolution from the PR diff) | ✅ **done** |
 > | `ci-run-review-merge.sh` (the entry point of the PR round) · `ci-status.sh` (the status check) | ✅ **done, for GitHub** — measured locally (throwaway repository, `gh` stub); **not yet run on a real CI runner** |
-> | the `Sonar mode` field (`local` · `central` · `none`) and the `Sonar in CI` field (`container` · `none`) | ✅ **done** — the entry point, `static-checks.py` and `sonar-gate.py` decide from them; without a central server the `Sonar in CI` says whether the CI starts a Sonar container in the PR round, its absence is `exit 2` |
+> | the `Sonar mode` field (`local` · `remote` · `none`) and the `Sonar in CI` field (`container` · `none`) | ✅ **done** — the entry point, `static-checks.py` and `sonar-gate.py` decide from it; in `local` mode in the PR round `Sonar in CI` says whether the CI starts the framework's Sonar container, a missing field is `exit 2`; the data in `.alespec-env/` |
 > | the GitHub Actions and Azure Pipelines templates | 🚧 **under development** |
 > | PR handling on Azure DevOps (`09a` opening a PR, `09b` merging) | 🚧 **under development** |
 
@@ -87,6 +87,8 @@ The round runs **a single quality role**, on a single checkout (the source branc
 
 The order is **fail-fast**: if the fast tests fail, the expensive steps do not even start. If the green full round of the local validation already refers to the very same code, the CI round **may be skipped** — see below.
 
+**The trial deploy in the PR round.** If the cycle affects the deployment, the full round of the validation — just as on the developer's machine — deploys into a **trial target** with the project's hook (`.alespec-hooks/sandbox.sh`) and smoke-tests it, with `AS_CI_RUN=1` (the hook knows from it that it runs in CI; if the CI reaches another trial target than the developer machine, the hook decides that). Code `1` of the hook is a failure of the round and goes into the fix loop; code `4` (the trial target cannot be reached) is an environment error — the PR round stops, a human decision; code `3` (the skeleton) is a stated skip, and the local, deployment-like trial protects; an unknown code → `exit 2`. The runner has to reach the trial target, and it has to get the hook's secrets as env vars. **The real dev deploy after the merge still belongs to the project's CI/CD.** Skipping the round (`pr-round.py skip`) is valid for a cycle that affects the deployment only if the trial deploy of the local green full round really ran — one replaced by `package-smoke` is not enough. The contract of the hook: [conventions.md — the trial deploy and the hook](conventions.md#the-trial-deploy-and-alespec-hookssandboxsh).
+
 At the end **a single machine check** goes onto the PR:
 
 ```
@@ -120,11 +122,11 @@ The **single entry point** of the PR round. Its contract in one sentence: *start
 |---|---|
 | `CE1` | workspace — taking over the pipeline's checkout (source branch, full history) |
 | `CE2` | installation — **the pipeline does it**, the script only checks |
-| `CE-PRE` | preconditions before the expensive step: the env vars (their **names**, never their values), the push probe, the notification probe, the list of static checks |
+| `CE-PRE` | preconditions before the expensive step: the env vars (their **names**, never their values), the push probe, the notification probe, the list of static checks · the trial deploy hook: filled in / skeleton (a skeleton next to `sandbox` / `local cluster` is `exit 2`) |
 | `CE9` | idempotency: if the green check is already out on the head SHA, jump straight to `CE8`; it does not restart on a commit of the CI's own that has already failed |
 | `CE4` | bringing the main branch into the cycle branch (`git merge`, not rebase: a rebase would need a force push); a conflict → `exit 2` |
 | `CE4/b` | the version bump (`version-bump.py`) **before** the validation, so that the round measures what lands |
-| `CE5` | the validation: the decision to skip, otherwise `ci-run-skill.sh as-validate --folder pr-validate` with a timeout and the write-scope gate; after a fix, the gate of the generated documentation |
+| `CE5` | the validation: the decision to skip, otherwise `ci-run-skill.sh as-validate --folder pr-validate` with a timeout and the write-scope gate; after a fix, the gate of the generated documentation · for a cycle that affects the deployment the full round runs a trial deploy with the project hook (`AS_CI_RUN=1`) |
 | `CE6` | evidence: commit + push to the source branch with `[skip ci]` |
 | `CE7` | the green check on the fresh head SHA |
 | `CE7/b` | closing the roadmap (`✅`) and `cycle-status.md`: commit + push to the source branch with `[skip ci]`, the green check goes out for the **new** head SHA too — the closing is part of the PR |
@@ -209,7 +211,7 @@ flowchart TD
 
 **`CE5` may be skipped when the local validation refers to the very same code.** The skip is allowed by the `Skip PR validation if unchanged: yes` field of `conventions.md`, and the decision is made by `pr-round.py skip`. Three conditions must hold together: the last closed round of `test-report/validate/` is a **green full round** and ran on a clean working tree; the commit of that round **contains the current tip of the main branch**; and there has been **no code change** since the round (a change in `specs/` or `docs-generated/` does not count as a code change). If all hold, the script starts no agent but writes the evidence into `test-report/pr-validate/skipped.md` — which local round it relies on, on which commit — and the merge gate reads that local round. If any condition fails (another commit, a main branch that moved ahead, a `dirty` run, a failed round), the full validation runs. `--dry-run` prints what the skip condition is *right now*.
 
-**The fix loop on the CI.** `CE5` runs the same loop as on the developer's machine: after a failed round the fixer agent works from the work list of the round, and a fast round and then a full confirming round follow the fix. The stopping rule: **three fix attempts on one shared counter**. The counter is shared because the steps depend on each other in sequence — a test fix triggers a new review, a review fix re-runs the tests — so counting them separately would make no sense. When the three attempts run out, the script stops with `exit 1`. If the failure **cannot be fixed** (seven closed cases: a merge conflict when bringing in; an error in the run table or the environment; the fix would weaken the tested contract or write outside its permitted scope; the error is in the plan or the spec; the fixer agent left a question; the same error returns after two fixes; the failure does not belong to this cycle), the loop does not even begin to fix: `exit 2`, and the failure description names the case. **A content error of the plan or the spec in the PR round:** in the CI there is nobody to approve a drift, so the validation writes the drift proposal (`spec-drift-NN.md` / `plan-drift-NN.md`, `awaiting approval`, `Created by: pr-validate`), without incorporation, and stops for a human decision (`exit 2`, the failure description points at the proposal); after the approval the local `/as-validate` carries it through, and the PR round runs again. A mechanical error (a run cell, a typo) is fixed by the CI itself as well.
+**The fix loop on the CI.** `CE5` runs the same loop as on the developer's machine: after a failed round the fixer agent works from the work list of the round, and a fast round and then a full confirming round follow the fix. The stopping rule: **three fix attempts on one shared counter**. The counter is shared because the steps depend on each other in sequence — a test fix triggers a new review, a review fix re-runs the tests — so counting them separately would make no sense. When the three attempts run out, the script stops with `exit 1`. If the failure **cannot be fixed** (seven closed cases: a merge conflict when bringing in; an error in the run table or the environment; the fix would weaken the tested contract or write outside its permitted scope; the error is in the plan or the spec; the fixer agent left a question; the same error returns after two fixes; the failure does not belong to this cycle), the loop does not even begin to fix: `exit 2`, and the failure description names the case. **The classification runs before the exhaustion:** an open `Must fix` that is a content error (the `[spec-conflict: DoD-NN]` marking of the review, the fixer's escalation) goes to the route of the drift even after the three attempts are used up — the escalation and the question of the fixer come to the orchestrator, and the classification decides. **A content error of the plan or the spec in the PR round:** in the CI there is nobody to approve a drift, so the validation writes the drift proposal (`spec-drift-NN.md` / `plan-drift-NN.md`, `awaiting approval`, `Created by: pr-validate`), without incorporation, and stops for a human decision (`exit 2`, the failure description points at the proposal — `pr-round.py verdict` does not classify this as `EXHAUSTED` even if the three attempts are used up); after the approval the local `/as-validate` carries it through, and the PR round runs again. A mechanical error (a run cell, a typo) is fixed by the CI itself as well.
 
 **The tool allowlist of the CI agent.** In CI nobody approves shell commands, and in an untrusted checkout the project `.claude/settings.json` is ignored — so the allowlist lives **in the command** that `ci-run-skill.sh` builds for `claude-code`: file tools, `python3 …` (the scripts of the framework and the tests), and only the **local** git operations (`status`, `diff`, `log`, `show`, `add`, `commit`, `rev-parse`, `ls-files`). The push, the status check and the merge belong to the pipeline, not to the agent. The test commands of the project that are not `python3` (e.g. `npm test`) are added with the `AS_CI_ALLOWED_TOOLS` environment variable, comma-separated: `Bash(npm test*),Bash(npx playwright*)`. A closed, disposable runner is still the recommendation.
 
@@ -238,7 +240,7 @@ sequenceDiagram
 
     PR->>PL: push to the PR branch
     PL->>PL: project checkout<br/>(ref = head.ref · fetch-depth 0)
-    PL->>IN: alespec clone (master)
+    PL->>IN: alespec clone (main)
     PL->>IN: install.sh --force<br/>--sdd-mode centralized --ci-agent …
     IN->>CI: writes .ci/<br/>(the agent WIRED IN)
     IN->>SC: writes out the gate scripts
@@ -252,6 +254,8 @@ sequenceDiagram
 **1. Self-overwriting.** If the script ran the installer, that would **overwrite its own file** — the installer writes the target file in place, while bash keeps reading by byte offset, so after a file swapped underneath it, it can jump to the wrong place.
 
 **2. Version drift in the orchestration.** The CI always installs the **fresh** framework, while the running script would be the frozen copy from the last install. In the new order the script and the framework come **from the same fresh clone**.
+
+**3. The project's hook.** `.ci/` belongs to the framework, `.alespec-hooks/` to the project: the installer does not overwrite the hook. During setup the CI team checks that the trial deploy hook **also works from the runner** (it reaches the trial target, it gets its secrets as env vars) — `CE-PRE` prints the state of the hook, and stops on a skeleton hook next to a trial target mode.
 
 **The ownership boundary**, which the three lanes of the diagram show:
 
@@ -305,13 +309,13 @@ The service principal / managed identity route was **deliberately rejected**: Az
 
 **The secret lives in an environment variable and the script reads it itself — never as a command-line argument.** The agent runs shell commands, and the **text** of the command ends up in the transcript, in `check-log.md` and in the CI log: a webhook URL passed as a command-line argument would leak into three places, and it cannot be pulled back from there. On a CI this is **worse**, not milder: the job log is often readable by anyone in the organisation.
 
-**Only the NAME goes into `conventions.md`, never the VALUE.** Locally the secrets live in the **`secrets/`** folder at the project root (`NAME=value` lines, gitignored): the scripts (`sonar-gate.py`, `notify.py`, `static-checks.py`, `ci-run-review-merge.sh`) read it **as text** on startup (not `source`), an already set env var **wins** (in CI the secret store injects it, with no file), and they print only the name, never the value.
+**Only the NAME goes into `conventions.md`, never the VALUE.** Locally the secrets live in the **`.alespec-secrets/`** folder at the project root (`NAME=value` lines, gitignored): the scripts (`sonar-gate.py`, `notify.py`, `static-checks.py`, `ci-run-review-merge.sh`) read it **as text** on startup (not `source`), an already set env var **wins** (in CI the secret store injects it, with no file), and they print only the name, never the value. The framework's **non-secret** machine settings (the Sonar host, port, scheme, project key) live in the **tracked** `.alespec-env/` folder — on the CI it is the same file as on the developer's machine; the order: environment variable → `.alespec-secrets/` → `.alespec-env/`. **Old layout** (the framework's old `secrets/` folder without the new one): the CI entry point stops with `exit 2` and lists the manual steps.
 
 | secret | what it is for | who reads it | the name |
 |---|---|---|---|
 | provider token | git push · writing the status · mergeability + merge | the CI entry point | **fixed**: GitHub `GH_TOKEN` · Azure `SYSTEM_ACCESSTOKEN` |
 | agent API key | the validation (review, fixing) | the agent CLI itself | **fixed**: `ANTHROPIC_API_KEY` · `CURSOR_API_KEY` · … |
-| Sonar | the static layer | `sonar-gate.py` | **fixed**: `SONAR_HOST_URL` · `SONAR_PROJECT_KEY` · `SONAR_TOKEN` (with `Sonar mode: local` on a local server the token is **not needed**) |
+| Sonar | the static layer | `sonar-gate.py` | **fixed**: `SONAR_TOKEN` — a secret only with `Sonar mode: remote`; the address (`SONAR_HOST`, `SONAR_PORT`, `SONAR_SCHEME`) and `SONAR_PROJECT_KEY` are **not secrets**, they stand in the tracked `.alespec-env/sonar.env` (the `SONAR_HOST_URL` env var overrides them); in `local` mode no token is needed |
 | notification (Slack / Teams webhook) | the failure branch and the close after a fix | `notify.py` | **configurable**: the `Notification secret (env var)` field gives its NAME |
 
 > **Two different authentications, easy to confuse:** the **git push** goes through the credential helper, the **API call** (status, PR state, merge) through the token. The same token may serve both, but setting them up is a **separate step**.
@@ -326,15 +330,15 @@ The service principal / managed identity route was **deliberately rejected**: Az
 | `ANTHROPIC_API_KEY` / `CLAUDE_CODE_OAUTH_TOKEN` (the `claude-code` agent) | not needed: `claude auth status` confirms the local login, and `claude -p` runs with it. A logged-out `claude` → `exit 2` (`claude auth login`) |
 | `AS_HEAD_REF` · `AS_BASE_REF` · `AS_HEAD_SHA` | not needed: the current branch, the base branch of origin (`main`), the head of the branch |
 | authentication of the git push | the machine's own credential helper or SSH key |
-| `SONAR_TOKEN` (`Sonar mode: local`) | not needed: the local server runs without a token. Under `--local` the entry point starts the local server before the expensive step if it does not run; in CI the `Sonar in CI` field decides (`container` → the same on the runner, `none` → Sonar is skipped, a missing field → `exit 2`). With `Sonar mode: central` the token is mandatory under `--local` as well |
+| `SONAR_TOKEN` (`Sonar mode: local`) | not needed: the framework's container runs without a token. Under `--local` the entry point starts (or creates) the framework's labelled container before the expensive step; in the CI the `Sonar in CI` field decides (`container` → the same on the runner, with a fresh container and a base scan per run; `none` → Sonar is skipped; a missing field → `exit 2`). With `Sonar mode: remote` the token is mandatory under `--local` too |
 
 **Two guards that run only locally**, because a CI gets a fresh checkout and the developer's machine does not: the tracked files **must have no uncommitted change**, and the local branch **must not be ahead of origin** — otherwise a half-done local change would reach the PR with the evidence commit, and the review would evaluate something other than what is on the PR. Both are `exit 2`, with what to do.
 
 **Otherwise the round is identical**: review, merging in, tests, evidence push, status check and **merge** — with an open PR on GitHub. For a trial use `--local --dry-run`. For agents other than `claude-code` (`cursor`, …) the key stays mandatory locally as well: the script cannot check their local login, and `cursor-agent` exits with `0` even without a key.
 
-**The static checks come from the list in `conventions.md`, the environment from the pipeline.** The static step of the validation runs the list "Static and security checks" of `conventions.md` verbatim — locally and on the CI alike (`static-checks.py`); starting the Sonar analysis belongs in this list as well. The pipeline supplies only the environment: the runner image (with the scanner in it), the network and the secrets. `sonar-gate.py` asks the API for the Quality Gate — it does not run the analysis. If the section of the list is missing, the round does not even start (`exit 2`); if there is a Sonar section, `SONAR_TOKEN` is mandatory. `AS_SONAR_SCAN_CMD` is gone: a value that is still set gets a warning and does not run.
+**The static checks come from the list in `conventions.md`, the environment from the pipeline.** The static step of the validation runs the list "Static and security checks" of `conventions.md` verbatim — locally and on the CI alike (`static-checks.py`); starting the Sonar analysis belongs in this list as well. The pipeline supplies only the environment: the runner image (with the scanner in it), the network and the secrets. `sonar-gate.py` asks the API for the Quality Gate — it does not run the analysis. If the section of the list is missing, the round does not even start (`exit 2`); with `Sonar mode: remote`, `SONAR_TOKEN` is mandatory. `AS_SONAR_SCAN_CMD` is gone: a value that is still set gets a warning and does not run.
 
-**Sonar's mode is an explicit field, with no implicit fallback.** The `Sonar mode` field of the `## Sonar` section takes three values: `local` (a server running in podman on the developer's machine — without a token or with an automatically generated token; a local Sonar is the developer's own decision on the machine), `central` (the organisation's central Sonar — the three env vars are mandatory, and the project key is separate per cycle: `<project-key>-cycle-NN`), `none` (the layer is skipped, and that shows in the report). A missing or unknown value is `exit 2`. **Without a central server the PR round is decided by the `Sonar in CI` field** — `00` asks it in advance, and the CI does not guess: with a missing field the PR round asks for a human decision with `exit 2`, naming the field. `container` → the runner starts a Sonar container for a single run (`static-checks.py` starts it, the runner needs podman or docker-in-docker and network); `none` → Sonar is skipped in the PR round. The limit of the `container` route is stated: a fresh SonarQube has **no history**, so in the PR round Sonar measures the finding list of `sonar-gate.py` (`BLOCKER`/`CRITICAL`/`MAJOR`), not the trend of the Quality Gate — by measured behaviour, on the first analysis the condition list of the Quality Gate is **empty** (green by emptiness), and the evaluation starts from the second analysis. Same script, same thresholds, **different meaning** — the worst failure mode of the framework: not loudly broken, but silently measuring something else.
+**Sonar's mode is an explicit field, with no implicit fallback.** The `Sonar mode` field of the Sonar section takes three values: `local` (**the framework manages** the server: one own container per project, labelled `ale-spec.managed=local`, with a persistent volume, bound to `127.0.0.1`, without a token — the validation starts and stops it; a base scan before the first analysis of the cycle, every scan with `-Dsonar.scm.disabled=true` and a fixed version), `remote` (every server not managed by the framework — the organisation's central Sonar, or a tokened Sonar running permanently on the developer's machine: the address in `.alespec-env/`, the token a secret), `none` (the layer is skipped, and this shows in the report). The project key is separate per cycle in both modes: `<project-key>-cycle-NN`. A missing or unknown value is `exit 2`; so is the old settings layout (with the manual steps, see the troubleshooting table of section 9). **In `local` mode the PR round is decided by the `Sonar in CI` field** — `00` asks in advance, and the CI does not guess: with a missing field the PR round asks for a human decision with `exit 2`, naming the field. `container` → the runner starts the framework's container for a single run (`static-checks.py` starts it, the runner needs podman or docker-in-docker and network); on the fresh container the key of the cycle is missing, so **the base scan runs in every run**, and "new code" is still exactly the change of the cycle; `none` → Sonar is skipped in the PR round.
 
 **The security of the agent running in the CI.** The agent reads the content of the PR and runs shell commands in an environment full of secrets — this is the largest risk of the round.
 
@@ -353,7 +357,7 @@ The pipeline itself is **short**, because all the orchestration lives in the `.c
 
 ```
 1. project checkout        (ref = head.ref · fetch-depth 0 · persist-credentials)
-2. alespec clone         (master)
+2. alespec clone         (main — or --branch <tag>)
 3. install.sh … --force --sdd-mode centralized --ci-agent …
 4. bash .ci/ci-run-review-merge.sh
 ```
@@ -362,7 +366,7 @@ Plus a fifth one that **always runs**: an `always()` branch that writes the red 
 
 **The pipeline carries the installer's flags** (`--platform`, `--prompt-lang`, `--project-lang`, `--sdd-mode`, `--ci-agent`), separately at each of the four providers. By the ownership boundary this is fine, and it is **not logic duplication but configuration**; cloning, moreover, is declarative by nature, every CI expresses it natively, and `fetch-depth`/`ref`/`persist-credentials` can **only** be set there.
 
-**The CI always installs the `master` branch of alespec.** There is no version-pinning field in `conventions.md`. The consequence, stated plainly: the CI may run the cycle end with a **newer framework version** than the one the developer used for phases `00`–`08`. The protection is the framework's **backward compatibility**, not a pinning field.
+**Which framework version runs in CI.** A clone without a branch (`git clone --depth 1 <the-url-of-the-alespec-repo>`) takes the remote `HEAD`, i.e. the main branch of the framework (`main`). There is no version-pinning field in `conventions.md`. The consequence, stated plainly: the CI may run the cycle end with a **newer framework version** than the one the developer used for phases `00`–`08`. The protection is the framework's **backward compatibility**; whoever wants a pinned version names it in the clone: `git clone --depth 1 --branch <tag> <the-url-of-the-alespec-repo> …` (the example pipeline shows it in a comment). The version actually installed shows in the installed `alespec-install.json` and in the `ale-spec.version` file of the cycle folder.
 
 ### 6.1 Test management (e.g. TestDino) — in the pipeline, OUTSIDE the cycle
 
@@ -398,11 +402,12 @@ Sending test results to an external test management system (**TestDino**, Report
 
 ### 6.2 Run examples
 
-Every example can be **copied verbatim**; the `<…>` placeholders are filled in by the project. The log lines of the scripts are in Hungarian (the output excerpts come from a real run). **Verified by a real run (2026-09-30):** `--dry-run` (on a probe project installed in centralized mode, with a bare `origin` repo, in the green case and with a missing token), `ci-run-skill.sh --selftest` and `--resolve-cycle`. Calls touching the provider API (`ci-status.sh`, the full round) cannot run without a live PR — they are written up according to their contract.
+Every example can be **copied verbatim**; the `<…>` placeholders are filled in by the project. The log lines of the scripts are in Hungarian (the output excerpts come from a real run). **Verified by a real run (2026-10-09):** `--dry-run` and `--local --dry-run` (on a probe project installed in centralized mode, with a bare `origin` repo, in the green case, with a missing token, without `conventions.md` and without a Sonar section, with Hungarian and English as the project language), `ci-run-skill.sh --selftest` and `--resolve-cycle`. Calls touching the provider API (`ci-status.sh`, the full round) cannot run without a live PR — they are written up according to their contract.
 
 **1. Installing in the CI** — the pipeline clones the framework and installs with the full flag set (the script itself neither clones nor installs):
 
 ```bash
+# without a branch: the main branch of the framework (main); a pinned version: --depth 1 --branch <tag>
 git clone --depth 1 <the-url-of-the-alespec-repo> "$RUNNER_TEMP/ale-spec"
 "$RUNNER_TEMP/ale-spec/install.sh" --platform claude --prompt-lang en --project-lang hu \
   --path . --force --sdd-mode centralized --ci-agent claude-code
@@ -448,7 +453,7 @@ bash .ci/ci-run-review-merge.sh --dry-run
 
 With a missing token the same stops with `exit 2`, naming the **variable**: `✗ hiányzik a GH_TOKEN (vagy GITHUB_TOKEN) — CE7 pipa · CE8 merge` ("GH_TOKEN (or GITHUB_TOKEN) is missing").
 
-**5. With Sonar** — the command of the Sonar analysis stands in the list "Static and security checks" of `conventions.md`, and the scanner can be called from the pipeline's image; the entry point only asks the API for the Quality Gate, for which, with `Sonar mode: central`, the token is **mandatory** (otherwise `exit 2`):
+**5. With Sonar (`remote`)** — the command of the Sonar analysis stands in the list "Static and security checks" of `conventions.md`, and the scanner can be called from the pipeline's image; the address of the server is in `.alespec-env/sonar.env` (or the `SONAR_HOST_URL` env var), the entry point asks the API for the Quality Gate, for which the token is **mandatory** (otherwise `exit 2`):
 
 ```bash
 export SONAR_TOKEN=<the Sonar token>
@@ -532,6 +537,7 @@ jobs:
         run: npm install -g @anthropic-ai/claude-code
       - name: Installing alespec
         run: |
+          # without a branch: the main branch of the framework (main); a pinned version: --branch <tag>
           git clone --depth 1 <the-url-of-the-alespec-repo> "$RUNNER_TEMP/ale-spec"
           "$RUNNER_TEMP/ale-spec/install.sh" --platform claude --prompt-lang en --project-lang hu \
             --path . --force --sdd-mode centralized --ci-agent claude-code
@@ -563,6 +569,7 @@ steps:
   - bash: npm install -g @anthropic-ai/claude-code
     displayName: The agent CLI
   - bash: |
+      # without a branch: the main branch of the framework (main); a pinned version: --branch <tag>
       git clone --depth 1 <the-url-of-the-alespec-repo> "$(Agent.TempDirectory)/ale-spec"
       "$(Agent.TempDirectory)/ale-spec/install.sh" --platform claude --prompt-lang en --project-lang hu \
         --path . --force --sdd-mode centralized --ci-agent claude-code
@@ -615,46 +622,38 @@ bash .ci/ci-run-review-merge.sh --local
 
 Without `--local` the script runs in CI mode and asks for the key of the `claude-code` agent from an env var (`✗ hiányzik az ANTHROPIC_API_KEY (vagy CLAUDE_CODE_OAUTH_TOKEN)`) — it does not look at the local login.
 
-**13. A local run with a local Sonar (podman)** — `Sonar mode: local` in the Sonar section of `conventions.md`, the scanner command in the list of static checks. The local server can be used in two ways; **both are measured**, on SonarQube Community Build, on a fresh container.
-
-**(A) Without a token.** The server starts with `SONAR_FORCEAUTHENTICATION=false`, and on the fresh server the anonymous user (the `Anyone` group) gets the permission to analyse and to create projects. Do this only on a disposable, local server:
+**13. A local run with a local Sonar (podman)** — `Sonar mode: local` in the Sonar section of `conventions.md`, the scanner command in the list of static checks. **(A) The framework's container (`local`).** `/as-project-setup` (or `sonar_common.py init-local --project-key <key>`) picks a free port, and writes the name of the container and the volume into `.alespec-env/sonar.env`; the entry point (and `static-checks.py`) creates and starts the container itself — no hand-written `podman run` is needed:
 
 ```bash
-podman run -d --name sonarqube -p 9000:9000 -e SONAR_FORCEAUTHENTICATION=false docker.io/library/sonarqube:community
-until curl -s http://localhost:9000/api/system/status | grep -q '"status":"UP"'; do sleep 5; done
-for p in scan provisioning; do
-  curl -s -o /dev/null -w "%{http_code}\n" -u admin:admin -X POST http://localhost:9000/api/permissions/add_group \
-       -d groupName=Anyone -d permission=$p                      # 204 · 204
-done
+python3 .claude/scripts/sonar_common.py init-local --project-key shop
 bash .ci/ci-run-review-merge.sh --local --dry-run
 ```
 
 ```text
-── CE-PRE — előfeltételek (a drága lépés előtt)
-  ✓ a statikus ellenőrzések listája: „Statikus és biztonsági ellenőrzések”
-  ✓ Sonar (local): elérhető
+── CE-PRE — prerequisites (before the expensive step)
+  ✓ the list of static checks: "Static and security checks"
+  ✓ Sonar (local): a helyi Sonar szerver fut (`ale-spec-sonar-shop`, http://127.0.0.1:9100)
   …
-  ✓ minden előfeltétel megvan — exit 0
+  ✓ every prerequisite is present — exit 0
 ```
 
-**(B) With an automatically generated token.** A server with the default settings rejects everything without auth with `401`; the token can be generated with one API call, and goes into the `secrets/` folder (the scanner command refers to it with `-Dsonar.token=$SONAR_TOKEN`):
+The container carries the `ale-spec.managed=local` label, is bound to `127.0.0.1`, with a persistent volume; at the end of the validation `sonar_common.py stop-local` stops it. The framework does not touch a container without the label (for example an old, hand-started `sonarqube`).
+
+**(B) A tokened local Sonar managed by the user (`remote`).** If you use your own Sonar running permanently on your machine (the framework does not start and stop it), that is `remote`: its address goes into `.alespec-env/sonar.env`, its token into `.alespec-secrets/` (the scanner command refers to it with `-Dsonar.token=$SONAR_TOKEN`):
 
 ```bash
-podman run -d --name sonarqube -p 9000:9000 docker.io/library/sonarqube:community
-until curl -s http://localhost:9000/api/system/status | grep -q '"status":"UP"'; do sleep 5; done
-TOKEN=$(curl -s -u admin:admin -X POST http://localhost:9000/api/user_tokens/generate -d name=ale-spec \
-        | python3 -c 'import sys,json; print(json.load(sys.stdin)["token"])')
-printf 'SONAR_TOKEN=%s\n' "$TOKEN" > secrets/local.env ; unset TOKEN
+printf 'SONAR_MODE=remote\nSONAR_HOST=127.0.0.1\nSONAR_PORT=9000\nSONAR_SCHEME=http\nSONAR_PROJECT_KEY=shop\n' > .alespec-env/sonar.env
+printf 'SONAR_TOKEN=%s\n' "<a tokened>" > .alespec-secrets/local.env
 bash .ci/ci-run-review-merge.sh --local --dry-run
 ```
 
 ```text
-  · secrets/: SONAR_TOKEN
-  ✓ Sonar (local): elérhető
-  ✓ minden előfeltétel megvan — exit 0
+  · .alespec-secrets/ + .alespec-env/: SONAR_TOKEN, SONAR_MODE, SONAR_HOST, SONAR_PORT, SONAR_SCHEME, SONAR_PROJECT_KEY
+  ✓ Sonar (remote): a cím a .alespec-env/-ben, a token megvan
+  ✓ every prerequisite is present — exit 0
 ```
 
-If the server is not running, or you call it with its default settings (auth on) without a token, the entry point stops **before the expensive step**: `✗ Sonar (local): a Sonar auth nélkül nem kérdezhető le (401)` → `exit 2`, with the action to take (start the server according to the `00` template, or give the `SONAR_TOKEN`). **Things to know:** on the first analysis the "new code" gate is empty, so it is green (the evaluation starts from the second); on an SELinux machine the scanner's volume is `":/usr/src:z"`; `sonar-gate.py` waits for the server's background processing before it queries the Quality Gate.
+If a `remote` server pointing to the local machine is not running, the validation does not start it by itself, it asks. **Good to know:** in `local` mode a base scan runs before the first analysis, so the gate of "new code" measures from the first round; on an SELinux machine the volume of the scanner is `":/usr/src:z"`; `sonar-gate.py` waits for the background processing of the server before it queries the Quality Gate.
 
 **14. The exit codes in the pipeline** — `0` merged or waiting for approval · `1` failure (the three fix attempts ran out, or on a fork PR it failed without fixing; the evidence is up, the red check is out, the notification went) · `2` a human decision is needed (conflict, missing plan, a drift proposal, an open `*-questions.md`, a missing precondition):
 
@@ -687,7 +686,7 @@ On a failed sync the bump is restored, the validation and the merge do not run, 
 
 ## 7. Failure handling
 
-Wherever the round stops — a merge conflict when bringing in, an exhausted or unfixable validation — **the same thing happens, in this order**:
+Wherever the round stops — a merge conflict when bringing in, an exhausted or unfixable validation, an environment error of the trial deploy (code `4` of the hook) — **the same thing happens, in this order**:
 
 0. the version bump is restored (main stays untouched);
 1. **committing and pushing the evidence** to the source branch — the report of the failed round is the more important one, and it has to land on the cycle's branch;
@@ -697,11 +696,13 @@ Wherever the round stops — a merge conflict when bringing in, an exhausted or 
 
 **A question means STOP.** If the skill wanted to ask something, the question goes into the `*-questions.md` file of the cycle folder, the notification goes out, and the adapter returns `exit 2`. The PR stays open and the developer continues on their own machine. **An invented answer goes unnoticed in a machine run** — there is no human in the loop to notice it.
 
+**If `conventions.md` is missing**, `CE2` does not report an installation error: the file is written by the project setup (`/as-project-setup`) and must be committed on the source branch of the PR — the installer does not create it. For a missing `.ci/` file or script, the message points to the installation command of the run examples above. If `conventions.md` has no Sonar section, `CE-PRE` says so in a warning line (the Sonar layer is skipped, the project setup adds it) and does not stop.
+
 **On a merge conflict the framework does not guess:** `exit 2` and a question. This rule is not CI-specific, it is merely most important here.
 
-**The notification is the ONLY feedback on the centralized route** when there is no human in front of the screen. If it fails silently, **nobody knows** about the failed cycle. This is why a missing env var is a speaking error rather than a silent skip, and why `00-init-project` tries the channel out when the project starts.
+**The notification is the ONLY feedback on the centralized route** when there is no human in front of the screen. If it fails silently, **nobody knows** about the failed cycle. This is why a missing env var is a speaking error rather than a silent skip, and why `00-project-setup` tries the channel out when the project starts.
 
-**The loop does the fixing, and a stop comes with a failure description.** An exhausted or unfixable validation writes the failure description `test-report/pr-validate/failed-validation-NN.md` (numbered per folder, closed by the next green run). It says **why** the round stopped and how to continue: which phase it is addressed to (`Suggested phase`), and the ready command, for example `/as-write-spec input: @…/failed-validation-NN.md`. The PR comment carries the same verbatim, and the notification points to the comment with the path of the description. The fix commit is on the PR branch, so the developer **runs `git pull` locally first** and only then continues the phase.
+**The loop does the fixing, and a stop comes with a failure description.** An exhausted or unfixable validation writes the failure description `test-report/pr-validate/failed-validation-NN.md` (numbered per folder, closed by the next green run). It says **why** the round stopped and how to continue: which phase it is addressed to (`Suggested phase`), and the ready command — for a code failure `/as-implement input: @…/failed-validation-NN.md`; a question at the level of the spec / `DoD` is not a command but the drift proposal (`drift-NN`), on which the user decides. The validation does not send anyone back to specifying or designing. The PR comment carries the same verbatim, and the notification points to the comment with the path of the description. The fix commit is on the PR branch, so the developer **runs `git pull` locally first** and only then continues the phase.
 
 ---
 
@@ -733,7 +734,10 @@ Wherever the round stops — a merge conflict when bringing in, an exhausted or 
 | "the CI agent is NOT wired into this script" | `.ci/` does not come from the installer (a hand-copied or stale copy) | re-run the installer with `--sdd-mode centralized --ci-agent <name>` |
 | the scripts folder is not found | the framework is not installed into this checkout, or the layout is unusual | did step 3 of the pipeline run; override: `AS_SCRIPTS_DIR` |
 | `00` stops: `centralized` but no `.ci/` | the project's `conventions.md` says centralized while the installation was isolated | re-run the installer with the centralized flags |
-| Sonar is "green", but suspiciously so | an ephemeral Sonar instance without history — the "new code" is the whole codebase | is the value of the `Sonar mode` field `central` |
+| Sonar is "green", but suspiciously so | a first analysis without a reference point — the gate of "new code" is empty (in `local` mode the base scan closes this) | in `remote` mode the "new code" setting of the server; in `local` mode whether the output of `static-checks.py` has the base-scan line (`alap-scan`) and `sonar.scm.disabled=true` |
+| the entry point or `static-checks.py` returns `exit 2`: "the old settings layout of the framework" | the project uses the old layout: the framework's old `secrets/` folder without `.alespec-secrets/`, `Sonar mode: central`, or the Sonar address in `conventions.md` without `.alespec-env/sonar.env` — the scripts do not read the old place | the manual steps of the error message (renaming the folder, the lines of `.gitignore` and `permissions.deny`, the Sonar data into `.alespec-env/sonar.env`, `central` → `remote`), or re-running `/as-project-setup` |
+| `exit 2` in `CE-PRE`: "`Trial deploy: sandbox`, but the hook … skeleton" | the project states a trial target, but `.alespec-hooks/sandbox.sh` is still the installer's skeleton | fill in the hook (`/as-project-setup deploy`), or set the mode to `none — <reason>` / `not decided yet` |
+| the report says "the trial deploy was skipped — the hook is not filled in" | the hook is a skeleton (`exit 3`), and the mode is not a trial target | fine if deliberate (`package-smoke` protects); otherwise fill in the hook |
 | cycle resolution returns `exit 2` | the diff of the PR touches no `specs/cycle-*/` path — this is not an SDD cycle's PR | a manual hotfix or a change made outside SDD; the preflight of the next cycle warns about it too |
 
 **The first question is always the same:** *which gate did the verdict come from?* The job log prints the exit code of the gate scripts, and the evidence is there in the cycle's `test-report/` folder, committed to the PR branch — on success and on failure alike. If something is "green but does not add up", look at the evidence, not at the job status.

@@ -1,8 +1,8 @@
 <!--
-  The PROJECT-LANGUAGE blocks of `00-init-project` (9.4 extraction).
+  The PROJECT-LANGUAGE blocks of `00-project-setup` (9.4 extraction).
   The installer inlines this file at build time in place of the INCLUDE markers,
   according to the chosen PROJECT language (`PROJECT_LANG`); the marker form is
-  `lang/00-init-project.md#<anchor>`.
+  `lang/00-project-setup.md#<anchor>`.
   The blocks were moved here VERBATIM — do not rephrase, do not unify.
   The ANCHOR lines are NOT part of the inlined text, they are delimiters only.
   The delimiter is an HTML comment and not a `##` heading because the templates
@@ -66,7 +66,7 @@ _The prescribed architecture of the project: the layers (components) and the cal
 Spec-driven development. Development is split into cycles. The workflow consists of two one-off setup steps and an 8-step per-cycle loop:
 
 **Setup (once):**
-- `00` — project initialization
+- `00` — project setup
 - `01` — cycle management (`specs/roadmap.md`)
 
 **Per-cycle loop:**
@@ -97,16 +97,16 @@ The default is only the **starting point**, it can be overridden per task. If a 
 - **Version control:** _(git | "NO version control (neither GIT nor anything else), and none is planned." — BD11)_ — if the "NO" flag is written in, phases 00/01 and 02–09 **skip every git step** (no branch, no warning, no commit).
 - **Main branch:** `main` — the base the cycle branches are cut from (BD2). _(A project may differ, e.g. `master`; the branch logic reads this field.)_
 - **Cycle branch:** every development cycle lives **on its own branch**, cut from `main` (BD1–BD2). The branch contains the `specs/`, `docs/` and `src/` changes alike.
-- **Opening the branch:** it is created **in the cycle management phase (01)**, at the very beginning of the cycle (not in 02/06); the 00 init itself runs on the `feature/init-project` branch (BD12).
+- **Opening the branch:** it is created **in the cycle management phase (01)**, at the very beginning of the cycle (not in 02/06); the 00 project setup itself runs on the `feature/project-setup` branch (BD12).
 - **Branch naming strategy (BD8):** _(default: `feature/cycle-NN-<name>`; if there is a Jira prefix / another organizational rule / a pointer to a document, it goes here)_ — the **folder name** is always without a prefix regardless of this, plainly `cycle-NN-<name>` (BD3).
-- **Merge / back-integration:** according to the `## Merge strategy` section (PR or direct merge; if there is no decision/remote, the default is the direct merge — BQ7), after the successful run of 09; the same section also governs the back-integration of the 00 init branch (BD7/BD15).
+- **Merge / back-integration:** according to the `## Merge strategy` section (PR or direct merge; if there is no decision/remote, the default is the direct merge — BQ7), after the successful run of 09; the same section also governs the back-integration of the branch of the 00 setup (BD7/BD15).
 - **Commit granularity:** one commit per task.
 
 ## Merge strategy
 
 _The agent uses this when closing the cycle (phase 09). It has to be clarified in phase 00, and the access has to be **tried out** — `conventions.md` cannot be closed until we successfully reach the chosen provider (or the user chooses an alternative / a local merge)._
 
-_**A single source of truth for back-integration (BD15):** this section states how **any** finished branch gets back into `main` — the cycle branch (09), the 01/00 branch warning (BD6), and the back-integration of the own `feature/init-project` branch of 00 (BD12) all work from this. If there is no explicit decision or remote, the **default is the direct merge into `main`** (not a PR — BQ7)._
+_**A single source of truth for back-integration (BD15):** this section states how **any** finished branch gets back into `main` — the cycle branch (09), the 01/00 branch warning (BD6), and the back-integration of the own `feature/project-setup` branch of 00 (BD12) all work from this. If there is no explicit decision or remote, the **default is the direct merge into `main`** (not a PR — BQ7)._
 
 - **Provider:** GitHub | Bitbucket Cloud | Bitbucket Server | GitLab | Local (no PR)
 - **Repository URL:** _(for Bitbucket on-prem, the API endpoint as well)_
@@ -170,7 +170,7 @@ _Examples (GNU `sed`):_
 
 ## Deploy to the test environment
 
-_**Used only by the PR-less end of the cycle (`/as-merge-deploy-test`).** The three values of the `Deploy status` field: `ready` — the `Build and deploy command`, the `Health-check` and the `Rollback command` are real (only then can it be written), the end of the cycle deploys and runs the dev test; `under construction` — there **will be** a remote deploy and dev test, but the details are not known yet: there is no command in the section, only the target environment and the allowed targets (if they can be known), and if known, which cycle builds the deployer; until then the end of the cycle merges without a deploy and a dev test (`deploy: under construction`), and the section is filled in to `ready` by the cycle that builds the deployer; `none` — this project has no deploy, the `dev-test` phase is not allowed in the plan either. An old section without the field: a real command → `ready`, `—` → `none`. The framework reads the section from one place (`run-tests.py --deploy-state`). On the PR path there is no deploy step: whatever comes after the merge belongs to the project's CI/CD._
+_**The real deploy is used only by the PR-less end of the cycle (`/as-merge-deploy-test`); the `### Trial deploy` subsection by both paths** (the full round of the validation locally, in the PR round and in the fix loop of the end of the cycle). The three values of the `Deploy status` field: `ready` — the `Build and deploy command`, the `Health-check` and the `Rollback command` are real (only then can it be written), the end of the cycle deploys and runs the dev test; `under construction` — there **will be** a remote deploy and dev test, but the details are not known yet: there is no command in the section, only the target environment and the allowed targets (if they can be known), and if known, which cycle builds the deployer; until then the end of the cycle merges without a deploy and a dev test (`deploy: under construction`), and the section is filled in to `ready` by the cycle that builds the deployer; `none` — this project has no deploy, the `dev-test` phase is not allowed in the plan either. An old section without the field: a real command → `ready`, `—` → `none`. The framework reads the section from one place (`run-tests.py --deploy-state`). On the PR path there is no deploy step: whatever comes after the merge belongs to the project's CI/CD._
 
 **Deploy status:** `none` _(`ready` · `under construction` · `none`)_
 
@@ -184,14 +184,15 @@ _**Used only by the PR-less end of the cycle (`/as-merge-deploy-test`).** The th
 **Access:** — _(how you log in to the target)_
 **Prerequisite check:** — _(a command and its expected result, e.g. the login and the namespace)_
 **Required tools:** —
-**Required secrets:** — _(only the NAMES of the variables, their values live in the `secrets/` folder)_
+**Required secrets:** — _(only the NAMES of the variables, their values live in the `.alespec-secrets/` folder)_
 **Network:** — _(VPN, proxy)_
 
 ### Build
 
 **Build and deploy command:** —
 **Package tag:** —
-**Package registry:** —
+**Package registry:** — _(where the target environment downloads the package from, and whether the command uploads it there)_
+**package-smoke:** — _(the `package-smoke` row of the test plan starts the package with the configuration of the target environment; an exception only stated: `none — <who, when, why>`)_
 
 ### Deploy verification
 
@@ -203,10 +204,32 @@ _**Used only by the PR-less end of the cycle (`/as-merge-deploy-test`).** The th
 
 **Rollback command:** —
 **When to use:** — _(e.g. after a failed health check or a failed dev test)_
+**Failure diagnostics:** — _(command(s) that save the cause of the failure BEFORE the rollback — e.g. the log of the running instance and the events of the target environment)_
 
-_**The fields (all verbatim values that the skill executes).** **Target environment:** the name and the address (e.g. `dev — https://dev.example.com`). **Build and deploy command:** producing and installing the package; the `{version}` placeholder is replaced by the bumped `VERSION`. **Package tag:** the tag of the package / image — the bumped `VERSION`, e.g. `registry.example.com/app:{version}`. **Health check:** a command against the target host that exits with zero when the system is ready for the test. **Rollout timeout:** how long the skill waits for a green health check before it takes the deploy as failed (e.g. `5m`). **Rollback command:** puts the test environment back on the previous version — **without it the deploy does not start**, because a failed dev test would leave the environment on a faulty version. **Running version query:** optional; if present, the skill compares the running version with `VERSION` and the tag. **The new fields** (`Allowed targets`, `Access`, `Prerequisite check`, `Required tools`, `Required secrets`, `Network`, `Package registry`, `When to use`) **are all optional**; the names and the shape of the fields stay the old ones (`**Field:** value`) next to the grouping, so a flat, old section works unchanged. If the `Prerequisite check` is filled in, the skill runs it BEFORE the deploy confirmation; the expected result of the `Health check` is compared with the output._
+### Trial deploy
+
+**Deploy files:** — _(the patterns of the files of the deployment set, e.g. `deploy/**`, `helm/**`, `Dockerfile*` — the framework recognises a cycle that affects the deployment from these)_
+**Trial deploy:** `not decided yet` _(`sandbox` · `local cluster` · `none — <reason>` · `not decided yet`)_
+
+_**The fields (all verbatim values that the skill executes).** **Target environment:** the name and the address (e.g. `dev — https://dev.example.com`). **Build and deploy command:** producing and installing the package; the `{version}` placeholder is replaced by the bumped `VERSION`. **Package tag:** the tag of the package / image — the bumped `VERSION`, e.g. `registry.example.com/app:{version}`. **Health check:** a command against the target host that exits with zero when the system is ready for the test. **Rollout timeout:** how long the skill waits for a green health check before it takes the deploy as failed (e.g. `5m`). **Rollback command:** puts the test environment back on the previous version — **without it the deploy does not start**, because a failed dev test would leave the environment on a faulty version. **Running version query:** optional; if present, the skill compares the running version with `VERSION` and the tag. **Package registry:** if the `Package tag` names a registry (a registry address, an artifact store), it is **mandatory** — the target environment downloads the package from there, so the `Build and deploy command` has to include the upload as well, or the field states that the upload happens another way (`--deploy-state` treats its absence as an error). **package-smoke:** next to a `ready` deploy the `package-smoke` row of the test plan (`Phase: validate`) starts the built package with the configuration of the deployment template and waits for the health check, still before the deploy at the end of the cycle; so the category goes into the `Test categories` dictionary too. Its absence is allowed only with a stated exception: `none — <who, when, why>` (without a reason it is an error) — otherwise the entry of the validation stops. **Failure diagnostics:** the failure branch of the end of the cycle runs it **before** the rollback, and saves its output into `test-report/dev-test/diagnostics.log`; if it is empty, the failure description states that the cause cannot be traced after the rollback. **The trace of the last successful deploy does not go here:** the framework writes it into the `DEPLOY_LAST_SUCCESS` line of `.alespec-env/deploy.env` (the trial deploy and every successful deploy at the end of the cycle); this section is a rule edited by people, it keeps no state. **The other new fields** (`Allowed targets`, `Access`, `Prerequisite check`, `Required tools`, `Required secrets`, `Network`, `When to use`, `Failure diagnostics`) **are optional**; the names and the shape of the fields stay the old ones (`**Field:** value`) next to the grouping, so a flat, old section works unchanged. If the `Prerequisite check` is filled in, the skill runs it BEFORE the deploy confirmation; the expected result of the `Health check` is compared with the output._
+
+_**The trial deploy** (`### Trial deploy`): if a cycle affects the deployment (its plan states it, or its change falls on the patterns of `Deploy files`), the full round of the validation deploys the code of the cycle into a **trial target** and smoke-tests it there — it does not touch the running instance of the shared development environment. The mode: `sandbox` (the developer machine reaches a sandbox of the development environment), `local cluster` (a single-machine cluster running on the developer machine), `none — <reason>` (neither is available — then `package-smoke` runs with a deployment-like configuration), `not decided yet` (open — it behaves as `none`, and the framework reminds you). The trial deploy is done by the project's own hook: `.alespec-hooks/sandbox.sh up|smoke|diag|down` — it produces the trial set at run time from the final deployment set (the cycle name, a sandbox suffix and the version in the names), so there is no second set. Next to a `ready` deploy both fields are mandatory; in `sandbox` / `local cluster` mode the hook is filled in (`--deploy-state` treats a skeleton hook as an error)._
 
 _The deploy runs BEFORE the merge, from the merged and version-bumped branch of the cycle, every time **after an explicit confirmation**. The tests of the dev test come from the rows of the machine table of `plan.md` with the `dev-test` value (the `dev-test` value of the `Report phases` field demands their report set)._
+
+## HTTPS and certificates
+
+**HTTPS everywhere:** yes _(`yes` · `no — <reason>`)_
+**Local certificates:** `local-tls.py` _(or the project's own tool — `<tool> — <reason>`)_
+
+_**In an enterprise environment certificate handling is one of the most frequent deployment errors** — so here every component runs on HTTPS: the developed application, every mock and every helper component, locally and in the tests too. The certificate questions (where the trusted CA comes from, whether the verification can be turned on or off, hostname verification, a client certificate, expiry, the source at deploy time) are questions of the spec and the plan; the plan lists every HTTPS connection in the `TLS connections` table, and plans a positive and a negative test for each. The local certificates are produced by `local-tls.py` into the gitignored `.alespec-tls/` folder (a new CA per run; `--negative`: expired, not yet valid, wrong host name, issued by a foreign CA). A component that cannot do HTTPS goes onto the `HTTP exceptions` list of the plan, with a reason; every other `http://` address in the plan and in the machine table is `Must fix`._
+
+## Ale-spec issue reporting
+
+**Issue target:** `alespec-repo` _(`alespec-repo` · `jira` · `command` · `local`)_
+**Project code:** — _(a short, unique identifier, e.g. `ACME-PAY` — mandatory for every target)_
+
+_When the framework gets stuck in the project (it stops, its fix loop runs out, a manual workaround is needed) or behaves wrongly, `/as-report-alespec-issue` writes an analysis into the `.alespec-issues/` folder, and after approval forwards it here: `alespec-repo` — an issue in the target repo (its address in the `ALESPEC_ISSUE_REPO` line of `.alespec-env/alespec-issue.env`, its token in the `ALESPEC_ISSUE_GITHUB_TOKEN` line of `.alespec-secrets/alespec-issue.env`; without a token the logged-in `gh` sends it; the project code in the title, with labels); `jira` — the `Jira project`, `Jira URL` and `Jira token (env var)` fields are needed (the token in `.alespec-secrets/`); `command` — the `Issue command` field, with the `{file}` and `{title}` placeholders; `local` — no forwarding. Before sending, the command shows the title, the start of the body and the items that look sensitive (an internal host name, an IP address, an e-mail address, a token-like line), and asks for approval — the project's content goes out._
 
 ## Test structure
 
@@ -278,15 +301,15 @@ _**Mandatory section (KT1).** This section is the single machine-readable source
 
 **Test categories:** unit, rest-e2e, ui
 
-_The category dictionary of the project, listed with commas (recommended baseline: `unit` · `rest-e2e` · `ui`, optionally `coverage`). The `Category` values of the machine-readable run table of `plan.md` must be **subsets** of this set — this is checked by the mechanical gate of `05-analyze` (KT2). The category identifiers are **language-independent** (they join onto paths and gates: `test-runs/<category>/…`), so do not translate them._
+_The category dictionary of the project, listed with commas (recommended baseline: `unit` · `rest-e2e` · `ui`, optionally `coverage`; next to a `ready` deploy `package-smoke`). The `Category` values of the machine-readable run table of `plan.md` must be **subsets** of this set — this is checked by the mechanical gate of `05-analyze` (KT2). The category identifiers are **language-independent** (they join onto paths and gates: `test-runs/<category>/…`), so do not translate them._
 
 ### Project-level run table
 
 _The column schema is **identical** to the machine-readable run table of `plan.md` (TP4/b) — one parser, one rule. `run-tests.py` reads with FIXED column positions, so the first column is always `Category`, and the order cannot be swapped. The values of the `Type` column (`gyors` / `nehez`) are the language-independent values of the script's `--type` flag — they are not translated._
 
-| Category | Type | Prerequisite | Command | Result file | Format | Cleanup | Environment | Phase |
-|---|---|---|---|---|---|---|---|---|
-| unit | gyors | — | `<verbatim command, with a machine-readable reporter>` | `junit.xml` | junit | — | local | — |
+| Category | Type | Prerequisite | Command | Result file | Format | Cleanup | Environment | Phase | Preparation |
+|---|---|---|---|---|---|---|---|---|---|
+| unit | gyors | — | `<verbatim command, with a machine-readable reporter>` | `junit.xml` | junit | — | local | — | — |
 | rest-e2e | nehez | `<the reachability probe of the target>` | `<command with the target host>` | `<file>` | junit | `<teardown>` | `<remote — the name of the target environment>` | — |
 
 _Filling rules:_
@@ -326,30 +349,26 @@ _The ports of the application's components. For example:_
 
 ## Environment variables
 
-_Secrets live in the `secrets/` folder at the project root (`NAME=value` lines, gitignored; `secrets/README.md` describes it). List only the **names** of the mandatory variables here, with a one-sentence description — never a value._
+_Secrets live in the `.alespec-secrets/` folder at the project root (`NAME=value` lines, gitignored; `.alespec-secrets/README.md` describes it). List only the **names** of the mandatory variables here, with a one-sentence description — never a value._
 
 ## Sonar quality check
 
-_(The section cannot be skipped: the Sonar interview of `00` fills it in, and its closing gate (`sonar_common.py check`) checks it. If there is no central server, the `local` mode is the default — `static-checks.py` starts the local container by itself. The project runs without Sonar only on the user's explicit instruction: `none — <who said so and when>`.)_
+_(The section cannot be left out: the Sonar interview of `00` fills it in, and its closing gate (`sonar_common.py check`) looks at it. The section holds the **decisions** (the mode and its reason, the thresholds, where the scanner settings live); the **data** (host, port, scheme, project key, the name of the local container and volume) is in the tracked `.alespec-env/sonar.env` — the scripts read it from there, not from this text —, the token in the gitignored `.alespec-secrets/`. Without Sonar the project runs only on the user's explicit instruction: `none — <who said it and when>`.)_
 
-- **Sonar mode:** `local` _(one of the three values, mandatory: `central` = a central server — the URL, the env variable of the token and how the project key is formed come from the interview; the project key is separate per cycle · `local` = **if there is no central server, this is the default**: a server running in podman on the developer's machine, without a token (path (A)) · `none — <the user's instruction, date>` = the Sonar layer is skipped — only on the user's explicit instruction, the field records who said so and when, and the report shows it)_
-- **Starting the Sonar server (Podman):** _(`Sonar mode: local`; before the `sonar` row `static-checks.py` checks the server, and if it does not run, **starts it without asking** with the command of row (A) — an existing, stopped container with `start` —, waits for `UP`, and on a fresh server sets up the access without a token; a missing container runner or a failed start is an environment error)_
-  - **(A) without a token:** `podman run -d --name sonarqube -p 9000:9000 -e SONAR_FORCEAUTHENTICATION=false docker.io/library/sonarqube:community` — once the server is `UP` (`curl -s http://localhost:9000/api/system/status`), grant the `Anyone` group the `scan` and `provisioning` permissions on the fresh server (with the default `admin:admin` account): `curl -s -u admin:admin -X POST http://localhost:9000/api/permissions/add_group -d groupName=Anyone -d permission=scan` and the same with `permission=provisioning`. After that the scanner and `sonar-gate.py` run without a token.
-  - **(B) with an automatic token — only if the user explicitly asks for the local server with a token:** `podman run -d --name sonarqube -p 9000:9000 docker.io/library/sonarqube:community` — once the server is `UP`: `curl -s -u admin:admin -X POST http://localhost:9000/api/user_tokens/generate -d name=ale-spec` (the `token` field of the response), and write it into a file of the `secrets/` folder as a `SONAR_TOKEN=<token>` line (the README describes it). The scanner and the gate use it.
-  - _(On the first analysis the "new code" gate is empty, so it is green; evaluation starts from the second one.)_
+- **Sonar mode:** `local` _(one of three values, mandatory: `local` = **the framework manages** the server — one own container per project, labelled `ale-spec.managed=local`, with a persistent named volume, only on the local interface (`127.0.0.1:<port>`), without a token; the framework starts it before the `sonar` step of the validation (creates it if there is none), and stops it at the end of the validation · `remote` = every server **not managed by the framework** — the central server, and a pre-configured, tokened container running permanently on the developer's machine too; its mandatory data is in `.alespec-env/` (`SONAR_HOST`, `SONAR_PORT`, `SONAR_SCHEME`) and the token in `.alespec-secrets/` · `none — <the user's instruction, date>` = the Sonar layer is left out — only on explicit instruction, and this is visible in the report)_
+- **Where the data lives:** `.alespec-env/sonar.env` (`SONAR_MODE`, `SONAR_HOST`, `SONAR_PORT`, `SONAR_SCHEME`, `SONAR_PROJECT_KEY`, in `local` mode `SONAR_CONTAINER`, `SONAR_VOLUME`) — that of the `local` mode is written by `sonar_common.py init-local --project-key <key>` (it picks a free port from the 9100–9399 range). The order: environment variable → `.alespec-secrets/` → `.alespec-env/`.
+- **Project key:** separate per cycle, in both modes: `<project-key>-{cycle}` — the `{cycle}` placeholder (`cycle-NN`) is filled in by `static-checks.py`, and `sonar-gate.py` forms the key from the same rule. Closing the cycle deletes the key of the cycle in `local` mode.
+- **Measuring "new code" in `local` mode:** before the first analysis of the cycle a base scan runs on the starting state of the cycle (the common point with the main branch, in a standalone local clone), and every scan runs with `-Dsonar.scm.disabled=true` and a fixed `sonar.projectVersion` — `static-checks.py` adds all three to the `sonar` row, they need not be written into the project's command. This way "new code" is exactly the change of the cycle; the storage is persistent, so the base scan runs once per cycle.
 - **Running the scanner:** the command goes into the `sonar` row of the `## Static and security checks` list, verbatim — for example:
-  - TypeScript/JavaScript: `podman run --rm --network=host -v ".:/usr/src" docker.io/sonarsource/sonar-scanner-cli -Dsonar.projectKey=<project-key> -Dsonar.host.url=http://localhost:9000` _(for a local server without a token; with a token: `-Dsonar.token=$SONAR_TOKEN`; on an SELinux machine the volume should be `":/usr/src:z"`)_
-  - Java (Maven): `mvn sonar:sonar -Dsonar.host.url=http://localhost:9000` _(with a token: `-Dsonar.token=$SONAR_TOKEN`)_
-  - With `Sonar mode: central` the key is separate per cycle: `-Dsonar.projectKey=<project-key>-{cycle}` — `static-checks.py` fills the `{cycle}` placeholder (`cycle-NN`), and `sonar-gate.py` builds the key from the same rule
-  - _(further languages: fill in the scanner command adjusted to the structure of the project)_
-- **Project key (`sonar.projectKey`):** _fill in with the identifier of the project_
-- **Sonar host URL:** `http://localhost:9000` _(`sonar-gate.py` queries the Quality Gate from here through the API)_
-- **Sonar in CI:** `n/a` _(only with `PR submission: yes`, if there is no central Sonar: `container` = in the PR round the CI starts a Sonar container (the runner needs podman or docker-in-docker and network) · `none` = in the PR round Sonar is skipped; a missing field is a human decision in the PR round)_
+  - TypeScript/JavaScript (`local`): `podman run --rm --network=host -v ".:/usr/src" docker.io/sonarsource/sonar-scanner-cli -Dsonar.projectKey=<project-key>-{cycle} -Dsonar.host.url=http://127.0.0.1:<SONAR_PORT>` _(without a token; on an SELinux machine the volume should be `":/usr/src:z"`; in `remote` mode `-Dsonar.host.url` is the remote address, and the token `-Dsonar.token=$SONAR_TOKEN`)_
+  - Java (Maven): `mvn sonar:sonar -Dsonar.projectKey=<project-key>-{cycle} -Dsonar.host.url=http://127.0.0.1:<SONAR_PORT>` _(in `remote` mode with a token: `-Dsonar.token=$SONAR_TOKEN`)_
+  - _(further languages: fill in the scanner command adapted to the structure of the project)_
+- **Sonar in CI:** `n/a` _(only with `PR submission: yes` and `local` mode: `container` = in the PR round the CI starts the framework's container on the runner (podman or docker-in-docker and network are needed; on the fresh container the base scan runs in every run) · `none` = Sonar is left out in the PR round; a missing field is a human decision in the PR round)_
 - **Scanner settings location:** _(where the project-specific scanner settings live — `build.gradle` `sonar { }`, `sonar-project.properties`, `pom.xml`, or the flags of the scanner command —, naming the file)_
-- **Special settings:** _(exclusions, the path of the coverage report, Quality Gate / profile, language settings — each naming the source file; or `none`)_
-- **Token env variable:** `SONAR_TOKEN` _(NEVER write the token here — only the name of the variable; its value goes into the `secrets/` folder or the environment; `sonar-gate.py` also accepts the `SONAR_HOST_URL` / `SONAR_PROJECT_KEY` / `SONAR_TOKEN` env variables)_
-- **Quality Gate expectation:** PASSED — it blocks in the `07-validate` phase until it is fulfilled. The gate is evaluated by `sonar-gate.py` from the API (QG status + failed conditions + BLOCKER/CRITICAL/MAJOR findings), not by an LLM reading the report
-- **Location of the Sonar report:** the folder of the validation round — `specs/cycle-NN-<cycle-name>/test-report/validate/round-NN/sonar-report.md` (+ `.html`); it is generated automatically during validation, separately per round (TR5). **The Sonar report is produced only by `sonar-gate.py`** (`--out`): no own Sonar report generator goes into the report table, and no Sonar command goes into the machine-readable test run table either
+- **Special settings:** _(exclusions, **the path of the coverage report** — without it the `new_coverage` condition of the default Quality Gate sees `0.0`, and fails in a real cycle —, Quality Gate / profile, language settings — each naming the source file; or `none`)_
+- **Token:** only in `remote` mode; the name of the variable is `SONAR_TOKEN` _(NEVER write the token here, nor into `.alespec-env/` — its value goes into the `.alespec-secrets/` folder or the environment)_
+- **Quality Gate expectation:** PASSED — it blocks in the `07-validate` phase until fulfilled. The gate is evaluated by `sonar-gate.py` from the API (QG status + failed conditions + BLOCKER/CRITICAL/MAJOR findings), not by reading the report with an LLM
+- **Where the Sonar report lives:** the folder of the validation round — `specs/cycle-NN-<cycle-name>/test-report/validate/round-NN/sonar-report.md` (+ `.html`); generated automatically during the validation, separately per round (TR5). **The Sonar report is produced only by `sonar-gate.py`** (`--out`): no Sonar report generator of your own goes into the report table, and no Sonar command goes into the machine test-run table either
 
 ## Static and security checks
 
@@ -379,13 +398,15 @@ _Project-level technical limitations, accepted POC boundaries._
 *"Which static and security checks should run in every validation (the same ones on the developer's machine and in the PR round)? For example the Sonar analysis, lint, type check, dependency and secret scanner — for each I ask for the **verbatim command**, and what counts as a failure. If there is none, say so: then the list stays empty."*
 
 <!-- ANCHOR:sonar-interju -->
-*"I have three questions about Sonar, one at a time: (1) Does the project have a **central Sonar server**? If yes: the URL, the name of the env variable of the token, and how we form the project key. If not, it will be a local container running on the developer's machine (without a token, the validation starts it by itself). (2) Where do the **scanner settings** live (`build.gradle` `sonar { }`, `sonar-project.properties`, `pom.xml`, or the flags of the scanner command)? (3) Is there a **special setting** — an exclusion, the path of the coverage report, a Quality Gate / profile, a language setting?"*
+*"I ask about Sonar one at a time: (1) **Who manages the Sonar server?** If there is a **central server**, or your machine permanently runs a tokened Sonar of your own, that is `remote`: I need its address (host, port, `http` / `https`) and the name of the env variable of the token — you put the value of the token into `.alespec-secrets/`, you do not tell it to me. If there is no such server, **the framework manages it** (`local`): the project gets its own labelled container, with persistent storage, reachable only from your machine, without a token — the validation starts and stops it. If you explicitly ask for a permanent, tokened local Sonar that the framework does not start, I create it now, and we record it as `remote`. (2) Where do the **scanner settings** live (`build.gradle` `sonar { }`, `sonar-project.properties`, `pom.xml`, or the flags of the scanner command)? (3) Is there a **special setting** — an exclusion, the path of the coverage report (without it the coverage condition of new code fails), a Quality Gate / profile, a language setting?"*
+
+_In `local` mode, after the answer: `python3 <platform-scripts-mappa>/sonar_common.py init-local --project-key <key>` (a free port, `.alespec-env/sonar.env`), then `python3 <platform-scripts-mappa>/sonar_common.py ensure-local conventions.md` as a trial (`stop-local` at the end). If an **unlabelled** Sonar container already stands on the machine (for example an old, hand-started `sonarqube`), the framework never starts, stops or deletes it — at most you offer to use it as `remote`, with a token. If the **labelled** container of the project requires authentication, it cannot be used in `local` mode: ask whether you may delete it (with its volume), or whether it should be `remote`. If the chosen port is busy, `init-local` picks another. **The old layout** (`Sonar mode: central`, the Sonar address in `conventions.md`, the old `secrets/` folder) is walked over here too: `central` → `remote`, the data into `.alespec-env/sonar.env`, the secret files into `.alespec-secrets/` — you do not read the content of the secrets._
 
 <!-- ANCHOR:biztonsagi-szkenner-kerdes -->
 *"Besides Sonar, should a further security check run? Based on the stack of the project I recommend these (all optional, the command preferably from a container, so nothing has to be installed): <a list fitting the stack — dependency vulnerabilities: `npm audit` / OWASP Dependency-Check / `trivy fs` · SAST: `semgrep` · secret scanner: `gitleaks` · container image: `trivy image`>. For the one you ask for I also ask the failure threshold (for SARIF the severity: `high`, `critical` …)."*
 
 <!-- ANCHOR:sonar-ci-kerdes -->
-*"In the PR round, without a central Sonar: should the CI start a Sonar container (the runner needs podman or docker-in-docker and network for it), or should Sonar be skipped in the PR round?"*
+*"In the PR round, with a `local` Sonar: should the CI start the framework's Sonar container on the runner (the runner needs podman or docker-in-docker and network for it; on the fresh container the base scan runs in every run), or should Sonar be skipped in the PR round?"*
 
 <!-- ANCHOR:teszt-stack-kerdes -->
 *"The suggested test stack: <default>. Is it suitable, or would you like something else?"*
@@ -414,7 +435,24 @@ _Project-level technical limitations, accepted POC boundaries._
 <!-- ANCHOR:deploy-kerdes -->
 *"Does the project have a **test environment** the cycle can be deployed to before the merge, and where the dev test can run? If so, please give: the name and address of the environment, the build and deploy command **verbatim** (with the `{version}` placeholder), the package tag, the health-check command, the rollout timeout and — **mandatorily** — the **rollback command** that puts the environment back on the previous version. If there is none, say so: then the cycle is merged after the version bump, without a dev test. **If there will be one, but the details are not known yet** (for example a later cycle builds the deployer), that is a good answer too: then the section gets the `under construction` state, without a command — the target environment, the allowed targets, and if you know it, which cycle builds it, are enough."*
 
-_Ask **group by group, one group at a time**, following the sub-headings of the deploy section: (1) **Where** — the target environment and the allowed targets; (2) **Prerequisites** — access, the prerequisite check, tools, secrets (only their names), network; (3) **Build** — the build and deploy command, the tag, the package registry; (4) **Deploy verification** — the health check and its expected result, the running version query, the timeout; (5) **Rollback** — the command and when it is needed. The new fields (all except the allowed targets of group 1, the `Rollback command` and the `Build and deploy command`) may be skipped._
+_Ask **group by group, one group at a time**, following the sub-headings of the deploy section: (1) **Where** — the target environment and the allowed targets; (2) **Prerequisites** — access, the prerequisite check, tools, secrets (only their names), network; (3) **Build** — the build and deploy command, the tag, and **where the target environment downloads the package from**: if the tag names a registry, does the command upload it there (e.g. a push into a registry), or does it get there another way — the answer goes into the `Package registry` field, and in this case it is mandatory; (4) **Deploy verification** — the health check and its expected result, the running version query, the timeout; (5) **Rollback** — the command and when it is needed, then: *"If the deploy or the dev test fails, which command saves the cause before the rollback (the log of the running instance, the events of the target environment)?"* — the `Failure diagnostics` field; the command should also save the snapshot of the failure into the `$AS_DIAG_DIR` folder as `deploy-snapshot.md` (the **names and keys of the environment variables and of the mounted configuration / secret sources** of the deployed instance, **without values**) — the cause of the failure description can be verified from it; (6) **package-smoke** — *"Can the built package be started locally with the configuration of the target environment (with the variables of the template, with trial values for the secrets), so that a faulty configuration does not surface only in the deploy?"* — on yes the `package-smoke` category goes into the dictionary, and the test plan of the cycles includes it; on no only with a stated exception (`none — <who, when, why>`). The new fields (all except the allowed targets of group 1, the `Rollback command`, the `Build and deploy command`, the `Package registry` of a tag naming a registry, and `package-smoke`) may be skipped._
+
+_**Trial deploy — before the `ready` state.** When the section is set to `ready`, **offer** to try the chain with the current version of the main branch: the `Build and deploy command`, the `Health check`, then the `Rollback command` — with the user's explicit approval, because it touches the target environment. After a success the trace: `python3 <platform-scripts-mappa>/run-tests.py --conventions conventions.md --deploy-success <version>` (into `.alespec-env/deploy.env`; commit it together with the commit of the section). If the user does not ask for it, the section can still be `ready` — the first deploy at the end of a cycle then states that this is the first run of the chain._
+
+<!-- ANCHOR:deploy-sarkalatos -->
+*"Deployment is one of the cornerstones of the development. If we do not settle now **how and when** we can deploy to the development environment — and to a trial target —, a deployment error (a configuration missing from the deployment template, code that behaves differently in the cluster, a certificate that is not used) only shows at the end of the cycle or after the merge, and has to be fixed by hand. If the validation can also deploy to a trial target, the same error shows in the fix loop, where the framework fixes it itself. So I ask about two things separately: the real deploy, and the trial deploy. If there is no answer to one of them yet, that is a good answer too — it gets a stated, open state, and the framework reminds you of it."*
+
+<!-- ANCHOR:proba-telepites-kerdes -->
+*"The trial deploy: what can the developer machine (and the CI of the PR round) reach, where the validation can deploy the code of the cycle without replacing the running instance of the shared development environment? (a) a **sandbox** in the development environment (a separate namespace / project / resource group the machine can deploy to); (b) a **local cluster** on the developer machine (a single-machine Kubernetes-like cluster, a container runtime); (c) **nothing** — then a local start of the package protects, with a deployment-like configuration; (d) **we do not know yet**. And which are the files of the deployment set (templates, charts, manifests, the build file of the package)? — I propose them from the repo."*
+
+<!-- ANCHOR:sandbox-vazlat -->
+_the draft keeps the contract in the header of the skeleton: `up` produces the trial set at run time from the final set — `$AS_CYCLE` and a sandbox suffix go into the names, `$AS_VERSION` into the package tag —, deploys to the trial target and waits for the start (following the `Health check`); `smoke` checks at least the start and the health check, and writes the result into `$AS_RESULT_DIR` (preferably JUnit XML); `diag` saves the log of the instance, the events of the target environment, the generated set and a `deploy-snapshot.md` (the names and keys of the environment variables and of the mounted configuration / secret sources, without values) into `$AS_DIAG_DIR`; `down` tears down by name, idempotently. The code: `0` ok · `1` failed · `4` environment error (the trial target cannot be reached, a missing tool or access). The secrets come from the `.alespec-secrets/` folder, no secret goes into the hook. The documentation shows two filled-in examples (dev sandbox · local single-machine cluster)._
+
+<!-- ANCHOR:https-kiemelt -->
+*"In an enterprise environment every component runs on HTTPS, and certificate handling is one of the most frequent deployment errors: if the local tests run on plain HTTP, nothing tries out the certificate configuration of the clients, and the error shows only in the deployed environment, with the real certificate chain. So by default the framework expects **HTTPS everywhere** — on the developed application, and on **every mock and helper component** too —, a helper (`local-tls.py`) generates the local certificates per run, and every HTTPS connection gets a positive and a negative test. Do we keep the default, or is there a reason why it will not be so in this project?"*
+
+<!-- ANCHOR:alespec-hibajelentes-kerdes -->
+*"If the ale-spec framework gets stuck or behaves wrongly in this project, `/as-report-alespec-issue` writes an analysis about it — where should we forward it to the framework's developers? By default an issue in a GitHub repo (`alespec-repo`) — which one (its address; empty: the framework's own repo)? Sending needs a token for this repo only (`Issues: Read and write`), which you write into the `.alespec-secrets/alespec-issue.env` file, or the logged-in `gh`; it can be Jira (`jira`), a command of your own (`command`), or local only (`local`). And what should be the short code of the project (e.g. `ACME-PAY`) — it shows where the report came from?"*
 
 <!-- ANCHOR:VS1-verzio-kerdes -->
 *"Which version is the product at right now? **For a new project `0.0.0`** — nothing has been delivered yet, the merge of the first cycle gives `0.1.0`. If the framework goes onto a **live product**, give the current version (e.g. from `pom.xml`: `2.3.1`) — otherwise the first merge would step the native version back. And is there a **native version file** (`pom.xml`, `package.json`, `.csproj`, `gradle.properties`) that has to be bumped together with `VERSION`? If so, with which command (the `{version}` placeholder is the new version)?"*
@@ -423,5 +461,18 @@ _Ask **group by group, one group at a time**, following the sub-headings of the 
 *"If the PR round stops, or closes green after a fix, **how should the developer be notified**? (`slack` / `teams` / a free `command` / `none`.) The secret never goes into `conventions.md` — only the NAME of the environment variable. `none` is a legitimate answer in a one-person project, but it has to be an **explicit** answer, not silence."*
 
 <!-- ANCHOR:zaro-uzenet -->
-   *"The project conventions are recorded. Before starting the next phase, be sure to run a `/clear` command to empty the context, then cycle management can begin: `/as-add-cycles`."*
-   *<doc-link:`/as-add-cycles`|skills-and-agents#as-add-cycles>*
+   **The closing message:** the phase's own sentence, then the output of `phase-close.py` — run it, and pass it on **verbatim**; nothing after it. The script gives the commit line, the link to the description of the next step, the `/clear` prompt and the command, in this order:
+
+   > *"The project conventions are recorded. Cycle management can begin."*
+
+   ```bash
+   python3 <platform-scripts-mappa>/phase-close.py --phase 00 --result pass
+   ```
+
+   _If the script cannot run, the tail by hand, in the same order:_
+   > `Commit: <identifier> — <message>`
+   > <doc-link:`/as-add-cycles`|skills-and-agents#as-add-cycles>
+   > *Before starting the next phase, be sure to run a `/clear` command to empty the context, then use this command:*
+   > ```
+   > /as-add-cycles
+   > ```

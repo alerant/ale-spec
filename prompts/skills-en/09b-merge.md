@@ -21,7 +21,7 @@ scripts:
   - "scripts/notify.py — notification on a halt"
   - "scripts/cycle-status.py — the generated cycle-status.md (--write)"
   - "scripts/roadmap-close.py — closing the cycle in the roadmap (✅), before the merge"
-  - "scripts/secrets-check.py — before the closing commit: no tracked secret file under secrets/"
+  - "scripts/secrets-check.py — before the closing commit: no tracked secret file under .alespec-secrets/"
 ---
 # 09b — Merge (with the validation of the PR round)
 <!-- INCLUDE:lang/output-language.md#output-language -->
@@ -74,7 +74,9 @@ git log --oneline HEAD..origin/main
   ```bash
   git merge origin/main
   ```
-  **On a conflict do not invent the resolution** — this is a non-fixable case: **STOP**, the main branch is untouched, and tell the user which files conflict. In a machine run the CI entry point writes a failure description (`test-report/pr-validate/failed-validation-NN.md`) and stops with `exit 2`.
+  **A roadmap conflict is not a question:** if `specs/roadmap.md` is among the conflicting files, first run `python3 <platform-scripts-mappa>/roadmap-merge.py --file specs/roadmap.md` — the script merges the three git versions (common ancestor, the cycle branch, the main branch) cycle section by cycle section, and `git add`s the result (during a rebase too; there again at every stopped commit, then `git rebase --continue`). `exit 0` → the roadmap is resolved; `exit 1` → both sides rewrote the same section substantively: STOP, the script names the section. For the other conflicting files the rule is unchanged.
+
+  **On any other conflict do not invent the resolution** — this is a non-fixable case: **STOP**, the main branch is untouched, and tell the user which files conflict. In a machine run the CI entry point writes a failure description (`test-report/pr-validate/failed-validation-NN.md`) and stops with `exit 2`.
 
 After that the **version bump**, with a single script call — BEFORE the validation, so that the round measures what lands:
 
@@ -150,6 +152,7 @@ python3 <platform-scripts-mappa>/ds22-gate-check.py docs-generated/ --marker cyc
    python3 <platform-scripts-mappa>/cycle-status.py specs/cycle-NN-<cycle-name> --write
    python3 <platform-scripts-mappa>/secrets-check.py
    git add specs/roadmap.md specs/cycle-NN-<cycle-name>/cycle-status.md \
+           specs/cycle-NN-<cycle-name>/ale-spec.version \
      && git commit -m "cycle-NN: 09b-merge - roadmap closed" && git push
    ```
    `roadmap-close.py` writes `✅` after the heading of the cycle (`exit 1`: there is no such heading — **STOP**, do not guess). The push adds a commit to the PR, so an old approval at the provider may go stale: the order is intentional, and point 3 of this step measures the new state. **On a stop the roadmap stays untouched** (every stop arriving at this point is before it); if point 3 stops (waiting for approval), the closing is already on the cycle's branch, but it appears on `main` only with the merge.

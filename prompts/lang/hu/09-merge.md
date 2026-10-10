@@ -12,19 +12,21 @@
 > *"A validálás és a review tiszta (07), a doc-sync kapu zöld. Készen állok a merge-re a `<szolgáltató>` stratégia szerint (`feature/cycle-NN-<cycle-name>` → `<target branch>`). Végrehajthatom?"*
 
 <!-- ANCHOR:zaro-uzenet -->
-> *"A validálás és a kódreview a 07-ben sikeres volt, a doc-sync kapu zöld, és a ciklust lezártam a `conventions.md` Merge stratégiája szerint (`<lokális beolvasztás: squash | merge commit | rebase — a Merge típusa szerint` / `PR létrehozva>`). A ciklus sikeresen lezárult, és a `<X.Y.Z>` verziót állította elő (`VERSION`).*
->
-> *Megkezdhető a következő ciklus. Az új ciklus megkezdése előtt mindenképpen futtass egy `/clear` parancsot a kontextus kiürítéséhez.*
->
-> *Új ciklus hozzáadásához:*
+> *"A validálás és a kódreview a 07-ben sikeres volt, a doc-sync kapu zöld, és a ciklust lezártam a `conventions.md` Merge stratégiája szerint (`<lokális beolvasztás: squash | merge commit | rebase — a Merge típusa szerint` / `PR létrehozva>`). A ciklus sikeresen lezárult, és a `<X.Y.Z>` verziót állította elő (`VERSION`)."*
+
+Utána a `phase-close.py` kimenete, **szó szerint** — a következő lépést a script a roadmapból választja (van-e következő, még nyitott ciklus):
+
+```bash
+python3 <platform-scripts-mappa>/phase-close.py --phase 09 --result pass --cycle specs/cycle-NN-<cycle-name>
+```
+
+_Ha a script nem futtatható, a farok kézzel, ugyanebben a sorrendben — a parancs a roadmap szerint EGY:_
+> `Commit: <azonosító> — <üzenet>`
+> <a roadmapon van következő, nyitott ciklus: <doc-link:`/as-write-spec`|skills-and-agents#as-write-spec> | nincs: <doc-link:`/as-add-cycles`|skills-and-agents#as-add-cycles>>
+> *Az új ciklus megkezdése előtt mindenképpen futtass egy `/clear` parancsot a kontextus kiürítéséhez, majd használd ezt a parancsot:*
 > ```
-> /as-add-cycles
+> <van következő ciklus: /as-write-spec input: @specs/roadmap.md, ciklus: cycle-NN-<cycle-name> | nincs: /as-add-cycles>
 > ```
-> *Vagy ha a következő ciklus már a roadmap-en van, közvetlenül a spec fázissal:*
-> ```
-> /as-write-spec input: @specs/roadmap.md, ciklus: cycle-NN-<cycle-name>
-> ```
-> <doc-link:`/as-add-cycles`|skills-and-agents#as-add-cycles> · <doc-link:`/as-write-spec`|skills-and-agents#as-write-spec>"*
 
 <!-- ANCHOR:pr-kotelezo -->
 > *"A `conventions.md` `## Review and merge` szekciója szerint ebben a projektben **PR feladás van** (`PR submission: yes`). Az `/as-merge-deploy-test` csak PR nélküli üzemmódban használható — PR mellett a ciklusvég két külön lépés:*
@@ -39,6 +41,8 @@
 
 <!-- ANCHOR:deploy-megerosites -->
 > *"A ciklus a `<X.Y.Z>` verzióval (`<commit>`) készen áll a teszt-környezetre. **Mit:** a `feature/cycle-NN-<cycle-name>` ág csúcsa, `<csomag / image>:<X.Y.Z>`. **Hova:** `<cél-környezet>`. **Parancs:** `<a build és deploy parancs szó szerint>`. **Ha a dev-teszt bukik:** a `<visszaállító parancs>` az előző verzióra állítja a környezetet, a léptetés visszaáll, a `main` érintetlen marad. Telepíthetem?"*
+>
+> *Választás: **telepítés** · **nem** (megállás, a `main` érintetlen) · **a deploy kimarad, a dev-teszt a futó példányon fut** (futó verzió: `<a lekérdezés eredménye>`). `<Ha a terv <field:f_self_deploys> mezője igen: „A terv szerint a ciklus maga telepít: <a mező szövege> — ezért a kihagyást ajánlom.”>`*
 
 <!-- ANCHOR:deploy-naplo-sablon -->
 ```markdown
@@ -66,31 +70,55 @@
 
 <!-- ANCHOR:dev-teszt-bukas-uzenet -->
 > **[DEV-TESZT · bukott · `<a bukás oka egy szóval: deploy / health-check / teszt / riport-kapu>`]**
-> *"A dev-teszt megbukott, a `main` érintetlen. A bizonyíték a `test-report/dev-test/` mappában van. A teszt-környezet <az előző verzióra állt vissza / a visszaállítás is bukott — a környezet a hibás `<X.Y.Z>` verzión áll, ezt kézzel kell rendezni>, a verzió-léptetés visszaállt. A teendőt egy hibaleírás rögzíti: `test-report/dev-test/failed-validation-NN.md` — a hiba valószínűleg a(z) <javasolt fázis> fázisban van, mert <indok>. Futtass egy `/clear` parancsot, majd folytasd így:*
+> *"A dev-teszt megbukott, és <a javító hurok <N> javítási kísérlet után sem hozta zöldre / a hiba a hurokban nem javítható / környezeti hiba — a javító hurok nem indult>; a `main` érintetlen. A bizonyíték a `test-report/dev-test/` mappában van (a hurok köreivel együtt). A teszt-környezet <az előző verzióra állt vissza / a visszaállítás is bukott — a környezet a hibás `<X.Y.Z>` verzión áll, ezt kézzel kell rendezni>, a verzió-léptetés visszaállt. A teendőt egy hibaleírás rögzíti: `test-report/dev-test/failed-validation-NN.md` — a hiba valószínűleg a(z) <javasolt fázis> fázisban van, mert <indok>. <egy-két mondat arról, mit kell a fogadó fázisban figyelembe venni>. A folyamat onnan a szokásos úton tér vissza ide: … → 07 → 08 → `/as-merge-deploy-test`; a léptetés újraszámolódik, a deploy és a dev-teszt újra fut."*
+
+Utána a `phase-close.py` kimenete, **szó szerint** — a parancsot a script a hibaleírás `<field:f_fv_phase>` mezőjéből választja:
+
+```bash
+python3 <platform-scripts-mappa>/phase-close.py --phase 09 --result stop --cycle specs/cycle-NN-<cycle-name> --failure-description specs/cycle-NN-<cycle-name>/test-report/dev-test/failed-validation-NN.md
+```
+
+_Ha a script nem futtatható, a farok kézzel, ugyanebben a sorrendben:_
+> `Commit: <azonosító> — <üzenet>`
+> *<doc-link:megállási út|self-healing-loops#failed-validation>*
+> *Futtass egy `/clear` parancsot, majd folytasd így:*
 > ```
 > /as-implement input: @specs/cycle-NN-<cycle-name>/test-report/dev-test/failed-validation-NN.md
 > ```
-> *<doc-link:megállási út|self-healing-loops#failed-validation>*
-> *<egy-két mondat arról, mit kell a fogadó fázisban figyelembe venni>. A folyamat onnan a szokásos úton tér vissza ide: … → 07 → 08 → `/as-merge-deploy-test`; a léptetés újraszámolódik, a deploy és a dev-teszt újra fut."*
 >
 > _A parancs a javasolt fázisé: kód, vagy a terv tartalmi hiánya → `/as-implement` (a terv hiányára driftet nyit) · quick-flow ciklusban (`spec-plan.md`, `tasks.md` vagy a kód) → `/as-quick-flow` · környezeti hiba → nincs fázis: a hiba elhárítása után `/as-merge-deploy-test input: @specs/cycle-NN-<cycle-name>`._
 > **A válasz végén: kattintható link a hibaleírásra és a `deploy-log.md`-re.**
 
 <!-- ANCHOR:zaro-uzenet-create-pr -->
-> *"A PR megnyitva: `<PR link>`. A ciklus ága felküldve, a `cycle-status.md` frissítve. A ciklus még nyitott: a PR körének validálása és a merge zárja, az `as-merge` lépésben.*
->
-> *A következő lépés a PR köre: a fő branch behozása, a validálás a `test-report/pr-validate/` mappába, és a beolvasztás. Előtte futtass egy `/clear` parancsot a kontextus kiürítéséhez:*
+> *"A PR megnyitva: `<PR link>`. A ciklus ága felküldve, a `cycle-status.md` frissítve. A ciklus még nyitott: a PR körének validálása és a merge zárja, az `as-merge` lépésben. A következő lépés a PR köre: a fő branch behozása, a validálás a `test-report/pr-validate/` mappába, és a beolvasztás. Központosított SDD-ben ezt a CI/CD indítja automatikusan a PR megnyitására — ilyenkor nincs teendőd, csak a PR-kommentet és az értesítést várd."*
+
+Utána a `phase-close.py` kimenete, **szó szerint**:
+
+```bash
+python3 <platform-scripts-mappa>/phase-close.py --phase 09a --result pass --cycle specs/cycle-NN-<cycle-name>
+```
+
+_Ha a script nem futtatható, a farok kézzel, ugyanebben a sorrendben:_
+> `Commit: <azonosító> — <üzenet>`
+> *<doc-link:`/as-merge`|skills-and-agents#as-merge>*
+> *Előtte futtass egy `/clear` parancsot a kontextus kiürítéséhez:*
 > ```
 > /as-merge input: @specs/cycle-NN-<cycle-name>
 > ```
-> *<doc-link:`/as-merge`|skills-and-agents#as-merge>*
-> *Központosított SDD-ben ezt a CI/CD indítja automatikusan a PR megnyitására — ilyenkor nincs teendőd, csak a PR-kommentet és az értesítést várd."*
 
 <!-- ANCHOR:zaro-uzenet-merge -->
-> *"A PR körének validálása zöld volt (vagy kimondottan kihagyva, mert a helyi validálás ugyanerre a kódra szólt), a bizonyítéka a `test-report/pr-validate/` mappában, és a ciklus beolvadt a fő branch-be — a ciklus lezárult, és a `<X.Y.Z>` verziót állította elő (`VERSION`).*
->
+> *"A PR körének validálása zöld volt (vagy kimondottan kihagyva, mert a helyi validálás ugyanerre a kódra szólt), a bizonyítéka a `test-report/pr-validate/` mappában, és a ciklus beolvadt a fő branch-be — a ciklus lezárult, és a `<X.Y.Z>` verziót állította elő (`VERSION`)."*
+
+Utána a `phase-close.py` kimenete, **szó szerint** — a következő lépést a script a roadmapból választja:
+
+```bash
+python3 <platform-scripts-mappa>/phase-close.py --phase 09b --result pass --cycle specs/cycle-NN-<cycle-name>
+```
+
+_Ha a script nem futtatható, a farok kézzel, ugyanebben a sorrendben — a parancs a roadmap szerint EGY:_
+> `Commit: <azonosító> — <üzenet>`
+> <a roadmapon van következő, nyitott ciklus: <doc-link:`/as-write-spec`|skills-and-agents#as-write-spec> | nincs: <doc-link:`/as-add-cycles`|skills-and-agents#as-add-cycles>>
 > *A következő ciklus megkezdése előtt futtass egy `/clear` parancsot:*
 > ```
-> /as-add-cycles
+> <van következő ciklus: /as-write-spec input: @specs/roadmap.md, ciklus: cycle-NN-<cycle-name> | nincs: /as-add-cycles>
 > ```
-> <doc-link:`/as-add-cycles`|skills-and-agents#as-add-cycles>"*

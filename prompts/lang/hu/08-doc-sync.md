@@ -39,7 +39,9 @@ _Nem futott le ebben a ciklusban (ezért nem jelölt): `<teszt>` — `<miért>`.
 <!-- ANCHOR:doc-sync-questions-struktura -->
 # Cycle NN: <cím> — Doc-sync kérdések
 
-- [ ] K01 — [kérdés szövege]
+_Válaszként elég a kérdés sorszáma és a választott lehetőség betűje; `ok` = a javaslat._
+
+- [ ] K01 — [kérdés szövege] · (a) … · (b) … · javaslat: (a), mert …
 - [x] K02 — [kérdés szövege] → [döntés / válasz röviden]
 - [ ] K03 — [kérdés szövege] _(K02-ből merült fel)_
 
@@ -241,9 +243,19 @@ _A tételek **kategóriánként** csoportosulnak (a `conventions.md` kategória-
 - `<fájlnév>` — <egysoros leírás: mi ez, ki/mikor írja>
 
 <!-- ANCHOR:zaro-uzenet -->
-   > *"A dokumentáció szinkronban van a megvalósult rendszerrel, a konzisztencia-kapu zöld. Folytathatjuk a 9. lépéssel: review & merge (09). Hogy melyik paranccsal, azt a `conventions.md` `## Review and merge` szekciójának `PR submission` mezője dönti el. Az új fázis megkezdése előtt mindenképpen futtass egy `/clear` parancsot a kontextus kiürítéséhez, majd:*
+   **A záró üzenet:** a fázis saját mondata, utána a `phase-close.py` kimenete — futtasd, és **szó szerint** add tovább; utána semmi. A script a commit sorát, a következő lépés leírásának linkjét, a `/clear` felszólítást és a parancsot adja, ebben a sorrendben:
+
+   > *"A dokumentáció szinkronban van a megvalósult rendszerrel, a konzisztencia-kapu zöld. Folytathatjuk a 9. lépéssel: review & merge (09)."*
+
+   ```bash
+   python3 <platform-scripts-mappa>/phase-close.py --phase 08 --result pass --cycle specs/cycle-NN-<cycle-name>
+   ```
+
+   _Ha a script nem futtatható, a farok kézzel, ugyanebben a sorrendben:_
+   > `Commit: <azonosító> — <üzenet>`
+   > <a `PR submission` mező szerint: `no` → <doc-link:`/as-merge-deploy-test`|skills-and-agents#as-merge-deploy-test> · `yes` → <doc-link:`/as-create-pr`|skills-and-agents#as-create-pr>>
+   > *Az új fázis megkezdése előtt mindenképpen futtass egy `/clear` parancsot a kontextus kiürítéséhez, majd használd ezt a parancsot:*
    > ```
-   > /as-merge-deploy-test input: @specs/cycle-NN-<cycle-name>   # PR submission: no
-   > /as-create-pr        input: @specs/cycle-NN-<cycle-name>   # PR submission: yes
+   > <a `conventions.md` `## Review and merge` szekciójának `PR submission` mezője szerint EGY parancs:>
+   > <no: /as-merge-deploy-test input: @specs/cycle-NN-<cycle-name> | yes: /as-create-pr input: @specs/cycle-NN-<cycle-name>>
    > ```
-   > <doc-link:`/as-merge-deploy-test`|skills-and-agents#as-merge-deploy-test> · <doc-link:`/as-create-pr`|skills-and-agents#as-create-pr>"*

@@ -86,6 +86,15 @@ _Ez a 03 fázis minőségi kapuja — **a kód-terv és a teszt-terv kapuja egy�
 
 <!-- INCLUDE:shared/quality-check-plan-test.md#qc-test-close -->
 
+### A `<sec:plan_tls_connections>` tábla alakja (HT2/HT3)
+
+Ha a tábla hiányzik vagy hiányos, **pontosan ezzel a fejléccel** pótold — az első oszlop az `ID` (`TLS-01`, `TLS-02`, …): erre hivatkozik a teszt-fél `**<field:f_tls_ref>:** TLS-NN pozitív|negatív` sora, és azonosító nélküli sort a kapu `Must fix`-ként jelez. Saját oszlopot ne találj ki; a minta sorai csak az alakot mutatják:
+
+| ID | <field:f_tls_direction> | <field:f_tls_target> | <field:f_tls_ca_source> | <field:f_tls_verify> | <field:f_tls_hostname> | <field:f_tls_mtls> | <field:f_tls_deploy_source> | <field:f_tls_local> |
+|---|---|---|---|---|---|---|---|---|
+| TLS-01 | ki | `idp.example.internal:443` (a dev-ben) · `localhost:8443` (helyben, a mock) | a `payment.idp.ca-file` kulcs fájlja | be — `payment.idp.verify-cert` (alap: `true`) | be | nincs | `payment.idp.ca-file` ← Secret `idp-ca` | `local-tls.py --hosts localhost,mock-idp` |
+| TLS-02 | be | `app:8443` | — (a kiszolgáló tanúsítványa: `server.ssl.*`) | — | — | nincs | `server.ssl.key-store` ← Secret `app-tls` | `local-tls.py --hosts localhost,app` |
+
 ---
 
 <!-- INCLUDE:shared/dereferencing.md -->

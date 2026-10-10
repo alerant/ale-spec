@@ -1,0 +1,207 @@
+---
+phase: 00
+name: as-project-setup
+description: "(descriptions.json)"
+prerequisites: []
+output:
+  - "conventions.md (projekt gyökér)"
+prev: null
+next: as-add-cycles
+subagents:
+  - "agents/researcher.md"
+shared:
+  - "shared/git-preflight.md"
+  - "shared/subagent-missing.md"
+---
+# 00 — Projekt-beállítás
+<!-- INCLUDE:lang/output-language.md#output-language -->
+<!-- INCLUDE:shared/context-check.md -->
+
+---
+
+Ez a prompt új projekt indulásakor fut le először, és **bármikor újrafuttatható** — például a Sonar vagy a deploy utólagos beállítására (lásd „Újrafuttatás”). Célja a projekt konvencióinak rögzítése, amelyekre az összes fejlesztési ciklus (02–09) hivatkozni fog.
+
+---
+
+## Git-előkészítés — az init saját branch-en fut (BD12)
+
+A `00-project-setup` **maga is feature branch-en dolgozik**, alapértelmezett néven `feature/project-setup`. **Csirke-tojás sorrend:** a git *elérhetőségét* már itt, az elején detektáld; a „van-e (és lesz-e) verziókezelő" formális rögzítése (BD11) lentebb, a kérdéseknél történik.
+
+1. **Git-elérhetőség detektálása:** `git rev-parse --is-inside-work-tree` (vagy `git rev-parse --git-dir`).
+   - **Ha nincs git / nem git-repo** → **ne** hozz branch-et, **ne** PR-ezz/merge-elj. Folytasd közvetlenül a konvenciók rögzítésével; a lenti VCS-kérdés (BD11) rögzíti a `conventions.md`-be a „NINCS VCS" flaget.
+   - **Ha van git** → futtasd a branch-nyitó preflightet (lent), majd hozz létre és válts az init-branch-re:
+
+<!-- INCLUDE:shared/git-preflight.md -->
+
+2. **Branch létrehozása (csak git esetén):** a friss, tiszta `main` után `git switch -c feature/project-setup`. Az init innentől ezen a branch-en dolgozik (a `conventions.md` írása, commit).
+3. **Visszaintegrálás a futás végén:** lásd „Lezárás" — a `conventions.md`-be rögzített `## <sec:cv_merge_strategy>` (BD7/BD15) szerint PR vagy közvetlen merge `main`-be; ha nincs döntés/remote, a **default a közvetlen merge** (BQ7).
+
+---
+
+## Feladatod
+
+Hozz létre egy `conventions.md` fájlt a projekt gyökerében az alábbi struktúra szerint. Minden szekciót a felhasználóval közösen töltötök ki — tegyél fel kérdéseket, ahol a döntés nem egyértelmű. A struktúrában szereplő technológiák (pl. Playwright, pytest) és beállítások **ajánlott default-ok**; ezeket a projekt tényleges tech stackje alapján testre kell szabni (pl. Node/Jest, Go/go test stb.).
+
+Az alábbi szekcióknál **aktívan rá kell kérdezned** (nem elég csak pre-fillelni):
+
+- **Verziókezelő megléte (BD11 — KAPU, elsőként):** <!-- INCLUDE:lang/00-project-setup.md#BD11-vcs-kerdes --> A git *elérhetőségét* már a „Git-előkészítés" lépésben detektáltad; itt a szándékot rögzíted. Ha **nincs és nem is lesz**, írd a `## <sec:cv_git_conventions>` szekcióba **explicit**: <!-- INCLUDE:lang/00-project-setup.md#BD11-nincs-vcs-flag --> Ez a flag **kapuzza** a 01 (és a többi fázis) összes git-lépését: ott ekkor nincs `git switch -c`, nincs branch-figyelmeztetés, nincs commit — csak a `specs/cycle-NN-<name>/` mappa + roadmap készül.
+- **<field:f_default_flow>:** kérdezz rá a feladatok jellegére, és ez alapján rögzíts egy default munkamódot: <!-- INCLUDE:lang/00-project-setup.md#flow-kerdes --> A választ a `## <sec:cv_methodology>` szekció **<field:f_default_flow>** mezőjébe írd.
+- **Architektúra (a teszt stack előtt):** <!-- INCLUDE:lang/00-project-setup.md#architektura-kerdes --> A választ a `## <sec:cv_architecture>` szekcióba vezesd: a rétegtáblába (`<field:f_layer>` · `<field:f_arch_contains>` · `<field:f_arch_may_call>`) soronként egy réteg — a rétegnév rövid, egyszavas azonosító, mert a ciklusok terve a `<field:f_layer>:` mezőben **szó szerint** erre hivatkozik, és a kapu ezt ellenőrzi —, a **<field:f_arch_processing_model>** és a **<field:f_arch_test_consequence>** mezőbe a többi. Ha nincs előírás, a szakasz egyetlen sora `<status:arch_none>` — a kimondott válasz, nem a hallgatás. A szakasz technológia-specifikus szabályt is hordozhat (egy keretrendszer tiltott hívása, a tesztelés eszköze): a fázisok innen olvassák.
+- **<sec:cv_test_framework>:** <!-- INCLUDE:lang/00-project-setup.md#teszt-stack-kerdes -->
+- **Teszt-riportolás (TR3 — KÖTELEZŐ kérdés, a teszt stack után):** <!-- INCLUDE:lang/00-project-setup.md#TR3-riport-kerdes --> A választ a `## <sec:cv_test_reporting>` szekció **táblázatába** vezesd (kategória / eszköz / parancs / artefaktum). **Ezt a szekciót nem hagyhatod pre-fillelt default-tal** — vagy valós parancsok kerülnek bele, vagy a felhasználó explicit kimondja, hogy nincs riport-generálás, és akkor a `**<field:f_report_required>:**` mező `nem` + indoklás. Ha az eszköz többféle formátumot tud, **egyfájlos HTML-t javasolj** (a riport a ciklus git-diffjébe kerül). **A riport-parancsot beírás előtt egyszer próbaként lefuttatod** (`--version`, vagy a parancs üres bemeneten), és a verziófüggő CLI parancsa a **főverziót** rögzíti (`npx allure@3 …`, nem `npx allure …`): a verzió nélküli `npx` a legújabbat oldja fel, és egy főverzió-váltás a kapcsolókat is elviheti — ez a próba az első validálási kör helyett most derül ki.
+- **Teszt-futtatás (KT1 — KÖTELEZŐ kérdés, a teszt-riportolás után):** <!-- INCLUDE:lang/00-project-setup.md#KT1-futtatas-kerdes --> A választ a `## <sec:cv_test_execution>` szekcióba vezesd: a `**<field:f_test_categories>:**` mezőbe a kategória-szótár, a **projekt-szintű futtatási táblába** a kategóriánkénti parancsok (az oszlop-séma **azonos** a `plan.md` gépi futtatási táblájával — TP4/b), a **Tesztfájl-helyek** táblába pedig a kategóriánkénti globok. Ez a szekció **két fogyasztót** szolgál: a `/as-run-tests` segédparancs cikluson kívüli futtatását és a `08-doc-sync` teszt-leltárának felderítését (LD5). **Ne hagyd pre-fillelt default-tal**, és a `remote` kategóriánál az EV3–EV5 szabály él (literál cél-host, probe, `localhost`-tilalom).
+- **Sonar (KÖTELEZŐ kérdéssor, a teszt-futtatás után, a statikus ellenőrzések előtt):** <!-- INCLUDE:lang/00-project-setup.md#sonar-interju --> A válaszok a `## <sec:cv_sonar>` szekcióba kerülnek, a forrásfájl megnevezésével (a scanner-beállítások helye, a speciális beállítások). A szekció **nem hagyható ki**. Ha nincs központi szerver, és a felhasználó nem kér tartós, tokenes helyi Sonart, a `Sonar mode` **`local`** — ezt nem kérdezed, hanem kimondod: **a keret kezeli** a projekt saját, címkés konténerét (tartós tár, `127.0.0.1`, token nélkül; a scanner-parancs nem kap `-Dsonar.token`-t), és a válasz után lefuttatod az `init-local`-t és az indítás próbáját (a sablon szerint). Minden más szerver — a központi, vagy a felhasználó kérésére a gépén tartósan futó, tokenes Sonar — `remote`: a címe a `.alespec-env/sonar.env`-be, a token a `.alespec-secrets/`-be kerül; ha egy `remote` szerver a helyi gépen fut, és nem fut, amikor kellene, az elindítását felajánlod (kérdéssel, nem magadtól). A `sonar_common.py check` a `remote` hiányzó adatát a nevével és a helyével jelzi. **A `none` mód nem ajánlat:** csak a felhasználó kifejezett utasítására írod be, és a mező rögzíti, ki és mikor mondta ki (`none — <a felhasználó utasítása, dátum>`). **Saját Sonar-riport generátor nincs:** ha a projektben ilyen scriptet találsz (például egy örökölt `generate_sonar_report.py`-t), kérdezz rá a kivezetésére — a Sonar-riportot a `sonar-gate.py` állítja elő (`--out`), a riport-tábla `Kódminőség` sora erre a kimenetre mutat.
+- **Statikus és biztonsági ellenőrzések (KÖTELEZŐ kérdés, a Sonar-kérdéssor után):** <!-- INCLUDE:lang/00-project-setup.md#statikus-ellenorzes-kerdes --> A választ a `## <sec:cv_static_checks>` szekció táblájába vezesd: soronként az ellenőrzés neve, a futtatási parancs **szó szerint**, és mi a bukás (`kilépő kód ≠ 0`, vagy a Sonar-elemzés sorában `sonar-gate.py` küszöbei). Ha a projekt Sonart használ, a scanner parancsa **ide** kerül (a `sonar` sor), nem a pipeline-ba: a validálás helyben és a PR körében is ebből a listából futtat, a pipeline csak a környezetet adja. Az üres lista is kimondott válasz — ilyenkor a tábla üresen marad, és ezt a felhasználó mondja ki, nem a hallgatás. Placeholder parancs nem maradhat benne. A negyedik oszlop a `Fázis` (`implement`, `validate`): az `implement` sort a `06` futtatja a fázis végén — csak gyors, szerver nélküli ellenőrzés —, a `sonar` sor és a nehéz szkennerek csak `validate`. **A konfiguráció kötés-ellenőrzése:** kérdezd meg, van-e (vagy legyen-e) a projektben egy teszt vagy parancs, amely a valódi, telepítéskori konfigurációs fájl **minden kulcsát** beköti, és a kötés nélküli kulcsra (egy indokolt kivétel-listán kívül) bukik — mert egy kulcs, amelyet a kód nem olvas, vagy amelyet a keretrendszer csendben eldob, csak a telepített környezetben derül ki. Ha van, a lista egy sora lesz (`implement` vagy `validate`).
+- **További biztonsági ellenőrzések (a statikus ellenőrzések kérdése után):** <!-- INCLUDE:lang/00-project-setup.md#biztonsagi-szkenner-kerdes --> A választott eszköz a statikus táblába kerül, a parancs szó szerint (lehetőleg `podman run --rm …`); SARIF-ot adó eszköznél a `Bukás` `sarif: <fájl> ≥ <súlyosság>`, egyébként `kilépő kód ≠ 0`.
+- **Merge stratégia + visszaintegrálás (BD7/BD15):** kérdezd meg a git szolgáltatót (GitHub / Bitbucket Cloud / Bitbucket Server / GitLab / Lokális), majd **próbáld ki az access-t** a megfelelő paranccsal (lásd a Merge stratégia szekciónál). Ha az access teszt sikertelen, **ne zárd le a `conventions.md`-t** — kérd a token / URL / permissions javítását, vagy alternatív szolgáltató / lokális merge választását. Ez az **egyetlen igazságforrás** arra, hogyan kerül vissza `main`-be egy elkészült branch (PR vagy közvetlen merge) — ezt használja a 09 (ciklus-merge), a 01/00 branch-figyelmeztetés, és a 00 beállító ága visszaintegrálása is. Ha nincs döntés/remote, a default a **közvetlen merge** (BQ7). _(Csak a `## <sec:cv_merge_strategy>` szekciót töltsd — ne vezess be új mezőt.)_
+- **Review and merge (RM8 — KÖTELEZŐ kérdés, a Merge stratégia után):** <!-- INCLUDE:lang/00-project-setup.md#RM8-review-merge-kerdes --> A választ a `## <sec:cv_review_and_merge>` szekció `PR submission` és `SDD mode` mezőjébe írd. **A mezőnevek és az értékek angol literálok** — ne fordítsd le őket, mert a ciklusvégi skillek ezekre illesztenek.
+- **A PR körének kihagyása (csak `PR submission: yes` mellett, a Review and merge után):** <!-- INCLUDE:lang/00-project-setup.md#PR-validalas-kihagyas-kerdes --> A válasz helye: `Skip PR validation if unchanged`. PR nélküli projektben a mező `n/a`.
+- **Sonar a PR körében (csak `PR submission: yes` és `local` Sonar mellett, a PR-kör kérdése után):** <!-- INCLUDE:lang/00-project-setup.md#sonar-ci-kerdes --> A válasz helye: a Sonar-szekció `Sonar in CI` mezője (`container` / `none`); minden más esetben `n/a`.
+- **Deploy és próba-telepítés (DP1 — KÖTELEZŐ kérdéssor mindkét ágon, a PR-kör kérdése után):** <!-- INCLUDE:lang/00-project-setup.md#deploy-sarkalatos --> Ezt a bekezdést a kérdések előtt mondd el. Két kérdést tisztázol **külön**:
+  **(1) A valódi dev-telepítés** — ki, mikor, honnan. `PR submission: no` mellett a ciklusvég (`/as-merge-deploy-test`) telepít a fejlesztői gépről: <!-- INCLUDE:lang/00-project-setup.md#deploy-kerdes --> A választ a `## <sec:cv_deploy>` szekció mezőibe írd (a ciklusvég dev-teszttel zárul, ha a **<field:f_deploy_command>** valós parancs). **Visszaállító parancs nélkül a szekciót nem zárhatod le** — a skill nem indítja a deployt. Ha nincs teszt-környezet, a mezők `—` értékkel maradnak. PR-es projektben a valódi telepítés a merge után a projekt CI/CD-jéé: a szekció parancs-mezői `—`, a **<field:f_deploy_state>** `<status:deploy_none>`.
+  **(2) A próba-telepítés** — mindkét ágon (a validálás teljes köre helyben és a PR körében is ezt használja): <!-- INCLUDE:lang/00-project-setup.md#proba-telepites-kerdes --> A **<field:f_deploy_files>** mezőbe a telepítő készlet fájljainak mintái kerülnek: a repó felderítéséből **javasolj** (a tipikus helyek: `deploy/`, `k8s/`, `helm/`, `charts/`, `manifests/`, `Dockerfile*`, `docker-compose*`, `*.tf`), a felhasználó hagyja jóvá. A **<field:f_trial_deploy>** mezőbe a mód: `<status:trial_sandbox>` · `<status:trial_local_cluster>` · `<status:trial_none> — <indok>` · `<status:trial_undecided>`. `<status:trial_sandbox>` vagy `<status:trial_local_cluster>` módnál a `.alespec-hooks/sandbox.sh`-ba (a telepítő váza) **vázlatot írsz** a projekt saját telepítő készletéből (a **<field:f_deploy_command>** és a **<field:f_deploy_files>** alapján, a sablon szerint: <!-- INCLUDE:lang/00-project-setup.md#sandbox-vazlat --> ), a vázlatból a jelölő sort (`ALESPEC-SKELETON`) törlöd, a felhasználó jóváhagyja, és **egy próba-futással** kipróbálod (`up` → `smoke` → `down`, a felhasználó kifejezett jóváhagyásával, mert a próba-célt érinti). A keret technológiát nem ír elő: a vázlat a projekt saját eszközeire épül. Ilyenkor a `sandbox` kategória a `## <sec:cv_test_execution>` kategória-szótárába is bekerül (a telepítést érintő ciklus terve ezzel a kategóriával hívja a hookot). **Ha még nem tudjuk:** nem találgatsz, és nem hallgatsz — a mező `<status:trial_undecided>` (a valódi deploynál a meglévő `<status:deploy_under_construction>`), és a záró üzenet kimondja, hogy ez nyitott, és hogyan pótolható (`/as-project-setup deploy`).
+- **Értesítés (CS6/CS7):** <!-- INCLUDE:lang/00-project-setup.md#CS6-ertesites-kerdes --> A válaszok helye: `Notification channel`, `Notification secret (env var)`, `Notification command`. **A titok értékét SOHA ne írd a `conventions.md`-be** — csak a környezeti változó nevét (ugyanaz a szabály, mint a Sonar `SONAR_TOKEN`-jénél).
+- **HTTPS és tanúsítványok (KÖTELEZŐ, a deploy után):** <!-- INCLUDE:lang/00-project-setup.md#https-kiemelt --> Ezt a bekezdést a kérdés előtt mondd el. A válasz a `## <sec:cv_tls>` szekció **<field:f_https_everywhere>** mezőjébe kerül: alapértéke `igen` — a fejlesztett alkalmazás, **minden mock és minden segédkomponens** HTTPS-en fut, helyben és a tesztekben is; `nem` csak indokkal (`nem — <indok>`; indok nélkül a `run-tests.py --deploy-state` `exit 2`-vel jelzi). Ha egy-egy komponens nem tud HTTPS-t (például egy harmadik fél csak HTTP-s eszköze), azt nem itt, hanem a ciklus terve sorolja kivételként (`HTTP-kivételek`). A **<field:f_local_tls>** mezőbe a helyi tanúsítványok forrása: alapból a keret `local-tls.py` segédje (futásonként generált helyi CA és kiszolgáló-tanúsítványok, negatív esetekkel, a gitignore-olt `.alespec-tls/` mappába); ha a projektnek saját eszköze van, azt nevezd meg indokkal.
+- **Ale-spec hibajelentés (KÖTELEZŐ, a HTTPS után):** <!-- INCLUDE:lang/00-project-setup.md#alespec-hibajelentes-kerdes --> A válasz a `## <sec:cv_alespec_issue>` szekcióba kerül: **<field:f_ai_target>** (`alespec-repo` — alapérték · `jira` · `command` · `<status:ai_target_local>`), **<field:f_ai_project_code>** (rövid, egyedi azonosító — **minden célnál kötelező**: ebből látszik, honnan jött a jelentés), és a cél adatai: `alespec-repo` mellett a cél-repó címe — ez **nem** a `conventions.md`-be kerül, hanem a követett `.alespec-env/alespec-issue.env` fájlba (`ALESPEC_ISSUE_REPO=https://github.com/<owner>/<repo>`; ha a fejlesztő nem ad meg címet, a sor elmarad, és a telepített keret forrás-címe érvényes), `jira` mellett a **<field:f_ai_jira_project>**, a **<field:f_ai_jira_url>** és a **<field:f_ai_jira_token>** (a változó NEVE — a token a `.alespec-secrets/`-ben), `command` mellett a **<field:f_ai_command>** (`{file}` és `{title}` helyőrzővel). `alespec-repo` célnál mondd el a hozzáférés két útját: (a) egy GitHub-token, csak a cél-repóra, `Issues: Read and write` joggal, a gitignore-olt `.alespec-secrets/alespec-issue.env` fájlban (`ALESPEC_ISSUE_GITHUB_TOKEN=<token>`) — **ezt a fejlesztő maga írja be**, te a tokent nem kéred el, nem írod és nem olvasod; ilyenkor a küldés a GitHub API-n megy, `gh` nélkül; (b) token nélkül a bejelentkezett `gh` (`gh auth status` és `gh repo view <owner>/<repo> --json name` próbálja ki). Ha egyik sincs meg, mondd ki, hogy a jelentés helyben marad, amíg a hozzáférés nincs meg (a cél ettől még beírható).
+- **Verziózás (VS1 — KÖTELEZŐ kérdés, No-VCS projektben is):** <!-- INCLUDE:lang/00-project-setup.md#VS1-verzio-kerdes --> A kezdőértéket **semver-alakra ellenőrizd** (`MAJOR.MINOR.PATCH`: három nemnegatív egész, vezető nulla nélkül) — más alakot ne fogadj el, kérdezz újra. Írd a projekt gyökerébe a **`VERSION`** fájlba (egy sor), a parancsot pedig a `## <sec:cv_versioning>` **<field:f_version_sync_command>** mezőjébe (`—`, ha nincs natív verzió-fájl). **Meglévő `VERSION`-t ne írj felül** — kérdezd meg, az-e a mostani verzió. A keret a natív fájlt nem olvassa, ezért a kezdőértéket csak a felhasználó tudja.
+- **Branch-elnevezési stratégia (BD8 — csak ha van VCS):** kérdezd meg:
+  - Kell-e **Jira-jegyszámot** a branch nevének elejére? (ha igen: milyen formátumban)
+  - A feature branch-ek **`feature/` prefixszel** kezdődnek-e?
+  - **Vagy** mutass rá egy dokumentumra, ahol ezek tisztázva vannak (onnan vesszük át a szabályt).
+  A választ a `## <sec:cv_git_conventions>` **<field:f_branch_naming>** mezőjébe írd. **Default** (ha a felhasználó nem rendelkezik): `feature/cycle-NN-<name>` (a mappanév mindig prefix nélkül, tisztán `cycle-NN-<name>` — BD3). Kis branching-szabály (prefix, Jira-jegy) mehet **szó szerint** a `conventions.md`-be.
+- **`.gitignore` — a `test-runs/` bejegyzés (KT7, csak VCS esetén):** ha a projektnek van verziókezelője, ellenőrizd a `.gitignore`-t:
+
+  ```bash
+  grep -qxF 'test-runs/' .gitignore 2>/dev/null && echo "MAR_BENNE" || echo "NINCS_BENNE"
+  ```
+
+  Ha `NINCS_BENNE`, ajánld fel a felvételét: <!-- INCLUDE:lang/00-project-setup.md#KT7-gitignore-felajanlas --> Csak **jóváhagyás után** írj a `.gitignore`-ba, és **pontosan ezt az egy sort** vedd fel: `test-runs/`. Ha nemet mond, rögzítsd, és **ne kérdezd újra**. _(Ez a `/as-run-tests` cikluson kívüli futtatásainak eredmény-fája: gépfüggő, újragenerálható, és a D8 szerint soha nem ciklus-bizonyíték — a verziókezelésben csak zaj.)_
+- **API-szabályzat / API design guideline (BD9):** <!-- INCLUDE:lang/00-project-setup.md#BD9-api-guideline-kerdes --> A pointer a `## <sec:cv_references>` szekcióba kerül, hogy a 02–03 fázis ebből dolgozhasson.
+- **Nagy külső szabály-dokumentumok (BD10 — hibrid: pointer + kivonat):** ha a felhasználó **nagy** dokumentumra mutat (API-guideline, terjedelmes branching-szabályzat), azt **NE** tedd be teljes szöveggel a `conventions.md`-be (minden fázis behúzná → token-duzzadás). Helyette: **(a)** pointer a `## <sec:cv_references>`-ba (forrás elérési útja/URL + egysoros leírás, mit szabályoz); **(b)** a `researcher` subagenttel **egyszer** olvastasd be, és hozass ki belőle egy tömör, normatív **szabály-checklistet** (konkrét do/don't pontok), ami a `conventions.md`-be kerül. A mély/ritka részleteket a fogyasztó fázis (branching → 01, API → 02–03) on-demand a `researcher`-rel olvassa. A pointer megőrzi a forrást, így a kivonat újragenerálható, ha a doksi változik. **A dokumentum architektúra-pontjai** (rétegek, hívási irány, feldolgozási modell és tiltásai) nem a kivonatba, hanem a `## <sec:cv_architecture>` szekcióba kerülnek — ott keresi őket a terv, a kapu és az elemzés.
+
+Ne kezdj spec-et, plan-t vagy implementációt. Ez a lépés kizárólag a projekt konvencióit rögzíti.
+
+---
+
+## Kontextus betöltési szabályok
+
+- Csak annyi információt gyűjts be a projektről, amennyi a `conventions.md` kitöltéséhez szükséges.
+- Ha a projekt már létező kódot tartalmaz és egy komponens mélyebb megértése kell, hívd a `researcher` subagentet (Mód B) — csak összefoglalót ad vissza, a nyers fájltartalom nem kerül be a fő kontextusba.
+
+<!-- INCLUDE:shared/subagent-missing.md -->
+
+## Kérdezési szabályok
+
+- Csak **egy** kérdést tegyél fel egyszerre.
+- Ha a felhasználó válasza újabb kérdést nyit meg, add hozzá a listához.
+- Addig iterálj, amíg minden szekció ki nem töltött.
+
+## Megállási szabályok
+
+- Ha a felhasználó válasza ellentmond a korábban rögzített konvencióknak, jelezd az ellentmondást és kérd pontosítását.
+- Ha a felhasználó olyan technológiát választ, amelyről nincs információd, jelezd és kérd, hogy adjon referenciát vagy dokumentációt.
+
+---
+
+## conventions.md struktúra
+
+```md
+<!-- INCLUDE:lang/00-project-setup.md#conventions-sablon -->
+```
+
+---
+
+## Újrafuttatás — egy beállítás pótlása vagy módosítása
+
+Ha a `conventions.md` már **kész** (minden szekció kitöltött), és a felhasználó a skillt újra indítja, ez nem új projekt: **egy kérdésben** kérdezd meg, melyik szakaszt (szakaszokat) állítjuk be újra — például `Sonar`, `Deploy`, `Statikus és biztonsági ellenőrzések`, `Értesítés` —, és csak annak a kérdéseit tedd fel a „Feladatod” sorrendjében. A többi szakaszhoz nem nyúlsz, és nem kérdezel rájuk újra. Ha a parancs a szakasz nevét már hordozza (`/as-project-setup deploy`), nem kérdezel: annak a szakasznak a kérdéssorával kezdesz (a `deploy` a „Deploy és próba-telepítés” teljes kérdéssora, a próba-telepítéssel együtt).
+
+- **A git-lépések:** ha a munkafa egy futó ciklus ágán áll, kérdezd meg, a változás a ciklus része legyen-e (akkor a ciklus ágán commitolsz, a `conventions-change` szabálya szerint), vagy külön (akkor a „Git-előkészítés” szerint, a `feature/project-setup` ágon, a fő branch-ről).
+- **A lezárás:** az újra beállított szakasz minőségellenőrzési pontjai (lent) ugyanúgy kötelezők, mint az első futáskor; a többi szakasz pontjait nem futtatod újra.
+- **A régi alak:** ha a projekt a keret régi beállítás-alakját hordozza (a régi `secrets/` mappa, `Sonar mode: central`, a Sonar címe a `conventions.md`-ben a `.alespec-env/` helyett), ez az út vezeti át: a titokfájlok a `.alespec-secrets/`-be, a Sonar adatai a `.alespec-env/sonar.env`-be, a `central` helyett `remote` — minden lépés a felhasználó jóváhagyásával, a titkok tartalmának olvasása nélkül.
+
+## Folytatás megszakított futás után
+
+Ha a 00 fázis félbeszakadt és új sessionban folytatódik:
+
+```
+1. Létezik már conventions.md?
+   → Olvasd be, és nézd meg, mely szekciók kitöltöttek.
+   → Folytasd az első hiányos/üres szekciótól — ne kezdd elölről.
+
+2. A conventions.md létezik, de hiányos (üres szekciók, kitöltetlen Merge
+   stratégia, lefuttatlan access validáció)?
+   → A conventions.md NEM tekinthető késznek, amíg minden szekció kitöltött
+     ÉS a merge access validáció sikeres. Folytasd a hiányzó részekkel.
+
+3. Nincs conventions.md?
+   → Kezdd a "Feladatod" szerint.
+```
+
+---
+
+## Lezárás
+
+> **A `conventions.md` „kész" jelölése a puszta léte** — nincs külön státuszmező. Ezért a fájl csak akkor jöhet létre véglegesen (commitba kerülve), ha minden szekció kitöltött és a minőségellenőrzés átment. A 01–08 fázisok ezután csak létezés-ellenőrzést végeznek.
+
+### Minőségellenőrzés — lezárás előtt
+
+Mielőtt lezárod, ellenőrizd:
+1. Minden szekció kitöltött (nincs üresen hagyott pre-fill placeholder)?
+2. A Teszt keretrendszer a fejlesztővel egyeztetett (nem csak a default maradt megerősítés nélkül)?
+2.a/b **Ki van töltve az `**<field:f_artifact_path_base>:**` mező (TR5/b)?** — új projektben `kör-mappa`. Enélkül a `07-validate` TR3 kapuja `exit 2`-vel megáll.
+2.a **A `## <sec:cv_test_reporting>` szekció valós adatokkal kitöltött (TR3)?** — a táblázatban tényleges riport-generáló parancsok és artefaktum-nevek állnak, **vagy** a `**<field:f_report_required>:**` mező `nem` + indoklás. Sablon-placeholder (`<parancs>`, `<a választott futtató>`) nem maradhat benne: a `07-validate` kapuja ezt a táblát olvassa, és placeholder mellett minden ciklus bukna.
+2.c **A `## <sec:cv_test_execution>` szekció kitöltött (KT1)?** — van kategória-szótár a `**<field:f_test_categories>:**` mezőben, a projekt-szintű futtatási tábla minden kategóriájához valós parancs tartozik, a projekt-szintű tábla cellái futtathatók (`run-tests.py --table-source conventions --lint` → `exit 0`: az `Előfeltétel`, a `Parancs` és a `Takarítás` cellában csak parancs áll, a magyarázat a táblán kívül), és a `### Tesztfájl-helyek` tábla minden kategóriához glob-ot (vagy explicit `—`-t) ad. Enélkül a `/as-run-tests` nem tud futtatni, a `08` teszt-leltár kapuja (`test-inventory-check.py`) pedig nem tud felderíteni.
+3. A Merge stratégia kitöltött, és az access validáció **sikeresen lefutott** (vagy a fejlesztő explicit lokális merge-et választott)?
+4. A portok, env változók és Sonar (ha van) szekciók a projekt valóságát tükrözik?
+4.a **A `## <sec:cv_static_checks>` lista kitöltött vagy kimondottan üres?** — minden sorban valós parancs áll (placeholder nem), és ha van Sonar, a scanner parancsa a `sonar` sorban van. Enélkül a `07-validate` statikus lépése `exit 2`-vel megáll. A tábla négyoszlopos (`Fázis`), és a `sonar` sor `validate`.
+4.b **A Sonar-szekció kapuja zöld?** — `python3 <platform-scripts-mappa>/sonar_common.py check conventions.md` → `exit 0`: a szekció megvan, a `Sonar mode` érvényes, és a `none` a felhasználó utasítását rögzíti. `exit 2` → pótold a kiírt hiányt, mielőtt lezárod.
+4.c **A `## <sec:cv_architecture>` szekció kitöltött?** — vagy rétegtábla valós rétegnevekkel (placeholder sor nélkül) és / vagy feldolgozási modell, vagy a kimondott `<status:arch_none>`.
+5. A `## <sec:cv_methodology>` **<field:f_default_flow>** mezője a fejlesztővel egyeztetett értékre van állítva (`teljes` vagy `egyszerűsített`), nem maradt placeholder?
+6. **A `## <sec:cv_git_conventions>` VCS-flagje beállítva (BD11):** vagy git, vagy explicit „NINCS verziókezelő …"?
+7. **VCS mellett: a Branch-elnevezési stratégia mező kitöltött (BD8)** (default `feature/cycle-NN-<name>`, vagy a szervezeti szabály/pointer)?
+8. **Ha a felhasználó API design guideline-t / nagy szabályzatot jelölt (BD9/BD10):** a `## <sec:cv_references>`-ban ott a pointer, és nagy doksinál a `researcher`-rel készített tömör szabály-checklist?
+
+9. **A `## <sec:cv_review_and_merge>` szekció kitöltött és ellentmondásmentes (RM8)?** Az alábbi kombinációkat **a beírás pillanatában utasítsd vissza** — konfigurációs hibát itt olcsóbb elkapni, mint minden ciklus végén:
+   - `SDD mode: centralized` + `PR submission: no` → **elutasítva** (a központosított út definíció szerint PR-triggerelt);
+   - `Notification channel` ≠ `none`, de üres `Notification secret (env var)` → **hiányzó kötelező mező**;
+   - `Notification channel: command`, de üres `Notification command` → **hiányzó kötelező mező**;
+   - **`SDD mode: centralized`, de a projekt gyökerében nincs `.ci/` mappa → STOP.** A keret nem központosított módban lett telepítve, tehát a CI-nek nincs mit hívnia. Kérd a telepítő újrafuttatását: `./install.sh --platform <p> --path . --force --sdd-mode centralized --ci-agent <claude-code|cursor|copilot|command>`. Fordítva (`SDD mode: isolated` + **létező** `.ci/`) csak **figyelmeztetés**: a CI-belépő ott van, de a folyamat nem használja. Ez a kereszt-ellenőrzés azért kell, mert a CI-ágens **build-time** dől el, az `SDD mode` viszont a `conventions.md`-ben él — a kettő külön helyen lakik, tehát el tud csúszni.
+
+   **No-VCS projektben (BD11) az egész szekció `n/a`**, és a ciklus a `08-doc-sync` után lezárul: az `as-merge-deploy-test` / `as-create-pr` / `as-merge` egyike sem fut.
+9.b **A `## <sec:cv_deploy>` szekció ellentmondásmentes?** Ha a **<field:f_deploy_command>** valós parancs, a **<field:f_deploy_health_check>**, a **<field:f_deploy_rollout_timeout>** és a **<field:f_deploy_rollback_command>** is kitöltött (a visszaállító parancs nélkül **utasítsd vissza**); ha a parancs `—`, a többi mező is `—`, és a **<field:f_report_phases>** nem sorolja fel a `dev-test`-et. A **<field:f_deploy_state>** mező a három állapot egyike (`kész` · `under construction` · `nincs`), és a szakasz gépi ellenőrzése zöld: `python3 <platform-scripts-mappa>/run-tests.py --deploy-state --conventions conventions.md` → `exit 0` (`kész` csak valós paranccsal, health-checkkel és visszaállító paranccsal; `under construction` és `nincs` parancs nélkül). **Ne írj működő parancsot egy még nem létező telepítőre:** ha a telepítőt egy ciklus csak ezután építi meg, az állapot `under construction`. `kész` állapotnál a `--deploy-state` azt is nézi, hogy a tárolót nevező címke mellett a **<field:f_deploy_registry>** ki van-e töltve, és hogy a **<field:f_package_smoke>** kivétele (`none — …`) indokolt-e; a `package-smoke` sor vagy a kimondott kivétel megvan-e (a kategória a szótárban), és a **<field:f_deploy_diagnostics>** kérdése elhangzott-e. A próba-deploy felajánlva (siker esetén a `.alespec-env/deploy.env` a commitban). A **<field:f_deploy_files>** és a **<field:f_trial_deploy>** kitöltött (`<status:deploy_ready>` deploy mellett kötelező, és a `--deploy-state` a hiányukat a mező nevével jelzi); `<status:trial_sandbox>` / `<status:trial_local_cluster>` módnál a hook kitöltött (a `--deploy-state` kiírja; a váz-hook mellett `exit 2`), és a próba-futás lefutott; `<status:trial_none>` csak indokkal.
+9.c **A `## <sec:cv_tls>` szekció kitöltött?** — a **<field:f_https_everywhere>** `igen`, vagy `nem — <indok>` (a `run-tests.py --deploy-state` az indok nélküli `nem`-et `exit 2`-vel jelzi), és a **<field:f_local_tls>** megnevezi a helyi tanúsítványok forrását.
+10. **Ki lett próbálva a CI ágens és az értesítés?** Ugyanaz a szabály, mint a merge-szolgáltató access-énél: egy nem-interaktív futtatás, ami először éles PR-en derül ki, hogy nem megy, a legrosszabb helyen bukik el.
+
+    <!-- INCLUDE:shared/python-cmd.md -->
+
+    ```bash
+    # csak `SDD mode: centralized` esetén — a BEDRÓTOZOTT CI-ágens kipróbálása
+    bash .ci/ci-run-skill.sh --selftest
+
+    # ha a `Notification channel` nem `none` — próba-értesítés, valós küldés nélkül
+    python3 <platform-scripts-mappa>/notify.py --channel <csatorna> --dry-run \
+      --title "alespec init" --body "Teszt-értesítés a 00 fázisból"
+    ```
+
+    Ha a selftest hibát ad (hiányzó CLI, lejárt kapcsoló, hiányzó env var), **ne zárd le a `conventions.md`-t** — vagy javítsátok, vagy a felhasználó másik ágenst / `command` ágat / `Notification channel: none`-t választ. A hiányzó env var **beszédes hiba**, nem néma átlépés: a néma értesítő rosszabb, mint a semmi.
+11. **Létezik a `VERSION`, semver-alakú, és a <field:f_version_sync_command> kitöltött (vagy `—`)?** Ha van parancs, **futtasd le egyszer a mostani verzióval** (a `{version}` helyére a `VERSION` értéke): sikeresen kell lefutnia, és a natív fájl verziójának nem szabad változnia — így egyszerre derül ki, hogy a parancs működik, és hogy a kezdőérték egyezik a natív verzióval. Ha a natív fájl megváltozott, a kezdőérték rossz: kérdezz vissza.
+
+Ha bármelyikre nem, egészítsd ki, mielőtt lezárod.
+
+### Commit, visszaintegrálás és jelzés
+
+<!-- INCLUDE:shared/commit-no-ask.md#commit-rule -->
+
+Ha a minőségellenőrzés átment:
+
+1. **Commit (csak VCS esetén) — a `feature/project-setup` branch-en** (BD12):
+   ```bash
+   git add conventions.md VERSION .alespec-hooks/ && git commit -m "cycle-NN: 00-project-setup"
+   ```
+   _(A 00 fázis nem ciklusspecifikus; a `cycle-NN:` prefix az első ciklusra utal — pl. `cycle-01: 00-project-setup`.)_
+2. **Visszaintegrálás `main`-be (csak VCS esetén) — a `## <sec:cv_merge_strategy>` szerint (BD7/BD12):** a szekcióban rögzített szolgáltató alapján **PR feladás** vagy **közvetlen merge** `main`-be; ha nincs explicit döntés/remote, a default a **közvetlen merge** (BQ7). Destruktív lépés (merge/branch-törlés) előtt kérj felhasználói megerősítést.
+3. **No-VCS ág (BD11):** ha a `conventions.md` szerint nincs verziókezelő, az 1–2. lépés kimarad — a `conventions.md` fájl puszta léte a „kész" jelölés, branch/commit/merge nélkül.
+4. Ha a **<field:f_trial_deploy>** `<status:trial_undecided>`, vagy a **<field:f_deploy_state>** `<status:deploy_under_construction>`, a záró üzenet egy mondatban kimondja, hogy ez nyitott (a telepítés hibája addig csak a ciklus végén vagy a merge után derül ki), és hogy a pótlása `/as-project-setup deploy`.
+5. Jelezd a felhasználónak:
+
+<!-- INCLUDE:lang/00-project-setup.md#zaro-uzenet -->

@@ -292,7 +292,26 @@ _**Mandatory field (EV1).** It has to be stated WHICH environment this cycle is 
 
 ### <sec:plan_deployment>
 
-_**Only if `## <sec:cv_review_and_merge>` in `conventions.md` says `PR submission: no`, and the `<field:f_deploy_command>` field of the `## <sec:cv_deploy>` section is a real command** (on the PR path the installation belongs to the project's CI/CD, outside the framework — there the section is not mandatory). State four things, **by reference, not by copy** (the value lives in one place, in `conventions.md`):_
+**<field:f_deploy_affected>:** <`yes — <what changes>` or `no — <why a plain package swap is enough>`>
+
+_**A mandatory field, on both paths, if the project handles deployment** (the deploy section of `conventions.md` is `<status:deploy_ready>`, or its **<field:f_trial_deploy>** field is filled in). If the cycle affects the manifest or the configuration of the runtime environment — anything that is not a plain package swap: a configuration key in the deployment set, a new secret, a new environment variable in the deployment descriptor, a new certificate, a new domain —, the field is `yes`, and the reason names what changes; then trying out the deployment is **the cycle's own, tested task**: the full round of the validation runs a trial deploy (or, without a trial target, a deployment-like `package-smoke`), and the test plan (`03b`) adds a row for it to the machine table. With `no` the reason states why a plain package swap is enough. **The gate looks at two machine signals** (`DA1`): a file affected by a `[P-…]` matches the **<field:f_deploy_files>** patterns of `conventions.md`, or the `Dev deploy` cell of a row of the `<sec:config_lifecycle>` table names a source injected at deploy time — next to either signal a missing field or a `no` is `Must fix`. A `yes` without a signal is accepted. A calibration sample for both values:_
+
+```md
+**<field:f_deploy_affected>:** yes — a new `PAYMENT_CLIENT_SECRET` secret and the `payment.timeout` configuration key in the deployment template ([P-07-03]), the name of the secret in the `Required secrets` field of `conventions.md`
+**<field:f_deploy_affected>:** no — only application code changes (`src/orders/`); the deployment descriptor, the configuration keys and the secrets are unchanged, the end of the cycle only swaps the package
+```
+
+_**Without a trial target** (the **<field:f_trial_deploy>** field of `conventions.md` is `<status:trial_none>` or `<status:trial_undecided>`) and with `yes`, one sentence states the **remaining risk**: what the local, deployment-like trial does not cover (the real network, the real secrets, permissions, the actual configuration of the target environment), and that the real deploy at the end of the cycle catches it._
+
+**<field:f_self_deploys>:** <optional: `yes — <when, how, which version>`>
+
+_**Optional field — only if the cycle deploys by itself** (for example a cycle that builds an installer kit and, in `06`, also deploys it to the test environment). By default it is absent: then the end of the cycle (`09`) deploys. If the field is `yes`, at the deploy confirmation `09` recommends the choice “the deploy is skipped, the dev test runs on the running instance” (the decision is the user's), and before that prints the running version. With `yes`, the **<field:f_deploy_affected>** field is `yes` too — the contradiction (`yes` + `no`) is a `Must fix` in the gate (`DA1`). Sample:_
+
+```md
+**<field:f_self_deploys>:** yes — at the end of TASK-07, `06` deploys version `1.4.0` of the cycle to the dev environment with `deploy/install.sh`; the dev test of `09` runs on this instance
+```
+
+_**The rest of the section only if `## <sec:cv_review_and_merge>` in `conventions.md` says `PR submission: no`, and the `<field:f_deploy_command>` field of the `## <sec:cv_deploy>` section is a real command** (on the PR path the installation belongs to the project's CI/CD, outside the framework — there the section is not mandatory). State four things, **by reference, not by copy** (the value lives in one place, in `conventions.md`):_
 
 1. _the cycle's installation happens at **the end of the cycle, in `09`**, after the validation (unless `<sec:planned_changes>` explicitly puts it into the implementation — then stated there);_
 2. _the source of the command: the `## <sec:cv_deploy>` section of `conventions.md` (`<field:f_deploy_command>`, `<field:f_deploy_rollback_command>`) — **you do not copy it here**;_
@@ -300,6 +319,19 @@ _**Only if `## <sec:cv_review_and_merge>` in `conventions.md` says `PR submissio
 4. _if the cycle itself changes the installation process (a new install script, a template), `<sec:planned_changes>` says whether it differs from the command in `conventions.md`, and why._
 
 _**The cycle that builds the deployer** (the `<field:f_deploy_state>` field of the deploy section is `<status:deploy_under_construction>`, and this cycle builds the deployer): the plan states it in its header — `**<field:f_builds_deploy>:** yes` —, and `<sec:planned_changes>` gets a `[P-…]` section for the manifests, the deploy script and the **deploy section of `conventions.md`** (the gate configuration moves together): `06` fills it in to `<status:deploy_ready>` as a planned task — where the deploy script is, what it does (re-deploys everything every time, or swaps only the image after the first deploy: the script decides, the section describes it), the package tag, the health-check, the rollout timeout, the rollback command, how to query the running version. In the same way **the permanent dev-test set of the project table** gets a task: of the remote e2e tests of the cycle, those that prove the success of the deploy (health, basic endpoints, authentication) go into the project-level machine table of `conventions.md` as `dev-test` rows — every later end of a cycle runs these too. The `09` of this same cycle already deploys with this section._
+
+#### <sec:plan_tls_connections>
+
+_**Mandatory if `conventions.md` says `<field:f_https_everywhere>: yes`** (and with `no` too, if any address of the plan is `https://`). One row per connection — **the mocks and the helper components too** —, with an answer to every certificate question (what the spec does not answer is not decided here: back to the questions of the spec). The test plan (`03b`) plans a positive and a negative scenario for every row (`**<field:f_tls_ref>:** TLS-NN positive|negative`). The gate (`HT2`) measures: every `https://` target of the coordinates and of the machine table is in the `<field:f_tls_target>` cell of a row, there is no empty cell, and the parameter named in the `<field:f_tls_deploy_source>` cell is injected at deploy time in the `<sec:config_lifecycle>` table._
+
+| ID | <field:f_tls_direction> | <field:f_tls_target> | <field:f_tls_ca_source> | <field:f_tls_verify> | <field:f_tls_hostname> | <field:f_tls_mtls> | <field:f_tls_deploy_source> | <field:f_tls_local> |
+|---|---|---|---|---|---|---|---|---|
+| TLS-01 | out | `idp.example.internal:443` (in dev) · `localhost:8443` (locally, the mock) | the file of the `payment.idp.ca-file` key | on — `payment.idp.verify-cert` (default: `true`) | on | none | `payment.idp.ca-file` ← Secret `idp-ca` | `local-tls.py --hosts localhost,mock-idp` |
+| TLS-02 | in | `app:8443` | — (the server certificate: `server.ssl.*`) | — | — | none | `server.ssl.key-store` ← Secret `app-tls` | `local-tls.py --hosts localhost,app` |
+
+#### <sec:plan_http_exceptions>
+
+_Only if a component cannot do HTTPS (for example a third party's HTTP-only tool) — one line each: `- <host:port or component> — <reason>`. What is not here and stands on `http://` in the plan or in the machine table is flagged by the gate (`HT1`) as `Must fix`. If there is no exception, the section is left out._
 
 ### <sec:components_endpoints>
 
@@ -402,9 +434,14 @@ _New env vars, docker modifications, configuration file changes. If there are no
 
 _**The configuration lifecycle (KF1) — a mandatory row for every new/modified parameter.** Introducing a parameter does not end at reading the code: **in every run mode** it has to reach the running process, otherwise the test runs with a different configuration than the development._
 
-| Parameter | Where it comes from (default / file / env) | Local run | Unit/integration test | Container / compose | Dev deploy | If it is missing |
-|---|---|---|---|---|---|---|
-| `TMP_CONFIG_PATH` | env, default `config/tmp-config.yaml` | `.env` | `→ 03b` | `docker-compose.yml` `environment:` + a volume mount | the deployment env | fail-fast at startup |
+| Parameter | Where it comes from (default / file / env) | Local run | Unit/integration test | Container / compose | Dev deploy | If it is missing | <field:f_kf_effect> | <field:f_kf_proof_test> |
+|---|---|---|---|---|---|---|---|---|
+| `TMP_CONFIG_PATH` | env, default `config/tmp-config.yaml` | `.env` | `→ 03b` | `docker-compose.yml` `environment:` + a volume mount | the deployment env — `[P-04]` (`deploy/template.yaml` `env:`) | fail-fast at startup | the path of the configuration file: the code reads the whole `tmp:` setting from here at startup | `→ 03b` |
+| `idp.validate-cert` | default `true`, env `IDP_VALIDATE_CERT` | `.env` (`true`) | `→ 03b` | env | ConfigMap `idp-cfg` — `[P-05]` | — (the default) | `true`: the outgoing IdP connection verifies with the CA of `idp.ca-file`, an unknown CA → the connection is refused; `false`: no verification (for a local mock only) | `→ 03b` |
+
+_**The `<field:f_kf_effect>` and the `<field:f_kf_proof_test>` columns — a key is a behavior, not just a name.** `<field:f_kf_effect>` says what the key changes in the behavior: for a switch **for both values** (`true: …` / `false: …`), for a path, a URL what the code uses it for. `<field:f_kf_proof_test>` is the `TC-NN` / `TS-NN` proving the effect (for a switch preferably for both values) — at the time of the code plan still `→ 03b`, the test plan fills it in. The gate (`KF2`) flags an empty cell, a non-existent test and a switch effect written for one value only; an old table without the columns gets only a warning in an approved plan. **For a reference implementation** (the `**<field:f_reference_impl>:**` field of the spec names an old system being ported) a `#### <sec:plan_key_parity>` table under the table: reference key · new key (or `none — <reason>`) · effect — a row for every reference key, without an empty cell._
+
+_**The `Dev deploy` cell — a source injected at deploy time, with a reference.** If the cell names a source injected at deploy time (an environment variable, a secret, a configuration object — for example a ConfigMap, a Secret —, a template parameter, a Helm value, a mount), it also **shows what passes it on**: either a `[P-…]` change to the deployment template / descriptor (part of `<sec:planned_changes>` of the plan), or the file of the existing template that already passes it (`file` or `file:line`). A bare "ConfigMap `x`" is not enough: the name of the parameter has to stand in the descriptor that starts the package, otherwise the package starts without it in the target environment. Next to such a row the `<sec:plan_deployment>` section cannot say that "the deployment does not change". For a **secret** its name also goes into the `Required secrets` field of the deploy section of `conventions.md` (GC1). A `—`, "not relevant", "as locally" cell is an exception. The mechanical gate (`C7`) checks that the reference is there and that the file exists, the analysis checks its content._
 
 _The last column is mandatory: **fail-fast** or a **concrete default** — "it is not defined" is not acceptable. If a cell would stay empty, that is a **missing plan**: either you fill it in, or it becomes a `plan-questions.md` question._
 

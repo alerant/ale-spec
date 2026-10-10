@@ -3,7 +3,7 @@ name: researcher
 description: "(descriptions.json)"
 role: "(descriptions.json)"
 called_by:
-  - "skills/00-init-project.md"
+  - "skills/00-project-setup.md"
   - "skills/01-add-cycles.md"
   - "skills/02-write-spec.md"
   - "skills/03a-write-code-plan.md"
@@ -70,7 +70,7 @@ Cél, hogy a ciklus végén a projektben minden leírás és diagram naprakész 
 
 > **Megjegyzés:** a `docs-generated/` mappa (`architecture.md`, `system-overview.md`, `CHANGELOG.md`, `design-drift.md`) **nem** ide tartozik — azt a `08-doc-sync` fázis tartja karban (DS4), ne sorold a plan/implementáció frissítendő doksijai közé.
 
-## Mód B — Ad-hoc feltárás (`00-init-project.md`, `02-write-spec.md`, `06-implement.md`, `brainstorm.md`)
+## Mód B — Ad-hoc feltárás (`00-project-setup.md`, `02-write-spec.md`, `06-implement.md`, `brainstorm.md`)
 
 A hívó egy konkrét, egyszeri kutatási célt ad meg, például:
 - "értsd meg ezt a meglévő modult/komponenst: `<útvonal vagy leírás>`",

@@ -39,7 +39,9 @@ _Did not run in this cycle (therefore not a candidate): `<test>` — `<why>`._
 <!-- ANCHOR:doc-sync-questions-struktura -->
 # Cycle NN: <title> — Doc-sync questions
 
-- [ ] Q01 — [question text]
+_As an answer the number of the question and the letter of the chosen option are enough; `ok` = the proposal._
+
+- [ ] Q01 — [question text] · (a) … · (b) … · proposal: (a), because …
 - [x] Q02 — [question text] → [decision / short answer]
 - [ ] Q03 — [question text] _(raised by Q02)_
 
@@ -241,9 +243,19 @@ _The items are grouped **per category** (following the category dictionary of `c
 - `<file name>` — <one-line description: what it is, who writes it and when>
 
 <!-- ANCHOR:zaro-uzenet -->
-   > *"The documentation is in sync with the implemented system, the consistency gate is green. We can continue with step 9: review & merge (09). Which command to use is decided by the `PR submission` field of the `## Review and merge` section of `conventions.md`. Before starting the new phase, be sure to run a `/clear` command to empty the context, then:*
+   **The closing message:** the phase's own sentence, then the output of `phase-close.py` — run it, and pass it on **verbatim**; nothing after it. The script gives the commit line, the link to the description of the next step, the `/clear` prompt and the command, in this order:
+
+   > *"The documentation is in sync with the implemented system, the consistency gate is green. We can continue with step 9: review & merge (09)."*
+
+   ```bash
+   python3 <platform-scripts-mappa>/phase-close.py --phase 08 --result pass --cycle specs/cycle-NN-<cycle-name>
+   ```
+
+   _If the script cannot run, the tail by hand, in the same order:_
+   > `Commit: <identifier> — <message>`
+   > <according to the `PR submission` field: `no` → <doc-link:`/as-merge-deploy-test`|skills-and-agents#as-merge-deploy-test> · `yes` → <doc-link:`/as-create-pr`|skills-and-agents#as-create-pr>>
+   > *Before starting the new phase, be sure to run a `/clear` command to empty the context, then use this command:*
    > ```
-   > /as-merge-deploy-test input: @specs/cycle-NN-<cycle-name>   # PR submission: no
-   > /as-create-pr        input: @specs/cycle-NN-<cycle-name>   # PR submission: yes
+   > <ONE command according to the `PR submission` field of the `## Review and merge` section of `conventions.md`:>
+   > <no: /as-merge-deploy-test input: @specs/cycle-NN-<cycle-name> | yes: /as-create-pr input: @specs/cycle-NN-<cycle-name>>
    > ```
-   > <doc-link:`/as-merge-deploy-test`|skills-and-agents#as-merge-deploy-test> · <doc-link:`/as-create-pr`|skills-and-agents#as-create-pr>"*

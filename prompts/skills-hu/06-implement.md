@@ -16,7 +16,7 @@ subagents:
 scripts:
   - "scripts/test-substance-check.py — vacuous teszt-törzs kapu (TB1)"
   - "scripts/report-gate-check.py — riport-fázis kapu (TR6)"
-  - "scripts/secrets-check.py — a záró commit előtt: nincs követett titokfájl a secrets/ alatt"
+  - "scripts/secrets-check.py — a záró commit előtt: nincs követett titokfájl a .alespec-secrets/ alatt"
   - "scripts/cycle-status.py — a generált cycle-status.md (--write) a záró commitban"
   - "scripts/drift-check.py — a függő drift kapuja és a beépítés ellenőrzése"
   - "scripts/static-checks.py — a gyors statikus ellenőrzések a fázis végén (--phase implement)"
@@ -264,6 +264,16 @@ Egy törlés, átnevezés vagy szignatúra-változás óhatatlanul átgyűrűzik
 
 **Mikor írsz bele:** **minden `[CHECK]` futás után, a bukottak után is** — nem csak a végül zöld próba után. A napló **append-only**: korábbi sort nem írsz át és nem törölsz.
 
+**Ki írja a sort: a segéd, nem kézzel.** A `[CHECK]` parancsot a segéddel futtasd — ő futtatja **szó szerint**, a futás után **azonnal** kiolvassa a darabszámot (a kör-mappán kívüli eredményfájlból is, és jelzi, ha az eredményfájl régebbi a futásnál, vagy a kimenet `UP-TO-DATE` / `FROM-CACHE` — a teszt akkor nem futott), a kimenetet egy taskonkénti naplóba menti, és hozzáfűzi a sort:
+
+```bash
+python3 <platform-scripts-mappa>/check-log-append.py \
+  --log specs/cycle-NN-<cycle-name>/test-report/implement/check-log.md --task <T-azonosító> \
+  [--result-file '<a futtató eredményfájlja, glob>'] -- <a [CHECK] parancs szó szerint>
+```
+
+A segéd `exit 0`-val tér vissza, ha a sort megírta — a parancs eredménye a kimenet utolsó `VERDICT:` sorában áll. Kézi sor csak akkor, ha a segéd nem futtatható; a sablon ugyanaz.
+
 **Mit NEM csinálsz taskonként:** nem generálsz HTML/Allure/coverage riportot minden task után — a `[CHECK]`-napló az olcsó, szöveges bizonyíték. A teljes riport-készlet a fázis végén, **egyszer** készül el, és csak akkor, ha a projekt az `implement`-et riport-fázisnak deklarálta (TR6) — lásd a *Riport-fázis* szekciót.
 
 ### A fájl sablonja
@@ -274,7 +284,7 @@ Egy törlés, átnevezés vagy szignatúra-változás óhatatlanul átgyűrűzik
 
 **Oszlopok:**
 - **Idő** — konkrét string (`YYYY-MM-DD HH:MM`). Shell-behelyettesítés platformfüggő: bash/zsh → `$(date '+%Y-%m-%d %H:%M')`, PowerShell → `(Get-Date -Format 'yyyy-MM-dd HH:mm')`. Ha nem tudod megállapítani, `—` is elfogadható; a többi oszlop a lényeg.
-- **Task** — **pontosan egy** task-azonosító (`T001`, `T030a`, `TREG1`, `TLAST1`). Intervallum (`T030a-T037`), felsorolás (`T031, T032`) és „több task egy sorban" **tilos** (CK1): a napló így nem bizonyíték, hanem összefoglaló, és a `07` kapuja nem tudja taskonként eldönteni, mi futott le.
+- **Task** — **pontosan egy** task-azonosító (`T001`, `T030a`, `TREG1`, `TLAST1`; egy hibaleírás task nélküli javításánál `TFV` + a hibaleírás száma, pl. `TFV02` a `failed-validation-02.md`-hez). Intervallum (`T030a-T037`), felsorolás (`T031, T032`) és „több task egy sorban" **tilos** (CK1): a napló így nem bizonyíték, hanem összefoglaló, és a `07` kapuja nem tudja taskonként eldönteni, mi futott le.
 - **Próba** — hányadik kísérlet a 3-próba szabályból (8. pont): `1/3`, `2/3`, `3/3`. Ez teszi utólag láthatóvá, hogy egy csoport nehezen ment át.
 - **<field:f_mode>** — `normál` \| `validate-loop` (a 07 önjavító hurka — teszt- és review-javítás egyaránt). A fix-módban futtatott ellenőrzéseket **ugyanezzel a sablonnal**, a bukott kör mappájának `check-log.md`-jébe naplózod, `validate-loop` jelöléssel — így a javító körök is nyomot hagynak, és a `06` saját naplója tiszta marad.
 - **Parancs** — a ténylegesen kiadott parancs **szó szerint**, nem a task szövegében szereplő idealizált változat.
@@ -368,6 +378,30 @@ python3 <platform-scripts-mappa>/test-substance-check.py specs/cycle-NN-<cycle-n
 
 > **Miért gépi kapu ez, és nem checklist-sor:** egy üres váz azonnal zöld, tehát a `[CHECK]` számlálója, a `DoD` bizonyítéka és a validálás `PASS`-a **mind teljesíthető** anélkül, hogy bármit ellenőriztünk volna. Az implementálónak érdeke a pipa — ezért nem az ő ítéletére van bízva.
 
+## A gépi tábla érintett sorai — egyszer, a fázis végén
+
+Minden task `[x]`, a státuszváltás **előtt**: ha a fázisban írtál vagy módosítottál olyan gépi tábla-sort, amelynek **parancsát, előkészítését, takarítását vagy hivatkozott szkriptjét** (a terv `<sec:machine_run_table>`-ja vagy a `conventions.md` projekt-táblája), azt a sort egyszer **lefuttatod**, a `--phase` szűrőtől függetlenül — különben egy hibás stack-indító vagy smoke-szkript csak a `07`-ben, egy drága körben derül ki. Melyik sor érintett: a fázis kezdete óta változott fájlok (`git diff --name-only <a fázis első task-commitja előtti állapot>`) és a sorok cellái. A futtatás:
+
+```bash
+python3 <platform-scripts-mappa>/check-log-append.py \
+  --log specs/cycle-NN-<cycle-name>/test-report/implement/check-log.md --task TLAST1 -- \
+  python3 <platform-scripts-mappa>/run-tests.py specs/cycle-NN-<cycle-name>/plan.md \
+    --round-dir specs/cycle-NN-<cycle-name>/test-report/implement/rows --only <kategória>
+```
+
+**Kivétel, kimondott sorral a `check-log.md` `## <sec:notes>` szakaszában:** a hosszú, telepítést igénylő sor (`dev-test`, a `sandbox` próba-telepítés) nem fut itt — `ROW-SKIP: <kategória> — telepítést igényel, a validálás futtatja`. `exit 4` (környezeti hiba) → a környezetet rendbe kell tenni, a sor nem a kód hibája; `exit 1` → javítsd, mint egy bukott `[CHECK]`-et.
+
+## A `08` fájljainak határa — a záró commit előtt (minden ágon)
+
+A generált dokumentáció (`docs-generated/**`, benne a teszt-leltár) és a teszt-elvárás regiszter (`specs/test-conventions.md`) a **`08` kizárólagos fájljai**: ez a fázis — a rendes futás, egy hibaleírás és egy drift bedolgozása is — nem írja őket. A záró commit előtt a gép nézi meg:
+
+```bash
+python3 <platform-scripts-mappa>/write-scope-check.py specs/cycle-NN-<cycle-name> \
+  --protected-since <a fázis első task-commitja előtti commit>
+```
+
+`exit 1` → **STOP**, és fájlonként kérdezd meg a felhasználót (visszaállítás, vagy a felhasználó saját változása — akkor `--keep <fájl>`). **Helyette:** egy új tesztfájlnál egy sor a `check-log.md` `## <sec:notes>` szakaszába — `új tesztfájl: <út> — leltározás a 08-ban` —; egy visszatérő teszt-elvárást a `08`-nak szóló `*-input-from-prev.md` tételként adsz át (IP1), nem a regiszterbe írod.
+
 ## Riport-fázis (TR6) — `test-report/implement/`
 
 Az `implement/` **hivatalos fázis-mappa**: nemcsak a `check-log.md` helye, hanem a 06 záró állapotának teljes riport-készletéé is — ha a projekt így rendelkezik. A döntés a `conventions.md` `## <sec:cv_test_reporting>` szekciójának `**<field:f_report_phases>:**` mezőjében él (`implement`, `validate`, vagy mindkettő; a mező hiányában az alapérték `validate`). **Ne találgasd** — kérdezd le determinisztikusan, miután minden task `[x]`, de a státuszváltás ELŐTT:
@@ -401,6 +435,7 @@ python3 <platform-scripts-mappa>/report-gate-check.py \
   python3 <platform-scripts-mappa>/cycle-status.py specs/cycle-NN-<cycle-name> --write
   git add specs/cycle-NN-<cycle-name>/tasks.md \
           specs/cycle-NN-<cycle-name>/cycle-status.md \
+          specs/cycle-NN-<cycle-name>/ale-spec.version \
           specs/cycle-NN-<cycle-name>/test-report/implement/ \
     && git commit -m "cycle-NN: 06-implement - kész, validálásra kész"
   ```
@@ -408,7 +443,7 @@ python3 <platform-scripts-mappa>/report-gate-check.py \
 
 Ha a státusz `<status:ready_for_validate>`, állj meg. _(Egy későbbi újrafuttatáskor, nyitott bemenet mellett, a *Ha a dokumentumod már kész: újranyitás nyitott bemenetnél* szakasz érvényes.)_ Jelezd a felhasználónak a következő lépést és a fázis indító parancsát, például:
 <!-- INCLUDE:lang/06-implement.md#zaro-uzenet -->
-> **A válasz végén helyezd el a `tasks.md` és a `check-log.md` közvetlen, kattintható linkjét** — a fázis egyetlen megállás-jelzője ez (IM1).
+> **Helyezd el a `tasks.md` és a `check-log.md` közvetlen, kattintható linkjét** — a fázis egyetlen megállás-jelzője ez (IM1) —, a fázis saját mondatában, a `phase-close.py` kimenete **előtt**: a script kimenete a válasz vége, utána semmi.
 
 
 > **Fázishatár — kemény megállás (PE1).** A fázis a záró üzenettel (commit-azonosító + `/clear` + a következő fázis parancsa) **véget ér**. Ugyanabban a körben a következő fázisból **semmit nem kezdesz el** — a következő fázis artefaktumát létre sem hozod. Ez akkor is érvényes, ha egy **kontextus-összefoglaló / checkpoint** teendő-listája, a saját korábbi terved vagy a felhasználó egy korábbi körben adott „menjünk végig a folyamaton" mondata továbbmenetelre biztat: a skill fázishatára minden ilyen felett áll. Csak a felhasználó **erre a körre szóló, explicit** kérése írja felül. Ha mégis belekezdtél, **töröld a keletkezett fájlt**, állítsd vissza a tiszta munkafát, és jelezd.

@@ -292,7 +292,26 @@ _**Kötelező mező (EV1).** Ki kell mondani, MELY környezetre szól ez a ciklu
 
 ### <sec:plan_deployment>
 
-_**Csak ha a `conventions.md` `## <sec:cv_review_and_merge>` szekciójában `PR submission: no`, és a `## <sec:cv_deploy>` szekció `<field:f_deploy_command>` mezője valós parancs** (PR-es úton a telepítés a projekt CI/CD-jéé, a kereten kívül — ott a szekció nem kötelező). Négy dolgot mondj ki, **hivatkozással, nem másolattal** (az érték egy helyen él, a `conventions.md`-ben):_
+**<field:f_deploy_affected>:** <`igen — <mi változik>` vagy `nem — <miért elég a sima csomag-csere>`>
+
+_**Kötelező mező, mindkét ágon, ha a projekt a telepítést kezeli** (a `conventions.md` deploy-szakasza `<status:deploy_ready>`, vagy a **<field:f_trial_deploy>** mezője ki van töltve). Ha a ciklus a futtató környezet manifestjét vagy konfigurációját érinti — minden, ami nem sima csomag-csere: konfigurációs kulcs a telepítési készletben, új titok, új környezeti változó a telepítési leíróban, új tanúsítvány, új domain —, a mező `igen`, és az indok megnevezi, mi változik; ilyenkor a telepítés kipróbálása **a ciklus saját, tesztelt feladata**: a validálás teljes köre próba-telepítést futtat (vagy, próba-cél nélkül, a telepítéshez hasonló `package-smoke`-ot), a teszt-terv (`03b`) erre a gépi táblába sort vesz fel. `nem`-nél az indok mondja ki, miért elég a sima csomag-csere. **A kapu két gépi jelet néz** (`DA1`): egy `[P-…]` érintett fájlja illeszkedik a `conventions.md` **<field:f_deploy_files>** mintáira, vagy a `<sec:config_lifecycle>` tábla egy sorának `Dev deploy` cellája telepítéskor beadott forrást nevez — bármelyik jel mellett a hiányzó mező vagy a `nem` `Must fix`. A mező `igen`-je jel nélkül is elfogadott. Kalibrációs minta mindkét értékre:_
+
+```md
+**<field:f_deploy_affected>:** igen — új `PAYMENT_CLIENT_SECRET` titok és a `payment.timeout` konfigurációs kulcs a telepítési sablonban ([P-07-03]), a titok neve a `conventions.md` `Szükséges titkok` mezőjében
+**<field:f_deploy_affected>:** nem — csak alkalmazás-kód változik (`src/orders/`); a telepítési leíró, a konfigurációs kulcsok és a titkok változatlanok, a ciklusvég csak a csomagot cseréli
+```
+
+_**Próba-cél nélkül** (a `conventions.md` **<field:f_trial_deploy>** mezője `<status:trial_none>` vagy `<status:trial_undecided>`) és `igen` mellett egy mondat kimondja a **maradék kockázatot**: mit nem fed a helyi, a telepítéshez hasonló próba (valódi hálózat, valódi titkok, jogosultság, a cél-környezet tényleges konfigurációja), és hogy ezt a ciklusvég valódi telepítése fogja meg._
+
+**<field:f_self_deploys>:** <opcionális: `igen — <mikor, hogyan, melyik verziót>`>
+
+_**Opcionális mező — csak ha a ciklus maga telepít** (például egy telepítő készletet építő ciklus, amely a `06`-ban ki is telepít a teszt-környezetre). Alapból nincs: ilyenkor a ciklusvég (`09`) telepít. Ha a mező `igen`, a `09` a deploy megerősítésénél a „a deploy kimarad, a dev-teszt a futó példányon fut” választást ajánlja (a döntés a felhasználóé), és előtte kiírja a futó verziót. Az `igen` mellett a **<field:f_deploy_affected>** mező is `igen` — az ellentmondás (`igen` + `nem`) a kapuban `Must fix` (`DA1`). Minta:_
+
+```md
+**<field:f_self_deploys>:** igen — a `06` a TASK-07 végén a `deploy/install.sh`-val kitelepíti a ciklus `1.4.0` verzióját a dev-környezetre; a `09` dev-tesztje ezen a példányon fut
+```
+
+_**A szakasz többi része csak ha a `conventions.md` `## <sec:cv_review_and_merge>` szekciójában `PR submission: no`, és a `## <sec:cv_deploy>` szekció `<field:f_deploy_command>` mezője valós parancs** (PR-es úton a telepítés a projekt CI/CD-jéé, a kereten kívül — ott a szekció nem kötelező). Négy dolgot mondj ki, **hivatkozással, nem másolattal** (az érték egy helyen él, a `conventions.md`-ben):_
 
 1. _a ciklus telepítése a **ciklusvégen, a `09`-ben** történik, a validálás után (kivéve, ha a `<sec:planned_changes>` kifejezetten az implementálásba teszi — akkor ott kimondva);_
 2. _a parancs forrása: a `conventions.md` `## <sec:cv_deploy>` szekciója (`<field:f_deploy_command>`, `<field:f_deploy_rollback_command>`) — **nem másolod ide**;_
@@ -300,6 +319,19 @@ _**Csak ha a `conventions.md` `## <sec:cv_review_and_merge>` szekciójában `PR 
 4. _ha a ciklus maga módosítja a telepítési folyamatot (új telepítő szkript, sablon), a `<sec:planned_changes>` megmondja, eltér-e a `conventions.md` parancsától, és miért._
 
 _**A telepítőt építő ciklus** (a deploy-szakasz `<field:f_deploy_state>` mezője `<status:deploy_under_construction>`, és ez a ciklus építi meg a telepítőt): a terv fejlécében kimondja — `**<field:f_builds_deploy>:** igen` —, és a `<sec:planned_changes>` `[P-…]` szekciót kap a manifestekre, a deploy-scriptre és a **`conventions.md` deploy-szakaszára** (a kapu-konfiguráció együtt mozog): a `06` tervezett taskként tölti ki `<status:deploy_ready>`-re — hol a deploy-script, mit csinál (minden alkalommal a teljes telepítést újrahúzza, vagy első telepítés után csak image-et cserél: a script dönti el, a szakasz leírja), a csomag-címke, a health-check, a rollout-időkorlát, a visszaállító parancs, a futó verzió lekérdezése. Ugyanígy taskot kap a **projekt-tábla állandó dev-teszt készlete**: a ciklus távoli e2e tesztjei közül azok, amelyek a telepítés sikerét igazolják (health, alap-végpontok, hitelesítés), a `conventions.md` projekt-szintű gépi táblájába kerülnek `dev-test` fázisú sorként — minden későbbi ciklusvég ezeket is futtatja. Ugyanennek a ciklusnak a `09`-e már ezzel a szakasszal telepít._
+
+#### <sec:plan_tls_connections>
+
+_**Kötelező, ha a `conventions.md` `<field:f_https_everywhere>: igen`** (és `nem` mellett is, ha a terv bármely címe `https://`). Kapcsolatonként egy sor — **a mockok és a segédkomponensek is** —, minden tanúsítvány-kérdésre válasszal (amire a spec nem ad választ, az nem itt dől el: vissza a spec kérdéseihez). A teszt-terv (`03b`) minden sorhoz pozitív és negatív forgatókönyvet tervez (`**<field:f_tls_ref>:** TLS-NN pozitív|negatív`). A kapu (`HT2`) méri: minden `https://` cél a koordinátákból és a gépi táblából szerepel egy sor `<field:f_tls_target>` cellájában, nincs üres cella, és a `<field:f_tls_deploy_source>` cellában megnevezett paraméter a `<sec:config_lifecycle>` táblában telepítéskor beadott forrású._
+
+| ID | <field:f_tls_direction> | <field:f_tls_target> | <field:f_tls_ca_source> | <field:f_tls_verify> | <field:f_tls_hostname> | <field:f_tls_mtls> | <field:f_tls_deploy_source> | <field:f_tls_local> |
+|---|---|---|---|---|---|---|---|---|
+| TLS-01 | ki | `idp.example.internal:443` (a dev-ben) · `localhost:8443` (helyben, a mock) | a `payment.idp.ca-file` kulcs fájlja | be — `payment.idp.verify-cert` (alap: `true`) | be | nincs | `payment.idp.ca-file` ← Secret `idp-ca` | `local-tls.py --hosts localhost,mock-idp` |
+| TLS-02 | be | `app:8443` | — (a kiszolgáló tanúsítványa: `server.ssl.*`) | — | — | nincs | `server.ssl.key-store` ← Secret `app-tls` | `local-tls.py --hosts localhost,app` |
+
+#### <sec:plan_http_exceptions>
+
+_Csak ha egy komponens nem tud HTTPS-t (például egy harmadik fél csak HTTP-s eszköze) — soronként `- <host:port vagy komponens> — <indok>`. Ami itt nincs, és `http://`-n áll a tervben vagy a gépi táblában, azt a kapu (`HT1`) `Must fix`-ként jelzi. Ha nincs kivétel, a szakasz elmarad._
 
 ### <sec:components_endpoints>
 
@@ -402,9 +434,14 @@ _Új env var-ok, docker módosítások, konfigurációs fájl változások. Ha n
 
 _**Konfiguráció-életút (KF1) — minden új/módosított paraméterhez kötelező sor.** Egy paraméter bevezetése nem ér véget a kód olvasásánál: **minden futtatási módban** el kell jutnia a futó processzhez, különben a teszt más konfigurációval fut, mint a fejlesztés._
 
-| Paraméter | Honnan jön (default / fájl / env) | Lokális futás | Unit/integrációs teszt | Konténer / compose | Dev deploy | Ha hiányzik |
-|---|---|---|---|---|---|---|
-| `TMP_CONFIG_PATH` | env, default `config/tmp-config.yaml` | `.env` | `→ 03b` | `docker-compose.yml` `environment:` + kötet-mount | deployment env | fail-fast indulásnál |
+| Paraméter | Honnan jön (default / fájl / env) | Lokális futás | Unit/integrációs teszt | Konténer / compose | Dev deploy | Ha hiányzik | <field:f_kf_effect> | <field:f_kf_proof_test> |
+|---|---|---|---|---|---|---|---|---|
+| `TMP_CONFIG_PATH` | env, default `config/tmp-config.yaml` | `.env` | `→ 03b` | `docker-compose.yml` `environment:` + kötet-mount | deployment env — `[P-04]` (`deploy/template.yaml` `env:`) | fail-fast indulásnál | a konfigurációs fájl útvonala: a kód innen olvassa a teljes `tmp:` beállítást induláskor | `→ 03b` |
+| `idp.validate-cert` | default `true`, env `IDP_VALIDATE_CERT` | `.env` (`true`) | `→ 03b` | env | ConfigMap `idp-cfg` — `[P-05]` | — (az alapérték) | `true`: a kimenő IdP-kapcsolat a `idp.ca-file` CA-jával ellenőriz, ismeretlen CA → a kapcsolat elutasítva; `false`: nincs ellenőrzés (csak helyi mockhoz) | `→ 03b` |
+
+_**A `<field:f_kf_effect>` és a `<field:f_kf_proof_test>` oszlop — a kulcs viselkedés, nem csak egy név.** A `<field:f_kf_effect>` megmondja, mit változtat a kulcs a viselkedésen: kapcsolónál **mindkét értékre** (`true: …` / `false: …`), útvonalnál, URL-nél azt, mire használja a kód. A `<field:f_kf_proof_test>` a hatást igazoló `TC-NN` / `TS-NN` (kapcsolónál lehetőleg mindkét értékre) — a kód-terv idején még `→ 03b`, a teszt-terv tölti ki. A kapu (`KF2`) az üres cellát, a nem létező tesztet és a csak az egyik értékre írt kapcsoló-hatást jelzi; a régi, oszlopok nélküli táblát a jóváhagyott tervnél csak figyelmezteti. **Referencia-implementációnál** (a spec `**<field:f_reference_impl>:**` mezője egy portolt régi rendszert nevez) a tábla alatt egy `#### <sec:plan_key_parity>` tábla: referencia-kulcs · új kulcs (vagy `nincs — <indok>`) · hatás — minden referencia-kulcs sora, üres cella nélkül._
+
+_**A `Dev deploy` cella — a telepítéskor beadott forrás hivatkozással.** Ha a cella telepítéskor beadott forrást nevez (környezeti változó, titok, konfigurációs objektum — például ConfigMap, Secret —, sablon-paraméter, Helm-érték, mount), akkor **meg is mutatja, mi adja át**: vagy egy `[P-…]` módosítást a telepítési sablonra / leíróra (a terv `<sec:planned_changes>` része), vagy a meglévő sablon fájlját, amely már átadja (`fájl` vagy `fájl:sor`). A puszta „ConfigMap `x`” nem elég: a paraméter nevének a csomagot indító leíróban kell állnia, különben a csomag a cél-környezetben nélküle indul. Ilyen sor mellett a `<sec:plan_deployment>` szakasz nem írhatja, hogy „a telepítés nem változik”. **Titok** esetén a neve a `conventions.md` deploy-szakaszának `Szükséges titkok` mezőjébe is bekerül (GC1). A `—`, „nem releváns”, „mint lokálisan” cella kivétel. A mechanikus kapu (`C7`) a hivatkozás meglétét és a fájl létezését nézi, az elemzés a tartalmát._
 
 _Az utolsó oszlop kötelező: **fail-fast** vagy **konkrét default** — „nincs meghatározva" nem elfogadható. Ha egy cella üres maradna, az **hiányzó terv**: vagy kitöltöd, vagy `plan-questions.md` kérdés lesz belőle._
 

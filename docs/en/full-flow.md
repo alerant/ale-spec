@@ -90,9 +90,12 @@ flowchart TD
     %% subagent (06 fix mode) → re-validation until PASS — with three stopping
     %% limits; an error of the approved spec/plan is a mechanical fix or a drift (VD3b).
     7 -. "FAIL (test/Sonar/DoD or Must Fix)<br/>→ implement-fixer / review-fixer → re-validate" .-> 6
-    7 <--> Int7(["User interview<br/>(STOP after three fix attempts / failure description)"]):::userInput
-    7 -- "a content gap in the spec / plan → drift-NN" --> StopValidateEsc(["Approving the drift (user)<br/>→ incorporation → implement-fixer → a new full round"]):::userInput
-    7 -- "stopping limit exhausted without PASS → stops + asks" --> StopValidate(["Loop stops — human decision"]):::userInput
+    %% A classification BEFORE the stop (VD3b): is an open Must fix a content error — the
+    %% [spec-conflict: DoD-NN] marking of the review and the fixer's escalation come here too.
+    %% Content → a drift (even after the three attempts); only if none, the stop.
+    7 <--> Int7(["User interview<br/>(approving a drift · a failure description at a stop)"]):::userInput
+    7 -- "a content gap in the spec / plan, or the correct fix<br/>clashes with a DoD-NN ([spec-conflict]) → drift-NN" --> StopValidateEsc(["Approving the drift (user)<br/>→ incorporation → implement-fixer → a new full round"]):::userInput
+    7 -- "no content item, and the limit exhausted without PASS → stops<br/>(at the drift limit: the spec question is the user's decision)" --> StopValidate(["Loop stops — human decision"]):::userInput
     7 -- "PASS" --> 8
 
     %% Doc-sync (08): plan (doc-sync-planner) → mechanical execution → objective gate (DS22).
@@ -109,7 +112,7 @@ flowchart TD
     %% the quality gate. If code changed since 08, doc-sync runs again first (DS23.2).
     9 -. "code changed since 08 → doc-sync again (DS23.2)" .-> 8
     9 -- "deploy + dev-test green → merge (manual confirmation, RD8)" --> End
-    9 -. "dev-test fails → failed-validation-NN.md (dev-test/)" .-> FV
+    9 -. "dev-test fails → diagnostics → rollback → failed-validation-NN.md (dev-test/)" .-> FV
 
     %% PR branch: the PR triggers the CI/CD. 9b runs the same validation into the
     %% pr-validate/ folder as the local 07 (with the fix loop), and merges only when green.
@@ -118,16 +121,18 @@ flowchart TD
     9b -. "stops / waits for a human → failed-validation-NN.md (pr-validate/)" .-> FV
     9b --> End
     End -. "after the merge (PR branch only)" .-> DEV
-    FV(["failed-validation-NN.md<br/>the proposed phase restarts"]):::userInput
+    FV(["failed-validation-NN.md<br/>06 (code) · a spec-level decision → a drift<br/>the proposed phase restarts"]):::userInput
 ```
 
 ## 4.2 Test points — where we test, and what it proves
 
 In the `as` SDD, testing starts on the **developer's machine** and continues on one of two paths — depending on whether the `## Review and merge` section of `conventions.md` says there is a PR (`PR submission`). The points are not redundancy: each one proves something **different**, and none can replace another. The tests run from the machine-readable run table of `plan.md`; the structure of this table and of the two coverage tables is described in section 10.2 of [The artifact files of a cycle](cycle-artifacts.md).
 
-1. **`validate` (07) — the quality gate**, on the developer's **local machine**, on the cycle branch. Fast tests → static layer (the "Static and security checks" list of `conventions.md`, including Sonar, and the code review) → heavy tests → DoD gate. At the end of a green full round the **`test-reviewer`** agent compares the tests with `test-conventions.md`, the spec and the plan. A failure starts a self-healing loop (at most three fix attempts).
-2. **PR-less branch: deploy + dev test (`as-merge-deploy-test`, 09).** After bringing in the main branch and the version bump — if `conventions.md` has a deploy section — the skill deploys to the test environment after a confirmation, waits for the health check, and runs the dev test (`test-report/dev-test/`); only a green result leads to the merge. **There is no pre-merge test round:** the local `07` is the quality gate, and the PR-less branch is meant for a one-developer project without parallel merges. The deploy runs **before** the merge, so a failed dev test stops before the merge and the `main` stays untouched.
+1. **`validate` (07) — the quality gate**, on the developer's **local machine**, on the cycle branch. Fast tests → static layer (the "Static and security checks" list of `conventions.md`, including Sonar, and the code review) → heavy tests → DoD gate. At the end of a green full round the **`test-reviewer`** agent compares the tests with `test-conventions.md`, the spec and the plan. A failure starts a self-healing loop (at most three fix attempts). If the deploy section of `conventions.md` is `ready`, the run table also needs a **`package-smoke`** row: it starts the built package with the configuration of the deployment template, waits for the health check, then stops it — or a stated exception in the deploy section (`**package-smoke:** none — <who, when, why>`); without either, the entry of the validation stops. **If the cycle affects the deployment**, the full round also runs a **trial deploy** after the heavy tests: the project's hook (`.alespec-hooks/sandbox.sh`) deploys the code of the cycle into a trial target (a sandbox or a local cluster) and smoke-tests it — it does not touch the shared development environment —, and its failure goes into the fix loop; without a trial target `package-smoke` protects with a deployment-like configuration ([the trial deploy and the hook](conventions.md#the-trial-deploy-and-alespec-hookssandboxsh)).
+2. **PR-less branch: deploy + dev test (`as-merge-deploy-test`, 09).** After bringing in the main branch and the version bump — if `conventions.md` has a deploy section — the skill deploys to the test environment after a confirmation, waits for the health check, and runs the dev test (`test-report/dev-test/`); only a green result leads to the merge. **There is no pre-merge test round:** the local `07` is the quality gate, and the PR-less branch is meant for a one-developer project without parallel merges. The deploy runs **before** the merge, so a failed dev test stops before the merge and the `main` stays untouched. On a failure the `Failure diagnostics` command saves the cause first (`dev-test/diagnostics.log`), and only then does the rollback command run. Then **the fix loop starts** — on the pattern of the PR round the validating skill runs into the `test-report/dev-test/` folder (the first round from the dev test failure, with fixing agents, a shared counter, the trial deploy of the full round on the bumped version); after a green loop the deploy and the dev test run again. A manual way back (failure description → `06` → `07` → `08` → `09`) comes only after the loop ran out, a non-fixable case or an environment error. If the deploy chain has never run successfully (no `DEPLOY_LAST_SUCCESS` line in `.alespec-env/deploy.env`), the confirmation question says that this is the **first run** of the chain, and a failure is a fault of the deploy chain (an environment fault), not of the cycle.
 3. **PR branch: the PR round (`as-merge`, 09b).** After bringing in the main branch and the version bump, **the same validation skill runs** (`/as-validate`, in a quick-flow cycle `/as-validate-quick-flow`) as on the developer's machine — the same tests, checks, `test-reviewer` and fix loop — only the round folder differs: `test-report/pr-validate/`. If the local green full round covers the same code, the round can be skipped (`skipped.md`). Whether the PR can be merged is stated by the **provider**; the dev test and the release belong to the **project's CI/CD**, outside the framework.
+
+**The certificate in the local tests.** If the project says `HTTPS everywhere: yes`, HTTPS runs in the local tests too — on the mocks and the helper components as well —, with local certificates generated per run (`local-tls.py`), and for every HTTPS connection of the plan a positive (green with the trusted CA) and a negative (unknown CA, expired, wrong host name → refusal) test runs. So an error of the certificate handling shows in the loop of `07`, not in the deployed environment.
 
 **Recommendation for the PR branch:** the branch policy should require two approvals, one from a **Tester** and one from a **Developer**, and earlier approvals should go stale when the PR gets a new commit. The framework does not enforce this — whether the PR can be merged is decided by the provider's policy.
 
@@ -142,7 +147,7 @@ flowchart LR
     classDef fb fill:#ffedd5,stroke:#ea580c,stroke-width:2px,color:#7c2d12;
     classDef out fill:#f1f5f9,stroke:#64748b,stroke-width:2px,color:#1e293b,stroke-dasharray: 5 3;
 
-    VP1["<b>1. validate (07)</b><br/>local dev machine<br/>tests + Sonar + code review + test review<br/><i>proves: the implementation matches the spec</i>"]:::dev
+    VP1["<b>1. validate (07)</b><br/>local dev machine<br/>tests + package-smoke + Sonar + code review + test review<br/><i>proves: the implementation matches the spec</i>"]:::dev
     NOPR["<b>2. no PR: deploy + dev-test</b><br/>as-merge-deploy-test, before the merge<br/><i>proves: it works in the test environment</i>"]:::review
     PRV["<b>3. PR: the PR round</b><br/>as-validate into pr-validate/, with the fix loop<br/><i>proves: it still works merged with the main branch</i>"]:::review
     MERGE(["merge"]):::dev
@@ -156,7 +161,7 @@ flowchart LR
     PRV -. "FAIL" .-> FB
 ```
 
-> **Closing the cycle.** Without a PR the cycle closes with the **dev test and the merge** (with the merge alone if there is no deploy section); on the PR branch with the **merge of the PR**. Without a PR at the merge; on the PR branch **after the green result of the merge gate, before the merge** (on the cycle's branch, so the closing is part of the PR and is on `main` too) the roadmap gets the `✅` mark, and the generated `cycle-status.md` shows the same. The parameters of the installation on the PR-less path live in one place: [conventions.md: Deploy to the test environment](conventions.md#deploy-to-the-test-environment-the-installation-in-one-place). On the PR branch, what comes after — dev deploy, dev test, release — is outside the framework ([The Ale-spec SDLC](alespec-sdlc.md), [Centralized SDD](centralized-ci.md)).
+> **Closing the cycle.** Without a PR the cycle closes with the **dev test and the merge** (with the merge alone if there is no deploy section); on the PR branch with the **merge of the PR**. Without a PR at the merge; on the PR branch **after the green result of the merge gate, before the merge** (on the cycle's branch, so the closing is part of the PR and is on `main` too) the roadmap gets the `✅` mark, and the generated `cycle-status.md` shows the same. After a green dev test the skill writes the trace of the last successful deploy (date and version) into the `DEPLOY_LAST_SUCCESS` line of `.alespec-env/deploy.env`, and commits it together with the dev-test evidence. The parameters of the installation on the PR-less path live in one place: [conventions.md: Deploy to the test environment](conventions.md#deploy-to-the-test-environment-the-installation-in-one-place). On the PR branch, what comes after — dev deploy, dev test, release — is outside the framework ([The Ale-spec SDLC](alespec-sdlc.md), [Centralized SDD](centralized-ci.md)).
 
 > *The earlier, full detailed process diagram lives on on its own page: [The detailed process diagram](process-diagram.md).*
 
@@ -165,12 +170,14 @@ flowchart LR
 
 A bug can come at any time — in the middle of a running cycle too. The entry point is **`/as-report-bug`**: it collects the bug material (expected and observed behavior, reproduction, the affected release, a **reproducing test**), and **recommends** by the phase of the running cycle; the decision is the user's.
 
+**A defect of the project or the framework getting stuck?** `/as-report-bug` is for a defect of the **project**. If the **framework** got stuck or behaved wrongly — it stopped with a failure description, its fix loop ran out, a manual workaround was needed, or a review showed that it routed wrongly —, **`/as-report-alespec-issue`** writes an analysis for the framework's developers (`.alespec-issues/`, after approval an issue in the framework's repository). The stopping closing messages remind of it in one line.
+
 | Where the running cycle stands | Recommendation | What happens |
 |---|---|---|
 | in planning (`02`–`04`) | part of the running cycle | `bugfix-XX/bug-report.md` in the folder of the cycle — `02`/`03a` read it as an input and incorporate it |
 | past planning (`05`–`09`) | a separate bugfix cycle | the running cycle is **suspended** (everything committed + a `suspended.md` marker), and the `cycle-KK_bugfix-for-MM_<slug>` cycle starts from the main branch (with quick-flow `cycle-KK_quick-flow_bugfix-for-MM_<slug>`) |
 
-The bugfix cycle runs through the usual way, and at the merge it bumps **`PATCH`**. Then, back on the suspended branch, the first step is **`/as-synchronize-cycle`**: it brings in the fresh main branch, deletes the marker, and hands over to `05` — after most fixes it is a `PASS`, and the cycle continues where it stood. A suspended cycle does not occupy the implementation lane (the refined `PW1`), but while its marker stands, every phase skill stops. In detail: sections `5.`–`6.` of [The Ale-spec SDLC](alespec-sdlc.md).
+The bugfix cycle runs through the usual way, and at the merge it bumps **`PATCH`**. Then, back on the suspended branch, the first step is **`/as-synchronize-cycle`**: first it checks mechanically whether the bugfix cycle is already closed on the main branch (`✅` on its roadmap heading — if not, it stops, because the cycle would continue without the fix), then it brings in the fresh main branch, deletes the marker, and hands over to `05` — after most fixes it is a `PASS`, and the cycle continues where it stood. A suspended cycle does not occupy the implementation lane (the refined `PW1`), but while its marker stands, every phase skill stops. In detail: sections `5.`–`6.` of [The Ale-spec SDLC](alespec-sdlc.md).
 
 ## 4.4 The write boundary of the planning phases
 
@@ -184,31 +191,37 @@ A script guards the boundary: before the phase-closing commit, `write-scope-chec
 
 **The architecture in the plan.** The "reference the decision — write out the execution" rule holds for the architecture too: that the project is layered, and which processing model it follows, is a decision (the `## Architecture` section of `conventions.md`); which change goes into which layer in this cycle, and which way the call passes through them, is execution — so `03a` writes the `### Architecture in the cycle` subsection into every plan, and with a layer table the `Layer:` field into every `[P-…]` entry.
 
+**A cycle that affects the deployment.** If the cycle affects the manifest or the configuration of the runtime environment — anything that is not a plain package swap: a configuration key in the deployment set, a new secret, a new environment variable, a certificate, a domain —, `03a` states it in the `Deployment` subsection of the plan (`Affects deployment: yes — <what changes>`), and trying out the deployment becomes **the cycle's own, tested task**: the full round of the validation runs a trial deploy (without a trial target, a deployment-like `package-smoke`), it is not the dev test at the end of the cycle that discovers it. The gate recognises it from two machine signals (a `[P-…]` file matching the `Deploy files` patterns of `conventions.md`; a deploy-time row of KF1): next to a signal a missing field or a `no` stops the planning.
+
+**The deployment in the plan.** If the `Dev deploy` cell of a row of the `Configuration lifecycle` (KF1) table names a source injected at deploy time (environment variable, secret, ConfigMap/Secret, template parameter, Helm value, mount), the cell must hold a `[P-…]` reference that changes the deployment template, or the file of the existing template (`file` or `file:line`) — otherwise the setting would exist only locally. The form is guarded by the mechanical gate of `05` (`C7`, `Must fix`), the content by `analyzer-exec`: does the `[P-…]` really change the template, and for a secret, is its name in the `Required secrets` field of the deploy section.
+
 ## 4.5 Failure descriptions, reopening and a main branch that moved ahead
+
+**The cause of a failure description: verified or an assumption.** A failure description does not inherit the cause of its predecessor, and its header states whether the cause is verified (an output of a check in the evidence folder or a `file:line` proves it) or an assumption (then the first task is verifying it) — the `failed-validation.py check` gate measures it before the commit.
 <a id="main-ahead"></a>
 
 **When the main branch is ahead.** At the start of every phase skill, `main-ahead-check.py` checks whether the main branch moved ahead under the cycle branch. If it did, the phase **stops**, prints the fact and the newest commits, and offers the copy-ready `/as-synchronize-cycle` command. The cycle end, `00`/`01`, the helper commands outside a cycle and the CI run do not stop on this. The three branches of the synchronization (after a bugfix returns, a bugfix in the running cycle, and "the main branch is simply ahead") hand over according to where the cycle stands: after the analysis to `05`, in planning to the next phase, in a quick-flow cycle to the quick-flow ([The Ale-spec SDLC](alespec-sdlc.md), section 6).
 
 **The route of reopening.** When a finished phase gets a new input — a `Recorded` bug ticket (`bugfix-XX/`) or an `Open` **`failed-validation-NN.md`** failure description — the phase **reopens its own document** (`Draft`; `03b` opens to `Ready for test planning`, `06` to `Ready for implementation`), incorporates the input, writes the status of the input as `Incorporated`, and the chain then runs through the following phases. If the input is meant for an earlier phase, the phase stops and points there.
 
-**The `failed-validation-NN.md`.** When a check waits for a human — the validation stopped (after three fix attempts, or because the defect cannot be fixed), the dev test failed, or the PR round stopped — a failure description is written in the folder where the round ran (`validate/`, `pr-validate/`, `dev-test/`): what failed, why the loop stopped, what it tried, in which phase the defect may be, and the **command to continue** (`input: @…/failed-validation-NN.md`). Its life runs `Open` → `Incorporated` → `Closed`: the incorporating phase writes `Incorporated`, the next green run of the check closes it. The number is continuous within a folder and is not reused. **The validation does not change the status of a planning document** — the description is the input, and the receiving phase decides about its own document. Locally the console, on the PR the PR comment prints the whole continuation prompt. **The failure description describes a real stop** (an external cause, the loop does not converge, the drift limit, the missing approval in the PR round): an error of the plan and the spec is not a failure description but a mechanical fix or a drift (4.6) — the receiving phase of a failure description is `06` (code) or `08` (generated documentation).
+**The `failed-validation-NN.md`.** When a check waits for a human — the validation stopped (after three fix attempts, or because the defect cannot be fixed), the dev test failed, or the PR round stopped — a failure description is written in the folder where the round ran (`validate/`, `pr-validate/`, `dev-test/` — here it refers to `diagnostics.log`, and on the first run of the deploy chain it describes an environment fault, without a phase): what failed, why the loop stopped, what it tried, in which phase the defect may be, and the **command to continue** (`input: @…/failed-validation-NN.md` — in the closing message `phase-close.py` chooses it from the `Suggested phase` field: code → `/as-implement`, generated documentation → `/as-doc-sync`; for a drift proposal and at the drift limit there is no command, the decision is the user's). Its life runs `Open` → `Incorporated` → `Closed`: the incorporating phase writes `Incorporated`, the next green run of the check closes it. The number is continuous within a folder and is not reused. **The validation does not change the status of a planning document** — the description is the input, and the receiving phase decides about its own document. Locally the console, on the PR the PR comment prints the whole continuation prompt. **The failure description describes a real stop** (an external cause, the loop does not converge, the drift limit, the missing approval in the PR round): an error of the plan and the spec is not a failure description but a mechanical fix or a drift (4.6) — the receiving phase of a failure description is `06` (only for a **code-level** decision) or `08` (generated documentation); a decision at the level of the spec / `DoD` is a `drift-NN`. **A classification runs before the stop:** if an open `Must fix` is a content error — among them if the correct fix clashes with the text of an approved `DoD-NN` (the `[spec-conflict: DoD-NN]` marking of the review) —, the validation opens a drift and does not stop; the used-up three fix attempts do not exclude this. Next to a marked item the failure description cannot suggest `06` (`validate-gate-check.py` fails). **No output of the validation sends anyone back to specifying or designing** — neither the failure description, nor the closing message, nor the report of an agent.
 
 ## 4.6 A change to the approved spec and plan: a mechanical fix or a drift
 
 The spec and the plan go through a serious approval, so after the approval **no phase sends the user back** to the spec or the planning phase. There are two routes:
 
-- **A mechanical error** — what does not change what the cycle has to deliver, what we test and what the expected result is: a typo, a cross-reference, a command cell of the machine-readable run table, a difference between two documents in favour of the approved value. Any phase fixes it in place without asking (`05`, `06`, `07` and its fix round too), and `tasks.md` at any time. Whether the fix really was mechanical is decided by a machine: `contract-guard.py` compares the **structure** of the old and the new document (the `DoD` rows, the expected result of the `TS-NN` blocks, the content columns of the run table and the selector of the command), with the same parsers the gates read with.
+- **A mechanical error** — what does not change what the cycle has to deliver, what we test and what the expected result is: a typo, a cross-reference, a command cell of the machine-readable run table, a difference between two documents in favour of the approved value, and adding a run prerequisite proven during the run (an environment variable, a start flag, a port) to the `E2E infrastructure` / `Environment coordinates` section of the plan, if it does not change the behaviour. Any phase fixes it in place without asking (`05`, `06`, `07` and its fix round too), and `tasks.md` at any time. Whether the fix really was mechanical is decided by a machine: `contract-guard.py` compares the **structure** of the old and the new document (the `DoD` rows, the expected result of the `TS-NN` blocks, the content columns of the run table and the selector of the command), with the same parsers the gates read with.
 - **A content change** — something cannot be implemented the way we designed it; something was missed; a new requirement came. This is a **drift**: a numbered (`drift-NN`, cycle-level), reason-categorised (`not feasible` · `missed` · `new requirement`) change approved by the user in order (spec → plan → tasks). The drift files (`spec-drift-NN.md`, `plan-drift-NN.md`, the `## drift-NN` section of `tasks.md`) live separately until the approval; after it the change is incorporated in place in the document with a `(drift-NN)` marker, with a `Changes` log at the end of the document — so every script reads the fresh state. A `DoD` weakening is stated by the drift file in a highlighted line.
 
-A drift is created by `06` (the plan cannot be implemented that way because of reality), by `07` (the validation finds a content gap — the tasks of the drift are done by `implement-fixer`, then a new full round comes, the counter restarts) and by the user's request (re-running `02`/`03` on an approved document, after `05` closed). In the PR round there is nobody to approve: there the validation writes a drift proposal and stops for a human decision. With a pending drift `06`, `07`, `08` and the end of the cycle do not start (`drift-check.py`); in the validation at most three drifts can be born per cycle. There is no drift in the quick-flow: the validation fixes `spec-plan.md` directly, and a silent weakening of the tests is signalled by `contract-guard.py` there too. **Information meant for the next cycle** is not a drift: it goes into the `Input from prev cycle` subsection of the target cycle in the roadmap at once, by appending (if the target cycle is not in the roadmap yet, into the `Input for future cycles` section, which `as-add-cycles` assigns). If the item is meant for the **next** cycle and carries more concrete data than one sentence (a field list, error cases, an example request / response), the detail goes into the `spec-input-for-upcoming.md` of the own cycle, and only a one-line pointer into the roadmap: `as-add-cycles` takes it over when it takes up the next cycle (from the file of the previous cycle, and as a safety net from every other cycle folder) into the `spec-input-from-prev.md` of the new cycle; if the next cycle had already been taken up, its `02` follows the pointer and works from the source file.
+A drift is created by `06` (the plan cannot be implemented that way because of reality), by `07` (the validation finds a content gap, or the correct fix clashes with the text of a `DoD-NN` — the `[spec-conflict: DoD-NN]` marking of the review —, or the fixer agent escalates: the escalation and the question of the fixer always go to the orchestrator, and the classification decides; the tasks of the drift are done by `implement-fixer`, then a new full round comes, the counter restarts; a drift can be opened even after the three fix attempts are used up) and by the user's request (re-running `02`/`03` on an approved document, after `05` closed). In the PR round there is nobody to approve: there the validation writes a drift proposal and stops for a human decision (`pr-round.py` classifies this not as exhaustion but as a human decision, even if the three attempts are used up). With a pending drift `06`, `07`, `08` and the end of the cycle do not start (`drift-check.py`); in the validation at most three drifts can be born per cycle. There is no drift in the quick-flow: the validation fixes `spec-plan.md` directly, and a silent weakening of the tests is signalled by `contract-guard.py` there too. **Information meant for the next cycle** is not a drift: it goes into the `Input from prev cycle` subsection of the target cycle in the roadmap at once, by appending (if the target cycle is not in the roadmap yet, into the `Input for future cycles` section, which `as-add-cycles` assigns). If the item is meant for the **next** cycle and carries more concrete data than one sentence (a field list, error cases, an example request / response), the detail goes into the `spec-input-for-upcoming.md` of the own cycle, and only a one-line pointer into the roadmap: `as-add-cycles` takes it over when it takes up the next cycle (from the file of the previous cycle, and as a safety net from every other cycle folder) into the `spec-input-from-prev.md` of the new cycle; if the next cycle had already been taken up, its `02` follows the pointer and works from the source file.
 
 ## 4.7 Example prompt flow (walking through one cycle)
 
 Walking through a concrete cycle, `cycle-02-oidc-login`, in the order of the prompts. `00`/`01` are a **one-off** setup, `02`–`09` repeat **per cycle**. Start every phase with its own starting prompt, in a **new chat session**; replace `<cycle-name>` and the other placeholders. In the block below, the `→` lines mark the interaction taking place in the phase (interview, approval, loop).
 
 ```
-# ①  00 — Project initialisation  (only for an empty project, once)
-Run the command: `/as-init-project input: OIDC-based login for the mobile bank frontend`
+# ①  00 — Project setup  (first for an empty project; can be re-run at any time)
+Run the command: `/as-project-setup input: OIDC-based login for the mobile bank frontend`
    → the agent asks through the conventions (tech stack, tests, merge strategy) → conventions.md
 
 # ②  01 — Managing cycles
@@ -218,8 +231,9 @@ Run the command: `/as-add-cycles input: New cycle — OIDC login for the mobile 
 # ③  02 — Writing the spec
 Run the command: `/as-write-spec input: @specs/roadmap.md`
    → spec-questions.md questions one by one → answers → "the spec is ready, go" → spec.md (Ready for planning)
-   → closing message: /clear, then /as-write-code-plan …, below it the description of the next step:
+   → the phase's own sentence with the link of spec.md, then the closing message (the output of phase-close.py, the end of the answer): the commit line → the description of the next step:
      The description of `/as-write-code-plan`: https://github.com/berkiadamalerant/ale-spec/blob/<tag>/docs/en/skills-and-agents.md#as-write-code-plan
+     → /clear, then /as-write-code-plan …
 
 # ④  03a — Writing the code plan
 Run the command: `/as-write-code-plan input: @specs/cycle-02-oidc-login/spec.md`
@@ -247,7 +261,7 @@ Run the command: `/as-implement input: @specs/cycle-02-oidc-login/tasks.md`
 
 # ⑨  07 — Validation
 Run the command: `/as-validate input: @specs/cycle-02-oidc-login`
-   → fast tests → Sonar + code review (reviewer subagent) → heavy tests + DoD → test review (test-reviewer);
+   → entry lint (with a ready deploy a package-smoke row or an exception) → fast tests → Sonar + code review (reviewer subagent) → heavy tests + DoD → test review (test-reviewer);
      on FAIL a self-healing loop → PASS → status of spec/plan/tasks: Done
 
 # ⑩  08 — Doc-sync
@@ -257,7 +271,13 @@ Run the command: `/as-doc-sync input: @specs/cycle-02-oidc-login`
 # ⑪  09 — Merge and deploy test  (the PR-less path; with a PR: /as-create-pr → /as-merge)
 Run the command: `/as-merge-deploy-test input: @specs/cycle-02-oidc-login`
    → gates (status + clean review + doc-sync) → bring in main + version bump
-   → deploy to the test environment (if there is a deploy section) + dev test
+   → deploy to the test environment (if there is a deploy section; the first run of the chain is flagged) + dev test
+     three choices at the confirmation: deploy · no · the deploy is skipped, the dev test runs on the running instance
+       (the running version printed; if the plan says "The cycle deploys itself: yes", the skip is recommended —
+        the trace in deploy-log.md, DEPLOY_LAST_SUCCESS is not written)
+     on failure: Failure diagnostics → dev-test/diagnostics.log → rollback → FIX LOOP
+       (/as-validate round-folder: dev-test, with a trial deploy on the bumped version) → deploy + dev test again;
+       when the loop runs out / on an environment error: restore the bump + failed-validation-NN.md; when green: DEPLOY_LAST_SUCCESS
    → merge (with manual confirmation) → closing the roadmap + cycle-status.md
 ```
 

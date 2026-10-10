@@ -434,7 +434,7 @@ ask_languages() {
 # ── 2/c. lépés: A ciklusvég üzemmódja és a CI-ágens ────────────────
 # Két kérdés, a másodikat csak a központosított válasz nyitja meg. Izolált
 # válasznál a `.ci/` mappa NEM jön létre — a hiánya is információ: a
-# `00-init-project` kereszt-ellenőrzése ezt veti össze az `SDD mode` mezővel.
+# `00-project-setup` kereszt-ellenőrzése ezt veti össze az `SDD mode` mezővel.
 ask_sdd_mode() {
   # Flaggel megadott értéket nem kérdezünk újra (12.4).
   if [[ -n "${SDD_MODE_CHOICE}" ]]; then
@@ -948,7 +948,7 @@ show_summary() {
     separator
     echo ""
     echo -e "  ${GRAY}Kezdéshez indítsd el az Antigravity CLI-t a projektedben,"
-    echo -e "  és kérd a ${CYAN}as-init-project${GRAY} skill futtatását.${RESET}"
+    echo -e "  és kérd a ${CYAN}as-project-setup${GRAY} skill futtatását.${RESET}"
   elif [[ "${PLATFORM_CHOICE}" == "claude" ]]; then
     echo -e "  ${WHITE}Platform:${RESET} ${BOLD}Claude Code${RESET}"
     echo ""
@@ -960,7 +960,7 @@ show_summary() {
     separator
     echo ""
     echo -e "  ${GRAY}Kezdéshez indítsd el a Claude Code-ot a projektedben,"
-    echo -e "  és futtasd a ${CYAN}as-init-project${GRAY} skillt.${RESET}"
+    echo -e "  és futtasd a ${CYAN}as-project-setup${GRAY} skillt.${RESET}"
   elif [[ "${PLATFORM_CHOICE}" == "cursor" ]]; then
     echo -e "  ${WHITE}Platform:${RESET} ${BOLD}Cursor${RESET}"
     echo ""
@@ -975,7 +975,7 @@ show_summary() {
     separator
     echo ""
     echo -e "  ${GRAY}Kezdéshez indítsd el a Cursor Agent CLI-t (${CYAN}agent${GRAY}) a projektedben,"
-    echo -e "  és kérd a ${CYAN}as-init-project${GRAY} skill futtatását.${RESET}"
+    echo -e "  és kérd a ${CYAN}as-project-setup${GRAY} skill futtatását.${RESET}"
   elif [[ "${PLATFORM_CHOICE}" == "codex" ]]; then
     echo -e "  ${WHITE}Platform:${RESET} ${BOLD}Codex CLI${RESET}"
     echo ""
@@ -993,7 +993,7 @@ show_summary() {
     separator
     echo ""
     echo -e "  ${GRAY}Kezdéshez indítsd el a Codex CLI-t a projektedben,"
-    echo -e "  és kérd a ${CYAN}as-init-project${GRAY} skill futtatását.${RESET}"
+    echo -e "  és kérd a ${CYAN}as-project-setup${GRAY} skill futtatását.${RESET}"
   else
     echo -e "  ${WHITE}Platform:${RESET} ${BOLD}GitHub Copilot (CLI & IDE)${RESET}"
     echo ""
@@ -1005,7 +1005,7 @@ show_summary() {
     separator
     echo ""
     echo -e "  ${GRAY}Kezdéshez a Copilot Chat ablakban vagy a Copilot CLI-ben"
-    echo -e "  hívd meg a ${CYAN}/as-init-project${GRAY} skillt a kezdéshez!${RESET}"
+    echo -e "  hívd meg a ${CYAN}/as-project-setup${GRAY} skillt a kezdéshez!${RESET}"
   fi
   echo ""
 }

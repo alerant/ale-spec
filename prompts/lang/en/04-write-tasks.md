@@ -103,8 +103,18 @@ Two further rules for the state file:
 *"The quality check of the task list passed. Is the task list ready for implementation? If you confirm, I will switch it to `Ready for implementation` status."*
 
 <!-- ANCHOR:zaro-uzenet -->
-> *"The task list is done. We can continue with step 5 (analyze — cross-phase consistency check). Before starting the new phase, be sure to run a `/clear` command to empty the context, then use this command:
+**The closing message:** the phase's own sentence, then the output of `phase-close.py` — run it, and pass it on **verbatim**; nothing after it. The script gives the commit line, the link to the description of the next step, the `/clear` prompt and the command, in this order:
+
+> *"The task list is done. We can continue with step 5 (analyze — cross-phase consistency check)."*
+
+```bash
+python3 <platform-scripts-mappa>/phase-close.py --phase 04 --result pass --cycle specs/cycle-NN-<cycle-name>
+```
+
+_If the script cannot run, the tail by hand, in the same order:_
+> `Commit: <identifier> — <message>`
+> <doc-link:`/as-analyze`|skills-and-agents#as-analyze>
+> *Before starting the new phase, be sure to run a `/clear` command to empty the context, then use this command:*
 > ```
 > /as-analyze input: @specs/cycle-NN-<cycle-name>
 > ```
-> <doc-link:`/as-analyze`|skills-and-agents#as-analyze>"*

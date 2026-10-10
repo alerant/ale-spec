@@ -22,10 +22,13 @@ Kilépő kód — ez dönt, nem az LLM ítélete:
       készül, vagy STOP + humán (projekt-szintű küszöb).
   2 = használati hiba (hiányzó paraméter, elérhetetlen API, ismeretlen projekt)
 
-Paraméterek: `--url`, `--project-key`, `--token`. Ha nincs megadva, a
-`SONAR_HOST_URL` / `SONAR_PROJECT_KEY` / `SONAR_TOKEN` környezeti változókból
-olvas, illetve megpróbálja a `conventions.md` `## Sonar minőségellenőrzés`
-szekciójából és a `sonar-project.properties`-ből kiszedni.
+Paraméterek: `--url`, `--project-key`, `--token`. Ha nincs megadva, a betöltési
+sorrend szerint olvas: env var (`SONAR_HOST_URL` / `SONAR_PROJECT_KEY` /
+`SONAR_TOKEN`) → `.alespec-secrets/` → `.alespec-env/sonar.env` (`SONAR_HOST`,
+`SONAR_PORT`, `SONAR_SCHEME`, `SONAR_PROJECT_KEY`), végül a
+`sonar-project.properties`. A markdownból címet és kulcsot nem olvas. A kulcs
+ciklusonként külön (`<kulcs>-cycle-NN`) mindkét módban; `remote` módban a token
+kötelező.
 
 A `--out <fájl>` megadásakor markdown összefoglalót is ír (a kör-mappába
 `sonar-report.md` néven) — így a TR3 bizonyíték is megvan, LLM nélkül.
@@ -43,7 +46,7 @@ from pathlib import Path
 
 from lang_keys import fld, sec
 from secrets_env import load_secrets
-from sonar_common import cycle_token, project_key_for, read_mode, read_url_and_key
+from sonar_common import cycle_token, local_mode_warnings, project_key_for, read_mode, settings
 
 BLOCKING = ("BLOCKER", "CRITICAL", "MAJOR")
 ALL_SEVERITIES = ("BLOCKER", "CRITICAL", "MAJOR", "MINOR", "INFO")
@@ -80,27 +83,6 @@ def wait_for_analysis(base_url, key, token, timeout):
                   file=sys.stderr)
             return
         time.sleep(3)
-
-
-def from_conventions(path):
-    """(url, project_key) best-effort a conventions.md Sonar szekciójából."""
-    c_url, c_key = read_url_and_key(path)
-    if c_url or c_key:
-        return c_url, c_key
-    try:
-        text = Path(path).read_text(encoding="utf-8")
-    except Exception:
-        return None, None
-    m = re.search(r"^#+\s*Sonar.*$", text, re.MULTILINE | re.IGNORECASE)
-    if not m:
-        return None, None
-    tail = text[m.end():]
-    nxt = re.search(r"^#+\s", tail, re.MULTILINE)
-    block = tail[: nxt.start()] if nxt else tail
-    url = re.search(r"https?://[^\s`)>]+", block)
-    key = re.search(r"(?:projectKey|project key|projekt kulcs)\s*[:=]\s*`?([\w.:\-]+)`?",
-                    block, re.IGNORECASE)
-    return (url.group(0) if url else None), (key.group(1) if key else None)
 
 
 def from_properties(repo):
@@ -167,8 +149,8 @@ def main():
     parser.add_argument("--token", default=os.environ.get("SONAR_TOKEN"))
     parser.add_argument("--branch", default=None)
     parser.add_argument("--cycle", default=None,
-                        help="a ciklus mappája vagy neve; `Sonar mode: central` esetén a projekt-kulcs "
-                             "`<kulcs>-cycle-NN` lesz (alapból a --out útvonalából)")
+                        help="a ciklus mappája vagy neve; a projekt-kulcs `<kulcs>-cycle-NN` "
+                             "(mindkét módban; alapból a --out útvonalából)")
     parser.add_argument("--conventions", default="conventions.md")
     parser.add_argument("--repo", default=".")
     parser.add_argument("--out", default=None, help="markdown összefoglaló ide (kör-mappa/sonar-report.md)")
@@ -181,9 +163,14 @@ def main():
     args = parser.parse_args()
 
     mode, mode_err = read_mode(args.conventions)
+    if not mode and not mode_err:
+        # a kapu hívása maga mondja, hogy Sonar-réteg kell — a hiányzó szakasz itt hiba
+        _, mode_err = read_mode(args.conventions, strict=True)
     if mode_err:
         print("HIBA: " + mode_err, file=sys.stderr)
         return 2
+    for warning in local_mode_warnings(args.conventions):
+        print(warning, file=sys.stderr)
     if mode == "none":
         print("Sonar: kihagyva (Sonar mode: none)")
         if args.out:
@@ -193,27 +180,30 @@ def main():
         print("VERDICT: SKIPPED — Sonar mode: none")
         return 0
 
-    url, key = args.url, args.project_key
+    # Az adatok a `.alespec-env/`-ből (a betöltési sorrend szerint: env var →
+    # `.alespec-secrets/` → `.alespec-env/`); a `--url` / `--project-key` felülírja.
+    st = settings(args.conventions, mode)
+    url = args.url or st["url"]
+    key = args.project_key or st["key"]
     if not (url and key):
-        c_url, c_key = from_conventions(args.conventions)
         p_url, p_key = from_properties(args.repo)
-        url = url or c_url or p_url
-        key = key or c_key or p_key
-    if mode == "central":
-        cycle = cycle_token(args.cycle, args.out)
-        if not cycle:
-            print("HIBA: `Sonar mode: central` — a ciklus nem állapítható meg a projekt-kulcshoz; "
-                  "add meg a --cycle kapcsolóval.", file=sys.stderr)
-            return 2
-        key = project_key_for(key, cycle)
-        if not args.token:
-            print("HIBA: `Sonar mode: central` — a SONAR_TOKEN kötelező (a secrets/ mappából vagy env varból).",
-                  file=sys.stderr)
-            return 2
+        url, key = url or p_url, key or p_key
+    token = args.token or st["token"]
+    cycle = cycle_token(args.cycle, args.out)
+    if not cycle:
+        print(f"HIBA: `Sonar mode: {mode}` — a ciklus nem állapítható meg a projekt-kulcshoz "
+              "(`<kulcs>-cycle-NN`); add meg a --cycle kapcsolóval.", file=sys.stderr)
+        return 2
+    key = project_key_for(key, cycle)
+    if mode == "remote" and not token:
+        print("HIBA: `Sonar mode: remote` — a SONAR_TOKEN kötelező (a `.alespec-secrets/` mappából "
+              "vagy env varból).", file=sys.stderr)
+        return 2
+    args.token = token
     if not url or not key:
-        print("HIBA: hiányzik a Sonar URL vagy a projectKey. Add meg a --url / --project-key "
-              "kapcsolóval, vagy a SONAR_HOST_URL / SONAR_PROJECT_KEY env-változóval.",
-              file=sys.stderr)
+        print("HIBA: hiányzik a Sonar címe vagy a projekt-kulcs — a `.alespec-env/sonar.env` "
+              "`SONAR_HOST` / `SONAR_PORT` / `SONAR_SCHEME` / `SONAR_PROJECT_KEY` sorai (vagy a "
+              "--url / --project-key kapcsoló, a SONAR_HOST_URL env var).", file=sys.stderr)
         return 2
 
     wait_for_analysis(url, key, args.token, args.wait)

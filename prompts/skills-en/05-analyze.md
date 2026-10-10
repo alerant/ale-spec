@@ -95,7 +95,7 @@ If you need a helper file for the analysis (a note, an intermediate list), it go
 
 0. **Identifying the cycle:** if the user gave a cycle/file, use that; otherwise offer the most recent `specs/cycle-*` folder for confirmation — <!-- INCLUDE:lang/common.md#ciklus-beazonositas --> — and wait for the answer before moving on.
 
-1. **`conventions.md` existence check:** read `conventions.md` in the root of the project. If it does not exist, **STOP** — tell the user that they should return to the `00` project initialization phase, and do not continue.
+1. **`conventions.md` existence check:** read `conventions.md` in the root of the project. If it does not exist, **STOP** — tell the user that they should return to the `00` project setup (`/as-project-setup`) phase, and do not continue.
 
 2. **Tasks status:** read the status of `specs/cycle-NN-<cycle-name>/tasks.md`. **If it is not `<status:ready_for_implement>`, STOP** — the task list is not closed yet. Report it, and they should return to the `04` tasks phase. (Exception: if the status bears a `<status:ready_for_implement> [analyze-loop]` marker, an earlier analyze loop was interrupted — see "Continuing after an interrupted run".)
 
@@ -117,7 +117,7 @@ If you need a helper file for the analysis (a note, an intermediate list), it go
      - the branch is **not pushed / there is no PR for it** (`git rev-parse --verify origin/feature/cycle-NN-<cycle-name>` gives an error) → `git rebase origin/main`,
      - the branch **is pushed or a PR is open** → `git merge origin/main` (a rebase would require a force push).
 
-     **Before** bringing it in, note the tip of the branch of the cycle (`PRE=$(git rev-parse HEAD)`). Report in one line what you brought in (`git log --oneline` about the commits brought in) — **do not ask for separate permission**, you are working on the own branch of the cycle, this is not destructive. **In case of a conflict, STOP**: list the conflicting files, and ask for a decision; do **not** resolve the generated documents (`docs-generated/`) and `specs/test-conventions.md` by hand — that is the business of `08`.
+     **Before** bringing it in, note the tip of the branch of the cycle (`PRE=$(git rev-parse HEAD)`). Report in one line what you brought in (`git log --oneline` about the commits brought in) — **do not ask for separate permission**, you are working on the own branch of the cycle, this is not destructive. **A roadmap conflict is not a question:** if `specs/roadmap.md` is among the conflicting files, first run `python3 <platform-scripts-mappa>/roadmap-merge.py --file specs/roadmap.md` — the script merges the three git versions (common ancestor, the cycle branch, the main branch) cycle section by cycle section, and `git add`s the result (during a rebase too; there again at every stopped commit, then `git rebase --continue`). `exit 0` → the roadmap is resolved; `exit 1` → both sides rewrote the same section substantively: STOP, the script names the section. For the other conflicting files the rule is unchanged. **In case of any other conflict, STOP**: list the conflicting files, and ask for a decision; do **not** resolve the generated documents (`docs-generated/`) and `specs/test-conventions.md` by hand — that is the business of `08`.
 
    - **After bringing it in, produce the REBASE FILE LIST (BR1/a):**
      ```bash
@@ -208,7 +208,7 @@ The diagnosis looks for problems in **5 categories** (done by the three semantic
 
 1. **Duplications** — the same decision several times within the plan; `tasks.md` describes the test-case steps of the plan again; a redundant task. **Taking over an elaborated artifact of the spec into the plan verbatim is NOT duplication** (KX3) — that is the mandatory self-containedness.
 2. **Ambiguity** — vague notions, missing metrics, an unmeasurable acceptance criterion.
-3. **Under-specification** — a missing acceptance criterion, an undefined component, a plan section that cannot be assigned to a task.
+3. **Under-specification** — a missing acceptance criterion, an undefined component, a plan section that cannot be assigned to a task, an error-handling DoD item that does not state the end result of an error of the secondary operation (a cleanup, a release).
 4. **Convention conflicts** — a deviation from `conventions.md` (tech stack, naming, test tool, merge strategy, structure).
 5. **Coverage gaps** — the mapping of requirement ↔ task: is there a spec requirement to which no task belongs, or a task that cannot be traced back to the plan.
 
@@ -322,6 +322,7 @@ A cheaper LLM has to be given a concrete target, not "back to the appropriate ph
 | An unfilled placeholder in a `[CHECK]`/`[OPS]` command (`T5`) | **04** | `06` issues the command verbatim: it would have to guess |
 | Scope overreach (SC1 — `SC2`/`SC3`): a plan capability has no spec source, or a planned section was left out of the `<sec:reverse_coverage>` table | **02** (if the capability is needed → a DoD point), **03** (if it is not needed → an exception + `<sec:out_of_scope>`; if it is a supporting section → `<status:support_marker> — <reason>`) | it cannot be developed without an acceptance criterion |
 | <sec:config_lifecycle> (KF1) incomplete or missing | **03** | the propagation of the parameter is a planning question |
+| the `Dev deploy` cell names a source injected at deploy time without a reference (`C7`), or the reference does not pass on the value (6.i) | **03** | the link between the deploy-time configuration and the deployment is a planning question |
 | A spec test case was not mapped onto a plan test case (TP1) / a missing environment preparation (TP3) | **03** | `test-runner` reads only the plan |
 | A missing mandatory table (`<sec:spec_coverage>`, `<sec:reverse_coverage>` → 03; `<sec:plan_coverage>` → 04) | the owner of the table | a left-out table = a skipped gate |
 | A missing/duplicated `DoD-NN` identifier | **02** | the per-item counter of 07 builds on this |
@@ -652,7 +653,7 @@ Steps **in order**:
 4. **If the user did not ask for some suggestions:** say in one sentence how many, and that they can be found in the tables of the report with a `[ ]` cell — the `PASS` was born alongside consciously accepted suggestions.
 5. Tell the user the next step and the starting command of the phase:
 <!-- INCLUDE:lang/05-analyze.md#zaro-uzenet -->
-   > **At the end of the answer place the direct, clickable link to `analyze-report.md`.**
+   > **Place the direct, clickable link to `analyze-report.md`** — in the phase's own sentence, **before** the output of `phase-close.py`: the script's output is the end of the answer, nothing after it. Next to the link, also before the script's output, one line: if the user thinks the framework got stuck here (not the project's documents), `/as-report-alespec-issue` writes an analysis about it for the framework's developers — likewise if a fixer stopped with its emergency brake.
 
 ### FAIL (`max X` reached without a PASS)
 

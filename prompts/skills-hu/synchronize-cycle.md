@@ -52,6 +52,11 @@ _Remote nélkül `main`, `git fetch` nélkül; a `main` helyére a `conventions.
 
 ## A ág — a hibajavító ciklus landolt, visszatérünk a felfüggesztett ciklusba
 
+0. **Landolt-e valóban a hibajavító ciklus** — gépi ellenőrzés, a jelölő törlése előtt:
+   ```bash
+   python3 <platform-scripts-mappa>/main-ahead-check.py --suspension specs/cycle-NN-<cycle-name>
+   ```
+   A script a `suspended.md`-ből kiolvassa a hibajavító ciklust, és a fő branch `specs/roadmap.md`-jében megnézi, lezárt-e (`✅` — a `09b` írja a beolvasztás előtt). `exit 0` → tovább; `exit 1` → **STOP**: a hibajavító ciklus még nincs a fő branch-en, a felfüggesztett ciklus nélküle folytatódna — mondd ki, és add meg a hibajavító ciklus következő parancsát (`/as-cycle-status`); `exit 3` → a script nem tudta eldönteni (nincs ciklusnév a jelölőben, nincs roadmap) — kérdezd meg a felhasználót, beolvadt-e már.
 1. **A ciklus ága.** Ha nem a ciklus ágán állsz, válts rá: `git switch <a ciklus ága>` — a név a `conventions.md` `## <sec:cv_git_conventions>` szekciójának `<field:f_branch_naming>` mezője szerint (a hibajavító ciklus hibajegyének `<field:f_suspended_cycle>` mezője is megnevezi). Csak tiszta munkafa mellett válts; commitolatlan munkánál előbb kérdezz.
 2. **Mi változott a fő branch-en az elágazás óta** — a referenciapont a `main`, nem a bugfix-ág:
    ```bash
@@ -62,7 +67,8 @@ _Remote nélkül `main`, `git fetch` nélkül; a `main` helyére a `conventions.
 3. **A friss fő branch behozása — a push-állapot szerint, nem hardkódolt rebase-zel:**
    - az ág **nincs pusholva, és nincs rá PR** (`git ls-remote --heads origin <a ciklus ága>` üres — **és `origin` nélkül is**: a remote nélküli ág nincs pusholva) → `git rebase origin/main`;
    - az ág **pusholva van, vagy PR van rá** → `git merge origin/main` (egy pusholt ág átírása mások munkáját rontaná el).
-   Ütközésnél **ne találd ki a feloldást**: listázd az ütköző fájlokat, és nem egyértelmű esetben STOP, a felhasználó dönt.
+   **A roadmap ütközése nem kérdés:** ha az ütköző fájlok között ott a `specs/roadmap.md`, előbb futtasd: `python3 <platform-scripts-mappa>/roadmap-merge.py --file specs/roadmap.md` — a script a git három változatából (közös ős, a ciklus ága, a fő branch) ciklus-szakaszonként fésül össze, és `git add`-olja az eredményt (rebase közben is; ott minden megálló commitnál újra, utána `git rebase --continue`). `exit 0` → a roadmap feloldva; `exit 1` → ugyanazt a szakaszt mindkét oldal érdemben átírta: STOP, a script megnevezi a szakaszt. A többi ütköző fájlra a szabály változatlan.
+   A többi ütközésnél **ne találd ki a feloldást**: listázd az ütköző fájlokat, és nem egyértelmű esetben STOP, a felhasználó dönt.
 4. **A jelölő törlése — commitolva**, ettől kezdve a fázis-skillek nem állnak meg: <!-- INCLUDE:shared/commit-no-ask.md#commit-rule -->
    ```bash
    git rm specs/cycle-NN-<cycle-name>/suspended.md
@@ -80,7 +86,7 @@ Akkor fut, ha a ciklus nincs felfüggesztve, de a fő branch-re az elágazás ó
 
 1. **A ciklus ága** — mint az A/1.
 2. **Mi változott a fő branch-en** — mint az A/2.
-3. **A friss fő branch behozása** — mint az A/3: nincs pusholva és nincs rá PR → `rebase`; pusholva van vagy PR van rá → `merge`; ütközésnél STOP, a felhasználó dönt.
+3. **A friss fő branch behozása** — mint az A/3: nincs pusholva és nincs rá PR → `rebase`; pusholva van vagy PR van rá → `merge`; a roadmap ütközését a `roadmap-merge.py` oldja fel, minden más ütközésnél STOP, a felhasználó dönt.
 4. **Jelölő nincs, nincs mit törölni.** A `rebase` vagy a `merge` maga a nyom; külön commit nem kell.
 5. **Átadás** — a lenti *Átadás a ciklus helyzete szerint* szakasz szerint.
 

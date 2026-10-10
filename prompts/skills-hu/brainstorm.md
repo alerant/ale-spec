@@ -107,7 +107,7 @@ A brainstorm értéke azon áll vagy bukik, hogy a javaslatok **ehhez a rendszer
 | `docs-generated/README.md` | a mappa-index: ebből tudod meg, mi más van még ott |
 | `specs/roadmap.md` | mi van már betervezve, mi kész, mi függ mitől |
 
-**Ha ezek egyike sem létezik** (greenfield ötletelés, még nem futott `00-init-project`): ez nem hiba, és **nem STOP**. Jelezd egy sorban, hogy tiszta lapról ötletelünk, és a session végén a kilépő kapu a `/as-init-project` lesz, nem a `/as-add-cycles`.
+**Ha ezek egyike sem létezik** (greenfield ötletelés, még nem futott `00-project-setup`): ez nem hiba, és **nem STOP**. Jelezd egy sorban, hogy tiszta lapról ötletelünk, és a session végén a kilépő kapu a `/as-project-setup` lesz, nem a `/as-add-cycles`.
 
 ### 2.b Téma szerint behúzva (csak ha kell)
 
@@ -174,10 +174,10 @@ Amikor a téma megérett — vagy a felhasználó lezárja —, tegyél két dol
 |---|---|
 | több ciklusra bomló téma, létező projektben | `/as-add-cycles brainstorm: NN` — a roadmap kiegészítése és a `cycle-design-input.md` feltöltése a brainstormból |
 | egy kicsi, jól körülhatárolt feladat | `/as-quick-flow input: <a feladat egy mondatban>` |
-| még nincs projekt-konvenció (greenfield) | `/as-init-project`, majd `/as-add-cycles brainstorm: NN` |
+| még nincs projekt-konvenció (greenfield) | `/as-project-setup`, majd `/as-add-cycles brainstorm: NN` |
 | a téma nem érett meg | maradjon `<status:in_progress>`; a folytatás `/as-brainstorm folytassuk a NN-est` |
 
-A javasolt parancs mellé tedd a hozzá tartozó leírás sorát (csak a felajánlott lépését): <doc-link:`/as-add-cycles`|skills-and-agents#as-add-cycles> · <doc-link:`/as-quick-flow`|skills-and-agents#as-quick-flow> · <doc-link:`/as-init-project`|skills-and-agents#as-init-project>
+A javasolt parancs mellé tedd a hozzá tartozó leírás sorát (csak a felajánlott lépését): <doc-link:`/as-add-cycles`|skills-and-agents#as-add-cycles> · <doc-link:`/as-quick-flow`|skills-and-agents#as-quick-flow> · <doc-link:`/as-project-setup`|skills-and-agents#as-project-setup>
 
 A `/as-add-cycles` átvétele a **híd**: a nyers brainstorm helyi és gitignore-olt, a belőle desztillált `cycle-design-input.md` viszont commitba kerül. **Egy híd, egy irány** — a `02-write-spec` nem a brainstormot olvassa, hanem a `cycle-design-input.md`-t.
 
@@ -190,7 +190,7 @@ A `/as-add-cycles` átvétele a **híd**: a nyers brainstorm helyi és gitignore
 - **A felhasználó nem tudja, mit akar.** Ne kérj tőle specifikációt. Kérdezz a *problémáról*, ne a megoldásról: mi fáj ma, mikor derült ki, mi a legrosszabb, ami emiatt megtörténhet.
 - **A téma túl nagy egy sessionre.** Ne próbáld egy fájlba tömni. Zárd le a jelenlegit a megszületett döntésekkel, és javasolj külön sessiont a leválasztható részre — a `## <sec:bs_log>`-ban hivatkozz rá.
 - **A felhasználó implementációt kér.** Nem itt: javasold a `/as-quick-flow`-t vagy a `/as-add-cycles`-t, és zárd le a brainstormot.
-- **Egy döntés a `conventions.md` megváltoztatását igényli.** Ez nem a brainstorm dolga: írd be döntésként és nyitott kérdésként, hogy a konvenció-változás külön, tudatos lépés (`/as-init-project` vagy a `conventions-change` folyamat szerint).
+- **Egy döntés a `conventions.md` megváltoztatását igényli.** Ez nem a brainstorm dolga: írd be döntésként és nyitott kérdésként, hogy a konvenció-változás külön, tudatos lépés (`/as-project-setup` vagy a `conventions-change` folyamat szerint).
 
 ---
 

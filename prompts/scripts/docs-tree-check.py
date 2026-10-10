@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""A kétnyelvű `docs/` dokumentáció-fa determinisztikus kapuja (`DG1`–`DG9`).
+"""A kétnyelvű `docs/` dokumentáció-fa determinisztikus kapuja (`DG1`–`DG10`).
 
 Miért kell: a `lang-parity-check.py` docstringje pontosan ezt a hibaosztályt írja
 le a prompt-fákra — a kézzel tartott kétnyelvű fák CSENDBEN szétcsúsznak. A
@@ -30,6 +30,13 @@ Amit ellenőriz:
                                soronként ≡ az ágens frontmatterének `called_by` listája,
                                mindkét nyelven (a fázis-skill a fázisszámával — a `03a` és
                                a `03b` együtt `03` —, a többi skill `as-<név>` alakban)
+  DG10 a doksi-példák script-hívásai — a `docs/<lang>/*.md` kódblokkjaiban és a
+                               `prompts/ci/pipelines/*.example.yml` fájlokban a keretrendszer-
+                               scriptek (`.ci/<név>.sh`, `install.sh`, `…/scripts/<név>.py`,
+                               `<platform-scripts-mappa>/<név>.py`) hívásai a scriptekhez mérve:
+                               a script létezik, minden `--kapcsoló` szerepel a forrásában, és
+                               minden `AS_*` környezeti változót olvas legalább egy
+                               `prompts/ci/*.sh` vagy `prompts/scripts/*.py` fájl
 
 Amit NEM ellenőriz: a fordítás jelentés-helyességét (ugyanaz a korlát, mint a
 `lang-parity-check.py` 11.11-nél), a szövegek minőségét és a külső (http) linkek
@@ -75,7 +82,7 @@ DOC_TOKEN_TREES = ("skills-hu", "skills-en", "shared-hu", "shared-en", "agents-h
 # DG8 — a következő lépést felajánló üzenetek (a `lang/<nyelv>/` horgonyai, „fájl#horgony”).
 # Ami ide új záró / folytató üzenetként kerül, annak linket is kell adni.
 DOC_LINK_REQUIRED = (
-    "00-init-project.md#zaro-uzenet", "01-add-cycles.md#A-mod-zaro-uzenet",
+    "00-project-setup.md#zaro-uzenet", "01-add-cycles.md#A-mod-zaro-uzenet",
     "01-add-cycles.md#B-mod-zaro-uzenet", "02-write-spec.md#zaro-uzenet",
     "03a-write-code-plan.md#zaro-uzenet", "03b-write-test-plan.md#zaro-uzenet",
     "04-write-tasks.md#zaro-uzenet", "05-analyze.md#zaro-uzenet", "06-implement.md#zaro-uzenet",
@@ -471,6 +478,112 @@ def check_agent_callers(rep, root, docs_dir, langs):
                 rep.fail("DG9", where, f"`{name}`: a `{x}` hívó fölös (nincs a `called_by`-ban)")
 
 
+# ── DG10 ──────────────────────────────────────────────────────────────────────
+# A keretrendszer-script hívása egy kódsorban. A `<platform-scripts-mappa>/x.py`
+# és a `.claude/scripts/x.py` alak egyaránt a `prompts/scripts/x.py`-ra mutat.
+SCRIPT_CALL_RE = re.compile(
+    r"(?:(?<![\w.-])\.ci/(?P<ci>[\w-]+\.sh)"
+    r"|(?<![\w-])(?P<inst>install\.sh)"
+    r"|(?:/scripts|<platform-scripts-(?:mappa|folder)>)/(?P<py>[\w-]+\.(?:py|sh)))(?![\w.-])")
+OPTION_RE = re.compile(r"(?<![\w-])--([a-z][a-z0-9-]*)")
+ENV_RE = re.compile(r"(?<![\w])(AS_[A-Z0-9_]*[A-Z0-9])(?![\w])")
+PLACEHOLDER_RE = re.compile(r"<[^<>\n]*>")
+# A parancs vége: cső, `;`, `&&`, `||`, szóközzel kezdődő `#` megjegyzés, `>` átirányítás.
+CMD_END_RE = re.compile(r"\||;|&&|(?:^|\s)#|>")
+
+
+def code_lines(path, whole_file):
+    """(sorszám, sor) — a fájl kódsorai: a yml-ben az egész fájl, a markdownban
+    a ``` fence-ek közötti sorok."""
+    lines = path.read_text(encoding="utf-8").splitlines()
+    if whole_file:
+        return list(enumerate(lines, start=1))
+    out, fence = [], None
+    for n, line in enumerate(lines, start=1):
+        if FENCE_RE.match(line):
+            marker = line.strip()[:3]
+            if fence is None:
+                fence = marker
+            elif line.strip().startswith(fence):
+                fence = None
+            continue
+        if fence:
+            out.append((n, line))
+    return out
+
+
+def logical_lines(numbered):
+    """A `\\` sorfolytatással tördelt parancsokat egy sorrá fűzi; a sorszám a
+    parancs ELSŐ soráé."""
+    out, buf, start = [], [], None
+    for n, line in numbered:
+        if start is None:
+            start = n
+        stripped = line.rstrip()
+        if stripped.endswith("\\"):
+            buf.append(stripped[:-1])
+            continue
+        buf.append(line)
+        out.append((start, " ".join(buf)))
+        buf, start = [], None
+    if buf:
+        out.append((start, " ".join(buf)))
+    return out
+
+
+def script_source(root, m):
+    """A hívott script forrás-útvonala és megjelenített neve."""
+    if m.group("ci"):
+        return root / "prompts" / "ci" / m.group("ci"), m.group("ci")
+    if m.group("inst"):
+        return root / "install.sh", "install.sh"
+    return root / "prompts" / "scripts" / m.group("py"), m.group("py")
+
+
+def knows_option(source_text, is_py, opt):
+    """Szöveges jelenlét: a `.py` forrásban string-literálként (`"--x"` — argparse
+    vagy kézi `sys.argv`-feldolgozás), a `.sh` forrásban bárhol önálló szóként
+    (`--x)` / `--x|` case-ág, `"--x"`)."""
+    if is_py:
+        return re.search(r"[\"']--" + re.escape(opt) + r"(?:=[^\"']*)?[\"']", source_text) is not None
+    return re.search(r"(?<![\w-])--" + re.escape(opt) + r"(?![\w-])", source_text) is not None
+
+
+def check_doc_script_calls(rep, root, docs_dir, langs):
+    """DG10 — a doksi-példák script-hívásai és `AS_*` változói a scriptekhez mérve."""
+    targets = [(p, False) for lang in langs for p in sorted((docs_dir / lang).glob("*.md"))]
+    targets += [(p, True) for p in sorted((root / "prompts" / "ci" / "pipelines").glob("*.example.yml"))]
+    readers = sorted((root / "prompts" / "ci").glob("*.sh")) + sorted((root / "prompts" / "scripts").glob("*.py"))
+    reader_text = "\n".join(p.read_text(encoding="utf-8") for p in readers)
+    src_cache = {}
+    for path, whole in targets:
+        label = path.relative_to(root).as_posix()
+        numbered = code_lines(path, whole)
+        for n, line in numbered:
+            for var in sorted(set(ENV_RE.findall(line))):
+                if not re.search(r"(?<![\w])" + re.escape(var) + r"(?![\w])", reader_text):
+                    rep.fail("DG10", f"{label}:{n}",
+                             f"az `{var}` környezeti változót egyetlen `prompts/ci/*.sh` / "
+                             "`prompts/scripts/*.py` sem olvassa")
+        for n, line in logical_lines(numbered):
+            for m in SCRIPT_CALL_RE.finditer(line):
+                source, name = script_source(root, m)
+                if not source.is_file():
+                    rep.fail("DG10", f"{label}:{n}",
+                             f"a `{name}` script nem létezik ({source.relative_to(root).as_posix()})")
+                    continue
+                if source not in src_cache:
+                    src_cache[source] = source.read_text(encoding="utf-8")
+                rest = PLACEHOLDER_RE.sub(" ", line[m.end():])
+                end = CMD_END_RE.search(rest)
+                if end:
+                    rest = rest[:end.start()]
+                for opt in dict.fromkeys(OPTION_RE.findall(rest)):
+                    if not knows_option(src_cache[source], source.suffix == ".py", opt):
+                        rep.fail("DG10", f"{label}:{n}",
+                                 f"a `--{opt}` kapcsolót a `{name}` nem ismeri")
+
+
 def print_doc_links(root, langs):
     for rel, n, page, anchor in doc_tokens(root):
         frag = f"#{anchor}" if anchor else ""
@@ -530,6 +643,7 @@ def main():
     check_doc_tokens(rep, root, docs_dir, langs)
     check_doc_link_required(rep, root)
     check_agent_callers(rep, root, docs_dir, langs)
+    check_doc_script_calls(rep, root, docs_dir, langs)
 
     print(f"DOCS-TREE — nyelvi ágak: {', '.join(langs)} (referencia: {ref}) · "
           f"{len(scanned)} oldal · {pairs} fájlpár ellenőrizve")

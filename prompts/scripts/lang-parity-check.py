@@ -405,7 +405,7 @@ def check_descriptions(prompts_dir, langs, ref, rep):
 # jelentésben áll — a „párja hiányzik” jelzés ott téves riasztás volna. A kulcs-paritás
 # (mindkét nyelvi szeletben megvan) rájuk is érvényes.
 LITERAL_CHECK_EXEMPT = {("status", "deploy_ready"), ("status", "deploy_none"),
-                        ("status", "dev_test_none")}
+                        ("status", "dev_test_none"), ("status", "trial_none")}
 
 
 def check_status_keys(prompts_dir, langs, ref, rep):

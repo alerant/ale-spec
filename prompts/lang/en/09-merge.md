@@ -12,19 +12,21 @@
 > *"Validation and review are clean (07), the doc-sync gate is green. I am ready to merge according to the `<provider>` strategy (`feature/cycle-NN-<cycle-name>` → `<target branch>`). May I proceed?"*
 
 <!-- ANCHOR:zaro-uzenet -->
-> *"Validation and code review succeeded in 07, the doc-sync gate is green, and I closed the cycle according to the Merge strategy in `conventions.md` (`<local merge: squash | merge commit | rebase — by the Merge type` / `PR created>`). The cycle closed successfully, and it produced version `<X.Y.Z>` (`VERSION`).*
->
-> *The next cycle can begin. Before starting the new cycle, be sure to run a `/clear` command to empty the context.*
->
-> *To add a new cycle:*
+> *"Validation and code review succeeded in 07, the doc-sync gate is green, and I closed the cycle according to the Merge strategy in `conventions.md` (`<local merge: squash | merge commit | rebase — by the Merge type` / `PR created>`). The cycle closed successfully, and it produced version `<X.Y.Z>` (`VERSION`)."*
+
+Then the output of `phase-close.py`, **verbatim** — the script chooses the next step from the roadmap (is there a next, still open cycle):
+
+```bash
+python3 <platform-scripts-mappa>/phase-close.py --phase 09 --result pass --cycle specs/cycle-NN-<cycle-name>
+```
+
+_If the script cannot run, the tail by hand, in the same order — ONE command according to the roadmap:_
+> `Commit: <identifier> — <message>`
+> <there is a next, open cycle on the roadmap: <doc-link:`/as-write-spec`|skills-and-agents#as-write-spec> | there is none: <doc-link:`/as-add-cycles`|skills-and-agents#as-add-cycles>>
+> *Before starting the new cycle, be sure to run a `/clear` command to empty the context, then use this command:*
 > ```
-> /as-add-cycles
+> <a next cycle: /as-write-spec input: @specs/roadmap.md, cycle: cycle-NN-<cycle-name> | none: /as-add-cycles>
 > ```
-> *Or, if the next cycle is already on the roadmap, straight to the spec phase:*
-> ```
-> /as-write-spec input: @specs/roadmap.md, cycle: cycle-NN-<cycle-name>
-> ```
-> <doc-link:`/as-add-cycles`|skills-and-agents#as-add-cycles> · <doc-link:`/as-write-spec`|skills-and-agents#as-write-spec>"*
 
 <!-- ANCHOR:pr-kotelezo -->
 > *"According to the `## Review and merge` section of `conventions.md`, this project **submits PRs** (`PR submission: yes`). `/as-merge-deploy-test` may only be used in the PR-less mode — with a PR the end of the cycle is two separate steps:*
@@ -39,6 +41,8 @@
 
 <!-- ANCHOR:deploy-megerosites -->
 > *"The cycle is ready for the test environment as version `<X.Y.Z>` (`<commit>`). **What:** the tip of the `feature/cycle-NN-<cycle-name>` branch, `<package / image>:<X.Y.Z>`. **Where:** `<target environment>`. **Command:** `<the build and deploy command, verbatim>`. **If the dev test fails:** `<rollback command>` puts the environment back on the previous version, the version bump is reverted, and `main` stays untouched. May I deploy?"*
+>
+> *Choices: **deploy** · **no** (stop, `main` untouched) · **the deploy is skipped, the dev test runs on the running instance** (running version: `<the query result>`). `<If the plan's <field:f_self_deploys> field is yes: “According to the plan the cycle deploys itself: <the field text> — so I recommend the skip.”>`*
 
 <!-- ANCHOR:deploy-naplo-sablon -->
 ```markdown
@@ -66,31 +70,55 @@
 
 <!-- ANCHOR:dev-teszt-bukas-uzenet -->
 > **[DEV TEST · failed · `<the cause in one word: deploy / health check / test / report gate>`]**
-> *"The dev test failed, `main` is untouched. The evidence is in the `test-report/dev-test/` folder. The test environment <is back on the previous version / the rollback failed too — the environment stands on the faulty `<X.Y.Z>` version and has to be fixed by hand>, the version bump has been reverted. The next step is recorded in a failure description: `test-report/dev-test/failed-validation-NN.md` — the fault is probably in phase <proposed phase>, because <reason>. Run a `/clear` command, then continue like this:*
+> *"The dev test failed, and <the fix loop did not get it green after <N> fix attempts / the error cannot be fixed in the loop / an environment error — the fix loop did not start>; `main` is untouched. The evidence is in the `test-report/dev-test/` folder (together with the rounds of the loop). The test environment <is back on the previous version / the rollback failed too — the environment stands on the faulty `<X.Y.Z>` version and has to be fixed by hand>, the version bump has been reverted. The next step is recorded in a failure description: `test-report/dev-test/failed-validation-NN.md` — the fault is probably in phase <proposed phase>, because <reason>. <one or two sentences on what the receiving phase has to take into account>. From there the flow returns here the usual way: … → 07 → 08 → `/as-merge-deploy-test`; the version bump is recalculated, and the deploy and the dev test run again."*
+
+Then the output of `phase-close.py`, **verbatim** — the script chooses the command from the `<field:f_fv_phase>` field of the failure description:
+
+```bash
+python3 <platform-scripts-mappa>/phase-close.py --phase 09 --result stop --cycle specs/cycle-NN-<cycle-name> --failure-description specs/cycle-NN-<cycle-name>/test-report/dev-test/failed-validation-NN.md
+```
+
+_If the script cannot run, the tail by hand, in the same order:_
+> `Commit: <identifier> — <message>`
+> *<doc-link:the stop route|self-healing-loops#failed-validation>*
+> *Run a `/clear` command, then continue like this:*
 > ```
 > /as-implement input: @specs/cycle-NN-<cycle-name>/test-report/dev-test/failed-validation-NN.md
 > ```
-> *<doc-link:the stop route|self-healing-loops#failed-validation>*
-> *<one or two sentences on what the receiving phase has to take into account>. From there the flow returns here the usual way: … → 07 → 08 → `/as-merge-deploy-test`; the version bump is recalculated, and the deploy and the dev test run again."*
 >
 > _The command belongs to the proposed phase: code, or a content gap of the plan → `/as-implement` (it opens a drift for the gap of the plan) · in a quick-flow cycle (`spec-plan.md`, `tasks.md` or the code) → `/as-quick-flow` · environment fault → no phase: after the fault is removed, `/as-merge-deploy-test input: @specs/cycle-NN-<cycle-name>`._
 > **At the end of the answer: a clickable link to the failure description and to `deploy-log.md`.**
 
 <!-- ANCHOR:zaro-uzenet-create-pr -->
-> *"The PR is open: `<PR link>`. The cycle branch is pushed and `cycle-status.md` is updated. The cycle is still open: the validation of the PR round and the merge close it, in the `as-merge` step.*
->
-> *The next step is the PR round: bringing in the main branch, the validation into the `test-report/pr-validate/` folder, and the merge. Before it, run a `/clear` command to empty the context:*
+> *"The PR is open: `<PR link>`. The cycle branch is pushed and `cycle-status.md` is updated. The cycle is still open: the validation of the PR round and the merge close it, in the `as-merge` step. The next step is the PR round: bringing in the main branch, the validation into the `test-report/pr-validate/` folder, and the merge. In centralized SDD the CI/CD starts this automatically when the PR is opened — in that case you have nothing to do, just wait for the PR comment and the notification."*
+
+Then the output of `phase-close.py`, **verbatim**:
+
+```bash
+python3 <platform-scripts-mappa>/phase-close.py --phase 09a --result pass --cycle specs/cycle-NN-<cycle-name>
+```
+
+_If the script cannot run, the tail by hand, in the same order:_
+> `Commit: <identifier> — <message>`
+> *<doc-link:`/as-merge`|skills-and-agents#as-merge>*
+> *Before it, run a `/clear` command to empty the context:*
 > ```
 > /as-merge input: @specs/cycle-NN-<cycle-name>
 > ```
-> *<doc-link:`/as-merge`|skills-and-agents#as-merge>*
-> *In centralized SDD the CI/CD starts this automatically when the PR is opened — in that case you have nothing to do, just wait for the PR comment and the notification."*
 
 <!-- ANCHOR:zaro-uzenet-merge -->
-> *"The validation of the PR round was green (or explicitly skipped, because the local validation was for this same code), its evidence is in the `test-report/pr-validate/` folder, and the cycle has been merged into the main branch — the cycle is closed, and it produced version `<X.Y.Z>` (`VERSION`).*
->
+> *"The validation of the PR round was green (or explicitly skipped, because the local validation was for this same code), its evidence is in the `test-report/pr-validate/` folder, and the cycle has been merged into the main branch — the cycle is closed, and it produced version `<X.Y.Z>` (`VERSION`)."*
+
+Then the output of `phase-close.py`, **verbatim** — the script chooses the next step from the roadmap:
+
+```bash
+python3 <platform-scripts-mappa>/phase-close.py --phase 09b --result pass --cycle specs/cycle-NN-<cycle-name>
+```
+
+_If the script cannot run, the tail by hand, in the same order — ONE command according to the roadmap:_
+> `Commit: <identifier> — <message>`
+> <there is a next, open cycle on the roadmap: <doc-link:`/as-write-spec`|skills-and-agents#as-write-spec> | there is none: <doc-link:`/as-add-cycles`|skills-and-agents#as-add-cycles>>
 > *Before starting the next cycle, run a `/clear` command:*
 > ```
-> /as-add-cycles
+> <a next cycle: /as-write-spec input: @specs/roadmap.md, cycle: cycle-NN-<cycle-name> | none: /as-add-cycles>
 > ```
-> <doc-link:`/as-add-cycles`|skills-and-agents#as-add-cycles>"*

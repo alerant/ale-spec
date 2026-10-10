@@ -3,7 +3,7 @@ name: researcher
 description: "(descriptions.json)"
 role: "(descriptions.json)"
 called_by:
-  - "skills/00-init-project.md"
+  - "skills/00-project-setup.md"
   - "skills/01-add-cycles.md"
   - "skills/02-write-spec.md"
   - "skills/03a-write-code-plan.md"
@@ -70,7 +70,7 @@ The goal is that by the end of the cycle, every description and diagram in the p
 
 > **Note:** the `docs-generated/` folder (`architecture.md`, `system-overview.md`, `CHANGELOG.md`, `design-drift.md`) does **not** belong here — it is maintained by the `08-doc-sync` phase (DS4); do not list it among the plan/implementation documents to update.
 
-## Mode B — Ad-hoc exploration (`00-init-project.md`, `02-write-spec.md`, `06-implement.md`, `brainstorm.md`)
+## Mode B — Ad-hoc exploration (`00-project-setup.md`, `02-write-spec.md`, `06-implement.md`, `brainstorm.md`)
 
 The caller specifies a concrete, one-time research goal, for example:
 - "understand this existing module/component: `<path or description>`",

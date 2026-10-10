@@ -13,6 +13,8 @@ A keret **fejlesztési körökben** bővül. Egy kör egy `prompts/improve-listN
 
 **A meta-prompt** (`prompts/meta-improve-prompts.md`) az ágens indító promptja egy kör elején: leírja a workflow-t, a prompt-fájlokat, a scripteket, a tervezési elveket és a körök tartalmi összefoglalóját. A körök **állapotát** nem ő tartja nyilván, hanem az állapot-tábla (3. szakasz).
 
+**A körök egyik forrása: a projektekből érkező ale-spec hibajelentések.** Amikor a keret egy projektben elakad, a `/as-report-alespec-issue` elemzést ír, és a projekt beállítása szerint (alapból) issue-ként küldi a keret repójába, `alespec-issue` címkével és `project:<kód>` címkével. Egy kör felvételekor ezek az issue-k a bemenet részei; a jelentés fejléce rögzíti, melyik keret-verzióval készült (ág, commit, címke) — a felvételkor ezt a mai `main`-nel kell összevetni, mert a leírt viselkedés azóta megváltozhatott.
+
 **A lezárt kör a múlt.** Egy lezárt kör fájljához nem nyúlunk — sem a listájához, sem a `-tasks.md`-jéhez; egy új kör felülírhatja, amit a régi épített, de a régi fájl azt rögzíti, ami akkor történt.
 
 **Kötelező ellenőrzések minden commit előtt** (a repó gyökeréből):
@@ -20,7 +22,7 @@ A keret **fejlesztési körökben** bővül. Egy kör egy `prompts/improve-listN
 | ellenőrzés | parancs | mit őriz |
 |---|---|---|
 | a két prompt-nyelvi fa paritása | `python3 prompts/scripts/lang-parity-check.py` és `… --strict` | a `-hu` és az `-en` fa szerkezete azonos |
-| a dokumentáció fája | `python3 prompts/scripts/docs-tree-check.py` | a `docs/hu` ↔ `docs/en` paritás, a linkek, a nyitólapok mérete |
+| a dokumentáció fája | `python3 prompts/scripts/docs-tree-check.py` | a `docs/hu` ↔ `docs/en` paritás, a linkek, a nyitólapok mérete; a doksi-példák script-hívásai a scriptekhez mérve — minden `--kapcsoló` létezik a hívott scriptben, minden `AS_*` változót olvas egy script (`DG10`) |
 | a termék szövege | `python3 prompts/scripts/product-text-check.py --check` | a termékben nincs belső hivatkozás (kör, döntés-azonosító, meta-prompt) |
 | a quick-flow mérete | telepítés egy scratch-projektbe (`./install.sh --platform claude --prompt-lang <hu\|en> --project-lang <hu\|en> --path <scratch> --force --sdd-mode isolated`), majd `wc -l <scratch>/.claude/skills/as-quick-flow/SKILL.md` | a telepített `as-quick-flow` legfeljebb **445 sor**, mindkét nyelven |
 | az állapot-tábla | `python3 prompts/scripts/improvement-status.py --check` | a `prompts/improvement-status.md` naprakész (3. szakasz) |
@@ -74,8 +76,8 @@ Egy táblában mutatja, melyik kör hol tart. **Generált fájl, kézzel nem sze
 
 ## 4. Verziók és kiadás
 
-- **A release** egy `v<MAJOR>.<MINOR>.<PATCH>` címke a `main`-en (pl. `v0.19.0`, `v0.20.0`). A címkét kézzel, a Felhasználó teszi fel; a scriptek nem címkéznek, csak olvasnak.
+- **A release** egy `v<MAJOR>.<MINOR>.<PATCH>` címke a `main`-en (pl. `v0.19.0`, `v0.20.0`). A címkét a Felhasználó teszi fel, vagy a kérésére az ágens, a GitHub-release-szel együtt (a menet és a token helye a `prompts/meta-improve-prompts.md` „GitHub-release” bekezdésében); a scriptek nem címkéznek, csak olvasnak.
 - **Az állapot-tábla release-oszlopa** az első címke, amely a kör merge commitját tartalmazza — a beolvasztott, de még címkézetlen kör ott `—`. Hogy egy beolvasztott kör melyik kiadásba kerül, a következő címkén múlik.
 - **A telepítő a forrás verzióját a célprojektbe írja:** platformonként egy `alespec-install.json` a platform mappájában (`.claude/`, `.cursor/`, `.codex/`, `.agents/`, `.github/`) — a forrás ága, commitja, `dirty`-je, és a release-címke, de **csak** ha a `main` / `master` egy címkézett commitjáról telepítettél. A célprojektben az `/as-version` (`alespec-version.py`) ezt mutatja egy sorban, a ciklus mappájának `ale-spec.version` fájlja pedig rögzíti, melyik verzióval készült a ciklus (fázisonként, csak ha a verzió változott).
-- **A záró üzenetek dokumentáció-linkje** is a telepített verzióhoz kötődik: a telepítő a `<doc:…>` / `<doc-link:…>` tokeneket a forrás címkéjére (címke nélkül a commit SHA-jára) mutató URL-re oldja fel. Új záró vagy folytató üzenetnél a linket is meg kell adni, és a cél-horgonynak mindkét nyelven léteznie kell — a `docs-tree-check.py` (`DG7`, `DG8`) ezt őrzi.
+- **A záró üzenetek dokumentáció-linkje** is a telepített verzióhoz kötődik: a telepítő a `<doc:…>` / `<doc-link:…>` tokeneket a forrás címkéjére (címke nélkül a commit SHA-jára) mutató URL-re oldja fel. Új záró vagy folytató üzenetnél a linket is meg kell adni — a parancs **elé** (a sorrend: commit → link → `/clear` → parancs) —, és a cél-horgonynak mindkét nyelven léteznie kell — a `docs-tree-check.py` (`DG7`, `DG8`) ezt őrzi. A telepítő ugyanezekből a tokenekből (és a `skills-and-agents` oldal skill-horgonyaiból) generálja a `phase-close.py` link-tábláját (`phase-close-links.json`), így a záró üzenet farka is egy forrásból kapja a linket.
 - **Ezért kell a branch akkor is, ha egy kör ágáról telepítesz** (`improve-listNN`): a verziószám önmagában félrevezetne, a sor ilyenkor `ale-spec improve-listNN @ <sha>` alakú. És **ezért érdemes kiadás előtt címkézni:** a címke a keret egy rögzített, hivatkozható állapota — a telepített projektek ezt a nevet látják.

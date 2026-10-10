@@ -32,8 +32,20 @@ _(Append-only. Written by 06-implement, per task. 07/09 do not write into it.)_
 **What the solution was:** <the approach that finally worked>
 
 <!-- ANCHOR:zaro-uzenet -->
-> *"The implementation is done. We can continue with step 7 (validate). Before starting the new phase, be sure to run a `/clear` command to empty the context, then use this command:*
+**The closing message:** the phase's own sentence, then the output of `phase-close.py` — run it, and pass it on **verbatim**; nothing after it. The script gives the commit line, the link to the description of the next step, the `/clear` prompt and the command, in this order:
+
+> *"The implementation is done. We can continue with step 7 (validate)."*
+
+```bash
+python3 <platform-scripts-mappa>/phase-close.py --phase 06 --result pass --cycle specs/cycle-NN-<cycle-name>
+```
+
+_If the script cannot run, the tail by hand, in the same order:_
+> `Commit: <identifier> — <message>`
+> <doc-link:`/as-validate`|skills-and-agents#as-validate>
+> *Before starting the new phase, be sure to run a `/clear` command to empty the context, then use this command:*
 > ```
 > /as-validate input: @specs/cycle-NN-<cycle-name>
+> # if 06 incorporated a failure description (Incorporated): /as-validate input: @specs/cycle-NN-<cycle-name>/test-report/<dev-test|validate>/failed-validation-NN.md
 > ```
-> <doc-link:`/as-validate`|skills-and-agents#as-validate>"*
+*If the command points to a failure description, the parenthesised sentence of the script stands under it: the validation knows from the command that it runs after the failure description was incorporated, and the reason for starting it by hand is the `/clear`.*

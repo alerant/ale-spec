@@ -60,6 +60,10 @@ An expectation of the form "exactly once" / "is not duplicated" / "produces no l
 
 If the cycle commits to a **scope or an isolation** property (X affects only Y, never Z), then proving it takes **two** observations: that X happened, and that **meanwhile** nothing happened to Z. At least one scenario must contain a step that exercises the path meant to be protected while the effect is under way, with **unchangedness** as its expected result (the other entity's request still succeeds, the other key is untouched). An acceptance criterion that commits to isolation is **not covered** without a negative control.
 
+### 4/b. Certificate: a positive and a negative pair (an HTTPS connection)
+
+**Every row** of the `TLS connections` table of the plan gets at least two scenarios: a **positive** one (a valid certificate issued by the trusted CA → the connection is established) and a **negative** one (an unknown CA → the connection is **refused**; where the certificate verification is turned on, the expired and the wrong-host certificate too). The expected result of the negative one is the **refusal, with a named error** — not a "not 200" response, because that cannot be told apart from a network error. The scenario names the row with one line: `**TLS:** TLS-NN positive` / `**TLS:** TLS-NN negative`. The certificates are produced by the preparation of the machine table, per run (`local-tls.py --hosts <host names> --negative --json`, or the project's own tool), the negative cases come from the same run.
+
 ### 5. Calibration sample — the floor for density (TD5)
 
 The block below is **not** your cycle's content: copy its **density** and its **observation points**, not its subject. A scenario standing on fewer observation points than this is suspicious.

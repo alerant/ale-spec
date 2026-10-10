@@ -1,0 +1,404 @@
+#!/usr/bin/env python3
+"""A fázis záró üzenetének kötelező farka — determinisztikusan, a lemez állapotából.
+
+Miért kell: a záró üzenet utolsó elemei (a commit azonosítója, a következő lépés
+leírásának linkje, a `/clear` felszólítás és a pontos parancs) egy hosszú munkamenet
+végén, a kontextus tömörítése után kimaradhatnak, és ahol két ág van (PR-rel vagy
+anélkül, van-e következő ciklus, melyik fázisnak szól egy hibaleírás), a kész,
+kimásolható mindkét ág rossz választásra csábít. A script a döntést a fájlokból
+hozza meg, és csak a kiválasztott parancsot írja ki.
+
+Kimenet, ebben a sorrendben (a fázis saját mondatai elé kerülhetnek, utána semmi):
+  1. a commit sora (`git log -1`; ha a tárgysor nem a fázisé — commit nélküli lépés —,
+     „a legutóbbi commit” alakban; No-VCS projektben a „nincs verziókezelő” sor)
+  2. a következő lépés leírásának linkje
+  3. a `/clear` felszólítás
+  4. a parancs kódblokkban — vagy, ha nincs folytató parancs (drift-javaslat, a
+     drift-korlát spec-kérdése), annak kimondása
+  (5. hibaleírás bedolgozása utáni validálásnál a zárójeles magyarázó mondat)
+
+A döntések forrása:
+  · a `conventions.md` `## Review and merge` `PR submission` mezője (`08`,
+    `validate-quick-flow`) — hiányzó vagy érvénytelen érték → `exit 2` a mező nevével;
+  · a `specs/roadmap.md` (`09`, `09b`): az első `cycle-NN` címsor a mostani után,
+    `✅` nélkül → a spec fázisa, különben `/as-add-cycles`;
+  · a hibaleírás `Javasolt fázis` mezője (megállás, `--failure-description`):
+    `06` → `/as-implement`, `08` → `/as-doc-sync`, quick-flow → `/as-quick-flow`,
+    `drift-NN` → a felhasználó dönt, a drift-korlát → a spec-kérdés, környezeti
+    hiba → az ellenőrzés újrafuttatása;
+  · a `06` záró üzenete: ha a ciklusban `Bedolgozva` állapotú hibaleírás áll
+    (`dev-test/` vagy `validate/`), a `07` parancsa a hibaleírásra mutat;
+  · a `report-bug` és a `synchronize-cycle`: a ciklus fázis-státuszai.
+
+A linkek a telepítő által generált táblából jönnek (`phase-close-links.json` a
+scriptek mellett — a záró sablonok feloldott `<doc-link:…>` tokenjeiből); a repóban
+futtatva a telepítő feloldóját hívja.
+
+Használat:
+  phase-close.py --phase <00|01|02|03a|03b|04|05|06|07|08|09|09a|09b|quick-flow|
+                          validate-quick-flow|report-bug|synchronize-cycle>
+                 --result <pass|stop> [--cycle <ciklus-mappa>]
+                 [--failure-description <fájl>] [--conventions conventions.md]
+
+Kilépő kód: 0 = kiírva · 2 = hiányzó / érvénytelen bemenet (a mező vagy a fájl neve a
+hibaüzenetben) — alapértéket a script nem választ.
+"""
+import argparse
+import json
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+
+from doc_parsers import pr_submission  # noqa: E402
+from lang_keys import fld, lang, st, ui  # noqa: E402
+
+LINKS_FILE = HERE / "phase-close-links.json"
+ROADMAP = Path("specs/roadmap.md")
+CYCLE_HEAD_RE = re.compile(r"^#{2,4}\s+.*?\b(cycle-\d+)\b(.*)$", re.MULTILINE)
+CYCLE_DIR_RE = re.compile(r"(cycle-\d+[-_][\w.-]+)")
+
+
+def fail(msg):
+    print(f"HIBA: {msg}", file=sys.stderr)
+    sys.exit(2)
+
+
+# ── a link-tábla ───────────────────────────────────────────────────────────────
+def load_links():
+    """{`oldal#horgony`: a feloldott link-mondat}. Telepítve a `phase-close-links.json`,
+    a repóban a telepítő saját feloldója."""
+    if LINKS_FILE.is_file():
+        try:
+            return json.loads(LINKS_FILE.read_text(encoding="utf-8"))
+        except ValueError:
+            return {}
+    helper = HERE / "install-helper.py"
+    if not helper.is_file():
+        return {}
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("install_helper", helper)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    mod.PROJECT_LANG = lang() or "hu"
+    return mod.build_phase_close_links(HERE.parents[1])
+
+
+def link(links, key, label):
+    entry = links.get(key)
+    if isinstance(entry, dict):
+        return entry.get("line", "")
+    if entry:
+        return entry
+    return f"{label}: {key}"
+
+
+# ── a lemez állapota ───────────────────────────────────────────────────────────
+def commit_line():
+    try:
+        out = subprocess.run(["git", "log", "-1", "--format=%h%x09%s"], capture_output=True,
+                             text=True, timeout=30)
+    except (OSError, subprocess.SubprocessError):
+        out = None
+    if out is None or out.returncode != 0 or not out.stdout.strip():
+        return ui("pc_no_vcs")
+    sha, _, subject = out.stdout.strip().partition("\t")
+    if not commit_is_phase(subject, getattr(ARGS, "phase", None)):
+        return ui("pc_commit_previous").format(sha=sha, subject=subject)
+    return ui("pc_commit").format(sha=sha, subject=subject)
+
+
+# A quick-flow commit-üzenete a projekt konvenciója szerinti — a fázis jele nem várható benne.
+FREE_SUBJECT_PHASES = ("quick-flow", "validate-quick-flow")
+
+
+def commit_is_phase(subject, phase):
+    """A legutóbbi commit ennek a fázisnak a commitja-e: a tárgysor (a `cycle-NN:`
+    előtag után) a fázis jelét önálló szóként tartalmazza (`06-implement`, `09 -`,
+    `synchronize-cycle`, `suspended (report-bug)`). Commit nélküli lépésnél (pl. a
+    szinkron B ága) a legutóbbi commit egy korábbi fázisé — azt nem nevezzük a
+    fázis commitjának."""
+    if not phase or phase in FREE_SUBJECT_PHASES:
+        return True
+    rest = re.sub(r"^\s*cycle-\d+\s*:\s*", "", subject or "", flags=re.IGNORECASE)
+    return re.search(r"(?<![\w.])" + re.escape(phase) + r"(?!\w)", rest) is not None
+
+
+def cycle_rel(cycle):
+    p = Path(cycle)
+    try:
+        return p.resolve().relative_to(Path.cwd().resolve()).as_posix()
+    except ValueError:
+        return p.as_posix()
+
+
+def param_word():
+    """A skill-hívás ciklus-paraméterének szava a projekt nyelvén (`ciklus:` / `cycle:`)."""
+    return "cycle" if lang() == "en" else "ciklus"
+
+
+def next_roadmap_cycle(cycle_name):
+    """Az első `cycle-NN` címsor a mostani UTÁN, `✅` nélkül — vagy None. Hiányzó
+    roadmap → `exit 2`."""
+    if not ROADMAP.is_file():
+        fail(f"a `{ROADMAP}` nem található — a következő lépés a roadmapból dől el")
+    text = ROADMAP.read_text(encoding="utf-8")
+    m = re.search(r"cycle-(\d+)", cycle_name or "")
+    current = int(m.group(1)) if m else -1
+    for head in CYCLE_HEAD_RE.finditer(text):
+        num = int(head.group(1).split("-")[1])
+        if num > current and "✅" not in head.group(0):
+            line = head.group(0)
+            dm = CYCLE_DIR_RE.search(line)
+            return dm.group(1) if dm else head.group(1)
+    return None
+
+
+def fv_field(text, key):
+    m = re.search(r"^\*\*" + re.escape(fld(key)) + r":\*\*[ \t]*(.*)$", text, re.MULTILINE)
+    return m.group(1).strip() if m else None
+
+
+def incorporated_description(cycle):
+    """A ciklus `Bedolgozva` állapotú hibaleírása (`dev-test/`, `validate/`) — vagy None."""
+    word = st("fv_incorporated").lower()
+    for folder in ("dev-test", "validate"):
+        base = Path(cycle) / "test-report" / folder
+        if not base.is_dir():
+            continue
+        for p in sorted(base.glob("failed-validation-*.md"), reverse=True):
+            status = fv_field(p.read_text(encoding="utf-8"), "f_status") or ""
+            if status.lower().startswith(word):
+                return p
+    return None
+
+
+def drift_of(text):
+    m = re.search(r"\bdrift-\d{2}\b", text or "")
+    return m.group(0) if m else None
+
+
+# ── a fázis-tábla: a következő lépés ──────────────────────────────────────────
+def full_flow_next(c, phase):
+    """(parancs, link-kulcs) egy teljes flow fázis sikeres lezárása után."""
+    w = param_word()
+    name = Path(c).name
+    table = {
+        "01": (f"/as-write-spec input: @specs/roadmap.md, {w}: {name}", "as-write-spec"),
+        "02": (f"/as-write-code-plan input: @{c}/spec.md, {w}: {name}", "as-write-code-plan"),
+        "03a": (f"/as-write-test-plan input: @{c}/plan.md", "as-write-test-plan"),
+        "03b": (f"/as-write-tasks input: @{c}/plan.md", "as-write-tasks"),
+        "04": (f"/as-analyze input: @{c}", "as-analyze"),
+        "05": (f"/as-implement input: @{c}/tasks.md", "as-implement"),
+        "06": (f"/as-validate input: @{c}", "as-validate"),
+        "07": (f"/as-doc-sync input: @{c}", "as-doc-sync"),
+        "09a": (f"/as-merge input: @{c}", "as-merge"),
+        "quick-flow": (f"/as-validate-quick-flow input: @{c}", "as-validate-quick-flow"),
+    }
+    return table.get(phase)
+
+
+def cycle_end_next(c):
+    """A ciklusvég parancsa a `PR submission` mező szerint (`exit 2`, ha nincs)."""
+    flag = pr_submission(ARGS.conventions)
+    if flag is None:
+        fail(f"a `{ARGS.conventions}` `## Review and merge` szekciójának `PR submission` "
+             "mezője hiányzik vagy érvénytelen (`yes` / `no`) — a ciklusvég ága ebből dől el")
+    if flag:
+        return f"/as-create-pr input: @{c}", "as-create-pr"
+    return f"/as-merge-deploy-test input: @{c}", "as-merge-deploy-test"
+
+
+def after_merge_next(c):
+    nxt = next_roadmap_cycle(Path(c).name if c else "")
+    if nxt:
+        return f"/as-write-spec input: @specs/roadmap.md, {param_word()}: {nxt}", "as-write-spec"
+    return "/as-add-cycles", "as-add-cycles"
+
+
+def stop_next(c, desc_path, rerun):
+    """(parancs | None, link-kulcs, megjegyzés-kulcs | None, megjegyzés-paraméterek) egy
+    megállás után, a hibaleírás `Javasolt fázis` mezője szerint."""
+    if not desc_path:
+        fail("megállásnál kötelező a `--failure-description <fájl>` — a parancs a hibaleírás "
+             "`" + fld("f_fv_phase") + "` mezőjéből dől el")
+    p = Path(desc_path)
+    if not p.is_file():
+        fail(f"a hibaleírás nem található: {desc_path}")
+    phase = fv_field(p.read_text(encoding="utf-8"), "f_fv_phase")
+    if not phase:
+        fail(f"a `{desc_path}` `{fld('f_fv_phase')}` mezője hiányzik")
+    low = phase.lower().strip("`")
+    rel = cycle_rel(p)
+    if re.match(r"^`?0?6\b", low):
+        return f"/as-implement input: @{rel}", "as-implement", None, {}
+    if re.match(r"^`?0?8\b", low):
+        return f"/as-doc-sync input: @{rel}", "as-doc-sync", None, {}
+    if "quick-flow" in low or "tasks.md" in low:
+        return f"/as-quick-flow input: @{rel}", "as-quick-flow", None, {}
+    # a javasolt drift csak a mező ELEJÉN: a `nincs — … drift-01 elvetve` emberi döntés, nem javaslat
+    drift = drift_of(low) if re.match(r"^`?(?:spec-|plan-)?drift-\d{2}\b", low) else None
+    if drift:
+        return None, "failed-validation", "pc_no_command_drift", {"drift": drift, "cycle": c}
+    if "drift" in low:          # a drift-korlát: a spec-kérdés a felhasználóé
+        return None, "failed-validation", "pc_no_command_question", {"path": rel}
+    if re.search(r"környezeti|environment", low):
+        # környezeti hiba: az elhárítása után az ellenőrzés újra
+        return rerun, rerun.split()[0].lstrip("/") if rerun else "failed-validation", "pc_env", {}
+    # minden más `nincs` (emberi döntés, nem javítható eset): a felhasználó dönt
+    return None, "failed-validation", "pc_no_command_question", {"path": rel}
+
+
+def phase_states(c):
+    """A ciklus fázis-táblája a `cycle-status.py` olvasójával: (teljes flow?, [(címke, állapot)])."""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("cycle_status", HERE / "cycle-status.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    is_full, phases, _ = mod.analyze_cycle(Path(c))
+    by_label = {ui(k): k for k in mod._PHASE_TAGS}
+    return is_full, [(by_label.get(label), state) for label, state in phases], mod.DONE
+
+
+_KEY_TO_PHASE = {"ph_spec": "01", "ph_code_plan": "02", "ph_test_plan": "03a", "ph_tasks": "03b",
+                 "ph_analyze": "04", "ph_implement": "05", "ph_validate": "06", "ph_doc_sync": "07"}
+
+
+def first_open_phase_next(c):
+    """A ciklus első le nem zárt fázisának parancsa (a fázis-státuszokból)."""
+    is_full, phases, done = phase_states(c)
+    if not is_full:
+        return f"/as-quick-flow input: @{c}", "as-quick-flow"
+    for key, state in phases:
+        if key in _KEY_TO_PHASE and state != done:
+            return full_flow_next(c, _KEY_TO_PHASE[key])
+    return cycle_end_next(c)
+
+
+def unincorporated_bug(c):
+    word = st("bugfix_incorporated").lower()
+    for p in sorted(Path(c).glob("bugfix-*/bug-report.md")):
+        status = fv_field(p.read_text(encoding="utf-8"), "f_status") or ""
+        if not status.lower().startswith(word):
+            return p
+    return None
+
+
+def spec_closed(c):
+    is_full, phases, done = phase_states(c)
+    first = phases[0] if phases else (None, None)
+    return first[1] == done
+
+
+# ── a kimenet ──────────────────────────────────────────────────────────────────
+def emit(links, command, link_key, note_key=None, note_args=None, extra=None, reminder=None):
+    out = [commit_line()]
+    label = f"`{command.split()[0]}`" if command else link_key
+    key = (f"skills-and-agents#{link_key}" if link_key and link_key.startswith("as-")
+           else {"failed-validation": "self-healing-loops#failed-validation",
+                 "bugfix-route": "full-flow#bugfix-route",
+                 "main-ahead": "full-flow#main-ahead"}.get(link_key, link_key))
+    out.append(link(links, key, label))
+    if command:
+        if note_key:
+            out.append(ui(note_key).format(**(note_args or {})))
+        out.append(ui("pc_clear"))
+        out.append("```")
+        out.append(command)
+        out.append("```")
+        if extra:
+            out.append(extra)
+    else:
+        out.append(ui(note_key).format(**(note_args or {})))
+    if reminder:
+        out.append(reminder)
+    print("\n".join(out))
+    return 0
+
+
+def main():
+    global ARGS
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    ap.add_argument("--phase", required=True,
+                    choices=["00", "01", "02", "03a", "03b", "04", "05", "06", "07", "08", "09", "09a",
+                             "09b", "quick-flow", "validate-quick-flow", "report-bug",
+                             "synchronize-cycle"])
+    ap.add_argument("--result", required=True, choices=["pass", "stop"])
+    ap.add_argument("--cycle", default=None)
+    ap.add_argument("--failure-description", default=None)
+    ap.add_argument("--conventions", default="conventions.md")
+    ARGS = ap.parse_args()
+    if ARGS.phase not in ("00",) and not ARGS.cycle:
+        fail("a `--cycle <ciklus-mappa>` kötelező ennél a fázisnál")
+    c = cycle_rel(ARGS.cycle) if ARGS.cycle else None
+    if c and not Path(c).is_dir() and ARGS.phase != "01":
+        fail(f"nincs ilyen ciklusmappa: {ARGS.cycle}")
+    links = load_links()
+    ph, res = ARGS.phase, ARGS.result
+
+    if res == "stop":
+        rerun = {"07": f"/as-validate input: @{c}", "validate-quick-flow": f"/as-validate-quick-flow input: @{c}",
+                 "09": f"/as-merge-deploy-test input: @{c}", "09b": f"/as-merge input: @{c}"}.get(ph)
+        if rerun is None:
+            fail(f"a `{ph}` fázisnak nincs megállási ága ebben a scriptben")
+        cmd, key, note, args = stop_next(c, ARGS.failure_description, rerun)
+        # Egy megállás (hibaleírás, kimerült hurok, drift-javaslat) a keret elakadása is
+        # lehet: egy sor emlékeztet a hibajelentés parancsára. A sikeres záráson nincs.
+        return emit(links, cmd, key, note, args, reminder=ui("pc_alespec_issue"))
+
+    if ph == "00":
+        return emit(links, "/as-add-cycles", "as-add-cycles")
+    if ph == "06":
+        desc = incorporated_description(c)
+        cmd, key = full_flow_next(c, "06")
+        if desc is not None:
+            cmd = f"/as-validate input: @{cycle_rel(desc)}"
+            return emit(links, cmd, key, extra=ui("pc_revalidation_note"))
+        return emit(links, cmd, key)
+    if ph in ("08", "validate-quick-flow"):
+        cmd, key = cycle_end_next(c)
+        return emit(links, cmd, key)
+    if ph in ("09", "09b"):
+        cmd, key = after_merge_next(c)
+        return emit(links, cmd, key)
+    if ph == "report-bug":
+        # a futó ciklusban: az olvasó fázis (a spec) lezárt → újrajárás a szinkronnal;
+        # különben (és egy új hibajavító ciklusban) a ciklus első nyitott fázisa
+        if unincorporated_bug(c) is not None and spec_closed(c):
+            return emit(links, f"/as-synchronize-cycle input: @{c}", "as-synchronize-cycle")
+        cmd, key = first_open_phase_next(c)
+        if cmd.startswith("/as-quick-flow") and unincorporated_bug(c) is not None:
+            cmd = f"/as-quick-flow input: @{cycle_rel(unincorporated_bug(c))}"
+        if "bugfix-for" in Path(c).name:
+            # egy új hibajavító ciklus első lépése: a hibajavító út leírása
+            return emit(links, cmd, "bugfix-route")
+        return emit(links, cmd, key)
+    if ph == "synchronize-cycle":
+        bug = unincorporated_bug(c)
+        is_full, _phases, _done = phase_states(c)
+        if not is_full:
+            return emit(links, f"/as-quick-flow input: @{c}", "main-ahead")
+        if bug is not None:
+            return emit(links, f"/as-write-spec input: @{c}", "bugfix-route")
+        if (Path(c) / "analyze" / "analyze-report.md").is_file():
+            return emit(links, f"/as-analyze input: @{c}", "main-ahead")
+        cmd, _key = first_open_phase_next(c)
+        return emit(links, cmd, "main-ahead")
+    nxt = full_flow_next(c, ph)
+    if nxt is None:
+        fail(f"a `{ph}` fázisnak nincs következő lépése ebben a scriptben")
+    return emit(links, *nxt)
+
+
+ARGS = None
+
+if __name__ == "__main__":
+    for stream in (sys.stdout, sys.stderr):
+        try:
+            stream.reconfigure(encoding="utf-8", errors="replace")
+        except (AttributeError, ValueError):
+            pass
+    sys.exit(main())

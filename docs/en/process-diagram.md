@@ -16,7 +16,7 @@ flowchart TD
     classDef out fill:#f1f5f9,stroke:#64748b,stroke-width:2px,color:#1e293b,stroke-dasharray: 5 3;
 
     subgraph Setup ["<b>⚙️ PROJECT SETUP (ONCE)</b>"]
-        P00["00 — Project initialisation"]:::setup
+        P00["00 — Project setup (as-project-setup)"]:::setup
         P00_Loop{"Any questions left?"}:::decision
         DocConv["conventions.md"]:::doc
         In00(["User Input: project goals & answers"]):::userInput
@@ -126,21 +126,25 @@ flowchart TD
     P07_Run -- "green (steps 1-3 of the full round)" --> P07_Review
     P07_Run -. "failed test / Sonar / DoD<br/>(the review does not even run)" .-> DocReport
     P07_Review --> DocReport
+    P07_Review -- "full round, the cycle affects deployment" --> P07_Sandbox["trial deploy: .alespec-hooks/sandbox.sh<br/>down → up → smoke → (diag on a failure) → down<br/>into a trial target — it does not touch the running dev instance"]:::dev
+    P07_Sandbox --> DocReport
+    P07_Sandbox -. "exit 4: environment error → stop<br/>(not counted, no fixing agent)" .-> P07_Stop
     DocReport --> P07_Check
 
     %% The validate self-healing loop (07) — tests AND review in one loop
-    P07_Check -- "FAIL: test / Sonar / DoD" --> P07_Fixer["implement-fixer subagent<br/>(06 fix mode, [validate-loop])<br/>work list: round-NN/validate-task.md"]:::dev
+    P07_Check -- "FAIL: test / Sonar / DoD / trial deploy" --> P07_Fixer["implement-fixer subagent<br/>(06 fix mode, [validate-loop])<br/>work list: round-NN/validate-task.md"]:::dev
     P07_Check -- "FAIL: Must Fix finding (MF-NN)" --> P07_RFixer["review-fixer subagent<br/>(06 fix mode, [validate-loop])<br/>work list: round-NN/validate-task.md"]:::dev
     P07_Fixer -- "fix done → light round,<br/>then a full confirming round" --> P07
     P07_RFixer -- "fix done → light round,<br/>then a full confirming round + re-review" --> P07
-    P07_Fixer -. "escalation signal (VD3b)" .-> P07_Esc
-    P07_RFixer -. "escalation signal (VD3b)" .-> P07_Esc
-    P07_Check -- "a MECHANICAL error of the plan / spec<br/>(a command cell, a typo — VD3b)" --> P07_Mech["the validation fixes it in place<br/>(contract-guard.py decides whether it is mechanical)"]:::dev
+    P07_Fixer -. "escalation / question → to the orchestrator" .-> P07_Classify
+    P07_RFixer -. "escalation / question → to the orchestrator" .-> P07_Classify
+    P07_Check -- "a MECHANICAL error of the plan / spec<br/>(a command cell, a typo, a proven e2e prerequisite — VD3b)" --> P07_Mech["the validation fixes it in place<br/>(contract-guard.py decides whether it is mechanical)"]:::dev
     P07_Mech -- "the same round again" --> P07
-    P07_Check -- "not green after three fix attempts /<br/>a case that cannot be fixed / the drift limit" --> P07_Stop["Loop stops → STOP + failed-validation-NN.md<br/>(a real stop: an external cause, no convergence;<br/>for a code failure 06 continues)"]:::doc
-    P07_Check -- "a CONTENT gap (VD3b):<br/>it would only be green by changing a test/DoD,<br/>or the plan covers no scenario for a DoD" --> P07_Esc["Drift: spec-/plan-drift-NN.md<br/>(awaiting approval) → incorporated in place<br/>→ implement-fixer on the tasks of the drift<br/>(in the PR round only a proposal)"]:::doc
+    P07_Check -- "an open Must fix — BEFORE the stop" --> P07_Classify{"VD3b classification: content?<br/>([spec-conflict: DoD-NN] marking · green only by<br/>changing a test/DoD · an uncovered DoD)"}:::decision
+    P07_Classify -- "no — and not green after three fix attempts /<br/>a case that cannot be fixed / the drift limit" --> P07_Stop["Loop stops → STOP + failed-validation-NN.md<br/>(a code-level decision → 06; spec-level → a drift;<br/>the drift limit → the user decides on the spec question)"]:::doc
+    P07_Classify -- "yes — a CONTENT error (even after the three attempts):<br/>the correct fix clashes with a DoD-NN,<br/>it would only be green by changing a test/DoD,<br/>or the plan covers no scenario for a DoD" --> P07_Esc["Drift: spec-/plan-drift-NN.md<br/>(awaiting approval) → incorporated in place<br/>→ implement-fixer on the tasks of the drift<br/>(in the PR round only a proposal — not EXHAUSTED)"]:::doc
     P07_Esc -. "after the user's approval:<br/>a full round, the counter restarts" .-> P07
-    P07_Stop -. "a code failure: 06 continues" .-> P06
+    P07_Stop -. "a code-level decision: 06 continues" .-> P06
 
     %% Validation Pass
     P07_Check -- "PASS (Yes)" --> DocStatusKesz["status of spec.md, plan.md, tasks.md: Done"]:::doc
@@ -154,12 +158,15 @@ flowchart TD
     P08DS_Q --> P08_Plan
     P08_Gate -- "gate green → docs-generated/ consistent" --> P09
 
-    %% Merge (09) — no loop, no subagent; the review has already run in 07
+    %% Merge (09) — a failed dev test starts a fix loop (the validating skill into dev-test/); 09 itself starts no subagent
     P09 --> P09_DocCheck
     P09_DocCheck -. "Yes → doc-sync again before the merge (DS23.2)" .-> P08
-    P09_DocCheck -- "No → according to `## Review and merge` in conventions.md" --> Merge["09 — Merge and deploy test (no PR)<br/>bring in main + bump → deploy + dev-test (if there is a deploy section)<br/>→ merge (RD8) — no pre-merge test round"]
-    P09_DocCheck -- "PR submission: yes" --> MergePR["09a create-pr → 09b merge<br/>bring in main + bump → as-validate into pr-validate/<br/>→ the provider decides on mergeability → merge"]
-    Merge -. "dev-test fails → failed-validation-NN.md (dev-test/)" .-> P07_Stop
+    P09_DocCheck -- "No → according to `## Review and merge` in conventions.md" --> Merge["09 — Merge and deploy test (no PR)<br/>bring in main + bump → confirmation (deploy · no · the deploy is skipped)<br/>→ deploy + dev-test (if there is a deploy section)<br/>→ merge (RD8) — no pre-merge test round"]
+    P09_DocCheck -- "PR submission: yes" --> MergePR["09a create-pr → 09b merge<br/>bring in main + bump → as-validate into pr-validate/<br/>(the trial deploy through the same project hook, in the CI too)<br/>→ the provider decides on mergeability → merge"]
+    Merge -. "dev-test fails → diagnostics (diagnostics.log) → rollback" .-> P09_Loop["fix loop: as-validate into dev-test/<br/>(a full round with a trial deploy, of the bumped version;<br/>shared counter)"]:::dev
+    P09_Loop -- "green → deploy + dev-test again" --> Merge
+    P09_Loop -. "exhausted / cannot be fixed → bump restored,<br/>failed-validation-NN.md (dev-test/)" .-> P07_Stop
+    Merge -. "environment error (prerequisite, unreachable target) → no loop,<br/>bump restored, failed-validation-NN.md (dev-test/)" .-> P07_Stop
     MergePR -. "stops / waits for a human → failed-validation-NN.md (pr-validate/)" .-> P07_Stop
     Merge --> End([Cycle finished])
     MergePR --> End

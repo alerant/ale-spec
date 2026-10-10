@@ -13,6 +13,9 @@ Amit a termék szövegében tilt (FAIL):
   PT3  `L<NN>-D<nn>` — döntés-azonosító
   PT4  `7/<betű>` — hivatkozás a meta-prompt elveire (szóhatárral: a `24/7` nem)
   PT5  `próz…` / `prose` — a „próza" szó (jelentés szerint cserélendő)
+  PT9  visszaküldés specifikálni / tervezni a validálásból („a hibaleírás a tervezési
+       fázishoz irányítja”, „a `02`-nek vagy a `03b`-nek szól”, egy hibaleírásra mutató
+       `/as-write-spec input:`) — a jóváhagyott spec / terv tartalmi kérdése drift
 
 A skill- és ágens-leírásokon (`prompts/lang/<L>/descriptions.json`: a skillek és
 az ágensek `description`-je, az ágensek `role`-ja — ezt látja a felhasználó a
@@ -28,7 +31,7 @@ platform skill-listájában, és ezzel illeszti a modell a kérést a skillhez):
 
 A „termék": `README.md`, `README-HU.md`, `ale-spec-directory-structure.md`, a
 `docs/` fa, `prompts/{skills,shared,agents}-{hu,en}/`, `prompts/lang/`,
-`prompts/scripts/`, `prompts/ci/`, `install.sh`, `install.ps1`.
+`prompts/scripts/`, `prompts/ci/`, `prompts/hooks/`, `install.sh`, `install.ps1`.
 NEM termék: `prompts/improve-list*.md`, `prompts/meta-improve-prompts.md`.
 
 Kivételek: a `EXEMPT` lista (fájl + minta + indok) — kicsi és indokolt marad.
@@ -54,6 +57,13 @@ RULES = [
     ("PT3", re.compile(r"\bL\d+-D\d+")),
     ("PT4", re.compile(r"(?<![\w/])7/[a-z]\b")),
     ("PT5", re.compile(r"pr[óo]z\w*|\bprose\b", re.IGNORECASE)),
+    # PT9 — a validálás nem küld vissza specifikálni vagy tervezni: a jóváhagyott spec és
+    # terv tartalmi kérdése drift (a quick-flow-ban a `spec-plan.md` közvetlen javítása)
+    ("PT9", re.compile(r"tervezési fázishoz irányítja|a 0?3 ?/ ?0?2 fázisban kell rendezni|"
+                       r"`?02`?-(?:re|nek) vagy a `?03b`?-(?:re|nek) (?:irányít|szól)|"
+                       r"directs the decision to the design phase|settled in phase 0?3 ?/ ?0?2|"
+                       r"(?:points|goes) to `?02`? or (?:to )?`?03b`?|"
+                       r"/as-write-spec input: @\S*failed-validation", re.IGNORECASE)),
 ]
 
 # PT6 — megszűnt nevek: (minta, indok). Amelyik kör megszüntet egy skillt, ágenst
@@ -69,6 +79,10 @@ RETIRED = [
     (re.compile(r"\bRD2\b"), "az `RD2` (a 09 újravalidálása) megszűnt"),
     (re.compile(r"re-validate.{0,40}\b09\b|\b09\b.{0,40}re-validate"),
      "a `09` újravalidáló ága megszűnt"),
+    (re.compile(r"(?<![\w-])as-init-project(?![\w-])"),
+     "az `as-init-project` skill átnevezve: as-project-setup (bármikor újrafuttatható)"),
+    (re.compile(r"Sonar mode:?\s*`?central\b|`central`\s+(mód|mode)|\bcentral\s+Sonar\b"),
+     "a `Sonar mode: central` érték megszűnt: a keret által nem kezelt szerver a `remote`"),
 ]
 
 # PT7 — a leírásban megnevezett skill-név (kis- és nagybetű-érzékeny)
@@ -90,7 +104,7 @@ ROOT_FILES = ["README.md", "README-HU.md", "ale-spec-directory-structure.md",
               "install.sh", "install.ps1"]
 TREES = ["docs", "prompts/skills-hu", "prompts/skills-en", "prompts/shared-hu",
          "prompts/shared-en", "prompts/agents-hu", "prompts/agents-en",
-         "prompts/lang", "prompts/scripts", "prompts/ci"]
+         "prompts/lang", "prompts/scripts", "prompts/ci", "prompts/hooks"]
 SKIP_PARTS = {"__pycache__", ".git"}
 
 

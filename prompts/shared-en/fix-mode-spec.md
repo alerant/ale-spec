@@ -17,7 +17,7 @@ The fix mode is a **narrowed entry point:** you correct the given items in a tar
 
 | Fix it yourself (auto) | Turn it into a question (a new `Qnn` in `spec-questions.md`) |
 |---|---|
-| Filling a coverage gap in text, unifying naming, refining wording, merging a duplicated requirement | Spec-level ambiguity, a missing or undecidable acceptance criterion, undefined behavior, a business decision |
+| Filling a coverage gap in text, unifying naming, refining wording, merging a duplicated requirement | Spec-level ambiguity, a missing or undecidable acceptance criterion, undefined behavior, a business decision, an unanswered certificate question of an HTTPS connection (CA source, verification, hostname, mTLS, expiry, the source at deploy time) |
 
 An item that needs a **real decision** — **do not invent it**; add it as a new `Qnn` to the end of `spec-questions.md` (according to the normal flow), and **do not ask the user directly** (in fix mode you have no interactive channel). The asking is done by the orchestrator (`05-analyze`), with a phase header.
 

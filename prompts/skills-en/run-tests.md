@@ -29,7 +29,7 @@ This is **not a phase:** it is not part of the `00–09` chain, it does **not to
 
 | Section | In one sentence |
 |---|---|
-| The prerequisite (KT1) | The `## <sec:cv_test_execution>` section of `conventions.md` filled in. Without it **STOP** — this is a gap of `00-init-project`, not yours. |
+| The prerequisite (KT1) | The `## <sec:cv_test_execution>` section of `conventions.md` filled in. Without it **STOP** — this is a gap of `00-project-setup`, not yours. |
 | The entry (KT4) | `/as-run-tests` (ask), `/as-run-tests <category>`, `/as-run-tests <category> <local\|remote>`. |
 | Not a phase | It does not change a status, does not write a cycle artifact, runs without a subagent, does not touch the `00`–`09` chain. |
 | The output (KT5) | `test-runs/<category>/<UTC-timestamp>/<env>/` + `test-runs/latest.json`. You write **nowhere** else. |
@@ -43,11 +43,11 @@ This is **not a phase:** it is not part of the `00–09` chain, it does **not to
 
 1. **Reading `conventions.md`.** Read the `## <sec:cv_test_execution>` section of `conventions.md` in the root of the project — **only this section**, not the whole file. What is needed from it: the `**<field:f_test_categories>:**` dictionary, the **project-level run table** and the `### Test file locations` table.
 
-2. **🔴 The entry gate.** If `conventions.md` does not exist, or there is no `## <sec:cv_test_execution>` section with a run table in it, **STOP** — do not guess a command, and do not run a "likely" test command:
+2. **🔴 The entry gate.** If `conventions.md` does not exist, or there is no `## <sec:cv_test_execution>` section with a run table in it, **STOP** — do not guess a command, and do not run a "likely" test command: If the row has a `Preparation` cell (the last column of the table), it runs before (bringing the stack up, building the package); a failure of the preparation or of the probe is an **environment error**: the row is `ENV`, the runner `exit 4` — the environment has to be fixed, not the test.
 
    <!-- INCLUDE:lang/run-tests.md#nincs-szekcio-stop -->
 
-   This section is a **mandatory** part of `00-init-project` (KT1). Adding it is the business of the `00` phase; if the user wants to give it here, write it into `conventions.md` **only after their confirmation**, and **only this one section**.
+   This section is a **mandatory** part of `00-project-setup` (KT1). Adding it is the business of the `00` phase; if the user wants to give it here, write it into `conventions.md` **only after their confirmation**, and **only this one section**.
 
 3. **Choosing the category and the environment.** If the call gave it (`/as-run-tests rest-e2e remote`), use that. If not, **ask once**, and wait for the answer:
 
@@ -104,7 +104,7 @@ This is **not a phase:** it is not part of the `00–09` chain, it does **not to
 - `test-runs/` **never cleans up by itself.** The cleanup safety rule of the framework applies here too: **only an element created by the current run** may be deleted.
 - In the closing message **print the total size of the `test-runs/` folder** (e.g. `du -sh test-runs/`).
 - **Offer thinning only on an explicit request**, and even then item by item: which runs of which category with which timestamp you would delete, and how much space it frees. Without asking you may **not delete a single earlier run**.
-- The folder is **gitignored** (KT7): the results are machine-dependent and can be regenerated, therefore we do not version them. If the `test-runs/` entry is missing from `.gitignore`, **state it in one line** — adding it is the business of `00-init-project`, do not write into it on your own.
+- The folder is **gitignored** (KT7): the results are machine-dependent and can be regenerated, therefore we do not version them. If the `test-runs/` entry is missing from `.gitignore`, **state it in one line** — adding it is the business of `00-project-setup`, do not write into it on your own.
 
 ---
 
@@ -128,7 +128,7 @@ The PE1 part of the common block (the phase boundary + the command of the next p
 
 ## Stopping rules
 
-1. **There is no `## <sec:cv_test_execution>` section** (the prerequisite 2.) → STOP, directing towards `/as-init-project`.
+1. **There is no `## <sec:cv_test_execution>` section** (the prerequisite 2.) → STOP, directing towards `/as-project-setup`.
 2. **An undeclared category was requested** → list the declared ones, and ask again. Do not run something "similar" instead.
 3. **The script gives an exit code of `2`, `3` or `4`** → STOP, with the output of the script. In the case of `4` (the EV5 environment error) **especially**: a green result would then not be about the deployed component.
 4. **The user wants to use the result as cycle evidence** → state once that the gates of `07` reject this, and direct them towards `/as-validate`. Do not work around the gate, and do not copy the files into the `test-report/` folder of a cycle.

@@ -7,6 +7,7 @@ import subprocess
 from pathlib import Path
 
 from lang_keys import fld, st, ui
+from doc_parsers import flag_on, read_review_and_merge as _read_review_and_merge
 import round_report as rr
 
 # A státusz-összehasonlítás mindenhol KISBETŰS, ezért a kulcsokat is így vesszük.
@@ -245,38 +246,15 @@ def is_cycle_branch_merged(cycle_name):
 # ── `## Review and merge` (RM8) — a ciklusvég kapcsolótáblája ────────────────
 # A szekciónév, a mezőnevek és az értékek ANGOL LITERÁLOK, ezért itt
 # nincs nyelvi feloldás: amit gép olvas, az nyelvfüggetlen.
-_RM_FIELD_RE = re.compile(r"^\s*-?\s*\*\*(?P<key>[^:*]+):\*\*\s*(?P<val>.*?)\s*$", re.MULTILINE)
 
 
 def read_review_and_merge(conventions_path=Path("conventions.md")):
-    """A `## Review and merge` szekció mezői {kisbetűs kulcs: érték} alakban.
-
-    Hiányzó szekció → üres dict: egy régi projekt viselkedése változatlan marad,
-    csak a PR körének sora nem jelenik meg."""
-    try:
-        text = conventions_path.read_text(encoding="utf-8")
-    except OSError:
-        return {}
-    section = None
-    for block in re.split(r"^##\s+", text, flags=re.MULTILINE)[1:]:
-        head, _, body = block.partition("\n")
-        if head.strip().lower() == "review and merge":
-            section = body
-            break
-    if section is None:
-        return {}
-    out = {}
-    for m in _RM_FIELD_RE.finditer(section):
-        val = m.group("val").strip().strip("`")
-        # a sablon kitöltetlen sora (`yes | no`) nem érték
-        if "|" in val:
-            continue
-        out[m.group("key").strip().lower()] = val
-    return out
+    """A `## Review and merge` szekció mezői — a közös olvasó (`doc_parsers`)."""
+    return _read_review_and_merge(conventions_path)
 
 
 def _flag_on(value):
-    return (value or "").strip().lower() in ("yes", "igen", "true", "on")
+    return flag_on(value)
 
 
 def pr_round_state(cycle_path):
@@ -647,6 +625,25 @@ def cycle_version(cycle_path):
             f"({vals.get('VERSION_STEP', '?')}, {ui('cs_version_from')}: {vals.get('VERSION_FROM', '?')})")
 
 
+def suspended_for(cycle_path):
+    """A felfüggesztést okozó hibajavító ciklus neve a `suspended.md`-ből (a
+    `main-ahead-check.py` olvasójával), vagy None."""
+    try:
+        import importlib.util
+        spec = importlib.util.spec_from_file_location(
+            "main_ahead_check", Path(__file__).resolve().parent / "main-ahead-check.py")
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        return mod.bugfix_cycle_of(cycle_path)
+    except Exception:          # noqa: BLE001 — a név csak kiegészítés
+        return None
+
+
+def suspended_label(cycle_path):
+    fix = suspended_for(cycle_path)
+    return ui("cs_suspended_for").format(cycle=fix) if fix else ui("cs_suspended")
+
+
 def suspension_and_bug_reports(cycle_path):
     """(felfüggesztve-e, [(hibajegy, státusz), …]).
 
@@ -658,7 +655,7 @@ def suspension_and_bug_reports(cycle_path):
     reports = []
     for report in sorted(cycle_path.glob("bugfix-*/bug-report.md")):
         state = "?"
-        rx = re.compile(r"^\s*\*\*" + re.escape(fld("f_status")) + r":\*\*\s*(.+?)\s*$")
+        rx = re.compile(r"^\s*\*\*" + re.escape(fld("f_status")) + r":\*\*[ \t]*(.+?)\s*$")
         try:
             for line in report.read_text(encoding="utf-8").splitlines():
                 m = rx.match(line)
@@ -678,8 +675,8 @@ def failed_validations(cycle_path):
     történet — a fejléc azt mutatja, mi vár még bedolgozásra vagy lezárásra."""
     out = []
     closed = st("fv_closed").lower()
-    rx_status = re.compile(r"^\s*\*\*" + re.escape(fld("f_status")) + r":\*\*\s*(.+?)\s*$", re.MULTILINE)
-    rx_phase = re.compile(r"^\s*\*\*" + re.escape(fld("f_fv_phase")) + r":\*\*\s*(.+?)\s*$", re.MULTILINE)
+    rx_status = re.compile(r"^\s*\*\*" + re.escape(fld("f_status")) + r":\*\*[ \t]*(.+?)\s*$", re.MULTILINE)
+    rx_phase = re.compile(r"^\s*\*\*" + re.escape(fld("f_fv_phase")) + r":\*\*[ \t]*(.+?)\s*$", re.MULTILINE)
     for path in sorted(cycle_path.glob("test-report/*/failed-validation-*.md")):
         try:
             text = path.read_text(encoding="utf-8")
@@ -711,6 +708,21 @@ def validation_rounds(cycle_path):
                                             last=blocks[-1]["result"].upper())
 
 
+def dev_test_loop(cycle_path):
+    """A PR nélküli ciklusvég javító hurka (`test-report/dev-test/` körei) egy sorban,
+    vagy None, ha a hurok még nem futott."""
+    path = Path(cycle_path) / "test-report" / "dev-test" / "validation-report.md"
+    if not path.exists():
+        return None
+    blocks = rr.rounds(path.read_text(encoding="utf-8"))
+    if not blocks:
+        return None
+    full = sum(1 for b in blocks if b["type"] == "full")
+    light = sum(1 for b in blocks if b["type"] == "light")
+    return ui("cs_rounds_breakdown").format(total=len(blocks), full=full, light=light,
+                                            last=blocks[-1]["result"].upper())
+
+
 def pending_drifts(cycle_path):
     """A függő driftek (`jóváhagyásra vár` / `jóváhagyva`, vagy hiányzó lánc-tag)
     egysoros leírásai — a `drift-check.py` szabályai szerint."""
@@ -727,14 +739,20 @@ def pending_drifts(cycle_path):
 
 
 def deploy_line():
-    """`under construction` deploy-szakasznál a státusz-sor (a ciklusvég ilyenkor
-    telepítés és dev-teszt nélkül olvaszt be); más állapotban None."""
+    """A deploy-szakasz kimondott, nyitott állapotai egy státusz-sorban: `under
+    construction` (a ciklusvég ilyenkor telepítés és dev-teszt nélkül olvaszt be), és
+    a `Próba-telepítés: még nincs kitalálva` emlékeztetője; más állapotban None."""
     try:
         from doc_parsers import deploy_state
         info = deploy_state(Path("conventions.md").read_text(encoding="utf-8"))
     except Exception:          # noqa: BLE001
         return None
-    return st("deploy_under_construction") if info["state"] == "deploy_under_construction" else None
+    parts = []
+    if info["state"] == "deploy_under_construction":
+        parts.append(st("deploy_under_construction"))
+    if info.get("trial_deploy") == "trial_undecided":
+        parts.append(ui("cs_trial_undecided"))
+    return " · ".join(parts) or None
 
 
 def render_cycle_status(cycle_path):
@@ -753,7 +771,7 @@ def render_cycle_status(cycle_path):
         lines.append(f"**{ui('cs_version')}:** {version}")
     suspended, reports = suspension_and_bug_reports(cycle_path)
     if suspended:
-        lines.append(f"**{fld('f_status')}:** ⏸ {ui('cs_suspended')} (`suspended.md`)")
+        lines.append(f"**{fld('f_status')}:** ⏸ {suspended_label(cycle_path)} (`suspended.md`)")
     if reports:
         lines.append(f"**{ui('cs_bug_reports')}:** " + " · ".join(f"`{n}` — {s}" for n, s in reports))
     dline = deploy_line()
@@ -770,6 +788,9 @@ def render_cycle_status(cycle_path):
     rounds_line = None if is_full_flow else validation_rounds(cycle_path)
     if rounds_line:
         lines.append(f"**{ui('cs_validation_rounds')}:** {rounds_line}")
+    dt_line = dev_test_loop(cycle_path)
+    if dt_line:
+        lines.append(f"**{ui('cs_dev_test_loop')}:** {dt_line}")
     lines.append(f"**{fld('f_status')}:** {_s_label(overall)}")
     lines.append("")
     lines.append(f"| {ui('cs_phase_col')} | {fld('f_status')} | {ui('cs_evidence')} |")
@@ -867,7 +888,7 @@ def print_cycle_phases(cycle_path):
         print(f"{BOLD}{ui('cs_version')}:{RESET} {version}")
     suspended, reports = suspension_and_bug_reports(cycle_path)
     if suspended:
-        print(f"{BOLD}{YELLOW}⏸ {ui('cs_suspended')}{RESET}")
+        print(f"{BOLD}{YELLOW}⏸ {suspended_label(cycle_path)}{RESET}")
     if reports:
         print(f"{BOLD}{ui('cs_bug_reports')}:{RESET} " + " · ".join(f"{n} — {s}" for n, s in reports))
     dline = deploy_line()
@@ -884,6 +905,9 @@ def print_cycle_phases(cycle_path):
     rounds_line = None if is_full_flow else validation_rounds(cycle_path)
     if rounds_line:
         print(f"{BOLD}{ui('cs_validation_rounds')}:{RESET} {rounds_line}")
+    dt_line = dev_test_loop(cycle_path)
+    if dt_line:
+        print(f"{BOLD}{ui('cs_dev_test_loop')}:{RESET} {dt_line}")
 
     status_color = GREEN if overall == DONE else YELLOW
     print(f"{BOLD}{fld('f_status')}:{RESET} {status_color}{_s_label(overall)}{RESET}\n")

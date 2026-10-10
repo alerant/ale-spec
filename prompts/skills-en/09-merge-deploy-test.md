@@ -20,6 +20,8 @@ scripts:
   - "scripts/run-tests.py — the dev test from the machine table of the plan (--phase dev-test), in a quick-flow cycle from the project-level table"
   - "scripts/report-gate-check.py — the report artifacts of the dev test (TR3)"
   - "scripts/failed-validation.py — the number and the closing of the dev-test failure description (--folder dev-test)"
+  - "scripts/pr-round.py — the verdict of the fix loop of the dev test (verdict --folder dev-test) and the failure description of ds22 (describe)"
+  - "scripts/ds22-gate-check.py — the gate of the generated documentation after a fix of the loop"
   - "scripts/notify.py — notification on failure"
   - "scripts/cycle-status.py — the generated cycle-status.md (--write)"
   - "scripts/drift-check.py — the gate of a pending drift and the check of the incorporation"
@@ -87,13 +89,13 @@ Closing the cycle takes **five steps, in a fixed order**:
 
 1. **Pre-merge doc-sync check** (DS23.2) — has code changed since `08` (in a quick-flow cycle skipped: there is no doc-sync).
 2. **Integration update:** **bringing the main branch into the cycle branch** (rebase or merge, W2/RM5), then the **version bump** (`version-bump.py`).
-3. **Deploy to the test environment and dev test** — only if `conventions.md` has a deploy section: confirmation → deploy → health check → dev test → evidence into the `test-report/dev-test/` folder.
+3. **Deploy to the test environment and dev test** — only if `conventions.md` has a deploy section: confirmation → deploy → health check → dev test → evidence into the `test-report/dev-test/` folder; on a failure a **fix loop** (the validating skill into the `dev-test/` folder), then deploy and dev test again.
 4. **Merge** after a mandatory user confirmation (RD8), then **deleting the cycle branch**. <!-- INCLUDE:shared/commit-no-ask.md#commit-rule -->
 5. **Roadmap closing** and the generated `cycle-status.md`.
 
 > **🔴 The order is not interchangeable.** The deploy and the dev test run **before** the merge, from the cycle branch. Done the other way round, at the moment of a failure the whole diff of the cycle would already sit on `main`, and carrying the fix back would be a **second** merge. This way, on a failure `main` stays **untouched**, the test environment goes back to the previous version, the fix goes on the cycle branch, and the merge happens once.
 
-In this phase there is **no self-healing loop and no subagent**: if a check fails, the right step is to route back to an earlier phase (the failure description says which), not to fix it in place.
+**A failure of the dev test starts a fix loop** (on the pattern of the PR round): the validating skill (`/as-validate`, in a quick-flow cycle `/as-validate-quick-flow`) runs into the `test-report/dev-test/` folder, with its own fixing agents and shared counter — this skill itself starts no subagent. The manual way back (failure description → the receiving phase → `07` → `08` → here) comes only after the loop ran out, a non-fixable case or an environment error. For every other failing check (the gates of the doc-sync, the review, the merge) routing back stays.
 
 ---
 
@@ -174,7 +176,7 @@ _In a remote-less repository `--base main`; in place of `main` goes the `<field:
 ## 3. Deploy to the test environment and dev test
 
 **The state of the deploy section decides — read from one place:** `python3 <platform-scripts-mappa>/run-tests.py --deploy-state --conventions conventions.md` (`exit 2` → the section contradicts itself: STOP, with the printed error). Three branches:
-- **`ready`** → steps 3/a–3/e below run.
+- **`ready`** → steps 3/a–3/e below run. Note two lines of the output: **<field:f_deploy_diagnostics>** (the diagnostics of the failure branch, or that it is not set) and the **last successful deploy** line (the `DEPLOY_LAST_SUCCESS` trace of `.alespec-env/deploy.env`; if it is "not run yet", this is the **first run** of the deploy chain).
 - **`under construction`** → the remote deploy is still being built: say in one sentence that you skip the deploy and the dev test because the deploy is still being built, and jump to step 4; the closing message and `cycle-status.md` say `deploy: under construction`, not "no deploy". In a quick-flow cycle the same.
 - **`none`** (or no section) → say in one sentence that this project has no deploy, and jump to step 4. _(If in that case the machine table of the plan has a `<status:phase_dev_test>` row, that is an error of the plan: the gate of `05` and `run-tests.py` both stop it — `exit 3`.)_
 
@@ -186,10 +188,20 @@ The fields of the deploy section: **<field:f_deploy_env>** (name and address) ·
 
 **First the prerequisite check** (only if <field:f_deploy_precheck> is filled in): run its command BEFORE the confirmation, and compare it with the expected result. A mismatch (not logged in, wrong namespace) → **STOP** with the output, and you do not ask for the confirmation: the deploy cannot even start, and a fast failure is cheaper than a half-done deploy.
 
-Ask, and **wait for an explicit confirmation** — the deploy overwrites a shared environment:
+**The running version and the plan's intent.** Before the question run the **<field:f_deploy_running_version>** command (if it is filled in), and print the running version. Read the **<field:f_self_deploys>** field of the `<sec:plan_deployment>` subsection of the plan. The confirmation offers **three choices**: deploy · no (STOP) · **the deploy is skipped, the dev test runs on the running instance**. If the field is `yes`, recommend the third one as the default, quoting the plan's line verbatim at the start of the question; without the field the deploy is the recommended one. The decision is the user's.
+
+Ask, and **wait for an explicit confirmation** — the deploy overwrites a shared environment. **If the chain has not run yet** (no last successful deploy according to `--deploy-state`), say it at the start of the question: *this is the first run of the deploy chain — nobody has tried the command on this environment yet, a failure is most likely a fault of the chain, not of the cycle*:
 <!-- INCLUDE:lang/09-merge.md#deploy-megerosites -->
 
 If the user also approved the merge, in step 4 you **do not ask again**; if only the deploy, you do before the merge. On a negative answer stop: the cycle branch lives on with the bumped version, `main` is untouched.
+
+**If the user chooses the skip:** 3/b is skipped, the trace goes into `deploy-log.md`, and `DEPLOY_LAST_SUCCESS` is not written (the bumped version was not deployed):
+```bash
+python3 <platform-scripts-mappa>/run-tests.py --conventions conventions.md \
+  --deploy-skip "<the plan's field: quote | the user's decision>" \
+  --deploy-dir specs/cycle-NN-<cycle-name>/test-report/dev-test
+```
+After that 3/c (health check) and 3/d (dev test) run the same way, on the running instance; a failure goes into the fix loop. After a fix of the loop the question comes **again** (the fixed code is no longer the same as the running one — skipping is then rarely right). In 3/e the `--deploy-success` call is left out.
 
 ### 3/b. Deploy
 
@@ -235,7 +247,7 @@ _If the field is missing, the dev test does not know what to run: **STOP**, and 
 - **`exit 1`** → a failure → the *Failure of the dev test* section.
 - **a `NOTE (PH1)` line "nothing to run"** → neither the table of the plan nor the permanent set of the project table has a `<status:phase_dev_test>` row, although the project has a deploy (if only the cycle's own row is missing, the permanent set runs, and that is fine). Look at the `<sec:plan_deployment>` subsection of `plan.md`: **if it states with a reason** — `**<field:f_dev_test>:** <status:dev_test_none> — <reason>` —, the evidence of the dev-test is the health check: write this line (with the reason) into the deploy log in place of the dev-test, and continue with step 3/e. **If it is silent** (neither a row nor a stated `<status:dev_test_none>`, or one without a reason), that is a content gap in the plan: you **do not write** `plan.md`, and you do not ask the user what to write into it — *The failure of the dev-test* follows, with `06` as the suggested phase in the failure description (`06` opens a `<status:drift_reason_missed>` drift by its own rule, with the user's approval).
 - **`exit 3`** → the table has a **cell or placeholder error** (the script prints the row and the field). This is a **mechanical** error of the plan, not a code bug, and it does not lead back to a design phase: **you fix it in place**, without asking, in the table the row came from (the machine table of `plan.md`; in a quick-flow cycle and for the rows of the permanent set, the project-level table of `conventions.md`) — only the faulty cell changes, not the other columns of the row. Then `run-tests.py <the same table> --lint`, and if you fixed `plan.md`, `python3 <platform-scripts-mappa>/contract-guard.py specs/cycle-NN-<cycle-name>`. A green lint and `VERDICT: CLEAN` → the dev test runs again (the deploy is not repeated), and the fix goes into the commit of the cycle end. If the fix would change another column of the row too, or `contract-guard.py` reports a content change → you restore the fix, and *The failure of the dev test* follows (a content gap of the plan, `06`).
-- **`exit 4`** → an **environment error**: a `${…}` variable of a cell is set nowhere — the variable has to be set (the environment or the project's `secrets/` folder), not the plan —, or a category declared non-local points at a local target. If the target of the command is wrong and it can be resolved in favour of the already declared `<field:f_environment>`, that is mechanical, like `exit 3`. Otherwise *The failure of the dev test*, without a proposed phase.
+- **`exit 4`** → an **environment error**: a `${…}` variable of a cell is set nowhere — the variable has to be set (the environment or the project's `.alespec-secrets/` folder), not the plan —, or a category declared non-local points at a local target. If the target of the command is wrong and it can be resolved in favour of the already declared `<field:f_environment>`, that is mechanical, like `exit 3`. Otherwise *The failure of the dev test*, without a proposed phase.
 - **`exit 2`** → there is no machine table: a configuration gap → *The failure of the dev test*, without a proposed phase.
 
 ### 3/e. Report gate and closing
@@ -248,45 +260,80 @@ python3 <platform-scripts-mappa>/report-gate-check.py \
 
 The gate demands the artifacts of the TR3 table of `conventions.md` if the `**<field:f_report_phases>:**` field lists the `<status:phase_dev_test>` phase (otherwise it skips itself). A failure (a missing or stale artifact) → *Failure of the dev test*.
 
-After a green dev test a failure description born earlier from this folder gets closed:
+After a green dev test (unless the deploy was skipped) **the trace of the successful deploy** goes into `.alespec-env/deploy.env` (not into `conventions.md` — a rule edited by people, it keeps no state), and you commit it on the cycle branch together with the evidence:
+
+```bash
+python3 <platform-scripts-mappa>/run-tests.py --conventions conventions.md --deploy-success <X.Y.Z>
+git add .alespec-env/deploy.env specs/cycle-NN-<cycle-name>/test-report/dev-test
+git commit -m "cycle-NN: 09 - dev test green, deploy <X.Y.Z>"
+```
+
+A failure description born earlier from this folder gets closed:
 
 ```bash
 python3 <platform-scripts-mappa>/failed-validation.py close specs/cycle-NN-<cycle-name> \
   --folder dev-test --timestamp "<YYYY-MM-DD HH:MM>"
 ```
 
-### Failure of the dev test
+### Failure of the dev test — the fix loop
 
-A failure is **not a reopening**, it is the continuation of the still open cycle. In this order:
+A failure is **not a reopening**, it is the continuation of the still open cycle — and **not a manual way back**: a failure of the dev test starts the same fix loop as the PR round (`09b`), only the round folder is `test-report/dev-test/`. In this order:
 
 1. **The evidence stays** (`test-report/dev-test/`: `deploy-log.md`, `deploy.log`, `results.json`, the test reports) — **do not delete it, do not overwrite it**.
-2. **Rolling back the test environment:** run the **<field:f_deploy_rollback_command>** field verbatim, and write its result into the deploy log. If the rollback fails too, say it **emphatically** in the closing message: the test environment stands on the faulty version.
-3. **Reverting the version bump** — the bump was committed (2/b); the script puts the files back to the state before the bump in the working tree and in the index:
+2. **Diagnostics, then the rollback of the test environment — with one call, in this order** (the log of the running instance and the events of the target environment are lost after the rollback):
+   ```bash
+   python3 <platform-scripts-mappa>/run-tests.py --conventions conventions.md \
+     --deploy-failure specs/cycle-NN-<cycle-name>/test-report/dev-test
+   ```
+   The script first runs the command of **<field:f_deploy_diagnostics>** into `diagnostics.log`, then the **<field:f_deploy_rollback_command>** field verbatim (`rollback.log`). Write its output into the deploy log. **Do not run the rollback command by hand before the script.** `exit 1` → the rollback failed too: state it **with emphasis** in the closing message that the test environment stands on the faulty version, and the loop does not start (*Stop*).
+3. **An environment error or the cycle's error?** **An environment error** — not a code error, the fix loop does not help with it: the prerequisite check failed; the target environment cannot be reached (access, network, registry, namespace); the runner of the dev test returned `exit 4` or `exit 2`; or this is the **first run** of the deploy chain (per 3/a), and the deploy or the health check failed (the chain's error, not the cycle's). Then the *Stop* comes, `<field:f_fv_phase>`: none — environment error; no loop, the counter does not grow. **Every other failure** (the package does not start, the health check is red because of the cycle's code, a test of the dev test fails) goes into the fix loop.
+4. **The fix loop — the validating skill into the `dev-test/` folder.** The version bump **stays** (the full round of the loop runs the trial deploy with the bumped version). Run the validating skill by the type of the cycle:
+
+   ```
+   /as-validate input: @specs/cycle-NN-<cycle-name> round-folder: dev-test
+   ```
+
+   _(in a quick-flow cycle: `/as-validate-quick-flow input: @specs/cycle-NN_quick-flow_<cycle-name> round-folder: dev-test`.)_
+
+   - The skill runs by its own rules (its parameter table for the `dev-test` folder): the **first round starts from the evidence of the dev test failure** (the failed items of the `results.json` of `test-report/dev-test/`, the error of the health check or of the deploy with `diagnostics.log` — as `DT-NN` items among the findings of the round), the fixing agents fix, and the full round runs a **trial deploy** with the bumped version after the tests, the static layer and the review (if the project has a trial target); at most **three fix attempts on one shared counter** (`test-report/dev-test/failure-counter.json`); in a non-fixable case it stops immediately and writes a failure description into the `dev-test/` folder.
+   - **If your platform cannot start a skill from a skill**, stop, and give the user the command above; after the validation run this skill again — it continues from step 3 (the last closed round of `dev-test/` is a green full round → point 5).
+   - **The verdict of the loop** is mechanical:
+     ```bash
+     python3 <platform-scripts-mappa>/pr-round.py verdict specs/cycle-NN-<cycle-name> --folder dev-test
+     ```
+     `PASS` → point 5; `exit 1` (the three attempts ran out) or `exit 2` (not fixable, a human decision) → *Stop*.
+5. **After a green loop:** in the full flow the gate of the generated documentation (the code changed) — `python3 <platform-scripts-mappa>/ds22-gate-check.py docs-generated/ --marker cycle-NN --spec-file specs/cycle-NN-<cycle-name>/spec.md --plan-file specs/cycle-NN-<cycle-name>/plan.md`; `exit 1` → you do not fix the generated documentation: a failure description for `08` (`python3 <platform-scripts-mappa>/pr-round.py describe specs/cycle-NN-<cycle-name> --kind ds22 --folder dev-test --details-file <the file of the output>`), and *Stop* — `08` processes it on its re-run-after-a-closed-phase branch. After a green gate **back to step 3/a**: the fixed code is no longer the same as the running instance, so again confirmation (with the three choices; a skip is rarely right here) → deploy → health check → dev test (the second exit of the loop: a failure again → this section again, on the same counter). After a green dev test step 3/e writes `DEPLOY_LAST_SUCCESS`, and closes the open failure descriptions of `dev-test/`.
+
+### Stop — the loop ran out, not fixable, or an environment error
+
+1. **Restoring the version bump** — the bump was committed (2/b), the script restores the files to the state before the bump in the working tree and the index:
    ```bash
    python3 <platform-scripts-mappa>/version-bump.py specs/cycle-NN-<cycle-name> --restore
    ```
-4. **The failure description:** do not count the number by hand —
+2. **The failure description:** if the validating skill already wrote it (the loop stopped), that one counts — do not write a second. On an environment error and a stop before the loop you write it; do not count the sequence number by hand —
    ```bash
    python3 <platform-scripts-mappa>/failed-validation.py next specs/cycle-NN-<cycle-name> --folder dev-test
    ```
-   — and write the printed `test-report/dev-test/failed-validation-NN.md` with this template (the **Check** is the dev test, the **Evidence** is `test-report/dev-test/`, in the *What the loop tried* section: there is no fixing loop here — the result of the deploy and of the health check goes there; for *In which phase the fault can be*: a code fault → `06`; a content gap of the test of the dev test or of the plan (the test would only be green by changing the scenario or the `DoD`, or the scenario measuring the deployed system is missing) → `06` as well — an error of the approved plan does not lead back to a design phase, `06` opens a drift by its own rule; in a quick-flow cycle `tasks.md` (`/as-quick-flow` fixes an error of `spec-plan.md` directly); an environment fault → no phase, retry after the fault is removed):
+   — and write the printed `test-report/dev-test/failed-validation-NN.md` with this template (the **Check** is the dev test, the **Evidence** is `test-report/dev-test/` and `diagnostics.log` — if <field:f_deploy_diagnostics> is not given, write that the cause cannot be traced after the rollback; into the *What the loop tried* section the result of the deploy and the health check, and if it ran, a summary of the rounds of the loop; *In which phase the error may be*: a code error → `06`; a content gap of the dev test's test or of the plan → also `06`, `06` opens a drift by its own rule; in a quick-flow cycle `tasks.md`; an environment error → no phase, retry after the error is removed). **If this was the first run of the chain**, the description describes the error of the **deploy chain** (the command, getting the package there, the configuration of the target environment), not the cycle's:
    <!-- INCLUDE:lang/07-validate.md#failed-validation-sablon -->
-5. **Commit onto the cycle branch** — the evidence, the reverted bump and the failure description together; `main` is untouched:
+
+   Before the description you verify the cause (the `Root cause` and `How it was checked` fields — the `deploy-snapshot.md` of the diagnostics: what the deployed instance got; with a search: does the code read the configuration key), the predecessor's cause is not inherited; then the gate: `python3 <platform-scripts-mappa>/failed-validation.py check specs/cycle-NN-<cycle-name>/test-report/dev-test/failed-validation-NN.md` (`exit 1` → fix the missing element).
+3. **Commit onto the cycle branch** — the evidence, the restored bump and the failure description together; `main` is untouched:
    ```bash
    git add specs/cycle-NN-<cycle-name>/test-report/dev-test VERSION <the files of the CHANGED lines of step 2/b>
    git commit -m "cycle-NN: 09 - dev test failed (failed-validation-NN)"
    ```
-6. **Notification:**
+4. **Notification:**
    ```bash
    python3 <platform-scripts-mappa>/notify.py --phase dev-test \
      --cycle specs/cycle-NN-<cycle-name> --status fail \
      --body "<the cause of the failure> — test-report/dev-test/failed-validation-NN.md"
    ```
-   If the `Notification channel` is `none`, this step is skipped.
-7. **The continuation in front of the user's eyes:** regenerate `cycle-status.md` (step 5, point 2), print this message verbatim, and stop:
+   If the `Notification channel` is `none`, this step is left out.
+5. **The continuation in front of the user:** regenerate `cycle-status.md` (step 5, point 2), print this message verbatim, and stop:
    <!-- INCLUDE:lang/09-merge.md#dev-teszt-bukas-uzenet -->
 
-The receiving phase reruns with the failure description, and the chain returns here from there the usual way (`07` → `08` → this skill, from step 2): the bump is recalculated, the deploy and the dev test run again, and after a green dev test step 3/e closes the failure description. If the failure **does not belong to this cycle** (a regression of another cycle, an environment fault), the description proposes no phase: the decision is human (a new cycle can start for it, `/as-add-cycles`).
+The manual way (the receiving phase runs again with the failure description, and the chain returns here the usual way: `07` → `08` → this skill, from step 2) comes **only after the stop**: the bump is recalculated, the deploy and the dev test run again, and after a green dev test step 3/e closes the failure description. If the failure **does not belong to this cycle** (a regression of another cycle, an environment error), the description proposes no phase: the decision is a human one (a new cycle can start for it, `/as-add-cycles`).
 
 ---
 
@@ -338,6 +385,9 @@ git branch -D feature/cycle-NN-<cycle-name>
 ### Handling a merge conflict
 
 If a merge conflict occurs during the merge:
+
+**A roadmap conflict is not a question:** if `specs/roadmap.md` is among the conflicting files, first run `python3 <platform-scripts-mappa>/roadmap-merge.py --file specs/roadmap.md` — the script merges the three git versions (common ancestor, the cycle branch, the main branch) cycle section by cycle section, and `git add`s the result (during a rebase too; there again at every stopped commit, then `git rebase --continue`). `exit 0` → the roadmap is resolved; `exit 1` → both sides rewrote the same section substantively: STOP, the script names the section. For the other conflicting files the rule is unchanged.
+
 1. **Do NOT invent the resolution.** List the conflicting files (`git status`).
 2. For each conflicting file look at both sides (the version of the main branch and of the cycle branch), and by `plan.md` / `spec.md` decide which is the right one — or whether the two have to be merged together.
 3. If the resolution is clear from the intent of the cycle, resolve it, rerun the relevant check, then commit.
@@ -354,7 +404,7 @@ If a merge conflict occurs during the merge:
    ```bash
    python3 <platform-scripts-mappa>/cycle-status.py specs/cycle-NN-<cycle-name> --write
    ```
-   `cycle-status.md` is a **generated file, not written by hand**: a rendering of the evidence, never a source — no gate ever reads it. Commit it together with the roadmap update.
+   `cycle-status.md` is a **generated file, not written by hand**: a rendering of the evidence, never a source — no gate ever reads it. Commit it together with the roadmap update — with the `ale-spec.version` file of the cycle folder too, if the phase wrote it (otherwise it stays uncommitted in the closed cycle).
 3. Tell the user that the cycle is closed, and give the starting prompt of the next cycle:
    **In a bugfix cycle** (the name has a `bugfix-for-MM` part) look at the **<field:f_suspended_cycle>** field of `bugfix-01/bug-report.md`: if it names a suspended cycle, say the return in the closing message too — `git switch <the suspended branch>`, then `/as-synchronize-cycle input: @specs/<the suspended cycle>` (its marker stops every phase skill until then).
 

@@ -326,7 +326,7 @@ Ha a státusz `<status:ready_for_implement>`, **de a fázis-záró commit hiány
 
 Ha a státusz `<status:ready_for_implement>` (és a commit megvan), állj meg. _(Egy későbbi újrafuttatáskor, nyitott bemenet mellett, a *Ha a dokumentumod már kész: újranyitás nyitott bemenetnél* szakasz érvényes.)_ Ne kezdj implementálni vagy analízist. Jelezd a felhasználónak a következő lépést és a fázis indító parancsát, például:
 <!-- INCLUDE:lang/04-write-tasks.md#zaro-uzenet -->
-> **A válasz végén helyezd el a `tasks.md` közvetlen, kattintható linkjét.**
+> **Helyezd el a `tasks.md` közvetlen, kattintható linkjét** — a fázis saját mondatában, a `phase-close.py` kimenete **előtt**: a script kimenete a válasz vége, utána semmi.
 
 ---
 

@@ -29,7 +29,7 @@ Ez **nem fázis:** a `00–09` láncnak nem része, a ciklus státusz-láncához
 
 | Szekció | Egy mondatban |
 |---|---|
-| Előfeltétel (KT1) | A `conventions.md` `## <sec:cv_test_execution>` szekciója kitöltve. Enélkül **STOP** — a `00-init-project` hiánya, nem a tiéd. |
+| Előfeltétel (KT1) | A `conventions.md` `## <sec:cv_test_execution>` szekciója kitöltve. Enélkül **STOP** — a `00-project-setup` hiánya, nem a tiéd. |
 | Belépő (KT4) | `/as-run-tests` (kérdezz), `/as-run-tests <kategória>`, `/as-run-tests <kategória> <local\|remote>`. |
 | Nem fázis | Státuszt nem változtat, ciklus-artefaktumot nem ír, subagent nélkül fut, a `00`–`09` láncot nem érinti. |
 | Kimenet (KT5) | `test-runs/<kategória>/<UTC-időbélyeg>/<env>/` + `test-runs/latest.json`. Más helyre **nem** írsz. |
@@ -43,11 +43,11 @@ Ez **nem fázis:** a `00–09` láncnak nem része, a ciklus státusz-láncához
 
 1. **`conventions.md` beolvasás.** Olvasd be a projekt gyökerében a `conventions.md` `## <sec:cv_test_execution>` szekcióját — **csak ezt a szekciót**, ne a teljes fájlt. Kell belőle: a `**<field:f_test_categories>:**` szótár, a **projekt-szintű futtatási tábla** és a `### Tesztfájl-helyek` tábla.
 
-2. **🔴 Belépő kapu.** Ha a `conventions.md` nem létezik, vagy nincs benne `## <sec:cv_test_execution>` szekció futtatási táblával, **STOP** — ne találgass parancsot, és ne futtass „valószínű" teszt-parancsot:
+2. **🔴 Belépő kapu.** Ha a `conventions.md` nem létezik, vagy nincs benne `## <sec:cv_test_execution>` szekció futtatási táblával, **STOP** — ne találgass parancsot, és ne futtass „valószínű" teszt-parancsot: Ha a sornak van `Előkészítés` cellája (a tábla utolsó oszlopa), az előtte fut (stack-indítás, csomag-építés); az előkészítés vagy a probe bukása **környezeti hiba**: a sor `ENV`, a futtató `exit 4` — a környezetet kell rendbe tenni, nem a tesztet.
 
    <!-- INCLUDE:lang/run-tests.md#nincs-szekcio-stop -->
 
-   Ez a szekció a `00-init-project` **kötelező** része (KT1). A pótlása a `00` fázis dolga; ha a felhasználó itt akarja megadni, a `conventions.md`-be **csak a megerősítése után** írd bele, és **kizárólag ezt az egy szekciót**.
+   Ez a szekció a `00-project-setup` **kötelező** része (KT1). A pótlása a `00` fázis dolga; ha a felhasználó itt akarja megadni, a `conventions.md`-be **csak a megerősítése után** írd bele, és **kizárólag ezt az egy szekciót**.
 
 3. **Kategória- és környezet-választás.** Ha a hívás megadta (`/as-run-tests rest-e2e remote`), azt használd. Ha nem, **kérdezz egyszer**, és várd meg a választ:
 
@@ -104,7 +104,7 @@ Ez **nem fázis:** a `00–09` láncnak nem része, a ciklus státusz-láncához
 - A `test-runs/` **soha nem takarít magától.** A keret takarítási biztonsági szabálya itt is él: **csak az aktuális futás által létrehozott elem** törölhető.
 - A záró üzenetben **írd ki a `test-runs/` mappa teljes méretét** (pl. `du -sh test-runs/`).
 - **Ritkítást csak explicit kérésre ajánlj**, és akkor is tételesen: melyik kategória melyik időbélyegű futásait törölnéd, és mennyi helyet szabadít fel. Kérdés nélkül **egyetlen korábbi futást sem törölhetsz**.
-- A mappa **gitignore-olt** (KT7): az eredmények gépfüggőek és újragenerálhatók, ezért nem verziókezeljük. Ha a `.gitignore`-ból hiányzik a `test-runs/` bejegyzés, azt **egy sorban jelezd** — a felvétele a `00-init-project` dolga, ne írj bele magadtól.
+- A mappa **gitignore-olt** (KT7): az eredmények gépfüggőek és újragenerálhatók, ezért nem verziókezeljük. Ha a `.gitignore`-ból hiányzik a `test-runs/` bejegyzés, azt **egy sorban jelezd** — a felvétele a `00-project-setup` dolga, ne írj bele magadtól.
 
 ---
 
@@ -128,7 +128,7 @@ A közös blokk PE1 szakasza (fázishatár + a következő fázis parancsa) itt 
 
 ## Megállási szabályok
 
-1. **Nincs `## <sec:cv_test_execution>` szekció** (Előfeltétel 2.) → STOP, a `/as-init-project` felé irányítva.
+1. **Nincs `## <sec:cv_test_execution>` szekció** (Előfeltétel 2.) → STOP, a `/as-project-setup` felé irányítva.
 2. **Nem deklarált kategóriát kértek** → sorold fel a deklaráltakat, és kérdezz újra. Ne futtass helyette „hasonlót".
 3. **A szkript `2`, `3` vagy `4` kilépő kódot ad** → STOP, a szkript kimenetével. A `4` (EV5 környezet-hiba) esetén **különösen**: a zöld eredmény ilyenkor nem a telepített komponensről szólna.
 4. **A felhasználó ciklus-bizonyítékként akarja használni az eredményt** → mondd ki egyszer, hogy a `07` kapui ezt visszautasítják, és irányítsd a `/as-validate` felé. Ne kerüld meg a kaput, és ne másold át a fájlokat egy ciklus `test-report/` mappájába.

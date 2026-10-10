@@ -44,6 +44,7 @@
 **Mikor:** <ÉÉÉÉ-HH-NN ÓÓ:PP>
 **Melyik fázisnál állt:** <pl. `06-implement`, a `tasks.md` 5/12 taskjánál>
 **Miért:** a `<cycle-NN_bugfix-for-MM_slug>` hibajavító ciklus fut előbb (`/as-report-bug`)
+**<field:f_bugfix_cycle>:** `<cycle-NN_bugfix-for-MM_slug>`
 
 Amíg ez a fájl itt áll, a fázis-skillek **megállnak**. Visszatéréskor — a hibajavító ciklus beolvasztása után — először: `/as-synchronize-cycle input: @specs/<ez a ciklus>`. A szinkron végén ez a fájl commitolva törlődik.
 <!-- ANCHOR:hianyzo-adat-kerdes -->
@@ -52,15 +53,31 @@ Amíg ez a fájl itt áll, a fázis-skillek **megállnak**. Visszatéréskor —
 *„A futó ciklus (`<cycle-NN-név>`) a `<fázis>` fázisban áll. Az ajánlásom: <**a futó ciklus része legyen** — a spec és a plan rendesen betervezi | **külön hibajavító ciklus**, ami a futó ciklus előtt landol a fő ágon>, mert <indok: még a tervezésben tart | már túl van a tervezésen>. Melyiket választod? (Külön ciklusnál: teljes flow vagy `quick-flow`?)"*
 <!-- ANCHOR:zaro-uzenet-futo -->
 *„A hibajegy rögzítve: `specs/<cycle-NN-név>/bugfix-XX/bug-report.md` (Rögzítve). <Ha az olvasó fázis (`02`, csak megvalósítást érintő hibánál `03a`) még nem zárt le: Az a fázis bemenetként olvassa — folytasd a ciklust a szokásos módon. | Ha az olvasó fázis már lezárt, vagy a ciklus a tervezésen túl van: a ciklust az olvasó fázistól kell újrajárni — futtass egy `/clear`-t, majd:>*
+
+Utána a `phase-close.py` kimenete, **szó szerint** (a parancsot a script a ciklus fázis-státuszaiból választja); utána semmi:
+
+```bash
+python3 <platform-scripts-mappa>/phase-close.py --phase report-bug --result pass --cycle specs/<cycle-NN-név>
+```
+
+_Ha a script nem futtatható, a link a parancs előtt:_
+*<doc-link:`/as-synchronize-cycle`|skills-and-agents#as-synchronize-cycle>*
 ```
 /as-synchronize-cycle input: @specs/<cycle-NN-név>
 ```
-*<doc-link:`/as-synchronize-cycle`|skills-and-agents#as-synchronize-cycle>*
 *"*
 <!-- ANCHOR:zaro-uzenet-kulon -->
 *„A futó ciklus (`<cycle-NN-név>`) felfüggesztve és commitolva a saját ágára (`suspended.md` jelölővel). A hibajavító ciklus elindult: `specs/<cycle-KK_…bugfix-for-MM_slug>/`, ág `<feature/…>`, a hibajegy a `bugfix-01/` alatt. A következő lépés — előtte futtass egy `/clear` parancsot:*
+
+Utána a `phase-close.py` kimenete, **szó szerint** (a parancsot a script a ciklus fázis-státuszaiból választja); utána semmi:
+
+```bash
+python3 <platform-scripts-mappa>/phase-close.py --phase report-bug --result pass --cycle specs/<cycle-KK_…bugfix-for-MM_slug>
+```
+
+_Ha a script nem futtatható, a link a parancs előtt:_
+*<doc-link:hibajavító út|full-flow#bugfix-route>*
 ```
 <teljes flow: /as-write-spec input: @specs/<cycle-KK_bugfix-for-MM_slug> | quick-flow: /as-quick-flow input: @specs/<cycle-KK_quick-flow_bugfix-for-MM_slug>/bugfix-01/bug-report.md>
 ```
-*<doc-link:hibajavító út|full-flow#bugfix-route>*
 *A hibajavító ciklus beolvasztása után válts vissza a felfüggesztett ágra, és futtasd: `/as-synchronize-cycle input: @specs/<cycle-NN-név>`."*

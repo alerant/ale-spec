@@ -167,6 +167,7 @@ A `specs/cycle-NN-<cycle-name>/cycle-design-input.md` a **felhasználó saját, 
 # Cycle NN: <cím>
 
 **<field:f_status>:** \`<status:draft>\` | \`<status:open_questions>\` | \`<status:ready_for_plan>\`
+**<field:f_reference_impl>:** — _(ha a ciklus egy meglévő, régi rendszert portol vagy vált ki: a referencia forrása; különben —)_
 
 ## <sec:objective>
 
@@ -316,9 +317,9 @@ A kérdések felfedezéséhez menj végig az alábbi **10 kategórián**, és ah
 2. **Adatmodell** — mezők, típusok, kötelezőség, validáció. (pl. „A `userId` opcionális vagy kötelező a payloadban?")
 3. **UX / interfész** — felhasználói vagy API felület viselkedése. (pl. „Hibakor mit lát a kliens — üzenet, kód, redirect?")
 4. **Teljesítmény** — mérőszámok, limitek. (pl. „Van elvárt válaszidő vagy throughput?")
-5. **Biztonság** — auth, jogosultság, titkosítás. (pl. „Milyen scope kell a végponthoz?")
+5. **Biztonság** — auth, jogosultság, titkosítás. (pl. „Milyen scope kell a végponthoz?") — **HTTPS-kapcsolatnál a tanúsítvány-kérdések** (honnan jön a megbízott CA; kikapcsolható-e az ellenőrzés, mi az alapértéke; hostnév-ellenőrzés; kliens-tanúsítvány; lejárt / ismeretlen tanúsítvány; a telepített rendszer honnan kapja) — amire a bemenet nem felel, kérdés, nem feltevés.
 6. **Integrációk** — külső rendszerek, szerződések. (pl. „A külső API melyik verziójára épülünk?")
-7. **Hibakezelés** — hibaesetek, fallback. (pl. „Timeout esetén retry vagy azonnali hiba?")
+7. **Hibakezelés** — hibaesetek, fallback. (pl. „Timeout esetén retry vagy azonnali hiba?" — „Ha a művelet sikeres, de utána a takarítás / a zár feloldása hibázik, mi a végeredmény: megmarad a siker?")
 8. **Jogosultság / szerepkörök** — ki mit tehet. (pl. „Admin és sima user között van különbség?")
 9. **Observability** — naplózás, metrika, trace. (pl. „Mit kell naplózni a flow-ban korrelációhoz?")
 10. **Egyéb** — minden, ami a fentiekbe nem fér be, de tisztázandó.
@@ -379,7 +380,7 @@ Ha az alábbiak bármelyike teljesül, **STOP — állj meg és ne lépj tovább
 - **A státusz `<status:ready_for_plan>`, de a fázis-záró commit hiányzik** (VCS-es projekt, `git log -1 --oneline` nem a `cycle-NN: 02-spec` commitot mutatja) — először commitolj a *Fázis-záró commit* szerint, csak utána zárd le a fázist.
 - **A státusz már `<status:ready_for_plan>`** (és a commit megvan), **és nincs nyitott bemenet** — állj meg. (Nyitott bemenetnél a *Ha a dokumentumod már kész: újranyitás nyitott bemenetnél* szakasz szerint újranyitod.) Ne kezdj plan-t vagy task listát. Jelezd a felhasználónak a következő lépést és a fázis indító parancsát, például:
 <!-- INCLUDE:lang/02-write-spec.md#zaro-uzenet -->
-> **A válasz végén helyezd el a `spec.md` közvetlen, kattintható linkjét.**
+> **Helyezd el a `spec.md` közvetlen, kattintható linkjét** — a fázis saját mondatában, a `phase-close.py` kimenete **előtt**: a script kimenete a válasz vége, utána semmi.
 
 
 ---

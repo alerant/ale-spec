@@ -44,6 +44,7 @@
 **When:** <YYYY-MM-DD HH:MM>
 **At which phase it stood:** <e.g. `06-implement`, at task 5/12 of `tasks.md`>
 **Why:** the `<cycle-NN_bugfix-for-MM_slug>` bugfix cycle runs first (`/as-report-bug`)
+**<field:f_bugfix_cycle>:** `<cycle-NN_bugfix-for-MM_slug>`
 
 While this file is here, the phase skills **stop**. On returning — after the bugfix cycle has been merged — first: `/as-synchronize-cycle input: @specs/<this cycle>`. At the end of the sync this file is deleted, committed.
 <!-- ANCHOR:hianyzo-adat-kerdes -->
@@ -52,15 +53,31 @@ While this file is here, the phase skills **stop**. On returning — after the b
 *"The running cycle (`<cycle-NN-name>`) stands in the `<phase>` phase. My recommendation: <**make it part of the running cycle** — the spec and the plan plan it in as usual | **a separate bugfix cycle** that lands on the main branch before the running cycle>, because <reason: it is still in planning | it is already past planning>. Which do you choose? (For a separate cycle: the full flow or `quick-flow`?)"*
 <!-- ANCHOR:zaro-uzenet-futo -->
 *"The bug report is recorded: `specs/<cycle-NN-name>/bugfix-XX/bug-report.md` (Recorded). <If the reading phase (`02`, for a bug touching only the realization `03a`) has not closed yet: That phase reads it as input — continue the cycle as usual. | If the reading phase has already closed, or the cycle is past planning: the cycle has to be walked again from the reading phase — run a `/clear`, then:>*
+
+Then the output of `phase-close.py`, **verbatim** (the script chooses the command from the phase statuses of the cycle); nothing after it:
+
+```bash
+python3 <platform-scripts-mappa>/phase-close.py --phase report-bug --result pass --cycle specs/<cycle-NN-name>
+```
+
+_If the script cannot run, the link before the command:_
+*<doc-link:`/as-synchronize-cycle`|skills-and-agents#as-synchronize-cycle>*
 ```
 /as-synchronize-cycle input: @specs/<cycle-NN-name>
 ```
-*<doc-link:`/as-synchronize-cycle`|skills-and-agents#as-synchronize-cycle>*
 *"*
 <!-- ANCHOR:zaro-uzenet-kulon -->
 *"The running cycle (`<cycle-NN-name>`) is suspended and committed onto its own branch (with the `suspended.md` marker). The bugfix cycle has started: `specs/<cycle-KK_…bugfix-for-MM_slug>/`, branch `<feature/…>`, the bug report under `bugfix-01/`. The next step — run a `/clear` command before it:*
+
+Then the output of `phase-close.py`, **verbatim** (the script chooses the command from the phase statuses of the cycle); nothing after it:
+
+```bash
+python3 <platform-scripts-mappa>/phase-close.py --phase report-bug --result pass --cycle specs/<cycle-KK_…bugfix-for-MM_slug>
+```
+
+_If the script cannot run, the link before the command:_
+*<doc-link:the bug-fix route|full-flow#bugfix-route>*
 ```
 <full flow: /as-write-spec input: @specs/<cycle-KK_bugfix-for-MM_slug> | quick-flow: /as-quick-flow input: @specs/<cycle-KK_quick-flow_bugfix-for-MM_slug>/bugfix-01/bug-report.md>
 ```
-*<doc-link:the bug-fix route|full-flow#bugfix-route>*
 *After the bugfix cycle has been merged, switch back to the suspended branch and run: `/as-synchronize-cycle input: @specs/<cycle-NN-name>`."*

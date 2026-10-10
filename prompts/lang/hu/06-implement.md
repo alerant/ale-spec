@@ -32,8 +32,20 @@ _(Append-only. A 06-implement írja, taskonként. A 07/09 nem ír bele.)_
 **Mi lett a megoldás:** <a végül működő megközelítés>
 
 <!-- ANCHOR:zaro-uzenet -->
-> *"Az implementáció kész. Folytathatjuk a 7. lépéssel (validate). Az új fázis megkezdése előtt mindenképpen futtass egy `/clear` parancsot a kontextus kiürítéséhez, majd használd ezt a parancsot:*
+**A záró üzenet:** a fázis saját mondata, utána a `phase-close.py` kimenete — futtasd, és **szó szerint** add tovább; utána semmi. A script a commit sorát, a következő lépés leírásának linkjét, a `/clear` felszólítást és a parancsot adja, ebben a sorrendben:
+
+> *"Az implementáció kész. Folytathatjuk a 7. lépéssel (validate)."*
+
+```bash
+python3 <platform-scripts-mappa>/phase-close.py --phase 06 --result pass --cycle specs/cycle-NN-<cycle-name>
+```
+
+_Ha a script nem futtatható, a farok kézzel, ugyanebben a sorrendben:_
+> `Commit: <azonosító> — <üzenet>`
+> <doc-link:`/as-validate`|skills-and-agents#as-validate>
+> *Az új fázis megkezdése előtt mindenképpen futtass egy `/clear` parancsot a kontextus kiürítéséhez, majd használd ezt a parancsot:*
 > ```
 > /as-validate input: @specs/cycle-NN-<cycle-name>
+> # ha a 06 egy hibaleírást dolgozott be (Bedolgozva): /as-validate input: @specs/cycle-NN-<cycle-name>/test-report/<dev-test|validate>/failed-validation-NN.md
 > ```
-> <doc-link:`/as-validate`|skills-and-agents#as-validate>"*
+*Ha a parancs egy hibaleírásra mutat, alatta a script zárójeles mondata áll: a validálás a parancsból tudja, hogy a hibaleírás bedolgozása után fut, és a kézi indítás oka a `/clear`.*

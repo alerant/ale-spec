@@ -27,19 +27,27 @@
 #   CE2      telepítés — A PIPELINE VÉGZI; itt csak ellenőrzés     előkészítés
 #   CE-PRE   előfeltételek a drága lépés előtt: env varok (a        előkészítés
 #            NEVÜK, sosem az értékük), push-próba, értesítés-próba,
-#            a statikus ellenőrzések listája
+#            a statikus ellenőrzések listája, a próba-telepítés hookja
+#            (`.alespec-hooks/sandbox.sh`: kitöltve / váz; a váz a
+#            `homokozó` / `helyi klaszter` mód mellett exit 2)
 #   CE9      idempotencia: ha a zöld pipa már kint van a head       előkészítés
 #            SHA-n → egyenesen a CE8-ra; a CI saját, már bukott
 #            commitjára nem indul újra
 #   CE4      a fő branch behozása a ciklus ágába (`git merge`, nem   1.
-#            rebase: a rebase force pusht kérne); ütközés → exit 2
+#            rebase: a rebase force pusht kérne); a `specs/roadmap.md`
+#            ütközése gépi egyesítés (`roadmap-merge.py`); más
+#            ütközés → exit 2
 #   CE4/b    verzió-léptetés (`version-bump.py`), a validálás ELŐTT, 1.
 #            hogy a kör azt mérje, ami landol
 #   CE5      a validálás: a kihagyás döntése (`pr-round.py skip`),   2.
 #            különben `ci-run-skill.sh as-validate --folder
 #            pr-validate` (forkos PR-en `--no-fix`) időkorláttal, az
 #            írás-hatókör kapuval; javítás után a generált
-#            dokumentáció kapuja (`ds22-gate-check.py`)
+#            dokumentáció kapuja (`ds22-gate-check.py`). Telepítést
+#            érintő ciklusnál a teljes kör a projekt hookjával próba-
+#            telepít (`AS_CI_RUN=1`): 1 → a kör bukása (javító hurok),
+#            4 → környezeti hiba (megállás, emberi döntés, exit 2),
+#            3 → kimondott kimaradás, ismeretlen kód → exit 2
 #   CE6      bizonyíték: commit + push a forrás-ágra `[skip ci]`-vel  2. (lezárás)
 #   CE7      zöld PIPA a friss head SHA-ra (`.ci/ci-status.sh`)     3.
 #   CE7/b    a roadmap lezárása (`✅`) + `cycle-status.md`: commit    3.
@@ -503,12 +511,12 @@ ce1_local_guard() {
 # ── CE2 — a telepítés ELLENŐRZÉSE (a telepítést a pipeline végzi) ─────────────
 ce2_install() {
   step 'CE2 — telepítés (a pipeline végzi; itt csak ellenőrzés)'
-  local missing=0 f
+  local missing=0 noconv=0 f
+  # Előbb a scripts-mappa: a hibaüzenetek a projekt nyelvén, a `lang-keys.json`-ból jönnek.
+  SCRIPT_DIR="$(resolve_scripts_dir)" || SCRIPT_DIR=""
   for f in ci-run-skill.sh ci-status.sh; do
     [ -f "${CI_DIR}/${f}" ] || { warn "HIBA: hiányzik a .ci/${f}"; missing=1; }
   done
-  [ -f "$CONVENTIONS" ] || { warn "HIBA: nincs ${CONVENTIONS} a projekt gyökerében."; missing=1; }
-  SCRIPT_DIR="$(resolve_scripts_dir)" || SCRIPT_DIR=""
   if [ -z "$SCRIPT_DIR" ]; then
     warn 'HIBA: a platform scripts-mappa nem található (.claude/scripts, .cursor/scripts,'
     warn '      .agents/scripts, .codex/scripts, .github/scripts). Felülbírálás: AS_SCRIPTS_DIR'
@@ -517,16 +525,22 @@ ce2_install() {
     for f in run-tests.py sonar-gate.py static-checks.py report-gate-check.py \
              validate-gate-check.py write-scope-check.py failed-validation.py pr-round.py \
              ds22-gate-check.py version-bump.py notify.py cycle-status.py lang_keys.py \
-             secrets_env.py secrets-check.py sonar_common.py roadmap-close.py; do
+             secrets_env.py secrets-check.py sonar_common.py roadmap-close.py roadmap-merge.py; do
       [ -f "${SCRIPT_DIR}/${f}" ] || { warn "HIBA: hiányzó script: ${SCRIPT_DIR}/${f}"; missing=1; }
     done
   fi
   if [ "$missing" -ne 0 ]; then
-    warn '      A pipeline telepítse a keretet a hívás ELŐTT:'
-    warn '        bash .alespec/install.sh --platform <p> ... --path . --force \'
-    warn '             --sdd-mode centralized --ci-agent <ágens>'
-    exit 2
+    warn "$(ui_text ci_ce2_install_hint '      A pipeline telepítse a keretet a hívás ELŐTT — a parancs a központi CI leírásának futtatási példáiban (centralized-ci.md, 6.2):
+        <alespec-klón>/install.sh --platform <p> ... --path . --force --sdd-mode centralized --ci-agent <ágens>')"
   fi
+  # A `conventions.md` hiánya NEM telepítési hiba: a projekt-beállítás hozza létre, és a
+  # forrás-ágon commitolva kell lennie (a telepítő nem írja).
+  if [ ! -f "$CONVENTIONS" ]; then
+    warn "$(ui_text ci_ce2_no_conventions "HIBA: nincs ${CONVENTIONS} a projekt gyökerében — ez nem telepítési hiba, hanem a projekt-beállítás hiánya.
+      Teendő: futtasd a /as-project-setup parancsot, és commitold a ${CONVENTIONS}-t a PR forrás-ágára." "file=${CONVENTIONS}")"
+    noconv=1
+  fi
+  [ "$missing" -ne 0 ] || [ "$noconv" -ne 0 ] && exit 2
   log "  ✓ .ci/ · ${CONVENTIONS} · scripts-mappa: ${SCRIPT_DIR#"${PROJECT_ROOT}"/}"
 }
 
@@ -542,33 +556,41 @@ resolve_cycle() {
   [ -d "$CYCLE" ] || { warn "HIBA: nincs ilyen ciklusmappa: ${CYCLE}"; exit 2; }
 }
 
-# ── a `secrets/` mappa betöltése (a `secrets_env.py` szabályaival) ───────────
-# Szövegként olvassa a `NÉV=érték` sorokat (nem `source`), az env var nyer, csak
-# a nevet írja ki, hiányzó mappa nem hiba.
+# ── a `.alespec-secrets/` és a `.alespec-env/` betöltése (a `secrets_env.py` szabályaival) ─
+# Szövegként olvassa a `NÉV=érték` sorokat (nem `source`), a sorrend: env var →
+# `.alespec-secrets/` → `.alespec-env/`; csak a nevet írja ki, hiányzó mappa nem hiba;
+# a régi `secrets/` alak → `exit 2` a kézi lépésekkel.
 load_secrets() {
-  local f line name value loaded=""
-  [ -d secrets ] || return 0
-  for f in secrets/*; do
-    [ -f "$f" ] || continue
-    [ "$(basename "$f")" = "README.md" ] && continue
-    while IFS= read -r line || [ -n "$line" ]; do
-      line="${line#"${line%%[![:space:]]*}"}"
-      case "$line" in ''|'#'*) continue ;; esac
-      line="${line#export }"
-      [[ "$line" == *=* ]] || continue
-      name="${line%%=*}"; value="${line#*=}"
-      name="${name//[[:space:]]/}"
-      [[ "$name" =~ ^[A-Za-z_][A-Za-z0-9_]*$ ]] || continue
-      value="${value#"${value%%[![:space:]]*}"}"; value="${value%"${value##*[![:space:]]}"}"
-      if [[ ${#value} -ge 2 && ( ( "${value:0:1}" == '"' && "${value: -1}" == '"' ) || ( "${value:0:1}" == "'" && "${value: -1}" == "'" ) ) ]]; then
-        value="${value:1:${#value}-2}"
-      fi
-      [ -n "${!name+x}" ] && continue
-      export "$name=$value"
-      loaded="${loaded:+$loaded, }$name"
-    done < "$f"
+  local f line name value loaded="" dir
+  if [ -d secrets ] && ! ls .alespec-secrets/ 2>/dev/null | grep -qv '^README.md$' \
+     && { grep -qs '^# `secrets/`' secrets/README.md || grep -qsxF '!secrets/README.md' .gitignore; }; then
+    "$PYTHON_BIN" -c 'import sys; sys.path.insert(0, sys.argv[1]); import secrets_env as s; s.legacy_exit([s.msg("secrets")])' "$SCRIPT_DIR"
+    exit 2
+  fi
+  for dir in .alespec-secrets .alespec-env; do
+  [ -d "$dir" ] || continue
+    for f in "$dir"/*; do
+      [ -f "$f" ] || continue
+      [ "$(basename "$f")" = "README.md" ] && continue
+      while IFS= read -r line || [ -n "$line" ]; do
+        line="${line#"${line%%[![:space:]]*}"}"
+        case "$line" in ''|'#'*) continue ;; esac
+        line="${line#export }"
+        [[ "$line" == *=* ]] || continue
+        name="${line%%=*}"; value="${line#*=}"
+        name="${name//[[:space:]]/}"
+        [[ "$name" =~ ^[A-Za-z_][A-Za-z0-9_]*$ ]] || continue
+        value="${value#"${value%%[![:space:]]*}"}"; value="${value%"${value##*[![:space:]]}"}"
+        if [[ ${#value} -ge 2 && ( ( "${value:0:1}" == '"' && "${value: -1}" == '"' ) || ( "${value:0:1}" == "'" && "${value: -1}" == "'" ) ) ]]; then
+          value="${value:1:${#value}-2}"
+        fi
+        [ -n "${!name+x}" ] && continue
+        export "$name=$value"
+        loaded="${loaded:+$loaded, }$name"
+      done < "$f"
+    done
   done
-  [ -n "$loaded" ] && log "  · secrets/: ${loaded}"
+  [ -n "$loaded" ] && log "  · .alespec-secrets/ + .alespec-env/: ${loaded}"
   return 0
 }
 
@@ -670,7 +692,9 @@ ce_pre() {
     log '  ⚠ az AS_SONAR_SCAN_CMD megszűnt, és nem fut: a Sonar-elemzés parancsa a statikus'
     log '    ellenőrzések listájába tartozik (a scanner a pipeline képéből is hívható onnan)'
   fi
-  if has_section "$(lang_sec cv_sonar)"; then
+  if ! has_section "$(lang_sec cv_sonar)"; then
+    log "  ⚠ $(ui_text ci_pre_no_sonar 'nincs Sonar-szakasz a conventions.md-ben — a Sonar-réteg kimarad; a projekt-beállítás pótolja (/as-project-setup)')"
+  else
     local sonar_mode
     if ! sonar_mode="$("$PYTHON_BIN" "${SCRIPT_DIR}/sonar_common.py" mode "$CONVENTIONS" 2>&1)"; then
       warn "  ✗ ${sonar_mode#HIBA: }"; bad=1
@@ -678,10 +702,11 @@ ce_pre() {
       case "$sonar_mode" in
         none) log '  · Sonar mode: none — a Sonar-réteg kimarad' ;;
         local)
-          # Helyi Sonar, központi szerver nélkül. A fejlesztő gépén (--local) a
-          # `static-checks.py` a szervert magától elindítja — itt csak a drága ágens-
-          # futás ELŐTT derül ki, ha ez nem lehetséges. A CI-ben a `Sonar in CI` mező
-          # dönt (`container` · `none`); a hiánya emberi döntés (a CI nem találgat).
+          # A keret kezelte helyi Sonar. A fejlesztő gépén (--local) a `static-checks.py` a
+          # keret címkés konténerét magától indítja — itt csak a drága ágens-futás ELŐTT
+          # derül ki, ha ez nem lehetséges. A CI-ben a `Sonar in CI` mező dönt (`container`
+          # · `none`); a hiánya emberi döntés (a CI nem találgat). A CI friss konténerén a
+          # ciklus kulcsa nincs meg, ezért az alap-scan minden futásban lefut.
           local smsg ci_mode
           if [ "$LOCAL" -eq 1 ]; then
             ci_mode=container
@@ -703,8 +728,34 @@ ce_pre() {
                 bad=1
               fi ;;
           esac ;;
-        central) require_env SONAR_TOKEN 'Sonar mode: central — a sonar-gate.py a Quality Gate-et az API-ból kérdezi' || bad=1 ;;
+        remote)
+          # A keret által nem kezelt szerver: a címe a `.alespec-env/`-ben, a token titok —
+          # a hiányzó adatot a `sonar_common.py check` a nevével és a helyével írja ki.
+          local cmsg
+          if cmsg="$("$PYTHON_BIN" "${SCRIPT_DIR}/sonar_common.py" check "$CONVENTIONS" 2>&1)"; then
+            log '  ✓ Sonar (remote): a cím a .alespec-env/-ben, a token megvan'
+          else
+            warn "  ✗ ${cmsg#HIBA: }"; bad=1
+          fi ;;
       esac
+    fi
+  fi
+
+  # A próba-telepítés hookja: a PR körének teljes köre telepítést érintő ciklusnál a
+  # projekt `.alespec-hooks/sandbox.sh`-ját hívja (`AS_CI_RUN=1`). A váz kimondott
+  # kimaradás; a `homokozó` / `helyi klaszter` mód mellett álló váz ellentmondás, amely
+  # a validálást `exit 2`-vel állítaná meg — itt olcsóbb megfogni.
+  local dmsg drc=0
+  dmsg="$("$PYTHON_BIN" "${SCRIPT_DIR}/run-tests.py" --deploy-state --conventions "$CONVENTIONS" 2>&1)" || drc=$?
+  local hook_line
+  hook_line="$(printf '%s\n' "$dmsg" | grep -F '(`.alespec-hooks/sandbox.sh`):' | head -1)"
+  [ -n "$hook_line" ] && log "  · ${hook_line}"
+  if [ "$drc" -ne 0 ]; then
+    local hook_err
+    hook_err="$(printf '%s\n' "$dmsg" | grep -F 'HIBA' | grep -F 'sandbox.sh`) ' | head -1)"
+    if [ -n "$hook_err" ]; then
+      warn "  ✗ ${hook_err#HIBA: }"
+      bad=1
     fi
   fi
 
@@ -780,6 +831,24 @@ ce4_merge_base() {
     return 0
   fi
   local conflicts; conflicts="$(git diff --name-only --diff-filter=U 2>/dev/null)"
+  # A párhuzamos ciklusok roadmapja: a `specs/roadmap.md` ütközését a keret gépileg
+  # egyesíti (ciklus-szakaszonként, a pipák és a lezárások uniójával); ha ez volt az
+  # EGYETLEN ütköző fájl, és a script feloldotta, a merge commitolható.
+  if printf '%s
+' "$conflicts" | grep -qx 'specs/roadmap.md'; then
+    local rm_out rm_rc=0
+    rm_out="$("$PYTHON_BIN" "${SCRIPT_DIR}/roadmap-merge.py" --file specs/roadmap.md 2>&1)" || rm_rc=$?
+    printf '%s\n' "$rm_out" | sed 's/^/  /' >&2
+    if [ "$rm_rc" -eq 0 ]; then
+      conflicts="$(git diff --name-only --diff-filter=U 2>/dev/null)"
+      if [ -z "$conflicts" ]; then
+        ci_git commit -q --no-edit >/dev/null 2>&1 && {
+          log "  ✓ ${behind} commit behozva az origin/${BASE}-ből; a roadmap ütközése gépileg egyesítve → $(git rev-parse --short HEAD)"
+          return 0
+        }
+      fi
+    fi
+  fi
   git merge --abort 2>/dev/null || true
   if [ -z "$conflicts" ]; then
     # Nem ütközés: a git el sem kezdte az egyesítést — tipikusan a CE2 telepítése
@@ -1138,7 +1207,7 @@ main() {
 
   PHASE="merge"
   step 'CE6 — bizonyíték: commit + push'
-  "$PYTHON_BIN" "${SCRIPT_DIR}/secrets-check.py" || ce_fail 1 'követett titokfájl a secrets/ alatt'
+  "$PYTHON_BIN" "${SCRIPT_DIR}/secrets-check.py" || ce_fail 1 'követett titokfájl a .alespec-secrets/ alatt'
   "$PYTHON_BIN" "${SCRIPT_DIR}/cycle-status.py" "$CYCLE" --write >/dev/null 2>&1 || true
   local what; what="$(ui_text ci_ev_green 'validálás (zöld)')"
   [ "$SKIPPED" -eq 1 ] && what="$(ui_text ci_ev_skipped 'validálás kihagyva (a helyi PASS ugyanerre a kódra szól)')"

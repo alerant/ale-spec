@@ -46,11 +46,11 @@ The installer interactively asks for the folder of the target project, the platf
 
 ## 2. Basic commands
 
-After installation you can reach the skills in the platform's chat interface by pressing the `/` character. To start: `/as-init-project`.
+After installation you can reach the skills in the platform's chat interface by pressing the `/` character. To start: `/as-project-setup`.
 
 | command | what it does |
 |---|---|
-| `/as-init-project` | The very first initialisation of the project — it creates the `conventions.md` file. |
+| `/as-project-setup` | Project setup, can be re-run at any time — the first run creates the `conventions.md` file, later it adds or changes one setting (Sonar, deploy). |
 | `/as-add-cycles` | Adding a new development cycle to the roadmap (`roadmap.md`). |
 | `/as-write-spec` | Capturing the requirements, the specification of the cycle (`spec.md`). |
 | `/as-write-code-plan` | The **code side** of the technical plan: coordinates, planned changes, configuration, schema. |
@@ -61,10 +61,11 @@ After installation you can reach the skills in the platform's chat interface by 
 | `/as-validate` | Tests, static checks **and code review** in a single self-healing loop (at most three fix attempts); it runs in the PR round too. |
 | `/as-validate-quick-flow` | The same round and loop for the simplified flow — its mandatory closing step. |
 | `/as-doc-sync` | Synchronising the living documentation (`docs-generated/`) and the test conventions with the code. |
-| `/as-merge-deploy-test` | Closing the cycle when there is no PR submission: version bump → deploy and dev test (if the deploy is `ready`) → merge. Meant for a POC or a single-developer project. |
+| `/as-merge-deploy-test` | Closing the cycle when there is no PR submission: version bump → deploy and dev test (if the deploy is `ready`; a self-healing loop on a failure) → merge. Meant for a POC or a single-developer project. |
 | `/as-create-pr` → `/as-merge` | The PR branch in two steps: opening the PR, then the merge — in the PR round the validation runs with a self-healing loop, in centralized SDD in the CI. |
 | `/as-brainstorm` | Exploratory ideation **before the spec**, with a persistent working file; at the end it hands over to the flow. |
 | `/as-report-bug` | Recording an **out-of-turn bug** (expected vs. observed, reproduction, a reproducing test) and routing it: part of the running cycle, or a separate bugfix cycle that suspends the running one. |
+| `/as-report-alespec-issue` | An analysis of where **the framework** (not the project) got stuck or behaved wrongly — with facts, the installed version, a proposal for fixing the framework; after approval, as an issue to the framework's developers. |
 | `/as-synchronize-cycle` | Bringing a cycle back in sync after a bug fix: the fresh main branch + revalidation, or walking the phases again for an incorporated bug report. |
 | `/as-quick-flow` | Starting the simplified flow for small tasks (spec → task → implementation). |
 | `/as-cycle-status` | Checking the status of the cycles (interactive TUI or command-line output). |
@@ -108,21 +109,21 @@ flowchart LR
 
     subgraph CICD["⚙️ CI/CD — without a human"]
         direction TB
-        C1["<b>9b</b> Validation<br/>(with a fix loop)"]:::ci
+        C1["<b>9b</b> Validation<br/>(with a fix loop,<br/>with a trial deploy)"]:::ci
         C2["<b>9b</b> Merge"]:::ci
-        SONC["Central<br/>Sonar"]:::ext
+        SONC["Remote<br/>Sonar"]:::ext
         C1 --> C2
         C2 -.-> SONC
     end
 
-    DEV["<b>Dev deploy + dev test</b><br/><i>project CI/CD — outside the framework</i>"]:::out
+    DEV["<b>Dev deploy + dev test after the merge</b><br/><i>project CI/CD — outside the framework</i>"]:::out
     TMS["Test management<br/>system"]:::out
     DEV -.-> TMS
 
     subgraph LOCAL["💻 On the developer's machine"]
         direction TB
         L2["<b>2–5</b> Specification → plan → tasks<br/>→ consistency analysis"]:::loc
-        L3["<b>6–7</b> Implementation · tests · code review"]:::loc
+        L3["<b>6–7</b> Implementation · tests · code review<br/>· trial deploy"]:::loc
         L4["<b>8</b> Documentation sync"]:::loc
         L5["<b>9a</b> Opening the PR"]:::loc
         SONL["Local<br/>Sonar"]:::ext
@@ -156,7 +157,7 @@ The documentation separately records the **deviations of the implemented system 
 
 The framework installs **scripts** alongside the prompts, and at the phase boundaries it is these that pronounce PASS/FAIL: quality gates (cross-phase consistency, acceptance criterion ↔ evidence, report artifacts, documentation consistency, test inventory), running and evaluation (tests from the machine-readable table of the plan, Sonar from the API, round log and failure counters), defences (catching a modification of the tested contract, tests without substance) and helper tooling (cycle status, out-of-cycle runs, PDF export, worktrees).
 
-**21 files are installed** into the target project (20 standalone scripts + one shared module); the remaining scripts of the repository are maintainer tools that do not ship. Together they are what makes the process rest on something other than the model's self-assessment.
+**38 Python files are installed** into the target project (33 standalone scripts — among them `phase-close.py`, which writes the tail of the closing message — and 5 shared modules: `doc_parsers`, `lang_keys`, `round_report`, `secrets_env`, `sonar_common`), next to them two data files generated at installation (`lang-keys.json`, `phase-close-links.json`); the remaining scripts of the repository are maintainer tools that do not ship. Together they are what makes the process rest on something other than the model's self-assessment.
 
 ### 3.8 Fitting into the team's tooling
 
@@ -184,14 +185,14 @@ flowchart TD
     P4["<b>4. Task list</b><br/>measurable, broken-down tasks"]:::design
     P5["<b>5. Consistency analysis</b><br/>spec ↔ plan ↔ tasks"]:::design
     P6["<b>6. Implementation</b><br/>code + progress tracking"]:::dev
-    P7["<b>7. Validation and code review</b><br/>tests · static analysis · review"]:::dev
+    P7["<b>7. Validation and code review</b><br/>tests · static analysis · review<br/>· trial deploy"]:::dev
     P8["<b>8. Documentation sync</b><br/>as-built system description, changelog"]:::doc
 
-    P9["<b>9. Merge, deploy, dev test</b><br/><i>isolated SDD</i> — on the developer's machine"]:::review
+    P9["<b>9. Merge, deploy, dev test</b><br/><i>isolated SDD</i> — on the developer's machine,<br/>with a self-healing loop on a dev test failure"]:::review
     P9a["<b>9a. Opening the PR</b><br/><i>centralized SDD</i>"]:::review
     P9b["<b>9b. Merge — the PR round</b><br/>validation with a fix loop, machine run in the CI/CD"]:::review
     End(["Cycle closed"]):::start
-    DEV["<b>Dev deploy + dev test</b><br/><i>project CI/CD — outside the framework</i>"]:::out
+    DEV["<b>Dev deploy + dev test</b><br/><i>on the PR branch after the merge:<br/>project CI/CD — outside the framework</i>"]:::out
 
     Start --> P0 --> P1 --> P2 --> P3 --> P4 --> P5
     P5 -. "divergence → self-healing loop" .-> P2
@@ -202,9 +203,9 @@ flowchart TD
     P8 -- "centralized SDD (PR required)" --> P9a
     P9 --> End
     P9a --> P9b --> End
-    End -. "after the merge" .-> DEV
+    End -. "after the merge (PR branch)" .-> DEV
 
-    P9  -. "dev test failure → description → fixing round" .-> P6
+    P9  -. "the loop stops → description → fixing round" .-> P6
     P9b -. "the loop stops → description → fixing round" .-> P6
 ```
 
@@ -218,16 +219,16 @@ flowchart TD
 | **4. Task list** | Breaking the plan down into measurable tasks. It adds nothing new. | `tasks.md` |
 | **5. Consistency analysis** | Cross-check: do the specification, the plan and the tasks **talk about the same thing**? On a divergence a self-healing loop starts. | analysis report + fix list |
 | **6. Implementation** | Writing the code from the plan and the task list, tracking the progress. | code + a ticked task list |
-| **7. Validation and code review** | Fast tests → static analysis (Sonar + AI code review) → heavy tests and regression → checking the acceptance criteria. On a failure a self-healing loop, with fixed stopping limits. An error of the approved spec or plan does not lead back to a design phase: the validation fixes a mechanical error in place, and a content gap becomes an approved drift. | validation report + code review |
+| **7. Validation and code review** | Fast tests → static analysis (Sonar + AI code review) → heavy tests and regression (for a deployable project also the `package-smoke`: does the built package start with the deployment configuration) → if the cycle affects deployment, a trial deploy (the project's hook deploys into a trial target, smoke-tests and tears down) → checking the acceptance criteria. On a failure a self-healing loop, with fixed stopping limits. An error of the approved spec or plan does not lead back to a design phase: the validation fixes a mechanical error in place, and a content gap becomes an approved drift. | validation report + code review |
 | **8. Documentation sync** | Keeping the living system documentation current with the code that was actually built: behaviour description, architecture, changelog, component descriptions. | `docs-generated/` |
-| **9. Merge** | The integration back. In isolated mode on the developer's machine, in one step (version bump → deploy and dev test, if the deploy is `ready` → merge); in centralized mode PR opening (9a) → the PR round (9b: validation with a self-healing loop → merge), in the CI/CD. | merged branch / PR + closed roadmap |
-| *After the merge — outside the framework* | Dev deploy, dev test in an integrated environment, test management, tagging and release: the **project's CI/CD** does these, alespec gives no skill or script for them ([The Ale-spec SDLC](docs/en/alespec-sdlc.md)). | — |
+| **9. Merge** | The integration back. In isolated mode on the developer's machine, in one step (version bump → deploy and dev test, if the deploy is `ready`, with a self-healing loop on a failure → merge); in centralized mode PR opening (9a) → the PR round (9b: validation with a self-healing loop → merge), in the CI/CD. | merged branch / PR + closed roadmap |
+| *After the merge — outside the framework* | On the PR branch the real dev deploy and the dev test in an integrated environment (without a PR this is part of step 9), test management, tagging and release: the **project's CI/CD** does these, alespec gives no skill or script for them ([The Ale-spec SDLC](docs/en/alespec-sdlc.md)). | — |
 
 The detailed description of the phases: [The full alespec flow](docs/en/full-flow.md) · [The self-healing loops](docs/en/self-healing-loops.md) · [The detailed process diagram](docs/en/process-diagram.md).
 
 ## 5. Where we test
 
-The process checks at **two points**, and the two **prove different things** — which is why neither replaces the other. A third check, the dev test, lives **outside the framework**, in the project's CI/CD.
+The process checks at **two points**, and the two **prove different things** — which is why neither replaces the other. A third check, the dev test, is part of the cycle end without a PR, and on the PR branch lives **outside the framework**, in the project's CI/CD.
 
 ```mermaid
 flowchart LR
@@ -238,7 +239,7 @@ flowchart LR
 
     V1["<b>1. Validation</b><br/>on the developer's machine<br/>unit + local component tests<br/><i>proves: what was built is<br/>what the specification asked for</i>"]:::dev
     V2["<b>2. Post-merge test</b><br/>locally OR in the CI/CD<br/>unit + static analysis +<br/>containerised component tests<br/><i>proves: it is correct merged<br/>with the master branch too</i>"]:::dev
-    V3["<b>Dev test</b> — after the merge<br/>project CI/CD, outside the framework<br/><i>proves: it works in an<br/>integrated environment too</i>"]:::out
+    V3["<b>Dev test</b> — without a PR before the merge (9),<br/>with a PR after the merge, in the project's CI/CD<br/><i>proves: it works in an<br/>integrated environment too</i>"]:::out
     FB(["<b>Feedback</b><br/>report into the cycle folder and branch ·<br/>notification over Slack / Teams ·<br/>optionally an automatic fixing round"]):::fb
 
     IMP["<b>Implementation + validation</b><br/>fixing round"]:::dev
@@ -250,11 +251,11 @@ flowchart LR
     IMP -. "again" .-> V1
 ```
 
-**Validation** runs on the developer's machine, on their own branch: unit and local component tests, static analysis and code review. It proves that **what was built is what the specification asked for** — measured against the acceptance criteria, not in general.
+**Validation** runs on the developer's machine, on their own branch: unit and local component tests, static analysis and code review; if the cycle affects deployment, the full round ends with a trial deploy — the project's hook (`.alespec-hooks/sandbox.sh`) deploys the cycle's instance into a trial target (a sandbox or a local cluster), smoke-tests it and tears it down, without touching the shared dev environment. It proves that **what was built is what the specification asked for** — measured against the acceptance criteria, not in general.
 
-**The PR round** is the gate **before** the code reaches the main branch on the PR route: we bring the main branch into the cycle branch and run the same validation on the *combined* state (skippable if the local green round covers the same code). It proves that the work is **correct merged with the main branch too** — this is the class of failure that a green test on an isolated branch never sees. On the PR-less route the local validation is the quality gate, so there is no pre-merge test round.
+**The PR round** is the gate **before** the code reaches the main branch on the PR route: we bring the main branch into the cycle branch and run the same validation on the *combined* state, the trial deploy through the same hook (skippable if the local green round covers the same code). It proves that the work is **correct merged with the main branch too** — this is the class of failure that a green test on an isolated branch never sees. On the PR-less route the local validation is the quality gate, so there is no pre-merge test round.
 
-The result of both rounds goes into the cycle folder as a report, and a failure writes a description and sends a notification. **The dev test** — real end-to-end tests in an integrated environment, after a deployment — proves that the system **works together with its real dependencies too**; without a PR `/as-merge-deploy-test` runs it before the merge; with a PR it runs **after the merge, in the project's CI/CD**, outside the framework ([The Ale-spec SDLC](docs/en/alespec-sdlc.md)).
+The result of both rounds goes into the cycle folder as a report, and a failure writes a description and sends a notification. **The dev test** — real end-to-end tests in an integrated environment, after a deployment — proves that the system **works together with its real dependencies too**; without a PR `/as-merge-deploy-test` runs it before the merge, and on a failure fixes it with a self-healing loop (the validation makes a trial deploy of the bumped version, then it deploys and tests again); with a PR it runs **after the merge, in the project's CI/CD**, outside the framework ([The Ale-spec SDLC](docs/en/alespec-sdlc.md)).
 
 ## 6. Full cycle vs quick flow
 
@@ -266,7 +267,7 @@ The weight of the task decides which route fits it. The **full flow** (00–09) 
 | Size | solvable in 3-4 steps | self-contained, vertically sliceable cycle(s) |
 | Documents | `spec-plan.md` + `tasks.md` (both with a status field) | `spec.md` + `plan.md` + `tasks.md` |
 | Quality gates | inline + optional agents | `analyze` / `validate` / `doc-sync` / `review` loops |
-| Entry point | `/as-quick-flow` | `/as-init-project` / `/as-add-cycles` |
+| Entry point | `/as-quick-flow` | `/as-project-setup` / `/as-add-cycles` |
 
 The two routes are **interchangeable mid-flight**: if during the simplified flow it turns out that the task outgrows it, the skill stops the work and redirects to the full process — and the other way round as well. In front of both sits the shared antechamber, `/as-brainstorm`, for when the question is not yet the size, but **what and how** we want at all. Details: [Full cycle vs quick flow](docs/en/routes.md) · [Simplified flow](docs/en/lightweight-flow.md).
 

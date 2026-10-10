@@ -45,6 +45,12 @@ emberi ránézés.
 Kilépő kód: 0 = minden kemény check PASS (WARN megengedett),
             1 = legalább egy FAIL (tételes hiánylistával),
             2 = használati hiba.
+A hiányzó (felderített, de leltár nélküli) tesztfájlokhoz a hibalista után
+bemásolható `TL-NNN` vázat ír ki: a következő szabad sorszámok (a legnagyobb
+meglévő után, hézag nélkül), a fájl útvonala, a felfedező glob kategóriája és a
+forrás-ciklus (a fájlt behozó commit tárgysorából, `cycle-NN`). A futtató parancs
+helyén `<parancs>` áll a fájl útvonalával — a szelektort a kitöltő írja be.
+
 A nem létező `test-description.md` **FAIL**, nem „kihagyva": a `docs-generated/`
 mappa létezése azt jelenti, hogy a 08 már lefutott, a leltár pedig a mappa
 kötelező fájlja (LD8). Ha maga a `docs-generated/` sem létezik, a script
@@ -52,6 +58,7 @@ kötelező fájlja (LD8). Ha maga a `docs-generated/` sem létezik, a script
 """
 import argparse
 import re
+import subprocess
 import sys
 from pathlib import Path
 
@@ -336,6 +343,50 @@ def field_present(item, key):
     return raw is not None and not is_empty(raw)
 
 
+# ── Váz a hiányzó tesztfájlokhoz ──────────────────────────────────────────────
+SOURCE_CYCLE_RE = re.compile(r"\bcycle-\d+\b")
+
+
+def source_cycle(path, project_root):
+    """A fájlt behozó commit tárgysorának `cycle-NN`-je, vagy None (nincs git,
+    nincs commitolva, vagy a tárgysorban nincs ciklus)."""
+    try:
+        res = subprocess.run(
+            ["git", "-C", str(project_root), "log", "--diff-filter=A",
+             "--format=%s", "--", path],
+            capture_output=True, text=True, encoding="utf-8", errors="replace",
+            timeout=20)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    if res.returncode != 0:
+        return None
+    subjects = [s for s in res.stdout.splitlines() if s.strip()]
+    # A legrégebbi (utolsó) behozás a forrás; átnevezés után újra „A" lehet.
+    for subject in reversed(subjects):
+        m = SOURCE_CYCLE_RE.search(subject)
+        if m:
+            return m.group(0)
+    return None
+
+
+def inventory_skeleton(tl_id, path, category, cycle):
+    """Egy bemásolható `TL-NNN` tétel (az LD2 adatlap mezőivel)."""
+    return [
+        f"<!-- a `## {category}` szekció alá -->",
+        f"### {tl_id} — <a tétel önhordó címe: milyen bemenetre mi a helyes kimenet>",
+        "",
+        f"- **{fld('f_environment')}:** <local | remote>",
+        f"- **{fld('f_goal')}:** <mit bizonyít a teszt — találgatni tilos, a felhasználóval töltsd ki>",
+        f"- **{fld('f_steps')}:**",
+        "  1. <konkrét parancs / hívás>",
+        f"- **{fld('f_expected_result')}:** <eldönthető érték backtickben>",
+        f"- **{fld('f_run_command')}:** `<parancs> {path}`",
+        f"- **{fld('f_recipe')}:** —",
+        f"- **{fld('f_last_run')}:** <YYYY-MM-DD> (<local | remote>)",
+        f"- **{fld('f_source_cycle')}:** {cycle or 'cycle-NN'}",
+    ]
+
+
 def _force_utf8_output():
     """Windows-kompatibilitás: a konzol örökölt kódlapja (cp852 / cp1250 / cp1252)
     nem tudja megjeleníteni a kimenet tipográfiai és ékezetes karaktereit (—, →, ő, ű),
@@ -379,7 +430,7 @@ def main():
 
     if not conv_path.is_file():
         print(f"HIBA: nincs `{conv_path}` — a kategória-szótár és a felderítési globok "
-              f"forrása a `00-init-project` kötelező szekciója (KT1). Enélkül a leltár "
+              f"forrása a `00-project-setup` kötelező szekciója (KT1). Enélkül a leltár "
               f"teljessége nem eldönthető, és a kapu NEM eshet vissza találgatásra.",
               file=sys.stderr)
         return 2
@@ -427,6 +478,10 @@ def main():
             if not existing:
                 broken.append((it["id"], it["line"], sorted(candidates)[:3]))
         missing = sorted(all_found - inventoried)
+        missing_cat = {}
+        for cat in sorted(found):
+            for path in found[cat]:
+                missing_cat.setdefault(path, cat)
         for path in missing:
             overall_pass = False
             print(f"- **FAIL** `{path}` — felderített tesztfájl, amelyhez NINCS `TL-NNN` "
@@ -592,6 +647,21 @@ def main():
         print(f"- PASS — minden cél-host szerepel a `{conv_path}` deklarációiban "
               f"({len(known)} host).")
     print()
+
+    # ── Vázak a hiányzó tesztfájlokhoz ───────────────────────────────────────
+    if globs and missing:
+        next_no = max([int(it["id"].split("-")[1]) for it in items] or [0]) + 1
+        print(f"### Bemásolható `TL-NNN` vázak a leltár nélküli tesztfájlokhoz "
+              f"({len(missing)} db — a `<…>` helyeket ki kell tölteni)\n")
+        print("```markdown")
+        for k, path in enumerate(missing):
+            if k:
+                print()
+            cycle = source_cycle(path, project_root)
+            for row in inventory_skeleton(f"TL-{next_no + k:03d}", path,
+                                          missing_cat.get(path, "?"), cycle):
+                print(row)
+        print("```\n")
 
     print(f"## Összesített státusz: {'PASS' if overall_pass else 'FAIL'}"
           f" ({warn_count} WARN — a WARN nem blokkol, de nézd át)")

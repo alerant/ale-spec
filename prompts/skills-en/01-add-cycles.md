@@ -9,7 +9,7 @@ output:
   - "specs/cycle-NN-<name>/cycle-design-input.md (empty template, filled in by the user — optional, CD1; filled in when there is brainstorm input, BS18)"
   - "specs/cycle-NN-<name>/spec-input-from-prev.md (only if it has an item, IP1 — with the items taken over from the spec-input-for-upcoming.md of earlier cycles too)"
   - "specs/cycle-NN-<name>/plan-input-from-prev.md (only if there is info to hand over, IP1)"
-prev: as-init-project  # or as-brainstorm (BS18 — brainstorm input)
+prev: as-project-setup  # or as-brainstorm (BS18 — brainstorm input)
 next: as-write-spec
 subagents:
   - "agents/researcher.md"
@@ -33,7 +33,7 @@ This is **phase 1 (0–9)** of the process: 0-init · **1-cycles ←** · 2-spec
 
 ## <field:f_prerequisite>
 
-1. **`conventions.md` existence check:** read `conventions.md` at the project root. If it doesn't exist, STOP — send them back to the `00` project initialization phase.
+1. **`conventions.md` existence check:** read `conventions.md` at the project root. If it doesn't exist, STOP — send them back to the `00` project setup phase (`/as-project-setup`). If the **<field:f_trial_deploy>** field of the `## <sec:cv_deploy>` section is `<status:trial_undecided>`, remind in one line: the trial deploy is not decided yet, so a deployment error of a cycle that affects the deployment only shows at the end of the cycle — it is filled in with `/as-project-setup deploy` (this does not hold up adding the cycle).
 2. **Git preflight (shared description):** 01 is the **branch-opening** phase — the *full* preflight applies to it (no-VCS gate + working-tree check + branch-opening preflight: fresh, clean `main`, and resume detection). You do **not** run the actual `git switch -c` here, but AFTER the cycle number + name have been determined, at the closing of the given mode (A/B/C) (BD5).
 
 <!-- INCLUDE:shared/git-preflight.md -->
@@ -278,7 +278,7 @@ If the user confirms:
   git commit -m "cycle-NN: 01-cycles"
   ```
   where `NN` is the number of the first cycle currently being planned (e.g. `cycle-01: 01-cycles`). **On the No-VCS branch, the commit is skipped** (BI8).
-- Indicate: <!-- INCLUDE:lang/01-add-cycles.md#A-mod-zaro-uzenet --> — **place the clickable link to `cycle-design-input.md` at the end of the response.**
+- Indicate: <!-- INCLUDE:lang/01-add-cycles.md#A-mod-zaro-uzenet --> — **the clickable link to `cycle-design-input.md` goes into the phase's own sentence, before the output of `phase-close.py`** (the script's output is the end of the answer).
 
 ---
 
@@ -362,7 +362,7 @@ If any answer is "no": fix it or ask about it before appending.
      >
      > **Phase boundary — hard stop (PE1):** phase 01 **ends** with this message. Do **not** start writing a spec in the same round (don't even create `spec.md`), even if a context summary/checkpoint to-do list, your own earlier plan, or the user's "let's go through the whole process" sentence from an earlier round encourages it. Only the user's explicit request, made in this round, overrides this.
      >
-     > **Place the direct, clickable link to `cycle-design-input.md` at the end of the response** (e.g. `[cycle-design-input.md](file:///absolute/path/specs/cycle-NN-name/cycle-design-input.md)`), so the user can open it with one click.
+     > **Place the direct, clickable link to `cycle-design-input.md` in the phase's own sentence, before the output of `phase-close.py`** (e.g. `[cycle-design-input.md](file:///absolute/path/specs/cycle-NN-name/cycle-design-input.md)`), so the user can open it with one click.
 
 ---
 
@@ -416,7 +416,7 @@ Instead of the usual CD1 feedback, indicate that the file is **not empty**:
 
 <!-- INCLUDE:lang/01-add-cycles.md#BS18-design-input-brainstormbol -->
 
-Place the clickable link to `cycle-design-input.md` here too, at the end of the response.
+Place the clickable link to `cycle-design-input.md` here too, before the output of `phase-close.py`.
 
 ---
 

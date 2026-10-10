@@ -242,6 +242,12 @@ def copy_helper_scripts(src_dir, scripts_dest):
         shutil.copy(script_src, script_dest)
         os.chmod(script_dest, 0o755)
     write_lang_keys(src_dir, scripts_dest)
+    write_phase_close_links(src_dir, scripts_dest)
+    # Az `alespec-issue.py next` ebből hozza létre a `.alespec-issues/README.md`-t, amikor
+    # az első elemzés a mappát megnyitja (a telepítő a mappát előre nem hozza létre).
+    readme = Path(src_dir) / "prompts" / "lang" / PROJECT_LANG / "issues-readme.md"
+    if readme.is_file():
+        shutil.copy(readme, scripts_dest / "issues-readme.md")
 
 
 # ── `prompts/ci/*.sh` → `<projekt>/.ci/` (CE13) ──────────────────────────────
@@ -269,7 +275,7 @@ def _shell_double_quoted(value):
 def copy_ci_scripts(src_dir, dest_path):
     """A `.ci/` mappa kiírása a bedrótozott ágens-paranccsal.
 
-    `isolated` üzemmódban NEM jön létre: a `00-init-project` kereszt-ellenőrzése
+    `isolated` üzemmódban NEM jön létre: a `00-project-setup` kereszt-ellenőrzése
     a mappa meglétét/hiányát veti össze az `SDD mode` mezővel, tehát a hiánya
     is információ."""
     if SDD_MODE != "centralized":
@@ -687,6 +693,42 @@ def resolve_doc_tokens(content, src_dir):
     return _DOC_TOKEN_RE.sub(lambda m: doc_url(src_dir, m.group("page"), m.group("anchor")), content)
 
 
+def build_phase_close_links(src_dir):
+    """A `phase-close.py` link-táblája: {`oldal#horgony`: {label, line}} — a záró és
+    folytató sablonok `<doc-link:…>` tokenjeiből (a projekt nyelvén feloldva), és a
+    `skills-and-agents` oldal minden skill-horgonyából (`<a id="as-…">`), hogy minden
+    parancsnak legyen linkje. Ugyanaz a feloldó (`doc_url`, `lang/doc-link.md`), mint a
+    telepített skilleké — a forrás egy hely."""
+    src = Path(src_dir)
+    sentence = _read_shared_include(src_dir, "lang/doc-link.md#doc-link").strip()
+    links = {}
+
+    def add(page, anchor, label):
+        key = f"{page}#{anchor}" if anchor else page
+        if key in links:
+            return
+        links[key] = {"label": label, "line": sentence.replace("{label}", label).replace(
+            "{url}", doc_url(src_dir, page, anchor))}
+
+    roots = [src / "prompts" / "lang" / PROJECT_LANG] + sorted((src / "prompts").glob("skills-*"))
+    for root in roots:
+        for f in sorted(root.glob("*.md")):
+            for m in _DOC_LINK_TOKEN_RE.finditer(f.read_text(encoding="utf-8")):
+                add(m.group("page"), m.group("anchor"), m.group("label").strip())
+    index = src / "docs" / PROJECT_LANG / "skills-and-agents.md"
+    if index.is_file():
+        for anchor in re.findall(r'<a id="(as-[\w-]+)"></a>', index.read_text(encoding="utf-8")):
+            add("skills-and-agents", anchor, f"`/{anchor}`")
+    return links
+
+
+def write_phase_close_links(src_dir, scripts_dest):
+    links = build_phase_close_links(src_dir)
+    with open(Path(scripts_dest) / "phase-close-links.json", "w", encoding="utf-8") as f:
+        json.dump(links, f, ensure_ascii=False, indent=2)
+        f.write("\n")
+
+
 def check_no_doc_tokens(content, where):
     """A telepített skillben nem maradhat feloldatlan dokumentáció-token."""
     left = re.findall(r"<doc(?:-link)?:[^>\n]*>", content)
@@ -916,6 +958,7 @@ DEPRECATED_SKILL_STEMS = (
     "09b-review",            # as-review — a PR körében ma az as-validate fut
     "09c-merge",             # a régi as-merge — ma 09b-merge
     "09-review-and-merge",   # as-review-and-merge — ma 09-merge-deploy-test
+    "00-init-project",       # as-init-project — ma 00-project-setup (as-project-setup)
 )
 
 
@@ -1559,21 +1602,27 @@ def print_install_version(src_dir, info):
         print("  (a forrás nem git-repó — a verzió nem rögzíthető; a `version` mező `null`)")
 
 
-# ── a `secrets/` mappa a célprojektben ─────────────────────
-_SECRETS_GITIGNORE = ("secrets/*", "!secrets/README.md")
-_SECRETS_DENY = ("Read(./secrets/**)", "Edit(./secrets/**)")
+# ── a `.alespec-secrets/` és a `.alespec-env/` mappa a célprojektben ──────
+# A `.alespec-secrets/` gitignore-olt (a README kivételével) és Claude Code-on
+# `permissions.deny` alatt; a `.alespec-env/` a keret nem titkos, gép által
+# olvasott beállításai — KÖVETETT, ezért nincs rá `.gitignore`-szabály. A régi
+# `secrets/` mappához és a régi szabályokhoz a telepítő nem nyúl: a scriptek a
+# régi alakot felismerik, és a kézi lépésekkel állnak meg.
+_SECRETS_GITIGNORE = (".alespec-secrets/*", "!.alespec-secrets/README.md",
+                      ".alespec-tls/*", "!.alespec-tls/README.md")
+_SECRETS_DENY = ("Read(./.alespec-secrets/**)", "Edit(./.alespec-secrets/**)")
 
 
 def setup_secrets(src_dir, dest_path, platform):
-    """`secrets/README.md` (meglévőt nem ír felül), `.gitignore`-szabály, és Claude Code-nál
-    a `permissions.deny`. A mappa tartalmát (a titokfájlokat) soha nem érinti."""
+    """A `.alespec-secrets/` és a `.alespec-env/` mappa, a `.gitignore`-szabály, és Claude
+    Code-nál a `permissions.deny`. A README-ket a `refresh_alespec_readmes` írja (minden
+    telepítéskor); a mappák többi tartalmát (a titok- és a beállításfájlokat) soha nem érinti."""
     dest = Path(dest_path)
-    secrets_dir = dest / "secrets"
+    env_dir = dest / ".alespec-env"
+    env_dir.mkdir(parents=True, exist_ok=True)
+    secrets_dir = dest / ".alespec-secrets"
     secrets_dir.mkdir(parents=True, exist_ok=True)
-    readme = secrets_dir / "README.md"
-    readme_src = Path(src_dir) / "prompts" / "lang" / PROJECT_LANG / "secrets-readme.md"
-    if not readme.exists() and readme_src.is_file():
-        shutil.copy(readme_src, readme)
+    (dest / ".alespec-tls").mkdir(parents=True, exist_ok=True)
 
     gitignore = dest / ".gitignore"
     lines = gitignore.read_text(encoding="utf-8").splitlines() if gitignore.exists() else []
@@ -1591,7 +1640,7 @@ def setup_secrets(src_dir, dest_path, platform):
             try:
                 data = json.loads(settings.read_text(encoding="utf-8"))
             except json.JSONDecodeError:
-                print(f"  Figyelem: {settings} nem érvényes JSON — a secrets/ tiltást kézzel add hozzá.")
+                print(f"  Figyelem: {settings} nem érvényes JSON — a .alespec-secrets/ tiltást kézzel add hozzá.")
                 return
         deny = data.setdefault("permissions", {}).setdefault("deny", [])
         for rule in _SECRETS_DENY:
@@ -1599,6 +1648,60 @@ def setup_secrets(src_dir, dest_path, platform):
                 deny.append(rule)
         settings.parent.mkdir(parents=True, exist_ok=True)
         settings.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+
+
+# A `.alespec-*` mappák README-je a KERETÉ: minden telepítéskor felülíródik (a mappa többi
+# fájljához a telepítő nem nyúl). Az első sora ezt ki is mondja. A mappát csak a
+# `ALWAYS_CREATED` sorai hozzák létre itt; a többi (pl. a `.alespec-issues/`) README-je
+# akkor frissül, ha a mappa már létezik.
+ALESPEC_READMES = {
+    ".alespec-env": "env-readme.md",
+    ".alespec-secrets": "secrets-readme.md",
+    ".alespec-hooks": "hooks-readme.md",
+    ".alespec-tls": "tls-readme.md",
+    ".alespec-issues": "issues-readme.md",
+}
+
+
+def refresh_alespec_readmes(src_dir, dest_path):
+    """Minden létező `.alespec-*` mappa `README.md`-je a projekt nyelvén, felülírva; a
+    kimenet egy sorban jelzi, ha egy meglévő README tartalma változott („frissítve”)."""
+    dest = Path(dest_path)
+    lang_dir = Path(src_dir) / "prompts" / "lang" / PROJECT_LANG
+    for folder, name in ALESPEC_READMES.items():
+        target_dir = dest / folder
+        src = lang_dir / name
+        if not target_dir.is_dir() or not src.is_file():
+            continue
+        target = target_dir / "README.md"
+        new = src.read_text(encoding="utf-8")
+        old = target.read_text(encoding="utf-8") if target.exists() else None
+        if old == new:
+            continue
+        target.write_text(new, encoding="utf-8")
+        state = "létrehozva" if old is None else "frissítve"
+        if PROJECT_LANG == "en":
+            state = "created" if old is None else "refreshed"
+        print(f"  {folder}/README.md: {state}")
+
+
+def setup_hooks(src_dir, dest_path):
+    """A projekt-tulajdonú `.alespec-hooks/` mappa: a `sandbox.sh` vázat csak akkor hozza
+    létre, ha nincs meg (futtatható bittel), meglévőt SOHA nem ír felül és nem töröl.
+    Mindkét üzemmódban: a próba-telepítés helyben és a PR körében is ezt a hookot hívja."""
+    hooks_dir = Path(dest_path) / ".alespec-hooks"
+    hooks_dir.mkdir(parents=True, exist_ok=True)
+    target = hooks_dir / "sandbox.sh"
+    src = Path(src_dir) / "prompts" / "hooks" / PROJECT_LANG / "sandbox.sh"
+    if not src.is_file():
+        src = Path(src_dir) / "prompts" / "hooks" / "hu" / "sandbox.sh"
+    keys = load_status_keys(src_dir)
+    if target.exists():
+        print(f"  .alespec-hooks/sandbox.sh: {keys['ui']['hook_kept']}")
+        return
+    shutil.copy(src, target)
+    target.chmod(0o755)
+    print(f"  .alespec-hooks/sandbox.sh: {keys['ui']['hook_created']}")
 
 
 def _parse_ci_flags(argv):
@@ -1771,6 +1874,8 @@ def main():
     # a platform-ág UTÁN, egyszer, platformfüggetlenül.
     copy_ci_scripts(src_dir, dest_path)
     setup_secrets(src_dir, dest_path, platform)
+    setup_hooks(src_dir, dest_path)
+    refresh_alespec_readmes(src_dir, dest_path)
     print_install_version(src_dir, write_install_info(src_dir, dest_path, platform))
 
     print("Success")

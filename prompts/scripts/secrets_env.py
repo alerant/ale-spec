@@ -1,16 +1,30 @@
 #!/usr/bin/env python3
-"""A `secrets/` mappa betöltője — a kapu-scriptek az indulásukkor hívják.
+"""A keret két beállítás-mappájának betöltője — a kapu-scriptek az indulásukkor hívják.
 
-A célprojekt gyökerének `secrets/` mappájában `NÉV=érték` sorok állnak (a
-`README.md` kivételével minden fájl). A betöltő SZÖVEGKÉNT olvassa őket — nem
-`source`-ol, tehát idézőjel, `$(…)` vagy `set -x` nem hajt végre és nem naplóz
-semmit — és csak a folyamat környezetébe exportál.
+A célprojekt gyökerében két mappa áll, mindkettőben `NÉV=érték` sorok (a
+`README.md` kivételével minden fájl):
+
+  `.alespec-secrets/`  a TITKOK (token, jelszó, webhook) — gitignore-olt, Claude
+                       Code-on `permissions.deny` alatt
+  `.alespec-env/`      a keret gép által olvasott, NEM titkos beállításai (pl. a
+                       Sonar címe, a helyi konténer neve, az utolsó sikeres deploy
+                       nyoma) — követett, a repóba kerül
+
+A betöltő SZÖVEGKÉNT olvassa őket — nem `source`-ol, tehát idézőjel, `$(…)` vagy
+`set -x` nem hajt végre és nem naplóz semmit — és csak a folyamat környezetébe
+exportál.
 
 Szabályok:
-  1. Az env var nyer: a már beállított változót a fájl nem írja felül (CI-ben
-     a titok-tár injektál, ott a fájl nincs is).
+  1. A sorrend: a környezeti változó nyer → `.alespec-secrets/` → `.alespec-env/`
+     (a már beállított változót egyik fájl sem írja felül; CI-ben a titok-tár
+     injektál, ott a titok-mappa nincs is).
   2. Csak a NEVET írja ki (stderr), az értéket soha.
   3. Hiányzó mappa vagy fájl nem hiba.
+  4. A `.alespec-env/`-ben ismert titok-név (`*_TOKEN`, `*_PASSWORD`, `*_KEY` — a
+     `SONAR_PROJECT_KEY` kivételével) figyelmeztetést ad: a hitelesítő adat a
+     `.alespec-secrets/`-be való.
+  5. A régi alak (a keret régi `secrets/` mappája az új nélkül) nem olvasódik:
+     a betöltő `exit 2`-vel megáll, és felsorolja a kézi lépéseket.
 
 Használat:
 
@@ -23,18 +37,130 @@ import re
 import sys
 from pathlib import Path
 
+SECRETS_DIR = ".alespec-secrets"
+ENV_DIR = ".alespec-env"
+LEGACY_DIR = "secrets"
+
 _NAME = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
+_SECRET_NAME = re.compile(r"(_TOKEN|_PASSWORD|_KEY)$")
+_NOT_SECRET = {"SONAR_PROJECT_KEY"}
+# a keret régi `secrets/` mappájának ismertetőjelei: a telepítő README-je és
+# `.gitignore`-szabálya — egy projekt saját, más célú `secrets/` mappáját nem
+# tekintjük a keret régi alakjának
+_LEGACY_README = re.compile(r"^#\s*`secrets/`", re.M)
+_LEGACY_GITIGNORE = "!secrets/README.md"
+
+_MSG = {
+    "hu": {
+        "title": "HIBA: a keret régi beállítás-alakja — a scriptek a régi helyről nem olvasnak:",
+        "secrets": "  - létező `secrets/` mappa a `.alespec-secrets/` titkai nélkül",
+        "sonar_central": "  - `Sonar mode: central` a `conventions.md`-ben (a keret által nem kezelt szerver ma `remote`)",
+        "sonar_url": "  - a Sonar címe a `conventions.md` Sonar-szakaszában áll, `.alespec-env/sonar.env` nélkül",
+        "steps": (
+            "Kézi lépések (egyszer, a projekt gyökerében):\n"
+            "  1. a titokfájlok áthelyezése: `mkdir -p .alespec-secrets && mv secrets/*.env .alespec-secrets/`\n"
+            "     (a `secrets/README.md` törölhető — a telepítő a `.alespec-secrets/README.md`-t írja)\n"
+            "  2. a `.gitignore`-ban a `secrets/*` és a `!secrets/README.md` sor helyett:\n"
+            "     `.alespec-secrets/*` és `!.alespec-secrets/README.md`\n"
+            "  3. Claude Code-on a `.claude/settings.json` `permissions.deny` listájában:\n"
+            "     `Read(./.alespec-secrets/**)` és `Edit(./.alespec-secrets/**)`\n"
+            "  4. a Sonar adatai (cím, port, séma, projekt-kulcs) a `.alespec-env/sonar.env`-be\n"
+            "     (`SONAR_MODE`, `SONAR_HOST`, `SONAR_PORT`, `SONAR_SCHEME`, `SONAR_PROJECT_KEY`),\n"
+            "     a `conventions.md` `Sonar mode: central` értéke helyett `remote`\n"
+            "  — vagy futtasd a `/as-project-setup` skillt, amely végigvezet ezeken."
+        ),
+        "env_secret": ("FIGYELEM: a `.alespec-env/` követett mappa, de titoknak látszó nevet "
+                       "tartalmaz: {names} — a hitelesítő adat a `.alespec-secrets/`-be való."),
+    },
+    "en": {
+        "title": "ERROR: the old settings layout of the framework — the scripts do not read the old place:",
+        "secrets": "  - an existing `secrets/` folder without the secrets of `.alespec-secrets/`",
+        "sonar_central": "  - `Sonar mode: central` in `conventions.md` (a server not managed by the framework is `remote` now)",
+        "sonar_url": "  - the Sonar address stands in the Sonar section of `conventions.md`, without `.alespec-env/sonar.env`",
+        "steps": (
+            "Manual steps (once, at the project root):\n"
+            "  1. move the secret files: `mkdir -p .alespec-secrets && mv secrets/*.env .alespec-secrets/`\n"
+            "     (`secrets/README.md` can be deleted — the installer writes `.alespec-secrets/README.md`)\n"
+            "  2. in `.gitignore`, instead of the `secrets/*` and `!secrets/README.md` lines:\n"
+            "     `.alespec-secrets/*` and `!.alespec-secrets/README.md`\n"
+            "  3. on Claude Code, in the `permissions.deny` list of `.claude/settings.json`:\n"
+            "     `Read(./.alespec-secrets/**)` and `Edit(./.alespec-secrets/**)`\n"
+            "  4. the Sonar data (host, port, scheme, project key) into `.alespec-env/sonar.env`\n"
+            "     (`SONAR_MODE`, `SONAR_HOST`, `SONAR_PORT`, `SONAR_SCHEME`, `SONAR_PROJECT_KEY`),\n"
+            "     and `remote` instead of the `Sonar mode: central` value of `conventions.md`\n"
+            "  — or run the `/as-project-setup` skill, which walks you through these."
+        ),
+        "env_secret": ("WARNING: `.alespec-env/` is a tracked folder, but it holds names that look "
+                       "like secrets: {names} — credentials belong in `.alespec-secrets/`."),
+    },
+}
+
+
+def _lang():
+    try:
+        from lang_keys import load_keys
+        return load_keys().get("lang") or "hu"
+    except (ImportError, SystemExit):
+        return "hu"
+
+
+def msg(key, lang=None):
+    """A régi alak és a figyelmeztetések szövege a projekt nyelvén (egy hely)."""
+    return _MSG.get(lang or _lang(), _MSG["hu"])[key]
+
+
+def find_root(start=None):
+    """A projekt gyökere: a munkakönyvtárból felfelé az első mappa, amelyben a két
+    beállítás-mappa egyike, a régi `secrets/` vagy a `.git` áll; None, ha nincs."""
+    here = Path(start or Path.cwd()).resolve()
+    for d in (here, *here.parents):
+        if any((d / n).is_dir() for n in (SECRETS_DIR, ENV_DIR, LEGACY_DIR)) or (d / ".git").exists():
+            return d
+    return None
 
 
 def find_secrets_dir(start=None):
-    """A `secrets/` mappa a munkakönyvtárból felfelé, a git-gyökérig; None, ha nincs."""
-    here = Path(start or Path.cwd()).resolve()
-    for d in (here, *here.parents):
-        if (d / "secrets").is_dir():
-            return d / "secrets"
-        if (d / ".git").exists():
-            break
-    return None
+    """A `.alespec-secrets/` mappa; None, ha nincs."""
+    root = find_root(start)
+    return root / SECRETS_DIR if root and (root / SECRETS_DIR).is_dir() else None
+
+
+def _data_files(folder):
+    if not folder.is_dir():
+        return []
+    return [p for p in sorted(folder.iterdir()) if p.is_file() and p.name != "README.md"]
+
+
+def legacy_secrets(root):
+    """Igaz, ha a projektben a keret régi `secrets/` mappája áll, és az új
+    `.alespec-secrets/` mappában még nincs titokfájl."""
+    if root is None:
+        return False
+    old = root / LEGACY_DIR
+    if not old.is_dir() or _data_files(root / SECRETS_DIR):
+        return False
+    readme = old / "README.md"
+    try:
+        if readme.is_file() and _LEGACY_README.search(readme.read_text(encoding="utf-8")):
+            return True
+    except (OSError, UnicodeDecodeError):
+        pass
+    gitignore = root / ".gitignore"
+    try:
+        lines = gitignore.read_text(encoding="utf-8").splitlines() if gitignore.is_file() else []
+    except (OSError, UnicodeDecodeError):
+        lines = []
+    return _LEGACY_GITIGNORE in (ln.strip() for ln in lines)
+
+
+def legacy_exit(problems, lang=None):
+    """A régi alak hibaüzenete és `exit 2` — a problémák listája a hívó felől
+    (a titok-mappa ide, a Sonar-adatok a `sonar_common.py`-ból)."""
+    print(msg("title", lang), file=sys.stderr)
+    for p in problems:
+        print(p, file=sys.stderr)
+    print(msg("steps", lang), file=sys.stderr)
+    sys.exit(2)
 
 
 def parse_line(line):
@@ -54,27 +180,67 @@ def parse_line(line):
     return name, value
 
 
-def load_secrets(start=None, quiet=False):
-    """Exportálja a `secrets/` fájljait az `os.environ`-ba; a BETÖLTÖTT nevek listáját adja."""
-    root = find_secrets_dir(start)
-    if root is None:
-        return []
-    loaded = []
-    for path in sorted(root.iterdir()):
-        if not path.is_file() or path.name == "README.md":
-            continue
+def read_folder(folder):
+    """A mappa `NÉV=érték` sorai fájlonként, sorrendben: [(név, érték), …]."""
+    pairs = []
+    for path in _data_files(folder):
         try:
             text = path.read_text(encoding="utf-8")
         except (OSError, UnicodeDecodeError):
             continue
         for line in text.splitlines():
             parsed = parse_line(line)
-            if parsed and parsed[0] not in os.environ:
-                os.environ[parsed[0]] = parsed[1]
-                loaded.append(parsed[0])
-    if loaded and not quiet:
-        print("secrets/: " + ", ".join(loaded), file=sys.stderr)
-    return loaded
+            if parsed:
+                pairs.append(parsed)
+    return pairs
+
+
+def env_secret_names(root):
+    """A `.alespec-env/` titoknak látszó nevei (a figyelmeztetéshez)."""
+    if root is None:
+        return []
+    return sorted({n for n, _ in read_folder(root / ENV_DIR)
+                   if _SECRET_NAME.search(n) and n not in _NOT_SECRET})
+
+
+def load_secrets(start=None, quiet=False):
+    """Exportálja a `.alespec-secrets/`, majd a `.alespec-env/` sorait az
+    `os.environ`-ba (a már beállított változót nem írja felül); a BETÖLTÖTT nevek
+    listáját adja. Régi alaknál `exit 2` a kézi lépésekkel."""
+    root = find_root(start)
+    if root is None:
+        return []
+    if legacy_secrets(root):
+        legacy_exit([msg("secrets")])
+    loaded = {SECRETS_DIR: [], ENV_DIR: []}
+    for folder in (SECRETS_DIR, ENV_DIR):
+        for name, value in read_folder(root / folder):
+            if name not in os.environ:
+                os.environ[name] = value
+                loaded[folder].append(name)
+    suspicious = env_secret_names(root)
+    if suspicious:
+        print(msg("env_secret").format(names=", ".join(suspicious)), file=sys.stderr)
+    if not quiet:
+        parts = [f"{k}/: {', '.join(v)}" for k, v in loaded.items() if v]
+        if parts:
+            print(" · ".join(parts), file=sys.stderr)
+    return loaded[SECRETS_DIR] + loaded[ENV_DIR]
+
+
+def read_env_value(name, start=None):
+    """Egy beállítás értéke a betöltési sorrend szerint (env var → `.alespec-secrets/`
+    → `.alespec-env/`), az `os.environ` módosítása nélkül; None, ha sehol nincs."""
+    if os.environ.get(name):
+        return os.environ[name]
+    root = find_root(start)
+    if root is None:
+        return None
+    for folder in (SECRETS_DIR, ENV_DIR):
+        for n, v in read_folder(root / folder):
+            if n == name:
+                return v
+    return None
 
 
 if __name__ == "__main__":
