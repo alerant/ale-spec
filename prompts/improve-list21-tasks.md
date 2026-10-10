@@ -51,6 +51,7 @@
 - [x] `Q12` lezárva — `P5a` OAuth-tokenfájllal, `P5b` fizetős `GEMINI_API_KEY`-jel (tartalék: Flash) (`L21-D5`)
 - [x] a `main` (`list20.4`, `list20.5`, `v1.0.0`) beolvasztása (`5c62c32`) és az átnézés (2.14): sorszámok, átnevezés, kimaradt helyek, 38 script, tizenegy pontos lista, új 9. szakasz (Dokumentáció) (2026-10-10)
 - [x] `Q13` lezárva — a worktree-próba a keret scriptjével, a listára `command(cd)` (`L21-D12`)
+- [x] az `L21-D12` mérése (2.15): a `cd … && …` `rules` módban fut, a `cd`-hez szabály sem kell; az ingyenes kulcs napi 20 kérés/modell; a token a kulcstartóban (2026-10-10)
 - [x] `Q14` lezárva — az új üzenetek `ui_text`-tel a nyelvi táblából (`L21-D13`)
 - [x] a fejléc `Végrehajtásra kész`-re, `improvement-status.py` újragenerálva (2026-10-10)
 
@@ -67,7 +68,6 @@
 - [ ] a `result` esemény kiértékelése, a kilépési kódtól függetlenül: `denied_actions` → megáll; hiányzó `result` → megáll; `"status":"ERROR"` / `AGY_ERROR` → figyelmeztetés (`short_error`, `retryable`), utána a kapuk döntenek
 - [ ] a fejléc-tábla és a `--selftest` `antigravity` ága (PATH, verzió, hitelesítés, modell, engedély-mód) — a 448. sortól álló `case "$agent"` blokkban; a súgó (244. sor) ágensfelsorolása
 - [ ] új `__BS_…__` helyőrzők a modellnek és az engedély-módnak (a 95–97. sor mintájára)
-- [ ] **első lépés:** az `L21-D12` mérése — `command(cd)` mellett fut-e a `cd <checkouton kívüli út> && <engedélyezett parancs>` (konténer, OAuth csak olvashatóan, Flash); ha nem: `nyitott:` tétel
 - [ ] a szabálylista bővítése: `git checkout --`, `git rm --cached` (`Q10`), `cd` (`L21-D12`); az új üzenetek `ui_text`-tel, a kulcsok HU+EN a `status-keys.json`-ba, a `ui_text` segéd a `ci-run-review-merge.sh` mintájára (`L21-D13`)
 - [ ] `prompts/ci/ci-run-review-merge.sh` `CE-PRE` (659–680. sor): `antigravity` hitelesítés-ellenőrzés (`GEMINI_API_KEY` — a `.alespec-secrets/`-ből is — vagy tokenfájl)
 
@@ -95,8 +95,8 @@
 - [ ] záró keresés (`docs/`, `prompts/lang/`, `prompts/skills-*`, `prompts/agents-*`, nyitólapok, meta-prompt): nincs elavult „nincs bekötve” / „four agent branches” / „read-only reviewer” állítás (kivétel a `centralized-ci.md` 734. sora)
 
 ### `P5` — elfogadás (`L21-D5`)
-- [ ] `P5a` helyben, konténerben: az `ale-spec-test` két PR-ja (teljes + quick-flow), `rules` módban (`AS_CI_ALLOWED_COMMANDS=command(python -m pytest)`), `denied_actions` nélkül — OAuth-tokenfájllal, csak olvashatóan csatolva, az alapmodellel
-- [ ] `P5b` GitHub Actions-ben, a minta pipeline-nal (telepítés, secret, önfrissítés kikapcsolva) — fizetős `GEMINI_API_KEY` secretként (a Felhasználó állítja be; híján Flash-tartalék); push és PR csak a Felhasználó jóváhagyása után (forrás 8./4.)
+- [ ] `P5a` helyben, konténerben: az `ale-spec-test` két PR-ja (teljes + quick-flow), `rules` módban (`AS_CI_ALLOWED_COMMANDS=command(python -m pytest)`), `denied_actions` nélkül — OAuth-tokenfájllal (előtte a Felhasználó egy D-Bus nélküli konténerben bejelentkezik, 2.15), csak olvashatóan csatolva, az alapmodellel
+- [ ] `P5b` GitHub Actions-ben, a minta pipeline-nal (telepítés, secret, önfrissítés kikapcsolva) — fizetős `GEMINI_API_KEY` secretként (a Felhasználó állítja be; híján a `P5b` elmarad — az ingyenes kulcs kerete kevés, 2.15); push és PR csak a Felhasználó jóváhagyása után (forrás 8./4.)
 
 ### `P6` — meta-prompt
 - [ ] állapot-bekezdés a tanulsággal; a `ci-run-skill.sh` sora a script-táblában; a közös blokkok táblája (`file-writes.md`); a tizenegy ellenőrzőpont 1. pontjához a `Write`-tal bővült két ágens
