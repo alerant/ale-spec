@@ -1,6 +1,6 @@
 # `list21.1` — A keret fejlesztésének saját skilljei és az `improvements/` mappa: feladatlista és állapot
 
-> A `prompts/improve-list21.1.md` tételeinek állapota. `[x]` = kész, `[ ]` = hátra van.
+> Az `improvements/improvement-cycles/improve-list21.1.md` tételeinek állapota. `[x]` = kész, `[ ]` = hátra van.
 > **Helye a sorban:** a `list21` után, a `list22` előtt. Branch: `improve-list21.1` (a `main` `bdc5b8d`-ről).
 > **A végrehajtás csak a Felhasználó kifejezett jelére indul.** A specifikálás alatt csak a lista és ez a fájl íródik.
 
@@ -38,7 +38,7 @@
 
 ## C. Végrehajtás
 
-- [ ] `P1` — a mappa és az áthelyezés, a `list22` útvonalai (`T1`–`T3`)
+- [x] `P1` — a mappa és az áthelyezés, a `list22` útvonalai (`T1`–`T3`)
 - [ ] `P2` — a kapu-script (`improvement-gate.py`)
 - [ ] `P3` — az ellenőrző ágens (`improvement-validator`)
 - [ ] `P4` — a hat `asdev-` skill

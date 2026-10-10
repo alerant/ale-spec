@@ -1,6 +1,6 @@
 # `list21.1` — A keret fejlesztésének saját skilljei és az `improvements/` mappa
 
-> **Állapot:** `Végrehajtásra kész` (2026-10-10) — a mérés kész (2.), minden kérdés lezárva (`Q1`–`Q15`), a validálás leletei átvezetve (7.); a végrehajtás a Felhasználó jelére indul
+> **Állapot:** `Végrehajtás alatt` (2026-10-10) — a végrehajtás fut; a pipák a `-tasks.md` C szakaszában, a napló a 7. szakaszban
 > **Branch:** `improve-list21.1`
 >
 > A kör a `list21` beolvasztása után (`main` `bdc5b8d`), a `list22` előtt fut. Végrehajtás nem indult; a specifikálás alatt csak ez a fájl és a `-tasks.md` párja íródik. **A cél** (a Felhasználó, 2026-10-10): a keret fejlesztése ma egy kézzel bemásolt meta-promptból indul, és minden lépését (lista felvétele, ellenőrzése, végrehajtása, beolvasztás, kiadás, hibajavítás) az ágens a meta-prompt prózájából rakja össze. Ehelyett **saját skillek** vezessék a kört, saját telepítővel, kizárólag Claude Code-ra, mindig Opus 5.5-tel; a körök fájljai pedig egy új, külön mappába kerüljenek.
@@ -162,6 +162,7 @@ Mind lezárva (2026-10-10, a Felhasználó; a `Q10`–`Q13` az első validálás
 - 2026-10-10 — utólagos mérés: a skill `model` mezője csak egy körre szól (→ `Q14`, `D7`); a keret tokenjének nem volt issue-joga, a Felhasználó megadta (`Issues: Read and write`, utána `200`); a keret repójában nincs `alespec-issue` címke, a `#1` és az `ale-spec-test#6` címke nélkül (→ `Q15`, `D12`); a token 2026-11-08-án lejár (→ `D19`).
 - 2026-10-10 — a Felhasználó kérése: a végrehajtás előtt, és csak ott, figyelmeztetés a `/clear`-re (→ `D20`).
 - 2026-10-10 — a Felhasználó jóváhagyta: `Végrehajtásra kész`.
+- 2026-10-10 — `P1` kész: a 42 kör-fájl, a meta-prompt, az `improvement-status.md`, az `improvement-history.json`, a `framework-development.md` és az `improvement-status.py` az `improvements/` alatt (`git mv`). Az `improvement-status.py` a `--follow` mellett a még commitolatlan (staged) áthelyezés régi útvonalán is keres — nélküle a commit előtt generált tábla „kezdet” oszlopa `—` lett volna, és a commit után a `--check` elbukott volna. `T2`: a kör-sorok az áthelyezés előtt és után azonosak, csak a link, a fejléc és a jelmagyarázat útvonala tér el. A `list22`-ben a mért 7 hely mellett ugyanilyen régi útvonal állt még 3 helyen (`list22.md` 119., `-tasks.md` 3. és 82. sor) — azok is az új helyre kerültek (`D18` szerint, csak az útvonal).
 
 ## 8. Végrehajtási utasítás (a végrehajtó ágensnek)
 

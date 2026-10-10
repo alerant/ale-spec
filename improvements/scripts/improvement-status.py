@@ -1,15 +1,19 @@
 #!/usr/bin/env python3
-"""A keret fejlesztési köreinek állapot-táblája: a `prompts/improvement-status.md` generálása.
+"""A keret fejlesztési köreinek állapot-táblája: az `improvements/improvement-status.md` generálása.
 
 Források, elsőbbségi sorrendben:
   1. a kör listájának fejléce, ha az új, gépileg olvasható alakú:
        > **Állapot:** `<státusz>` (<ÉÉÉÉ-HH-NN>) — <szabad megjegyzés>
        > **Branch:** `<ág>`
-  2. a rögzített történeti tábla (`prompts/improvement-history.json`) — a régi
+  2. a rögzített történeti tábla (`improvements/improvement-history.json`) — a régi
      (szabad szövegű) fejlécű, lezárt körökhöz; a régi fejlécet a script nem értelmezi;
-  3. a git: a kezdet (a lista fájlját létrehozó commit), a merge (az első fő-ági
+  3. a git: a kezdet (a lista fájlját létrehozó commit, áthelyezésen át követve), a merge (az első fő-ági
      commit, amely az ág csúcsát tartalmazza — csak `Master merge kész` státusznál),
      a release (az első `v*` címke, amely a merge commitot tartalmazza).
+
+A körök listái az `improvements/improvement-cycles/` mappában állnak: `improve-listNN[.M].md`
+(sorszámozott körök) és `bugfix-<ÉÉÉÉ-HH-NN>-<slug>.md` (hibajavítások — külön részben,
+dátum szerint, sorszám nélkül).
 
 A tábla nem tartalmaz generálási időbélyeget: a `--check` csak tartalmi eltérésre bukik.
 
@@ -44,10 +48,15 @@ MERGED = "Master merge kész"
 STATUS_RE = re.compile(r"^>\s*\*\*Állapot:\*\*[ \t]*`([^`]+)`\s*\((\d{4}-\d{2}-\d{2})\)\s*(?:—\s*(.*?))?\s*$")
 BRANCH_RE = re.compile(r"^>\s*\*\*Branch:\*\*[ \t]*`([^`]+)`\s*$")
 LIST_RE = re.compile(r"^improve-list(\d+(?:\.\d+)?)?\.md$")
+BUGFIX_RE = re.compile(r"^bugfix-(\d{4}-\d{2}-\d{2})-([a-z0-9-]+?)\.md$")
+BUGFIX_EXCLUDE = ("-tasks.md", "-validation.md", "-notes.md")
 HEADER_LINES = 12
 
-OUT_REL = "prompts/improvement-status.md"
-HISTORY_REL = "prompts/improvement-history.json"
+CYCLES_REL = "improvements/improvement-cycles"
+OUT_REL = "improvements/improvement-status.md"
+HISTORY_REL = "improvements/improvement-history.json"
+# a tábla az `improvements/` gyökerében áll, a listák egy mappával lejjebb
+LINK_PREFIX = "improvement-cycles/"
 
 
 class DataError(Exception):
@@ -73,10 +82,22 @@ def round_key(name):
 
 def list_files(root):
     out = []
-    for p in (root / "prompts").glob("improve-list*.md"):
+    for p in (root / CYCLES_REL).glob("improve-list*.md"):
         k = round_key(p.name)
         if k:
             out.append((k[1], k[0], p))
+    return sorted(out)
+
+
+def bugfix_files(root):
+    """A hibajavító listák (`bugfix-<dátum>-<slug>.md`) dátum, majd név szerint."""
+    out = []
+    for p in (root / CYCLES_REL).glob("bugfix-*.md"):
+        if p.name.endswith(BUGFIX_EXCLUDE):
+            continue
+        m = BUGFIX_RE.match(p.name)
+        if m:
+            out.append((m.group(1), p.stem, p))
     return sorted(out)
 
 
@@ -153,8 +174,27 @@ class Git:
         return git(self.root, "rev-parse", "--short=7", commit).stdout.strip()
 
     def created(self, rel):
-        out = git(self.root, "log", "--diff-filter=A", "--format=%H", "--", rel).stdout.split()
-        return out[-1] if out else None
+        # --follow: a `git mv` utáni útvonalon is a valódi létrehozó commitot adja; a még
+        # commitolatlan (staged) áthelyezésnél a régi útvonalon keres, hogy a tábla a
+        # commit előtt és után ugyanaz legyen
+        for path in (rel, self.staged_renames().get(rel)):
+            if not path:
+                continue
+            out = git(self.root, "log", "--follow", "--diff-filter=A", "--format=%H",
+                      "--", path).stdout.split()
+            if out:
+                return out[-1]
+        return None
+
+    def staged_renames(self):
+        if not hasattr(self, "_renames"):
+            self._renames = {}
+            r = git(self.root, "diff", "--cached", "--name-status", "-M", "HEAD", check=False)
+            for line in r.stdout.splitlines():
+                parts = line.split("\t")
+                if len(parts) == 3 and parts[0].startswith("R"):
+                    self._renames[parts[2]] = parts[1]
+        return self._renames
 
     def first_main_containing(self, commit):
         if not self.is_ancestor(commit, self.main):
@@ -193,11 +233,12 @@ def tasks_execution_state(list_path):
 def build(root, main):
     g = Git(root, main)
     history = load_history(root)
-    rows, warnings = [], []
-    for _, key, path in list_files(root):
+    rows, bugfix_rows, warnings = [], [], []
+    entries = [(rows, key, path, history.get(key)) for _, key, path in list_files(root)]
+    entries += [(bugfix_rows, key, path, None) for _, key, path in bugfix_files(root)]
+    for target, key, path, hist in entries:
         rel = path.relative_to(root).as_posix()
         header = parse_header(path)
-        hist = history.get(key)
         if header:
             src = header
             branch, commit = header["branch"], None
@@ -243,34 +284,44 @@ def build(root, main):
                                 f"minden tétele pipált — elavult fejléc?")
 
         status = f"`{src['status']}`" + (f" ({src['date']})" if src.get("date") else "")
-        rows.append([f"[`{key}`]({path.name})", title_of(path), status,
-                     f"`{branch}`" if branch else "—", start, merge, release,
-                     src.get("note") or "—"])
-    return rows, warnings
+        target.append([f"[`{key}`]({LINK_PREFIX}{path.name})", title_of(path), status,
+                       f"`{branch}`" if branch else "—", start, merge, release,
+                       src.get("note") or "—"])
+    return rows, bugfix_rows, warnings
 
 
 def cell(s):
     return s.replace("|", "\\|").replace("\n", " ")
 
 
-def render(rows):
+def render(rows, bugfix_rows=()):
     out = [
         "# A keret fejlesztési köreinek állapota",
         "",
-        "> **Generált fájl — kézzel ne szerkeszd.** Írója: `prompts/scripts/improvement-status.py`;",
-        "> ellenőrzés: `improvement-status.py --check`. A folyamat leírása: `framework-development.md`.",
+        "> **Generált fájl — kézzel ne szerkeszd.** Írója: `improvements/scripts/improvement-status.py`;",
+        "> ellenőrzés: `improvement-status.py --check`. A folyamat leírása: `improvements/framework-development.md`.",
         "",
         "| kör | cím | státusz | branch | kezdet | merge | release | megjegyzés |",
         "|---|---|---|---|---|---|---|---|",
     ]
     for r in rows:
         out.append("| " + " | ".join(cell(c) for c in r) + " |")
+    if bugfix_rows:
+        out += [
+            "",
+            "## Hibajavítások",
+            "",
+            "| javítás | cím | státusz | branch | kezdet | merge | release | megjegyzés |",
+            "|---|---|---|---|---|---|---|---|",
+        ]
+        for r in bugfix_rows:
+            out.append("| " + " | ".join(cell(c) for c in r) + " |")
     out += [
         "",
         "**Jelmagyarázat.**",
         "",
         "- **státusz** — a kör listájának fejlécéből (``> **Állapot:** `<státusz>` (<dátum>) — <megjegyzés>``);"
-        " a régi, szabad szövegű fejlécű körökét a `prompts/improvement-history.json` rögzíti."
+        " a régi, szabad szövegű fejlécű körökét az `improvements/improvement-history.json` rögzíti."
         " Az öt érték: " + " → ".join(f"`{s}`" for s in STATUSES) + ".",
         "- **branch** — a kör ága (a fejléc `Branch:` sorából vagy a történeti táblából); `—`, ha a kör nem saját ágon futott.",
         "- **kezdet** — a lista fájlját létrehozó commit dátuma; `—`, ha a fájl a git-történet kezdete"
@@ -281,8 +332,11 @@ def render(rows):
         "- **release** — az első `v*` címke, amely a merge commitot tartalmazza, a címke dátumával;"
         " `—`: beolvasztva, de még kiadatlan (vagy nincs beolvasztva).",
         "- **megjegyzés** — a fejléc szabad megjegyzése (a régi köröknél a történeti tábláé).",
-        "",
     ]
+    if bugfix_rows:
+        out.append("- **Hibajavítások** — a `bugfix-<dátum>-<slug>.md` listák, dátum szerint; sorszámot nem"
+                   " kapnak, az oszlopok jelentése ugyanaz.")
+    out.append("")
     return "\n".join(out)
 
 
@@ -297,11 +351,11 @@ def main():
     root = Path(args.root).resolve()
 
     try:
-        rows, warnings = build(root, args.main)
+        rows, bugfix_rows, warnings = build(root, args.main)
     except DataError as e:
         print(f"HIBA: {e}", file=sys.stderr)
         return 2
-    text = render(rows)
+    text = render(rows, bugfix_rows)
     for w in warnings:
         print(f"FIGYELMEZTETÉS: {w}", file=sys.stderr)
 
@@ -316,10 +370,10 @@ def main():
         if out.read_text(encoding="utf-8") != text:
             print(f"ELAVULT: {OUT_REL} eltér a generálttól — futtasd: improvement-status.py")
             return 1
-        print(f"OK: {OUT_REL} naprakész ({len(rows)} kör)")
+        print(f"OK: {OUT_REL} naprakész ({len(rows)} kör{f', {len(bugfix_rows)} hibajavítás' if bugfix_rows else ''})")
         return 0
     out.write_text(text, encoding="utf-8")
-    print(f"megírva: {OUT_REL} ({len(rows)} kör)")
+    print(f"megírva: {OUT_REL} ({len(rows)} kör{f', {len(bugfix_rows)} hibajavítás' if bugfix_rows else ''})")
     return 0
 
 

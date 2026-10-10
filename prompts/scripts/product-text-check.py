@@ -34,7 +34,8 @@ platform skill-listájában, és ezzel illeszti a modell a kérést a skillhez):
 A „termék": `README.md`, `README-HU.md`, `ale-spec-directory-structure.md`, a
 `docs/` fa, `prompts/{skills,shared,agents}-{hu,en}/`, `prompts/lang/`,
 `prompts/scripts/`, `prompts/ci/`, `prompts/hooks/`, `install.sh`, `install.ps1`.
-NEM termék: `prompts/improve-list*.md`, `prompts/meta-improve-prompts.md`.
+NEM termék: az `improvements/` mappa (körök, meta-prompt, `framework-development.md`,
+fejlesztői skillek, ágens, scriptek).
 
 Kivételek: a `EXEMPT` lista (fájl + minta + indok) — kicsi és indokolt marad.
 
@@ -106,8 +107,6 @@ CALLER_RE = re.compile(r"\bhív(ja|ják)\b|\bcalls? it\b|\bcalled by\b|\binvoked
 # (fájl-részlet, minta-részlet, indok) — a találat sorában a minta szerepel
 EXEMPT = [
     ("prompts/scripts/product-text-check.py", "", "a kapu maga a mintákat tartalmazza"),
-    ("prompts/scripts/improvement-status.py", "",
-     "repó-karbantartó (nem települ): a fejlesztési körök fájlneveit olvassa és írja"),
 ]
 
 ROOT_FILES = ["README.md", "README-HU.md", "ale-spec-directory-structure.md",

@@ -10,7 +10,7 @@
 > | 4. az eredmények helye és formátuma; a referencia hash-jegyzékként; **`skip` csak névre szóló felmentéssel** | a Felhasználó döntése | `L22-D4` | `Q6`, `Q12` lezárva |
 > | 5. a teljesség gépi ellenőrzése (új skill, subagent, kapcsoló teszt nélkül ne maradhasson) | jóváhagyva | `L22-D5` | `Q12` lezárva |
 > | 6. az `install.ps1` tesztje: **a `pwsh` mindig `podman`-konténerből** | a Felhasználó döntése | `L22-D6` | `Q1` lezárva |
-> | 7. a `Framework-development.md` a gyökérben, a keret doksijától függetlenül | a Felhasználó döntése | `L22-D7` | — |
+> | 7. a `Framework-development.md` az `improvements/` mappában, a keret doksijától függetlenül | a Felhasználó döntése | `L22-D7` | — |
 > | 8. a meta-prompt: minden kör meghatározza és lefuttatja a tesztjeit; **a legkisebb halmaz, amely igazolja, hogy semmi nem romlott el** | a Felhasználó döntése | `L22-D8` | `Q4`, `Q9` lezárva |
 > | 9. az `acceptance-check.sh` kivezetése | jóváhagyva | `L22-D10` | `Q12` lezárva |
 > | 10. a mátrix a telepítő támogatott listáiból, nem rögzített számmal | a Felhasználó döntése | `L22-D13` | `Q5` lezárva |
@@ -115,15 +115,15 @@ Minden döntés jóváhagyva (2026-10-06). A `D2`, `D3`, `D6`–`D9`, `D11`–`D
   - az improve-kör naplójába a futás azonosítója és egy összesítő sor kerül.
 - **`L22-D5` — teljesség gépi ellenőrzéssel:** a T0 maga ellenőrzi halmazként, hogy minden `skills-*/` skillnek van T2- és T3-esete, minden `agents-*/` subagentnek T2-esete (betöltés és indítás; viselkedését a hívó skill T3-esete méri), minden platformnak és minden `SUPPORTED_CI_AGENTS`-elemnek legalább egy esete, és hogy az `install.sh`/`install.ps1` minden kapcsolóját és minden `error` üzenetét legalább egy T1-eset lefedi. Felmentő lista nincs; az egyetlen kivétel a legacy sor T2–T3-ja (`Q3`), a futtatóban indokkal. Egy új skill, subagent vagy kapcsoló így nem maradhat teszt nélkül.
 - **`L22-D6` — az `install.ps1`:** a T1′ Pester-esetei a T1 `bats`-eseteinek párjai, azonos azonosítókkal. **A `pwsh` mindig `podman`-konténerből fut** (saját image a `tests/`-ben álló `Containerfile`-ból: a hivatalos `powershell:lts-7.4` rögzített címkével + `python3` + `git` + Pester 5.7.1, mert a hivatalos image-ben egyik sincs, 2.1), akkor is, ha a gépen van helyi `pwsh` — így a futás gépenként azonos. A T1′ sosem `skip`: ha a `podman` vagy az image nem érhető el, az `fail`, a kiírt teendővel (a `podman` mindig beszerezhető).
-- **`L22-D7` — `Framework-development.md` a gyökérben:** a keret fejlesztőinek szól, és **független** a keret felhasználói dokumentációjától (`docs/`, `README`). Tartalma:
-  - a fejlesztési folyamat: a keret `prompts/improve-listXX.md` körökben bővül, mindegyikhez egy `improve-listXX-tasks.md` pipálólista készül; a körök menete (felvétel, specifikálás, végrehajtás a Felhasználó jelére, lezárás);
+- **`L22-D7` — `Framework-development.md` az `improvements/` mappában:** a keret fejlesztőinek szól, és **független** a keret felhasználói dokumentációjától (`docs/`, `README`). Tartalma:
+  - a fejlesztési folyamat: a keret `improvements/improvement-cycles/improve-listXX.md` körökben bővül, mindegyikhez egy `improve-listXX-tasks.md` pipálólista készül; a körök menete (felvétel, specifikálás, végrehajtás a Felhasználó jelére, lezárás);
   - a tesztek: mit tesztel melyik réteg (T0–T3), hogyan futnak (`tests/run-framework-test.py` példákkal, a három típus — `D11` — és hogy ember is futtathatja, pl. kiadás előtt vagy egy gyanús hiba után), mi kell hozzá (`bats`, `podman` a `pwsh`-hoz, a CLI-k hitelesítése), mennyi idő és költség;
   - a mátrix képlete (`D13`), az órás korlát és az ütemezés (`D14`);
   - az eredmények helye és formátuma, a `skip`-felmentés (`D4`), a referencia-kimenet elfogadása;
   - a kiinduló állapotok frissítése, ha egy kör fájlszerkezetet változtat (`D15`);
   - hogyan kell új tesztesetet írni új skillhez, subagenthez vagy kapcsolóhoz.
   Egynyelvű (magyar), mert nem települ és nem a termék része; a `lang-parity-check.py` hatókörén kívül esik, és a `product-text-check.py` `ROOT_FILES` listájába sem kerül (abban szabadon hivatkozhat improve-listára és döntés-azonosítóra). A `docs-tree-check.py` a gyökérből csak a README-párt nézi, ezért nem érinti.
-- **`L22-D8` — a meta-prompt:** a `prompts/meta-improve-prompts.md` „Feladatod” részébe kötelező pont kerül:
+- **`L22-D8` — a meta-prompt:** a `improvements/meta-improve-prompts.md` „Feladatod” részébe kötelező pont kerül:
   - **az elv** (`Q9`, a korábbi „kétség esetén többet tesztelünk, az idő nem ok a szűkítésre” helyett): a kör **a legkisebb esethalmazt** futtatja, amellyel igazolható, hogy semmi nem romlott el, és a keret mehet az ügyfelek felé; egy futás **legfeljebb 1 óra**, maximális párhuzamossággal (`D14`). A szűkítés azon múlik, *mely* esetek futnak és mennyire rövidek — egy kiválasztott eset nyelvre vagy platformra nem szűkül (`D11`). Az indok változatlan: egy projektben előjövő hiba drágább, mint a keret tesztelése, ezért a minimális halmaz sem hagyhat ki érintett skillt, subagentet vagy ágat;
   - **a specifikáció része a teszt-terv:** minden `improve-listNN.md` kap egy „Tesztelés” szakaszt (`L22-D12`), amely megmondja, milyen típus és mely esetek futnak, és miért, mely `skip` van felmentve (`D4`), és mely kiinduló állapotot kell frissíteni (`D15`);
   - **a kör végén** az ágens lefuttatja a `tests/run-framework-test.py`-t a kör tervével; az eredmény azonosítója, a futtató számolta és a ténylegesen futott hatókör a kör naplójába kerül, és piros futással a kör nem zárható le. Új skillnél, subagentnél vagy telepítő-kapcsolónál a hozzá tartozó teszteset is a kör része. A meta-prompt a részletekért a `Framework-development.md`-re mutat;
@@ -280,8 +280,8 @@ Minden fájl, amelyet a kör a kódon és a teszteken kívül ír (mérve, 2026-
 
 | fájl | mi változik | döntés | csomag |
 |---|---|---|---|
-| `Framework-development.md` (új, gyökér) | a teljes fejlesztői leírás | `D7`, `D13`–`D18` | `P7` |
-| `prompts/meta-improve-prompts.md` | „Feladatod”: az elv, a „Tesztelés” szakasz `framework-test` blokkal, a kör végi futás, a nyolcadik ellenőrző pont; a 167. sor; a lezáráskor „A promptok aktuális állapota” bekezdés | `D8`, `D10`, `D16` | `P7` |
+| `improvements/framework-development.md` | a teljes fejlesztői leírás | `D7`, `D13`–`D18` | `P7` |
+| `improvements/meta-improve-prompts.md` | „Feladatod”: az elv, a „Tesztelés” szakasz `framework-test` blokkal, a kör végi futás, a nyolcadik ellenőrző pont; a 167. sor; a lezáráskor „A promptok aktuális állapota” bekezdés | `D8`, `D10`, `D16` | `P7` |
 | `ale-spec-directory-structure.md` | 122. sor (`acceptance-check.sh` a karbantartói eszközök közt); 197. sor (a `copilot` skill-helye); 129. és 201. sor (`lang_keys.py`, `lang-keys.json`: az üzenetek is innen jönnek) | `D10`, `D19`, `D20` | `P2`, `P9` |
 | `docs/{hu,en}/platform-integration.md` | 13. sor, a platform-tábla `copilot` sora | `D19` | `P9` |
 | `docs/{hu,en}/installation.md` | a `copilot` telepítési leírása (hu 82., en 81. sor), a meghívás módja (`@as-…` → `/as-…`, hu 121., en 120. sor), a „kapu-scriptek is követik a projekt nyelvét” megjegyzés (hu 114., en 113. sor) | `D19`, `D20` | `P9` |

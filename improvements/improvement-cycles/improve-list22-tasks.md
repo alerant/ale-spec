@@ -1,6 +1,6 @@
 # `list22` — feladatlista és állapot
 
-> A `prompts/improve-list22.md` tételeinek állapota. `[x]` = kész, `[ ]` = hátra van.
+> A `improvements/improvement-cycles/improve-list22.md` tételeinek állapota. `[x]` = kész, `[ ]` = hátra van.
 > **Sorrend:** a `list20` és a `list21` végrehajtása után (a `list21` fut előbb, a Felhasználó döntése, 2026-10-06). Saját branch: `improve-list22`. **A csomagok sorrendje:** `P1` → `P9` → `P2` → `P3` → `P4` → `P5` → `P6` → `P7` → `P8`.
 > **Minden csomag végén:** `lang-parity-check.py` (default + `--strict`) · `docs-tree-check.py` · `product-text-check.py` · a `P2` után a `tests/run-framework-test.py` addig elkészült szintjei · napló-sor a forrás 7.-ében. Commit csak kérésre.
 > **A végrehajtás csak a Felhasználó kifejezett jelére indul.**
@@ -25,7 +25,7 @@
 ## P1. Váz
 
 - [ ] `tests/run-framework-test.py --type smoke|regression|full` (`D11`) és `--auto [--base <ref>]` — a minimális hatókör a módosításból, a szabály egy helyen, a teljes-mátrix küszöbbel (`D2`, `D9`)
-- [ ] a kör teszt-tervének beolvasása: a „Tesztelés” szakasz `framework-test` blokkja, `--plan prompts/improve-listNN.md`, alapból a branch nevéből; hiányzó vagy hibás blokk → `fail` (`D16`); csak bővíthet, a futás a bővebbet futtatja, a `summary.md` mindkettőt kiírja (`D12`)
+- [ ] a kör teszt-tervének beolvasása: a „Tesztelés” szakasz `framework-test` blokkja, `--plan improvements/improvement-cycles/improve-listNN.md`, alapból a branch nevéből; hiányzó vagy hibás blokk → `fail` (`D16`); csak bővíthet, a futás a bővebbet futtatja, a `summary.md` mindkettőt kiírja (`D12`)
 - [ ] a legacy sor T2–T3-kivétele a futtatóban, indokkal, minden `summary.md`-ben látszik (`Q3`)
 - [ ] szűkítő kapcsolók csak fejlesztéshez (`--level`, `--platform`, `--skill`, `--prompt-lang`, `--project-lang`), és `--accept` a referencia-kimenethez; kör lezárásához szűkített futás nem érvényes
 - [ ] a `summary.md` elején a kiszámolt hatókör és az oka
@@ -79,10 +79,10 @@
 
 ## P7. Dokumentáció
 
-- [ ] `Framework-development.md` a gyökérben: a `framework-test` blokk sémája (`D16`), az engedély-módok (`D17`), a CI-út esetei (`D18`), a mátrix képlete (`D13`), az órás korlát és az ütemezés (`D14`), a `skip`-felmentés (`D4`), a kiinduló állapotok frissítése (`D15`); improve-listák és a `-tasks.md`, a kör „Tesztelés” szakasza (`D12`), a tesztek rétegei és típusai (`D11`), futtatás — a kör zárása és a kézi futtatás példákkal — és a hatókör-szabály (`D9`), a `podman`-követelmény, eredmények helye és formátuma, új teszteset írása (`D7`)
+- [ ] `Framework-development.md` az `improvements/` mappában: a `framework-test` blokk sémája (`D16`), az engedély-módok (`D17`), a CI-út esetei (`D18`), a mátrix képlete (`D13`), az órás korlát és az ütemezés (`D14`), a `skip`-felmentés (`D4`), a kiinduló állapotok frissítése (`D15`); improve-listák és a `-tasks.md`, a kör „Tesztelés” szakasza (`D12`), a tesztek rétegei és típusai (`D11`), futtatás — a kör zárása és a kézi futtatás példákkal — és a hatókör-szabály (`D9`), a `podman`-követelmény, eredmények helye és formátuma, új teszteset írása (`D7`)
 - [ ] meta-prompt: az elv (a legkisebb esethalmaz, amely igazolja, hogy semmi nem romlott el; legfeljebb 1 óra, maximális párhuzamossággal; a kiválasztott eset nyelvre és platformra nem szűkül; a projektben előjövő hiba drágább); minden lista kötelező „Tesztelés” szakasza `framework-test` blokkal (`D16`), benne a `skip`-felmentések és a frissítendő kiinduló állapotok; a kör végén `tests/run-framework-test.py` a kör tervével, eredmény-azonosító, számolt és futott hatókör a naplóba, piros futással nincs lezárás; hivatkozás a `Framework-development.md`-re (`D8`, `D12`)
 - [ ] meta-prompt: a „Bármit is módosítasz” lista nyolcadik pontja (a tesztterv szerinti zöld futás, eset az új skillhez/subagenthez/kapcsolóhoz/CI-ágenshez), a „hét” → „nyolc”; a 167. sor `acceptance-check.sh`-hivatkozása (`D8`, `D10`)
-- [ ] `Framework-development.md` a `product-text-check.py` `ROOT_FILES` listáján kívül marad (`D7`)
+- [ ] `improvements/framework-development.md` a `product-text-check.py` `ROOT_FILES` listáján kívül marad (`D7`)
 
 ## Tesztelés (ennek a körnek a saját terve, `D12`)
 
