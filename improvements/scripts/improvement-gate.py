@@ -1,0 +1,322 @@
+#!/usr/bin/env python3
+"""A keret fejlesztési köreinek kapui: sorszám, végrehajtás és beolvasztás.
+
+A fejlesztői skillek (`improvements/improvement-prompts/skills/asdev-*`) ezt hívják, hogy a
+sorrendet ne a saját ítéletük, hanem egy mérés döntse el.
+
+Alparancsok:
+  next-number                 a következő fő sorszám (a legnagyobb egész sorszám + 1)
+  next-number --under N       az `N` alatt a következő szabad alsorszám (`N.M`)
+  can-implement <lista>       indulhat-e (vagy folytatódhat-e) a végrehajtás
+  can-merge <lista>           beolvasztható-e a kör
+
+A `<lista>` lehet útvonal (`improvements/improvement-cycles/improve-list21.1.md`), fájlnév
+(`improve-list21.1.md`, `bugfix-2026-10-10-slug.md`) vagy rövid név (`list21.1`, `21.1`).
+
+`can-implement`:
+  - a fejléc `Végrehajtásra kész`, és a lista meg a `-tasks.md` a validáló commit óta nem
+    változott (a validáló commit tárgya: `docs: improve-listNN — validálva…` vagy
+    `docs: bugfix-<slug> — validálva…`); vagy
+  - a fejléc `Végrehajtás alatt` (megszakadt végrehajtás), és a validáló commit óta a két
+    fájlon csak a végrehajtás nyomai változtak: az `Állapot:` sor, `[ ]` → `[x]` pipák és a
+    Napló szakasz új sorai;
+  - és nincs nyitott kérdés: a `-tasks.md` B szakaszában nincs `[ ]` állapotú `` `Q…` `` sor,
+    a lista Kérdések szakaszában nem áll a „nyitva” szó.
+`can-merge`: a fejléc `Végrehajtás kész`, a `-tasks.md` Végrehajtás szakasza teljesen
+pipálva, és az `improvement-status.py --check` zöld.
+
+Kilépő kód: 0 = a kapu átenged, 1 = a kapu zár (az ok a kimeneten), 2 = használati hiba.
+
+REPÓ-KARBANTARTÓ eszköz: a célprojektbe NEM települ.
+"""
+import argparse
+import difflib
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+CYCLES_REL = "improvements/improvement-cycles"
+STATUS_SCRIPT = "improvements/scripts/improvement-status.py"
+
+LIST_RE = re.compile(r"^improve-list(\d+(?:\.\d+)?)?\.md$")
+BUGFIX_RE = re.compile(r"^bugfix-(\d{4}-\d{2}-\d{2})-([a-z0-9-]+?)\.md$")
+STATUS_RE = re.compile(r"^>\s*\*\*Állapot:\*\*[ \t]*`([^`]+)`")
+TICK_RE = re.compile(r"^(\s*- \[)([ xX])(\].*)$")
+HEADER_LINES = 12
+
+
+class Closed(Exception):
+    """A kapu zár — az üzenet az ok."""
+
+
+class UsageError(Exception):
+    pass
+
+
+def git(root, *args, check=True):
+    r = subprocess.run(["git", "-C", str(root), *args], capture_output=True, text=True)
+    if check and r.returncode != 0:
+        raise UsageError(f"git {' '.join(args)}: {r.stderr.strip()}")
+    return r
+
+
+# --- sorszám -------------------------------------------------------------------------
+
+def numbers(root):
+    out = []
+    for p in (root / CYCLES_REL).glob("improve-list*.md"):
+        m = LIST_RE.match(p.name)
+        if m:
+            parts = (m.group(1) or "1").split(".")
+            out.append((int(parts[0]), int(parts[1]) if len(parts) > 1 else None))
+    return out
+
+
+def next_number(root, under=None):
+    nums = numbers(root)
+    if under is None:
+        return str(max((n for n, _ in nums), default=0) + 1)
+    if not re.fullmatch(r"\d+", under):
+        raise UsageError(f"--under: egész sorszám kell (`{under}`); mélyebb szint (N.M.K) nincs")
+    n = int(under)
+    subs = [m for k, m in nums if k == n and m is not None]
+    return f"{n}.{max(subs, default=0) + 1}"
+
+
+# --- a lista és a párja ------------------------------------------------------------------
+
+def resolve_list(root, arg):
+    p = Path(arg)
+    cands = []
+    if p.suffix == ".md":
+        cands += [p if p.is_absolute() else root / p, root / CYCLES_REL / p.name]
+    else:
+        num = arg[4:] if arg.startswith("list") else arg
+        cands.append(root / CYCLES_REL / ("improve-list.md" if num == "1" else f"improve-list{num}.md"))
+        cands.append(root / CYCLES_REL / f"{arg}.md")
+    for c in cands:
+        if c.is_file():
+            if not (LIST_RE.match(c.name) or BUGFIX_RE.match(c.name)):
+                raise UsageError(f"`{c.name}` nem kör-lista (improve-listNN[.M].md vagy bugfix-<dátum>-<slug>.md)")
+            return c.resolve()
+    raise UsageError(f"a lista nem található: `{arg}` (a keresés helye: {CYCLES_REL}/)")
+
+
+def tasks_of(path):
+    return path.with_name(path.stem + "-tasks.md")
+
+
+def status_of(path):
+    for line in path.read_text(encoding="utf-8").splitlines()[:HEADER_LINES]:
+        m = STATUS_RE.match(line)
+        if m:
+            return m.group(1)
+    raise Closed(f"{path.name}: nincs gépileg olvasható `Állapot:` sor a fejlécben")
+
+
+def validation_subject_prefix(path):
+    """A validáló commit tárgyának eleje: `docs: improve-list21.1 — validálva`."""
+    return f"docs: {path.stem} — validálva"
+
+
+def sections(lines):
+    """[(cím, első sor indexe, utolsó+1)] a `## ` címsorok szerint."""
+    heads = [(i, l[3:].strip()) for i, l in enumerate(lines) if l.startswith("## ")]
+    out = []
+    for k, (i, title) in enumerate(heads):
+        end = heads[k + 1][0] if k + 1 < len(heads) else len(lines)
+        out.append((title, i, end))
+    return out
+
+
+def section_lines(lines, pred):
+    out = []
+    for title, i, end in sections(lines):
+        if pred(title):
+            out += lines[i + 1:end]
+    return out
+
+
+# --- a validáló commit --------------------------------------------------------------------
+
+def validating_commit(root, path):
+    """(commit, {jelenlegi útvonal: útvonal a commitban}) — a legutóbbi validáló commit."""
+    rel = path.relative_to(root).as_posix()
+    prefix = validation_subject_prefix(path)
+    h = None
+    for line in git(root, "log", "--format=%H%x09%s", "HEAD").stdout.splitlines():
+        c, subj = line.split("\t", 1)
+        if subj.startswith(prefix) and (len(subj) == len(prefix) or not subj[len(prefix)].isalnum()):
+            h = c
+            break
+    if h is None:
+        raise Closed(f"{path.name}: nincs validáló commit (`{prefix}…`) — "
+                     f"előbb: /asdev-validate-improvement {path.name}")
+    # a lista útvonala a validáló commitban: a történetének (áthelyezésen át követve) első
+    # olyan bejegyzése, amely a validáló commit őse vagy maga
+    old_rel = None
+    r = git(root, "log", "--follow", "--format=%x00%H", "--name-only", "--", rel)
+    for chunk in r.stdout.split("\x00")[1:]:
+        parts = chunk.split()
+        if len(parts) >= 2 and git(root, "merge-base", "--is-ancestor", parts[0], h,
+                                   check=False).returncode == 0:
+            old_rel = parts[-1]
+            break
+    if old_rel is None:
+        raise Closed(f"{rel}: a validáló commitban (`{h[:7]}`) nem létezett")
+    paths = {rel: old_rel}
+    t = tasks_of(path)
+    if t.is_file():
+        trel = t.relative_to(root).as_posix()
+        old_t = old_rel[:-3] + "-tasks.md"
+        paths[trel] = old_t
+    return h, paths
+
+
+def blob(root, commit, rel):
+    r = git(root, "show", f"{commit}:{rel}", check=False)
+    return r.stdout if r.returncode == 0 else None
+
+
+def is_tick_change(a, b):
+    ma, mb = TICK_RE.match(a), TICK_RE.match(b)
+    return bool(ma and mb and ma.group(1) == mb.group(1) and ma.group(3) == mb.group(3)
+                and ma.group(2) == " " and mb.group(2) in "xX")
+
+
+def execution_only_diff(old, new):
+    """Az eltérés csak a végrehajtás nyoma-e: `Állapot:` sor, pipa, a Napló új sorai.
+    Visszaad: az első nem megengedett eltérés leírása, vagy None."""
+    a, b = old.splitlines(), new.splitlines()
+    napl = set()
+    for title, i, end in sections(b):
+        if re.search(r"\bNapló\b", title):
+            napl.update(range(i + 1, end))
+    sm = difflib.SequenceMatcher(a=a, b=b, autojunk=False)
+    for op, i1, i2, j1, j2 in sm.get_opcodes():
+        if op == "equal":
+            continue
+        if op == "insert":
+            for j in range(j1, j2):
+                if j not in napl and b[j].strip():
+                    return f"új sor a Napló szakaszon kívül ({j + 1}. sor): {b[j][:80]}"
+            continue
+        if op == "delete":
+            return f"törölt sor ({i1 + 1}. sor): {a[i1][:80]}"
+        # replace: soronként párosítva; a többlet új sor csak a Naplóban lehet
+        for k in range(max(i2 - i1, j2 - j1)):
+            x = a[i1 + k] if i1 + k < i2 else None
+            y = b[j1 + k] if j1 + k < j2 else None
+            if x is None:
+                if (j1 + k) not in napl and y.strip():
+                    return f"új sor a Napló szakaszon kívül ({j1 + k + 1}. sor): {y[:80]}"
+                continue
+            if y is None:
+                return f"törölt sor ({i1 + k + 1}. sor): {x[:80]}"
+            if STATUS_RE.match(x) and STATUS_RE.match(y):
+                continue
+            if is_tick_change(x, y):
+                continue
+            return f"módosított sor ({j1 + k + 1}. sor): {y[:80]}"
+    return None
+
+
+def open_questions(path):
+    found = []
+    t = tasks_of(path)
+    if t.is_file():
+        lines = t.read_text(encoding="utf-8").splitlines()
+        for line in section_lines(lines, lambda s: s.startswith("B.") or "Specifikáció" in s):
+            m = TICK_RE.match(line)
+            if m and m.group(2) == " " and re.search(r"`Q\d+", line):
+                found.append(f"{t.name}: nyitott kérdés — {line.strip()[:80]}")
+    lines = path.read_text(encoding="utf-8").splitlines()
+    for line in section_lines(lines, lambda s: "Kérdések" in s):
+        if re.search(r"\bnyitva\b", line):
+            found.append(f"{path.name}: a Kérdések szakaszban „nyitva” áll — {line.strip()[:80]}")
+    return found
+
+
+# --- kapuk ------------------------------------------------------------------------------
+
+def can_implement(root, path):
+    st = status_of(path)
+    if st not in ("Végrehajtásra kész", "Végrehajtás alatt"):
+        raise Closed(f"{path.name}: a státusz `{st}` — a végrehajtás csak `Végrehajtásra kész` "
+                     f"(vagy megszakadás után `Végrehajtás alatt`) listán indul; "
+                     f"előbb: /asdev-validate-improvement {path.name}")
+    commit, paths = validating_commit(root, path)
+    short = git(root, "rev-parse", "--short=7", commit).stdout.strip()
+    for rel, old_rel in paths.items():
+        old = blob(root, commit, old_rel)
+        cur_path = root / rel
+        if old is None:
+            raise Closed(f"{rel}: a validáló commitban (`{short}`) nem létezett")
+        new = cur_path.read_text(encoding="utf-8")
+        if old == new:
+            continue
+        if st == "Végrehajtásra kész":
+            raise Closed(f"{rel}: a validáló commit (`{short}`) óta változott — "
+                         f"újra kell validálni: /asdev-validate-improvement {path.name}")
+        why = execution_only_diff(old, new)
+        if why:
+            raise Closed(f"{rel}: a validáló commit (`{short}`) óta nem csak a végrehajtás nyomai "
+                         f"változtak — {why}; újra kell validálni: /asdev-validate-improvement {path.name}")
+    q = open_questions(path)
+    if q:
+        raise Closed("nyitott kérdés:\n  " + "\n  ".join(q))
+    return f"OK: {path.name} — `{st}`, validálva: `{short}`"
+
+
+def can_merge(root, path):
+    st = status_of(path)
+    if st != "Végrehajtás kész":
+        raise Closed(f"{path.name}: a státusz `{st}` — beolvasztani csak `Végrehajtás kész` kört lehet")
+    t = tasks_of(path)
+    if not t.is_file():
+        raise Closed(f"{t.name} hiányzik")
+    lines = t.read_text(encoding="utf-8").splitlines()
+    ticks = [TICK_RE.match(l) for l in section_lines(lines, lambda s: "Végrehajtás" in s)]
+    ticks = [m for m in ticks if m]
+    if not ticks:
+        raise Closed(f"{t.name}: nincs Végrehajtás szakasz pipálható tételekkel")
+    open_ = [m.group(0).strip() for m in ticks if m.group(2) == " "]
+    if open_:
+        raise Closed(f"{t.name}: a Végrehajtás szakaszban {len(open_)} nyitott tétel — "
+                     + "; ".join(o[:60] for o in open_[:5]))
+    r = subprocess.run([sys.executable, str(root / STATUS_SCRIPT), "--root", str(root), "--check"],
+                       capture_output=True, text=True)
+    if r.returncode != 0:
+        raise Closed("az állapot-tábla nem naprakész: " + (r.stdout + r.stderr).strip())
+    return f"OK: {path.name} — `{st}`, a Végrehajtás szakasz {len(ticks)} tétele pipálva, a tábla naprakész"
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    ap.add_argument("--root", default=str(Path(__file__).resolve().parents[2]))
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    nn = sub.add_parser("next-number")
+    nn.add_argument("--under")
+    for name in ("can-implement", "can-merge"):
+        sub.add_parser(name).add_argument("list")
+    args = ap.parse_args()
+    root = Path(args.root).resolve()
+    try:
+        if args.cmd == "next-number":
+            print(next_number(root, args.under))
+            return 0
+        path = resolve_list(root, args.list)
+        fn = can_implement if args.cmd == "can-implement" else can_merge
+        print(fn(root, path))
+        return 0
+    except Closed as e:
+        print(f"ZÁR: {e}")
+        return 1
+    except UsageError as e:
+        print(f"HIBA: {e}", file=sys.stderr)
+        return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main())
