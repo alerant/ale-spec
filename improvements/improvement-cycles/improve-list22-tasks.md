@@ -43,7 +43,7 @@
 - [ ] a teljes mátrix (`D13`; a `list21` után 6 × 2 × 2 × 6 = 144) telepítése ideiglenes mappába
 - [ ] fájlfa, frontmatter platformonként, feloldott hivatkozások, kibontatlan helyőrző nincs
 - [ ] referencia hash-jegyzékként (`tests/golden/manifest.txt`), eltérésnél tartalmi diff a `<base>` újratelepítéséből; `--accept` az elfogadáshoz, a kör módosításával nem magyarázott változás a naplóban megnevezve (`D4`)
-- [ ] az `acceptance-check.sh` törlése (az `ale-spec-directory-structure.md` 122. sora is); a hivatkozásai (`install-helper.py` kizáró lista, `ale-spec-directory-structure.md`, `meta-improve-prompts.md`) átírva vagy törölve (`D10`)
+- [ ] az `acceptance-check.sh` törlése (az `ale-spec-directory-structure.md` 127. sorának kivétel-listája is); a hivatkozásai (`install-helper.py` kizáró lista, `ale-spec-directory-structure.md`, `meta-improve-prompts.md`) átírva vagy törölve (`D10`)
 - [ ] a fixture kiinduló állapotai a keret szerkezeti kapuin; elavult állapot → `fail` (`D15`)
 - [ ] teljesség-ellenőrzés halmazként: skill → T2+T3 eset, subagent → T2 eset, platform és CI-ágens → legalább egy eset, kapcsoló és `error`-üzenet → T1 eset; kivétel csak a legacy T2–T3 (`D5`)
 
@@ -79,9 +79,9 @@
 
 ## P7. Dokumentáció
 
-- [ ] `Framework-development.md` az `improvements/` mappában: a `framework-test` blokk sémája (`D16`), az engedély-módok (`D17`), a CI-út esetei (`D18`), a mátrix képlete (`D13`), az órás korlát és az ütemezés (`D14`), a `skip`-felmentés (`D4`), a kiinduló állapotok frissítése (`D15`); improve-listák és a `-tasks.md`, a kör „Tesztelés” szakasza (`D12`), a tesztek rétegei és típusai (`D11`), futtatás — a kör zárása és a kézi futtatás példákkal — és a hatókör-szabály (`D9`), a `podman`-követelmény, eredmények helye és formátuma, új teszteset írása (`D7`)
-- [ ] meta-prompt: az elv (a legkisebb esethalmaz, amely igazolja, hogy semmi nem romlott el; legfeljebb 1 óra, maximális párhuzamossággal; a kiválasztott eset nyelvre és platformra nem szűkül; a projektben előjövő hiba drágább); minden lista kötelező „Tesztelés” szakasza `framework-test` blokkal (`D16`), benne a `skip`-felmentések és a frissítendő kiinduló állapotok; a kör végén `tests/run-framework-test.py` a kör tervével, eredmény-azonosító, számolt és futott hatókör a naplóba, piros futással nincs lezárás; hivatkozás a `Framework-development.md`-re (`D8`, `D12`)
-- [ ] meta-prompt: a „Bármit is módosítasz” lista nyolcadik pontja (a tesztterv szerinti zöld futás, eset az új skillhez/subagenthez/kapcsolóhoz/CI-ágenshez), a „hét” → „nyolc”; a 167. sor `acceptance-check.sh`-hivatkozása (`D8`, `D10`)
+- [ ] `framework-development.md` az `improvements/` mappában: a `framework-test` blokk sémája (`D16`), az engedély-módok (`D17`), a CI-út esetei (`D18`), a mátrix képlete (`D13`), az órás korlát és az ütemezés (`D14`), a `skip`-felmentés (`D4`), a kiinduló állapotok frissítése (`D15`); improve-listák és a `-tasks.md`, a kör „Tesztelés” szakasza (`D12`), a tesztek rétegei és típusai (`D11`), futtatás — a kör zárása és a kézi futtatás példákkal — és a hatókör-szabály (`D9`), a `podman`-követelmény, eredmények helye és formátuma, új teszteset írása (`D7`)
+- [ ] meta-prompt: az elv (a legkisebb esethalmaz, amely igazolja, hogy semmi nem romlott el; legfeljebb 1 óra, maximális párhuzamossággal; a kiválasztott eset nyelvre és platformra nem szűkül; a projektben előjövő hiba drágább); minden lista kötelező „Tesztelés” szakasza `framework-test` blokkal (`D16`), benne a `skip`-felmentések és a frissítendő kiinduló állapotok; a kör végén `tests/run-framework-test.py` a kör tervével, eredmény-azonosító, számolt és futott hatókör a naplóba, piros futással nincs lezárás; hivatkozás a `framework-development.md`-re (`D8`, `D12`)
+- [ ] meta-prompt: a „Bármit is módosítasz” lista tizenharmadik pontja (a tesztterv szerinti zöld futás, eset az új skillhez/subagenthez/kapcsolóhoz/CI-ágenshez), a „tizenkét” → „tizenhárom”; a 179. sor `acceptance-check.sh`-hivatkozása (`D8`, `D10`)
 - [ ] `improvements/framework-development.md` a `product-text-check.py` `ROOT_FILES` listáján kívül marad (`D7`)
 
 ## Tesztelés (ennek a körnek a saját terve, `D12`)
