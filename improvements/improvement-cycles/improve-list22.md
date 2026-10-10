@@ -1,6 +1,6 @@
 # `list22` — A keretrendszer saját tesztkészlete: minden platform, minden skill és subagent, a telepítő minden ága
 
-> **Állapot:** `Végrehajtásra kész` (2026-10-10) — validálva (3 kör, 34 lelet: 29 javítva, 5 kérdésből döntés); nyitott kérdés nincs
+> **Állapot:** `Végrehajtás alatt` (2026-10-10) — a `P1` kész (a futtató váza)
 > **Branch:** `improve-list22`
 >
 > **A cél** (a Felhasználó, 2026-10-06): *„Minden ágens minden skill-jére írjunk futtatható teszt eseteket és az install.sh minden ágára is, hogy többet ne fordulhasson elő, hogy egy változtatás elront mindent.”* A specifikáció 2026-10-06-án készült az `improve-list21` munkafáján (`01f0a4b`), saját ág nélkül; 2026-10-10-én a Felhasználó kérésére folytatódik (*„a list22-ön fogunk tovább dolgozni”*): saját ág (`improve-list22`) a `main` `0a66800`-ról, a lista az új sablonra igazítva, és a mért állapot újramérve, mert közben a `list20.1`–`list20.5`, a `list21` és a `list21.1` beolvadt.
@@ -343,6 +343,7 @@ paths:
 - **2026-10-10** — `Q26` lezárva (a Felhasználó döntése, a javaslat): a meta-prompt „A promptok aktuális állapota” bekezdése a keret-teszt előtt, a csomagok utolsó commitjában készül, a záró commit csak kör-fájlt ír (`D21`). A Felhasználó kérdésére tisztázva: a meta-prompt a `list21.1` óta a skillek tudásbázisa, és az is marad.
 - **2026-10-10** — validálás, 3 kör az `improvement-validator`-ral: 19 + 13 + 2 lelet; 29 javítva (a mérésre épülők újramérve), 5 kérdés lett belőlük (`Q22`–`Q26`), mind lezárva. Nyitott lelet és kérdés nincs.
 - **2026-10-10** — a 3. kör két lelete javítva: a `P8` két `full` futással (mérő futás → a `P8` csomag-commitja a mért értékekkel és a krónika-bekezdéssel → az `E10` végső futása ezen a commiton); a `D8` krónika-pontja a `Q26` szerint.
+- **2026-10-10** — `P1` kész: `tests/run-framework-test.py` + `tests/lib/` (`config`, `matrix`, `plan`, `deps`, `scope`, `cases`, `runner`). A mátrix az `install.sh` `--platform` ágából és az `install-helper.py` listáiból: 144 (a 2.1 szerint). A függőség-leltár mindkét nyelvi fából: 24 skill, 12 subagent, a beemelt blokkok, a hívott subagentek és scriptek (importokkal együtt). A hatókör-szabály próbája: csak-doksi → T0 + T1/T1′; `tests/bats/` → T0 + T1; `prompts/ci/ci-status.sh` → T0 + T1 + CI-esetek; egy skill (`version.md`) → az adott skill T2–T3-ja; `shared/python-cmd.md` (16 skill) → teljes mátrix; a `reviewer` subagent → 6 skill T3-ja + a subagent T2-je. A terv: a hiányzó blokk és a hibás `type` `fail` (`exit 1`, a hiányzó blokknál eredménymappával); egy szűkebb terv mellett a bővebb fut, a `summary.md` mindkettőt kiírja. A még meg nem írt réteg `fail`-esetet kap (`<réteg>/not-implemented`), így a váz nem lehet hamisan zöld. A platformok CLI-kapcsolói a 2.3 szerint állnak a `config.py`-ban; az újramérés a `P5` dolga. Kapuk: paritás (default + `--strict`), doksi-fa, termék szövege zöld.
 
 ## 8. Végrehajtási utasítás
 

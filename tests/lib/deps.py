@@ -1,0 +1,161 @@
+"""A prompt-készlet leltára és függőségei — a hatókör-szabály ebből számol.
+
+Egy skill függ:
+- a beemelt közös blokkoktól (`<!-- INCLUDE:shared/… -->`, `lang/…`), tranzitívan;
+- a hívott subagentektől (frontmatter `subagents:`, `agents/<név>.md`, `` `<ágens>` ``);
+- a hivatkozott scriptektől (`<név>.py` / `<név>.sh` a `prompts/scripts/`, `prompts/ci/`,
+  `prompts/hooks/` alól), és azok importjaitól (`from lang_keys import …`), tranzitívan.
+
+Mindkét nyelvi fát olvassa, a függőség a kettő uniója.
+"""
+
+import re
+from dataclasses import dataclass, field
+from functools import lru_cache
+
+from .config import ROOT
+
+PROMPTS = ROOT / "prompts"
+_INCLUDE = re.compile(r"<!--\s*INCLUDE:((?:shared|lang)/[A-Za-z0-9_.-]+\.md)(?:#[A-Za-z0-9_-]+)?\s*-->")
+_NAME = re.compile(r"^name:\s*\"?([A-Za-z0-9_-]+)\"?\s*$", re.MULTILINE)
+_AGENT_REF = re.compile(r"agents/([a-z0-9-]+)\.md")
+_SCRIPT_REF = re.compile(r"([A-Za-z0-9_-]+\.(?:py|sh))\b")
+_IMPORT = re.compile(r"^\s*(?:from\s+([a-z_]+)\s+import|import\s+([a-z_]+))", re.MULTILINE)
+
+
+@dataclass
+class Item:
+    kind: str                  # skill | agent
+    stem: str                  # a forrásfájl neve kiterjesztés nélkül (`02-write-spec`)
+    name: str                  # a frontmatter `name` mezője (`as-write-spec`)
+    shared: set = field(default_factory=set)     # `shared/x.md`, `lang/x.md`
+    agents: set = field(default_factory=set)     # ágens-stemek
+    scripts: set = field(default_factory=set)    # script-fájlnevek
+
+
+def _read(path):
+    return path.read_text(encoding="utf-8") if path.is_file() else ""
+
+
+@lru_cache(maxsize=1)
+def agent_stems():
+    return tuple(sorted(p.stem for p in (PROMPTS / "agents-hu").glob("*.md")))
+
+
+@lru_cache(maxsize=1)
+def script_names():
+    names = set()
+    for sub in ("scripts", "ci"):
+        names |= {p.name for p in (PROMPTS / sub).glob("*.py")}
+        names |= {p.name for p in (PROMPTS / sub).glob("*.sh")}
+    names |= {p.name for p in (PROMPTS / "hooks").rglob("*.sh")}
+    return frozenset(names)
+
+
+def _shared_closure(text, lang):
+    """A szövegből tranzitívan beemelt `shared/…` és `lang/…` blokkok."""
+    seen, todo = set(), list(_INCLUDE.findall(text))
+    while todo:
+        rel = todo.pop()
+        if rel in seen:
+            continue
+        seen.add(rel)
+        if rel.startswith("shared/"):
+            todo += _INCLUDE.findall(_read(PROMPTS / f"shared-{lang}" / rel[len("shared/"):]))
+    return seen
+
+
+def _expand_text(text, shared, lang):
+    """A skill szövege a beemelt közös blokkokkal együtt (a hivatkozások ott is számítanak)."""
+    parts = [text]
+    for rel in shared:
+        if rel.startswith("shared/"):
+            parts.append(_read(PROMPTS / f"shared-{lang}" / rel[len("shared/"):]))
+        else:
+            parts.append(_read(PROMPTS / "lang" / lang / rel[len("lang/"):]))
+    return "\n".join(parts)
+
+
+@lru_cache(maxsize=None)
+def script_closure(name):
+    """A script és a tranzitívan importált segédmodulok fájlnevei."""
+    seen, todo = set(), [name]
+    while todo:
+        cur = todo.pop()
+        if cur in seen:
+            continue
+        seen.add(cur)
+        path = PROMPTS / "scripts" / cur
+        if not path.is_file() or not cur.endswith(".py"):
+            continue
+        for a, b in _IMPORT.findall(_read(path)):
+            mod = f"{a or b}.py"
+            if (PROMPTS / "scripts" / mod).is_file():
+                todo.append(mod)
+    return frozenset(seen)
+
+
+def _scan(kind, stem):
+    item = None
+    for lang in ("hu", "en"):
+        path = PROMPTS / f"{kind}s-{lang}" / f"{stem}.md"
+        text = _read(path)
+        if not text:
+            continue
+        if item is None:
+            m = _NAME.search(text)
+            item = Item(kind=kind, stem=stem, name=m.group(1) if m else stem)
+        shared = _shared_closure(text, lang)
+        item.shared |= shared
+        full = _expand_text(text, shared, lang)
+        item.agents |= {a for a in _AGENT_REF.findall(full) if a in agent_stems()}
+        item.agents |= {a for a in agent_stems() if f"`{a}`" in full}
+        refs = {s for s in _SCRIPT_REF.findall(full) if s in script_names()}
+        for s in refs:
+            item.scripts |= script_closure(s)
+    if item is not None and kind == "agent":
+        item.agents.discard(stem)
+    return item
+
+
+@lru_cache(maxsize=1)
+def skills():
+    stems = sorted(p.stem for p in (PROMPTS / "skills-hu").glob("*.md"))
+    return {s: _scan("skill", s) for s in stems}
+
+
+@lru_cache(maxsize=1)
+def agents():
+    return {s: _scan("agent", s) for s in agent_stems()}
+
+
+def skill_by_ref(ref):
+    """Skill stem a stem vagy a `name` alapján (`02-write-spec` / `as-write-spec`)."""
+    for stem, item in skills().items():
+        if ref in (stem, item.name):
+            return stem
+    return None
+
+
+def agent_by_ref(ref):
+    return ref if ref in agents() else None
+
+
+def skills_using_shared(rel):
+    return {s for s, it in skills().items() if rel in it.shared}
+
+
+def agents_using_shared(rel):
+    return {a for a, it in agents().items() if rel in it.shared}
+
+
+def skills_using_agent(agent):
+    return {s for s, it in skills().items() if agent in it.agents}
+
+
+def skills_using_script(name):
+    return {s for s, it in skills().items() if name in it.scripts}
+
+
+def agents_using_script(name):
+    return {a for a, it in agents().items() if name in it.scripts}

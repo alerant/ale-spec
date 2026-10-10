@@ -44,21 +44,21 @@
 
 ### P1. Váz
 
-- [ ] `tests/run-framework-test.py --type smoke|regression|full` (`D11`), `--auto [--base <ref>]` a hatókör-szabállyal és a teljes-mátrix küszöbbel (`D2`, `D9`), `--dry-run` (`D2`)
-- [ ] a kör tervének beolvasása: a `framework-test` blokk, `--plan`, alapból a branch nevéből (`improve-listNN[.M]`, `bugfix/<slug>`); hiányzó vagy hibás blokk → `fail`; a terv csak bővíthet, a `summary.md` mindkettőt kiírja (`D12`, `D16`)
-- [ ] a legacy sor T2–T3-kivétele indokkal, minden `summary.md`-ben (`Q3`)
-- [ ] szűkítő kapcsolók csak fejlesztéshez; `--accept` a referencia-kimenethez; kör lezárásához szűkített futás nem érvényes
-- [ ] a blokk `paths:` mezője: a `--dry-run` ebből számol tiszta ágon; a végén a tényleges `git diff`-fel unióban, a `paths:`-on kívüli fájlok a `summary.md`-ben (`Q23`)
-- [ ] az `--auto` saját `auto` típus, a `D9` hatókörével (`Q22`)
-- [ ] a `summary.json` `dirty` mezője (a futáskor piszkos fájlok) (`D4`, `D21`)
-- [ ] eredmény: `tests/results/<időbélyeg>-<típus>/` + `latest`, `summary.json` (a terv útjával és a git-committal), `summary.md`, `cases/<id>.log`; a `skip` mindig indokolt (`D4`)
-- [ ] a mátrix a telepítő listáiból, a darabszám a `summary.md`-ben (`D13`)
-- [ ] ütemező: platformonként sor, párhuzamosan a kéréskorlátig; esetenkénti időkorlát; becslés indulás előtt; kemény leállítás 60 percnél (`D14`)
-- [ ] felmentés nélküli `skip` → nem nulla kilépési kód (`D4`)
-- [ ] engedély-módok és a `codex` `SSL_CERT_FILE`-ja platformonként egy helyen (`D17`)
-- [ ] minden eset saját ideiglenes másolatban (`D14`)
-- [ ] a 6.1-es `framework-test` blokk beolvasása (a blokk már a specifikációban áll); `--type` terv nélkül is fut, `null` terv-úttal (`D16`)
-- [ ] `.gitignore`: `tests/results/`; `ale-spec-directory-structure.md` 1.1: a `tests/` sora (`D3`)
+- [x] `tests/run-framework-test.py --type smoke|regression|full` (`D11`), `--auto [--base <ref>]` a hatókör-szabállyal és a teljes-mátrix küszöbbel (`D2`, `D9`), `--dry-run` (`D2`)
+- [x] a kör tervének beolvasása: a `framework-test` blokk, `--plan`, alapból a branch nevéből (`improve-listNN[.M]`, `bugfix/<slug>`); hiányzó vagy hibás blokk → `fail`; a terv csak bővíthet, a `summary.md` mindkettőt kiírja (`D12`, `D16`)
+- [x] a legacy sor T2–T3-kivétele indokkal, minden `summary.md`-ben (`Q3`)
+- [x] szűkítő kapcsolók csak fejlesztéshez; `--accept` a referencia-kimenethez; kör lezárásához szűkített futás nem érvényes
+- [x] a blokk `paths:` mezője: a `--dry-run` ebből számol tiszta ágon; a végén a tényleges `git diff`-fel unióban, a `paths:`-on kívüli fájlok a `summary.md`-ben (`Q23`)
+- [x] az `--auto` saját `auto` típus, a `D9` hatókörével (`Q22`)
+- [x] a `summary.json` `dirty` mezője (a futáskor piszkos fájlok) (`D4`, `D21`)
+- [x] eredmény: `tests/results/<időbélyeg>-<típus>/` + `latest`, `summary.json` (a terv útjával és a git-committal), `summary.md`, `cases/<id>.log`; a `skip` mindig indokolt (`D4`)
+- [x] a mátrix a telepítő listáiból, a darabszám a `summary.md`-ben (`D13`)
+- [x] ütemező: platformonként sor, párhuzamosan a kéréskorlátig; esetenkénti időkorlát; becslés indulás előtt; kemény leállítás 60 percnél (`D14`)
+- [x] felmentés nélküli `skip` → nem nulla kilépési kód (`D4`)
+- [x] engedély-módok és a `codex` `SSL_CERT_FILE`-ja platformonként egy helyen (`D17`)
+- [x] minden eset saját ideiglenes másolatban (`D14`)
+- [x] a 6.1-es `framework-test` blokk beolvasása (a blokk már a specifikációban áll); `--type` terv nélkül is fut, `null` terv-úttal (`D16`)
+- [x] `.gitignore`: `tests/results/`; `ale-spec-directory-structure.md` 1.1: a `tests/` sora (`D3`)
 
 ### P9. A script-üzenetek nyelve (`D20`) — a `P1` után, a `P2` előtt
 
