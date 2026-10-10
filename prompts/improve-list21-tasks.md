@@ -88,11 +88,11 @@
 - [x] ellenőrzés: a telepített `agent.md`-ben `write_to_file` (Antigravity, a legacy kimenetben is), Claude-nál `Write`; Cursoron és Codexen nincs read-only korlát; a blokk egyszer szerepel; az `as-quick-flow` sorszáma változatlan (443 HU / 445 EN)
 
 ### `P4` — doksi HU+EN (`L21-D4`, `L21-D11`)
-- [ ] a forrás 9. szakaszának minden `P4`-es sora, mindkét nyelven (`centralized-ci.md` 3.1, 5., 6./6.2, 8., 9.; `platform-integration.md` 18.1; `installation.md` kapcsoló-tábla és platform-pont; `conventions.md` `:24`; `model-selection.md`; `skills-and-agents.md` 7. és 8.; `quality-gates.md` 17–18.; `self-healing-loops.md` 4.5; nyitólapok 3.4; `ale-spec-directory-structure.md` 1.3 és 1.6.a)
-- [ ] `prompts/lang/{hu,en}/00-project-setup.md` 150. sora (telepített termék-szöveg)
-- [ ] `product-text-check.py` `RETIRED`: a „nincs bekötve” / „not wired in as a CI agent” minta, indokkal (`L21-D11`)
-- [ ] `prompts/ci/pipelines/` — a minta pipeline `antigravity` változata
-- [ ] záró keresés (`docs/`, `prompts/lang/`, `prompts/skills-*`, `prompts/agents-*`, nyitólapok, meta-prompt): nincs elavult „nincs bekötve” / „four agent branches” / „read-only reviewer” állítás (kivétel a `centralized-ci.md` 734. sora)
+- [x] a forrás 9. szakaszának minden `P4`-es sora, mindkét nyelven (`centralized-ci.md` 3.1, 5., 6./6.2, 8., 9.; `platform-integration.md` 18.1; `installation.md` kapcsoló-tábla és platform-pont; `conventions.md` `:24`; `model-selection.md`; `skills-and-agents.md` 7. és 8.; `quality-gates.md` 17–18.; `self-healing-loops.md` 4.5; nyitólapok 3.4; `ale-spec-directory-structure.md` 1.3 és 1.6.a)
+- [x] `prompts/lang/{hu,en}/00-project-setup.md` 150. sora (telepített termék-szöveg)
+- [x] `product-text-check.py` `RETIRED`: a „nincs bekötve” / „not wired in as a CI agent” minta, indokkal (`L21-D11`)
+- [x] `prompts/ci/pipelines/` — a minta pipeline `antigravity` változata
+- [x] záró keresés (`docs/`, `prompts/lang/`, `prompts/skills-*`, `prompts/agents-*`, nyitólapok, meta-prompt): nincs elavult „nincs bekötve” / „four agent branches” / „read-only reviewer” állítás (kivétel a `centralized-ci.md` 734. sora)
 
 ### `P5` — elfogadás (`L21-D5`)
 - [ ] `P5a` helyben, konténerben: az `ale-spec-test` két PR-ja (teljes + quick-flow), `rules` módban (`AS_CI_ALLOWED_COMMANDS=command(python -m pytest)`), `denied_actions` nélkül — OAuth-tokenfájllal (előtte a Felhasználó egy D-Bus nélküli konténerben bejelentkezik, 2.15), csak olvashatóan csatolva, az alapmodellel

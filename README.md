@@ -139,7 +139,7 @@ flowchart LR
     CICD -. "failure" .-> NOTIF
 ```
 
-> **The platform limit of the CI branch:** Antigravity is **not wired in** as a CI agent (the CI entry points do not handle the headless mode of `agy -p` yet), so on the CI branch of the centralized route the `command` run mode has to be chosen. For local, interactive work Antigravity is fully supported. Details: [Agent-specific integration](docs/en/platform-integration.md).
+> **The agents of the CI branch:** on the CI branch of the centralized route all five branches can run — `claude-code`, `cursor`, `copilot`, `antigravity` (the `agy` CLI, with rule-list permissions) and the free `command`. For each of them the verdict belongs to the deterministic gates, not to the agent's exit code. Details: [CICD](docs/en/centralized-ci.md) · [Agent-specific integration](docs/en/platform-integration.md).
 
 ### 3.5 Test-first — the test plan before the code
 

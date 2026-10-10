@@ -13,6 +13,8 @@ Amit a termék szövegében tilt (FAIL):
   PT3  `L<NN>-D<nn>` — döntés-azonosító
   PT4  `7/<betű>` — hivatkozás a meta-prompt elveire (szóhatárral: a `24/7` nem)
   PT5  `próz…` / `prose` — a „próza" szó (jelentés szerint cserélendő)
+  PT10 a megszűnt állítás, hogy az `antigravity` CI-ágensként nincs bekötve (az `agy`
+       CLI-vel be van kötve) — a `RETIRED` ugyanezt a leírásokon is nézi
   PT9  visszaküldés specifikálni / tervezni a validálásból („a hibaleírás a tervezési
        fázishoz irányítja”, „a `02`-nek vagy a `03b`-nek szól”, egy hibaleírásra mutató
        `/as-write-spec input:`) — a jóváhagyott spec / terv tartalmi kérdése drift
@@ -64,6 +66,11 @@ RULES = [
                        r"directs the decision to the design phase|settled in phase 0?3 ?/ ?0?2|"
                        r"(?:points|goes) to `?02`? or (?:to )?`?03b`?|"
                        r"/as-write-spec input: @\S*failed-validation", re.IGNORECASE)),
+    # PT10 — az `antigravity` CI-ágensként be van kötve (az `agy` CLI); a régi állítás nem
+    # maradhat a termékben (a `centralized-ci.md` „NINCS bedrótozva ebbe a scriptbe” sora
+    # másról szól, a minta nem fogja meg)
+    ("PT10", re.compile(r"CI-ágensként\W{0,4}nincs\W{0,4}bekötve|nincs\W{0,4}bekötve\W{0,4}CI-ágensként|"
+                        r"not\W{0,4}wired\W{0,4}in\W{0,4}as\W{0,4}a\W{0,4}CI\W{0,4}agent", re.IGNORECASE)),
 ]
 
 # PT6 — megszűnt nevek: (minta, indok). Amelyik kör megszüntet egy skillt, ágenst
@@ -83,6 +90,9 @@ RETIRED = [
      "az `as-init-project` skill átnevezve: as-project-setup (bármikor újrafuttatható)"),
     (re.compile(r"Sonar mode:?\s*`?central\b|`central`\s+(mód|mode)|\bcentral\s+Sonar\b"),
      "a `Sonar mode: central` érték megszűnt: a keret által nem kezelt szerver a `remote`"),
+    (re.compile(r"CI-ágensként\W{0,4}nincs\W{0,4}bekötve|nincs\W{0,4}bekötve\W{0,4}CI-ágensként|"
+                        r"not\W{0,4}wired\W{0,4}in\W{0,4}as\W{0,4}a\W{0,4}CI\W{0,4}agent", re.IGNORECASE),
+     "az `antigravity` CI-ágens az `agy` CLI-vel be van kötve (`--ci-agent antigravity`)"),
 ]
 
 # PT7 — a leírásban megnevezett skill-név (kis- és nagybetű-érzékeny)

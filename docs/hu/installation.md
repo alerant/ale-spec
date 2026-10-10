@@ -43,8 +43,9 @@ Az AleSpec keretrendszer beállítása a célprojektben rendkívül egyszerű é
 | `--path` | `-Path` | a célprojekt könyvtára | — (kérdezi) |
 | `--force` | `-Force` | ütközésnél felülír | — |
 | `--sdd-mode` | `-SddMode` | `isolated` \| `centralized` | `isolated` |
-| `--ci-agent` | `-CiAgent` | `claude-code` \| `cursor` \| `copilot` \| `command` | — (kérdezi, ha `centralized`) |
+| `--ci-agent` | `-CiAgent` | `claude-code` \| `cursor` \| `copilot` \| `antigravity` \| `command` | — (kérdezi, ha `centralized`) |
 | `--ci-agent-command` | `-CiAgentCommand` | a `command` ág sablonja, `{prompt}` helyőrzővel | — |
+| `--ci-agent-permissions` | `-CiAgentPermissions` | `rules` \| `skip` — csak `--ci-agent antigravity` mellett: `rules` = a futtató `settings.json`-jába összefésült szabálylista (a projekt parancsai az `AS_CI_ALLOWED_COMMANDS` env varból), `skip` = `--dangerously-skip-permissions` (csak eldobható, izolált futtatón; a telepítő figyelmeztet) | `rules` |
 | `--docs-base-url` | `-DocsBaseUrl` | a záró üzenetek dokumentáció-linkjének alapja (környezeti változóval is: `ALESPEC_DOCS_BASE_URL`) | `https://github.com/berkiadamalerant` |
 | `--docs-url-template` | `-DocsUrlTemplate` | a teljes link-sablon `{ref}`, `{lang}`, `{page}`, `{anchor}` helyőrzőkkel — felülírja az alapból képzett GitHub-alakot (más helyőrző telepítési hiba) | — |
 | `--help` | `-Help` | súgó | — |
@@ -62,7 +63,7 @@ A `--sdd-mode` dönti el, hogyan zárul egy ciklus: **izoláltan** (minden a fej
              --sdd-mode centralized --ci-agent claude-code
 ```
 
-A `.ci/` **keret-tulajdon** (újratelepítéskor felülíródik), a mindkét üzemmódban létrejövő **`.alespec-hooks/`** viszont a **projekté** (a telepítő csak a hiányzó `sandbox.sh` vázat hozza létre, meglévőt soha nem ír felül — lásd lent), a CI-ágens pedig **build-time dől el**, mint a két nyelv — a `conventions.md`-ben nincs `CI agent` mező. Az `antigravity` nem választható: CI-ágensként nincs bekötve (az `agy -p` headless módját a CI-belépők még nem kezelik), a telepítő beszédes hibával utasítja vissza.
+A `.ci/` **keret-tulajdon** (újratelepítéskor felülíródik), a mindkét üzemmódban létrejövő **`.alespec-hooks/`** viszont a **projekté** (a telepítő csak a hiányzó `sandbox.sh` vázat hozza létre, meglévőt soha nem ír felül — lásd lent), a CI-ágens pedig **build-time dől el**, mint a két nyelv — a `conventions.md`-ben nincs `CI agent` mező. Az `antigravity` CI-ágens az `agy` CLI (`agy -p`, 1.2.11+); az engedély-módját a `--ci-agent-permissions` adja, a modelljét a `models.json` `antigravity.ci_agent` kulcsa — a részletek: [CICD](centralized-ci.md).
 
 **A működés részletei — a lánc, a `.ci/` belépők, a szolgáltatói beállítások, a titkok és a hibakeresés:** [CICD](centralized-ci.md).
 
@@ -88,7 +89,7 @@ A keretrendszer öt népszerű fejlesztő platformra képes beállítani a körn
 1. **Google Antigravity CLI:**
    * A projekt gyökerében létrehozza a `.agents/` konfigurációs mappát.
    * Az ágenseket a `.agents/agents/<név>/agent.md` mappaszerkezetbe (YAML frontmatter + a prompt), a skilleket pedig a `.agents/skills/as-<név>/SKILL.md` könyvtárba telepíti. A régi, `agy` 1.2.11 előtti CLI-khez a **deprecated** `antigravity-legacy` sor `agent.json`-t ír — az újabb CLI ezt nem tölti be, ezért csak megerősítéssel (nem-interaktívan `--platform antigravity-legacy --force`) választható. Részletek: [Ágens-specifikus integráció](platform-integration.md).
-   * ⚠️ **CI-ágensként nincs bekötve.** A korábbi (2026-09-22) „nincs headless mód” mérés az IDE-bináris `antigravity chat` parancsára szólt; az `agy` CLI headless módja (`agy -p`) mérve fut, de a CI-belépők még nem kezelik. Ez kizárólag a **központosított SDD-t** érinti: ott válaszd a `command` ágat (lásd a 9. szakasz `## Review and merge` leírását). Lokális, interaktív munkára az Antigravity teljes értékű.
+   * **CI-ágensként választható** (`--ci-agent antigravity`): a központosított SDD-ben a `.ci/ci-run-skill.sh` az `agy -p`-t hívja, a futtató `settings.json`-jába összefésült szabálylistával (vagy `--ci-agent-permissions skip`-pel). A hitelesítés (`GEMINI_API_KEY` vagy tokenfájl), a telepítés a futtatóra és a mért korlátok: [CICD](centralized-ci.md).
 2. **Claude Code:**
    * A projekt gyökerében létrehozza a `.claude/` konfigurációs mappát.
    * Az ágenseket a `.claude/agents/<név>.md` (Markdown) formátumban linkeli be, a skilleket pedig a `.claude/skills/as-<név>/SKILL.md` alá.

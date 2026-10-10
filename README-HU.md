@@ -139,7 +139,7 @@ flowchart LR
     CICD -. "hiba" .-> NOTIF
 ```
 
-> **A CI-ág platform-korlátja:** az Antigravity CI-ágensként **nincs bekötve** (az `agy -p` headless módját a CI-belépők még nem kezelik), ezért a központosított út CI-ágán a `command` futtatási ágat kell választani. Lokális, interaktív munkára az Antigravity teljes értékű. Részletek: [Ágens-specifikus integráció](docs/hu/platform-integration.md).
+> **A CI-ág ágensei:** a központosított út CI-ágán mind az öt ág futtatható — `claude-code`, `cursor`, `copilot`, `antigravity` (az `agy` CLI, szabálylistás engedélyekkel) és a szabad `command`. A verdikt mindegyiknél a determinisztikus kapuké, nem az ágens kilépő kódjáé. Részletek: [CICD](docs/hu/centralized-ci.md) · [Ágens-specifikus integráció](docs/hu/platform-integration.md).
 
 ### 3.5 Test-first — a tesztterv a kód előtt
 

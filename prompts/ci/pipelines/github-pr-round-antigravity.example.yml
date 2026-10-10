@@ -1,0 +1,127 @@
+# PÉLDA / EXAMPLE — a PR köre GitHub Actions-ön, az `antigravity` CI-ággal (az `agy` CLI).
+#
+# HU: A `github-pr-round.example.yml` párja: ugyanaz a kör, de a CI-ágens az `agy -p`.
+#     A telepítő ezt a fájlt NEM másolja: a projekt CI-csapata másolja ki
+#     `.github/workflows/alespec-pr-round.yml` néven, és a sajátjaként szerkeszti. A közös
+#     részek (a job időkorlátja, a forkból nyitott PR, a próba-telepítés) magyarázata a
+#     `github-pr-round.example.yml` fejlécében áll.
+# EN: The pair of `github-pr-round.example.yml`: the same round, but the CI agent is `agy -p`.
+#     The installer does NOT copy this file: the CI team of the project copies it out as
+#     `.github/workflows/alespec-pr-round.yml` and edits it as its own. The shared parts (the
+#     job timeout, a PR from a fork, the trial deploy) are explained in the header of
+#     `github-pr-round.example.yml`.
+#
+# A HITELESÍTÉS / THE AUTHENTICATION:
+#   `GEMINI_API_KEY` secret — a `.ci/ci-run-skill.sh` mellé `modelProvider: "gemini"`-t ír a
+#   futtató `~/.gemini/antigravity-cli/settings.json`-jába (a kulcs egyedül nem elég). Ingyenes
+#   kulccsal az alapmodell (`gemini-3.1-pro-high`) nem fut, és a napi keret (modellenként 20
+#   kérés) egy validálási futáshoz is kevés: fizetős kulcs kell. Tartalék: egy OAuth-tokenfájl
+#   (`~/.gemini/antigravity-cli/antigravity-oauth-token`, egy személyes fiókhoz kötve; csak
+#   olvashatóan is működik) — ha mindkettő megvan, a kulcs nyer.
+#   `GEMINI_API_KEY` secret — `.ci/ci-run-skill.sh` writes `modelProvider: "gemini"` next to it
+#   into the runner's `~/.gemini/antigravity-cli/settings.json` (the key alone is not enough).
+#   With a free key the default model (`gemini-3.1-pro-high`) does not run, and the daily quota
+#   (20 requests per model) is too little even for one validation run: a paid key is needed.
+#   Fallback: an OAuth token file (`~/.gemini/antigravity-cli/antigravity-oauth-token`, bound to
+#   a personal account; it also works read-only) — if both are present, the key wins.
+#
+# AZ ENGEDÉLYEK / THE PERMISSIONS:
+#   `--ci-agent-permissions rules` (az alap): a `.ci/ci-run-skill.sh` a futás előtt a futtató
+#   `settings.json`-jába fésüli a keret szabálylistáját (a keret scriptjei, a helyi git, olvasó
+#   segédparancsok, írás a checkouton belül). A projekt saját parancsait (teszt, build) az
+#   `AS_CI_ALLOWED_COMMANDS` adja, vesszővel elválasztott `agy`-szabályokként. Egy engedély
+#   híján kihagyott lépés (`denied_actions`) megállítja a kört (`exit 2`), a kihagyott művelet
+#   nevével. A `skip` mód (`--dangerously-skip-permissions`) csak eldobható, izolált futtatón.
+#   `--ci-agent-permissions rules` (the default): before the run `.ci/ci-run-skill.sh` merges the
+#   framework's rule list into the runner's `settings.json` (the framework scripts, local git,
+#   reading helper commands, writing inside the checkout). The project's own commands (test,
+#   build) come from `AS_CI_ALLOWED_COMMANDS`, as comma-separated `agy` rules. A step skipped for
+#   lack of permission (`denied_actions`) stops the round (`exit 2`), naming the skipped action.
+#   The `skip` mode (`--dangerously-skip-permissions`) only on a disposable, isolated runner.
+#
+# AZ `agy` VERZIÓJA / THE `agy` VERSION:
+#   a hivatalos telepítő mindig a legfrissebbet adja; az önfrissítést a `.ci/ci-run-skill.sh`
+#   kikapcsolja (`AGY_CLI_DISABLE_AUTO_UPDATE=true` — csak a pontos `true` hat), a verzió minden
+#   futás naplójában látszik, 1.2.11 alatt a kör megáll. Rögzített verzióhoz a platform
+#   manifestjéből (`…/manifests/linux_amd64.json`) a verziós `url` és a `sha512` párja kell —
+#   lásd: centralized-ci.md, 6.2.
+#   the official installer always gives the latest; `.ci/ci-run-skill.sh` turns self-update off
+#   (`AGY_CLI_DISABLE_AUTO_UPDATE=true` — only the exact `true` works), the version shows in the
+#   log of every run, below 1.2.11 the round stops. For a pinned version the versioned `url` and
+#   `sha512` pair of the platform manifest (`…/manifests/linux_amd64.json`) is needed — see
+#   centralized-ci.md, 6.2.
+#
+# A `<…>` helyőrzőket a projekt tölti ki. / The `<…>` placeholders are filled in by the project.
+
+name: alespec PR round (antigravity)
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+
+# A token legszűkebb jogai / the narrowest rights of the token:
+permissions:
+  contents: write        # CE6 — a bizonyíték és a javítás push-olása a PR ágára / push onto the PR branch
+  statuses: write        # CE7 — a gépi pipa (Commit Status API) / the machine status check
+  pull-requests: write   # a PR-komment és a CE8 `gh pr merge` / the PR comment and the merge
+
+concurrency:
+  group: alespec-${{ github.event.pull_request.number }}
+  cancel-in-progress: false
+
+jobs:
+  pr-round:
+    if: github.event.pull_request.draft == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 150       # mérve: egy teljes kör ~17–28 perc egy kis projekten / measured: one full round ~17–28 min
+    env:
+      AS_PROVIDER: github
+      AS_BASE_REF: ${{ github.base_ref }}
+      AS_HEAD_REF: ${{ github.head_ref }}
+      AS_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+      AS_PR_ID: ${{ github.event.pull_request.number }}
+      AS_PR_FROM_FORK: ${{ github.event.pull_request.head.repo.full_name != github.repository }}
+      AS_VALIDATE_TIMEOUT: '7800'
+      AS_CI_ALLOWED_COMMANDS: 'command(python -m pytest)'   # a projekt teszt-parancsa / the project's test command
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}           # ha a projekt Sonart használ / if the project uses Sonar
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.head_ref }}
+          fetch-depth: 0             # a CE4 és a kihagyás döntése teljes historyt kér / full history
+          persist-credentials: true
+
+      # A hivatalos telepítő a `~/.local/bin/agy`-ba tesz; a `~/.gemini` írható legyen (a CLI ott
+      # hoz létre projekt-beállítást). The official installer puts it into `~/.local/bin/agy`;
+      # `~/.gemini` must be writable (the CLI creates a project setting there).
+      - name: Az ágens CLI-je / the agent CLI (agy)
+        run: |
+          curl -fsSL https://antigravity.google/cli/install.sh | bash
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+      # Melyik keretverzió: lásd a `github-pr-round.example.yml` megjegyzését.
+      # Which framework version: see the note in `github-pr-round.example.yml`.
+      - name: alespec telepítés / install
+        run: |
+          git clone --depth 1 <az-alespec-repó-url> "$RUNNER_TEMP/ale-spec"
+          "$RUNNER_TEMP/ale-spec/install.sh" --platform antigravity --prompt-lang en --project-lang hu \
+            --path . --force --sdd-mode centralized --ci-agent antigravity --ci-agent-permissions rules
+
+      - name: A CI-ág ellenőrzése / checking the CI branch
+        run: bash .ci/ci-run-skill.sh --selftest
+
+      - name: A PR köre / the PR round
+        run: bash .ci/ci-run-review-merge.sh
+
+      - name: Piros pipa, ha a fő lépés elszállt / a red status if the main step died
+        if: always()
+        run: bash .ci/ci-status.sh failure --only-if-missing --description "a job elszállt"
+
+      - name: A bizonyíték mint artefaktum (forkos PR-en ez az egyetlen nyoma) / the evidence as an artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: alespec-pr-validate
+          path: specs/*/test-report/pr-validate/

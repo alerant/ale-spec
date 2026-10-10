@@ -43,8 +43,9 @@ Setting up the AleSpec framework in the target project is extremely simple and a
 | `--path` | `-Path` | the directory of the target project | — (asks) |
 | `--force` | `-Force` | overwrite on conflict | — |
 | `--sdd-mode` | `-SddMode` | `isolated` \| `centralized` | `isolated` |
-| `--ci-agent` | `-CiAgent` | `claude-code` \| `cursor` \| `copilot` \| `command` | — (asks with `centralized`) |
+| `--ci-agent` | `-CiAgent` | `claude-code` \| `cursor` \| `copilot` \| `antigravity` \| `command` | — (asks with `centralized`) |
 | `--ci-agent-command` | `-CiAgentCommand` | the template of the `command` branch, with a `{prompt}` placeholder | — |
+| `--ci-agent-permissions` | `-CiAgentPermissions` | `rules` \| `skip` — only with `--ci-agent antigravity`: `rules` = a rule list merged into the runner's `settings.json` (the project's commands from the `AS_CI_ALLOWED_COMMANDS` env var), `skip` = `--dangerously-skip-permissions` (only on a disposable, isolated runner; the installer warns) | `rules` |
 | `--docs-base-url` | `-DocsBaseUrl` | the base of the documentation link in the closing messages (also as an environment variable: `ALESPEC_DOCS_BASE_URL`) | `https://github.com/berkiadamalerant` |
 | `--docs-url-template` | `-DocsUrlTemplate` | the full link template with `{ref}`, `{lang}`, `{page}`, `{anchor}` placeholders — overrides the GitHub form built from the base (any other placeholder is an installation error) | — |
 | `--help` | `-Help` | help | — |
@@ -62,7 +63,7 @@ If flags are given partially, it uses the ones provided and asks for the rest in
              --sdd-mode centralized --ci-agent claude-code
 ```
 
-`.ci/` is **owned by the framework** (a reinstall overwrites it), while **`.alespec-hooks/`**, created in both modes, is **owned by the project** (the installer only creates the missing `sandbox.sh` skeleton and never overwrites an existing one — see below), and the CI agent is **decided at build time**, like the two languages — there is no `CI agent` field in `conventions.md`. `antigravity` cannot be chosen: it is not wired in as a CI agent (the CI entry points do not handle the headless mode of `agy -p` yet), and the installer rejects it with a speaking error.
+`.ci/` is **owned by the framework** (a reinstall overwrites it), while **`.alespec-hooks/`**, created in both modes, is **owned by the project** (the installer only creates the missing `sandbox.sh` skeleton and never overwrites an existing one — see below), and the CI agent is **decided at build time**, like the two languages — there is no `CI agent` field in `conventions.md`. The `antigravity` CI agent is the `agy` CLI (`agy -p`, 1.2.11+); its permission mode comes from `--ci-agent-permissions`, its model from the `antigravity.ci_agent` key of `models.json` — details: [CICD](centralized-ci.md).
 
 **The details of how it works — the chain, the `.ci/` entry points, the provider setup, the secrets and troubleshooting:** [CICD in ale-spec](centralized-ci.md).
 
@@ -87,7 +88,7 @@ The framework can set up the environment for five popular developer platforms:
 1. **Google Antigravity CLI:**
    * Creates the `.agents/` configuration folder in the project root.
    * Installs the agents into the `.agents/agents/<name>/agent.md` folder structure (YAML frontmatter + the prompt), and the skills into the `.agents/skills/as-<name>/SKILL.md` directory. For old CLIs before `agy` 1.2.11 the **deprecated** `antigravity-legacy` row writes `agent.json` — a newer CLI does not load it, so it can only be chosen with a confirmation (non-interactively `--platform antigravity-legacy --force`). Details: [Agent-specific integration](platform-integration.md).
-   * ⚠️ **Not wired in as a CI agent.** The earlier (2026-09-22) "no headless mode" measurement concerned the `antigravity chat` command of the IDE binary; the headless mode of the `agy` CLI (`agy -p`) measurably runs, but the CI entry points do not handle it yet. This matters only for **centralized SDD**: there choose the `command` branch (see section 9, `## Review and merge`). For local, interactive work Antigravity is fully supported.
+   * **Selectable as a CI agent** (`--ci-agent antigravity`): in centralized SDD `.ci/ci-run-skill.sh` calls `agy -p`, with a rule list merged into the runner's `settings.json` (or with `--ci-agent-permissions skip`). The authentication (`GEMINI_API_KEY` or a token file), installing on the runner and the measured limits: [CICD](centralized-ci.md).
 2. **Claude Code:**
    * Creates the `.claude/` configuration folder in the project root.
    * Links the agents in `.claude/agents/<name>.md` (Markdown) format, and the skills under `.claude/skills/as-<name>/SKILL.md`.
