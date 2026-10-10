@@ -2,7 +2,7 @@
 
 > A `prompts/improve-list21.md` tételeinek állapota. `[x]` = kész, `[ ]` = hátra van.
 > **Előfeltétel:** a `list20` végrehajtása (az `agent.md`-telepítés) — teljesült. A `list22` nem előfeltétel, és a `list21` után fut (a Felhasználó döntése, 2026-10-06). Branch: `improve-list21`.
-> **Állapot:** a forrás fejléce szerint (2026-10-10: specifikáció alatt — a `main` másodszor is beolvasztva, `Q10`–`Q11` lezárva, `Q12`–`Q14` nyitott); a végrehajtás a Felhasználó jelére indul, a forrás 8. szakasza szerint.
+> **Állapot:** a forrás fejléce szerint (2026-10-10: specifikáció alatt — a `main` másodszor is beolvasztva, `Q10`–`Q12` lezárva, `Q13`–`Q14` nyitott); a végrehajtás a Felhasználó jelére indul, a forrás 8. szakasza szerint.
 > **Minden csomag végén:** `lang-parity-check.py` (default + `--strict`) · `docs-tree-check.py` · `product-text-check.py --check` · `improvement-status.py --check` · a telepített `as-quick-flow` ≤ 445 sora mindkét nyelven · a forrás 6.1-es szakaszának csomagra vonatkozó próbái · napló-sor a forrás 7.-ében · csomagonként egy commit (`feat: improve-list21 <csomag> — …`), kérdés nélkül.
 
 ---
@@ -48,7 +48,7 @@
 - [x] a `main` (`list20.1`–`20.3`) beolvasztása és az átnézés (2.13): fejléc, sorszámok, kimaradt helyek, `descriptions.json`, `L21-D11` (`RETIRED`), öt kapu, 8. szakasz (2026-10-08)
 - [x] `Q10` lezárva — `git checkout --` és `git rm --cached` szűk előtaggal a szabálylistán (`L21-D3`)
 - [x] `Q11` lezárva — a blokk a három fixerbe is, az FD2-ből kikerül az átirányítás (`L21-D10`)
-- [ ] `Q12` — a `P5` hitelesítése (helyben és Actions-ben)
+- [x] `Q12` lezárva — `P5a` OAuth-tokenfájllal, `P5b` fizetős `GEMINI_API_KEY`-jel (tartalék: Flash) (`L21-D5`)
 - [x] a `main` (`list20.4`, `list20.5`, `v1.0.0`) beolvasztása (`5c62c32`) és az átnézés (2.14): sorszámok, átnevezés, kimaradt helyek, 38 script, tizenegy pontos lista, új 9. szakasz (Dokumentáció) (2026-10-10)
 - [ ] `Q13` — a javító ágens worktree-próbája `rules` módban (a `cd` mérése az `agy` alatt)
 - [ ] `Q14` — a `ci-run-skill.sh` új üzeneteinek nyelve (`ui_text` vagy magyar `warn`)
@@ -94,8 +94,8 @@
 - [ ] záró keresés (`docs/`, `prompts/lang/`, `prompts/skills-*`, `prompts/agents-*`, nyitólapok, meta-prompt): nincs elavult „nincs bekötve” / „four agent branches” / „read-only reviewer” állítás (kivétel a `centralized-ci.md` 734. sora)
 
 ### `P5` — elfogadás (`L21-D5`)
-- [ ] `P5a` helyben, konténerben: az `ale-spec-test` két PR-ja (teljes + quick-flow), `rules` módban (`AS_CI_ALLOWED_COMMANDS=command(python -m pytest)`), `denied_actions` nélkül — hitelesítés a `Q12` szerint
-- [ ] `P5b` GitHub Actions-ben, a minta pipeline-nal (telepítés, secret, önfrissítés kikapcsolva) — push és secret csak a Felhasználó jóváhagyása után (forrás 8./4.)
+- [ ] `P5a` helyben, konténerben: az `ale-spec-test` két PR-ja (teljes + quick-flow), `rules` módban (`AS_CI_ALLOWED_COMMANDS=command(python -m pytest)`), `denied_actions` nélkül — OAuth-tokenfájllal, csak olvashatóan csatolva, az alapmodellel
+- [ ] `P5b` GitHub Actions-ben, a minta pipeline-nal (telepítés, secret, önfrissítés kikapcsolva) — fizetős `GEMINI_API_KEY` secretként (a Felhasználó állítja be; híján Flash-tartalék); push és PR csak a Felhasználó jóváhagyása után (forrás 8./4.)
 
 ### `P6` — meta-prompt
 - [ ] állapot-bekezdés a tanulsággal; a `ci-run-skill.sh` sora a script-táblában; a közös blokkok táblája (`file-writes.md`); a tizenegy ellenőrzőpont 1. pontjához a `Write`-tal bővült két ágens
