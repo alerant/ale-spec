@@ -238,8 +238,8 @@ def copy_helper_scripts(src_dir, scripts_dest):
                                # a repó saját termék-szövegének kapuja — a célprojektben
                                # nincs mit őriznie
                                "product-text-check.py",
-                               # repó-karbantartó / elavult (LG19) — nem a célprojekt eszközei
-                               "acceptance-check.sh", "init-project.sh"):
+                               # elavult (LG19) — nem a célprojekt eszköze
+                               "init-project.sh"):
             continue
         script_dest = scripts_dest / script_src.name
         shutil.copy(script_src, script_dest)

@@ -125,7 +125,7 @@ This is the **only** place where the two language axes meet. The **prompt langua
 
 ### 1.6 `prompts/scripts/` — automation and the deterministic gates
 
-The installer copies **every `*.py` and `*.sh`** into the target project's platform scripts folder, except the maintainer tools marked below (`install-helper.py`, `lang-parity-check.py`, `docs-tree-check.py`, `product-text-check.py`, `acceptance-check.sh`, and the deprecated `init-project.sh`). The point of these scripts is that a machine-decidable question is answered by a script and not by an LLM: it is cheaper, it produces no false alarm, and its result is an exit code rather than an opinion.
+The installer copies **every `*.py` and `*.sh`** into the target project's platform scripts folder, except the maintainer tools marked below (`install-helper.py`, `lang-parity-check.py`, `docs-tree-check.py`, `product-text-check.py`, and the deprecated `init-project.sh`). The point of these scripts is that a machine-decidable question is answered by a script and not by an LLM: it is cheaper, it produces no false alarm, and its result is an exit code rather than an opinion.
 
 | Script | Phase | What it decides / does | Copied into the project |
 |---|---|---|---|

@@ -25,7 +25,7 @@ ACCENT = re.compile(r"[áéíóöőúüűÁÉÍÓÖŐÚÜŰ]")
 
 # A karbantartói eszközök nem települnek (`install-helper.py` `copy_helper_scripts`).
 NOT_INSTALLED = {"install-helper.py", "lang-parity-check.py", "docs-tree-check.py",
-                 "product-text-check.py", "acceptance-check.sh", "init-project.sh"}
+                 "product-text-check.py", "init-project.sh"}
 
 # Indokolt kivételek: (fájl, a sor egy jellemző részlete, indok).
 EXEMPT = [

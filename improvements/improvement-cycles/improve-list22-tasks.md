@@ -73,13 +73,13 @@
 
 ### P2. T0 – telepítési mátrix
 
-- [ ] a teljes mátrix (ma 144) telepítése ideiglenes mappába, friss mappában, `__pycache__` nélkül
-- [ ] fájlfa, frontmatter platformonként, feloldott hivatkozások, kibontatlan helyőrző nincs
-- [ ] a `.alespec-*` mappák README-je: a meglévő mappák a telepítés után, és az `ALESPEC_READMES` sablonjai mindkét nyelven (`D22`)
-- [ ] referencia hash-jegyzékként (`tests/golden/manifest.txt`), eltérésnél tartalmi diff a `<base>` újratelepítéséből; `--accept` (`D4`)
-- [ ] az `acceptance-check.sh` törlése; a hivatkozásai: `install-helper.py:242`, `ale-spec-directory-structure.md:127`, `meta-improve-prompts.md:179` (`D10`)
-- [ ] a kiinduló állapotok a keret szerkezeti kapuin; elavult → `fail` (`D15`)
-- [ ] teljesség-ellenőrzés halmazként; kivétel csak a legacy T2–T3 (`D5`)
+- [x] a teljes mátrix (ma 144) telepítése ideiglenes mappába, friss mappában, `__pycache__` nélkül
+- [x] fájlfa, frontmatter platformonként, feloldott hivatkozások, kibontatlan helyőrző nincs
+- [x] a `.alespec-*` mappák README-je: a meglévő mappák a telepítés után, és az `ALESPEC_READMES` sablonjai mindkét nyelven (`D22`)
+- [x] referencia hash-jegyzékként (`tests/golden/manifest.txt`), eltérésnél tartalmi diff a `<base>` újratelepítéséből; `--accept` (`D4`)
+- [x] az `acceptance-check.sh` törlése; a hivatkozásai: `install-helper.py:242`, `ale-spec-directory-structure.md:127`, `meta-improve-prompts.md:179` (`D10`)
+- [x] a kiinduló állapotok a keret szerkezeti kapuin; elavult → `fail` (`D15`)
+- [x] teljesség-ellenőrzés halmazként; kivétel csak a legacy T2–T3 (`D5`)
 
 ### P3. T1 – a telepítők ágai
 

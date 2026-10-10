@@ -305,6 +305,16 @@ def main(argv=None):
     started = dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")
 
     records, duration, stopped = runner.run_all(cases, cases_dir)
+    notes = []
+    for layer in ("T0", "T1", "T1p", "T2", "T3"):
+        mod = cases_mod.layer_module(layer) if layer in effective.layers else None
+        if mod is not None and hasattr(mod, "finalize"):
+            note = mod.finalize(records, selection, run_dir)
+            if note:
+                notes.append(note)
+                print(f"  {note}")
+    for r in records:                      # a nagy segédadat (pl. hash-ek) nem kell az összesítőbe
+        (r.get("details") or {}).pop("hashes", None)
     counts = {"pass": 0, "fail": 0, "skip": 0, "skip_exempted": 0}
     for r in records:
         counts[r["status"]] += 1
@@ -346,6 +356,7 @@ def main(argv=None):
                           "project_langs": sorted(selection.project_langs)},
         },
         "counts": counts,
+        "notes": notes,
         "exit_code": exit_code,
         "cases": records,
     }
