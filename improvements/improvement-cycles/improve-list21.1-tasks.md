@@ -50,5 +50,5 @@
 ## D. Beolvasztás
 
 - [x] a kör ága a `main`-be, a fejléc `Master merge kész`, a tábla újragenerálva
-- [ ] `chore: improvement-status` commit a `main`-en
+- [x] `chore: improvement-status` commit a `main`-en
 - [ ] release-döntés a Felhasználóval (verzió-ajánlás az előző címke óta beolvasztott körök alapján)
