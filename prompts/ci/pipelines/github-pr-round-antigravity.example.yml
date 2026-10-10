@@ -26,13 +26,15 @@
 #   a personal account; it also works read-only) — if both are present, the key wins.
 #
 # AZ ENGEDÉLYEK / THE PERMISSIONS:
-#   `--ci-agent-permissions rules` (az alap): a `.ci/ci-run-skill.sh` a futás előtt a futtató
+#   Ajánlás eldobható futtatón (ez a job ilyen): `--ci-agent-permissions skip` — mérve, a teljes kör
+#   így ment végig. `--ci-agent-permissions rules` (a telepítő alapértéke): a `.ci/ci-run-skill.sh` a futás előtt a futtató
 #   `settings.json`-jába fésüli a keret szabálylistáját (a keret scriptjei, a helyi git, olvasó
 #   segédparancsok, írás a checkouton belül). A projekt saját parancsait (teszt, build) az
 #   `AS_CI_ALLOWED_COMMANDS` adja, vesszővel elválasztott `agy`-szabályokként. Egy engedély
 #   híján kihagyott lépés (`denied_actions`) megállítja a kört (`exit 2`), a kihagyott művelet
 #   nevével. A `skip` mód (`--dangerously-skip-permissions`) csak eldobható, izolált futtatón.
-#   `--ci-agent-permissions rules` (the default): before the run `.ci/ci-run-skill.sh` merges the
+#   Recommendation on a disposable runner (this job is one): `--ci-agent-permissions skip` — measured,
+#   the full round went through that way. `--ci-agent-permissions rules` (the installer's default): before the run `.ci/ci-run-skill.sh` merges the
 #   framework's rule list into the runner's `settings.json` (the framework scripts, local git,
 #   reading helper commands, writing inside the checkout). The project's own commands (test,
 #   build) come from `AS_CI_ALLOWED_COMMANDS`, as comma-separated `agy` rules. A step skipped for
@@ -82,7 +84,7 @@ jobs:
       AS_PR_ID: ${{ github.event.pull_request.number }}
       AS_PR_FROM_FORK: ${{ github.event.pull_request.head.repo.full_name != github.repository }}
       AS_VALIDATE_TIMEOUT: '7800'
-      AS_CI_ALLOWED_COMMANDS: 'command(python -m pytest)'   # a projekt teszt-parancsa / the project's test command
+      AS_CI_ALLOWED_COMMANDS: 'command(python -m pytest)'   # csak rules módban / only in rules mode
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
       SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}           # ha a projekt Sonart használ / if the project uses Sonar
@@ -107,7 +109,7 @@ jobs:
         run: |
           git clone --depth 1 <az-alespec-repó-url> "$RUNNER_TEMP/ale-spec"
           "$RUNNER_TEMP/ale-spec/install.sh" --platform antigravity --prompt-lang en --project-lang hu \
-            --path . --force --sdd-mode centralized --ci-agent antigravity --ci-agent-permissions rules
+            --path . --force --sdd-mode centralized --ci-agent antigravity --ci-agent-permissions skip
 
       - name: A CI-ág ellenőrzése / checking the CI branch
         run: bash .ci/ci-run-skill.sh --selftest

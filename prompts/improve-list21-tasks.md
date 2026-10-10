@@ -2,7 +2,7 @@
 
 > A `prompts/improve-list21.md` tételeinek állapota. `[x]` = kész, `[ ]` = hátra van.
 > **Előfeltétel:** a `list20` végrehajtása (az `agent.md`-telepítés) — teljesült. A `list22` nem előfeltétel, és a `list21` után fut (a Felhasználó döntése, 2026-10-06). Branch: `improve-list21`.
-> **Állapot:** a forrás fejléce szerint (2026-10-10: végrehajtás alatt — a Felhasználó jelére); a forrás 8. szakasza szerint.
+> **Állapot:** a forrás fejléce szerint (2026-10-10: végrehajtás kész).
 > **Minden csomag végén:** `lang-parity-check.py` (default + `--strict`) · `docs-tree-check.py` · `product-text-check.py --check` · `improvement-status.py --check` · a telepített `as-quick-flow` ≤ 445 sora mindkét nyelven · a forrás 6.1-es szakaszának csomagra vonatkozó próbái · napló-sor a forrás 7.-ében · csomagonként egy commit (`feat: improve-list21 <csomag> — …`), kérdés nélkül.
 
 ---
@@ -30,7 +30,7 @@
 - [x] a `flash` tier → `gemini-3.8-flash-tiered`, a `pro` tier → `gemini-3.1-pro-low` (OAuth, 2.9, 2.3/7)
 - [x] a `claude-code` CI-ág ugyanezen a cikluson, felhasználói beállítások nélkül: a heredoc ott átmegy — a 2.10 feltevése téves volt (2.11)
 - [x] az `L21-D3` + `L21-D10` prototípusa `rules` módban: `PASS`, nincs `denied_actions`, a riport-írók `write_to_file`-lal írtak (2.12)
-- [ ] *(nem blokkol)* a tierek kulccsal; a régi `agy`-verziók letölthetősége — a `P5` mérheti
+- [ ] *(nem blokkol, nem mérve)* a tierek kulccsal; a régi `agy`-verziók letölthetősége
 
 ## C. Specifikáció
 
@@ -95,8 +95,8 @@
 - [x] záró keresés (`docs/`, `prompts/lang/`, `prompts/skills-*`, `prompts/agents-*`, nyitólapok, meta-prompt): nincs elavult „nincs bekötve” / „four agent branches” / „read-only reviewer” állítás (kivétel a `centralized-ci.md` 734. sora)
 
 ### `P5` — elfogadás (`L21-D5`)
-- [ ] `P5a` helyben, konténerben: az `ale-spec-test` két PR-ja (teljes + quick-flow), `rules` módban (`AS_CI_ALLOWED_COMMANDS=command(python -m pytest)`), `denied_actions` nélkül — OAuth-tokenfájllal (előtte a Felhasználó egy D-Bus nélküli konténerben bejelentkezik, 2.15), csak olvashatóan csatolva, az alapmodellel
-- nyitott: **`P5a` zöld elfogadás `rules` módban** — a megállító ág működik (minden kihagyott lépés `exit 2`-vel, a parancs nevével), de öt javító kör után is minden futás egy újabb listán kívüli shell-alakon áll meg (heredoc, `sed -i`, `$(date …)`, `test -f`, `> fájl` + shell-változó, a venv abszolút útja, `which`); a futtatás a gazdagépen, friss `HOME`-mal, kulcstartós bejelentkezéssel (tokenfájl nincs). Lehetőségek: (a) a `skip` mód a CI-ajánlás eldobható futtatón, a `rules` szigorú, „megállhat” módként dokumentálva; (b) a szabálylista bővítése a mért alakokkal (`which`, a venv-útvonal mint `AS_CI_ALLOWED_COMMANDS`) és újabb kör — a mérések szerint nem konvergál; (c) a skill-szöveg további szigorítása (pl. a kör parancsait kizárólag a keret scriptjein át futtatni) — nagyobb, külön kör; (d) a 2.12 mintájára Flash-alapértelmezés a `ci_agent`-ben és újramérés.
+- [x] `P5a` helyben (a gazdagépen, friss `HOME`-mal, kulcstartós bejelentkezéssel — tokenfájl nincs): a lánc és a megállás működik, zöld `rules` módban nincs — a döntés szerint elfogadva: az `ale-spec-test` két PR-ja (teljes + quick-flow), `rules` módban (`AS_CI_ALLOWED_COMMANDS=command(python -m pytest)`), `denied_actions` nélkül — OAuth-tokenfájllal (előtte a Felhasználó egy D-Bus nélküli konténerben bejelentkezik, 2.15), csak olvashatóan csatolva, az alapmodellel
+- lezárva (a Felhasználó döntése, 2026-10-10: az (a) út — eldobható futtatón `skip`, a `rules` szigorú, „megállhat” mód): **`P5a` zöld elfogadás `rules` módban** — a megállító ág működik (minden kihagyott lépés `exit 2`-vel, a parancs nevével), de öt javító kör után is minden futás egy újabb listán kívüli shell-alakon áll meg (heredoc, `sed -i`, `$(date …)`, `test -f`, `> fájl` + shell-változó, a venv abszolút útja, `which`); a futtatás a gazdagépen, friss `HOME`-mal, kulcstartós bejelentkezéssel (tokenfájl nincs). Lehetőségek: (a) a `skip` mód a CI-ajánlás eldobható futtatón, a `rules` szigorú, „megállhat” módként dokumentálva; (b) a szabálylista bővítése a mért alakokkal (`which`, a venv-útvonal mint `AS_CI_ALLOWED_COMMANDS`) és újabb kör — a mérések szerint nem konvergál; (c) a skill-szöveg további szigorítása (pl. a kör parancsait kizárólag a keret scriptjein át futtatni) — nagyobb, külön kör; (d) a 2.12 mintájára Flash-alapértelmezés a `ci_agent`-ben és újramérés.
 - [x] `P5b` GitHub Actions-ben (2026-10-10, PR #7: `skip` módban PASS és beolvasztás; `rules` módban a lánc működik, a kör a `denied_actions`-ön megáll — lásd a `nyitott:` tételt), a minta pipeline-nal (telepítés, secret, önfrissítés kikapcsolva) — fizetős `GEMINI_API_KEY` secretként (a Felhasználó állítja be; híján a `P5b` elmarad — az ingyenes kulcs kerete kevés, 2.15); push és PR csak a Felhasználó jóváhagyása után (forrás 8./4.)
 
 ### `P6` — meta-prompt
