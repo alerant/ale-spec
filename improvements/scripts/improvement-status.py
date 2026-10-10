@@ -35,6 +35,7 @@ Kilépő kód: 0 = rendben (vagy megírva), 1 = `--check`: a fájl elavult vagy 
 REPÓ-KARBANTARTÓ eszköz: a célprojektbe NEM települ.
 """
 import argparse
+from datetime import date
 import json
 import re
 import subprocess
@@ -186,6 +187,9 @@ class Git:
                 return out[-1]
         return None
 
+    def in_head(self, rel):
+        return git(self.root, "cat-file", "-e", f"HEAD:{rel}", check=False).returncode == 0
+
     def staged_renames(self):
         if not hasattr(self, "_renames"):
             self._renames = {}
@@ -253,7 +257,14 @@ def build(root, main):
         start = (hist or {}).get("start") if not header else None
         if not start:
             c = g.created(rel)
-            start = g.date(c) if c and c not in g.root_commits else "—"
+            if c:
+                start = g.date(c) if c not in g.root_commits else "—"
+            elif not g.in_head(rel):
+                # új, még nem commitolt lista: a kezdete a felvételi commit napja, azaz ma —
+                # így a felvételi commitban generált tábla a commit után is naprakész
+                start = date.today().isoformat()
+            else:
+                start = "—"
 
         merge = release = "—"
         if src["status"] == MERGED:
