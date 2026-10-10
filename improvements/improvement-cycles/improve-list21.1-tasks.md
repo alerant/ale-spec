@@ -40,7 +40,7 @@
 
 - [x] `P1` — a mappa és az áthelyezés, a `list22` útvonalai (`T1`–`T3`)
 - [x] `P2` — a kapu-script (`improvement-gate.py`)
-- [ ] `P3` — az ellenőrző ágens (`improvement-validator`)
+- [x] `P3` — az ellenőrző ágens (`improvement-validator`)
 - [ ] `P4` — a hat `asdev-` skill
 - [ ] `P5` — telepítő, `.gitignore`, README
 - [ ] `P6` — meta-prompt és `framework-development.md`
