@@ -2,7 +2,7 @@
 
 > A `prompts/improve-list21.md` tételeinek állapota. `[x]` = kész, `[ ]` = hátra van.
 > **Előfeltétel:** a `list20` végrehajtása (az `agent.md`-telepítés) — teljesült. A `list22` nem előfeltétel, és a `list21` után fut (a Felhasználó döntése, 2026-10-06). Branch: `improve-list21`.
-> **Állapot:** a forrás fejléce szerint (2026-10-08: specifikáció alatt — a `main` beolvasztva, `Q10`–`Q12` nyitott); a végrehajtás a Felhasználó jelére indul, a forrás 8. szakasza szerint.
+> **Állapot:** a forrás fejléce szerint (2026-10-10: specifikáció alatt — a `main` másodszor is beolvasztva, `Q10`–`Q14` nyitott); a végrehajtás a Felhasználó jelére indul, a forrás 8. szakasza szerint.
 > **Minden csomag végén:** `lang-parity-check.py` (default + `--strict`) · `docs-tree-check.py` · `product-text-check.py --check` · `improvement-status.py --check` · a telepített `as-quick-flow` ≤ 445 sora mindkét nyelven · a forrás 6.1-es szakaszának csomagra vonatkozó próbái · napló-sor a forrás 7.-ében · csomagonként egy commit (`feat: improve-list21 <csomag> — …`), kérdés nélkül.
 
 ---
@@ -49,6 +49,9 @@
 - [ ] `Q10` — `git checkout --` és `git rm --cached` a szabálylistán
 - [ ] `Q11` — a `file-writes.md` és az FD2 átfedése
 - [ ] `Q12` — a `P5` hitelesítése (helyben és Actions-ben)
+- [x] a `main` (`list20.4`, `list20.5`, `v1.0.0`) beolvasztása (`5c62c32`) és az átnézés (2.14): sorszámok, átnevezés, kimaradt helyek, 38 script, tizenegy pontos lista, új 9. szakasz (Dokumentáció) (2026-10-10)
+- [ ] `Q13` — a javító ágens worktree-próbája `rules` módban (a `cd` mérése az `agy` alatt)
+- [ ] `Q14` — a `ci-run-skill.sh` új üzeneteinek nyelve (`ui_text` vagy magyar `warn`)
 - [ ] a fejléc `Végrehajtásra kész`-re, `improvement-status.py` újragenerálva
 
 ## D. Végrehajtás (a Felhasználó jelére)
@@ -64,12 +67,13 @@
 - [ ] a `result` esemény kiértékelése, a kilépési kódtól függetlenül: `denied_actions` → megáll; hiányzó `result` → megáll; `"status":"ERROR"` / `AGY_ERROR` → figyelmeztetés (`short_error`, `retryable`), utána a kapuk döntenek
 - [ ] a fejléc-tábla és a `--selftest` `antigravity` ága (PATH, verzió, hitelesítés, modell, engedély-mód) — a 448. sortól álló `case "$agent"` blokkban; a súgó (244. sor) ágensfelsorolása
 - [ ] új `__BS_…__` helyőrzők a modellnek és az engedély-módnak (a 95–97. sor mintájára)
-- [ ] `prompts/ci/ci-run-review-merge.sh` `CE-PRE`: `antigravity` hitelesítés-ellenőrzés (`GEMINI_API_KEY` vagy tokenfájl)
+- [ ] a szabálylista bővítése a `Q10` és a `Q13` szerint; az új üzenetek nyelve a `Q14` szerint
+- [ ] `prompts/ci/ci-run-review-merge.sh` `CE-PRE` (659–680. sor): `antigravity` hitelesítés-ellenőrzés (`GEMINI_API_KEY` — a `.alespec-secrets/`-ből is — vagy tokenfájl)
 
 ### `P2` — a telepítő (`L21-D1`, `L21-D9`)
-- [ ] `install-helper.py`: `SUPPORTED_CI_AGENTS` + `antigravity` (199. sor) és a kommentblokk (180–186.), `_validate_ci_flags` tiltásának törlése (1677–1684.), `--ci-agent-permissions`, a helyőrzők cseréje
+- [ ] `install-helper.py`: `SUPPORTED_CI_AGENTS` + `antigravity` (199. sor) és a kommentblokk (180–186.), `_validate_ci_flags` tiltásának törlése (1780–1787.), `--ci-agent-permissions`, a helyőrzők cseréje
 - [ ] `install.sh`: menü (választható, 476–494.), kapcsoló-ellenőrzés (1102–1119.), súgó (1032–1037.), az 1150. sor hibaüzenete; `--ci-agent-permissions rules|skip` (csak `antigravity` mellett; `skip`-nél figyelmeztetés)
-- [ ] `install.ps1`: `[ValidateSet]` (41.) és kommentje, menü (561–579.), súgó (1121–1125.), az 1181. sor hibaüzenete; `-CiAgentPermissions` (`[ValidateSet("rules","skip")]`), `Build-HelperCiArgs`
+- [ ] `install.ps1`: `[ValidateSet]` (41.) és kommentje, menü (561–579.), súgó (1121–1125.), az 1181. sor hibaüzenete; `-CiAgentPermissions` (`[ValidateSet("rules","skip")]`), `Build-HelperCiArgs` (605.)
 - [ ] ellenőrzés: `install.sh` / `install.ps1` mind az öt CI-ággal; a `--selftest` mindegyiken; a nem-CI kimenet a mostanival egyezik (a `P3` előtt)
 
 ### `P3` — a keret szövege (`L21-D10`)
@@ -77,29 +81,21 @@
 - [ ] beemelés a kilenc `Bash`-t használó ágensbe (`reviewer`, `test-reviewer`, `test-runner`, `implement-fixer`, `review-fixer`, `spec-fixer`, `plan-fixer`, `tasks-fixer`, `doc-sync-planner`) `<!-- INCLUDE:shared/file-writes.md -->` markerrel és a `shared:` listával (öt ágensnél új kulcs), HU+EN
 - [ ] beemelés a négy CI-skillbe (`07-validate`, `validate-quick-flow`, `09a-create-pr`, `09b-merge`), HU+EN
 - [ ] az FD2-átfedés a `Q11` döntése szerint
-- [ ] a `reviewer` és a `test-reviewer` `tools:`-a `Write`-tal, HU+EN; a leírásuk a `prompts/lang/{hu,en}/descriptions.json`-ban (kódot nem módosít, csak a saját kimenetét írja — „Read-only” nélkül); a törzs „read-only diagnoszta” mondata (`reviewer.md:81`, `test-reviewer.md:83`)
+- [ ] a javító ágens worktree-próbája a `Q13` döntése szerint (`shared/fix-mode-implement.md` 71–81. sor, HU+EN; ha (a): a `worktree-setup.py` új módja)
+- [ ] a `reviewer` és a `test-reviewer` `tools:`-a `Write`-tal, HU+EN; a leírásuk a `prompts/lang/{hu,en}/descriptions.json`-ban (kódot nem módosít, csak a saját kimenetét írja — „Read-only” nélkül); a törzs „read-only diagnoszta” mondata (`reviewer.md:83`, `test-reviewer.md:84`)
+- [ ] a forrás 9. szakaszának `P3`-as sorai (`ale-spec-directory-structure.md` 1.4 `file-writes.md`; ha a `Q13` (a): 1.4 `fix-mode-implement.md`, 1.6 `worktree-setup.py`, `self-healing-loops.md` 4.4), HU+EN
 - [ ] ellenőrzés: a telepített `agent.md`-ben `write_to_file` (Antigravity, a legacy kimenetben is), Claude-nál `Write`; Cursoron és Codexen nincs read-only korlát; a blokk egyszer szerepel; az `as-quick-flow` sorszáma változatlan (443 HU / 445 EN)
 
-### `P4` — doksi HU+EN (`L21-D4`)
-- [ ] `centralized-ci.md` — az `agy` mint CI-ágens (telepítés, önfrissítés, hitelesítés, modell, engedély-módok, `AS_CI_ALLOWED_COMMANDS`, rögzítés, futásidő)
-- [ ] `platform-integration.md` — a „nincs bekötve” bekezdés átírása, az `agy -p` mért tulajdonságai
-- [ ] `installation.md` — `--ci-agent antigravity`, `--ci-agent-permissions`
-- [ ] `model-selection.md` — a `ci_agent` kulcs; a `pro` tier `-p` módban `gemini-3.1-pro-low`
-- [ ] `skills-and-agents.md` — a `reviewer` és a `test-reviewer` eszköze és szerepe; a §8 frontmatter-példája
-- [ ] `quality-gates.md` — a `reviewer` „read-only diagnoszta” mondata
-- [ ] `self-healing-loops.md` — a 157. sor mermaid-csomópontja
-- [ ] `conventions.md` — a 24. sor („a négy választható ágensből három … nincs bekötve”)
-- [ ] `installation.md` mindkét helye (63., 81./EN 80.) és a kapcsoló-tábla; `centralized-ci.md` 710. és 714. sora
-- [ ] `prompts/lang/{hu,en}/00-init-project.md` 150. sora (telepített termék-szöveg)
-- [ ] `README.md` + `README-HU.md` — a „CI-ágensként nincs bekötve” figyelmeztetés
+### `P4` — doksi HU+EN (`L21-D4`, `L21-D11`)
+- [ ] a forrás 9. szakaszának minden `P4`-es sora, mindkét nyelven (`centralized-ci.md` 3.1, 5., 6./6.2, 8., 9.; `platform-integration.md` 18.1; `installation.md` kapcsoló-tábla és platform-pont; `conventions.md` `:24`; `model-selection.md`; `skills-and-agents.md` 7. és 8.; `quality-gates.md` 17–18.; `self-healing-loops.md` 4.5; nyitólapok 3.4; `ale-spec-directory-structure.md` 1.3 és 1.6.a)
+- [ ] `prompts/lang/{hu,en}/00-project-setup.md` 150. sora (telepített termék-szöveg)
 - [ ] `product-text-check.py` `RETIRED`: a „nincs bekötve” / „not wired in as a CI agent” minta, indokkal (`L21-D11`)
-- [ ] `ale-spec-directory-structure.md` — a `ci-run-skill.sh` sora (ágens-ágak) és a közös blokkok táblája (`file-writes.md`)
 - [ ] `prompts/ci/pipelines/` — a minta pipeline `antigravity` változata
-- [ ] záró keresés (`docs/`, `prompts/lang/`, `prompts/skills-*`, `prompts/agents-*`, nyitólapok, meta-prompt): nincs elavult „nincs bekötve” / „four agent branches” / „read-only reviewer” állítás
+- [ ] záró keresés (`docs/`, `prompts/lang/`, `prompts/skills-*`, `prompts/agents-*`, nyitólapok, meta-prompt): nincs elavult „nincs bekötve” / „four agent branches” / „read-only reviewer” állítás (kivétel a `centralized-ci.md` 734. sora)
 
 ### `P5` — elfogadás (`L21-D5`)
 - [ ] `P5a` helyben, konténerben: az `ale-spec-test` két PR-ja (teljes + quick-flow), `rules` módban (`AS_CI_ALLOWED_COMMANDS=command(python -m pytest)`), `denied_actions` nélkül — hitelesítés a `Q12` szerint
 - [ ] `P5b` GitHub Actions-ben, a minta pipeline-nal (telepítés, secret, önfrissítés kikapcsolva) — push és secret csak a Felhasználó jóváhagyása után (forrás 8./4.)
 
 ### `P6` — meta-prompt
-- [ ] állapot-bekezdés a tanulsággal; a `ci-run-skill.sh` sora a script-táblában; a közös blokkok táblája (`file-writes.md`); a tíz ellenőrzőpont 1. pontjához a `Write`-tal bővült két ágens
+- [ ] állapot-bekezdés a tanulsággal; a `ci-run-skill.sh` sora a script-táblában; a közös blokkok táblája (`file-writes.md`); a tizenegy ellenőrzőpont 1. pontjához a `Write`-tal bővült két ágens
