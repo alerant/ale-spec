@@ -490,6 +490,19 @@ def github_repo_of(url):
     return f"{m.group(1)}/{m.group(2)}" if m else None
 
 
+def version_label(info):
+    """A verzió-cella: az `alespec-version.py` szabálya (kiadás: `v1.0.0`; snapshot:
+    `v1.0.0+27 (snapshot)`; a régi, verzió nélküli ágas telepítés: `<ág> @ <commit> (snapshot)`)."""
+    import importlib.util
+    try:
+        spec = importlib.util.spec_from_file_location("alespec_version", HERE / "alespec-version.py")
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        return mod.version_label(info)
+    except (OSError, ImportError, AttributeError, SyntaxError):
+        return info.get("version")
+
+
 def install_info():
     """A telepítés adatai (`alespec-version.py --json`), vagy None."""
     try:
@@ -590,12 +603,13 @@ def build(text, path, code, info):
     info = info or {}
     commit = info.get("commit")
     docs_ref = info.get("docs_ref")
-    tag = info.get("version") or (docs_ref if docs_ref and docs_ref not in (commit, "main") else None)
+    release = info.get("version") if info.get("version") and not info.get("snapshot") else None
+    tag = release or (docs_ref if docs_ref and docs_ref not in (commit, "main") else None)
     dirty = info.get("dirty")
     rows = [
         ("r_code", code), ("r_cycle", cycle), ("r_phase", phase),
         ("r_platform", info.get("platform")), ("r_model", os.environ.get("ALESPEC_AGENT_MODEL")),
-        ("r_version", info.get("version")), ("r_branch", info.get("branch")),
+        ("r_version", version_label(info) if info else None), ("r_branch", info.get("branch")),
         ("r_commit", commit[:12] if commit else None), ("r_tag", tag),
         ("r_dirty", None if dirty is None else msg("yes" if dirty else "no")),
         ("r_prompt_lang", info.get("prompt_lang")),

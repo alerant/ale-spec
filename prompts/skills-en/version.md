@@ -8,7 +8,7 @@ output: []
 
 ---
 
-This command tells which ale-spec state is installed **on this platform**: the branch and the commit of the source repository, and if you installed from a tagged commit of the main branch (`main` / `master`), the release tag. The data comes from the `alespec-install.json` written by the installer (in the folder of the platform, next to the scripts folder). It does not look at the installations of the other platforms: in the same project the different agents can be installed from different versions.
+This command tells which ale-spec state is installed **on this platform**: the branch and the commit of the source repository, and the version: with a clean source standing on a release tag, the tag (`v1.0.0`); for every other installation a snapshot, measured from the nearest release (`v1.0.0+27 (snapshot, …)` — 27 commits after `v1.0.0`). The data comes from the `alespec-install.json` written by the installer (in the folder of the platform, next to the scripts folder). It does not look at the installations of the other platforms: in the same project the different agents can be installed from different versions.
 
 ## Your task
 

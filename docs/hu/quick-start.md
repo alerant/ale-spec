@@ -31,7 +31,7 @@ A telepítés után a platform chat felületén a `/` karakter leütésével ér
 * **`/as-create-pr` → `/as-merge`**: a PR-es ág **két lépésben**, ha van PR feladás (`PR submission: yes`) — a PR megnyitása, majd a beolvasztás: az `/as-merge` behozza a fő branch-et, **lefuttatja a validálást** a `test-report/pr-validate/` mappába (központosított SDD-ben a CI-ben, javító hurokkal), és csak zöld után olvaszt be.
 * **A merge után a PR-es ágon — a kereten kívül:** a dev deployt és a **valódi e2e teszteket** egy integrált környezetben a **projekt CI/CD-je** futtatja; a ciklust addigra a PR-es ágon a beolvasztás zárta le (PR nélkül a dev-teszt a keret része) ([Az Ale-spec SDLC](alespec-sdlc.md)).
 * **`/as-cycle-status`**: Ciklusok státuszának ellenőrzése (interaktív TUI vagy parancssori státusz).
-* **`/as-version`**: A telepített ale-spec verziója (branch, commit, release-címke) — egy sor.
+* **`/as-version`**: A telepített ale-spec verziója (kiadás-címke, vagy snapshot a legközelebbi kiadáshoz mérve; branch, commit) — egy sor.
 * **`/as-brainstorm`**: Feltáró ötletelés és közös tervezés **a spec előtt** — perzisztens munkafájllal (`.as-brainstorm/`), olcsó `researcher` feltárással; a végén átad a `/as-add-cycles`-nak vagy a `/as-quick-flow`-nak.
 * **`/as-quick-flow`**: Az egyszerűsített (lightweight) flow elindítása kis feladatokhoz (spec → task → implementáció).
 * **`/as-export-doc`**: Verziózott PDF export a markdown doksikból (mermaid ábrákkal együtt) az `export/` mappába — paraméter nélkül az `architecture.md`-ből és a `system-overview.md`-ből.

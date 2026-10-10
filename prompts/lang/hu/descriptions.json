@@ -70,5 +70,5 @@
     "description": "Teszt-átnéző diagnoszta (kódot és tesztet nem módosít, csak a saját kimeneti fájlját írja): a ciklus tesztjeit a test-conventions.md-hez, a spec-hez és a planhez méri, és a kör mappájába írja (test-report/validate/round-NN/test-review.md; Must fix / Suggested / Nice to have). A zöld teljes kör végén fut.",
     "role": "Teszt-átnéző specialista ágens"
   },
-  "as-version": "alespec - segédparancs. A telepített ale-spec verziója: melyik forrás-ágról és commitról történt a telepítés, és ha a fő ág egy címkézett commitjáról, melyik release-ből. Egy sort ír ki a platform mappájának alespec-install.json fájljából; --json mellett a nyers adatot. Nem fázis: a 00-09 folyamatnak nem része, bármikor hívható."
+  "as-version": "alespec - segédparancs. A telepített ale-spec verziója: melyik forrás-ágról és commitról történt a telepítés, és a verzió: kiadásnál a címke, egyébként snapshot a legközelebbi kiadáshoz mérve. Egy sort ír ki a platform mappájának alespec-install.json fájljából; --json mellett a nyers adatot. Nem fázis: a 00-09 folyamatnak nem része, bármikor hívható."
 }

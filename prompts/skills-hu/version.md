@@ -8,7 +8,7 @@ output: []
 
 ---
 
-Ez a parancs megmondja, melyik ale-spec állapot van telepítve **ezen a platformon**: a forrás-repó ága és commitja, és ha a fő ág (`main` / `master`) egy címkézett commitjáról telepítettetek, a release-címke. Az adat a telepítő által írt `alespec-install.json`-ból jön (a platform mappájában, a scriptek mappája mellett). A többi platform telepítését nem nézi: ugyanabban a projektben a különböző ágensek más-más verzióból lehetnek telepítve.
+Ez a parancs megmondja, melyik ale-spec állapot van telepítve **ezen a platformon**: a forrás-repó ága és commitja, és a verzió: kiadás-címkén álló, tiszta forrásnál a címke (`v1.0.0`), minden más telepítésnél snapshot, a legközelebbi kiadáshoz mérve (`v1.0.0+27 (snapshot, …)` — a `v1.0.0` után 27 committal). Az adat a telepítő által írt `alespec-install.json`-ból jön (a platform mappájában, a scriptek mappája mellett). A többi platform telepítését nem nézi: ugyanabban a projektben a különböző ágensek más-más verzióból lehetnek telepítve.
 
 ## Feladatod
 

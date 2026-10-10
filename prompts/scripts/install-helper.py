@@ -1570,7 +1570,8 @@ def process_cursor(src_dir, dest_path, models):
 
 # ── a telepítés adatfájlja: `<platform-mappa>/alespec-install.json` ──────────────
 # Melyik ale-spec állapot van telepítve: a forrás-repó ága, commitja, `dirty`-je, és a
-# release-címke, ha a fő ágról (`main` / `master`) egy címkézett commitról telepítettünk.
+# verzió — kiadásnál a `v*` címke, minden más telepítésnél snapshot: a legközelebbi címkéhez
+# mért `git describe` alak (`snapshot: true`).
 # Platformonként külön fájl, minden telepítéskor felülírva: ugyanabban a projektben a
 # különböző ágensek más-más verzióból lehetnek telepítve. A forrás helyi útvonala nem
 # kerül bele. Az `alespec-version.py` (az `as-version` skill) ebből olvas.
@@ -1586,18 +1587,35 @@ def _git_out(src_dir, *args):
 
 
 def source_version(src_dir):
-    """A forrás-repó állapota: {source, branch, commit, dirty, version, docs_ref}."""
+    """A forrás-repó állapota: {source, branch, commit, dirty, version, snapshot,
+    base_version, commits_since, docs_ref}.
+
+    Kiadás (`snapshot: false`): a HEAD pontosan egy `v*` címkén áll, és a forrás tiszta —
+    a `version` maga a címke. Minden más telepítés snapshot (`snapshot: true`): a `version`
+    a legközelebbi `v*` címkéhez mért `git describe --long` alak (`v1.0.0-27-g350e898` =
+    a `v1.0.0` után 27 committal); elérhető címke nélkül `untagged-<commit>`. A verzió így
+    git-forrásnál sosem `null`; csak git nélküli forrásnál az, mert ott nem tudható."""
     if _git_out(src_dir, "rev-parse", "--is-inside-work-tree") != "true":
         return {"source": "no-git", "branch": None, "commit": None, "dirty": None,
-                "version": None, "docs_ref": "main"}
+                "version": None, "snapshot": None, "base_version": None, "commits_since": None,
+                "docs_ref": "main"}
     commit = _git_out(src_dir, "rev-parse", "HEAD")
     branch = _git_out(src_dir, "rev-parse", "--abbrev-ref", "HEAD")
     branch = None if branch in (None, "HEAD") else branch
     dirty = bool(_git_out(src_dir, "status", "--porcelain", "--untracked-files=no"))
-    tag = _git_out(src_dir, "describe", "--tags", "--exact-match", "HEAD")
-    version = tag if tag and branch in ("main", "master") else None
+    tag = _git_out(src_dir, "describe", "--tags", "--exact-match", "--match", "v[0-9]*", "HEAD")
+    described = _git_out(src_dir, "describe", "--tags", "--long", "--abbrev=7", "--match", "v[0-9]*", "HEAD")
+    m = re.match(r"^(.+)-(\d+)-g([0-9a-f]+)$", described or "")
+    base, since = (m.group(1), int(m.group(2))) if m else (None, None)
+    if tag and not dirty:
+        version, snapshot = tag, False
+    elif m:
+        version, snapshot = described, True
+    else:
+        version, snapshot = f"untagged-{(commit or '')[:7]}", True
     return {"source": "git", "branch": branch, "commit": commit, "dirty": dirty,
-            "version": version, "docs_ref": tag or commit or "main"}
+            "version": version, "snapshot": snapshot, "base_version": base, "commits_since": since,
+            "docs_ref": tag or commit or "main"}
 
 
 def write_install_info(src_dir, dest_path, platform):
@@ -1611,9 +1629,9 @@ def write_install_info(src_dir, dest_path, platform):
         "project_lang": PROJECT_LANG,
         "docs_base_url": DOCS_BASE_URL,
     })
-    ordered = {k: info[k] for k in ("branch", "commit", "dirty", "version", "source", "installed_at",
-                                    "platform", "prompt_lang", "project_lang", "docs_base_url",
-                                    "docs_ref")}
+    ordered = {k: info[k] for k in ("branch", "commit", "dirty", "version", "snapshot", "base_version",
+                                    "commits_since", "source", "installed_at", "platform",
+                                    "prompt_lang", "project_lang", "docs_base_url", "docs_ref")}
     platform_dir = Path(dest_path) / Path(SCRIPTS_DIR_BY_PLATFORM[platform]).parent
     platform_dir.mkdir(parents=True, exist_ok=True)
     with open(platform_dir / "alespec-install.json", "w", encoding="utf-8") as f:

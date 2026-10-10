@@ -1,6 +1,10 @@
 #!/usr/bin/env python3
 """A telepített ale-spec verziója — a telepítő által írt `alespec-install.json`-ból.
 
+A verzió kiadásnál a `v*` címke (`ale-spec v1.0.0 (main @ 0b3dac1)`); minden más
+telepítés snapshot, a legközelebbi kiadáshoz mérve: `ale-spec v1.0.0+27 (snapshot,
+feature-x @ 350e898)` — a `v1.0.0` után 27 committal.
+
 A fájl a platform saját mappájában él (`.claude/`, `.cursor/`, `.codex/`, `.agents/`,
 `.github/`), eggyel a scriptek mappája fölött. A script CSAK a saját platformjának
 fájlját olvassa, a saját helyéhez képest: nem keres, és nem nézi a többi platformot —
@@ -63,6 +67,23 @@ def load_info(path=None):
     return data if isinstance(data, dict) else None
 
 
+def version_label(info):
+    """A verzió rövid alakja: kiadásnál a címke (`v1.0.0`), snapshotnál a kiadás és a
+    commitok száma utána (`v1.0.0+27 (snapshot)`), címke nélkül `untagged (snapshot)`.
+    A régi, `snapshot` mező nélküli fájlban a `null` verzió is snapshot (ágról telepítve):
+    ilyenkor `<ág> @ <commit> (snapshot)`. Git nélküli forrásnál None."""
+    if info.get("source") == "no-git" or not info.get("commit"):
+        return None
+    version, snapshot = info.get("version"), info.get("snapshot")
+    if version and not snapshot:
+        return version
+    if info.get("base_version") is not None and info.get("commits_since") is not None:
+        return f"{info['base_version']}+{info['commits_since']} (snapshot)"
+    if version and version.startswith("untagged"):
+        return "untagged (snapshot)"
+    return f"{info.get('branch') or info['commit'][:7]} @ {info['commit'][:7]} (snapshot)"
+
+
 def head_of(info):
     """A sor első fele: a forrás (verzió, branch, commit) — a platform és a dátum nélkül."""
     t = _text(info.get("project_lang"))
@@ -70,11 +91,14 @@ def head_of(info):
         return f"ale-spec {t['no_git']}"
     sha = info["commit"][:7]
     branch = info.get("branch")
-    if info.get("version"):
-        return f"ale-spec {info['version']} ({branch} @ {sha})"
-    if branch:
-        return f"ale-spec {branch} @ {sha}"
-    return f"ale-spec {sha} {t['detached']}"
+    where = f"{branch} @ {sha}" if branch else f"{sha} {t['detached']}"
+    inner = f"{branch} @ {sha}" if branch else f"{sha}, {t['detached'].strip('()')}"
+    if info.get("version") and not info.get("snapshot"):
+        return f"ale-spec {info['version']} ({inner})"
+    if info.get("snapshot"):
+        label = version_label(info).replace(" (snapshot)", "")
+        return f"ale-spec {label} (snapshot, {inner})"
+    return f"ale-spec {where}"
 
 
 def format_line(info):
