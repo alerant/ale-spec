@@ -176,6 +176,13 @@ SUPPORTED_LANGS = ("hu", "en")
 SDD_MODE = "isolated"
 CI_AGENT = ""
 CI_AGENT_COMMAND = ""
+# Az `antigravity` CI-ág két további, build-time beégetett paramétere: a fő ágens
+# modellje (`models.json` → `antigravity.ci_agent.model`, az `agy` CLI-azonosítója,
+# NEM tier; `@inherit` = nincs `--model`) és az engedély-mód (`rules`: a futtató
+# `settings.json`-jába összefésült szabálylista · `skip`: `--dangerously-skip-permissions`).
+CI_AGENT_MODEL = ""
+CI_AGENT_PERMISSIONS = ""
+SUPPORTED_CI_AGENT_PERMISSIONS = ("rules", "skip")
 SUPPORTED_SDD_MODES = ("isolated", "centralized")
 # Az `antigravity` SZÁNDÉKOSAN nincs benne: CI-ágensként nincs bekötve. A
 # 2026-09-22-i mérés („nincs headless mód”) az IDE-binárisra szólt (`antigravity`
@@ -263,6 +270,26 @@ _CI_AGENT_COMMAND_PLACEHOLDER = re.compile(r'^(CI_AGENT_COMMAND_BUILTIN=)".*"$',
 # A skill-hívás paraméter-szavai (`kör-mappa:` / `round-folder:`) a PROMPT nyelvén
 # élnek a telepített skillben — a `ci-run-skill.sh` ezért a prompt-nyelvet is kapja.
 _CI_PROMPT_LANG_PLACEHOLDER = re.compile(r'^(CI_PROMPT_LANG=)".*"$', re.MULTILINE)
+# Az `antigravity` ág modellje és engedély-módja (a többi ágnál üresen marad).
+_CI_AGENT_MODEL_PLACEHOLDER = re.compile(r'^(CI_AGENT_MODEL=)".*"$', re.MULTILINE)
+_CI_AGENT_PERMISSIONS_PLACEHOLDER = re.compile(r'^(CI_AGENT_PERMISSIONS=)".*"$', re.MULTILINE)
+
+
+def ci_agent_model(models):
+    """Az `antigravity` CI-ág fő ágensének modellje a `models.json`-ból.
+
+    Az érték az `agy` CLI-modellazonosítója (`agy models`), nem a subagentek tierje;
+    `@inherit` (vagy üres) → nincs `--model`, a CLI alapértelmezése fut."""
+    entry = models.get("antigravity", {}).get("ci_agent", {})
+    model = entry.get("model", "") if isinstance(entry, dict) else ""
+    model = (model or "").strip()
+    if model in ("", "@inherit", "inherit"):
+        return ""
+    if model in ("pro", "flash", "auto"):
+        print(f"Error: a models.json `antigravity.ci_agent.model` értéke tier ('{model}'), "
+              "nem az `agy` CLI-modellazonosítója (pl. gemini-3.1-pro-high; lásd: agy models).")
+        sys.exit(1)
+    return model
 
 
 def _shell_double_quoted(value):
@@ -293,6 +320,10 @@ def copy_ci_scripts(src_dir, dest_path):
             lambda m: m.group(1) + _shell_double_quoted(CI_AGENT_COMMAND), content)
         content = _CI_PROMPT_LANG_PLACEHOLDER.sub(
             lambda m: m.group(1) + _shell_double_quoted(PROMPT_LANG), content)
+        content = _CI_AGENT_MODEL_PLACEHOLDER.sub(
+            lambda m: m.group(1) + _shell_double_quoted(CI_AGENT_MODEL), content)
+        content = _CI_AGENT_PERMISSIONS_PLACEHOLDER.sub(
+            lambda m: m.group(1) + _shell_double_quoted(CI_AGENT_PERMISSIONS), content)
         script_dest = ci_dest / script_src.name
         script_dest.write_text(content, encoding="utf-8")
         os.chmod(script_dest, 0o755)
@@ -1800,7 +1831,7 @@ def _validate_ci_flags():
 
 
 def main():
-    global PROMPT_LANG, PROJECT_LANG
+    global PROMPT_LANG, PROJECT_LANG, CI_AGENT_MODEL
 
     argv = _parse_ci_flags(sys.argv[1:])
 
@@ -1850,7 +1881,10 @@ def main():
         
     with open(models_path, 'r', encoding='utf-8') as f:
         models = json.load(f)
-        
+
+    if SDD_MODE == "centralized" and CI_AGENT == "antigravity":
+        CI_AGENT_MODEL = ci_agent_model(models)
+
     if platform == "antigravity":
         process_antigravity(src_dir, dest_path, models)
     elif platform == "antigravity-legacy":

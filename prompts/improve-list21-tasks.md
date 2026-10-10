@@ -2,7 +2,7 @@
 
 > A `prompts/improve-list21.md` tételeinek állapota. `[x]` = kész, `[ ]` = hátra van.
 > **Előfeltétel:** a `list20` végrehajtása (az `agent.md`-telepítés) — teljesült. A `list22` nem előfeltétel, és a `list21` után fut (a Felhasználó döntése, 2026-10-06). Branch: `improve-list21`.
-> **Állapot:** a forrás fejléce szerint (2026-10-10: végrehajtásra kész — minden kérdés lezárva); a végrehajtás a Felhasználó jelére indul, a forrás 8. szakasza szerint.
+> **Állapot:** a forrás fejléce szerint (2026-10-10: végrehajtás alatt — a Felhasználó jelére); a forrás 8. szakasza szerint.
 > **Minden csomag végén:** `lang-parity-check.py` (default + `--strict`) · `docs-tree-check.py` · `product-text-check.py --check` · `improvement-status.py --check` · a telepített `as-quick-flow` ≤ 445 sora mindkét nyelven · a forrás 6.1-es szakaszának csomagra vonatkozó próbái · napló-sor a forrás 7.-ében · csomagonként egy commit (`feat: improve-list21 <csomag> — …`), kérdés nélkül.
 
 ---
@@ -58,8 +58,8 @@
 ## D. Végrehajtás (a Felhasználó jelére)
 
 ### `P0` — `models.json` (`L21-D8`)
-- [ ] `antigravity.ci_agent` = `{"model": "gemini-3.1-pro-high"}` + `_model_values` (CLI-azonosító, nem tier; `@inherit` = nincs `--model`)
-- [ ] `install-helper.py`: a `ci_agent` beolvasása és átadása a CI-ág paramétereinek
+- [x] `antigravity.ci_agent` = `{"model": "gemini-3.1-pro-high"}` + `_model_values` (CLI-azonosító, nem tier; `@inherit` = nincs `--model`)
+- [x] `install-helper.py`: a `ci_agent` beolvasása és átadása a CI-ág paramétereinek
 
 ### `P1` — `prompts/ci/ci-run-skill.sh` (`L21-D1`, `D2`, `D3`, `D6`, `D7`, `D8`, `D9`)
 - [ ] az `antigravity)` ág cseréje: `agy -p … --output-format stream-json --model …` (+ `--dangerously-skip-permissions` `skip` módban)
