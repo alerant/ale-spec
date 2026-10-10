@@ -10,6 +10,8 @@ inputs:
 outputs:
   - "Corrected source code and tests + the closed items of the worklist and the check-log.md of the round (it touches tasks.md only for the ticks of the drift section handed to it)"
   - "A summary to the orchestrator: the corrections made + (if any) an escalation signal or a question"
+shared:
+  - "shared/file-writes.md"
 tools: ["Read", "Edit", "Write", "Grep", "Glob", "Bash"]
 ---
 
@@ -50,6 +52,10 @@ In that case:
 The calling orchestrator runs the full set anyway in the next validation round
 (`run-tests.py`) — the loop does not break because of this, but a false green
 would break it.
+
+---
+
+<!-- INCLUDE:shared/file-writes.md -->
 
 ---
 

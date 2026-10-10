@@ -129,6 +129,7 @@ python3 <platform-scripts-mappa>/round-log.py open \
   --trigger "a 07-validate első futása"
 ```
 
+- A `--timestamp` konkrét string: egy külön `date '+%Y-%m-%d %H:%M'` hívással kérdezd le, és a kiírt értéket írd be — ne `$(date …)`-vel (lásd a hurok időbélyeg-szabályát).
 - A `--type` értéke `teljes` vagy `gyors` (lásd „Kör-típusok"), a `--trigger` a kör indítója érthető szavakkal (a 07-validate első futása / a N. javítás után / megerősítő kör / egy megszakadt futás folytatása).
 - A kimenet utolsó sora a **`round-subdir:`** — ezt az útvonalat add át a `run-tests.py`-nak, a `test-runner`-nek és a riport-kapunak.
 - **Megszakadt futás folytatásakor** add hozzá a `--reuse-open` kapcsolót: ha az utolsó kör még `folyamatban`, nem nyit újat.

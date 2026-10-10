@@ -25,6 +25,18 @@
       "FIGYELEM: modellnév (pl. \"Claude Opus 4.6\") ÉRVÉNYTELEN — a subagent némán",
       "az `inherit` alapértelmezésre esik vissza, a hiba csak a viselkedésen látszik."
     ],
+    "ci_agent": {
+      "_model_values": [
+        "A KÖZPONTOSÍTOTT CI FŐ ÁGENSE (`.ci/ci-run-skill.sh`, `agy -p … --model <érték>`).",
+        "ÉRTÉKKÉSZLET — itt NEM tier, hanem az `agy` CLI-modellazonosítója (az `agy models` első oszlopa),",
+        "  pl. gemini-3.1-pro-high | gemini-3.1-pro-low | gemini-3.8-flash-high",
+        "  @inherit → nincs `--model`: a CLI alapértelmezése fut (a hitelesítéstől függ).",
+        "A gondolkodási szintet az azonosító hordozza (-high / -medium / -low).",
+        "Kulccsal (GEMINI_API_KEY) csak Gemini-modellek érhetők el; ingyenes kulccsal a Pro nem fut.",
+        "A telepítő beégeti a CI-ágba — változtatás után telepíts újra."
+      ],
+      "model": "gemini-3.1-pro-high"
+    },
     "deep_reasoning_agent": {
       "model": "pro",
       "effort": "high"

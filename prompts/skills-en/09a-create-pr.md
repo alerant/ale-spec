@@ -19,10 +19,13 @@ scripts:
   - "scripts/drift-check.py — the gate of a pending drift and the check of the incorporation"
 shared:
   - "shared/drift.md"
+  - "shared/file-writes.md"
 ---
 # 09a — Creating the PR
 <!-- INCLUDE:lang/output-language.md#output-language -->
 <!-- INCLUDE:shared/context-check.md -->
+
+<!-- INCLUDE:shared/file-writes.md -->
 
 <!-- INCLUDE:shared/drift.md#drift-gate -->
 

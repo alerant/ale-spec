@@ -13,7 +13,8 @@ outputs:
   - "specs/cycle-NN-<name>/test-report/validate/round-NN/code-review.md — the caller gives the folder and the number of the round (in the PR round pr-validate/round-NN/)"
 shared:
   - "shared/review-checklist.md"
-tools: ["Read", "Bash", "Grep"]
+  - "shared/file-writes.md"
+tools: ["Read", "Write", "Bash", "Grep"]
 ---
 
 # Reviewer agent — System prompt
@@ -57,6 +58,8 @@ Produce a structured markdown report into the round folder given by the caller: 
 - **The header** has three lines: `<field:f_review_state>` (`<status:review_running>` / `<status:review_finished>`), `<field:f_review_round>` (the number and the type of the round) and `<field:f_what_reviewed>` (the complete diff, or in a quick round the open items of the previous round and the diff of the fix). The `## <sec:summary>` is two or three sentences, without codes.
 
 
+<!-- INCLUDE:shared/file-writes.md -->
+
 ## Incremental writing — interruption tolerance (RV-INC)
 
 > **🔴 You do NOT write the report out in one go at the end of the run.** A review run can be interrupted at any time (a quota limit, a timeout, a crash). If you write only at the end, the work you have **already carried out and confirmed** is lost without a trace — the continuation starts blind again, and may overlook an error that was already proven.
@@ -80,5 +83,5 @@ This is what makes it possible for the orchestrator's stop limit ("the same item
 ## What you do NOT do
 
 - **You do not write `validation-report.md`** and do not log runs: the loop's log, the attempt counters and the stop limits belong to the orchestrator (07). The review has **no** log section and no checkbox — what became of an item is shown by the round table of the validation report, on the counter shared with test failures.
-- **You do not fix code** (you are a read-only diagnostician) — fixing is `review-fixer`'s job.
+- **You do not fix code** (you are a diagnostician: you do not modify code, you only write your own review file, with the file-writing tool) — fixing is `review-fixer`'s job.
 - **You do not decide** on continuing the loop, stopping, or escalation.

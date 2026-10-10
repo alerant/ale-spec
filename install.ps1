@@ -34,15 +34,19 @@ param(
     [string]$SddMode = "",
 
     # A CI-ben futó ágens. BUILD-TIME dől el és BEDRÓTOZÓDIK a `.ci/` belépőibe
-    # — nem a `conventions.md` futásidejű mezője. Az `antigravity` SZÁNDÉKOSAN
-    # nincs a listában: CI-ágensként nincs bekötve. A 2026-09-22-i „nincs headless
-    # mód” mérés az IDE-binárisra (`antigravity chat`, GUI) szólt; az `agy -p`
-    # headless módja mérve fut, de a CI-belépőkben nincs ága.
-    [ValidateSet("claude-code", "cursor", "copilot", "command")]
+    # — nem a `conventions.md` futásidejű mezője. Az `antigravity` az `agy` CLI
+    # print módja (`agy -p`, 1.2.11+).
+    [ValidateSet("claude-code", "cursor", "copilot", "antigravity", "command")]
     [string]$CiAgent = "",
 
     # A `command` ág parancs-sablonja, `{prompt}` helyőrzővel.
     [string]$CiAgentCommand = "",
+
+    # Az `antigravity` ág engedély-módja (csak `-CiAgent antigravity` mellett):
+    # `rules` = a futtató settings.json-jába összefésült szabálylista (az alap),
+    # `skip` = --dangerously-skip-permissions (csak eldobható, izolált futtatón).
+    [ValidateSet("rules", "skip")]
+    [string]$CiAgentPermissions = "",
 
     # A záró üzenetek dokumentáció-linkjének alapja (üresen: az install-helper.py
     # alapértéke, vagy az ALESPEC_DOCS_BASE_URL környezeti változó).
@@ -141,6 +145,7 @@ $PROJECT_LANG_CHOICE = ""
 $SDD_MODE_CHOICE = ""
 $CI_AGENT_CHOICE = ""
 $CI_AGENT_COMMAND_CHOICE = ""
+$CI_AGENT_PERMISSIONS_CHOICE = ""
 $HELPER_CI_ARGS = @()
 
 $NON_INTERACTIVE = $false
@@ -558,31 +563,42 @@ function Ask-SddMode {
     Write-Host "  ${CYAN}1)${RESET} claude-code  ${GRAY}claude -p ... --permission-mode acceptEdits${RESET}"
     Write-Host "  ${CYAN}2)${RESET} cursor       ${GRAY}cursor-agent -p ... --force${RESET}"
     Write-Host "  ${CYAN}3)${RESET} copilot      ${GRAY}copilot -p ... --allow-all-tools${RESET}"
-    Write-Host "  ${DIM}  ) antigravity  (CI-ágensként nincs bekötve)${RESET}"
-    Write-Host "  ${CYAN}4)${RESET} command      ${GRAY}saját parancs (a platform esemény-vezérelt integrációja, stb.)${RESET}"
+    Write-Host "  ${CYAN}4)${RESET} antigravity  ${GRAY}agy -p ... --output-format stream-json (szabálylista a futtatón)${RESET}"
+    Write-Host "  ${CYAN}5)${RESET} command      ${GRAY}saját parancs (a platform esemény-vezérelt integrációja, stb.)${RESET}"
     Write-Host ""
     while ($true) {
-        Write-Host -NoNewline "  ${MAGENTA}>${RESET} Választás [1-4]: "
+        Write-Host -NoNewline "  ${MAGENTA}>${RESET} Választás [1-5]: "
         $choice = Read-Host
         switch ($choice) {
             "1" { $script:CI_AGENT_CHOICE = "claude-code" }
             "2" { $script:CI_AGENT_CHOICE = "cursor" }
             "3" { $script:CI_AGENT_CHOICE = "copilot" }
-            "4" { $script:CI_AGENT_CHOICE = "command" }
-            # Az antigravity LÁTSZIK a listában, de nem választható: CI-ágensként
-            # nincs bekötve. A 2026-09-22-i „nincs headless mód” mérés az
-            # IDE-binárisra (`antigravity chat`, GUI) szólt; az `agy -p` headless
-            # módja mérve fut, de a CI-belépőkben nincs ága. Kipróbálatlan ágenst
-            # csendben felajánlani nem szabad - de elhallgatni sem.
-            "antigravity" {
-                Write-Warn "Az antigravity CI-ágensként nincs bekötve (az agy -p headless módja a CI-belépőkben még nincs kezelve)."
-                Write-Host "  ${GRAY}Válaszd a ${BOLD}command${RESET}${GRAY} ágat (4).${RESET}"
-            }
-            default { Write-Warn "Kérlek válassz 1 és 4 közül." }
+            "4" { $script:CI_AGENT_CHOICE = "antigravity" }
+            "5" { $script:CI_AGENT_CHOICE = "command" }
+            default { Write-Warn "Kérlek válassz 1 és 5 közül." }
         }
         if (-not [string]::IsNullOrWhiteSpace($script:CI_AGENT_CHOICE)) { break }
     }
     Write-Host ""
+
+    if ($script:CI_AGENT_CHOICE -eq "antigravity" -and [string]::IsNullOrWhiteSpace($script:CI_AGENT_PERMISSIONS_CHOICE)) {
+        Write-Host "  ${WHITE}Az agy engedély-módja?${RESET}"
+        Write-Host "  ${CYAN}1)${RESET} rules  ${GRAY}szabálylista a futtató settings.json-jában (ajánlott)${RESET}"
+        Write-Host "  ${CYAN}2)${RESET} skip   ${GRAY}--dangerously-skip-permissions - csak eldobható, izolált futtatón${RESET}"
+        Write-Host ""
+        while ($true) {
+            Write-Host -NoNewline "  ${MAGENTA}>${RESET} Választás [1-2]: "
+            $choice = Read-Host
+            switch ($choice) {
+                "1" { $script:CI_AGENT_PERMISSIONS_CHOICE = "rules" }
+                ""  { $script:CI_AGENT_PERMISSIONS_CHOICE = "rules" }
+                "2" { $script:CI_AGENT_PERMISSIONS_CHOICE = "skip" }
+                default { Write-Warn "Kérlek válassz 1 és 2 közül." }
+            }
+            if (-not [string]::IsNullOrWhiteSpace($script:CI_AGENT_PERMISSIONS_CHOICE)) { break }
+        }
+        Write-Host ""
+    }
 
     if ($script:CI_AGENT_CHOICE -eq "command") {
         Write-Host "  ${WHITE}Mi legyen a parancs sablonja?${RESET}"
@@ -611,6 +627,9 @@ function Build-HelperCiArgs {
     }
     if (-not [string]::IsNullOrWhiteSpace($script:CI_AGENT_COMMAND_CHOICE)) {
         $args_list += @("--ci-agent-command", $script:CI_AGENT_COMMAND_CHOICE)
+    }
+    if (-not [string]::IsNullOrWhiteSpace($script:CI_AGENT_PERMISSIONS_CHOICE)) {
+        $args_list += @("--ci-agent-permissions", $script:CI_AGENT_PERMISSIONS_CHOICE)
     }
     if (-not [string]::IsNullOrWhiteSpace($DocsBaseUrl)) {
         $args_list += @("--docs-base-url", $DocsBaseUrl)
@@ -1013,6 +1032,11 @@ function Show-Summary {
         Write-Host ""
         Write-Host "  ${WHITE}Ciklusvég:${RESET} ${BOLD}központosított${RESET} ${GRAY}(a review és a merge a CI/CD-n fut)${RESET}"
         Write-Host "  ${WHITE}CI-ágens:${RESET}  ${BOLD}$($script:CI_AGENT_CHOICE)${RESET} ${GRAY}(bedrótozva a ${BOLD}.ci/${RESET}${GRAY} belépőibe)${RESET}"
+        if ($script:CI_AGENT_CHOICE -eq "antigravity") {
+            $perm = $script:CI_AGENT_PERMISSIONS_CHOICE
+            if ([string]::IsNullOrWhiteSpace($perm)) { $perm = "rules" }
+            Write-Host "  ${WHITE}Engedélyek:${RESET} ${BOLD}${perm}${RESET} ${GRAY}(a projekt parancsai: AS_CI_ALLOWED_COMMANDS)${RESET}"
+        }
         Write-Host ""
         Write-Host "  ${GRAY}A ${DIM}$($script:PROJECT_PATH)/.ci/${RESET}${GRAY} mappa ${BOLD}keret-tulajdon${RESET}${GRAY} - újratelepítéskor felülíródik,"
         Write-Host "  ezért ne szerkeszd. Ami a tiéd (titkok, runner pool, szervezeti szabály),"
@@ -1118,13 +1142,15 @@ Parameterek:
   -Force                 utkozesnel felulir (enelkul nem interaktiv modban MEGALL)
   -SddMode <mod>         isolated | centralized                      (default: isolated)
                          `centralized` eseten jon letre a `.ci/` mappa
-  -CiAgent <nev>         claude-code | cursor | copilot | command
+  -CiAgent <nev>         claude-code | cursor | copilot | antigravity | command
                          KOTELEZO `-SddMode centralized` mellett.
-                         Az 'antigravity' NEM valaszthato: CI-agenskent nincs
-                         bekotve (a 2026-09-22-i "nincs headless mod" meres az
-                         IDE-binaris 'antigravity chat' parancsara szolt; az
-                         'agy -p' headless modja meg nincs a CI-belepokben).
+                         Az 'antigravity' az 'agy' CLI ('agy -p', 1.2.11+).
   -CiAgentCommand <s>    a `command` ag parancs-sablonja, `{prompt}` helyorzovel
+  -CiAgentPermissions <m> rules | skip   (default: rules; csak '-CiAgent antigravity' mellett)
+                         rules: a futtato settings.json-jaba osszefesult szabalylista
+                         (a projekt parancsai: AS_CI_ALLOWED_COMMANDS env var);
+                         skip: --dangerously-skip-permissions - csak eldobhato,
+                         izolalt futtaton, szuk secret-korrel
   -DocsBaseUrl <URL>     a zaro uzenetek dokumentacio-linkjenek alapja
                          (default: https://github.com/berkiadamalerant; kornyezeti
                          valtozoval is: ALESPEC_DOCS_BASE_URL)
@@ -1156,6 +1182,7 @@ function Initialize-FromParams {
     if (-not [string]::IsNullOrWhiteSpace($SddMode))        { $script:SDD_MODE_CHOICE = $SddMode;               $script:NON_INTERACTIVE = $true }
     if (-not [string]::IsNullOrWhiteSpace($CiAgent))        { $script:CI_AGENT_CHOICE = $CiAgent;               $script:NON_INTERACTIVE = $true }
     if (-not [string]::IsNullOrWhiteSpace($CiAgentCommand)) { $script:CI_AGENT_COMMAND_CHOICE = $CiAgentCommand; $script:NON_INTERACTIVE = $true }
+    if (-not [string]::IsNullOrWhiteSpace($CiAgentPermissions)) { $script:CI_AGENT_PERMISSIONS_CHOICE = $CiAgentPermissions; $script:NON_INTERACTIVE = $true }
 
     if (-not [string]::IsNullOrWhiteSpace($Path)) {
         if (-not (Test-Path $Path -PathType Container)) {
@@ -1178,12 +1205,21 @@ function Initialize-FromParams {
     # A hibát ITT kapjuk el, nem éles PR-en.
     if ($script:SDD_MODE_CHOICE -eq "centralized" -and
         [string]::IsNullOrWhiteSpace($script:CI_AGENT_CHOICE) -and $script:NON_INTERACTIVE) {
-        Write-Error "A -SddMode centralized mellett a -CiAgent kotelezo (claude-code | cursor | copilot | command)."
+        Write-Error "A -SddMode centralized mellett a -CiAgent kotelezo (claude-code | cursor | copilot | antigravity | command)."
         exit 2
     }
     if ($script:SDD_MODE_CHOICE -ne "centralized" -and
         -not [string]::IsNullOrWhiteSpace($script:CI_AGENT_CHOICE)) {
         Write-Error "A -CiAgent csak -SddMode centralized mellett ertelmes."
+        exit 2
+    }
+    if (-not [string]::IsNullOrWhiteSpace($script:CI_AGENT_PERMISSIONS_CHOICE) -and
+        -not [string]::IsNullOrWhiteSpace($script:CI_AGENT_CHOICE) -and $script:CI_AGENT_CHOICE -ne "antigravity") {
+        Write-Error "A -CiAgentPermissions csak -CiAgent antigravity mellett ertelmes."
+        exit 2
+    }
+    if (-not [string]::IsNullOrWhiteSpace($script:CI_AGENT_PERMISSIONS_CHOICE) -and $script:SDD_MODE_CHOICE -ne "centralized") {
+        Write-Error "A -CiAgentPermissions csak -SddMode centralized -CiAgent antigravity mellett ertelmes."
         exit 2
     }
     if ($script:CI_AGENT_CHOICE -eq "command" -and

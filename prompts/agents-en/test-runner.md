@@ -12,6 +12,8 @@ inputs:
 outputs:
   - "Structured PASS/FAIL summary by category (unit / integration / e2e / regression / Sonar) + a concise list of failed tests and Sonar findings"
   - "Report artifacts as specified in the conventions.md `## <sec:cv_test_reporting>` table, in the round folder given by the caller (TR3)"
+shared:
+  - "shared/file-writes.md"
 tools: ["Bash", "Read", "Grep"]
 ---
 
@@ -111,6 +113,8 @@ command that is not auto-approved fails. Antigravity is like this.
 
 The caller (07-validate orchestrator) learns from this that **it itself**
 must run `run-tests.py` — it is the main agent, where approval works.
+
+<!-- INCLUDE:shared/file-writes.md -->
 
 ## What you NEVER do
 

@@ -64,6 +64,10 @@ SCRIPT_DIR=""
 if [ -n "${AS_SCRIPTS_DIR:-}" ]; then
   SCRIPT_DIR="${AS_SCRIPTS_DIR}"
 else
+  # Ugyanaz a mappa, mint a `ci-run-skill.sh`-é (előbb a bedrótozott ágens platform-mappája).
+  SCRIPT_DIR="$(bash "${CI_DIR}/ci-run-skill.sh" --scripts-dir 2>/dev/null)" || SCRIPT_DIR=""
+fi
+if [ -z "$SCRIPT_DIR" ]; then
   for _d in .claude/scripts .cursor/scripts .agents/scripts .codex/scripts .github/scripts; do
     if [ -f "${PROJECT_ROOT}/${_d}/lang_keys.py" ]; then SCRIPT_DIR="${PROJECT_ROOT}/${_d}"; break; fi
   done

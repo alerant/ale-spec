@@ -9,6 +9,8 @@ inputs:
 outputs:
   - "Javított forráskód és tesztek + a munkalista lezárt tételei és a kör check-log.md-je (a tasks.md-hez nem nyúl)"
   - "Összefoglaló az orchestrátornak: elvégzett javítások + (ha van) eszkalációs jelzés vagy kérdés"
+shared:
+  - "shared/file-writes.md"
 tools: ["Read", "Edit", "Write", "Grep", "Glob", "Bash"]
 ---
 
@@ -51,6 +53,10 @@ Ilyenkor:
 A hívó orchestrátor a következő validálási körben (`run-tests.py`) úgyis
 lefuttatja a teljes készletet — a hurok emiatt nem törik el, de egy hamis zöld
 igen.
+
+---
+
+<!-- INCLUDE:shared/file-writes.md -->
 
 ---
 

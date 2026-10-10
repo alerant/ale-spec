@@ -129,6 +129,7 @@ python3 <platform-scripts-mappa>/round-log.py open \
   --trigger "the first run of 07-validate"
 ```
 
+- The `--timestamp` is a concrete string: get it with a separate `date '+%Y-%m-%d %H:%M'` call and write the printed value in — not `$(date …)` (see the timestamp rule of the loop).
 - The value of `--type` is `full` or `quick` (see "Round types"), the `--trigger` is the trigger of the round in understandable words (the first run of 07-validate / after fix N / a confirming round / the continuation of an interrupted run).
 - The last line of the output is the **`round-subdir:`** — hand this path over to `run-tests.py`, to the `test-runner` and to the report gate.
 - **When continuing an interrupted run** add the `--reuse-open` flag: if the last round is still `in progress`, it does not open a new one.

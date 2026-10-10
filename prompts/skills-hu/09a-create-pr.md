@@ -19,10 +19,13 @@ scripts:
   - "scripts/drift-check.py — a függő drift kapuja és a beépítés ellenőrzése"
 shared:
   - "shared/drift.md"
+  - "shared/file-writes.md"
 ---
 # 09a — PR létrehozása
 <!-- INCLUDE:lang/output-language.md#output-language -->
 <!-- INCLUDE:shared/context-check.md -->
+
+<!-- INCLUDE:shared/file-writes.md -->
 
 <!-- INCLUDE:shared/drift.md#drift-gate -->
 
