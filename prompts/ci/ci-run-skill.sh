@@ -409,7 +409,8 @@ agy_report_auth() {
 
 # A `rules` mód szabálylistája, soronként egy `agy`-szabály. Az illesztés szavanként
 # előtag, csillag nélkül; összetett parancsnál minden tagnak kell szabály; a fájlba
-# irányítás semmilyen szabállyal nem engedhető (mérve) — ezért írnak az ágensek
+# irányítást előtagos szabály nem engedi (mérve; a `command(*)` mindent engedne — az a
+# `skip` megfelelője, ezért nincs a listán) — ezért írnak az ágensek
 # fájl-eszközzel. Csupasz értelmező (`python3`, `bash`) SZÁNDÉKOSAN nincs a listán:
 # tetszőleges kódot engedne.
 agy_rules() {
