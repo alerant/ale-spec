@@ -99,4 +99,4 @@
 - [ ] `P5b` GitHub Actions-ben, a minta pipeline-nal (telepítés, secret, önfrissítés kikapcsolva) — fizetős `GEMINI_API_KEY` secretként (a Felhasználó állítja be; híján a `P5b` elmarad — az ingyenes kulcs kerete kevés, 2.15); push és PR csak a Felhasználó jóváhagyása után (forrás 8./4.)
 
 ### `P6` — meta-prompt
-- [ ] állapot-bekezdés a tanulsággal; a `ci-run-skill.sh` sora a script-táblában; a közös blokkok táblája (`file-writes.md`); a tizenegy ellenőrzőpont 1. pontjához a `Write`-tal bővült két ágens
+- [x] állapot-bekezdés a tanulsággal; a `ci-run-skill.sh` sora a script-táblában; a közös blokkok táblája (`file-writes.md`); a tizenegy ellenőrzőpont 1. pontjához a `Write`-tal bővült két ágens
