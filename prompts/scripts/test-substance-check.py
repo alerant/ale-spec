@@ -35,7 +35,7 @@ import re
 import sys
 from pathlib import Path
 
-from lang_keys import sec
+from lang_keys import sec, ui
 
 TEST_SECTIONS = ("unit_tests", "integration_tests", "e2e_tests")
 HEADING_RE = re.compile(r"^(#{2,5})\s+(.*)$")
@@ -83,11 +83,11 @@ def judge(body, kind, skipped=False):
         return None, None                     # kihagyott teszt — nem ítélünk
     lines = meaningful_lines(body, kind)
     if not lines:
-        return True, "a törzs üres (csak komment vagy semmi)"
+        return True, ui("tsc_c216")
     if all(TRIVIAL_LINE_RE.match(l) for l in lines):
-        return True, "a törzs kizárólag triviális állítás/üres váz (`" + "`, `".join(lines[:3]) + "`)"
+        return True, ui("tsc_c217", v1="`, `".join(lines[:3]))
     if not ASSERT_TOKEN_RE.search(strip_comments(body, kind)):
-        return True, "a törzsben egyetlen asszertáció (assert/expect) és `raise`/`throw` sincs"
+        return True, ui("tsc_c218")
     return None, None
 
 
@@ -207,17 +207,17 @@ def task_selectors(tasks_text):
         target = files[0] if files else None
         sel = re.search(r"::([\w]+)", cmd)
         if sel:
-            out.append((task, target, sel.group(1), "::<függvény>"))
+            out.append((task, target, sel.group(1), ui("tsc_c219")))
             continue
         sel = re.search(r"(?:-t|--test-name-pattern|--testNamePattern)\s+(\"[^\"]+\"|'[^']+'|\S+)", cmd)
         if sel:
-            out.append((task, target, sel.group(1).strip("\"'"), '-t "<név>"'))
+            out.append((task, target, sel.group(1).strip("\"'"), ui("tsc_c220")))
             continue
         sel = re.search(r"-k\s+(\"[^\"]+\"|'[^']+'|[^\s;&|)]+)", cmd)
         if sel:
             pattern = sel.group(1).strip("\"'")
             if re.search(r"\b(and|or|not)\b", pattern):
-                out.append((task, target, None, f"-k logikai kifejezés (`{pattern}`) — nem ítélünk"))
+                out.append((task, target, None, ui("tsc_c222", pattern=pattern)))
             else:
                 out.append((task, target, pattern, "-k <minta>"))
     return out
@@ -241,9 +241,9 @@ def check_substance(files, repo_root, planned_new):
         path = (repo_root / rel)
         if not path.exists():
             if rel in planned_new:
-                infos.append(f"`{rel}` még nem létezik (a plan új fájlként tervezi) — kimarad")
+                infos.append(ui("tsc_c223", rel=rel))
             else:
-                infos.append(f"`{rel}` nem található a `{repo_root}` alatt — kimarad")
+                infos.append(ui("tsc_c224", rel=rel, repo_root=repo_root))
             continue
         ext = path.suffix.lower()
         if ext in PY_EXT:
@@ -251,11 +251,10 @@ def check_substance(files, repo_root, planned_new):
         elif ext in JS_EXT:
             kind, funcs = "js", js_functions(path.read_text(encoding="utf-8", errors="replace"))
         else:
-            infos.append(f"`{rel}`: a `{ext}` kiterjesztéshez nincs konzervatív "
-                         "függvény-felismerő — kimarad (nem találgatunk)")
+            infos.append(ui("tsc_c225", rel=rel, ext=ext))
             continue
         if not funcs:
-            infos.append(f"`{rel}`: nem találtam teszt-függvényt — kimarad")
+            infos.append(ui("tsc_c221", rel=rel))
             continue
         for name, line, body, skipped in funcs:
             bad, why = judge(body, kind, skipped)
@@ -266,27 +265,27 @@ def check_substance(files, repo_root, planned_new):
 
 def main():
     _force_utf8_output()
-    ap = argparse.ArgumentParser(description="Teszt-tartalom kapu (TB1) és szelektor-létezés (TB2).")
-    ap.add_argument("cycle_dir", help="a ciklus mappája (specs/cycle-NN-<name>)")
-    ap.add_argument("--repo-root", default=".", help="a projekt gyökere (alap: .)")
-    ap.add_argument("--files", nargs="*", help="célzott futtatás: csak ezek a fájlok (TB1)")
-    ap.add_argument("--tasks", help="a tasks.md útvonala (alap: a ciklus-mappa tasks.md-je)")
+    ap = argparse.ArgumentParser(description=ui("tsc_h182"))
+    ap.add_argument("cycle_dir", help=ui("tsc_h183"))
+    ap.add_argument("--repo-root", default=".", help=ui("tsc_h184"))
+    ap.add_argument("--files", nargs="*", help=ui("tsc_h185"))
+    ap.add_argument("--tasks", help=ui("tsc_h186"))
     ap.add_argument("--selectors-only", action="store_true",
-                    help="csak a TB2 (szelektor-létezés) fut — a 07 INDULÁSÁHOZ")
+                    help=ui("tsc_h187"))
     args = ap.parse_args()
 
     cycle = Path(args.cycle_dir)
     if not cycle.is_dir():
-        print(f"HIBA: nincs ilyen ciklusmappa: {cycle}", file=sys.stderr)
+        print(ui("tsc_no_cycle_dir", cycle=cycle), file=sys.stderr)
         return 2
     repo_root = Path(args.repo_root)
     plan_path = cycle / "plan.md"
     plan_text = plan_path.read_text(encoding="utf-8") if plan_path.exists() else None
     if plan_text is None and not args.files:
-        print(f"HIBA: nincs plan.md a(z) {cycle} alatt (és nincs --files sem)", file=sys.stderr)
+        print(ui("tsc_no_plan", cycle=cycle), file=sys.stderr)
         return 2
 
-    print(f"TESZT-TARTALOM KAPU — {cycle}")
+    print(ui("tsc_title", cycle=cycle))
     failed = False
 
     planned_new = planned_paths(plan_text) if plan_text else set()
@@ -294,27 +293,27 @@ def main():
     if not args.selectors_only:
         files = args.files if args.files else plan_test_files(plan_text)
         if not files:
-            print("  · a plan teszt-szekcióiban nincs `#### <tesztfájl>` adatlap — a TB1 kimarad")
+            print(ui("tsc_no_sheets"))
         else:
             findings, infos = check_substance(files, repo_root, planned_new)
             for msg in infos:
                 print(f"  · {msg}")
             if findings:
                 failed = True
-                print(f"  ✗ {len(findings)} vacuous teszt-törzs (TB1) — a teszt zöld, de nem bizonyít semmit:")
+                print(ui("tsc_vacuous", v1=len(findings)))
                 for rel, line, name, why in findings:
                     print(f"      ✗ {rel}:{line} {name} — {why}")
             else:
-                print(f"  ✓ a vizsgált {len(files)} tesztfájlban nincs vacuous teszt-törzs (TB1)")
+                print(ui("tsc_no_vacuous", v1=len(files)))
 
     tasks_path = Path(args.tasks) if args.tasks else cycle / "tasks.md"
     tasks_text = tasks_path.read_text(encoding="utf-8") if tasks_path.exists() else None
     if tasks_text is None:
-        print(f"  · nincs {tasks_path} — a TB2 kimarad")
+        print(ui("tsc_no_tasks", tasks_path=tasks_path))
     else:
         selectors = task_selectors(tasks_text)
         if not selectors:
-            print("  · a `[CHECK]` parancsokban nincs teszt-szelektor — a TB2 kimarad")
+            print(ui("tsc_no_selector"))
         else:
             missing = []
             for task, rel, sel, shape in selectors:
@@ -322,28 +321,26 @@ def main():
                     print(f"  · {task}: {shape}")
                     continue
                 if rel is None:
-                    print(f"  · {task}: a parancsból nem azonosítható tesztfájl (`{sel}`) — kimarad")
+                    print(ui("tsc_no_test_file", task=task, sel=sel))
                     continue
                 path = repo_root / rel
                 if not path.exists():
                     if rel in planned_new:
-                        print(f"  · {task}: a(z) `{rel}` még nem létezik (a plan új fájlként "
-                              "tervezi, a 06 még nem futott) — kimarad")
+                        print(ui("tsc_not_yet", task=task, rel=rel))
                     else:
-                        missing.append(f"{task} — a(z) `{rel}` fájl nem létezik")
+                        missing.append(ui("tsc_c226", task=task, rel=rel))
                     continue
                 if sel not in path.read_text(encoding="utf-8", errors="replace"):
-                    missing.append(f"{task} — a(z) `{rel}` nem tartalmazza a `{sel}` tesztet")
+                    missing.append(ui("tsc_w_no_test", task=task, rel=rel, sel=sel))
             if missing:
                 failed = True
-                print(f"  ✗ {len(missing)} `[CHECK]` szelektor nem létezik (TB2) — a parancs "
-                      "futtatáskor hibával állna le:")
+                print(ui("tsc_selector_missing", v1=len(missing)))
                 for msg in missing:
                     print(f"      ✗ {msg}")
             else:
-                print(f"  ✓ mind a {len(selectors)} `[CHECK]` szelektor létezik a tesztfájlban (TB2)")
+                print(ui("tsc_selectors_ok", v1=len(selectors)))
 
-    print("EREDMÉNY: " + ("BUKOTT — a fenti ✗ pontokat rendezd" if failed else "OK"))
+    print(ui("tsc_result") + ("BUKOTT — a fenti ✗ pontokat rendezd" if failed else "OK"))
     return 1 if failed else 0
 
 

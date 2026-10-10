@@ -624,7 +624,7 @@ python3 <platform-scripts-mappa>/analyze-gate-check.py specs/cycle-NN-<cycle-nam
 > **A teszt-oldali checkek ebben a módban szándékosan NEM futnak** (`TS1–TS8`, `TA1`, `TI1`, `PH1`, `TS7`, a lefedettségi lánc és a `<sec:machine_run_table>` megléte) — azokat a `03b` lezárása méri a teljes `--plan-only` móddal. Egy kizárólag teszttel igazolt `DoD-NN` itt még **nem lehet** lefedve; ha ezeket most mérnénk, a kapu hamis FAIL-t adna.
 
 - **`0`** → folytatható a lezárás.
-- **`1`** → **nincs státuszváltás.** A `célfázis: 03` tételeket **most javítsd**, majd futtasd újra a kaput; a `célfázis: 02` tételeket a *Spec kritika* / *Megállási szabályok* szerint irányítsd vissza a 02-be — a spec-et magad nem írod.
+- **`1`** → **nincs státuszváltás.** A `<ui:mk_target_phase>: 03` tételeket **most javítsd**, majd futtasd újra a kaput; a `<ui:mk_target_phase>: 02` tételeket a *Spec kritika* / *Megállási szabályok* szerint irányítsd vissza a 02-be — a spec-et magad nem írod.
 - **`2`** → használati hiba → jelezd, ne találgass.
 
 > **Miért itt (M):** ezek a hibák eddig a `05-analyze` első körében derültek ki, két fázissal később — ott egy fixer-subagent és egy analyzer-kör kellett hozzájuk. Itt egy szkriptfutás és egy célzott javítás.

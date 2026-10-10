@@ -41,7 +41,7 @@ import re
 import sys
 from pathlib import Path
 
-from lang_keys import fld, sec, st
+from lang_keys import fld, sec, st, ui, doc
 
 # ── átvett minták (MT13: MÁSOLÁS, nem refaktor) ───────────────────────────────
 # Az alábbi minták és a `section_span` / `check_path_format` logika az
@@ -242,21 +242,16 @@ def check_placeholders(lines, f):
             for rx in (KO1_PLACEHOLDER_RE, ANGLE_PLACEHOLDER_RE, WORD_PLACEHOLDER_RE):
                 m = rx.search(line)
                 if m:
-                    f.add("MG3", "—", f"manual-test-plan.md:{lineno} placeholder áll konkrét "
-                                      f"érték helyett: `{m.group(0)[:70]}` (szekció: {sec(key)}) — "
-                                      f"a hiányzó adatot a plan.md-ből vagy a kódból kell feloldani, "
-                                      f"ami erre a ciklusra nem értelmezhető, oda `—` kerül")
+                    f.add("MG3", "—", ui("mtg_placeholder", lineno=lineno, v1=m.group(0)[:70], v2=sec(key)))
                     break
         for header, rows in parse_tables(body):
             for lineno, cells in rows:
                 bad = [i for i, c in enumerate(cells)
                        if not c or ELLIPSIS_CELL_RE.match(c)]
                 if bad:
-                    name = cells[0] if cells and cells[0] else "(üres sor)"
+                    name = cells[0] if cells and cells[0] else ui("mtg_c097")
                     label = header[bad[0]] if bad[0] < len(header) and header[bad[0]] else f"#{bad[0] + 1}"
-                    f.add("MG3", "—", f"manual-test-plan.md:{lineno} a `{name}` sorában "
-                                      f"{len(bad)} kitöltetlen cella van (első: `{label}`) — "
-                                      f"üresen nem hagyható, `—`-t írj oda, ha nem értelmezhető")
+                    f.add("MG3", "—", ui("mtg_empty_cells", lineno=lineno, name=name, v1=len(bad), label=label))
 
 
 # ── tesztcsoportok ────────────────────────────────────────────────────────────
@@ -295,9 +290,7 @@ def check_groups(lines, f):
     """MG4 — minden csoport teljes; MG9 — `curl` ↔ ```http blokk szimmetria."""
     groups = test_groups(lines)
     if not groups:
-        f.add("MG4", "—", f"a `{sec('mt_manual_groups')}` szekcióban nincs egyetlen "
-                          f"`### TG-NN — <név>  (DoD-NN)` alakú tesztcsoport sem — "
-                          f"a kézi tesztterv lényege ez a szekció")
+        f.add("MG4", "—", ui("mtg_no_groups", v1=sec('mt_manual_groups')))
         return groups
 
     for g in groups:
@@ -308,8 +301,7 @@ def check_groups(lines, f):
             if not re.search(r"\*\*\s*" + re.escape(fld(key)) + r"\s*:", text, re.IGNORECASE):
                 missing.append(f"`{fld(key)}`")
         if missing:
-            f.add("MG4", "—", f"{g['id']} (manual-test-plan.md:{g['lineno']}): hiányzó sor: "
-                              f"{', '.join(missing)}")
+            f.add("MG4", "—", ui("mtg_missing_row", v1=g['id'], v2=g['lineno'], v3=', '.join(missing)))
 
         step_table = None
         for header, rows in parse_tables(body):
@@ -318,25 +310,19 @@ def check_groups(lines, f):
                 step_table = (header, rows)
                 break
         if step_table is None:
-            f.add("MG4", "—", f"{g['id']} (manual-test-plan.md:{g['lineno']}): nincs lépés-tábla "
-                              f"(`{fld('f_steps')}` / `{fld('f_expected_result')}` oszlopokkal)")
+            f.add("MG4", "—", ui("mtg_no_step_table", v1=g['id'], v2=g['lineno'], v3=fld('f_steps'), v4=fld('f_expected_result')))
             continue
         header, rows = step_table
         if not rows:
-            f.add("MG4", "—", f"{g['id']} (manual-test-plan.md:{g['lineno']}): a lépés-tábla "
-                              f"egyetlen adatsort sem tartalmaz")
+            f.add("MG4", "—", ui("mtg_step_table_empty", v1=g['id'], v2=g['lineno']))
         idx = col_index(header, fld("f_expected_result"))
         if idx is None:
-            f.add("MG4", "—", f"{g['id']} (manual-test-plan.md:{g['lineno']}): a lépés-táblából "
-                              f"hiányzik a `{fld('f_expected_result')}` oszlop")
+            f.add("MG4", "—", ui("mtg_step_col_missing", v1=g['id'], v2=g['lineno'], v3=fld('f_expected_result')))
         else:
             for lineno, cells in rows:
                 value = cells[idx].strip() if idx < len(cells) else ""
                 if not value or value.lower() in EMPTY_VALUES or ELLIPSIS_CELL_RE.match(value):
-                    f.add("MG4", "—", f"{g['id']} (manual-test-plan.md:{lineno}): a lépés "
-                                      f"`{fld('f_expected_result')}` cellája üres vagy jelöletlen — "
-                                      f"konkrét státuszkód / mezőnév / képernyő-elem kell ide, "
-                                      f"a „működik\" nem elfogadható")
+                    f.add("MG4", "—", ui("mtg_step_cell_empty", v1=g['id'], lineno=lineno, v2=fld('f_expected_result')))
 
         # MG9 — a két hívási alak együtt jár: a `curl` a terminálnak, a `.http`
         # blokk a VSCode REST Client / IntelliJ felületének. Az egyik nélkül a
@@ -345,11 +331,9 @@ def check_groups(lines, f):
         has_http = any(FENCE_RE.match(line) and FENCE_RE.match(line).group(1).lower() == "http"
                        for _, line in body)
         if has_curl and not has_http:
-            f.add("MG9", "—", f"{g['id']} (manual-test-plan.md:{g['lineno']}): van `curl` hívás, "
-                              f"de nincs ```http blokk — a `.http` alak is kötelező (MT11)")
+            f.add("MG9", "—", ui("mtg_curl_no_http", v1=g['id'], v2=g['lineno']))
         if has_http and not has_curl:
-            f.add("MG9", "—", f"{g['id']} (manual-test-plan.md:{g['lineno']}): van ```http blokk, "
-                              f"de nincs `curl` hívás — a `curl` alak is kötelező (MT11)")
+            f.add("MG9", "—", ui("mtg_http_no_curl", v1=g['id'], v2=g['lineno']))
     return groups
 
 
@@ -359,14 +343,13 @@ def check_group_ids(lines, groups, f):
     nums = [g["num"] for g in groups]
     dupes = sorted({n for n in nums if nums.count(n) > 1})
     if dupes:
-        f.add("MG10", "—", "duplikált tesztcsoport-azonosító: "
+        f.add("MG10", "—", ui("mtg_dup_group")
                            + ", ".join(f"TG-{n:02d}" for n in dupes))
     if nums:
         expected = list(range(1, len(nums) + 1))
         if sorted(nums) != expected:
             missing = [n for n in expected if n not in nums]
-            f.add("MG10", "—", f"a `TG-NN` sorszámozás hézagos: {len(nums)} csoport van, "
-                               f"de hiányzik: {', '.join(f'TG-{n:02d}' for n in missing)}")
+            f.add("MG10", "—", ui("mtg_tg_gap", v1=len(nums), v2=', '.join(f'TG-{n:02d}' for n in missing)))
 
     header_pairs = {(d, g["id"]) for g in groups for d in g["dods"]}
     table_pairs = set()
@@ -378,16 +361,12 @@ def check_group_ids(lines, groups, f):
                 for t in tgs:
                     table_pairs.add((d, t))
     if not table_pairs and header_pairs:
-        f.add("MG10", "—", f"a `{sec('mt_coverage')}` tábla üres vagy hiányzik, miközben a "
-                           f"csoport-fejlécek {len(header_pairs)} `DoD-NN → TG-NN` párt "
-                           f"deklarálnak")
+        f.add("MG10", "—", ui("mtg_empty_table", v1=sec('mt_coverage'), v2=len(header_pairs)))
     else:
         for pair in sorted(header_pairs - table_pairs):
-            f.add("MG10", "—", f"a `{pair[0]} → {pair[1]}` pár a csoport-fejlécben szerepel, "
-                               f"de a `{sec('mt_coverage')}` táblában nem")
+            f.add("MG10", "—", ui("mtg_pair_not_in_table", v1=pair[0], v2=pair[1], v3=sec('mt_coverage')))
         for pair in sorted(table_pairs - header_pairs):
-            f.add("MG10", "—", f"a `{pair[0]} → {pair[1]}` pár a `{sec('mt_coverage')}` táblában "
-                               f"szerepel, de a `{pair[1]}` csoport fejlécében nem")
+            f.add("MG10", "—", ui("mtg_pair_not_in_heading", v1=pair[0], v2=pair[1], v3=sec('mt_coverage')))
 
 
 # ── MG5 ───────────────────────────────────────────────────────────────────────
@@ -418,10 +397,7 @@ def not_manual_dods(lines, f):
                 continue
             reason = cells[1].strip() if len(cells) > 1 else ""
             if not reason or reason.lower() in EMPTY_VALUES or ELLIPSIS_CELL_RE.match(reason):
-                f.add("MG5", "—", f"manual-test-plan.md:{lineno} a `{', '.join(dods)}` a "
-                                  f"`{sec('mt_not_manual')}` táblában indoklás nélkül áll — "
-                                  f"MT10: egy mondat indoklás kötelező, különben a DoD-pont "
-                                  f"lefedetlen")
+                f.add("MG5", "—", ui("mtg_no_reason", lineno=lineno, v1=', '.join(dods), v2=sec('mt_not_manual')))
                 continue
             accepted.update(dods)
     return accepted
@@ -431,20 +407,16 @@ def check_dod_coverage(lines, spec_text, groups, f, spec_name="spec.md"):
     """MG5 — kétirányú DoD-lefedettség."""
     for g in groups:
         if not g["dods"]:
-            f.add("MG5", "—", f"{g['id']} (manual-test-plan.md:{g['lineno']}): a fejléc egyetlen "
-                              f"`DoD-NN`-t sem nevez meg — MT6: minden csoport visszavezet egy "
-                              f"`DoD-NN`-re vagy egy spec-tesztesetre")
+            f.add("MG5", "—", ui("mtg_no_dod_in_heading", v1=g['id'], v2=g['lineno']))
     covered = {d for g in groups for d in g["dods"]} | not_manual_dods(lines, f)
     if spec_text is None:
-        return f"nincs {spec_name} — a visszirány kimarad"
+        return ui("mtg_c088", spec_name=spec_name)
     ids = [f"DoD-{n}" for n in dod_ids(spec_text)]
     if not ids:
-        return f"a {spec_name} `{sec('definition_of_done')}` szekciójában nincs `DoD-NN` — a visszirány kimarad"
+        return ui("mtg_c089", spec_name=spec_name, v1=sec('definition_of_done'))
     missing = [d for d in ids if d not in covered]
     for d in missing:
-        f.add("MG5", "—", f"a {spec_name} `{d}` pontja lefedetlen: nem szerepel egyetlen "
-                          f"tesztcsoport fejlécében sem, és a `{sec('mt_not_manual')}` táblában "
-                          f"sincs indoklással")
+        f.add("MG5", "—", ui("mtg_dod_uncovered", spec_name=spec_name, d=d, v1=sec('mt_not_manual')))
     return f"{len(ids) - len(missing)}/{len(ids)} `DoD-NN` lefedve"
 
 
@@ -454,7 +426,7 @@ def check_startup_commands(lines, f):
     indító parancs."""
     body = section_lines(lines, sec("mt_environment"))
     if not body:
-        return "a szekció hiányzik (MG2)"
+        return ui("mtg_c090")
     checked = 0
     for header, rows in parse_tables(body):
         idx = col_index(header, fld("f_startup"))
@@ -463,19 +435,16 @@ def check_startup_commands(lines, f):
         for lineno, cells in rows:
             checked += 1
             value = cells[idx].strip().strip("`").strip() if idx < len(cells) else ""
-            name = cells[0] if cells and cells[0] else "(névtelen komponens)"
+            name = cells[0] if cells and cells[0] else ui("mtg_c094")
             if (not value or value.lower() in EMPTY_VALUES
                     or ELLIPSIS_CELL_RE.match(value)
                     or ANGLE_PLACEHOLDER_RE.search(value)
                     or KO1_PLACEHOLDER_RE.search(value)):
-                f.add("MG6", "—", f"manual-test-plan.md:{lineno} a `{name}` komponens "
-                                  f"`{fld('f_startup')}` cellájában nincs konkrét parancs "
-                                  f"(`{value or 'üres'}`) — ez a terv első lépése, találgatni nem lehet")
+                f.add("MG6", "—", ui("mtg_no_command", lineno=lineno, name=name, v1=fld('f_startup'), v2=value or ui("mtg_c101")))
     if not checked:
-        f.add("MG6", "—", f"az 1. szekció táblájában nincs `{fld('f_startup')}` oszlop "
-                          f"kitöltött komponens-sorral")
-        return "nincs ellenőrizhető komponens-sor"
-    return f"{checked} komponens-sor ellenőrizve"
+        f.add("MG6", "—", ui("mtg_no_component_col", v1=fld('f_startup')))
+        return ui("mtg_c091")
+    return ui("mtg_c085", checked=checked)
 
 
 def machine_commands(plan_text):
@@ -503,18 +472,16 @@ def check_automated_tests(lines, plan_text, mode, cycle_path, f):
     parancsait; as-built módban a felsorolt eredmény-útvonalak léteznek."""
     body = section_lines(lines, sec("mt_automated_tests"))
     if not body:
-        return "a szekció hiányzik (MG2)"
+        return ui("mtg_c092")
     haystack = normalize_cmd("\n".join(line for _, line in body))
     commands = machine_commands(plan_text)
     for cmd in commands:
         if normalize_cmd(cmd) not in haystack:
-            f.add("MG7", "—", f"a plan.md `{sec('machine_run_table')}` táblájának `{cmd}` "
-                              f"parancsa nem szerepel a `{sec('mt_automated_tests')}` "
-                              f"szekcióban — a kézi tesztelő így nem tudja, mit futtat a gép")
+            f.add("MG7", "—", ui("mtg_command_missing", v1=sec('machine_run_table'), cmd=cmd, v2=sec('mt_automated_tests')))
 
-    note = f"{len(commands)} gépi parancs egyeztetve"
+    note = ui("mtg_c086", v1=len(commands))
     if mode != st("mtp_as_built").lower():
-        return note + " (a `planned` mód nem ellenőrzi az eredmény-útvonalakat)"
+        return ui("mtg_c093", note=note)
 
     results_line = None
     marker = re.compile(r"^\s*[-*]?\s*\**\s*`?" + re.escape(fld("f_test_results_so_far"))
@@ -525,9 +492,7 @@ def check_automated_tests(lines, plan_text, mode, cycle_path, f):
             results_line = (lineno, m.group(1))
             break
     if results_line is None:
-        f.add("MG7", "—", f"a `{sec('mt_automated_tests')}` szekcióból hiányzik a "
-                          f"`{fld('f_test_results_so_far')}:` sor — as-built módban itt kell "
-                          f"állnia a ténylegesen létező eredmény-fájlok listájának")
+        f.add("MG7", "—", ui("mtg_no_results_line", v1=sec('mt_automated_tests'), v2=fld('f_test_results_so_far')))
         return note
     lineno, value = results_line
     paths = re.findall(r"`([^`\n]+)`", value)
@@ -538,10 +503,8 @@ def check_automated_tests(lines, plan_text, mode, cycle_path, f):
             continue  # nem útvonal (pl. egy megjegyzés backtickben)
         checked += 1
         if not (cycle_path / candidate).exists() and not (Path(".") / candidate).exists():
-            f.add("MG7", "—", f"manual-test-plan.md:{lineno} a felsorolt eredmény-útvonal nem "
-                              f"létezik: `{candidate}` — as-built módban CSAK azt sorold fel, "
-                              f"ami tényleg ott van")
-    return note + f" · {checked} eredmény-útvonal ellenőrizve"
+            f.add("MG7", "—", ui("mtg_result_path_missing", lineno=lineno, candidate=candidate))
+    return ui("mtg_c087", note=note, checked=checked)
 
 
 # ── MG8 ───────────────────────────────────────────────────────────────────────
@@ -561,28 +524,25 @@ def check_path_format(docs, repo_root, f):
                 continue
             found = []
             for m in FILE_URI_RE.finditer(line):
-                found.append((m.group(0)[:70], "`file://` sémájú link"))
+                found.append((m.group(0)[:70], ui("mtg_c098")))
             for m in MACHINE_PATH_RE.finditer(line):
-                found.append((m.group(0)[:70], "gép-specifikus abszolút útvonal"))
+                found.append((m.group(0)[:70], ui("mtg_c099")))
             for m in PLACEHOLDER_PATH_RE.finditer(line):
-                found.append((m.group(0)[:70], "placeholder útvonal"))
+                found.append((m.group(0)[:70], ui("mtg_c100")))
             if not in_fence:
                 for m in MD_ABS_LINK_RE.finditer(line):
-                    found.append((m.group(1)[:70], "abszolút markdown-link"))
+                    found.append((m.group(1)[:70], ui("mtg_c102")))
                 for m in ABS_REPO_PATH_RE.finditer(line):
                     if (repo_root / m.group(1)).is_file():
-                        found.append((m.group(0)[:70], f"abszolút repó-útvonal (helyesen: `{m.group(1)}`)"))
+                        found.append((m.group(0)[:70], ui("mtg_c103", v1=m.group(1))))
             if found:
                 value, why = found[0]
-                extra = f" (+{len(found) - 1} további illeszkedő minta ugyanezen a soron)" if len(found) > 1 else ""
+                extra = ui("mtg_c096", v1=len(found) - 1) if len(found) > 1 else ""
                 hits += 1
                 if hits <= R1_MAX_PER_DOC:
-                    f.add("MG8", phase, f"{doc}:{lineno} {why}: `{value}`{extra} — a kód-/fájl-"
-                                        f"hivatkozás a repó gyökeréhez képest relatív, a "
-                                        f"dokumentum-link a fájl saját könyvtárához képest (RP1)")
+                    f.add("MG8", phase, ui("mtg_path_format", doc=doc, lineno=lineno, why=why, value=value, extra=extra))
         if hits > R1_MAX_PER_DOC:
-            f.add("MG8", phase, f"{doc}: további {hits - R1_MAX_PER_DOC} útvonal-formátum hiba "
-                                f"(nem listázva)")
+            f.add("MG8", phase, ui("mtg_more_path_errors", doc=doc, v1=hits - R1_MAX_PER_DOC))
 
 
 # ── main ──────────────────────────────────────────────────────────────────────
@@ -599,25 +559,24 @@ def read(path):
 
 def main():
     _force_utf8_output()
-    parser = argparse.ArgumentParser(description=__doc__,
+    parser = argparse.ArgumentParser(description=doc(__doc__, "mtg_doc"),
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("cycle_path", help="a ciklus mappája (pl. specs/cycle-07-oidc)")
+    parser.add_argument("cycle_path", help=ui("mtg_h091"))
     parser.add_argument("--mode", choices=("planned", "as-built"), default=None,
-                        help="a mód felülbírálása (alap: a fájl fejléc-státuszából)")
+                        help=ui("mtg_h092"))
     parser.add_argument("--repo-root", default=".",
-                        help="a repó gyökere az MG8 útvonal-feloldásához (alap: .)")
+                        help=ui("mtg_h093"))
     args = parser.parse_args()
 
     cycle = Path(args.cycle_path)
     if not cycle.is_dir():
-        print(f"HIBA: nem létező ciklusmappa: {cycle}", file=sys.stderr)
+        print(ui("mtg_no_cycle_dir", cycle=cycle), file=sys.stderr)
         return 2
 
     doc_path = cycle / "manual-test-plan.md"
     text = read(doc_path)
     if text is None:
-        print(f"HIBA: nincs meg a {doc_path}. Ez a kapu bemenete — futtasd le előbb a "
-              f"`/as-manual-test-plan` parancsot erre a ciklusra.", file=sys.stderr)
+        print(ui("mtg_no_doc", doc_path=doc_path), file=sys.stderr)
         return 2
 
     lines = text.splitlines()
@@ -625,11 +584,7 @@ def main():
     raw_status = header_field(lines[:20], "f_status")
     status = (raw_status or "").split("|")[0].strip().lower() if raw_status else None
     if status not in (planned, as_built):
-        print(f"HIBA (MG1): a {doc_path} fejlécéből hiányzik vagy érvénytelen a "
-              f"`**{fld('f_status')}:**` sor (talált érték: {raw_status!r}).\n"
-              f"Pótold a fájl fejlécében az alábbiak közül a helyessel:\n\n"
-              f"  **{fld('f_status')}:** {st('mtp_planned')}\n"
-              f"  **{fld('f_status')}:** {st('mtp_as_built')}\n", file=sys.stderr)
+        print(ui("mtg_mg1_bad", doc_path=doc_path, v1=fld('f_status'), raw_status=raw_status, v2=st('mtp_planned'), v3=st('mtp_as_built')), file=sys.stderr)
         return 2
     mode = {"planned": planned, "as-built": as_built}.get(args.mode, status)
 
@@ -642,63 +597,58 @@ def main():
     plan_text = read(cycle / "plan.md")
 
     f = Findings()
-    print(f"Kézi tesztterv kapu (MT5) — {doc_path}")
-    print(f"  mód: {mode}{' (--mode felülbírálás)' if args.mode else ''}")
-    print(f"  ✓ MG1 — fejléc-státusz: {status}")
+    print(ui("mtg_title", doc_path=doc_path))
+    print(ui("mtg_mode", mode=mode, v1=ui("mtg_c095") if args.mode else ''))
+    print(ui("mtg_mg1_ok", status=status))
 
     missing_sections = [sec(k) for k in MANDATORY_SECTIONS
                         if section_span(lines, sec(k))[0] is None]
     if missing_sections:
-        f.add("MG2", "—", "hiányzó kötelező szekció: " + ", ".join(f"`{s}`" for s in missing_sections))
-        print(f"  ✗ MG2 — {len(missing_sections)} kötelező szekció hiányzik")
+        f.add("MG2", "—", ui("mtg_missing_section") + ", ".join(f"`{s}`" for s in missing_sections))
+        print(ui("mtg_mg2_bad", v1=len(missing_sections)))
     else:
-        print(f"  ✓ MG2 — mind a {len(MANDATORY_SECTIONS)} kötelező szekció megvan")
+        print(ui("mtg_mg2_ok", v1=len(MANDATORY_SECTIONS)))
 
     before = len(f.items)
     check_placeholders(lines, f)
-    print(f"  {'✓' if len(f.items) == before else '✗'} MG3 — placeholder / üres cella az 1-4. "
-          f"szekcióban: {len(f.items) - before} találat")
+    print(ui("mtg_mg3", v1='✓' if len(f.items) == before else '✗', v2=len(f.items) - before))
 
     before = len(f.items)
     groups = check_groups(lines, f)
-    print(f"  {'✓' if len(f.items) == before else '✗'} MG4/MG9 — {len(groups)} tesztcsoport "
-          f"ellenőrizve: {len(f.items) - before} találat")
+    print(ui("mtg_mg4", v1='✓' if len(f.items) == before else '✗', v2=len(groups), v3=len(f.items) - before))
 
     before = len(f.items)
     note = check_dod_coverage(lines, spec_text, groups, f, spec_path.name)
-    print(f"  {'✓' if len(f.items) == before else '✗'} MG5 — DoD-lefedettség: {note}")
+    print(ui("mtg_mg5", v1='✓' if len(f.items) == before else '✗', note=note))
     if spec_text is None:
-        print("    · nincs spec.md / spec-plan.md a ciklus mappájában — a visszirány nem ellenőrizhető")
+        print(ui("mtg_no_spec"))
 
     before = len(f.items)
     note = check_startup_commands(lines, f)
-    print(f"  {'✓' if len(f.items) == before else '✗'} MG6 — indító parancsok: {note}")
+    print(ui("mtg_mg6", v1='✓' if len(f.items) == before else '✗', note=note))
 
     before = len(f.items)
     note = check_automated_tests(lines, plan_text, mode, cycle, f)
-    print(f"  {'✓' if len(f.items) == before else '✗'} MG7 — automata tesztek: {note}")
+    print(ui("mtg_mg7", v1='✓' if len(f.items) == before else '✗', note=note))
     if plan_text is None:
-        print("    · nincs plan.md a ciklus mappájában — a gépi parancsok nem egyeztethetők")
+        print(ui("mtg_no_plan"))
 
     before = len(f.items)
     check_path_format([("manual-test-plan.md", text, "—")], Path(args.repo_root), f)
-    print(f"  {'✓' if len(f.items) == before else '✗'} MG8 — útvonal-formátum (RP1): "
-          f"{len(f.items) - before} találat")
+    print(ui("mtg_mg8", v1='✓' if len(f.items) == before else '✗', v2=len(f.items) - before))
 
     before = len(f.items)
     check_group_ids(lines, groups, f)
-    print(f"  {'✓' if len(f.items) == before else '✗'} MG10 — azonosítók és lefedettségi tábla: "
-          f"{len(f.items) - before} találat")
+    print(ui("mtg_mg10", v1='✓' if len(f.items) == before else '✗', v2=len(f.items) - before))
 
     if not f.items:
-        print("\nKAPU OK — a kézi tesztterv gépiesen ellenőrizhető része hiánytalan.")
+        print(ui("mtg_ok"))
         return 0
 
-    print(f"\nKAPU BUKOTT — {len(f.items)} javítandó tétel:")
+    print(ui("mtg_failed", v1=len(f.items)))
     for code, msg in f.items:
         print(f"  ✗ [{code}] {msg}")
-    print("\nJavítsd a fenti pontokat, és futtasd újra a kaput. Legfeljebb 2 javító "
-          "próbálkozás, utána állj meg és kérdezz.")
+    print(ui("mtg_failed_todo"))
     return 1
 
 

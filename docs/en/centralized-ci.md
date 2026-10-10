@@ -407,7 +407,7 @@ Sending test results to an external test management system (**TestDino**, Report
 
 ### 6.2 Run examples
 
-Every example can be **copied verbatim**; the `<…>` placeholders are filled in by the project. The log lines of the scripts are in Hungarian — except the lines of the `antigravity` branch, which appear in the project's language (from the language table) — (the output excerpts come from a real run). **Verified by a real run (2026-10-09):** `--dry-run` and `--local --dry-run` (on a probe project installed in centralized mode, with a bare `origin` repo, in the green case, with a missing token, without `conventions.md` and without a Sonar section, with Hungarian and English as the project language), `ci-run-skill.sh --selftest` and `--resolve-cycle`. Calls touching the provider API (`ci-status.sh`, the full round) cannot run without a live PR — they are written up according to their contract.
+Every example can be **copied verbatim**; the `<…>` placeholders are filled in by the project. The log lines of the scripts are in the language of the project (from the language table); the output excerpts below come from a real run of an English project. **Verified by a real run (2026-10-09):** `--dry-run` and `--local --dry-run` (on a probe project installed in centralized mode, with a bare `origin` repo, in the green case, with a missing token, without `conventions.md` and without a Sonar section, with Hungarian and English as the project language), `ci-run-skill.sh --selftest` and `--resolve-cycle`. Calls touching the provider API (`ci-status.sh`, the full round) cannot run without a live PR — they are written up according to their contract.
 
 **1. Installing in the CI** — the pipeline clones the framework and installs with the full flag set (the script itself neither clones nor installs):
 
@@ -443,20 +443,20 @@ bash .ci/ci-run-review-merge.sh --dry-run
 ```
 
 ```text
-── A ciklus
-  ✓ a PR diffjéből feloldva: specs/cycle-05-demo
-── CE-PRE — előfeltételek (a drága lépés előtt)
-  ✓ GH_TOKEN beállítva
-  ✓ push-jog az origin/feature/cycle-05-demo ágra (dry-run)
-── DRY-RUN — a terv
-  ciklus: specs/cycle-05-demo · forrás-ág: feature/cycle-05-demo · cél-ág: main · szolgáltató: github
-  a kihagyás feltétele most: …
-  CE9 → CE4 merge origin/main → CE4/b verzió-léptetés → CE5 as-validate (pr-validate/,
-      kihagyható, ha a helyi PASS ugyanerre a kódra szól) → CE6 bizonyíték push → CE7 pipa → CE7/b roadmap-lezárás → CE8 merge
-  ✓ minden előfeltétel megvan — exit 0
+── The cycle
+  ✓ resolved from the PR diff: specs/cycle-05-demo
+── CE-PRE — preconditions (before the expensive step)
+  ✓ GH_TOKEN is set
+  ✓ push right on the origin/feature/cycle-05-demo branch (dry-run)
+── DRY-RUN — the plan
+  cycle: specs/cycle-05-demo · source branch: feature/cycle-05-demo · target branch: main · provider: github
+  the condition of the skip now: …
+  CE9 → CE4 merge origin/main → CE4/b version bump → CE5 as-validate (pr-validate/,
+      can be skipped if the local PASS is for the same code) → CE6 evidence push → CE7 check → CE7/b closing the roadmap → CE8 merge
+  ✓ every precondition is present — exit 0
 ```
 
-With a missing token the same stops with `exit 2`, naming the **variable**: `✗ hiányzik a GH_TOKEN (vagy GITHUB_TOKEN) — CE7 pipa · CE8 merge` ("GH_TOKEN (or GITHUB_TOKEN) is missing").
+With a missing token the same stops with `exit 2`, naming the **variable**: `✗ GH_TOKEN (or GITHUB_TOKEN) is missing — CE7 check · CE8 merge`.
 
 **5. With Sonar (`remote`)** — the command of the Sonar analysis stands in the list "Static and security checks" of `conventions.md`, and the scanner can be called from the pipeline's image; the address of the server is in `.alespec-env/sonar.env` (or the `SONAR_HOST_URL` env var), the entry point asks the API for the Quality Gate, for which the token is **mandatory** (otherwise `exit 2`):
 
@@ -607,16 +607,16 @@ bash .ci/ci-run-review-merge.sh --local --dry-run
 ```
 
 ```text
-ci-run-review-merge.sh — /…/proj (lokális mód)
-── CE1 — munkaterület (a pipeline checkoutjának átvétele)
-  ✓ forrás-ág: feature/cycle-01-demo @ c517ced · teljes history
-  ✓ lokális mód: tiszta munkafa, a helyi ág az originnel egyezik
-── CE-PRE — előfeltételek (a drága lépés előtt)
-  · lokális mód: a GH_TOKEN a helyi `gh` bejelentkezésből (gh auth token)
-  ✓ GH_TOKEN beállítva
-  ✓ lokális mód: a claude-code a helyi bejelentkezéssel fut (claude auth status)
+ci-run-review-merge.sh — /…/proj (local mode)
+── CE1 — workspace (taking over the checkout of the pipeline)
+  ✓ source branch: feature/cycle-05-demo @ 2614789 · full history
+  ✓ local mode: clean worktree, the local branch matches origin
+── CE-PRE — preconditions (before the expensive step)
+  · local mode: GH_TOKEN from the local `gh` login (gh auth token)
+  ✓ GH_TOKEN is set
+  ✓ local mode: claude-code runs with the local login (claude auth status)
   …
-  ✓ minden előfeltétel megvan — exit 0
+  ✓ every precondition is present — exit 0
 ```
 
 The **full round** the same way, without `--dry-run` — ⚠ this **really** validates, pushes, puts up the status check and **merges the PR**. For a demo, use a throwaway repo or cycle branch:
@@ -625,7 +625,7 @@ The **full round** the same way, without `--dry-run` — ⚠ this **really** val
 bash .ci/ci-run-review-merge.sh --local
 ```
 
-Without `--local` the script runs in CI mode and asks for the key of the `claude-code` agent from an env var (`✗ hiányzik az ANTHROPIC_API_KEY (vagy CLAUDE_CODE_OAUTH_TOKEN)`) — it does not look at the local login.
+Without `--local` the script runs in CI mode and asks for the key of the `claude-code` agent from an env var (`✗ ANTHROPIC_API_KEY (or CLAUDE_CODE_OAUTH_TOKEN) is missing`) — it does not look at the local login.
 
 **13. A local run with a local Sonar (podman)** — `Sonar mode: local` in the Sonar section of `conventions.md`, the scanner command in the list of static checks. **(A) The framework's container (`local`).** `/as-project-setup` (or `sonar_common.py init-local --project-key <key>`) picks a free port, and writes the name of the container and the volume into `.alespec-env/sonar.env`; the entry point (and `static-checks.py`) creates and starts the container itself — no hand-written `podman run` is needed:
 
@@ -635,11 +635,11 @@ bash .ci/ci-run-review-merge.sh --local --dry-run
 ```
 
 ```text
-── CE-PRE — prerequisites (before the expensive step)
-  ✓ the list of static checks: "Static and security checks"
-  ✓ Sonar (local): a helyi Sonar szerver fut (`ale-spec-sonar-shop`, http://127.0.0.1:9100)
+── CE-PRE — preconditions (before the expensive step)
+  ✓ the list of static checks: “Static and security checks”
+  ✓ Sonar (local): the local Sonar server is running (`ale-spec-sonar-shop`, http://127.0.0.1:9100)
   …
-  ✓ every prerequisite is present — exit 0
+  ✓ every precondition is present — exit 0
 ```
 
 The container carries the `ale-spec.managed=local` label, is bound to `127.0.0.1`, with a persistent volume; at the end of the validation `sonar_common.py stop-local` stops it. The framework does not touch a container without the label (for example an old, hand-started `sonarqube`).
@@ -654,8 +654,8 @@ bash .ci/ci-run-review-merge.sh --local --dry-run
 
 ```text
   · .alespec-secrets/ + .alespec-env/: SONAR_TOKEN, SONAR_MODE, SONAR_HOST, SONAR_PORT, SONAR_SCHEME, SONAR_PROJECT_KEY
-  ✓ Sonar (remote): a cím a .alespec-env/-ben, a token megvan
-  ✓ every prerequisite is present — exit 0
+  ✓ Sonar (remote): the address is in .alespec-env/, the token is present
+  ✓ every precondition is present — exit 0
 ```
 
 If a `remote` server pointing to the local machine is not running, the validation does not start it by itself, it asks. **Good to know:** in `local` mode a base scan runs before the first analysis, so the gate of "new code" measures from the first round; on an SELinux machine the volume of the scanner is `":/usr/src:z"`; `sonar-gate.py` waits for the background processing of the server before it queries the Quality Gate.

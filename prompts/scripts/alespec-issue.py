@@ -66,6 +66,7 @@ import urllib.error
 import urllib.request
 from datetime import datetime
 from pathlib import Path
+from lang_keys import ui, doc  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
 REPO_ENV = "ALESPEC_ISSUE_REPO"
@@ -918,23 +919,23 @@ def _force_utf8_output():
 def main():
     global _LANG
     _force_utf8_output()
-    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    ap = argparse.ArgumentParser(description=doc(__doc__.split("\n")[0], "ai_doc"))
     ap.add_argument("--lang", choices=("hu", "en"), help=argparse.SUPPRESS)  # próbához
     sub = ap.add_subparsers(dest="cmd", required=True)
-    p = sub.add_parser("next", help="a következő elemzés útvonala")
+    p = sub.add_parser("next", help=ui("ai_h000"))
     p.add_argument("slug")
-    p.add_argument("--readme-src", help="a mappa README-jének forrása (alap: a script melletti issues-readme.md)")
+    p.add_argument("--readme-src", help=ui("ai_h001"))
     p.set_defaults(func=cmd_next)
-    p = sub.add_parser("scan", help="érzékenynek látszó elemek keresése")
+    p = sub.add_parser("scan", help=ui("ai_h002"))
     p.add_argument("file")
     p.add_argument("--json", action="store_true")
     p.set_defaults(func=cmd_scan)
-    p = sub.add_parser("pending", help="a még nem továbbított elemzések")
+    p = sub.add_parser("pending", help=ui("ai_h003"))
     p.set_defaults(func=cmd_pending)
-    p = sub.add_parser("send", help="továbbítás a conventions.md szerint")
+    p = sub.add_parser("send", help=ui("ai_h004"))
     p.add_argument("file")
     p.add_argument("--dry-run", action="store_true")
-    p.add_argument("--conventions", help="a conventions.md útvonala (alap: a projekt gyökerében)")
+    p.add_argument("--conventions", help=ui("ai_h005"))
     p.set_defaults(func=cmd_send)
     args = ap.parse_args()
     if args.lang:

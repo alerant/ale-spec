@@ -62,14 +62,14 @@
 
 ### P9. A script-üzenetek nyelve (`D20`) — a `P1` után, a `P2` előtt
 
-- [ ] a rögzített hívás-lista (`tests/`): minden script hibás-argumentumos hívása és `--help`-je, `cycle-status.py` a fixture-ön, `ci-run-skill.sh --selftest`, `ci-run-review-merge.sh --local --dry-run`; a `P9` előtti `hu` kimenet rögzítése, a változó részek helyőrzővel
-- [ ] a Python-scriptek kiírásai a meglévő `lang_keys.ui()`-n át (a segéd a formázott és a hiányzó kulcsú esettel bővül); a `prompts/ci/` maradék sorai a `ui_text` mintára (~638 sor, 34 fájl)
-- [ ] `prompts/lang/status-keys.json` `ui`: az új kulcsok mindkét nyelven
-- [ ] a promptokban idézett kimenet-jelölők: a pontos jegyzék, `<ui:…>` token a `skills-*`, `shared-*`, `agents-*` fán mindkét nyelven, a feloldás az `install-helper.py`-ban (`_LANG_TOKEN_RE`/`_GROUPS` `:639–640`), a paritás a `lang-parity-check.py`-ban (`TOKEN_RE`/`TOKEN_GROUPS` `:52–53`) az `ui` csoporttal (`Q25`)
-- [ ] T0 statikus kapu: a nyelvi táblán kívüli ékezetes szöveg kiíró hívásban → `fail` (a `hu` értékkel egyező tartalék-szöveg nem hiba)
-- [ ] doksi: `docs/hu/installation.md` 136. / `docs/en/installation.md` 135. sor; `docs/{hu,en}/centralized-ci.md` 410. sor; a `docs/en/centralized-ci.md` kimenet-részletei (447–459., 610–628., 657.) angolul, valódi futásból; `ale-spec-directory-structure.md` 121., 134., 179., 221. sor; meta-prompt 64., 77–79., 160. sor
-- [ ] a telepítő angol projekt-nyelvi figyelmeztetése törlődik (`install.sh:427–433`, `install.ps1:519–527`); `docs/hu/installation.md:138` / `docs/en/installation.md:137` megjegyzése törlődik; a nyitólapok „38 Python-fájl” száma nem változik
-- [ ] a `hu` kimenet a rögzítettel bájtra egyezik (helyőrzők után)
+- [x] a rögzített hívás-lista (`tests/`): minden script hibás-argumentumos hívása és `--help`-je, `cycle-status.py` a fixture-ön, `ci-run-skill.sh --selftest`, `ci-run-review-merge.sh --local --dry-run`; a `P9` előtti `hu` kimenet rögzítése, a változó részek helyőrzővel
+- [x] a Python-scriptek kiírásai a meglévő `lang_keys.ui()`-n át (a segéd a formázott és a hiányzó kulcsú esettel bővül); a `prompts/ci/` maradék sorai a `ui_text` mintára (~638 sor, 34 fájl)
+- [x] `prompts/lang/status-keys.json` `ui`: az új kulcsok mindkét nyelven
+- [x] a promptokban idézett kimenet-jelölők: a pontos jegyzék, `<ui:…>` token a `skills-*`, `shared-*`, `agents-*` fán mindkét nyelven, a feloldás az `install-helper.py`-ban (`_LANG_TOKEN_RE`/`_GROUPS` `:639–640`), a paritás a `lang-parity-check.py`-ban (`TOKEN_RE`/`TOKEN_GROUPS` `:52–53`) az `ui` csoporttal (`Q25`)
+- [x] T0 statikus kapu: a nyelvi táblán kívüli ékezetes szöveg kiíró hívásban → `fail` (a `hu` értékkel egyező tartalék-szöveg nem hiba)
+- [x] doksi: `docs/hu/installation.md` 136. / `docs/en/installation.md` 135. sor; `docs/{hu,en}/centralized-ci.md` 410. sor; a `docs/en/centralized-ci.md` kimenet-részletei (447–459., 610–628., 657.) angolul, valódi futásból; `ale-spec-directory-structure.md` 121., 134., 179., 221. sor; meta-prompt 64., 77–79., 160. sor
+- [x] a telepítő angol projekt-nyelvi figyelmeztetése törlődik (`install.sh:427–433`, `install.ps1:519–527`); `docs/hu/installation.md:138` / `docs/en/installation.md:137` megjegyzése törlődik; a nyitólapok „38 Python-fájl” száma nem változik
+- [x] a `hu` kimenet a rögzítettel bájtra egyezik (helyőrzők után)
 
 ### P2. T0 – telepítési mátrix
 

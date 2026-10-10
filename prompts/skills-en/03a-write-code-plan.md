@@ -624,7 +624,7 @@ python3 <platform-scripts-mappa>/analyze-gate-check.py specs/cycle-NN-<cycle-nam
 > **The test-side checks deliberately do NOT run in this mode** (`TS1–TS8`, `TA1`, `TI1`, `PH1`, `TS7`, the coverage chain and the presence of `<sec:machine_run_table>`) — those are measured by the closing of `03b` with the full `--plan-only` mode. A `DoD-NN` proven exclusively by a test **cannot yet** be covered here; measuring these now would make the gate give a false FAIL.
 
 - **`0`** → the closing can continue.
-- **`1`** → **no status change.** Fix the `target phase: 03` items **now**, then run the gate again; route the `target phase: 02` items back to 02 according to *Spec critique* / *Stopping rules* — you do not write the spec yourself.
+- **`1`** → **no status change.** Fix the `<ui:mk_target_phase>: 03` items **now**, then run the gate again; route the `<ui:mk_target_phase>: 02` items back to 02 according to *Spec critique* / *Stopping rules* — you do not write the spec yourself.
 - **`2`** → a usage error → report it, do not guess.
 
 > **Why here (M):** these defects used to surface in the first round of `05-analyze`, two phases later — there they needed a fixer subagent and an analyzer round. Here it is one script run and one targeted fix.

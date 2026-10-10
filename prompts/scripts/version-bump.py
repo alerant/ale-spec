@@ -68,7 +68,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from lang_keys import fld, sec, ui  # noqa: E402
+from lang_keys import fld, sec, ui, doc  # noqa: E402
 
 SEMVER_RE = re.compile(r"^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$")
 BUGFIX_RE = re.compile(r"bugfix-for-\d+")
@@ -157,8 +157,7 @@ def step_type(cycle):
             break
         if value.lower() == "major":
             return "MAJOR", f"{name} `{field}: major`"
-        raise SystemExit(f"HIBA: a {p} `{field}` mezőjének értéke `{value}` — csak a `major` "
-                         "érték értelmezett (a hiánya = mechanikus lépés). Nem találgatok.")
+        raise SystemExit(ui("vbm_bad_field", p=p, field=field, value=value))
     if BUGFIX_RE.search(cycle.name):
         return "PATCH", ui("vb_reason_bugfix").format(tag=BUGFIX_RE.search(cycle.name).group(0))
     return "MINOR", ui("vb_reason_normal")
@@ -237,9 +236,9 @@ def emit(frm, nxt, step, changed=()):
 
 
 def main():
-    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("cycle", help="a ciklus mappája (specs/cycle-NN-<név>)")
-    ap.add_argument("--base", default=None, help="a fő branch ref-je (pl. origin/main)")
+    ap = argparse.ArgumentParser(description=doc(__doc__.splitlines()[0], "vbm_doc"))
+    ap.add_argument("cycle", help=ui("vbm_h195"))
+    ap.add_argument("--base", default=None, help=ui("vbm_h196"))
     ap.add_argument("--conventions", default="conventions.md")
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--restore", action="store_true")
@@ -248,7 +247,7 @@ def main():
 
     cycle = Path(args.cycle.rstrip("/"))
     if not cycle.is_dir():
-        print(f"HIBA: a ciklus mappája nem létezik: {cycle}", file=sys.stderr)
+        print(ui("vbm_no_cycle_dir", cycle=cycle), file=sys.stderr)
         return 2
     trace_path = cycle / TRACE
     vcs = in_git_worktree() and not args.no_vcs
@@ -257,7 +256,7 @@ def main():
         try:
             trace = json.loads(trace_path.read_text(encoding="utf-8"))
         except (OSError, ValueError):
-            print(f"MEGJEGYZÉS: nincs {trace_path} — nincs mit visszaállítani.")
+            print(ui("vbm_no_trace", trace_path=trace_path))
             return 0
         head = trace.get("head")
         committed = bool(vcs and head and git(["rev-parse", "HEAD"])[1].strip() != head)
@@ -265,10 +264,9 @@ def main():
         if vcs and git(["ls-files", "--error-unmatch", "--", str(trace_path)])[0] == 0:
             git(["rm", "-q", "--cached", "--", str(trace_path)])
         trace_path.unlink(missing_ok=True)
-        print(f"✓ a léptetés visszaállítva: {trace.get('to')} → {trace.get('from')}")
+        print(ui("vbm_reverted", v1=trace.get('to'), v2=trace.get('from')))
         if committed:
-            print("  · a léptetés már commitolva volt: a visszaállítás a munkafában és az "
-                  "indexben van — commitold (a bizonyítékkal együtt)")
+            print(ui("vbm_already_committed"))
         return 0
 
     try:
@@ -280,13 +278,11 @@ def main():
     if vcs:
         base = resolve_base(args.base, args.conventions)
         if not base:
-            print("HIBA: a fő branch nem oldható fel (`--base`, a conventions.md "
-                  f"`{fld('f_main_branch')}` mezője, `main`/`master`).", file=sys.stderr)
+            print(ui("vbm_no_base", v1=fld('f_main_branch')), file=sys.stderr)
             return 2
         rc, out = git(["show", f"{base}:VERSION"])
         if rc != 0:
-            print(f"HIBA: a `{base}` ágon nincs `VERSION` fájl — a `00-project-setup` hozza létre "
-                  ". A léptetés a FŐ BRANCH értékéből számol, nem a munkafáéból.",
+            print(ui("vbm_no_version_on_base", base=base),
                   file=sys.stderr)
             return 2
         current, origin = out.strip(), base
@@ -296,24 +292,22 @@ def main():
                 trace = json.loads(trace_path.read_text(encoding="utf-8"))
             except ValueError:
                 trace = {}
-            print(f"MEGJEGYZÉS: ez a ciklus már léptetett "
-                  f"({trace.get('from')} → {trace.get('to')}, {trace_path}) — nem lépek újra.")
+            print(ui("vbm_already_bumped", v1=trace.get('from'), v2=trace.get('to'), trace_path=trace_path))
             emit(trace.get("from"), trace.get("to"), trace.get("step"))
             return 0
         try:
             current = Path("VERSION").read_text(encoding="utf-8").strip()
         except OSError:
-            print("HIBA: nincs `VERSION` fájl a projekt gyökerében — a `00-project-setup` hozza "
-                  "létre.", file=sys.stderr)
+            print(ui("vbm_no_version"), file=sys.stderr)
             return 2
-        origin = "a helyi VERSION (No-VCS)"
+        origin = ui("vbm_w_local")
 
     if not SEMVER_RE.match(current):
-        print(f"HIBA: a `VERSION` értéke `{current}` ({origin}) — nem `MAJOR.MINOR.PATCH` alak.",
+        print(ui("vbm_bad_version", current=current, origin=origin),
               file=sys.stderr)
         return 2
     target = bump(current, step)
-    print(f"VERSION: {current} → {target} ({step}: {why}; kiinduló: {origin})")
+    print(ui("vbm_version", current=current, target=target, step=step, why=why, origin=origin))
 
     if args.dry_run:
         emit(current, target, step)
@@ -347,15 +341,12 @@ def main():
             restore(changed, old_worktree, vcs)
             trace_path.unlink(missing_ok=True)
             tail = "\n".join((proc.stdout + proc.stderr).strip().splitlines()[-30:])
-            print(f"HIBA: a szinkron-parancs exit {proc.returncode}-tal bukott — "
-                  f"a léptetés VISSZAÁLLÍTVA ({target} → {old_worktree}). A `VP2` és a merge "
-                  f"NEM futhat.\n{tail}", file=sys.stderr)
+            print(ui("vbm_sync_failed", returncode=proc.returncode, target=target, old_worktree=old_worktree, tail=tail), file=sys.stderr)
             if not vcs:
-                print("  ⚠ No-VCS-ben a szinkron-parancs által módosított natív fájlokat nem "
-                      "tudom azonosítani — ellenőrizd őket kézzel.", file=sys.stderr)
+                print(ui("vbm_novcs_files"), file=sys.stderr)
             return 1
     else:
-        print("  · nincs szinkron-parancs (`—`) — csak a `VERSION` változott")
+        print(ui("vbm_no_sync"))
 
     changed = sorted(((dirty_paths() - before) | prev_changed | {"VERSION"}) if vcs else {"VERSION"})
     changed = [p for p in changed if p != str(trace_path)]

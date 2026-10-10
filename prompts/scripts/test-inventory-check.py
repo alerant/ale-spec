@@ -62,7 +62,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from lang_keys import fld, sec, st
+from lang_keys import fld, sec, st, ui, doc
 
 # ── Szerkezet-felismerés ──────────────────────────────────────────────────────
 HEADING_RE = re.compile(r"^(#{1,6})\s+(.*)$")
@@ -372,14 +372,14 @@ def source_cycle(path, project_root):
 def inventory_skeleton(tl_id, path, category, cycle):
     """Egy bemásolható `TL-NNN` tétel (az LD2 adatlap mezőivel)."""
     return [
-        f"<!-- a `## {category}` szekció alá -->",
-        f"### {tl_id} — <a tétel önhordó címe: milyen bemenetre mi a helyes kimenet>",
+        ui("ti_c207", category=category),
+        ui("ti_c208", tl_id=tl_id),
         "",
         f"- **{fld('f_environment')}:** <local | remote>",
-        f"- **{fld('f_goal')}:** <mit bizonyít a teszt — találgatni tilos, a felhasználóval töltsd ki>",
+        ui("ti_c209", v1=fld('f_goal')),
         f"- **{fld('f_steps')}:**",
-        "  1. <konkrét parancs / hívás>",
-        f"- **{fld('f_expected_result')}:** <eldönthető érték backtickben>",
+        ui("ti_c210"),
+        ui("ti_c211", v1=fld('f_expected_result')),
         f"- **{fld('f_run_command')}:** `<parancs> {path}`",
         f"- **{fld('f_recipe')}:** —",
         f"- **{fld('f_last_run')}:** <YYYY-MM-DD> (<local | remote>)",
@@ -403,50 +403,42 @@ def _force_utf8_output():
 
 def main():
     _force_utf8_output()
-    parser = argparse.ArgumentParser(description=__doc__,
+    parser = argparse.ArgumentParser(description=doc(__doc__, "ti_doc"),
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("test_description", nargs="?",
                         default="docs-generated/test-description.md",
-                        help="a teszt-leltár útvonala (default: docs-generated/test-description.md)")
-    parser.add_argument("--project-root", default=".", metavar="ÚTVONAL",
-                        help="a felderítés gyökere (default: .)")
-    parser.add_argument("--conventions", default="conventions.md", metavar="ÚTVONAL",
-                        help="a kategória-szótár és a felderítési globok forrása "
-                             "(default: conventions.md)")
+                        help=ui("ti_h175"))
+    parser.add_argument("--project-root", default=".", metavar=ui("ti_h176"),
+                        help=ui("ti_h177"))
+    parser.add_argument("--conventions", default="conventions.md", metavar=ui("ti_h178"),
+                        help=ui("ti_h179"))
     parser.add_argument("--test-conventions", default="specs/test-conventions.md",
-                        metavar="ÚTVONAL",
-                        help="a recept-regiszter a kétirányú R-NN joinhoz (LD6); ha nem "
-                             "létezik, a 6. check kimarad (default: specs/test-conventions.md)")
+                        metavar=ui("ti_h180"),
+                        help=ui("ti_h181"))
     args = parser.parse_args()
 
     project_root = Path(args.project_root)
     if not project_root.is_dir():
-        print(f"HIBA: nem létező projekt-gyökér: {project_root}", file=sys.stderr)
+        print(ui("ti_no_root", project_root=project_root), file=sys.stderr)
         return 2
     td_path = Path(args.test_description)
     conv_path = Path(args.conventions)
 
-    print("## LD5 kapu — teszt-leltár ellenőrzés\n")
+    print(ui("ti_title"))
 
     if not conv_path.is_file():
-        print(f"HIBA: nincs `{conv_path}` — a kategória-szótár és a felderítési globok "
-              f"forrása a `00-project-setup` kötelező szekciója (KT1). Enélkül a leltár "
-              f"teljessége nem eldönthető, és a kapu NEM eshet vissza találgatásra.",
+        print(ui("ti_no_conv", conv_path=conv_path),
               file=sys.stderr)
         return 2
     conv_text = conv_path.read_text(encoding="utf-8")
 
     if not td_path.exists():
         if not td_path.parent.is_dir():
-            print(f"- A `{td_path.parent}/` mappa nem létezik — **kihagyva** "
-                  f"(a `08-doc-sync` bootstrapja még nem futott le).\n")
-            print("## Összesített státusz: PASS (kihagyva)")
+            print(ui("ti_no_parent", parent=td_path.parent))
+            print(ui("ti_overall_skipped"))
             return 0
-        print(f"- **FAIL** — a `{td_path}` nem létezik, miközben a "
-              f"`{td_path.parent}/` mappa igen. A teszt-leltár a mappa **kötelező** "
-              f"fájlja (LD8): a bootstrapja független a `system-overview.md` ágától, "
-              f"tehát akkor is le kell futnia, ha a mappa most születik.\n")
-        print("## Összesített státusz: FAIL")
+        print(ui("ti_no_inventory", td_path=td_path, parent=td_path.parent))
+        print(ui("ti_overall_fail"))
         return 1
 
     text = td_path.read_text(encoding="utf-8")
@@ -458,13 +450,10 @@ def main():
     warn_count = 0
 
     # ── 1. Felderítés ↔ leltár halmaz-egyezés ────────────────────────────────
-    print("### 1. Felderítés ↔ leltár halmaz-egyezés (LD5/1)")
+    print(ui("ti_s1"))
     if not globs:
         overall_pass = False
-        print(f"- **FAIL** — a `{conv_path}` `## {sec('cv_test_execution')}` szekciójában "
-              f"nincs `Glob` fejlécű tesztfájl-hely tábla (KT1). Ez a felderítés EGYETLEN "
-              f"bemenete, és a leltár hatókörének egyetlen szabályozott szűkítője — "
-              f"pótold a `00` fázis szekciójában.")
+        print(ui("ti_no_glob_table", conv_path=conv_path, v1=sec('cv_test_execution')))
     else:
         found = discover(globs, project_root)
         all_found = set().union(*found.values()) if found else set()
@@ -484,52 +473,37 @@ def main():
                 missing_cat.setdefault(path, cat)
         for path in missing:
             overall_pass = False
-            print(f"- **FAIL** `{path}` — felderített tesztfájl, amelyhez NINCS `TL-NNN` "
-                  f"tétel. A leltár értéke a teljessége: ami nincs benne, arról a következő "
-                  f"ciklus nem tudja, hogy létezik, és újra megírja.")
+            print(ui("ti_not_inventoried", path=path))
         for tl, line, cands in broken:
             overall_pass = False
-            hint = (" · a parancsban talált jelöltek: " + ", ".join(f"`{c}`" for c in cands)) if cands else ""
-            print(f"- **FAIL** `{tl}` (sor {line}) — a `{fld('f_run_command')}` egyetlen "
-                  f"LÉTEZŐ fájlra sem mutat{hint}. Ha a tesztet a ciklus kivezette, a tétel "
-                  f"`{st('retired')}` jelölést kap (és a fájlban MARAD — audit-nyom); "
-                  f"ha átnevezték/áthelyezték, a parancsot kell javítani, a `TL` sorszámot NEM.")
+            hint = (ui("ti_c212", v1=", ".join(f"`{c}`" for c in cands))) if cands else ""
+            print(ui("ti_dangling", tl=tl, line=line, v1=fld('f_run_command'), hint=hint, v2=st('retired')))
         for cat, patterns in sorted(globs.items()):
-            print(f"- `{cat}`: {len(found.get(cat, ()))} felderített fájl "
-                  f"({', '.join(f'`{p}`' for p in patterns) or 'nincs deklarált glob'})")
-        print(f"- Leltározott, létező tesztfájl: {len(inventoried)} · felderített: {len(all_found)}")
+            print(ui("ti_cat_count", cat=cat, v1=len(found.get(cat, ())), v2=', '.join(f'`{p}`' for p in patterns) or ui("ti_c213")))
+        print(ui("ti_counts", v1=len(inventoried), v2=len(all_found)))
     print()
 
     # ── 2. Hézagmentes, egyedi TL-NNN ────────────────────────────────────────
-    print("### 2. Hézagmentes, egyedi `TL-NNN` (LD5/2)")
+    print(ui("ti_s2"))
     numbers = [int(it["id"].split("-")[1]) for it in items]
     dupes = sorted({n for n in numbers if numbers.count(n) > 1})
     for n in dupes:
         overall_pass = False
-        print(f"- **FAIL** `TL-{n:03d}` — többször szerepel. A sorszám PROJEKT-szintű és "
-              f"egyedi: a `test-runs/<kategória>/<időbélyeg>/<env>/TL-NNN/` eredmény-mappa "
-              f"és a `TG-NN` / `R-NN` hivatkozások szó szerinti egyezésre joinolnak.")
+        print(ui("ti_dup", n=n))
     if numbers:
         gaps = sorted(set(range(1, max(numbers) + 1)) - set(numbers))
         for n in gaps:
             overall_pass = False
-            print(f"- **FAIL** `TL-{n:03d}` — hiányzik (hézag a sorszámozásban). A `TL-NNN` "
-                  f"soha nem újrahasznosított és soha nem törölt: a kivezetett teszt tétele "
-                  f"`{st('retired')}` jelölést kap, de a fájlban MARAD. A hézag azt "
-                  f"jelenti, hogy egy tétel eltűnt — pótold, vagy jelöld `{st('retired')}`-nek.")
+            print(ui("ti_gap", n=n, v1=st('retired')))
         if not dupes and not gaps:
-            print(f"- PASS — TL-001 … TL-{max(numbers):03d}, hézag és duplikátum nélkül "
-                  f"({len(items)} tétel, ebből {sum(1 for i in items if i['retired'])} "
-                  f"`{st('retired')}`).")
+            print(ui("ti_numbering_ok", v1=max(numbers), v2=len(items), v3=sum(1 for i in items if i['retired']), v4=st('retired')))
     else:
         overall_pass = False
-        print(f"- **FAIL** — a leltárban egyetlen `### TL-NNN — <cím>` tétel sincs. Üres "
-              f"vázat ne hagyj: bootstrapkor a felderítés adja a `TL-NNN` vázakat, a "
-              f"leírásokat a felhasználóval kell kitölteni (LD8, TC3 — találgatni tilos).")
+        print(ui("ti_empty"))
     print()
 
     # ── 3. Kötelező mezők ────────────────────────────────────────────────────
-    print("### 3. Kötelező mezők (LD5/3, LD2)")
+    print(ui("ti_s3"))
     bad_fields = 0
     for it in items:
         required = RETIRED_MANDATORY_FIELDS if it["retired"] else MANDATORY_FIELDS
@@ -537,20 +511,18 @@ def main():
         if missing_f:
             overall_pass = False
             bad_fields += 1
-            print(f"- **FAIL** `{it['id']}` (sor {it['line']}) — hiányzó vagy üres mező: "
+            print(ui("ti_field_missing", v1=it['id'], v2=it['line'])
                   + ", ".join(f"`{n}`" for n in missing_f)
-                  + (f" _(`{st('retired')}` tételnél csak a `{fld('f_source_cycle')}` "
-                     f"kötelező)_" if it["retired"] else ""))
+                  + (ui("ti_retired_only", v1=st('retired'), v2=fld('f_source_cycle')) if it["retired"] else ""))
     if items and not bad_fields:
-        print(f"- PASS — mind a {len(items)} tétel adatlapja hiánytalan.")
+        print(ui("ti_fields_ok", v1=len(items)))
     print()
 
     # ── 4. Kategória-érvényesség ─────────────────────────────────────────────
-    print("### 4. Kategória-érvényesség (LD5/4)")
+    print(ui("ti_s4"))
     if categories is None:
         warn_count += 1
-        print(f"- WARN — a `{conv_path}` nem tartalmaz `{fld('f_test_categories')}` mezőt "
-              f"(KT1) — a check kimarad. Pótlása a `00` fázis dolga.")
+        print(ui("ti_no_field_warn", conv_path=conv_path, v1=fld('f_test_categories')))
     else:
         lowered = {c.lower() for c in categories}
         bad_cat = 0
@@ -559,18 +531,13 @@ def main():
             if not cat or cat.lower() not in lowered:
                 overall_pass = False
                 bad_cat += 1
-                print(f"- **FAIL** `{it['id']}` (sor {it['line']}) — a tétel "
-                      f"`{cat or '(nincs kategória-szekció)'}` szekcióban áll, ami nincs a "
-                      f"`conventions.md` szótárában ({', '.join(f'`{c}`' for c in categories)}). "
-                      f"A kategória-azonosító útvonalra joinol "
-                      f"(`test-runs/<kategória>/…`), ezért nem szabad szöveg.")
+                print(ui("ti_bad_cat", v1=it['id'], v2=it['line'], v3=cat or ui("ti_c215"), v4=', '.join(f'`{c}`' for c in categories)))
         if items and not bad_cat:
-            print(f"- PASS — mind a {len(items)} tétel deklarált kategóriában áll "
-                  f"({', '.join(f'`{c}`' for c in categories)}).")
+            print(ui("ti_cats_ok", v1=len(items), v2=', '.join(f'`{c}`' for c in categories)))
     print()
 
     # ── 5. Környezet-érték ───────────────────────────────────────────────────
-    print("### 5. Környezet-érték (LD5/5, EV8)")
+    print(ui("ti_s5"))
     bad_env = 0
     for it in items:
         if it["retired"]:
@@ -579,23 +546,18 @@ def main():
         if value not in ENV_VALUES:
             overall_pass = False
             bad_env += 1
-            print(f"- **FAIL** `{it['id']}` (sor {it['line']}) — a `{fld('f_environment')}` "
-                  f"értéke `{value or '(üres)'}`, a két megengedett érték pedig `local` és "
-                  f"`remote`. Ez NYELVFÜGGETLEN literál: a "
-                  f"`test-runs/<kategória>/<időbélyeg>/<env>/` útvonal-szegmensre joinol, "
-                  f"tehát a projekt-nyelvi alak („lokális\") két néven hasítaná szét a fát.")
+            print(ui("ti_bad_env", v1=it['id'], v2=it['line'], v3=fld('f_environment'), v4=value or ui("ti_c214")))
     live = [i for i in items if not i["retired"]]
     if live and not bad_env:
-        print(f"- PASS — mind a {len(live)} élő tétel `local` vagy `remote`.")
+        print(ui("ti_env_ok", v1=len(live)))
     print()
 
     # ── 6. Kétirányú R-NN join ───────────────────────────────────────────────
-    print("### 6. Kétirányú `R-NN` join (LD5/6, LD6)")
+    print(ui("ti_s6"))
     tc_path = Path(args.test_conventions)
     if not tc_path.is_file():
         warn_count += 1
-        print(f"- WARN — nincs `{tc_path}` (TC6: korai ciklusban ez nem hiba) — a check "
-              f"kimarad. Ilyenkor minden tétel `{fld('f_recipe')}` mezője `—` legyen.")
+        print(ui("ti_no_tc_warn", tc_path=tc_path, v1=fld('f_recipe')))
     else:
         backrefs = recipe_backrefs(tc_path.read_text(encoding="utf-8"))
         bad_join = 0
@@ -610,24 +572,19 @@ def main():
                 if r not in backrefs:
                     overall_pass = False
                     bad_join += 1
-                    print(f"- **FAIL** `{it['id']}` (sor {it['line']}) → `{r}` — a "
-                          f"`{tc_path}`-ben nincs `### {r}` recept-adatlap. Lógó hivatkozás.")
+                    print(ui("ti_no_recipe", v1=it['id'], v2=it['line'], r=r, tc_path=tc_path))
                 elif it["id"] not in backrefs[r]:
                     overall_pass = False
                     bad_join += 1
-                    print(f"- **FAIL** `{it['id']}` ↔ `{r}` — a tétel hivatkozik a receptre, "
-                          f"de a `{r}` adatlapja NEM hivatkozik vissza a `{it['id']}`-re. A "
-                          f"join mindkét irányban kötelező (LD6): ez az a mitigáció, ami az "
-                          f"átfedést LÁTHATÓVÁ teszi a `test-conventions.md` TC10/b "
-                          f"blokkjával — mező-szintű tulajdon, de kétirányú hivatkozás.")
+                    print(ui("ti_one_way", v1=it['id'], r=r))
         joined = sum(1 for i in items
                      if not i["retired"] and RECIPE_REF_RE.findall(i["fields"].get(fld("f_recipe"), "") or ""))
         if not bad_join:
-            print(f"- PASS — {joined} recept-hivatkozás, mindegyik kétirányú.")
+            print(ui("ti_joins_ok", joined=joined))
     print()
 
     # ── 7. Elavult cél-host (WARN) ───────────────────────────────────────────
-    print("### 7. Elavult cél-host (LD5/7, LD7 — WARN)")
+    print(ui("ti_s7"))
     known = declared_hosts(conv_text)
     stale = []
     for it in items:
@@ -638,21 +595,15 @@ def main():
                 stale.append((it["id"], it["line"], host))
     for tl, line, host in stale:
         warn_count += 1
-        print(f"- WARN `{tl}` (sor {line}) — a parancs a `{host}` hostra hív, amit a "
-              f"`{conv_path}` már nem deklarál. Ez a vállalt kockázat: konkrét parancs a "
-              f"katalógusban azt jelenti, hogy egy port- vagy host-váltás CSENDBEN hagy "
-              f"elavultat. Vedd fel kérdésként a `doc-sync-questions.md`-be, és "
-              f"vagy a tételt javítsd, vagy a `conventions.md` környezet-deklarációját.")
+        print(ui("ti_stale_host", tl=tl, line=line, host=host, conv_path=conv_path))
     if not stale:
-        print(f"- PASS — minden cél-host szerepel a `{conv_path}` deklarációiban "
-              f"({len(known)} host).")
+        print(ui("ti_hosts_ok", conv_path=conv_path, v1=len(known)))
     print()
 
     # ── Vázak a hiányzó tesztfájlokhoz ───────────────────────────────────────
     if globs and missing:
         next_no = max([int(it["id"].split("-")[1]) for it in items] or [0]) + 1
-        print(f"### Bemásolható `TL-NNN` vázak a leltár nélküli tesztfájlokhoz "
-              f"({len(missing)} db — a `<…>` helyeket ki kell tölteni)\n")
+        print(ui("ti_skeletons", v1=len(missing)))
         print("```markdown")
         for k, path in enumerate(missing):
             if k:
@@ -663,8 +614,7 @@ def main():
                 print(row)
         print("```\n")
 
-    print(f"## Összesített státusz: {'PASS' if overall_pass else 'FAIL'}"
-          f" ({warn_count} WARN — a WARN nem blokkol, de nézd át)")
+    print(ui("ti_overall", v1='PASS' if overall_pass else 'FAIL', warn_count=warn_count))
     return 0 if overall_pass else 1
 
 

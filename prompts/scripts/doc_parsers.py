@@ -49,7 +49,7 @@ import shutil
 import subprocess
 import sys
 
-from lang_keys import fld, sec, st
+from lang_keys import fld, sec, st, ui
 
 TABLE_ROW_RE = re.compile(r"^\|(?!\s*-)(.+)\|\s*$")
 SEPARATOR_ROW_RE = re.compile(r"^\|[\s:|-]+\|$")
@@ -409,7 +409,7 @@ def cycle_drifts(cycle):
             parsed = None
         entry["files"].append(path.name)
         if parsed is None:
-            entry["errors"].append(f"{path.name}: olvashatatlan fejléc (`# drift-NN — …`)")
+            entry["errors"].append(ui("dp_c055", name=path.name))
             continue
         entry[m.group(1)] = parsed
     tasks = cycle / "tasks.md"
@@ -483,49 +483,35 @@ def deploy_state(conventions_text):
         low = raw.lower()
         state = next((k for k in DEPLOY_STATES if low.startswith(st(k).lower())), None)
         if state is None:
-            errors.append(f"a `{fld('f_deploy_state')}` mező értéke ismeretlen (`{raw}`) — érvényes: "
-                          + " · ".join(f"`{st(k)}`" for k in DEPLOY_STATES))
+            errors.append(ui("dp_c056", v1=fld('f_deploy_state'), raw=raw, v2=" · ".join(f"`{st(k)}`" for k in DEPLOY_STATES)))
     if state is None:
         state = "deploy_ready" if command else "deploy_none"
     if state == "deploy_ready":
         missing = [fld(k) for k in ("f_deploy_command", "f_deploy_health_check",
                                     "f_deploy_rollback_command") if not _deploy_field(body or "", k)]
         if missing:
-            errors.append(f"`{fld('f_deploy_state')}: {st('deploy_ready')}`, de hiányzik: "
-                          + ", ".join(f"`{m}`" for m in missing)
-                          + " — a `kész` állapot csak valós parancsokkal írható")
+            errors.append(ui("dp_c057", v1=fld('f_deploy_state'), v2=st('deploy_ready'), v3=", ".join(f"`{m}`" for m in missing)))
     elif command:
-        errors.append(f"`{fld('f_deploy_state')}: {st(state)}`, mégis van "
-                      f"`{fld('f_deploy_command')}` — parancs csak `{st('deploy_ready')}` "
-                      "állapotban állhat (a parancs nélküli állapot nem állíthat működő deployt)")
+        errors.append(ui("dp_c058", v1=fld('f_deploy_state'), v2=st(state), v3=fld('f_deploy_command'), v4=st('deploy_ready')))
     tag = _deploy_field(body or "", "f_deploy_tag")
     registry = _deploy_field(body or "", "f_deploy_registry")
     if state == "deploy_ready" and tag_names_registry(tag) and not registry:
-        errors.append(f"a `{fld('f_deploy_tag')}` tárolót nevez (`{tag}`), de a "
-                      f"`{fld('f_deploy_registry')}` üres — a cél-környezet onnan tölti le a csomagot: "
-                      "a mező mondja ki, hogy a parancs feltölti-e, vagy más úton kerül oda")
+        errors.append(ui("dp_c048", v1=fld('f_deploy_tag'), tag=tag, v2=fld('f_deploy_registry')))
     smoke = _deploy_field(body or "", "f_package_smoke")
     smoke_none = bool(smoke) and smoke.lower().startswith("none")
     smoke_reasoned = smoke_none and bool(re.match(r"none\s*[—–-]\s*\S", smoke, re.IGNORECASE))
     if smoke_none and not smoke_reasoned:
-        errors.append(f"`{fld('f_package_smoke')}: none` indok nélkül — a kivétel alakja "
-                      f"`{fld('f_package_smoke')}: none — <ki, mikor, miért>`")
+        errors.append(ui("dp_c049", v1=fld('f_package_smoke')))
     deploy_files = deploy_file_globs(body or "")
     trial, trial_raw, trial_errors = _trial_deploy(body or "")
     errors.extend(trial_errors)
     if state == "deploy_ready":
         if trial is None and not trial_errors:
-            errors.append(f"`{fld('f_deploy_state')}: {st('deploy_ready')}`, de hiányzik: "
-                          f"`{fld('f_trial_deploy')}` — a próba-telepítés módja "
-                          f"(`{st('trial_sandbox')}` · `{st('trial_local_cluster')}` · "
-                          f"`{st('trial_none')} — <indok>` · `{st('trial_undecided')}`)")
+            errors.append(ui("dp_c059", v1=fld('f_deploy_state'), v2=st('deploy_ready'), v3=fld('f_trial_deploy'), v4=st('trial_sandbox'), v5=st('trial_local_cluster'), v6=st('trial_none'), v7=st('trial_undecided')))
         if not deploy_files:
-            errors.append(f"`{fld('f_deploy_state')}: {st('deploy_ready')}`, de hiányzik: "
-                          f"`{fld('f_deploy_files')}` — a telepítő készlet fájljainak mintái "
-                          "(pl. `deploy/**`, `helm/**`, `Dockerfile*`)")
+            errors.append(ui("dp_c060", v1=fld('f_deploy_state'), v2=st('deploy_ready'), v3=fld('f_deploy_files')))
     if trial in ("trial_sandbox", "trial_local_cluster") and not deploy_files:
-        errors.append(f"`{fld('f_trial_deploy')}: {st(trial)}`, de a `{fld('f_deploy_files')}` "
-                      "üres — a keret ebből ismeri fel a telepítést érintő ciklust")
+        errors.append(ui("dp_c050", v1=fld('f_trial_deploy'), v2=st(trial), v3=fld('f_deploy_files')))
     return {"state": state, "command": command if state == "deploy_ready" else None,
             "declared": raw is not None, "errors": errors,
             "tag": tag, "registry": registry,
@@ -563,12 +549,9 @@ def _trial_deploy(body):
         word = st(key).lower()
         if low.startswith(word):
             if key == "trial_none" and not re.match(re.escape(word) + r"\s*[—–-]\s*\S", low):
-                return None, raw, [f"`{fld('f_trial_deploy')}: {st('trial_none')}` indok nélkül — az alak "
-                                   f"`{fld('f_trial_deploy')}: {st('trial_none')} — <indok>` (ha még nem "
-                                   f"tudod: `{st('trial_undecided')}`)"]
+                return None, raw, [ui("dp_c061", v1=fld('f_trial_deploy'), v2=st('trial_none'), v3=st('trial_undecided'))]
             return key, raw, []
-    return None, raw, [f"a `{fld('f_trial_deploy')}` mező értéke ismeretlen (`{raw}`) — érvényes: "
-                       + " · ".join(f"`{st(k)}`" for k in TRIAL_MODES)]
+    return None, raw, [ui("dp_c046", v1=fld('f_trial_deploy'), raw=raw, v2=" · ".join(f"`{st(k)}`" for k in TRIAL_MODES))]
 
 
 def deploy_file_globs(body):
@@ -692,11 +675,9 @@ def https_everywhere(conventions_text):
     if word in YES_WORDS:
         return {"value": "yes", "reason": reason, "errors": []}
     if word in NO_WORDS:
-        errors = [] if reason else [f"`{fld('f_https_everywhere')}: nem` indok nélkül — az alak "
-                                    f"`{fld('f_https_everywhere')}: nem — <indok>`"]
+        errors = [] if reason else [ui("dp_c047", v1=fld('f_https_everywhere'))]
         return {"value": "no", "reason": reason, "errors": errors}
-    return {"value": None, "reason": "", "errors": [f"a `{fld('f_https_everywhere')}` mező értéke "
-                                                    f"ismeretlen (`{raw}`) — `igen` vagy `nem — <indok>`"]}
+    return {"value": None, "reason": "", "errors": [ui("dp_d_yes_no", v1=fld('f_https_everywhere'), raw=raw)]}
 
 
 HTTP_URL_RE = re.compile(r"http://([^/\s`'\"|)>\]]+)([^\s`'\"|)>\]]*)", re.IGNORECASE)
@@ -926,11 +907,10 @@ STOPWORDS = {"zöld", "zold", "kész", "kesz", "pl.", "pl", "green", "ready", "v
 ACCENT_RE = re.compile(r"[áéíóöőúüűÁÉÍÓÖŐÚÜŰ]")
 PATH_LIKE_RE = re.compile(r"/|\.[A-Za-z0-9]{1,5}$")
 PROSE_FIRST_RE = re.compile(r"[a-záéíóöőúüű]+\.")
-CELL_LABELS = {"elofeltetel": "Előfeltétel", "parancs": "Parancs", "takaritas": "Takarítás", "elokeszites": "Előkészítés"}
-SONAR_ADVICE = ("a Sonar-elemzés a `conventions.md` statikus és biztonsági ellenőrzéseinek "
-                "`sonar` sorába való (`validate` fázis); a sorból a Sonar-parancs kikerül")
-ADVICE = ("a cellában csak parancs állhat (több parancs `;` / `&&` mentén); a magyarázat "
-          "a táblán kívülre való, a terv E2E-infrastruktúra szakaszába")
+CELL_LABELS = {"elofeltetel": ui("dp_col_precondition"), "parancs": ui("dp_col_command"),
+               "takaritas": ui("dp_col_cleanup"), "elokeszites": ui("dp_col_preparation")}
+SONAR_ADVICE = ui("dp_sonar_advice")
+ADVICE = ui("dp_cell_advice")
 
 
 def _prep(cell):
@@ -972,7 +952,7 @@ def _sh_syntax(cell):
         return None
     if proc.returncode == 0:
         return None
-    lines = (proc.stderr or "").strip().splitlines() or ["szintaxis-hiba"]
+    lines = (proc.stderr or "").strip().splitlines() or [ui("dp_w_syntax")]
     return lines[-1][:120]
 
 
@@ -991,37 +971,35 @@ def lint_cell(value):
     if is_empty(value):
         return out
     if "`" in value:
-        out.append(("G1", MUST, "backtick-maradvány a cellában — a parancs mellett magyarázat áll"))
+        out.append(("G1", MUST, ui("dp_c051")))
     bare = _SINGLE_QUOTED_RE.sub("''", value)
     bare = re.sub(r'"(?:\\.|[^"\\])*"', '""', bare)
     bare = _prep(bare)
     if re.search(r"(^|\s)\((?!\()", bare):
-        out.append(("G2", MUST, "önálló zárójel — zárójeles megjegyzés a parancs mellett"))
+        out.append(("G2", MUST, ui("dp_c052")))
     syntax = _sh_syntax(value)
     if syntax:
-        out.append(("S1", MUST, f"nem érvényes shell-parancs (sh -n: {syntax})"))
+        out.append(("S1", MUST, ui("dp_c053", syntax=syntax)))
     try:
         commands = _tokens(_prep(value))
     except ValueError as exc:
         if not syntax:
-            out.append(("S1", MUST, f"nem érvényes shell-parancs (shlex: {exc})"))
+            out.append(("S1", MUST, ui("dp_c063", exc=exc)))
         return out
     sonar = sorted({tok for cmd in commands for tok, _q in cmd if _is_sonar_token(tok)})
     if sonar:
-        out.append(("G7", MUST, "Sonar-parancs a tesztfuttatási táblában (`" + "`, `".join(sonar)
-                    + "`) — a Sonar a statikus ellenőrzések útján fut, a riportot a "
-                      "`sonar-gate.py` adja"))
+        out.append(("G7", MUST, ui("dp_c054", v1="`, `".join(sonar))))
     for cmd in commands:
         for tok, quoted in cmd:
             if quoted:
                 continue
             if ACCENT_RE.search(tok) and not PATH_LIKE_RE.search(tok):
-                out.append(("G3", SUGGESTED, f"ékezetes szó a parancsban: `{tok[:30]}`"))
+                out.append(("G3", SUGGESTED, ui("dp_c064", v1=tok[:30])))
             if tok.lower() in STOPWORDS:
-                out.append(("G4", SUGGESTED, f"stopszó a parancsban: `{tok}`"))
+                out.append(("G4", SUGGESTED, ui("dp_c065", tok=tok)))
         first = cmd[0][0] if cmd else ""
         if first and (PROSE_FIRST_RE.fullmatch(first.lower()) or first.lower() in STOPWORDS):
-            out.append(("G5", SUGGESTED, f"az első token nem parancs: `{first}`"))
+            out.append(("G5", SUGGESTED, ui("dp_c062", first=first)))
     return out
 
 
@@ -1039,10 +1017,8 @@ def lint_run_table(text, section=None):
             findings.append({
                 "sor": row["_sor"], "kategoria": row["kategoria"], "oszlop": "—",
                 "szabaly": "G6", "sulyossag": MUST,
-                "uzenet": f"a sor {row['_cellak']} cellás, a fejléc {row['_fejlec']} — az "
-                          "oszlopok elcsúsztak",
-                "javaslat": "a parancsban álló `|` jelet `\\|` alakban kell írni; a sor "
-                            "cellaszáma egyezzen a fejlécével"})
+                "uzenet": ui("dp_d_cells", v1=row['_cellak'], v2=row['_fejlec']),
+                "javaslat": ui("dp_d_pipe")})
         for key in COMMAND_CELLS:
             for code, severity, message in lint_cell(row[key]):
                 findings.append({
@@ -1056,17 +1032,15 @@ def lint_run_table(text, section=None):
                     "sor": row["_sor"], "kategoria": row["kategoria"], "oszlop": CELL_LABELS[key],
                     "szabaly": "PR1", "sulyossag": MUST, "szkript": script,
                     "hianyzik": problem == "nem létezik",
-                    "uzenet": f"a hivatkozott szkript (`{script}`) {problem}",
-                    "javaslat": "a stack-indító / -leállító egyetlen futtatható szkript a repóban (a terv "
-                                "`[P-…]` bejegyzése hozza létre), kézi parancssor helyett"})
+                    "uzenet": ui("dp_w_script", script=script, problem=problem),
+                    "javaslat": ui("dp_d_stack_script")})
         # PR2 — régi, `Előkészítés` oszlop nélküli tábla, az `Előfeltétel` stacket indít
         if not row.get("_has_prep") and STACK_START_RE.search(row.get("elofeltetel") or ""):
             findings.append({
                 "sor": row["_sor"], "kategoria": row["kategoria"], "oszlop": CELL_LABELS["elofeltetel"],
                 "szabaly": "PR2", "sulyossag": SUGGESTED,
-                "uzenet": "az `Előfeltétel` stacket indít — az `Előfeltétel` csak ellenőriz (elérhetőségi "
-                          "próba); az indítás bukása így környezeti hiba helyett tesztbukásnak számít",
-                "javaslat": "tedd az indítást az `Előkészítés` oszlopba (a tábla végén, a fejléccel)"})
+                "uzenet": ui("dp_d_prereq_starts"),
+                "javaslat": ui("dp_d_prereq_fix")})
     return rows, findings
 
 
@@ -1090,21 +1064,19 @@ def _script_problems(cell):
                 continue
             path = Path(tok)
             if not path.exists():
-                out.append((tok, "nem létezik"))
+                out.append((tok, ui("dp_c066")))
             elif pos == 0 and not os.access(path, os.X_OK):
-                out.append((tok, "nem futtatható (közvetlen hívás, futtatható bit nélkül)"))
+                out.append((tok, ui("dp_c067")))
     return out
 
 
 def format_finding(item):
     weight = "Must fix" if item["sulyossag"] == MUST else "Suggested"
-    return (f"{item['szabaly']} [{weight}] {item['sor']}. sor · `{item['kategoria']}` / "
-            f"{item['oszlop']}: {item['uzenet']} → {item['javaslat']}")
+    return (ui("dp_w_finding", v1=item['szabaly'], weight=weight, v2=item['sor'], v3=item['kategoria'], v4=item['oszlop'], v5=item['uzenet'], v6=item['javaslat']))
 
 
 if __name__ == "__main__":
-    print("doc_parsers: modul, nem önálló parancs — a `run-tests.py --lint` és az "
-          "`analyze-gate-check.py` importálja.", file=sys.stderr)
+    print(ui("dp_module_only"), file=sys.stderr)
     sys.exit(2)
 
 

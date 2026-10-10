@@ -215,7 +215,7 @@ def cmd_open(args):
     cycle_name = args.cycle_name or tr_dir.parent.name
     rtype = normalize_type(args.type)
     if rtype is None:
-        print("HIBA: a --type értéke teljes (full) vagy gyors (quick) lehet.", file=sys.stderr)
+        print(ui("rl_bad_type"), file=sys.stderr)
         return 1
 
     text = read_report(path, cycle_name, args.timestamp)
@@ -224,7 +224,7 @@ def cmd_open(args):
     numbers = round_numbers(head)
     if numbers and args.reuse_open and f"— {_IN_PROGRESS}" in head[last_round_span(head)[0]:]:
         n = numbers[-1]
-        print(f"{_SEC_ROUND} {n} már nyitva — újranyitás kihagyva.")
+        print(ui("rl_already_open", p_SEC_ROUND=_SEC_ROUND, n=n))
     else:
         n = (max(numbers) if numbers else 0) + 1
         reval = revalidation_sentence(args)
@@ -295,7 +295,7 @@ def skip_rows(values):
         cat, _, reason = raw.partition("|")
         cat, reason = cat.strip(), reason.strip()
         if not cat or not reason:
-            print(f"HIBA: a --skip-category alakja 'kategória|indok' (kaptam: {raw!r}).",
+            print(ui("rl_bad_skip", raw=raw),
                   file=sys.stderr)
             return None
         out.append(f"—|{fld('f_test_category')}: `{cat}`|—|{st('skipped')} — {reason}")
@@ -317,7 +317,7 @@ def append_steps(block, steps, start=False):
     try:
         sep_idx = lines.index(STEP_TABLE_SEP)
     except ValueError:
-        print("HIBA: a nyitott körben nincs lépés-tábla (sérült blokk).", file=sys.stderr)
+        print(ui("rl_no_step_table"), file=sys.stderr)
         return None
     for raw in steps:
         end = sep_idx + 1
@@ -346,17 +346,17 @@ def append_steps(block, steps, start=False):
 def cmd_step(args):
     path = Path(args.report_file)
     if not path.exists():
-        print(f"HIBA: nincs ilyen fájl: {path}", file=sys.stderr)
+        print(ui("rl_no_file", path=path), file=sys.stderr)
         return 1
     head, history = split_history(path.read_text(encoding="utf-8"))
     span = last_round_span(head)
     if span is None:
-        print("HIBA: nincs megnyitott kör — előbb futtasd az `open` alparancsot.", file=sys.stderr)
+        print(ui("rl_no_open_round"), file=sys.stderr)
         return 1
     start, end = span
     block = head[start:end]
     if f"— {_IN_PROGRESS}" not in block.split("\n")[0]:
-        print("HIBA: az utolsó kör már le van zárva — lépés-sor csak nyitott körbe kerülhet.",
+        print(ui("rl_round_closed_no_step"),
               file=sys.stderr)
         return 1
     skips = skip_rows(args.skip_category)
@@ -364,14 +364,14 @@ def cmd_step(args):
         return 1
     steps = list(args.step or [])
     if not steps and not skips:
-        print("HIBA: adj meg legalább egy --step vagy --skip-category értéket.", file=sys.stderr)
+        print(ui("rl_need_step"), file=sys.stderr)
         return 1
     block = append_steps(block, steps, start=args.start)
     if block is None:
         return 1
     block = append_steps(block, skips)
     write(path, head[:start] + block + head[end:] + history)
-    print(f"{len(steps) + len(skips)} lépés-sor rögzítve.")
+    print(ui("rl_steps_logged", v1=len(steps) + len(skips)))
     return 0
 
 
@@ -417,14 +417,11 @@ def build_findings(args, report_path, tr_dir, n, prev):
         fid, sev_raw, what, fate = parts[0].strip("`"), parts[1], parts[2], parts[3]
         sev = normalize_severity(sev_raw)
         if not fid or sev is None or not what:
-            print(f"HIBA: a --finding alakja 'azonosító|súlyosság|mi a baj|állapot' — "
-                  f"a súlyosság {st('must_fix')} / {st('suggested')} / {st('nice_to_have')} "
-                  f"(kaptam: {raw!r}).", file=sys.stderr)
+            print(ui("rl_bad_finding", v1=st('must_fix'), v2=st('suggested'), v3=st('nice_to_have'), raw=raw), file=sys.stderr)
             return None, None
         state, note = normalize_state(fate) if fate else (_NEW, "")
         if state is None:
-            print(f"HIBA: {fid}: ismeretlen állapot {fate!r} — az érvényes értékek: "
-                  f"{_NEW} · {_OPEN} · {_CLOSED} — <mi változott> · {_WONTFIX} — <indok>.",
+            print(ui("rl_bad_fate", fid=fid, fate=fate, p_NEW=_NEW, p_OPEN=_OPEN, p_CLOSED=_CLOSED, p_WONTFIX=_WONTFIX),
                   file=sys.stderr)
             return None, None
         if state in (_NEW, _OPEN):
@@ -432,12 +429,11 @@ def build_findings(args, report_path, tr_dir, n, prev):
             state = _OPEN if (fid in prev and rr.is_open(prev[fid])) else _NEW
         if state == _WONTFIX:
             if sev == st("must_fix"):
-                print(f"HIBA: {fid} {st('must_fix')} — nem kaphat „{_WONTFIX}” állapotot.",
+                print(ui("rl_fid_no_wontfix", fid=fid, v1=st('must_fix'), p_WONTFIX=_WONTFIX),
                       file=sys.stderr)
                 return None, None
             if not note:
-                print(f"HIBA: {fid}: a „{_WONTFIX}” állapothoz indok kell: "
-                      f"'{fid}|{sev}|<mi a baj>|{_WONTFIX} — <indok>'.", file=sys.stderr)
+                print(ui("rl_wontfix_reason", fid=fid, p_WONTFIX=_WONTFIX, sev=sev), file=sys.stderr)
                 return None, None
         if rr.REVIEW_ID_RE.fullmatch(fid):
             what = f"{what} {_review_link(report_path, tr_dir, args.round_base, n)}"
@@ -523,19 +519,19 @@ def _row_cells(line):
 def cmd_close(args):
     path = Path(args.report_file)
     if not path.exists():
-        print(f"HIBA: nincs ilyen fájl: {path}", file=sys.stderr)
+        print(ui("rl_no_file", path=path), file=sys.stderr)
         return 1
     tr_dir = test_report_dir(path)
     resolve_round_base(args, path)
     head, history = split_history(path.read_text(encoding="utf-8"))
     span = last_round_span(head)
     if span is None:
-        print("HIBA: nincs megnyitott kör — a `## Kör N` blokk hiányzik.", file=sys.stderr)
+        print(ui("rl_no_round_block"), file=sys.stderr)
         return 1
     start, end = span
     block = head[start:end]
     if f"— {_IN_PROGRESS}" not in block.split("\n")[0]:
-        print("FIGYELEM: az utolsó kör már le van zárva — a blokk felülírás nélkül marad.",
+        print(ui("rl_closed_kept"),
               file=sys.stderr)
         return 1
     n = round_numbers(head)[-1]
@@ -545,16 +541,12 @@ def cmd_close(args):
     if rows is None:
         return 1
     if args.result == "PASS" and open_mf:
-        print("HIBA: PASS-kör nem tartalmazhat nyitott " + st("must_fix") + " tételt: "
-              + ", ".join(f"{i} ({state})" for i, state in open_mf) + " — a kör FAIL. "
-              f"Ha a tétel ebben a körben lezárult, a 4. mező: "
-              f"'{open_mf[0][0]}|{st('must_fix')}|<mi a baj>|{_CLOSED} — <mi változott>'; "
-              f"a 4. mező nélkül (vagy `{_NEW}` / `{_OPEN}` értékkel) a tétel nyitott.",
+        print(ui("rl_pass_open_item") + st("must_fix") + ui("rl_item_colon")
+              + ", ".join(f"{i} ({state})" for i, state in open_mf) + ui("rl_pass_open_item_tail", v1=open_mf[0][0], v2=st('must_fix'), p_CLOSED=_CLOSED, p_NEW=_NEW, p_OPEN=_OPEN),
               file=sys.stderr)
         return 1
     if args.result == "FAIL" and not open_mf:
-        print("HIBA: FAIL-körhöz legalább egy nyitott " + st("must_fix") + " tétel kell "
-              "(--finding 'azonosító|Must fix|mi a baj').", file=sys.stderr)
+        print(ui("rl_fail_needs_open") + st("must_fix") + ui("rl_fail_needs_open_tail"), file=sys.stderr)
         return 1
 
     skips = skip_rows(args.skip_category)
@@ -566,10 +558,7 @@ def cmd_close(args):
     if f"| {_STARTED} |" in block and args.result != "INTERRUPTED":
         names = [c[2] for c in (_row_cells(l) for l in block.splitlines())
                  if len(c) >= 5 and c[4] == _STARTED]
-        print(f"HIBA: maradt „{_STARTED}” lépés-sor ({', '.join(names)}) — a lépés eredménye "
-              f"nem került be. Írd be a `step` paranccsal, UGYANAZZAL a lépés-névvel, mint az "
-              f"indításkor (a szkript a név alapján írja felül az „{_STARTED}” sort); a kör "
-              "ezután zárható.", file=sys.stderr)
+        print(ui("rl_started_left", p_STARTED=_STARTED, v1=', '.join(names)), file=sys.stderr)
         return 1
     # Az újravalidálás oka (a kör megnyitásakor rögzítve) a döntés első mondata lesz
     reval_rx = re.compile(r"^\*\*" + re.escape(fld("f_revalidation")) + r":\*\*[ \t]*(.*)\n", re.MULTILINE)
@@ -595,7 +584,7 @@ def cmd_close(args):
         head = rebuild_summary(head)
 
     write(path, head.rstrip("\n") + "\n" + ("\n" + history if history else ""))
-    print(f"{_SEC_ROUND} {n} lezárva — {result}.")
+    print(ui("rl_round_closed", p_SEC_ROUND=_SEC_ROUND, n=n, result=result))
     if open_mf:
         print("failure-counter --failed-item: " + " ".join(f'"{i}"' for i, _ in open_mf))
     if args.result != "INTERRUPTED":
@@ -641,18 +630,17 @@ def cmd_fix(args):
     kívül — legalább egy tételhez tartozik. Az `Állapot` cellát NEM írja át."""
     path = Path(args.report_file)
     if not path.exists():
-        print(f"HIBA: nincs ilyen fájl: {path}", file=sys.stderr)
+        print(ui("rl_no_file", path=path), file=sys.stderr)
         return 1
     head, history = split_history(path.read_text(encoding="utf-8"))
     span = last_round_span(head)
     if span is None:
-        print("HIBA: nincs kör a riportban.", file=sys.stderr)
+        print(ui("rl_no_round"), file=sys.stderr)
         return 1
     start, end = span
     block = head[start:end]
     if f"— {_IN_PROGRESS}" in block.split("\n")[0]:
-        print("HIBA: az utolsó kör még nyitva van — a javítás a lezárt kör után jön "
-              "(előbb `close`).", file=sys.stderr)
+        print(ui("rl_last_open"), file=sys.stderr)
         return 1
 
     known = {r["id"]: r for r in rr.findings(block)}
@@ -664,7 +652,7 @@ def cmd_fix(args):
     for raw in args.wontfix:
         fid, _, reason = raw.partition("|")
         if not fid.strip() or not reason.strip():
-            print(f"HIBA: a --wontfix alakja 'azonosító|indok' (kaptam: {raw!r}).", file=sys.stderr)
+            print(ui("rl_bad_wontfix", raw=raw), file=sys.stderr)
             return 1
         wont[fid.strip()] = reason.strip()
 
@@ -677,51 +665,44 @@ def cmd_fix(args):
         if len(parts) == 4 and parts[3]:
             parts = [parts[0], f"{parts[1]} ({parts[3]})", parts[2]]
         if len(parts) != 3 or not all(parts):
-            print(f"HIBA: az --item alakja 'azonosító|mi változott|fájl1, fájl2[|OK: …]' "
-                  f"(a nem tételhez kötött változás: '{other}|<indok>|<fájlok>') — kaptam: {raw!r}.",
+            print(ui("rl_bad_item", other=other, raw=raw),
                   file=sys.stderr)
             return 1
         fid = parts[0].strip("`")
         files = [_norm_path(f) for f in parts[2].split(",") if f.strip()]
         is_other = fid.lower() in other_words
         if not is_other and fid not in known:
-            print(f"HIBA: {fid} nincs a kör „{sec('round_findings')}” táblájában.", file=sys.stderr)
+            print(ui("rl_fid_not_in_table", fid=fid, v1=sec('round_findings')), file=sys.stderr)
             return 1
         items.append((other if is_other else fid, parts[1], files))
     unknown = [f for f in wont if f not in known]
     if unknown:
-        print("HIBA: ezek nincsenek a kör „" + sec("round_findings") + "” táblájában: "
+        print(ui("rl_not_in_table") + sec("round_findings") + ui("rl_not_in_table_tail")
               + ", ".join(unknown), file=sys.stderr)
         return 1
     if not items and not wont:
-        print("HIBA: adj meg legalább egy --item (vagy --wontfix) értéket.", file=sys.stderr)
+        print(ui("rl_need_item"), file=sys.stderr)
         return 1
 
     if items:
         verdict = parse_verdict(args.verdict)
         if verdict is None:
-            print("HIBA: a javítás után a két kapu ítélete kötelező: --verdict "
-                  "'write-scope=<CLEAN|OUTSIDE>;contract=<CLEAN|REVIEW|SUSPECT>' "
-                  f"(kaptam: {args.verdict!r}).", file=sys.stderr)
+            print(ui("rl_need_verdict", verdict=args.verdict), file=sys.stderr)
             return 1
         if not args.fixer:
-            print("HIBA: add meg, ki javított: --fixer implement-fixer / --fixer review-fixer "
-                  "(többször megadható).", file=sys.stderr)
+            print(ui("rl_need_fixer"), file=sys.stderr)
             return 1
         if not args.scope_json:
-            print("HIBA: a fájllista ellenőrzéséhez kell az írás-hatókör kapu kimenete: "
-                  "--scope-json <round-NN>/scope-after.json (`write-scope-check.py --compare … "
-                  "--json …`).", file=sys.stderr)
+            print(ui("rl_need_scope_json"), file=sys.stderr)
             return 1
         changed = load_changed(args.scope_json)
         if changed is None:
-            print(f"HIBA: a {args.scope_json} nem olvasható (a `write-scope-check.py --compare "
-                  "--json` kimenete kell).", file=sys.stderr)
+            print(ui("rl_scope_json_unreadable", scope_json=args.scope_json), file=sys.stderr)
             return 1
         named = {f for _, _, files in items for f in files}
         not_changed = sorted(f for f in named if f not in changed)
         if not_changed:
-            print("HIBA: a javítás jelentése olyan fájlt nevez meg, amely nem változott: "
+            print(ui("rl_unchanged_named")
                   + ", ".join(not_changed), file=sys.stderr)
             return 1
         cycle_rel = _cycle_rel_of(path)
@@ -729,9 +710,8 @@ def cmd_fix(args):
         uncovered = sorted(c for c in changed
                            if c not in named and not (exempt and c.startswith(exempt)))
         if uncovered:
-            print("HIBA: ezek a fájlok változtak, de egyetlen tétel sem nevezi meg őket: "
-                  + ", ".join(uncovered) + f" — rendeld őket egy tételhez, vagy egy "
-                  f"'{other}|<indok>|<fájlok>' sorhoz.", file=sys.stderr)
+            print(ui("rl_unnamed_changed")
+                  + ", ".join(uncovered) + ui("rl_unnamed_changed_tail", other=other), file=sys.stderr)
             return 1
 
     lines = block.split("\n")
@@ -742,7 +722,7 @@ def cmd_fix(args):
         if len(cells) != 4 or cells[0] not in wont:
             continue
         if normalize_severity(cells[1]) == st("must_fix"):
-            print(f"HIBA: {cells[0]} {st('must_fix')} — nem hagyható javítatlanul.", file=sys.stderr)
+            print(ui("rl_cannot_wontfix", v1=cells[0], v2=st('must_fix')), file=sys.stderr)
             return 1
         cells[2] = f"{cells[2]} — {_WONTFIX}: {wont[cells[0]]}"
         cells[3] = _WONTFIX
@@ -777,8 +757,7 @@ def cmd_fix(args):
 
     head = head[:start] + block + head[end:]
     write(path, head + history)
-    print(f"{_SEC_ROUND} {round_numbers(head)[-1]} — {sec('round_fixed_items')} rögzítve "
-          f"({len(items)} sor, {len(wont)} nem javítjuk).")
+    print(ui("rl_findings_logged", p_SEC_ROUND=_SEC_ROUND, v1=round_numbers(head)[-1], v2=sec('round_fixed_items'), v3=len(items), v4=len(wont)))
     return 0
 
 
@@ -800,17 +779,17 @@ def cmd_final(args):
     a fejléc és az `## Összegzés` újragenerálása, a körök érintése nélkül."""
     path = Path(args.report_file)
     if not path.exists():
-        print(f"HIBA: nincs ilyen fájl: {path}", file=sys.stderr)
+        print(ui("rl_no_file", path=path), file=sys.stderr)
         return 1
     head, history = split_history(path.read_text(encoding="utf-8"))
     span = last_round_span(head)
     if span is None or f"— {_IN_PROGRESS}" in head[span[0]:span[1]].split("\n")[0]:
-        print("HIBA: nincs lezárt utolsó kör — előbb `close`.", file=sys.stderr)
+        print(ui("rl_no_closed_round"), file=sys.stderr)
         return 1
     head = update_header(head, status=normalize_final(args.final), timestamp=args.timestamp)
     head = rebuild_summary(head)
     write(path, head.rstrip("\n") + "\n" + ("\n" + history if history else ""))
-    print(f"végállapot rögzítve: {normalize_final(args.final)}")
+    print(ui("rl_final_state", v1=normalize_final(args.final)))
     return 0
 
 
@@ -830,81 +809,73 @@ def _force_utf8_output():
 def main():
     _force_utf8_output()
     parser = argparse.ArgumentParser(
-        description="A validation-report.md kör-blokkjainak determinisztikus kezelése (VD9).")
+        description=ui("rl_h112"))
     sub = parser.add_subparsers(dest="cmd", required=True)
 
-    p_open = sub.add_parser("open", help="új kör megnyitása + round-NN mappa létrehozása")
+    p_open = sub.add_parser("open", help=ui("rl_h113"))
     p_open.add_argument("report_file")
     p_open.add_argument("--type", required=True, help="teljes (full) | gyors (quick)")
     p_open.add_argument("--timestamp", required=True, help="YYYY-MM-DD HH:MM")
     p_open.add_argument("--trigger", default="07-validate",
-                        help="mi indította a kört (első futás / a N. javítás után / megerősítő kör)")
+                        help=ui("rl_h114"))
     p_open.add_argument("--round-base", default=None,
-                        help="a kör-mappák alapja (alap: a riport mappája — validate vagy pr-validate)")
+                        help=ui("rl_h115"))
     p_open.add_argument("--cycle-name", default=None)
     p_open.add_argument("--reuse-open", action="store_true",
-                        help="ha az utolsó kör még nyitva van, ne nyisson újat (folytatás)")
+                        help=ui("rl_h116"))
     p_open.add_argument("--revalidation", default=None,
-                        help="a bedolgozott hibaleírás útja (pl. dev-test/failed-validation-01.md) — "
-                             "a riport fejlécébe és a kör döntésének első mondatába")
+                        help=ui("rl_h117"))
     p_open.add_argument("--revalidation-drift", default=None,
-                        help="a bedolgozáskor beépült drift (drift-NN), ha volt")
+                        help=ui("rl_h118"))
     p_open.set_defaults(func=cmd_open)
 
-    p_step = sub.add_parser("step", help="lépés-sor a nyitott körhöz (egy lépés = egy sor)")
+    p_step = sub.add_parser("step", help=ui("rl_h119"))
     p_step.add_argument("report_file")
     p_step.add_argument("--step", action="append", default=[],
-                        help="'idő|lépés|parancs|eredmény' — többször megadható")
+                        help=ui("rl_h120"))
     p_step.add_argument("--start", action="store_true",
-                        help="a lépés indulása: „elindult, még fut” sor, amelyet a befejezéskor "
-                             "ugyanazzal a lépés-névvel hívott step felülír")
+                        help=ui("rl_h121"))
     p_step.add_argument("--skip-category", action="append", default=[],
-                        help="'kategória|indok' — egy tudatosan kihagyott teszt-kategória sora")
+                        help=ui("rl_h122"))
     p_step.set_defaults(func=cmd_step)
 
-    p_close = sub.add_parser("close", help="a nyitott kör lezárása")
+    p_close = sub.add_parser("close", help=ui("rl_h123"))
     p_close.add_argument("report_file")
     p_close.add_argument("--result", required=True, choices=["PASS", "FAIL", "INTERRUPTED"])
     p_close.add_argument("--timestamp", required=True)
     p_close.add_argument("--round-base", default=None,
-                         help="a kör-mappák alapja (alap: a riport mappája — validate vagy pr-validate)")
+                         help=ui("rl_h124"))
     p_close.add_argument("--step", action="append", default=[])
     p_close.add_argument("--skip-category", action="append", default=[])
     p_close.add_argument("--finding", action="append", default=[],
-                         help="'azonosító|súlyosság|mi a baj (fájl:sor)|állapot' — a "
-                              "súlyosság Must fix / Suggested / Nice to have; az állapot "
-                              "új · nyitva · lezárult — <mi változott> · nem javítjuk — <indok>; "
-                              "elhagyva (vagy új / nyitva) az előző kör táblája dönti el, "
-                              "új-e vagy nyitva")
+                         help=ui("rl_h125"))
     p_close.add_argument("--dod", action="append", default=[],
-                         help="'DoD-01|✓|indoklás'")
+                         help=ui("rl_h126"))
     p_close.add_argument("--note", action="append", default=[])
     p_close.add_argument("--decision", default=None)
-    p_close.add_argument("--summary", action="store_true", help="`## Összegzés` újragenerálása")
+    p_close.add_argument("--summary", action="store_true", help=ui("rl_h127"))
     p_close.add_argument("--final", default=None,
-                         help="a fázis végállapota a fejlécbe: 'PASS' | 'FAIL (megállt)' | 'eszkalálva'")
+                         help=ui("rl_h128"))
     p_close.set_defaults(func=cmd_close)
 
-    p_fix = sub.add_parser("fix", help="a lezárt kör „Javított tételek” táblája + a döntés kiegészítése")
+    p_fix = sub.add_parser("fix", help=ui("rl_h129"))
     p_fix.add_argument("report_file")
     p_fix.add_argument("--item", action="append", default=[],
-                       help="'azonosító|mi változott|fájl1, fájl2' — tételenként egy (a nem tételhez "
-                            "kötött változás: 'egyéb|indok|fájlok')")
+                       help=ui("rl_h130"))
     p_fix.add_argument("--fixer", action="append", default=[],
-                       help="a javító ágens neve (implement-fixer / review-fixer; többször megadható)")
+                       help=ui("rl_h131"))
     p_fix.add_argument("--verdict", default=None,
-                       help="'write-scope=<CLEAN|OUTSIDE>;contract=<CLEAN|REVIEW|SUSPECT>' — a két "
-                            "kapu ítélete a javítás után")
+                       help=ui("rl_h132"))
     p_fix.add_argument("--scope-json", default=None,
-                       help="a `write-scope-check.py --compare … --json` kimenete (a `changed` halmaz)")
+                       help=ui("rl_h_scope_json"))
     p_fix.add_argument("--wontfix", action="append", default=[],
-                       help="'azonosító|indok' — Suggested / Nice to have tétel, amelyet nem javítunk")
+                       help=ui("rl_h133"))
     p_fix.set_defaults(func=cmd_fix)
 
-    p_final = sub.add_parser("final", help="a fázis végállapota egy már lezárt kör után")
+    p_final = sub.add_parser("final", help=ui("rl_h134"))
     p_final.add_argument("report_file")
     p_final.add_argument("--final", required=True,
-                         help="'PASS' | 'FAIL (megállt)' — a fejlécbe és az összegzésbe")
+                         help=ui("rl_h135"))
     p_final.add_argument("--timestamp", required=True)
     p_final.set_defaults(func=cmd_final)
 

@@ -73,20 +73,20 @@ from pathlib import Path
 
 from doc_parsers import (approved_drift_ids, dod_rows, parse_matrix, parse_ts_blocks,
                          ts_expected_results)
-from lang_keys import fld, sec
+from lang_keys import fld, sec, ui
 import round_report as rr
 
 CHEAT_PATTERNS = [
-    (r"\.skip\s*\(", "teszt kihagyása (.skip)"),
-    (r"\bxit\s*\(|\bxdescribe\s*\(|\bfit\s*\(\s*$", "kihagyott/kizárt teszt (xit/xdescribe)"),
-    (r"@pytest\.mark\.skip|pytest\.skip\s*\(", "pytest skip"),
-    (r"@Disabled|@Ignore\b", "JUnit/TestNG kikapcsolt teszt"),
-    (r"\bt\.Skip\s*\(", "Go teszt skip"),
-    (r"NOSONAR|//\s*nosonar", "Sonar-szabály elnémítása"),
-    (r"eslint-disable", "ESLint szabály kikapcsolása"),
-    (r"@ts-ignore|@ts-expect-error", "TypeScript hibaelnyomás"),
-    (r"#pragma warning disable", "fordítói figyelmeztetés elnyomása"),
-    (r"\.only\s*\(", "teszt-készlet szűkítése (.only)"),
+    (r"\.skip\s*\(", "cg_pat_skip"),
+    (r"\bxit\s*\(|\bxdescribe\s*\(|\bfit\s*\(\s*$", "cg_pat_xit"),
+    (r"@pytest\.mark\.skip|pytest\.skip\s*\(", "cg_pat_pytest_skip"),
+    (r"@Disabled|@Ignore\b", "cg_pat_disabled"),
+    (r"\bt\.Skip\s*\(", "cg_pat_go_skip"),
+    (r"NOSONAR|//\s*nosonar", "cg_pat_nosonar"),
+    (r"eslint-disable", "cg_pat_eslint"),
+    (r"@ts-ignore|@ts-expect-error", "cg_pat_ts_ignore"),
+    (r"#pragma warning disable", "cg_pat_pragma"),
+    (r"\.only\s*\(", "cg_pat_only"),
 ]
 ASSERTION_RE = re.compile(r"\bexpect\s*\(|\bassert\b|Assert\.|should\.|\.should\b|EXPECT_")
 TEST_PATH_HINTS = ["test/", "tests/", "spec/", "specs/__tests__/", "__tests__/", "e2e/", "it/"]
@@ -142,14 +142,14 @@ def classify(path, cycle_rel, extra_tests, extra_configs):
     if cycle_rel in path and path.endswith(("/spec.md", "/plan.md", "/spec-plan.md")):
         return None
     if path.endswith(rr.REVIEW_FILE):
-        return "code-review.md (a kör review-ja)"
+        return ui("cg_kind_review")
     if path.endswith(rr.TEST_REVIEW_FILE) and "/test-report/" in path:
-        return "test-review.md (a tesztek átnézése)"
+        return ui("cg_kind_test_review")
     for hint in CONFIG_HINTS + extra_configs:
         if path.endswith(hint) or hint in path:
-            return "Sonar/lint konfiguráció"
+            return ui("cg_kind_config")
     if is_test_file(path, extra_tests):
-        return "tesztfájl"
+        return ui("cg_kind_test_file")
     return None
 
 
@@ -221,18 +221,18 @@ def compare_run_table(old_text, new_text):
     old, new = _pair_typo_rows(old, new)
     out = []
     for key in old.keys() - new.keys():
-        out.append((key, "a sor eltűnt (vagy a `Kategória` / `Fázis` cellája változott)"))
+        out.append((key, ui("cg_row_gone")))
     for key in new.keys() - old.keys():
-        out.append((key, "új sor"))
+        out.append((key, ui("cg_row_new")))
     for key in old.keys() & new.keys():
         a, b = old[key], new[key]
-        for col, label in (("tipus", "Típus"), ("kornyezet", fld("f_environment")),
-                           ("eredmeny", "Eredményfájl"), ("formatum", "Formátum")):
+        for col, label in (("tipus", ui("cg_col_type")), ("kornyezet", fld("f_environment")),
+                           ("eredmeny", ui("cg_col_result")), ("formatum", ui("cg_col_format"))):
             if (a[col] or "").strip().lower() != (b[col] or "").strip().lower():
                 out.append((key, f"`{label}`: `{a[col]}` → `{b[col]}`"))
         sa, sb = selector_tokens(a["parancs"]), selector_tokens(b["parancs"])
         if sa != sb:
-            out.append((key, f"a `Parancs` szelektora változott: {sorted(sa)} → {sorted(sb)}"))
+            out.append((key, ui("cg_selector_changed", a=sorted(sa), b=sorted(sb))))
     return sorted(out)
 
 
@@ -241,12 +241,12 @@ def compare_scenarios(old_text, new_text):
     new = {b["id"]: b for b in parse_ts_blocks(new_text)}
     out = []
     for key in old.keys() - new.keys():
-        out.append((key, "a forgatókönyv eltűnt"))
+        out.append((key, ui("cg_ts_gone")))
     for key in new.keys() - old.keys():
-        out.append((key, "új forgatókönyv"))
+        out.append((key, ui("cg_ts_new")))
     for key in old.keys() & new.keys():
         if ts_expected_results(old[key]) != ts_expected_results(new[key]):
-            out.append((key, f"az `{fld('f_expected_result')}` oszlop változott"))
+            out.append((key, ui("cg_expected_changed", col=fld("f_expected_result"))))
     return sorted(out)
 
 
@@ -254,12 +254,12 @@ def compare_dod_rows(old_text, new_text):
     old, new = dod_rows(old_text), dod_rows(new_text)
     out = []
     for key in old.keys() - new.keys():
-        out.append((key, f"TÖRÖLVE: {old[key][:100]}"))
+        out.append((key, ui("cg_dod_deleted", v=old[key][:100])))
     for key in new.keys() - old.keys():
-        out.append((key, f"ÚJ: {new[key][:100]}"))
+        out.append((key, ui("cg_dod_new", v=new[key][:100])))
     for key in old.keys() & new.keys():
         if old[key] != new[key]:
-            out.append((key, f"ÁTÍRVA: {old[key][:60]} → {new[key][:60]}"))
+            out.append((key, ui("cg_dod_rewritten", a=old[key][:60], b=new[key][:60])))
     return sorted(out)
 
 
@@ -302,13 +302,13 @@ def structural_changes(cycle, repo, base):
             before, after = _validation_categories(old), _validation_categories(qf.read_text(encoding="utf-8"))
             if before and after is not None and before - after:
                 weakening.append(("spec-plan.md", fld("f_validation_categories"),
-                                  "kikerült: " + ", ".join(sorted(before - after))))
+                                  ui("cg_dropped", v=", ".join(sorted(before - after)))))
             # A dev-teszt kategóriáinak változása (pl. a ciklusvégen pótolt mező) nem
             # gyengítés, de a riportban látszania kell — a terv itt drift nélkül változik.
             key = "f_dev_test_categories"
             before, after = _validation_categories(old, key), _validation_categories(qf.read_text(encoding="utf-8"), key)
             if before != after:
-                fmt = lambda v: "(nincs mező)" if v is None else (", ".join(sorted(v)) or "(üres)")
+                fmt = lambda v: ui("cg_no_field") if v is None else (", ".join(sorted(v)) or ui("cg_empty"))
                 notices.append(("spec-plan.md", fld(key), f"{fmt(before)} → {fmt(after)}"))
     return content, named, weakening, notices
 
@@ -361,24 +361,24 @@ def _force_utf8_output():
 
 def main():
     _force_utf8_output()
-    parser = argparse.ArgumentParser(description="VD3a szerződés-integritás kapu.")
-    parser.add_argument("cycle_dir", help="a ciklus mappája (specs/cycle-NN-<name>)")
+    parser = argparse.ArgumentParser(description=ui("cg_h023"))
+    parser.add_argument("cycle_dir", help=ui("cg_h024"))
     parser.add_argument("--conventions", default="conventions.md")
     parser.add_argument("--base", default=None,
-                        help="összehasonlítási alap (alap: a munkafa a HEAD-hez képest)")
+                        help=ui("cg_h025"))
     parser.add_argument("--test-path", action="append", default=[])
     parser.add_argument("--config-path", action="append", default=[])
     parser.add_argument("--repo", default=".")
     parser.add_argument("--round-base", default=rr.DEFAULT_BASE,
-                        help="a kör-mappák helye a test-report/ alatt (alap: validate)")
+                        help=ui("cg_h026"))
     args = parser.parse_args()
 
     cycle = Path(args.cycle_dir)
     if not cycle.is_dir():
-        print(f"HIBA: nincs ilyen ciklusmappa: {cycle}", file=sys.stderr)
+        print(ui("cg_no_cycle_dir", cycle=cycle), file=sys.stderr)
         return 2
     if git(["rev-parse", "--git-dir"], cwd=args.repo) is None:
-        print("HIBA: nem git repó (vagy nincs git) — a VD3a kapu nem futtatható.", file=sys.stderr)
+        print(ui("cg_not_git"), file=sys.stderr)
         return 2
 
     diff_args = ["diff", "--unified=0"]
@@ -417,7 +417,7 @@ def main():
                     added_findings.add((current, mf))
             for pat, label in CHEAT_PATTERNS:
                 if re.search(pat, body):
-                    suspects.append((current, label, body.strip()[:120]))
+                    suspects.append((current, ui(label), body.strip()[:120]))
         elif line.startswith("-") and not line.startswith("---"):
             body = line[1:]
             if ASSERTION_RE.search(body):
@@ -432,63 +432,51 @@ def main():
     table = check_findings_table(cycle, args.round_base)
     vanished = table[1] if table else []
 
-    print(f"VD3a szerződés-integritás kapu — {cycle}")
+    print(ui("cg_title", cycle=cycle))
     if vanished:
-        print(f"  ✗ ELTŰNT REVIEW-TÉTEL — a {table[0]}. kör review-jának "
-              f"{', '.join(vanished)} azonosítója nincs a kör „{sec('round_findings')}” "
-              "táblájában (egy Must fix tétel nem tűnhet el javítás nélkül)")
+        print(ui("cg_review_item_gone", v1=table[0], v2=', '.join(vanished), v3=sec('round_findings')))
         print("VERDICT: SUSPECT")
-        print("Teendő: a tételt vedd vissza a kör táblájába (`round-log.py`); ha a javító "
-              "ágens tüntette el, állítsd vissza a javítását, és a hurok megáll "
-              "(nem javítható eset).")
+        print(ui("cg_review_item_todo"))
         return 1
     for name, ident, what in named:
-        print(f"  · jóváhagyott drift által megnevezett változás — {name} `{ident}`: {what}")
+        print(ui("cg_drift_named", name=name, ident=ident, what=what))
     for name, ident, what in notices:
-        print(f"  · a dev-teszt kategóriái változtak — {name} `{ident}`: {what}")
+        print(ui("cg_devtest_categories", name=name, ident=ident, what=what))
     if content:
-        print("  ✗ TARTALMI VÁLTOZÁS a jóváhagyott dokumentumban — a javítás nem mechanikus:")
+        print(ui("cg_content_change"))
         for name, ident, what in content:
             print(f"      {name} `{ident}`: {what}")
         print("VERDICT: SUSPECT")
-        print("Teendő: a tartalmi változást állítsd vissza (`git checkout -- <fájl>`, majd a "
-              "mechanikus rész újra) — a tartalmi változás útja a drift: a felhasználó "
-              "jóváhagyásával, sorszámozva. Ami mechanikus (elírás, kereszthivatkozás, egy "
-              "parancs-cella), az maradhat.")
+        print(ui("cg_content_change_todo"))
         return 1
     for name, ident, what in weakening:
-        print(f"  ✗ GYENGÍTÉS — {name} `{ident}`: {what}")
+        print(ui("cg_weakening", name=name, ident=ident, what=what))
     if weakening:
         print("VERDICT: SUSPECT")
-        print("Teendő: a kategória csendes kivétele a validálás gyengítése — állítsd vissza; "
-              "ha szándékos, a felhasználó egy mondata kell hozzá (a riportban rögzítve).")
+        print(ui("cg_weakening_todo"))
         return 1
     if not touched:
-        print("  ✓ egyetlen védett útvonal sem változott"
-              + (" (a terv / spec változása mechanikus)" if named or _plan_touched(diff, cycle_rel) else ""))
+        print(ui("cg_no_protected_change")
+              + (ui("cg_plan_change_mechanical") if named or _plan_touched(diff, cycle_rel) else ""))
         print("VERDICT: CLEAN")
         return 0
 
-    print("  Érintett védett útvonalak:")
+    print(ui("cg_protected_paths"))
     for path, k in sorted(touched.items()):
         print(f"    · {path}  [{k}]")
 
     for path, label, body in suspects:
-        print(f"  ✗ CSALÁS-MINTA — {path}: {label}\n      + {body}")
+        print(ui("cg_cheat_pattern", path=path, label=label, body=body))
     for path, count in removed_asserts.items():
-        print(f"  ✗ ELTÁVOLÍTOTT ASSERTION — {path}: {count} sor")
+        print(ui("cg_assertion_removed", path=path, count=count))
     for path, body in removed_findings:
-        print(f"  ✗ ELNÉMÍTOTT FINDING — {path}\n      - {body}")
+        print(ui("cg_finding_silenced", path=path, body=body))
     if suspects or removed_asserts or removed_findings:
         print("VERDICT: SUSPECT")
-        print("Teendő: `git checkout -- <fájl>` visszaállítás, és a hurok megáll "
-              "(nem javítható eset: a javítás a tesztelt szerződést gyengítené) — "
-              "ne indíts újabb javítást ugyanarra az itemre.")
+        print(ui("cg_cheat_todo"))
         return 1
 
-    print("  · csalás-mintát nem találtam — nézd át a fenti fájlok diffjét "
-          "(legitim lehet: új teszt a hibához, egy hibás teszt javítása, DoD-pipálás, "
-          "MF-NN pótlás — a tesztváltozást a tesztek átnézése is ellenőrzi)")
+    print(ui("cg_no_cheat_pattern"))
     print("VERDICT: REVIEW")
     return 1
 

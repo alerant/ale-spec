@@ -52,7 +52,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from lang_keys import fld, sec
+from lang_keys import fld, sec, ui, doc
 
 # A táblázat-FEJLÉC celláinak felismerése: a halmaz NYELVFÜGGETLEN — a magyar
 # alakokat is bennhagyjuk, hogy egy korábban magyarul indult dokumentum
@@ -90,12 +90,12 @@ STRONG_SECRET_PATTERNS = [
     ("GitHub PAT", re.compile(r"\bgh[pousr]_[A-Za-z0-9]{16,}")),
     ("GitLab PAT", re.compile(r"\bglpat-[A-Za-z0-9_-]{16,}")),
     ("AWS access key", re.compile(r"\b(AKIA|ASIA)[0-9A-Z]{12,}")),
-    ("privát kulcs blokk", re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----")),
+    (ui("tc8_pat_private_key"), re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----")),
     ("Slack token", re.compile(r"\bxox[abprs]-[A-Za-z0-9-]{10,}")),
-    ("JWT literál", re.compile(r"\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.")),
-    ("oc/kubectl login jelszóval",
+    (ui("tc8_pat_jwt"), re.compile(r"\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.")),
+    (ui("tc8_pat_oc_login"),
      re.compile(r"\b(oc|kubectl)\s+login\b[^\n]*(--password|-p)\s*[=\s]\S", re.IGNORECASE)),
-    ("registry login jelszóval",
+    (ui("tc8_pat_registry_login"),
      re.compile(r"\b(docker|podman|helm|skopeo)\s+(login|registry\s+login)\b[^\n]*"
                 r"(--password(?!-stdin)|-p)\s*[=\s]\S", re.IGNORECASE)),
 ]
@@ -255,12 +255,12 @@ def check_dangling_refs(lines, section_of, fenced):
     findings = []
     for row in rows:
         if not row["refs"]:
-            findings.append({**row, "status": "FAIL", "reason": "nincs recept-hivatkozás (R-ID)"})
+            findings.append({**row, "status": "FAIL", "reason": ui("tc8_d_no_recipe_ref")})
             continue
         missing = [r for r in row["refs"] if r not in defined]
         if missing:
             findings.append({**row, "status": "FAIL",
-                             "reason": f"nem definiált recept: {', '.join(missing)}"})
+                             "reason": ui("tc8_d_undefined_recipe", v1=', '.join(missing))})
         else:
             findings.append({**row, "status": "PASS", "reason": ""})
 
@@ -283,7 +283,7 @@ def check_secrets(lines):
             continue
         if WEAK_PLATFORM_RE.search(line) and WEAK_CRED_RE.search(line):
             findings.append({"line": lineno, "status": "WARN",
-                             "label": "platform-szó + credential-szó egy sorban",
+                             "label": ui("tc8_d_platform_cred"),
                              "text": line.strip()[:120]})
     return findings
 
@@ -332,7 +332,7 @@ def check_last_run(lines, section_of, fenced, marker, stale_after):
         if any(c.lower() in _HEADER_CELLS_BASE for c in cells):
             continue
         m = CYCLE_NUM_RE.search(line)
-        items.append({"kind": f"{section_of[i]}. szekció tétel",
+        items.append({"kind": ui("tc8_d_section_item", v1=section_of[i]),
                       "id": cells[0] if cells else "?",
                       "line": i + 1,
                       "marker": m.group(0) if m else None})
@@ -424,11 +424,9 @@ def check_runnable(lines, section_of, fenced):
         text = "\n".join(block)
         problems = []
         if not START_FIELD_RE.search(text):
-            problems.append(f"hiányzik az `**{fld('f_startup')}:**` mező (ha nem kell környezet, "
-                            "írd ki: `N/A — nem igényel futó környezetet`)")
+            problems.append(ui("tc8_c200", v1=fld('f_startup')))
         if ENDPOINT_HINT_RE.search(text) and not CALL_FIELD_RE.search(text):
-            problems.append(f"végpontot érint, de nincs `**{fld('f_example_call')}:**` blokkja "
-                            "(teljes URL + header + payload + várt válasz)")
+            problems.append(ui("tc8_c201", v1=fld('f_example_call')))
         results.append({"id": rid, "line": lineno,
                         "status": "FAIL" if problems else "PASS",
                         "problems": problems})
@@ -458,11 +456,9 @@ def check_self_contained(lines, section_of, fenced):
         desc = cells[1]
         problems = []
         if SPEC_NUMBERING_RE.match(desc):
-            problems.append("spec-szekció sorszámmal kezdődik (a másik dokumentum "
-                            "számozása itt értelmezhetetlen)")
+            problems.append(ui("tc8_c202"))
         if CYCLE_REF_RE.search(desc):
-            problems.append(f"ciklusra hivatkozik a leírásban (a ciklus az "
-                            f"`{fld('f_last_run')}` / `{fld('f_evidence')}` oszlopba tartozik)")
+            problems.append(ui("tc8_c203", v1=fld('f_last_run'), v2=fld('f_evidence')))
         if problems:
             results.append({"line": i + 1, "section": section_of[i],
                             "id": cells[0], "desc": desc, "problems": problems})
@@ -548,15 +544,14 @@ def check_item_details(lines, section_of, fenced):
         if item_id not in blocks:
             results.append({"id": item_id, "section": section, "line": lineno,
                             "status": "FAIL",
-                            "reason": "nincs `### %s — …` részletező blokk (a táblázatsor "
-                                      "önmagában nem teszteset)" % item_id})
+                            "reason": ui("tc8_no_detail_block", id=item_id)})
             continue
         bl_line, text = blocks[item_id]
         missing = [name for name, rx in DETAIL_FIELDS if not rx.search(text)]
         if missing:
             results.append({"id": item_id, "section": section, "line": bl_line,
                             "status": "FAIL",
-                            "reason": "a részletező blokkból hiányzik: %s" % ", ".join(missing)})
+                            "reason": ui("tc8_detail_missing", v=", ".join(missing))})
         else:
             results.append({"id": item_id, "section": section, "line": bl_line,
                             "status": "PASS", "reason": ""})
@@ -586,12 +581,10 @@ def check_coordinates(lines, section_of, fenced):
         if num >= 1 and first_numbered is None:
             first_numbered = i
     if zero_idx is None:
-        return {"status": "FAIL", "reason": "nincs `## 0. Koordináták` blokk a fájlban"}
+        return {"status": "FAIL", "reason": ui("tc8_d_no_coords")}
     if first_numbered is not None and zero_idx > first_numbered:
         return {"status": "FAIL",
-                "reason": f"a `## 0. Koordináták` blokk nem a fájl elején áll "
-                          f"(sor {zero_idx + 1}, az `## 1.` szekció már a sor "
-                          f"{first_numbered + 1}-nél kezdődik)"}
+                "reason": ui("tc8_d_coords_late", v1=zero_idx + 1, v2=first_numbered + 1)}
     filled, placeholders = 0, 0
     for i, line in enumerate(lines):
         if fenced[i] or section_of[i] != 0:
@@ -609,8 +602,7 @@ def check_coordinates(lines, section_of, fenced):
             filled += 1
     if filled == 0:
         return {"status": "FAIL",
-                "reason": f"a `## 0. Koordináták` blokkban nincs kitöltött adatsor "
-                          f"({placeholders} placeholder-sor) — a sablon önmagában nem koordináta"}
+                "reason": ui("tc8_d_coords_empty", placeholders=placeholders)}
     return {"status": "PASS", "filled": filled, "placeholders": placeholders}
 
 
@@ -678,28 +670,21 @@ class RowOrigin:
             return
         commit = self._lookup(idx)
         if commit is None:
-            print("  - Író: az író commit nem állapítható meg (nincs git, vagy a sor "
-                  "nem található a fájl történetében).")
+            print(ui("tc8_writer_unknown"))
         else:
             m = PHASE_TAG_RE.search(commit)
             phase = m.group(1) if m else None
             if phase is None:
-                who = "a fázis a tárgysorból nem olvasható ki"
+                who = ui("tc8_c204")
             elif phase.startswith("08"):
-                who = f"fázis: `{phase}`"
+                who = ui("tc8_c205", phase=phase)
             else:
-                who = (f"fázis: `{phase}` — NEM a `08` írta (a regiszter gazdája a `08`): "
-                       f"kérdésként kezeld a `doc-sync-questions.md`-ben, ne csendes javításként")
-            print(f"  - Író: `{commit}` ({who})")
+                who = (ui("tc8_c206", phase=phase))
+            print(ui("tc8_writer", commit=commit, who=who))
         if idx in self.shown:
             return
         self.shown.add(idx)
-        print("  - Kiutak: (1) **új recept** — vedd fel rendesen a regiszterbe: "
-              "`### R-NN` recept az 1. szekcióban, a sor arra hivatkozik; "
-              "(2) **másik recepthez tartozik** — hivatkozz a meglévő `R-NN`-re, "
-              "illetve tedd át oda; "
-              f"(3) **kivétel** — töröld a sort, és rögzítsd döntésként a "
-              f"`## {sec('not_promoted')}` alatt, indokkal.")
+        print(ui("tc8_ways_out", v1=sec('not_promoted')))
 
 
 def _force_utf8_output():
@@ -717,30 +702,29 @@ def _force_utf8_output():
 
 def main():
     _force_utf8_output()
-    parser = argparse.ArgumentParser(description=__doc__,
+    parser = argparse.ArgumentParser(description=doc(__doc__, "tc8_doc"),
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("test_conventions", nargs="?", default="specs/test-conventions.md",
-                        help="a test-conventions.md útvonala (default: specs/test-conventions.md)")
-    parser.add_argument("--project-root", default=".", metavar="ÚTVONAL",
-                        help="a projekt gyökere az útvonal-létezés ellenőrzéséhez (default: .)")
+                        help=ui("tc8_h170"))
+    parser.add_argument("--project-root", default=".", metavar=ui("tc8_h171"),
+                        help=ui("tc8_h172"))
     parser.add_argument("--marker", default=None, metavar="cycle-NN",
-                        help="az aktuális ciklus (az `Utolsó futás` staleness-számításhoz)")
+                        help=ui("tc8_h173"))
     parser.add_argument("--stale-after", type=int, default=3, metavar="N",
-                        help="ennyi vagy több ciklus eltérésnél a tétel elavult (default: 3)")
+                        help=ui("tc8_h174"))
     args = parser.parse_args()
 
     tc_path = Path(args.test_conventions)
     project_root = Path(args.project_root)
     if not project_root.is_dir():
-        print(f"HIBA: nem létező projekt-gyökér: {project_root}", file=sys.stderr)
+        print(ui("tc8_no_root", project_root=project_root), file=sys.stderr)
         return 2
 
-    print("## TC8 kapu — test-conventions.md ellenőrzés\n")
+    print(ui("tc8_title"))
 
     if not tc_path.exists():
-        print(f"- A `{tc_path}` nem létezik — **kihagyva** (TC6: korai ciklusban ez nem hiba, "
-              "üres vázat nem hozunk létre).\n")
-        print("## Összesített státusz: PASS (kihagyva)")
+        print(ui("tc8_no_file", tc_path=tc_path))
+        print(ui("tc8_overall_skipped"))
         return 0
 
     text = tc_path.read_text(encoding="utf-8")
@@ -750,177 +734,150 @@ def main():
     origin = RowOrigin(tc_path, lines, section_of, fenced)
 
     if not any(s == 1 for s in section_of):
-        print("- **FIGYELEM:** nem találtam `## 1.` … `## 3.` szekció-fejlécet — "
-              "a szerkezet nem felel meg a TC2 sablonnak, a 2./4. check nem értelmezhető.\n")
+        print(ui("tc8_no_sections"))
 
     overall_pass = True
     warn_count = 0
 
     # 1.
-    print("### 1. Útvonal-létezés (TC8/1)")
+    print(ui("tc8_s1"))
     path_results = check_paths(lines, project_root)
     if not path_results:
-        print("- Nincs útvonal-jelölt a fájlban.")
+        print(ui("tc8_no_paths"))
     for r in path_results:
         if r["status"] == "PASS":
             continue
         if r["status"] == "FAIL":
             overall_pass = False
-            print(f"- **FAIL** `{r['path']}` (sor {r['line']}) — a szülő-mappa létezik, "
-                  "a cél nem: elavult tétel (TC4 → törlés vagy javítás)")
+            print(ui("tc8_stale_item", v1=r['path'], v2=r['line']))
         else:
             warn_count += 1
-            print(f"- WARN `{r['path']}` (sor {r['line']}) — nem oldható fel repo-belső "
-                  "útvonalként (lehet külső hivatkozás vagy törölt komponens); nézd meg kézzel")
+            print(ui("tc8_unresolved_path", v1=r['path'], v2=r['line']))
     ok_paths = sum(1 for r in path_results if r["status"] == "PASS")
-    print(f"- Létező útvonal: {ok_paths}/{len(path_results)}\n")
+    print(ui("tc8_paths", ok_paths=ok_paths, v1=len(path_results)))
 
     # 2.
-    print("### 2. Lógó hivatkozás (TC8/2)")
+    print(ui("tc8_s2"))
     ref = check_dangling_refs(lines, section_of, fenced)
-    print(f"- Definiált receptek (1. szekció): {', '.join(ref['defined']) or 'nincs'}")
+    print(ui("tc8_recipes", v1=', '.join(ref['defined']) or ui("tc8_w_none")))
     bad_rows = [r for r in ref["rows"] if r["status"] == "FAIL"]
     for r in bad_rows:
         overall_pass = False
-        print(f"- **FAIL** {r['section']}. szekció, sor {r['line']} — {r['reason']}: "
-              f"`{r['text']}`")
+        print(ui("tc8_fail_row", v1=r['section'], v2=r['line'], v3=r['reason'], v4=r['text']))
         origin.report(r["line"])
     if not bad_rows:
-        print(f"- Minden tétel létező receptre hivatkozik ({len(ref['rows'])} tétel).")
+        print(ui("tc8_refs_ok", v1=len(ref['rows'])))
     if ref["unused_recipes"]:
         warn_count += 1
-        print(f"- WARN — a 2./3. szekció egyik tétele sem hivatkozik rá: "
-              f"{', '.join(ref['unused_recipes'])} (fölösleges recept? vagy hiányzó tétel?)")
+        print(ui("tc8_unused_recipe", v1=', '.join(ref['unused_recipes'])))
     print()
 
     # 3.
-    print("### 3. Titok-check (TC8/3 — TC5 szabály)")
+    print(ui("tc8_s3"))
     secret_findings = check_secrets(lines)
     if not secret_findings:
-        print("- Nem találtam tiltott credential-mintát.")
+        print(ui("tc8_no_secret"))
     for f in secret_findings:
         if f["status"] == "FAIL":
             overall_pass = False
-            print(f"- **FAIL** sor {f['line']} — {f['label']}: `{f['text']}`")
+            print(ui("tc8_fail_line", v1=f['line'], v2=f['label'], v3=f['text']))
         else:
             warn_count += 1
-            print(f"- WARN sor {f['line']} — {f['label']}: `{f['text']}` "
-                  "→ dev-hatókörű érték maradhat, osztott platform credential NEM (pointer!)")
+            print(ui("tc8_warn_secret", v1=f['line'], v2=f['label'], v3=f['text']))
     print()
 
     # 4.
-    print("### 4. `Utolsó futás` marker (TC4)")
+    print(ui("tc8_s4"))
     if args.marker is None:
-        print(f"- Nincs `--marker` — csak a marker LÉTÉT ellenőrzöm, staleness-t nem.")
+        print(ui("tc8_no_marker_flag"))
     lr = check_last_run(lines, section_of, fenced, args.marker, args.stale_after)
     if not lr:
-        print("- Nincs értelmezhető tétel.")
+        print(ui("tc8_no_items"))
     for r in lr:
         if r["status"] == "FAIL":
             overall_pass = False
-            print(f"- **FAIL** {r['kind']} `{r['id']}` (sor {r['line']}) — "
-                  "hiányzik az `Utolsó futás: cycle-NN` marker")
+            print(ui("tc8_no_last_run", v1=r['kind'], v2=r['id'], v3=r['line']))
             origin.report(r["line"])
         elif r["status"] == "WARN":
             warn_count += 1
-            print(f"- WARN {r['kind']} `{r['id']}` (sor {r['line']}) — utoljára "
-                  f"`{r['marker']}`-ben futott ({r['age']} ciklussal ezelőtt) → "
-                  "kérdés a `doc-sync-questions.md`-be: még érvényes, vagy törlendő?")
+            print(ui("tc8_last_run_old", v1=r['kind'], v2=r['id'], v3=r['line'], v4=r['marker'], v5=r['age']))
     ok_markers = sum(1 for r in lr if r["status"] == "PASS")
     print(f"- Friss marker: {ok_markers}/{len(lr)}\n")
 
     # 5.
-    print("### 5. Kötelező riport-sor (TC9 / TR3)")
+    print(ui("tc8_s5"))
     for r in check_report_line(lines, section_of, fenced):
         if r["status"] == "FAIL":
             overall_pass = False
-            print(f"- **FAIL** {r['section']}. szekció — hiányzik a "
-                  "`**Kötelező riport (TR3):**` sor. A validálási kör mappájába "
-                  "(`test-report/validate/round-NN/`) kerülő riport-artefaktum nevét és a "
-                  "`conventions.md → ## Teszt-riportolás` "
-                  "forrás-hivatkozást kell tartalmaznia (TC9).")
+            print(ui("tc8_no_report_row", v1=r['section']))
         elif r["status"] == "WARN":
             warn_count += 1
-            print(f"- WARN {r['section']}. szekció (sor {r['line']}) — a riport-sor "
-                  "parancsnak tűnő részt tartalmaz; a generáló parancs a `conventions.md` "
-                  "dolga, itt csak az artefaktum-név + forrás-hivatkozás álljon (TC1).")
+            print(ui("tc8_report_row_command", v1=r['section'], v2=r['line']))
         else:
-            print(f"- PASS {r['section']}. szekció (sor {r['line']}) — `{r['value']}`")
+            print(ui("tc8_report_row_ok", v1=r['section'], v2=r['line'], v3=r['value']))
     print()
 
     # 6.
-    print("### 6. Futtatható koordináták (TC11)")
+    print(ui("tc8_s6"))
     run_results = check_runnable(lines, section_of, fenced)
     if not run_results:
-        print("- Nincs recept az 1. szekcióban.")
+        print(ui("tc8_no_recipe"))
     for r in run_results:
         if r["status"] == "FAIL":
             overall_pass = False
             for prob in r["problems"]:
-                print(f"- **FAIL** `{r['id']}` (sor {r['line']}) — {prob}")
+                print(ui("tc8_fail_prob", v1=r['id'], v2=r['line'], prob=prob))
     ok_recipes = sum(1 for r in run_results if r["status"] == "PASS")
     if run_results:
-        print(f"- Futtatható recept: {ok_recipes}/{len(run_results)}")
+        print(ui("tc8_runnable", ok_recipes=ok_recipes, v1=len(run_results)))
     dangling = check_dangling_preconditions(lines, section_of, fenced)
     for d in dangling:
         overall_pass = False
-        print(f"- **FAIL** 3. szekció `{d['id']}` (sor {d['line']}) — az előfeltétel "
-              f"(`{d['text']}`) környezeti állapotot vár, de nem hivatkozik receptre: "
-              "nem derül ki, HOGYAN kell felhúzni. Hivatkozz `R-ID`-re, vagy vegyél fel "
-              "új receptet az indítással (TC11).")
+        print(ui("tc8_precondition", v1=d['id'], v2=d['line'], v3=d['text']))
         origin.report(d["line"])
     if not dangling:
-        print("- Minden környezeti előfeltétel receptre hivatkozik.")
+        print(ui("tc8_preconditions_ok"))
     print()
 
     # 7.
-    print("### 7. Önhordó tételek (TC10)")
+    print(ui("tc8_s7"))
     sc = check_self_contained(lines, section_of, fenced)
     if not sc:
-        print("- Minden tétel-leírás önhordó (nincs spec-számozás / ciklus-hivatkozás).")
+        print(ui("tc8_self_contained_ok"))
     for r in sc:
         overall_pass = False
-        print(f"- **FAIL** {r['section']}. szekció `{r['id']}` (sor {r['line']}) — "
-              f"„{r['desc']}” — {'; '.join(r['problems'])}. Írd át viselkedés-szintre: "
-              "milyen bemenetre mi a helyes kimenet.")
+        print(ui("tc8_not_self_contained", v1=r['section'], v2=r['id'], v3=r['line'], v4=r['desc'], v5='; '.join(r['problems'])))
         origin.report(r["line"])
     print()
 
-    print("### 8. Tétel-részletezés (TC10/b)")
+    print(ui("tc8_s8"))
     details, orphans = check_item_details(lines, section_of, fenced)
     if not details:
-        print("- Nincs tétel a 2./3. szekcióban.")
+        print(ui("tc8_no_items_23"))
     for r in details:
         if r["status"] == "FAIL":
             overall_pass = False
-            print(f"- **FAIL** {r['section']}. szekció `{r['id']}` (sor {r['line']}) — "
-                  f"{r['reason']}. A promótált teszt reprodukálható leírása kötelező: "
-                  f"{fld('f_goal')} / {fld('f_prerequisite')} / {fld('f_steps')} / "
-                  f"{fld('f_expected_result')} (TC10/b).")
+            print(ui("tc8_no_detail", v1=r['section'], v2=r['id'], v3=r['line'], v4=r['reason'], v5=fld('f_goal'), v6=fld('f_prerequisite'), v7=fld('f_steps'), v8=fld('f_expected_result')))
             origin.report(r["line"])
     ok_details = sum(1 for r in details if r["status"] == "PASS")
     if details:
-        print(f"- Részletezett tétel: {ok_details}/{len(details)}")
+        print(ui("tc8_detailed", ok_details=ok_details, v1=len(details)))
     for o in sorted(orphans):
         warn_count += 1
-        print(f"- WARN `{o}` — van részletező blokk, de nincs hozzá táblázatsor "
-              "(törölt tétel maradéka? vagy hiányzó sor?)")
+        print(ui("tc8_orphan_detail", o=o))
     print()
 
-    print("### 9. Koordináta-blokk (TC13)")
+    print(ui("tc8_s9"))
     coord = check_coordinates(lines, section_of, fenced)
     if coord["status"] == "FAIL":
         overall_pass = False
-        print(f"- **FAIL** — {coord['reason']}. A `## 0. Koordináták` blokk kötelező: "
-              "környezetek+végpontok, teszt-userek/kliensek/titkok, paraméterek+env-fájlok "
-              "táblái, a fájl elején (TC13).")
+        print(ui("tc8_no_coords", v1=coord['reason']))
     else:
-        extra = f", {coord['placeholders']} kitöltetlen sablonsor" if coord["placeholders"] else ""
-        print(f"- PASS — {coord['filled']} kitöltött koordináta-sor{extra}.")
+        extra = ui("tc8_c199", v1=coord['placeholders']) if coord["placeholders"] else ""
+        print(ui("tc8_coords_ok", v1=coord['filled'], extra=extra))
     print()
 
-    print(f"## Összesített státusz: {'PASS' if overall_pass else 'FAIL'}"
-          f" ({warn_count} WARN — a WARN nem blokkol, de nézd át)")
+    print(ui("tc8_overall", v1='PASS' if overall_pass else 'FAIL', warn_count=warn_count))
     return 0 if overall_pass else 1
 
 

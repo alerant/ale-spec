@@ -23,6 +23,7 @@ Használat:
 """
 
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -44,7 +45,7 @@ def load_keys(project_lang=None):
     if project_lang:
         raw = json.loads(_REPO_FALLBACK.read_text(encoding="utf-8"))
         if project_lang not in raw:
-            raise SystemExit(f"lang_keys: ismeretlen nyelv: {project_lang}")
+            raise SystemExit(_lk_msg("unknown_lang", None, v=project_lang))
         return dict(raw[project_lang], lang=project_lang)
 
     if _CACHE is not None:
@@ -58,14 +59,33 @@ def load_keys(project_lang=None):
     else:
         if not _WARNED:
             print(
-                "⚠️  lang_keys: nincs `lang-keys.json` a scriptek mellett — "
-                "telepítsd újra a projektet (install.sh / install.ps1).",
+                "⚠️  lang_keys: no `lang-keys.json` next to the scripts — reinstall the project "
+                "(install.sh / install.ps1). / nincs `lang-keys.json` a scriptek mellett — "
+                "telepítsd újra a projektet.",
                 file=sys.stderr,
             )
             _WARNED = True
         _CACHE = {"lang": None, "sections": {}, "fields": {}, "status": {}}
 
     return _CACHE
+
+
+_LK_MSG = {
+    "unknown_lang": {"hu": "lang_keys: ismeretlen nyelv: {v}", "en": "lang_keys: unknown language: {v}"},
+    "unknown_key": {
+        "hu": "lang_keys: ismeretlen kulcs: {v} (nyelv: {lang}) — a `lang-keys.json` elavult, telepíts újra.",
+        "en": "lang_keys: unknown key: {v} (language: {lang}) — the `lang-keys.json` is out of date, reinstall.",
+    },
+}
+
+
+def _lk_msg(name, lang_code, **kw):
+    """A betöltő saját hibaüzenete — a táblán kívül, mert akkor jön, amikor a tábla nem
+    használható; a nyelv a betöltött szelet nyelve, ennek híján mindkét nyelven."""
+    texts = _LK_MSG[name]
+    if lang_code in texts:
+        return texts[lang_code].format(lang=lang_code, **kw)
+    return " / ".join(texts[c].format(lang=lang_code, **kw) for c in ("en", "hu"))
 
 
 def lang():
@@ -78,10 +98,7 @@ def _get(group, key):
     try:
         return keys[group][key]
     except KeyError:
-        raise SystemExit(
-            f"lang_keys: ismeretlen kulcs: {group}:{key} "
-            f"(nyelv: {keys.get('lang')}) — a `lang-keys.json` elavult, telepíts újra."
-        )
+        raise SystemExit(_lk_msg("unknown_key", keys.get("lang"), v=f"{group}:{key}"))
 
 
 def sec(key):
@@ -99,11 +116,47 @@ def st(key):
     return _get("status", key)
 
 
-def ui(key):
-    """MEGJELENÍTÉSI címke (nem artefaktum-tartalom): az `as-cycle-status`
-    kiírásai és a generált `cycle-status.md` szövegei.
+# Egy üzenet-szöveg hivatkozhat egy másik kulcsra: `[[kulcs]]` (az `ui` csoportból),
+# `[[sec:…]]`, `[[field:…]]`, `[[status:…]]`. Így egy jelölő, amelyet a promptok szó
+# szerint idéznek (pl. a fázis-célt jelölő szó), egyetlen kulcsban él, és a kiírás meg a
+# prompt `<ui:…>` tokenje mindig ugyanazt mondja.
+_REF = re.compile(r"\[\[(?:(sec|field|status):)?([a-z0-9_]+)\]\]")
+_REF_GROUP = {None: "ui", "sec": "sections", "field": "fields", "status": "status"}
+_MISSING_WARNED = set()
 
-    Miért külön csoport: ezek nem szekció-, mező- vagy státusz-értékek —
-    kapu nem joinol rájuk —, de COMMITOLT fájlba kerülnek,
-    tehát egy angol projekt repójába nem mehet magyar címke."""
-    return _get("ui", key)
+
+def _expand(text, depth=0):
+    if "[[" not in text or depth > 3:
+        return text
+    return _REF.sub(lambda m: _expand(_get(_REF_GROUP[m.group(1)], m.group(2)), depth + 1), text)
+
+
+def ui(_key, /, _default=None, **fmt):
+    """A felhasználónak szóló szöveg a projekt nyelvén: a scriptek üzenetei, az
+    `as-cycle-status` kiírásai és a generált `cycle-status.md` címkéi.
+
+    `fmt` megadásakor a szöveg `str.format`-tal kitöltve jön (`{név}` helyőrzők);
+    nélküle a nyers szöveg (a hívó maga formázhatja). Hiányzó kulcsnál a `_default`,
+    ennek híján egy `[ui:<kulcs>]` jelölő és egy egyszeri figyelmeztetés a stderr-re — egy
+    elavult telepítés miatt a kapu ne álljon meg egy üzenet hiánya miatt."""
+    keys = load_keys()
+    text = keys.get("ui", {}).get(_key)
+    if text is None:
+        if _default is not None:
+            text = _default
+        else:
+            if _key not in _MISSING_WARNED:
+                _MISSING_WARNED.add(_key)
+                print(_lk_msg("unknown_key", keys.get("lang"), v=f"ui:{_key}"), file=sys.stderr)
+            text = f"[ui:{_key}]" + ("".join(f" {{{k}}}" for k in fmt) if fmt else "")
+    text = _expand(text)
+    return text.format(**fmt) if fmt else text
+
+
+def doc(text, key):
+    """A script leírása a `--help`-hez: magyar projektben maga a forrás docstringje
+    (`text`), más nyelven a tábla `key` szövege — a docstring a fejlesztőnek szól, és
+    magyar; a tábla rövid leírása a felhasználónak."""
+    if lang() in (None, "hu"):
+        return text
+    return ui(key, text)

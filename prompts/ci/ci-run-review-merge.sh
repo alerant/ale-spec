@@ -147,8 +147,7 @@ warn() { printf '%s\n' "$*" >&2; }
 step() { printf '\n── %s\n' "$*"; }
 
 usage() {
-  cat <<'USAGE'
-Használat:
+  printf '%s\n' "$(ui_text cirm_usage 'Használat:
   .ci/ci-run-review-merge.sh [--cycle <út>] [--dry-run] [--local]
 
   --cycle <út>   a ciklus mappája; alapból a PR diffjéből oldódik fel
@@ -157,8 +156,7 @@ Használat:
   --local        a fejlesztő gépén, CI nélkül: a helyi `gh` és `claude` bejelentkezés
                  kiváltja a GH_TOKEN-t és az ágens kulcsát (a kör egyébként azonos)
 
-Kilépő kód: 0 = zöld (beolvasztva vagy jóváhagyásra vár) · 1 = bukás · 2 = emberi döntés kell
-USAGE
+Kilépő kód: 0 = zöld (beolvasztva vagy jóváhagyásra vár) · 1 = bukás · 2 = emberi döntés kell')"
 }
 
 # ── a `## Review and merge` szekció egy mezője (ANGOL literál) ───────────────
@@ -274,15 +272,29 @@ ci_git() {
 ui_text() {
   local key="$1" dflt="$2"; shift 2
   local out=""
-  if [ -n "${SCRIPT_DIR:-}" ] && [ -f "${SCRIPT_DIR}/lang_keys.py" ]; then
+  local sd="${SCRIPT_DIR:-${UI_SCRIPT_DIR:-}}"
+  if [ -n "$sd" ] && [ -f "${sd}/lang_keys.py" ]; then
     out="$("${PYTHON_BIN:-python3}" -c 'import sys
 sys.path.insert(0, sys.argv[1])
 import lang_keys as l
-d = dict(a.split("=", 1) for a in sys.argv[3:])
-print(l.ui(sys.argv[2]).format(**d))' "$SCRIPT_DIR" "$key" "$@" 2>/dev/null)" || out=""
+d = dict(a.split("=", 1) for a in sys.argv[4:])
+print(l.ui(sys.argv[2], sys.argv[3]).format(**d))' "$sd" "$key" "$dflt" "$@" 2>/dev/null)" || out=""
   fi
-  printf '%s' "${out:-$dflt}"
+  if [ -z "$out" ]; then
+    # tartalék (nincs lang_keys.py): a magyar szöveg, a helyőrzők kitöltve
+    local kv
+    out="$dflt"
+    for kv in "$@"; do out="${out//\{${kv%%=*}\}/${kv#*=}}"; done
+    out="${out//\{\{/\{}"; out="${out//\}\}/\}}"
+  fi
+  printf '%s' "$out"
 }
+# A CE2 előtti üzenetek is a projekt nyelvén szóljanak: a kapu-scriptek mappája (benne a
+# `lang_keys.py`) már itt feloldva — a `SCRIPT_DIR`-t a CE2 állítja be a saját ellenőrzésével.
+UI_SCRIPT_DIR="$(resolve_scripts_dir 2>/dev/null)" || UI_SCRIPT_DIR=""
+
+# Egy script hibaüzenetének eleje (`HIBA: ` / `ERROR: ` — a projekt nyelvén) nélkül.
+no_err_prefix() { local s="${1#HIBA: }"; printf '%s' "${s#ERROR: }"; }
 
 push_evidence() {
   local what="$1" paths=() p
@@ -296,14 +308,14 @@ push_evidence() {
   fi
   if ! git diff --cached --quiet 2>/dev/null; then
     ci_git commit -q -m "$(cycle_prefix): ci — ${what} [skip ci]" || {
-      warn 'HIBA: a bizonyíték commitja nem sikerült.'; return 1; }
-    log "  · bizonyíték-commit: $(git rev-parse --short HEAD) (${what})"
+      warn "$(ui_text cirm_056 'HIBA: a bizonyíték commitja nem sikerült.')"; return 1; }
+    log "$(ui_text cirm_057 '  · bizonyíték-commit: {v1} ({what})' v1="$(git rev-parse --short HEAD)" what="${what}")"
   else
-    log '  · nincs új bizonyíték a commitoláshoz (CE9: átlép, nem hiba)'
+    log "$(ui_text cirm_058 '  · nincs új bizonyíték a commitoláshoz (CE9: átlép, nem hiba)')"
   fi
   if [ "$FORK" -eq 1 ]; then
-    log '  · forkból nyitott PR: nincs push (a token csak olvas) — a bizonyítékot a pipeline'
-    log '    töltse fel artefaktumként'
+    log "$(ui_text cirm_059 '  · forkból nyitott PR: nincs push (a token csak olvas) — a bizonyítékot a pipeline')"
+    log "$(ui_text cirm_060 '    töltse fel artefaktumként')"
     return 0
   fi
   if [ "$(git rev-parse HEAD)" = "$(remote_head)" ]; then
@@ -313,7 +325,7 @@ push_evidence() {
     log "  ✓ push → origin/${HEAD_REF} ($(git rev-parse --short HEAD))"
     return 0
   fi
-  warn "HIBA: a push az origin/${HEAD_REF} ágra nem sikerült."
+  warn "$(ui_text cirm_061 'HIBA: a push az origin/{head_ref} ágra nem sikerült.' head_ref="${HEAD_REF}")"
   return 1
 }
 
@@ -321,10 +333,10 @@ notify() {
   local status="$1" body="$2" url
   url="$(run_url)"
   [ -n "$url" ] && body="${body}
-CI-futás: ${url}"
+$(ui_text ci_run_url 'CI-futás: {url}' url="${url}")"
   "$PYTHON_BIN" "${SCRIPT_DIR}/notify.py" --conventions "$CONVENTIONS" --phase "$PHASE" \
     --cycle "$CYCLE" --status "$status" --body "$body" || \
-    warn '  ⚠ az értesítés NEM ment ki (lásd fent) — a megállás ettől még megállás.'
+    warn "$(ui_text cirm_062 '  ⚠ az értesítés NEM ment ki (lásd fent) — a megállás ettől még megállás.')"
 }
 
 # ── a PR azonosítása (CE-ID) ─────────────────────────────────────────────────
@@ -351,23 +363,23 @@ pr_comment() {
   [ "$FORK" -eq 1 ] && cargs+=(--fork)
   [ -z "$PRE_VALIDATE_SHA" ] && [ "$SKIPPED" -eq 0 ] && cargs+=(--no-rounds)
   out="$("$PYTHON_BIN" "${SCRIPT_DIR}/pr-round.py" "${cargs[@]}" 2>&1)" || {
-    warn "  ⚠ a PR-komment szövege nem készült el: ${out}"; return 1; }
+    warn "$(ui_text cirm_063 '  ⚠ a PR-komment szövege nem készült el: {out}' out="${out}")"; return 1; }
   if [ "$FORK" -eq 1 ]; then
-    log '  · forkból nyitott PR: a PR-komment nem megy ki (a token csak olvas) — a szövege:'
+    log "$(ui_text cirm_064 '  · forkból nyitott PR: a PR-komment nem megy ki (a token csak olvas) — a szövege:')"
     sed 's/^/    | /' "$body"
     return 0
   fi
   case "$PROVIDER" in
     github)
-      local pr; pr="$(resolve_pr)" || { warn '  ⚠ a PR nem azonosítható — a komment nem ment ki'; return 1; }
+      local pr; pr="$(resolve_pr)" || { warn "$(ui_text cirm_065 '  ⚠ a PR nem azonosítható — a komment nem ment ki')"; return 1; }
       if gh pr comment "$pr" --body-file "$body" >/dev/null 2>&1; then
-        log "  ✓ PR-komment a #${pr} PR-en"
+        log "$(ui_text cirm_x05 '  ✓ PR-komment a #{pr} PR-en' pr="${pr}")"
       else
-        warn "  ⚠ a PR-komment kiírása nem sikerült (#${pr}) — a szövege:"
+        warn "$(ui_text cirm_066 '  ⚠ a PR-komment kiírása nem sikerült (#{pr}) — a szövege:' pr="${pr}")"
         sed 's/^/    | /' "$body" >&2
       fi ;;
     *)
-      log "  · ${PROVIDER}: a PR-komment még nem készült el ezen a szolgáltatón — a szövege:"
+      log "$(ui_text cirm_067 '  · {provider}: a PR-komment még nem készült el ezen a szolgáltatón — a szövege:' provider="${PROVIDER}")"
       sed 's/^/    | /' "$body" ;;
   esac
 }
@@ -421,17 +433,17 @@ ce_fail() {
   if [ "$pushed" -eq 0 ] && [ -n "$START_SHA" ] && [ "$head" != "$START_SHA" ]; then
     # Verseny: a fejlesztő közben push-olt. Az új commitra az ÚJ futás ad pipát —
     # a piros pipát itt kitenni egy még ki sem értékelt commitot festene be.
-    warn "  ⚠ a forrás-ág közben továbblépett (${head:0:12}) — a pipát az új futás teszi ki."
+    warn "$(ui_text cirm_068 '  ⚠ a forrás-ág közben továbblépett ({v1}) — a pipát az új futás teszi ki.' v1="${head:0:12}")"
   else
     bash "${CI_DIR}/ci-status.sh" failure --sha "$head" \
       --description "$(ui_text ci_stopped_desc "megállt (${PHASE}): ${reason:0:100}" "phase=${PHASE}" "reason=${reason:0:100}")" || \
-      warn '  ⚠ a piros pipa kiírása nem sikerült — a pipeline always() ága pótolja.'
+      warn "$(ui_text cirm_069 '  ⚠ a piros pipa kiírása nem sikerült — a pipeline always() ága pótolja.')"
   fi
   pr_comment || true
   local desc; desc="$(newest_description)"
   notify fail "${reason}${desc:+
-Hibaleírás: ${desc}}
-A PR-kommentben a folytatás pontos parancsa áll."
+$(ui_text ci_fail_desc 'Hibaleírás: {desc}' desc="${desc}")}
+$(ui_text ci_fail_resume 'A PR-kommentben a folytatás pontos parancsa áll.')"
   warn "  ✗ exit ${code}"
   exit "$code"
 }
@@ -445,17 +457,17 @@ newest_description() {
 # A job megszakítása (a pipeline időkorlátja, kézi leállítás): a bizonyíték az
 # eddigi körökkel együtt felkerül, a pipa piros.
 on_term() {
-  ce_fail 1 'a futás megszakadt (a job leállt vagy lejárt az időkorlátja) — az eddigi körök bizonyítéka felkerült'
+  ce_fail 1 "$(ui_text cirm_070 'a futás megszakadt (a job leállt vagy lejárt az időkorlátja) — az eddigi körök bizonyítéka felkerült')"
 }
 
 # ── CE1 — a munkaterület átvétele ────────────────────────────────────────────
 ce1_workspace() {
-  step 'CE1 — munkaterület (a pipeline checkoutjának átvétele)'
+  step "$(ui_text cirm_071 'CE1 — munkaterület (a pipeline checkoutjának átvétele)')"
   if ! git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
-    warn "HIBA: a(z) ${PROJECT_ROOT} nem git munkafa."; exit 2
+    warn "$(ui_text cirm_x06 'HIBA: a(z) {project_root} nem git munkafa.' project_root="${PROJECT_ROOT}")"; exit 2
   fi
   if [ "$(git rev-parse --is-shallow-repository 2>/dev/null)" = "true" ]; then
-    warn 'HIBA: a checkout SEKÉLY (shallow) — a ciklus-feloldás, a CE4 és a kihagyás döntése teljes historyt kér.'
+    warn "$(ui_text cirm_072 'HIBA: a checkout SEKÉLY (shallow) — a ciklus-feloldás, a CE4 és a kihagyás döntése teljes historyt kér.')"
     warn '      GitHub: actions/checkout `fetch-depth: 0` · Azure: `fetchDepth: 0`'
     exit 2
   fi
@@ -465,31 +477,31 @@ ce1_workspace() {
   local current; current="$(git symbolic-ref --quiet --short HEAD 2>/dev/null || true)"
   if [ -z "$HEAD_REF" ]; then
     if [ -z "$current" ]; then
-      warn 'HIBA: nincs AS_HEAD_REF, és a HEAD detached — a bizonyíték push-célja (CE6)'
-      warn '      nem határozható meg. A pipeline adja át a PR forrás-ágát (CE-ID).'
+      warn "$(ui_text cirm_073 'HIBA: nincs AS_HEAD_REF, és a HEAD detached — a bizonyíték push-célja (CE6)')"
+      warn "$(ui_text cirm_074 '      nem határozható meg. A pipeline adja át a PR forrás-ágát (CE-ID).')"
       exit 2
     fi
     HEAD_REF="$current"
   fi
   git fetch -q origin "$HEAD_REF" 2>/dev/null || {
-    warn "HIBA: az origin/${HEAD_REF} nem hozható le."; exit 2; }
+    warn "$(ui_text cirm_075 'HIBA: az origin/{head_ref} nem hozható le.' head_ref="${HEAD_REF}")"; exit 2; }
   if [ "$current" != "$HEAD_REF" ]; then
     # Azure PR-build: a checkout a `refs/pull/N/merge` merge-commit, detached —
     # a CE1 áll át a forrás-ágra (3.3).
     if ! git checkout -q -B "$HEAD_REF" "origin/${HEAD_REF}" 2>/dev/null; then
-      warn "HIBA: nem sikerült átállni a forrás-ágra (${HEAD_REF}) — a munkafa módosított?"
+      warn "$(ui_text cirm_076 'HIBA: nem sikerült átállni a forrás-ágra ({head_ref}) — a munkafa módosított?' head_ref="${HEAD_REF}")"
       exit 2
     fi
-    log "  · átállva a forrás-ágra: ${HEAD_REF}"
+    log "$(ui_text cirm_077 '  · átállva a forrás-ágra: {head_ref}' head_ref="${HEAD_REF}")"
   elif git merge-base --is-ancestor HEAD "origin/${HEAD_REF}" 2>/dev/null; then
     git merge -q --ff-only "origin/${HEAD_REF}" 2>/dev/null || true
   fi
   START_SHA="$(remote_head)"
   if [ -n "${AS_HEAD_SHA:-}" ] && [ "$START_SHA" != "$AS_HEAD_SHA" ]; then
-    warn "  ⚠ a PR head közben továbblépett (${AS_HEAD_SHA:0:12} → ${START_SHA:0:12}) —"
-    warn '    ez a futás a frissebb állapotot értékeli; az újabb push saját futást is indít.'
+    warn "$(ui_text cirm_078 '  ⚠ a PR head közben továbblépett ({v1} → {v2}) —' v1="${AS_HEAD_SHA:0:12}" v2="${START_SHA:0:12}")"
+    warn "$(ui_text cirm_079 '    ez a futás a frissebb állapotot értékeli; az újabb push saját futást is indít.')"
   fi
-  log "  ✓ forrás-ág: ${HEAD_REF} @ $(git rev-parse --short HEAD) · teljes history"
+  log "$(ui_text cirm_080 '  ✓ forrás-ág: {head_ref} @ {v1} · teljes history' head_ref="${HEAD_REF}" v1="$(git rev-parse --short HEAD)")"
   [ "$LOCAL" -eq 1 ] && ce1_local_guard
   return 0
 }
@@ -499,39 +511,39 @@ ce1_workspace() {
 # nem küldött commit így a PR-re kerülne, a review pedig mást értékelne, mint ami ott van.
 ce1_local_guard() {
   if [ -n "$(git status --porcelain=v1 --untracked-files=no)" ]; then
-    warn 'HIBA (--local): a munkafában nem commitolt módosítás van a követett fájlokban.'
-    warn '      Commitold és push-old, vagy tedd félre (git stash), aztán futtasd újra.'
+    warn "$(ui_text cirm_081 'HIBA (--local): a munkafában nem commitolt módosítás van a követett fájlokban.')"
+    warn "$(ui_text cirm_082 '      Commitold és push-old, vagy tedd félre (git stash), aztán futtasd újra.')"
     exit 2
   fi
   local ahead
   ahead="$(git rev-list --count "origin/${HEAD_REF}..HEAD" 2>/dev/null || echo 0)"
   if [ "$ahead" != "0" ]; then
-    warn "HIBA (--local): a helyi ${HEAD_REF} ${ahead} committal az origin előtt jár."
-    warn '      Előbb push-old — a kör a PR-en lévő állapotot értékeli és azt olvasztja be.'
+    warn "$(ui_text cirm_083 'HIBA (--local): a helyi {head_ref} {ahead} committal az origin előtt jár.' head_ref="${HEAD_REF}" ahead="${ahead}")"
+    warn "$(ui_text cirm_084 '      Előbb push-old — a kör a PR-en lévő állapotot értékeli és azt olvasztja be.')"
     exit 2
   fi
-  log '  ✓ lokális mód: tiszta munkafa, a helyi ág az originnel egyezik'
+  log "$(ui_text cirm_085 '  ✓ lokális mód: tiszta munkafa, a helyi ág az originnel egyezik')"
 }
 
 # ── CE2 — a telepítés ELLENŐRZÉSE (a telepítést a pipeline végzi) ─────────────
 ce2_install() {
-  step 'CE2 — telepítés (a pipeline végzi; itt csak ellenőrzés)'
+  step "$(ui_text cirm_086 'CE2 — telepítés (a pipeline végzi; itt csak ellenőrzés)')"
   local missing=0 noconv=0 f
   # Előbb a scripts-mappa: a hibaüzenetek a projekt nyelvén, a `lang-keys.json`-ból jönnek.
   SCRIPT_DIR="$(resolve_scripts_dir)" || SCRIPT_DIR=""
   for f in ci-run-skill.sh ci-status.sh; do
-    [ -f "${CI_DIR}/${f}" ] || { warn "HIBA: hiányzik a .ci/${f}"; missing=1; }
+    [ -f "${CI_DIR}/${f}" ] || { warn "$(ui_text cirm_087 'HIBA: hiányzik a .ci/{f}' f="${f}")"; missing=1; }
   done
   if [ -z "$SCRIPT_DIR" ]; then
-    warn 'HIBA: a platform scripts-mappa nem található (.claude/scripts, .cursor/scripts,'
-    warn '      .agents/scripts, .codex/scripts, .github/scripts). Felülbírálás: AS_SCRIPTS_DIR'
+    warn "$(ui_text cirm_088 'HIBA: a platform scripts-mappa nem található (.claude/scripts, .cursor/scripts,')"
+    warn "$(ui_text cirm_089 '      .agents/scripts, .codex/scripts, .github/scripts). Felülbírálás: AS_SCRIPTS_DIR')"
     missing=1
   else
     for f in run-tests.py sonar-gate.py static-checks.py report-gate-check.py \
              validate-gate-check.py write-scope-check.py failed-validation.py pr-round.py \
              ds22-gate-check.py version-bump.py notify.py cycle-status.py lang_keys.py \
              secrets_env.py secrets-check.py sonar_common.py roadmap-close.py roadmap-merge.py; do
-      [ -f "${SCRIPT_DIR}/${f}" ] || { warn "HIBA: hiányzó script: ${SCRIPT_DIR}/${f}"; missing=1; }
+      [ -f "${SCRIPT_DIR}/${f}" ] || { warn "$(ui_text cirm_090 'HIBA: hiányzó script: {script_dir}/{f}' script_dir="${SCRIPT_DIR}" f="${f}")"; missing=1; }
     done
   fi
   if [ "$missing" -ne 0 ]; then
@@ -546,19 +558,19 @@ ce2_install() {
     noconv=1
   fi
   [ "$missing" -ne 0 ] || [ "$noconv" -ne 0 ] && exit 2
-  log "  ✓ .ci/ · ${CONVENTIONS} · scripts-mappa: ${SCRIPT_DIR#"${PROJECT_ROOT}"/}"
+  log "$(ui_text cirm_ce2_ok '  ✓ .ci/ · {conventions} · scripts-mappa: {dir}' conventions="${CONVENTIONS}" dir="${SCRIPT_DIR#"${PROJECT_ROOT}"/}")"
 }
 
 resolve_cycle() {
-  step 'A ciklus'
+  step "$(ui_text cirm_x08 'A ciklus')"
   if [ -z "$CYCLE" ]; then
     CYCLE="$(AS_HEAD_REF="$HEAD_REF" bash "${CI_DIR}/ci-run-skill.sh" --resolve-cycle)" || exit 2
-    log "  ✓ a PR diffjéből feloldva: ${CYCLE}"
+    log "$(ui_text cirm_091 '  ✓ a PR diffjéből feloldva: {cycle}' cycle="${CYCLE}")"
   else
     CYCLE="${CYCLE%/}"
     log "  · megadva: ${CYCLE}"
   fi
-  [ -d "$CYCLE" ] || { warn "HIBA: nincs ilyen ciklusmappa: ${CYCLE}"; exit 2; }
+  [ -d "$CYCLE" ] || { warn "$(ui_text cirm_x09 'HIBA: nincs ilyen ciklusmappa: {cycle}' cycle="${CYCLE}")"; exit 2; }
 }
 
 # ── a `.alespec-secrets/` és a `.alespec-env/` betöltése (a `secrets_env.py` szabályaival) ─
@@ -602,31 +614,31 @@ load_secrets() {
 require_env() {
   local name="$1" why="$2"
   if [ -z "${!name:-}" ]; then
-    warn "  ✗ hiányzik a(z) ${name} környezeti változó — ${why}"
+    warn "$(ui_text cirm_092 '  ✗ hiányzik a(z) {name} környezeti változó — {why}' name="${name}" why="${why}")"
     return 1
   fi
-  log "  ✓ ${name} beállítva"
+  log "$(ui_text cirm_093 '  ✓ {name} beállítva' name="${name}")"
 }
 
 # ── CE-PRE — előfeltételek a DRÁGA lépés (az ágens-futás) ELŐTT ──────────────
 ce_pre() {
-  step 'CE-PRE — előfeltételek (a drága lépés előtt)'
+  step "$(ui_text cirm_094 'CE-PRE — előfeltételek (a drága lépés előtt)')"
   local bad=0 v
 
   # A mezők: ha egy kézzel szerkesztett conventions.md ellentmond a központosított
   # útnak, azt itt kell megfogni, nem egy lefutott validálás után.
   v="$(rm_field "PR submission" | tr '[:upper:]' '[:lower:]')"
   if [ "$v" != "yes" ]; then
-    warn "  ✗ a conventions.md \`PR submission\` mezője '${v:-üres}', nem \`yes\` — a PR-es kör nem ide való."
+    warn "$(ui_text cirm_095 '  ✗ a conventions.md `PR submission` mezője '\''{v1}'\'', nem `yes` — a PR-es kör nem ide való.' v1="${v:-$(ui_text ci_empty 'üres')}")"
     bad=1
   fi
   if [ -n "$(rm_field "Failure handling")" ]; then
     # A mező megszűnt: a PR körében mindig a validálás hurka fut, és az értesítés
     # minden megálláskor megy. A régi érték nem állít meg — csak szól.
-    log '  ⚠ a `Failure handling` mező megszűnt (a PR körében mindig a javító hurok fut) — törölhető'
+    log "$(ui_text cirm_096 '  ⚠ a `Failure handling` mező megszűnt (a PR körében mindig a javító hurok fut) — törölhető')"
   fi
   if [ "$FORK" -eq 1 ]; then
-    log '  · forkból nyitott PR: a validálás javítás nélkül fut, push, komment és beolvasztás nincs'
+    log "$(ui_text cirm_097 '  · forkból nyitott PR: a validálás javítás nélkül fut, push, komment és beolvasztás nincs')"
   fi
 
   if [ "$LOCAL" -eq 1 ]; then
@@ -636,28 +648,28 @@ ce_pre() {
       local t; t="$(gh auth token 2>/dev/null)" || t=""
       if [ -n "$t" ]; then
         export GH_TOKEN="$t"
-        log '  · lokális mód: a GH_TOKEN a helyi `gh` bejelentkezésből (gh auth token)'
+        log "$(ui_text cirm_098 '  · lokális mód: a GH_TOKEN a helyi `gh` bejelentkezésből (gh auth token)')"
       else
-        warn '  ✗ lokális mód: a `gh auth token` nem adott tokent — futtasd: gh auth login'
+        warn "$(ui_text cirm_099 '  ✗ lokális mód: a `gh auth token` nem adott tokent — futtasd: gh auth login')"
       fi
     fi
   fi
   PROVIDER="$(detect_provider)" || PROVIDER=""
   case "$PROVIDER" in
     github)
-      command -v gh >/dev/null 2>&1 || { warn '  ✗ a `gh` CLI nem található a futtatón.'; bad=1; }
+      command -v gh >/dev/null 2>&1 || { warn "$(ui_text cirm_100 '  ✗ a `gh` CLI nem található a futtatón.')"; bad=1; }
       if [ -z "${GH_TOKEN:-${GITHUB_TOKEN:-}}" ]; then
-        warn '  ✗ hiányzik a GH_TOKEN (vagy GITHUB_TOKEN) — CE7 pipa · CE8 merge'; bad=1
+        warn "$(ui_text cirm_101 '  ✗ hiányzik a GH_TOKEN (vagy GITHUB_TOKEN) — CE7 pipa · CE8 merge')"; bad=1
       else
         export GH_TOKEN="${GH_TOKEN:-${GITHUB_TOKEN:-}}"
-        log '  ✓ GH_TOKEN beállítva'
+        log "$(ui_text cirm_102 '  ✓ GH_TOKEN beállítva')"
       fi ;;
     azure)
-      warn '  ⚠ Azure DevOps: UNDER DEVELOPMENT — a CE8 beolvasztás itt nem készült el.'
+      warn "$(ui_text cirm_103 '  ⚠ Azure DevOps: UNDER DEVELOPMENT — a CE8 beolvasztás itt nem készült el.')"
       require_env SYSTEM_ACCESSTOKEN 'CE6 push · CE7 PR Status' || bad=1
-      require_env AS_PR_ID 'Azure-on KÖTELEZŐ: a PR Status API {id}-vel címez (CE-ID)' || bad=1 ;;
+      require_env AS_PR_ID "$(ui_text cirm_104 'Azure-on KÖTELEZŐ: a PR Status API {{id}}-vel címez (CE-ID)')" || bad=1 ;;
     *)
-      warn '  ✗ a szolgáltató nem deríthető ki — AS_PROVIDER=github|azure'; bad=1 ;;
+      warn "$(ui_text cirm_105 '  ✗ a szolgáltató nem deríthető ki — AS_PROVIDER=github|azure')"; bad=1 ;;
   esac
 
   # Az ágens kulcsa — a CLI olvassa, nekünk csak a MEGLÉTE a dolgunk.
@@ -665,20 +677,20 @@ ce_pre() {
   case "$agent" in
     claude-code)
       if [ -n "${ANTHROPIC_API_KEY:-}" ] || [ -n "${CLAUDE_CODE_OAUTH_TOKEN:-}" ]; then
-        log '  ✓ az ágens kulcsa beállítva (claude-code)'
+        log "$(ui_text cirm_106 '  ✓ az ágens kulcsa beállítva (claude-code)')"
       elif [ "$LOCAL" -eq 1 ]; then
         # A `claude auth status` JSON-t ír; a `loggedIn` mező a helyi bejelentkezés ténye.
         if command -v claude >/dev/null 2>&1 \
             && claude auth status --json 2>/dev/null | grep -Eq '"loggedIn"[[:space:]]*:[[:space:]]*true'; then
-          log '  ✓ lokális mód: a claude-code a helyi bejelentkezéssel fut (claude auth status)'
+          log "$(ui_text cirm_107 '  ✓ lokális mód: a claude-code a helyi bejelentkezéssel fut (claude auth status)')"
         else
-          warn '  ✗ lokális mód: a `claude` nincs bejelentkezve (claude auth status) — futtasd: claude auth login'; bad=1
+          warn "$(ui_text cirm_108 '  ✗ lokális mód: a `claude` nincs bejelentkezve (claude auth status) — futtasd: claude auth login')"; bad=1
         fi
       else
-        warn '  ✗ hiányzik az ANTHROPIC_API_KEY (vagy CLAUDE_CODE_OAUTH_TOKEN) — CE5 validálás'
-        warn '    (a fejlesztő gépén a --local a helyi `claude` bejelentkezést fogadja el)'; bad=1
+        warn "$(ui_text cirm_109 '  ✗ hiányzik az ANTHROPIC_API_KEY (vagy CLAUDE_CODE_OAUTH_TOKEN) — CE5 validálás')"
+        warn "$(ui_text cirm_110 '    (a fejlesztő gépén a --local a helyi `claude` bejelentkezést fogadja el)')"; bad=1
       fi ;;
-    cursor) require_env CURSOR_API_KEY 'CE5 validálás (a cursor-agent enélkül is exit 0-val lép ki!)' || bad=1 ;;
+    cursor) require_env CURSOR_API_KEY "$(ui_text cirm_111 'CE5 validálás (a cursor-agent enélkül is exit 0-val lép ki!)')" || bad=1 ;;
     antigravity)
       # Két út: a `GEMINI_API_KEY` (env var vagy a `.alespec-secrets/` — fent betöltve) vagy
       # a tokenfájl; a fejlesztő gépén (`--local`) a CLI a kulcstartóba is bejelentkezhet.
@@ -693,33 +705,33 @@ ce_pre() {
       else
         warn "  ✗ $(ui_text ci_pre_agy_none "hiányzik a GEMINI_API_KEY (a .alespec-secrets/-ben sincs) és a tokenfájl (${agy_tok}) — CE5 validálás" "path=${agy_tok}")"; bad=1
       fi ;;
-    copilot|command) log "  · CI-ágens: ${agent} — a hitelesítését a selftest nem látja (a projekt dolga)" ;;
-    "") warn '  ✗ a .ci/ci-run-skill.sh nem ad bedrótozott ágenst (lásd: .ci/ci-run-skill.sh --selftest)'; bad=1 ;;
-    *) log "  · CI-ágens: ${agent}" ;;
+    copilot|command) log "$(ui_text cirm_112 '  · CI-ágens: {agent} — a hitelesítését a selftest nem látja (a projekt dolga)' agent="${agent}")" ;;
+    "") warn "$(ui_text cirm_113 '  ✗ a .ci/ci-run-skill.sh nem ad bedrótozott ágenst (lásd: .ci/ci-run-skill.sh --selftest)')"; bad=1 ;;
+    *) log "$(ui_text cirm_114 '  · CI-ágens: {agent}' agent="${agent}")" ;;
   esac
 
   # A statikus és biztonsági ellenőrzések listája: a validálás helyben és itt is
   # ebből futtat (a Sonar-elemzés indítását is) — a pipeline csak a környezetet adja.
   if ! has_section "$(lang_sec cv_static_checks)"; then
-    warn "  ✗ a conventions.md-ben nincs „$(lang_sec cv_static_checks)” szekció — a validálás"
-    warn '    statikus lépése ebből futtat (az üres tábla is kimondott válasz; a `00` sablonja szerint)'
+    warn "$(ui_text cirm_115 '  ✗ a conventions.md-ben nincs „{v1}” szekció — a validálás' v1="$(lang_sec cv_static_checks)")"
+    warn "$(ui_text cirm_116 '    statikus lépése ebből futtat (az üres tábla is kimondott válasz; a `00` sablonja szerint)')"
     bad=1
   else
-    log "  ✓ a statikus ellenőrzések listája: „$(lang_sec cv_static_checks)”"
+    log "$(ui_text cirm_117 '  ✓ a statikus ellenőrzések listája: „{v1}”' v1="$(lang_sec cv_static_checks)")"
   fi
   if [ -n "${AS_SONAR_SCAN_CMD:-}" ]; then
-    log '  ⚠ az AS_SONAR_SCAN_CMD megszűnt, és nem fut: a Sonar-elemzés parancsa a statikus'
-    log '    ellenőrzések listájába tartozik (a scanner a pipeline képéből is hívható onnan)'
+    log "$(ui_text cirm_118 '  ⚠ az AS_SONAR_SCAN_CMD megszűnt, és nem fut: a Sonar-elemzés parancsa a statikus')"
+    log "$(ui_text cirm_119 '    ellenőrzések listájába tartozik (a scanner a pipeline képéből is hívható onnan)')"
   fi
   if ! has_section "$(lang_sec cv_sonar)"; then
     log "  ⚠ $(ui_text ci_pre_no_sonar 'nincs Sonar-szakasz a conventions.md-ben — a Sonar-réteg kimarad; a projekt-beállítás pótolja (/as-project-setup)')"
   else
     local sonar_mode
     if ! sonar_mode="$("$PYTHON_BIN" "${SCRIPT_DIR}/sonar_common.py" mode "$CONVENTIONS" 2>&1)"; then
-      warn "  ✗ ${sonar_mode#HIBA: }"; bad=1
+      warn "  ✗ $(no_err_prefix "${sonar_mode}")"; bad=1
     else
       case "$sonar_mode" in
-        none) log '  · Sonar mode: none — a Sonar-réteg kimarad' ;;
+        none) log "$(ui_text cirm_120 '  · Sonar mode: none — a Sonar-réteg kimarad')" ;;
         local)
           # A keret kezelte helyi Sonar. A fejlesztő gépén (--local) a `static-checks.py` a
           # keret címkés konténerét magától indítja — itt csak a drága ágens-futás ELŐTT
@@ -730,20 +742,20 @@ ce_pre() {
           if [ "$LOCAL" -eq 1 ]; then
             ci_mode=container
           elif ! ci_mode="$("$PYTHON_BIN" "${SCRIPT_DIR}/sonar_common.py" ci-mode "$CONVENTIONS" 2>&1)"; then
-            warn "  ✗ ${ci_mode#HIBA: }"
-            warn '    Teendő: a conventions.md Sonar-szekciójába a `Sonar in CI: container` vagy'
-            warn '    `Sonar in CI: none` mező (az 00 kérdése szerint).'
+            warn "  ✗ $(no_err_prefix "${ci_mode}")"
+            warn "$(ui_text cirm_121 '    Teendő: a conventions.md Sonar-szekciójába a `Sonar in CI: container` vagy')"
+            warn "$(ui_text cirm_122 '    `Sonar in CI: none` mező (az 00 kérdése szerint).')"
             bad=1; ci_mode=""
           fi
           case "$ci_mode" in
-            none) log '  · Sonar in CI: none — a PR körében a Sonar kimarad' ;;
+            none) log "$(ui_text cirm_123 '  · Sonar in CI: none — a PR körében a Sonar kimarad')" ;;
             container)
               if smsg="$("$PYTHON_BIN" "${SCRIPT_DIR}/sonar_common.py" ensure-local "$CONVENTIONS" 2>&1)"; then
                 log "  ✓ Sonar (local): ${smsg##*$'\n'}"
               else
                 warn "  ✗ Sonar (local): ${smsg##*$'\n'}"
-                warn '    Teendő: a futtatón podman vagy docker-in-docker és hálózat kell a Sonar-konténerhez,'
-                warn '    vagy a `Sonar in CI: none`.'
+                warn "$(ui_text cirm_124 '    Teendő: a futtatón podman vagy docker-in-docker és hálózat kell a Sonar-konténerhez,')"
+                warn "$(ui_text cirm_x12 '    vagy a `Sonar in CI: none`.')"
                 bad=1
               fi ;;
           esac ;;
@@ -752,9 +764,9 @@ ce_pre() {
           # a hiányzó adatot a `sonar_common.py check` a nevével és a helyével írja ki.
           local cmsg
           if cmsg="$("$PYTHON_BIN" "${SCRIPT_DIR}/sonar_common.py" check "$CONVENTIONS" 2>&1)"; then
-            log '  ✓ Sonar (remote): a cím a .alespec-env/-ben, a token megvan'
+            log "$(ui_text cirm_125 '  ✓ Sonar (remote): a cím a .alespec-env/-ben, a token megvan')"
           else
-            warn "  ✗ ${cmsg#HIBA: }"; bad=1
+            warn "  ✗ $(no_err_prefix "${cmsg}")"; bad=1
           fi ;;
       esac
     fi
@@ -771,9 +783,9 @@ ce_pre() {
   [ -n "$hook_line" ] && log "  · ${hook_line}"
   if [ "$drc" -ne 0 ]; then
     local hook_err
-    hook_err="$(printf '%s\n' "$dmsg" | grep -F 'HIBA' | grep -F 'sandbox.sh`) ' | head -1)"
+    hook_err="$(printf '%s\n' "$dmsg" | grep -E 'HIBA|ERROR' | grep -F 'sandbox.sh`) ' | head -1)"
     if [ -n "$hook_err" ]; then
-      warn "  ✗ ${hook_err#HIBA: }"
+      warn "  ✗ $(no_err_prefix "${hook_err}")"
       bad=1
     fi
   fi
@@ -782,25 +794,25 @@ ce_pre() {
   # hangosan (a néma átlépés a legrosszabb: a fejlesztő azt hinné, értesülne).
   if ! "$PYTHON_BIN" "${SCRIPT_DIR}/notify.py" --conventions "$CONVENTIONS" --dry-run \
         --phase pr-validate --cycle "$CYCLE" >/dev/null; then
-    warn '  ✗ az értesítés konfigurációja hibás (lásd fent) — CE-FAIL'; bad=1
+    warn "$(ui_text cirm_126 '  ✗ az értesítés konfigurációja hibás (lásd fent) — CE-FAIL')"; bad=1
   else
-    log "  ✓ értesítés: $(rm_field "Notification channel" || true)"
+    log "$(ui_text cirm_127 '  ✓ értesítés: {v1}' v1="$(rm_field "Notification channel" || true)")"
   fi
 
   # A push-jog — írás nélküli próba. Forkos PR-en nincs push (a token csak olvas).
   if [ "$FORK" -eq 1 ]; then
-    log '  · forkos PR: a push-próba kimarad'
+    log "$(ui_text cirm_128 '  · forkos PR: a push-próba kimarad')"
   elif git push --dry-run -q origin "HEAD:refs/heads/${HEAD_REF}" >/dev/null 2>&1; then
-    log "  ✓ push-jog az origin/${HEAD_REF} ágra (dry-run)"
+    log "$(ui_text cirm_129 '  ✓ push-jog az origin/{head_ref} ágra (dry-run)' head_ref="${HEAD_REF}")"
   else
-    warn "  ✗ a push-próba az origin/${HEAD_REF} ágra bukott — GitHub: \`contents: write\` +"
+    warn "$(ui_text cirm_130 '  ✗ a push-próba az origin/{head_ref} ágra bukott — GitHub: `contents: write` +' head_ref="${HEAD_REF}")"
     warn '    `persist-credentials: true` · Azure: Build Service „Contribute" + `persistCredentials`'
     bad=1
   fi
 
   if [ "$bad" -ne 0 ]; then
     warn ''
-    warn 'CE-PRE: hiányzó előfeltétel — az ágens el sem indult (exit 2).'
+    warn "$(ui_text cirm_131 'CE-PRE: hiányzó előfeltétel — az ágens el sem indult (exit 2).')"
     # Itt a CE-FAIL NEM fut: nincs bizonyíték, és a pipa-/értesítés-út maga lehet
     # a hiányzó darab. A pipeline always() ága teszi ki a piros pipát.
     exit 2
@@ -816,7 +828,7 @@ ce9_state() {
   state="$(bash "${CI_DIR}/ci-status.sh" --query --sha "$head" 2>/dev/null)" || state="none"
   case "$state" in
     success)
-      log "  ✓ a zöld pipa már kint van a head SHA-n (${head:0:12}) — CE4–CE7 átugorva (CE9)" >&2
+      log "$(ui_text cirm_132 '  ✓ a zöld pipa már kint van a head SHA-n ({v1}) — CE4–CE7 átugorva (CE9)' v1="${head:0:12}")" >&2
       printf 'merge' ;;
     failure)
       author="$(git log -1 --format=%an "$head" 2>/dev/null || true)"
@@ -824,7 +836,7 @@ ce9_state() {
         # A head a CI SAJÁT bizonyíték-commitja, és már bukottként értékelt:
         # nincs új kód, amit újra kellene mérni. Ez töri meg a push → újrafutás
         # hurkot ott, ahol a push a validációt újraindítja (Azure).
-        log "  ✗ a head (${head:0:12}) a CI bizonyíték-commitja, és már BUKOTT — új push kell (CE9)" >&2
+        log "$(ui_text cirm_133 '  ✗ a head ({v1}) a CI bizonyíték-commitja, és már BUKOTT — új push kell (CE9)' v1="${head:0:12}")" >&2
         printf 'failed'
       else
         printf 'run'
@@ -836,17 +848,17 @@ ce9_state() {
 # ── CE4 — a fő branch behozása a ciklus ágába ────────────────────────────────
 ce4_merge_base() {
   PHASE="merge"
-  step "CE4 — egyesítés: origin/${BASE} → ${HEAD_REF}"
-  git fetch -q origin "$BASE" 2>/dev/null || ce_fail 2 "az origin/${BASE} nem hozható le"
+  step "$(ui_text cirm_134 'CE4 — egyesítés: origin/{base} → {head_ref}' base="${BASE}" head_ref="${HEAD_REF}")"
+  git fetch -q origin "$BASE" 2>/dev/null || ce_fail 2 "$(ui_text cirm_135 'az origin/{base} nem hozható le' base="${BASE}")"
   local behind; behind="$(git rev-list --count "HEAD..origin/${BASE}" 2>/dev/null || echo 0)"
   if [ "$behind" = "0" ]; then
-    log "  · a fő branch már be van hozva (HEAD..origin/${BASE} üres)"
+    log "$(ui_text cirm_136 '  · a fő branch már be van hozva (HEAD..origin/{base} üres)' base="${BASE}")"
     return 0
   fi
   local out
-  if out="$(ci_git merge -q --no-edit -m "$(cycle_prefix): ci — origin/${BASE} behozása (CE4)" \
+  if out="$(ci_git merge -q --no-edit -m "$(cycle_prefix): ci — $(ui_text ci_commit_merge_base 'origin/{base} behozása (CE4)' base="${BASE}")" \
        "origin/${BASE}" 2>&1)"; then
-    log "  ✓ ${behind} commit behozva az origin/${BASE}-ből → $(git rev-parse --short HEAD)"
+    log "$(ui_text cirm_137 '  ✓ {behind} commit behozva az origin/{base}-ből → {v1}' behind="${behind}" base="${BASE}" v1="$(git rev-parse --short HEAD)")"
     return 0
   fi
   local conflicts; conflicts="$(git diff --name-only --diff-filter=U 2>/dev/null)"
@@ -862,7 +874,7 @@ ce4_merge_base() {
       conflicts="$(git diff --name-only --diff-filter=U 2>/dev/null)"
       if [ -z "$conflicts" ]; then
         ci_git commit -q --no-edit >/dev/null 2>&1 && {
-          log "  ✓ ${behind} commit behozva az origin/${BASE}-ből; a roadmap ütközése gépileg egyesítve → $(git rev-parse --short HEAD)"
+          log "$(ui_text cirm_138 '  ✓ {behind} commit behozva az origin/{base}-ből; a roadmap ütközése gépileg egyesítve → {v1}' behind="${behind}" base="${BASE}" v1="$(git rev-parse --short HEAD)")"
           return 0
         }
       fi
@@ -873,13 +885,13 @@ ce4_merge_base() {
     # Nem ütközés: a git el sem kezdte az egyesítést — tipikusan a CE2 telepítése
     # által módosított, de commitolt eszköz-fájlt írná felül a behozott változás.
     printf '%s\n' "$out" >&2
-    ce_fail 2 "az origin/${BASE} behozása nem indult el (a munkafa módosított fájlja útban van — lásd fent)"
+    ce_fail 2 "$(ui_text cirm_139 'az origin/{base} behozása nem indult el (a munkafa módosított fájlja útban van — lásd fent)' base="${BASE}")"
   fi
   # Ütközést a CI NEM old fel: hibaleírás a folytatással + exit 2 (nem javítható eset).
   printf '%s\n' "$conflicts" | sed '/^$/d' > "${SCRATCH}/conflicts.txt"
   "$PYTHON_BIN" "${SCRIPT_DIR}/pr-round.py" describe "$CYCLE" --kind merge-conflict \
     --details-file "${SCRATCH}/conflicts.txt" --folder "$FOLDER" --base "$BASE" | sed 's/^/  /'
-  ce_fail 2 "merge-ütközés az origin/${BASE} behozásakor ($(grep -c . "${SCRATCH}/conflicts.txt") fájl)"
+  ce_fail 2 "$(ui_text cirm_140 'merge-ütközés az origin/{base} behozásakor ({v1} fájl)' base="${BASE}" v1="$(grep -c . "${SCRATCH}/conflicts.txt")")"
 }
 
 # ── CE4/b — VERZIÓ-LÉPTETÉS a validálás ELŐTT ─────────────────────────────────
@@ -888,15 +900,15 @@ ce4_merge_base() {
 # és bukásnál maga állítja vissza a léptetést.
 ce4b_version_bump() {
   PHASE="merge"
-  step 'CE4/b — verzió-léptetés (version-bump.py)'
+  step "$(ui_text cirm_141 'CE4/b — verzió-léptetés (version-bump.py)')"
   local out rc=0
   out="$("$PYTHON_BIN" "${SCRIPT_DIR}/version-bump.py" "$CYCLE" --base "origin/${BASE}" \
          --conventions "$CONVENTIONS" 2>&1)" || rc=$?
   printf '%s\n' "$out" | awk -F'\t' '$1 != "CHANGED"' | sed 's/^/  /'
   case "$rc" in
     0) ;;
-    1) ce_fail 1 'a Verzió-szinkron parancs bukott — a léptetés visszaállítva, a validálás és a merge nem fut' ;;
-    *) ce_fail 2 "a version-bump.py exit ${rc} — nincs VERSION a fő branch-en, vagy nem semver" ;;
+    1) ce_fail 1 "$(ui_text cirm_142 'a Verzió-szinkron parancs bukott — a léptetés visszaállítva, a validálás és a merge nem fut')" ;;
+    *) ce_fail 2 "$(ui_text cirm_143 'a version-bump.py exit {rc} — nincs VERSION a fő branch-en, vagy nem semver' rc="${rc}")" ;;
   esac
   VERSION_PATHS=()
   local p
@@ -916,10 +928,10 @@ skip_decision() {
   v="$(rm_field "Skip PR validation if unchanged" | tr '[:upper:]' '[:lower:]')"
   if [ -z "$v" ]; then
     v="$(rm_field "Skip post-merge tests if master unchanged" | tr '[:upper:]' '[:lower:]')"
-    [ -n "$v" ] && log "  ⚠ a régi \`Skip post-merge tests if master unchanged\` mező — az új neve: \`Skip PR validation if unchanged\`" >&2
+    [ -n "$v" ] && log "$(ui_text cirm_144 '  ⚠ a régi `Skip post-merge tests if master unchanged` mező — az új neve: `Skip PR validation if unchanged`')" >&2
   fi
   if [ "$v" != "yes" ]; then
-    log "  · Skip PR validation if unchanged: ${v:-no (alap)} — a validálás lefut" >&2
+    log "$(ui_text cirm_145 '  · Skip PR validation if unchanged: {v1} — a validálás lefut' v1="${v:-no (alap)}")" >&2
     printf 'run'; return 0
   fi
   local out rc=0 wargs=()
@@ -948,27 +960,27 @@ dirty_snapshot() {
 # ── CE5 — a validálás a PR körében ───────────────────────────────────────────
 ce5_validate() {
   PHASE="pr-validate"
-  step 'CE5 — validálás (test-report/pr-validate/)'
+  step "$(ui_text cirm_146 'CE5 — validálás (test-report/pr-validate/)')"
   case "$(skip_decision)" in
     skip)
       SKIPPED=1
-      log "  ✓ a validálás kihagyva — ${CYCLE}/test-report/${FOLDER}/skipped.md"
+      log "$(ui_text cirm_147 '  ✓ a validálás kihagyva — {cycle}/test-report/{folder}/skipped.md' cycle="${CYCLE}" folder="${FOLDER}")"
       return 0 ;;
-    error) ce_fail 2 'a kihagyás feltétele nem mérhető (pr-round.py skip — lásd fent)' ;;
+    error) ce_fail 2 "$(ui_text cirm_148 'a kihagyás feltétele nem mérhető (pr-round.py skip — lásd fent)')" ;;
   esac
 
   PRE_VALIDATE_SHA="$(git rev-parse HEAD)"
   local before scope="${SCRATCH}/scope-before.json"
   before="$(dirty_snapshot)"
   "$PYTHON_BIN" "${SCRIPT_DIR}/write-scope-check.py" "$CYCLE" --snapshot "$scope" \
-    --conventions "$CONVENTIONS" >/dev/null 2>&1 || ce_fail 2 'az írás-hatókör pillanatképe nem készült el (write-scope-check.py)'
+    --conventions "$CONVENTIONS" >/dev/null 2>&1 || ce_fail 2 "$(ui_text cirm_149 'az írás-hatókör pillanatképe nem készült el (write-scope-check.py)')"
 
   local sargs=(as-validate "$CYCLE" --folder "$FOLDER") rc=0
-  [ "$FORK" -eq 1 ] && sargs+=(--no-fix) && log '  · forkból nyitott PR: a validálás javítás nélkül fut (javíthat: nem)'
+  [ "$FORK" -eq 1 ] && sargs+=(--no-fix) && log "$(ui_text cirm_150 '  · forkból nyitott PR: a validálás javítás nélkül fut (javíthat: nem)')"
   if command -v timeout >/dev/null 2>&1; then
     timeout "$VALIDATE_TIMEOUT" bash "${CI_DIR}/ci-run-skill.sh" "${sargs[@]}" || rc=$?
   else
-    warn "  ⚠ a \`timeout\` parancs nem elérhető — a validálás időkorlát nélkül fut (a pipeline timeoutja marad)"
+    warn "$(ui_text cirm_151 '  ⚠ a `timeout` parancs nem elérhető — a validálás időkorlát nélkül fut (a pipeline timeoutja marad)')"
     bash "${CI_DIR}/ci-run-skill.sh" "${sargs[@]}" || rc=$?
   fi
 
@@ -984,10 +996,10 @@ ce5_validate() {
     git reset -q --soft "$PRE_VALIDATE_SHA" 2>/dev/null || true
     git reset -q 2>/dev/null || true
     case "$rc" in
-      1)   ce_fail 1 "a validálás bukott — ${reason:-lásd a hibaleírást}" ;;
-      124) ce_fail 1 "a validálás túllépte az időkorlátot (${VALIDATE_TIMEOUT}s, AS_VALIDATE_TIMEOUT)" ;;
-      2)   ce_fail 2 "a validálás emberi döntést kér — ${reason:-nem javítható eset, lásd a hibaleírást}" ;;
-      *)   ce_fail 2 "a validálás váratlan kilépő kóddal állt meg (${rc})" ;;
+      1)   ce_fail 1 "$(ui_text cirm_152 'a validálás bukott — {v1}' v1="${reason:-$(ui_text ci_see_failure_desc 'lásd a hibaleírást')}")" ;;
+      124) ce_fail 1 "$(ui_text cirm_153 'a validálás túllépte az időkorlátot ({validate_timeout}s, AS_VALIDATE_TIMEOUT)' validate_timeout="${VALIDATE_TIMEOUT}")" ;;
+      2)   ce_fail 2 "$(ui_text cirm_154 'a validálás emberi döntést kér — {v1}' v1="${reason:-$(ui_text ci_not_fixable_see_desc 'nem javítható eset, lásd a hibaleírást')}")" ;;
+      *)   ce_fail 2 "$(ui_text cirm_155 'a validálás váratlan kilépő kóddal állt meg ({rc})' rc="${rc}")" ;;
     esac
   fi
 
@@ -1011,9 +1023,9 @@ ce5_validate() {
       printf '%s\n' "$sout" > "${SCRATCH}/scope.txt"
       "$PYTHON_BIN" "${SCRIPT_DIR}/pr-round.py" describe "$CYCLE" --kind write-scope \
         --details-file "${SCRATCH}/scope.txt" --folder "$FOLDER" | sed 's/^/  /'
-      ce_fail 2 'a validálás a megengedett írás-hatókörön kívül írt (write-scope-check.py: OUTSIDE) — a javítás nem került a PR-re'
+      ce_fail 2 "$(ui_text cirm_156 'a validálás a megengedett írás-hatókörön kívül írt (write-scope-check.py: OUTSIDE) — a javítás nem került a PR-re')"
     fi
-    ce_fail 2 "az írás-hatókör kapu nem futott le (write-scope-check.py exit ${src})"
+    ce_fail 2 "$(ui_text cirm_157 'az írás-hatókör kapu nem futott le (write-scope-check.py exit {src})' src="${src}")"
   fi
 
   # A javítás változásai (a kapu után): ami a pillanatkép óta új vagy más lett.
@@ -1023,7 +1035,7 @@ ce5_validate() {
   while IFS= read -r p; do
     [ -n "$p" ] && FIX_PATHS+=("$p")
   done < <(comm -13 <(printf '%s\n' "$before" | sort) <(printf '%s\n' "$after" | sort) | cut -f2- | sort -u)
-  log "  ✓ a validálás zöld teljes körrel zárult (javítási kísérlet: ${FIXES})"
+  log "$(ui_text cirm_158 '  ✓ a validálás zöld teljes körrel zárult (javítási kísérlet: {fixes})' fixes="${FIXES}")"
 
   ce5_docs_gate
 }
@@ -1040,15 +1052,15 @@ ce5_docs_gate() {
     return 0
   fi
   if [ ! -f "${CYCLE}/plan.md" ] || [ ! -d docs-generated ]; then
-    log '  · a generált dokumentáció kapuja kimarad (quick-flow ciklus, vagy nincs docs-generated/)'
+    log "$(ui_text cirm_159 '  · a generált dokumentáció kapuja kimarad (quick-flow ciklus, vagy nincs docs-generated/)')"
     return 0
   fi
-  log "  · a generált dokumentáció kapuja (ds22-gate-check.py) — $([ "$open_desc" -eq 1 ] && printf 'nyitott hibaleírás lezárásához' || printf 'javítás történt')"
+  log "$(ui_text cirm_160 '  · a generált dokumentáció kapuja (ds22-gate-check.py) — {v1}' v1="$([ "$open_desc" -eq 1 ] && ui_text ci_ds22_close_desc 'nyitott hibaleírás lezárásához' || ui_text ci_ds22_fixed 'javítás történt')")"
   local out rc=0
   out="$("$PYTHON_BIN" "${SCRIPT_DIR}/ds22-gate-check.py" docs-generated/ --marker "$(cycle_prefix)" \
          --spec-file "${CYCLE}/spec.md" --plan-file "${CYCLE}/plan.md" 2>&1)" || rc=$?
   if [ "$rc" -eq 0 ]; then
-    log '  ✓ a generált dokumentáció kapuja zöld'
+    log "$(ui_text cirm_161 '  ✓ a generált dokumentáció kapuja zöld')"
     if [ "$open_desc" -eq 1 ]; then
       "$PYTHON_BIN" "${SCRIPT_DIR}/failed-validation.py" close "$CYCLE" --folder "$FOLDER" --ds22 \
         --timestamp "$(date '+%Y-%m-%d %H:%M')" | sed 's/^/  /'
@@ -1058,7 +1070,7 @@ ce5_docs_gate() {
   printf '%s\n' "$out" > "${SCRATCH}/ds22.txt"
   "$PYTHON_BIN" "${SCRIPT_DIR}/pr-round.py" describe "$CYCLE" --kind ds22 \
     --details-file "${SCRATCH}/ds22.txt" --folder "$FOLDER" | sed 's/^/  /'
-  ce_fail 2 'a generált dokumentáció kapuja bukott a javítás után — a doc-sync (08) kell'
+  ce_fail 2 "$(ui_text cirm_162 'a generált dokumentáció kapuja bukott a javítás után — a doc-sync (08) kell')"
 }
 
 # ── CE7/b — a roadmap lezárása a beolvasztás ELŐTT ────────────────────────────
@@ -1068,49 +1080,49 @@ ce5_docs_gate() {
 # ezért a zöld pipa az új SHA-ra is kikerül, különben a kötelező check hiányozna.
 ce7b_close_roadmap() {
   PHASE="merge"
-  step 'CE7/b — roadmap lezárása'
+  step "$(ui_text cirm_163 'CE7/b — roadmap lezárása')"
   if [ "$FORK" -eq 1 ]; then
-    log '  · forkból nyitott PR: nincs push — a roadmap lezárása kimarad'
+    log "$(ui_text cirm_164 '  · forkból nyitott PR: nincs push — a roadmap lezárása kimarad')"
     return 0
   fi
   if ! "$PYTHON_BIN" "${SCRIPT_DIR}/roadmap-close.py" "$CYCLE"; then
-    warn '  ⚠ a roadmap nem zárható le automatikusan — a beolvasztás után kézzel pótolandó'
+    warn "$(ui_text cirm_165 '  ⚠ a roadmap nem zárható le automatikusan — a beolvasztás után kézzel pótolandó')"
     return 0
   fi
   "$PYTHON_BIN" "${SCRIPT_DIR}/cycle-status.py" "$CYCLE" --write >/dev/null 2>&1 || true
   local before; before="$(git rev-parse HEAD)"
   git add -- specs/roadmap.md "${CYCLE}/cycle-status.md" 2>/dev/null || true
   if git diff --cached --quiet 2>/dev/null; then
-    log '  · a roadmap és a cycle-status már naprakész'
+    log "$(ui_text cirm_166 '  · a roadmap és a cycle-status már naprakész')"
     return 0
   fi
-  ci_git commit -q -m "$(cycle_prefix): ci — roadmap lezárva [skip ci]" || {
-    warn 'HIBA: a roadmap-lezárás commitja nem sikerült.'; ce_fail 1 'a roadmap-lezárás commitja nem sikerült'; }
+  ci_git commit -q -m "$(cycle_prefix): ci — $(ui_text ci_commit_roadmap_closed 'roadmap lezárva') [skip ci]" || {
+    warn "$(ui_text cirm_167 'HIBA: a roadmap-lezárás commitja nem sikerült.')"; ce_fail 1 "$(ui_text cirm_168 'a roadmap-lezárás commitja nem sikerült')"; }
   if ! git push -q origin "HEAD:refs/heads/${HEAD_REF}"; then
-    ce_fail 1 'a roadmap-lezárás push-olása nem sikerült'
+    ce_fail 1 "$(ui_text cirm_169 'a roadmap-lezárás push-olása nem sikerült')"
   fi
-  log "  ✓ push → origin/${HEAD_REF} ($(git rev-parse --short HEAD)), előző: ${before:0:12}"
+  log "$(ui_text cirm_170 '  ✓ push → origin/{head_ref} ({v1}), előző: {v2}' head_ref="${HEAD_REF}" v1="$(git rev-parse --short HEAD)" v2="${before:0:12}")"
   bash "${CI_DIR}/ci-status.sh" success --sha "$(git rev-parse HEAD)" \
-    || warn '  ⚠ a zöld pipa az új head SHA-ra nem írható ki'
+    || warn "$(ui_text cirm_171 '  ⚠ a zöld pipa az új head SHA-ra nem írható ki')"
 }
 
 # ── CE8 — beolvaszthatóság + merge: a SZOLGÁLTATÓ dönt ────────────────────────
 ce8_merge() {
   PHASE="merge"
-  step 'CE8 — beolvaszthatóság + merge'
+  step "$(ui_text cirm_172 'CE8 — beolvaszthatóság + merge')"
   if [ "$FORK" -eq 1 ]; then
-    log '  · forkból nyitott PR: minden gépi kapu zöld — a beolvasztás a szolgáltatónál,'
-    log '    kézzel történik (a CI nem olvaszt be idegen ágat). exit 0'
+    log "$(ui_text cirm_173 '  · forkból nyitott PR: minden gépi kapu zöld — a beolvasztás a szolgáltatónál,')"
+    log "$(ui_text cirm_174 '    kézzel történik (a CI nem olvaszt be idegen ágat). exit 0')"
     exit 0
   fi
   if [ "$PROVIDER" != "github" ]; then
-    log "  · ${PROVIDER}: a CE8 beolvasztás UNDER DEVELOPMENT — a pipa kint van,"
-    log '    a PR beolvasztása kézi (vagy a szolgáltató saját policy-je szerint).'
+    log "$(ui_text cirm_175 '  · {provider}: a CE8 beolvasztás UNDER DEVELOPMENT — a pipa kint van,' provider="${PROVIDER}")"
+    log "$(ui_text cirm_176 '    a PR beolvasztása kézi (vagy a szolgáltató saját policy-je szerint).')"
     exit 2
   fi
   local pr
   pr="$(resolve_pr)" || {
-    warn "HIBA: nincs PR a(z) ${HEAD_REF} → ${BASE} irányra (AS_PR_ID sincs)."
+    warn "$(ui_text cirm_177 'HIBA: nincs PR a(z) {head_ref} → {base} irányra (AS_PR_ID sincs).' head_ref="${HEAD_REF}" base="${BASE}")"
     exit 2; }
 
   local mtype flag
@@ -1119,7 +1131,7 @@ ce8_merge() {
     squash) flag=--squash ;;
     "merge commit"|merge) flag=--merge ;;
     rebase) flag=--rebase ;;
-    *) warn "HIBA: a conventions.md Merge stratégia → Merge típusa értéke '${mtype:-üres}' (squash | merge commit | rebase)."
+    *) warn "$(ui_text cirm_178 'HIBA: a conventions.md Merge stratégia → Merge típusa értéke '\''{v1}'\'' (squash | merge commit | rebase).' v1="${mtype:-$(ui_text ci_empty 'üres')}")"
        exit 2 ;;
   esac
 
@@ -1127,26 +1139,26 @@ ce8_merge() {
   while :; do
     info="$(gh pr view "$pr" --json state,mergeStateStatus,isDraft \
              --jq '"\(.state) \(.mergeStateStatus) \(.isDraft)"' 2>/dev/null)" || {
-      warn "HIBA: a PR #${pr} állapota nem kérdezhető le."; exit 1; }
+      warn "$(ui_text cirm_179 'HIBA: a PR #{pr} állapota nem kérdezhető le.' pr="${pr}")"; exit 1; }
     read -r state mss draft <<< "$info"
     case "$state" in
-      MERGED) log "  ✓ a PR #${pr} már be van olvasztva — exit 0"; exit 0 ;;
-      CLOSED) warn "  · a PR #${pr} le van zárva (beolvasztás nélkül) — exit 2"; exit 2 ;;
+      MERGED) log "$(ui_text cirm_180 '  ✓ a PR #{pr} már be van olvasztva — exit 0' pr="${pr}")"; exit 0 ;;
+      CLOSED) warn "$(ui_text cirm_181 '  · a PR #{pr} le van zárva (beolvasztás nélkül) — exit 2' pr="${pr}")"; exit 2 ;;
     esac
     if [ "$draft" = "true" ]; then
-      log "  · a PR #${pr} DRAFT — minden gépi kapu zöld, a beolvasztás a „ready for review\" után jöhet (exit 0)"
+      log "$(ui_text cirm_182 '  · a PR #{pr} DRAFT — minden gépi kapu zöld, a beolvasztás a „ready for review" után jöhet (exit 0)' pr="${pr}")"
       exit 0
     fi
     case "$mss" in
       CLEAN|HAS_HOOKS|UNSTABLE) break ;;
-      DIRTY)  warn "  · a PR #${pr} ütközik a(z) ${BASE} ággal — emberi döntés (exit 2)"; exit 2 ;;
-      BEHIND) warn "  · a(z) ${BASE} közben előrement — a kört újra kell futtatni (exit 2)"; exit 2 ;;
+      DIRTY)  warn "$(ui_text cirm_183 '  · a PR #{pr} ütközik a(z) {base} ággal — emberi döntés (exit 2)' pr="${pr}" base="${BASE}")"; exit 2 ;;
+      BEHIND) warn "$(ui_text cirm_184 '  · a(z) {base} közben előrement — a kört újra kell futtatni (exit 2)' base="${BASE}")"; exit 2 ;;
     esac
     # BLOCKED / UNKNOWN: a szolgáltató a friss pipát még nem látja, VAGY emberi
     # jóváhagyás kell. Rövid türelmi idő, aztán a „jóváhagyásra vár" ág.
     if [ "$waited" -ge "$MERGE_WAIT" ]; then
-      log "  · a PR #${pr} nem beolvasztható most (${mss}) — minden gépi kapu zöld, JÓVÁHAGYÁSRA VÁR."
-      log '    A jóváhagyás utáni futás a CE9 szerint egyenesen ide ugrik. (exit 0)'
+      log "$(ui_text cirm_185 '  · a PR #{pr} nem beolvasztható most ({mss}) — minden gépi kapu zöld, JÓVÁHAGYÁSRA VÁR.' pr="${pr}" mss="${mss}")"
+      log "$(ui_text cirm_186 '    A jóváhagyás utáni futás a CE9 szerint egyenesen ide ugrik. (exit 0)')"
       exit 0
     fi
     sleep 5; waited=$((waited + 5))
@@ -1156,10 +1168,10 @@ ce8_merge() {
   # ha közben új push érkezett, a szolgáltató elutasítja, és az új futás dönt.
   local head; head="$(remote_head)"
   if gh pr merge "$pr" "$flag" --match-head-commit "$head"; then
-    log "  ✓ a PR #${pr} beolvasztva (${mtype}) — exit 0"
+    log "$(ui_text cirm_x15 '  ✓ a PR #{pr} beolvasztva ({mtype}) — exit 0' pr="${pr}" mtype="${mtype}")"
     exit 0
   fi
-  warn "  ✗ a PR #${pr} beolvasztása nem sikerült — exit 1"
+  warn "$(ui_text cirm_187 '  ✗ a PR #{pr} beolvasztása nem sikerült — exit 1' pr="${pr}")"
   exit 1
 }
 
@@ -1170,15 +1182,15 @@ main() {
       --dry-run) DRY_RUN=1 ;;
       --local)   LOCAL=1 ;;
       -h|--help) usage; exit 2 ;;
-      *) warn "HIBA: ismeretlen argumentum: $1"; usage; exit 2 ;;
+      *) warn "$(ui_text cirm_x16 'HIBA: ismeretlen argumentum: {a1}' a1="$1")"; usage; exit 2 ;;
     esac
     shift
   done
 
-  cd "$PROJECT_ROOT" || { warn "HIBA: a projekt gyökere nem elérhető: ${PROJECT_ROOT}"; exit 2; }
+  cd "$PROJECT_ROOT" || { warn "$(ui_text cirm_188 'HIBA: a projekt gyökere nem elérhető: {project_root}' project_root="${PROJECT_ROOT}")"; exit 2; }
   load_secrets
-  log "ci-run-review-merge.sh — ${PROJECT_ROOT}$([ "$LOCAL" -eq 1 ] && printf ' (lokális mód)')"
-  SCRATCH="$(mktemp -d "${TMPDIR:-/tmp}/alespec-pr-round.XXXXXX")" || { warn 'HIBA: nincs ideiglenes mappa'; exit 2; }
+  log "$(ui_text cirm_189 'ci-run-review-merge.sh — {project_root}{v1}' project_root="${PROJECT_ROOT}" v1="$([ "$LOCAL" -eq 1 ] && ui_text ci_local_mode ' (lokális mód)')")"
+  SCRATCH="$(mktemp -d "${TMPDIR:-/tmp}/alespec-pr-round.XXXXXX")" || { warn "$(ui_text cirm_x17 'HIBA: nincs ideiglenes mappa')"; exit 2; }
   trap 'rm -rf "$SCRATCH"' EXIT
 
   ce1_workspace
@@ -1200,15 +1212,15 @@ main() {
   ce_pre
 
   if [ "$DRY_RUN" -eq 1 ]; then
-    step 'DRY-RUN — a terv'
-    log "  ciklus: ${CYCLE} · forrás-ág: ${HEAD_REF} · cél-ág: ${BASE} · szolgáltató: ${PROVIDER}$([ "$FORK" -eq 1 ] && printf ' · forkos PR (javítás nélkül)')"
+    step "$(ui_text cirm_x18 'DRY-RUN — a terv')"
+    log "$(ui_text cirm_190 '  ciklus: {cycle} · forrás-ág: {head_ref} · cél-ág: {base} · szolgáltató: {provider}{v1}' cycle="${CYCLE}" head_ref="${HEAD_REF}" base="${BASE}" provider="${PROVIDER}" v1="$([ "$FORK" -eq 1 ] && ui_text ci_fork_pr ' · forkos PR (javítás nélkül)')")"
     local plan_skill=as-validate
     [ -f "${CYCLE}/plan.md" ] || plan_skill=as-validate-quick-flow
     git fetch -q origin "$BASE" 2>/dev/null || true
-    log "  a kihagyás feltétele most: $(skip_decision)"
-    log "  CE9 → CE4 merge origin/${BASE} → CE4/b verzió-léptetés → CE5 ${plan_skill} (pr-validate/,"
-    log "      kihagyható, ha a helyi PASS ugyanerre a kódra szól) → CE6 bizonyíték push → CE7 pipa → CE7/b roadmap-lezárás → CE8 merge"
-    log '  ✓ minden előfeltétel megvan — exit 0'
+    log "$(ui_text cirm_191 '  a kihagyás feltétele most: {v1}' v1="$(skip_decision)")"
+    log "$(ui_text cirm_192 '  CE9 → CE4 merge origin/{base} → CE4/b verzió-léptetés → CE5 {plan_skill} (pr-validate/,' base="${BASE}" plan_skill="${plan_skill}")"
+    log "$(ui_text cirm_193 '      kihagyható, ha a helyi PASS ugyanerre a kódra szól) → CE6 bizonyíték push → CE7 pipa → CE7/b roadmap-lezárás → CE8 merge')"
+    log "$(ui_text cirm_194 '  ✓ minden előfeltétel megvan — exit 0')"
     exit 0
   fi
 
@@ -1225,8 +1237,8 @@ main() {
   ce5_validate
 
   PHASE="merge"
-  step 'CE6 — bizonyíték: commit + push'
-  "$PYTHON_BIN" "${SCRIPT_DIR}/secrets-check.py" || ce_fail 1 'követett titokfájl a .alespec-secrets/ alatt'
+  step "$(ui_text cirm_195 'CE6 — bizonyíték: commit + push')"
+  "$PYTHON_BIN" "${SCRIPT_DIR}/secrets-check.py" || ce_fail 1 "$(ui_text cirm_196 'követett titokfájl a .alespec-secrets/ alatt')"
   "$PYTHON_BIN" "${SCRIPT_DIR}/cycle-status.py" "$CYCLE" --write >/dev/null 2>&1 || true
   local what; what="$(ui_text ci_ev_green 'validálás (zöld)')"
   [ "$SKIPPED" -eq 1 ] && what="$(ui_text ci_ev_skipped 'validálás kihagyva (a helyi PASS ugyanerre a kódra szól)')"
@@ -1234,27 +1246,27 @@ main() {
   if ! push_evidence "$what"; then
     local head; head="$(remote_head)"
     if [ "$head" != "$START_SHA" ]; then
-      warn "  ⚠ a forrás-ág közben továbblépett (${head:0:12}) — az új commitra az új futás ad pipát. exit 1"
+      warn "$(ui_text cirm_197 '  ⚠ a forrás-ág közben továbblépett ({v1}) — az új commitra az új futás ad pipát. exit 1' v1="${head:0:12}")"
       exit 1
     fi
-    ce_fail 1 'a bizonyíték push-olása nem sikerült'
+    ce_fail 1 "$(ui_text cirm_198 'a bizonyíték push-olása nem sikerült')"
   fi
   trap - TERM INT
 
   # Javítás után a gazdának szólni kell akkor is, ha a kör zöld: a pipa egyedül
   # nem mondja meg, hogy a CI kódot és esetleg tesztet változtatott.
   if [ "${FIXES:-0}" -gt 0 ]; then
-    step 'PR-komment és értesítés — a körben javítás történt'
+    step "$(ui_text cirm_199 'PR-komment és értesítés — a körben javítás történt')"
     pr_comment || true
-    notify info "A PR körében a validálás ${FIXES} javítási kísérlettel zöldre zárult (szerző: $(git log -1 --format=%an "$PRE_VALIDATE_SHA" 2>/dev/null || printf '?')). A részletek a PR-kommentben; a bizonyíték: ${CYCLE}/test-report/${FOLDER}/."
+    notify info "$(ui_text cirm_200 'A PR körében a validálás {fixes} javítási kísérlettel zöldre zárult (szerző: {v1}). A részletek a PR-kommentben; a bizonyíték: {cycle}/test-report/{folder}/.' fixes="${FIXES}" v1="$(git log -1 --format=%an "$PRE_VALIDATE_SHA" 2>/dev/null || printf '?')" cycle="${CYCLE}" folder="${FOLDER}")"
   fi
 
   step 'CE7 — pipa'
   if ! bash "${CI_DIR}/ci-status.sh" success --sha "$(git rev-parse HEAD)"; then
     if [ "$FORK" -eq 1 ]; then
-      warn '  ⚠ forkos PR: a pipa nem írható ki (a token csak olvas) — a pipeline állapota mutatja az eredményt'
+      warn "$(ui_text cirm_201 '  ⚠ forkos PR: a pipa nem írható ki (a token csak olvas) — a pipeline állapota mutatja az eredményt')"
     else
-      ce_fail 1 'a zöld pipa kiírása nem sikerült (ci-status.sh)'
+      ce_fail 1 "$(ui_text cirm_202 'a zöld pipa kiírása nem sikerült (ci-status.sh)')"
     fi
   fi
 

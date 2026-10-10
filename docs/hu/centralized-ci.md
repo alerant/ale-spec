@@ -407,7 +407,7 @@ A teszteredmények külső teszt-menedzsment rendszerbe küldése (**TestDino**,
 
 ### 6.2 Futtatási példák
 
-Minden példa **szó szerint kimásolható**; a `<…>` helyőrzőket a projekt tölti ki. A szkriptek naplósorai magyarul szólnak — kivéve az `antigravity` ág sorait, amelyek a projekt nyelvén jelennek meg (a nyelvi táblából) — (a kimenet-részletek a valódi futásból valók). **Valódi futtatással ellenőrizve (2026-10-09):** a `--dry-run` és a `--local --dry-run` (egy központosított módban telepített próbaprojekten, `origin` bare repóval, zöld, hiányzó-tokenes, `conventions.md` nélküli és Sonar-szakasz nélküli esetben, magyar és angol projekt-nyelven), a `ci-run-skill.sh --selftest` és a `--resolve-cycle`. A szolgáltatói API-t érintő hívások (`ci-status.sh`, a teljes kör) éles PR nélkül nem futtathatók — ezeket a szerződésük szerint írtuk le.
+Minden példa **szó szerint kimásolható**; a `<…>` helyőrzőket a projekt tölti ki. A szkriptek naplósorai a projekt nyelvén szólnak (a nyelvi táblából); a lenti kimenet-részletek egy magyar projekt valódi futásából valók. **Valódi futtatással ellenőrizve (2026-10-09):** a `--dry-run` és a `--local --dry-run` (egy központosított módban telepített próbaprojekten, `origin` bare repóval, zöld, hiányzó-tokenes, `conventions.md` nélküli és Sonar-szakasz nélküli esetben, magyar és angol projekt-nyelven), a `ci-run-skill.sh --selftest` és a `--resolve-cycle`. A szolgáltatói API-t érintő hívások (`ci-status.sh`, a teljes kör) éles PR nélkül nem futtathatók — ezeket a szerződésük szerint írtuk le.
 
 **1. Telepítés a CI-ben** — a pipeline klónozza a keretet, és a teljes flag-készlettel telepít (a script maga nem klónoz és nem telepít):
 

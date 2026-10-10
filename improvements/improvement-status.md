@@ -32,7 +32,7 @@
 | [`list20.5`](improvement-cycles/improve-list20.5.md) | `list20.5` — A telepítés hibája a hurokban, HTTPS mindenhol, ale-spec hibajelentés, az `analizis8` leletei és a jegyzet nyitott tételei | `Master merge kész` (2026-10-09) | `improve-list20.5` | 2026-10-09 | 2026-10-09 `535c3a1` | `v1.0.0` (2026-10-09) | mind a 24 csomag kész, a 63 elfogadási próba zöld (a 38. a valódi GitHub-küldéssel); nyitott tétel nincs; a `main`-be olvasztva; a napló a 7. szakaszban |
 | [`list21`](improvement-cycles/improve-list21.md) | Az Antigravity CLI (`agy`) mint a központosított SDD CI-ágense | `Master merge kész` (2026-10-10) | `improve-list21` | 2026-10-06 | 2026-10-10 `8ad241b` | — | `P0`–`P6` kész, a `main`-be olvasztva; a GitHub Actions-ben `skip` módban a PR-kör beolvasztott, a `rules` szigorú, „megállhat” mód; a napló a 7. szakaszban |
 | [`list21.1`](improvement-cycles/improve-list21.1.md) | `list21.1` — A keret fejlesztésének saját skilljei és az `improvements/` mappa | `Master merge kész` (2026-10-10) | `improve-list21.1` | 2026-10-10 | 2026-10-10 `d0a13b4` | — | a `main`-be olvasztva; a release a Felhasználó döntése |
-| [`list22`](improvement-cycles/improve-list22.md) | `list22` — A keretrendszer saját tesztkészlete: minden platform, minden skill és subagent, a telepítő minden ága | `Végrehajtás alatt` (2026-10-10) | `improve-list22` | 2026-10-06 | — | — | a `P1` kész (a futtató váza) |
+| [`list22`](improvement-cycles/improve-list22.md) | `list22` — A keretrendszer saját tesztkészlete: minden platform, minden skill és subagent, a telepítő minden ága | `Végrehajtás alatt` (2026-10-11) | `improve-list22` | 2026-10-06 | — | — | a `P1` és a `P9` kész |
 
 **Jelmagyarázat.**
 

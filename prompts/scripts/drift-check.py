@@ -48,7 +48,7 @@ import sys
 from pathlib import Path
 
 from doc_parsers import cycle_drifts, section_body
-from lang_keys import fld, sec, st
+from lang_keys import fld, sec, st, ui
 
 
 def _force_utf8_output():
@@ -101,12 +101,11 @@ def check_applied(cycle, num, part, drift):
     """A `bedolgozva` rész beépítésének hiányai (szöveges lista)."""
     doc = cycle / f"{part}.md"
     if not doc.is_file():
-        return [f"drift-{num}: a `{part}.md` nem létezik — a beépítés nem ellenőrizhető"]
+        return [ui("dc_doc_missing", num=num, part=part)]
     text = doc.read_text(encoding="utf-8")
     gaps = []
     if not _log_rows(text, num):
-        gaps.append(f"drift-{num}: a `{part}.md` végén a `## {sec('changes_log')}` naplóban "
-                    f"nincs sor a drifthez (`{part}-drift-{num}.md`)")
+        gaps.append(ui("dc_no_log_row", num=num, part=part, log=sec("changes_log")))
     lines = text.splitlines()
     marked = [l for l in lines if f"(drift-{num})" in l]
     for idx, item in enumerate(drift["items"], start=1):
@@ -118,22 +117,17 @@ def check_applied(cycle, num, part, drift):
             # a tétel sorszáma a drift-fájl táblájának `#` oszlopa (ha szám), különben a sorrend
             first = item["cells"][0].strip() if item["cells"] else ""
             no = first if first.isdigit() else str(idx)
-            what = ", ".join(anchors) if anchors else (item["hely"] or "azonosító nélkül")
+            what = ", ".join(anchors) if anchors else (item["hely"] or ui("dc_no_id"))
             # a várt hely: az első sor, ahol a tétel azonosítója már áll (jelölés nélkül)
             near = next((n for n, l in enumerate(lines, start=1)
                          if f"drift-{num}" not in l and any(re.search(rf"{re.escape(a)}(?!\d)", l) for a in anchors)),
                         None) if anchors else None
             hely_txt = item["hely"] or "—"
-            where = (f"a `{part}.md` {near}. sora körül (ott áll most az azonosító, de "
-                     f"jelölés nélkül)") if near else \
-                (f"a `{part}.md`-ben, a drift-fájl `hely` oszlopa szerint ({hely_txt}); "
-                 f"az azonosító a dokumentumban még sehol nem áll")
-            hely = f", hely: {item['hely']}" if item["hely"] and anchors else ""
-            gaps.append(f"drift-{num}: a `{part}-drift-{num}.md` {no}. tétele ({what}{hely}) nem "
-                        f"jelenik meg a `{part}.md`-ben `(drift-{num})` jelöléssel — várt hely: "
-                        f"{where}; a beépített sorba kell a `(drift-{num})` jelölés. A tételek "
-                        f"számozása a `{part}-drift-{num}.md` `## {sec('drift_items')}` "
-                        f"táblájának `#` oszlopát követi")
+            where = ui("dc_where_near", part=part, near=near) if near else \
+                ui("dc_where_hely", part=part, hely=hely_txt)
+            hely = ui("dc_hely_suffix", hely=item["hely"]) if item["hely"] and anchors else ""
+            gaps.append(ui("dc_item_unmarked", num=num, part=part, no=no, what=what, hely=hely,
+                           where=where, items=sec("drift_items")))
     return gaps
 
 
@@ -146,8 +140,7 @@ def evaluate(cycle):
         errors += entry["errors"]
         parts = [p for p in ("spec", "plan") if entry[p]]
         if not parts and entry["tasks"]:
-            incomplete.append(f"drift-{num}: a `tasks.md`-ben van `## drift-{num}` szekció, de "
-                              f"nincs hozzá `spec-drift-{num}.md` / `plan-drift-{num}.md`")
+            incomplete.append(ui("dc_tasks_only", num=num))
             continue
         if not parts:
             continue
@@ -156,8 +149,8 @@ def evaluate(cycle):
         if any(s is None for s in states.values()):
             for p, s in states.items():
                 if s is None:
-                    errors.append(f"{p}-drift-{num}.md: ismeretlen `{fld('f_drift_state')}` érték "
-                                  f"(`{entry[p]['state_raw']}`)")
+                    errors.append(ui("dc_bad_state", p=p, num=num, field=fld("f_drift_state"),
+                                     raw=entry[p]["state_raw"]))
             continue
         if opener["state"] == "drift_rejected":
             continue
@@ -168,20 +161,17 @@ def evaluate(cycle):
             continue
         # Minden meglévő rész `bedolgozva` (vagy elvetve): a lánc és a beépítés.
         if opener["affected"] is None:
-            incomplete.append(f"drift-{num}: a láncot nyitó `{('spec' if entry['spec'] else 'plan')}"
-                              f"-drift-{num}.md` fejlécéből hiányzik az "
-                              f"`{fld('f_drift_affected')}` sor")
+            incomplete.append(ui("dc_no_affected", num=num, part=("spec" if entry["spec"] else "plan"),
+                                 field=fld("f_drift_affected")))
         else:
             for part, touched in opener["affected"].items():
                 if not touched:
                     continue
                 if part == "tasks":
                     if not entry["tasks"]:
-                        pending.append(f"drift-{num}: a `tasks.md` `## drift-{num}` szekciója még "
-                                       "nem készült el (a lánc érintett része)")
+                        pending.append(ui("dc_tasks_pending", num=num))
                 elif not entry[part]:
-                    pending.append(f"drift-{num}: a `{part}-drift-{num}.md` még nem készült el "
-                                   "(a lánc érintett része)")
+                    pending.append(ui("dc_part_pending", num=num, part=part))
         for p in parts:
             if states[p] == "drift_applied":
                 incomplete += check_applied(cycle, num, p, entry[p])
@@ -190,20 +180,18 @@ def evaluate(cycle):
 
 def main():
     _force_utf8_output()
-    parser = argparse.ArgumentParser(description="A ciklus drift-állapotának ellenőrzése.")
+    parser = argparse.ArgumentParser(description=ui("dc_h030"))
     parser.add_argument("cycle_dir")
-    parser.add_argument("--next", action="store_true", help="a következő szabad drift-sorszám")
+    parser.add_argument("--next", action="store_true", help=ui("dc_h031"))
     parser.add_argument("--next-ids", action="store_true",
-                        help="a következő szabad TS-NN és TC-NN (a spec.md, a plan.md és a "
-                             "drift-fájlok közös maximuma + 1)")
-    parser.add_argument("--json", action="store_true", help="a --next-ids kimenete JSON-ban")
+                        help=ui("dc_h032"))
+    parser.add_argument("--json", action="store_true", help=ui("dc_h_json"))
     parser.add_argument("--stage", choices=["start", "after-apply"], default="start",
-                        help="start: a fázis indulásakor (függő drift → a fázis nem indul); "
-                             "after-apply: egy beépítés után (függő drift → a beépítés folytatódik)")
+                        help=ui("dc_h033"))
     args = parser.parse_args()
     cycle = Path(args.cycle_dir)
     if not cycle.is_dir():
-        print(f"HIBA: nincs ilyen ciklusmappa: {cycle}", file=sys.stderr)
+        print(ui("dc_no_cycle_dir", cycle=cycle), file=sys.stderr)
         return 2
     if args.next:
         print(f"drift-{next_number(cycle_drifts(cycle)):02d}")
@@ -221,7 +209,7 @@ def main():
     for e in errors:
         print(f"  ✗ {e}")
     if errors:
-        print("VERDICT: HIBA — a drift-fájl fejléce olvashatatlan (a formátum kötött)")
+        print(ui("dc_verdict_header"))
         return 2
     for p in pending:
         print(f"  ⏸ {p}")
@@ -229,17 +217,14 @@ def main():
         print(f"  ✗ {i}")
     if pending:
         if args.stage == "start":
-            print("VERDICT: FÜGGŐ DRIFT — a fázis nem indul, amíg a drift jóváhagyásra vár vagy "
-                  "a beépítése nem fejeződött be. A driftet nyitó fázis viszi végig.")
+            print(ui("dc_verdict_pending"))
         else:
-            print("VERDICT: FÜGGŐ DRIFT — a beépítés folytatódik (spec → plan → tasks), "
-                  "a felhasználó minden részt sorban hagy jóvá.")
+            print(ui("dc_verdict_pending_continue"))
         return 1
     if incomplete:
-        print("VERDICT: HIÁNYOS BEÉPÍTÉS — a felsorolt tételeket pótold a dokumentumban "
-              "(`(drift-NN)` jelölés a helyén, napló-sor a végén).")
+        print(ui("dc_verdict_incomplete"))
         return 3
-    print("  ✓ nincs függő drift, a bedolgozott driftek teljesek")
+    print(ui("dc_no_pending"))
     print("VERDICT: OK")
     return 0
 

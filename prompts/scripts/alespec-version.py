@@ -25,6 +25,7 @@ import argparse
 import json
 import sys
 from pathlib import Path
+from lang_keys import ui, doc  # noqa: E402
 
 INSTALL_FILE = "alespec-install.json"
 STAMP_FILE = "ale-spec.version"
@@ -138,7 +139,7 @@ def stamp(cycle_dir, phase, info=None, path=None):
     info = load_info(path) if info is None else info
     cycle_dir = Path(cycle_dir)
     if not cycle_dir.is_dir():
-        raise SystemExit(f"HIBA: a ciklus mappája nem létezik: {cycle_dir}")
+        raise SystemExit(ui("av_cycle_dir_missing", cycle_dir=cycle_dir))
     stamp_path = cycle_dir / STAMP_FILE
     try:
         lines = [l for l in stamp_path.read_text(encoding="utf-8").splitlines() if l.strip()]
@@ -153,18 +154,18 @@ def stamp(cycle_dir, phase, info=None, path=None):
 
 
 def main():
-    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    ap.add_argument("--json", action="store_true", help="a fájl nyers tartalma")
-    ap.add_argument("--stamp", metavar="CIKLUS", help="a ciklus mappája (`ale-spec.version`)")
-    ap.add_argument("--phase", help="a lezárt fázis neve a `--stamp` sorához")
+    ap = argparse.ArgumentParser(description=doc(__doc__.split("\n")[0], "av_doc"))
+    ap.add_argument("--json", action="store_true", help=ui("av_h006"))
+    ap.add_argument("--stamp", metavar=ui("av_h_cycle"), help=ui("av_h007"))
+    ap.add_argument("--phase", help=ui("av_h008"))
     ap.add_argument("--file", help=argparse.SUPPRESS)  # próbához: más `alespec-install.json`
     args = ap.parse_args()
 
     if args.stamp:
         if not args.phase:
-            ap.error("a --stamp mellé --phase kell")
+            ap.error(ui("av_stamp_needs_phase"))
         wrote = stamp(args.stamp, args.phase, path=args.file)
-        print(("megírva" if wrote else "változatlan") + f": {Path(args.stamp) / STAMP_FILE}")
+        print((ui("av_written") if wrote else ui("av_unchanged")) + f": {Path(args.stamp) / STAMP_FILE}")
         return 0
 
     info = load_info(args.file)

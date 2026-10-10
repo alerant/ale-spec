@@ -44,7 +44,7 @@ import urllib.parse
 import urllib.request
 from pathlib import Path
 
-from lang_keys import fld, sec
+from lang_keys import fld, sec, ui
 from secrets_env import load_secrets
 from sonar_common import cycle_token, local_mode_warnings, project_key_for, read_mode, settings
 
@@ -79,7 +79,7 @@ def wait_for_analysis(base_url, key, token, timeout):
         if not data.get("queue"):
             return
         if time.time() >= deadline:
-            print("FIGYELEM: a Sonar még dolgozza fel az elemzést — a lekérdezés idő előtti lehet.",
+            print(ui("sg_still_processing"),
                   file=sys.stderr)
             return
         time.sleep(3)
@@ -100,7 +100,7 @@ def fmt_condition(cond):
     actual = cond.get("actualValue", "?")
     op = {"GT": ">", "LT": "<"}.get(cond.get("comparator", ""), cond.get("comparator", ""))
     threshold = cond.get("errorThreshold", "?")
-    return f"{metric}: {actual} (küszöb: {op} {threshold})"
+    return ui("sg_c158", metric=metric, actual=actual, op=op, threshold=threshold)
 
 
 def write_report(out_path, status, failed, counts, issues, project_key):
@@ -143,23 +143,21 @@ def _force_utf8_output():
 def main():
     _force_utf8_output()
     load_secrets()
-    parser = argparse.ArgumentParser(description="Sonar Quality Gate determinisztikus kapu.")
+    parser = argparse.ArgumentParser(description=ui("sg_h_desc"))
     parser.add_argument("--url", default=os.environ.get("SONAR_HOST_URL"))
     parser.add_argument("--project-key", default=os.environ.get("SONAR_PROJECT_KEY"))
     parser.add_argument("--token", default=os.environ.get("SONAR_TOKEN"))
     parser.add_argument("--branch", default=None)
     parser.add_argument("--cycle", default=None,
-                        help="a ciklus mappája vagy neve; a projekt-kulcs `<kulcs>-cycle-NN` "
-                             "(mindkét módban; alapból a --out útvonalából)")
+                        help=ui("sg_h159"))
     parser.add_argument("--conventions", default="conventions.md")
     parser.add_argument("--repo", default=".")
-    parser.add_argument("--out", default=None, help="markdown összefoglaló ide (kör-mappa/sonar-report.md)")
+    parser.add_argument("--out", default=None, help=ui("sg_h160"))
     parser.add_argument("--wait", type=int, default=120,
-                        help="ennyi másodpercig vár a szerver háttérfeldolgozására (alap: 120)")
+                        help=ui("sg_h161"))
     parser.add_argument("--max-issues", type=int, default=50)
     parser.add_argument("--fail-on", default=None,
-                        help="vesszős súlyosság-lista (pl. BLOCKER vagy BLOCKER,CRITICAL): "
-                             "ilyen nyitott finding esetén akkor is FAIL, ha a Quality Gate OK")
+                        help=ui("sg_h162"))
     args = parser.parse_args()
 
     mode, mode_err = read_mode(args.conventions)
@@ -167,16 +165,15 @@ def main():
         # a kapu hívása maga mondja, hogy Sonar-réteg kell — a hiányzó szakasz itt hiba
         _, mode_err = read_mode(args.conventions, strict=True)
     if mode_err:
-        print("HIBA: " + mode_err, file=sys.stderr)
+        print(ui("sg_error_prefix") + mode_err, file=sys.stderr)
         return 2
     for warning in local_mode_warnings(args.conventions):
         print(warning, file=sys.stderr)
     if mode == "none":
-        print("Sonar: kihagyva (Sonar mode: none)")
+        print(ui("sg_skipped"))
         if args.out:
             Path(args.out).parent.mkdir(parents=True, exist_ok=True)
-            Path(args.out).write_text("# Sonar Quality Gate\n\n**Kihagyva:** a projekt `Sonar mode` mezője `none` — "
-                                      "a Sonar-réteg nem fut, ez NEM zöld Quality Gate.\n", encoding="utf-8")
+            Path(args.out).write_text(ui("sg_skipped_report"), encoding="utf-8")
         print("VERDICT: SKIPPED — Sonar mode: none")
         return 0
 
@@ -191,19 +188,15 @@ def main():
     token = args.token or st["token"]
     cycle = cycle_token(args.cycle, args.out)
     if not cycle:
-        print(f"HIBA: `Sonar mode: {mode}` — a ciklus nem állapítható meg a projekt-kulcshoz "
-              "(`<kulcs>-cycle-NN`); add meg a --cycle kapcsolóval.", file=sys.stderr)
+        print(ui("sg_no_cycle", mode=mode), file=sys.stderr)
         return 2
     key = project_key_for(key, cycle)
     if mode == "remote" and not token:
-        print("HIBA: `Sonar mode: remote` — a SONAR_TOKEN kötelező (a `.alespec-secrets/` mappából "
-              "vagy env varból).", file=sys.stderr)
+        print(ui("sg_no_token"), file=sys.stderr)
         return 2
     args.token = token
     if not url or not key:
-        print("HIBA: hiányzik a Sonar címe vagy a projekt-kulcs — a `.alespec-env/sonar.env` "
-              "`SONAR_HOST` / `SONAR_PORT` / `SONAR_SCHEME` / `SONAR_PROJECT_KEY` sorai (vagy a "
-              "--url / --project-key kapcsoló, a SONAR_HOST_URL env var).", file=sys.stderr)
+        print(ui("sg_no_address"), file=sys.stderr)
         return 2
 
     wait_for_analysis(url, key, args.token, args.wait)
@@ -213,11 +206,10 @@ def main():
     try:
         qg = api_get(url, "/api/qualitygates/project_status", params, args.token)
     except urllib.error.HTTPError as e:
-        print(f"HIBA: a Sonar API {e.code} választ adott ({e.reason}). "
-              "Ellenőrizd a tokent és a projectKey-t.", file=sys.stderr)
+        print(ui("sg_api_code", code=e.code, reason=e.reason), file=sys.stderr)
         return 2
     except Exception as e:
-        print(f"HIBA: a Sonar API nem érhető el: {e}", file=sys.stderr)
+        print(ui("sg_api_unreachable", e=e), file=sys.stderr)
         return 2
 
     status = qg.get("projectStatus", {}).get("status", "NONE")
@@ -233,7 +225,7 @@ def main():
         issues = data.get("issues", [])
         facets_total = data.get("total", len(issues))
     except Exception as e:
-        print(f"FIGYELEM: a findingek lekérése nem sikerült ({e}) — csak a QG státusz áll rendelkezésre.",
+        print(ui("sg_findings_failed", e=e),
               file=sys.stderr)
         issues, facets_total = [], 0
 
@@ -241,15 +233,15 @@ def main():
     blocking = [i for i in issues if i.get("severity") in BLOCKING]
 
     print(f"Sonar Quality Gate — {key}" + (f" (branch: {args.branch})" if args.branch else ""))
-    print(f"  QG státusz: {status}")
+    print(ui("sg_qg_status", status=status))
     print("  Findingek: " + ", ".join(f"{s}={counts[s]}" for s in ALL_SEVERITIES)
-          + (f" (összes nyitott: {facets_total})" if facets_total else ""))
+          + (ui("sg_total_open", facets_total=facets_total) if facets_total else ""))
     if failed:
-        print("  Bukott feltételek:")
+        print(ui("sg_failed_conditions"))
         for c in failed:
             print(f"    · {fmt_condition(c)}")
     if blocking:
-        print("  Blokkoló findingek (javító-task jelöltek):")
+        print(ui("sg_blocking_findings"))
         for i in blocking[:20]:
             comp = i.get("component", "").split(":")[-1]
             print(f"    · {i.get('severity')} — {comp}:{i.get('line', '?')} — {i.get('message', '')}")
@@ -266,17 +258,14 @@ def main():
             wanted = {s.strip().upper() for s in args.fail_on.split(",") if s.strip()}
             hits = [i for i in issues if i.get("severity") in wanted]
             if hits:
-                print(f"VERDICT: FAIL-SEVERITY — a Quality Gate OK, de {len(hits)} nyitott "
-                      f"{'/'.join(sorted(wanted))} finding van (--fail-on)")
+                print(ui("sg_verdict_severity", v1=len(hits), v2='/'.join(sorted(wanted))))
                 return 1
         print("VERDICT: PASS")
         return 0
     if blocking:
-        print("VERDICT: FAIL-FINDING — a blokkoló findingek javító-taskként felvehetők")
+        print(ui("sg_verdict_finding"))
         return 1
-    print("VERDICT: FAIL-THRESHOLD (QG1) — a kaput küszöb buktatta, nem finding. "
-          "TILOS üres hibalistával fixert indítani: vagy konkrét (pl. lefedettségi) task készül "
-          "a bukott feltételre, vagy STOP + humán, ha a küszöb nem a ciklus hatókörében javítható.")
+    print(ui("sg_verdict_threshold"))
     return 3
 
 

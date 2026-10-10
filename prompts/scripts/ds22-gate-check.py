@@ -23,7 +23,7 @@ import re
 import sys
 from pathlib import Path
 
-from lang_keys import fld, sec
+from lang_keys import fld, sec, ui, doc
 
 RENAME_RE_TEMPLATE = r"\b{}\b"
 
@@ -228,9 +228,9 @@ def check_contract_transfer(docs_dir, spec_text):
         found = len(sample) - len(missing)
         coverage = found / len(sample)
         results.append({
-            "heading": heading or "(cím nélküli blokk)",
+            "heading": heading or ui("d22_d_untitled"),
             "lineno": lineno,
-            "lang": lang or "jelöletlen",
+            "lang": lang or ui("d22_d_unmarked"),
             "found": found,
             "total": len(sample),
             "coverage": coverage,
@@ -302,7 +302,7 @@ def check_environment_coords_transfer(docs_dir, plan_text):
             if len(c_norm) < 3 or c_norm in ("—", "-", "N/A"):
                 continue
             if c_norm not in haystack:
-                missing.append((label.strip() or "(névtelen sor)", c_norm))
+                missing.append((label.strip() or ui("d22_c068"), c_norm))
     return {
         "row_count": len(rows),
         "missing": missing,
@@ -312,7 +312,7 @@ def check_environment_coords_transfer(docs_dir, plan_text):
 
 def parse_rename_arg(value):
     if "=" not in value:
-        raise argparse.ArgumentTypeError(f"várt formátum RÉGI=ÚJ, kaptam: {value}")
+        raise argparse.ArgumentTypeError(ui("d22_bad_rename", value=value))
     old, new = value.split("=", 1)
     return (old, new)
 
@@ -333,33 +333,33 @@ def _force_utf8_output():
 
 def main():
     _force_utf8_output()
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("docs_dir", help="a docs-generated/ mappa útvonala")
+    parser = argparse.ArgumentParser(description=doc(__doc__, "d22_doc"))
+    parser.add_argument("docs_dir", help=ui("d22_h034"))
     parser.add_argument("--rename", action="append", type=parse_rename_arg, default=[],
-                         metavar="RÉGI=ÚJ", help="deklarált átnevezés-pár (ismételhető)")
+                         metavar=ui("d22_h035"), help=ui("d22_h036"))
     parser.add_argument("--marker", default=None, metavar="cycle-NN",
-                         help="az aktuális ciklus coverage-marker értéke")
-    parser.add_argument("--changed-file", action="append", default=[], metavar="FÁJLNÉV",
-                         help="ténylegesen módosított docs-generated fájl (a --marker ellenőrzéséhez, ismételhető)")
-    parser.add_argument("--spec-file", default=None, metavar="ÚTVONAL",
-                         help="a ciklus spec.md-je (DS23: technikai szerződések átvétele) — elhagyható, ekkor a check kimarad")
-    parser.add_argument("--plan-file", default=None, metavar="ÚTVONAL",
-                         help="a ciklus plan.md-je (DS25: Környezeti koordináták átvétele) — elhagyható, ekkor a check kimarad")
+                         help=ui("d22_h037"))
+    parser.add_argument("--changed-file", action="append", default=[], metavar=ui("d22_h038"),
+                         help=ui("d22_h039"))
+    parser.add_argument("--spec-file", default=None, metavar=ui("d22_h040"),
+                         help=ui("d22_h041"))
+    parser.add_argument("--plan-file", default=None, metavar=ui("d22_h042"),
+                         help=ui("d22_h043"))
     args = parser.parse_args()
 
     docs_dir = Path(args.docs_dir)
     if not docs_dir.is_dir():
-        print(f"HIBA: nem létező mappa: {docs_dir}", file=sys.stderr)
+        print(ui("d22_no_dir", docs_dir=docs_dir), file=sys.stderr)
         return 2
 
     overall_pass = True
 
-    print("## DS22 Réteg 1 — magkapu eredmény\n")
+    print(ui("d22_layer1_title"))
 
-    print("### 1. Rename-maradvány ellenőrzés")
+    print(ui("d22_rename"))
     rename_results = check_rename_leftovers(docs_dir, args.rename)
     if not rename_results:
-        print("- Nincs megadott átnevezés-pár — kihagyva.\n")
+        print(ui("d22_no_rename"))
     else:
         for r in rename_results:
             print(f"- `{r['old']}` → `{r['new']}`: **{r['status']}**")
@@ -369,56 +369,56 @@ def main():
                 overall_pass = False
         print()
 
-    print("### 2. Mappa-index halmaz-egyezés (DS21)")
+    print(ui("d22_index"))
     index_result = check_folder_index(docs_dir)
-    print(f"- Státusz: **{index_result['status']}**")
+    print(ui("d22_status", v1=index_result['status']))
     if index_result["missing_from_readme"]:
-        print(f"  - README-ből hiányzik: {', '.join(index_result['missing_from_readme'])}")
+        print(ui("d22_readme_missing", v1=', '.join(index_result['missing_from_readme'])))
     if index_result["stale_in_readme"]:
-        print(f"  - README-ben van, de a fájl nem létezik: {', '.join(index_result['stale_in_readme'])}")
+        print(ui("d22_readme_extra", v1=', '.join(index_result['stale_in_readme'])))
     if index_result["status"] == "FAIL":
         overall_pass = False
     print()
 
     print("### 3. Coverage-marker bump (DS17)")
     if args.marker is None or not args.changed_file:
-        print("- Nincs megadott marker/changed-file — kihagyva.\n")
+        print(ui("d22_no_marker"))
     else:
         marker_results = check_coverage_markers(docs_dir, args.marker, args.changed_file)
         for r in marker_results:
             if r["status"] == "PASS":
                 print(f"- `{r['file']}`: **PASS**")
             elif r["status"] == "MISSING_FILE":
-                print(f"- `{r['file']}`: **MISSING_FILE** (a fájl nem létezik)")
+                print(ui("d22_missing_file", v1=r['file']))
                 overall_pass = False
             elif r["status"] == "MISSING_HEADER":
-                print(f"- `{r['file']}`: **MISSING_HEADER** (nincs fejléc-blokk)")
+                print(ui("d22_missing_header", v1=r['file']))
                 overall_pass = False
             else:
-                print(f"- `{r['file']}`: **FAIL** (talált marker: `{r['found_marker']}`, elvárt: `{r['expected_marker']}`)")
+                print(ui("d22_marker_fail", v1=r['file'], v2=r['found_marker'], v3=r['expected_marker']))
                 overall_pass = False
         print()
 
-    print("### 4. Diagram-előfordulások (informatív — a pairing-döntés az ágensé)")
+    print(ui("d22_diagrams"))
     diagram_counts = summarize_diagrams(docs_dir)
     if diagram_counts:
         for name, count in diagram_counts.items():
             print(f"- `{name}`: {count} mermaid blokk")
     else:
-        print("- Nincs mermaid blokk a docs-generated/-ben.")
+        print(ui("d22_no_mermaid"))
     print()
 
-    print("### 5. Technikai szerződés-átvétel (DS23)")
+    print(ui("d22_contract"))
     if args.spec_file is None:
-        print("- Nincs megadott --spec-file — kihagyva.\n")
+        print(ui("d22_no_spec"))
     else:
         spec_path = Path(args.spec_file)
         if not spec_path.is_file():
-            print(f"- HIBA: {spec_path} nem található — kihagyva.\n")
+            print(ui("d22_spec_missing", spec_path=spec_path))
         else:
             contract_results = check_contract_transfer(docs_dir, spec_path.read_text(encoding="utf-8"))
             if not contract_results:
-                print("- Nincs kidolgozott technikai szerződés-blokk a spec.md-ben.\n")
+                print(ui("d22_no_contract"))
             else:
                 for r in contract_results:
                     print(f"- spec.md:{r['lineno']} (`{r['heading']}`, {r['lang']}): **{r['status']}** "
@@ -426,29 +426,29 @@ def main():
                     if r["status"] == "FAIL":
                         overall_pass = False
                         for m in r["missing_sample"]:
-                            print(f"  - hiányzik: {m[:80]}")
+                            print(ui("d22_missing", v1=m[:80]))
                 print()
 
-    print("### 6. Környezeti koordináták átvétele (DS25)")
+    print(ui("d22_coords"))
     if args.plan_file is None:
-        print("- Nincs megadott --plan-file — kihagyva.\n")
+        print(ui("d22_no_plan"))
     else:
         plan_path = Path(args.plan_file)
         if not plan_path.is_file():
-            print(f"- HIBA: {plan_path} nem található — kihagyva.\n")
+            print(ui("d22_plan_missing", plan_path=plan_path))
         else:
             env_result = check_environment_coords_transfer(docs_dir, plan_path.read_text(encoding="utf-8"))
             if env_result["row_count"] == 0:
-                print("- A plan.md-ben nincs `Környezeti koordináták` tábla — kihagyva.\n")
+                print(ui("d22_no_coords"))
             else:
-                print(f"- Státusz: **{env_result['status']}** ({env_result['row_count']} sor ellenőrizve)")
+                print(ui("d22_status_rows", v1=env_result['status'], v2=env_result['row_count']))
                 for label, value in env_result["missing"]:
-                    print(f"  - hiányzik a docs-generated/-ből: `{label}` → `{value}`")
+                    print(ui("d22_coord_missing", label=label, value=value))
                 if env_result["status"] == "FAIL":
                     overall_pass = False
                 print()
 
-    print(f"## Összesített státusz: {'PASS' if overall_pass else 'FAIL'}")
+    print(ui("d22_overall", v1='PASS' if overall_pass else 'FAIL'))
     return 0 if overall_pass else 1
 
 

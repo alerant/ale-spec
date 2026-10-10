@@ -345,7 +345,7 @@ python3 <platform-scripts-mappa>/run-tests.py \
 - **`exit 0`** → the output brings, per category, the command issued and the `X passed / Y failed / Z skipped` counts; the evidence goes into the phase folder and enters with the closing commit.
 - **`exit 1`** → there is a failing category: this is **the same 3-attempt rule** as with a `[CHECK]` — fix the failure, run it again, and log it into `check-log.md`. After three failures stop and ask.
 - **`exit 2`** → there is no machine-readable table in the plan (an old cycle): this is not your fault and not a stop — note in one line in the closing message of the phase that the table of `03` is missing.
-- **A `MEGJEGYZÉS (PH1)` line saying there is nothing to run** → every row of the table is `<status:phase_validate>`-only. Move on.
+- **A `<ui:mk_note_ph1>` line saying there is nothing to run** → every row of the table is `<status:phase_validate>`-only. Move on.
 
 > **This is not a new stopping point (IM1).** The run is part of closing the phase, in the same turn — unlike the `[CHECK]`s it does **not** run per task.
 

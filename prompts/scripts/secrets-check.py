@@ -107,7 +107,8 @@ def main():
                 print(f"  - {k}", file=sys.stderr)
             print(ui("tls_private_key_action"), file=sys.stderr)
         except (ImportError, SystemExit, KeyError):
-            print("HIBA: privát kulcs követett fájlban: " + ", ".join(keys), file=sys.stderr)
+            print("ERROR: private key in a tracked file / privát kulcs követett fájlban: "
+                  + ", ".join(keys), file=sys.stderr)
         return 1
     try:
         from lang_keys import ui
@@ -129,20 +130,11 @@ def main():
     bad = tracked_secret_files()
     if not bad:
         return 0
-    if _LANG == "en":
-        print("ERROR: a file under `.alespec-secrets/` is tracked by git:", file=sys.stderr)
-        for p in bad:
-            print(f"  - {p}", file=sys.stderr)
-        print("Action: `git rm --cached <file>` (the file stays on disk), then check `.gitignore` "
-              "(`.alespec-secrets/*` and `!.alespec-secrets/README.md`). If the secret already went into a commit, "
-              "replace it — git history keeps it.", file=sys.stderr)
-        return 1
-    print("HIBA: a `.alespec-secrets/` alatt követett (git által nyilvántartott) fájl van:", file=sys.stderr)
+    from lang_keys import ui
+    print(ui("sx_tracked"), file=sys.stderr)
     for p in bad:
         print(f"  - {p}", file=sys.stderr)
-    print("Teendő: `git rm --cached <fájl>` (a fájl a lemezen marad), majd a `.gitignore` "
-          "ellenőrzése (`.alespec-secrets/*` és `!.alespec-secrets/README.md`). Ha a titok már bekerült egy "
-          "commitba, cseréld le — a git-előzmény megőrzi.", file=sys.stderr)
+    print(ui("sx_tracked_todo"), file=sys.stderr)
     return 1
 
 

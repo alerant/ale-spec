@@ -948,26 +948,26 @@ def text_fallback_menu(cycles):
             incomplete_cycles.append(cycle)
             
     if not incomplete_cycles:
-        print(f"\n{GREEN}{BOLD}Minden ciklus sikeresen befejeződött! 🎉{RESET}\n")
+        print(ui("cst_all_done", GREEN=GREEN, BOLD=BOLD, RESET=RESET))
         sys.exit(0)
         
-    print(f"\n{BOLD}Nem befejezett ciklusok fázis-áttekintése:{RESET}")
-    print(f"{DIM}Válassz egy számot az áttekintéshez, vagy nyomj Enter-t a kilépéshez.{RESET}")
+    print(ui("cst_unfinished_overview", BOLD=BOLD, RESET=RESET))
+    print(ui("cst_choose_number", DIM=DIM, RESET=RESET))
     for idx, cycle in enumerate(incomplete_cycles):
         print(f"  [{idx+1}] {cycle.name}")
         
     try:
-        choice = input(f"\n{BOLD}Választás [1-{len(incomplete_cycles)}]: {RESET}").strip()
+        choice = input(ui("cst_choice", BOLD=BOLD, n=len(incomplete_cycles), RESET=RESET)).strip()
         if choice == "":
-            print("Kilépés.")
+            print(ui("cst_exit"))
             sys.exit(0)
         val = int(choice) - 1
         if 0 <= val < len(incomplete_cycles):
             print_cycle_phases(incomplete_cycles[val])
         else:
-            print(f"{RED}Érvénytelen választás.{RESET}")
+            print(ui("cst_invalid_choice", RED=RED, RESET=RESET))
     except (ValueError, KeyboardInterrupt, EOFError):
-        print("\nKilépés.")
+        print(ui("cst_exit_nl"))
 
 def curses_menu(stdscr, cycles):
     import curses
@@ -1004,9 +1004,9 @@ def curses_menu(stdscr, cycles):
         
         # Cím sor
         stdscr.attron(curses.A_BOLD | curses.color_pair(3))
-        stdscr.addstr(1, 2, "=== ALESPEC INTERAKTÍV CIKLUS STÁTUSZ ===")
+        stdscr.addstr(1, 2, ui("cst_tui_title"))
         stdscr.attroff(curses.A_BOLD | curses.color_pair(3))
-        stdscr.addstr(2, 2, "Használd a FEL/LE nyilakat a választáshoz, majd nyomj ENTER-t a kilépéshez.")
+        stdscr.addstr(2, 2, ui("cst_tui_help"))
         
         # Bal oldali lista: Nem befejezett ciklusok
         col_width = min(40, width // 2 - 2)
@@ -1040,7 +1040,7 @@ def curses_menu(stdscr, cycles):
             rx = width // 2
             
             stdscr.attron(curses.A_BOLD | curses.color_pair(3))
-            stdscr.addstr(4, rx, f"RÉSZLETEK: {sel_cycle.name}")
+            stdscr.addstr(4, rx, ui("cst_tui_details", name=sel_cycle.name))
             stdscr.attroff(curses.A_BOLD | curses.color_pair(3))
             
             flow_type = ui("cs_flow_full") if sel_ff else ui("cs_flow_light")
@@ -1110,18 +1110,17 @@ def main():
             print_cycle_phases(target_path)
             sys.exit(0)
         else:
-            print(f"\n{RED}Error: A megadott ciklus mappa nem létezik: {arg}{RESET}\n")
+            print(ui("cst_cycle_dir_missing", RED=RED, arg=arg, RESET=RESET))
             sys.exit(1)
 
     if write_mode:
-        print(f"\n{RED}Error: a `--write` módhoz meg kell adni a ciklust "
-              f"(pl. `cycle-status.py specs/cycle-NN-<name> --write`).{RESET}\n")
+        print(ui("cst_write_needs_cycle", RED=RED, RESET=RESET))
         sys.exit(2)
 
     cycles = get_cycles()
     if not cycles:
-        print(f"\n{RED}Error: Nem található egyetlen ciklus-mappa sem a `specs/` könyvtárban!{RESET}")
-        print(f"{DIM}Kérlek ellenőrizd, hogy létezik-e a `specs/` mappa, és abban vannak-e cycle-NN mappák.{RESET}\n")
+        print(ui("cst_no_cycle_dirs", RED=RED, RESET=RESET))
+        print(ui("cst_check_specs", DIM=DIM, RESET=RESET))
         sys.exit(1)
         
     # Ellenőrizzük, hogy terminálban vagyunk-e (interaktív TTY)

@@ -19,6 +19,7 @@ Használat (a projekt gyökeréből):
 import re
 import sys
 from pathlib import Path
+from lang_keys import ui, doc  # noqa: E402
 
 
 def _delete_sonar_key(num):
@@ -29,17 +30,17 @@ def _delete_sonar_key(num):
         if Path("conventions.md").is_file():
             delete_cycle_key("conventions.md", f"cycle-{num:02d}")
     except (ImportError, SystemExit, Exception) as exc:   # a lezárást nem akasztja meg
-        print(f"· a ciklus Sonar-kulcsa nem törölhető most: {exc}")
+        print(ui("rcl_sonar_key_kept", exc=exc))
 
 
 def main(argv):
     if len(argv) != 2:
-        print(__doc__, file=sys.stderr)
+        print(doc(__doc__, "rcl_doc"), file=sys.stderr)
         return 2
     m = re.search(r"cycle-(\d+)", Path(argv[1]).name)
     roadmap = Path("specs/roadmap.md")
     if not m or not roadmap.is_file():
-        print("HIBA: nincs ciklusszám a névben vagy nincs specs/roadmap.md", file=sys.stderr)
+        print(ui("rcl_no_number"), file=sys.stderr)
         return 2
     num = int(m.group(1))
     lines = roadmap.read_text(encoding="utf-8").splitlines(keepends=True)
@@ -48,15 +49,15 @@ def main(argv):
         if not line.lstrip().startswith("#") or not pat.search(line):
             continue
         if "✅" in line or re.search(r"\((?:kész|done|lezárva|closed)\)", line, re.IGNORECASE):
-            print(f"· a roadmap címsora már lezárt: {line.strip()}")
+            print(ui("rcl_already_closed", v1=line.strip()))
             return 0
         nl = "\n" if line.endswith("\n") else ""
         lines[i] = line.rstrip("\r\n") + " ✅" + nl
         roadmap.write_text("".join(lines), encoding="utf-8")
-        print(f"✓ lezárva: {lines[i].strip()}")
+        print(ui("rcl_closed", v1=lines[i].strip()))
         _delete_sonar_key(num)
         return 0
-    print(f"HIBA: a roadmapban nincs a cycle-{num:02d} címsora", file=sys.stderr)
+    print(ui("rcl_no_heading", num=num), file=sys.stderr)
     return 1
 
 

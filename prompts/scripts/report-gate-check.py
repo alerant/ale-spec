@@ -107,7 +107,7 @@ import sys
 from datetime import datetime
 from pathlib import Path
 
-from lang_keys import fld, sec
+from lang_keys import fld, sec, ui, doc
 
 _SEC_REPORTING = sec("cv_test_reporting")
 _F_REQUIRED = fld("f_report_required")
@@ -237,13 +237,10 @@ def check_layout(cycle):
 
 def _layout_reason(name):
     if name == "test-report":
-        return ("dupla prefix — a ciklus-mappa bázisú alak (`test-report/validate/round-NN`) "
-                "került egy `test-report/` bázist váró paraméterbe")
+        return (ui("rg_c112"))
     if name == "specs":
-        return ("dupla prefix — a repó-gyökér bázisú teljes útvonal "
-                "(`specs/cycle-NN-<name>/test-report/…`) került egy `test-report/` bázist "
-                "váró paraméterbe")
-    return "nem ismert fázis-mappa"
+        return (ui("rg_c113"))
+    return ui("rg_c111")
 
 
 # Tolerancia a kör kezdetének BECSLÉSÉHEZ (csak `started_at` nélküli, régi köröknél).
@@ -280,9 +277,9 @@ def round_reference_time(report_dir):
             candidates = [results.stat().st_mtime]
             if report_dir.is_dir():
                 candidates.append(report_dir.stat().st_mtime)
-            return min(candidates) - STALE_TOLERANCE_S, "becslés a results.json/kör-mappa mtime-jából (±1 nap)"
+            return min(candidates) - STALE_TOLERANCE_S, ui("rg_c119")
         if report_dir.is_dir():
-            return report_dir.stat().st_mtime - STALE_TOLERANCE_S, "becslés a kör-mappa mtime-jából (±1 nap)"
+            return report_dir.stat().st_mtime - STALE_TOLERANCE_S, ui("rg_c120")
     except OSError:
         pass
     return None, None
@@ -298,23 +295,22 @@ def check_artifact(report_dir, rel, since=None):
     """
     target = report_dir / rel
     if not target.exists():
-        return False, f"HIÁNYZIK: {target}"
+        return False, ui("rg_c114", target=target)
     if target.is_dir():
         files = [p for p in target.rglob("*") if p.is_file() and p.stat().st_size > 0]
         if not files:
-            return False, f"ÜRES MAPPA: {target}"
+            return False, ui("rg_c121", target=target)
         if since is not None:
             fresh = [p for p in files if p.stat().st_mtime >= since]
             if not fresh:
-                return False, (f"CSAK ÖRÖKÖLT FÁJLOK: {target}/ ({len(files)} fájl, "
-                               "mind a kör kezdete ELŐTT keletkezett — TR7)")
+                return False, (ui("rg_c123", target=target, v1=len(files)))
             files = fresh
         total = sum(p.stat().st_size for p in files)
-        return True, f"ok: {target}/ ({len(files)} fájl, {total // 1024} KB)"
+        return True, ui("rg_c115", target=target, v1=len(files), v2=total // 1024)
     if target.stat().st_size == 0:
-        return False, f"ÜRES FÁJL: {target}"
+        return False, ui("rg_c116", target=target)
     if since is not None and target.stat().st_mtime < since:
-        return False, f"ELAVULT: {target} (a kör kezdete előtt keletkezett — TR7)"
+        return False, ui("rg_c117", target=target)
     return True, f"ok: {target} ({target.stat().st_size // 1024} KB)"
 
 
@@ -353,7 +349,7 @@ def check_sandbox_evidence(report_dir):
             elif not (diag / "deploy-snapshot.md").is_file():
                 problems.append(("sandbox", "sandbox.sh diag", "sandbox/diag/deploy-snapshot.md"))
         if status == "NOT_RUN" and not e.get("kimaradas"):
-            problems.append(("sandbox", "—", "a kimaradás oka (results.json `kimaradas`)"))
+            problems.append(("sandbox", "—", ui("rg_c124")))
     return problems
 
 
@@ -368,13 +364,11 @@ def check_deploy_skip(report_dir):
     text = log.read_text(encoding="utf-8", errors="replace")
     if "<!-- deploy-skip -->" not in text:
         return False, []
-    from lang_keys import ui
     label = re.escape(ui("ds_skip_reason"))
     problems = []
     if not re.search(label + r":\s*[^\s·|]", text):
-        problems.append(("dev-test", "deploy-skip", f"a kihagyás oka (deploy-log.md `{ui('ds_skip_reason')}:`)"))
-    print("  · a deploy kimaradt (deploy-log.md: a kihagyás sora) — a deploy.log nem kell, a "
-          "health-check és a dev-teszt bizonyítéka igen")
+        problems.append(("dev-test", "deploy-skip", ui("rg_c122", v1=ui('ds_skip_reason'))))
+    print(ui("rg_deploy_skipped"))
     return True, problems
 
 
@@ -390,8 +384,7 @@ def check_deploy_snapshot(report_dir, conventions_text):
     except Exception:          # noqa: BLE001
         diag_cmd = None
     if not diag_cmd:
-        return [], ["a `Hiba-diagnosztika` parancs nincs kitöltve — a bukásról nincs `deploy-snapshot.md` "
-                    "(a telepített példány nevei és kulcsai)"]
+        return [], [ui("rg_c118")]
     if not (report_dir / "deploy-snapshot.md").is_file():
         return [("dev-test", "Hiba-diagnosztika", "deploy-snapshot.md")], []
     return [], []
@@ -403,13 +396,7 @@ def reject_central_run(raw, flag):
              if x and x != "."]
     if not parts or CENTRAL_RUN_ROOT not in parts:
         return False
-    print(f"HIBA: a `{flag}` értéke a `{CENTRAL_RUN_ROOT}/` fa alá mutat "
-          f"(`{raw}`). A `{CENTRAL_RUN_ROOT}/` a `/as-run-tests` cikluson kívüli, "
-          f"kényelmi futtatásának helye, és az ott keletkező eredmény NEM "
-          f"ciklus-bizonyíték: nincs `DoD-NN`/`TS-NN` join, nincs kör-szám, tehát a "
-          f"TR7 frissesség és a RUN1 kör-lefedettség sem értelmezhető rá. "
-          f"Ciklus-bizonyítékot a `07`/`06` köre termel a ciklus "
-          f"`test-report/<fázis>/round-NN/` mappájába — oda mutass.", file=sys.stderr)
+    print(ui("rg_central_run_root", flag=flag, CENTRAL_RUN_ROOT=CENTRAL_RUN_ROOT, raw=raw), file=sys.stderr)
     return True
 
 
@@ -428,19 +415,14 @@ def _force_utf8_output():
 
 def main():
     _force_utf8_output()
-    parser = argparse.ArgumentParser(description=__doc__,
+    parser = argparse.ArgumentParser(description=doc(__doc__, "rg_doc"),
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("conventions", help="a projekt gyökerében lévő conventions.md útvonala")
-    parser.add_argument("cycle_dir", help="a ciklus mappája (specs/cycle-NN-<name>)")
+    parser.add_argument("conventions", help=ui("rg_h108"))
+    parser.add_argument("cycle_dir", help=ui("rg_h109"))
     parser.add_argument("--report-subdir", default="test-report",
-                        help="a vizsgált kör-mappa a cikluson belül, pl. "
-                             "'test-report/validate/round-02' vagy "
-                             "'test-report/review/round-01' (TR5). Alap: 'test-report' "
-                             "— csak régi, körönkénti bontás előtti ciklusokhoz. "
-                             "Mind a három útvonal-alak elfogadott (TR5/c), a kapu "
-                             "normalizál")
+                        help=ui("rg_h110"))
     parser.add_argument("--phases", action="store_true",
-                        help="csak a deklarált riport-fázisokat írja ki (TR6) és kilép")
+                        help=ui("rg_h111"))
     args = parser.parse_args()
 
     if reject_central_run(args.report_subdir, "--report-subdir"):
@@ -448,95 +430,72 @@ def main():
 
     conv = Path(args.conventions)
     if not conv.exists():
-        print(f"HIBA: nincs ilyen fájl: {conv}", file=sys.stderr)
+        print(ui("rg_no_file", conv=conv), file=sys.stderr)
         return 2
     cycle = Path(args.cycle_dir)
     if not cycle.is_dir():
-        print(f"HIBA: nincs ilyen ciklusmappa: {cycle}", file=sys.stderr)
+        print(ui("rg_no_cycle_dir", cycle=cycle), file=sys.stderr)
         return 2
 
     section = extract_section(conv.read_text(encoding="utf-8"))
     if section is None:
-        print(f"HIBA: a {conv} nem tartalmaz `## {_SEC_REPORTING}` szekciót. "
-              f"Ez a 00-project-setup kötelező szekciója — pótold a felhasználóval egyeztetve, "
-              f"mielőtt a validálás lezárul.", file=sys.stderr)
+        print(ui("rg_no_section", conv=conv, p_SEC_REPORTING=_SEC_REPORTING), file=sys.stderr)
         return 2
 
     flag = REQUIRED_FLAG_RE.search("\n".join(section))
     if flag and flag.group(1).lower() in {"nem", "no", "false"}:
-        print("A kapu kihagyva: a conventions.md szerint a riport-generálás "
-              "nem kötelező ebben a projektben (tudatos döntés).")
+        print(ui("rg_not_required"))
         return 0
 
     base = PATH_BASE_RE.search("\n".join(section))
     base_value = base.group(1).lower() if base else None
     if base_value is None:
         print(
-            f"HIBA (TR5/b migrációs őr): a `## {_SEC_REPORTING}` szekcióból hiányzik az\n"
-            f"  **{_F_PATH_BASE}:** mező.\n\n"
-            "Az utolsó oszlop jelentése 2026-08-07-én megváltozott (test-report/ gyökér →\n"
-            "kör-mappa), a formátum viszont nem — ezért a kapu nem találgat. Írd be a\n"
-            f"`{conv}` `## {_SEC_REPORTING}` szekciójába a **{_F_REQUIRED}:**\n"
-            "mező mellé az alábbiak közül a helyeset:\n\n"
-            f"  **{_F_PATH_BASE}:** kör-mappa     (mai séma: test-report/validate/round-NN/)\n"
-            f"  **{_F_PATH_BASE}:** test-report    (régi, flat séma)\n\n"
-            "Ha a ciklus most tér át a mai sémára, a `conventions.md` frissítése a ciklus\n"
-            "része (kell rá task) — lásd a 03a-write-code-plan „Kapu-konfiguráció együtt mozog\" szabályát.",
+            ui("rg_migration_guard", p_SEC_REPORTING=_SEC_REPORTING, p_F_PATH_BASE=_F_PATH_BASE, conv=conv, p_F_REQUIRED=_F_REQUIRED),
             file=sys.stderr,
         )
         return 2
     phases, phases_declared = parse_phases(section)
     if args.phases:
-        print(" ".join(phases) if phases else "(nincs riport-fázis)")
+        print(" ".join(phases) if phases else ui("rg_no_report_phase"))
         if not phases_declared:
-            print(f"MEGJEGYZÉS: a conventions.md nem deklarál `**{_F_PHASES}:**` mezőt "
-                  f"(TR6) — alapérték: {' '.join(DEFAULT_PHASES)}.")
+            print(ui("rg_note_no_phases", p_F_PHASES=_F_PHASES, v1=' '.join(DEFAULT_PHASES)))
         return 0
 
     subdir, unchanged = normalize_subdir(args.report_subdir, cycle)
     if not unchanged:
-        print(f"MEGJEGYZÉS (TR5/c): a --report-subdir értéke `{args.report_subdir}` volt, "
-              f"a kapu ciklus-relatív alakra normalizálta: `{subdir}`.")
+        print(ui("rg_note_subdir", report_subdir=args.report_subdir, subdir=subdir))
     args.report_subdir = subdir
 
     if base_value in BASE_FLAT:
         args.report_subdir = "test-report"
-        print("MEGJEGYZÉS: a conventions.md a RÉGI, flat sémát deklarálja "
-              f"(`{_F_PATH_BASE}: test-report`) — a kapu a ciklus "
-              "`test-report/` mappájához oldja fel az útvonalakat, a --report-subdir "
-              "értékét figyelmen kívül hagyja.")
+        print(ui("rg_note_flat", p_F_PATH_BASE=_F_PATH_BASE))
     elif base_value not in BASE_ROUND:
-        print(f"HIBA: ismeretlen `{_F_PATH_BASE}:` érték: `{base_value}`. "
-              f"Elfogadott: `kör-mappa` vagy `test-report`.", file=sys.stderr)
+        print(ui("rg_unknown_base", p_F_PATH_BASE=_F_PATH_BASE, base_value=base_value), file=sys.stderr)
         return 2
 
     phase = phase_of(args.report_subdir)
     if base_value in BASE_ROUND and phase and phase not in phases:
-        print(f"A kapu kihagyva: a `{phase}` nem riport-fázis ebben a projektben "
-              f"(`**{_F_PHASES}:** {' '.join(phases) or '—'}`, TR6). "
-              f"Az artefaktum-készletet nem ez a fázis állítja elő.")
+        print(ui("rg_not_report_phase", phase=phase, p_F_PHASES=_F_PHASES, v1=' '.join(phases) or '—'))
         return 0
 
     rows = parse_rows(section)
     if not rows:
-        print(f"HIBA: a `## {_SEC_REPORTING}` szekcióban nincs kitöltött táblázat. "
-              f"Vagy deklarálj artefaktumokat, vagy írd be explicit: "
-              f"`**{_F_REQUIRED}:** nem` + indoklás.", file=sys.stderr)
+        print(ui("rg_no_table", p_SEC_REPORTING=_SEC_REPORTING, p_F_REQUIRED=_F_REQUIRED), file=sys.stderr)
         return 2
 
     report_dir = cycle / args.report_subdir
-    print(f"Riport-kapu (TR3) — {report_dir}")
+    print(ui("rg_title", report_dir=report_dir))
     since, since_from = round_reference_time(report_dir)
     if since is None:
-        print("  · frissesség-check (TR7) kimarad: a kör kezdete nem megállapítható")
+        print(ui("rg_freshness_skipped"))
     else:
-        print(f"  · frissesség-padló (TR7): {since_from} — "
-              f"{datetime.fromtimestamp(since).strftime('%Y-%m-%d %H:%M')}")
+        print(ui("rg_freshness_floor", since_from=since_from, v1=datetime.fromtimestamp(since).strftime('%Y-%m-%d %H:%M')))
     failures = []
     checked = 0
     for kategoria, eszkoz, _parancs, artefakt in rows:
         if artefakt.lower() in EMPTY_VALUES:
-            print(f"  - {kategoria} ({eszkoz}): nincs deklarált artefaktum — kihagyva")
+            print(ui("rg_no_artifact", kategoria=kategoria, eszkoz=eszkoz))
             continue
         checked += 1
         ok, msg = check_artifact(report_dir, artefakt, since=since)
@@ -545,47 +504,40 @@ def main():
             failures.append((kategoria, eszkoz, artefakt))
 
     for item in check_sandbox_evidence(report_dir):
-        print(f"  - {item[0]} ({item[1]}): ✗ hiányzik — {item[2]}")
+        print(ui("rg_missing", v1=item[0], v2=item[1], v3=item[2]))
         failures.append(item)
     _skipped, skip_fail = check_deploy_skip(report_dir)
     for item in skip_fail:
-        print(f"  - {item[0]} ({item[1]}): ✗ hiányzik — {item[2]}")
+        print(ui("rg_missing", v1=item[0], v2=item[1], v3=item[2]))
         failures.append(item)
     snap_fail, snap_warn = check_deploy_snapshot(report_dir, conv.read_text(encoding="utf-8"))
     for item in snap_fail:
-        print(f"  - {item[0]} ({item[1]}): ✗ hiányzik — {item[2]}")
+        print(ui("rg_missing", v1=item[0], v2=item[1], v3=item[2]))
         failures.append(item)
     for w in snap_warn:
         print(f"  ⚠ {w}")
 
     if not checked:
-        print("HIBA: a táblázat minden sora üres artefaktumot deklarál — "
-              "így a kapu nem ellenőriz semmit. Töltsd ki, vagy állítsd a "
-              f"`**{_F_REQUIRED}:**` mezőt `nem`-re, indoklással.", file=sys.stderr)
+        print(ui("rg_all_empty", p_F_REQUIRED=_F_REQUIRED), file=sys.stderr)
         return 2
 
     layout = check_layout(cycle) if base_value in BASE_ROUND else []
     if layout:
-        print("\nIDEGEN MAPPA a test-report/ alatt (TR5/c) — útvonal-hiba, "
-              "NEM megőrzendő bizonyíték:")
+        print(ui("rg_foreign_dir"))
         for path, reason in layout:
             print(f"  ✗ {path}  ← {reason}")
-        print("Töröld a fát, és ismételd meg a futtatást a helyes bázissal. "
-              "A takarítási tilalom csak a `validate/round-NN/` mappákra vonatkozik.")
+        print(ui("rg_foreign_todo"))
 
     if failures:
-        print("\nKAPU BUKOTT — hiányzó teszt-riport(ok):")
+        print(ui("rg_failed"))
         for kategoria, eszkoz, artefakt in failures:
             print(f"  ✗ {kategoria} ({eszkoz}) → {artefakt}")
-        print("A validálás NEM zárható PASS-ra. Futtasd a conventions.md "
-              f"`## {_SEC_REPORTING}` táblájában megadott riport-generáló parancsot, "
-              f"és másold az artefaktumot ebbe a kör-mappába: {report_dir}")
+        print(ui("rg_failed_todo", p_SEC_REPORTING=_SEC_REPORTING, report_dir=report_dir))
         return 1
     if layout:
         return 1
 
-    print(f"\nKAPU OK — mind a {checked} deklarált riport-artefaktum megvan, "
-          "és a test-report/ layoutja tiszta.")
+    print(ui("rg_ok", checked=checked))
     return 0
 
 

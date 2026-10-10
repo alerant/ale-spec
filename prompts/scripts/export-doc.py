@@ -35,6 +35,7 @@ import shutil
 import subprocess
 import sys
 from pathlib import Path
+from lang_keys import ui, doc  # noqa: E402
 
 DEFAULT_SOURCES = [
     "docs-generated/architecture.md",
@@ -134,7 +135,7 @@ def check_dependencies(engine):
     """(hiányzó tételek listája) — mindegyikhez a telepítő paranccsal."""
     missing = []
     if not shutil.which("pandoc"):
-        missing.append(("pandoc", "sudo dnf install pandoc  # vagy: apt install pandoc"))
+        missing.append(("pandoc", ui("edc_w_pandoc")))
     if not shutil.which("mermaid-filter"):
         missing.append(("mermaid-filter", "npm install -g mermaid-filter"))
     if engine == "xelatex":
@@ -193,13 +194,7 @@ def build_source_copy(src, build_dir, version, today):
         return s.replace('"', '\\"')
 
     front = (
-        "---\n"
-        f'title: "{esc(title)}"\n'
-        f'subtitle: "{esc(subtitle)}"\n'
-        f'date: "{today}"\n'
-        'toc-title: "Tartalomjegyzék"\n'
-        "lang: hu\n"
-        "---\n\n"
+        ui("edc_c069", v1=esc(title), v2=esc(subtitle), today=today)
     )
     dest.write_text(front + text, encoding="utf-8")
     return dest, subtitle
@@ -237,9 +232,9 @@ def tail(text, n=25):
 def export_one(src, export_dir, engine, paper, keep_build, dry_run, today):
     """Egy fájl exportja. Visszatérés: (ok, üzenet)."""
     if not src.exists():
-        return False, f"nem létező forrásfájl: {src}"
+        return False, ui("edc_c070", src=src)
     if src.suffix.lower() != ".md":
-        return False, f"csak markdown fájl exportálható, ez nem: {src}"
+        return False, ui("edc_c071", src=src)
 
     version = next_version(export_dir, src.stem)
     out_pdf = export_dir / f"{src.stem}-v{version}.pdf"
@@ -274,7 +269,7 @@ def export_one(src, export_dir, engine, paper, keep_build, dry_run, today):
                           capture_output=True, text=True)
 
     if proc.returncode != 0 or not out_pdf.exists():
-        err = [f"a pandoc hibára futott ({src}), kilépő kód: {proc.returncode}"]
+        err = [ui("edc_c072", src=src, returncode=proc.returncode)]
         if proc.stderr.strip():
             err.append("--- pandoc stderr ---\n" + tail(proc.stderr))
         mf_err = build_dir / "mermaid-filter.err"
@@ -282,7 +277,7 @@ def export_one(src, export_dir, engine, paper, keep_build, dry_run, today):
             err.append("--- mermaid-filter.err ---\n" + tail(mf_err.read_text(errors="replace")))
         for log in build_dir.glob("*.log"):
             err.append(f"--- {log.name} ---\n" + tail(log.read_text(errors="replace")))
-        err.append(f"A build-mappa megtartva a hibakereséshez: {build_dir}")
+        err.append(ui("edc_c073", build_dir=build_dir))
         return False, "\n".join(err)
 
     if not keep_build:
@@ -315,36 +310,34 @@ def _force_utf8_output():
 def main():
     _force_utf8_output()
     parser = argparse.ArgumentParser(
-        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("sources", nargs="*", metavar="FÁJL",
-                        help="exportálandó markdown fájlok; üresen a két default "
-                             "(docs-generated/architecture.md, system-overview.md)")
+        description=doc(__doc__, "edc_doc"), formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("sources", nargs="*", metavar=ui("edc_h044"),
+                        help=ui("edc_h045"))
     parser.add_argument("--engine", choices=["xelatex", "pagedjs"], default="xelatex",
                         help="PDF motor (default: xelatex)")
     parser.add_argument("--paper", choices=["a4", "a3"], default="a4",
-                        help="lapméret; széles diagramokhoz a3 (default: a4)")
-    parser.add_argument("--export-dir", default="export", metavar="MAPPA",
-                        help="kimeneti mappa (default: export)")
+                        help=ui("edc_h046"))
+    parser.add_argument("--export-dir", default="export", metavar=ui("edc_h_folder"),
+                        help=ui("edc_h_export_dir"))
     parser.add_argument("--keep-build", action="store_true",
-                        help="a build-mappa megtartása siker esetén is (hibakereséshez)")
+                        help=ui("edc_h047"))
     parser.add_argument("--dry-run", action="store_true",
-                        help="csak kiírja, mit készítene, nem futtat pandocot")
+                        help=ui("edc_h048"))
     parser.add_argument("--check", action="store_true",
-                        help="csak a függőségeket ellenőrzi, majd kilép")
+                        help=ui("edc_h049"))
     args = parser.parse_args()
 
     print("## PDF export\n")
 
     missing = check_dependencies(args.engine)
     if missing:
-        print(f"**Hiányzó függőség** (motor: {args.engine}):\n")
+        print(ui("edc_missing_dep", engine=args.engine))
         for name, hint in missing:
-            print(f"- `{name}` — telepítés: `{hint}`")
-        print("\nA mermaid ábrák renderelése nélkül nem készül olvasható PDF, "
-              "ezért az export megáll.")
+            print(ui("edc_install_hint", name=name, hint=hint))
+        print(ui("edc_no_mermaid"))
         return 2
     if args.check:
-        print(f"- Minden függőség megvan (motor: {args.engine}). ✓")
+        print(ui("edc_all_deps", engine=args.engine))
         return 0
 
     sources = [Path(s) for s in (args.sources or DEFAULT_SOURCES)]
@@ -358,7 +351,7 @@ def main():
     sources = uniq
 
     if not args.sources:
-        print(f"- Bemenet nem lett megadva → a két default doksi.\n")
+        print(ui("edc_no_input"))
 
     export_dir = Path(args.export_dir)
     if not args.dry_run:
@@ -376,7 +369,7 @@ def main():
     for ok, msg in results:
         print(("- ✓ " if ok else "- ✗ ") + msg)
 
-    print(f"\n## Összesítés: {ok_count}/{len(sources)} elkészült")
+    print(ui("edc_summary", ok_count=ok_count, v1=len(sources)))
     return 0 if ok_count == len(sources) else 1
 
 
