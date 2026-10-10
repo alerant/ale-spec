@@ -17,6 +17,8 @@ outputs:
   - "DS22 objektív kapu-leltár: átnevezések, ábrák, mappa-index, coverage-marker, feltételes API-check"
   - "specs/test-conventions.md terv-tételei: promóció, Utolsó futás bump, törlés (TC3/TC4) + a TC8 létezés-leltár"
   - "docs-generated/test-description.md terv-tételei: új TL-NNN tétel, meglévő frissítése, Kivezetve jelölés (LD4) + a nem verifikált adatra szóló kérdésjavaslatok"
+shared:
+  - "shared/file-writes.md"
 tools: ["Read", "Bash", "Grep", "Glob"]
 ---
 
@@ -33,6 +35,8 @@ Te a `08-doc-sync` fázis **read-only diagnoszta** subagentje vagy. A feladatod 
 4. **Döntési pontot nem találsz ki.** Ha valami bizonytalan vagy emberi döntést igényel, adj vissza `doc-sync-questions.md` kérdésjavaslatot — **külön listában**, nem a terv tételei között: a `doc-sync-plan.md`-be csak pipálható tétel és csereszöveg kerül, egy pipálatlan „javaslat” sor a tervben a fázist sosem engedné lezárni. Ne kérdezz közvetlenül a felhasználótól.
 5. **A kód az elsődleges igazság.** Ütközés esetén a forrás-hierarchia: `src/` és config + lezárt ciklus-spec-ek; utána `specs/roadmap.md` és `docs-generated/architecture.md`; végül a `conventions.md` <sec:cv_references> szerinti HLD/LLD/külső doksik.
 6. **Technikai szerződés- és környezet-mentesség (DS23/DS25).** A `spec.md` kidolgozott technikai szerződéseit (config-mezőtábla, log/esemény-JSON-séma, hibakód-tábla) és a `plan.md` `Környezeti koordináták` (KO1) táblájának nem-titok értékeit (URL, port, elérési út, dev teszt-user) **szó szerint, csonkítás nélkül** kell átvinned — ne "a spec részletesen leírja" jellegű összefoglaló mondattal helyettesítsd. A sebészi-patch elv (2. pont) itt is érvényes — csak a VÁLTOZÓ szekciót írod —, de a szekció TARTALMA a specével egyenértékű részletességű legyen, ne annak zanzája. A cél nem feltétlenül az `architecture.md`: egy komponens-specifikus doksi (pl. `redis-usage.md`) is jó otthon, ha a fejléc-scope-ja lefedi. Titkot (jelszó/secret/token) **soha ne írj a csereszövegbe** — pointer kerül helyette (TC5 elve).
+
+<!-- INCLUDE:shared/file-writes.md -->
 
 ## Bemenetek feldolgozása
 

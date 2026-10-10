@@ -63,11 +63,12 @@ AGENT_MODEL_KEYS = {
 # Cursor subagent `readonly: true` — CSAK azok az agentek, amelyek biztosan
 # SEMMIT nem írnak (a leírásuk is kimondja: „Read-only vagy"): tisztán a hívó
 # skillnek adnak vissza megállapítást/összefoglalót, fájlt nem hoznak létre.
-# FIGYELEM: a tool-lista nem megbízható jelzés — a `reviewer` (a kör review-ja, round-NN/code-review.md),
-# a `test-reviewer` (a tesztek átnézése, round-NN/test-review.md)
-# és a `test-runner` (report-mappa/config) Bash-en keresztül ÍR, hiába nincs a
-# tool-listájukban Edit/Write; ezért ők NINCSENEK itt. Téves readonly=true
-# megtörné őket.
+# FIGYELEM: a tool-lista nem megbízható jelzés — a `test-runner` (report-mappa/config)
+# Bash-en keresztül ÍR, hiába nincs a tool-listájában Edit/Write. A `reviewer` (a kör
+# review-ja, round-NN/code-review.md) és a `test-reviewer` (a tesztek átnézése,
+# round-NN/test-review.md) kódot nem módosít, de a saját kimeneti fájlját a `Write`
+# eszközzel írja (egy engedélylistás futtató a shell-átirányítást nem engedi). Egyikük
+# sincs itt: téves readonly=true megtörné őket.
 READONLY_AGENTS = {"analyzer", "analyzer-exec", "researcher", "doc-sync-planner"}
 
 # A models.json szerkezete (platformonként):

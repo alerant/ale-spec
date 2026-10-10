@@ -68,14 +68,12 @@ A javítás ugyanúgy elronthat valamit, mint az eredeti kód: egy gyorsítótá
 
 ### „Örökölt” bukás csak bizonyítékkal
 
-Egy bukást csak akkor nevezhetsz **örököltnek** (a javításod előtt is meglévőnek), ha a bukó tesztet **a javítás előtti állapoton is lefuttattad, és ott is bukott** — a parancs és a kimenet a jelentésben (`ÖRÖKÖLT:` sor). A javítás előtti állapot a kör pillanatképe (`round-NN/scope-before.json`: a `stash` mezője — a hurok commitolatlan korábbi javításaival —, ha nincs, a `head`), egy ideiglenes worktree-ben:
+Egy bukást csak akkor nevezhetsz **örököltnek** (a javításod előtt is meglévőnek), ha a bukó tesztet **a javítás előtti állapoton is lefuttattad, és ott is bukott** — a parancs és a kimenet a jelentésben (`ÖRÖKÖLT:` sor). A javítás előtti állapot a kör pillanatképe (`round-NN/scope-before.json`: a `stash` mezője — a hurok commitolatlan korábbi javításaival —, ha nincs, a `head`), egy ideiglenes worktree-ben. A worktree-t a keret scriptje hozza létre a pillanatképből, előkészíti, és az utolsó sorában kiírja az útját (`PRE-FIX-WORKTREE: <út>`); a tesztet ezen az úton futtatod, utána lebontod:
 
 ```bash
-REF=$(python3 -c "import json,sys; d=json.load(open(sys.argv[1])); print(d.get('stash') or d['head'])" <a kör mappája>/scope-before.json)
-git worktree add --detach "${TMPDIR:-/tmp}/pre-fix" "$REF"
-python3 <platform-scripts-mappa>/worktree-setup.py "${TMPDIR:-/tmp}/pre-fix"
-(cd "${TMPDIR:-/tmp}/pre-fix" && <a bukó teszt parancsa>)
-git worktree remove --force "${TMPDIR:-/tmp}/pre-fix"
+python3 <platform-scripts-mappa>/worktree-setup.py --pre-fix <a kör mappája>
+cd <a kiírt út> && <a bukó teszt parancsa>
+python3 <platform-scripts-mappa>/worktree-setup.py --remove <a kiírt út>
 ```
 
 A pillanatkép a követetlen új fájlokat nem tartalmazza — ha a bukó teszt ilyenen múlik, mondd ki. **A munkafában ne `git stash`-elj és ne `git checkout`-olj:** a munkafa a hurok commitolatlan állapota (a korábbi javításokkal együtt), egy elrontott visszaállítás a javítást is elviszi — a javítás előtti állapot csak az ideiglenes worktree-ben fut. **Bizonyíték nélkül a bukás a javításodé:** javítsd, és ne jelöld örököltnek.

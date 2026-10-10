@@ -51,7 +51,7 @@
     "role": "Review Fix-mode executor wrapper (the review branch of the self-healing loop of 07)"
   },
   "reviewer": {
-    "description": "Read-only code review diagnostician: examines the cycle branch diff and writes its review into the folder of the round (test-report/validate/round-NN/code-review.md; Must fix / Suggested / Nice to have) — as step 2 of the full round (the static layer, alongside Sonar), and in the quick rounds after a fix on the open items of the previous round.",
+    "description": "Code review diagnostician (it does not modify code, it only writes its own output file): examines the cycle branch diff and writes its review into the folder of the round (test-report/validate/round-NN/code-review.md; Must fix / Suggested / Nice to have) — as step 2 of the full round (the static layer, alongside Sonar), and in the quick rounds after a fix on the open items of the previous round.",
     "role": "Code review specialist agent"
   },
   "spec-fixer": {
@@ -67,7 +67,7 @@
     "role": "Test and code-quality execution specialist agent (mechanical executor — it reports facts, it does not decide)"
   },
   "test-reviewer": {
-    "description": "A read-only test-review diagnostician: it measures the tests of the cycle against test-conventions.md, the spec and the plan, and writes into the round folder (test-report/validate/round-NN/test-review.md; Must fix / Suggested / Nice to have). It runs at the end of the green full round.",
+    "description": "A test-review diagnostician (it does not modify code or tests, it only writes its own output file): it measures the tests of the cycle against test-conventions.md, the spec and the plan, and writes into the round folder (test-report/validate/round-NN/test-review.md; Must fix / Suggested / Nice to have). It runs at the end of the green full round.",
     "role": "Test-review specialist agent"
   },
   "as-version": "alespec - helper command. The installed ale-spec version: from which source branch and commit the installation was made, and if from a tagged commit of the main branch, from which release. It prints one line from the alespec-install.json file of the platform folder; with --json the raw data. It is not a phase: it is not part of the 00-09 process, it can be called at any time."

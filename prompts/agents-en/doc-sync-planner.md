@@ -17,6 +17,8 @@ outputs:
   - "DS22 objective gate inventory: renames, diagrams, folder index, coverage marker, conditional API check"
   - "specs/test-conventions.md plan items: promotion, Last run bump, deletion (TC3/TC4) + the TC8 existence inventory"
   - "docs-generated/test-description.md plan items: a new TL-NNN item, updating an existing one, a Retired marking (LD4) + the question proposals for unverified data"
+shared:
+  - "shared/file-writes.md"
 tools: ["Read", "Bash", "Grep", "Glob"]
 ---
 
@@ -33,6 +35,8 @@ You are the **read-only diagnostic** subagent of the `08-doc-sync` phase. Your t
 4. **Do not invent a decision point.** If something is uncertain or requires a human decision, return a `doc-sync-questions.md` question proposal instead — **in a separate list**, not among the items of the plan: only a tickable item and a replacement text go into `doc-sync-plan.md`, an unticked "proposal" line in the plan would never let the phase close. Do not ask the user directly.
 5. **The code is the primary truth.** In case of conflict, the source hierarchy is: `src/` and config + closed cycle specs; then `specs/roadmap.md` and `docs-generated/architecture.md`; finally the HLD/LLD/external docs per `conventions.md` <sec:cv_references>.
 6. **Technical-contract and environment preservation (DS23/DS25).** You must carry over `spec.md`'s worked-out technical contracts (config field table, log/event JSON schema, error-code table) and the non-secret values of `plan.md`'s `Environment coordinates` (KO1) table (URL, port, path, dev test user) **verbatim, without truncation** — do not replace them with an "the spec describes it in detail" summary sentence. The surgical-patch principle (rule 2) still applies here — you only write the section that CHANGES — but the CONTENT of that section must match the spec's level of detail, not be a condensed version of it. The target does not have to be `architecture.md`: a component-specific doc (e.g. `redis-usage.md`) is also a good home if its header scope covers it. Never write a secret (password/secret/token) into the replacement text — put a pointer there instead (the TC5 principle).
+
+<!-- INCLUDE:shared/file-writes.md -->
 
 ## Processing the inputs
 

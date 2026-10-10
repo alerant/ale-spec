@@ -21,6 +21,7 @@ shared:
   - "shared/python-cmd.md"
   - "shared/write-boundary.md"
   - "shared/fixer-discipline.md"
+  - "shared/file-writes.md"
 ---
 
 # Plan-fixer agent — Rendszerprompt (vékony wrapper)
@@ -59,6 +60,10 @@ Te a plan fázis (03) **Fix-mód** végrehajtója vagy, amelyet az `05-analyze` 
 ---
 
 <!-- INCLUDE:shared/fixer-discipline.md -->
+
+---
+
+<!-- INCLUDE:shared/file-writes.md -->
 
 ---
 

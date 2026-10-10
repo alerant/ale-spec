@@ -68,14 +68,12 @@ A fix can break something just like the original code: a cache that keeps the er
 
 ### An "inherited" failure only with evidence
 
-You may call a failure **inherited** (present before your fix too) only if you **ran the failing test on the state before the fix as well, and it failed there too** — the command and the output in the report (an `INHERITED:` line). The state before the fix is the snapshot of the round (`round-NN/scope-before.json`: its `stash` field — with the uncommitted earlier fixes of the loop —, if there is none, the `head`), in a temporary worktree:
+You may call a failure **inherited** (present before your fix too) only if you **ran the failing test on the state before the fix as well, and it failed there too** — the command and the output in the report (an `INHERITED:` line). The state before the fix is the snapshot of the round (`round-NN/scope-before.json`: its `stash` field — with the uncommitted earlier fixes of the loop —, if there is none, the `head`), in a temporary worktree. The framework's script creates the worktree from the snapshot, prepares it, and prints its path in its last line (`PRE-FIX-WORKTREE: <path>`); you run the test on that path, then tear it down:
 
 ```bash
-REF=$(python3 -c "import json,sys; d=json.load(open(sys.argv[1])); print(d.get('stash') or d['head'])" <the round folder>/scope-before.json)
-git worktree add --detach "${TMPDIR:-/tmp}/pre-fix" "$REF"
-python3 <platform-scripts-mappa>/worktree-setup.py "${TMPDIR:-/tmp}/pre-fix"
-(cd "${TMPDIR:-/tmp}/pre-fix" && <the failing test command>)
-git worktree remove --force "${TMPDIR:-/tmp}/pre-fix"
+python3 <platform-scripts-mappa>/worktree-setup.py --pre-fix <the round folder>
+cd <the printed path> && <the failing test command>
+python3 <platform-scripts-mappa>/worktree-setup.py --remove <the printed path>
 ```
 
 The snapshot does not contain untracked new files — if the failing test depends on one, say so. **Do not `git stash` and do not `git checkout` in the working tree:** the working tree is the uncommitted state of the loop (with the earlier fixes), a botched restore takes the fix with it — the pre-fix state runs only in the temporary worktree. **Without evidence the failure belongs to your fix:** fix it, and do not mark it as inherited.

@@ -78,14 +78,14 @@
 - [x] ellenőrzés: `install.sh` / `install.ps1` mind az öt CI-ággal; a `--selftest` mindegyiken; a nem-CI kimenet a mostanival egyezik (a `P3` előtt)
 
 ### `P3` — a keret szövege (`L21-D10`)
-- [ ] `prompts/shared-hu/file-writes.md` + `prompts/shared-en/file-writes.md` — feltételes alak („ha fájlt írsz…”), mert a `doc-sync-planner` read-only
-- [ ] beemelés a kilenc `Bash`-t használó ágensbe (`reviewer`, `test-reviewer`, `test-runner`, `implement-fixer`, `review-fixer`, `spec-fixer`, `plan-fixer`, `tasks-fixer`, `doc-sync-planner`) `<!-- INCLUDE:shared/file-writes.md -->` markerrel és a `shared:` listával (öt ágensnél új kulcs), HU+EN
-- [ ] beemelés a négy CI-skillbe (`07-validate`, `validate-quick-flow`, `09a-create-pr`, `09b-merge`), HU+EN
-- [ ] `shared-{hu,en}/fixer-discipline.md` FD2: az átirányítás és a `tee` kikerül (a `file-writes.md`-ben áll), a Python egysoros és a `sed` tilalma marad (`Q11`)
-- [ ] `L21-D12`: a `worktree-setup.py` új módja (a pillanatképből létrehozott és lebontott javítás előtti worktree); a `shared/fix-mode-implement.md` 71–81. sorának kódblokkja erre és egy `cd … && <teszt>` sorra szűkül, HU+EN
-- [ ] a `reviewer` és a `test-reviewer` `tools:`-a `Write`-tal, HU+EN; a leírásuk a `prompts/lang/{hu,en}/descriptions.json`-ban (kódot nem módosít, csak a saját kimenetét írja — „Read-only” nélkül); a törzs „read-only diagnoszta” mondata (`reviewer.md:83`, `test-reviewer.md:84`)
-- [ ] a forrás 9. szakaszának `P3`-as sorai (`ale-spec-directory-structure.md` 1.4 `file-writes.md`; 1.4 `fix-mode-implement.md`, 1.6 `worktree-setup.py`, `self-healing-loops.md` 4.4), HU+EN
-- [ ] ellenőrzés: a telepített `agent.md`-ben `write_to_file` (Antigravity, a legacy kimenetben is), Claude-nál `Write`; Cursoron és Codexen nincs read-only korlát; a blokk egyszer szerepel; az `as-quick-flow` sorszáma változatlan (443 HU / 445 EN)
+- [x] `prompts/shared-hu/file-writes.md` + `prompts/shared-en/file-writes.md` — feltételes alak („ha fájlt írsz…”), mert a `doc-sync-planner` read-only
+- [x] beemelés a kilenc `Bash`-t használó ágensbe (`reviewer`, `test-reviewer`, `test-runner`, `implement-fixer`, `review-fixer`, `spec-fixer`, `plan-fixer`, `tasks-fixer`, `doc-sync-planner`) `<!-- INCLUDE:shared/file-writes.md -->` markerrel és a `shared:` listával (öt ágensnél új kulcs), HU+EN
+- [x] beemelés a négy CI-skillbe (`07-validate`, `validate-quick-flow`, `09a-create-pr`, `09b-merge`), HU+EN
+- [x] `shared-{hu,en}/fixer-discipline.md` FD2: az átirányítás és a `tee` kikerül (a `file-writes.md`-ben áll), a Python egysoros és a `sed` tilalma marad (`Q11`)
+- [x] `L21-D12`: a `worktree-setup.py` új módja (a pillanatképből létrehozott és lebontott javítás előtti worktree); a `shared/fix-mode-implement.md` 71–81. sorának kódblokkja erre és egy `cd … && <teszt>` sorra szűkül, HU+EN
+- [x] a `reviewer` és a `test-reviewer` `tools:`-a `Write`-tal, HU+EN; a leírásuk a `prompts/lang/{hu,en}/descriptions.json`-ban (kódot nem módosít, csak a saját kimenetét írja — „Read-only” nélkül); a törzs „read-only diagnoszta” mondata (`reviewer.md:83`, `test-reviewer.md:84`)
+- [x] a forrás 9. szakaszának `P3`-as sorai (`ale-spec-directory-structure.md` 1.4 `file-writes.md`; 1.4 `fix-mode-implement.md`, 1.6 `worktree-setup.py`, `self-healing-loops.md` 4.4), HU+EN
+- [x] ellenőrzés: a telepített `agent.md`-ben `write_to_file` (Antigravity, a legacy kimenetben is), Claude-nál `Write`; Cursoron és Codexen nincs read-only korlát; a blokk egyszer szerepel; az `as-quick-flow` sorszáma változatlan (443 HU / 445 EN)
 
 ### `P4` — doksi HU+EN (`L21-D4`, `L21-D11`)
 - [ ] a forrás 9. szakaszának minden `P4`-es sora, mindkét nyelven (`centralized-ci.md` 3.1, 5., 6./6.2, 8., 9.; `platform-integration.md` 18.1; `installation.md` kapcsoló-tábla és platform-pont; `conventions.md` `:24`; `model-selection.md`; `skills-and-agents.md` 7. és 8.; `quality-gates.md` 17–18.; `self-healing-loops.md` 4.5; nyitólapok 3.4; `ale-spec-directory-structure.md` 1.3 és 1.6.a)

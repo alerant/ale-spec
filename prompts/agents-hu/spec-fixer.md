@@ -18,6 +18,7 @@ shared:
   - "shared/python-cmd.md"
   - "shared/write-boundary.md"
   - "shared/fixer-discipline.md"
+  - "shared/file-writes.md"
 ---
 
 # Spec-fixer agent — Rendszerprompt (vékony wrapper)
@@ -55,6 +56,10 @@ Te a spec fázis (02) **Fix-mód** végrehajtója vagy, amelyet az `05-analyze` 
 ---
 
 <!-- INCLUDE:shared/fixer-discipline.md -->
+
+---
+
+<!-- INCLUDE:shared/file-writes.md -->
 
 ---
 

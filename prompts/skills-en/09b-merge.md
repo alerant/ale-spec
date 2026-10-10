@@ -22,10 +22,14 @@ scripts:
   - "scripts/cycle-status.py — the generated cycle-status.md (--write)"
   - "scripts/roadmap-close.py — closing the cycle in the roadmap (✅), before the merge"
   - "scripts/secrets-check.py — before the closing commit: no tracked secret file under .alespec-secrets/"
+shared:
+  - "shared/file-writes.md"
 ---
 # 09b — Merge (with the validation of the PR round)
 <!-- INCLUDE:lang/output-language.md#output-language -->
 <!-- INCLUDE:shared/context-check.md -->
+
+<!-- INCLUDE:shared/file-writes.md -->
 
 ---
 

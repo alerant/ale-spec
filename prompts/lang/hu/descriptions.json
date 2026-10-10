@@ -51,7 +51,7 @@
     "role": "Review Fix-mód végrehajtó wrapper (a 07 önjavító hurkának review-ága)"
   },
   "reviewer": {
-    "description": "Read-only kód-review diagnoszta: a cycle branch diffjét vizsgálja, és a kör mappájába írja a review-ját (test-report/validate/round-NN/code-review.md; Must fix / Suggested / Nice to have) — a teljes kör 2. lépéseként (statikus réteg, a Sonar mellett), és a javítás utáni gyors körökben az előző kör nyitott tételeire.",
+    "description": "Kód-review diagnoszta (kódot nem módosít, csak a saját kimeneti fájlját írja): a cycle branch diffjét vizsgálja, és a kör mappájába írja a review-ját (test-report/validate/round-NN/code-review.md; Must fix / Suggested / Nice to have) — a teljes kör 2. lépéseként (statikus réteg, a Sonar mellett), és a javítás utáni gyors körökben az előző kör nyitott tételeire.",
     "role": "Kód-review specialista ágens"
   },
   "spec-fixer": {
@@ -67,7 +67,7 @@
     "role": "Teszt- és kódminőség-futtató specialista ágens (mechanikus végrehajtó — tényeket jelent, nem dönt)"
   },
   "test-reviewer": {
-    "description": "Read-only teszt-átnéző diagnoszta: a ciklus tesztjeit a test-conventions.md-hez, a spec-hez és a planhez méri, és a kör mappájába írja (test-report/validate/round-NN/test-review.md; Must fix / Suggested / Nice to have). A zöld teljes kör végén fut.",
+    "description": "Teszt-átnéző diagnoszta (kódot és tesztet nem módosít, csak a saját kimeneti fájlját írja): a ciklus tesztjeit a test-conventions.md-hez, a spec-hez és a planhez méri, és a kör mappájába írja (test-report/validate/round-NN/test-review.md; Must fix / Suggested / Nice to have). A zöld teljes kör végén fut.",
     "role": "Teszt-átnéző specialista ágens"
   },
   "as-version": "alespec - segédparancs. A telepített ale-spec verziója: melyik forrás-ágról és commitról történt a telepítés, és ha a fő ág egy címkézett commitjáról, melyik release-ből. Egy sort ír ki a platform mappájának alespec-install.json fájljából; --json mellett a nyers adatot. Nem fázis: a 00-09 folyamatnak nem része, bármikor hívható."

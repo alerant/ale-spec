@@ -22,15 +22,28 @@ Mit csinál:
     `agents/`, kapu-script), hogy egy új platform ne maradjon ki csendben;
   - a `__pycache__`, `.venv`, `node_modules` és a `*.pyc` kimarad.
 
+A JAVÍTÁS ELŐTTI ÁLLAPOT (`--pre-fix`): a validálás javító ágense egy bukást csak
+akkor nevezhet „örököltnek”, ha a javítás előtti állapoton is lefuttatta. Ez a mód a
+kör pillanatképéből (`round-NN/scope-before.json`: a `stash` mezője — a hurok
+commitolatlan korábbi javításaival —, ha nincs, a `head`) maga hozza létre az ideiglenes,
+leválasztott worktree-t (`git worktree add --detach`), előkészíti (a fenti másolás), és az
+utolsó sorban kiírja az útját: `PRE-FIX-WORKTREE: <út>`. A `--remove <út>` lebontja
+(`git worktree remove --force`). Így a hívónak nem kell sem Python-egysoros, sem
+parancs-behelyettesítés — egy engedélylistával futó ágens (CI) is végig tudja vinni.
+
 Használat:
     worktree-setup.py <cél-worktree-mappa> [--extra <útvonal> ...] [--dry-run]
+    worktree-setup.py --pre-fix <a kör mappája | scope-before.json> [--path <út>]
+    worktree-setup.py --remove <út>
 
 Kilépő kód: 0 = kész (akkor is, ha nem volt mit másolni),
-            1 = a cél nem ugyanennek a repónak a worktree-je / másolási hiba,
-            2 = használati hiba.
+            1 = a cél nem ugyanennek a repónak a worktree-je / másolási hiba /
+                a worktree nem hozható létre vagy nem bontható le,
+            2 = használati hiba (hiányzó vagy olvashatatlan pillanatkép is).
 """
 
 import argparse
+import json
 import os
 import shutil
 import subprocess
@@ -156,19 +169,96 @@ def copy_tree_missing_only(src, dst, dry_run, source_root, tracked):
     return copied
 
 
+def snapshot_ref(arg):
+    """A javítás előtti állapot ref-je a kör pillanatképéből: a `stash` (a hurok
+    commitolatlan korábbi javításaival), ha nincs, a `head`."""
+    path = Path(arg)
+    if path.is_dir():
+        path = path / "scope-before.json"
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        die(f"a pillanatkép nem olvasható: {path} ({exc})", 2)
+    ref = (data.get("stash") or data.get("head") or "").strip() if isinstance(data, dict) else ""
+    if not ref:
+        die(f"a pillanatképben nincs `stash` és `head` sem: {path}", 2)
+    if git("rev-parse", "--verify", "--quiet", f"{ref}^{{commit}}") is None:
+        die(f"a pillanatkép ref-je nem létezik a repóban: {ref}")
+    return ref
+
+
+def registered_worktrees():
+    out = git("worktree", "list", "--porcelain") or ""
+    return {Path(line[len("worktree "):]).resolve()
+            for line in out.splitlines() if line.startswith("worktree ")}
+
+
+def pre_fix(arg, path_arg):
+    ref = snapshot_ref(arg)
+    path = Path(path_arg or os.path.join(os.environ.get("TMPDIR") or "/tmp", "pre-fix")).resolve()
+    # Egy megszakadt korábbi próba worktree-je: lebontjuk, mielőtt újat nyitunk.
+    if path in registered_worktrees():
+        if git("worktree", "remove", "--force", str(path)) is None:
+            die(f"a korábbi ideiglenes worktree nem bontható le: {path}")
+        print(f"  - a korábbi ideiglenes worktree lebontva: {path}")
+    elif path.exists() and any(path.iterdir()):
+        die(f"a cél mappa létezik és nem üres (nem worktree): {path} — adj meg másikat: --path")
+    res = subprocess.run(["git", "worktree", "add", "--detach", str(path), ref],
+                         capture_output=True, text=True)
+    if res.returncode != 0:
+        die(f"a worktree nem hozható létre ({ref}): {res.stderr.strip()}")
+    print(f"  + ideiglenes worktree a javítás előtti állapoton ({ref[:12]}): {path}")
+    rc = setup(path, [], False)
+    if rc:
+        return rc
+    print(f"PRE-FIX-WORKTREE: {path}")
+    return 0
+
+
+def remove(path_arg):
+    path = Path(path_arg).resolve()
+    if path not in registered_worktrees():
+        die(f"nem ennek a repónak a worktree-je: {path}", 2)
+    if path == main_worktree_root():
+        die("a FŐ worktree nem bontható le.", 2)
+    if git("worktree", "remove", "--force", str(path)) is None:
+        die(f"a worktree nem bontható le: {path}")
+    print(f"PRE-FIX-WORKTREE lebontva: {path}")
+    return 0
+
+
 def main():
     ap = argparse.ArgumentParser(
-        description="Agentic eszköz-mappák pótlása egy friss git worktree-ben (PW4).")
-    ap.add_argument("target", help="a cél-worktree gyökere (pl. ../projekt-c30)")
+        description="Agentic eszköz-mappák pótlása egy friss git worktree-ben (PW4); "
+                    "a javítás előtti állapot ideiglenes worktree-je (--pre-fix / --remove).")
+    ap.add_argument("target", nargs="?", help="a cél-worktree gyökere (pl. ../projekt-c30)")
     ap.add_argument("--extra", action="append", default=[],
                     help="további, a gyökérhez képest relatív útvonal (többször megadható)")
     ap.add_argument("--dry-run", action="store_true",
                     help="csak jelentés, másolás nélkül")
+    ap.add_argument("--pre-fix", metavar="KÖR",
+                    help="a kör mappája (vagy a scope-before.json): ideiglenes worktree a "
+                         "javítás előtti állapoton, előkészítve; az út az utolsó sorban")
+    ap.add_argument("--path", help="a --pre-fix worktree helye (alap: $TMPDIR/pre-fix, /tmp/pre-fix)")
+    ap.add_argument("--remove", metavar="ÚT", help="a --pre-fix worktree lebontása")
     args = ap.parse_args()
+
+    modes = [m for m in (args.target, args.pre_fix, args.remove) if m]
+    if len(modes) != 1:
+        die("pontosan egy kell: <cél-worktree-mappa> · --pre-fix <kör> · --remove <út>", 2)
+    if args.pre_fix:
+        return pre_fix(args.pre_fix, args.path)
+    if args.remove:
+        return remove(args.remove)
 
     target = Path(args.target).resolve()
     if not target.is_dir():
         die(f"a cél mappa nem létezik: {target}", 2)
+    return setup(target, args.extra, args.dry_run)
+
+
+def setup(target, extra, dry_run):
+    """A hiányzó agentic eszköz-fájlok pótlása a cél-worktree-ben."""
 
     source = main_worktree_root()
     if target == source:
@@ -184,12 +274,12 @@ def main():
 
     tracked = tracked_files(source)
 
-    discovered = discover_agent_dirs(source, set(AGENT_PATHS) | set(args.extra))
+    discovered = discover_agent_dirs(source, set(AGENT_PATHS) | set(extra))
     if discovered:
         print(f"  ! felismert, listán kívüli eszköz-mappa: {', '.join(discovered)}")
 
     total = 0
-    for rel in AGENT_PATHS + args.extra + discovered:
+    for rel in AGENT_PATHS + extra + discovered:
         src_path = source / rel
         dst_path = target / rel
         if not src_path.exists():
@@ -201,19 +291,19 @@ def main():
             if dst_path.exists():
                 print(f"  = {rel} (már megvan)")
                 continue
-            if not args.dry_run:
+            if not dry_run:
                 shutil.copy2(src_path, dst_path)
             print(f"  + {rel}")
             total += 1
             continue
-        copied = copy_tree_missing_only(src_path, dst_path, args.dry_run, source, tracked)
+        copied = copy_tree_missing_only(src_path, dst_path, dry_run, source, tracked)
         if copied:
             print(f"  + {rel}/ — {len(copied)} fájl")
             total += len(copied)
         else:
             print(f"  = {rel}/ (nincs pótolni való)")
 
-    prefix = "[dry-run] " if args.dry_run else ""
+    prefix = "[dry-run] " if dry_run else ""
     if total:
         print(f"{prefix}WORKTREE-SETUP: {total} fájl pótolva itt: {target}")
     else:

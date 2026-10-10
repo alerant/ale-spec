@@ -18,6 +18,7 @@ shared:
   - "shared/python-cmd.md"
   - "shared/write-boundary.md"
   - "shared/fixer-discipline.md"
+  - "shared/file-writes.md"
 ---
 
 # Spec-fixer agent — System prompt (a thin wrapper)
@@ -55,6 +56,10 @@ You are the executor of the **Fix mode** of the spec phase (02), started by the 
 ---
 
 <!-- INCLUDE:shared/fixer-discipline.md -->
+
+---
+
+<!-- INCLUDE:shared/file-writes.md -->
 
 ---
 

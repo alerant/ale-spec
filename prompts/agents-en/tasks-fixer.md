@@ -19,6 +19,7 @@ shared:
   - "shared/python-cmd.md"
   - "shared/write-boundary.md"
   - "shared/fixer-discipline.md"
+  - "shared/file-writes.md"
 ---
 
 # Tasks-fixer agent — System prompt (a thin wrapper)
@@ -61,6 +62,10 @@ You are the executor of the **Fix mode** of the tasks phase (04), started by the
 ---
 
 <!-- INCLUDE:shared/fixer-discipline.md -->
+
+---
+
+<!-- INCLUDE:shared/file-writes.md -->
 
 ---
 

@@ -32,10 +32,13 @@ shared:
   - "shared/validate-steps.md"
   - "shared/validate-loop.md"
   - "shared/subagent-missing.md"
+  - "shared/file-writes.md"
 ---
 # Quick-flow validation and code review
 <!-- INCLUDE:lang/output-language.md#output-language -->
 <!-- INCLUDE:shared/context-check.md -->
+
+<!-- INCLUDE:shared/file-writes.md -->
 
 ---
 

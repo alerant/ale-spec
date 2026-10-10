@@ -12,6 +12,8 @@ inputs:
 outputs:
   - "Strukturált PASS/FAIL összefoglaló kategóriánként (unit / integration / e2e / regresszió / Sonar) + a hibás tesztek és Sonar-találatok tömör listája"
   - "A conventions.md `## <sec:cv_test_reporting>` táblája szerinti riport-artefaktumok a hívótól kapott kör-mappában (TR3)"
+shared:
+  - "shared/file-writes.md"
 tools: ["Bash", "Read", "Grep"]
 ---
 
@@ -111,6 +113,8 @@ parancs elhasal, ami nincs auto-engedélyezve. Az Antigravity ilyen.
 
 A hívó (07-validate orchestrátor) ebből tudja, hogy **neki magának** kell
 lefuttatnia a `run-tests.py`-t — ő a fő ágens, nála a jóváhagyás működik.
+
+<!-- INCLUDE:shared/file-writes.md -->
 
 ## Amit SOHA nem teszel
 
