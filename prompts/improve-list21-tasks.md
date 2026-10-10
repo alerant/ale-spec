@@ -2,7 +2,7 @@
 
 > A `prompts/improve-list21.md` tételeinek állapota. `[x]` = kész, `[ ]` = hátra van.
 > **Előfeltétel:** a `list20` végrehajtása (az `agent.md`-telepítés) — teljesült. A `list22` nem előfeltétel, és a `list21` után fut (a Felhasználó döntése, 2026-10-06). Branch: `improve-list21`.
-> **Állapot:** a forrás fejléce szerint (2026-10-10: specifikáció alatt — a `main` másodszor is beolvasztva, `Q10` lezárva, `Q11`–`Q14` nyitott); a végrehajtás a Felhasználó jelére indul, a forrás 8. szakasza szerint.
+> **Állapot:** a forrás fejléce szerint (2026-10-10: specifikáció alatt — a `main` másodszor is beolvasztva, `Q10`–`Q11` lezárva, `Q12`–`Q14` nyitott); a végrehajtás a Felhasználó jelére indul, a forrás 8. szakasza szerint.
 > **Minden csomag végén:** `lang-parity-check.py` (default + `--strict`) · `docs-tree-check.py` · `product-text-check.py --check` · `improvement-status.py --check` · a telepített `as-quick-flow` ≤ 445 sora mindkét nyelven · a forrás 6.1-es szakaszának csomagra vonatkozó próbái · napló-sor a forrás 7.-ében · csomagonként egy commit (`feat: improve-list21 <csomag> — …`), kérdés nélkül.
 
 ---
@@ -47,7 +47,7 @@
 - [x] `Q9` lezárva — az `ERROR` figyelmeztet, a kapuk döntenek; a `denied_actions` megállít (`L21-D7` pontosítva)
 - [x] a `main` (`list20.1`–`20.3`) beolvasztása és az átnézés (2.13): fejléc, sorszámok, kimaradt helyek, `descriptions.json`, `L21-D11` (`RETIRED`), öt kapu, 8. szakasz (2026-10-08)
 - [x] `Q10` lezárva — `git checkout --` és `git rm --cached` szűk előtaggal a szabálylistán (`L21-D3`)
-- [ ] `Q11` — a `file-writes.md` és az FD2 átfedése
+- [x] `Q11` lezárva — a blokk a három fixerbe is, az FD2-ből kikerül az átirányítás (`L21-D10`)
 - [ ] `Q12` — a `P5` hitelesítése (helyben és Actions-ben)
 - [x] a `main` (`list20.4`, `list20.5`, `v1.0.0`) beolvasztása (`5c62c32`) és az átnézés (2.14): sorszámok, átnevezés, kimaradt helyek, 38 script, tizenegy pontos lista, új 9. szakasz (Dokumentáció) (2026-10-10)
 - [ ] `Q13` — a javító ágens worktree-próbája `rules` módban (a `cd` mérése az `agy` alatt)
@@ -80,7 +80,7 @@
 - [ ] `prompts/shared-hu/file-writes.md` + `prompts/shared-en/file-writes.md` — feltételes alak („ha fájlt írsz…”), mert a `doc-sync-planner` read-only
 - [ ] beemelés a kilenc `Bash`-t használó ágensbe (`reviewer`, `test-reviewer`, `test-runner`, `implement-fixer`, `review-fixer`, `spec-fixer`, `plan-fixer`, `tasks-fixer`, `doc-sync-planner`) `<!-- INCLUDE:shared/file-writes.md -->` markerrel és a `shared:` listával (öt ágensnél új kulcs), HU+EN
 - [ ] beemelés a négy CI-skillbe (`07-validate`, `validate-quick-flow`, `09a-create-pr`, `09b-merge`), HU+EN
-- [ ] az FD2-átfedés a `Q11` döntése szerint
+- [ ] `shared-{hu,en}/fixer-discipline.md` FD2: az átirányítás és a `tee` kikerül (a `file-writes.md`-ben áll), a Python egysoros és a `sed` tilalma marad (`Q11`)
 - [ ] a javító ágens worktree-próbája a `Q13` döntése szerint (`shared/fix-mode-implement.md` 71–81. sor, HU+EN; ha (a): a `worktree-setup.py` új módja)
 - [ ] a `reviewer` és a `test-reviewer` `tools:`-a `Write`-tal, HU+EN; a leírásuk a `prompts/lang/{hu,en}/descriptions.json`-ban (kódot nem módosít, csak a saját kimenetét írja — „Read-only” nélkül); a törzs „read-only diagnoszta” mondata (`reviewer.md:83`, `test-reviewer.md:84`)
 - [ ] a forrás 9. szakaszának `P3`-as sorai (`ale-spec-directory-structure.md` 1.4 `file-writes.md`; ha a `Q13` (a): 1.4 `fix-mode-implement.md`, 1.6 `worktree-setup.py`, `self-healing-loops.md` 4.4), HU+EN
