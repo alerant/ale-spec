@@ -407,7 +407,7 @@ A teszteredmények külső teszt-menedzsment rendszerbe küldése (**TestDino**,
 
 ### 6.2 Futtatási példák
 
-Minden példa **szó szerint kimásolható**; a `<…>` helyőrzőket a projekt tölti ki. A szkriptek naplósorai magyarul szólnak — kivéve az `antigravity` ág sorait, amelyek a projekt nyelvén jelennek meg (a nyelvi táblából) — (a kimenet-részletek a valódi futásból valók). **Valódi futtatással ellenőrizve (2026-10-09):** a `--dry-run` és a `--local --dry-run` (egy központosított módban telepített próbaprojekten, `origin` bare repóval, zöld, hiányzó-tokenes, `conventions.md` nélküli és Sonar-szakasz nélküli esetben, magyar és angol projekt-nyelven), a `ci-run-skill.sh --selftest` és a `--resolve-cycle`. A szolgáltatói API-t érintő hívások (`ci-status.sh`, a teljes kör) éles PR nélkül nem futtathatók — ezeket a szerződésük szerint írtuk le.
+Minden példa **szó szerint kimásolható**; a `<…>` helyőrzőket a projekt tölti ki. A szkriptek naplósorai a projekt nyelvén szólnak (a nyelvi táblából); a lenti kimenet-részletek egy magyar projekt valódi futásából valók. **Valódi futtatással ellenőrizve (2026-10-09):** a `--dry-run` és a `--local --dry-run` (egy központosított módban telepített próbaprojekten, `origin` bare repóval, zöld, hiányzó-tokenes, `conventions.md` nélküli és Sonar-szakasz nélküli esetben, magyar és angol projekt-nyelven), a `ci-run-skill.sh --selftest` és a `--resolve-cycle`. A szolgáltatói API-t érintő hívások (`ci-status.sh`, a teljes kör) éles PR nélkül nem futtathatók — ezeket a szerződésük szerint írtuk le.
 
 **1. Telepítés a CI-ben** — a pipeline klónozza a keretet, és a teljes flag-készlettel telepít (a script maga nem klónoz és nem telepít):
 
@@ -714,7 +714,7 @@ Bárhol megáll a kör — merge-ütközés a behozáskor, kimerült vagy nem ja
 3. **értesítés** a `notify.py`-val (Slack / Teams / saját parancs, a `conventions.md` szerint), az eset nevével és a hibaleírás útvonalával;
 4. kilépés `1`-gyel (bukás) vagy `2`-vel (emberi döntés).
 
-**A kérdés = STOP.** Ha a skill kérdezni akarna, a kérdés a ciklusmappa `*-questions.md` fájljába kerül, megy az értesítés, és az adapter `exit 2`-vel tér vissza. A PR nyitva marad, a fejlesztő a saját gépén folytatja. **Kitalált válasz gépi futtatásban észrevétlen marad** — nincs ember a hurokban, aki észrevegye.
+**A kérdés = STOP.** Ha a skill kérdezni akarna, a kérdés a ciklusmappa `*-questions.md` fájljába kerül, megy az értesítés, és az adapter `exit 2`-vel tér vissza. Kérdésnek számít a nyitott `- [ ]` tétel, és az a kérdésfájl, amely az ágens futása alatt keletkezett vagy változott; a korábbi, lezárt kérdés (`[x]`) a keret szabálya szerint bent marad a fájlban, és nem állítja meg a futást. A PR nyitva marad, a fejlesztő a saját gépén folytatja. **Kitalált válasz gépi futtatásban észrevétlen marad** — nincs ember a hurokban, aki észrevegye.
 
 **Ha a `conventions.md` hiányzik**, a `CE2` nem telepítési hibát jelez: a fájlt a projekt-beállítás (`/as-project-setup`) írja, és a PR forrás-ágán commitolva kell lennie — a telepítő nem hozza létre. Hiányzó `.ci/` fájl vagy script esetén az üzenet a fenti futtatási példák telepítési parancsára mutat. Ha a `conventions.md`-ben nincs Sonar-szakasz, a `CE-PRE` ezt egy figyelmeztető sorban kimondja (a Sonar-réteg kimarad, a projekt-beállítás pótolja), és nem áll meg.
 

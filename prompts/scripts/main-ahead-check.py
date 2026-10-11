@@ -55,7 +55,7 @@ import sys
 from pathlib import Path
 
 sys.dont_write_bytecode = True
-from lang_keys import fld, load_keys  # noqa: E402
+from lang_keys import fld, load_keys, ui  # noqa: E402
 
 # A kivételek a skill normalizált nevével (`as-` és a fázisszám nélkül):
 EXEMPT = {
@@ -68,13 +68,6 @@ WARN_ONLY = {"cycle-status"}                # nem áll meg, csak kijelzi
 
 CI_ENV = ("AS_CI_RUN", "GITHUB_ACTIONS", "TF_BUILD", "GITLAB_CI", "JENKINS_URL",
           "BUILDKITE", "CIRCLECI")
-
-
-def ui(key, **kw):
-    text = load_keys().get("ui", {}).get(key)
-    if text is None:
-        raise SystemExit(f"main-ahead-check: hiányzó ui kulcs: {key} — telepítsd újra a projektet")
-    return text.format(**kw) if kw else text
 
 
 def normalize(skill):
@@ -236,24 +229,24 @@ def check_suspension(args):
 
 
 def main():
-    ap = argparse.ArgumentParser(description="Előrébb jár-e a fő branch a ciklus ágánál.")
-    ap.add_argument("--skill", help="a hívó skill neve")
-    ap.add_argument("--suspension", help="felfüggesztés-mód: a felfüggesztett ciklus mappája")
-    ap.add_argument("--cycle", help="a ciklus mappája (a kiírt parancshoz)")
-    ap.add_argument("--conventions", help="a conventions.md útja (alap: a repó gyökerében)")
-    ap.add_argument("--main", help="a fő branch neve")
-    ap.add_argument("--ci", action="store_true", help="CI-futás: nincs ellenőrzés")
+    ap = argparse.ArgumentParser(description=ui("mah_h084"))
+    ap.add_argument("--skill", help=ui("mah_h085"))
+    ap.add_argument("--suspension", help=ui("mah_h086"))
+    ap.add_argument("--cycle", help=ui("mah_h087"))
+    ap.add_argument("--conventions", help=ui("mah_h088"))
+    ap.add_argument("--main", help=ui("mah_h089"))
+    ap.add_argument("--ci", action="store_true", help=ui("mah_h090"))
     ap.add_argument("--fetch-timeout", type=int, default=60)
     args = ap.parse_args()
     if args.suspension:
         return check_suspension(args)
     if not args.skill:
-        print("HIBA: a --skill (vagy a --suspension) kötelező", file=sys.stderr)
+        print(ui("mah_skill_required"), file=sys.stderr)
         return 2
 
     skill = normalize(args.skill)
     if not skill:
-        print("HIBA: üres --skill", file=sys.stderr)
+        print(ui("mah_empty_skill"), file=sys.stderr)
         return 2
     if skill in EXEMPT:
         print(ui("mac_exempt", skill=args.skill))

@@ -55,6 +55,7 @@ import subprocess
 import sys
 import tempfile
 from pathlib import Path
+from lang_keys import ui, doc  # noqa: E402
 
 DEFAULT_OUT = ".alespec-tls"
 MANIFEST = "tls.json"
@@ -475,13 +476,13 @@ def print_human(result, removed=()):
 
 
 def main():
-    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    ap.add_argument("--hosts", help="vesszővel elválasztott hosztok (IP → IP-SAN, név → DNS-SAN)")
-    ap.add_argument("--out", default=DEFAULT_OUT, help=f"az alap-mappa (alapérték: {DEFAULT_OUT})")
-    ap.add_argument("--reuse", metavar="FUTÁS", help="meglévő futás-mappa ellenőrzése, új nélkül")
-    ap.add_argument("--negative", action="store_true", help="a hibás esetek tanúsítványai is")
-    ap.add_argument("--days", type=int, default=None, help="a jó tanúsítvány érvényessége (nap, alapérték: 2)")
-    ap.add_argument("--json", action="store_true", help="gépi kimenet")
+    ap = argparse.ArgumentParser(description=doc(__doc__.split("\n")[0], "tlsc_doc"))
+    ap.add_argument("--hosts", help=ui("tlsc_h077"))
+    ap.add_argument("--out", default=DEFAULT_OUT, help=ui("tlsc_h078", DEFAULT_OUT=DEFAULT_OUT))
+    ap.add_argument("--reuse", metavar=ui("tlsc_h079"), help=ui("tlsc_h080"))
+    ap.add_argument("--negative", action="store_true", help=ui("tlsc_h081"))
+    ap.add_argument("--days", type=int, default=None, help=ui("tlsc_h082"))
+    ap.add_argument("--json", action="store_true", help=ui("tlsc_h083"))
     ap.add_argument("--backend", choices=("cryptography", "openssl"), help=argparse.SUPPRESS)  # próbához
     args = ap.parse_args()
 

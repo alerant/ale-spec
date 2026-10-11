@@ -53,8 +53,10 @@ git switch -c bugfix/<slug>
 Írd meg a `improvements/improvement-cycles/bugfix-<ma>-<slug>.md`-t és a `-tasks.md`-t a
 hibajavítás sablonja szerint: fejléc (`Specifikáció alatt`, `Branch:` `bugfix/<slug>`),
 hatókör, **mért állapot** (a reprodukció és a forrás, fájl:sor), döntések, csomag(ok),
-próbák (köztük a hibát reprodukáló próba), napló, végrehajtási utasítás, **Dokumentáció**
-(grep-méréssel, mint a fő körnél). Ami nem dönthető el méréssel, az kérdés — kontextussal.
+próbák (köztük a hibát reprodukáló próba), alattuk a **6.1 Tesztelés** (a `framework-test`
+blokk — a `paths:` a csomagok fájljaiból — és a `python3 tests/run-framework-test.py --auto
+--dry-run --plan <lista>` hatóköre, mint a fő körnél), napló, végrehajtási utasítás,
+**Dokumentáció** (grep-méréssel, mint a fő körnél). Ami nem dönthető el méréssel, az kérdés — kontextussal.
 
 A specifikálás alatt csak ezt a két fájlt és az állapot-táblát írod.
 

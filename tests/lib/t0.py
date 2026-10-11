@@ -1,0 +1,451 @@
+"""T0 — a telepítési mátrix és a statikus ellenőrzések (tokenköltség nélkül).
+
+Esetek:
+- `T0/install/<platform>/<prompt>-<projekt>/<mód>` — a mátrix minden kombinációja friss
+  mappába telepítve: a fájlfa, a frontmatter a platform sémája szerint, a hivatkozások
+  feloldása, kibontatlan helyőrző nincs, a `.alespec-*` mappák README-je, és az
+  összevetés a referencia-jegyzékkel (`tests/golden/manifest.txt`); eltérésnél a `<base>`
+  ref telepítéséből tartalmi diff a naplóba;
+- `T0/readme-templates` — az `ALESPEC_READMES` minden mappájához van sablon mindkét
+  projekt-nyelven (a telepítéskor még nem létező mappákra is);
+- `T0/static/script-messages` — a scriptek üzenetei a nyelvi táblából;
+- `T0/states/<állapot>` — a fixture kiinduló állapotai a keret szerkezeti kapuin;
+- `T0/completeness` — minden skillnek, subagentnek, platformnak, CI-ágensnek, telepítő-
+  kapcsolónak és hibaüzenetnek van esete (felmentő lista nincs).
+"""
+
+import difflib
+import hashlib
+import json
+import re
+import shutil
+import subprocess
+import tomllib
+from functools import lru_cache
+from pathlib import Path
+
+from . import deps, layout, matrix, static_text
+from .cases import Case, Result
+from .config import GOLDEN, LEGACY_PLATFORM, ROOT
+
+MANIFEST = GOLDEN / "manifest.txt"
+IGNORED_PARTS = {"__pycache__"}
+IGNORED_FILES = {"alespec-install.json"}          # a forrás commitja és ideje — külön vizsgálva
+CLAUDE_TOOLS = {"Read", "Write", "Edit", "MultiEdit", "Bash", "Grep", "Glob", "LS",
+                "WebFetch", "WebSearch", "Task", "TodoWrite", "NotebookEdit"}
+CI_FILES = ("ci-run-skill.sh", "ci-run-review-merge.sh", "ci-status.sh")
+PLACEHOLDERS = [
+    (re.compile(r"<!--\s*INCLUDE:"), "kibontatlan INCLUDE-marker"),
+    (re.compile(r"<(?:sec|field|status|ui):[a-z0-9_]+>"), "kibontatlan nyelvi token"),
+    (re.compile(r"<doc(?:-link)?:[^>\s]+>"), "kibontatlan dokumentáció-token"),
+    (re.compile(r"<platform-scripts-mappa>|<platform-scripts-dir>"), "kibontatlan scripts-mappa helyőrző"),
+    (re.compile(r"\(descriptions\.json\)"), "a `descriptions.json` jelölője maradt"),
+]
+SCRIPT_REF = re.compile(r"(?:\.claude|\.codex|\.agents|\.cursor|\.github)/scripts/([A-Za-z0-9_.-]+\.(?:py|sh))")
+
+
+# ── segédek ──────────────────────────────────────────────────────────────────
+
+@lru_cache(maxsize=1)
+def _refs():
+    """A telepített tartalomban változó azonosítók (a dokumentáció-linkek refje)."""
+    ih = matrix.install_helper()
+    info = ih.source_version(str(ROOT))
+    out = {info.get("docs_ref") or "", info.get("commit") or ""}
+    return sorted((r for r in out if r and r != "main"), key=len, reverse=True)
+
+
+def normalise(data, refs=None):
+    for r in (refs if refs is not None else _refs()):
+        data = data.replace(r.encode(), b"<REF>")
+    return data
+
+
+def tree_hashes(dest, refs=None):
+    out = {}
+    for p in sorted(Path(dest).rglob("*")):
+        if not p.is_file():
+            continue
+        rel = p.relative_to(dest)
+        if IGNORED_PARTS & set(rel.parts) or p.name in IGNORED_FILES:
+            continue
+        out[rel.as_posix()] = hashlib.sha256(normalise(p.read_bytes(), refs)).hexdigest()
+    return out
+
+
+def load_manifest(path=MANIFEST):
+    """{kombináció: {út: sha}} — a centralizált kombinációk az izolált párjukhoz mért
+    eltérést tárolják, itt összefésülve."""
+    raw = {}
+    if not path.is_file():
+        return None
+    for line in path.read_text(encoding="utf-8").splitlines():
+        if not line or line.startswith("#"):
+            continue
+        combo, rel, sha = line.split("\t")
+        raw.setdefault(combo, {})[rel] = sha
+    full = {}
+    for combo, files in raw.items():
+        plat, langs, mode = combo.split("/")
+        if mode == "isolated":
+            full[combo] = dict(files)
+    for combo, files in raw.items():
+        plat, langs, mode = combo.split("/")
+        if mode != "isolated":
+            merged = dict(full.get(f"{plat}/{langs}/isolated", {}))
+            for rel, sha in files.items():
+                if sha == "-":
+                    merged.pop(rel, None)
+                else:
+                    merged[rel] = sha
+            full[combo] = merged
+    return full
+
+
+def manifest_lines(combo_key, hashes, isolated_hashes=None):
+    if isolated_hashes is None:
+        return [f"{combo_key}\t{rel}\t{sha}" for rel, sha in sorted(hashes.items())]
+    out = [f"{combo_key}\t{rel}\t{sha}" for rel, sha in sorted(hashes.items())
+           if isolated_hashes.get(rel) != sha]
+    out += [f"{combo_key}\t{rel}\t-" for rel in sorted(set(isolated_hashes) - set(hashes))]
+    return out
+
+
+def _frontmatter(text):
+    m = re.match(r"^---\n(.*?)\n---\n", text, re.DOTALL)
+    if not m:
+        return None
+    fm = {}
+    for line in m.group(1).splitlines():
+        mm = re.match(r"^([A-Za-z_][\w-]*):\s*(.*)$", line)
+        if mm:
+            fm[mm.group(1)] = mm.group(2).strip()
+    return fm, m.group(0)
+
+
+def _tools_list(fm_text):
+    m = re.search(r"^tools:\s*(\[.*\])\s*$", fm_text, re.MULTILINE)
+    if m:
+        try:
+            return json.loads(m.group(1))
+        except ValueError:
+            return None
+    m = re.search(r"^tools:\s*\n((?:\s+-\s+.*\n)+)", fm_text, re.MULTILINE)
+    if m:
+        return [x.strip()[2:].strip().strip('"') for x in m.group(1).splitlines() if x.strip()]
+    return []
+
+
+# ── a telepítés vizsgálata ───────────────────────────────────────────────────
+
+def expected_skills():
+    return sorted(deps.skills())
+
+
+def expected_agents():
+    return sorted(deps.agents())
+
+
+def check_install(combo, dest):
+    """A telepített fa vizsgálata; a problémák listája."""
+    problems = []
+    plat = combo.platform
+    dest = Path(dest)
+    pdir = dest / layout.PLATFORM_DIR[plat]
+    # alespec-install.json
+    info_file = pdir / "alespec-install.json"
+    try:
+        info = json.loads(info_file.read_text(encoding="utf-8"))
+        if info.get("platform") not in (plat, None) and plat != LEGACY_PLATFORM:
+            problems.append(f"alespec-install.json: platform {info.get('platform')!r}")
+    except (OSError, ValueError) as exc:
+        problems.append(f"alespec-install.json hiányzik vagy hibás: {exc}")
+    # skillek
+    skills_dir = dest / layout.SKILLS_DIR[plat]
+    have = sorted(p.name[3:] for p in skills_dir.glob("as-*") if p.is_dir()) if skills_dir.is_dir() else []
+    want = expected_skills()
+    if have != want:
+        problems.append(f"skillek: hiányzik {sorted(set(want) - set(have))}, fölösleges {sorted(set(have) - set(want))}")
+    for stem in want:
+        f = dest / layout.skill_file(plat, stem)
+        if not f.is_file():
+            continue
+        text = f.read_text(encoding="utf-8")
+        parsed = _frontmatter(text)
+        if parsed is None:
+            problems.append(f"{f.relative_to(dest)}: nincs frontmatter")
+            continue
+        fm, _ = parsed
+        if not fm.get("name"):
+            problems.append(f"{f.relative_to(dest)}: üres `name`")
+        if not fm.get("description") or fm["description"] in ('""', "''"):
+            problems.append(f"{f.relative_to(dest)}: üres `description`")
+        problems += _placeholders(f, dest, text)
+        problems += _script_refs(f, dest, text, plat)
+    # ágensek
+    for name in expected_agents():
+        rel = layout.agent_file(plat, name)
+        f = dest / rel
+        if not f.is_file():
+            problems.append(f"{rel}: hiányzik")
+            continue
+        text = f.read_text(encoding="utf-8")
+        problems += _check_agent(plat, name, f, dest, text)
+        problems += _placeholders(f, dest, text)
+    # scriptek
+    sdir = dest / layout.SCRIPTS_DIR[plat]
+    want_scripts = {p.name for p in static_text.installed_scripts() if p.parent.name == "scripts"}
+    have_scripts = {p.name for p in sdir.iterdir() if p.is_file()} if sdir.is_dir() else set()
+    missing = sorted(want_scripts - have_scripts)
+    if missing:
+        problems.append(f"{layout.SCRIPTS_DIR[plat]}: hiányzó scriptek: {missing}")
+    for extra in ("lang-keys.json", "phase-close-links.json"):
+        if extra not in have_scripts:
+            problems.append(f"{layout.SCRIPTS_DIR[plat]}/{extra}: hiányzik")
+    lk = sdir / "lang-keys.json"
+    if lk.is_file():
+        try:
+            if json.loads(lk.read_text(encoding="utf-8")).get("lang") != combo.project_lang:
+                problems.append("lang-keys.json: nem a projekt nyelve")
+        except ValueError:
+            problems.append("lang-keys.json: hibás JSON")
+    # a centralizált mód `.ci/` mappája
+    ci = dest / ".ci"
+    if combo.ci_agent:
+        for name in CI_FILES:
+            if not (ci / name).is_file():
+                problems.append(f".ci/{name}: hiányzik")
+        if (ci / "ci-run-skill.sh").is_file():
+            body = (ci / "ci-run-skill.sh").read_text(encoding="utf-8")
+            if f'CI_AGENT="{combo.ci_agent}"' not in body:
+                problems.append(f".ci/ci-run-skill.sh: a CI-ágens nincs bedrótozva ({combo.ci_agent})")
+    elif ci.exists():
+        problems.append(".ci/: izolált módban nem jöhet létre")
+    # a `.alespec-*` mappák README-je
+    for d in sorted(dest.glob(".alespec-*")):
+        if d.is_dir() and not (d / "README.md").is_file():
+            problems.append(f"{d.name}/README.md: hiányzik")
+    return problems
+
+
+def _placeholders(f, dest, text):
+    out = []
+    for rx, what in PLACEHOLDERS:
+        m = rx.search(text)
+        if m:
+            line = text.count("\n", 0, m.start()) + 1
+            out.append(f"{f.relative_to(dest)}:{line}: {what}: {m.group(0)[:40]!r}")
+    return out
+
+
+def _script_refs(f, dest, text, plat):
+    out = []
+    sdir = dest / layout.SCRIPTS_DIR[plat]
+    for name in sorted(set(SCRIPT_REF.findall(text))):
+        if not (sdir / name).is_file():
+            out.append(f"{f.relative_to(dest)}: a hivatkozott `{name}` nincs a scripts-mappában")
+    return out
+
+
+def _check_agent(plat, name, f, dest, text):
+    rel = f.relative_to(dest)
+    out = []
+    if plat == "codex":
+        try:
+            data = tomllib.loads(text)
+        except tomllib.TOMLDecodeError as exc:
+            return [f"{rel}: hibás TOML: {exc}"]
+        for key in ("name", "description", "developer_instructions"):
+            if not data.get(key):
+                out.append(f"{rel}: üres `{key}`")
+        if data.get("name") != name:
+            out.append(f"{rel}: a `name` {data.get('name')!r}, nem {name!r}")
+        return out
+    if plat == LEGACY_PLATFORM:
+        try:
+            data = json.loads(text)
+        except ValueError as exc:
+            return [f"{rel}: hibás JSON: {exc}"]
+        if data.get("name") != name:
+            out.append(f"{rel}: a `name` {data.get('name')!r}, nem {name!r}")
+        return out
+    parsed = _frontmatter(text)
+    if parsed is None:
+        return [f"{rel}: nincs frontmatter"]
+    fm, fm_text = parsed
+    if fm.get("name", "").strip('"') != name:
+        out.append(f"{rel}: a `name` {fm.get('name')!r}, nem {name!r}")
+    if not fm.get("description"):
+        out.append(f"{rel}: üres `description`")
+    tools = _tools_list(fm_text)
+    if tools is None:
+        out.append(f"{rel}: olvashatatlan `tools`")
+    elif plat == "antigravity":
+        known = {t for ts in matrix.install_helper().ANTIGRAVITY_TOOL_MAP.values() for t in ts}
+        bad = [t for t in tools if t not in known]
+        if bad:
+            out.append(f"{rel}: ismeretlen Antigravity-eszköz: {bad}")
+    elif plat in ("claude",):
+        bad = [t for t in tools if t not in CLAUDE_TOOLS]
+        if bad:
+            out.append(f"{rel}: ismeretlen Claude Code eszköz: {bad}")
+    return out
+
+
+def _git(*args, cwd=ROOT):
+    return subprocess.run(["git", *args], cwd=cwd, capture_output=True, text=True)
+
+
+def golden_diff(ctx, combo, dest, base, changed):
+    """A `<base>` ref telepítése egy ideiglenes worktree-ből, és a tartalmi diff a naplóba."""
+    wt = ctx.workdir / "base-src"
+    res = _git("worktree", "add", "--detach", str(wt), base)
+    if res.returncode != 0:
+        ctx.log(f"[a `{base}` worktree nem jött létre: {res.stderr.strip()}]")
+        return
+    try:
+        bdest = ctx.workdir / "base-proj"
+        bdest.mkdir()
+        r = layout.install(combo, bdest, src_root=wt)
+        if r.returncode != 0:
+            ctx.log(f"[a `{base}` telepítése bukott: rc={r.returncode}]")
+            return
+        for rel in changed[:40]:
+            a = bdest / rel
+            b = Path(dest) / rel
+            old = normalise(a.read_bytes()).decode("utf-8", "replace").splitlines(True) if a.is_file() else []
+            new = normalise(b.read_bytes()).decode("utf-8", "replace").splitlines(True) if b.is_file() else []
+            ctx.log("".join(difflib.unified_diff(old, new, f"{base}:{rel}", f"most:{rel}", n=2))[:20000])
+    finally:
+        _git("worktree", "remove", "--force", str(wt))
+
+
+def _install_case(combo, selection, manifest):
+    def run(ctx):
+        dest = ctx.workdir / "proj"
+        dest.mkdir()
+        res = layout.install(combo, dest)
+        ctx.log(res.stdout[-4000:])
+        if res.returncode != 0:
+            ctx.log(res.stderr[-4000:])
+            return Result("fail", f"a telepítés bukott (rc={res.returncode}): "
+                                  f"{(res.stderr or res.stdout).strip().splitlines()[-1:]}")
+        problems = check_install(combo, dest)
+        hashes = tree_hashes(dest)
+        ctx.log(f"[{len(hashes)} fájl]")
+        details = {"files": len(hashes)}
+        if selection.accept:
+            details["hashes"] = hashes
+        elif manifest is None:
+            problems.append(f"nincs referencia-jegyzék ({MANIFEST.relative_to(ROOT)}) — "
+                            f"`--level 0 --accept` hozza létre")
+        else:
+            want = manifest.get(combo.key)
+            if want is None:
+                problems.append("a kombináció nincs a referencia-jegyzékben (`--level 0 --accept`)")
+            else:
+                changed = sorted(r for r in set(want) | set(hashes) if want.get(r) != hashes.get(r))
+                if changed:
+                    problems.append(f"{len(changed)} fájl eltér a referencia-jegyzéktől: "
+                                    f"{', '.join(changed[:6])}{' …' if len(changed) > 6 else ''}")
+                    details["changed"] = changed
+                    golden_diff(ctx, combo, dest, selection.base, changed)
+        for p in problems:
+            ctx.log("✗ " + p)
+        if problems:
+            return Result("fail", f"{len(problems)} hiba — {problems[0]}", details)
+        return Result("pass", "", details)
+    return run
+
+
+def finalize(records, selection, run_dir):
+    """`--accept`: a referencia-jegyzék újraírása a futás telepítéseiből (a nem futott
+    kombinációk sorai megmaradnak). Az eltérések összesítése a futás mappájába kerül."""
+    if not selection.accept:
+        return None
+    got = {r["tags"]["combo"]: r["details"]["hashes"] for r in records
+           if r["id"].startswith("T0/install/") and r["status"] == "pass" and "hashes" in r.get("details", {})}
+    if not got:
+        return "nincs elfogadható telepítés (minden T0/install eset bukott?)"
+    old = load_manifest() or {}
+    merged = dict(old)
+    merged.update(got)
+    lines = ["# A T0 referencia-jegyzéke: kombináció · relatív út · SHA-256 (a forrás refje <REF>-re",
+             "# cserélve). A centralizált kombinációk az izolált párjukhoz mért eltérést tárolják",
+             "# (`-` = a fájl ott nincs). Csak `tests/run-framework-test.py --level 0 --accept` írja."]
+    for key in sorted(merged):
+        plat, langs, mode = key.split("/")
+        iso = merged.get(f"{plat}/{langs}/isolated") if mode != "isolated" else None
+        lines += manifest_lines(key, merged[key], iso)
+    GOLDEN.mkdir(parents=True, exist_ok=True)
+    MANIFEST.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    changed = []
+    for key, hashes in sorted(got.items()):
+        before = old.get(key, {})
+        diff = sorted(r for r in set(before) | set(hashes) if before.get(r) != hashes.get(r))
+        if diff:
+            changed.append(f"{key}: {len(diff)} fájl — {', '.join(diff[:8])}{' …' if len(diff) > 8 else ''}")
+    (run_dir / "accept.md").write_text("# Elfogadott változások\n\n" +
+                                       ("\n".join(f"- {c}" for c in changed) or "nincs változás") + "\n",
+                                       encoding="utf-8")
+    return f"a referencia-jegyzék frissítve: {len(got)} kombináció, {len(changed)} változott (accept.md)"
+
+
+# ── a többi eset ─────────────────────────────────────────────────────────────
+
+def _readme_templates(ctx):
+    ih = matrix.install_helper()
+    problems = []
+    for folder, name in ih.ALESPEC_READMES.items():
+        for lang in matrix.langs():
+            p = ROOT / "prompts" / "lang" / lang / name
+            if not p.is_file():
+                problems.append(f"{folder}: nincs README-sablon: prompts/lang/{lang}/{name}")
+    for p in problems:
+        ctx.log(p)
+    return Result("fail", "; ".join(problems)) if problems else Result("pass")
+
+
+def _static_messages(ctx):
+    problems = static_text.check()
+    for p in problems:
+        ctx.log(p)
+    if problems:
+        return Result("fail", f"{len(problems)} script-üzenet a nyelvi táblán kívül "
+                              f"(első: {problems[0]})")
+    return Result("pass")
+
+
+def _state_case(name, lang):
+    def run(ctx):
+        from . import fixture
+        return fixture.check_state(ctx, name, lang)
+    return run
+
+
+def _completeness(ctx):
+    from . import catalog
+    problems = catalog.completeness_problems()
+    for p in problems:
+        ctx.log(p)
+    if problems:
+        return Result("fail", f"{len(problems)} hiány — {problems[0]}")
+    return Result("pass")
+
+
+def cases(scope, selection):
+    manifest = None if selection.accept else load_manifest()
+    out = []
+    for combo in selection.combos():
+        out.append(Case(id=f"T0/install/{combo.key}", layer="T0",
+                        run=_install_case(combo, selection, manifest),
+                        tags={"combo": combo.key, "platform": combo.platform}))
+    if not selection.accept:
+        out.append(Case(id="T0/readme-templates", layer="T0", run=_readme_templates))
+        out.append(Case(id="T0/static/script-messages", layer="T0", run=_static_messages))
+        from . import fixture
+        for name, lang in fixture.states():
+            out.append(Case(id=f"T0/states/{name}/{lang}", layer="T0", run=_state_case(name, lang),
+                            tags={"state": name, "project_lang": lang}))
+        out.append(Case(id="T0/completeness", layer="T0", run=_completeness))
+    return out

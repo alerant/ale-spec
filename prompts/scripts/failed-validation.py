@@ -41,7 +41,7 @@ import re
 import sys
 from pathlib import Path
 
-from lang_keys import fld, load_keys, st
+from lang_keys import fld, load_keys, st, ui
 
 NAME_RE = re.compile(r"^failed-validation-(\d+)\.md$")
 
@@ -78,7 +78,7 @@ def cmd_next(args):
     path = folder_of(args.cycle, args.folder) / f"failed-validation-{n:02d}.md"
     print(f"path: {path.as_posix()}")
     if existing:
-        print(f"előző: {existing[-1][1].name} ({status_of(existing[-1][1].read_text(encoding='utf-8')) or '?'})")
+        print(ui("fvd_previous", name=existing[-1][1].name, v1=status_of(existing[-1][1].read_text(encoding='utf-8')) or '?'))
     return 0
 
 
@@ -109,10 +109,10 @@ def cmd_list(args):
         for p, s_ in hits:
             print(f"{p.relative_to(Path(args.cycle)).as_posix()}: {s_}")
         if not hits:
-            print(f"nincs `{args.status}` állapotú hibaleírás a `{args.folder}/` mappában")
+            print(ui("fvd_no_status", status=args.status, folder=args.folder))
         return 0
     if not items:
-        print(f"nincs hibaleírás a `{args.folder}/` mappában")
+        print(ui("fvd_no_description", folder=args.folder))
         return 0
     for _, p in items:
         print(f"{p.name}: {status_of(p.read_text(encoding='utf-8')) or '?'}")
@@ -122,8 +122,8 @@ def cmd_list(args):
 def is_ds22_born(text):
     """A generált dokumentáció kapujából született leírás: az `Ellenőrzés` mezője
     a `pr-round.py describe --kind ds22` által írt érték."""
-    ui = load_keys().get("ui", {})
-    label, marker = ui.get("fv_check"), ui.get("fv_check_ds22")
+    table = load_keys().get("ui", {})
+    label, marker = table.get("fv_check"), table.get("fv_check_ds22")
     if not label or not marker:
         return False
     m = re.search(r"^\*\*" + re.escape(label) + r":\*\*[ \t]*(.*)$", text, re.MULTILINE)
@@ -156,11 +156,11 @@ def cmd_close(args):
         p.write_text("\n".join(lines), encoding="utf-8")
         changed.append(f"{p.name} ({status} → {closed_word})")
     for c in changed:
-        print(f"lezárva: {c}")
+        print(ui("fvd_closed", c=c))
     if not changed:
-        print(f"nincs lezárandó hibaleírás a `{args.folder}/` mappában")
+        print(ui("fvd_nothing_to_close", folder=args.folder))
     if bad:
-        print("HIBA: nincs státusz-sor ezekben (kézzel nézd meg): " + ", ".join(bad),
+        print(ui("fvd_no_status_line") + ", ".join(bad),
               file=sys.stderr)
         return 1
     return 0
@@ -204,21 +204,20 @@ def cmd_check(args):
     try:
         text = path.read_text(encoding="utf-8")
     except OSError:
-        print(f"HIBA: nem olvasható: {path}", file=sys.stderr)
+        print(ui("fvd_unreadable", path=path), file=sys.stderr)
         return 2
     problems = []
     cause = _field_value(text, "f_fv_cause")
     method = _field_value(text, "f_fv_check_method")
     if not cause or cause.startswith("<"):
-        problems.append(f"hiányzik a `{fld('f_fv_cause')}` mező (`{st('fv_cause_verified')}` | `{st('fv_cause_assumed')}`)")
+        problems.append(ui("fvd_c074", v1=fld('f_fv_cause'), v2=st('fv_cause_verified'), v3=st('fv_cause_assumed')))
     if not method or method.startswith("<"):
-        problems.append(f"hiányzik az `{fld('f_fv_check_method')}` mező")
+        problems.append(ui("fvd_c075", v1=fld('f_fv_check_method')))
     low = (cause or "").strip("` ").lower()
     verified = low.startswith(st("fv_cause_verified").lower())
     assumed = low.startswith(st("fv_cause_assumed").lower())
     if cause and not cause.startswith("<") and not (verified or assumed):
-        problems.append(f"a `{fld('f_fv_cause')}` értéke ismeretlen (`{cause}`) — `{st('fv_cause_verified')}` vagy "
-                        f"`{st('fv_cause_assumed')}`")
+        problems.append(ui("fvd_c076", v1=fld('f_fv_cause'), cause=cause, v2=st('fv_cause_verified'), v3=st('fv_cause_assumed')))
     if verified and method:
         refs = re.findall(r"`([^`]+)`", method) or [method.split()[0]]
         found = False
@@ -232,9 +231,7 @@ def cmd_check(args):
                 found = True
                 break
         if not found:
-            problems.append(f"`{fld('f_fv_cause')}: {st('fv_cause_verified')}`, de az `{fld('f_fv_check_method')}` "
-                            f"fájlja nincs meg a bizonyíték-mappában (`{path.parent.as_posix()}`) és a repóban sem: "
-                            + ", ".join(f"`{r}`" for r in refs))
+            problems.append(ui("fvd_c077", v1=fld('f_fv_cause'), v2=st('fv_cause_verified'), v3=fld('f_fv_check_method'), v4=path.parent.as_posix(), v5=", ".join(f"`{r}`" for r in refs)))
     if assumed:
         how = _section(text, ("Hogyan folytasd", "How to continue"))
         first = next((l.strip() for l in how.splitlines() if l.strip()), "")
@@ -242,8 +239,7 @@ def cmd_check(args):
         if not (first.lower().lstrip("*_>„\"").startswith(word.lower())
                 or first.lower().lstrip("*_>„\"").startswith("előbb az ok ellenőrzése")
                 or first.lower().lstrip("*_>„\"").startswith("first verify the cause")):
-            problems.append(f"`{fld('f_fv_cause')}: {st('fv_cause_assumed')}`, de a „Hogyan folytasd” első lépése "
-                            f"nem az ok ellenőrzése (a sor így kezdődjön: „{word}: …”), hanem: `{first[:80]}`")
+            problems.append(ui("fvd_c078", v1=fld('f_fv_cause'), v2=st('fv_cause_assumed'), word=word, v3=first[:80]))
     prior = _field_value(text, "f_fv_predecessor") if "f_fv_predecessor" in load_keys().get("fields", {}) else None
     if prior is None:
         m = re.search(r"^\*\*(?:Előzmény|Predecessor):\*\*[ \t]*(.*)$", text, re.MULTILINE)
@@ -252,46 +248,44 @@ def cmd_check(args):
         pc = _field_value(text, "f_fv_prior_cause")
         ok_words = [st(k).lower() for k in ("fv_prior_same", "fv_prior_other", "fv_prior_unexamined")]
         if not pc or not any(pc.strip("` ").lower().startswith(w) for w in ok_words):
-            problems.append(f"van előzmény (`{prior}`), de hiányzik vagy érvénytelen „{fld('f_fv_prior_cause')}” "
-                            "mondata (" + " | ".join(f"`{w}`" for w in ok_words) + ")")
+            problems.append(ui("fvd_c079", prior=prior, v1=fld('f_fv_prior_cause'), v2=" | ".join(f"`{w}`" for w in ok_words)))
     for p_ in problems:
         print(f"✗ {p_}", file=sys.stderr)
     if problems:
         print("VERDICT: FAIL", file=sys.stderr)
         return 1
-    print(f"✓ {path.name}: a kiváltó ok rendben ({cause})")
+    print(ui("fvd_cause_ok", name=path.name, cause=cause))
     return 0
 
 
 def main():
     _force_utf8_output()
-    ap = argparse.ArgumentParser(description="A validálási hibaleírások sorszáma és lezárása.")
+    ap = argparse.ArgumentParser(description=ui("fvd_h050"))
     sub = ap.add_subparsers(dest="cmd", required=True)
     for name, func in (("next", cmd_next), ("list", cmd_list), ("close", cmd_close)):
         sp = sub.add_parser(name)
-        sp.add_argument("cycle", help="a ciklus mappája (specs/cycle-NN-<name>)")
+        sp.add_argument("cycle", help=ui("fvd_h054"))
         sp.add_argument("--folder", default="validate",
-                        help="a validálás mappája a test-report/ alatt (alap: validate)")
+                        help=ui("fvd_h055"))
         if name == "list":
             sp.add_argument("--status", default=None,
-                            help="csak az ilyen státuszú leírások (pl. bedolgozva / incorporated)")
+                            help=ui("fvd_h056"))
         if name == "close":
             sp.add_argument("--round", default="0",
-                            help="a zöld kör száma (a --ds22 mellett nem kell)")
+                            help=ui("fvd_h057"))
             sp.add_argument("--timestamp", required=True, help="YYYY-MM-DD HH:MM")
             sp.add_argument("--ds22", action="store_true",
-                            help="csak a generált dokumentáció kapujából született leírások "
-                                 "(a kapu zöld futása után)")
+                            help=ui("fvd_h058"))
         sp.set_defaults(func=func)
-    sp = sub.add_parser("check", help="a hibaleírás kiváltó okának ellenőrzése a commit előtt")
-    sp.add_argument("file", help="a hibaleírás (test-report/<mappa>/failed-validation-NN.md)")
-    sp.add_argument("--repo", default=".", help="a repó gyökere a `fájl:sor` feloldásához")
+    sp = sub.add_parser("check", help=ui("fvd_h051"))
+    sp.add_argument("file", help=ui("fvd_h052"))
+    sp.add_argument("--repo", default=".", help=ui("fvd_h053"))
     sp.set_defaults(func=cmd_check, cycle=None)
     args = ap.parse_args()
     if args.cmd == "check":
         return cmd_check(args)
     if not Path(args.cycle).is_dir():
-        print(f"HIBA: nincs ilyen ciklusmappa: {args.cycle}", file=sys.stderr)
+        print(ui("fvd_no_cycle_dir", cycle=args.cycle), file=sys.stderr)
         return 2
     return args.func(args)
 

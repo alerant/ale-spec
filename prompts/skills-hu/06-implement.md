@@ -345,7 +345,7 @@ python3 <platform-scripts-mappa>/run-tests.py \
 - **`exit 0`** → a kimenet kategóriánként hozza a kiadott parancsot és a `X passed / Y failed / Z skipped` darabszámokat; a bizonyíték a fázis-mappába kerül, és a záró committal megy be.
 - **`exit 1`** → van bukott kategória: ez **ugyanaz a 3-próba szabály**, mint a `[CHECK]`-nél — javítsd a bukást, futtasd újra, és a naplózás a `check-log.md`-be megy. Háromszori bukás után állj meg és kérdezz.
 - **`exit 2`** → a plan-ben nincs gépi tábla (régi ciklus): ez nem a te hibád és nem megállás — jelezd egy sorban a fázis záró üzenetében, hogy a `03` táblája hiányzik.
-- **`MEGJEGYZÉS (PH1)` sor „nincs mit futtatni"** → a tábla minden sora `<status:phase_validate>`-only. Menj tovább.
+- **`<ui:mk_note_ph1>` sor „nincs mit futtatni"** → a tábla minden sora `<status:phase_validate>`-only. Menj tovább.
 
 > **Ez nem új megállási pont (IM1).** A futtatás a fázis lezárásának része, ugyanabban a körben — a `[CHECK]`-ekkel ellentétben taskonként **nem** fut.
 

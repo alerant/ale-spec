@@ -23,7 +23,12 @@ A `<lista>` lehet útvonal (`improvements/improvement-cycles/improve-list21.1.md
   - és nincs nyitott kérdés: a `-tasks.md` B szakaszában nincs `[ ]` állapotú `` `Q…` `` sor,
     a lista Kérdések szakaszában nem áll a „nyitva” szó.
 `can-merge`: a fejléc `Végrehajtás kész`, a `-tasks.md` Végrehajtás szakasza teljesen
-pipálva, és az `improvement-status.py --check` zöld.
+pipálva, az `improvement-status.py --check` zöld, és a `tests/results/` alatt van egy zöld
+keret-teszt futás (`tests/run-framework-test.py`) erre a listára: a `summary.json` terve ez a
+lista, a futás commitja az ág csúcsának őse (vagy maga a csúcs), azóta csak a kör saját fájljai
+változtak (a lista, a `-tasks.md`, a `-validation.md`, az állapot-tábla), és a futáskor a
+munkafa tiszta volt, vagy csak ezek voltak piszkosak. A `tests/results/` gitignore-olt: a
+kapu azon a gépen és klónban fut, ahol a végrehajtás.
 
 Kilépő kód: 0 = a kapu átenged, 1 = a kapu zár (az ok a kimeneten), 2 = használati hiba.
 
@@ -31,6 +36,7 @@ REPÓ-KARBANTARTÓ eszköz: a célprojektbe NEM települ.
 """
 import argparse
 import difflib
+import json
 import re
 import subprocess
 import sys
@@ -296,7 +302,49 @@ def can_merge(root, path):
                        capture_output=True, text=True)
     if r.returncode != 0:
         raise Closed("az állapot-tábla nem naprakész: " + (r.stdout + r.stderr).strip())
-    return f"OK: {path.name} — `{st}`, a Végrehajtás szakasz {len(ticks)} tétele pipálva, a tábla naprakész"
+    run = green_test_run(root, path)
+    return (f"OK: {path.name} — `{st}`, a Végrehajtás szakasz {len(ticks)} tétele pipálva, a tábla naprakész, "
+            f"zöld keret-teszt: {run}")
+
+
+def green_test_run(root, path):
+    """A legutóbbi zöld keret-teszt futás erre a listára, amely az ág mai állapotára érvényes."""
+    own = {str(p.relative_to(root)) for p in (path, tasks_of(path),
+                                               path.with_name(path.stem + "-validation.md"))}
+    own.add("improvements/improvement-status.md")
+    results = root / "tests" / "results"
+    reasons = []
+    for summary in sorted(results.glob("*/summary.json"), reverse=True) if results.is_dir() else []:
+        try:
+            data = json.loads(summary.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        plan = data.get("plan") or {}
+        if Path(plan.get("path") or "").name != path.name:
+            continue
+        name = summary.parent.name
+        if data.get("exit_code") != 0 or not data.get("valid_for_closure", True):
+            reasons.append(f"{name}: nem zöld vagy szűkített (`dev`) futás")
+            continue
+        commit = data.get("commit") or ""
+        anc = subprocess.run(["git", "merge-base", "--is-ancestor", commit, "HEAD"], cwd=root,
+                             capture_output=True, text=True)
+        if not commit or anc.returncode != 0:
+            reasons.append(f"{name}: a futás commitja (`{commit[:7]}`) nem az ág csúcsának őse")
+            continue
+        diff = subprocess.run(["git", "diff", "--name-only", commit, "HEAD"], cwd=root,
+                              capture_output=True, text=True).stdout.split()
+        other = sorted(set(diff) - own)
+        dirty = sorted(set(data.get("dirty") or []) - own)
+        if other or dirty:
+            reasons.append(f"{name}: azóta (vagy a futáskor piszkosan) más fájl is változott — "
+                           + ", ".join((other + dirty)[:5]))
+            continue
+        return f"`tests/results/{name}` (`{commit[:7]}`)"
+    hint = ("; ".join(reasons[:3]) + " — ") if reasons else ""
+    raise Closed(f"{hint}nincs zöld keret-teszt futás erre a listára az ág mai állapotán; futtasd: "
+                 f"python3 tests/run-framework-test.py --auto --plan "
+                 f"improvements/improvement-cycles/{path.name}")
 
 
 def main():

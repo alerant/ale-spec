@@ -8,6 +8,10 @@
 # használjuk, a többit interaktívan kérdezzük.
 #   .\install.ps1 -Platform claude -PromptLang en -ProjectLang hu -Path C:\projekt
 # ─────────────────────────────────────────────────────────────────────────────
+# `CmdletBinding`: egy elgépelt vagy ismeretlen paraméterre maga a PowerShell áll meg
+# hibával — enélkül csendben kimaradna, és a telepítő interaktív módba lépne (CI-ben a
+# bemenetre várva akadna el); az `install.sh` ugyanerre `exit 2`-vel áll meg.
+[CmdletBinding()]
 param(
     # Az `antigravity-legacy` deprecated (agent.json, az agy 1.2.11 előtti CLI-knek):
     # csak -Force mellett telepít.
@@ -515,16 +519,6 @@ function Ask-Languages {
     $pl = Get-LangLabel $script:PROMPT_LANG_CHOICE
     $jl = Get-LangLabel $script:PROJECT_LANG_CHOICE
     Write-Success "Prompt nyelve: ${BOLD}$pl${RESET} · Projekt nyelve: ${BOLD}$jl${RESET}"
-
-    # A §10 óta a kapu-scriptek a `lang-keys.json`-ból illesztenek: az artefaktum-
-    # oldal nyelvhelyes, csak a konzol-üzenet maradt magyar (LG10).
-    if ($script:PROJECT_LANG_CHOICE -eq "en") {
-        Write-Host ""
-        Write-Warn "A projekt nyelve ${BOLD}English${RESET}: a kapu-scriptek ${BOLD}konzol-üzenetei${RESET} magyarok."
-        Write-Host "  ${GRAY}Az artefaktumokat ez nem érinti — a kapuk a telepített lang-keys.json"
-        Write-Host "  angol szekciónevei szerint illesztenek és írnak. Csak a futtatónak szóló"
-        Write-Host "  kimenet marad magyar.${RESET}"
-    }
 }
 
 # ── 2/c. lépés: A ciklusvég üzemmódja és a CI-ágens ────────────────

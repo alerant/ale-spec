@@ -1,0 +1,11 @@
+# A T1′ (Pester) futtató képe: a hivatalos PowerShell-kép rögzített címkével, mellé a
+# telepítő függőségei (python3, git) és a Pester rögzített verziója. A `pwsh` a tesztben
+# MINDIG ebből a konténerből fut — akkor is, ha a gépen van helyi `pwsh` —, így a futás
+# gépenként azonos.
+FROM mcr.microsoft.com/powershell:lts-7.4-ubuntu-22.04
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends python3 git \
+ && rm -rf /var/lib/apt/lists/* \
+ && git config --system --add safe.directory '*'
+RUN pwsh -NoLogo -NoProfile -Command \
+    "Set-PSRepository PSGallery -InstallationPolicy Trusted; Install-Module Pester -RequiredVersion 5.7.1 -Scope AllUsers -Force"

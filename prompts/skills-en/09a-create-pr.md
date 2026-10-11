@@ -43,7 +43,7 @@ This is the **first step of the end of the cycle on the two-step (PR) path**: **
 
 ## <field:f_prerequisite>
 
-0. **Identifying the cycle:** if the user named a cycle/file, use that; otherwise offer the most recent `specs/cycle-*` folder for confirmation — <!-- INCLUDE:lang/common.md#ciklus-beazonositas --> — and wait for the answer before moving on.
+0. **Identifying the cycle:** if the user named a cycle/file — or, in a machine run, the adapter passed it (`input: @specs/…`) —, use that, and do not ask back for confirmation; otherwise offer the most recent `specs/cycle-*` folder for confirmation — <!-- INCLUDE:lang/common.md#ciklus-beazonositas --> — and wait for the answer before moving on.
 
 1. **`conventions.md`:** read the `## <sec:cv_merge_strategy>` and the `## <sec:cv_review_and_merge>` section. If the file does not exist, STOP — they should return to phase `00`.
 

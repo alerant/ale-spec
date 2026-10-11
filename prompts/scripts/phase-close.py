@@ -54,7 +54,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
 from doc_parsers import pr_submission  # noqa: E402
-from lang_keys import fld, lang, st, ui  # noqa: E402
+from lang_keys import fld, lang, st, ui, doc  # noqa: E402
 
 LINKS_FILE = HERE / "phase-close-links.json"
 ROADMAP = Path("specs/roadmap.md")
@@ -63,7 +63,7 @@ CYCLE_DIR_RE = re.compile(r"(cycle-\d+[-_][\w.-]+)")
 
 
 def fail(msg):
-    print(f"HIBA: {msg}", file=sys.stderr)
+    print(ui("pcl_error", msg=msg), file=sys.stderr)
     sys.exit(2)
 
 
@@ -144,7 +144,7 @@ def next_roadmap_cycle(cycle_name):
     """Az első `cycle-NN` címsor a mostani UTÁN, `✅` nélkül — vagy None. Hiányzó
     roadmap → `exit 2`."""
     if not ROADMAP.is_file():
-        fail(f"a `{ROADMAP}` nem található — a következő lépés a roadmapból dől el")
+        fail(ui("pcl_no_roadmap", ROADMAP=ROADMAP))
     text = ROADMAP.read_text(encoding="utf-8")
     m = re.search(r"cycle-(\d+)", cycle_name or "")
     current = int(m.group(1)) if m else -1
@@ -205,8 +205,7 @@ def cycle_end_next(c):
     """A ciklusvég parancsa a `PR submission` mező szerint (`exit 2`, ha nincs)."""
     flag = pr_submission(ARGS.conventions)
     if flag is None:
-        fail(f"a `{ARGS.conventions}` `## Review and merge` szekciójának `PR submission` "
-             "mezője hiányzik vagy érvénytelen (`yes` / `no`) — a ciklusvég ága ebből dől el")
+        fail(ui("pcl_no_pr_submission", conventions=ARGS.conventions))
     if flag:
         return f"/as-create-pr input: @{c}", "as-create-pr"
     return f"/as-merge-deploy-test input: @{c}", "as-merge-deploy-test"
@@ -223,14 +222,13 @@ def stop_next(c, desc_path, rerun):
     """(parancs | None, link-kulcs, megjegyzés-kulcs | None, megjegyzés-paraméterek) egy
     megállás után, a hibaleírás `Javasolt fázis` mezője szerint."""
     if not desc_path:
-        fail("megállásnál kötelező a `--failure-description <fájl>` — a parancs a hibaleírás "
-             "`" + fld("f_fv_phase") + "` mezőjéből dől el")
+        fail(ui("pcl_need_failure_desc") + fld("f_fv_phase") + ui("pcl_need_failure_desc_tail"))
     p = Path(desc_path)
     if not p.is_file():
-        fail(f"a hibaleírás nem található: {desc_path}")
+        fail(ui("pcl_desc_missing", desc_path=desc_path))
     phase = fv_field(p.read_text(encoding="utf-8"), "f_fv_phase")
     if not phase:
-        fail(f"a `{desc_path}` `{fld('f_fv_phase')}` mezője hiányzik")
+        fail(ui("pcl_desc_field_missing", desc_path=desc_path, v1=fld('f_fv_phase')))
     low = phase.lower().strip("`")
     rel = cycle_rel(p)
     if re.match(r"^`?0?6\b", low):
@@ -321,7 +319,7 @@ def emit(links, command, link_key, note_key=None, note_args=None, extra=None, re
 
 def main():
     global ARGS
-    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    ap = argparse.ArgumentParser(description=doc(__doc__.split("\n")[0], "pcl_doc"))
     ap.add_argument("--phase", required=True,
                     choices=["00", "01", "02", "03a", "03b", "04", "05", "06", "07", "08", "09", "09a",
                              "09b", "quick-flow", "validate-quick-flow", "report-bug",
@@ -332,10 +330,10 @@ def main():
     ap.add_argument("--conventions", default="conventions.md")
     ARGS = ap.parse_args()
     if ARGS.phase not in ("00",) and not ARGS.cycle:
-        fail("a `--cycle <ciklus-mappa>` kötelező ennél a fázisnál")
+        fail(ui("pcl_cycle_required"))
     c = cycle_rel(ARGS.cycle) if ARGS.cycle else None
     if c and not Path(c).is_dir() and ARGS.phase != "01":
-        fail(f"nincs ilyen ciklusmappa: {ARGS.cycle}")
+        fail(ui("pcl_no_cycle_dir", cycle=ARGS.cycle))
     links = load_links()
     ph, res = ARGS.phase, ARGS.result
 
@@ -343,7 +341,7 @@ def main():
         rerun = {"07": f"/as-validate input: @{c}", "validate-quick-flow": f"/as-validate-quick-flow input: @{c}",
                  "09": f"/as-merge-deploy-test input: @{c}", "09b": f"/as-merge input: @{c}"}.get(ph)
         if rerun is None:
-            fail(f"a `{ph}` fázisnak nincs megállási ága ebben a scriptben")
+            fail(ui("pcl_no_stop", ph=ph))
         cmd, key, note, args = stop_next(c, ARGS.failure_description, rerun)
         # Egy megállás (hibaleírás, kimerült hurok, drift-javaslat) a keret elakadása is
         # lehet: egy sor emlékeztet a hibajelentés parancsára. A sikeres záráson nincs.
@@ -389,7 +387,7 @@ def main():
         return emit(links, cmd, "main-ahead")
     nxt = full_flow_next(c, ph)
     if nxt is None:
-        fail(f"a `{ph}` fázisnak nincs következő lépése ebben a scriptben")
+        fail(ui("pcl_no_next", ph=ph))
     return emit(links, *nxt)
 
 

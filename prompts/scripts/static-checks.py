@@ -76,7 +76,7 @@ from pathlib import Path
 
 import os
 
-from lang_keys import fld, sec
+from lang_keys import fld, sec, ui
 from secrets_env import load_secrets
 from sonar_common import (base_scan, check_reachable, cycle_token, ensure_local_server,
                           is_local_url, local_scan_command, project_exists, project_key_for,
@@ -195,69 +195,61 @@ def _force_utf8_output():
 def main():
     _force_utf8_output()
     load_secrets()  # a scanner gyermekfolyamatként örökli az env varokat
-    ap = argparse.ArgumentParser(description="Statikus és biztonsági ellenőrzések a conventions.md listájából.")
+    ap = argparse.ArgumentParser(description=ui("stc_h163"))
     ap.add_argument("--conventions", default="conventions.md")
     ap.add_argument("--round-dir", required=True,
-                    help="a kör mappája (repó-gyökér bázisú útvonal) — ide kerülnek a naplók")
+                    help=ui("stc_h164"))
     ap.add_argument("--only", action="append", default=[],
-                    help="csak ez az ellenőrzés fusson (ismételhető — gyors körben a bukott elem)")
+                    help=ui("stc_h165"))
     ap.add_argument("--cycle", default=None,
-                    help="a ciklus mappája vagy neve (`{cycle}` helyőrző); alapból a --round-dir-ből")
-    ap.add_argument("--timeout", type=int, default=1800, help="ellenőrzésenként, másodpercben")
+                    help=ui("stc_h166"))
+    ap.add_argument("--timeout", type=int, default=1800, help=ui("stc_h167"))
     ap.add_argument("--phase", choices=PHASES, default="validate",
-                    help="melyik fázis sorai fussanak (a tábla `Fázis` oszlopa szerint): a `06` a "
-                         "fázis végén `implement`, a validálás `validate` (alap)")
+                    help=ui("stc_h168"))
     ap.add_argument("--ci", action="store_true",
-                    help="a PR körében fut (a `pr-validate/` alatti --round-dir is ezt jelenti): "
-                         "központi Sonar nélkül a `Sonar in CI` mező dönt")
+                    help=ui("stc_h169"))
     args = ap.parse_args()
 
     conv = Path(args.conventions)
     if not conv.is_file():
-        print(f"HIBA: nincs ilyen fájl: {conv}", file=sys.stderr)
+        print(ui("stc_no_file", conv=conv), file=sys.stderr)
         return 2
     checks = parse_checks(conv.read_text(encoding="utf-8"))
     if checks is None:
-        print(f"HIBA: a `{conv}`-ben nincs `## {sec('cv_static_checks')}` szekció — a "
-              "statikus lépés nem találgat parancsot. Pótold a szekciót a projekt-konvenciók "
-              "sablonja szerint (ha nincs ilyen ellenőrzés, egy üres táblával, kimondva).",
+        print(ui("stc_no_section", conv=conv, v1=sec('cv_static_checks')),
               file=sys.stderr)
         return 2
     placeholders = [c["name"] for c in checks if re.fullmatch(r"<[^<>]*>", c["command"])]
     if placeholders:
-        print("HIBA: kitöltetlen sor a listában (sablon-helyőrző a parancs helyén): "
-              + ", ".join(placeholders) + " — pótold a valós parancsot, vagy töröld a sort.",
+        print(ui("stc_unfilled_row")
+              + ", ".join(placeholders) + ui("stc_unfilled_row_tail"),
               file=sys.stderr)
         return 2
     bad_phase = [c["name"] for c in checks if c["phases"] is None]
     if bad_phase:
-        print("HIBA: ismeretlen vagy üres `Fázis` érték a listában: " + ", ".join(bad_phase)
-              + " — érvényes: `implement`, `validate` (vesszős felsorolásban).", file=sys.stderr)
+        print(ui("stc_bad_phase") + ", ".join(bad_phase)
+              + ui("stc_bad_phase_tail"), file=sys.stderr)
         return 2
     sonar_impl = [c["name"] for c in checks if c["sonar"] and "implement" in c["phases"]]
     if sonar_impl:
-        print("HIBA: a Sonar-elemzés sora `implement` fázisú: " + ", ".join(sonar_impl)
-              + " — a Sonar csak a validálásban fut (szervert kér, lassú); a `06` végén csak "
-                "gyors, szerver nélküli ellenőrzés futhat. Írd a cellát `validate`-re.",
+        print(ui("stc_sonar_implement") + ", ".join(sonar_impl)
+              + ui("stc_sonar_implement_tail"),
               file=sys.stderr)
         return 2
     legacy = [c["name"] for c in checks if c["legacy"]]
     if legacy:
-        print("FIGYELEM: a lista háromoszlopos (régi alak) — minden sora `validate` fázisú. "
-              "A `Fázis` oszloppal (`implement`, `validate`) a gyors ellenőrzések a `06` végén "
-              "is futhatnak.", file=sys.stderr)
+        print(ui("stc_three_columns"), file=sys.stderr)
     checks = [c for c in checks if args.phase in c["phases"]]
     if args.only:
         wanted = {o.strip().lower() for o in args.only}
         unknown = wanted - {c["name"].lower() for c in checks}
         if unknown:
-            print("HIBA: nincs ilyen ellenőrzés a listában: " + ", ".join(sorted(unknown)),
+            print(ui("stc_no_such_check") + ", ".join(sorted(unknown)),
                   file=sys.stderr)
             return 2
         checks = [c for c in checks if c["name"].lower() in wanted]
     if not checks:
-        print(f"· a `## {sec('cv_static_checks')}` listában nincs `{args.phase}` fázisú "
-              "ellenőrzés — nincs mit futtatni")
+        print(ui("stc_no_phase_checks", v1=sec('cv_static_checks'), phase=args.phase))
         return 0
 
     round_dir = Path(args.round_dir)
@@ -268,34 +260,31 @@ def main():
         # van Sonar-ellenőrzés, de nincs Sonar-szakasz — a hiányzó szakasz itt hiba
         _, mode_err = read_mode(conv, strict=True)
     if mode_err and any(c["sonar"] for c in checks):
-        print("HIBA: " + mode_err, file=sys.stderr)
+        print(ui("stc_error_prefix") + mode_err, file=sys.stderr)
         return 2
     in_ci = args.ci or "/pr-validate/" in "/" + round_dir.as_posix() + "/"
     has_sonar = any(c["sonar"] for c in checks)
     if has_sonar and in_ci and mode == "local":
         ci_mode = read_ci_mode(conv)
         if ci_mode is None:
-            print(f"HIBA: a PR körében központi Sonar nélkül a `{fld('f_sonar_in_ci')}` mező dönt "
-                  "(`container` · `none`), de a `conventions.md` Sonar-szekciójában nincs ilyen "
-                  "mező — a CI nem találgat: emberi döntés kell (a mező pótlása az `00` szerint).",
+            print(ui("stc_no_mode_field", v1=fld('f_sonar_in_ci')),
                   file=sys.stderr)
             return 2
         if ci_mode == "none":
             mode = "none"
-            print(f"· a PR körében a Sonar kimarad (`{fld('f_sonar_in_ci')}: none`)")
+            print(ui("stc_pr_sonar_skipped", v1=fld('f_sonar_in_ci')))
     if mode == "none":
         skipped = [c["name"] for c in checks if c["sonar"]]
         for name in skipped:
-            print(f"- {name}: kihagyva (Sonar mode: none)")
+            print(ui("stc_skipped", name=name))
         checks = [c for c in checks if not c["sonar"]]
         if not checks:
             return 0
     elif mode == "local" and any(c["sonar"] for c in checks):
         ok, msg = ensure_local_server(conv)
         if not ok:
-            print(f"HIBA (környezet): {msg}", file=sys.stderr)
-            print("EREDMÉNY: AZ ELEMZÉS NEM INDULT EL — a keret helyi Sonar szervere nem indítható "
-                  "(környezeti hiba, a hurok nem javítja)")
+            print(ui("stc_env_error", msg=msg), file=sys.stderr)
+            print(ui("stc_local_sonar_down"))
             return 4
         print(f"· {msg}")
     elif mode == "remote" and any(c["sonar"] for c in checks):
@@ -304,14 +293,12 @@ def main():
             ok, msg = check_reachable(st["url"], st["key"], st["token"])
             if not ok:
                 # a felhasználó kezelte helyi Sonar: nem a keret indítja — rákérdezés, nem magától
-                print(f"HIBA (környezet): a `remote` Sonar a helyi gépen fut ({st['url']}), de nem érhető "
-                      f"el: {msg}. Nem a keret kezeli, ezért nem indítom el magamtól — kérdezd meg a "
-                      "felhasználót, elindíthatod-e (például `podman start <a konténer neve>`).",
+                print(ui("stc_remote_local_down", v1=st['url'], msg=msg),
                       file=sys.stderr)
-                print("EREDMÉNY: AZ ELEMZÉS NEM INDULT EL — a helyi, nem a keret kezelte Sonar nem fut")
+                print(ui("stc_unmanaged_down"))
                 return 4
     if any("{cycle}" in c["command"] for c in checks) and not cycle:
-        print("HIBA: a parancsban `{cycle}` áll, de a ciklus nem állapítható meg — add meg a --cycle kapcsolóval.",
+        print(ui("stc_no_cycle"),
               file=sys.stderr)
         return 2
     results, failed, not_started, failed_items = [], [], [], []
@@ -335,7 +322,7 @@ def main():
                     log.write_text(msg + "\n", encoding="utf-8")
                     results.append({"name": c["name"], "command": cmd, "exit": 4, "analysis": True,
                                     "log": log.as_posix(),
-                                    "verdict": f"✗ az alap-scan nem futott le — környezeti hiba: {msg}"})
+                                    "verdict": ui("stc_d_base_scan", msg=msg)})
                     not_started.append(c["name"])
                     print(f"- {c['name']}: alap-scan → ✗ {msg}")
                     continue
@@ -345,7 +332,7 @@ def main():
                                   encoding="utf-8", errors="replace", timeout=args.timeout)
             code, out = proc.returncode, (proc.stdout or "") + (proc.stderr or "")
         except subprocess.TimeoutExpired:
-            code, out = 124, f"időtúllépés ({args.timeout} s)"
+            code, out = 124, ui("stc_c193", timeout=args.timeout)
         log.write_text(out, encoding="utf-8")
         sarif = sarif_rule(c["failure"])
         if sarif and not c["sonar"]:
@@ -353,45 +340,43 @@ def main():
                               .replace("{cycle}", cycle or "{cycle}"))
             found = sarif_findings(sarif_path)
             if found is None:
-                verdict = (f"✗ az elemzés nem adott SARIF-ot (`{sarif_path.as_posix()}`, kilépő kód "
-                           f"{code}) — környezeti hiba")
+                verdict = (ui("stc_c194", v1=sarif_path.as_posix(), code=code))
                 not_started.append(c["name"])
             else:
                 limit = SEVERITIES.index(sarif[1])
                 above = [f for f in found if SEVERITIES.index(f[2]) >= limit]
                 below = [f for f in found if SEVERITIES.index(f[2]) < limit]
                 if above:
-                    verdict = (f"✗ bukott — {len(above)} találat a küszöb (≥ {sarif[1]}) felett, "
-                               f"{len(below)} alatta (csak riport)")
+                    verdict = (ui("stc_c197", v1=len(above), v2=sarif[1], v3=len(below)))
                     for rule, where, sev, msg in above:
                         failed_items.append(f"static: {c['name']}: {rule} {where} ({sev})")
                     failed.append(c["name"])
                 else:
-                    verdict = f"✓ zöld — 0 találat ≥ {sarif[1]} ({len(below)} alatta, csak riport)"
+                    verdict = ui("stc_c198", v1=sarif[1], v2=len(below))
                 results.append({"name": c["name"], "command": cmd, "exit": code,
                                 "analysis": False, "log": log.as_posix(), "verdict": verdict,
                                 "sarif": sarif_path.as_posix(), "threshold": sarif[1],
                                 "findings": [{"rule": r, "where": w, "severity": sv, "message": m}
                                              for r, w, sv, m in found]})
-                print(f"- {c['name']}: `{cmd}` → {verdict} · napló: {log.as_posix()}")
+                print(ui("stc_row", v1=c['name'], cmd=cmd, verdict=verdict, v2=log.as_posix()))
                 for rule, where, sev, msg in above:
                     print(f"    ✗ {rule} {where} ({sev}) {msg}")
                 continue
             results.append({"name": c["name"], "command": cmd, "exit": code, "analysis": False,
                             "log": log.as_posix(), "verdict": verdict})
-            print(f"- {c['name']}: `{cmd}` → {verdict} · napló: {log.as_posix()}")
+            print(ui("stc_row", v1=c['name'], cmd=cmd, verdict=verdict, v2=log.as_posix()))
             continue
         if code == 0:
-            verdict = "elindult — az ítéletet a sonar-gate.py adja" if c["sonar"] else "✓ zöld"
+            verdict = ui("stc_c191") if c["sonar"] else ui("stc_c192")
         elif c["sonar"]:
-            verdict = f"✗ az elemzés el sem indult (kilépő kód {code}) — környezeti hiba"
+            verdict = ui("stc_c195", code=code)
             not_started.append(c["name"])
         else:
-            verdict = f"✗ bukott (kilépő kód {code})"
+            verdict = ui("stc_c196", code=code)
             failed.append(c["name"])
         results.append({"name": c["name"], "command": cmd, "exit": code,
                         "analysis": c["sonar"], "log": log.as_posix(), "verdict": verdict})
-        print(f"- {c['name']}: `{cmd}` → {verdict} · napló: {log.as_posix()}")
+        print(ui("stc_row", v1=c['name'], cmd=cmd, verdict=verdict, v2=log.as_posix()))
 
     (round_dir / "static-checks.json").write_text(
         json.dumps({"results": results}, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
@@ -402,13 +387,13 @@ def main():
     for item in failed_items:
         print(f"failure-counter --failed-item: \"{item}\"")
     if not_started:
-        print("EREDMÉNY: AZ ELEMZÉS NEM INDULT EL — " + ", ".join(not_started)
-              + " (környezeti hiba, a hurok nem javítja)")
+        print(ui("stc_not_started") + ", ".join(not_started)
+              + ui("stc_env_failure"))
         return 4
     if failed:
-        print("EREDMÉNY: BUKOTT — " + ", ".join(failed))
+        print(ui("stc_failed") + ", ".join(failed))
         return 1
-    print("EREDMÉNY: OK")
+    print(ui("stc_result_ok"))
     return 0
 
 

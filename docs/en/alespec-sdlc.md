@@ -39,7 +39,7 @@ The version is semver: `MAJOR.MINOR.PATCH`.
 
 | Digit | Who steps it | When |
 |---|---|---|
-| `MAJOR` | **the framework proposes, the user approves** | on a signal (see below); the `Version step: major` field of `plan.md` — on a bump the `MINOR` and the `PATCH` reset to zero |
+| `MAJOR` | **the framework proposes, the user approves** | on a signal (see below); the `Version step: major` field of `plan.md` (a machine field: any other value is stopped by the gate of `03a` and `05`, `VS1`) — on a bump the `MINOR` and the `PATCH` reset to zero |
 | `MINOR` | **the framework** | every normal cycle |
 | `PATCH` | **the framework** | a bugfix cycle |
 

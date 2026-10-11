@@ -17,3 +17,6 @@ secrets/*
 .claude/skills/asdev-*
 .claude/agents/improvement-validator.md
 .claude/agents/*.asdev-installed
+
+# A keret saját tesztkészletének eredményei (tests/run-framework-test.py)
+/tests/results/

@@ -49,8 +49,8 @@ NEUTRAL_TOKENS = {
     "task-marker": re.compile(r"\[(?:RED|GREEN|CHECK|OPS|analyze-loop|validate-loop)\]"),
     "útvonal": re.compile(r"(?<![\w/.-])[\w.-]*[\w-]\.(?:md|py|json|sh|ps1|xml|yml|toml)\b"),
 }
-TOKEN_RE = re.compile(r"<(sec|field|status):([a-z0-9_]+)>")
-TOKEN_GROUPS = {"sec": "sections", "field": "fields", "status": "status"}
+TOKEN_RE = re.compile(r"<(sec|field|status|ui):([a-z0-9_]+)>")
+TOKEN_GROUPS = {"sec": "sections", "field": "fields", "status": "status", "ui": "ui"}
 HEADING_RE = re.compile(r"^(#{1,6})\s+\S", re.MULTILINE)
 FENCE_RE = re.compile(r"^\s*\\?`{3,}(.*)$")
 FM_KEYS = ("prerequisites", "output", "prev", "next", "subagents", "shared", "phase")
@@ -407,6 +407,26 @@ def check_descriptions(prompts_dir, langs, ref, rep):
 LITERAL_CHECK_EXEMPT = {("status", "deploy_ready"), ("status", "deploy_none"),
                         ("status", "dev_test_none"), ("status", "trial_none")}
 
+# A scriptek üzenetei (a script előtagjával kezdődő `ui` kulcsok) szabad mondatok: a
+# szövegük vagy egy részük a blokkok leírásában is előfordulhat, a fordításuk viszont
+# nem kell, hogy szó szerint ott álljon. A literál-ellenőrzés a címkékre és a promptok
+# által idézett jelölőkre (`mk_…`) szól.
+SCRIPT_MESSAGE_PREFIXES = (
+    "ag_", "ai_", "av_", "cg_", "cis_", "cirm_", "cist_", "cla_", "cst_", "d22_", "dc_",
+    "dod_", "dp_", "edc_", "fcn_", "fvd_", "lk_", "mah_", "mtg_", "nt_", "pcl_", "prr_",
+    "rcl_", "rg_", "rl_", "rt_", "sg_", "sqc_", "stc_", "sx_", "tc8_", "ti_", "tlsc_",
+    "tsc_", "vbm_", "vg_", "wsc_", "wts_",
+)
+SCRIPT_MESSAGE_KEYS = {
+    "ci_empty", "ci_see_failure_desc", "ci_not_fixable_see_desc", "ci_ds22_close_desc",
+    "ci_ds22_fixed", "ci_local_mode", "ci_fork_pr", "ci_run_url", "ci_fail_desc",
+    "ci_fail_resume", "ci_commit_merge_base", "ci_commit_roadmap_closed",
+}
+
+
+def is_script_message_key(key):
+    return key.startswith(SCRIPT_MESSAGE_PREFIXES) or key in SCRIPT_MESSAGE_KEYS
+
 
 def check_status_keys(prompts_dir, langs, ref, rep):
     """11.5 — a `status-keys.json` kulcs-paritása, és a 10.4 kétigazság-hiba:
@@ -445,6 +465,8 @@ def check_status_keys(prompts_dir, langs, ref, rep):
                 for k, ref_val in data[ref][g].items():
                     other_val = data[lang].get(g, {}).get(k)
                     if other_val is None or (g, k) in LITERAL_CHECK_EXEMPT:
+                        continue
+                    if g == "ui" and is_script_message_key(k):
                         continue
                     if contains_literal(a, ref_val) and not contains_literal(b, other_val):
                         rep.fail("11.5", f"lang/{lang}/{name}",

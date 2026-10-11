@@ -69,6 +69,7 @@ import sys
 import time
 from datetime import datetime
 from pathlib import Path
+from lang_keys import doc, ui  # noqa: E402
 
 _HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(_HERE))
@@ -400,7 +401,7 @@ def main(argv=None):
         own, cmd_parts = argv[:k], argv[k + 1:]
     else:
         own, cmd_parts = argv, []
-    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0],
+    ap = argparse.ArgumentParser(description=doc(__doc__.split("\n")[0], "cla_doc"),
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--log", required=True)
     ap.add_argument("--task", required=True)

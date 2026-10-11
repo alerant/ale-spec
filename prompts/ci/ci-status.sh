@@ -82,25 +82,30 @@ ui_text() {
     out="$("${PYTHON_BIN:-python3}" -c 'import sys
 sys.path.insert(0, sys.argv[1])
 import lang_keys as l
-d = dict(a.split("=", 1) for a in sys.argv[3:])
-print(l.ui(sys.argv[2]).format(**d))' "$SCRIPT_DIR" "$key" "$@" 2>/dev/null)" || out=""
+d = dict(a.split("=", 1) for a in sys.argv[4:])
+print(l.ui(sys.argv[2], sys.argv[3]).format(**d))' "$SCRIPT_DIR" "$key" "$dflt" "$@" 2>/dev/null)" || out=""
   fi
-  printf '%s' "${out:-$dflt}"
+  if [ -z "$out" ]; then
+    # tartalék (nincs lang_keys.py): a magyar szöveg, a helyőrzők kitöltve
+    local kv
+    out="$dflt"
+    for kv in "$@"; do out="${out//\{${kv%%=*}\}/${kv#*=}}"; done
+    out="${out//\{\{/\{}"; out="${out//\}\}/\}}"
+  fi
+  printf '%s' "$out"
 }
 
 warn() { printf '%s\n' "$*" >&2; }
 
 usage() {
-  cat <<'USAGE'
-Használat:
+  printf '%s\n' "$(ui_text cist_usage 'Használat:
   .ci/ci-status.sh <success|failure|pending> [--url <run-url>] [--sha <sha>]
                    [--description <szöveg>] [--only-if-missing]
   .ci/ci-status.sh --query [--sha <sha>]
 
 Env: AS_PROVIDER (github|azure) · AS_HEAD_REF · AS_PR_ID (Azure-on kötelező)
      GH_TOKEN / GITHUB_TOKEN (GitHub) · SYSTEM_ACCESSTOKEN (Azure)
-Kilépő kód: 0 = kint van · 1 = API-hiba · 2 = használati/konfigurációs hiba
-USAGE
+Kilépő kód: 0 = kint van · 1 = API-hiba · 2 = használati/konfigurációs hiba')"
 }
 
 detect_provider() {
@@ -139,12 +144,12 @@ resolve_sha() {
 # ── GitHub — Commit Status API (a SHA-ra ír, nem a PR-re) ─────────────────────
 gh_ready() {
   if ! command -v gh >/dev/null 2>&1; then
-    warn 'HIBA: a `gh` CLI nem található a futtatón — a GitHub Commit Status API-t ezzel hívjuk.'
+    warn "$(ui_text cist_203 'HIBA: a `gh` CLI nem található a futtatón — a GitHub Commit Status API-t ezzel hívjuk.')"
     return 2
   fi
   if [ -z "${GH_TOKEN:-${GITHUB_TOKEN:-}}" ]; then
-    warn 'HIBA: a GH_TOKEN (vagy GITHUB_TOKEN) nincs beállítva — a pipa nem írható ki.'
-    warn '      A pipeline `statuses: write` joggal adja át.'
+    warn "$(ui_text cist_204 'HIBA: a GH_TOKEN (vagy GITHUB_TOKEN) nincs beállítva — a pipa nem írható ki.')"
+    warn "$(ui_text cist_205 '      A pipeline `statuses: write` joggal adja át.')"
     return 2
   fi
   export GH_TOKEN="${GH_TOKEN:-${GITHUB_TOKEN:-}}"
@@ -155,7 +160,7 @@ gh_query() {
   # A lista időrendben CSÖKKENŐ: az első találat a legfrissebb állapot.
   out="$(gh api "repos/{owner}/{repo}/commits/${sha}/statuses" \
           --jq "[.[] | select(.context==\"${STATUS_CONTEXT}\")][0].state // \"none\"" 2>&1)" || {
-    warn "HIBA: a GitHub Commit Status lekérdezése nem sikerült: ${out}"
+    warn "$(ui_text cist_206 'HIBA: a GitHub Commit Status lekérdezése nem sikerült: {out}' out="${out}")"
     return 1
   }
   case "$out" in
@@ -170,7 +175,7 @@ gh_post() {
               -f "state=${state}" -f "context=${STATUS_CONTEXT}" -f "description=${desc}")
   [ -n "$url" ] && args+=(-f "target_url=${url}")
   out="$(gh api "${args[@]}" --jq '.state' 2>&1)" || {
-    warn "HIBA: a GitHub Commit Status kiírása nem sikerült: ${out}"
+    warn "$(ui_text cist_207 'HIBA: a GitHub Commit Status kiírása nem sikerült: {out}' out="${out}")"
     return 1
   }
 }
@@ -178,27 +183,27 @@ gh_post() {
 # ── Azure DevOps — PR Status API (a PR {id}-jára ír) — UNDER DEVELOPMENT ──────
 az_ready() {
   if [ -z "${SYSTEM_ACCESSTOKEN:-}" ]; then
-    warn 'HIBA: a SYSTEM_ACCESSTOKEN nincs beállítva — a pipeline adja át:'
+    warn "$(ui_text cist_208 'HIBA: a SYSTEM_ACCESSTOKEN nincs beállítva — a pipeline adja át:')"
     warn '      env: SYSTEM_ACCESSTOKEN: $(System.AccessToken)'
     return 2
   fi
   if [ -z "${AS_PR_ID:-}" ]; then
-    warn 'HIBA: a AS_PR_ID nincs beállítva — az Azure PR Status API a PR {id}-jával címez (CE-ID).'
+    warn "$(ui_text cist_209 'HIBA: a AS_PR_ID nincs beállítva — az Azure PR Status API a PR {{id}}-jával címez (CE-ID).')"
     warn '      env: AS_PR_ID: $(System.PullRequest.PullRequestId)'
     return 2
   fi
   local v
   for v in SYSTEM_COLLECTIONURI SYSTEM_TEAMPROJECTID BUILD_REPOSITORY_ID; do
     if [ -z "${!v:-}" ]; then
-      warn "HIBA: a(z) ${v} nincs beállítva — ezt az Azure Pipelines futtató adja; CI-n kívül nem hívható."
+      warn "$(ui_text cist_210 'HIBA: a(z) {v} nincs beállítva — ezt az Azure Pipelines futtató adja; CI-n kívül nem hívható.' v="${v}")"
       return 2
     fi
   done
   if ! command -v curl >/dev/null 2>&1; then
-    warn 'HIBA: a `curl` nem található a futtatón.'
+    warn "$(ui_text cist_211 'HIBA: a `curl` nem található a futtatón.')"
     return 2
   fi
-  warn '⚠ Azure DevOps PR Status: UNDER DEVELOPMENT — valódi szervezet ellen még nem futott.'
+  warn "$(ui_text cist_212 '⚠ Azure DevOps PR Status: UNDER DEVELOPMENT — valódi szervezet ellen még nem futott.')"
 }
 
 az_base() {
@@ -210,7 +215,7 @@ az_query() {
   local out
   out="$(curl -fsS -H "Authorization: Bearer ${SYSTEM_ACCESSTOKEN}" \
           "$(az_base)?api-version=7.1" 2>&1)" || {
-    warn "HIBA: az Azure PR Status lekérdezése nem sikerült."
+    warn "$(ui_text cist_213 'HIBA: az Azure PR Status lekérdezése nem sikerült.')"
     return 1
   }
   printf '%s' "$out" | python3 -c '
@@ -243,7 +248,7 @@ print(json.dumps(doc))
   out="$(curl -fsS -X POST -H "Authorization: Bearer ${SYSTEM_ACCESSTOKEN}" \
           -H 'Content-Type: application/json' -d "$body" \
           "$(az_base)?api-version=7.1" 2>&1)" || {
-    warn "HIBA: az Azure PR Status kiírása nem sikerült."
+    warn "$(ui_text cist_214 'HIBA: az Azure PR Status kiírása nem sikerült.')"
     return 1
   }
 }
@@ -260,7 +265,7 @@ main() {
       --sha)              OPT_SHA="${2:-}"; shift ;;
       --description)      desc="${2:-}"; shift ;;
       -h|--help)          usage; exit 2 ;;
-      *) warn "HIBA: ismeretlen argumentum: $1"; usage; exit 2 ;;
+      *) warn "$(ui_text cist_x19 'HIBA: ismeretlen argumentum: {a1}' a1="$1")"; usage; exit 2 ;;
     esac
     shift
   done
@@ -268,17 +273,17 @@ main() {
 
   local provider
   provider="$(detect_provider)" || {
-    warn 'HIBA: a szolgáltató nem deríthető ki. Állítsd be: AS_PROVIDER=github|azure'
+    warn "$(ui_text cist_215 'HIBA: a szolgáltató nem deríthető ki. Állítsd be: AS_PROVIDER=github|azure')"
     exit 2
   }
   case "$provider" in
     github) gh_ready || exit $? ;;
     azure)  az_ready || exit $? ;;
-    *) warn "HIBA: ismeretlen / nem támogatott szolgáltató: '${provider}' (github | azure)"; exit 2 ;;
+    *) warn "$(ui_text cist_216 'HIBA: ismeretlen / nem támogatott szolgáltató: '\''{provider}'\'' (github | azure)' provider="${provider}")"; exit 2 ;;
   esac
 
   local sha
-  sha="$(resolve_sha)" || { warn 'HIBA: a cél-SHA nem oldható fel.'; exit 2; }
+  sha="$(resolve_sha)" || { warn "$(ui_text cist_217 'HIBA: a cél-SHA nem oldható fel.')"; exit 2; }
 
   if [ "$mode" = "query" ]; then
     local cur
@@ -295,7 +300,7 @@ main() {
     # A `pending` NEM végleges állapot: egy félúton elhalt kör pontosan ezt
     # hagyja maga után, és az `always()` ágnak épp ezt kell lezárnia.
     if [ "$cur" = "success" ] || [ "$cur" = "failure" ]; then
-      log "ci-status.sh — a(z) ${STATUS_CONTEXT} már kint van (${cur}) a(z) ${sha:0:12} commiton — nem írom felül (--only-if-missing)."
+      log "$(ui_text cist_218 'ci-status.sh — a(z) {status_context} már kint van ({cur}) a(z) {v1} commiton — nem írom felül (--only-if-missing).' status_context="${STATUS_CONTEXT}" cur="${cur}" v1="${sha:0:12}")"
       exit 0
     fi
   fi

@@ -238,8 +238,8 @@ def copy_helper_scripts(src_dir, scripts_dest):
                                # a repó saját termék-szövegének kapuja — a célprojektben
                                # nincs mit őriznie
                                "product-text-check.py",
-                               # repó-karbantartó / elavult (LG19) — nem a célprojekt eszközei
-                               "acceptance-check.sh", "init-project.sh"):
+                               # elavult (LG19) — nem a célprojekt eszköze
+                               "init-project.sh"):
             continue
         script_dest = scripts_dest / script_src.name
         shutil.copy(script_src, script_dest)
@@ -628,16 +628,25 @@ def _substitute_lang_frontmatter(content, src_dir, kind, source_name):
 # `EN` prompt + `HU` projekt esetén az ágens angol szekciócímet írna, míg a
 # kapu-scriptek a `lang-keys.json`-ból a magyart keresik.
 #
-# Három családot ismerünk, a `status-keys.json` három csoportjának megfelelően:
+# Négy családot ismerünk, a `status-keys.json` négy csoportjának megfelelően:
 #   <sec:planned_changes>     → "Tervezett módosítások"   (artefaktum-szekció NEVE)
 #   <field:f_status>          → "Státusz"                 (mező-/oszlopnév)
 #   <status:ready_for_plan>   → "Tervezésre kész"         (státusz- vagy címke-érték)
+#   <ui:mk_target_phase>      → "célfázis"                (egy script kimenetének jelölője,
+#                                                          amelyet a prompt szó szerint idéz)
+#
+# Az `<ui:…>` azért kell, mert a scriptek a projekt nyelvén írnak (`lang_keys.ui`): a
+# prompt a kimenet egy jelölőjét csak akkor ismeri fel, ha ugyanazt a szót idézi, amit a
+# script a projekt nyelvén kiír — és a kettő ugyanabból a kulcsból jön.
 #
 # A token a CSUPASZ literált adja vissza — a `##` / `###` prefix a promptban
 # marad (`## <sec:planned_changes>`). Így ugyanaz a kulcs használható `##`,
 # `###` és mondat közbeni hivatkozásként is, és a prompt olvasható marad.
-_LANG_TOKEN_RE = re.compile(r'<(?P<group>sec|field|status):(?P<key>[a-z0-9_]+)>')
-_LANG_TOKEN_GROUPS = {"sec": "sections", "field": "fields", "status": "status"}
+_LANG_TOKEN_RE = re.compile(r'<(?P<group>sec|field|status|ui):(?P<key>[a-z0-9_]+)>')
+_LANG_TOKEN_GROUPS = {"sec": "sections", "field": "fields", "status": "status", "ui": "ui"}
+# egy `ui` szöveg hivatkozhat egy másik kulcsra (`[[kulcs]]`, `[[sec:…]]`) — a
+# `lang_keys.ui` ugyanígy bontja ki
+_UI_REF_RE = re.compile(r"\[\[(?:(sec|field|status):)?([a-z0-9_]+)\]\]")
 _status_keys_cache = {}
 
 
@@ -667,7 +676,7 @@ def load_status_keys(src_dir):
 
 
 def resolve_lang_tokens(content, src_dir):
-    """A `<sec:…>` / `<field:…>` / `<status:…>` tokenek cseréje a projekt-nyelvi
+    """A `<sec:…>` / `<field:…>` / `<status:…>` / `<ui:…>` tokenek cseréje a projekt-nyelvi
     literálra. ISMERETLEN KULCS → `sys.exit(1)`, beszédes hibával: a csendes
     átengedés a telepített promptba vinné a tokent (ugyanaz a logika, mint 8.3
     és 8.6)."""
@@ -679,7 +688,11 @@ def resolve_lang_tokens(content, src_dir):
         group = _LANG_TOKEN_GROUPS[match.group('group')]
         name = match.group('key')
         try:
-            return keys[group][name]
+            value = keys[group][name]
+            if group == "ui":
+                value = _UI_REF_RE.sub(
+                    lambda m: keys[_LANG_TOKEN_GROUPS[m.group(1) or "ui"]][m.group(2)], value)
+            return value
         except KeyError:
             print(f"HIBA: a '{match.group(0)}' token kulcsa nincs meg a "
                   f"status-keys.json '{PROJECT_LANG}' szeletének '{group}' "

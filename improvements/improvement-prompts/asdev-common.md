@@ -50,7 +50,8 @@ folytatja. Ezért:
 | a hibajavító listák | `improvements/improvement-cycles/bugfix-<ÉÉÉÉ-HH-NN>-<slug>.md` + `-tasks.md` |
 | az ág | `improve-listNN[.M]`, hibajavításnál `bugfix/<slug>` |
 | az állapot-tábla | `improvements/improvement-status.md` — `python3 improvements/scripts/improvement-status.py` (`--check`) |
-| a kapuk | `python3 improvements/scripts/improvement-gate.py next-number [--under N]`, `can-implement <lista>`, `can-merge <lista>` |
+| a kapuk | `python3 improvements/scripts/improvement-gate.py next-number [--under N]`, `can-implement <lista>`, `can-merge <lista>` (zöld keret-teszt futást is kér erre a listára) |
+| a keret tesztjei | `python3 tests/run-framework-test.py --auto --plan <lista>` (`--dry-run`: csak a hatókör) — `framework-development.md` 6. |
 | a meta-prompt | `improvements/meta-improve-prompts.md` |
 | a folyamat leírása | `improvements/framework-development.md` |
 | az ellenőrző ágens | `improvement-validator` (`improvements/improvement-prompts/agents/`) |
@@ -112,7 +113,8 @@ echo "$hdr" | grep -iE '^HTTP |^github-authentication-token-expiration:'
 ## 3. Döntések              (`LNN-D1` …, mindegyik egy mérésre vagy lezárt kérdésre épül)
 ## 4. Kérdések              (`Q1` …, nyitva / lezárva, a válasz és hová került)
 ## 5. Végrehajtási csomagok (`P1` … — melyik döntést hajtja végre)
-## 6. Elfogadási próbák     (`T1` … — mérhető, eldönti, kész-e)
+## 6. Elfogadási próbák     (`E1` … — mérhető, eldönti, kész-e)
+### 6.1 Tesztelés          (a ```framework-test blokk + indoklás; a --auto --dry-run hatóköre)
 ## 7. Napló                 (dátumos sorok)
 ## 8. Végrehajtási utasítás (sorrend, csomagonként commit, megállás)
 ## 9. Dokumentáció          (oldal | szakasz | változás | döntés — grep-méréssel)
@@ -121,8 +123,27 @@ echo "$hdr" | grep -iE '^HTTP |^github-authentication-token-expiration:'
 **Hibajavítás** (`bugfix-<dátum>-<slug>.md`) — ugyanaz a két fejlécsor (`Branch:` `bugfix/<slug>`),
 rövidebben: `1. Hatókör`, `2. A mért állapot` (a hiba reprodukálva a mai `main`-en),
 `3. Döntések` (`BF-D1` …), `4. Kérdések` (ha van), `5. Végrehajtási csomagok`,
-`6. Elfogadási próbák` (köztük a hibát reprodukáló próba), `7. Napló`,
+`6. Elfogadási próbák` (köztük a hibát reprodukáló próba; alatta `### 6.1 Tesztelés`), `7. Napló`,
 `8. Végrehajtási utasítás`, `9. Dokumentáció`.
+
+**A `6.1 Tesztelés` alszakasz** mindkettőnél (a szakaszok számozása nem változik — a kapu a `## `
+címekből olvas):
+
+````markdown
+### 6.1 Tesztelés
+
+<milyen típus és mely esetek futnak, és miért; mely skip van felmentve; mely kiinduló állapotot
+kell frissíteni — a `tests/run-framework-test.py --auto --dry-run --plan <lista>` számolt hatókörével>
+
+```framework-test
+type: auto            # auto | smoke | regression | full
+paths:                # a kör várható módosításai (fájl vagy mappa) a csomagokból
+  - <út>
+extra: []             # a számolt hatókörön felüli esetek
+skip_exemptions: []   # - name: <eset> / reason: <indok>
+refresh_states: []    # a frissítendő kiinduló állapotok
+```
+````
 
 **A `-tasks.md`** mindkettőnél:
 

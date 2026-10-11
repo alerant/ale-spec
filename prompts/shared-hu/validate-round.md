@@ -110,7 +110,7 @@ Ugyanannak a mappának **három alakja van, három különböző bázissal**. A 
 
 > **🔴 Ha a `conventions.md` riport-generáló parancsa helyőrzővel vagy környezeti változóval kéri a fázis-mappát, oda a HARMADIK alak megy** (`<val-mappa>/round-NN`) — soha nem a másik kettő. A `run-tests.py` minden futásnál kiírja a helyes értéket `REPORT_PHASE_DIR=` sorként: **azt másold**, ne azt az útvonalat, amit épp előtte begépeltél.
 >
-> A szkriptek mindhárom alakot elfogadják és normalizálják (`MEGJEGYZÉS (TR5/c)` sorral jelzik) — a `<terv-fájl>` (lásd a hívó skill paramétertábláját) gépi táblájában viszont a két helyőrző (`{round}` / `{phase}`) **nem cserélhető fel**: a `run-tests.py` a futtatás előtt ellenőrzi, és dupla prefix esetén `exit 3`-mal megáll.
+> A szkriptek mindhárom alakot elfogadják és normalizálják (`<ui:mk_note_tr5c>` sorral jelzik) — a `<terv-fájl>` (lásd a hívó skill paramétertábláját) gépi táblájában viszont a két helyőrző (`{round}` / `{phase}`) **nem cserélhető fel**: a `run-tests.py` a futtatás előtt ellenőrzi, és dupla prefix esetén `exit 3`-mal megáll.
 
 **A riport-artefaktumok a ciklus részei — NEM kell őket kizárni a diffből.** A `git add specs/cycle-NN-<cycle-name>/` szándékosan beveszi a `test-report/` teljes tartalmát: a teszt-eszköz saját riportja (Allure/Playwright HTML, coverage, JUnit XML) az egyetlen utólag megnyitható bizonyíték a futásról. A méret ellen az egyfájlos HTML a védekezés (`--single-file`), nem a `.gitignore`. Ha korábbi ciklusból maradt `test-report/.gitignore`, amely a riportokat kizárja, **töröld** — különben a TR3 kapu olyan fájlt keres, ami sosem kerül be a repóba.
 
@@ -148,7 +148,7 @@ python3 <platform-scripts-mappa>/round-log.py step \
 
 - **Az eredmény-cellában előbb a következtetés áll, emberi nyelven, utána — ha kell — a technikai részlet** (darabszám, méret, a bukott elem neve). Egy kilépő kód önmagában nem eredmény.
 - **A riport az embernek szól: a lépés nevében és az eredményben nincs szabálykód** (a prompt kódjai — `VD10`, `TR3`, `RV1` — a riportba nem kerülnek); helyettük egy érthető félmondat (`kódreview`, `teszt-riportok ellenőrzése`, `kihagyva — gyors kör`).
-- **A teszt-lépések kategóriánként külön sort kapnak, a környezettel és a fázissal** — a `run-tests.py` kimenetéből (`@ <környezet> · fázis: <fázisok>`; a `results.json` `kornyezet` és `fazis` mezője): `Teszt-kategória: rest-e2e (remote · validate, dev-test)`. Így a kör után látszik, melyik teszt hol és melyik fázisban futott.
+- **A teszt-lépések kategóriánként külön sort kapnak, a környezettel és a fázissal** — a `run-tests.py` kimenetéből (`@ <környezet> · <ui:mk_phase>: <fázisok>`; a `results.json` `kornyezet` és `fazis` mezője): `Teszt-kategória: rest-e2e (remote · validate, dev-test)`. Így a kör után látszik, melyik teszt hol és melyik fázisban futott.
 - **Egy tudatosan kihagyott teszt-kategória** a lépés-tábla „kihagyva” sora, indokkal: `round-log.py step … --skip-category "<kategória>|<miért>"` (pl. „nincs VPN ebben a körben”). A kör-lefedettség kapuja (RUN1) ezt a sort fogadja el felmentésként — indok nélkül nem. **A kihagyott kategória sorát csak a `--skip-category` írhatja:** egy kézzel beírt „<status:skipped>” sor nem felmentés.
 
 Így egy megszakadt futás után is látszik, meddig jutott (lásd „Megszakított futás kezelése").

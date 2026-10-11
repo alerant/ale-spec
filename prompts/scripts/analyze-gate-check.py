@@ -286,10 +286,10 @@ STATUS_TASK_RE = re.compile(
 )
 
 REQUIRED_PLAN_TABLES = [
-    (sec("spec_coverage"), "03", "a spec tesztesetei és DoD-pontjai leképezésének táblája (TP1)"),
-    (sec("reverse_coverage"), "03", "a plan-képességek spec-forrásának táblája (SC1)"),
-    (sec("environment_coords"), "03", "a ciklus konkrét koordinátái: URL-ek, portok, indító parancsok, példa REST hívások, teszt-/API-userek jelszóval, paraméterek (KO1)"),
-    (sec("machine_run_table"), "03", "a `run-tests.py` gépi futtatási táblája (TP4) — enélkül a 07-validate a drágább `test-runner` subagentre esik vissza, és a nyers teszt-log LLM-kontextusba kerül"),
+    (sec("spec_coverage"), "03", ui("ag_req_spec_coverage")),
+    (sec("reverse_coverage"), "03", ui("ag_req_reverse_coverage")),
+    (sec("environment_coords"), "03", ui("ag_req_environment_coords")),
+    (sec("machine_run_table"), "03", ui("ag_req_machine_run_table")),
 ]
 # A 03a-code-plan lezárásakor kötelező plan-táblák. A `spec_coverage` és a
 # `machine_run_table` szándékosan NEM szerepel: azok a 03b-test-plan
@@ -297,17 +297,17 @@ REQUIRED_PLAN_TABLES = [
 # (nem a REQUIRED_PLAN_TABLES indexeivel), hogy a lista átrendezése ne rontsa
 # el némán a kód-oldali kaput.
 REQUIRED_PLAN_CODE_TABLES = [
-    (sec("reverse_coverage"), "03", "a plan-képességek spec-forrásának táblája (SC1)"),
-    (sec("environment_coords"), "03", "a ciklus konkrét koordinátái: URL-ek, portok, indító parancsok, példa REST hívások, teszt-/API-userek jelszóval, paraméterek (KO1)"),
+    (sec("reverse_coverage"), "03", ui("ag_req_reverse_coverage")),
+    (sec("environment_coords"), "03", ui("ag_req_environment_coords")),
 ]
 REQUIRED_TASKS_TABLES = [
-    (sec("plan_coverage"), "04", "a plan-szekció → task fordított tábla (PID1)"),
+    (sec("plan_coverage"), "04", ui("ag_req_plan_coverage")),
 ]
 
 
 # A táblasor cellákra bontása a közös parser-modulból: a futtató (`run-tests.py`)
 # és ez a kapu ugyanazt a cellát látja (egy escape-elt `\|` egyiknek sem határ).
-from doc_parsers import split_cells  # noqa: E402
+from doc_parsers import split_cells, version_step_field, version_step_valid  # noqa: E402
 
 
 class Findings:
@@ -338,7 +338,7 @@ def read(path):
     try:
         return path.read_text(encoding="utf-8")
     except OSError as exc:
-        print(f"HIBA: {path} nem olvasható ({exc})", file=sys.stderr)
+        print(ui("ag_unreadable", path=path, exc=exc), file=sys.stderr)
         sys.exit(2)
 
 
@@ -364,12 +364,12 @@ def check_plan_ids(plan_text, f):
         seen[pid] = seen.get(pid, 0) + 1
     for pid, count in seen.items():
         if count > 1:
-            f.add("P1", "03", f"a `[{pid}]` plan-azonosító {count} címsorban szerepel — az ID-nak egyedinek kell lennie")
+            f.add("P1", "03", ui("ag_pid_dup", pid=pid, count=count))
     for raw in BAD_PLAN_ID_RE.findall(plan_text):
         if not re.fullmatch(r"P-[A-Za-z0-9][A-Za-z0-9-]*", raw):
-            f.add("P1", "03", f"hibás formátumú plan-azonosító: `[{raw}]` (várt: `[P-NEV]`, nagybetűs, kötőjeles)")
+            f.add("P1", "03", ui("ag_pid_bad", raw=raw))
     if not ids:
-        f.add("P1", "03", "a plan egyetlen címsora sem visel `[P-...]` azonosítót (PID1) — a tasks.md nem tud rá stabilan hivatkozni")
+        f.add("P1", "03", ui("ag_pid1_none"))
     return set(ids)
 
 
@@ -379,14 +379,14 @@ def check_task_references(tasks_text, known_ids, f):
         refs = PLAN_ID_TOKEN_RE.findall(line)
         if not refs:
             if SECTION_REF_RE.search(line):
-                f.add("P5", "04", f"tasks.md:{lineno} `{tid}` sorszámos plan-hivatkozást használ `[P-...]` helyett — a sorszám elcsúszik, ha a plan bővül")
+                f.add("P5", "04", ui("ag_task_numbered_ref", lineno=lineno, tid=tid))
             else:
-                f.add("P2", "04", f"tasks.md:{lineno} `{tid}` nem hivatkozik plan-szekcióra (hiányzik a `— plan [P-...]`)")
+                f.add("P2", "04", ui("ag_task_no_plan_ref", lineno=lineno, tid=tid))
             continue
         for ref in refs:
             referenced.add(ref)
             if ref not in known_ids:
-                f.add("P3", "04", f"tasks.md:{lineno} `{tid}` a `[{ref}]` azonosítóra hivatkozik, ami a plan-ben nem létezik (elgépelés vagy törölt szekció)")
+                f.add("P3", "04", ui("ag_task_bad_ref", lineno=lineno, tid=tid, ref=ref))
     return referenced
 
 
@@ -404,19 +404,19 @@ def check_plan_coverage(tasks_text, known_ids, referenced, f):
     for pid in sorted(known_ids - referenced):
         if pid in coverage_mentions:
             continue
-        f.add("P4", "04", f"a plan `[{pid}]` szekciójára egyetlen task sem hivatkozik, és a `Plan-lefedettség` tábla sem indokolja meg")
+        f.add("P4", "04", ui("ag_pid_unreferenced", pid=pid))
 
 
 def check_markers(tasks_text, f):
     for lineno, tid, line in task_lines(tasks_text):
         m = MARKER_RE.search(line)
         if not m:
-            f.add("T1", "04", f"tasks.md:{lineno} `{tid}` nem visel markert (`[RED]`/`[GREEN]`/`[CHECK]`/`[OPS]`)")
+            f.add("T1", "04", ui("ag_task_no_marker", lineno=lineno, tid=tid))
             continue
         if m.group(1) == "OPS" and FILE_PATH_RE.search(line):
-            f.add("T2", "04", f"tasks.md:{lineno} `{tid}` `[OPS]` markerrel repo-fájlt szerkeszt — `[RED]`/`[GREEN]` a helyes marker")
+            f.add("T2", "04", ui("ag_task_ops_edits", lineno=lineno, tid=tid))
         if STATUS_TASK_RE.search(line) and re.search(r"(spec|plan|tasks)\.md", line, re.IGNORECASE):
-            f.add("T3", "04", f"tasks.md:{lineno} `{tid}` státusz-frissítő tasknak tűnik — a státusz-életciklus a 07-validate gépezete")
+            f.add("T3", "04", ui("ag_task_status_update", lineno=lineno, tid=tid))
 
 
 def check_parallel_symmetry(tasks_text, f):
@@ -429,7 +429,7 @@ def check_parallel_symmetry(tasks_text, f):
         for peer in peers:
             back = parallel.get(peer)
             if back is None or tid not in back[1]:
-                f.add("T4", "04", f"tasks.md:{lineno} `{tid} ⟂ {peer}`, de `{peer}` nem jelöli vissza `{tid}`-t — a párhuzamosítás egyoldalú jelölése hibás")
+                f.add("T4", "04", ui("ag_task_parallel_oneway", lineno=lineno, tid=tid, peer=peer))
 
 
 PLACEHOLDER_CURLY_RE = re.compile(r"(?<!\$)\{([A-Za-z][\w-]*)\}")
@@ -459,15 +459,13 @@ def check_task_command_placeholders(tasks_text, f):
                     continue
                 seen_curly.add(ph)
                 f.add("T5", "04",
-                      f"tasks.md:{lineno} `{tid}` parancsában kitöltetlen `{{{ph}}}` placeholder maradt — "
-                      f"a `[CHECK]`/`[OPS]` parancsnak szó szerint futtathatónak kell lennie")
+                      ui("ag_task_placeholder", lineno=lineno, tid=tid, ph=ph))
             for ph in PLACEHOLDER_ANGLE_RE.findall(chunk):
                 if ph in seen_angle:
                     continue
                 seen_angle.add(ph)
                 f.suggest("T5", "04",
-                          f"tasks.md:{lineno} `{tid}` parancsában `<{ph}>` alakú hely szerepel — "
-                          f"ha ez kitöltendő placeholder, a 06 találgatni fog; ha valódi shell-szintaxis, hagyd")
+                          ui("ag_task_angle", lineno=lineno, tid=tid, ph=ph))
 
 
 # ── TMP1–TMP5 — ideiglenes szerkezetek és a kivezetésük ────
@@ -494,43 +492,34 @@ def check_temp_structures(spec_text, cycle, f, spec_name="spec.md"):
     none_word = st("tmp_none").lower()
     if not any(m.group(2).strip().startswith(title) for m in
                (HEADING_RE.match(line) for line in spec_text.splitlines()) if m):
-        f.add("TMP1", "02", f"a {spec_name}-ből hiányzik a `## {title}` szekció — "
-              f"akkor is kötelező, ha a ciklus nem vezet be kompatibilitási verziót vagy "
-              f"feature flaget: ilyenkor kimondja, hogy `{st('tmp_none')}`")
+        f.add("TMP1", "02", ui("ag_tmp_section_missing", spec_name=spec_name, title=title, v1=st('tmp_none')))
         return
     rows = table_rows(spec_text, title)
     body = section_body(spec_text, title)
     if not rows:
         if none_word not in re.sub(r"[`*_]", "", body).lower():
-            f.add("TMP1", "02", f"a {spec_name} `## {title}` szekciója üres — vagy `TMP-NN` "
-                  f"sorokat visel, vagy kimondja: `{st('tmp_none')}` (a hallgatás nem "
-                  "alapértelmezés)")
+            f.add("TMP1", "02", ui("ag_tmp_empty", spec_name=spec_name, title=title, v1=st('tmp_none')))
     types = {st("tmp_compat_version").lower(), st("tmp_feature_flag").lower()}
     spec_ids, nums = set(), []
     for row in rows:
         tid = _clean_cell(row[0] if row else "")
         m = TMP_ID_RE.match(tid)
         if not m:
-            f.add("TMP2", "02", f"a `## {title}` tábla `{tid[:20]}` sora nem `TMP-NN` "
-                  "azonosítóval kezdődik")
+            f.add("TMP2", "02", ui("ag_tmp_bad_row", title=title, v1=tid[:20]))
             continue
         spec_ids.add(tid)
         nums.append(int(m.group(1)))
         typ = _clean_cell(row[1] if len(row) > 1 else "").lower()
         if typ not in types:
-            f.add("TMP3", "02", f"a `{tid}` típusa `{typ[:30]}` — a megengedett értékek: "
-                  f"`{st('tmp_compat_version')}`, `{st('tmp_feature_flag')}`")
-        for idx, what in ((2, "a mit tart meg / mi van mögötte"), (3, "a kivezetési kritérium")):
+            f.add("TMP3", "02", ui("ag_tmp_bad_type", tid=tid, v1=typ[:30], v2=st('tmp_compat_version'), v3=st('tmp_feature_flag')))
+        for idx, what in ((2, ui("ag_tmp_col_keeps")), (3, ui("ag_tmp_col_criterion"))):
             if not _clean_cell(row[idx] if len(row) > idx else ""):
-                f.add("TMP3", "02", f"a `{tid}` sorából hiányzik {what}")
+                f.add("TMP3", "02", ui("ag_task_row_missing", tid=tid, what=what))
         deadline = _clean_cell(row[4] if len(row) > 4 else "")
         if typ == st("tmp_feature_flag").lower() and not ISO_DATE_RE.match(deadline):
-            f.add("TMP3", "02", f"a `{tid}` feature flag, a határideje mégis `{deadline or 'üres'}` "
-                  "— flagnél a határidő KÖTELEZŐ dátum (`ÉÉÉÉ-HH-NN`): egy lejárat "
-                  "nélküli flag a kód állandó elágazása marad")
+            f.add("TMP3", "02", ui("ag_tmp_flag_deadline", tid=tid, v1=deadline or ui("ag_c037")))
     if nums and sorted(nums) != list(range(1, len(nums) + 1)):
-        f.add("TMP2", "02", f"a `TMP-NN` számozás nem hézagmentes `TMP-01`-től "
-              f"({', '.join(f'TMP-{n:02d}' for n in sorted(nums))})")
+        f.add("TMP2", "02", ui("ag_tmp_gap", v1=', '.join(f'TMP-{n:02d}' for n in sorted(nums))))
 
     cm = CYCLE_NUM_RE.search(cycle.name)
     if not cm:
@@ -547,16 +536,11 @@ def check_temp_structures(spec_text, cycle, f, spec_name="spec.md"):
                 rm_ids.add(_clean_cell(row[0]))
     missing = sorted(spec_ids - rm_ids)
     if missing:
-        where = (f"nincs sora a `{roadmap}` `## {rm_title}` táblájában `cycle-{num:02d}` "
-                 "létrehozóval" if roadmap.is_file() else f"nincs sora: a `{roadmap}` nem létezik")
-        f.add("TMP4", "02", f"a spec {', '.join(missing)} tételének {where} — a kivezetési "
-              "tétel a létrehozás pillanatában, a `02` fázis-záró commitjában kerül a "
-              "roadmapba")
+        where = (ui("ag_c004", roadmap=roadmap, rm_title=rm_title, num=num) if roadmap.is_file() else ui("ag_c005", roadmap=roadmap))
+        f.add("TMP4", "02", ui("ag_tmp_roadmap", v1=', '.join(missing), where=where))
     extra = sorted(rm_ids - spec_ids)
     if extra:
-        f.add("TMP5", "02", f"a roadmap `## {rm_title}` táblája {', '.join(extra)} tételt a "
-              f"`cycle-{num:02d}`-nek tulajdonít, de a {spec_name} `## {title}` szekciója nem "
-              "deklarálja — vagy a spec hiányos, vagy a roadmap-sor elavult")
+        f.add("TMP5", "02", ui("ag_tmp_roadmap_extra", rm_title=rm_title, v1=', '.join(extra), num=num, spec_name=spec_name, title=title))
 
 
 def check_dod(spec_text, f):
@@ -585,26 +569,24 @@ def check_dod(spec_text, f):
         else:
             unlabeled += 1
     if unlabeled:
-        f.add("D1", "02", f"{unlabeled} DoD-pontnak nincs `DoD-NN` azonosítója — a 07-validate per-item leállító számlálója erre épül")
+        f.add("D1", "02", ui("ag_dod_unlabeled", unlabeled=unlabeled))
     if no_checkbox:
         shown = ", ".join(no_checkbox[:8]) + (" …" if len(no_checkbox) > 8 else "")
-        f.add("D1", "02", f"{len(no_checkbox)} DoD-sor jelölőnégyzet nélkül áll ({shown}) — a DoD-pont "
-              "alakja `- [ ] **DoD-NN:** …`; jelölőnégyzet nélkül a `dod-check.py` és a "
-              "lefedettségi lánc (C1/C2) nem látja, a pont ellenőrizetlen maradna")
+        f.add("D1", "02", ui("ag_dod_no_checkbox", v1=len(no_checkbox), shown=shown))
     seen = {}
     for n in numbers:
         seen[n] = seen.get(n, 0) + 1
     for n, count in sorted(seen.items()):
         if count > 1:
-            f.add("D1", "02", f"`DoD-{n}` azonosító {count}-szor szerepel — az azonosítónak egyedinek kell lennie")
+            f.add("D1", "02", ui("ag_dod_dup", n=n, count=count))
     for n in sorted(x for x in seen if not x.isdigit()):
-        f.add("D2", "02", f"`DoD-{n}` betűs utótagot visel — utólag beszúrt DoD-pont a KÖVETKEZŐ SZABAD SZÁMOT kapja (DI1), nem `NNb` alakot; a 07 per-item számlálója így marad követhető")
+        f.add("D2", "02", ui("ag_dod_letter", n=n))
 
 
 def check_required_tables(text, required, f, doc):
     for title, phase, why in required:
         if title not in text:
-            f.add("S1" if doc == "plan.md" else "S2", phase, f"a(z) `{doc}`-ból hiányzik a kötelező `{title}` szekció — {why}")
+            f.add("S1" if doc == "plan.md" else "S2", phase, ui("ag_section_missing", doc=doc, title=title, why=why))
 
 
 
@@ -713,26 +695,26 @@ def check_executed_artifacts(plan_text, tasks_text, repo_root, f, plan_only=Fals
         base = rel.rsplit("/", 1)[-1]
         hit = _resolve(repo_root, rel)
         if hit is not None:
-            f.note("ARTEFAKTUM", f"`{rel}` → létezik ({hit.as_posix()})")
+            f.note("ARTIFACT", ui("ag_path_exists", rel=rel, v1=hit.as_posix()))
             continue
         if base in creating_tasks:
-            f.note("ARTEFAKTUM", f"`{rel}` → nem létezik, de van létrehozó task")
+            f.note("ARTIFACT", ui("ag_path_has_task", rel=rel))
             continue
         if plan_only and base in planned_section:
             # A 03 lezárásakor még nincs `tasks.md` — a létrehozó taskot a 04 adja,
             # tehát a „nincs rá task" itt nem hiba, csak nyitott szál.
-            f.note("ARTEFAKTUM", f"`{rel}` → nem létezik; a plan tervezi, a létrehozó task a 04 dolga")
+            f.note("ARTIFACT", ui("ag_path_planned", rel=rel))
             continue
         # A plan „tervezi" önmagában NEM elég: task nélkül a fájl nem jön létre.
         # A `Tervezett módosítások`-ban való szereplés csak a CÉLFÁZIST dönti el
         # (04 = a terv megvan, a task hiányzik; 03 = a plan sem tervezi).
         phase = "04" if base in planned_section else "03"
         why = (
-            "a plan tervezi a fájlt, de nincs létrehozó task"
+            ui("ag_c006")
             if phase == "04"
-            else "sem a repóban nincs meg, sem a plan nem tervezi a létrehozását"
+            else ui("ag_c007")
         )
-        f.add("A1", phase, f"futtatott artefaktum nem elérhető: `{rel}` — {why} (6.a: a lépés garantáltan bukik)")
+        f.add("A1", phase, ui("ag_artifact_unreachable", rel=rel, why=why))
 
 
 def check_plan_anchors(plan_text, repo_root, f, cycle_dir=None):
@@ -760,10 +742,10 @@ def check_plan_anchors(plan_text, repo_root, f, cycle_dir=None):
                     candidate = (cycle_dir / rel).resolve()
                     if candidate.is_file():
                         rel_root = candidate.relative_to(Path.cwd()) if candidate.is_relative_to(Path.cwd()) else candidate
-                        f.suggest("A2c", "03", f"plan.md:{lineno} a `{rel}:{num}` horgony a `plan.md` mappájához képest relatív; a kód-hivatkozás a repó gyökeréhez képest relatív legyen (`{rel_root}`) — a parancsok ott futnak, és a kapu is oda oldja fel (RP1)")
+                        f.suggest("A2c", "03", ui("ag_anchor_relative", lineno=lineno, rel=rel, num=num, rel_root=rel_root))
                         alt = candidate
                 if alt is None:
-                    f.add("A2", "03", f"plan.md:{lineno} a `{rel}:{num}` horgony nem oldható fel — a hivatkozott fájl nem létezik")
+                    f.add("A2", "03", ui("ag_anchor_unresolved", lineno=lineno, rel=rel, num=num))
                     continue
                 target = alt
             try:
@@ -771,10 +753,10 @@ def check_plan_anchors(plan_text, repo_root, f, cycle_dir=None):
             except OSError:
                 continue
             if num > len(lines):
-                f.suggest("A2b", "03", f"plan.md:{lineno} a `{rel}:{num}` horgony a fájl hosszán ({len(lines)} sor) túl mutat — elavult navigációs hivatkozás")
+                f.suggest("A2b", "03", ui("ag_anchor_past_end", lineno=lineno, rel=rel, num=num, v1=len(lines)))
                 continue
             snippet = lines[num - 1].strip()[:100]
-            f.note("HORGONY", f"plan.md:{lineno} → `{rel}:{num}` = `{snippet}`")
+            f.note("ANCHOR", f"plan.md:{lineno} → `{rel}:{num}` = `{snippet}`")
 
 
 def check_artifact_voice(docs, f):
@@ -787,16 +769,16 @@ def check_artifact_voice(docs, f):
             if VOICE_HARD_RE.search(line):
                 hard += 1
                 if hard <= VOICE_MAX_PER_DOC:
-                    f.suggest("A3", phase, f"{doc}:{lineno} skill-hangú forma (`🔴` / „Tilos”) — átfogalmazás semleges, leíró hangnemre; a tartalom marad")
+                    f.suggest("A3", phase, ui("ag_skill_tone", doc=doc, lineno=lineno))
                 continue
             if any(r.search(line) for r in VOICE_SOFT_RES):
                 soft += 1
                 if soft <= VOICE_MAX_PER_DOC:
-                    f.note("HANG-GYANÚ", f"{doc}:{lineno} `{line.strip()[:90]}` — a CÍMZETT szerint dönts (implementálónak szóló tartalom = rendben)")
+                    f.note("TONE", ui("ag_addressee", doc=doc, lineno=lineno, v1=line.strip()[:90]))
         if hard > VOICE_MAX_PER_DOC:
-            f.suggest("A3", phase, f"{doc}: további {hard - VOICE_MAX_PER_DOC} kemény-padló találat (nem listázva)")
+            f.suggest("A3", phase, ui("ag_more_floor_hits", doc=doc, v1=hard - VOICE_MAX_PER_DOC))
         if soft > VOICE_MAX_PER_DOC:
-            f.note("HANG-GYANÚ", f"{doc}: további {soft - VOICE_MAX_PER_DOC} ítéletet igénylő találat (nem listázva)")
+            f.note("TONE", ui("ag_more_verdict_hits", doc=doc, v1=soft - VOICE_MAX_PER_DOC))
 
 
 # ── C1–C5 + S3 — a lefedettségi lánc és a maradék gépies ellenőrzés (AG4) ─────
@@ -1024,6 +1006,16 @@ def requirement_reference(cell):
     return support_source(cell) is not None
 
 
+def check_version_step(plan_text, f, doc_name="plan.md"):
+    """VS1 — a `Verzió-lépés` gépi mező: csak `major` lehet, vagy a sor elmarad (az üres
+    jel is elfogadott). Magyarázó szöveg a ciklusvégen a `version-bump.py`-t állítja meg —
+    itt derüljön ki, ahol keletkezett, ne a 09-ben."""
+    label = fld("f_version_step")
+    value = version_step_field(plan_text.splitlines(), label)
+    if not version_step_valid(value):
+        f.add("VS1", "03", ui("ag_vs1_bad_value", doc=doc_name, field=label, value=value[:120]))
+
+
 def check_scope_gate(plan_text, f):
     """SC2 — a `Fordított lefedettség` minden sora spec-forrást nevez meg;
     SC3 — a `Tervezett módosítások` minden `[P-…]` szekciója szerepel a táblában."""
@@ -1041,15 +1033,15 @@ def check_scope_gate(plan_text, f):
         source = cells[1] if len(cells) > 1 else ""
         if requirement_reference(source):
             continue
-        name = ", ".join(f"[{p}]" for p in pids) or (cells[0][:60] if cells else "(üres sor)")
+        name = ", ".join(f"[{p}]" for p in pids) or (cells[0][:60] if cells else ui("ag_c008"))
         if is_support_marker_without_reason(source):
-            f.add("SC2", "03", f"a `Fordított lefedettség` `{name}` sora „{st('support_marker')}\" jelölést visel, de indok nélkül — az alak: `{st('support_marker')} — <a támogatott DoD-NN, vagy egy mondatos indok>`")
+            f.add("SC2", "03", ui("ag_sc1_no_reason", name=name, v1=st('support_marker')))
         else:
-            shown = source.strip() or "üres"
-            f.add("SC2", "03", f"a `Fordított lefedettség` `{name}` sorának nincs spec-forrása (`{shown[:60]}`) — a második oszlop egy `DoD-NN`-t, egy `spec.md`-helyet vagy `{st('support_marker')} — <indok>` jelölést vár; spec-forrás nélküli képesség nem kerülhet a tervbe (vissza a 02-be, vagy ki a tervből)")
+            shown = source.strip() or ui("ag_c021")
+            f.add("SC2", "03", ui("ag_sc1_no_source", name=name, v1=shown[:60], v2=st('support_marker')))
     for sect in _pid_sections(plan_text, "planned_changes"):
         if sect["id"] not in listed:
-            f.add("SC3", "03", f"a tervezett `[{sect['id']}]` szekció nem szerepel a `Fordított lefedettség` táblában — így nem dönthető el, kérte-e valaki; vedd fel a spec-forrásával (vagy `{st('support_marker')} — <indok>` jelöléssel)")
+            f.add("SC3", "03", ui("ag_sc1_not_in_table", v1=sect['id'], v2=st('support_marker')))
 
 
 def check_coverage_chain(spec_text, plan_text, tasks_text, known_ids, f, plan_only=False):
@@ -1071,7 +1063,7 @@ def check_coverage_chain(spec_text, plan_text, tasks_text, known_ids, f, plan_on
         # egy 15 DoD-os ciklusban a per-DoD változat 15 azonos tételt szórna a
         # `Must Fix` listába (a fixer ugyanattól a hiánytól kapná meg 15-szer).
         if sec("reverse_coverage") in plan_text:
-            f.add("C1", "03", f"a `Fordított lefedettség` tábla üres (vagy csak sablonsorokat tartalmaz) — enélkül a `DoD-NN → [P-…] → task` lefedettségi lánc nem zárható, és a lefedettségi mátrix nem generálható ({len(dods)} DoD-pont érintett)")
+            f.add("C1", "03", ui("ag_sc1_empty", v1=len(dods)))
         # ha a tábla teljesen hiányzik, azt már az S1 jelezte — ne duplikáljuk
         return
 
@@ -1086,13 +1078,13 @@ def check_coverage_chain(spec_text, plan_text, tasks_text, known_ids, f, plan_on
         if not pids:
             label = (cells[0] if cells else "").strip()
             legacy = _resolve_legacy_pid(label, headings)
-            short = (label[:60] or "(üres sor)")
+            short = (label[:60] or ui("ag_c022"))
             if legacy:
                 # A lánc feloldható: a formai hiányt javaslatként jelezzük.
-                f.suggest("S3", "03", f"a `Fordított lefedettség` tábla `{short}` sora nem viseli a `[P-…]` azonosítót; a plan címsora alapján `[{legacy}]`-ra oldható fel — írd bele az ID-t, hogy a lefedettségi lánc ne egyezésen múljon (PID1)")
+                f.suggest("S3", "03", ui("ag_pid1_legacy", short=short, legacy=legacy))
                 pids = [legacy]
             else:
-                f.add("S3", "03", f"a `Fordított lefedettség` tábla `{short}` sora nem viseli a plan-szekció `[P-…]` azonosítóját, és a plan címsoraiból sem oldható fel — enélkül a DoD → plan → task lefedettségi lánc nem zárható (PID1)")
+                f.add("S3", "03", ui("ag_pid1_unresolved", short=short))
                 continue
         if support_reason is not None:
             # A támogató szekció (mock, teszt-környezet, segéd-script) nem fed le
@@ -1110,7 +1102,7 @@ def check_coverage_chain(spec_text, plan_text, tasks_text, known_ids, f, plan_on
             spec_cov_sources.update(DOD_RE.findall(cells[0]))
     for dod in dods:
         if dod not in spec_cov_sources:
-            f.add("C3", "03", f"`DoD-{dod}` nem szerepel a plan `Spec-lefedettség` táblájában (TP1) — ami itt kimarad, azt a `test-runner` nem futtatja le")
+            f.add("C3", "03", ui("ag_tp1_missing", dod=dod))
 
     if plan_only:
         # A 03 lezárásakor a lánc plan-oldali fele ellenőrizhető: minden DoD-pontra
@@ -1118,7 +1110,7 @@ def check_coverage_chain(spec_text, plan_text, tasks_text, known_ids, f, plan_on
         # 04-re marad — ott már van mihez hasonlítani.
         for dod in dods:
             if not dod_to_pids.get(dod):
-                f.add("C1", "03", f"`DoD-{dod}`-ra egyetlen plan-képesség sem vezet vissza a `Fordított lefedettség` táblában — a plan nem fedi le ezt az elfogadási feltételt")
+                f.add("C1", "03", ui("ag_dod_no_capability", dod=dod))
         return
 
     # C1/C2 + a lefedettségi blokk fő táblája (DoD-kulcsú)
@@ -1130,7 +1122,7 @@ def check_coverage_chain(spec_text, plan_text, tasks_text, known_ids, f, plan_on
         label = f"`DoD-{dod}`" + (f" — {dod_texts[dod]}" if dod_texts.get(dod) else "")
         pids = sorted(set(dod_to_pids.get(dod, [])))
         if not pids:
-            f.add("C1", "03", f"`DoD-{dod}`-ra egyetlen plan-képesség sem vezet vissza a `Fordított lefedettség` táblában — a plan nem fedi le ezt az elfogadási feltételt")
+            f.add("C1", "03", ui("ag_dod_no_capability", dod=dod))
             matrix.append((label, "—", "—", "✗"))
             continue
         tasks, unknown = [], []
@@ -1140,19 +1132,19 @@ def check_coverage_chain(spec_text, plan_text, tasks_text, known_ids, f, plan_on
                 continue
             tasks.extend(tmap.get(pid, []))
         if unknown:
-            f.add("C1", "03", f"`DoD-{dod}` a `[{', '.join(unknown)}]` azonosítóra vezet vissza, ami a planben nem létező szekció")
+            f.add("C1", "03", ui("ag_dod_bad_pid", dod=dod, v1=', '.join(unknown)))
         if not tasks:
             # A P4 már jelezte, ha az ID-nak egyáltalán nincs taskja — ott ne duplikáljunk.
             if not all(pid in orphan_ids for pid in pids):
-                f.add("C2", "04", f"`DoD-{dod}` lefedő plan-szekciójához (`{', '.join(pids)}`) nincs task")
+                f.add("C2", "04", ui("ag_dod_no_task", dod=dod, v1=', '.join(pids)))
             matrix.append((label, ", ".join(f"`[{p}]`" for p in pids), "—", "✗"))
             continue
         matrix.append((label, ", ".join(f"`[{p}]`" for p in pids), ", ".join(sorted(set(tasks))), "✓"))
 
-    f.note("MÁTRIX-FEJ", f"| {fld('f_requirement')} | {fld('f_plan_sections')} | {fld('f_task_ids')} | "
+    f.note("MATRIX_HEAD", f"| {fld('f_requirement')} | {fld('f_plan_sections')} | {fld('f_task_ids')} | "
            f"{fld('f_covered')} | {fld('f_note')} |")
     for label, pids, tasks, ok in matrix:
-        f.note("MÁTRIX", f"| {label} | {pids} | {tasks} | {ok} | |")
+        f.note("MATRIX", f"| {label} | {pids} | {tasks} | {ok} | |")
 
     # A „Támogató plan-szekciók" altábla ugyanebből az adatból adódik (a régi,
     # külön `[P-…]` ↔ task tábla helyett): minden olyan `[P-…]`, amely nem egy
@@ -1171,7 +1163,7 @@ def check_coverage_chain(spec_text, plan_text, tasks_text, known_ids, f, plan_on
     for pids, reason in support_rows:
         for pid in pids:
             support_note.setdefault(pid, reason)
-    f.note("TÁMOGATÓ-FEJ", f"| {fld('f_plan_section')} | {fld('f_task_ids')} | {fld('f_note')} |")
+    f.note("SUPPORT_HEAD", f"| {fld('f_plan_section')} | {fld('f_task_ids')} | {fld('f_note')} |")
     for pid in known_ids:
         if pid in dod_pids and pid not in support_note:
             continue
@@ -1183,7 +1175,7 @@ def check_coverage_chain(spec_text, plan_text, tasks_text, known_ids, f, plan_on
         else:
             cell = st("an_cov_no_task")
         note = support_note.get(pid, st("an_cov_not_in_reverse"))
-        f.note("TÁMOGATÓ", f"| `[{pid}]` | {cell} | {note} |")
+        f.note("SUPPORT", f"| `[{pid}]` | {cell} | {note} |")
 
 
 # A `Konfiguráció-életút` tábla teszt-oszlopának jelölése: a kód-terv (`03a`)
@@ -1237,16 +1229,16 @@ def check_config_lifecycle(plan_text, f, code_only=False):
         header, rows = config_lifecycle_table(plan_text)
     test_cols = {i for i, h in enumerate(header) if CL_TEST_HEADER_RE.search(h)}
     for cells in rows:
-        param = cells[0] if cells else "(üres sor)"
+        param = cells[0] if cells else ui("ag_c009")
         empty = [i for i, c in enumerate(cells) if not c]
         if empty:
-            f.add("C4", "03", f"a `Konfiguráció-életút` tábla `{param}` sorában {len(empty)} üres cella van (KF1) — az üres cella hiányzó terv: a paraméter valamelyik futtatási módban nem ér el a processzhez")
+            f.add("C4", "03", ui("ag_kf1_empty_cells", param=param, v1=len(empty)))
         marked = [i for i, c in enumerate(cells) if CL_TEST_MARK_RE.match(c)]
         wrong_col = [i for i in marked if i not in test_cols]
         if wrong_col:
-            f.add("C4", "03", f"a `Konfiguráció-életút` tábla `{param}` sorában a `→ 03b` jelölés nem a teszt-oszlopban áll (KF1) — csak a teszt-futtatás oszlopát hagyhatja a kód-terv a teszt-tervre")
+            f.add("C4", "03", ui("ag_kf1_03b_misplaced", param=param))
         if not code_only and any(i in test_cols for i in marked):
-            f.add("C4", "03", f"a `Konfiguráció-életút` tábla `{param}` sorában a teszt-oszlop még `→ 03b` (KF1) — a teszt-terv nem töltötte ki, honnan kapja a teszt a paramétert")
+            f.add("C4", "03", ui("ag_kf1_03b_left", param=param))
 
 
 KF_FILE_RE = re.compile(
@@ -1291,7 +1283,7 @@ def check_deploy_config_source(plan_text, repo_root, f):
     for cells in rows:
         if col >= len(cells):
             continue
-        param = cells[0].replace("`", "") or "(üres sor)"
+        param = cells[0].replace("`", "") or ui("ag_c010")
         cell = cells[col]
         plain = cell.replace("`", "").strip().lower().rstrip(".")
         if not plain or plain in exceptions or any(plain.startswith(e + " ") for e in exceptions if len(e) > 2):
@@ -1302,13 +1294,13 @@ def check_deploy_config_source(plan_text, repo_root, f):
             continue
         files = [m.group(1) for m in KF_FILE_RE.finditer(cell)]
         if not files:
-            f.add("C7", "03", f"a `Konfiguráció-életút` tábla `{param}` sorának `Dev deploy` cellája telepítéskor beadott forrást nevez („{cell.replace('`', '')}”), de nem mutatja meg, mi adja át: kell egy `[P-…]` módosítás a telepítési sablonra / leíróra, vagy a meglévő sablon fájlja (`fájl` vagy `fájl:sor`) — különben a paraméter a csomagig nem jut el")
+            f.add("C7", "03", ui("ag_kf1_deploy_source", param=param, v1=cell.replace('`', '')))
             continue
         if created is None:
             created = _plan_created_files(plan_text)
         missing = [x for x in files if not _resolve(repo_root, x) and Path(x).name not in created]
         if len(missing) == len(files):
-            f.add("C7", "03", f"a `Konfiguráció-életút` tábla `{param}` sorának `Dev deploy` cellája nem létező fájlra hivatkozik ({', '.join(f'`{x}`' for x in missing)}) — a fájl nincs a repóban, és egy `[P-…]` sem hozza létre")
+            f.add("C7", "03", ui("ag_kf1_deploy_file_missing", param=param, v1=', '.join(f'`{x}`' for x in missing)))
 
 
 def kf_deploy_source_rows(plan_text):
@@ -1330,7 +1322,7 @@ def kf_deploy_source_rows(plan_text):
         if not plain or plain in exceptions or any(plain.startswith(e + " ") for e in exceptions if len(e) > 2):
             continue
         if any(r.search(cell) for r in word_res):
-            out.append((cells[0].replace("`", "") or "(üres sor)", cell))
+            out.append((cells[0].replace("`", "") or ui("ag_c031"), cell))
     return out
 
 
@@ -1369,32 +1361,25 @@ def check_deploy_affected(plan_text, conventions_path, f):
         return
     field = deploy_affected_field(plan_text)
     name = fld("f_deploy_affected")
-    where = f"a `{sec('environment_coords')}` → `{sec('plan_deployment')}` alszakaszban"
+    where = ui("ag_w_subsection", v1=sec('environment_coords'), v2=sec('plan_deployment'))
     if field["raw"] is not None and field["value"] is None:
-        f.add("DA1", "03", f"plan.md:{field['line']}: a `{name}` mező értéke ismeretlen (`{field['raw']}`) — "
-              f"az alak `**{name}:** igen — <mi változik>` vagy `**{name}:** nem — <miért elég a sima csomag-csere>`")
+        f.add("DA1", "03", ui("ag_deploy_field_unknown", v1=field['line'], name=name, v2=field['raw']))
         return
     if field["value"] == "yes":
         if not field["reason"]:
-            f.add("DA1", "03", f"plan.md:{field['line']}: `{name}: igen` indok nélkül — nevezd meg, mi változik "
-                  "(konfigurációs kulcs, titok, környezeti változó, tanúsítvány, domain, manifest)")
+            f.add("DA1", "03", ui("ag_deploy_yes_no_reason", v1=field['line'], name=name))
         return
     if field["value"] == "no" and not field["reason"]:
-        f.add("DA1", "03", f"plan.md:{field['line']}: `{name}: nem` indok nélkül — mondd ki, miért elég a "
-              "sima csomag-csere")
+        f.add("DA1", "03", ui("ag_deploy_no_reason", v1=field['line'], name=name))
     if not files and not kf_rows:
         return
     signals = []
     if files:
-        signals.append("a tervezett módosítások telepítési fájlt érintenek (" + ", ".join(f"`{x}`" for x in files[:6])
-                       + f" — a `conventions.md` `{fld('f_deploy_files')}` mintái szerint)")
+        signals.append(ui("ag_c023", v1=", ".join(f"`{x}`" for x in files[:6]), v2=fld('f_deploy_files')))
     if kf_rows:
-        signals.append("a `Konfiguráció-életút` tábla telepítéskor beadott forrású sora(i): "
-                       + ", ".join(f"`{p}` („{c.replace('`', '')}”)" for p, c in kf_rows[:6]))
-    state = "hiányzik" if field["value"] is None else f"`nem` (plan.md:{field['line']})"
-    f.add("DA1", "03", f"a ciklus a telepítést érinti — {'; '.join(signals)} —, de a `{name}` mező {state}. "
-          f"{where[0].upper() + where[1:]}: `**{name}:** igen — <mi változik>`; a telepítés kipróbálása így a ciklus "
-          "saját, tesztelt feladata lesz (a validálás próba-telepítése), nem a ciklusvég fedezi fel")
+        signals.append(ui("ag_c024", v1=", ".join(f"`{p}` („{c.replace('`', '')}”)" for p, c in kf_rows[:6])))
+    state = ui("ag_c000") if field["value"] is None else ui("ag_w_no", v1=field['line'])
+    f.add("DA1", "03", ui("ag_deploy_field_missing", v1='; '.join(signals), name=name, state=state, v2=where[0].upper() + where[1:]))
 
 
 def check_self_deploys(plan_text, f):
@@ -1407,19 +1392,15 @@ def check_self_deploys(plan_text, f):
         return
     name = fld("f_self_deploys")
     if sd["value"] is None:
-        f.add("DA1", "03", f"plan.md:{sd['line']}: a `{name}` mező értéke ismeretlen (`{sd['raw']}`) — "
-              f"az alak `**{name}:** igen — <mikor, hogyan, melyik verziót>`, vagy a mező elhagyva")
+        f.add("DA1", "03", ui("ag_self_deploy_unknown", v1=sd['line'], name=name, v2=sd['raw']))
         return
     if sd["value"] != "yes":
         return
     if not sd["reason"]:
-        f.add("DA1", "03", f"plan.md:{sd['line']}: `{name}: igen` indok nélkül — mondd ki, mikor, hogyan és "
-              "melyik verziót telepíti a ciklus")
+        f.add("DA1", "03", ui("ag_self_deploy_no_reason", v1=sd['line'], name=name))
     da = deploy_affected_field(plan_text)
     if da["value"] == "no":
-        f.add("DA1", "03", f"plan.md:{sd['line']}: `{name}: igen`, de `{fld('f_deploy_affected')}: nem` "
-              f"(plan.md:{da['line']}) — a magát telepítő ciklus a telepítést érinti: a mező `igen`, az indok "
-              "megnevezi, mi változik")
+        f.add("DA1", "03", ui("ag_self_deploy_affects", v1=sd['line'], name=name, v2=fld('f_deploy_affected'), v3=da['line']))
 
 
 def check_deploy_trial_row(plan_text, conventions_path, f):
@@ -1436,11 +1417,7 @@ def check_deploy_trial_row(plan_text, conventions_path, f):
     trial = info.get("trial_deploy")
     if trial in ("trial_sandbox", "trial_local_cluster"):
         if "sandbox" not in cats:
-            f.add("DA2", "03b", f"a terv `{fld('f_deploy_affected')}: igen`, a projekt "
-                  f"`{fld('f_trial_deploy')}: {st(trial)}`, de a `{sec('machine_run_table')}` táblában nincs "
-                  "`sandbox` kategóriájú sor — a próba-telepítés (a projekt `.alespec-hooks/sandbox.sh` hookja) "
-                  "így nem fut a validálásban. Kell egy sor: `sandbox` · a cél-környezet · `.alespec-hooks/sandbox.sh` · "
-                  f"`{st('phase_validate')}`")
+            f.add("DA2", "03b", ui("ag_no_sandbox_row", v1=fld('f_deploy_affected'), v2=fld('f_trial_deploy'), v3=st(trial), v4=sec('machine_run_table'), v5=st('phase_validate')))
         return
     try:
         conv_cats = {(r.get("kategoria") or "").strip().lower()
@@ -1450,10 +1427,7 @@ def check_deploy_trial_row(plan_text, conventions_path, f):
         conv_cats = set()
     if "package-smoke" not in cats | conv_cats:
         mode = st(trial) if trial else "—"
-        f.add("DA2", "03b", f"a terv `{fld('f_deploy_affected')}: igen`, a projekt `{fld('f_trial_deploy')}` "
-              f"módja `{mode}` (próba-cél nincs), de sem a `{sec('machine_run_table')}`, sem a `conventions.md` "
-              "projekt-táblája nem ad `package-smoke` sort — a telepítéshez hasonló helyi próba nélkül a "
-              "telepítési hiba csak a ciklusvégen derülne ki")
+        f.add("DA2", "03b", ui("ag_no_package_smoke", v1=fld('f_deploy_affected'), v2=fld('f_trial_deploy'), mode=mode, v3=sec('machine_run_table')))
 
 
 def check_smoke_config(plan_text, conventions_path, repo_root, f):
@@ -1472,17 +1446,14 @@ def check_smoke_config(plan_text, conventions_path, repo_root, f):
     rows = kf_deploy_source_rows(plan_text)
     field = smoke_config_field(plan_text)
     if field is None or not field["file"]:
-        f.add("DA3", "03b", f"a terv `{fld('f_deploy_affected')}: igen`, próba-cél nincs, de a `package-smoke` "
-              f"sor mellett nincs `**{name}:** `<fájl>` — <a lefedett paraméterek>` — a helyi próba "
-              "így nem a telepítéshez hasonló konfigurációval fut"
-              + (" (a KF1 telepítéskori sorai: " + ", ".join(f"`{p}`" for p, _ in rows) + ")" if rows else ""))
+        f.add("DA3", "03b", ui("ag_no_smoke_config", v1=fld('f_deploy_affected'), name=name)
+              + (ui("ag_kf1_deploy_rows") + ", ".join(f"`{p}`" for p, _ in rows) + ")" if rows else ""))
         return
     listed = {p.strip().lower() for p in field["params"]}
     missing = [p for p, _ in rows if p.strip().lower() not in listed]
     if missing:
-        f.add("DA3", "03b", f"plan.md:{field['line']}: a `{name}` listájáról hiányzik a KF1 telepítéskor "
-              f"beadott paramétere: " + ", ".join(f"`{p}`" for p in missing)
-              + " — kitalált, titok nélküli értékkel kell szerepelnie a smoke konfigurációjában")
+        f.add("DA3", "03b", ui("ag_smoke_param_missing", v1=field['line'], name=name) + ", ".join(f"`{p}`" for p in missing)
+              + ui("ag_smoke_param_missing_tail"))
     path = Path(repo_root) / field["file"]
     if path.is_file():
         try:
@@ -1492,7 +1463,7 @@ def check_smoke_config(plan_text, conventions_path, repo_root, f):
         if body is not None:
             absent = [p for p, _ in rows if p not in missing and _key_searchable(p) and not _key_in_text(p, body)]
             if absent:
-                f.add("DA3", "03b", f"`{field['file']}`: a `{name}` listáján álló paraméter nincs a fájlban: "
+                f.add("DA3", "03b", ui("ag_smoke_param_not_in_file", v1=field['file'], name=name)
                       + ", ".join(f"`{p}`" for p in absent))
 
 
@@ -1554,14 +1525,10 @@ def check_http_everywhere(spec_text, plan_text, conventions_path, f):
         if http_exempt(hostport, exceptions) or (url, line) in seen:
             continue
         seen.add((url, line))
-        f.add("HT1", "03", f"plan.md:{line}: `{url}` — a projekt `{fld('f_https_everywhere')}: igen`, ez a cím "
-              f"sima HTTP. Vagy `https://` (a helyi tanúsítvány a `local-tls.py`-ból, a kapcsolat a "
-              f"`{sec('plan_tls_connections')}` táblában), vagy a `{sec('plan_http_exceptions')}` listán indokkal "
-              f"(`- {hostport} — <indok>`)")
+        f.add("HT1", "03", ui("ag_http_url", line=line, url=url, v1=fld('f_https_everywhere'), v2=sec('plan_tls_connections'), v3=sec('plan_http_exceptions'), hostport=hostport))
     for no, line in enumerate((spec_text or "").splitlines(), 1):
         for m in re.finditer(r"(?<![/\w.:-])localhost:\d{2,5}\b", line):
-            f.suggest("HT1", "02", f"spec.md:{no}: `{m.group(0)}` séma nélkül — a projekt `HTTPS mindenhol`; "
-                      "a spec mondja ki, hogy a kapcsolat HTTPS-e (a séma és a port a tervé)")
+            f.suggest("HT1", "02", ui("ag_spec_no_scheme", no=no, v1=m.group(0)))
 
 
 def check_tls_connections(plan_text, conventions_path, f, plan_only=False):
@@ -1582,25 +1549,22 @@ def check_tls_connections(plan_text, conventions_path, f, plan_only=False):
     header, rows, nums = tls_connections(plan_text)
     table = sec("plan_tls_connections")
     if not header:
-        why = (f"a projekt `{fld('f_https_everywhere')}: igen`" if policy["value"] == "yes"
-               else f"a terv `https://` címet hordoz ({', '.join(sorted(targets)[:4])})")
-        f.add("HT2", "03", f"hiányzik a `#### {table}` tábla a `{sec('environment_coords')}` alatt — {why}; "
-              "kapcsolatonként egy sor (irány, cél, CA-forrás, ellenőrzés, hostnév, mTLS, telepítéskori forrás, "
-              "helyben), a mockok és a segédkomponensek is")
+        why = (ui("ag_w_project_yes", v1=fld('f_https_everywhere')) if policy["value"] == "yes"
+               else ui("ag_c011", v1=', '.join(sorted(targets)[:4])))
+        f.add("HT2", "03", ui("ag_tls_table_missing", table=table, v1=sec('environment_coords'), why=why))
         return
     col_target = next((h for h in header if h.lower().startswith(fld("f_tls_target").lower().split(" (")[0])), None)
     col_src = next((h for h in header if h.lower() == fld("f_tls_deploy_source").lower()), None)
     for row, no in zip(rows, nums):
         empty = [h for h in header if not (row.get(h) or "").strip()]
         if empty:
-            f.add("HT2", "03", f"plan.md:{no}: a `{table}` tábla sorában üres cella: "
-                  + ", ".join(f"`{h}`" for h in empty) + " — minden tanúsítvány-kérdésre válasz kell (vagy `—` indokkal)")
+            f.add("HT2", "03", ui("ag_tls_empty_cell", no=no, table=table)
+                  + ", ".join(f"`{h}`" for h in empty) + ui("ag_tls_empty_cell_tail"))
     listed = " ".join((r.get(col_target) or "") for r in rows).lower() if col_target else ""
     for target, no in sorted(targets.items(), key=lambda kv: kv[1]):
         host = target.split(":")[0]
         if target not in listed and host not in listed:
-            f.add("HT2", "03", f"plan.md:{no}: a `https://{target}` cél nincs a `{table}` táblában — "
-                  "minden HTTPS-kapcsolat egy sor")
+            f.add("HT2", "03", ui("ag_tls_target_missing", no=no, target=target, table=table))
     if col_src:
         kf = {p.lower(): c for p, c in kf_deploy_source_rows(plan_text)}
         header_kf, rows_kf = config_lifecycle_table(plan_text)
@@ -1609,9 +1573,7 @@ def check_tls_connections(plan_text, conventions_path, f, plan_only=False):
             for tok in re.findall(r"[A-Za-z0-9_][\w.\-]*", row.get(col_src) or ""):
                 key = tok.strip().lower()
                 if key in params and key not in kf:
-                    f.add("HT2", "03", f"plan.md:{no}: a `{table}` sora szerint a `{tok}` telepítéskor jön, "
-                          f"de a `{sec('config_lifecycle')}` táblában a `Dev deploy` cellája nem nevez "
-                          "telepítéskor beadott forrást — a kettő ellentmond")
+                    f.add("HT2", "03", ui("ag_deploy_cell_conflict", no=no, table=table, tok=tok, v1=sec('config_lifecycle')))
     if not plan_only:
         return
     ids = []
@@ -1621,9 +1583,7 @@ def check_tls_connections(plan_text, conventions_path, f, plan_only=False):
             ids.append(m.group(0))
         else:
             # azonosító nélküli sor kikerülné a pozitív/negatív pár ellenőrzését
-            f.add("HT3", "03", f"plan.md:{no}: a `{table}` tábla sorában nincs `TLS-NN` azonosító — "
-                  "az első oszlop az `ID` (`TLS-01`, `TLS-02`, …), erre hivatkozik a teszt-forgatókönyv "
-                  f"`**{fld('f_tls_ref')}:** TLS-NN pozitív|negatív` sora")
+            f.add("HT3", "03", ui("ag_tls_no_id", no=no, table=table, v1=fld('f_tls_ref')))
     refs = {}
     ref_re = re.compile(r"^\s*[-*]?\s*\*\*" + re.escape(fld("f_tls_ref")) + r":\*\*[ \t]*`?(TLS-\d{2})`?\s*(\S+)",
                         re.IGNORECASE)
@@ -1637,12 +1597,10 @@ def check_tls_connections(plan_text, conventions_path, f, plan_only=False):
                     refs.setdefault(m.group(1), set()).add(kind)
     for tid in ids:
         have = refs.get(tid, set())
-        missing = [w for w, k in (("pozitív", "pos"), ("negatív", "neg")) if k not in have]
+        missing = [w for w, k in ((ui("ag_tls_positive"), "pos"), (ui("ag_tls_negative"), "neg")) if k not in have]
         if missing:
-            f.add("HT3", "03b", f"a `{table}` `{tid}` sorához nincs " + " és ".join(missing)
-                  + f" `TS-NN` forgatókönyv (`**{fld('f_tls_ref')}:** {tid} pozitív|negatív`) — a pozitív a "
-                  "megbízott CA-val zöld, a negatív (ismeretlen CA; ahol az ellenőrzés be van kapcsolva: lejárt, "
-                  "rossz hostnév — `local-tls.py --negative`) a kapcsolat elutasítását várja, megnevezett hibával")
+            f.add("HT3", "03b", ui("ag_tls_no_ts", table=table, tid=tid) + ui("ag_and").join(missing)
+                  + ui("ag_tls_no_ts_tail", v1=fld('f_tls_ref'), tid=tid))
 
 
 # ── KF2 — a konfigurációs kulcs hatása és az igazoló tesztje ─────────────────────
@@ -1667,40 +1625,34 @@ def check_config_effect(spec_text, plan_text, f, code_only=False):
         src = next((i for i, h in enumerate(low) if "honnan" in h or "source" in h or "comes from" in h), 1)
         if eff is None or proof is None:
             missing = [n for n, c in ((fld("f_kf_effect"), eff), (fld("f_kf_proof_test"), proof)) if c is None]
-            report("KF2", "03", f"a `{sec('config_lifecycle')}` táblából hiányzik az oszlop: "
-                   + ", ".join(f"`{m}`" for m in missing) + " — a kulcs felsorolása nem mondja meg, mit "
-                   "változtat a viselkedésen, és mi igazolja"
-                   + ("" if blocking else f" (a terv státusza `{_plan_status(plan_text) or '?'}`: figyelmeztetés)"))
+            report("KF2", "03", ui("ag_kf2_col_missing", v1=sec('config_lifecycle'))
+                   + ", ".join(f"`{m}`" for m in missing) + ui("ag_kf2_col_missing_tail")
+                   + ("" if blocking else ui("ag_plan_status_warning", v1=_plan_status(plan_text) or '?')))
         else:
             ids = set(TEST_REF_RE.findall(plan_text))
             for cells in rows:
-                param = (cells[0] if cells else "").replace("`", "") or "(üres sor)"
+                param = (cells[0] if cells else "").replace("`", "") or ui("ag_c032")
                 effect = cells[eff] if eff < len(cells) else ""
                 ptest = cells[proof] if proof < len(cells) else ""
                 if not effect.strip() or effect.strip() in ("—", "-"):
-                    f.add("KF2", "03", f"a `{param}` sorának `{fld('f_kf_effect')}` cellája üres — mit változtat a "
-                          "viselkedésen (kapcsolónál mindkét értékre; útvonalnál, URL-nél: mire használja a kód)")
+                    f.add("KF2", "03", ui("ag_kf2_effect_empty", param=param, v1=fld('f_kf_effect')))
                 source = cells[src] if src < len(cells) else ""
                 if BOOL_RE.search(source) or BOOL_RE.search(effect):
                     vals = {m.lower() for m in BOOL_RE.findall(effect)}
                     if vals != {"true", "false"}:
-                        f.add("KF2", "03", f"a `{param}` kapcsoló `{fld('f_kf_effect')}` cellája csak az egyik "
-                              "értékre írja le a hatást — kell `true: …` és `false: …` is")
+                        f.add("KF2", "03", ui("ag_kf2_one_value", param=param, v1=fld('f_kf_effect')))
                 pt = ptest.strip()
                 if code_only and ("03b" in pt):
                     continue
                 if not pt or pt in ("—", "-"):
-                    f.add("KF2", "03b", f"a `{param}` sorának `{fld('f_kf_proof_test')}` cellája üres — melyik "
-                          "`TC-NN` / `TS-NN` igazolja a hatást (kapcsolónál lehetőleg mindkét értékre)")
+                    f.add("KF2", "03b", ui("ag_kf2_test_empty", param=param, v1=fld('f_kf_proof_test')))
                     continue
                 refs = TEST_REF_RE.findall(pt)
                 bad = [r for r in refs if sum(1 for _ in re.finditer(re.escape(r), plan_text)) < 2]
                 if not refs:
-                    f.add("KF2", "03b", f"a `{param}` sorának `{fld('f_kf_proof_test')}` cellája nem `TC-NN` / "
-                          f"`TS-NN` hivatkozás (`{pt}`)")
+                    f.add("KF2", "03b", ui("ag_kf2_not_ref", param=param, v1=fld('f_kf_proof_test'), pt=pt))
                 elif bad:
-                    f.add("KF2", "03b", f"a `{param}` sorának `{fld('f_kf_proof_test')}` cellája nem létező "
-                          "tesztre mutat: " + ", ".join(f"`{b}`" for b in bad))
+                    f.add("KF2", "03b", ui("ag_kf2_bad_test", param=param, v1=fld('f_kf_proof_test')) + ", ".join(f"`{b}`" for b in bad))
     m = re.search(r"^\s*[-*]?\s*\*\*" + re.escape(fld("f_reference_impl")) + r":\*\*[ \t]*(.*)$",
                   spec_text or "", re.MULTILINE | re.IGNORECASE)
     ref = m.group(1).strip().strip("`") if m else ""
@@ -1709,13 +1661,12 @@ def check_config_effect(spec_text, plan_text, f, code_only=False):
         table_rows = [l for l in (body or "").splitlines() if TABLE_ROW_RE.match(l.strip())
                       and not SEPARATOR_ROW_RE.match(l.strip())]
         if len(table_rows) < 2:
-            f.add("KF2", "03", f"a spec referencia-implementációt nevez (`{ref}`), de a tervben nincs "
-                  f"`#### {sec('plan_key_parity')}` tábla (referencia-kulcs · új kulcs vagy `nincs — <indok>` · hatás)")
+            f.add("KF2", "03", ui("ag_kf2_no_table", ref=ref, v1=sec('plan_key_parity')))
         else:
             for line in table_rows[1:]:
                 cells = split_cells(TABLE_ROW_RE.match(line.strip()).group(1))
                 if any(not c.strip() for c in cells):
-                    f.add("KF2", "03", f"a `{sec('plan_key_parity')}` tábla sorában üres cella: `{line.strip()[:80]}`")
+                    f.add("KF2", "03", ui("ag_empty_cell", v1=sec('plan_key_parity'), v2=line.strip()[:80]))
 
 
 KO1_PLACEHOLDER_RE = re.compile(
@@ -1735,7 +1686,7 @@ def check_env_coordinates(plan_text, f):
     if not body.strip():
         return  # a szekció teljes hiányát az S1 jelezte
     for m in KO1_PLACEHOLDER_RE.finditer(body):
-        f.add("C6", "03", f"a `Környezeti koordináták` szekcióban placeholder áll konkrét érték helyett: `{m.group(0)}` (KO1) — a hiányzó adat `plan-questions.md` kérdés, nem placeholder")
+        f.add("C6", "03", ui("ag_ko1_placeholder", v1=m.group(0)))
     seen_separator = False
     for line in body.splitlines():
         if not TABLE_ROW_RE.match(line):
@@ -1751,7 +1702,7 @@ def check_env_coordinates(plan_text, f):
             continue  # sablon-/példasor
         empty = [i for i, c in enumerate(cells) if not c]
         if empty:
-            f.add("C6", "03", f"a `Környezeti koordináták` tábla `{cells[0] or '(üres sor)'}` sorában {len(empty)} üres cella van (KO1) — ami erre a ciklusra nem értelmezhető, oda `—` kerül, üresen nem hagyható")
+            f.add("C6", "03", ui("ag_ko1_empty_cells", v1=cells[0] or ui("ag_c038"), v2=len(empty)))
 
 
 def check_rollback_state(tasks_text, f):
@@ -1773,7 +1724,7 @@ def check_rollback_state(tasks_text, f):
         for tid in dict.fromkeys(use_tids):
             if tid in producers:
                 continue  # ugyanabban a taskban áll be és használódik — rendben
-            f.add("C5", "04", f"tasks.md `{tid}` a `${var}` változót használja, de azt a(z) `{', '.join(sorted(producers))}` task állítja be — külön shellben fut, tehát üres lesz; perzisztáld fájlba (pl. `.rollback-state`) vagy vond egy taskba")
+            f.add("C5", "04", ui("ag_task_var_other_shell", tid=tid, var=var, v1=', '.join(sorted(producers))))
 
 
 def check_judgment_candidates(plan_text, tasks_text, f):
@@ -1785,9 +1736,9 @@ def check_judgment_candidates(plan_text, tasks_text, f):
         if TEST_PROMISE_RE.search(line):
             promises += 1
             if promises <= INVENTORY_MAX:
-                f.note("TESZT-ÍGÉRET", f"plan.md:{lineno} `{line.strip()[:110]}` — van hozzá teszteset a `Teszt specifikáció`-ban ÉS task? (6.b)")
+                f.note("TEST_PROMISE", ui("ag_test_promise", lineno=lineno, v1=line.strip()[:110]))
     if promises > INVENTORY_MAX:
-        f.note("TESZT-ÍGÉRET", f"plan.md: további {promises - INVENTORY_MAX} találat (nem listázva)")
+        f.note("TEST_PROMISE", ui("ag_more_hits_plan", v1=promises - INVENTORY_MAX))
 
     destructive = 0
     for doc, text in (("plan.md", plan_text), ("tasks.md", tasks_text)):
@@ -1795,9 +1746,9 @@ def check_judgment_candidates(plan_text, tasks_text, f):
             if DESTRUCTIVE_RE.search(line):
                 destructive += 1
                 if destructive <= INVENTORY_MAX:
-                    f.note("DESZTRUKTÍV", f"{doc}:{lineno} `{line.strip()[:110]}` — jóváhagyás + immutable azonosító + rollback megvan? (6.f)")
+                    f.note("DESTRUCTIVE", ui("ag_destructive", doc=doc, lineno=lineno, v1=line.strip()[:110]))
     if destructive > INVENTORY_MAX:
-        f.note("DESZTRUKTÍV", f"további {destructive - INVENTORY_MAX} találat (nem listázva)")
+        f.note("DESTRUCTIVE", ui("ag_more_hits", v1=destructive - INVENTORY_MAX))
 
 
 # ── V1/V2 — csonkítás-mentesség: a spec kidolgozott artefaktumai (KX3) ────────
@@ -1892,10 +1843,10 @@ def check_spec_artifact_transfer(spec_text, plan_text, f):
         found = len(sample) - len(missing)
         if found / len(sample) >= V1_MIN_COVERAGE:
             if missing:
-                f.note("ARTEFAKTUM-ÁTVÉTEL", f"spec.md:{lineno} (`{heading}`, {lang or 'jelöletlen'}) → {found}/{len(sample)} horgony megvan; hiányzik: {missing[0][:70]}")
+                f.note("ARTIFACT_TRANSFER", ui("ag_artifact_transfer", lineno=lineno, heading=heading, v1=lang or ui("ag_c042"), found=found, v2=len(sample), v3=missing[0][:70]))
             continue
         preview = "; ".join(m[:60] for m in missing[:3])
-        f.add("V1", "03", f"spec.md:{lineno} — a `{heading}` szekció kidolgozott {lang or 'kód'}-blokkja nem került át a plan-be (a {len(sample)} jellegzetes sorából csak {found} található meg). Hiányzik pl.: {preview}. A `plan.md` önhordó: a `test-runner` a spec-et nem olvassa, ezért a blokkot SZÓ SZERINT, csonkítás nélkül át kell venni (KX3)")
+        f.add("V1", "03", ui("ag_kx3_block", lineno=lineno, heading=heading, v1=lang or ui("ag_c033"), v2=len(sample), found=found, preview=preview))
 
 
 def _content_line_count(text):
@@ -1923,9 +1874,9 @@ def check_test_section_volume(spec_text, plan_text, f):
     if s < 5:
         return  # túl kicsi minta
     if pl < s * V2_MIN_RATIO:
-        f.add("V2", "03", f"a plan teszt-szekciói ({pl} érdemi sor) rövidebbek a spec `Teszt specifikáció` szekciójánál ({s} sor) — a plan a spec tartalmát PLUSZ a végrehajtási részleteket (parancs, fixture, környezet-felkészítés) hordozza, tehát a zsugorodás összevonást vagy elhagyást jelent (KX3). Ellenőrizd, hogy minden spec-teszteset minden lépése és elvárt eredménye átkerült-e")
+        f.add("V2", "03", ui("ag_kx3_shrunk", pl=pl, s=s))
     else:
-        f.note("TESZT-TERJEDELEM", f"spec `Teszt specifikáció`: {s} érdemi sor → plan teszt-szekciók: {pl} sor (rendben)")
+        f.note("TEST_EXTENT", ui("ag_test_scope_ok", s=s, pl=pl))
 
 
 # ── T1–T6 — teszt-forgatókönyvek a planben (TS1–TS6) ─────────────────────────
@@ -1958,23 +1909,17 @@ def check_test_scenarios(spec_text, plan_text, f):
 
     if not blocks:
         if relevant:
-            f.add("TS1", "03", f"a plan `{sec('testing_strategy')}` szekciójában nincs "
-                  f"`### {sec('plan_test_scenarios')}` alszekció egyetlen `TS-NN` blokkal sem (TS1) — "
-                  "a spec teszt-specifikációja viszont nem üres. A `plan.md` önhordó: a `test-runner` "
-                  "és a kézi tesztterv is CSAK ebből dolgozik, ezért minden tesztesetet forgatókönyvként "
-                  "kell kifejteni (mit tesztelünk · előfeltétel · lépés-tábla konkrét hívással és "
-                  "lépésenkénti elvárt eredménnyel · takarítás)")
+            f.add("TS1", "03", ui("ag_ts1_none", v1=sec('testing_strategy'), v2=sec('plan_test_scenarios')))
         return
 
     # T6 — azonosítók
     nums = [b["num"] for b in blocks]
     dup = sorted({n for n in nums if nums.count(n) > 1})
     if dup:
-        f.add("TS6", "03", f"ismétlődő `TS-NN` azonosító: {', '.join(f'TS-{n:02d}' for n in dup)} (TS6)")
+        f.add("TS6", "03", ui("ag_ts_dup", v1=', '.join(f'TS-{n:02d}' for n in dup)))
     missing = [n for n in range(1, max(nums) + 1) if n not in nums]
     if missing:
-        f.add("TS6", "03", f"hézag a `TS-NN` sorszámozásban: hiányzik "
-              f"{', '.join(f'TS-{n:02d}' for n in missing)} (TS6)")
+        f.add("TS6", "03", ui("ag_ts_gap", v1=', '.join(f'TS-{n:02d}' for n in missing)))
 
     known_dods = set(dod_ids(spec_text))
     covered = set()
@@ -1984,17 +1929,16 @@ def check_test_scenarios(spec_text, plan_text, f):
         # T5 — a fejléc DoD-hivatkozásai
         refs = set(DOD_RE.findall(b["cim"]))
         if not refs:
-            f.add("TS5", "03", f"{b['id']} fejlécéből hiányzik a `DoD-NN` hivatkozás (TS5) — "
-                  f"a forma: `#### {b['id']} — <név>  (DoD-02, DoD-05)`")
+            f.add("TS5", "03", ui("ag_ts5_no_dod", v1=b['id']))
         for r in refs:
             if known_dods and r not in known_dods:
-                f.add("TS5", "03", f"{b['id']} nem létező `DoD-{r}`-re hivatkozik (TS5)")
+                f.add("TS5", "03", ui("ag_ts5_bad_dod", v1=b['id'], r=r))
         covered |= refs
 
         # T2 — kötelező mezők
         for field_key in ("f_what_we_test", "f_prerequisite", "f_cleanup"):
             if f"**{fld(field_key)}:**" not in body:
-                f.add("TS2", "03", f"{b['id']}: hiányzó sor: `**{fld(field_key)}:**` (TS2)")
+                f.add("TS2", "03", ui("ag_ts2_line_missing", v1=b['id'], v2=fld(field_key)))
 
         # T2/TD7 — a `Mit tesztelünk` sor NEM lehet a cím megismétlése: a
         # forgatókönyv célja állításként áll ott, különben egy bukott tesztről
@@ -2007,50 +1951,36 @@ def check_test_scenarios(spec_text, plan_text, f):
                 break
         if purpose:
             if len(purpose) < TS_PURPOSE_MIN_CHARS or _normalize_label(purpose) == _normalize_label(b["cim"]):
-                f.add("TS2", "03", f"{b['id']}: a `{fld('f_what_we_test')}` sor a címet ismétli vagy "
-                      f"töredék (`{purpose[:50]}`) — TD7: ide a viselkedés kerül ELDÖNTHETŐ "
-                      "ÁLLÍTÁSKÉNT (mit bizonyít a forgatókönyv), és az elfogadási feltétel, "
-                      "amit igazol. A téma megnevezése (\u201ekonkurencia-teszt\u201d) nem cél")
+                f.add("TS2", "03", ui("ag_td7_fragment", v1=b['id'], v2=fld('f_what_we_test'), v3=purpose[:50]))
 
         # T4 — placeholder
         for m in KO1_PLACEHOLDER_RE.finditer(body):
-            f.add("TS4", "03", f"{b['id']}: placeholder áll konkrét érték helyett: "
-                  f"`{m.group(0)}` (TS4) — a hiányzó adat `plan-questions.md` kérdés, nem placeholder")
+            f.add("TS4", "03", ui("ag_ts4_placeholder", v1=b['id'], v2=m.group(0)))
 
         # T2/T3 — lépés-tábla
         rows = _ts_step_rows(b["lines"])
         if not rows:
-            f.add("TS2", "03", f"{b['id']}: nincs lépés-tábla adatsorral (TS2) — a kötelező "
-                  "oszlopok: `#` · lépés · hívás · elvárt eredmény")
+            f.add("TS2", "03", ui("ag_ts2_no_steps", v1=b['id']))
             continue
         for row in rows:
             if len(row) < 4:
-                f.add("TS2", "03", f"{b['id']}: a lépés-tábla `{row[0] if row else '?'}` sorának "
-                      f"{len(row)} oszlopa van a kötelező 4 helyett (TS2)")
+                f.add("TS2", "03", ui("ag_ts2_cols", v1=b['id'], v2=row[0] if row else '?', v3=len(row)))
                 continue
             step, call, expect = row[1], row[2], row[3]
             if not call:
-                f.add("TS3", "03", f"{b['id']} / {row[0]}. lépés (`{step[:40]}`): üres a hívás "
-                      "oszlop (TS3) — ide a szó szerint futtatható hívás kerül (`curl …`, parancs, "
-                      "UI-lépés), nem hivatkozás")
+                f.add("TS3", "03", ui("ag_ts3_no_call", v1=b['id'], v2=row[0], v3=step[:40]))
             if not expect:
-                f.add("TS3", "03", f"{b['id']} / {row[0]}. lépés (`{step[:40]}`): üres az elvárt "
-                      "eredmény oszlop (TS3)")
+                f.add("TS3", "03", ui("ag_ts3_no_expected", v1=b['id'], v2=row[0], v3=step[:40]))
             elif not TS_CONCRETE_RE.search(expect):
-                f.add("TS3", "03", f"{b['id']} / {row[0]}. lépés: az elvárt eredmény nem konkrét "
-                      f"(`{expect[:60]}`) — TS3 kemény padlója: legalább egy backtickes érték vagy "
-                      "szám (státuszkód, mezőnév, konkrét payload-részlet). A „sikeresen lefut\" "
-                      "jellegű megfogalmazás nem ellenőrizhető")
+                f.add("TS3", "03", ui("ag_ts3_not_concrete", v1=b['id'], v2=row[0], v3=expect[:60]))
 
     # T5 — a másik irány
     for d in sorted(known_dods - covered):
-        f.add("TS5", "03", f"`DoD-{d}`-hez nem tartozik egyetlen `TS-NN` forgatókönyv sem (TS5) — "
-              "vagy vedd fel a lefedő forgatókönyvbe a hivatkozást, vagy írj rá újat")
+        f.add("TS5", "03", ui("ag_ts5_uncovered", d=d))
 
     steps = sum(len(_ts_step_rows(b["lines"])) for b in blocks)
     valid = covered & known_dods if known_dods else covered
-    f.note("TESZT-FORGATÓKÖNYV", f"{len(blocks)} `TS-NN` blokk, összesen {steps} lépés; "
-           f"lefedett DoD: {len(valid)}/{len(known_dods) or '?'}")
+    f.note("TEST_SCENARIO", ui("ag_ts_summary", v1=len(blocks), steps=steps, v2=len(valid), v3=len(known_dods) or '?'))
 
 
 # ── WY1 — a tervezett módosítás CÉLJA ────────────────────────────────────────
@@ -2087,15 +2017,11 @@ def check_planned_change_purpose(plan_text, f):
     """WY1 — minden `[P-…]` bejegyzés megmondja, mit akarunk elérni és miért."""
     body = section_body(plan_text, sec("planned_changes"))
     if not body.strip():
-        f.add("WY1", "03", f"a `plan.md`-ból hiányzik a kötelező `{sec('planned_changes')}` szekció "
-              "(WY1) — a 04 kizárólag ennek a bejegyzéseiből ír taskot, tehát ami nincs itt, "
-              "az nem valósul meg. A szekció más néven, saját szerkezetben nem pótolható")
+        f.add("WY1", "03", ui("ag_wy1_section_missing", v1=sec('planned_changes')))
         return
     entries = _pid_sections(plan_text, "planned_changes")
     if not entries:
-        f.add("WY1", "03", f"a `{sec('planned_changes')}` szekcióban nincs egyetlen `[P-…]` "
-              "azonosítót viselő bejegyzés sem (WY1/PID1) — a tasks.md ezekre hivatkozik, "
-              "és a lefedettségi lánc ezeken fut")
+        f.add("WY1", "03", ui("ag_wy1_no_pid", v1=sec('planned_changes')))
         return
     # A mezőnevet SZAVANKÉNT illesztjük, nem szó szerint: a valós planekben a
     # címke gyakran díszített („Cél és üzleti indoklás (miért csináljuk)"), és
@@ -2115,14 +2041,9 @@ def check_planned_change_purpose(plan_text, f):
                 found = rest
                 break
         if found is None:
-            f.add("WY1", "03", f"a(z) `[{e['id']}]` bejegyzésből hiányzik a "
-                  f"`**{fld('f_purpose')}:**` sor (WY1) — a plan azt is megmondja, MIT akarunk "
-                  "elérni (a változás UTÁNI viselkedés) és MIÉRT (a megszüntetett hiányosság), "
-                  "a spec-forrás megnevezésével (`DoD-NN`). A módosítás megismétlése nem cél")
+            f.add("WY1", "03", ui("ag_wy1_line_missing", v1=e['id'], v2=fld('f_purpose')))
         elif len(found) < WY1_MIN_CHARS:
-            f.add("WY1", "03", f"a(z) `[{e['id']}]` bejegyzés `{fld('f_purpose')}` sora egy "
-                  f"töredék (`{found[:50]}`) — WY1: a viselkedés, ami a változás UTÁN igaz lesz, "
-                  "PLUSZ a baj, amit megszüntet, PLUSZ a spec-forrás")
+            f.add("WY1", "03", ui("ag_wy1_fragment", v1=e['id'], v2=fld('f_purpose'), v3=found[:50]))
 
 
 # ── AT1 / AT2 — a projekt architektúrája a tervben ───────────────────────────
@@ -2239,42 +2160,29 @@ def check_architecture(plan_text, conventions_path, f):
     blocking = _at_blocking(plan_text)
     report = f.add if blocking else f.suggest
     tail = ("" if blocking else
-            f" — a terv státusza `{_plan_status(plan_text) or '?'}`: a már jóváhagyott tervnél "
-            "ez figyelmeztetés, nem blokkol")
+            ui("ag_c001", v1=_plan_status(plan_text) or '?'))
     arch = conventions_architecture(conventions_path)
     sub = _heading_body(plan_text, sec("architecture_in_cycle"))
     title = f"### {sec('architecture_in_cycle')}"
     if sub is None or not sub.strip():
-        what = "hiányzik" if sub is None else "üres"
-        report("AT1", "03", f"a `plan.md`-ből {what} a `{title}` alszakasz (a `{sec('goal_and_approach')}` "
-               f"alatt) — MINDEN tervben kötelező: megmondja, hol helyezkedik el a ciklus a projekt "
-               f"architektúrájában" + (
-                   f" (rétegenként, mit kap a ciklus; a fő hívási lánc a rétegeken át; a "
-                   f"feldolgozási modell következménye)" if arch["present"] else
-                   f"; előírás nélkül a kimondott mondattal: „{st('arch_not_prescribed')}; a ciklus "
-                   f"a következő modulokat / komponenseket érinti: …”") + tail)
+        what = ui("ag_c012") if sub is None else ui("ag_c013")
+        report("AT1", "03", ui("ag_arch_missing", what=what, title=title, v1=sec('goal_and_approach')) + (
+                   ui("ag_arch_layers") if arch["present"] else
+                   ui("ag_arch_sentence", v1=st('arch_not_prescribed'))) + tail)
     elif not arch["present"] and st("arch_not_prescribed").lower() not in sub.lower():
-        report("AT1", "03", f"a `{title}` alszakaszból hiányzik a kimondott mondat: "
-               f"„{st('arch_not_prescribed')}; a ciklus a következő modulokat / komponenseket "
-               f"érinti: …” — a `conventions.md`-ben nincs `## {sec('cv_architecture')}` előírás, "
-               "ezért a hallgatás helyett ez a mondat áll, az érintett modulok felsorolásával" + tail)
+        report("AT1", "03", ui("ag_arch_sentence_missing", title=title, v1=st('arch_not_prescribed'), v2=sec('cv_architecture')) + tail)
     if not arch["layers"]:
         return
     allowed = ", ".join(f"`{x}`" for x in sorted(arch["layers"]))
     for e in _pid_sections(plan_text, "planned_changes"):
         values = _layer_values(e["lines"])
         if values is None:
-            report("AT2", "03", f"a(z) `[{e['id']}]` bejegyzésből hiányzik a `**{fld('f_layer')}:**` "
-                   f"mező — a `conventions.md` `## {sec('cv_architecture')}` táblája rétegeket sorol "
-                   f"({allowed}); az érték a tábla egy rétegneve (több réteg vesszővel), nem-kód "
-                   "bejegyzésnél `—`" + tail)
+            report("AT2", "03", ui("ag_layer_missing", v1=e['id'], v2=fld('f_layer'), v3=sec('cv_architecture'), allowed=allowed) + tail)
             continue
         unknown = [v for v in values if v not in arch["layers"] and v not in AT_NONE_VALUES]
         if not values or unknown:
-            bad = ", ".join(f"`{v}`" for v in unknown) or "üres"
-            report("AT2", "03", f"a(z) `[{e['id']}]` bejegyzés `{fld('f_layer')}` mezőjének értéke "
-                   f"ismeretlen: {bad} — a megengedett értékek a `conventions.md` "
-                   f"`## {sec('cv_architecture')}` táblájának rétegnevei ({allowed}) és a `—`" + tail)
+            bad = ", ".join(f"`{v}`" for v in unknown) or ui("ag_c025")
+            report("AT2", "03", ui("ag_layer_unknown", v1=e['id'], v2=fld('f_layer'), bad=bad, v3=sec('cv_architecture'), allowed=allowed) + tail)
 
 
 # ── TS7 — spec-teszteset → `TS-NN` (a szerkezet-másolás ellen) ───────────────
@@ -2310,18 +2218,13 @@ def check_spec_coverage_scenarios(plan_text, f):
         if refs:
             for n in refs:
                 if n not in known:
-                    f.add("TS7", "03", f"a `{sec('spec_coverage')}` tábla `{source[:50]}` sora a nem "
-                          f"létező `TS-{n:02d}` forgatókönyvre hivatkozik (TS7)")
+                    f.add("TS7", "03", ui("ag_ts7_bad_ref", v1=sec('spec_coverage'), v2=source[:50], n=n))
             continue
         low = cell.lower()
         if any(w in low for w in TS7_EXEMPT_WORDS):
-            f.note("TESZT-LEFEDETTSÉG", f"`{source[:50]}`: nincs `TS-NN`, indoklással — `{cell[:60]}`")
+            f.note("TEST_COVERAGE", ui("ag_no_ts_reason", v1=source[:50], v2=cell[:60]))
             continue
-        f.add("TS7", "03", f"a `{sec('spec_coverage')}` tábla `{source[:50]}` sora egyetlen "
-              f"`TS-NN` forgatókönyvet sem nevez meg (TS7) — a `TC-…` azonosító csak egy tábla-sor, "
-              f"a `TS-NN` a végrehajtható forgatókönyv. Konvertáld a spec esetét `TS-NN` blokká a "
-              f"`{sec('plan_test_scenarios')}` szekcióban, vagy írd be a cellába, miért nem "
-              "tesztelhető ebben a ciklusban")
+        f.add("TS7", "03", ui("ag_ts7_no_ts", v1=sec('spec_coverage'), v2=source[:50], v3=sec('plan_test_scenarios')))
 
 
 # ── TA1 — teszt-artefaktum adatlap ──────────────────────────────────────────
@@ -2348,10 +2251,7 @@ def _check_tc_table_header(block, f):
         if not any("tc-id" in c for c in cells):
             continue  # nem teszteset-tábla fejléce
         if not any(label in c for c in cells):
-            f.add("TA1", "03", f"a(z) `{block['path']}` teszteset-táblájából hiányzik a "
-                  f"`{fld('f_what_it_checks')}` oszlop (TD7) — minden esetnél ki kell mondani, "
-                  "milyen viselkedést ellenőriz (állításként, a `DoD-NN`-nel), nem csak a "
-                  "bemenetet és az elvárt kimenetet")
+            f.add("TA1", "03", ui("ag_td7_col_missing", v1=block['path'], v2=fld('f_what_it_checks')))
         return
 
 
@@ -2383,12 +2283,9 @@ def check_test_artifact_datasheet(plan_text, f):
                     missing.append(fld(k))
             _check_tc_table_header(b, f)
             if missing:
-                f.add("TA1", "03", f"a(z) `{b['path']}` teszt-artefaktum adatlapjából hiányzik: "
+                f.add("TA1", "03", ui("ag_ta1_missing", v1=b['path'])
                       + ", ".join(f"`**{name}:**`" for name in missing)
-                      + " (TA1) — a keret és az EGY fájlra szűkített, szó szerint futtatható "
-                        "parancs, a fixture/mock/tesztadat (útvonallal; ami új, az a "
-                      f"`{sec('planned_changes')}`-ban is), és a teszt-függvény → `TC-ID`/`TS-NN` "
-                        "leképezés nélkül a tesztet nem lehet a terv alapján megírni és lefuttatni")
+                      + ui("ag_ta1_missing_tail", v1=sec('planned_changes')))
 
 
 # ── TI1/TI2/TX1 — teszt-azonosítók: a plan és a tasks közös névtere ──────────
@@ -2425,14 +2322,12 @@ def check_test_ids(plan_text, f):
         for m in TC_LOOSE_RE.finditer(body):
             loose.add(m.group(0))
     for bad in sorted(loose):
-        f.add("TI1", "03", f"a(z) `{bad}` teszt-azonosító nem a kötelező `TC-NN` alakot viseli "
-              "(TI1) — a ciklusban EGY folytonos `TC-01`, `TC-02`, … számsor él, modul-tagolás "
-              "nélkül: a `tasks.md` és a `07` naplója erre hivatkozik")
+        f.add("TI1", "03", ui("ag_ti1_bad_id", bad=bad))
     _, tc = plan_test_ids(plan_text)
     if tc:
         missing = [n for n in range(1, max(tc) + 1) if n not in tc]
         if missing:
-            f.add("TI1", "03", "hézag a `TC-NN` sorszámozásban: hiányzik "
+            f.add("TI1", "03", ui("ag_tc_gap")
                   + ", ".join(f"TC-{n:02d}" for n in missing) + " (TI1)")
 
 
@@ -2448,22 +2343,15 @@ def check_task_test_refs(plan_text, tasks_text, f):
             continue
         refs = TEST_ID_RE.findall(m.group(1))
         if not refs:
-            f.add("TI2", "04", f"{tid}: a `test [...]` hivatkozás nem tartalmaz érvényes "
-                  f"azonosítót (`{m.group(1)[:40]}`) — a forma: `test [TC-01]` vagy `test [TS-03]`")
+            f.add("TI2", "04", ui("ag_test_ref_bad", tid=tid, v1=m.group(1)[:40]))
             continue
         for r in refs:
             norm = r.upper()
             alt = f"{norm[:3]}{int(norm[3:]):02d}" if norm[3:].isdigit() else norm
             if norm not in known and alt not in known:
-                f.add("TI2", "04", f"{tid} a nem létező `{r}` teszt-azonosítóra hivatkozik (TI2) — "
-                      "a plan `Teszt-forgatókönyvek` szekciójában és a teszt-tábláiban ilyen "
-                      "azonosító nincs. Elgépelés, vagy a plan-t kell kiegészíteni")
+                f.add("TI2", "04", ui("ag_ti2_bad_ref", tid=tid, r=r))
         if "[CHECK]" in line and len(set(refs)) > 1:
-            f.add("TX1", "04", f"{tid} egyetlen `[CHECK]`-ben {len(set(refs))} tesztet futtat "
-                  f"({', '.join(sorted(set(refs)))}) — TX1: minden futtatandó teszt KÜLÖN "
-                  "checkbox. Így egy bukásnál nem derül ki, melyik teszt bukott, és a pipa nem "
-                  "azonosítóhoz kötött állítás. Bontsd külön sorokra, teszt-szűrős paranccsal "
-                  "(`-t \"<név>\"`, `-k <minta>`)")
+            f.add("TX1", "04", ui("ag_tx1", tid=tid, v1=len(set(refs)), v2=', '.join(sorted(set(refs)))))
 
 
 # ── GA1 — kapu-bélyeg a lezárt planben (javaslat) ────────────────────────────
@@ -2491,10 +2379,7 @@ def check_gate_stamp(plan_text, f, field="f_gate", status_key="ready_for_tasks",
         return
     if re.search(r"\*\*" + re.escape(fld(field)) + r"[^*:]*:?\*\*", head):
         return
-    f.suggest("GA1", "03", f"a `plan.md` `{st(status_key)}` státuszon áll, de a fejlécében "
-              f"nincs `**{fld(field)}:**` bélyeg (GA1) — a státuszt a 03 saját magának írja be, "
-              "a kapu tényleges lefutását ez a sor mutatja. A lezáráskor futtatott "
-              f"`analyze-gate-check {mode}` összefoglaló sorát kell ide írni")
+    f.suggest("GA1", "03", ui("ag_ga1_no_stamp", v1=st(status_key), v2=fld(field), mode=mode))
 
 
 # ── TT1 — teszt-lefedettség: `TS-NN` / kategória → task ──────────────────────
@@ -2530,26 +2415,17 @@ def check_test_task_coverage(plan_text, tasks_text, f):
         return  # a plan oldalán a TS1/TP4 már megállapította a hiányt
     body = section_body(tasks_text, sec("test_coverage"))
     if not body.strip():
-        f.add("TT1", "04", f"a `tasks.md`-ból hiányzik a kötelező `{sec('test_coverage')}` "
-              f"szekció (TT1) — a plan {len(ts_ids)} `TS-NN` forgatókönyvéhez és "
-              f"{len(cats)} futtatási kategóriájához meg kell nevezni, melyik task hozza létre "
-              "a teszt-artefaktumot és melyik futtatja (vagy indokolni, miért nincs ilyen). "
-              "A `Plan-lefedettség` tábla ezt NEM fedi le: az a `[P-…]` szekciókat számolja el, "
-              "a teszteseteket nem")
+        f.add("TT1", "04", ui("ag_tt1_section_missing", v1=sec('test_coverage'), v2=len(ts_ids), v3=len(cats)))
         return
     rows = table_rows(tasks_text, sec("test_coverage"))
     first_cells = [(row[0] if row else "") for row in rows]
     joined = "\n".join(first_cells).lower()
     for tid in ts_ids:
         if tid.lower() not in joined:
-            f.add("TT1", "04", f"a `{sec('test_coverage')}` táblából hiányzik a `{tid}` "
-                  "forgatókönyv sora (TT1) — melyik task írja meg a teszt-artefaktumát, és "
-                  "melyik futtatja? Ha egyik sem (kézi ellenőrzés, vagy a 07 futtatja a gépi "
-                  "táblából), az is sor, indoklással")
+            f.add("TT1", "04", ui("ag_tt1_ts_missing", v1=sec('test_coverage'), tid=tid))
     for cat in cats:
         if cat.lower() not in joined:
-            f.add("TT1", "04", f"a `{sec('test_coverage')}` táblából hiányzik a gépi futtatási "
-                  f"tábla `{cat}` kategóriájának sora (TT1)")
+            f.add("TT1", "04", ui("ag_tt1_cat_missing", v1=sec('test_coverage'), cat=cat))
     known_tasks = {tid for _, tid, _ in task_lines(tasks_text)}
     task_ref_re = re.compile(r"\b(T(?:REG)?\d+)\b")
     for row in rows:
@@ -2559,16 +2435,11 @@ def check_test_task_coverage(plan_text, tasks_text, f):
         creator, runner = row[1].strip(), row[2].strip()
         for ref in set(task_ref_re.findall(creator + " " + runner)):
             if known_tasks and ref not in known_tasks:
-                f.add("TT1", "04", f"a `{sec('test_coverage')}` tábla `{name[:40]}` sora a nem "
-                      f"létező `{ref}` taskra hivatkozik (TT1) — a táblát a tasks lista LEZÁRÁSAKOR "
-                      "kell kitölteni, a tényleges task-azonosítókkal")
+                f.add("TT1", "04", ui("ag_tt1_bad_task", v1=sec('test_coverage'), v2=name[:40], ref=ref))
         note = row[3].strip() if len(row) > 3 else ""
         if is_empty_cell(creator) and is_empty_cell(runner):
             if not note or not any(w in note.lower() for w in TT1_EXEMPT_WORDS):
-                f.add("TT1", "04", f"a `{sec('test_coverage')}` tábla `{name[:40]}` sorához sem "
-                      "létrehozó, sem futtató task nem tartozik, és a megjegyzés nem mondja meg, "
-                      "miért (TT1) — pl. „kézi lépés, a T018 `[OPS]` taskja\" vagy "
-                      "„`validate`-fázisú: a 07 futtatja a gépi táblából\"")
+                f.add("TT1", "04", ui("ag_tt1_no_task", v1=sec('test_coverage'), v2=name[:40]))
 
 
 # ── T6 — két `[CHECK]` ugyanabba a fájlba ír ─────────────────────────────────
@@ -2593,10 +2464,7 @@ def check_check_output_collisions(tasks_text, f):
             targets.setdefault(path, []).append(tid)
     for path, ids in targets.items():
         if len(ids) > 1:
-            f.add("T6", "04", f"{', '.join(ids)} ugyanabba a fájlba ír `>`-tal (`{path}`) — "
-                  "a későbbi futás FELÜLÍRJA a korábbit, tehát a fázis végén egyetlen log marad "
-                  "bizonyítéknak. Adj kategóriánként külön fájlt (`…/unit/<modul>.log`), vagy "
-                  "használj `>>`-t, ha tényleg egy gyűjtőfájlt akarsz")
+            f.add("T6", "04", ui("ag_log_overwrite", v1=', '.join(ids), path=path))
 
 
 # ── TS8 — `.http` alak a REST-forgatókönyvekhez ──────────────────────────────
@@ -2617,15 +2485,9 @@ def check_ts_http_blocks(plan_text, f):
         has_curl = CURL_RE.search(body) is not None
         has_http = any(HTTP_FENCE_RE.match(line) for line in b["lines"])
         if has_curl and not has_http:
-            f.add("TS8", "03", f"{b['id']}: van `curl` hívás, de nincs ```http blokk (TS8) — "
-                  "a REST-lépéseket a VSCode REST Client / IntelliJ `.http` alakjában is le kell "
-                  "írni (ugyanazok az értékek, a lépés számára hivatkozva), különben a hívás "
-                  "fejlécei és body-ja csak egysoros parancsba préselve léteznek, és a kézi "
-                  "tesztterv (`as-manual-test-plan`) nem összeszerel, hanem kitalál")
+            f.add("TS8", "03", ui("ag_ts8_no_http", v1=b['id']))
         if has_http and not has_curl:
-            f.add("TS8", "03", f"{b['id']}: van ```http blokk, de a lépés-tábla `Hívás` "
-                  "celláiban nincs futtatható `curl` (TS8) — a `.http` alak az embernek szól, "
-                  "a táblacella a gépnek: a kettő együtt jár")
+            f.add("TS8", "03", ui("ag_ts8_no_curl", v1=b['id']))
 
 
 # ── PH1 — melyik FÁZIS futtatja a kategóriát ─────────────────────────────────
@@ -2757,17 +2619,12 @@ def check_run_table_schema(plan_text, f):
     first = (header[0] if header else "").strip().strip("`*_").lower()
     if header and first not in RUN_TABLE_FIRST_COLUMN_WORDS:
         f.add("TP4/b", "03",
-              f"a `{sec('machine_run_table')}` első oszlopa nem a `Kategória` "
-              f"(`{header[0][:30]}`) — a `run-tests.py` FIX oszlop-pozíciókkal olvas, "
-              f"tehát az eltolt tábla minden celláját rossz mezőbe teszi (a parancs "
-              f"helyére időkorlát, az eredményfájl helyére környezet kerül), és a fázis "
-              f"kézi parancsokra esik vissza, ahol egyetlen `EV` kapu sem fut le. "
-              f"A kötelező oszlop-sorrend: {schema} (az utolsó kettő opcionális)")
+              ui("ag_tp4_first_col", v1=sec('machine_run_table'), v2=header[0][:30], schema=schema))
 
     # (2) Típus-oszlop és (3) Eredményfájl-oszlop
     bad_types, bad_results, empty_types = [], [], []
     for row in rows:
-        cat = (row[0] if row else "") or "(névtelen)"
+        cat = (row[0] if row else "") or ui("ag_c014")
         tipus = (row[1] if len(row) > 1 else "").strip().strip("`*_").lower()
         if is_empty_cell(tipus):
             empty_types.append(cat)
@@ -2783,26 +2640,19 @@ def check_run_table_schema(plan_text, f):
 
     if bad_types:
         f.add("TP4/b", "03",
-              f"a `{sec('machine_run_table')}` `Típus` oszlopa csak `gyors` vagy `nehéz` "
-              f"lehet — ez dönti el, mi fut a könnyű körben (VD10), és a `run-tests.py` "
-              f"`--type` szűrője erre a két szó-prefixre illeszt. Eltérő érték: "
+              ui("ag_tp4_bad_type", v1=sec('machine_run_table'))
               + ", ".join(bad_types[:6])
-              + f". A kategória NEVE az első oszlopba való. Kötelező sorrend: {schema}")
+              + ui("ag_tp4_bad_type_tail", schema=schema))
     if empty_types:
         f.suggest("TP4/b", "03",
-                  f"a `{sec('machine_run_table')}` `Típus` cellája üres: "
+                  ui("ag_tp4_empty_type", v1=sec('machine_run_table'))
                   + ", ".join(f"`{c}`" for c in empty_types[:6])
-                  + " — az üres típus egyik `--type` szűrőre sem illeszkedik, tehát a "
-                    "kategória sem a könnyű, sem a nehéz körben nem indul el")
+                  + ui("ag_tp4_empty_type_tail"))
     if bad_results:
         f.add("TP4/b", "03",
-              f"a `{sec('machine_run_table')}` `Eredményfájl` oszlopában nem útvonal áll: "
+              ui("ag_tp4_not_path", v1=sec('machine_run_table'))
               + ", ".join(bad_results[:6])
-              + " (TP4/b) — a tábla oszlopai eltolódtak. A `run-tests.py` ezt a cellát "
-                "fájlként nyitná meg, és a darabszámok kinyerése NÉMÁN elbukna: a "
-                "`results.json`-ba `nem sikerült darabszámot kinyerni — csak a kilépő kód "
-                "áll rendelkezésre (TR1 gyenge bizonyíték)` kerülne. Az oszlop értéke "
-                f"útvonal vagy `—`. Kötelező sorrend: {schema}")
+              + ui("ag_tp4_not_path_tail", schema=schema))
 
 
 # KT2 — a `conventions.md` `Teszt-kategóriák` mezője a kategória-SZÓTÁR; a plan
@@ -2835,10 +2685,7 @@ def check_run_table_categories(plan_text, conventions_path, f):
         return
     declared = declared_test_categories(conventions_path.read_text(encoding="utf-8"))
     if declared is None:
-        f.note("KT2", f"a `{conventions_path}` nem tartalmaz "
-                      f"`## {sec('cv_test_execution')}` szekciót `{fld('f_test_categories')}` "
-                      f"mezővel (KT1) — a kategória-részhalmaz check kimarad. Pótlása a `00` "
-                      f"fázis dolga; enélkül a `/as-run-tests` sem tud futtatni")
+        f.note("KT2", ui("ag_kt1_no_section", conventions_path=conventions_path, v1=sec('cv_test_execution'), v2=fld('f_test_categories')))
         return
     rows = table_rows(plan_text, sec("machine_run_table"))
     if not rows:
@@ -2849,24 +2696,13 @@ def check_run_table_categories(plan_text, conventions_path, f):
         if cat and not is_empty_cell(cat):
             used.append(cat)
     if not declared:
-        f.add("KT2", "00", f"a `{conventions_path}` `{fld('f_test_categories')}` mezője üres, "
-              f"a plan gépi táblája viszont {len(used)} kategóriát futtat "
-              f"({', '.join(f'`{c}`' for c in used[:6])}) — a szótár nélkül a kategória-nevek "
-              f"ellenőrizetlenek, és a `/as-run-tests` a projekt-szintű táblából nem találja "
-              f"meg őket. Töltsd ki a `## {sec('cv_test_execution')}` szekciót (KT1)")
+        f.add("KT2", "00", ui("ag_kt1_empty", conventions_path=conventions_path, v1=fld('f_test_categories'), v2=len(used), v3=', '.join(f'`{c}`' for c in used[:6]), v4=sec('cv_test_execution')))
         return
     unknown = [c for c in used if c.lower() not in declared]
     if unknown:
-        f.add("KT2", "03", f"a `{sec('machine_run_table')}` `{fld('f_test_category')}` értékei "
-              f"a `conventions.md` `{fld('f_test_categories')}` szótárának RÉSZHALMAZAI kell "
-              f"legyenek. Nem deklarált érték: "
+        f.add("KT2", "03", ui("ag_kt1_not_subset", v1=sec('machine_run_table'), v2=fld('f_test_category'), v3=fld('f_test_categories'))
               + ", ".join(f"`{c}`" for c in dict.fromkeys(unknown))
-              + f" · deklarált szótár: {', '.join(f'`{c}`' for c in sorted(declared))}. "
-                "Vagy a plan táblájának kategória-nevét igazítsd a szótárhoz, vagy — ha valóban "
-                "új kategória keletkezett — vedd fel a szótárba (a `conventions.md` szerkesztése "
-                "ilyenkor a ciklus része, a „Kapu-konfiguráció együtt mozog” szabály szerint). "
-                "Enélkül a cikluson kívüli futtatás (`/as-run-tests`) ugyanarra a tesztkészletre "
-                "MÁS kategória-néven gyűjt eredményt, és a `test-runs/` fa kettéhasad")
+              + ui("ag_kt1_not_subset_tail", v1=', '.join(f'`{c}`' for c in sorted(declared))))
 
 
 def deploy_command(conventions_path):
@@ -2905,12 +2741,9 @@ def check_run_table_cells(plan_text, f, tasks_text=""):
     creators = section_text(plan_text, sec("planned_changes")) + "\n" + (tasks_text or "")
     for item in findings:
         if item.get("hianyzik") and item["szkript"].rsplit("/", 1)[-1] in creators:
-            f.note("ARTEFAKTUM", f"`{item['szkript']}` ({item['oszlop']}) → nem létezik, "
-                   "de a terv vagy egy task létrehozza")
+            f.note("ARTIFACT", ui("ag_path_created", v1=item['szkript'], v2=item['oszlop']))
             continue
-        msg = (f"a `{sec('machine_run_table')}` {item['sor']}. sora (`{item['kategoria']}`), "
-               f"`{item['oszlop']}` cella — {item['szabaly']}: {item['uzenet']} (PH2). "
-               f"Javítás: {item['javaslat']}")
+        msg = (ui("ag_c015", v1=sec('machine_run_table'), v2=item['sor'], v3=item['kategoria'], v4=item['oszlop'], v5=item['szabaly'], v6=item['uzenet'], v7=item['javaslat']))
         if item["sulyossag"] == "must":
             f.add("PH2", "03", msg)
         else:
@@ -2926,28 +2759,22 @@ def check_run_table_phase(plan_text, f, plan_only=False, conventions_path=None):
     rows = table_rows(plan_text, sec("machine_run_table"))
     if not rows:
         return
-    allowed = (f"`{st('phase_implement')}`, `{st('phase_validate')}`, "
-               f"`{st('phase_dev_test')}` (csak deploy-szekció mellett)")
+    allowed = (ui("ag_c002", v1=st('phase_implement'), v2=st('phase_validate'), v3=st('phase_dev_test')))
     has_deploy = None
     validate_rows = []
     for row in rows:
-        cat = row[0] if row else "(névtelen)"
+        cat = row[0] if row else ui("ag_c016")
         cell = row[8] if len(row) > 8 else ""
         phases, ok, legacy = _phase_set(cell)
         if not ok:
-            f.add("PH1", "03", f"a gépi futtatási tábla `{cat}` sorának `{fld('f_phase')}` "
-                  f"értéke ismeretlen (`{cell[:30]}`) — a megengedett értékek: "
-                  f"{allowed}, vesszővel felsorolva")
+            f.add("PH1", "03", ui("ag_phase_value_unknown", cat=cat, v1=fld('f_phase'), v2=cell[:30], allowed=allowed))
             continue
         if "post-merge" in phases:
-            msg = (f"a gépi futtatási tábla `{cat}` sorának `{fld('f_phase')}` cellája a "
-                   f"megszűnt `{st('phase_post_merge')}` értéket viseli — a PR köre a "
-                   f"`{st('phase_validate')}` sorokat futtatja, más merge előtti tesztkör "
-                   f"nincs. Írd át: {allowed}")
+            msg = (ui("ag_c026", cat=cat, v1=fld('f_phase'), v2=st('phase_post_merge'), v3=st('phase_validate'), allowed=allowed))
             if plan_only:
                 f.add("PH1", "03", msg)
             else:
-                f.suggest("PH1", "03", msg + " — a futtató most figyelmen kívül hagyja az értéket")
+                f.suggest("PH1", "03", msg + ui("ag_value_ignored"))
             phases = phases - {"post-merge"}
             if not phases:
                 continue        # a sor semmilyen fázisban nem fut — a fenti jelzés elég
@@ -2957,40 +2784,19 @@ def check_run_table_phase(plan_text, f, plan_only=False, conventions_path=None):
                 has_deploy = bool(deploy_command(conventions_path)) or (
                     deploy_under_construction(conventions_path) and builds_deployer(plan_text))
             if not has_deploy:
-                f.add("PH1", "03", f"a gépi futtatási tábla `{cat}` sora a "
-                      f"`{st('phase_dev_test')}` fázist sorolja fel, de a `conventions.md`-ben "
-                      f"nincs kész `## {sec('cv_deploy')}` szekció (a `{fld('f_deploy_state')}` nem "
-                      f"`{st('deploy_ready')}`; `{st('deploy_under_construction')}` mellett "
-                      f"`{st('phase_dev_test')}` sor csak a telepítőt építő ciklus tervében állhat, "
-                      f"`**{fld('f_builds_deploy')}:** igen` mezővel) — deploy nélkül a "
-                      f"dev-teszt soha nem fut le, a `run-tests.py` `exit 3`-mal áll meg rá. Vagy "
-                      f"a deploy-szekciót töltsétek ki (a `00` kérdései szerint), vagy vedd ki a "
-                      f"`{st('phase_dev_test')}` értéket")
+                f.add("PH1", "03", ui("ag_devtest_no_deploy", cat=cat, v1=st('phase_dev_test'), v2=sec('cv_deploy'), v3=fld('f_deploy_state'), v4=st('deploy_ready'), v5=st('deploy_under_construction'), v6=fld('f_builds_deploy')))
         if legacy:
-            msg = (f"a gépi futtatási tábla `{cat}` sorának `{fld('f_phase')}` cellája "
-                   f"{'ÜRES' if not cell.strip() else f'legacy értéket visel (`{cell.strip()[:20]}`)'} "
-                   f"— a `{fld('f_phase')}` oszlop KÖTELEZŐ és explicit (PH1): "
-                   f"a hallgatás nem alapértelmezés, hanem hiba. Írd ki tételesen, mely "
-                   f"fázisokban fut: {allowed} (pl. `{st('phase_implement')}, "
-                   f"{st('phase_validate')}`)")
+            msg = (ui("ag_c027", cat=cat, v1=fld('f_phase'), v2=ui("ag_c2_empty") if not cell.strip() else ui("ag_c2_legacy", v1=cell.strip()[:20]), allowed=allowed, v3=st('phase_implement'), v4=st('phase_validate')))
             if plan_only:
                 f.add("PH1", "03", msg)
             else:
-                f.suggest("PH1", "03", msg + " — most a régi jelentéssel "
-                          f"(`{st('phase_implement')}` + `{st('phase_validate')}`) olvasom, "
-                          "de új plan már nem írhatja")
+                f.suggest("PH1", "03", msg + ui("ag_legacy_phase", v1=st('phase_implement'), v2=st('phase_validate')))
         if "validate" in phases:
             validate_rows.append(cat)
         elif "dev-test" not in phases and (row[1] if len(row) > 1 else "").lower().startswith("neh"):
-            f.suggest("PH1", "03", f"a `{cat}` kategória `nehéz` típusú, mégis csak a "
-                      f"`{st('phase_implement')}` fázisban fut — a nehéz teszt (E2E/regresszió) "
-                      "bizonyítéka jellemzően a validálási körbe kell")
+            f.suggest("PH1", "03", ui("ag_heavy_implement", cat=cat, v1=st('phase_implement')))
     if not validate_rows:
-        f.add("PH1", "03", f"a gépi futtatási tábla egyetlen kategóriája sem fut a "
-              f"`{st('phase_validate')}` fázisban (PH1) — a `07` így nem futtat egyetlen tesztet "
-              f"sem, és a `dod-check.py` a validálási kör bizonyítékaiból joinol: minden "
-              f"`DoD-NN` bizonyíték nélkül maradna. Legalább egy kategória sorolja fel a "
-              f"`{st('phase_validate')}` fázist")
+        f.add("PH1", "03", ui("ag_ph1_none", v1=st('phase_validate')))
 
 
 # ── EV1–EV5 — teszt-cél környezet (EV) ────────────────────────────────────────
@@ -3048,25 +2854,19 @@ def check_target_environment(plan_text, f, code_only=False):
     coords = section_body(plan_text, sec("environment_coords"))
     target, target_is_local_only = _target_env(plan_text)
     if not target:
-        f.add("EV1", "03", f"a `{sec('environment_coords')}` szekcióból hiányzik a "
-              f"`**{fld('f_target_env')}:**` mező (EV1) — ki kell mondani, MELY környezetre szól "
-              "ez a ciklus (pl. `lokális`, `remote`, `lokális + remote`). Enélkül semmi nem köti a "
-              "teszt-célpontot a ciklus szándékához: egy zöld futás nem bizonyítja, HOL volt zöld")
+        f.add("EV1", "03", ui("ag_ev1_missing", v1=sec('environment_coords'), v2=fld('f_target_env')))
     if code_only:
         return
     known_remote = _remote_hosts(coords)
 
     rows = table_rows(plan_text, sec("machine_run_table"))
     for row in rows:
-        cat = row[0] if row else "(névtelen)"
+        cat = row[0] if row else ui("ag_c017")
         env = row[7] if len(row) > 7 else ""
         pre = row[2] if len(row) > 2 else ""
         cmd = row[3] if len(row) > 3 else ""
         if not env.strip():
-            f.add("EV2", "03", f"a gépi futtatási tábla `{cat}` sorából hiányzik a "
-                  f"`{fld('f_environment')}` oszlop értéke (EV2) — minden kategória mondja meg, "
-                  "hol fut (`lokális` / `remote`). A `run-tests.py` ezt naplózza a "
-                  "kör bizonyítékába")
+            f.add("EV2", "03", ui("ag_ev2_missing", cat=cat, v1=fld('f_environment')))
             continue
         if _env_is_local(env):
             continue
@@ -3074,34 +2874,19 @@ def check_target_environment(plan_text, f, code_only=False):
         # EV3 — a cél legyen a parancsban, ne konfigfájlba rejtve
         cmd_hosts = _remote_hosts(cmd)
         if not cmd_hosts:
-            f.add("EV3", "03", f"a gépi futtatási tábla `{cat}` sora `{env}` környezetet deklarál, "
-                  "de a parancsban nincs egyetlen nem-lokális host sem (EV3) — a célpontot a "
-                  "PARANCSBAN kell láthatóvá tenni (env-változóval vagy kapcsolóval, pl. "
-                  "`PLAYWRIGHT_BASE_URL=https://…`), nem egy konfigfájlba rejtve. Egy "
-                  "`…:remote-e2e` nevű script configjában simán állhat `localhost` — a név nem bizonyíték")
+            f.add("EV3", "03", ui("ag_ev3", cat=cat, env=env))
         elif known_remote and not (cmd_hosts & known_remote):
-            f.suggest("EV3", "03", f"a `{cat}` parancsának hostja ({', '.join(sorted(cmd_hosts))}) "
-                      f"nem szerepel a `{sec('environment_coords')}` szekcióban — ellenőrizd, hogy "
-                      "a célpont tényleg a ciklus koordinátái közül való")
+            f.suggest("EV3", "03", ui("ag_host_not_declared", cat=cat, v1=', '.join(sorted(cmd_hosts)), v2=sec('environment_coords')))
 
         # EV5 — lokális host egy nem-lokális kategóriában
         if LOCAL_HOST_RE.search(cmd):
-            f.add("EV5", "03", f"a gépi futtatási tábla `{cat}` sora `{env}` környezetet deklarál, "
-                  f"de a parancsa lokális címre mutat (`{LOCAL_HOST_RE.search(cmd).group(0)}`) — EV5. "
-                  "Ez pontosan az a hibaosztály, ahol minden teszt zöld lesz, miközben a telepített "
-                  "komponenst senki nem szólította meg")
+            f.add("EV5", "03", ui("ag_ev5", cat=cat, env=env, v1=LOCAL_HOST_RE.search(cmd).group(0)))
 
         # EV4 — elérhetőségi probe
         if is_empty_cell(pre):
-            f.add("EV4", "03", f"a `{cat}` kategória `{env}` környezetben fut, de nincs "
-                  f"`{fld('f_prerequisite')}` (EV4) — nem-lokális célnál kötelező egy "
-                  "elérhetőségi probe a cél health/verzió végpontjára (pl. "
-                  "`curl -fsS https://…/health`). A `run-tests.py` az előfeltételt futtatja, és "
-                  "bukásakor a kategória FAIL: így egy le sem futó deploy nem tud zöldre pipálódni")
+            f.add("EV4", "03", ui("ag_ev4_missing", cat=cat, env=env, v1=fld('f_prerequisite')))
         elif cmd_hosts and not (_remote_hosts(pre) & cmd_hosts):
-            f.add("EV4", "03", f"a `{cat}` kategória előfeltétele nem a parancs cél-hostjára hív "
-                  f"({', '.join(sorted(cmd_hosts))}) — EV4. A probe-nak UGYANAZT a célt kell "
-                  "ellenőriznie, amit a teszt megszólít, különben nem bizonyít semmit")
+            f.add("EV4", "03", ui("ag_ev4_other_host", cat=cat, v1=', '.join(sorted(cmd_hosts))))
 
     # EV5 — a TS-NN forgatókönyvek hívásai
     if target and not target_is_local_only:
@@ -3110,14 +2895,11 @@ def check_target_environment(plan_text, f, code_only=False):
                 call = row[2] if len(row) > 2 else ""
                 m = LOCAL_HOST_RE.search(call)
                 if m and not re.search(r"\b(?:lokális|lokalis|local)\b", b["cim"], re.IGNORECASE):
-                    f.add("EV5", "03", f"{b['id']} / {row[0]}. lépés lokális címre hív "
-                          f"(`{m.group(0)}`), miközben a ciklus cél-környezete `{target}` (EV5) — "
-                          "ha ez szándékosan lokális forgatókönyv, írd bele a nevébe")
+                    f.add("EV5", "03", ui("ag_ev5_step", v1=b['id'], v2=row[0], v3=m.group(0), target=target))
 
     if rows:
         envs = sorted({(r[7] if len(r) > 7 else "—").strip() or "—" for r in rows})
-        f.note("TESZT-KÖRNYEZET", f"cél-környezet: `{target or '—'}`; "
-               f"a futtatási tábla környezetei: {', '.join(f'`{e}`' for e in envs)}")
+        f.note("TEST_ENV", ui("ag_target_env", v1=target or '—', v2=', '.join(f'`{e}`' for e in envs)))
 
 
 # ── EV8–EV10 — a forgatókönyv megmondja, HOL fut ──────────────────────────────
@@ -3167,14 +2949,7 @@ def check_scenario_scope(plan_text, f):
     # ── EV8 — a címke megléte ────────────────────────────────────────────────
     unlabelled = [b for b in blocks if not b["scope"]]
     for b in unlabelled:
-        f.add("EV8", "03", f"a(z) {b['id']} forgatókönyv fejlécéből hiányzik a hatókör-címke "
-              f"(EV8) — a forma: `#### {b['id']} [local] — …` vagy `[remote]` (nyelvfüggetlen "
-              "literál). A címke mondja meg, HOL fut a forgatókönyv, és a `07` kapuja ebből "
-              "joinol a kör REST-naplóira (`rest-logs/<local|remote>/<teszt>/`). `remote` minden "
-              "olyan futás, amely akár EGYETLEN olyan komponenst is hív, ami nem a lokális gépen "
-              "fut — a saját gépen futó konténer még `local`. **A cím önmagában nem dönt:** egy "
-              "`oc port-forward` mögötti `127.0.0.1:8080` **remote**, egy compose service-név "
-              "(`http://keycloak:8080`) pedig **local**")
+        f.add("EV8", "03", ui("ag_ev8_no_label", v1=b['id']))
 
     remote_blocks = [b for b in blocks if b["scope"] == "remote"]
 
@@ -3184,14 +2959,7 @@ def check_scenario_scope(plan_text, f):
         # A felmentés a `Tesztelési stratégia` szekcióban áll (a `Teszt-forgatókönyvek`
         # annak alszekciója, tehát a szekció-törzs mindkettőt lefedi).
         na = REMOTE_NA_RE.search(section_body(plan_text, sec("testing_strategy")) or "")
-        message = (f"a ciklus cél-környezete `{target}` (nem kizárólag lokális), de a plan "
-                   f"egyetlen `[remote]` forgatókönyvet sem tartalmaz (EV9) — a "
-                   f"`{sec('plan_test_scenarios')}` mind a {len(blocks)} forgatókönyve `local` "
-                   "(vagy címkézetlen, ami `local`-t jelent). Egy remote környezetre szóló "
-                   "ciklus, amelyet csak lokális tesztek igazolnak, pontosan azt NEM bizonyítja, "
-                   "amiért készült: hogy a TELEPÍTETT komponens működik. Írj legalább egy "
-                   "`[remote]` forgatókönyvet — vagy ha ebben a ciklusban tényleg nincs értelme, "
-                   f"indokold `REMOTE-N/A: <miért>` sorral a `{sec('testing_strategy')}` szekcióban")
+        message = (ui("ag_c018", target=target, v1=sec('plan_test_scenarios'), v2=len(blocks), v3=sec('testing_strategy')))
         if na:
             f.suggest("EV9", "03", message + f". Felmentve: `REMOTE-N/A: {na.group(1).strip()}`")
         else:
@@ -3205,16 +2973,10 @@ def check_scenario_scope(plan_text, f):
     rows = table_rows(plan_text, sec("machine_run_table"))
     envs = [(row[7] if len(row) > 7 else "") for row in rows]
     if remote_blocks and envs and all(_env_is_local(e) for e in envs):
-        f.add("EV10", "03", f"a plan {len(remote_blocks)} `[remote]` forgatókönyvet ír le "
-              f"({', '.join(b['id'] for b in remote_blocks)}), de a "
-              f"`{sec('machine_run_table')}` MINDEN kategóriájának "
-              f"`{fld('f_environment')}` cellája lokális (EV10) — így a remote forgatókönyvet "
-              "SEMMI nem futtatja le remote célpont ellen. Vagy a forgatókönyv címkéje téves, "
-              "vagy hiányzik a nem-lokális kategória a táblából")
+        f.add("EV10", "03", ui("ag_ev10", v1=len(remote_blocks), v2=', '.join(b['id'] for b in remote_blocks), v3=sec('machine_run_table'), v4=fld('f_environment')))
 
     if not unlabelled:
-        f.note("TESZT-HATÓKÖR", f"{len(blocks)} `TS-NN` forgatókönyv címkézve: "
-               f"{len(remote_blocks)} `[remote]`, {len(blocks) - len(remote_blocks)} `[local]`")
+        f.note("TEST_SCOPE", ui("ag_ts_labels", v1=len(blocks), v2=len(remote_blocks), v3=len(blocks) - len(remote_blocks)))
 
 
 # ── EV11 — a nem-lokális `validate` kategória mögött ott van-e a telepítés ─────
@@ -3252,7 +3014,7 @@ def check_remote_validate_order(plan_text, conventions_path, f):
         pre = row[2] if len(row) > 2 else ""
         if DEPLOY_WORDS_RE.search(pre):
             continue                # az Előfeltétel a futó verziót ellenőrzi (`Futó verzió lekérdezése`)
-        flagged.append(row[0] if row else "(névtelen)")
+        flagged.append(row[0] if row else ui("ag_c028"))
     if not flagged:
         return
     stated = (section_body(plan_text, sec("planned_changes")) or "") + \
@@ -3260,12 +3022,7 @@ def check_remote_validate_order(plan_text, conventions_path, f):
     if DEPLOY_BEFORE_VALIDATION_RE.search(stated):
         return
     f.suggest("EV11", "03",
-              f"a(z) {', '.join('`' + c + '`' for c in flagged)} kategória nem-lokális környezetre szól, és a "
-              f"`{st('phase_validate')}` fázisban fut, de a plan nem mondja ki, hogy a céltelepítés a validálás "
-              "ELŐTT megtörténik (EV11) — a validálás különben a már futó, régi verziót ellenőrzi, és a zöld kör "
-              f"félrevezet. Vagy a `{sec('planned_changes')}` mondja ki a ciklus saját telepítését az "
-              f"implementálásban, vagy az `{fld('f_prerequisite')}` ellenőrzi a futó verziót (a `conventions.md` "
-              f"`Futó verzió lekérdezése` parancsával), vagy a kategória fázisa legyen `{st('phase_dev_test')}`")
+              ui("ag_ev11", v1=', '.join('`' + c + '`' for c in flagged), v2=st('phase_validate'), v3=sec('planned_changes'), v4=fld('f_prerequisite'), v5=st('phase_dev_test')))
 
 
 # ── PH3 — van-e mit futtatni a ciklusvégi dev-tesztben ───────────────────────────
@@ -3326,19 +3083,12 @@ def check_dev_test_presence(plan_text, conventions_path, f):
     declared, reasoned = dev_test_declared_none(plan_text)
     if declared and reasoned:
         return
-    where = f"a `{sec('environment_coords')}` → `{sec('plan_deployment')}` alszakaszban"
+    where = ui("ag_w_subsection", v1=sec('environment_coords'), v2=sec('plan_deployment'))
     if declared:
-        f.add("PH3", "03b", f"{where} a `**{fld('f_dev_test')}:** {st('dev_test_none')}` indok nélkül áll — "
-              f"mondd ki, miért nincs mit a telepített rendszeren tesztelni: "
-              f"`**{fld('f_dev_test')}:** {st('dev_test_none')} — <indok>` (PH3)")
+        f.add("PH3", "03b", ui("ag_ph3_no_reason", where=where, v1=fld('f_dev_test'), v2=st('dev_test_none')))
         return
     f.add("PH3", "03b",
-          f"a projekt PR nélküli, a deploy `{st('deploy_ready')}`, de a ciklusvégi dev-tesztben nincs mit "
-          f"futtatni: a gépi tábla egyetlen sora sem sorolja fel a `{st('phase_dev_test')}` fázist, a "
-          f"`conventions.md` állandó `{st('phase_dev_test')}` készlete üres, és a terv sem mondja ki, hogy "
-          f"nincs rá szükség (PH3). Vagy adj `{st('phase_dev_test')}` sort a gépi táblába (és nevezd meg "
-          f"{where}), vagy {where} indokkal: `**{fld('f_dev_test')}:** {st('dev_test_none')} — <indok>` "
-          f"— ekkor a ciklusvégen a health-check a bizonyíték")
+          ui("ag_ph3_nothing", v1=st('deploy_ready'), v2=st('phase_dev_test'), where=where, v3=fld('f_dev_test'), v4=st('dev_test_none')))
 
 
 # ── EV12 — a plan kimondja a ciklusvég telepítését ──────────────────────────────
@@ -3353,11 +3103,7 @@ def check_deployment_subsection(plan_text, conventions_path, f):
     if re.search(r"^#{3,4}\s*" + re.escape(sec("plan_deployment")), coords or "", re.MULTILINE):
         return
     f.suggest("EV12", "03",
-              f"a `{sec('environment_coords')}` alatt nincs `{sec('plan_deployment')}` alszakasz (EV12), pedig a "
-              f"projekt PR nélküli, és a `conventions.md`-ben valós `{fld('f_deploy_command')}` van — a plan "
-              "mondja ki, hogy a ciklus telepítése a ciklusvégen, a `09`-ben történik (a validálás után), hol a parancs "
-              f"forrása (a `conventions.md` `{sec('cv_deploy')}` szekciója, hivatkozással), és mely "
-              f"`{st('phase_dev_test')}` sorok futnak utána")
+              ui("ag_ev12", v1=sec('environment_coords'), v2=sec('plan_deployment'), v3=fld('f_deploy_command'), v4=sec('cv_deploy'), v5=st('phase_dev_test')))
 
 
 # ── R1 — útvonal-formátum (RP1) ───────────────────────────────────────────────
@@ -3431,17 +3177,17 @@ def check_path_format(docs, repo_root, f):
             # A repó gyökerének abszolút alakja MINDIG hiba — kódblokkban is.
             for root in roots:
                 if root in line:
-                    found.append((root[:70], "a repó gyökerének abszolút útvonala"))
+                    found.append((root[:70], ui("ag_c043")))
                     break
             for m in FILE_URI_RE.finditer(line):
-                found.append((m.group(0)[:70], "`file://` sémájú link"))
+                found.append((m.group(0)[:70], ui("ag_c039")))
             for m in MACHINE_PATH_RE.finditer(line):
-                found.append((m.group(0)[:70], "gép-specifikus abszolút útvonal"))
+                found.append((m.group(0)[:70], ui("ag_c040")))
             for m in PLACEHOLDER_PATH_RE.finditer(line):
-                found.append((m.group(0)[:70], "placeholder útvonal"))
+                found.append((m.group(0)[:70], ui("ag_c041")))
             if not in_fence:
                 for m in MD_ABS_LINK_RE.finditer(line):
-                    found.append((m.group(1)[:70], "abszolút markdown-link"))
+                    found.append((m.group(1)[:70], ui("ag_c044")))
                 for m in ABS_REPO_PATH_RE.finditer(line):
                     # Hiba, ha a vezető `/` nélkül LÉTEZŐ repó-fájlra mutat, VAGY ha az
                     # első szegmense a repó egy létező gyökér-mappája — ez utóbbi a
@@ -3451,18 +3197,18 @@ def check_path_format(docs, repo_root, f):
                     # `opt/` nem gyökér-mappája a repónak.
                     rel = m.group(1)
                     if (repo_root / rel).is_file() or rel.split("/", 1)[0] in top_level:
-                        found.append((m.group(0)[:70], f"abszolút repó-útvonal (helyesen: `{rel}`)"))
+                        found.append((m.group(0)[:70], ui("ag_c045", rel=rel)))
             if found:
                 # Egy sorra több minta is illeszkedhet (pl. `file://` + gép-specifikus
                 # + abszolút markdown-link ugyanarra az útvonalra). A fixernek EGY
                 # tétel kell soronként — a legspecifikusabb, a `found` sorrendje szerint.
                 value, why = found[0]
-                extra = f" (+{len(found) - 1} további illeszkedő minta ugyanezen a soron)" if len(found) > 1 else ""
+                extra = ui("ag_c034", v1=len(found) - 1) if len(found) > 1 else ""
                 hits += 1
                 if hits <= R1_MAX_PER_DOC:
-                    f.add("R1", phase, f"{doc}:{lineno} {why}: `{value}`{extra} — a kód-/fájl-hivatkozás a repó gyökeréhez képest relatív, a dokumentum-link a fájl saját könyvtárához képest (RP1)")
+                    f.add("R1", phase, ui("ag_path_format", doc=doc, lineno=lineno, why=why, value=value, extra=extra))
         if hits > R1_MAX_PER_DOC:
-            f.add("R1", phase, f"{doc}: további {hits - R1_MAX_PER_DOC} útvonal-formátum hiba (nem listázva)")
+            f.add("R1", phase, ui("ag_more_path_errors", doc=doc, v1=hits - R1_MAX_PER_DOC))
 
 
 # ── G1 — a kapu-konfiguráció együtt mozog a struktúrával (GC1) ────────────────
@@ -3530,15 +3276,27 @@ def check_gate_config_moves(plan_text, tasks_text, conventions_path, f):
     plans_conventions = bool(
         CONVENTIONS_REF_RE.search(section_body(plan_text, sec("planned_changes"))))
     if plans_conventions:
-        f.note("KAPU-KONFIG", f"a ciklus a riport-struktúrához hozzáér, és a `conventions.md` szerepel a tervezett módosítások közt — rendben (GC1). Nem hivatkozott deklarált artefaktum: {', '.join(missing[:3])}")
+        f.note("GATE_CONFIG", ui("ag_gc1_ok", v1=', '.join(missing[:3])))
         return
-    f.add("G1", "03", f"a ciklus a `test-report/` szerkezetét érinti ({touches[0]}), de a `conventions.md` `## Teszt-riportolás` táblájában deklarált artefaktum(ok)ról — {', '.join(f'`{a}`' for a in missing[:3])} — sem a plan, sem a tasks nem szól, és a `conventions.md` nem szerepel a `Tervezett módosítások`-ban. A 07 TR3 kapuja ezt a táblát olvassa: a régi helyen fog keresni, és a validálás bukik. A kapu-konfiguráció együtt mozog a struktúrával (GC1)")
+    f.add("G1", "03", ui("ag_gc1", v1=touches[0], v2=', '.join(f'`{a}`' for a in missing[:3])))
+
+
+# A leltár-sorok belső jelölője → a kiírt címke a projekt nyelvén. Az öt, a subagent
+# promptja által is idézett jelölő a státusz-szótárból jön (ugyanazt idézi a prompt).
+_KIND_STATUS = {"ARTIFACT": "mk_artifact", "ANCHOR": "mk_anchor", "TONE": "mk_tone_suspect",
+                "TEST_PROMISE": "mk_test_promise", "DESTRUCTIVE": "mk_destructive"}
+
+
+def kind_label(kind):
+    if kind in _KIND_STATUS:
+        return st(_KIND_STATUS[kind])
+    return ui("ag_kind_" + kind.lower(), _default=f"[{kind}]")
 
 
 def kind_is_table(kind):
     """A leltár tábla-sorai (MÁTRIX*, TÁMOGATÓ*) külön blokkban jelennek meg,
     ezért a `## Leltár` felsorolásból ki kell szűrni őket."""
-    return kind.startswith("MÁTRIX") or kind.startswith("TÁMOGATÓ")
+    return kind.startswith("MATRIX") or kind.startswith("SUPPORT")
 
 
 def _force_utf8_output():
@@ -3676,12 +3434,12 @@ def changed_lines_since(cycle, since):
     óta. None az első elemben = nincs szűkítés (nagy változás vagy nincs commit)."""
     commit = closing_commit(cycle) if since == "auto" else since
     if not commit:
-        return None, "nincs `05-analyze` lezáró commit — teljes szeletek"
+        return None, ui("ag_c019")
     changed, large = {}, []
     for doc in ("spec.md", "plan.md", "tasks.md"):
         out = _git(cycle, "diff", "-U0", commit, "--", doc)
         if out is None:
-            return None, f"a `git diff {commit[:10]}` nem futott — teljes szeletek"
+            return None, ui("ag_w_diff_failed", v1=commit[:10])
         idx = set()
         for m in re.finditer(r"^@@ -\d+(?:,\d+)? \+(\d+)(?:,(\d+))? @@", out, re.MULTILINE):
             start, count = int(m.group(1)), int(m.group(2) or "1")
@@ -3694,29 +3452,25 @@ def changed_lines_since(cycle, since):
             large.append(doc)
         changed[doc] = idx
     if large:
-        return None, (f"a `{commit[:10]}` óta a {', '.join(large)} nagyobb része változott — "
-                      "teljes újraelemzés, teljes szeletek")
+        return None, (ui("ag_c020", v1=commit[:10], v2=', '.join(large)))
     n = sum(len(v) for v in changed.values())
-    return changed, f"a `{commit[:10]}` óta változott {n} sor ({', '.join(f'{d}: {len(v)}' for d, v in changed.items())})"
+    return changed, ui("ag_c003", v1=commit[:10], n=n, v2=', '.join(f'{d}: {len(v)}' for d, v in changed.items()))
 
 
 def rerun_check(cycle):
     """`--rerun-check`: változott-e a három tervezési dokumentum a lezáró commit óta."""
     commit = closing_commit(cycle)
     if not commit:
-        print(f"NINCS LEZÁRÓ COMMIT: a ciklusnak nincs `{_cycle_tag(cycle)}: {_CLOSE_TAG}` "
-              "commitja — a riport állapota dönt.")
+        print(ui("ag_no_close_commit", v1=_cycle_tag(cycle), p_CLOSE_TAG=_CLOSE_TAG))
         return 2
     out = _git(cycle, "diff", "--stat", commit, "--", "spec.md", "plan.md", "tasks.md")
     if out is None:
-        print("HIBA: a git diff nem futott", file=sys.stderr)
+        print(ui("ag_diff_failed"), file=sys.stderr)
         return 2
     if not out.strip():
-        print(f"VÁLTOZATLAN: a `{commit[:10]}` lezáró commit óta a spec.md / plan.md / "
-              "tasks.md nem változott — az analízis lezárult.")
+        print(ui("ag_unchanged", v1=commit[:10]))
         return 0
-    print(f"VÁLTOZOTT a `{commit[:10]}` lezáró commit óta — új futás kell "
-          f"(`--archive-run`, majd `--emit-slices --since auto`):\n{out.rstrip()}")
+    print(ui("ag_changed_since", v1=commit[:10], v2=out.rstrip()))
     return 1
 
 
@@ -3725,11 +3479,11 @@ def archive_run(cycle):
     import shutil
     base = cycle / ANALYZE_DIR_NAME
     if not base.is_dir():
-        print(f"NINCS MIT ARCHIVÁLNI: {base} nem létezik")
+        print(ui("ag_nothing_to_archive_missing", base=base))
         return 0
     items = [p for p in sorted(base.iterdir()) if p.name not in ("archive", SLICE_DIR_NAME)]
     if not items:
-        print(f"NINCS MIT ARCHIVÁLNI: {base} üres")
+        print(ui("ag_nothing_to_archive_empty", base=base))
         return 0
     arch = base / "archive"
     nums = [int(m.group(1)) for p in (arch.iterdir() if arch.is_dir() else [])
@@ -3740,8 +3494,7 @@ def archive_run(cycle):
         target = dest / item.name
         if _git(cycle, "mv", str(item.resolve()), str(target.resolve())) is None:
             shutil.move(str(item), str(target))
-    print(f"ARCHIVÁLVA: {dest.as_posix()} ({len(items)} elem) — a friss riport fejléce erre "
-          "a mappára hivatkozik")
+    print(ui("ag_archived", v1=dest.as_posix(), v2=len(items)))
     return 0
 
 
@@ -4146,18 +3899,18 @@ def check_report(cycle, report_text, f):
     # RC8 — a fejléc öt sora
     head = report_text.split("\n## ", 1)[0]
     if status not in ("IN_PROGRESS", "PASS", "FAIL"):
-        f.add("RC8", "05", f"a riport `**{fld('f_status')}:**` mezője hiányzik vagy nem `IN_PROGRESS` / `PASS` / `FAIL`")
+        f.add("RC8", "05", ui("ag_report_status_bad", v1=fld('f_status')))
     for key in ("f_run_at", "f_current_step", "f_iterations", "f_analyzed_state"):
         val = _field_value(head, key)
         if not val or "<" in val:
-            f.add("RC8", "05", f"a riport fejlécéből hiányzik vagy kitöltetlen a `**{fld(key)}:**` sor")
+            f.add("RC8", "05", ui("ag_report_header_line", v1=fld(key)))
     it_val = _field_value(head, "f_iterations") or ""
     m = re.match(r"^\s*(\d+)\s*/\s*(\d+)", it_val)
     if not iterations:
-        f.add("RC8", "05", f"a riportban nincs `### {sec('an_iteration')} N` alfejezet — minden diagnózis egy iteráció, a tételek ott élnek")
+        f.add("RC8", "05", ui("ag_report_no_iteration", v1=sec('an_iteration')))
         return
     if m and int(m.group(1)) != len(iterations):
-        f.add("RC8", "05", f"a `**{fld('f_iterations')}:**` mező {m.group(1)}-et mond, a riportban {len(iterations)} iteráció áll")
+        f.add("RC8", "05", ui("ag_report_iteration_count", v1=fld('f_iterations'), v2=m.group(1), v3=len(iterations)))
 
     last_n = iterations[-1][0]
     history = []  # [(n, {id: row}, task-ids)]
@@ -4172,7 +3925,7 @@ def check_report(cycle, report_text, f):
         ck_header, ck_rows = _first_table(checks.split("\n#####", 1)[0] if checks else "")
         counts = {}
         if checks is None or not ck_rows:
-            f.add("RC5", "05", f"{where}: hiányzik a `#### {sec('an_checks_run')}` tábla")
+            f.add("RC5", "05", ui("ag_table_missing", where=where, v1=sec('an_checks_run')))
         else:
             ci, ri, fi = (_col(ck_header, "f_chk_check"), _col(ck_header, "f_chk_ran"),
                           _col(ck_header, "f_chk_findings"))
@@ -4183,85 +3936,85 @@ def check_report(cycle, report_text, f):
                     seen[key] = row
                 for c in row:
                     if RULE_CODE_RE.search(c):
-                        f.add("RC5", "05", f"{where}: a `{sec('an_checks_run')}` tábla cellájában szabálykód áll (`{c[:50]}`) — a sor a felhasználó nyelvén szóljon")
+                        f.add("RC5", "05", ui("ag_rule_code_cell", where=where, v1=sec('an_checks_run'), v2=c[:50]))
                         break
             for key in CHECK_ROWS:
                 row = seen.get(key)
                 if row is None:
-                    f.add("RC5", "05", f"{where}: a `{sec('an_checks_run')}` táblából hiányzik a „{st(key)}\" sor")
+                    f.add("RC5", "05", ui("ag_row_missing", where=where, v1=sec('an_checks_run'), v2=st(key)))
                     continue
                 ran = _cell(row, ri)
                 if ran not in ("✓", "✗"):
-                    f.add("RC5", "05", f"{where}: a `{sec('an_checks_run')}` „{st(key)}\" sorának `{fld('f_chk_ran')}` cellája `✓` vagy `✗` legyen")
+                    f.add("RC5", "05", ui("ag_cell_check", where=where, v1=sec('an_checks_run'), v2=st(key), v3=fld('f_chk_ran')))
                 elif ran == "✗" and status == "PASS" and is_last:
-                    f.add("RC9", "05", f"{where}: a „{st(key)}\" ellenőrzés nem futott le — `PASS` csak akkor adható, ha a lezáró iterációban mind a hét lefutott")
+                    f.add("RC9", "05", ui("ag_check_not_run", where=where, v1=st(key)))
                 total, per = _count_findings(_cell(row, fi))
                 if total is None:
-                    f.add("RC5", "05", f"{where}: a „{st(key)}\" sor `{fld('f_chk_findings')}` cellája nem mondja meg, hány megállapítás született")
+                    f.add("RC5", "05", ui("ag_no_count", where=where, v1=st(key), v2=fld('f_chk_findings')))
                 counts[key] = (total, per)
             exec_body = _sub(checks, 5, sec("an_exec_checks"))
             ex_header, ex_rows = _first_table(exec_body)
             if exec_body is None or not ex_rows:
-                f.add("RC5", "05", f"{where}: hiányzik a `##### {sec('an_exec_checks')}` tábla")
+                f.add("RC5", "05", ui("ag_h5_table_missing", where=where, v1=sec('an_exec_checks')))
             else:
                 xi = _col(ex_header, "f_chk_result")
                 filled = [r for r in ex_rows if _filled(_cell(r, xi))]
                 if len(filled) != 8:
-                    f.add("RC5", "05", f"{where}: az `{sec('an_exec_checks')}` táblában {len(filled)} kitöltött sor áll — a nyolc ellenőrzés soronként, mindegyik eredménnyel")
+                    f.add("RC5", "05", ui("ag_eight_checks", where=where, v1=sec('an_exec_checks'), v2=len(filled)))
                 for r in ex_rows:
                     if any(RULE_CODE_RE.search(c) for c in r):
-                        f.add("RC5", "05", f"{where}: az `{sec('an_exec_checks')}` tábla egyik sorában szabálykód áll (`{' | '.join(r)[:60]}`)")
+                        f.add("RC5", "05", ui("ag_rule_code_row", where=where, v1=sec('an_exec_checks'), v2=' | '.join(r)[:60]))
 
         # A megállapítás-tábla
         f_body, rows, missing_cols = _findings_table(block)
         if missing_cols:
-            f.add("RC4", "05", f"{where}: a `{sec('an_findings')}` táblából hiányzó oszlop: {', '.join(missing_cols)}")
+            f.add("RC4", "05", ui("ag_table_col_missing", where=where, v1=sec('an_findings'), v2=', '.join(missing_cols)))
         by_id = {r["id"]: r for r in rows}
         known = set(by_id) | {a for r in rows for a in r["aliases"]}
         details = _details(_sub(block, 4, sec("an_details")))
 
         # RC4 — teljesség: minden említett azonosító a táblában; a kapu-napló tételei
         for ref in sorted(set(REPORT_ITEM_ID_RE.findall(block)) - known - prev_known):
-            f.add("RC4", "05", f"{where}: a `{ref}` azonosító szerepel az iterációban, de a `{sec('an_findings')}` táblában nincs sora — egy tétel sem tűnhet el nyom nélkül")
+            f.add("RC4", "05", ui("ag_ref_vanished", where=where, ref=ref, v1=sec('an_findings')))
         prev_known |= known
         if record is None:
-            f.add("RC4", "05", f"{where}: hiányzik a kapu-napló (`analyze/iter-{n:02d}/{GATE_RECORD_NAME}`) — a diagnózis kapu-futását `--iteration {n}` kapcsolóval kell indítani")
+            f.add("RC4", "05", ui("ag_gate_record_missing", where=where, n=n, GATE_RECORD_NAME=GATE_RECORD_NAME))
         else:
             for gid, sev in record[1].items():
                 row = by_id.get(gid)
                 if row is None:
-                    f.add("RC4", "05", f"{where}: a kapu `{gid}` tétele hiányzik a `{sec('an_findings')}` táblából")
+                    f.add("RC4", "05", ui("ag_gate_item_missing", where=where, gid=gid, v1=sec('an_findings')))
                     continue
                 want = "must" if sev == "must" else "nice"
                 if row["severity"] != want:
-                    f.add("RC4", "05", f"{where}: a kapu `{gid}` tétele a kapu szerint `{st('must_fix') if want == 'must' else st('nice_to_have')}`, a táblában `{row['severity_cell'] or '—'}`")
+                    f.add("RC4", "05", ui("ag_gate_item_state", where=where, gid=gid, v1=st('must_fix') if want == 'must' else st('nice_to_have'), v2=row['severity_cell'] or '—'))
             extra = [r["id"] for r in rows if r["id"].startswith("G-") and r["id"] not in record[1]]
             for gid in extra:
-                f.add("RC4", "05", f"{where}: a `{gid}` kapu-tétel nem szerepel a kapu-naplóban")
+                f.add("RC4", "05", ui("ag_gate_item_not_logged", where=where, gid=gid))
         for key, (total, per) in counts.items():
             if total is None:
                 continue
             mine = [r for r in rows if r["category"] == key]
             if total != len(mine):
-                f.add("RC4", "05", f"{where}: a `{sec('an_checks_run')}` „{st(key)}\" sora {total} megállapítást mond, a táblában {len(mine)} ilyen kategóriájú sor áll")
+                f.add("RC4", "05", ui("ag_count_mismatch", where=where, v1=sec('an_checks_run'), v2=st(key), total=total, v3=len(mine)))
             elif per:
                 for sev, num in per.items():
                     have = len([r for r in mine if r["severity"] == sev])
                     if have != num:
-                        f.add("RC4", "05", f"{where}: a „{st(key)}\" sor súlyosság szerinti bontása nem egyezik a táblával")
+                        f.add("RC4", "05", ui("ag_severity_split", where=where, v1=st(key)))
                         break
         for r in rows:
             if r["id"].startswith("G-"):
                 if r["category"] != "cat_gate":
-                    f.add("RC10", "05", f"{where}: a `{r['id']}` kapu-tétel kategóriája „{st('cat_gate')}\" (+ a kapu szabálya)")
+                    f.add("RC10", "05", ui("ag_gate_item_category", where=where, v1=r['id'], v2=st('cat_gate')))
                 continue
             if r["category"] not in ANALYSIS_CATEGORIES:
-                f.add("RC10", "05", f"{where}: a `{r['id']}` sor kategóriája nem a hat elemzési kategória egyike")
+                f.add("RC10", "05", ui("ag_bad_category", where=where, v1=r['id']))
             if r["id"] not in details:
-                f.add("RC4", "05", f"{where}: a `{r['id']}` tételnek nincs részletes blokkja a `{sec('an_details')}` alatt")
+                f.add("RC4", "05", ui("ag_no_detail_block", where=where, v1=r['id'], v2=sec('an_details')))
         for did in details:
             if did not in known:
-                f.add("RC4", "05", f"{where}: a `{did}` részletes blokkjához nincs sor a `{sec('an_findings')}` táblában")
+                f.add("RC4", "05", ui("ag_detail_no_row", where=where, did=did, v1=sec('an_findings')))
 
         # RC10 — a súlyosság és a döntés-cella összeillik. Az utolsó iteráció a
         # felhasználó döntéséig (még nincs task-lista, a riport `IN_PROGRESS`) üres
@@ -4272,13 +4025,13 @@ def check_report(cycle, report_text, f):
             if r["decision"] is None and not r["decision_cell"] and pending and r["severity"] != "must":
                 continue
             if r["severity"] is None:
-                f.add("RC10", "05", f"{where}: a `{r['id']}` súlyossága nem `{st('must_fix')}` / `{st('suggested')}` / `{st('nice_to_have')}`")
+                f.add("RC10", "05", ui("ag_bad_severity", where=where, v1=r['id'], v2=st('must_fix'), v3=st('suggested'), v4=st('nice_to_have')))
                 continue
             allowed = ("mandatory", "decide") if r["severity"] == "must" else ("yes", "no", "decide")
             if r["decision"] not in allowed:
                 shown = " / ".join({"mandatory": st("an_mandatory"), "decide": st("an_your_decision"),
                                     "yes": "[x]", "no": "[ ]"}[a] for a in allowed)
-                f.add("RC10", "05", f"{where}: a `{r['id']}` „{fld('f_user_requested')}\" cellája `{r['decision_cell'] or '—'}` — {r['severity_cell']} mellett: {shown}")
+                f.add("RC10", "05", ui("ag_cell_value", where=where, v1=r['id'], v2=fld('f_user_requested'), v3=r['decision_cell'] or '—', v4=r['severity_cell'], shown=shown))
 
         # RC6 — Must fix csak MK-kóddal és bizonyítékkal
         for r in rows:
@@ -4289,9 +4042,9 @@ def check_report(cycle, report_text, f):
             refs = set(FILE_LINE_RE.findall(ev))
             need = 2 if mk and mk.group(1) in ("2", "5") else 1
             if not mk or len(refs) < need:
-                why = "nincs kritérium-kód (`MK1`–`MK6`)" if not mk else (
-                    f"a `{fld('f_evidence')}` mező {len(refs)} `fájl:sor` hivatkozást ad, a kritérium {need}-t kér")
-                f.add("RC6", "05", f"{where}: a `{r['id']}` `{st('must_fix')}` — {why}; sorold vissza `{st('suggested')}`-be, és a felhasználó döntsön róla")
+                why = ui("ag_c035") if not mk else (
+                    ui("ag_c036", v1=fld('f_evidence'), v2=len(refs), need=need))
+                f.add("RC6", "05", ui("ag_move_back", where=where, v1=r['id'], v2=st('must_fix'), why=why, v3=st('suggested')))
 
         # RC11 — feltételezésnek tűnő Must fix (csak jelzés)
         for r in rows:
@@ -4303,7 +4056,7 @@ def check_report(cycle, report_text, f):
                 continue
             refs = FILE_LINE_RE.findall(fields.get(fld("f_evidence")) or "")
             if not any(_is_repo_ref(ref) for ref in refs):
-                f.suggest("RC11", "05", f"{where}: feltételezésnek tűnő `{st('must_fix')}`, repó-bizonyíték nélkül: `{r['id']}` — {r['short'] or '…'} (a tétel `{st('must_fix')}` marad; a felhasználó a döntésnél lássa ezt a jelzést)")
+                f.suggest("RC11", "05", ui("ag_assumption", where=where, v1=st('must_fix'), v2=r['id'], v3=r['short'] or '…'))
 
         # RC2 + RC7 — a részletes blokk mezői és a szöveg-padló
         test_ids = record[0] if record else None
@@ -4319,18 +4072,18 @@ def check_report(cycle, report_text, f):
                                (f"{fld('f_why_blocks')} / {fld('f_why_may_block')}", why),
                                (fld("f_how_correct"), how), (fld("f_target_phase"), phase)):
                 if not _filled(val):
-                    f.add("RC2", "05", f"{where}: a `{r['id']}` tételnél hiányzik vagy kitöltetlen a `**{label}:**` mező")
+                    f.add("RC2", "05", ui("ag_field_missing", where=where, v1=r['id'], label=label))
             if _filled(problem) and not FILE_LINE_RE.search(problem):
-                f.add("RC7", "05", f"{where}: a `{r['id']}` tétel problémája nem nevez meg `fájl:sor` helyet — a felhasználónak meg kell találnia, miről van szó")
+                f.add("RC7", "05", ui("ag_no_file_line", where=where, v1=r['id']))
             for label, val in ((fld("f_an_short"), r["short"]), ("problem", problem), ("why", why), ("how", how)):
                 code = RULE_CODE_RE.search(val or "")
                 if code:
-                    f.add("RC7", "05", f"{where}: a `{r['id']}` tétel szövegében szabálykód áll (`{code.group(0).strip('()`')}`) — a szöveg a kód nélkül, a felhasználó nyelvén mondja el, mi a baj")
+                    f.add("RC7", "05", ui("ag_rule_code_text", where=where, v1=r['id'], v2=code.group(0).strip('()`')))
                     break
             if test_ids is not None and how:
                 later = sorted(set(TEST_ID_TOKEN_RE.findall(how)) - test_ids - set(TEST_ID_TOKEN_RE.findall(problem or "")))
                 if later:
-                    f.add("RC7", "05", f"{where}: a `{r['id']}` „{fld('f_how_correct')}\" mezője a diagnózis idején még nem létező azonosítóra hivatkozik ({', '.join(later)}) — a célállapotot a javítás előtti nézőpontból írd le")
+                    f.add("RC7", "05", ui("ag_future_id", where=where, v1=r['id'], v2=fld('f_how_correct'), v3=', '.join(later)))
 
         # A task-lista (RC1, RC3)
         expected = {r["id"] for r in rows if r["decision"] in ("mandatory", "yes")}
@@ -4339,18 +4092,18 @@ def check_report(cycle, report_text, f):
         decided = task_items is not None or not is_last or status in ("PASS", "FAIL")
         if task_items is None:
             if decided and expected:
-                f.add("RC1", "05", f"{where}: a táblában {len(expected)} javítandó sor áll, de nincs `analyze/iter-{n:02d}/analyze-task.md`")
+                f.add("RC1", "05", ui("ag_no_task_list", where=where, v1=len(expected), n=n))
             task_ids = set()
         else:
             task_ids = {it["id"] for it in task_items}
             for tid in sorted(expected - task_ids):
-                f.add("RC1", "05", f"{where}: a `{tid}` a táblában javítandó, de hiányzik az iteráció task-listájáról")
+                f.add("RC1", "05", ui("ag_fix_not_listed", where=where, tid=tid))
             for tid in sorted(task_ids - expected - optional):
-                f.add("RC1", "05", f"{where}: a `{tid}` az iteráció task-listáján áll, de a táblában nem `{st('an_mandatory')}` és nem `[x]`")
+                f.add("RC1", "05", ui("ag_listed_not_fix", where=where, tid=tid, v1=st('an_mandatory')))
             if not is_last or status == "PASS":
                 for it in task_items:
                     if not it["checked"]:
-                        f.add("RC3", "05", f"{where} lezárult, de a task-listáján a `{it['id']}` nincs kész (`[ ]`)")
+                        f.add("RC3", "05", ui("ag_task_not_done", where=where, v1=it['id']))
 
         # RC10 — a nem kért tétel nem kérhető utólag; a két javítás után is visszajövő tétel.
         # A kapu tételei (`G-NN`) kimaradnak: a számozásuk futásonként újraindul, tehát
@@ -4359,105 +4112,83 @@ def check_report(cycle, report_text, f):
             if r["id"].startswith("G-"):
                 continue
             if r["decision"] == "yes" and any(h_rows.get(r["id"], {}).get("decision") == "no" for _, h_rows, _ in history):
-                f.add("RC10", "05", f"{where}: a `{r['id']}` egy korábbi iterációban nem kért tétel — a későbbi döntés nem kérdezi újra")
+                f.add("RC10", "05", ui("ag_not_asked_again", where=where, v1=r['id']))
         if len(history) >= 2:
             twice = history[-1][2] & history[-2][2]
             for r in rows:
                 if r["id"] in twice and not r["id"].startswith("G-") and r["decision"] != "decide":
-                    f.add("RC10", "05", f"{where}: a `{r['id']}` két egymást követő javítás után is visszajött — a cellája `{st('an_your_decision')}` legyen, és a hurok a felhasználó döntésére vár")
+                    f.add("RC10", "05", ui("ag_came_back", where=where, v1=r['id'], v2=st('an_your_decision')))
         history.append((n, by_id, task_ids if task_items is not None else expected))
 
         # RC9 — PASS: a lezáró iteráció nem hozott javítandót
         if is_last and status == "PASS":
             pending = [r["id"] for r in rows if r["severity"] == "must" or r["decision"] in ("yes", "decide", "mandatory")]
             if pending:
-                f.add("RC9", "05", f"{where}: `PASS` mellett a lezáró iteráció javítandót hozott ({', '.join(pending)}) — a javítás után új iteráció kell")
+                f.add("RC9", "05", ui("ag_pass_with_fix", where=where, v1=', '.join(pending)))
 
 
 def main():
     _force_utf8_output()
-    parser = argparse.ArgumentParser(description="Analyze mechanikus kapu (05-analyze)")
-    parser.add_argument("cycle_dir", help="a ciklus mappája, pl. specs/cycle-25-dynamic-routing")
-    parser.add_argument("--repo-root", default=".", help="a projekt gyökere a létezés-ellenőrzésekhez (alap: az aktuális könyvtár)")
+    parser = argparse.ArgumentParser(description=ui("ag_h_desc"))
+    parser.add_argument("cycle_dir", help=ui("ag_h009"))
+    parser.add_argument("--repo-root", default=".", help=ui("ag_h010"))
     parser.add_argument("--conventions", default="conventions.md",
-                        help="a projekt conventions.md-je a kapu-konfiguráció ellenőrzéséhez (G1); ha nem létezik, a check kimarad")
+                        help=ui("ag_h011"))
     parser.add_argument(
         "--plan-only",
         action="store_true",
-        help="a 03b-test-plan fázis lezárásához (a TELJES plan kapuja): csak a spec+plan "
-             "checkek futnak, a tasks.md még nem létezik",
+        help=ui("ag_h012"),
     )
     parser.add_argument(
         "--plan-code-only",
         action="store_true",
-        help="a 03a-code-plan fázis lezárásához: csak a kód-terv checkjei futnak "
-             "(a teszt-szekciók még nem léteznek; azokat a 03b lezárásakor a --plan-only méri)",
+        help=ui("ag_h013"),
     )
     parser.add_argument(
         "--paths-only",
         action="store_true",
-        help="csak az R1 útvonal-formátum (RP1) check fut, a meglévő tervezési "
-             "dokumentumokra (spec/plan/tasks — amelyik létezik). A 02/03/04 fázis "
-             "lezárása előtt futtatható, akkor is, ha a többi dokumentum még nincs meg.",
+        help=ui("ag_h014"),
     )
     parser.add_argument(
         "--http-only",
         action="store_true",
-        help="a quick-flow validálásának belépője: a `spec-plan.md` (vagy a `plan.md`) `http://` "
-             "címei `HTTPS mindenhol: igen` mellett, a terv `HTTP-kivételek` listájával — csak "
-             "FIGYELMEZTETÉS, mindig exit 0",
+        help=ui("ag_h015"),
     )
     parser.add_argument(
         "--temp-only",
         action="store_true",
-        help="a 02 lezárásához: csak a TMP1–TMP5 check fut (a spec `Ideiglenes "
-             "szerkezetek` szekciója és a roadmap `Kivezetési tételek` joinja) — "
-             "a plan és a tasks még nem kell hozzá.",
+        help=ui("ag_h016"),
     )
     parser.add_argument(
         "--emit-slices",
         action="store_true",
-        help="a 05-analyze-hoz: a három szemantikai analyzer-kör bemenetének kimetszése a "
-             "<ciklus>/analyze/slices/ mappába (SH1). `--plan-only` mellett nem fut.",
+        help=ui("ag_h017"),
     )
     parser.add_argument(
         "--iteration",
         type=int,
         metavar="N",
-        help="a 05-analyze N. iterációjának DIAGNÓZIS-futásán: a kapu tételeit (G-NN) és a "
-             "terv akkor létező teszt-azonosítóit a <ciklus>/analyze/iter-NN/gate-findings.md "
-             "fájlba is kiírja — a --report-only ebből ellenőrzi az iteráció tábláját.",
+        help=ui("ag_h018"),
     )
     parser.add_argument(
         "--since",
         metavar="COMMIT|auto",
-        help="az `--emit-slices` mellett: a szeleteket a megadott commit óta VÁLTOZOTT "
-             "szakaszokra szűkíti (az `05` újrafutása lezárt futás után); `auto` = a ciklus "
-             "utolsó `cycle-NN: 05-analyze` commitja. Ha a változás egy dokumentum nagyobb "
-             "részét érinti, a teljes szeletek készülnek. A mechanikus kapu ettől "
-             "függetlenül a teljes ciklusra fut.",
+        help=ui("ag_h019"),
     )
     parser.add_argument(
         "--rerun-check",
         action="store_true",
-        help="az `05` indulásakor, lezárt (`PASS`/`FAIL`) riport mellett: változott-e a "
-             "spec.md / plan.md / tasks.md a ciklus utolsó `cycle-NN: 05-analyze` commitja óta. "
-             "exit 0 = nem változott, 1 = változott (új futás kell), 2 = nincs ilyen commit.",
+        help=ui("ag_h020"),
     )
     parser.add_argument(
         "--archive-run",
         action="store_true",
-        help="az `05` új futása előtt: az `analyze/` meglévő tartalmát (az `archive/` és a "
-             "`slices/` kivételével) az `analyze/archive/run-NN/` mappába helyezi (`git mv`, "
-             "követetlen fájlnál sima áthelyezés), és kiírja az új mappát.",
+        help=ui("ag_h021"),
     )
     parser.add_argument(
         "--report-only",
         action="store_true",
-        help="az <ciklus>/analyze/analyze-report.md kapuja (RC1-RC10): iterációnként a "
-             "megállapítás-tábla, a task-lista (analyze/iter-NN/analyze-task.md), a Checks run, a "
-             "szöveg-padló és a fejléc; minden iteráció táblájának megírása után és a lezáráskor "
-             "fut — a spec/plan/tasks checkek nem futnak.",
+        help=ui("ag_h022"),
     )
     args = parser.parse_args()
 
@@ -4476,14 +4207,12 @@ def main():
         other = ("--report-only" if args.report_only else
                  "--paths-only" if args.paths_only else "--temp-only")
         mode = "--plan-code-only" if code_only else "--plan-only"
-        print(f"HIBA: a(z) {mode} és a(z) {other} nem kombinálható — az utóbbi önálló, "
-              "minimál üzemmód, és a plan-checkek ilyenkor nem futnának le. "
-              "Futtasd őket külön hívásban.", file=sys.stderr)
+        print(ui("ag_mode_conflict", mode=mode, other=other), file=sys.stderr)
         return 2
 
     cycle = Path(args.cycle_dir)
     if not cycle.is_dir():
-        print(f"HIBA: {cycle} nem létező könyvtár", file=sys.stderr)
+        print(ui("ag_no_cycle_dir", cycle=cycle), file=sys.stderr)
         return 2
 
     if args.rerun_check:
@@ -4497,19 +4226,19 @@ def main():
     if args.report_only:
         report_path = cycle / ANALYZE_DIR_NAME / "analyze-report.md"
         if not report_path.is_file():
-            print(f"HIBA: {report_path} nem található", file=sys.stderr)
+            print(ui("ag_report_missing", report_path=report_path), file=sys.stderr)
             return 2
         f = Findings()
         check_report(cycle, read(report_path), f)
         print(f"REPORT-GATE: {len(f)} {st('must_fix')}")
         for code, phase, message in f.suggestions:
-            print(f"FIGYELMEZTETÉS [{code}] {message}")
+            print(ui("ag_warning", code=code, message=message))
         if f.items:
             print(f"\n## {st('must_fix')}")
             for code, phase, message in f.items:
-                print(f"[{code}] (célfázis: {phase}) {message}")
+                print(ui("ag_item", code=code, phase=phase, message=message))
             return 1
-        print("Nincs blokkoló megállapítás — az iterációk táblái, task-listái és szövegei rendben.")
+        print(ui("ag_no_blocking"))
         return 0
 
     spec_path, plan_path, tasks_path = cycle / "spec.md", cycle / "plan.md", cycle / "tasks.md"
@@ -4519,14 +4248,14 @@ def main():
     if args.http_only:
         target = next((p for p in (cycle / "spec-plan.md", plan_path) if p.is_file()), None)
         if target is None:
-            print(f"HIBA: {cycle}: nincs `spec-plan.md` / `plan.md`", file=sys.stderr)
+            print(ui("ag_no_plan_doc", cycle=cycle), file=sys.stderr)
             return 2
         f = Findings()
         check_http_everywhere("", read(target), Path(args.conventions), f)
         for _code, _phase, message in f.items:
-            print("FIGYELMEZTETÉS (HT1): " + message.replace("plan.md:", f"{target.name}:"))
+            print(ui("ag_ht1_warning") + message.replace("plan.md:", f"{target.name}:"))
         if not f.items:
-            print(f"HT1: {target.name} — nincs kivétel nélküli `http://` cím")
+            print(ui("ag_ht1_ok", name=target.name))
         return 0
 
     # `--paths-only`: önálló, minimál üzemmód az R1-re. Azért van külön ága, hogy a
@@ -4541,30 +4270,34 @@ def main():
         quick_spec_path = cycle / "spec-plan.md"
         present = [(name, path, phase) for name, path, phase in
                    (("spec.md", spec_path, "02"),
-                    ("spec-plan.md", quick_spec_path, "quick-flow 1. fázis"),
+                    ("spec-plan.md", quick_spec_path, ui("ag_qf_phase1")),
                     ("plan.md", plan_path, "03"),
                     ("tasks.md", tasks_path, "04")) if path.is_file()]
         if not present:
-            print(f"HIBA: {cycle} egyetlen tervezési dokumentumot sem tartalmaz", file=sys.stderr)
+            print(ui("ag_no_docs", cycle=cycle), file=sys.stderr)
             return 2
         f = Findings()
         check_path_format([(name, read(path), phase) for name, path, phase in present],
                           Path(args.repo_root), f)
+        # VS1 a quick-flow-ban is: ott ez az egyetlen tartalmi kapu (QF11)
+        for name, path, _phase in present:
+            if name in ("plan.md", "spec-plan.md"):
+                check_version_step(read(path), f, name)
         names = ", ".join(name for name, _, _ in present)
         if f.items:
-            print(f"R1 útvonal-formátum kapu (RP1) — ellenőrizve: {names}")
+            print(ui("ag_r1_title", names=names))
             print(f"PATHS-GATE: {len(f)} {st('must_fix')}\n")
             for code, phase, message in f.items:
-                print(f"[{code}] (célfázis: {phase}) {message}")
+                print(ui("ag_item", code=code, phase=phase, message=message))
             return 1
-        print(f"R1 útvonal-formátum kapu (RP1): PASS — ellenőrizve: {names}")
+        print(ui("ag_r1_pass", names=names))
         return 0
 
     # `--temp-only`: önálló, minimál üzemmód a TMP1–TMP5-re — a `02`
     # lezárásakor fut, amikor a plan és a tasks még nem létezik.
     if args.temp_only:
         if not spec_path.is_file():
-            print(f"HIBA: {spec_path} nem található — a --temp-only a spec.md-t igényli",
+            print(ui("ag_temp_needs_spec", spec_path=spec_path),
                   file=sys.stderr)
             return 2
         f = Findings()
@@ -4572,17 +4305,16 @@ def main():
         if f.items:
             print(f"TEMP-GATE (TMP1–TMP5): {len(f)} {st('must_fix')}\n")
             for code, phase, message in f.items:
-                print(f"[{code}] (célfázis: {phase}) {message}")
+                print(ui("ag_item", code=code, phase=phase, message=message))
             return 1
-        print("TEMP-GATE (TMP1–TMP5): PASS — a spec ideiglenes szerkezetei és a roadmap "
-              "kivezetési tételei kétirányban egyeznek.")
+        print(ui("ag_temp_gate_pass"))
         return 0
 
     required = (spec_path, plan_path) if args.plan_only else (spec_path, plan_path, tasks_path)
     for p in required:
         if not p.is_file():
-            docs = "a spec.md-t és a plan.md-t" if args.plan_only else "a három tervezési dokumentumot"
-            print(f"HIBA: {p} nem található — a kapu {docs} igényli", file=sys.stderr)
+            docs = ui("ag_c029") if args.plan_only else ui("ag_c030")
+            print(ui("ag_doc_missing", p=p, docs=docs), file=sys.stderr)
             return 2
 
     spec_text, plan_text = read(spec_path), read(plan_path)
@@ -4602,6 +4334,7 @@ def main():
         f, "plan.md",
     )
     check_scope_gate(plan_text, f)
+    check_version_step(plan_text, f)
     check_config_lifecycle(plan_text, f, code_only=code_only)
     check_config_effect(spec_text, plan_text, f, code_only=code_only)
     check_deploy_config_source(plan_text, Path(args.repo_root), f)
@@ -4680,8 +4413,7 @@ def main():
     )
 
     if code_only:
-        print("# mód: --plan-code-only (a teszt-oldali checkek nem futnak — "
-              "azokat a 03b lezárása méri)")
+        print(ui("ag_mode_code_only"))
     # A kapu tételei a riportban `G-NN` azonosítót kapnak: a blokkolók
     # `Must fix`-ek (kód nélkül is — gépi ellenőrzés), a nem blokkolók
     # `Nice to have`-ek. A számozás egy futáson belül folyamatos; a
@@ -4694,23 +4426,23 @@ def main():
         print(f"\n## {st('must_fix')}")
         for gid, sev, code, phase, message in gate_items:
             if sev == "must":
-                print(f"{gid} [{code}] (célfázis: {phase}) {message}")
+                print(ui("ag_gate_item", gid=gid, code=code, phase=phase, message=message))
 
     if f.suggestions:
-        print(f"\n## {st('nice_to_have')} (nem blokkolnak)")
+        print(ui("ag_nice_heading", v1=st('nice_to_have')))
         for gid, sev, code, phase, message in gate_items:
             if sev == "nice":
-                print(f"{gid} [{code}] (célfázis: {phase}) {message}")
+                print(ui("ag_gate_item", gid=gid, code=code, phase=phase, message=message))
 
-    matrix = [m for kind, m in f.inventory if kind.startswith("MÁTRIX")]
-    support = [m for kind, m in f.inventory if kind.startswith("TÁMOGATÓ")]
+    matrix = [m for kind, m in f.inventory if kind.startswith("MATRIX")]
+    support = [m for kind, m in f.inventory if kind.startswith("SUPPORT")]
     rest = [(k, m) for k, m in f.inventory if not kind_is_table(k)]
 
     if matrix:
         print(f"\n## {sec('coverage_matrix')}")
-        print(f"Az orchestrátor ezt SZÓ SZERINT fűzi az analyze-report.md „{sec('an_plan_coverage')}\"")
-        print(f"szakaszába; az elemzéseknek nem kell újra levezetniük. A `{fld('f_covered')}` oszlop a")
-        print("LÁNC meglétét jelenti — a lefedés TARTALMI elégségességét az elemzés ítéli meg.")
+        print(ui("ag_matrix_verbatim", v1=sec('an_plan_coverage')))
+        print(ui("ag_matrix_verbatim2", v1=fld('f_covered')))
+        print(ui("ag_matrix_verbatim3"))
         for i, row in enumerate(matrix):
             print(row)
             if i == 0:
@@ -4724,14 +4456,14 @@ def main():
 
     if args.iteration is not None:
         record = write_gate_record(cycle, args.iteration, gate_items, plan_text + "\n" + tasks_text)
-        print(f"\n[KAPU-NAPLÓ] {record}")
+        print(ui("ag_gate_log", record=record))
 
     if rest:
-        print("\n## Leltár — az analyzer BEMENETE (nem megállapítás)")
-        print("Ezt add át az analyzer subagenteknek: a végrehajthatósági és hang-ítéletet ebből")
-        print("hozzák meg, így nem kell a repóban vagy a dokumentumokban célpontot keresniük.")
+        print(ui("ag_inventory_heading"))
+        print(ui("ag_inventory_hint"))
+        print(ui("ag_inventory_hint2"))
         for kind, message in rest:
-            print(f"[{kind}] {message}")
+            print(f"{kind_label(kind)} {message}")
 
     if args.emit_slices and not args.plan_only:
         changed, since_note = None, None
@@ -4741,28 +4473,26 @@ def main():
             "spec.md": spec_text, "plan.md": plan_text, "tasks.md": tasks_text,
             "conventions.md": read(Path(args.conventions)) if Path(args.conventions).is_file() else "",
         }, changed=changed, since=since_note)
-        print(f"\n## Szeletek (SH1) — a szemantikai analyzer-körök BEMENETE")
-        print("Minden körnek a SAJÁT szeletét add át; a szelet a dokumentumok szó szerinti")
-        print("kimetszése, tehát a subagentnek nem kell a teljes négyest beolvasnia.")
+        print(ui("ag_slices_heading"))
+        print(ui("ag_slices_hint"))
+        print(ui("ag_slices_hint2"))
         if args.since:
-            print(f"VÁLTOZÁS-SZELET: {since_note}")
+            print(ui("ag_change_slice", since_note=since_note))
         for name, path, scope, missing in written:
             if path is None:
-                print(f"[SZELET] {name} — nincs változás a hatókörében: ezt az analyzer-kört "
-                      "nem indítod")
+                print(ui("ag_slice_unchanged", name=name))
                 continue
             print(f"[SZELET] {name} → {path} ({scope})")
             if missing:
-                print(f"         nem talált szekció (opcionális vagy S1/S2 által már jelzett): "
-                      f"{'; '.join(missing)}")
+                print(ui("ag_slice_missing_sections", v1='; '.join(missing)))
     elif args.emit_slices and args.plan_only:
         mode = "--plan-code-only" if code_only else "--plan-only"
-        print(f"\nA --emit-slices `{mode}` mellett kimarad (a tasks.md még nem létezik).")
+        print(ui("ag_slices_skipped", mode=mode))
 
     if not f.items:
-        print("\nNincs blokkoló mechanikus megállapítás.")
+        print(ui("ag_no_blocking_mech"))
         return 0
-    print(f"\nA {st('must_fix')} tételek a megadott célfázissal mennek a hurokba — az elemzések megállapításai mellé.")
+    print(ui("ag_items_with_target", v1=st('must_fix')))
     return 1
 
 

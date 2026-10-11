@@ -63,7 +63,9 @@ git switch -c bugfix/<slug>
 A `<slug>`-ot az issue-ból ajánld (`[a-z0-9-]`, rövid), és kérdezd meg, jó-e. A lista
 (`improvements/improvement-cycles/bugfix-<ma>-<slug>.md`) és a `-tasks.md` a hibajavítás
 sablonja szerint; a fejléc után a forrás: az issue URL-je (vagy a fájl), a projekt kódja,
-a jelentés verziója. A Dokumentáció szakasz grep-méréssel.
+a jelentés verziója. A Dokumentáció szakasz grep-méréssel; a 6.1 Tesztelés a `framework-test`
+blokkal (a `paths:` a csomagok fájljaiból) és a `python3 tests/run-framework-test.py --auto
+--dry-run --plan <lista>` hatókörével.
 
 ```bash
 python3 improvements/scripts/improvement-status.py

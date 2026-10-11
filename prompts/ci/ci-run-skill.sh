@@ -115,8 +115,7 @@ log()  { printf '%s\n' "$*"; }
 warn() { printf '%s\n' "$*" >&2; }
 
 usage() {
-  cat <<'USAGE'
-Használat:
+  printf '%s\n' "$(ui_text cis_usage 'Használat:
   .ci/ci-run-skill.sh <skill-név> [<ciklus-útvonal>] [--folder <mappa>] [--no-fix]
   .ci/ci-run-skill.sh --resolve-cycle     # csak kiírja a PR diffjéből feloldott ciklust
   .ci/ci-run-skill.sh --agent             # csak kiírja a bedrótozott CI-ágens nevét
@@ -131,8 +130,7 @@ Skill-nevek: as-create-pr | as-validate | as-validate-quick-flow | as-merge
                        `spec-plan.md` → as-validate-quick-flow
   --folder <mappa>     a validálás kör-mappája (a PR körében: pr-validate)
   --no-fix             a validálás nem javíthat (forkból nyitott PR)
-Kilépő kód: 0 = zöld · 1 = bukás · 2 = emberi döntés kell (vagy használati hiba)
-USAGE
+Kilépő kód: 0 = zöld · 1 = bukás · 2 = emberi döntés kell (vagy használati hiba)')"
 }
 
 # ── a platform scripts-mappa felderítése (CE13) ──────────────────────────────
@@ -180,10 +178,17 @@ ui_text() {
     out="$("${PYTHON_BIN:-python3}" -c 'import sys
 sys.path.insert(0, sys.argv[1])
 import lang_keys as l
-d = dict(a.split("=", 1) for a in sys.argv[3:])
-print(l.ui(sys.argv[2]).format(**d))' "$SCRIPT_DIR" "$key" "$@" 2>/dev/null)" || out=""
+d = dict(a.split("=", 1) for a in sys.argv[4:])
+print(l.ui(sys.argv[2], sys.argv[3]).format(**d))' "$SCRIPT_DIR" "$key" "$dflt" "$@" 2>/dev/null)" || out=""
   fi
-  printf '%s' "${out:-$dflt}"
+  if [ -z "$out" ]; then
+    # tartalék (nincs lang_keys.py): a magyar szöveg, a helyőrzők kitöltve
+    local kv
+    out="$dflt"
+    for kv in "$@"; do out="${out//\{${kv%%=*}\}/${kv#*=}}"; done
+    out="${out//\{\{/\{}"; out="${out//\}\}/\}}"
+  fi
+  printf '%s' "$out"
 }
 
 # ── a ciklus feloldása a PR DIFFJÉBŐL ───────────────────────────────
@@ -216,8 +221,8 @@ resolve_cycle() {
   if ! git rev-parse --verify --quiet "$base_ref" >/dev/null 2>&1; then
     base_ref="$base"
     if ! git rev-parse --verify --quiet "$base_ref" >/dev/null 2>&1; then
-      warn "HIBA: a base branch nem oldható fel: '${base}'."
-      warn "      Állítsd be a AS_BASE_REF-et, vagy klónozz teljes mélységgel (fetch-depth: 0)."
+      warn "$(ui_text cis_000 'HIBA: a base branch nem oldható fel: '\''{base}'\''.' base="${base}")"
+      warn "$(ui_text cis_001 '      Állítsd be a AS_BASE_REF-et, vagy klónozz teljes mélységgel (fetch-depth: 0).')"
       return 2
     fi
   fi
@@ -237,17 +242,17 @@ resolve_cycle() {
       bnum="$(printf '%s' "$branch" | sed -n 's/.*cycle-\([0-9][0-9]*\).*/\1/p')"
       cnum="$(printf '%s' "$found"  | sed -n 's/.*cycle-\([0-9][0-9]*\).*/\1/p')"
       if [ -n "$bnum" ] && [ -n "$cnum" ] && [ "$((10#$bnum))" != "$((10#$cnum))" ]; then
-        warn "HIBA: a branch-név cycle-${bnum}-et mond, a diff viszont ${found}."
-        warn "      Rossz cél-branchre nyitott PR? (exit 2)"
+        warn "$(ui_text cis_002 'HIBA: a branch-név cycle-{bnum}-et mond, a diff viszont {found}.' bnum="${bnum}" found="${found}")"
+        warn "$(ui_text cis_003 '      Rossz cél-branchre nyitott PR? (exit 2)')"
         return 2
       fi
       printf '%s' "$found"; return 0 ;;
     0)
-      warn "HIBA: a(z) ${base_ref}...HEAD diff egyetlen specs/cycle-*/ mappát sem érint."
-      warn "      Ez nem alespec-ciklus PR-je — a pipeline szűrőjének ki kellett volna zárnia."
+      warn "$(ui_text cis_004 'HIBA: a(z) {base_ref}...HEAD diff egyetlen specs/cycle-*/ mappát sem érint.' base_ref="${base_ref}")"
+      warn "$(ui_text cis_005 '      Ez nem alespec-ciklus PR-je — a pipeline szűrőjének ki kellett volna zárnia.')"
       return 2 ;;
     *)
-      warn "HIBA: a diff ${count} ciklusmappát érint — EGY PR = EGY CIKLUS:"
+      warn "$(ui_text cis_006 'HIBA: a diff {count} ciklusmappát érint — EGY PR = EGY CIKLUS:' count="${count}")"
       printf '%s\n' "$found" | while IFS= read -r line; do warn "        ${line}"; done
       return 2 ;;
   esac
@@ -278,8 +283,8 @@ rm_field() {
 ci_agent() {
   case "$CI_AGENT" in
     __BS_*)
-      warn 'HIBA: a CI-ágens NINCS bedrótozva ebbe a scriptbe.'
-      warn '      Ezt a példányt nem a telepítő írta ki. Futtasd:'
+      warn "$(ui_text cis_007 'HIBA: a CI-ágens NINCS bedrótozva ebbe a scriptbe.')"
+      warn "$(ui_text cis_008 '      Ezt a példányt nem a telepítő írta ki. Futtasd:')"
       warn '        ./install.sh --platform <p> --path <projekt> --force \'
       warn '                     --sdd-mode centralized --ci-agent <claude-code|cursor|copilot|antigravity|command>'
       return 2 ;;
@@ -337,16 +342,23 @@ agent_command_for() {
     command)
       local tmpl; tmpl="$(ci_agent_command)"
       if [ -z "$tmpl" ]; then
-        warn 'HIBA: a bedrótozott CI-ágens `command`, de nincs parancs-sablon.'
-        warn '      Vagy a telepítő `--ci-agent-command "<sablon {prompt} helyőrzővel>"` flagje,'
-        warn '      vagy a conventions.md `## Review and merge` szekciójának `CI agent command`'
-        warn '      mezője adja meg (az utóbbi FELÜLBÍRÁLJA a bedrótozottat).'
+        warn "$(ui_text cis_009 'HIBA: a bedrótozott CI-ágens `command`, de nincs parancs-sablon.')"
+        warn "$(ui_text cis_010 '      Vagy a telepítő `--ci-agent-command "<sablon {{prompt}} helyőrzővel>"` flagje,')"
+        warn "$(ui_text cis_011 '      vagy a conventions.md `## Review and merge` szekciójának `CI agent command`')"
+        warn "$(ui_text cis_012 '      mezője adja meg (az utóbbi FELÜLBÍRÁLJA a bedrótozottat).')"
         return 2
       fi
-      # A sablonban a `{prompt}` helyőrző a skill-hívás szövegére oldódik.
-      printf '%s' "${tmpl//\{prompt\}/$prompt}" ;;
+      # A sablonban a `{prompt}` helyőrző a skill-hívás szövegére oldódik — EGYETLEN,
+      # shell-idézett szóként: a parancs `eval`-lal fut, és idézés nélkül a szóközök
+      # mentén szétesne (a `claude -p` csak a `/as-…` szót kapná, a ciklus elveszne).
+      # A sablonba már idézőjelek közé írt `"{prompt}"` / `'{prompt}'` is ugyanígy oldódik.
+      local q dq='"{prompt}"' sq="'{prompt}'"
+      q="$(printf '%q' "$prompt")"
+      tmpl="${tmpl//"$dq"/$q}"
+      tmpl="${tmpl//"$sq"/$q}"
+      printf '%s' "${tmpl//\{prompt\}/$q}" ;;
     *)
-      warn "HIBA: ismeretlen, bedrótozott CI-ágens: '${agent}'. Megengedett: claude-code | cursor | copilot | antigravity | command"
+      warn "$(ui_text cis_013 'HIBA: ismeretlen, bedrótozott CI-ágens: '\''{agent}'\''. Megengedett: claude-code | cursor | copilot | antigravity | command' agent="${agent}")"
       return 2 ;;
   esac
 }
@@ -617,6 +629,18 @@ validate_params() {
   printf '%s' "$out"
 }
 
+# A kérdésfájlok lenyomata az ágens indítása előtt (`QUESTIONS_BEFORE`): a kapu így
+# különbözteti meg a futás alatt írt kérdést a korábbi, lezárt kérdésektől.
+QUESTIONS_BEFORE=""
+questions_sum() { printf '%s %s' "$1" "$(cksum < "$1" 2>/dev/null)"; }
+questions_snapshot() {
+  local q out=""
+  for q in "$1"/*-questions.md; do
+    [ -f "$q" ] && out="${out}$(questions_sum "$q")"$'\n'
+  done
+  printf '%s' "$out"
+}
+
 # ── a VERDIKT: determinisztikus kapuk, nem az ágens exit kódja ───────────────
 run_gates() {
   local skill="$1" cycle="$2" rc=0
@@ -624,18 +648,25 @@ run_gates() {
   # A verdikt a kapuktól jön — ha a kapu-scripteket nem találjuk, NEM esünk
   # vissza az ágens kilépő kódjára: az a csendes, hamis zöld útja.
   if [ -z "$SCRIPT_DIR" ]; then
-    warn 'HIBA: a platform scripts-mappa nem található (.claude/scripts, .cursor/scripts,'
-    warn '      .agents/scripts, .codex/scripts, .github/scripts). Telepítve van a keret'
-    warn '      ebbe a checkoutba? Felülbírálás: AS_SCRIPTS_DIR=<mappa>'
+    warn "$(ui_text cis_014 'HIBA: a platform scripts-mappa nem található (.claude/scripts, .cursor/scripts,')"
+    warn "$(ui_text cis_015 '      .agents/scripts, .codex/scripts, .github/scripts). Telepítve van a keret')"
+    warn "$(ui_text cis_016 '      ebbe a checkoutba? Felülbírálás: AS_SCRIPTS_DIR=<mappa>')"
     return 2
   fi
 
   # Nem-interaktív szerződés: ha a skill kérdést hagyott a lemezen, EMBERI
-  # DÖNTÉS kell — a kapuk eredményétől függetlenül.
+  # DÖNTÉS kell — a kapuk eredményétől függetlenül. Kérdés = nyitott `- [ ]` tétel,
+  # vagy egy kérdésfájl, amely az ágens futása alatt keletkezett vagy változott (a
+  # szabad formájú kérdés is megállít). A korábbi, lezárt kérdés (`[x]`) a keret
+  # szabálya szerint bent marad a fájlban — az nem állíthatja meg a CI-t.
   if ls "${cycle}"/*-questions.md >/dev/null 2>&1; then
     for q in "${cycle}"/*-questions.md; do
-      if grep -q '^- \[ \]' "$q" 2>/dev/null || [ -s "$q" ]; then
-        warn "A skill kérdést hagyott: ${q} — emberi döntés kell (exit 2)."
+      if grep -q '^- \[ \]' "$q" 2>/dev/null; then
+        warn "$(ui_text cis_017 'A skill kérdést hagyott: {q} — emberi döntés kell (exit 2).' q="${q}")"
+        return 2
+      fi
+      if [ -s "$q" ] && ! printf '%s\n' "$QUESTIONS_BEFORE" | grep -qxF "$(questions_sum "$q")"; then
+        warn "$(ui_text cis_017 'A skill kérdést hagyott: {q} — emberi döntés kell (exit 2).' q="${q}")"
         return 2
       fi
     done
@@ -674,12 +705,12 @@ run_gates() {
       elif command -v glab >/dev/null 2>&1; then
         glab mr view >/dev/null 2>&1 || rc=1
       else
-        warn 'Nincs gh/glab a futtatón — a PR megléte gépiesen nem ellenőrizhető.'
+        warn "$(ui_text cis_018 'Nincs gh/glab a futtatón — a PR megléte gépiesen nem ellenőrizhető.')"
         return 2
       fi
       ;;
     *)
-      warn "HIBA: ismeretlen skill: '${skill}'"
+      warn "$(ui_text cis_x00 'HIBA: ismeretlen skill: '\''{skill}'\''' skill="${skill}")"
       return 2 ;;
   esac
   return $rc
@@ -689,37 +720,37 @@ selftest() {
   local agent rc=0
   log "ci-run-skill.sh --selftest"
   log "  · conventions.md: ${CONVENTIONS}"
-  log "  · a .ci/ mappa:   ${CI_DIR}"
+  log "$(ui_text cis_x01 '  · a .ci/ mappa:   {ci_dir}' ci_dir="${CI_DIR}")"
   agent="$(ci_agent)" || return 2
-  log "  · CI agent (build-time bedrótozva): ${agent}"
+  log "$(ui_text cis_019 '  · CI agent (build-time bedrótozva): {agent}' agent="${agent}")"
 
   local cmd
   cmd="$(agent_command_for "$agent" '/as-validate input: @specs/cycle-00-selftest')" || return 2
-  log "  · a felépített parancs: ${cmd}"
+  log "$(ui_text cis_020 '  · a felépített parancs: {cmd}' cmd="${cmd}")"
 
   local exe="${cmd%% *}"
   if ! command -v "$exe" >/dev/null 2>&1; then
-    warn "  ✗ a(z) '${exe}' parancs nem található a PATH-on."
-    warn "    Ez a leggyakoribb bukási ok, és SZÁNDÉKOSAN itt derül ki, nem éles PR-en."
+    warn "$(ui_text cis_021 '  ✗ a(z) '\''{exe}'\'' parancs nem található a PATH-on.' exe="${exe}")"
+    warn "$(ui_text cis_022 '    Ez a leggyakoribb bukási ok, és SZÁNDÉKOSAN itt derül ki, nem éles PR-en.')"
     rc=2
   else
-    log "  ✓ a(z) '${exe}' elérhető: $(command -v "$exe")"
+    log "$(ui_text cis_023 '  ✓ a(z) '\''{exe}'\'' elérhető: {v1}' exe="${exe}" v1="$(command -v "$exe")")"
   fi
 
   # A kapu-scriptek megléte — a verdikt ezektől jön, nem az ágenstől.
   if [ -z "$SCRIPT_DIR" ]; then
-    warn '  ✗ a platform scripts-mappa nem található a projekt gyökerétől indulva'
-    warn "    (${PROJECT_ROOT}) — enélkül a verdikt az ágens exit kódjára esne vissza."
-    warn '    Felülbírálás: AS_SCRIPTS_DIR=<mappa>'
+    warn "$(ui_text cis_024 '  ✗ a platform scripts-mappa nem található a projekt gyökerétől indulva')"
+    warn "$(ui_text cis_025 '    ({project_root}) — enélkül a verdikt az ágens exit kódjára esne vissza.' project_root="${PROJECT_ROOT}")"
+    warn "$(ui_text cis_026 '    Felülbírálás: AS_SCRIPTS_DIR=<mappa>')"
     rc=2
   else
-    log "  ✓ scripts-mappa: ${SCRIPT_DIR}"
+    log "$(ui_text cis_x02 '  ✓ scripts-mappa: {script_dir}' script_dir="${SCRIPT_DIR}")"
     local missing=0
     for s in validate-gate-check.py report-gate-check.py pr-round.py; do
       if [ -f "${SCRIPT_DIR}/${s}" ]; then
-        log "  ✓ kapu-script: ${s}"
+        log "$(ui_text cis_x03 '  ✓ kapu-script: {s}' s="${s}")"
       else
-        warn "  ✗ hiányzó kapu-script: ${s} — enélkül a verdikt az ágens exit kódjára esne vissza"
+        warn "$(ui_text cis_027 '  ✗ hiányzó kapu-script: {s} — enélkül a verdikt az ágens exit kódjára esne vissza' s="${s}")"
         missing=1
       fi
     done
@@ -729,11 +760,11 @@ selftest() {
   case "$agent" in
     cursor)
       if [ -z "${CURSOR_API_KEY:-}" ]; then
-        warn '  ⚠ a CURSOR_API_KEY nincs beállítva — a cursor-agent CI-ben enélkül'
-        warn '    „Authentication required" hibát ír, DE `exit 0`-val lép ki (mérve).'
-        warn '    A verdikt ezért jön a kapuktól, nem az ágenstől.'
+        warn "$(ui_text cis_028 '  ⚠ a CURSOR_API_KEY nincs beállítva — a cursor-agent CI-ben enélkül')"
+        warn "$(ui_text cis_029 '    „Authentication required" hibát ír, DE `exit 0`-val lép ki (mérve).')"
+        warn "$(ui_text cis_030 '    A verdikt ezért jön a kapuktól, nem az ágenstől.')"
       else
-        log '  ✓ CURSOR_API_KEY beállítva'
+        log "$(ui_text cis_031 '  ✓ CURSOR_API_KEY beállítva')"
       fi ;;
     antigravity)
       # Verzió (1.2.11 alatt a subagentek `agent.md`-alakja nem töltődik be), a
@@ -772,34 +803,34 @@ selftest() {
             fi
           done < <(printf '%s\n' "$listing" | sed -n 's/^[[:space:]]*from[[:space:]]\{1,\}//p')
           if [ -n "$stale" ]; then
-            warn '  ✗ a `copilot instruction list` keretfájlt sorol statikusan betöltött utasításként'
-            warn "    (a régi telepítési alak):${stale}"
-            warn '    Telepíts újra (a telepítő eltávolítja őket; a skillek a .github/skills/ alatt élnek).'
+            warn "$(ui_text cis_032 '  ✗ a `copilot instruction list` keretfájlt sorol statikusan betöltött utasításként')"
+            warn "$(ui_text cis_033 '    (a régi telepítési alak):{stale}' stale="${stale}")"
+            warn "$(ui_text cis_034 '    Telepíts újra (a telepítő eltávolítja őket; a skillek a .github/skills/ alatt élnek).')"
             rc=2
           else
-            log '  ✓ copilot: nincs statikusan betöltött keret-utasításfájl'
+            log "$(ui_text cis_035 '  ✓ copilot: nincs statikusan betöltött keret-utasításfájl')"
           fi
         else
-          warn '  ⚠ a `copilot instruction list` nem futott le — a statikus utasítások nem ellenőrizhetők'
+          warn "$(ui_text cis_036 '  ⚠ a `copilot instruction list` nem futott le — a statikus utasítások nem ellenőrizhetők')"
         fi
         if listing="$(cd "$PROJECT_ROOT" && copilot skill list 2>&1)"; then
           if printf '%s\n' "$listing" | grep -Eq '^[[:space:]]*as-validate[[:space:]]+-[[:space:]]'; then
-            log '  ✓ copilot: a `copilot skill list` ismeri az as-validate skillt'
+            log "$(ui_text cis_copilot_skill_ok '  ✓ copilot: a `copilot skill list` ismeri az as-validate skillt')"
           else
-            warn '  ✗ a `copilot skill list` nem ismeri az as-validate skillt — a CI a skillt név'
-            warn '    szerint hívja. Telepíts újra: ./install.sh --platform copilot --path <projekt> --force'
+            warn "$(ui_text cis_037 '  ✗ a `copilot skill list` nem ismeri az as-validate skillt — a CI a skillt név')"
+            warn "$(ui_text cis_038 '    szerint hívja. Telepíts újra: ./install.sh --platform copilot --path <projekt> --force')"
             rc=2
           fi
         else
-          warn '  ⚠ a `copilot skill list` nem futott le — a skillek nem ellenőrizhetők'
+          warn "$(ui_text cis_039 '  ⚠ a `copilot skill list` nem futott le — a skillek nem ellenőrizhetők')"
         fi
       fi ;;
   esac
 
   log ""
-  log "  ⚠ A hitelesítést ez a selftest NEM tudja ellenőrizni: egy előfizetéses,"
-  log "    böngészős bejelentkezés a te gépeden működik, a CI-futtatón nem. Éles"
-  log "    használat előtt futtasd le ezt a scriptet MAGÁN A CI-N is, egy próba-ciklussal."
+  log "$(ui_text cis_040 '  ⚠ A hitelesítést ez a selftest NEM tudja ellenőrizni: egy előfizetéses,')"
+  log "$(ui_text cis_041 '    böngészős bejelentkezés a te gépeden működik, a CI-futtatón nem. Éles')"
+  log "$(ui_text cis_042 '    használat előtt futtasd le ezt a scriptet MAGÁN A CI-N is, egy próba-ciklussal.')"
   return $rc
 }
 
@@ -827,16 +858,16 @@ main() {
     case "$1" in
       --folder) FOLDER="${2:-}"; shift ;;
       --no-fix) NO_FIX=1 ;;
-      -*) warn "HIBA: ismeretlen kapcsoló: $1"; usage; exit 2 ;;
+      -*) warn "$(ui_text cis_043 'HIBA: ismeretlen kapcsoló: {a1}' a1="$1")"; usage; exit 2 ;;
       *) cycle="$1" ;;
     esac
     shift
   done
   if [ -z "$cycle" ]; then
     cycle="$(resolve_cycle)" || exit 2
-    log "ci-run-skill.sh — a ciklus a PR diffjéből feloldva: ${cycle}"
+    log "$(ui_text cis_044 'ci-run-skill.sh — a ciklus a PR diffjéből feloldva: {cycle}' cycle="${cycle}")"
   fi
-  if [ ! -d "$cycle" ]; then warn "HIBA: nincs ilyen ciklusmappa: ${cycle}"; exit 2; fi
+  if [ ! -d "$cycle" ]; then warn "$(ui_text cis_x04 'HIBA: nincs ilyen ciklusmappa: {cycle}' cycle="${cycle}")"; exit 2; fi
 
   local params=""
   case "$skill" in
@@ -844,12 +875,12 @@ main() {
       # A ciklus típusa dönti el, melyik validáló skill fut.
       if [ -f "${cycle}/plan.md" ]; then skill=as-validate
       elif [ -f "${cycle}/spec-plan.md" ]; then skill=as-validate-quick-flow
-      else warn "HIBA: a ciklusban nincs plan.md és spec-plan.md sem — nincs mit validálni"; exit 2
+      else warn "$(ui_text cis_045 'HIBA: a ciklusban nincs plan.md és spec-plan.md sem — nincs mit validálni')"; exit 2
       fi
       params="$(validate_params)" ;;
     *)
       if [ -n "$FOLDER" ] || [ "$NO_FIX" -eq 1 ]; then
-        warn "HIBA: a --folder és a --no-fix csak a validálásnak szól (as-validate)"; exit 2
+        warn "$(ui_text cis_046 'HIBA: a --folder és a --no-fix csak a validálásnak szól (as-validate)')"; exit 2
       fi ;;
   esac
   [ -n "$FOLDER" ] || FOLDER=validate
@@ -858,9 +889,9 @@ main() {
   agent="$(ci_agent)" || exit 2
   cmd="$(agent_command_for "$agent" "/${skill} input: @${cycle}${params}")" || exit 2
 
-  log "ci-run-skill.sh — skill: ${skill} · ciklus: ${cycle} · ágens: ${agent}"
+  log "$(ui_text cis_047 'ci-run-skill.sh — skill: {skill} · ciklus: {cycle} · ágens: {agent}' skill="${skill}" cycle="${cycle}" agent="${agent}")"
   [ "$agent" = "antigravity" ] && { agy_prepare || exit 2; }
-  log "  · indítás: ${cmd}"
+  log "$(ui_text cis_048 '  · indítás: {cmd}' cmd="${cmd}")"
   # A skill a futás végén commitol. Egy friss CI-futtatón nincs git-identitás, és egy
   # engedélylistás ágens (`rules`) a `git config`-ot nem futtathatja — ezért a commit
   # szerzőjét itt adjuk, ugyanazzal az alapértékkel, mint a `ci-run-review-merge.sh`
@@ -870,8 +901,9 @@ main() {
     export GIT_AUTHOR_EMAIL="${GIT_AUTHOR_EMAIL:-${AS_CI_GIT_EMAIL:-alespec-ci@users.noreply.github.com}}"
     export GIT_COMMITTER_NAME="${GIT_COMMITTER_NAME:-$GIT_AUTHOR_NAME}"
     export GIT_COMMITTER_EMAIL="${GIT_COMMITTER_EMAIL:-$GIT_AUTHOR_EMAIL}"
-    log "  · git-identitás az ágens commitjaihoz: ${GIT_AUTHOR_NAME} <${GIT_AUTHOR_EMAIL}>"
+    log "$(ui_text cis_049 '  · git-identitás az ágens commitjaihoz: {git_author_name} <{git_author_email}>' git_author_name="${GIT_AUTHOR_NAME}" git_author_email="${GIT_AUTHOR_EMAIL}")"
   fi
+  QUESTIONS_BEFORE="$(questions_snapshot "$cycle")"
   local agent_rc=0
   # Az `AS_CI_RUN` jelzi a skill scriptjeinek, hogy CI-ben futnak (a
   # `main-ahead-check.py` ilyenkor nem ellenőriz: a fő branch épp előtte jött be).
@@ -883,25 +915,25 @@ main() {
     ( export AS_CI_RUN=1; eval "$cmd" ) 2>"$agy_err" | tee "$agy_out"
     agent_rc="${PIPESTATUS[0]}"
     cat "$agy_err" >&2
-    log "  · az ágens kilépő kódja: ${agent_rc} — EZ NEM VERDIKT."
+    log "$(ui_text cis_050 '  · az ágens kilépő kódja: {agent_rc} — EZ NEM VERDIKT.' agent_rc="${agent_rc}")"
     local erc=0
     agy_evaluate "$agy_out" "$agy_err" "$agent_rc" || erc=$?
     rm -f "$agy_out" "$agy_err"
     if [ "$erc" -ne 0 ]; then
-      log "  · emberi döntés kell — exit ${erc}"
+      log "$(ui_text cis_051 '  · emberi döntés kell — exit {erc}' erc="${erc}")"
       exit "$erc"
     fi
   else
     ( export AS_CI_RUN=1; eval "$cmd" ) || agent_rc=$?
-    log "  · az ágens kilépő kódja: ${agent_rc} — EZ NEM VERDIKT."
+    log "$(ui_text cis_052 '  · az ágens kilépő kódja: {agent_rc} — EZ NEM VERDIKT.' agent_rc="${agent_rc}")"
   fi
 
   local rc=0
   run_gates "$skill" "$cycle" || rc=$?
   case $rc in
-    0) log "  ✓ a determinisztikus kapuk zöldek — exit 0" ;;
-    1) log "  ✗ kapu-bukás — exit 1" ;;
-    2) log "  · emberi döntés kell — exit 2" ;;
+    0) log "$(ui_text cis_053 '  ✓ a determinisztikus kapuk zöldek — exit 0')" ;;
+    1) log "$(ui_text cis_054 '  ✗ kapu-bukás — exit 1')" ;;
+    2) log "$(ui_text cis_055 '  · emberi döntés kell — exit 2')" ;;
   esac
   exit $rc
 }

@@ -73,19 +73,12 @@ import sys
 from pathlib import Path
 
 sys.dont_write_bytecode = True
-from lang_keys import fld, load_keys, st  # noqa: E402
+from lang_keys import fld, load_keys, st, ui  # noqa: E402
 import round_report as rr  # noqa: E402
 
 FV_RE = re.compile(r"^failed-validation-(\d+)\.md$")
 TEST_PATH_RE = re.compile(r"(^|/)(tests?|__tests__|spec|e2e)(/|$)|(^|/)test_[^/]*$|"
                           r"[._-](test|spec)s?\.[A-Za-z0-9]+$|Tests?\.[A-Za-z0-9]+$")
-
-
-def ui(key, **kw):
-    text = load_keys().get("ui", {}).get(key)
-    if text is None:
-        raise SystemExit(f"pr-round: hiányzó ui kulcs: {key} — telepítsd újra a projektet")
-    return text.format(**kw) if kw else text
 
 
 def now():
@@ -176,20 +169,20 @@ def cmd_skip(args):
     cycle = Path(args.cycle)
     last = last_closed_round(cycle, "validate")
     if last is None:
-        print("RUN: a helyi validálásnak nincs lezárt köre (test-report/validate/)")
+        print(ui("prr_run_no_round"))
         return 1
     if last["type"] != "full" or "pass" not in last["result"]:
-        print(f"RUN: a helyi validálás utolsó lezárt köre (Kör {last['num']}) nem zöld teljes kör")
+        print(ui("prr_run_not_green", v1=last['num']))
         return 1
     results = rr.round_dir(cycle, last["num"], "validate") / "results.json"
     try:
         data = json.loads(results.read_text(encoding="utf-8"))
     except Exception:
-        print(f"RUN: a helyi kör results.json-ja nem olvasható ({results.as_posix()})")
+        print(ui("prr_run_results_unreadable", v1=results.as_posix()))
         return 1
     commit = str(data.get("commit") or "").strip()
     if not commit:
-        print("RUN: a helyi kör results.json-jában nincs commit mező")
+        print(ui("prr_run_no_commit"))
         return 1
     # Telepítést érintő ciklusnál a kihagyás csak akkor érvényes, ha a helyi zöld teljes
     # kör próba-telepítése VALÓBAN lefutott — a `package-smoke`-kal helyettesített (vagy
@@ -199,35 +192,32 @@ def cmd_skip(args):
         sandbox = [e for e in data.get("results", []) if (e.get("kategoria") or "").lower() == "sandbox"]
         if not sandbox or sandbox[-1].get("status") != "PASS":
             how = (f"`{sandbox[-1].get('status')}` — {sandbox[-1].get('kimaradas') or ''}".rstrip(" —")
-                   if sandbox else "nem futott")
-            print(f"RUN: a ciklus a telepítést érinti ({affected}), de a helyi Kör {last['num']} "
-                  f"próba-telepítése nem futott le zölden ({how}) — a PR körének kell kipróbálnia")
+                   if sandbox else ui("prr_w_not_run"))
+            print(ui("prr_run_sandbox", affected=affected, v1=last['num'], how=how))
             return 1
     if data.get("dirty"):
-        print(f"RUN: a helyi kör nem tiszta munkafán futott (dirty: true, {commit[:12]})")
+        print(ui("prr_run_dirty", v1=commit[:12]))
         return 1
     if git("cat-file", "-e", f"{commit}^{{commit}}").returncode != 0:
-        print(f"RUN: a helyi kör commitja ({commit[:12]}) nincs meg ebben a repóban")
+        print(ui("prr_run_commit_missing", v1=commit[:12]))
         return 1
     base_sha = git("rev-parse", args.base, check=True)
     if base_sha is None:
-        print(f"HIBA: a fő branch ref-je nem oldható fel: {args.base}", file=sys.stderr)
+        print(ui("prr_base_unresolved", base=args.base), file=sys.stderr)
         return 2
     base_sha = base_sha.stdout.strip()
     if git("merge-base", "--is-ancestor", base_sha, commit).returncode != 0:
-        print(f"RUN: a helyi kör commitja ({commit[:12]}) nem tartalmazza a fő branch "
-              f"mostani csúcsát ({args.base} = {base_sha[:12]})")
+        print(ui("prr_run_no_base_tip", v1=commit[:12], base=args.base, v2=base_sha[:12]))
         return 1
     diff = git("diff", "--quiet", commit, "HEAD", "--", ".",
                ":(exclude)specs/", ":(exclude)docs-generated/")
     if diff.returncode == 1:
-        print(f"RUN: a helyi kör óta ({commit[:12]}) kódváltozás történt")
+        print(ui("prr_run_code_changed", v1=commit[:12]))
         return 1
     if diff.returncode != 0:
-        print(f"HIBA: a git diff nem futott le: {diff.stderr.strip()}", file=sys.stderr)
+        print(ui("prr_diff_failed", v1=diff.stderr.strip()), file=sys.stderr)
         return 2
-    print(f"SKIP: a helyi Kör {last['num']} ({commit[:12]}) zöld teljes kör, tartalmazza a fő "
-          f"branch csúcsát ({args.base} = {base_sha[:12]}), és azóta nincs kódváltozás")
+    print(ui("prr_skip", v1=last['num'], v2=commit[:12], base=args.base, v3=base_sha[:12]))
     if args.write:
         out = cycle / "test-report" / "pr-validate" / "skipped.md"
         out.parent.mkdir(parents=True, exist_ok=True)
@@ -272,7 +262,7 @@ def stop_reason(text):
 def classify(cycle, folder, no_fix):
     runs, limits = counter(cycle, folder)
     if not runs:
-        return "INCOMPLETE", 2, 0, "a validálás egyetlen kört sem naplózott"
+        return "INCOMPLETE", 2, 0, ui("prr_c106")
     last = runs[-1]
     res = str(last.get("result", "")).upper()
     window = current_window(runs)
@@ -287,13 +277,13 @@ def classify(cycle, folder, no_fix):
         # kimerülés ELŐTT sorolja be) — akkor is, ha a három kísérlet elfogyott.
         _path, text = newest_description(cycle, folder)
         if proposes_drift(text):
-            return "NOT-FIXABLE", 2, min(fixes, max_fixes), "drift-javaslat — emberi döntés kell"
+            return "NOT-FIXABLE", 2, min(fixes, max_fixes), ui("prr_c108")
         if fails > max_fixes:
-            return "EXHAUSTED", 1, max_fixes, "elfogyott a három javítási kísérlet"
+            return "EXHAUSTED", 1, max_fixes, ui("prr_c109")
         if no_fix:
-            return "NO-FIX", 1, 0, "a PR forkból érkezett, a hurok nem javíthatott"
-        return "NOT-FIXABLE", 2, fixes, "nem javítható eset"
-    return "INCOMPLETE", 2, max(fails - 1, 0), "a validálás nem zárult le (nincs zöld teljes kör, és megállás sem)"
+            return "NO-FIX", 1, 0, ui("prr_c110")
+        return "NOT-FIXABLE", 2, fixes, ui("prr_c107")
+    return "INCOMPLETE", 2, max(fails - 1, 0), ui("prr_c105")
 
 
 def cmd_verdict(args):
@@ -400,7 +390,7 @@ def cmd_describe(args):
     try:
         details = Path(args.details_file).read_text(encoding="utf-8").rstrip()
     except OSError as exc:
-        print(f"HIBA: a részletek fájlja nem olvasható: {exc}", file=sys.stderr)
+        print(ui("prr_details_unreadable", exc=exc), file=sys.stderr)
         return 2
     n, prev = next_number(cycle, args.folder)
     folder_dir = cycle / "test-report" / args.folder
@@ -462,7 +452,7 @@ def cmd_open_ds22(args):
         if field_value(text, ui("fv_check")) == marker and not is_closed(text):
             print(f"nyitott: {p.as_posix()}")
             return 0
-    print("nincs nem lezárt, a generált dokumentáció kapujából született hibaleírás")
+    print(ui("prr_no_open_doc_failure"))
     return 1
 
 
@@ -476,26 +466,26 @@ def _force_utf8_output():
 
 def main():
     _force_utf8_output()
-    ap = argparse.ArgumentParser(description="A PR körének determinisztikus segédje.")
+    ap = argparse.ArgumentParser(description=ui("prr_h102"))
     sub = ap.add_subparsers(dest="cmd", required=True)
     sp = sub.add_parser("skip")
     sp.add_argument("cycle")
-    sp.add_argument("--base", required=True, help="a fő branch ref-je, pl. origin/main")
-    sp.add_argument("--write", action="store_true", help="kihagyáskor a skipped.md megírása")
+    sp.add_argument("--base", required=True, help=ui("prr_h103"))
+    sp.add_argument("--write", action="store_true", help=ui("prr_h104"))
     sp.set_defaults(func=cmd_skip)
     sp = sub.add_parser("verdict")
     sp.add_argument("cycle")
     sp.add_argument("--folder", default="pr-validate")
-    sp.add_argument("--no-fix", action="store_true", help="a hívó nem engedett javítást")
+    sp.add_argument("--no-fix", action="store_true", help=ui("prr_h105"))
     sp.set_defaults(func=cmd_verdict)
     sp = sub.add_parser("comment")
     sp.add_argument("cycle")
     sp.add_argument("--folder", default="pr-validate")
-    sp.add_argument("--since", default="", help="a validálás előtti HEAD (a tesztfájl-diffhez)")
+    sp.add_argument("--since", default="", help=ui("prr_h106"))
     sp.add_argument("--out", required=True)
     sp.add_argument("--fork", action="store_true")
     sp.add_argument("--no-rounds", action="store_true",
-                    help="a validálás el sem indult (pl. merge-ütközés): a körök sorai kimaradnak")
+                    help=ui("prr_h107"))
     sp.set_defaults(func=cmd_comment)
     sp = sub.add_parser("describe")
     sp.add_argument("cycle")
@@ -510,7 +500,7 @@ def main():
     sp.set_defaults(func=cmd_open_ds22)
     args = ap.parse_args()
     if not Path(args.cycle).is_dir():
-        print(f"HIBA: nincs ilyen ciklusmappa: {args.cycle}", file=sys.stderr)
+        print(ui("prr_no_cycle_dir", cycle=args.cycle), file=sys.stderr)
         return 2
     return args.func(args)
 

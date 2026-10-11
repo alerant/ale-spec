@@ -101,7 +101,7 @@ import sys
 from pathlib import Path
 
 sys.dont_write_bytecode = True   # a saját `__pycache__`-e ne legyen „változás”
-from lang_keys import fld, load_keys, sec  # noqa: E402
+from lang_keys import fld, load_keys, sec, ui  # noqa: E402
 
 ROADMAP = "specs/roadmap.md"
 ROADMAP_PHASES = {"02-spec", "05-analyze", "quick-flow"}
@@ -455,13 +455,12 @@ def find_base(own, cycle_rel, num, quick, since_tag, root):
 def planning(args, root, cycle_rel, num):
     main_ref = resolve_main(args.main, args.conventions, root)
     if not main_ref:
-        print("HIBA: a fő branch nem oldható fel (`--main`, a conventions.md "
-              f"`{fld('f_main_branch')}` mezője, `main`/`master`).", file=sys.stderr)
+        print(ui("wsc_no_main", v1=fld('f_main_branch')), file=sys.stderr)
         return 2
     rng = f"{main_ref}..HEAD"
     out = git(["log", "--no-merges", "--format=%H%x09%s", rng], root)
     if out is None:
-        print(f"HIBA: a `git log {rng}` nem futott le.", file=sys.stderr)
+        print(ui("wsc_log_failed", rng=rng), file=sys.stderr)
         return 2
     commits = [tuple(l.split("\t", 1)) if "\t" in l else (l, "") for l in out.splitlines() if l]
     own = {"range": rng, "commits": commits}
@@ -509,7 +508,7 @@ def planning(args, root, cycle_rel, num):
                   lambda p=path, s=sha: file_at(s, p, root))
     changes = worktree_changes(root)
     if changes is None:
-        print("HIBA: a `git status` nem futott le.", file=sys.stderr)
+        print(ui("wsc_status_failed"), file=sys.stderr)
         return 2
     for path, code in changes:
         judge(path, f"munkafa ({code})",
@@ -517,11 +516,10 @@ def planning(args, root, cycle_rel, num):
               lambda p=path: worktree_text(p, root))
 
     if base:
-        print(f"Alap: {base} (az előző fázis-záró commit: „{dict(commits).get(base, '')}”)")
+        print(ui("wsc_base", base=base, v1=dict(commits).get(base, '')))
     else:
-        print(f"Alap: {base_ref or '?'} (nincs előző fázis-záró commit — a fő branch "
-              "elágazási pontja, a teljes saját tartomány számít)")
-    print(f"Fő branch: {main_ref} · vizsgált saját commitok: {len(phase_commits)}")
+        print(ui("wsc_base_fork", v1=base_ref or '?'))
+    print(ui("wsc_main_branch", main_ref=main_ref, v1=len(phase_commits)))
     return report(found, cycle_rel)
 
 
@@ -537,7 +535,7 @@ def snapshot(args, root, cycle_rel):
     head = (git(["rev-parse", "HEAD"], root) or "").strip()
     dm = dirty_map(root)
     if not head or dm is None:
-        print("HIBA: a HEAD vagy a `git status` nem olvasható.", file=sys.stderr)
+        print(ui("wsc_head_unreadable"), file=sys.stderr)
         return 2
     # A javítás előtti munkafa (a hurok köztes, commitolatlan javításaival) egy
     # commit-objektumban — a munkafát és az indexet nem érinti. Ebből építhető fel a
@@ -548,7 +546,7 @@ def snapshot(args, root, cycle_rel):
     p = Path(args.snapshot)
     p.parent.mkdir(parents=True, exist_ok=True)
     p.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    print(f"Pillanatkép: {p} (HEAD {head[:7]}, {len(dm)} változott fájl a munkafában)")
+    print(ui("wsc_snapshot", p=p, v1=head[:7], v2=len(dm)))
     return 0
 
 
@@ -556,7 +554,7 @@ def compare(args, root, cycle_rel):
     try:
         snap = json.loads(Path(args.compare).read_text(encoding="utf-8"))
     except (OSError, ValueError):
-        print(f"HIBA: a pillanatkép nem olvasható: {args.compare}", file=sys.stderr)
+        print(ui("wsc_snapshot_unreadable", compare=args.compare), file=sys.stderr)
         return 2
     # a pillanatkép fájlja maga nem változás
     try:
@@ -581,6 +579,9 @@ def compare(args, root, cycle_rel):
     # A tervezési dokumentumok és a drift-fájlok írhatók: a mechanikus javítás és a
     # jóváhagyott drift beépítése — a tartalmi határt a `contract-guard.py` őrzi.
     planning_docs = {f"{cycle_rel}/{n}" for n in ("spec.md", "plan.md", "tasks.md", "spec-plan.md")}
+    # A keret saját verzió-bélyege (`alespec-version.py --stamp`): minden fázis — a
+    # validálás is — a ciklus mappájába írja, nem a kör mappájába; nem a javítás írása.
+    planning_docs.add(f"{cycle_rel}/ale-spec.version")
     drift_re = re.compile(r"^" + re.escape(cycle_rel) + r"/(?:spec|plan)-drift-\d{2}\.md$")
     deny = VALIDATE_DENY + list(args.deny or [])
     allow = list(args.allow or [])
@@ -595,11 +596,11 @@ def compare(args, root, cycle_rel):
         try:
             round_rel = rd_abs.resolve().relative_to(Path(root).resolve()).as_posix()
         except ValueError:
-            print(f"HIBA: a kör mappája nincs a git munkafán belül: {args.round_dir}",
+            print(ui("wsc_round_outside_git", round_dir=args.round_dir),
                   file=sys.stderr)
             return 2
         if not inside(round_rel, cycle_rel):
-            print(f"HIBA: a kör mappája nem a ciklus mappájában van: {args.round_dir}",
+            print(ui("wsc_round_outside_cycle", round_dir=args.round_dir),
                   file=sys.stderr)
             return 2
     found = []
@@ -610,8 +611,7 @@ def compare(args, root, cycle_rel):
         if path == ROADMAP:
             before = file_at(snap["head"], path, root) if snap.get("head") else ""
             if not roadmap_allowed(before, worktree_text(path, root), -1, None):
-                found.append((path, source + " — a roadmapban csak a bemeneti szakaszokba "
-                              "fűzhetsz hozzá"))
+                found.append((path, ui("wsc_c237", source=source)))
             continue
         um = UPCOMING_RE.match(path)
         if um:
@@ -619,24 +619,23 @@ def compare(args, root, cycle_rel):
             after = worktree_text(path, root)
             own_ok = um.group(1) == cycle_name and input_section_ok(before or "", after or "")
             if not (own_ok or close_only(before or "", after or "")):
-                found.append((path, source + (" — a saját `" + UPCOMING_NAME + "`-be csak hozzáfűzés"
+                found.append((path, source + (ui("wsc_own_upcoming", name=UPCOMING_NAME)
                               if um.group(1) == cycle_name else
-                              " — más ciklus `" + UPCOMING_NAME + "`-jében csak egy tétel lezárása")))
+                              ui("wsc_other_upcoming", name=UPCOMING_NAME))))
             continue
         if path in planning_docs or drift_re.match(path):
             if any(glob_match(path, d) for d in (args.deny or [])):
                 found.append((path, source + " — tiltott"))
             continue
         if m and m.group(1) != cycle_name:
-            found.append((path, source + " — más ciklus mappája"))
+            found.append((path, ui("wsc_c236", source=source)))
         elif any(glob_match(path, d) for d in deny):
             found.append((path, source + " — tiltott"))
         elif round_rel and inside(path, cycle_rel) and not inside(path, round_rel):
-            found.append((path, source + " — a ciklus mappája, a saját kör mappáján kívül"))
+            found.append((path, ui("wsc_c238", source=source)))
         elif allow and not any(glob_match(path, a) for a in allow):
-            found.append((path, source + " — a megengedett halmazon kívül"))
-    print(f"Pillanatkép: HEAD {snap['head'][:7]} → {head[:7] if head else '?'} · "
-          f"változott útvonal: {len(changed)}")
+            found.append((path, ui("wsc_c239", source=source)))
+    print(ui("wsc_snapshot_compare", v1=snap['head'][:7], v2=head[:7] if head else '?', v3=len(changed)))
     if args.json:
         # gépi kimenet a kör „Javított tételek” táblájához (`round-log.py fix --scope-json`):
         # a javítás által ténylegesen érintett fájlok — a zaj és a pillanatkép nélkül
@@ -654,7 +653,7 @@ def report(found, cycle_rel):
         print("VERDICT: CLEAN")
         return 0
     print("VERDICT: OUTSIDE")
-    print(f"A hatókörön kívüli változások ({len(found)}; a ciklus mappája: {cycle_rel}/):")
+    print(ui("wsc_outside", v1=len(found), cycle_rel=cycle_rel))
     seen = set()
     for path, source in found:
         if (path, source) in seen:
@@ -673,7 +672,7 @@ def protected(args, root):
     nézi meg, nem írt-e beléjük. Csak a NEVEKET listázza, semmit nem állít vissza."""
     base = args.protected_since
     if not ref_exists(base, root):
-        print(f"HIBA: a viszonyítási pont nem oldható fel: {base}", file=sys.stderr)
+        print(ui("wsc_base_unresolved", base=base), file=sys.stderr)
         return 2
     changed = set()
     out = git(["diff", "--name-only", base, "--"], root) or ""
@@ -684,60 +683,50 @@ def protected(args, root):
     keep = set(args.keep or [])
     hits = sorted(p for p in changed if p not in keep and any(glob_match(p, g) for g in patterns))
     if not hits:
-        print(f"VERDICT: CLEAN — a `08` fájljaihoz nem nyúlt semmi ({base} óta)")
+        print(ui("wsc_verdict_clean", base=base))
         return 0
-    print("VERDICT: OUTSIDE — a `08` kizárólagos fájljai változtak (a generált dokumentáció és a "
-          "teszt-elvárás regiszter a `08`-é; a visszatérő teszt-elvárás a `08`-nak szóló "
-          "`*-input-from-prev.md` tétel, az új tesztfájl egy `check-log.md` sor):")
+    print(ui("wsc_verdict_outside"))
     for h in hits:
         print(f"  - {h}")
     return 1
 
 
 def main():
-    ap = argparse.ArgumentParser(description="Írás-hatókör kapu (tervezési és validálási mód).")
-    ap.add_argument("cycle", help="a ciklus mappája (pl. specs/cycle-03-orders)")
-    ap.add_argument("--phase", help="tervezési mód: a fázis tagje (02-spec, 03a-code-plan, "
-                    "03b-test-plan, 04-tasks, 05-analyze, quick-flow)")
-    ap.add_argument("--since-tag", help="tervezési mód: csak ezzel a taggel záró commit "
-                    "számít előző fázis-záró commitnak (pl. 02-spec)")
-    ap.add_argument("--main", help="a fő branch neve vagy ref-je (alap: a conventions.md "
-                    "mezője, origin/main, main, origin/master, master)")
+    ap = argparse.ArgumentParser(description=ui("wsc_h205"))
+    ap.add_argument("cycle", help=ui("wsc_h206"))
+    ap.add_argument("--phase", help=ui("wsc_h207"))
+    ap.add_argument("--since-tag", help=ui("wsc_h208"))
+    ap.add_argument("--main", help=ui("wsc_h209"))
     ap.add_argument("--conventions", default="conventions.md")
-    ap.add_argument("--snapshot", help="validálási mód: pillanatkép írása ebbe a fájlba")
-    ap.add_argument("--compare", help="validálási mód: összevetés ezzel a pillanatképpel")
-    ap.add_argument("--allow", action="append", help="validálási mód: megengedett glob")
-    ap.add_argument("--deny", action="append", help="validálási mód: további tiltott glob")
-    ap.add_argument("--round-dir", help="validálási mód: a javító kör saját kör-mappája — a "
-                    "ciklus mappájában csak ez írható")
-    ap.add_argument("--keep", action="append", help="a felhasználó saját fájlja — nem sértés")
+    ap.add_argument("--snapshot", help=ui("wsc_h210"))
+    ap.add_argument("--compare", help=ui("wsc_h211"))
+    ap.add_argument("--allow", action="append", help=ui("wsc_h212"))
+    ap.add_argument("--deny", action="append", help=ui("wsc_h213"))
+    ap.add_argument("--round-dir", help=ui("wsc_h214"))
+    ap.add_argument("--keep", action="append", help=ui("wsc_h215"))
     ap.add_argument("--protected-since", metavar="REF",
-                    help="a `08` fájljainak határa (az implementálás minden ágán, a záró commit "
-                         "előtt): a REF óta (commitok + munkafa) érintett `docs-generated/**` és "
-                         "`specs/test-conventions.md` fájlok — és a `--deny` mintái; exit 1, ha van")
-    ap.add_argument("--json", help="validálási mód, `--compare` mellett: gépi kimenet ebbe a "
-                    "fájlba (`verdict`, a javítás által érintett `changed` fájlok, `outside`) — a "
-                    "`round-log.py fix --scope-json` olvassa")
+                    help=ui("wsc_h216"))
+    ap.add_argument("--json", help=ui("wsc_h217"))
     args = ap.parse_args()
 
     cycle_abs = Path(args.cycle).resolve()
     if not cycle_abs.is_dir():
-        print(f"HIBA: nem létező ciklusmappa: {args.cycle}", file=sys.stderr)
+        print(ui("wsc_no_cycle_dir", cycle=args.cycle), file=sys.stderr)
         return 2
     root = (git(["rev-parse", "--show-toplevel"], str(cycle_abs)) or "").strip()
     if not root:
-        print("HIBA: nem git munkafa (No-VCS ágon ez a kapu kimarad).", file=sys.stderr)
+        print(ui("wsc_not_git"), file=sys.stderr)
         return 2
     if not Path(args.conventions).is_file() and (Path(root) / args.conventions).is_file():
         args.conventions = str(Path(root) / args.conventions)
     try:
         cycle_rel = cycle_abs.relative_to(Path(root).resolve()).as_posix()
     except ValueError:
-        print(f"HIBA: a ciklusmappa nincs a git munkafán belül: {args.cycle}", file=sys.stderr)
+        print(ui("wsc_cycle_outside_git", cycle=args.cycle), file=sys.stderr)
         return 2
     m = CYCLE_NUM_RE.search(cycle_abs.name)
     if not m:
-        print(f"HIBA: a mappanévből nem olvasható ki a ciklusszám: {cycle_abs.name}", file=sys.stderr)
+        print(ui("wsc_no_cycle_number", name=cycle_abs.name), file=sys.stderr)
         return 2
     num = int(m.group(1))
     if args.keep:
@@ -747,8 +736,7 @@ def main():
         return protected(args, root)
     modes = [bool(args.phase), bool(args.snapshot), bool(args.compare)]
     if sum(modes) != 1:
-        print("HIBA: pontosan egy kell: `--phase` (tervezési mód) vagy `--snapshot` / "
-              "`--compare` (validálási mód).", file=sys.stderr)
+        print(ui("wsc_exactly_one"), file=sys.stderr)
         return 2
     if args.phase:
         return planning(args, root, cycle_rel, num)

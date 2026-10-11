@@ -1,0 +1,265 @@
+"""A T3 esetei és a kiinduló állapotok lánca — egy helyen.
+
+A `CHAIN` a fixture-ből a ciklus végéig vezető lépéssor (a generátor ezt futtatja; minden
+lépés egyben egy skill T3-esete). Az `EXTRA` a láncon kívüli skillek esetei (egy meglévő
+pillanatképből indulnak, és nem hoznak létre újat).
+"""
+
+import json
+import re
+from pathlib import Path
+
+from . import t3core
+from .config import ROOT, TESTS
+from .t3core import Step
+
+# ── az ellenőrzések rövidítései ─────────────────────────────────────────────
+
+def gate(*cmd, expect=0):
+    return {"type": "gate", "cmd": list(cmd), "expect": expect}
+
+
+def file(path, exists=True):
+    return {"type": "file", "path": path, "exists": exists}
+
+
+def field(path, fld, status):
+    return {"type": "field", "path": path, "field": fld, "status": status}
+
+
+def commit(subject):
+    return {"type": "commit", "subject": subject}
+
+
+def grep(path, pattern, present=True):
+    return {"type": "grep", "path": path, "pattern": pattern, "present": present}
+
+
+def cmd(*argv, expect=0):
+    return {"type": "cmd", "cmd": list(argv), "expect": expect}
+
+
+def branch(pattern):
+    return {"type": "branch", "pattern": pattern}
+
+
+CLEAN = {"type": "clean"}
+
+CHAIN = [
+    Step(skill="00-project-setup", state="fixture", answers="00-project-setup",
+         produces="after-00",
+         checks=[file("conventions.md"), file("VERSION"),
+                 gate("run-tests.py", "--deploy-state", "--conventions", "conventions.md"),
+                 gate("run-tests.py", "--lint", "--table-source", "conventions", "--conventions", "conventions.md"),
+                 commit(r"00-project-setup"), CLEAN]),
+    Step(skill="01-add-cycles", state="after-00", answers="01-add-cycles",
+         produces="after-01",
+         checks=[file("specs/roadmap.md"), field("specs/roadmap.md", "f_status", "done"),
+                 file("{cycle}"), commit(r"01-cycles"), CLEAN]),
+    Step(skill="02-write-spec", state="after-01", answers="02-write-spec", produces="after-02",
+         checks=[field("{cycle}/spec.md", "f_status", "ready_for_plan"),
+                 gate("analyze-gate-check.py", "{cycle}", "--temp-only"),
+                 gate("analyze-gate-check.py", "{cycle}", "--paths-only"),
+                 commit(r"02-spec"), CLEAN]),
+    Step(skill="03a-write-code-plan", state="after-02", answers="03a-write-code-plan", produces="after-03a",
+         checks=[field("{cycle}/plan.md", "f_status", "ready_for_test_plan"),
+                 gate("analyze-gate-check.py", "{cycle}", "--plan-code-only"),
+                 commit(r"03a-code-plan"), CLEAN]),
+    Step(skill="03b-write-test-plan", state="after-03a", answers="03b-write-test-plan", produces="after-03b",
+         checks=[field("{cycle}/plan.md", "f_status", "ready_for_tasks"),
+                 gate("analyze-gate-check.py", "{cycle}", "--plan-only"),
+                 commit(r"03b-test-plan"), CLEAN]),
+    Step(skill="04-write-tasks", state="after-03b", answers="04-write-tasks", produces="after-04",
+         checks=[field("{cycle}/tasks.md", "f_status", "ready_for_implement"),
+                 gate("analyze-gate-check.py", "{cycle}"),
+                 commit(r"04-tasks"), CLEAN]),
+    Step(skill="05-analyze", state="after-04", answers="05-analyze", produces="after-05",
+         checks=[file("{cycle}/analyze/analyze-report.md"),
+                 grep("{cycle}/analyze/analyze-report.md", r"\*\*[^*\n]+:\*\*\s*`?PASS"),
+                 gate("analyze-gate-check.py", "{cycle}", "--report-only"),
+                 commit(r"05-analyze"), CLEAN]),
+    Step(skill="06-implement", state="after-05", answers="06-implement", produces="after-06",
+         checks=[field("{cycle}/tasks.md", "f_status", "ready_for_validate"),
+                 file("{cycle}/test-report/implement/check-log.md"),
+                 grep("src/textkit/__init__.py", r"def slugify\("),
+                 cmd("python3", "-m", "unittest", "discover", "-s", "tests"),
+                 commit(r"06-implement"), CLEAN]),
+    Step(skill="07-validate", state="after-06", answers="07-validate", produces="after-07",
+         checks=[field("{cycle}/spec.md", "f_status", "done"),
+                 field("{cycle}/plan.md", "f_status", "done"),
+                 field("{cycle}/tasks.md", "f_status", "done"),
+                 file("{cycle}/test-report/validate/validation-report.md"),
+                 gate("validate-gate-check.py", "{cycle}", "--folder", "validate", "--stage", "close",
+                      "--conventions", "conventions.md"),
+                 commit(r"07-validate"), CLEAN]),
+    Step(skill="08-doc-sync", state="after-07", answers="08-doc-sync", produces="after-08",
+         checks=[file("docs-generated/system-overview.md"), file("docs-generated/architecture.md"),
+                 commit(r"08-doc-sync"), CLEAN]),
+    Step(skill="09-merge-deploy-test", state="after-08", answers="09-merge-deploy-test", produces="after-09",
+         checks=[branch(r"main"), grep("VERSION", r"^0\.2\.0$"),
+                 grep("specs/roadmap.md", r"✅"), commit(r"09"), CLEAN]),
+]
+
+# A láncon kívüli lépés, amely a generátorban új pillanatképet hoz létre.
+SIDE_CHAIN = [
+    Step(skill="quick-flow", state="after-00", answers="quick-flow", produces="after-qf",
+         checks=[file("{cycle}/spec-plan.md"), file("{cycle}/tasks.md"),
+                 field("{cycle}/tasks.md", "f_status", "ready_for_validate"),
+                 gate("analyze-gate-check.py", "{cycle}", "--paths-only"),
+                 grep("src/textkit/__init__.py", r"def title_case\("),
+                 cmd("python3", "-m", "unittest", "discover", "-s", "tests"), CLEAN]),
+]
+
+# A láncon kívüli skillek esetei (pillanatképet nem hoznak létre).
+EXTRA = [
+    Step(skill="brainstorm", state="after-00", answers="brainstorm",
+         checks=[{"type": "glob", "path": ".as-brainstorm/brainstorm-*.md", "min": 1}]),
+    Step(skill="cycle-status", state="after-05", args="{cycle}",
+         checks=[{"type": "output", "any": [r"cycle-01"]}]),
+    Step(skill="export-doc", state="after-08", answers="export-doc",
+         checks=[{"type": "output", "any": [r"pandoc", r"\.pdf"]}]),
+    Step(skill="manual-test-plan", state="after-05", args="{cycle}", answers="manual-test-plan",
+         checks=[file("{cycle}/manual-test-plan.md"),
+                 gate("manual-test-gate-check.py", "{cycle}"), commit(r"manual-test-plan")]),
+    Step(skill="report-alespec-issue", state="after-05", answers="report-alespec-issue",
+         checks=[{"type": "glob", "path": ".alespec-issues/[0-9]*.md", "min": 1}]),
+    Step(skill="report-bug", state="after-06", answers="report-bug",
+         checks=[{"type": "glob", "path": "{cycle}/bugfix-*/bug-report.md", "min": 1},
+                 commit(r"report-bug")]),
+    Step(skill="run-tests", state="after-00", args="unit",
+         checks=[{"type": "glob", "path": "test-runs/unit/*/*/results.json", "min": 1}]),
+    Step(skill="synchronize-cycle", state="after-05", args="{cycle}", prepare="suspend",
+         checks=[file("{cycle}/suspended.md", exists=False), commit(r"synchronize-cycle"), CLEAN]),
+    Step(skill="version", state="after-00",
+         checks=[{"type": "output", "any": [r"ale-spec"]}]),
+    Step(skill="validate-quick-flow", state="after-qf", args="{cycle}", answers="07-validate",
+         checks=[field("{cycle}/tasks.md", "f_status", "done"),
+                 {"type": "glob", "path": "{cycle}/test-report/validate/validation-report.md", "min": 1},
+                 commit(r"validat|validál"), CLEAN]),
+    Step(skill="09a-create-pr", state="after-08", args="{cycle}", answers="09a-create-pr",
+         prepare="pr_mode", remote=True,
+         checks=[{"type": "cmd", "cmd": ["gh", "pr", "view", "--json", "state", "--jq", ".state"],
+                  "stdout": r"OPEN"}]),
+    Step(skill="09b-merge", state="after-08", args="{cycle}", answers="09b-merge",
+         prepare="open_pr", remote=True,
+         checks=[{"type": "cmd", "cmd": ["gh", "pr", "view", "--json", "state", "--jq", ".state"],
+                  "stdout": r"MERGED"},
+                 grep("specs/roadmap.md", r"✅")]),
+]
+
+
+# ── előkészítő lépések (a futás előtt, a kiinduló állapoton) ─────────────────
+
+def _keys(lang):
+    return json.loads((ROOT / "prompts/lang/status-keys.json").read_text(encoding="utf-8"))[lang]
+
+
+def _set_field(text, label, value):
+    rx = re.compile(r"^(\s*[-*]?\s*\*\*" + re.escape(label) + r":\*\*)[ \t]*.*$", re.MULTILINE)
+    if not rx.search(text):
+        raise RuntimeError(f"a conventions.md-ben nincs `{label}` mező")
+    return rx.sub(lambda m: f"{m.group(1)} {value}", text, count=1)
+
+
+def stub_env():
+    import os
+    return {"PATH": f"{TESTS / 'tools'}:{os.environ.get('PATH', '')}"}
+
+
+def _drop_notes(text, sections):
+    """A megnevezett szakaszok dőlt magyarázó sorai (`_…_`) kimaradnak — a PR-es átállás
+    után már nem igazak (pl. „PR submission: no → …”)."""
+    out, cur = [], None
+    for line in text.splitlines(keepends=True):
+        if line.startswith("## "):
+            cur = line[3:].strip()
+        if cur in sections and line.startswith("_") and line.rstrip().endswith("_"):
+            continue
+        out.append(line)
+    return "".join(out)
+
+
+def pr_mode(ctx, proj, meta, combo, work, sdd_mode=None):
+    """A projekt PR-es ciklusvégre áll át (GitHub, squash, a PR-kör kihagyható), a `gh` a
+    csonk. A módosítás a ciklus utolsó commitjába kerül (`--amend`): a projekt így eleve
+    PR-es, és a `08-doc-sync` utáni `conventions.md`-változás (DS23.2) nem kér új doksi-kört."""
+    k = _keys(combo.project_lang)["fields"]
+    conv = Path(proj) / "conventions.md"
+    text = conv.read_text(encoding="utf-8")
+    text = _set_field(text, k["f_provider"], "GitHub")
+    text = _set_field(text, k["f_merge_type"], "squash")
+    text = _set_field(text, "Repository URL", "https://github.com/alespec/fixture")
+    text = _set_field(text, "Authentication", "`gh` CLI (GH_TOKEN)")
+    text = _set_field(text, "PR target branch", "main")
+    access = "Access test command" if "**Access test command:**" in text else "Access teszt parancs"
+    text = _set_field(text, access, "gh repo view")
+    text = _set_field(text, "PR submission", "yes")
+    text = _set_field(text, "Skip PR validation if unchanged", "yes")
+    if sdd_mode or combo.ci_agent:
+        text = _set_field(text, "SDD mode", sdd_mode or "centralized")
+    text = _drop_notes(text, {"Merge strategy", "Review and merge"})
+    conv.write_text(text, encoding="utf-8")
+    t3core.run_git(["commit", "-q", "--amend", "--no-edit", "conventions.md"], cwd=proj)
+    head = t3core.run_git(["rev-parse", "--abbrev-ref", "HEAD"], cwd=proj).stdout.strip()
+    t3core.run_git(["push", "-q", "-f", "-u", "origin", head], cwd=proj)
+    return stub_env()
+
+
+def open_pr(ctx, proj, meta, combo, work):
+    env = pr_mode(ctx, proj, meta, combo, work)
+    head = t3core.run_git(["rev-parse", "--abbrev-ref", "HEAD"], cwd=proj).stdout.strip()
+    r = ctx.run([str(TESTS / "tools" / "gh"), "pr", "create", "--base", "main", "--head", head,
+                 "--title", f"cycle-{meta.get('cycle_num', '01')}: slugify", "--body", "test"],
+                cwd=proj, env={**__import__("os").environ, **env})
+    if r.returncode != 0:
+        raise RuntimeError("a PR nem nyílt meg a csonkon")
+    return env
+
+
+SUSPEND_TEXT = {
+    "en": ("# Suspended — this cycle is on hold\n\n**When:** 2026-10-11 10:00\n"
+           "**At which phase it stood:** `06-implement`, before the first task\n"
+           "**Why:** the `cycle-02_bugfix-for-01_blank-input` bugfix cycle runs first (`/as-report-bug`)\n"
+           "**{f}:** `cycle-02_bugfix-for-01_blank-input`\n\n"
+           "While this file is here, the phase skills **stop**. On returning — after the bugfix cycle has "
+           "been merged — first: `/as-synchronize-cycle input: @specs/<this cycle>`. At the end of the sync "
+           "this file is deleted, committed.\n"),
+    "hu": ("# Felfüggesztve — ez a ciklus áll\n\n**Mikor:** 2026-10-11 10:00\n"
+           "**Melyik fázisnál állt:** `06-implement`, az első task előtt\n"
+           "**Miért:** a `cycle-02_bugfix-for-01_blank-input` hibajavító ciklus fut előbb (`/as-report-bug`)\n"
+           "**{f}:** `cycle-02_bugfix-for-01_blank-input`\n\n"
+           "Amíg ez a fájl itt áll, a fázis-skillek **megállnak**. Visszatéréskor — a hibajavító ciklus "
+           "beolvasztása után — először: `/as-synchronize-cycle input: @specs/<ez a ciklus>`. A szinkron "
+           "végén ez a fájl commitolva törlődik.\n"),
+}
+
+
+def suspend(ctx, proj, meta, combo, work):
+    """A ciklus felfüggesztve egy (már beolvadt) hibajavító ciklus miatt: a jelölő a ciklus
+    ágán, a `main`-en a hibajavító ciklus lezárt roadmap-bejegyzése és a javítása."""
+    lang = combo.project_lang
+    k = _keys(lang)["fields"]
+    cycle = meta["cycle"]
+    branch = t3core.run_git(["rev-parse", "--abbrev-ref", "HEAD"], cwd=proj).stdout.strip()
+    (Path(proj) / cycle / "suspended.md").write_text(SUSPEND_TEXT[lang].replace("{f}", k["f_bugfix_cycle"]),
+                                                    encoding="utf-8")
+    t3core.run_git(["add", f"{cycle}/suspended.md"], cwd=proj)
+    t3core.run_git(["commit", "-q", "-m", f"cycle-{meta.get('cycle_num', '01')}: suspended (report-bug)"], cwd=proj)
+    t3core.run_git(["checkout", "-q", "main"], cwd=proj)
+    road = Path(proj) / "specs" / "roadmap.md"
+    if not road.is_file():
+        # a roadmap a `01` óta a ciklus ágán él; a hibajavító ciklus a `main`-re is behozza
+        road.parent.mkdir(parents=True, exist_ok=True)
+        road.write_text(t3core.run_git(["show", f"{branch}:specs/roadmap.md"], cwd=proj).stdout,
+                        encoding="utf-8")
+        t3core.run_git(["add", "specs/roadmap.md"], cwd=proj)
+    title = "Cycle 02 — bugfix for 01: blank input ✅" if lang == "en" else "Cycle 02 — bugfix for 01: üres bemenet ✅"
+    road.write_text(road.read_text(encoding="utf-8").rstrip("\n") + f"\n\n## {title}\n", encoding="utf-8")
+    readme = Path(proj) / "README.md"
+    readme.write_text(readme.read_text(encoding="utf-8") + "\nBlank input is handled.\n", encoding="utf-8")
+    t3core.run_git(["commit", "-q", "-am", "cycle-02: 09-merge — bugfix for 01 landed"], cwd=proj)
+    t3core.run_git(["checkout", "-q", branch], cwd=proj)
+    return {}
+
+
+PREPARE = {"pr_mode": pr_mode, "open_pr": open_pr, "suspend": suspend}

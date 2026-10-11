@@ -25,3 +25,10 @@
 - dev test esetben: ha bármilyen dev-es komponenst is érint egy változtatás (config map, stb...) akkor még a ciklus alatt ki kell telepíteni dev-re a teszthez, mert akkor a ciklus rész kell legyen a változtatás 
 - milyen security scan tool kéne még a folyamatba a sonar mellé. 
 - mindig https el kell minden mock-ot készíteni, mert a cert kezelés minden enterpire rendszerben jelen van. 
+
+
+- mikor azt mondja, hogy a convension.md-t nem módosíthatja, akkor ajánlja fel, hogy a as-project-setup-al ugyan ebben a sessin-ben emg tudod csináni, adjon rá példa promtot. 
+
+- drift csak impl után van? 
+
+- olyan skill, ami régi kódot kutat a spec és a plan fázisban? 

@@ -51,7 +51,7 @@ This is **phase 4 (0–9)** of the process: 0-init · 1-cycles · 2-spec · 3-pl
     ```
 
     - **`0`** → the plan is mechanically in order, continue with point 3.
-    - **`1`** → **STOP, do not start writing a tasks list.** List the `## <status:must_fix>` items for the user (together with the `célfázis` marking), and direct them back to phase `03` — or to the self-correcting loop of `05-analyze` if several phases are affected. **You do not fix the plan:** a plan gap is remedied by `03` (or by the `plan-fixer`), otherwise the tasks list cements an incomplete plan. A typical item that surfaces here: there is no `<sec:plan_test_scenarios>` section (TS1), no `<sec:machine_run_table>` (TP4), no `<sec:spec_coverage>` (S1) — from those the tests simply **cannot be broken down into tasks**.
+    - **`1`** → **STOP, do not start writing a tasks list.** List the `## <status:must_fix>` items for the user (together with the `<ui:mk_target_phase>` marking), and direct them back to phase `03` — or to the self-correcting loop of `05-analyze` if several phases are affected. **You do not fix the plan:** a plan gap is remedied by `03` (or by the `plan-fixer`), otherwise the tasks list cements an incomplete plan. A typical item that surfaces here: there is no `<sec:plan_test_scenarios>` section (TS1), no `<sec:machine_run_table>` (TP4), no `<sec:spec_coverage>` (S1) — from those the tests simply **cannot be broken down into tasks**.
     - **`2`** → a usage error (a missing file) → report it, do not guess.
 
     > **Why the receiving phase checks it (EG1):** the closing phase has no interest in failing its own gate — the receiving one does, because it is the one that will write a bad list from an incomplete input. In a real cycle the plan stood with a `<status:ready_for_tasks>` status while it contained seven blocking findings; `04` believed the status, and the breakdown of the tests stayed silent.
@@ -299,8 +299,8 @@ python3 <platform-scripts-mappa>/analyze-gate-check.py specs/cycle-NN-<cycle-nam
 
 - **`0`** → there is no blocking finding; the closing can continue. The `## <status:nice_to_have>` and the `## <sec:inventory>` block are informative — you may decide about the suggestions, but they do not block.
 - **`1`** → **there is no status change.** The `## <status:must_fix>` items are mechanically detected errors (a missing `— plan [P-…]` reference, a non-existent ID, a marker, `⟂` symmetry, an outdated `<sec:plan_coverage>` table, a DoD item without a task, a shell variable crossing a task boundary, a non-existent artifact being run).
-  - fix the **`target phase: 04`** items **now**, then run the gate again;
-  - report the **`target phase: 03` / `02`** items to the user according to the *Stopping rules* — you do not fix a deficiency of the plan or of the spec.
+  - fix the **`<ui:mk_target_phase>: 04`** items **now**, then run the gate again;
+  - report the **`<ui:mk_target_phase>: 03` / `02`** items to the user according to the *Stopping rules* — you do not fix a deficiency of the plan or of the spec.
 - **`2`** → a usage error (a missing file) → report it, do not guess.
 
 > **Why here (M):** if the error comes to light already here, the fix happens **in the same phase, in a fresh context**. If it slips through, it comes to light in the self-healing loop of `05-analyze`, where a fixer subagent and an analyzer round have to be spent on it — on the same error.

@@ -51,7 +51,7 @@ Ez a folyamat **4. fázisa (0–9)**: 0-init · 1-ciklusok · 2-spec · 3-plan �
     ```
 
     - **`0`** → a plan gépiesen rendben van, folytasd a 3. ponttal.
-    - **`1`** → **STOP, ne kezdj tasks listát írni.** Sorold fel a felhasználónak a `## <status:must_fix>` tételeket (a `célfázis` jelöléssel együtt), és irányítsd vissza a `03` fázishoz — vagy az `05-analyze` önjavító hurkához, ha több fázist érint. **Te nem javítod a plant:** a plan-hiányt a `03` (vagy a `plan-fixer`) orvosolja, különben a tasks lista egy hiányos tervet betonoz be. Tipikus tétel, ami itt derül ki: nincs `<sec:plan_test_scenarios>` szekció (TS1), nincs `<sec:machine_run_table>` (TP4), nincs `<sec:spec_coverage>` (S1) — ezekből a tesztek egyszerűen **nem bonthatók le taskra**.
+    - **`1`** → **STOP, ne kezdj tasks listát írni.** Sorold fel a felhasználónak a `## <status:must_fix>` tételeket (a `<ui:mk_target_phase>` jelöléssel együtt), és irányítsd vissza a `03` fázishoz — vagy az `05-analyze` önjavító hurkához, ha több fázist érint. **Te nem javítod a plant:** a plan-hiányt a `03` (vagy a `plan-fixer`) orvosolja, különben a tasks lista egy hiányos tervet betonoz be. Tipikus tétel, ami itt derül ki: nincs `<sec:plan_test_scenarios>` szekció (TS1), nincs `<sec:machine_run_table>` (TP4), nincs `<sec:spec_coverage>` (S1) — ezekből a tesztek egyszerűen **nem bonthatók le taskra**.
     - **`2`** → használati hiba (hiányzó fájl) → jelezd, ne találgass.
 
     > **Miért a fogadó fázis ellenőrzi (EG1):** a lezáró fázisnak nincs érdeke megbukni a saját kapuján — a fogadónak viszont van, mert a hiányos bemenetből ő fog rossz listát írni. Egy éles ciklusban a plan `<status:ready_for_tasks>` státusszal állt, miközben hét blokkoló megállapítás volt benne; a `04` a státuszt elhitte, és a tesztek lebontása néma maradt.
@@ -299,8 +299,8 @@ python3 <platform-scripts-mappa>/analyze-gate-check.py specs/cycle-NN-<cycle-nam
 
 - **`0`** → nincs blokkoló megállapítás; folytatható a lezárás. A `## <status:nice_to_have>` és a `## <sec:inventory>` blokk tájékoztató — a javaslatokat eldöntheted, de nem blokkolnak.
 - **`1`** → **nincs státuszváltás.** A `## <status:must_fix>` tételek gépiesen kimutatott hibák (hiányzó `— plan [P-…]` hivatkozás, nem létező ID, marker, `⟂` szimmetria, elavult `<sec:plan_coverage>` tábla, task nélküli DoD-pont, task-határon átnyúló shell-változó, nem létező futtatott artefaktum).
-  - a **`célfázis: 04`** tételeket **most javítsd**, majd futtasd újra a kaput;
-  - a **`célfázis: 03` / `02`** tételeket a *Megállási szabályok* szerint jelezd a felhasználónak — a plan vagy a spec hiányát nem te javítod.
+  - a **`<ui:mk_target_phase>: 04`** tételeket **most javítsd**, majd futtasd újra a kaput;
+  - a **`<ui:mk_target_phase>: 03` / `02`** tételeket a *Megállási szabályok* szerint jelezd a felhasználónak — a plan vagy a spec hiányát nem te javítod.
 - **`2`** → használati hiba (hiányzó fájl) → jelezd, ne találgass.
 
 > **Miért itt (M):** ha a hiba már itt kiderül, a javítás **ugyanabban a fázisban, friss kontextusban** történik. Ha átcsúszik, a `05-analyze` önjavító hurkában derül ki, ahol egy fixer-subagentet és egy analyzer-kört kell rá elhasználni — ugyanarra a hibára.

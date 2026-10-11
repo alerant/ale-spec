@@ -57,7 +57,7 @@ import argparse
 import json
 import re
 import sys
-from lang_keys import ui  # noqa: E402
+from lang_keys import ui, doc  # noqa: E402
 from pathlib import Path
 
 COUNTER_FILE = "failure-counter.json"
@@ -94,7 +94,7 @@ def resolve_target(raw, folder):
     if path.is_dir():
         return path / "test-report" / folder / COUNTER_FILE, True
     if not path.exists() and not path.suffix:
-        raise SystemExit(f"HIBA: nincs ilyen ciklusmappa: {path} — a napló NEM módosult.")
+        raise SystemExit(ui("fcn_no_cycle_dir", path=path))
     return path, path.suffix.lower() == ".json"
 
 
@@ -105,8 +105,7 @@ def load_json_runs(path):
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
     except Exception as exc:
-        raise SystemExit(f"HIBA: a számláló-fájl nem olvasható ({path}: {exc}) — "
-                         "kézzel ne javítsd; állítsd vissza a verziókezelőből.")
+        raise SystemExit(ui("fcn_counter_unreadable", path=path, exc=exc))
     runs = []
     for r in data.get("runs", []):
         runs.append({"num": int(r.get("run", 0)), "ts": r.get("timestamp", ""),
@@ -193,21 +192,21 @@ def item_failures(window, item):
 
 def print_json_status(runs, max_fixes, max_recur):
     if not runs:
-        print("A napló üres (még nem volt futás).")
+        print(ui("fcn_empty_log"))
         return 0
     last = runs[-1]
-    kind = {"full": "teljes kör", "quick": "gyors kör"}.get(last.get("type"), "")
-    print(f"Utolsó futás: Run {last['num']} ({last['ts']}) - {last['result']}"
+    kind = {"full": ui("fcn_d_full"), "quick": ui("fcn_d_quick")}.get(last.get("type"), "")
+    print(ui("fcn_last_run", v1=last['num'], v2=last['ts'], v3=last['result'])
           + (f" — {kind}" if kind else ""))
     window = current_validation(runs)
     if not window:
-        print(f"Az aktuális validálás még nem kezdődött el (javítási kísérlet: 0/{max_fixes}).")
+        print(ui("fcn_not_started", max_fixes=max_fixes))
         return 0
     used = fix_attempts(window)
-    print(f"Javítási kísérletek az aktuális validálásban: {used}/{max_fixes}")
+    print(ui("fcn_fix_attempts", used=used, max_fixes=max_fixes))
     if last["result"] == "FAIL":
         for item in last["items"]:
-            print(f"  - {item}: {item_failures(window, item)}/{max_recur} bukás az aktuális validálásban")
+            print(ui("fcn_item_recur", item=item, v1=item_failures(window, item), max_recur=max_recur))
     return 0
 
 
@@ -215,17 +214,17 @@ def print_status(runs, threshold, max_item_total, max_fail_runs):
     """Read-only állapotjelentés: mit mond a napló MOST, naplózás nélkül.
     A hívó ebből tudja a hurok-eleji korai figyelmeztetést megfogalmazni."""
     if not runs:
-        print("A napló üres (még nem volt futás).")
+        print(ui("fcn_empty_log"))
         return 0
     last = runs[-1]
-    print(f"Utolsó futás: Run {last['num']} ({last['ts']}) - {last['result']}")
+    print(ui("fcn_last_run", v1=last['num'], v2=last['ts'], v3=last['result']))
     if last["result"] == "FAIL":
         prior = runs[:-1]
         for item in last["items"]:
             c = consecutive_count(prior, item) + 1
             t = total_count(prior, item) + 1
-            print(f"  - {item}: {c}/{threshold} egymást követő, {t}/{max_item_total} összes bukás")
-    print(f"Egymást követő FAIL-futások: {consecutive_fail_runs(runs)}/{max_fail_runs}")
+            print(ui("fcn_item_counts", item=item, c=c, threshold=threshold, t=t, max_item_total=max_item_total))
+    print(ui("fcn_fail_runs", v1=consecutive_fail_runs(runs), max_fail_runs=max_fail_runs))
     return 0
 
 
@@ -262,22 +261,20 @@ def json_main(args, path, prior_runs):
     if args.can_open_drift:
         cycle = Path(args.history_file)
         made = validation_drifts(cycle)
-        print(f"A validálásban született driftek: {len(made)}/{args.max_drifts}"
+        print(ui("fcn_drifts", v1=len(made), max_drifts=args.max_drifts)
               + (f" ({', '.join(made)})" if made else ""))
         if len(made) >= args.max_drifts:
-            print(f"DRIFT-KORLÁT — a validálás nem nyithat újabb driftet: {args.max_drifts} drift "
-                  "után is újabb tartalmi változás kellene, a ciklus nem konvergál. Megállás, "
-                  "a felhasználó dönt.")
+            print(ui("fcn_drift_limit", max_drifts=args.max_drifts))
             return 3
         return 0
     if args.status:
         return print_json_status(prior_runs, args.max_fixes, args.max_recur)
     if args.result == "DRIFT":
         if not args.drift or not re.fullmatch(r"drift-\d{2}", args.drift):
-            print("HIBA: a DRIFT eredményhez a --drift drift-NN kötelező.", file=sys.stderr)
+            print(ui("fcn_drift_required"), file=sys.stderr)
             return 1
         if not args.timestamp:
-            print("HIBA: --timestamp kötelező (formátum: 'YYYY-MM-DD HH:MM').", file=sys.stderr)
+            print(ui("fcn_timestamp_required"), file=sys.stderr)
             return 1
         run_num = (max((r["num"] for r in prior_runs), default=0)) + 1
         new_run = {"num": run_num, "ts": args.timestamp, "result": "DRIFT", "type": None,
@@ -286,16 +283,16 @@ def json_main(args, path, prior_runs):
             write_json_runs(path, prior_runs + [new_run],
                             {"max_fixes": args.max_fixes, "max_recur": args.max_recur})
         except OSError as exc:
-            print(f"HIBA: a napló nem írható ({exc}).", file=sys.stderr)
+            print(ui("fcn_log_unwritable", exc=exc), file=sys.stderr)
             return 1
-        print(f"Naplózva: Run {run_num} — DRIFT ({args.drift}) → {path}")
-        print("A szerződés változott: a javítási kísérletek számlálója nulláról indul.")
+        print(ui("fcn_logged_drift", run_num=run_num, drift=args.drift, path=path))
+        print(ui("fcn_contract_changed"))
         return 0
     if args.result == "ENV":
         # Környezeti hiba (az előkészítés / előfeltétel bukott, a próba-cél nem érhető el):
         # nyom a naplóban, de NEM javítási kísérlet és nem bukott kör — a számlálók érintetlenek.
         if not args.timestamp:
-            print("HIBA: --timestamp kötelező (formátum: 'YYYY-MM-DD HH:MM').", file=sys.stderr)
+            print(ui("fcn_timestamp_required"), file=sys.stderr)
             return 1
         run_num = (max((r["num"] for r in prior_runs), default=0)) + 1
         new_run = {"num": run_num, "ts": args.timestamp, "result": "ENV", "type": None,
@@ -304,26 +301,25 @@ def json_main(args, path, prior_runs):
             write_json_runs(path, prior_runs + [new_run],
                             {"max_fixes": args.max_fixes, "max_recur": args.max_recur})
         except OSError as exc:
-            print(f"HIBA: a napló nem írható ({exc}).", file=sys.stderr)
+            print(ui("fcn_log_unwritable", exc=exc), file=sys.stderr)
             return 1
-        print(f"Naplózva: Run {run_num} — ENV (környezeti hiba, nem számlálódik) → {path}")
+        print(ui("fcn_logged_env", run_num=run_num, path=path))
         return 0
     if not args.result:
-        print("HIBA: --result kötelező (vagy használd a --status módot).", file=sys.stderr)
+        print(ui("fcn_result_required"), file=sys.stderr)
         return 1
     if not args.timestamp:
-        print("HIBA: --timestamp kötelező (formátum: 'YYYY-MM-DD HH:MM').", file=sys.stderr)
+        print(ui("fcn_timestamp_required"), file=sys.stderr)
         return 1
     rtype = normalize_round_type(args.round_type)
     if args.result in ("PASS", "FAIL") and rtype is None:
-        print("HIBA: a --round-type kötelező: teljes (full) vagy gyors (quick).", file=sys.stderr)
+        print(ui("fcn_round_type_required"), file=sys.stderr)
         return 1
     if args.result == "FAIL" and not args.failed_item:
-        print("HIBA: FAIL eredményhez legalább egy --failed-item kell.", file=sys.stderr)
+        print(ui("fcn_fail_needs_item"), file=sys.stderr)
         return 1
     if args.result in ("PASS", "STOP") and args.failed_item:
-        print(f"HIBA: {args.result} eredményhez nem adható --failed-item. Egy validálási kör "
-              "eredménye vagy teljesen zöld (PASS), vagy FAIL a bukott itemekkel.", file=sys.stderr)
+        print(ui("fcn_no_item_allowed", result=args.result), file=sys.stderr)
         return 1
 
     run_num = (max((r["num"] for r in prior_runs), default=0)) + 1
@@ -336,83 +332,75 @@ def json_main(args, path, prior_runs):
         write_json_runs(path, prior_runs + [new_run],
                         {"max_fixes": args.max_fixes, "max_recur": args.max_recur})
     except OSError as exc:
-        print(f"HIBA: a napló nem írható ({exc}).", file=sys.stderr)
+        print(ui("fcn_log_unwritable", exc=exc), file=sys.stderr)
         return 1
 
-    kind = {"full": "teljes kör", "quick": "gyors kör"}.get(rtype, "")
-    print(f"Naplózva: Run {run_num} — {args.result}" + (f" ({kind})" if kind else "") + f" → {path}")
+    kind = {"full": ui("fcn_d_full"), "quick": ui("fcn_d_quick")}.get(rtype, "")
+    print(ui("fcn_logged", run_num=run_num, result=args.result) + (f" ({kind})" if kind else "") + f" → {path}")
     if args.result == "STOP":
-        print("Az aktuális validálás lezárva (emberre vár) — a következő futás nulláról számol.")
+        print(ui("fcn_closed_human"))
         return 0
     if args.result == "PASS":
         if rtype == "full":
-            print("Zöld teljes kör — a validálás konvergált, a számláló lezárult.")
+            print(ui("fcn_green_full"))
         else:
             used = fix_attempts(window)
-            print(f"Zöld gyors kör — jön a teljes megerősítő kör (javítási kísérlet eddig: "
-                  f"{used}/{args.max_fixes}).")
+            print(ui("fcn_green_quick", used=used, max_fixes=args.max_fixes))
         return 0
 
     used = fix_attempts(window)
     recurring = [(i, item_failures(window, i)) for i in items
                  if item_failures(window, i) >= args.max_recur]
     for item in items:
-        print(f"  - {item}: {item_failures(window, item)}/{args.max_recur} bukás az aktuális validálásban")
+        print(ui("fcn_item_recur", item=item, v1=item_failures(window, item), max_recur=args.max_recur))
     if used > args.max_fixes:
-        print(f"ELFOGYOTT A JAVÍTÁSI KÍSÉRLET — a hurok MEGÁLL: {args.max_fixes} javítás után "
-              "sincs zöld teljes kör.")
+        print(ui("fcn_out_of_attempts", max_fixes=args.max_fixes))
         return 3
     if recurring:
-        print("VISSZATÉRŐ HIBA — a hurok MEGÁLL (nem javítható eset): " + "; ".join(
-            f"'{i}' {n}. alkalommal bukik, {n - 1} javítás után is" for i, n in recurring))
+        print(ui("fcn_recurring") + "; ".join(
+            ui("fcn_recurring_item", i=i, n=n, m=n - 1) for i, n in recurring))
         return 4
-    print(f"Jöhet a(z) {used}. javítási kísérlet ({used}/{args.max_fixes}).")
+    print(ui("fcn_next_attempt", used=used, max_fixes=args.max_fixes))
     return 0
 
 
 def main():
     _force_utf8_output()
-    parser = argparse.ArgumentParser(description=__doc__,
+    parser = argparse.ArgumentParser(description=doc(__doc__, "fcn_doc"),
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("history_file",
-                        help="a ciklus mappája (→ test-report/<--folder>/failure-counter.json), "
-                             "egy .json számláló-fájl, vagy egy markdown napló (pl. az 05 saját fájlja)")
+                        help=ui("fcn_h059"))
     parser.add_argument("--folder", default="validate",
-                        help="a ciklus mappájának megadásakor: a test-report/ alatti mappa "
-                             "(alap: validate; a PR körében pr-validate)")
+                        help=ui("fcn_h060"))
     parser.add_argument("--result", choices=["PASS", "FAIL", "STOP", "DRIFT", "ENV"],
-                        help="a mostani VALIDÁLÁSI KÖR eredménye (kötelező, ha nem --status); "
-                             "JSON-módban a STOP a validálás megállása (emberre vár) — "
-                             "lezárja az aktuális validálást")
+                        help=ui("fcn_h061"))
     parser.add_argument("--drift", default=None, metavar="drift-NN",
-                        help="a DRIFT eredményhez: a beépített drift sorszáma")
+                        help=ui("fcn_h062"))
     parser.add_argument("--can-open-drift", action="store_true",
-                        help="JSON-mód, read-only: nyithat-e a validálás új driftet (exit 3, ha "
-                             "már --max-drifts drift született a validálásban)")
+                        help=ui("fcn_h063"))
     parser.add_argument("--max-drifts", type=int, default=3,
-                        help="a validálásban születő driftek felső korlátja ciklusonként (alap: 3)")
+                        help=ui("fcn_h064"))
     parser.add_argument("--round-type", default=None,
-                        help="JSON-módban kötelező a PASS / FAIL mellé: teljes (full) | gyors (quick)")
+                        help=ui("fcn_h065"))
     parser.add_argument("--max-fixes", type=int, default=3,
-                        help="JSON-mód: a javítási kísérletek felső korlátja egy validálásban (alap: 3)")
+                        help=ui("fcn_h066"))
     parser.add_argument("--max-recur", type=int, default=3,
-                        help="JSON-mód: ennyi bukás után egy item nem javítható (alap: 3 — "
-                             "két javítás után is visszajött)")
-    parser.add_argument("--failed-item", action="append", default=[], metavar="NÉV",
-                        help="egy bukott item pontos neve (FAIL esetén ismételhető; test-runner szó szerinti neveivel, DoD esetén a DoD-NN azonosítóval)")
-    parser.add_argument("--details", default="", help="rövid hibaleírás a FAIL bejegyzéshez (a futás szintjén jelenik meg)")
+                        help=ui("fcn_h067"))
+    parser.add_argument("--failed-item", action="append", default=[], metavar=ui("fcn_h068"),
+                        help=ui("fcn_h069"))
+    parser.add_argument("--details", default="", help=ui("fcn_h070"))
     parser.add_argument("--timestamp", metavar="YYYY-MM-DD HH:MM",
-                        help="a futás időbélyege (a hívó adja meg — a szkript nem olvas rendszeridőt a determinizmus végett); kötelező, ha nem --status")
+                        help=ui("fcn_h071"))
     parser.add_argument("--header", default="Validation History",
-                        help="markdown-módban a napló szekció címe (alap: 'Validation History')")
+                        help=ui("fcn_h072"))
     parser.add_argument("--threshold", type=int, default=3,
-                        help="per-item egymást követő bukás küszöb (alap: 3)")
+                        help=ui("fcn_h073"))
     parser.add_argument("--max-item-total", type=int, default=5,
-                        help="per-item ÖSSZES bukás küszöb a naplóban (alap: 5) — a megszakított láncot is megfogja")
+                        help=ui("fcn_h074"))
     parser.add_argument("--max-fail-runs", type=int, default=5,
-                        help="egymást követő FAIL-futások küszöbe (alap: 5) — globális backstop divergáló hurokra")
+                        help=ui("fcn_h075"))
     parser.add_argument("--status", action="store_true",
-                        help="read-only: kiírja a napló jelenlegi állapotát (utolsó futás + számlálók), NEM naplóz")
+                        help=ui("fcn_h076"))
     args = parser.parse_args()
 
     path, json_mode = resolve_target(args.history_file, args.folder)
@@ -426,22 +414,20 @@ def main():
         return print_status(parse_history(existing), args.threshold, args.max_item_total,
                             args.max_fail_runs)
     if args.result in ("STOP", "DRIFT") or args.can_open_drift:
-        print("HIBA: a STOP / DRIFT eredmény és a drift-korlát csak a validálás "
-              "JSON-számlálójában értelmes.", file=sys.stderr)
+        print(ui("fcn_stop_drift_json"), file=sys.stderr)
         return 1
 
     if not args.result:
-        print("HIBA: --result kötelező (vagy használd a --status módot).", file=sys.stderr)
+        print(ui("fcn_result_required"), file=sys.stderr)
         return 1
     if not args.timestamp:
-        print("HIBA: --timestamp kötelező (formátum: 'YYYY-MM-DD HH:MM').", file=sys.stderr)
+        print(ui("fcn_timestamp_required"), file=sys.stderr)
         return 1
     if args.result == "FAIL" and not args.failed_item:
-        print("HIBA: FAIL eredményhez legalább egy --failed-item kell.", file=sys.stderr)
+        print(ui("fcn_fail_needs_item"), file=sys.stderr)
         return 1
     if args.result == "PASS" and args.failed_item:
-        print("HIBA: PASS eredményhez nem adható --failed-item. Egy validálási kör "
-              "eredménye vagy teljesen zöld (PASS), vagy FAIL a bukott itemekkel.", file=sys.stderr)
+        print(ui("fcn_pass_no_item"), file=sys.stderr)
         return 1
 
     if f"# {args.header}" not in existing:
@@ -466,40 +452,37 @@ def main():
             lines.append(f"  - **Consecutive Failures for this item:** {n}")
             lines.append(f"  - **Total Failures for this item:** {t}")
             if n >= args.threshold:
-                stop_reasons.append(f"'{item}' — {n} egymást követő bukás (küszöb: {args.threshold})")
+                stop_reasons.append(ui("fcn_c081", item=item, n=n, threshold=args.threshold))
             elif t >= args.max_item_total:
-                stop_reasons.append(f"'{item}' — összesen {t} bukás a naplóban (küszöb: {args.max_item_total})")
+                stop_reasons.append(ui("fcn_c082", item=item, t=t, max_item_total=args.max_item_total))
             elif t > n:
                 warnings.append(
-                    f"'{item}' korábban is bukott (összesen {t}×), de egy közbeeső PASS-bejegyzés "
-                    f"megszakította a láncot (most {n}). Ha ugyanabban a validálási körben naplóztál "
-                    f"részeredményt (pl. külön a gyors teszteket), az HIBÁS — körönként egyetlen "
-                    f"futás-bejegyzés készülhet, a kör végén.")
+                    ui("fcn_c083", item=item, t=t, n=n))
 
     fail_runs = consecutive_fail_runs(prior_runs) + (1 if args.result == "FAIL" else 0)
     if args.result == "FAIL" and fail_runs >= args.max_fail_runs:
         stop_reasons.append(
-            f"{fail_runs} egymást követő FAIL-futás (küszöb: {args.max_fail_runs}) — a hurok divergál")
+            ui("fcn_c080", fail_runs=fail_runs, max_fail_runs=args.max_fail_runs))
 
     try:
         updated = existing.rstrip() + "\n" + "\n".join(lines) + "\n"
         with open(path, "w", encoding="utf-8", newline="\n") as fh:
             fh.write(updated)
     except OSError as exc:
-        print(f"HIBA: a napló nem írható ({exc}).", file=sys.stderr)
+        print(ui("fcn_log_unwritable", exc=exc), file=sys.stderr)
         return 1
 
-    print(f"Naplózva: Run {run_num} — {args.result} → {path}")
+    print(ui("fcn_logged_path", run_num=run_num, result=args.result, path=path))
     if args.result == "FAIL":
         for item in args.failed_item:
             n = consecutive_count(prior_runs, item) + 1
             t = total_count(prior_runs, item) + 1
-            print(f"  - {item}: {n}/{args.threshold} egymást követő, {t}/{args.max_item_total} összes bukás")
-        print(f"  - egymást követő FAIL-futások: {fail_runs}/{args.max_fail_runs}")
+            print(ui("fcn_item_counts_n", item=item, n=n, threshold=args.threshold, t=t, max_item_total=args.max_item_total))
+        print(ui("fcn_fail_runs_item", fail_runs=fail_runs, max_fail_runs=args.max_fail_runs))
     for w in warnings:
-        print(f"FIGYELEM: {w}")
+        print(ui("fcn_warning", w=w))
     if stop_reasons:
-        print("KÜSZÖB ELÉRVE — a hurok MEGÁLL: " + "; ".join(stop_reasons))
+        print(ui("fcn_threshold") + "; ".join(stop_reasons))
         return 3
     return 0
 

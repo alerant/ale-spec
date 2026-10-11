@@ -57,7 +57,7 @@ import urllib.parse
 import urllib.request
 from pathlib import Path
 
-from lang_keys import fld, sec
+from lang_keys import fld, sec, ui, doc
 from secrets_env import find_root, legacy_exit, read_env_value
 
 MODES = ("local", "remote", "none")
@@ -102,9 +102,9 @@ def _stray_sonar(text):
     áll: a lelet leírása; különben None (tényleg nincs Sonar-réteg)."""
     for m in re.finditer(r"^(#{1,6})\s+(.*?)\s*$", text, re.MULTILINE):
         if "sonar" in m.group(2).lower():
-            return f"`{m.group(1)} {m.group(2)}` címsor van"
+            return ui("sqc_c168", v1=m.group(1), v2=m.group(2))
     if _mode_line(text):
-        return f"a `{fld('f_sonar_mode')}` mező egy másik szakaszban áll"
+        return ui("sqc_c159", v1=fld('f_sonar_mode'))
     return None
 
 
@@ -134,18 +134,14 @@ def read_mode(conventions_path, strict=False):
     try:
         text = Path(conventions_path).read_text(encoding="utf-8")
     except OSError:
-        return None, (f"a `{conventions_path}` nem olvasható" if strict else None)
+        return None, (ui("sqc_c169", conventions_path=conventions_path) if strict else None)
     block = sonar_block(text)
     if block is None:
         stray = _stray_sonar(text)
         if stray:
-            return None, (f"a `conventions.md`-ben nincs `## {sec('cv_sonar')}` szekció, de {stray} — "
-                          f"a Sonar-szakasz címe pontosan `## {sec('cv_sonar')}` legyen, különben "
-                          "a keret nem találja a `" + fld('f_sonar_mode') + "` mezőt")
+            return None, (ui("sqc_c170", v1=sec('cv_sonar'), stray=stray, v2=fld('f_sonar_mode')))
         if strict:
-            return None, (f"a `## {sec('cv_sonar')}` szekció hiányzik — nem hagyható ki: a "
-                          f"`{fld('f_sonar_mode')}` mondja meg, hogyan érhető el a Sonar "
-                          "(`local`, `remote`, vagy a felhasználó kimondott utasítására `none`)")
+            return None, (ui("sqc_c171", v1=sec('cv_sonar'), v2=fld('f_sonar_mode')))
         return None, None
     m = _mode_line(block)
     value = (m.group(1).strip().lower() if m else "")
@@ -153,20 +149,15 @@ def read_mode(conventions_path, strict=False):
     if legacy:
         legacy_exit(legacy)
     if value not in MODES:
-        shown = f"`{value}`" if value else "hiányzik"
-        return None, (f"a `## {sec('cv_sonar')}` szekció `{fld('f_sonar_mode')}` mezője {shown}; "
-                      f"az érvényes értékek: {' · '.join(MODES)} (nincs implicit alapérték)")
+        shown = f"`{value}`" if value else ui("sqc_c160")
+        return None, (ui("sqc_c161", v1=sec('cv_sonar'), v2=fld('f_sonar_mode'), shown=shown, v3=' · '.join(MODES)))
     env_mode = (read_env_value("SONAR_MODE", Path(conventions_path).resolve().parent) or "").strip().lower()
     if env_mode and env_mode != value:
-        return None, (f"ellentmondás: a `conventions.md` `{fld('f_sonar_mode')}` mezője `{value}`, a "
-                      f"`.alespec-env/` `SONAR_MODE` értéke `{env_mode}` — a döntés a "
-                      "`conventions.md`-é; igazítsd a kettőt (`/as-project-setup`)")
+        return None, (ui("sqc_c162", v1=fld('f_sonar_mode'), value=value, env_mode=env_mode))
     if strict and value == "none":
         reason = re.sub(r"^[\s`*_—–-]+", "", m.group(2) or "").strip()
         if len(reason) < 8:
-            return None, (f"`{fld('f_sonar_mode')}: none` indoklás nélkül — a Sonar nélküli futás "
-                          "csak a felhasználó kimondott utasítására érvényes, és a mező rögzíti, ki "
-                          "és mikor mondta ki (`none — <a felhasználó utasítása, dátum>`)")
+            return None, (ui("sqc_c172", v1=fld('f_sonar_mode')))
     return value, None
 
 
@@ -199,9 +190,9 @@ def missing_settings(conventions_path, mode):
                 if not val:
                     out.append((name, ".alespec-env/sonar.env"))
         if not s["token"]:
-            out.append(("SONAR_TOKEN", ".alespec-secrets/<fájl> (vagy env var)"))
+            out.append(("SONAR_TOKEN", ui("sqc_c184")))
     if mode == "local" and not s["port"]:
-        out.append(("SONAR_PORT", ".alespec-env/sonar.env (az `/as-project-setup` választja)"))
+        out.append(("SONAR_PORT", ui("sqc_c173")))
     if mode in ("local", "remote") and not s["key"]:
         out.append(("SONAR_PROJECT_KEY", ".alespec-env/sonar.env"))
     return out
@@ -252,14 +243,10 @@ def local_mode_warnings(conventions_path):
     scope = "\n".join(sonar_rows) + "\n" + (sonar_block(text) or "")
     if any(_TOKEN_ARG_RE.search(ln) and ("-D" in ln or "sonar-scanner" in ln or "scanner" in ln.lower())
            for ln in scope.splitlines()):
-        out.append("FIGYELEM: `Sonar mode: local`, de a scanner-parancs tokent kap (`sonar.token` / "
-                   "`SONAR_TOKEN`) — a keret helyi konténere token nélkül fut; a parancsból a token "
-                   "elhagyható (lásd az `/as-project-setup` Sonar-interjújának token nélküli útját)")
+        out.append(ui("sqc_c174"))
     m = _OWN_REPORT_RE.search(scope)
     if m:
-        out.append(f"FIGYELEM: a `conventions.md` saját Sonar-riport generátort nevez meg (`{m.group(0)}`) "
-                   "— a Sonar-riportot a `sonar-gate.py` állítja elő (`--out`); a generátor kivezethető "
-                   "(lásd az `/as-project-setup` Sonar-interjúját)")
+        out.append(ui("sqc_c175", v1=m.group(0)))
     return out
 
 
@@ -321,21 +308,21 @@ def check_reachable(url, project_key, token):
         with _get(base + "/api/system/status", token) as resp:
             status = json.loads(resp.read().decode("utf-8")).get("status")
         if status != "UP":
-            return False, f"a Sonar szerver nem működik teljesen (státusz: {status})"
+            return False, ui("sqc_c176", status=status)
     except Exception as e:
-        return False, f"a Sonar szerver nem érhető el ({base}): {e}"
+        return False, ui("sqc_c177", base=base, e=e)
     probe = f"{base}/api/qualitygates/project_status?" + urllib.parse.urlencode({"projectKey": project_key or "x"})
     try:
         with _get(probe, token):
-            return True, "elérhető"
+            return True, ui("sqc_c178")
     except urllib.error.HTTPError as e:
         if e.code == 404:
-            return True, "elérhető (a projekt az első elemzéskor jön létre)"
+            return True, ui("sqc_c185")
         if e.code in (401, 403):
-            return False, f"a Sonar auth nélkül nem kérdezhető le ({e.code})"
-        return False, f"a Sonar API {e.code} választ adott"
+            return False, ui("sqc_c186", code=e.code)
+        return False, ui("sqc_c179", code=e.code)
     except Exception as e:
-        return False, f"a Sonar API nem érhető el: {e}"
+        return False, ui("sqc_c180", e=e)
 
 
 def is_local_url(url):
@@ -382,55 +369,48 @@ def ensure_local_server(conventions_path, wait_s=300, log=print):
     hozzáférést. Címke nélküli konténerhez nem nyúl."""
     s = settings(conventions_path, "local")
     if not s["port"]:
-        return False, ("`Sonar mode: local`, de a `.alespec-env/sonar.env`-ben nincs `SONAR_PORT` — "
-                       "futtasd az `/as-project-setup`-ot (a Sonar-szakasz), az választ szabad portot")
+        return False, (ui("sqc_c163"))
     url = s["url"]
     runner = _runner()
     if not runner:
-        return False, ("a helyi Sonar szerverhez konténer-futtató kell (`podman` vagy `docker`), de "
-                       "egyik sem érhető el ezen a gépen")
+        return False, (ui("sqc_c164"))
     exists, running, labeled = _inspect(runner, s["container"])
     if exists and not labeled:
-        return False, (f"a `{s['container']}` konténer nem a keret konténere (nincs `{LABEL}` címkéje) — "
-                       "a keret nem indítja és nem állítja le; használd `remote`-ként, tokennel "
-                       "(`/as-project-setup`)")
+        return False, (ui("sqc_c165", v1=s['container'], LABEL=LABEL))
     started = False
     if exists and running:
-        log(f"· a keret Sonar-konténere fut (`{s['container']}`, {url})")
+        log(ui("sqc_container_running", v1=s['container'], url=url))
     elif exists:
-        log(f"· a `{s['container']}` konténer leállt — `{runner} start`")
+        log(ui("sqc_container_stopped_start", v1=s['container'], runner=runner))
         proc = subprocess.run([runner, "start", s["container"]], capture_output=True, text=True)
         if proc.returncode != 0:
-            return False, "a Sonar konténer nem indult el: " + (proc.stderr or proc.stdout).strip()[-200:]
+            return False, ui("sqc_c187", v1=(proc.stderr or proc.stdout).strip()[-200:])
         started = True
     else:
         if _port_busy(int(s["port"])):
-            return False, (f"a `{s['port']}` port foglalt — a keret konténere nem indítható; válassz "
-                           "másik portot (`/as-project-setup`, `sonar_common.py init-local`)")
+            return False, (ui("sqc_c188", v1=s['port']))
         cmd = [runner, "run", "-d", "--name", s["container"], "--label", LABEL,
                "-p", f"127.0.0.1:{s['port']}:9000", "-e", "SONAR_FORCEAUTHENTICATION=false",
                "-v", f"{s['volume']}:/opt/sonarqube/data", IMAGE]
-        log(f"· a keret Sonar-konténere nem létezik — létrehozás: `{' '.join(cmd)}`")
+        log(ui("sqc_container_missing", v1=' '.join(cmd)))
         proc = subprocess.run(cmd, capture_output=True, text=True)
         if proc.returncode != 0:
-            return False, "a Sonar konténer nem jött létre: " + (proc.stderr or proc.stdout).strip()[-200:]
+            return False, ui("sqc_c189", v1=(proc.stderr or proc.stdout).strip()[-200:])
         started = True
     if started:
         _mark_path(s["root"]).write_text(s["container"] + "\n", encoding="utf-8")
     deadline = time.time() + wait_s
     while _status(url) != "UP":
         if time.time() > deadline:
-            return False, f"a Sonar szerver {wait_s} másodperc alatt sem lett `UP` ({url})"
+            return False, ui("sqc_c181", wait_s=wait_s, url=url)
         time.sleep(3)
     if not anonymous_access(url):
         granted = all(_admin(url, "POST", "/api/permissions/add_group",
                              {"groupName": "Anyone", "permission": p}) for p in ("scan", "provisioning"))
         if not granted or not anonymous_access(url):
-            return False, (f"a keret Sonar-konténere (`{s['container']}`) hitelesítést követel — `local` "
-                           "módban így nem használható: az `/as-project-setup` felajánlja a törlését (a "
-                           "kötettel együtt), vagy paraméterezd `remote`-ként, tokennel")
-        log("· token nélküli hozzáférés beállítva (Anyone: scan, provisioning)")
-    return True, f"a helyi Sonar szerver fut (`{s['container']}`, {url})"
+            return False, (ui("sqc_c182", v1=s['container']))
+        log(ui("sqc_tokenless"))
+    return True, ui("sqc_w_running", v1=s['container'], url=url)
 
 
 def stop_local_server(conventions_path, log=print):
@@ -438,7 +418,7 @@ def stop_local_server(conventions_path, log=print):
     s = settings(conventions_path, "local")
     mark = _mark_path(s["root"])
     if not mark.is_file():
-        log("· a Sonar-konténert nem ez a futás indította — nem állítom le")
+        log(ui("sqc_not_started_here"))
         return True
     name = mark.read_text(encoding="utf-8").strip() or s["container"]
     runner = _runner()
@@ -450,7 +430,7 @@ def stop_local_server(conventions_path, log=print):
         return True
     if running:
         subprocess.run([runner, "stop", name], capture_output=True, text=True)
-        log(f"· a keret Sonar-konténere leállítva (`{name}`)")
+        log(ui("sqc_container_stopped", name=name))
     return True
 
 
@@ -474,7 +454,7 @@ def init_local(conventions_path, project_key, port=None):
     s = settings(conventions_path, "local")
     port = port or (int(s["port"]) if s["port"] else None) or free_port()
     if port is None:
-        raise SystemExit("HIBA: nincs szabad port a 9100–9399 tartományban")
+        raise SystemExit(ui("sqc_no_free_port"))
     values = {"SONAR_MODE": "local", "SONAR_HOST": "127.0.0.1", "SONAR_PORT": str(port),
               "SONAR_SCHEME": "http", "SONAR_PROJECT_KEY": project_key,
               "SONAR_CONTAINER": s["container"], "SONAR_VOLUME": s["volume"]}
@@ -499,13 +479,12 @@ def delete_cycle_key(conventions_path, cycle, log=print):
         return True
     key = project_key_for(s["key"], cycle)
     if _status(s["url"]) != "UP":
-        log(f"· a ciklus Sonar-kulcsa (`{key}`) nem törölhető most: a keret konténere nem fut — "
-            "a következő indításkor kézzel: `sonar_common.py delete-key`")
+        log(ui("sqc_key_not_now", key=key))
         return False
     if _admin(s["url"], "POST", "/api/projects/delete", {"project": key}):
-        log(f"· a ciklus Sonar-kulcsa törölve: `{key}`")
+        log(ui("sqc_key_deleted", key=key))
         return True
-    log(f"· a ciklus Sonar-kulcsa (`{key}`) nem volt a szerveren, vagy nem törölhető")
+    log(ui("sqc_key_not_on_server", key=key))
     return False
 
 
@@ -543,7 +522,7 @@ def base_scan(command, root, log=print, timeout=1800):
     `checkout --detach <merge-base>`); a végén a klón törlődik. (ok, üzenet)."""
     base = merge_base(root)
     if not base:
-        return False, "az alap-scanhez nem állapítható meg a fő ág (a merge-base)"
+        return False, ui("sqc_c166")
     tmp = Path(tempfile.mkdtemp(prefix="alespec-base-"))
     clone = tmp / "base"
     try:
@@ -551,14 +530,13 @@ def base_scan(command, root, log=print, timeout=1800):
                      ["git", "-C", str(clone), "checkout", "-q", "--detach", base]):
             proc = subprocess.run(args, capture_output=True, text=True)
             if proc.returncode != 0:
-                return False, "az alap-scan klónja nem készült el: " + (proc.stderr or "").strip()[-200:]
-        log(f"· alap-scan a ciklus kiinduló állapotán ({base[:7]}, önálló klónban)")
+                return False, ui("sqc_c190", v1=(proc.stderr or "").strip()[-200:])
+        log(ui("sqc_base_scan", v1=base[:7]))
         proc = subprocess.run(command, shell=True, cwd=clone, capture_output=True, text=True,
                               encoding="utf-8", errors="replace", timeout=timeout)
         if proc.returncode != 0:
-            return False, ("az alap-scan nem futott le (kilépő kód "
-                           f"{proc.returncode}): " + ((proc.stdout or "") + (proc.stderr or "")).strip()[-300:])
-        return True, f"alap-scan kész ({base[:7]})"
+            return False, (ui("sqc_c183", returncode=proc.returncode, v1=((proc.stdout or "") + (proc.stderr or "")).strip()[-300:]))
+        return True, ui("sqc_c167", v1=base[:7])
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
 
@@ -567,7 +545,7 @@ def _main(argv):
     from secrets_env import load_secrets
     cmds = ("mode", "reachable", "check", "ci-mode", "ensure-local", "stop-local", "init-local", "delete-key")
     if len(argv) < 2 or argv[1] not in cmds:
-        print(__doc__, file=sys.stderr)
+        print(doc(__doc__, "sqc_doc"), file=sys.stderr)
         return 2
     import argparse
     ap = argparse.ArgumentParser(prog="sonar_common.py " + argv[1])
@@ -581,11 +559,11 @@ def _main(argv):
     if cmd == "check":
         mode, err = read_mode(conv, strict=True)
         if err:
-            print("HIBA: " + err, file=sys.stderr)
+            print(ui("sqc_error_prefix") + err, file=sys.stderr)
             return 2
         missing = missing_settings(conv, mode)
         if missing:
-            print(f"HIBA: `Sonar mode: {mode}` — hiányzó adat: "
+            print(ui("sqc_missing_data", mode=mode)
                   + "; ".join(f"`{n}` ({where})" for n, where in missing), file=sys.stderr)
             return 2
         print(f"Sonar mode: {mode}")
@@ -595,8 +573,7 @@ def _main(argv):
     if cmd == "ci-mode":
         value = read_ci_mode(conv)
         if value is None:
-            print(f"HIBA: a `## {sec('cv_sonar')}` szekcióban nincs `{fld('f_sonar_in_ci')}` mező "
-                  "(`container` · `none`) — a PR köre nem találgat, emberi döntés kell", file=sys.stderr)
+            print(ui("sqc_no_mode_field", v1=sec('cv_sonar'), v2=fld('f_sonar_in_ci')), file=sys.stderr)
             return 2
         print(value)
         return 0
@@ -611,7 +588,7 @@ def _main(argv):
         return 0
     if cmd == "init-local":
         if not args.project_key:
-            print("HIBA: --project-key kötelező", file=sys.stderr)
+            print(ui("sqc_project_key_required"), file=sys.stderr)
             return 2
         path, values = init_local(conv, args.project_key, args.port)
         print(f"{path}: " + ", ".join(f"{k}={v}" for k, v in values.items()))
@@ -622,14 +599,13 @@ def _main(argv):
     mode, err = read_mode(conv)
     if cmd == "mode":
         if err:
-            print("HIBA: " + err, file=sys.stderr)
+            print(ui("sqc_error_prefix") + err, file=sys.stderr)
             return 2
         print(mode or "")
         return 0
     s = settings(conv, mode or "remote")
     if not s["url"]:
-        print("HIBA: nincs Sonar cím (a `.alespec-env/sonar.env` `SONAR_HOST` / `SONAR_PORT` / "
-              "`SONAR_SCHEME` sorai, vagy a `SONAR_HOST_URL` env var)", file=sys.stderr)
+        print(ui("sqc_no_address"), file=sys.stderr)
         return 2
     ok, msg = check_reachable(s["url"], s["key"], s["token"])
     print(msg, file=sys.stderr if not ok else sys.stdout)

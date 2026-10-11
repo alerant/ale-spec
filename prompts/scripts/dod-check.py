@@ -47,6 +47,7 @@ import re
 import sys
 import xml.etree.ElementTree as ET
 from pathlib import Path
+from lang_keys import ui  # noqa: E402
 
 DOD_LINE_RE = re.compile(r"^(?P<prefix>\s*- \[)(?P<mark>[ xX])(?P<mid>\]\s*\**\s*)(?P<id>DoD-\d+)",
                          re.MULTILINE)
@@ -128,7 +129,7 @@ def match_test(evidence, index):
         worst = "PASS"
         for k in partial:
             worst = _worse(worst, index[k])
-        return partial[0] + (f" (+{len(partial)-1} egyező)" if len(partial) > 1 else ""), worst
+        return partial[0] + (ui("dod_more_matching", n=len(partial) - 1) if len(partial) > 1 else ""), worst
     return None, None
 
 
@@ -157,13 +158,7 @@ def reject_central_run(raw, flag):
              if x and x != "."]
     if not parts or CENTRAL_RUN_ROOT not in parts:
         return False
-    print(f"HIBA: a `{flag}` értéke a `{CENTRAL_RUN_ROOT}/` fa alá mutat "
-          f"(`{raw}`). A `{CENTRAL_RUN_ROOT}/` a `/as-run-tests` cikluson kívüli, "
-          f"kényelmi futtatásának helye, és az ott keletkező eredmény NEM "
-          f"ciklus-bizonyíték: nincs `DoD-NN`/`TS-NN` join, nincs kör-szám, tehát a "
-          f"TR7 frissesség és a RUN1 kör-lefedettség sem értelmezhető rá. "
-          f"Ciklus-bizonyítékot a `07`/`06` köre termel a ciklus "
-          f"`test-report/<fázis>/round-NN/` mappájába — oda mutass.", file=sys.stderr)
+    print(ui("dod_central_run_root", flag=flag, CENTRAL_RUN_ROOT=CENTRAL_RUN_ROOT, raw=raw), file=sys.stderr)
     return True
 
 
@@ -182,13 +177,13 @@ def _force_utf8_output():
 
 def main():
     _force_utf8_output()
-    parser = argparse.ArgumentParser(description="DoD ↔ bizonyíték join (DI1).")
+    parser = argparse.ArgumentParser(description=ui("dod_h027"))
     parser.add_argument("cycle_dir")
     parser.add_argument("--round-dir", required=True,
-                        help="a kör riport-mappája (itt keresi a JUnit XML-eket és a results.json-t)")
+                        help=ui("dod_h028"))
     parser.add_argument("--results", default=None)
     parser.add_argument("--apply", action="store_true",
-                        help="a bizonyítottan ✓ pontok kipipálása a spec.md-ben")
+                        help=ui("dod_h029"))
     args = parser.parse_args()
 
     if reject_central_run(args.round_dir, "--round-dir"):
@@ -197,41 +192,39 @@ def main():
     cycle = Path(args.cycle_dir)
     spec = cycle / "spec.md"
     if not spec.exists():
-        print(f"HIBA: nincs spec.md: {spec}", file=sys.stderr)
+        print(ui("dod_no_spec", spec=spec), file=sys.stderr)
         return 2
     text = spec.read_text(encoding="utf-8")
     items = collect_dod(text)
     if not items:
-        print("HIBA: a spec.md-ben nincs `DoD-NN` azonosítójú Definition of done pont (DI1). "
-              "Pótold az azonosítókat, mielőtt naplózol.", file=sys.stderr)
+        print(ui("dod_no_dod_ids"), file=sys.stderr)
         return 2
 
     index = index_tests(args.round_dir)
     results = load_results(args.round_dir, args.results)
 
-    print(f"DoD-kiértékelés — {cycle}  (kör-mappa: {args.round_dir}, "
-          f"{len(index)} teszt-azonosító, {len(results)} futtatott kategória)")
-    print("| ID | Eredmény | Bizonyíték |")
+    print(ui("dod_title", cycle=cycle, round_dir=args.round_dir, v1=len(index), v2=len(results)))
+    print(ui("dod_table_head"))
     print("|---|---|---|")
 
     failed, manual, ok_ids = [], [], []
     for dod_id, checked, _idx, evidence in items:
         if evidence is None:
             manual.append(dod_id)
-            print(f"| {dod_id} | ? | — nincs megadott bizonyíték, kézi ítélet |")
+            print(ui("dod_row_no_evidence", dod_id=dod_id))
             continue
         low = evidence.lower()
         if low.startswith("manual:"):
             manual.append(dod_id)
-            print(f"| {dod_id} | ? | kézi: {evidence.split(':', 1)[1].strip()} |")
+            print(ui("dod_row_manual", dod_id=dod_id, v1=evidence.split(':', 1)[1].strip()))
             continue
         if low.startswith("cmd:"):
             needle = evidence.split(":", 1)[1].strip()
             found, status = match_cmd(needle, results)
-            label = f"parancs: `{found}`" if found else f"parancs nem futott: `{needle}`"
+            label = f"parancs: `{found}`" if found else ui("dod_w_not_run", needle=needle)
         else:
             found, status = match_test(evidence, index)
-            label = f"teszt: `{found}`" if found else f"nincs ilyen teszt: `{evidence}`"
+            label = f"teszt: `{found}`" if found else ui("dod_w_no_test", evidence=evidence)
         if status == "PASS":
             ok_ids.append(dod_id)
             print(f"| {dod_id} | ✓ | {label} |")
@@ -239,8 +232,7 @@ def main():
             # SK1 — a némán kihagyott teszt NEM bizonyíték. Nem ✗ (a teszt nem
             # bukott), de nem is ✓: a pont bizonyíték NÉLKÜL marad, kézi ítéletre.
             manual.append(dod_id)
-            print(f"| {dod_id} | ? | {label} — a hivatkozott teszt lefutott, de "
-                  f"`skipped` volt: nem bizonyíték (SK1) |")
+            print(ui("dod_row_skipped", dod_id=dod_id, label=label))
         else:
             failed.append(dod_id)
             print(f"| {dod_id} | ✗ | {label} |")
@@ -249,12 +241,11 @@ def main():
         # Kitöltendő sablon a `?` pontokhoz: a kézi ítélet is bizonyítékot és
         # felelőst kap, nem csak egy emlékezetből adott ✓-t.
         print()
-        print("Kézi ítélet sablona — a `?` pontokhoz, kitöltendő (ítélet, bizonyíték, ki ítélte):")
-        print("| ID | Ítélet | Bizonyíték | Ki ítélte |")
+        print(ui("dod_manual_template"))
+        print(ui("dod_manual_head"))
         print("|---|---|---|---|")
         for dod_id in manual:
-            print(f"| {dod_id} | <ítélet: ✓ / ✗> | <bizonyíték: fájl / parancs / kör> | "
-                  f"<ki ítélte> |")
+            print(ui("dod_row_template", dod_id=dod_id))
         print()
 
     if args.apply and ok_ids:
@@ -269,18 +260,17 @@ def main():
         if changed:
             with open(spec, "w", encoding="utf-8", newline="\n") as fh:
                 fh.write("\n".join(lines) + ("\n" if text.endswith("\n") else ""))
-            print(f"  → {changed} DoD-pont kipipálva a spec.md-ben")
+            print(ui("dod_ticked", changed=changed))
 
-    print(f"Összegzés: {len(ok_ids)} ✓ / {len(failed)} ✗ / {len(manual)} ?")
+    print(ui("dod_summary", v1=len(ok_ids), v2=len(failed), v3=len(manual)))
     if failed:
-        print("VERDICT: FAIL — a --failed-item értékei: " + " ".join(failed))
+        print(ui("dod_verdict_fail") + " ".join(failed))
         return 1
     if manual:
-        print("VERDICT: MANUAL — bizonyíték nélküli pont(ok): " + " ".join(manual)
-              + "  (az orchestrátor ítéli meg; a hiányzó bizonyíték egyben spec-minőségi jelzés. "
-                "A `skipped` teszttel jelölt pontnál a teszt LEFUTTATÁSA a megoldás — SK1)")
+        print(ui("dod_verdict_manual") + " ".join(manual)
+              + ui("dod_manual_note"))
         return 3
-    print("VERDICT: PASS — minden DoD-pont bizonyítottan teljesül")
+    print(ui("dod_verdict_pass"))
     return 0
 
 
