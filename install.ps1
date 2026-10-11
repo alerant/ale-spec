@@ -8,6 +8,10 @@
 # használjuk, a többit interaktívan kérdezzük.
 #   .\install.ps1 -Platform claude -PromptLang en -ProjectLang hu -Path C:\projekt
 # ─────────────────────────────────────────────────────────────────────────────
+# `CmdletBinding`: egy elgépelt vagy ismeretlen paraméterre maga a PowerShell áll meg
+# hibával — enélkül csendben kimaradna, és a telepítő interaktív módba lépne (CI-ben a
+# bemenetre várva akadna el); az `install.sh` ugyanerre `exit 2`-vel áll meg.
+[CmdletBinding()]
 param(
     # Az `antigravity-legacy` deprecated (agent.json, az agy 1.2.11 előtti CLI-knek):
     # csak -Force mellett telepít.

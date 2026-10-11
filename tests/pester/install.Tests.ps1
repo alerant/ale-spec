@@ -1,0 +1,536 @@
+# T1′ — az `install.ps1` ágai (Pester 5, a `tests/Containerfile` képében). Minden eset
+# fölött egy `# @case` sor mondja meg, mit fed le (a `T0/completeness` ebből számol):
+# switches= paraméterek · errors= a hibaüzenet állandó eleje (`|`-vel több) · platforms= ·
+# ci=. Az eset-azonosító a T1 (`bats`) párjáé.
+
+BeforeAll {
+    $script:REPO = if ($env:ALESPEC_REPO) { $env:ALESPEC_REPO } else { '/repo' }
+
+    function New-TempDir {
+        $d = Join-Path ([IO.Path]::GetTempPath()) ([guid]::NewGuid().ToString())
+        New-Item -ItemType Directory -Path $d | Out-Null
+        return $d
+    }
+
+    # A forrás másolata: a telepítő a saját mappájába írja a `history` fájlt.
+    function New-Source {
+        $s = New-TempDir
+        foreach ($x in 'prompts', 'docs', 'install.ps1', 'install.sh') {
+            Copy-Item -Recurse -Path (Join-Path $script:REPO $x) -Destination $s
+        }
+        return $s
+    }
+
+    function Strip([string]$t) { return ($t -replace "`e\[[0-9;]*m", '') }
+
+    # A telepítő futtatása külön `pwsh` folyamatban; a kilépési kód és a kimenet.
+    function Invoke-Install {
+        param([string[]]$ArgList = @(), [string[]]$Stdin = $null, [hashtable]$Env = @{})
+        $saved = @{}
+        foreach ($k in $Env.Keys) { $saved[$k] = [Environment]::GetEnvironmentVariable($k); [Environment]::SetEnvironmentVariable($k, $Env[$k]) }
+        try {
+            # Minden futás kap standard bemenetet (üresen is), és időkorlátot: egy interaktív
+            # kérdés a bemenet vége után sem akaszthatja meg a tesztet.
+            $in = if ($null -ne $Stdin) { ($Stdin -join "`n") + "`n" } else { "" }
+            $pwsh = Join-Path $PSHOME 'pwsh'
+            $out = $in | & /usr/bin/timeout 60 $pwsh -NoProfile -File $script:INSTALL @ArgList 2>&1 | Out-String
+            $code = $LASTEXITCODE
+        } finally {
+            foreach ($k in $saved.Keys) { [Environment]::SetEnvironmentVariable($k, $saved[$k]) }
+        }
+        return [pscustomobject]@{ Code = $code; Out = (Strip $out) }
+    }
+
+    function Install-Ok([string[]]$ArgList) {
+        $r = Invoke-Install -ArgList ($ArgList + @('-Path', $script:PROJ))
+        if ($r.Code -ne 0) { throw "a telepítés bukott (rc=$($r.Code)):`n$($r.Out)" }
+        return $r
+    }
+}
+
+Describe 'install.ps1' {
+
+    BeforeEach {
+        $script:SRC = New-Source
+        $script:PROJ = New-TempDir
+        $script:INSTALL = Join-Path $script:SRC 'install.ps1'
+    }
+
+    # ── -Platform ────────────────────────────────────────────────────────────
+
+    # @case T1-001 switches=Platform,Path,PromptLang,ProjectLang platforms=claude
+    It 'T1-001 -Platform claude: telepít, a fa a helyén' {
+        Install-Ok @('-Platform', 'claude', '-PromptLang', 'en', '-ProjectLang', 'hu') | Out-Null
+        Join-Path $PROJ '.claude/skills/as-07-validate/SKILL.md' | Should -Exist
+        Join-Path $PROJ '.claude/agents/reviewer.md' | Should -Exist
+        Join-Path $PROJ '.ci' | Should -Not -Exist
+    }
+
+    # @case T1-002 switches=Platform
+    It 'T1-002 -Platform érték nélkül → hiba' {
+        $r = Invoke-Install -ArgList @('-Platform')
+        $r.Code | Should -Not -Be 0
+        $r.Out | Should -Match "Missing an argument for parameter 'Platform'"
+    }
+
+    # @case T1-003 switches=Platform
+    It 'T1-003 -Platform ismeretlen → hiba' {
+        $r = Invoke-Install -ArgList @('-Platform', 'nope', '-Path', $PROJ)
+        $r.Code | Should -Not -Be 0
+        $r.Out | Should -Match 'does not belong to the set'
+    }
+
+    # @case T1-004 switches=Platform platforms=codex
+    It 'T1-004 -Platform codex' {
+        Install-Ok @('-Platform', 'codex') | Out-Null
+        Join-Path $PROJ '.codex/agents/reviewer.toml' | Should -Exist
+    }
+
+    # @case T1-005 switches=Platform platforms=antigravity
+    It 'T1-005 -Platform antigravity' {
+        Install-Ok @('-Platform', 'antigravity') | Out-Null
+        Join-Path $PROJ '.agents/agents/reviewer/agent.md' | Should -Exist
+    }
+
+    # @case T1-006 switches=Platform platforms=cursor
+    It 'T1-006 -Platform cursor' {
+        Install-Ok @('-Platform', 'cursor') | Out-Null
+        Join-Path $PROJ '.cursor/agents/reviewer.md' | Should -Exist
+    }
+
+    # @case T1-007 switches=Platform platforms=copilot
+    It 'T1-007 -Platform copilot' {
+        Install-Ok @('-Platform', 'copilot') | Out-Null
+        Join-Path $PROJ '.github/agents/reviewer.agent.md' | Should -Exist
+    }
+
+    # @case T1-008 switches=Platform platforms=antigravity-legacy
+    It 'T1-008 -Platform antigravity-legacy -Force nélkül → exit 2' {
+        $r = Invoke-Install -ArgList @('-Platform', 'antigravity-legacy', '-Path', $PROJ)
+        $r.Code | Should -Be 2
+        $r.Out | Should -Match 'csak -Force mellett telepíthető'
+    }
+
+    # @case T1-009 switches=Platform,Force platforms=antigravity-legacy
+    It 'T1-009 -Platform antigravity-legacy -Force → agent.json' {
+        Install-Ok @('-Platform', 'antigravity-legacy', '-Force') | Out-Null
+        Join-Path $PROJ '.agents/agents/reviewer/agent.json' | Should -Exist
+    }
+
+    # ── a nyelvek ────────────────────────────────────────────────────────────
+
+    # @case T1-010 switches=PromptLang,ProjectLang
+    It 'T1-010 -PromptLang hu -ProjectLang en' {
+        Install-Ok @('-Platform', 'claude', '-PromptLang', 'hu', '-ProjectLang', 'en') | Out-Null
+        Get-Content (Join-Path $PROJ '.claude/scripts/lang-keys.json') -Raw | Should -Match '"lang": "en"'
+        Get-Content (Join-Path $PROJ '.claude/skills/as-cycle-status/SKILL.md') -Raw | Should -Match 'Ciklus'
+    }
+
+    # @case T1-011 switches=PromptLang
+    It 'T1-011 -PromptLang érték nélkül → hiba' {
+        $r = Invoke-Install -ArgList @('-PromptLang')
+        $r.Code | Should -Not -Be 0
+        $r.Out | Should -Match "Missing an argument for parameter 'PromptLang'"
+    }
+
+    # @case T1-012 switches=PromptLang
+    It 'T1-012 -PromptLang de → hiba' {
+        $r = Invoke-Install -ArgList @('-PromptLang', 'de', '-Platform', 'claude', '-Path', $PROJ)
+        $r.Code | Should -Not -Be 0
+        $r.Out | Should -Match 'does not belong to the set'
+    }
+
+    # @case T1-013 switches=ProjectLang
+    It 'T1-013 -ProjectLang érték nélkül → hiba' {
+        $r = Invoke-Install -ArgList @('-ProjectLang')
+        $r.Code | Should -Not -Be 0
+        $r.Out | Should -Match "Missing an argument for parameter 'ProjectLang'"
+    }
+
+    # @case T1-014 switches=ProjectLang
+    It 'T1-014 -ProjectLang fr → hiba' {
+        $r = Invoke-Install -ArgList @('-ProjectLang', 'fr', '-Platform', 'claude', '-Path', $PROJ)
+        $r.Code | Should -Not -Be 0
+        $r.Out | Should -Match 'does not belong to the set'
+    }
+
+    # @case T1-015 switches=Platform,Path
+    It 'T1-015 nem interaktív alapértelmezés: projekt hu, izolált' {
+        Install-Ok @('-Platform', 'claude') | Out-Null
+        Get-Content (Join-Path $PROJ '.claude/scripts/lang-keys.json') -Raw | Should -Match '"lang": "hu"'
+        Join-Path $PROJ '.ci' | Should -Not -Exist
+    }
+
+    # ── -Path és -Force ──────────────────────────────────────────────────────
+
+    # @case T1-016 switches=Path
+    It 'T1-016 -Path érték nélkül → hiba' {
+        $r = Invoke-Install -ArgList @('-Platform', 'claude', '-Path')
+        $r.Code | Should -Not -Be 0
+        $r.Out | Should -Match "Missing an argument for parameter 'Path'"
+    }
+
+    # @case T1-017 switches=Path errors="A megadott celprojekt nem letezik:"
+    It 'T1-017 -Path nem létező mappa → exit 2' {
+        $r = Invoke-Install -ArgList @('-Platform', 'claude', '-Path', (Join-Path $PROJ 'nincs'))
+        $r.Code | Should -Be 2
+        $r.Out | Should -Match 'A megadott celprojekt nem letezik:'
+    }
+
+    # @case T1-018 switches=Force errors="Már létezik:"
+    It 'T1-018 második telepítés -Force nélkül → exit 1, érintetlen' {
+        Install-Ok @('-Platform', 'claude') | Out-Null
+        Set-Content (Join-Path $PROJ '.claude/skills/as-version/SKILL.md') 'saját'
+        $r = Invoke-Install -ArgList @('-Platform', 'claude', '-Path', $PROJ)
+        $r.Code | Should -Be 1
+        $r.Out | Should -Match 'Már létezik:'
+        (Get-Content (Join-Path $PROJ '.claude/skills/as-version/SKILL.md') -Raw).Trim() | Should -Be 'saját'
+    }
+
+    # @case T1-019 switches=Force
+    It 'T1-019 második telepítés -Force-szal → felülír' {
+        Install-Ok @('-Platform', 'claude') | Out-Null
+        Set-Content (Join-Path $PROJ '.claude/skills/as-version/SKILL.md') 'saját'
+        Install-Ok @('-Platform', 'claude', '-Force') | Out-Null
+        (Get-Content (Join-Path $PROJ '.claude/skills/as-version/SKILL.md') -Raw).Trim() | Should -Not -Be 'saját'
+    }
+
+    # ── a ciklusvég üzemmódja és a CI-ágens ──────────────────────────────────
+
+    # @case T1-020 switches=SddMode,CiAgent ci=claude-code
+    It 'T1-020 -SddMode centralized -CiAgent claude-code → .ci/ bedrótozva' {
+        Install-Ok @('-Platform', 'claude', '-SddMode', 'centralized', '-CiAgent', 'claude-code') | Out-Null
+        Get-Content (Join-Path $PROJ '.ci/ci-run-skill.sh') -Raw | Should -Match '(?m)^CI_AGENT="claude-code"'
+    }
+
+    # @case T1-021 switches=SddMode
+    It 'T1-021 -SddMode érték nélkül → hiba' {
+        $r = Invoke-Install -ArgList @('-SddMode')
+        $r.Code | Should -Not -Be 0
+        $r.Out | Should -Match "Missing an argument for parameter 'SddMode'"
+    }
+
+    # @case T1-022 switches=SddMode
+    It 'T1-022 -SddMode ismeretlen → hiba' {
+        $r = Invoke-Install -ArgList @('-SddMode', 'hybrid', '-Platform', 'claude', '-Path', $PROJ)
+        $r.Code | Should -Not -Be 0
+        $r.Out | Should -Match 'does not belong to the set'
+    }
+
+    # @case T1-023 switches=SddMode errors="A -SddMode centralized mellett a -CiAgent kotelezo"
+    It 'T1-023 centralized -CiAgent nélkül → exit 2' {
+        $r = Invoke-Install -ArgList @('-Platform', 'claude', '-Path', $PROJ, '-SddMode', 'centralized')
+        $r.Code | Should -Be 2
+        $r.Out | Should -Match 'A -SddMode centralized mellett a -CiAgent kotelezo'
+    }
+
+    # @case T1-024 switches=CiAgent
+    It 'T1-024 -CiAgent érték nélkül → hiba' {
+        $r = Invoke-Install -ArgList @('-CiAgent')
+        $r.Code | Should -Not -Be 0
+        $r.Out | Should -Match "Missing an argument for parameter 'CiAgent'"
+    }
+
+    # @case T1-025 switches=CiAgent
+    It 'T1-025 -CiAgent ismeretlen → hiba' {
+        $r = Invoke-Install -ArgList @('-Platform', 'claude', '-Path', $PROJ, '-SddMode', 'centralized', '-CiAgent', 'gemini')
+        $r.Code | Should -Not -Be 0
+        $r.Out | Should -Match 'does not belong to the set'
+    }
+
+    # @case T1-026 switches=CiAgent errors="A -CiAgent csak -SddMode centralized mellett ertelmes."
+    It 'T1-026 -CiAgent izolált módban → exit 2' {
+        $r = Invoke-Install -ArgList @('-Platform', 'claude', '-Path', $PROJ, '-CiAgent', 'cursor')
+        $r.Code | Should -Be 2
+        $r.Out | Should -Match 'A -CiAgent csak -SddMode centralized mellett ertelmes.'
+    }
+
+    # @case T1-027 switches=CiAgent ci=cursor
+    It 'T1-027 -CiAgent cursor' {
+        Install-Ok @('-Platform', 'cursor', '-SddMode', 'centralized', '-CiAgent', 'cursor') | Out-Null
+        Get-Content (Join-Path $PROJ '.ci/ci-run-skill.sh') -Raw | Should -Match '(?m)^CI_AGENT="cursor"'
+    }
+
+    # @case T1-028 switches=CiAgent ci=copilot
+    It 'T1-028 -CiAgent copilot' {
+        Install-Ok @('-Platform', 'copilot', '-SddMode', 'centralized', '-CiAgent', 'copilot') | Out-Null
+        Get-Content (Join-Path $PROJ '.ci/ci-run-skill.sh') -Raw | Should -Match '(?m)^CI_AGENT="copilot"'
+    }
+
+    # @case T1-029 switches=CiAgent,CiAgentPermissions ci=antigravity
+    It 'T1-029 -CiAgent antigravity: az engedély-mód alapból rules' {
+        Install-Ok @('-Platform', 'antigravity', '-SddMode', 'centralized', '-CiAgent', 'antigravity') | Out-Null
+        $body = Get-Content (Join-Path $PROJ '.ci/ci-run-skill.sh') -Raw
+        $body | Should -Match '(?m)^CI_AGENT="antigravity"'
+        $body | Should -Match '(?m)^CI_AGENT_PERMISSIONS="rules"'
+    }
+
+    # @case T1-030 switches=CiAgent,CiAgentCommand ci=command
+    It 'T1-030 -CiAgent command sablonnal' {
+        Install-Ok @('-Platform', 'claude', '-SddMode', 'centralized', '-CiAgent', 'command', '-CiAgentCommand', 'mytool run {prompt}') | Out-Null
+        Get-Content (Join-Path $PROJ '.ci/ci-run-skill.sh') -Raw | Should -Match 'mytool run \{prompt\}'
+    }
+
+    # @case T1-031 switches=CiAgentCommand
+    It 'T1-031 -CiAgentCommand érték nélkül → hiba' {
+        $r = Invoke-Install -ArgList @('-CiAgentCommand')
+        $r.Code | Should -Not -Be 0
+        $r.Out | Should -Match "Missing an argument for parameter 'CiAgentCommand'"
+    }
+
+    # @case T1-032 switches=CiAgentCommand errors="A -CiAgent command mellett a -CiAgentCommand kotelezo"
+    It 'T1-032 -CiAgent command sablon nélkül → exit 2' {
+        $r = Invoke-Install -ArgList @('-Platform', 'claude', '-Path', $PROJ, '-SddMode', 'centralized', '-CiAgent', 'command')
+        $r.Code | Should -Be 2
+        $r.Out | Should -Match 'A -CiAgent command mellett a -CiAgentCommand kotelezo'
+    }
+
+    # @case T1-033 switches=CiAgentCommand errors="Hiba történt a fájlok másolása során!"
+    It 'T1-033 -CiAgentCommand {prompt} nélkül → a telepítő megáll' {
+        $r = Invoke-Install -ArgList @('-Platform', 'claude', '-Path', $PROJ, '-SddMode', 'centralized', '-CiAgent', 'command', '-CiAgentCommand', 'mytool run')
+        $r.Code | Should -Be 1
+        $r.Out | Should -Match 'Hiba történt a fájlok másolása során!'
+    }
+
+    # @case T1-034 switches=CiAgentPermissions ci=antigravity
+    It 'T1-034 -CiAgentPermissions skip' {
+        Install-Ok @('-Platform', 'antigravity', '-SddMode', 'centralized', '-CiAgent', 'antigravity', '-CiAgentPermissions', 'skip') | Out-Null
+        Get-Content (Join-Path $PROJ '.ci/ci-run-skill.sh') -Raw | Should -Match '(?m)^CI_AGENT_PERMISSIONS="skip"'
+    }
+
+    # @case T1-035 switches=CiAgentPermissions
+    It 'T1-035 -CiAgentPermissions érték nélkül → hiba' {
+        $r = Invoke-Install -ArgList @('-CiAgentPermissions')
+        $r.Code | Should -Not -Be 0
+        $r.Out | Should -Match "Missing an argument for parameter 'CiAgentPermissions'"
+    }
+
+    # @case T1-036 switches=CiAgentPermissions
+    It 'T1-036 -CiAgentPermissions ismeretlen → hiba' {
+        $r = Invoke-Install -ArgList @('-CiAgentPermissions', 'all')
+        $r.Code | Should -Not -Be 0
+        $r.Out | Should -Match 'does not belong to the set'
+    }
+
+    # @case T1-037 switches=CiAgentPermissions errors="A -CiAgentPermissions csak -CiAgent antigravity mellett ertelmes."
+    It 'T1-037 -CiAgentPermissions nem antigravity ágon → exit 2' {
+        $r = Invoke-Install -ArgList @('-Platform', 'claude', '-Path', $PROJ, '-SddMode', 'centralized', '-CiAgent', 'claude-code', '-CiAgentPermissions', 'skip')
+        $r.Code | Should -Be 2
+        $r.Out | Should -Match 'A -CiAgentPermissions csak -CiAgent antigravity mellett ertelmes.'
+    }
+
+    # @case T1-038 switches=CiAgentPermissions errors="A -CiAgentPermissions csak -SddMode centralized -CiAgent antigravity mellett ertelmes."
+    It 'T1-038 -CiAgentPermissions izolált módban → exit 2' {
+        $r = Invoke-Install -ArgList @('-Platform', 'claude', '-Path', $PROJ, '-CiAgentPermissions', 'rules')
+        $r.Code | Should -Be 2
+        $r.Out | Should -Match 'A -CiAgentPermissions csak -SddMode centralized -CiAgent antigravity mellett ertelmes.'
+    }
+
+    # ── a dokumentáció-linkek ────────────────────────────────────────────────
+
+    # @case T1-039 switches=DocsBaseUrl
+    It 'T1-039 -DocsBaseUrl: a linkek az új alapra mutatnak' {
+        Install-Ok @('-Platform', 'claude', '-DocsBaseUrl', 'https://git.example.org/team') | Out-Null
+        (Get-ChildItem -Recurse (Join-Path $PROJ '.claude/skills') -Filter SKILL.md | Select-String 'https://git.example.org/team/ale-spec/').Count | Should -BeGreaterThan 0
+    }
+
+    # @case T1-040 switches=DocsBaseUrl
+    It 'T1-040 -DocsBaseUrl érték nélkül → hiba' {
+        $r = Invoke-Install -ArgList @('-DocsBaseUrl')
+        $r.Code | Should -Not -Be 0
+        $r.Out | Should -Match "Missing an argument for parameter 'DocsBaseUrl'"
+    }
+
+    # @case T1-041 switches=DocsUrlTemplate
+    It 'T1-041 -DocsUrlTemplate: a teljes link-sablon' {
+        Install-Ok @('-Platform', 'claude', '-DocsUrlTemplate', 'https://gitlab.example/x/ale-spec/-/blob/{ref}/docs/{lang}/{page}.md#{anchor}') | Out-Null
+        (Get-ChildItem -Recurse (Join-Path $PROJ '.claude/skills') -Filter SKILL.md | Select-String 'https://gitlab.example/x/ale-spec/-/blob/').Count | Should -BeGreaterThan 0
+    }
+
+    # @case T1-042 switches=DocsUrlTemplate
+    It 'T1-042 -DocsUrlTemplate érték nélkül → hiba' {
+        $r = Invoke-Install -ArgList @('-DocsUrlTemplate')
+        $r.Code | Should -Not -Be 0
+        $r.Out | Should -Match "Missing an argument for parameter 'DocsUrlTemplate'"
+    }
+
+    # @case T1-043 switches=DocsUrlTemplate errors="Hiba történt a fájlok másolása során!"
+    It 'T1-043 -DocsUrlTemplate ismeretlen helyőrzővel → a telepítő megáll' {
+        $r = Invoke-Install -ArgList @('-Platform', 'claude', '-Path', $PROJ, '-DocsUrlTemplate', 'https://x/{nope}/{page}')
+        $r.Code | Should -Be 1
+        $r.Out | Should -Match 'ismeretlen helyőrzőt tartalmaz: \{nope\}'
+    }
+
+    # ── súgó és ismeretlen paraméter ─────────────────────────────────────────
+
+    # @case T1-044 switches=Help
+    It 'T1-044 -Help → a súgó, exit 0' {
+        $r = Invoke-Install -ArgList @('-Help')
+        $r.Code | Should -Be 0
+        $r.Out | Should -Match '-CiAgentPermissions'
+    }
+
+    # @case T1-045
+    It 'T1-045 ismeretlen paraméter → hiba' {
+        $r = Invoke-Install -ArgList @('-NincsIlyen', 'x')
+        $r.Code | Should -Not -Be 0
+        $r.Out | Should -Match 'A parameter cannot be found'
+    }
+
+    # ── interaktív menük (a válaszok a standard bemenetről) ──────────────────
+
+    # @case T1-050 platforms=claude
+    It 'T1-050 interaktív út; history' {
+        $r = Invoke-Install -Stdin @($PROJ, '4', '', '', '')
+        $r.Code | Should -Be 0
+        Join-Path $PROJ '.claude/skills/as-07-validate/SKILL.md' | Should -Exist
+        Get-Content (Join-Path $SRC 'history') -Raw | Should -Match ([regex]::Escape("LAST_PROJECT_PATH=$PROJ"))
+    }
+
+    # @case T1-051 errors="A mappa nem létezik:"
+    It 'T1-051 interaktív: nem létező, majd létező mappa' {
+        $r = Invoke-Install -Stdin @((Join-Path $PROJ 'nincs'), $PROJ, '4', '', '', '')
+        $r.Code | Should -Be 0
+        $r.Out | Should -Match 'A mappa nem létezik:'
+    }
+
+    # @case T1-052 errors="Nem telepítheted az AleSpec-et önmagába!"
+    It 'T1-052 interaktív: a keret saját mappája célként' {
+        $r = Invoke-Install -Stdin @($SRC, $PROJ, '4', '', '', '')
+        $r.Code | Should -Be 0
+        $r.Out | Should -Match 'Nem telepítheted az AleSpec-et önmagába!'
+    }
+
+    # @case T1-053
+    It 'T1-053 history: Enter = a legutóbbi hely; a megszűnt hely jelezve' {
+        Set-Content (Join-Path $SRC 'history') "LAST_PROJECT_PATH=$PROJ"
+        $r = Invoke-Install -Stdin @('', '4', '', '', '')
+        $r.Code | Should -Be 0
+        $r.Out | Should -Match 'Legutóbbi telepítés helye'
+        Join-Path $PROJ '.claude/skills' | Should -Exist
+        Set-Content (Join-Path $SRC 'history') "LAST_PROJECT_PATH=$(Join-Path $PROJ 'torolve')"
+        Remove-Item -Recurse -Force (Join-Path $PROJ '.claude')
+        $r = Invoke-Install -Stdin @($PROJ, '4', '', '', '')
+        $r.Code | Should -Be 0
+        $r.Out | Should -Match 'A legutóbbi telepítési hely már nem létezik'
+    }
+
+    # @case T1-054
+    It 'T1-054 interaktív: a Gemini CLI még nincs kész → exit 0' {
+        $r = Invoke-Install -Stdin @($PROJ, '3')
+        $r.Code | Should -Be 0
+        $r.Out | Should -Match 'Még nincs implementálva.'
+    }
+
+    # @case T1-055 platforms=antigravity-legacy
+    It 'T1-055 interaktív: a régi Antigravity-sor megerősítéssel' {
+        $r = Invoke-Install -Stdin @($PROJ, '2', 'n', '9', '2', 'i', '', '', '')
+        $r.Code | Should -Be 0
+        $r.Out | Should -Match 'Kérlek válassz 1-7 közötti számot.'
+        Join-Path $PROJ '.agents/agents/reviewer/agent.json' | Should -Exist
+    }
+
+    # @case T1-056
+    It 'T1-056 interaktív: magyar prompt, angol projekt' {
+        $r = Invoke-Install -Stdin @($PROJ, '4', 'x', '2', '2', '')
+        $r.Code | Should -Be 0
+        $r.Out | Should -Match 'Kérlek válassz 1 vagy 2 közül.'
+        Get-Content (Join-Path $PROJ '.claude/scripts/lang-keys.json') -Raw | Should -Match '"lang": "en"'
+    }
+
+    # @case T1-057 ci=antigravity
+    It 'T1-057 interaktív: központosított, antigravity, skip engedély' {
+        $r = Invoke-Install -Stdin @($PROJ, '1', '', '', '2', '4', '2')
+        $r.Code | Should -Be 0
+        $body = Get-Content (Join-Path $PROJ '.ci/ci-run-skill.sh') -Raw
+        $body | Should -Match '(?m)^CI_AGENT="antigravity"'
+        $body | Should -Match '(?m)^CI_AGENT_PERMISSIONS="skip"'
+    }
+
+    # @case T1-058 ci=command
+    It 'T1-058 interaktív: command ág, a sablon {prompt} nélkül nem fogadható el' {
+        $r = Invoke-Install -Stdin @($PROJ, '4', '', '', '2', '7', '5', 'tool run', 'tool run {prompt}')
+        $r.Code | Should -Be 0
+        $r.Out | Should -Match 'A sablonnak tartalmaznia kell a \{prompt\} helyőrzőt.'
+        Get-Content (Join-Path $PROJ '.ci/ci-run-skill.sh') -Raw | Should -Match 'tool run \{prompt\}'
+    }
+
+    # @case T1-059 errors="Telepítés megszakítva."
+    It 'T1-059 interaktív ütközés: kihagyás, megszakítás, felülírás' {
+        Install-Ok @('-Platform', 'claude') | Out-Null
+        Set-Content (Join-Path $PROJ '.claude/skills/as-version/SKILL.md') 'saját'
+        $r = Invoke-Install -Stdin @($PROJ, '4', '', '', '', 'k')
+        $r.Code | Should -Be 0
+        (Get-Content (Join-Path $PROJ '.claude/skills/as-version/SKILL.md') -Raw).Trim() | Should -Be 'saját'
+        $r = Invoke-Install -Stdin @($PROJ, '4', '', '', '', 'm')
+        $r.Code | Should -Be 1
+        $r.Out | Should -Match 'Telepítés megszakítva.'
+        $r = Invoke-Install -Stdin @($PROJ, '4', '', '', '', 'f')
+        $r.Code | Should -Be 0
+        (Get-Content (Join-Path $PROJ '.claude/skills/as-version/SKILL.md') -Raw).Trim() | Should -Not -Be 'saját'
+    }
+
+    # @case T1-060 errors="Nem interaktív módban megállok. Adj meg -Force-ot, ha tudatosan felülírod.|Telepítés megszakítva." platforms=codex,antigravity
+    It 'T1-060 Codex ↔ Antigravity kizárás' {
+        Install-Ok @('-Platform', 'antigravity') | Out-Null
+        $r = Invoke-Install -ArgList @('-Platform', 'codex', '-Path', $PROJ)
+        $r.Code | Should -Be 1
+        $r.Out | Should -Match 'Nem interaktív módban megállok.'
+        $r = Invoke-Install -Stdin @($PROJ, '7', '', '', '', 'n')
+        $r.Code | Should -Be 1
+        $r.Out | Should -Match 'Telepítés megszakítva.'
+        Install-Ok @('-Platform', 'codex', '-Force') | Out-Null
+        Join-Path $PROJ '.codex/agents/reviewer.toml' | Should -Exist
+    }
+
+    # @case T1-061 errors="Telepítés megszakítva. Töröld vagy nevezd át a .codex fájlt, majd futtasd újra." platforms=codex
+    It 'T1-061 .codex fájl (nem mappa)' {
+        New-Item -ItemType File -Path (Join-Path $PROJ '.codex') | Out-Null
+        $r = Invoke-Install -Stdin @($PROJ, '7', '', '', '', 'n')
+        $r.Code | Should -Be 1
+        $r.Out | Should -Match 'Töröld vagy nevezd át a .codex fájlt'
+        $r = Invoke-Install -Stdin @($PROJ, '7', '', '', '', 'i')
+        $r.Code | Should -Be 0
+        Join-Path $PROJ '.codex/agents' | Should -Exist
+    }
+
+    # @case T1-062 errors="A Python nem található a rendszeren!"
+    It 'T1-062 Python nélkül → a telepítő megáll' {
+        $empty = New-TempDir
+        $r = Invoke-Install -ArgList @('-Platform', 'claude', '-Path', $PROJ) -Env @{ PATH = $empty }
+        $r.Code | Should -Be 1
+        $r.Out | Should -Match 'A Python nem található a rendszeren!'
+    }
+
+    # ── a CI-belépők (tokenköltség nélkül) ───────────────────────────────────
+
+    # @case T1-070 ci=claude-code
+    It 'T1-070 ci-status.sh: szolgáltató nélkül → exit 2' {
+        Install-Ok @('-Platform', 'claude', '-SddMode', 'centralized', '-CiAgent', 'claude-code') | Out-Null
+        Push-Location $PROJ
+        try { $out = & env -u GITHUB_ACTIONS -u TF_BUILD -u GH_TOKEN -u GITHUB_TOKEN PATH=/usr/bin:/bin bash .ci/ci-status.sh --query 2>&1 | Out-String; $code = $LASTEXITCODE }
+        finally { Pop-Location }
+        $code | Should -Be 2
+        $out | Should -Match 'AS_PROVIDER=github\|azure'
+    }
+
+    # @case T1-071 ci=claude-code
+    It 'T1-071 ci-status.sh: GitHub token nélkül → exit 2' {
+        Install-Ok @('-Platform', 'claude', '-SddMode', 'centralized', '-CiAgent', 'claude-code') | Out-Null
+        Push-Location $PROJ
+        try { $out = & env -u GH_TOKEN -u GITHUB_TOKEN AS_PROVIDER=github bash .ci/ci-status.sh success --sha deadbeef 2>&1 | Out-String; $code = $LASTEXITCODE }
+        finally { Pop-Location }
+        $code | Should -Be 2
+        # a futtatón `gh` sincs (a konténerben) vagy nincs token — mindkettő megnevezett exit 2
+        $out | Should -Match 'GH_TOKEN|`gh`'
+    }
+
+    # @case T1-072 ci=claude-code
+    It 'T1-072 ci-status.sh: ismeretlen argumentum → exit 2' {
+        Install-Ok @('-Platform', 'claude', '-SddMode', 'centralized', '-CiAgent', 'claude-code') | Out-Null
+        Push-Location $PROJ
+        try { & bash .ci/ci-status.sh --nincs 2>&1 | Out-Null; $code = $LASTEXITCODE }
+        finally { Pop-Location }
+        $code | Should -Be 2
+    }
+}

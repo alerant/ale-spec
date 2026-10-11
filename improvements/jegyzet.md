@@ -28,3 +28,7 @@
 
 
 - mikor azt mondja, hogy a convension.md-t nem módosíthatja, akkor ajánlja fel, hogy a as-project-setup-al ugyan ebben a sessin-ben emg tudod csináni, adjon rá példa promtot. 
+
+- drift csak impl után van? 
+
+- olyan skill, ami régi kódot kutat a spec és a plan fázisban? 

@@ -35,6 +35,12 @@ def installer_errors():
             {stem(m) for m in _PS_ERR.findall(ps) if stem(m)})
 
 
+def _covers(annotated, message):
+    """Az esetben megnevezett szöveg lefedi-e a telepítő hibaüzenetét (az eset a szöveg
+    állandó elejét nevezi meg — vagy fordítva, ha az üzenet maga rövidebb)."""
+    return message.startswith(annotated) or annotated.startswith(message) or annotated in message
+
+
 def _catalog(layer):
     mod = layer_module(layer)
     if mod is None or not hasattr(mod, "catalog"):
@@ -70,7 +76,7 @@ def completeness_problems():
         for o in sorted(opts - t1.get("switches", set())):
             problems.append(f"T1: az `install.sh {o}` kapcsolónak nincs esete")
         for e in sorted(errs_sh):
-            if not any(e in m for m in t1.get("errors", set())):
+            if not any(_covers(m, e) for m in t1.get("errors", set())):
                 problems.append(f"T1: az `install.sh` hibaüzenetének nincs esete: {e!r}")
         for p in sorted(set(matrix.platforms()) - t1.get("platforms", set())):
             problems.append(f"T1: a(z) `{p}` platformnak nincs esete")
@@ -80,6 +86,6 @@ def completeness_problems():
         for p in sorted(params - t1p.get("switches", set())):
             problems.append(f"T1′: az `install.ps1 -{p}` paraméternek nincs esete")
         for e in sorted(errs_ps):
-            if not any(e in m for m in t1p.get("errors", set())):
+            if not any(_covers(m, e) for m in t1p.get("errors", set())):
                 problems.append(f"T1′: az `install.ps1` hibaüzenetének nincs esete: {e!r}")
     return problems

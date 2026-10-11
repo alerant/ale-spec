@@ -789,7 +789,7 @@ selftest() {
         fi
         if listing="$(cd "$PROJECT_ROOT" && copilot skill list 2>&1)"; then
           if printf '%s\n' "$listing" | grep -Eq '^[[:space:]]*as-validate[[:space:]]+-[[:space:]]'; then
-            log '  ✓ copilot: a `copilot skill list` ismeri az as-validate skillt'
+            log "$(ui_text cis_copilot_skill_ok '  ✓ copilot: a `copilot skill list` ismeri az as-validate skillt')"
           else
             warn "$(ui_text cis_037 '  ✗ a `copilot skill list` nem ismeri az as-validate skillt — a CI a skillt név')"
             warn "$(ui_text cis_038 '    szerint hívja. Telepíts újra: ./install.sh --platform copilot --path <projekt> --force')"

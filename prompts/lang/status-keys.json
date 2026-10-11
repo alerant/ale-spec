@@ -2470,7 +2470,9 @@
       "vg_w_row": "{lineno}. sor: `{task_cell}`",
       "vbm_w_local": "a helyi VERSION (No-VCS)",
       "dc_h_json": "a --next-ids kimenete JSON-ban",
-      "rl_h_scope_json": "a `write-scope-check.py --compare … --json` kimenete (a `changed` halmaz)"
+      "rl_h_scope_json": "a `write-scope-check.py --compare … --json` kimenete (a `changed` halmaz)",
+      "cis_copilot_skill_ok": "  ✓ copilot: a `copilot skill list` ismeri az as-validate skillt",
+      "cirm_cycle_given": "  · megadva: {cycle}"
     }
   },
   "en": {
@@ -4944,7 +4946,9 @@
       "vg_w_row": "line {lineno}: `{task_cell}`",
       "vbm_w_local": "the local VERSION (No-VCS)",
       "dc_h_json": "the output of --next-ids in JSON",
-      "rl_h_scope_json": "the output of `write-scope-check.py --compare … --json` (the `changed` set)"
+      "rl_h_scope_json": "the output of `write-scope-check.py --compare … --json` (the `changed` set)",
+      "cis_copilot_skill_ok": "  ✓ copilot: `copilot skill list` knows the as-validate skill",
+      "cirm_cycle_given": "  · given: {cycle}"
     }
   }
 }

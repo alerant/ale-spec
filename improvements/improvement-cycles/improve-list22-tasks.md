@@ -83,11 +83,11 @@
 
 ### P3. T1 – a telepítők ágai
 
-- [ ] `bats`: mind a 11 kapcsoló és a `-h` jó és hibás értékkel, minden hibaág (`exit 2` + üzenet)
-- [ ] interaktív menük stdin-ről; `--force`; `history`; `centralized` → `.ci/`; `--ci-agent-permissions`; `--docs-base-url` / `--docs-url-template`; régi Antigravity-kapcsoló
-- [ ] Pester az `install.ps1`-re azonos eset-azonosítókkal, `podman`-konténerben (`Containerfile`, rögzített címke); `podman` vagy image nélkül `fail` (`D6`)
-- [ ] egyezésvizsgálat: `.sh` és `.ps1` ugyanazt a fát hozza létre
-- [ ] `.ci/ci-run-skill.sh --selftest` minden `centralized` telepítésen; `ci-status.sh` eset (`D18`)
+- [x] `bats`: mind a 11 kapcsoló és a `-h` jó és hibás értékkel, minden hibaág (`exit 2` + üzenet)
+- [x] interaktív menük stdin-ről; `--force`; `history`; `centralized` → `.ci/`; `--ci-agent-permissions`; `--docs-base-url` / `--docs-url-template`; régi Antigravity-kapcsoló
+- [x] Pester az `install.ps1`-re azonos eset-azonosítókkal, `podman`-konténerben (`Containerfile`, rögzített címke); `podman` vagy image nélkül `fail` (`D6`)
+- [x] egyezésvizsgálat: `.sh` és `.ps1` ugyanazt a fát hozza létre
+- [x] `.ci/ci-run-skill.sh --selftest` minden `centralized` telepítésen; `ci-status.sh` eset (`D18`)
 
 ### P4. Fixture
 

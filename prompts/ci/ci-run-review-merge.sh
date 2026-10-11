@@ -568,7 +568,7 @@ resolve_cycle() {
     log "$(ui_text cirm_091 '  ✓ a PR diffjéből feloldva: {cycle}' cycle="${CYCLE}")"
   else
     CYCLE="${CYCLE%/}"
-    log "  · megadva: ${CYCLE}"
+    log "$(ui_text cirm_cycle_given '  · megadva: {cycle}' cycle="${CYCLE}")"
   fi
   [ -d "$CYCLE" ] || { warn "$(ui_text cirm_x09 'HIBA: nincs ilyen ciklusmappa: {cycle}' cycle="${CYCLE}")"; exit 2; }
 }
