@@ -19,6 +19,7 @@ Minden hívás a `<origin>.gh-stub.log`-ba kerül; ismeretlen alparancs → `exi
 
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -101,18 +102,42 @@ def emit(obj, args):
 
 
 def apply_jq(obj, expr):
-    """Egyszerű jq: `.a.b`, `.[0].a`, `.[] | .a`, `length`."""
+    """A keret jq-kifejezéseinek részhalmaza: `.a.b`, `.[0].a`, `.[] | .a`, `length`,
+    `X // Y` (alapérték, `empty`), `[.[] | select(.k=="v")]`, `sort_by(if .state=="OPEN"
+    then 0 else 1 end)` és `"\\(.a) \\(.b)"` (szöveg-illesztés)."""
     expr = expr.strip()
+    alt = _split_top(expr, "//")
+    if len(alt) > 1:
+        val = apply_jq(obj, alt[0])
+        if val in (None, "", False) or val == []:
+            rest = alt[1].strip()
+            if rest == "empty":
+                return None
+            if rest.startswith('"') and rest.endswith('"'):
+                return rest[1:-1]
+            return apply_jq(obj, rest)
+        return val
     if expr == "length":
         return len(obj)
-    if "|" in expr:
-        head, tail = [x.strip() for x in expr.split("|", 1)]
+    if expr.startswith('"') and expr.endswith('"'):
+        return re.sub(r"\\\((.*?)\)", lambda m: _text(apply_jq(obj, m.group(1))), expr[1:-1])
+    m = re.match(r"^\[\.\[\]\s*\|\s*select\(\.(\w+)==\"([^\"]*)\"\)\](.*)$", expr)
+    if m:
+        lst = [x for x in (obj or []) if isinstance(x, dict) and x.get(m.group(1)) == m.group(2)]
+        return apply_jq(lst, m.group(3) or ".") if m.group(3) else lst
+    pipe = _split_top(expr, "|")
+    if len(pipe) > 1:
+        head, tail = pipe[0].strip(), "|".join(pipe[1:]).strip()
+        if head.startswith("sort_by("):
+            return apply_jq(sorted(obj or [], key=lambda x: 0 if x.get("state") == "OPEN" else 1), tail)
         val = apply_jq(obj, head)
         if head.endswith("[]") and isinstance(val, list):
             return "\n".join(str(apply_jq(v, tail)) for v in val)
         return apply_jq(val, tail)
+    if expr == ".":
+        return obj
     cur = obj
-    for part in [p for p in expr.replace("[]", ".[]").split(".") if p]:
+    for part in [p for p in expr.replace("[]", ".[]").replace("][", "].[").split(".") if p]:
         if part == "[]":
             continue
         if part.startswith("[") and part.endswith("]"):
@@ -123,6 +148,31 @@ def apply_jq(obj, expr):
         else:
             return None
     return cur
+
+
+def _text(v):
+    return str(v).lower() if isinstance(v, bool) else ("null" if v is None else str(v))
+
+
+def _split_top(expr, sep):
+    """A kifejezés felosztása a zárójeleken és idézőjeleken kívüli elválasztónál."""
+    out, depth, quote, cur, i = [], 0, False, "", 0
+    while i < len(expr):
+        c = expr[i]
+        if c == '"' and (i == 0 or expr[i - 1] != "\\"):
+            quote = not quote
+        elif not quote and c in "([":
+            depth += 1
+        elif not quote and c in ")]":
+            depth -= 1
+        if not quote and depth == 0 and expr.startswith(sep, i):
+            out.append(cur)
+            cur, i = "", i + len(sep)
+            continue
+        cur += c
+        i += 1
+    out.append(cur)
+    return out
 
 
 def pr_fields(pr, wanted):

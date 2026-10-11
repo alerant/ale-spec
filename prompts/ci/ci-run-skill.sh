@@ -348,8 +348,15 @@ agent_command_for() {
         warn "$(ui_text cis_012 '      mezője adja meg (az utóbbi FELÜLBÍRÁLJA a bedrótozottat).')"
         return 2
       fi
-      # A sablonban a `{prompt}` helyőrző a skill-hívás szövegére oldódik.
-      printf '%s' "${tmpl//\{prompt\}/$prompt}" ;;
+      # A sablonban a `{prompt}` helyőrző a skill-hívás szövegére oldódik — EGYETLEN,
+      # shell-idézett szóként: a parancs `eval`-lal fut, és idézés nélkül a szóközök
+      # mentén szétesne (a `claude -p` csak a `/as-…` szót kapná, a ciklus elveszne).
+      # A sablonba már idézőjelek közé írt `"{prompt}"` / `'{prompt}'` is ugyanígy oldódik.
+      local q dq='"{prompt}"' sq="'{prompt}'"
+      q="$(printf '%q' "$prompt")"
+      tmpl="${tmpl//"$dq"/$q}"
+      tmpl="${tmpl//"$sq"/$q}"
+      printf '%s' "${tmpl//\{prompt\}/$q}" ;;
     *)
       warn "$(ui_text cis_013 'HIBA: ismeretlen, bedrótozott CI-ágens: '\''{agent}'\''. Megengedett: claude-code | cursor | copilot | antigravity | command' agent="${agent}")"
       return 2 ;;

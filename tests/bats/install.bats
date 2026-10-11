@@ -515,3 +515,42 @@ load helpers
   assert_status 2
   assert_output_has "create-pr-questions.md"
 }
+
+# @case T1-074
+@test "T1-074 write-scope-check.py: a validálás verzió-bélyege nem írás a hatókörön kívül" {
+  install_ok --platform claude
+  cd "$PROJ"
+  mkdir -p specs/cycle-01-x/test-report/pr-validate/round-01
+  printf 'x\n' > specs/cycle-01-x/spec.md
+  git init -q -b main && git add -A && git -c user.name=t -c user.email=t@t commit -q -m init
+  run python3 .claude/scripts/write-scope-check.py specs/cycle-01-x --snapshot "${BATS_TEST_TMPDIR}/snap.json"
+  assert_status 0
+  printf 'pr-validate: ale-spec v0 (snapshot)\n' > specs/cycle-01-x/ale-spec.version
+  printf 'ok\n' > specs/cycle-01-x/test-report/pr-validate/round-01/code-review.md
+  run python3 .claude/scripts/write-scope-check.py specs/cycle-01-x --compare "${BATS_TEST_TMPDIR}/snap.json" \
+    --round-dir specs/cycle-01-x/test-report/pr-validate/round-01
+  assert_status 0
+  printf 'y\n' > specs/cycle-01-x/other.md
+  run python3 .claude/scripts/write-scope-check.py specs/cycle-01-x --compare "${BATS_TEST_TMPDIR}/snap.json" \
+    --round-dir specs/cycle-01-x/test-report/pr-validate/round-01
+  assert_status 1
+  assert_output_has "other.md"
+}
+
+# @case T1-075 ci=command
+@test "T1-075 ci-run-skill.sh: a command-sablon {prompt}-ja egyetlen szóként jut az ágenshez" {
+  install_ok --platform claude --sdd-mode centralized --ci-agent command \
+    --ci-agent-command "printf '%s\n' {prompt} > prompt.txt"
+  cd "$PROJ"
+  mkdir -p specs/cycle-01-x "${BATS_TEST_TMPDIR}/bin"
+  printf '%s\n' '#!/bin/sh' 'echo OPEN' > "${BATS_TEST_TMPDIR}/bin/gh"
+  chmod +x "${BATS_TEST_TMPDIR}/bin/gh"
+  run env PATH="${BATS_TEST_TMPDIR}/bin:${PATH}" bash .ci/ci-run-skill.sh as-create-pr specs/cycle-01-x
+  assert_status 0
+  [ "$(cat prompt.txt)" = "/as-create-pr input: @specs/cycle-01-x" ]
+  # a már idézőjelek közé írt helyőrző ugyanígy (a `conventions.md` felülbírálja a sablont)
+  printf '%s\n' '## Review and merge' '' "- **CI agent command:** printf '%s\n' \"{prompt}\" > prompt.txt" > conventions.md
+  run env PATH="${BATS_TEST_TMPDIR}/bin:${PATH}" bash .ci/ci-run-skill.sh as-create-pr specs/cycle-01-x
+  assert_status 0
+  [ "$(cat prompt.txt)" = "/as-create-pr input: @specs/cycle-01-x" ]
+}

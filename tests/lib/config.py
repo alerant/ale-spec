@@ -24,9 +24,13 @@ HARD_DEADLINE_SECONDS = 60 * 60
 PLATFORM_PARALLELISM = {
     "claude": 16,
     "codex": 16,
-    "antigravity": 16,
-    "cursor": 16,
-    "copilot": 16,
+    # az `agy` 16 párhuzamos hívásnál `Eligibility check failed: … EOF`-fel bukik
+    # (2026-10-11); 4–6 mellett stabil
+    "antigravity": 6,
+    # a `cursor` és a `copilot` 16 párhuzamos hívásnál hálózati hibával bukik
+    # (`[internal]`, `No route to host`, 2026-10-11); egyenként és 6 mellett stabil
+    "cursor": 6,
+    "copilot": 6,
 }
 LOCAL_PARALLELISM = max(4, (os.cpu_count() or 4))
 
@@ -39,6 +43,10 @@ CASE_TIMEOUT = {
     "T2": 300,
     "T3": 8 * 60,
 }
+
+# A T2 esetei platformonként: az `agy` a subagent válaszára várva lassú (2026-10-11:
+# 233–300 s egy kilét-próbára), ezért nagyobb kerete van.
+T2_TIMEOUT = {"claude": 240, "codex": 300, "antigravity": 480, "cursor": 300, "copilot": 240}
 
 # ── A teljes mátrix küszöbe (a hatókör-szabály) ───────────────────────────────
 # Ha a módosítás a skillek legalább ennyied részét érinti, a futás a teljes mátrix.
@@ -90,6 +98,30 @@ CLI = {
         "stdin_devnull": False,
     },
 }
+
+# Az EX1 esetek (`D17`): ugyanaz a CLI korlátozott engedéllyel — a fájl-szerkesztés mehet,
+# a parancs-futtatás nem kap jóváhagyást. Ahol a korlátozás nem fejezhető ki (a `codex`
+# `exec`-je a munkaterületen belül mindig futtat parancsot), ott nincs EX1-eset.
+CLI_RESTRICTED = {
+    "claude": ["claude", "-p", "{prompt}", "--permission-mode", "acceptEdits",
+               "--output-format", "stream-json", "--verbose"],
+    "antigravity": ["agy", "-p", "{prompt}"],
+    "cursor": ["cursor-agent", "-p", "{prompt}", "--trust", "--output-format", "text"],
+    "copilot": ["copilot", "-p", "{prompt}", "--allow-tool", "write"],
+}
+
+# A T2 gépi bizonyítéka: a platform eseményfolyama (a skill/subagent neve és a ténylegesen
+# futó modell a CLI-től, nem a modell önbevallásából), és a fő munkamenet olcsó modellje
+# (a subagent a telepített frontmatter modelljével indul — ez a próba tárgya).
+T2_JSON_FLAGS = {
+    "claude": [],
+    "codex": ["--json"],
+    "antigravity": ["--output-format", "stream-json"],
+    "cursor": ["--output-format", "stream-json"],
+    "copilot": ["--output-format", "json"],
+}
+# (a `codex`-en a ChatGPT-fiókkal futó legolcsóbb a `gpt-5.6-luna` — az alapértelmezés)
+T2_MAIN_MODEL = {"claude": "haiku"}
 
 # A `codex` a saját tanúsítvány-tárát olvassa; céges gyökértanúsítvánnyal a rendszer
 # CA-csomagja kell neki. Az első létező kerül a `SSL_CERT_FILE`-ba, ha az üres.

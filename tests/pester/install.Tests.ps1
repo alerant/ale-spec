@@ -553,4 +553,49 @@ Describe 'install.ps1' {
         $code2 | Should -Be 2
         $out | Should -Match 'create-pr-questions\.md'
     }
+
+    # @case T1-074
+    It 'T1-074 write-scope-check.py: a validálás verzió-bélyege nem írás a hatókörön kívül' {
+        Install-Ok @('-Platform', 'claude') | Out-Null
+        $snap = Join-Path (New-TempDir) 'snap.json'
+        $wsc = '.claude/scripts/write-scope-check.py'
+        $round = 'specs/cycle-01-x/test-report/pr-validate/round-01'
+        Push-Location $PROJ
+        try {
+            New-Item -ItemType Directory -Force -Path $round | Out-Null
+            Set-Content -Path 'specs/cycle-01-x/spec.md' -Value 'x'
+            & git init -q -b main; & git add -A; & git -c user.name=t -c user.email=t@t commit -q -m init
+            & python3 $wsc specs/cycle-01-x --snapshot $snap 2>&1 | Out-Null; $code0 = $LASTEXITCODE
+            Set-Content -Path 'specs/cycle-01-x/ale-spec.version' -Value 'pr-validate: ale-spec v0 (snapshot)'
+            Set-Content -Path "$round/code-review.md" -Value 'ok'
+            & python3 $wsc specs/cycle-01-x --compare $snap --round-dir $round 2>&1 | Out-Null; $code1 = $LASTEXITCODE
+            Set-Content -Path 'specs/cycle-01-x/other.md' -Value 'y'
+            $out = & python3 $wsc specs/cycle-01-x --compare $snap --round-dir $round 2>&1 | Out-String; $code2 = $LASTEXITCODE
+        } finally { Pop-Location }
+        $code0 | Should -Be 0
+        $code1 | Should -Be 0
+        $code2 | Should -Be 1
+        $out | Should -Match 'other\.md'
+    }
+
+    # @case T1-075 ci=command
+    It 'T1-075 ci-run-skill.sh: a command-sablon {prompt}-ja egyetlen szóként jut az ágenshez' {
+        Install-Ok @('-Platform', 'claude', '-SddMode', 'centralized', '-CiAgent', 'command', '-CiAgentCommand', "printf '%s\n' {prompt} > prompt.txt") | Out-Null
+        $bin = New-TempDir
+        Set-Content -Path (Join-Path $bin 'gh') -Value "#!/bin/sh`necho OPEN"
+        & chmod +x (Join-Path $bin 'gh')
+        Push-Location $PROJ
+        try {
+            New-Item -ItemType Directory -Force -Path 'specs/cycle-01-x' | Out-Null
+            & env "PATH=$($bin):$($env:PATH)" bash .ci/ci-run-skill.sh as-create-pr specs/cycle-01-x 2>&1 | Out-Null; $code1 = $LASTEXITCODE
+            $got1 = (Get-Content 'prompt.txt') -join '|'
+            Set-Content -Path 'conventions.md' -Value @('## Review and merge', '', "- **CI agent command:** printf '%s\n' `"{prompt}`" > prompt.txt")
+            & env "PATH=$($bin):$($env:PATH)" bash .ci/ci-run-skill.sh as-create-pr specs/cycle-01-x 2>&1 | Out-Null; $code2 = $LASTEXITCODE
+            $got2 = (Get-Content 'prompt.txt') -join '|'
+        } finally { Pop-Location }
+        $code1 | Should -Be 0
+        $got1 | Should -Be '/as-create-pr input: @specs/cycle-01-x'
+        $code2 | Should -Be 0
+        $got2 | Should -Be '/as-create-pr input: @specs/cycle-01-x'
+    }
 }

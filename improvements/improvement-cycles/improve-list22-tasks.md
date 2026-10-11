@@ -96,12 +96,12 @@
 
 ### P5. T2 – betöltési próba
 
-- [ ] a 2.3 engedély-módjainak és felsorolásának újramérése a mai CLI-verziókon; az `agy agents` üres kimenetének oka
-- [ ] felsorolás: `claude` `init`, máshol modell-kérdés vagy skillenkénti hívás; a négy nyelvpáron, izoláltan (`D11`)
-- [ ] indítás: minden subagent minden platformon, a telepített modellel, kilétet bizonyító jellel (első fejléc + modell); a `codex`-en a skillek delegáló megfogalmazásával is (2.1)
-- [ ] a `copilot` statikus-kontextus üzenete → `fail`
-- [ ] CI-ágensenként (öt) egy valódi hívás a `ci-run-skill.sh`-n át; `command` rögzített tesztsablonnal (`D18`)
-- [ ] hiányzó hitelesítés → indokolt `skip`, a lezárásnál felmentés nélkül piros (`D4`)
+- [x] a 2.3 engedély-módjainak és felsorolásának újramérése a mai CLI-verziókon; az `agy agents` üres kimenetének oka
+- [x] felsorolás: `claude` `init`, máshol modell-kérdés vagy skillenkénti hívás; a négy nyelvpáron, izoláltan (`D11`)
+- [x] indítás: minden subagent minden platformon, a telepített modellel, kilétet bizonyító jellel (első fejléc + modell); a `codex`-en a skillek delegáló megfogalmazásával is (2.1)
+- [x] a `copilot` statikus-kontextus üzenete → `fail`
+- [x] CI-ágensenként (öt) egy valódi hívás a `ci-run-skill.sh`-n át; `command` rögzített tesztsablonnal (`D18`)
+- [x] hiányzó hitelesítés → indokolt `skip`, a lezárásnál felmentés nélkül piros (`D4`)
 
 ### P6. T3 – viselkedési próba
 

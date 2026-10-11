@@ -579,6 +579,9 @@ def compare(args, root, cycle_rel):
     # A tervezési dokumentumok és a drift-fájlok írhatók: a mechanikus javítás és a
     # jóváhagyott drift beépítése — a tartalmi határt a `contract-guard.py` őrzi.
     planning_docs = {f"{cycle_rel}/{n}" for n in ("spec.md", "plan.md", "tasks.md", "spec-plan.md")}
+    # A keret saját verzió-bélyege (`alespec-version.py --stamp`): minden fázis — a
+    # validálás is — a ciklus mappájába írja, nem a kör mappájába; nem a javítás írása.
+    planning_docs.add(f"{cycle_rel}/ale-spec.version")
     drift_re = re.compile(r"^" + re.escape(cycle_rel) + r"/(?:spec|plan)-drift-\d{2}\.md$")
     deny = VALIDATE_DENY + list(args.deny or [])
     allow = list(args.allow or [])

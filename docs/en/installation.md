@@ -44,7 +44,7 @@ Setting up the AleSpec framework in the target project is extremely simple and a
 | `--force` | `-Force` | overwrite on conflict | — |
 | `--sdd-mode` | `-SddMode` | `isolated` \| `centralized` | `isolated` |
 | `--ci-agent` | `-CiAgent` | `claude-code` \| `cursor` \| `copilot` \| `antigravity` \| `command` | — (asks with `centralized`) |
-| `--ci-agent-command` | `-CiAgentCommand` | the template of the `command` branch, with a `{prompt}` placeholder | — |
+| `--ci-agent-command` | `-CiAgentCommand` | the template of the `command` branch, with a `{prompt}` placeholder (it is substituted as one shell-quoted word, so it needs no quotes of its own) | — |
 | `--ci-agent-permissions` | `-CiAgentPermissions` | `rules` \| `skip` — only with `--ci-agent antigravity`: `rules` = a rule list merged into the runner's `settings.json` (the project's commands from the `AS_CI_ALLOWED_COMMANDS` env var), `skip` = `--dangerously-skip-permissions` (only on a disposable, isolated runner — there it is the recommendation, because the `rules` mode stops on a command outside the list; the installer warns) | `rules` |
 | `--docs-base-url` | `-DocsBaseUrl` | the base of the documentation link in the closing messages (also as an environment variable: `ALESPEC_DOCS_BASE_URL`) | `https://github.com/berkiadamalerant` |
 | `--docs-url-template` | `-DocsUrlTemplate` | the full link template with `{ref}`, `{lang}`, `{page}`, `{anchor}` placeholders — overrides the GitHub form built from the base (any other placeholder is an installation error) | — |

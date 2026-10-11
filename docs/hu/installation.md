@@ -44,7 +44,7 @@ Az AleSpec keretrendszer beállítása a célprojektben rendkívül egyszerű é
 | `--force` | `-Force` | ütközésnél felülír | — |
 | `--sdd-mode` | `-SddMode` | `isolated` \| `centralized` | `isolated` |
 | `--ci-agent` | `-CiAgent` | `claude-code` \| `cursor` \| `copilot` \| `antigravity` \| `command` | — (kérdezi, ha `centralized`) |
-| `--ci-agent-command` | `-CiAgentCommand` | a `command` ág sablonja, `{prompt}` helyőrzővel | — |
+| `--ci-agent-command` | `-CiAgentCommand` | a `command` ág sablonja, `{prompt}` helyőrzővel (egyetlen, shell-idézett szóként oldódik, ezért nem kell köré idézőjel) | — |
 | `--ci-agent-permissions` | `-CiAgentPermissions` | `rules` \| `skip` — csak `--ci-agent antigravity` mellett: `rules` = a futtató `settings.json`-jába összefésült szabálylista (a projekt parancsai az `AS_CI_ALLOWED_COMMANDS` env varból), `skip` = `--dangerously-skip-permissions` (csak eldobható, izolált futtatón — ott ez az ajánlás, mert a `rules` mód egy listán kívüli parancson megáll; a telepítő figyelmeztet) | `rules` |
 | `--docs-base-url` | `-DocsBaseUrl` | a záró üzenetek dokumentáció-linkjének alapja (környezeti változóval is: `ALESPEC_DOCS_BASE_URL`) | `https://github.com/berkiadamalerant` |
 | `--docs-url-template` | `-DocsUrlTemplate` | a teljes link-sablon `{ref}`, `{lang}`, `{page}`, `{anchor}` helyőrzőkkel — felülírja az alapból képzett GitHub-alakot (más helyőrző telepítési hiba) | — |
