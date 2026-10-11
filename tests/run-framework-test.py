@@ -256,7 +256,7 @@ def main(argv=None):
     selection = Selection(args, plan)
     if selection.narrowed:
         narrowed_kind = "dev"
-        if selection.layers:
+        if selection.layers and effective is not None:
             effective.layers &= selection.layers
 
     if error and not args.dry_run:

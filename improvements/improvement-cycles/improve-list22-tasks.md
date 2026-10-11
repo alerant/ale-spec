@@ -124,25 +124,25 @@
 
 ### P8. Próba
 
-- [ ] `E1`
-- [ ] `E2`
-- [ ] `E3`
-- [ ] `E4`
-- [ ] `E5`
-- [ ] `E6`
-- [ ] `E7`
-- [ ] `E8`
-- [ ] `E9`
-- [ ] `E12`
-- [ ] `E13`
-- [ ] `E14`
-- [ ] `E15`
-- [ ] `E16`
-- [ ] `E17`
+- [x] `E1`
+- [x] `E2`
+- [x] `E3`
+- [x] `E4`
+- [x] `E5`
+- [x] `E6`
+- [x] `E7`
+- [x] `E8`
+- [x] `E9`
+- [x] `E12`
+- [x] `E13`
+- [x] `E14`
+- [x] `E15`
+- [x] `E16`
+- [x] `E17`
 - [ ] mérő `full` futás: a párhuzamosság felső határa, az esetenkénti időkorlát és a `D9` küszöbe a futtatóba (`D14`)
 - [ ] „A promptok aktuális állapota” bekezdés a meta-promptban; a mért értékekkel együtt a `P8` csomag-commitja (`Q26`)
 - [ ] `E10`: a végső `full` zöld a `P8` csomag-commitján, felmentés nélkül, 1 órán belül (`Q24`)
-- [ ] `E11`: a szöveges kapuk és az állapot-tábla zöld
+- [x] `E11`: a szöveges kapuk és az állapot-tábla zöld
 
 ## D. Beolvasztás
 
