@@ -1,0 +1,9 @@
+{
+ "head": "main",
+ "branches": [
+  "feature/project-setup",
+  "main"
+ ],
+ "cycle": "",
+ "cycle_num": ""
+}

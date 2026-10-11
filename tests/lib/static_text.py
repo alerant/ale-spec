@@ -22,6 +22,13 @@ from pathlib import Path
 from .config import ROOT
 
 ACCENT = re.compile(r"[áéíóöőúüűÁÉÍÓÖŐÚÜŰ]")
+# Ékezet nélküli, gyakori magyar szavak — az ékezetes szűrő mellé (egy `"igen"`/`"nem"`
+# vagy egy `BUKOTT` ékezet nélkül is magyar kiírás)
+HU_WORDS = re.compile(r"\b(igen|nem|nincs|hiba|HIBA|BUKOTT|mappa|ciklus|futtasd|megadva|ismeri)\b")
+
+
+def hungarian(text):
+    return bool(ACCENT.search(text) or HU_WORDS.search(text))
 
 # A karbantartói eszközök nem települnek (`install-helper.py` `copy_helper_scripts`).
 NOT_INSTALLED = {"install-helper.py", "lang-parity-check.py", "docs-tree-check.py",
@@ -34,6 +41,10 @@ EXEMPT = [
      "ilyenkor a betöltött szelet nyelvén, ennek híján mindkét nyelven ír"),
     ("secrets-check.py", "privát kulcs követett fájlban",
      "a `lang_keys` importjának hibaágán (a tábla nem érhető el) kétnyelvű tartalék"),
+    ("ci-run-review-merge.sh", "no_err_prefix() {",
+     "egy script hibaüzenetének előtagját vágja le — mindkét nyelv szavát ismeri (nem kiírás)"),
+    ("ci-run-review-merge.sh", "grep -E 'HIBA|ERROR'",
+     "a `run-tests.py` hibasorát szűri — mindkét nyelv szavát ismeri (nem kiírás)"),
 ]
 
 OUTPUT_NAMES = {"print", "die", "fail", "report", "warn", "_warn", "err", "_err", "log",
@@ -126,7 +137,7 @@ def check_python(path, tables, problems):
                                        if k.arg not in ("file", "end", "sep", "flush")]
         for part in parts:
             for s in _strings_in(part):
-                if id(s) in seen or not ACCENT.search(s.value):
+                if id(s) in seen or not hungarian(s.value):
                     continue
                 seen.add(id(s))
                 line = lines[s.lineno - 1] if s.lineno - 1 < len(lines) else ""
@@ -173,7 +184,7 @@ def check_shell(path, tables, problems):
         stripped = line.strip()
         if stripped.startswith("#"):
             continue
-        if SH_OUTPUT.search(line) and ACCENT.search(line) and not _exempt(path, line):
+        if SH_OUTPUT.search(line) and hungarian(line) and not _exempt(path, line):
             problems.append(f"{path.relative_to(ROOT)}:{n}: ékezetes szöveg kiíró sorban, "
                             f"a `ui_text`-en kívül: {stripped[:70]!r}")
 

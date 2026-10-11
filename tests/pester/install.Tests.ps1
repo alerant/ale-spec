@@ -533,4 +533,24 @@ Describe 'install.ps1' {
         finally { Pop-Location }
         $code | Should -Be 2
     }
+
+    # @case T1-073 ci=command
+    It 'T1-073 ci-run-skill.sh: a lezárt kérdés nem állít meg, a futás alatt írt igen' {
+        Install-Ok @('-Platform', 'claude', '-SddMode', 'centralized', '-CiAgent', 'command', '-CiAgentCommand', 'true {prompt}') | Out-Null
+        $bin = New-TempDir
+        Set-Content -Path (Join-Path $bin 'gh') -Value "#!/bin/sh`necho OPEN"
+        & chmod +x (Join-Path $bin 'gh')
+        Push-Location $PROJ
+        try {
+            New-Item -ItemType Directory -Force -Path 'specs/cycle-01-x' | Out-Null
+            Set-Content -Path 'specs/cycle-01-x/doc-sync-questions.md' -Value '- [x] Q01 — lezárva → (a)'
+            & env "PATH=$($bin):$($env:PATH)" bash .ci/ci-run-skill.sh as-create-pr specs/cycle-01-x 2>&1 | Out-Null; $code1 = $LASTEXITCODE
+            # a `conventions.md` `CI agent command` mezője felülbírálja a bedrótozott sablont
+            Set-Content -Path 'conventions.md' -Value @('## Review and merge', '', '- **CI agent command:** printf "%s\n" "Kérdés: melyik?" >> specs/cycle-01-x/create-pr-questions.md; true {prompt}')
+            $out = & env "PATH=$($bin):$($env:PATH)" bash .ci/ci-run-skill.sh as-create-pr specs/cycle-01-x 2>&1 | Out-String; $code2 = $LASTEXITCODE
+        } finally { Pop-Location }
+        $code1 | Should -Be 0
+        $code2 | Should -Be 2
+        $out | Should -Match 'create-pr-questions\.md'
+    }
 }

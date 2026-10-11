@@ -307,7 +307,7 @@ REQUIRED_TASKS_TABLES = [
 
 # A táblasor cellákra bontása a közös parser-modulból: a futtató (`run-tests.py`)
 # és ez a kapu ugyanazt a cellát látja (egy escape-elt `\|` egyiknek sem határ).
-from doc_parsers import split_cells  # noqa: E402
+from doc_parsers import split_cells, version_step_field, version_step_valid  # noqa: E402
 
 
 class Findings:
@@ -1004,6 +1004,16 @@ def requirement_reference(cell):
     if "spec.md" in (cell or "").lower():
         return True
     return support_source(cell) is not None
+
+
+def check_version_step(plan_text, f, doc_name="plan.md"):
+    """VS1 — a `Verzió-lépés` gépi mező: csak `major` lehet, vagy a sor elmarad (az üres
+    jel is elfogadott). Magyarázó szöveg a ciklusvégen a `version-bump.py`-t állítja meg —
+    itt derüljön ki, ahol keletkezett, ne a 09-ben."""
+    label = fld("f_version_step")
+    value = version_step_field(plan_text.splitlines(), label)
+    if not version_step_valid(value):
+        f.add("VS1", "03", ui("ag_vs1_bad_value", doc=doc_name, field=label, value=value[:120]))
 
 
 def check_scope_gate(plan_text, f):
@@ -4269,6 +4279,10 @@ def main():
         f = Findings()
         check_path_format([(name, read(path), phase) for name, path, phase in present],
                           Path(args.repo_root), f)
+        # VS1 a quick-flow-ban is: ott ez az egyetlen tartalmi kapu (QF11)
+        for name, path, _phase in present:
+            if name in ("plan.md", "spec-plan.md"):
+                check_version_step(read(path), f, name)
         names = ", ".join(name for name, _, _ in present)
         if f.items:
             print(ui("ag_r1_title", names=names))
@@ -4320,6 +4334,7 @@ def main():
         f, "plan.md",
     )
     check_scope_gate(plan_text, f)
+    check_version_step(plan_text, f)
     check_config_lifecycle(plan_text, f, code_only=code_only)
     check_config_effect(spec_text, plan_text, f, code_only=code_only)
     check_deploy_config_source(plan_text, Path(args.repo_root), f)

@@ -1413,7 +1413,7 @@ def main():
             rep.info(ui("vg_base_round_skipped", v1=skipped.relative_to(cycle).as_posix(), BASE=BASE, DEFAULT_BASE=rr.DEFAULT_BASE))
             BASE = rr.DEFAULT_BASE
         check_review(cycle, rep, "close", require_review=True)
-        print(ui("vg_result") + ("BUKOTT — a fenti ✗ pontokat rendezd" if rep.failed else "OK"))
+        print(ui("vg_result") + (ui("vg_failed_fix_above") if rep.failed else "OK"))
         return 1 if rep.failed else 0
 
     print(ui("vg_title", cycle=cycle, stage=args.stage))
@@ -1432,7 +1432,7 @@ def main():
     check_skipped_evidence(cycle, rep, args.stage)
     check_rest_log_scope(cycle, rep, args.stage, conventions_path=args.conventions)
 
-    print(ui("vg_result") + ("BUKOTT — a fenti ✗ pontokat rendezd" if rep.failed else "OK"))
+    print(ui("vg_result") + (ui("vg_failed_fix_above") if rep.failed else "OK"))
     return 1 if rep.failed else 0
 
 

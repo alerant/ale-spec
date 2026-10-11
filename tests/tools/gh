@@ -1,0 +1,273 @@
+#!/usr/bin/env python3
+"""A `gh` CLI csonkja a T3 PR-eseteihez — hálózat és token nélkül.
+
+Egy helyi, csupasz `origin` tárolóval dolgozik (a projekt `git remote get-url origin`
+értéke), az állapota (PR-ek, kommentek, commit-státuszok) a tároló mellett egy JSON
+fájlban él (`<origin>.gh-stub.json`). A keret ennyit hív:
+
+    gh auth status | gh auth token | gh --version | gh repo view [--json …]
+    gh pr create --base B --head H --title T [--body … | --body-file F]
+    gh pr list --head H [--base B] [--state …] --json … [--jq …]
+    gh pr view [<szám>|<ág>] --json … [--jq …]
+    gh pr merge [<szám>|<ág>] --squash|--merge|--rebase [--delete-branch=…] [--match-head-commit SHA]
+    gh pr comment <szám> --body … | --body-file F
+    gh api repos/{owner}/{repo}/statuses/<sha> -f state=… [-f context=…] …
+    gh api repos/{owner}/{repo}/commits/<sha>/statuses [--jq …]
+
+Minden hívás a `<origin>.gh-stub.log`-ba kerül; ismeretlen alparancs → `exit 1`.
+"""
+
+import json
+import os
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+OWNER, REPO = "alespec", "fixture"
+
+
+def git(*args, cwd=None, check=True):
+    r = subprocess.run(["git", *args], cwd=cwd, capture_output=True, text=True)
+    if check and r.returncode != 0:
+        sys.stderr.write(r.stderr)
+        sys.exit(1)
+    return r.stdout.strip()
+
+
+def origin():
+    url = git("remote", "get-url", "origin", check=False)
+    if not url:
+        sys.stderr.write("gh-stub: no origin remote\n")
+        sys.exit(1)
+    return Path(url)
+
+
+def state_file():
+    return Path(str(origin()) + ".gh-stub.json")
+
+
+def load():
+    p = state_file()
+    return json.loads(p.read_text()) if p.is_file() else {"prs": [], "statuses": {}, "comments": []}
+
+
+def save(st):
+    state_file().write_text(json.dumps(st, indent=1))
+
+
+def opt(args, name, default=None):
+    for i, a in enumerate(args):
+        if a == name and i + 1 < len(args):
+            return args[i + 1]
+        if a.startswith(name + "="):
+            return a.split("=", 1)[1]
+    return default
+
+
+def flags(args, name):
+    out = []
+    for i, a in enumerate(args):
+        if a == name and i + 1 < len(args):
+            out.append(args[i + 1])
+    return out
+
+
+def positional(args):
+    """Az első kapcsoló nélküli argumentum (a kapcsolók értékeit kihagyva)."""
+    skip = False
+    for a in args:
+        if skip:
+            skip = False
+            continue
+        if a.startswith("-"):
+            if "=" not in a and a not in ("--squash", "--merge", "--rebase", "--auto", "--delete-branch"):
+                skip = True
+            continue
+        return a
+    return None
+
+
+def emit(obj, args):
+    jq = opt(args, "--jq") or opt(args, "-q")
+    if jq:
+        obj = apply_jq(obj, jq)
+        if isinstance(obj, (dict, list)):
+            print(json.dumps(obj))
+        elif obj is not None:
+            print(obj if not isinstance(obj, bool) else str(obj).lower())
+        return
+    print(json.dumps(obj))
+
+
+def apply_jq(obj, expr):
+    """Egyszerű jq: `.a.b`, `.[0].a`, `.[] | .a`, `length`."""
+    expr = expr.strip()
+    if expr == "length":
+        return len(obj)
+    if "|" in expr:
+        head, tail = [x.strip() for x in expr.split("|", 1)]
+        val = apply_jq(obj, head)
+        if head.endswith("[]") and isinstance(val, list):
+            return "\n".join(str(apply_jq(v, tail)) for v in val)
+        return apply_jq(val, tail)
+    cur = obj
+    for part in [p for p in expr.replace("[]", ".[]").split(".") if p]:
+        if part == "[]":
+            continue
+        if part.startswith("[") and part.endswith("]"):
+            idx = int(part[1:-1])
+            cur = cur[idx] if isinstance(cur, list) and len(cur) > idx else None
+        elif isinstance(cur, dict):
+            cur = cur.get(part)
+        else:
+            return None
+    return cur
+
+
+def pr_fields(pr, wanted):
+    full = dict(pr)
+    full.setdefault("url", f"https://github.com/{OWNER}/{REPO}/pull/{pr['number']}")
+    full.setdefault("isDraft", False)
+    full["baseRefName"] = pr["base"]
+    full["headRefName"] = pr["head"]
+    if not wanted:
+        return full
+    return {k: full.get(k) for k in wanted.split(",")}
+
+
+def find_pr(st, ref):
+    prs = st["prs"]
+    if ref is None:
+        branch = git("rev-parse", "--abbrev-ref", "HEAD")
+        ref = branch
+    for pr in reversed(prs):
+        if str(pr["number"]) == str(ref).lstrip("#") or pr["head"] == ref:
+            return pr
+    return None
+
+
+def cmd_pr(args):
+    sub, rest = args[0], args[1:]
+    st = load()
+    if sub == "create":
+        base, head = opt(rest, "--base", "main"), opt(rest, "--head") or git("rev-parse", "--abbrev-ref", "HEAD")
+        body = opt(rest, "--body", "")
+        if opt(rest, "--body-file"):
+            body = Path(opt(rest, "--body-file")).read_text(encoding="utf-8")
+        num = len(st["prs"]) + 1
+        pr = {"number": num, "state": "OPEN", "base": base, "head": head,
+              "title": opt(rest, "--title", ""), "body": body,
+              "reviewDecision": "", "mergeStateStatus": "CLEAN"}
+        st["prs"].append(pr)
+        save(st)
+        print(f"https://github.com/{OWNER}/{REPO}/pull/{num}")
+        return 0
+    if sub == "list":
+        head, base = opt(rest, "--head"), opt(rest, "--base")
+        state = (opt(rest, "--state", "open") or "open").upper()
+        out = [pr_fields(p, opt(rest, "--json")) for p in st["prs"]
+               if (not head or p["head"] == head) and (not base or p["base"] == base)
+               and (state == "ALL" or p["state"] == state)]
+        emit(out, rest)
+        return 0
+    if sub == "view":
+        pr = find_pr(st, positional(rest))
+        if pr is None:
+            sys.stderr.write("no pull requests found\n")
+            return 1
+        emit(pr_fields(pr, opt(rest, "--json")), rest)
+        return 0
+    if sub == "merge":
+        pr = find_pr(st, positional(rest))
+        if pr is None or pr["state"] != "OPEN":
+            sys.stderr.write("gh-stub: no open pull request\n")
+            return 1
+        mode = "--squash" if "--squash" in rest else "--rebase" if "--rebase" in rest else "--merge"
+        work = Path(tempfile.mkdtemp(prefix="gh-stub-"))
+        git("clone", "-q", str(origin()), str(work / "w"))
+        w = work / "w"
+        env_id = ["-c", "user.name=gh-stub", "-c", "user.email=gh-stub@example.invalid"]
+        git("checkout", "-q", pr["base"], cwd=w)
+        if mode == "--squash":
+            git("merge", "--squash", f"origin/{pr['head']}", cwd=w)
+            git(*env_id, "commit", "-q", "-m", f"{pr['title']} (#{pr['number']})", cwd=w)
+        elif mode == "--rebase":
+            git(*env_id, "rebase", "-q", pr["base"], f"origin/{pr['head']}", cwd=w)
+            sha = git("rev-parse", "HEAD", cwd=w)
+            git("checkout", "-q", pr["base"], cwd=w)
+            git("merge", "-q", "--ff-only", sha, cwd=w)
+        else:
+            git(*env_id, "merge", "-q", "--no-ff", "-m", f"Merge pull request #{pr['number']}",
+                f"origin/{pr['head']}", cwd=w)
+        git("push", "-q", "origin", pr["base"], cwd=w)
+        pr["state"] = "MERGED"
+        save(st)
+        print(f"✓ Merged pull request #{pr['number']}")
+        return 0
+    if sub == "comment":
+        pr = find_pr(st, positional(rest))
+        body = opt(rest, "--body", "")
+        if opt(rest, "--body-file"):
+            body = Path(opt(rest, "--body-file")).read_text(encoding="utf-8")
+        st["comments"].append({"pr": pr["number"] if pr else None, "body": body})
+        save(st)
+        print(f"https://github.com/{OWNER}/{REPO}/pull/{pr['number'] if pr else 0}#issuecomment-1")
+        return 0
+    sys.stderr.write(f"gh-stub: unsupported: pr {sub}\n")
+    return 1
+
+
+def cmd_api(args):
+    path = positional(args) or ""
+    path = path.replace("{owner}", OWNER).replace("{repo}", REPO)
+    st = load()
+    fields = dict(f.split("=", 1) for f in flags(args, "-f") + flags(args, "-F") if "=" in f)
+    parts = path.strip("/").split("/")
+    if len(parts) >= 5 and parts[3] == "statuses":
+        sha = parts[4]
+        if fields:
+            st["statuses"].setdefault(sha, []).insert(0, fields)
+            save(st)
+            emit(fields, args)
+        else:
+            emit(st["statuses"].get(sha, []), args)
+        return 0
+    if len(parts) >= 6 and parts[3] == "commits" and parts[5] == "statuses":
+        emit(st["statuses"].get(parts[4], []), args)
+        return 0
+    emit({}, args)
+    return 0
+
+
+def main():
+    args = sys.argv[1:]
+    try:
+        log = Path(str(origin()) + ".gh-stub.log")
+        with open(log, "a") as f:
+            f.write(" ".join(args) + "\n")
+    except SystemExit:
+        pass
+    if not args or args[0] in ("--version", "version"):
+        print("gh version 2.99.0-stub")
+        return 0
+    if args[0] == "auth":
+        if args[1:2] == ["token"]:
+            print("gho_stub_token")
+        else:
+            print("github.com\n  ✓ Logged in to github.com account alespec-test (keyring)")
+        return 0
+    if args[0] == "repo":
+        emit({"name": REPO, "nameWithOwner": f"{OWNER}/{REPO}", "defaultBranchRef": {"name": "main"},
+              "url": f"https://github.com/{OWNER}/{REPO}"}, args)
+        return 0
+    if args[0] == "pr" and len(args) > 1:
+        return cmd_pr(args[1:])
+    if args[0] == "api":
+        return cmd_api(args[1:])
+    sys.stderr.write(f"gh-stub: unsupported: {' '.join(args)}\n")
+    return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

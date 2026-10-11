@@ -497,3 +497,21 @@ load helpers
   run bash .ci/ci-status.sh --nincs
   assert_status 2
 }
+
+# @case T1-073 ci=command
+@test "T1-073 ci-run-skill.sh: a lezárt kérdés nem állít meg, a futás alatt írt igen" {
+  install_ok --platform claude --sdd-mode centralized --ci-agent command \
+    --ci-agent-command 'true {prompt}'
+  cd "$PROJ"
+  mkdir -p specs/cycle-01-x "${BATS_TEST_TMPDIR}/bin"
+  printf '%s\n' '- [x] Q01 — lezárva → (a)' > specs/cycle-01-x/doc-sync-questions.md
+  printf '%s\n' '#!/bin/sh' 'echo OPEN' > "${BATS_TEST_TMPDIR}/bin/gh"
+  chmod +x "${BATS_TEST_TMPDIR}/bin/gh"
+  run env PATH="${BATS_TEST_TMPDIR}/bin:${PATH}" bash .ci/ci-run-skill.sh as-create-pr specs/cycle-01-x
+  assert_status 0
+  # a `conventions.md` `CI agent command` mezője felülbírálja a bedrótozott sablont
+  printf '%s\n' '## Review and merge' '' '- **CI agent command:** printf "%s\n" "Kérdés: melyik?" >> specs/cycle-01-x/create-pr-questions.md; true {prompt}' > conventions.md
+  run env PATH="${BATS_TEST_TMPDIR}/bin:${PATH}" bash .ci/ci-run-skill.sh as-create-pr specs/cycle-01-x
+  assert_status 2
+  assert_output_has "create-pr-questions.md"
+}

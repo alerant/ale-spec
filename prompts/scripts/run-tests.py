@@ -769,7 +769,7 @@ def deploy_state_main(conventions_path):
     https = https_everywhere(text)
     errors.extend(https["errors"])
     if https["value"]:
-        print(f"{fld('f_https_everywhere')}: {'igen' if https['value'] == 'yes' else 'nem'}"
+        print(f"{fld('f_https_everywhere')}: {ui('rt_yes') if https['value'] == 'yes' else ui('rt_no')}"
               + (f" — {https['reason']}" if https["reason"] else ""))
     if info["deploy_files"]:
         print(f"{fld('f_deploy_files')}: " + ", ".join(f"`{g}`" for g in info["deploy_files"]))

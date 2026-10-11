@@ -340,7 +340,7 @@ def main():
             else:
                 print(ui("tsc_selectors_ok", v1=len(selectors)))
 
-    print(ui("tsc_result") + ("BUKOTT — a fenti ✗ pontokat rendezd" if failed else "OK"))
+    print(ui("tsc_result") + (ui("vg_failed_fix_above") if failed else "OK"))
     return 1 if failed else 0
 
 

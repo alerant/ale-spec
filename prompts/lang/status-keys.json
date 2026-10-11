@@ -2472,7 +2472,11 @@
       "dc_h_json": "a --next-ids kimenete JSON-ban",
       "rl_h_scope_json": "a `write-scope-check.py --compare … --json` kimenete (a `changed` halmaz)",
       "cis_copilot_skill_ok": "  ✓ copilot: a `copilot skill list` ismeri az as-validate skillt",
-      "cirm_cycle_given": "  · megadva: {cycle}"
+      "cirm_cycle_given": "  · megadva: {cycle}",
+      "rt_yes": "igen",
+      "rt_no": "nem",
+      "vg_failed_fix_above": "BUKOTT — a fenti ✗ pontokat rendezd",
+      "ag_vs1_bad_value": "{doc}: a `{field}` mező értéke `{value}` — gépi mező, csak a `major` érték értelmezett; egyébként a sor elmarad (vagy `—`). A magyarázat a terv szövegébe való, nem ide — a ciklusvégen a `version-bump.py` ezen megállna."
     }
   },
   "en": {
@@ -4948,7 +4952,11 @@
       "dc_h_json": "the output of --next-ids in JSON",
       "rl_h_scope_json": "the output of `write-scope-check.py --compare … --json` (the `changed` set)",
       "cis_copilot_skill_ok": "  ✓ copilot: `copilot skill list` knows the as-validate skill",
-      "cirm_cycle_given": "  · given: {cycle}"
+      "cirm_cycle_given": "  · given: {cycle}",
+      "rt_yes": "yes",
+      "rt_no": "no",
+      "vg_failed_fix_above": "FAILED — sort out the ✗ items above",
+      "ag_vs1_bad_value": "{doc}: the value of the `{field}` field is `{value}` — a machine field, only the value `major` is understood; otherwise the line is left out (or `—`). The explanation belongs in the text of the plan, not here — at the cycle end `version-bump.py` would stop on it."
     }
   }
 }

@@ -1,0 +1,10 @@
+{
+ "head": "feature/cycle-01-slugify",
+ "branches": [
+  "feature/cycle-01-slugify",
+  "feature/project-setup",
+  "main"
+ ],
+ "cycle": "specs/cycle-01-slugify",
+ "cycle_num": "01"
+}

@@ -69,6 +69,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from lang_keys import fld, sec, ui, doc  # noqa: E402
+from doc_parsers import version_step_field, version_step_valid  # noqa: E402
 
 SEMVER_RE = re.compile(r"^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$")
 BUGFIX_RE = re.compile(r"bugfix-for-\d+")
@@ -152,12 +153,12 @@ def step_type(cycle):
         p = cycle / name
         if not p.is_file():
             continue
-        value = field_value(p.read_text(encoding="utf-8").splitlines(), field)
-        if value is None or value.lower() in EMPTY:
-            break
-        if value.lower() == "major":
+        value = version_step_field(p.read_text(encoding="utf-8").splitlines(), field)
+        if not version_step_valid(value):
+            raise SystemExit(ui("vbm_bad_field", p=p, field=field, value=value))
+        if value is not None and value.lower() == "major":
             return "MAJOR", f"{name} `{field}: major`"
-        raise SystemExit(ui("vbm_bad_field", p=p, field=field, value=value))
+        break
     if BUGFIX_RE.search(cycle.name):
         return "PATCH", ui("vb_reason_bugfix").format(tag=BUGFIX_RE.search(cycle.name).group(0))
     return "MINOR", ui("vb_reason_normal")

@@ -622,6 +622,18 @@ validate_params() {
   printf '%s' "$out"
 }
 
+# A kérdésfájlok lenyomata az ágens indítása előtt (`QUESTIONS_BEFORE`): a kapu így
+# különbözteti meg a futás alatt írt kérdést a korábbi, lezárt kérdésektől.
+QUESTIONS_BEFORE=""
+questions_sum() { printf '%s %s' "$1" "$(cksum < "$1" 2>/dev/null)"; }
+questions_snapshot() {
+  local q out=""
+  for q in "$1"/*-questions.md; do
+    [ -f "$q" ] && out="${out}$(questions_sum "$q")"$'\n'
+  done
+  printf '%s' "$out"
+}
+
 # ── a VERDIKT: determinisztikus kapuk, nem az ágens exit kódja ───────────────
 run_gates() {
   local skill="$1" cycle="$2" rc=0
@@ -636,10 +648,17 @@ run_gates() {
   fi
 
   # Nem-interaktív szerződés: ha a skill kérdést hagyott a lemezen, EMBERI
-  # DÖNTÉS kell — a kapuk eredményétől függetlenül.
+  # DÖNTÉS kell — a kapuk eredményétől függetlenül. Kérdés = nyitott `- [ ]` tétel,
+  # vagy egy kérdésfájl, amely az ágens futása alatt keletkezett vagy változott (a
+  # szabad formájú kérdés is megállít). A korábbi, lezárt kérdés (`[x]`) a keret
+  # szabálya szerint bent marad a fájlban — az nem állíthatja meg a CI-t.
   if ls "${cycle}"/*-questions.md >/dev/null 2>&1; then
     for q in "${cycle}"/*-questions.md; do
-      if grep -q '^- \[ \]' "$q" 2>/dev/null || [ -s "$q" ]; then
+      if grep -q '^- \[ \]' "$q" 2>/dev/null; then
+        warn "$(ui_text cis_017 'A skill kérdést hagyott: {q} — emberi döntés kell (exit 2).' q="${q}")"
+        return 2
+      fi
+      if [ -s "$q" ] && ! printf '%s\n' "$QUESTIONS_BEFORE" | grep -qxF "$(questions_sum "$q")"; then
         warn "$(ui_text cis_017 'A skill kérdést hagyott: {q} — emberi döntés kell (exit 2).' q="${q}")"
         return 2
       fi
@@ -877,6 +896,7 @@ main() {
     export GIT_COMMITTER_EMAIL="${GIT_COMMITTER_EMAIL:-$GIT_AUTHOR_EMAIL}"
     log "$(ui_text cis_049 '  · git-identitás az ágens commitjaihoz: {git_author_name} <{git_author_email}>' git_author_name="${GIT_AUTHOR_NAME}" git_author_email="${GIT_AUTHOR_EMAIL}")"
   fi
+  QUESTIONS_BEFORE="$(questions_snapshot "$cycle")"
   local agent_rc=0
   # Az `AS_CI_RUN` jelzi a skill scriptjeinek, hogy CI-ben futnak (a
   # `main-ahead-check.py` ilyenkor nem ellenőriz: a fő branch épp előtte jött be).

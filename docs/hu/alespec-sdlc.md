@@ -39,7 +39,7 @@ A verzió semver: `MAJOR.MINOR.PATCH`.
 
 | Számjegy | Ki lépteti | Mikor |
 |---|---|---|
-| `MAJOR` | **a keret javasolja, a felhasználó hagyja jóvá** | jel láttán (lásd lent); a `plan.md` `Verzió-lépés: major` mezője — váltáskor a `MINOR` és a `PATCH` nullázódik |
+| `MAJOR` | **a keret javasolja, a felhasználó hagyja jóvá** | jel láttán (lásd lent); a `plan.md` `Verzió-lépés: major` mezője (gépi mező: más értéket a `03a` és a `05` kapuja megállít, `VS1`) — váltáskor a `MINOR` és a `PATCH` nullázódik |
 | `MINOR` | **a keret** | minden normál ciklus |
 | `PATCH` | **a keret** | hibajavító ciklus |
 

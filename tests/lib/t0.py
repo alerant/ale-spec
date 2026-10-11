@@ -26,7 +26,7 @@ from pathlib import Path
 
 from . import deps, layout, matrix, static_text
 from .cases import Case, Result
-from .config import GOLDEN, LEGACY_PLATFORM, ROOT, STATES
+from .config import GOLDEN, LEGACY_PLATFORM, ROOT
 
 MANIFEST = GOLDEN / "manifest.txt"
 IGNORED_PARTS = {"__pycache__"}
@@ -416,17 +416,10 @@ def _static_messages(ctx):
     return Result("pass")
 
 
-def state_dirs():
-    """A kiinduló állapotok: `tests/states/<név>/<projekt-nyelv>/` (benne `state.json`)."""
-    if not STATES.is_dir():
-        return []
-    return sorted(p for p in STATES.glob("*/*") if (p / "state.json").is_file())
-
-
-def _state_case(state_dir):
+def _state_case(name, lang):
     def run(ctx):
         from . import fixture
-        return fixture.check_state(ctx, state_dir)
+        return fixture.check_state(ctx, name, lang)
     return run
 
 
@@ -450,8 +443,9 @@ def cases(scope, selection):
     if not selection.accept:
         out.append(Case(id="T0/readme-templates", layer="T0", run=_readme_templates))
         out.append(Case(id="T0/static/script-messages", layer="T0", run=_static_messages))
-        for sd in state_dirs():
-            out.append(Case(id=f"T0/states/{sd.parent.name}/{sd.name}", layer="T0", run=_state_case(sd),
-                            tags={"state": sd.parent.name, "project_lang": sd.name}))
+        from . import fixture
+        for name, lang in fixture.states():
+            out.append(Case(id=f"T0/states/{name}/{lang}", layer="T0", run=_state_case(name, lang),
+                            tags={"state": name, "project_lang": lang}))
         out.append(Case(id="T0/completeness", layer="T0", run=_completeness))
     return out

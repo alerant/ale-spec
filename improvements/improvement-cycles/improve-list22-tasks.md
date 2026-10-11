@@ -91,8 +91,8 @@
 
 ### P4. Fixture
 
-- [ ] `tests/fixture/` — minimális, függőség nélküli projekt (`D3`)
-- [ ] kiinduló állapot-pillanatképek skillenként, minimálisak (`D14`)
+- [x] `tests/fixture/` — minimális, függőség nélküli projekt (`D3`)
+- [x] kiinduló állapot-pillanatképek skillenként, minimálisak (`D14`)
 
 ### P5. T2 – betöltési próba
 

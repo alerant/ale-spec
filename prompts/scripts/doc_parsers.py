@@ -1127,3 +1127,25 @@ def pr_submission(conventions_path="conventions.md"):
         return False
     return None
 
+
+
+# ── A `Verzió-lépés` mező (a plan.md / spec-plan.md) ──────────────────────────
+# Gépi mező: a `version-bump.py` olvassa a ciklusvégen, és csak a `major` értéket
+# érti (a hiánya vagy az üres jel = a mechanikus lépés). Magyarázó szöveg itt a 09-et
+# állítja meg — ezért a tervezési kapu (`analyze-gate-check.py`) is ugyanezzel méri.
+VERSION_STEP_EMPTY = {"", "—", "-", "–", "n/a", "na", "nincs", "none"}
+
+
+def version_step_field(lines, label):
+    """A mező első előfordulásának értéke (backtick nélkül), vagy None, ha nincs."""
+    rx = re.compile(r"^\s*-?\s*\*\*" + re.escape(label) + r":\*\*[ \t]*(.*?)\s*$")
+    for line in lines:
+        m = rx.match(line)
+        if m:
+            return m.group(1).strip().strip("`").strip()
+    return None
+
+
+def version_step_valid(value):
+    """Igaz, ha az érték a `version-bump.py` számára értelmes: hiányzik, üres jel, vagy `major`."""
+    return value is None or value.lower() in VERSION_STEP_EMPTY or value.lower() == "major"

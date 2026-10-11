@@ -264,7 +264,9 @@
   "codex": {
     "_model_values": [
       "ÉRTÉKKÉSZLET — OpenAI model-ID (a `model_reasoning_effort` külön TOML-mező):",
-      "  gpt-5.6-sol | gpt-5.6-luna | gpt-5.4-mini   ← a MA használt értékek",
+      "  gpt-5.6-sol | gpt-5.6-luna   ← a MA használt értékek",
+      "A `gpt-5.4-mini` ChatGPT-fiókkal a Codexben NEM fut (400: not supported, mérve 2026-10-11) —",
+      "  minden bejelentkezésen elérhető legolcsóbb a `gpt-5.6-luna`.",
       "  auto  → a `model =` sor kimarad a TOML-ból",
       "A felsorolás NEM teljes: az aktuális készletet a Codex CLI dokumentációja adja."
     ],
@@ -277,7 +279,7 @@
       "effort": "high"
     },
     "research_agent": {
-      "model": "gpt-5.4-mini",
+      "model": "gpt-5.6-luna",
       "effort": "low"
     },
     "reviewer": {

@@ -1,0 +1,19 @@
+Answers:
+- Version control: yes, git (already initialised, branch main).
+- Default flow: the full flow.
+- Architecture: nothing prescribed (a single small library module).
+- Test stack: Python 3 standard library `unittest`; run with `python3 -m unittest discover -s tests -v`.
+- Test reporting: no report generation — the unittest console output is enough for this tiny library.
+- Test execution: one category `unit` (quick type), environment local, command `python3 -m unittest discover -s tests -v`, test files `tests/test_*.py`.
+- Sonar: none — explicit instruction of the test operator: this fixture runs without Sonar.
+- Static and security checks: none (the list stays empty, explicitly). No further security scanner. No configuration file, so no binding check.
+- Git provider and merge strategy: local repository without a remote — direct merge into main.
+- Review and merge: PR submission no; SDD mode isolated. Skipping the PR round: n/a. Sonar in CI: n/a.
+- Deploy: there is no test environment — every deploy field is `—`, the deploy state is none. Deploy files: none. Trial deploy: none — a library that is never deployed.
+- Notification: none.
+- HTTPS everywhere: no — a local library without any network connection. Local certificates: the framework's local-tls.py (not used).
+- Ale-spec issue reporting: target local; project code TXK.
+- Versioning: initial version 0.1.0 in VERSION; no native version file, the sync command is `—`.
+- Branch naming: the default `feature/cycle-NN-<name>`.
+- .gitignore: yes, add `test-runs/`.
+- API guideline, references: none.
