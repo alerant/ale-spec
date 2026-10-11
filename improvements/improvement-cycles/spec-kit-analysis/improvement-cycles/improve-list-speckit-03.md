@@ -1,7 +1,7 @@
 # `list-speckit-03` — Fokozatos projekt-beállítás és a gépies lépések scriptbe
 
 > **Állapot:** `Vázlat` (2026-10-11) — a spec-kit elemzés roadmapjának C köre; még nem kör; a menetet a `../prompt.md` írja le
-> **Branch:** `speckit-adoption` (közös ág a négy körnek, a `main`-ről; lásd `../prompt.md`)
+> **Branch:** `speckit-adoption`
 >
 > **A cél** (a Felhasználó, 2026-10-11): a spec-kit elemzés alapján négy körben átvenni, ami az ale-spec **használatát** olcsóbbá teszi, a szigor feladása nélkül (`../roadmap.md`). Ez a harmadik kör, két, egymást érintő változással:
 > - az első benyomás ma egy 20–35 kérdéses interjú, mielőtt a felhasználó egyetlen ciklust látna;

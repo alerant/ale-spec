@@ -1,7 +1,7 @@
 # `list-speckit-01` — A telepítő: élő hibák, rendrakás, védett frissítés és eltávolítás
 
 > **Állapot:** `Vázlat` (2026-10-11) — a spec-kit elemzés roadmapjának A köre; még nem kör; a menetet a `../prompt.md` írja le
-> **Branch:** `speckit-adoption` (közös ág a négy körnek, a `main`-ről; lásd `../prompt.md`)
+> **Branch:** `speckit-adoption`
 >
 > **A cél** (a Felhasználó, 2026-10-11): a spec-kit elemzés alapján négy körben átvenni, ami az ale-spec **használatát** olcsóbbá teszi, a szigor feladása nélkül (`../roadmap.md`). Ez az első kör: a telepítő ma macOS-en és Windows PowerShell 5.1 alatt valószínűleg elhasal, a frissítés szó nélkül felülírja a helyben módosított fájlokat, és a megszűnt fájlokat nem takarítja el.
 >

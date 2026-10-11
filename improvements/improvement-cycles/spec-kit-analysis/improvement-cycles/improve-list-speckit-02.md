@@ -1,7 +1,7 @@
 # `list-speckit-02` — A tervezési fázisok szövege: kérdések egy szavas válasszal, feltevések, a terv vakfoltjai, ciklus-összefoglaló
 
 > **Állapot:** `Vázlat` (2026-10-11) — a spec-kit elemzés roadmapjának B köre; még nem kör; a menetet a `../prompt.md` írja le
-> **Branch:** `speckit-adoption` (közös ág a négy körnek, a `main`-ről; lásd `../prompt.md`)
+> **Branch:** `speckit-adoption`
 >
 > **A cél** (a Felhasználó, 2026-10-11): a spec-kit elemzés alapján négy körben átvenni, ami az ale-spec **használatát** olcsóbbá teszi, a szigor feladása nélkül (`../roadmap.md`). Ez a második kör. Egy közepes funkció ma 20–40 kérdést kér, a spec- és a plan-kérdés csupasz (nincs mellette opció és ajánlás), a ciklus végén pedig nincs egyoldalas válasz arra, mi készült el és mi bizonyítja. Az A körrel párhuzamosan futhat, mert nincs közös fájljuk; a C kör erre épül.
 >
