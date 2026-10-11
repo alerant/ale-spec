@@ -152,8 +152,17 @@ def run_skill(ctx, step, combo, proj, meta, env_extra=None):
     env = platform_env(combo.platform)
     env.update(GIT_ENV)
     env.update(env_extra or {})
-    return ctx.run(argv, cwd=proj, env=env, timeout=step.timeout,
-                   stdin_devnull=spec.get("stdin_devnull", False))
+    from .t2 import TRANSIENT, TRANSIENT_TRIES
+    for attempt in range(TRANSIENT_TRIES):
+        r = ctx.run(argv, cwd=proj, env=env, timeout=step.timeout,
+                    stdin_devnull=spec.get("stdin_devnull", False))
+        # átmeneti szolgáltatói/hálózati hiba, mielőtt bármit csinált volna (lásd `t2.TRANSIENT`)
+        if not TRANSIENT.search(r.stderr or "") or len(r.stdout or "") > 4000:
+            return r
+        if attempt + 1 < TRANSIENT_TRIES:
+            ctx.log(f"[T3] átmeneti hiba — újra {20 * (attempt + 1)} s múlva")
+            __import__("time").sleep(20 * (attempt + 1))
+    return r
 
 
 # ── az ellenőrzések ──────────────────────────────────────────────────────────

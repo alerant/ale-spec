@@ -135,7 +135,7 @@ EXTRA = [
     Step(skill="validate-quick-flow", state="after-qf", args="{cycle}", answers="07-validate",
          checks=[field("{cycle}/tasks.md", "f_status", "done"),
                  {"type": "glob", "path": "{cycle}/test-report/validate/validation-report.md", "min": 1},
-                 commit(r"validate"), CLEAN]),
+                 commit(r"validat|validál"), CLEAN]),
     Step(skill="09a-create-pr", state="after-08", args="{cycle}", answers="09a-create-pr",
          prepare="pr_mode", remote=True,
          checks=[{"type": "cmd", "cmd": ["gh", "pr", "view", "--json", "state", "--jq", ".state"],
@@ -247,6 +247,12 @@ def suspend(ctx, proj, meta, combo, work):
     t3core.run_git(["commit", "-q", "-m", f"cycle-{meta.get('cycle_num', '01')}: suspended (report-bug)"], cwd=proj)
     t3core.run_git(["checkout", "-q", "main"], cwd=proj)
     road = Path(proj) / "specs" / "roadmap.md"
+    if not road.is_file():
+        # a roadmap a `01` óta a ciklus ágán él; a hibajavító ciklus a `main`-re is behozza
+        road.parent.mkdir(parents=True, exist_ok=True)
+        road.write_text(t3core.run_git(["show", f"{branch}:specs/roadmap.md"], cwd=proj).stdout,
+                        encoding="utf-8")
+        t3core.run_git(["add", "specs/roadmap.md"], cwd=proj)
     title = "Cycle 02 — bugfix for 01: blank input ✅" if lang == "en" else "Cycle 02 — bugfix for 01: üres bemenet ✅"
     road.write_text(road.read_text(encoding="utf-8").rstrip("\n") + f"\n\n## {title}\n", encoding="utf-8")
     readme = Path(proj) / "README.md"

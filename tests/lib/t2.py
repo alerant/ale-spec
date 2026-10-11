@@ -140,9 +140,18 @@ AUTH_MISSING = re.compile(r"not logged in|please (?:run .{0,20})?log ?in\b|no ap
                           re.IGNORECASE)
 
 
+# Elfogyott keret (mérve 2026-10-11, `codex`: „Your workspace is out of credits”): nem a keret
+# hibája, a teendő a fiók feltöltése — indokolt `skip`, felmentés nélkül piros.
+QUOTA_EXHAUSTED = re.compile(r"out of credits|quota exceeded|insufficient[_ ]quota|usage limit reached",
+                             re.IGNORECASE)
+
+
 def auth_skip(platform, r):
+    text = (r.stderr or "") + (r.stdout or "")[-3000:]
     if r.returncode != 0 and AUTH_MISSING.search(r.stderr or ""):
         return Result("skip", f"a `{CLI[platform]['binary']}` nincs hitelesítve ezen a gépen")
+    if QUOTA_EXHAUSTED.search(text):
+        return Result("skip", f"a `{CLI[platform]['binary']}` fiókjának kerete elfogyott — tölts fel, és futtasd újra")
     return None
 
 

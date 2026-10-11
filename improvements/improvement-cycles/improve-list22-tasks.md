@@ -105,11 +105,11 @@
 
 ### P6. T3 – viselkedési próba
 
-- [ ] skillenként egy eset a fixture-ön, a keret kapuival, a `models.json` modelljeivel (`D1`)
-- [ ] válaszlap a kérdező skillekhez; `gh`-csonk és csupasz távoli; a fixture `conventions.md`-je helyi telepítési paranccsal, `Sonar mode: none`-nal és a próba-telepítés kimondott állapotával
-- [ ] egy újrapróbálás bukásnál, mindkét futás az eredményben
-- [ ] EX1-esetek korlátozott engedéllyel (`D17`)
-- [ ] a `ci-run-review-merge.sh` esete (`D18`)
+- [x] skillenként egy eset a fixture-ön, a keret kapuival, a `models.json` modelljeivel (`D1`)
+- [x] válaszlap a kérdező skillekhez; `gh`-csonk és csupasz távoli; a fixture `conventions.md`-je helyi telepítési paranccsal, `Sonar mode: none`-nal és a próba-telepítés kimondott állapotával
+- [x] egy újrapróbálás bukásnál, mindkét futás az eredményben
+- [x] EX1-esetek korlátozott engedéllyel (`D17`)
+- [x] a `ci-run-review-merge.sh` esete (`D18`)
 
 ### P7. Dokumentáció és a fejlesztői eszközök
 
