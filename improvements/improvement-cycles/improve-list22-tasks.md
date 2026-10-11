@@ -147,5 +147,5 @@
 ## D. Beolvasztás
 
 - [x] `can-merge`, merge a `main`-be (`/asdev-merge-and-release improve-list22`) — kézzel, a kapu nélkül (a Felhasználó döntése)
-- [ ] `chore: improvement-status` a `main`-en
+- [x] `chore: improvement-status` a `main`-en
 - [x] release-döntés (a Felhasználóé): nincs release
