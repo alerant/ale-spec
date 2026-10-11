@@ -31,6 +31,8 @@
 
 - drift csak impl után van? 
 - a fix bug skill-ben le kell zárni a github-os issu-et. 
+- hiányzik az asdev-brainst
+- bővíthetőség kitalálása 
 
 - olyan skill, ami régi kódot kutat a spec és a plan fázisban? 
 - 
