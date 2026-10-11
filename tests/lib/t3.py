@@ -5,13 +5,17 @@ keret kapuival és az elvárt artefaktumokkal (`t3cases`). Bukásnál egy újrap
 eredményben mindkét futás megmarad.
 """
 
+import dataclasses
 import json
 import shutil
 from pathlib import Path
 
+from .config import ROOT
+
 from . import matrix, scope as scope_mod, t3core
 from .cases import Case, Result
-from .config import CASE_TIMEOUT, CLI, CLI_RESTRICTED, platform_env
+from .config import (CASE_TIMEOUT, CLI, CLI_RESTRICTED, T3_ALL_LANG_PLATFORMS, T3_SLOW_TIMEOUT,
+                     platform_env)
 from .t3cases import CHAIN, EXTRA, PREPARE, SIDE_CHAIN, field, open_pr
 
 ALL_STEPS = CHAIN + SIDE_CHAIN + EXTRA
@@ -119,6 +123,27 @@ def _case(step, combo):
     return run
 
 
+def rotating_pair(pairs):
+    """A nem-`claude` platformok T3-nyelvpárja: a futás commitjából forog (commitonként
+    determinisztikus; a `summary.md` a T3 esetazonosítóiban látja)."""
+    if not pairs:
+        return []
+    head = t3core.run_git(["rev-parse", "HEAD"], cwd=ROOT, check=False).stdout.strip() or "0"
+    return [pairs[int(head[:8], 16) % len(pairs)]]
+
+
+def platform_pairs(platform, selection):
+    pairs = selection.lang_pairs()
+    return pairs if platform in T3_ALL_LANG_PLATFORMS else rotating_pair(pairs)
+
+
+def case_timeout(platform, skill, step):
+    slow = T3_SLOW_TIMEOUT.get(platform)
+    if slow and skill in slow["skills"]:
+        return slow["seconds"]
+    return min(step.timeout, CASE_TIMEOUT["T3"])
+
+
 def cases(scope, selection):
     out = []
     want = scope.t3_skills if not scope.full else set(steps_by_skill())
@@ -128,17 +153,18 @@ def cases(scope, selection):
         for platform in scope_mod.behaviour_platforms():
             if not selection.allows_platform(platform):
                 continue
-            for p, q in selection.lang_pairs():
+            for p, q in platform_pairs(platform, selection):
                 combo = matrix.Combo(platform, p, q)
-                out.append(Case(id=f"T3/{skill}/{platform}/{p}-{q}", layer="T3", run=_case(step, combo),
+                timed = dataclasses.replace(step, timeout=case_timeout(platform, skill, step))
+                out.append(Case(id=f"T3/{skill}/{platform}/{p}-{q}", layer="T3", run=_case(timed, combo),
                                 queue=platform, retry=1,
-                                timeout=min(step.timeout, CASE_TIMEOUT["T3"]),
+                                timeout=case_timeout(platform, skill, step),
                                 tags={"skill": skill, "platform": platform, "langs": f"{p}-{q}"}))
     if scope.full or "07-validate" in want:
         for platform in sorted(CLI_RESTRICTED):
             if not selection.allows_platform(platform):
                 continue
-            for p, q in selection.lang_pairs():
+            for p, q in platform_pairs(platform, selection):
                 combo = matrix.Combo(platform, p, q)
                 out.append(Case(id=f"T3/ex1/{platform}/{p}-{q}", layer="T3", run=_ex1_case(combo),
                                 queue=platform, retry=1, timeout=EX1_STEP.timeout,

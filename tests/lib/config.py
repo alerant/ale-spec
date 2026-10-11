@@ -48,6 +48,16 @@ CASE_TIMEOUT = {
 # 233–300 s egy kilét-próbára), ezért nagyobb kerete van.
 T2_TIMEOUT = {"claude": 240, "codex": 300, "antigravity": 480, "cursor": 300, "copilot": 240}
 
+# ── A T3 nyelvi kiterjedése és az `agy` lassú esetei (a Felhasználó döntése, 2026-10-11) ──
+# A T3 a `claude`-on mind a négy nyelvpáron fut; a többi viselkedési platformon futásonként
+# EGY nyelvpáron, amely a futás commitjából forog (így commitonként determinisztikus, és a
+# körök során mind a négy sorra kerül). A T2 (betöltés, subagent-kilét) mindenhol mind a négy.
+T3_ALL_LANG_PLATFORMS = {"claude"}
+# Az `agy` egy subagent-hívásra 1–4 percet vár: a több subagentet hívó skillek kerete nagyobb.
+T3_SLOW_TIMEOUT = {"antigravity": {"skills": {"00-project-setup", "03b-write-test-plan", "05-analyze",
+                                              "07-validate", "08-doc-sync", "09b-merge"},
+                                   "seconds": 15 * 60}}
+
 # ── A teljes mátrix küszöbe (a hatókör-szabály) ───────────────────────────────
 # Ha a módosítás a skillek legalább ennyied részét érinti, a futás a teljes mátrix.
 WIDE_SKILL_FRACTION = 1 / 3
