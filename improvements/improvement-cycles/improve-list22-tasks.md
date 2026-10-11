@@ -139,8 +139,8 @@
 - [x] `E15`
 - [x] `E16`
 - [x] `E17`
-- [ ] mérő `full` futás: a párhuzamosság felső határa, az esetenkénti időkorlát és a `D9` küszöbe a futtatóba (`D14`)
-- [ ] „A promptok aktuális állapota” bekezdés a meta-promptban; a mért értékekkel együtt a `P8` csomag-commitja (`Q26`)
+- [x] mérő `full` futás: a párhuzamosság felső határa, az esetenkénti időkorlát és a `D9` küszöbe a futtatóba (`D14`)
+- [x] „A promptok aktuális állapota” bekezdés a meta-promptban; a mért értékekkel együtt a `P8` csomag-commitja (`Q26`)
 - [ ] `E10`: a végső `full` zöld a `P8` csomag-commitján, felmentés nélkül, 1 órán belül (`Q24`)
 - [x] `E11`: a szöveges kapuk és az állapot-tábla zöld
 
