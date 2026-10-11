@@ -78,8 +78,12 @@ def _review_merge_case(p, q):
                     env=env, timeout=CASE_TIMEOUT["T3"], stdin_devnull=True)
         state = Path(str(remote) + ".gh-stub.json")
         prs = json.loads(state.read_text())["prs"] if state.is_file() else []
+        from .t2 import auth_skip
         problems = []
         if r.returncode != 0:
+            skip = auth_skip("claude", r)
+            if skip:
+                return skip
             problems.append(f"a `ci-run-review-merge.sh` kilépési kódja {r.returncode}")
         if not any(pr.get("state") == "MERGED" for pr in prs):
             problems.append("a PR nem olvadt be a csonkon")

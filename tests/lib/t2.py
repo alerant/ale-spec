@@ -131,7 +131,7 @@ def _argv(platform, prompt):
 TRANSIENT = re.compile(r"No route to host|Failed to load models|Error: \[internal\]|"
                        r"Eligibility check failed|error sending request|status\s*5\d\d|"
                        r"rate limit|overloaded", re.IGNORECASE)
-TRANSIENT_TRIES = 3
+TRANSIENT_TRIES = 4
 
 # Hiányzó hitelesítés (`D4`): indokolt `skip` — a lezárásnál felmentés nélkül piros. A
 # minták szándékosan szűkek: a `copilot` hálózati hibaüzenete is említi a `/login`-t.
@@ -142,12 +142,16 @@ AUTH_MISSING = re.compile(r"not logged in|please (?:run .{0,20})?log ?in\b|no ap
 
 # Elfogyott keret (mérve 2026-10-11, `codex`: „Your workspace is out of credits”): nem a keret
 # hibája, a teendő a fiók feltöltése — indokolt `skip`, felmentés nélkül piros.
-QUOTA_EXHAUSTED = re.compile(r"out of credits|quota exceeded|insufficient[_ ]quota|usage limit reached",
-                             re.IGNORECASE)
+# A `claude` `rate_limit_event`-je `"status":"rejected"`-del, az `agy` `RESOURCE_EXHAUSTED`-del jelzi
+# (mindkettő mérve az első teljes futás közben, 2026-10-11).
+QUOTA_EXHAUSTED = re.compile(r"out of credits|quota exceeded|quota reached|insufficient[_ ]quota|"
+                             r"usage limit reached|hit your (?:session|usage) limit|exceeded your (?:monthly )?quota|"
+                             r"RESOURCE_EXHAUSTED|"
+                             r"\"rate_limit_info\":\{\"status\":\"rejected\"", re.IGNORECASE)
 
 
 def auth_skip(platform, r):
-    text = (r.stderr or "") + (r.stdout or "")[-3000:]
+    text = (r.stderr or "") + (r.stdout or "")
     if r.returncode != 0 and AUTH_MISSING.search(r.stderr or ""):
         return Result("skip", f"a `{CLI[platform]['binary']}` nincs hitelesítve ezen a gépen")
     if QUOTA_EXHAUSTED.search(text):
@@ -165,8 +169,8 @@ def call(ctx, platform, proj, prompt):
         if not TRANSIENT.search(r.stderr or ""):
             break
         if attempt + 1 < TRANSIENT_TRIES:
-            ctx.log(f"[T2] átmeneti hiba — újra {20 * (attempt + 1)} s múlva")
-            time.sleep(20 * (attempt + 1))
+            ctx.log(f"[T2] átmeneti hiba — újra {30 * (attempt + 1)} s múlva")
+            time.sleep(30 * (attempt + 1))
     events = []
     for line in (r.stdout or "").splitlines():
         line = line.strip()
@@ -385,9 +389,18 @@ def _ci_case(agent, p, q):
         skip = _skip_if_missing(platform)
         if skip:
             return skip
+        for attempt in range(TRANSIENT_TRIES):
+            result, r = _ci_attempt(ctx, attempt)
+            if r is None or not TRANSIENT.search(r.stderr or "") or attempt + 1 == TRANSIENT_TRIES:
+                return result
+            ctx.log(f"[T2] átmeneti hiba — újra {30 * (attempt + 1)} s múlva, friss kiinduló állapotból")
+            time.sleep(30 * (attempt + 1))
+        return result
+
+    def _ci_attempt(ctx, attempt):
         combo = matrix.Combo(platform, p, q, agent)
-        proj = ctx.workdir / "proj"
-        remote = ctx.workdir / "origin.git"
+        proj = ctx.workdir / f"proj{attempt}"
+        remote = ctx.workdir / f"origin{attempt}.git"
         extra = ("--ci-agent-permissions", "skip") if agent == "antigravity" else ()
         try:
             meta = t3core.materialise("after-08", combo, proj, remote_dir=remote, install_args=extra)
@@ -396,7 +409,7 @@ def _ci_case(agent, p, q):
             env.update(t3core.GIT_ENV)
             env.update(pr_mode(ctx, proj, meta, combo, ctx.workdir))
         except RuntimeError as exc:
-            return Result("fail", f"a kiinduló állapot nem áll elő: {exc}")
+            return Result("fail", f"a kiinduló állapot nem áll elő: {exc}"), None
         # a `claude-code` ág szűk engedélylistája a projekt bővítésével (`AS_CI_ALLOWED_TOOLS`)
         env["AS_CI_ALLOWED_TOOLS"] = "Bash(gh *),Bash(git push*),Bash(git branch*),Bash(git remote*),Bash(git checkout*)"
         r = ctx.run(["bash", ".ci/ci-run-skill.sh", "as-create-pr", meta["cycle"]], cwd=proj, env=env,
@@ -409,8 +422,8 @@ def _ci_case(agent, p, q):
         if not any(pr.get("state") == "OPEN" for pr in prs):
             problems.append("a csonkon nem nyílt PR")
         if problems:
-            return Result("fail", " · ".join(problems))
-        return Result("pass")
+            return (auth_skip(platform, r) or Result("fail", " · ".join(problems))), r
+        return Result("pass"), r
     return run
 
 
