@@ -113,14 +113,14 @@
 
 ### P7. Dokumentáció és a fejlesztői eszközök
 
-- [ ] `improvements/framework-development.md`: 1. szakasz új sora és „A sorrend kapui” (32.), 5. szakasz, új 6. „A keret tesztjei” (`D7`, `D21`)
-- [ ] meta-prompt: „Feladatod” — az elv, a „Tesztelés” alszakasz, a kör végi futás (`D8`, `D16`)
-- [ ] meta-prompt: 469. sor „tizenkét” → „tizenhárom”, új 13. pont; 451. sor a tesztekkel (`D7`, `D8`)
-- [ ] `asdev-common.md` 6.: `### 6.1 Tesztelés` a fő körnél és a hibajavításnál, az elfogadási próbák `T1 …` → `E1 …`; 53. sor, a kapuk (`D21`)
-- [ ] `asdev-create-improvement-spec`, `asdev-report-bug`, `asdev-create-spec-from-issue`: a „Tesztelés” kitöltése: a `framework-test` blokk (a `paths:` a csomagok fájljaiból) és a `--auto --dry-run --plan <lista>` hatóköre (`D21`, `Q23`)
-- [ ] `asdev-impl-improvement-from-spec`: a keret-teszt a csomagok végén és a zárás előtt (36., 52., 80–86. sor), a krónika-bekezdés a teszt előtt, a záró commit csak kör-fájl, azonosító a Naplóba, pirosnál megállás (`D21`, `Q24`, `Q26`)
-- [ ] `improvement-gate.py can-merge`: zöld futás erre a listára, a commitja a csúcs őse, azóta csak kör-fájl változott (`Q24`); `asdev-merge-and-release`, `improvements/README.md` (21., 23., 44., 45., 78. sor), `ale-spec-directory-structure.md` 25. sor (`D21`)
-- [ ] `improvement-validator.md`: új ellenőrző pont a teszttervre (`D21`)
+- [x] `improvements/framework-development.md`: 1. szakasz új sora és „A sorrend kapui” (32.), 5. szakasz, új 6. „A keret tesztjei” (`D7`, `D21`)
+- [x] meta-prompt: „Feladatod” — az elv, a „Tesztelés” alszakasz, a kör végi futás (`D8`, `D16`)
+- [x] meta-prompt: 469. sor „tizenkét” → „tizenhárom”, új 13. pont; 451. sor a tesztekkel (`D7`, `D8`)
+- [x] `asdev-common.md` 6.: `### 6.1 Tesztelés` a fő körnél és a hibajavításnál, az elfogadási próbák `T1 …` → `E1 …`; 53. sor, a kapuk (`D21`)
+- [x] `asdev-create-improvement-spec`, `asdev-report-bug`, `asdev-create-spec-from-issue`: a „Tesztelés” kitöltése: a `framework-test` blokk (a `paths:` a csomagok fájljaiból) és a `--auto --dry-run --plan <lista>` hatóköre (`D21`, `Q23`)
+- [x] `asdev-impl-improvement-from-spec`: a keret-teszt a csomagok végén és a zárás előtt (36., 52., 80–86. sor), a krónika-bekezdés a teszt előtt, a záró commit csak kör-fájl, azonosító a Naplóba, pirosnál megállás (`D21`, `Q24`, `Q26`)
+- [x] `improvement-gate.py can-merge`: zöld futás erre a listára, a commitja a csúcs őse, azóta csak kör-fájl változott (`Q24`); `asdev-merge-and-release`, `improvements/README.md` (21., 23., 44., 45., 78. sor), `ale-spec-directory-structure.md` 25. sor (`D21`)
+- [x] `improvement-validator.md`: új ellenőrző pont a teszttervre (`D21`)
 
 ### P8. Próba
 

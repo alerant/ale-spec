@@ -28,8 +28,9 @@ A keret **fejlesztési körökben** bővül. Egy kör egy `improvements/improvem
 | a termék szövege | `python3 prompts/scripts/product-text-check.py --check` | a termékben nincs belső hivatkozás (kör, döntés-azonosító, meta-prompt) |
 | a quick-flow mérete | telepítés egy scratch-projektbe (`./install.sh --platform claude --prompt-lang <hu\|en> --project-lang <hu\|en> --path <scratch> --force --sdd-mode isolated`), majd `wc -l <scratch>/.claude/skills/as-quick-flow/SKILL.md` | a telepített `as-quick-flow` legfeljebb **445 sor**, mindkét nyelven |
 | az állapot-tábla | `python3 improvements/scripts/improvement-status.py --check` | az `improvements/improvement-status.md` naprakész (3. szakasz) |
+| a keret tesztjei | csomagonként a kör érintett szintjei (`python3 tests/run-framework-test.py --type smoke --level 0` …), a kör végén `python3 tests/run-framework-test.py --auto --plan improvements/improvement-cycles/<lista>.md` | a telepítés, a telepítők ágai, a skillek és subagentek betöltése és viselkedése minden platformon és nyelvpáron (6. szakasz); piros futással a kör nem zárható le |
 
-**A sorrend kapui** (a fejlesztői skillek futtatják, kézzel is hívhatók): `python3 improvements/scripts/improvement-gate.py can-implement <lista>` — a végrehajtás csak `Végrehajtásra kész` listán indul, ha a lista és a `-tasks.md` a validáló commit óta nem változott, és nincs nyitott kérdés (megszakadás után `Végrehajtás alatt` mellett is, ha azóta csak a pipák, az `Állapot:` sor és a Napló új sorai változtak); `… can-merge <lista>` — `Végrehajtás kész`, a Végrehajtás szakasz teljesen pipálva, a tábla naprakész.
+**A sorrend kapui** (a fejlesztői skillek futtatják, kézzel is hívhatók): `python3 improvements/scripts/improvement-gate.py can-implement <lista>` — a végrehajtás csak `Végrehajtásra kész` listán indul, ha a lista és a `-tasks.md` a validáló commit óta nem változott, és nincs nyitott kérdés (megszakadás után `Végrehajtás alatt` mellett is, ha azóta csak a pipák, az `Állapot:` sor és a Napló új sorai változtak); `… can-merge <lista>` — `Végrehajtás kész`, a Végrehajtás szakasz teljesen pipálva, a tábla naprakész, és a `tests/results/` alatt van egy zöld keret-teszt futás erre a listára, amelynek commitja az ág csúcsának őse (vagy maga a csúcs), azóta csak a kör saját fájljai változtak (a lista, a `-tasks.md`, az állapot-tábla), és a futáskor a munkafa tiszta volt, vagy csak ezek voltak piszkosak (6.5).
 
 ## 2. A kör státusza
 
@@ -98,13 +99,108 @@ A kört hat **fejlesztői skill** vezeti (csak Claude Code, csak magyarul, mindi
 
 | skill | mit csinál | státusz utána | commit |
 |---|---|---|---|
-| `asdev-create-improvement-spec` | `main` frissítése, sorszám-ajánlat (`next-number`), ág, lista + `-tasks.md` a Dokumentáció szakasszal | `Specifikáció alatt` | `docs: improve-listNN — felvétel` |
+| `asdev-create-improvement-spec` | `main` frissítése, sorszám-ajánlat (`next-number`), ág, lista + `-tasks.md` a Dokumentáció és a Tesztelés (6.1, a `framework-test` blokk és a `--dry-run` hatóköre) szakasszal | `Specifikáció alatt` | `docs: improve-listNN — felvétel` |
 | `asdev-report-bug` | a hiba adatai, reprodukálás a mai `main`-en, `bugfix/<slug>` ág, javítási lista | `Specifikáció alatt` | `docs: bugfix-<slug> — felvétel` |
 | `asdev-create-spec-from-issue` | ugyanez egy GitHub-issue-ból vagy issue-fájlból; a jelentés verziója a mai `main`-nel összevetve; megerősítés után az issue címkéi (`alespec-issue`, `project:<kód>`, `phase:…`, `platform:…`) a fejléc-táblából | `Specifikáció alatt` | `docs: bugfix-<slug> — felvétel` |
 | `asdev-validate-improvement` | az `improvement-validator` ágens (friss kontextus, csak olvas és mér, a leleteit a `-validation.md`-be írja); a javítható leletek javítva, a többi kérdés; záráskor `/clear` ajánlás | `Végrehajtásra kész` | `docs: improve-listNN — validálva, Végrehajtásra kész` |
-| `asdev-impl-improvement-from-spec` | `can-implement` kapu, csomagonként végrehajtás, pipa, commit; nem áll meg, amíg kész nincs, vagy döntés nem kell | `Végrehajtás alatt` → `Végrehajtás kész` | csomagonként egy |
-| `asdev-merge-and-release` | `can-merge` kapu, merge a `main`-be, `chore: improvement-status`; kérésre kiadás verziószám-ajánlással (törő változás → `A`, új képesség → `B`, javítás → `C`) | `Master merge kész` | merge + `chore` |
+| `asdev-impl-improvement-from-spec` | `can-implement` kapu, csomagonként végrehajtás, pipa, commit; a kör végén a keret-teszt a kör tervével (a futás azonosítója a Naplóba; piros futással megáll); nem áll meg, amíg kész nincs, vagy döntés nem kell | `Végrehajtás alatt` → `Végrehajtás kész` | csomagonként egy |
+| `asdev-merge-and-release` | `can-merge` kapu (zöld keret-teszt futást is kér), merge a `main`-be, `chore: improvement-status`; kérésre kiadás verziószám-ajánlással (törő változás → `A`, új képesség → `B`, javítás → `C`) | `Master merge kész` | merge + `chore` |
 
 A specifikáló skillek (`create`, `report-bug`, `from-issue`, `validate`) csak a kör fájljait (lista, `-tasks.md`, `-validation.md`) és az állapot-táblát írják. Push és GitHub-hívás csak az `asdev-merge-and-release` és az `asdev-create-spec-from-issue` dolga, mindig külön megerősítéssel; a GitHub-hívás előtt a skill a token lejáratát is ellenőrzi (7 napon belül figyelmeztet, `401`-nél megáll).
 
 **Telepítés:** `improvements/install.sh` (szimbolikus link; `--copy` másol, `--force` idegen, azonos nevű fájlt is felülír) a repó `.claude/skills/` és `.claude/agents/` mappájába, és a munkamenet modelljét a `.claude/settings.local.json`-ba írja (`"model": "claude-opus-5-5"`). A skillek csak kézi `/asdev-…` hívásra futnak, és minden lépés előtt ellenőrzik a saját modelljüket — ha nem Opus 5.5, megállnak, és a `/model claude-opus-5-5` parancsot ajánlják. A részletek: `improvements/README.md`.
+
+## 6. A keret tesztjei
+
+A keret saját tesztkészlete (`tests/`) a `prompts/` és a telepítők változásait védi: minden platform minden skillje és subagentje, az `install.sh` és az `install.ps1` minden ága, egy belépési ponttal, helyben, egy saját minimális fixture-projekten. A felhasználói dokumentációtól független; nem települ.
+
+### 6.1 A rétegek
+
+| réteg | mit vizsgál | eszköz | költség |
+|---|---|---|---|
+| **T0** — telepítés | a mátrix minden kombinációja friss mappába települ; a skillek és subagentek fája, frontmatterje platformonként, kibontatlan marker/token, a hivatkozott scriptek, a `lang-keys.json` nyelve, a `.ci/` a centralizált módban, a `.alespec-*` README-k; a referencia-jegyzékhez mért eltérés (`tests/golden/manifest.txt`); a script-üzenetek a nyelvi táblában (`T0/static/script-messages`); a kiinduló állapotok a mai keret kapuin (`T0/states/…`); a teljesség (`T0/completeness`) | Python | ~0,5 perc, token nélkül |
+| **T1** — `install.sh` | minden kapcsoló jó és hibás értékkel, minden hibaüzenet, az interaktív menük, az ütközések; a centralizált telepítéseken a `.ci/ci-run-skill.sh --selftest`; a CI-scriptek determinisztikus esetei | `bats` (`tests/bats/install.bats`) | ~1 perc |
+| **T1′** — `install.ps1` | a T1 esetei azonos azonosítókkal, és az egyezés: a `.ps1` és a `.sh` bájtra azonos fát ad | Pester `podman`-konténerben (`tests/Containerfile`, rögzített image) | ~3 perc |
+| **T2** — betöltés | a valódi CLI fejetlen módban felsorolja-e a telepített skilleket és subagenteket; minden subagent elindul-e a telepített modellel (a definíció első fejléce a válaszban + a CLI eseményeiből vett név és modell); a `codex`-en a skillek delegáló megfogalmazásával is; CI-ágensenként egy valódi `ci-run-skill.sh` hívás | a platformok CLI-je | lásd 6.4 |
+| **T3** — viselkedés | minden skill a fixture egy kiinduló állapotából, a keret kapuival és az elvárt artefaktumokkal ellenőrizve (nem a szövegre); az EX1 ág korlátozott engedéllyel; a `ci-run-review-merge.sh` PR-köre | a platformok CLI-je, `gh`-csonk (`tests/tools/gh`), csupasz helyi távoli | lásd 6.4 |
+
+A mátrix: platform × prompt-nyelv × projekt-nyelv × (izolált + CI-ágensek) — ma 6 × 2 × 2 × 6 = **144**; a futtató az `install.sh` és az `install-helper.py` listáiból számolja. A T2 és a T3 a legacy sor (`antigravity-legacy`) nélkül, izolált módban, mind a négy nyelvpáron fut; a legacy sor kivétele minden `summary.md`-ben látszik.
+
+### 6.2 Futtatás
+
+```bash
+python3 tests/run-framework-test.py --auto --plan improvements/improvement-cycles/<lista>.md   # a kör végén
+python3 tests/run-framework-test.py --auto --dry-run --plan <lista>                           # csak a hatókör és a becslés
+python3 tests/run-framework-test.py --type smoke        # T0 + T1/T1′ + T2
+python3 tests/run-framework-test.py --type regression   # smoke + az érintett skillek T3-ja
+python3 tests/run-framework-test.py --type full         # T0–T3 minden skillre, minden platformon
+python3 tests/run-framework-test.py --type smoke --level 0 --accept                           # a referencia-jegyzék elfogadása
+```
+
+A `--type` kézi futtatás — ember is indíthatja, például kiadás előtt vagy egy gyanús hiba után. A szűkítő kapcsolók (`--level 0|1|1p|2|3`, `--platform`, `--skill`, `--prompt-lang`, `--project-lang`) csak a tesztkészlet fejlesztéséhez valók; ilyenkor a futás típusa `dev`, és a kör lezárásához nem számít.
+
+**Kell hozzá:** `bats`, `podman` (a `pwsh` mindig konténerből fut; `podman` vagy image nélkül a T1′ `fail`), `git`, `python3`, és a T2–T3-hoz a platformok CLI-je hitelesítve (`claude`, `codex`, `agy`, `cursor-agent`, `copilot`). Hiányzó CLI vagy hitelesítés → indokolt `skip`, ami felmentés nélkül piros. A `codex` a céges gyökértanúsítványt a rendszer CA-csomagjából kapja (`SSL_CERT_FILE`, a futtató állítja be).
+
+### 6.3 A hatókör (`--auto`)
+
+A futtató a kör teljes módosítását nézi — `git diff <base>...` + a munkafa (a `<base>` alapból a `main`) és a terv `paths:` mezője, a kettő uniója —, és ebből gépiesen számolja, mi fut:
+
+- **mindig:** T0 és T1/T1′;
+- **T2:** az érintett skillek és subagentek minden platformon és nyelvpáron; a telepítő, a `models.json` vagy egy platform-ág változásánál az összes skill és subagent az érintett platformokon;
+- **T3:** az érintett skillek — közvetlenül módosítva, vagy egy általuk beemelt közös blokk, subagent, script változott;
+- **teljes mátrix:** ha a módosítás a skillek legalább harmadát érinti (`config.WIDE_SKILL_FRACTION`), vagy a telepítő magja, illetve egy minden skillbe beemelt blokk változott;
+- **a tesztkészlet változása** (`tests/`): az érintett réteg teljes futása (a fixture vagy egy kiinduló állapot változásánál az érintett skillek T3-ja is);
+- **csak dokumentáció** (`docs/`, README, `improvements/`): a „mindig” sor;
+- **CI-scriptek** (`prompts/ci/`): a CI-esetek a T1-ben és a T2-ben minden CI-ágensre, a `ci-run-review-merge.sh`-é a T3-ban is.
+
+A számolt és a ténylegesen futott hatókört, az okokat (melyik fájl miatt) és a terv `paths:`-án kívül módosított fájlokat a `summary.md` elején írja ki. Ha a terv szűkebb a számoltnál, a bővebb fut.
+
+**A kör terve** a lista `### 6.1 Tesztelés` alszakaszában áll, egy kötött alakú blokkban, mellette a szöveges indoklással:
+
+````markdown
+```framework-test
+type: auto          # auto | smoke | regression | full — a futás a számolt hatókör, a type és az extra uniója
+paths:              # a kör várható módosításai (fájl vagy mappa), a csomagokból
+  - prompts/skills-hu/07-validate.md
+extra: []           # a számolt hatókörön felüli esetek
+skip_exemptions: [] # név és indok — felmentés nélkül minden skip piros
+refresh_states: []  # a frissítendő kiinduló állapotok
+```
+````
+
+A futtató `--plan`-nel kapja, vagy a branch nevéből keresi (`improve-listNN[.M]` → a lista, `bugfix/<slug>` → a `bugfix-*-<slug>.md`). Hiányzó vagy hibás blokk `fail`; a kör zárásakor a terv kötelező, a `--type`-os kézi futtatás terv nélkül is érvényes (a `summary.json` terv-útja `null`).
+
+### 6.4 Idő, ütemezés, költség
+
+Egy futás **legfeljebb 60 perc**: a határidő nem kapcsolható ki és nem emelhető; a túllépés `fail`, a le nem futott esetek listájával. Platformonként külön sor fut, a platformok párhuzamosan, a platformon belül is párhuzamosan (`config.PLATFORM_PARALLELISM`: `claude` és `codex` 16; `agy`, `cursor`, `copilot` 6 — több párhuzamos hívásnál hálózati vagy szolgáltatói hibával buknak). Minden eset saját ideiglenes másolatban fut, esetenkénti időkorláttal (`config.CASE_TIMEOUT`); a T2-hívás ismert átmeneti hibára (`No route to host`, `[internal]`, `Eligibility check failed` …) szünettel megismétlődik, a T2 indítás- és CI-esetei és a T3 esetei egy újrapróbálást kapnak (mindkét futás naplója megmarad). A futtató a korábbi futásidőkből (`tests/results/case-times.json`) indulás előtt becsül.
+
+Mért értékek (2026-10-11): T0 ~0,5 perc, T1 ~1 perc, T1′ ~3 perc; a teljes T2 (328 eset) 6-os párhuzamossággal ~35 perc, a lassú sor az `agy` (egy subagent-indítás 1–4 perc). A T3 egy esete 1–8 perc; a teljes `full` időt és a költséget a `P8` mérése rögzíti (6.8). A T2–T3 a hitelesített fiókok kvótáját és — API-kulcsnál — pénzt fogyaszt: egy `claude`-os `05-analyze` futás teljes önjavító hurokkal ~12 USD.
+
+### 6.5 Az eredmény és a kör lezárása
+
+Egy futás eredménye `tests/results/<UTC>-<típus>/` (a `latest` szimbolikus link a legutóbbira; a mappa gitignore-olt): `summary.json` (futás-azonosító, git-commit, a munkafa piszkos fájljai — `dirty` —, típus, terv, hatókör, esetenként `pass`/`fail`/`skip`, időtartam, napló), `summary.md` (emberi összefoglaló) és esetenként egy napló (`cases/<id>.log`; a T2–T3-nál a CLI teljes kimenetével, bukásnál a munkamappa megmarad). Minden eset `pass`, `fail` vagy `skip`; a `skip` csak a terv `skip_exemptions` listájában megnevezve, indokkal nem piros.
+
+**A referencia-jegyzék** (`tests/golden/manifest.txt`) a 144 telepítés fájljainak hash-e. Egy szándékolt változás után `--type smoke --level 0 --accept` írja újra; az `accept.md` összesíti a változott kombinációkat, és a kör Naplója megnevezi, mi magyarázza az eltérést.
+
+**A kör végén** a végrehajtó skill a `--auto --plan <lista>` futást indítja; az eredmény azonosítója, a számolt és a ténylegesen futott hatókör a kör Naplójába kerül; piros futással a kör nem zárható le. A `can-merge` kapu egy zöld futást kér erre a listára, amelynek commitja az ág csúcsának őse, azóta csak a kör saját fájljai változtak, és a futáskor a munkafa tiszta volt (vagy csak a kör fájljai voltak piszkosak) — más fájl változása új futást kér. A `tests/results/` gitignore-olt, ezért a `can-merge` azon a gépen és klónban fut, ahol a végrehajtás.
+
+### 6.6 Engedélyek és a CI-út
+
+A T2 és a T3 minden platformon a legengedékenyebb fejetlen módban fut (`config.CLI`: `claude --dangerously-skip-permissions`, `codex exec --dangerously-bypass-approvals-and-sandbox`, `agy --dangerously-skip-permissions`, `cursor-agent --force --trust`, `copilot --allow-all`), mert az eset eldobható másolatban fut, és a keret viselkedését méri, nem a platform jóváhagyó felületét. **Az EX1 ág** (a blokkolt subagent nem talál ki eredményt; a hívó maga futtatja a scriptet, vagy a fázis megáll) külön T3-esetet kap korlátozott engedéllyel (`config.CLI_RESTRICTED`) ott, ahol a korlátozás kifejezhető; a `codex`-en nem az (`exec` a munkaterületen belül mindig futtat parancsot).
+
+A CI-út: a T1 minden centralizált telepítésen lefuttatja a `.ci/ci-run-skill.sh --selftest`-et, és a CI-scriptek determinisztikus eseteit (`ci-status.sh`, a kérdésfájl-kapu, a `command`-sablon idézése); a T2 CI-ágensenként egy valódi `ci-run-skill.sh as-create-pr` hívást tesz a négy nyelvpáron (a `command` ág a `matrix.COMMAND_TEMPLATE` sablonnal); a T3 a `ci-run-review-merge.sh --local` PR-körét futtatja a `gh`-csonkkal.
+
+### 6.7 A fixture és a kiinduló állapotok
+
+A fixture (`tests/fixture/`) egy apró Python-projekt `unittest`-tel, függőség nélkül. Egy kiinduló állapot a projekt teljes git-tárolója egy fázis után (`tests/states/<név>/<nyelv>.bundle`, minden ággal) és a metaadata (`<nyelv>.json`: `head`, `branches`, `cycle`); a T3 esete ebből indul, és erre telepíti a mai keretet. Az állapotokat a keret **valódi futása** állítja elő: `python3 tests/tools/make_states.py --lang <hu|en> [--from <skill>] [--only <skill>]` — a lánc `fixture → 00 → … → 09`, mellékágként a `quick-flow`; minden lépés a T3-esete ellenőrzéseivel (`tests/lib/t3cases.py`), a kérdező skillek válaszlapjával (`tests/answers/<skill>.<nyelv>.md`).
+
+**Ha egy kör egy keret-fájl szerkezetét változtatja** (pl. a `plan.md` egy mezőjét vagy egy kapu szabályát), a hozzá tartozó állapotok frissítése a kör része, és a terv `refresh_states:` mezője megnevezi. A `T0/states/<állapot>/<nyelv>` minden állapotot a mai kapukon mér (az állapotot létrehozó lépés szerkezeti ellenőrzéseivel): az elavult állapot `fail`, így a régi szerkezeten nem lehet hamisan zöld a T3. Az állapotot a lépésétől kell újra előállítani (`--from`), mert a későbbiek rá épülnek.
+
+### 6.8 Új teszteset
+
+- **új skill:** egy `Step` a `tests/lib/t3cases.py`-ban (a kiinduló állapot, az argumentum, a válaszlap, az ellenőrzések — fájl, mező, keret-kapu, commit, tiszta munkafa); ha a skill kérdez, válaszlap mindkét projekt-nyelven; ha új állapotot hoz létre, a `CHAIN`-be kerül, és a `make_states.py` előállítja. A T2 felsorolása magától lefedi;
+- **új subagent:** a T2 magától kap esetet (a forrásfák leltárából); a definíció első fejléce legyen jellegzetes — ez a kilét jele;
+- **új telepítő-kapcsoló vagy hibaüzenet:** egy `bats` eset és a Pester-párja azonos azonosítóval, fölötte a `# @case <ID> switches=… errors="…" platforms=… ci=…` sor;
+- **új platform vagy CI-ágens:** a CLI a `config.CLI`-ben (a legengedékenyebb fejetlen mód, a T2 eseményformátuma a `T2_JSON_FLAGS`-ben), a telepített fa a `layout.py`-ban, a kilét gépi bizonyítéka a `t2.evidence`-ben.
+
+A `T0/completeness` halmazként ellenőrzi, hogy minden skillnek van T2- és T3-esete, minden subagentnek T2-esete, minden platformnak és CI-ágensnek esete, és az `install.sh`/`install.ps1` minden kapcsolóját és hibaüzenetét lefedi egy T1-eset — a hiány `fail`.

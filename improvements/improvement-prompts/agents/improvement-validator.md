@@ -61,6 +61,13 @@ tartalmi elvárásait onnan veszed, nem emlékezetből.
    `meta-improve-prompts`, `L<NN>-D<nn>`) — a `product-text-check.py` tiltólistája.
 9. **Nyelv.** Nincs-e suta tükörfordítás a listában (a mérce: a keretet nem ismerő
    fejlesztő a szóból érti-e).
+10. **A tesztterv** (`### 6.1 Tesztelés`). Megvan-e a ```` ```framework-test ```` blokk, és
+    érvényes-e a séma szerint (`type`: `auto` | `smoke` | `regression` | `full`; `paths`,
+    `extra`, `skip_exemptions`, `refresh_states`); a `paths:` lefedi-e a csomagok (5.) és a
+    Dokumentáció (9.) fájljait; a `skip`-felmentések indokoltak-e; ha a kör egy keret-fájl
+    szerkezetét változtatja, megnevezi-e a frissítendő kiinduló állapotot. Futtasd:
+    `python3 tests/run-framework-test.py --auto --dry-run --plan <lista>` — a számolt hatókör
+    a terv mellett nem szűkülhet; ha a lista hatóköre ettől eltér, az lelet.
 
 ## A kimenet
 
