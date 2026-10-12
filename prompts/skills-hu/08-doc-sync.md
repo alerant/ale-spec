@@ -175,7 +175,7 @@ A nehéz munkát (forrásgyűjtés, per-fájl diagnózis, drift-megállapításo
 
 **A tervkészítés lépései:**
 1. Az `as-doc-sync-planner` subagentet a platform **telepített agent-definíciója** adja — ezen a néven hívd, ne keresd fájlként a projektben.
-2. Indítsd el, átadva neki: a ciklus mappáját (`spec.md`/`plan.md`/`tasks.md`), a ciklus `git diff`-jét a `master`-höz, a `conventions.md`-t (a `## <sec:cv_references>`-kal), és a `docs-generated/` mappa aktuális tartalmát.
+2. Indítsd el, átadva neki: a ciklus mappáját (`spec.md`/`plan.md`/`tasks.md`), a ciklus `git diff`-jét a `master`-höz, a `conventions.md`-t (a `## <sec:cv_references>`-kal), és a `docs-generated/` mappa aktuális tartalmát. Bootstrapnél a választást is (`mód: kódbázis` az (a) úton — ilyenkor a kódbázis gyökerét és a projekt kódmappáit is —, `mód: ciklus` a (b) úton).
 3. A subagent visszaadja a **per-fájl pipálható tervet** (a mappa minden fájljára + a szükséges új fájlokra: „mit kell tenni" vagy „nincs teendő" + a drift-megállapítások) **és minden `<status:op_reconciliation>`/`<status:op_new>` tételhez a kész `<field:f_replacement_text>`et** (lecserélendő jelenlegi részlet + megírt új szöveg). **A subagent kérdés-javaslatai a `doc-sync-questions.md`-be kerülnek, nem a tervbe** — a tervben csak pipálható tétel és csereszöveg áll. **A fő ágens a tervet ÉS a csereszövegeket a `doc-sync-plan.md`-be írja** (inkrementálisan: `specs/cycle-NN-<cycle-name>/doc-sync-plan.md`; bootstrapnél: `temp/doc-sync-plan.md`) — így a csereszöveg perzisztens, egy megszakadt futás resume-ja a fájlból folytat (DS10). Mivel a subagent **már beolvasta** a teljes `docs-generated/` tartalmat és megírta a csereszöveget, a fő ágensnek a fájlokat **nem kell újraolvasnia és újrakomponálnia** — csak alkalmaz.
 
 <!-- INCLUDE:shared/subagent-missing.md -->
@@ -228,9 +228,18 @@ A ciklus mermaid blokkjait a megfelelő képesség-szekcióba illeszted, az **el
 
 Akkor fut, ha a `system-overview.md` **nem létezik**. Ez **egyszeri nagy munka** → a start előtt **explicit felhasználói megerősítés kell**. A munkafájlok (`doc-sync-plan.md`, `doc-sync-questions.md`) a gyökér `temp/` mappába kerülnek (nincs aktív ciklus).
 
+**Elsőként a választás — mit írjon le a bootstrap** (meglévő kódbázisnál ez a döntő kérdés: ott a roadmap gyakran egyetlen ciklust ír le, a rendszer többi része a kódban él). Egy kérdésben, ajánlással:
+
+<!-- INCLUDE:lang/08-doc-sync.md#bootstrap-valasztas -->
+
+- **(a) a teljes rendszer a kódból** — az `as-doc-sync-planner` **kódbázis-módban** fut: a kódbázist is bejárja (a belépési pontok, a komponensek, a konfiguráció, a build- és CI-fájlok), és a rendszer komponenseit sorolja a tervbe; a roadmap és a ciklus-specek kiegészítő forrás. A terv így nagyobb, ezért a jóváhagyása (2.7) képességenként darabolva megy.
+- **(b) csak a ciklus** — a mai mechanika (lent): a gerinc a roadmap; a `system-overview.md` egy kimondott sorban jelzi, hogy a rendszer többi része **még nincs leírva**, és melyik az (a kódbázis fő mappái).
+
+**Az ajánlás (a)**, ha a kódbázisban több a kód, mint amit a roadmap ciklusai leírnak (a `src/` — vagy a projekt kódmappái — olyan modult, komponenst tartalmaz, amelyet egyik ciklus sem nevez meg); egyébként (b). A választás a `temp/doc-sync-plan.md` fejlécébe kerül (`Bootstrap: kódból` / `Bootstrap: csak a ciklus`), így egy megszakadt futás is ugyanazzal folytatódik. A választás után jön a munkaterv megerősítése, ahogy eddig.
+
 A bootstrap mechanikája:
 
-- **2.1 — Forrás-prioritás (DS6):** a gerinc a `specs/roadmap.md` (ciklusonkénti „Viselkedés" + „Teszt kritérium", már konszolidálva) **+** az `architecture.md` §0; a ciklus `spec.md`-ket **főleg a mermaid ábrákért és a részletekért** olvasod. **Forrás vs. áthelyezés:** a forrás-fájlok (roadmap, HLD README, POC-leírás, openapi, SKILL) a bootstrap **forrásai** (olvasandók), **nem** költöznek a `docs-generated/`-be.
+- **2.1 — Forrás-prioritás (DS6):** **(a) választásnál** a gerinc a kódbázis (a planner kódbázis-módjának komponens-listája), a roadmap és a ciklus-specek kiegészítik (viselkedés, szándék, ábrák); **(b) választásnál** a gerinc a `specs/roadmap.md` (ciklusonkénti „Viselkedés" + „Teszt kritérium", már konszolidálva) **+** az `architecture.md` §0; a ciklus `spec.md`-ket **főleg a mermaid ábrákért és a részletekért** olvasod. **Forrás vs. áthelyezés:** a forrás-fájlok (roadmap, HLD README, POC-leírás, openapi, SKILL) a bootstrap **forrásai** (olvasandók), **nem** költöznek a `docs-generated/`-be.
 - **2.2 — „Későbbi ciklus nyer":** csak az **aktuális állapot** kerül be; ütközésnél a roadmap ciklus-sorrendje szerint a **későbbi ciklus felülír** (pl. `init-hash`, nem `init-cache`). **Megszűnt viselkedés nem kerülhet be.**
 - **2.3 — Bounded delegálás:** a forrásgyűjtést **képességenként** az `as-doc-sync-planner` subagentre delegálod; a fő fázis **komponál**; a fő ágens **kérdez** (DS12).
 - **2.4 — `architecture.md` §0 migráció (DS8):** a §0 (rendszerkép, komponens-felelősségek, adatfolyam, demó-út) átkerül a `system-overview.md`-be; az `architecture.md` tisztán a „hogyan épül/fut" marad, kereszt-linkkel. Az `architecture.md` (és a projekt-specifikus extra doksik) **áthelyezése** a `docs-generated/`-be a 8. munkaterv projekt-szintű lépése.

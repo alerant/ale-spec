@@ -236,6 +236,9 @@ _The items are grouped **per category** (following the category dictionary of `c
 <!-- ANCHOR:DS21-readme-index-vaz -->
 - `<file name>` — <one-line description: what it is, who writes it and when>
 
+<!-- ANCHOR:bootstrap-valasztas -->
+*"`docs-generated/` does not exist yet, so it has to be put together once now. There are two routes: **(a) describing the whole system from the code** — the planner walks the codebase too, and describes every component of the system (a bigger piece of work, approved per capability); **(b) only the cycle** — the documentation describes only what the cycles of the roadmap describe, the rest stated as \"not described yet\". My recommendation: **<(a) | (b)>**, because <one sentence: the codebase holds more code than the roadmap describes (e.g. `<module>`) | the cycles of the roadmap cover the code>. Which do you choose?"*
+
 <!-- ANCHOR:zaro-uzenet -->
    **The closing message:** the phase's own sentence, then the output of `phase-commit.py` — this call **commits too** (by the rules of the *Phase-closing commit*: the write boundary, secret protection, `cycle-status.md`, the commit with the exact message, the self-check), and the closing tail stands at the end of its output: run it, and pass it on **verbatim**; nothing after it. The tail gives the commit line, the link to the description of the next step, the `/clear` prompt and the command, in this order:
 

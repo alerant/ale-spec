@@ -5,7 +5,7 @@ role: "(descriptions.json)"
 called_by: ["skills/08-doc-sync.md"]
 inputs:
   - "The cycle's folder: specs/cycle-NN-<name>/spec.md, plan.md, tasks.md"
-  - "Cycle branch git diff (vs master) or bootstrap source list"
+  - "Cycle branch git diff (vs master) or bootstrap source list — for a bootstrap the mode too: `codebase` (the whole system from the code, with the code folders) or `cycle`"
   - "conventions.md (especially the Project references section)"
   - "Current content of docs-generated/ and header-scope fields"
   - "Current content of specs/test-conventions.md (if it exists) + the cycle's test-report/ result"
@@ -44,7 +44,9 @@ You are the **read-only diagnostic** subagent of the `08-doc-sync` phase. Your t
 2. Read the `## <sec:cv_references>` section of `conventions.md`. If an API descriptor is declared, mark that the DS22 Layer 2 check must run; if not, mark it as skipped.
 3. Walk the `docs-generated/` folder, if it exists. For every file, read the header block:
    `<field:f_covered>`, `<field:f_last_updated>`, `<field:f_generator_scope>`.
-4. If this is a bootstrap run (`docs-generated/system-overview.md` does not exist), return the plan in `temp/doc-sync-plan.md` format, and mark separately that user confirmation is required before starting.
+4. If this is a bootstrap run (`docs-generated/system-overview.md` does not exist), return the plan in `temp/doc-sync-plan.md` format, and mark separately that user confirmation is required before starting. The caller tells you the mode:
+   - **`mode: codebase`** — describing the whole system from the code. You **walk** the code that stands first in the source hierarchy: the code folders you got from the caller (by default `src/` and the code folders of the project), the entry points, the component boundaries (module, package, service), the configuration, the build and CI files. The plan **lists the components of the system** — per component its responsibility in one sentence and the source (`path`) —, and the replacement text of `system-overview.md` / `architecture.md` is built from these; the roadmap and the cycle specs complement the behavior, the intent and the diagrams. If the codebase is big, split the plan **per capability**, so the approval can be sliced; you do not have to dig deep into each component — the goal is the system picture, not retelling the code.
+   - **`mode: cycle`** — today's course: the backbone is the roadmap and §0 of `architecture.md`; you read the code only at the affected parts of the cycle. Into the skeleton of `system-overview.md` you put one explicit line: the rest of the system is **not described yet** (listing the main folders of the codebase).
 5. If this is an incremental run, return the plan in `specs/cycle-NN-<name>/doc-sync-plan.md` format.
 
 ## Mechanical rule for affectedness

@@ -175,7 +175,7 @@ The heavy work (collecting the sources, the per-file diagnosis, the drift findin
 
 **The steps of producing the plan:**
 1. The `as-doc-sync-planner` subagent is given by the **installed agent definition** of the platform — call it by this name, do not look for it as a file in the project.
-2. Start it, handing over: the folder of the cycle (`spec.md`/`plan.md`/`tasks.md`), the `git diff` of the cycle against `master`, `conventions.md` (with the `## <sec:cv_references>`), and the current content of the `docs-generated/` folder.
+2. Start it, handing over: the folder of the cycle (`spec.md`/`plan.md`/`tasks.md`), the `git diff` of the cycle against `master`, `conventions.md` (with the `## <sec:cv_references>`), and the current content of the `docs-generated/` folder. For a bootstrap the choice too (`mode: codebase` on route (a) — then the root of the codebase and the code folders of the project too —, `mode: cycle` on route (b)).
 3. The subagent returns the **checkable plan per file** (for every file of the folder + for the new files needed: "what has to be done" or "no action" + the drift findings) **and, for every `<status:op_reconciliation>`/`<status:op_new>` item, the finished `<field:f_replacement_text>`** (the current snippet to be replaced + the new text written). **The subagent's question proposals go into `doc-sync-questions.md`, not into the plan** — only a tickable item and a replacement text stand in the plan. **The main agent writes the plan AND the replacement texts into `doc-sync-plan.md`** (incrementally: `specs/cycle-NN-<cycle-name>/doc-sync-plan.md`; at the bootstrap: `temp/doc-sync-plan.md`) — this way the replacement text is persistent, and the resume of an interrupted run continues from the file (DS10). Since the subagent **has already read** the whole content of `docs-generated/` and written the replacement text, the main agent does **not have to read and recompose** the files — it only applies.
 
 <!-- INCLUDE:shared/subagent-missing.md -->
@@ -228,9 +228,18 @@ It is **FORBIDDEN** to rephrase the untouched parts of `docs-generated/`, to rew
 
 It runs if `system-overview.md` does **not** exist. This is a **one-off large piece of work** → an **explicit user confirmation is needed** before the start. The working files (`doc-sync-plan.md`, `doc-sync-questions.md`) go into the root `temp/` folder (there is no active cycle).
 
+**First the choice — what the bootstrap describes** (for an existing codebase this is the deciding question: there the roadmap often describes a single cycle, the rest of the system lives in the code). In one question, with a recommendation:
+
+<!-- INCLUDE:lang/08-doc-sync.md#bootstrap-valasztas -->
+
+- **(a) the whole system from the code** — `as-doc-sync-planner` runs in **codebase mode**: it walks the codebase too (the entry points, the components, the configuration, the build and CI files), and lists the components of the system in the plan; the roadmap and the cycle specs are supplementary sources. The plan is bigger this way, so its approval (2.7) goes sliced per capability.
+- **(b) only the cycle** — today's mechanics (below): the backbone is the roadmap; `system-overview.md` states in one explicit line that the rest of the system is **not described yet**, and which part that is (the main folders of the codebase).
+
+**The recommendation is (a)** if the codebase holds more code than the cycles of the roadmap describe (`src/` — or the code folders of the project — contains a module or component no cycle names); otherwise (b). The choice goes into the header of `temp/doc-sync-plan.md` (`Bootstrap: from the code` / `Bootstrap: only the cycle`), so an interrupted run continues with the same. After the choice comes the confirmation of the work plan, as before.
+
 The mechanics of the bootstrap:
 
-- **2.1 — Source priority (DS6):** the backbone is `specs/roadmap.md` (the "Behavior" + "Test criterion" per cycle, already consolidated) **+** `architecture.md` §0; you read the cycle `spec.md` files **mainly for the mermaid diagrams and the details**. **Source vs. moving:** the source files (the roadmap, the HLD README, the POC description, the openapi, the SKILL) are the **sources** of the bootstrap (to be read), they do **not** move into `docs-generated/`.
+- **2.1 — Source priority (DS6):** **on choice (a)** the backbone is the codebase (the component list of the planner's codebase mode), the roadmap and the cycle specs complement it (behavior, intent, diagrams); **on choice (b)** the backbone is `specs/roadmap.md` (the "Behavior" + "Test criterion" per cycle, already consolidated) **+** `architecture.md` §0; you read the cycle `spec.md` files **mainly for the mermaid diagrams and the details**. **Source vs. moving:** the source files (the roadmap, the HLD README, the POC description, the openapi, the SKILL) are the **sources** of the bootstrap (to be read), they do **not** move into `docs-generated/`.
 - **2.2 — "The later cycle wins":** only the **current state** gets in; in case of a conflict, according to the cycle order of the roadmap, the **later cycle overrides** (e.g. `init-hash`, not `init-cache`). **A behavior that ceased must not get in.**
 - **2.3 — Bounded delegation:** you delegate the source collection **per capability** to the `as-doc-sync-planner` subagent; the main phase **composes**; the main agent **asks** (DS12).
 - **2.4 — The `architecture.md` §0 migration (DS8):** the §0 (the system picture, the component responsibilities, the data flow, the demo path) moves over into `system-overview.md`; `architecture.md` stays purely the "how it is built/runs", with a cross-link. **Moving** `architecture.md` (and the project-specific extra documents) into `docs-generated/` is a project-level step of work plan 8.

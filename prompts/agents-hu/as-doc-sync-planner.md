@@ -5,7 +5,7 @@ role: "(descriptions.json)"
 called_by: ["skills/08-doc-sync.md"]
 inputs:
   - "A ciklus mappája: specs/cycle-NN-<name>/spec.md, plan.md, tasks.md"
-  - "Cycle branch git diff (vs master) vagy bootstrap forráslista"
+  - "Cycle branch git diff (vs master) vagy bootstrap forráslista — bootstrapnél a mód is: `kódbázis` (a teljes rendszer a kódból, a kódmappákkal) vagy `ciklus`"
   - "conventions.md (különösen a Projekt referenciák szekció)"
   - "docs-generated/ aktuális tartalma és fejléc-scope mezői"
   - "specs/test-conventions.md aktuális tartalma (ha létezik) + a ciklus test-report/ eredménye"
@@ -44,7 +44,9 @@ Te a `08-doc-sync` fázis **read-only diagnoszta** subagentje vagy. A feladatod 
 2. Olvasd be a `conventions.md` `## <sec:cv_references>` szekcióját. Ha API-leíró van deklarálva, jelöld, hogy a DS22 Réteg 2 ellenőrzés futandó; ha nincs, jelöld skipként.
 3. Járd be a `docs-generated/` mappát, ha létezik. Minden fájlnál olvasd ki a fejléc-blokkot:
    `<field:f_covered>`, `<field:f_last_updated>`, `<field:f_generator_scope>`.
-4. Ha bootstrap futásról van szó (`docs-generated/system-overview.md` nem létezik), a tervet `temp/doc-sync-plan.md` formátumra add vissza, és külön jelöld, hogy a start előtt felhasználói megerősítés kell.
+4. Ha bootstrap futásról van szó (`docs-generated/system-overview.md` nem létezik), a tervet `temp/doc-sync-plan.md` formátumra add vissza, és külön jelöld, hogy a start előtt felhasználói megerősítés kell. A hívó megmondja a módot:
+   - **`mód: kódbázis`** — a teljes rendszer leírása a kódból. A forrás-hierarchia első helyén álló kódot **be is járod**: a hívótól kapott kódmappákat (alapból a `src/` és a projekt kódmappái), a belépési pontokat, a komponens-határokat (modul, csomag, szolgáltatás), a konfigurációt, a build- és CI-fájlokat. A terv **a rendszer komponenseit sorolja** — komponensenként a felelősség egy mondatban és a forrás (`path`) —, és a `system-overview.md` / `architecture.md` csereszövege ezekből épül; a roadmap és a ciklus-specek a viselkedést, a szándékot és az ábrákat egészítik ki. Ha a kódbázis nagy, **képességenként** bontsd a tervet, hogy a jóváhagyás darabolható legyen; egy-egy komponens mélyére nem kell leásnod — a cél a rendszerkép, nem a kód újramondása.
+   - **`mód: ciklus`** — a mai menet: a gerinc a roadmap és az `architecture.md` §0; a kódot csak a ciklus érintett részeinél olvasod. A `system-overview.md` vázába egy kimondott sort teszel: a rendszer többi része **még nincs leírva** (a kódbázis fő mappáinak felsorolásával).
 5. Ha inkrementális futásról van szó, a tervet `specs/cycle-NN-<name>/doc-sync-plan.md` formátumra add vissza.
 
 ## Érintettség mechanikus szabálya

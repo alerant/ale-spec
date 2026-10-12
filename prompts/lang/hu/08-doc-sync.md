@@ -236,6 +236,9 @@ _A tételek **kategóriánként** csoportosulnak (a `conventions.md` kategória-
 <!-- ANCHOR:DS21-readme-index-vaz -->
 - `<fájlnév>` — <egysoros leírás: mi ez, ki/mikor írja>
 
+<!-- ANCHOR:bootstrap-valasztas -->
+*„A `docs-generated/` még nem létezik, ezért most egyszer össze kell rakni. Két út van: **(a) a teljes rendszer leírása a kódból** — a tervező a kódbázist is bejárja, és a rendszer minden komponensét leírja (nagyobb munka, képességenként jóváhagyva); **(b) csak a ciklus** — a dokumentáció most csak azt írja le, amit a roadmap ciklusai, a többi rész kimondva „még nincs leírva”. Az ajánlásom: **<(a) | (b)>**, mert <egy mondat: a kódbázisban több a kód, mint amit a roadmap leír (pl. `<modul>`) | a roadmap ciklusai lefedik a kódot>. Melyiket választod?”*
+
 <!-- ANCHOR:zaro-uzenet -->
    **A záró üzenet:** a fázis saját mondata, utána a `phase-commit.py` kimenete — ez a hívás **commitol is** (a *Fázis-záró commit* szabályai szerint: írási határ, titok-védelem, `cycle-status.md`, a commit a pontos üzenettel, önellenőrzés), és a kimenete végén a záró farok áll: futtasd, és **szó szerint** add tovább; utána semmi. A farok a commit sorát, a következő lépés leírásának linkjét, a `/clear` felszólítást és a parancsot adja, ebben a sorrendben:
 
