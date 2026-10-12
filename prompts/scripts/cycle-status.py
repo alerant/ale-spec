@@ -792,6 +792,64 @@ def _dod_rows(closed):
     return []
 
 
+def _junit_case_green(xml_path, name):
+    """True, ha a JUnit XML-ben a `name` (`<classname> > <name>`, osztály nélkül csak a
+    név — ahogy a `run-tests.py` a bukott tételeket írja) eset zöld: nincs hibája,
+    bukása, kihagyása; False, ha nem zöld vagy nincs benne; None, ha nem JUnit-fájl."""
+    import xml.etree.ElementTree as ET
+    try:
+        root = ET.parse(xml_path).getroot()
+    except Exception:          # noqa: BLE001 — nem JUnit (vagy nem XML) formátum
+        return None
+    if root.tag not in ("testsuite", "testsuites"):
+        return None
+    found = False
+    for case in root.iter("testcase"):
+        cls, nm = case.get("classname", ""), case.get("name", "")
+        full = f"{cls} > {nm}".strip(" >") if cls else nm
+        if full != name:
+            continue
+        if any(case.find(t) is not None for t in ("failure", "error", "skipped")):
+            return False
+        found = True
+    return found
+
+
+def bug_results(cycle_path, round_path):
+    """[(hibajegy, eredmény, teszt)] a ciklus hibajegyeiről: `igazolva`, ha a
+    `Reprodukáló teszt neve` mezőben álló teszt a kör `results.json`-jában hivatkozott
+    JUnit-fájlok egyikében zöld; `nem hiba` a `Lezárva — nem hiba` hibajegynél;
+    egyébként `nem igazolt` (nincs teszt, nem futott, nem zöld, vagy nem JUnit)."""
+    out = []
+    reports = sorted(Path(cycle_path).glob("bugfix-*/bug-report.md"))
+    if not reports:
+        return out
+    files = []
+    try:
+        data = json.loads((Path(round_path) / "results.json").read_text(encoding="utf-8"))
+        for entry in data.get("results", []):
+            ref = entry.get("eredmeny")
+            if not ref:
+                continue
+            for cand in (Path(ref), Path(round_path) / Path(ref).name):
+                if cand.is_file():
+                    files.append(cand)
+                    break
+    except (OSError, ValueError, AttributeError):
+        pass
+    not_a_bug = st("bugfix_not_a_bug").lower()
+    for report in reports:
+        status = (_header_field(report, "f_status") or "").strip("` ").lower()
+        name = (_header_field(report, "f_repro_test_name") or "").strip("` ")
+        if status.startswith(not_a_bug):
+            out.append((report.parent.name, ui("cs_bug_not_a_bug"), None))
+            continue
+        green = bool(name) and name != "—" and any(_junit_case_green(f, name) for f in files)
+        out.append((report.parent.name, ui("cs_bug_verified" if green else "cs_bug_unverified"),
+                    name if name and name != "—" else None))
+    return out
+
+
 def cycle_result(cycle_path, is_full_flow):
     """Az „Eredmény” rész sorai, vagy [], amíg a validálás nem PASS."""
     val = rr.report_path(cycle_path)
@@ -827,6 +885,10 @@ def cycle_result(cycle_path, is_full_flow):
     open_items = [f"`{f['id']}` ({f['severity']}) — {f['what']}"
                   for f in rr.findings(last["block"]) if wontfix in f["fate"].lower()]
     open_items += [f"{ui('cs_pending_drift')}: {d}" for d in pending_drifts(cycle_path)]
+    bugs = bug_results(cycle_path, rr.round_dir(cycle_path, last["num"], rr.base_of_report(val)))
+    if bugs:
+        lines += ["", f"### {ui('cs_bug_reports')}", ""]
+        lines += [f"- `{n}` — {res}" + (f" (`{t}`)" if t else "") for n, res, t in bugs]
     lines += ["", f"### {ui('cs_result_open')}", ""]
     lines += [f"- {x}" for x in open_items] or [ui("cs_result_nothing_open")]
     review = rr.review_path(cycle_path, last["num"], rr.base_of_report(val))

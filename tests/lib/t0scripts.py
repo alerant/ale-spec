@@ -536,6 +536,47 @@ def _pcm_bugfix_secret(ctx):
     return done(ctx, problems)
 
 
+# ── cycle-status — a hibajegyek eredménye az „Eredmény” részben ──────────────
+
+JUNIT = ('<?xml version="1.0"?>\n<testsuite tests="3" failures="1" skipped="1">\n'
+         '<testcase classname="tests.test_app" name="test_fixed"/>\n'
+         '<testcase classname="tests.test_app" name="test_still_red"><failure>x</failure></testcase>\n'
+         '<testcase classname="tests.test_app" name="test_skipped"><skipped/></testcase>\n</testsuite>\n')
+
+
+def _cs_bug_results(ctx):
+    """`igazolva` csak zöld reprodukáló teszttel; teszt nélkül, piros vagy kihagyott teszttel
+    `nem igazolt`; a `Lezárva — nem hiba` hibajegy sorában `nem hiba`."""
+    c = "specs/cycle-01-x"
+    rd = f"{c}/test-report/validate/round-01"
+    bug = "# Hibajegy {n} — x\n\n**Státusz:** {st}\n**Reprodukáló teszt neve:** {t}\n"
+    files = {
+        f"{c}/spec.md": "# Spec\n\n**Státusz:** Tervezésre kész\n",
+        f"{c}/test-report/validate/validation-report.md": "# Validálás\n\n## Kör 01 — teljes kör — PASS\n\nrendben\n",
+        f"{rd}/junit.xml": JUNIT,
+        f"{rd}/results.json": json.dumps({"results": [{"kategoria": "unit", "eredmeny": f"{rd}/junit.xml"}]}),
+        f"{c}/bugfix-01/bug-report.md": bug.format(n="01", st="Bedolgozva (cycle-01, 02)", t="tests.test_app > test_fixed"),
+        f"{c}/bugfix-02/bug-report.md": bug.format(n="02", st="Bedolgozva (cycle-01, 02)", t="tests.test_app > test_still_red"),
+        f"{c}/bugfix-03/bug-report.md": bug.format(n="03", st="Bedolgozva (cycle-01, 02)", t="—"),
+        f"{c}/bugfix-04/bug-report.md": bug.format(n="04", st="Lezárva — nem hiba", t="—"),
+        f"{c}/bugfix-05/bug-report.md": bug.format(n="05", st="Bedolgozva (cycle-01, 02)", t="tests.test_app > test_skipped"),
+    }
+    root = project(ctx, conventions(), files=files, branch="feature/cycle-01-x")
+    r = script(ctx, "cycle-status.py", c, "--write", cwd=root)
+    problems = []
+    out = root / c / "cycle-status.md"
+    text = out.read_text(encoding="utf-8") if out.is_file() else ""
+    if r.returncode != 0 or not text:
+        return done(ctx, [f"cycle-status --write: rc={r.returncode} — {(r.stdout + r.stderr).strip()[-200:]}"])
+    want = {"bugfix-01": "igazolva", "bugfix-02": "nem igazolt", "bugfix-03": "nem igazolt",
+            "bugfix-04": "nem hiba", "bugfix-05": "nem igazolt"}
+    for name, verdict in want.items():
+        line = next((ln for ln in text.splitlines() if ln.startswith(f"- `{name}` — ")), "")
+        if not line[len(f"- `{name}` — "):].startswith(verdict):
+            problems.append(f"{name}: várt `{verdict}`, a sor: {line!r}")
+    return done(ctx, problems)
+
+
 # ── round-log — az LLM-szöveg fájlon át ──────────────────────────────────────
 
 def _round_log_files(ctx):
@@ -673,6 +714,7 @@ CASES = [
     ("phase-commit/report-bug-secret", _pcm_bugfix_secret),
     ("secrets-check/paths", _sx_paths),
     ("round-log/items-file", _round_log_files),
+    ("cycle-status/bug-results", _cs_bug_results),
     ("install/python-prefix", _python_prefix),
     ("encoding/cp1252", _cp1252),
 ]
