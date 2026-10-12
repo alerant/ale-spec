@@ -51,7 +51,7 @@ Ez a folyamat **3a. fázisa (0–9)**: 0-init · 1-ciklusok · 2-spec · **3a-k�
 | Előfeltétel | `spec.md` = `<status:ready_for_plan>`, `conventions.md` létezik, tiszta munkafa. |
 | Nyitott kérdések | Minden kérdés a `plan-questions.md`-be; **a kérdéseid a kódról szólnak** — teszt-stratégiáról, mock-szintről, teszt-receptről nem kérdezel (az E2E teszt-stratégia a `03b` első kérdése). |
 | Kontextus | Spec + dokumentáció; forrásfájlokat az `as-researcher` subagent azonosítja. |
-| Plan struktúra | <sec:goal_and_approach> (alatta: <sec:architecture_in_cycle>), <sec:affected_components>, <sec:environment_coords>, <sec:planned_changes>, <sec:new_dependencies>, <sec:config_build_changes>, <sec:schema_artifacts>, <sec:reverse_coverage>, <sec:risks_and_decisions>. |
+| Plan struktúra | <sec:goal_and_approach> (alatta: <sec:architecture_in_cycle>), <sec:affected_components>, <sec:environment_coords>, <sec:planned_changes>, <sec:new_dependencies>, <sec:config_build_changes>, <sec:schema_artifacts>, <sec:reverse_coverage>, <sec:risks_and_decisions> (alatta: <sec:decision_table>). |
 | Szekció-ID | Minden végrehajtható terv-szekció címében stabil `[P-…]` azonosító (PID1) — a `tasks.md` erre hivatkozik, nem sorszámra. Kiadott ID soha nem változik. |
 | Scope-kapu | Minden plan-képességhez spec-forrás (követelmény/`DoD-NN`) — `<sec:reverse_coverage>` tábla (SC1), az első oszlopban a szekció `[P-…]` azonosítójával; ami nincs, az vissza a 02-be vagy `<sec:out_of_scope>`. |
 | Fázis-átadás | `plan-input-from-prev.md` beolvasva és lezárva; a nem ide tartozó infó a `tasks-`/`validate-input-from-prev.md`-be (IP1). |
@@ -433,7 +433,7 @@ _Ha ez a szintű részletesség nem érhető el a spec alapján, olvasd be az é
 
 ## <sec:new_dependencies>
 
-_Új csomagok és külső függőségek, ha a ciklus igényli — tech stacktől függetlenül (npm, Maven, pip, stb.). Ha nincs új függőség, ezt explicit írd ki: "Nincs új függőség."_
+_Új csomagok és külső függőségek, ha a ciklus igényli — tech stacktől függetlenül (npm, Maven, pip, stb.). Ha nincs új függőség, ezt explicit írd ki: "<status:no_new_dependency>."_
 
 ## <sec:config_build_changes>
 
@@ -489,6 +489,14 @@ _(A `<sec:testing_strategy>`-tól a `<sec:verification_strategy>`-ig tartó szek
 ## <sec:risks_and_decisions>
 
 _Mi sülhet el rosszul? Hol van választási lehetőség, és melyiket választjuk, miért?_
+
+### <sec:decision_table>
+
+_Minden `[P-…]`, amely új réteget, absztrakciót, függőséget vagy a `conventions.md` architektúrájától eltérő hívást vezet be, egy sor: a döntés, a választott megoldás, az elvetett egyszerűbb alternatíva (a meglévő eszköz, a standard könyvtár, egy réteggel kevesebb), és miért nem elég. Ha nincs ilyen, egyetlen sor: `<status:dt_none>` (a többi cella `—`)._
+
+| <field:f_dt_decision> | <field:f_dt_choice> | <field:f_dt_simpler> | <field:f_dt_why_not> |
+|---|---|---|---|
+| `[P-…]` — <döntés> | <választott megoldás> | <elvetett egyszerűbb alternatíva> | <konkrét ok> |
 \`\`\`
 
 ---

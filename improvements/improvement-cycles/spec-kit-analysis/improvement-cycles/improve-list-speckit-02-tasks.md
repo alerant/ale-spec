@@ -33,7 +33,7 @@
 - [x] `P3` — Feltevések: kulcs, spec-sablon, státusz-szabály, minőségkapu, plan-oldal (`D3`)
 - [x] `P4` — elavult mondat (`D5`)
 - [x] `P5` — DoD-lefedés: minőségkapu, `as-analyzer` (`D6`)
-- [ ] `P6` — döntés-tábla a `03a`-ban, gépi meglét-ellenőrzés (`D7`)
+- [x] `P6` — döntés-tábla a `03a`-ban, gépi meglét-ellenőrzés (`D7`)
 - [ ] `P7` — terminológia; a spec `Kapu:` sora (`D8`, `D9`)
 - [ ] `P8` — a `cycle-status.md` „Eredmény” része (`D10`)
 - [ ] `P9` — quick-flow, méret ≤ 445 (`D11`)

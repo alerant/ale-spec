@@ -166,6 +166,16 @@ Mit ellenőriz:
                                        (vesszővel több) vagy `—`. AT1/AT2 csak a
                                        `Piszkozat` / `Nyitott kérdések vannak`
                                        tervnél blokkol, egyébként figyelmeztet
+  DT1 döntés-tábla a tervben          — a `Kockázatok és döntési pontok`
+                                       alatt a `### Döntések és egyszerűbb
+                                       alternatívák` tábla megvan, a fejléce a
+                                       négy oszlop, legalább egy sora van (egy
+                                       kimondott „nincs” sor is elég)
+  DT2 új függőség → valódi sor          — ha az `Új függőségek` szakasz nem
+                                       „nincs”, a táblában nem csak a „nincs”
+                                       sor áll. DT1/DT2 az AT1-hez hasonlóan
+                                       csak a `Piszkozat` / `Nyitott kérdések
+                                       vannak` tervnél blokkol
   EV1 cél-környezet deklarálva         — a `Környezeti koordináták` szekcióban
                                        ott a `**Cél-környezet:**` mező
   EV2 kategóriánkénti `Környezet`      — a gépi futtatási tábla minden sora
@@ -2184,6 +2194,76 @@ def check_architecture(plan_text, conventions_path, f):
             bad = ", ".join(f"`{v}`" for v in unknown) or ui("ag_c025")
             report("AT2", "03", ui("ag_layer_unknown", v1=e['id'], v2=fld('f_layer'), bad=bad, v3=sec('cv_architecture'), allowed=allowed) + tail)
 
+
+# ── DT1 / DT2 — döntés-tábla a `Kockázatok és döntési pontok` alatt ──────────
+# Miért kell: a terv indokolatlan bonyolítását (új réteg, absztrakció, függőség,
+# az architektúrától eltérő hívás) semmi nem kérdezte — a minőségkapu csak az
+# eldöntetlen alternatívát tiltotta. A tábla minden ilyen `[P-…]`-hoz kimondja az
+# elvetett, egyszerűbb alternatívát és azt, miért nem elég; ha nincs ilyen, egy
+# kimondott „nincs” sor áll benne. A gép csak a MEGLÉTET méri (DT1: a tábla
+# megvan, a fejléce a négy oszlop, legalább egy sora van; DT2: új függőség mellett
+# nem csak a „nincs” sor áll benne); a tartalmát az `as-analyzer` ítéli meg.
+# Átmenet: ugyanaz, mint az AT1-nél — a már jóváhagyott terv csak figyelmeztet.
+
+DT_FIELDS = ("f_dt_decision", "f_dt_choice", "f_dt_simpler", "f_dt_why_not")
+
+
+def _dt_norm(cell):
+    return cell.strip().strip("`*_").strip().rstrip(".").strip().lower()
+
+
+def _new_dependencies_none(plan_text):
+    """Igaz, ha a `Új függőségek` szakasz nem sorol új függőséget (hiányzik, csak
+    sablon-szöveg áll benne, vagy kimondja: nincs)."""
+    body = _heading_body(plan_text, sec("new_dependencies"), level=2)
+    if body is None:
+        return True
+    lines = [l.strip() for l in body.splitlines()
+             if l.strip() and not l.strip().startswith("_")]
+    if not lines:
+        return True
+    text = _dt_norm(" ".join(lines))
+    nones = {_dt_norm(st("no_new_dependency")), _dt_norm(st("none_marker")),
+             _dt_norm(st("dt_none"))} | {_dt_norm(v) for v in AT_NONE_VALUES}
+    return text in nones or _dt_norm(st("no_new_dependency")) in text
+
+
+def check_decision_table(plan_text, f):
+    """DT1 — a döntés-tábla megléte és alakja; DT2 — új függőség mellett nem csak „nincs”."""
+    blocking = _at_blocking(plan_text)
+    report = f.add if blocking else f.suggest
+    tail = ("" if blocking else
+            ui("ag_c001", v1=_plan_status(plan_text) or '?'))
+    title = f"### {sec('decision_table')}"
+    cols = " | ".join(fld(k) for k in DT_FIELDS)
+    none = st("dt_none")
+    body = _heading_body(plan_text, sec("decision_table"), level=3)
+    rows = [r.strip() for r in (body or "").splitlines() if TABLE_ROW_RE.match(r)]
+    if body is None or not rows:
+        what = ui("ag_c012") if body is None else ui("ag_c013")
+        report("DT1", "03", ui("ag_dt_missing", what=what, title=title, v1=sec('risks_and_decisions'),
+                               cols=cols, none=none) + tail)
+        return
+    header, data = None, []
+    for row in rows:
+        if SEPARATOR_ROW_RE.match(row):
+            continue
+        cells = [c.strip() for c in split_cells(row.strip("|"))]
+        if header is None:
+            header = cells
+            continue
+        if any(_dt_norm(c) for c in cells):
+            data.append(cells)
+    expected = [_dt_norm(fld(k)) for k in DT_FIELDS]
+    if [_dt_norm(c) for c in (header or [])][:4] != expected:
+        report("DT1", "03", ui("ag_dt_header", title=title, cols=cols) + tail)
+        return
+    if not data:
+        report("DT1", "03", ui("ag_dt_empty", title=title, none=none) + tail)
+        return
+    real = [c for c in data if _dt_norm(c[0]) != _dt_norm(none)]
+    if not real and not _new_dependencies_none(plan_text):
+        report("DT2", "03", ui("ag_dt_only_none", title=title, none=none, v1=sec('new_dependencies')) + tail)
 
 # ── TS7 — spec-teszteset → `TS-NN` (a szerkezet-másolás ellen) ───────────────
 # Miért kell: egy éles ciklusban a plan a spec teszt-szekciójának SAJÁT
@@ -4399,6 +4479,7 @@ def main():
         check_task_test_refs(plan_text, tasks_text, f)
     check_planned_change_purpose(plan_text, f)
     check_architecture(plan_text, Path(args.conventions), f)
+    check_decision_table(plan_text, f)
     check_target_environment(plan_text, f, code_only=code_only)
     check_judgment_candidates(plan_text, tasks_text, f)
 

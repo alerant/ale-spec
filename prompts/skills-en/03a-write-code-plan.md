@@ -51,7 +51,7 @@ This is **phase 3a (0–9)** of the process: 0-init · 1-cycles · 2-spec · **3
 | Prerequisite | `spec.md` = `<status:ready_for_plan>`, `conventions.md` exists, a clean working tree. |
 | Open questions | Every question into `plan-questions.md`; **your questions are about the code** — you do not ask about the test strategy, the mocking level or a test recipe (the E2E test strategy is the first question of `03b`). |
 | Context | The spec + the documentation; the source files are identified by the `as-researcher` subagent. |
-| Plan structure | <sec:goal_and_approach> (below it: <sec:architecture_in_cycle>), <sec:affected_components>, <sec:environment_coords>, <sec:planned_changes>, <sec:new_dependencies>, <sec:config_build_changes>, <sec:schema_artifacts>, <sec:reverse_coverage>, <sec:risks_and_decisions>. |
+| Plan structure | <sec:goal_and_approach> (below it: <sec:architecture_in_cycle>), <sec:affected_components>, <sec:environment_coords>, <sec:planned_changes>, <sec:new_dependencies>, <sec:config_build_changes>, <sec:schema_artifacts>, <sec:reverse_coverage>, <sec:risks_and_decisions> (below it: <sec:decision_table>). |
 | Section ID | A stable `[P-…]` identifier in the title of every executable plan section (PID1) — `tasks.md` references this, not an ordinal. An ID once issued never changes. |
 | The scope gate | A spec source (a requirement/`DoD-NN`) for every plan capability — the `<sec:reverse_coverage>` table (SC1), with the `[P-…]` identifier of the section in the first column; whatever has none goes back into 02 or into `<sec:out_of_scope>`. |
 | Phase handover | `plan-input-from-prev.md` read and closed; the information that does not belong here into `tasks-`/`validate-input-from-prev.md` (IP1). |
@@ -433,7 +433,7 @@ For a new component the `README.md` is a mandatory deliverable — add it explic
 
 ## <sec:new_dependencies>
 
-_New packages and external dependencies, if the cycle requires them — regardless of the tech stack (npm, Maven, pip, etc.). If there is no new dependency, write it out explicitly: "There is no new dependency."_
+_New packages and external dependencies, if the cycle requires them — regardless of the tech stack (npm, Maven, pip, etc.). If there is no new dependency, write it out explicitly: "<status:no_new_dependency>."_
 
 ## <sec:config_build_changes>
 
@@ -489,6 +489,14 @@ _(The sections from `<sec:testing_strategy>` to `<sec:verification_strategy>` ar
 ## <sec:risks_and_decisions>
 
 _What can go wrong? Where is there a choice, and which one do we choose, why?_
+
+### <sec:decision_table>
+
+_Every `[P-…]` that introduces a new layer, abstraction, dependency or a call deviating from the architecture of `conventions.md` is one row: the decision, the chosen solution, the rejected simpler alternative (the existing tool, the standard library, one layer fewer), and why it is not enough. If there is none, one single row: `<status:dt_none>` (the other cells `—`)._
+
+| <field:f_dt_decision> | <field:f_dt_choice> | <field:f_dt_simpler> | <field:f_dt_why_not> |
+|---|---|---|---|
+| `[P-…]` — <decision> | <chosen solution> | <rejected simpler alternative> | <concrete reason> |
 \`\`\`
 
 ---
