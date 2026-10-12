@@ -325,7 +325,7 @@ A kérdések felfedezéséhez menj végig az alábbi **10 kategórián**, és ah
 9. **Observability** — naplózás, metrika, trace. (pl. „Mit kell naplózni a flow-ban korrelációhoz?")
 10. **Egyéb** — minden, ami a fentiekbe nem fér be, de tisztázandó.
 
-Ez csak a **kérdés-felfedezés segédlete** — a meglévő `spec-questions.md` flow változatlan.
+Ez csak a **kérdés-felfedezés segédlete** — a kérdések sorrendjét nem a kategória adja, hanem a kérdezési kör szabálya (a *Nyitott kérdések kezelése* alatt); a meglévő `spec-questions.md` flow változatlan.
 
 ---
 
@@ -355,7 +355,9 @@ Az új kérdést mindig a lista végére fűzd, a következő szekvenciális `Kn
 
 ### Iterációs szabályok
 
-1. Ha van `[ ]` státuszú kérdés a `spec-questions.md`-ben, tegyél fel **egyet**, és várd meg a választ. Ne zúdítsd rá egyszerre az összes kérdést a felhasználóra. **Minden alkalommal, amikor kérdést teszel fel vagy jóváhagyást/véleményezést kérsz, a válaszod végén kötelezően helyezz el egy közvetlen, kattintható markdown linket az érintett fájlokra (pl. `[spec-questions.md](file:///abszolút/útvonal/specs/cycle-NN-name/spec-questions.md)` formában).**
+<!-- INCLUDE:shared/questions.md#questions-round -->
+
+1. Ha van `[ ]` státuszú kérdés a `spec-questions.md`-ben, tedd fel őket egy körben, a fenti sorrendben és plafonnal, és várd meg a választ. **Minden alkalommal, amikor kérdést teszel fel vagy jóváhagyást/véleményezést kérsz, a válaszod végén kötelezően helyezz el egy közvetlen, kattintható markdown linket az érintett fájlokra (pl. `[spec-questions.md](file:///abszolút/útvonal/specs/cycle-NN-name/spec-questions.md)` formában).**
 2. Ha a kérdés megválaszolódott: jelöld `[x]`-szel a `spec-questions.md`-ben, írj mellé egy soros összefoglalót (`→ ...`), és vezessük át a döntést a `spec.md` megfelelő szekciójába.
 3. Ha a válasz új kérdést nyit meg: azonnal vedd fel a `spec-questions.md` lista végére a következő `Knn` számmal, mielőtt folytatnád.
 4. Addig iterálj, amíg minden kérdés `[x]` státuszban van.
@@ -376,7 +378,7 @@ Minden iteráció indítható új kontextussal: elég a `spec.md` és a `spec-qu
 
 Ha az alábbiak bármelyike teljesül, **STOP — állj meg és ne lépj tovább**:
 
-- **Van `[ ]` státuszú kérdés a `spec-questions.md`-ben** — tegyél fel egyet a felhasználónak, várj a válaszra, majd folytasd. Ne tegyél fel több kérdést egyszerre.
+- **Van `[ ]` státuszú kérdés a `spec-questions.md`-ben** — tedd fel őket egy kérdezési körben (legfeljebb 5, hatás szerinti sorrendben), várj a válaszra, majd folytasd.
 - **A minőségellenőrzés hibát talált** — javítsd a hibát, majd futtasd újra. Ne állítsd `<status:ready_for_plan>`-re a státuszt, amíg nem ment át.
 - **A felhasználó megerősítése hiányzik** — a státusz `<status:ready_for_plan>`-re csak explicit megerősítés után állítható. Ne állítsd át kérdezés nélkül.
 - **A spec plan-tartalmú elemet tartalmaz** (pl. technológiaválasztás, implementációs részlet, konkrét fájlterv) — töröld, nem spec-be való.

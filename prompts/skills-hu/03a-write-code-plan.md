@@ -121,7 +121,7 @@ Ha a plan fázis megszakad és új sessionban folytatódik:
 ```
 1. Olvasd be a plan-questions.md aktuális állapotát (ha létezik).
    → Menj végig a kérdéseken sorban: [x]-eket átugorhatod, [ ]-eket
-     egyenként tisztázd. Ha egy [x] áttekintésekor új kérdés merül fel,
+     egy kérdezési körben tisztázd. Ha egy [x] áttekintésekor új kérdés merül fel,
      vedd fel a lista végére új Knn számmal.
 
 2. Csak akkor írj/folytass kód-terv szekciókat, ha minden kérdés [x].
@@ -156,19 +156,21 @@ Az új kérdést mindig a lista végére fűzd, a következő szekvenciális `Kn
 
 > **Ugyanezt a fájlt a `03b-write-test-plan` folytatja** a következő szabad `Knn` számmal. A bejegyzéseket **ne számozd újra, és ne töröld**.
 
+<!-- INCLUDE:shared/questions.md#questions-round -->
+
 ### Munkafolyamat
 
 1. **Induláskor:** mielőtt bármilyen plan szekciót megírsz, olvasd be a spec-et és az érintett forrásfájlokat, és azonosítsd az összes felmerülő kérdést — beleértve a spec-ben jelzett _„Technológiai alapdöntések tisztázandók a plan fázisban"_ pontokat is. Vedd fel mindegyiket a `plan-questions.md`-be `- [ ] Knn` formátumban, szekvenciális számozással (K01, K02, ...). Ha már vannak korábbi kérdések a fájlban, folytasd a számozást onnan — a régi bejegyzéseket ne módosítsd, ne töröld. Ha kérdések kerülnek a `plan-questions.md`-be, állítsd a `plan.md` státuszát `<status:open_questions>`-ra.
 
     > **A kérdéseid a kódról szólnak.** Teszt-stratégiáról, mock-szintről, teszt-infrastruktúráról, teszt-receptről, teszt-eszközről és tesztfájlról **nem kérdezel**: ezeket a `03b-write-test-plan` egyezteti, a saját első kérdésével (E2E teszt-stratégia).
 
-2. **Tisztázás:** kérdésenként haladj — egyszerre csak egyet tegyél fel a felhasználónak. Ha megérkezett a válasz: jelöld `[x]`-szel a `plan-questions.md`-ben, és írj mellé egy soros összefoglalót a döntésről (`→ ...`). Ha a válaszból új kérdés merül fel: azonnal vedd fel a `plan-questions.md` lista végére a következő `Knn` számmal, mielőtt folytatnád. **Minden alkalommal, amikor kérdést teszel fel vagy jóváhagyást/véleményezést kérsz, a válaszod végén kötelezően helyezz el egy közvetlen, kattintható markdown linket az érintett fájlokra (pl. `[plan-questions.md](file:///abszolút/útvonal/specs/cycle-NN-name/plan-questions.md)` formában).**
+2. **Tisztázás:** a kérdéseket egy kérdezési körben tedd fel (a szabály fent). Ha megérkezett a válasz: jelöld `[x]`-szel a `plan-questions.md`-ben, és írj mellé egy soros összefoglalót a döntésről (`→ ...`). Ha a válaszból új kérdés merül fel: azonnal vedd fel a `plan-questions.md` lista végére a következő `Knn` számmal, mielőtt folytatnád. **Minden alkalommal, amikor kérdést teszel fel vagy jóváhagyást/véleményezést kérsz, a válaszod végén kötelezően helyezz el egy közvetlen, kattintható markdown linket az érintett fájlokra (pl. `[plan-questions.md](file:///abszolút/útvonal/specs/cycle-NN-name/plan-questions.md)` formában).**
 
 3. **Folytatás:** csak akkor kezdj plan szekciókat írni, ha a `plan-questions.md` minden kérdése `[x]` státuszban van.
 
 4. **Lezárás:** Ha minden szekció kész, minden kérdés lezárt és a minőségellenőrzés átment, tedd fel a kérdést a felhasználónak: <!-- INCLUDE:lang/03a-write-code-plan.md#statusz-megerosites --> — Ne állítsd át a státuszt a megerősítés előtt. **A válasz végén helyezd el a `plan.md` közvetlen, kattintható linkjét.**
 
-5. **Újraindítás új kontextusban:** ha a plan fázis megszakad és új sessionban folytatódik, az első lépés a `plan-questions.md` beolvasása (ha létezik). Menj végig az összes kérdésen sorban — a `[x]`-eket átugorhatod, a `[ ]`-eket egyenként tisztázd a fentiek szerint. Ha egy már lezárt kérdés (`[x]`) áttekintésekor új kérdés merül fel, vedd fel a lista végére új `Knn` számmal, és tisztázd, mielőtt továbblépnél.
+5. **Újraindítás új kontextusban:** ha a plan fázis megszakad és új sessionban folytatódik, az első lépés a `plan-questions.md` beolvasása (ha létezik). Menj végig az összes kérdésen sorban — a `[x]`-eket átugorhatod, a `[ ]`-eket egy kérdezési körben tisztázd a fentiek szerint. Ha egy már lezárt kérdés (`[x]`) áttekintésekor új kérdés merül fel, vedd fel a lista végére új `Knn` számmal, és tisztázd, mielőtt továbblépnél.
 
 ---
 ---
@@ -579,11 +581,11 @@ A spec teszt-tartalma (teszt-eszköz, tesztfájl-útvonal, mock-szint) **nem a t
 
 **Minden felmerülő kérdést — bármilyen okból — azonnal vedd fel a `plan-questions.md`-be a következő szekvenciális számmal (`K01`, `K02`, ...) `- [ ]` státusszal, mielőtt feltennéd a felhasználónak.** Ez vonatkozik az alább felsorolt összes esetre, és bármilyen más bizonytalanságra is. A kérdés csak a listába kerülés után kerül a felhasználó elé.
 
-**Ha van `[ ]` státuszú kérdés a `plan-questions.md`-ben**, ne kezdj el plan szekciókat írni — előbb tegyél fel egyet a felhasználónak, várj a válaszra, jelöld `[x]`-szel, majd folytasd.
+**Ha van `[ ]` státuszú kérdés a `plan-questions.md`-ben**, ne kezdj el plan szekciókat írni — előbb tedd fel őket egy kérdezési körben, várj a válaszra, jelöld `[x]`-szel, majd folytasd.
 
 Ha plan írása közben az alábbiak bármelyike teljesül, **STOP — állj meg és jelezd a felhasználónak** (ne döntsd el magad a hiányzó/ellentmondó részt):
 
-- **Implementációs döntési pont**: több egyenrangú technikai megközelítés létezik és a választás nem egyértelmű a spec alapján. → Tegyél fel **egy** kérdést, várj a válaszra, majd folytasd a plan-t.
+- **Implementációs döntési pont**: több egyenrangú technikai megközelítés létezik és a választás nem egyértelmű a spec alapján. → Vedd fel kérdésként, tedd fel a következő kérdezési körben, várj a válaszra, majd folytasd a plan-t.
 
 - **Spec hiányosság**: a spec nem definiál egy szükséges viselkedést, hibalesetet vagy határt. → **Ne töltsd ki magad.** Vedd fel `[ ] Knn` kérdésként a `plan-questions.md`-be, és jelezd a felhasználónak pontosan mi hiányzik — a spec fázisba kell visszatérni és ott frissíteni a `spec.md`-t. A spec frissítése és `<status:ready_for_plan>` státusz visszaállítása után újrakezdhető a plan fázis.
 
@@ -593,7 +595,7 @@ Ha plan írása közben az alábbiak bármelyike teljesül, **STOP — állj meg
 
 - **A lezárási kapu (TP2-code) bármely pontja `[ ]`**: hiányzik egy környezeti koordináta (URL, port, API-user jelszava, indító parancs), egy `[P-…]` bejegyzésnek nincs `<field:f_purpose>` sora, egy plan-képességhez nincs spec-forrás a `<sec:reverse_coverage>` táblában, vagy a `<sec:config_lifecycle>` valamelyik cellája kitöltetlen (a teszt-oszlop `→ 03b` jelölése nem hiány). → **Ne zárd le a kód-tervet.** Pótold a hiányt, majd futtasd újra a kapu minden pontját. Ez nem „finomítás a 03b-ben": a `03b` a te literál értékeidből írja a `TA1` adatlapokat és a `TS-NN` hívásokat, és a belépő kapuja úgyis visszaküld ide.
 
-Minden esetben csak **egy** kérdést tegyél fel egyszerre — várd meg a választ, pipáld ki a kérdést (`- [x] Knn → [döntés]`), majd lépj a következőre.
+Minden esetben egy kérdezési körben kérdezz (legfeljebb 5 kérdés, hatás szerinti sorrendben) — várd meg a választ, pipáld ki a kérdéseket (`- [x] Knn → [döntés]`), majd lépj tovább.
 
 ---
 

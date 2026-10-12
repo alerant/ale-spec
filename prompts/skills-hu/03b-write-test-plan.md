@@ -178,7 +178,11 @@ A `plan-questions.md` a plan fázis (03a **és** 03b) **közös** kérdés-nyilv
 
 <!-- INCLUDE:shared/questions.md#questions-form -->
 
-**Munkafolyamat:** kérdésenként haladj — egyszerre csak egyet tegyél fel. Ha megérkezett a válasz: jelöld `[x]`-szel, és írj mellé egy soros összefoglalót (`→ ...`). Ha a válaszból új kérdés merül fel, azonnal vedd fel a lista végére. **Minden alkalommal, amikor kérdést teszel fel vagy jóváhagyást kérsz, a válaszod végén helyezz el egy közvetlen, kattintható markdown linket az érintett fájlra.**
+<!-- INCLUDE:shared/questions.md#questions-round -->
+
+Az E2E teszt-stratégia kérdése mindig a kör első kérdése.
+
+**Munkafolyamat:** a kérdéseket egy kérdezési körben tedd fel. Ha megérkezett a válasz: jelöld `[x]`-szel, és írj mellé egy soros összefoglalót (`→ ...`). Ha a válaszból új kérdés merül fel, azonnal vedd fel a lista végére. **Minden alkalommal, amikor kérdést teszel fel vagy jóváhagyást kérsz, a válaszod végén helyezz el egy közvetlen, kattintható markdown linket az érintett fájlra.**
 
 **Lezárás:** ha minden teszt-szekció kész, minden kérdés lezárt és a minőségellenőrzés átment, tedd fel a kérdést a felhasználónak: <!-- INCLUDE:lang/03b-write-test-plan.md#statusz-megerosites --> — Ne állítsd át a státuszt a megerősítés előtt. **A válasz végén helyezd el a `plan.md` közvetlen, kattintható linkjét.**
 
@@ -666,7 +670,7 @@ Ha teszt-terv írása közben az alábbiak bármelyike teljesül, **STOP — ál
 
 - **🔴 Hiányzik a kód-tervből valami, ami a teszt megtervezéséhez kell**: koordináta (URL, port, teszt-user jelszava), szó szerinti parancs, vagy egy termelő-kód-változás, ami nélkül a forgatókönyv nem írható meg. → `Knn` kérdés **vagy** visszairányítás a `/as-write-code-plan`-ra. **A kód-tervet magad nem írod át** (a négy megengedett bővítésen kívül).
 
-- **Teszt-stratégiai döntési pont**: több egyenrangú megközelítés létezik (mock-szint, izolációs stratégia, teszt-adat előállítása), és a választás nem egyértelmű a lezárt E2E teszt-stratégia döntésből. → Tegyél fel **egy** kérdést, várj a válaszra, majd folytasd.
+- **Teszt-stratégiai döntési pont**: több egyenrangú megközelítés létezik (mock-szint, izolációs stratégia, teszt-adat előállítása), és a választás nem egyértelmű a lezárt E2E teszt-stratégia döntésből. → Vedd fel kérdésként, tedd fel a következő kérdezési körben, várj a válaszra, majd folytasd.
 
 - **Spec hiányosság**: a spec nem definiál egy szükséges viselkedést, hibalesetet vagy elvárt eredményt, amit tesztelni kellene. → **Ne töltsd ki magad.** Vedd fel `Knn` kérdésként, és jelezd, hogy a `02` fázisba kell visszatérni.
 
@@ -676,7 +680,7 @@ Ha teszt-terv írása közben az alábbiak bármelyike teljesül, **STOP — ál
 
 - **A lezárási kapu (TP2-test) bármely pontja `[ ]`**: a spec valamelyik tesztesete/DoD-pontja nem képződött le `TS-NN` forgatókönyvre, egy `test-conventions` recept csak hivatkozásként szerepel, egy integrációs/E2E lépés nincs kifejtve, hiányzik egy tesztfájl-adatlap (TA1), vagy hiányzik egy környezet-felkészítési előfeltétel (TP3). → **Ne zárd le a plant.** Pótold a hiányt, majd futtasd újra a kapu minden pontját. Ez nem „finomítás a 04-ben": az `as-test-runner` csak a `plan.md`-t látja.
 
-Minden esetben csak **egy** kérdést tegyél fel egyszerre — várd meg a választ, pipáld ki a kérdést (`- [x] Knn → [döntés]`), majd lépj a következőre.
+Minden esetben egy kérdezési körben kérdezz (legfeljebb 5 kérdés, hatás szerinti sorrendben) — várd meg a választ, pipáld ki a kérdéseket (`- [x] Knn → [döntés]`), majd lépj tovább.
 
 ---
 

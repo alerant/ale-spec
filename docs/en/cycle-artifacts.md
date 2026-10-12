@@ -242,7 +242,7 @@ _As an answer the number and the letter are enough; `ok` = the proposal, `all ok
 **The form of a question:** a full interrogative sentence (not a topic label and not a `DoD-NN`), one sentence on what depends on it, two or three options and the agent's proposal with a reason. One word is enough as an answer: `ok` accepts the proposal, `all ok` the proposals of every open question, `Q02 b` picks another option; a free-text answer is fine too.
 
 **Rules:**
-- **One** question at a time is put in front of the user — the agent waits for the answer.
+- **Question round (spec and plan):** the agent puts the open questions in rounds, in order of impact (scope → security → behaviour → technical detail), **at most five** in one round — one message can answer them (`all ok`, or `Q02 b, Q04 ok`). The remaining, low-impact points come as assumptions with a proposed default, for approval; if an answer opens a new, high-impact question, the next round may follow. The questions of the roadmap, the tasks and the doc-sync still come one at a time.
 - We **never delete** from the list — a closed question is marked with `[x]`, and the decision is preserved.
 - A new question goes to the end of the list with the next `Knn` number.
 - The phase can only be closed if every question is `[x]` and the user has explicitly confirmed it.

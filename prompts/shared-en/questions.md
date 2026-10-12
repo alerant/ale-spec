@@ -9,6 +9,9 @@
 <!-- INCLUDE:lang/questions.md#questions-struktura -->
 ```
 
+<!-- ANCHOR:questions-round -->
+**The question round — order and soft cap.** You do not put the open questions one by one, but **in rounds**, **in order of impact**: first the ones about the scope, then security, then behaviour, finally the technical detail. In one round **at most 5** questions go in front of the user, with their full text, so that one message can answer them (`all ok`, or `Q02 b, Q04 ok`). For the remaining, low-impact points write a proposed default, and put them in front of the user **as assumptions**, for one itemised approval (according to the assumption rule of the phase) — the user approves an assumption, you do not decide it. If an answer opens a new, high-impact question, the next round may follow; there is no hard cap.
+
 <!-- ANCHOR:tasks-questions -->
 ## Handling open questions (tasks-questions.md)
 

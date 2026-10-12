@@ -178,7 +178,11 @@ The current state of `plan.md`, `plan-questions.md` + this prompt is enough for 
 
 <!-- INCLUDE:shared/questions.md#questions-form -->
 
-**The workflow:** proceed question by question — put only one at a time. When the answer arrives: mark it `[x]`, and write a one-line summary of the decision next to it (`→ ...`). If a new question comes up from the answer, add it to the end of the list immediately. **Every time you ask a question or ask for an approval, place a direct, clickable markdown link to the file concerned at the end of your answer.**
+<!-- INCLUDE:shared/questions.md#questions-round -->
+
+The question of the E2E test strategy is always the first question of the round.
+
+**The workflow:** put the questions in one question round. When the answer arrives: mark it `[x]`, and write a one-line summary of the decision next to it (`→ ...`). If a new question comes up from the answer, add it to the end of the list immediately. **Every time you ask a question or ask for an approval, place a direct, clickable markdown link to the file concerned at the end of your answer.**
 
 **Closing:** if every test section is done, every question is closed and the quality check passed, put the question to the user: <!-- INCLUDE:lang/03b-write-test-plan.md#statusz-megerosites --> — Do not switch the status before the confirmation. **Place the direct, clickable link of `plan.md` at the end of the answer.**
 
@@ -666,7 +670,7 @@ If any of the following holds while writing the test plan, **STOP — stop and t
 
 - **🔴 Something is missing from the code plan that the test design needs**: a coordinate (URL, port, the password of a test user), a literal command, or a production-code change without which the scenario cannot be written. → A `Qnn` question **or** a redirect to `/as-write-code-plan`. **You do not rewrite the code plan yourself** (beyond the four allowed extensions).
 
-- **A test-strategy decision point**: several equivalent approaches exist (the mock level, the isolation strategy, producing test data), and the choice does not follow from the closed E2E test strategy decision. → Put **one** question, wait for the answer, then continue.
+- **A test-strategy decision point**: several equivalent approaches exist (the mock level, the isolation strategy, producing test data), and the choice does not follow from the closed E2E test strategy decision. → Add it as a question, put it in the next question round, wait for the answer, then continue.
 
 - **A gap in the spec**: the spec does not define a necessary behavior, error case or expected result that should be tested. → **Do not fill it in yourself.** Add it as a `Qnn` question, and state that we have to go back to phase `02`.
 
@@ -676,7 +680,7 @@ If any of the following holds while writing the test plan, **STOP — stop and t
 
 - **Any point of the closing gate (TP2-test) is `[ ]`**: one of the test cases/DoD items of the spec did not map to a `TS-NN` scenario, a `test-conventions` recipe appears only as a reference, an integration/E2E step is not spelled out, a test-file data sheet (TA1) is missing, or an environment preparation prerequisite is missing (TP3). → **Do not close the plan.** Add what is missing, then run every point of the gate again. This is not "a refinement in 04": the `as-test-runner` sees only `plan.md`.
 
-In every case, put only **one** question at a time — wait for the answer, tick the question (`- [x] Qnn → [decision]`), then move to the next.
+In every case, ask in one question round (at most 5 questions, in order of impact) — wait for the answer, tick the questions (`- [x] Qnn → [decision]`), then move on.
 
 ---
 

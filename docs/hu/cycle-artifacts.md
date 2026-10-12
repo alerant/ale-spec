@@ -242,7 +242,7 @@ _Válaszként elég a sorszám és a betű; `ok` = a javaslat, `mind ok` = minde
 **A kérdés alakja:** teljes kérdő mondat (nem téma-címke és nem egy `DoD-NN`), egy mondat arról, mi múlik rajta, két-három lehetőség és az ágens javaslata, indokkal. Válaszként elég egy szó: `ok` elfogadja a javaslatot, `mind ok` minden nyitott kérdés javaslatát, a `K02 b` egy másik lehetőséget választ; szabad szöveges válasz is lehet.
 
 **Szabályok:**
-- Egyszerre **egy** kérdés kerül a felhasználó elé — az ágens megvárja a választ.
+- **Kérdezési kör (spec és plan):** az ágens a nyitott kérdéseket körönként teszi fel, hatás szerinti sorrendben (hatókör → biztonság → viselkedés → technikai részlet), egy körben **legfeljebb ötöt** — egy üzenettel megválaszolhatók (`mind ok`, vagy `K02 b, K04 ok`). A többi, alacsony hatású pont javasolt alapértékkel feltevésként jön, jóváhagyásra; ha egy válasz új, nagy hatású kérdést nyit, jöhet a következő kör. A roadmap, a tasks és a doc-sync kérdései továbbra is egyenként jönnek.
 - A listából **soha nem törlünk** — lezárt kérdést `[x]`-szel jelölünk, a döntés megmarad.
 - Új kérdés a lista végére kerül a következő `Knn` számmal.
 - A fázis csak akkor zárható le, ha minden kérdés `[x]` és a felhasználó explicit megerősítette.

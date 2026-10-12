@@ -121,7 +121,7 @@ If the plan phase is interrupted and continues in a new session:
 ```
 1. Read the current state of plan-questions.md (if it exists).
    → Go through the questions in order: you may skip the [x]s, clarify the
-     [ ]s one by one. If a new question comes up while reviewing an [x],
+     [ ]s in one question round. If a new question comes up while reviewing an [x],
      add it to the end of the list with a new Qnn number.
 
 2. Only write/continue code-plan sections if every question is [x].
@@ -156,19 +156,21 @@ Always append a new question to the end of the list, with the next sequential `Q
 
 > **The very same file is continued by `03b-write-test-plan`** with the next free `Qnn` number. Do **not** renumber and do **not** delete the entries.
 
+<!-- INCLUDE:shared/questions.md#questions-round -->
+
 ### The workflow
 
 1. **At the start:** before you write any plan section, read the spec and the affected source files, and identify all the questions that come up — including the _"The fundamental technology decisions are to be clarified in the plan phase"_ points marked in the spec. Add all of them to `plan-questions.md` in the `- [ ] Qnn` format, with sequential numbering (Q01, Q02, ...). If there are already earlier questions in the file, continue the numbering from there — do not modify and do not delete the old entries. If questions get into `plan-questions.md`, set the status of `plan.md` to `<status:open_questions>`.
 
     > **Your questions are about the code.** You do **not ask** about the test strategy, the mocking level, the test infrastructure, a test recipe, a test tool or a test file: these are agreed by `03b-write-test-plan`, with its own first question (the E2E test strategy).
 
-2. **Clarification:** proceed question by question — put only one to the user at a time. When the answer has arrived: mark it with `[x]` in `plan-questions.md`, and write a one-line summary of the decision next to it (`→ ...`). If a new question comes up from the answer: add it immediately to the end of the `plan-questions.md` list with the next `Qnn` number, before you continue. **Every time you put a question or ask for approval/review, you must place at the end of your answer a direct, clickable markdown link to the affected files (e.g. in the form `[plan-questions.md](file:///absolute/path/specs/cycle-NN-name/plan-questions.md)`).**
+2. **Clarification:** put the questions in one question round (the rule is above). When the answer has arrived: mark it with `[x]` in `plan-questions.md`, and write a one-line summary of the decision next to it (`→ ...`). If a new question comes up from the answer: add it immediately to the end of the `plan-questions.md` list with the next `Qnn` number, before you continue. **Every time you put a question or ask for approval/review, you must place at the end of your answer a direct, clickable markdown link to the affected files (e.g. in the form `[plan-questions.md](file:///absolute/path/specs/cycle-NN-name/plan-questions.md)`).**
 
 3. **Continuation:** only start writing plan sections if every question of `plan-questions.md` is in `[x]` status.
 
 4. **Closing:** if every section is done, every question is closed and the quality check passed, put the question to the user: <!-- INCLUDE:lang/03a-write-code-plan.md#statusz-megerosites --> — Do not switch the status before the confirmation. **At the end of the answer, place the direct, clickable link of `plan.md`.**
 
-5. **A restart in a new context:** if the plan phase is interrupted and continues in a new session, the first step is reading `plan-questions.md` (if it exists). Go through all the questions in order — you may skip the `[x]`s, clarify the `[ ]`s one by one according to the above. If a new question comes up while reviewing an already closed question (`[x]`), add it to the end of the list with a new `Qnn` number, and clarify it before you move on.
+5. **A restart in a new context:** if the plan phase is interrupted and continues in a new session, the first step is reading `plan-questions.md` (if it exists). Go through all the questions in order — you may skip the `[x]`s, clarify the `[ ]`s in one question round according to the above. If a new question comes up while reviewing an already closed question (`[x]`), add it to the end of the list with a new `Qnn` number, and clarify it before you move on.
 
 ---
 ---
@@ -579,11 +581,11 @@ The test content of the spec (a test tool, a test file path, a mocking level) is
 
 **Add every question that comes up — for whatever reason — immediately to `plan-questions.md` with the next sequential number (`Q01`, `Q02`, ...) in `- [ ]` status, before you put it to the user.** This applies to all the cases listed below, and to any other uncertainty as well. The question only goes in front of the user after it got into the list.
 
-**If there is a question with a `[ ]` status in `plan-questions.md`**, do not start writing plan sections — put one to the user first, wait for the answer, mark it with `[x]`, then continue.
+**If there is a question with a `[ ]` status in `plan-questions.md`**, do not start writing plan sections — put them in one question round first, wait for the answer, mark them with `[x]`, then continue.
 
 If any of the following holds while writing the plan, **STOP — stop and tell the user** (do not decide the missing/contradictory part yourself):
 
-- **An implementation decision point**: several equal-rank technical approaches exist and the choice is not unambiguous based on the spec. → Put **one** question, wait for the answer, then continue the plan.
+- **An implementation decision point**: several equal-rank technical approaches exist and the choice is not unambiguous based on the spec. → Add it as a question, put it in the next question round, wait for the answer, then continue the plan.
 
 - **A spec deficiency**: the spec does not define a necessary behavior, error case or boundary. → **Do not fill it in yourself.** Add it as a `[ ] Qnn` question to `plan-questions.md`, and tell the user precisely what is missing — we have to return to the spec phase and update `spec.md` there. After the spec is updated and the `<status:ready_for_plan>` status is restored, the plan phase can be started again.
 
@@ -593,7 +595,7 @@ If any of the following holds while writing the plan, **STOP — stop and tell t
 
 - **Any point of the closing gate (TP2-code) is `[ ]`**: an environment coordinate is missing (URL, port, the password of an API user, a startup command), a `[P-…]` entry has no `<field:f_purpose>` line, a plan capability has no spec source in the `<sec:reverse_coverage>` table, or a cell of `<sec:config_lifecycle>` is unfilled (the `→ 03b` marker of the test column is not a gap). → **Do not close the code plan.** Add what is missing, then run every point of the gate again. This is not "a refinement in 03b": `03b` writes the `TA1` data sheets and the `TS-NN` calls from your literal values, and its entry gate sends it back here anyway.
 
-In every case put only **one** question at a time — wait for the answer, tick the question off (`- [x] Qnn → [the decision]`), then move on to the next one.
+In every case ask in one question round (at most 5 questions, in order of impact) — wait for the answer, tick the questions off (`- [x] Qnn → [the decision]`), then move on.
 
 ---
 

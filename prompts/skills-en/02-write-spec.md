@@ -325,7 +325,7 @@ To discover the questions, go through the **10 categories** below, and where you
 9. **Observability** — logging, metrics, trace. (e.g. "What has to be logged in the flow for correlation?")
 10. **Other** — everything that does not fit into the above but has to be clarified.
 
-This is only an **aid for discovering questions** — the existing `spec-questions.md` flow is unchanged.
+This is only an **aid for discovering questions** — the order of the questions does not come from the category but from the rule of the question round (under *Handling open questions*); the existing `spec-questions.md` flow is unchanged.
 
 ---
 
@@ -355,7 +355,9 @@ Always append a new question to the end of the list, with the next sequential `Q
 
 ### Iteration rules
 
-1. If there is a question with a `[ ]` status in `spec-questions.md`, put **one** of them, and wait for the answer. Do not pour all the questions on the user at once. **Every time you put a question or ask for approval/review, you must place at the end of your answer a direct, clickable markdown link to the affected files (e.g. in the form `[spec-questions.md](file:///absolute/path/specs/cycle-NN-name/spec-questions.md)`).**
+<!-- INCLUDE:shared/questions.md#questions-round -->
+
+1. If there are questions with a `[ ]` status in `spec-questions.md`, put them in one round, with the order and the cap above, and wait for the answer. **Every time you put a question or ask for approval/review, you must place at the end of your answer a direct, clickable markdown link to the affected files (e.g. in the form `[spec-questions.md](file:///absolute/path/specs/cycle-NN-name/spec-questions.md)`).**
 2. If the question got answered: mark it with `[x]` in `spec-questions.md`, write a one-line summary next to it (`→ ...`), and carry the decision over into the appropriate section of `spec.md`.
 3. If the answer opens a new question: add it immediately to the end of the `spec-questions.md` list with the next `Qnn` number, before you continue.
 4. Iterate until every question has an `[x]` status.
@@ -376,7 +378,7 @@ Every iteration can be started with a new context: the current state of `spec.md
 
 If any of the following holds, **STOP — stop and do not move on**:
 
-- **There is a question with a `[ ]` status in `spec-questions.md`** — put one to the user, wait for the answer, then continue. Do not put several questions at once.
+- **There is a question with a `[ ]` status in `spec-questions.md`** — put them in one question round (at most 5, in order of impact), wait for the answer, then continue.
 - **The quality check found an error** — fix the error, then run it again. Do not set the status to `<status:ready_for_plan>` until it passes.
 - **The confirmation of the user is missing** — the status can only be set to `<status:ready_for_plan>` after an explicit confirmation. Do not switch it without asking.
 - **The spec contains an element with plan content** (e.g. a technology choice, an implementation detail, a concrete file plan) — delete it, it does not belong into the spec.
