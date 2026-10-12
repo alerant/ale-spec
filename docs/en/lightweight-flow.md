@@ -6,7 +6,7 @@ The 00–09 diagrams above describe the **full alespec flow**. This section deta
 
 Compared with the full flow, here there is **no** separate `plan.md` (the technical outline goes into `spec-plan.md`), **no** `analyze` and `doc-sync` phase, and **no** automated self-healing loop in the three phases — the quality gates run inline, and updating the documentation is part of phase 3. After the three phases, however, the **validation is mandatory**: `/as-validate-quick-flow` checks with a self-healing loop (see section 5.7). The cycle folder of this route carries the marker in its name — `specs/cycle-NN_quick-flow_<cycle-name>/` (QF22) — so it is visible at a glance which cycles were made on the simplified route. The three-phase route: `spec-plan.md` → `tasks.md` → implementation, with a **mandatory consistency check** and the **deterministic RP1 path gate** (`analyze-gate-check.py --paths-only` — the only mandatory gate script of this flow) at the end of every phase, and **⛔ explicit user approval** before every phase transition. The approval does not stay in the conversation: both artifacts get a **`Status` field** (`Draft` → `Ready for tasks`, and `Draft` → `Ready for implementation` → `Ready for validation` → `Done`), and writing the status + the commit is a single, uninterruptible step pair — this is what lets the cycle survive a `/clear` or an interruption. The git convention (main branch, branch naming, No-VCS, commit format) comes from the `Git and branching conventions` section of `conventions.md`, it is not hardwired in the skill.
 
-**How does a cycle start?** The user hands over a task, the agent prepares the git branch, and then clarifies the goal with a short **interview (grill)** — it keeps asking until it has all the information for `spec-plan.md`. The **flow-size decision is made on the basis of this interview**: the agent continuously weighs whether the task really fits into the simplified flow (3-4 steps, a single component, no complex up-front design). If the task outgrows this (more code to write, several components, integration, complex design), the agent **stops even before `spec-plan.md`** and proposes the full alespec process (`01-add-cycles`). Only if the task really is small does it propose a cycle number and a name, ask for approval, and create the cycle folder.
+**How does a cycle start?** The user hands over a task, the agent prepares the git branch, and then clarifies the goal with a short **interview (grill)** — it keeps asking until it has all the information for `spec-plan.md`: at most five questions per round, each with options and a proposal (`ok` = the proposal, `all ok` = all of them), and it writes the small points with a proposed default under the `Assumptions (to approve)` part of `spec-plan.md`, asking for their approval in one question, item by item (an assumption not approved stays an open question). The **flow-size decision is made on the basis of this interview**: the agent continuously weighs whether the task really fits into the simplified flow (3-4 steps, a single component, no complex up-front design). If the task outgrows this (more code to write, several components, integration, complex design), the agent **stops even before `spec-plan.md`** and proposes the full alespec process (`01-add-cycles`). Only if the task really is small does it propose a cycle number and a name, ask for approval, and create the cycle folder.
 
 ## 5.1 Flowchart
 
@@ -21,7 +21,7 @@ flowchart TD
 
     Start(["The user hands over a task"]):::userInput
     Git["① Preparing the git branch<br/>(feature branch, clean working tree)"]:::design
-    Interview["② Giving the goal + interview (grill)<br/>it asks until everything is clear for spec-plan.md"]:::design
+    Interview["② Giving the goal + interview (grill)<br/>≤ 5 questions with a proposal per round ·<br/>assumptions in one approval"]:::design
     SizeCheck{"Is the task really small?<br/>(3-4 steps · one component ·<br/>no complex design)"}:::decision
     Redirect(["It outgrows this → redirect<br/>to the full flow (01-add-cycles)"]):::userInput
     NameApprove["③ Cycle number + name proposal<br/>→ ⛔ user approval"]:::design
@@ -110,7 +110,7 @@ Walking through a small task. There is **a single starting prompt** here; after 
 /as-quick-flow input: Add a `/health` endpoint to the legacy-login app that returns 200 OK with a "status: ok" JSON.
 
 # ②  Interview + size + name  (the agent leads; you answer)
-   → preparing the git branch + the grill interview → since the task is small, it proposes: cycle-03_quick-flow_add-health-check
+   → preparing the git branch + the grill interview (at most five questions with a proposal, the assumptions in one itemised approval; you: "all ok") → since the task is small, it proposes: cycle-03_quick-flow_add-health-check
    you: "ok, go with that name"
 
 # ③  ⛔ Phase 1 — approving spec-plan.md

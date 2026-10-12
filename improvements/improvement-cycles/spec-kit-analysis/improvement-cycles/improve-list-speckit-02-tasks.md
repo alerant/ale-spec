@@ -36,7 +36,7 @@
 - [x] `P6` — döntés-tábla a `03a`-ban, gépi meglét-ellenőrzés (`D7`)
 - [x] `P7` — terminológia; a spec `Kapu:` sora (`D8`, `D9`)
 - [x] `P8` — a `cycle-status.md` „Eredmény” része (`D10`)
-- [ ] `P9` — quick-flow, méret ≤ 445 (`D11`)
+- [x] `P9` — quick-flow, méret ≤ 445 (`D11`)
 - [ ] `P10` — új T3-eset, válaszlapok, kiinduló állapotok újragenerálása (`Q4`)
 - [ ] `P11` — dokumentáció a 9. szakasz szerint
 - [ ] `E1` közös horgony, nincs régi, paritás zöld

@@ -6,7 +6,7 @@ A fenti 00–09 ábrák a **teljes alespec flow-t** írják le. Ez a szekció a 
 
 A teljes flow-val szemben itt **nincs** külön `plan.md` (a technikai vázlat a `spec-plan.md`-be kerül), **nincs** `analyze` és `doc-sync` fázis, és a három fázisban **nincs** automatizált önjavító hurok — a minőségi kapuk inline futnak, a dokumentáció frissítése a 3. fázis része. A három fázis után viszont **kötelező a validálás**: az `/as-validate-quick-flow` önjavító hurokkal ellenőriz (lásd az 5.7 szakaszt). Az út ciklusmappája a nevében hordozza a jelölést — `specs/cycle-NN_quick-flow_<cycle-name>/` (QF22) —, így ránézésre látszik, mely ciklusok készültek az egyszerűsített úton. A háromfázisú út: `spec-plan.md` → `tasks.md` → implementáció, minden fázis végén **kötelező konzisztencia-ellenőrzéssel** és a **determinisztikus RP1 útvonal-kapuval** (`analyze-gate-check.py --paths-only` — ez a flow egyetlen kötelező kapu-scriptje), a fázisváltások előtt pedig **⛔ explicit felhasználói jóváhagyással**. A jóváhagyás nem a beszélgetésben marad: mindkét artefaktum **`Státusz` mezőt** kap (`Piszkozat` → `Task írásra kész`, illetve `Piszkozat` → `Implementálásra kész` → `Validálásra kész` → `Kész`), és a státuszírás + commit egyetlen, megszakíthatatlan lépéspár — ettől éli túl a ciklus a `/clear`-t és a megszakadást. A git-konvenciót (fő branch, branch-elnevezés, No-VCS, commit-formátum) a `conventions.md` `Git és branching konvenciók` szekciója adja, nem a skill drótozza be.
 
-**Hogyan indul egy ciklus?** A Felhasználó átad egy feladatot, az ágens előkészíti a git ágat, majd egy rövid **interjúval (grill)** tisztázza a célt — addig kérdez, amíg minden információ megvan a `spec-plan.md`-hez. A **flow-méret döntés ennek az interjúnak az alapján** születik: az ágens folyamatosan mérlegeli, hogy a feladat tényleg belefér-e az egyszerűsített flow-ba (3-4 lépés, egyetlen komponens, nincs összetett előzetes tervezés). Ha a feladat túlnő ezen (nagyobb kódírás, több komponens, integráció, összetett tervezés), az ágens **megáll még a `spec-plan.md` előtt**, és a teljes alespec folyamatot javasolja (`01-add-cycles`). Csak ha a feladat valóban kicsi, javasol ciklusszámot és nevet, kér jóváhagyást, és hozza létre a ciklusmappát.
+**Hogyan indul egy ciklus?** A Felhasználó átad egy feladatot, az ágens előkészíti a git ágat, majd egy rövid **interjúval (grill)** tisztázza a célt — addig kérdez, amíg minden információ megvan a `spec-plan.md`-hez: körönként legfeljebb öt kérdést, mindegyiket opciókkal és javaslattal (`ok` = a javaslat, `mind ok` = mind), az apróságokat pedig javasolt alapértékkel a `spec-plan.md` `Feltevések (jóváhagyandó)` része alá írja, és egy kérdésben, tételesen kéri a jóváhagyásukat (a jóvá nem hagyott feltevés nyitott kérdés marad). A **flow-méret döntés ennek az interjúnak az alapján** születik: az ágens folyamatosan mérlegeli, hogy a feladat tényleg belefér-e az egyszerűsített flow-ba (3-4 lépés, egyetlen komponens, nincs összetett előzetes tervezés). Ha a feladat túlnő ezen (nagyobb kódírás, több komponens, integráció, összetett tervezés), az ágens **megáll még a `spec-plan.md` előtt**, és a teljes alespec folyamatot javasolja (`01-add-cycles`). Csak ha a feladat valóban kicsi, javasol ciklusszámot és nevet, kér jóváhagyást, és hozza létre a ciklusmappát.
 
 ## 5.1 Folyamatábra
 
@@ -21,7 +21,7 @@ flowchart TD
 
     Start(["Felhasználó átad egy feladatot"]):::userInput
     Git["① Git ág előkészítése<br/>(feature ág, tiszta munkafa)"]:::design
-    Interview["② Cél megadása + interjú (grill)<br/>kérdez, amíg minden tiszta a spec-plan.md-hez"]:::design
+    Interview["② Cél megadása + interjú (grill)<br/>≤ 5 kérdés javaslattal körönként ·<br/>feltevések egy jóváhagyásban"]:::design
     SizeCheck{"A feladat tényleg kicsi?<br/>(3-4 lépés · egy komponens ·<br/>nincs összetett tervezés)"}:::decision
     Redirect(["Túlnő rajta → átirányítás<br/>a teljes flow-ra (01-add-cycles)"]):::userInput
     NameApprove["③ Ciklusszám + névjavaslat<br/>→ ⛔ felhasználói jóváhagyás"]:::design
@@ -111,7 +111,7 @@ Egy kis feladat végigvitele. Itt **egyetlen indító prompt** van; utána a flo
 /as-quick-flow input: Adj a legacy-login apphoz egy `/health` végpontot, ami 200 OK-t ad "status: ok" JSON-nal.
 
 # ②  Interjú + méret + név  (az ágens vezeti; te válaszolsz)
-   → git ág előkészítése + grill-interjú → mivel a feladat kicsi, javasol: cycle-03_quick-flow_add-health-check
+   → git ág előkészítése + grill-interjú (legfeljebb öt kérdés javaslattal, a feltevések egy tételes jóváhagyásban; te: "mind ok") → mivel a feladat kicsi, javasol: cycle-03_quick-flow_add-health-check
    te: "ok, mehet ezzel a névvel"
 
 # ③  ⛔ 1. fázis — spec-plan.md jóváhagyása
