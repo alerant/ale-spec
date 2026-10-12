@@ -216,6 +216,8 @@ Driftet a `06` (a terv a valóság miatt nem valósítható meg úgy), a `07` (a
 
 ## Példa prompt-folyam (egy ciklus végigvezetése)
 
+Ez a részletes változat, minden fázis interakciójával; egy rövidebb, valódi futásból vett végigvitel (a parancs, a keletkező fájl és a záró üzenet lépésenként): [Quick start](quick-start.md).
+
 Egy konkrét ciklus, `cycle-02-oidc-login` végigvitele a promptok sorrendjében. A `00`/`01` **egyszeri** setup, a `02`–`09` **ciklusonként** ismétlődik. Minden fázist a saját indító promptjával, **új chat sessionban** indíts; a `<cycle-name>` és egyéb helyőrzőket cseréld ki. Az alábbi blokkban a `→` sorok a fázisban zajló interakciót (interjú, jóváhagyás, hurok) jelölik.
 
 ```

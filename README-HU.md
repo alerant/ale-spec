@@ -300,7 +300,7 @@ A részletes leírás témánként egy-egy oldalon él a [`docs/hu/`](docs/hu/RE
 | [Hibaelhárítás](docs/hu/troubleshooting.md) | Ha egy fázis vagy egy script megáll: tünet → ok → teendő, és a script-kimenetekben látott azonosítók szójegyzéke. |
 | [Fogalmak](docs/hu/concepts.md) | Miért spec-vezérelt fejlesztés, a fontos szavak egy táblában, és mit nem állít a keret. |
 | [Meglévő kódbázis](docs/hu/existing-project.md) | Az ale-spec bevezetése egy működő kódbázisba: a beállítás a kódból, a határolt első ciklus, a dokumentáció első felvétele, és mit ne tegyél elsőre. |
-| [Quick start](docs/hu/quick-start.md) | A működési elv röviden és az első ciklus végigvitele, a slash-parancsokkal. |
+| [Quick start](docs/hu/quick-start.md) | Egy teljes ciklus végigvitele egy kis példán: lépésenként a parancs, a keletkező fájl és a záró üzenet — plusz egy apró változás és egy hibabejelentés. |
 | [CICD](docs/hu/centralized-ci.md) | A PR feladása utáni gépi kör: a lánc, a `.ci/` belépők, a szolgáltatói beállítások, a titkok és a hibakeresés. |
 | [Teljes alespec flow (00–09)](docs/hu/full-flow.md) | A sokfázisú út: a magas szintű ábra, a tesztelési pontok, és egy példa prompt-folyam egy cikluson át. |
 | [Modellek és effort-szintek automatikus választása](docs/hu/model-selection.md) | Melyik lépés melyik modellen, mekkora efforton fut, és hogy ezt a `models.json` hogyan vezérli. |

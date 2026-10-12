@@ -2,40 +2,232 @@
 
 ← [Vissza a főoldalra](../../README-HU.md) · [Oldalindex](README.md)
 
-Az AleSpec egy fegyelmezett, spec-driven development (SDD) keretrendszer AI-ágensekkel való páros programozáshoz.
+Ez az oldal **egy teljes ciklust visz végig egy kis példán**, lépésről lépésre: mit írsz be, milyen fájl keletkezik, és mivel zárul a lépés. A példa a keret saját tesztkészletének projektje — `textkit`, egy apró, függőség nélküli Python-könyvtár (`src/textkit/`, `unittest`-tel) —, a ciklus pedig egy új `slugify(text)` függvény. A záró üzenetek egy valódi futásból valók (Claude Code, magyar prompt- és projekt-nyelv); a commit-azonosítók helyén `<sha>` áll, és a hosszabb üzeneteknek csak a vége szerepel.
 
-## A keretrendszer működési elve:
-* **Ciklusok (Cycles):** A fejlesztést jól körülhatárolt, egyértelmű céllal leírható, könnyen kézben tartható egységekre (ciklusokra) osztjuk. Minden új ciklus saját Git branch-et kap, és a ciklus összes tervezési és naplózási dokumentuma a projekt gyökerében lévő `specs/cycle-NN-<cycle-name>/` mappába kerül.
-* **Fázisok (Phases):** Minden ciklus szigorú fázisokra van bontva, amelyek végigvezetik a folyamatot a követelményektől a megvalósításig és a merge-ig.
+**Egy szabály végig:** minden lépés egy **záró üzenettel** ér véget, amelynek a vége mindig ugyanaz — a commit, a következő lépés leírásának linkje, a `/clear` felszólítás és **a következő parancs, bemásolható alakban**. A fázisok közti utat tehát nem kell fejben tartani: a parancsot a keret adja.
 
-## Teljes ciklus vs. quick flow:
-A feladat összetettségétől függően kétféle flow áll rendelkezésre:
-1. **Teljes SDD Flow:** Részletes specifikációt (`spec.md`), technikai tervet (`plan.md`) és feladatlistát (`tasks.md`) készít, valamint automatikus önjavító minőségi hurkokat (analyze, validate, review) futtat.
-2. **Könnyű (Lightweight) Flow:** Kisebb módosításokhoz, konfigurációkhoz vagy egyszerű scriptekhez. Egy lépésben fut le, nincs külön fázisbontása.
+## Telepítés
 
-## Alapvető parancsok (Slash Commands):
-A telepítés után a platform chat felületén a `/` karakter leütésével érheted el a skilleket:
+```bash
+git clone <a-alespec-repó-url-je>
+cd alespec
+./install.sh --platform claude --prompt-lang hu --project-lang hu --path ~/textkit
+```
 
-* **`/as-project-setup`**: projekt-beállítás, bármikor újrafuttatható. Az első futás rövid: a keret a repóból javasol értékeket, legfeljebb 6 fő kérdést tesz fel ajánlással (git, tech stack, teszt-stack, teszt-futtatás, Sonar, statikus és biztonsági ellenőrzések), a többi mezőt pedig egy javasolt értékes táblában egyetlen jóváhagyásra adja (`mind ok`, vagy soronként). Ami még nincs eldöntve, arra `undecided` mondható; az a fázis, amelynek a mező kell, megáll rajta, és később a `/as-project-setup <szakasz>` paranccsal pótolható (pl. `/as-project-setup deploy`). Az első futás létrehozza a `conventions.md` fájlt.
-* **`/as-add-cycles`**: Új fejlesztési ciklus hozzáadása az ütemtervhez (`roadmap.md`).
-* **`/as-write-spec`**: Követelmények rögzítése, új ciklus specifikációjának elkészítése (`spec.md` + `spec-questions.md`).
-* **`/as-write-code-plan`**: A technikai megvalósítási terv **kód-oldala** (`plan.md` kód-szekciói + `plan-questions.md`) — koordináták, tervezett módosítások, konfiguráció, séma.
-* **`/as-write-test-plan`**: Ugyanannak a `plan.md`-nek a **teszt-fele** — `TS-NN` forgatókönyvek, gépi futtatási tábla, környezet-felkészítés, tesztfájl-adatlapok.
-* **`/as-write-tasks`**: A technikai terv lebontása mérhető feladatokra (`tasks.md` + `tasks-questions.md`).
-* **`/as-analyze`**: Kereszt-fázisos konzisztencia-ellenőrzés és automatikus javítás (spec/plan/tasks egyezés).
-* **`/as-implement`**: Tényleges kódfejlesztés a feladatlista alapján, a haladás rögzítésével a `tasks.md`-ben.
-* **`/as-validate`**: Tesztek, statikus ellenőrzés **és kódreview** (as-reviewer, a végén as-test-reviewer agent) egyetlen önjavító hurokban — legfeljebb három javítási kísérlettel; sikeres futtatás után 'Kész' státusz. A jóváhagyott spec vagy terv hibája nem visz vissza tervezési fázisba: a mechanikus hibát helyben javítja, a tartalmi hiányból drift lesz, amelyet te hagysz jóvá — akkor is, ha a helyes javítás egy jóváhagyott `DoD-NN` szövegével ütközik, és a besorolás a megállás előtt fut, így a drift a három kísérlet után is jön. Ha a hurok megáll (a drift-korlátnál a nyitott spec-kérdés a te döntésed), `failed-validation-NN.md` hibaleírást készít, és kiírja, hogyan folytasd.
-* **`/as-validate-quick-flow`**: ugyanez a kör és hurok az egyszerűsített flow-hoz — a quick-flow kötelező záró lépése.
-* **`/as-doc-sync`**: Az élő dokumentáció (`docs-generated/`) és README-k szinkronizálása a kódváltozásokkal, valamint a `specs/test-conventions.md` (visszatérő teszt-elvárások és receptek) karbantartása.
-* **`/as-merge-deploy-test`**: A ciklus lezárása, ha nincs PR feladás (`PR submission: no`): a fő branch behozása és a verzió-léptetés → ha a `conventions.md` `Deploy állapota` `ready`: deploy a teszt-környezetre és **dev-teszt** (bukáskor előbb hiba-diagnosztika, aztán visszaállítás és javító hurok — a validálás a `dev-test/` mappába, utána újra deploy és dev-teszt; a deploy-lánc első futását külön jelzi); `not-needed` mellett nincs deploy; `undecided` / `needed` / `planned` mellett a deploy és a dev-teszt kimondva kimarad, a záró üzenet a `/as-project-setup deploy` parancsot ajánlja → beolvasztás kötelező felhasználói megerősítéssel. Merge előtti tesztkör nincs: a helyi `/as-validate` a minőségi kapu, ezért ez az út **POC-ra, kísérleti, egyfejlesztős projektre** való — komolyabb fejlesztésre a PR-es ág ajánlott.
-* **`/as-create-pr` → `/as-merge`**: a PR-es ág **két lépésben**, ha van PR feladás (`PR submission: yes`) — a PR megnyitása, majd a beolvasztás: az `/as-merge` behozza a fő branch-et, **lefuttatja a validálást** a `test-report/pr-validate/` mappába (központosított SDD-ben a CI-ben, javító hurokkal), és csak zöld után olvaszt be.
-* **A merge után a PR-es ágon — a kereten kívül:** a dev deployt és a **valódi e2e teszteket** egy integrált környezetben a **projekt CI/CD-je** futtatja; a ciklust addigra a PR-es ágon a beolvasztás zárta le (PR nélkül a dev-teszt a keret része) ([Az Ale-spec SDLC](alespec-sdlc.md)).
-* **`/as-cycle-status`**: Ciklusok státuszának ellenőrzése (interaktív TUI vagy parancssori státusz).
-* **`/as-version`**: A telepített ale-spec verziója (kiadás-címke, vagy snapshot a legközelebbi kiadáshoz mérve; branch, commit) — egy sor.
-* **`/as-brainstorm`**: Feltáró ötletelés és közös tervezés **a spec előtt** — perzisztens munkafájllal (`.as-brainstorm/`), olcsó `as-researcher` feltárással; a végén átad a `/as-add-cycles`-nak vagy a `/as-quick-flow`-nak.
-* **`/as-quick-flow`**: Az egyszerűsített (lightweight) flow elindítása kis feladatokhoz (spec → task → implementáció).
-* **`/as-export-doc`**: Verziózott PDF export a markdown doksikból (mermaid ábrákkal együtt) az `export/` mappába — paraméter nélkül az `architecture.md`-ből és a `system-overview.md`-ből.
-* **`/as-manual-test-plan`**: **Kézi tesztterv** összeállítása a ciklushoz (`manual-test-plan.md`): komponens-indítás, tesztadatok, kézi hívási szekvenciák (`curl` + `.http`), elvárt eredmények és az automata tesztek eredményének helye. Két mód: `Tervezett` (implementáció előtt, a `plan.md` alapján) vagy `As-built` (validálás után, a kódhoz ellenőrizve). Előfeltétele az `analyze-report.md` `PASS` státusza; nem fázis, nem változtat ciklus-státuszt, és bármikor újrafuttatható (a kézi kiegészítéseket megőrzi).
-* **`/as-run-tests`**: **Teszt-futtatás cikluson kívül**, kategóriánként (`unit`, `rest-e2e`, `ui` — a projekt szótára szerint). A `conventions.md` `## Teszt-futtatás` szekciójának projekt-szintű táblájából futtat, és a gitignore-olt `test-runs/<kategória>/<UTC-időbélyeg>/<env>/` fába ír, kategóriánkénti `latest.json` mutatóval. Nem fázis, és az eredménye **soha nem ciklus-bizonyíték** — lásd: [Élő dokumentáció](living-docs.md#test-runs--cikluson-kívüli-teszt-futtatás-as-run-tests).
+**Keletkezik:** a projektben a `.claude/skills/as-*/`, `.claude/agents/`, `.claude/scripts/` (a keret scriptjei) és egy `alespec-install.json`. Az előfeltételek és a többi platform: [Installáció](installation.md).
 
----
+## Projekt-beállítás
+
+```
+/as-project-setup
+```
+
+A keret a repó fájljaiból javasol (itt: Python, `unittest`, a teszt-parancs), legfeljebb hat fő kérdést tesz fel ajánlással, a többi beállítást egy táblában kéri jóváhagyásra (`mind ok`). A próbák — a teszt-parancs próba-futása, a tábla ellenőrzése — a jóváhagyás után futnak.
+
+**Keletkezik:** `conventions.md` (a projekt konvenciói), `VERSION` (`0.1.0`), `.alespec-env/`; a `feature/project-setup` ág beolvad a `main`-be.
+
+```text
+A projekt konvenciók rögzítve. Megkezdhető a ciklusok kezelése.
+
+A fázis commitja: `<sha>` — Merge feature/project-setup: 00-project-setup
+A(z) `/as-add-cycles` leírása: https://…/docs/hu/skills-and-agents.md#as-add-cycles
+Az új lépés megkezdése előtt mindenképpen futtass egy `/clear` parancsot a kontextus kiürítéséhez, majd használd ezt a parancsot:
+/as-add-cycles
+```
+
+## Ciklus felvétele
+
+```
+/as-add-cycles
+```
+
+Elmondod, mit szeretnél (*„a `textkit` kapjon egy `slugify` függvényt URL-barát slugokhoz”*); a keret ciklusra bontja, és megnyitja a ciklus ágát.
+
+**Keletkezik:** `specs/roadmap.md`, `specs/cycle-01-slugify/` (benne a kitölthető `cycle-design-input.md`), az ág: `feature/cycle-01-slugify`.
+
+```text
+A fázis commitja: `<sha>` — cycle-01: 01-cycles
+A(z) `/as-write-spec` leírása: https://…/docs/hu/skills-and-agents.md#as-write-spec
+Az új lépés megkezdése előtt mindenképpen futtass egy `/clear` parancsot a kontextus kiürítéséhez, majd használd ezt a parancsot:
+/as-write-spec input: @specs/roadmap.md, ciklus: cycle-01-slugify
+```
+
+## Specifikáció
+
+```
+/as-write-spec input: @specs/roadmap.md, ciklus: cycle-01-slugify
+```
+
+A spec eldönthető állításokban írja le a viselkedést: példák (`"Hello, World!"` → `"hello-world"`), teszt-esetek, elfogadási feltételek (`DoD-NN`), mindegyikhez a bizonyítékával. Ha valami nyitott, egy körben legfeljebb öt kérdést kapsz, mindegyiket javaslattal (`mind ok` = minden javaslat elfogadva); az apróságok javasolt alapértékkel, jóváhagyandó feltevésként állnak a specben.
+
+**Keletkezik:** `spec.md` (`Tervezésre kész`), `spec-questions.md`.
+
+```text
+A spec kész. Folytathatjuk a 3. lépéssel (plan).
+
+A fázis commitja: `<sha>` — cycle-01: 02-spec
+A(z) `/as-write-code-plan` leírása: https://…/docs/hu/skills-and-agents.md#as-write-code-plan
+Az új lépés megkezdése előtt mindenképpen futtass egy `/clear` parancsot a kontextus kiürítéséhez, majd használd ezt a parancsot:
+/as-write-code-plan input: @specs/cycle-01-slugify/spec.md, ciklus: cycle-01-slugify
+```
+
+## A terv kód-oldala és teszt-oldala
+
+```
+/as-write-code-plan input: @specs/cycle-01-slugify/spec.md, ciklus: cycle-01-slugify
+```
+
+Majd a záró üzenet parancsával:
+
+```
+/as-write-test-plan input: @specs/cycle-01-slugify/plan.md
+```
+
+Ugyanabba a `plan.md`-be előbb a kód-oldal kerül (melyik fájl, mi változik, miért), utána a teszt-oldal (forgatókönyvek, a gépi futtatási tábla, a tesztfájlok adatlapja). Mindkettőt a gépi kapu zárja.
+
+**Keletkezik:** `plan.md` (`Task írásra kész`), `plan-questions.md`.
+
+```text
+ANALYZE-GATE: 0 Must fix, 0 Nice to have
+
+A plan kész. Folytathatjuk a 4. lépéssel (tasks): plan.md
+…
+/as-write-tasks input: @specs/cycle-01-slugify/plan.md
+```
+
+## Feladatlista és ellenőrzés
+
+```
+/as-write-tasks input: @specs/cycle-01-slugify/plan.md
+```
+
+A terv mérhető feladatokra bomlik: először a piros teszt (`[RED]`), utána a kód (`[GREEN]`), majd tesztenként külön ellenőrző lépés. Utána az ellenőrzés (`/as-analyze`) a specet, a tervet és a feladatlistát egymáshoz méri; a talált hibát a javító ágensek javítják, a döntést igénylő tételről egy kérdésben, ajánlással kérdez.
+
+```
+/as-analyze input: @specs/cycle-01-slugify
+```
+
+**Keletkezik:** `tasks.md` (`Implementálásra kész`), `analyze/analyze-report.md` (`PASS`).
+
+```text
+A fázis commitja: `<sha>` — cycle-01: 05-analyze
+A(z) `/as-implement` leírása: https://…/docs/hu/skills-and-agents.md#as-implement
+Az új lépés megkezdése előtt mindenképpen futtass egy `/clear` parancsot a kontextus kiürítéséhez, majd használd ezt a parancsot:
+/as-implement input: @specs/cycle-01-slugify/tasks.md
+```
+
+## Implementáció
+
+```
+/as-implement input: @specs/cycle-01-slugify/tasks.md
+```
+
+A feladatok sorban, taskonként commitolva; a piros tesztnek valóban pirosnak kell lennie, mielőtt a kód elkészül.
+
+**Keletkezik:** a `slugify` a `src/textkit/__init__.py`-ban, a tesztek a `tests/test_textkit.py`-ban, a napló a `test-report/implement/check-log.md`-ben; a `tasks.md` `Validálásra kész`.
+
+```text
+Az implementáció kész: a `slugify` bekerült a `src/textkit/__init__.py`-ba, a hét új egységteszt a `tests/test_textkit.py`-ba. A `T001` teszt először valóban piros volt (ImportError). A teljes készlet zöld: 11 teszt fut, 0 bukott.
+…
+/as-validate input: @specs/cycle-01-slugify
+```
+
+## Validálás
+
+```
+/as-validate input: @specs/cycle-01-slugify
+```
+
+Gyors tesztek, statikus ellenőrzés, kódreview, nehéz tesztek és a DoD-kapu egy önjavító körben, legfeljebb három javítási kísérlettel. A zöld kör végén egy ágens a teszteket is átnézi.
+
+**Keletkezik:** `test-report/validate/validation-report.md`, körönként `round-NN/` (review, eredmények); a spec, a terv és a feladatlista `Kész`.
+
+```text
+A fázis commitja: `<sha>` — cycle-01: 07-validate
+A(z) `/as-doc-sync` leírása: https://…/docs/hu/skills-and-agents.md#as-doc-sync
+Az új lépés megkezdése előtt mindenképpen futtass egy `/clear` parancsot a kontextus kiürítéséhez, majd használd ezt a parancsot:
+/as-doc-sync input: @specs/cycle-01-slugify
+```
+
+## Dokumentáció-szinkron
+
+```
+/as-doc-sync input: @specs/cycle-01-slugify
+```
+
+Az első ciklusban a `docs-generated/` mappa most születik: a keret egy kérdésben megkérdezi, a teljes rendszert írja-e le a kódból, vagy csak a ciklust (meglévő kódbázisnál az első az ajánlás — lásd [Meglévő kódbázis](existing-project.md)).
+
+**Keletkezik:** `docs-generated/` (`system-overview.md`, `architecture.md`, `CHANGELOG.md`, a mappa-index), és ha van visszatérő teszt-elvárás, a `specs/test-conventions.md`.
+
+```text
+A dokumentáció szinkronban van a megvalósult rendszerrel, a konzisztencia-kapu zöld. Folytathatjuk a 9. lépéssel: review & merge (09).
+…
+/as-merge-deploy-test input: @specs/cycle-01-slugify
+```
+
+## Beolvasztás
+
+```
+/as-merge-deploy-test input: @specs/cycle-01-slugify
+```
+
+PR nélküli projektben (ez a példa) a ciklusvég behozza a friss fő branch-et, lépteti a verziót (`0.1.0` → `0.2.0`), és megerősítés után beolvaszt; ha be van állítva telepítés, előtte telepít a teszt-környezetre, és dev-tesztet futtat. PR-es projektben két lépés: `/as-create-pr`, majd `/as-merge`.
+
+**Keletkezik:** `VERSION` `0.2.0`, a roadmapon `✅`, a ciklus a `main`-en.
+
+```text
+A fázis commitja: `<sha>` — cycle-01: 09 - roadmap-lezárás
+A(z) `/as-add-cycles` leírása: https://…/docs/hu/skills-and-agents.md#as-add-cycles
+Az új lépés megkezdése előtt mindenképpen futtass egy `/clear` parancsot a kontextus kiürítéséhez, majd használd ezt a parancsot:
+/as-add-cycles
+```
+
+## Egy apró változás
+
+Egy nagyon apró, viselkedést nem érintő változásra (POC, gyors beavatkozás) nem kell ciklus — de **éles kódhoz a quick-flow vagy a teljes ciklus való**:
+
+```
+/as-small-change a README-ben a „Python 3.10+” követelmény legyen „Python 3.9+”
+```
+
+Egy bekezdés terv, a változtatás, a méret-őr, a gyors tesztek, egy jóváhagyás, majd saját rövid ág, commit és fast-forward a `main`-re:
+
+```text
+Beolvasztva fast-forwarddal a `main` ágra; az ág (`feature/small-change-readme-python-39`) törölve. Push nincs.
+A fázis commitja: `<sha>` — small-change: README — Python 3.9+ követelmény
+A(z) `/as-small-change` leírása: https://…/docs/hu/skills-and-agents.md#as-small-change
+Az apró változás a fő branch-en van (fast-forward, push nélkül). Nincs következő lépés — ha éles kódba kerülne, előbb a `/as-quick-flow` vagy egy teljes ciklus.
+```
+
+Ha a változás túl nagy, a méret-őr megállít, a változás a munkafában marad, és a záró üzenet a quick-flow parancsát adja:
+
+```text
+A változás a `main`-hez mérve: 1 fájl, 52 sor (hozzáadott + törölt); az apró út határa: 3 fájl / 30 sor.
+STOP: a változás nem fér bele az apró útba. Nincs commit, a változás a munkafában marad. Javaslat: a quick-flow (kis, körülhatárolt feladat, spec-tervvel és validálással):
+/as-quick-flow input: <a leírás>
+```
+
+## Egy hibabejelentés
+
+```
+/as-report-bug a slugify("Café au lait") eredménye "caf-au-lait"; azt vártam, hogy "cafe-au-lait"
+```
+
+A keret összegyűjti a hibaanyagot, egy kutató ágenssel megnézi a kódot és a specet, és **ítéletet** mond. Itt a spec éppen ezt a viselkedést írja elő, ezért „nem hiba”: a hibajegy lezárva kerül a ciklus mappájába, a futó ciklus nem függesztődik fel.
+
+**Keletkezik:** `specs/cycle-01-slugify/bugfix-01/bug-report.md` (`Lezárva — nem hiba`).
+
+```text
+A bejelentés nem hiba (elvárt viselkedés). A spec előírja, hogy a nem ASCII betű elválasztó legyen, és az ASCII-ra átírást (`é` → `e`) kifejezetten kizárja: `specs/cycle-01-slugify/spec.md` 33. és 50. sor, valamint a DoD-05 a 120. sorban.
+…
+A fázis commitja: `<sha>` — cycle-01: report-bug 01
+```
+
+Valódi hibánál a keret a futó ciklus fázisa szerint ajánl: a hibajegy a ciklus része lesz, vagy külön hibajavító ciklus indul, a futót felfüggesztve. Részletek: [A hibajavítás útja](full-flow.md#bugfix-route).
+
+## Tovább
+
+- a részletes, fázisonkénti leírás: [Teljes alespec flow](full-flow.md);
+- melyik út illik a feladathoz: [Teljes ciklus vs. quick flow](routes.md);
+- ha egy lépés megáll: [Hibaelhárítás](troubleshooting.md);
+- minden parancs: [Skillek, agentek és a frontmatter séma](skills-and-agents.md).

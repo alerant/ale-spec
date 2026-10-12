@@ -215,6 +215,8 @@ A drift is created by `06` (the plan cannot be implemented that way because of r
 
 ## Example prompt flow (walking through one cycle)
 
+This is the detailed version, with the interaction of every phase; a shorter walk-through taken from a real run (the command, the file made and the closing message per step): [Quick start](quick-start.md).
+
 Walking through a concrete cycle, `cycle-02-oidc-login`, in the order of the prompts. `00`/`01` are a **one-off** setup, `02`–`09` repeat **per cycle**. Start every phase with its own starting prompt, in a **new chat session**; replace `<cycle-name>` and the other placeholders. In the block below, the `→` lines mark the interaction taking place in the phase (interview, approval, loop).
 
 ```

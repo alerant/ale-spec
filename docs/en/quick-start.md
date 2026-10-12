@@ -2,40 +2,232 @@
 
 ← [Back to the main page](../../README.md) · [Page index](README.md)
 
-AleSpec is a disciplined, spec-driven development (SDD) framework for pair programming with AI agents.
+This page **walks one whole cycle through on a small example**, step by step: what you type, which file is made, and what the step closes with. The example is the project of the framework's own test suite — `textkit`, a tiny Python library without dependencies (`src/textkit/`, with `unittest`) —, and the cycle is a new `slugify(text)` function. The closing messages come from a real run (Claude Code, English prompt and project language); commit identifiers are shown as `<sha>`, and of the longer messages only the end is shown.
 
-## The operating principle of the framework:
-* **Cycles:** development is divided into well-bounded units (cycles) that can be described with an unambiguous goal and kept easily under control. Every new cycle gets its own Git branch, and all design and logging documents of the cycle go into the `specs/cycle-NN-<cycle-name>/` folder in the project root.
-* **Phases:** every cycle is broken down into strict phases that lead the process from the requirements through to implementation and merge.
+**One rule throughout:** every step ends with a **closing message** whose end is always the same — the commit, the link of the next step's description, the `/clear` request and **the next command, in a copyable form**. So you do not have to keep the route between the phases in your head: the framework gives the command.
 
-## Full cycle vs quick flow:
-Depending on the complexity of the task, two flows are available:
-1. **Full SDD flow:** produces a detailed specification (`spec.md`), a technical plan (`plan.md`) and a task list (`tasks.md`), and runs automatic self-healing quality loops (analyze, validate, review).
-2. **Lightweight flow:** for smaller changes, configurations or simple scripts. It runs in one step, without a separate phase breakdown.
+## Installation
 
-## Basic commands (slash commands):
-After installation you can reach the skills in the platform's chat interface by pressing the `/` character:
+```bash
+git clone <the-url-of-the-alespec-repo>
+cd alespec
+./install.sh --platform claude --prompt-lang en --project-lang en --path ~/textkit
+```
 
-* **`/as-project-setup`**: project setup, can be re-run at any time. The first run is short: the framework proposes values from the repo, asks at most 6 core questions with a recommendation (git, tech stack, test stack, test execution, Sonar, static and security checks), and puts the other fields in one table of proposed values for a single approval (`all ok`, or per row). Anything not decided yet can be answered `undecided`; the phase that needs the field stops on it, and you fill it in later with `/as-project-setup <section>` (e.g. `/as-project-setup deploy`). The first run creates the `conventions.md` file.
-* **`/as-add-cycles`**: adding a new development cycle to the roadmap (`roadmap.md`).
-* **`/as-write-spec`**: capturing the requirements, producing the specification of a new cycle (`spec.md` + `spec-questions.md`).
-* **`/as-write-code-plan`**: the **code side** of the technical implementation plan (the code sections of `plan.md` + `plan-questions.md`) — coordinates, planned changes, configuration, schema.
-* **`/as-write-test-plan`**: the **test half** of the same `plan.md` — `TS-NN` scenarios, the machine-readable run table, environment preparation, test-file data sheets.
-* **`/as-write-tasks`**: breaking the technical plan down into measurable tasks (`tasks.md` + `tasks-questions.md`).
-* **`/as-analyze`**: cross-phase consistency check and automatic correction (spec/plan/tasks agreement).
-* **`/as-implement`**: actual code development based on the task list, recording the progress in `tasks.md`.
-* **`/as-validate`**: checking tests, static checks **and code review** (as-reviewer and, at the end, as-test-reviewer agent) in a single self-healing loop — with at most three fix attempts; after a successful run, the 'Done' status. An error of the approved spec or plan does not lead back to a design phase: a mechanical error is fixed in place, and a content gap becomes a drift that you approve — also when the correct fix clashes with the text of an approved `DoD-NN`, and the classification runs before the stop, so the drift comes even after the three attempts. If the loop stops (at the drift limit the open spec question is your decision), it writes a `failed-validation-NN.md` description and prints how to continue.
-* **`/as-validate-quick-flow`**: the same round and loop for the simplified flow — the mandatory closing step of the quick flow.
-* **`/as-doc-sync`**: synchronising the living documentation (`docs-generated/`) and the READMEs with the code changes, and maintaining `specs/test-conventions.md` (recurring test expectations and recipes).
-* **`/as-merge-deploy-test`**: closing the cycle when there is no PR submission (`PR submission: no`): bringing in the main branch and the version bump → if the `Deploy status` of `conventions.md` is `ready`: deploying to the test environment and the **dev test** (on a failure first the failure diagnostics, then the rollback and a fix loop — the validation into the `dev-test/` folder, then deploy and dev test again; the first run of the deploy chain is flagged); with `not-needed` there is no deploy; with `undecided` / `needed` / `planned` the deploy and the dev test are skipped, stated, and the closing message recommends `/as-project-setup deploy` → merge with mandatory user confirmation. There is no pre-merge test round: the local `/as-validate` is the quality gate, so this route is meant for a **POC, an experimental or a single-developer project** — for more serious development the PR branch is recommended.
-* **`/as-create-pr` → `/as-merge`**: the PR branch **in two steps** when there is a PR submission (`PR submission: yes`) — opening the PR, then the merge: `/as-merge` brings in the main branch, **runs the validation** into the `test-report/pr-validate/` folder (in centralized SDD in the CI, with the fix loop), and merges only after a green result.
-* **After the merge on the PR route — outside the framework:** the dev deploy and the **real e2e tests** in an integrated environment are run by the **project's CI/CD**; the cycle is already closed by the merge on the PR route (without a PR the dev test is part of the framework) ([The Ale-spec SDLC](alespec-sdlc.md)).
-* **`/as-cycle-status`**: checking the status of the cycles (interactive TUI or command-line status).
-* **`/as-version`**: the installed ale-spec version (the release tag, or a snapshot measured from the nearest release; branch, commit) — one line.
-* **`/as-brainstorm`**: exploratory ideation and joint design **before the spec** — with a persistent working file (`.as-brainstorm/`) and cheap `as-researcher` exploration; at the end it hands over to `/as-add-cycles` or `/as-quick-flow`.
-* **`/as-quick-flow`**: starting the simplified (lightweight) flow for small tasks (spec → task → implementation).
-* **`/as-export-doc`**: versioned PDF export from the markdown docs (together with the mermaid diagrams) into the `export/` folder — with no parameter, from `architecture.md` and `system-overview.md`.
-* **`/as-manual-test-plan`**: assembling the **manual test plan** for the cycle (`manual-test-plan.md`): component startup, test data, manual call sequences (`curl` + `.http`), expected results and the location of the automated test results. Two modes: `Planned` (before implementation, based on `plan.md`) or `As-built` (after validation, verified against the code). Its prerequisite is the `PASS` status of `analyze-report.md`; it is not a phase, it does not change the cycle status, and it can be re-run at any time (it preserves the manual additions).
-* **`/as-run-tests`**: **running tests outside a cycle**, per category (`unit`, `rest-e2e`, `ui` — according to the dictionary of the project). It runs from the project-level table of the `## Test execution` section of `conventions.md`, and writes into the gitignored `test-runs/<category>/<UTC-timestamp>/<env>/` tree, with a per-category `latest.json` pointer. It is not a phase, and its result is **never cycle evidence** — see [Living documentation](living-docs.md#test-runs--running-tests-outside-a-cycle-as-run-tests).
+**Made:** in the project `.claude/skills/as-*/`, `.claude/agents/`, `.claude/scripts/` (the framework's scripts) and an `alespec-install.json`. The prerequisites and the other platforms: [Installation](installation.md).
 
----
+## Project setup
+
+```
+/as-project-setup
+```
+
+The framework proposes from the files of the repo (here: Python, `unittest`, the test command), asks at most six core questions with a recommendation, and asks for the other settings in one table to approve (`all ok`). The probes — a trial run of the test command, the check of the table — run after the approval.
+
+**Made:** `conventions.md` (the conventions of the project), `VERSION` (`0.1.0`), `.alespec-env/`; the `feature/project-setup` branch merges into `main`.
+
+```text
+The project conventions are recorded. Cycle management can begin.
+
+The commit of the phase: `<sha>` — Merge feature/project-setup: 00-project-setup
+The description of `/as-add-cycles`: https://…/docs/en/skills-and-agents.md#as-add-cycles
+Before starting the next step, be sure to run a `/clear` command to empty the context, then use this command:
+/as-add-cycles
+```
+
+## Adding a cycle
+
+```
+/as-add-cycles
+```
+
+You say what you want (*"`textkit` should get a `slugify` function for URL-friendly slugs"*); the framework splits it into a cycle, and opens the cycle's branch.
+
+**Made:** `specs/roadmap.md`, `specs/cycle-01-slugify/` (with a `cycle-design-input.md` you may fill in), the branch: `feature/cycle-01-slugify`.
+
+```text
+The commit of the phase: `<sha>` — cycle-01: 01-cycles
+The description of `/as-write-spec`: https://…/docs/en/skills-and-agents.md#as-write-spec
+Before starting the next step, be sure to run a `/clear` command to empty the context, then use this command:
+/as-write-spec input: @specs/roadmap.md, cycle: cycle-01-slugify
+```
+
+## Specification
+
+```
+/as-write-spec input: @specs/roadmap.md, cycle: cycle-01-slugify
+```
+
+The spec describes the behavior in decidable statements: examples (`"Hello, World!"` → `"hello-world"`), test cases, acceptance criteria (`DoD-NN`), each with its evidence. If something is open, you get at most five questions in a round, each with a proposal (`all ok` = every proposal accepted); the small things stand in the spec with a proposed default, as assumptions to approve.
+
+**Made:** `spec.md` (`Ready for planning`), `spec-questions.md`.
+
+```text
+The spec is done. We can continue with step 3 (plan).
+
+The commit of the phase: `<sha>` — cycle-01: 02-spec
+The description of `/as-write-code-plan`: https://…/docs/en/skills-and-agents.md#as-write-code-plan
+Before starting the next step, be sure to run a `/clear` command to empty the context, then use this command:
+/as-write-code-plan input: @specs/cycle-01-slugify/spec.md, cycle: cycle-01-slugify
+```
+
+## The code side and the test side of the plan
+
+```
+/as-write-code-plan input: @specs/cycle-01-slugify/spec.md, cycle: cycle-01-slugify
+```
+
+Then with the command of the closing message:
+
+```
+/as-write-test-plan input: @specs/cycle-01-slugify/plan.md
+```
+
+Into the same `plan.md` first the code side goes (which file, what changes, why), then the test side (scenarios, the machine run table, the datasheet of the test files). Both are closed by the machine gate.
+
+**Made:** `plan.md` (`Ready for tasks`), `plan-questions.md`.
+
+```text
+ANALYZE-GATE: 0 Must fix, 0 Nice to have
+
+The plan is done. We can continue with step 4 (tasks): plan.md
+…
+/as-write-tasks input: @specs/cycle-01-slugify/plan.md
+```
+
+## Task list and analysis
+
+```
+/as-write-tasks input: @specs/cycle-01-slugify/plan.md
+```
+
+The plan breaks into measurable tasks: first the red test (`[RED]`), then the code (`[GREEN]`), then a separate check step per test. Then the analysis (`/as-analyze`) measures the spec, the plan and the task list against each other; a found error is fixed by the fixer agents, and about an item that needs a decision it asks in one question, with a recommendation.
+
+```
+/as-analyze input: @specs/cycle-01-slugify
+```
+
+**Made:** `tasks.md` (`Ready for implementation`), `analyze/analyze-report.md` (`PASS`).
+
+```text
+The commit of the phase: `<sha>` — cycle-01: 05-analyze
+The description of `/as-implement`: https://…/docs/en/skills-and-agents.md#as-implement
+Before starting the next step, be sure to run a `/clear` command to empty the context, then use this command:
+/as-implement input: @specs/cycle-01-slugify/tasks.md
+```
+
+## Implementation
+
+```
+/as-implement input: @specs/cycle-01-slugify/tasks.md
+```
+
+The tasks in order, committed task by task; the red test has to be really red before the code is made.
+
+**Made:** `slugify` in `src/textkit/__init__.py`, the tests in `tests/test_textkit.py`, the log in `test-report/implement/check-log.md`; `tasks.md` is `Ready for validation`.
+
+```text
+The implementation is done: `slugify` went into `src/textkit/__init__.py`, the seven new unit tests into `tests/test_textkit.py`. Test `T001` was really red first (ImportError). The whole suite is green: 11 tests run, 0 failed.
+…
+/as-validate input: @specs/cycle-01-slugify
+```
+
+## Validation
+
+```
+/as-validate input: @specs/cycle-01-slugify
+```
+
+Fast tests, static checks, code review, heavy tests and the DoD gate in one self-healing round, with at most three fix attempts. At the end of the green round an agent reviews the tests too.
+
+**Made:** `test-report/validate/validation-report.md`, a `round-NN/` per round (review, results); the spec, the plan and the task list are `Done`.
+
+```text
+The commit of the phase: `<sha>` — cycle-01: 07-validate
+The description of `/as-doc-sync`: https://…/docs/en/skills-and-agents.md#as-doc-sync
+Before starting the next step, be sure to run a `/clear` command to empty the context, then use this command:
+/as-doc-sync input: @specs/cycle-01-slugify
+```
+
+## Documentation sync
+
+```
+/as-doc-sync input: @specs/cycle-01-slugify
+```
+
+In the first cycle the `docs-generated/` folder is born now: the framework asks in one question whether to describe the whole system from the code, or only the cycle (for an existing codebase the first is the recommendation — see [Existing codebase](existing-project.md)).
+
+**Made:** `docs-generated/` (`system-overview.md`, `architecture.md`, `CHANGELOG.md`, the folder index), and if there is a recurring test expectation, `specs/test-conventions.md`.
+
+```text
+The documentation is in sync with the implemented system, the consistency gate is green. We can continue with step 9: review & merge (09).
+…
+/as-merge-deploy-test input: @specs/cycle-01-slugify
+```
+
+## Merge
+
+```
+/as-merge-deploy-test input: @specs/cycle-01-slugify
+```
+
+In a project without PRs (this example) the cycle end brings in the fresh main branch, bumps the version (`0.1.0` → `0.2.0`), and merges after a confirmation; if a deployment is set up, before that it deploys to the test environment and runs a dev test. In a PR project two steps: `/as-create-pr`, then `/as-merge`.
+
+**Made:** `VERSION` `0.2.0`, a `✅` on the roadmap, the cycle on `main`.
+
+```text
+The commit of the phase: `<sha>` — cycle-01: 09 - closing the roadmap
+The description of `/as-add-cycles`: https://…/docs/en/skills-and-agents.md#as-add-cycles
+Before starting the next step, be sure to run a `/clear` command to empty the context, then use this command:
+/as-add-cycles
+```
+
+## A small change
+
+A very small change that leaves behavior untouched (a POC, a quick intervention) needs no cycle — but **production code belongs to quick-flow or a full cycle**:
+
+```
+/as-small-change in the README the requirement "Python 3.10+" should read "Python 3.9+"
+```
+
+One paragraph of plan, the change, the size guard, the fast tests, one approval, then an own short branch, a commit and a fast-forward onto `main`:
+
+```text
+Merged into `main` with a fast-forward; the branch (`feature/small-change-readme-python-39`) deleted. No push.
+The commit of the phase: `<sha>` — small-change: README — Python 3.9+ requirement
+The description of `/as-small-change`: https://…/docs/en/skills-and-agents.md#as-small-change
+The small change is on the main branch (fast-forward, without a push). There is no next step — if it went into production code, first `/as-quick-flow` or a full cycle.
+```
+
+If the change is too big, the size guard stops, the change stays in the working tree, and the closing message gives the quick-flow command:
+
+```text
+The change measured against `main`: 1 files, 52 lines (added + deleted); the limit of the small-change path: 3 files / 30 lines.
+STOP: the change does not fit the small-change path. No commit, the change stays in the working tree. Recommendation: the quick-flow (a small, bounded task, with a spec-plan and validation):
+/as-quick-flow input: <the description>
+```
+
+## A bug report
+
+```
+/as-report-bug slugify("Café au lait") returns "caf-au-lait"; I expected "cafe-au-lait"
+```
+
+The framework collects the bug material, looks at the code and the spec with a research agent, and gives a **verdict**. Here the spec prescribes exactly this behavior, so it is "not a bug": the bug report goes closed into the folder of the cycle, the running cycle is not suspended.
+
+**Made:** `specs/cycle-01-slugify/bugfix-01/bug-report.md` (`Closed — not a bug`).
+
+```text
+The report is not a bug (expected behavior): the spec prescribes that a non-ASCII letter is a separator, and explicitly excludes transliterating to ASCII (`é` → `e`): `specs/cycle-01-slugify/spec.md` lines 33 and 50, and DoD-05 at line 120.
+…
+The commit of the phase: `<sha>` — cycle-01: report-bug 01
+```
+
+For a real bug the framework recommends by the phase of the running cycle: the bug report becomes part of the cycle, or a separate bugfix cycle starts, suspending the running one. Details: [The bugfix route](full-flow.md#bugfix-route).
+
+## Further
+
+- the detailed, phase-by-phase description: [Full alespec flow](full-flow.md);
+- which route fits the task: [Full cycle vs quick flow](routes.md);
+- if a step stops: [Troubleshooting](troubleshooting.md);
+- every command: [Skills, agents and the frontmatter schema](skills-and-agents.md).
