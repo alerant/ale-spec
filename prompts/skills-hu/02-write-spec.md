@@ -169,6 +169,7 @@ A `specs/cycle-NN-<cycle-name>/cycle-design-input.md` a **felhasználó saját, 
 
 **<field:f_status>:** \`<status:draft>\` | \`<status:open_questions>\` | \`<status:ready_for_plan>\`
 **<field:f_reference_impl>:** — _(ha a ciklus egy meglévő, régi rendszert portol vagy vált ki: a referencia forrása; különben —)_
+**<field:f_gate>:** _<a spec két gépi ellenőrzésének eredménye a lezáráskor — a fázis írja a jóváhagyás után, pl. `analyze-gate-check --paths-only, --temp-only — PASS (2026-09-01)`>_
 
 ## <sec:objective>
 
@@ -369,7 +370,7 @@ Az új kérdést mindig a lista végére fűzd, a következő szekvenciális `Kn
 3. Ha a válasz új kérdést nyit meg: azonnal vedd fel a `spec-questions.md` lista végére a következő `Knn` számmal, mielőtt folytatnád.
 4. Addig iterálj, amíg minden kérdés és minden feltevés `[x]` státuszban van.
 5. Ha minden kérdés és feltevés lezárt, futtasd le a minőségellenőrzést. Ha átment, **tedd fel a kérdést a felhasználónak**: <!-- INCLUDE:lang/02-write-spec.md#statusz-megerosites --> — Ne állítsd át a státuszt a megerősítés előtt. **A válasz végén helyezd el a `spec.md` közvetlen, kattintható linkjét.**
-6. Ha a felhasználó explicit megerősíti (pl. "igen", "kész", "mehet"), állítsd a `spec.md` státuszát `<status:ready_for_plan>`-re, **és azonnal commitolj** — lásd a lenti *Fázis-záró commit* szekciót (`<FÁZIS-TAG>` = `02-spec`). Megerősítés → státuszírás → commit: ez egyetlen lépéssor; az *írási határ ellenőrzése* (lent, WB3) a megerősítés után, a státuszírás előtt fut.
+6. Ha a felhasználó explicit megerősíti (pl. "igen", "kész", "mehet"), állítsd a `spec.md` státuszát `<status:ready_for_plan>`-re, a fejléc `**<field:f_gate>:**` sorába írd a két gépi ellenőrzés nyomát — `analyze-gate-check --paths-only, --temp-only — PASS (ÉÉÉÉ-HH-NN)`, csak ha a lezáráskor mindkettő `0`-t adott —, **és azonnal commitolj** — lásd a lenti *Fázis-záró commit* szekciót (`<FÁZIS-TAG>` = `02-spec`). Megerősítés → státuszírás → commit: ez egyetlen lépéssor; az *írási határ ellenőrzése* (lent, WB3) a megerősítés után, a státuszírás előtt fut.
 
 Minden iteráció indítható új kontextussal: elég a `spec.md` és a `spec-questions.md` aktuális állapota + ez a prompt. Újraindításkor olvasd be a `spec-questions.md`-t, és folytasd az első `[ ]` státuszú kérdéstől.
 

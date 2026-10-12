@@ -169,6 +169,7 @@ Experience shows that what most often creeps into the spec are **environment coo
 
 **<field:f_status>:** \`<status:draft>\` | \`<status:open_questions>\` | \`<status:ready_for_plan>\`
 **<field:f_reference_impl>:** — _(if the cycle ports or replaces an existing, old system: the source of the reference; otherwise —)_
+**<field:f_gate>:** _<the result of the two machine checks of the spec at the closing — the phase writes it after the approval, e.g. `analyze-gate-check --paths-only, --temp-only — PASS (2026-09-01)`>_
 
 ## <sec:objective>
 
@@ -369,7 +370,7 @@ Always append a new question to the end of the list, with the next sequential `Q
 3. If the answer opens a new question: add it immediately to the end of the `spec-questions.md` list with the next `Qnn` number, before you continue.
 4. Iterate until every question and every assumption has an `[x]` status.
 5. If every question and assumption is closed, run the quality check. If it passed, **put the question to the user**: <!-- INCLUDE:lang/02-write-spec.md#statusz-megerosites --> — Do not switch the status before the confirmation. **At the end of the answer, place the direct, clickable link of `spec.md`.**
-6. If the user confirms explicitly (e.g. "yes", "done", "go ahead"), set the status of `spec.md` to `<status:ready_for_plan>`, **and commit immediately** — see the *Phase-closing commit* section below (`<PHASE-TAG>` = `02-spec`). Confirmation → writing the status → commit: this is a single sequence of steps; the *write boundary check* (below, WB3) runs after the confirmation, before the status write.
+6. If the user confirms explicitly (e.g. "yes", "done", "go ahead"), set the status of `spec.md` to `<status:ready_for_plan>`, write the trace of the two machine checks into the `**<field:f_gate>:**` line of the header — `analyze-gate-check --paths-only, --temp-only — PASS (YYYY-MM-DD)`, only if both gave `0` at the closing —, **and commit immediately** — see the *Phase-closing commit* section below (`<PHASE-TAG>` = `02-spec`). Confirmation → writing the status → commit: this is a single sequence of steps; the *write boundary check* (below, WB3) runs after the confirmation, before the status write.
 
 Every iteration can be started with a new context: the current state of `spec.md` and `spec-questions.md` + this prompt is enough. At a restart, read `spec-questions.md`, and continue from the first question with a `[ ]` status.
 
