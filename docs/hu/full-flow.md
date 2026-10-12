@@ -242,7 +242,7 @@ Futtasd a parancsot: `/as-write-code-plan input: @specs/cycle-02-oidc-login/spec
 
 # ⑤  /clear, majd 03b — Teszt-terv írás (ugyanabba a plan.md-be)
 Futtasd a parancsot: `/as-write-test-plan input: @specs/cycle-02-oidc-login/plan.md`
-   → a fázis MAGA futtatja a kód-terv kapuját → kötelező első kérdés: E2E teszt-stratégia → TS-NN forgatókönyvek → "jóváhagyom" → plan.md (Task írásra kész)
+   → a fázis MAGA futtatja a kód-terv kapuját → egy kérdezési kör javaslatokkal, az első kérdés kötelezően az E2E teszt-stratégia → TS-NN forgatókönyvek → "jóváhagyom" → plan.md (Task írásra kész)
 
 # ⑥  04 — Tasks írás
 Futtasd a parancsot: `/as-write-tasks input: @specs/cycle-02-oidc-login/plan.md`

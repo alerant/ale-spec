@@ -241,7 +241,7 @@ Run the command: `/as-write-code-plan input: @specs/cycle-02-oidc-login/spec.md`
 
 # ⑤  /clear, then 03b — Writing the test plan (into the same plan.md)
 Run the command: `/as-write-test-plan input: @specs/cycle-02-oidc-login/plan.md`
-   → the phase ITSELF runs the gate of the code plan → mandatory first question: E2E test strategy → TS-NN scenarios → "approved" → plan.md (Ready for tasks)
+   → the phase ITSELF runs the gate of the code plan → one question round with proposals, the first question being the mandatory E2E test strategy → TS-NN scenarios → "approved" → plan.md (Ready for tasks)
 
 # ⑥  04 — Writing the tasks
 Run the command: `/as-write-tasks input: @specs/cycle-02-oidc-login/plan.md`
