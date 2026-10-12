@@ -566,6 +566,21 @@ def _cp1252(ctx):
     return done(ctx, problems)
 
 
+def _phase_close_after_merge(ctx):
+    """A `00` a commitja után közvetlenül beolvaszt: a záró farok a fázis commitját nevezi meg."""
+    root = project(ctx, conventions(), branch="feature/project-setup", files={"specs/roadmap.md": "# R\n"})
+    (root / "VERSION").write_text("0.1.0\n", encoding="utf-8")
+    git(root, "add", "-A"); git(root, "commit", "-q", "-m", "cycle-01: 00-project-setup")
+    sha = git(root, "rev-parse", "--short", "HEAD").stdout.strip()
+    git(root, "switch", "-q", "main"); git(root, "merge", "-q", "--no-ff", "-m", "Merge feature/project-setup", "feature/project-setup")
+    r = script(ctx, "phase-close.py", "--phase", "00", "--result", "pass", cwd=root)
+    problems = []
+    first = (r.stdout or "").splitlines()[:1]
+    if r.returncode != 0 or not first or sha not in first[0]:
+        problems.append(f"merge után a farok első sora: {first} (várt: {sha})")
+    return done(ctx, problems)
+
+
 CASES = [
     ("main-ahead-check/old-format-add-cycles", _mac_old_format("as-add-cycles")),
     ("main-ahead-check/old-format-merge", _mac_old_format("as-merge")),
@@ -576,6 +591,7 @@ CASES = [
     ("main-ahead-check/undecided-required", _mac_undecided),
     ("main-ahead-check/write-spec-deploy-warning", _mac_deploy_warning),
     ("readers/phase-close-pr-submission", _phase_close_pr),
+    ("phase-close/after-merge", _phase_close_after_merge),
     ("readers/deploy-state-https", _deploy_state_https),
     ("readers/deploy-state-trial-contradiction", _deploy_state_contradiction),
     ("readers/sandbox-needed", _sandbox_open("needed")),

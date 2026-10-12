@@ -106,7 +106,19 @@ def commit_line():
     if out is None or out.returncode != 0 or not out.stdout.strip():
         return ui("pc_no_vcs")
     sha, _, subject = out.stdout.strip().partition("\t")
-    if not commit_is_phase(subject, getattr(ARGS, "phase", None)):
+    phase = getattr(ARGS, "phase", None)
+    if not commit_is_phase(subject, phase):
+        # A fázis a saját commitja után visszaintegrálhatott (a `00` közvetlen merge-e a fő
+        # ágra): ilyenkor a HEAD egy merge-commit, a fázis commitja a beolvasztott ág csúcsa (`HEAD^2`).
+        try:
+            prev = subprocess.run(["git", "log", "-1", "--format=%h%x09%s", "HEAD^2"],
+                                  capture_output=True, text=True, timeout=30)
+        except (OSError, subprocess.SubprocessError):
+            prev = None
+        if prev is not None and prev.returncode == 0 and prev.stdout.strip():
+            psha, _, psubject = prev.stdout.strip().partition("\t")
+            if psha != sha and commit_is_phase(psubject, phase):
+                return ui("pc_commit").format(sha=psha, subject=psubject)
         return ui("pc_commit_previous").format(sha=sha, subject=subject)
     return ui("pc_commit").format(sha=sha, subject=subject)
 
