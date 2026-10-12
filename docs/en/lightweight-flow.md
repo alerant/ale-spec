@@ -131,7 +131,7 @@ Walking through a small task. There is **a single starting prompt** here; after 
    → tests + static checks + code review, with a fix loop → PASS → tasks.md = Done
 ```
 
-> If it turns out during the interview (②) that the task is bigger after all, the agent stops here and proposes the full flow (`01-add-cycles`) — see the "it outgrows this" branch of diagram 5.1. The decision to switch flows is yours.
+> If it turns out during the interview (②) that the task is bigger after all, the agent stops here and proposes the full flow (`01-add-cycles`) — see the "it outgrows this" branch of the [flowchart](#flowchart). The decision to switch flows is yours.
 
 ## The mandatory validation, the inputs and the write boundary
 

@@ -132,7 +132,7 @@ Egy kis feladat végigvitele. Itt **egyetlen indító prompt** van; utána a flo
    → tesztek + statikus ellenőrzés + kódreview, javító hurokkal → PASS → tasks.md = Kész
 ```
 
-> Ha az interjú (②) alatt kiderül, hogy a feladat mégis nagyobb, az ágens itt megáll, és a teljes flow-t (`01-add-cycles`) javasolja — lásd az 5.1 ábra „túlnő rajta" ágát. A flow-váltás döntése a tiéd.
+> Ha az interjú (②) alatt kiderül, hogy a feladat mégis nagyobb, az ágens itt megáll, és a teljes flow-t (`01-add-cycles`) javasolja — lásd a [folyamatábra](#folyamatábra) „túlnő rajta" ágát. A flow-váltás döntése a tiéd.
 
 ## A kötelező validálás, a bemenetek és az írási határ
 
