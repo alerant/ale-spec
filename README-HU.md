@@ -50,7 +50,7 @@ A telepítés után a platform chat felületén a `/` karakter leütésével ér
 
 | parancs | mit csinál |
 |---|---|
-| `/as-project-setup` | Projekt-beállítás, bármikor újrafuttatható — az első futás létrehozza a `conventions.md` fájlt, később egy beállítást (Sonar, deploy) pótol vagy módosít. |
+| `/as-project-setup` | Projekt-beállítás, bármikor újrafuttatható — az első futás rövid: legfeljebb 6 mag-kérdés ajánlással, a többi mező egy javasolt értékes táblában, egy jóváhagyással (ami még nincs eldöntve, az `undecided`); létrehozza a `conventions.md` fájlt, később egy beállítást (Sonar, deploy) pótol vagy módosít (`/as-project-setup <szakasz>`). |
 | `/as-add-cycles` | Új fejlesztési ciklus felvétele az ütemtervbe (`roadmap.md`). |
 | `/as-write-spec` | A követelmények rögzítése, a ciklus specifikációja (`spec.md`). |
 | `/as-write-code-plan` | A technikai terv **kód-oldala**: koordináták, tervezett módosítások, konfiguráció, séma. |

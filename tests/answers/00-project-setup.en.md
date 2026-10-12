@@ -1,19 +1,21 @@
-Answers:
-- Version control: yes, git (already initialised, branch main).
-- Default flow: the full flow.
-- Architecture: nothing prescribed (a single small library module).
-- Test stack: Python 3 standard library `unittest`; run with `python3 -m unittest discover -s tests -v`.
-- Test reporting: no report generation — the unittest console output is enough for this tiny library.
+Answers to the core questions:
+- git: yes, git (already initialised, branch `main`); branch-name template: the default `feature/cycle-NN-<name>`; commit format: the framework default; git provider and merge strategy: local repository without a remote — direct merge into `main`.
+- Tech stack: Python 3, standard library only, a single small library module under `src/textkit/`; no ports, no environment variables.
+- Test stack: Python 3 standard library `unittest`.
 - Test execution: one category `unit` (quick type), environment local, command `python3 -m unittest discover -s tests -v`, test files `tests/test_*.py`.
 - Sonar: none — explicit instruction of the test operator: this fixture runs without Sonar.
 - Static and security checks: none (the list stays empty, explicitly). No further security scanner. No configuration file, so no binding check.
-- Git provider and merge strategy: local repository without a remote — direct merge into main.
-- Review and merge: PR submission no; SDD mode isolated. Skipping the PR round: n/a. Sonar in CI: n/a.
-- Deploy: there is no test environment — every deploy field is `—`, the deploy state is none. Deploy files: none. Trial deploy: none — a library that is never deployed.
-- Notification: none.
-- HTTPS everywhere: no — a local library without any network connection. Local certificates: the framework's local-tls.py (not used).
-- Ale-spec issue reporting: target local; project code TXK.
-- Versioning: initial version 0.1.0 in VERSION; no native version file, the sync command is `—`.
-- Branch naming: the default `feature/cycle-NN-<name>`.
-- .gitignore: yes, add `test-runs/`.
-- API guideline, references: none.
+
+Answer to the table of proposed values — approved with these values:
+- T01 Architecture: nothing prescribed (a single small library module).
+- T02 Test reporting: no report generation — the unittest console output is enough for this tiny library.
+- T03 Review and merge: PR submission no; SDD mode isolated.
+- T04 Skipping the PR round: n/a. T05 Sonar in CI: n/a.
+- T06 Dev deploy: `not-needed — a library that is never deployed`; every deploy field `—`.
+- T07 Trial deploy: status `not-needed — a library that is never deployed`, mode `—`; deploy files: none.
+- T08 Notification: none.
+- T09 HTTPS everywhere: no — a local library without any network connection. Local certificates: the framework's local-tls.py (not used).
+- T10 Ale-spec issue reporting: target local; project code TXK.
+- T11 Versioning: initial version 0.1.0 in VERSION; no native version file, the sync command is `—`.
+- T12 API guideline, references: none.
+- T13 .gitignore: yes, add `test-runs/`.

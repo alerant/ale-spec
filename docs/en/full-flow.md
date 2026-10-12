@@ -43,7 +43,7 @@ flowchart TD
     End([Cycle finished]):::start
 
     %% Clarifying interview nodes
-    Int0(["User interview"]):::userInput
+    Int0(["At most 6 core questions<br/>+ one approval of the proposed-values table"]):::userInput
     Int1(["User interviews"]):::userInput
     Int2(["User interviews"]):::userInput
     Int3(["User interview"]):::userInput
@@ -222,7 +222,9 @@ Walking through a concrete cycle, `cycle-02-oidc-login`, in the order of the pro
 ```
 # ①  00 — Project setup  (first for an empty project; can be re-run at any time)
 Run the command: `/as-project-setup input: OIDC-based login for the mobile bank frontend`
-   → the agent asks through the conventions (tech stack, tests, merge strategy) → conventions.md
+   → proposals from the repo → at most 6 core questions with a recommendation (git, tech stack, test stack, test execution, Sonar, static and security checks)
+   → the other fields in one table of proposed values (T01–T13), one approval (`all ok`, or per row; any row may be `undecided`)
+   → probes for the filled rows → conventions.md; the closing message lists the `undecided` rows with the fill-in command (`/as-project-setup <section>`)
 
 # ②  01 — Managing cycles
 Run the command: `/as-add-cycles input: New cycle — OIDC login for the mobile bank frontend`

@@ -712,7 +712,7 @@ def https_everywhere(conventions_text):
                   conventions_text or "", re.MULTILINE | re.IGNORECASE)
     if not m:
         return {"value": None, "reason": "", "errors": []}
-    raw = m.group(1).strip()
+    raw = _FIELD_HINT_RE.sub("", m.group(1)).strip()
     w = re.match(r"`?([\wáéíóöőúüű]+)`?\s*(?:[—–:-]+\s*(.*))?$", raw, re.IGNORECASE)
     word = (w.group(1).lower() if w else "")
     reason = ((w.group(2) or "").strip() if w else "")

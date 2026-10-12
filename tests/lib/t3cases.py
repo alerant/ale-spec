@@ -56,6 +56,7 @@ CHAIN = [
     Step(skill="00-project-setup", state="fixture", answers="00-project-setup",
          produces="after-00",
          checks=[file("conventions.md"), file("VERSION"),
+                 grep("conventions.md", r"^\*\*{field:f_conventions_format}:\*\*\s*2\b"),
                  gate("run-tests.py", "--deploy-state", "--conventions", "conventions.md"),
                  gate("run-tests.py", "--lint", "--table-source", "conventions", "--conventions", "conventions.md"),
                  commit(r"00-project-setup"), CLEAN]),

@@ -14,6 +14,10 @@
 
 # Project conventions
 
+**Conventions format:** 2
+
+_The line above is a machine marker: the framework recognises from it that this file is in today's format. Do not edit it by hand; an older format is carried over by `/as-project-setup update`. The value of a non-core field may be `undecided` (an English literal, not translated): not decided yet — the phase that needs the field stops on it, and gives the command to fill it in (`/as-project-setup <section>`)._
+
 ## Project overview
 
 _The goal of the project in one or two sentences. What is the task of the system?_
@@ -51,7 +55,7 @@ _The root-level folders and their role. For example:_
 
 ## Architecture
 
-_The prescribed architecture of the project: the layers (components) and the call direction allowed between them, the processing model and its prohibitions. The plan of a cycle is measured against it to tell where the cycle sits (`### Architecture in the cycle`, and with a layer table, the `Layer:` field of every planned change), the gate checks the value of `Layer:` against the table below, and the analysis and the code review measure the plan and the code against it. If the project prescribes no architecture, the only line of the section is: `none prescribed`._
+_The prescribed architecture of the project: the layers (components) and the call direction allowed between them, the processing model and its prohibitions. The plan of a cycle is measured against it to tell where the cycle sits (`### Architecture in the cycle`, and with a layer table, the `Layer:` field of every planned change), the gate checks the value of `Layer:` against the table below, and the analysis and the code review measure the plan and the code against it. If the project prescribes no architecture, the only line of the section is: `none prescribed`; if it is not decided yet: `undecided`._
 
 | Layer | Contains | May call |
 |---|---|---|
@@ -87,7 +91,7 @@ The folder of every cycle: `specs/cycle-NN-<cycle-name>/`
 - **Main branch:** `main` — the base the cycle branches are cut from (BD2). _(A project may differ, e.g. `master`; the branch logic reads this field.)_
 - **Cycle branch:** every development cycle lives **on its own branch**, cut from `main` (BD1–BD2). The branch contains the `specs/`, `docs/` and `src/` changes alike.
 - **Opening the branch:** it is created **in the cycle management phase (01)**, at the very beginning of the cycle (not in 02/06); the 00 project setup itself runs on the `feature/project-setup` branch (BD12).
-- **Branch naming strategy (BD8):** _(default: `feature/cycle-NN-<name>`; if there is a Jira prefix / another organizational rule / a pointer to a document, it goes here)_ — the **folder name** is always without a prefix regardless of this, plainly `cycle-NN-<name>` (BD3).
+- **Branch naming strategy (BD8):** `feature/cycle-NN-<name>` _(a template, with placeholders: `cycle-NN` — the identifier of the cycle, `<name>` — the name of the cycle, `<jira>` — the ticket number, if the organisation asks for it, e.g. `feature/<jira>-cycle-NN-<name>`; the framework fills it in when the cycle is opened, and if `<jira>` stands in it, asks for the ticket number)_ — the **folder name** is always without a prefix regardless of this, plainly `cycle-NN-<name>` (BD3).
 - **Merge / back-integration:** according to the `## Merge strategy` section (PR or direct merge; if there is no decision/remote, the default is the direct merge — BQ7), after the successful run of 09; the same section also governs the back-integration of the branch of the 00 setup (BD7/BD15).
 - **Commit granularity:** one commit per task.
 
@@ -116,10 +120,10 @@ _Access validation per provider (phase 00 runs it, a successful exit/HTTP 200 is
 
 _**This section drives the last phase of the cycle (RM8):** is there a PR, where the review and the merge run, may the validation of the PR round be skipped, how the developer is notified, and what the CI calls. **The section name, the field names and the values are English literals** — a machine reads them, so they are language-independent (the same rule as for the `[local]`/`[remote]` labels and the test category identifiers); the explanatory text stays in the project language._
 
-- **PR submission:** yes | no
-- **SDD mode:** isolated | centralized
-- **Skip PR validation if unchanged:** yes | no
-- **Notification channel:** slack | teams | command | none
+- **PR submission:** yes | no | undecided
+- **SDD mode:** isolated | centralized | undecided
+- **Skip PR validation if unchanged:** yes | no | undecided
+- **Notification channel:** slack | teams | command | none | undecided
 - **Notification secret (env var):** AS_NOTIFY_WEBHOOK
 - **Notification command:** _(only if the channel is `command`)_
 - **CI agent command:** _(optional — an OVERRIDE of the command template of the wired-in CI agent, with a `{prompt}` placeholder)_
@@ -147,7 +151,7 @@ _**Validity rules** (00 checks them at write time, because a configuration error
 
 ## Versioning
 
-**Version sync command:** —
+**Version sync command:** — _(the command, `—`, or `undecided`)_
 
 _**The version of the product.** The `VERSION` file in the project root is a single line of semver (`MAJOR.MINOR.PATCH`) — this is the truth. The framework bumps it on the merge branch of the cycle end, after bringing in the main branch (`version-bump.py`): a normal cycle → `MINOR` +1 (`PATCH` resets), a bugfix cycle (`cycle-NN_bugfix-for-MM_…`) → `PATCH` +1, the `**Version step:** major` field of `plan.md` → `MAJOR` +1. The step **always computes from the `VERSION` of the main branch**. The framework does **not** write a native version file (`pom.xml`, `package.json`, `.csproj`) — if the project has one, the **Version sync command** brings it into sync: a verbatim command, the `{version}` placeholder is replaced by the new version (the `AS_VERSION` environment variable carries it too); `—` = there is no native version file. The command has to run wherever the merge branch runs (on the centralized path on the CI runner too). On a failed sync the bump is restored, and `VP2` and the merge do not run._
 
@@ -209,14 +213,14 @@ _The deploy runs BEFORE the merge, from the merged and version-bumped branch of 
 
 ## HTTPS and certificates
 
-**HTTPS everywhere:** yes _(`yes` · `no — <reason>`)_
+**HTTPS everywhere:** yes _(`yes` · `no — <reason>` · `undecided`)_
 **Local certificates:** `local-tls.py` _(or the project's own tool — `<tool> — <reason>`)_
 
 _**In an enterprise environment certificate handling is one of the most frequent deployment errors** — so here every component runs on HTTPS: the developed application, every mock and every helper component, locally and in the tests too. The certificate questions (where the trusted CA comes from, whether the verification can be turned on or off, hostname verification, a client certificate, expiry, the source at deploy time) are questions of the spec and the plan; the plan lists every HTTPS connection in the `TLS connections` table, and plans a positive and a negative test for each. The local certificates are produced by `local-tls.py` into the gitignored `.alespec-tls/` folder (a new CA per run; `--negative`: expired, not yet valid, wrong host name, issued by a foreign CA). A component that cannot do HTTPS goes onto the `HTTP exceptions` list of the plan, with a reason; every other `http://` address in the plan and in the machine table is `Must fix`._
 
 ## Ale-spec issue reporting
 
-**Issue target:** `alespec-repo` _(`alespec-repo` · `jira` · `command` · `local`)_
+**Issue target:** `alespec-repo` _(`alespec-repo` · `jira` · `command` · `local` · `undecided`)_
 **Project code:** — _(a short, unique identifier, e.g. `ACME-PAY` — mandatory for every target)_
 
 _When the framework gets stuck in the project (it stops, its fix loop runs out, a manual workaround is needed) or behaves wrongly, `/as-report-alespec-issue` writes an analysis into the `.alespec-issues/` folder, and after approval forwards it here: `alespec-repo` — an issue in the target repo (its address in the `ALESPEC_ISSUE_REPO` line of `.alespec-env/alespec-issue.env`, its token in the `ALESPEC_ISSUE_GITHUB_TOKEN` line of `.alespec-secrets/alespec-issue.env`; without a token the logged-in `gh` sends it; the project code in the title, with labels); `jira` — the `Jira project`, `Jira URL` and `Jira token (env var)` fields are needed (the token in `.alespec-secrets/`); `command` — the `Issue command` field, with the `{file}` and `{title}` placeholders; `local` — no forwarding. Before sending, the command shows the title, the start of the body and the items that look sensitive (an internal host name, an IP address, an e-mail address, a token-like line), and asks for approval — the project's content goes out._

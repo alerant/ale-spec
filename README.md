@@ -50,7 +50,7 @@ After installation you can reach the skills in the platform's chat interface by 
 
 | command | what it does |
 |---|---|
-| `/as-project-setup` | Project setup, can be re-run at any time — the first run creates the `conventions.md` file, later it adds or changes one setting (Sonar, deploy). |
+| `/as-project-setup` | Project setup, can be re-run at any time — the first run is short: at most 6 core questions with a recommendation, the other fields in one table of proposed values with one approval (anything not decided yet is `undecided`); it creates the `conventions.md` file, later it adds or changes one setting (Sonar, deploy) (`/as-project-setup <section>`). |
 | `/as-add-cycles` | Adding a new development cycle to the roadmap (`roadmap.md`). |
 | `/as-write-spec` | Capturing the requirements, the specification of the cycle (`spec.md`). |
 | `/as-write-code-plan` | The **code side** of the technical plan: coordinates, planned changes, configuration, schema. |

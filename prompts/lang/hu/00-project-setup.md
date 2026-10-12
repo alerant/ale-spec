@@ -14,6 +14,10 @@
 
 # Projekt konvenciók
 
+**Konvenciók formátuma:** 2
+
+_A fenti sor gépi jelölő: a keret ebből ismeri fel, hogy ez a fájl a mai formátumban áll. Ne írd át kézzel; egy régebbi formátumot a `/as-project-setup frissítés` vezet át. A nem-mag mezők értéke lehet `undecided` (angol literál, fordítás nélkül): még nincs eldöntve — a fázis, amelynek a mező kell, megáll rajta, és a pótlás parancsát adja (`/as-project-setup <szakasz>`)._
+
 ## Projekt áttekintés
 
 _A projekt célja egy-két mondatban. Mi a rendszer feladata?_
@@ -51,7 +55,7 @@ _A gyökér szintű mappák és szerepük. Például:_
 
 ## Architektúra
 
-_A projekt előírt architektúrája: a rétegek (komponensek) és a köztük megengedett hívási irány, a feldolgozási modell és a tiltásai. A ciklus terve ehhez méri, hol helyezkedik el a ciklus (`### Architektúra a ciklusban`, és rétegtábla mellett minden tervezett módosítás `Réteg:` mezője), a kapu a `Réteg:` értékét a lenti táblából ellenőrzi, az elemzés és a kódreview pedig a tervet és a kódot ehhez méri. Ha a projekt nem ír elő architektúrát, a szakasz egyetlen sora: `nincs előírás`._
+_A projekt előírt architektúrája: a rétegek (komponensek) és a köztük megengedett hívási irány, a feldolgozási modell és a tiltásai. A ciklus terve ehhez méri, hol helyezkedik el a ciklus (`### Architektúra a ciklusban`, és rétegtábla mellett minden tervezett módosítás `Réteg:` mezője), a kapu a `Réteg:` értékét a lenti táblából ellenőrzi, az elemzés és a kódreview pedig a tervet és a kódot ehhez méri. Ha a projekt nem ír elő architektúrát, a szakasz egyetlen sora: `nincs előírás`; ha még nincs eldöntve: `undecided`._
 
 | Réteg | Mit tartalmaz | Kit hívhat |
 |---|---|---|
@@ -87,7 +91,7 @@ Minden ciklus mappája: `specs/cycle-NN-<cycle-name>/`
 - **Fő branch:** `main` — a ciklus-branch-ek leágazási bázisa (BD2). _(Projekt eltérhet, pl. `master`; a branch-logika ezt a mezőt olvassa.)_
 - **Cycle branch:** minden fejlesztési ciklus **saját branch-en** él, `main`-ről ágazva (BD1–BD2). A branch a `specs/`, `docs/` és `src/` változásokat egyaránt tartalmazza.
 - **Branch nyitás:** a **ciklusok kezelése fázisban (01)** jön létre, a ciklus legelején (nem a 02/06-ban); a 00 projekt-beállítás maga a `feature/project-setup` branch-en fut (BD12).
-- **Branch-elnevezési stratégia (BD8):** _(default: `feature/cycle-NN-<name>`; ha van Jira-prefix / más szervezeti szabály / pointer egy dokumentumra, ide)_ — a **mappanév** ettől függetlenül mindig prefix nélkül, tisztán `cycle-NN-<name>` (BD3).
+- **Branch-elnevezési stratégia (BD8):** `feature/cycle-NN-<name>` _(sablon, helyőrzőkkel: `cycle-NN` — a ciklus azonosítója, `<name>` — a ciklus neve, `<jira>` — a jegyszám, ha a szervezet kéri, pl. `feature/<jira>-cycle-NN-<name>`; a ciklus nyitásakor a keret helyettesíti be, és ha `<jira>` áll benne, elkéri a jegyszámot)_ — a **mappanév** ettől függetlenül mindig prefix nélkül, tisztán `cycle-NN-<name>` (BD3).
 - **Merge / visszaintegrálás:** a `## Merge stratégia` szekció szerint (PR vagy közvetlen merge; ha nincs döntés/remote, default a közvetlen merge — BQ7), a 09 sikeres lefutása után; ugyanez a szekció adja a 00 beállító ága visszaintegrálását is (BD7/BD15).
 - **Commit granularitás:** taskonként egy commit.
 
@@ -116,10 +120,10 @@ _Access validáció szolgáltatónként (a 00 fázis futtatja, sikeres exit/HTTP
 
 _**A ciklus utolsó fázisát ez a szekció vezérli (RM8):** van-e PR, hol fut a review és a merge, kihagyható-e a PR körének validálása, hogyan értesül a fejlesztő, és mit hív a CI. **A szekciónév, a mezőnevek és az értékek angol literálok** — ezeket gép olvassa, ezért nyelvfüggetlenek (ugyanaz a szabály, mint a `[local]`/`[remote]` jelöléseknél és a teszt-kategória-azonosítóknál); a magyarázó szöveg a projekt nyelvén marad._
 
-- **PR submission:** yes | no
-- **SDD mode:** isolated | centralized
-- **Skip PR validation if unchanged:** yes | no
-- **Notification channel:** slack | teams | command | none
+- **PR submission:** yes | no | undecided
+- **SDD mode:** isolated | centralized | undecided
+- **Skip PR validation if unchanged:** yes | no | undecided
+- **Notification channel:** slack | teams | command | none | undecided
 - **Notification secret (env var):** AS_NOTIFY_WEBHOOK
 - **Notification command:** _(csak ha a csatorna `command`)_
 - **CI agent command:** _(opcionális — a bedrótozott CI-ágens parancs-sablonjának FELÜLBÍRÁLÁSA, `{prompt}` helyőrzővel)_
@@ -147,7 +151,7 @@ _**Érvényességi szabályok** (a `00` a beíráskor ellenőrzi, mert konfigur�
 
 ## Verziózás
 
-**Verzió-szinkron parancs:** —
+**Verzió-szinkron parancs:** — _(a parancs, `—`, vagy `undecided`)_
 
 _**A termék verziója.** A projekt gyökerében álló `VERSION` fájl egyetlen sor semver (`MAJOR.MINOR.PATCH`) — ez az igazság. A keret a ciklusvég merge-ágán, a fő branch behozása után lépteti (`version-bump.py`): normál ciklus → `MINOR` +1 (a `PATCH` nullázódik), hibajavító ciklus (`cycle-NN_bugfix-for-MM_…`) → `PATCH` +1, a `plan.md` `**Verzió-lépés:** major` mezője → `MAJOR` +1. A lépés **mindig a fő branch `VERSION`-jéből** számol. A keret natív verzió-fájlt (`pom.xml`, `package.json`, `.csproj`) **nem ír** — ha a projektnek van ilyen, a **Verzió-szinkron parancs** hozza szinkronba: szó szerinti parancs, a `{version}` helyőrző az új verzióra cserélődik (az `AS_VERSION` környezeti változó is ezt hordozza); `—` = nincs natív verzió-fájl. A parancsnak ott is futnia kell, ahol a merge-ág fut (központosított úton a CI runnerén is). Bukott szinkronnál a léptetés visszaáll, és a `VP2` meg a merge nem fut._
 
@@ -209,14 +213,14 @@ _A deploy a beolvasztás ELŐTT fut, a ciklus egyesített és léptetett ágár�
 
 ## HTTPS és tanúsítványok
 
-**HTTPS mindenhol:** igen _(`igen` · `nem — <indok>`)_
+**HTTPS mindenhol:** igen _(`igen` · `nem — <indok>` · `undecided`)_
 **Helyi tanúsítványok:** `local-tls.py` _(vagy a projekt saját eszköze — `<eszköz> — <indok>`)_
 
 _**Enterprise környezetben a tanúsítvány-kezelés a telepítés egyik leggyakoribb hibája** — ezért itt minden komponens HTTPS-en fut: a fejlesztett alkalmazás, minden mock és minden segédkomponens, helyben és a tesztekben is. A tanúsítvány-kérdések (honnan jön a megbízott CA, be- vagy kikapcsolható-e az ellenőrzés, hostnév-ellenőrzés, kliens-tanúsítvány, lejárat, a telepítéskori forrás) a spec és a terv kérdései; a terv minden HTTPS-kapcsolatot a `TLS-kapcsolatok` táblában sorol, és mindegyikhez pozitív és negatív tesztet tervez. A helyi tanúsítványokat a `local-tls.py` állítja elő a gitignore-olt `.alespec-tls/` mappába (futásonként új CA; `--negative`: lejárt, még nem érvényes, rossz hostnevű, idegen CA által kiadott). Egy komponens, amely nem tud HTTPS-t, a terv `HTTP-kivételek` listájára kerül, indokkal; minden más `http://` cím a tervben és a gépi táblában `Must fix`._
 
 ## Ale-spec hibajelentés
 
-**Hibajelentés célja:** `alespec-repo` _(`alespec-repo` · `jira` · `command` · `helyben`)_
+**Hibajelentés célja:** `alespec-repo` _(`alespec-repo` · `jira` · `command` · `helyben` · `undecided`)_
 **Projekt-kód:** — _(rövid, egyedi azonosító, pl. `ACME-PAY` — minden célnál kötelező)_
 
 _Amikor a keret a projektben elakad (megáll, kimerül a javító hurka, kézi kerülőút kell) vagy rosszul viselkedik, a `/as-report-alespec-issue` elemzést ír a `.alespec-issues/` mappába, és jóváhagyás után ide továbbítja: `alespec-repo` — issue a cél-repóban (a címe a `.alespec-env/alespec-issue.env` `ALESPEC_ISSUE_REPO` sorában, a tokenje a `.alespec-secrets/alespec-issue.env` `ALESPEC_ISSUE_GITHUB_TOKEN` sorában; token nélkül a bejelentkezett `gh` küld; a címben a projekt-kód, címkékkel); `jira` — a `Jira projekt`, a `Jira cím` és a `Jira token (env var)` mező kell (a token a `.alespec-secrets/`-ben); `command` — a `Hibajelentés parancs` mező, `{file}` és `{title}` helyőrzővel; `helyben` — nincs továbbítás. A küldés előtt a parancs megmutatja a címet, a törzs elejét és az érzékenynek látszó elemeket (belső gépnév, IP-cím, e-mail-cím, token-gyanús sor), és jóváhagyást kér — a projekt tartalma kifelé megy._

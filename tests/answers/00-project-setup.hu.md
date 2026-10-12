@@ -1,19 +1,21 @@
-Válaszok:
-- Verziókezelés: igen, git (már inicializálva, `main` ág).
-- Alapértelmezett flow: a teljes flow.
-- Architektúra: nincs előírás (egyetlen kis könyvtár-modul).
-- Teszt-stack: a Python 3 szabványos `unittest`-je; futtatás: `python3 -m unittest discover -s tests -v`.
-- Teszt-riportolás: nincs riport-generálás — ennél az apró könyvtárnál a unittest konzol-kimenete elég.
+Válaszok a mag kérdéseire:
+- git: igen, git (már inicializálva, `main` ág); ágnév-sablon: az alapértelmezett `feature/cycle-NN-<name>`; commit-formátum: a keret alapértelmezése; git-szolgáltató és merge-stratégia: helyi tároló távoli nélkül — közvetlen merge a `main`-be.
+- Tech stack: Python 3, csak a szabványos könyvtár, egyetlen kis könyvtár-modul a `src/textkit/` alatt; portok és környezeti változók nincsenek.
+- Teszt-stack: a Python 3 szabványos `unittest`-je.
 - Teszt-futtatás: egy kategória, `unit` (gyors típus), környezet lokális, parancs `python3 -m unittest discover -s tests -v`, tesztfájlok `tests/test_*.py`.
 - Sonar: none — a tesztelő kimondott utasítása: ez a fixture Sonar nélkül fut.
 - Statikus és biztonsági ellenőrzések: nincs (a lista kimondottan üres). További biztonsági szkenner nincs. Konfigurációs fájl nincs, ezért kötés-ellenőrzés sincs.
-- Git-szolgáltató és merge-stratégia: helyi tároló távoli nélkül — közvetlen merge a `main`-be.
-- Review and merge: PR submission no; SDD mode isolated. A PR-kör kihagyása: n/a. Sonar in CI: n/a.
-- Deploy: nincs teszt-környezet — minden deploy-mező `—`, a deploy állapota nincs. Telepítési fájlok: nincs. Próba-telepítés: nincs — egy könyvtár, amely sosem települ.
-- Értesítés: none.
-- HTTPS mindenhol: nem — egy helyi könyvtár hálózati kapcsolat nélkül. Helyi tanúsítványok: a keret `local-tls.py`-ja (nem használt).
-- Ale-spec hibajelentés: cél helyben; projekt-kód TXK.
-- Verziózás: kezdő verzió 0.1.0 a `VERSION`-ben; natív verziófájl nincs, a szinkron-parancs `—`.
-- Branch-elnevezés: az alapértelmezett `feature/cycle-NN-<name>`.
-- .gitignore: igen, kerüljön bele a `test-runs/`.
-- API-irányelv, hivatkozások: nincs.
+
+Válasz a javasolt értékes táblára — jóváhagyva, ezekkel az értékekkel:
+- T01 Architektúra: nincs előírás (egyetlen kis könyvtár-modul).
+- T02 Teszt-riportolás: nincs riport-generálás — ennél az apró könyvtárnál a unittest konzol-kimenete elég.
+- T03 Review and merge: PR submission no; SDD mode isolated.
+- T04 A PR-kör kihagyása: n/a. T05 Sonar in CI: n/a.
+- T06 Dev deploy: `not-needed — egy könyvtár, amely sosem települ`; minden deploy-mező `—`.
+- T07 Próba-telepítés: állapota `not-needed — egy könyvtár, amely sosem települ`, módja `—`; telepítési fájlok: nincs.
+- T08 Értesítés: none.
+- T09 HTTPS mindenhol: nem — egy helyi könyvtár hálózati kapcsolat nélkül. Helyi tanúsítványok: a keret `local-tls.py`-ja (nem használt).
+- T10 Ale-spec hibajelentés: cél helyben; projekt-kód TXK.
+- T11 Verziózás: kezdő verzió 0.1.0 a `VERSION`-ben; natív verziófájl nincs, a szinkron-parancs `—`.
+- T12 API-irányelv, hivatkozások: nincs.
+- T13 .gitignore: igen, kerüljön bele a `test-runs/`.

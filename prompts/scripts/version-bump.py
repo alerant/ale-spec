@@ -106,7 +106,8 @@ def field_value(lines, name):
     for line in lines:
         m = rx.match(line)
         if m:
-            return m.group(1).strip().strip("`").strip()
+            # a sablon `_(…)_` jegyzete nem része az értéknek
+            return re.sub(r"\s*_\(.*\)_\s*$", "", m.group(1)).strip().strip("`").strip()
     return None
 
 

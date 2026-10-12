@@ -16,7 +16,7 @@ Depending on the complexity of the task, two flows are available:
 ## Basic commands (slash commands):
 After installation you can reach the skills in the platform's chat interface by pressing the `/` character:
 
-* **`/as-project-setup`**: project setup, can be re-run at any time (the first run creates the `conventions.md` file; later it adds or changes one setting, e.g. Sonar or the deploy).
+* **`/as-project-setup`**: project setup, can be re-run at any time. The first run is short: the framework proposes values from the repo, asks at most 6 core questions with a recommendation (git, tech stack, test stack, test execution, Sonar, static and security checks), and puts the other fields in one table of proposed values for a single approval (`all ok`, or per row). Anything not decided yet can be answered `undecided`; the phase that needs the field stops on it, and you fill it in later with `/as-project-setup <section>` (e.g. `/as-project-setup deploy`). The first run creates the `conventions.md` file.
 * **`/as-add-cycles`**: adding a new development cycle to the roadmap (`roadmap.md`).
 * **`/as-write-spec`**: capturing the requirements, producing the specification of a new cycle (`spec.md` + `spec-questions.md`).
 * **`/as-write-code-plan`**: the **code side** of the technical implementation plan (the code sections of `plan.md` + `plan-questions.md`) — coordinates, planned changes, configuration, schema.

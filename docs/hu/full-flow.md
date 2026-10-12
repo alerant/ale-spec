@@ -44,7 +44,7 @@ flowchart TD
     End([Ciklus befejezve]):::start
 
     %% Tisztázó interjú csomópontok
-    Int0(["Felhasználói interjú"]):::userInput
+    Int0(["Legfeljebb 6 mag-kérdés<br/>+ a javasolt értékes tábla egy jóváhagyása"]):::userInput
     Int1(["Felhasználói interjúk"]):::userInput
     Int2(["Felhasználói interjúk"]):::userInput
     Int3(["Felhasználói interjú"]):::userInput
@@ -223,7 +223,9 @@ Egy konkrét ciklus, `cycle-02-oidc-login` végigvitele a promptok sorrendjében
 ```
 # ①  00 — Projekt-beállítás  (először üres projektnél; bármikor újrafuttatható)
 Futtasd a parancsot: `/as-project-setup input: OIDC-alapú bejelentkezés a mobil-bank frontendhez`
-   → az ágens végigkérdezi a konvenciókat (tech stack, teszt, merge stratégia) → conventions.md
+   → javaslatok a repóból → legfeljebb 6 mag-kérdés ajánlással (git, tech stack, teszt-stack, teszt-futtatás, Sonar, statikus és biztonsági ellenőrzések)
+   → a többi mező egy javasolt értékes táblában (T01–T13), egy jóváhagyással (`mind ok`, vagy soronként; bármelyik sor lehet `undecided`)
+   → próbák a kitöltött sorokra → conventions.md; a záró üzenet felsorolja az `undecided` sorokat a pótló paranccsal (`/as-project-setup <szakasz>`)
 
 # ②  01 — Ciklusok kezelése
 Futtasd a parancsot: `/as-add-cycles input: Új ciklus — OIDC login a mobil-bank frontendhez`
