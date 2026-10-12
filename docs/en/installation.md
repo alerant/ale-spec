@@ -119,7 +119,7 @@ The framework can set up the environment for five popular developer platforms:
    * At the end it checks with the output of `copilot instruction list` that no framework file is loaded statically: if one is, it warns loudly; if the CLI is not available, it only writes a note that the check was skipped ([Platform integration](platform-integration.md#183-github-copilot-cli-and-vs-code)).
 5. **Codex CLI:**
    * Creates the subagents as `.codex/agents/<name>.toml` **TOML** files (with native `model` + `model_reasoning_effort` fields; the read-only agents get `sandbox_mode = "read-only"`).
-   * Places the skills under `.agents/skills/as-<name>/SKILL.md` — Codex reads project-level skills from there.
+   * Places the skills under `.agents/skills/as-<name>/SKILL.md` — Codex reads project-level skills from there. Codex invokes a skill as `$as-<name>` (not with `/as-<name>`); the installed texts show this form.
    * ⚠️ **Caution:** Codex and Antigravity use a **shared** `.agents/skills/` folder, so only one of the two can be installed into a given project. The installer warns and asks if the other one is already present. If you continue anyway, the overwritten `.agents/skills/` paths leave the file list of the other platform: its uninstall does not delete them, its `/as-version --verify` shows them as missing, and its own reinstall brings back its own version.
 
 ## Language settings — two independent axes

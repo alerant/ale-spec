@@ -54,7 +54,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
 from doc_parsers import pr_submission  # noqa: E402
-from lang_keys import fld, lang, st, ui, doc  # noqa: E402
+from lang_keys import commands, fld, lang, st, ui, doc  # noqa: E402
 
 LINKS_FILE = HERE / "phase-close-links.json"
 ROADMAP = Path("specs/roadmap.md")
@@ -313,7 +313,7 @@ def emit(links, command, link_key, note_key=None, note_args=None, extra=None, re
         out.append(ui(note_key).format(**(note_args or {})))
     if reminder:
         out.append(reminder)
-    print("\n".join(out))
+    print(commands("\n".join(out)))
     return 0
 
 

@@ -120,7 +120,7 @@ A keretrendszer öt népszerű fejlesztő platformra képes beállítani a körn
    * A végén a `copilot instruction list` kimenetével ellenőrzi, hogy nincs-e statikusan betöltött keretfájl: ha van, hangosan figyelmeztet; ha a CLI nem érhető el, csak megjegyzést ír, hogy az ellenőrzés elmaradt ([Platform-integráció](platform-integration.md#183-github-copilot-cli-és-vs-code)).
 5. **Codex CLI:**
    * A subagenteket a `.codex/agents/<név>.toml` **TOML** fájlokként hozza létre (natív `model` + `model_reasoning_effort` mezőkkel; a read-only agentek `sandbox_mode = "read-only"`-t kapnak).
-   * A skilleket a `.agents/skills/as-<név>/SKILL.md` alá helyezi — a Codex a projekt-szintű skilleket innen olvassa.
+   * A skilleket a `.agents/skills/as-<név>/SKILL.md` alá helyezi — a Codex a projekt-szintű skilleket innen olvassa. A Codex a skillt `$as-<név>` alakban hívja (nem `/as-<név>`-vel); a telepített szövegek ezt az alakot mutatják.
    * ⚠️ **Figyelem:** a Codex és az Antigravity **közös** `.agents/skills/` mappát használ, ezért egy projektbe a kettő közül csak az egyik telepíthető. A telepítő figyelmeztet és rákérdez, ha a másik már jelen van. Ha mégis folytatod, a felülírt `.agents/skills/` utak kikerülnek a másik platform fájllistájából: annak eltávolítása nem törli őket, a `/as-version --verify`-ja hiányzónak mutatja őket, és a saját újratelepítése visszahozza a saját változatát.
 
 ## Nyelvi beállítások — két független tengely

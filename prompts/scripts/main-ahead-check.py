@@ -55,7 +55,7 @@ import sys
 from pathlib import Path
 
 sys.dont_write_bytecode = True
-from lang_keys import fld, load_keys, ui  # noqa: E402
+from lang_keys import commands, fld, load_keys, ui  # noqa: E402
 
 # A kivételek a skill normalizált nevével (`as-` és a fázisszám nélkül):
 EXEMPT = {
@@ -312,7 +312,7 @@ def main():
     lines += [f"  - {l}" for l in log.splitlines()]
     if n > 5:
         lines.append(f"  - … (+{n - 5})")
-    lines += ["", ui("mac_recommend"), "", f"    /as-synchronize-cycle input: @{cycle}", ""]
+    lines += ["", ui("mac_recommend"), "", commands(f"    /as-synchronize-cycle input: @{cycle}"), ""]
     lines.append(ui("mac_warn_only") if warn_only else ui("mac_offer"))
     print("\n".join(lines))
     return 0 if warn_only else 1

@@ -33,6 +33,33 @@ _WARNED = False
 _HERE = Path(__file__).resolve().parent
 _INSTALLED = _HERE / "lang-keys.json"
 _REPO_FALLBACK = _HERE.parent / "lang" / "status-keys.json"
+# A platform telepítésének nyilvántartása (eggyel a scriptek mappája fölött).
+_INSTALL_INFO = _HERE.parent / "alespec-install.json"
+# A parancs-alakú skill-hívás (`/as-…`): előtte nem betű, nem út-elválasztó — a `skills/as-…`
+# és a `test-report/as-…` út nem parancs.
+_COMMAND_RE = re.compile(r"(?<![\w./$-])/as-(?=[a-z0-9])")
+_PREFIX = None
+
+
+def command_prefix():
+    """A skill-hívás előtagja a telepítés platformján: a Codex CLI a skillt `$<név>`
+    alakban hívja (a `/<név>`-et ismeretlen parancsnak veszi — mérve, `codex-cli` 0.147.0),
+    a többi platform `/<név>`-vel. A forrás a nyilvántartás `platform` mezője."""
+    global _PREFIX
+    if _PREFIX is None:
+        try:
+            platform = json.loads(_INSTALL_INFO.read_text(encoding="utf-8")).get("platform")
+        except (OSError, ValueError, AttributeError):
+            platform = None
+        _PREFIX = "$" if platform == "codex" else "/"
+    return _PREFIX
+
+
+def commands(text):
+    """A szövegben álló `/as-…` parancsok a platform előtagjával (Codexen `$as-…`)."""
+    if text is None or command_prefix() == "/":
+        return text
+    return _COMMAND_RE.sub("$as-", text)
 
 
 def load_keys(project_lang=None):
@@ -150,7 +177,7 @@ def ui(_key, /, _default=None, **fmt):
                 print(_lk_msg("unknown_key", keys.get("lang"), v=f"ui:{_key}"), file=sys.stderr)
             text = f"[ui:{_key}]" + ("".join(f" {{{k}}}" for k in fmt) if fmt else "")
     text = _expand(text)
-    return text.format(**fmt) if fmt else text
+    return commands(text.format(**fmt) if fmt else text)
 
 
 def doc(text, key):

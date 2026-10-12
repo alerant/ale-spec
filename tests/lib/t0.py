@@ -16,6 +16,8 @@ Esetek:
 - `T0/version-verify` — az `alespec-version.py --verify` ép fán `exit 0`, hiányzó és
   helyben módosított fájllal `exit 1`, a fájlok nevével; a `--check` hálózat nélkül (elérhetetlen
   cím) `exit 0`, egy helyi repó újabb címkéjét pedig jelzi;
+- `T0/codex-commands` — a parancsot kiíró script (`phase-close.py`) Codex-telepítésben
+  `$as-…`, másutt `/as-…` alakot ír;
 - `T0/completeness` — minden skillnek, subagentnek, platformnak, CI-ágensnek, telepítő-
   kapcsolónak és hibaüzenetnek van esete (felmentő lista nincs).
 """
@@ -196,6 +198,7 @@ def check_install(combo, dest):
             problems.append(f"{f.relative_to(dest)}: `argument-hint` olyan platformon, amely nem olvassa")
         problems += _placeholders(f, dest, text)
         problems += _script_refs(f, dest, text, plat)
+        problems += _command_form(f, dest, text, plat)
     # ágensek — csak `as-` előtagú subagent települ (egy projekt saját ágensével nem ütközhet)
     agents_dir = (dest / layout.agent_file(plat, "x")).parent
     if plat.startswith("antigravity"):
@@ -213,6 +216,7 @@ def check_install(combo, dest):
         text = f.read_text(encoding="utf-8")
         problems += _check_agent(plat, name, f, dest, text)
         problems += _placeholders(f, dest, text)
+        problems += _command_form(f, dest, text, plat)
     # scriptek
     sdir = dest / layout.SCRIPTS_DIR[plat]
     want_scripts = {p.name for p in static_text.installed_scripts() if p.parent.name == "scripts"}
@@ -276,6 +280,18 @@ def _check_registry(dest, info, info_file):
     for rel in sorted(on_disk - set(files) - UNTRACKED - {registry}):
         out.append(f"alespec-install.json: nincs a listában: {rel}")
     return out
+
+
+# A skill-hívás parancs-alakja (`/as-…`; az út, pl. `skills/as-…`, nem parancs).
+COMMAND_FORM = re.compile(r"(?<![\w./$-])([/$])as-[a-z0-9]")
+
+
+def _command_form(f, dest, text, plat):
+    """A Codex a skillt `$as-…` alakban hívja, a többi platform `/as-…`-vel: a telepített
+    szövegben csak a platform alakja állhat."""
+    want = "$" if plat == "codex" else "/"
+    bad = sorted({m.group(0) for m in COMMAND_FORM.finditer(text) if m.group(1) != want})
+    return [f"{f.relative_to(dest)}: a skill-hívás alakja nem a platformé ({want}): {bad[:3]}"] if bad else []
 
 
 def _placeholders(f, dest, text):
@@ -524,6 +540,26 @@ def _version_verify(ctx):
     return Result("fail", problems[0][:300]) if problems else Result("pass")
 
 
+def _codex_commands(ctx):
+    from .matrix import Combo
+    problems = []
+    for plat, want in (("codex", "$as-write-tasks"), ("claude", "/as-write-tasks")):
+        dest = ctx.workdir / plat
+        (dest / "specs/cycle-01-x").mkdir(parents=True)
+        (dest / "specs/roadmap.md").write_text("# Roadmap\n", encoding="utf-8")
+        res = layout.install(Combo(plat, "en", "en"), dest)
+        if res.returncode != 0:
+            return Result("fail", f"{plat}: a telepítés bukott (rc={res.returncode})")
+        script = dest / layout.SCRIPTS_DIR[plat] / "phase-close.py"
+        r = ctx.run([sys.executable, str(script), "--phase", "03b", "--result", "pass",
+                     "--cycle", "specs/cycle-01-x"], cwd=dest, stdin_devnull=True, timeout=60)
+        if want not in r.stdout:
+            problems.append(f"{plat}: a phase-close nem `{want}`-t ír (rc={r.returncode}): {r.stdout[-200:]}")
+    for p in problems:
+        ctx.log(p)
+    return Result("fail", problems[0][:300]) if problems else Result("pass")
+
+
 def _state_case(name, lang):
     def run(ctx):
         from . import fixture
@@ -553,6 +589,7 @@ def cases(scope, selection):
         out.append(Case(id="T0/static/script-messages", layer="T0", run=_static_messages))
         out.append(Case(id="T0/static/shell-compat", layer="T0", run=_shell_compat))
         out.append(Case(id="T0/version-verify", layer="T0", run=_version_verify))
+        out.append(Case(id="T0/codex-commands", layer="T0", run=_codex_commands))
         from . import fixture
         for name, lang in fixture.states():
             out.append(Case(id=f"T0/states/{name}/{lang}", layer="T0", run=_state_case(name, lang),

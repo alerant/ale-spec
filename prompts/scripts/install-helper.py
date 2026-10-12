@@ -798,7 +798,7 @@ def prepare_skill_content(skill_file, src_dir, platform):
         content = resolve_lang_tokens(content, src_dir)
         content = resolve_doc_tokens(content, src_dir)
         check_no_doc_tokens(content, skill_file.name)
-    return substitute_scripts_dir(content, platform)
+    return substitute_command_prefix(substitute_scripts_dir(content, platform), platform)
 
 
 def prepare_agent_content(agent_file, src_dir, platform):
@@ -810,7 +810,22 @@ def prepare_agent_content(agent_file, src_dir, platform):
         content = substitute_lang_frontmatter(content, src_dir, 'agent', agent_file.name)
         content = inline_shared_includes(content, src_dir)
         content = resolve_lang_tokens(content, src_dir)
-    return substitute_scripts_dir(content, platform)
+    return substitute_command_prefix(substitute_scripts_dir(content, platform), platform)
+
+
+# ── A skill-hívás alakja platformonként ───────────────────────────────────────────
+# A Codex CLI a skillt `$<név>` alakban hívja; a `/<név>`-et ismeretlen parancsnak veszi
+# („Unrecognized command '/as-version'”, mérve 2026-10-12, `codex-cli` 0.147.0, interaktív
+# munkamenet — a `$as-version` betöltötte a skillt). A forrás minden platformra `/as-…`-t
+# ír; a Codex-ágon a telepítő a parancs-alakú előfordulást cseréli (az út, pl. `skills/as-…`,
+# nem parancs). A parancsot kiíró scriptek ugyanígy döntenek (`lang_keys.commands`).
+_COMMAND_RE = re.compile(r"(?<![\w./$-])/as-(?=[a-z0-9])")
+
+
+def substitute_command_prefix(content, platform):
+    if platform != "codex":
+        return content
+    return _COMMAND_RE.sub("$as-", content)
 
 
 _MAX_INCLUDE_DEPTH = 5

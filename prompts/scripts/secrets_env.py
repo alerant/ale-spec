@@ -105,8 +105,14 @@ def _lang():
 
 
 def msg(key, lang=None):
-    """A régi alak és a figyelmeztetések szövege a projekt nyelvén (egy hely)."""
-    return _MSG.get(lang or _lang(), _MSG["hu"])[key]
+    """A régi alak és a figyelmeztetések szövege a projekt nyelvén (egy hely); a skill-hívás
+    a platform előtagjával (Codexen `$as-…`)."""
+    text = _MSG.get(lang or _lang(), _MSG["hu"])[key]
+    try:
+        from lang_keys import commands
+        return commands(text)
+    except ImportError:
+        return text
 
 
 def find_root(start=None):

@@ -215,7 +215,7 @@ The installer writes **nothing into the project root** except the root files tha
 | Cursor (Agent CLI) | `.cursor/skills/as-<name>/SKILL.md` | `.cursor/agents/<name>.md` (`model: <id>[effort=…]`, `readonly`) | `.cursor/scripts/` |
 | Antigravity (`agy` 1.2.11+) | `.agents/skills/<name>/SKILL.md` | `.agents/agents/<name>/agent.md` (frontmatter `model` = **tier**, `tools` = Antigravity tool names, built from the `agents-<lang>/<name>.md` source) | `.agents/scripts/` |
 | Antigravity — legacy (deprecated, `antigravity-legacy`) | `.agents/skills/<name>/SKILL.md` | `.agents/agents/<name>/agent.json` (`model` = **tier**; a CLI from `agy` 1.2.11 on does not load it) | `.agents/scripts/` |
-| Codex CLI | `.agents/skills/as-<name>/SKILL.md` | `.codex/agents/<name>.toml` (`model`, `model_reasoning_effort`, `sandbox_mode`) | `.codex/scripts/` |
+| Codex CLI | `.agents/skills/as-<name>/SKILL.md` (invoked as `$as-<name>`: the installer writes the `$` form into the skill and agent texts, and the scripts print it — `lang_keys.commands`) | `.codex/agents/<name>.toml` (`model`, `model_reasoning_effort`, `sandbox_mode`) | `.codex/scripts/` |
 | GitHub Copilot | `.github/skills/as-<name>/SKILL.md` (the body is loaded when the skill is invoked) | `.github/agents/<name>.agent.md` | `.github/scripts/` |
 
 > ⚠️ **Codex and Antigravity share `.agents/skills/`**, so in practice only one of the two can be installed into a given project. The installer warns about this and asks before continuing; if you continue, the overwritten paths leave the file list of the other platform (its `--verify` reports them missing, its reinstall brings them back).
