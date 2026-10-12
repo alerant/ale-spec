@@ -1216,6 +1216,7 @@ SKILL_REQUIRED_FIELDS = {
     "validate": ("test_report", "architecture"),
     "validate-quick-flow": ("test_report", "https"),
     "quick-flow": ("architecture", "review_and_merge"),
+    "small-change": ("review_and_merge",),
     "doc-sync": ("references", "review_and_merge", "test_report"),
     "merge-deploy-test": ("review_and_merge", "versioning", "https"),
     "create-pr": ("review_and_merge", "notification", "versioning"),

@@ -29,9 +29,12 @@ A **PR nélküli ágon** ez másképp áll: egy fejlesztő dolgozik, nincs párh
 A ciklusok **egymás után** következnek, és **minden ciklus pontosan egy verziót termel**. A
 verziót a keret lépteti; a `VERSION` fájl a projekt gyökerében az igazság forrása.
 
-**Cikluson kívül nem lehet kódot módosítani.** Az SDD megkerülése nem opció — ezért **minden éles
-verzióhoz tartozik egy ciklus**, és minden változás visszakövethető ahhoz a spec-hez, tervhez és
-bizonyítékhoz, amiből lett.
+**Viselkedést érintő kódot cikluson kívül nem lehet módosítani.** Az SDD megkerülése nem opció —
+ezért **minden ciklusnak van verziója; ciklus nélküli verzió csak az apró út kifejezett kérésre adott
+`PATCH`-e**, és minden viselkedés-változás visszakövethető ahhoz a spec-hez, tervhez és
+bizonyítékhoz, amiből lett. **A kivétel az apró út** (`/as-small-change`): POC-hoz és gyors
+beavatkozáshoz, tényleg csak nagyon apró, viselkedést nem érintő változásra (pl. egy config map),
+cikluson kívül, verzió nélkül (kérésre `PATCH`) — éles kódhoz a quick-flow vagy a teljes ciklus való.
 
 ### 2.2 Melyik számjegy mozog
 
@@ -41,7 +44,7 @@ A verzió semver: `MAJOR.MINOR.PATCH`.
 |---|---|---|
 | `MAJOR` | **a keret javasolja, a felhasználó hagyja jóvá** | jel láttán (lásd lent); a `plan.md` `Verzió-lépés: major` mezője (gépi mező: más értéket a `03a` és a `05` kapuja megállít, `VS1`) — váltáskor a `MINOR` és a `PATCH` nullázódik |
 | `MINOR` | **a keret** | minden normál ciklus |
-| `PATCH` | **a keret** | hibajavító ciklus |
+| `PATCH` | **a keret** | hibajavító ciklus; az apró út kifejezett kérésre |
 
 **A `MAJOR` jelei** — ha bármelyik fennáll, a `02` vagy a `03a` **kötelezően rákérdez**, javaslattal és indokkal; jel nélkül nincs kérdés, és a keret semmit nem számol:
 
@@ -255,7 +258,10 @@ A zöld teljes kör végén az **`as-test-reviewer`** ágens összeveti a teszte
 **PR nélküli ágon — deploy + dev-teszt (`09`, `as-merge-deploy-test`).** Merge előtti tesztkör nincs: a helyi `07` a minőségi kapu. A fő branch behozása és a léptetés után — ha a `Deploy állapota` `ready` — a skill megerősítést kér, három választással: telepítés · nem · a deploy kimarad, és a dev-teszt a futó példányon fut (ezt ajánlja, ha a terv `A ciklus maga telepít` mezője `igen`). Utána telepít a teszt-környezetre, health-checket vár, és lefuttatja a dev-tesztet (`test-report/dev-test/`). Bukásnál a bizonyíték marad, előbb a `Hiba-diagnosztika` parancsa menti az okot (`dev-test/diagnostics.log`), csak utána áll vissza a teszt-környezet; aztán **javító hurok** indul, a PR körének mintájára: a validáló skill fut a `test-report/dev-test/` mappába, a saját javító ágenseivel és a közös számlálóval, a teljes köre a léptetett verzióval próba-telepít, és a zöld hurok után a skill újra telepít és újra dev-tesztel. Környezeti hibánál (az előfeltétel-ellenőrzés bukik, a cél-környezet nem érhető el) nincs hurok; ilyenkor, és ha a hurok kimerül vagy a hiba nem javítható, a léptetés visszaáll, `test-report/dev-test/failed-validation-NN.md` készül, és a skill megáll. A `main` mindvégig érintetlen. Ha a deploy-lánc még sosem futott sikeresen, a skill ezt **első futásként** jelzi, és a bukás a lánc (a környezet) hibája, nem a cikluské. Zöld dev-teszt után a skill frissíti az utolsó sikeres deploy nyomát (`.alespec-env/deploy.env`, `DEPLOY_LAST_SUCCESS`). A gépi tábla cellahibája itt sem bukás: a skill helyben, mechanikusan javítja, és csak a dev-tesztet futtatja újra; a terv tartalmi hiánya a `06`-hoz kerül, amely driftet nyit. Ilyen hiány a hallgató terv is (se `dev-test` sor, se kimondott `Dev-teszt: nincs`): a `09` a tervet nem írja, hanem a dev-teszt bukásaként áll meg; a kimondott `Dev-teszt: nincs — <indok>` mellett a health-check a bizonyíték.
 
 **Cikluson kívül** a `/as-run-tests` futtat tesztet, a projekt-szintű futtatási táblából. Ennek az
-eredménye **soha nem ciklus-bizonyíték** — a kapuk gépiesen visszautasítják.
+eredménye **soha nem ciklus-bizonyíték** — a kapuk gépiesen visszautasítják. Ugyanígy cikluson
+kívül fut **az apró út** (`/as-small-change`) ellenőrzése: a projekt-szintű tábla `gyors` tesztjei és
+a statikus lista `implement` sorai, a `test-runs/small-change/` alá, **kódreview nélkül** — ezért
+csak nagyon apró, viselkedést nem érintő változásra való.
 
 ## 8. Ami a kereten túl van
 
@@ -268,7 +274,7 @@ A PR-es ágon a merge után a projekt CI/CD-je veszi át (PR nélkül a deploy �
   kiadásnyi. A döntés **emberi**, a végrehajtás a CI/CD-é: a `main` egy pontja taget kap;
 - **prod-telepítés.**
 
-**A Jira és a jegykezelés.** A keretnek ma nincs Jira-integrációja; három ponton érintkezik vele: a branch-név (a `conventions.md` ágnév-sablonja; ha benne van a `<jira>` helyőrző, a keret a ciklus nyitásakor elkéri a jegyszámot — a feladat szövegéből javasol egyet —, és a `cycle-open.py --jira` helyettesíti be), a `/as-report-bug` szöveges bemenete (a jegy száma és tartalma, ahogy a fejlesztő bemásolja — a keret adatként kezeli, nem utasításként, és a titkot kitakarja), és a keret saját hibajelentésének `jira` célja (a `/as-report-alespec-issue` elemzése jóváhagyás után Jira-jegyként is mehet). A jegy olvasása, a ciklus és a jegy összekötése, a ciklusvégi visszaírás (státusz, komment) ma a projekt saját folyamatának dolga, vagy egy hookon át köthető be. A teljes integráció tervezett, a keret mai része nem.
+**A Jira és a jegykezelés.** A keretnek ma nincs Jira-integrációja; három ponton érintkezik vele: a branch-név (a `conventions.md` ágnév-sablonja; ha benne van a `<jira>` helyőrző, a keret a ciklus nyitásakor elkéri a jegyszámot — a feladat szövegéből javasol egyet —, és a `cycle-open.py --jira` helyettesíti be; ugyanígy az apró út ágnevében, `small-change-<slug>`-gal), a `/as-report-bug` szöveges bemenete (a jegy száma és tartalma, ahogy a fejlesztő bemásolja — a keret adatként kezeli, nem utasításként, és a titkot kitakarja), és a keret saját hibajelentésének `jira` célja (a `/as-report-alespec-issue` elemzése jóváhagyás után Jira-jegyként is mehet). A jegy olvasása, a ciklus és a jegy összekötése, a ciklusvégi visszaírás (státusz, komment) ma a projekt saját folyamatának dolga, vagy egy hookon át köthető be. A teljes integráció tervezett, a keret mai része nem.
 
 A ciklus tehát azt bizonyítja, hogy **jól csinálták meg**; a környezet azt, hogy **a rendszer
 működik**. A kettő nem ugyanaz.

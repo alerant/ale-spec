@@ -31,6 +31,7 @@ Használat:
   version-bump.py <ciklus-mappa> [--base <ref>] [--dry-run]
   version-bump.py <ciklus-mappa> --restore
   version-bump.py <ciklus-mappa> --no-vcs [--dry-run]
+  version-bump.py --small-change [--base <ref>] [--dry-run]
 
   --base     a fő branch ref-je (pl. `origin/main`); alapból a `conventions.md`
              `**Fő branch:**` mezőjéből, `origin/<név>`, majd `<név>`
@@ -45,6 +46,11 @@ Használat:
              munkafában és az indexben — a visszaállítást ilyenkor commitolni kell
   --no-vcs   No-VCS projekt (BD11): a kiinduló érték a HELYI `VERSION`; ha a nyom
              már megvan, nem lép újra. Git-munkafa hiányában magától is ez az ág.
+  --small-change  az apró út (`as-small-change`) kifejezett kérésre adott léptetése:
+             ciklus-argumentum nélkül, a lépés mindig `PATCH`, a fő branch
+             `VERSION`-jéből; nyomot (`version-bump.json`) NEM ír — a léptetés és a
+             commit egy lépés, `--restore` nem kell; a kettős léptetés ellen a fő
+             branch `VERSION`-je véd. Git nélkül `exit 2`.
 
 A gépi kimenet utolsó sorai (a hívóknak):
 
@@ -237,9 +243,71 @@ def emit(frm, nxt, step, changed=()):
         print(f"CHANGED\t{path}")
 
 
+def write_and_sync(target, conventions, vcs, before, old_worktree, prev_changed=frozenset()):
+    """A `VERSION` írása és a szinkron-parancs; bukásnál visszaállít. (kód, a változott utak)."""
+    Path("VERSION").write_text(target + "\n", encoding="utf-8")
+    command = read_sync_command(conventions)
+    if command:
+        print(f"  · szinkron-parancs: {command.replace('{version}', target)}")
+        env = dict(os.environ, AS_VERSION=target)
+        proc = subprocess.run(command.replace("{version}", target), shell=True, env=env,
+                              capture_output=True, text=True, timeout=900)
+        if proc.returncode != 0:
+            changed = ((dirty_paths() - before) | set(prev_changed) | {"VERSION"}) if vcs else {"VERSION"}
+            restore(changed, old_worktree, vcs)
+            tail = "\n".join((proc.stdout + proc.stderr).strip().splitlines()[-30:])
+            print(ui("vbm_sync_failed", returncode=proc.returncode, target=target, old_worktree=old_worktree, tail=tail), file=sys.stderr)
+            if not vcs:
+                print(ui("vbm_novcs_files"), file=sys.stderr)
+            return 1, []
+    else:
+        print(ui("vbm_no_sync"))
+    changed = sorted(((dirty_paths() - before) | set(prev_changed) | {"VERSION"}) if vcs else {"VERSION"})
+    return 0, changed
+
+
+def small_change_bump(args):
+    """Az apró út PATCH-léptetése: a fő branch `VERSION`-jéből, nyom nélkül."""
+    from doc_parsers import stop_if_undecided
+    if stop_if_undecided("versioning", args.conventions):
+        return 2
+    if not in_git_worktree():
+        print(ui("vbm_small_change_no_vcs"), file=sys.stderr)
+        return 2
+    base = resolve_base(args.base, args.conventions)
+    if not base:
+        print(ui("vbm_no_base", v1=fld('f_main_branch')), file=sys.stderr)
+        return 2
+    rc, out = git(["show", f"{base}:VERSION"])
+    if rc != 0:
+        print(ui("vbm_no_version_on_base", base=base), file=sys.stderr)
+        return 2
+    current = out.strip()
+    if not SEMVER_RE.match(current):
+        print(ui("vbm_bad_version", current=current, origin=base), file=sys.stderr)
+        return 2
+    target = bump(current, "PATCH")
+    print(ui("vbm_version", current=current, target=target, step="PATCH",
+             why=ui("vb_reason_small_change"), origin=base))
+    if args.dry_run:
+        emit(current, target, "PATCH")
+        return 0
+    before = dirty_paths()
+    try:
+        old_worktree = Path("VERSION").read_text(encoding="utf-8").strip()
+    except OSError:
+        old_worktree = None
+    code, changed = write_and_sync(target, args.conventions, True, before, old_worktree)
+    if code:
+        return code
+    emit(current, target, "PATCH", changed)
+    return 0
+
+
 def main():
     ap = argparse.ArgumentParser(description=doc(__doc__.splitlines()[0], "vbm_doc"))
-    ap.add_argument("cycle", help=ui("vbm_h195"))
+    ap.add_argument("cycle", nargs="?", help=ui("vbm_h195"))
+    ap.add_argument("--small-change", action="store_true", help=ui("vbm_h_small_change"))
     ap.add_argument("--base", default=None, help=ui("vbm_h196"))
     ap.add_argument("--conventions", default="conventions.md")
     ap.add_argument("--dry-run", action="store_true")
@@ -247,6 +315,14 @@ def main():
     ap.add_argument("--no-vcs", action="store_true")
     args = ap.parse_args()
 
+    if args.small_change:
+        if args.cycle or args.restore or args.no_vcs:
+            print(ui("vbm_small_change_usage"), file=sys.stderr)
+            return 2
+        return small_change_bump(args)
+    if not args.cycle:
+        print(ui("vbm_small_change_usage"), file=sys.stderr)
+        return 2
     cycle = Path(args.cycle.rstrip("/"))
     if not cycle.is_dir():
         print(ui("vbm_no_cycle_dir", cycle=cycle), file=sys.stderr)
@@ -335,27 +411,10 @@ def main():
         old_worktree = Path("VERSION").read_text(encoding="utf-8").strip()
     except OSError:
         old_worktree = None
-    Path("VERSION").write_text(target + "\n", encoding="utf-8")
-
-    command = read_sync_command(args.conventions)
-    if command:
-        print(f"  · szinkron-parancs: {command.replace('{version}', target)}")
-        env = dict(os.environ, AS_VERSION=target)
-        proc = subprocess.run(command.replace("{version}", target), shell=True, env=env,
-                              capture_output=True, text=True, timeout=900)
-        if proc.returncode != 0:
-            changed = ((dirty_paths() - before) | prev_changed | {"VERSION"}) if vcs else {"VERSION"}
-            restore(changed, old_worktree, vcs)
-            trace_path.unlink(missing_ok=True)
-            tail = "\n".join((proc.stdout + proc.stderr).strip().splitlines()[-30:])
-            print(ui("vbm_sync_failed", returncode=proc.returncode, target=target, old_worktree=old_worktree, tail=tail), file=sys.stderr)
-            if not vcs:
-                print(ui("vbm_novcs_files"), file=sys.stderr)
-            return 1
-    else:
-        print(ui("vbm_no_sync"))
-
-    changed = sorted(((dirty_paths() - before) | prev_changed | {"VERSION"}) if vcs else {"VERSION"})
+    code, changed = write_and_sync(target, args.conventions, vcs, before, old_worktree, prev_changed)
+    if code:
+        trace_path.unlink(missing_ok=True)
+        return code
     changed = [p for p in changed if p != str(trace_path)]
     # `head`: a léptetés ELŐTTI állapot — egy újrafuttatás az első léptetés alapját tartja meg
     head = (prev_head or git(["rev-parse", "HEAD"])[1].strip() or None) if vcs else None

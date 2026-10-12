@@ -36,7 +36,7 @@ The installation needs Python 3.9 or newer; on Windows the installer picks the f
 
 | Who runs a command | Where it runs | Is it affected by EX1 |
 |---|---|---|
-| `run-tests.py`, `round-log.py`, the gates, `git-preflight.py` (the pre-branching check of `00`/`01`, with a `git fetch`), `cycle-open.py` (the cycle number and the branch opening: `git ls-remote`, `git switch -c`), `phase-commit.py` (closing a phase: `git add`, `git commit`) | the **main agent** (the skill itself) | no — with the main agent the approval works |
+| `run-tests.py`, `round-log.py`, the gates, `git-preflight.py` (the pre-branching check of `00`/`01`, with a `git fetch`), `cycle-open.py` (the cycle number and the branch opening: `git ls-remote`, `git switch -c`), `phase-commit.py` (closing a phase: `git add`, `git commit`; on the small-change path the fast-forward merge too: `git merge --ff-only`, `git branch -d`), `small-change-check.py` (the size guard of the small-change path: `git diff --numstat`, `git ls-files`) | the **main agent** (the skill itself) | no — with the main agent the approval works |
 | the `as-test-runner` subagent | a subagent | **yes** — the fallback branch may be disabled |
 | the `[CHECK]` runs of `as-implement-fixer` / `as-review-fixer` | a subagent | **yes** — the fix is made, but the verification is left out |
 | the `git diff` of the `as-reviewer` | a subagent | **yes** — which is why the diff is handed over by the orchestrator as an input |

@@ -19,6 +19,7 @@
   "as-cycle-status": "[cycle name or path]",
   "as-export-doc": "[markdown file(s)]",
   "as-quick-flow": "input: <the task in one sentence> | brainstorm: NN",
+  "as-small-change": "<the very small change that leaves behavior untouched, in one sentence>",
   "as-validate-quick-flow": "input: @specs/cycle-NN_quick-flow_<name>",
   "as-manual-test-plan": "[input: @specs/cycle-NN-<name>]",
   "as-run-tests": "[category] [local | remote]",

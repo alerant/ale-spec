@@ -66,6 +66,13 @@ Fázistábla (`cycle-NN: <tag>`, ha nincs `--message`):
   report-bug-fix     report-bug XX        csak a bugfix-XX/ (`--bugfix XX`, vagy az egyetlen
                                           változott bugfix-mappa)
   report-bug-new     report-bug           az új mappa + specs/roadmap.md
+  small-change       --message            ciklusmappa nélkül (`--cycle` nem kell): a munkafa
+                                          minden változása (a `test-runs/` nélkül), a
+                                          `version-bump.py --small-change` CHANGED sorai is;
+                                          a commit után `PR submission: no` mellett
+                                          fast-forward a fő branch-re (`git merge --ff-only`;
+                                          ha nem lehet, megáll, és nem olvaszt) és az ág
+                                          törlése; PR-rel az ág marad; push nincs
 
 Kilépő kódok: 0 = commitolva (vagy No-VCS) · 1 = megállás commit nélkül (`OUTSIDE`, titok,
 fő ágon áll, az önellenőrzés eltérése, bukott git-lépés) — a kimenet a javasolt lépéssel és
@@ -108,7 +115,9 @@ PHASES = {
     "report-bug-suspend": ("suspended (report-bug)", False, "suspended", None, None),
     "report-bug-fix": ("report-bug {bugfix}", False, "bugfix", "report-bug", None),
     "report-bug-new": ("report-bug", False, "cycle+roadmap", "report-bug", None),
+    "small-change": (None, False, "small-change", "small-change", None),
 }
+NO_CYCLE_PHASES = ("01-repair", "small-change")
 NEEDED_SCRIPTS = ("write-scope-check.py", "secrets-check.py", "cycle-status.py", "phase-close.py",
                   "alespec-version.py")
 LOOP_MARKERS = ("[analyze-loop]", "[validate-loop]")
@@ -222,10 +231,32 @@ def stage_list(args, rule, cycle, root):
         paths = [f"{c}/suspended.md"]
     elif rule == "bugfix":
         paths = [f"{c}/bugfix-{args.bugfix}"]
+    elif rule == "small-change":
+        paths = [p for p in changed_paths(root) if not p.startswith("test-runs/")]
     paths += list(args.add or [])
     existing = [p for p in paths if (root / p).exists() or rule == "suspended-removed"
                 or (out(["ls-files", "--", p], root) or "").strip()]
     return existing, tracked
+
+
+def small_change_merge(args, root, branch):
+    """`PR submission: no` → `git switch <fő>` + `git merge --ff-only <ág>` + az ág törlése;
+    ha nem lehet fast-forward, visszavált az ágra, és megáll (`exit 1`). PR-rel nincs teendő."""
+    from doc_parsers import pr_submission
+    if pr_submission(args.conventions):
+        say(ui("pcm_sc_pr", branch=branch))
+        return 0
+    main = main_branch(args.conventions)
+    r = git(["switch", main], root)
+    if r is None or r.returncode != 0:
+        return stop(1, ui("pcm_git_failed", step=f"git switch {main}", v1=((r.stderr if r else "") or "").strip()[-300:]))
+    r = git(["merge", "--ff-only", branch], root)
+    if r is None or r.returncode != 0:
+        git(["switch", branch], root)
+        return stop(1, ui("pcm_sc_not_ff", branch=branch, main=main))
+    git(["branch", "-d", branch], root)
+    say(ui("pcm_sc_merged", branch=branch, main=main))
+    return 0
 
 
 def main():
@@ -251,7 +282,7 @@ def main():
     missing = [n for n in NEEDED_SCRIPTS if not (HERE / n).is_file()]
     if missing:
         return stop(2, ui("pcm_script_missing", v1=", ".join(missing)))
-    if not args.cycle and args.phase not in ("01-repair",):
+    if not args.cycle and args.phase not in NO_CYCLE_PHASES:
         return stop(2, ui("pcm_cycle_required", phase=args.phase))
     if tag is None and not args.message:
         return stop(2, ui("pcm_message_required", phase=args.phase))
@@ -266,7 +297,7 @@ def main():
     root = Path(top.strip())
     cycle = Path(args.cycle.rstrip("/")) if args.cycle else Path("specs")
     num = re.search(r"cycle-(\d+)", cycle.name)
-    if not num and args.phase != "01-repair":
+    if not num and args.phase not in NO_CYCLE_PHASES:
         return stop(2, ui("pcm_bad_cycle", cycle=cycle.as_posix()))
     if rule == "bugfix" and not args.bugfix:
         cands = sorted({Path(p).parts[2] for p in changed_paths(root)
@@ -314,7 +345,7 @@ def main():
                               v1=(r.stderr or r.stdout or "").strip()[-300:]))
 
     # 4. A generált `cycle-status.md`.
-    if (root / cycle).is_dir():
+    if rule != "small-change" and (root / cycle).is_dir():
         r = run_script("cycle-status.py", cycle.as_posix(), "--write", cwd=root)
         if r.returncode != 0:
             return stop(2, ui("pcm_step_failed", step="cycle-status.py --write",
@@ -352,6 +383,12 @@ def main():
                           v1=leftover.replace("\n", "; ") or "—"))
     sha = (out(["log", "-1", "--format=%h"], root) or "").strip()
     say(ui("pcm_committed", sha=sha, message=message.splitlines()[0]))
+
+    # Az apró út: PR nélkül fast-forward a fő branch-re, és az ág törlése.
+    if rule == "small-change":
+        rc = small_change_merge(args, root, branch)
+        if rc:
+            return rc
 
     # 6. A záró üzenet farka.
     if close_phase:

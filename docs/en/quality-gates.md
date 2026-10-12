@@ -160,12 +160,13 @@ After the approved spec and plan, **no phase sends the user back** to the spec o
    | `/as-write-tasks`, `/as-implement`, `/as-manual-test-plan` | test reporting |
    | `/as-validate-quick-flow` | test reporting, `HTTPS everywhere` |
    | `/as-quick-flow` | architecture, Review and merge |
+   | `/as-small-change` | Review and merge |
    | `/as-doc-sync` | references and API guideline, Review and merge, test reporting |
    | `/as-merge-deploy-test` | Review and merge, versioning, `HTTPS everywhere` |
    | `/as-create-pr`, `/as-merge` | Review and merge, notification, versioning |
 
    The deploy stops no phase. The entry of `/as-write-spec` prints a `⚠` line if the dev deploy or the trial deploy status is `undecided`, `needed` or `planned`, and the spec writing puts one question into its first question round: should this cycle deal with it — (a) decide it now with `/as-project-setup deploy`, (b) this cycle builds the deployer, (c) not in this cycle.
-4. **Is the main branch ahead** of the cycle branch → `/as-synchronize-cycle`. This step does not stop at the cycle end, in `00`/`01`, in the helper commands outside a cycle, in CI, without version control or on the main branch.
+4. **Is the main branch ahead** of the cycle branch → `/as-synchronize-cycle`. This step does not stop at the cycle end, in `00`/`01`, in the helper commands outside a cycle (among them `/as-small-change`, which starts from the main branch), in CI, without version control or on the main branch.
 
 **A field not decided yet, in the gates.** If a gate (`analyze-gate-check.py`, `validate-gate-check.py`, `report-gate-check.py`) would read a field of `conventions.md` that is `undecided`, it does not make up a value instead: it stops with `exit 2`, and its message names the field, gives a recommendation and the exact command (`/as-project-setup <section>`) — see [Conventions](conventions.md).
 

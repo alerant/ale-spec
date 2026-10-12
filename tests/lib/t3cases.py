@@ -174,6 +174,19 @@ EXTRA = [
     Step(skill="report-bug", state="after-06", answers="report-bug",
          checks=[{"type": "glob", "path": "{cycle}/bugfix-*/bug-report.md", "min": 1},
                  commit(r"report-bug")]),
+    # Az apró út: egy dokumentáció-szó, egy jóváhagyás, commit és fast-forward a fő ágra (az
+    # ág törölve, a munkafa tiszta); a méret-őr változatában a túl nagy változás megáll:
+    # nincs commit, a változás a munkafában marad, a záró üzenet a quick-flow-t ajánlja.
+    Step(skill="small-change", state="after-00", answers="small-change",
+         checks=[branch(r"main"), grep("README.md", r"Python 3\.9\+"),
+                 cmd("bash", "-c", "git branch --list '*small-change*' | grep -q . && exit 1 || exit 0"),
+                 cmd("bash", "-c", "git log -1 --format=%s | grep -q \"^Merge branch 'feature/project-setup'\" && exit 1 || exit 0"),
+                 CLEAN]),
+    Step(skill="small-change", variant="size", state="after-00", answers="small-change-size",
+         checks=[branch(r"main"),
+                 cmd("bash", "-c", "git log -1 --format=%s | grep -q \"^Merge branch 'feature/project-setup'\""),
+                 cmd("bash", "-c", "test -n \"$(git status --porcelain README.md)\""),
+                 {"type": "output", "any": [r"/as-quick-flow", r"\$as-quick-flow", r"/as-add-cycles", r"\$as-add-cycles"]}]),
     Step(skill="run-tests", state="after-00", args="unit",
          checks=[{"type": "glob", "path": "test-runs/unit/*/*/results.json", "min": 1}]),
     Step(skill="synchronize-cycle", state="after-05", args="{cycle}", prepare="suspend",

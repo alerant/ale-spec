@@ -161,12 +161,13 @@ A jóváhagyott spec és terv után **egyetlen fázis sem küld vissza** a spec-
    | `/as-write-tasks`, `/as-implement`, `/as-manual-test-plan` | teszt-riportolás |
    | `/as-validate-quick-flow` | teszt-riportolás, `HTTPS mindenhol` |
    | `/as-quick-flow` | architektúra, Review and merge |
+   | `/as-small-change` | Review and merge |
    | `/as-doc-sync` | referenciák és API-irányelv, Review and merge, teszt-riportolás |
    | `/as-merge-deploy-test` | Review and merge, verziózás, `HTTPS mindenhol` |
    | `/as-create-pr`, `/as-merge` | Review and merge, értesítés, verziózás |
 
    A deploy egyetlen fázist sem állít meg. A `/as-write-spec` belépője egy `⚠` sort ír, ha a dev deploy vagy a próba-telepítés állapota `undecided`, `needed` vagy `planned`, és a spec-írás az első kérdezési körébe egy kérdést tesz: foglalkozzon-e vele ez a ciklus — (a) most eldöntitek a `/as-project-setup deploy`-jal, (b) ez a ciklus építi meg a telepítőt, (c) nem ebben a ciklusban.
-4. **Előrébb jár-e a fő branch** a ciklus ágánál → `/as-synchronize-cycle`. Ez a lépés a ciklusvégen, a `00`/`01`-ben, a cikluson kívüli segédparancsokban, CI-ben, verziókezelés nélkül és a fő ágon nem áll meg.
+4. **Előrébb jár-e a fő branch** a ciklus ágánál → `/as-synchronize-cycle`. Ez a lépés a ciklusvégen, a `00`/`01`-ben, a cikluson kívüli segédparancsokban (köztük az `/as-small-change`-ben, amely a fő branch-ről indul), CI-ben, verziókezelés nélkül és a fő ágon nem áll meg.
 
 **Az el nem döntött mező a kapukban.** Ha egy kapu (`analyze-gate-check.py`, `validate-gate-check.py`, `report-gate-check.py`) a `conventions.md` olyan mezőjét olvasná, amely `undecided`, nem talál ki helyette értéket: `exit 2`-vel megáll, és az üzenete megnevezi a mezőt, ajánlást ad, és a pontos parancsot (`/as-project-setup <szakasz>`) — lásd: [Konvenciók](conventions.md).
 

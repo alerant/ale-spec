@@ -37,7 +37,7 @@ This is **not a phase**, but a helper command: it can be called any time — in 
 | Any `git` operation (branch, commit, add, stash) | ⛔ **FORBIDDEN** |
 | Entering any phase (02–09) at the end of the conversation | ⛔ **FORBIDDEN** — you propose, you do not enter |
 
-To illustrate plans, **sketches and pseudo-code are allowed** in the working file (short, a few-line block); **do not write working code**, neither in the working file nor in the codebase. If the user asks for code mid-conversation: indicate that this is the flow's job, and suggest the right entry point (`/as-quick-flow` or `/as-add-cycles`).
+To illustrate plans, **sketches and pseudo-code are allowed** in the working file (short, a few-line block); **do not write working code**, neither in the working file nor in the codebase. If the user asks for code mid-conversation: indicate that this is the flow's job, and suggest the right entry point (`/as-quick-flow` or `/as-add-cycles`; for a very small change that leaves behavior untouched — e.g. a config map — `/as-small-change` too, saying that it is for a POC and a quick intervention, not for production code).
 
 <!-- INCLUDE:shared/path-format.md -->
 
@@ -177,11 +177,12 @@ When the topic has matured — or the user closes it —, do two things.
 |---|---|
 | a topic that splits into multiple cycles, in an existing project | `/as-add-cycles brainstorm: NN` — completing the roadmap and populating `cycle-design-input.md` from the brainstorm |
 | a small, well-bounded task | `/as-quick-flow input: <the task in one sentence>` |
+| a very small change that leaves behavior untouched (e.g. a config map), for a POC or a quick intervention | `/as-small-change <the change in one sentence>` — with the warning: it goes outside a cycle, without a spec, a plan and a code review; production code belongs to quick-flow or a full cycle |
 | no project convention yet (greenfield) | `/as-project-setup`, then `/as-add-cycles brainstorm: NN` |
 | the topic hasn't matured | stays `<status:in_progress>`; continuation via `/as-brainstorm let's continue NN` |
 | **we don't do it** (the "we don't do it" alternative won) | the status is `<status:rejected>`; at the end of `## <sec:bs_decisions>` and `## <sec:bs_log>` one line: "rejected: <the reason in one sentence, based on `## <sec:bs_counterarguments>`>". The closing message **proposes no next command** — it gives only the decision and the link of the working file. |
 
-Next to the proposed command, put the line of its description (only that of the offered step): <doc-link:`/as-add-cycles`|skills-and-agents#as-add-cycles> · <doc-link:`/as-quick-flow`|skills-and-agents#as-quick-flow> · <doc-link:`/as-project-setup`|skills-and-agents#as-project-setup>
+Next to the proposed command, put the line of its description (only that of the offered step): <doc-link:`/as-add-cycles`|skills-and-agents#as-add-cycles> · <doc-link:`/as-quick-flow`|skills-and-agents#as-quick-flow> · <doc-link:`/as-small-change`|skills-and-agents#as-small-change> · <doc-link:`/as-project-setup`|skills-and-agents#as-project-setup>
 
 `/as-add-cycles` taking it over is the **bridge**: the raw brainstorm is local and gitignored, while the `cycle-design-input.md` distilled from it goes into a commit. **One bridge, one direction** — `02-write-spec` does not read the brainstorm, it reads `cycle-design-input.md`.
 

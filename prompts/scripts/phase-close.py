@@ -124,7 +124,7 @@ def commit_line():
 
 
 # A quick-flow commit-üzenete a projekt konvenciója szerinti — a fázis jele nem várható benne.
-FREE_SUBJECT_PHASES = ("quick-flow", "validate-quick-flow")
+FREE_SUBJECT_PHASES = ("quick-flow", "validate-quick-flow", "small-change")
 
 
 def commit_is_phase(subject, phase):
@@ -335,19 +335,37 @@ def emit(links, command, link_key, note_key=None, note_args=None, extra=None, re
     return 0
 
 
+def small_change_tail(links):
+    """Az apró út farka: a commit sora, a leírás linkje, és PR nélkül a beolvasztás ténye,
+    PR-rel a push és a PR-nyitás parancsa. Következő skill-parancs és `/clear` nincs."""
+    out = [commit_line(), link(links, "skills-and-agents#as-small-change", "`/as-small-change`")]
+    try:
+        r = subprocess.run(["git", "symbolic-ref", "--quiet", "--short", "HEAD"],
+                           capture_output=True, text=True, timeout=30)
+        branch = r.stdout.strip() if r.returncode == 0 else ""
+    except (OSError, subprocess.SubprocessError):
+        branch = ""
+    if pr_submission(ARGS.conventions):
+        out += [ui("pc_small_change_pr", branch=branch), "```", f"git push -u origin {branch}", "```"]
+    else:
+        out.append(ui("pc_small_change_merged", branch=branch))
+    print(commands("\n".join(out)))
+    return 0
+
+
 def main():
     global ARGS
     ap = argparse.ArgumentParser(description=doc(__doc__.split("\n")[0], "pcl_doc"))
     ap.add_argument("--phase", required=True,
                     choices=["00", "01", "02", "03a", "03b", "04", "05", "06", "07", "08", "09", "09a",
                              "09b", "quick-flow", "validate-quick-flow", "report-bug",
-                             "synchronize-cycle"])
+                             "synchronize-cycle", "small-change"])
     ap.add_argument("--result", required=True, choices=["pass", "stop"])
     ap.add_argument("--cycle", default=None)
     ap.add_argument("--failure-description", default=None)
     ap.add_argument("--conventions", default="conventions.md")
     ARGS = ap.parse_args()
-    if ARGS.phase not in ("00",) and not ARGS.cycle:
+    if ARGS.phase not in ("00", "small-change") and not ARGS.cycle:
         fail(ui("pcl_cycle_required"))
     c = cycle_rel(ARGS.cycle) if ARGS.cycle else None
     if c and not Path(c).is_dir() and ARGS.phase != "01":
@@ -367,6 +385,8 @@ def main():
 
     if ph == "00":
         return emit(links, "/as-add-cycles", "as-add-cycles")
+    if ph == "small-change":
+        return small_change_tail(links)
     if ph == "06":
         desc = incorporated_description(c)
         cmd, key = full_flow_next(c, "06")

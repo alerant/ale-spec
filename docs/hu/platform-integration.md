@@ -36,7 +36,7 @@ A telepítéshez legalább 3.9-es Python kell; Windowson a telepítő a `py -3`,
 
 | Ki futtat parancsot | Hol fut | Érinti-e az EX1 |
 |---|---|---|
-| `run-tests.py`, `round-log.py`, a kapuk, a `git-preflight.py` (a `00`/`01` leágazás előtti ellenőrzése, `git fetch`-csel), a `cycle-open.py` (a ciklusszám és az ágnyitás: `git ls-remote`, `git switch -c`), a `phase-commit.py` (a fázis zárása: `git add`, `git commit`) | a **fő ágens** (a skill maga) | nem — a fő ágensnél a jóváhagyás működik |
+| `run-tests.py`, `round-log.py`, a kapuk, a `git-preflight.py` (a `00`/`01` leágazás előtti ellenőrzése, `git fetch`-csel), a `cycle-open.py` (a ciklusszám és az ágnyitás: `git ls-remote`, `git switch -c`), a `phase-commit.py` (a fázis zárása: `git add`, `git commit`; az apró útnál a fast-forward beolvasztás is: `git merge --ff-only`, `git branch -d`), a `small-change-check.py` (az apró út méret-őre: `git diff --numstat`, `git ls-files`) | a **fő ágens** (a skill maga) | nem — a fő ágensnél a jóváhagyás működik |
 | `as-test-runner` subagent | subagent | **igen** — a fallback-ág letiltódhat |
 | `as-implement-fixer` / `as-review-fixer` `[CHECK]` futásai | subagent | **igen** — a javítás megvan, az ellenőrzés marad el |
 | `as-reviewer` `git diff`-je | subagent | **igen** — ezért a diffet az orchestrátor adja át bemenetként |

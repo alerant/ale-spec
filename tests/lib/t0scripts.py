@@ -577,6 +577,173 @@ def _cs_bug_results(ctx):
     return done(ctx, problems)
 
 
+# ── az apró út (`as-small-change`) scriptjei ─────────────────────────────────
+
+SC_TESTS = ("### Tesztfájl-helyek\n\n| Kategória | Glob |\n|---|---|\n| unit | `tests/test_*.py` |\n\n")
+
+
+def _sc_repo(ctx, pr="no", extra=""):
+    conv = conventions(pr=pr).replace("**Teszt-kategóriák:** unit\n\n", "**Teszt-kategóriák:** unit\n\n" + SC_TESTS) + extra
+    return project(ctx, conv, files={"config/app.yaml": "timeout: 30\nretries: 3\n",
+                                     "tests/test_app.py": "x = 1\n", "VERSION": "1.4.0\n",
+                                     "src/a.py": "a = 1\n", "src/b.py": "b = 1\n"})
+
+
+def _scc(ctx, root, *args):
+    r = script(ctx, "small-change-check.py", "--json", *args, cwd=root)
+    try:
+        return r, json.loads(r.stdout)
+    except ValueError:
+        return r, {}
+
+
+def _scc_levels(ctx):
+    """A méret-őr: belefér · quick-flow (4 fájl, 31 sor, nem követett új fájl, tesztfájl) ·
+    teljes ciklus (a határ háromszorosa fölött); a határ a `conventions.md`-ből is."""
+    problems = []
+    root = _sc_repo(ctx)
+    (root / "config" / "app.yaml").write_text("timeout: 60\nretries: 3\n", encoding="utf-8")
+    r, d = _scc(ctx, root)
+    if r.returncode != 0 or d.get("level") != "ok" or d.get("files") != 1 or d.get("lines") != 2:
+        problems.append(f"egy sor: rc={r.returncode} {d}")
+    (root / "new.txt").write_text("\n".join(["x"] * 31) + "\n", encoding="utf-8")
+    r, d = _scc(ctx, root)
+    if r.returncode != 1 or d.get("level") != "quick-flow" or d.get("lines") != 33:
+        problems.append(f"31 új (nem követett) sor: rc={r.returncode} {d}")
+    (root / "new.txt").unlink()
+    for name in ("a", "b"):
+        (root / "src" / f"{name}.py").write_text(f"{name} = 2\n", encoding="utf-8")
+    (root / "src" / "c.py").write_text("c = 1\n", encoding="utf-8")
+    r, d = _scc(ctx, root)
+    if r.returncode != 1 or d.get("level") != "quick-flow" or d.get("files") != 4:
+        problems.append(f"négy fájl: rc={r.returncode} {d}")
+    git(root, "checkout", "-q", "--", "src")
+    (root / "src" / "c.py").unlink()
+    (root / "tests" / "test_app.py").write_text("x = 2\n", encoding="utf-8")
+    r, d = _scc(ctx, root)
+    if r.returncode != 1 or d.get("level") != "quick-flow" or d.get("test_files") != ["tests/test_app.py"]:
+        problems.append(f"tesztfájl: rc={r.returncode} {d}")
+    git(root, "checkout", "-q", "--", "tests")
+    (root / "big.txt").write_text("\n".join(["x"] * 91) + "\n", encoding="utf-8")
+    r = script(ctx, "small-change-check.py", cwd=root)
+    expect(r, 1, "/as-add-cycles", problems=problems, label="91 sor (teljes ciklus)")
+    (root / "big.txt").unlink()
+    root2 = _sc_repo(type("C", (), {"workdir": ctx.workdir / "b"})(),
+                     extra="")
+    conv = (root2 / "conventions.md").read_text(encoding="utf-8")
+    (root2 / "conventions.md").write_text(conv.replace("- **Fő branch:** `main`\n",
+                                                       "- **Fő branch:** `main`\n- **Apró út határa:** 1 fájl / 1 sor\n"),
+                                          encoding="utf-8")
+    git(root2, "commit", "-qam", "határ")
+    (root2 / "config" / "app.yaml").write_text("timeout: 60\nretries: 3\n", encoding="utf-8")
+    r = script(ctx, "small-change-check.py", "--json", cwd=root2)
+    try:
+        d = json.loads(r.stdout)
+    except ValueError:
+        d = {}
+    if r.returncode != 1 or d.get("limit_files") != 1 or d.get("limit_lines") != 1:
+        problems.append(f"a conventions.md határa (1/1): rc={r.returncode} {d}")
+    return done(ctx, problems)
+
+
+def _sc_open(ctx):
+    """`cycle-open.py --flow small-change`: az ág a sablonból, mappa és szám nélkül; `<jira>`
+    nélkül megáll; No-VCS-ben `exit 2`."""
+    problems = []
+    root = _sc_repo(ctx)
+    (root / "config" / "app.yaml").write_text("timeout: 60\nretries: 3\n", encoding="utf-8")
+    r, d = _co(ctx, root, "--create", "config-timeout", "--flow", "small-change")
+    if r.returncode != 0 or d.get("branch") != "feature/small-change-config-timeout" or d.get("folder") is not None \
+            or (root / "specs").exists() or "app.yaml" not in git(root, "status", "--short").stdout:
+        problems.append(f"alap: rc={r.returncode} {d}")
+    root2 = project(type("C", (), {"workdir": ctx.workdir / "j"})(),
+                    conventions().replace("`feature/cycle-NN-<name>`", "`feature/<jira>-cycle-NN-<name>`"))
+    r, d = _co(ctx, root2, "--create", "x", "--flow", "small-change")
+    if r.returncode != 2:
+        problems.append(f"<jira> nélkül: rc={r.returncode} {d}")
+    r, d = _co(ctx, root2, "--create", "x", "--flow", "small-change", "--jira", "ABC-7")
+    if r.returncode != 0 or d.get("branch") != "feature/ABC-7-small-change-x":
+        problems.append(f"--jira: rc={r.returncode} {d}")
+    root3 = project(type("C", (), {"workdir": ctx.workdir / "n"})(), conventions(vcs=False), vcs=False)
+    r, d = _co(ctx, root3, "--create", "x", "--flow", "small-change")
+    if r.returncode != 2:
+        problems.append(f"No-VCS: rc={r.returncode} {d}")
+    return done(ctx, problems)
+
+
+def _sc_commit(pr):
+    """`phase-commit.py --phase small-change`: PR nélkül fast-forward a fő ágra és az ág
+    törlése; PR-rel az ág marad; a záró farok a beolvasztást, illetve a push parancsát adja."""
+    def run(ctx):
+        problems = []
+        root = _sc_repo(ctx, pr=pr)
+        (root / "config" / "app.yaml").write_text("timeout: 60\nretries: 3\n", encoding="utf-8")
+        _co(ctx, root, "--create", "config-timeout", "--flow", "small-change")
+        r = script(ctx, "phase-commit.py", "--phase", "small-change", "--message", "chore: timeout 60", cwd=root)
+        branch = git(root, "branch", "--show-current").stdout.strip()
+        exists = bool(git(root, "branch", "--list", "feature/small-change-config-timeout").stdout.strip())
+        main_subject = git(root, "log", "-1", "--format=%s", "main").stdout.strip()
+        if pr == "no":
+            if r.returncode != 0 or branch != "main" or exists or main_subject != "chore: timeout 60":
+                problems.append(f"PR nélkül: rc={r.returncode} ág={branch} megvan={exists} main=`{main_subject}` — "
+                                f"{(r.stdout + r.stderr).strip()[-200:]}")
+        else:
+            expect(r, 0, "git push -u origin feature/small-change-config-timeout", problems=problems, label="PR-rel")
+            if branch != "feature/small-change-config-timeout" or main_subject == "chore: timeout 60":
+                problems.append(f"PR-rel: ág={branch} main=`{main_subject}`")
+        return done(ctx, problems)
+    return run
+
+
+def _sc_not_ff(ctx):
+    """Ha a fő ág közben előrement, nincs beolvasztás: `exit 1`, a munkafa az ágon."""
+    root = _sc_repo(ctx)
+    (root / "config" / "app.yaml").write_text("timeout: 60\nretries: 3\n", encoding="utf-8")
+    _co(ctx, root, "--create", "t", "--flow", "small-change")
+    git(root, "stash", "-q")
+    git(root, "switch", "-q", "main")
+    (root / "src" / "a.py").write_text("a = 9\n", encoding="utf-8")
+    git(root, "commit", "-qam", "közben")
+    git(root, "switch", "-q", "feature/small-change-t")
+    git(root, "stash", "pop", "-q")
+    r = script(ctx, "phase-commit.py", "--phase", "small-change", "--message", "chore: t", cwd=root)
+    problems = []
+    expect(r, 1, "--ff-only", problems=problems, label="nem fast-forward")
+    if git(root, "branch", "--show-current").stdout.strip() != "feature/small-change-t" \
+            or git(root, "log", "-1", "--format=%s", "main").stdout.strip() != "közben":
+        problems.append("a megállás után nem az ágon áll, vagy a fő ág megváltozott")
+    return done(ctx, problems)
+
+
+def _sc_version(ctx):
+    """`version-bump.py --small-change`: PATCH a fő ág `VERSION`-jéből, nyom nélkül; ciklussal
+    együtt használati hiba."""
+    root = _sc_repo(ctx, extra="## Verziózás\n\n**Verzió-szinkron parancs:** —\n")
+    git(root, "commit", "-qam", "verziózás")
+    _co(ctx, root, "--create", "v", "--flow", "small-change")
+    problems = []
+    r = script(ctx, "version-bump.py", "--small-change", cwd=root)
+    expect(r, 0, "VERSION_NEXT=1.4.1", "VERSION_STEP=PATCH", "CHANGED\tVERSION", problems=problems, label="--small-change")
+    if (root / "VERSION").read_text(encoding="utf-8").strip() != "1.4.1" or list(root.rglob("version-bump.json")):
+        problems.append("a VERSION nem 1.4.1, vagy nyom keletkezett")
+    r = script(ctx, "version-bump.py", "specs/x", "--small-change", cwd=root)
+    expect(r, 2, problems=problems, label="ciklussal együtt")
+    return done(ctx, problems)
+
+
+def _sc_entry(ctx):
+    """A belépő: az apró út a fő ág előresietésén nem áll meg, de el nem döntött Review and
+    merge szakasznál igen."""
+    problems = []
+    root = project(ctx, conventions())
+    r = script(ctx, "main-ahead-check.py", "--skill", "as-small-change", cwd=root)
+    expect(r, 0, problems=problems, label="kész konvenciók")
+    root2 = project(type("C", (), {"workdir": ctx.workdir / "u"})(), conventions(pr="undecided"))
+    r = script(ctx, "main-ahead-check.py", "--skill", "as-small-change", cwd=root2)
+    expect(r, 1, "/as-project-setup", problems=problems, label="undecided Review and merge")
+    return done(ctx, problems)
+
+
 # ── round-log — az LLM-szöveg fájlon át ──────────────────────────────────────
 
 def _round_log_files(ctx):
@@ -632,7 +799,7 @@ def _python_prefix(ctx):
 
 PRODUCT_SCRIPTS = ("alespec-version", "cycle-status", "local-tls", "main-ahead-check", "roadmap-close",
                    "roadmap-merge", "secrets-check", "notify", "version-bump", "worktree-setup",
-                   "write-scope-check", "cycle-open", "git-preflight", "phase-commit")
+                   "write-scope-check", "cycle-open", "git-preflight", "phase-commit", "small-change-check")
 
 
 def _cp1252(ctx):
@@ -715,13 +882,21 @@ CASES = [
     ("secrets-check/paths", _sx_paths),
     ("round-log/items-file", _round_log_files),
     ("cycle-status/bug-results", _cs_bug_results),
+    ("small-change-check/levels", _scc_levels),
+    ("cycle-open/small-change", _sc_open),
+    ("phase-commit/small-change-merge", _sc_commit("no")),
+    ("phase-commit/small-change-pr", _sc_commit("yes")),
+    ("phase-commit/small-change-not-ff", _sc_not_ff),
+    ("version-bump/small-change", _sc_version),
+    ("main-ahead-check/small-change", _sc_entry),
     ("install/python-prefix", _python_prefix),
     ("encoding/cp1252", _cp1252),
 ]
 
 
 # A `T0/completeness` ezek esetét kéri számon (a script neve = az eset első tagja).
-REQUIRED_SCRIPT_CASES = ("main-ahead-check", "git-preflight", "cycle-open", "phase-commit", "round-log")
+REQUIRED_SCRIPT_CASES = ("main-ahead-check", "git-preflight", "cycle-open", "phase-commit", "round-log",
+                         "small-change-check")
 
 
 def cases():

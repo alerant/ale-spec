@@ -445,7 +445,7 @@ LITERAL_CHECK_EXEMPT = {("status", "dev_test_none"), ("status", "bug_sev_blocker
 SCRIPT_MESSAGE_PREFIXES = (
     "ag_", "ai_", "av_", "cg_", "cis_", "cirm_", "cist_", "cla_", "co_", "cst_", "d22_", "dc_",
     "dod_", "dp_", "edc_", "fcn_", "fvd_", "gp_", "lk_", "mah_", "mtg_", "nt_", "pcl_", "pcm_",
-    "prr_", "rcl_", "rg_", "rl_", "rt_", "sg_", "sqc_", "stc_", "sx_", "tc8_", "ti_", "tlsc_",
+    "prr_", "rcl_", "rg_", "rl_", "rt_", "scc_", "sg_", "sqc_", "stc_", "sx_", "tc8_", "ti_", "tlsc_",
     "tsc_", "vbm_", "vg_", "wsc_", "wts_",
 )
 SCRIPT_MESSAGE_KEYS = {

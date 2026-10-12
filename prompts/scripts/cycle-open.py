@@ -12,6 +12,7 @@ Használat:
   cycle-open.py --next [--json]
   cycle-open.py --create <név> [--flow quick-flow] [--bugfix-for MM] [--jira <kulcs>]
                 [--dry-run] [--json]
+  cycle-open.py --create <slug> --flow small-change [--jira <kulcs>] [--dry-run] [--json]
 
   --next        a következő szabad ciklusszám, mellékhatás nélkül: a helyi ágak, a
                 távoliak (`git ls-remote --heads origin`; hálózati hibánál figyelmeztetés,
@@ -27,6 +28,11 @@ Használat:
                 számol: csak az ágat nyitja meg hozzá. Ha a munkafa már a ciklus ágán
                 áll, az folytatás (nincs ágváltás). No-VCS projektben csak a szám és a
                 mappa (`vcs: none`).
+  --flow small-change  az apró út (`as-small-change`) rövid ága: ciklusszám és ciklusmappa
+                NÉLKÜL; az ágnév-sablon `cycle-NN-<name>` helyére `small-change-<slug>` kerül
+                (alapból `feature/small-change-<slug>`; külön álló helyőrzőknél a `cycle-NN`
+                helyére `small-change`, a `<name>` helyére a slug). No-VCS projektben
+                `exit 2` (az apró útnak ág és commit kell).
   --jira        a jegyszám, ha a `conventions.md` ágnév-sablonjában `<jira>` áll.
   --dry-run     csak kiszámolja és kiírja; nem hoz létre semmit.
 
@@ -188,12 +194,58 @@ def fail(args, code, message, data=None):
     return code
 
 
+def open_small_change(args, root, text, vcs):
+    """Az apró út rövid ága: nincs ciklusszám és ciklusmappa; az ág a fő branch-ről,
+    a munkafa (az apró változás) változatlanul átjön rá."""
+    slug = args.create.strip().strip("/")
+    if not NAME_RE.match(slug):
+        return fail(args, 2, ui("co_bad_name", name=slug))
+    if args.bugfix_for is not None:
+        return fail(args, 2, ui("co_small_change_bugfix"))
+    data = {"vcs": "git" if vcs else "none", "number": None, "folder": None, "branch": None,
+            "created_branch": False, "resumed": False, "existing_folder": False,
+            "dry_run": args.dry_run, "warnings": []}
+    if not vcs:
+        return fail(args, 2, ui("co_small_change_no_vcs"), data)
+    template, raw = branch_template(text)
+    if template is None:
+        return fail(args, 2, ui("co_not_template", v1=fld("f_branch_naming"), raw=raw or "—"), data)
+    if "<jira>" in template and not args.jira:
+        return fail(args, 2, ui("co_jira_required", v1=fld("f_branch_naming"), template=template), data)
+    branch = template.replace("cycle-NN-<name>", f"small-change-{slug}")
+    branch = branch.replace("cycle-NN", "small-change").replace("<name>", slug)
+    if "<jira>" in branch:
+        branch = branch.replace("<jira>", args.jira or "")
+    data["branch"] = branch
+    if len(branch.encode("utf-8")) > MAX_BRANCH_BYTES:
+        return fail(args, 2, ui("co_too_long", n=len(branch.encode("utf-8")), max=MAX_BRANCH_BYTES), data)
+    if git(["check-ref-format", "--branch", branch], root).returncode != 0:
+        return fail(args, 2, ui("co_bad_branch", branch=branch), data)
+    current = (out(["symbolic-ref", "--quiet", "--short", "HEAD"], root) or "").strip()
+    if current == branch:
+        data["resumed"] = True
+        emit(args, data, [ui("co_small_change_resume", branch=branch)])
+        return 0
+    if args.dry_run:
+        emit(args, data, [ui("co_small_change_dry_run", branch=branch)])
+        return 0
+    if out(["rev-parse", "--verify", "--quiet", f"refs/heads/{branch}"], root):
+        return fail(args, 1, ui("co_small_change_exists", branch=branch), data)
+    r = git(["switch", "-c", branch], root)
+    if r is None or r.returncode != 0:
+        err = ((r.stderr if r is not None else "") or "").strip()
+        return fail(args, 1, ui("co_switch_failed", branch=branch, error=err[-300:] or "git switch"), data)
+    data["created_branch"] = True
+    emit(args, data, [ui("co_small_change_created", branch=branch)])
+    return 0
+
+
 def main():
     ap = argparse.ArgumentParser(description=doc(__doc__.splitlines()[0], "co_doc"))
     mode = ap.add_mutually_exclusive_group(required=True)
     mode.add_argument("--next", action="store_true", help=ui("co_h_next"))
     mode.add_argument("--create", metavar=ui("co_metavar_name"), help=ui("co_h_create"))
-    ap.add_argument("--flow", choices=("quick-flow",), help=ui("co_h_flow"))
+    ap.add_argument("--flow", choices=("quick-flow", "small-change"), help=ui("co_h_flow"))
     ap.add_argument("--bugfix-for", metavar="MM", help=ui("co_h_bugfix_for"))
     ap.add_argument("--jira", help=ui("co_h_jira"))
     ap.add_argument("--conventions", default=None, help=ui("co_h_conventions"))
@@ -215,6 +267,9 @@ def main():
         emit(args, data, warnings + [ui("co_next", n=f"{num:02d}",
                                         v1=", ".join(f"{k}: {max(v) if v else '—'}" for k, v in found.items()) or "—")])
         return 0
+
+    if args.flow == "small-change":
+        return open_small_change(args, root, text, vcs)
 
     name = args.create.strip().strip("/")
     if name.startswith("specs/"):

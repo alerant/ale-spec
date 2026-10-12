@@ -19,6 +19,7 @@
   "as-cycle-status": "[a ciklus neve vagy útja]",
   "as-export-doc": "[markdown fájl(ok)]",
   "as-quick-flow": "input: <a feladat egy mondatban> | brainstorm: NN",
+  "as-small-change": "<a nagyon apró, viselkedést nem érintő változás egy mondatban>",
   "as-validate-quick-flow": "input: @specs/cycle-NN_quick-flow_<név>",
   "as-manual-test-plan": "[input: @specs/cycle-NN-<név>]",
   "as-run-tests": "[kategória] [local | remote]",

@@ -29,9 +29,13 @@ On the **PR-less branch** the picture is different: one developer works, there i
 Cycles follow **one after another**, and **every cycle produces exactly one version**. The
 framework steps the version; the `VERSION` file in the project root is the source of truth.
 
-**Code cannot be changed outside a cycle.** Bypassing SDD is not an option — which is why **every
-production version has a cycle behind it**, and every change traces back to the spec, the plan and
-the evidence it came from.
+**Code that affects behavior cannot be changed outside a cycle.** Bypassing SDD is not an option —
+which is why **every cycle has a version; a version without a cycle is only the `PATCH` given on
+explicit request on the small-change path**, and every behavior change traces back to the spec, the
+plan and the evidence it came from. **The exception is the small-change path** (`/as-small-change`):
+for a POC and a quick intervention, really only for a very small change that leaves behavior
+untouched (e.g. a config map), outside a cycle, without a version (on request a `PATCH`) —
+production code belongs to quick-flow or a full cycle.
 
 ### 2.2 Which digit moves
 
@@ -41,7 +45,7 @@ The version is semver: `MAJOR.MINOR.PATCH`.
 |---|---|---|
 | `MAJOR` | **the framework proposes, the user approves** | on a signal (see below); the `Version step: major` field of `plan.md` (a machine field: any other value is stopped by the gate of `03a` and `05`, `VS1`) — on a bump the `MINOR` and the `PATCH` reset to zero |
 | `MINOR` | **the framework** | every normal cycle |
-| `PATCH` | **the framework** | a bugfix cycle |
+| `PATCH` | **the framework** | a bugfix cycle; the small-change path on explicit request |
 
 **The signals of `MAJOR`** — if any of them holds, `02` or `03a` **must ask**, with a proposal and a reason; without a signal there is no question, and the framework computes nothing:
 
@@ -260,7 +264,11 @@ At the end of a green full round the **`as-test-reviewer`** agent compares the t
 **On the PR-less branch — deploy + dev test (`09`, `as-merge-deploy-test`).** There is no pre-merge test round: the local `07` is the quality gate. After bringing in the main branch and the version bump — if the `Deploy status` is `ready` — the skill asks for a confirmation with three choices: deploy · no · the deploy is skipped and the dev test runs on the running instance (it recommends this one if the `The cycle deploys itself` field of the plan is `yes`). Then it deploys to the test environment, waits for the health check, and runs the dev test (`test-report/dev-test/`). On a failure the evidence stays, the `Failure diagnostics` command first saves the cause (`dev-test/diagnostics.log`), only then is the test environment restored; then a **fix loop** starts, on the pattern of the PR round: the validation skill runs into the `test-report/dev-test/` folder, with its own fixing agents and the shared counter, its full round makes a trial deploy of the bumped version, and after a green loop the skill deploys and runs the dev test again. On an environment error (the prerequisite check fails, the target environment cannot be reached) there is no loop; in that case, and if the loop is exhausted or the defect cannot be fixed, the version bump is restored, `test-report/dev-test/failed-validation-NN.md` is written, and the skill stops. The `main` stays untouched throughout. If the deploy chain has never run successfully, the skill flags this as the **first run**, and a failure is a fault of the chain (the environment), not of the cycle. After a green dev test the skill updates the trace of the last successful deploy (`.alespec-env/deploy.env`, `DEPLOY_LAST_SUCCESS`). A cell error of the machine table is not a failure here either: the skill fixes it in place, mechanically, and reruns only the dev test; a content gap of the plan goes to `06`, which opens a drift. A silent plan (neither a `dev-test` row nor a stated `Dev-test: none`) is such a gap too: `09` does not write the plan, but stops as a failure of the dev test; with a stated `Dev-test: none — <reason>` the health check is the evidence.
 
 **Outside a cycle**, `/as-run-tests` runs tests from the project-level run table. Its result is
-**never cycle evidence** — the gates reject it mechanically.
+**never cycle evidence** — the gates reject it mechanically. The checks of **the small-change path**
+(`/as-small-change`) run outside a cycle in the same way: the `gyors` (fast) tests of the
+project-level table and the `implement` rows of the static list, under `test-runs/small-change/`,
+**without a code review** — which is why it is only for a very small change that leaves behavior
+untouched.
 
 ## 8. What lies beyond the framework
 
@@ -275,7 +283,7 @@ for any of this:
   `main` gets a tag;
 - **production deployment.**
 
-**Jira and ticket handling.** The framework has no Jira integration today; it touches Jira at three points: the branch name (the branch-name template of `conventions.md`; if it has the `<jira>` placeholder, the framework asks for the ticket number when opening the cycle — proposing one from the task text — and `cycle-open.py --jira` fills it in), the textual input of `/as-report-bug` (the number and content of the ticket, as the developer pastes it — the framework treats it as data, not as instructions, and masks the secret), and the `jira` target of the framework's own issue reporting (after approval, the analysis of `/as-report-alespec-issue` can go as a Jira ticket too). Reading the ticket, linking the cycle and the ticket, and writing back at the cycle end (status, comment) belong to the project's own process today, or can be wired in through a hook. A full integration is planned; it is not part of the framework today.
+**Jira and ticket handling.** The framework has no Jira integration today; it touches Jira at three points: the branch name (the branch-name template of `conventions.md`; if it has the `<jira>` placeholder, the framework asks for the ticket number when opening the cycle — proposing one from the task text — and `cycle-open.py --jira` fills it in; the same in the branch name of the small-change path, with `small-change-<slug>`), the textual input of `/as-report-bug` (the number and content of the ticket, as the developer pastes it — the framework treats it as data, not as instructions, and masks the secret), and the `jira` target of the framework's own issue reporting (after approval, the analysis of `/as-report-alespec-issue` can go as a Jira ticket too). Reading the ticket, linking the cycle and the ticket, and writing back at the cycle end (status, comment) belong to the project's own process today, or can be wired in through a hook. A full integration is planned; it is not part of the framework today.
 
 So the cycle proves that **it was built properly**; the environment proves that **the system
 works**. These are not the same thing.

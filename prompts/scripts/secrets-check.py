@@ -138,7 +138,7 @@ def main():
                 print(f"  - {h}", file=sys.stderr)
             print(ui("sx_literal_stop_todo"), file=sys.stderr)
         except (ImportError, SystemExit, KeyError):
-            print("ERROR: secret-like literal / titoknak látszó literál: " + ", ".join(stopped),
+            print("ERROR: secret-like literal: " + ", ".join(stopped),
                   file=sys.stderr)
         return 1
     try:

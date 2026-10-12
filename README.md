@@ -159,7 +159,7 @@ The documentation separately records the **deviations of the implemented system 
 
 The framework installs **scripts** alongside the prompts, and at the phase boundaries it is these that pronounce PASS/FAIL: quality gates (cross-phase consistency, acceptance criterion ↔ evidence, report artifacts, documentation consistency, test inventory), running and evaluation (tests from the machine-readable table of the plan, Sonar from the API, round log and failure counters), defences (catching a modification of the tested contract, tests without substance) and helper tooling (cycle status, out-of-cycle runs, PDF export, worktrees).
 
-**41 Python files are installed** into the target project (36 standalone scripts — among them `phase-commit.py`, which closes a phase in one call, and `phase-close.py`, which writes the tail of the closing message — and 5 shared modules: `doc_parsers`, `lang_keys`, `round_report`, `secrets_env`, `sonar_common`), next to them two data files generated at installation (`lang-keys.json`, `phase-close-links.json`); the remaining scripts of the repository are maintainer tools that do not ship. Together they are what makes the process rest on something other than the model's self-assessment.
+**42 Python files are installed** into the target project (37 standalone scripts — among them `phase-commit.py`, which closes a phase in one call, and `phase-close.py`, which writes the tail of the closing message — and 5 shared modules: `doc_parsers`, `lang_keys`, `round_report`, `secrets_env`, `sonar_common`), next to them two data files generated at installation (`lang-keys.json`, `phase-close-links.json`); the remaining scripts of the repository are maintainer tools that do not ship. Together they are what makes the process rest on something other than the model's self-assessment.
 
 ### 3.8 Fitting into the team's tooling
 
@@ -271,7 +271,11 @@ The weight of the task decides which route fits it. The **full flow** (00–09) 
 | Quality gates | inline + optional agents | `analyze` / `validate` / `doc-sync` / `review` loops |
 | Entry point | `/as-quick-flow` | `/as-project-setup` / `/as-add-cycles` |
 
-The two routes are **interchangeable mid-flight**: if during the simplified flow it turns out that the task outgrows it, the skill stops the work and redirects to the full process — and the other way round as well. In front of both sits the shared antechamber, `/as-brainstorm`, for when the question is not yet the size, but **what and how** we want at all. Details: [Full cycle vs quick flow](docs/en/routes.md) · [Simplified flow](docs/en/lightweight-flow.md).
+The two routes are **interchangeable mid-flight**: if during the simplified flow it turns out that the task outgrows it, the skill stops the work and redirects to the full process — and the other way round as well. In front of both sits the shared antechamber, `/as-brainstorm`, for when the question is not yet the size, but **what and how** we want at all.
+
+**The small-change path** (`/as-small-change`) is not a third quality route, but a crutch for a POC and a quick intervention: really only for a very small change that leaves behavior untouched (e.g. a config map). It goes outside a cycle — without a spec, a plan and a code review, with one paragraph of plan, a size guard measured by a script (by default 3 files / 30 lines, without a test file), the fast tests and static checks, one approval, on an own short branch; what is not small it rejects before writing code, and recommends quick-flow or a full cycle. Production code belongs to quick-flow or a full cycle.
+
+Details: [Full cycle vs quick flow](docs/en/routes.md) · [Simplified flow](docs/en/lightweight-flow.md).
 
 ## 7. What this means in practice
 

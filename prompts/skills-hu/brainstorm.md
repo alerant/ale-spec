@@ -37,7 +37,7 @@ Ez **nem fázis**, hanem segédparancs: bármikor hívható — új projektben, 
 | `git` művelet (branch, commit, add, stash) | ⛔ **TILOS** |
 | Belépés bármelyik fázisba (02–09) a beszélgetés végén | ⛔ **TILOS** — javasolsz, nem lépsz |
 
-A tervek illusztrálására **vázlat és pszeudó-kód szabad** a munkafájlban (rövid, pár soros blokk); **működő kódot ne írj**, se a munkafájlba, se a kódbázisba. Ha a felhasználó menet közben kódot kér: jelezd, hogy ez már a flow dolga, és javasold a megfelelő belépőt (`/as-quick-flow` vagy `/as-add-cycles`).
+A tervek illusztrálására **vázlat és pszeudó-kód szabad** a munkafájlban (rövid, pár soros blokk); **működő kódot ne írj**, se a munkafájlba, se a kódbázisba. Ha a felhasználó menet közben kódot kér: jelezd, hogy ez már a flow dolga, és javasold a megfelelő belépőt (`/as-quick-flow` vagy `/as-add-cycles`; egy nagyon apró, viselkedést nem érintő változásnál — pl. egy config map — a `/as-small-change` is, azzal, hogy POC-hoz és gyors beavatkozáshoz való, éles kódhoz nem).
 
 <!-- INCLUDE:shared/path-format.md -->
 
@@ -177,11 +177,12 @@ Amikor a téma megérett — vagy a felhasználó lezárja —, tegyél két dol
 |---|---|
 | több ciklusra bomló téma, létező projektben | `/as-add-cycles brainstorm: NN` — a roadmap kiegészítése és a `cycle-design-input.md` feltöltése a brainstormból |
 | egy kicsi, jól körülhatárolt feladat | `/as-quick-flow input: <a feladat egy mondatban>` |
+| egy nagyon apró, viselkedést nem érintő változás (pl. egy config map), POC-hoz vagy gyors beavatkozáshoz | `/as-small-change <a változás egy mondatban>` — a figyelmeztetéssel: cikluson kívül, spec, terv és kódreview nélkül megy; éles kódhoz a quick-flow vagy a teljes ciklus való |
 | még nincs projekt-konvenció (greenfield) | `/as-project-setup`, majd `/as-add-cycles brainstorm: NN` |
 | a téma nem érett meg | maradjon `<status:in_progress>`; a folytatás `/as-brainstorm folytassuk a NN-est` |
 | **nem csináljuk** (a „nem csináljuk” alternatíva nyert) | a státusz `<status:rejected>`; a `## <sec:bs_decisions>` és a `## <sec:bs_log>` végére egy sor: „elvetve: <az ok egy mondatban, a `## <sec:bs_counterarguments>` alapján>”. A záró üzenet **nem ajánl következő parancsot** — csak a döntést és a munkafájl linkjét adja. |
 
-A javasolt parancs mellé tedd a hozzá tartozó leírás sorát (csak a felajánlott lépését): <doc-link:`/as-add-cycles`|skills-and-agents#as-add-cycles> · <doc-link:`/as-quick-flow`|skills-and-agents#as-quick-flow> · <doc-link:`/as-project-setup`|skills-and-agents#as-project-setup>
+A javasolt parancs mellé tedd a hozzá tartozó leírás sorát (csak a felajánlott lépését): <doc-link:`/as-add-cycles`|skills-and-agents#as-add-cycles> · <doc-link:`/as-quick-flow`|skills-and-agents#as-quick-flow> · <doc-link:`/as-small-change`|skills-and-agents#as-small-change> · <doc-link:`/as-project-setup`|skills-and-agents#as-project-setup>
 
 A `/as-add-cycles` átvétele a **híd**: a nyers brainstorm helyi és gitignore-olt, a belőle desztillált `cycle-design-input.md` viszont commitba kerül. **Egy híd, egy irány** — a `02-write-spec` nem a brainstormot olvassa, hanem a `cycle-design-input.md`-t.
 

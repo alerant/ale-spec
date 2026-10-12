@@ -159,7 +159,7 @@ A dokumentáció külön nyilvántartja a megvalósult rendszer **eltéréseit a
 
 A keret a promptok mellé **scripteket** telepít, és a fázishatárokon ezek mondják ki a PASS/FAIL-t: minőségi kapuk (kereszt-fázisos konzisztencia, elfogadási kritérium ↔ bizonyíték, riport-artefaktumok, doksi-konzisztencia, teszt-leltár), futtatás és kiértékelés (tesztek a terv gépi táblájából, Sonar az API-ból, kör-napló és bukás-számlálók), védelmek (a tesztelt szerződés módosításának kiszűrése, tartalom nélküli tesztek) és segédeszközök (ciklus-státusz, cikluson kívüli futtatás, PDF-export, worktree).
 
-A célprojektbe **41 Python-fájl települ** (36 önálló script — köztük a fázist egy hívásban lezáró `phase-commit.py` és a záró üzenet farkát író `phase-close.py` — és 5 közös modul: `doc_parsers`, `lang_keys`, `round_report`, `secrets_env`, `sonar_common`), mellettük két telepítéskor generált adatfájl (`lang-keys.json`, `phase-close-links.json`); a repó további scriptjei karbantartó eszközök, amelyek nem kerülnek ki. Ezek együtt adják azt, hogy a folyamat nem a modell önértékelésén áll.
+A célprojektbe **42 Python-fájl települ** (37 önálló script — köztük a fázist egy hívásban lezáró `phase-commit.py` és a záró üzenet farkát író `phase-close.py` — és 5 közös modul: `doc_parsers`, `lang_keys`, `round_report`, `secrets_env`, `sonar_common`), mellettük két telepítéskor generált adatfájl (`lang-keys.json`, `phase-close-links.json`); a repó további scriptjei karbantartó eszközök, amelyek nem kerülnek ki. Ezek együtt adják azt, hogy a folyamat nem a modell önértékelésén áll.
 
 ### 3.8 Illeszkedés a csapat eszközeihez
 
@@ -271,7 +271,11 @@ A feladat súlya dönti el, melyik út illik hozzá. A **teljes flow** (00–09)
 | Minőségi kapuk | inline + opcionális ágensek | `analyze` / `validate` / `doc-sync` / `review` hurkok |
 | Belépő | `/as-quick-flow` | `/as-project-setup` / `/as-add-cycles` |
 
-A két út **menet közben átjárható**: ha az egyszerűsített flow közben kiderül, hogy a feladat túlnő rajta, a skill megállítja a munkát és átirányít a teljes folyamatra — és fordítva is. Mindkettő előtt ott a közös előszoba, a `/as-brainstorm`, amikor még nem a méret a kérdés, hanem az, hogy **mit és hogyan** akarunk egyáltalán. Részletek: [Teljes ciklus vs. quick flow](docs/hu/routes.md) · [Egyszerűsített flow](docs/hu/lightweight-flow.md).
+A két út **menet közben átjárható**: ha az egyszerűsített flow közben kiderül, hogy a feladat túlnő rajta, a skill megállítja a munkát és átirányít a teljes folyamatra — és fordítva is. Mindkettő előtt ott a közös előszoba, a `/as-brainstorm`, amikor még nem a méret a kérdés, hanem az, hogy **mit és hogyan** akarunk egyáltalán.
+
+**Az apró út** (`/as-small-change`) nem harmadik minőségi út, hanem mankó POC-hoz és gyors beavatkozáshoz: tényleg csak nagyon apró, viselkedést nem érintő változásra (pl. egy config map). Cikluson kívül megy — spec, terv és kódreview nélkül, egy bekezdés tervvel, scriptből mért méret-őrrel (alapból 3 fájl / 30 sor, tesztfájl nélkül), a gyors tesztekkel és statikus ellenőrzésekkel, egy jóváhagyással, saját rövid ágon; ami nem apró, azt kódírás előtt elutasítja, és a quick-flow-t vagy a teljes ciklust ajánlja. Éles kódhoz a quick-flow vagy a teljes ciklus való.
+
+Részletek: [Teljes ciklus vs. quick flow](docs/hu/routes.md) · [Egyszerűsített flow](docs/hu/lightweight-flow.md).
 
 ## 7. Mit jelent ez a gyakorlatban
 
