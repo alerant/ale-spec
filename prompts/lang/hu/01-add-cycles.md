@@ -138,6 +138,8 @@ _Ha a script nem futtatható, a farok kézzel, ugyanebben a sorrendben:_
      > /as-write-spec input: @specs/roadmap.md, ciklus: cycle-NN-<cycle-name>
      > ```
 
+<!-- ANCHOR:BS18-elvetett-brainstorm -->
+*„A NN. brainstorm **elvetve** zárult (<az ok a munkafájl Döntések szakaszából>) — ebből nem készül ciklus. Ha mégis folytatnád, nyisd újra: `/as-brainstorm folytassuk a NN-est`.”*
 <!-- ANCHOR:BS18-design-input-brainstormbol -->
 > *„Létrehoztam a `specs/cycle-NN-<name>/cycle-design-input.md` fájlt, és feltöltöttem a NN. brainstorm session döntéseivel. **Olvasd át** — ez lesz az `as-write-spec` (02) kiindulópontja. Bátran javítsd, bővítsd vagy húzz ki belőle; a fájl a Tiéd, egyik fázis sem írja felül."*
 

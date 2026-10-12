@@ -75,7 +75,7 @@ Ha a hívás folytatásra utal (*„folytassuk a 04-es sessiont"*, `/as-brainsto
 1. Keresd meg a fájlt: `ls -1 .as-brainstorm/brainstorm-04-*.md`.
 2. **Ha nincs ilyen sorszám:** ne találgass és ne hozz létre újat helyette — listázd ki, mely sessionök léteznek (sorszám + slug + státusz), és kérdezd meg, melyikre gondolt.
 3. **Ha megvan:** olvasd be a **teljes** fájlt, és a beszélgetés előtt foglald össze a felhasználónak 3–5 sorban: hol tartottunk, mi a legutóbbi döntés, mi a legégetőbb nyitott kérdés. Innen folytasd — **ne kezdd újra** a feltárást, és **ne fogalmazd át** a már meglévő szekciókat (csak bővítsd).
-4. Ha a fájl státusza `<status:closed>`, kérdezz rá: újranyitjuk ezt, vagy inkább új session induljon a folytatásból?
+4. Ha a fájl státusza `<status:closed>` vagy `<status:rejected>`, kérdezz rá: újranyitjuk ezt, vagy inkább új session induljon a folytatásból?
 
 ### 1.c A `.gitignore` bejegyzés (BS4)
 
@@ -145,7 +145,7 @@ Minden érdemi leletet a munkafájl **`## <sec:bs_facts>`** szekciójába írj b
 Ez a skill lényege. Ötletelő módban két irányba szokott elromlani a munka: **monológ** (az ágens kiönt egy esszét, és nem kérdez), illetve **igenelés** (mindenre azt mondja, hogy jó ötlet). Mindkettő ellen szabály van.
 
 - **Egy kérdés egy körben (BS8).** Ne dobj 8 kérdést egyszerre. Válaszd ki azt az egyet, amely a leginkább előremozdítja a témát, tedd fel, és várd meg a választ. A többit írd a `## <sec:bs_open_questions>` szekcióba — nem veszik el.
-- **Mindig 2–3 alternatíva, kompromisszumokkal, plusz explicit ajánlás (BS9).** Se döntés nélküli felsorolás („ezek a lehetőségek, döntsd el"), se alternatíva nélküli döntés („csináljuk így"). Minden alternatívánál mondd meg, **mit adsz fel** érte — ha egy opciónak nincs hátránya, azt nem gondoltad végig.
+- **Mindig 2–3 alternatíva, kompromisszumokkal, plusz explicit ajánlás (BS9).** Se döntés nélküli felsorolás („ezek a lehetőségek, döntsd el"), se alternatíva nélküli döntés („csináljuk így"). Minden alternatívánál mondd meg, **mit adsz fel** érte — ha egy opciónak nincs hátránya, azt nem gondoltad végig. **Az alternatívák között mindig ott a „nem csináljuk / mással oldjuk meg”** a maga költségével (mi marad meg a mai fájdalomból, mi az olcsóbb kerülőút) — egy témát elvetni ugyanolyan érvényes kimenet, mint betervezni. Ami a téma egésze ellen szól, a `## <sec:bs_counterarguments>` szekcióba kerül.
 - **Illesztés a meglévő rendszerhez (BS10).** Ez a leggyakoribb ötletelési hiba: papíron szép, ebben a projektben nem működik. Minden javaslatnál nevezd meg konkrétan, **melyik komponenst/fájlt érinti** (a `system-overview.md` és az `as-researcher`-leletek alapján), és **mi ütközik** a `conventions.md`-vel. Ha ütközik, ne hallgasd el: vagy a javaslat változik, vagy a konvenció — és az utóbbi külön döntés.
 - **Kódot nem írsz (BS11).** Vázlat, pszeudó, adatfolyam-leírás, séma igen. Működő implementáció nem.
 - **Ne igenelj (BS12).** Ha a felhasználó ötletében valós kockázat, ellentmondás vagy rejtett költség van, mondd ki egy-két mondatban — aztán haladj tovább. A döntés az övé; a fel nem hozott kockázat viszont a te hibád. Ugyanígy: ha valamit nem tudsz, azt írd ki nyitott kérdésnek, ne pótold ki hihető találgatással.
@@ -169,9 +169,9 @@ Ez a skill lényege. Ötletelő módban két irányba szokott elromlani a munka:
 
 Amikor a téma megérett — vagy a felhasználó lezárja —, tegyél két dolgot.
 
-**1. Ciklus-vágás javaslat (BS16).** Töltsd ki a `## <sec:bs_cycle_split>` szekciót: a téma milyen **önállóan lefejleszthető, önállóan tesztelhető** egységekre esik, milyen sorrendben, mi függ mitől. Ez a `01-add-cycles` valódi bemenete, ezért itt már a roadmap nyelvén gondolkodj (egy egység = egy ciklus-jelölt, rövid cél + „miből látszik, hogy kész"). Ha a téma **egyetlen** kis egység, azt mondd ki — nem minden brainstormból lesz több ciklus.
+**1. Ciklus-vágás javaslat (BS16).** Töltsd ki a `## <sec:bs_cycle_split>` szekciót: a téma milyen **önállóan lefejleszthető, önállóan tesztelhető** egységekre esik, milyen sorrendben, mi függ mitől. Ez a `01-add-cycles` valódi bemenete, ezért itt már a roadmap nyelvén gondolkodj (egy egység = egy ciklus-jelölt, rövid cél + „miből látszik, hogy kész"). Ha a téma **egyetlen** kis egység, azt mondd ki — nem minden brainstormból lesz több ciklus. A `## <sec:bs_success>` szekcióba írd be, miből látszik majd a megvalósítás után, hogy megérte (mérhető jel) — az `01-add-cycles` ezt viszi át a `cycle-design-input.md`-be.
 
-**2. Átadás — javasolj, de ne lépj be (BS17).** Állítsd a fájl státuszát `<status:closed>`-ra, és zárd a beszélgetést a következő lépés javaslatával:
+**2. Átadás — javasolj, de ne lépj be (BS17).** Állítsd a fájl státuszát `<status:closed>`-ra (elvetett témánál `<status:rejected>`-re), és zárd a beszélgetést a következő lépés javaslatával:
 
 | Ha az eredmény… | Javasolt következő lépés |
 |---|---|
@@ -179,6 +179,7 @@ Amikor a téma megérett — vagy a felhasználó lezárja —, tegyél két dol
 | egy kicsi, jól körülhatárolt feladat | `/as-quick-flow input: <a feladat egy mondatban>` |
 | még nincs projekt-konvenció (greenfield) | `/as-project-setup`, majd `/as-add-cycles brainstorm: NN` |
 | a téma nem érett meg | maradjon `<status:in_progress>`; a folytatás `/as-brainstorm folytassuk a NN-est` |
+| **nem csináljuk** (a „nem csináljuk” alternatíva nyert) | a státusz `<status:rejected>`; a `## <sec:bs_decisions>` és a `## <sec:bs_log>` végére egy sor: „elvetve: <az ok egy mondatban, a `## <sec:bs_counterarguments>` alapján>”. A záró üzenet **nem ajánl következő parancsot** — csak a döntést és a munkafájl linkjét adja. |
 
 A javasolt parancs mellé tedd a hozzá tartozó leírás sorát (csak a felajánlott lépését): <doc-link:`/as-add-cycles`|skills-and-agents#as-add-cycles> · <doc-link:`/as-quick-flow`|skills-and-agents#as-quick-flow> · <doc-link:`/as-project-setup`|skills-and-agents#as-project-setup>
 
@@ -201,9 +202,9 @@ A `/as-add-cycles` átvétele a **híd**: a nyers brainstorm helyi és gitignore
 
 1. **Munkafájl.** Új session → következő szabad `NN` + slug; folytatás → a meglévő fájl beolvasása és 3–5 soros összefoglaló. Első futáskor `.gitignore` felajánlása.
 2. **Orientáció.** `conventions.md` + `system-overview.md` + `docs-generated/README.md` + `roadmap.md`; téma szerint `architecture.md` / `design-drift.md`. A kódbázis-feltárás **párhuzamos `as-researcher` subagentekkel**.
-3. **Beszélgetés.** Egy kérdés / kör · 2–3 alternatíva + ajánlás · illesztés a meglévő rendszerhez · nem igenelsz · nem írsz kódot.
+3. **Beszélgetés.** Egy kérdés / kör · 2–3 alternatíva + ajánlás, köztük mindig a „nem csináljuk” · illesztés a meglévő rendszerhez · nem igenelsz · nem írsz kódot.
 4. **Perzisztálás.** Érdemi kör után bővíted a munkafájlt (soha nem írod újra).
-5. **Lezárás.** Ciklus-vágás javaslat → státusz `<status:closed>` → átadás a `/as-add-cycles`-nak (vagy `/as-quick-flow`-nak) — **belépés nélkül**.
+5. **Lezárás.** Ciklus-vágás és sikermérő → státusz `<status:closed>` → átadás a `/as-add-cycles`-nak (vagy `/as-quick-flow`-nak) — **belépés nélkül**; vagy elvetés: `<status:rejected>`, következő parancs nélkül.
 
 ---
 

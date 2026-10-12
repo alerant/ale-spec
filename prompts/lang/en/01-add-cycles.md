@@ -138,6 +138,8 @@ _If the script cannot run, the tail by hand, in the same order:_
      > /as-write-spec input: @specs/roadmap.md, cycle: cycle-NN-<cycle-name>
      > ```
 
+<!-- ANCHOR:BS18-elvetett-brainstorm -->
+*"Brainstorm NN closed as **rejected** (<the reason from the Decisions section of the working file>) — no cycle is made from it. If you would still continue, reopen it: `/as-brainstorm let's continue NN`."*
 <!-- ANCHOR:BS18-design-input-brainstormbol -->
 > *"I created the `specs/cycle-NN-<name>/cycle-design-input.md` file and filled it with the decisions of brainstorm session NN. **Read it through** — this will be the starting point of `as-write-spec` (02). Feel free to correct, extend or delete from it; the file is Yours, no phase overwrites it."*
 

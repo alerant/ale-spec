@@ -58,7 +58,23 @@ bemenete. Amíg nincs meg, hagyd a „(még nem érett meg)" jelölést.>
 
 - ...
 
-## 7. Napló
+## 7. Ellenérvek
+
+<Mi szól a téma ellen egészében: költség, kockázat, a meglévő rendszerrel való
+ütközés, és mi történik, ha nem csináljuk meg. Egy ellenérv = egy sor. Az
+elvetett téma indoka innen jön.>
+
+- ...
+
+## 8. Miből látszik a siker
+
+<Mérhető jelek, amelyekből a megvalósítás után kiderül, hogy megérte (pl. egy
+idő, egy hibaszám, egy kézi lépés eltűnése). Ezt az `01-add-cycles` átviszi a
+`cycle-design-input.md`-be.>
+
+- ...
+
+## 9. Napló
 
 <Körönként 1-2 sor: mi történt, mi változott. Ide kerülnek a témán kívül
 felnyílt, külön sessiont igénylő szálak is.>

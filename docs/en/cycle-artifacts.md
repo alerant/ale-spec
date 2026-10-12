@@ -88,7 +88,7 @@ All of them in the cycle's folder (`specs/cycle-NN-<name>/`). **One phase may wr
 |---|---|---|
 | the cycle entry of the roadmap | a summary: the behaviour in one paragraph, affected components, prerequisite, test criterion | `01` |
 | the `Input from prev cycle` subsection of the entry | an item for this cycle that came up in any phase of an **earlier cycle** (this is its one place) | any phase, by appending only; for a cycle not yet added, `01` assigns it |
-| `cycle-design-input.md` | the user's own free-text description of the cycle (expectations, a sketch, examples) | the user (or `01`, distilled from a brainstorm); no phase writes it |
+| `cycle-design-input.md` | the user's own free-text description of the cycle (expectations, a sketch, examples) | the user (or `01`, distilled from a brainstorm, with the success measures of the brainstorm — *How success shows*); no phase writes it |
 | `spec-input-from-prev.md` | the details of the `01` interview that do not belong in the summary of the roadmap | `01`, only if it has an item |
 
 The shared description of the mechanism lives in one place — `prompts/shared-hu/input-from-prev.md` — which the installer embeds **inline at build time** into the installed version of the referencing skills (`01`, `02`, `03`, `04`, `07`); the skill only writes its own, phase-specific part around the marker (what it reads, which files it may write into).

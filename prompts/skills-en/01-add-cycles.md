@@ -203,7 +203,7 @@ Before determining the cycles, you need enough information. Assess what's availa
 
 **If any point is missing:** ask **one** targeted question, wait for the answer, then reassess. Keep repeating until the minimum is met. Don't ask multiple questions at once.
 
-> **If there is brainstorm input (BS18):** a good part of the minimum is already in the working file (`## 1. Goal`, `## <sec:bs_facts>`, `## <sec:bs_decisions>`) — **don't ask that again**. Start the interview with the unchecked items of `## <sec:bs_open_questions>`, one at a time.
+> **If there is brainstorm input (BS18):** a good part of the minimum is already in the working file (`## <sec:bs_goal_question>`, `## <sec:bs_facts>`, `## <sec:bs_decisions>`) — **don't ask that again**. Start the interview with the unchecked items of `## <sec:bs_open_questions>`, one at a time.
 
 Once there is enough information, start determining the cycles.
 
@@ -391,7 +391,8 @@ If any answer is "no": fix it or ask about it before appending.
    - **No such number exists:** don't guess and don't work without it — list the existing sessions (number + slug), and ask which one they meant.
    - **Not even a `.as-brainstorm/` folder exists:** state in one line that you can't find it (the folder is gitignored, so it doesn't even exist on another machine), and ask whether to continue without brainstorm input.
 2. **Full read.** The working file is short; read it in full, don't skim.
-3. **Interview input.** The `## <sec:bs_cycle_split>` section is the **starting point for the roadmap proposal** (one unit = one cycle candidate), `## 1. Goal` is the cycle's goal, `## <sec:bs_facts>` is the affected components. **Don't ask again about what the file already answers** — the user has already talked it through once.
+   - **Rejected brainstorm → STOP.** If the status of the working file is `<status:rejected>`, no roadmap entry and no design input is made; print this, and stop: <!-- INCLUDE:lang/01-add-cycles.md#BS18-elvetett-brainstorm -->
+3. **Interview input.** The `## <sec:bs_cycle_split>` section is the **starting point for the roadmap proposal** (one unit = one cycle candidate), `## <sec:bs_goal_question>` is the cycle's goal, `## <sec:bs_success>` its success measure, `## <sec:bs_facts>` is the affected components. **Don't ask again about what the file already answers** — the user has already talked it through once.
 4. **The open questions are your questions.** The **unchecked** items of `## <sec:bs_open_questions>` are open: these become the targeted questions of the interview (one at a time), or — if they fall outside the cycle's scope — entries in the roadmap's `## Open questions` section. **Never treat them as settled fact.**
 5. **The cycle-split suggestion is not a command.** The brainstorm's suggestion is a good starting point, but the principles of vertical slicing (see the section above) and the `## Validation cycle` check must **still be run** against it. If the suggested split violates the principles (not independently testable, too big, circular dependency), say so, and suggest a change — the decision is the user's.
 
@@ -399,7 +400,7 @@ If any answer is "no": fix it or ask about it before appending.
 
 The CD1 template's header and explanatory block go into the file **unchanged** (the user still writes into it afterward); but the distillate goes in place of `<!-- Write here. -->`:
 
-- **What to carry over:** `## <sec:bs_decisions>` (this is the main content), the description of the **kept** option among the `## 3. Alternatives` that affect this cycle, and the lines of `## <sec:bs_facts>` that concern this cycle (together with the `file:line` anchors — their navigational value also persists in phases 02/03).
+- **What to carry over:** `## <sec:bs_decisions>` (this is the main content), the description of the **kept** option among the `## <sec:bs_alternatives>` that affect this cycle, the success measures of `## <sec:bs_success>` (those concerning this cycle, under a "How success shows" subheading), and the lines of `## <sec:bs_facts>` that concern this cycle (together with the `file:line` anchors — their navigational value also persists in phases 02/03).
 - **What NOT to carry over:** `## <sec:bs_log>`, closed/discarded threads, the session's meta-information, and the full list of `## <sec:bs_cycle_split>` (only **this** cycle's slice of it belongs here — the rest is the roadmap's job).
 - **A brainstorm split across multiple cycles:** every cycle gets **only its own slice**. Decisions common across cycles go into the roadmap's cycle block, or into `spec-input-from-prev.md` (IP1), not repeated in every design input.
 - **Tone:** descriptive, addressed to the implementer. Rephrase conversation traces from the brainstorm (*"we discussed that…"*, *"you asked…"*) into a decision: *"Certificates are managed by a central store; components only receive a reference."*

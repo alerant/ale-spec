@@ -88,7 +88,7 @@ Mind a ciklus mappájában (`specs/cycle-NN-<name>/`). **Egy fázis több fájlb
 |---|---|---|
 | a roadmap ciklus-bejegyzése | összefoglaló: a viselkedés egy bekezdésben, érintett komponensek, előfeltétel, teszt-kritérium | `01` |
 | a bejegyzés `Input from prev cycle` alszakasza | egy **korábbi ciklus** bármely fázisában felmerült, ennek a ciklusnak szóló tétel (egyetlen helye ez) | bármely fázis, csak hozzáfűzéssel; a még fel nem vett ciklusnak szólót az `01` osztja be |
-| `cycle-design-input.md` | a felhasználó saját, szabad szövegű ciklus-leírása (elvárások, vázlat, példák) | a felhasználó (vagy az `01` egy brainstormból desztillálva); fázis nem írja |
+| `cycle-design-input.md` | a felhasználó saját, szabad szövegű ciklus-leírása (elvárások, vázlat, példák) | a felhasználó (vagy az `01` egy brainstormból desztillálva, a brainstorm sikermérőivel — *Miből látszik a siker*); fázis nem írja |
 | `spec-input-from-prev.md` | az `01` interjújának részletei, amelyek a roadmap összefoglalójába nem valók | `01`, csak ha van tétele |
 
 A mechanizmus közös leírása egyetlen helyen él — `prompts/shared-hu/input-from-prev.md` —, amelyet a telepítő **build-time inline** beágyaz a hivatkozó skillek (`01`, `02`, `03`, `04`, `07`) telepített változatába; a skill csak a saját, fázis-specifikus részét írja a marker körül (mit olvas be, mely fájlokba írhat).

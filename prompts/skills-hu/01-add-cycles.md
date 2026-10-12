@@ -202,7 +202,7 @@ Mielőtt meghatározod a ciklusokat, elegendő információra van szükséged. �
 
 **Ha bármely pont hiányzik:** tegyél fel **egy** célzott kérdést, várd meg a választ, majd értékeld újra. Addig ismételd, amíg a minimum teljesül. Ne tegyél fel egyszerre több kérdést.
 
-> **Ha van brainstorm-bemenet (BS18):** a minimum jó része már megvan a munkafájlban (`## 1. Cél`, `## <sec:bs_facts>`, `## <sec:bs_decisions>`) — **azt ne kérdezd újra**. Az interjút a `## <sec:bs_open_questions>` kipipálatlan tételeivel kezdd, egyszerre eggyel.
+> **Ha van brainstorm-bemenet (BS18):** a minimum jó része már megvan a munkafájlban (`## <sec:bs_goal_question>`, `## <sec:bs_facts>`, `## <sec:bs_decisions>`) — **azt ne kérdezd újra**. Az interjút a `## <sec:bs_open_questions>` kipipálatlan tételeivel kezdd, egyszerre eggyel.
 
 Ha elegendő információ áll rendelkezésre, kezdd el a ciklus meghatározást.
 
@@ -390,7 +390,8 @@ Ha bármelyikre "nem": javítsd vagy kérdezz rá, mielőtt hozzáfűzöd.
    - **Nincs ilyen sorszám:** ne találgass és ne dolgozz nélküle — listázd a létező sessionöket (sorszám + slug), és kérdezd meg, melyikre gondolt.
    - **Nincs `.as-brainstorm/` mappa sem:** jelezd egy sorban, hogy nem találod (a mappa gitignore-olt, tehát más gépen nem is létezik), és kérdezd meg, folytassuk-e brainstorm-bemenet nélkül.
 2. **Teljes beolvasás.** A munkafájl rövid; olvasd be egészben, ne szemelvényezz.
-3. **Interjú-bemenet.** A `## <sec:bs_cycle_split>` szekció a **roadmap-javaslat kiindulása** (egy egység = egy ciklus-jelölt), a `## 1. Cél` a ciklus célja, a `## <sec:bs_facts>` az érintett komponensek. **Amit a fájl megválaszol, azt ne kérdezd meg újra** — a felhasználó már egyszer végigbeszélte.
+   - **Elvetett brainstorm → STOP.** Ha a munkafájl státusza `<status:rejected>`, nem készül roadmap-bejegyzés és design input; írd ki, és állj meg: <!-- INCLUDE:lang/01-add-cycles.md#BS18-elvetett-brainstorm -->
+3. **Interjú-bemenet.** A `## <sec:bs_cycle_split>` szekció a **roadmap-javaslat kiindulása** (egy egység = egy ciklus-jelölt), a `## <sec:bs_goal_question>` a ciklus célja, a `## <sec:bs_success>` a sikermérője, a `## <sec:bs_facts>` az érintett komponensek. **Amit a fájl megválaszol, azt ne kérdezd meg újra** — a felhasználó már egyszer végigbeszélte.
 4. **A nyitott kérdések a te kérdéseid.** A `## <sec:bs_open_questions>` **kipipálatlan** tételei nyitottak: ezekből lesznek az interjú célzott kérdései (egyszerre **egy**), illetve — ha a ciklus scope-ján kívülre esnek — a roadmap `## Nyitott kérdések` szekciójának bejegyzései. **Soha ne vedd őket eldöntött ténynek.**
 5. **A ciklus-vágás javaslat nem parancs.** A brainstorm javaslata jó kiindulás, de a vertikális vágás elveit (lásd a fenti szekciót) és a `## Validációs ciklus` ellenőrzését **ugyanúgy le kell futtatni** rá. Ha a javasolt vágás sérti az elveket (nem önállóan tesztelhető, túl nagy, körkörös függőség), mondd ki, és javasolj módosítást — a döntés a felhasználóé.
 
@@ -398,7 +399,7 @@ Ha bármelyikre "nem": javítsd vagy kérdezz rá, mielőtt hozzáfűzöd.
 
 A CD1 sablon fejléce és a magyarázó blokk **változatlanul** kerül a fájlba (a felhasználó ezután is ír bele); a `<!-- Írj ide. -->` helyére viszont a desztillátum jön:
 
-- **Mit vigyél át:** a `## <sec:bs_decisions>` (ez a fő tartalom), a ciklust érintő `## 3. Alternatívák` közül a **megtartott** opció leírása, és a `## <sec:bs_facts>` azon sorai, amelyek erre a ciklusra vonatkoznak (a `fájl:sor` horgonyokkal együtt — azok navigációs értéke a 02/03 fázisban is megmarad).
+- **Mit vigyél át:** a `## <sec:bs_decisions>` (ez a fő tartalom), a ciklust érintő `## <sec:bs_alternatives>` közül a **megtartott** opció leírása, a `## <sec:bs_success>` sikermérői (a ciklusra vonatkozók, egy „Miből látszik a siker” alcím alatt), és a `## <sec:bs_facts>` azon sorai, amelyek erre a ciklusra vonatkoznak (a `fájl:sor` horgonyokkal együtt — azok navigációs értéke a 02/03 fázisban is megmarad).
 - **Mit NE vigyél át:** a `## <sec:bs_log>`-t, a lezárt/elvetett szálakat, a session meta-információit, és a `## <sec:bs_cycle_split>` teljes listáját (abból csak **ennek** a ciklusnak a szelete tartozik ide — a többi a roadmap dolga).
 - **Több ciklusra bomló brainstorm:** minden ciklus **csak a saját szeletét** kapja meg. A ciklusokon átívelő, közös döntések a roadmap ciklus-blokkjába, illetve a `spec-input-from-prev.md`-be kerülnek (IP1), nem ismétlődnek minden design inputban.
 - **Hangnem:** leíró, az implementálónak szólva. A brainstormban szereplő beszélgetés-nyomokat (*„megbeszéltük, hogy…"*, *„te azt kérdezted…"*) fogalmazd át döntésre: *„A tanúsítványokat központi store kezeli; a komponensek csak referenciát kapnak."*
