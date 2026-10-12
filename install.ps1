@@ -1,4 +1,4 @@
-# ─────────────────────────────────────────────────────────────────────────────
+﻿# ─────────────────────────────────────────────────────────────────────────────
 # AleSpec Installer (Windows PowerShell)
 # Telepíti az AleSpec agent-eket és skill-eket a célprojektbe.
 # Supports: Google Antigravity CLI, Claude Code, GitHub Copilot (CLI & IDE)

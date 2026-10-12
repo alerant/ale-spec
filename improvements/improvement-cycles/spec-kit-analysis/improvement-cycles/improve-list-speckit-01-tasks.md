@@ -36,7 +36,7 @@
 
 ## C. Végrehajtás
 
-- [ ] `P1` — bash 3.2 (`lower()`, a `read -i` helyett Windows-mintájú előtöltés) és `install.ps1` BOM; a három gépi őr (`D1`)
+- [x] `P1` — bash 3.2 (`lower()`, a `read -i` helyett Windows-mintájú előtöltés) és `install.ps1` BOM; a három gépi őr (`D1`)
 - [ ] `P2` — rendrakás: státuszsor, `as-mine/` és `docs/talks/` → `demo/to-be-reviewed/`, symlink-szöveg és függvénynév, `VERSION` + `export-subst` (`D9`)
 - [ ] `P3` — a nyilvántartás fájllistája: `write_tracked()`, `schema: 2`, a három fájlfajta, `source_url` (`D2`, `D7`)
 - [ ] `P4` — `--plan` a helperben; módosítás-felismerés, takarítás, a lista nélküli telepítés megállítása; a kézi takarító listák kivezetése (`D3`, `D4`)
@@ -47,7 +47,7 @@
 - [ ] `P9` — `argument-hints.json`, a Claude- és a Copilot-ágon a frontmatterbe, a `lang-parity-check.py` új ellenőrzése; a quick-flow ≤ 445 sor (`D10`)
 - [ ] `P8` — a Codex hívási alakjának mérése interaktív munkamenetben; ha kell, `$`-csere a Codex-ágon és a parancsot kiíró scriptekben (`D8`)
 - [ ] `P10` — `upgrade.md`, az `installation.md` ⚠ dobozainak törlése, a doksi a 9. szakasz szerint (`D11`)
-- [ ] `E1` bash 3.2 konténerben zöld, `.ps1` BOM, a három őr
+- [x] `E1` bash 3.2 konténerben zöld, `.ps1` BOM, a három őr
 - [ ] `E2` a nyilvántartás fájllistája
 - [ ] `E3` módosított fájl: megállás / `--force`
 - [ ] `E4` a megszűnt fájl takarítása

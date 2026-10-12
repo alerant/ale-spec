@@ -81,10 +81,15 @@ FORCE=0
 # ── Segédfüggvények ─────────────────────────────────────────────────────────
 info()    { echo -e "  ${CYAN}ℹ${RESET}  $*"; }
 
+# Kisbetűsítés. A bash 4-es kisbetűsítő kifejtés (két vessző a változó neve után) a
+# macOS gyári bash-ében (3.2) `bad substitution` hiba, ezért a telepítő minden
+# kisbetűsítése ezen megy át.
+lower() { printf '%s' "$1" | tr '[:upper:]' '[:lower:]'; }
+
 # ── Telepítési előzmény (`history` fájl) ────────────────────────────────────
 # A legutóbbi célprojekt útvonalát a repo gyökerében lévő `history` fájlban
-# tartjuk, hogy újrafuttatáskor ne kelljen újra begépelni (előre kitöltve
-# jelenik meg, Enterrel elfogadható, nyilakkal szerkeszthető). A fájl GÉPFÜGGŐ
+# tartjuk, hogy újrafuttatáskor ne kelljen újra begépelni (a telepítő kiírja,
+# üres Enter = elfogadás). A fájl GÉPFÜGGŐ
 # — lokális útvonalat tartalmaz —, ezért a `.gitignore` kizárja.
 
 load_last_project_path() {
@@ -171,7 +176,8 @@ ask_project_path() {
 
   if [[ -n "${last_path}" ]]; then
     if [[ -d "${last_path}" ]]; then
-      echo -e "  ${GRAY}Legutóbbi telepítés helye előre kitöltve — ${BOLD}Enter${RESET}${GRAY} = elfogadás, vagy írd át.${RESET}"
+      echo -e "  ${GRAY}Legutóbbi telepítés helye: ${BOLD}${last_path}${RESET}"
+      echo -e "  ${GRAY}Nyomj ${BOLD}Enter${RESET}${GRAY}-t az elfogadásához, vagy adj meg másikat.${RESET}"
     else
       echo -e "  ${GRAY}A legutóbbi telepítési hely már nem létezik (${last_path}) — add meg az újat.${RESET}"
       last_path=""
@@ -181,7 +187,12 @@ ask_project_path() {
 
   while true; do
     echo -ne "  ${MAGENTA}❯${RESET} Projekt mappa: "
-    read -e -i "${last_path}" -r project_path
+    # Előtöltés nélkül: a `read -i` a bash 4-ben jelent meg, a macOS gyári bash-e 3.2 —
+    # az üres Enter ezért a kiírt legutóbbi helyet fogadja el (mint a Windows-ágon).
+    read -e -r project_path
+    if [[ -z "${project_path}" && -n "${last_path}" ]]; then
+      project_path="${last_path}"
+    fi
 
     # Tilde kifejtés
     project_path="${project_path/#\~/$HOME}"
@@ -296,7 +307,7 @@ ask_agent_platform() {
         legacy_antigravity_warning
         echo -ne "  Biztosan a régi változat kell? [i/${BOLD}N${RESET}]: "
         read -r confirm
-        case "${confirm,,}" in
+        case "$(lower "${confirm}")" in
           i|igen)
             PLATFORM_CHOICE="antigravity-legacy"
             break
@@ -548,7 +559,7 @@ handle_conflict() {
   local answer=""
   read -r answer
 
-  case "${answer,,}" in
+  case "$(lower "${answer}")" in
     f|felülírás|feluliras)
       return 0
       ;;
@@ -627,7 +638,7 @@ check_mutual_exclusion() {
     echo -ne "    ${YELLOW}?${RESET} Biztosan folytatod? [${BOLD}i${RESET}/${BOLD}n${RESET}]: "
     local answer=""
     read -r answer
-    case "${answer,,}" in
+    case "$(lower "${answer}")" in
       i|igen)
         return 0
         ;;
@@ -827,7 +838,7 @@ install_codex() {
     echo -ne "    ${YELLOW}?${RESET} Eltávolítsam és mappaként hozzam létre? [${BOLD}i${RESET}/${BOLD}n${RESET}]: "
     local codex_rm=""
     read -r codex_rm
-    case "${codex_rm,,}" in
+    case "$(lower "${codex_rm}")" in
       i|igen)
         rm -f "${PROJECT_PATH}/.codex"
         ;;

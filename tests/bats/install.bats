@@ -367,11 +367,12 @@ load helpers
 }
 
 # @case T1-053
-@test "T1-053 history: a legutóbbi hely előre kitöltve, a megszűnt hely jelezve" {
+@test "T1-053 history: Enter = a legutóbbi hely; a megszűnt hely jelezve" {
   printf 'LAST_PROJECT_PATH=%s\n' "$PROJ" > "$SRC/history"
-  run bash -c "printf '%s\n' '$PROJ' 4 '' '' '' | '$INSTALL'"
+  run bash -c "printf '%s\n' '' 4 '' '' '' | '$INSTALL'"
   assert_status 0
-  assert_output_has "Legutóbbi telepítés helye előre kitöltve"
+  assert_output_has "Legutóbbi telepítés helye: $PROJ"
+  [ -d "$PROJ/.claude/skills" ]
   printf 'LAST_PROJECT_PATH=%s\n' "$PROJ/torolve" > "$SRC/history"
   rm -rf "$PROJ/.claude"
   run bash -c "printf '%s\n' '$PROJ' 4 '' '' '' | '$INSTALL'"

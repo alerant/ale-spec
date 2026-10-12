@@ -1,6 +1,6 @@
 # `list-speckit-01` — A telepítő: élő hibák, rendrakás, védett frissítés és eltávolítás
 
-> **Állapot:** `Végrehajtásra kész` (2026-10-12) — validálva három körben és egy szűkített körben; a menetet a `../prompt.md` írja le
+> **Állapot:** `Végrehajtás alatt` (2026-10-12) — a végrehajtás a P1-gyel indult
 > **Branch:** `speckit-adoption`
 >
 > **A cél** (a Felhasználó, 2026-10-11): a spec-kit elemzés alapján négy körben átvenni, ami az ale-spec **használatát** olcsóbbá teszi, a szigor feladása nélkül (`../roadmap.md`). Ez az első kör: a telepítő ma macOS-en és Windows PowerShell 5.1 alatt valószínűleg elhasal, a frissítés szó nélkül felülírja a helyben módosított fájlokat, és a megszűnt fájlokat nem takarítja el.
@@ -199,6 +199,7 @@ refresh_states: []
 - 2026-10-12 — második validálási kör: 9 lelet — 7 javítható, mind átvezetve; 2 döntés → `Q11` (a keret fájlja: saját vagy más platform listája, rögzített útvonal; több platform egy projektben ütközés nélkül), `Q12` (a `settings.json` titok-tiltása eltávolításkor marad).
 - 2026-10-12 — harmadik (utolsó) validálási kör: 11 lelet — 10 javítható, mind átvezetve; 1 döntés → `Q13` (a hash közös frissítése csak a rögzített keret-útvonalakra; más közös utat a telepítés kivesz a másik platform listájából). Negyedik kör nincs: a maradék esetek a végrehajtás T1-eseteiben (`E3`, `E4`, `E5`, `E14`) gépileg mérve. `Végrehajtásra kész`.
 - 2026-10-12 — kiegészítés a validálás után (a Felhasználó kérdésére): az `/as-version` skill szövege és leírása kimaradt a `P7`-ből → `LSK1-D7`, `P7`, `E7`, 2. és 9. szakasz, teszt-blokk; szűkített újravalidálás: 5 lelet, mind javítható és átvezetve (`status-keys.json` súgó, `script-calls` alapsor, `ale-spec-directory-structure.md:58`, `framework-development.md:86`, a 9. szakasz döntés-oszlopa, a `-tasks.md` `E7` sora). `Végrehajtásra kész`.
+- 2026-10-12 — `P1` kész: `install.sh` — `lower()` a négy kisbetűsítésre, a `read -e -i` helyett kiírt legutóbbi hely + üres Enter (mint a Windows-ágon); `install.ps1` UTF-8 BOM-mal. Őrök: `T1/bash32/*` (a 12 interaktív eset a `tests/Containerfile.bash32` képében; a `bats` a kép bash 5-ével fut, mert a bash 3.2 a nem ASCII tesztneveket nem kezeli, a telepítőt a 3.2 futtatja — `ALESPEC_TEST_BASH`), `T0/static/shell-compat` (bash 4-es elem, `.ps1` ASCII/BOM, PS 7-es szintaxis, 5.1-es dekódolás), `T1p/ps51-read` (a 5.1-es dekódolású szöveg a `pwsh` parserével). Mindhárom őr bukik a rossz mintán: a régi `install.sh` a bash 3.2-n `read: -i: invalid option`; a BOM nélküli `install.ps1` 5.1-es olvasata 21 értelmezési hibát ad (`:299`); a szándékosan rossz `.ps1`/`.sh` minta (`??`, `&&`, `${a,,}`, `read -i`) mind jelezve. T0+T1+T1′ (`--level 0 1 1p`): 436 pass. A Q1 szerint a valódi Windows PowerShell 5.1-en nem mérünk, a doksi ezt nem is állítja.
 
 ## 8. Végrehajtási utasítás
 

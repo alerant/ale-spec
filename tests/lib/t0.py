@@ -9,6 +9,9 @@ Esetek:
 - `T0/readme-templates` — az `ALESPEC_READMES` minden mappájához van sablon mindkét
   projekt-nyelven (a telepítéskor még nem létező mappákra is);
 - `T0/static/script-messages` — a scriptek üzenetei a nyelvi táblából;
+- `T0/static/shell-compat` — a telepítők régi shelleken: bash 4-es elem nincs az
+  `install.sh`-ban; a `.ps1` ASCII vagy BOM-os, PowerShell 7-es szintaxis nélkül, és a
+  Windows PowerShell 5.1 olvasási útján sem csúszik el (`shellcompat.py`);
 - `T0/states/<állapot>` — a fixture kiinduló állapotai a keret szerkezeti kapuin;
 - `T0/completeness` — minden skillnek, subagentnek, platformnak, CI-ágensnek, telepítő-
   kapcsolónak és hibaüzenetnek van esete (felmentő lista nincs).
@@ -24,7 +27,7 @@ import tomllib
 from functools import lru_cache
 from pathlib import Path
 
-from . import deps, layout, matrix, static_text
+from . import deps, layout, matrix, shellcompat, static_text
 from .cases import Case, Result
 from .config import GOLDEN, LEGACY_PLATFORM, ROOT
 
@@ -416,6 +419,15 @@ def _static_messages(ctx):
     return Result("pass")
 
 
+def _shell_compat(ctx):
+    problems = shellcompat.check()
+    for p in problems:
+        ctx.log(p)
+    if problems:
+        return Result("fail", f"{len(problems)} régi-shell probléma — {problems[0]}")
+    return Result("pass")
+
+
 def _state_case(name, lang):
     def run(ctx):
         from . import fixture
@@ -443,6 +455,7 @@ def cases(scope, selection):
     if not selection.accept:
         out.append(Case(id="T0/readme-templates", layer="T0", run=_readme_templates))
         out.append(Case(id="T0/static/script-messages", layer="T0", run=_static_messages))
+        out.append(Case(id="T0/static/shell-compat", layer="T0", run=_shell_compat))
         from . import fixture
         for name, lang in fixture.states():
             out.append(Case(id=f"T0/states/{name}/{lang}", layer="T0", run=_state_case(name, lang),
