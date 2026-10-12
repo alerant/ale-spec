@@ -23,8 +23,8 @@ An item that needs a **real decision** — **do not invent it**; add it as a new
 
 ### <field:f_status> (auto, the `[analyze-loop]` marker)
 The loop reopened the status of `spec.md` with an `[analyze-loop]` marker (e.g. `<status:draft> [analyze-loop]`). While the marker is present, you step the status **automatically**, without asking for confirmation (in contrast to the "confirmation before the status change" rule of the normal flow):
-- there is an open `[ ]` question in `spec-questions.md` → `<status:open_questions> [analyze-loop]`;
-- every question is `[x]` and the targeted correction is done → `<status:ready_for_plan> [analyze-loop]`.
+- there is an open `[ ]` question in `spec-questions.md`, or a `- [ ] FT` row in the `<sec:spec_assumptions>` section → `<status:open_questions> [analyze-loop]`;
+- every question and assumption is `[x]` and the targeted correction is done → `<status:ready_for_plan> [analyze-loop]`.
 
 Putting the marker on and taking it off is handled by the orchestrator; you only step the status value, you leave the marker unchanged.
 

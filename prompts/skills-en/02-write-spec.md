@@ -229,9 +229,15 @@ _Naming the **test levels** (unit / integration / E2E) is fine if it marks the l
 
 _If `specs/test-conventions.md` exists: those items of section 2/3 that this cycle takes on as an acceptance criterion — **at the level of behavior**, referencing the ID of the item (e.g. "I01 — the token exchange returns 200 with the `<scope>` scope"). A command, a test file path and a tool name do not go here (TC1). Write out explicitly at the end of the section the baseline items **invalidated** by the cycle._
 
+## <sec:spec_assumptions>
+
+_The proposed default of the small, low-impact points — which the user approves **in one question, item by item** (`all ok`, or by number: "FT-02 no, 60 s"). One per row, each with a one-sentence reason; an approved row is `[x]`. A rejected or unanswered assumption becomes a regular question in `spec-questions.md` — silence is not approval. If there is no assumption, the section says so._
+
+- [ ] FT-01 — <proposed default> — <a one-sentence reason>
+
 ## <sec:risks>
 
-_What can go wrong? What assumptions is the spec based on? Accepted POC limitations, open technical risks._
+_What can go wrong? Accepted POC limitations, open technical risks. (The assumptions of the spec are in the `<sec:spec_assumptions>` section, approved.)_
 
 ## <sec:spec_temp_structures>
 
@@ -350,18 +356,19 @@ Always append a new question to the end of the list, with the next sequential `Q
 ### Status transitions (the status field of spec.md)
 
 - When starting a new spec: `<status:draft>`
-- If there is at least one question with a `[ ]` status in `spec-questions.md`: `<status:open_questions>`
-- If every question has an `[x]` status and the quality check passed, and the user explicitly confirmed it: `<status:ready_for_plan>`
+- If there is at least one question with a `[ ]` status in `spec-questions.md`, or a `- [ ] FT` row in the `<sec:spec_assumptions>` section: `<status:open_questions>`
+- If every question and every assumption has an `[x]` status and the quality check passed, and the user explicitly confirmed it: `<status:ready_for_plan>`
 
 ### Iteration rules
 
 <!-- INCLUDE:shared/questions.md#questions-round -->
 
 1. If there are questions with a `[ ]` status in `spec-questions.md`, put them in one round, with the order and the cap above, and wait for the answer. **Every time you put a question or ask for approval/review, you must place at the end of your answer a direct, clickable markdown link to the affected files (e.g. in the form `[spec-questions.md](file:///absolute/path/specs/cycle-NN-name/spec-questions.md)`).**
+1/b. **Assumptions:** if the `<sec:spec_assumptions>` section has a `- [ ] FT` row, ask for their approval in the same message, in **one** question, item by item (list the rows with their full text; `all ok` = approves all of them, or by number: "FT-02 no, 60 s"). An approved row is `[x]`. A rejected or unanswered row becomes a `Qnn` question in `spec-questions.md` (if the user gave a value with the rejection, the question is closed with that value), and the row gets the form `[x] … → rejected: Qnn`. You decide nothing in place of the user: an assumption is only the form of asking.
 2. If the question got answered: mark it with `[x]` in `spec-questions.md`, write a one-line summary next to it (`→ ...`), and carry the decision over into the appropriate section of `spec.md`.
 3. If the answer opens a new question: add it immediately to the end of the `spec-questions.md` list with the next `Qnn` number, before you continue.
-4. Iterate until every question has an `[x]` status.
-5. If every question is closed, run the quality check. If it passed, **put the question to the user**: <!-- INCLUDE:lang/02-write-spec.md#statusz-megerosites --> — Do not switch the status before the confirmation. **At the end of the answer, place the direct, clickable link of `spec.md`.**
+4. Iterate until every question and every assumption has an `[x]` status.
+5. If every question and assumption is closed, run the quality check. If it passed, **put the question to the user**: <!-- INCLUDE:lang/02-write-spec.md#statusz-megerosites --> — Do not switch the status before the confirmation. **At the end of the answer, place the direct, clickable link of `spec.md`.**
 6. If the user confirms explicitly (e.g. "yes", "done", "go ahead"), set the status of `spec.md` to `<status:ready_for_plan>`, **and commit immediately** — see the *Phase-closing commit* section below (`<PHASE-TAG>` = `02-spec`). Confirmation → writing the status → commit: this is a single sequence of steps; the *write boundary check* (below, WB3) runs after the confirmation, before the status write.
 
 Every iteration can be started with a new context: the current state of `spec.md` and `spec-questions.md` + this prompt is enough. At a restart, read `spec-questions.md`, and continue from the first question with a `[ ]` status.

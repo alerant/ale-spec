@@ -158,6 +158,8 @@ Az új kérdést mindig a lista végére fűzd, a következő szekvenciális `Kn
 
 <!-- INCLUDE:shared/questions.md#questions-round -->
 
+<!-- INCLUDE:shared/questions.md#plan-assumptions -->
+
 ### Munkafolyamat
 
 1. **Induláskor:** mielőtt bármilyen plan szekciót megírsz, olvasd be a spec-et és az érintett forrásfájlokat, és azonosítsd az összes felmerülő kérdést — beleértve a spec-ben jelzett _„Technológiai alapdöntések tisztázandók a plan fázisban"_ pontokat is. Vedd fel mindegyiket a `plan-questions.md`-be `- [ ] Knn` formátumban, szekvenciális számozással (K01, K02, ...). Ha már vannak korábbi kérdések a fájlban, folytasd a számozást onnan — a régi bejegyzéseket ne módosítsd, ne töröld. Ha kérdések kerülnek a `plan-questions.md`-be, állítsd a `plan.md` státuszát `<status:open_questions>`-ra.

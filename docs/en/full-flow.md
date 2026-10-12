@@ -230,14 +230,14 @@ Run the command: `/as-add-cycles input: New cycle — OIDC login for the mobile 
 
 # ③  02 — Writing the spec
 Run the command: `/as-write-spec input: @specs/roadmap.md`
-   → spec-questions.md questions one by one → answers → "the spec is ready, go" → spec.md (Ready for planning)
+   → at most five questions with a proposal + the assumptions in one itemised approval (`all ok`) → answers → "the spec is ready, go" → spec.md (Ready for planning)
    → the phase's own sentence with the link of spec.md, then the closing message (the output of phase-close.py, the end of the answer): the commit line → the description of the next step:
      The description of `/as-write-code-plan`: https://github.com/berkiadamalerant/ale-spec/blob/<tag>/docs/en/skills-and-agents.md#as-write-code-plan
      → /clear, then /as-write-code-plan …
 
 # ④  03a — Writing the code plan
 Run the command: `/as-write-code-plan input: @specs/cycle-02-oidc-login/spec.md`
-   → questions about the code (it asks nothing about tests) → answers → "approved" → plan.md (Ready for test planning)
+   → questions about the code, with a proposal, in one round (it asks nothing about tests); the small technical defaults in one approving question → answers → "approved" → plan.md (Ready for test planning)
 
 # ⑤  /clear, then 03b — Writing the test plan (into the same plan.md)
 Run the command: `/as-write-test-plan input: @specs/cycle-02-oidc-login/plan.md`

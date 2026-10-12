@@ -12,6 +12,9 @@
 <!-- ANCHOR:questions-round -->
 **A kérdezési kör — sorrend és puha plafon.** A nyitott kérdéseket nem egyenként, hanem **körönként** teszed fel, **hatás szerinti sorrendben**: előbb a hatókört, utána a biztonságot, majd a viselkedést, végül a technikai részletet érintőket. Egy körben **legfeljebb 5** kérdés megy a felhasználó elé, a teljes szövegével, hogy egy üzenetben válaszolhasson (`mind ok`, vagy `K02 b, K04 ok`). A többi, alacsony hatású pontra javasolt alapértéket írsz, és **feltevésként** teszed a felhasználó elé, egy tételes jóváhagyásra (a fázis feltevés-szabálya szerint) — a feltevést ő hagyja jóvá, nem te döntöd el. Ha egy válasz új, nagy hatású kérdést nyit, jöhet a következő kör; kemény plafon nincs.
 
+<!-- ANCHOR:plan-assumptions -->
+**Feltevések a plan-oldalon.** Az alacsony hatású technikai pontokra (elnevezés, alapérték, korlát, könyvtár-választás két egyenrangú közül) javasolt alapértéket írsz, és **egyetlen** `Knn` kérdésként veszed fel a `plan-questions.md`-be: a kérdés „Jóváhagyod ezeket a technikai alapértékeket?”, alatta a tételek számozva, egy-egy mondat indokkal; javaslat: mind. A válasz tételes lehet (`mind ok`, vagy „2 nem, 60 mp”); a jóvá nem hagyott tételből új `Knn` lesz. Új plan-szakasz ehhez nincs; a jóváhagyott érték a terv megfelelő helyére kerül.
+
 <!-- ANCHOR:tasks-questions -->
 ## Nyitott kérdések kezelése (tasks-questions.md)
 

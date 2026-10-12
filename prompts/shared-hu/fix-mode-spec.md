@@ -23,8 +23,8 @@ Azt a tételt, amihez **valódi döntés** kell, **ne találd ki** — vedd fel 
 
 ### <field:f_status> (auto, `[analyze-loop]` marker)
 A hurok a `spec.md` státuszát `[analyze-loop]` markerrel nyitotta vissza (pl. `<status:draft> [analyze-loop]`). Amíg a marker jelen van, **automatikusan** lépteted a státuszt, megerősítés-kérés nélkül (eltérően a normál flow „megerősítés a státuszváltás előtt" szabályától):
-- van nyitott `[ ]` kérdés a `spec-questions.md`-ben → `<status:open_questions> [analyze-loop]`;
-- minden kérdés `[x]` és a célzott javítás kész → `<status:ready_for_plan> [analyze-loop]`.
+- van nyitott `[ ]` kérdés a `spec-questions.md`-ben, vagy `- [ ] FT` sor a `<sec:spec_assumptions>` szakaszban → `<status:open_questions> [analyze-loop]`;
+- minden kérdés és feltevés `[x]` és a célzott javítás kész → `<status:ready_for_plan> [analyze-loop]`.
 
 A marker fel- és levételét az orchestrátor kezeli; te csak a státusz-értéket lépteted, a markert változatlanul hagyod.
 

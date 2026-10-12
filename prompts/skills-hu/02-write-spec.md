@@ -229,9 +229,15 @@ _A **teszt-szintek** (unit / integrációs / E2E) megnevezése rendben van, ha a
 
 _Ha létezik `specs/test-conventions.md`: a 2./3. szekció azon tételei, amelyeket ez a ciklus elfogadási feltételként vállal — **viselkedés-szinten**, a tétel ID-jára hivatkozva (pl. „I01 — a token-csere a `<scope>` scope-pal 200-at ad"). Parancs, tesztfájl-útvonal és eszköznév ide nem kerül (TC1). A ciklus által **érvénytelenített** baseline tételeket a szekció végén explicit írd ki._
 
+## <sec:spec_assumptions>
+
+_A kis, alacsony hatású pontok javasolt alapértéke — amit a felhasználó **egy kérdésben, tételesen** hagy jóvá (`mind ok`, vagy a sorszámok szerint: „FT-02 nem, 60 mp”). Soronként egy, mindegyik egy mondat indokkal; a jóváhagyott sor `[x]`. Az elvetett vagy meg nem válaszolt feltevés rendes kérdés lesz a `spec-questions.md`-ben — a hallgatás nem jóváhagyás. Ha nincs feltevés, a szakasz ezt mondja ki._
+
+- [ ] FT-01 — <javasolt alapérték> — <egy mondat indok>
+
 ## <sec:risks>
 
-_Mi sülhet el rosszul? Milyen feltételezéseken alapul a spec? Elfogadott POC korlátok, nyitott technikai kockázatok._
+_Mi sülhet el rosszul? Elfogadott POC korlátok, nyitott technikai kockázatok. (A spec feltevései a `<sec:spec_assumptions>` szakaszban, jóváhagyva.)_
 
 ## <sec:spec_temp_structures>
 
@@ -350,18 +356,19 @@ Az új kérdést mindig a lista végére fűzd, a következő szekvenciális `Kn
 ### Státusz átmenetek (spec.md státusz mező)
 
 - Új spec indításakor: `<status:draft>`
-- Ha van legalább egy `[ ]` státuszú kérdés a `spec-questions.md`-ben: `<status:open_questions>`
-- Ha minden kérdés `[x]` státuszú és a minőségellenőrzés átment, és a user explicit megerősítette: `<status:ready_for_plan>`
+- Ha van legalább egy `[ ]` státuszú kérdés a `spec-questions.md`-ben, vagy egy `- [ ] FT` sor a `<sec:spec_assumptions>` szakaszban: `<status:open_questions>`
+- Ha minden kérdés és minden feltevés `[x]` státuszú és a minőségellenőrzés átment, és a user explicit megerősítette: `<status:ready_for_plan>`
 
 ### Iterációs szabályok
 
 <!-- INCLUDE:shared/questions.md#questions-round -->
 
 1. Ha van `[ ]` státuszú kérdés a `spec-questions.md`-ben, tedd fel őket egy körben, a fenti sorrendben és plafonnal, és várd meg a választ. **Minden alkalommal, amikor kérdést teszel fel vagy jóváhagyást/véleményezést kérsz, a válaszod végén kötelezően helyezz el egy közvetlen, kattintható markdown linket az érintett fájlokra (pl. `[spec-questions.md](file:///abszolút/útvonal/specs/cycle-NN-name/spec-questions.md)` formában).**
+1/b. **Feltevések:** ha a `<sec:spec_assumptions>` szakaszban van `- [ ] FT` sor, ugyanebben az üzenetben, **egy** kérdésben, tételesen kérd a jóváhagyásukat (a sorokat a teljes szövegükkel sorold fel; `mind ok` = mindet jóváhagyja, vagy a sorszámok szerint: „FT-02 nem, 60 mp”). A jóváhagyott sor `[x]`. Az elvetett és a meg nem válaszolt sorból `Knn` kérdés lesz a `spec-questions.md`-ben (ha az elvetéskor a felhasználó értéket is adott, a kérdés azzal az értékkel lezárva), a sor pedig `[x] … → elvetve: Knn` alakot kap. Semmit nem döntesz el a felhasználó helyett: a feltevés csak a kérdezés alakja.
 2. Ha a kérdés megválaszolódott: jelöld `[x]`-szel a `spec-questions.md`-ben, írj mellé egy soros összefoglalót (`→ ...`), és vezessük át a döntést a `spec.md` megfelelő szekciójába.
 3. Ha a válasz új kérdést nyit meg: azonnal vedd fel a `spec-questions.md` lista végére a következő `Knn` számmal, mielőtt folytatnád.
-4. Addig iterálj, amíg minden kérdés `[x]` státuszban van.
-5. Ha minden kérdés lezárt, futtasd le a minőségellenőrzést. Ha átment, **tedd fel a kérdést a felhasználónak**: <!-- INCLUDE:lang/02-write-spec.md#statusz-megerosites --> — Ne állítsd át a státuszt a megerősítés előtt. **A válasz végén helyezd el a `spec.md` közvetlen, kattintható linkjét.**
+4. Addig iterálj, amíg minden kérdés és minden feltevés `[x]` státuszban van.
+5. Ha minden kérdés és feltevés lezárt, futtasd le a minőségellenőrzést. Ha átment, **tedd fel a kérdést a felhasználónak**: <!-- INCLUDE:lang/02-write-spec.md#statusz-megerosites --> — Ne állítsd át a státuszt a megerősítés előtt. **A válasz végén helyezd el a `spec.md` közvetlen, kattintható linkjét.**
 6. Ha a felhasználó explicit megerősíti (pl. "igen", "kész", "mehet"), állítsd a `spec.md` státuszát `<status:ready_for_plan>`-re, **és azonnal commitolj** — lásd a lenti *Fázis-záró commit* szekciót (`<FÁZIS-TAG>` = `02-spec`). Megerősítés → státuszírás → commit: ez egyetlen lépéssor; az *írási határ ellenőrzése* (lent, WB3) a megerősítés után, a státuszírás előtt fut.
 
 Minden iteráció indítható új kontextussal: elég a `spec.md` és a `spec-questions.md` aktuális állapota + ez a prompt. Újraindításkor olvasd be a `spec-questions.md`-t, és folytasd az első `[ ]` státuszú kérdéstől.

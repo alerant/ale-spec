@@ -158,6 +158,8 @@ Always append a new question to the end of the list, with the next sequential `Q
 
 <!-- INCLUDE:shared/questions.md#questions-round -->
 
+<!-- INCLUDE:shared/questions.md#plan-assumptions -->
+
 ### The workflow
 
 1. **At the start:** before you write any plan section, read the spec and the affected source files, and identify all the questions that come up — including the _"The fundamental technology decisions are to be clarified in the plan phase"_ points marked in the spec. Add all of them to `plan-questions.md` in the `- [ ] Qnn` format, with sequential numbering (Q01, Q02, ...). If there are already earlier questions in the file, continue the numbering from there — do not modify and do not delete the old entries. If questions get into `plan-questions.md`, set the status of `plan.md` to `<status:open_questions>`.

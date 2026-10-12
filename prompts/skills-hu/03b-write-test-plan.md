@@ -180,6 +180,8 @@ A `plan-questions.md` a plan fázis (03a **és** 03b) **közös** kérdés-nyilv
 
 <!-- INCLUDE:shared/questions.md#questions-round -->
 
+<!-- INCLUDE:shared/questions.md#plan-assumptions -->
+
 Az E2E teszt-stratégia kérdése mindig a kör első kérdése.
 
 **Munkafolyamat:** a kérdéseket egy kérdezési körben tedd fel. Ha megérkezett a válasz: jelöld `[x]`-szel, és írj mellé egy soros összefoglalót (`→ ...`). Ha a válaszból új kérdés merül fel, azonnal vedd fel a lista végére. **Minden alkalommal, amikor kérdést teszel fel vagy jóváhagyást kérsz, a válaszod végén helyezz el egy közvetlen, kattintható markdown linket az érintett fájlra.**

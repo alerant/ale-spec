@@ -180,6 +180,8 @@ The current state of `plan.md`, `plan-questions.md` + this prompt is enough for 
 
 <!-- INCLUDE:shared/questions.md#questions-round -->
 
+<!-- INCLUDE:shared/questions.md#plan-assumptions -->
+
 The question of the E2E test strategy is always the first question of the round.
 
 **The workflow:** put the questions in one question round. When the answer arrives: mark it `[x]`, and write a one-line summary of the decision next to it (`→ ...`). If a new question comes up from the answer, add it to the end of the list immediately. **Every time you ask a question or ask for an approval, place a direct, clickable markdown link to the file concerned at the end of your answer.**

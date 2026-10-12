@@ -231,14 +231,14 @@ Futtasd a parancsot: `/as-add-cycles input: Új ciklus — OIDC login a mobil-ba
 
 # ③  02 — Spec írás
 Futtasd a parancsot: `/as-write-spec input: @specs/roadmap.md`
-   → spec-questions.md kérdések egyenként → válaszok → "a spec kész, mehet" → spec.md (Tervezésre kész)
+   → legfeljebb öt kérdés javaslattal + a feltevések egy tételes jóváhagyásban (`mind ok`) → válaszok → "a spec kész, mehet" → spec.md (Tervezésre kész)
    → a fázis saját mondata a spec.md linkjével, utána a záró üzenet (a phase-close.py kimenete, ez a válasz vége): a commit sora → a következő lépés leírása:
      A(z) `/as-write-code-plan` leírása: https://github.com/berkiadamalerant/ale-spec/blob/<címke>/docs/hu/skills-and-agents.md#as-write-code-plan
      → /clear, majd /as-write-code-plan …
 
 # ④  03a — Kód-terv írás
 Futtasd a parancsot: `/as-write-code-plan input: @specs/cycle-02-oidc-login/spec.md`
-   → kérdések a kódról (teszt ügyben nem kérdez) → válaszok → "jóváhagyom" → plan.md (Teszt-tervezésre kész)
+   → kérdések a kódról, javaslattal, egy körben (teszt ügyben nem kérdez); az apró technikai alapértékek egy jóváhagyó kérdésben → válaszok → "jóváhagyom" → plan.md (Teszt-tervezésre kész)
 
 # ⑤  /clear, majd 03b — Teszt-terv írás (ugyanabba a plan.md-be)
 Futtasd a parancsot: `/as-write-test-plan input: @specs/cycle-02-oidc-login/plan.md`
