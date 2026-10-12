@@ -48,7 +48,7 @@
 - [x] `P7` — `phase-commit.py`, minden lezáró commit egy hívásra (`D8`, `D10`)
 - [x] `P8` — `round-log.py --items-file / --findings-file`, `file-writes` szabály (`D9`)
 - [x] `P9` — Python-választás, a telepítő írja be a Python-előtagot, közös UTF-8 (`D11`)
-- [ ] `P10` — quick-flow (7/o), méret ≤ 445 (`D12`)
+- [x] `P10` — quick-flow (7/o), méret ≤ 445 (`D12`)
 - [ ] `P11` — `T0/scripts/*`, T1/T1′ Python-esetek, a T3 új `00`-esete és válaszlapjai, a `script-calls` újrarögzítése; az állapotok újragenerálása a `P2` után (és szükség szerint a végén) (`D13`)
 - [ ] `P12` — a meta-prompt kör-bekezdése és a záró doksi-söprés (`E15`); a 9. szakasz minden más sora (a meta-prompt táblasorai is) a saját csomagja commitjában
 

@@ -89,7 +89,7 @@ antigravity-legacy/en-en/isolated	.agents/skills/as-brainstorm/SKILL.md	ce81ea2f
 antigravity-legacy/en-en/isolated	.agents/skills/as-cycle-status/SKILL.md	6b3345573fc279a12690727b6525e7cdb5f1bb38ac27617c04541866790fac06
 antigravity-legacy/en-en/isolated	.agents/skills/as-export-doc/SKILL.md	3bee1f2640baf255df90e30d2b99cb711fc4d36136a9483619fb71bcbeee37fe
 antigravity-legacy/en-en/isolated	.agents/skills/as-manual-test-plan/SKILL.md	480cfa3f57d37f051fbe8d9229c33368c328f2635181f961b5702b2ea76a3844
-antigravity-legacy/en-en/isolated	.agents/skills/as-quick-flow/SKILL.md	218f81a09e09b0a1907407a961177b7786720585f336054d155ca349a580780c
+antigravity-legacy/en-en/isolated	.agents/skills/as-quick-flow/SKILL.md	a67a49bf0aa77f4a3092fe88f14fc0f83a224e98bab45bdedda30ddf01e5284b
 antigravity-legacy/en-en/isolated	.agents/skills/as-report-alespec-issue/SKILL.md	baff10fd18a7b6a838a4760769006355c16a3c63516b5c76a7390e29a70cb980
 antigravity-legacy/en-en/isolated	.agents/skills/as-report-bug/SKILL.md	55ba840cd80b4b07486868503d019ff34423f34ff24a3911bce7e174b6c8b70d
 antigravity-legacy/en-en/isolated	.agents/skills/as-run-tests/SKILL.md	37acab7fcd7eacf902fd04d0ccbad62e748e6caef8393350d5139e55ce6bca5a
@@ -190,7 +190,7 @@ antigravity-legacy/en-hu/isolated	.agents/skills/as-brainstorm/SKILL.md	95f1297d
 antigravity-legacy/en-hu/isolated	.agents/skills/as-cycle-status/SKILL.md	c950d1e21dd9ae9034ed3b9608b03b1c3fdfb4d2a25af8d9fa08afb4f3e805ad
 antigravity-legacy/en-hu/isolated	.agents/skills/as-export-doc/SKILL.md	d36b5ec67d900fb62e59cf660a534657982775c4294aa30064557b8e03b7003c
 antigravity-legacy/en-hu/isolated	.agents/skills/as-manual-test-plan/SKILL.md	0db16cfca0bd323c2bd4510ab34969a7b13c4ca600302b57d356ef140c35a56b
-antigravity-legacy/en-hu/isolated	.agents/skills/as-quick-flow/SKILL.md	2a85a068e669f42df42545e55281cd4661b8f26b8399b6353b255f1bee431f2e
+antigravity-legacy/en-hu/isolated	.agents/skills/as-quick-flow/SKILL.md	e81ed397c0e6a564fa3ab8d3d9200056a7e9f08b16668169c0c87c6809cbbb5d
 antigravity-legacy/en-hu/isolated	.agents/skills/as-report-alespec-issue/SKILL.md	d649349ddcd4feb6a59fe135a5e75fd2a680836278857156a79ef18a9ae58f6f
 antigravity-legacy/en-hu/isolated	.agents/skills/as-report-bug/SKILL.md	8da403a12bcd779739eee5b282085e81e491862c4b49499ba3e1ee4969db1141
 antigravity-legacy/en-hu/isolated	.agents/skills/as-run-tests/SKILL.md	6e543188e8e63e0b38b41ac30dfc99eafe2550a337abed036b26ef33a421eeea
@@ -291,7 +291,7 @@ antigravity-legacy/hu-en/isolated	.agents/skills/as-brainstorm/SKILL.md	9f50b85c
 antigravity-legacy/hu-en/isolated	.agents/skills/as-cycle-status/SKILL.md	7171d6822a5fb2d15dc980bec82680c480f1f7c698e60265af8fd7526ec88cd7
 antigravity-legacy/hu-en/isolated	.agents/skills/as-export-doc/SKILL.md	c9bdf70e7d105c1cfbb601414fbdd712621b48f6afc0472089d1cbde59cf2d62
 antigravity-legacy/hu-en/isolated	.agents/skills/as-manual-test-plan/SKILL.md	b9e87e0e89f5b35c01566d59b1603edab45fd2247d539996fecdddfd635d56c5
-antigravity-legacy/hu-en/isolated	.agents/skills/as-quick-flow/SKILL.md	4ee94e6d4181d3a379805c9ea53fd9fd63b63d8d99d7e7f262d1b6ed4fb0820b
+antigravity-legacy/hu-en/isolated	.agents/skills/as-quick-flow/SKILL.md	51820beddb9418ca1bdbb23f0d2288676be203ab4c55dd0ca619a89a76d58c5d
 antigravity-legacy/hu-en/isolated	.agents/skills/as-report-alespec-issue/SKILL.md	e88cad95dda0955bdee98015941d23d8519c380a2f2409cfe2a89e1ec1232cdb
 antigravity-legacy/hu-en/isolated	.agents/skills/as-report-bug/SKILL.md	2049e85e0dd1ae0cb06dc583eb763566e5cced108d31091b77d300fd85af691f
 antigravity-legacy/hu-en/isolated	.agents/skills/as-run-tests/SKILL.md	9da228e6a162b52f94f9b92370689bb3f59b8f5e1877fef6ce1004398b2effbd
@@ -392,7 +392,7 @@ antigravity-legacy/hu-hu/isolated	.agents/skills/as-brainstorm/SKILL.md	9f04056c
 antigravity-legacy/hu-hu/isolated	.agents/skills/as-cycle-status/SKILL.md	57d06c6d4a278e3bede8129a054d1b764d82f5ee4bc568d2bb5d7491d0a9d059
 antigravity-legacy/hu-hu/isolated	.agents/skills/as-export-doc/SKILL.md	60c2dc96c2a61ddf2c7e4eaecb4b34886616ff0bcb423816019c4aaec99982c9
 antigravity-legacy/hu-hu/isolated	.agents/skills/as-manual-test-plan/SKILL.md	15f62a215c4ab25506712424050428e140d2b85850957421f7adc162bb4d5a81
-antigravity-legacy/hu-hu/isolated	.agents/skills/as-quick-flow/SKILL.md	098da62ac87acf2d33b403ee53e5fc7b549d776de5856bae862af47a03ff69e8
+antigravity-legacy/hu-hu/isolated	.agents/skills/as-quick-flow/SKILL.md	cbc9858d67f8e1d5b229d98e1982da808e8f8fb799c719b0bd1c8dac4cb482e3
 antigravity-legacy/hu-hu/isolated	.agents/skills/as-report-alespec-issue/SKILL.md	c1ab8b0ac96045b86684235ae0e796bee314706e8485ca229121015309fff6b5
 antigravity-legacy/hu-hu/isolated	.agents/skills/as-report-bug/SKILL.md	c5522cdf01def42b0b04d151e8e4af8d6164e26f88c43cebbf4e7c30234ead48
 antigravity-legacy/hu-hu/isolated	.agents/skills/as-run-tests/SKILL.md	49bce24fea34e0b140b2b13af0ea702526520b40dff60efc62f0ceaa0b824cbb
@@ -493,7 +493,7 @@ antigravity/en-en/isolated	.agents/skills/as-brainstorm/SKILL.md	ce81ea2f07e5585
 antigravity/en-en/isolated	.agents/skills/as-cycle-status/SKILL.md	6b3345573fc279a12690727b6525e7cdb5f1bb38ac27617c04541866790fac06
 antigravity/en-en/isolated	.agents/skills/as-export-doc/SKILL.md	3bee1f2640baf255df90e30d2b99cb711fc4d36136a9483619fb71bcbeee37fe
 antigravity/en-en/isolated	.agents/skills/as-manual-test-plan/SKILL.md	480cfa3f57d37f051fbe8d9229c33368c328f2635181f961b5702b2ea76a3844
-antigravity/en-en/isolated	.agents/skills/as-quick-flow/SKILL.md	218f81a09e09b0a1907407a961177b7786720585f336054d155ca349a580780c
+antigravity/en-en/isolated	.agents/skills/as-quick-flow/SKILL.md	a67a49bf0aa77f4a3092fe88f14fc0f83a224e98bab45bdedda30ddf01e5284b
 antigravity/en-en/isolated	.agents/skills/as-report-alespec-issue/SKILL.md	baff10fd18a7b6a838a4760769006355c16a3c63516b5c76a7390e29a70cb980
 antigravity/en-en/isolated	.agents/skills/as-report-bug/SKILL.md	55ba840cd80b4b07486868503d019ff34423f34ff24a3911bce7e174b6c8b70d
 antigravity/en-en/isolated	.agents/skills/as-run-tests/SKILL.md	37acab7fcd7eacf902fd04d0ccbad62e748e6caef8393350d5139e55ce6bca5a
@@ -594,7 +594,7 @@ antigravity/en-hu/isolated	.agents/skills/as-brainstorm/SKILL.md	95f1297da418883
 antigravity/en-hu/isolated	.agents/skills/as-cycle-status/SKILL.md	c950d1e21dd9ae9034ed3b9608b03b1c3fdfb4d2a25af8d9fa08afb4f3e805ad
 antigravity/en-hu/isolated	.agents/skills/as-export-doc/SKILL.md	d36b5ec67d900fb62e59cf660a534657982775c4294aa30064557b8e03b7003c
 antigravity/en-hu/isolated	.agents/skills/as-manual-test-plan/SKILL.md	0db16cfca0bd323c2bd4510ab34969a7b13c4ca600302b57d356ef140c35a56b
-antigravity/en-hu/isolated	.agents/skills/as-quick-flow/SKILL.md	2a85a068e669f42df42545e55281cd4661b8f26b8399b6353b255f1bee431f2e
+antigravity/en-hu/isolated	.agents/skills/as-quick-flow/SKILL.md	e81ed397c0e6a564fa3ab8d3d9200056a7e9f08b16668169c0c87c6809cbbb5d
 antigravity/en-hu/isolated	.agents/skills/as-report-alespec-issue/SKILL.md	d649349ddcd4feb6a59fe135a5e75fd2a680836278857156a79ef18a9ae58f6f
 antigravity/en-hu/isolated	.agents/skills/as-report-bug/SKILL.md	8da403a12bcd779739eee5b282085e81e491862c4b49499ba3e1ee4969db1141
 antigravity/en-hu/isolated	.agents/skills/as-run-tests/SKILL.md	6e543188e8e63e0b38b41ac30dfc99eafe2550a337abed036b26ef33a421eeea
@@ -695,7 +695,7 @@ antigravity/hu-en/isolated	.agents/skills/as-brainstorm/SKILL.md	9f50b85c38dcbcc
 antigravity/hu-en/isolated	.agents/skills/as-cycle-status/SKILL.md	7171d6822a5fb2d15dc980bec82680c480f1f7c698e60265af8fd7526ec88cd7
 antigravity/hu-en/isolated	.agents/skills/as-export-doc/SKILL.md	c9bdf70e7d105c1cfbb601414fbdd712621b48f6afc0472089d1cbde59cf2d62
 antigravity/hu-en/isolated	.agents/skills/as-manual-test-plan/SKILL.md	b9e87e0e89f5b35c01566d59b1603edab45fd2247d539996fecdddfd635d56c5
-antigravity/hu-en/isolated	.agents/skills/as-quick-flow/SKILL.md	4ee94e6d4181d3a379805c9ea53fd9fd63b63d8d99d7e7f262d1b6ed4fb0820b
+antigravity/hu-en/isolated	.agents/skills/as-quick-flow/SKILL.md	51820beddb9418ca1bdbb23f0d2288676be203ab4c55dd0ca619a89a76d58c5d
 antigravity/hu-en/isolated	.agents/skills/as-report-alespec-issue/SKILL.md	e88cad95dda0955bdee98015941d23d8519c380a2f2409cfe2a89e1ec1232cdb
 antigravity/hu-en/isolated	.agents/skills/as-report-bug/SKILL.md	2049e85e0dd1ae0cb06dc583eb763566e5cced108d31091b77d300fd85af691f
 antigravity/hu-en/isolated	.agents/skills/as-run-tests/SKILL.md	9da228e6a162b52f94f9b92370689bb3f59b8f5e1877fef6ce1004398b2effbd
@@ -796,7 +796,7 @@ antigravity/hu-hu/isolated	.agents/skills/as-brainstorm/SKILL.md	9f04056cac852e2
 antigravity/hu-hu/isolated	.agents/skills/as-cycle-status/SKILL.md	57d06c6d4a278e3bede8129a054d1b764d82f5ee4bc568d2bb5d7491d0a9d059
 antigravity/hu-hu/isolated	.agents/skills/as-export-doc/SKILL.md	60c2dc96c2a61ddf2c7e4eaecb4b34886616ff0bcb423816019c4aaec99982c9
 antigravity/hu-hu/isolated	.agents/skills/as-manual-test-plan/SKILL.md	15f62a215c4ab25506712424050428e140d2b85850957421f7adc162bb4d5a81
-antigravity/hu-hu/isolated	.agents/skills/as-quick-flow/SKILL.md	098da62ac87acf2d33b403ee53e5fc7b549d776de5856bae862af47a03ff69e8
+antigravity/hu-hu/isolated	.agents/skills/as-quick-flow/SKILL.md	cbc9858d67f8e1d5b229d98e1982da808e8f8fb799c719b0bd1c8dac4cb482e3
 antigravity/hu-hu/isolated	.agents/skills/as-report-alespec-issue/SKILL.md	c1ab8b0ac96045b86684235ae0e796bee314706e8485ca229121015309fff6b5
 antigravity/hu-hu/isolated	.agents/skills/as-report-bug/SKILL.md	c5522cdf01def42b0b04d151e8e4af8d6164e26f88c43cebbf4e7c30234ead48
 antigravity/hu-hu/isolated	.agents/skills/as-run-tests/SKILL.md	49bce24fea34e0b140b2b13af0ea702526520b40dff60efc62f0ceaa0b824cbb
@@ -903,7 +903,7 @@ claude/en-en/isolated	.claude/skills/as-brainstorm/SKILL.md	070e5221448f0c79cb78
 claude/en-en/isolated	.claude/skills/as-cycle-status/SKILL.md	1f1ec69b7d2bcc68fcb1cfc3cfbf74c26efa54a74c1fb7c3ffd5a8df2bd618ee
 claude/en-en/isolated	.claude/skills/as-export-doc/SKILL.md	3b1be92617b91c98d8109e0a86df53898a30e0ccc19c3cd6811fbffb167cfdba
 claude/en-en/isolated	.claude/skills/as-manual-test-plan/SKILL.md	21f97cefe1e2d4d1a7eaae8763f3e02cfa24e460758e717cad6b17cc8e4f8e53
-claude/en-en/isolated	.claude/skills/as-quick-flow/SKILL.md	e312572c257628a8c2e1cf62f8ccc0fc5bf1fbe05de4e03134c0147abc25bbb7
+claude/en-en/isolated	.claude/skills/as-quick-flow/SKILL.md	afea9441614337459866849fc0676cb7abe08d66b068105fdca501699cd98271
 claude/en-en/isolated	.claude/skills/as-report-alespec-issue/SKILL.md	dbc5adc5b00e2ad93441b487e8989cc3656877b6e8f76943314748bba39ad66c
 claude/en-en/isolated	.claude/skills/as-report-bug/SKILL.md	8fb1ddfce8ea3bbd8d126dcc05671777a424005d31936136e1a855e25346d4e3
 claude/en-en/isolated	.claude/skills/as-run-tests/SKILL.md	438f088dfb1ba6246a73f3873db57c7dc80f781e90b17dc291be18c0a1b6bc03
@@ -1005,7 +1005,7 @@ claude/en-hu/isolated	.claude/skills/as-brainstorm/SKILL.md	6138ece36e3ff4cdd1f2
 claude/en-hu/isolated	.claude/skills/as-cycle-status/SKILL.md	4915602f16dc46eab73648a9cc20a55bf7652a020178d602f22660fd4a9aa426
 claude/en-hu/isolated	.claude/skills/as-export-doc/SKILL.md	5ce67c6841abd39fb559ff637e29bda951c6aa8d9886fc8f3e7d0330ca8dc0c3
 claude/en-hu/isolated	.claude/skills/as-manual-test-plan/SKILL.md	e94b71f53961a7a67eafc1fd3261dc1b4bf1405ab80d7bbc842b7effd295338f
-claude/en-hu/isolated	.claude/skills/as-quick-flow/SKILL.md	5754d83c522385ce79d1e2512a0a5a6b9cb9544a2bfed973c0ba30c35057ed7d
+claude/en-hu/isolated	.claude/skills/as-quick-flow/SKILL.md	b9be2bfc34c6b3f31b0e3a087d7fde688adc4ffc14f51912c64ddbed081fe340
 claude/en-hu/isolated	.claude/skills/as-report-alespec-issue/SKILL.md	b6b04ac360f2cf3f47398fea2ef95db7eaf1fcd3215bf26ca1071530195044d4
 claude/en-hu/isolated	.claude/skills/as-report-bug/SKILL.md	d177e33fb4a2519001aeed88fd20354ecc079daefb617c53c4a9e658a12a87fe
 claude/en-hu/isolated	.claude/skills/as-run-tests/SKILL.md	d09533174339c28a65d30e991e2fcb6f9e26f5b6883edceb571e2978abbcf719
@@ -1107,7 +1107,7 @@ claude/hu-en/isolated	.claude/skills/as-brainstorm/SKILL.md	6a78d794be9ca1011e8b
 claude/hu-en/isolated	.claude/skills/as-cycle-status/SKILL.md	c5a4be1c8da18886e79596f230050829ec38fa8d62640ee3e57975d9fb6edad8
 claude/hu-en/isolated	.claude/skills/as-export-doc/SKILL.md	30add991a48086427c4202983e710a237c5f31576906ab4ab0214a9bf0e1eb2e
 claude/hu-en/isolated	.claude/skills/as-manual-test-plan/SKILL.md	b41a7a129c5ea17ebd13bbfab93d1cd4ce9257c2cd7758ca148c85dfbbc0cef9
-claude/hu-en/isolated	.claude/skills/as-quick-flow/SKILL.md	163b12f0bb2e9447f5627e05e6947f7ea187225715898034c6d0cc134f003436
+claude/hu-en/isolated	.claude/skills/as-quick-flow/SKILL.md	01faf13b0cfa0e814697b0362099c1583400b08664af974297545895d7b832aa
 claude/hu-en/isolated	.claude/skills/as-report-alespec-issue/SKILL.md	6c6e9f14b22deac93de2b742fb994cedf9e44d8b7c6901d31a3dfa97f76a52f5
 claude/hu-en/isolated	.claude/skills/as-report-bug/SKILL.md	b67db975d955c504e271550d74dc3f25fd2b7da5f4eb47dd34edd7adf82db1dd
 claude/hu-en/isolated	.claude/skills/as-run-tests/SKILL.md	5305617a5a5e0b6c283a57de5f58a277b6ab88decddbd1cc8f75b7005038648e
@@ -1209,7 +1209,7 @@ claude/hu-hu/isolated	.claude/skills/as-brainstorm/SKILL.md	591e2a93d2b50e4e6822
 claude/hu-hu/isolated	.claude/skills/as-cycle-status/SKILL.md	1d762d4a64533cb80cab7dc0b24b112d0d8caf8b8d47e14e1575ece6c4a6fcdf
 claude/hu-hu/isolated	.claude/skills/as-export-doc/SKILL.md	be919b47a4aefa1fceb8b9d4dc8baa6e63575a517238f754639e3d08687f02a6
 claude/hu-hu/isolated	.claude/skills/as-manual-test-plan/SKILL.md	5ddbeb60abea384b12675bb2e7b199dabde7a8c8147cf4e0600031e746dcdbb0
-claude/hu-hu/isolated	.claude/skills/as-quick-flow/SKILL.md	596bd937349d419c0b097f4577cf2dc364e8201f92c877b8f83dec557957d141
+claude/hu-hu/isolated	.claude/skills/as-quick-flow/SKILL.md	7b57cefd67a097b63bd486db45270e7f2f7c43e8fc14ce4602e09f649ff65bc7
 claude/hu-hu/isolated	.claude/skills/as-report-alespec-issue/SKILL.md	b76a058450536564aed6ac2a0955ea8fd65155f5de32be835c68af83b33fd3d2
 claude/hu-hu/isolated	.claude/skills/as-report-bug/SKILL.md	25622135c99a5ec4d76a8f314da408eb0f0d257c5c9b8c8378ed7f3edf0b7356
 claude/hu-hu/isolated	.claude/skills/as-run-tests/SKILL.md	97db145937e554cbccc10940f21d73a0b30d9192db867f5054c896385cc324c2
@@ -1249,7 +1249,7 @@ codex/en-en/isolated	.agents/skills/as-brainstorm/SKILL.md	f495e41c752ac790644ab
 codex/en-en/isolated	.agents/skills/as-cycle-status/SKILL.md	a4fe4707f49b9f728d52da9147503502f94a4f8971c9a0dcf88c7d77d273386e
 codex/en-en/isolated	.agents/skills/as-export-doc/SKILL.md	a9ee2099049f64336a231ed25af3e552d3a609bc995414779a50d4af752607b8
 codex/en-en/isolated	.agents/skills/as-manual-test-plan/SKILL.md	3c3364aa80d47493dc93151c66477de89df8035b21040ef32ec8d714ca596f26
-codex/en-en/isolated	.agents/skills/as-quick-flow/SKILL.md	645a965589480f6b56ae4ea365db8ddc70ec3b9680b578fc84214334325a8a18
+codex/en-en/isolated	.agents/skills/as-quick-flow/SKILL.md	87a280e00d1d6c703a9cfd188cc7214d16e7b18bcc3ce7fc404cd01034ca188f
 codex/en-en/isolated	.agents/skills/as-report-alespec-issue/SKILL.md	055965832a5321fa7062bbdab2c8a0079abbd94c9906e6cda6ac0da3910d11e4
 codex/en-en/isolated	.agents/skills/as-report-bug/SKILL.md	dc191f9c61510a257249e7a068d3a9058c432df0935c2fa5865e649fd571579e
 codex/en-en/isolated	.agents/skills/as-run-tests/SKILL.md	24bd5df864c2e9e2d4606dfdc5929d5ea95e22d93d2801d7a53a48a83996cf45
@@ -1350,7 +1350,7 @@ codex/en-hu/isolated	.agents/skills/as-brainstorm/SKILL.md	0d42dbe220dcd7f49e2f4
 codex/en-hu/isolated	.agents/skills/as-cycle-status/SKILL.md	5cf4447dc7308dd1ecafbc48a02f25211080d76901702917ca3d72de83dc45ce
 codex/en-hu/isolated	.agents/skills/as-export-doc/SKILL.md	a77a00e6a1e6cf8078f0ccef2121fa3f84e579cbf50fa1c7bb6c3d46f3d853f4
 codex/en-hu/isolated	.agents/skills/as-manual-test-plan/SKILL.md	3eb8c3a029ecc08bb4f743571a27d409dfa50efa4ed838bb5f7dbd45fd00e1ad
-codex/en-hu/isolated	.agents/skills/as-quick-flow/SKILL.md	61cec8100c4abafd095dc010668328e768a1d83ba02a80199904bdfda1179119
+codex/en-hu/isolated	.agents/skills/as-quick-flow/SKILL.md	59da43aabbf03e48fd4e25edcaeb6af643c1ea0c99419e8c73e62e0f388a4230
 codex/en-hu/isolated	.agents/skills/as-report-alespec-issue/SKILL.md	de60a5c24a9d46f2d7e6daf8e3062c43b33d9eb81a00a00327e3da55a570e88a
 codex/en-hu/isolated	.agents/skills/as-report-bug/SKILL.md	d7e02cd5f1767efd256bcec40dfc8236ddc1b26d9fd7a22fe0954602395107ee
 codex/en-hu/isolated	.agents/skills/as-run-tests/SKILL.md	fdb0c0854e170914d94243ebb8c0b6ec594e04a4064855bc3b6361fca6324e3a
@@ -1451,7 +1451,7 @@ codex/hu-en/isolated	.agents/skills/as-brainstorm/SKILL.md	d1a188a7ff169a47e49c0
 codex/hu-en/isolated	.agents/skills/as-cycle-status/SKILL.md	21d8479f463f8b0328c86cd0efa14fb4948f319a9a8e15a761799510d164105c
 codex/hu-en/isolated	.agents/skills/as-export-doc/SKILL.md	ab5c726617ce39641e39089a26c6d7485727f77f4e205873d5ea0f57605222f4
 codex/hu-en/isolated	.agents/skills/as-manual-test-plan/SKILL.md	e399b14fc0dab2788e61a631265c7f3b528096c7b5c7b0da8e085ce643bc3838
-codex/hu-en/isolated	.agents/skills/as-quick-flow/SKILL.md	f2daf838a64dec39453f593b8b886fb3ea4eec8a601f77ba078dd5d89b14cbb4
+codex/hu-en/isolated	.agents/skills/as-quick-flow/SKILL.md	4fc6a9b3abaa91921a468bab8a193d0cf2fc0f6915d100521b5a1c3727820163
 codex/hu-en/isolated	.agents/skills/as-report-alespec-issue/SKILL.md	72b44dbba07896a0f44320be4e1fb50a4d52bc414a8ae43fcc4375a3caabe696
 codex/hu-en/isolated	.agents/skills/as-report-bug/SKILL.md	b0b8cee9c1acbcf56043fe33128a96b1b75f9182f2f1b1cfe565d7d4ec6c4472
 codex/hu-en/isolated	.agents/skills/as-run-tests/SKILL.md	30f49987a0a4b472e2da84e14c6819a60be2d80f5a9a78d39c3f8885d50e6de3
@@ -1552,7 +1552,7 @@ codex/hu-hu/isolated	.agents/skills/as-brainstorm/SKILL.md	93bac9b3fc0fa53db5b48
 codex/hu-hu/isolated	.agents/skills/as-cycle-status/SKILL.md	9be79c992f80986be6da58756655fc2f2de9d30e713c9e1a39a30546160dbef8
 codex/hu-hu/isolated	.agents/skills/as-export-doc/SKILL.md	9c53f2dd0c4f40070596f9a30899c9e4e336f7605f01c045f9cab4b241632c81
 codex/hu-hu/isolated	.agents/skills/as-manual-test-plan/SKILL.md	4c320e3c4634a6e1f52b8b239e279925287a7d12f01de8fe664eb4c137fd2fea
-codex/hu-hu/isolated	.agents/skills/as-quick-flow/SKILL.md	51dc7b8a37ac005823ce1f02483a220bc4b6cebb295e5b8bb3b9d029fcdb665c
+codex/hu-hu/isolated	.agents/skills/as-quick-flow/SKILL.md	e09b9cdbf9c700c74db65158ccfff7f8369ff38dfb6c137d50fa42d54be7e762
 codex/hu-hu/isolated	.agents/skills/as-report-alespec-issue/SKILL.md	557b4a3b0559f919241da8a2a1be82c22c1f9c8bfc1bad15e3c1993cf0ba4dda
 codex/hu-hu/isolated	.agents/skills/as-report-bug/SKILL.md	98d4ee2fdfaabcf99f213e66593fc83ccfab892391aa10737a90fc68cd84921a
 codex/hu-hu/isolated	.agents/skills/as-run-tests/SKILL.md	fc326be68fec21678a51f2084dc8f7a056826b7f398e1d401238c2cf90f8bb9e
@@ -1714,7 +1714,7 @@ copilot/en-en/isolated	.github/skills/as-brainstorm/SKILL.md	13688159ed6351c23c1
 copilot/en-en/isolated	.github/skills/as-cycle-status/SKILL.md	497ed03b075572187bd2d5ca75cf4732fa9438d7c9205a6fc60128da9894e596
 copilot/en-en/isolated	.github/skills/as-export-doc/SKILL.md	3b1be92617b91c98d8109e0a86df53898a30e0ccc19c3cd6811fbffb167cfdba
 copilot/en-en/isolated	.github/skills/as-manual-test-plan/SKILL.md	20f552a379e8db67ef1863e1b103bd4b094646e32a09161f976c63e390df944e
-copilot/en-en/isolated	.github/skills/as-quick-flow/SKILL.md	88a3416f355e73b3ce6b7adaf24b31fbf2bd93c731aa1e7437570dbe3e43ae5b
+copilot/en-en/isolated	.github/skills/as-quick-flow/SKILL.md	6ee207e2ee131ab229246eeef8b41d7332a487a63664206e10c3a8dfe3ca4523
 copilot/en-en/isolated	.github/skills/as-report-alespec-issue/SKILL.md	9d3eaa54dd8083f2779ab6f071ecd6920f39b61a0b10932d1e6f3658190025f4
 copilot/en-en/isolated	.github/skills/as-report-bug/SKILL.md	87916732322e1b34ae7a1c8a2e7d94bf66bab62a86bda64b7efd2630e3e6d3e7
 copilot/en-en/isolated	.github/skills/as-run-tests/SKILL.md	fad0511e604e754c338aa18daa70c7044258f143beadf2809b67f2e2172231b0
@@ -1815,7 +1815,7 @@ copilot/en-hu/isolated	.github/skills/as-brainstorm/SKILL.md	abc973c9f64e38944f8
 copilot/en-hu/isolated	.github/skills/as-cycle-status/SKILL.md	ee1eb6fc6ea394261585c47a3dc71399a96e75b90a66cd161ebfd7d89a1b492b
 copilot/en-hu/isolated	.github/skills/as-export-doc/SKILL.md	5ce67c6841abd39fb559ff637e29bda951c6aa8d9886fc8f3e7d0330ca8dc0c3
 copilot/en-hu/isolated	.github/skills/as-manual-test-plan/SKILL.md	7fdb5410b2915a5ae5ac4ea93744f51fc722796387a26eb7593ed54fc978b162
-copilot/en-hu/isolated	.github/skills/as-quick-flow/SKILL.md	2f4f2c3dfcede4b904112490c369e55003322beb0ade8dbb352381c79209b3e9
+copilot/en-hu/isolated	.github/skills/as-quick-flow/SKILL.md	85bc179760cfb1410ee5458b94f1bb992b133d23dbaaa72e3aab47511be3bcd9
 copilot/en-hu/isolated	.github/skills/as-report-alespec-issue/SKILL.md	d9a6de3bd0a9a858fec5986b4e0779ed5f2f272b6a7981a91cde2cfc1238b69b
 copilot/en-hu/isolated	.github/skills/as-report-bug/SKILL.md	c6671edac424ab2bd4c00c0dcfb498fae34b3e52106a6eb1ebcc1e0b9ae7f46b
 copilot/en-hu/isolated	.github/skills/as-run-tests/SKILL.md	80f2398ffd03e557774be9ba4d734024021b3fa9c4ed108b816421d0399f28c0
@@ -1916,7 +1916,7 @@ copilot/hu-en/isolated	.github/skills/as-brainstorm/SKILL.md	6999168469a66e06651
 copilot/hu-en/isolated	.github/skills/as-cycle-status/SKILL.md	cb8757d5c797ae765376f435a6d6825d4830085cbb0ae3d7df2bd519cf1196da
 copilot/hu-en/isolated	.github/skills/as-export-doc/SKILL.md	30add991a48086427c4202983e710a237c5f31576906ab4ab0214a9bf0e1eb2e
 copilot/hu-en/isolated	.github/skills/as-manual-test-plan/SKILL.md	a1f39457e68be460cb2d8cd1f9400c07f3bf08688693b559b0c7376dc8f40f80
-copilot/hu-en/isolated	.github/skills/as-quick-flow/SKILL.md	87bdc648987653e5884d4f06d0a60e9575c42be200b89dd66357d81bdeadef9b
+copilot/hu-en/isolated	.github/skills/as-quick-flow/SKILL.md	f2223b65870fdb458ebc1a90defec3db9f1f2c48c16b537d8498e18294215683
 copilot/hu-en/isolated	.github/skills/as-report-alespec-issue/SKILL.md	e504c9a313ddc9759dee79432bd10b203322c02bc4bf6b955d6649cc7b56eaf3
 copilot/hu-en/isolated	.github/skills/as-report-bug/SKILL.md	985cf467c6e712b4728e4c702944ff9b827dddfe576bf9233b4d07ddc0c66fef
 copilot/hu-en/isolated	.github/skills/as-run-tests/SKILL.md	09f8547624ca4a8b2f08db22ba30fd5723b95ce833926a38d51764ad79364829
@@ -2017,7 +2017,7 @@ copilot/hu-hu/isolated	.github/skills/as-brainstorm/SKILL.md	a7578c6b3009c0676f9
 copilot/hu-hu/isolated	.github/skills/as-cycle-status/SKILL.md	1ca0b4debfc9b24a056affbd7234d04540aa0d113a348295026f0dd5ccb8fca6
 copilot/hu-hu/isolated	.github/skills/as-export-doc/SKILL.md	be919b47a4aefa1fceb8b9d4dc8baa6e63575a517238f754639e3d08687f02a6
 copilot/hu-hu/isolated	.github/skills/as-manual-test-plan/SKILL.md	2baefc7255b8491edc052d64fd0c5b6838226a0ea69fad815d7734d986db1f21
-copilot/hu-hu/isolated	.github/skills/as-quick-flow/SKILL.md	1446815b1fee9be08cb5ae4984c6c0741b052fabbeb1ca332c2da6e57c3932af
+copilot/hu-hu/isolated	.github/skills/as-quick-flow/SKILL.md	24f379bcd0e09aedb29be861cd325369aad1b5bd11a96313a0f757f8a1c82be0
 copilot/hu-hu/isolated	.github/skills/as-report-alespec-issue/SKILL.md	8804e3dc0ce3689903bc2716c27c741f983e8f51efd3b5600cc1eba124c6a543
 copilot/hu-hu/isolated	.github/skills/as-report-bug/SKILL.md	14e3f45c96774e0c77e878a2211f02e8e235af85f8accf4f3368df31ce9ae704
 copilot/hu-hu/isolated	.github/skills/as-run-tests/SKILL.md	9960bc53be7eda2ad8644bf17df4224d608b36a0db5892ad89d7513302590846
@@ -2118,7 +2118,7 @@ cursor/en-en/isolated	.cursor/skills/as-brainstorm/SKILL.md	b694e2c3a77a10880d21
 cursor/en-en/isolated	.cursor/skills/as-cycle-status/SKILL.md	79c844c2c2e77abbca5088790daeabc3b4009f77efa8907662cd54ef208b231f
 cursor/en-en/isolated	.cursor/skills/as-export-doc/SKILL.md	3bee1f2640baf255df90e30d2b99cb711fc4d36136a9483619fb71bcbeee37fe
 cursor/en-en/isolated	.cursor/skills/as-manual-test-plan/SKILL.md	42aa385378994a0a179d91b07d9aa5f91c00f9e58b078f892dcb9661eff46dd3
-cursor/en-en/isolated	.cursor/skills/as-quick-flow/SKILL.md	8aa0823a8b6e9b708eac1982112f6c3ce0c8e117bdf791eb8711a25beb00bdce
+cursor/en-en/isolated	.cursor/skills/as-quick-flow/SKILL.md	faaa467fe85aadfb9f45666001e94e208b77200c78454cb256d67a83c228e6fe
 cursor/en-en/isolated	.cursor/skills/as-report-alespec-issue/SKILL.md	24e270eb107ae4246a09e1d7165359b93accf350e7e4d32a08336a0520998917
 cursor/en-en/isolated	.cursor/skills/as-report-bug/SKILL.md	82e79411e0bfdd0a3ae9c0618b92f0a1af1185f7d976cfa7f0b44d67d0421a6e
 cursor/en-en/isolated	.cursor/skills/as-run-tests/SKILL.md	83400b61ce8ae2ab0fdfcca30fd5a12ac3ad077adcf0328be6ade6e0ed71cb47
@@ -2219,7 +2219,7 @@ cursor/en-hu/isolated	.cursor/skills/as-brainstorm/SKILL.md	11d089fc6bdeb725fba6
 cursor/en-hu/isolated	.cursor/skills/as-cycle-status/SKILL.md	fab2f1263490bcedc1d09aa6fab5e2e0e6ef30874bc53c99d2c24fbb9e22c2b9
 cursor/en-hu/isolated	.cursor/skills/as-export-doc/SKILL.md	d36b5ec67d900fb62e59cf660a534657982775c4294aa30064557b8e03b7003c
 cursor/en-hu/isolated	.cursor/skills/as-manual-test-plan/SKILL.md	736c44d774acedb434b3fec3276ae93d4589c3e69ea994a756b5987f580245ea
-cursor/en-hu/isolated	.cursor/skills/as-quick-flow/SKILL.md	0d472eacf20c66ee7fb96e1d197ffe7ffb89c0dfa85c6e3140066f697d2a119e
+cursor/en-hu/isolated	.cursor/skills/as-quick-flow/SKILL.md	2f90f7ddffb15106ad329dabe1cd01d5926bb0910e759186d612cc63ec982bc3
 cursor/en-hu/isolated	.cursor/skills/as-report-alespec-issue/SKILL.md	e079373f6f774008f5715e104ae9482a2c8c5b682582eb3c92e3fc11f66724f8
 cursor/en-hu/isolated	.cursor/skills/as-report-bug/SKILL.md	2492152504457671fcfa40b914afda46a5e92a18f3209e865e71b9901d7617d3
 cursor/en-hu/isolated	.cursor/skills/as-run-tests/SKILL.md	bdd37cf366e068fe823a2b6db481fcd72e87f104ac2710c013680e93d7db441f
@@ -2320,7 +2320,7 @@ cursor/hu-en/isolated	.cursor/skills/as-brainstorm/SKILL.md	b737732cc426083b90b0
 cursor/hu-en/isolated	.cursor/skills/as-cycle-status/SKILL.md	1aa4d928fe9e1a5deb4350b1a5d8a62060eb263067f7dba6808321bd45bf5b04
 cursor/hu-en/isolated	.cursor/skills/as-export-doc/SKILL.md	c9bdf70e7d105c1cfbb601414fbdd712621b48f6afc0472089d1cbde59cf2d62
 cursor/hu-en/isolated	.cursor/skills/as-manual-test-plan/SKILL.md	26cb409d342f6af3eebbfc42df9b405d094fda5f4ea3f8de6ce86a1ec4132258
-cursor/hu-en/isolated	.cursor/skills/as-quick-flow/SKILL.md	c74ba4cf9217a9f2442afb669d57428225ad0f27a710452068e93f04149cca6f
+cursor/hu-en/isolated	.cursor/skills/as-quick-flow/SKILL.md	176b9f46f5de6d8ba57ecfba068e9f64b99f4f231a100179ba29602c6cec288b
 cursor/hu-en/isolated	.cursor/skills/as-report-alespec-issue/SKILL.md	5859c53fd1a47bf26527103d58ad03e75fd6c92752b6833dc29c1cb63094d1dc
 cursor/hu-en/isolated	.cursor/skills/as-report-bug/SKILL.md	f8004b8b972faf9eec4ec1c839aff35d2a3d70183fe791435b7af09137d0c401
 cursor/hu-en/isolated	.cursor/skills/as-run-tests/SKILL.md	51934117ebc06545be9d3b9b18e163b76a3cf9c01d2e490f0d743be271968315
@@ -2421,7 +2421,7 @@ cursor/hu-hu/isolated	.cursor/skills/as-brainstorm/SKILL.md	34bf8b3a42fdcfa56d1b
 cursor/hu-hu/isolated	.cursor/skills/as-cycle-status/SKILL.md	583ad1bcc45d706d2f8a9099583c16dcf2d3b25184f691d61a11845119824f27
 cursor/hu-hu/isolated	.cursor/skills/as-export-doc/SKILL.md	60c2dc96c2a61ddf2c7e4eaecb4b34886616ff0bcb423816019c4aaec99982c9
 cursor/hu-hu/isolated	.cursor/skills/as-manual-test-plan/SKILL.md	0bd1446fdce49da2a1a29777706ef61e662697454703de05b111b25b664ecb8c
-cursor/hu-hu/isolated	.cursor/skills/as-quick-flow/SKILL.md	c5a99ff69f5c5cdb45351414cabd2ed49e4c3a2206260472b8cd536ebdacc4e3
+cursor/hu-hu/isolated	.cursor/skills/as-quick-flow/SKILL.md	6ca4fbbb20b6ab632936da100286361b0b20bb183cfecebcd2aa99554cf4b462
 cursor/hu-hu/isolated	.cursor/skills/as-report-alespec-issue/SKILL.md	5881241572b57195fe4df79ec34d40e58f70ae910cd150da374afe6d5d532ac9
 cursor/hu-hu/isolated	.cursor/skills/as-report-bug/SKILL.md	80af73f523309f3393af655f49591f484eb07bda5c5d69c5fb256040a4cb3f2e
 cursor/hu-hu/isolated	.cursor/skills/as-run-tests/SKILL.md	dd377edbe8dc08254e9824494bb18ad57ccd4fb063391118d92db5ca7d55b058
