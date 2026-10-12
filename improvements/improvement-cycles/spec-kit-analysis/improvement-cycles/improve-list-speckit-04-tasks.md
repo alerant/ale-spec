@@ -28,11 +28,12 @@
 - [x] `Q10` → az `igazolva` a JUnit-fájlból (`D5`)
 - [x] `Q11` → a telepített sablonok azonosítói rövid szójegyzékben a `troubleshooting.md`-ben (`D10`)
 - [x] `Q12` → a nyitólapok címsorai is számozás nélkül (`D10`)
-- [x] `Q13` → a quick start a munka végi teljes futás után, annak naplójából (`D8`)
+- [x] `Q13` → ~~a quick start a munka végi teljes futás után~~ — a `Q14` felülírta (`D8`)
 - [x] validálás, 2. kör (`-validation.md`, „2. kör”): 15 lelet — 13 javítható átvezetve, 2 döntés kell → `Q14`, `Q15`
 - [x] `Q14` → a quick start egy célzott, szűkített T3-futásból, a záró teljes futás előtt; egy teljes futás (`D8`; a `Q13` helyett)
-- [x] `Q15` → az apró út POC-mankó nagyon apró változásra, figyelmeztetéssel és előzetes elutasítással; verzió csak kérésre (MINOR); az SDLC-elv kivétele (`D1`, `D6`)
-- [ ] validálás, 3. kör (szűkített: a 2. kör átvezetése)
+- [x] `Q15` → az apró út POC-mankó nagyon apró változásra, figyelmeztetéssel és előzetes elutasítással; verzió csak kérésre (PATCH — a Felhasználó pontosítása); az SDLC-elv kivétele (`D1`, `D6`)
+- [x] validálás, 3. (utolsó, szűkített) kör (`-validation.md`, „3. kör”): 12 lelet — 11 javítható átvezetve, 1 döntés kell → `Q16`
+- [x] `Q16` → No-VCS projektben az apró út nem indul, a quick-flow-t ajánlja (`D1`)
 
 ## C. Végrehajtás
 
@@ -40,17 +41,17 @@
 - [ ] `P2` — `shared/untrusted-input.md`, beemelve a `report-bug`, a `brainstorm` és a `report-alespec-issue` skillbe (`D2`) — doksi: `skills-and-agents.md` (a három sor), `alespec-sdlc.md` (269.), directory-structure (55.)
 - [ ] `P3` — `report-bug`: `as-researcher` (frontmatter `subagents:`, `subagent-missing`), ítélet, súlyosság, gyanús kódút, `Reprodukáló teszt neve`, „nem hiba” lezárás; a `phase-close.py` `unincorporated_bug`-ja csak a `Rögzítve` hibajegyet számolja; az ágens `called_by`-ja és Mód B hívó-listája; T0 (`D4`, `D5`) — doksi: `skills-and-agents.md` (skill- és agent-index), `cycle-artifacts.md` (40.), `full-flow.md` 4.3, `alespec-sdlc.md` 5.1, 5.2, `model-selection.md`, directory-structure (74., 381.)
 - [ ] `P4` — `cycle-status.py`: hibajegyenként `igazolva` / `nem igazolt` / `nem hiba`, a JUnit-fájlból; T0 (`D5`, `Q10`) — doksi: `skills-and-agents.md` (31.), `full-flow.md` (284.), directory-structure (378.)
-- [ ] `P5` — `brainstorm`: „nem csináljuk”, `Ellenérvek`, `Miből látszik a siker`, `rejected`; az apró út az átadásban (`Q15`); az `01` átviszi a sikermérőt, `rejected`-nél megáll (`D6`) — doksi: `skills-and-agents.md`, `routes.md` 1.1, `cycle-artifacts.md` (91.), directory-structure (41., 355.)
-- [ ] `P6` — `/as-small-change`: skill (POC-figyelmeztetés, előzetes elutasítás), `small-change-check.py` (quick-flow / teljes ciklus ajánlás), `phase-commit.py` / `phase-close.py` / `cycle-open.py` / `main-ahead-check.py` / `doc_parsers.py` / `version-bump.py --small-change`, a `conventions.md` mezője, leírások; T0-esetek; a `small-change` T3-esete válaszlappal (`D1`, `Q15`) — doksi: `routes.md`, `lightweight-flow.md`, `skills-and-agents.md` (index, 36., 38.), `quality-gates.md` (150–169.), `conventions.md` (37., 40., 98., új mező), `platform-integration.md` (39.), `alespec-sdlc.md` (2.1, 255., 269.), README („Teljes ciklus vs. quick flow”, 162.), directory-structure (139., 148., 149., 171., 283., `version-bump.py`)
+- [ ] `P5` — `brainstorm`: „nem csináljuk”, `Ellenérvek`, `Miből látszik a siker`, `rejected`; az `01` átviszi a sikermérőt, `rejected`-nél megáll (`D6`) — doksi: `skills-and-agents.md`, `routes.md` 1.1, `cycle-artifacts.md` (91.), directory-structure (41., 355.)
+- [ ] `P6` — `/as-small-change`: skill (POC-figyelmeztetés, előzetes elutasítás), `small-change-check.py` (quick-flow / teljes ciklus ajánlás), `phase-commit.py` / `phase-close.py` / `cycle-open.py` / `main-ahead-check.py` / `doc_parsers.py` / `version-bump.py --small-change` (PATCH, kérésre), No-VCS-ben nem indul (`Q16`), a `brainstorm` átadó sora (`:39`, BS17, `:180`), a telepített `conventions.md` verzió-szövege (`lang/*/00-project-setup.md:156`), a `conventions.md` mezője, leírások; T0-esetek; a `small-change` T3-esete válaszlappal (`D1`, `Q15`) — doksi: `routes.md`, `lightweight-flow.md`, `skills-and-agents.md` (index, 36., 38.), `quality-gates.md` (150–169.), `conventions.md` (37., 40., 98., új mező), `platform-integration.md` (39.), `alespec-sdlc.md` (2.1, 2.2 tábla 43–44., 255., 269.), `conventions.md` (22.), `skills-and-agents.md` (24.), `routes.md` 1.1 (25.), README („Teljes ciklus vs. quick flow”, 162.), directory-structure (139., 148., 149., 171., 283., `version-bump.py`, `VERSION` 274.)
 - [ ] `P7` — `08`: a bootstrap-választás; az `as-doc-sync-planner` kódbázis-módja (`D9`) — doksi: `living-docs.md` (66.), `skills-and-agents.md` (agent-index), directory-structure
-- [ ] `P8` — README: belépő tábla, előfeltételek, hét parancs; a parancstábla a `skills-and-agents.md`-be (`D7`) — doksi: README (eleje), `installation.md` (20.), `skills-and-agents.md`, directory-structure (22–23.)
+- [ ] `P8` — README: belépő tábla, előfeltételek, hét parancs; a parancstábla a `skills-and-agents.md`-be (`D7`) — doksi: README (eleje; minden címsor számozás nélkül, `Q12`), `installation.md` (20.), `skills-and-agents.md`, directory-structure (22–23.)
 - [ ] `P9` — `existing-project.md`, `concepts.md` (`D9`, `D10`) — doksi: `docs/*/README.md` index, README „Dokumentáció”, directory-structure (30.)
 - [ ] `P10` — a doksi szerkezete: számozás, linkek, azonosítók, `troubleshooting.md` (szójegyzékkel), `DG11`, `DG12` a `docs/`-ra és a nyitólapra (`D10`, `Q11`, `Q12`) — doksi: minden `docs/*` oldal, `docs/*/README.md` index, README (Dokumentáció-tábla), `upgrade.md`, `framework-development.md` (27.), directory-structure (137.)
-- [ ] `P11` — a kör többi T3-esete és válaszlapja (`report-bug`, `brainstorm`, `08`); utána a célzott, szűkített T3-futás (`dev`) a quick start forrásának (`D11`, `Q14`)
+- [ ] `P11` — a kör többi T3-esete és válaszlapja (`report-bug`, `brainstorm`, `08`); utána a célzott, szűkített T3-futás (`dev`, két parancs, `D8`) a quick start forrásának (`D11`, `Q14`)
 - [ ] `P12` — quick start végigvitt példával, a célzott T3-futás záró üzeneteiből (`D8`, `Q14`) — doksi: `quick-start.md`, `full-flow.md` 4.7, `docs/*/README.md` (14.), README Dokumentáció-tábla (294.)
 - [ ] `P13` — a meta-prompt, a záró söprés (`E11`, a `P12` után) — doksi: a meta-prompt (workflow, táblák, 7. és 9. pont, ágens-felsorolás, a kör bekezdése); a 9. szakasz minden sora átvezetve
 - [ ] `E1` apró út: egy hívás, egy jóváhagyás, ellenőrzés, commit, beolvasztás
-- [ ] `E2` előzetes elutasítás, POC-figyelmeztetés; a méret-őr (quick-flow / teljes ciklus) és a bukott teszt megállít; MINOR csak kérésre; futó ciklus ágán nem indul
+- [ ] `E2` előzetes elutasítás, POC-figyelmeztetés; a méret-őr (quick-flow / teljes ciklus) és a bukott teszt megállít; PATCH csak kérésre; No-VCS-ben nem indul; futó ciklus ágán nem indul
 - [ ] `E3` bemásolt utasítás idézve, token kitakarva, a titok-literál megállít
 - [ ] `E4` „elvárt viselkedés” ítélet, felfüggesztés nélkül
 - [ ] `E5` `igazolva` csak zöld reprodukáló teszttel
