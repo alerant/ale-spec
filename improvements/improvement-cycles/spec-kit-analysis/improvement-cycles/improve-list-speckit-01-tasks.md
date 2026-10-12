@@ -37,7 +37,7 @@
 ## C. Végrehajtás
 
 - [x] `P1` — bash 3.2 (`lower()`, a `read -i` helyett Windows-mintájú előtöltés) és `install.ps1` BOM; a három gépi őr (`D1`)
-- [ ] `P2` — rendrakás: státuszsor, `as-mine/` és `docs/talks/` → `demo/to-be-reviewed/`, symlink-szöveg és függvénynév, `VERSION` + `export-subst` (`D9`)
+- [x] `P2` — rendrakás: státuszsor, `as-mine/` és `docs/talks/` → `demo/to-be-reviewed/`, symlink-szöveg és függvénynév, `VERSION` + `export-subst` (`D9`)
 - [ ] `P3` — a nyilvántartás fájllistája: `write_tracked()`, `schema: 2`, a három fájlfajta, `source_url` (`D2`, `D7`)
 - [ ] `P4` — `--plan` a helperben; módosítás-felismerés, takarítás, a lista nélküli telepítés megállítása; a kézi takarító listák kivezetése (`D3`, `D4`)
 - [ ] `P5` — `--uninstall` / `-Uninstall` (`D5`)
@@ -55,7 +55,7 @@
 - [ ] `E6` ütköző projektfájl, `--force` sem írja felül
 - [ ] `E7` `--verify`, `--check`, `source_url` hitelesítő adat nélkül; az `/as-version` skill és leírása mindkét nyelven
 - [ ] `E8` a Codex hívási alakja mérve
-- [ ] `E9` státuszsor, `demo/to-be-reviewed/`, symlink, zip-verzió
+- [x] `E9` státuszsor, `demo/to-be-reviewed/`, symlink, zip-verzió
 - [ ] `E10` `upgrade.md`, nincs migrációs doboz
 - [ ] `E11` `as-` előtagú subagentek
 - [ ] `E12` lista nélküli telepítés megáll

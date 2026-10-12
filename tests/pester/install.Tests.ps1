@@ -15,7 +15,7 @@ BeforeAll {
     # A forrás másolata: a telepítő a saját mappájába írja a `history` fájlt.
     function New-Source {
         $s = New-TempDir
-        foreach ($x in 'prompts', 'docs', 'install.ps1', 'install.sh') {
+        foreach ($x in 'prompts', 'docs', 'install.ps1', 'install.sh', 'VERSION', '.gitattributes') {
             Copy-Item -Recurse -Path (Join-Path $script:REPO $x) -Destination $s
         }
         return $s
@@ -597,5 +597,24 @@ Describe 'install.ps1' {
         $got1 | Should -Be '/as-create-pr input: @specs/cycle-01-x'
         $code2 | Should -Be 0
         $got2 | Should -Be '/as-create-pr input: @specs/cycle-01-x'
+    }
+
+    # ── a git nélküli forrás verziója ───────────────────────────────────────
+
+    # @case T1-080
+    It 'T1-080 git nélküli forrás: a VERSION-ből, kitöltetlenül unknown' {
+        Install-Ok @('-Platform', 'claude') | Out-Null
+        (Get-Content (Join-Path $PROJ '.claude/alespec-install.json') -Raw | ConvertFrom-Json).version | Should -Be 'unknown'
+        Push-Location $SRC
+        try {
+            & git init -q; & git add -A; & git -c user.name=t -c user.email=t@t commit -qm x
+            & git -c user.name=t -c user.email=t@t tag -a v9.9.9 -m v9.9.9
+            $arch = New-TempDir
+            & sh -c "git archive HEAD | tar -C '$arch' -xf -"
+        } finally { Pop-Location }
+        (Get-Content (Join-Path $arch 'VERSION')).Trim() | Should -Be 'v9.9.9'
+        $script:INSTALL = Join-Path $arch 'install.ps1'
+        Install-Ok @('-Platform', 'claude', '-Force') | Out-Null
+        (Get-Content (Join-Path $PROJ '.claude/alespec-install.json') -Raw | ConvertFrom-Json).version | Should -Be 'v9.9.9'
     }
 }

@@ -21,7 +21,7 @@
 
 **A cycle leaves a production-ready unit behind it** — not a prototype. Tests written and executed, static analysis, code review, up-to-date system documentation and code integrated back into the main branch, all with committed evidence. The process does not end because the agent declares itself done; it ends because the **deterministic gates** are green.
 
-> **Status: alpha — there is no stable release yet.** The prompt contracts are hardened round by round, so an update can bring **breaking changes** to an already-installed project (a renamed artifact or cycle folder, a new mandatory gate). If you need a fixed state, install from a tagged version or pin a commit instead of following `main`.
+> **Status: stable since `v1.0.0`; install from a tagged release.**
 
 ## 1. Installation — quickstart
 

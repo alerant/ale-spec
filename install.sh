@@ -3,7 +3,7 @@ set -euo pipefail
 
 # ─────────────────────────────────────────────────────────────────────────────
 # AleSpec Installer
-# Telepíti az AleSpec agent-eket és skill-eket a célprojektbe symlink-ekkel.
+# Telepíti az AleSpec agent-eket és skill-eket a célprojektbe (a fájlokat másolja).
 # Supports: Google Antigravity CLI, Claude Code, GitHub Copilot (CLI & IDE)
 # ─────────────────────────────────────────────────────────────────────────────
 
@@ -153,7 +153,7 @@ show_welcome() {
   echo -e "  ${WHITE}${BOLD}Üdvözöllek az AleSpec telepítőben!${RESET}"
   echo ""
   echo -e "  ${GRAY}Ez a script beállítja az AleSpec agent-eket és skill-eket"
-  echo -e "  a célprojektedben symlink-ek segítségével.${RESET}"
+  echo -e "  a célprojektedben (a fájlokat a projektbe másolja).${RESET}"
   echo ""
   echo -e "  ${DIM}AleSpec forrás: ${CYAN}${SCRIPT_DIR}${RESET}"
   echo ""
@@ -552,7 +552,7 @@ lang_label() {
 # Visszatérési értékek: 0=felülír, 1=kihagy, 2=abort
 handle_conflict() {
   local target="$1"
-  local type="$2" # "mappa" vagy "symlink" vagy "fájl"
+  local type="$2" # "mappa" vagy "fájl"
 
   warn "Már létezik: ${DIM}${target}${RESET} (${type})"
   echo -ne "    ${YELLOW}?${RESET} Felülírás / Kihagyás / Megszakítás? [${BOLD}f${RESET}/${BOLD}k${RESET}/${BOLD}m${RESET}]: "
@@ -887,7 +887,7 @@ install_codex() {
 }
 
 # ── 3. lépés: Másolás és Konfigurálás (Orchestrator) ─────────────────────────
-create_symlinks() {
+install_platforms() {
   step "3. lépés: Telepítés"
   echo ""
 
@@ -1202,7 +1202,7 @@ main() {
   ask_languages
   ask_sdd_mode
   build_helper_ci_args
-  create_symlinks
+  install_platforms
   # A célmappa megjegyzése a következő futtatáshoz (lásd `history` fájl).
   [[ -n "${PROJECT_PATH}" ]] && save_history "${PROJECT_PATH}" "${PLATFORM_CHOICE}"
   show_summary

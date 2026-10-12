@@ -46,7 +46,7 @@ _PLATFORM_FUNCS = {
 }
 
 DOC_PATTERNS = ("docs/*", "README.md", "README-HU.md", "improvements/*", "*.md",
-                ".gitignore", "LICENSE", "demo/*", "history/*", "as-mine/*")
+                ".gitignore", "LICENSE", "demo/*", "history/*")
 
 
 @dataclass

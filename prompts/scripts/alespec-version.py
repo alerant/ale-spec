@@ -89,6 +89,9 @@ def head_of(info):
     """A sor első fele: a forrás (verzió, branch, commit) — a platform és a dátum nélkül."""
     t = _text(info.get("project_lang"))
     if info.get("source") == "no-git" or not info.get("commit"):
+        version = info.get("version")
+        if version and version != "unknown":
+            return f"ale-spec {version} {t['no_git']}"
         return f"ale-spec {t['no_git']}"
     sha = info["commit"][:7]
     branch = info.get("branch")

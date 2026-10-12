@@ -21,7 +21,7 @@
 
 **Egy ciklus a végén production-ready egységet hagy maga után** — nem prototípust. Megírt és lefuttatott teszteket, statikus elemzést, kódreview-t, naprakész rendszerdokumentációt és a fő ágba visszaintegrált kódot, mindezt commitolt bizonyítékkal. A folyamat nem attól ér véget, hogy az ágens késznek mondja magát, hanem attól, hogy a **determinisztikus kapuk** zöldek.
 
-> **Státusz: alpha — még nincs stabil kiadás.** A prompt-kontraktusokat körönként keményítjük, ezért egy frissítés **töréses változást** hozhat egy már telepített projektben (átnevezett artefaktum vagy ciklusmappa, új kötelező kapu). Ha rögzített állapot kell, tagelt verzióról telepíts, vagy rögzíts egy commitot ahelyett, hogy a `main`-t követnéd.
+> **Státusz: stabil, `v1.0.0` óta; címkézett kiadásról telepíts.**
 
 ## 1. Telepítés — quickstart
 

@@ -1596,6 +1596,17 @@ def _git_out(src_dir, *args):
     return r.stdout.strip() if r.returncode == 0 else None
 
 
+def archive_version(src_dir):
+    """A `VERSION` fájl `git describe` alakja, vagy `unknown` (kitöltetlen helyőrző, nincs fájl)."""
+    try:
+        text = (Path(src_dir) / "VERSION").read_text(encoding="utf-8").strip()
+    except OSError:
+        return "unknown"
+    if not text or "$Format" in text or "%(" in text:
+        return "unknown"
+    return text.split()[0]
+
+
 def source_version(src_dir):
     """A forrás-repó állapota: {source, branch, commit, dirty, version, snapshot,
     base_version, commits_since, docs_ref}.
@@ -1603,12 +1614,21 @@ def source_version(src_dir):
     Kiadás (`snapshot: false`): a HEAD pontosan egy `v*` címkén áll, és a forrás tiszta —
     a `version` maga a címke. Minden más telepítés snapshot (`snapshot: true`): a `version`
     a legközelebbi `v*` címkéhez mért `git describe --long` alak (`v1.0.0-27-g350e898` =
-    a `v1.0.0` után 27 committal); elérhető címke nélkül `untagged-<commit>`. A verzió így
-    git-forrásnál sosem `null`; csak git nélküli forrásnál az, mert ott nem tudható."""
+    a `v1.0.0` után 27 committal); elérhető címke nélkül `untagged-<commit>`.
+
+    Git nélküli forrásnál (zip, `git archive`) a `VERSION` fájlból: a `git archive` a
+    `$Format:%(describe)$` helyőrzőt a `git describe` alakjára cseréli (`.gitattributes`
+    `export-subst`); kitöltetlen helyőrzőnél vagy a fájl nélkül `unknown`. A verzió így
+    sosem `null`."""
     if _git_out(src_dir, "rev-parse", "--is-inside-work-tree") != "true":
+        version = archive_version(src_dir)
+        m = re.match(r"^(.+)-(\d+)-g([0-9a-f]+)$", version)
+        tagged = version != "unknown" and not m
         return {"source": "no-git", "branch": None, "commit": None, "dirty": None,
-                "version": None, "snapshot": None, "base_version": None, "commits_since": None,
-                "docs_ref": "main"}
+                "version": version, "snapshot": not tagged,
+                "base_version": m.group(1) if m else None,
+                "commits_since": int(m.group(2)) if m else None,
+                "docs_ref": version if tagged else "main"}
     commit = _git_out(src_dir, "rev-parse", "HEAD")
     branch = _git_out(src_dir, "rev-parse", "--abbrev-ref", "HEAD")
     branch = None if branch in (None, "HEAD") else branch
@@ -1659,8 +1679,8 @@ def print_install_version(src_dir, info):
     spec.loader.exec_module(mod)
     print(f"  ale-spec verzió: {mod.format_line(info)}")
     print(f"  dokumentáció-linkek: {doc_url(src_dir, '<oldal>', '<horgony>')}")
-    if info.get("source") == "no-git":
-        print("  (a forrás nem git-repó — a verzió nem rögzíthető; a `version` mező `null`)")
+    if info.get("source") == "no-git" and info.get("version") == "unknown":
+        print("  (a forrás nem git-repó, és a `VERSION` fájl nincs kitöltve — a `version` mező `unknown`)")
 
 
 # ── a `.alespec-secrets/` és a `.alespec-env/` mappa a célprojektben ──────

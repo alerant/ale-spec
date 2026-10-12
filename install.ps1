@@ -193,7 +193,7 @@ function Show-Welcome {
     Write-Host "  ${WHITE}${BOLD}Üdvözöllek az AleSpec telepítőben!${RESET}"
     Write-Host ""
     Write-Host "  ${GRAY}Ez a script beállítja az AleSpec agent-eket és skill-eket"
-    Write-Host "  a célprojektedben symlink-ek segítségével.${RESET}"
+    Write-Host "  a célprojektedben (a fájlokat a projektbe másolja).${RESET}"
     Write-Host ""
     Write-Host "  ${DIM}AleSpec forrás: ${CYAN}${SCRIPT_DIR}${RESET}"
     Write-Host ""
@@ -972,7 +972,7 @@ function Install-Codex {
 }
 
 # ── 3. lépés: Másolás és Konfigurálás (Orchestrator) ─────────────────────────
-function Create-Symlinks {
+function Install-Platforms {
     Write-Step "3. lépés: Telepítés"
     Write-Host ""
 
@@ -1247,7 +1247,7 @@ function Main {
     Ask-Languages
     Ask-SddMode
     Build-HelperCiArgs
-    Create-Symlinks
+    Install-Platforms
     # A célmappa megjegyzése a következő futtatáshoz (lásd `history` fájl).
     if (-not [string]::IsNullOrWhiteSpace($script:PROJECT_PATH)) {
         Save-History -Path $script:PROJECT_PATH -Platform $script:PLATFORM_CHOICE

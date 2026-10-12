@@ -555,3 +555,20 @@ load helpers
   assert_status 0
   [ "$(cat prompt.txt)" = "/as-create-pr input: @specs/cycle-01-x" ]
 }
+
+# ── a git nélküli forrás verziója ────────────────────────────────────────────
+
+# @case T1-080
+@test "T1-080 git nélküli forrás: a VERSION-ből, kitöltetlenül unknown" {
+  install_ok --platform claude
+  grep -q '"version": "unknown"' "$PROJ/.claude/alespec-install.json"
+  ( cd "$SRC" && git init -q && git add -A && git -c user.name=t -c user.email=t@t commit -qm x \
+      && git -c user.name=t -c user.email=t@t tag -a v9.9.9 -m v9.9.9 )
+  ARCH="${BATS_TEST_TMPDIR}/arch"
+  mkdir -p "$ARCH"
+  ( cd "$SRC" && git archive HEAD ) | tar -C "$ARCH" -xf -
+  [ "$(cat "$ARCH/VERSION")" = "v9.9.9" ]
+  run "$ARCH/install.sh" --platform claude --path "$PROJ" --force
+  assert_status 0
+  grep -q '"version": "v9.9.9"' "$PROJ/.claude/alespec-install.json"
+}

@@ -1,0 +1,3 @@
+# A `git archive` (és a GitHub zip-letöltése) a `VERSION` helyőrzőjét a forrás
+# `git describe` alakjára cseréli — a git nélküli telepítés ebből tudja a verzióját.
+VERSION export-subst

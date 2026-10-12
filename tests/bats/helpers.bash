@@ -7,7 +7,7 @@ setup() {
   SRC="${BATS_TEST_TMPDIR}/src"
   PROJ="${BATS_TEST_TMPDIR}/proj"
   mkdir -p "${SRC}" "${PROJ}"
-  tar -C "${REPO}" --exclude='__pycache__' -cf - prompts docs install.sh install.ps1 | tar -C "${SRC}" -xf -
+  tar -C "${REPO}" --exclude='__pycache__' -cf - prompts docs install.sh install.ps1 VERSION .gitattributes | tar -C "${SRC}" -xf -
   INSTALL="${SRC}/install.sh"
   # A bash 3.2-es futás (`tests/Containerfile.bash32`): a `bats` maga a kép bash 5-ével
   # fut (a bash 3.2 a nem ASCII tesztneveket nem kezeli), a telepítőt viszont a
