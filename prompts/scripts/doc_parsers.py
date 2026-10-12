@@ -49,7 +49,7 @@ import shutil
 import subprocess
 import sys
 
-from lang_keys import fld, sec, st, ui
+from lang_keys import commands, fld, sec, st, ui
 
 TABLE_ROW_RE = re.compile(r"^\|(?!\s*-)(.+)\|\s*$")
 SEPARATOR_ROW_RE = re.compile(r"^\|[\s:|-]+\|$")
@@ -435,13 +435,63 @@ def approved_drift_ids(cycle):
 
 
 # ── a deploy-szakasz állapota (a `conventions.md` `Deploy a teszt-környezetre`) ──
-# Egy olvasó, egy szabály: a `run-tests.py` (`dev-test` fázis, `--deploy-state`), az
-# `analyze-gate-check.py` (PH1) és a ciklusvég ebből dönt. Három állapot: `kész` (valós
-# parancs, health-check és visszaállító parancs), `under construction` (lesz deploy, de a
-# részletek még nem ismertek — parancs nélkül; a telepítőt építő ciklus tölti ki), `nincs`.
-# A mező hiánya (régi projekt): valós parancs → `kész`, `—` → `nincs`.
+# Egy olvasó, egy szabály: a `run-tests.py` (`dev-test` fázis, `--deploy-state`, `--sandbox`),
+# az `analyze-gate-check.py` (PH1, DA), a `validate-gate-check.py`, a `pr-round.py`, a
+# `cycle-status.py`, a belépő (`main-ahead-check.py`) és a ciklusvég ebből dönt.
+# Két állapot-mező, mindkettő ugyanazzal az öt angol literállal (fordítás nélkül, mint a
+# `PR submission` értékei): a valódi dev deployé (`Deploy állapota`) és a próba-telepítésé
+# (`Próba-telepítés állapota`) — a kettő eltérhet.
+#   `undecided`              még nem tudjuk, lesz-e
+#   `not-needed — <indok>`   nem kell
+#   `needed`                 kell, de a módja még nincs kitalálva
+#   `planned`                tudjuk, hogyan, még nincs megvalósítva (a megépítő ciklus tölti ki)
+#   `ready`                  kész (a dev deploynál valós parancs, health-check, visszaállító parancs)
+# A próba-telepítés módja külön mező (`Próba-telepítés módja`): `sandbox` · `local-cluster`,
+# `undecided` / `not-needed` / `needed` állapotnál `—`. A hiányzó mező nem következtetés
+# tárgya: hiba, a pótlás parancsával.
 
-DEPLOY_STATES = ("deploy_ready", "deploy_under_construction", "deploy_none")
+UNDECIDED = "undecided"
+DEPLOY_VALUES = ("undecided", "not-needed", "needed", "planned", "ready")
+# A nem kész állapotok: a `02` ezekre figyelmeztet, a ciklusvég és a validálás kihagyja.
+DEPLOY_OPEN = ("undecided", "needed", "planned")
+TRIAL_MODES = ("sandbox", "local-cluster")
+_FIELD_HINT_RE = re.compile(r"\s*_\(.*\)_\s*$")
+
+
+def _literal_field(body, key):
+    """Egy literál-mező nyers értéke (a záró `_(…)_` jegyzet és a backtickek nélkül);
+    `None`, ha a mező nincs a szövegben, `""`, ha üres."""
+    m = re.search(r"^\s*[-*]?\s*\*\*" + re.escape(fld(key)) + r":\*\*[ \t]*(.*)$", body or "",
+                  re.MULTILINE | re.IGNORECASE)
+    if not m:
+        return None
+    raw = _FIELD_HINT_RE.sub("", m.group(1)).replace("`", "").strip()
+    return "" if raw.startswith("_") else raw
+
+
+def _split_literal(raw):
+    """`not-needed — <indok>` → (`not-needed`, `<indok>`); a szó kisbetűsítve."""
+    parts = re.split(r"\s+[—–-]\s+", raw.strip(), maxsplit=1)
+    reason = parts[1] if len(parts) > 1 else ""
+    return parts[0].strip().lower(), reason.strip()
+
+
+def _deploy_value(body, key, errors, setup_cmd="/as-project-setup deploy"):
+    """Egy állapot-mező: (literál, indok, nyers). Hiányzó vagy ismeretlen érték → hiba a
+    pótlás parancsával, és `undecided` (a hívó a hibán áll meg, nem az értéken)."""
+    raw = _literal_field(body, key)
+    if raw is None or raw == "" or raw in ("—", "-"):
+        errors.append(ui("dp_state_missing", v1=fld(key), v2=" · ".join(f"`{v}`" for v in DEPLOY_VALUES),
+                         cmd=setup_cmd))
+        return UNDECIDED, "", raw
+    word, reason = _split_literal(raw)
+    if word not in DEPLOY_VALUES:
+        errors.append(ui("dp_c056", v1=fld(key), raw=raw, v2=" · ".join(f"`{v}`" for v in DEPLOY_VALUES),
+                         cmd=setup_cmd))
+        return UNDECIDED, "", raw
+    if word == "not-needed" and not reason:
+        errors.append(ui("dp_c061", v1=fld(key), v2="not-needed", v3=UNDECIDED, cmd=setup_cmd))
+    return word, reason, raw
 
 
 def _deploy_field(body, key):
@@ -470,32 +520,28 @@ def _deploy_command(body, key):
 
 
 def deploy_state(conventions_text):
-    """{"state": "deploy_ready" | "deploy_under_construction" | "deploy_none",
-    "command": str|None, "declared": bool, "errors": [..]} — a deploy-szakaszból."""
+    """A deploy-szakasz olvasata:
+    {"state": a dev deploy literálja, "reason": a `not-needed` indoka,
+     "command": str|None (csak `ready` mellett), "errors": [..],
+     "trial_status": a próba-telepítés literálja, "trial_reason": a `not-needed` indoka,
+     "trial_mode": `sandbox` | `local-cluster` | None,
+     "trial_target": True, ha van próba-cél (`ready` állapot, kitöltött móddal),
+     "open": [(mező, literál)] a nem kész állapotok (`undecided` · `needed` · `planned`),
+     ...}. Hiányzó vagy ismeretlen mező → hiba a `/as-project-setup deploy` paranccsal."""
     body = section_body(conventions_text or "", sec("cv_deploy"))
+    errors = []
     command = _deploy_field(body, "f_deploy_command") if body else None
-    m = re.search(r"^\s*[-*]?\s*\*\*" + re.escape(fld("f_deploy_state")) + r":\*\*[ \t]*(.*)$",
-                  body or "", re.MULTILINE | re.IGNORECASE)
-    raw = m.group(1).strip().strip("`").strip() if m else None
-    raw = raw if raw and not raw.startswith("_") else None
-    errors, state = [], None
-    if raw:
-        low = raw.lower()
-        state = next((k for k in DEPLOY_STATES if low.startswith(st(k).lower())), None)
-        if state is None:
-            errors.append(ui("dp_c056", v1=fld('f_deploy_state'), raw=raw, v2=" · ".join(f"`{st(k)}`" for k in DEPLOY_STATES)))
-    if state is None:
-        state = "deploy_ready" if command else "deploy_none"
-    if state == "deploy_ready":
+    state, reason, raw = _deploy_value(body, "f_deploy_state", errors)
+    if state == "ready":
         missing = [fld(k) for k in ("f_deploy_command", "f_deploy_health_check",
                                     "f_deploy_rollback_command") if not _deploy_field(body or "", k)]
         if missing:
-            errors.append(ui("dp_c057", v1=fld('f_deploy_state'), v2=st('deploy_ready'), v3=", ".join(f"`{m}`" for m in missing)))
+            errors.append(ui("dp_c057", v1=fld('f_deploy_state'), v2="ready", v3=", ".join(f"`{m}`" for m in missing)))
     elif command:
-        errors.append(ui("dp_c058", v1=fld('f_deploy_state'), v2=st(state), v3=fld('f_deploy_command'), v4=st('deploy_ready')))
+        errors.append(ui("dp_c058", v1=fld('f_deploy_state'), v2=state, v3=fld('f_deploy_command'), v4="ready"))
     tag = _deploy_field(body or "", "f_deploy_tag")
     registry = _deploy_field(body or "", "f_deploy_registry")
-    if state == "deploy_ready" and tag_names_registry(tag) and not registry:
+    if state == "ready" and tag_names_registry(tag) and not registry:
         errors.append(ui("dp_c048", v1=fld('f_deploy_tag'), tag=tag, v2=fld('f_deploy_registry')))
     smoke = _deploy_field(body or "", "f_package_smoke")
     smoke_none = bool(smoke) and smoke.lower().startswith("none")
@@ -503,16 +549,16 @@ def deploy_state(conventions_text):
     if smoke_none and not smoke_reasoned:
         errors.append(ui("dp_c049", v1=fld('f_package_smoke')))
     deploy_files = deploy_file_globs(body or "")
-    trial, trial_raw, trial_errors = _trial_deploy(body or "")
+    trial, trial_reason, trial_mode, trial_errors = _trial_deploy(body or "")
     errors.extend(trial_errors)
-    if state == "deploy_ready":
-        if trial is None and not trial_errors:
-            errors.append(ui("dp_c059", v1=fld('f_deploy_state'), v2=st('deploy_ready'), v3=fld('f_trial_deploy'), v4=st('trial_sandbox'), v5=st('trial_local_cluster'), v6=st('trial_none'), v7=st('trial_undecided')))
-        if not deploy_files:
-            errors.append(ui("dp_c060", v1=fld('f_deploy_state'), v2=st('deploy_ready'), v3=fld('f_deploy_files')))
-    if trial in ("trial_sandbox", "trial_local_cluster") and not deploy_files:
-        errors.append(ui("dp_c050", v1=fld('f_trial_deploy'), v2=st(trial), v3=fld('f_deploy_files')))
-    return {"state": state, "command": command if state == "deploy_ready" else None,
+    if state == "ready" and not deploy_files:
+        errors.append(ui("dp_c060", v1=fld('f_deploy_state'), v2="ready", v3=fld('f_deploy_files')))
+    trial_target = trial == "ready" and trial_mode is not None
+    if trial_target and not deploy_files:
+        errors.append(ui("dp_c050", v1=fld('f_trial_deploy_status'), v2=trial, v3=fld('f_deploy_files')))
+    open_fields = [(fld(k), v) for k, v in (("f_deploy_state", state), ("f_trial_deploy_status", trial))
+                   if v in DEPLOY_OPEN]
+    return {"state": state, "reason": reason, "command": command if state == "ready" else None,
             "declared": raw is not None, "errors": errors,
             "tag": tag, "registry": registry,
             "diagnostics": _deploy_command(body or "", "f_deploy_diagnostics"),
@@ -520,38 +566,34 @@ def deploy_state(conventions_text):
             "running_version": _deploy_command(body or "", "f_deploy_running_version"),
             "package_smoke_none": smoke if smoke_reasoned else None,
             "deploy_files": deploy_files,
-            "trial_deploy": trial, "trial_deploy_raw": trial_raw}
-
-
-TRIAL_MODES = ("trial_sandbox", "trial_local_cluster", "trial_none", "trial_undecided")
+            "trial_status": trial, "trial_reason": trial_reason, "trial_mode": trial_mode,
+            "trial_target": trial_target, "open": open_fields}
 
 
 def _trial_deploy(body):
-    """A `Próba-telepítés` mező: (kulcs | None, nyers érték | None, hibák).
-    A `nincs` csak indokkal érvényes (`nincs — <indok>`); a `még nincs kitalálva`
-    a nyitott állapot, a `nincs` ágán viselkedik."""
-    raw = _deploy_field(body, "f_trial_deploy")
-    if raw is None:
-        m = re.search(r"^\s*[-*]?\s*\*\*" + re.escape(fld("f_trial_deploy")) + r":\*\*[ \t]*`?(\S.*)$",
-                      body, re.MULTILINE | re.IGNORECASE)
-        # a `_deploy_field` az üres-szótár `nincs`-ét elnyeli — itt a `nincs` érték
-        raw = m.group(1).strip().strip("`").strip() if m and not m.group(1).startswith("_") else None
-        if raw and raw.lower() in ("—", "-", "n/a"):
-            raw = None
-    if not raw:
-        return None, None, []
-    # `\`helyi klaszter\` — <indok>`: a backtickes érték kibontva, a kiírás ne csonkuljon
-    mode_part, sep, rest = raw.strip().partition(" — ")
-    raw = mode_part.replace("`", "").strip() + (sep + rest if sep else "")
-    low = raw.lower()
-    # a hosszabb érték előre: a `még nincs kitalálva` ne essen a `nincs`-re
-    for key in sorted(TRIAL_MODES, key=lambda k: -len(st(k))):
-        word = st(key).lower()
-        if low.startswith(word):
-            if key == "trial_none" and not re.match(re.escape(word) + r"\s*[—–-]\s*\S", low):
-                return None, raw, [ui("dp_c061", v1=fld('f_trial_deploy'), v2=st('trial_none'), v3=st('trial_undecided'))]
-            return key, raw, []
-    return None, raw, [ui("dp_c046", v1=fld('f_trial_deploy'), raw=raw, v2=" · ".join(f"`{st(k)}`" for k in TRIAL_MODES))]
+    """A próba-telepítés két mezője: (állapot, indok, mód | None, hibák). A mód csak `ready`
+    és `planned` mellett állhat, és ott kötelező; a többi állapot mellett `—`."""
+    errors = []
+    status, reason, _ = _deploy_value(body, "f_trial_deploy_status", errors)
+    raw_mode = _literal_field(body, "f_trial_deploy_mode")
+    mode = None
+    if raw_mode is None:
+        errors.append(ui("dp_state_missing", v1=fld("f_trial_deploy_mode"),
+                         v2=" · ".join(f"`{v}`" for v in TRIAL_MODES + ("—",)), cmd="/as-project-setup deploy"))
+    elif raw_mode not in ("", "—", "-"):
+        word = _split_literal(raw_mode)[0]
+        if word in TRIAL_MODES:
+            mode = word
+        else:
+            errors.append(ui("dp_c046", v1=fld("f_trial_deploy_mode"), raw=raw_mode,
+                             v2=" · ".join(f"`{v}`" for v in TRIAL_MODES + ("—",))))
+    if status in ("ready", "planned") and mode is None and raw_mode is not None:
+        errors.append(ui("dp_trial_mode_missing", v1=fld("f_trial_deploy_status"), v2=status,
+                         v3=fld("f_trial_deploy_mode"), v4=" · ".join(f"`{v}`" for v in TRIAL_MODES)))
+    if status in ("undecided", "not-needed", "needed") and mode is not None:
+        errors.append(ui("dp_trial_mode_conflict", v1=fld("f_trial_deploy_status"), v2=status,
+                         v3=fld("f_trial_deploy_mode"), v4=mode))
+    return status, reason, mode, errors
 
 
 def deploy_file_globs(body):
@@ -662,8 +704,10 @@ def smoke_config_field(plan_text):
 
 def https_everywhere(conventions_text):
     """A `conventions.md` `HTTPS mindenhol` mezője (bárhol a dokumentumban):
-    {"value": "yes" | "no" | None, "reason": str, "errors": [..]}. Hiányzó mező: `None`
-    (a projekt-beállítás pótolja — a kapuk ilyenkor nem mérnek). A `nem` indok nélkül hiba."""
+    {"value": "yes" | "no" | "undecided" | None, "reason": str, "errors": [..]}. Hiányzó
+    mező: `None` (a projekt-beállítás pótolja — a kapuk ilyenkor nem mérnek). A `nem` indok
+    nélkül hiba. Az `undecided` (még nincs eldöntve) nem hiba itt: a hívó áll meg rajta
+    (`run-tests.py --deploy-state`), vagy a fázis belépője."""
     m = re.search(r"^\s*[-*]?\s*\*\*" + re.escape(fld("f_https_everywhere")) + r":\*\*[ \t]*(.*)$",
                   conventions_text or "", re.MULTILINE | re.IGNORECASE)
     if not m:
@@ -677,6 +721,8 @@ def https_everywhere(conventions_text):
     if word in NO_WORDS:
         errors = [] if reason else [ui("dp_c047", v1=fld('f_https_everywhere'))]
         return {"value": "no", "reason": reason, "errors": errors}
+    if word == UNDECIDED:
+        return {"value": UNDECIDED, "reason": reason, "errors": []}
     return {"value": None, "reason": "", "errors": [ui("dp_d_yes_no", v1=fld('f_https_everywhere'), raw=raw)]}
 
 
@@ -804,7 +850,7 @@ def tag_names_registry(tag):
 
 def builds_deployer(plan_text):
     """A terv kimondja-e, hogy a ciklus a telepítőt építi (`**<A ciklus a telepítőt
-    építi>:** igen`). Csak ebben a ciklusban állhat `dev-test` sor `under construction`
+    építi>:** igen`). Csak ebben a ciklusban állhat `dev-test` sor `needed` / `planned`
     deploy mellett: a `06` tervezett taskként tölti ki a deploy-szakaszt."""
     m = re.search(r"^\s*[-*]?\s*\*\*" + re.escape(fld("f_builds_deploy")) + r":\*\*[ \t]*`?(\w+)",
                   plan_text or "", re.MULTILINE | re.IGNORECASE)
@@ -1127,6 +1173,124 @@ def pr_submission(conventions_path="conventions.md"):
         return False
     return None
 
+
+
+# ── `undecided` — a még el nem döntött, nem-mag mező ─────────────────────────
+# A `00` javasolt-értékes táblájában bármelyik nem-mag sorra mondható: `undecided` (angol
+# literál, fordítás nélkül, mint a `PR submission` értékei). A script nem talál ki helyette
+# értéket: a mező nevével, a javaslattal és a `/as-project-setup <szakasz>` paranccsal áll
+# meg (`exit 2`); a fázis belépője (`main-ahead-check.py`) pedig a skill szükséges mezői
+# szerint nem engedi tovább. A deploy két állapot-mezője külön úton megy (`deploy_state`):
+# ott az `undecided` egy az öt állapotból, és nem állít meg.
+
+# mező-kulcs → (a `/as-project-setup` szakasz-argumentuma, [(szakasz, mező | None)]).
+# A szakasz `sec`-kulcs, vagy `=`-vel kezdve literál cím; a `None` mező: a szakasz bármely
+# sora (`undecided` önálló sorként, vagy `**Mező:** undecided`).
+UNDECIDED_FIELDS = {
+    "architecture": ("architecture", [("cv_architecture", None)]),
+    "test_report": ("test-report", [("cv_test_reporting", None)]),
+    "review_and_merge": ("review-and-merge", [("cv_review_and_merge", "PR submission"),
+                                              ("cv_review_and_merge", "SDD mode"),
+                                              ("cv_review_and_merge", "Skip PR validation if unchanged"),
+                                              ("cv_sonar", "Sonar in CI")]),
+    "notification": ("notification", [("cv_review_and_merge", "Notification channel"),
+                                      ("cv_review_and_merge", "Notification secret (env var)"),
+                                      ("cv_review_and_merge", "Notification command")]),
+    "https": ("https", [("cv_tls", None)]),
+    "issue_report": ("issue-report", [("cv_alespec_issue", None)]),
+    "versioning": ("versioning", [("cv_versioning", None)]),
+    "references": ("references", [("cv_references", None)]),
+}
+
+# A skill (normalizált név, `as-` nélkül) → a szükséges nem-mag mezők. A belépő ebből dönti
+# el, hogy a skill indulhat-e: egy `undecided` szükséges mező → `exit 1`, a pótlás
+# parancsával. A deploy nem állít meg (a `write-spec` csak figyelmeztet).
+SKILL_REQUIRED_FIELDS = {
+    "write-spec": (),
+    "write-code-plan": ("architecture", "https", "test_report", "review_and_merge"),
+    "write-test-plan": ("test_report", "architecture"),
+    "write-tasks": ("test_report",),
+    "implement": ("test_report",),
+    "manual-test-plan": ("test_report",),
+    "analyze": ("test_report", "architecture"),
+    "validate": ("test_report", "architecture"),
+    "validate-quick-flow": ("test_report", "https"),
+    "quick-flow": ("architecture", "review_and_merge"),
+    "doc-sync": ("references", "review_and_merge", "test_report"),
+    "merge-deploy-test": ("review_and_merge", "versioning", "https"),
+    "create-pr": ("review_and_merge", "notification", "versioning"),
+    "merge": ("review_and_merge", "notification", "versioning"),
+}
+
+_UNDECIDED_LINE_RE = re.compile(
+    r"^\s*(?:[-*]\s*)?(?:\*\*(?P<key>[^*]+?):\*\*\s*)?`?undecided`?(?:\s|$|[—–])",
+    re.IGNORECASE)
+
+
+def is_undecided(value):
+    """Igaz, ha az érték az `undecided` literál (backtickkel vagy anélkül, utána indokkal is)."""
+    word = (value or "").replace("`", "").strip().lower()
+    return word == UNDECIDED or word.startswith(UNDECIDED + " ")
+
+
+def _section_title(ref):
+    return ref[1:] if ref.startswith("=") else sec(ref)
+
+
+def undecided_fields(conventions_text):
+    """A `conventions.md` el nem döntött nem-mag mezői: {mező-kulcs: (a mező / szakasz
+    neve, a pótlás parancsa)} — a parancs a `lang_keys.commands()`-on át, a platform
+    alakjában."""
+    out = {}
+    for key, (arg, places) in UNDECIDED_FIELDS.items():
+        for ref, field in places:
+            body = section_body(conventions_text or "", _section_title(ref))
+            hit = None
+            for line in body.splitlines():
+                m = _UNDECIDED_LINE_RE.match(line)
+                if not m:
+                    continue
+                name = (m.group("key") or "").strip()
+                if field is None or name.lower() == field.lower():
+                    hit = name or _section_title(ref)
+                    break
+            if hit:
+                out[key] = (hit, commands(f"/as-project-setup {arg}"))
+                break
+    return out
+
+
+def undecided_message(key, conventions_text=None, name=None):
+    """Az `undecided` mező megállási üzenete: a mező, a javaslat és a pontos parancs."""
+    arg = UNDECIDED_FIELDS[key][0]
+    if name is None:
+        name = undecided_fields(conventions_text).get(key, (key, None))[0]
+    return ui("dp_undecided_stop", v1=name, cmd=f"/as-project-setup {arg}")
+
+
+def stop_if_undecided(key, conventions_path="conventions.md", stream=None, allow=False):
+    """A script-olvasók közös megállása: ha a `key` mező `undecided`, kiírja az üzenetet
+    (a mező, a javaslat, a parancs), és `True`-t ad (a hívó `exit 2`-vel lép ki); az
+    `allow` (a `00` saját kapuinak `--allow-undecided`-je) mellett csak kimondja."""
+    try:
+        text = Path(conventions_path).read_text(encoding="utf-8")
+    except (OSError, TypeError):
+        return False
+    hit = undecided_fields(text).get(key)
+    if not hit:
+        return False
+    msg = undecided_message(key, name=hit[0])
+    if allow:
+        print(ui("dp_undecided_allowed", v1=hit[0], cmd=f"/as-project-setup {UNDECIDED_FIELDS[key][0]}"),
+              file=stream or sys.stdout)
+        return False
+    print(msg, file=stream or sys.stderr)
+    return True
+
+
+def rm_field(conventions_path, name):
+    """A `## Review and merge` egy mezőjének nyers értéke (kisbetűs kulcs), vagy ''."""
+    return (read_review_and_merge(conventions_path).get(name.lower()) or "").strip()
 
 
 # ── A `Verzió-lépés` mező (a plan.md / spec-plan.md) ──────────────────────────

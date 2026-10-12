@@ -202,7 +202,11 @@ def full_flow_next(c, phase):
 
 
 def cycle_end_next(c):
-    """A ciklusvég parancsa a `PR submission` mező szerint (`exit 2`, ha nincs)."""
+    """A ciklusvég parancsa a `PR submission` mező szerint (`exit 2`, ha nincs, vagy még
+    nincs eldöntve — `undecided`: a mező, a javaslat és a pótlás parancsa)."""
+    from doc_parsers import is_undecided, rm_field, undecided_message
+    if is_undecided(rm_field(ARGS.conventions, "PR submission")):
+        fail(undecided_message("review_and_merge", name="PR submission"))
     flag = pr_submission(ARGS.conventions)
     if flag is None:
         fail(ui("pcl_no_pr_submission", conventions=ARGS.conventions))

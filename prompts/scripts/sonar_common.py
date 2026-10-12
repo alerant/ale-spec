@@ -34,7 +34,8 @@ CLI:
     sonar_common.py mode <conventions.md>          # a mód; exit 2, ha hiányzik / ismeretlen / régi,
                                                    # vagy a Sonar-szakasz címe rossz; üres: nincs Sonar-réteg
     sonar_common.py check <conventions.md>         # az `00` kapuja: szakasz + mód + a mód adatai
-    sonar_common.py ci-mode <conventions.md>       # a `Sonar in CI` értéke; exit 2, ha hiányzik
+    sonar_common.py ci-mode <conventions.md>       # a `Sonar in CI` értéke; exit 2, ha hiányzik vagy
+                                                   # `undecided` (az `00` kapuja: --allow-undecided)
     sonar_common.py reachable <conventions.md>     # exit 0 elérhető · exit 2 nem
     sonar_common.py ensure-local <conventions.md>  # exit 0 fut · exit 4 nem indítható (az okkal)
     sonar_common.py stop-local                     # a validálás végén: leállítja, ha ez a futás indította
@@ -148,6 +149,8 @@ def read_mode(conventions_path, strict=False):
     legacy = _legacy_messages(value, block, find_root(Path(conventions_path).resolve().parent))
     if legacy:
         legacy_exit(legacy)
+    if value == "undecided":
+        return None, ui("sqc_core_undecided", v1=fld('f_sonar_mode'))
     if value not in MODES:
         shown = f"`{value}`" if value else ui("sqc_c160")
         return None, (ui("sqc_c161", v1=sec('cv_sonar'), v2=fld('f_sonar_mode'), shown=shown, v3=' · '.join(MODES)))
@@ -199,7 +202,7 @@ def missing_settings(conventions_path, mode):
 
 
 def read_ci_mode(conventions_path):
-    """A `Sonar in CI` mező értéke (`container` / `none`), vagy None, ha hiányzik."""
+    """A `Sonar in CI` mező értéke (`container` / `none` / `undecided`), vagy None, ha hiányzik."""
     try:
         text = Path(conventions_path).read_text(encoding="utf-8")
     except OSError:
@@ -207,7 +210,7 @@ def read_ci_mode(conventions_path):
     block = sonar_block(text) or ""
     m = re.search(r"\*\*" + re.escape(fld("f_sonar_in_ci")) + r":\*\*[ \t]*`?([^\s`]*)`?", block)
     value = (m.group(1).strip().lower() if m else "")
-    return value if value in ("container", "none") else None
+    return value if value in ("container", "none", "undecided") else None
 
 
 _TOKEN_ARG_RE = re.compile(r"sonar\.token|sonar\.login|SONAR_TOKEN", re.IGNORECASE)
@@ -553,6 +556,7 @@ def _main(argv):
     ap.add_argument("--project-key", default=None)
     ap.add_argument("--port", type=int, default=None)
     ap.add_argument("--cycle", default=None)
+    ap.add_argument("--allow-undecided", action="store_true", help=ui("rt_h_allow_undecided"))
     args = ap.parse_args(argv[2:])
     conv, cmd = args.conventions, argv[1]
     load_secrets(quiet=True)
@@ -575,6 +579,13 @@ def _main(argv):
         if value is None:
             print(ui("sqc_no_mode_field", v1=sec('cv_sonar'), v2=fld('f_sonar_in_ci')), file=sys.stderr)
             return 2
+        if value == "undecided":
+            from doc_parsers import undecided_message
+            if not args.allow_undecided:
+                print(undecided_message("review_and_merge", name=fld('f_sonar_in_ci')), file=sys.stderr)
+                return 2
+            print(ui("dp_undecided_allowed", v1=fld('f_sonar_in_ci'), cmd="/as-project-setup review-and-merge"))
+            return 0
         print(value)
         return 0
     if cmd == "ensure-local":

@@ -18,8 +18,6 @@ A felhasználónak **két útja** van; a feladat súlya dönti el, melyik a megf
 | Minőségi kapuk | inline + opcionális ágensek | `analyze` / `validate` / `doc-sync` / `review` hurkok |
 | Belépő | `/as-quick-flow` | `/as-project-setup` / `/as-add-cycles` |
 
-**Alapértelmezett flow:** a projekt jellegét a `00-project-setup` fázisban tisztázzuk (termékfejlesztés vs. konfiguráció/scriptelés), és ez alapján egy **default flow** kerül a `conventions.md` `## Fejlesztési módszertan` szekciójának **Alapértelmezett flow** mezőjébe. Ez a kiindulópont — feladatonként felülbírálható.
-
 A két út **átjárható**: ha az egyszerűsített flow közben kiderül, hogy a feladat túlnő rajta (nagyobb kódírás, több komponens, összetett tervezés), a skill megállítja a munkát és **átirányít a teljes folyamatra** (`01-add-cycles`). Fordítva is: a `01-add-cycles` és a `03a-write-code-plan` jelzi, ha a feladat túl egyszerű a teljes ciklushoz, és javasolja az egyszerűsített flow-t.
 
 ## 1.1 Mindkét út előtt (opcionális): `/as-brainstorm`

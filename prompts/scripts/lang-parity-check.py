@@ -436,17 +436,16 @@ def check_argument_hints(prompts_dir, langs, rep):
 # (`kész`, `nincs`), amely a nyelvi blokkok szövegében a kulcstól függetlenül, más
 # jelentésben áll — a „párja hiányzik” jelzés ott téves riasztás volna. A kulcs-paritás
 # (mindkét nyelvi szeletben megvan) rájuk is érvényes.
-LITERAL_CHECK_EXEMPT = {("status", "deploy_ready"), ("status", "deploy_none"),
-                        ("status", "dev_test_none"), ("status", "trial_none")}
+LITERAL_CHECK_EXEMPT = {("status", "dev_test_none")}
 
 # A scriptek üzenetei (a script előtagjával kezdődő `ui` kulcsok) szabad mondatok: a
 # szövegük vagy egy részük a blokkok leírásában is előfordulhat, a fordításuk viszont
 # nem kell, hogy szó szerint ott álljon. A literál-ellenőrzés a címkékre és a promptok
 # által idézett jelölőkre (`mk_…`) szól.
 SCRIPT_MESSAGE_PREFIXES = (
-    "ag_", "ai_", "av_", "cg_", "cis_", "cirm_", "cist_", "cla_", "cst_", "d22_", "dc_",
-    "dod_", "dp_", "edc_", "fcn_", "fvd_", "lk_", "mah_", "mtg_", "nt_", "pcl_", "prr_",
-    "rcl_", "rg_", "rl_", "rt_", "sg_", "sqc_", "stc_", "sx_", "tc8_", "ti_", "tlsc_",
+    "ag_", "ai_", "av_", "cg_", "cis_", "cirm_", "cist_", "cla_", "co_", "cst_", "d22_", "dc_",
+    "dod_", "dp_", "edc_", "fcn_", "fvd_", "gp_", "lk_", "mah_", "mtg_", "nt_", "pcl_", "pcm_",
+    "prr_", "rcl_", "rg_", "rl_", "rt_", "sg_", "sqc_", "stc_", "sx_", "tc8_", "ti_", "tlsc_",
     "tsc_", "vbm_", "vg_", "wsc_", "wts_",
 )
 SCRIPT_MESSAGE_KEYS = {

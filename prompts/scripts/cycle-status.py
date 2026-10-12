@@ -7,7 +7,7 @@ import subprocess
 from pathlib import Path
 
 from lang_keys import fld, sec, st, ui
-from doc_parsers import flag_on, read_review_and_merge as _read_review_and_merge
+from doc_parsers import UNDECIDED, flag_on, is_undecided, read_review_and_merge as _read_review_and_merge
 import round_report as rr
 
 # A státusz-összehasonlítás mindenhol KISBETŰS, ezért a kulcsokat is így vesszük.
@@ -542,10 +542,13 @@ def analyze_cycle(cycle_path):
 
     # A PR köre (`test-report/pr-validate/`) — CSAK ha a projektben van PR feladás
     # (`## Review and merge` → `PR submission: yes`), mindkét flow-ban.
+    # A még el nem döntött (`undecided`) mező nem bukás: a generált nézet kimondja.
     rm = read_review_and_merge()
     if _flag_on(rm.get("pr submission")):
         state, _ = pr_round_state(cycle_path)
         phases.append((ui("ph_pr_validate"), state))
+    elif is_undecided(rm.get("pr submission")):
+        phases.append((ui("ph_pr_validate"), UNDECIDED))
 
     # Ciklus szintű összesített státusz meghatározása (az N/A — a fázis abban a
     # ciklusban még nem létezett — nem hátralévő munka)
@@ -739,19 +742,15 @@ def pending_drifts(cycle_path):
 
 
 def deploy_line():
-    """A deploy-szakasz kimondott, nyitott állapotai egy státusz-sorban: `under
-    construction` (a ciklusvég ilyenkor telepítés és dev-teszt nélkül olvaszt be), és
-    a `Próba-telepítés: még nincs kitalálva` emlékeztetője; más állapotban None."""
+    """A deploy-szakasz nem kész állapotai egy státusz-sorban: a dev deploy és a
+    próba-telepítés `undecided` / `needed` / `planned` állapota (a ciklusvég és a
+    validálás ilyenkor kimondottan kihagyja), a pótlás parancsával; más állapotban None."""
     try:
         from doc_parsers import deploy_state
         info = deploy_state(Path("conventions.md").read_text(encoding="utf-8"))
     except Exception:          # noqa: BLE001
         return None
-    parts = []
-    if info["state"] == "deploy_under_construction":
-        parts.append(st("deploy_under_construction"))
-    if info.get("trial_deploy") == "trial_undecided":
-        parts.append(ui("cs_trial_undecided"))
+    parts = [ui("cs_deploy_open", v1=name, v2=value) for name, value in info["open"]]
     return " · ".join(parts) or None
 
 

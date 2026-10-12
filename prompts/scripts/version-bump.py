@@ -270,6 +270,11 @@ def main():
             print(ui("vbm_already_committed"))
         return 0
 
+    # A még el nem döntött (`undecided`) verziózás: nem léptetünk kitalált szabály szerint.
+    from doc_parsers import stop_if_undecided
+    if stop_if_undecided("versioning", args.conventions):
+        return 2
+
     try:
         step, why = step_type(cycle)
     except SystemExit as exc:

@@ -29,7 +29,8 @@
 #            NEVÜK, sosem az értékük), push-próba, értesítés-próba,
 #            a statikus ellenőrzések listája, a próba-telepítés hookja
 #            (`.alespec-hooks/sandbox.sh`: kitöltve / váz; a váz a
-#            `homokozó` / `helyi klaszter` mód mellett exit 2)
+#            `ready` próba-telepítés mellett exit 2); és a még el nem
+#            döntött (`undecided`) mező a `## Review and merge`-ben
 #   CE9      idempotencia: ha a zöld pipa már kint van a head       előkészítés
 #            SHA-n → egyenesen a CE8-ra; a CI saját, már bukott
 #            commitjára nem indul újra
@@ -625,6 +626,22 @@ ce_pre() {
   step "$(ui_text cirm_094 'CE-PRE — előfeltételek (a drága lépés előtt)')"
   local bad=0 v
 
+  # A még el nem döntött (`undecided`) mező (`PR submission`, `Skip PR validation if
+  # unchanged`, `Sonar in CI`, `Notification channel`): a CI nem talál ki helyette értéket —
+  # egy csendes `no` a legrosszabb helyen döntene. A mező neve, a javaslat és a parancs.
+  local und
+  if und="$("$PYTHON_BIN" -c 'import sys
+sys.path.insert(0, sys.argv[1])
+from pathlib import Path
+from doc_parsers import undecided_fields, undecided_message
+hits = undecided_fields(Path(sys.argv[2]).read_text(encoding="utf-8"))
+for key in ("review_and_merge", "notification"):
+    if key in hits:
+        print(undecided_message(key, name=hits[key][0]))' "$SCRIPT_DIR" "$CONVENTIONS" 2>/dev/null)" && [ -n "$und" ]; then
+    while IFS= read -r line; do warn "  ✗ ${line}"; done <<< "$und"
+    bad=1
+  fi
+
   # A mezők: ha egy kézzel szerkesztett conventions.md ellentmond a központosított
   # útnak, azt itt kell megfogni, nem egy lefutott validálás után.
   v="$(rm_field "PR submission" | tr '[:upper:]' '[:lower:]')"
@@ -774,7 +791,7 @@ ce_pre() {
 
   # A próba-telepítés hookja: a PR körének teljes köre telepítést érintő ciklusnál a
   # projekt `.alespec-hooks/sandbox.sh`-ját hívja (`AS_CI_RUN=1`). A váz kimondott
-  # kimaradás; a `homokozó` / `helyi klaszter` mód mellett álló váz ellentmondás, amely
+  # kimaradás; a `ready` próba-telepítés mellett álló váz ellentmondás, amely
   # a validálást `exit 2`-vel állítaná meg — itt olcsóbb megfogni.
   local dmsg drc=0
   dmsg="$("$PYTHON_BIN" "${SCRIPT_DIR}/run-tests.py" --deploy-state --conventions "$CONVENTIONS" 2>&1)" || drc=$?
@@ -929,6 +946,10 @@ skip_decision() {
   if [ -z "$v" ]; then
     v="$(rm_field "Skip post-merge tests if master unchanged" | tr '[:upper:]' '[:lower:]')"
     [ -n "$v" ] && log "$(ui_text cirm_144 '  ⚠ a régi `Skip post-merge tests if master unchanged` mező — az új neve: `Skip PR validation if unchanged`')" >&2
+  fi
+  if [ "${v%% *}" = "undecided" ]; then
+    # nem csendes `no`: a mező még nincs eldöntve — a CE-PRE már megállt rajta
+    printf 'error'; return 0
   fi
   if [ "$v" != "yes" ]; then
     log "$(ui_text cirm_145 '  · Skip PR validation if unchanged: {v1} — a validálás lefut' v1="${v:-no (alap)}")" >&2

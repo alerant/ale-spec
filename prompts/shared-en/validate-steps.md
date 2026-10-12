@@ -176,7 +176,7 @@ The `<field:f_preparation>` column of the table (at its end) brings the stack up
 
 > **The round type (VD10):** it runs only in a **full** round, **after** the heavy tests and **before** the DoD and report gates. In a **quick** round it is left out (the next full round deploys again).
 
-Run it only if steps 1–3 were green. The step calls the project's hook (`.alespec-hooks/sandbox.sh`), deploys into a **trial target** — it **does not touch** the running instance of the shared development environment —, and decides by itself whether it has to run (whether the cycle affects the deployment: in the full flow the **<field:f_deploy_affected>** field of the plan, in the quick-flow the diff of the cycle against the **<field:f_deploy_files>** patterns of `conventions.md`; and the **<field:f_trial_deploy>** mode):
+Run it only if steps 1–3 were green. The step calls the project's hook (`.alespec-hooks/sandbox.sh`), deploys into a **trial target** — it **does not touch** the running instance of the shared development environment —, and decides by itself whether it has to run (whether the cycle affects the deployment: in the full flow the **<field:f_deploy_affected>** field of the plan, in the quick-flow the diff of the cycle against the **<field:f_deploy_files>** patterns of `conventions.md`; and the **<field:f_trial_deploy_status>** and **<field:f_trial_deploy_mode>** fields of the trial deploy):
 
 ```bash
 python3 <platform-scripts-mappa>/run-tests.py \
@@ -189,10 +189,10 @@ The script keeps the order: `down` (the leftover of an interrupted run) → `up`
 
 | exit | meaning | what you do |
 |---|---|---|
-| `0` | green, **or a stated skip** (the cycle does not affect the deployment · `<status:trial_none>` / `<status:trial_undecided>` · the hook is a skeleton) | the `trial deploy` row in the step table of the round, with the reason from the script's output; with `<status:trial_undecided>` the closing message suggests `/as-project-setup deploy` in one sentence |
+| `0` | green, **or a stated skip** (the cycle does not affect the deployment · no trial target: `not-needed` · not ready yet: `undecided` / `needed` / `planned`) | the `trial deploy` row in the step table of the round, with the reason from the script's output; with `undecided` / `needed` / `planned` the closing message recommends in one sentence: decide the trial deploy, command: `/as-project-setup deploy` |
 | `1` | the trial deploy failed (the deploy, the start or the smoke) | the round FAILs; the item goes to `as-implement-fixer` with the diagnostics (`round-NN/sandbox/diag/`), **on the same counter** as every other failure (by the rules of the fix loop) |
 | `4` | an environment error (the trial target cannot be reached, a missing tool or access) | **not a code error:** the round stops with the first understandable message, **no** fixing agent starts, the counter does **not** grow; the closing message asks for the environment to be fixed, then for the round to be restarted |
-| `2` | a contradiction (the **<field:f_trial_deploy>** is `<status:trial_sandbox>` / `<status:trial_local_cluster>`, but the hook is a skeleton) or an unknown hook code | stop: the project setup is unfinished (`/as-project-setup deploy`), a human decision |
+| `2` | a contradiction (the trial deploy is `ready`, but the hook is a skeleton; or the fields of the deploy section are incomplete, contradictory) or an unknown hook code | stop: the project setup is unfinished (`/as-project-setup deploy`), a human decision |
 
 The trial deploy does **not** write the `DEPLOY_LAST_SUCCESS` line of `.alespec-env/deploy.env` — that is the trace of the real, merged deploy. The fixing agent does not touch the hook (`.alespec-hooks/**`): it is the project's file; it may fix the deployment set (the **<field:f_deploy_files>** patterns), though.
 

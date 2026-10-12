@@ -144,7 +144,7 @@ Egy kis feladat végigvitele. Itt **egyetlen indító prompt** van; utána a flo
 |---|---|---|
 | Terv | `spec.md`, `plan.md`, `tasks.md` | `spec-plan.md`, `tasks.md` |
 | Tesztek | a `plan.md` gépi futtatási táblájából | a `conventions.md` projekt-szintű táblájából, a `spec-plan.md` `Validálási kategóriák` mezőjére szűrve |
-| A tábla lintje a kör előtt (`PH2`) | `run-tests.py <plan.md> --lint` — `kész` deploy-szekció mellett `package-smoke` sor vagy kimondott kivétel nélkül a belépő megáll (`PS1`) | `run-tests.py --table-source conventions --lint` — a hibás cellát a validálás a `conventions.md`-ben javítja (csak a parancs marad); a `package-smoke` sor a projekt-szintű táblából öröklődik, a `PS1` ugyanúgy megállít |
+| A tábla lintje a kör előtt (`PH2`) | `run-tests.py <plan.md> --lint` — `ready` deploy mellett `package-smoke` sor vagy kimondott kivétel nélkül a belépő megáll (`PS1`) | `run-tests.py --table-source conventions --lint` — a hibás cellát a validálás a `conventions.md`-ben javítja (csak a parancs marad); a `package-smoke` sor a projekt-szintű táblából öröklődik, a `PS1` ugyanúgy megállít |
 | Statikus ellenőrzések és kódreview | igen | igen |
 | DoD-kapu · `as-test-reviewer` | igen | nem |
 | Javító hurok | legfeljebb három javítási kísérlet | ugyanaz |

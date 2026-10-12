@@ -143,7 +143,7 @@ Walking through a small task. There is **a single starting prompt** here; after 
 |---|---|---|
 | Plan | `spec.md`, `plan.md`, `tasks.md` | `spec-plan.md`, `tasks.md` |
 | Tests | from the machine-readable run table of `plan.md` | from the project-level table of `conventions.md`, filtered to the `Validation categories` field of `spec-plan.md` |
-| The lint of the table before the round (`PH2`) | `run-tests.py <plan.md> --lint` — with a `ready` deploy section, the entry stops without a `package-smoke` row or a stated exception (`PS1`) | `run-tests.py --table-source conventions --lint` — the validation fixes a faulty cell in `conventions.md` (only the command stays); the `package-smoke` row is inherited from the project-level table, and `PS1` stops the same way |
+| The lint of the table before the round (`PH2`) | `run-tests.py <plan.md> --lint` — with a `ready` deploy, the entry stops without a `package-smoke` row or a stated exception (`PS1`) | `run-tests.py --table-source conventions --lint` — the validation fixes a faulty cell in `conventions.md` (only the command stays); the `package-smoke` row is inherited from the project-level table, and `PS1` stops the same way |
 | Static checks and code review | yes | yes |
 | DoD gate · `as-test-reviewer` | yes | no |
 | Fix loop | at most three fix attempts | the same |

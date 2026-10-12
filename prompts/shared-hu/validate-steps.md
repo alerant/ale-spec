@@ -176,7 +176,7 @@ A tábla `<field:f_preparation>` oszlopa (a tábla végén) indítja a stacket �
 
 > **Körtípus (VD10):** csak **teljes** körben fut, a nehéz tesztek **után**, a DoD- és a riport-kapuk **előtt**. **Gyors** körben kimarad (a következő teljes kör újra telepít).
 
-Csak akkor futtasd, ha az 1–3. lépés zöld volt. A lépés a projekt hookját hívja (`.alespec-hooks/sandbox.sh`), egy **próba-célba** telepít — a közös fejlesztői környezet futó példányához **nem nyúl** —, és maga dönti el, kell-e futnia (a ciklus érinti-e a telepítést: teljes flow-ban a terv **<field:f_deploy_affected>** mezője, quick-flow-ban a ciklus diffje a `conventions.md` **<field:f_deploy_files>** mintáira; és a **<field:f_trial_deploy>** mód):
+Csak akkor futtasd, ha az 1–3. lépés zöld volt. A lépés a projekt hookját hívja (`.alespec-hooks/sandbox.sh`), egy **próba-célba** telepít — a közös fejlesztői környezet futó példányához **nem nyúl** —, és maga dönti el, kell-e futnia (a ciklus érinti-e a telepítést: teljes flow-ban a terv **<field:f_deploy_affected>** mezője, quick-flow-ban a ciklus diffje a `conventions.md` **<field:f_deploy_files>** mintáira; és a próba-telepítés **<field:f_trial_deploy_status>** és **<field:f_trial_deploy_mode>** mezője):
 
 ```bash
 python3 <platform-scripts-mappa>/run-tests.py \
@@ -189,10 +189,10 @@ A sorrendet a script tartja: `down` (a megszakadt futás maradéka) → `up` →
 
 | exit | jelentés | mit teszel |
 |---|---|---|
-| `0` | zöld, **vagy kimondott kimaradás** (a ciklus nem érinti a telepítést · `<status:trial_none>` / `<status:trial_undecided>` · a hook váz) | a kör lépés-táblájába a `próba-telepítés` sora a script kimenetének okával; `<status:trial_undecided>`-nél a záró üzenet egy mondatban ajánlja az `/as-project-setup deploy`-t |
+| `0` | zöld, **vagy kimondott kimaradás** (a ciklus nem érinti a telepítést · nincs próba-cél: `not-needed` · még nem kész: `undecided` / `needed` / `planned`) | a kör lépés-táblájába a `próba-telepítés` sora a script kimenetének okával; az `undecided` / `needed` / `planned` állapotnál a záró üzenet egy mondatban ajánlja: döntsétek el a próba-telepítést, parancs: `/as-project-setup deploy` |
 | `1` | a próba-telepítés bukott (a telepítés, az indulás vagy a smoke) | a kör FAIL; a tétel a diagnosztikával (`round-NN/sandbox/diag/`) az `as-implement-fixer`-hez megy, **ugyanazon a számlálón**, mint a többi bukás (a javító hurok szabályai szerint) |
 | `4` | környezeti hiba (a próba-cél nem érhető el, hiányzó eszköz vagy hozzáférés) | **nem kódhiba:** a kör megáll az első érthető üzenettel, javító ágens **nem** indul, a számláló **nem** nő; a záró üzenet a környezet rendbetételét kéri, utána a kör újraindítását |
-| `2` | ellentmondás (a **<field:f_trial_deploy>** `<status:trial_sandbox>` / `<status:trial_local_cluster>`, de a hook váz) vagy ismeretlen hook-kód | megállás: a projekt-beállítás befejezetlen (`/as-project-setup deploy`), emberi döntés |
+| `2` | ellentmondás (a próba-telepítés `ready`, de a hook váz; vagy a deploy-szakasz mezői hiányosak, ellentmondók) vagy ismeretlen hook-kód | megállás: a projekt-beállítás befejezetlen (`/as-project-setup deploy`), emberi döntés |
 
 A próba-telepítés a `.alespec-env/deploy.env` `DEPLOY_LAST_SUCCESS` sorát **nem** írja — az a valódi, beolvasztott telepítés nyoma. A hookhoz (`.alespec-hooks/**`) a javító ágens nem nyúl: az a projekt fájlja; a telepítő készletet (a **<field:f_deploy_files>** mintái) viszont javíthatja.
 

@@ -69,7 +69,7 @@ LINT MÓD (`--lint`): a tábla MINDEN sorának statikus ellenőrzése, futtatás
 nélkül, a `--phase`/`--type` szűrés előtt — exit 0 tiszta, 1 kötelező javítás
 (a `G3`–`G5` heurisztika és az EV7 csak javaslat). A `--require-env` mellett a
 be nem állított `${VAR}` is hiba. A `--round-dir` itt nem kell. PS1: ha a
-`conventions.md` deploy-szakasza `kész`, a táblában (vagy a projekt-táblában)
+`conventions.md` deploy-szakasza `ready`, a táblában (vagy a projekt-táblában)
 `package-smoke` sor kell — a csomag a cél-környezet konfigurációjával a ciklusvégi
 deploy előtt is elinduljon —, vagy a szakaszban kimondott kivétel
 (`package-smoke: none — <ki, mikor, miért>`; indok nélkül a `--deploy-state` hibája).
@@ -77,9 +77,11 @@ deploy előtt is elinduljon —, vagy a szakaszban kimondott kivétel
 DEPLOY-ÁLLAPOT: `--deploy-state` a szakasz állapota, a `Csomag tárolója`, a
 `Hiba-diagnosztika` és az utolsó sikeres deploy nyoma (`.alespec-env/deploy.env`
 `DEPLOY_LAST_SUCCESS`; hiányzó érték = a lánc még nem futott, nem hiba), a
-`Telepítési fájlok` mintái, a `Próba-telepítés` módja és a `.alespec-hooks/sandbox.sh`
-állapota (kitöltve · váz · hiányzik) — `kész` deploy mellett a két mező hiánya, és
-`homokozó` / `helyi klaszter` módnál a váz-hook `exit 2`;
+`Telepítési fájlok` mintái, a próba-telepítés állapota és módja, és a
+`.alespec-hooks/sandbox.sh` állapota (kitöltve · váz · hiányzik) — a hiányzó vagy
+ellentmondásos mező, és a `ready` próba-célnál a váz-hook `exit 2`; az `undecided`
+(még nincs eldöntve) `HTTPS mindenhol` szintén `exit 2`, kivéve `--allow-undecided`
+mellett (az `00` saját kapuja);
 `--deploy-success <verzió>` ezt a nyomot írja; `--deploy-failure <mappa>` a bukás-ág
 gépi része: előbb a diagnosztika (`diagnostics.log`), utána a visszaállítás.
 
@@ -132,7 +134,7 @@ from lang_keys import fld, sec, st, ui
 
 # A tábla bontása, a cellák `;`-darabolása és a lint a közös parser-modulban él:
 # a kapu (`analyze-gate-check.py`) és ez a futtató UGYANAZT a cellát látja.
-from doc_parsers import (EMPTY, MUST, SANDBOX_HOOK, builds_deployer, cell_variables, deploy_state,
+from doc_parsers import (DEPLOY_OPEN, EMPTY, MUST, SANDBOX_HOOK, builds_deployer, cell_variables, deploy_state,
                          sandbox_hook_state,
                          format_finding, is_empty, lint_run_table, parse_matrix,
                          split_commands, unresolved_variables)
@@ -233,10 +235,11 @@ CACHE_RE = re.compile(r"^>?\s*Task\s+\S*test\S*\s+(UP-TO-DATE|FROM-CACHE)\s*$", 
 
 
 def deploy_command(conventions_path):
-    """A `conventions.md` deploy-szakaszának parancsa, ha az állapota `kész`; különben None.
+    """A `conventions.md` deploy-szakaszának parancsa, ha az állapota `ready`; különben None.
 
-    A `dev-test` fázis CSAK e mellett fut: `under construction` vagy `nincs` deploy
-    mellett nincs mire futtatni a dev-tesztet. Az olvasás a közös `deploy_state`-é."""
+    A `dev-test` fázis CSAK e mellett fut: a többi állapot (`undecided`, `not-needed`,
+    `needed`, `planned`) mellett nincs mire futtatni a dev-tesztet. Az olvasás a közös
+    `deploy_state`-é."""
     try:
         text = Path(conventions_path).read_text(encoding="utf-8")
     except OSError:
@@ -743,20 +746,23 @@ def append_results(out_json, payload):
             "suggestions": suggestions}
 
 
-def deploy_state_main(conventions_path):
-    """`--deploy-state`: a deploy-szakasz állapota, egy helyről olvasva."""
-    from lang_keys import st
+def deploy_state_main(conventions_path, allow_undecided=False):
+    """`--deploy-state`: a deploy-szakasz állapota, egy helyről olvasva — a dev deploy és a
+    próba-telepítés két állapota (`undecided` · `not-needed` · `needed` · `planned` ·
+    `ready`), a próba-telepítés módja, és a `HTTPS mindenhol` mező. Az `undecided` HTTPS
+    `exit 2` (a mező, a javaslat, a parancs), kivéve az `00` saját kapuját
+    (`--allow-undecided`); a deploy nem kész állapota nem hiba, csak kimondva."""
     try:
         text = Path(conventions_path).read_text(encoding="utf-8")
     except OSError:
         print(ui("rt_no_conventions", conventions_path=conventions_path), file=sys.stderr)
         return 2
     info = deploy_state(text)
-    print(f"{fld('f_deploy_state')}: {st(info['state'])}"
-          + ("" if info["declared"] else ui("rt_field_inferred")))
+    print(f"{fld('f_deploy_state')}: {info['state']}"
+          + (f" — {info['reason']}" if info["reason"] else ""))
     if info["command"]:
         print(f"{fld('f_deploy_command')}: {info['command']}")
-    if info["state"] == "deploy_ready":
+    if info["state"] == "ready":
         if info["registry"]:
             print(f"{fld('f_deploy_registry')}: {info['registry']}")
         print(f"{fld('f_deploy_diagnostics')}: {info['diagnostics'] or ui('ds_diagnostics_none')}")
@@ -765,21 +771,29 @@ def deploy_state_main(conventions_path):
         if info["package_smoke_none"]:
             print(f"{fld('f_package_smoke')}: {info['package_smoke_none']}")
     errors = list(info["errors"])
-    from doc_parsers import https_everywhere
+    from doc_parsers import UNDECIDED, https_everywhere, undecided_message
     https = https_everywhere(text)
     errors.extend(https["errors"])
-    if https["value"]:
+    if https["value"] == UNDECIDED:
+        if allow_undecided:
+            print(ui("dp_undecided_allowed", v1=fld('f_https_everywhere'), cmd="/as-project-setup https"))
+        else:
+            errors.append(undecided_message("https", name=fld('f_https_everywhere')))
+    elif https["value"]:
         print(f"{fld('f_https_everywhere')}: {ui('rt_yes') if https['value'] == 'yes' else ui('rt_no')}"
               + (f" — {https['reason']}" if https["reason"] else ""))
     if info["deploy_files"]:
         print(f"{fld('f_deploy_files')}: " + ", ".join(f"`{g}`" for g in info["deploy_files"]))
-    if info["trial_deploy_raw"]:
-        print(f"{fld('f_trial_deploy')}: {info['trial_deploy_raw']}")
+    print(f"{fld('f_trial_deploy_status')}: {info['trial_status']}"
+          + (f" — {info['trial_reason']}" if info["trial_reason"] else ""))
+    print(f"{fld('f_trial_deploy_mode')}: {info['trial_mode'] or '—'}")
+    for name, value in info["open"]:
+        print("· " + ui("cs_deploy_open", v1=name, v2=value))
     hook = sandbox_hook_state(_project_root(conventions_path))
     print(f"{ui('ds_hook')} (`{SANDBOX_HOOK.as_posix()}`): {ui('ds_hook_' + hook)}")
-    if info["trial_deploy"] in ("trial_sandbox", "trial_local_cluster") and hook != "filled":
-        errors.append(ui("rt_c137", v1=fld('f_trial_deploy'), v2=st(info['trial_deploy']), v3=SANDBOX_HOOK.as_posix(), v4=ui('ds_hook_' + hook)))
-    if info["trial_deploy"] in ("trial_sandbox", "trial_local_cluster"):
+    if info["trial_target"] and hook != "filled":
+        errors.append(ui("rt_c137", v1=fld('f_trial_deploy_mode'), v2=info['trial_mode'], v3=SANDBOX_HOOK.as_posix(), v4=ui('ds_hook_' + hook)))
+    if info["trial_target"]:
         # a próba-telepítés a `sandbox` kategóriájú sor: ha a szótárban nincs, a terv
         # `sandbox` sorát a kapu (KT2) elutasítaná, és ezt a tervezési hurok nem javíthatja
         from doc_parsers import section_body
@@ -789,7 +803,7 @@ def deploy_state_main(conventions_path):
         if m:
             cats = {c.strip().strip("`*_").lower() for c in re.split(r"[,;/]+", m.group(1)) if c.strip()}
             if SANDBOX_CATEGORY not in cats:
-                errors.append(ui("rt_c150", v1=fld('f_trial_deploy'), v2=st(info['trial_deploy']), v3=fld('f_test_categories'), SANDBOX_CATEGORY=SANDBOX_CATEGORY))
+                errors.append(ui("rt_c150", v1=fld('f_trial_deploy_mode'), v2=info['trial_mode'], v3=fld('f_test_categories'), SANDBOX_CATEGORY=SANDBOX_CATEGORY))
     for err in errors:
         print(ui("rt_error", err=err), file=sys.stderr)
     return 2 if errors else 0
@@ -1007,7 +1021,9 @@ def _hook_call(root, sub, env, timeout, log):
 def sandbox_entry(conventions_path, round_dir, version, cycle, repo, timeout, ci=False):
     """A próba-telepítés lefuttatása → (results.json-bejegyzés, kilépő kód).
     Kilépő kód: 0 lefutott zölden vagy kimondottan kimaradt · 1 bukott · 4 környezeti hiba ·
-    2 ellentmondás (a mód `homokozó` / `helyi klaszter`, a hook váz) vagy ismeretlen hook-kód."""
+    2 ellentmondás (a deploy-szakasz hibás, vagy a próba-cél `ready`, de a hook váz) vagy
+    ismeretlen hook-kód. A `undecided` / `needed` / `planned` próba-telepítés kimondott
+    kimaradás, javaslattal; a `not-needed` csendes „nincs próba-cél”."""
     root = _project_root(conventions_path) if Path(conventions_path).exists() else Path(repo).resolve()
     entry = {"kategoria": SANDBOX_CATEGORY, "tipus": "nehez", "fazis": ["validate"],
              "forras": "sandbox", "parancs": f"{SANDBOX_HOOK.as_posix()} down|up|smoke|diag|down",
@@ -1026,13 +1042,20 @@ def sandbox_entry(conventions_path, round_dir, version, cycle, repo, timeout, ci
     affected, why = cycle_deploy_affected(cycle, conventions_path, repo)
     if not affected:
         return not_run(ui("sb_not_affected") + f" ({why})")
-    trial = info.get("trial_deploy")
-    if trial not in ("trial_sandbox", "trial_local_cluster"):
-        mode = info.get("trial_deploy_raw") or "—"
-        return not_run(ui("sb_no_target").format(mode=mode))
+    if info["errors"]:
+        for err in info["errors"]:
+            print(ui("rt_error", err=err), file=sys.stderr)
+        entry["status"] = "ERROR"
+        return entry, 2
+    trial = info["trial_status"]
+    if not info["trial_target"]:
+        reason = ui("sb_no_target", v1=fld('f_trial_deploy_status'), mode=trial)
+        if trial in DEPLOY_OPEN:
+            reason += " — " + ui("sb_open_hint")
+        return not_run(reason)
     hook_state = sandbox_hook_state(root)
     if hook_state != "filled":
-        print(ui("rt_hook_missing", v1=fld('f_trial_deploy'), v2=st(trial), v3=SANDBOX_HOOK.as_posix(), v4=ui('ds_hook_' + hook_state)),
+        print(ui("rt_hook_missing", v1=fld('f_trial_deploy_mode'), v2=info['trial_mode'], v3=SANDBOX_HOOK.as_posix(), v4=ui('ds_hook_' + hook_state)),
               file=sys.stderr)
         entry["status"] = "ERROR"
         return entry, 2
@@ -1150,7 +1173,7 @@ def sandbox_main(args):
 
 
 def package_smoke_finding(conventions_path, rows):
-    """PS1 — `kész` deploy mellett a csomagot a cél-környezet konfigurációjával a `09`
+    """PS1 — `ready` deploy mellett a csomagot a cél-környezet konfigurációjával a `09`
     előtt el kell indítani: `package-smoke` sor a táblában (vagy a projekt-táblában),
     vagy kimondott kivétel a deploy-szakaszban (`package-smoke: none — <ki, mikor, miért>`)."""
     try:
@@ -1158,7 +1181,7 @@ def package_smoke_finding(conventions_path, rows):
     except OSError:
         return None
     info = deploy_state(text)
-    if info["state"] != "deploy_ready" or info["package_smoke_none"]:
+    if info["state"] != "ready" or info["package_smoke_none"]:
         return None
     cats = {(r.get("kategoria") or "").strip().lower() for r in rows}
     cats |= {(r.get("kategoria") or "").strip().lower()
@@ -1167,7 +1190,7 @@ def package_smoke_finding(conventions_path, rows):
         return None
     return {"sor": "—", "kategoria": "package-smoke", "oszlop": ui("rt_d_col_category"), "szabaly": "PS1",
             "sulyossag": MUST,
-            "uzenet": ui("rt_d_ps1_msg", v1=st('deploy_ready')),
+            "uzenet": ui("rt_d_ps1_msg", v1="ready"),
             "javaslat": ui("rt_d_ps1_fix", v1=fld('f_package_smoke'))}
 
 
@@ -1199,7 +1222,7 @@ def http_findings(conventions_path, plan_text, rows):
 
 def package_smoke_trial_finding(conventions_path, plan_text, rows):
     """PS1 (próba-cél nélkül) — ha a terv `Telepítést érint: igen`, és a projekt
-    `Próba-telepítés` módja nem `homokozó` / `helyi klaszter`, a `package-smoke` sor a
+    próba-telepítése nem próba-cél (nem `ready`), a `package-smoke` sor a
     telepítéshez hasonló konfigurációval fut: a terv `Smoke-konfiguráció` mezője kell
     (a tartalmát az `analyze-gate-check.py` `DA3`-ja veti össze a KF1-gyel)."""
     from doc_parsers import deploy_affected_field, smoke_config_field
@@ -1207,7 +1230,7 @@ def package_smoke_trial_finding(conventions_path, plan_text, rows):
         info = deploy_state(Path(conventions_path).read_text(encoding="utf-8"))
     except OSError:
         return None
-    if info.get("trial_deploy") in ("trial_sandbox", "trial_local_cluster", None):
+    if info["trial_target"]:
         return None
     if deploy_affected_field(plan_text)["value"] != "yes":
         return None
@@ -1261,8 +1284,8 @@ def lint_main(args, table_file, table_text, table_section, cycle, from_secrets):
     try:
         conv_state = deploy_state(Path(args.conventions).read_text(encoding="utf-8"))["state"]
     except OSError:
-        conv_state = "deploy_none"
-    builder = (conv_state == "deploy_under_construction" and args.table_source == "plan"
+        conv_state = "not-needed"
+    builder = (conv_state in ("needed", "planned") and args.table_source == "plan"
                and builds_deployer(table_text))
     if dev_rows and not deploy_command(args.conventions) and not builder:
         for cat in dev_rows:
@@ -1361,6 +1384,8 @@ def main():
                         help=ui("rt_h147"))
     parser.add_argument("--deploy-state", action="store_true",
                         help=ui("rt_h148"))
+    parser.add_argument("--allow-undecided", action="store_true",
+                        help=ui("rt_h_allow_undecided"))
     parser.add_argument("--deploy-success", metavar=ui("rt_h149"), default=None,
                         help=ui("rt_h150"))
     parser.add_argument("--deploy-failure", metavar=ui("rt_h_folder"), default=None,
@@ -1381,7 +1406,7 @@ def main():
                         help=ui("rt_h158"))
     args = parser.parse_args()
     if args.deploy_state:
-        return deploy_state_main(args.conventions)
+        return deploy_state_main(args.conventions, args.allow_undecided)
     if args.deploy_success:
         return deploy_success_main(args.conventions, args.deploy_success)
     if args.deploy_skip is not None:

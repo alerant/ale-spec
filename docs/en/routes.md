@@ -18,8 +18,6 @@ The user has **two routes**; the weight of the task decides which one fits:
 | Quality gates | inline + optional agents | `analyze` / `validate` / `doc-sync` / `review` loops |
 | Entry point | `/as-quick-flow` | `/as-project-setup` / `/as-add-cycles` |
 
-**Default flow:** the character of the project is clarified in the `00-project-setup` phase (product development vs. configuration/scripting), and based on that a **default flow** is written into the **Default flow** field of the `## Development methodology` section of `conventions.md`. That is the starting point — it can be overridden per task.
-
 The two routes are **interchangeable**: if during the simplified flow it turns out that the task outgrows it (more code to write, several components, complex design), the skill stops the work and **redirects to the full process** (`01-add-cycles`). And the other way round: `01-add-cycles` and `03a-write-code-plan` will flag it if the task is too simple for a full cycle, and suggest the simplified flow.
 
 ## 1.1 Before either route (optional): `/as-brainstorm`

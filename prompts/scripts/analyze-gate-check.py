@@ -108,14 +108,15 @@ Mit ellenőriz:
                                        `Telepítést érint` mezője: jel mellett
                                        a hiánya vagy a `nem` Must fix; minden
                                        módban, ha a projekt a telepítést
-                                       kezeli (`kész` deploy vagy kimondott
-                                       `Próba-telepítés`); és az opcionális
+                                       kezeli (`ready` deploy, vagy a próba-
+                                       telepítés `ready` / `planned` /
+                                       `needed`); és az opcionális
                                        `A ciklus maga telepít: igen` mellett a
                                        `Telepítést érint: nem` ellentmondás
                                        (minden módban)
   DA2 a telepítés kipróbálása        — `Telepítést érint: igen` mellett a gépi
-                                       táblában `sandbox` sor (`homokozó` /
-                                       `helyi klaszter`), különben `package-smoke`
+                                       táblában `sandbox` sor (próba-cél:
+                                       `ready`), különben `package-smoke`
                                        sor (a projekt-tábla öröklött sora is);
                                        a teszt-félben (`--plan-only`, teljes)
   DA3 a smoke konfigurációja         — próba-cél nélkül és `Telepítést érint:
@@ -137,7 +138,7 @@ Mit ellenőriz:
                                        forrás ↔ KF1
   HT3 TLS-tesztek                     — minden sorhoz pozitív és negatív `TS-NN`
                                        (a teszt-félben)
-  PH3 van mit futtatni a ciklusvégen   — PR nélküli projektben, `kész` deploy
+  PH3 van mit futtatni a ciklusvégen   — PR nélküli projektben, `ready` deploy
                                        mellett a terv vagy a `conventions.md`
                                        állandó készlete ad `dev-test` sort,
                                        vagy a `Telepítés` alszakasz indokkal
@@ -1356,9 +1357,11 @@ def deploy_signals(plan_text, conventions_path):
 
 
 def _deploy_gate_active(info):
-    """A `DA` szabályok csak akkor élnek, ha a projekt a telepítést kezeli: `kész`
-    deploy, vagy kimondott `Próba-telepítés` mód (bármelyik értékkel)."""
-    return bool(info) and (info["state"] == "deploy_ready" or info.get("trial_deploy") is not None)
+    """A `DA` szabályok csak akkor élnek, ha a projekt a telepítést kezeli: `ready` dev
+    deploy, vagy a próba-telepítés `ready` / `planned` / `needed` (az `undecided` és a
+    `not-needed` nem kapcsolja be)."""
+    return bool(info) and (info["state"] == "ready"
+                           or info.get("trial_status") in ("ready", "planned", "needed"))
 
 
 def check_deploy_affected(plan_text, conventions_path, f):
@@ -1415,19 +1418,19 @@ def check_self_deploys(plan_text, f):
 
 def check_deploy_trial_row(plan_text, conventions_path, f):
     """DA2 — `Telepítést érint: igen` mellett a gépi táblában a telepítés-kipróbáló sor:
-    `homokozó` / `helyi klaszter` módnál a `sandbox` kategóriájú sor (a próba-telepítés,
-    a projekt hookja), `nincs` / `még nincs kitalálva` módnál a `package-smoke` sor (a
-    telepítéshez hasonló helyi próba; a projekt-szintű tábla öröklött sora is elég)."""
+    próba-cél mellett (`Próba-telepítés állapota: ready`, a mód `sandbox` / `local-cluster`)
+    a `sandbox` kategóriájú sor (a próba-telepítés, a projekt hookja), minden más állapotnál
+    a `package-smoke` sor (a telepítéshez hasonló helyi próba; a projekt-szintű tábla
+    öröklött sora is elég)."""
     from doc_parsers import deploy_affected_field, parse_matrix
     info = _deploy_conventions(conventions_path)
     if not _deploy_gate_active(info) or deploy_affected_field(plan_text)["value"] != "yes":
         return
     cats = {(r.get("kategoria") or "").strip().strip("`").lower()
             for r in parse_matrix(plan_text, sec("machine_run_table"))}
-    trial = info.get("trial_deploy")
-    if trial in ("trial_sandbox", "trial_local_cluster"):
+    if info["trial_target"]:
         if "sandbox" not in cats:
-            f.add("DA2", "03b", ui("ag_no_sandbox_row", v1=fld('f_deploy_affected'), v2=fld('f_trial_deploy'), v3=st(trial), v4=sec('machine_run_table'), v5=st('phase_validate')))
+            f.add("DA2", "03b", ui("ag_no_sandbox_row", v1=fld('f_deploy_affected'), v2=fld('f_trial_deploy_mode'), v3=info["trial_mode"], v4=sec('machine_run_table'), v5=st('phase_validate')))
         return
     try:
         conv_cats = {(r.get("kategoria") or "").strip().lower()
@@ -1436,12 +1439,11 @@ def check_deploy_trial_row(plan_text, conventions_path, f):
     except (OSError, TypeError):
         conv_cats = set()
     if "package-smoke" not in cats | conv_cats:
-        mode = st(trial) if trial else "—"
-        f.add("DA2", "03b", ui("ag_no_package_smoke", v1=fld('f_deploy_affected'), v2=fld('f_trial_deploy'), mode=mode, v3=sec('machine_run_table')))
+        f.add("DA2", "03b", ui("ag_no_package_smoke", v1=fld('f_deploy_affected'), v2=fld('f_trial_deploy_status'), mode=info["trial_status"], v3=sec('machine_run_table')))
 
 
 def check_smoke_config(plan_text, conventions_path, repo_root, f):
-    """DA3 — próba-cél nélkül (`Próba-telepítés: nincs` / `még nincs kitalálva`) és
+    """DA3 — próba-cél nélkül (a próba-telepítés állapota nem `ready`) és
     `Telepítést érint: igen` mellett a `package-smoke` a telepítéshez hasonló
     konfigurációval fut: a terv `Smoke-konfiguráció` mezője megnevezi a fájlt és a lefedett
     paramétereket, és a KF1 minden telepítéskor beadott sora a listán van; ahol a kulcs a
@@ -1450,7 +1452,7 @@ def check_smoke_config(plan_text, conventions_path, repo_root, f):
     info = _deploy_conventions(conventions_path)
     if not _deploy_gate_active(info) or deploy_affected_field(plan_text)["value"] != "yes":
         return
-    if info.get("trial_deploy") in ("trial_sandbox", "trial_local_cluster"):
+    if info["trial_target"]:
         return
     name = fld("f_smoke_config")
     rows = kf_deploy_source_rows(plan_text)
@@ -2786,7 +2788,7 @@ def check_run_table_categories(plan_text, conventions_path, f):
 
 
 def deploy_command(conventions_path):
-    """A `conventions.md` deploy-szakaszának parancsa, ha az állapota `kész`; különben
+    """A `conventions.md` deploy-szakaszának parancsa, ha az állapota `ready`; különben
     None. Ugyanaz az olvasó (`doc_parsers.deploy_state`), mint a `run-tests.py`-é."""
     from doc_parsers import deploy_state
     if not conventions_path or not Path(conventions_path).is_file():
@@ -2794,12 +2796,14 @@ def deploy_command(conventions_path):
     return deploy_state(Path(conventions_path).read_text(encoding="utf-8"))["command"]
 
 
-def deploy_under_construction(conventions_path):
+def deploy_being_built(conventions_path):
+    """Igaz, ha a dev deploy `needed` vagy `planned` — lesz, de még nincs kész: a
+    telepítőt építő ciklus tervében már állhat `dev-test` sor."""
     from doc_parsers import deploy_state
     if not conventions_path or not Path(conventions_path).is_file():
         return False
-    return deploy_state(Path(conventions_path).read_text(encoding="utf-8"))["state"] == \
-        "deploy_under_construction"
+    return deploy_state(Path(conventions_path).read_text(encoding="utf-8"))["state"] in \
+        ("needed", "planned")
 
 
 def check_run_table_cells(plan_text, f, tasks_text=""):
@@ -2862,9 +2866,9 @@ def check_run_table_phase(plan_text, f, plan_only=False, conventions_path=None):
             if has_deploy is None:
                 from doc_parsers import builds_deployer
                 has_deploy = bool(deploy_command(conventions_path)) or (
-                    deploy_under_construction(conventions_path) and builds_deployer(plan_text))
+                    deploy_being_built(conventions_path) and builds_deployer(plan_text))
             if not has_deploy:
-                f.add("PH1", "03", ui("ag_devtest_no_deploy", cat=cat, v1=st('phase_dev_test'), v2=sec('cv_deploy'), v3=fld('f_deploy_state'), v4=st('deploy_ready'), v5=st('deploy_under_construction'), v6=fld('f_builds_deploy')))
+                f.add("PH1", "03", ui("ag_devtest_no_deploy", cat=cat, v1=st('phase_dev_test'), v2=sec('cv_deploy'), v3=fld('f_deploy_state'), v4="ready", v5="needed` / `planned", v6=fld('f_builds_deploy')))
         if legacy:
             msg = (ui("ag_c027", cat=cat, v1=fld('f_phase'), v2=ui("ag_c2_empty") if not cell.strip() else ui("ag_c2_legacy", v1=cell.strip()[:20]), allowed=allowed, v3=st('phase_implement'), v4=st('phase_validate')))
             if plan_only:
@@ -3111,7 +3115,7 @@ def check_remote_validate_order(plan_text, conventions_path, f):
 # beolvasztás előtt, ahol a terv már csak drifttel változhat. Itt, a tervezés végén olcsó.
 # Nem minden ciklusban van mit a telepített rendszeren tesztelni: a `Telepítés`
 # alszakasz indokkal kimondhatja (`Dev-teszt: nincs — <indok>`), és akkor a health-check
-# a bizonyíték. Csak a hallgatás hiba. `under construction` deploy mellett nincs mit
+# a bizonyíték. Csak a hallgatás hiba. Nem kész deploy mellett nincs mit
 # telepíteni — a kapu semmit nem követel meg; PR-es úton a telepítés a projekt CI/CD-jéé.
 DEV_TEST_NONE_SEP_RE = re.compile(r"^\s*[—–:,-]+\s*")
 
@@ -3144,7 +3148,7 @@ def dev_test_declared_none(plan_text):
 
 
 def check_dev_test_presence(plan_text, conventions_path, f):
-    """PH3 — PR nélküli projektben, `kész` deploy mellett van mit futtatni a ciklusvégen."""
+    """PH3 — PR nélküli projektben, `ready` deploy mellett van mit futtatni a ciklusvégen."""
     if _pr_submission_on(conventions_path) or not deploy_command(conventions_path):
         return
     for row in table_rows(plan_text, sec("machine_run_table")):
@@ -3168,7 +3172,7 @@ def check_dev_test_presence(plan_text, conventions_path, f):
         f.add("PH3", "03b", ui("ag_ph3_no_reason", where=where, v1=fld('f_dev_test'), v2=st('dev_test_none')))
         return
     f.add("PH3", "03b",
-          ui("ag_ph3_nothing", v1=st('deploy_ready'), v2=st('phase_dev_test'), where=where, v3=fld('f_dev_test'), v4=st('dev_test_none')))
+          ui("ag_ph3_nothing", v1="ready", v2=st('phase_dev_test'), where=where, v3=fld('f_dev_test'), v4=st('dev_test_none')))
 
 
 # ── EV12 — a plan kimondja a ciklusvég telepítését ──────────────────────────────
@@ -4395,6 +4399,14 @@ def main():
         if not p.is_file():
             docs = ui("ag_c029") if args.plan_only else ui("ag_c030")
             print(ui("ag_doc_missing", p=p, docs=docs), file=sys.stderr)
+            return 2
+
+    # Az el nem döntött (`undecided`) mező, amelyet a terv kapuja olvas (az architektúra, a
+    # teszt-riport, a HTTPS): a kapu nem talál ki helyette értéket — a mező, a javaslat és a
+    # pótlás parancsa mellett `exit 2`.
+    from doc_parsers import stop_if_undecided
+    for key in ("architecture", "test_report", "https"):
+        if stop_if_undecided(key, Path(args.conventions)):
             return 2
 
     spec_text, plan_text = read(spec_path), read(plan_path)

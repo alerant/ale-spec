@@ -1003,9 +1003,9 @@ usage: run-tests.py [-h] [--table-source {plan,conventions}]
                     [--phase {implement,validate,dev-test,all}] [--only ONLY]
                     [--repo REPO] [--conventions CONVENTIONS]
                     [--timeout TIMEOUT] [--json JSON] [--dry-run] [--lint]
-                    [--deploy-state] [--deploy-success VERZIÓ]
-                    [--deploy-failure MAPPA] [--deploy-skip OK]
-                    [--deploy-dir MAPPA] [--sandbox]
+                    [--deploy-state] [--allow-undecided]
+                    [--deploy-success VERZIÓ] [--deploy-failure MAPPA]
+                    [--deploy-skip OK] [--deploy-dir MAPPA] [--sandbox]
                     [--deploy-affected CIKLUS] [--version VERSION]
                     [--require-env] [--append]
                     [plan_file]
@@ -1019,9 +1019,9 @@ usage: run-tests.py [-h] [--table-source {plan,conventions}]
                     [--phase {implement,validate,dev-test,all}] [--only ONLY]
                     [--repo REPO] [--conventions CONVENTIONS]
                     [--timeout TIMEOUT] [--json JSON] [--dry-run] [--lint]
-                    [--deploy-state] [--deploy-success VERZIÓ]
-                    [--deploy-failure MAPPA] [--deploy-skip OK]
-                    [--deploy-dir MAPPA] [--sandbox]
+                    [--deploy-state] [--allow-undecided]
+                    [--deploy-success VERZIÓ] [--deploy-failure MAPPA]
+                    [--deploy-skip OK] [--deploy-dir MAPPA] [--sandbox]
                     [--deploy-affected CIKLUS] [--version VERSION]
                     [--require-env] [--append]
                     [plan_file]
@@ -1080,9 +1080,14 @@ options:
                         (PH1), és a cellák `${VAR}` hivatkozásai. exit 0 =
                         tiszta, 1 = kötelező javítás
   --deploy-state        csak a `--conventions` deploy-szakaszának állapotát
-                        írja ki (`kész` · `under construction` · `nincs`) és
-                        az ellentmondásait; exit 0 rendben, 2 ellentmondásos
-                        szakasz. A ciklusvég belépője és az `00` kapuja hívja
+                        írja ki (a dev deploy és a próba-telepítés:
+                        `undecided` · `not-needed` · `needed` · `planned` ·
+                        `ready`), a `HTTPS mindenhol` mezőt és az
+                        ellentmondásokat; exit 0 rendben, 2 ellentmondásos
+                        szakasz vagy el nem döntött (`undecided`) HTTPS. A
+                        ciklusvég belépője és az `00` kapuja hívja
+  --allow-undecided     a `00` saját kapujának: az `undecided` (még nincs
+                        eldöntve) mezőt kimondja, de nem áll meg rajta
   --deploy-success VERZIÓ
                         a sikeres deploy nyoma a `.alespec-env/deploy.env`-be
                         (`DEPLOY_LAST_SUCCESS=<dátum> <verzió>`) — a `09` 3/e
@@ -1101,12 +1106,12 @@ options:
   --sandbox             a próba-telepítés a kör lépéseként: a projekt
                         `.alespec-hooks/sandbox.sh` hookja (`down` → `up` →
                         `smoke` → bukáskor `diag` → `down`), ha a ciklus a
-                        telepítést érinti és a `Próba-telepítés` `homokozó` /
-                        `helyi klaszter`; a kör `results.json`-jához fűz
-                        (`sandbox` kategória), a `sandbox-log.md` a kör
-                        mappájába. exit 0 zöld vagy kimondott kimaradás · 1
-                        bukott · 4 környezeti hiba · 2 ellentmondás /
-                        ismeretlen hook-kód
+                        telepítést érinti, és a `Próba-telepítés állapota`
+                        `ready` (a mód `sandbox` / `local-cluster`); a kör
+                        `results.json`-jához fűz (`sandbox` kategória), a
+                        `sandbox-log.md` a kör mappájába. exit 0 zöld vagy
+                        kimondott kimaradás · 1 bukott · 4 környezeti hiba · 2
+                        ellentmondás / ismeretlen hook-kód
   --deploy-affected CIKLUS
                         a ciklus érinti-e a telepítést: teljes flow-ban a terv
                         `Telepítést érint` mezője, quick-flow ciklusban a diff
@@ -1232,7 +1237,8 @@ CLI:
     sonar_common.py mode <conventions.md>          # a mód; exit 2, ha hiányzik / ismeretlen / régi,
                                                    # vagy a Sonar-szakasz címe rossz; üres: nincs Sonar-réteg
     sonar_common.py check <conventions.md>         # az `00` kapuja: szakasz + mód + a mód adatai
-    sonar_common.py ci-mode <conventions.md>       # a `Sonar in CI` értéke; exit 2, ha hiányzik
+    sonar_common.py ci-mode <conventions.md>       # a `Sonar in CI` értéke; exit 2, ha hiányzik vagy
+                                                   # `undecided` (az `00` kapuja: --allow-undecided)
     sonar_common.py reachable <conventions.md>     # exit 0 elérhető · exit 2 nem
     sonar_common.py ensure-local <conventions.md>  # exit 0 fut · exit 4 nem indítható (az okkal)
     sonar_common.py stop-local                     # a validálás végén: leállítja, ha ez a futás indította
@@ -1279,7 +1285,8 @@ CLI:
     sonar_common.py mode <conventions.md>          # a mód; exit 2, ha hiányzik / ismeretlen / régi,
                                                    # vagy a Sonar-szakasz címe rossz; üres: nincs Sonar-réteg
     sonar_common.py check <conventions.md>         # az `00` kapuja: szakasz + mód + a mód adatai
-    sonar_common.py ci-mode <conventions.md>       # a `Sonar in CI` értéke; exit 2, ha hiányzik
+    sonar_common.py ci-mode <conventions.md>       # a `Sonar in CI` értéke; exit 2, ha hiányzik vagy
+                                                   # `undecided` (az `00` kapuja: --allow-undecided)
     sonar_common.py reachable <conventions.md>     # exit 0 elérhető · exit 2 nem
     sonar_common.py ensure-local <conventions.md>  # exit 0 fut · exit 4 nem indítható (az okkal)
     sonar_common.py stop-local                     # a validálás végén: leállítja, ha ez a futás indította

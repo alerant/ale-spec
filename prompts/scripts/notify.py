@@ -109,6 +109,11 @@ def main():
     args = parser.parse_args()
 
     rm = read_review_and_merge(args.conventions)
+    # A még el nem döntött (`undecided`) csatorna: nem találunk ki helyette `none`-t.
+    from doc_parsers import is_undecided, undecided_message
+    if not args.channel and is_undecided(rm.get("notification channel")):
+        print(undecided_message("notification", name="Notification channel"), file=sys.stderr)
+        return 2
     channel = (args.channel or rm.get("notification channel", "none")).strip().lower()
     if channel not in KNOWN_CHANNELS:
         print(ui("nt_unknown_channel", channel=channel, v1=', '.join(KNOWN_CHANNELS)), file=sys.stderr)

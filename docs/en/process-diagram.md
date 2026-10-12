@@ -161,7 +161,7 @@ flowchart TD
     %% Merge (09) — a failed dev test starts a fix loop (the validating skill into dev-test/); 09 itself starts no subagent
     P09 --> P09_DocCheck
     P09_DocCheck -. "Yes → doc-sync again before the merge (DS23.2)" .-> P08
-    P09_DocCheck -- "No → according to `## Review and merge` in conventions.md" --> Merge["09 — Merge and deploy test (no PR)<br/>bring in main + bump → confirmation (deploy · no · the deploy is skipped)<br/>→ deploy + dev-test (if there is a deploy section)<br/>→ merge (RD8) — no pre-merge test round"]
+    P09_DocCheck -- "No → according to `## Review and merge` in conventions.md" --> Merge["09 — Merge and deploy test (no PR)<br/>bring in main + bump → confirmation (deploy · no · the deploy is skipped)<br/>→ deploy + dev-test (if the deploy is ready)<br/>→ merge (RD8) — no pre-merge test round"]
     P09_DocCheck -- "PR submission: yes" --> MergePR["09a create-pr → 09b merge<br/>bring in main + bump → as-validate into pr-validate/<br/>(the trial deploy through the same project hook, in the CI too)<br/>→ the provider decides on mergeability → merge"]
     Merge -. "dev-test fails → diagnostics (diagnostics.log) → rollback" .-> P09_Loop["fix loop: as-validate into dev-test/<br/>(a full round with a trial deploy, of the bumped version;<br/>shared counter)"]:::dev
     P09_Loop -- "green → deploy + dev-test again" --> Merge
