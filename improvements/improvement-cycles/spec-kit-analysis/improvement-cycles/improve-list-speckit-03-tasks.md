@@ -34,7 +34,8 @@
 - [x] `Q15` → a kiinduló állapotok újragenerálása a `P2` után, és a záró futás előtt még egyszer, ha kell (`D13`)
 - [x] validálás, 3. kör (szűkített): 10 lelet, mind javítható, átvezetve
 - [x] validáló commit → `Végrehajtásra kész` (`2b0b1c6`)
-- [ ] a doksi ütemezése csomagonként, `E15` → szűkített újravalidálás
+- [x] a doksi ütemezése csomagonként, `E15` → szűkített újravalidálás: 10 lelet, mind javítható, átvezetve
+- [x] új validáló commit → `Végrehajtásra kész`
 
 ## C. Végrehajtás
 
@@ -49,7 +50,7 @@
 - [ ] `P9` — Python-választás, a telepítő írja be a Python-előtagot, közös UTF-8 (`D11`)
 - [ ] `P10` — quick-flow (7/o), méret ≤ 445 (`D12`)
 - [ ] `P11` — `T0/scripts/*`, T1/T1′ Python-esetek, a T3 új `00`-esete és válaszlapjai, a `script-calls` újrarögzítése; az állapotok újragenerálása a `P2` után (és szükség szerint a végén) (`D13`)
-- [ ] `P12` — a meta-prompt és a záró doksi-söprés (`E15`); a 9. szakasz többi sora a saját csomagja commitjában
+- [ ] `P12` — a meta-prompt kör-bekezdése és a záró doksi-söprés (`E15`); a 9. szakasz minden más sora (a meta-prompt táblasorai is) a saját csomagja commitjában
 
 ### Elfogadási próbák
 
