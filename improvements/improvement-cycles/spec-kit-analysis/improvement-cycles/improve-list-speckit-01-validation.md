@@ -170,3 +170,42 @@ Megjegyzés: a második kör mérése (és előtte a specifikáló egy mérése)
 | 11 | javítva — az `E2`: a `.gitignore` is |
 
 Negyedik ágens-kör nincs (a `asdev-validate-improvement` legfeljebb hármat ír elő); a `Q13` után megmaradó esetek a végrehajtás T1-eseteiben (`E3`, `E4`, `E5`, `E14`) gépileg mérve.
+
+## Negyedik kör — szűkített (2026-10-12)
+
+> A lista commitja: `8e4b85a` + a munkakönyvtár kiegészítése (`git diff 8e4b85a -- improvements/improvement-cycles/spec-kit-analysis/`); ellenőrizte: improvement-validator.
+> Hatókör: csak az `/as-version` skill és leírás bevonása (`LSK1-D7`, `P7`, `E7`, 2. és 9. szakasz, `paths:`), valamint a `--verify` / `--check` miatt érintett, esetleg kimaradt helyek.
+> Összesen: 5 lelet — 5 javítható, 0 döntés kell.
+
+| # | lelet | hely | súly | javaslat |
+|---|---|---|---|---|
+| 1 | Az `E7` a listában bővült (a skill szövege és leírása mindkét nyelven, T2), a `-tasks.md` D szakaszának `E7` sora nem. | `-tasks.md:56` | `javítható` | `` - [ ] `E7` `--verify`, `--check`, `source_url` hitelesítő adat nélkül; az `/as-version` skill és leírása mindkét nyelven említi a két kapcsolót `` |
+| 2 | Az új kapcsolók súgója az `alespec-version.py`-ban `ui("av_h…")` kulcsokból jön (`alespec-version.py:158–160`), a szövegek a `prompts/lang/status-keys.json`-ban vannak (`:1841–1843` hu, `:4321–4323` en). Ez a fájl a `prompts/lang/` gyökerében van, ezért sem a `P7` nem nevezi meg, sem a `paths:` nem fedi le (a `prompts/lang/hu` és `prompts/lang/en` csak az alkönyvtárakat). A számolt hatókör ettől nem szűkül (teljes mátrix, 953 eset), de a terv nem teljes. A `tests/script-calls/baseline-{hu-hu,en-hu}.txt` `usage:` sora (`:30`, `:36`) is megváltozik az új kapcsolóktól: ez a `paths:`-ban benne van, de egyetlen csomag sem mondja, hogy a `P7` frissíti. | `P7` (5. szakasz, `-tasks.md:46`), `### 6.1` `paths:` | `javítható` | `P7` sor: „… a script (a kapcsolók súgója: `prompts/lang/status-keys.json`, hu és en), a `version.md` …, a `descriptions.json` …; a `tests/script-calls/baseline-*.txt` `usage:` sora”; a `paths:` új sora: `- prompts/lang/status-keys.json`. |
+| 3 | Az `ale-spec-directory-structure.md:58` (`version.md` sora: „in one line; it runs `alespec-version.py`”) a `--verify` / `--check` után nem igaz teljesen, és a 9. szakasz sora csak az 1.6 `:167`-et nevezi meg. | 9. szakasz, `ale-spec-directory-structure.md` sora (a lista 224. sora) | `javítható` | A „Szakasz” oszlopba: „1.3 (`:58` a `version.md` sora)”; a „Változás” oszlop `--verify`/`--check` része erre is vonatkozik. |
+| 4 | A `framework-development.md:86` szerint „az `/as-version` (`alespec-version.py`) ezt mutatja egy sorban”; a 9. szakasz a `:86`-ot csak a fájllista és a `VERSION` miatt vezeti, a `LSK1-D7` nélkül. | 9. szakasz, `improvements/framework-development.md` sora (225. sor) | `javítható` | „Változás”: „… a `VERSION` (zip); `:86` az `/as-version --verify` (a fájllista ellenőrzése) és `--check`”; „Döntés”: `LSK1-D7` hozzá. |
+| 5 | Az `installation.md` sorának „Változás” oszlopa a `source_url`-t említi (`LSK1-D7` része), a „Döntés” oszlopban viszont nincs `LSK1-D7`. | 9. szakasz, `docs/{hu,en}/installation.md` sora (215. sor) | `javítható` | A „Döntés” oszlopba `LSK1-D7` (a `:70`–`:72` szakasz: `source_url`, és egy mondat a `--verify`-ról, linkkel az `upgrade.md`-re). |
+
+## Ami átment
+
+- `prompts/skills-{hu,en}/version.md`: 27–27 sor; a `:11` a leírás, a `:23` a `--json` mondata — a 2. szakasz és a 9. szakasz sorszámai egyeznek.
+- `prompts/lang/{hu,en}/descriptions.json` `as-version` (`:73` mindkettőben): csak a kiírást és a `--json`-t írja le — a 2. szakasz állítása igaz.
+- `alespec-version.py:157–161`: a kapcsolók `--json`, `--stamp`, `--phase` (+ rejtett `--file`); `--verify`, `--check` nincs.
+- `LSK1-D7` ↔ `P7` (5. szakasz és `-tasks.md:46`) ↔ `E7` ↔ 9. szakasz (`version.md`, `descriptions.json` sor) ↔ `paths:` (`prompts/skills-{hu,en}/version.md`, `prompts/lang/{hu,en}/descriptions.json`): egymással egyeznek (kivéve az 1. és 2. leletet).
+- A `-tasks.md` B szakasza: új `[x]` kiegészítés-sor és `[ ]` újravalidálás-sor; nyitott `` `Q…` `` nincs. A fejléc `Állapot: Specifikáció alatt` (szándékos), `Branch: speckit-adoption` — az ág létezik.
+- `python3 tests/run-framework-test.py --auto --dry-run --plan …`: 953 eset, ~36,7 perc, teljes mátrix — a 6.1 számolt hatóköre nem változott; a két `version.md` „skill: version”-ként, a `descriptions.json` „T2 minden skillre”-ként számol.
+- Saját grep (`as-version`, `alespec-version`) a `prompts/`, `docs/`, a nyitólapok, az `ale-spec-directory-structure.md`, a meta-prompt és a `framework-development.md` fájljain; a 9. szakasz lefedi: `README{,-HU}.md:72`, `docs/{hu,en}/skills-and-agents.md:32`, `meta-improve-prompts.md:24`, `:101`, `:163`, `ale-spec-directory-structure.md:167`, `:220` (2.1).
+- Nem érintett, mérve: `docs/{hu,en}/quick-start.md:34` és `cycle-artifacts.md:38` (az alapkiírást írják le, ami nem változik); a `report-alespec-issue` skill és a `lang/*/report-alespec-issue.md` (csak `--json`); a `--stamp`-ot hívó skillek (`08-doc-sync.md:898`, `quick-flow.md:61`, `validate-quick-flow.md:251`); `alespec-issue.py`, `cycle-status.py`, `install-helper.py` (csak importálják vagy `--json`-nal hívják).
+- Megjegyzés, nem lelet: a `report-alespec-issue` a hibajelentésbe a `--json` kimenetét teszi; a `--verify` eredménye (helyben módosított keretfájlok) is hasznos lenne ott, de ez új szándék, nem a `D7` hiánya — egy későbbi körre.
+- A termék-szöveg: a kiegészítés nem ír elő szó szerinti termék-szöveget, belső hivatkozás nem kerül a promptba.
+
+## Átvezetés — negyedik, szűkített kör (2026-10-12)
+
+| # | eredmény |
+|---|---|
+| 1 | javítva — a `-tasks.md` `E7` sora |
+| 2 | javítva — a `P7` (súgó a `status-keys.json`-ban, a `script-calls` alapsor) és a `paths:` (`prompts/lang/status-keys.json`) |
+| 3 | javítva — a 9. szakasz: `ale-spec-directory-structure.md:58` |
+| 4 | javítva — a 9. szakasz: `framework-development.md:86`, `LSK1-D7` |
+| 5 | javítva — a 9. szakasz `installation.md` sorának döntés-oszlopa: `LSK1-D7` |
+
+A megjegyzés (a `report-alespec-issue` a `--verify` eredményét is csatolhatná) új szándék, nem a `D7` hiánya: a kör nem veszi fel.
