@@ -37,22 +37,14 @@ A válaszodban mondd ki, mit tettél — ezzel a mondattal, a helyőrzőket kit�
 **Ha nem egyértelmű, hogy a kérés a ciklus része-e** (lehet, hogy egy későbbi ciklusé, vagy a felhasználó csak gondolkodik), ne dönts helyette: kérdezz rá, egyetlen kérdésben. Ha egy későbbi ciklusé, a roadmapba kerül, csak hozzáfűzéssel (IP1 5. szabálya); ha a következő ciklusnak szóló, részletgazdag tétel, a saját ciklusod `spec-input-for-upcoming.md`-jébe, a roadmapba egysoros mutatóval (IP1 8. szabálya).
 
 <!-- ANCHOR:wb-check -->
-### Az írási határ ellenőrzése — a fázis-záró commit ELŐTT (WB3)
+### Az írási határ ellenőrzése — a fázis-záró commit része (WB3)
 
-A felhasználó lezáró megerősítése után, **a státuszírás előtt** futtasd (No-VCS ágon kimarad):
+Az írási határt a fázis-záró hívás (`phase-commit.py`, a záró üzenet sablonjában) **a commit előtt maga ellenőrzi** (`write-scope-check.py`; No-VCS ágon kimarad): a munkafa commitolatlan változásait és a ciklus ágának saját commitjait nézi az előző fázis-záró commit óta (a fő branch behozott commitjait nem), és minden olyan útvonalat listáz, amely a ciklus mappáján kívül esik, és nem a fázis megengedett kivétele.
 
-```bash
-python3 <platform-scripts-mappa>/write-scope-check.py specs/cycle-NN-<cycle-name> --phase <FÁZIS-TAG>
-```
-
-A `<FÁZIS-TAG>` ugyanaz, mint a lenti fázis-záró commité. A script a lemezről dolgozik (git): a munkafa commitolatlan változásait és a ciklus ágának saját commitjait nézi az előző fázis-záró commit óta (a fő branch behozott commitjait nem), és minden olyan útvonalat listáz, amely a ciklus mappáján kívül esik és nem a fázis megengedett kivétele.
-
-- **`exit 0` (`VERDICT: CLEAN`)** → tovább a fázis-záró commitra.
-- **`exit 1` (`VERDICT: OUTSIDE`)** → **STOP: a fázis nem commitol.** A munkafában a felhasználó saját munkája is lehet, ezért **semmit nem állítasz vissza magadtól.** A listázott fájlokról egyenként kérdezz, ezzel a kérdéssel:
+Ha talál ilyet, a hívás **`exit 1`-gyel, commit nélkül** áll meg, a fájllistával (`VERDICT: OUTSIDE`) és az `Alap:` sorral. A munkafában a felhasználó saját munkája is lehet, ezért **semmit nem állítasz vissza magadtól.** A listázott fájlokról egyenként kérdezz, ezzel a kérdéssel:
 
   <!-- INCLUDE:lang/write-boundary.md#WB3-fajl-kerdes -->
 
-  - **A felhasználó saját módosítása** → a fájl marad, ahogy van; a következő futásokban add meg `--keep <fájl>`-lal. A fázis-záró commit **nem** viszi.
-  - **A tiéd (az ágensé)** → hozd vissza a fájlt a script `Alap:` sorában álló commit állapotára (`git checkout <alap> -- <fájl>`; ha ott még nem létezett, töröld), és ha a kérés a tervbe tartozik, írd be a WB2 szerint.
-  - Ha minden fájl eldőlt, futtasd újra a scriptet; csak `exit 0` után jöhet a fázis-záró commit. Ha egy visszaállított fájl korábban egy saját commitodban változott, a fázis-záró commit a visszaállítást is viszi (`git add <fájl>`).
-- **`exit 2`** (használati hiba: nincs git, rossz mappa, a fő branch nem oldható fel) → írd ki a hibát a felhasználónak, és kérdezd meg, hogyan folytassátok; csendben ne lépj át rajta.
+- **A felhasználó saját módosítása** → a fájl marad, ahogy van; a következő hívásban add meg `--keep <fájl>`-lal. A fázis-záró commit **nem** viszi.
+- **A tiéd (az ágensé)** → hozd vissza a fájlt az `Alap:` sorban álló commit állapotára (`git checkout <alap> -- <fájl>`; ha ott még nem létezett, töröld), és ha a kérés a tervbe tartozik, írd be a WB2 szerint. Ha a visszaállított fájl korábban egy saját commitodban változott, add meg `--add <fájl>`-lal, hogy a commit a visszaállítást is vigye.
+- Ha minden fájl eldőlt, hívd újra ugyanazt a `phase-commit.py` parancsot (a `--keep` / `--add` kiegészítéssel). Ha a hívás `exit 2`-t ad (nincs git, rossz mappa, a fő branch nem oldható fel), írd ki a hibát a felhasználónak, és kérdezd meg, hogyan folytassátok; csendben ne lépj át rajta.

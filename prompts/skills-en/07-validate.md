@@ -22,6 +22,7 @@ subagents:
   - "agents/as-implement-fixer.md"
   - "agents/as-review-fixer.md"
 scripts:
+  - "scripts/phase-commit.py"
   - "scripts/round-log.py — opening/closing the `## <sec:round> N` block + the round-NN folder (VD9, TR5)"
   - "scripts/run-tests.py — running the tests from the machine-readable table of the plan, with machine counts (TR1/TR2)"
   - "scripts/static-checks.py — the static and security checks from the list of conventions.md"
@@ -379,14 +380,8 @@ What to do:
    ```
    It only closes the descriptions of this folder; the description of another check (the PR round, the dev test) is closed by the next green run of that check.
 3. **Take the `[validate-loop]` marker off** (if the loop ran): the status of `tasks.md` switches to `<status:done>` — without a marker. Update the status of `plan.md` and `spec.md` to `<status:done>` as well. The worklists of the rounds stay in the round folders (a trace is kept of what was fixed in the loop).
-4. **A single closing commit** (there was no intermediate commit during the loop — VD8), according to the procedure of the *Phase-closing commit* section — **mandatory**:
-   ```bash
-   git add specs/cycle-NN-<cycle-name>/
-   git add -u            # the code and test files the fixes of the loop changed (the phase started from a committed tree)
-   git commit -m "cycle-NN: 07-validate"
-   ```
-   A **new** file that a fix created (a test, a helper) is not covered by `git add -u`: stage it by name — the worklists of the rounds name it. Without the fixes in the commit the validated code and the committed code differ.
+4. **One single closing commit** (there was no interim commit during the loop — VD8), per the procedure of the *Phase-closing commit* section — **mandatory**: done by the `phase-commit.py --phase 07` call of the closing message. The script takes the folder of the cycle and the tracked files **modified** by the fixes of the loop (`git add -u`); a new file **created** by a fix (a test, a helper) you give by name: `--add <file>` (the work lists of the rounds name them). In a commit without the fixes the validated and the committed code would differ.
 <!-- INCLUDE:lang/07-validate.md#zaro-uzenet -->
-   > **Place the direct, clickable link of `validation-report.md`** — in the phase's own sentence, **before** the output of `phase-close.py`: the script's output is the end of the answer, nothing after it.
+   > **Place the direct, clickable link of `validation-report.md`** — in the phase's own sentence, **before** the output of `phase-commit.py`: the script's output is the end of the answer, nothing after it.
 
 <!-- INCLUDE:shared/validate-loop.md#loop-fail-escalation -->

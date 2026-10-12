@@ -896,16 +896,9 @@ Every item is one line + (for the `<status:op_reconciliation>`/`<status:op_new>`
 
 After the gate runs green — **and only if the answer to the TC12 promotion offer has arrived** (the phase cannot be closed with an open `[ ]` promotion question):
 
-1. **Commit** — the `docs-generated/` + the component READMEs + the working files of the cycle:
-   ```bash
-   python3 <platform-scripts-mappa>/alespec-version.py --stamp specs/cycle-NN-<cycle-name> --phase 08-doc-sync
-   git add docs-generated/ <the affected READMEs> specs/test-conventions.md specs/cycle-NN-<cycle-name>/doc-sync-plan.md specs/cycle-NN-<cycle-name>/doc-sync-questions.md specs/cycle-NN-<cycle-name>/ale-spec.version
-   git commit -m "cycle-NN: 08-doc-sync"
-   ```
-   _(Add `specs/test-conventions.md` only if it exists — in an early cycle, without an item to promote, it does not come into existence, TC6.)_
-   _(At the bootstrap the `docs-generated/` + the moved files + the reference rewrites; the fate of the root `temp/` working files is decided by work plan 8.)_
+1. **Commit** — done by the `phase-commit.py --phase 08` call of the closing message, per the *Phase-closing commit*: before it the version stamp (`alespec-version.py --stamp … --phase 08-doc-sync`), then `docs-generated/`, the modified READMEs, `specs/test-conventions.md` (if it exists) and the files of the cycle folder, with the message `cycle-NN: 08-doc-sync`; on a re-run `--rerun` (the message: `cycle-NN: 08-doc-sync (re-run)`). A moved or bootstrap file the script does not see, give with `--add <file>`.
 
 2. **Tell the user the next step:**
 <!-- INCLUDE:lang/08-doc-sync.md#zaro-uzenet -->
-   > **Place the direct, clickable link of `docs-generated/system-overview.md` (and of `doc-sync-plan.md`)** — in the phase's own sentence, **before** the output of `phase-close.py`: the script's output is the end of the answer, nothing after it.
+   > **Place the direct, clickable link of `docs-generated/system-overview.md` (and of `doc-sync-plan.md`)** — in the phase's own sentence, **before** the output of `phase-commit.py`: the script's output is the end of the answer, nothing after it.
 > **Phase boundary — a hard stop (PE1).** The phase **ends** with the closing message (the commit identifier + `/clear` + the command of the next phase). In the same round you start **nothing** from the next phase — you do not even create the artifact of the next phase. This holds even if the to-do list of a **context summary / checkpoint**, your own earlier plan or a "let us go through the whole process" sentence given by the user in an earlier round encourages you to go on: the phase boundary of the skill stands above all of these. Only the user's **explicit request meant for this round** overrides it. If you did start anyway, **delete the file created**, restore the clean working tree, and report it.

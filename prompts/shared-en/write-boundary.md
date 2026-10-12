@@ -39,22 +39,14 @@ In your response say what you did — with this sentence, filling in the placeho
 **If it is not clear whether the request is part of the cycle** (it may belong to a later cycle, or the user is just thinking aloud), do not decide for them: ask, in a single question. If it belongs to a later cycle, it goes into the roadmap, by appending only (rule 5 of IP1); if it is a detailed item meant for the next cycle, into the `spec-input-for-upcoming.md` of your own cycle, with a one-line pointer into the roadmap (rule 8 of IP1).
 
 <!-- ANCHOR:wb-check -->
-### Checking the write boundary — BEFORE the phase-closing commit (WB3)
+### Checking the write boundary — part of the phase-closing commit (WB3)
 
-After the user's closing confirmation, **before the status write**, run (skipped on the No-VCS branch):
+The phase-closing call (`phase-commit.py`, in the template of the closing message) **checks the write boundary itself, before the commit** (`write-scope-check.py`; skipped on the No-VCS branch): it looks at the uncommitted changes of the working tree and at the cycle branch's own commits since the previous phase-closing commit (not at the commits brought in from the main branch), and it lists every path that falls outside the cycle folder and is not an allowed exception of the phase.
 
-```bash
-python3 <platform-scripts-mappa>/write-scope-check.py specs/cycle-NN-<cycle-name> --phase <PHASE-TAG>
-```
-
-The `<PHASE-TAG>` is the same as that of the phase-closing commit below. The script works from disk (git): it looks at the uncommitted changes of the working tree and at the cycle branch's own commits since the previous phase-closing commit (not at the commits brought in from the main branch), and it lists every path that falls outside the cycle folder and is not an allowed exception of the phase.
-
-- **`exit 0` (`VERDICT: CLEAN`)** → go on to the phase-closing commit.
-- **`exit 1` (`VERDICT: OUTSIDE`)** → **STOP: the phase does not commit.** The working tree may hold the user's own work too, so **you restore nothing on your own.** Ask about the listed files one by one, with this question:
+If it finds one, the call stops **with `exit 1`, without a commit**, with the file list (`VERDICT: OUTSIDE`) and the `Alap:` (base) line. The working tree may hold the user's own work too, so **you restore nothing on your own.** Ask about the listed files one by one, with this question:
 
   <!-- INCLUDE:lang/write-boundary.md#WB3-fajl-kerdes -->
 
-  - **The user's own change** → the file stays as it is; pass it with `--keep <file>` in the following runs. The phase-closing commit does **not** take it.
-  - **Yours (the agent's)** → bring the file back to the state of the commit in the script's `Alap:` line (`git checkout <base> -- <file>`; if it did not exist there yet, delete it), and if the request belongs to the plan, write it in according to WB2.
-  - Once every file is decided, run the script again; the phase-closing commit may only follow after `exit 0`. If a restored file had changed in one of your own commits earlier, the phase-closing commit takes the restoration too (`git add <file>`).
-- **`exit 2`** (usage error: no git, wrong folder, the main branch cannot be resolved) → print the error to the user and ask how to go on; do not silently step over it.
+- **The user's own change** → the file stays as it is; pass it with `--keep <file>` in the next call. The phase-closing commit does **not** take it.
+- **Yours (the agent's)** → bring the file back to the state of the commit in the `Alap:` line (`git checkout <base> -- <file>`; if it did not exist there yet, delete it), and if the request belongs to the plan, write it in according to WB2. If the restored file had changed in one of your own commits earlier, pass it with `--add <file>`, so that the commit takes the restoration too.
+- Once every file is decided, call the same `phase-commit.py` command again (with the `--keep` / `--add` additions). If the call gives `exit 2` (no git, wrong folder, the main branch cannot be resolved), print the error to the user and ask how to go on; do not silently step over it.

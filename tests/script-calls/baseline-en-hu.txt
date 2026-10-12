@@ -836,6 +836,51 @@ options:
   --conventions CONVENTIONS
 --- stderr
 
+=== .claude/scripts/phase-commit.py --no-such-option-xyz
+[rc=2]
+--- stdout
+--- stderr
+usage: phase-commit.py [-h]
+                       --phase {01,01-repair,02,03a,03b,04,05,06,07,08,manual-test-plan,quick-flow-1,quick-flow-2,quick-flow-impl,report-bug-fix,report-bug-new,report-bug-presuspend,report-bug-suspend,synchronize-cycle,validate-quick-flow}
+                       [--cycle CYCLE] [--keep KEEP] [--add ADD]
+                       [--message MESSAGE] [--result {pass,stop}]
+                       [--failure-description FAILURE_DESCRIPTION] [--rerun]
+                       [--no-close] [--bugfix BUGFIX]
+                       [--conventions CONVENTIONS]
+phase-commit.py: error: the following arguments are required: --phase
+
+=== .claude/scripts/phase-commit.py --help
+[rc=0]
+--- stdout
+usage: phase-commit.py [-h]
+                       --phase {01,01-repair,02,03a,03b,04,05,06,07,08,manual-test-plan,quick-flow-1,quick-flow-2,quick-flow-impl,report-bug-fix,report-bug-new,report-bug-presuspend,report-bug-suspend,synchronize-cycle,validate-quick-flow}
+                       [--cycle CYCLE] [--keep KEEP] [--add ADD]
+                       [--message MESSAGE] [--result {pass,stop}]
+                       [--failure-description FAILURE_DESCRIPTION] [--rerun]
+                       [--no-close] [--bugfix BUGFIX]
+                       [--conventions CONVENTIONS]
+
+A fázis zárása egy hívásban: írási határ → titok-védelem → `cycle-status.md` →
+
+options:
+  -h, --help            show this help message and exit
+  --phase {01,01-repair,02,03a,03b,04,05,06,07,08,manual-test-plan,quick-flow-1,quick-flow-2,quick-flow-impl,report-bug-fix,report-bug-new,report-bug-presuspend,report-bug-suspend,synchronize-cycle,validate-quick-flow}
+                        a fázistábla egy sora
+  --cycle CYCLE         a ciklus mappája (specs/<ciklus>)
+  --keep KEEP           a felhasználó saját fájlja a ciklus mappáján kívül —
+                        az írási határ nem áll meg rajta, a commit nem viszi
+  --add ADD             amit csak a fázis tud: egy új fájl, amelyet a
+                        commitnak vinnie kell
+  --message MESSAGE     a commit üzenete, ahol a fázistábla ezt kéri
+  --result {pass,stop}
+  --failure-description FAILURE_DESCRIPTION
+  --rerun               a 08 újrafuttatása (az üzenet „(újrafuttatás)”
+                        végződést kap)
+  --no-close            a záró üzenet farka nélkül (a hurok feladó ága)
+  --bugfix BUGFIX       a bugfix-mappa száma (report-bug-fix)
+  --conventions CONVENTIONS
+--- stderr
+
 === .claude/scripts/pr-round.py --no-such-option-xyz
 [rc=2]
 --- stdout

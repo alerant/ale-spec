@@ -12,6 +12,7 @@ prev: as-write-test-plan
 next: as-analyze
 subagents: []
 scripts:
+  - "scripts/phase-commit.py"
   - "scripts/analyze-gate-check.py"
   - "scripts/write-scope-check.py"
 shared:
@@ -310,7 +311,7 @@ If the list is complete, the quality check passed **and the mechanical gate retu
 <!-- INCLUDE:lang/04-write-tasks.md#statusz-megerosites --> — Do not switch the status before the confirmation. **At the end of the answer, place the direct, clickable link of `tasks.md`.**
 
 If the user confirms:
-- **Before the status write the *write boundary check* (below, WB3) returned `0` as well.**
+- **The *write boundary* is checked by the closing call, before the commit (below, WB3)** — on `OUTSIDE` it stops without a commit.
 - Set the status of `tasks.md` to `<status:ready_for_implement>`.
 - **Commit immediately** according to the *Phase-closing commit* below (`<PHASE-TAG>` = `04-tasks`). Confirmation → writing the status → commit: this is a single sequence of steps, do not interrupt it.
 
@@ -326,7 +327,7 @@ If the status is `<status:ready_for_implement>` **but the phase-closing commit i
 
 If the status is `<status:ready_for_implement>` (and the commit is there), stop. _(On a later rerun, with an open input, the section *If your document is already done: reopening on an open input* applies.)_ Do not start implementing or analyzing. Tell the user the next step and the starting command of the phase, for example:
 <!-- INCLUDE:lang/04-write-tasks.md#zaro-uzenet -->
-> **Place the direct, clickable link of `tasks.md`** — in the phase's own sentence, **before** the output of `phase-close.py`: the script's output is the end of the answer, nothing after it.
+> **Place the direct, clickable link of `tasks.md`** — in the phase's own sentence, **before** the output of `phase-commit.py`: the script's output is the end of the answer, nothing after it.
 
 ---
 

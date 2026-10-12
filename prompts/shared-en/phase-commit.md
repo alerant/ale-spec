@@ -8,9 +8,8 @@
   The skill declares its own `<PHASE-TAG>` (e.g. `02-spec`) and the closing status
   BEFORE the marker — this block contains only the shared, mandatory procedure.
   It has no frontmatter: its content is copied in verbatim. Edit it here.
-  The write boundary check (`write-scope-check.py`) is DELIBERATELY not here but in the
-  `write-boundary.md` block, before the commit of the planning phases: this block is also
-  included by `07` and `manual-test-plan`, where the code commits of `06` would cause a false STOP.
+  Closing is one `phase-commit.py` call (the phase table lives in the script); the script
+  checks the write boundary itself by the table, the WB3 question rule stands in `write-boundary.md`.
 -->
 
 ### Phase-closing commit (a mandatory step)
@@ -21,36 +20,20 @@
 
 **Order (exactly this, without skipping):**
 
-1. **No-VCS gate:** if, according to the `## <sec:cv_git_conventions>` section of `conventions.md`, there is **no version control**, steps 2–5 are skipped — the phase closes with writing the status. Otherwise continue.
-2. **Rewriting the <field:f_status>** in the artifact (to the closing status of the phase). **In a loop phase (05, 07)** this also includes writing the status of the report/log and arranging the `[analyze-loop]` / `[validate-loop]` marker, according to the rule of the given closing branch.
-2.a **`.alespec-secrets/` guard — BEFORE the commit:** `python3 <platform-scripts-mappa>/secrets-check.py`. `exit 1` → do not commit: remove the listed tracked secret file from tracking (`git rm --cached <file>`, the file stays on disk). If the script is missing (an old installation), the step is skipped.
-2.b **Regenerating `cycle-status.md` — BEFORE the commit:**
-   ```bash
-   python3 <platform-scripts-mappa>/cycle-status.py specs/cycle-NN-<cycle-name> --write
-   ```
-   The file is **generated** (a rendering of the evidence, never a source — no gate reads it), and it is **part** of the phase-closing commit: this way it never stands stale, and on the PR and on the centralized path it is the only place where a human sees where the cycle stands even next to a machine run. On a conflict it does not have to be resolved: it can simply be regenerated. If the script is missing (an old installation), this step is skipped, but the commit is **not**.
-3. **Stage + commit** — for the folder of the cycle, with the tag of the phase:
-   ```bash
-   git add specs/cycle-NN-<cycle-name>/
-   git commit -m "cycle-NN: <PHASE-TAG>"
-   ```
-   The commit is made **on the feature branch of the cycle** (BD4), not on `main`. If you happen to be on `main`, STOP — tell the user, do not commit.
-4. **Verification (deterministic, not "by feel"):** run
-   ```bash
-   git log -1 --oneline && git status --short specs/cycle-NN-<cycle-name>/
-   ```
-   - The first line of `git log` must show the `cycle-NN: <PHASE-TAG>` commit just made.
-   - The output of `git status --short` for the folder of the cycle must be **empty**.
-   - If either does not hold (an empty commit, a hook rejected it, a forgotten `git add`), **fix it and run again** — at most 2 attempts, then STOP and report the error to the user together with the output of the command.
-5. **The closing message — the mandatory elements in one place, in this order:** (1) the identifier and the message of the commit in one line → (2) **the link to the description of the next step** → (3) the `/clear` prompt → (4) the command in a code block. The link stands **before** the command. You do not write the four elements by hand, the script gives them — run it, and pass on its output **verbatim**; the phase's own sentences may come before it, nothing after:
+1. **Rewriting the <field:f_status>** in the artifact (to the closing status of the phase). **In a loop phase (05, 07)** this includes writing the status of the report/log and settling the `[analyze-loop]` / `[validate-loop]` marker, by the rule of the given closing branch.
+2. **One single call — the `phase-commit.py` command of the phase's closing message** (it stands in the template of the closing message, with the exact `--phase` value of the phase):
 
    ```bash
-   python3 <platform-scripts-mappa>/phase-close.py --phase <phase> --result <pass|stop> --cycle specs/cycle-NN-<cycle-name>
+   python3 <platform-scripts-mappa>/phase-commit.py --phase <phase> --cycle specs/cycle-NN-<cycle-name> [--result stop --failure-description <path>]
    ```
 
-   `--phase` is the short name of the phase (`02`, `03a`, `03b`, `04`, `05`, `07`, …), at a stop `--result stop` and `--failure-description <the path of the failure description>`. The script chooses the command from the state on disk (the `PR submission` field of `conventions.md`, the roadmap, the `<field:f_fv_phase>` field of the failure description), and writes out only the chosen one; if a needed field is missing, `exit 2` with the name of the field — then add it, or ask, do not choose yourself. **If the script cannot run** (no Python), the closing template of the phase gives the four elements in the same order.
+   The script works in this order: in a No-VCS project there is no commit (only the closing tail); the write-boundary check, where the phase asks for it (below, WB3); secret protection (`secrets-check.py`); the generated `cycle-status.md`; staging by the phase table and the commit with the exact message, **on the branch of the cycle** (on the main branch it stops); a self-check (`git log -1`, the staged paths are clean); finally the closing tail (`phase-close.py`: the commit line, the link to the description of the next step, the `/clear`, the command). **What it commits, the script knows**; what only you know (the name of a new file), you give with `--add <file>`. There is no `git add .`, and no manual `git commit` to close the phase.
+3. **The exit code:**
+   - **`0`** → the output is the end of the closing message: pass it on **verbatim**, nothing after it.
+   - **`1`** → **STOP, without a commit.** The output says why, with the recommended step and the command: a file outside the folder of the cycle (`OUTSIDE` — below, WB3: you ask file by file, `--keep` or a restore, then a new call); a tracked secret file (`git rm --cached <file>`, then a new call); you are on the main branch; or the self-check differs. Fix the printed cause, and call **the same** command again — at most 2 attempts, then tell the user, together with the output.
+   - **`2`** → a missing framework script or a usage error: **the phase cannot be closed with a silently skipped step.** Pass on the recommendation of the output (`/as-version --verify`, reinstalling), and stop.
 
-> **The message of the commit is EXACTLY `cycle-NN: <PHASE-TAG>`** — no conventional-commit prefix (`docs(...)`, `feat:`), no wording of your own, no additional description in the first line. 07-validate and 09 look for this format retrospectively, and the verification in step 4 matches it as well. If `git log -1 --oneline` shows something else, **fix it** (`git commit --amend -m "cycle-NN: <PHASE-TAG>"`) before you close the phase.
+> **The commit message is EXACTLY `cycle-NN: <PHASE-TAG>`** — the script writes it, and its self-check measures it; `07-validate` and `09` search back for it. Where the message of the phase is different (the closing commit of `06`, the quick-flow with the commit format of `conventions.md`), the template of the closing message gives it with `--message`.
 
 ### Phase boundary — a hard stop after the commit (PE1)
 

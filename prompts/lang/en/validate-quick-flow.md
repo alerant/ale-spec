@@ -11,12 +11,12 @@
 
 <!-- ANCHOR:zaro-uzenet -->
 5. Report:
-   **The closing message:** the phase's own sentence, then the output of `phase-close.py` — run it, and pass it on **verbatim**; nothing after it. The script gives the commit line, the link to the description of the next step, the `/clear` prompt and the command, in this order:
+   **The closing message:** the phase's own sentence, then the output of `phase-commit.py` — this call **commits too** (by the rules of the *Phase-closing commit*: the write boundary, secret protection, `cycle-status.md`, the commit with the exact message, the self-check), and the closing tail stands at the end of its output: run it, and pass it on **verbatim**; nothing after it. The tail gives the commit line, the link to the description of the next step, the `/clear` prompt and the command, in this order:
 
    > *"Validation succeeded, the status of `tasks.md` is `<status:done>`. We can continue with the end of the cycle, according to the `## <sec:cv_review_and_merge>` section of `conventions.md` (`PR submission: no` → the merge on your machine, `yes` → a pull request). <if a listed category had a skipped test: which one, and what remained unproven that way>"*
 
    ```bash
-   python3 <platform-scripts-mappa>/phase-close.py --phase validate-quick-flow --result pass --cycle specs/cycle-NN_quick-flow_<cycle-name>
+   python3 <platform-scripts-mappa>/phase-commit.py --phase validate-quick-flow --cycle specs/cycle-NN_quick-flow_<cycle-name> --message "<the commit message per the commit format of conventions.md>"
    ```
 
    _If the script cannot run, the tail by hand, in the same order:_

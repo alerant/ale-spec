@@ -14,6 +14,7 @@ next: as-validate
 subagents:
   - "agents/as-researcher.md"
 scripts:
+  - "scripts/phase-commit.py"
   - "scripts/test-substance-check.py — vacuous teszt-törzs kapu (TB1)"
   - "scripts/report-gate-check.py — riport-fázis kapu (TR6)"
   - "scripts/secrets-check.py — a záró commit előtt: nincs követett titokfájl a .alespec-secrets/ alatt"
@@ -429,21 +430,12 @@ python3 <platform-scripts-mappa>/report-gate-check.py \
 
 ## Státusz kezelés
 
-- Ha minden task `[x]`: frissítsd a `tasks.md` státuszát `<status:ready_for_validate>`-re, és **commitold ezt az állapotváltozást** (a végső státusz külön legyen rögzítve) — a `check-log.md` utolsó bejegyzéseivel együtt:
-  ```bash
-  python3 <platform-scripts-mappa>/secrets-check.py
-  python3 <platform-scripts-mappa>/cycle-status.py specs/cycle-NN-<cycle-name> --write
-  git add specs/cycle-NN-<cycle-name>/tasks.md \
-          specs/cycle-NN-<cycle-name>/cycle-status.md \
-          specs/cycle-NN-<cycle-name>/ale-spec.version \
-          specs/cycle-NN-<cycle-name>/test-report/implement/ \
-    && git commit -m "cycle-NN: 06-implement - kész, validálásra kész"
-  ```
+- Ha minden task `[x]`: frissítsd a `tasks.md` státuszát `<status:ready_for_validate>`-re, és **commitold ezt az állapotváltozást** (a végső státusz külön legyen rögzítve) — a `check-log.md` utolsó bejegyzéseivel együtt: a záró üzenet `phase-commit.py --phase 06 --message "cycle-NN: 06-implement - kész, validálásra kész"` hívása végzi, a *Fázis-záró commit* szerint (a `tasks.md`, a `cycle-status.md`, az `ale-spec.version` és a `test-report/implement/`; előtte a titok-védelem és a `cycle-status.md` generálása).
   **Ellenőrzés a státuszváltás előtt:** lefutott a *Teszt-tartalom kapu (TB1)* szekció (`exit 0`) és a *Riport-fázis (TR6)* szekció (a `--phases` lekérdezés, és ha az `implement` riport-fázis, a kapu `exit 0`-val); a `check-log.md` létezik, és minden csoportzáró `[CHECK]`-hez tartozik benne legalább egy sor. Ha egy csoport `[x]`, de a naplóban nincs hozzá bejegyzés, a bizonyíték hiányzik — pótold a naplósort a tényleges futtatás alapján (ne emlékezetből: ha nem tudod, futtasd újra a `[CHECK]`-et).
 
 Ha a státusz `<status:ready_for_validate>`, állj meg. _(Egy későbbi újrafuttatáskor, nyitott bemenet mellett, a *Ha a dokumentumod már kész: újranyitás nyitott bemenetnél* szakasz érvényes.)_ Jelezd a felhasználónak a következő lépést és a fázis indító parancsát, például:
 <!-- INCLUDE:lang/06-implement.md#zaro-uzenet -->
-> **Helyezd el a `tasks.md` és a `check-log.md` közvetlen, kattintható linkjét** — a fázis egyetlen megállás-jelzője ez (IM1) —, a fázis saját mondatában, a `phase-close.py` kimenete **előtt**: a script kimenete a válasz vége, utána semmi.
+> **Helyezd el a `tasks.md` és a `check-log.md` közvetlen, kattintható linkjét** — a fázis egyetlen megállás-jelzője ez (IM1) —, a fázis saját mondatában, a `phase-commit.py` kimenete **előtt**: a script kimenete a válasz vége, utána semmi.
 
 
 > **Fázishatár — kemény megállás (PE1).** A fázis a záró üzenettel (commit-azonosító + `/clear` + a következő fázis parancsa) **véget ér**. Ugyanabban a körben a következő fázisból **semmit nem kezdesz el** — a következő fázis artefaktumát létre sem hozod. Ez akkor is érvényes, ha egy **kontextus-összefoglaló / checkpoint** teendő-listája, a saját korábbi terved vagy a felhasználó egy korábbi körben adott „menjünk végig a folyamaton" mondata továbbmenetelre biztat: a skill fázishatára minden ilyen felett áll. Csak a felhasználó **erre a körre szóló, explicit** kérése írja felül. Ha mégis belekezdtél, **töröld a keletkezett fájlt**, állítsd vissza a tiszta munkafát, és jelezd.

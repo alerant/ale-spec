@@ -7,6 +7,7 @@ output:
   - "specs/cycle-KK_bugfix-for-MM_<slug>/bugfix-01/bug-report.md + új ág + roadmap-bejegyzés (Ág 2)"
 next: as-synchronize-cycle
 scripts:
+  - "scripts/phase-commit.py"
   - "scripts/cycle-status.py — a futó ciklus fázisa (az irányítás alapja)"
 ---
 # Report bug — egy soron kívül érkező hiba rögzítése és irányítása
@@ -88,11 +89,7 @@ A felhasználó **bármelyiket választhatja**. Ág 2-nél kérdezd meg azt is, 
    <!-- INCLUDE:lang/report-bug.md#bug-report-sablon -->
    ```
 
-3. **Commit (csak VCS esetén)** — a hibajegy túlélje a `/clear`-t és a gépváltást: <!-- INCLUDE:shared/commit-no-ask.md#commit-rule -->
-   ```bash
-   git add specs/cycle-NN-<cycle-name>/bugfix-XX/
-   git commit -m "cycle-NN: report-bug XX"
-   ```
+3. **Commit (csak VCS esetén)** — a hibajegy túlélje a `/clear`-t és a gépváltást: <!-- INCLUDE:shared/commit-no-ask.md#commit-rule --> a lenti záró üzenet `phase-commit.py --phase report-bug-fix --bugfix XX` hívása végzi (csak a `bugfix-XX/`, `cycle-NN: report-bug XX`).
 4. **Ki dolgozza be:** a hibajegyet a `02` olvassa **bemenetként** (ha csak a megvalósítást érinti, a `03a`), és a bedolgozáskor a státuszt `<status:bugfix_incorporated> (cycle-NN, <fázis>)`-ra írja. Ha az olvasó fázis a dokumentumát még nem zárta le, ez a normál menetben történik. Ha már lezárta — vagy a ciklus a tervezésen is túl van (a felhasználó felülbírálta az ajánlást) —, a ciklust a hibajegyet olvasó fázistól **újra kell járni**: a kész dokumentumú fázis a hibajegy miatt újranyitja a sajátját. A sorrendet az `as-synchronize-cycle` B ága mondja meg.
 
 <!-- INCLUDE:lang/report-bug.md#zaro-uzenet-futo -->
@@ -103,7 +100,7 @@ A felhasználó **bármelyiket választhatja**. Ág 2-nél kérdezd meg azt is, 
 
 **A futó ciklus nem párhuzamosan fut tovább, hanem FELFÜGGESZTŐDIK**: egyszerre továbbra is egy ciklus dolgozik, ezért a `PW1` nem sérül. A felfüggesztés akkor szabályos, ha minden commitolva van, és visszatéréskor lefut az `as-synchronize-cycle` — ezt a jelölő kényszeríti ki.
 
-1. **Minden commitolva a futó ciklus ágára (`PE1`).** `git status --short` — commitolatlan munkánál kérdezd meg, commitolhatod-e (`cycle-NN: <fázis-tag> — felfüggesztés előtt`). Commitolatlan munkával **ne válts ágat**.
+1. **Minden commitolva a futó ciklus ágára (`PE1`).** `git status --short` — commitolatlan munkánál kérdezd meg, commitolhatod-e; igen esetén: `python3 <platform-scripts-mappa>/phase-commit.py --phase report-bug-presuspend --cycle specs/cycle-NN-<cycle-name> --message "cycle-NN: <fázis-tag> — felfüggesztés előtt"`. Commitolatlan munkával **ne válts ágat**.
 2. **A felfüggesztés jelölője** — a futó ciklus mappájába, commitolva:
 
    ```md
@@ -111,9 +108,10 @@ A felhasználó **bármelyiket választhatja**. Ág 2-nél kérdezd meg azt is, 
    ```
 
    ```bash
-   git add specs/cycle-NN-<cycle-name>/suspended.md
-   git commit -m "cycle-NN: suspended (report-bug)"
+   python3 <platform-scripts-mappa>/phase-commit.py --phase report-bug-suspend --cycle specs/cycle-NN-<cycle-name>
    ```
+
+   A script csak a `suspended.md`-t commitolja (`cycle-NN: suspended (report-bug)`). Amíg a `suspended.md` a mappában áll, a fázis-skillek **megállnak** (a belépő script vizsgálja), és a `cycle-status` „felfüggesztve”-t mutat.
 
    Amíg a `suspended.md` a mappában áll, a fázis-skillek **megállnak** (a `context-check` közös szabálya), és a `cycle-status` „felfüggesztve”-t mutat.
 3. **A friss fő branch:** `git switch main` + `git pull --ff-only` (remote nélkül a `pull` kimarad; a `main` helyére a `conventions.md` `<field:f_main_branch>` mezője kerül).
@@ -130,11 +128,7 @@ A felhasználó **bármelyiket választhatja**. Ág 2-nél kérdezd meg azt is, 
    ```
 
    > **🔴 A címsor-szabály:** a címsorba a `(bugfix for MM)` alak kerül — **soha** nem `cycle-MM`. A roadmap-lezárást a `cycle-status.py` a címsorokból olvassa (`cycle-NN` a címsorban): egy `## Cycle 34 — cycle-32 javítása ✅` címsor a 32-est is lezártnak mutatná.
-7. **Commit az új ágon:**
-   ```bash
-   git add specs/<név>/ specs/roadmap.md
-   git commit -m "cycle-KK: report-bug"
-   ```
+7. **Commit az új ágon:** a lenti záró üzenet `phase-commit.py --phase report-bug-new` hívása végzi (az új mappa és a `specs/roadmap.md`, `cycle-KK: report-bug`).
 
 <!-- INCLUDE:lang/report-bug.md#zaro-uzenet-kulon -->
 

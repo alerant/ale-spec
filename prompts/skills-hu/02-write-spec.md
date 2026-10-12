@@ -13,6 +13,7 @@ next: as-write-code-plan
 subagents:
   - "agents/as-researcher.md"
 scripts:
+  - "scripts/phase-commit.py"
   - "scripts/analyze-gate-check.py"
   - "scripts/write-scope-check.py"
 shared:
@@ -393,7 +394,7 @@ Ha az alábbiak bármelyike teljesül, **STOP — állj meg és ne lépj tovább
 - **A státusz `<status:ready_for_plan>`, de a fázis-záró commit hiányzik** (VCS-es projekt, `git log -1 --oneline` nem a `cycle-NN: 02-spec` commitot mutatja) — először commitolj a *Fázis-záró commit* szerint, csak utána zárd le a fázist.
 - **A státusz már `<status:ready_for_plan>`** (és a commit megvan), **és nincs nyitott bemenet** — állj meg. (Nyitott bemenetnél a *Ha a dokumentumod már kész: újranyitás nyitott bemenetnél* szakasz szerint újranyitod.) Ne kezdj plan-t vagy task listát. Jelezd a felhasználónak a következő lépést és a fázis indító parancsát, például:
 <!-- INCLUDE:lang/02-write-spec.md#zaro-uzenet -->
-> **Helyezd el a `spec.md` közvetlen, kattintható linkjét** — a fázis saját mondatában, a `phase-close.py` kimenete **előtt**: a script kimenete a válasz vége, utána semmi.
+> **Helyezd el a `spec.md` közvetlen, kattintható linkjét** — a fázis saját mondatában, a `phase-commit.py` kimenete **előtt**: a script kimenete a válasz vége, utána semmi.
 
 
 ---
@@ -408,7 +409,7 @@ Ha az alábbiak bármelyike teljesül, **STOP — állj meg és ne lépj tovább
 
 A `<status:ready_for_plan>`-re váltás után **kötelező** git commit (`cycle-NN: 02-spec`) — az eljárást lásd a *Fázis-záró commit* szekcióban. Ne állítsd át a státuszt megerősítés nélkül.
 
-**Ha a spec `TMP-NN` sort deklarál, a lezáró commit a roadmapot is viszi:** a `specs/roadmap.md` `## <sec:roadmap_removal_items>` táblájába felvett sor(ok) miatt a lenti 3. lépés `git add`-ja mellé `git add specs/roadmap.md` is kell — a kivezetési tétel a létrehozás pillanatában, ugyanabban a commitban kerül a roadmapba, és a `--temp-only` kapu (`TMP4`) ezt méri.
+**Ha a spec `TMP-NN` sort deklarál, a lezáró commit a roadmapot is viszi:** a `specs/roadmap.md` `## <sec:roadmap_removal_items>` táblájába felvett sor(ok) miatt a `phase-commit.py` ezt a spec `TMP-NN` sorából maga méri, és a `specs/roadmap.md`-t is stage-eli — a kivezetési tétel a létrehozás pillanatában, ugyanabban a commitban kerül a roadmapba, és a `--temp-only` kapu (`TMP4`) ezt méri.
 
 <!-- INCLUDE:shared/write-boundary.md#wb-check -->
 

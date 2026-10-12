@@ -14,6 +14,7 @@ next: as-write-tasks
 subagents:
   - "agents/as-researcher.md"
 scripts:
+  - "scripts/phase-commit.py"
   - "scripts/analyze-gate-check.py"
   - "scripts/write-scope-check.py"
 shared:
@@ -732,7 +733,7 @@ If the user confirms:
 - Set the status of `plan.md` to `<status:ready_for_tasks>`.
 - **Before the status change run every item of the *Closing gate (TP2-test)***, and print the ticked list in your answer. With any `[ ]` there is no status change.
 - **Before the status change the *Mechanical gate* (see above) returned `0` as well.**
-- **Before the status write the *write boundary check* (below, WB3) returned `0` as well.**
+- **The *write boundary* is checked by the closing call, before the commit (below, WB3)** — on `OUTSIDE` it stops without a commit.
 - **Commit immediately** according to the *Phase-closing commit* below (`<PHASE-TAG>` = `03b-test-plan`). Confirmation → writing the status → commit: this is one single sequence of steps, do not interrupt it.
 
 <!-- INCLUDE:shared/write-boundary.md#wb-check -->

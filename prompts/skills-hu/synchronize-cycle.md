@@ -7,6 +7,7 @@ output:
   - "az újrajárandó fázisok listája és az első parancs (B ág)"
 next: as-analyze
 scripts:
+  - "scripts/phase-commit.py"
   - "scripts/cycle-status.py — hol tart a ciklus, és melyik hibajegy vár bedolgozásra"
 ---
 # Synchronize cycle — a ciklus szinkronizálása
@@ -71,9 +72,9 @@ _Remote nélkül `main`, `git fetch` nélkül; a `main` helyére a `conventions.
    A többi ütközésnél **ne találd ki a feloldást**: listázd az ütköző fájlokat, és nem egyértelmű esetben STOP, a felhasználó dönt.
 4. **A jelölő törlése — commitolva**, ettől kezdve a fázis-skillek nem állnak meg: <!-- INCLUDE:shared/commit-no-ask.md#commit-rule -->
    ```bash
-   git rm specs/cycle-NN-<cycle-name>/suspended.md
-   git commit -m "cycle-NN: synchronize-cycle"
+   python3 <platform-scripts-mappa>/phase-commit.py --phase synchronize-cycle --cycle specs/cycle-NN-<cycle-name> --no-close
    ```
+   A script törli a `suspended.md`-t, és commitolja (`cycle-NN: synchronize-cycle`); a záró üzenetet az 5. pont adja.
 5. **Átadás** — a lenti *Átadás a ciklus helyzete szerint* szakasz szerint.
 
 <!-- INCLUDE:lang/synchronize-cycle.md#zaro-uzenet-a -->

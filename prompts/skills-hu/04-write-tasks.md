@@ -12,6 +12,7 @@ prev: as-write-test-plan
 next: as-analyze
 subagents: []
 scripts:
+  - "scripts/phase-commit.py"
   - "scripts/analyze-gate-check.py"
   - "scripts/write-scope-check.py"
 shared:
@@ -310,7 +311,7 @@ Ha a lista teljes, a minőségellenőrzés átment **és a mechanikus kapu `0`-t
 <!-- INCLUDE:lang/04-write-tasks.md#statusz-megerosites --> — Ne állítsd át a státuszt a megerősítés előtt. **A válasz végén helyezd el a `tasks.md` közvetlen, kattintható linkjét.**
 
 Ha a felhasználó megerősíti:
-- **A státuszírás előtt az *írási határ ellenőrzése* (lent, WB3) is `0`-t adott.**
+- **Az *írási határt* a záró hívás ellenőrzi, a commit előtt (lent, WB3)** — `OUTSIDE` esetén commit nélkül áll meg.
 - Állítsd a `tasks.md` státuszát `<status:ready_for_implement>`-re.
 - **Azonnal commitolj** a lenti *Fázis-záró commit* szerint (`<FÁZIS-TAG>` = `04-tasks`). Megerősítés → státuszírás → commit: ez egyetlen lépéssor, ne szakítsd meg.
 
@@ -326,7 +327,7 @@ Ha a státusz `<status:ready_for_implement>`, **de a fázis-záró commit hiány
 
 Ha a státusz `<status:ready_for_implement>` (és a commit megvan), állj meg. _(Egy későbbi újrafuttatáskor, nyitott bemenet mellett, a *Ha a dokumentumod már kész: újranyitás nyitott bemenetnél* szakasz érvényes.)_ Ne kezdj implementálni vagy analízist. Jelezd a felhasználónak a következő lépést és a fázis indító parancsát, például:
 <!-- INCLUDE:lang/04-write-tasks.md#zaro-uzenet -->
-> **Helyezd el a `tasks.md` közvetlen, kattintható linkjét** — a fázis saját mondatában, a `phase-close.py` kimenete **előtt**: a script kimenete a válasz vége, utána semmi.
+> **Helyezd el a `tasks.md` közvetlen, kattintható linkjét** — a fázis saját mondatában, a `phase-commit.py` kimenete **előtt**: a script kimenete a válasz vége, utána semmi.
 
 ---
 

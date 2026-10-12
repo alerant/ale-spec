@@ -278,13 +278,8 @@ If every question is `[x]` and the validation check passed, ask the user:
 If the user confirms:
 - Set the status of `specs/roadmap.md` to `<status:done>`.
 - Create the **first cycle's** directory (`mkdir -p specs/cycle-01-<name>/`, if it doesn't exist yet) and the `cycle-design-input.md` template in it, per the *"Cycle design input (CD1)"* section. **Don't** create the other cycles' folders in advance — they get their own during their own 01 run (mode B).
-- Make a git commit closing out the phase — **on the already-created `feature/cycle-01[-<name>]` branch** (BD4/BQ1), not on `main`:
-  ```bash
-  git add specs/roadmap.md specs/cycle-01-<name>/cycle-design-input.md
-  git commit -m "cycle-NN: 01-cycles"
-  ```
-  where `NN` is the number of the first cycle currently being planned (e.g. `cycle-01: 01-cycles`). **On the No-VCS branch, the commit is skipped** (BI8).
-- Indicate: <!-- INCLUDE:lang/01-add-cycles.md#A-mod-zaro-uzenet --> — **the clickable link to `cycle-design-input.md` goes into the phase's own sentence, before the output of `phase-close.py`** (the script's output is the end of the answer).
+- **The phase-closing commit is done by the `phase-commit.py --phase 01` call of the closing message** — **on the already created cycle branch** (BD4/BQ1), not on `main`: the script commits `specs/roadmap.md` and `cycle-design-input.md`, with the message `cycle-NN: 01-cycles` (`NN` is the number of the first cycle). **On the No-VCS branch the commit is skipped** (BI8).
+- Indicate: <!-- INCLUDE:lang/01-add-cycles.md#A-mod-zaro-uzenet --> — **the clickable link to `cycle-design-input.md` goes into the phase's own sentence, before the output of `phase-commit.py`** (the script's output is the end of the answer).
 
 ---
 
@@ -356,19 +351,14 @@ If any answer is "no": fix it or ask about it before appending.
    - Set the roadmap's status to `<status:done>`.
    - Create the cycle's directory: `mkdir -p specs/cycle-NN-<cycle-name>/` (the **folder name** without a prefix, plainly `cycle-NN-<name>` — BD3).
    - Create the **cycle design input template** in the folder: `specs/cycle-NN-<cycle-name>/cycle-design-input.md` — see the *"Cycle design input (CD1)"* section below.
-   - Make a git commit closing out the phase — on the **cycle's feature branch** (BD4), not on `main`:
-     ```bash
-     git add specs/roadmap.md specs/cycle-NN-<cycle-name>/cycle-design-input.md
-     git commit -m "cycle-NN: 01-cycles"
-     ```
-     where `NN` is the number of the cycle just added (e.g. `cycle-16: 01-cycles`). **On the No-VCS branch, the branch opening and the commit are skipped** — only the `mkdir` + roadmap writing + template creation happen (BI8).
+   - **The phase-closing commit is done by the `phase-commit.py --phase 01` call of the closing message** — **on the cycle's feature branch** (BD4), not on `main`: the script commits `specs/roadmap.md` and `cycle-design-input.md`, with the message `cycle-NN: 01-cycles` (`NN` is the number of the cycle just added). **On the No-VCS branch, the branch opening and the commit are skipped** — only the `mkdir` + roadmap writing + creating the template happen (BI8).
    - Indicate the next step — **together with offering the design input**:
 
 <!-- INCLUDE:lang/01-add-cycles.md#B-mod-zaro-uzenet -->
      >
      > **Phase boundary — hard stop (PE1):** phase 01 **ends** with this message. Do **not** start writing a spec in the same round (don't even create `spec.md`), even if a context summary/checkpoint to-do list, your own earlier plan, or the user's "let's go through the whole process" sentence from an earlier round encourages it. Only the user's explicit request, made in this round, overrides this.
      >
-     > **Place the direct, clickable link to `cycle-design-input.md` in the phase's own sentence, before the output of `phase-close.py`** (e.g. `[cycle-design-input.md](file:///absolute/path/specs/cycle-NN-name/cycle-design-input.md)`), so the user can open it with one click.
+     > **Place the direct, clickable link to `cycle-design-input.md` in the phase's own sentence, before the output of `phase-commit.py`** (e.g. `[cycle-design-input.md](file:///absolute/path/specs/cycle-NN-name/cycle-design-input.md)`), so the user can open it with one click.
 
 ---
 
@@ -422,7 +412,7 @@ Instead of the usual CD1 feedback, indicate that the file is **not empty**:
 
 <!-- INCLUDE:lang/01-add-cycles.md#BS18-design-input-brainstormbol -->
 
-Place the clickable link to `cycle-design-input.md` here too, before the output of `phase-close.py`.
+Place the clickable link to `cycle-design-input.md` here too, before the output of `phase-commit.py`.
 
 ---
 
@@ -448,9 +438,8 @@ When the **current cycle's** roadmap block is missing or incorrect (`specs/roadm
 <!-- INCLUDE:lang/01-add-cycles.md#BQ5-C-mod-jelzes -->
    > **Place the direct, clickable link to `specs/roadmap.md` at the end of the response.** Don't proceed before confirmation.
 
-5. **Closing (after confirmation):** commit on the **cycle's feature branch** (BD4):
+5. **Closing (after confirmation):** one call **on the cycle's feature branch** (BD4) — the script commits only `specs/roadmap.md` (`cycle-NN: 01-cycles`), and gives the next step at the end; pass its output on verbatim:
    ```bash
-   git add specs/roadmap.md
-   git commit -m "cycle-NN: 01-cycles"
+   python3 <platform-scripts-mappa>/phase-commit.py --phase 01-repair --cycle specs/cycle-NN-<cycle-name>
    ```
-   **On the No-VCS branch, the commit is skipped.** The cycle can then continue with the 02 spec phase (or, if you also want to add a new cycle, with mode B).
+   **On the No-VCS branch the commit is skipped.** After this the cycle can continue with the 02 spec phase (or, if you also want to add a new cycle, with mode B).

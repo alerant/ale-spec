@@ -14,6 +14,7 @@ next: as-validate
 subagents:
   - "agents/as-researcher.md"
 scripts:
+  - "scripts/phase-commit.py"
   - "scripts/test-substance-check.py — the vacuous test-body gate (TB1)"
   - "scripts/report-gate-check.py — the report-phase gate (TR6)"
   - "scripts/secrets-check.py — before the closing commit: no tracked secret file under .alespec-secrets/"
@@ -429,21 +430,12 @@ python3 <platform-scripts-mappa>/report-gate-check.py \
 
 ## Status handling
 
-- If every task is `[x]`: update the `tasks.md` status to `<status:ready_for_validate>`, and **commit this state change** (the final status must be recorded separately) — together with the last entries of `check-log.md`:
-  ```bash
-  python3 <platform-scripts-mappa>/secrets-check.py
-  python3 <platform-scripts-mappa>/cycle-status.py specs/cycle-NN-<cycle-name> --write
-  git add specs/cycle-NN-<cycle-name>/tasks.md \
-          specs/cycle-NN-<cycle-name>/cycle-status.md \
-          specs/cycle-NN-<cycle-name>/ale-spec.version \
-          specs/cycle-NN-<cycle-name>/test-report/implement/ \
-    && git commit -m "cycle-NN: 06-implement - done, ready for validation"
-  ```
+- If every task is `[x]`: update the status of `tasks.md` to `<status:ready_for_validate>`, and **commit this state change** (the final status should be recorded separately) — together with the last entries of `check-log.md`: it is done by the `phase-commit.py --phase 06 --message "cycle-NN: 06-implement - kész, validálásra kész"` call of the closing message, per the *Phase-closing commit* (`tasks.md`, `cycle-status.md`, `ale-spec.version` and `test-report/implement/`; before it the secret protection and generating `cycle-status.md`).
   **Check before the status change:** the *Test-substance gate (TB1)* section has run (`exit 0`) and the *Report phase (TR6)* section has run (the `--phases` query, and if `implement` is a report phase, the gate with `exit 0`); `check-log.md` exists, and every group-closing `[CHECK]` has at least one line for it in the log. If a group is `[x]` but the log has no entry for it, the evidence is missing — add the missing log line based on the actual run (not from memory: if you do not know, re-run the `[CHECK]`).
 
 If the status is `<status:ready_for_validate>`, stop. _(On a later rerun, with an open input, the section *If your document is already done: reopening on an open input* applies.)_ Inform the user of the next step and the phase's launch command, for example:
 <!-- INCLUDE:lang/06-implement.md#zaro-uzenet -->
-> **Place the direct, clickable link to `tasks.md` and `check-log.md`** — this is the phase's single stop signal (IM1) —, in the phase's own sentence, **before** the output of `phase-close.py`: the script's output is the end of the answer, nothing after it.
+> **Place the direct, clickable link to `tasks.md` and `check-log.md`** — this is the phase's single stop signal (IM1) —, in the phase's own sentence, **before** the output of `phase-commit.py`: the script's output is the end of the answer, nothing after it.
 
 
 > **Phase boundary — hard stop (PE1).** The phase **ends** with the closing message (commit ID + `/clear` + the next phase's command). In the same turn, you do **not** start anything from the next phase — you do not even create the next phase's artifact. This holds even if a **context summary / checkpoint** to-do list, your own earlier plan, or a "let's go through the whole process" remark from the user in an earlier turn encourages moving on: the skill's phase boundary outranks all of that. Only an **explicit request from the user for this turn** overrides it. If you nonetheless started it, **delete the resulting file**, restore a clean working tree, and report it.

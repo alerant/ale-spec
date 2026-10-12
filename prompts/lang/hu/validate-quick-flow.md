@@ -11,12 +11,12 @@
 
 <!-- ANCHOR:zaro-uzenet -->
 5. Jelezd:
-   **A záró üzenet:** a fázis saját mondata, utána a `phase-close.py` kimenete — futtasd, és **szó szerint** add tovább; utána semmi. A script a commit sorát, a következő lépés leírásának linkjét, a `/clear` felszólítást és a parancsot adja, ebben a sorrendben:
+   **A záró üzenet:** a fázis saját mondata, utána a `phase-commit.py` kimenete — ez a hívás **commitol is** (a *Fázis-záró commit* szabályai szerint: írási határ, titok-védelem, `cycle-status.md`, a commit a pontos üzenettel, önellenőrzés), és a kimenete végén a záró farok áll: futtasd, és **szó szerint** add tovább; utána semmi. A farok a commit sorát, a következő lépés leírásának linkjét, a `/clear` felszólítást és a parancsot adja, ebben a sorrendben:
 
    > *"Validálás sikeres, a `tasks.md` státusza `<status:done>`. Folytathatjuk a ciklusvéggel, a `conventions.md` `## <sec:cv_review_and_merge>` szekciója szerint (`PR submission: no` → a beolvasztás a gépeden, `yes` → pull request). <ha egy felsorolt kategóriában volt kihagyott teszt: melyik, és mi maradt így bizonyítatlanul>"*
 
    ```bash
-   python3 <platform-scripts-mappa>/phase-close.py --phase validate-quick-flow --result pass --cycle specs/cycle-NN_quick-flow_<cycle-name>
+   python3 <platform-scripts-mappa>/phase-commit.py --phase validate-quick-flow --cycle specs/cycle-NN_quick-flow_<cycle-name> --message "<a commit-üzenet a conventions.md commit-formátuma szerint>"
    ```
 
    _Ha a script nem futtatható, a farok kézzel, ugyanebben a sorrendben:_

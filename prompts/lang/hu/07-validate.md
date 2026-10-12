@@ -120,12 +120,12 @@ _(megerősítő kör: minden lépés lefutott)_
 
 <!-- ANCHOR:zaro-uzenet -->
 5. Jelezd:
-   **A záró üzenet:** a fázis saját mondata, utána a `phase-close.py` kimenete — futtasd, és **szó szerint** add tovább; utána semmi. A script a commit sorát, a következő lépés leírásának linkjét, a `/clear` felszólítást és a parancsot adja, ebben a sorrendben:
+   **A záró üzenet:** a fázis saját mondata, utána a `phase-commit.py` kimenete — ez a hívás **commitol is** (a *Fázis-záró commit* szabályai szerint: írási határ, titok-védelem, `cycle-status.md`, a commit a pontos üzenettel, önellenőrzés), és a kimenete végén a záró farok áll: futtasd, és **szó szerint** add tovább; utána semmi. A farok a commit sorát, a következő lépés leírásának linkjét, a `/clear` felszólítást és a parancsot adja, ebben a sorrendben:
 
    > *"Validálás sikeres. Folytathatjuk a 8. lépéssel: dokumentáció szinkron (08-doc-sync)."*
 
    ```bash
-   python3 <platform-scripts-mappa>/phase-close.py --phase 07 --result pass --cycle specs/cycle-NN-<cycle-name>
+   python3 <platform-scripts-mappa>/phase-commit.py --phase 07 --cycle specs/cycle-NN-<cycle-name>
    ```
 
    _Ha a script nem futtatható, a farok kézzel, ugyanebben a sorrendben:_
@@ -140,10 +140,10 @@ _(megerősítő kör: minden lépés lefutott)_
 > **[VALIDATE · <a megállás oka> · javítási kísérlet N/3]**
 > *"A validálás megállt, emberi döntés kell: <a megállás oka egy mondatban — elfogyott a három javítási kísérlet / melyik nem javítható eset / a drift-korlát / a PR körében egy drift-javaslat vár döntésre / a hívó nem engedett javítást>. Amit a hurok próbált: <egy mondat>. A teendőt egy hibaleírás rögzíti: `test-report/<mappa>/failed-validation-NN.md` — a hiba valószínűleg a(z) <javasolt fázis> fázisban van, mert <indok>. A tervezési dokumentumok státuszához nem nyúltam, és tervezési fázisba nem küldelek vissza: a terv és a spec hibája mechanikus javítás vagy drift. <egy-két mondat arról, mit kell figyelembe venni>. A folyamat onnan a szokásos úton tér vissza ide (teljes flow: 06 → 07; quick-flow ciklusban: a quick-flow 3. fázisa → `/as-validate-quick-flow`)."*
 
-Utána a `phase-close.py` kimenete, **szó szerint** — a parancsot a script a hibaleírás `<field:f_fv_phase>` mezőjéből választja (drift-javaslatnál és a drift-korlátnál nincs parancs, hanem a döntés kimondása):
+Utána a `phase-commit.py` kimenete (ez a hívás commitol is, a *Fázis-záró commit* szerint), **szó szerint** — a parancsot a script a hibaleírás `<field:f_fv_phase>` mezőjéből választja (drift-javaslatnál és a drift-korlátnál nincs parancs, hanem a döntés kimondása):
 
 ```bash
-python3 <platform-scripts-mappa>/phase-close.py --phase 07 --result stop --cycle specs/cycle-NN-<cycle-name> --failure-description specs/cycle-NN-<cycle-name>/test-report/<mappa>/failed-validation-NN.md
+python3 <platform-scripts-mappa>/phase-commit.py --phase 07 --cycle specs/cycle-NN-<cycle-name> --result stop --failure-description specs/cycle-NN-<cycle-name>/test-report/<mappa>/failed-validation-NN.md
 ```
 
 _Ha a script nem futtatható, a farok kézzel, ugyanebben a sorrendben:_

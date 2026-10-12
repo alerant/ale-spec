@@ -186,7 +186,7 @@ A `02`, a `03a`, a `03b` és a `04` — az `05` javító ágensei és a quick-fl
 
 Ha a felhasználó tervezés közben egy fájl módosítását kéri („írjuk át a template-et is"), az **specifikációs kérés**: a saját dokumentumba kerül a konkrét tartalommal (mit, melyik fájlban, mire), és az ágens kimondja, hogy a tervbe írta, a `06` hajtja végre. A `02` viselkedésként vagy elfogadási feltételként a `spec.md`-be írja, a `03a` `[P-…]` bejegyzésként a tervezett módosítások közé, a `03b` teszt-artefaktumnál (tesztfájl, fixture, mock) szintén `[P-…]` bejegyzésként, a `04` taskként.
 
-A határt gép őrzi: a fázis-záró commit előtt a `write-scope-check.py` listázza a ciklus mappáján kívüli változásokat (a commitolatlan munkafát és a ciklus ágának saját commitjait az előző fázis-záró commit óta). Találatnál a fázis megáll, és fájlonként megkérdezi, mi legyen vele — automatikus visszaállítás nincs.
+A határt gép őrzi: a fázist lezáró `phase-commit.py` hívás a commit előtt lefuttatja a `write-scope-check.py`-t, amely listázza a ciklus mappáján kívüli változásokat (a commitolatlan munkafát és a ciklus ágának saját commitjait az előző fázis-záró commit óta). Találatnál a hívás commit nélkül megáll, és a fázis fájlonként megkérdezi, mi legyen vele (a felhasználó saját fájlja marad, és az újrahívás `--keep`-pel kihagyja; az ágensé visszaáll) — automatikus visszaállítás nincs.
 
 **Ki mit kérdez a tervben.** A `03a` a kódról kérdez, és teszt ügyben **nem kérdez és nem ír**; a teszttel kapcsolatos minden egyeztetés a `03b`-é, az **E2E teszt-stratégia** a `03b` első, kötelező kérdése.
 

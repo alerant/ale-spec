@@ -896,16 +896,9 @@ Minden tétel egy sor + (a `<status:op_reconciliation>`/`<status:op_new>` tétel
 
 A kapu zöldre futása után — **és csak akkor, ha a TC12 promóciós ajánlatra megjött a válasz** (nyitott `[ ]` promóciós kérdéssel a fázis nem zárható le):
 
-1. **Commit** — a `docs-generated/` + a komponens README-k + a ciklus munkafájljai:
-   ```bash
-   python3 <platform-scripts-mappa>/alespec-version.py --stamp specs/cycle-NN-<cycle-name> --phase 08-doc-sync
-   git add docs-generated/ <érintett README-k> specs/test-conventions.md specs/cycle-NN-<cycle-name>/doc-sync-plan.md specs/cycle-NN-<cycle-name>/doc-sync-questions.md specs/cycle-NN-<cycle-name>/ale-spec.version
-   git commit -m "cycle-NN: 08-doc-sync"
-   ```
-   _(A `specs/test-conventions.md`-t csak akkor add hozzá, ha létezik — korai ciklusban, promótálható tétel nélkül nem jön létre, TC6.)_
-   _(Bootstrapnél a `docs-generated/` + az áthelyezett fájlok + a hivatkozás-átírások; a gyökér `temp/` munkafájlok sorsát a 8. munkaterv dönti el.)_
+1. **Commit** — a záró üzenet `phase-commit.py --phase 08` hívása végzi, a *Fázis-záró commit* szerint: előtte a verzió-bélyeg (`alespec-version.py --stamp … --phase 08-doc-sync`), utána a `docs-generated/`, a módosított README-k, a `specs/test-conventions.md` (ha létezik) és a ciklus mappájának fájljai, `cycle-NN: 08-doc-sync` üzenettel; újrafuttatásnál `--rerun` (az üzenet: `cycle-NN: 08-doc-sync (újrafuttatás)`). Az áthelyezett vagy bootstrap-fájlt, amelyet a script nem lát, `--add <fájl>`-lal add meg.
 
 2. **Jelezd a felhasználónak a következő lépést:**
 <!-- INCLUDE:lang/08-doc-sync.md#zaro-uzenet -->
-   > **Helyezd el a `docs-generated/system-overview.md` (és a `doc-sync-plan.md`) közvetlen, kattintható linkjét** — a fázis saját mondatában, a `phase-close.py` kimenete **előtt**: a script kimenete a válasz vége, utána semmi.
+   > **Helyezd el a `docs-generated/system-overview.md` (és a `doc-sync-plan.md`) közvetlen, kattintható linkjét** — a fázis saját mondatában, a `phase-commit.py` kimenete **előtt**: a script kimenete a válasz vége, utána semmi.
 > **Fázishatár — kemény megállás (PE1).** A fázis a záró üzenettel (commit-azonosító + `/clear` + a következő fázis parancsa) **véget ér**. Ugyanabban a körben a következő fázisból **semmit nem kezdesz el** — a következő fázis artefaktumát létre sem hozod. Ez akkor is érvényes, ha egy **kontextus-összefoglaló / checkpoint** teendő-listája, a saját korábbi terved vagy a felhasználó egy korábbi körben adott „menjünk végig a folyamaton" mondata továbbmenetelre biztat: a skill fázishatára minden ilyen felett áll. Csak a felhasználó **erre a körre szóló, explicit** kérése írja felül. Ha mégis belekezdtél, **töröld a keletkezett fájlt**, állítsd vissza a tiszta munkafát, és jelezd.

@@ -1,0 +1,355 @@
+#!/usr/bin/env python3
+"""A fázis zárása egy hívásban: írási határ → titok-védelem → `cycle-status.md` →
+stage és commit a fázis pontos üzenetével → önellenőrzés → a záró üzenet farka.
+
+Miért kell: a fázis-záró commitot a modell öt lépésben, leírásból végezte, és tíz skill
+saját, kézi commit-blokkot hordozott — más-más `git add` listával. Egy elfelejtett
+`git add`, egy saját megfogalmazású commit-üzenet (amelyre a későbbi fázisok nem
+találnak rá), vagy egy hiányzó script miatt csendben kimaradt lépés csak később derült
+ki. A script egy helyen tudja, fázisonként mit kell commitolni, és mindig ugyanazt a
+sorrendet futtatja.
+
+Használat:
+
+  phase-commit.py --phase <fázis> --cycle specs/<ciklus> [--keep <fájl>]… [--add <fájl>]…
+                  [--message <üzenet>] [--result pass|stop] [--failure-description <út>]
+                  [--rerun] [--bugfix XX] [--no-close] [--conventions conventions.md]
+
+  --phase   a fázistábla egy sora (lent); a skill csak ezt adja meg, és `--add`-dal azt,
+            amit csak ő tud (egy új fájl neve). `git add .` nincs.
+  --keep    a felhasználó saját fájlja a ciklus mappáján kívül (az írási határ így nem
+            állít meg rajta, és a commit sem viszi).
+  --message a commit üzenete, ahol a tábla ezt kéri (a `06` záró commitja, a quick-flow
+            commitjai a `conventions.md` commit-formátumával, a `report-bug` felfüggesztés
+            előtti commitja).
+  --result / --failure-description  a `phase-close.py`-nak továbbadva (megállásnál `stop`).
+  --no-close  a záró üzenet farka nélkül (egy hurok feladó ága, ahol a fázis a felhasználót
+              kérdezi, nem a következő fázisra küld).
+
+Sorrend:
+  1. No-VCS projekt: nincs commit, csak a záró üzenet farka (`phase-close.py`).
+  2. `write-scope-check.py`, ahol a tábla kéri — `OUTSIDE` → `exit 1`, commit nélkül, a
+     fájllistával: kérdezd meg a felhasználót fájlonként (az övé → `--keep <fájl>`; az
+     ágensé → visszaállítás a kiírt `Alap:` commitra), és hívd újra.
+  3. `secrets-check.py` — `exit 1` → `exit 1`, commit nélkül (a követett titokfájl kivétele
+     a követésből: `git rm --cached <fájl>`).
+  4. `cycle-status.py <ciklus> --write`.
+  5. Stage a tábla szerint, commit a pontos üzenettel, önellenőrzés (`git log -1`, a
+     stage-elt utak tiszták; eltérésnél `exit 1`).
+  6. A `phase-close.py` kimenete változatlanul, a stdout végén, ahol a tábla kéri.
+
+Fázistábla (`cycle-NN: <tag>`, ha nincs `--message`):
+  01                 01-cycles            specs/roadmap.md + <ciklus>/cycle-design-input.md
+  01-repair          01-cycles            specs/roadmap.md
+  02                 02-spec              a mappa (+ specs/roadmap.md, ha a spec `TMP-NN` sort
+                                          deklarál) · írási határ
+  03a / 03b / 04     03a-code-plan / 03b-test-plan / 04-tasks   a mappa · írási határ
+  05                 05-analyze           a mappa
+  06                 --message            tasks.md, cycle-status.md, ale-spec.version,
+                                          test-report/implement/
+  07                 07-validate          a mappa + a módosított követett fájlok + --add
+  08                 08-doc-sync          előtte `alespec-version --stamp`; a mappa,
+                                          docs-generated/, a módosított README-k,
+                                          specs/test-conventions.md (`--rerun` → „(újrafuttatás)”)
+  manual-test-plan   manual-test-plan     hurok-marker mellett csak a manual-test-plan.md,
+                                          különben a mappa · záró üzenet nélkül
+  quick-flow-1 / -2  --message            a mappa · írási határ · záró üzenet nélkül
+  quick-flow-impl    --message            előtte `alespec-version --stamp`; a mappa + a
+                                          módosított követett fájlok + --add
+  validate-quick-flow --message           előtte `alespec-version --stamp`; ugyanígy
+  synchronize-cycle  synchronize-cycle    a `suspended.md` törlése (a script törli és stage-eli)
+  report-bug-presuspend --message         a futó ciklus mappája · záró üzenet nélkül
+  report-bug-suspend suspended (report-bug)  csak a suspended.md · záró üzenet nélkül
+  report-bug-fix     report-bug XX        csak a bugfix-XX/ (`--bugfix XX`, vagy az egyetlen
+                                          változott bugfix-mappa)
+  report-bug-new     report-bug           az új mappa + specs/roadmap.md
+
+Kilépő kódok: 0 = commitolva (vagy No-VCS) · 1 = megállás commit nélkül (`OUTSIDE`, titok,
+fő ágon áll, az önellenőrzés eltérése, bukott git-lépés) — a kimenet a javasolt lépéssel és
+a paranccsal · 2 = használati hiba vagy hiányzó keret-script (a javaslat: újratelepítés,
+`/as-version --verify`)
+"""
+import argparse
+import os
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+sys.dont_write_bytecode = True
+from lang_keys import doc, fld, ui  # noqa: E402
+
+HERE = Path(__file__).resolve().parent
+PY = sys.executable or "python3"
+
+# fázis → (tag | None = --message kötelező, írási határ, stage-szabály, phase-close fázis | None,
+#          verzió-bélyeg fázisneve | None)
+PHASES = {
+    "01": ("01-cycles", False, "roadmap+design", "01", None),
+    "01-repair": ("01-cycles", False, "roadmap", "01", None),
+    "02": ("02-spec", True, "cycle+tmp", "02", None),
+    "03a": ("03a-code-plan", True, "cycle", "03a", None),
+    "03b": ("03b-test-plan", True, "cycle", "03b", None),
+    "04": ("04-tasks", True, "cycle", "04", None),
+    "05": ("05-analyze", False, "cycle", "05", None),
+    "06": (None, False, "implement", "06", None),
+    "07": ("07-validate", False, "cycle+tracked", "07", None),
+    "08": ("08-doc-sync", False, "doc-sync", "08", "08-doc-sync"),
+    "manual-test-plan": ("manual-test-plan", False, "manual-test-plan", None, None),
+    "quick-flow-1": (None, True, "cycle", None, None),
+    "quick-flow-2": (None, True, "cycle", None, None),
+    "quick-flow-impl": (None, False, "cycle+tracked", "quick-flow", "quick-flow-implement"),
+    "validate-quick-flow": (None, False, "cycle+tracked", "validate-quick-flow", "validate-quick-flow"),
+    "synchronize-cycle": ("synchronize-cycle", False, "suspended-removed", "synchronize-cycle", None),
+    "report-bug-presuspend": (None, False, "cycle", None, None),
+    "report-bug-suspend": ("suspended (report-bug)", False, "suspended", None, None),
+    "report-bug-fix": ("report-bug {bugfix}", False, "bugfix", "report-bug", None),
+    "report-bug-new": ("report-bug", False, "cycle+roadmap", "report-bug", None),
+}
+NEEDED_SCRIPTS = ("write-scope-check.py", "secrets-check.py", "cycle-status.py", "phase-close.py",
+                  "alespec-version.py")
+LOOP_MARKERS = ("[analyze-loop]", "[validate-loop]")
+
+
+def git(args, cwd=None):
+    env = dict(os.environ, GIT_TERMINAL_PROMPT="0")
+    try:
+        return subprocess.run(["git"] + args, cwd=cwd, capture_output=True, text=True,
+                              encoding="utf-8", errors="replace", env=env)
+    except FileNotFoundError:
+        return None
+
+
+def out(args, cwd=None):
+    r = git(args, cwd)
+    return r.stdout if r is not None and r.returncode == 0 else None
+
+
+def run_script(name, *argv, cwd=None):
+    return subprocess.run([PY, str(HERE / name), *argv], cwd=cwd, capture_output=True, text=True,
+                          encoding="utf-8", errors="replace")
+
+
+def say(text, err=False):
+    print(text, file=sys.stderr if err else sys.stdout)
+
+
+def stop(code, text):
+    say(text, err=True)
+    return code
+
+
+def conv_field(conventions, key):
+    try:
+        text = Path(conventions).read_text(encoding="utf-8")
+    except OSError:
+        return None
+    m = re.search(r"^\s*[-*]?\s*\*\*" + re.escape(fld(key)) + r":\*\*[ \t]*(.*)$", text, re.MULTILINE)
+    return m.group(1).strip() if m else None
+
+
+def is_no_vcs(conventions):
+    value = conv_field(conventions, "f_vcs")
+    if not value:
+        return False
+    value = value.strip("_*`\"„” ").lower()
+    return value.startswith("nincs") or value.startswith("no ") or value == "no"
+
+
+def main_branch(conventions):
+    value = conv_field(conventions, "f_main_branch")
+    m = re.match(r"[\w./-]+", (value or "").strip("`").strip())
+    return m.group(0) if m else "main"
+
+
+def phase_close(args, close_phase):
+    argv = ["--phase", close_phase, "--result", args.result, "--conventions", args.conventions]
+    if args.cycle:
+        argv += ["--cycle", args.cycle]
+    if args.failure_description:
+        argv += ["--failure-description", args.failure_description]
+    r = run_script("phase-close.py", *argv)
+    if r.stdout:
+        sys.stdout.write(r.stdout if r.stdout.endswith("\n") else r.stdout + "\n")
+    if r.returncode != 0:
+        say(r.stderr.strip(), err=True)
+    return r.returncode
+
+
+def changed_paths(root):
+    """A munkafa változott és új (nem ignorált) útjai."""
+    text = out(["status", "--porcelain", "--untracked-files=all"], root) or ""
+    return [line[3:].split(" -> ")[-1].strip('"') for line in text.splitlines() if line.strip()]
+
+
+def stage_list(args, rule, cycle, root):
+    """(git add útvonalak, `git add -u` kell-e) a tábla szabálya szerint."""
+    c = cycle.as_posix()
+    paths, tracked = [], False
+    if rule == "roadmap+design":
+        paths = ["specs/roadmap.md", f"{c}/cycle-design-input.md"]
+    elif rule == "roadmap":
+        paths = ["specs/roadmap.md"]
+    elif rule == "cycle":
+        paths = [c]
+    elif rule == "cycle+tmp":
+        paths = [c]
+        spec = root / c / "spec.md"
+        if spec.is_file() and re.search(r"\bTMP-\d{2}\b", spec.read_text(encoding="utf-8")):
+            paths.append("specs/roadmap.md")
+    elif rule == "cycle+roadmap":
+        paths = [c, "specs/roadmap.md"]
+    elif rule == "cycle+tracked":
+        paths, tracked = [c], True
+    elif rule == "implement":
+        paths = [f"{c}/tasks.md", f"{c}/cycle-status.md", f"{c}/ale-spec.version",
+                 f"{c}/test-report/implement"]
+    elif rule == "doc-sync":
+        paths = [c, "docs-generated"]
+        if (root / "specs" / "test-conventions.md").is_file():
+            paths.append("specs/test-conventions.md")
+        paths += [p for p in changed_paths(root) if Path(p).name.lower().startswith("readme")]
+    elif rule == "manual-test-plan":
+        tasks = root / c / "tasks.md"
+        marker = tasks.is_file() and any(m in tasks.read_text(encoding="utf-8") for m in LOOP_MARKERS)
+        paths = [f"{c}/manual-test-plan.md"] if marker else [c]
+    elif rule == "suspended":
+        paths = [f"{c}/suspended.md"]
+    elif rule == "suspended-removed":
+        paths = [f"{c}/suspended.md"]
+    elif rule == "bugfix":
+        paths = [f"{c}/bugfix-{args.bugfix}"]
+    paths += list(args.add or [])
+    existing = [p for p in paths if (root / p).exists() or rule == "suspended-removed"
+                or (out(["ls-files", "--", p], root) or "").strip()]
+    return existing, tracked
+
+
+def main():
+    ap = argparse.ArgumentParser(description=doc(__doc__.splitlines()[0], "pcm_doc"))
+    ap.add_argument("--phase", required=True, choices=sorted(PHASES), help=ui("pcm_h_phase"))
+    ap.add_argument("--cycle", help=ui("pcm_h_cycle"))
+    ap.add_argument("--keep", action="append", default=[], help=ui("pcm_h_keep"))
+    ap.add_argument("--add", action="append", default=[], help=ui("pcm_h_add"))
+    ap.add_argument("--message", help=ui("pcm_h_message"))
+    ap.add_argument("--result", choices=("pass", "stop"), default="pass")
+    ap.add_argument("--failure-description", default=None)
+    ap.add_argument("--rerun", action="store_true", help=ui("pcm_h_rerun"))
+    ap.add_argument("--no-close", action="store_true", help=ui("pcm_h_no_close"))
+    ap.add_argument("--bugfix", help=ui("pcm_h_bugfix"))
+    ap.add_argument("--conventions", default="conventions.md")
+    args = ap.parse_args()
+
+    tag, scope_check, rule, close_phase, stamp_phase = PHASES[args.phase]
+    if args.no_close:
+        close_phase = None
+
+    # A hívott keret-scriptek megléte — nincs csendes kihagyás.
+    missing = [n for n in NEEDED_SCRIPTS if not (HERE / n).is_file()]
+    if missing:
+        return stop(2, ui("pcm_script_missing", v1=", ".join(missing)))
+    if not args.cycle and args.phase not in ("01-repair",):
+        return stop(2, ui("pcm_cycle_required", phase=args.phase))
+    if tag is None and not args.message:
+        return stop(2, ui("pcm_message_required", phase=args.phase))
+
+    top = out(["rev-parse", "--show-toplevel"])
+    # 1. No-VCS: commit nincs, a záró üzenet jön.
+    if not top or is_no_vcs(args.conventions):
+        say(ui("pcm_no_vcs"))
+        if close_phase:
+            return 2 if phase_close(args, close_phase) else 0
+        return 0
+    root = Path(top.strip())
+    cycle = Path(args.cycle.rstrip("/")) if args.cycle else Path("specs")
+    num = re.search(r"cycle-(\d+)", cycle.name)
+    if not num and args.phase != "01-repair":
+        return stop(2, ui("pcm_bad_cycle", cycle=cycle.as_posix()))
+    if rule == "bugfix" and not args.bugfix:
+        cands = sorted({Path(p).parts[2] for p in changed_paths(root)
+                        if p.startswith(cycle.as_posix() + "/bugfix-") and len(Path(p).parts) > 2})
+        if len(cands) != 1:
+            return stop(2, ui("pcm_bugfix_required", v1=", ".join(cands) or "—"))
+        args.bugfix = cands[0].split("-", 1)[1]
+
+    branch = (out(["symbolic-ref", "--quiet", "--short", "HEAD"], root) or "").strip()
+    if branch and branch == main_branch(args.conventions):
+        return stop(1, ui("pcm_on_main", branch=branch))
+
+    # 2. Az írási határ.
+    if scope_check:
+        scope_phase = "quick-flow" if args.phase.startswith("quick-flow") else tag
+        argv = [cycle.as_posix(), "--phase", scope_phase, "--conventions", args.conventions]
+        for k in args.keep:
+            argv += ["--keep", k]
+        r = run_script("write-scope-check.py", *argv)
+        if r.returncode == 1:
+            say(r.stdout.rstrip())
+            return stop(1, ui("pcm_outside", phase=args.phase, cycle=cycle.as_posix()))
+        if r.returncode != 0:
+            say(r.stdout.rstrip())
+            return stop(2, ui("pcm_scope_error", v1=(r.stderr or "").strip()[-300:]))
+
+    # 3. A titok-védelem.
+    r = run_script("secrets-check.py")
+    if r.returncode == 1:
+        say(r.stdout.rstrip())
+        return stop(1, ui("pcm_secrets"))
+    if r.returncode != 0:
+        return stop(2, ui("pcm_step_failed", step="secrets-check.py", v1=(r.stderr or "").strip()[-300:]))
+
+    # A verzió-bélyeg, ahol a tábla kéri.
+    if stamp_phase:
+        r = run_script("alespec-version.py", "--stamp", cycle.as_posix(), "--phase", stamp_phase)
+        if r.returncode != 0:
+            return stop(2, ui("pcm_step_failed", step="alespec-version.py --stamp",
+                              v1=(r.stderr or r.stdout or "").strip()[-300:]))
+
+    # 4. A generált `cycle-status.md`.
+    if (root / cycle).is_dir():
+        r = run_script("cycle-status.py", cycle.as_posix(), "--write", cwd=root)
+        if r.returncode != 0:
+            return stop(2, ui("pcm_step_failed", step="cycle-status.py --write",
+                              v1=(r.stderr or r.stdout or "").strip()[-300:]))
+
+    # 5. Stage, commit, önellenőrzés.
+    paths, tracked = stage_list(args, rule, cycle, root)
+    if rule == "suspended-removed" and (root / cycle / "suspended.md").exists():
+        (root / cycle / "suspended.md").unlink()       # a jelölő törlése; a stage alább viszi
+    if paths:
+        r = git(["add", "-A", "--"] + paths, root)
+        if r is None or r.returncode != 0:
+            return stop(1, ui("pcm_git_failed", step="git add", v1=((r.stderr if r else "") or "").strip()[-300:]))
+    if tracked:
+        r = git(["add", "-u"], root)
+        if r is None or r.returncode != 0:
+            return stop(1, ui("pcm_git_failed", step="git add -u", v1=((r.stderr if r else "") or "").strip()[-300:]))
+        for k in args.keep:
+            git(["reset", "-q", "--", k], root)
+    nn = num.group(1) if num else ""
+    message = args.message or f"cycle-{nn}: " + tag.format(bugfix=args.bugfix or "")
+    if args.rerun and args.phase == "08":
+        message += " " + ui("pcm_rerun_suffix")
+    staged = out(["diff", "--cached", "--name-only"], root) or ""
+    if not staged.strip():
+        return stop(1, ui("pcm_nothing", phase=args.phase))
+    r = git(["commit", "-q", "-m", message], root)
+    if r is None or r.returncode != 0:
+        return stop(1, ui("pcm_git_failed", step="git commit",
+                          v1=((r.stderr if r else "") + (r.stdout if r else "")).strip()[-300:]))
+    subject = (out(["log", "-1", "--format=%s"], root) or "").strip()
+    leftover = (out(["status", "--porcelain", "--"] + paths, root) or "").strip() if paths else ""
+    if subject != message.splitlines()[0] or leftover:
+        return stop(1, ui("pcm_self_check", subject=subject, message=message.splitlines()[0],
+                          v1=leftover.replace("\n", "; ") or "—"))
+    sha = (out(["log", "-1", "--format=%h"], root) or "").strip()
+    say(ui("pcm_committed", sha=sha, message=message.splitlines()[0]))
+
+    # 6. A záró üzenet farka.
+    if close_phase:
+        return 2 if phase_close(args, close_phase) else 0
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -13,6 +13,7 @@ next: as-write-code-plan
 subagents:
   - "agents/as-researcher.md"
 scripts:
+  - "scripts/phase-commit.py"
   - "scripts/analyze-gate-check.py"
   - "scripts/write-scope-check.py"
 shared:
@@ -393,7 +394,7 @@ If any of the following holds, **STOP — stop and do not move on**:
 - **The status is `<status:ready_for_plan>` but the phase-closing commit is missing** (a VCS project, `git log -1 --oneline` does not show the `cycle-NN: 02-spec` commit) — commit first according to the *Phase-closing commit*, and only close the phase afterwards.
 - **The status is already `<status:ready_for_plan>`** (and the commit is there), **and there is no open input** — stop. (With an open input you reopen it per the section *If your document is already done: reopening on an open input*.) Do not start a plan or a task list. Tell the user the next step and the starting command of the phase, for example:
 <!-- INCLUDE:lang/02-write-spec.md#zaro-uzenet -->
-> **Place the direct, clickable link of `spec.md`** — in the phase's own sentence, **before** the output of `phase-close.py`: the script's output is the end of the answer, nothing after it.
+> **Place the direct, clickable link of `spec.md`** — in the phase's own sentence, **before** the output of `phase-commit.py`: the script's output is the end of the answer, nothing after it.
 
 
 ---
@@ -408,7 +409,7 @@ If any of the following holds, **STOP — stop and do not move on**:
 
 After switching to `<status:ready_for_plan>`, a git commit (`cycle-NN: 02-spec`) is **mandatory** — for the procedure see the *Phase-closing commit* section. Do not switch the status without a confirmation.
 
-**If the spec declares a `TMP-NN` row, the closing commit carries the roadmap too:** because of the row(s) added to the `## <sec:roadmap_removal_items>` table of `specs/roadmap.md`, `git add specs/roadmap.md` is needed next to the `git add` of step 3 below — the removal item goes into the roadmap at the moment of creation, in the same commit, and the `--temp-only` gate (`TMP4`) measures this.
+**If the spec declares a `TMP-NN` row, the closing commit carries the roadmap too:** because of the row(s) added to the `## <sec:roadmap_removal_items>` table of `specs/roadmap.md`, `phase-commit.py` measures this itself from the `TMP-NN` row of the spec, and stages `specs/roadmap.md` too — the removal item goes into the roadmap at the moment of creation, in the same commit, and the `--temp-only` gate (`TMP4`) measures this.
 
 <!-- INCLUDE:shared/write-boundary.md#wb-check -->
 

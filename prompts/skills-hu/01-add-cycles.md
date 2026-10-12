@@ -277,13 +277,8 @@ Ha minden kérdés `[x]` és a validációs ellenőrzés átment, tedd fel a ké
 Ha a felhasználó megerősíti:
 - Állítsd a `specs/roadmap.md` státuszát `<status:done>`-re.
 - Hozd létre az **első ciklus** könyvtárát (`mkdir -p specs/cycle-01-<name>/`, ha még nem létezik) és benne a `cycle-design-input.md` sablont a *„Ciklus design input (CD1)"* szekció szerint. A többi ciklus mappáját **ne** hozd létre előre — azok a saját 01-futásukkor (B. mód) kapják meg a sajátjukat.
-- Készíts git commitot a fázis befejezéséről — **a már létrehozott `feature/cycle-01[-<name>]` branch-en** (BD4/BQ1), nem `main`-en:
-  ```bash
-  git add specs/roadmap.md specs/cycle-01-<name>/cycle-design-input.md
-  git commit -m "cycle-NN: 01-cycles"
-  ```
-  ahol `NN` az éppen tervezett első ciklus száma (pl. `cycle-01: 01-cycles`). **No-VCS ágon a commit kimarad** (BI8).
-- Jelezd: <!-- INCLUDE:lang/01-add-cycles.md#A-mod-zaro-uzenet --> — **a `cycle-design-input.md` kattintható linkje a fázis saját mondatába kerül, a `phase-close.py` kimenete elé** (a script kimenete a válasz vége).
+- **A fázis-záró commitot a záró üzenet `phase-commit.py --phase 01` hívása végzi** — **a már létrehozott ciklus-ágon** (BD4/BQ1), nem `main`-en: a script a `specs/roadmap.md`-t és a `cycle-design-input.md`-t commitolja, `cycle-NN: 01-cycles` üzenettel (`NN` az első ciklus száma). **No-VCS ágon a commit kimarad** (BI8).
+- Jelezd: <!-- INCLUDE:lang/01-add-cycles.md#A-mod-zaro-uzenet --> — **a `cycle-design-input.md` kattintható linkje a fázis saját mondatába kerül, a `phase-commit.py` kimenete elé** (a script kimenete a válasz vége).
 
 ---
 
@@ -355,19 +350,14 @@ Ha bármelyikre "nem": javítsd vagy kérdezz rá, mielőtt hozzáfűzöd.
    - Állítsd a roadmap státuszát `<status:done>`-re.
    - Hozd létre a ciklus könyvtárát: `mkdir -p specs/cycle-NN-<cycle-name>/` (a **mappanév** prefix nélkül, tisztán `cycle-NN-<name>` — BD3).
    - Hozd létre a **ciklus design input sablont** a mappában: `specs/cycle-NN-<cycle-name>/cycle-design-input.md` — lásd a lenti *„Ciklus design input (CD1)"* szekciót.
-   - Készíts git commitot a fázis befejezéséről — a **ciklus feature branch-én** (BD4), nem `main`-en:
-     ```bash
-     git add specs/roadmap.md specs/cycle-NN-<cycle-name>/cycle-design-input.md
-     git commit -m "cycle-NN: 01-cycles"
-     ```
-     ahol `NN` az éppen hozzáadott ciklus száma (pl. `cycle-16: 01-cycles`). **No-VCS ágon az ágnyitás és a commit kimarad** — csak a `mkdir` + roadmap-írás + a sablon létrehozása történik (BI8).
+   - **A fázis-záró commitot a záró üzenet `phase-commit.py --phase 01` hívása végzi** — a **ciklus feature branch-én** (BD4), nem `main`-en: a script a `specs/roadmap.md`-t és a `cycle-design-input.md`-t commitolja, `cycle-NN: 01-cycles` üzenettel (`NN` az éppen hozzáadott ciklus száma). **No-VCS ágon az ágnyitás és a commit kimarad** — csak a `mkdir` + roadmap-írás + a sablon létrehozása történik (BI8).
    - Jelezd a következő lépést — **a design input felajánlásával együtt**:
 
 <!-- INCLUDE:lang/01-add-cycles.md#B-mod-zaro-uzenet -->
      >
      > **Fázishatár — kemény megállás (PE1):** a 01 fázis ezzel az üzenettel **véget ér**. Ugyanabban a körben **ne kezdj spec-írásba** (`spec.md`-t létre se hozz), akkor sem, ha egy kontextus-összefoglaló/checkpoint teendő-listája, a saját korábbi terved vagy a felhasználó egy korábbi körben adott „menjünk végig a folyamaton" mondata erre biztat. Csak a felhasználó erre a körre szóló, explicit kérése írja felül.
      >
-     > **Helyezd el a `cycle-design-input.md` közvetlen, kattintható linkjét a fázis saját mondatában, a `phase-close.py` kimenete előtt** (pl. `[cycle-design-input.md](file:///abszolút/útvonal/specs/cycle-NN-name/cycle-design-input.md)`), hogy a felhasználó egy kattintással meg tudja nyitni.
+     > **Helyezd el a `cycle-design-input.md` közvetlen, kattintható linkjét a fázis saját mondatában, a `phase-commit.py` kimenete előtt** (pl. `[cycle-design-input.md](file:///abszolút/útvonal/specs/cycle-NN-name/cycle-design-input.md)`), hogy a felhasználó egy kattintással meg tudja nyitni.
 
 ---
 
@@ -421,7 +411,7 @@ A szokásos CD1 visszajelzés helyett jelezd, hogy a fájl **nem üres**:
 
 <!-- INCLUDE:lang/01-add-cycles.md#BS18-design-input-brainstormbol -->
 
-Itt is helyezd el a `cycle-design-input.md` kattintható linkjét, a `phase-close.py` kimenete előtt.
+Itt is helyezd el a `cycle-design-input.md` kattintható linkjét, a `phase-commit.py` kimenete előtt.
 
 ---
 
@@ -447,9 +437,8 @@ Akkor, ha az **aktuális ciklus** roadmap-blokkja hiányzik vagy hibás (a `spec
 <!-- INCLUDE:lang/01-add-cycles.md#BQ5-C-mod-jelzes -->
    > **A válasz végén helyezd el a `specs/roadmap.md` közvetlen, kattintható linkjét.** Ne lépj tovább a megerősítés előtt.
 
-5. **Lezárás (megerősítés után):** commit a **ciklus feature branch-én** (BD4):
+5. **Lezárás (megerősítés után):** egy hívás a **ciklus feature branch-én** (BD4) — a script csak a `specs/roadmap.md`-t commitolja (`cycle-NN: 01-cycles`), és a végén a következő lépést adja; a kimenetét szó szerint add tovább:
    ```bash
-   git add specs/roadmap.md
-   git commit -m "cycle-NN: 01-cycles"
+   python3 <platform-scripts-mappa>/phase-commit.py --phase 01-repair --cycle specs/cycle-NN-<cycle-name>
    ```
    **No-VCS ágon a commit kimarad.** Ezután a ciklus folytatható a 02 spec fázissal (vagy, ha új ciklust is fel akarsz venni, a B. móddal).

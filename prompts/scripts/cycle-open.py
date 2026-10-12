@@ -192,7 +192,7 @@ def main():
     ap = argparse.ArgumentParser(description=doc(__doc__.splitlines()[0], "co_doc"))
     mode = ap.add_mutually_exclusive_group(required=True)
     mode.add_argument("--next", action="store_true", help=ui("co_h_next"))
-    mode.add_argument("--create", metavar="NÉV", help=ui("co_h_create"))
+    mode.add_argument("--create", metavar=ui("co_metavar_name"), help=ui("co_h_create"))
     ap.add_argument("--flow", choices=("quick-flow",), help=ui("co_h_flow"))
     ap.add_argument("--bugfix-for", metavar="MM", help=ui("co_h_bugfix_for"))
     ap.add_argument("--jira", help=ui("co_h_jira"))

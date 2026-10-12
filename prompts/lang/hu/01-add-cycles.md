@@ -88,12 +88,12 @@ _A ciklus **állapotát a címsor jelölése** hordozza, és a ciklusvég skillj
 *"A roadmap minőségellenőrzése átment és minden kérdés lezárt. Készen áll a roadmap? Ha megerősíted, átállítom `Kész` státuszra."*
 
 <!-- ANCHOR:A-mod-zaro-uzenet -->
-**A záró üzenet:** a fázis saját mondata, utána a `phase-close.py` kimenete — futtasd, és **szó szerint** add tovább; utána semmi. A script a commit sorát, a következő lépés leírásának linkjét, a `/clear` felszólítást és a parancsot adja, ebben a sorrendben:
+**A záró üzenet:** a fázis saját mondata, utána a `phase-commit.py` kimenete — ez a hívás **commitol is** (a *Fázis-záró commit* szabályai szerint: írási határ, titok-védelem, `cycle-status.md`, a commit a pontos üzenettel, önellenőrzés), és a kimenete végén a záró farok áll: futtasd, és **szó szerint** add tovább; utána semmi. A farok a commit sorát, a következő lépés leírásának linkjét, a `/clear` felszólítást és a parancsot adja, ebben a sorrendben:
 
 > *"A roadmap kész. Folytathatjuk az 1. ciklus spec fázisával (02). Létrehoztam a `specs/cycle-01-<name>/cycle-design-input.md` fájlt — ide leírhatod a saját szavaiddal az 1. ciklus specifikációját. Kitöltése nem kötelező, de ha írsz bele, az `as-write-spec` figyelembe fogja venni."*
 
 ```bash
-python3 <platform-scripts-mappa>/phase-close.py --phase 01 --result pass --cycle specs/cycle-01-<name>
+python3 <platform-scripts-mappa>/phase-commit.py --phase 01 --cycle specs/cycle-01-<name>
 ```
 
 _Ha a script nem futtatható, a farok kézzel, ugyanebben a sorrendben:_
@@ -120,14 +120,14 @@ _Ha a script nem futtatható, a farok kézzel, ugyanebben a sorrendben:_
    > *"Hozzáadtam a Cycle NN — [cím] leírást. Ha megerősíted, frissítem a roadmap státuszát `Kész`-re és létrehozom a ciklus könyvtárát."*
 
 <!-- ANCHOR:B-mod-zaro-uzenet -->
-     **A záró üzenet:** a fázis saját mondata, utána a `phase-close.py` kimenete — futtasd, és **szó szerint** add tovább; utána semmi. A script a commit sorát, a következő lépés leírásának linkjét, a `/clear` felszólítást és a parancsot adja, ebben a sorrendben:
+     **A záró üzenet:** a fázis saját mondata, utána a `phase-commit.py` kimenete — ez a hívás **commitol is** (a *Fázis-záró commit* szabályai szerint: írási határ, titok-védelem, `cycle-status.md`, a commit a pontos üzenettel, önellenőrzés), és a kimenete végén a záró farok áll: futtasd, és **szó szerint** add tovább; utána semmi. A farok a commit sorát, a következő lépés leírásának linkjét, a `/clear` felszólítást és a parancsot adja, ebben a sorrendben:
 
      > *"Cycle NN — [cím] hozzáadva. Könyvtár létrehozva: `specs/cycle-NN-<cycle-name>/`*
      > >
      > *Létrehoztam a `specs/cycle-NN-<cycle-name>/cycle-design-input.md` fájlt. **Ide leírhatod a saját szavaiddal a ciklus specifikációját** — elvárásokat, vázlatot, példákat, bármit, ami a fejedben van. **Kitöltése nem kötelező**, üresen is folytatható a flow; de ha írsz bele, az `as-write-spec` (02) beolvassa és a spec kiindulópontjaként figyelembe veszi. Érdemes a spec fázis indítása ELŐTT kitölteni."*
 
      ```bash
-     python3 <platform-scripts-mappa>/phase-close.py --phase 01 --result pass --cycle specs/cycle-NN-<cycle-name>
+     python3 <platform-scripts-mappa>/phase-commit.py --phase 01 --cycle specs/cycle-NN-<cycle-name>
      ```
 
      _Ha a script nem futtatható, a farok kézzel, ugyanebben a sorrendben:_

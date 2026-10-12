@@ -120,12 +120,12 @@ _(confirming round: every step ran)_
 
 <!-- ANCHOR:zaro-uzenet -->
 5. Report:
-   **The closing message:** the phase's own sentence, then the output of `phase-close.py` — run it, and pass it on **verbatim**; nothing after it. The script gives the commit line, the link to the description of the next step, the `/clear` prompt and the command, in this order:
+   **The closing message:** the phase's own sentence, then the output of `phase-commit.py` — this call **commits too** (by the rules of the *Phase-closing commit*: the write boundary, secret protection, `cycle-status.md`, the commit with the exact message, the self-check), and the closing tail stands at the end of its output: run it, and pass it on **verbatim**; nothing after it. The tail gives the commit line, the link to the description of the next step, the `/clear` prompt and the command, in this order:
 
    > *"Validation succeeded. We can continue with step 8: documentation sync (08-doc-sync)."*
 
    ```bash
-   python3 <platform-scripts-mappa>/phase-close.py --phase 07 --result pass --cycle specs/cycle-NN-<cycle-name>
+   python3 <platform-scripts-mappa>/phase-commit.py --phase 07 --cycle specs/cycle-NN-<cycle-name>
    ```
 
    _If the script cannot run, the tail by hand, in the same order:_
@@ -140,10 +140,10 @@ _(confirming round: every step ran)_
 > **[VALIDATE · <the reason of the stop> · fix attempt N/3]**
 > *"The validation stopped, a human decision is needed: <the reason of the stop in one sentence — the three fix attempts are used up / which non-fixable case / the drift limit / in the PR round a drift proposal waits for a decision / the caller did not allow fixing>. What the loop tried: <one sentence>. What is to be done is recorded by a failure description: `test-report/<folder>/failed-validation-NN.md` — the error is probably in the <suggested phase> phase, because <reason>. I did not touch the status of the design documents, and I do not send you back to a design phase: an error of the plan and the spec is a mechanical fix or a drift. <a sentence or two about what has to be taken into account>. From there the process returns here along the usual path (full flow: 06 → 07; in a quick-flow cycle: phase 3 of the quick-flow → `/as-validate-quick-flow`)."*
 
-Then the output of `phase-close.py`, **verbatim** — the script chooses the command from the `<field:f_fv_phase>` field of the failure description (for a drift proposal and at the drift limit there is no command, but the statement of the decision):
+Then the output of `phase-commit.py` (this call commits too, per the *Phase-closing commit*), **verbatim** — the script chooses the command from the `<field:f_fv_phase>` field of the failure description (for a drift proposal and at the drift limit there is no command, but the statement of the decision):
 
 ```bash
-python3 <platform-scripts-mappa>/phase-close.py --phase 07 --result stop --cycle specs/cycle-NN-<cycle-name> --failure-description specs/cycle-NN-<cycle-name>/test-report/<folder>/failed-validation-NN.md
+python3 <platform-scripts-mappa>/phase-commit.py --phase 07 --cycle specs/cycle-NN-<cycle-name> --result stop --failure-description specs/cycle-NN-<cycle-name>/test-report/<folder>/failed-validation-NN.md
 ```
 
 _If the script cannot run, the tail by hand, in the same order:_

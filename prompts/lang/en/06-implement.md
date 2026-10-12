@@ -32,12 +32,12 @@ _(Append-only. Written by 06-implement, per task. 07/09 do not write into it.)_
 **What the solution was:** <the approach that finally worked>
 
 <!-- ANCHOR:zaro-uzenet -->
-**The closing message:** the phase's own sentence, then the output of `phase-close.py` — run it, and pass it on **verbatim**; nothing after it. The script gives the commit line, the link to the description of the next step, the `/clear` prompt and the command, in this order:
+**The closing message:** the phase's own sentence, then the output of `phase-commit.py` — this call **commits too** (by the rules of the *Phase-closing commit*: the write boundary, secret protection, `cycle-status.md`, the commit with the exact message, the self-check), and the closing tail stands at the end of its output: run it, and pass it on **verbatim**; nothing after it. The tail gives the commit line, the link to the description of the next step, the `/clear` prompt and the command, in this order:
 
 > *"The implementation is done. We can continue with step 7 (validate)."*
 
 ```bash
-python3 <platform-scripts-mappa>/phase-close.py --phase 06 --result pass --cycle specs/cycle-NN-<cycle-name>
+python3 <platform-scripts-mappa>/phase-commit.py --phase 06 --cycle specs/cycle-NN-<cycle-name> --message "cycle-NN: 06-implement - kész, validálásra kész"
 ```
 
 _If the script cannot run, the tail by hand, in the same order:_

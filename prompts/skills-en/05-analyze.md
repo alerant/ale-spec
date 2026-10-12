@@ -19,6 +19,7 @@ shared:
   - "shared/phase-commit.md"
   - "shared/subagent-missing.md"
 scripts:
+  - "scripts/phase-commit.py"
   - "scripts/analyze-gate-check.py"
   - "scripts/write-scope-check.py"
 ---
@@ -645,15 +646,11 @@ Steps **in order**:
    ```
    **If it gives a `<status:must_fix>`, do not continue with point 2** — add the missing rows, blocks, fields in the report, and run it again until it is clean. This is not a new iteration (it does not consume `X`): the report is your writing, not that of the fixers.
 2. **Take off the `[analyze-loop]` marker** from every affected document — the fixers gave the real closing status of the phase (`<status:ready_for_plan>` / `<status:ready_for_tasks>` / `<status:ready_for_implement>`); check that this stands on each of them.
-3. **A single closing commit** (there was no intermediate commit during the loop) — according to the procedure of the *Phase-closing commit* section, **mandatory**:
-   ```bash
-   git add specs/cycle-NN-<cycle-name>/
-   git commit -m "cycle-NN: 05-analyze"
-   ```
+3. **One single closing commit** (there was no interim commit during the loop) — **mandatory**: done by the `phase-commit.py --phase 05` call of the closing message in point 5 below, per the *Phase-closing commit* section (the folder, `cycle-NN: 05-analyze`).
 4. **If the user did not ask for some suggestions:** say in one sentence how many, and that they can be found in the tables of the report with a `[ ]` cell — the `PASS` was born alongside consciously accepted suggestions.
 5. Tell the user the next step and the starting command of the phase:
 <!-- INCLUDE:lang/05-analyze.md#zaro-uzenet -->
-   > **Place the direct, clickable link to `analyze-report.md`** — in the phase's own sentence, **before** the output of `phase-close.py`: the script's output is the end of the answer, nothing after it. Next to the link, also before the script's output, one line: if the user thinks the framework got stuck here (not the project's documents), `/as-report-alespec-issue` writes an analysis about it for the framework's developers — likewise if a fixer stopped with its emergency brake.
+   > **Place the direct, clickable link to `analyze-report.md`** — in the phase's own sentence, **before** the output of `phase-commit.py`: the script's output is the end of the answer, nothing after it. Next to the link, also before the script's output, one line: if the user thinks the framework got stuck here (not the project's documents), `/as-report-alespec-issue` writes an analysis about it for the framework's developers — likewise if a fixer stopped with its emergency brake.
 
 ### FAIL (`max X` reached without a PASS)
 
@@ -667,10 +664,9 @@ Steps **in order**:
    ```
    Next to a `FAIL` the open items of the last iteration deliberately stay open (RC3 looks only at a closed iteration) — but the completeness of the table, the detailed blocks and the text floor count here too: the `FAIL` report too has to remain a human-readable, fixable diagnosis for the continuation.
 2. **Leave the `[analyze-loop]` marker** on the affected documents — this way the user (or a next session) sees that the loop reopened them, and where it got stuck.
-3. **A single closing commit** — according to the procedure of the *Phase-closing commit* section, **mandatory** (the FAIL branch is no exception):
+3. **One single closing commit** — **mandatory** (the FAIL branch is no exception), per the *Phase-closing commit* section; here without the closing tail, because the phase closes with a question, it does not send on to the next phase:
    ```bash
-   git add specs/cycle-NN-<cycle-name>/
-   git commit -m "cycle-NN: 05-analyze"
+   python3 <platform-scripts-mappa>/phase-commit.py --phase 05 --cycle specs/cycle-NN-<cycle-name> --no-close
    ```
 4. A summary + a question to the user: summarize which item did not get resolved and why (e.g. a recurring ambiguity that the fixer cannot decide), and ask how to continue (a manual fix in the given phase / a decision on an open question / a review of `conventions.md` for a severe convention conflict).
    > **At the end of the answer place the direct, clickable link to `analyze-report.md`.**

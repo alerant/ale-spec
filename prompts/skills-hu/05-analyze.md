@@ -19,6 +19,7 @@ shared:
   - "shared/phase-commit.md"
   - "shared/subagent-missing.md"
 scripts:
+  - "scripts/phase-commit.py"
   - "scripts/analyze-gate-check.py"
   - "scripts/write-scope-check.py"
 ---
@@ -643,15 +644,11 @@ Teendők **sorban**:
    ```
    **Ha `<status:must_fix>`-et ad, ne folytasd a 2. ponttal** — pótold a hiányzó sorokat, blokkokat, mezőket a riportban, és futtasd újra, amíg tiszta. Ez nem új iteráció (nem fogyaszt `X`-et): a riport a te írásod, nem a fixereké.
 2. **Vedd le a `[analyze-loop]` markert** minden érintett dokumentumról — a fixerek a fázis valódi záró-státuszát adták (`<status:ready_for_plan>` / `<status:ready_for_tasks>` / `<status:ready_for_implement>`); ellenőrizd, hogy ez áll-e mindegyiken.
-3. **Egyetlen lezáró commit** (a hurok alatt nem volt köztes commit) — a *Fázis-záró commit* szekció eljárása szerint, **kötelező**:
-   ```bash
-   git add specs/cycle-NN-<cycle-name>/
-   git commit -m "cycle-NN: 05-analyze"
-   ```
+3. **Egyetlen lezáró commit** (a hurok alatt nem volt köztes commit) — **kötelező**: a lenti 5. pont záró üzenetének `phase-commit.py --phase 05` hívása végzi, a *Fázis-záró commit* szekció szerint (a mappa, `cycle-NN: 05-analyze`).
 4. **Ha a felhasználó javaslatokat nem kért:** egy mondatban mondd meg, hányat, és hogy a riport tábláiban `[ ]` cellával visszakereshetők — a `PASS` tudatosan elfogadott javaslatok mellett született.
 5. Jelezd a felhasználónak a következő lépést és a fázis indító parancsát:
 <!-- INCLUDE:lang/05-analyze.md#zaro-uzenet -->
-   > **Helyezd el az `analyze-report.md` közvetlen, kattintható linkjét** — a fázis saját mondatában, a `phase-close.py` kimenete **előtt**: a script kimenete a válasz vége, utána semmi. A link mellett, szintén a script kimenete előtt, egy sor: ha a felhasználó úgy látja, hogy itt a keret akadt el (nem a projekt dokumentumai), a `/as-report-alespec-issue` elemzést ír róla a keret fejlesztőinek — ugyanígy, ha egy fixer a vészfékével állt meg.
+   > **Helyezd el az `analyze-report.md` közvetlen, kattintható linkjét** — a fázis saját mondatában, a `phase-commit.py` kimenete **előtt**: a script kimenete a válasz vége, utána semmi. A link mellett, szintén a script kimenete előtt, egy sor: ha a felhasználó úgy látja, hogy itt a keret akadt el (nem a projekt dokumentumai), a `/as-report-alespec-issue` elemzést ír róla a keret fejlesztőinek — ugyanígy, ha egy fixer a vészfékével állt meg.
 
 ### FAIL (`max X` elérve PASS nélkül)
 
@@ -665,10 +662,9 @@ Teendők **sorban**:
    ```
    `FAIL` mellett az utolsó iteráció nyitott tételei szándékosan nyitottak maradnak (RC3 csak a lezárt iterációt nézi) — de a tábla teljessége, a részletes blokkok és a szöveg-padló itt is számít: a `FAIL` riport is ember által olvasható, javítható diagnózis kell hogy maradjon a folytatáshoz.
 2. **Hagyd rajta a `[analyze-loop]` markert** az érintett dokumentumokon — így a felhasználó (vagy egy következő session) látja, hogy a hurok nyitotta vissza őket, és hol akadt el.
-3. **Egyetlen lezáró commit** — a *Fázis-záró commit* szekció eljárása szerint, **kötelező** (a FAIL ág sem kivétel):
+3. **Egyetlen lezáró commit** — **kötelező** (a FAIL ág sem kivétel), a *Fázis-záró commit* szekció szerint; itt a záró farok nélkül, mert a fázis kérdéssel zárul, nem a következő fázisra küld:
    ```bash
-   git add specs/cycle-NN-<cycle-name>/
-   git commit -m "cycle-NN: 05-analyze"
+   python3 <platform-scripts-mappa>/phase-commit.py --phase 05 --cycle specs/cycle-NN-<cycle-name> --no-close
    ```
 4. Összefoglalás + kérdés a felhasználónak: foglald össze, melyik tétel nem oldódott meg és miért (pl. ismétlődő ambiguitás, amit a fixer nem tud eldönteni), és kérdezd meg, hogyan folytassák (kézi javítás az adott fázisban / döntés egy nyitott kérdésre / a `conventions.md` felülvizsgálata súlyos konvenció-ütközésnél).
    > **A válasz végén helyezd el az `analyze-report.md` közvetlen, kattintható linkjét.**

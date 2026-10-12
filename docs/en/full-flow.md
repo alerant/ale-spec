@@ -185,7 +185,7 @@ The bugfix cycle runs through the usual way, and at the merge it bumps **`PATCH`
 
 If the user asks for a file to be changed during planning ("let's rewrite the template too"), that is a **specification request**: it goes into the phase's own document with the concrete content (what, in which file, to what), and the agent says that it wrote it into the plan and `06` will carry it out. `02` writes it into `spec.md` as behavior or an acceptance criterion, `03a` as a `[P-…]` entry among the planned changes, `03b` for a test artifact (test file, fixture, mock) likewise as a `[P-…]` entry, `04` as a task.
 
-A script guards the boundary: before the phase-closing commit, `write-scope-check.py` lists the changes outside the cycle folder (the uncommitted working tree and the own commits of the cycle branch since the previous phase-closing commit). On a hit the phase stops and asks, file by file, what to do with it — there is no automatic restore.
+A script guards the boundary: before committing, the `phase-commit.py` call that closes the phase runs `write-scope-check.py`, which lists the changes outside the cycle folder (the uncommitted working tree and the own commits of the cycle branch since the previous phase-closing commit). On a hit the call stops without a commit, and the phase asks, file by file, what to do with it (the user's own file stays, and the repeated call leaves it out with `--keep`; the agent's is restored) — there is no automatic restore.
 
 **Who asks what in the plan.** `03a` asks about the code, and **neither asks nor writes anything about tests**; all test-related discussion belongs to `03b`, and the **E2E test strategy** is the first, mandatory question of `03b`.
 

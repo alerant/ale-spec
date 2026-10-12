@@ -54,10 +54,10 @@ Amíg ez a fájl itt áll, a fázis-skillek **megállnak**. Visszatéréskor —
 <!-- ANCHOR:zaro-uzenet-futo -->
 *„A hibajegy rögzítve: `specs/<cycle-NN-név>/bugfix-XX/bug-report.md` (Rögzítve). <Ha az olvasó fázis (`02`, csak megvalósítást érintő hibánál `03a`) még nem zárt le: Az a fázis bemenetként olvassa — folytasd a ciklust a szokásos módon. | Ha az olvasó fázis már lezárt, vagy a ciklus a tervezésen túl van: a ciklust az olvasó fázistól kell újrajárni — futtass egy `/clear`-t, majd:>*
 
-Utána a `phase-close.py` kimenete, **szó szerint** (a parancsot a script a ciklus fázis-státuszaiból választja); utána semmi:
+Utána a `phase-commit.py` kimenete (ez a hívás commitol is, a *Fázis-záró commit* szerint), **szó szerint** (a parancsot a script a ciklus fázis-státuszaiból választja); utána semmi:
 
 ```bash
-python3 <platform-scripts-mappa>/phase-close.py --phase report-bug --result pass --cycle specs/<cycle-NN-név>
+python3 <platform-scripts-mappa>/phase-commit.py --phase report-bug-fix --cycle specs/<cycle-NN-név> --bugfix XX
 ```
 
 _Ha a script nem futtatható, a link a parancs előtt:_
@@ -69,10 +69,10 @@ _Ha a script nem futtatható, a link a parancs előtt:_
 <!-- ANCHOR:zaro-uzenet-kulon -->
 *„A futó ciklus (`<cycle-NN-név>`) felfüggesztve és commitolva a saját ágára (`suspended.md` jelölővel). A hibajavító ciklus elindult: `specs/<cycle-KK_…bugfix-for-MM_slug>/`, ág `<feature/…>`, a hibajegy a `bugfix-01/` alatt. A következő lépés — előtte futtass egy `/clear` parancsot:*
 
-Utána a `phase-close.py` kimenete, **szó szerint** (a parancsot a script a ciklus fázis-státuszaiból választja); utána semmi:
+Utána a `phase-commit.py` kimenete (ez a hívás commitol is, a *Fázis-záró commit* szerint), **szó szerint** (a parancsot a script a ciklus fázis-státuszaiból választja); utána semmi:
 
 ```bash
-python3 <platform-scripts-mappa>/phase-close.py --phase report-bug --result pass --cycle specs/<cycle-KK_…bugfix-for-MM_slug>
+python3 <platform-scripts-mappa>/phase-commit.py --phase report-bug-new --cycle specs/<cycle-KK_…bugfix-for-MM_slug>
 ```
 
 _Ha a script nem futtatható, a link a parancs előtt:_

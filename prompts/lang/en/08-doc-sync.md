@@ -237,12 +237,12 @@ _The items are grouped **per category** (following the category dictionary of `c
 - `<file name>` — <one-line description: what it is, who writes it and when>
 
 <!-- ANCHOR:zaro-uzenet -->
-   **The closing message:** the phase's own sentence, then the output of `phase-close.py` — run it, and pass it on **verbatim**; nothing after it. The script gives the commit line, the link to the description of the next step, the `/clear` prompt and the command, in this order:
+   **The closing message:** the phase's own sentence, then the output of `phase-commit.py` — this call **commits too** (by the rules of the *Phase-closing commit*: the write boundary, secret protection, `cycle-status.md`, the commit with the exact message, the self-check), and the closing tail stands at the end of its output: run it, and pass it on **verbatim**; nothing after it. The tail gives the commit line, the link to the description of the next step, the `/clear` prompt and the command, in this order:
 
    > *"The documentation is in sync with the implemented system, the consistency gate is green. We can continue with step 9: review & merge (09)."*
 
    ```bash
-   python3 <platform-scripts-mappa>/phase-close.py --phase 08 --result pass --cycle specs/cycle-NN-<cycle-name>
+   python3 <platform-scripts-mappa>/phase-commit.py --phase 08 --cycle specs/cycle-NN-<cycle-name>
    ```
 
    _If the script cannot run, the tail by hand, in the same order:_

@@ -383,6 +383,119 @@ def _co_no_vcs(ctx):
     return done(ctx, problems)
 
 
+# ── phase-commit — a fázis zárása egy hívásban ───────────────────────────────
+
+def _pcm_repo(ctx, cyc="cycle-01-x"):
+    root = project(ctx, conventions(), cycle=cyc,
+                   files={"specs/roadmap.md": "# Roadmap\n\n## Cycle 01 — x\n",
+                          f"specs/{cyc}/spec.md": "# Spec\n", "src/app.py": "x = 1\n"},
+                   branch=f"feature/{cyc}")
+    return root, f"specs/{cyc}"
+
+
+def _pcm(ctx, root, *args):
+    return script(ctx, "phase-commit.py", *args, cwd=root)
+
+
+def _subject(root):
+    return git(root, "log", "-1", "--format=%s").stdout.strip()
+
+
+def _files(root):
+    return set(git(root, "show", "--name-only", "--format=", "HEAD").stdout.split())
+
+
+def _pcm_table(ctx):
+    """A fázistábla sorai: a várt utak és a várt üzenet."""
+    problems = []
+    root, c = _pcm_repo(ctx)
+    rows = [
+        ("02", [], f"{c}/spec.md", "cycle-01: 02-spec", {f"{c}/spec.md"}),
+        ("03a", [], f"{c}/plan.md", "cycle-01: 03a-code-plan", {f"{c}/plan.md"}),
+        ("04", [], f"{c}/tasks.md", "cycle-01: 04-tasks", {f"{c}/tasks.md"}),
+        ("05", [], f"{c}/analyze/analyze-report.md", "cycle-01: 05-analyze", {f"{c}/analyze/analyze-report.md"}),
+        ("07", ["--add", "src/new.py"], "src/app.py", "cycle-01: 07-validate", {"src/app.py", "src/new.py"}),
+        ("06", ["--message", "cycle-01: 06-implement - kész, validálásra kész"], f"{c}/tasks.md",
+         "cycle-01: 06-implement - kész, validálásra kész", {f"{c}/tasks.md"}),
+        ("manual-test-plan", [], f"{c}/manual-test-plan.md", "cycle-01: manual-test-plan",
+         {f"{c}/manual-test-plan.md"}),
+        ("01-repair", [], "specs/roadmap.md", "cycle-01: 01-cycles", {"specs/roadmap.md"}),
+        ("08", ["--no-close"], "docs-generated/x.md", "cycle-01: 08-doc-sync",
+         {"docs-generated/x.md", f"{c}/ale-spec.version"}),
+    ]
+    for phase, extra, touch, subject, must in rows:
+        p = root / touch
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text((p.read_text(encoding="utf-8") if p.is_file() else "") + f"{phase}\n", encoding="utf-8")
+        if phase == "07":
+            (root / "src" / "new.py").write_text("y = 2\n", encoding="utf-8")
+        r = _pcm(ctx, root, "--phase", phase, "--cycle", c, *extra)
+        got = _files(root)
+        if r.returncode != 0 or _subject(root) != subject or not must <= got:
+            problems.append(f"{phase}: rc={r.returncode}, tárgy `{_subject(root)}`, fájlok {sorted(got)} — "
+                            f"{(r.stdout + r.stderr).strip()[-200:]}")
+    # a záró üzenet farka (a phase-close kimenete) a 04 sorában
+    return done(ctx, problems)
+
+
+def _pcm_outside(ctx):
+    problems = []
+    root, c = _pcm_repo(ctx)
+    (root / c / "spec.md").write_text("# Spec\n\nmódosítva\n", encoding="utf-8")
+    (root / "README.md").write_text("a felhasználó saját fájlja\n", encoding="utf-8")
+    head = git(root, "rev-parse", "HEAD").stdout.strip()
+    r = _pcm(ctx, root, "--phase", "02", "--cycle", c)
+    if r.returncode != 1 or "--keep" not in (r.stdout + r.stderr) \
+            or git(root, "rev-parse", "HEAD").stdout.strip() != head:
+        problems.append(f"OUTSIDE: rc={r.returncode} — {(r.stdout + r.stderr).strip()[-240:]}")
+    r = _pcm(ctx, root, "--phase", "02", "--cycle", c, "--keep", "README.md")
+    if r.returncode != 0 or _subject(root) != "cycle-01: 02-spec" or "README.md" in _files(root):
+        problems.append(f"--keep után: rc={r.returncode} tárgy `{_subject(root)}` — {(r.stdout + r.stderr).strip()[-200:]}")
+    return done(ctx, problems)
+
+
+def _pcm_no_vcs(ctx):
+    root = project(ctx, conventions(vcs=False), vcs=False, cycle="cycle-01-x",
+                   files={"specs/roadmap.md": "# Roadmap\n"})
+    r = _pcm(ctx, root, "--phase", "03b", "--cycle", "specs/cycle-01-x")
+    problems = []
+    if r.returncode != 0 or (root / ".git").exists():
+        problems.append(f"No-VCS: rc={r.returncode} — {(r.stdout + r.stderr).strip()[-200:]}")
+    return done(ctx, problems)
+
+
+def _pcm_missing_script(ctx):
+    """Hiányzó keret-script → `exit 2`, nincs csendes kihagyás (a scriptek másolatán)."""
+    import shutil
+    base = ctx.workdir / "keret"
+    tools = base / "scripts"
+    shutil.copytree(SCRIPTS, tools, ignore=shutil.ignore_patterns("__pycache__"))
+    shutil.copytree(SCRIPTS.parent / "lang", base / "lang")
+    (tools / "secrets-check.py").unlink()
+    root, c = _pcm_repo(ctx)
+    (root / c / "spec.md").write_text("# Spec\n\nx\n", encoding="utf-8")
+    r = ctx.run([sys.executable, str(tools / "phase-commit.py"), "--phase", "02", "--cycle", c],
+                cwd=root, env=dict(os.environ, **GIT_ENV), stdin_devnull=True, timeout=120)
+    problems = []
+    if r.returncode != 2 or "/as-version --verify" not in (r.stdout + r.stderr):
+        problems.append(f"hiányzó secrets-check.py: rc={r.returncode} — {(r.stdout + r.stderr).strip()[-200:]}")
+    return done(ctx, problems)
+
+
+def _pcm_quick_flow(ctx):
+    cyc = "cycle-02_quick-flow_fix"
+    root, c = _pcm_repo(ctx, cyc)
+    (root / c / "spec-plan.md").write_text("# Spec-plan\n", encoding="utf-8")
+    problems = []
+    r = _pcm(ctx, root, "--phase", "quick-flow-1", "--cycle", c)
+    if r.returncode != 2:
+        problems.append(f"quick-flow --message nélkül: rc={r.returncode}")
+    r = _pcm(ctx, root, "--phase", "quick-flow-1", "--cycle", c, "--message", "ABC-1: spec-plan jóváhagyva")
+    if r.returncode != 0 or _subject(root) != "ABC-1: spec-plan jóváhagyva":
+        problems.append(f"quick-flow-1: rc={r.returncode} tárgy `{_subject(root)}` — {(r.stdout + r.stderr).strip()[-200:]}")
+    return done(ctx, problems)
+
+
 CASES = [
     ("main-ahead-check/old-format-add-cycles", _mac_old_format("as-add-cycles")),
     ("main-ahead-check/old-format-merge", _mac_old_format("as-merge")),
@@ -405,6 +518,11 @@ CASES = [
     ("cycle-open/jira", _co_jira),
     ("cycle-open/not-template", _co_not_template),
     ("cycle-open/no-vcs", _co_no_vcs),
+    ("phase-commit/table", _pcm_table),
+    ("phase-commit/outside-keep", _pcm_outside),
+    ("phase-commit/no-vcs", _pcm_no_vcs),
+    ("phase-commit/missing-script", _pcm_missing_script),
+    ("phase-commit/quick-flow-message", _pcm_quick_flow),
 ]
 
 

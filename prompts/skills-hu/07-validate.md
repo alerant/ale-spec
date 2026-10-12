@@ -22,6 +22,7 @@ subagents:
   - "agents/as-implement-fixer.md"
   - "agents/as-review-fixer.md"
 scripts:
+  - "scripts/phase-commit.py"
   - "scripts/round-log.py — a `## <sec:round> N` blokk nyitása/zárása + a round-NN mappa (VD9, TR5)"
   - "scripts/run-tests.py — tesztfuttatás a plan gépi táblájából, gépi darabszámokkal (TR1/TR2)"
   - "scripts/static-checks.py — a statikus és biztonsági ellenőrzések a conventions.md listájából"
@@ -377,14 +378,8 @@ Teendők:
    ```
    Csak ennek a mappának a leírásait zárja; egy másik ellenőrzés (a PR köre, a dev-teszt) leírását annak a következő zöld futása zárja.
 3. **Vedd le a `[validate-loop]` markert** (ha a hurok futott): a `tasks.md` státusza `<status:done>`-re vált — marker nélkül. Frissítsd a `plan.md` és `spec.md` státuszát is `<status:done>`-re. A körök munkalistái a kör-mappákban maradnak (nyoma marad, mi javult a hurokban).
-4. **Egyetlen lezáró commit** (a hurok alatt nem volt köztes commit — VD8), a *Fázis-záró commit* szekció eljárása szerint — **kötelező**:
-   ```bash
-   git add specs/cycle-NN-<cycle-name>/
-   git add -u            # a hurok javításai által módosított kód- és tesztfájlok (a fázis commitolt fáról indult)
-   git commit -m "cycle-NN: 07-validate"
-   ```
-   A javítás által **létrehozott** új fájlt (teszt, segéd) a `git add -u` nem viszi: add hozzá név szerint — a körök munkalistái megnevezik. A javítások nélküli commitban a validált és a commitolt kód eltér.
+4. **Egyetlen lezáró commit** (a hurok alatt nem volt köztes commit — VD8), a *Fázis-záró commit* szekció eljárása szerint — **kötelező**: a záró üzenet `phase-commit.py --phase 07` hívása végzi. A script a ciklus mappáját és a hurok javításai által **módosított** követett fájlokat viszi (`git add -u`); a javítás által **létrehozott** új fájlt (teszt, segéd) név szerint add meg: `--add <fájl>` (a körök munkalistái megnevezik). A javítások nélküli commitban a validált és a commitolt kód eltérne.
 <!-- INCLUDE:lang/07-validate.md#zaro-uzenet -->
-   > **Helyezd el a `validation-report.md` közvetlen, kattintható linkjét** — a fázis saját mondatában, a `phase-close.py` kimenete **előtt**: a script kimenete a válasz vége, utána semmi.
+   > **Helyezd el a `validation-report.md` közvetlen, kattintható linkjét** — a fázis saját mondatában, a `phase-commit.py` kimenete **előtt**: a script kimenete a válasz vége, utána semmi.
 
 <!-- INCLUDE:shared/validate-loop.md#loop-fail-escalation -->

@@ -17,6 +17,7 @@ subagents:
   - "agents/as-implement-fixer.md"
   - "agents/as-review-fixer.md"
 scripts:
+  - "scripts/phase-commit.py"
   - "scripts/validate-gate-check.py — the entry (the statuses, the categories of the validation) and the gates of the round (tasks, review, round block, RUN1)"
   - "scripts/round-log.py — opening/closing the `## <sec:round> N` block + the round-NN folder"
   - "scripts/run-tests.py — running the tests from the project-level table of conventions.md (--table-source conventions --only …)"
@@ -243,18 +244,9 @@ python3 <platform-scripts-mappa>/validate-gate-check.py \
 
 > **The validation is not done when the status switches, but when the status switch is COMMITTED.** There is no intermediate commit during the loop; the closing commit happens **once**, at the end of the loop, **on every closing branch** (PASS and a stop) — you do not hand control back without a commit.
 
-1. **The No-VCS gate:** if according to the `## <sec:cv_git_conventions>` section of `conventions.md` there is no version control, steps 3–4 are skipped — the validation closes with writing the status.
+1. **The No-VCS gate:** if according to the `## <sec:cv_git_conventions>` section of `conventions.md` there is no version control, step 3 runs without a commit — the script gives only the closing tail.
 2. **Arranging the status and the marker** according to the closing branch: at a PASS `tasks.md` → `<status:done>` (without a marker) + closing the failure descriptions; at a stop the failure description + the marker off (the status stays `<status:ready_for_validate>`).
-3. **Stage + commit** on the folder of the cycle — the message per the format of the git section of `conventions.md` (as at the phase closings of the quick-flow), not `cycle-NN: <phase-tag>`:
-   ```bash
-   python3 <platform-scripts-mappa>/secrets-check.py   # exit 1 → do not commit: git rm --cached the listed file
-   python3 <platform-scripts-mappa>/alespec-version.py --stamp specs/cycle-NN_quick-flow_<cycle-name> --phase validate-quick-flow
-   git add specs/cycle-NN_quick-flow_<cycle-name>/
-   git add -u            # the code and test files the fixes of the loop changed (the phase started from a committed tree)
-   git commit -m "<the message per conventions.md — the validation of the quick-flow>"
-   ```
-   A **new** file that a fix created is staged by name (the worklists of the rounds name it): without the fixes in the commit the validated code and the committed code differ.
-4. **The check (deterministic):** `git log -1 --oneline && git status --short specs/cycle-NN_quick-flow_<cycle-name>/` — the first line must show the commit just made, the output of `git status` must be **empty** for the folder of the cycle; if not, fix it and run it again (at most 2 tries, then STOP with the output of the command). In the closing message print the identifier of the commit.
+3. **The commit — one call:** it is done by the `phase-commit.py --phase validate-quick-flow --message "<the message per conventions.md — the validation of the quick-flow>"` call of the closing message, with the commit format of the git section of `conventions.md` (as at the phase closings of the quick-flow), not `cycle-NN: <phase-tag>`: secret protection, the version stamp, the folder of the cycle and the tracked files **modified** by the fixes of the loop (`git add -u`), the commit, the self-check (the commit line, the folder clean), finally the closing tail. A **new** file a fix created you give with `--add <file>` (the worklists of the rounds name it): in a commit without the fixes the validated and the committed code would differ. `exit 1` → it stopped without a commit, the output with the recommendation and the command; fix it, and call it again (at most 2 attempts).
 
 You do **not** ask for a confirmation before the commit. **The phase boundary:** with printing the identifier of the commit the validation ends — you do not start the next step (the end of the cycle) in the same turn.
 
@@ -299,6 +291,6 @@ What to do:
 3. **Take the `[validate-loop]` marker off** (if the loop ran): the status of `tasks.md` switches to `<status:done>` — without a marker. You do not touch the status of `spec-plan.md`. The worklists of the rounds stay in the round folders.
 4. **A single closing commit**, according to the procedure of the *Phase-closing commit* section — **mandatory**.
 <!-- INCLUDE:lang/validate-quick-flow.md#zaro-uzenet -->
-   > **Place the direct, clickable link of `validation-report.md`** — in the phase's own sentence, **before** the output of `phase-close.py`: the script's output is the end of the answer, nothing after it.
+   > **Place the direct, clickable link of `validation-report.md`** — in the phase's own sentence, **before** the output of `phase-commit.py`: the script's output is the end of the answer, nothing after it.
 
 <!-- INCLUDE:shared/validate-loop.md#loop-fail-escalation -->

@@ -7,6 +7,7 @@ output:
   - "specs/cycle-KK_bugfix-for-MM_<slug>/bugfix-01/bug-report.md + a new branch + a roadmap entry (branch 2)"
 next: as-synchronize-cycle
 scripts:
+  - "scripts/phase-commit.py"
   - "scripts/cycle-status.py — the phase of the running cycle (the basis of the routing)"
 ---
 # Report bug — recording and routing a bug that arrives out of turn
@@ -88,11 +89,7 @@ The user **may choose either**. For branch 2 also ask whether the full flow or `
    <!-- INCLUDE:lang/report-bug.md#bug-report-sablon -->
    ```
 
-3. **Commit (only with VCS)** — so the bug report survives `/clear` and a change of machine: <!-- INCLUDE:shared/commit-no-ask.md#commit-rule -->
-   ```bash
-   git add specs/cycle-NN-<cycle-name>/bugfix-XX/
-   git commit -m "cycle-NN: report-bug XX"
-   ```
+3. **Commit (only with VCS)** — so that the bug report survives `/clear` and a change of machine: <!-- INCLUDE:shared/commit-no-ask.md#commit-rule --> it is done by the `phase-commit.py --phase report-bug-fix --bugfix XX` call of the closing message below (only `bugfix-XX/`, `cycle-NN: report-bug XX`).
 4. **Who incorporates it:** the bug report is read **as input** by `02` (if it only touches the realization, by `03a`), and on incorporating it writes the status as `<status:bugfix_incorporated> (cycle-NN, <phase>)`. If the reading phase has not closed its document yet, this happens in the normal course. If it has already closed it — or the cycle is even past planning (the user overrode the recommendation) —, the cycle has to be **walked again** from the phase that reads the bug report: a phase whose document is done reopens its own because of the bug report. The order is told by branch B of `as-synchronize-cycle`.
 
 <!-- INCLUDE:lang/report-bug.md#zaro-uzenet-futo -->
@@ -103,7 +100,7 @@ The user **may choose either**. For branch 2 also ask whether the full flow or `
 
 **The running cycle does not continue in parallel, it is SUSPENDED**: there is still one cycle working at a time, so `PW1` is not violated. The suspension is regular if everything is committed and `as-synchronize-cycle` runs on returning — this is enforced by the marker.
 
-1. **Everything committed onto the branch of the running cycle (`PE1`).** `git status --short` — with uncommitted work ask whether you may commit it (`cycle-NN: <phase tag> — before suspension`). **Do not switch branches** with uncommitted work.
+1. **Everything committed onto the branch of the running cycle (`PE1`).** `git status --short` — with uncommitted work ask whether you may commit it; if yes: `python3 <platform-scripts-mappa>/phase-commit.py --phase report-bug-presuspend --cycle specs/cycle-NN-<cycle-name> --message "cycle-NN: <phase tag> — before suspension"`. **Do not switch branches** with uncommitted work.
 2. **The suspension marker** — into the folder of the running cycle, committed:
 
    ```md
@@ -111,9 +108,10 @@ The user **may choose either**. For branch 2 also ask whether the full flow or `
    ```
 
    ```bash
-   git add specs/cycle-NN-<cycle-name>/suspended.md
-   git commit -m "cycle-NN: suspended (report-bug)"
+   python3 <platform-scripts-mappa>/phase-commit.py --phase report-bug-suspend --cycle specs/cycle-NN-<cycle-name>
    ```
+
+   The script commits only `suspended.md` (`cycle-NN: suspended (report-bug)`). While `suspended.md` stands in the folder, the phase skills **stop** (the entry script checks it), and `cycle-status` shows "suspended".
 
    While `suspended.md` stands in the folder, the phase skills **stop** (the shared rule of `context-check`), and `cycle-status` shows "suspended".
 3. **The fresh main branch:** `git switch main` + `git pull --ff-only` (without a remote the `pull` is skipped; `main` is replaced by the `<field:f_main_branch>` field of `conventions.md`).
@@ -130,11 +128,7 @@ The user **may choose either**. For branch 2 also ask whether the full flow or `
    ```
 
    > **🔴 The heading rule:** the heading gets the `(bugfix for MM)` form — **never** `cycle-MM`. `cycle-status.py` reads the roadmap closing from the headings (`cycle-NN` in a heading): a `## Cycle 34 — fixing cycle-32 ✅` heading would show cycle 32 as closed too.
-7. **Commit on the new branch:**
-   ```bash
-   git add specs/<name>/ specs/roadmap.md
-   git commit -m "cycle-KK: report-bug"
-   ```
+7. **Commit on the new branch:** it is done by the `phase-commit.py --phase report-bug-new` call of the closing message below (the new folder and `specs/roadmap.md`, `cycle-KK: report-bug`).
 
 <!-- INCLUDE:lang/report-bug.md#zaro-uzenet-kulon -->
 
