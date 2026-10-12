@@ -1,6 +1,6 @@
 # `list-speckit-02` — A tervezési fázisok szövege: kérdések egy szavas válasszal, feltevések, a terv vakfoltjai, ciklus-összefoglaló
 
-> **Állapot:** `Végrehajtásra kész` (2026-10-12) — validálva, a két lelet javítva
+> **Állapot:** `Végrehajtás alatt` (2026-10-12) — a végrehajtás a P1-gyel indult
 > **Branch:** `speckit-adoption`
 >
 > **A cél** (a Felhasználó, 2026-10-11): a spec-kit elemzés alapján négy körben átvenni, ami az ale-spec **használatát** olcsóbbá teszi, a szigor feladása nélkül (`../roadmap.md`). Ez a második kör. Egy közepes funkció ma 20–40 kérdést kér, a spec- és a plan-kérdés csupasz (nincs mellette opció és ajánlás), a ciklus végén pedig nincs egyoldalas válasz arra, mi készült el és mi bizonyítja. Az A körrel párhuzamosan futhat, mert nincs közös fájljuk; a C kör erre épül.
@@ -183,6 +183,7 @@ refresh_states:
 - 2026-10-11 — vázlat a spec-kit elemzés roadmapjából (B kör).
 - 2026-10-12 — validálás (`-validation.md`, szűkített, olcsó kör a Felhasználó kérésére): 2 lelet, mindkettő javítva (a doksi-tábla két „nem érintett” sora; az új fájlok jelölése a teszttervben) → `Végrehajtásra kész`.
 - 2026-10-12 — `Vázlat` → `Specifikáció alatt`; a 2. szakasz újramérve a `8c2cf16`-on (új leletek: a `03b` sablon nélküli, a `01` kérdései a roadmapban, a fixture nem kérdez, a `validation-report.md` már hordoz DoD-táblát, a quick-flow tartaléka 1 sor, a DoD-hivatkozás gépi szabálya zajos). A `D1`–`D11` és a `Q1`–`Q4` a Felhasználóval egyenként lezárva; a `D10` a vázlat új fájlja helyett a `cycle-status.md` bővítése; a `D11` új döntés (quick-flow).
+- 2026-10-12 — `P1` kész: `lang/{hu,en}/questions.md#questions-struktura` (az új alak, `ok` / `mind ok` — angolul `all ok`), `shared-{hu,en}/questions.md` két horgonnyal (`#questions-form`: a kérdés alakja, `#tasks-questions`: a `tasks-questions.md` rendje). Mérve: a nyelvi blokk nem emelhet be INCLUDE-ot (a paritás-kapu 8.5-ös szabálya), ezért a fázis címsora saját kis horgonyba került (`#spec-questions-cim`, `#plan-questions-cim`, `#tasks-questions-cim` a `lang/04-write-tasks.md`-ben, `#doc-sync-questions-cim`), a roadmap-sablon pedig a `Nyitott kérdések` címsor után kettévált (`#roadmap-struktura` + `#roadmap-struktura-folytatas`), közöttük a skill emeli be a közös listát. A három dokumentum-fixer a `#questions-form`-ot közvetlenül emeli be (nem a `fix-mode-*`-on át, mert azt a fázis-skill is beemeli). Próbák: paritás (alap, `--strict`), doksi-fa, termék-szöveg zöld; a telepített `as-02-write-spec` és `as-01-add-cycles` sablonja ellenőrizve; T0: a referencia-jegyzék szándékolt eltérése (9 fájl: a három fixer, `01`, `02`, `03a`, `03b`, `04`, `08`) → `--level 0 --accept`, utána 144/144 zöld; a quick-flow 442/444 (nem érintett).
 
 ## 8. Végrehajtási utasítás
 

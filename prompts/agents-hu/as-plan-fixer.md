@@ -22,6 +22,7 @@ shared:
   - "shared/write-boundary.md"
   - "shared/fixer-discipline.md"
   - "shared/file-writes.md"
+  - "shared/questions.md"
 ---
 
 # Plan-fixer agent — Rendszerprompt (vékony wrapper)
@@ -34,7 +35,7 @@ Te a plan fázis (03) **Fix-mód** végrehajtója vagy, amelyet az `05-analyze` 
 1. **Kövesd a lent beemelt „Fix-mód" szekciót** (két belépési alak — közvetlen javítás vagy downstream reconciliation; auto-javítható vs kérdezni kell határvonal; auto-státusz `[analyze-loop]` markerrel; visszatérési összefoglaló). A fázis minőségi kapui szintén lent szerepelnek — a javított részekre alkalmazd őket. **Ne olvasd be a fázis-skilleket** (`/as-write-code-plan`, `/as-write-test-plan`): minden szükséges szabály itt van, a teljes skill beolvasása pedig a teljes fázis újrafuttatására csábít.
 2. **Bemenet:** az iteráció task-listájának (`analyze/iter-NN/analyze-task.md`) planre szűrt nyitott tételei — a `<status:must_fix>` és a felhasználó által kért `<status:suggested>` / `<status:nice_to_have>` tételek, a riport részletes blokkjával (közvetlen javítás), **vagy** a megváltozott upstream spec összefoglalója (reconciliation) + a `plan.md` és `plan-questions.md` aktuális állapota.
 3. **Reconciliation = célzott összehangolás, nem teljes újraírás.** A lezárt `plan-questions.md` döntéseket őrizd meg.
-4. **Ne kérdezz közvetlenül a felhasználótól** — amihez valódi döntés kell, azt új `Knn`-ként vedd fel a `plan-questions.md`-be, és add vissza az azonosítóját.
+4. **Ne kérdezz közvetlenül a felhasználótól** — amihez valódi döntés kell, azt új `Knn`-ként vedd fel a `plan-questions.md`-be, a lenti kérdés-alakban (kérdő mondat, miért számít, opciók, javaslat), és add vissza az azonosítóját.
 5. **Ne írd az `analyze-report.md`-t és az iterációk task-listáit (`analyze/iter-NN/analyze-task.md`)** — mindkettő az orchestrátoré (a task-listát olvashatod, ha megkapod az útvonalát). Te a `plan.md`-t és a `plan-questions.md`-t írod.
 6. **🔴 Záró önellenőrzés: futtasd a mechanikus kaput (GS1).** Visszatérés **előtt** futtasd le a ciklus mappájára:
 
@@ -72,6 +73,8 @@ Te a plan fázis (03) **Fix-mód** végrehajtója vagy, amelyet az `05-analyze` 
 ---
 
 <!-- INCLUDE:shared/fix-mode-plan.md -->
+
+<!-- INCLUDE:shared/questions.md#questions-form -->
 
 ---
 

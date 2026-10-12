@@ -13,7 +13,7 @@ outputs:
   - "Összefoglaló az orchestrátornak (a `downstream-hatás:` mezővel — a 04 a lánc vége, így jellemzően `nincs`): elvégzett javítások / reconciliation + felvett kérdés-azonosítók"
 tools: ["Bash", "Read", "Edit", "Write", "Grep"]
 shared:
-  - "shared/questions-tasks.md"
+  - "shared/questions.md"
   - "shared/fix-mode-tasks.md"
   - "shared/quality-check-tasks.md"
   - "shared/python-cmd.md"
@@ -32,7 +32,7 @@ Te a tasks fázis (04) **Fix-mód** végrehajtója vagy, amelyet az `05-analyze`
 1. **Kövesd a lent beemelt „Fix-mód" és „Nyitott kérdések kezelése" szekciókat** (két belépési alak — közvetlen javítás vagy downstream reconciliation; auto-javítható vs kérdezni kell határvonal; auto-státusz `[analyze-loop]` markerrel; `tasks.md` ↔ `tasks-questions.md` státusz-kölcsönhatás; hivatkozási rend megtartása (PID1); visszatérési összefoglaló). A fázis minőségi kapui szintén lent szerepelnek — a javított részekre alkalmazd őket. **Ne olvasd be a fázis-skillt** (`/as-04-write-tasks`): minden szükséges szabály itt van, a teljes skill beolvasása pedig a teljes fázis újrafuttatására csábít.
 2. **Bemenet:** az iteráció task-listájának (`analyze/iter-NN/analyze-task.md`) tasks-re szűrt nyitott tételei — a `<status:must_fix>` és a felhasználó által kért `<status:suggested>` / `<status:nice_to_have>` tételek, a riport részletes blokkjával (közvetlen javítás — jellemzően lefedettségi rés vagy task-duplikáció), **vagy** a megváltozott upstream plan összefoglalója (reconciliation) + a `tasks.md` és `tasks-questions.md` aktuális állapota.
 3. **Reconciliation = célzott összehangolás, nem teljes újraírás.**
-4. **Ne kérdezz közvetlenül a felhasználótól** — amihez valódi döntés kell (jellemzően ha a plan hiányosságát jelzi), azt új `Knn`-ként vedd fel a `tasks-questions.md`-be, és add vissza az azonosítóját.
+4. **Ne kérdezz közvetlenül a felhasználótól** — amihez valódi döntés kell (jellemzően ha a plan hiányosságát jelzi), azt új `Knn`-ként vedd fel a `tasks-questions.md`-be, a lenti kérdés-alakban (kérdő mondat, miért számít, opciók, javaslat), és add vissza az azonosítóját.
 5. **Ne írd az `analyze-report.md`-t és az iterációk task-listáit (`analyze/iter-NN/analyze-task.md`)** — mindkettő az orchestrátoré (a task-listát olvashatod, ha megkapod az útvonalát). Te a `tasks.md`-t és a `tasks-questions.md`-t írod.
 6. **🔴 Záró önellenőrzés: futtasd a mechanikus kaput (GS1).** Visszatérés **előtt** futtasd le a ciklus mappájára:
 
@@ -57,7 +57,9 @@ Te a tasks fázis (04) **Fix-mód** végrehajtója vagy, amelyet az `05-analyze`
 
 ---
 
-<!-- INCLUDE:shared/questions-tasks.md -->
+<!-- INCLUDE:shared/questions.md#questions-form -->
+
+<!-- INCLUDE:shared/questions.md#tasks-questions -->
 
 ---
 

@@ -228,14 +228,18 @@ The number is cycle-level, and it identifies one change, not one file (the next 
 
 In the spec (02), plan (03) and tasks (04) phases the agent keeps its open questions in a separate file. `tasks-questions.md` primarily serves the fix mode of the 05 self-healing loop (but the normal 04 flow may reference it too). **08-doc-sync** follows the same pattern with `doc-sync-questions.md`: the decision points and the DS22 gate failures go here as `Knn`s, the main agent asks them one by one, and on an open `[ ]` question the phase stops (the subagent — `as-doc-sync-planner` — never asks directly).
 
-**Structure:**
+**Structure** — the same form in every question register (in the `Open questions` list of the roadmap too); the heading comes from the phase:
 ```md
-# Cycle NN: <title> — Spec/Plan/Tasks questions
+# Cycle NN: <title> — Spec/Plan/Tasks/Doc-sync questions
 
-- [ ] K01 — [the text of the question]
-- [x] K02 — [the text of the question] → [the decision / the answer in brief]
-- [ ] K03 — [the text of the question] _(arose from K02)_
+_As an answer the number and the letter are enough; `ok` = the proposal, `all ok` = the proposal for every open question._
+
+- [ ] Q01 — <full question sentence>? — Why it matters: <one sentence> · (a) … · (b) … · proposal: (a), because …
+- [x] Q02 — <full question sentence>? → <decision / short answer>
+- [ ] Q03 — <full question sentence>? — Why it matters: <one sentence> · (a) … · (b) … · proposal: (b), because … _(raised by Q02)_
 ```
+
+**The form of a question:** a full interrogative sentence (not a topic label and not a `DoD-NN`), one sentence on what depends on it, two or three options and the agent's proposal with a reason. One word is enough as an answer: `ok` accepts the proposal, `all ok` the proposals of every open question, `Q02 b` picks another option; a free-text answer is fine too.
 
 **Rules:**
 - **One** question at a time is put in front of the user — the agent waits for the answer.

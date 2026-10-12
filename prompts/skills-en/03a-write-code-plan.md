@@ -29,6 +29,7 @@ shared:
   - "shared/drift.md"
   - "shared/quality-check-plan-code.md"
   - "shared/subagent-missing.md"
+  - "shared/questions.md"
 ---
 # 03a — Writing the code plan
 <!-- INCLUDE:lang/output-language.md#output-language -->
@@ -143,11 +144,13 @@ The current state of `plan.md` and `plan-questions.md` + this prompt is enough f
 
 ### plan-questions.md structure
 
-If it does not exist yet, create it in the `specs/cycle-NN-<cycle-name>/` folder:
+If it does not exist yet, create it in the `specs/cycle-NN-<cycle-name>/` folder, with this heading, and the question list below under it:
 
 ```md
-<!-- INCLUDE:lang/03a-write-code-plan.md#plan-questions-struktura -->
+<!-- INCLUDE:lang/03a-write-code-plan.md#plan-questions-cim -->
 ```
+
+<!-- INCLUDE:shared/questions.md#questions-form -->
 
 Always append a new question to the end of the list, with the next sequential `Qnn` number.
 

@@ -29,6 +29,7 @@ shared:
   - "shared/drift.md"
   - "shared/quality-check-plan-code.md"
   - "shared/subagent-missing.md"
+  - "shared/questions.md"
 ---
 # 03a — Kód-terv írás
 <!-- INCLUDE:lang/output-language.md#output-language -->
@@ -143,11 +144,13 @@ A `plan-questions.md` a plan fázis kérdés-nyilvántartója. Minden felmerül�
 
 ### plan-questions.md struktúra
 
-Ha még nem létezik, hozd létre a `specs/cycle-NN-<cycle-name>/` mappában:
+Ha még nem létezik, hozd létre a `specs/cycle-NN-<cycle-name>/` mappában, ezzel a címsorral, alatta a lenti kérdés-listával:
 
 ```md
-<!-- INCLUDE:lang/03a-write-code-plan.md#plan-questions-struktura -->
+<!-- INCLUDE:lang/03a-write-code-plan.md#plan-questions-cim -->
 ```
+
+<!-- INCLUDE:shared/questions.md#questions-form -->
 
 Az új kérdést mindig a lista végére fűzd, a következő szekvenciális `Knn` számmal.
 

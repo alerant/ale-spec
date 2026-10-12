@@ -25,6 +25,7 @@ shared:
   - "shared/quality-check-spec.md"
   - "shared/fix-mode-spec.md"
   - "shared/subagent-missing.md"
+  - "shared/questions.md"
 ---
 # 02 — Writing the spec
 <!-- INCLUDE:lang/output-language.md#output-language -->
@@ -336,11 +337,13 @@ This is only an **aid for discovering questions** — the existing `spec-questio
 
 ### spec-questions.md structure
 
-If it does not exist yet, create it in the `specs/cycle-NN-<cycle-name>/` folder:
+If it does not exist yet, create it in the `specs/cycle-NN-<cycle-name>/` folder, with this heading, and the question list below under it:
 
 ```md
-<!-- INCLUDE:lang/02-write-spec.md#spec-questions-struktura -->
+<!-- INCLUDE:lang/02-write-spec.md#spec-questions-cim -->
 ```
+
+<!-- INCLUDE:shared/questions.md#questions-form -->
 
 Always append a new question to the end of the list, with the next sequential `Qnn` number.
 

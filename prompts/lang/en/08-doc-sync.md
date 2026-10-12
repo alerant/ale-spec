@@ -36,14 +36,8 @@ _Did not run in this cycle (therefore not a candidate): `<test>` — `<why>`._
   2. The same with an empty body.
 - **Expected result:** for step 1 `201` + `{"processInstanceId": "<uuid>"}`; for step 2 `400` + the `MISSING_BODY` errorCode.
 
-<!-- ANCHOR:doc-sync-questions-struktura -->
+<!-- ANCHOR:doc-sync-questions-cim -->
 # Cycle NN: <title> — Doc-sync questions
-
-_As an answer the number of the question and the letter of the chosen option are enough; `ok` = the proposal._
-
-- [ ] Q01 — [question text] · (a) … · (b) … · proposal: (a), because …
-- [x] Q02 — [question text] → [decision / short answer]
-- [ ] Q03 — [question text] _(raised by Q02)_
 
 <!-- ANCHOR:DS10-doc-sync-plan-vaz -->
 - [ ] <file> — <operation: reconciliation | new | no action> — <what exactly> (scope: <flow/component>)

@@ -36,14 +36,8 @@ _Nem futott le ebben a ciklusban (ezért nem jelölt): `<teszt>` — `<miért>`.
   2. Ugyanez üres body-val.
 - **Elvárt eredmény:** az 1. lépésre `201` + `{"processInstanceId": "<uuid>"}`; a 2. lépésre `400` + `MISSING_BODY` errorCode.
 
-<!-- ANCHOR:doc-sync-questions-struktura -->
+<!-- ANCHOR:doc-sync-questions-cim -->
 # Cycle NN: <cím> — Doc-sync kérdések
-
-_Válaszként elég a kérdés sorszáma és a választott lehetőség betűje; `ok` = a javaslat._
-
-- [ ] K01 — [kérdés szövege] · (a) … · (b) … · javaslat: (a), mert …
-- [x] K02 — [kérdés szövege] → [döntés / válasz röviden]
-- [ ] K03 — [kérdés szövege] _(K02-ből merült fel)_
 
 <!-- ANCHOR:DS10-doc-sync-plan-vaz -->
 - [ ] <fájl> — <művelet: reconciliation | új | nincs teendő> — <mit pontosan> (scope: <flow/komponens>)

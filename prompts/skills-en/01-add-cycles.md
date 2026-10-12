@@ -18,6 +18,7 @@ shared:
   - "shared/parallel-cycles.md"
   - "shared/input-from-prev.md"
   - "shared/subagent-missing.md"
+  - "shared/questions.md"
 ---
 # 01 — Managing cycles
 <!-- INCLUDE:lang/output-language.md#output-language -->
@@ -224,6 +225,10 @@ Once there is enough information, start determining the cycles.
 
 ```md
 <!-- INCLUDE:lang/01-add-cycles.md#roadmap-struktura -->
+
+<!-- INCLUDE:lang/questions.md#questions-struktura -->
+
+<!-- INCLUDE:lang/01-add-cycles.md#roadmap-struktura-folytatas -->
 ```
 
 ### Validation cycle — after every proposed cycle
@@ -245,6 +250,8 @@ If any point is "no", adjust the cycle boundary before moving on.
 - At the start of writing the roadmap: `<status:draft>`
 - If there is at least one `[ ]` question: `<status:open_questions>`
 - If every question is `[x]` and the validation check passed: `<status:done>`
+
+<!-- INCLUDE:shared/questions.md#questions-form -->
 
 **Iteration rules:**
 1. If a question comes up while determining cycle boundaries, add it to the `## Open questions` list in `- [ ] Knn` format, with sequential numbering.

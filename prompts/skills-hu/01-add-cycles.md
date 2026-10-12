@@ -18,6 +18,7 @@ shared:
   - "shared/parallel-cycles.md"
   - "shared/input-from-prev.md"
   - "shared/subagent-missing.md"
+  - "shared/questions.md"
 ---
 # 01 — Ciklusok kezelése
 <!-- INCLUDE:lang/output-language.md#output-language -->
@@ -223,6 +224,10 @@ Ha elegendő információ áll rendelkezésre, kezdd el a ciklus meghatározást
 
 ```md
 <!-- INCLUDE:lang/01-add-cycles.md#roadmap-struktura -->
+
+<!-- INCLUDE:lang/questions.md#questions-struktura -->
+
+<!-- INCLUDE:lang/01-add-cycles.md#roadmap-struktura-folytatas -->
 ```
 
 ### Validációs ciklus — minden javasolt ciklus után
@@ -244,6 +249,8 @@ Ha bármely pontra "nem", módosítsd a ciklushatárt, mielőtt továbblépnél.
 - Roadmap írásának kezdetén: `<status:draft>`
 - Ha van legalább egy `[ ]` kérdés: `<status:open_questions>`
 - Ha minden kérdés `[x]` és a validációs ellenőrzés átment: `<status:done>`
+
+<!-- INCLUDE:shared/questions.md#questions-form -->
 
 **Iterációs szabályok:**
 1. Ha ciklushatárok meghatározása során kérdés merül fel, add hozzá a `## Nyitott kérdések` listához `- [ ] Knn` formátumban, szekvenciális számozással.

@@ -20,6 +20,7 @@ subagents:
 shared:
   - "shared/drift.md"
   - "shared/subagent-missing.md"
+  - "shared/questions.md"
 ---
 # 08 — Dokumentáció szinkron (doc-sync)
 <!-- INCLUDE:lang/output-language.md#output-language -->
@@ -745,10 +746,12 @@ A kapu **nem** önjavító subagent-hurok (mint a 05/07/09), és **nem is** huro
 3. Új kérdés a lista végére, a következő `Knn` számmal.
 4. **Nyitott `[ ]` kérdésnél a fázis MEGÁLL** — ne lépj tovább a válasz nélkül.
 
-**Struktúra** (ha még nem létezik, hozd létre):
+**Struktúra** (ha még nem létezik, hozd létre, ezzel a címsorral, alatta a lenti kérdés-listával):
 ```md
-<!-- INCLUDE:lang/08-doc-sync.md#doc-sync-questions-struktura -->
+<!-- INCLUDE:lang/08-doc-sync.md#doc-sync-questions-cim -->
 ```
+
+<!-- INCLUDE:shared/questions.md#questions-form -->
 
 ---
 

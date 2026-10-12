@@ -25,6 +25,7 @@ shared:
   - "shared/quality-check-spec.md"
   - "shared/fix-mode-spec.md"
   - "shared/subagent-missing.md"
+  - "shared/questions.md"
 ---
 # 02 — Spec írás
 <!-- INCLUDE:lang/output-language.md#output-language -->
@@ -336,11 +337,13 @@ A `spec-questions.md` a spec fázis kérdés-nyilvántartója. **Minden felmerü
 
 ### spec-questions.md struktúra
 
-Ha még nem létezik, hozd létre a `specs/cycle-NN-<cycle-name>/` mappában:
+Ha még nem létezik, hozd létre a `specs/cycle-NN-<cycle-name>/` mappában, ezzel a címsorral, alatta a lenti kérdés-listával:
 
 ```md
-<!-- INCLUDE:lang/02-write-spec.md#spec-questions-struktura -->
+<!-- INCLUDE:lang/02-write-spec.md#spec-questions-cim -->
 ```
+
+<!-- INCLUDE:shared/questions.md#questions-form -->
 
 Az új kérdést mindig a lista végére fűzd, a következő szekvenciális `Knn` számmal.
 

@@ -21,7 +21,7 @@ shared:
   - "shared/write-boundary.md"
   - "shared/reopen-on-input.md"
   - "shared/quality-check-tasks.md"
-  - "shared/questions-tasks.md"
+  - "shared/questions.md"
   - "shared/fix-mode-tasks.md"
 ---
 # 04 — Tasks írás
@@ -330,7 +330,9 @@ Ha a státusz `<status:ready_for_implement>` (és a commit megvan), állj meg. _
 
 ---
 
-<!-- INCLUDE:shared/questions-tasks.md -->
+<!-- INCLUDE:shared/questions.md#questions-form -->
+
+<!-- INCLUDE:shared/questions.md#tasks-questions -->
 ---
 
 <!-- INCLUDE:shared/fix-mode-tasks.md -->

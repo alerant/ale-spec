@@ -15,9 +15,7 @@
 
 ## Open questions
 
-- [ ] Q01 — <question text>
-- [x] Q02 — <question text> → <decision, briefly>
-
+<!-- ANCHOR:roadmap-struktura-folytatas -->
 ## Removal items
 
 _The removal of the temporary structures (compatibility version, feature flag) — the row is added by the `02` of the creating cycle when the spec closes; the "Removing cycle" cell is filled in by `01` when it schedules it, and after the removing cycle closes it gets a `✅`. While there is no item, the table is empty._

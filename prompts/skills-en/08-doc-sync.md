@@ -20,6 +20,7 @@ subagents:
 shared:
   - "shared/drift.md"
   - "shared/subagent-missing.md"
+  - "shared/questions.md"
 ---
 # 08 — Documentation sync (doc-sync)
 <!-- INCLUDE:lang/output-language.md#output-language -->
@@ -745,10 +746,12 @@ The gate is **not** a self-healing subagent loop (like 05/07/09), and **not** lo
 3. A new question to the end of the list, with the next `Qnn` number.
 4. **With an open `[ ]` question the phase STOPS** — do not move on without the answer.
 
-**Structure** (if it does not exist yet, create it):
+**Structure** (if it does not exist yet, create it, with this heading, and the question list below under it):
 ```md
-<!-- INCLUDE:lang/08-doc-sync.md#doc-sync-questions-struktura -->
+<!-- INCLUDE:lang/08-doc-sync.md#doc-sync-questions-cim -->
 ```
+
+<!-- INCLUDE:shared/questions.md#questions-form -->
 
 ---
 

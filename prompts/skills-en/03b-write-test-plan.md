@@ -30,6 +30,7 @@ shared:
   - "shared/drift.md"
   - "shared/quality-check-plan-test.md"
   - "shared/subagent-missing.md"
+  - "shared/questions.md"
 ---
 # 03b — Writing the test plan
 <!-- INCLUDE:lang/output-language.md#output-language -->
@@ -174,6 +175,8 @@ The current state of `plan.md`, `plan-questions.md` + this prompt is enough for 
 - You make a recommendation based on the spec and the existing infrastructure — three possible levels: (1) a real containerized stack, (2) partial mocking (only what is really not available), (3) full mocking (only if real infrastructure cannot be realized in any form). Justify the recommendation. The decision gets into the plan only after the approval of the user. Mocking is acceptable only with a documented justification.
 
 **If the decision of the E2E test strategy turns out to be untenable during test planning** (e.g. the chosen mock level cannot prove `DoD-03`), **do not rewrite the closed entry**: add a new `Qnn` that references it, and put it to the user.
+
+<!-- INCLUDE:shared/questions.md#questions-form -->
 
 **The workflow:** proceed question by question — put only one at a time. When the answer arrives: mark it `[x]`, and write a one-line summary of the decision next to it (`→ ...`). If a new question comes up from the answer, add it to the end of the list immediately. **Every time you ask a question or ask for an approval, place a direct, clickable markdown link to the file concerned at the end of your answer.**
 

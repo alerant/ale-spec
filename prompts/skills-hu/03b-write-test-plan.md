@@ -30,6 +30,7 @@ shared:
   - "shared/drift.md"
   - "shared/quality-check-plan-test.md"
   - "shared/subagent-missing.md"
+  - "shared/questions.md"
 ---
 # 03b — Teszt-terv írás
 <!-- INCLUDE:lang/output-language.md#output-language -->
@@ -174,6 +175,8 @@ A `plan-questions.md` a plan fázis (03a **és** 03b) **közös** kérdés-nyilv
 - Ajánlást teszel a spec és a meglévő infrastruktúra alapján — három lehetséges szint: (1) valódi konténerizált stack, (2) részleges mock (csak az, ami tényleg nem elérhető), (3) teljes mock (csak ha valódi infra semmilyen formában nem megvalósítható). Az ajánlást indokold. A döntés csak a felhasználó jóváhagyása után kerül a plan-be. Mock csak dokumentált indoklással fogadható el.
 
 **Ha az E2E teszt-stratégia döntése a teszt-tervezés közben tarthatatlannak bizonyul** (pl. a választott mock-szint nem tudja igazolni a `DoD-03`-at), **ne írd át a lezárt bejegyzést**: vegyél fel új `Knn`-t, amely hivatkozik rá, és tedd fel a felhasználónak.
+
+<!-- INCLUDE:shared/questions.md#questions-form -->
 
 **Munkafolyamat:** kérdésenként haladj — egyszerre csak egyet tegyél fel. Ha megérkezett a válasz: jelöld `[x]`-szel, és írj mellé egy soros összefoglalót (`→ ...`). Ha a válaszból új kérdés merül fel, azonnal vedd fel a lista végére. **Minden alkalommal, amikor kérdést teszel fel vagy jóváhagyást kérsz, a válaszod végén helyezz el egy közvetlen, kattintható markdown linket az érintett fájlra.**
 

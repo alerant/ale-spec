@@ -15,9 +15,7 @@
 
 ## Nyitott kérdések
 
-- [ ] K01 — <kérdés szövege>
-- [x] K02 — <kérdés szövege> → <döntés röviden>
-
+<!-- ANCHOR:roadmap-struktura-folytatas -->
 ## Kivezetési tételek
 
 _Az ideiglenes szerkezetek (kompatibilitási verzió, feature flag) kivezetése — a sort a létrehozó ciklus `02`-je veszi fel a spec lezárásakor; a „Kivezető ciklus” cellát a `01` tölti ki, amikor beütemezi, és a kivezető ciklus lezárása után `✅`-t kap. Ha még nincs tétel, a tábla üres._

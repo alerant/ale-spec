@@ -8,12 +8,8 @@
   FIGYELEM: ebbe a vezető jegyzetbe ne kerüljön komment-lezáró szekvencia.
 -->
 
-<!-- ANCHOR:spec-questions-struktura -->
+<!-- ANCHOR:spec-questions-cim -->
 # Cycle NN: <cím> — Spec kérdések
-
-- [ ] K01 — [kérdés szövege]
-- [x] K02 — [kérdés szövege] → [döntés / válasz röviden]
-- [ ] K03 — [kérdés szövege] _(K02 megválaszolásából merült fel)_
 
 <!-- ANCHOR:statusz-megerosites -->
 *"A spec minőségellenőrzése átment és minden kérdés lezárt. Készen áll a spec tervezésre? Ha megerősíted, átállítom `Tervezésre kész` státuszra."*

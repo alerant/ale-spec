@@ -228,14 +228,18 @@ A sorszám ciklusszintű, és egy változást azonosít, nem egy fájlt (a köve
 
 A spec (02), plan (03) és tasks (04) fázisban az ágens nyitott kérdéseit külön fájlban tartja nyilván. A `tasks-questions.md` elsősorban az 05 önjavító hurok fix-módját szolgálja (de a normál 04 flow is hivatkozhat rá). A **08-doc-sync** ugyanezt a mintát követi a `doc-sync-questions.md`-vel: a döntési pontok és a DS22 kapu-bukások `Knn`-ként ide kerülnek, a fő ágens egyenként kérdez, és nyitott `[ ]` kérdésnél a fázis megáll (a subagent — `as-doc-sync-planner` — sosem kérdez közvetlenül).
 
-**Struktúra:**
+**Struktúra** — minden kérdés-nyilvántartóban (a roadmap `Nyitott kérdések` listájában is) ugyanez az alak; a címsort a fázis adja:
 ```md
-# Cycle NN: <cím> — Spec/Plan/Tasks kérdések
+# Cycle NN: <cím> — Spec/Plan/Tasks/Doc-sync kérdések
 
-- [ ] K01 — [kérdés szövege]
-- [x] K02 — [kérdés szövege] → [döntés / válasz röviden]
-- [ ] K03 — [kérdés szövege] _(K02-ből merült fel)_
+_Válaszként elég a sorszám és a betű; `ok` = a javaslat, `mind ok` = minden nyitott kérdésre a javaslat._
+
+- [ ] K01 — <teljes kérdő mondat>? — Miért számít: <egy mondat> · (a) … · (b) … · javaslat: (a), mert …
+- [x] K02 — <teljes kérdő mondat>? → <döntés / válasz röviden>
+- [ ] K03 — <teljes kérdő mondat>? — Miért számít: <egy mondat> · (a) … · (b) … · javaslat: (b), mert … _(K02-ből merült fel)_
 ```
+
+**A kérdés alakja:** teljes kérdő mondat (nem téma-címke és nem egy `DoD-NN`), egy mondat arról, mi múlik rajta, két-három lehetőség és az ágens javaslata, indokkal. Válaszként elég egy szó: `ok` elfogadja a javaslatot, `mind ok` minden nyitott kérdés javaslatát, a `K02 b` egy másik lehetőséget választ; szabad szöveges válasz is lehet.
 
 **Szabályok:**
 - Egyszerre **egy** kérdés kerül a felhasználó elé — az ágens megvárja a választ.

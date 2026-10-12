@@ -8,12 +8,8 @@
   FIGYELEM: ebbe a vezető jegyzetbe ne kerüljön komment-lezáró szekvencia.
 -->
 
-<!-- ANCHOR:plan-questions-struktura -->
+<!-- ANCHOR:plan-questions-cim -->
 # Cycle NN: <cím> — Plan kérdések
-
-- [ ] K01 — [kérdés szövege]
-- [x] K02 — [kérdés szövege] → [döntés / válasz röviden]
-- [ ] K03 — [kérdés szövege] _(K02 megválaszolásából merült fel)_
 
 <!-- ANCHOR:statusz-megerosites -->
 *"A kód-terv minőségellenőrzése átment és minden kérdés lezárt. Készen áll a plan kód-fele a teszt-tervezésre? Ha megerősíted, átállítom `<status:ready_for_test_plan>` státuszra."*

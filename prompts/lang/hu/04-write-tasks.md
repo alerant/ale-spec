@@ -8,6 +8,9 @@
   FIGYELEM: ebbe a vezető jegyzetbe ne kerüljön komment-lezáró szekvencia.
 -->
 
+<!-- ANCHOR:tasks-questions-cim -->
+# Cycle NN: <cím> — Tasks kérdések
+
 <!-- ANCHOR:task-formatum -->
 - [ ] T001 [RED]   <tesztfájl létrehozása / teszt megírása> — `path/to/test.ts` — plan [P-CONFIG] — test [TC-01, TC-02]
 - [ ] T002 [GREEN] <implementáció> — `path/to/file.ts` — plan [P-CONFIG] (betöltő modul)

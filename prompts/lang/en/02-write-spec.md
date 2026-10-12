@@ -8,12 +8,8 @@
   CAUTION: no comment-closing sequence may appear in this leading note.
 -->
 
-<!-- ANCHOR:spec-questions-struktura -->
+<!-- ANCHOR:spec-questions-cim -->
 # Cycle NN: <title> — Spec questions
-
-- [ ] Q01 — [question text]
-- [x] Q02 — [question text] → [decision / short answer]
-- [ ] Q03 — [question text] _(raised by answering Q02)_
 
 <!-- ANCHOR:statusz-megerosites -->
 *"The spec quality check passed and every question is closed. Is the spec ready for planning? If you confirm, I will switch it to `Ready for planning` status."*

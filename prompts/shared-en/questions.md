@@ -1,0 +1,27 @@
+<!-- Source note: the common rules of the question registers. `#questions-form` is the form
+     of a question (every phase that records questions, and the document fixers);
+     `#tasks-questions` is the "Handling open questions" section of 04-write-tasks, extracted
+     so that the as-tasks-fixer subagent prompt can inline it too (BD14/b). -->
+<!-- ANCHOR:questions-form -->
+**The form of a question.** Every question is a **full interrogative sentence** (not a topic label and not a `DoD-NN`), with one sentence on **why it matters** (what depends on the answer), two or three options and **your proposal**, with a one-sentence reason — following the template below. One word is then enough for the user: `ok` = the proposal, `all ok` = the proposal for every open question, or the number and the letter (`Q02 b`). A free-text answer is valid too. An answered question gets `[x]` with a one-line summary next to it (`→ …`); `all ok` closes every open question with its own proposal.
+
+```md
+<!-- INCLUDE:lang/questions.md#questions-struktura -->
+```
+
+<!-- ANCHOR:tasks-questions -->
+## Handling open questions (tasks-questions.md)
+
+`tasks-questions.md` is the question register of the tasks phase, following the pattern of `spec-questions.md` / `plan-questions.md`. **Scope:** it is primarily used by the Fix mode (see below), when a task-level decision comes up; the normal 04 flow may also reference it if a question arises, instead of the usual "STOP and report" (e.g. an interruption-safe record when continuing in a new session).
+
+**Structure** (if it does not exist yet, create it in the `specs/cycle-NN-<cycle-name>/` folder, with this heading, and the question list above under it):
+
+```md
+<!-- INCLUDE:lang/04-write-tasks.md#tasks-questions-cim -->
+```
+
+**Rules** (identical to the spec/plan question register):
+- **One** question goes in front of the user at a time — wait for the answer.
+- We **never delete** from the list — a closed question is marked with `[x]`, the decision stays.
+- A new question goes to the end of the list with the next sequential `Qnn` number.
+- **`tasks.md` status interaction:** if there is at least one open `[ ]` question in `tasks-questions.md`, `tasks.md` **cannot be** `<status:ready_for_implement>`. The status stays `<status:draft>` until every question is `[x]`. (In Fix mode, according to the `[analyze-loop]` marked equivalents — see below.)

@@ -8,12 +8,8 @@
   CAUTION: no comment-closing sequence may appear in this leading note.
 -->
 
-<!-- ANCHOR:plan-questions-struktura -->
+<!-- ANCHOR:plan-questions-cim -->
 # Cycle NN: <title> — Plan questions
-
-- [ ] Q01 — [question text]
-- [x] Q02 — [question text] → [decision / short answer]
-- [ ] Q03 — [question text] _(raised by answering Q02)_
 
 <!-- ANCHOR:statusz-megerosites -->
 *"The code-plan quality check passed and every question is closed. Is the code half of the plan ready for test planning? If you confirm, I will switch it to `<status:ready_for_test_plan>` status."*

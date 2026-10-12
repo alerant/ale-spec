@@ -28,7 +28,7 @@
 
 ## C. Végrehajtás
 
-- [ ] `P1` — közös kérdés-sablon (`questions.md`), a beemelők, a fixerek szerződése (`D1`)
+- [x] `P1` — közös kérdés-sablon (`questions.md`), a beemelők, a fixerek szerződése (`D1`)
 - [ ] `P2` — sorrend és puha plafon (`D2`, `D4`)
 - [ ] `P3` — Feltevések: kulcs, spec-sablon, státusz-szabály, minőségkapu, plan-oldal (`D3`)
 - [ ] `P4` — elavult mondat (`D5`)
