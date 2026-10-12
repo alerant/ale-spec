@@ -61,7 +61,7 @@
 - [x] `E12` lista nélküli telepítés megáll
 - [x] `E13` `argument-hint` platformonként
 - [x] `E14` több platform egy projektben, ütközés nélkül
-- [ ] a kör tesztjei: `python3 tests/run-framework-test.py --auto --plan improvements/improvement-cycles/spec-kit-analysis/improvement-cycles/improve-list-speckit-01.md` zöld
+- [ ] a kör tesztjei: `python3 tests/run-framework-test.py --auto --plan improvements/improvement-cycles/spec-kit-analysis/improvement-cycles/improve-list-speckit-01.md` zöld — **a munka végére halasztva** (T0+T1+T1′ zöld, 459 pass; a teljes futás a `main`-merge előtt, egyszer)
 - [ ] `Végrehajtás kész`
 
 ## D. Lezárás (a közös ágon)
