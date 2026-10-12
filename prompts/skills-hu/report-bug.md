@@ -117,12 +117,12 @@ A felhasználó **bármelyiket választhatja**. Ág 2-nél kérdezd meg azt is, 
 
    Amíg a `suspended.md` a mappában áll, a fázis-skillek **megállnak** (a `context-check` közös szabálya), és a `cycle-status` „felfüggesztve”-t mutat.
 3. **A friss fő branch:** `git switch main` + `git pull --ff-only` (remote nélkül a `pull` kimarad; a `main` helyére a `conventions.md` `<field:f_main_branch>` mezője kerül).
-4. **A név** — friss ciklusszám a `01-add-cycles` **BQ2** formulájával (`KK`), és a leíró tag, ami az **érintett** ciklusra (`MM`) mutat:
+4. **A név** — a friss ciklusszámot (`KK`) és a mappanevet a script adja (lent, 5. pont); a leíró tag az **érintett** ciklusra (`MM`) mutat:
    - teljes flow: `cycle-KK_bugfix-for-MM_<slug>`;
    - quick-flow: `cycle-KK_quick-flow_bugfix-for-MM_<slug>` — **előbb a flow-tag, utána a bugfix-tag**.
 
-   Az ág a `conventions.md` `<field:f_branch_naming>` szerint (alapból `feature/` + a név). A `bugfix-for-MM` tagből lesz a merge-kor a `PATCH`-lépés (`version-bump.py`), és a „logikailag megelőzi” információt nem a szám hordozza, hanem az, hogy **előbb landol** a fő branch-en.
-5. **Az új ciklus:** `git switch -c <a 4. pont szerinti ágnév>`, a mappa `specs/<név>/`, benne a `bugfix-01/bug-report.md` a fenti sablonból — a **Felfüggesztett ciklus** mezőben a futó ciklus, az ága és a fázis, ahol állt (ebből tudja a ciklusvég, hova kell visszaváltani).
+   Az ág a `conventions.md` `<field:f_branch_naming>` sablonja szerint (alapból `feature/` + a mappanév). A `bugfix-for-MM` tagből lesz a merge-kor a `PATCH`-lépés (`version-bump.py`), és a „logikailag megelőzi” információt nem a szám hordozza, hanem az, hogy **előbb landol** a fő branch-en.
+5. **Az új ciklus:** `python3 <platform-scripts-mappa>/cycle-open.py --create <slug> --bugfix-for MM [--flow quick-flow] [--jira <kulcs>] --json` — a script számol, a 4. pont szerinti mappát és a sablon szerinti ágat nyitja (`<jira>` helyőrzőnél a jegyszámot kéri: kérdezd meg, és hívd újra), a kimenetében a `folder` és a `branch`; a mappa `specs/<név>/`, benne a `bugfix-01/bug-report.md` a fenti sablonból — a **Felfüggesztett ciklus** mezőben a futó ciklus, az ága és a fázis, ahol állt (ebből tudja a ciklusvég, hova kell visszaváltani).
 6. **Roadmap-bejegyzés** (ha a `specs/roadmap.md` létezik) — teljes flow-nál a `01` ciklus-blokkja, quick-flow-nál a quick-flow roadmap-sora:
 
    ```md

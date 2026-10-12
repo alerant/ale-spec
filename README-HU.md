@@ -157,7 +157,7 @@ A dokumentáció külön nyilvántartja a megvalósult rendszer **eltéréseit a
 
 A keret a promptok mellé **scripteket** telepít, és a fázishatárokon ezek mondják ki a PASS/FAIL-t: minőségi kapuk (kereszt-fázisos konzisztencia, elfogadási kritérium ↔ bizonyíték, riport-artefaktumok, doksi-konzisztencia, teszt-leltár), futtatás és kiértékelés (tesztek a terv gépi táblájából, Sonar az API-ból, kör-napló és bukás-számlálók), védelmek (a tesztelt szerződés módosításának kiszűrése, tartalom nélküli tesztek) és segédeszközök (ciklus-státusz, cikluson kívüli futtatás, PDF-export, worktree).
 
-A célprojektbe **39 Python-fájl települ** (34 önálló script — köztük a záró üzenet farkát író `phase-close.py` — és 5 közös modul: `doc_parsers`, `lang_keys`, `round_report`, `secrets_env`, `sonar_common`), mellettük két telepítéskor generált adatfájl (`lang-keys.json`, `phase-close-links.json`); a repó további scriptjei karbantartó eszközök, amelyek nem kerülnek ki. Ezek együtt adják azt, hogy a folyamat nem a modell önértékelésén áll.
+A célprojektbe **40 Python-fájl települ** (35 önálló script — köztük a záró üzenet farkát író `phase-close.py` — és 5 közös modul: `doc_parsers`, `lang_keys`, `round_report`, `secrets_env`, `sonar_common`), mellettük két telepítéskor generált adatfájl (`lang-keys.json`, `phase-close-links.json`); a repó további scriptjei karbantartó eszközök, amelyek nem kerülnek ki. Ezek együtt adják azt, hogy a folyamat nem a modell önértékelésén áll.
 
 ### 3.8 Illeszkedés a csapat eszközeihez
 

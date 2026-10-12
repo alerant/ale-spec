@@ -198,7 +198,7 @@ A `/as-report-bug` kezeli a git-et: mindent commitol a futó ciklus ágára, a m
 cycle-34_bugfix-for-32_login-500
 ```
 
-A szám friss ciklusszám; a `bugfix-for-32` tag mondja meg, melyik ciklus kódja hibázott. A
+A szám friss ciklusszám (a `/as-report-bug` a `cycle-open.py`-jal kéri, ugyanúgy, mint a `01`); a `bugfix-for-32` tag mondja meg, melyik ciklus kódja hibázott. A
 „logikailag megelőzi" információt nem a szám hordozza, hanem az a tény, hogy **előbb landol a
 `main`-en**.
 
@@ -266,7 +266,7 @@ A PR-es ágon a merge után a projekt CI/CD-je veszi át (PR nélkül a deploy �
   kiadásnyi. A döntés **emberi**, a végrehajtás a CI/CD-é: a `main` egy pontja taget kap;
 - **prod-telepítés.**
 
-**A Jira és a jegykezelés.** A keretnek ma nincs Jira-integrációja; három ponton érintkezik vele: a branch-név előtagja (a `conventions.md` branch-elnevezési stratégiája, például egy jegyszám-előtag), a `/as-report-bug` szöveges bemenete (a jegy száma és tartalma, ahogy a fejlesztő bemásolja), és a keret saját hibajelentésének `jira` célja (a `/as-report-alespec-issue` elemzése jóváhagyás után Jira-jegyként is mehet). A jegy olvasása, a ciklus és a jegy összekötése, a ciklusvégi visszaírás (státusz, komment) ma a projekt saját folyamatának dolga, vagy egy hookon át köthető be. A teljes integráció tervezett, a keret mai része nem.
+**A Jira és a jegykezelés.** A keretnek ma nincs Jira-integrációja; három ponton érintkezik vele: a branch-név (a `conventions.md` ágnév-sablonja; ha benne van a `<jira>` helyőrző, a keret a ciklus nyitásakor elkéri a jegyszámot — a feladat szövegéből javasol egyet —, és a `cycle-open.py --jira` helyettesíti be), a `/as-report-bug` szöveges bemenete (a jegy száma és tartalma, ahogy a fejlesztő bemásolja), és a keret saját hibajelentésének `jira` célja (a `/as-report-alespec-issue` elemzése jóváhagyás után Jira-jegyként is mehet). A jegy olvasása, a ciklus és a jegy összekötése, a ciklusvégi visszaírás (státusz, komment) ma a projekt saját folyamatának dolga, vagy egy hookon át köthető be. A teljes integráció tervezett, a keret mai része nem.
 
 A ciklus tehát azt bizonyítja, hogy **jól csinálták meg**; a környezet azt, hogy **a rendszer
 működik**. A kettő nem ugyanaz.

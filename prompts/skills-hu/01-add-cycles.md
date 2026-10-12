@@ -35,7 +35,7 @@ Ez a folyamat **1. fázisa (0–9)**: 0-init · **1-ciklusok ←** · 2-spec · 
 ## <field:f_prerequisite>
 
 1. **`conventions.md` létezés-ellenőrzés:** olvasd be a projekt gyökerében a `conventions.md`-t. Ha nem létezik, STOP — térjenek vissza a `00` projekt-beállítás fázishoz (`/as-project-setup`).
-2. **Git-preflight (közös leírás):** a 01 **branch-nyitó** fázis — a *teljes* preflight vonatkozik rá (no-VCS kapu + munkafa-ellenőrzés + branch-nyitó preflight: friss, tiszta `main`, illetve resume-felismerés). A tényleges `git switch -c`-t **nem** itt futtatod, hanem a ciklusszám + név meghatározása UTÁN, az adott mód (A/B/C) lezárásában (BD5).
+2. **Git-preflight (közös leírás):** a 01 **branch-nyitó** fázis — a *teljes* preflight vonatkozik rá (no-VCS kapu + munkafa-ellenőrzés + branch-nyitó preflight: friss, tiszta `main`, illetve resume-felismerés). A tényleges ágnyitást (`cycle-open.py --create`) **nem** itt futtatod, hanem a ciklusszám + név meghatározása UTÁN, az adott mód (A/B/C) lezárásában (BD5).
 
 <!-- INCLUDE:shared/git-preflight.md -->
 
@@ -53,7 +53,7 @@ Ha a 01 fázis félbeszakadt és új sessionban folytatódik:
 
 ```
 Milyen branch-en vagyunk?
-1. main → normál friss flow: a ciklusszám/név után jön a `git switch -c` (BD5).
+1. main → normál friss flow: a ciklusszám/név után jön az ágnyitás, `cycle-open.py --create` (BD5).
 2. feature branch, ami az AKTUÁLIS ciklus várt branch-neve
    (a roadmap in-progress blokkja / a ciklus mappaneve alapján)
    → ez RESUME: a branch már létrejött. NE hozz új branch-et (`git switch -c` tilos),
@@ -116,14 +116,13 @@ Milyen branch-en vagyunk?
 
 ## Ciklusszám meghatározása (közös — BQ2)
 
-A következő ciklusszám (`NN`) meghatározásához **nem elég** a main `roadmap.md` + `ls specs/`, mert létezhet olyan ciklus, ami csak egy még nem merge-elt feature branch-en él. Ezért:
+A következő ciklusszámot (`NN`) **script adja**, nem te számolod:
 
-- **Verziókezelő mellett:** `NN = max(main `roadmap.md`/`ls specs/` ciklusszámai, a feature branch-ekben lévő `cycle-NN` számok) + 1`.
-  - Feature-branch-scan: `git branch -a --list '*cycle-*'` (a `conventions.md` szerinti branch-prefixet, pl. `feature/cycle-*`, is lefedve), majd a branch-nevekből `cycle-(\d+)` kinyerése.
-  - Frissesség: a branch-nyitó preflight `git pull`-ja a remote-ot is frissítette, így a scan friss `git branch -a` állapotot lát — külön `git fetch` jellemzően nem kell.
-- **No-VCS ágon** (nincs verziókezelő): a scan kimarad, `NN = max(`ls specs/`/`roadmap.md` számai) + 1`.
+```bash
+python3 <platform-scripts-mappa>/cycle-open.py --next --json
+```
 
-Ez a formula minden módban (A/B/C) érvényes, ahol új ciklusszám kell — ne ütközz párhuzamosan nyitott, még nem merge-elt ciklusokkal.
+A script mellékhatás nélkül számol: a helyi ágak, a távoliak (`git ls-remote --heads origin`), a `specs/` mappa és a `roadmap.md` címsorai közül a legnagyobb + 1 — így egy csak egy még nem beolvadt feature ágon élő ciklussal sem ütközöl. Hálózati hibánál figyelmeztet, és a távoli-követő ágakból számol (a `warnings` mezőben; mondd el a felhasználónak). No-VCS projektben csak a `specs/` és a roadmap számít. A `next_id` mező a ciklus azonosítója (`cycle-NN`). Ez minden módban (A/B/C) érvényes, ahol új ciklusszám kell.
 
 ## Kivezetési tételek — a roadmap `## <sec:roadmap_removal_items>` táblája
 
@@ -160,9 +159,9 @@ Ami egy **későbbi ciklusnak** szól, azt a felfedező fázis (tervezés, `06`,
 
 A teljes roadmap az **első ciklus feature branch-én** készül és commitolódik. Verziókezelő mellett, **mielőtt bármit a `specs/roadmap.md`-be írnál**:
 
-1. Kérdezd meg a felhasználót, **mi legyen az első ciklus neve** (kebab-case). Ha nem ad nevet, a **default** branch: `feature/cycle-01` (név-suffix nélkül); ha ad, `feature/cycle-01-<name>`.
+1. Kérdezd meg a felhasználót, **mi legyen az első ciklus neve** (kebab-case) — javaslattal, a projekt leírásából.
 2. Futtasd a branch-nyitó preflightet (fent: friss, tiszta `main`, illetve resume-felismerés — BD6/BQ3/BQ4).
-3. Hozd létre a branch-et: `git switch -c feature/cycle-01[-<name>]` (a `conventions.md` `## <sec:cv_git_conventions>` **<field:f_branch_naming>** szerinti prefixszel; alapból `feature/`).
+3. Nyisd meg az ágat: `python3 <platform-scripts-mappa>/cycle-open.py --create <név> --json` — a script a `conventions.md` ágnév-sablonja szerint adja az ágnevet és a mappát (`specs/cycle-01-<név>`). Ha a sablonban `<jira>` áll, a script `exit 2`-vel kéri a jegyszámot: kérdezd meg (ha a feladat szövegében van, azt javasold), és hívd újra `--jira <kulcs>`-csal.
 4. **A továbbiakban (interjú, roadmap-írás, commit) minden ezen a branch-en történik** — a `main` védett marad (BD4).
 
 **No-VCS ágon** (nincs verziókezelő) ez a lépés kimarad: a roadmap közvetlenül készül, branch/commit nélkül (BI8).
@@ -293,7 +292,7 @@ Ha a felhasználó megerősíti:
 ### Előkészítés
 
 1. Olvasd be a `specs/roadmap.md`-t (ha létezik) — kontextus és ciklusszám meghatározáshoz. Ha nem létezik, hozd létre az alap struktúrával (`# Fejlesztési Roadmap\n\n**<field:f_status>:** <status:done>`). _(A roadmap tényleges írása/commitja a ciklus feature branch-én történik — lásd „Branch létrehozása".)_
-2. Határozd meg az új ciklusszámot a **„Ciklusszám meghatározása (BQ2)"** szerint — a main `roadmap.md`/`ls specs/` **és** a feature branch-ek `cycle-NN` számainak maximuma + 1 (VCS mellett). Ez a lépés még az induló branch-en (jellemzően `main`-en) fut.
+2. Határozd meg az új ciklusszámot a **„Ciklusszám meghatározása (BQ2)"** szerint (`python3 <platform-scripts-mappa>/cycle-open.py --next --json`). Ez a lépés még az induló branch-en (jellemzően `main`-en) fut.
 3. Jelezd a felhasználónak:
 <!-- INCLUDE:lang/01-add-cycles.md#BQ2-ciklusszam-jelzes -->
 
@@ -322,7 +321,7 @@ Ha a leírás vagy a név alapján valamit tisztázni kell (pl. meglévő ciklus
 A név jóváhagyása után, **mielőtt** a `specs/roadmap.md`-be írnál vagy mappát hoznál létre (BD5 sorrend), verziókezelő mellett:
 
 1. Győződj meg róla, hogy a branch-nyitó preflight (fázis eleje) friss, tiszta `main`-re vitt — vagy hogy ez egy resume ugyanezen a ciklus-branch-en (BQ3). Resume esetén nincs teendő, folytatsz a meglévő branch-en.
-2. `main`-en állva hozd létre és válts a ciklus branch-ére: `git switch -c feature/cycle-NN-<name>` (a `conventions.md` `## <sec:cv_git_conventions>` **<field:f_branch_naming>** szerinti prefix/formátum; alapból `feature/`). A **mappanév** ettől függetlenül tisztán `cycle-NN-<name>` (BD3).
+2. `main`-en állva nyisd meg a ciklus ágát: `python3 <platform-scripts-mappa>/cycle-open.py --create <name> --json` (a szám és a mappa a scripté; az ágnév a `conventions.md` **<field:f_branch_naming>** sablonja szerint; `<jira>` helyőrzőnél a script elkéri a jegyszámot — kérdezd meg, és hívd újra `--jira <kulcs>`-csal). A **mappanév** ettől függetlenül tisztán `cycle-NN-<name>` (BD3). Ha a script `exit 2`-t ad, a kimenete a javaslatot és a pontos parancsot mondja — azt add tovább.
 3. Innentől minden (roadmap-írás, `mkdir`, commit) **ezen a branch-en** történik; a `main` védett marad (BD4).
 
 **No-VCS ágon** (nincs verziókezelő) ez kimarad: a roadmap-írás és a mappa-létrehozás közvetlenül történik, branch/commit nélkül (BI8).
@@ -352,7 +351,7 @@ Ha bármelyikre "nem": javítsd vagy kérdezz rá, mielőtt hozzáfűzöd.
 1. Fűzd hozzá az új ciklus leírását a `specs/roadmap.md` végéhez, `---` elválasztóval a meglévők után. **Edge case:** ha a `roadmap.md` utolsó nem-üres sora nem `---`, először szúrj be egy `---`-t, mielőtt az új ciklust hozzáfűznéd — így minden ciklus blokk között garantáltan ott az elválasztó.
 2. Mutasd meg a kész ciklus leírást, és kérj megerősítést:
 <!-- INCLUDE:lang/01-add-cycles.md#BD5-roadmap-megerosites -->
-3. Ha a felhasználó megerősíti (a `git switch -c` ekkor már megtörtént — lásd „Branch létrehozása"):
+3. Ha a felhasználó megerősíti (az ágnyitás ekkor már megtörtént — lásd „Branch létrehozása"):
    - Állítsd a roadmap státuszát `<status:done>`-re.
    - Hozd létre a ciklus könyvtárát: `mkdir -p specs/cycle-NN-<cycle-name>/` (a **mappanév** prefix nélkül, tisztán `cycle-NN-<name>` — BD3).
    - Hozd létre a **ciklus design input sablont** a mappában: `specs/cycle-NN-<cycle-name>/cycle-design-input.md` — lásd a lenti *„Ciklus design input (CD1)"* szekciót.
@@ -361,7 +360,7 @@ Ha bármelyikre "nem": javítsd vagy kérdezz rá, mielőtt hozzáfűzöd.
      git add specs/roadmap.md specs/cycle-NN-<cycle-name>/cycle-design-input.md
      git commit -m "cycle-NN: 01-cycles"
      ```
-     ahol `NN` az éppen hozzáadott ciklus száma (pl. `cycle-16: 01-cycles`). **No-VCS ágon a `git switch -c` és a commit kimarad** — csak a `mkdir` + roadmap-írás + a sablon létrehozása történik (BI8).
+     ahol `NN` az éppen hozzáadott ciklus száma (pl. `cycle-16: 01-cycles`). **No-VCS ágon az ágnyitás és a commit kimarad** — csak a `mkdir` + roadmap-írás + a sablon létrehozása történik (BI8).
    - Jelezd a következő lépést — **a design input felajánlásával együtt**:
 
 <!-- INCLUDE:lang/01-add-cycles.md#B-mod-zaro-uzenet -->
@@ -440,7 +439,7 @@ Akkor, ha az **aktuális ciklus** roadmap-blokkja hiányzik vagy hibás (a `spec
 
 1. **Ciklus azonosítása:** melyik ciklusról van szó (a felhasználó megadta / a folyamatban lévő ciklus mappaneve). Ez az EGY ciklus, amit pótolsz.
 
-2. **Branch (BQ5):** verziókezelő mellett dolgozz az adott **ciklus feature branch-én** — a B. mód „Branch létrehozása" mintája szerint: ha még nincs branch, a branch-nyitó preflight (friss, tiszta `main`) után `git switch -c feature/cycle-NN-<name>`; ha ez egy resume és már a ciklus branch-én vagy (BQ3), folytasd ott, `git switch -c` nélkül. **No-VCS ágon a git kimarad.**
+2. **Branch (BQ5):** verziókezelő mellett dolgozz az adott **ciklus feature branch-én** — a B. mód „Branch létrehozása" mintája szerint: ha még nincs branch, a branch-nyitó preflight (friss, tiszta `main`) után `python3 <platform-scripts-mappa>/cycle-open.py --create <a ciklus mappájának neve> --json` (meglévő mappához számítás nélkül csak az ágat nyitja); ha ez egy resume és már a ciklus branch-én vagy (BQ3), folytasd ott, `git switch -c` nélkül. **No-VCS ágon a git kimarad.**
 
 3. **A hiányzó/hibás blokk pótlása:** ha a `specs/roadmap.md` nem létezik, hozd létre az alap struktúrával (`# Fejlesztési Roadmap\n\n**<field:f_status>:** <status:done>`). Az adott ciklus `## Cycle NN — cím` blokkját a standard struktúra szerint pótold/javítsd, a ciklus `spec.md`-jéből (ha létezik). Ha az input sok, az `as-researcher` subagenttel (Mód B) kérdezd le tömören (cím, `<sec:objective>` első mondata, érintett komponensek, `<sec:test_specification>`/`<sec:definition_of_done>` kulcspontjai) — a fő kontextust kímélve. **Csak ezt az egy blokkot** érintsd, a roadmap többi részét ne írd felül.
 

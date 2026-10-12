@@ -205,7 +205,7 @@ from `main` (the bug report goes under `bugfix-01/`, the cycle into the roadmap)
 cycle-34_bugfix-for-32_login-500
 ```
 
-The number is a fresh cycle number; the `bugfix-for-32` tag says whose code was at fault. The
+The number is a fresh cycle number (`/as-report-bug` gets it from `cycle-open.py`, just like `01`); the `bugfix-for-32` tag says whose code was at fault. The
 "logically precedes" information is not carried by the number, but by the fact that it **lands on
 `main` first**.
 
@@ -274,7 +274,7 @@ for any of this:
   `main` gets a tag;
 - **production deployment.**
 
-**Jira and ticket handling.** The framework has no Jira integration today; it touches Jira at three points: the branch-name prefix (the branch naming strategy of `conventions.md`, for example a ticket-number prefix), the textual input of `/as-report-bug` (the number and content of the ticket, as the developer pastes it), and the `jira` target of the framework's own issue reporting (after approval, the analysis of `/as-report-alespec-issue` can go as a Jira ticket too). Reading the ticket, linking the cycle and the ticket, and writing back at the cycle end (status, comment) belong to the project's own process today, or can be wired in through a hook. A full integration is planned; it is not part of the framework today.
+**Jira and ticket handling.** The framework has no Jira integration today; it touches Jira at three points: the branch name (the branch-name template of `conventions.md`; if it has the `<jira>` placeholder, the framework asks for the ticket number when opening the cycle — proposing one from the task text — and `cycle-open.py --jira` fills it in), the textual input of `/as-report-bug` (the number and content of the ticket, as the developer pastes it), and the `jira` target of the framework's own issue reporting (after approval, the analysis of `/as-report-alespec-issue` can go as a Jira ticket too). Reading the ticket, linking the cycle and the ticket, and writing back at the cycle end (status, comment) belong to the project's own process today, or can be wired in through a hook. A full integration is planned; it is not part of the framework today.
 
 So the cycle proves that **it was built properly**; the environment proves that **the system
 works**. These are not the same thing.

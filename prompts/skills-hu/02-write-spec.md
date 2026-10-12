@@ -61,8 +61,7 @@ Ez a folyamat **2. fázisa (0–9)**: 0-init · 1-ciklusok · **2-spec ←** · 
 
 2. **Branch-ellenőrzés (a branch a 01-ben jött létre — BD1):** a ciklus feature branch-ét már a **01-add-cycles** fázis létrehozta `main`-ről; a 02 **nem** nyit új branch-et. Verziókezelő mellett:
    - `git branch --show-current` → ha már a ciklus feature branch-én vagy, folytasd itt.
-   - Ha egy másik branch-en vagy, de a ciklusé létezik → válts rá: `git switch feature/cycle-<cycle-name>` (a `conventions.md` `## <sec:cv_git_conventions>` **<field:f_branch_naming>** szerinti névvel).
-   - **Fallback** (ha a ciklus branch-e valamiért nem létezik — pl. régi flow vagy megszakadt 01): a branch-nyitó preflight (friss, tiszta `main`) után hozd létre: `git switch -c feature/cycle-<cycle-name>`. Ez kivétel, nem a főszabály — normál esetben a 01 már létrehozta.
+   - Ha egy másik branch-en vagy, vagy a ciklus ága valamiért nem létezik (régi flow, megszakadt 01): `python3 <platform-scripts-mappa>/cycle-open.py --create <a ciklus mappájának neve> --json` — meglévő ciklusmappához a script nem számol, csak a konvenció szerinti ágra vált, vagy ha nincs, megnyitja (a branch-nyitó preflight után, friss, tiszta `main`-ről). Ez kivétel, nem a főszabály — normál esetben a 01 már létrehozta.
    - **No-VCS ágon** (a `conventions.md` szerint nincs verziókezelő) ez a lépés kimarad.
 
    A spec, plan, tasks fájlok és a schema artifaktumok mind erre a branch-re kerülnek.

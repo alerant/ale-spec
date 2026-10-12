@@ -291,6 +291,98 @@ def _gp_no_vcs(ctx):
     return done(ctx, problems)
 
 
+# ── cycle-open — ciklusszám és ágnyitás ──────────────────────────────────────
+
+def _co(ctx, root, *args):
+    r = script(ctx, "cycle-open.py", *args, "--json", cwd=root)
+    try:
+        return r, json.loads(r.stdout)
+    except ValueError:
+        return r, {}
+
+
+def _co_next_remote(ctx):
+    """Két, csak a távolin foglalt szám mellett a helyes következő."""
+    root = project(ctx, conventions(), remote=True, cycle="cycle-02-a",
+                   files={"specs/roadmap.md": "# R\n\n## Cycle 03 — x\n"})
+    for name in ("feature/cycle-05-tavoli", "feature/ABC-1-cycle-07-masik"):
+        git(root, "push", "-q", "origin", f"main:refs/heads/{name}")
+    r, d = _co(ctx, root, "--next")
+    problems = []
+    if r.returncode != 0 or d.get("next") != 8:
+        problems.append(f"--next: rc={r.returncode} {d}")
+    return done(ctx, problems)
+
+
+def _co_create_forms(ctx):
+    root = project(ctx, conventions(), files={"specs/roadmap.md": "# R\n"})
+    problems = []
+    for args, folder in ((["login"], "specs/cycle-01-login"),
+                         (["fix", "--flow", "quick-flow"], "specs/cycle-02_quick-flow_fix"),
+                         (["slug", "--bugfix-for", "01"], "specs/cycle-03_bugfix-for-01_slug"),
+                         (["slug2", "--bugfix-for", "2", "--flow", "quick-flow"],
+                          "specs/cycle-04_quick-flow_bugfix-for-02_slug2")):
+        git(root, "switch", "-q", "main")
+        r, d = _co(ctx, root, "--create", *args)
+        want_branch = "feature/" + folder.split("/", 1)[1]
+        if r.returncode != 0 or d.get("folder") != folder or d.get("branch") != want_branch:
+            problems.append(f"--create {' '.join(args)}: rc={r.returncode} {d}")
+        elif git(root, "branch", "--show-current").stdout.strip() != want_branch:
+            problems.append(f"--create {' '.join(args)}: nem az új ágon áll")
+    # folytatás: a saját ágon állva nincs ágváltás
+    r, d = _co(ctx, root, "--create", "cycle-04_quick-flow_bugfix-for-02_slug2")
+    if r.returncode != 0 or not d.get("resumed"):
+        problems.append(f"folytatás: {d}")
+    # meglévő mappához számítás nélkül ágat nyit
+    git(root, "switch", "-q", "main")
+    (root / "specs" / "cycle-09-kesz").mkdir(parents=True)
+    r, d = _co(ctx, root, "--create", "cycle-09-kesz")
+    if r.returncode != 0 or d.get("number") != 9 or d.get("branch") != "feature/cycle-09-kesz":
+        problems.append(f"meglévő mappa: {d}")
+    # rossz név
+    r, d = _co(ctx, root, "--create", "Rossz_Nev")
+    if r.returncode != 2:
+        problems.append(f"nem kebab-case név: rc={r.returncode}")
+    # 244 bájt fölött
+    r, d = _co(ctx, root, "--create", "-".join(["hosszu"] * 40))
+    if r.returncode != 2 or "244" not in d.get("error", ""):
+        problems.append(f"túl hosszú ágnév: rc={r.returncode} {d}")
+    return done(ctx, problems)
+
+
+def _co_jira(ctx):
+    conv = conventions().replace("`feature/cycle-NN-<name>`", "`feature/<jira>-cycle-NN-<name>`")
+    root = project(ctx, conv)
+    problems = []
+    r, d = _co(ctx, root, "--create", "login")
+    if r.returncode != 2 or "--jira" not in d.get("error", ""):
+        problems.append(f"--jira nélkül: rc={r.returncode} {d}")
+    r, d = _co(ctx, root, "--create", "login", "--jira", "ABC-12")
+    if r.returncode != 0 or d.get("branch") != "feature/ABC-12-cycle-01-login":
+        problems.append(f"--jira-val: rc={r.returncode} {d}")
+    return done(ctx, problems)
+
+
+def _co_not_template(ctx):
+    conv = conventions().replace("`feature/cycle-NN-<name>`", "Jira-prefix és feature/ előtag")
+    root = project(ctx, conv)
+    r, d = _co(ctx, root, "--create", "login")
+    problems = []
+    if r.returncode != 2 or "/as-project-setup frissítés" not in d.get("error", ""):
+        problems.append(f"nem sablon-alakú szabály: rc={r.returncode} {d}")
+    return done(ctx, problems)
+
+
+def _co_no_vcs(ctx):
+    root = project(ctx, conventions(vcs=False), vcs=False, cycle="cycle-04-x")
+    r, d = _co(ctx, root, "--create", "uj")
+    problems = []
+    if r.returncode != 0 or d.get("vcs") != "none" or d.get("folder") != "specs/cycle-05-uj" \
+            or not (root / "specs" / "cycle-05-uj").is_dir():
+        problems.append(f"No-VCS: rc={r.returncode} {d}")
+    return done(ctx, problems)
+
+
 CASES = [
     ("main-ahead-check/old-format-add-cycles", _mac_old_format("as-add-cycles")),
     ("main-ahead-check/old-format-merge", _mac_old_format("as-merge")),
@@ -308,6 +400,11 @@ CASES = [
     ("readers/ci-skip-undecided", _ci_skip_undecided),
     ("git-preflight/branches", _gp_branches),
     ("git-preflight/no-vcs", _gp_no_vcs),
+    ("cycle-open/next-remote", _co_next_remote),
+    ("cycle-open/create-forms", _co_create_forms),
+    ("cycle-open/jira", _co_jira),
+    ("cycle-open/not-template", _co_not_template),
+    ("cycle-open/no-vcs", _co_no_vcs),
 ]
 
 

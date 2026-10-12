@@ -205,6 +205,43 @@ options:
                         validate)
 --- stderr
 
+=== .claude/scripts/cycle-open.py --no-such-option-xyz
+[rc=2]
+--- stdout
+--- stderr
+usage: cycle-open.py [-h] (--next | --create NÉV) [--flow {quick-flow}]
+                     [--bugfix-for MM] [--jira JIRA]
+                     [--conventions CONVENTIONS] [--dry-run] [--json]
+                     [--fetch-timeout FETCH_TIMEOUT]
+cycle-open.py: error: one of the arguments --next --create is required
+
+=== .claude/scripts/cycle-open.py --help
+[rc=0]
+--- stdout
+usage: cycle-open.py [-h] (--next | --create NÉV) [--flow {quick-flow}]
+                     [--bugfix-for MM] [--jira JIRA]
+                     [--conventions CONVENTIONS] [--dry-run] [--json]
+                     [--fetch-timeout FETCH_TIMEOUT]
+
+Ciklusszám és ágnyitás — egy hívásban, LLM nélkül.
+
+options:
+  -h, --help            show this help message and exit
+  --next                a következő szabad ciklusszám, mellékhatás nélkül
+  --create NÉV          a ciklus neve (kebab-case), vagy egy meglévő
+                        ciklusmappa neve — a mappanév és az ág a konvenció
+                        szerint, és az ág megnyitása
+  --flow {quick-flow}   quick-flow ciklus (`cycle-NN_quick-flow_<név>`)
+  --bugfix-for MM       hibajavító ciklus az MM ciklushoz (`cycle-KK_bugfix-
+                        for-MM_<név>`)
+  --jira JIRA           a jegyszám, ha az ágnév-sablonban `<jira>` áll
+  --conventions CONVENTIONS
+                        a conventions.md útja (alap: a git gyökerében)
+  --dry-run             csak kiszámolja és kiírja, semmit nem hoz létre
+  --json                a kimenet JSON-ban
+  --fetch-timeout FETCH_TIMEOUT
+--- stderr
+
 === .claude/scripts/cycle-status.py --no-such-option-xyz
 [rc=1]
 --- stdout

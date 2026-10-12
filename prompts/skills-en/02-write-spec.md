@@ -61,8 +61,7 @@ This is **phase 2 (0–9)** of the process: 0-init · 1-cycles · **2-spec ←**
 
 2. **Branch check (the branch was created in 01 — BD1):** the feature branch of the cycle was already created from `main` by the **01-add-cycles** phase; 02 does **not** open a new branch. With version control:
    - `git branch --show-current` → if you are already on the feature branch of the cycle, continue here.
-   - If you are on another branch but the one of the cycle exists → switch to it: `git switch feature/cycle-<cycle-name>` (with the name according to the **<field:f_branch_naming>** of the `## <sec:cv_git_conventions>` of `conventions.md`).
-   - **Fallback** (if the branch of the cycle does not exist for some reason — e.g. an old flow or an interrupted 01): after the branch-opening preflight (a fresh, clean `main`), create it: `git switch -c feature/cycle-<cycle-name>`. This is an exception, not the main rule — normally 01 has already created it.
+   - If you are on another branch, or the branch of the cycle does not exist for some reason (an old flow, an interrupted 01): `python3 <platform-scripts-mappa>/cycle-open.py --create <the name of the cycle folder> --json` — for an existing cycle folder the script does not compute, it only switches to the branch named by the convention, or if there is none, opens it (after the branch-opening preflight, from a fresh, clean `main`). This is an exception, not the main rule — normally 01 has already created it.
    - **On the No-VCS branch** (according to `conventions.md` there is no version control) this step is skipped.
 
    The spec, plan, tasks files and the schema artifacts all go onto this branch.

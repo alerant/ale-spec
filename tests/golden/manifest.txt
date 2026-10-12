@@ -33,6 +33,7 @@ antigravity-legacy/en-en/isolated	.agents/scripts/alespec-version.py	59ea7fcfeaa
 antigravity-legacy/en-en/isolated	.agents/scripts/analyze-gate-check.py	6c1edeb0912025548d8dc8a63911115c1a81befc3cb62411cd7021c488e5481e
 antigravity-legacy/en-en/isolated	.agents/scripts/check-log-append.py	734e4b24a170c79983272cdd9f122d974fb9330c40f336a6dff0aaef0395c4a9
 antigravity-legacy/en-en/isolated	.agents/scripts/contract-guard.py	3ffc2a23dd17e5a114d97c71ccc695a2d31f375f96faecae13173f6c2564fec6
+antigravity-legacy/en-en/isolated	.agents/scripts/cycle-open.py	5a9aebdf57ba4c1e78633c2534e66c2e87850cdea9cf39c6013edd1e0f692755
 antigravity-legacy/en-en/isolated	.agents/scripts/cycle-status.py	722da30d5ebe61c63317a2e02af40bced8d980e6338c453ee1a304591e676cf1
 antigravity-legacy/en-en/isolated	.agents/scripts/doc_parsers.py	354eda06f83892f288a5d3e6ad335cb7acdded417fc8f086d32384597bc85e9d
 antigravity-legacy/en-en/isolated	.agents/scripts/dod-check.py	d761b68b7277dd9e030c569aa3e7ba60e2c7c8151b2583d38ece9bdd3305ae2d
@@ -43,7 +44,7 @@ antigravity-legacy/en-en/isolated	.agents/scripts/failed-validation.py	488ec3d61
 antigravity-legacy/en-en/isolated	.agents/scripts/failure-counter.py	63445899734c7a9995256038afc53677b6c673175a6c9601a028a904a577468b
 antigravity-legacy/en-en/isolated	.agents/scripts/git-preflight.py	a36e570e485dedbe8e15eeaf93a8c8a81641151491e6ea570f36ec4dd1a61aff
 antigravity-legacy/en-en/isolated	.agents/scripts/issues-readme.md	c4ed9dc28a56613e1d7cd51c72bd6d2003ea0a0d2a04f7f723d3cb3a53fcd545
-antigravity-legacy/en-en/isolated	.agents/scripts/lang-keys.json	a05986f58a4257d88e977b619b15822ddf04d6a04051c2fa071e9df2dac0c976
+antigravity-legacy/en-en/isolated	.agents/scripts/lang-keys.json	631f11b3e9c070eb1774fa58261304fce8504043ae0534d5b99fbda46846444d
 antigravity-legacy/en-en/isolated	.agents/scripts/lang_keys.py	0fcd306e160ec0694cf46babb58de1d7c8bed2128897f3a123d2d6b0f5e02aba
 antigravity-legacy/en-en/isolated	.agents/scripts/local-tls.py	99d957f0d5121a3be06e00c487ff1ae80c426dae85267faa9add13f940cab46e
 antigravity-legacy/en-en/isolated	.agents/scripts/main-ahead-check.py	1c15b4b503e8f9d07e45e8733c69a7ab7933aef8fc961c2649d7ba80f136f977
@@ -70,9 +71,9 @@ antigravity-legacy/en-en/isolated	.agents/scripts/validate-gate-check.py	91cb2c1
 antigravity-legacy/en-en/isolated	.agents/scripts/version-bump.py	d1c75b01c42ce42b215219d9cf0e4996242fed0944493f28f6bb577d1bffb40a
 antigravity-legacy/en-en/isolated	.agents/scripts/worktree-setup.py	ba9fb67668f7c72bde23fbb455ffa1483c57502f16c2fb77a601e53f1cc730fc
 antigravity-legacy/en-en/isolated	.agents/scripts/write-scope-check.py	79912375b7503c0d3527c955dbd9e3ce66f84e762a32fcd2465300ead2bf8a9d
-antigravity-legacy/en-en/isolated	.agents/skills/as-00-project-setup/SKILL.md	27f484d7d1a4ded15b49405df1789e556bdff3eb3abf07f031f460d37c2a1a04
-antigravity-legacy/en-en/isolated	.agents/skills/as-01-add-cycles/SKILL.md	da508ca13bfeca78747d62ce8f4630e934c3fbf880cacd57ef694f2de4773790
-antigravity-legacy/en-en/isolated	.agents/skills/as-02-write-spec/SKILL.md	ed34fef5c1bb03fd679b18556cf4697722fd09759b40cafea357c09a31e8d609
+antigravity-legacy/en-en/isolated	.agents/skills/as-00-project-setup/SKILL.md	d7934c7b44085054f1742e67e7de9a0799da157c1bd8d6a4b07890c33718d98b
+antigravity-legacy/en-en/isolated	.agents/skills/as-01-add-cycles/SKILL.md	1b70b072bb48167836bb9965613538ff2dccf7fc51e207de3ab8462329f7fffe
+antigravity-legacy/en-en/isolated	.agents/skills/as-02-write-spec/SKILL.md	aa97901688b5fdcee8886df4395e317cc27c60c6e659a6c3fd70fda44b961c80
 antigravity-legacy/en-en/isolated	.agents/skills/as-03a-write-code-plan/SKILL.md	c5aaa3b981c2c3e040d90084595c5d8578c586512182a4f4b616b8aee42f20cc
 antigravity-legacy/en-en/isolated	.agents/skills/as-03b-write-test-plan/SKILL.md	75825bf906cc9e39b65966d56838d964bc72367663b3776383abe490cf6253d6
 antigravity-legacy/en-en/isolated	.agents/skills/as-04-write-tasks/SKILL.md	8f131a8fa1c31cf4a5f9726feb985812c25a25dd4439ae5e82a66dcd0ead19d9
@@ -89,7 +90,7 @@ antigravity-legacy/en-en/isolated	.agents/skills/as-export-doc/SKILL.md	11437c45
 antigravity-legacy/en-en/isolated	.agents/skills/as-manual-test-plan/SKILL.md	a33a15f75442ab12b2b997460d67a7b587cd01732e66dd866ca76f33b297c7f9
 antigravity-legacy/en-en/isolated	.agents/skills/as-quick-flow/SKILL.md	218f81a09e09b0a1907407a961177b7786720585f336054d155ca349a580780c
 antigravity-legacy/en-en/isolated	.agents/skills/as-report-alespec-issue/SKILL.md	baff10fd18a7b6a838a4760769006355c16a3c63516b5c76a7390e29a70cb980
-antigravity-legacy/en-en/isolated	.agents/skills/as-report-bug/SKILL.md	a1ff65872301e77612157adfda99a0c8839b95bae70c40ca605865629e2bc3ac
+antigravity-legacy/en-en/isolated	.agents/skills/as-report-bug/SKILL.md	3e0288455603065dde6fd89e76019ff1442c439853cd2d3b344c3832c17d79fe
 antigravity-legacy/en-en/isolated	.agents/skills/as-run-tests/SKILL.md	045c41316fffe9c66aa45486deef48c1b82f176c739080c769dbd7a29780f617
 antigravity-legacy/en-en/isolated	.agents/skills/as-synchronize-cycle/SKILL.md	02aa204c68998647ce7b051196017d696923dfda6ceb5a984e124ff7ff14d492
 antigravity-legacy/en-en/isolated	.agents/skills/as-validate-quick-flow/SKILL.md	7f1ef76821c74ab05b77cd31ea9483ce2103b215f3e7143a3f7f881bdb1e672a
@@ -132,6 +133,7 @@ antigravity-legacy/en-hu/isolated	.agents/scripts/alespec-version.py	59ea7fcfeaa
 antigravity-legacy/en-hu/isolated	.agents/scripts/analyze-gate-check.py	6c1edeb0912025548d8dc8a63911115c1a81befc3cb62411cd7021c488e5481e
 antigravity-legacy/en-hu/isolated	.agents/scripts/check-log-append.py	734e4b24a170c79983272cdd9f122d974fb9330c40f336a6dff0aaef0395c4a9
 antigravity-legacy/en-hu/isolated	.agents/scripts/contract-guard.py	3ffc2a23dd17e5a114d97c71ccc695a2d31f375f96faecae13173f6c2564fec6
+antigravity-legacy/en-hu/isolated	.agents/scripts/cycle-open.py	5a9aebdf57ba4c1e78633c2534e66c2e87850cdea9cf39c6013edd1e0f692755
 antigravity-legacy/en-hu/isolated	.agents/scripts/cycle-status.py	722da30d5ebe61c63317a2e02af40bced8d980e6338c453ee1a304591e676cf1
 antigravity-legacy/en-hu/isolated	.agents/scripts/doc_parsers.py	354eda06f83892f288a5d3e6ad335cb7acdded417fc8f086d32384597bc85e9d
 antigravity-legacy/en-hu/isolated	.agents/scripts/dod-check.py	d761b68b7277dd9e030c569aa3e7ba60e2c7c8151b2583d38ece9bdd3305ae2d
@@ -142,7 +144,7 @@ antigravity-legacy/en-hu/isolated	.agents/scripts/failed-validation.py	488ec3d61
 antigravity-legacy/en-hu/isolated	.agents/scripts/failure-counter.py	63445899734c7a9995256038afc53677b6c673175a6c9601a028a904a577468b
 antigravity-legacy/en-hu/isolated	.agents/scripts/git-preflight.py	a36e570e485dedbe8e15eeaf93a8c8a81641151491e6ea570f36ec4dd1a61aff
 antigravity-legacy/en-hu/isolated	.agents/scripts/issues-readme.md	87230870e5c1125829464e1b62f7db80b6d4eb1c2eb61bf86d74251cdf65f8aa
-antigravity-legacy/en-hu/isolated	.agents/scripts/lang-keys.json	551752418c4ab194788b5c354bfc466b583f82034253879a4b45fdbfd33ab848
+antigravity-legacy/en-hu/isolated	.agents/scripts/lang-keys.json	064706db41bae2ab3df9b78de91ee6e81fab2578f777a32fa8edfa09c9069542
 antigravity-legacy/en-hu/isolated	.agents/scripts/lang_keys.py	0fcd306e160ec0694cf46babb58de1d7c8bed2128897f3a123d2d6b0f5e02aba
 antigravity-legacy/en-hu/isolated	.agents/scripts/local-tls.py	99d957f0d5121a3be06e00c487ff1ae80c426dae85267faa9add13f940cab46e
 antigravity-legacy/en-hu/isolated	.agents/scripts/main-ahead-check.py	1c15b4b503e8f9d07e45e8733c69a7ab7933aef8fc961c2649d7ba80f136f977
@@ -169,9 +171,9 @@ antigravity-legacy/en-hu/isolated	.agents/scripts/validate-gate-check.py	91cb2c1
 antigravity-legacy/en-hu/isolated	.agents/scripts/version-bump.py	d1c75b01c42ce42b215219d9cf0e4996242fed0944493f28f6bb577d1bffb40a
 antigravity-legacy/en-hu/isolated	.agents/scripts/worktree-setup.py	ba9fb67668f7c72bde23fbb455ffa1483c57502f16c2fb77a601e53f1cc730fc
 antigravity-legacy/en-hu/isolated	.agents/scripts/write-scope-check.py	79912375b7503c0d3527c955dbd9e3ce66f84e762a32fcd2465300ead2bf8a9d
-antigravity-legacy/en-hu/isolated	.agents/skills/as-00-project-setup/SKILL.md	d44b4396c0bc36be1e7352c7e19df46088074e7b9fcf849640ce33174f0e69eb
-antigravity-legacy/en-hu/isolated	.agents/skills/as-01-add-cycles/SKILL.md	61f8d45844cf76a52f6c82752b55db344a9ae057ede40f04fa249be119c1cd15
-antigravity-legacy/en-hu/isolated	.agents/skills/as-02-write-spec/SKILL.md	bb1bd94a2ba6b1a279cf75db84437d975ca62cce91113ca8f30b53ad14d7375b
+antigravity-legacy/en-hu/isolated	.agents/skills/as-00-project-setup/SKILL.md	2bd03907423d90f7783e3028eb25b97e73583487a8e1c8121b0342afe9f5a9c3
+antigravity-legacy/en-hu/isolated	.agents/skills/as-01-add-cycles/SKILL.md	6b8b017dcd0007ee8321afa9db549ec6e0764d193e3e9d6791de1823618d19d4
+antigravity-legacy/en-hu/isolated	.agents/skills/as-02-write-spec/SKILL.md	e43b294a1ca07d37faf76df6ee52d938aee25a6cebeef329551b874f056e0827
 antigravity-legacy/en-hu/isolated	.agents/skills/as-03a-write-code-plan/SKILL.md	3bcd75b16fbc4e3aec1b2caa774d734d7600f6ae3a544ee8992d9d54cd295e26
 antigravity-legacy/en-hu/isolated	.agents/skills/as-03b-write-test-plan/SKILL.md	3c7d998bac85c2e54dfbad167192be7c3463b70312aba309c88e63861777c317
 antigravity-legacy/en-hu/isolated	.agents/skills/as-04-write-tasks/SKILL.md	a62006de9539047d9051890035b76c1d08dd7dfda710c4fa1467473f61108fa9
@@ -188,7 +190,7 @@ antigravity-legacy/en-hu/isolated	.agents/skills/as-export-doc/SKILL.md	a5fb1a83
 antigravity-legacy/en-hu/isolated	.agents/skills/as-manual-test-plan/SKILL.md	c12ebac835a233374ccc018f599068a3ed22cd5402beb8096314dd194424df43
 antigravity-legacy/en-hu/isolated	.agents/skills/as-quick-flow/SKILL.md	2a85a068e669f42df42545e55281cd4661b8f26b8399b6353b255f1bee431f2e
 antigravity-legacy/en-hu/isolated	.agents/skills/as-report-alespec-issue/SKILL.md	d649349ddcd4feb6a59fe135a5e75fd2a680836278857156a79ef18a9ae58f6f
-antigravity-legacy/en-hu/isolated	.agents/skills/as-report-bug/SKILL.md	a5fc25f5666813494e1923ecdfdbd7ad683a21237e3ba6d920e083121e594447
+antigravity-legacy/en-hu/isolated	.agents/skills/as-report-bug/SKILL.md	52c65762a3d477dea00b1d71fcf25ab045586e32ca5e9b5d783e65045ce6c3ff
 antigravity-legacy/en-hu/isolated	.agents/skills/as-run-tests/SKILL.md	c23a163e35ba2b1ba135a04a7d4feba303f38035e1b4d1f8df1dc79ddf83c7a4
 antigravity-legacy/en-hu/isolated	.agents/skills/as-synchronize-cycle/SKILL.md	ab8b17d45da12a9f42d5f8380ae7a19b9a3e0376aaf15d017187953948b89510
 antigravity-legacy/en-hu/isolated	.agents/skills/as-validate-quick-flow/SKILL.md	c81fe2d780cdb47ed257bcc979ce438ee5e2278626c750b96c2e762baaca815e
@@ -231,6 +233,7 @@ antigravity-legacy/hu-en/isolated	.agents/scripts/alespec-version.py	59ea7fcfeaa
 antigravity-legacy/hu-en/isolated	.agents/scripts/analyze-gate-check.py	6c1edeb0912025548d8dc8a63911115c1a81befc3cb62411cd7021c488e5481e
 antigravity-legacy/hu-en/isolated	.agents/scripts/check-log-append.py	734e4b24a170c79983272cdd9f122d974fb9330c40f336a6dff0aaef0395c4a9
 antigravity-legacy/hu-en/isolated	.agents/scripts/contract-guard.py	3ffc2a23dd17e5a114d97c71ccc695a2d31f375f96faecae13173f6c2564fec6
+antigravity-legacy/hu-en/isolated	.agents/scripts/cycle-open.py	5a9aebdf57ba4c1e78633c2534e66c2e87850cdea9cf39c6013edd1e0f692755
 antigravity-legacy/hu-en/isolated	.agents/scripts/cycle-status.py	722da30d5ebe61c63317a2e02af40bced8d980e6338c453ee1a304591e676cf1
 antigravity-legacy/hu-en/isolated	.agents/scripts/doc_parsers.py	354eda06f83892f288a5d3e6ad335cb7acdded417fc8f086d32384597bc85e9d
 antigravity-legacy/hu-en/isolated	.agents/scripts/dod-check.py	d761b68b7277dd9e030c569aa3e7ba60e2c7c8151b2583d38ece9bdd3305ae2d
@@ -241,7 +244,7 @@ antigravity-legacy/hu-en/isolated	.agents/scripts/failed-validation.py	488ec3d61
 antigravity-legacy/hu-en/isolated	.agents/scripts/failure-counter.py	63445899734c7a9995256038afc53677b6c673175a6c9601a028a904a577468b
 antigravity-legacy/hu-en/isolated	.agents/scripts/git-preflight.py	a36e570e485dedbe8e15eeaf93a8c8a81641151491e6ea570f36ec4dd1a61aff
 antigravity-legacy/hu-en/isolated	.agents/scripts/issues-readme.md	c4ed9dc28a56613e1d7cd51c72bd6d2003ea0a0d2a04f7f723d3cb3a53fcd545
-antigravity-legacy/hu-en/isolated	.agents/scripts/lang-keys.json	a05986f58a4257d88e977b619b15822ddf04d6a04051c2fa071e9df2dac0c976
+antigravity-legacy/hu-en/isolated	.agents/scripts/lang-keys.json	631f11b3e9c070eb1774fa58261304fce8504043ae0534d5b99fbda46846444d
 antigravity-legacy/hu-en/isolated	.agents/scripts/lang_keys.py	0fcd306e160ec0694cf46babb58de1d7c8bed2128897f3a123d2d6b0f5e02aba
 antigravity-legacy/hu-en/isolated	.agents/scripts/local-tls.py	99d957f0d5121a3be06e00c487ff1ae80c426dae85267faa9add13f940cab46e
 antigravity-legacy/hu-en/isolated	.agents/scripts/main-ahead-check.py	1c15b4b503e8f9d07e45e8733c69a7ab7933aef8fc961c2649d7ba80f136f977
@@ -268,9 +271,9 @@ antigravity-legacy/hu-en/isolated	.agents/scripts/validate-gate-check.py	91cb2c1
 antigravity-legacy/hu-en/isolated	.agents/scripts/version-bump.py	d1c75b01c42ce42b215219d9cf0e4996242fed0944493f28f6bb577d1bffb40a
 antigravity-legacy/hu-en/isolated	.agents/scripts/worktree-setup.py	ba9fb67668f7c72bde23fbb455ffa1483c57502f16c2fb77a601e53f1cc730fc
 antigravity-legacy/hu-en/isolated	.agents/scripts/write-scope-check.py	79912375b7503c0d3527c955dbd9e3ce66f84e762a32fcd2465300ead2bf8a9d
-antigravity-legacy/hu-en/isolated	.agents/skills/as-00-project-setup/SKILL.md	ce9ed5db9be2b4202777cf75c812c8c7124f666b2b127d57736ef345a6016927
-antigravity-legacy/hu-en/isolated	.agents/skills/as-01-add-cycles/SKILL.md	d1f9e7de715ad54612b57caa0957a572a8f47f33a444ed935a7741b070912bb2
-antigravity-legacy/hu-en/isolated	.agents/skills/as-02-write-spec/SKILL.md	36c20377502e9d514444ece0cabf1e228ccc364066e0a7865061f79fadf3722e
+antigravity-legacy/hu-en/isolated	.agents/skills/as-00-project-setup/SKILL.md	824f26a0044b95ebe7de3504ab537b9597e796c3686ec77eafd46d7752aa53d0
+antigravity-legacy/hu-en/isolated	.agents/skills/as-01-add-cycles/SKILL.md	9c27d3bb60cc3710aff1560e0706f9a0691769c501dd405deef2a956c44830a2
+antigravity-legacy/hu-en/isolated	.agents/skills/as-02-write-spec/SKILL.md	38f8f98f64df99c96aa44470bfb3f7bfade5e92deef041695a95d2c4e218358a
 antigravity-legacy/hu-en/isolated	.agents/skills/as-03a-write-code-plan/SKILL.md	35fce7ad8e114d1ecec113d3698f3ebc01b7b3404936849a1198ba9adb436d06
 antigravity-legacy/hu-en/isolated	.agents/skills/as-03b-write-test-plan/SKILL.md	c34de04adbc0e2394a1300c0f244d6543a49ffaa0dcbebe2d2f3d7c5e9e7564c
 antigravity-legacy/hu-en/isolated	.agents/skills/as-04-write-tasks/SKILL.md	be78e74c986e8ef9a9b8bc63dc6bd69af74d43b77ae192936e6ede45f3ad13f0
@@ -287,7 +290,7 @@ antigravity-legacy/hu-en/isolated	.agents/skills/as-export-doc/SKILL.md	0c53ecc5
 antigravity-legacy/hu-en/isolated	.agents/skills/as-manual-test-plan/SKILL.md	d69af59961d75c12287e010b825e1a7d39e56c98a21c4f90dc31926c4e1631d0
 antigravity-legacy/hu-en/isolated	.agents/skills/as-quick-flow/SKILL.md	4ee94e6d4181d3a379805c9ea53fd9fd63b63d8d99d7e7f262d1b6ed4fb0820b
 antigravity-legacy/hu-en/isolated	.agents/skills/as-report-alespec-issue/SKILL.md	e88cad95dda0955bdee98015941d23d8519c380a2f2409cfe2a89e1ec1232cdb
-antigravity-legacy/hu-en/isolated	.agents/skills/as-report-bug/SKILL.md	6d500b92633c5d68183976d8fd725f22201fbb2e6818ba9561574d38f638b7df
+antigravity-legacy/hu-en/isolated	.agents/skills/as-report-bug/SKILL.md	3636cc27ab245d019bd65ba673dc5529f4bc13a730d37df36b258f9434080701
 antigravity-legacy/hu-en/isolated	.agents/skills/as-run-tests/SKILL.md	2a1177d9624da0c3d4f74f3815197edf9c973ff819fd72232ee361331f346a9d
 antigravity-legacy/hu-en/isolated	.agents/skills/as-synchronize-cycle/SKILL.md	cbd620c501fe098a115ade4ca6668382fab0d95f2b5b9c289bd8ddd36a4097eb
 antigravity-legacy/hu-en/isolated	.agents/skills/as-validate-quick-flow/SKILL.md	ac69c9f338114d43f1b617eb1ea93bda2d42f06c989381f02468938c87d2fa10
@@ -330,6 +333,7 @@ antigravity-legacy/hu-hu/isolated	.agents/scripts/alespec-version.py	59ea7fcfeaa
 antigravity-legacy/hu-hu/isolated	.agents/scripts/analyze-gate-check.py	6c1edeb0912025548d8dc8a63911115c1a81befc3cb62411cd7021c488e5481e
 antigravity-legacy/hu-hu/isolated	.agents/scripts/check-log-append.py	734e4b24a170c79983272cdd9f122d974fb9330c40f336a6dff0aaef0395c4a9
 antigravity-legacy/hu-hu/isolated	.agents/scripts/contract-guard.py	3ffc2a23dd17e5a114d97c71ccc695a2d31f375f96faecae13173f6c2564fec6
+antigravity-legacy/hu-hu/isolated	.agents/scripts/cycle-open.py	5a9aebdf57ba4c1e78633c2534e66c2e87850cdea9cf39c6013edd1e0f692755
 antigravity-legacy/hu-hu/isolated	.agents/scripts/cycle-status.py	722da30d5ebe61c63317a2e02af40bced8d980e6338c453ee1a304591e676cf1
 antigravity-legacy/hu-hu/isolated	.agents/scripts/doc_parsers.py	354eda06f83892f288a5d3e6ad335cb7acdded417fc8f086d32384597bc85e9d
 antigravity-legacy/hu-hu/isolated	.agents/scripts/dod-check.py	d761b68b7277dd9e030c569aa3e7ba60e2c7c8151b2583d38ece9bdd3305ae2d
@@ -340,7 +344,7 @@ antigravity-legacy/hu-hu/isolated	.agents/scripts/failed-validation.py	488ec3d61
 antigravity-legacy/hu-hu/isolated	.agents/scripts/failure-counter.py	63445899734c7a9995256038afc53677b6c673175a6c9601a028a904a577468b
 antigravity-legacy/hu-hu/isolated	.agents/scripts/git-preflight.py	a36e570e485dedbe8e15eeaf93a8c8a81641151491e6ea570f36ec4dd1a61aff
 antigravity-legacy/hu-hu/isolated	.agents/scripts/issues-readme.md	87230870e5c1125829464e1b62f7db80b6d4eb1c2eb61bf86d74251cdf65f8aa
-antigravity-legacy/hu-hu/isolated	.agents/scripts/lang-keys.json	551752418c4ab194788b5c354bfc466b583f82034253879a4b45fdbfd33ab848
+antigravity-legacy/hu-hu/isolated	.agents/scripts/lang-keys.json	064706db41bae2ab3df9b78de91ee6e81fab2578f777a32fa8edfa09c9069542
 antigravity-legacy/hu-hu/isolated	.agents/scripts/lang_keys.py	0fcd306e160ec0694cf46babb58de1d7c8bed2128897f3a123d2d6b0f5e02aba
 antigravity-legacy/hu-hu/isolated	.agents/scripts/local-tls.py	99d957f0d5121a3be06e00c487ff1ae80c426dae85267faa9add13f940cab46e
 antigravity-legacy/hu-hu/isolated	.agents/scripts/main-ahead-check.py	1c15b4b503e8f9d07e45e8733c69a7ab7933aef8fc961c2649d7ba80f136f977
@@ -367,9 +371,9 @@ antigravity-legacy/hu-hu/isolated	.agents/scripts/validate-gate-check.py	91cb2c1
 antigravity-legacy/hu-hu/isolated	.agents/scripts/version-bump.py	d1c75b01c42ce42b215219d9cf0e4996242fed0944493f28f6bb577d1bffb40a
 antigravity-legacy/hu-hu/isolated	.agents/scripts/worktree-setup.py	ba9fb67668f7c72bde23fbb455ffa1483c57502f16c2fb77a601e53f1cc730fc
 antigravity-legacy/hu-hu/isolated	.agents/scripts/write-scope-check.py	79912375b7503c0d3527c955dbd9e3ce66f84e762a32fcd2465300ead2bf8a9d
-antigravity-legacy/hu-hu/isolated	.agents/skills/as-00-project-setup/SKILL.md	9bf8ffe8f05024b5fc55f86b31329f9d74dd3db7a7fcbbeba956cabc4915f438
-antigravity-legacy/hu-hu/isolated	.agents/skills/as-01-add-cycles/SKILL.md	b3724e2a3c39957d85c4448b37fa22ed4542c1adf0fc19acdcd51e39cf88b5eb
-antigravity-legacy/hu-hu/isolated	.agents/skills/as-02-write-spec/SKILL.md	83cea3b90f0f4142006df56fea0f0e5609d6dfe9ea1458230f4327582a3e0e36
+antigravity-legacy/hu-hu/isolated	.agents/skills/as-00-project-setup/SKILL.md	5ce959705b63074b44d4326d11528bdfa48aa57c3143f1a5644f0a3f4fb4a2de
+antigravity-legacy/hu-hu/isolated	.agents/skills/as-01-add-cycles/SKILL.md	9bde255b0dda87d088bd494c146bb0c56c510b1dc555d97eca59615717c29239
+antigravity-legacy/hu-hu/isolated	.agents/skills/as-02-write-spec/SKILL.md	ab22d9b54ef23c5ce5f9f9f982e25c495c71d87bc36413654222dfb551d66208
 antigravity-legacy/hu-hu/isolated	.agents/skills/as-03a-write-code-plan/SKILL.md	79c74fa1c9af50c3125bf6f3e35604fa21762ffb0a3b319c06c949b1b5d4e212
 antigravity-legacy/hu-hu/isolated	.agents/skills/as-03b-write-test-plan/SKILL.md	e84f8ce575d503cb9970ab173e145f8daccbfa13dcd64727192953a7a4429716
 antigravity-legacy/hu-hu/isolated	.agents/skills/as-04-write-tasks/SKILL.md	2c56316c5cd4ab3a982eb7a6c2faba3e4b23a2b23d01fe35183f4e67254279f0
@@ -386,7 +390,7 @@ antigravity-legacy/hu-hu/isolated	.agents/skills/as-export-doc/SKILL.md	b049b048
 antigravity-legacy/hu-hu/isolated	.agents/skills/as-manual-test-plan/SKILL.md	bfcfaadf9ec99d618ca89681de3075d80cb2ccb2dc9361bf537d492cb9409bb6
 antigravity-legacy/hu-hu/isolated	.agents/skills/as-quick-flow/SKILL.md	098da62ac87acf2d33b403ee53e5fc7b549d776de5856bae862af47a03ff69e8
 antigravity-legacy/hu-hu/isolated	.agents/skills/as-report-alespec-issue/SKILL.md	c1ab8b0ac96045b86684235ae0e796bee314706e8485ca229121015309fff6b5
-antigravity-legacy/hu-hu/isolated	.agents/skills/as-report-bug/SKILL.md	bddc3f47eb288d097f586890d8a859fcf9589f71c8bb7ebaf56646e59cec9617
+antigravity-legacy/hu-hu/isolated	.agents/skills/as-report-bug/SKILL.md	caeb9927bdd5fa3a40d264ad442900cdcc3d8286d9d172c8087ec8f2a882af68
 antigravity-legacy/hu-hu/isolated	.agents/skills/as-run-tests/SKILL.md	4aa1a7f27ec92f797cac8a4d4a90e078cbdab619a7079ac99d4646a0f7ccbaac
 antigravity-legacy/hu-hu/isolated	.agents/skills/as-synchronize-cycle/SKILL.md	5fd1dfa9b0e5610cbecab7f967da0c6a473dc1d577dd17f8057a1c2448d15f09
 antigravity-legacy/hu-hu/isolated	.agents/skills/as-validate-quick-flow/SKILL.md	7fda3acb2557a354379b154cd2a7f622e50a0d81a3105d8c22f3633f00ff01d7
@@ -429,6 +433,7 @@ antigravity/en-en/isolated	.agents/scripts/alespec-version.py	59ea7fcfeaadb8f637
 antigravity/en-en/isolated	.agents/scripts/analyze-gate-check.py	6c1edeb0912025548d8dc8a63911115c1a81befc3cb62411cd7021c488e5481e
 antigravity/en-en/isolated	.agents/scripts/check-log-append.py	734e4b24a170c79983272cdd9f122d974fb9330c40f336a6dff0aaef0395c4a9
 antigravity/en-en/isolated	.agents/scripts/contract-guard.py	3ffc2a23dd17e5a114d97c71ccc695a2d31f375f96faecae13173f6c2564fec6
+antigravity/en-en/isolated	.agents/scripts/cycle-open.py	5a9aebdf57ba4c1e78633c2534e66c2e87850cdea9cf39c6013edd1e0f692755
 antigravity/en-en/isolated	.agents/scripts/cycle-status.py	722da30d5ebe61c63317a2e02af40bced8d980e6338c453ee1a304591e676cf1
 antigravity/en-en/isolated	.agents/scripts/doc_parsers.py	354eda06f83892f288a5d3e6ad335cb7acdded417fc8f086d32384597bc85e9d
 antigravity/en-en/isolated	.agents/scripts/dod-check.py	d761b68b7277dd9e030c569aa3e7ba60e2c7c8151b2583d38ece9bdd3305ae2d
@@ -439,7 +444,7 @@ antigravity/en-en/isolated	.agents/scripts/failed-validation.py	488ec3d61b397c65
 antigravity/en-en/isolated	.agents/scripts/failure-counter.py	63445899734c7a9995256038afc53677b6c673175a6c9601a028a904a577468b
 antigravity/en-en/isolated	.agents/scripts/git-preflight.py	a36e570e485dedbe8e15eeaf93a8c8a81641151491e6ea570f36ec4dd1a61aff
 antigravity/en-en/isolated	.agents/scripts/issues-readme.md	c4ed9dc28a56613e1d7cd51c72bd6d2003ea0a0d2a04f7f723d3cb3a53fcd545
-antigravity/en-en/isolated	.agents/scripts/lang-keys.json	a05986f58a4257d88e977b619b15822ddf04d6a04051c2fa071e9df2dac0c976
+antigravity/en-en/isolated	.agents/scripts/lang-keys.json	631f11b3e9c070eb1774fa58261304fce8504043ae0534d5b99fbda46846444d
 antigravity/en-en/isolated	.agents/scripts/lang_keys.py	0fcd306e160ec0694cf46babb58de1d7c8bed2128897f3a123d2d6b0f5e02aba
 antigravity/en-en/isolated	.agents/scripts/local-tls.py	99d957f0d5121a3be06e00c487ff1ae80c426dae85267faa9add13f940cab46e
 antigravity/en-en/isolated	.agents/scripts/main-ahead-check.py	1c15b4b503e8f9d07e45e8733c69a7ab7933aef8fc961c2649d7ba80f136f977
@@ -466,9 +471,9 @@ antigravity/en-en/isolated	.agents/scripts/validate-gate-check.py	91cb2c1dd414cd
 antigravity/en-en/isolated	.agents/scripts/version-bump.py	d1c75b01c42ce42b215219d9cf0e4996242fed0944493f28f6bb577d1bffb40a
 antigravity/en-en/isolated	.agents/scripts/worktree-setup.py	ba9fb67668f7c72bde23fbb455ffa1483c57502f16c2fb77a601e53f1cc730fc
 antigravity/en-en/isolated	.agents/scripts/write-scope-check.py	79912375b7503c0d3527c955dbd9e3ce66f84e762a32fcd2465300ead2bf8a9d
-antigravity/en-en/isolated	.agents/skills/as-00-project-setup/SKILL.md	27f484d7d1a4ded15b49405df1789e556bdff3eb3abf07f031f460d37c2a1a04
-antigravity/en-en/isolated	.agents/skills/as-01-add-cycles/SKILL.md	da508ca13bfeca78747d62ce8f4630e934c3fbf880cacd57ef694f2de4773790
-antigravity/en-en/isolated	.agents/skills/as-02-write-spec/SKILL.md	ed34fef5c1bb03fd679b18556cf4697722fd09759b40cafea357c09a31e8d609
+antigravity/en-en/isolated	.agents/skills/as-00-project-setup/SKILL.md	d7934c7b44085054f1742e67e7de9a0799da157c1bd8d6a4b07890c33718d98b
+antigravity/en-en/isolated	.agents/skills/as-01-add-cycles/SKILL.md	1b70b072bb48167836bb9965613538ff2dccf7fc51e207de3ab8462329f7fffe
+antigravity/en-en/isolated	.agents/skills/as-02-write-spec/SKILL.md	aa97901688b5fdcee8886df4395e317cc27c60c6e659a6c3fd70fda44b961c80
 antigravity/en-en/isolated	.agents/skills/as-03a-write-code-plan/SKILL.md	c5aaa3b981c2c3e040d90084595c5d8578c586512182a4f4b616b8aee42f20cc
 antigravity/en-en/isolated	.agents/skills/as-03b-write-test-plan/SKILL.md	75825bf906cc9e39b65966d56838d964bc72367663b3776383abe490cf6253d6
 antigravity/en-en/isolated	.agents/skills/as-04-write-tasks/SKILL.md	8f131a8fa1c31cf4a5f9726feb985812c25a25dd4439ae5e82a66dcd0ead19d9
@@ -485,7 +490,7 @@ antigravity/en-en/isolated	.agents/skills/as-export-doc/SKILL.md	11437c4580f40ea
 antigravity/en-en/isolated	.agents/skills/as-manual-test-plan/SKILL.md	a33a15f75442ab12b2b997460d67a7b587cd01732e66dd866ca76f33b297c7f9
 antigravity/en-en/isolated	.agents/skills/as-quick-flow/SKILL.md	218f81a09e09b0a1907407a961177b7786720585f336054d155ca349a580780c
 antigravity/en-en/isolated	.agents/skills/as-report-alespec-issue/SKILL.md	baff10fd18a7b6a838a4760769006355c16a3c63516b5c76a7390e29a70cb980
-antigravity/en-en/isolated	.agents/skills/as-report-bug/SKILL.md	a1ff65872301e77612157adfda99a0c8839b95bae70c40ca605865629e2bc3ac
+antigravity/en-en/isolated	.agents/skills/as-report-bug/SKILL.md	3e0288455603065dde6fd89e76019ff1442c439853cd2d3b344c3832c17d79fe
 antigravity/en-en/isolated	.agents/skills/as-run-tests/SKILL.md	045c41316fffe9c66aa45486deef48c1b82f176c739080c769dbd7a29780f617
 antigravity/en-en/isolated	.agents/skills/as-synchronize-cycle/SKILL.md	02aa204c68998647ce7b051196017d696923dfda6ceb5a984e124ff7ff14d492
 antigravity/en-en/isolated	.agents/skills/as-validate-quick-flow/SKILL.md	7f1ef76821c74ab05b77cd31ea9483ce2103b215f3e7143a3f7f881bdb1e672a
@@ -528,6 +533,7 @@ antigravity/en-hu/isolated	.agents/scripts/alespec-version.py	59ea7fcfeaadb8f637
 antigravity/en-hu/isolated	.agents/scripts/analyze-gate-check.py	6c1edeb0912025548d8dc8a63911115c1a81befc3cb62411cd7021c488e5481e
 antigravity/en-hu/isolated	.agents/scripts/check-log-append.py	734e4b24a170c79983272cdd9f122d974fb9330c40f336a6dff0aaef0395c4a9
 antigravity/en-hu/isolated	.agents/scripts/contract-guard.py	3ffc2a23dd17e5a114d97c71ccc695a2d31f375f96faecae13173f6c2564fec6
+antigravity/en-hu/isolated	.agents/scripts/cycle-open.py	5a9aebdf57ba4c1e78633c2534e66c2e87850cdea9cf39c6013edd1e0f692755
 antigravity/en-hu/isolated	.agents/scripts/cycle-status.py	722da30d5ebe61c63317a2e02af40bced8d980e6338c453ee1a304591e676cf1
 antigravity/en-hu/isolated	.agents/scripts/doc_parsers.py	354eda06f83892f288a5d3e6ad335cb7acdded417fc8f086d32384597bc85e9d
 antigravity/en-hu/isolated	.agents/scripts/dod-check.py	d761b68b7277dd9e030c569aa3e7ba60e2c7c8151b2583d38ece9bdd3305ae2d
@@ -538,7 +544,7 @@ antigravity/en-hu/isolated	.agents/scripts/failed-validation.py	488ec3d61b397c65
 antigravity/en-hu/isolated	.agents/scripts/failure-counter.py	63445899734c7a9995256038afc53677b6c673175a6c9601a028a904a577468b
 antigravity/en-hu/isolated	.agents/scripts/git-preflight.py	a36e570e485dedbe8e15eeaf93a8c8a81641151491e6ea570f36ec4dd1a61aff
 antigravity/en-hu/isolated	.agents/scripts/issues-readme.md	87230870e5c1125829464e1b62f7db80b6d4eb1c2eb61bf86d74251cdf65f8aa
-antigravity/en-hu/isolated	.agents/scripts/lang-keys.json	551752418c4ab194788b5c354bfc466b583f82034253879a4b45fdbfd33ab848
+antigravity/en-hu/isolated	.agents/scripts/lang-keys.json	064706db41bae2ab3df9b78de91ee6e81fab2578f777a32fa8edfa09c9069542
 antigravity/en-hu/isolated	.agents/scripts/lang_keys.py	0fcd306e160ec0694cf46babb58de1d7c8bed2128897f3a123d2d6b0f5e02aba
 antigravity/en-hu/isolated	.agents/scripts/local-tls.py	99d957f0d5121a3be06e00c487ff1ae80c426dae85267faa9add13f940cab46e
 antigravity/en-hu/isolated	.agents/scripts/main-ahead-check.py	1c15b4b503e8f9d07e45e8733c69a7ab7933aef8fc961c2649d7ba80f136f977
@@ -565,9 +571,9 @@ antigravity/en-hu/isolated	.agents/scripts/validate-gate-check.py	91cb2c1dd414cd
 antigravity/en-hu/isolated	.agents/scripts/version-bump.py	d1c75b01c42ce42b215219d9cf0e4996242fed0944493f28f6bb577d1bffb40a
 antigravity/en-hu/isolated	.agents/scripts/worktree-setup.py	ba9fb67668f7c72bde23fbb455ffa1483c57502f16c2fb77a601e53f1cc730fc
 antigravity/en-hu/isolated	.agents/scripts/write-scope-check.py	79912375b7503c0d3527c955dbd9e3ce66f84e762a32fcd2465300ead2bf8a9d
-antigravity/en-hu/isolated	.agents/skills/as-00-project-setup/SKILL.md	d44b4396c0bc36be1e7352c7e19df46088074e7b9fcf849640ce33174f0e69eb
-antigravity/en-hu/isolated	.agents/skills/as-01-add-cycles/SKILL.md	61f8d45844cf76a52f6c82752b55db344a9ae057ede40f04fa249be119c1cd15
-antigravity/en-hu/isolated	.agents/skills/as-02-write-spec/SKILL.md	bb1bd94a2ba6b1a279cf75db84437d975ca62cce91113ca8f30b53ad14d7375b
+antigravity/en-hu/isolated	.agents/skills/as-00-project-setup/SKILL.md	2bd03907423d90f7783e3028eb25b97e73583487a8e1c8121b0342afe9f5a9c3
+antigravity/en-hu/isolated	.agents/skills/as-01-add-cycles/SKILL.md	6b8b017dcd0007ee8321afa9db549ec6e0764d193e3e9d6791de1823618d19d4
+antigravity/en-hu/isolated	.agents/skills/as-02-write-spec/SKILL.md	e43b294a1ca07d37faf76df6ee52d938aee25a6cebeef329551b874f056e0827
 antigravity/en-hu/isolated	.agents/skills/as-03a-write-code-plan/SKILL.md	3bcd75b16fbc4e3aec1b2caa774d734d7600f6ae3a544ee8992d9d54cd295e26
 antigravity/en-hu/isolated	.agents/skills/as-03b-write-test-plan/SKILL.md	3c7d998bac85c2e54dfbad167192be7c3463b70312aba309c88e63861777c317
 antigravity/en-hu/isolated	.agents/skills/as-04-write-tasks/SKILL.md	a62006de9539047d9051890035b76c1d08dd7dfda710c4fa1467473f61108fa9
@@ -584,7 +590,7 @@ antigravity/en-hu/isolated	.agents/skills/as-export-doc/SKILL.md	a5fb1a836d37438
 antigravity/en-hu/isolated	.agents/skills/as-manual-test-plan/SKILL.md	c12ebac835a233374ccc018f599068a3ed22cd5402beb8096314dd194424df43
 antigravity/en-hu/isolated	.agents/skills/as-quick-flow/SKILL.md	2a85a068e669f42df42545e55281cd4661b8f26b8399b6353b255f1bee431f2e
 antigravity/en-hu/isolated	.agents/skills/as-report-alespec-issue/SKILL.md	d649349ddcd4feb6a59fe135a5e75fd2a680836278857156a79ef18a9ae58f6f
-antigravity/en-hu/isolated	.agents/skills/as-report-bug/SKILL.md	a5fc25f5666813494e1923ecdfdbd7ad683a21237e3ba6d920e083121e594447
+antigravity/en-hu/isolated	.agents/skills/as-report-bug/SKILL.md	52c65762a3d477dea00b1d71fcf25ab045586e32ca5e9b5d783e65045ce6c3ff
 antigravity/en-hu/isolated	.agents/skills/as-run-tests/SKILL.md	c23a163e35ba2b1ba135a04a7d4feba303f38035e1b4d1f8df1dc79ddf83c7a4
 antigravity/en-hu/isolated	.agents/skills/as-synchronize-cycle/SKILL.md	ab8b17d45da12a9f42d5f8380ae7a19b9a3e0376aaf15d017187953948b89510
 antigravity/en-hu/isolated	.agents/skills/as-validate-quick-flow/SKILL.md	c81fe2d780cdb47ed257bcc979ce438ee5e2278626c750b96c2e762baaca815e
@@ -627,6 +633,7 @@ antigravity/hu-en/isolated	.agents/scripts/alespec-version.py	59ea7fcfeaadb8f637
 antigravity/hu-en/isolated	.agents/scripts/analyze-gate-check.py	6c1edeb0912025548d8dc8a63911115c1a81befc3cb62411cd7021c488e5481e
 antigravity/hu-en/isolated	.agents/scripts/check-log-append.py	734e4b24a170c79983272cdd9f122d974fb9330c40f336a6dff0aaef0395c4a9
 antigravity/hu-en/isolated	.agents/scripts/contract-guard.py	3ffc2a23dd17e5a114d97c71ccc695a2d31f375f96faecae13173f6c2564fec6
+antigravity/hu-en/isolated	.agents/scripts/cycle-open.py	5a9aebdf57ba4c1e78633c2534e66c2e87850cdea9cf39c6013edd1e0f692755
 antigravity/hu-en/isolated	.agents/scripts/cycle-status.py	722da30d5ebe61c63317a2e02af40bced8d980e6338c453ee1a304591e676cf1
 antigravity/hu-en/isolated	.agents/scripts/doc_parsers.py	354eda06f83892f288a5d3e6ad335cb7acdded417fc8f086d32384597bc85e9d
 antigravity/hu-en/isolated	.agents/scripts/dod-check.py	d761b68b7277dd9e030c569aa3e7ba60e2c7c8151b2583d38ece9bdd3305ae2d
@@ -637,7 +644,7 @@ antigravity/hu-en/isolated	.agents/scripts/failed-validation.py	488ec3d61b397c65
 antigravity/hu-en/isolated	.agents/scripts/failure-counter.py	63445899734c7a9995256038afc53677b6c673175a6c9601a028a904a577468b
 antigravity/hu-en/isolated	.agents/scripts/git-preflight.py	a36e570e485dedbe8e15eeaf93a8c8a81641151491e6ea570f36ec4dd1a61aff
 antigravity/hu-en/isolated	.agents/scripts/issues-readme.md	c4ed9dc28a56613e1d7cd51c72bd6d2003ea0a0d2a04f7f723d3cb3a53fcd545
-antigravity/hu-en/isolated	.agents/scripts/lang-keys.json	a05986f58a4257d88e977b619b15822ddf04d6a04051c2fa071e9df2dac0c976
+antigravity/hu-en/isolated	.agents/scripts/lang-keys.json	631f11b3e9c070eb1774fa58261304fce8504043ae0534d5b99fbda46846444d
 antigravity/hu-en/isolated	.agents/scripts/lang_keys.py	0fcd306e160ec0694cf46babb58de1d7c8bed2128897f3a123d2d6b0f5e02aba
 antigravity/hu-en/isolated	.agents/scripts/local-tls.py	99d957f0d5121a3be06e00c487ff1ae80c426dae85267faa9add13f940cab46e
 antigravity/hu-en/isolated	.agents/scripts/main-ahead-check.py	1c15b4b503e8f9d07e45e8733c69a7ab7933aef8fc961c2649d7ba80f136f977
@@ -664,9 +671,9 @@ antigravity/hu-en/isolated	.agents/scripts/validate-gate-check.py	91cb2c1dd414cd
 antigravity/hu-en/isolated	.agents/scripts/version-bump.py	d1c75b01c42ce42b215219d9cf0e4996242fed0944493f28f6bb577d1bffb40a
 antigravity/hu-en/isolated	.agents/scripts/worktree-setup.py	ba9fb67668f7c72bde23fbb455ffa1483c57502f16c2fb77a601e53f1cc730fc
 antigravity/hu-en/isolated	.agents/scripts/write-scope-check.py	79912375b7503c0d3527c955dbd9e3ce66f84e762a32fcd2465300ead2bf8a9d
-antigravity/hu-en/isolated	.agents/skills/as-00-project-setup/SKILL.md	ce9ed5db9be2b4202777cf75c812c8c7124f666b2b127d57736ef345a6016927
-antigravity/hu-en/isolated	.agents/skills/as-01-add-cycles/SKILL.md	d1f9e7de715ad54612b57caa0957a572a8f47f33a444ed935a7741b070912bb2
-antigravity/hu-en/isolated	.agents/skills/as-02-write-spec/SKILL.md	36c20377502e9d514444ece0cabf1e228ccc364066e0a7865061f79fadf3722e
+antigravity/hu-en/isolated	.agents/skills/as-00-project-setup/SKILL.md	824f26a0044b95ebe7de3504ab537b9597e796c3686ec77eafd46d7752aa53d0
+antigravity/hu-en/isolated	.agents/skills/as-01-add-cycles/SKILL.md	9c27d3bb60cc3710aff1560e0706f9a0691769c501dd405deef2a956c44830a2
+antigravity/hu-en/isolated	.agents/skills/as-02-write-spec/SKILL.md	38f8f98f64df99c96aa44470bfb3f7bfade5e92deef041695a95d2c4e218358a
 antigravity/hu-en/isolated	.agents/skills/as-03a-write-code-plan/SKILL.md	35fce7ad8e114d1ecec113d3698f3ebc01b7b3404936849a1198ba9adb436d06
 antigravity/hu-en/isolated	.agents/skills/as-03b-write-test-plan/SKILL.md	c34de04adbc0e2394a1300c0f244d6543a49ffaa0dcbebe2d2f3d7c5e9e7564c
 antigravity/hu-en/isolated	.agents/skills/as-04-write-tasks/SKILL.md	be78e74c986e8ef9a9b8bc63dc6bd69af74d43b77ae192936e6ede45f3ad13f0
@@ -683,7 +690,7 @@ antigravity/hu-en/isolated	.agents/skills/as-export-doc/SKILL.md	0c53ecc555fb765
 antigravity/hu-en/isolated	.agents/skills/as-manual-test-plan/SKILL.md	d69af59961d75c12287e010b825e1a7d39e56c98a21c4f90dc31926c4e1631d0
 antigravity/hu-en/isolated	.agents/skills/as-quick-flow/SKILL.md	4ee94e6d4181d3a379805c9ea53fd9fd63b63d8d99d7e7f262d1b6ed4fb0820b
 antigravity/hu-en/isolated	.agents/skills/as-report-alespec-issue/SKILL.md	e88cad95dda0955bdee98015941d23d8519c380a2f2409cfe2a89e1ec1232cdb
-antigravity/hu-en/isolated	.agents/skills/as-report-bug/SKILL.md	6d500b92633c5d68183976d8fd725f22201fbb2e6818ba9561574d38f638b7df
+antigravity/hu-en/isolated	.agents/skills/as-report-bug/SKILL.md	3636cc27ab245d019bd65ba673dc5529f4bc13a730d37df36b258f9434080701
 antigravity/hu-en/isolated	.agents/skills/as-run-tests/SKILL.md	2a1177d9624da0c3d4f74f3815197edf9c973ff819fd72232ee361331f346a9d
 antigravity/hu-en/isolated	.agents/skills/as-synchronize-cycle/SKILL.md	cbd620c501fe098a115ade4ca6668382fab0d95f2b5b9c289bd8ddd36a4097eb
 antigravity/hu-en/isolated	.agents/skills/as-validate-quick-flow/SKILL.md	ac69c9f338114d43f1b617eb1ea93bda2d42f06c989381f02468938c87d2fa10
@@ -726,6 +733,7 @@ antigravity/hu-hu/isolated	.agents/scripts/alespec-version.py	59ea7fcfeaadb8f637
 antigravity/hu-hu/isolated	.agents/scripts/analyze-gate-check.py	6c1edeb0912025548d8dc8a63911115c1a81befc3cb62411cd7021c488e5481e
 antigravity/hu-hu/isolated	.agents/scripts/check-log-append.py	734e4b24a170c79983272cdd9f122d974fb9330c40f336a6dff0aaef0395c4a9
 antigravity/hu-hu/isolated	.agents/scripts/contract-guard.py	3ffc2a23dd17e5a114d97c71ccc695a2d31f375f96faecae13173f6c2564fec6
+antigravity/hu-hu/isolated	.agents/scripts/cycle-open.py	5a9aebdf57ba4c1e78633c2534e66c2e87850cdea9cf39c6013edd1e0f692755
 antigravity/hu-hu/isolated	.agents/scripts/cycle-status.py	722da30d5ebe61c63317a2e02af40bced8d980e6338c453ee1a304591e676cf1
 antigravity/hu-hu/isolated	.agents/scripts/doc_parsers.py	354eda06f83892f288a5d3e6ad335cb7acdded417fc8f086d32384597bc85e9d
 antigravity/hu-hu/isolated	.agents/scripts/dod-check.py	d761b68b7277dd9e030c569aa3e7ba60e2c7c8151b2583d38ece9bdd3305ae2d
@@ -736,7 +744,7 @@ antigravity/hu-hu/isolated	.agents/scripts/failed-validation.py	488ec3d61b397c65
 antigravity/hu-hu/isolated	.agents/scripts/failure-counter.py	63445899734c7a9995256038afc53677b6c673175a6c9601a028a904a577468b
 antigravity/hu-hu/isolated	.agents/scripts/git-preflight.py	a36e570e485dedbe8e15eeaf93a8c8a81641151491e6ea570f36ec4dd1a61aff
 antigravity/hu-hu/isolated	.agents/scripts/issues-readme.md	87230870e5c1125829464e1b62f7db80b6d4eb1c2eb61bf86d74251cdf65f8aa
-antigravity/hu-hu/isolated	.agents/scripts/lang-keys.json	551752418c4ab194788b5c354bfc466b583f82034253879a4b45fdbfd33ab848
+antigravity/hu-hu/isolated	.agents/scripts/lang-keys.json	064706db41bae2ab3df9b78de91ee6e81fab2578f777a32fa8edfa09c9069542
 antigravity/hu-hu/isolated	.agents/scripts/lang_keys.py	0fcd306e160ec0694cf46babb58de1d7c8bed2128897f3a123d2d6b0f5e02aba
 antigravity/hu-hu/isolated	.agents/scripts/local-tls.py	99d957f0d5121a3be06e00c487ff1ae80c426dae85267faa9add13f940cab46e
 antigravity/hu-hu/isolated	.agents/scripts/main-ahead-check.py	1c15b4b503e8f9d07e45e8733c69a7ab7933aef8fc961c2649d7ba80f136f977
@@ -763,9 +771,9 @@ antigravity/hu-hu/isolated	.agents/scripts/validate-gate-check.py	91cb2c1dd414cd
 antigravity/hu-hu/isolated	.agents/scripts/version-bump.py	d1c75b01c42ce42b215219d9cf0e4996242fed0944493f28f6bb577d1bffb40a
 antigravity/hu-hu/isolated	.agents/scripts/worktree-setup.py	ba9fb67668f7c72bde23fbb455ffa1483c57502f16c2fb77a601e53f1cc730fc
 antigravity/hu-hu/isolated	.agents/scripts/write-scope-check.py	79912375b7503c0d3527c955dbd9e3ce66f84e762a32fcd2465300ead2bf8a9d
-antigravity/hu-hu/isolated	.agents/skills/as-00-project-setup/SKILL.md	9bf8ffe8f05024b5fc55f86b31329f9d74dd3db7a7fcbbeba956cabc4915f438
-antigravity/hu-hu/isolated	.agents/skills/as-01-add-cycles/SKILL.md	b3724e2a3c39957d85c4448b37fa22ed4542c1adf0fc19acdcd51e39cf88b5eb
-antigravity/hu-hu/isolated	.agents/skills/as-02-write-spec/SKILL.md	83cea3b90f0f4142006df56fea0f0e5609d6dfe9ea1458230f4327582a3e0e36
+antigravity/hu-hu/isolated	.agents/skills/as-00-project-setup/SKILL.md	5ce959705b63074b44d4326d11528bdfa48aa57c3143f1a5644f0a3f4fb4a2de
+antigravity/hu-hu/isolated	.agents/skills/as-01-add-cycles/SKILL.md	9bde255b0dda87d088bd494c146bb0c56c510b1dc555d97eca59615717c29239
+antigravity/hu-hu/isolated	.agents/skills/as-02-write-spec/SKILL.md	ab22d9b54ef23c5ce5f9f9f982e25c495c71d87bc36413654222dfb551d66208
 antigravity/hu-hu/isolated	.agents/skills/as-03a-write-code-plan/SKILL.md	79c74fa1c9af50c3125bf6f3e35604fa21762ffb0a3b319c06c949b1b5d4e212
 antigravity/hu-hu/isolated	.agents/skills/as-03b-write-test-plan/SKILL.md	e84f8ce575d503cb9970ab173e145f8daccbfa13dcd64727192953a7a4429716
 antigravity/hu-hu/isolated	.agents/skills/as-04-write-tasks/SKILL.md	2c56316c5cd4ab3a982eb7a6c2faba3e4b23a2b23d01fe35183f4e67254279f0
@@ -782,7 +790,7 @@ antigravity/hu-hu/isolated	.agents/skills/as-export-doc/SKILL.md	b049b0489253a42
 antigravity/hu-hu/isolated	.agents/skills/as-manual-test-plan/SKILL.md	bfcfaadf9ec99d618ca89681de3075d80cb2ccb2dc9361bf537d492cb9409bb6
 antigravity/hu-hu/isolated	.agents/skills/as-quick-flow/SKILL.md	098da62ac87acf2d33b403ee53e5fc7b549d776de5856bae862af47a03ff69e8
 antigravity/hu-hu/isolated	.agents/skills/as-report-alespec-issue/SKILL.md	c1ab8b0ac96045b86684235ae0e796bee314706e8485ca229121015309fff6b5
-antigravity/hu-hu/isolated	.agents/skills/as-report-bug/SKILL.md	bddc3f47eb288d097f586890d8a859fcf9589f71c8bb7ebaf56646e59cec9617
+antigravity/hu-hu/isolated	.agents/skills/as-report-bug/SKILL.md	caeb9927bdd5fa3a40d264ad442900cdcc3d8286d9d172c8087ec8f2a882af68
 antigravity/hu-hu/isolated	.agents/skills/as-run-tests/SKILL.md	4aa1a7f27ec92f797cac8a4d4a90e078cbdab619a7079ac99d4646a0f7ccbaac
 antigravity/hu-hu/isolated	.agents/skills/as-synchronize-cycle/SKILL.md	5fd1dfa9b0e5610cbecab7f967da0c6a473dc1d577dd17f8057a1c2448d15f09
 antigravity/hu-hu/isolated	.agents/skills/as-validate-quick-flow/SKILL.md	7fda3acb2557a354379b154cd2a7f622e50a0d81a3105d8c22f3633f00ff01d7
@@ -830,6 +838,7 @@ claude/en-en/isolated	.claude/scripts/alespec-version.py	59ea7fcfeaadb8f637b2e44
 claude/en-en/isolated	.claude/scripts/analyze-gate-check.py	6c1edeb0912025548d8dc8a63911115c1a81befc3cb62411cd7021c488e5481e
 claude/en-en/isolated	.claude/scripts/check-log-append.py	734e4b24a170c79983272cdd9f122d974fb9330c40f336a6dff0aaef0395c4a9
 claude/en-en/isolated	.claude/scripts/contract-guard.py	3ffc2a23dd17e5a114d97c71ccc695a2d31f375f96faecae13173f6c2564fec6
+claude/en-en/isolated	.claude/scripts/cycle-open.py	5a9aebdf57ba4c1e78633c2534e66c2e87850cdea9cf39c6013edd1e0f692755
 claude/en-en/isolated	.claude/scripts/cycle-status.py	722da30d5ebe61c63317a2e02af40bced8d980e6338c453ee1a304591e676cf1
 claude/en-en/isolated	.claude/scripts/doc_parsers.py	354eda06f83892f288a5d3e6ad335cb7acdded417fc8f086d32384597bc85e9d
 claude/en-en/isolated	.claude/scripts/dod-check.py	d761b68b7277dd9e030c569aa3e7ba60e2c7c8151b2583d38ece9bdd3305ae2d
@@ -840,7 +849,7 @@ claude/en-en/isolated	.claude/scripts/failed-validation.py	488ec3d61b397c655d77a
 claude/en-en/isolated	.claude/scripts/failure-counter.py	63445899734c7a9995256038afc53677b6c673175a6c9601a028a904a577468b
 claude/en-en/isolated	.claude/scripts/git-preflight.py	a36e570e485dedbe8e15eeaf93a8c8a81641151491e6ea570f36ec4dd1a61aff
 claude/en-en/isolated	.claude/scripts/issues-readme.md	c4ed9dc28a56613e1d7cd51c72bd6d2003ea0a0d2a04f7f723d3cb3a53fcd545
-claude/en-en/isolated	.claude/scripts/lang-keys.json	a05986f58a4257d88e977b619b15822ddf04d6a04051c2fa071e9df2dac0c976
+claude/en-en/isolated	.claude/scripts/lang-keys.json	631f11b3e9c070eb1774fa58261304fce8504043ae0534d5b99fbda46846444d
 claude/en-en/isolated	.claude/scripts/lang_keys.py	0fcd306e160ec0694cf46babb58de1d7c8bed2128897f3a123d2d6b0f5e02aba
 claude/en-en/isolated	.claude/scripts/local-tls.py	99d957f0d5121a3be06e00c487ff1ae80c426dae85267faa9add13f940cab46e
 claude/en-en/isolated	.claude/scripts/main-ahead-check.py	1c15b4b503e8f9d07e45e8733c69a7ab7933aef8fc961c2649d7ba80f136f977
@@ -868,9 +877,9 @@ claude/en-en/isolated	.claude/scripts/version-bump.py	d1c75b01c42ce42b215219d9cf
 claude/en-en/isolated	.claude/scripts/worktree-setup.py	ba9fb67668f7c72bde23fbb455ffa1483c57502f16c2fb77a601e53f1cc730fc
 claude/en-en/isolated	.claude/scripts/write-scope-check.py	79912375b7503c0d3527c955dbd9e3ce66f84e762a32fcd2465300ead2bf8a9d
 claude/en-en/isolated	.claude/settings.json	a8ef3d219468e92c6dc0684725e6a0846b7ed967a2331768adafc127a42470de
-claude/en-en/isolated	.claude/skills/as-00-project-setup/SKILL.md	0b07c2d1d1aab8baa6c7f7027fdaf0ac2723b7e3f2077842caf66644cb35ceaf
-claude/en-en/isolated	.claude/skills/as-01-add-cycles/SKILL.md	2c40e15aa95d606b412a6488f15a6025c5bc32ec7bb655cc2f4a8256bde8dc1b
-claude/en-en/isolated	.claude/skills/as-02-write-spec/SKILL.md	1f818bf3e3675c5fece784c2d22b55bf39af7b9577fb927452aa20c7249c02db
+claude/en-en/isolated	.claude/skills/as-00-project-setup/SKILL.md	4f8b5416016ebe62fa3fa0fabeef3e0f6d732ee1582a915f9ac273c5f8da10f6
+claude/en-en/isolated	.claude/skills/as-01-add-cycles/SKILL.md	f2ba37e076d32cf1d2f1c30820f860d12d4507ca7156c705fbdac991842a5683
+claude/en-en/isolated	.claude/skills/as-02-write-spec/SKILL.md	f63dbaba6ed74a78561e808ded21bccee2f26b64de6ba018d2a305385bd6c891
 claude/en-en/isolated	.claude/skills/as-03a-write-code-plan/SKILL.md	eae2841034e1268f536cc84083b70a3c672217364b3873125920a902081ed360
 claude/en-en/isolated	.claude/skills/as-03b-write-test-plan/SKILL.md	57f54ec92ae6961041a8a2887fafa1537bb12b7bd0c8b1ed2276e4964c5cc8b5
 claude/en-en/isolated	.claude/skills/as-04-write-tasks/SKILL.md	ed17fdb5bc4ccd2628688a6b3ebfa7e453fe0d50f220a043f28803034f00a600
@@ -887,7 +896,7 @@ claude/en-en/isolated	.claude/skills/as-export-doc/SKILL.md	c7bc6c59f462736c4699
 claude/en-en/isolated	.claude/skills/as-manual-test-plan/SKILL.md	49c6d8078a36a66b3b63284920b1239951116837a0106e44370835d95980c1aa
 claude/en-en/isolated	.claude/skills/as-quick-flow/SKILL.md	e312572c257628a8c2e1cf62f8ccc0fc5bf1fbe05de4e03134c0147abc25bbb7
 claude/en-en/isolated	.claude/skills/as-report-alespec-issue/SKILL.md	dbc5adc5b00e2ad93441b487e8989cc3656877b6e8f76943314748bba39ad66c
-claude/en-en/isolated	.claude/skills/as-report-bug/SKILL.md	1205a91d0538f0a5b3994f68b17b5f7ad34484619370436e0a685c505e82631a
+claude/en-en/isolated	.claude/skills/as-report-bug/SKILL.md	5014d55fbe09c60f2d30820d4ba9cdd66fb3bdb0d2fa2d9d66f8813a6444d033
 claude/en-en/isolated	.claude/skills/as-run-tests/SKILL.md	8da4ba0954ca98f186b9da71c5fa077beac918a4be0aba29e9e67c7101a6e37e
 claude/en-en/isolated	.claude/skills/as-synchronize-cycle/SKILL.md	6dad5c1f09cfe1b5f909392a01b2f0ebde8066bacd49796ae623983ab16df663
 claude/en-en/isolated	.claude/skills/as-validate-quick-flow/SKILL.md	4ebe9eb14ff533c9ca6d4e3799232d3c441dd6eb9b8acea99563e2509c96f273
@@ -930,6 +939,7 @@ claude/en-hu/isolated	.claude/scripts/alespec-version.py	59ea7fcfeaadb8f637b2e44
 claude/en-hu/isolated	.claude/scripts/analyze-gate-check.py	6c1edeb0912025548d8dc8a63911115c1a81befc3cb62411cd7021c488e5481e
 claude/en-hu/isolated	.claude/scripts/check-log-append.py	734e4b24a170c79983272cdd9f122d974fb9330c40f336a6dff0aaef0395c4a9
 claude/en-hu/isolated	.claude/scripts/contract-guard.py	3ffc2a23dd17e5a114d97c71ccc695a2d31f375f96faecae13173f6c2564fec6
+claude/en-hu/isolated	.claude/scripts/cycle-open.py	5a9aebdf57ba4c1e78633c2534e66c2e87850cdea9cf39c6013edd1e0f692755
 claude/en-hu/isolated	.claude/scripts/cycle-status.py	722da30d5ebe61c63317a2e02af40bced8d980e6338c453ee1a304591e676cf1
 claude/en-hu/isolated	.claude/scripts/doc_parsers.py	354eda06f83892f288a5d3e6ad335cb7acdded417fc8f086d32384597bc85e9d
 claude/en-hu/isolated	.claude/scripts/dod-check.py	d761b68b7277dd9e030c569aa3e7ba60e2c7c8151b2583d38ece9bdd3305ae2d
@@ -940,7 +950,7 @@ claude/en-hu/isolated	.claude/scripts/failed-validation.py	488ec3d61b397c655d77a
 claude/en-hu/isolated	.claude/scripts/failure-counter.py	63445899734c7a9995256038afc53677b6c673175a6c9601a028a904a577468b
 claude/en-hu/isolated	.claude/scripts/git-preflight.py	a36e570e485dedbe8e15eeaf93a8c8a81641151491e6ea570f36ec4dd1a61aff
 claude/en-hu/isolated	.claude/scripts/issues-readme.md	87230870e5c1125829464e1b62f7db80b6d4eb1c2eb61bf86d74251cdf65f8aa
-claude/en-hu/isolated	.claude/scripts/lang-keys.json	551752418c4ab194788b5c354bfc466b583f82034253879a4b45fdbfd33ab848
+claude/en-hu/isolated	.claude/scripts/lang-keys.json	064706db41bae2ab3df9b78de91ee6e81fab2578f777a32fa8edfa09c9069542
 claude/en-hu/isolated	.claude/scripts/lang_keys.py	0fcd306e160ec0694cf46babb58de1d7c8bed2128897f3a123d2d6b0f5e02aba
 claude/en-hu/isolated	.claude/scripts/local-tls.py	99d957f0d5121a3be06e00c487ff1ae80c426dae85267faa9add13f940cab46e
 claude/en-hu/isolated	.claude/scripts/main-ahead-check.py	1c15b4b503e8f9d07e45e8733c69a7ab7933aef8fc961c2649d7ba80f136f977
@@ -968,9 +978,9 @@ claude/en-hu/isolated	.claude/scripts/version-bump.py	d1c75b01c42ce42b215219d9cf
 claude/en-hu/isolated	.claude/scripts/worktree-setup.py	ba9fb67668f7c72bde23fbb455ffa1483c57502f16c2fb77a601e53f1cc730fc
 claude/en-hu/isolated	.claude/scripts/write-scope-check.py	79912375b7503c0d3527c955dbd9e3ce66f84e762a32fcd2465300ead2bf8a9d
 claude/en-hu/isolated	.claude/settings.json	a8ef3d219468e92c6dc0684725e6a0846b7ed967a2331768adafc127a42470de
-claude/en-hu/isolated	.claude/skills/as-00-project-setup/SKILL.md	6060349adb4370aaf3fe9b5578b493b059ac9609aaa59c01ef25553af894376c
-claude/en-hu/isolated	.claude/skills/as-01-add-cycles/SKILL.md	6769eaf0b1573df8e1b0ce93de4ce3c0fd31ef99de6d8ac01d8c2506b847a429
-claude/en-hu/isolated	.claude/skills/as-02-write-spec/SKILL.md	87f156398e43fa97d6bbfc32ff7eb29fbe33a13d0e3ad9297fa6b4f33d7adc94
+claude/en-hu/isolated	.claude/skills/as-00-project-setup/SKILL.md	b866e5d187f9f76ef07e6880324b19c8c4aaf804215d3a4ebba11bc04ee99dac
+claude/en-hu/isolated	.claude/skills/as-01-add-cycles/SKILL.md	7d0761d7c208ffd753327239a8d2ea05cc45cea0329fe916f715c651a70672fe
+claude/en-hu/isolated	.claude/skills/as-02-write-spec/SKILL.md	b526af1e5cc042c15f9e1ff2e7874d6a414f88e9f416419fdf2931d807d54b42
 claude/en-hu/isolated	.claude/skills/as-03a-write-code-plan/SKILL.md	caefc38d0b9837c7520187839957f112412a67d7e481d6731b36175859a71729
 claude/en-hu/isolated	.claude/skills/as-03b-write-test-plan/SKILL.md	7d320ca8b6036c20537f0d5b556e2bbb1e9aa788da23785c4885c96fd79d001a
 claude/en-hu/isolated	.claude/skills/as-04-write-tasks/SKILL.md	da1db1e4c51acaa8b6331d4be4e4aae914d717ad44a89559ecfcc6f0ca927056
@@ -987,7 +997,7 @@ claude/en-hu/isolated	.claude/skills/as-export-doc/SKILL.md	a0730600e5465a1c657d
 claude/en-hu/isolated	.claude/skills/as-manual-test-plan/SKILL.md	d08b4320162eadf61bccd75224e900ae2edeb970598afad941251274178e21df
 claude/en-hu/isolated	.claude/skills/as-quick-flow/SKILL.md	5754d83c522385ce79d1e2512a0a5a6b9cb9544a2bfed973c0ba30c35057ed7d
 claude/en-hu/isolated	.claude/skills/as-report-alespec-issue/SKILL.md	b6b04ac360f2cf3f47398fea2ef95db7eaf1fcd3215bf26ca1071530195044d4
-claude/en-hu/isolated	.claude/skills/as-report-bug/SKILL.md	81b39cf97961a380f21ae4a4e4e1a55bc4644ba8ec07b20ba357016962c557c1
+claude/en-hu/isolated	.claude/skills/as-report-bug/SKILL.md	07eaa2d7cb71b4fc43063afa758e799393d2685f836a7de0fc337dc51f87a4c5
 claude/en-hu/isolated	.claude/skills/as-run-tests/SKILL.md	8b21b1810fff67270e850435ab74b277dbb0a306fcf0b67800437eefc4cd8d45
 claude/en-hu/isolated	.claude/skills/as-synchronize-cycle/SKILL.md	91c5e601e0f557f7dd9b0bdc28e1a062e7a0d44344cb0275191e79c2d5f73c3a
 claude/en-hu/isolated	.claude/skills/as-validate-quick-flow/SKILL.md	60ca1651a605e9586b96b207c7af59ee816cc49ba6dd6de85ee5ae7ca44539ce
@@ -1030,6 +1040,7 @@ claude/hu-en/isolated	.claude/scripts/alespec-version.py	59ea7fcfeaadb8f637b2e44
 claude/hu-en/isolated	.claude/scripts/analyze-gate-check.py	6c1edeb0912025548d8dc8a63911115c1a81befc3cb62411cd7021c488e5481e
 claude/hu-en/isolated	.claude/scripts/check-log-append.py	734e4b24a170c79983272cdd9f122d974fb9330c40f336a6dff0aaef0395c4a9
 claude/hu-en/isolated	.claude/scripts/contract-guard.py	3ffc2a23dd17e5a114d97c71ccc695a2d31f375f96faecae13173f6c2564fec6
+claude/hu-en/isolated	.claude/scripts/cycle-open.py	5a9aebdf57ba4c1e78633c2534e66c2e87850cdea9cf39c6013edd1e0f692755
 claude/hu-en/isolated	.claude/scripts/cycle-status.py	722da30d5ebe61c63317a2e02af40bced8d980e6338c453ee1a304591e676cf1
 claude/hu-en/isolated	.claude/scripts/doc_parsers.py	354eda06f83892f288a5d3e6ad335cb7acdded417fc8f086d32384597bc85e9d
 claude/hu-en/isolated	.claude/scripts/dod-check.py	d761b68b7277dd9e030c569aa3e7ba60e2c7c8151b2583d38ece9bdd3305ae2d
@@ -1040,7 +1051,7 @@ claude/hu-en/isolated	.claude/scripts/failed-validation.py	488ec3d61b397c655d77a
 claude/hu-en/isolated	.claude/scripts/failure-counter.py	63445899734c7a9995256038afc53677b6c673175a6c9601a028a904a577468b
 claude/hu-en/isolated	.claude/scripts/git-preflight.py	a36e570e485dedbe8e15eeaf93a8c8a81641151491e6ea570f36ec4dd1a61aff
 claude/hu-en/isolated	.claude/scripts/issues-readme.md	c4ed9dc28a56613e1d7cd51c72bd6d2003ea0a0d2a04f7f723d3cb3a53fcd545
-claude/hu-en/isolated	.claude/scripts/lang-keys.json	a05986f58a4257d88e977b619b15822ddf04d6a04051c2fa071e9df2dac0c976
+claude/hu-en/isolated	.claude/scripts/lang-keys.json	631f11b3e9c070eb1774fa58261304fce8504043ae0534d5b99fbda46846444d
 claude/hu-en/isolated	.claude/scripts/lang_keys.py	0fcd306e160ec0694cf46babb58de1d7c8bed2128897f3a123d2d6b0f5e02aba
 claude/hu-en/isolated	.claude/scripts/local-tls.py	99d957f0d5121a3be06e00c487ff1ae80c426dae85267faa9add13f940cab46e
 claude/hu-en/isolated	.claude/scripts/main-ahead-check.py	1c15b4b503e8f9d07e45e8733c69a7ab7933aef8fc961c2649d7ba80f136f977
@@ -1068,9 +1079,9 @@ claude/hu-en/isolated	.claude/scripts/version-bump.py	d1c75b01c42ce42b215219d9cf
 claude/hu-en/isolated	.claude/scripts/worktree-setup.py	ba9fb67668f7c72bde23fbb455ffa1483c57502f16c2fb77a601e53f1cc730fc
 claude/hu-en/isolated	.claude/scripts/write-scope-check.py	79912375b7503c0d3527c955dbd9e3ce66f84e762a32fcd2465300ead2bf8a9d
 claude/hu-en/isolated	.claude/settings.json	a8ef3d219468e92c6dc0684725e6a0846b7ed967a2331768adafc127a42470de
-claude/hu-en/isolated	.claude/skills/as-00-project-setup/SKILL.md	2e8588ff26af70bb64bd3ce78f496cf236cee4d5d5f23047570919237ead9631
-claude/hu-en/isolated	.claude/skills/as-01-add-cycles/SKILL.md	f2a87743649e3484091bf953af0554d8b8e8b88a7872d6906f741472f4f7b47a
-claude/hu-en/isolated	.claude/skills/as-02-write-spec/SKILL.md	03ddb26a0486c6f4d15fb3badf6946ff594e18186a159d2694a3ab032ee6f77f
+claude/hu-en/isolated	.claude/skills/as-00-project-setup/SKILL.md	a0e84545b80a719fa41b63995b84f5083179bdff57fe73c7d3999e6a7bafd9c9
+claude/hu-en/isolated	.claude/skills/as-01-add-cycles/SKILL.md	0bc2279c3e93d3a2c9ce8b8ccfa4b868221b52ea1c8494c2d329bc4b1c9aff46
+claude/hu-en/isolated	.claude/skills/as-02-write-spec/SKILL.md	c0a7c86c881982fd3e4ebd6bce0902d72a3507fb7cf433e166315869ded0aede
 claude/hu-en/isolated	.claude/skills/as-03a-write-code-plan/SKILL.md	0c892ffdf82171e7eb4e790da33f164c54cbe5c9f798275e1d4be23b82750583
 claude/hu-en/isolated	.claude/skills/as-03b-write-test-plan/SKILL.md	1ebd739d40b46dd8fc2fe451abd9402d336e7b0eff97b66f7ffd37706e6b64f0
 claude/hu-en/isolated	.claude/skills/as-04-write-tasks/SKILL.md	9af9b8bd107bbbcb9a13afde2048f06a72817b2257a776b511af2e812caa5fb3
@@ -1087,7 +1098,7 @@ claude/hu-en/isolated	.claude/skills/as-export-doc/SKILL.md	2643d708fbb8a78f7730
 claude/hu-en/isolated	.claude/skills/as-manual-test-plan/SKILL.md	74555789b32a91fbe607e492af30e202bd4929785b142311db8acd0177f7caf9
 claude/hu-en/isolated	.claude/skills/as-quick-flow/SKILL.md	163b12f0bb2e9447f5627e05e6947f7ea187225715898034c6d0cc134f003436
 claude/hu-en/isolated	.claude/skills/as-report-alespec-issue/SKILL.md	6c6e9f14b22deac93de2b742fb994cedf9e44d8b7c6901d31a3dfa97f76a52f5
-claude/hu-en/isolated	.claude/skills/as-report-bug/SKILL.md	49c77f785fc6bd0c57b4243da685692686f902078910aae05f1b48e82073c9bb
+claude/hu-en/isolated	.claude/skills/as-report-bug/SKILL.md	4b348f25ced83061c0123dc75287a362bc6c853cb8bd1aae77758394536d4b7f
 claude/hu-en/isolated	.claude/skills/as-run-tests/SKILL.md	affa26547f1a1d3fb4697c417fdf5990ea178a4ff1f4e8e8f742977a59107a72
 claude/hu-en/isolated	.claude/skills/as-synchronize-cycle/SKILL.md	51098b2c0d455ef1940601bc507276eaa7c7ea634eb2a5ac94e43868bc298b8c
 claude/hu-en/isolated	.claude/skills/as-validate-quick-flow/SKILL.md	84108b1f5a07580931a0324b5e194376f1c81d80cf84788a0c5aa0477479ec82
@@ -1130,6 +1141,7 @@ claude/hu-hu/isolated	.claude/scripts/alespec-version.py	59ea7fcfeaadb8f637b2e44
 claude/hu-hu/isolated	.claude/scripts/analyze-gate-check.py	6c1edeb0912025548d8dc8a63911115c1a81befc3cb62411cd7021c488e5481e
 claude/hu-hu/isolated	.claude/scripts/check-log-append.py	734e4b24a170c79983272cdd9f122d974fb9330c40f336a6dff0aaef0395c4a9
 claude/hu-hu/isolated	.claude/scripts/contract-guard.py	3ffc2a23dd17e5a114d97c71ccc695a2d31f375f96faecae13173f6c2564fec6
+claude/hu-hu/isolated	.claude/scripts/cycle-open.py	5a9aebdf57ba4c1e78633c2534e66c2e87850cdea9cf39c6013edd1e0f692755
 claude/hu-hu/isolated	.claude/scripts/cycle-status.py	722da30d5ebe61c63317a2e02af40bced8d980e6338c453ee1a304591e676cf1
 claude/hu-hu/isolated	.claude/scripts/doc_parsers.py	354eda06f83892f288a5d3e6ad335cb7acdded417fc8f086d32384597bc85e9d
 claude/hu-hu/isolated	.claude/scripts/dod-check.py	d761b68b7277dd9e030c569aa3e7ba60e2c7c8151b2583d38ece9bdd3305ae2d
@@ -1140,7 +1152,7 @@ claude/hu-hu/isolated	.claude/scripts/failed-validation.py	488ec3d61b397c655d77a
 claude/hu-hu/isolated	.claude/scripts/failure-counter.py	63445899734c7a9995256038afc53677b6c673175a6c9601a028a904a577468b
 claude/hu-hu/isolated	.claude/scripts/git-preflight.py	a36e570e485dedbe8e15eeaf93a8c8a81641151491e6ea570f36ec4dd1a61aff
 claude/hu-hu/isolated	.claude/scripts/issues-readme.md	87230870e5c1125829464e1b62f7db80b6d4eb1c2eb61bf86d74251cdf65f8aa
-claude/hu-hu/isolated	.claude/scripts/lang-keys.json	551752418c4ab194788b5c354bfc466b583f82034253879a4b45fdbfd33ab848
+claude/hu-hu/isolated	.claude/scripts/lang-keys.json	064706db41bae2ab3df9b78de91ee6e81fab2578f777a32fa8edfa09c9069542
 claude/hu-hu/isolated	.claude/scripts/lang_keys.py	0fcd306e160ec0694cf46babb58de1d7c8bed2128897f3a123d2d6b0f5e02aba
 claude/hu-hu/isolated	.claude/scripts/local-tls.py	99d957f0d5121a3be06e00c487ff1ae80c426dae85267faa9add13f940cab46e
 claude/hu-hu/isolated	.claude/scripts/main-ahead-check.py	1c15b4b503e8f9d07e45e8733c69a7ab7933aef8fc961c2649d7ba80f136f977
@@ -1168,9 +1180,9 @@ claude/hu-hu/isolated	.claude/scripts/version-bump.py	d1c75b01c42ce42b215219d9cf
 claude/hu-hu/isolated	.claude/scripts/worktree-setup.py	ba9fb67668f7c72bde23fbb455ffa1483c57502f16c2fb77a601e53f1cc730fc
 claude/hu-hu/isolated	.claude/scripts/write-scope-check.py	79912375b7503c0d3527c955dbd9e3ce66f84e762a32fcd2465300ead2bf8a9d
 claude/hu-hu/isolated	.claude/settings.json	a8ef3d219468e92c6dc0684725e6a0846b7ed967a2331768adafc127a42470de
-claude/hu-hu/isolated	.claude/skills/as-00-project-setup/SKILL.md	4acdfe060ed5b7e9c29327e80a3b486f181bfa4977b000231511db419b855c13
-claude/hu-hu/isolated	.claude/skills/as-01-add-cycles/SKILL.md	ea696a0d48ca3027e24d38481224e34212846a9ab71612548c33298c34ee4945
-claude/hu-hu/isolated	.claude/skills/as-02-write-spec/SKILL.md	b7bd0d1c572f1cf820661ba58be714048a157411b5f3121144de3b0dc0392a0b
+claude/hu-hu/isolated	.claude/skills/as-00-project-setup/SKILL.md	0689451ac737b9329945eb21d059a99cb119bfeebbac62093a16b89760255d22
+claude/hu-hu/isolated	.claude/skills/as-01-add-cycles/SKILL.md	16a60cdd2c4d22977dc9017e7816bbfaa2696637c7aea324bf736eb09daab46e
+claude/hu-hu/isolated	.claude/skills/as-02-write-spec/SKILL.md	d9c21ec53e02c8c52aef3c57757b062cd8b9625f409599a2d5e11cf158fa7033
 claude/hu-hu/isolated	.claude/skills/as-03a-write-code-plan/SKILL.md	cdf5534dc0b8c19e0972a20c9f0b0007328d2c9d7a4d4d5d92034ecb70b72b52
 claude/hu-hu/isolated	.claude/skills/as-03b-write-test-plan/SKILL.md	ff45c2f4c3804634956b386fccb0c703d1c0cc5a9aa730ca792a6500721a98cb
 claude/hu-hu/isolated	.claude/skills/as-04-write-tasks/SKILL.md	3763dbe8185376e38df1b2736c01c50780e2ca5b59c49d065f68d81207b76f6d
@@ -1187,7 +1199,7 @@ claude/hu-hu/isolated	.claude/skills/as-export-doc/SKILL.md	e74224d958611ecfd2e8
 claude/hu-hu/isolated	.claude/skills/as-manual-test-plan/SKILL.md	754f5d3d4636d8d0337457c11e25a06a475ace43671929a74cfd1ad4f96dcf7b
 claude/hu-hu/isolated	.claude/skills/as-quick-flow/SKILL.md	596bd937349d419c0b097f4577cf2dc364e8201f92c877b8f83dec557957d141
 claude/hu-hu/isolated	.claude/skills/as-report-alespec-issue/SKILL.md	b76a058450536564aed6ac2a0955ea8fd65155f5de32be835c68af83b33fd3d2
-claude/hu-hu/isolated	.claude/skills/as-report-bug/SKILL.md	caa2c5742dfa02fbf3e2b515f8b6e38976d7a3633141cd6dea163919f9d46244
+claude/hu-hu/isolated	.claude/skills/as-report-bug/SKILL.md	ab52e5573179f8ff38c25965dbe11eb86c6062c7690ce7e8d30a9aeadb429203
 claude/hu-hu/isolated	.claude/skills/as-run-tests/SKILL.md	9d67c4b5ec757ebfe05c16d6a625741b48174981afb5e3380b2cda70575cfe05
 claude/hu-hu/isolated	.claude/skills/as-synchronize-cycle/SKILL.md	0720d781fd4757af4fc927546d7f655ea857285596d7734e91a255670524e1bc
 claude/hu-hu/isolated	.claude/skills/as-validate-quick-flow/SKILL.md	8dec547c47771355f834758eac2ef2acdfc6feba56df041bf7a5428d7f518e44
@@ -1208,9 +1220,9 @@ codex/en-en/copilot	.ci/ci-status.sh	dc5a7c35819413b2f9a7ff4a7867bd8b7da32ef59fc
 codex/en-en/cursor	.ci/ci-run-review-merge.sh	a2a6b6f22fd1c409d2525d4433154275d0c209620acec662bd72ee3f41777409
 codex/en-en/cursor	.ci/ci-run-skill.sh	9efb742ecf0cf396cc2eced2b8ddd79c1d45694a4cbeee9a1f347383c250a046
 codex/en-en/cursor	.ci/ci-status.sh	dc5a7c35819413b2f9a7ff4a7867bd8b7da32ef59fce9431e0bc00f0679a3f69
-codex/en-en/isolated	.agents/skills/as-00-project-setup/SKILL.md	00666c880a8ebbe27085444ec10c5a88bec935c8b9945c0237e7b4b8e23b136d
-codex/en-en/isolated	.agents/skills/as-01-add-cycles/SKILL.md	fc3de4fcc2fffe4132d361c96fb6743244e9f2b208d8e04856d267c3d1568c39
-codex/en-en/isolated	.agents/skills/as-02-write-spec/SKILL.md	334fc187f5e364ad16741ba9710ed5a2ac696f94178082ac9b4a23200e088084
+codex/en-en/isolated	.agents/skills/as-00-project-setup/SKILL.md	f97db191b376143bd64e28d570bd181211f583a38ae54357f92ae2815c390e68
+codex/en-en/isolated	.agents/skills/as-01-add-cycles/SKILL.md	5832fc7912e06e4bcc5a91948094bc6dbc07baa52db49e347e48fbe87c2bd065
+codex/en-en/isolated	.agents/skills/as-02-write-spec/SKILL.md	50f95025b5541b50701b6035600761b4b947462596f053a6f68534a460555d22
 codex/en-en/isolated	.agents/skills/as-03a-write-code-plan/SKILL.md	8540052dd982fbf2caf16d22101c02574df7313c6237025d8e85ede869dfde47
 codex/en-en/isolated	.agents/skills/as-03b-write-test-plan/SKILL.md	c3a38f35c1816ecbd75fa7bde9e3b3ae8b91adda5b951089610853925f9b7957
 codex/en-en/isolated	.agents/skills/as-04-write-tasks/SKILL.md	57dfe1b1bf9c4a631719905dbb510781eb88993d925dcf47bb1868741b52b4fe
@@ -1227,7 +1239,7 @@ codex/en-en/isolated	.agents/skills/as-export-doc/SKILL.md	11437c4580f40ea6708f4
 codex/en-en/isolated	.agents/skills/as-manual-test-plan/SKILL.md	945fc1c9298e975749755364f6ec27d925749f820a655ae1c64c6b853638bd64
 codex/en-en/isolated	.agents/skills/as-quick-flow/SKILL.md	645a965589480f6b56ae4ea365db8ddc70ec3b9680b578fc84214334325a8a18
 codex/en-en/isolated	.agents/skills/as-report-alespec-issue/SKILL.md	055965832a5321fa7062bbdab2c8a0079abbd94c9906e6cda6ac0da3910d11e4
-codex/en-en/isolated	.agents/skills/as-report-bug/SKILL.md	6398bbb8bbb94a6a3823b8c84c11e1c4949a48569560e0481149c94d8c2d7ba1
+codex/en-en/isolated	.agents/skills/as-report-bug/SKILL.md	39a51673cd4a7f1371e20db708b3d05194635e535230d920e25ca950c11d0c8e
 codex/en-en/isolated	.agents/skills/as-run-tests/SKILL.md	5cd176381edcb23aa64546f45feffcf9cafc6f904a3f0be667a9d436b7b6ce44
 codex/en-en/isolated	.agents/skills/as-synchronize-cycle/SKILL.md	552ce2e7c4caafe73ebcbb4215a5142ee7aa367b6507d60182a5aedd7b9fe8ee
 codex/en-en/isolated	.agents/skills/as-validate-quick-flow/SKILL.md	dd89410bdca9d74d3fda8bc9da6be61f4e8f841197140db72a0a2144b3dd5e33
@@ -1254,6 +1266,7 @@ codex/en-en/isolated	.codex/scripts/alespec-version.py	59ea7fcfeaadb8f637b2e4463
 codex/en-en/isolated	.codex/scripts/analyze-gate-check.py	6c1edeb0912025548d8dc8a63911115c1a81befc3cb62411cd7021c488e5481e
 codex/en-en/isolated	.codex/scripts/check-log-append.py	734e4b24a170c79983272cdd9f122d974fb9330c40f336a6dff0aaef0395c4a9
 codex/en-en/isolated	.codex/scripts/contract-guard.py	3ffc2a23dd17e5a114d97c71ccc695a2d31f375f96faecae13173f6c2564fec6
+codex/en-en/isolated	.codex/scripts/cycle-open.py	5a9aebdf57ba4c1e78633c2534e66c2e87850cdea9cf39c6013edd1e0f692755
 codex/en-en/isolated	.codex/scripts/cycle-status.py	722da30d5ebe61c63317a2e02af40bced8d980e6338c453ee1a304591e676cf1
 codex/en-en/isolated	.codex/scripts/doc_parsers.py	354eda06f83892f288a5d3e6ad335cb7acdded417fc8f086d32384597bc85e9d
 codex/en-en/isolated	.codex/scripts/dod-check.py	d761b68b7277dd9e030c569aa3e7ba60e2c7c8151b2583d38ece9bdd3305ae2d
@@ -1264,7 +1277,7 @@ codex/en-en/isolated	.codex/scripts/failed-validation.py	488ec3d61b397c655d77ae2
 codex/en-en/isolated	.codex/scripts/failure-counter.py	63445899734c7a9995256038afc53677b6c673175a6c9601a028a904a577468b
 codex/en-en/isolated	.codex/scripts/git-preflight.py	a36e570e485dedbe8e15eeaf93a8c8a81641151491e6ea570f36ec4dd1a61aff
 codex/en-en/isolated	.codex/scripts/issues-readme.md	c4ed9dc28a56613e1d7cd51c72bd6d2003ea0a0d2a04f7f723d3cb3a53fcd545
-codex/en-en/isolated	.codex/scripts/lang-keys.json	a05986f58a4257d88e977b619b15822ddf04d6a04051c2fa071e9df2dac0c976
+codex/en-en/isolated	.codex/scripts/lang-keys.json	631f11b3e9c070eb1774fa58261304fce8504043ae0534d5b99fbda46846444d
 codex/en-en/isolated	.codex/scripts/lang_keys.py	0fcd306e160ec0694cf46babb58de1d7c8bed2128897f3a123d2d6b0f5e02aba
 codex/en-en/isolated	.codex/scripts/local-tls.py	99d957f0d5121a3be06e00c487ff1ae80c426dae85267faa9add13f940cab46e
 codex/en-en/isolated	.codex/scripts/main-ahead-check.py	1c15b4b503e8f9d07e45e8733c69a7ab7933aef8fc961c2649d7ba80f136f977
@@ -1307,9 +1320,9 @@ codex/en-hu/copilot	.ci/ci-status.sh	dc5a7c35819413b2f9a7ff4a7867bd8b7da32ef59fc
 codex/en-hu/cursor	.ci/ci-run-review-merge.sh	a2a6b6f22fd1c409d2525d4433154275d0c209620acec662bd72ee3f41777409
 codex/en-hu/cursor	.ci/ci-run-skill.sh	9efb742ecf0cf396cc2eced2b8ddd79c1d45694a4cbeee9a1f347383c250a046
 codex/en-hu/cursor	.ci/ci-status.sh	dc5a7c35819413b2f9a7ff4a7867bd8b7da32ef59fce9431e0bc00f0679a3f69
-codex/en-hu/isolated	.agents/skills/as-00-project-setup/SKILL.md	5a8aae186a97763b9bde148552e33377501ba29582abc7ea848139139c58d237
-codex/en-hu/isolated	.agents/skills/as-01-add-cycles/SKILL.md	301ba3f3e5924d5ac980627ee39851ba3e3cda7593a36419ab38707357f6b07b
-codex/en-hu/isolated	.agents/skills/as-02-write-spec/SKILL.md	fdbab2332c7aa2b39494de234a7962111f454468728ce1fa7c1f86ad28c57591
+codex/en-hu/isolated	.agents/skills/as-00-project-setup/SKILL.md	97cae50035f1ba8723adb25c2635b4ada1e370a67806f4950f3314a986befb1b
+codex/en-hu/isolated	.agents/skills/as-01-add-cycles/SKILL.md	572beb4591e14576932123e6f0440a1ccf08ebe1434dead86253eebcca5f6c1b
+codex/en-hu/isolated	.agents/skills/as-02-write-spec/SKILL.md	34efb35b2c9d84a1ae8269be5722617fcecbf6bf6536a83f5414cc9d588edca6
 codex/en-hu/isolated	.agents/skills/as-03a-write-code-plan/SKILL.md	0a01099db017972b34541440898c2f5cec5cb854745afc291309c5cb13742858
 codex/en-hu/isolated	.agents/skills/as-03b-write-test-plan/SKILL.md	b0049f4c36ceadd53db83cbce2b415f76836fe640ad0fdcf8b7e6b6defe98451
 codex/en-hu/isolated	.agents/skills/as-04-write-tasks/SKILL.md	7a5c43f481339b734b37900a3e2610f8b9719d53a4b78df64bfc6d0d15633dd1
@@ -1326,7 +1339,7 @@ codex/en-hu/isolated	.agents/skills/as-export-doc/SKILL.md	a5fb1a836d3743856f418
 codex/en-hu/isolated	.agents/skills/as-manual-test-plan/SKILL.md	fea15fd3efbe463d47be15a67000cbe38ec2f5ea11fdff647913189b9a9c5134
 codex/en-hu/isolated	.agents/skills/as-quick-flow/SKILL.md	61cec8100c4abafd095dc010668328e768a1d83ba02a80199904bdfda1179119
 codex/en-hu/isolated	.agents/skills/as-report-alespec-issue/SKILL.md	de60a5c24a9d46f2d7e6daf8e3062c43b33d9eb81a00a00327e3da55a570e88a
-codex/en-hu/isolated	.agents/skills/as-report-bug/SKILL.md	06a9e69f620bd13e19d3dd44f040a440a765f29ebca57a00760d77a4c96c2272
+codex/en-hu/isolated	.agents/skills/as-report-bug/SKILL.md	f87e59db911776e769a5e05e634ccac0c96979a4e8c7384455a6520bd52c9874
 codex/en-hu/isolated	.agents/skills/as-run-tests/SKILL.md	f3d1bde7130780bb1c82ef70b54977a8340a6d969a825a51f6a108059ad0db49
 codex/en-hu/isolated	.agents/skills/as-synchronize-cycle/SKILL.md	67520be5806a2f3d88c04637536db7ae7878ec0c7e0bd1225f8033437d910d18
 codex/en-hu/isolated	.agents/skills/as-validate-quick-flow/SKILL.md	6421886aaf27de547c6a9d31a6b7134af7d2b5017fa4120787dddde212bae7e1
@@ -1353,6 +1366,7 @@ codex/en-hu/isolated	.codex/scripts/alespec-version.py	59ea7fcfeaadb8f637b2e4463
 codex/en-hu/isolated	.codex/scripts/analyze-gate-check.py	6c1edeb0912025548d8dc8a63911115c1a81befc3cb62411cd7021c488e5481e
 codex/en-hu/isolated	.codex/scripts/check-log-append.py	734e4b24a170c79983272cdd9f122d974fb9330c40f336a6dff0aaef0395c4a9
 codex/en-hu/isolated	.codex/scripts/contract-guard.py	3ffc2a23dd17e5a114d97c71ccc695a2d31f375f96faecae13173f6c2564fec6
+codex/en-hu/isolated	.codex/scripts/cycle-open.py	5a9aebdf57ba4c1e78633c2534e66c2e87850cdea9cf39c6013edd1e0f692755
 codex/en-hu/isolated	.codex/scripts/cycle-status.py	722da30d5ebe61c63317a2e02af40bced8d980e6338c453ee1a304591e676cf1
 codex/en-hu/isolated	.codex/scripts/doc_parsers.py	354eda06f83892f288a5d3e6ad335cb7acdded417fc8f086d32384597bc85e9d
 codex/en-hu/isolated	.codex/scripts/dod-check.py	d761b68b7277dd9e030c569aa3e7ba60e2c7c8151b2583d38ece9bdd3305ae2d
@@ -1363,7 +1377,7 @@ codex/en-hu/isolated	.codex/scripts/failed-validation.py	488ec3d61b397c655d77ae2
 codex/en-hu/isolated	.codex/scripts/failure-counter.py	63445899734c7a9995256038afc53677b6c673175a6c9601a028a904a577468b
 codex/en-hu/isolated	.codex/scripts/git-preflight.py	a36e570e485dedbe8e15eeaf93a8c8a81641151491e6ea570f36ec4dd1a61aff
 codex/en-hu/isolated	.codex/scripts/issues-readme.md	87230870e5c1125829464e1b62f7db80b6d4eb1c2eb61bf86d74251cdf65f8aa
-codex/en-hu/isolated	.codex/scripts/lang-keys.json	551752418c4ab194788b5c354bfc466b583f82034253879a4b45fdbfd33ab848
+codex/en-hu/isolated	.codex/scripts/lang-keys.json	064706db41bae2ab3df9b78de91ee6e81fab2578f777a32fa8edfa09c9069542
 codex/en-hu/isolated	.codex/scripts/lang_keys.py	0fcd306e160ec0694cf46babb58de1d7c8bed2128897f3a123d2d6b0f5e02aba
 codex/en-hu/isolated	.codex/scripts/local-tls.py	99d957f0d5121a3be06e00c487ff1ae80c426dae85267faa9add13f940cab46e
 codex/en-hu/isolated	.codex/scripts/main-ahead-check.py	1c15b4b503e8f9d07e45e8733c69a7ab7933aef8fc961c2649d7ba80f136f977
@@ -1406,9 +1420,9 @@ codex/hu-en/copilot	.ci/ci-status.sh	dc5a7c35819413b2f9a7ff4a7867bd8b7da32ef59fc
 codex/hu-en/cursor	.ci/ci-run-review-merge.sh	a2a6b6f22fd1c409d2525d4433154275d0c209620acec662bd72ee3f41777409
 codex/hu-en/cursor	.ci/ci-run-skill.sh	203e0bb4028ec8701393fd8954a5118c415572b155a90e8e2388bea15f82b2f8
 codex/hu-en/cursor	.ci/ci-status.sh	dc5a7c35819413b2f9a7ff4a7867bd8b7da32ef59fce9431e0bc00f0679a3f69
-codex/hu-en/isolated	.agents/skills/as-00-project-setup/SKILL.md	178b0b8b07e30bd995d4b605aec2dd99dd8e2786a2f033d29ccfdd03b4773640
-codex/hu-en/isolated	.agents/skills/as-01-add-cycles/SKILL.md	3ab8897473f6f47850c45c8e3611499d60083a1d299a5eb39d9e3faa443fa54d
-codex/hu-en/isolated	.agents/skills/as-02-write-spec/SKILL.md	572683add9ab849770eeb573eade029cb9ccf095bf2b72692409989078363b79
+codex/hu-en/isolated	.agents/skills/as-00-project-setup/SKILL.md	c2981712fd7946d46c32cd6b44d872a5314727fe247d6c6a0ed8c99f2deb37ef
+codex/hu-en/isolated	.agents/skills/as-01-add-cycles/SKILL.md	9fed9334d2354476f4d6ad3d7388cb731d4b87c7d8fe707c3e600b6cb70cf04a
+codex/hu-en/isolated	.agents/skills/as-02-write-spec/SKILL.md	ba74b6cec5d898e27646a5b6d3d1107b9d1cd0faaf02ab1114ff6d8e7c9dd73c
 codex/hu-en/isolated	.agents/skills/as-03a-write-code-plan/SKILL.md	cab3621d1a24f4be07e6c7f3b1a7d108c4a5be3f92bf21a0e547ebbc42d335ec
 codex/hu-en/isolated	.agents/skills/as-03b-write-test-plan/SKILL.md	b8f1464f625730e2e0d80be5676c3c85c3b7f8f60e861dd9a4d5154f4aa8b9ac
 codex/hu-en/isolated	.agents/skills/as-04-write-tasks/SKILL.md	dcd0cb9931109a0ea2627d04feda8799423c7146c8dff59ba9647d009254c01c
@@ -1425,7 +1439,7 @@ codex/hu-en/isolated	.agents/skills/as-export-doc/SKILL.md	0c53ecc555fb76525a942
 codex/hu-en/isolated	.agents/skills/as-manual-test-plan/SKILL.md	09132e430369b4b9e2ce9a10e95862d3723ccd4bbfa31f6977c16c7c4083b59f
 codex/hu-en/isolated	.agents/skills/as-quick-flow/SKILL.md	f2daf838a64dec39453f593b8b886fb3ea4eec8a601f77ba078dd5d89b14cbb4
 codex/hu-en/isolated	.agents/skills/as-report-alespec-issue/SKILL.md	72b44dbba07896a0f44320be4e1fb50a4d52bc414a8ae43fcc4375a3caabe696
-codex/hu-en/isolated	.agents/skills/as-report-bug/SKILL.md	b5328b40195e4e6281cfc698b790985d40eced4ebfedc2357e682b3bd61655e6
+codex/hu-en/isolated	.agents/skills/as-report-bug/SKILL.md	09402b705a0602ac652ef49d1517110b19a6a924c986a92e3fbb001e972b469a
 codex/hu-en/isolated	.agents/skills/as-run-tests/SKILL.md	5ccb546316b43226b164119bcc3d12510e604862be25dd67464e39d7a0aeb9a4
 codex/hu-en/isolated	.agents/skills/as-synchronize-cycle/SKILL.md	6e69771e65d619f0814a3a6259aa5e92968f780a41f7cc8daf3fd9837b925691
 codex/hu-en/isolated	.agents/skills/as-validate-quick-flow/SKILL.md	f456a588edb3d391e59db44d43ceee680b7340d5c60fe7739a5621da21a505ef
@@ -1452,6 +1466,7 @@ codex/hu-en/isolated	.codex/scripts/alespec-version.py	59ea7fcfeaadb8f637b2e4463
 codex/hu-en/isolated	.codex/scripts/analyze-gate-check.py	6c1edeb0912025548d8dc8a63911115c1a81befc3cb62411cd7021c488e5481e
 codex/hu-en/isolated	.codex/scripts/check-log-append.py	734e4b24a170c79983272cdd9f122d974fb9330c40f336a6dff0aaef0395c4a9
 codex/hu-en/isolated	.codex/scripts/contract-guard.py	3ffc2a23dd17e5a114d97c71ccc695a2d31f375f96faecae13173f6c2564fec6
+codex/hu-en/isolated	.codex/scripts/cycle-open.py	5a9aebdf57ba4c1e78633c2534e66c2e87850cdea9cf39c6013edd1e0f692755
 codex/hu-en/isolated	.codex/scripts/cycle-status.py	722da30d5ebe61c63317a2e02af40bced8d980e6338c453ee1a304591e676cf1
 codex/hu-en/isolated	.codex/scripts/doc_parsers.py	354eda06f83892f288a5d3e6ad335cb7acdded417fc8f086d32384597bc85e9d
 codex/hu-en/isolated	.codex/scripts/dod-check.py	d761b68b7277dd9e030c569aa3e7ba60e2c7c8151b2583d38ece9bdd3305ae2d
@@ -1462,7 +1477,7 @@ codex/hu-en/isolated	.codex/scripts/failed-validation.py	488ec3d61b397c655d77ae2
 codex/hu-en/isolated	.codex/scripts/failure-counter.py	63445899734c7a9995256038afc53677b6c673175a6c9601a028a904a577468b
 codex/hu-en/isolated	.codex/scripts/git-preflight.py	a36e570e485dedbe8e15eeaf93a8c8a81641151491e6ea570f36ec4dd1a61aff
 codex/hu-en/isolated	.codex/scripts/issues-readme.md	c4ed9dc28a56613e1d7cd51c72bd6d2003ea0a0d2a04f7f723d3cb3a53fcd545
-codex/hu-en/isolated	.codex/scripts/lang-keys.json	a05986f58a4257d88e977b619b15822ddf04d6a04051c2fa071e9df2dac0c976
+codex/hu-en/isolated	.codex/scripts/lang-keys.json	631f11b3e9c070eb1774fa58261304fce8504043ae0534d5b99fbda46846444d
 codex/hu-en/isolated	.codex/scripts/lang_keys.py	0fcd306e160ec0694cf46babb58de1d7c8bed2128897f3a123d2d6b0f5e02aba
 codex/hu-en/isolated	.codex/scripts/local-tls.py	99d957f0d5121a3be06e00c487ff1ae80c426dae85267faa9add13f940cab46e
 codex/hu-en/isolated	.codex/scripts/main-ahead-check.py	1c15b4b503e8f9d07e45e8733c69a7ab7933aef8fc961c2649d7ba80f136f977
@@ -1505,9 +1520,9 @@ codex/hu-hu/copilot	.ci/ci-status.sh	dc5a7c35819413b2f9a7ff4a7867bd8b7da32ef59fc
 codex/hu-hu/cursor	.ci/ci-run-review-merge.sh	a2a6b6f22fd1c409d2525d4433154275d0c209620acec662bd72ee3f41777409
 codex/hu-hu/cursor	.ci/ci-run-skill.sh	203e0bb4028ec8701393fd8954a5118c415572b155a90e8e2388bea15f82b2f8
 codex/hu-hu/cursor	.ci/ci-status.sh	dc5a7c35819413b2f9a7ff4a7867bd8b7da32ef59fce9431e0bc00f0679a3f69
-codex/hu-hu/isolated	.agents/skills/as-00-project-setup/SKILL.md	393d6deb9befa504fe70739e6057641558b562f21d500342d0ef556cbe1f45d9
-codex/hu-hu/isolated	.agents/skills/as-01-add-cycles/SKILL.md	db8c3a500515f9752fd1dd737a2ef35482bb301310b210d50fca56aca5f32d33
-codex/hu-hu/isolated	.agents/skills/as-02-write-spec/SKILL.md	c15f85ed7a4ecc04b9e4cfac8435c34e37808fdca4780a7873ac34d04f0ec3cf
+codex/hu-hu/isolated	.agents/skills/as-00-project-setup/SKILL.md	c0b786dd19d93774b85d53f45e416025a38a03e7b292e12c09725dc52cb290cc
+codex/hu-hu/isolated	.agents/skills/as-01-add-cycles/SKILL.md	29a7c1b345709671db97d19a3132f7cc6a3335c84ba9f21e26066c09a6ca0734
+codex/hu-hu/isolated	.agents/skills/as-02-write-spec/SKILL.md	88a9843ff06fba1fe7c309627767036a29964f6828951c74583416bfbfd9ac8a
 codex/hu-hu/isolated	.agents/skills/as-03a-write-code-plan/SKILL.md	271f7f7f5bcfaeaf47eddcd22a0ab98c95cfc0b479acab4fbccf49297e3a9e8a
 codex/hu-hu/isolated	.agents/skills/as-03b-write-test-plan/SKILL.md	f0015a620a14191b498041d0ee469a0e1e32f647904140d18e65c09f4ff77e52
 codex/hu-hu/isolated	.agents/skills/as-04-write-tasks/SKILL.md	760100b6aa276d7319e21597a9174b9ae7f3007678a2c3a325c191a142518ef3
@@ -1524,7 +1539,7 @@ codex/hu-hu/isolated	.agents/skills/as-export-doc/SKILL.md	b049b0489253a42dd32f4
 codex/hu-hu/isolated	.agents/skills/as-manual-test-plan/SKILL.md	e41b28f10e7f413d6950b027e271eecc1c0481f7132636243fb5e09a4cb33704
 codex/hu-hu/isolated	.agents/skills/as-quick-flow/SKILL.md	51dc7b8a37ac005823ce1f02483a220bc4b6cebb295e5b8bb3b9d029fcdb665c
 codex/hu-hu/isolated	.agents/skills/as-report-alespec-issue/SKILL.md	557b4a3b0559f919241da8a2a1be82c22c1f9c8bfc1bad15e3c1993cf0ba4dda
-codex/hu-hu/isolated	.agents/skills/as-report-bug/SKILL.md	f991f226e48d23778ace9373d3fcf7ad89075c55dcd75e546366806e99f8ba61
+codex/hu-hu/isolated	.agents/skills/as-report-bug/SKILL.md	9256cbe3429ab59af04e543a7b71dddc9687997e0f80b6850ba3a852df8a3378
 codex/hu-hu/isolated	.agents/skills/as-run-tests/SKILL.md	3c4e5450ed1cfd6237af63b49e098a9f869b0e550b9ee2d6f8ad136cb9489589
 codex/hu-hu/isolated	.agents/skills/as-synchronize-cycle/SKILL.md	cc4b5b8b1296f7d3303534e87c59bd96080280ad7defbe106704bb35a24af79b
 codex/hu-hu/isolated	.agents/skills/as-validate-quick-flow/SKILL.md	9393e317db871c10351bd3925d56d763fd4f0748b6bdd0dc1340afd1affc5849
@@ -1551,6 +1566,7 @@ codex/hu-hu/isolated	.codex/scripts/alespec-version.py	59ea7fcfeaadb8f637b2e4463
 codex/hu-hu/isolated	.codex/scripts/analyze-gate-check.py	6c1edeb0912025548d8dc8a63911115c1a81befc3cb62411cd7021c488e5481e
 codex/hu-hu/isolated	.codex/scripts/check-log-append.py	734e4b24a170c79983272cdd9f122d974fb9330c40f336a6dff0aaef0395c4a9
 codex/hu-hu/isolated	.codex/scripts/contract-guard.py	3ffc2a23dd17e5a114d97c71ccc695a2d31f375f96faecae13173f6c2564fec6
+codex/hu-hu/isolated	.codex/scripts/cycle-open.py	5a9aebdf57ba4c1e78633c2534e66c2e87850cdea9cf39c6013edd1e0f692755
 codex/hu-hu/isolated	.codex/scripts/cycle-status.py	722da30d5ebe61c63317a2e02af40bced8d980e6338c453ee1a304591e676cf1
 codex/hu-hu/isolated	.codex/scripts/doc_parsers.py	354eda06f83892f288a5d3e6ad335cb7acdded417fc8f086d32384597bc85e9d
 codex/hu-hu/isolated	.codex/scripts/dod-check.py	d761b68b7277dd9e030c569aa3e7ba60e2c7c8151b2583d38ece9bdd3305ae2d
@@ -1561,7 +1577,7 @@ codex/hu-hu/isolated	.codex/scripts/failed-validation.py	488ec3d61b397c655d77ae2
 codex/hu-hu/isolated	.codex/scripts/failure-counter.py	63445899734c7a9995256038afc53677b6c673175a6c9601a028a904a577468b
 codex/hu-hu/isolated	.codex/scripts/git-preflight.py	a36e570e485dedbe8e15eeaf93a8c8a81641151491e6ea570f36ec4dd1a61aff
 codex/hu-hu/isolated	.codex/scripts/issues-readme.md	87230870e5c1125829464e1b62f7db80b6d4eb1c2eb61bf86d74251cdf65f8aa
-codex/hu-hu/isolated	.codex/scripts/lang-keys.json	551752418c4ab194788b5c354bfc466b583f82034253879a4b45fdbfd33ab848
+codex/hu-hu/isolated	.codex/scripts/lang-keys.json	064706db41bae2ab3df9b78de91ee6e81fab2578f777a32fa8edfa09c9069542
 codex/hu-hu/isolated	.codex/scripts/lang_keys.py	0fcd306e160ec0694cf46babb58de1d7c8bed2128897f3a123d2d6b0f5e02aba
 codex/hu-hu/isolated	.codex/scripts/local-tls.py	99d957f0d5121a3be06e00c487ff1ae80c426dae85267faa9add13f940cab46e
 codex/hu-hu/isolated	.codex/scripts/main-ahead-check.py	1c15b4b503e8f9d07e45e8733c69a7ab7933aef8fc961c2649d7ba80f136f977
@@ -1626,6 +1642,7 @@ copilot/en-en/isolated	.github/scripts/alespec-version.py	59ea7fcfeaadb8f637b2e4
 copilot/en-en/isolated	.github/scripts/analyze-gate-check.py	6c1edeb0912025548d8dc8a63911115c1a81befc3cb62411cd7021c488e5481e
 copilot/en-en/isolated	.github/scripts/check-log-append.py	734e4b24a170c79983272cdd9f122d974fb9330c40f336a6dff0aaef0395c4a9
 copilot/en-en/isolated	.github/scripts/contract-guard.py	3ffc2a23dd17e5a114d97c71ccc695a2d31f375f96faecae13173f6c2564fec6
+copilot/en-en/isolated	.github/scripts/cycle-open.py	5a9aebdf57ba4c1e78633c2534e66c2e87850cdea9cf39c6013edd1e0f692755
 copilot/en-en/isolated	.github/scripts/cycle-status.py	722da30d5ebe61c63317a2e02af40bced8d980e6338c453ee1a304591e676cf1
 copilot/en-en/isolated	.github/scripts/doc_parsers.py	354eda06f83892f288a5d3e6ad335cb7acdded417fc8f086d32384597bc85e9d
 copilot/en-en/isolated	.github/scripts/dod-check.py	d761b68b7277dd9e030c569aa3e7ba60e2c7c8151b2583d38ece9bdd3305ae2d
@@ -1636,7 +1653,7 @@ copilot/en-en/isolated	.github/scripts/failed-validation.py	488ec3d61b397c655d77
 copilot/en-en/isolated	.github/scripts/failure-counter.py	63445899734c7a9995256038afc53677b6c673175a6c9601a028a904a577468b
 copilot/en-en/isolated	.github/scripts/git-preflight.py	a36e570e485dedbe8e15eeaf93a8c8a81641151491e6ea570f36ec4dd1a61aff
 copilot/en-en/isolated	.github/scripts/issues-readme.md	c4ed9dc28a56613e1d7cd51c72bd6d2003ea0a0d2a04f7f723d3cb3a53fcd545
-copilot/en-en/isolated	.github/scripts/lang-keys.json	a05986f58a4257d88e977b619b15822ddf04d6a04051c2fa071e9df2dac0c976
+copilot/en-en/isolated	.github/scripts/lang-keys.json	631f11b3e9c070eb1774fa58261304fce8504043ae0534d5b99fbda46846444d
 copilot/en-en/isolated	.github/scripts/lang_keys.py	0fcd306e160ec0694cf46babb58de1d7c8bed2128897f3a123d2d6b0f5e02aba
 copilot/en-en/isolated	.github/scripts/local-tls.py	99d957f0d5121a3be06e00c487ff1ae80c426dae85267faa9add13f940cab46e
 copilot/en-en/isolated	.github/scripts/main-ahead-check.py	1c15b4b503e8f9d07e45e8733c69a7ab7933aef8fc961c2649d7ba80f136f977
@@ -1663,9 +1680,9 @@ copilot/en-en/isolated	.github/scripts/validate-gate-check.py	91cb2c1dd414cd4098
 copilot/en-en/isolated	.github/scripts/version-bump.py	d1c75b01c42ce42b215219d9cf0e4996242fed0944493f28f6bb577d1bffb40a
 copilot/en-en/isolated	.github/scripts/worktree-setup.py	ba9fb67668f7c72bde23fbb455ffa1483c57502f16c2fb77a601e53f1cc730fc
 copilot/en-en/isolated	.github/scripts/write-scope-check.py	79912375b7503c0d3527c955dbd9e3ce66f84e762a32fcd2465300ead2bf8a9d
-copilot/en-en/isolated	.github/skills/as-00-project-setup/SKILL.md	4747f99ac33142836f3847feac45cdae8a421dcecaf2a6a6bc64893b146e966b
-copilot/en-en/isolated	.github/skills/as-01-add-cycles/SKILL.md	531091afd3cd7b1730c325a36851b60192e2bb549029f09a48cc3b69c6690c0b
-copilot/en-en/isolated	.github/skills/as-02-write-spec/SKILL.md	65f38c52331dc2befe65b27d7521efec30002c6e6d205d81f17b7b345dc8d7b0
+copilot/en-en/isolated	.github/skills/as-00-project-setup/SKILL.md	1e2711f92257c325cc5270b498b3d62e8cb1de8e06bbe18bf9394dd97c18bf4e
+copilot/en-en/isolated	.github/skills/as-01-add-cycles/SKILL.md	3dfcf5bcee3c6dd38ee277497a8d2819c9d812d7f45c69d00235570dccf4b06e
+copilot/en-en/isolated	.github/skills/as-02-write-spec/SKILL.md	ca4f176ac3846da8f7a680172ba8fc63053b74992883cb09e170d153c65a2f9b
 copilot/en-en/isolated	.github/skills/as-03a-write-code-plan/SKILL.md	53f4c2bd73210b368068ee4ca3fe9ae6f66716dfe53f85183bd696a4883a5807
 copilot/en-en/isolated	.github/skills/as-03b-write-test-plan/SKILL.md	085a1e6b2262e8d7ade439cc706bfdac79f65f19b2b705feb048c122e42e08f8
 copilot/en-en/isolated	.github/skills/as-04-write-tasks/SKILL.md	c1031fb4bc4e2fa1d6919cda2510c3359b53d8cebac82015932e8807651c3dea
@@ -1682,7 +1699,7 @@ copilot/en-en/isolated	.github/skills/as-export-doc/SKILL.md	c7bc6c59f462736c469
 copilot/en-en/isolated	.github/skills/as-manual-test-plan/SKILL.md	8c3ca8cef81c3c7000708cfa5d797217650ff54769dc4c953714b8ab4cafe928
 copilot/en-en/isolated	.github/skills/as-quick-flow/SKILL.md	88a3416f355e73b3ce6b7adaf24b31fbf2bd93c731aa1e7437570dbe3e43ae5b
 copilot/en-en/isolated	.github/skills/as-report-alespec-issue/SKILL.md	9d3eaa54dd8083f2779ab6f071ecd6920f39b61a0b10932d1e6f3658190025f4
-copilot/en-en/isolated	.github/skills/as-report-bug/SKILL.md	22448348192539f652d76e8b8420e5d9eb801220fbb09f2d3d99dce025555549
+copilot/en-en/isolated	.github/skills/as-report-bug/SKILL.md	913c0c9a4f934a2f9f0bf792264b67e7827c785def71f8b011b489e6b4afc383
 copilot/en-en/isolated	.github/skills/as-run-tests/SKILL.md	79deaeb1413717865576aaf9228133b77823a6e126db2ca3838aab955220cf0f
 copilot/en-en/isolated	.github/skills/as-synchronize-cycle/SKILL.md	6e86c3e7e78a9faf23d7a27044457df37531eaeaf871b6ec87a92a9d92785bbf
 copilot/en-en/isolated	.github/skills/as-validate-quick-flow/SKILL.md	b6a622c2ab1f50130d00ff5b83b88558bab23d1d5dc384cc38d5be660d4f95a7
@@ -1725,6 +1742,7 @@ copilot/en-hu/isolated	.github/scripts/alespec-version.py	59ea7fcfeaadb8f637b2e4
 copilot/en-hu/isolated	.github/scripts/analyze-gate-check.py	6c1edeb0912025548d8dc8a63911115c1a81befc3cb62411cd7021c488e5481e
 copilot/en-hu/isolated	.github/scripts/check-log-append.py	734e4b24a170c79983272cdd9f122d974fb9330c40f336a6dff0aaef0395c4a9
 copilot/en-hu/isolated	.github/scripts/contract-guard.py	3ffc2a23dd17e5a114d97c71ccc695a2d31f375f96faecae13173f6c2564fec6
+copilot/en-hu/isolated	.github/scripts/cycle-open.py	5a9aebdf57ba4c1e78633c2534e66c2e87850cdea9cf39c6013edd1e0f692755
 copilot/en-hu/isolated	.github/scripts/cycle-status.py	722da30d5ebe61c63317a2e02af40bced8d980e6338c453ee1a304591e676cf1
 copilot/en-hu/isolated	.github/scripts/doc_parsers.py	354eda06f83892f288a5d3e6ad335cb7acdded417fc8f086d32384597bc85e9d
 copilot/en-hu/isolated	.github/scripts/dod-check.py	d761b68b7277dd9e030c569aa3e7ba60e2c7c8151b2583d38ece9bdd3305ae2d
@@ -1735,7 +1753,7 @@ copilot/en-hu/isolated	.github/scripts/failed-validation.py	488ec3d61b397c655d77
 copilot/en-hu/isolated	.github/scripts/failure-counter.py	63445899734c7a9995256038afc53677b6c673175a6c9601a028a904a577468b
 copilot/en-hu/isolated	.github/scripts/git-preflight.py	a36e570e485dedbe8e15eeaf93a8c8a81641151491e6ea570f36ec4dd1a61aff
 copilot/en-hu/isolated	.github/scripts/issues-readme.md	87230870e5c1125829464e1b62f7db80b6d4eb1c2eb61bf86d74251cdf65f8aa
-copilot/en-hu/isolated	.github/scripts/lang-keys.json	551752418c4ab194788b5c354bfc466b583f82034253879a4b45fdbfd33ab848
+copilot/en-hu/isolated	.github/scripts/lang-keys.json	064706db41bae2ab3df9b78de91ee6e81fab2578f777a32fa8edfa09c9069542
 copilot/en-hu/isolated	.github/scripts/lang_keys.py	0fcd306e160ec0694cf46babb58de1d7c8bed2128897f3a123d2d6b0f5e02aba
 copilot/en-hu/isolated	.github/scripts/local-tls.py	99d957f0d5121a3be06e00c487ff1ae80c426dae85267faa9add13f940cab46e
 copilot/en-hu/isolated	.github/scripts/main-ahead-check.py	1c15b4b503e8f9d07e45e8733c69a7ab7933aef8fc961c2649d7ba80f136f977
@@ -1762,9 +1780,9 @@ copilot/en-hu/isolated	.github/scripts/validate-gate-check.py	91cb2c1dd414cd4098
 copilot/en-hu/isolated	.github/scripts/version-bump.py	d1c75b01c42ce42b215219d9cf0e4996242fed0944493f28f6bb577d1bffb40a
 copilot/en-hu/isolated	.github/scripts/worktree-setup.py	ba9fb67668f7c72bde23fbb455ffa1483c57502f16c2fb77a601e53f1cc730fc
 copilot/en-hu/isolated	.github/scripts/write-scope-check.py	79912375b7503c0d3527c955dbd9e3ce66f84e762a32fcd2465300ead2bf8a9d
-copilot/en-hu/isolated	.github/skills/as-00-project-setup/SKILL.md	f8b9d7116b2095cecb45a841cfeb87ce03eb7f4461e899f7240d40119152339c
-copilot/en-hu/isolated	.github/skills/as-01-add-cycles/SKILL.md	2dfa936525e775642e42b370903fbbf5e27a548f0b7e786ce16f5da41ce4d044
-copilot/en-hu/isolated	.github/skills/as-02-write-spec/SKILL.md	20cb1f899b4e7f52987bea36c0106cabdf426eab030b67bd4529ebd4f9d44e19
+copilot/en-hu/isolated	.github/skills/as-00-project-setup/SKILL.md	35adcb0d470bea5eb7fdce1fb87f51412fc7903f2b0591d0f8554313e96cf449
+copilot/en-hu/isolated	.github/skills/as-01-add-cycles/SKILL.md	84d1321e8121a87029844077479fe31a5e019433b7ee3a401da94546da2383bd
+copilot/en-hu/isolated	.github/skills/as-02-write-spec/SKILL.md	7982a90d47cc99da9b3e6e6d7914aeb0fdf44b9fd539790d4d84b9e278e00445
 copilot/en-hu/isolated	.github/skills/as-03a-write-code-plan/SKILL.md	d78acb6637f5ae924a3273aeac608586503954c53815b270e86e3ec2e703e430
 copilot/en-hu/isolated	.github/skills/as-03b-write-test-plan/SKILL.md	ef736d01ce36c4912f89b740cfbc54836b4307c7d7e196e78a0930605beee5e6
 copilot/en-hu/isolated	.github/skills/as-04-write-tasks/SKILL.md	67efc7fea9bf2f88ebb6a6109c034a34eaedfe7ecbb7a4526565791876ce0b78
@@ -1781,7 +1799,7 @@ copilot/en-hu/isolated	.github/skills/as-export-doc/SKILL.md	a0730600e5465a1c657
 copilot/en-hu/isolated	.github/skills/as-manual-test-plan/SKILL.md	dc7737db4b7e0da4c9ca104ea51bc71d61aa8795029d893b6adca9667d51930e
 copilot/en-hu/isolated	.github/skills/as-quick-flow/SKILL.md	2f4f2c3dfcede4b904112490c369e55003322beb0ade8dbb352381c79209b3e9
 copilot/en-hu/isolated	.github/skills/as-report-alespec-issue/SKILL.md	d9a6de3bd0a9a858fec5986b4e0779ed5f2f272b6a7981a91cde2cfc1238b69b
-copilot/en-hu/isolated	.github/skills/as-report-bug/SKILL.md	47b92a8297a909ab113577f8c3f0b2eb45d660dd7c4551a43258525d8b2d6e15
+copilot/en-hu/isolated	.github/skills/as-report-bug/SKILL.md	81410bfb4b054264af706b826f084797f401bdcb8b249e8ecd691b72b2afab3c
 copilot/en-hu/isolated	.github/skills/as-run-tests/SKILL.md	cd5aff2064f87d65905f4b158b913ff3ebc1c4c8155675b791d5068bce03ffa7
 copilot/en-hu/isolated	.github/skills/as-synchronize-cycle/SKILL.md	f34ea575fb64fc5c35d42d95b101c0a06fe914b81506039b79cc3d149ccc56c8
 copilot/en-hu/isolated	.github/skills/as-validate-quick-flow/SKILL.md	b19a5968587734fa124f8aa52e6e06951a0ee43b04dab26737faf8531f8dafb4
@@ -1824,6 +1842,7 @@ copilot/hu-en/isolated	.github/scripts/alespec-version.py	59ea7fcfeaadb8f637b2e4
 copilot/hu-en/isolated	.github/scripts/analyze-gate-check.py	6c1edeb0912025548d8dc8a63911115c1a81befc3cb62411cd7021c488e5481e
 copilot/hu-en/isolated	.github/scripts/check-log-append.py	734e4b24a170c79983272cdd9f122d974fb9330c40f336a6dff0aaef0395c4a9
 copilot/hu-en/isolated	.github/scripts/contract-guard.py	3ffc2a23dd17e5a114d97c71ccc695a2d31f375f96faecae13173f6c2564fec6
+copilot/hu-en/isolated	.github/scripts/cycle-open.py	5a9aebdf57ba4c1e78633c2534e66c2e87850cdea9cf39c6013edd1e0f692755
 copilot/hu-en/isolated	.github/scripts/cycle-status.py	722da30d5ebe61c63317a2e02af40bced8d980e6338c453ee1a304591e676cf1
 copilot/hu-en/isolated	.github/scripts/doc_parsers.py	354eda06f83892f288a5d3e6ad335cb7acdded417fc8f086d32384597bc85e9d
 copilot/hu-en/isolated	.github/scripts/dod-check.py	d761b68b7277dd9e030c569aa3e7ba60e2c7c8151b2583d38ece9bdd3305ae2d
@@ -1834,7 +1853,7 @@ copilot/hu-en/isolated	.github/scripts/failed-validation.py	488ec3d61b397c655d77
 copilot/hu-en/isolated	.github/scripts/failure-counter.py	63445899734c7a9995256038afc53677b6c673175a6c9601a028a904a577468b
 copilot/hu-en/isolated	.github/scripts/git-preflight.py	a36e570e485dedbe8e15eeaf93a8c8a81641151491e6ea570f36ec4dd1a61aff
 copilot/hu-en/isolated	.github/scripts/issues-readme.md	c4ed9dc28a56613e1d7cd51c72bd6d2003ea0a0d2a04f7f723d3cb3a53fcd545
-copilot/hu-en/isolated	.github/scripts/lang-keys.json	a05986f58a4257d88e977b619b15822ddf04d6a04051c2fa071e9df2dac0c976
+copilot/hu-en/isolated	.github/scripts/lang-keys.json	631f11b3e9c070eb1774fa58261304fce8504043ae0534d5b99fbda46846444d
 copilot/hu-en/isolated	.github/scripts/lang_keys.py	0fcd306e160ec0694cf46babb58de1d7c8bed2128897f3a123d2d6b0f5e02aba
 copilot/hu-en/isolated	.github/scripts/local-tls.py	99d957f0d5121a3be06e00c487ff1ae80c426dae85267faa9add13f940cab46e
 copilot/hu-en/isolated	.github/scripts/main-ahead-check.py	1c15b4b503e8f9d07e45e8733c69a7ab7933aef8fc961c2649d7ba80f136f977
@@ -1861,9 +1880,9 @@ copilot/hu-en/isolated	.github/scripts/validate-gate-check.py	91cb2c1dd414cd4098
 copilot/hu-en/isolated	.github/scripts/version-bump.py	d1c75b01c42ce42b215219d9cf0e4996242fed0944493f28f6bb577d1bffb40a
 copilot/hu-en/isolated	.github/scripts/worktree-setup.py	ba9fb67668f7c72bde23fbb455ffa1483c57502f16c2fb77a601e53f1cc730fc
 copilot/hu-en/isolated	.github/scripts/write-scope-check.py	79912375b7503c0d3527c955dbd9e3ce66f84e762a32fcd2465300ead2bf8a9d
-copilot/hu-en/isolated	.github/skills/as-00-project-setup/SKILL.md	1797edd6a796af86832467742e6fbd25ea6e4cf2b9e7abc63b74413f190f3479
-copilot/hu-en/isolated	.github/skills/as-01-add-cycles/SKILL.md	3c469c34d542ee1e4af2a84bc8c9a3b969152f8d712832e2bdcea491c46dc339
-copilot/hu-en/isolated	.github/skills/as-02-write-spec/SKILL.md	8da98a886ff71ef9dc7a6eb9117544ddebd639b02d23ddc632bb67800c22532e
+copilot/hu-en/isolated	.github/skills/as-00-project-setup/SKILL.md	1728421e499823bdfd067d3159f16901dc8bf889df1e1c8b475cb0bd76b2ec79
+copilot/hu-en/isolated	.github/skills/as-01-add-cycles/SKILL.md	e0b0731d3eb2f0f210922e8fb0eb8d80350169879310aa5b3aabf582ed0d7294
+copilot/hu-en/isolated	.github/skills/as-02-write-spec/SKILL.md	101fcf19ebaa1be10b668c577afa3f7d0525f46a38f1c164ebd55bac259a9b27
 copilot/hu-en/isolated	.github/skills/as-03a-write-code-plan/SKILL.md	693e44546be9fadd0013ef2ee65528c7fae60137cf7f5aaa0aaeb91d2ed51f8a
 copilot/hu-en/isolated	.github/skills/as-03b-write-test-plan/SKILL.md	1199335fbccd3b4eb90630e23522acf5d024e6a24b2a7f1bf4cf6392c6e24ce8
 copilot/hu-en/isolated	.github/skills/as-04-write-tasks/SKILL.md	343317e1d90e4cf74aeb946e319012dfef46cfe625049b3ef9e3616287a20576
@@ -1880,7 +1899,7 @@ copilot/hu-en/isolated	.github/skills/as-export-doc/SKILL.md	2643d708fbb8a78f773
 copilot/hu-en/isolated	.github/skills/as-manual-test-plan/SKILL.md	06670b866115d85c2606cf0ef0a5b25b9a0f386492f28ffe8f22200abb31e92b
 copilot/hu-en/isolated	.github/skills/as-quick-flow/SKILL.md	87bdc648987653e5884d4f06d0a60e9575c42be200b89dd66357d81bdeadef9b
 copilot/hu-en/isolated	.github/skills/as-report-alespec-issue/SKILL.md	e504c9a313ddc9759dee79432bd10b203322c02bc4bf6b955d6649cc7b56eaf3
-copilot/hu-en/isolated	.github/skills/as-report-bug/SKILL.md	44728946fc3df1e800e3ddd273ca95aa8d0e2e3d6b6631a146016c27aa8284d6
+copilot/hu-en/isolated	.github/skills/as-report-bug/SKILL.md	6a51cf18ba70e97231e4c74f777835dbe2b7fc033c711a813c02740dfa742dd7
 copilot/hu-en/isolated	.github/skills/as-run-tests/SKILL.md	98c5fd70047078bcf66bc3c25d38bb98ffa471b11782d502dc618634615bd45c
 copilot/hu-en/isolated	.github/skills/as-synchronize-cycle/SKILL.md	b0832d398b81655abd1b7fb267d6f168045228974328bc26d3c21ef1e09f85d2
 copilot/hu-en/isolated	.github/skills/as-validate-quick-flow/SKILL.md	75507fb129fcf5ad7eeafb4bf6a99e4dad6b6e21c0e6eb4010951ea11be61a2e
@@ -1923,6 +1942,7 @@ copilot/hu-hu/isolated	.github/scripts/alespec-version.py	59ea7fcfeaadb8f637b2e4
 copilot/hu-hu/isolated	.github/scripts/analyze-gate-check.py	6c1edeb0912025548d8dc8a63911115c1a81befc3cb62411cd7021c488e5481e
 copilot/hu-hu/isolated	.github/scripts/check-log-append.py	734e4b24a170c79983272cdd9f122d974fb9330c40f336a6dff0aaef0395c4a9
 copilot/hu-hu/isolated	.github/scripts/contract-guard.py	3ffc2a23dd17e5a114d97c71ccc695a2d31f375f96faecae13173f6c2564fec6
+copilot/hu-hu/isolated	.github/scripts/cycle-open.py	5a9aebdf57ba4c1e78633c2534e66c2e87850cdea9cf39c6013edd1e0f692755
 copilot/hu-hu/isolated	.github/scripts/cycle-status.py	722da30d5ebe61c63317a2e02af40bced8d980e6338c453ee1a304591e676cf1
 copilot/hu-hu/isolated	.github/scripts/doc_parsers.py	354eda06f83892f288a5d3e6ad335cb7acdded417fc8f086d32384597bc85e9d
 copilot/hu-hu/isolated	.github/scripts/dod-check.py	d761b68b7277dd9e030c569aa3e7ba60e2c7c8151b2583d38ece9bdd3305ae2d
@@ -1933,7 +1953,7 @@ copilot/hu-hu/isolated	.github/scripts/failed-validation.py	488ec3d61b397c655d77
 copilot/hu-hu/isolated	.github/scripts/failure-counter.py	63445899734c7a9995256038afc53677b6c673175a6c9601a028a904a577468b
 copilot/hu-hu/isolated	.github/scripts/git-preflight.py	a36e570e485dedbe8e15eeaf93a8c8a81641151491e6ea570f36ec4dd1a61aff
 copilot/hu-hu/isolated	.github/scripts/issues-readme.md	87230870e5c1125829464e1b62f7db80b6d4eb1c2eb61bf86d74251cdf65f8aa
-copilot/hu-hu/isolated	.github/scripts/lang-keys.json	551752418c4ab194788b5c354bfc466b583f82034253879a4b45fdbfd33ab848
+copilot/hu-hu/isolated	.github/scripts/lang-keys.json	064706db41bae2ab3df9b78de91ee6e81fab2578f777a32fa8edfa09c9069542
 copilot/hu-hu/isolated	.github/scripts/lang_keys.py	0fcd306e160ec0694cf46babb58de1d7c8bed2128897f3a123d2d6b0f5e02aba
 copilot/hu-hu/isolated	.github/scripts/local-tls.py	99d957f0d5121a3be06e00c487ff1ae80c426dae85267faa9add13f940cab46e
 copilot/hu-hu/isolated	.github/scripts/main-ahead-check.py	1c15b4b503e8f9d07e45e8733c69a7ab7933aef8fc961c2649d7ba80f136f977
@@ -1960,9 +1980,9 @@ copilot/hu-hu/isolated	.github/scripts/validate-gate-check.py	91cb2c1dd414cd4098
 copilot/hu-hu/isolated	.github/scripts/version-bump.py	d1c75b01c42ce42b215219d9cf0e4996242fed0944493f28f6bb577d1bffb40a
 copilot/hu-hu/isolated	.github/scripts/worktree-setup.py	ba9fb67668f7c72bde23fbb455ffa1483c57502f16c2fb77a601e53f1cc730fc
 copilot/hu-hu/isolated	.github/scripts/write-scope-check.py	79912375b7503c0d3527c955dbd9e3ce66f84e762a32fcd2465300ead2bf8a9d
-copilot/hu-hu/isolated	.github/skills/as-00-project-setup/SKILL.md	a16de4599837a4be5a40e1f1a829cc94f4d5522c02bd16ed0a275f7521831a1b
-copilot/hu-hu/isolated	.github/skills/as-01-add-cycles/SKILL.md	826a9ffebac44fa978a853adfd93da80f38f6965158091be21988a20c3fa5e24
-copilot/hu-hu/isolated	.github/skills/as-02-write-spec/SKILL.md	cc392520a49ef7d3879d8165018a9a9e435a7e8130b27cf283d8bb7f2f9967df
+copilot/hu-hu/isolated	.github/skills/as-00-project-setup/SKILL.md	9f43df5f7d9cbe6f39132da8acd487cbc31a599362a86b78263ecfc72f4779a6
+copilot/hu-hu/isolated	.github/skills/as-01-add-cycles/SKILL.md	bb541f395dd1ecb16bb355db155c6a0f0de9b70cea08189bf77c1b64d2e67bba
+copilot/hu-hu/isolated	.github/skills/as-02-write-spec/SKILL.md	e2852beb13baac1827ed61260260172a181ef49ad110a133bf77925388baf35a
 copilot/hu-hu/isolated	.github/skills/as-03a-write-code-plan/SKILL.md	727be269405eecad4891e2b8e64a6410d71787df8dd4e70ad0a3eeb6b4e6acd9
 copilot/hu-hu/isolated	.github/skills/as-03b-write-test-plan/SKILL.md	673d0f84e5981136df865181b16fb4ab77d698104968999b1db3a8758fc32d52
 copilot/hu-hu/isolated	.github/skills/as-04-write-tasks/SKILL.md	dc97f4e8ad4b1b654ad27914b0100197ee2c24805c818161dae7feb475a59ae2
@@ -1979,7 +1999,7 @@ copilot/hu-hu/isolated	.github/skills/as-export-doc/SKILL.md	e74224d958611ecfd2e
 copilot/hu-hu/isolated	.github/skills/as-manual-test-plan/SKILL.md	5f70c2f6441b878a63b36d5106da16d6a3707b12969b97bedc819eceeebb9d88
 copilot/hu-hu/isolated	.github/skills/as-quick-flow/SKILL.md	1446815b1fee9be08cb5ae4984c6c0741b052fabbeb1ca332c2da6e57c3932af
 copilot/hu-hu/isolated	.github/skills/as-report-alespec-issue/SKILL.md	8804e3dc0ce3689903bc2716c27c741f983e8f51efd3b5600cc1eba124c6a543
-copilot/hu-hu/isolated	.github/skills/as-report-bug/SKILL.md	fb7dfb04f48252a3c9e35f7b782707d6ffcfd92e98cf796e09c5923ddda00e81
+copilot/hu-hu/isolated	.github/skills/as-report-bug/SKILL.md	4e1e11294a95189015104a6b2bf8b0d0961ce0ccf179bb1df8feedc6b7442428
 copilot/hu-hu/isolated	.github/skills/as-run-tests/SKILL.md	c8088920f6949545e53fb4d25abde4465dd729cd472d60849cfe900de4bd3f84
 copilot/hu-hu/isolated	.github/skills/as-synchronize-cycle/SKILL.md	7c3d0a09dcf61216389badf862d9b0d1ea8e7b2e172ecafe80cdc71999f863c7
 copilot/hu-hu/isolated	.github/skills/as-validate-quick-flow/SKILL.md	da61712395c72eb1391b5fc94937776ffb33cbd8f312b1649b828c3e5ef0926a
@@ -2022,6 +2042,7 @@ cursor/en-en/isolated	.cursor/scripts/alespec-version.py	59ea7fcfeaadb8f637b2e44
 cursor/en-en/isolated	.cursor/scripts/analyze-gate-check.py	6c1edeb0912025548d8dc8a63911115c1a81befc3cb62411cd7021c488e5481e
 cursor/en-en/isolated	.cursor/scripts/check-log-append.py	734e4b24a170c79983272cdd9f122d974fb9330c40f336a6dff0aaef0395c4a9
 cursor/en-en/isolated	.cursor/scripts/contract-guard.py	3ffc2a23dd17e5a114d97c71ccc695a2d31f375f96faecae13173f6c2564fec6
+cursor/en-en/isolated	.cursor/scripts/cycle-open.py	5a9aebdf57ba4c1e78633c2534e66c2e87850cdea9cf39c6013edd1e0f692755
 cursor/en-en/isolated	.cursor/scripts/cycle-status.py	722da30d5ebe61c63317a2e02af40bced8d980e6338c453ee1a304591e676cf1
 cursor/en-en/isolated	.cursor/scripts/doc_parsers.py	354eda06f83892f288a5d3e6ad335cb7acdded417fc8f086d32384597bc85e9d
 cursor/en-en/isolated	.cursor/scripts/dod-check.py	d761b68b7277dd9e030c569aa3e7ba60e2c7c8151b2583d38ece9bdd3305ae2d
@@ -2032,7 +2053,7 @@ cursor/en-en/isolated	.cursor/scripts/failed-validation.py	488ec3d61b397c655d77a
 cursor/en-en/isolated	.cursor/scripts/failure-counter.py	63445899734c7a9995256038afc53677b6c673175a6c9601a028a904a577468b
 cursor/en-en/isolated	.cursor/scripts/git-preflight.py	a36e570e485dedbe8e15eeaf93a8c8a81641151491e6ea570f36ec4dd1a61aff
 cursor/en-en/isolated	.cursor/scripts/issues-readme.md	c4ed9dc28a56613e1d7cd51c72bd6d2003ea0a0d2a04f7f723d3cb3a53fcd545
-cursor/en-en/isolated	.cursor/scripts/lang-keys.json	a05986f58a4257d88e977b619b15822ddf04d6a04051c2fa071e9df2dac0c976
+cursor/en-en/isolated	.cursor/scripts/lang-keys.json	631f11b3e9c070eb1774fa58261304fce8504043ae0534d5b99fbda46846444d
 cursor/en-en/isolated	.cursor/scripts/lang_keys.py	0fcd306e160ec0694cf46babb58de1d7c8bed2128897f3a123d2d6b0f5e02aba
 cursor/en-en/isolated	.cursor/scripts/local-tls.py	99d957f0d5121a3be06e00c487ff1ae80c426dae85267faa9add13f940cab46e
 cursor/en-en/isolated	.cursor/scripts/main-ahead-check.py	1c15b4b503e8f9d07e45e8733c69a7ab7933aef8fc961c2649d7ba80f136f977
@@ -2059,9 +2080,9 @@ cursor/en-en/isolated	.cursor/scripts/validate-gate-check.py	91cb2c1dd414cd40981
 cursor/en-en/isolated	.cursor/scripts/version-bump.py	d1c75b01c42ce42b215219d9cf0e4996242fed0944493f28f6bb577d1bffb40a
 cursor/en-en/isolated	.cursor/scripts/worktree-setup.py	ba9fb67668f7c72bde23fbb455ffa1483c57502f16c2fb77a601e53f1cc730fc
 cursor/en-en/isolated	.cursor/scripts/write-scope-check.py	79912375b7503c0d3527c955dbd9e3ce66f84e762a32fcd2465300ead2bf8a9d
-cursor/en-en/isolated	.cursor/skills/as-00-project-setup/SKILL.md	bd9850b35e8e8370e3db82274d0384a809afb741613c3557fac918d7c65a77a3
-cursor/en-en/isolated	.cursor/skills/as-01-add-cycles/SKILL.md	c55e88e9d049697a2ce059f93478a49ed42585b2260e86ac46fe09ab9dc63df9
-cursor/en-en/isolated	.cursor/skills/as-02-write-spec/SKILL.md	b1fcaf8e530b7966e3009fa2e85aa2d5e346a75d9c442804f82ee7f5d35616f5
+cursor/en-en/isolated	.cursor/skills/as-00-project-setup/SKILL.md	b0df5291fb5fc782141bbd6552c0be3fe8dd983951e1a945d0d8f5a6cbe42200
+cursor/en-en/isolated	.cursor/skills/as-01-add-cycles/SKILL.md	f3818f106fb4d1b37f73c333fe60cda525bc8ca0e7c58fe52622b441373bbdaf
+cursor/en-en/isolated	.cursor/skills/as-02-write-spec/SKILL.md	b3a8ad965a421c279c62fe7a08a6e414c5b02cb7b96601faf56cef0702121d73
 cursor/en-en/isolated	.cursor/skills/as-03a-write-code-plan/SKILL.md	e46c5664e934c96b583a3e8bc446fa209c1e6b0ff94dbad7204103c9584618bc
 cursor/en-en/isolated	.cursor/skills/as-03b-write-test-plan/SKILL.md	2131b552d1aa14b31593f19857865aea2aae0cee754121286fde7e4887dcf697
 cursor/en-en/isolated	.cursor/skills/as-04-write-tasks/SKILL.md	31ffc3e39182a944f8ac9fc469389dd8e582ade7aad1cd848ce969ed6b84d3f7
@@ -2078,7 +2099,7 @@ cursor/en-en/isolated	.cursor/skills/as-export-doc/SKILL.md	11437c4580f40ea6708f
 cursor/en-en/isolated	.cursor/skills/as-manual-test-plan/SKILL.md	45ff4ec9c0fcc3fdf75e6f892ca33997d7d0b78229fd820bc9a285bf3635ffb5
 cursor/en-en/isolated	.cursor/skills/as-quick-flow/SKILL.md	8aa0823a8b6e9b708eac1982112f6c3ce0c8e117bdf791eb8711a25beb00bdce
 cursor/en-en/isolated	.cursor/skills/as-report-alespec-issue/SKILL.md	24e270eb107ae4246a09e1d7165359b93accf350e7e4d32a08336a0520998917
-cursor/en-en/isolated	.cursor/skills/as-report-bug/SKILL.md	d891c670620257a6750bba16b0e9f48b80f5b66381956c0d3e7e970a49e6c079
+cursor/en-en/isolated	.cursor/skills/as-report-bug/SKILL.md	430cc1333d4e6a479d3d119bc8b334db076cd0c0e88449b159e2ae0942c38be5
 cursor/en-en/isolated	.cursor/skills/as-run-tests/SKILL.md	dc37d175058998851696e2d5ab4e43e4e9708360ee6e85cb404772499a31a22f
 cursor/en-en/isolated	.cursor/skills/as-synchronize-cycle/SKILL.md	20eaf41a51633a8a7a133f401cd1225c26f2c55732fd4f24de812c6153d0c439
 cursor/en-en/isolated	.cursor/skills/as-validate-quick-flow/SKILL.md	53c93fa3dd2da1f59f0c6460617e3201c07ab92ad04fb8e026f34728d6a4cbbe
@@ -2121,6 +2142,7 @@ cursor/en-hu/isolated	.cursor/scripts/alespec-version.py	59ea7fcfeaadb8f637b2e44
 cursor/en-hu/isolated	.cursor/scripts/analyze-gate-check.py	6c1edeb0912025548d8dc8a63911115c1a81befc3cb62411cd7021c488e5481e
 cursor/en-hu/isolated	.cursor/scripts/check-log-append.py	734e4b24a170c79983272cdd9f122d974fb9330c40f336a6dff0aaef0395c4a9
 cursor/en-hu/isolated	.cursor/scripts/contract-guard.py	3ffc2a23dd17e5a114d97c71ccc695a2d31f375f96faecae13173f6c2564fec6
+cursor/en-hu/isolated	.cursor/scripts/cycle-open.py	5a9aebdf57ba4c1e78633c2534e66c2e87850cdea9cf39c6013edd1e0f692755
 cursor/en-hu/isolated	.cursor/scripts/cycle-status.py	722da30d5ebe61c63317a2e02af40bced8d980e6338c453ee1a304591e676cf1
 cursor/en-hu/isolated	.cursor/scripts/doc_parsers.py	354eda06f83892f288a5d3e6ad335cb7acdded417fc8f086d32384597bc85e9d
 cursor/en-hu/isolated	.cursor/scripts/dod-check.py	d761b68b7277dd9e030c569aa3e7ba60e2c7c8151b2583d38ece9bdd3305ae2d
@@ -2131,7 +2153,7 @@ cursor/en-hu/isolated	.cursor/scripts/failed-validation.py	488ec3d61b397c655d77a
 cursor/en-hu/isolated	.cursor/scripts/failure-counter.py	63445899734c7a9995256038afc53677b6c673175a6c9601a028a904a577468b
 cursor/en-hu/isolated	.cursor/scripts/git-preflight.py	a36e570e485dedbe8e15eeaf93a8c8a81641151491e6ea570f36ec4dd1a61aff
 cursor/en-hu/isolated	.cursor/scripts/issues-readme.md	87230870e5c1125829464e1b62f7db80b6d4eb1c2eb61bf86d74251cdf65f8aa
-cursor/en-hu/isolated	.cursor/scripts/lang-keys.json	551752418c4ab194788b5c354bfc466b583f82034253879a4b45fdbfd33ab848
+cursor/en-hu/isolated	.cursor/scripts/lang-keys.json	064706db41bae2ab3df9b78de91ee6e81fab2578f777a32fa8edfa09c9069542
 cursor/en-hu/isolated	.cursor/scripts/lang_keys.py	0fcd306e160ec0694cf46babb58de1d7c8bed2128897f3a123d2d6b0f5e02aba
 cursor/en-hu/isolated	.cursor/scripts/local-tls.py	99d957f0d5121a3be06e00c487ff1ae80c426dae85267faa9add13f940cab46e
 cursor/en-hu/isolated	.cursor/scripts/main-ahead-check.py	1c15b4b503e8f9d07e45e8733c69a7ab7933aef8fc961c2649d7ba80f136f977
@@ -2158,9 +2180,9 @@ cursor/en-hu/isolated	.cursor/scripts/validate-gate-check.py	91cb2c1dd414cd40981
 cursor/en-hu/isolated	.cursor/scripts/version-bump.py	d1c75b01c42ce42b215219d9cf0e4996242fed0944493f28f6bb577d1bffb40a
 cursor/en-hu/isolated	.cursor/scripts/worktree-setup.py	ba9fb67668f7c72bde23fbb455ffa1483c57502f16c2fb77a601e53f1cc730fc
 cursor/en-hu/isolated	.cursor/scripts/write-scope-check.py	79912375b7503c0d3527c955dbd9e3ce66f84e762a32fcd2465300ead2bf8a9d
-cursor/en-hu/isolated	.cursor/skills/as-00-project-setup/SKILL.md	70e458408f8eba10f4d2a13445effe7d93eb4a12ba0feccbe3841701e002a4d2
-cursor/en-hu/isolated	.cursor/skills/as-01-add-cycles/SKILL.md	ff97a972d32555a65823047b9c6c9a9656634b89560d5ae73a8bf6e7868d663d
-cursor/en-hu/isolated	.cursor/skills/as-02-write-spec/SKILL.md	00f1d97f3bac85cf0dda1869a35bf76b3a07a98d0619b760315ae170cd333361
+cursor/en-hu/isolated	.cursor/skills/as-00-project-setup/SKILL.md	6629eb315a82932bc9ff66a96ea9b2fb7c81102a8a67d1af56f08ae9a62162d3
+cursor/en-hu/isolated	.cursor/skills/as-01-add-cycles/SKILL.md	bcfc5d9ddfc2024710341de2c92ab04d7c681fffdc07a83a3f83848ad7e66afc
+cursor/en-hu/isolated	.cursor/skills/as-02-write-spec/SKILL.md	416a800c0e208c412efc0a72e494ae8b0deebfccdd27f44235de4d95995490b0
 cursor/en-hu/isolated	.cursor/skills/as-03a-write-code-plan/SKILL.md	06be8f948a8435f51654a4654bf1ebea3981801c253a82b756913ce033a1cdfc
 cursor/en-hu/isolated	.cursor/skills/as-03b-write-test-plan/SKILL.md	75e6ca4c36f39a4735c07c7dbe9993c0d28d760923738f25690ffdc665a8d0d4
 cursor/en-hu/isolated	.cursor/skills/as-04-write-tasks/SKILL.md	35ac1c561a772dd13c5b53a6db57b4531d5593406d6c5e5ebedb3874bf8726b7
@@ -2177,7 +2199,7 @@ cursor/en-hu/isolated	.cursor/skills/as-export-doc/SKILL.md	a5fb1a836d3743856f41
 cursor/en-hu/isolated	.cursor/skills/as-manual-test-plan/SKILL.md	f53777e6c11ed3f8c9e42cdaa3c8f74b87600e371dbc8165c4e8104def92b10c
 cursor/en-hu/isolated	.cursor/skills/as-quick-flow/SKILL.md	0d472eacf20c66ee7fb96e1d197ffe7ffb89c0dfa85c6e3140066f697d2a119e
 cursor/en-hu/isolated	.cursor/skills/as-report-alespec-issue/SKILL.md	e079373f6f774008f5715e104ae9482a2c8c5b682582eb3c92e3fc11f66724f8
-cursor/en-hu/isolated	.cursor/skills/as-report-bug/SKILL.md	df59f9ec6b08de6f034840f4b10e490bee4bcbd275e3c8f645c87e7767b29a26
+cursor/en-hu/isolated	.cursor/skills/as-report-bug/SKILL.md	a8a09f65bf9d8d53a0050b440961f9b6cb07d94723f56bb9bb3e86f19052ca13
 cursor/en-hu/isolated	.cursor/skills/as-run-tests/SKILL.md	53bc82d080087a311c46e9b9dbc47cea3f2ee8d5eb9a06f4e4031921d6815686
 cursor/en-hu/isolated	.cursor/skills/as-synchronize-cycle/SKILL.md	7938c8047ee265adb565d0d5feffc76c75cb56ec0382f31077342e5f0fb0d912
 cursor/en-hu/isolated	.cursor/skills/as-validate-quick-flow/SKILL.md	3539e70fae95deda511ff6500f9512a514ec82a5d5802443b5a6e343a567d30c
@@ -2220,6 +2242,7 @@ cursor/hu-en/isolated	.cursor/scripts/alespec-version.py	59ea7fcfeaadb8f637b2e44
 cursor/hu-en/isolated	.cursor/scripts/analyze-gate-check.py	6c1edeb0912025548d8dc8a63911115c1a81befc3cb62411cd7021c488e5481e
 cursor/hu-en/isolated	.cursor/scripts/check-log-append.py	734e4b24a170c79983272cdd9f122d974fb9330c40f336a6dff0aaef0395c4a9
 cursor/hu-en/isolated	.cursor/scripts/contract-guard.py	3ffc2a23dd17e5a114d97c71ccc695a2d31f375f96faecae13173f6c2564fec6
+cursor/hu-en/isolated	.cursor/scripts/cycle-open.py	5a9aebdf57ba4c1e78633c2534e66c2e87850cdea9cf39c6013edd1e0f692755
 cursor/hu-en/isolated	.cursor/scripts/cycle-status.py	722da30d5ebe61c63317a2e02af40bced8d980e6338c453ee1a304591e676cf1
 cursor/hu-en/isolated	.cursor/scripts/doc_parsers.py	354eda06f83892f288a5d3e6ad335cb7acdded417fc8f086d32384597bc85e9d
 cursor/hu-en/isolated	.cursor/scripts/dod-check.py	d761b68b7277dd9e030c569aa3e7ba60e2c7c8151b2583d38ece9bdd3305ae2d
@@ -2230,7 +2253,7 @@ cursor/hu-en/isolated	.cursor/scripts/failed-validation.py	488ec3d61b397c655d77a
 cursor/hu-en/isolated	.cursor/scripts/failure-counter.py	63445899734c7a9995256038afc53677b6c673175a6c9601a028a904a577468b
 cursor/hu-en/isolated	.cursor/scripts/git-preflight.py	a36e570e485dedbe8e15eeaf93a8c8a81641151491e6ea570f36ec4dd1a61aff
 cursor/hu-en/isolated	.cursor/scripts/issues-readme.md	c4ed9dc28a56613e1d7cd51c72bd6d2003ea0a0d2a04f7f723d3cb3a53fcd545
-cursor/hu-en/isolated	.cursor/scripts/lang-keys.json	a05986f58a4257d88e977b619b15822ddf04d6a04051c2fa071e9df2dac0c976
+cursor/hu-en/isolated	.cursor/scripts/lang-keys.json	631f11b3e9c070eb1774fa58261304fce8504043ae0534d5b99fbda46846444d
 cursor/hu-en/isolated	.cursor/scripts/lang_keys.py	0fcd306e160ec0694cf46babb58de1d7c8bed2128897f3a123d2d6b0f5e02aba
 cursor/hu-en/isolated	.cursor/scripts/local-tls.py	99d957f0d5121a3be06e00c487ff1ae80c426dae85267faa9add13f940cab46e
 cursor/hu-en/isolated	.cursor/scripts/main-ahead-check.py	1c15b4b503e8f9d07e45e8733c69a7ab7933aef8fc961c2649d7ba80f136f977
@@ -2257,9 +2280,9 @@ cursor/hu-en/isolated	.cursor/scripts/validate-gate-check.py	91cb2c1dd414cd40981
 cursor/hu-en/isolated	.cursor/scripts/version-bump.py	d1c75b01c42ce42b215219d9cf0e4996242fed0944493f28f6bb577d1bffb40a
 cursor/hu-en/isolated	.cursor/scripts/worktree-setup.py	ba9fb67668f7c72bde23fbb455ffa1483c57502f16c2fb77a601e53f1cc730fc
 cursor/hu-en/isolated	.cursor/scripts/write-scope-check.py	79912375b7503c0d3527c955dbd9e3ce66f84e762a32fcd2465300ead2bf8a9d
-cursor/hu-en/isolated	.cursor/skills/as-00-project-setup/SKILL.md	4de00ecfe612c1ea89154eea7e938b40f3265d43a4011fbdd8c373de7edda332
-cursor/hu-en/isolated	.cursor/skills/as-01-add-cycles/SKILL.md	9be220dcc95294cac2c8e27baac708f4041fd8d7429e2d13bd93b17234721a4d
-cursor/hu-en/isolated	.cursor/skills/as-02-write-spec/SKILL.md	c2b7add35678d245dc8818476de52683736a3df64edf3fa0ae756dbc1c15d1d0
+cursor/hu-en/isolated	.cursor/skills/as-00-project-setup/SKILL.md	3af0a76cdc6c0e0faf756f30d095b904ac928f333d139ab878cfcf5bfc6b2a00
+cursor/hu-en/isolated	.cursor/skills/as-01-add-cycles/SKILL.md	b949e3c69e7250f75624a5f18f90c42ee920800770a4257ec0dc4347e817e703
+cursor/hu-en/isolated	.cursor/skills/as-02-write-spec/SKILL.md	cea989b0a494dfd85440dc88cea9e19fa2b66173c123eb69c2a04a730e77c683
 cursor/hu-en/isolated	.cursor/skills/as-03a-write-code-plan/SKILL.md	4c7dedd41a91a73d94aa713fef3530680655c356a6c55b1b28728663d851bd7e
 cursor/hu-en/isolated	.cursor/skills/as-03b-write-test-plan/SKILL.md	d44ffe4904ceb8ebb26a7e214bea34e73e58bd09ef23a9fad698ee69dace11ca
 cursor/hu-en/isolated	.cursor/skills/as-04-write-tasks/SKILL.md	ee07fad73542120b3edd74ce7f7d4666f38fcdbf2e9f63e130ddee013eb49ee1
@@ -2276,7 +2299,7 @@ cursor/hu-en/isolated	.cursor/skills/as-export-doc/SKILL.md	0c53ecc555fb76525a94
 cursor/hu-en/isolated	.cursor/skills/as-manual-test-plan/SKILL.md	f4c44e6262e670a0da97eecee3e4cd54194f007266ca107610a3816f63e42155
 cursor/hu-en/isolated	.cursor/skills/as-quick-flow/SKILL.md	c74ba4cf9217a9f2442afb669d57428225ad0f27a710452068e93f04149cca6f
 cursor/hu-en/isolated	.cursor/skills/as-report-alespec-issue/SKILL.md	5859c53fd1a47bf26527103d58ad03e75fd6c92752b6833dc29c1cb63094d1dc
-cursor/hu-en/isolated	.cursor/skills/as-report-bug/SKILL.md	b2cccca4fc660cc90cb79fa9bae7d3b1e414c1a0cec965956793ec1768e6c2ac
+cursor/hu-en/isolated	.cursor/skills/as-report-bug/SKILL.md	7f3ad6419badb292cd0a0416b5973581d3125861311090290581db5eb1ee6d55
 cursor/hu-en/isolated	.cursor/skills/as-run-tests/SKILL.md	37ddbbe13d874c2aef21566f85237cf6845f2dd4b42e05203cccbedb1aa5c3fa
 cursor/hu-en/isolated	.cursor/skills/as-synchronize-cycle/SKILL.md	3981f5d1e5fb13642416f0ab64590d5e39424ea0c94b1d306f82eb7b6e5f9fc1
 cursor/hu-en/isolated	.cursor/skills/as-validate-quick-flow/SKILL.md	bab4d0db7261f414768ae036888413235873c19e9f47fbae5f112d3b910a720f
@@ -2319,6 +2342,7 @@ cursor/hu-hu/isolated	.cursor/scripts/alespec-version.py	59ea7fcfeaadb8f637b2e44
 cursor/hu-hu/isolated	.cursor/scripts/analyze-gate-check.py	6c1edeb0912025548d8dc8a63911115c1a81befc3cb62411cd7021c488e5481e
 cursor/hu-hu/isolated	.cursor/scripts/check-log-append.py	734e4b24a170c79983272cdd9f122d974fb9330c40f336a6dff0aaef0395c4a9
 cursor/hu-hu/isolated	.cursor/scripts/contract-guard.py	3ffc2a23dd17e5a114d97c71ccc695a2d31f375f96faecae13173f6c2564fec6
+cursor/hu-hu/isolated	.cursor/scripts/cycle-open.py	5a9aebdf57ba4c1e78633c2534e66c2e87850cdea9cf39c6013edd1e0f692755
 cursor/hu-hu/isolated	.cursor/scripts/cycle-status.py	722da30d5ebe61c63317a2e02af40bced8d980e6338c453ee1a304591e676cf1
 cursor/hu-hu/isolated	.cursor/scripts/doc_parsers.py	354eda06f83892f288a5d3e6ad335cb7acdded417fc8f086d32384597bc85e9d
 cursor/hu-hu/isolated	.cursor/scripts/dod-check.py	d761b68b7277dd9e030c569aa3e7ba60e2c7c8151b2583d38ece9bdd3305ae2d
@@ -2329,7 +2353,7 @@ cursor/hu-hu/isolated	.cursor/scripts/failed-validation.py	488ec3d61b397c655d77a
 cursor/hu-hu/isolated	.cursor/scripts/failure-counter.py	63445899734c7a9995256038afc53677b6c673175a6c9601a028a904a577468b
 cursor/hu-hu/isolated	.cursor/scripts/git-preflight.py	a36e570e485dedbe8e15eeaf93a8c8a81641151491e6ea570f36ec4dd1a61aff
 cursor/hu-hu/isolated	.cursor/scripts/issues-readme.md	87230870e5c1125829464e1b62f7db80b6d4eb1c2eb61bf86d74251cdf65f8aa
-cursor/hu-hu/isolated	.cursor/scripts/lang-keys.json	551752418c4ab194788b5c354bfc466b583f82034253879a4b45fdbfd33ab848
+cursor/hu-hu/isolated	.cursor/scripts/lang-keys.json	064706db41bae2ab3df9b78de91ee6e81fab2578f777a32fa8edfa09c9069542
 cursor/hu-hu/isolated	.cursor/scripts/lang_keys.py	0fcd306e160ec0694cf46babb58de1d7c8bed2128897f3a123d2d6b0f5e02aba
 cursor/hu-hu/isolated	.cursor/scripts/local-tls.py	99d957f0d5121a3be06e00c487ff1ae80c426dae85267faa9add13f940cab46e
 cursor/hu-hu/isolated	.cursor/scripts/main-ahead-check.py	1c15b4b503e8f9d07e45e8733c69a7ab7933aef8fc961c2649d7ba80f136f977
@@ -2356,9 +2380,9 @@ cursor/hu-hu/isolated	.cursor/scripts/validate-gate-check.py	91cb2c1dd414cd40981
 cursor/hu-hu/isolated	.cursor/scripts/version-bump.py	d1c75b01c42ce42b215219d9cf0e4996242fed0944493f28f6bb577d1bffb40a
 cursor/hu-hu/isolated	.cursor/scripts/worktree-setup.py	ba9fb67668f7c72bde23fbb455ffa1483c57502f16c2fb77a601e53f1cc730fc
 cursor/hu-hu/isolated	.cursor/scripts/write-scope-check.py	79912375b7503c0d3527c955dbd9e3ce66f84e762a32fcd2465300ead2bf8a9d
-cursor/hu-hu/isolated	.cursor/skills/as-00-project-setup/SKILL.md	02350d89e18ef0369bbc638bf0b9cd61d77f9f5eb93aacf850fd98f694d51874
-cursor/hu-hu/isolated	.cursor/skills/as-01-add-cycles/SKILL.md	2be7ff15fff38ea232d9c1a2315ebe98bac53c9613fb4d1494a53832ecb28f14
-cursor/hu-hu/isolated	.cursor/skills/as-02-write-spec/SKILL.md	f53788f4862026fa05542582d7a9d9c8a5c761b4852bf57e919af9d6a93ba1e2
+cursor/hu-hu/isolated	.cursor/skills/as-00-project-setup/SKILL.md	da5208efd0204306e252e7378d20309e63508e6776e931dd00f04708377b173f
+cursor/hu-hu/isolated	.cursor/skills/as-01-add-cycles/SKILL.md	1c7946df46f2a4519c3bd06ebbb3f246b8db709c48be715f7abcd2e02de35d88
+cursor/hu-hu/isolated	.cursor/skills/as-02-write-spec/SKILL.md	9a7deb1075e1d34f2aba2ba1dc70fe32a6575fb63b8bfd379bec81aac8f7df86
 cursor/hu-hu/isolated	.cursor/skills/as-03a-write-code-plan/SKILL.md	13a73f0c7b6e5ea75a29089cc39acb6475c2f59892816fbcd29dce8b4de5adee
 cursor/hu-hu/isolated	.cursor/skills/as-03b-write-test-plan/SKILL.md	2de35b6bf4b83a89a4464a6a54c192a019de5f7010ef6fc7316e6085e695dd44
 cursor/hu-hu/isolated	.cursor/skills/as-04-write-tasks/SKILL.md	baee3be41e8ab9b54a2a2af00739dc0097bb22476082f7e42f2a3d1857f15384
@@ -2375,7 +2399,7 @@ cursor/hu-hu/isolated	.cursor/skills/as-export-doc/SKILL.md	b049b0489253a42dd32f
 cursor/hu-hu/isolated	.cursor/skills/as-manual-test-plan/SKILL.md	5ac68165b6533ee4a5c1513e8f85caa6f9e372d247816d6372dd2e6171ff4774
 cursor/hu-hu/isolated	.cursor/skills/as-quick-flow/SKILL.md	c5a99ff69f5c5cdb45351414cabd2ed49e4c3a2206260472b8cd536ebdacc4e3
 cursor/hu-hu/isolated	.cursor/skills/as-report-alespec-issue/SKILL.md	5881241572b57195fe4df79ec34d40e58f70ae910cd150da374afe6d5d532ac9
-cursor/hu-hu/isolated	.cursor/skills/as-report-bug/SKILL.md	f245cd5e1fc276b36c965c544ea71587cc0cecfb8da58c530dff23ff31d44b9c
+cursor/hu-hu/isolated	.cursor/skills/as-report-bug/SKILL.md	1adc85848cf064ca7cfbbd7486e7e9ed7536c8d1bcacb746712f3de3320ed125
 cursor/hu-hu/isolated	.cursor/skills/as-run-tests/SKILL.md	7c04107df4121c0973da24ba61d9cfac303f23d6b7b09e0236ea22a05b158bef
 cursor/hu-hu/isolated	.cursor/skills/as-synchronize-cycle/SKILL.md	1e4820fe21aaf4d763ba994d18079021f8b1b7568c3270ec337b1a90ede9f397
 cursor/hu-hu/isolated	.cursor/skills/as-validate-quick-flow/SKILL.md	158cbcb5b5bb0699983aa3486502c225ce56ad7478f9e045007520af2f5a2e75

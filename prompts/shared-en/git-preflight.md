@@ -42,7 +42,7 @@ Already **in your first reply**, in **one single** question, offer both paths, a
 <!-- INCLUDE:lang/git-preflight.md#PW3-soros-vagy-parhuzamos -->
 
 - **A) Serial continuation** — the user closes the current cycle (merge or PR according to `## <sec:cv_merge_strategy>`), then **they switch to `main`** themselves (they do the switch, because of possible open work). Wait until they sort it out, then run the script again.
-- **B) Parallel planning in a worktree** — the other cycle stays open, and this phase runs in a **linked worktree**. The cycle number comes from the branch scan (BQ2), but the name of the cycle is not known yet, so the worktree is created with a **detached** HEAD on a fresh `origin/main`; the branch is opened in it later by the phase, according to BD5:
+- **B) Parallel planning in a worktree** — the other cycle stays open, and this phase runs in a **linked worktree**. The cycle number comes from `cycle-open.py --next` (BQ2), but the name of the cycle is not known yet, so the worktree is created with a **detached** HEAD on a fresh `origin/main`; the branch is opened in it later by the phase, according to BD5:
   ```bash
   git fetch origin
   git worktree add --detach ../<project>-cNN origin/main

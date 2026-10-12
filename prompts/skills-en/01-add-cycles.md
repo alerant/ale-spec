@@ -35,7 +35,7 @@ This is **phase 1 (0–9)** of the process: 0-init · **1-cycles ←** · 2-spec
 ## <field:f_prerequisite>
 
 1. **`conventions.md` existence check:** read `conventions.md` at the project root. If it doesn't exist, STOP — send them back to the `00` project setup phase (`/as-project-setup`).
-2. **Git preflight (shared description):** 01 is the **branch-opening** phase — the *full* preflight applies to it (no-VCS gate + working-tree check + branch-opening preflight: fresh, clean `main`, and resume detection). You do **not** run the actual `git switch -c` here, but AFTER the cycle number + name have been determined, at the closing of the given mode (A/B/C) (BD5).
+2. **Git preflight (shared description):** 01 is the **branch-opening** phase — the *full* preflight applies to it (no-VCS gate + working-tree check + branch-opening preflight: fresh, clean `main`, and resume detection). You do **not** run the actual branch opening (`cycle-open.py --create`) here, but AFTER the cycle number + name have been determined, at the closing of the given mode (A/B/C) (BD5).
 
 <!-- INCLUDE:shared/git-preflight.md -->
 
@@ -53,7 +53,7 @@ If phase 01 was interrupted and continues in a new session:
 
 ```
 Which branch are we on?
-1. main → normal fresh flow: the cycle number/name is followed by `git switch -c` (BD5).
+1. main → normal fresh flow: the cycle number/name is followed by the branch opening, `cycle-open.py --create` (BD5).
 2. a feature branch that is the expected branch name of the CURRENT cycle
    (based on the roadmap's in-progress block / the cycle folder name)
    → this is RESUME: the branch already exists. Do NOT create a new branch
@@ -117,14 +117,13 @@ Which branch are we on?
 
 ## Determining the cycle number (shared — BQ2)
 
-To determine the next cycle number (`NN`), the main `roadmap.md` + `ls specs/` are **not enough**, because there may be a cycle that only exists on a not-yet-merged feature branch. Therefore:
+The next cycle number (`NN`) **is given by a script**, you do not compute it:
 
-- **With version control:** `NN = max(the cycle numbers in main's `roadmap.md`/`ls specs/`, the `cycle-NN` numbers in feature branches) + 1`.
-  - Feature-branch scan: `git branch -a --list '*cycle-*'` (also covering the branch prefix from `conventions.md`, e.g. `feature/cycle-*`), then extracting `cycle-(\d+)` from the branch names.
-  - Freshness: the branch-opening preflight's `git pull` has already refreshed the remote too, so the scan sees a fresh `git branch -a` state — a separate `git fetch` is typically not needed.
-- **On the No-VCS branch** (no version control): the scan is skipped, `NN = max(the numbers from `ls specs/`/`roadmap.md`) + 1`.
+```bash
+python3 <platform-scripts-mappa>/cycle-open.py --next --json
+```
 
-This formula applies in every mode (A/B/C) where a new cycle number is needed — don't collide with cycles opened in parallel that haven't been merged yet.
+The script computes without side effects: the highest number among the local branches, the remote ones (`git ls-remote --heads origin`), the `specs/` folder and the headings of `roadmap.md`, plus 1 — so you do not collide with a cycle that lives only on a feature branch not merged yet. On a network error it warns, and counts from the remote-tracking branches (in the `warnings` field; tell the user). In a No-VCS project only `specs/` and the roadmap count. The `next_id` field is the identifier of the cycle (`cycle-NN`). This applies in every mode (A/B/C) where a new cycle number is needed.
 
 ## Removal items — the `## <sec:roadmap_removal_items>` table of the roadmap
 
@@ -161,9 +160,9 @@ What is meant for a **later cycle** is written **into the roadmap at once** by t
 
 The full roadmap is created and committed on the **first cycle's feature branch**. With version control, **before writing anything into `specs/roadmap.md`**:
 
-1. Ask the user **what the first cycle should be named** (kebab-case). If they don't give a name, the **default** branch is `feature/cycle-01` (no name suffix); if they do, `feature/cycle-01-<name>`.
+1. Ask the user **what the first cycle should be named** (kebab-case) — with a recommendation, from the description of the project.
 2. Run the branch-opening preflight (above: fresh, clean `main`, and resume detection — BD6/BQ3/BQ4).
-3. Create the branch: `git switch -c feature/cycle-01[-<name>]` (with the prefix per `conventions.md`'s `## <sec:cv_git_conventions>` **<field:f_branch_naming>**; `feature/` by default).
+3. Open the branch: `python3 <platform-scripts-mappa>/cycle-open.py --create <name> --json` — the script gives the branch name by the branch-name template of `conventions.md`, and the folder (`specs/cycle-01-<name>`). If `<jira>` stands in the template, the script asks for the ticket number with `exit 2`: ask for it (if it is in the text of the task, propose that), and call it again with `--jira <key>`.
 4. **From here on, everything (interview, roadmap writing, commit) happens on this branch** — `main` stays protected (BD4).
 
 **On the No-VCS branch** (no version control) this step is skipped: the roadmap is created directly, without a branch/commit (BI8).
@@ -294,7 +293,7 @@ If the user confirms:
 ### Preparation
 
 1. Read `specs/roadmap.md` (if it exists) — for context and cycle number determination. If it doesn't exist, create it with the basic structure (`# Development Roadmap\n\n**<field:f_status>:** <status:done>`). _(The actual writing/commit of the roadmap happens on the cycle's feature branch — see "Creating the branch".)_
-2. Determine the new cycle number per **"Determining the cycle number (BQ2)"** — the max of main's `roadmap.md`/`ls specs/` **and** the feature branches' `cycle-NN` numbers, plus 1 (with VCS). This step still runs on the starting branch (typically `main`).
+2. Determine the new cycle number per **"Determining the cycle number (BQ2)"** (`python3 <platform-scripts-mappa>/cycle-open.py --next --json`). This step still runs on the starting branch (typically `main`).
 3. Indicate to the user:
 <!-- INCLUDE:lang/01-add-cycles.md#BQ2-ciklusszam-jelzes -->
 
@@ -323,7 +322,7 @@ If something needs clarifying based on the description or name (e.g. overlap wit
 After the name is approved, **before** writing into `specs/roadmap.md` or creating a folder (BD5 order), with version control:
 
 1. Make sure the branch-opening preflight (start of phase) put you on fresh, clean `main` — or that this is a resume on this same cycle branch (BQ3). On resume, there's nothing to do, continue on the existing branch.
-2. Standing on `main`, create and switch to the cycle's branch: `git switch -c feature/cycle-NN-<name>` (with the prefix/format per `conventions.md`'s `## <sec:cv_git_conventions>` **<field:f_branch_naming>**; `feature/` by default). The **folder name**, regardless, is plainly `cycle-NN-<name>` (BD3).
+2. Standing on `main`, open the cycle's branch: `python3 <platform-scripts-mappa>/cycle-open.py --create <name> --json` (the number and the folder are the script's; the branch name follows the **<field:f_branch_naming>** template of `conventions.md`; with a `<jira>` placeholder the script asks for the ticket number — ask for it, and call it again with `--jira <key>`). The **folder name**, regardless, is plainly `cycle-NN-<name>` (BD3). If the script gives `exit 2`, its output states the recommendation and the exact command — pass that on.
 3. From here on, everything (roadmap writing, `mkdir`, commit) happens **on this branch**; `main` stays protected (BD4).
 
 **On the No-VCS branch** (no version control) this is skipped: the roadmap writing and folder creation happen directly, without a branch/commit (BI8).
@@ -353,7 +352,7 @@ If any answer is "no": fix it or ask about it before appending.
 1. Append the new cycle's description to the end of `specs/roadmap.md`, with a `---` separator after the existing ones. **Edge case:** if the last non-empty line of `roadmap.md` isn't `---`, first insert a `---` before appending the new cycle — this guarantees the separator is present between every cycle block.
 2. Show the finished cycle description, and ask for confirmation:
 <!-- INCLUDE:lang/01-add-cycles.md#BD5-roadmap-megerosites -->
-3. If the user confirms (the `git switch -c` has already happened by now — see "Creating the branch"):
+3. If the user confirms (the branch opening has already happened by now — see "Creating the branch"):
    - Set the roadmap's status to `<status:done>`.
    - Create the cycle's directory: `mkdir -p specs/cycle-NN-<cycle-name>/` (the **folder name** without a prefix, plainly `cycle-NN-<name>` — BD3).
    - Create the **cycle design input template** in the folder: `specs/cycle-NN-<cycle-name>/cycle-design-input.md` — see the *"Cycle design input (CD1)"* section below.
@@ -362,7 +361,7 @@ If any answer is "no": fix it or ask about it before appending.
      git add specs/roadmap.md specs/cycle-NN-<cycle-name>/cycle-design-input.md
      git commit -m "cycle-NN: 01-cycles"
      ```
-     where `NN` is the number of the cycle just added (e.g. `cycle-16: 01-cycles`). **On the No-VCS branch, the `git switch -c` and the commit are skipped** — only the `mkdir` + roadmap writing + template creation happen (BI8).
+     where `NN` is the number of the cycle just added (e.g. `cycle-16: 01-cycles`). **On the No-VCS branch, the branch opening and the commit are skipped** — only the `mkdir` + roadmap writing + template creation happen (BI8).
    - Indicate the next step — **together with offering the design input**:
 
 <!-- INCLUDE:lang/01-add-cycles.md#B-mod-zaro-uzenet -->
@@ -441,7 +440,7 @@ When the **current cycle's** roadmap block is missing or incorrect (`specs/roadm
 
 1. **Identifying the cycle:** which cycle is it (the user gave it / the folder name of the cycle in progress). This is the ONE cycle you're filling in.
 
-2. **Branch (BQ5):** with version control, work on that **cycle's feature branch** — following mode B's "Creating the branch" pattern: if there's no branch yet, `git switch -c feature/cycle-NN-<name>` after the branch-opening preflight (fresh, clean `main`); if this is a resume and you're already on the cycle's branch (BQ3), continue there, without `git switch -c`. **On the No-VCS branch, git is skipped.**
+2. **Branch (BQ5):** with version control, work on that **cycle's feature branch** — following mode B's "Creating the branch" pattern: if there's no branch yet, `python3 <platform-scripts-mappa>/cycle-open.py --create <the name of the cycle folder> --json` after the branch-opening preflight (fresh, clean `main`) (for an existing folder it opens only the branch, without computing); if this is a resume and you're already on the cycle's branch (BQ3), continue there, without `git switch -c`. **On the No-VCS branch, git is skipped.**
 
 3. **Filling in/fixing the missing/incorrect block:** if `specs/roadmap.md` doesn't exist, create it with the basic structure (`# Development Roadmap\n\n**<field:f_status>:** <status:done>`). Fill in/fix the given cycle's `## Cycle NN — title` block per the standard structure, from the cycle's `spec.md` (if it exists). If the input is large, query it concisely with the `as-researcher` subagent (Mode B) (title, the first sentence of `<sec:objective>`, affected components, key points of `<sec:test_specification>`/`<sec:definition_of_done>`) — sparing the main context. **Only touch this one block**, don't overwrite the rest of the roadmap.
 

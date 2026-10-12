@@ -42,7 +42,7 @@ Már az **első válaszodban**, **egyetlen** kérdésben ajánld fel mindkét ut
 <!-- INCLUDE:lang/git-preflight.md#PW3-soros-vagy-parhuzamos -->
 
 - **A) Soros folytatás** — a felhasználó lezárja a jelenlegi ciklust (merge vagy PR a `## <sec:cv_merge_strategy>` szerint), majd **ő vált `main`-re** (a váltást az esetleges nyitott munka miatt ő végzi). Várj, amíg rendezi, aztán futtasd újra a scriptet.
-- **B) Párhuzamos tervezés worktree-ben** — a másik ciklus nyitva marad, ez a fázis egy **linked worktree**-ben fut. A ciklusszám a branch-scanből (BQ2) adódik, a ciklusnév viszont még nincs meg, ezért a worktree **detached** HEAD-del jön létre friss `origin/main`-en; a branch-et a fázis később, a BD5 szerint nyitja meg benne:
+- **B) Párhuzamos tervezés worktree-ben** — a másik ciklus nyitva marad, ez a fázis egy **linked worktree**-ben fut. A ciklusszám a `cycle-open.py --next`-ből (BQ2) adódik, a ciklusnév viszont még nincs meg, ezért a worktree **detached** HEAD-del jön létre friss `origin/main`-en; a branch-et a fázis később, a BD5 szerint nyitja meg benne:
   ```bash
   git fetch origin
   git worktree add --detach ../<projekt>-cNN origin/main

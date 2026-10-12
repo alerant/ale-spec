@@ -157,7 +157,7 @@ The documentation separately records the **deviations of the implemented system 
 
 The framework installs **scripts** alongside the prompts, and at the phase boundaries it is these that pronounce PASS/FAIL: quality gates (cross-phase consistency, acceptance criterion ↔ evidence, report artifacts, documentation consistency, test inventory), running and evaluation (tests from the machine-readable table of the plan, Sonar from the API, round log and failure counters), defences (catching a modification of the tested contract, tests without substance) and helper tooling (cycle status, out-of-cycle runs, PDF export, worktrees).
 
-**39 Python files are installed** into the target project (34 standalone scripts — among them `phase-close.py`, which writes the tail of the closing message — and 5 shared modules: `doc_parsers`, `lang_keys`, `round_report`, `secrets_env`, `sonar_common`), next to them two data files generated at installation (`lang-keys.json`, `phase-close-links.json`); the remaining scripts of the repository are maintainer tools that do not ship. Together they are what makes the process rest on something other than the model's self-assessment.
+**40 Python files are installed** into the target project (35 standalone scripts — among them `phase-close.py`, which writes the tail of the closing message — and 5 shared modules: `doc_parsers`, `lang_keys`, `round_report`, `secrets_env`, `sonar_common`), next to them two data files generated at installation (`lang-keys.json`, `phase-close-links.json`); the remaining scripts of the repository are maintainer tools that do not ship. Together they are what makes the process rest on something other than the model's self-assessment.
 
 ### 3.8 Fitting into the team's tooling
 

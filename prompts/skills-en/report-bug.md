@@ -117,12 +117,12 @@ The user **may choose either**. For branch 2 also ask whether the full flow or `
 
    While `suspended.md` stands in the folder, the phase skills **stop** (the shared rule of `context-check`), and `cycle-status` shows "suspended".
 3. **The fresh main branch:** `git switch main` + `git pull --ff-only` (without a remote the `pull` is skipped; `main` is replaced by the `<field:f_main_branch>` field of `conventions.md`).
-4. **The name** — a fresh cycle number with the **BQ2** formula of `01-add-cycles` (`KK`), and the descriptive tag pointing at the **affected** cycle (`MM`):
+4. **The name** — the fresh cycle number (`KK`) and the folder name are given by the script (below, point 5); the descriptive tag points at the **affected** cycle (`MM`):
    - full flow: `cycle-KK_bugfix-for-MM_<slug>`;
    - quick-flow: `cycle-KK_quick-flow_bugfix-for-MM_<slug>` — **the flow tag first, then the bugfix tag**.
 
-   The branch follows the `<field:f_branch_naming>` of `conventions.md` (by default `feature/` + the name). The `bugfix-for-MM` tag turns into the `PATCH` step at the merge (`version-bump.py`), and the "logically precedes" information is not carried by the number but by the fact that it **lands first** on the main branch.
-5. **The new cycle:** `git switch -c <the branch name per point 4>`, the folder `specs/<name>/`, in it `bugfix-01/bug-report.md` from the template above — in the **Suspended cycle** field the running cycle, its branch and the phase where it stood (this is how the cycle end knows where to switch back to).
+   The branch follows the `<field:f_branch_naming>` template of `conventions.md` (by default `feature/` + the folder name). The `bugfix-for-MM` tag turns into the `PATCH` step at the merge (`version-bump.py`), and the "logically precedes" information is not carried by the number but by the fact that it **lands first** on the main branch.
+5. **The new cycle:** `python3 <platform-scripts-mappa>/cycle-open.py --create <slug> --bugfix-for MM [--flow quick-flow] [--jira <key>] --json` — the script computes, opens the folder per point 4 and the branch per the template (with a `<jira>` placeholder it asks for the ticket number: ask for it, and call it again), `folder` and `branch` in its output; the folder `specs/<name>/`, in it `bugfix-01/bug-report.md` from the template above — in the **Suspended cycle** field the running cycle, its branch and the phase where it stood (this is how the cycle end knows where to switch back to).
 6. **The roadmap entry** (if `specs/roadmap.md` exists) — for the full flow the cycle block of `01`, for quick-flow the roadmap row of quick-flow:
 
    ```md
