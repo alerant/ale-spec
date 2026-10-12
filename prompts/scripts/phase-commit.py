@@ -32,7 +32,10 @@ Sorrend:
      fájllistával: kérdezd meg a felhasználót fájlonként (az övé → `--keep <fájl>`; az
      ágensé → visszaállítás a kiírt `Alap:` commitra), és hívd újra.
   3. `secrets-check.py` — `exit 1` → `exit 1`, commit nélkül (a követett titokfájl kivétele
-     a követésből: `git rm --cached <fájl>`).
+     a követésből: `git rm --cached <fájl>`). A `report-bug-fix` / `report-bug-new` fázisnál a
+     hibaanyag mappáját (`bugfix-XX/`, illetve az új ciklus `bugfix-01/`-ét) `--paths`-szal
+     adja át: ott a titoknak látszó literál is megállít. A script `stdout`-ja és `stderr`-je
+     (az ok és a teendő) is kiíródik.
   4. `cycle-status.py <ciklus> --write`.
   5. Stage a tábla szerint, commit a pontos üzenettel, önellenőrzés (`git log -1`, a
      stage-elt utak tiszták; eltérésnél `exit 1`).
@@ -290,10 +293,15 @@ def main():
             say(r.stdout.rstrip())
             return stop(2, ui("pcm_scope_error", v1=(r.stderr or "").strip()[-300:]))
 
-    # 3. A titok-védelem.
-    r = run_script("secrets-check.py")
+    # 3. A titok-védelem — a hibaanyag mappájában a titoknak látszó literál is megállít.
+    strict = []
+    if rule == "bugfix":
+        strict = [f"{cycle.as_posix()}/bugfix-{args.bugfix}"]
+    elif args.phase == "report-bug-new":
+        strict = [f"{cycle.as_posix()}/bugfix-01"]
+    r = run_script("secrets-check.py", *(["--paths", *strict] if strict else []))
     if r.returncode == 1:
-        say(r.stdout.rstrip())
+        say("\n".join(t for t in ((r.stdout or "").rstrip(), (r.stderr or "").rstrip()) if t))
         return stop(1, ui("pcm_secrets"))
     if r.returncode != 0:
         return stop(2, ui("pcm_step_failed", step="secrets-check.py", v1=(r.stderr or "").strip()[-300:]))

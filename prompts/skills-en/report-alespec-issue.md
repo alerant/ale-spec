@@ -7,7 +7,7 @@ output:
 scripts:
   - "scripts/alespec-issue.py — the sequence number (next), the search for sensitive items (scan), the forwarding (send)"
   - "scripts/alespec-version.py — the version of the installed framework (--json)"
-  - "scripts/secrets-check.py — no secret may go into the tracked analysis"
+  - "scripts/secrets-check.py --paths .alespec-issues — no secret may go into the tracked analysis (stops on a secret-looking literal)"
 ---
 # Ale-spec issue report — an analysis of where the framework got stuck
 <!-- INCLUDE:lang/output-language.md#output-language -->
@@ -75,9 +75,11 @@ The first gives the next free path (`.alespec-issues/NN-<short-name>.md`, the se
 ## 5. Check and commit
 
 ```bash
-python3 <platform-scripts-mappa>/secrets-check.py
+python3 <platform-scripts-mappa>/secrets-check.py --paths .alespec-issues
 git add .alespec-issues/ && git commit -m "alespec-issue: NN-<short-name>"
 ```
+
+If `secrets-check.py` stops with `exit 1` (a secret-looking line stands in the analysis: the output gives a `file:line` list), there is no commit: mask the secret in the listed lines, and run it again.
 
 <!-- INCLUDE:shared/commit-no-ask.md#commit-rule --> Only the files of `.alespec-issues/` go into the commit, you do not touch the other changes of the working tree. In a no-VCS project the commit is left out.
 

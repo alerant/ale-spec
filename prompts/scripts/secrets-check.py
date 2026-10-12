@@ -10,14 +10,21 @@ látszó literál (egy `*_TOKEN` / `*_PASSWORD` / `*_SECRET` / `*_KEY` változó
 konkrét érték, `Bearer <token>`, privát kulcs-blokk) szintén figyelmeztetés: a hook a
 titkot a `.alespec-secrets/` mappából olvassa.
 
+`--paths <mappa>…`: a megadott mappákban (a hibaanyag: `bugfix-XX/`, illetve az elemzés
+commitjánál a `.alespec-issues/`) a titoknak látszó literál nem figyelmeztetés, hanem
+megállás (`exit 1`), a `fájl:sor` listával és a teendővel (kitakarás, majd újra a commit).
+Paraméter nélkül a `.alespec-hooks/` és a `.alespec-issues/` találata figyelmeztetés marad.
+
   exit 0 — rendben (vagy nincs git / nincs `.alespec-secrets/`)
-  exit 1 — követett titokfájl van, vagy egy követett fájl privát kulcsot tartalmaz
+  exit 1 — követett titokfájl van, egy követett fájl privát kulcsot tartalmaz, vagy a
+           `--paths` egy mappájában titoknak látszó literál áll
 
 Használat (a projekt gyökeréből):
 
-    python3 <platform-scripts-mappa>/secrets-check.py
+    python3 <platform-scripts-mappa>/secrets-check.py [--paths <mappa>…]
 """
 
+import argparse
 import os
 import re
 import subprocess
@@ -98,6 +105,16 @@ def tracked_private_keys():
 
 
 def main():
+    try:
+        from lang_keys import doc, ui as _ui
+        ap = argparse.ArgumentParser(description=doc(__doc__.splitlines()[0], "sx_doc"))
+        ap.add_argument("--paths", nargs="+", default=[], metavar=_ui("sx_metavar_dir"),
+                        help=_ui("sx_h_paths"))
+    except (ImportError, SystemExit):
+        ap = argparse.ArgumentParser()
+        ap.add_argument("--paths", nargs="+", default=[])
+    args = ap.parse_args()
+    strict = [p.rstrip("/") for p in args.paths]
     keys = tracked_private_keys()
     if keys:
         try:
@@ -110,14 +127,30 @@ def main():
             print("ERROR: private key in a tracked file / privát kulcs követett fájlban: "
                   + ", ".join(keys), file=sys.stderr)
         return 1
+    stopped = []
+    for folder in strict:
+        stopped += literal_secret_hits(folder)
+    if stopped:
+        try:
+            from lang_keys import ui
+            print(ui("sx_literal_stop"), file=sys.stderr)
+            for h in stopped:
+                print(f"  - {h}", file=sys.stderr)
+            print(ui("sx_literal_stop_todo"), file=sys.stderr)
+        except (ImportError, SystemExit, KeyError):
+            print("ERROR: secret-like literal / titoknak látszó literál: " + ", ".join(stopped),
+                  file=sys.stderr)
+        return 1
     try:
         from lang_keys import ui
-        hits = literal_secret_hits(".alespec-hooks")
-        if hits:
-            print(ui("hook_secret_literal").format(where=", ".join(hits)), file=sys.stderr)
-        hits = literal_secret_hits(".alespec-issues")
-        if hits:
-            print(ui("issue_secret_literal").format(where=", ".join(hits)), file=sys.stderr)
+        if ".alespec-hooks" not in strict:
+            hits = literal_secret_hits(".alespec-hooks")
+            if hits:
+                print(ui("hook_secret_literal").format(where=", ".join(hits)), file=sys.stderr)
+        if ".alespec-issues" not in strict:
+            hits = literal_secret_hits(".alespec-issues")
+            if hits:
+                print(ui("issue_secret_literal").format(where=", ".join(hits)), file=sys.stderr)
     except (ImportError, SystemExit, KeyError):
         pass
     try:

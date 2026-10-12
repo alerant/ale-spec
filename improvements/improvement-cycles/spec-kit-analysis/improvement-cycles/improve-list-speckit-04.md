@@ -1,6 +1,6 @@
 # `list-speckit-04` — Kis feladatok, hibák, ötletek; belépés és dokumentáció
 
-> **Állapot:** `Végrehajtásra kész` (2026-10-12) — validálva (három kör, 48 lelet), `Q1`–`Q16` lezárva
+> **Állapot:** `Végrehajtás alatt` (2026-10-12) — a végrehajtás a P1-gyel indult
 > **Branch:** `speckit-adoption`
 >
 > **A cél** (a Felhasználó, 2026-10-11): a spec-kit elemzés alapján négy körben átvenni, ami az ale-spec **használatát** olcsóbbá teszi, a szigor feladása nélkül (`../roadmap.md`). Ez az utolsó kör:
@@ -229,6 +229,7 @@ refresh_states: []
 - 2026-10-12 — validálás, 2. kör: 15 lelet — 13 javítható átvezetve, 2 döntés → `Q14` (a `Q13` helyett: célzott T3, egy teljes futás), `Q15` (az apró út POC-mankó, figyelmeztetéssel, előzetes elutasítással; verzió csak kérésre, PATCH; az SDLC-elv kivétele).
 - 2026-10-12 — validálás, 3. (utolsó, szűkített) kör: 12 lelet — 11 javítható átvezetve, 1 döntés → `Q16` (No-VCS-ben nem indul); a Felhasználó pontosítása: a kérésre adott léptetés PATCH, nem MINOR.
 - 2026-10-12 — validáló commit → `Végrehajtásra kész`.
+- 2026-10-12 — `P1` kész: `secrets-check.py --paths <mappa>…` (a megadott mappában a titok-literál `exit 1`, `fájl:sor` listával és a teendővel; a `--paths`-ban nem szereplő `.alespec-hooks/` / `.alespec-issues/` figyelmeztetés marad); a `phase-commit.py` a `report-bug-fix` / `report-bug-new` fázisnál a `bugfix-XX/` (`bugfix-01/`) mappát adja át, és bukáskor a `stderr`-t is kiírja (a `pcm_secrets` üzenet általános lett: az ok fent áll); a `report-alespec-issue` a `--paths .alespec-issues`-szel hív. T0: `secrets-check/paths`, `phase-commit/report-bug-secret` zöld (a `phase-commit/*` többi esete is). A kötelező ellenőrzések zöldek; quick-flow 439/441.
 
 ## 8. Végrehajtási utasítás
 

@@ -7,7 +7,7 @@ output:
 scripts:
   - "scripts/alespec-issue.py — a sorszám (next), az érzékeny elemek keresése (scan), a továbbítás (send)"
   - "scripts/alespec-version.py — a telepített keret verziója (--json)"
-  - "scripts/secrets-check.py — titok nem kerülhet a követett elemzésbe"
+  - "scripts/secrets-check.py --paths .alespec-issues — titok nem kerülhet a követett elemzésbe (titoknak látszó literálnál megáll)"
 ---
 # Ale-spec hibajelentés — elemzés arról, hol akadt el a keret
 <!-- INCLUDE:lang/output-language.md#output-language -->
@@ -75,9 +75,11 @@ Az első a következő szabad útvonalat adja (`.alespec-issues/NN-<rövid-név>
 ## 5. Ellenőrzés és commit
 
 ```bash
-python3 <platform-scripts-mappa>/secrets-check.py
+python3 <platform-scripts-mappa>/secrets-check.py --paths .alespec-issues
 git add .alespec-issues/ && git commit -m "alespec-issue: NN-<rövid-név>"
 ```
+
+Ha a `secrets-check.py` `exit 1`-gyel áll meg (az elemzésben titoknak látszó sor áll: a kimenet `fájl:sor` listát ad), nincs commit: takard ki a felsorolt sorokban a titkot, és futtasd újra.
 
 <!-- INCLUDE:shared/commit-no-ask.md#commit-rule --> Csak a `.alespec-issues/` fájljai kerülnek a commitba, a munkafa többi változásához nem nyúlsz. No-VCS projektben a commit kimarad.
 

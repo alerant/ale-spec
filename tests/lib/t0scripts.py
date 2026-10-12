@@ -496,6 +496,46 @@ def _pcm_quick_flow(ctx):
     return done(ctx, problems)
 
 
+# ── secrets-check — a hibaanyag és az elemzés titok-literálja ───────────────
+
+LEAK = "log: API_TOKEN=abcd1234efgh5678\n"
+
+
+def _sx_paths(ctx):
+    """`--paths` → a literál megállít (`fájl:sor`), paraméter nélkül figyelmeztetés marad."""
+    bug = "specs/cycle-01-x/bugfix-01/bug-report.md"
+    root = project(ctx, conventions(), files={bug: "# Hiba\n\n" + LEAK,
+                                              ".alespec-issues/01-x.md": "# Elemzés\n\n" + LEAK})
+    problems = []
+    r = script(ctx, "secrets-check.py", "--paths", "specs/cycle-01-x/bugfix-01", cwd=root)
+    expect(r, 1, f"{bug}:3", "API_TOKEN=***", problems=problems, label="--paths bugfix-01")
+    r = script(ctx, "secrets-check.py", "--paths", ".alespec-issues", cwd=root)
+    expect(r, 1, ".alespec-issues/01-x.md:3", problems=problems, label="--paths .alespec-issues")
+    r = script(ctx, "secrets-check.py", cwd=root)
+    expect(r, 0, ".alespec-issues/01-x.md:3", problems=problems, label="paraméter nélkül (figyelmeztetés)")
+    if "abcd1234efgh5678" in (r.stdout + r.stderr):
+        problems.append("a kimenet a titok értékét is kiírta")
+    return done(ctx, problems)
+
+
+def _pcm_bugfix_secret(ctx):
+    """A `report-bug-fix` commitja megáll a hibaanyag titkán; az ok (stderr) a kimenetben."""
+    root, c = _pcm_repo(ctx)
+    (root / c / "bugfix-01").mkdir()
+    (root / c / "bugfix-01" / "bug-report.md").write_text("# Hiba\n\n" + LEAK, encoding="utf-8")
+    head = git(root, "rev-parse", "HEAD").stdout.strip()
+    problems = []
+    r = _pcm(ctx, root, "--phase", "report-bug-fix", "--cycle", c, "--bugfix", "01")
+    expect(r, 1, f"{c}/bugfix-01/bug-report.md:3", "API_TOKEN=***", problems=problems, label="report-bug-fix titokkal")
+    if git(root, "rev-parse", "HEAD").stdout.strip() != head:
+        problems.append("titok mellett commit készült")
+    (root / c / "bugfix-01" / "bug-report.md").write_text("# Hiba\n\nlog: API_TOKEN=***\n", encoding="utf-8")
+    r = _pcm(ctx, root, "--phase", "report-bug-fix", "--cycle", c, "--bugfix", "01")
+    if r.returncode != 0 or _subject(root) != "cycle-01: report-bug 01":
+        problems.append(f"kitakarás után: rc={r.returncode} tárgy `{_subject(root)}` — {(r.stdout + r.stderr).strip()[-200:]}")
+    return done(ctx, problems)
+
+
 # ── round-log — az LLM-szöveg fájlon át ──────────────────────────────────────
 
 def _round_log_files(ctx):
@@ -609,6 +649,8 @@ CASES = [
     ("phase-commit/no-vcs", _pcm_no_vcs),
     ("phase-commit/missing-script", _pcm_missing_script),
     ("phase-commit/quick-flow-message", _pcm_quick_flow),
+    ("phase-commit/report-bug-secret", _pcm_bugfix_secret),
+    ("secrets-check/paths", _sx_paths),
     ("round-log/items-file", _round_log_files),
     ("install/python-prefix", _python_prefix),
     ("encoding/cp1252", _cp1252),

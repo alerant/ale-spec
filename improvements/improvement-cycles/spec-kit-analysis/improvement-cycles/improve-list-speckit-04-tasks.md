@@ -37,7 +37,7 @@
 
 ## C. Végrehajtás
 
-- [ ] `P1` — `secrets-check.py --paths`; a `phase-commit.py` átadja a `bugfix-XX/`-et, és kiírja a `stderr`-t; a `report-alespec-issue` a `--paths .alespec-issues`-szel hív (a `.alespec-issues/` csak ott állít meg); T0 mindkét ágra (`D3`, `Q9`) — doksi: `conventions.md` (98., 241.), directory-structure (55., 279.)
+- [x] `P1` — `secrets-check.py --paths`; a `phase-commit.py` átadja a `bugfix-XX/`-et, és kiírja a `stderr`-t; a `report-alespec-issue` a `--paths .alespec-issues`-szel hív (a `.alespec-issues/` csak ott állít meg); T0 mindkét ágra (`D3`, `Q9`) — doksi: `conventions.md` (98., 241.), directory-structure (55., 279.)
 - [ ] `P2` — `shared/untrusted-input.md`, beemelve a `report-bug`, a `brainstorm` és a `report-alespec-issue` skillbe (`D2`) — doksi: `skills-and-agents.md` (a három sor), `alespec-sdlc.md` (269.), directory-structure (55.)
 - [ ] `P3` — `report-bug`: `as-researcher` (frontmatter `subagents:`, `subagent-missing`), ítélet, súlyosság, gyanús kódút, `Reprodukáló teszt neve`, „nem hiba” lezárás; a `phase-close.py` `unincorporated_bug`-ja csak a `Rögzítve` hibajegyet számolja; az ágens `called_by`-ja és Mód B hívó-listája; T0 (`D4`, `D5`) — doksi: `skills-and-agents.md` (skill- és agent-index), `cycle-artifacts.md` (40.), `full-flow.md` 4.3, `alespec-sdlc.md` 5.1, 5.2, `model-selection.md`, directory-structure (74., 381.)
 - [ ] `P4` — `cycle-status.py`: hibajegyenként `igazolva` / `nem igazolt` / `nem hiba`, a JUnit-fájlból; T0 (`D5`, `Q10`) — doksi: `skills-and-agents.md` (31.), `full-flow.md` (284.), directory-structure (378.)
