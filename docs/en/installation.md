@@ -6,6 +6,13 @@ Setting up the AleSpec framework in the target project is extremely simple and a
 
 Updating, uninstalling and what to do when the installer stops: [Updating, uninstalling, troubleshooting](upgrade.md).
 
+## Prerequisites
+
+- **Python 3.9 or newer** (the details at step 2);
+- **git** (a project without version control is possible too, but then there is no branch and no commit);
+- **bash 3.2+** (Linux, macOS) or **PowerShell 5.1+** (Windows) for the installer;
+- the **authenticated CLI or IDE** of the chosen platform: Claude Code (`claude`), Codex CLI (`codex`), Google Antigravity CLI (`agy`), Cursor Agent CLI (`cursor-agent`) or GitHub Copilot (`copilot`).
+
 ## Installation steps:
 1. Open a terminal in the root of the `alespec` repository.
 2. Run the installer script:

@@ -6,6 +6,13 @@ Az AleSpec keretrendszer beállítása a célprojektben rendkívül egyszerű é
 
 A frissítés, az eltávolítás és a megállások teendői: [Frissítés, eltávolítás, hibaelhárítás](upgrade.md).
 
+## Előfeltételek
+
+- **Python 3.9 vagy újabb** (a részletek a 2. lépésnél);
+- **git** (verziókezelés nélküli projekt is lehet, de akkor nincs ág és commit);
+- **bash 3.2+** (Linux, macOS) vagy **PowerShell 5.1+** (Windows) a telepítőhöz;
+- a választott platform **hitelesített CLI-je vagy IDE-je**: Claude Code (`claude`), Codex CLI (`codex`), Google Antigravity CLI (`agy`), Cursor Agent CLI (`cursor-agent`) vagy GitHub Copilot (`copilot`).
+
 ## Telepítés lépései:
 1. Nyiss meg egy terminált az `alespec` repository gyökerében.
 2. Futtasd a telepítő scriptet:
