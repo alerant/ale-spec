@@ -1,6 +1,7 @@
 {
  "head": "main",
  "branches": [
+  "feature/project-setup",
   "main"
  ],
  "cycle": "specs/cycle-01-slugify",

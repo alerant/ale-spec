@@ -2,7 +2,6 @@
  "head": "feature/cycle-01_quick-flow_title-case",
  "branches": [
   "feature/cycle-01_quick-flow_title-case",
-  "feature/project-setup",
   "main"
  ],
  "cycle": "specs/cycle-01_quick-flow_title-case",
