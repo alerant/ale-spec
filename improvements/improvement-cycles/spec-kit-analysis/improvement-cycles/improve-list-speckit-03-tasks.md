@@ -22,28 +22,31 @@
 - [x] `Q8` → token nélküli T0-csoport, egy új T3-eset a munka végén (`D13`)
 - [x] `FT-01`–`FT-09` egy jóváhagyásban (`D4`–`D6`, `D9`–`D12`)
 - [x] a Dokumentáció szakasz grep-méréssel (9.)
-- [x] a 6.1 Tesztelés: a `framework-test` blokk; a `--auto --dry-run` hatóköre (teljes mátrix, 998 eset, ~34,1 perc)
+- [x] a 6.1 Tesztelés: a `framework-test` blokk; a `--auto --dry-run` hatóköre (teljes mátrix, 998 eset, ~50 perc)
 - [x] validálás, 1. kör (`-validation.md`, részletes): 24 lelet — 19 javítható átvezetve, 5 döntés kell → `Q9`–`Q13`
 - [x] `Q9` → `undecided` és a deploy öt állapota angol literálként, két mezőn; a `02` figyelmeztet és kérdez; vezérelv: ajánlás és parancs minden üzenetben (`D2`)
 - [x] `Q10` → a `phase-commit.py` fázistáblája dönti el a commit tartalmát (`D8`)
 - [x] `Q11` → a quick-flow megvalósítás-záró commitja is a scripten (`D8`, `D12`)
 - [x] `Q12` → sablon-alakú ágnév, `--jira`; a régit a `frissítés` fordítja (`D3`, `D6`)
 - [x] `Q13` → a telepítő írja be a Python-parancsot a telepített fába (`D11`)
-- [ ] validálás, 2. kör (a `D2`, `D7`, `D8` érdemi változása miatt) → `Végrehajtásra kész`
+- [x] validálás, 2. kör (`-validation.md`, „2. kör”): 17 lelet — 15 javítható átvezetve, 2 döntés kell → `Q14`, `Q15`
+- [x] `Q14` → a próba-telepítés két mezője: állapot (öt literál) és mód (`sandbox` / `local-cluster`) (`D2`)
+- [x] `Q15` → a kiinduló állapotok újragenerálása a `P2` után, és a záró futás előtt még egyszer, ha kell (`D13`)
+- [ ] validáló commit → `Végrehajtásra kész`
 
 ## C. Végrehajtás
 
-- [ ] `P1` — „még nincs eldöntve” érték, formátum-jelölő, közös olvasó, script-olvasók megállása, `f_default_flow` törlése (`D2`, `D3`, `D5`)
-- [ ] `P2` — a `00` B-mintával: mag, javasolt-értékes tábla, próbák, minőségellenőrzés, sablon (`D1`, `D3`, `D5`)
+- [ ] `P1` — az `undecided` és a deploy öt literálja (a próba-telepítés két mezőjével), formátum-jelölő, közös olvasók, script-olvasók megállása, a `lang-parity-check.py` táblái, `f_default_flow` törlése (`D2`, `D3`, `D5`)
+- [ ] `P2` — a `00` rövid beállítása: mag, javasolt-értékes tábla, próbák, minőségellenőrzés, sablon (`D1`, `D2`, `D3`, `D5`, `D6`); utána a kiinduló állapotok újragenerálása (`Q15`)
 - [ ] `P3` — `/as-project-setup frissítés`, hatókör-őr (`D3`, `D4`)
-- [ ] `P4` — a fázis belépője: `main-ahead-check.py` bővítése, `context-check` egy hívás, a próza-olvasók megállása (`D2`, `D3`, `D7`)
+- [ ] `P4` — a fázis belépője: `main-ahead-check.py` (jelölő → felfüggesztés → szükséges mezők), `context-check` egy hívás, a `02` deploy-figyelmeztetése, a deploy-literálok szöveges olvasói (`D2`, `D3`, `D7`)
 - [ ] `P5` — `git-preflight.py --json`, a `git-preflight.md` szűkítése (`D7`)
 - [ ] `P6` — `cycle-open.py`, a `01`, a `report-bug` és a `02` tartalékának szűkítése (`D6`)
 - [ ] `P7` — `phase-commit.py`, minden lezáró commit egy hívásra (`D8`, `D10`)
 - [ ] `P8` — `round-log.py --items-file / --findings-file`, `file-writes` szabály (`D9`)
-- [ ] `P9` — Python-választás, `<python-cmd>`, közös UTF-8 (`D11`)
+- [ ] `P9` — Python-választás, a telepítő írja be a Python-előtagot, közös UTF-8 (`D11`)
 - [ ] `P10` — quick-flow (7/o), méret ≤ 445 (`D12`)
-- [ ] `P11` — `T0/scripts/*`, T1/T1′ Python-esetek, a T3 új `00`-esete és válaszlapjai; az állapotok újragenerálása a munka végi közös futás előtt (`D13`)
+- [ ] `P11` — `T0/scripts/*`, T1/T1′ Python-esetek, a T3 új `00`-esete és válaszlapjai, a `script-calls` újrarögzítése; az állapotok újragenerálása a `P2` után (és szükség szerint a végén) (`D13`)
 - [ ] `P12` — dokumentáció a 9. szakasz szerint, meta-prompt
 
 ### Elfogadási próbák
