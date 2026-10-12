@@ -1,0 +1,76 @@
+# Hibaelhárítás
+
+← [Vissza a főoldalra](../../README-HU.md) · [Oldalindex](README.md)
+
+Ha egy fázis vagy egy script megáll, a kimenete mindig három dolgot mond: **mi történt**, **mi a javaslat** és **a pontos parancs**. Ez az oldal a gyakori megállásokat gyűjti egy táblába (tünet → ok → teendő), alatta pedig a szójegyzéket: a script-kimenetekben és a projektbe telepített fájlokban látott rövid azonosítók (`KF1`, `CE4`, `TS7` …) jelentését. A telepítő hibái: [Frissítés, eltávolítás, hibaelhárítás](upgrade.md).
+
+## Tünet, ok, teendő
+
+| Tünet | Ok | Teendő |
+|---|---|---|
+| Egy fázis rögtön az elején megáll: „régi formátumú `conventions.md`” | A `conventions.md` egy korábbi keret-verzióval készült (hiányzik a formátum-jelölő). | `/as-project-setup frissítés` — egy táblában, egy jóváhagyással átvezeti az új alakra. |
+| Egy fázis megáll egy `undecided` mezőn | A fázisnak szüksége van egy beállításra, amelyet a projekt-beállításkor nem döntöttél el. | A kimenet megnevezi a szakaszt: `/as-project-setup <szakasz>` (például `deploy`, `https`, `review-and-merge`). |
+| „A ciklus fel van függesztve” | Egy hibajavító ciklus miatt a ciklus mappájában `suspended.md` áll. | A hibajavító ciklus beolvasztása után: `/as-synchronize-cycle input: @specs/<ciklus>`. |
+| „A fő branch előrébb jár” | Egy másik ciklus közben beolvadt a fő branch-be. | `/as-synchronize-cycle input: @specs/<ciklus>` — behozza a friss fő branch-et. |
+| A fázis-záró commit megáll a ciklus mappáján kívüli fájlokon | A tervezési fázisok csak a ciklus mappáját írhatják; kívül változás van. | Fájlonként: ha a te munkád, `--keep <fájl>`-lal hívd újra; ha az ágensé, állítsd vissza a kiírt alap-commitra. |
+| A commit megáll a titok-védelmen | Egy titokfájl követett a `.alespec-secrets/` alatt, egy privát kulcs követett fájlban áll, vagy a hibaanyagban / az elemzésben titoknak látszó sor áll. | Követett titokfájl: `git rm --cached <fájl>`; privát kulcs: vedd ki a követésből; titoknak látszó sor: takard ki (`API_TOKEN=***`) a kiírt `fájl:sor` helyen, és hívd újra ugyanazt. |
+| „A fő ágon állsz” egy commitnál | A fázis commitja csak a ciklus ágán készülhet. | Válts a ciklus ágára, és ismételd. |
+| „Hiányzó keret-script” | A telepítés régebbi, vagy egy fájl hiányzik a telepített keretből. | `/as-version --verify`, majd a telepítő újrafuttatása. |
+| A ciklus nyitása megáll az ágnév-sablonon | Az ágnév-mező nem sablon-alakú (régi projekt), vagy `<jira>` áll benne jegyszám nélkül. | Régi mező: `/as-project-setup frissítés`; `<jira>`: add meg a jegyszámot (`--jira <kulcs>`). |
+| A munkafa „piszkos” egy ciklus vagy egy apró változás indulásakor | Commitolatlan változás van a munkafában. | Commitold vagy tedd félre a saját változásodat, és hívd újra. |
+| `run-tests.py` `exit 4`: a környezet hibás | Egy nem-lokális teszt-kategória lokális célra mutat, vagy az elérhetőségi próba bukott. | A tábla parancsában a valódi cél-host álljon, és a cél legyen elérhető; a zöld eredmény különben nem a telepített komponensről szólna. |
+| A validálás megáll, `failed-validation-NN.md` készül | Három javítási kísérlet után is maradt hiba, vagy a hiba nem javítható a körön belül. | A hibaleírás megnevezi a javasolt fázist; a záró üzenet a pontos parancsot adja (például `/as-implement input: @…/failed-validation-NN.md`). |
+| A doc-sync konzisztencia-kapuja bukik | A generált dokumentáció és a kód eltér (átnevezés, hiányzó ábra, mappa-index). | A kérdések a `doc-sync-questions.md`-be kerülnek; a válaszok után a fázis újrafut. |
+| Az apró út méret-őre megállít | A változás túl nagy (alapból 3 fájl / 30 sor fölött), vagy tesztfájlt érint. | A kimenet a parancsot adja: a határ háromszorosáig `/as-quick-flow input: <a leírás>`, afölött `/as-add-cycles`. A változás a munkafában marad. |
+| Az apró út nem olvaszt: „nem lehet fast-forward” | A fő branch közben előrement. | Hozd be a fő branch-et (`git rebase <fő branch>`), és futtasd a kiírt beolvasztó parancsot. |
+| `/as-version --verify`: módosított vagy hiányzó keretfájl | Egy telepített keretfájlt helyben átírtak, vagy hiányzik. | A telepítő újrafuttatása (a helyi módosítás ütközésként jelenik meg — a telepítő megkérdezi). |
+| „A subagent nincs telepítve ezen a platformon” | A platform nem ismeri az ágens nevét — telepítési hiba. | A keret újratelepítése, majd a lépés újraindítása. |
+| „Python nem található” egy skill-parancsnál | A telepítéskor választott Python-parancs ma nem fut a gépen. | Próbáld `python3`-mal, `python`-nal, majd `py -3`-mal; tartósan a telepítő újrafuttatása javítja. |
+
+## Szójegyzék
+
+A script-kimenetekben és a projektbe telepített fájlokban (a `conventions.md`, a hibajegy és a `test-conventions.md` sablonjában) rövid azonosítók állnak — a keret egy-egy szabályának nevei. A jelentésük egy mondatban:
+
+| Azonosító | Hol látod | Mit jelent |
+|---|---|---|
+| `BD1`–`BD15` | `conventions.md`, git-szakasz | A git- és ágszabályok: ciklusonként saját ág a fő branch-ről, az ágnév-sablon, a mappanév, a verziókezelés nélküli projekt. |
+| `BQ7` | `conventions.md`, Merge stratégia | Döntés vagy távoli tároló nélkül a ciklus közvetlenül a fő branch-be olvad. |
+| `RM8` | `conventions.md`, Review and merge | A ciklusvég kapcsolótáblája (PR feladás, SDD mód, a PR-kör kihagyhatósága), angol literálokkal. |
+| `VS1` | a terv kapuja | A `plan.md` `Verzió-lépés` mezőjének megengedett értéke. |
+| `VP1`, `VP2` | `version-bump.py`, a ciklusvég | A két ellenőrzési pont: a helyi validálás és a ciklusvég merge előtti köre (a PR-kör vagy a dev-teszt); bukott verzió-szinkronnál a második nem fut. |
+| `LG2`, `LG17` | `conventions.md` | A nyelvi beállítás telepítéskor rögzül; a projektben nincs nyelvi mező. |
+| `KT1`–`KT7` | `conventions.md`, Teszt-futtatás; `/as-run-tests` | A projekt-szintű teszt-futtatási tábla (a cikluson kívüli futtatás forrása). |
+| `TP1`, `TP4`, `TP4/b` | a terv kapuja, `run-tests.py` | A teszt-terv lefedettsége és a gépi futtatási tábla oszlopai (rögzített sorrendben). |
+| `PH1`–`PH3`, `PS1` | `run-tests.py`, a terv kapuja | A futtatási tábla `Fázis` oszlopa (melyik fázis futtatja a sort), a tábla lintje, és `ready` deploy mellett a `package-smoke` sor. |
+| `G1`–`G7`, `S1`–`S3` | `run-tests.py --lint`, a tervezési kapu | A táblacella szintaxisa (csak parancs, magyarázó szöveg nélkül) és a kötelező szakaszok megléte. |
+| `TR1`–`TR7` (`TR5/b`, `TR5/c`) | `conventions.md`, Teszt-riportolás; a riport-kapu | A teszt-riport artefaktumai: mi kerül a kör mappájába, mennyire friss, és a szerkezetváltás átvezetése. |
+| `RL1`, `RL2` | `conventions.md`, a validálás kapuja | A REST-naplók tesztenkénti almappái, és hogy a távoli teszt valóban távoli címet hívott-e. |
+| `EV1`–`EV12` | a tervezési kapu, `run-tests.py` | A cél-környezet szabályai: helyi vagy távoli, a cél-host a parancsban, elérhetőségi próba, a telepítés a validálás előtt. |
+| `TS1`–`TS8`, `TD0`–`TD7` | a tervezési kapu | A teszt-forgatókönyvek blokkjai és a tervezésük receptje (dimenziók, megfigyelés, számlálhatóság, negatív kontroll). |
+| `TA1`, `TI1`, `TI2`, `TX1`, `TT1` | a tervezési kapu | A teszt-adatlap, a teszt-azonosítók alakja, a task ↔ teszt kapcsolat (minden futtatandó teszt külön jelölőnégyzet), és a teszt-lefedettség táblája. |
+| `C1`–`C7`, `D1`, `DI1`, `SC1` | a tervezési kapu | A lefedettségi lánc (`DoD-NN` → terv-szekció → task) és a DoD-pontok alakja; `C7`: a telepítéskor beadott beállítás forrása. |
+| `KF1`, `KO1`, `KX3`, `WY1`, `PID1` | a tervezési kapu | A terv kötelező részei: a konfiguráció-életút, a környezeti koordináták, a spec kidolgozott blokkjainak szó szerinti átvétele, a bejegyzések célja, a stabil `[P-…]` azonosítók. |
+| `GA1`, `GC1`, `HT1`–`HT3`, `DA1`–`DA3` | a tervezési kapu | A kapu lefutásának bélyege a fejlécben; a kapu-konfiguráció a struktúrával együtt mozog; a HTTP-címek és a TLS-kapcsolatok; a telepítést érintő mezők ellentmondása. |
+| `RP1`, `R1`, `A2`, `V1`, `V2` | a tervezési kapu (`--paths-only`) | Az útvonal-formátum (kód a repó gyökeréhez, doksi-link a fájlhoz képest) és a spec szerződés-blokkjainak megléte a tervben. |
+| `TMP1`–`TMP5` | a spec kapuja (`--temp-only`) | Az ideiglenes szerkezetek (kompatibilitási verzió, feature flag) és a roadmap kivezetési tételei kétirányban egyeznek. |
+| `MK1`–`MK6`, `SH1` | az analízis (`05`) riportja | A megállapítások kategória-kódja (például lefedettségi rés), és az analízis párhuzamos szeletei. |
+| `QG1` | `sonar-gate.py` | A Sonar-kapu egy küszöb miatt bukott, konkrét hiba nélkül — nem üres javítási listával kell rá válaszolni. |
+| `CK1`, `TFV…`, `TDT…` | a validálás kapuja, `check-log.md` | A javítás címkéje a naplóban: task-azonosító, task nélküli javításnál a hibaleírás száma (`TFV02`). |
+| `RV1`, `SK1`, `TB1`–`TB3`, `RUN1` | a validálás kapuja | A review lezárhatósága; a kihagyott teszt nem bizonyíték; az üres vagy semmit nem ellenőrző teszt; minden kategória lefutott a körben. |
+| `VD9`, `VD10` | a validálás | A teszt-kategória `Típus`-a (`gyors` / `nehéz`) dönti el, mi fut a gyors körben. |
+| `IP1` | a fázisok közötti átadó fájlok | Az átadott tétel (`*-input-from-prev.md`) lezárása. |
+| `RED1` | a hibajegy sablonja, a validálás | Minden `[RED]` taskhoz bukott futás kell — a reprodukáló teszt előbb bukik, a javítás után zöld. |
+| `DS2`–`DS25` | a doc-sync, `ds22-gate-check.py` | A dokumentáció-szinkron szabályai; `DS22` a konzisztencia-kapu. |
+| `TC1`–`TC13` (`TC1/a`, `TC1/c`, `TC10/b`) | `specs/test-conventions.md`, `tc8-gate-check.py` | A visszatérő teszt-elvárások regiszterének szabályai; `TC8` a kapuja. |
+| `LD1`–`LD8` | `docs-generated/test-description.md`, `test-inventory-check.py` | A teszt-leltár szabályai; `LD5` a kapuja. |
+| `MG1`–`MG10`, `MT5`–`MT11` | `manual-test-gate-check.py` | A kézi tesztterv kapujának ellenőrzései és a terv szerkezete. |
+| `CE1`–`CE14` (`CE4/b`, `CE7/b`) | a központosított CI naplója | A PR-kör lépései a CI-ben (`ci-run-review-merge.sh`): előfeltételek, validálás, verzió-léptetés, merge, értesítés. |
+| `CS6` | értesítés | Értesítés a ciklusvég bukásairól. |
+| `EX1` | egy subagent kimenetének `## Futtatás blokkolva (EX1)` címsora | A subagent nem futtathatta a parancsát (a platform engedélye tiltotta); nem talált ki eredményt — a hívó maga futtatja a scriptet, vagy a fázis megáll. |
+| `PW4` | `worktree-setup.py` | Az eszköz-mappák pótlása egy friss git worktree-ben. |
+| `PC1`–`PC3`, `PE1` | a fázis-záró commit | A fázis-záró commit kérdés nélkül megy, és a fázis a záró üzenettel ér véget. |
+
+## Lásd még
+
+- [Fogalmak](concepts.md) — miért így működik a keret, és mit nem állít;
+- [Frissítés, eltávolítás, hibaelhárítás](upgrade.md) — a telepítő megállásai.

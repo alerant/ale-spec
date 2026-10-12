@@ -297,6 +297,7 @@ The detailed description lives one topic per page in the [`docs/en/`](docs/en/RE
 | [Full cycle vs quick flow](docs/en/routes.md) | Which route fits the task — the decision table, the small-change path, and the `/as-brainstorm` antechamber before either one. |
 | [Installation](docs/en/installation.md) | The full install: the steps, the five supported platforms, the two language axes, and what lands in the project. |
 | [Updating, uninstalling, troubleshooting](docs/en/upgrade.md) | What a reinstall does with modified and conflicting files, how to uninstall or switch platforms, and what to do when the installer stops. |
+| [Troubleshooting](docs/en/troubleshooting.md) | When a phase or a script stops: symptom → cause → action, and the glossary of the identifiers seen in script output. |
 | [Concepts](docs/en/concepts.md) | Why spec-driven development, the important words in one table, and what the framework does not claim. |
 | [Existing codebase](docs/en/existing-project.md) | Introducing ale-spec into a working codebase: the setup from the code, the bounded first cycle, the first take of the documentation, and what not to do first. |
 | [Quick start](docs/en/quick-start.md) | The operating principle in brief and the first cycle end to end, with the slash commands. |

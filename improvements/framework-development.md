@@ -24,7 +24,7 @@ A keret **fejlesztési körökben** bővül. Egy kör egy `improvements/improvem
 | ellenőrzés | parancs | mit őriz |
 |---|---|---|
 | a két prompt-nyelvi fa paritása | `python3 prompts/scripts/lang-parity-check.py` és `… --strict` | a `-hu` és az `-en` fa szerkezete azonos; a `descriptions.json` és az `argument-hints.json` kulcskészlete mindkét nyelven a skillek (és a leírásnál a subagentek) neve |
-| a dokumentáció fája | `python3 prompts/scripts/docs-tree-check.py` | a `docs/hu` ↔ `docs/en` paritás, a linkek, a nyitólapok mérete; a doksi-példák script-hívásai a scriptekhez mérve — minden `--kapcsoló` létezik a hívott scriptben, minden `AS_*` változót olvas egy script (`DG10`) |
+| a dokumentáció fája | `python3 prompts/scripts/docs-tree-check.py` | a `docs/hu` ↔ `docs/en` paritás, a linkek, a nyitólapok mérete; a doksi-példák script-hívásai a scriptekhez mérve — minden `--kapcsoló` létezik a hívott scriptben, minden `AS_*` változót olvas egy script (`DG10`); nincs számozott címsor (`DG11`); szabály-azonosító csak a `troubleshooting.md` szójegyzékében áll (`DG12`) |
 | a termék szövege | `python3 prompts/scripts/product-text-check.py --check` | a termékben nincs belső hivatkozás (kör, döntés-azonosító, meta-prompt) |
 | a quick-flow mérete | telepítés egy scratch-projektbe (`./install.sh --platform claude --prompt-lang <hu\|en> --project-lang <hu\|en> --path <scratch> --force --sdd-mode isolated`), majd `wc -l <scratch>/.claude/skills/as-quick-flow/SKILL.md` | a telepített `as-quick-flow` legfeljebb **445 sor**, mindkét nyelven |
 | az állapot-tábla | `python3 improvements/scripts/improvement-status.py --check` | az `improvements/improvement-status.md` naprakész (3. szakasz) |

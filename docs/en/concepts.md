@@ -41,4 +41,5 @@ That is why the framework works reliably **with cheaper, weaker models too**: th
 ## See also
 
 - [The Ale-spec SDLC](alespec-sdlc.md) — the whole course of development, cycle and version;
-- [Full cycle vs quick flow](routes.md) — which route fits the task.
+- [Full cycle vs quick flow](routes.md) — which route fits the task;
+- [Troubleshooting](troubleshooting.md) — when a phase or a script stops.

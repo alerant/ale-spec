@@ -11,6 +11,7 @@ A keretrendszer referencia-dokumentációja, témánként egy oldal. Az angol fa
 | [Teljes ciklus vs. quick flow](routes.md) | Melyik út illik a feladathoz — a döntési tábla, az apró út, és a `/as-brainstorm` előszoba mindkettő előtt. |
 | [Installáció](installation.md) | A teljes telepítés: a lépések, az öt támogatott platform, a két nyelvi tengely, és hogy mi kerül a projektbe. |
 | [Frissítés, eltávolítás, hibaelhárítás](upgrade.md) | Mit csinál az újratelepítés a módosított és az ütköző fájlokkal, hogyan távolítasz el vagy váltasz platformot, és mi a teendő, ha a telepítő megáll. |
+| [Hibaelhárítás](troubleshooting.md) | Ha egy fázis vagy egy script megáll: tünet → ok → teendő, és a script-kimenetekben látott azonosítók szójegyzéke. |
 | [Fogalmak](concepts.md) | Miért spec-vezérelt fejlesztés, a fontos szavak egy táblában, és mit nem állít a keret. |
 | [Meglévő kódbázis](existing-project.md) | Az ale-spec bevezetése egy működő kódbázisba: a beállítás a kódból, a határolt első ciklus, a dokumentáció első felvétele, és mit ne tegyél elsőre. |
 | [Quick start](quick-start.md) | A működési elv röviden és az első ciklus végigvitele, a slash-parancsokkal. |

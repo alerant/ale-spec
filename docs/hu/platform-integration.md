@@ -30,11 +30,11 @@ Az integrációk beállításához futtasd a [`install.sh`](../../install.sh) va
 
 A telepítéshez legalább 3.9-es Python kell; Windowson a telepítő a `py -3`, `python`, `python3` közül az első megfelelőt választja, és ezzel a paranccsal írja be a szkript-hívásokat a telepített skillekbe és ágensekbe (részletek: [Installáció](installation.md)).
 
-## 18.0 Platform-korlát: parancs-futtatás a subagentekben (EX1)
+## Platform-korlát: parancs-futtatás a subagentekben
 
 **A subagentek nem mindenhol tudnak parancsot futtatni.** Az ok nem a tool-deklaráció (az Antigravity-ágens `tools` listájában a `run_command` ott van az `as-test-runner`, `as-reviewer`, `as-implement-fixer`, `as-review-fixer` és `as-doc-sync-planner` esetén), hanem a **jóváhagyás**: a subagent nem tud engedélykérő promptot mutatni a felhasználónak, ezért minden parancs elhasal, ami nincs auto-engedélyezve. Antigravityn ezt visszaigazolt viselkedésként láttuk.
 
-| Ki futtat parancsot | Hol fut | Érinti-e az EX1 |
+| Ki futtat parancsot | Hol fut | Érinti-e a korlát |
 |---|---|---|
 | `run-tests.py`, `round-log.py`, a kapuk, a `git-preflight.py` (a `00`/`01` leágazás előtti ellenőrzése, `git fetch`-csel), a `cycle-open.py` (a ciklusszám és az ágnyitás: `git ls-remote`, `git switch -c`), a `phase-commit.py` (a fázis zárása: `git add`, `git commit`; az apró útnál a fast-forward beolvasztás is: `git merge --ff-only`, `git branch -d`), a `small-change-check.py` (az apró út méret-őre: `git diff --numstat`, `git ls-files`) | a **fő ágens** (a skill maga) | nem — a fő ágensnél a jóváhagyás működik |
 | `as-test-runner` subagent | subagent | **igen** — a fallback-ág letiltódhat |
@@ -43,14 +43,14 @@ A telepítéshez legalább 3.9-es Python kell; Windowson a telepítő a `py -3`,
 
 **Két megoldás, egymást kiegészítve:**
 
-1. **Architekturális (ez az alapértelmezés).** A 07 minden fontos futtatása a **fő ágensben**, szkriptekkel történik — ezért lett a `plan.md` `### Gépi futtatási tábla` (TP4) kötelező, és ezért fallback csak az `as-test-runner`. Ahol a subagent mégis blokkolt, ott az **EX1 kontraktus** lép életbe: az agent `## Futtatás blokkolva (EX1)` szekcióval tér vissza, és **soha nem talál ki eredményt** — a hívó pedig maga futtatja a szkriptet. Ha a gépi tábla is hiányzik ÉS a subagent is blokkolt, a fázis **STOP + humán**, nem PASS.
+1. **Architekturális (ez az alapértelmezés).** A 07 minden fontos futtatása a **fő ágensben**, szkriptekkel történik — ezért lett a `plan.md` `### Gépi futtatási tábla` kötelező, és ezért fallback csak az `as-test-runner`. Ahol a subagent mégis blokkolt, ott a **blokkolt futtatás szerződése** lép életbe: az agent `## Futtatás blokkolva` szekcióval tér vissza, és **soha nem talál ki eredményt** — a hívó pedig maga futtatja a szkriptet. Ha a gépi tábla is hiányzik ÉS a subagent is blokkolt, a fázis **STOP + humán**, nem PASS.
 2. **Platform-oldali (opcionális).** Ha az ágens-eszköz ismer auto-futtatási allowlistát, vedd fel rá a keretrendszer szkriptjeit és a projekt teszt-parancsait (pl. `python3 .agents/scripts/*`, `npm test`, `npx playwright`, `git diff`; ha a telepítő nem a `python3`-at választotta, a szkripteket a választott paranccsal vedd fel, például `py -3 .claude/scripts/*` — lásd [Installáció](installation.md)) — ezzel a subagentek is futtathatnak, és a fallback-ág is visszaáll. Az ágensből vagy a repó egy fájljából jövő szabad szöveg a keret egyetlen scriptjének sem parancssori argumentuma: a fő ágens fájlba írja, és a fájl útját adja át (például `round-log.py close --findings-file`, `fix --items-file`) — így a parancssor rövid és kiszámítható marad, és egy backtick, `$` vagy idézőjel a szövegben nem törheti el.
 
-> **Miért nem engedjük „nagyvonalúan" tovább a blokkolt subagentet:** egy `as-test-runner`, amelyik nem tud futtatni, de mégis jelent, hamis `43 passed`-et adna — abból a 07 automatikus `Kész` státuszt és commitot csinál. Ezért az EX1 explicit tiltja az eredmény-kitalálást, és inkább megállítja a fázist.
+> **Miért nem engedjük „nagyvonalúan" tovább a blokkolt subagentet:** egy `as-test-runner`, amelyik nem tud futtatni, de mégis jelent, hamis `43 passed`-et adna — abból a 07 automatikus `Kész` státuszt és commitot csinál. Ezért a blokkolt futtatás szerződése explicit tiltja az eredmény-kitalálást, és inkább megállítja a fázist.
 
 ---
 
-## 18.1 Antigravity CLI (Google DeepMind)
+## Antigravity CLI (Google DeepMind)
 
 Ha az **Antigravity** ágenst használod a fejlesztési ciklusok futtatására, a fenti script automatikusan előkészíti a lokális munkakörnyezetet:
 1. Létrehozza a `.agents/skills/` könyvtárat, és mindegyik fázishoz bemásolja a `SKILL.md`-t.
@@ -75,18 +75,18 @@ Az effortnak nincs mezője: az ajánlott modell és effort a törzs elején, lá
 
 > **CI-ágensként: az `agy` CLI (`--ci-agent antigravity`).** A központosított úton a `ci-run-skill.sh` saját `antigravity` ága az `agy -p "<skill-hívás>" --output-format stream-json --model <modell>` hívást futtatja (a modell a `models.json` `antigravity.ci_agent` kulcsából). Mért tulajdonságai (2026-10-06–10, `agy` 1.3.0–1.3.3): kijelző, TTY és standard bemenet nélkül is lefut, a slash-parancs és a skill kibomlik, a subagentek a telepített `agent.md`-ből indulnak; a `stream-json` lépésenként adja az eszköz-hívásokat, a záró `result` esemény a státuszt és a `denied_actions` tömböt. **A kilépő kód nem verdikt:** egy engedély nélküli eszköz-hívás `exit 0` és `"status":"SUCCESS"` mellett elmarad, csak a `denied_actions` jelzi (a CI-ág ilyenkor megáll); `"status":"ERROR"` `exit 0`-val is jött már; a futás közbeni szolgáltatói hiba (`402`, `429`, `503`) `exit 3` és egy `AGY_ERROR` sor a stderr-en (`retryable` mezővel); érvénytelen modell `exit 1`. **Az engedélyek** a futtató felhasználói `settings.json`-jában élnek (a projekt-szintű engedélyt a CLI nem a repóból olvassa): `command(<előtag>)` szavanként illesztett előtag, csillag nélkül — egy script teljes parancs-előtaggal szűkíthető, egy csupasz értelmező (`python3`) tetszőleges kódot engedne; összetett parancsnál (`&&`, `||`, `|`) minden tagnak kell szabály, a `cd` tagot nem illeszti; `write_file(<mappa>)` mappa-előtag; a **fájlba irányítást** (`>`, heredoc) előtagos szabály nem engedi (a `/dev/null`-ba irányítást és a `2>&1`-et igen); a `command(*)` viszont **minden** parancsot enged, a fájlba irányítást és a `$(…)`-t is, és a mellette álló `write_file(<mappa>)` a shell-írást nem korlátozza; a `settings.json` `"toolPermission": "always-proceed"` értéke mindent enged, mint a `--dangerously-skip-permissions` (mérve 2026-10-10, `agy` 1.3.3). A hitelesítés (`GEMINI_API_KEY` + `modelProvider`, vagy tokenfájl), a szabálylista és a hibakeresés: [CICD](centralized-ci.md). Az **IDE-bináris** (`antigravity chat`, 1.107.0) GUI chat-sessiont nyit, CI-ben nem használható — a 2026-09-22-i „nincs headless mód” mérés arra szólt. **A lokális használatot ez nem érinti:** az interaktív Antigravity felületen a keret minden fázisa fut.
 
-### 18.1.1 Tervezési és naplózási folyamat (Planning Mode)
+### Tervezési és naplózási folyamat (Planning Mode)
 Az ágens a saját belső alkalmazásmappájában (`~/.gemini/antigravity-cli/brain/`) naplóz, így ezek a fájlok nem szennyezik a projekt Git repository-ját:
 * **Tervezési szakasz:** `implementation_plan.md` tervfájl, jóváhagyásra várva.
 * **Végrehajtási szakasz:** `task.md` teendőlista.
 * **Validációs szakasz:** `walkthrough.md` összegzés.
 
-### 18.1.2 Jogosultságok kezelése (Permissions)
+### Jogosultságok kezelése (Permissions)
 * **Fájlmódosítások:** a Trusted Workspace-en belül engedélyezett.
 * **Külső parancsok:** futtatás előtt manuális megerősítést igényelnek (`Ask` mód).
 * **Delegálás:** `/permissions` vagy `/config` (Allow), `--dangerously-skip-permissions` (session), vagy `~/.gemini/antigravity-cli/settings.json` (globális).
 
-### 18.1.3 Skillek és Ágensek indítása (TUI használat)
+### Skillek és Ágensek indítása (TUI használat)
 Az integrációs script lefutása után az Antigravity felületén kétféleképpen is elindíthatod az egyes fázisok skill-jeit:
 * **Slash parancsok:** Minden betöltött skill automatikusan egyedi slash paranccsá válik a promptban. A parancs neve a `SKILL.md` frontmatterében megadott `name` mezőből származik (sorszám nélkül). Például a 05-ös fázis indításához egyszerűen írd be:
   ```
@@ -95,7 +95,7 @@ Az integrációs script lefutása után az Antigravity felületén kétfélekép
 * **Interaktív választómenü:** A `/skill` (vagy `/skills`) parancs beírásával egy vizuális menü ugrik fel a terminálban, ahonnan a nyilakkal (`↑/↓`) kiválaszthatod és az `enter` billentyűvel életre hívhatod a kívánt fázist.
 * **Egyedi ágensek listázása:** A `/agens` (vagy `/agent`) paranccsal tekintheted meg a regisztrált, egyedileg konfigurált subagenteket.
 
-## 18.2 Codex CLI (OpenAI)
+## Codex CLI (OpenAI)
 
 Ha a **Codex CLI**-t használod, a telepítő két különböző helyre dolgozik, mert a Codex az agenteket és a skilleket eltérő formátumban/helyen várja:
 
@@ -110,7 +110,7 @@ Ha a **Codex CLI**-t használod, a telepítő két különböző helyre dolgozik
 
 ---
 
-## 18.3 GitHub Copilot (CLI és VS Code)
+## GitHub Copilot (CLI és VS Code)
 
 Ha a **GitHub Copilotot** használod, a telepítő a skilleket és a subagenteket külön helyre írja:
 

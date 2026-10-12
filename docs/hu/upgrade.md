@@ -22,6 +22,8 @@ A Codex CLI a skillt `$as-<név>` alakban hívja (`$as-version --verify`); a tö
 
 ## Hibaelhárítás
 
+Ez a szakasz a telepítő megállásaié; a fázisok és a scriptek megállásait (és a kimenetükben látott azonosítókat) a [Hibaelhárítás](troubleshooting.md) oldal gyűjti.
+
 | tünet | ok | teendő |
 |---|---|---|
 | „Helyben módosított keretfájlok: nem interaktív módban nem írom felül őket.” | a keret egy fájlját (skill, subagent, script, `.alespec-*/README.md`, `.ci/*.sh`) helyben módosítottad, és a telepítés nem interaktív | futtasd interaktívan, és döntsd el: felülírod mindet, vagy megtartod mindet (a többi fájl frissül); vagy add meg a `--force`-ot, ha a módosítás elveszhet |

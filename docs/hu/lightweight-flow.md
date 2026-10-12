@@ -2,15 +2,15 @@
 
 ← [Vissza a főoldalra](../../README-HU.md) · [Oldalindex](README.md)
 
-A fenti 00–09 ábrák a **teljes alespec flow-t** írják le. Ez a szekció a **másik utat**, az egyszerűsített, háromfázisú flow-t részletezi — kis, jól körülhatárolt feladatokhoz (konfiguráció, egyszerűbb script, kisebb javítás), amelyek 3-4 lépésben megoldhatók. Kanonikus hívó parancsa a `/as-quick-flow`; a flow-választásról lásd fent a „Teljes ciklus vs. quick flow" szekciót.
+A [teljes flow](full-flow.md) 00–09 ábrái a **teljes alespec flow-t** írják le. Ez az oldal a **másik utat**, az egyszerűsített, háromfázisú flow-t részletezi — kis, jól körülhatárolt feladatokhoz (konfiguráció, egyszerűbb script, kisebb javítás), amelyek 3-4 lépésben megoldhatók. Kanonikus hívó parancsa a `/as-quick-flow`; a flow-választásról lásd: [Teljes ciklus vs. quick flow](routes.md).
 
-A teljes flow-val szemben itt **nincs** külön `plan.md` (a technikai vázlat a `spec-plan.md`-be kerül), **nincs** `analyze` és `doc-sync` fázis, és a három fázisban **nincs** automatizált önjavító hurok — a minőségi kapuk inline futnak, a dokumentáció frissítése a 3. fázis része. A három fázis után viszont **kötelező a validálás**: az `/as-validate-quick-flow` önjavító hurokkal ellenőriz (lásd az 5.7 szakaszt). Az út ciklusmappája a nevében hordozza a jelölést — `specs/cycle-NN_quick-flow_<cycle-name>/` (QF22) —, így ránézésre látszik, mely ciklusok készültek az egyszerűsített úton. A háromfázisú út: `spec-plan.md` → `tasks.md` → implementáció, minden fázis végén **kötelező konzisztencia-ellenőrzéssel** és a **determinisztikus RP1 útvonal-kapuval** (`analyze-gate-check.py --paths-only` — ez a flow egyetlen kötelező kapu-scriptje), a fázisváltások előtt pedig **⛔ explicit felhasználói jóváhagyással**. A jóváhagyás nem a beszélgetésben marad: mindkét artefaktum **`Státusz` mezőt** kap (`Piszkozat` → `Task írásra kész`, illetve `Piszkozat` → `Implementálásra kész` → `Validálásra kész` → `Kész`), és a státuszírás + commit egyetlen, megszakíthatatlan lépéspár — ettől éli túl a ciklus a `/clear`-t és a megszakadást. A git-konvenciót (fő branch, branch-elnevezés, No-VCS, commit-formátum) a `conventions.md` `Git és branching konvenciók` szekciója adja, nem a skill drótozza be.
+A teljes flow-val szemben itt **nincs** külön `plan.md` (a technikai vázlat a `spec-plan.md`-be kerül), **nincs** `analyze` és `doc-sync` fázis, és a három fázisban **nincs** automatizált önjavító hurok — a minőségi kapuk inline futnak, a dokumentáció frissítése a 3. fázis része. A három fázis után viszont **kötelező a validálás**: az `/as-validate-quick-flow` önjavító hurokkal ellenőriz (lásd lent: [A kötelező validálás, a bemenetek és az írási határ](#a-kötelező-validálás-a-bemenetek-és-az-írási-határ)). Az út ciklusmappája a nevében hordozza a jelölést — `specs/cycle-NN_quick-flow_<cycle-name>/` —, így ránézésre látszik, mely ciklusok készültek az egyszerűsített úton. A háromfázisú út: `spec-plan.md` → `tasks.md` → implementáció, minden fázis végén **kötelező konzisztencia-ellenőrzéssel** és a **determinisztikus útvonal-kapuval** (`analyze-gate-check.py --paths-only` — ez a flow egyetlen kötelező kapu-scriptje), a fázisváltások előtt pedig **⛔ explicit felhasználói jóváhagyással**. A jóváhagyás nem a beszélgetésben marad: mindkét artefaktum **`Státusz` mezőt** kap (`Piszkozat` → `Task írásra kész`, illetve `Piszkozat` → `Implementálásra kész` → `Validálásra kész` → `Kész`), és a státuszírás + commit egyetlen, megszakíthatatlan lépéspár — ettől éli túl a ciklus a `/clear`-t és a megszakadást. A git-konvenciót (fő branch, branch-elnevezés, No-VCS, commit-formátum) a `conventions.md` `Git és branching konvenciók` szekciója adja, nem a skill drótozza be.
 
 **Ha a feladat még ennél is kisebb:** egy nagyon apró, viselkedést nem érintő változásra (POC, gyors beavatkozás, pl. egy config map) ott az apró út, a `/as-small-change` — ciklus, spec-terv és validálás nélkül, egy jóváhagyással, a gyors tesztekkel és statikus ellenőrzésekkel. Mankó, nem minőségi út: éles kódhoz ez a quick-flow marad. Az apró út a méret-őre túllépésénél vagy egy viselkedés-változásnál éppen ide küld (`/as-quick-flow input: <a leírás>`). Lásd: [Teljes ciklus vs. quick flow](routes.md).
 
 **Hogyan indul egy ciklus?** A Felhasználó átad egy feladatot, az ágens egy hívással megnézi a munkafát (`git-preflight.py --json`: piszkos fa, friss fő ág, idegen ciklus ága), majd egy rövid **interjúval (grill)** tisztázza a célt — addig kérdez, amíg minden információ megvan a `spec-plan.md`-hez: körönként legfeljebb öt kérdést, mindegyiket opciókkal és javaslattal (`ok` = a javaslat, `mind ok` = mind), az apróságokat pedig javasolt alapértékkel a `spec-plan.md` `Feltevések (jóváhagyandó)` része alá írja, és egy kérdésben, tételesen kéri a jóváhagyásukat (a jóvá nem hagyott feltevés nyitott kérdés marad). A **flow-méret döntés ennek az interjúnak az alapján** születik: az ágens folyamatosan mérlegeli, hogy a feladat tényleg belefér-e az egyszerűsített flow-ba (3-4 lépés, egyetlen komponens, nincs összetett előzetes tervezés). Ha a feladat túlnő ezen (nagyobb kódírás, több komponens, integráció, összetett tervezés), az ágens **megáll még a `spec-plan.md` előtt**, és a teljes alespec folyamatot javasolja (`01-add-cycles`). Csak ha a feladat valóban kicsi, javasol nevet, kér jóváhagyást, és a ciklusszámot, a mappát és az ágat a `cycle-open.py` adja (`--next`, majd `--create <név> --flow quick-flow`; az ágnév a `conventions.md` sablonja szerint, `<jira>` helyőrzőnél a jegyszámot is elkéri). A három commit (az 1. és a 2. fázis zárása, a megvalósítás záró commitja) egy-egy `phase-commit.py` hívás, a `conventions.md` commit-formátumával (`--message`).
 
-## 5.1 Folyamatábra
+## Folyamatábra
 
 ```mermaid
 flowchart TD
@@ -30,11 +30,11 @@ flowchart TD
     Dir["④ Ciklusmappa létrehozása<br/>(specs/cycle-NN_quick-flow_...)"]:::design
 
     P1["<b>1. fázis — Specifikáció (spec-plan.md)</b><br/>cél, paraméterek, technikai vázlat (plan-helyettesítő),<br/>tesztstratégia CÉL-KÖRNYEZETTEL, README-terv"]:::design
-    C1["Konzisztencia-ellenőrzés + RP1 útvonal-kapu<br/>(utak, nevek, portok egyeznek)"]:::doc
+    C1["Konzisztencia-ellenőrzés + útvonal-kapu<br/>(utak, nevek, portok egyeznek)"]:::doc
     Stop1{"⛔ Felhasználói<br/>jóváhagyás?"}:::userInput
 
     P2["<b>2. fázis — Feladatlista (tasks.md)</b><br/>pipálható lépések [local]/[remote] címkével,<br/>teszt a dokumentáció elé, logikus teszt-sorrend"]:::design
-    C2["Konzisztencia-ellenőrzés + RP1 útvonal-kapu<br/>(tasks.md ↔ spec-plan.md)"]:::doc
+    C2["Konzisztencia-ellenőrzés + útvonal-kapu<br/>(tasks.md ↔ spec-plan.md)"]:::doc
     Stop2{"⛔ Felhasználói<br/>jóváhagyás?"}:::userInput
 
     P3["<b>3. fázis — Megvalósítás</b><br/>kód a tasks.md szerint EGY futásban,<br/>valós idejű pipálás, leftover-sweep"]:::dev
@@ -65,20 +65,20 @@ flowchart TD
     P3 -. "spec-hiba → vissza az 1. fázisba<br/>+ újra-jóváhagyás" .-> P1
 ```
 
-## 5.2 A három fázis röviden
+## A három fázis röviden
 
 | Fázis | Kimenet | Fő szabály | Kapu a fázis végén |
 |---|---|---|---|
-| **1. Specifikáció** | `spec-plan.md` (`Piszkozat`) | Cél + paraméterek + **technikai vázlat** (a `plan.md`-t helyettesítő állványzat: érintett fájlok — rétegzett projektben az érintett réteggel, a `conventions.md` `## Architektúra` szakasza szerint —, kulcs-elemek, végrehajtási sorrend, fő hibaág — ha egy sikeres lépés után takarítás / feloldás hibázhat, annak végeredménye is) + tesztstratégia + README-terv. A tesztstratégia hat kötelező eleme: **`Cél-környezet` mező**, nem lokális célnál **literál cél-host + elérhetőségi probe + `localhost`-tilalom**, **`[local]`/`[remote]` címke**, **„mit ellenőriz és miért" állítás** (kalibrációs mintával), **vacuous-teszt tilalom**, **`skipped` nem bizonyíték**. Ha a ciklusmappa `spec-input-from-prev.md`-jében vagy az előző ciklus `spec-input-for-upcoming.md`-jében nyitott tétel áll, **tételenként rákérdez**: ebben a ciklusban megvalósítja (a `spec-plan.md`-be, a forrásban `→ beépítve`), vagy a saját `spec-input-for-upcoming.md`-jébe másolja tovább (`→ továbbadva`, új roadmap-mutatóval) — kivéve azt a tételt, amelynek mutatója egy már felvett ciklus bejegyzésében áll nyitva: az azé a ciklusé, nyitva marad; a saját, a következő ciklusnak szóló részletes tételeit is oda írja. Projektfájlt itt **nem** módosít. | Konzisztencia-ellenőrzés + **RP1 útvonal-kapu** → **⛔ explicit jóváhagyás** → státusz `Task írásra kész` + commit |
-| **2. Feladatlista** | `tasks.md` (`Piszkozat`) | A technikai vázlatra épülő, pipálható lépések; belépéskor **státusz-kapu** a `spec-plan.md`-n. A tesztelés a dokumentáció-frissítés **elé** kerül, logikus **teszt-sorrenddel** (erőforrást előbb létrehozni, csak utána ellenőrizni); minden teszt-lépés viseli a `[local]`/`[remote]` címkét, az állítást, a probe-ot és a **szelektoros** parancsot. A regressziós összefutás külön, **utolsó** lépés. | Konzisztencia-ellenőrzés (a `spec-plan.md`-vel is) + **RP1 útvonal-kapu** → **⛔ explicit jóváhagyás** → státusz `Implementálásra kész` + commit |
-| **3. Megvalósítás** | kód + frissített dokumentáció | Kizárólag a `tasks.md` szerint, **egy futásban** (IM1: a task kipipálása nem fázis-vég), valós idejű pipálással. Csere/átnevezés után **leftover-sweep** (`grep` a régi alakra). **Egy futtatás = egy azonosítható teszt:** bukó teszt → javít + **ugyanaz a lépés** szelektorral újra; a gyűjtő futás nem helyettesíti a lépésenkéntit. | Tesztek zöldek (a skippeltek kimondva) + a gyors statikus ellenőrzések (`static-checks.py --phase implement`, a `conventions.md` `implement` fázisú sorai; a bukást maga javítja) + dokumentáció kész + `docs-generated/` drift-jelzés + egyeztetve → `tasks.md` = `Validálásra kész` + **záró commit a `conventions.md` szerint** — a `Kész`-et a kötelező validálás PASS-a írja; a záró üzenet farka (commit → link → `/clear` → `/as-validate-quick-flow`) a `phase-close.py`-ból, és a validálás záró üzenete is csak a `PR submission` szerinti parancsot adja |
+| **1. Specifikáció** | `spec-plan.md` (`Piszkozat`) | Cél + paraméterek + **technikai vázlat** (a `plan.md`-t helyettesítő állványzat: érintett fájlok — rétegzett projektben az érintett réteggel, a `conventions.md` `## Architektúra` szakasza szerint —, kulcs-elemek, végrehajtási sorrend, fő hibaág — ha egy sikeres lépés után takarítás / feloldás hibázhat, annak végeredménye is) + tesztstratégia + README-terv. A tesztstratégia hat kötelező eleme: **`Cél-környezet` mező**, nem lokális célnál **literál cél-host + elérhetőségi probe + `localhost`-tilalom**, **`[local]`/`[remote]` címke**, **„mit ellenőriz és miért" állítás** (kalibrációs mintával), **vacuous-teszt tilalom**, **`skipped` nem bizonyíték**. Ha a ciklusmappa `spec-input-from-prev.md`-jében vagy az előző ciklus `spec-input-for-upcoming.md`-jében nyitott tétel áll, **tételenként rákérdez**: ebben a ciklusban megvalósítja (a `spec-plan.md`-be, a forrásban `→ beépítve`), vagy a saját `spec-input-for-upcoming.md`-jébe másolja tovább (`→ továbbadva`, új roadmap-mutatóval) — kivéve azt a tételt, amelynek mutatója egy már felvett ciklus bejegyzésében áll nyitva: az azé a ciklusé, nyitva marad; a saját, a következő ciklusnak szóló részletes tételeit is oda írja. Projektfájlt itt **nem** módosít. | Konzisztencia-ellenőrzés + **útvonal-kapu** → **⛔ explicit jóváhagyás** → státusz `Task írásra kész` + commit |
+| **2. Feladatlista** | `tasks.md` (`Piszkozat`) | A technikai vázlatra épülő, pipálható lépések; belépéskor **státusz-kapu** a `spec-plan.md`-n. A tesztelés a dokumentáció-frissítés **elé** kerül, logikus **teszt-sorrenddel** (erőforrást előbb létrehozni, csak utána ellenőrizni); minden teszt-lépés viseli a `[local]`/`[remote]` címkét, az állítást, a probe-ot és a **szelektoros** parancsot. A regressziós összefutás külön, **utolsó** lépés. | Konzisztencia-ellenőrzés (a `spec-plan.md`-vel is) + **útvonal-kapu** → **⛔ explicit jóváhagyás** → státusz `Implementálásra kész` + commit |
+| **3. Megvalósítás** | kód + frissített dokumentáció | Kizárólag a `tasks.md` szerint, **egy futásban** (a task kipipálása nem fázis-vég), valós idejű pipálással. Csere/átnevezés után **leftover-sweep** (`grep` a régi alakra). **Egy futtatás = egy azonosítható teszt:** bukó teszt → javít + **ugyanaz a lépés** szelektorral újra; a gyűjtő futás nem helyettesíti a lépésenkéntit. | Tesztek zöldek (a skippeltek kimondva) + a gyors statikus ellenőrzések (`static-checks.py --phase implement`, a `conventions.md` `implement` fázisú sorai; a bukást maga javítja) + dokumentáció kész + `docs-generated/` drift-jelzés + egyeztetve → `tasks.md` = `Validálásra kész` + **záró commit a `conventions.md` szerint** — a `Kész`-et a kötelező validálás PASS-a írja; a záró üzenet farka (commit → link → `/clear` → `/as-validate-quick-flow`) a `phase-close.py`-ból, és a validálás záró üzenete is csak a `PR submission` szerinti parancsot adja |
 
-## 5.3 Két beépített kör-megszakító
+## Két beépített kör-megszakító
 
 - **Beragadás-felismerés (3. fázis):** ha ugyanaz a hiba 2-3 javítási kör után is bukik, vagy körben jár a megoldás, az ágens **megáll**, összefoglalja mit próbált + a pontos hibaüzenetet + a hipotéziseit, és **célzott, döntésre/adatra lebontott kérdést** tesz fel — nem próbálkozik tovább vakon.
 - **Fázis-visszalépés spec-hibára:** ha implementáció közben derül ki, hogy a `spec-plan.md` hiányos vagy téves, **tilos csendben eltérni** tőle — vissza az 1. fázisba, `spec-plan.md` (és ha kell, `tasks.md`) frissítés, majd **újra-jóváhagyás**, és csak utána tovább.
 
-## 5.4 Az ágensek (read-only diagnoszták; az `as-researcher` és az `as-analyzer` opcionális)
+## Az ágensek (read-only diagnoszták; az `as-researcher` és az `as-analyzer` opcionális)
 
 Az egyszerűsített flow szándékosan **kevés** specialistát használ. Az `as-researcher` és az `as-analyzer` **opcionális** — kis feladatnál a fő ágens subagent nélkül is elvégzi a munkát, gyengébb/olcsóbb modellel bátran kihagyható. Az `as-reviewer` a kötelező validálásban fut (`/as-validate-quick-flow`).
 
@@ -92,7 +92,7 @@ Az egyszerűsített flow szándékosan **kevés** specialistát használ. Az `as
 
 > **Amit ez a flow NEM használ:** az `as-spec-fixer`, `as-plan-fixer`, `as-tasks-fixer` wrappereket, az `as-test-reviewer`-t és az `as-doc-sync-planner`-t — ezek az analyze hurok, a teljes flow DoD-kapus validálása és a `docs-generated/` szinkronjának belépői. Az `as-implement-fixer` és az `as-review-fixer` viszont a validálás javító hurkában dolgozik. Az 1–3. fázisban nincs automatizált hurok (a hibákat a fő ágens inline javítja), és nincs külön generált doc-réteg (a dokumentáció a 3. fázis része). Ha ezek valóban indokolttá válnának, az annak a jele, hogy **a teljes alespec flow-ra kell váltani**.
 
-## 5.5 Indító prompt (copy-paste)
+## Indító prompt (copy-paste)
 
 ```
 /as-quick-flow input: <a feladat rövid leírása>
@@ -104,7 +104,7 @@ Brainstormból átvéve (az `NN` a `.as-brainstorm/` munkafájl sorszáma):
 /as-quick-flow brainstorm: NN
 ```
 
-## 5.6 Példa prompt
+## Példa prompt
 
 Egy kis feladat végigvitele. Itt **egyetlen indító prompt** van; utána a flow **társalgásos** — a fázisváltásokat a te rövid, természetes nyelvű jóváhagyásaid vezérlik a ⛔ kapuknál (nincsenek külön fázis-promptok, mint a teljes flow-ban). Az alábbi blokkban az idézőjeles sorok a te válaszaid:
 
@@ -117,7 +117,7 @@ Egy kis feladat végigvitele. Itt **egyetlen indító prompt** van; utána a flo
    te: "ok, mehet ezzel a névvel"
 
 # ③  ⛔ 1. fázis — spec-plan.md jóváhagyása
-   → spec-plan.md + konzisztencia-ellenőrzés + RP1 útvonal-kapu után megáll
+   → spec-plan.md + konzisztencia-ellenőrzés + útvonal-kapu után megáll
    te: "jóváhagyom a spec-et, jöhet a tasks.md"
 
 # ④  ⛔ 2. fázis — tasks.md jóváhagyása
@@ -134,9 +134,9 @@ Egy kis feladat végigvitele. Itt **egyetlen indító prompt** van; utána a flo
 
 > Ha az interjú (②) alatt kiderül, hogy a feladat mégis nagyobb, az ágens itt megáll, és a teljes flow-t (`01-add-cycles`) javasolja — lásd az 5.1 ábra „túlnő rajta" ágát. A flow-váltás döntése a tiéd.
 
-## 5.7 A kötelező validálás, a bemenetek és az írási határ
+## A kötelező validálás, a bemenetek és az írási határ
 
-**HTTPS a quick-flow-ban.** Az 1. fázis a HTTPS-kapcsolatnál megnevezi a megbízott CA forrását, és egy negatív tesztet tervez (ismeretlen CA → a kapcsolat elutasítva). A validálás belépője `HTTPS mindenhol: igen` mellett a `spec-plan.md` `http://` címeire **figyelmeztet** (`analyze-gate-check.py --http-only`, a `HTTP-kivételek` listával) — kapu nincs, a `TLS-kapcsolatok` tábla és a `HT2`/`HT3` a teljes flow-é; a review a sima HTTP-s mockot itt is `Must fix`-ként nézi, és a `local-tls.py` itt is használható.
+**HTTPS a quick-flow-ban.** Az 1. fázis a HTTPS-kapcsolatnál megnevezi a megbízott CA forrását, és egy negatív tesztet tervez (ismeretlen CA → a kapcsolat elutasítva). A validálás belépője `HTTPS mindenhol: igen` mellett a `spec-plan.md` `http://` címeire **figyelmeztet** (`analyze-gate-check.py --http-only`, a `HTTP-kivételek` listával) — kapu nincs, a `TLS-kapcsolatok` tábla és a hozzá tartozó kapu-ellenőrzések a teljes flow-é; a review a sima HTTP-s mockot itt is `Must fix`-ként nézi, és a `local-tls.py` itt is használható.
 
 **A telepítést érintő quick-flow ciklus.** A `spec-plan.md` nem kap mezőt erről: a `/as-validate-quick-flow` belépője gépiesen dönti el (`run-tests.py --deploy-affected <ciklus>`), a ciklus diffjéből (a fő branch óta) és a `spec-plan.md` fájl-hivatkozásaiból, a `conventions.md` `Telepítési fájlok` mintái szerint. Ha érinti, a teljes kör a nehéz tesztek után **próba-telepít** a projekt hookjával — ugyanaz a lépés, mint a teljes flow-ban; próba-cél nélkül a `package-smoke` véd, és a smoke konfigurációjának a telepítéshez hasonló voltát a review nézi (a quick-flow-ban nincs konfiguráció-életút tábla, amellyel a kapu összevethetné). A PR nélküli ciklusvég javító hurka (`kör-mappa: dev-test`) és a PR köre itt is ugyanígy fut.
 
@@ -146,7 +146,7 @@ Egy kis feladat végigvitele. Itt **egyetlen indító prompt** van; utána a flo
 |---|---|---|
 | Terv | `spec.md`, `plan.md`, `tasks.md` | `spec-plan.md`, `tasks.md` |
 | Tesztek | a `plan.md` gépi futtatási táblájából | a `conventions.md` projekt-szintű táblájából, a `spec-plan.md` `Validálási kategóriák` mezőjére szűrve |
-| A tábla lintje a kör előtt (`PH2`) | `run-tests.py <plan.md> --lint` — `ready` deploy mellett `package-smoke` sor vagy kimondott kivétel nélkül a belépő megáll (`PS1`) | `run-tests.py --table-source conventions --lint` — a hibás cellát a validálás a `conventions.md`-ben javítja (csak a parancs marad); a `package-smoke` sor a projekt-szintű táblából öröklődik, a `PS1` ugyanúgy megállít |
+| A tábla lintje a kör előtt | `run-tests.py <plan.md> --lint` — `ready` deploy mellett `package-smoke` sor vagy kimondott kivétel nélkül a belépő megáll | `run-tests.py --table-source conventions --lint` — a hibás cellát a validálás a `conventions.md`-ben javítja (csak a parancs marad); a `package-smoke` sor a projekt-szintű táblából öröklődik, a hiánya ugyanúgy megállít |
 | Statikus ellenőrzések és kódreview | igen | igen |
 | DoD-kapu · `as-test-reviewer` | igen | nem |
 | Javító hurok | legfeljebb három javítási kísérlet | ugyanaz |

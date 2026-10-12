@@ -22,6 +22,8 @@ The Codex CLI invokes a skill as `$as-<name>` (`$as-version --verify`); the othe
 
 ## Troubleshooting
 
+This section is about the stops of the installer; the stops of the phases and the scripts (and the identifiers seen in their output) are collected on the [Troubleshooting](troubleshooting.md) page.
+
 | symptom | cause | what to do |
 |---|---|---|
 | "Helyben módosított keretfájlok: nem interaktív módban nem írom felül őket." (framework files modified locally) | you modified one of the framework's files (a skill, a subagent, a script, `.alespec-*/README.md`, `.ci/*.sh`) locally, and the installation is non-interactive | run it interactively and decide: overwrite them all, or keep them all (the other files are updated); or pass `--force` if the change may be lost |

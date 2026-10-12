@@ -2,15 +2,15 @@
 
 ← [Back to the main page](../../README.md) · [Page index](README.md)
 
-The 00–09 diagrams above describe the **full alespec flow**. This section details the **other route**, the simplified, three-phase flow — for small, well-bounded tasks (configuration, a simpler script, a minor fix) that can be solved in 3-4 steps. Its canonical invoking command is `/as-quick-flow`; for choosing between the flows see the "Full cycle vs quick flow" section above.
+The 00–09 diagrams of the [full flow](full-flow.md) describe the **full alespec flow**. This page details the **other route**, the simplified, three-phase flow — for small, well-bounded tasks (configuration, a simpler script, a minor fix) that can be solved in 3-4 steps. Its canonical invoking command is `/as-quick-flow`; for choosing between the flows see [Full cycle vs quick flow](routes.md).
 
-Compared with the full flow, here there is **no** separate `plan.md` (the technical outline goes into `spec-plan.md`), **no** `analyze` and `doc-sync` phase, and **no** automated self-healing loop in the three phases — the quality gates run inline, and updating the documentation is part of phase 3. After the three phases, however, the **validation is mandatory**: `/as-validate-quick-flow` checks with a self-healing loop (see section 5.7). The cycle folder of this route carries the marker in its name — `specs/cycle-NN_quick-flow_<cycle-name>/` (QF22) — so it is visible at a glance which cycles were made on the simplified route. The three-phase route: `spec-plan.md` → `tasks.md` → implementation, with a **mandatory consistency check** and the **deterministic RP1 path gate** (`analyze-gate-check.py --paths-only` — the only mandatory gate script of this flow) at the end of every phase, and **⛔ explicit user approval** before every phase transition. The approval does not stay in the conversation: both artifacts get a **`Status` field** (`Draft` → `Ready for tasks`, and `Draft` → `Ready for implementation` → `Ready for validation` → `Done`), and writing the status + the commit is a single, uninterruptible step pair — this is what lets the cycle survive a `/clear` or an interruption. The git convention (main branch, branch naming, No-VCS, commit format) comes from the `Git and branching conventions` section of `conventions.md`, it is not hardwired in the skill.
+Compared with the full flow, here there is **no** separate `plan.md` (the technical outline goes into `spec-plan.md`), **no** `analyze` and `doc-sync` phase, and **no** automated self-healing loop in the three phases — the quality gates run inline, and updating the documentation is part of phase 3. After the three phases, however, the **validation is mandatory**: `/as-validate-quick-flow` checks with a self-healing loop (see [The mandatory validation, the inputs and the write boundary](#the-mandatory-validation-the-inputs-and-the-write-boundary) below). The cycle folder of this route carries the marker in its name — `specs/cycle-NN_quick-flow_<cycle-name>/` — so it is visible at a glance which cycles were made on the simplified route. The three-phase route: `spec-plan.md` → `tasks.md` → implementation, with a **mandatory consistency check** and the **deterministic path gate** (`analyze-gate-check.py --paths-only` — the only mandatory gate script of this flow) at the end of every phase, and **⛔ explicit user approval** before every phase transition. The approval does not stay in the conversation: both artifacts get a **`Status` field** (`Draft` → `Ready for tasks`, and `Draft` → `Ready for implementation` → `Ready for validation` → `Done`), and writing the status + the commit is a single, uninterruptible step pair — this is what lets the cycle survive a `/clear` or an interruption. The git convention (main branch, branch naming, No-VCS, commit format) comes from the `Git and branching conventions` section of `conventions.md`, it is not hardwired in the skill.
 
 **If the task is even smaller than this:** for a very small change that leaves behavior untouched (a POC, a quick intervention, e.g. a config map) there is the small-change path, `/as-small-change` — without a cycle, a spec-plan and a validation, with one approval, the fast tests and static checks. A crutch, not a quality route: for production code this quick-flow remains. On an overrun of its size guard or on a behavior change the small-change path sends here exactly (`/as-quick-flow input: <the description>`). See: [Full cycle vs quick flow](routes.md).
 
 **How does a cycle start?** The user hands over a task, the agent looks at the working tree with one call (`git-preflight.py --json`: dirty tree, fresh main branch, the branch of another cycle), and then clarifies the goal with a short **interview (grill)** — it keeps asking until it has all the information for `spec-plan.md`: at most five questions per round, each with options and a proposal (`ok` = the proposal, `all ok` = all of them), and it writes the small points with a proposed default under the `Assumptions (to approve)` part of `spec-plan.md`, asking for their approval in one question, item by item (an assumption not approved stays an open question). The **flow-size decision is made on the basis of this interview**: the agent continuously weighs whether the task really fits into the simplified flow (3-4 steps, a single component, no complex up-front design). If the task outgrows this (more code to write, several components, integration, complex design), the agent **stops even before `spec-plan.md`** and proposes the full alespec process (`01-add-cycles`). Only if the task really is small does it propose a name, ask for approval, and the cycle number, the folder and the branch are given by `cycle-open.py` (`--next`, then `--create <name> --flow quick-flow`; the branch name by the template of `conventions.md`, with a `<jira>` placeholder it also asks for the ticket number). The three commits (closing phases 1 and 2, the closing commit of the implementation) are one `phase-commit.py` call each, with the commit format of `conventions.md` (`--message`).
 
-## 5.1 Flowchart
+## Flowchart
 
 ```mermaid
 flowchart TD
@@ -30,11 +30,11 @@ flowchart TD
     Dir["④ Creating the cycle folder<br/>(specs/cycle-NN_quick-flow_...)"]:::design
 
     P1["<b>Phase 1 — Specification (spec-plan.md)</b><br/>goal, parameters, technical outline (plan substitute),<br/>test strategy WITH A TARGET ENVIRONMENT, README plan"]:::design
-    C1["Consistency check + RP1 path gate<br/>(paths, names, ports match)"]:::doc
+    C1["Consistency check + path gate<br/>(paths, names, ports match)"]:::doc
     Stop1{"⛔ User<br/>approval?"}:::userInput
 
     P2["<b>Phase 2 — Task list (tasks.md)</b><br/>tickable steps with a [local]/[remote] label,<br/>the test before the documentation, a logical test order"]:::design
-    C2["Consistency check + RP1 path gate<br/>(tasks.md ↔ spec-plan.md)"]:::doc
+    C2["Consistency check + path gate<br/>(tasks.md ↔ spec-plan.md)"]:::doc
     Stop2{"⛔ User<br/>approval?"}:::userInput
 
     P3["<b>Phase 3 — Implementation</b><br/>code per tasks.md in ONE pass,<br/>real-time ticking, leftover sweep"]:::dev
@@ -65,19 +65,19 @@ flowchart TD
     P3 -. "spec defect → back to phase 1<br/>+ re-approval" .-> P1
 ```
 
-## 5.2 The three phases in brief
+## The three phases in brief
 
 | Phase | Output | Main rule | Gate at the end of the phase |
 |---|---|---|---|
-| **1. Specification** | `spec-plan.md` (`Draft`) | Goal + parameters + a **technical outline** (the scaffolding that substitutes for `plan.md`: affected files — in a layered project with the affected layer, by the `## Architecture` section of `conventions.md` —, key elements, execution order, main error branch — if a cleanup / release can fail after a successful step, its end result too) + test strategy + README plan. The six mandatory elements of the test strategy: a **`Target environment` field**, for a non-local target a **literal target host + a reachability probe + a `localhost` ban**, a **`[local]`/`[remote]` label**, a **"what it verifies and why" assertion** (with a calibration sample), a **vacuous-test ban**, and **`skipped` is not evidence**. If there is an open item in the `spec-input-from-prev.md` of the cycle folder or in the `spec-input-for-upcoming.md` of the previous cycle, it **asks about each item**: implement it in this cycle (into `spec-plan.md`, in the source `→ incorporated`), or copy it on into its own `spec-input-for-upcoming.md` (`→ handed on`, with a new roadmap pointer) — except an item whose pointer stands open in the entry of an already taken-up cycle: it belongs to that cycle and stays open; its own detailed items meant for the next cycle go there too. It modifies **no** project file here. | Consistency check + the **RP1 path gate** → **⛔ explicit approval** → status `Ready for tasks` + commit |
-| **2. Task list** | `tasks.md` (`Draft`) | Tickable steps built on the technical outline; on entry, a **status gate** on `spec-plan.md`. Testing comes **before** the documentation update, in a logical **test order** (create the resource first, only then check it); every test step carries the `[local]`/`[remote]` label, the assertion, the probe and the **selector-scoped** command. The regression run is a separate, **last** step. | Consistency check (against `spec-plan.md` too) + the **RP1 path gate** → **⛔ explicit approval** → status `Ready for implementation` + commit |
-| **3. Implementation** | code + updated documentation | Exclusively per `tasks.md`, **in a single pass** (IM1: ticking off a task is not the end of a phase), with real-time ticking. After a replacement/rename, a **leftover sweep** (`grep` for the old form). **One run = one identifiable test:** a failing test → fix + **the same step** again with its selector; a collective run does not replace the per-step ones. | Tests green (the skipped ones stated) + the fast static checks (`static-checks.py --phase implement`, the `implement` rows of `conventions.md`; it fixes a failure itself) + documentation done + `docs-generated/` drift note + agreed → `tasks.md` = `Ready for validation` + **closing commit per `conventions.md`** — `Done` is written by the PASS of the mandatory validation; the tail of the closing message (commit → link → `/clear` → `/as-validate-quick-flow`) comes from `phase-close.py`, and the closing message of the validation also gives only the command matching `PR submission` |
+| **1. Specification** | `spec-plan.md` (`Draft`) | Goal + parameters + a **technical outline** (the scaffolding that substitutes for `plan.md`: affected files — in a layered project with the affected layer, by the `## Architecture` section of `conventions.md` —, key elements, execution order, main error branch — if a cleanup / release can fail after a successful step, its end result too) + test strategy + README plan. The six mandatory elements of the test strategy: a **`Target environment` field**, for a non-local target a **literal target host + a reachability probe + a `localhost` ban**, a **`[local]`/`[remote]` label**, a **"what it verifies and why" assertion** (with a calibration sample), a **vacuous-test ban**, and **`skipped` is not evidence**. If there is an open item in the `spec-input-from-prev.md` of the cycle folder or in the `spec-input-for-upcoming.md` of the previous cycle, it **asks about each item**: implement it in this cycle (into `spec-plan.md`, in the source `→ incorporated`), or copy it on into its own `spec-input-for-upcoming.md` (`→ handed on`, with a new roadmap pointer) — except an item whose pointer stands open in the entry of an already taken-up cycle: it belongs to that cycle and stays open; its own detailed items meant for the next cycle go there too. It modifies **no** project file here. | Consistency check + the **path gate** → **⛔ explicit approval** → status `Ready for tasks` + commit |
+| **2. Task list** | `tasks.md` (`Draft`) | Tickable steps built on the technical outline; on entry, a **status gate** on `spec-plan.md`. Testing comes **before** the documentation update, in a logical **test order** (create the resource first, only then check it); every test step carries the `[local]`/`[remote]` label, the assertion, the probe and the **selector-scoped** command. The regression run is a separate, **last** step. | Consistency check (against `spec-plan.md` too) + the **path gate** → **⛔ explicit approval** → status `Ready for implementation` + commit |
+| **3. Implementation** | code + updated documentation | Exclusively per `tasks.md`, **in a single pass** (ticking off a task is not the end of a phase), with real-time ticking. After a replacement/rename, a **leftover sweep** (`grep` for the old form). **One run = one identifiable test:** a failing test → fix + **the same step** again with its selector; a collective run does not replace the per-step ones. | Tests green (the skipped ones stated) + the fast static checks (`static-checks.py --phase implement`, the `implement` rows of `conventions.md`; it fixes a failure itself) + documentation done + `docs-generated/` drift note + agreed → `tasks.md` = `Ready for validation` + **closing commit per `conventions.md`** — `Done` is written by the PASS of the mandatory validation; the tail of the closing message (commit → link → `/clear` → `/as-validate-quick-flow`) comes from `phase-close.py`, and the closing message of the validation also gives only the command matching `PR submission` |
 
-## 5.3 Two built-in loop breakers
+## Two built-in loop breakers
 - **Stuck detection (phase 3):** if the same defect still fails after 2-3 fixing rounds, or the solution goes round in circles, the agent **stops**, summarises what it tried + the exact error message + its hypotheses, and asks a **targeted question broken down to a decision or a piece of data** — it does not keep trying blindly.
 - **Phase rollback on a spec defect:** if it turns out during the implementation that `spec-plan.md` is incomplete or wrong, **deviating from it silently is forbidden** — back to phase 1, update `spec-plan.md` (and `tasks.md` if needed), then **re-approval**, and only then onwards.
 
-## 5.4 The agents (read-only diagnosticians; the `as-researcher` and the `as-analyzer` are optional)
+## The agents (read-only diagnosticians; the `as-researcher` and the `as-analyzer` are optional)
 
 The simplified flow deliberately uses **few** specialists. The `as-researcher` and the `as-analyzer` are **optional** — for a small task the main agent does the work without a subagent too, and with a weaker/cheaper model they can be safely skipped. The `as-reviewer` runs in the mandatory validation (`/as-validate-quick-flow`).
 
@@ -91,7 +91,7 @@ The simplified flow deliberately uses **few** specialists. The `as-researcher` a
 
 > **What this flow does NOT use:** the `as-spec-fixer`, `as-plan-fixer` and `as-tasks-fixer` wrappers, the `as-test-reviewer` and the `as-doc-sync-planner` — these are the entry points of the analyze loop, of the full flow's validation with its DoD gate, and of the `docs-generated/` sync. The `as-implement-fixer` and the `as-review-fixer`, however, work in the fix loop of the validation. In phases 1–3 there is no automated loop (defects are fixed inline by the main agent), and there is no separate generated doc layer (the documentation is part of phase 3). If these genuinely became warranted, that is the sign that **you have to switch to the full alespec flow**.
 
-## 5.5 Starter prompt (copy-paste)
+## Starter prompt (copy-paste)
 
 ```
 /as-quick-flow input: <a short description of the task>
@@ -103,7 +103,7 @@ Taken over from a brainstorm (`NN` is the number of the `.as-brainstorm/` workin
 /as-quick-flow brainstorm: NN
 ```
 
-## 5.6 Example prompt
+## Example prompt
 
 Walking through a small task. There is **a single starting prompt** here; after that the flow is **conversational** — the phase transitions are driven by your short, natural-language approvals at the ⛔ gates (there are no separate phase prompts as in the full flow). In the block below, the quoted lines are your answers:
 
@@ -116,7 +116,7 @@ Walking through a small task. There is **a single starting prompt** here; after 
    you: "ok, go with that name"
 
 # ③  ⛔ Phase 1 — approving spec-plan.md
-   → it stops after spec-plan.md + the consistency check + the RP1 path gate
+   → it stops after spec-plan.md + the consistency check + the path gate
    you: "I approve the spec, tasks.md can come"
 
 # ④  ⛔ Phase 2 — approving tasks.md
@@ -133,9 +133,9 @@ Walking through a small task. There is **a single starting prompt** here; after 
 
 > If it turns out during the interview (②) that the task is bigger after all, the agent stops here and proposes the full flow (`01-add-cycles`) — see the "it outgrows this" branch of diagram 5.1. The decision to switch flows is yours.
 
-## 5.7 The mandatory validation, the inputs and the write boundary
+## The mandatory validation, the inputs and the write boundary
 
-**HTTPS in the quick-flow.** For an HTTPS connection phase 1 names the source of the trusted CA, and plans a negative test (an unknown CA → the connection is refused). With `HTTPS everywhere: yes` the entry of the validation **warns** about the `http://` addresses of `spec-plan.md` (`analyze-gate-check.py --http-only`, with the `HTTP exceptions` list) — there is no gate, the `TLS connections` table and `HT2`/`HT3` belong to the full flow; the review treats a plain HTTP mock as `Must fix` here too, and `local-tls.py` can be used here too.
+**HTTPS in the quick-flow.** For an HTTPS connection phase 1 names the source of the trusted CA, and plans a negative test (an unknown CA → the connection is refused). With `HTTPS everywhere: yes` the entry of the validation **warns** about the `http://` addresses of `spec-plan.md` (`analyze-gate-check.py --http-only`, with the `HTTP exceptions` list) — there is no gate, the `TLS connections` table and its gate checks belong to the full flow; the review treats a plain HTTP mock as `Must fix` here too, and `local-tls.py` can be used here too.
 
 **A quick-flow cycle that affects the deployment.** `spec-plan.md` gets no field for this: the entry of `/as-validate-quick-flow` decides it mechanically (`run-tests.py --deploy-affected <cycle>`), from the diff of the cycle (since the main branch) and the file references of `spec-plan.md`, by the `Deploy files` patterns of `conventions.md`. If it does, the full round runs a **trial deploy** with the project hook after the heavy tests — the same step as in the full flow; without a trial target `package-smoke` protects, and whether the configuration of the smoke is deployment-like is checked by the review (the quick-flow has no configuration lifecycle table for the gate to compare it with). The fix loop of the PR-less end of the cycle (`round-folder: dev-test`) and the PR round run the same way here.
 
@@ -145,7 +145,7 @@ Walking through a small task. There is **a single starting prompt** here; after 
 |---|---|---|
 | Plan | `spec.md`, `plan.md`, `tasks.md` | `spec-plan.md`, `tasks.md` |
 | Tests | from the machine-readable run table of `plan.md` | from the project-level table of `conventions.md`, filtered to the `Validation categories` field of `spec-plan.md` |
-| The lint of the table before the round (`PH2`) | `run-tests.py <plan.md> --lint` — with a `ready` deploy, the entry stops without a `package-smoke` row or a stated exception (`PS1`) | `run-tests.py --table-source conventions --lint` — the validation fixes a faulty cell in `conventions.md` (only the command stays); the `package-smoke` row is inherited from the project-level table, and `PS1` stops the same way |
+| The lint of the table before the round | `run-tests.py <plan.md> --lint` — with a `ready` deploy, the entry stops without a `package-smoke` row or a stated exception | `run-tests.py --table-source conventions --lint` — the validation fixes a faulty cell in `conventions.md` (only the command stays); the `package-smoke` row is inherited from the project-level table, and its absence stops the same way |
 | Static checks and code review | yes | yes |
 | DoD gate · `as-test-reviewer` | yes | no |
 | Fix loop | at most three fix attempts | the same |
