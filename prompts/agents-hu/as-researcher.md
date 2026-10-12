@@ -11,6 +11,7 @@ called_by:
   - "skills/06-implement.md"
   - "skills/brainstorm.md"
   - "skills/quick-flow.md"
+  - "skills/report-bug.md"
 inputs:
   - "A hívó skill konkrét kutatási célja: vagy egy strukturált plan-feltárás (spec.md), vagy egy ad-hoc kérdés (modul/szimbólum/nagy fájl megértése — lásd Mód B)"
   - "A projekt kódbázisa és dokumentációja (docs/, README-k, diagramok)"
@@ -70,13 +71,14 @@ Cél, hogy a ciklus végén a projektben minden leírás és diagram naprakész 
 
 > **Megjegyzés:** a `docs-generated/` mappa (`architecture.md`, `system-overview.md`, `CHANGELOG.md`, `design-drift.md`) **nem** ide tartozik — azt a `08-doc-sync` fázis tartja karban (DS4), ne sorold a plan/implementáció frissítendő doksijai közé.
 
-## Mód B — Ad-hoc feltárás (`00-project-setup.md`, `02-write-spec.md`, `06-implement.md`, `brainstorm.md`)
+## Mód B — Ad-hoc feltárás (`00-project-setup.md`, `02-write-spec.md`, `06-implement.md`, `brainstorm.md`, `report-bug.md`)
 
 A hívó egy konkrét, egyszeri kutatási célt ad meg, például:
 - "értsd meg ezt a meglévő modult/komponenst: `<útvonal vagy leírás>`",
 - "hol van definiálva ez a szimbólum/függvény/komponens: `<név>`",
 - "foglald össze ezt a nagy fájlt, csak a `<szekció/funkció>` releváns: `<útvonal>`",
 - "hol és hogyan kezeli ma a rendszer ezt a témát: `<téma>`" — az `as-brainstorm` feltáró kérdése (BS7); ilyenkor **leletet adj, ne ítéletet**: hol van, milyen mintát követ, mi hiányzik — de a megvalósítás megválasztása a hívó dolga.
+- „hol keletkezik ez a viselkedés, és leírja-e valami szándékosnak: várt `<…>`, tapasztalt `<…>`, repró `<…>`” — az `as-report-bug` kérdése a hibajegy ítélete előtt; a bemenet a hibajegy várt és tapasztalt viselkedése és a repró-lépések. Add vissza a gyanús kódutat (`path:sor`), és ha a spec, a `docs-generated/`, egy teszt vagy egy korábbi hibajegy (`specs/*/bugfix-*/bug-report.md`) a tapasztalt viselkedést szándékosnak írja le, vagy ugyanezt a hibát írja le, azt is, forrással. **Leletet adj, ne ítéletet:** a „hiba / nem hiba” kimondása a hívó dolga.
 
 ### Bemenet
 

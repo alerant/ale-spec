@@ -168,7 +168,7 @@ flowchart LR
 ## 4.3 The bugfix route — a bug that arrives out of turn
 <a id="bugfix-route"></a>
 
-A bug can come at any time — in the middle of a running cycle too. The entry point is **`/as-report-bug`**: it collects the bug material (expected and observed behavior, reproduction, the affected release, a **reproducing test**), and **recommends** by the phase of the running cycle; the decision is the user's.
+A bug can come at any time — in the middle of a running cycle too. The entry point is **`/as-report-bug`**: it collects the bug material (expected and observed behavior, reproduction, the affected release, a **reproducing test**), gives a **verdict** with a research subagent (a real bug, expected behavior or a duplicate, with a severity and a suspect code path), and for a real bug **recommends** by the phase of the running cycle; the decision is the user's. On a "not a bug" verdict there is no suspension: the bug report goes into the folder of the running cycle with the `Closed — not a bug` status, and the phases do not read it.
 
 **A defect of the project or the framework getting stuck?** `/as-report-bug` is for a defect of the **project**. If the **framework** got stuck or behaved wrongly — it stopped with a failure description, its fix loop ran out, a manual workaround was needed, or a review showed that it routed wrongly —, **`/as-report-alespec-issue`** writes an analysis for the framework's developers (`.alespec-issues/`, after approval an issue in the framework's repository). The stopping closing messages remind of it in one line.
 

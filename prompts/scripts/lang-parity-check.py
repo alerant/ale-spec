@@ -433,10 +433,10 @@ def check_argument_hints(prompts_dir, langs, rep):
 
 
 # A 11.5 literál-ellenőrzés alól kivett kulcsok: az értékük a nyelv egy GYAKORI szava
-# (`kész`, `nincs`), amely a nyelvi blokkok szövegében a kulcstól függetlenül, más
+# (`kész`, `nincs`, `blokkoló`), amely a nyelvi blokkok szövegében a kulcstól függetlenül, más
 # jelentésben áll — a „párja hiányzik” jelzés ott téves riasztás volna. A kulcs-paritás
 # (mindkét nyelvi szeletben megvan) rájuk is érvényes.
-LITERAL_CHECK_EXEMPT = {("status", "dev_test_none")}
+LITERAL_CHECK_EXEMPT = {("status", "dev_test_none"), ("status", "bug_sev_blocker")}
 
 # A scriptek üzenetei (a script előtagjával kezdődő `ui` kulcsok) szabad mondatok: a
 # szövegük vagy egy részük a blokkok leírásában is előfordulhat, a fordításuk viszont

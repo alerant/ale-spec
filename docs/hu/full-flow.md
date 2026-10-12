@@ -169,7 +169,7 @@ flowchart LR
 ## 4.3 A hibajavítás útja — egy soron kívül érkező hiba
 <a id="bugfix-route"></a>
 
-Egy hiba bármikor jöhet — egy futó ciklus közepén is. A belépő a **`/as-report-bug`**: összegyűjti a hibaanyagot (várt és tapasztalt viselkedés, repró, érintett kiadás, **reprodukáló teszt**), és a futó ciklus fázisa szerint **ajánl**; a döntés a felhasználóé.
+Egy hiba bármikor jöhet — egy futó ciklus közepén is. A belépő a **`/as-report-bug`**: összegyűjti a hibaanyagot (várt és tapasztalt viselkedés, repró, érintett kiadás, **reprodukáló teszt**), egy kutató subagenttel **ítéletet** mond (valódi hiba, elvárt viselkedés vagy duplikátum, súlyossággal és gyanús kódúttal), és valódi hibánál a futó ciklus fázisa szerint **ajánl**; a döntés a felhasználóé. „Nem hiba” ítéletnél nincs felfüggesztés: a hibajegy `Lezárva — nem hiba` státusszal kerül a futó ciklus mappájába, és a fázisok nem olvassák be.
 
 **A projekt hibája vagy a keret elakadása?** A `/as-report-bug` a **projekt** hibájáé. Ha a **keret** akadt el vagy viselkedett rosszul — megállt hibaleírással, kimerült a javító hurka, kézi kerülőút kellett, vagy egy review-ban derült ki, hogy rosszul irányított —, a **`/as-report-alespec-issue`** a keret fejlesztőinek ír elemzést (`.alespec-issues/`, jóváhagyás után issue a keret repójában). A megálló záró üzenetek egy sorban emlékeztetnek rá.
 

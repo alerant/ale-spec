@@ -6,6 +6,8 @@ output:
   - "specs/cycle-NN-<name>/suspended.md — a felfüggesztés jelölője (Ág 2)"
   - "specs/cycle-KK_bugfix-for-MM_<slug>/bugfix-01/bug-report.md + új ág + roadmap-bejegyzés (Ág 2)"
 next: as-synchronize-cycle
+subagents:
+  - "agents/as-researcher.md"
 scripts:
   - "scripts/phase-commit.py"
   - "scripts/cycle-status.py — a futó ciklus fázisa (az irányítás alapja)"
@@ -28,6 +30,7 @@ Ez **nem fázis**, hanem segédparancs, az `as-brainstorm` mintájára: bármiko
 | **Ág 2:** új ág a fő branch-ről, az új ciklus mappája, a `bugfix-01/` és a roadmap-bejegyzés | ✅ igen |
 | Bármely artefaktum (`spec.md`, `plan.md`, `tasks.md`, …) **státuszának** átírása | ⛔ **TILOS** |
 | Kód írása, a hiba „gyors” javítása | ⛔ **TILOS** — a javítás egy ciklus dolga |
+| Egy `as-researcher` hívás a gyanús kódútért (a 2. szakasz vége) | ✅ igen, olvasó subagent |
 | Belépés bármelyik fázisba a végén | ⛔ **TILOS** — átadod a szót (`PE1`) |
 
 <!-- INCLUDE:shared/path-format.md -->
@@ -58,13 +61,38 @@ python3 <platform-scripts-mappa>/cycle-status.py specs/cycle-NN-<cycle-name>
 
 ## 2. Gyűjtés — egyesével kérdezz (3. elv)
 
-Amit a hibajegy kötelezően hordoz: **várt** és **tapasztalt** viselkedés, **reprodukálhatóság** és **repró-lépések**, az **érintett kiadás** (`found-in`), az **érintett ciklus** (amelyik a hibás viselkedést bevezette — a hibajavító ciklus neve erre utal), a **hibaanyag** fájljai, és a **reprodukáló teszt**: az a teszt, amely **most bukik**, és a javítás után zöld — ebből lesz a javítás `[RED]`-je (a `RED1` kapu minden `[RED]`-hez bukott futást követel). Ha még nincs ilyen teszt, a viselkedés-szintű leírása: bemenet → elvárt kimenet.
+Amit a hibajegy kötelezően hordoz: **várt** és **tapasztalt** viselkedés, **reprodukálhatóság** és **repró-lépések**, az **érintett kiadás** (`found-in`), az **érintett ciklus** (amelyik a hibás viselkedést bevezette — a hibajavító ciklus neve erre utal), a **hibaanyag** fájljai, és a **reprodukáló teszt**: az a teszt, amely **most bukik**, és a javítás után zöld — ebből lesz a javítás `[RED]`-je (a `RED1` kapu minden `[RED]`-hez bukott futást követel). Ha még nincs ilyen teszt, a viselkedés-szintű leírása: bemenet → elvárt kimenet. Ha a teszt már létezik, a **neve** a fejléc **<field:f_repro_test_name>** mezőjébe kerül, pontosan úgy, ahogy a teszt-eredményben áll (`<osztály> > <név>`) — ebből mutatja a ciklus összefoglalója, hogy a javítás igazolt-e.
 
 Minden hiányzó adatra **egy** kérdés, egyszerre egy:
 
 <!-- INCLUDE:lang/report-bug.md#hianyzo-adat-kerdes -->
 
-A logokat és a képernyőképeket fájlként a hibajegy mappájába tedd, és relatív linkkel hivatkozd — a beszélgetésbe bemásolt anyag a `/clear` után elveszik.
+A logokat és a képernyőképeket fájlként a hibajegy mappájába tedd, és relatív linkkel hivatkozd — a beszélgetésbe bemásolt anyag a `/clear` után elveszik. A titkot a fájlba írás előtt kitakarod: a hibajegy commitja a mappában maradt, titoknak látszó literálon megáll (`fájl:sor` listával).
+
+### Ítélet a hibáról — mindig, az irányítás előtt
+
+Ha a várt és a tapasztalt viselkedés és a repró megvan, hívj **egy** `as-researcher` subagentet (Mód B). A bemenete a hibajegy várt és tapasztalt viselkedése és a repró-lépések; a kérdés: hol keletkezik ez a viselkedés a kódban (`path:sor`), és leírja-e a spec, a `docs-generated/`, egy teszt vagy egy korábbi hibajegy (`specs/*/bugfix-*/bug-report.md`) a tapasztalt viselkedést szándékosnak, illetve ugyanezt a hibát (forrással).
+
+<!-- INCLUDE:shared/subagent-missing.md -->
+
+A leletből te mondod ki az **ítéletet** — ajánlás, a felhasználó felülbírálhatja:
+- `<status:bug_verdict_real>` — a tapasztalt viselkedés eltér a szándékolttól;
+- `<status:bug_verdict_expected>` — a spec, a doksi vagy egy teszt éppen a tapasztalt viselkedést írja elő (a forrás megnevezve);
+- `<status:bug_verdict_duplicate>: <hivatkozás>` — egy meglévő hibajegy ugyanezt írja le.
+
+A **<field:f_bug_severity>** (`<status:bug_sev_blocker>` · `<status:bug_sev_high>` · `<status:bug_sev_medium>` · `<status:bug_sev_low>`) a hatásból jön (megáll-e egy fő funkció, van-e kerülőút); a **<field:f_bug_suspect_path>** a subagent leletéből (`fájl:sor`, vagy `—`). Mindhárom a hibajegy fejlécébe kerül. Egy kérdésben mutasd meg:
+
+<!-- INCLUDE:lang/report-bug.md#itelet-kerdes -->
+
+**„Nem hiba” ítéletnél** (`<status:bug_verdict_expected>`, `<status:bug_verdict_duplicate>`), ha a felhasználó megerősíti, **nincs 1./2. ág és nincs felfüggesztés**:
+- **futó ciklusban** a hibajegy a 4. szakasz 1–2. pontja szerint a `bugfix-XX/` mappába kerül, a **Státusz** mező `<status:bugfix_not_a_bug>`, az **Irányítás** szakaszban az ítélet és az indoka; a commit és a záró üzenet:
+
+  <!-- INCLUDE:lang/report-bug.md#zaro-uzenet-nem-hiba -->
+
+  A fázisok csak a `<status:bugfix_recorded>` hibajegyet olvassák be, ezt nem; szinkronizálás sem kell.
+- **futó ciklus nélkül** nem készül fájl és commit: csak az indokolt válasz, a forrással, parancs nélkül.
+
+`<status:bug_verdict_real>` ítéletnél az irányítás következik.
 
 ---
 
@@ -78,7 +106,7 @@ A logokat és a képernyőképeket fájlként a hibajegy mappájába tedd, és r
 
 <!-- INCLUDE:lang/report-bug.md#iranyitas-kerdes -->
 
-A felhasználó **bármelyiket választhatja**. Ág 2-nél kérdezd meg azt is, hogy teljes flow vagy `quick-flow` fusson rá (egy kis, körülhatárolt javításnál a `quick-flow` a természetes).
+A kérdésben a súlyosság is látszik: ebből dönti el a felhasználó, megéri-e felfüggeszteni a futó ciklust. A felhasználó **bármelyiket választhatja**. Ág 2-nél kérdezd meg azt is, hogy teljes flow vagy `quick-flow` fusson rá (egy kis, körülhatárolt javításnál a `quick-flow` a természetes).
 
 ---
 

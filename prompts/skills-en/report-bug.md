@@ -6,6 +6,8 @@ output:
   - "specs/cycle-NN-<name>/suspended.md — the suspension marker (branch 2)"
   - "specs/cycle-KK_bugfix-for-MM_<slug>/bugfix-01/bug-report.md + a new branch + a roadmap entry (branch 2)"
 next: as-synchronize-cycle
+subagents:
+  - "agents/as-researcher.md"
 scripts:
   - "scripts/phase-commit.py"
   - "scripts/cycle-status.py — the phase of the running cycle (the basis of the routing)"
@@ -28,6 +30,7 @@ This is **not a phase** but a helper command, on the pattern of `as-brainstorm`:
 | **Branch 2:** a new branch from the main branch, the folder of the new cycle, `bugfix-01/` and the roadmap entry | ✅ yes |
 | Rewriting the **status** of any artifact (`spec.md`, `plan.md`, `tasks.md`, …) | ⛔ **FORBIDDEN** |
 | Writing code, a "quick" fix of the bug | ⛔ **FORBIDDEN** — the fix is the business of a cycle |
+| One `as-researcher` call for the suspect code path (the end of section 2) | ✅ yes, a reading subagent |
 | Entering any phase at the end | ⛔ **FORBIDDEN** — you hand over (`PE1`) |
 
 <!-- INCLUDE:shared/path-format.md -->
@@ -58,13 +61,38 @@ python3 <platform-scripts-mappa>/cycle-status.py specs/cycle-NN-<cycle-name>
 
 ## 2. Collecting — ask one at a time (principle 3)
 
-What the bug report must carry: the **expected** and the **observed** behavior, the **reproducibility** and the **reproduction steps**, the **affected release** (`found-in`), the **affected cycle** (the one that introduced the faulty behavior — the name of the bugfix cycle refers to it), the files of the **bug material**, and the **reproducing test**: the test that **fails now** and turns green after the fix — this becomes the `[RED]` of the fix (the `RED1` gate requires a failed run for every `[RED]`). If there is no such test yet, its behavior-level description: input → expected output.
+What the bug report must carry: the **expected** and the **observed** behavior, the **reproducibility** and the **reproduction steps**, the **affected release** (`found-in`), the **affected cycle** (the one that introduced the faulty behavior — the name of the bugfix cycle refers to it), the files of the **bug material**, and the **reproducing test**: the test that **fails now** and turns green after the fix — this becomes the `[RED]` of the fix (the `RED1` gate requires a failed run for every `[RED]`). If there is no such test yet, its behavior-level description: input → expected output. If the test already exists, its **name** goes into the **<field:f_repro_test_name>** field of the header, exactly as it stands in the test result (`<class> > <name>`) — from this the summary of the cycle shows whether the fix is verified.
 
 **One** question for every missing piece, one at a time:
 
 <!-- INCLUDE:lang/report-bug.md#hianyzo-adat-kerdes -->
 
-Put the logs and the screenshots as files into the folder of the bug report, and reference them with a relative link — material pasted into the conversation is lost after `/clear`.
+Put the logs and the screenshots as files into the folder of the bug report, and reference them with a relative link — material pasted into the conversation is lost after `/clear`. You mask the secret before writing the file: the commit of the bug report stops on a secret-looking literal left in the folder (with a `file:line` list).
+
+### The verdict on the bug — always, before the routing
+
+Once the expected and the observed behavior and the reproduction are there, call **one** `as-researcher` subagent (Mode B). Its input is the expected and the observed behavior of the bug report and the reproduction steps; the question: where this behavior arises in the code (`path:line`), and whether the spec, `docs-generated/`, a test or an earlier bug report (`specs/*/bugfix-*/bug-report.md`) describes the observed behavior as intended, or the same bug (with a source).
+
+<!-- INCLUDE:shared/subagent-missing.md -->
+
+From the finding you state the **verdict** — a recommendation, the user may override it:
+- `<status:bug_verdict_real>` — the observed behavior differs from the intended one;
+- `<status:bug_verdict_expected>` — the spec, the docs or a test prescribes exactly the observed behavior (the source named);
+- `<status:bug_verdict_duplicate>: <reference>` — an existing bug report describes the same.
+
+The **<field:f_bug_severity>** (`<status:bug_sev_blocker>` · `<status:bug_sev_high>` · `<status:bug_sev_medium>` · `<status:bug_sev_low>`) comes from the impact (does a main function stop, is there a workaround); the **<field:f_bug_suspect_path>** from the subagent's finding (`file:line`, or `—`). All three go into the header of the bug report. Show them in one question:
+
+<!-- INCLUDE:lang/report-bug.md#itelet-kerdes -->
+
+**On a "not a bug" verdict** (`<status:bug_verdict_expected>`, `<status:bug_verdict_duplicate>`), if the user confirms it, **there is no branch 1/2 and no suspension**:
+- **in a running cycle** the bug report goes into the `bugfix-XX/` folder per points 1–2 of section 4, the **Status** field is `<status:bugfix_not_a_bug>`, the **Routing** section holds the verdict and its reason; the commit and the closing message:
+
+  <!-- INCLUDE:lang/report-bug.md#zaro-uzenet-nem-hiba -->
+
+  The phases read only a `<status:bugfix_recorded>` bug report, not this one; no synchronization is needed either.
+- **without a running cycle** no file and no commit is made: only the reasoned answer, with the source, without a command.
+
+On a `<status:bug_verdict_real>` verdict the routing follows.
 
 ---
 
@@ -78,7 +106,7 @@ Put the logs and the screenshots as files into the folder of the bug report, and
 
 <!-- INCLUDE:lang/report-bug.md#iranyitas-kerdes -->
 
-The user **may choose either**. For branch 2 also ask whether the full flow or `quick-flow` should run on it (for a small, well-bounded fix `quick-flow` is the natural choice).
+The question shows the severity too: from it the user decides whether suspending the running cycle is worth it. The user **may choose either**. For branch 2 also ask whether the full flow or `quick-flow` should run on it (for a small, well-bounded fix `quick-flow` is the natural choice).
 
 ---
 

@@ -171,7 +171,9 @@ kell, mert a hibaanyag egyébként a beszélgetésben marad, és egy `/clear` me
 > A `found-in` **eredet**, nem branch-alap: roll-forward mellett a javítás nem a `0.30.0`-ból megy
 > ki, hanem a `main`-be kerül.
 
-**Irányít.** A futó ciklus fázisa alapján ajánl — de bármikor bármelyik választható:
+**Ítél.** A repró után és az irányítás előtt egy kutató subagent (`as-researcher`) megkeresi a gyanús kódutat, és azt, hogy a spec, a doksi, egy teszt vagy egy korábbi hibajegy leírja-e a tapasztalt viselkedést. Ebből a skill ítéletet mond — `valódi hiba`, `elvárt viselkedés` vagy `duplikátum` —, súlyossággal (`blokkoló` · `magas` · `közepes` · `alacsony`); az ítélet ajánlás, a felhasználó felülbírálhatja. **„Nem hiba” ítéletnél** nincs irányítás és nincs felfüggesztés: futó ciklusban a hibajegy `Lezárva — nem hiba` státusszal commitolódik a `bugfix-XX/` mappába (a fázisok nem olvassák be), futó ciklus nélkül csak az indokolt válasz készül.
+
+**Irányít.** Valódi hibánál a futó ciklus fázisa alapján ajánl — a kérdésben a súlyosság is látszik, ebből dönthető el, megéri-e felfüggeszteni a futó ciklust; bármikor bármelyik választható:
 
 | A futó ciklus hol tart | Az ajánlás |
 |---|---|
@@ -183,7 +185,7 @@ kell, mert a hibaanyag egyébként a beszélgetésben marad, és egy `/clear` me
 A hibaanyag a ciklus mappájában kap egy `bugfix-XX/` almappát (benne a `bug-report.md`), és a
 **`02` meg a `03a` bemenetként olvassa** — a `02` a viselkedést (elfogadási feltétel + a
 reprodukáló teszt), a `03a` a megvalósítást. Több ilyen mappa is lehet. A mappa **státusz-mezőt** hordoz (`Rögzítve` →
-`Bedolgozva`), hogy egy `/clear` után is eldönthető legyen, beépült-e már.
+`Bedolgozva`), hogy egy `/clear` után is eldönthető legyen, beépült-e már; a „nem hiba” ítéletű hibajegy státusza `Lezárva — nem hiba` — ezt egyik fázis sem olvassa be, és a ciklus záró üzenete sem ajánl miatta szinkronizálást.
 
 Ez az egyszerű eset: a ciklus még tervez, tehát a javítás rendesen betervezhető — nincs
 scope-sértés és nincs visszalépés.

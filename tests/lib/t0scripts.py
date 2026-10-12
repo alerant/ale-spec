@@ -606,6 +606,26 @@ def _cp1252(ctx):
     return done(ctx, problems)
 
 
+def _phase_close_not_a_bug(ctx):
+    """A „nem hiba” hibajegy után a `report-bug` farka nem ajánl szinkronizálást; a
+    `Rögzítve` hibajegy (lezárt spec mellett) igen."""
+    c = "specs/cycle-01-x"
+    spec = "# Spec\n\n**Státusz:** Tervezésre kész\n"
+    root = project(ctx, conventions(), cycle="cycle-01-x", branch="feature/cycle-01-x",
+                   files={f"{c}/spec.md": spec, "specs/roadmap.md": "# R\n"})
+    bug = root / c / "bugfix-01" / "bug-report.md"
+    bug.parent.mkdir(parents=True)
+    problems = []
+    for status, want_sync in (("Lezárva — nem hiba", False), ("Rögzítve", True)):
+        bug.write_text(f"# Hibajegy 01 — x\n\n**Státusz:** {status}\n", encoding="utf-8")
+        r = script(ctx, "phase-close.py", "--phase", "report-bug", "--result", "pass", "--cycle", c, cwd=root)
+        has = "/as-synchronize-cycle" in (r.stdout or "")
+        if r.returncode != 0 or has != want_sync:
+            problems.append(f"{status}: rc={r.returncode}, szinkron-ajánlás={has} (várt {want_sync}) — "
+                            f"{(r.stdout + r.stderr).strip()[-200:]}")
+    return done(ctx, problems)
+
+
 def _phase_close_after_merge(ctx):
     """A `00` a commitja után közvetlenül beolvaszt: a záró farok a fázis commitját nevezi meg."""
     root = project(ctx, conventions(), branch="feature/project-setup", files={"specs/roadmap.md": "# R\n"})
@@ -632,6 +652,7 @@ CASES = [
     ("main-ahead-check/write-spec-deploy-warning", _mac_deploy_warning),
     ("readers/phase-close-pr-submission", _phase_close_pr),
     ("phase-close/after-merge", _phase_close_after_merge),
+    ("phase-close/report-bug-not-a-bug", _phase_close_not_a_bug),
     ("readers/deploy-state-https", _deploy_state_https),
     ("readers/deploy-state-trial-contradiction", _deploy_state_contradiction),
     ("readers/sandbox-needed", _sandbox_open("needed")),

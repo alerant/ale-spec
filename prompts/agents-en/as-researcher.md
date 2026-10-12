@@ -11,6 +11,7 @@ called_by:
   - "skills/06-implement.md"
   - "skills/brainstorm.md"
   - "skills/quick-flow.md"
+  - "skills/report-bug.md"
 inputs:
   - "The calling skill's concrete research goal: either a structured plan-exploration (spec.md), or an ad-hoc question (understanding a module/symbol/large file — see Mode B)"
   - "The project's codebase and documentation (docs/, READMEs, diagrams)"
@@ -70,13 +71,14 @@ The goal is that by the end of the cycle, every description and diagram in the p
 
 > **Note:** the `docs-generated/` folder (`architecture.md`, `system-overview.md`, `CHANGELOG.md`, `design-drift.md`) does **not** belong here — it is maintained by the `08-doc-sync` phase (DS4); do not list it among the plan/implementation documents to update.
 
-## Mode B — Ad-hoc exploration (`00-project-setup.md`, `02-write-spec.md`, `06-implement.md`, `brainstorm.md`)
+## Mode B — Ad-hoc exploration (`00-project-setup.md`, `02-write-spec.md`, `06-implement.md`, `brainstorm.md`, `report-bug.md`)
 
 The caller specifies a concrete, one-time research goal, for example:
 - "understand this existing module/component: `<path or description>`",
 - "where is this symbol/function/component defined: `<name>`",
 - "summarize this large file, only the `<section/function>` is relevant: `<path>`",
 - "where and how does the system currently handle this topic: `<topic>`" — the `as-brainstorm` exploratory question (BS7); in this case **give findings, not judgment**: where it is, what pattern it follows, what is missing — but choosing the implementation is the caller's job.
+- "where does this behavior arise, and does anything describe it as intended: expected `<…>`, observed `<…>`, reproduction `<…>`" — the question of `as-report-bug` before the verdict on a bug report; the input is the expected and the observed behavior of the bug report and the reproduction steps. Return the suspect code path (`path:line`), and if the spec, `docs-generated/`, a test or an earlier bug report (`specs/*/bugfix-*/bug-report.md`) describes the observed behavior as intended, or describes the same bug, that too, with a source. **Give findings, not judgment:** stating "bug / not a bug" is the caller's job.
 
 ### Input
 

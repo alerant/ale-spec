@@ -293,10 +293,12 @@ def first_open_phase_next(c):
 
 
 def unincorporated_bug(c):
-    word = st("bugfix_incorporated").lower()
+    """Az első még be nem dolgozott hibajegy: csak a `Rögzítve` státuszú számít — a
+    `Bedolgozva` és a `Lezárva — nem hiba` nem (a fázisok sem olvassák be)."""
+    word = st("bugfix_recorded").lower()
     for p in sorted(Path(c).glob("bugfix-*/bug-report.md")):
         status = fv_field(p.read_text(encoding="utf-8"), "f_status") or ""
-        if not status.lower().startswith(word):
+        if status.lower().startswith(word):
             return p
     return None
 

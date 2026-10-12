@@ -176,8 +176,9 @@ conversation, and a `/clear` eats it.
 > `found-in` is **provenance, not a branch base**: with roll-forward the fix does not ship from
 > `0.30.0`; it goes onto `main`.
 
-**It routes.** It recommends based on where the running cycle stands — but either option can
-always be chosen:
+**It judges.** After the reproduction and before the routing a research subagent (`as-researcher`) looks for the suspect code path, and for whether the spec, the docs, a test or an earlier bug report describes the observed behavior. From this the skill gives a verdict — `real bug`, `expected behavior` or `duplicate` —, with a severity (`blocker` · `high` · `medium` · `low`); the verdict is a recommendation, the user may override it. **On a "not a bug" verdict** there is no routing and no suspension: in a running cycle the bug report is committed into the `bugfix-XX/` folder with the `Closed — not a bug` status (the phases do not read it), without a running cycle only the reasoned answer is made.
+
+**It routes.** For a real bug it recommends based on where the running cycle stands — the question shows the severity too, from which one can decide whether suspending the running cycle is worth it; either option can always be chosen:
 
 | Where the running cycle is | The recommendation |
 |---|---|
@@ -190,7 +191,7 @@ The bug material gets a `bugfix-XX/` subfolder in the cycle folder (with `bug-re
 and **`02` and `03a` read it as input** — `02` the behavior (an acceptance criterion + the
 reproducing test), `03a` the realization. There can be several such folders. The folder carries a **status field**
 (`Recorded` → `Incorporated`), so that after a `/clear` it is still decidable whether it has been
-worked in.
+worked in; a bug report with a "not a bug" verdict has the `Closed — not a bug` status — no phase reads it, and the closing message of the cycle does not recommend a synchronization because of it.
 
 This is the easy case: the cycle is still planning, so the fix can be planned properly — no scope
 violation and no backtracking.
