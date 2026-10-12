@@ -278,7 +278,7 @@ Run the command: `/as-merge-deploy-test input: @specs/cycle-02-oidc-login`
      on failure: Failure diagnostics → dev-test/diagnostics.log → rollback → FIX LOOP
        (/as-validate round-folder: dev-test, with a trial deploy on the bumped version) → deploy + dev test again;
        when the loop runs out / on an environment error: restore the bump + failed-validation-NN.md; when green: DEPLOY_LAST_SUCCESS
-   → merge (with manual confirmation) → closing the roadmap + cycle-status.md
+   → merge (with manual confirmation) → closing the roadmap + cycle-status.md (its "Result" part: what was done, what proves it, what was left open, the result of the merge)
 ```
 
 The next cycle (`cycle-03-...`) starts with `02` again — `00`/`01` do not repeat.

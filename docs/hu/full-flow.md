@@ -279,7 +279,7 @@ Futtasd a parancsot: `/as-merge-deploy-test input: @specs/cycle-02-oidc-login`
      bukáskor: Hiba-diagnosztika → dev-test/diagnostics.log → visszaállítás → JAVÍTÓ HUROK
        (/as-validate kör-mappa: dev-test, próba-telepítéssel a léptetett verzión) → újra deploy + dev-teszt;
        kimerülésnél / környezeti hibánál: léptetés vissza + failed-validation-NN.md; zölden: DEPLOY_LAST_SUCCESS
-   → merge (kézi megerősítéssel) → roadmap-lezárás + cycle-status.md
+   → merge (kézi megerősítéssel) → roadmap-lezárás + cycle-status.md (az „Eredmény” része: mi készült el, mi bizonyítja, mi maradt nyitva, a merge eredménye)
 ```
 
 A következő ciklus (`cycle-03-...`) ismét a `02`-vel indul — a `00`/`01` nem ismétlődik.

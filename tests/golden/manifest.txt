@@ -33,7 +33,7 @@ antigravity-legacy/en-en/isolated	.agents/scripts/alespec-version.py	59ea7fcfeaa
 antigravity-legacy/en-en/isolated	.agents/scripts/analyze-gate-check.py	5b29c719b5056e58a5efbe53ff40c260a3db29990feff528ce79e2eacfb25453
 antigravity-legacy/en-en/isolated	.agents/scripts/check-log-append.py	734e4b24a170c79983272cdd9f122d974fb9330c40f336a6dff0aaef0395c4a9
 antigravity-legacy/en-en/isolated	.agents/scripts/contract-guard.py	3ffc2a23dd17e5a114d97c71ccc695a2d31f375f96faecae13173f6c2564fec6
-antigravity-legacy/en-en/isolated	.agents/scripts/cycle-status.py	8201d28158d6a0faeff38e7e95d0a8fd93c07985f15da7d8b3b2599e8e3305fa
+antigravity-legacy/en-en/isolated	.agents/scripts/cycle-status.py	b650bfd37fd6cd06e7704161ba646e193c6616f8b9e31dff560a7e47fb008429
 antigravity-legacy/en-en/isolated	.agents/scripts/doc_parsers.py	e422290fdfb5df53ec3110d72864de7bb2580cf05ea9344cc01849369a2e478f
 antigravity-legacy/en-en/isolated	.agents/scripts/dod-check.py	d761b68b7277dd9e030c569aa3e7ba60e2c7c8151b2583d38ece9bdd3305ae2d
 antigravity-legacy/en-en/isolated	.agents/scripts/drift-check.py	a57616de91203647451ae18eca662e929a08ad07a81b0ad24e29deb6b92b45a3
@@ -42,7 +42,7 @@ antigravity-legacy/en-en/isolated	.agents/scripts/export-doc.py	5e8de8ee5b843797
 antigravity-legacy/en-en/isolated	.agents/scripts/failed-validation.py	488ec3d61b397c655d77ae2d76035a653d7a1c82bc03a5d2927e142c4893691b
 antigravity-legacy/en-en/isolated	.agents/scripts/failure-counter.py	63445899734c7a9995256038afc53677b6c673175a6c9601a028a904a577468b
 antigravity-legacy/en-en/isolated	.agents/scripts/issues-readme.md	c4ed9dc28a56613e1d7cd51c72bd6d2003ea0a0d2a04f7f723d3cb3a53fcd545
-antigravity-legacy/en-en/isolated	.agents/scripts/lang-keys.json	fe41ced02d0bc2d86e7bc5e8e20d9ef7328d3f74651af6f7a2102b1bd9b845ce
+antigravity-legacy/en-en/isolated	.agents/scripts/lang-keys.json	6b5823f775b831ac955686952277e207d9c4c5c1888debe981f8ad56ee84fea0
 antigravity-legacy/en-en/isolated	.agents/scripts/lang_keys.py	0fcd306e160ec0694cf46babb58de1d7c8bed2128897f3a123d2d6b0f5e02aba
 antigravity-legacy/en-en/isolated	.agents/scripts/local-tls.py	99d957f0d5121a3be06e00c487ff1ae80c426dae85267faa9add13f940cab46e
 antigravity-legacy/en-en/isolated	.agents/scripts/main-ahead-check.py	50606565ba11c3e32f1244802c80d11c0ae268639a13757c8b2fa30b407fda7f
@@ -131,7 +131,7 @@ antigravity-legacy/en-hu/isolated	.agents/scripts/alespec-version.py	59ea7fcfeaa
 antigravity-legacy/en-hu/isolated	.agents/scripts/analyze-gate-check.py	5b29c719b5056e58a5efbe53ff40c260a3db29990feff528ce79e2eacfb25453
 antigravity-legacy/en-hu/isolated	.agents/scripts/check-log-append.py	734e4b24a170c79983272cdd9f122d974fb9330c40f336a6dff0aaef0395c4a9
 antigravity-legacy/en-hu/isolated	.agents/scripts/contract-guard.py	3ffc2a23dd17e5a114d97c71ccc695a2d31f375f96faecae13173f6c2564fec6
-antigravity-legacy/en-hu/isolated	.agents/scripts/cycle-status.py	8201d28158d6a0faeff38e7e95d0a8fd93c07985f15da7d8b3b2599e8e3305fa
+antigravity-legacy/en-hu/isolated	.agents/scripts/cycle-status.py	b650bfd37fd6cd06e7704161ba646e193c6616f8b9e31dff560a7e47fb008429
 antigravity-legacy/en-hu/isolated	.agents/scripts/doc_parsers.py	e422290fdfb5df53ec3110d72864de7bb2580cf05ea9344cc01849369a2e478f
 antigravity-legacy/en-hu/isolated	.agents/scripts/dod-check.py	d761b68b7277dd9e030c569aa3e7ba60e2c7c8151b2583d38ece9bdd3305ae2d
 antigravity-legacy/en-hu/isolated	.agents/scripts/drift-check.py	a57616de91203647451ae18eca662e929a08ad07a81b0ad24e29deb6b92b45a3
@@ -140,7 +140,7 @@ antigravity-legacy/en-hu/isolated	.agents/scripts/export-doc.py	5e8de8ee5b843797
 antigravity-legacy/en-hu/isolated	.agents/scripts/failed-validation.py	488ec3d61b397c655d77ae2d76035a653d7a1c82bc03a5d2927e142c4893691b
 antigravity-legacy/en-hu/isolated	.agents/scripts/failure-counter.py	63445899734c7a9995256038afc53677b6c673175a6c9601a028a904a577468b
 antigravity-legacy/en-hu/isolated	.agents/scripts/issues-readme.md	87230870e5c1125829464e1b62f7db80b6d4eb1c2eb61bf86d74251cdf65f8aa
-antigravity-legacy/en-hu/isolated	.agents/scripts/lang-keys.json	80e32205268f73f00e5fe45342f0f747155df8fbc62444efe8bbc664637a60d8
+antigravity-legacy/en-hu/isolated	.agents/scripts/lang-keys.json	be1be919aeb1b59ade0655c0e4af2c747b42a7d4e9dd479f266de2b21ad6a401
 antigravity-legacy/en-hu/isolated	.agents/scripts/lang_keys.py	0fcd306e160ec0694cf46babb58de1d7c8bed2128897f3a123d2d6b0f5e02aba
 antigravity-legacy/en-hu/isolated	.agents/scripts/local-tls.py	99d957f0d5121a3be06e00c487ff1ae80c426dae85267faa9add13f940cab46e
 antigravity-legacy/en-hu/isolated	.agents/scripts/main-ahead-check.py	50606565ba11c3e32f1244802c80d11c0ae268639a13757c8b2fa30b407fda7f
@@ -229,7 +229,7 @@ antigravity-legacy/hu-en/isolated	.agents/scripts/alespec-version.py	59ea7fcfeaa
 antigravity-legacy/hu-en/isolated	.agents/scripts/analyze-gate-check.py	5b29c719b5056e58a5efbe53ff40c260a3db29990feff528ce79e2eacfb25453
 antigravity-legacy/hu-en/isolated	.agents/scripts/check-log-append.py	734e4b24a170c79983272cdd9f122d974fb9330c40f336a6dff0aaef0395c4a9
 antigravity-legacy/hu-en/isolated	.agents/scripts/contract-guard.py	3ffc2a23dd17e5a114d97c71ccc695a2d31f375f96faecae13173f6c2564fec6
-antigravity-legacy/hu-en/isolated	.agents/scripts/cycle-status.py	8201d28158d6a0faeff38e7e95d0a8fd93c07985f15da7d8b3b2599e8e3305fa
+antigravity-legacy/hu-en/isolated	.agents/scripts/cycle-status.py	b650bfd37fd6cd06e7704161ba646e193c6616f8b9e31dff560a7e47fb008429
 antigravity-legacy/hu-en/isolated	.agents/scripts/doc_parsers.py	e422290fdfb5df53ec3110d72864de7bb2580cf05ea9344cc01849369a2e478f
 antigravity-legacy/hu-en/isolated	.agents/scripts/dod-check.py	d761b68b7277dd9e030c569aa3e7ba60e2c7c8151b2583d38ece9bdd3305ae2d
 antigravity-legacy/hu-en/isolated	.agents/scripts/drift-check.py	a57616de91203647451ae18eca662e929a08ad07a81b0ad24e29deb6b92b45a3
@@ -238,7 +238,7 @@ antigravity-legacy/hu-en/isolated	.agents/scripts/export-doc.py	5e8de8ee5b843797
 antigravity-legacy/hu-en/isolated	.agents/scripts/failed-validation.py	488ec3d61b397c655d77ae2d76035a653d7a1c82bc03a5d2927e142c4893691b
 antigravity-legacy/hu-en/isolated	.agents/scripts/failure-counter.py	63445899734c7a9995256038afc53677b6c673175a6c9601a028a904a577468b
 antigravity-legacy/hu-en/isolated	.agents/scripts/issues-readme.md	c4ed9dc28a56613e1d7cd51c72bd6d2003ea0a0d2a04f7f723d3cb3a53fcd545
-antigravity-legacy/hu-en/isolated	.agents/scripts/lang-keys.json	fe41ced02d0bc2d86e7bc5e8e20d9ef7328d3f74651af6f7a2102b1bd9b845ce
+antigravity-legacy/hu-en/isolated	.agents/scripts/lang-keys.json	6b5823f775b831ac955686952277e207d9c4c5c1888debe981f8ad56ee84fea0
 antigravity-legacy/hu-en/isolated	.agents/scripts/lang_keys.py	0fcd306e160ec0694cf46babb58de1d7c8bed2128897f3a123d2d6b0f5e02aba
 antigravity-legacy/hu-en/isolated	.agents/scripts/local-tls.py	99d957f0d5121a3be06e00c487ff1ae80c426dae85267faa9add13f940cab46e
 antigravity-legacy/hu-en/isolated	.agents/scripts/main-ahead-check.py	50606565ba11c3e32f1244802c80d11c0ae268639a13757c8b2fa30b407fda7f
@@ -327,7 +327,7 @@ antigravity-legacy/hu-hu/isolated	.agents/scripts/alespec-version.py	59ea7fcfeaa
 antigravity-legacy/hu-hu/isolated	.agents/scripts/analyze-gate-check.py	5b29c719b5056e58a5efbe53ff40c260a3db29990feff528ce79e2eacfb25453
 antigravity-legacy/hu-hu/isolated	.agents/scripts/check-log-append.py	734e4b24a170c79983272cdd9f122d974fb9330c40f336a6dff0aaef0395c4a9
 antigravity-legacy/hu-hu/isolated	.agents/scripts/contract-guard.py	3ffc2a23dd17e5a114d97c71ccc695a2d31f375f96faecae13173f6c2564fec6
-antigravity-legacy/hu-hu/isolated	.agents/scripts/cycle-status.py	8201d28158d6a0faeff38e7e95d0a8fd93c07985f15da7d8b3b2599e8e3305fa
+antigravity-legacy/hu-hu/isolated	.agents/scripts/cycle-status.py	b650bfd37fd6cd06e7704161ba646e193c6616f8b9e31dff560a7e47fb008429
 antigravity-legacy/hu-hu/isolated	.agents/scripts/doc_parsers.py	e422290fdfb5df53ec3110d72864de7bb2580cf05ea9344cc01849369a2e478f
 antigravity-legacy/hu-hu/isolated	.agents/scripts/dod-check.py	d761b68b7277dd9e030c569aa3e7ba60e2c7c8151b2583d38ece9bdd3305ae2d
 antigravity-legacy/hu-hu/isolated	.agents/scripts/drift-check.py	a57616de91203647451ae18eca662e929a08ad07a81b0ad24e29deb6b92b45a3
@@ -336,7 +336,7 @@ antigravity-legacy/hu-hu/isolated	.agents/scripts/export-doc.py	5e8de8ee5b843797
 antigravity-legacy/hu-hu/isolated	.agents/scripts/failed-validation.py	488ec3d61b397c655d77ae2d76035a653d7a1c82bc03a5d2927e142c4893691b
 antigravity-legacy/hu-hu/isolated	.agents/scripts/failure-counter.py	63445899734c7a9995256038afc53677b6c673175a6c9601a028a904a577468b
 antigravity-legacy/hu-hu/isolated	.agents/scripts/issues-readme.md	87230870e5c1125829464e1b62f7db80b6d4eb1c2eb61bf86d74251cdf65f8aa
-antigravity-legacy/hu-hu/isolated	.agents/scripts/lang-keys.json	80e32205268f73f00e5fe45342f0f747155df8fbc62444efe8bbc664637a60d8
+antigravity-legacy/hu-hu/isolated	.agents/scripts/lang-keys.json	be1be919aeb1b59ade0655c0e4af2c747b42a7d4e9dd479f266de2b21ad6a401
 antigravity-legacy/hu-hu/isolated	.agents/scripts/lang_keys.py	0fcd306e160ec0694cf46babb58de1d7c8bed2128897f3a123d2d6b0f5e02aba
 antigravity-legacy/hu-hu/isolated	.agents/scripts/local-tls.py	99d957f0d5121a3be06e00c487ff1ae80c426dae85267faa9add13f940cab46e
 antigravity-legacy/hu-hu/isolated	.agents/scripts/main-ahead-check.py	50606565ba11c3e32f1244802c80d11c0ae268639a13757c8b2fa30b407fda7f
@@ -425,7 +425,7 @@ antigravity/en-en/isolated	.agents/scripts/alespec-version.py	59ea7fcfeaadb8f637
 antigravity/en-en/isolated	.agents/scripts/analyze-gate-check.py	5b29c719b5056e58a5efbe53ff40c260a3db29990feff528ce79e2eacfb25453
 antigravity/en-en/isolated	.agents/scripts/check-log-append.py	734e4b24a170c79983272cdd9f122d974fb9330c40f336a6dff0aaef0395c4a9
 antigravity/en-en/isolated	.agents/scripts/contract-guard.py	3ffc2a23dd17e5a114d97c71ccc695a2d31f375f96faecae13173f6c2564fec6
-antigravity/en-en/isolated	.agents/scripts/cycle-status.py	8201d28158d6a0faeff38e7e95d0a8fd93c07985f15da7d8b3b2599e8e3305fa
+antigravity/en-en/isolated	.agents/scripts/cycle-status.py	b650bfd37fd6cd06e7704161ba646e193c6616f8b9e31dff560a7e47fb008429
 antigravity/en-en/isolated	.agents/scripts/doc_parsers.py	e422290fdfb5df53ec3110d72864de7bb2580cf05ea9344cc01849369a2e478f
 antigravity/en-en/isolated	.agents/scripts/dod-check.py	d761b68b7277dd9e030c569aa3e7ba60e2c7c8151b2583d38ece9bdd3305ae2d
 antigravity/en-en/isolated	.agents/scripts/drift-check.py	a57616de91203647451ae18eca662e929a08ad07a81b0ad24e29deb6b92b45a3
@@ -434,7 +434,7 @@ antigravity/en-en/isolated	.agents/scripts/export-doc.py	5e8de8ee5b8437976e19104
 antigravity/en-en/isolated	.agents/scripts/failed-validation.py	488ec3d61b397c655d77ae2d76035a653d7a1c82bc03a5d2927e142c4893691b
 antigravity/en-en/isolated	.agents/scripts/failure-counter.py	63445899734c7a9995256038afc53677b6c673175a6c9601a028a904a577468b
 antigravity/en-en/isolated	.agents/scripts/issues-readme.md	c4ed9dc28a56613e1d7cd51c72bd6d2003ea0a0d2a04f7f723d3cb3a53fcd545
-antigravity/en-en/isolated	.agents/scripts/lang-keys.json	fe41ced02d0bc2d86e7bc5e8e20d9ef7328d3f74651af6f7a2102b1bd9b845ce
+antigravity/en-en/isolated	.agents/scripts/lang-keys.json	6b5823f775b831ac955686952277e207d9c4c5c1888debe981f8ad56ee84fea0
 antigravity/en-en/isolated	.agents/scripts/lang_keys.py	0fcd306e160ec0694cf46babb58de1d7c8bed2128897f3a123d2d6b0f5e02aba
 antigravity/en-en/isolated	.agents/scripts/local-tls.py	99d957f0d5121a3be06e00c487ff1ae80c426dae85267faa9add13f940cab46e
 antigravity/en-en/isolated	.agents/scripts/main-ahead-check.py	50606565ba11c3e32f1244802c80d11c0ae268639a13757c8b2fa30b407fda7f
@@ -523,7 +523,7 @@ antigravity/en-hu/isolated	.agents/scripts/alespec-version.py	59ea7fcfeaadb8f637
 antigravity/en-hu/isolated	.agents/scripts/analyze-gate-check.py	5b29c719b5056e58a5efbe53ff40c260a3db29990feff528ce79e2eacfb25453
 antigravity/en-hu/isolated	.agents/scripts/check-log-append.py	734e4b24a170c79983272cdd9f122d974fb9330c40f336a6dff0aaef0395c4a9
 antigravity/en-hu/isolated	.agents/scripts/contract-guard.py	3ffc2a23dd17e5a114d97c71ccc695a2d31f375f96faecae13173f6c2564fec6
-antigravity/en-hu/isolated	.agents/scripts/cycle-status.py	8201d28158d6a0faeff38e7e95d0a8fd93c07985f15da7d8b3b2599e8e3305fa
+antigravity/en-hu/isolated	.agents/scripts/cycle-status.py	b650bfd37fd6cd06e7704161ba646e193c6616f8b9e31dff560a7e47fb008429
 antigravity/en-hu/isolated	.agents/scripts/doc_parsers.py	e422290fdfb5df53ec3110d72864de7bb2580cf05ea9344cc01849369a2e478f
 antigravity/en-hu/isolated	.agents/scripts/dod-check.py	d761b68b7277dd9e030c569aa3e7ba60e2c7c8151b2583d38ece9bdd3305ae2d
 antigravity/en-hu/isolated	.agents/scripts/drift-check.py	a57616de91203647451ae18eca662e929a08ad07a81b0ad24e29deb6b92b45a3
@@ -532,7 +532,7 @@ antigravity/en-hu/isolated	.agents/scripts/export-doc.py	5e8de8ee5b8437976e19104
 antigravity/en-hu/isolated	.agents/scripts/failed-validation.py	488ec3d61b397c655d77ae2d76035a653d7a1c82bc03a5d2927e142c4893691b
 antigravity/en-hu/isolated	.agents/scripts/failure-counter.py	63445899734c7a9995256038afc53677b6c673175a6c9601a028a904a577468b
 antigravity/en-hu/isolated	.agents/scripts/issues-readme.md	87230870e5c1125829464e1b62f7db80b6d4eb1c2eb61bf86d74251cdf65f8aa
-antigravity/en-hu/isolated	.agents/scripts/lang-keys.json	80e32205268f73f00e5fe45342f0f747155df8fbc62444efe8bbc664637a60d8
+antigravity/en-hu/isolated	.agents/scripts/lang-keys.json	be1be919aeb1b59ade0655c0e4af2c747b42a7d4e9dd479f266de2b21ad6a401
 antigravity/en-hu/isolated	.agents/scripts/lang_keys.py	0fcd306e160ec0694cf46babb58de1d7c8bed2128897f3a123d2d6b0f5e02aba
 antigravity/en-hu/isolated	.agents/scripts/local-tls.py	99d957f0d5121a3be06e00c487ff1ae80c426dae85267faa9add13f940cab46e
 antigravity/en-hu/isolated	.agents/scripts/main-ahead-check.py	50606565ba11c3e32f1244802c80d11c0ae268639a13757c8b2fa30b407fda7f
@@ -621,7 +621,7 @@ antigravity/hu-en/isolated	.agents/scripts/alespec-version.py	59ea7fcfeaadb8f637
 antigravity/hu-en/isolated	.agents/scripts/analyze-gate-check.py	5b29c719b5056e58a5efbe53ff40c260a3db29990feff528ce79e2eacfb25453
 antigravity/hu-en/isolated	.agents/scripts/check-log-append.py	734e4b24a170c79983272cdd9f122d974fb9330c40f336a6dff0aaef0395c4a9
 antigravity/hu-en/isolated	.agents/scripts/contract-guard.py	3ffc2a23dd17e5a114d97c71ccc695a2d31f375f96faecae13173f6c2564fec6
-antigravity/hu-en/isolated	.agents/scripts/cycle-status.py	8201d28158d6a0faeff38e7e95d0a8fd93c07985f15da7d8b3b2599e8e3305fa
+antigravity/hu-en/isolated	.agents/scripts/cycle-status.py	b650bfd37fd6cd06e7704161ba646e193c6616f8b9e31dff560a7e47fb008429
 antigravity/hu-en/isolated	.agents/scripts/doc_parsers.py	e422290fdfb5df53ec3110d72864de7bb2580cf05ea9344cc01849369a2e478f
 antigravity/hu-en/isolated	.agents/scripts/dod-check.py	d761b68b7277dd9e030c569aa3e7ba60e2c7c8151b2583d38ece9bdd3305ae2d
 antigravity/hu-en/isolated	.agents/scripts/drift-check.py	a57616de91203647451ae18eca662e929a08ad07a81b0ad24e29deb6b92b45a3
@@ -630,7 +630,7 @@ antigravity/hu-en/isolated	.agents/scripts/export-doc.py	5e8de8ee5b8437976e19104
 antigravity/hu-en/isolated	.agents/scripts/failed-validation.py	488ec3d61b397c655d77ae2d76035a653d7a1c82bc03a5d2927e142c4893691b
 antigravity/hu-en/isolated	.agents/scripts/failure-counter.py	63445899734c7a9995256038afc53677b6c673175a6c9601a028a904a577468b
 antigravity/hu-en/isolated	.agents/scripts/issues-readme.md	c4ed9dc28a56613e1d7cd51c72bd6d2003ea0a0d2a04f7f723d3cb3a53fcd545
-antigravity/hu-en/isolated	.agents/scripts/lang-keys.json	fe41ced02d0bc2d86e7bc5e8e20d9ef7328d3f74651af6f7a2102b1bd9b845ce
+antigravity/hu-en/isolated	.agents/scripts/lang-keys.json	6b5823f775b831ac955686952277e207d9c4c5c1888debe981f8ad56ee84fea0
 antigravity/hu-en/isolated	.agents/scripts/lang_keys.py	0fcd306e160ec0694cf46babb58de1d7c8bed2128897f3a123d2d6b0f5e02aba
 antigravity/hu-en/isolated	.agents/scripts/local-tls.py	99d957f0d5121a3be06e00c487ff1ae80c426dae85267faa9add13f940cab46e
 antigravity/hu-en/isolated	.agents/scripts/main-ahead-check.py	50606565ba11c3e32f1244802c80d11c0ae268639a13757c8b2fa30b407fda7f
@@ -719,7 +719,7 @@ antigravity/hu-hu/isolated	.agents/scripts/alespec-version.py	59ea7fcfeaadb8f637
 antigravity/hu-hu/isolated	.agents/scripts/analyze-gate-check.py	5b29c719b5056e58a5efbe53ff40c260a3db29990feff528ce79e2eacfb25453
 antigravity/hu-hu/isolated	.agents/scripts/check-log-append.py	734e4b24a170c79983272cdd9f122d974fb9330c40f336a6dff0aaef0395c4a9
 antigravity/hu-hu/isolated	.agents/scripts/contract-guard.py	3ffc2a23dd17e5a114d97c71ccc695a2d31f375f96faecae13173f6c2564fec6
-antigravity/hu-hu/isolated	.agents/scripts/cycle-status.py	8201d28158d6a0faeff38e7e95d0a8fd93c07985f15da7d8b3b2599e8e3305fa
+antigravity/hu-hu/isolated	.agents/scripts/cycle-status.py	b650bfd37fd6cd06e7704161ba646e193c6616f8b9e31dff560a7e47fb008429
 antigravity/hu-hu/isolated	.agents/scripts/doc_parsers.py	e422290fdfb5df53ec3110d72864de7bb2580cf05ea9344cc01849369a2e478f
 antigravity/hu-hu/isolated	.agents/scripts/dod-check.py	d761b68b7277dd9e030c569aa3e7ba60e2c7c8151b2583d38ece9bdd3305ae2d
 antigravity/hu-hu/isolated	.agents/scripts/drift-check.py	a57616de91203647451ae18eca662e929a08ad07a81b0ad24e29deb6b92b45a3
@@ -728,7 +728,7 @@ antigravity/hu-hu/isolated	.agents/scripts/export-doc.py	5e8de8ee5b8437976e19104
 antigravity/hu-hu/isolated	.agents/scripts/failed-validation.py	488ec3d61b397c655d77ae2d76035a653d7a1c82bc03a5d2927e142c4893691b
 antigravity/hu-hu/isolated	.agents/scripts/failure-counter.py	63445899734c7a9995256038afc53677b6c673175a6c9601a028a904a577468b
 antigravity/hu-hu/isolated	.agents/scripts/issues-readme.md	87230870e5c1125829464e1b62f7db80b6d4eb1c2eb61bf86d74251cdf65f8aa
-antigravity/hu-hu/isolated	.agents/scripts/lang-keys.json	80e32205268f73f00e5fe45342f0f747155df8fbc62444efe8bbc664637a60d8
+antigravity/hu-hu/isolated	.agents/scripts/lang-keys.json	be1be919aeb1b59ade0655c0e4af2c747b42a7d4e9dd479f266de2b21ad6a401
 antigravity/hu-hu/isolated	.agents/scripts/lang_keys.py	0fcd306e160ec0694cf46babb58de1d7c8bed2128897f3a123d2d6b0f5e02aba
 antigravity/hu-hu/isolated	.agents/scripts/local-tls.py	99d957f0d5121a3be06e00c487ff1ae80c426dae85267faa9add13f940cab46e
 antigravity/hu-hu/isolated	.agents/scripts/main-ahead-check.py	50606565ba11c3e32f1244802c80d11c0ae268639a13757c8b2fa30b407fda7f
@@ -822,7 +822,7 @@ claude/en-en/isolated	.claude/scripts/alespec-version.py	59ea7fcfeaadb8f637b2e44
 claude/en-en/isolated	.claude/scripts/analyze-gate-check.py	5b29c719b5056e58a5efbe53ff40c260a3db29990feff528ce79e2eacfb25453
 claude/en-en/isolated	.claude/scripts/check-log-append.py	734e4b24a170c79983272cdd9f122d974fb9330c40f336a6dff0aaef0395c4a9
 claude/en-en/isolated	.claude/scripts/contract-guard.py	3ffc2a23dd17e5a114d97c71ccc695a2d31f375f96faecae13173f6c2564fec6
-claude/en-en/isolated	.claude/scripts/cycle-status.py	8201d28158d6a0faeff38e7e95d0a8fd93c07985f15da7d8b3b2599e8e3305fa
+claude/en-en/isolated	.claude/scripts/cycle-status.py	b650bfd37fd6cd06e7704161ba646e193c6616f8b9e31dff560a7e47fb008429
 claude/en-en/isolated	.claude/scripts/doc_parsers.py	e422290fdfb5df53ec3110d72864de7bb2580cf05ea9344cc01849369a2e478f
 claude/en-en/isolated	.claude/scripts/dod-check.py	d761b68b7277dd9e030c569aa3e7ba60e2c7c8151b2583d38ece9bdd3305ae2d
 claude/en-en/isolated	.claude/scripts/drift-check.py	a57616de91203647451ae18eca662e929a08ad07a81b0ad24e29deb6b92b45a3
@@ -831,7 +831,7 @@ claude/en-en/isolated	.claude/scripts/export-doc.py	5e8de8ee5b8437976e19104b7a3f
 claude/en-en/isolated	.claude/scripts/failed-validation.py	488ec3d61b397c655d77ae2d76035a653d7a1c82bc03a5d2927e142c4893691b
 claude/en-en/isolated	.claude/scripts/failure-counter.py	63445899734c7a9995256038afc53677b6c673175a6c9601a028a904a577468b
 claude/en-en/isolated	.claude/scripts/issues-readme.md	c4ed9dc28a56613e1d7cd51c72bd6d2003ea0a0d2a04f7f723d3cb3a53fcd545
-claude/en-en/isolated	.claude/scripts/lang-keys.json	fe41ced02d0bc2d86e7bc5e8e20d9ef7328d3f74651af6f7a2102b1bd9b845ce
+claude/en-en/isolated	.claude/scripts/lang-keys.json	6b5823f775b831ac955686952277e207d9c4c5c1888debe981f8ad56ee84fea0
 claude/en-en/isolated	.claude/scripts/lang_keys.py	0fcd306e160ec0694cf46babb58de1d7c8bed2128897f3a123d2d6b0f5e02aba
 claude/en-en/isolated	.claude/scripts/local-tls.py	99d957f0d5121a3be06e00c487ff1ae80c426dae85267faa9add13f940cab46e
 claude/en-en/isolated	.claude/scripts/main-ahead-check.py	50606565ba11c3e32f1244802c80d11c0ae268639a13757c8b2fa30b407fda7f
@@ -921,7 +921,7 @@ claude/en-hu/isolated	.claude/scripts/alespec-version.py	59ea7fcfeaadb8f637b2e44
 claude/en-hu/isolated	.claude/scripts/analyze-gate-check.py	5b29c719b5056e58a5efbe53ff40c260a3db29990feff528ce79e2eacfb25453
 claude/en-hu/isolated	.claude/scripts/check-log-append.py	734e4b24a170c79983272cdd9f122d974fb9330c40f336a6dff0aaef0395c4a9
 claude/en-hu/isolated	.claude/scripts/contract-guard.py	3ffc2a23dd17e5a114d97c71ccc695a2d31f375f96faecae13173f6c2564fec6
-claude/en-hu/isolated	.claude/scripts/cycle-status.py	8201d28158d6a0faeff38e7e95d0a8fd93c07985f15da7d8b3b2599e8e3305fa
+claude/en-hu/isolated	.claude/scripts/cycle-status.py	b650bfd37fd6cd06e7704161ba646e193c6616f8b9e31dff560a7e47fb008429
 claude/en-hu/isolated	.claude/scripts/doc_parsers.py	e422290fdfb5df53ec3110d72864de7bb2580cf05ea9344cc01849369a2e478f
 claude/en-hu/isolated	.claude/scripts/dod-check.py	d761b68b7277dd9e030c569aa3e7ba60e2c7c8151b2583d38ece9bdd3305ae2d
 claude/en-hu/isolated	.claude/scripts/drift-check.py	a57616de91203647451ae18eca662e929a08ad07a81b0ad24e29deb6b92b45a3
@@ -930,7 +930,7 @@ claude/en-hu/isolated	.claude/scripts/export-doc.py	5e8de8ee5b8437976e19104b7a3f
 claude/en-hu/isolated	.claude/scripts/failed-validation.py	488ec3d61b397c655d77ae2d76035a653d7a1c82bc03a5d2927e142c4893691b
 claude/en-hu/isolated	.claude/scripts/failure-counter.py	63445899734c7a9995256038afc53677b6c673175a6c9601a028a904a577468b
 claude/en-hu/isolated	.claude/scripts/issues-readme.md	87230870e5c1125829464e1b62f7db80b6d4eb1c2eb61bf86d74251cdf65f8aa
-claude/en-hu/isolated	.claude/scripts/lang-keys.json	80e32205268f73f00e5fe45342f0f747155df8fbc62444efe8bbc664637a60d8
+claude/en-hu/isolated	.claude/scripts/lang-keys.json	be1be919aeb1b59ade0655c0e4af2c747b42a7d4e9dd479f266de2b21ad6a401
 claude/en-hu/isolated	.claude/scripts/lang_keys.py	0fcd306e160ec0694cf46babb58de1d7c8bed2128897f3a123d2d6b0f5e02aba
 claude/en-hu/isolated	.claude/scripts/local-tls.py	99d957f0d5121a3be06e00c487ff1ae80c426dae85267faa9add13f940cab46e
 claude/en-hu/isolated	.claude/scripts/main-ahead-check.py	50606565ba11c3e32f1244802c80d11c0ae268639a13757c8b2fa30b407fda7f
@@ -1020,7 +1020,7 @@ claude/hu-en/isolated	.claude/scripts/alespec-version.py	59ea7fcfeaadb8f637b2e44
 claude/hu-en/isolated	.claude/scripts/analyze-gate-check.py	5b29c719b5056e58a5efbe53ff40c260a3db29990feff528ce79e2eacfb25453
 claude/hu-en/isolated	.claude/scripts/check-log-append.py	734e4b24a170c79983272cdd9f122d974fb9330c40f336a6dff0aaef0395c4a9
 claude/hu-en/isolated	.claude/scripts/contract-guard.py	3ffc2a23dd17e5a114d97c71ccc695a2d31f375f96faecae13173f6c2564fec6
-claude/hu-en/isolated	.claude/scripts/cycle-status.py	8201d28158d6a0faeff38e7e95d0a8fd93c07985f15da7d8b3b2599e8e3305fa
+claude/hu-en/isolated	.claude/scripts/cycle-status.py	b650bfd37fd6cd06e7704161ba646e193c6616f8b9e31dff560a7e47fb008429
 claude/hu-en/isolated	.claude/scripts/doc_parsers.py	e422290fdfb5df53ec3110d72864de7bb2580cf05ea9344cc01849369a2e478f
 claude/hu-en/isolated	.claude/scripts/dod-check.py	d761b68b7277dd9e030c569aa3e7ba60e2c7c8151b2583d38ece9bdd3305ae2d
 claude/hu-en/isolated	.claude/scripts/drift-check.py	a57616de91203647451ae18eca662e929a08ad07a81b0ad24e29deb6b92b45a3
@@ -1029,7 +1029,7 @@ claude/hu-en/isolated	.claude/scripts/export-doc.py	5e8de8ee5b8437976e19104b7a3f
 claude/hu-en/isolated	.claude/scripts/failed-validation.py	488ec3d61b397c655d77ae2d76035a653d7a1c82bc03a5d2927e142c4893691b
 claude/hu-en/isolated	.claude/scripts/failure-counter.py	63445899734c7a9995256038afc53677b6c673175a6c9601a028a904a577468b
 claude/hu-en/isolated	.claude/scripts/issues-readme.md	c4ed9dc28a56613e1d7cd51c72bd6d2003ea0a0d2a04f7f723d3cb3a53fcd545
-claude/hu-en/isolated	.claude/scripts/lang-keys.json	fe41ced02d0bc2d86e7bc5e8e20d9ef7328d3f74651af6f7a2102b1bd9b845ce
+claude/hu-en/isolated	.claude/scripts/lang-keys.json	6b5823f775b831ac955686952277e207d9c4c5c1888debe981f8ad56ee84fea0
 claude/hu-en/isolated	.claude/scripts/lang_keys.py	0fcd306e160ec0694cf46babb58de1d7c8bed2128897f3a123d2d6b0f5e02aba
 claude/hu-en/isolated	.claude/scripts/local-tls.py	99d957f0d5121a3be06e00c487ff1ae80c426dae85267faa9add13f940cab46e
 claude/hu-en/isolated	.claude/scripts/main-ahead-check.py	50606565ba11c3e32f1244802c80d11c0ae268639a13757c8b2fa30b407fda7f
@@ -1119,7 +1119,7 @@ claude/hu-hu/isolated	.claude/scripts/alespec-version.py	59ea7fcfeaadb8f637b2e44
 claude/hu-hu/isolated	.claude/scripts/analyze-gate-check.py	5b29c719b5056e58a5efbe53ff40c260a3db29990feff528ce79e2eacfb25453
 claude/hu-hu/isolated	.claude/scripts/check-log-append.py	734e4b24a170c79983272cdd9f122d974fb9330c40f336a6dff0aaef0395c4a9
 claude/hu-hu/isolated	.claude/scripts/contract-guard.py	3ffc2a23dd17e5a114d97c71ccc695a2d31f375f96faecae13173f6c2564fec6
-claude/hu-hu/isolated	.claude/scripts/cycle-status.py	8201d28158d6a0faeff38e7e95d0a8fd93c07985f15da7d8b3b2599e8e3305fa
+claude/hu-hu/isolated	.claude/scripts/cycle-status.py	b650bfd37fd6cd06e7704161ba646e193c6616f8b9e31dff560a7e47fb008429
 claude/hu-hu/isolated	.claude/scripts/doc_parsers.py	e422290fdfb5df53ec3110d72864de7bb2580cf05ea9344cc01849369a2e478f
 claude/hu-hu/isolated	.claude/scripts/dod-check.py	d761b68b7277dd9e030c569aa3e7ba60e2c7c8151b2583d38ece9bdd3305ae2d
 claude/hu-hu/isolated	.claude/scripts/drift-check.py	a57616de91203647451ae18eca662e929a08ad07a81b0ad24e29deb6b92b45a3
@@ -1128,7 +1128,7 @@ claude/hu-hu/isolated	.claude/scripts/export-doc.py	5e8de8ee5b8437976e19104b7a3f
 claude/hu-hu/isolated	.claude/scripts/failed-validation.py	488ec3d61b397c655d77ae2d76035a653d7a1c82bc03a5d2927e142c4893691b
 claude/hu-hu/isolated	.claude/scripts/failure-counter.py	63445899734c7a9995256038afc53677b6c673175a6c9601a028a904a577468b
 claude/hu-hu/isolated	.claude/scripts/issues-readme.md	87230870e5c1125829464e1b62f7db80b6d4eb1c2eb61bf86d74251cdf65f8aa
-claude/hu-hu/isolated	.claude/scripts/lang-keys.json	80e32205268f73f00e5fe45342f0f747155df8fbc62444efe8bbc664637a60d8
+claude/hu-hu/isolated	.claude/scripts/lang-keys.json	be1be919aeb1b59ade0655c0e4af2c747b42a7d4e9dd479f266de2b21ad6a401
 claude/hu-hu/isolated	.claude/scripts/lang_keys.py	0fcd306e160ec0694cf46babb58de1d7c8bed2128897f3a123d2d6b0f5e02aba
 claude/hu-hu/isolated	.claude/scripts/local-tls.py	99d957f0d5121a3be06e00c487ff1ae80c426dae85267faa9add13f940cab46e
 claude/hu-hu/isolated	.claude/scripts/main-ahead-check.py	50606565ba11c3e32f1244802c80d11c0ae268639a13757c8b2fa30b407fda7f
@@ -1242,7 +1242,7 @@ codex/en-en/isolated	.codex/scripts/alespec-version.py	59ea7fcfeaadb8f637b2e4463
 codex/en-en/isolated	.codex/scripts/analyze-gate-check.py	5b29c719b5056e58a5efbe53ff40c260a3db29990feff528ce79e2eacfb25453
 codex/en-en/isolated	.codex/scripts/check-log-append.py	734e4b24a170c79983272cdd9f122d974fb9330c40f336a6dff0aaef0395c4a9
 codex/en-en/isolated	.codex/scripts/contract-guard.py	3ffc2a23dd17e5a114d97c71ccc695a2d31f375f96faecae13173f6c2564fec6
-codex/en-en/isolated	.codex/scripts/cycle-status.py	8201d28158d6a0faeff38e7e95d0a8fd93c07985f15da7d8b3b2599e8e3305fa
+codex/en-en/isolated	.codex/scripts/cycle-status.py	b650bfd37fd6cd06e7704161ba646e193c6616f8b9e31dff560a7e47fb008429
 codex/en-en/isolated	.codex/scripts/doc_parsers.py	e422290fdfb5df53ec3110d72864de7bb2580cf05ea9344cc01849369a2e478f
 codex/en-en/isolated	.codex/scripts/dod-check.py	d761b68b7277dd9e030c569aa3e7ba60e2c7c8151b2583d38ece9bdd3305ae2d
 codex/en-en/isolated	.codex/scripts/drift-check.py	a57616de91203647451ae18eca662e929a08ad07a81b0ad24e29deb6b92b45a3
@@ -1251,7 +1251,7 @@ codex/en-en/isolated	.codex/scripts/export-doc.py	5e8de8ee5b8437976e19104b7a3f28
 codex/en-en/isolated	.codex/scripts/failed-validation.py	488ec3d61b397c655d77ae2d76035a653d7a1c82bc03a5d2927e142c4893691b
 codex/en-en/isolated	.codex/scripts/failure-counter.py	63445899734c7a9995256038afc53677b6c673175a6c9601a028a904a577468b
 codex/en-en/isolated	.codex/scripts/issues-readme.md	c4ed9dc28a56613e1d7cd51c72bd6d2003ea0a0d2a04f7f723d3cb3a53fcd545
-codex/en-en/isolated	.codex/scripts/lang-keys.json	fe41ced02d0bc2d86e7bc5e8e20d9ef7328d3f74651af6f7a2102b1bd9b845ce
+codex/en-en/isolated	.codex/scripts/lang-keys.json	6b5823f775b831ac955686952277e207d9c4c5c1888debe981f8ad56ee84fea0
 codex/en-en/isolated	.codex/scripts/lang_keys.py	0fcd306e160ec0694cf46babb58de1d7c8bed2128897f3a123d2d6b0f5e02aba
 codex/en-en/isolated	.codex/scripts/local-tls.py	99d957f0d5121a3be06e00c487ff1ae80c426dae85267faa9add13f940cab46e
 codex/en-en/isolated	.codex/scripts/main-ahead-check.py	50606565ba11c3e32f1244802c80d11c0ae268639a13757c8b2fa30b407fda7f
@@ -1340,7 +1340,7 @@ codex/en-hu/isolated	.codex/scripts/alespec-version.py	59ea7fcfeaadb8f637b2e4463
 codex/en-hu/isolated	.codex/scripts/analyze-gate-check.py	5b29c719b5056e58a5efbe53ff40c260a3db29990feff528ce79e2eacfb25453
 codex/en-hu/isolated	.codex/scripts/check-log-append.py	734e4b24a170c79983272cdd9f122d974fb9330c40f336a6dff0aaef0395c4a9
 codex/en-hu/isolated	.codex/scripts/contract-guard.py	3ffc2a23dd17e5a114d97c71ccc695a2d31f375f96faecae13173f6c2564fec6
-codex/en-hu/isolated	.codex/scripts/cycle-status.py	8201d28158d6a0faeff38e7e95d0a8fd93c07985f15da7d8b3b2599e8e3305fa
+codex/en-hu/isolated	.codex/scripts/cycle-status.py	b650bfd37fd6cd06e7704161ba646e193c6616f8b9e31dff560a7e47fb008429
 codex/en-hu/isolated	.codex/scripts/doc_parsers.py	e422290fdfb5df53ec3110d72864de7bb2580cf05ea9344cc01849369a2e478f
 codex/en-hu/isolated	.codex/scripts/dod-check.py	d761b68b7277dd9e030c569aa3e7ba60e2c7c8151b2583d38ece9bdd3305ae2d
 codex/en-hu/isolated	.codex/scripts/drift-check.py	a57616de91203647451ae18eca662e929a08ad07a81b0ad24e29deb6b92b45a3
@@ -1349,7 +1349,7 @@ codex/en-hu/isolated	.codex/scripts/export-doc.py	5e8de8ee5b8437976e19104b7a3f28
 codex/en-hu/isolated	.codex/scripts/failed-validation.py	488ec3d61b397c655d77ae2d76035a653d7a1c82bc03a5d2927e142c4893691b
 codex/en-hu/isolated	.codex/scripts/failure-counter.py	63445899734c7a9995256038afc53677b6c673175a6c9601a028a904a577468b
 codex/en-hu/isolated	.codex/scripts/issues-readme.md	87230870e5c1125829464e1b62f7db80b6d4eb1c2eb61bf86d74251cdf65f8aa
-codex/en-hu/isolated	.codex/scripts/lang-keys.json	80e32205268f73f00e5fe45342f0f747155df8fbc62444efe8bbc664637a60d8
+codex/en-hu/isolated	.codex/scripts/lang-keys.json	be1be919aeb1b59ade0655c0e4af2c747b42a7d4e9dd479f266de2b21ad6a401
 codex/en-hu/isolated	.codex/scripts/lang_keys.py	0fcd306e160ec0694cf46babb58de1d7c8bed2128897f3a123d2d6b0f5e02aba
 codex/en-hu/isolated	.codex/scripts/local-tls.py	99d957f0d5121a3be06e00c487ff1ae80c426dae85267faa9add13f940cab46e
 codex/en-hu/isolated	.codex/scripts/main-ahead-check.py	50606565ba11c3e32f1244802c80d11c0ae268639a13757c8b2fa30b407fda7f
@@ -1438,7 +1438,7 @@ codex/hu-en/isolated	.codex/scripts/alespec-version.py	59ea7fcfeaadb8f637b2e4463
 codex/hu-en/isolated	.codex/scripts/analyze-gate-check.py	5b29c719b5056e58a5efbe53ff40c260a3db29990feff528ce79e2eacfb25453
 codex/hu-en/isolated	.codex/scripts/check-log-append.py	734e4b24a170c79983272cdd9f122d974fb9330c40f336a6dff0aaef0395c4a9
 codex/hu-en/isolated	.codex/scripts/contract-guard.py	3ffc2a23dd17e5a114d97c71ccc695a2d31f375f96faecae13173f6c2564fec6
-codex/hu-en/isolated	.codex/scripts/cycle-status.py	8201d28158d6a0faeff38e7e95d0a8fd93c07985f15da7d8b3b2599e8e3305fa
+codex/hu-en/isolated	.codex/scripts/cycle-status.py	b650bfd37fd6cd06e7704161ba646e193c6616f8b9e31dff560a7e47fb008429
 codex/hu-en/isolated	.codex/scripts/doc_parsers.py	e422290fdfb5df53ec3110d72864de7bb2580cf05ea9344cc01849369a2e478f
 codex/hu-en/isolated	.codex/scripts/dod-check.py	d761b68b7277dd9e030c569aa3e7ba60e2c7c8151b2583d38ece9bdd3305ae2d
 codex/hu-en/isolated	.codex/scripts/drift-check.py	a57616de91203647451ae18eca662e929a08ad07a81b0ad24e29deb6b92b45a3
@@ -1447,7 +1447,7 @@ codex/hu-en/isolated	.codex/scripts/export-doc.py	5e8de8ee5b8437976e19104b7a3f28
 codex/hu-en/isolated	.codex/scripts/failed-validation.py	488ec3d61b397c655d77ae2d76035a653d7a1c82bc03a5d2927e142c4893691b
 codex/hu-en/isolated	.codex/scripts/failure-counter.py	63445899734c7a9995256038afc53677b6c673175a6c9601a028a904a577468b
 codex/hu-en/isolated	.codex/scripts/issues-readme.md	c4ed9dc28a56613e1d7cd51c72bd6d2003ea0a0d2a04f7f723d3cb3a53fcd545
-codex/hu-en/isolated	.codex/scripts/lang-keys.json	fe41ced02d0bc2d86e7bc5e8e20d9ef7328d3f74651af6f7a2102b1bd9b845ce
+codex/hu-en/isolated	.codex/scripts/lang-keys.json	6b5823f775b831ac955686952277e207d9c4c5c1888debe981f8ad56ee84fea0
 codex/hu-en/isolated	.codex/scripts/lang_keys.py	0fcd306e160ec0694cf46babb58de1d7c8bed2128897f3a123d2d6b0f5e02aba
 codex/hu-en/isolated	.codex/scripts/local-tls.py	99d957f0d5121a3be06e00c487ff1ae80c426dae85267faa9add13f940cab46e
 codex/hu-en/isolated	.codex/scripts/main-ahead-check.py	50606565ba11c3e32f1244802c80d11c0ae268639a13757c8b2fa30b407fda7f
@@ -1536,7 +1536,7 @@ codex/hu-hu/isolated	.codex/scripts/alespec-version.py	59ea7fcfeaadb8f637b2e4463
 codex/hu-hu/isolated	.codex/scripts/analyze-gate-check.py	5b29c719b5056e58a5efbe53ff40c260a3db29990feff528ce79e2eacfb25453
 codex/hu-hu/isolated	.codex/scripts/check-log-append.py	734e4b24a170c79983272cdd9f122d974fb9330c40f336a6dff0aaef0395c4a9
 codex/hu-hu/isolated	.codex/scripts/contract-guard.py	3ffc2a23dd17e5a114d97c71ccc695a2d31f375f96faecae13173f6c2564fec6
-codex/hu-hu/isolated	.codex/scripts/cycle-status.py	8201d28158d6a0faeff38e7e95d0a8fd93c07985f15da7d8b3b2599e8e3305fa
+codex/hu-hu/isolated	.codex/scripts/cycle-status.py	b650bfd37fd6cd06e7704161ba646e193c6616f8b9e31dff560a7e47fb008429
 codex/hu-hu/isolated	.codex/scripts/doc_parsers.py	e422290fdfb5df53ec3110d72864de7bb2580cf05ea9344cc01849369a2e478f
 codex/hu-hu/isolated	.codex/scripts/dod-check.py	d761b68b7277dd9e030c569aa3e7ba60e2c7c8151b2583d38ece9bdd3305ae2d
 codex/hu-hu/isolated	.codex/scripts/drift-check.py	a57616de91203647451ae18eca662e929a08ad07a81b0ad24e29deb6b92b45a3
@@ -1545,7 +1545,7 @@ codex/hu-hu/isolated	.codex/scripts/export-doc.py	5e8de8ee5b8437976e19104b7a3f28
 codex/hu-hu/isolated	.codex/scripts/failed-validation.py	488ec3d61b397c655d77ae2d76035a653d7a1c82bc03a5d2927e142c4893691b
 codex/hu-hu/isolated	.codex/scripts/failure-counter.py	63445899734c7a9995256038afc53677b6c673175a6c9601a028a904a577468b
 codex/hu-hu/isolated	.codex/scripts/issues-readme.md	87230870e5c1125829464e1b62f7db80b6d4eb1c2eb61bf86d74251cdf65f8aa
-codex/hu-hu/isolated	.codex/scripts/lang-keys.json	80e32205268f73f00e5fe45342f0f747155df8fbc62444efe8bbc664637a60d8
+codex/hu-hu/isolated	.codex/scripts/lang-keys.json	be1be919aeb1b59ade0655c0e4af2c747b42a7d4e9dd479f266de2b21ad6a401
 codex/hu-hu/isolated	.codex/scripts/lang_keys.py	0fcd306e160ec0694cf46babb58de1d7c8bed2128897f3a123d2d6b0f5e02aba
 codex/hu-hu/isolated	.codex/scripts/local-tls.py	99d957f0d5121a3be06e00c487ff1ae80c426dae85267faa9add13f940cab46e
 codex/hu-hu/isolated	.codex/scripts/main-ahead-check.py	50606565ba11c3e32f1244802c80d11c0ae268639a13757c8b2fa30b407fda7f
@@ -1610,7 +1610,7 @@ copilot/en-en/isolated	.github/scripts/alespec-version.py	59ea7fcfeaadb8f637b2e4
 copilot/en-en/isolated	.github/scripts/analyze-gate-check.py	5b29c719b5056e58a5efbe53ff40c260a3db29990feff528ce79e2eacfb25453
 copilot/en-en/isolated	.github/scripts/check-log-append.py	734e4b24a170c79983272cdd9f122d974fb9330c40f336a6dff0aaef0395c4a9
 copilot/en-en/isolated	.github/scripts/contract-guard.py	3ffc2a23dd17e5a114d97c71ccc695a2d31f375f96faecae13173f6c2564fec6
-copilot/en-en/isolated	.github/scripts/cycle-status.py	8201d28158d6a0faeff38e7e95d0a8fd93c07985f15da7d8b3b2599e8e3305fa
+copilot/en-en/isolated	.github/scripts/cycle-status.py	b650bfd37fd6cd06e7704161ba646e193c6616f8b9e31dff560a7e47fb008429
 copilot/en-en/isolated	.github/scripts/doc_parsers.py	e422290fdfb5df53ec3110d72864de7bb2580cf05ea9344cc01849369a2e478f
 copilot/en-en/isolated	.github/scripts/dod-check.py	d761b68b7277dd9e030c569aa3e7ba60e2c7c8151b2583d38ece9bdd3305ae2d
 copilot/en-en/isolated	.github/scripts/drift-check.py	a57616de91203647451ae18eca662e929a08ad07a81b0ad24e29deb6b92b45a3
@@ -1619,7 +1619,7 @@ copilot/en-en/isolated	.github/scripts/export-doc.py	5e8de8ee5b8437976e19104b7a3
 copilot/en-en/isolated	.github/scripts/failed-validation.py	488ec3d61b397c655d77ae2d76035a653d7a1c82bc03a5d2927e142c4893691b
 copilot/en-en/isolated	.github/scripts/failure-counter.py	63445899734c7a9995256038afc53677b6c673175a6c9601a028a904a577468b
 copilot/en-en/isolated	.github/scripts/issues-readme.md	c4ed9dc28a56613e1d7cd51c72bd6d2003ea0a0d2a04f7f723d3cb3a53fcd545
-copilot/en-en/isolated	.github/scripts/lang-keys.json	fe41ced02d0bc2d86e7bc5e8e20d9ef7328d3f74651af6f7a2102b1bd9b845ce
+copilot/en-en/isolated	.github/scripts/lang-keys.json	6b5823f775b831ac955686952277e207d9c4c5c1888debe981f8ad56ee84fea0
 copilot/en-en/isolated	.github/scripts/lang_keys.py	0fcd306e160ec0694cf46babb58de1d7c8bed2128897f3a123d2d6b0f5e02aba
 copilot/en-en/isolated	.github/scripts/local-tls.py	99d957f0d5121a3be06e00c487ff1ae80c426dae85267faa9add13f940cab46e
 copilot/en-en/isolated	.github/scripts/main-ahead-check.py	50606565ba11c3e32f1244802c80d11c0ae268639a13757c8b2fa30b407fda7f
@@ -1708,7 +1708,7 @@ copilot/en-hu/isolated	.github/scripts/alespec-version.py	59ea7fcfeaadb8f637b2e4
 copilot/en-hu/isolated	.github/scripts/analyze-gate-check.py	5b29c719b5056e58a5efbe53ff40c260a3db29990feff528ce79e2eacfb25453
 copilot/en-hu/isolated	.github/scripts/check-log-append.py	734e4b24a170c79983272cdd9f122d974fb9330c40f336a6dff0aaef0395c4a9
 copilot/en-hu/isolated	.github/scripts/contract-guard.py	3ffc2a23dd17e5a114d97c71ccc695a2d31f375f96faecae13173f6c2564fec6
-copilot/en-hu/isolated	.github/scripts/cycle-status.py	8201d28158d6a0faeff38e7e95d0a8fd93c07985f15da7d8b3b2599e8e3305fa
+copilot/en-hu/isolated	.github/scripts/cycle-status.py	b650bfd37fd6cd06e7704161ba646e193c6616f8b9e31dff560a7e47fb008429
 copilot/en-hu/isolated	.github/scripts/doc_parsers.py	e422290fdfb5df53ec3110d72864de7bb2580cf05ea9344cc01849369a2e478f
 copilot/en-hu/isolated	.github/scripts/dod-check.py	d761b68b7277dd9e030c569aa3e7ba60e2c7c8151b2583d38ece9bdd3305ae2d
 copilot/en-hu/isolated	.github/scripts/drift-check.py	a57616de91203647451ae18eca662e929a08ad07a81b0ad24e29deb6b92b45a3
@@ -1717,7 +1717,7 @@ copilot/en-hu/isolated	.github/scripts/export-doc.py	5e8de8ee5b8437976e19104b7a3
 copilot/en-hu/isolated	.github/scripts/failed-validation.py	488ec3d61b397c655d77ae2d76035a653d7a1c82bc03a5d2927e142c4893691b
 copilot/en-hu/isolated	.github/scripts/failure-counter.py	63445899734c7a9995256038afc53677b6c673175a6c9601a028a904a577468b
 copilot/en-hu/isolated	.github/scripts/issues-readme.md	87230870e5c1125829464e1b62f7db80b6d4eb1c2eb61bf86d74251cdf65f8aa
-copilot/en-hu/isolated	.github/scripts/lang-keys.json	80e32205268f73f00e5fe45342f0f747155df8fbc62444efe8bbc664637a60d8
+copilot/en-hu/isolated	.github/scripts/lang-keys.json	be1be919aeb1b59ade0655c0e4af2c747b42a7d4e9dd479f266de2b21ad6a401
 copilot/en-hu/isolated	.github/scripts/lang_keys.py	0fcd306e160ec0694cf46babb58de1d7c8bed2128897f3a123d2d6b0f5e02aba
 copilot/en-hu/isolated	.github/scripts/local-tls.py	99d957f0d5121a3be06e00c487ff1ae80c426dae85267faa9add13f940cab46e
 copilot/en-hu/isolated	.github/scripts/main-ahead-check.py	50606565ba11c3e32f1244802c80d11c0ae268639a13757c8b2fa30b407fda7f
@@ -1806,7 +1806,7 @@ copilot/hu-en/isolated	.github/scripts/alespec-version.py	59ea7fcfeaadb8f637b2e4
 copilot/hu-en/isolated	.github/scripts/analyze-gate-check.py	5b29c719b5056e58a5efbe53ff40c260a3db29990feff528ce79e2eacfb25453
 copilot/hu-en/isolated	.github/scripts/check-log-append.py	734e4b24a170c79983272cdd9f122d974fb9330c40f336a6dff0aaef0395c4a9
 copilot/hu-en/isolated	.github/scripts/contract-guard.py	3ffc2a23dd17e5a114d97c71ccc695a2d31f375f96faecae13173f6c2564fec6
-copilot/hu-en/isolated	.github/scripts/cycle-status.py	8201d28158d6a0faeff38e7e95d0a8fd93c07985f15da7d8b3b2599e8e3305fa
+copilot/hu-en/isolated	.github/scripts/cycle-status.py	b650bfd37fd6cd06e7704161ba646e193c6616f8b9e31dff560a7e47fb008429
 copilot/hu-en/isolated	.github/scripts/doc_parsers.py	e422290fdfb5df53ec3110d72864de7bb2580cf05ea9344cc01849369a2e478f
 copilot/hu-en/isolated	.github/scripts/dod-check.py	d761b68b7277dd9e030c569aa3e7ba60e2c7c8151b2583d38ece9bdd3305ae2d
 copilot/hu-en/isolated	.github/scripts/drift-check.py	a57616de91203647451ae18eca662e929a08ad07a81b0ad24e29deb6b92b45a3
@@ -1815,7 +1815,7 @@ copilot/hu-en/isolated	.github/scripts/export-doc.py	5e8de8ee5b8437976e19104b7a3
 copilot/hu-en/isolated	.github/scripts/failed-validation.py	488ec3d61b397c655d77ae2d76035a653d7a1c82bc03a5d2927e142c4893691b
 copilot/hu-en/isolated	.github/scripts/failure-counter.py	63445899734c7a9995256038afc53677b6c673175a6c9601a028a904a577468b
 copilot/hu-en/isolated	.github/scripts/issues-readme.md	c4ed9dc28a56613e1d7cd51c72bd6d2003ea0a0d2a04f7f723d3cb3a53fcd545
-copilot/hu-en/isolated	.github/scripts/lang-keys.json	fe41ced02d0bc2d86e7bc5e8e20d9ef7328d3f74651af6f7a2102b1bd9b845ce
+copilot/hu-en/isolated	.github/scripts/lang-keys.json	6b5823f775b831ac955686952277e207d9c4c5c1888debe981f8ad56ee84fea0
 copilot/hu-en/isolated	.github/scripts/lang_keys.py	0fcd306e160ec0694cf46babb58de1d7c8bed2128897f3a123d2d6b0f5e02aba
 copilot/hu-en/isolated	.github/scripts/local-tls.py	99d957f0d5121a3be06e00c487ff1ae80c426dae85267faa9add13f940cab46e
 copilot/hu-en/isolated	.github/scripts/main-ahead-check.py	50606565ba11c3e32f1244802c80d11c0ae268639a13757c8b2fa30b407fda7f
@@ -1904,7 +1904,7 @@ copilot/hu-hu/isolated	.github/scripts/alespec-version.py	59ea7fcfeaadb8f637b2e4
 copilot/hu-hu/isolated	.github/scripts/analyze-gate-check.py	5b29c719b5056e58a5efbe53ff40c260a3db29990feff528ce79e2eacfb25453
 copilot/hu-hu/isolated	.github/scripts/check-log-append.py	734e4b24a170c79983272cdd9f122d974fb9330c40f336a6dff0aaef0395c4a9
 copilot/hu-hu/isolated	.github/scripts/contract-guard.py	3ffc2a23dd17e5a114d97c71ccc695a2d31f375f96faecae13173f6c2564fec6
-copilot/hu-hu/isolated	.github/scripts/cycle-status.py	8201d28158d6a0faeff38e7e95d0a8fd93c07985f15da7d8b3b2599e8e3305fa
+copilot/hu-hu/isolated	.github/scripts/cycle-status.py	b650bfd37fd6cd06e7704161ba646e193c6616f8b9e31dff560a7e47fb008429
 copilot/hu-hu/isolated	.github/scripts/doc_parsers.py	e422290fdfb5df53ec3110d72864de7bb2580cf05ea9344cc01849369a2e478f
 copilot/hu-hu/isolated	.github/scripts/dod-check.py	d761b68b7277dd9e030c569aa3e7ba60e2c7c8151b2583d38ece9bdd3305ae2d
 copilot/hu-hu/isolated	.github/scripts/drift-check.py	a57616de91203647451ae18eca662e929a08ad07a81b0ad24e29deb6b92b45a3
@@ -1913,7 +1913,7 @@ copilot/hu-hu/isolated	.github/scripts/export-doc.py	5e8de8ee5b8437976e19104b7a3
 copilot/hu-hu/isolated	.github/scripts/failed-validation.py	488ec3d61b397c655d77ae2d76035a653d7a1c82bc03a5d2927e142c4893691b
 copilot/hu-hu/isolated	.github/scripts/failure-counter.py	63445899734c7a9995256038afc53677b6c673175a6c9601a028a904a577468b
 copilot/hu-hu/isolated	.github/scripts/issues-readme.md	87230870e5c1125829464e1b62f7db80b6d4eb1c2eb61bf86d74251cdf65f8aa
-copilot/hu-hu/isolated	.github/scripts/lang-keys.json	80e32205268f73f00e5fe45342f0f747155df8fbc62444efe8bbc664637a60d8
+copilot/hu-hu/isolated	.github/scripts/lang-keys.json	be1be919aeb1b59ade0655c0e4af2c747b42a7d4e9dd479f266de2b21ad6a401
 copilot/hu-hu/isolated	.github/scripts/lang_keys.py	0fcd306e160ec0694cf46babb58de1d7c8bed2128897f3a123d2d6b0f5e02aba
 copilot/hu-hu/isolated	.github/scripts/local-tls.py	99d957f0d5121a3be06e00c487ff1ae80c426dae85267faa9add13f940cab46e
 copilot/hu-hu/isolated	.github/scripts/main-ahead-check.py	50606565ba11c3e32f1244802c80d11c0ae268639a13757c8b2fa30b407fda7f
@@ -2002,7 +2002,7 @@ cursor/en-en/isolated	.cursor/scripts/alespec-version.py	59ea7fcfeaadb8f637b2e44
 cursor/en-en/isolated	.cursor/scripts/analyze-gate-check.py	5b29c719b5056e58a5efbe53ff40c260a3db29990feff528ce79e2eacfb25453
 cursor/en-en/isolated	.cursor/scripts/check-log-append.py	734e4b24a170c79983272cdd9f122d974fb9330c40f336a6dff0aaef0395c4a9
 cursor/en-en/isolated	.cursor/scripts/contract-guard.py	3ffc2a23dd17e5a114d97c71ccc695a2d31f375f96faecae13173f6c2564fec6
-cursor/en-en/isolated	.cursor/scripts/cycle-status.py	8201d28158d6a0faeff38e7e95d0a8fd93c07985f15da7d8b3b2599e8e3305fa
+cursor/en-en/isolated	.cursor/scripts/cycle-status.py	b650bfd37fd6cd06e7704161ba646e193c6616f8b9e31dff560a7e47fb008429
 cursor/en-en/isolated	.cursor/scripts/doc_parsers.py	e422290fdfb5df53ec3110d72864de7bb2580cf05ea9344cc01849369a2e478f
 cursor/en-en/isolated	.cursor/scripts/dod-check.py	d761b68b7277dd9e030c569aa3e7ba60e2c7c8151b2583d38ece9bdd3305ae2d
 cursor/en-en/isolated	.cursor/scripts/drift-check.py	a57616de91203647451ae18eca662e929a08ad07a81b0ad24e29deb6b92b45a3
@@ -2011,7 +2011,7 @@ cursor/en-en/isolated	.cursor/scripts/export-doc.py	5e8de8ee5b8437976e19104b7a3f
 cursor/en-en/isolated	.cursor/scripts/failed-validation.py	488ec3d61b397c655d77ae2d76035a653d7a1c82bc03a5d2927e142c4893691b
 cursor/en-en/isolated	.cursor/scripts/failure-counter.py	63445899734c7a9995256038afc53677b6c673175a6c9601a028a904a577468b
 cursor/en-en/isolated	.cursor/scripts/issues-readme.md	c4ed9dc28a56613e1d7cd51c72bd6d2003ea0a0d2a04f7f723d3cb3a53fcd545
-cursor/en-en/isolated	.cursor/scripts/lang-keys.json	fe41ced02d0bc2d86e7bc5e8e20d9ef7328d3f74651af6f7a2102b1bd9b845ce
+cursor/en-en/isolated	.cursor/scripts/lang-keys.json	6b5823f775b831ac955686952277e207d9c4c5c1888debe981f8ad56ee84fea0
 cursor/en-en/isolated	.cursor/scripts/lang_keys.py	0fcd306e160ec0694cf46babb58de1d7c8bed2128897f3a123d2d6b0f5e02aba
 cursor/en-en/isolated	.cursor/scripts/local-tls.py	99d957f0d5121a3be06e00c487ff1ae80c426dae85267faa9add13f940cab46e
 cursor/en-en/isolated	.cursor/scripts/main-ahead-check.py	50606565ba11c3e32f1244802c80d11c0ae268639a13757c8b2fa30b407fda7f
@@ -2100,7 +2100,7 @@ cursor/en-hu/isolated	.cursor/scripts/alespec-version.py	59ea7fcfeaadb8f637b2e44
 cursor/en-hu/isolated	.cursor/scripts/analyze-gate-check.py	5b29c719b5056e58a5efbe53ff40c260a3db29990feff528ce79e2eacfb25453
 cursor/en-hu/isolated	.cursor/scripts/check-log-append.py	734e4b24a170c79983272cdd9f122d974fb9330c40f336a6dff0aaef0395c4a9
 cursor/en-hu/isolated	.cursor/scripts/contract-guard.py	3ffc2a23dd17e5a114d97c71ccc695a2d31f375f96faecae13173f6c2564fec6
-cursor/en-hu/isolated	.cursor/scripts/cycle-status.py	8201d28158d6a0faeff38e7e95d0a8fd93c07985f15da7d8b3b2599e8e3305fa
+cursor/en-hu/isolated	.cursor/scripts/cycle-status.py	b650bfd37fd6cd06e7704161ba646e193c6616f8b9e31dff560a7e47fb008429
 cursor/en-hu/isolated	.cursor/scripts/doc_parsers.py	e422290fdfb5df53ec3110d72864de7bb2580cf05ea9344cc01849369a2e478f
 cursor/en-hu/isolated	.cursor/scripts/dod-check.py	d761b68b7277dd9e030c569aa3e7ba60e2c7c8151b2583d38ece9bdd3305ae2d
 cursor/en-hu/isolated	.cursor/scripts/drift-check.py	a57616de91203647451ae18eca662e929a08ad07a81b0ad24e29deb6b92b45a3
@@ -2109,7 +2109,7 @@ cursor/en-hu/isolated	.cursor/scripts/export-doc.py	5e8de8ee5b8437976e19104b7a3f
 cursor/en-hu/isolated	.cursor/scripts/failed-validation.py	488ec3d61b397c655d77ae2d76035a653d7a1c82bc03a5d2927e142c4893691b
 cursor/en-hu/isolated	.cursor/scripts/failure-counter.py	63445899734c7a9995256038afc53677b6c673175a6c9601a028a904a577468b
 cursor/en-hu/isolated	.cursor/scripts/issues-readme.md	87230870e5c1125829464e1b62f7db80b6d4eb1c2eb61bf86d74251cdf65f8aa
-cursor/en-hu/isolated	.cursor/scripts/lang-keys.json	80e32205268f73f00e5fe45342f0f747155df8fbc62444efe8bbc664637a60d8
+cursor/en-hu/isolated	.cursor/scripts/lang-keys.json	be1be919aeb1b59ade0655c0e4af2c747b42a7d4e9dd479f266de2b21ad6a401
 cursor/en-hu/isolated	.cursor/scripts/lang_keys.py	0fcd306e160ec0694cf46babb58de1d7c8bed2128897f3a123d2d6b0f5e02aba
 cursor/en-hu/isolated	.cursor/scripts/local-tls.py	99d957f0d5121a3be06e00c487ff1ae80c426dae85267faa9add13f940cab46e
 cursor/en-hu/isolated	.cursor/scripts/main-ahead-check.py	50606565ba11c3e32f1244802c80d11c0ae268639a13757c8b2fa30b407fda7f
@@ -2198,7 +2198,7 @@ cursor/hu-en/isolated	.cursor/scripts/alespec-version.py	59ea7fcfeaadb8f637b2e44
 cursor/hu-en/isolated	.cursor/scripts/analyze-gate-check.py	5b29c719b5056e58a5efbe53ff40c260a3db29990feff528ce79e2eacfb25453
 cursor/hu-en/isolated	.cursor/scripts/check-log-append.py	734e4b24a170c79983272cdd9f122d974fb9330c40f336a6dff0aaef0395c4a9
 cursor/hu-en/isolated	.cursor/scripts/contract-guard.py	3ffc2a23dd17e5a114d97c71ccc695a2d31f375f96faecae13173f6c2564fec6
-cursor/hu-en/isolated	.cursor/scripts/cycle-status.py	8201d28158d6a0faeff38e7e95d0a8fd93c07985f15da7d8b3b2599e8e3305fa
+cursor/hu-en/isolated	.cursor/scripts/cycle-status.py	b650bfd37fd6cd06e7704161ba646e193c6616f8b9e31dff560a7e47fb008429
 cursor/hu-en/isolated	.cursor/scripts/doc_parsers.py	e422290fdfb5df53ec3110d72864de7bb2580cf05ea9344cc01849369a2e478f
 cursor/hu-en/isolated	.cursor/scripts/dod-check.py	d761b68b7277dd9e030c569aa3e7ba60e2c7c8151b2583d38ece9bdd3305ae2d
 cursor/hu-en/isolated	.cursor/scripts/drift-check.py	a57616de91203647451ae18eca662e929a08ad07a81b0ad24e29deb6b92b45a3
@@ -2207,7 +2207,7 @@ cursor/hu-en/isolated	.cursor/scripts/export-doc.py	5e8de8ee5b8437976e19104b7a3f
 cursor/hu-en/isolated	.cursor/scripts/failed-validation.py	488ec3d61b397c655d77ae2d76035a653d7a1c82bc03a5d2927e142c4893691b
 cursor/hu-en/isolated	.cursor/scripts/failure-counter.py	63445899734c7a9995256038afc53677b6c673175a6c9601a028a904a577468b
 cursor/hu-en/isolated	.cursor/scripts/issues-readme.md	c4ed9dc28a56613e1d7cd51c72bd6d2003ea0a0d2a04f7f723d3cb3a53fcd545
-cursor/hu-en/isolated	.cursor/scripts/lang-keys.json	fe41ced02d0bc2d86e7bc5e8e20d9ef7328d3f74651af6f7a2102b1bd9b845ce
+cursor/hu-en/isolated	.cursor/scripts/lang-keys.json	6b5823f775b831ac955686952277e207d9c4c5c1888debe981f8ad56ee84fea0
 cursor/hu-en/isolated	.cursor/scripts/lang_keys.py	0fcd306e160ec0694cf46babb58de1d7c8bed2128897f3a123d2d6b0f5e02aba
 cursor/hu-en/isolated	.cursor/scripts/local-tls.py	99d957f0d5121a3be06e00c487ff1ae80c426dae85267faa9add13f940cab46e
 cursor/hu-en/isolated	.cursor/scripts/main-ahead-check.py	50606565ba11c3e32f1244802c80d11c0ae268639a13757c8b2fa30b407fda7f
@@ -2296,7 +2296,7 @@ cursor/hu-hu/isolated	.cursor/scripts/alespec-version.py	59ea7fcfeaadb8f637b2e44
 cursor/hu-hu/isolated	.cursor/scripts/analyze-gate-check.py	5b29c719b5056e58a5efbe53ff40c260a3db29990feff528ce79e2eacfb25453
 cursor/hu-hu/isolated	.cursor/scripts/check-log-append.py	734e4b24a170c79983272cdd9f122d974fb9330c40f336a6dff0aaef0395c4a9
 cursor/hu-hu/isolated	.cursor/scripts/contract-guard.py	3ffc2a23dd17e5a114d97c71ccc695a2d31f375f96faecae13173f6c2564fec6
-cursor/hu-hu/isolated	.cursor/scripts/cycle-status.py	8201d28158d6a0faeff38e7e95d0a8fd93c07985f15da7d8b3b2599e8e3305fa
+cursor/hu-hu/isolated	.cursor/scripts/cycle-status.py	b650bfd37fd6cd06e7704161ba646e193c6616f8b9e31dff560a7e47fb008429
 cursor/hu-hu/isolated	.cursor/scripts/doc_parsers.py	e422290fdfb5df53ec3110d72864de7bb2580cf05ea9344cc01849369a2e478f
 cursor/hu-hu/isolated	.cursor/scripts/dod-check.py	d761b68b7277dd9e030c569aa3e7ba60e2c7c8151b2583d38ece9bdd3305ae2d
 cursor/hu-hu/isolated	.cursor/scripts/drift-check.py	a57616de91203647451ae18eca662e929a08ad07a81b0ad24e29deb6b92b45a3
@@ -2305,7 +2305,7 @@ cursor/hu-hu/isolated	.cursor/scripts/export-doc.py	5e8de8ee5b8437976e19104b7a3f
 cursor/hu-hu/isolated	.cursor/scripts/failed-validation.py	488ec3d61b397c655d77ae2d76035a653d7a1c82bc03a5d2927e142c4893691b
 cursor/hu-hu/isolated	.cursor/scripts/failure-counter.py	63445899734c7a9995256038afc53677b6c673175a6c9601a028a904a577468b
 cursor/hu-hu/isolated	.cursor/scripts/issues-readme.md	87230870e5c1125829464e1b62f7db80b6d4eb1c2eb61bf86d74251cdf65f8aa
-cursor/hu-hu/isolated	.cursor/scripts/lang-keys.json	80e32205268f73f00e5fe45342f0f747155df8fbc62444efe8bbc664637a60d8
+cursor/hu-hu/isolated	.cursor/scripts/lang-keys.json	be1be919aeb1b59ade0655c0e4af2c747b42a7d4e9dd479f266de2b21ad6a401
 cursor/hu-hu/isolated	.cursor/scripts/lang_keys.py	0fcd306e160ec0694cf46babb58de1d7c8bed2128897f3a123d2d6b0f5e02aba
 cursor/hu-hu/isolated	.cursor/scripts/local-tls.py	99d957f0d5121a3be06e00c487ff1ae80c426dae85267faa9add13f940cab46e
 cursor/hu-hu/isolated	.cursor/scripts/main-ahead-check.py	50606565ba11c3e32f1244802c80d11c0ae268639a13757c8b2fa30b407fda7f

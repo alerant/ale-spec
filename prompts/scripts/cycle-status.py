@@ -6,7 +6,7 @@ import re
 import subprocess
 from pathlib import Path
 
-from lang_keys import fld, st, ui
+from lang_keys import fld, sec, st, ui
 from doc_parsers import flag_on, read_review_and_merge as _read_review_and_merge
 import round_report as rr
 
@@ -755,6 +755,89 @@ def deploy_line():
     return " · ".join(parts) or None
 
 
+# ── „Eredmény” — a ciklus egy oldalon (a validálás PASS-a után) ─────────────
+# Mi készült el, mi bizonyítja, mi maradt nyitva, és a ciklusvég után a merge
+# eredménye — a meglévő bizonyítékból (a `validation-report.md` utolsó lezárt
+# körének DoD-táblája és megállapításai, a spec `Kapu:` sora, a merge-jelek).
+# Ugyanaz a szabály, mint a fájl többi részére: rendering, kapu nem olvassa.
+
+def _header_field(path, key, max_lines=20):
+    """Egy `**<mező>:** <érték>` fejléc-sor értéke, vagy None."""
+    try:
+        head = "\n".join(path.read_text(encoding="utf-8").splitlines()[:max_lines])
+    except OSError:
+        return None
+    m = re.search(r"^\*\*" + re.escape(fld(key)) + r":\*\*[ \t]*(.+?)\s*$", head, re.MULTILINE)
+    if not m:
+        return None
+    value = m.group(1).strip()
+    return None if not value or value.startswith("_") else value
+
+
+def _dod_rows(closed):
+    """A legutolsó lezárt kör DoD-táblájának sorai: [(azonosító, eredmény, indoklás)]."""
+    for r in reversed(closed):
+        body = rr._section(r["block"], sec("definition_of_done"))
+        if body is None:
+            continue
+        rows = []
+        for line in body.splitlines():
+            if not line.strip().startswith("|"):
+                continue
+            cells = rr._cells(line)
+            if len(cells) < 3 or set(cells[0]) <= set("-: ") or not cells[0].startswith("DoD"):
+                continue
+            rows.append((cells[0], cells[1], cells[2]))
+        if rows:
+            return rows
+    return []
+
+
+def cycle_result(cycle_path, is_full_flow):
+    """Az „Eredmény” rész sorai, vagy [], amíg a validálás nem PASS."""
+    val = rr.report_path(cycle_path)
+    if not val.exists():
+        return []
+    closed = rr.closed_rounds(val.read_text(encoding="utf-8"))
+    if not closed or "pass" not in closed[-1]["result"] or rr.open_must_fix(closed[-1]["block"]):
+        return []
+    last = closed[-1]
+    rel = val.relative_to(cycle_path).as_posix()
+    link = f"[`{rel}`]({rel})"
+    lines = [f"## {ui('cs_result')}", "", ui("cs_result_note"), ""]
+    lines.append(f"**{ui('cs_result_validation')}:** PASS — {link} "
+                 f"({ui('cs_result_round').format(n=last['num'])})")
+    spec_file = cycle_path / ("spec.md" if is_full_flow else "spec-plan.md")
+    gate = _header_field(spec_file, "f_gate") if is_full_flow else None
+    if gate:
+        lines.append(f"**{ui('cs_result_spec_gate')}:** {gate}")
+    merged = is_roadmap_cycle_closed(cycle_path.name) or is_cycle_branch_merged(cycle_path.name) is True
+    if merged:
+        merge = ui("cs_result_merged")
+        pr_report = cycle_path / "test-report" / "pr-validate" / "validation-report.md"
+        verdict = get_report_verdict(pr_report) if pr_report.exists() else None
+        if verdict:
+            merge += " · " + ui("cs_result_pr_round").format(verdict=verdict.upper())
+        lines.append(f"**{ui('cs_result_merge')}:** {merge}")
+    dod = _dod_rows(closed)
+    if dod:
+        lines += ["", f"### {sec('definition_of_done')}", "",
+                  f"| ID | {ui('cs_result')} | {ui('cs_evidence')} |", "|---|---|---|"]
+        lines += [f"| {i} | {res} | {why} — {link} |" for i, res, why in dod]
+    wontfix = st("finding_wontfix").lower()
+    open_items = [f"`{f['id']}` ({f['severity']}) — {f['what']}"
+                  for f in rr.findings(last["block"]) if wontfix in f["fate"].lower()]
+    open_items += [f"{ui('cs_pending_drift')}: {d}" for d in pending_drifts(cycle_path)]
+    lines += ["", f"### {ui('cs_result_open')}", ""]
+    lines += [f"- {x}" for x in open_items] or [ui("cs_result_nothing_open")]
+    review = rr.review_path(cycle_path, last["num"], rr.base_of_report(val))
+    third = (review.relative_to(cycle_path).as_posix(), ui("cs_result_what_reviewed")) if review.exists() \
+        else ("tasks.md", ui("cs_result_what_done"))
+    files = [(spec_file.name, ui("cs_result_what_asked")), (rel, ui("cs_result_what_proves")), third]
+    lines += ["", f"**{ui('cs_result_open_these')}:** "
+              + " · ".join(f"[`{n}`]({n}) — {w}" for n, w in files), ""]
+    return lines
+
 def render_cycle_status(cycle_path):
     """A `cycle-status.md` tartalma stringként."""
     is_full_flow, phases, overall = analyze_cycle(cycle_path)
@@ -793,6 +876,7 @@ def render_cycle_status(cycle_path):
         lines.append(f"**{ui('cs_dev_test_loop')}:** {dt_line}")
     lines.append(f"**{fld('f_status')}:** {_s_label(overall)}")
     lines.append("")
+    lines.extend(cycle_result(cycle_path, is_full_flow))
     lines.append(f"| {ui('cs_phase_col')} | {fld('f_status')} | {ui('cs_evidence')} |")
     lines.append("|---|---|---|")
     for name, state in phases:
