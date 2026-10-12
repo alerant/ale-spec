@@ -41,7 +41,7 @@
 | [`list-speckit-01`](improvement-cycles/spec-kit-analysis/improvement-cycles/improve-list-speckit-01.md) | `list-speckit-01` — A telepítő: élő hibák, rendrakás, védett frissítés és eltávolítás | `Végrehajtás alatt` (2026-10-12) | `speckit-adoption` | 2026-10-11 | — | — | a végrehajtás a P1-gyel indult |
 | [`list-speckit-02`](improvement-cycles/spec-kit-analysis/improvement-cycles/improve-list-speckit-02.md) | `list-speckit-02` — A tervezési fázisok szövege: kérdések egy szavas válasszal, feltevések, a terv vakfoltjai, ciklus-összefoglaló | `Végrehajtás kész` (2026-10-12) | `speckit-adoption` | 2026-10-11 | — | — | a tesztelés (állapot-újragenerálás, E2–E4, E10, teljes futás) a munka végén, egyben |
 | [`list-speckit-03`](improvement-cycles/spec-kit-analysis/improvement-cycles/improve-list-speckit-03.md) | `list-speckit-03` — Rövid projekt-beállítás egy jóváhagyással, és a gépies git-lépések scriptbe | `Végrehajtás kész` (2026-10-12) | `speckit-adoption` | 2026-10-11 | — | — | a tesztelés (az új T3-eset, T2/T3, a kör teljes futása) a munka végén, egyben |
-| [`list-speckit-04`](improvement-cycles/spec-kit-analysis/improvement-cycles/improve-list-speckit-04.md) | `list-speckit-04` — Kis feladatok, hibák, ötletek; belépés és dokumentáció | `Vázlat` (2026-10-11) | `speckit-adoption` | 2026-10-11 | — | — | a spec-kit elemzés roadmapjának D köre; még nem kör; a menetet a `../prompt.md` írja le |
+| [`list-speckit-04`](improvement-cycles/spec-kit-analysis/improvement-cycles/improve-list-speckit-04.md) | `list-speckit-04` — Kis feladatok, hibák, ötletek; belépés és dokumentáció | `Specifikáció alatt` (2026-10-12) | `speckit-adoption` | 2026-10-11 | — | — | a 2. szakasz újramérve, a döntések a Felhasználóval |
 
 **Jelmagyarázat.**
 

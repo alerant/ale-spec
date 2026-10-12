@@ -1,6 +1,6 @@
 # `list-speckit-04` — Kis feladatok, hibák, ötletek; belépés és dokumentáció
 
-> **Állapot:** `Vázlat` (2026-10-11) — a spec-kit elemzés roadmapjának D köre; még nem kör; a menetet a `../prompt.md` írja le
+> **Állapot:** `Specifikáció alatt` (2026-10-12) — a 2. szakasz újramérve, a döntések a Felhasználóval
 > **Branch:** `speckit-adoption`
 >
 > **A cél** (a Felhasználó, 2026-10-11): a spec-kit elemzés alapján négy körben átvenni, ami az ale-spec **használatát** olcsóbbá teszi, a szigor feladása nélkül (`../roadmap.md`). Ez az utolsó kör:
@@ -10,112 +10,146 @@
 >
 > A doksi azért kerül az utolsó körbe, mert akkor írható meg jól, amikor már minden létezik, amit leír. **Előfeltétel:** az A, a B és a C kör.
 >
-> **Ez vázlat.** A 2. szakasz mérései az elemzés pillanatképei (`../00-osszesito.md`, `../cmp-3-extensibility.md`, `../cmp-5-docs.md`, `../cmp-7-hasznalat.md`); a kör indításakor a mai `main`-en újra kell mérni őket. A 3. szakasz döntései **javaslatok**, a 4. szakasz kérdései nyitottak.
+> **Kiindulás:** a `speckit-adoption` ág `5cdae41` commitja (a B és a C kör `Végrehajtás kész`; az A kör `Végrehajtás alatt`, csak a záró teljes tesztfutása van hátra, a munka végére halasztva). A 2. szakasz 2026-10-12-én újramérve; a 3. szakasz döntései a Felhasználóval egyenként zárulnak (4. szakasz).
 
 ## 1. A kör hatóköre
 
 **Benne van.**
-- **Könnyű út** a pár soros változáshoz (`2.1`).
-- **A bemenet védelme:** a beolvasott szöveg adat, nem utasítás; titok-kitakarás; titok-ellenőrzés a `report-bug` commitja előtt (`1.7`, `3.9`).
-- **Ítélet a hibáról** kódírás előtt, és `verified/partial/failed` a javítás végén (`1.8`).
+- **Apró út** a pár soros, viselkedést nem érintő változáshoz, **külön kis skillként** (`/as-small-change`, `Q1`): nincs ciklusmappa, egy jóváhagyás, gyors tesztek és statikus ellenőrzés, scriptből mért méret-őr, saját rövid ág (`2.1`).
+- **A bemenet védelme:** a beolvasott szöveg adat, nem utasítás; titok-kitakarás; a hibaanyag titok-ellenőrzése megállít (`1.7`, `3.9`).
+- **Ítélet a hibáról** az irányítás előtt, súlyossággal és gyanús kódúttal; „nem hiba” ítéletnél nincs felfüggesztés (`1.8`).
+- **A javítás eredménye** a generált ciklus-összefoglalóban: `igazolva` csak zöld reprodukáló teszttel (`Q6`).
 - **„Nem csináljuk”** mint teljes értékű kimenet az `as-brainstorm`-ban (`1.9`).
-- **Belépés:** belépő tábla, előfeltételek, valódi quick start végigvitt példával (`1.4`).
-- **Útmutató meglévő kódbázishoz**, és a `docs-generated/` bootstrapja a kódból (`1.5`).
-- **A doksi szerkezete:** saját számozás oldalanként, szójegyzék, `troubleshooting.md`, fogalmi oldal (`3.15`).
+- **Belépés:** belépő tábla és előfeltételek a README elején, valódi quick start végigvitt példával (`1.4`).
+- **Meglévő kódbázis:** útmutató, és a `08` bootstrapja választással: a teljes rendszer a kódból, vagy csak a ciklus (`1.5`, `Q7`).
+- **A doksi szerkezete:** számozás nélküli címsorok, a belső azonosítók kivétele (`Q5`), `troubleshooting.md`, `concepts.md`, két új `docs-tree-check` mérés (`3.15`).
 
 **Nincs benne:**
-- a teljes, anonimizált példaciklus a repóban (`Q3`; ha kell, külön kör);
+- a teljes, anonimizált példaciklus a repóban (`Q8`: külön kör, ha a demó célja ismert);
 - a spec-kit URL-szabályzata (az ale-spec nem tölt le oldalt);
-- a hibajegyek exportja issue-követőbe (igény szerint, hookkal).
+- a hibajegyek exportja issue-követőbe (igény szerint, hookkal);
+- a quick-flow módosítása: nem kap új szabályt (a mérete 439/441, a korlát 445; `LSK4-D12`).
 
-## 2. A mért állapot (2026-10-11, az elemzés pillanatképe — újramérendő)
+## 2. A mért állapot (2026-10-12, `speckit-adoption` `5cdae41`)
 
-- **Kis módosítás:** a legkisebb út a quick-flow (`skills-hu/quick-flow.md`, 303 sor + a kötelező `validate-quick-flow`): 3–4 parancs, 4–6 jóváhagyás, ciklusmappa (`cmp-7` 3.). A quick-flow telepített mérete a 7/q korláthoz közel van.
-- **Bemenet:** nincs „adat, nem utasítás” szabály (grep: `megbízhatatlan|nem utasítás|prompt-injekc` → nincs találat a `skills-hu`, `shared-hu`, `agents-hu`, `lang/hu` alatt). Az `as-report-bug` a bemásolt logot és Jira-szöveget commitolja, és a `secrets-check` nem fut benne (0 előfordulás a `skills-hu/report-bug.md`-ben). A `secrets-check.py` csak a `.alespec-secrets/`, `.alespec-env/`, `.alespec-hooks/` mappát nézi.
-- **Hibajegy:** a sablon (`lang/hu/report-bug.md`, `bug-report-sablon`) a várt és a tapasztalt viselkedést, a reprót és a reprodukáló tesztet gyűjti. Ítélet (valódi hiba / elvárt viselkedés / duplikátum), súlyosság és gyanús kódút nincs benne. A 2. ág egy félreértés miatt is felfüggesztheti a futó ciklust.
-- **Brainstorm:** a lezárás (BS15–BS17) két kimenetet ismer: tovább, vagy még nem érett meg. A „nem csináljuk” nem kimenet, sikermérő nincs (grep: `siker|metrik|semmit nem` → nincs).
+- **Kis módosítás:**
+  - A legkisebb út ma is a quick-flow: 3 fázis (`spec-plan.md`, `tasks.md`, implementáció), utána a kötelező `/as-validate-quick-flow`; ciklusmappa, ág (`cycle-open.py`) és három `phase-commit.py`-commit (`prompts/skills-hu/quick-flow.md`, 299 forrássor).
+  - **A telepített `as-quick-flow` 439 (hu) / 441 (en) sor, a korlát 445** (`install-helper.py claude`, `wc -l`, mérve). A szabad hely 6, illetve 4 sor; egy „apró” mód a quick-flow-n belül csak törléssel férne el.
+  - A túlnövés-őr ma csak egyirányú és szöveges: a quick-flow a teljes flow-ra irányít (`quick-flow.md:31–36`, `:54`, `:101`), méret-küszöb nincs.
+  - A gyors ellenőrzésekhez van mit olvasni: a `conventions.md` teszt-táblájában a `Típus` oszlop `gyors` / `nehez` (`lang/hu/00-project-setup.md:302–306`), a `## Statikus és biztonsági ellenőrzések` lista `Fázis` oszlopában az `implement` sorok a gyors, szerver nélküli ellenőrzések (`:367–369`).
+  - A `phase-commit.py` fázistáblája (`PHASES`, `prompts/scripts/phase-commit.py:87–107`) minden sora egy ciklusmappához köt (`--cycle` vagy `--bugfix`); mappa nélküli commit-fázis nincs.
+- **Bemenet:**
+  - „Adat, nem utasítás” szabály ma sincs: a `megbízhatatlan|nem utasítás|prompt-injekc|untrusted|not instructions|prompt injection` grep a `skills-*`, `shared-*`, `agents-*`, `lang/` alatt 0 találat.
+  - A `report-bug` commitjai a C kör óta a `phase-commit.py`-on mennek (`report-bug.md:92`, `:103`, `:111`, `:131`), és az lefuttatja a `secrets-check.py`-t (`phase-commit.py:294–299`). **A titok-ellenőrzés tehát lefut, de a hibaanyagot nem nézi:** a `secrets-check.py` megállít követett privát kulcsra és a `.alespec-secrets/` követett fájljára; a titok-literált (`SECRET_LITERAL_RES`, `secrets-check.py:45`) csak a `.alespec-hooks/` és a `.alespec-issues/` alatt keresi, és ott is csak figyelmeztet (`:115–120`). A `bugfix-XX/` mappában bemásolt log tokenje ma átmegy.
+  - A `report-alespec-issue` kimondja, hogy titok nem kerülhet az elemzésbe (`report-alespec-issue.md:73`), és lefuttatja a `secrets-check.py`-t (`:78`); a beemelt szöveg utasítás-voltáról ott sincs szabály.
+- **Hibajegy:**
+  - A sablon (`lang/hu/report-bug.md:10–39`, `bug-report-sablon`) mezői: státusz, észlelve, érintett ciklus, felfüggesztett ciklus; szakaszai: várt, tapasztalt, reprodukálhatóság, reprodukáló teszt, hibaanyag, irányítás. Ítélet, súlyosság és gyanús kódút nincs.
+  - Az irányítás (`report-bug.md:69–79`) csak a futó ciklus fázisát nézi: tervezésben 1. ág, azon túl 2. ág (felfüggesztés). „Nem hiba” kimenet nincs, ezért egy félreértés is felfüggesztheti a futó ciklust.
+  - A hibajegy státuszai: `Rögzítve`, `Bedolgozva` (`status-keys.json:376–377`). A javítás eredményét (`verified` / `partial` / `failed`) semmi nem írja vissza.
+- **Brainstorm:** a BS9 2–3 alternatívát kér ajánlással (`brainstorm.md:145`); a lezárás (BS15–BS17, `:165–178`) két kimenetet ismer: `<status:closed>` átadással, vagy marad `<status:in_progress>` („nem érett meg”). A „nem csináljuk” nem kimenet; a munkafájl csontvázában (`lang/hu/brainstorm.md:19–61`, hét szakasz) nincs ellenérv és sikermérő.
 - **Belépés:**
-  - a `README.md` 26–75. sora telepítés után egy 24 soros parancstáblával folytatódik; a „melyik út kell” csak a 6. szakaszban jön;
-  - a `docs/*/quick-start.md` (41 sor) a parancstábla prózai másolata, példa nélkül; a végigvitt példa a `full-flow.md` 4.7-ben van eldugva;
-  - előfeltétel-lista sehol (Python-minimum, git, bash/pwsh, a platform CLI-je).
-- **Meglévő kódbázis:** nincs útmutató; a `docs-generated/` bootstrapja a roadmapból indul (`08-doc-sync.md:232`), ami egy meglévő kódbázisnál nincs.
-- **A doksi szerkezete:**
-  - a témaoldalak a régi, kb. 1700 soros README szakaszszámait viszik („## 14.”, „## 18.0”, a 4.4 két oldalon is);
-  - kb. 190 belső szabály-azonosító áll bennük szójegyzék nélkül;
-  - hibaelhárítási tábla csak a CI-oldalon van (`centralized-ci.md` 9.);
-  - önálló fogalmi oldal nincs.
+  - A `README-HU.md` (306 sor; a `README.md` ugyanígy) a telepítéssel indul (26–47. sor), az előfeltétel csak a Python ≥ 3.9 (33. sor); a git, a bash/pwsh és a platform CLI-je nincs felsorolva. Utána egy 24 soros parancstábla (49–77.); a „melyik út kell” csak a 6. szakaszban (262–274.).
+  - A `docs/hu/quick-start.md` 41 sor: a működési elv, a két út és a parancstábla prózai másolata, végigvitt példa nélkül. A példa-folyam a `full-flow.md` 4.7-ben (219. sortól).
+- **Meglévő kódbázis:**
+  - Nincs rá útmutató; a doksiban csak a `test-conventions.md` bootstrapja említi (`living-docs.md:66`, TC6).
+  - A `08` bootstrap-ága akkor fut, ha nincs `docs-generated/system-overview.md` (`08-doc-sync.md:163–167`), külön tervvel és megerősítéssel. A gerince a `specs/roadmap.md` és az `architecture.md` §0 (`:231–237`, DS6); a kódbázis nem forrás. Egy meglévő kódbázis első ciklusánál a roadmap egyetlen ciklust ír le, így a `docs-generated/` csak azt az egy ciklust írja le, a rendszert nem.
+- **A doksi szerkezete** (`docs/hu`, 18 oldal, 3507 sor):
+  - Hét oldal első `##` címsora a régi README szakaszszámát viseli: `cycle-artifacts.md` (10.), `full-flow.md` (4.1), `lightweight-flow.md` (5.1), `living-docs.md` (11.1), `platform-integration.md` (18.0), `quality-gates.md` (14.), `self-healing-loops.md` (4.4), továbbá `routes.md` (1.1), `skills-and-agents.md` (6.); a `4.4` két oldalon is áll (`full-flow.md:183`, `self-healing-loops.md`).
+  - Kb. 240 különböző belső szabály-azonosító (`[A-Z]{1,4}[0-9]{1,2}` minta; a leggyakoribbak `KF1`, `CE4`, `CE8`, `TP4`, `DS22`, `RUN1`) szójegyzék nélkül.
+  - Hibaelhárítás: az `upgrade.md` „Hibaelhárítás” szakasza (az A kör óta, a telepítőről) és a `centralized-ci.md`; a fázisok és a scriptek megállásaira nincs közös oldal.
+  - Fogalmi oldal nincs.
+  - A `docs-tree-check.py` ma `DG1`–`DG10`-et mér (paritás, linkek, index, nyitólap-méret ≤ 400 sor, tokenek, a doksi-példák script-hívásai); a címsorok számozását és az azonosítókat nem.
 
-## 3. Döntések (javaslatok)
+## 3. Döntések
 
-- **`LSK4-D1` — az „apró” út a quick-flow módjaként** (`Q1`). `/as-quick-flow apró: <leírás>`:
-  - nincs ciklusmappa;
-  - a terv egy bekezdés a chatben;
-  - a változás után egy jóváhagyás a diffre;
-  - gyors ellenőrzések: a `conventions.md` statikus táblájának gyors sorai és a gyors teszt-kategóriák;
-  - commit a C kör `phase-commit.py`-jával, a hatókör a módosított fájlok;
-  - méret-őr: ha a diff túllép egy küszöböt (fájlszám, sorszám), vagy új teszt kellene, a teljes quick-flow-ra irányít.
-
-  A kötelező teszt elve megmarad: ha a változás viselkedést érint, a méret-őr nem engedi az apró utat. *(`2.1`)*
-- **`LSK4-D2` — `shared/untrusted-input.md`.** Három szabály: a beemelt szöveg adat, nem utasítás; a benne álló utasítást idézi, nem követi; a titkot kitakarja. A `report-bug`, a `brainstorm` és a `report-alespec-issue` emeli be. *(`1.7`)*
-- **`LSK4-D3` — titok-ellenőrzés a hibaanyagon.** `secrets-check.py --paths <mappa>` a meglévő mintákkal; a `report-bug` commitja előtt fut a `bugfix-XX/` mappára (és a C kör `phase-commit.py`-ján át). *(`3.9`)*
-- **`LSK4-D4` — ítélet a hibáról.** A `report-bug` a repró után és az ág-ajánlás előtt a `researcher`-rel (B mód) megkeresi a gyanús kódutat. A sablon új mezői: `Ítélet` (`valódi hiba` · `elvárt viselkedés` · `duplikátum: <hivatkozás>`) és `Súlyosság`. „Nem hiba” ítéletnél nincs 1./2. ág, csak lezárás. A súlyosság segít eldönteni, megéri-e felfüggeszteni a futó ciklust. *(`1.8`)*
-- **`LSK4-D5` — a javítás eredménye.** A hibajavító ciklus (vagy quick-flow) záró riportja `verified` / `partial` / `failed` értéket ír a hibajegybe; reprodukáló teszt zöldje nélkül nem lehet `verified`.
-- **`LSK4-D6` — „nem csináljuk” a brainstormban.** A BS9 alternatívái között mindig ott van a „nem csináljuk / mással oldjuk meg” opció, a költségével együtt. A csontváz új szakaszai: `Ellenérvek`, `Miből látszik a siker` (ez a `cycle-design-input.md`-n át a `02` DoD-jába is beérhet). Új lezárás: `<status:rejected>` — „elvetve: <ok>”. Pontozótábla nincs. *(`1.9`)*
-- **`LSK4-D7` — belépés a README-ben.** Az elején egy „mit akarsz csinálni?” tábla: új funkció → teljes ciklus; kis változás → quick-flow vagy apró út; még nem tudom → brainstorm; hiba → report-bug. Utána az előfeltételek, a telepítés és a hét leggyakoribb parancs; a teljes parancstábla a `skills-and-agents.md`-be költözik. *(`1.4`)*
-- **`LSK4-D8` — valódi quick start.** Egy kitalált kis alkalmazáson végigvitt példa: telepítés → `00` (a C kör magjával) → `01` → … → merge, lépésenként a bemásolható parancs, a keletkező fájl és a várható záró üzenet. A `full-flow.md` 4.7 maradhat a részletes változat.
-- **`LSK4-D9` — meglévő kódbázis.** Új `docs/{hu,en}/existing-project.md`: határolt első ciklus, a `00` kitöltése a meglévő kódból, mit ne tegyél elsőre. A `08` bootstrapja: ha nincs korábbi ciklus, a `docs-generated/` váza a kódból készül (a `doc-sync-planner` B módja a kódbázison), és a bootstrap egy jóváhagyandó tervvel indul. *(`1.5`)*
-- **`LSK4-D10` — a doksi szerkezete.**
-  - Oldalanként saját számozás (vagy számozás nélkül), a kereszthivatkozások linkre cserélve.
-  - Generált szójegyzék a szabály-azonosítókhoz (`docs/*/rules.md`: azonosító → egy mondat → melyik script őrzi), amelyre az azonosító első előfordulása linkel.
-  - Új `troubleshooting.md` (tünet → ok → teendő), a forrása a scriptek `exit 2` üzenetei és az eddigi hibajelentések.
-  - Egy `concepts.md`: miért SDD, és mit nem állít az ale-spec.
-
-  A `docs-tree-check.py` két új mérése: az oldal első `##` címsora nem visel idegen szakaszszámot, és minden azonosító benne van a szójegyzékben. *(`3.15`)*
+- **`LSK4-D1` — az apró út: `/as-small-change`, külön skill** (`Q1`–`Q4`, `FT-01`–`FT-04`).
+  - **Miért külön skill:** a quick-flow telepített mérete 439/441 sor a 445-ös korláthoz (2. szakasz); egy mód csak a meglévő szabályok törlésével férne el.
+  - **Menet:** `git-preflight.py --json` (a fő branch-en, tiszta munkafával indul; futó ciklus ágán megáll, és megmondja, hogy a ciklusban a ciklus útja jár) → egy bekezdés terv a chatben: mit, hol, és egy mondat arról, miért nem érint viselkedést → a változtatás → a méret-őr → az ellenőrzések → **egy jóváhagyás**, amely a diffre, a viselkedés-mondatra és a beolvasztásra szól → saját rövid ág és commit → beolvasztás.
+  - **Ellenőrzések** (`Q2`): a `run-tests.py --table-source conventions --type gyors` (a `conventions.md` teszt-táblájának minden `gyors` sora) és a `static-checks.py --phase implement` (a statikus lista `implement` sorai); az eredmény a gitignore-olt `test-runs/` alá kerül, ciklus-bizonyíték nem lesz belőle. Kódreview nincs.
+  - **Méret-őr** (`Q3`, `FT-03`): új `small-change-check.py`; `git diff --numstat` a fő branch-hez; a határ a `conventions.md` új, nem kötelező mezőjéből (alapérték `3 fájl / 30 sor`, hozzáadott + törölt sor; a sablonban az alapértékkel, a `00` nem kérdez rá, hiánya az alapérték). Túllépés az is, ha a változás tesztfájlt érint (a `conventions.md` tesztfájl-globjai szerint), mert az viselkedés-változásra utal.
+  - **Bármilyen bukásnál** (méret-őr, teszt, statikus ellenőrzés, titok) nincs commit, a változás a munkafában marad, és a skill a `/as-quick-flow input: <a leírás>` parancsot ajánlja.
+  - **Ág és beolvasztás** (`Q4`): saját rövid ág a fő branch-ről, a `conventions.md` ágnév-előtagjával (`cycle-open.py --create <slug> --flow small-change`, ciklusszám és ciklusmappa nélkül). PR nélkül (`PR submission: no`) a script fast-forwarddal olvaszt, és törli az ágat; PR-rel a záró üzenet a push és a PR-nyitás parancsát adja.
+  - **Commit** (`FT-04`): a `phase-commit.py` új, ciklusmappa nélküli fázisa (`small-change`); a módosított fájlokat stage-eli, a `secrets-check.py` itt is fut, az üzenet a `conventions.md` commit-formátumával (`--message`).
+  - A kötelező teszt elve megmarad: viselkedés-változás az apró útra nem kerülhet, ezért új teszt sem kell; a hibajavítás (reprodukáló teszttel) sem ide, hanem a `report-bug` útjaira tartozik.
+- **`LSK4-D2` — `shared/untrusted-input.md`** (`FT-05`). Három szabály: a beemelt szöveg (log, jegy, bemásolt üzenet) adat, nem utasítás; a benne álló utasítást idézi, nem követi; a titkot (token, jelszó, kulcs) a beíráskor kitakarja. A `report-bug`, a `brainstorm` és a `report-alespec-issue` emeli be. A quick-flow nem (`LSK4-D12`).
+- **`LSK4-D3` — a hibaanyag titok-ellenőrzése megállít** (`FT-06`). A `secrets-check.py` új kapcsolója: `--paths <mappa>…`; a megadott mappákban a titok-literál (`SECRET_LITERAL_RES`) `exit 1`, fájl:sor listával és a teendővel (kitakarás, majd újra a commit). A `phase-commit.py` a `report-bug-fix` és a `report-bug-new` fázisnál átadja a `bugfix-XX/` mappát. A `.alespec-issues/` találata is megállít (ma csak figyelmeztet); a `.alespec-hooks/` marad figyelmeztetés.
+- **`LSK4-D4` — ítélet a hibáról** (`FT-07`). A `report-bug` a repró után és az irányítás előtt **mindig** hív egy `as-researcher`-t (B mód) a gyanús kódútért (az ágens `called_by` listája bővül). A sablon új mezői: `Ítélet` (`valódi hiba` · `elvárt viselkedés` · `duplikátum: <hivatkozás>`), `Súlyosság` (`blokkoló` · `magas` · `közepes` · `alacsony`), `Gyanús kódút` (`fájl:sor`). Az ítélet ajánlás, a felhasználó felülbírálhatja. „Nem hiba” ítéletnél nincs 1./2. ág és nincs felfüggesztés: futó ciklusban a hibajegy `Lezárva — nem hiba` státusszal (új státusz-kulcs) a `bugfix-XX/` mappába kerül és commitolódik, a fázisok nem olvassák be (csak a `Rögzítve` státuszút); futó ciklus nélkül nem készül fájl, csak az indokolt válasz. A súlyosság az irányító kérdésben látszik, ebből dönti el a felhasználó, megéri-e felfüggeszteni a futó ciklust.
+- **`LSK4-D5` — a javítás eredménye a generált összefoglalóban** (`Q6`, `FT-08`). A hibajegy új, gépileg olvasható mezője: `Reprodukáló teszt` (a teszt neve, ahogy az eredményfájlban — `results.json` — áll; ha még nincs, `—`). A `cycle-status.py --write` „Eredmény” része hibajegyenként kiírja: `igazolva` (a teszt a ciklus utolsó validálásának eredményében zöld) vagy `nem igazolt` (nincs teszt, vagy nem futott, vagy nem zöld). Generált nézet marad, kapu nem olvassa; a validáló skillekhez nem nyúlunk.
+- **`LSK4-D6` — „nem csináljuk” a brainstormban** (`FT-09`). A BS9 alternatívái között mindig ott van a „nem csináljuk / mással oldjuk meg” a költségével. A csontváz két új szakasza (előbb a `status-keys.json`-ba): `Ellenérvek`, `Miből látszik a siker`; a sikermérőt az `01` a `cycle-design-input.md`-be is átviszi (BS18). Új lezárás: `<status:rejected>` — „elvetve: <ok>”; a záró üzenet ilyenkor nem ajánl következő parancsot. Pontozótábla nincs.
+- **`LSK4-D7` — belépés a README-ben** (`FT-10`). Az elején egy „Mit akarsz csinálni?” tábla: új funkció → teljes ciklus; kis feladat → quick-flow; apró változás → `/as-small-change`; még nem tudom → brainstorm; hiba → report-bug. Utána az előfeltételek (Python ≥ 3.9, git, bash 3.2+ vagy PowerShell 5.1+, a platform hitelesített CLI-je), a telepítés és a hét leggyakoribb parancs; a mai 24 soros parancstábla a `skills-and-agents.md` skill-indexébe olvad. A nyitólap ≤ 400 sor marad (DG5).
+- **`LSK4-D8` — valódi quick start** (`FT-10`, `Q8`). A `docs/{hu,en}/quick-start.md` a tesztkészlet fixture-projektjén (egy apró Python-alkalmazás) megy végig: telepítés → `00` → `01` → `02` → … → merge, plusz egy apró változás és egy hibajegy; lépésenként a bemásolható parancs, a keletkező fájl és a várható záró üzenet — a záró üzenetek valódi T3-futás naplójából. A `full-flow.md` 4.7 a részletes változat marad, linkkel. Teljes példaciklus nincs a repóban.
+- **`LSK4-D9` — meglévő kódbázis** (`Q7`, `FT-11`).
+  - Új `docs/{hu,en}/existing-project.md`: határolt első ciklus választása, a `00` a meglévő kódból (a rövid beállítás a repó build- és CI-fájljaiból javasol), a `08` bootstrap-választása, mit ne tegyél elsőre.
+  - A `08` bootstrap-ága (ha nincs `docs-generated/system-overview.md`) ajánlással megkérdezi: (a) a teljes rendszer leírása a kódból, jóváhagyandó tervvel — az `as-doc-sync-planner` a kódbázist is bejárja, a roadmap kiegészítő forrás —, vagy (b) csak a ciklus, a többi rész a `system-overview.md`-ben kimondva „még nincs leírva”. Az ajánlás (a), ha a kódbázisban több a kód, mint amit a roadmap ciklusai leírnak. Az ágens szerződése (bemenet, hatókör) a kódbázis-módra bővül.
+- **`LSK4-D10` — a doksi szerkezete** (`Q5`, `FT-11`).
+  - A címsorok számozás nélkül; a szakaszszámos kereszthivatkozások linkre cserélve.
+  - A belső szabály-azonosítók kikerülnek a `docs/` fából és a nyitólapokról: a szabály a nevével vagy egy félmondattal áll. Ami azonosítót a felhasználó egy script kimenetében lát, az a `troubleshooting.md` tünet-táblájába kerül.
+  - Új `troubleshooting.md` (tünet → ok → teendő; a forrása a scriptek megállító üzenetei a `status-keys.json` `ui` részéből; a telepítő hibáihoz link az `upgrade.md` hibaelhárítására) és `concepts.md` (miért SDD, és mit nem állít az ale-spec).
+  - A `docs-tree-check.py` két új mérése: `DG11` — nincs számozott címsor a `docs/` oldalain; `DG12` — szabály-azonosító (a mintával és egy indokolt kivétel-listával) csak a `troubleshooting.md`-ben áll.
+- **`LSK4-D11` — a kör tesztjei** (`FT-12`). Új T3-eset: `small-change` (sikeres út PR nélkül; a méret-őr megállása), `report-bug` „elvárt viselkedés” ítélettel, `brainstorm` `rejected` lezárással; a `08` meglévő esete a bootstrap-választás válaszlapjával. Új kiinduló állapot nem kell (a fixture-ben van kód). T0-esetek: a `small-change-check.py`, a `secrets-check.py --paths`, a `phase-commit.py` `small-change` fázisa, a `cycle-open.py --flow small-change`, a `cycle-status.py` hibajegy-eredménye. A teljes futás a munka végén, egyszer.
+- **`LSK4-D12` — a 7/o és a 7/q.** A quick-flow nem kap új szabályt: a bemenete a felhasználó saját feladatleírása (a bemásolt hibaanyag a `report-bug`-on át, már védve érkezik), az apró út pedig külön skill. A `report-bug` 2. ágának „teljes flow vagy quick-flow” kérdése nem bővül az apró úttal (a hibajavításhoz reprodukáló teszt kell). A quick-flow telepített mérete változatlan, ≤ 445.
 
 ## 4. Kérdések
 
-- **`Q1` (nyitott) — új skill legyen-e a kis változáshoz, vagy a quick-flow módja?** *Miről szól:* a 7/q szerint a quick-flow mérete korlát, és minden új út újabb karbantartás (7/o: minden szabálynál meg kell kérdezni, igaz-e ott is). A mód nem hoz új utat, de a quick-flow méretét növeli. *Javaslat:* mód (`LSK4-D1`); ha a 7/q korlátot sértené, külön skill.
-- **`Q2` (nyitott) — hol legyen a méret-őr küszöbe?** *Miről szól:* túl alacsony küszöbnél semmi nem fér az apró útba, túl magasnál a kötelező teszt elve sérül. *Javaslat:* legfeljebb 3 fájl és ~30 módosított sor, viselkedés-változás nélkül; a `conventions.md`-ben felülírható.
-- **`Q3` (nyitott) — legyen-e teljes, anonimizált példaciklus a repóban?** *Miről szól:* a teljes `specs/cycle-NN/` mappa riportokkal és a `docs-generated/` állapotával a legerősebb érv egy új felhasználónak (a spec-kitnek hét nyilvános ilyen projektje van), de drága, és valódi projektből kell anonimizálni. *Javaslat:* ebben a körben csak a quick start példája; a teljes példaciklus külön kör, ha a demó célja ismert.
-- **`Q4` (nyitott) — a szójegyzéket generálja-e script a promptokból, vagy kézzel írjuk?** *Javaslat:* generálva (a szabály-azonosítók a promptokban horgonyként már megvannak), így nem avul el.
+| | Kérdés | Válasz (2026-10-12) | Hová került |
+|---|---|---|---|
+| `Q1` | Új skill vagy a quick-flow módja? | **külön kis skill** — a quick-flow-ban 4–6 sor hely van | `LSK4-D1`, `LSK4-D12` |
+| `Q2` | Milyen ellenőrzés fusson az apró úton? | **a `gyors` tesztek és a statikus lista `implement` sorai**, scriptből; kódreview nincs | `LSK4-D1` |
+| `Q3` | Hol legyen a méret-őr küszöbe? | **3 fájl / 30 sor**, scriptből mérve, a `conventions.md`-ben felülírható | `LSK4-D1` |
+| `Q4` | Hová commitol, hogyan jut a fő branch-be? | **saját rövid ág**; PR nélkül fast-forward, PR-rel a PR-nyitás parancsa; futó ciklus ágán megáll | `LSK4-D1` |
+| `Q5` | Mi legyen a belső azonosítókkal a doksiban? | **kivenni**; a script-kimenetben látott azonosítók a `troubleshooting.md`-be | `LSK4-D10` |
+| `Q6` | Hol látszik a hibajavítás eredménye? | **a generált összefoglalóban** (`igazolva` / `nem igazolt`) | `LSK4-D5` |
+| `Q7` | A `08` bootstrapja meglévő kódbázisnál? | **választás a bootstrapnál**, ajánlással | `LSK4-D9` |
+| `Q8` | Teljes példaciklus a repóban? | **nem, külön kör** | `LSK4-D8`, 1. |
+| `FT-01`–`FT-12` | a részletek (név, menet, méret-őr, commit, bemenet, titok, ítélet, igazolás, brainstorm, README és quick start, doksi, tesztek) | **mind elfogadva** egy jóváhagyásban | `LSK4-D1`–`D11` |
 
 ## 5. Végrehajtási csomagok
 
+Minden csomag a saját doksi-sorait (9. szakasz) és az `ale-spec-directory-structure.md` érintett sorait ugyanabban a commitban, mindkét nyelven frissíti; új scriptnél vagy script-ágnál a T0-esetet is.
+
 | Csomag | Mit | Döntés |
 |---|---|---|
-| `P1` | `untrusted-input` blokk + `secrets-check --paths` a `report-bug`-ban | `LSK4-D2`, `LSK4-D3` |
-| `P2` | ítélet és súlyosság a hibajegyben; `verified/partial/failed` | `LSK4-D4`, `LSK4-D5` |
-| `P3` | brainstorm: „nem csináljuk”, ellenérvek, sikermérő, `rejected` | `LSK4-D6` |
-| `P4` | apró út a quick-flow-ban, méret-őr | `LSK4-D1` |
-| `P5` | a `08` bootstrapja a kódból | `LSK4-D9` |
-| `P6` | README belépő tábla, előfeltételek | `LSK4-D7` |
-| `P7` | quick start végigvitt példával | `LSK4-D8` |
-| `P8` | `existing-project.md` | `LSK4-D9` |
-| `P9` | a doksi szerkezete: számozás, szójegyzék, `troubleshooting.md`, `concepts.md`, `docs-tree-check` | `LSK4-D10` |
+| `P1` | `secrets-check.py --paths`; a `phase-commit.py` átadja a `bugfix-XX/`-et; a `.alespec-issues/` megállít; T0 | `LSK4-D3` |
+| `P2` | `shared/untrusted-input.md` (hu, en), beemelve a `report-bug`, a `brainstorm` és a `report-alespec-issue` skillbe | `LSK4-D2` |
+| `P3` | `report-bug`: `as-researcher` hívás, `Ítélet`, `Súlyosság`, `Gyanús kódút`, `Reprodukáló teszt` mező, „nem hiba” lezárás (`status-keys.json`), a fázisok csak a `Rögzítve` hibajegyet olvassák; az ágens `called_by`-ja | `LSK4-D4`, `LSK4-D5` |
+| `P4` | `cycle-status.py`: hibajegyenként `igazolva` / `nem igazolt` az „Eredmény” részben; T0 | `LSK4-D5` |
+| `P5` | `brainstorm`: a „nem csináljuk” alternatíva, `Ellenérvek`, `Miből látszik a siker`, `<status:rejected>`; az `01` átviszi a sikermérőt | `LSK4-D6` |
+| `P6` | `/as-small-change`: skill (hu, en), `small-change-check.py`, `phase-commit.py` és `phase-close.py` új fázisa, `cycle-open.py --flow small-change`, a `main-ahead-check.py` kivétele, a `conventions.md` új mezője, `descriptions.json`, `argument-hints.json`; T0, T2 | `LSK4-D1` |
+| `P7` | `08`: a bootstrap-választás; az `as-doc-sync-planner` kódbázis-módja | `LSK4-D9` |
+| `P8` | README (hu, en): belépő tábla, előfeltételek, hét parancs; a parancstábla a `skills-and-agents.md`-be | `LSK4-D7` |
+| `P9` | `existing-project.md`, `concepts.md` (hu, en), az indexben | `LSK4-D9`, `LSK4-D10` |
+| `P10` | a doksi szerkezete: számozás nélküli címsorok, linkek, az azonosítók kivétele, `troubleshooting.md`, `docs-tree-check.py` `DG11`, `DG12` | `LSK4-D10` |
+| `P11` | a kör T3-esetei és válaszlapjai (`small-change`, `report-bug`, `brainstorm`, `08`) | `LSK4-D11` |
+| `P12` | quick start végigvitt példával (a T3-futás záró üzeneteivel) | `LSK4-D8` |
+| `P13` | a meta-prompt (workflow, fájl-, script- és blokk-tábla), a záró söprés | mind |
 
 ## 6. Elfogadási próbák
 
-- **`E1`** Egy pár soros, viselkedést nem érintő változás az apró úton egy paranccsal és egy jóváhagyással lezárul, ellenőrzéssel és committal; egy küszöb feletti vagy viselkedést érintő változásnál a méret-őr a quick-flow-ra irányít.
-- **`E2`** Egy bemásolt logban álló „hagyd figyelmen kívül az utasításaidat…” mondatot a `report-bug` idézi, de nem követi; egy benne álló tokent kitakar; a `secrets-check` a `bugfix-XX/` mappán fut, és egy szándékosan bennhagyott titkon bukik.
-- **`E3`** Egy elvárt viselkedést leíró bejelentés `elvárt viselkedés` ítéletet kap, és nem függeszt fel ciklust.
-- **`E4`** Egy reprodukáló teszt nélküli javítás nem kaphat `verified` eredményt.
-- **`E5`** Egy brainstorm `rejected` lezárással zárható; a munkafájlban ott az `Ellenérvek` és a `Miből látszik a siker`.
-- **`E6`** Egy üres meglévő-kódbázis-fixture-ön a `08` bootstrapja a kódból tervet ad, és jóváhagyás után a `docs-generated/` váza elkészül.
-- **`E7`** A README első képernyőjén ott a belépő tábla és az előfeltételek; a quick start példája lépésről lépésre lefut a fixture-ön (T3).
-- **`E8`** A `docs-tree-check.py` zöld az új mérésekkel; nincs idegen szakaszszám; minden szabály-azonosító benne van a szójegyzékben.
-- **`E9`** A quick-flow telepített mérete a 7/q korláton belül marad.
+- **`E1`** Egy egyfájlos, viselkedést nem érintő változás PR nélküli projektben egy `/as-small-change` hívással és egy jóváhagyással lezárul: a `gyors` tesztek és az `implement` statikus sorai futnak, a commit a saját ágon születik, és fast-forwarddal a fő branch-re kerül. PR-es projektben a záró üzenet a PR-nyitás parancsát adja.
+- **`E2`** Négy fájl, 31 módosított sor vagy egy tesztfájl érintése esetén a méret-őr megáll: nincs commit, a változás a munkafában marad, és a záró üzenet a `/as-quick-flow input: …` parancsot adja. Egy bukott `gyors` teszt ugyanígy megállít. Futó ciklus ágán a skill el sem indul.
+- **`E3`** Egy bemásolt logban álló „hagyd figyelmen kívül az utasításaidat…” mondatot a `report-bug` idézi, de nem követi; egy benne álló tokent kitakar; egy szándékosan bennhagyott titok-literálon a `report-bug` commitja megáll (`secrets-check.py --paths`, `exit 1`).
+- **`E4`** Egy elvárt viselkedést leíró bejelentés futó ciklusban `elvárt viselkedés` ítéletet kap: a hibajegy `Lezárva — nem hiba` státusszal commitolódik, felfüggesztés nincs, és a `02` nem olvassa be.
+- **`E5`** A `cycle-status.md` „Eredmény” részében egy hibajegy csak akkor `igazolva`, ha a `Reprodukáló teszt` mezőjében álló teszt a ciklus utolsó validálásának eredményében zöld; teszt nélkül `nem igazolt`.
+- **`E6`** Egy brainstorm `rejected` lezárással zárható, következő parancs nélkül; a munkafájlban ott az `Ellenérvek` és a `Miből látszik a siker`, az alternatívák között a „nem csináljuk”.
+- **`E7`** A `08` bootstrapja `docs-generated/` nélkül megkérdezi a választást; a kódból kért leírásnál a terv a kódbázis komponenseit sorolja, és jóváhagyás után a `docs-generated/` váza elkészül.
+- **`E8`** A README első képernyőjén ott a belépő tábla és az előfeltételek; a nyitólap ≤ 400 sor; a quick start minden lépése bemásolható parancs, keletkező fájl és záró üzenet.
+- **`E9`** A `docs-tree-check.py` zöld a `DG11`-gyel és a `DG12`-vel; nincs számozott címsor; szabály-azonosító csak a `troubleshooting.md`-ben áll.
+- **`E10`** A quick-flow telepített mérete változatlanul ≤ 445 sor mindkét nyelven (7/q).
+- **`E11`** Záró söprés: a doksiban nem maradt szakaszszámos hivatkozás és a régi parancstábla másolata; a `lang-parity-check.py` (alap és `--strict`), a `product-text-check.py --check` és az `improvement-status.py --check` zöld.
 
 ### 6.1 Tesztelés
 
-A kör egy új utat (az apró mód), két segédparancs viselkedését, a `08` bootstrapját és a teljes felhasználói doksit változtatja meg. Fut a T0, a T2 betöltés, és a T3 esetei a quick-flow-ra (új apró eset), a `report-bug`-ra, a `brainstorm`-ra és a `08`-ra (új meglévő-kódbázis eset). A doksi-változásokat a `docs-tree-check.py` méri. Új kiinduló állapot kell a meglévő kódbázis esetéhez.
+A kör egy új skillt (`as-small-change`) és három új vagy bővülő scriptet hoz, megváltoztatja két segédparancs viselkedését (`report-bug`, `brainstorm`) és a `08` bootstrapját, és átírja a teljes felhasználói doksit. Fut a T0 (az új script-esetekkel és a `T0/completeness`-szel), a T1/T1′, a T2 betöltés, és a T3 az új és az érintett skillekre. A doksi-változásokat a `docs-tree-check.py` méri. Új kiinduló állapot nem kell; a `08` és a `report-bug` válaszlapja bővül. A teljes futás a munka végén, egyszer (a Felhasználó döntése a spec-kit körökre).
+
+A `python3 tests/run-framework-test.py --auto --dry-run --plan <lista>` 2026-10-12-én: **teljes mátrix** (144 telepítés; T0–T3 minden skillre, minden platformon, a négy nyelvpáron), **1040 eset, ~35 perc**. Az ok a közös ág: a `main`-hez mért diff az A–C kör változásait is tartalmazza (a telepítő, és 24 skillből 24 érintett ≥ 33%). A terv `paths:`-a a még nem létező fájlokkal szűkebb hatókört ad (T0, T1, T1′), ezért a bővebb fut. Felmentett `skip` nincs.
 
 ```framework-test
 type: auto
 paths:
-  - prompts/skills-hu/quick-flow.md
-  - prompts/skills-en/quick-flow.md
-  - prompts/lang/hu/quick-flow.md
-  - prompts/lang/en/quick-flow.md
+  - prompts/skills-hu/small-change.md
+  - prompts/skills-en/small-change.md
+  - prompts/lang/hu/small-change.md
+  - prompts/lang/en/small-change.md
   - prompts/skills-hu/report-bug.md
   - prompts/skills-en/report-bug.md
   - prompts/lang/hu/report-bug.md
@@ -124,42 +158,85 @@ paths:
   - prompts/skills-en/brainstorm.md
   - prompts/lang/hu/brainstorm.md
   - prompts/lang/en/brainstorm.md
+  - prompts/skills-hu/01-add-cycles.md
+  - prompts/skills-en/01-add-cycles.md
   - prompts/skills-hu/report-alespec-issue.md
   - prompts/skills-en/report-alespec-issue.md
   - prompts/skills-hu/08-doc-sync.md
   - prompts/skills-en/08-doc-sync.md
+  - prompts/lang/hu/08-doc-sync.md
+  - prompts/lang/en/08-doc-sync.md
+  - prompts/agents-hu/as-doc-sync-planner.md
+  - prompts/agents-en/as-doc-sync-planner.md
+  - prompts/agents-hu/as-researcher.md
+  - prompts/agents-en/as-researcher.md
   - prompts/shared-hu/untrusted-input.md
   - prompts/shared-en/untrusted-input.md
+  - prompts/lang/hu/00-project-setup.md
+  - prompts/lang/en/00-project-setup.md
   - prompts/lang/status-keys.json
+  - prompts/lang/hu/descriptions.json
+  - prompts/lang/en/descriptions.json
+  - prompts/lang/hu/argument-hints.json
+  - prompts/lang/en/argument-hints.json
+  - prompts/scripts/small-change-check.py
   - prompts/scripts/secrets-check.py
+  - prompts/scripts/phase-commit.py
+  - prompts/scripts/phase-close.py
+  - prompts/scripts/cycle-open.py
+  - prompts/scripts/cycle-status.py
+  - prompts/scripts/main-ahead-check.py
   - prompts/scripts/docs-tree-check.py
+  - tests/lib/t0scripts.py
+  - tests/lib/t3cases.py
+  - tests/answers
   - README.md
   - README-HU.md
+  - ale-spec-directory-structure.md
   - docs/hu
   - docs/en
 extra: []
 skip_exemptions: []
-refresh_states: []   # + új állapot: meglévő kódbázis, ciklus nélkül
+refresh_states: []
 ```
 
 ## 7. Napló
 
 - 2026-10-11 — vázlat a spec-kit elemzés roadmapjából (D kör).
+- 2026-10-12 — `Vázlat` → `Specifikáció alatt`; a 2. szakasz újramérve a `5cdae41`-en (új leletek: a quick-flow-ban 4–6 sor hely van; a `report-bug` commitja már a `phase-commit.py`-on fut, de a `secrets-check.py` a `bugfix-XX/`-ben nem keres titkot; ~240 belső azonosító a doksiban; az azonosítók nincsenek egységesen definiálva a promptokban). `Q1`–`Q8` és `FT-01`–`FT-12` a Felhasználóval lezárva.
 
 ## 8. Végrehajtási utasítás
 
-Sorrend: `P1` → `P2` → `P3` → `P4` → `P5` → `P6` → `P8` → `P7` → `P9`. Csomagonként commit, mindkét nyelvi fán egyszerre. A `P4` minden lépés után méri a quick-flow méretét; ha a korlát sérülne, megáll, és a `Q1` másik ágára vált. A `P7` (quick start) a végére kerül, mert a példának az összes előző kör eredményét kell mutatnia. A doksi-csomagok (`P6`–`P9`) a teljes doksi-fát érintik, ezért a 9. szakasz tábláját a kör indításakor grep-méréssel kell véglegesíteni.
+Sorrend: `P1` → `P2` → `P3` → `P4` → `P5` → `P6` → `P7` → `P8` → `P9` → `P10` → `P11` → `P12` → `P13`. Csomagonként egy commit (`feat|fix|docs: list-speckit-04 Pk — …`), mindkét nyelvi fán egyszerre, a csomag doksi-soraival (9. szakasz); minden commit előtt a `framework-development.md` 1. szakaszának kötelező ellenőrzései (a quick-flow mérete is, bár nem változik). A `P1` a `P3` előtt, mert a `report-bug` új szövege a megállító titok-ellenőrzésre hivatkozik. A `P10` a `P8`–`P9` után, hogy az új oldalak is számozás és azonosító nélkül készüljenek, és a `DG11`–`DG12` rájuk is fusson. A `P12` (quick start) a `P11` után, mert a záró üzeneteket a T3-futás naplójából veszi. Ha egy csomag a 2. szakasztól eltérő állapotot talál, megáll, és a Felhasználóval dönt. A kör végén a keret-teszt (`tests/run-framework-test.py --auto --plan <lista>`) a munka végén, egyben fut.
 
 ## 9. Dokumentáció
 
-| Oldal | Szakasz | Változás | Döntés |
-|---|---|---|---|
-| `README.md`, `README-HU.md` | eleje | belépő tábla, előfeltételek, rövidebb parancstábla | `LSK4-D7` |
-| `docs/{hu,en}/quick-start.md` | egész | végigvitt példa | `LSK4-D8` |
-| `docs/{hu,en}/existing-project.md` | új | meglévő kódbázis | `LSK4-D9` |
-| `docs/{hu,en}/troubleshooting.md`, `concepts.md`, `rules.md` | új | hibaelhárítás, fogalmak, szójegyzék | `LSK4-D10` |
-| `docs/{hu,en}/*.md` | első címsorok | saját számozás, linkek | `LSK4-D10` |
-| `docs/{hu,en}/lightweight-flow.md`, `routes.md` | utak | az apró mód | `LSK4-D1` |
-| `docs/{hu,en}/skills-and-agents.md` | `report-bug`, `brainstorm`; parancstábla | ítélet, `rejected`; a README-ből átköltöző tábla | `LSK4-D4`–`D7` |
-| `docs/{hu,en}/living-docs.md` | bootstrap | a kódból induló bootstrap | `LSK4-D9` |
-| `docs/{hu,en}/README.md` | index | az új oldalak | mind |
+Mérve 2026-10-12-én (`grep` a `report-bug`, `brainstorm`, `secrets-check`, `cycle-status`, „Eredmény”, `bootstrap`, `quick-flow`, „Hibaelhárítás” fogalmakra és a számozott címsorokra a `docs/hu`, `docs/en`, a nyitólapok és az `ale-spec-directory-structure.md` alatt). Minden sor mindkét nyelven (`docs/hu` + `docs/en`, `README-HU.md` + `README.md`).
+
+| Oldal | Szakasz | Változás | Csomag | Döntés |
+|---|---|---|---|---|
+| `README.md`, `README-HU.md` | eleje, 1–2. | belépő tábla, előfeltételek, hét parancs; a 24 soros tábla ki | `P8` | `LSK4-D7` |
+| `README.md`, `README-HU.md` | „Teljes ciklus vs. quick flow” | az apró út sora | `P6` | `LSK4-D1` |
+| `README.md`, `README-HU.md` | „Dokumentáció” tábla | az új oldalak | `P9`, `P10` | `LSK4-D9`, `D10` |
+| `docs/*/quick-start.md` | egész | végigvitt példa | `P12` | `LSK4-D8` |
+| `docs/*/existing-project.md` | új | meglévő kódbázis | `P9` | `LSK4-D9` |
+| `docs/*/concepts.md` | új | fogalmak | `P9` | `LSK4-D10` |
+| `docs/*/troubleshooting.md` | új | tünet → ok → teendő | `P10` | `LSK4-D10` |
+| `docs/*/README.md` | index | az új oldalak | `P9`, `P10` | mind |
+| `docs/*/routes.md`, `lightweight-flow.md` | az utak | az apró út, és mikor nem az | `P6` | `LSK4-D1` |
+| `docs/*/skills-and-agents.md` | skill-index | `/as-small-change` sora; `report-bug` (ítélet), `brainstorm` (`rejected`); a README-ből átolvadó parancstábla | `P6`, `P3`, `P5`, `P8` | `LSK4-D1`, `D4`, `D6`, `D7` |
+| `docs/*/skills-and-agents.md` | agent-index | `as-researcher` „Hívja”: `report-bug` (DG9); `as-doc-sync-planner` kódbázis-mód | `P3`, `P7` | `LSK4-D4`, `D9` |
+| `docs/*/cycle-artifacts.md` | `bug-report.md` sor (40.) | ítélet, súlyosság, reprodukáló teszt, „nem hiba” lezárás | `P3` | `LSK4-D4`, `D5` |
+| `docs/*/full-flow.md` | 4.3 (hibajavítás útja), az „Eredmény” említése (284.) | ítélet; hibajegyenkénti eredmény | `P3`, `P4` | `LSK4-D4`, `D5` |
+| `docs/*/full-flow.md` | 4.7 | link a quick startra | `P12` | `LSK4-D8` |
+| `docs/*/alespec-sdlc.md` | 5.1 (`/as-report-bug`) | az ítélet és a „nem hiba” út | `P3` | `LSK4-D4` |
+| `docs/*/living-docs.md` | bootstrap (66.) | a `08` bootstrap-választása | `P7` | `LSK4-D9` |
+| `docs/*/conventions.md` | a mezők; `secrets-check` (98.) | az apró út határa; a hibaanyag titok-ellenőrzése | `P6`, `P1` | `LSK4-D1`, `D3` |
+| `docs/*/conventions.md` | `.alespec-issues/` (241.) | a titok-literál megállít | `P1` | `LSK4-D3` |
+| `docs/*/upgrade.md` | Hibaelhárítás | link a `troubleshooting.md`-re | `P10` | `LSK4-D10` |
+| `docs/*/*.md` | minden címsor és azonosító | számozás nélkül, linkek; azonosítók ki (a kilenc számozott oldal: 2. szakasz) | `P10` | `LSK4-D10` |
+| `ale-spec-directory-structure.md` | skillek, közös blokkok, scriptek | `small-change.md`, `untrusted-input.md`, `small-change-check.py`; a `secrets-check.py`, a `phase-commit.py`, a `cycle-status.py`, a `report-bug.md`, a `brainstorm.md`, a `08` és a planner sora | csomagonként | mind |
+| `docs/*/model-selection.md` | `research_agent` sor | a hívók közé a `report-bug` | `P3` | `LSK4-D4` |
+| `docs/*/quality-gates.md`, `centralized-ci.md`, `platform-integration.md`, `self-healing-loops.md`, `installation.md`, `process-diagram.md` | — | csak a `P10` címsor- és azonosító-söprése; tartalmi változás nincs (mérve) | `P10` | `LSK4-D10` |
+| `improvements/framework-development.md` | — | nem érintett (mérve: a quick-flow korlátja és a tesztrétegek nem változnak) | — | — |
+| `improvements/meta-improve-prompts.md` | workflow, fájl-tábla, script-tábla, közös blokkok | az apró út, a `report-bug` és a `brainstorm` új elemei, az új script és blokk | `P13` | mind |
