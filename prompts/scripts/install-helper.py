@@ -1010,11 +1010,53 @@ def _is_framework_skill(path):
         return False
 
 
+# A skill hívásának minta-argumentuma (`argument-hint`) a frontmatterben: a hívó felület a
+# parancs beírásakor mutatja. Csak az olvassa, amelyik platform ismeri (mérve 2026-10-12:
+# Claude Code 2.1.296 és Copilot CLI 1.0.68 igen; a Cursor Agent skill-betöltője, a Codex
+# CLI és az `agy` nem) — a lista egy helyen kapcsolható. A szöveg a projekt nyelvén van
+# (`lang/<L>/argument-hints.json`, a `descriptions.json` mintájára, `hu` tartalékkal).
+ARGUMENT_HINT_PLATFORMS = ("claude", "copilot")
+_argument_hints_cache = {}
+
+
+def load_argument_hints(src_dir):
+    key = (str(src_dir), PROJECT_LANG)
+    if key not in _argument_hints_cache:
+        path = Path(src_dir) / "prompts/lang" / PROJECT_LANG / "argument-hints.json"
+        if not path.exists():
+            path = Path(src_dir) / "prompts/lang/hu/argument-hints.json"
+        try:
+            _argument_hints_cache[key] = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            _argument_hints_cache[key] = {}
+    return _argument_hints_cache[key]
+
+
+def inject_argument_hint(content, src_dir, platform):
+    """Az `argument-hint` sor a frontmatter `description` sora után (ha a platform olvassa,
+    és a skillnek van mintája)."""
+    if platform not in ARGUMENT_HINT_PLATFORMS or src_dir is None:
+        return content
+    m = re.search(r"^name:\s*\"?([^\"\n]+?)\"?\s*$", content, re.M)
+    hint = load_argument_hints(src_dir).get(m.group(1)) if m else None
+    if not hint:
+        return content
+    lines = content.split("\n")
+    for i in range(1, len(lines)):
+        if lines[i].strip() == "---":
+            break
+        if lines[i].startswith("description:"):
+            lines.insert(i + 1, f"argument-hint: {_yaml_quoted(hint)}")
+            return "\n".join(lines)
+    return content
+
+
 def write_markdown_skill(skill_file, skills_dest, src_dir=None, platform=None):
     """Skill másolása modell-injektálás NÉLKÜL a <skills_dest>/as-<stem>/SKILL.md alá.
     Minden tartalmi transzformáció a közös `prepare_skill_content()`-ben él
-    (8.7)."""
-    content = prepare_skill_content(skill_file, src_dir, platform)
+    (8.7); a Claude- és a Copilot-ágon az `argument-hint` is bekerül."""
+    content = inject_argument_hint(prepare_skill_content(skill_file, src_dir, platform),
+                                   src_dir, platform)
     write_tracked(skills_dest / f"as-{skill_file.stem}" / "SKILL.md", content)
 
 # ── Codex CLI (.codex/agents/*.toml + .agents/skills/) ──────────────────────

@@ -19,8 +19,6 @@ shared:
 <!-- INCLUDE:lang/output-language.md#output-language -->
 <!-- INCLUDE:shared/context-check.md -->
 
----
-
 ## When to use this flow, and when the full alespec?
 
 After taking on the task, the Agent should **first decide on the appropriate flow**, and briefly justify the decision to the User.

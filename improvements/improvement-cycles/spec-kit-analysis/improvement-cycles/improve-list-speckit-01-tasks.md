@@ -44,7 +44,7 @@
 - [x] `P6` — névütközés: a keret fájlja a saját / más platform listája vagy rögzített útvonal; a projekt fájlját a `--force` sem írja felül; több platform ütközés nélkül (`D6`)
 - [x] `P11` — a subagentek `as-` előtagja: átnevezés, hivatkozások (kézzel ellenőrizve), `models.json`, `AGENT_MODEL_KEYS`, `READONLY_AGENTS`, `_ANTIGRAVITY_LEGACY_NO_GLOB`, `descriptions.json`, `product-text-check.py` PT7 + `RETIRED`, referencia-jegyzék (`D12`)
 - [x] `P7` — `/as-version --verify` és `--check`: script, súgó (`status-keys.json`), `version.md` (hu, en), `descriptions.json`, `script-calls` alapsor (`D7`)
-- [ ] `P9` — `argument-hints.json`, a Claude- és a Copilot-ágon a frontmatterbe, a `lang-parity-check.py` új ellenőrzése; a quick-flow ≤ 445 sor (`D10`)
+- [x] `P9` — `argument-hints.json`, a Claude- és a Copilot-ágon a frontmatterbe, a `lang-parity-check.py` új ellenőrzése; a quick-flow ≤ 445 sor (`D10`)
 - [ ] `P8` — a Codex hívási alakjának mérése interaktív munkamenetben; ha kell, `$`-csere a Codex-ágon és a parancsot kiíró scriptekben (`D8`)
 - [ ] `P10` — `upgrade.md`, az `installation.md` ⚠ dobozainak törlése, a doksi a 9. szakasz szerint (`D11`)
 - [x] `E1` bash 3.2 konténerben zöld, `.ps1` BOM, a három őr
@@ -59,7 +59,7 @@
 - [ ] `E10` `upgrade.md`, nincs migrációs doboz
 - [x] `E11` `as-` előtagú subagentek
 - [x] `E12` lista nélküli telepítés megáll
-- [ ] `E13` `argument-hint` platformonként
+- [x] `E13` `argument-hint` platformonként
 - [x] `E14` több platform egy projektben, ütközés nélkül
 - [ ] a kör tesztjei: `python3 tests/run-framework-test.py --auto --plan improvements/improvement-cycles/spec-kit-analysis/improvement-cycles/improve-list-speckit-01.md` zöld
 - [ ] `Végrehajtás kész`

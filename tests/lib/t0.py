@@ -188,6 +188,12 @@ def check_install(combo, dest):
             problems.append(f"{f.relative_to(dest)}: üres `name`")
         if not fm.get("description") or fm["description"] in ('""', "''"):
             problems.append(f"{f.relative_to(dest)}: üres `description`")
+        # a hívás minta-argumentuma: csak ott, ahol a platform olvassa (Claude, Copilot)
+        hint = fm.get("argument-hint")
+        if plat in ARGUMENT_HINT_PLATFORMS and (not hint or hint in ('""', "''")):
+            problems.append(f"{f.relative_to(dest)}: hiányzó vagy üres `argument-hint`")
+        if plat not in ARGUMENT_HINT_PLATFORMS and hint is not None:
+            problems.append(f"{f.relative_to(dest)}: `argument-hint` olyan platformon, amely nem olvassa")
         problems += _placeholders(f, dest, text)
         problems += _script_refs(f, dest, text, plat)
     # ágensek — csak `as-` előtagú subagent települ (egy projekt saját ágensével nem ütközhet)
@@ -242,6 +248,8 @@ def check_install(combo, dest):
             problems.append(f"{d.name}/README.md: hiányzik")
     return problems
 
+
+ARGUMENT_HINT_PLATFORMS = {"claude", "copilot"}
 
 # A projekt fájlja és a közös fájl: a telepítő írja, de nem tartja nyilván.
 UNTRACKED = {".alespec-hooks/sandbox.sh", ".gitignore", ".claude/settings.json"}

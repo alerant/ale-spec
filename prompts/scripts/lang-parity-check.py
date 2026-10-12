@@ -400,6 +400,38 @@ def check_descriptions(prompts_dir, langs, ref, rep):
                          f"'{name}' agent-bejegyzésből hiányzik a description vagy a role (LG26)")
 
 
+def check_argument_hints(prompts_dir, langs, rep):
+    """11.4/b — az `argument-hints.json` kulcskészlete PONTOSAN a skillek `name` mezőinek
+    halmaza, mindkét nyelven; minden érték nem üres szöveg (a hívás minta-argumentuma)."""
+    names = set()
+    for src_lang in langs:
+        d = tree_dir(prompts_dir, "skills", src_lang)
+        if d.is_dir():
+            for f in sorted(d.glob("*.md")):
+                fm, _ = frontmatter(f.read_text(encoding="utf-8"))
+                name = fm.get("name", "").strip('"').strip("'")
+                if name:
+                    names.add(name)
+    for lang in langs:
+        where = f"lang/{lang}/argument-hints.json"
+        path = prompts_dir / "lang" / lang / "argument-hints.json"
+        if not path.exists():
+            rep.fail("11.4", where, "hiányzik")
+            continue
+        try:
+            data = json.loads(path.read_text(encoding="utf-8"))
+        except json.JSONDecodeError as exc:
+            rep.fail("11.4", where, f"hibás JSON: {exc}")
+            continue
+        for extra in sorted(set(data) - names):
+            rep.fail("11.4", where, f"'{extra}' bejegyzéshez nincs skill-`name:` a fában")
+        for missing in sorted(names - set(data)):
+            rep.fail("11.4", where, f"'{missing}' mintája hiányzik")
+        for name, value in sorted(data.items()):
+            if not isinstance(value, str) or not value.strip():
+                rep.fail("11.4", where, f"'{name}' mintája üres vagy nem szöveg")
+
+
 # A 11.5 literál-ellenőrzés alól kivett kulcsok: az értékük a nyelv egy GYAKORI szava
 # (`kész`, `nincs`), amely a nyelvi blokkok szövegében a kulcstól függetlenül, más
 # jelentésben áll — a „párja hiányzik” jelzés ott téves riasztás volna. A kulcs-paritás
@@ -626,6 +658,7 @@ def main():
     pairs = check_file_sets(prompts_dir, langs, ref, rep, args.strict)
     check_includes_within_language(prompts_dir, langs, rep)
     check_descriptions(prompts_dir, langs, ref, rep)
+    check_argument_hints(prompts_dir, langs, rep)
     keys = check_status_keys(prompts_dir, langs, ref, rep)
     for base, name, a_lang, b_lang in pairs:
         check_pair(prompts_dir, base, name, a_lang, b_lang, keys, rep)

@@ -8,10 +8,14 @@ A `prompts/skills-hu/` és `prompts/agents-hu/` a **single source of truth**. A 
 |---|---|---|
 | Claude Code | `~/.claude/skills/as-{skill_name}/SKILL.md` vagy `.claude/skills/…` | `~/.claude/agents/` vagy `.claude/agents/` |
 | Cursor (Agent CLI) | `.cursor/skills/as-{skill_name}/SKILL.md` | `.cursor/agents/{agent_name}.md` |
-| Antigravity (`agy` 1.2.11 vagy újabb) | `.agents/skills/{skill_name}/SKILL.md` | `.agents/agents/{agent_name}/agent.md` |
-| Antigravity — régi, `agy` 1.2.11 előtti (deprecated) | `.agents/skills/{skill_name}/SKILL.md` | `.agents/agents/{agent_name}/agent.json` |
+| Antigravity (`agy` 1.2.11 vagy újabb) | `.agents/skills/as-{skill_name}/SKILL.md` | `.agents/agents/{agent_name}/agent.md` |
+| Antigravity — régi, `agy` 1.2.11 előtti (deprecated) | `.agents/skills/as-{skill_name}/SKILL.md` | `.agents/agents/{agent_name}/agent.json` |
 | GitHub Copilot | `.github/skills/as-{skill_name}/SKILL.md` | `.github/agents/{agent_name}.agent.md` |
 | Codex CLI | `.agents/skills/as-{skill_name}/SKILL.md` (közös az Antigravity-vel) | `.codex/agents/{agent_name}.toml` |
+
+A skillek és a subagentek neve egyaránt `as-` előtagú (`as-write-spec`, `as-reviewer` …), így a projekt saját skilljeivel és ágenseivel nem ütköznek.
+
+**A hívás mintája (`argument-hint`).** A Claude Code és a GitHub Copilot a parancs beírásakor megmutatja, milyen argumentumot vár a skill (pl. `/as-analyze` → `input: @specs/cycle-NN-<név>`): ez a skill frontmatterének `argument-hint` mezője, a projekt nyelvén. A Cursor Agent skill-betöltője, a Codex CLI és az Antigravity ezt a mezőt nem olvassa, ezért ott a telepítő nem is írja be.
 
 Az integrációk beállításához futtasd a [`install.sh`](../../install.sh) vagy a [`install.ps1`](../../install.ps1) scriptet:
 * **Linux/macOS:**

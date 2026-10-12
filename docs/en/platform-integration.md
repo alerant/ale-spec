@@ -8,10 +8,14 @@
 |---|---|---|
 | Claude Code | `~/.claude/skills/as-{skill_name}/SKILL.md` or `.claude/skills/…` | `~/.claude/agents/` or `.claude/agents/` |
 | Cursor (Agent CLI) | `.cursor/skills/as-{skill_name}/SKILL.md` | `.cursor/agents/{agent_name}.md` |
-| Antigravity (`agy` 1.2.11 or newer) | `.agents/skills/{skill_name}/SKILL.md` | `.agents/agents/{agent_name}/agent.md` |
-| Antigravity — legacy, before `agy` 1.2.11 (deprecated) | `.agents/skills/{skill_name}/SKILL.md` | `.agents/agents/{agent_name}/agent.json` |
+| Antigravity (`agy` 1.2.11 or newer) | `.agents/skills/as-{skill_name}/SKILL.md` | `.agents/agents/{agent_name}/agent.md` |
+| Antigravity — legacy, before `agy` 1.2.11 (deprecated) | `.agents/skills/as-{skill_name}/SKILL.md` | `.agents/agents/{agent_name}/agent.json` |
 | GitHub Copilot | `.github/skills/as-{skill_name}/SKILL.md` | `.github/agents/{agent_name}.agent.md` |
 | Codex CLI | `.agents/skills/as-{skill_name}/SKILL.md` (shared with Antigravity) | `.codex/agents/{agent_name}.toml` |
+
+The names of both the skills and the subagents carry the `as-` prefix (`as-write-spec`, `as-reviewer` …), so they do not clash with the project's own skills and agents.
+
+**The call pattern (`argument-hint`).** Claude Code and GitHub Copilot show, while the command is typed, what argument the skill expects (e.g. `/as-analyze` → `input: @specs/cycle-NN-<name>`): this is the `argument-hint` field of the skill's frontmatter, in the language of the project. The skill loader of Cursor Agent, the Codex CLI and Antigravity do not read this field, so the installer does not write it there.
 
 To set up the integrations, run the [`install.sh`](../../install.sh) or the [`install.ps1`](../../install.ps1) script:
 * **Linux/macOS:**

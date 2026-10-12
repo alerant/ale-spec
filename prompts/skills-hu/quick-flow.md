@@ -19,8 +19,6 @@ shared:
 <!-- INCLUDE:lang/output-language.md#output-language -->
 <!-- INCLUDE:shared/context-check.md -->
 
----
-
 ## Mikor ezt a flow-t, és mikor a teljes alespec-et?
 
 Az Agent a feladat átvétele után **először döntsön a megfelelő flow-ról**, és a döntését indokolja röviden a Felhasználónak.
