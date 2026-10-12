@@ -744,6 +744,24 @@ def _sc_entry(ctx):
     return done(ctx, problems)
 
 
+# ── dod-check — a bizonyíték-címke mindkét prompt-nyelven ────────────────────
+
+def _dod_evidence_label(ctx):
+    """A `_evidence:_` (angol promptból) és a `_bizonyíték:_` címke egyaránt bizonyíték."""
+    c = "specs/cycle-01-x"
+    spec = ("# Spec\n\n## Definition of done\n\n- [ ] **DoD-01** — a\n      · _evidence:_ `manual: kézi ellenőrzés`\n"
+            "- [ ] **DoD-02** — b\n      · _bizonyíték:_ `manual: kézi ellenőrzés`\n")
+    root = project(ctx, conventions(), files={f"{c}/spec.md": spec, f"{c}/test-report/validate/round-01/results.json": "{}"})
+    r = script(ctx, "dod-check.py", c, "--round-dir", f"{c}/test-report/validate/round-01", cwd=root)
+    text = (r.stdout or "") + (r.stderr or "")
+    problems = []
+    for dod in ("DoD-01", "DoD-02"):
+        line = next((ln for ln in text.splitlines() if dod in ln), "")
+        if not line or "kézi ellenőrzés" not in line:
+            problems.append(f"{dod}: a bizonyíték nem olvasódott be — {line!r} / {text.strip()[-200:]}")
+    return done(ctx, problems)
+
+
 # ── round-log — az LLM-szöveg fájlon át ──────────────────────────────────────
 
 def _round_log_files(ctx):
@@ -903,6 +921,7 @@ CASES = [
     ("secrets-check/paths", _sx_paths),
     ("round-log/items-file", _round_log_files),
     ("cycle-status/bug-results", _cs_bug_results),
+    ("dod-check/evidence-label", _dod_evidence_label),
     ("small-change-check/levels", _scc_levels),
     ("cycle-open/small-change", _sc_open),
     ("phase-commit/small-change-merge", _sc_commit("no")),
