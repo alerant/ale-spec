@@ -100,7 +100,7 @@ Ha a **Codex CLI**-t használod, a telepítő két különböző helyre dolgozik
    * Futás közben a subagentek a `/agent` paranccsal listázhatók, illetve válthatsz közöttük.
 2. **Skillek → `.agents/skills/as-<név>/SKILL.md`.** A Codex a **projekt-szintű** skilleket a `.agents/skills/` mappából olvassa (a `.codex/skills` csak legacy, user-szintű hely — projekt-szinten nem található meg). A skillek slash-parancsként érhetők el (pl. `/as-analyze`).
 
-> ⚠️ **Codex ↔ Antigravity kölcsönös kizárás.** A `.agents/skills/` mappát **a Codex ÉS az Antigravity is használja**, ezért egy projektbe a kettő közül gyakorlatilag csak az egyik telepíthető. A telepítő ezt figyeli: a platform kiválasztásakor előre figyelmeztet, és ha a másik platform már jelen van (`.codex/agents/` ↔ `.agents/agents/`), a telepítés előtt rákérdez, folytatod-e.
+> ⚠️ **Codex ↔ Antigravity kölcsönös kizárás.** A `.agents/skills/` mappát **a Codex ÉS az Antigravity is használja**, ezért egy projektbe a kettő közül gyakorlatilag csak az egyik telepíthető. A telepítő ezt figyeli: a platform kiválasztásakor előre figyelmeztet, és ha a másik platform már jelen van (`.codex/agents/` ↔ `.agents/agents/`), a telepítés előtt rákérdez, folytatod-e. Ha folytatod, a felülírt `.agents/skills/` utak kikerülnek a másik platform fájllistájából (`alespec-install.json`): annak eltávolítása nem törli őket, a `/as-version --verify`-ja hiányzónak mutatja őket, és a saját újratelepítése visszahozza a saját változatát.
 
 ---
 
@@ -112,8 +112,6 @@ Ha a **GitHub Copilotot** használod, a telepítő a skilleket és a subagenteke
 2. **Subagentek → `.github/agents/<név>.agent.md`.** A skill a subagentet a nevén indítja (pl. `researcher`).
 
 **Modellek.** A Copilot a `SKILL.md` `model` mezőjét **nem** veszi figyelembe: a fázis-skill a munkamenet modelljén fut (`--model`, `/model`). Az `.agent.md` `model` mezője viszont hat — a subagentek a `models.json` `copilot` blokkjában megadott modellen futnak.
-
-> ⚠️ **Régi telepítés frissítése.** A keret korábbi Copilot-telepítése a skilleket `.github/instructions/as-*.instructions.md` utasításfájlként írta ki. Ezeket a Copilot minden munkamenetbe statikusan betölti, és együtt túllépik a modellek kontextus-keretét: a CLI el sem indul („Static system messages and tool definitions exceed the model's usable context budget”). Újratelepítéskor a telepítő ezeket a fájlokat eltávolítja (a saját, nem a keret által írt utasításfájljaidhoz nem nyúl), a végén pedig a `copilot instruction list` kimenetével ellenőrzi, hogy nem maradt-e statikusan betöltött keretfájl.
 
 > ⚠️ **A Copilot más platformok skill-mappáit is olvassa** (`.claude/skills/`, `.agents/skills/`). Ha ugyanaz a skill-név a `.github/skills/` alatt is áll, a Copilot-telepítésé nyer. Ha viszont a projektben csak egy másik platform (Claude Code, Codex, Antigravity) van telepítve, a Copilot annak a skilljeit veszi fel — egy másik scripts-mappával és a Copilot-ágensek nélkül. **Copilothoz a Copilot-telepítés kell**; egy másik platform telepítése nem helyettesíti, és a keret ezt nem ellenőrzi.
 

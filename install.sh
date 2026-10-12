@@ -41,7 +41,9 @@ readonly HISTORY_FILE="${SCRIPT_DIR}/history"
 # Globális állapot változók
 PROJECT_PATH=""
 PLATFORM_CHOICE="" # "antigravity" · "antigravity-legacy" · "claude" · "cursor" · "copilot" · "codex"
-INSTALL_STATUS=""  # "done" vagy "skipped" (ütközés esetén kihagyva)
+INSTALL_STATUS=""  # "done", ha a telepítés lefutott
+UNINSTALL=0        # `--uninstall`: a platform eltávolítása a fájllista alapján
+PLAN_SUMMARY=""    # a helper `--plan` kimenetének összesítő sora (`PLAN …`)
 
 # ── Nyelvi választás (LG1/LG7) ──────────────────────────────────────────────
 # KÉT FÜGGETLEN tengely, mindkettő `hu` | `en`, és ORTOGONÁLISAK:
@@ -548,32 +550,121 @@ lang_label() {
   esac
 }
 
-# ── Ütközés kezelés ─────────────────────────────────────────────────────────
-# Visszatérési értékek: 0=felülír, 1=kihagy, 2=abort
-handle_conflict() {
-  local target="$1"
-  local type="$2" # "mappa" vagy "fájl"
+# ── A keret fájljainak összevetése és a telepítés ───────────────────────────
+# A helper (`--plan`) összeveti a telepítendő fájlokat a projekttel és a platformok
+# `alespec-install.json` fájllistájával, és kiírja, mi ütközik; a shell csak kérdez.
+# Így a `.sh` és a `.ps1` nem térhet el: a döntés logikája egy helyen, a helperben él.
+#   - helyben módosított keretfájl: felülír mindet / megtart mindet / megszakít
+#     (nem interaktívan `--force` nélkül megáll, `--force`-szal felülír);
+#   - ütköző, nem a keret által írt fájl: kihagyja / megszakít — felülírást nem kínál,
+#     a `--force` sem írja felül;
+#   - régi, fájllista nélküli telepítés: megáll, a törlendő keret-mappák listájával.
 
-  warn "Már létezik: ${DIM}${target}${RESET} (${type})"
-  echo -ne "    ${YELLOW}?${RESET} Felülírás / Kihagyás / Megszakítás? [${BOLD}f${RESET}/${BOLD}k${RESET}/${BOLD}m${RESET}]: "
+# Egy `kulcs=érték` mező a helper `PLAN …` összesítő sorából.
+plan_value() {
+  printf '%s\n' "$1" | tr ' ' '\n' | grep "^$2=" | cut -d= -f2
+}
+
+# A helper `--plan` futása: a listákat a helper maga írja ki (a hibakimenetre), a standard
+# kimenetén csak az összesítő sor áll — ez kerül a `PLAN_SUMMARY`-be.
+run_helper_plan() {
+  if ! PLAN_SUMMARY="$("$@" --plan)"; then
+    printf '%s\n' "${PLAN_SUMMARY}"
+    error "Hiba történt a fájlok másolása során!"
+    exit 1
+  fi
+  PLAN_SUMMARY="$(printf '%s\n' "${PLAN_SUMMARY}" | grep '^PLAN ' | tail -n 1)"
+}
+
+run_helper_install() {
+  local success_msg="$1"
+  local helper=(python3 "${SCRIPT_DIR}/prompts/scripts/install-helper.py" "${PLATFORM_CHOICE}" "${SCRIPT_DIR}" "${PROJECT_PATH}" "${PROMPT_LANG_CHOICE}" "${PROJECT_LANG_CHOICE}" "${HELPER_CI_ARGS[@]}")
+  local decision=() answer=""
+
+  run_helper_plan "${helper[@]}"
+  if [[ "$(plan_value "${PLAN_SUMMARY}" legacy)" != "0" ]]; then
+    error "Régi telepítés (nincs fájllista): töröld a fenti keret-mappákat, majd telepíts újra."
+    exit 1
+  fi
+
+  if [[ "$(plan_value "${PLAN_SUMMARY}" conflicts)" != "0" ]]; then
+    if [[ "${NON_INTERACTIVE}" -eq 1 ]]; then
+      error "Ütköző fájlok: a keret a projekt saját fájljait nem írja felül, --force mellett sem."
+      echo -e "  ${GRAY}Nevezd át a fenti fájlokat (a keret neveit ő használja), vagy futtasd a"
+      echo -e "  telepítőt interaktívan, és hagyd ki őket.${RESET}"
+      exit 1
+    fi
+    echo -ne "    ${YELLOW}?${RESET} Kihagyod ezeket (a keret többi része települ), vagy megszakítod? [${BOLD}k${RESET}/${BOLD}m${RESET}]: "
+    read -r answer
+    case "$(lower "${answer}")" in
+      k|kihagyás|kihagyas) decision+=(--on-conflict skip) ;;
+      *) error "Telepítés megszakítva."; exit 1 ;;
+    esac
+  fi
+
+  if [[ "$(plan_value "${PLAN_SUMMARY}" modified)" != "0" ]]; then
+    if [[ "${NON_INTERACTIVE}" -eq 1 ]]; then
+      if [[ "${FORCE}" -ne 1 ]]; then
+        error "Helyben módosított keretfájlok: nem interaktív módban nem írom felül őket."
+        echo -e "  ${GRAY}Adj meg ${BOLD}--force${RESET}${GRAY}-ot, ha tudatosan felülírod, vagy futtasd a"
+        echo -e "  telepítőt interaktívan, és tartsd meg őket.${RESET}"
+        exit 1
+      fi
+      warn "Felülírás (--force): a fenti, helyben módosított keretfájlok."
+      decision+=(--on-modified overwrite)
+    else
+      echo -ne "    ${YELLOW}?${RESET} Felülírod mindet, megtartod mindet (a többi frissül), vagy megszakítod? [${BOLD}f${RESET}/${BOLD}t${RESET}/${BOLD}m${RESET}]: "
+      read -r answer
+      case "$(lower "${answer}")" in
+        f|felülírás|feluliras) decision+=(--on-modified overwrite) ;;
+        t|megtartás|megtartas) decision+=(--on-modified keep) ;;
+        *) error "Telepítés megszakítva."; exit 1 ;;
+      esac
+    fi
+  fi
+
+  info "Fájlok másolása és modellek konfigurálása..."
+  if "${helper[@]}" ${decision[@]+"${decision[@]}"}; then
+    success "${success_msg}"
+    INSTALL_STATUS="done"
+  else
+    error "Hiba történt a fájlok másolása során!"
+    exit 1
+  fi
+}
+
+# ── Eltávolítás (`--uninstall`) ─────────────────────────────────────────────
+# A fájllista alapján: a változatlan keretfájl törlődik, a módosított és a projekt
+# fájljai maradnak (listázva). Interaktívan egy kérdés a lista után; nem interaktívan
+# megerősítés nélkül fut (csak újratelepítéssel visszahozható fájlt töröl).
+uninstall_platform() {
+  local helper=(python3 "${SCRIPT_DIR}/prompts/scripts/install-helper.py" "${PLATFORM_CHOICE}" "${SCRIPT_DIR}" "${PROJECT_PATH}" --uninstall)
   local answer=""
-  read -r answer
-
-  case "$(lower "${answer}")" in
-    f|felülírás|feluliras)
-      return 0
-      ;;
-    k|kihagyás|kihagyas)
-      return 1
-      ;;
-    m|megszakítás|megszakitas)
-      return 2
-      ;;
-    *)
-      warn "Nem értem, kihagyom."
-      return 1
-      ;;
-  esac
+  step "Eltávolítás"
+  echo ""
+  run_helper_plan "${helper[@]}"
+  if [[ "$(plan_value "${PLAN_SUMMARY}" missing)" != "0" ]]; then
+    error "Nincs mit eltávolítani: ehhez a platformhoz nincs ale-spec telepítés ebben a projektben."
+    exit 1
+  fi
+  if [[ "$(plan_value "${PLAN_SUMMARY}" legacy)" != "0" ]]; then
+    error "Régi telepítés (nincs fájllista): a fenti keret-mappákat kézzel töröld."
+    exit 1
+  fi
+  if [[ "${NON_INTERACTIVE}" -ne 1 ]]; then
+    echo -ne "    ${YELLOW}?${RESET} Törlöd a fenti keretfájlokat? [${BOLD}i${RESET}/${BOLD}n${RESET}]: "
+    read -r answer
+    case "$(lower "${answer}")" in
+      i|igen) ;;
+      *) error "Eltávolítás megszakítva."; exit 1 ;;
+    esac
+  fi
+  if "${helper[@]}"; then
+    success "Eltávolítás kész."
+  else
+    error "Hiba történt az eltávolítás során!"
+    exit 1
+  fi
 }
 
 # Igaz, ha a megadott mappák közül legalább egy már létezik és nem üres.
@@ -585,32 +676,6 @@ has_existing_content() {
     fi
   done
   return 1
-}
-
-# Ütközés esetén rákérdez, és beállítja $CONFLICT_ANSWER-t (0=felülír, 1=kihagy, 2=megszakít).
-# A hívó felelőssége az exit / return / folytatás a válasz alapján.
-ask_conflict() {
-  local target="$1"
-  local type="$2"
-
-  # Nem interaktív módban NEM kérdezünk és NEM írunk felül csendben (LG20):
-  # `--force` nélkül megállunk. A csendes felülírás pont az a hibaosztály,
-  # ami miatt egy scriptelt telepítés visszafordíthatatlan kárt okozhat.
-  if [[ "${NON_INTERACTIVE}" -eq 1 ]]; then
-    if [[ "${FORCE}" -eq 1 ]]; then
-      CONFLICT_ANSWER=0
-      warn "Felülírás (--force): ${DIM}${target}${RESET} (${type})"
-    else
-      error "Már létezik: ${target} (${type})."
-      echo -e "  ${GRAY}Nem interaktív módban nem írom felül. Adj meg ${BOLD}--force${RESET}${GRAY}-ot,"
-      echo -e "  vagy futtasd a scriptet flagek nélkül, interaktív módban.${RESET}"
-      exit 1
-    fi
-    return 0
-  fi
-
-  CONFLICT_ANSWER=0
-  handle_conflict "${target}" "${type}" || CONFLICT_ANSWER=$?
 }
 
 # ── Codex ↔ Antigravity kölcsönös kizárás ─────────────────────────────────────
@@ -652,181 +717,57 @@ check_mutual_exclusion() {
 
 # ── Google Antigravity Telepítés ──────────────────────────────
 install_antigravity() {
-  local agents_dest="${PROJECT_PATH}/.agents/agents"
-  local skills_dest="${PROJECT_PATH}/.agents/skills"
 
   # ── Codex ↔ Antigravity kölcsönös kizárás ──
   check_mutual_exclusion "${PROJECT_PATH}/.codex/agents" "Codex CLI"
 
-  # ── .agents mappa létrehozás ──
-  if [[ ! -d "${PROJECT_PATH}/.agents" ]]; then
-    mkdir -p "${PROJECT_PATH}/.agents"
-    success ".agents/ mappa létrehozva"
-  fi
-
-  # ── Ütközés ellenőrzés ──
-  if has_existing_content "${agents_dest}" "${skills_dest}"; then
-    ask_conflict ".agents/agents és .agents/skills" "mappa"
-    case "${CONFLICT_ANSWER}" in
-      1)
-        warn "Antigravity telepítés kihagyva, a meglévő fájlok érintetlenek."
-        INSTALL_STATUS="skipped"
-        return 0
-        ;;
-      2)
-        error "Telepítés megszakítva."
-        exit 1
-        ;;
-    esac
-  fi
 
   # ── Agents & Skills ──
   echo ""
   echo -e "  ${BLUE}📦 Antigravity Agent-ek és Skill-ek telepítése${RESET}"
   separator
 
-  info "Fájlok másolása és modellek konfigurálása..."
-  if python3 "${SCRIPT_DIR}/prompts/scripts/install-helper.py" "${PLATFORM_CHOICE}" "${SCRIPT_DIR}" "${PROJECT_PATH}" "${PROMPT_LANG_CHOICE}" "${PROJECT_LANG_CHOICE}" "${HELPER_CI_ARGS[@]}"; then
-    success "Antigravity ágensek és skillek sikeresen konfigurálva és másolva!"
-    INSTALL_STATUS="done"
-  else
-    error "Hiba történt a fájlok másolása során!"
-    exit 1
-  fi
+  run_helper_install "Antigravity ágensek és skillek sikeresen konfigurálva és másolva!"
 }
 
 # ── Claude Code Telepítés ─────────────────────────────────────
 install_claude() {
-  local agents_dest="${PROJECT_PATH}/.claude/agents"
-  local skills_dest="${PROJECT_PATH}/.claude/skills"
 
-  # ── .claude mappa létrehozás ──
-  if [[ ! -d "${PROJECT_PATH}/.claude" ]]; then
-    mkdir -p "${PROJECT_PATH}/.claude"
-    success ".claude/ mappa létrehozva"
-  fi
-
-  # ── Ütközés ellenőrzés ──
-  if has_existing_content "${agents_dest}" "${skills_dest}"; then
-    ask_conflict ".claude/agents és .claude/skills" "mappa"
-    case "${CONFLICT_ANSWER}" in
-      1)
-        warn "Claude telepítés kihagyva, a meglévő fájlok érintetlenek."
-        INSTALL_STATUS="skipped"
-        return 0
-        ;;
-      2)
-        error "Telepítés megszakítva."
-        exit 1
-        ;;
-    esac
-  fi
 
   # ── Agents & Skills ──
   echo ""
   echo -e "  ${BLUE}📦 Claude Agent-ek és Skill-ek telepítése (.claude/)${RESET}"
   separator
 
-  info "Fájlok másolása és modellek konfigurálása..."
-  if python3 "${SCRIPT_DIR}/prompts/scripts/install-helper.py" "claude" "${SCRIPT_DIR}" "${PROJECT_PATH}" "${PROMPT_LANG_CHOICE}" "${PROJECT_LANG_CHOICE}" "${HELPER_CI_ARGS[@]}"; then
-    success "Claude ágensek és skillek sikeresen konfigurálva és másolva!"
-    INSTALL_STATUS="done"
-  else
-    error "Hiba történt a fájlok másolása során!"
-    exit 1
-  fi
+  run_helper_install "Claude ágensek és skillek sikeresen konfigurálva és másolva!"
 }
 
 # ── GitHub Copilot Telepítés ──────────────────────────────────
 install_copilot() {
-  local agents_dest="${PROJECT_PATH}/.github/agents"
-  local skills_dest="${PROJECT_PATH}/.github/skills"
-  # a régi alak (utasításfájlok) — a telepítő eltávolítja a keret fájljait belőle
-  local instructions_dest="${PROJECT_PATH}/.github/instructions"
 
-  # ── .github mappa létrehozás ──
-  if [[ ! -d "${PROJECT_PATH}/.github" ]]; then
-    mkdir -p "${PROJECT_PATH}/.github"
-    success ".github/ mappa létrehozva"
-  fi
-
-  # ── Ütközés ellenőrzés ──
-  if has_existing_content "${agents_dest}" "${skills_dest}" "${instructions_dest}"; then
-    ask_conflict ".github/agents és .github/skills" "mappa"
-    case "${CONFLICT_ANSWER}" in
-      1)
-        warn "Copilot telepítés kihagyva, a meglévő fájlok érintetlenek."
-        INSTALL_STATUS="skipped"
-        return 0
-        ;;
-      2)
-        error "Telepítés megszakítva."
-        exit 1
-        ;;
-    esac
-  fi
 
   # ── Agents & Skills ──
   echo ""
   echo -e "  ${BLUE}📦 Copilot ágensek és skillek telepítése (.github/)${RESET}"
   separator
 
-  info "Fájlok másolása és modellek konfigurálása..."
-  if python3 "${SCRIPT_DIR}/prompts/scripts/install-helper.py" "copilot" "${SCRIPT_DIR}" "${PROJECT_PATH}" "${PROMPT_LANG_CHOICE}" "${PROJECT_LANG_CHOICE}" "${HELPER_CI_ARGS[@]}"; then
-    success "Copilot ágensek és skillek sikeresen konfigurálva és másolva!"
-    INSTALL_STATUS="done"
-  else
-    error "Hiba történt a fájlok másolása során!"
-    exit 1
-  fi
+  run_helper_install "Copilot ágensek és skillek sikeresen konfigurálva és másolva!"
 }
 
 # ── Cursor Telepítés ──────────────────────────────────────────
 install_cursor() {
-  local agents_dest="${PROJECT_PATH}/.cursor/agents"
-  local skills_dest="${PROJECT_PATH}/.cursor/skills"
 
-  # ── .cursor mappa létrehozás ──
-  if [[ ! -d "${PROJECT_PATH}/.cursor" ]]; then
-    mkdir -p "${PROJECT_PATH}/.cursor"
-    success ".cursor/ mappa létrehozva"
-  fi
-
-  # ── Ütközés ellenőrzés ──
-  if has_existing_content "${agents_dest}" "${skills_dest}"; then
-    ask_conflict ".cursor/agents és .cursor/skills" "mappa"
-    case "${CONFLICT_ANSWER}" in
-      1)
-        warn "Cursor telepítés kihagyva, a meglévő fájlok érintetlenek."
-        INSTALL_STATUS="skipped"
-        return 0
-        ;;
-      2)
-        error "Telepítés megszakítva."
-        exit 1
-        ;;
-    esac
-  fi
 
   # ── Agents & Skills ──
   echo ""
   echo -e "  ${BLUE}📦 Cursor Subagent-ek és Skill-ek telepítése (.cursor/)${RESET}"
   separator
 
-  info "Fájlok másolása és modellek konfigurálása..."
-  if python3 "${SCRIPT_DIR}/prompts/scripts/install-helper.py" "cursor" "${SCRIPT_DIR}" "${PROJECT_PATH}" "${PROMPT_LANG_CHOICE}" "${PROJECT_LANG_CHOICE}" "${HELPER_CI_ARGS[@]}"; then
-    success "Cursor rule-ok és command-ok sikeresen konfigurálva és másolva!"
-    INSTALL_STATUS="done"
-  else
-    error "Hiba történt a fájlok másolása során!"
-    exit 1
-  fi
+  run_helper_install "Cursor rule-ok és command-ok sikeresen konfigurálva és másolva!"
 }
 
 # ── Codex CLI Telepítés ───────────────────────────────────────
 install_codex() {
-  local agents_dest="${PROJECT_PATH}/.codex/agents"
-  local skills_dest="${PROJECT_PATH}/.agents/skills"
 
   # ── Codex ↔ Antigravity kölcsönös kizárás ──
   check_mutual_exclusion "${PROJECT_PATH}/.agents/agents" "Google Antigravity CLI"
@@ -849,41 +790,13 @@ install_codex() {
     esac
   fi
 
-  # ── .codex mappa létrehozás ──
-  if [[ ! -d "${PROJECT_PATH}/.codex" ]]; then
-    mkdir -p "${PROJECT_PATH}/.codex"
-    success ".codex/ mappa létrehozva"
-  fi
-
-  # ── Ütközés ellenőrzés ──
-  if has_existing_content "${agents_dest}" "${skills_dest}"; then
-    ask_conflict ".codex/agents és .agents/skills" "mappa"
-    case "${CONFLICT_ANSWER}" in
-      1)
-        warn "Codex telepítés kihagyva, a meglévő fájlok érintetlenek."
-        INSTALL_STATUS="skipped"
-        return 0
-        ;;
-      2)
-        error "Telepítés megszakítva."
-        exit 1
-        ;;
-    esac
-  fi
 
   # ── Agents & Skills ──
   echo ""
   echo -e "  ${BLUE}📦 Codex Subagent-ek (.codex/agents/) és Skill-ek (.agents/skills/) telepítése${RESET}"
   separator
 
-  info "Fájlok másolása és modellek konfigurálása..."
-  if python3 "${SCRIPT_DIR}/prompts/scripts/install-helper.py" "codex" "${SCRIPT_DIR}" "${PROJECT_PATH}" "${PROMPT_LANG_CHOICE}" "${PROJECT_LANG_CHOICE}" "${HELPER_CI_ARGS[@]}"; then
-    success "Codex subagentek (TOML) és skillek sikeresen konfigurálva és másolva!"
-    INSTALL_STATUS="done"
-  else
-    error "Hiba történt a fájlok másolása során!"
-    exit 1
-  fi
+  run_helper_install "Codex subagentek (TOML) és skillek sikeresen konfigurálva és másolva!"
 }
 
 # ── 3. lépés: Másolás és Konfigurálás (Orchestrator) ─────────────────────────
@@ -909,15 +822,6 @@ show_summary() {
   echo ""
   separator
   echo ""
-
-  if [[ "${INSTALL_STATUS}" == "skipped" ]]; then
-    echo -e "  ${YELLOW}${BOLD}⚠ Telepítés kihagyva${RESET}"
-    echo ""
-    echo -e "  ${GRAY}A meglévő fájlokat nem módosítottam. Futtasd újra a scriptet"
-    echo -e "  és válaszd a ${BOLD}felülírás${GRAY} opciót, ha frissíteni szeretnéd őket.${RESET}"
-    echo ""
-    return 0
-  fi
 
   echo -e "  ${GREEN}${BOLD}🎉 Telepítés kész!${RESET}"
   echo ""
@@ -1043,7 +947,12 @@ Flagek:
   --prompt-lang <nyelv>  hu | en    — az ágens INSTRUKCIÓINAK nyelve   (default: en)
   --project-lang <nyelv> hu | en    — amit az ágens ÍR a projektbe     (default: hu)
   --path <útvonal>       a célprojekt könyvtára
-  --force                ütközésnél felülír (enélkül nem interaktív módban MEGÁLL)
+  --force                a helyben módosított keretfájlokat felülírja (enélkül nem
+                         interaktív módban MEGÁLL); a projekt saját, ütköző fájljait
+                         ezzel sem írja felül
+  --uninstall            a platform eltávolítása a fájllista alapján (a módosított
+                         keretfájlok és a projekt fájljai maradnak); a --platform és a
+                         --path nélkül interaktívan kérdez
   --sdd-mode <mód>       isolated | centralized                       (default: isolated)
                          `centralized` esetén jön létre a `.ci/` mappa
   --ci-agent <név>       claude-code | cursor | copilot | antigravity | command
@@ -1073,6 +982,7 @@ Megjegyzés:
 
 Példa:
   ./install.sh --platform claude --prompt-lang en --project-lang hu --path ~/projekt
+  ./install.sh --uninstall --platform claude --path ~/projekt
   ./install.sh --platform claude --path . --force \
                --sdd-mode centralized --ci-agent claude-code
 USAGE
@@ -1111,6 +1021,8 @@ parse_args() {
         PROJECT_PATH="$2"; NON_INTERACTIVE=1; shift 2 ;;
       --force)
         FORCE=1; NON_INTERACTIVE=1; shift ;;
+      --uninstall)
+        UNINSTALL=1; shift ;;
       --sdd-mode)
         [[ -n "${2:-}" ]] || { error "A --sdd-mode után hiányzik az érték."; exit 2; }
         case "$2" in
@@ -1194,6 +1106,13 @@ parse_args() {
 # ── Főprogram ───────────────────────────────────────────────────────────────
 main() {
   parse_args "$@"
+  if [[ "${UNINSTALL}" -eq 1 ]]; then
+    show_logo
+    [[ -n "${PROJECT_PATH}" ]] || ask_project_path
+    [[ -n "${PLATFORM_CHOICE}" ]] || ask_agent_platform
+    uninstall_platform
+    return 0
+  fi
   check_legacy_antigravity_flag
   show_logo
   show_welcome

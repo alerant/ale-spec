@@ -41,6 +41,15 @@ BeforeAll {
         return [pscustomobject]@{ Code = $code; Out = (Strip $out) }
     }
 
+    # A célprojekt egy nyilvántartása (`alespec-install.json`), objektumként.
+    function Get-Reg([string]$Rel) { return Get-Content (Join-Path $script:PROJ $Rel) -Raw | ConvertFrom-Json }
+
+    # A fa összes fájljának hash-e, egy szövegben (az „érintetlen” próbához).
+    function Get-TreeHash([string]$Dir) {
+        return (Get-ChildItem -Recurse -File -Force $Dir | Sort-Object FullName |
+                ForEach-Object { "$($_.FullName) $((Get-FileHash -Algorithm SHA256 $_.FullName).Hash)" }) -join "`n"
+    }
+
     function Install-Ok([string[]]$ArgList) {
         $r = Invoke-Install -ArgList ($ArgList + @('-Path', $script:PROJ))
         if ($r.Code -ne 0) { throw "a telepítés bukott (rc=$($r.Code)):`n$($r.Out)" }
@@ -177,21 +186,29 @@ Describe 'install.ps1' {
         $r.Out | Should -Match 'A megadott celprojekt nem letezik:'
     }
 
-    # @case T1-018 switches=Force errors="Már létezik:"
-    It 'T1-018 második telepítés -Force nélkül → exit 1, érintetlen' {
+    # @case T1-018 switches=Force errors="Helyben módosított keretfájlok: nem interaktív módban nem írom felül őket." platforms=copilot
+    It 'T1-018 helyben módosított keretfájl: -Force nélkül megáll, a fájl nevével, érintetlen' {
+        Install-Ok @('-Platform', 'claude') | Out-Null
         Install-Ok @('-Platform', 'claude') | Out-Null
         Set-Content (Join-Path $PROJ '.claude/skills/as-version/SKILL.md') 'saját'
         $r = Invoke-Install -ArgList @('-Platform', 'claude', '-Path', $PROJ)
         $r.Code | Should -Be 1
-        $r.Out | Should -Match 'Már létezik:'
+        $r.Out | Should -Match 'Helyben módosított keretfájlok: nem interaktív módban nem írom felül őket.'
+        $r.Out | Should -Match ([regex]::Escape('.claude/skills/as-version/SKILL.md'))
         (Get-Content (Join-Path $PROJ '.claude/skills/as-version/SKILL.md') -Raw).Trim() | Should -Be 'saját'
+        Set-Content (Join-Path $PROJ '.alespec-secrets/README.md') 'saját'
+        $r = Invoke-Install -ArgList @('-Platform', 'copilot', '-Path', $PROJ)
+        $r.Code | Should -Be 1
+        $r.Out | Should -Match ([regex]::Escape('.alespec-secrets/README.md'))
+        Join-Path $PROJ '.github/alespec-install.json' | Should -Not -Exist
     }
 
     # @case T1-019 switches=Force
-    It 'T1-019 második telepítés -Force-szal → felülír' {
+    It 'T1-019 helyben módosított keretfájl -Force-szal: felülírja, a napló kiírja' {
         Install-Ok @('-Platform', 'claude') | Out-Null
         Set-Content (Join-Path $PROJ '.claude/skills/as-version/SKILL.md') 'saját'
-        Install-Ok @('-Platform', 'claude', '-Force') | Out-Null
+        $r = Install-Ok @('-Platform', 'claude', '-Force')
+        $r.Out | Should -Match ([regex]::Escape('Felülírva (helyben módosított keretfájl): .claude/skills/as-version/SKILL.md'))
         (Get-Content (Join-Path $PROJ '.claude/skills/as-version/SKILL.md') -Raw).Trim() | Should -Not -Be 'saját'
     }
 
@@ -456,11 +473,12 @@ Describe 'install.ps1' {
     }
 
     # @case T1-059 errors="Telepítés megszakítva."
-    It 'T1-059 interaktív ütközés: kihagyás, megszakítás, felülírás' {
+    It 'T1-059 interaktív, helyben módosított keretfájl: megtartás, megszakítás, felülírás' {
         Install-Ok @('-Platform', 'claude') | Out-Null
         Set-Content (Join-Path $PROJ '.claude/skills/as-version/SKILL.md') 'saját'
-        $r = Invoke-Install -Stdin @($PROJ, '4', '', '', '', 'k')
+        $r = Invoke-Install -Stdin @($PROJ, '4', '', '', '', 't')
         $r.Code | Should -Be 0
+        $r.Out | Should -Match ([regex]::Escape('Megtartva (helyben módosított keretfájl): .claude/skills/as-version/SKILL.md'))
         (Get-Content (Join-Path $PROJ '.claude/skills/as-version/SKILL.md') -Raw).Trim() | Should -Be 'saját'
         $r = Invoke-Install -Stdin @($PROJ, '4', '', '', '', 'm')
         $r.Code | Should -Be 1
@@ -616,5 +634,176 @@ Describe 'install.ps1' {
         $script:INSTALL = Join-Path $arch 'install.ps1'
         Install-Ok @('-Platform', 'claude', '-Force') | Out-Null
         (Get-Content (Join-Path $PROJ '.claude/alespec-install.json') -Raw | ConvertFrom-Json).version | Should -Be 'v9.9.9'
+    }
+
+    # ── a fájllista: módosítás, takarítás, eltávolítás, ütközés, több platform ──
+
+    # @case T1-081 ci=claude-code
+    It 'T1-081 a nyilvántartás fájllistája: minden keretfájl helyes sha256-tal; a projekt- és a közös fájl nincs benne' {
+        Install-Ok @('-Platform', 'claude', '-SddMode', 'centralized', '-CiAgent', 'claude-code') | Out-Null
+        $d = Get-Reg '.claude/alespec-install.json'
+        $d.schema | Should -Be 2
+        foreach ($p in $d.files.PSObject.Properties) {
+            (Get-FileHash -Algorithm SHA256 (Join-Path $PROJ $p.Name)).Hash.ToLower() | Should -Be $p.Value
+        }
+        $names = @($d.files.PSObject.Properties.Name)
+        $names | Should -Contain '.alespec-secrets/README.md'
+        $names | Should -Contain '.ci/ci-run-skill.sh'
+        $names | Should -Not -Contain '.alespec-hooks/sandbox.sh'
+        $names | Should -Not -Contain '.claude/settings.json'
+        $names | Should -Not -Contain '.gitignore'
+    }
+
+    # @case T1-082 ci=claude-code platforms=copilot
+    It 'T1-082 a forrásból megszűnt keretfájl: törlődik; módosítva marad; a másik platformé nem törlődik' {
+        Install-Ok @('-Platform', 'claude', '-SddMode', 'centralized', '-CiAgent', 'claude-code') | Out-Null
+        Install-Ok @('-Platform', 'copilot', '-SddMode', 'centralized', '-CiAgent', 'claude-code') | Out-Null
+        Add-Content (Join-Path $PROJ '.claude/scripts/round-log.py') '# saját'
+        foreach ($f in 'prompts/scripts/round-log.py', 'prompts/scripts/dod-check.py', 'prompts/ci/ci-status.sh') { Remove-Item (Join-Path $SRC $f) }
+        $r = Install-Ok @('-Platform', 'claude', '-SddMode', 'centralized', '-CiAgent', 'claude-code')
+        $r.Out | Should -Match ([regex]::Escape('Eltávolítva (a forrásból megszűnt keretfájl): .claude/scripts/dod-check.py'))
+        $r.Out | Should -Match 'Elárvult, helyben módosított keretfájl'
+        Join-Path $PROJ '.claude/scripts/dod-check.py' | Should -Not -Exist
+        Join-Path $PROJ '.claude/scripts/round-log.py' | Should -Exist
+        Join-Path $PROJ '.ci/ci-status.sh' | Should -Exist
+        @((Get-Reg '.claude/alespec-install.json').files.PSObject.Properties.Name) | Should -Not -Contain '.ci/ci-status.sh'
+        @((Get-Reg '.github/alespec-install.json').files.PSObject.Properties.Name) | Should -Contain '.ci/ci-status.sh'
+    }
+
+    # @case T1-083 switches=Uninstall ci=claude-code platforms=copilot errors="Nincs mit eltávolítani"
+    It 'T1-083 -Uninstall: a változatlan keretfájl törlődik; a módosított, a megosztott és a projekt fájljai maradnak' {
+        Install-Ok @('-Platform', 'claude', '-SddMode', 'centralized', '-CiAgent', 'claude-code') | Out-Null
+        Install-Ok @('-Platform', 'copilot', '-SddMode', 'centralized', '-CiAgent', 'claude-code') | Out-Null
+        Add-Content (Join-Path $PROJ '.claude/skills/as-version/SKILL.md') 'saját'
+        Set-Content (Join-Path $PROJ '.alespec-secrets/token') 'titok'
+        $r = Invoke-Install -ArgList @('-Uninstall', '-Platform', 'claude', '-Path', $PROJ)
+        $r.Code | Should -Be 0
+        $r.Out | Should -Match 'Megmaradt — helyben módosított keretfájl'
+        Join-Path $PROJ '.claude/alespec-install.json' | Should -Not -Exist
+        Join-Path $PROJ '.claude/skills/as-07-validate' | Should -Not -Exist
+        Join-Path $PROJ '.claude/skills/as-version/SKILL.md' | Should -Exist
+        Join-Path $PROJ '.alespec-secrets/README.md' | Should -Exist
+        Join-Path $PROJ '.ci/ci-run-skill.sh' | Should -Exist
+        $r = Invoke-Install -ArgList @('-Uninstall', '-Platform', 'copilot', '-Path', $PROJ)
+        $r.Code | Should -Be 0
+        Join-Path $PROJ '.github' | Should -Not -Exist
+        Join-Path $PROJ '.alespec-secrets/README.md' | Should -Not -Exist
+        Join-Path $PROJ '.ci' | Should -Not -Exist
+        Join-Path $PROJ '.alespec-secrets/token' | Should -Exist
+        Join-Path $PROJ '.alespec-hooks/sandbox.sh' | Should -Exist
+        Get-Content (Join-Path $PROJ '.gitignore') | Should -Contain '.alespec-secrets/*'
+        Get-Content (Join-Path $PROJ '.claude/settings.json') -Raw | Should -Match ([regex]::Escape('Read(./.alespec-secrets/**)'))
+        $r = Invoke-Install -ArgList @('-Uninstall', '-Platform', 'copilot', '-Path', $PROJ)
+        $r.Code | Should -Be 1
+        $r.Out | Should -Match 'Nincs mit eltávolítani'
+    }
+
+    # @case T1-084 errors="Ütköző fájlok: a keret a projekt saját fájljait nem írja felül, -Force mellett sem."
+    It 'T1-084 ütköző projektfájl a keret helyén: nem interaktívan megáll, -Force-szal is; interaktívan kihagyható' {
+        New-Item -ItemType Directory -Force (Join-Path $PROJ '.claude/agents') | Out-Null
+        Set-Content (Join-Path $PROJ '.claude/agents/reviewer.md') 'saját'
+        $r = Invoke-Install -ArgList @('-Platform', 'claude', '-Path', $PROJ)
+        $r.Code | Should -Be 1
+        $r.Out | Should -Match 'Ütköző fájlok: a keret a projekt saját fájljait nem írja felül, -Force mellett sem.'
+        $r.Out | Should -Match ([regex]::Escape('.claude/agents/reviewer.md'))
+        $r = Invoke-Install -ArgList @('-Platform', 'claude', '-Path', $PROJ, '-Force')
+        $r.Code | Should -Be 1
+        Join-Path $PROJ '.claude/alespec-install.json' | Should -Not -Exist
+        $r = Invoke-Install -Stdin @($PROJ, '4', '', '', '', 'm')
+        $r.Code | Should -Be 1
+        $r.Out | Should -Match 'Telepítés megszakítva.'
+        $r = Invoke-Install -Stdin @($PROJ, '4', '', '', '', 'k')
+        $r.Code | Should -Be 0
+        $r.Out | Should -Match 'Kihagyva \(a projekt saját fájljai'
+        (Get-Content (Join-Path $PROJ '.claude/agents/reviewer.md') -Raw).Trim() | Should -Be 'saját'
+        @((Get-Reg '.claude/alespec-install.json').files.PSObject.Properties.Name) | Should -Not -Contain '.claude/agents/reviewer.md'
+    }
+
+    # @case T1-085 ci=claude-code errors="Régi telepítés (nincs fájllista): töröld a fenti keret-mappákat, majd telepíts újra."
+    It 'T1-085 régi, fájllista nélküli telepítés: megáll a teendővel, semmit nem ír (centralizált -Force mellett is)' {
+        Install-Ok @('-Platform', 'claude') | Out-Null
+        $f = Join-Path $PROJ '.claude/alespec-install.json'
+        $d = Get-Content $f -Raw | ConvertFrom-Json
+        $d.PSObject.Properties.Remove('schema'); $d.PSObject.Properties.Remove('files')
+        $d | ConvertTo-Json -Depth 5 | Set-Content $f
+        $before = Get-TreeHash $PROJ
+        $r = Invoke-Install -ArgList @('-Platform', 'claude', '-Path', $PROJ, '-Force', '-SddMode', 'centralized', '-CiAgent', 'claude-code')
+        $r.Code | Should -Be 1
+        $r.Out | Should -Match ([regex]::Escape('Régi telepítés (nincs fájllista): töröld a fenti keret-mappákat, majd telepíts újra.'))
+        $r.Out | Should -Match ([regex]::Escape('.claude/skills'))
+        $r = Invoke-Install -Stdin @($PROJ, '4', '', '', '')
+        $r.Code | Should -Be 1
+        $r.Out | Should -Match 'Régi telepítés'
+        Get-TreeHash $PROJ | Should -Be $before
+        Remove-Item -Recurse -Force (Join-Path $PROJ '.claude')
+        New-Item -ItemType Directory -Force (Join-Path $PROJ '.claude/agents') | Out-Null
+        Set-Content (Join-Path $PROJ '.claude/agents/reviewer.md') 'saját'
+        $r = Invoke-Install -ArgList @('-Platform', 'claude', '-Path', $PROJ, '-Force', '-SddMode', 'centralized', '-CiAgent', 'claude-code')
+        $r.Code | Should -Be 1
+        $r.Out | Should -Match 'Ütköző fájlok'
+    }
+
+    # @case T1-086 ci=claude-code,cursor platforms=claude,antigravity,copilot,codex
+    It 'T1-086 több platform egy projektben: egymás után ütközés nélkül; a megosztott keretfájl hash-e mindenhol azonos' {
+        New-Item -ItemType Directory -Force (Join-Path $PROJ '.alespec-secrets') | Out-Null
+        Set-Content (Join-Path $PROJ '.alespec-secrets/README.md') 'régi README'
+        foreach ($p in 'claude', 'antigravity', 'copilot') {
+            $r = Invoke-Install -ArgList @('-Platform', $p, '-Path', $PROJ, '-SddMode', 'centralized', '-CiAgent', 'claude-code')
+            $r.Code | Should -Be 0
+        }
+        foreach ($f in '.alespec-secrets/README.md', '.ci/ci-run-skill.sh') {
+            $a = (Get-Reg '.claude/alespec-install.json').files.$f
+            (Get-Reg '.agents/alespec-install.json').files.$f | Should -Be $a
+            (Get-Reg '.github/alespec-install.json').files.$f | Should -Be $a
+        }
+        $r = Invoke-Install -ArgList @('-Platform', 'claude', '-Path', $PROJ, '-SddMode', 'centralized', '-CiAgent', 'cursor')
+        $r.Code | Should -Be 0
+        $r.Out | Should -Match ([regex]::Escape('Megosztott keretfájl új tartalommal (a többi platform nyilvántartásában is frissítve): .ci/ci-run-skill.sh'))
+        $new = (Get-FileHash -Algorithm SHA256 (Join-Path $PROJ '.ci/ci-run-skill.sh')).Hash.ToLower()
+        (Get-Reg '.agents/alespec-install.json').files.'.ci/ci-run-skill.sh' | Should -Be $new
+        (Get-Reg '.github/alespec-install.json').files.'.ci/ci-run-skill.sh' | Should -Be $new
+        $r = Invoke-Install -ArgList @('-Platform', 'codex', '-Path', $PROJ, '-Force', '-SddMode', 'centralized', '-CiAgent', 'cursor')
+        $r.Code | Should -Be 0
+        @((Get-Reg '.agents/alespec-install.json').files.PSObject.Properties.Name) | Should -Not -Contain '.agents/skills/as-version/SKILL.md'
+        @((Get-Reg '.agents/alespec-install.json').displaced) | Should -Contain '.agents/skills/as-version/SKILL.md'
+        $r = Invoke-Install -ArgList @('-Platform', 'antigravity', '-Path', $PROJ, '-Force', '-SddMode', 'centralized', '-CiAgent', 'cursor')
+        $r.Code | Should -Be 0
+        @((Get-Reg '.codex/alespec-install.json').displaced) | Should -Contain '.agents/skills/as-version/SKILL.md'
+        $r = Invoke-Install -ArgList @('-Uninstall', '-Platform', 'antigravity', '-Path', $PROJ)
+        $r.Code | Should -Be 0
+        Join-Path $PROJ '.agents/skills/as-version/SKILL.md' | Should -Not -Exist
+        $r = Invoke-Install -ArgList @('-Platform', 'codex', '-Path', $PROJ, '-SddMode', 'centralized', '-CiAgent', 'cursor')
+        $r.Code | Should -Be 0
+        Join-Path $PROJ '.agents/skills/as-version/SKILL.md' | Should -Exist
+        @((Get-Reg '.codex/alespec-install.json').files.PSObject.Properties.Name) | Should -Contain '.agents/skills/as-version/SKILL.md'
+    }
+
+    # @case T1-087 switches=Uninstall errors="Eltávolítás megszakítva.|Régi telepítés (nincs fájllista): a fenti keret-mappákat kézzel töröld.|Hiba történt az eltávolítás során!"
+    It 'T1-087 -Uninstall interaktívan: lista, kérdés; régi telepítésen és helper-hibánál megáll' {
+        Install-Ok @('-Platform', 'claude') | Out-Null
+        $r = Invoke-Install -ArgList @('-Uninstall') -Stdin @($PROJ, '4', 'n')
+        $r.Code | Should -Be 1
+        $r.Out | Should -Match 'Törlődik \(változatlan keretfájl\)'
+        $r.Out | Should -Match 'Eltávolítás megszakítva.'
+        Join-Path $PROJ '.claude/alespec-install.json' | Should -Exist
+        $bin = New-TempDir
+        $py = (Get-Command python3).Source
+        Set-Content -Path (Join-Path $bin 'python3') -Value ("#!/bin/sh`ncase "" `$* "" in *"" --uninstall ""*) case "" `$* "" in *"" --plan ""*) ;; *) exit 1 ;; esac ;; esac`nexec $py ""`$@""")
+        & chmod +x (Join-Path $bin 'python3')
+        $r = Invoke-Install -ArgList @('-Uninstall', '-Platform', 'claude', '-Path', $PROJ) -Env @{ PATH = "$($bin):$($env:PATH)" }
+        $r.Code | Should -Be 1
+        $r.Out | Should -Match 'Hiba történt az eltávolítás során!'
+        $r = Invoke-Install -ArgList @('-Uninstall') -Stdin @($PROJ, '4', 'i')
+        $r.Code | Should -Be 0
+        $r.Out | Should -Match 'Eltávolítás kész.'
+        Join-Path $PROJ '.claude/alespec-install.json' | Should -Not -Exist
+        Install-Ok @('-Platform', 'claude') | Out-Null
+        $f = Join-Path $PROJ '.claude/alespec-install.json'
+        $d = Get-Content $f -Raw | ConvertFrom-Json
+        $d.PSObject.Properties.Remove('schema')
+        $d | ConvertTo-Json -Depth 5 | Set-Content $f
+        $r = Invoke-Install -ArgList @('-Uninstall', '-Platform', 'claude', '-Path', $PROJ)
+        $r.Code | Should -Be 1
+        $r.Out | Should -Match ([regex]::Escape('Régi telepítés (nincs fájllista): a fenti keret-mappákat kézzel töröld.'))
     }
 }

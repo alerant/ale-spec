@@ -100,7 +100,7 @@ If you use the **Codex CLI**, the installer works into two different places, bec
    * During a run the subagents can be listed with the `/agent` command, and you can switch between them.
 2. **Skills → `.agents/skills/as-<name>/SKILL.md`.** Codex reads the **project-level** skills from the `.agents/skills/` folder (`.codex/skills` is only a legacy, user-level location — it is not found at project level). The skills are available as slash commands (e.g. `/as-analyze`).
 
-> ⚠️ **Codex ↔ Antigravity mutual exclusion.** The `.agents/skills/` folder is used by **both Codex AND Antigravity**, so in practice only one of the two can be installed into a given project. The installer watches for this: it warns you in advance when the platform is selected, and if the other platform is already present (`.codex/agents/` ↔ `.agents/agents/`), it asks before the installation whether you want to continue.
+> ⚠️ **Codex ↔ Antigravity mutual exclusion.** The `.agents/skills/` folder is used by **both Codex AND Antigravity**, so in practice only one of the two can be installed into a given project. The installer watches for this: it warns you in advance when the platform is selected, and if the other platform is already present (`.codex/agents/` ↔ `.agents/agents/`), it asks before the installation whether you want to continue. If you do, the overwritten `.agents/skills/` paths leave the file list (`alespec-install.json`) of the other platform: its uninstall does not delete them, its `/as-version --verify` shows them as missing, and its own reinstall brings back its own version.
 
 ---
 
@@ -112,8 +112,6 @@ If you use **GitHub Copilot**, the installer writes the skills and the subagents
 2. **Subagents → `.github/agents/<name>.agent.md`.** A skill starts a subagent by its name (e.g. `researcher`).
 
 **Models.** Copilot does **not** honour the `model` field of a `SKILL.md`: a phase skill runs on the model of the session (`--model`, `/model`). The `model` field of an `.agent.md`, however, takes effect — the subagents run on the model given in the `copilot` block of `models.json`.
-
-> ⚠️ **Updating an old installation.** Earlier Copilot installations of the framework wrote the skills as `.github/instructions/as-*.instructions.md` instruction files. Copilot loads these statically into every session, and together they exceed the usable context budget of the models: the CLI does not even start ("Static system messages and tool definitions exceed the model's usable context budget"). On reinstall the installer removes these files (it does not touch your own instruction files that the framework did not write), and at the end it checks with the output of `copilot instruction list` that no framework file is left loaded statically.
 
 > ⚠️ **Copilot also reads the skill folders of other platforms** (`.claude/skills/`, `.agents/skills/`). If the same skill name also exists under `.github/skills/`, the Copilot installation wins. But if only another platform (Claude Code, Codex, Antigravity) is installed in the project, Copilot picks up that platform's skills — with a different scripts folder and without the Copilot agents. **Copilot needs the Copilot installation**; installing another platform does not replace it, and the framework does not check this.
 

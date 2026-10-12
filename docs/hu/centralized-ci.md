@@ -264,7 +264,7 @@ sequenceDiagram
 | mi | kié | felülírja a telepítő? |
 |---|---|---|
 | **pipeline-fájl** (`.github/workflows/`, `azure-pipelines.yml`) | a **projekté** — titkok, runner pool, szervezeti szabályok | **soha** — a telepítő nem is hozza létre, csak mintát ad |
-| **`.ci/`** (`ci-run-skill.sh`, `ci-run-review-merge.sh`, `ci-status.sh`) | a **kereté** | **igen**, minden újratelepítéskor — **ne szerkeszd** |
+| **`.ci/`** (`ci-run-skill.sh`, `ci-run-review-merge.sh`, `ci-status.sh`) | a **kereté** (a platform fájllistájában, `alespec-install.json`) | **igen**, minden újratelepítéskor — **ne szerkeszd**: egy helyben módosított belépőn a `--force` nélküli telepítés megáll |
 | **platform scripts-mappa** (`.claude/scripts/`, …) | a kereté — ezt a **skillek** is használják, a lokális úton is | igen |
 
 A `.ci/` a **projekt gyökerében** él, nem az ágens-mappa alatt, két okból: a pipeline-fájl fix helyen van és nem ismerhet platformfüggő útvonalat; a tartalma pedig **ágens-specifikus**, nem platform-specifikus. A pont-prefix a névből mondja ki, hogy ez nem projekt-forrás, hanem telepített eszköz — a projekt nyugodtan gitignore-olhatja: ignorálva a telepítő létrehozza, commitolva felülírja.
@@ -368,6 +368,8 @@ A pipeline maga **rövid**, mert az egész vezénylés a `.ci/` belépőben él.
 ```
 
 Plusz egy ötödik, ami **mindig lefut**: egy `always()` ág, ami kiteszi a piros pipát, ha a fő script elszállt (timeout, OOM, runner-vesztés). Enélkül a PR a státusznévre kötött policy miatt **örökre, némán várna**. Ez a kiírás ezért **önálló scriptben** él (`.ci/ci-status.sh`) — ha abban a scriptben lenne, ami épp meghalt, nem lenne mivel kitenni. A `--only-if-missing` kapcsoló gondoskodik róla, hogy ez az ág ne írja felül a már kint lévő zöld pipát.
+
+**A `--force` nem ír felül mindent.** A pipeline újratelepítése a helyben módosított keretfájlokat felülírja, de két esetben megáll, érthető üzenettel: ha a célprojektben egy **régi, fájllista nélküli** telepítés áll (a nyilvántartásban nincs `"schema": 2`), és ha a keret egyik helyén **a projekt saját fájlja** áll (pl. egy saját `.claude/agents/<név>.md`). Mindkettő egyszeri, helyi teendő: a régi telepítés keret-mappáinak törlése és egy helyi újratelepítés commitolva, illetve a saját fájl átnevezése — a részletek a frissítés hibaelhárításában (P10-LINK).
 
 **A telepítő flagjeit a pipeline hordozza** (`--platform`, `--prompt-lang`, `--project-lang`, `--sdd-mode`, `--ci-agent`), négy szolgáltatónál külön. Ez a tulajdon-határ szerint rendben van, és **nem logika-duplikáció, hanem konfiguráció**; a klónozás pedig eleve deklaratív, minden CI natívan fejezi ki, és a `fetch-depth`/`ref`/`persist-credentials` **csak ott** állítható.
 

@@ -264,7 +264,7 @@ sequenceDiagram
 | what | whose | does the installer overwrite it? |
 |---|---|---|
 | **the pipeline file** (`.github/workflows/`, `azure-pipelines.yml`) | the **project's** — secrets, runner pool, organisational rules | **never** — the installer does not even create it, it only offers a template |
-| **`.ci/`** (`ci-run-skill.sh`, `ci-run-review-merge.sh`, `ci-status.sh`) | the **framework's** | **yes**, on every reinstall — **do not edit it** |
+| **`.ci/`** (`ci-run-skill.sh`, `ci-run-review-merge.sh`, `ci-status.sh`) | the **framework's** (in the platform's file list, `alespec-install.json`) | **yes**, on every reinstall — **do not edit it**: on a locally modified entry point an installation without `--force` stops |
 | **the platform scripts folder** (`.claude/scripts/`, …) | the framework's — the **skills** use these too, on the local route as well | yes |
 
 `.ci/` lives in the **project root**, not under the agent folder, for two reasons: the pipeline file sits at a fixed place and cannot know a platform-dependent path; and its content is **agent-specific**, not platform-specific. The dot prefix says in the name that this is not project source but an installed tool — the project may freely gitignore it: ignored, the installer creates it; committed, the installer overwrites it.
@@ -368,6 +368,8 @@ The pipeline itself is **short**, because all the orchestration lives in the `.c
 ```
 
 Plus a fifth one that **always runs**: an `always()` branch that writes the red check if the main script died (timeout, OOM, losing the runner). Without it, because of the policy bound to the status name, the PR would wait **forever, silently**. This is why writing the status lives in **its own script** (`.ci/ci-status.sh`) — if it lived inside the script that just died, there would be nothing left to write it with. The `--only-if-missing` switch makes sure this branch does not overwrite a green check that is already out.
+
+**`--force` does not overwrite everything.** The pipeline's reinstall overwrites the framework files modified locally, but it stops in two cases, with a clear message: if the target project has an **old installation without a file list** (no `"schema": 2` in the registry), and if **the project's own file** stands in one of the framework's places (e.g. an own `.claude/agents/<name>.md`). Both are a one-off local task: deleting the framework folders of the old installation and a local reinstall committed, or renaming the own file — the details are in the troubleshooting of updating (P10-LINK).
 
 **The pipeline carries the installer's flags** (`--platform`, `--prompt-lang`, `--project-lang`, `--sdd-mode`, `--ci-agent`), separately at each of the four providers. By the ownership boundary this is fine, and it is **not logic duplication but configuration**; cloning, moreover, is declarative by nature, every CI expresses it natively, and `fetch-depth`/`ref`/`persist-credentials` can **only** be set there.
 

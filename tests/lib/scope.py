@@ -37,11 +37,11 @@ _PLATFORM_FUNCS = {
     "codex": ("process_codex", "_build_codex_agent_toml", "_toml_basic_string",
               "_toml_multiline_string", "_split_agent_markdown"),
     "antigravity": ("process_antigravity", "antigravity_tools", "_antigravity_agent_files",
-                    "_frontmatter_tools", "_remove_stale_agent_file"),
+                    "_frontmatter_tools"),
     LEGACY_PLATFORM: ("write_antigravity_legacy_agent",),
     "cursor": ("process_cursor", "inject_cursor_agent", "cursor_available_models",
                "check_cursor_models"),
-    "copilot": ("process_copilot", "remove_copilot_instruction_skills",
+    "copilot": ("process_copilot",
                 "copilot_instruction_list", "check_copilot_instructions"),
 }
 

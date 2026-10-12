@@ -161,6 +161,7 @@ def check_install(combo, dest):
         info = json.loads(info_file.read_text(encoding="utf-8"))
         if info.get("platform") not in (plat, None) and plat != LEGACY_PLATFORM:
             problems.append(f"alespec-install.json: platform {info.get('platform')!r}")
+        problems += _check_registry(dest, info, info_file)
     except (OSError, ValueError) as exc:
         problems.append(f"alespec-install.json hiányzik vagy hibás: {exc}")
     # skillek
@@ -229,6 +230,33 @@ def check_install(combo, dest):
         if d.is_dir() and not (d / "README.md").is_file():
             problems.append(f"{d.name}/README.md: hiányzik")
     return problems
+
+
+# A projekt fájlja és a közös fájl: a telepítő írja, de nem tartja nyilván.
+UNTRACKED = {".alespec-hooks/sandbox.sh", ".gitignore", ".claude/settings.json"}
+
+
+def _check_registry(dest, info, info_file):
+    """A nyilvántartás fájllistája (`schema: 2`): minden kiírt keretfájl benne van, helyes
+    sha256-tal; a projekt- és a közös fájl nincs benne."""
+    out = []
+    files = info.get("files")
+    if info.get("schema") != 2 or not isinstance(files, dict):
+        return ["alespec-install.json: nincs `schema: 2` fájllista"]
+    on_disk = {p.relative_to(dest).as_posix() for p in dest.rglob("*")
+               if p.is_file() and "__pycache__" not in p.parts}
+    for rel, digest in files.items():
+        f = dest / rel
+        if not f.is_file():
+            out.append(f"alespec-install.json: a listában áll, de nincs a fán: {rel}")
+        elif hashlib.sha256(f.read_bytes()).hexdigest() != digest:
+            out.append(f"alespec-install.json: hibás sha256: {rel}")
+    for rel in sorted(UNTRACKED & set(files)):
+        out.append(f"alespec-install.json: projekt- vagy közös fájl a listában: {rel}")
+    registry = info_file.relative_to(dest).as_posix()
+    for rel in sorted(on_disk - set(files) - UNTRACKED - {registry}):
+        out.append(f"alespec-install.json: nincs a listában: {rel}")
+    return out
 
 
 def _placeholders(f, dest, text):
