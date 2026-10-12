@@ -103,6 +103,7 @@ CHAIN = [
                  commit(r"07-validate"), CLEAN]),
     Step(skill="08-doc-sync", state="after-07", answers="08-doc-sync", produces="after-08",
          checks=[file("docs-generated/system-overview.md"), file("docs-generated/architecture.md"),
+                 grep("docs-generated/system-overview.md", r"textkit|slugify"),
                  commit(r"08-doc-sync"), CLEAN]),
     Step(skill="09-merge-deploy-test", state="after-08", answers="09-merge-deploy-test", produces="after-09",
          checks=[branch(r"main"), grep("VERSION", r"^0\.2\.0$"),
@@ -162,6 +163,12 @@ EXTRA = [
                  commit(r"02-spec"), CLEAN]),
     Step(skill="brainstorm", state="after-00", answers="brainstorm",
          checks=[{"type": "glob", "path": ".as-brainstorm/brainstorm-*.md", "min": 1}]),
+    # Elvetett brainstorm: a két új szakasz kitöltve, a státusz `Elvetve`, átadás nincs.
+    Step(skill="brainstorm", variant="rejected", state="after-00", answers="brainstorm-rejected",
+         checks=[{"type": "glob", "path": ".as-brainstorm/brainstorm-*.md", "min": 1},
+                 cmd("bash", "-c", "grep -qiE '(Státusz|Status): *\\**(Elvetve|Rejected)' .as-brainstorm/brainstorm-*.md"),
+                 cmd("bash", "-c", "grep -qE '^## (7\\. Ellenérvek|7\\. Counterarguments)' .as-brainstorm/brainstorm-*.md"),
+                 cmd("bash", "-c", "grep -qE '^## (8\\. Miből látszik a siker|8\\. How success shows)' .as-brainstorm/brainstorm-*.md")]),
     Step(skill="cycle-status", state="after-05", args="{cycle}",
          checks=[{"type": "output", "any": [r"cycle-01"]}]),
     Step(skill="export-doc", state="after-08", answers="export-doc",
@@ -173,7 +180,18 @@ EXTRA = [
          checks=[{"type": "glob", "path": ".alespec-issues/[0-9]*.md", "min": 1}]),
     Step(skill="report-bug", state="after-06", answers="report-bug",
          checks=[{"type": "glob", "path": "{cycle}/bugfix-*/bug-report.md", "min": 1},
+                 field("{cycle}/bugfix-01/bug-report.md", "f_status", "bugfix_recorded"),
+                 grep("{cycle}/bugfix-01/bug-report.md", r"^\*\*{field:f_bug_verdict}:\*\*\s*\S"),
+                 grep("{cycle}/bugfix-01/bug-report.md", r"^\*\*{field:f_bug_severity}:\*\*\s*\S"),
                  commit(r"report-bug")]),
+    # „Nem hiba” ítélet: a spec éppen a bejelentett viselkedést írja elő — a hibajegy lezárva
+    # commitolódik, felfüggesztés nincs, a fázisok nem olvassák be.
+    Step(skill="report-bug", variant="not-a-bug", state="after-06", answers="report-bug-not-a-bug",
+         checks=[field("{cycle}/bugfix-01/bug-report.md", "f_status", "bugfix_not_a_bug"),
+                 grep("{cycle}/bugfix-01/bug-report.md",
+                      r"^\*\*{field:f_bug_verdict}:\*\*\s*`?{status:bug_verdict_expected}"),
+                 file("{cycle}/suspended.md", exists=False),
+                 commit(r"report-bug 01"), CLEAN]),
     # Az apró út: egy dokumentáció-szó, egy jóváhagyás, commit és fast-forward a fő ágra (az
     # ág törölve, a munkafa tiszta); a méret-őr változatában a túl nagy változás megáll:
     # nincs commit, a változás a munkafában marad, a záró üzenet a quick-flow-t ajánlja.

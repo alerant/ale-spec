@@ -225,7 +225,11 @@ def run_checks(ctx, step, combo, proj, meta, output=""):
             if not re.search(pattern, r.stdout, re.MULTILINE):
                 problems.append(f"nincs a mintára illeszkedő commit: {pattern!r}")
         elif kind == "output":
-            if not any(re.search(p, output, re.IGNORECASE) for p in chk["any"]):
+            found = any(re.search(p, output, re.IGNORECASE) for p in chk["any"])
+            if chk.get("absent"):
+                if found:
+                    problems.append(f"a kimenetben nem kellene állnia: {' / '.join(chk['any'])}")
+            elif not found:
                 problems.append(f"a kimenetben nincs: {' / '.join(chk['any'])}")
         elif kind == "grep":
             target = Path(proj) / path

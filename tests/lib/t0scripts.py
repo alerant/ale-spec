@@ -814,6 +814,26 @@ def _cp1252(ctx):
     return done(ctx, problems)
 
 
+def _pcm_generated_files(ctx):
+    """A szűk szabályú fázisok (`01`, `report-bug-fix`) commitja után a generált
+    `cycle-status.md` sem marad commitolatlanul — a munkafa tiszta."""
+    problems = []
+    root, c = _pcm_repo(ctx)
+    (root / c / "cycle-design-input.md").write_text("# design\n", encoding="utf-8")
+    (root / "specs" / "roadmap.md").write_text("# Roadmap\n\n## Cycle 01 — x\n\nmódosítva\n", encoding="utf-8")
+    r = _pcm(ctx, root, "--phase", "01", "--cycle", c, "--no-close")
+    dirty = git(root, "status", "--porcelain").stdout.strip()
+    if r.returncode != 0 or dirty:
+        problems.append(f"01: rc={r.returncode}, piszkos: {dirty!r}")
+    (root / c / "bugfix-01").mkdir()
+    (root / c / "bugfix-01" / "bug-report.md").write_text("# Hiba\n\n**Státusz:** Rögzítve\n", encoding="utf-8")
+    r = _pcm(ctx, root, "--phase", "report-bug-fix", "--cycle", c, "--bugfix", "01", "--no-close")
+    dirty = git(root, "status", "--porcelain").stdout.strip()
+    if r.returncode != 0 or dirty:
+        problems.append(f"report-bug-fix: rc={r.returncode}, piszkos: {dirty!r}")
+    return done(ctx, problems)
+
+
 def _phase_close_not_a_bug(ctx):
     """A „nem hiba” hibajegy után a `report-bug` farka nem ajánl szinkronizálást; a
     `Rögzítve` hibajegy (lezárt spec mellett) igen."""
@@ -879,6 +899,7 @@ CASES = [
     ("phase-commit/missing-script", _pcm_missing_script),
     ("phase-commit/quick-flow-message", _pcm_quick_flow),
     ("phase-commit/report-bug-secret", _pcm_bugfix_secret),
+    ("phase-commit/generated-files", _pcm_generated_files),
     ("secrets-check/paths", _sx_paths),
     ("round-log/items-file", _round_log_files),
     ("cycle-status/bug-results", _cs_bug_results),

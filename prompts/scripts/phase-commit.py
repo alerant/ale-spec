@@ -233,6 +233,14 @@ def stage_list(args, rule, cycle, root):
         paths = [f"{c}/bugfix-{args.bugfix}"]
     elif rule == "small-change":
         paths = [p for p in changed_paths(root) if not p.startswith("test-runs/")]
+    # A 4. lépés generált fájljai (`cycle-status.md`, `ale-spec.version`) minden ciklusmappás
+    # commitba bekerülnek — különben a szűk szabályú fázisok (`01`, a hibajegy, a jelölő) után
+    # a munkafa piszkos maradna.
+    if rule not in ("small-change", "roadmap") and (root / c).is_dir():
+        for gen in ("cycle-status.md", "ale-spec.version"):
+            g = f"{c}/{gen}"
+            if g not in paths and c not in paths:
+                paths.append(g)
     paths += list(args.add or [])
     existing = [p for p in paths if (root / p).exists() or rule == "suspended-removed"
                 or (out(["ls-files", "--", p], root) or "").strip()]

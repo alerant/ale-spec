@@ -47,7 +47,7 @@
 - [x] `P8` — README: belépő tábla, előfeltételek, hét parancs; a parancstábla a `skills-and-agents.md`-be (`D7`) — doksi: README (eleje; minden címsor számozás nélkül, `Q12`), `installation.md` (20.), `skills-and-agents.md`, directory-structure (22–23.)
 - [x] `P9` — `existing-project.md`, `concepts.md` (`D9`, `D10`) — doksi: `docs/*/README.md` index, README „Dokumentáció”, directory-structure (30.)
 - [x] `P10` — a doksi szerkezete: számozás, linkek, azonosítók, `troubleshooting.md` (szójegyzékkel), `DG11`, `DG12` a `docs/`-ra és a nyitólapra (`D10`, `Q11`, `Q12`) — doksi: minden `docs/*` oldal, `docs/*/README.md` index, README (Dokumentáció-tábla), `upgrade.md`, `framework-development.md` (27.), directory-structure (137.)
-- [ ] `P11` — a kör többi T3-esete és válaszlapja (`report-bug`, `brainstorm`, `08`); utána a célzott, szűkített T3-futás (`dev`, két parancs, `D8`) a quick start forrásának (`D11`, `Q14`)
+- [x] `P11` — a kör többi T3-esete és válaszlapja (`report-bug`, `brainstorm`, `08`); utána a célzott, szűkített T3-futás (`dev`, két parancs, `D8`) a quick start forrásának (`D11`, `Q14`)
 - [ ] `P12` — quick start végigvitt példával, a célzott T3-futás záró üzeneteiből (`D8`, `Q14`) — doksi: `quick-start.md`, `full-flow.md` 4.7, `docs/*/README.md` (14.), README Dokumentáció-tábla (294.)
 - [ ] `P13` — a meta-prompt, a záró söprés (`E11`, a `P12` után) — doksi: a meta-prompt (workflow, táblák, 7. és 9. pont, ágens-felsorolás, a kör bekezdése); a 9. szakasz minden sora átvezetve
 - [ ] `E1` apró út: egy hívás, egy jóváhagyás, ellenőrzés, commit, beolvasztás
