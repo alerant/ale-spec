@@ -1,4 +1,4 @@
-<!-- Forrás-jegyzet: a 02-write-spec skill Fix-mód szekciója, kiemelve, hogy a
+<!-- Forrás-jegyzet: a 02-write-spec skill Fix-mód szekciója, kiemelve, hogy az
      as-spec-fixer subagent prompt build-time beemelhesse (BD14/b). Így a fixernek
      NEM kell beolvasnia a teljes 02-write-spec.md-t. Egy helyen szerkeszd. -->
 ## Fix-mód (analyze-hurok belépő)

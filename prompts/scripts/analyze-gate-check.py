@@ -1680,7 +1680,7 @@ def check_env_coordinates(plan_text, f):
     """C6 (KO1) — a `Környezeti koordináták` szekció a plan önhordóságának
     alapja: itt él minden konkrét érték (URL, port, indító parancs, példa REST
     hívás, teszt-user + jelszó, paraméter). Két gépies hibája van: placeholder
-    az érték helyén, és üres táblacella. Mindkettő azt jelenti, hogy a 04 és a
+    az érték helyén, és üres táblacella. Mindkettő azt jelenti, hogy a 04 és az
     `as-test-runner` egy hiányzó adattal fut neki — ezért blokkol."""
     body = section_body(plan_text, sec("environment_coords"))
     if not body.strip():

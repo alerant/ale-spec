@@ -1,5 +1,5 @@
 <!-- Forrás-jegyzet: a 03 plan-fázis Fix-mód szekciója (03a-write-code-plan +
-     03b-write-test-plan), kiemelve, hogy a
+     03b-write-test-plan), kiemelve, hogy az
      as-plan-fixer subagent prompt build-time beemelhesse (BD14/b). Egy helyen szerkeszd. -->
 ## Fix-mód (analyze-hurok belépő)
 

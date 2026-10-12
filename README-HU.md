@@ -69,7 +69,7 @@ A telepítés után a platform chat felületén a `/` karakter leütésével ér
 | `/as-synchronize-cycle` | Egy ciklus visszaszinkronizálása egy hibajavítás után: a friss fő branch + újravalidálás, vagy a fázisok újrajárása egy bedolgozandó hibajegyhez. |
 | `/as-quick-flow` | Az egyszerűsített flow elindítása kis feladatokhoz (spec → task → implementáció). |
 | `/as-cycle-status` | A ciklusok státuszának ellenőrzése (interaktív TUI vagy parancssori kiírás). |
-| `/as-version` | A telepített ale-spec verzió: a kiadás-címke, vagy snapshot a legközelebbi kiadáshoz mérve (`v1.0.0+27`), a forrás ágával és commitjával. |
+| `/as-version` | A telepített ale-spec verzió: a kiadás-címke, vagy snapshot a legközelebbi kiadáshoz mérve (`v1.0.0+27`), a forrás ágával és commitjával; a `--verify` a telepített keretfájlokat ellenőrzi, a `--check` újabb kiadást keres. |
 | `/as-manual-test-plan` | A ciklus **kézi teszttervének** összeállítása: indítás, tesztadatok, hívási szekvenciák. |
 | `/as-run-tests` | **Teszt-futtatás cikluson kívül**, kategóriánként; az eredménye soha nem ciklus-bizonyíték. |
 | `/as-export-doc` | Verziózott PDF export a markdown doksikból, a mermaid ábrákkal együtt. |

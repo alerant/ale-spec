@@ -13,6 +13,9 @@ Esetek:
   `install.sh`-ban; a `.ps1` ASCII vagy BOM-os, PowerShell 7-es szintaxis nélkül, és a
   Windows PowerShell 5.1 olvasási útján sem csúszik el (`shellcompat.py`);
 - `T0/states/<állapot>` — a fixture kiinduló állapotai a keret szerkezeti kapuin;
+- `T0/version-verify` — az `alespec-version.py --verify` ép fán `exit 0`, hiányzó és
+  helyben módosított fájllal `exit 1`, a fájlok nevével; a `--check` hálózat nélkül (elérhetetlen
+  cím) `exit 0`, egy helyi repó újabb címkéjét pedig jelzi;
 - `T0/completeness` — minden skillnek, subagentnek, platformnak, CI-ágensnek, telepítő-
   kapcsolónak és hibaüzenetnek van esete (felmentő lista nincs).
 """
@@ -23,6 +26,7 @@ import json
 import re
 import shutil
 import subprocess
+import sys
 import tomllib
 from functools import lru_cache
 from pathlib import Path
@@ -463,6 +467,55 @@ def _shell_compat(ctx):
     return Result("pass")
 
 
+def _version_verify(ctx):
+    from .matrix import Combo
+    dest = ctx.workdir / "proj"
+    dest.mkdir()
+    res = layout.install(Combo("claude", "en", "hu"), dest)
+    if res.returncode != 0:
+        return Result("fail", f"a telepítés bukott (rc={res.returncode})")
+    script = [sys.executable, str(dest / ".claude/scripts/alespec-version.py")]
+    problems = []
+
+    def run(*args):
+        return ctx.run(script + list(args), cwd=dest, stdin_devnull=True, timeout=60)
+
+    r = run("--verify")
+    if r.returncode != 0:
+        problems.append(f"--verify ép fán rc={r.returncode}: {r.stdout[-200:]}")
+    (dest / ".claude/skills/as-version/SKILL.md").unlink()
+    with open(dest / ".claude/scripts/round-log.py", "a", encoding="utf-8") as f:
+        f.write("# saját\n")
+    r = run("--verify")
+    if r.returncode != 1 or ".claude/skills/as-version/SKILL.md" not in r.stdout \
+            or ".claude/scripts/round-log.py" not in r.stdout:
+        problems.append(f"--verify eltéréssel rc={r.returncode}: {r.stdout[-300:]}")
+    reg = dest / ".claude/alespec-install.json"
+    info = json.loads(reg.read_text(encoding="utf-8"))
+    info["source_url"] = "https://127.0.0.1:9/nincs.git"
+    reg.write_text(json.dumps(info), encoding="utf-8")
+    r = run("--check")
+    if r.returncode != 0:
+        problems.append(f"--check hálózat nélkül rc={r.returncode}")
+    remote = ctx.workdir / "remote.git"
+    subprocess.run(["git", "init", "-q", "--bare", str(remote)], check=True)
+    work = ctx.workdir / "work"
+    subprocess.run(["git", "init", "-q", str(work)], check=True)
+    for tag in ("v1.0.0", "v99.0.0"):
+        subprocess.run(["git", "-C", str(work), "-c", "user.name=t", "-c", "user.email=t@t", "commit",
+                        "-q", "--allow-empty", "-m", tag], check=True)
+        subprocess.run(["git", "-C", str(work), "tag", tag], check=True)
+    subprocess.run(["git", "-C", str(work), "push", "-q", "--tags", str(remote)], check=True)
+    info["source_url"] = str(remote)
+    reg.write_text(json.dumps(info), encoding="utf-8")
+    r = run("--check")
+    if r.returncode != 0 or "v99.0.0" not in r.stdout:
+        problems.append(f"--check az újabb címkét nem jelezte (rc={r.returncode}): {r.stdout[-200:]}")
+    for p in problems:
+        ctx.log(p)
+    return Result("fail", problems[0][:300]) if problems else Result("pass")
+
+
 def _state_case(name, lang):
     def run(ctx):
         from . import fixture
@@ -491,6 +544,7 @@ def cases(scope, selection):
         out.append(Case(id="T0/readme-templates", layer="T0", run=_readme_templates))
         out.append(Case(id="T0/static/script-messages", layer="T0", run=_static_messages))
         out.append(Case(id="T0/static/shell-compat", layer="T0", run=_shell_compat))
+        out.append(Case(id="T0/version-verify", layer="T0", run=_version_verify))
         from . import fixture
         for name, lang in fixture.states():
             out.append(Case(id=f"T0/states/{name}/{lang}", layer="T0", run=_state_case(name, lang),

@@ -756,6 +756,10 @@ Describe 'install.ps1' {
             $r = Invoke-Install -ArgList @('-Platform', $p, '-Path', $PROJ, '-SddMode', 'centralized', '-CiAgent', 'claude-code')
             $r.Code | Should -Be 0
         }
+        foreach ($d in '.claude', '.agents', '.github') {
+            & python3 (Join-Path $PROJ "$d/scripts/alespec-version.py") --verify | Out-Null
+            $LASTEXITCODE | Should -Be 0
+        }
         foreach ($f in '.alespec-secrets/README.md', '.ci/ci-run-skill.sh') {
             $a = (Get-Reg '.claude/alespec-install.json').files.$f
             (Get-Reg '.agents/alespec-install.json').files.$f | Should -Be $a
@@ -771,6 +775,9 @@ Describe 'install.ps1' {
         $r.Code | Should -Be 0
         @((Get-Reg '.agents/alespec-install.json').files.PSObject.Properties.Name) | Should -Not -Contain '.agents/skills/as-version/SKILL.md'
         @((Get-Reg '.agents/alespec-install.json').displaced) | Should -Contain '.agents/skills/as-version/SKILL.md'
+        $v = & python3 (Join-Path $PROJ '.agents/scripts/alespec-version.py') --verify | Out-String
+        $LASTEXITCODE | Should -Be 1
+        $v | Should -Match ([regex]::Escape('hiányzik (egy másik platform telepítése felülírta): .agents/skills/as-version/SKILL.md'))
         $r = Invoke-Install -ArgList @('-Platform', 'antigravity', '-Path', $PROJ, '-Force', '-SddMode', 'centralized', '-CiAgent', 'cursor')
         $r.Code | Should -Be 0
         @((Get-Reg '.codex/alespec-install.json').displaced) | Should -Contain '.agents/skills/as-version/SKILL.md'
@@ -810,5 +817,14 @@ Describe 'install.ps1' {
         $r = Invoke-Install -ArgList @('-Uninstall', '-Platform', 'claude', '-Path', $PROJ)
         $r.Code | Should -Be 1
         $r.Out | Should -Match ([regex]::Escape('Régi telepítés (nincs fájllista): a fenti keret-mappákat kézzel töröld.'))
+    }
+
+    # @case T1-088
+    It 'T1-088 a forrás címe (source_url) hitelesítő adat nélkül kerül a nyilvántartásba' {
+        Push-Location $SRC
+        try { & git init -q; & git remote add origin 'https://u:t0ken@example.invalid/x/ale-spec.git' } finally { Pop-Location }
+        Install-Ok @('-Platform', 'claude') | Out-Null
+        (Get-Reg '.claude/alespec-install.json').source_url | Should -Be 'https://example.invalid/x/ale-spec.git'
+        Get-Content (Join-Path $PROJ '.claude/alespec-install.json') -Raw | Should -Not -Match 't0ken'
     }
 }

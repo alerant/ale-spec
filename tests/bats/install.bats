@@ -720,6 +720,10 @@ PY
     run "$INSTALL" --platform "$p" --path "$PROJ" --sdd-mode centralized --ci-agent claude-code
     assert_status 0
   done
+  for d in .claude .agents .github; do
+    run python3 "$PROJ/$d/scripts/alespec-version.py" --verify
+    assert_status 0
+  done
   for f in .alespec-secrets/README.md .ci/ci-run-skill.sh; do
     a="$(reg .claude/alespec-install.json "['files']['$f']")"
     [ "$a" = "$(reg .agents/alespec-install.json "['files']['$f']")" ]
@@ -738,6 +742,9 @@ PY
   assert_status 0
   [ "$(reg .agents/alespec-install.json "['files'].get('.agents/skills/as-version/SKILL.md')")" = "None" ]
   [ "$(reg .agents/alespec-install.json "['displaced'].count('.agents/skills/as-version/SKILL.md')")" = "1" ]
+  run python3 "$PROJ/.agents/scripts/alespec-version.py" --verify
+  assert_status 1
+  assert_output_has "hiányzik (egy másik platform telepítése felülírta): .agents/skills/as-version/SKILL.md"
   # és fordítva: Antigravity a Codex után — a Codex listájából kerülnek ki; az Antigravity
   # eltávolítása után a Codex újratelepítése visszahozza a skilljeit
   run "$INSTALL" --platform antigravity --path "$PROJ" --force --sdd-mode centralized --ci-agent cursor
@@ -776,4 +783,12 @@ PY
   run "$INSTALL" --uninstall --platform claude --path "$PROJ"
   assert_status 1
   assert_output_has "Régi telepítés (nincs fájllista): a fenti keret-mappákat kézzel töröld."
+}
+
+# @case T1-088
+@test "T1-088 a forrás címe (source_url) hitelesítő adat nélkül kerül a nyilvántartásba" {
+  ( cd "$SRC" && git init -q && git remote add origin "https://u:t0ken@example.invalid/x/ale-spec.git" )
+  install_ok --platform claude
+  [ "$(reg .claude/alespec-install.json "['source_url']")" = "https://example.invalid/x/ale-spec.git" ]
+  ! grep -q "t0ken" "$PROJ/.claude/alespec-install.json"
 }

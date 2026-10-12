@@ -43,7 +43,7 @@
 - [x] `P5` — `--uninstall` / `-Uninstall` (`D5`)
 - [x] `P6` — névütközés: a keret fájlja a saját / más platform listája vagy rögzített útvonal; a projekt fájlját a `--force` sem írja felül; több platform ütközés nélkül (`D6`)
 - [x] `P11` — a subagentek `as-` előtagja: átnevezés, hivatkozások (kézzel ellenőrizve), `models.json`, `AGENT_MODEL_KEYS`, `READONLY_AGENTS`, `_ANTIGRAVITY_LEGACY_NO_GLOB`, `descriptions.json`, `product-text-check.py` PT7 + `RETIRED`, referencia-jegyzék (`D12`)
-- [ ] `P7` — `/as-version --verify` és `--check`: script, súgó (`status-keys.json`), `version.md` (hu, en), `descriptions.json`, `script-calls` alapsor (`D7`)
+- [x] `P7` — `/as-version --verify` és `--check`: script, súgó (`status-keys.json`), `version.md` (hu, en), `descriptions.json`, `script-calls` alapsor (`D7`)
 - [ ] `P9` — `argument-hints.json`, a Claude- és a Copilot-ágon a frontmatterbe, a `lang-parity-check.py` új ellenőrzése; a quick-flow ≤ 445 sor (`D10`)
 - [ ] `P8` — a Codex hívási alakjának mérése interaktív munkamenetben; ha kell, `$`-csere a Codex-ágon és a parancsot kiíró scriptekben (`D8`)
 - [ ] `P10` — `upgrade.md`, az `installation.md` ⚠ dobozainak törlése, a doksi a 9. szakasz szerint (`D11`)
@@ -53,7 +53,7 @@
 - [x] `E4` a megszűnt fájl takarítása
 - [x] `E5` `--uninstall`
 - [x] `E6` ütköző projektfájl, `--force` sem írja felül
-- [ ] `E7` `--verify`, `--check`, `source_url` hitelesítő adat nélkül; az `/as-version` skill és leírása mindkét nyelven
+- [x] `E7` `--verify`, `--check`, `source_url` hitelesítő adat nélkül; az `/as-version` skill és leírása mindkét nyelven
 - [ ] `E8` a Codex hívási alakja mérve
 - [x] `E9` státuszsor, `demo/to-be-reviewed/`, symlink, zip-verzió
 - [ ] `E10` `upgrade.md`, nincs migrációs doboz

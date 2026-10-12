@@ -13,16 +13,25 @@ ugyanabban a projektben a különböző ágensek más-más verzióból lehetnek 
 Használat:
   alespec-version.py                                   # egy sor: a telepített verzió
   alespec-version.py --json                            # a fájl nyers tartalma
+  alespec-version.py --verify                          # a telepített keretfájlok a fájllistához
+      # mérve: hiányzó és helyben módosított fájl (exit 1, ha eltér; exit 2, ha nincs lista)
+  alespec-version.py --check                           # van-e újabb `v*` kiadás a forrás
+      # repójában (`git ls-remote --tags` a `source_url`-re); csak tájékoztat, mindig exit 0
   alespec-version.py --stamp <ciklus-mappa> --phase <fázis>
       # a ciklus mappájának `ale-spec.version` fájlja: az első hívás írja az első sort
       # (`<fázis>: <a verzió sora>`), a későbbi csak akkor fűz hozzá, ha a verzió
       # (branch, commit, `dirty`, platform) eltér az utolsó sortól
 
-Kilépő kód: 0 = rendben; 2 = a telepítés verziója nem ismert (hiányzó vagy hibás
-`alespec-install.json`) — a `--stamp` ilyenkor is 0, a sor `ismeretlen verzió`.
+Kilépő kód: 0 = rendben; 1 = a `--verify` eltérést talált; 2 = a telepítés verziója nem
+ismert (hiányzó vagy hibás `alespec-install.json`), vagy a `--verify`-nak nincs fájllistája —
+a `--stamp` ilyenkor is 0, a sor `ismeretlen verzió`.
 """
 import argparse
+import hashlib
 import json
+import os
+import re
+import subprocess
 import sys
 from pathlib import Path
 from lang_keys import ui, doc  # noqa: E402
@@ -117,6 +126,73 @@ def format_line(info):
     return line
 
 
+def verify(info, path):
+    """A fájllista (`files`, sha256) összevetése a telepített fával. Visszaad: exit-kód."""
+    files = info.get("files")
+    if info.get("schema") != 2 or not isinstance(files, dict):
+        print(ui("av_verify_no_list"), file=sys.stderr)
+        return 2
+    root = Path(path).resolve().parent.parent
+    missing, modified = [], []
+    for rel, digest in sorted(files.items()):
+        target = root / rel
+        if not target.is_file():
+            missing.append(rel)
+        elif hashlib.sha256(target.read_bytes()).hexdigest() != digest:
+            modified.append(rel)
+    displaced = sorted(info.get("displaced") or [])
+    for rel in missing:
+        print(ui("av_verify_missing", path=rel))
+    for rel in displaced:
+        print(ui("av_verify_displaced", path=rel))
+    for rel in modified:
+        print(ui("av_verify_modified", path=rel))
+    if not (missing or displaced or modified):
+        print(ui("av_verify_ok", n=len(files)))
+        return 0
+    print(ui("av_verify_summary", missing=len(missing) + len(displaced), modified=len(modified)))
+    return 1
+
+
+_RELEASE_TAG = re.compile(r"^v(\d+)\.(\d+)\.(\d+)$")
+
+
+def _release(tag):
+    m = _RELEASE_TAG.match(tag or "")
+    return tuple(int(x) for x in m.groups()) if m else None
+
+
+def check(info, timeout=30):
+    """Van-e újabb `v*` kiadás a forrás repójában. Csak tájékoztat: mindig 0."""
+    url = info.get("source_url")
+    if not url:
+        print(ui("av_check_no_url"))
+        return 0
+    env = dict(os.environ, GIT_TERMINAL_PROMPT="0")
+    try:
+        r = subprocess.run(["git", "ls-remote", "--tags", "--refs", url], capture_output=True,
+                           text=True, timeout=timeout, env=env)
+    except (OSError, subprocess.SubprocessError):
+        r = None
+    if r is None or r.returncode != 0:
+        print(ui("av_check_failed", url=url))
+        return 0
+    tags = [line.split("refs/tags/", 1)[1] for line in r.stdout.splitlines() if "refs/tags/" in line]
+    releases = sorted((t for t in tags if _release(t)), key=_release)
+    if not releases:
+        print(ui("av_check_no_tags", url=url))
+        return 0
+    latest = releases[-1]
+    base = info.get("version") if info.get("snapshot") is False else (info.get("base_version")
+                                                                       or info.get("version"))
+    installed = version_label(info) or info.get("version") or "?"
+    if _release(base) is None or _release(latest) > _release(base):
+        print(ui("av_check_newer", latest=latest, installed=installed, url=url))
+    else:
+        print(ui("av_check_current", latest=latest, installed=installed))
+    return 0
+
+
 def version_key(info):
     """Mikor számít a verzió eltérőnek: a forrás (verzió, branch, commit), a `dirty` és a
     platform — a telepítés dátuma nem (ugyanannak a commitnak az újratelepítése nem új sor)."""
@@ -159,6 +235,8 @@ def stamp(cycle_dir, phase, info=None, path=None):
 def main():
     ap = argparse.ArgumentParser(description=doc(__doc__.split("\n")[0], "av_doc"))
     ap.add_argument("--json", action="store_true", help=ui("av_h006"))
+    ap.add_argument("--verify", action="store_true", help=ui("av_h009"))
+    ap.add_argument("--check", action="store_true", help=ui("av_h010"))
     ap.add_argument("--stamp", metavar=ui("av_h_cycle"), help=ui("av_h007"))
     ap.add_argument("--phase", help=ui("av_h008"))
     ap.add_argument("--file", help=argparse.SUPPRESS)  # próbához: más `alespec-install.json`
@@ -178,6 +256,12 @@ def main():
     if args.json:
         print(json.dumps(info, ensure_ascii=False, indent=2))
         return 0
+    if args.verify:
+        print(format_line(info))
+        return verify(info, args.file or install_file())
+    if args.check:
+        print(format_line(info))
+        return check(info)
     print(format_line(info))
     return 0
 

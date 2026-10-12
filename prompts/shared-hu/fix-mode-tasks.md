@@ -1,4 +1,4 @@
-<!-- Forrás-jegyzet: a 04-write-tasks skill Fix-mód szekciója, kiemelve, hogy a
+<!-- Forrás-jegyzet: a 04-write-tasks skill Fix-mód szekciója, kiemelve, hogy az
      as-tasks-fixer subagent prompt build-time beemelhesse (BD14/b). Egy helyen szerkeszd. -->
 ## Fix-mód (analyze-hurok belépő)
 

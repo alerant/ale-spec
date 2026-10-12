@@ -27,13 +27,15 @@ options:
 [rc=2]
 --- stdout
 --- stderr
-usage: alespec-version.py [-h] [--json] [--stamp CIKLUS] [--phase PHASE]
+usage: alespec-version.py [-h] [--json] [--verify] [--check] [--stamp CIKLUS]
+                          [--phase PHASE]
 alespec-version.py: error: unrecognized arguments: --no-such-option-xyz
 
 === .claude/scripts/alespec-version.py --help
 [rc=0]
 --- stdout
-usage: alespec-version.py [-h] [--json] [--stamp CIKLUS] [--phase PHASE]
+usage: alespec-version.py [-h] [--json] [--verify] [--check] [--stamp CIKLUS]
+                          [--phase PHASE]
 
 A telepített ale-spec verziója — a telepítő által írt `alespec-
 install.json`-ból.
@@ -41,6 +43,10 @@ install.json`-ból.
 options:
   -h, --help      show this help message and exit
   --json          a fájl nyers tartalma
+  --verify        a telepített keretfájlok összevetése a fájllistával
+                  (hiányzó, helyben módosított); exit 1, ha eltér
+  --check         van-e újabb kiadás (`v*` címke) a forrás repójában (`git ls-
+                  remote`); csak tájékoztat, exit 0
   --stamp CIKLUS  a ciklus mappája (`ale-spec.version`)
   --phase PHASE   a lezárt fázis neve a `--stamp` sorához
 --- stderr
@@ -313,15 +319,15 @@ DS22 Réteg 1 magkapu — determinisztikus, LLM-ítélet nélküli ellenőrzése
 (opcionális, `--spec-file`/`--plan-file` mellett fut): a spec.md kidolgozott
 technikai szerződései (config-tábla, log/esemény-séma, hibakód- tábla —
 ugyanaz a fogalom, mint a KX3-nál) és a plan.md `Környezeti koordináták` (KO1)
-táblája hajlamos NÉMÁN elveszni a doc-sync-nál: an `as-doc-sync-planner` „sebészi
-patch" elve (ne írj újra, csak a változó szekciót) tömörítésbe fordul, mert
-semmi nem kényszeríti ki a szó szerinti átvételt. A DS23/DS25 ugyanazt a
-horgony-kinyerő technikát használja, mint az `analyze-gate-check.py` V1
-checkje, csak a cél nem egyetlen fájl (plan.md), hanem a `docs-generated/`
-TELJES tartalma — a technikai szerződés elsődlegesen az `architecture.md`-be
-tartozik, de bárhol landolhat (pl. egy komponens-specifikus doksiban), a check
-csak azt méri, landolt-e valahol. Kilépő kód: 0 = minden kemény check PASS
-(DS23/DS25 küszöb felett), 1 = legalább egy FAIL.
+táblája hajlamos NÉMÁN elveszni a doc-sync-nál: az `as-doc-sync-planner`
+„sebészi patch" elve (ne írj újra, csak a változó szekciót) tömörítésbe
+fordul, mert semmi nem kényszeríti ki a szó szerinti átvételt. A DS23/DS25
+ugyanazt a horgony-kinyerő technikát használja, mint az `analyze-gate-
+check.py` V1 checkje, csak a cél nem egyetlen fájl (plan.md), hanem a `docs-
+generated/` TELJES tartalma — a technikai szerződés elsődlegesen az
+`architecture.md`-be tartozik, de bárhol landolhat (pl. egy komponens-
+specifikus doksiban), a check csak azt méri, landolt-e valahol. Kilépő kód: 0
+= minden kemény check PASS (DS23/DS25 küszöb felett), 1 = legalább egy FAIL.
 
 positional arguments:
   docs_dir              a docs-generated/ mappa útvonala
@@ -537,8 +543,8 @@ options:
                         JSON-mód: ennyi bukás után egy item nem javítható
                         (alap: 3 — két javítás után is visszajött)
   --failed-item NÉV     egy bukott item pontos neve (FAIL esetén ismételhető;
-                        as-test-runner szó szerinti neveivel, DoD esetén a DoD-NN
-                        azonosítóval)
+                        as-test-runner szó szerinti neveivel, DoD esetén a
+                        DoD-NN azonosítóval)
   --details DETAILS     rövid hibaleírás a FAIL bejegyzéshez (a futás szintjén
                         jelenik meg)
   --timestamp YYYY-MM-DD HH:MM
