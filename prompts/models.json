@@ -49,31 +49,31 @@
       "model": "flash",
       "effort": "low"
     },
-    "reviewer": {
+    "as-reviewer": {
       "effort": "medium"
     },
-    "test-reviewer": {
+    "as-test-reviewer": {
       "effort": "medium"
     },
-    "doc-sync-planner": {
+    "as-doc-sync-planner": {
       "effort": "medium"
     },
-    "spec-fixer": {
+    "as-spec-fixer": {
       "effort": "low"
     },
-    "plan-fixer": {
+    "as-plan-fixer": {
       "effort": "low"
     },
-    "tasks-fixer": {
+    "as-tasks-fixer": {
       "effort": "low"
     },
-    "implement-fixer": {
+    "as-implement-fixer": {
       "effort": "low"
     },
-    "review-fixer": {
+    "as-review-fixer": {
       "effort": "low"
     },
-    "test-runner": {
+    "as-test-runner": {
       "effort": "low"
     }
   },
@@ -97,31 +97,31 @@
       "model": "Claude Haiku 4.5",
       "effort": "low"
     },
-    "reviewer": {
+    "as-reviewer": {
       "effort": "medium"
     },
-    "test-reviewer": {
+    "as-test-reviewer": {
       "effort": "medium"
     },
-    "doc-sync-planner": {
+    "as-doc-sync-planner": {
       "effort": "medium"
     },
-    "spec-fixer": {
+    "as-spec-fixer": {
       "effort": "low"
     },
-    "plan-fixer": {
+    "as-plan-fixer": {
       "effort": "low"
     },
-    "tasks-fixer": {
+    "as-tasks-fixer": {
       "effort": "low"
     },
-    "implement-fixer": {
+    "as-implement-fixer": {
       "effort": "low"
     },
-    "review-fixer": {
+    "as-review-fixer": {
       "effort": "low"
     },
-    "test-runner": {
+    "as-test-runner": {
       "effort": "low"
     }
   },
@@ -152,31 +152,31 @@
       "model": "claude-haiku-4-5-20251001",
       "effort": "low"
     },
-    "reviewer": {
+    "as-reviewer": {
       "effort": "medium"
     },
-    "test-reviewer": {
+    "as-test-reviewer": {
       "effort": "medium"
     },
-    "doc-sync-planner": {
+    "as-doc-sync-planner": {
       "effort": "medium"
     },
-    "spec-fixer": {
+    "as-spec-fixer": {
       "effort": "low"
     },
-    "plan-fixer": {
+    "as-plan-fixer": {
       "effort": "low"
     },
-    "tasks-fixer": {
+    "as-tasks-fixer": {
       "effort": "low"
     },
-    "implement-fixer": {
+    "as-implement-fixer": {
       "effort": "low"
     },
-    "review-fixer": {
+    "as-review-fixer": {
       "effort": "low"
     },
-    "test-runner": {
+    "as-test-runner": {
       "effort": "low"
     }
   },
@@ -202,9 +202,9 @@
       "mellett a TELJES subagent-terhelés az API-keretre esik, miközben az Auto-keret",
       "érintetlen marad — egyetlen validate-ciklus is kimerítheti.",
       "",
-      "KIVÉTEL — az `analyzer` (deep_reasoning_agent): RÖGZÍTETT ERŐS MODELL, mért azonosítóval:",
+      "KIVÉTEL — az `as-analyzer` (deep_reasoning_agent): RÖGZÍTETT ERŐS MODELL, mért azonosítóval:",
       "`claude-opus-5-5-high` („Claude Opus 5.5 1M High\", `cursor-agent --list-models`, 2026-10-06).",
-      "A szintre CSAK az `analyzer` tartozik, és csak az `05` hívja (iterációnként három hatókör,",
+      "A szintre CSAK az `as-analyzer` tartozik, és csak az `05` hívja (iterációnként három hatókör,",
       "legfeljebb három iteráció): ciklusonként legfeljebb kilenc hívás terheli az API-keretet —",
       "a teljes subagent-terhelés kis része. Az effort a Cursorban az azonosító része (`…-high`),",
       "ezért az `effort` itt `null`. A telepítő a telepítés után a `cursor-agent --list-models`",
@@ -218,8 +218,8 @@
       "a model nélküli subagentnek. Cursoron a modellt KI KELL MONDANI.",
       "",
       "EREDETI EFFORT-SZÁNDÉK (ha nevesített, effortot értő modellre váltasz vissza):",
-      "  deep_reasoning_agent=high · default=high · research_agent=low · reviewer=medium",
-      "  doc-sync-planner=medium · az öt fixer és a test-runner=low"
+      "  deep_reasoning_agent=high · default=high · research_agent=low · as-reviewer=medium",
+      "  as-doc-sync-planner=medium · az öt fixer és az as-test-runner=low"
     ],
     "deep_reasoning_agent": {
       "model": "claude-opus-5-5-high",
@@ -233,31 +233,31 @@
       "model": "auto",
       "effort": null
     },
-    "reviewer": {
+    "as-reviewer": {
       "effort": null
     },
-    "test-reviewer": {
+    "as-test-reviewer": {
       "effort": null
     },
-    "doc-sync-planner": {
+    "as-doc-sync-planner": {
       "effort": null
     },
-    "spec-fixer": {
+    "as-spec-fixer": {
       "effort": null
     },
-    "plan-fixer": {
+    "as-plan-fixer": {
       "effort": null
     },
-    "tasks-fixer": {
+    "as-tasks-fixer": {
       "effort": null
     },
-    "implement-fixer": {
+    "as-implement-fixer": {
       "effort": null
     },
-    "review-fixer": {
+    "as-review-fixer": {
       "effort": null
     },
-    "test-runner": {
+    "as-test-runner": {
       "effort": null
     }
   },
@@ -282,31 +282,31 @@
       "model": "gpt-5.6-luna",
       "effort": "low"
     },
-    "reviewer": {
+    "as-reviewer": {
       "effort": "medium"
     },
-    "test-reviewer": {
+    "as-test-reviewer": {
       "effort": "medium"
     },
-    "doc-sync-planner": {
+    "as-doc-sync-planner": {
       "effort": "medium"
     },
-    "spec-fixer": {
+    "as-spec-fixer": {
       "effort": "low"
     },
-    "plan-fixer": {
+    "as-plan-fixer": {
       "effort": "low"
     },
-    "tasks-fixer": {
+    "as-tasks-fixer": {
       "effort": "low"
     },
-    "implement-fixer": {
+    "as-implement-fixer": {
       "effort": "low"
     },
-    "review-fixer": {
+    "as-review-fixer": {
       "effort": "low"
     },
-    "test-runner": {
+    "as-test-runner": {
       "effort": "low"
     }
   }

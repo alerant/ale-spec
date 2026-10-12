@@ -6,7 +6,7 @@ The user has **two routes**; the weight of the task decides which one fits:
 
 1. **The full alespec flow (phases 00–09)** — for larger, more complex developments. Separate `spec.md` → `plan.md` → `tasks.md` documents, with cross-phase `analyze`, `validate`, `doc-sync` and `review` quality gates and self-healing loops. On an empty project it starts with the `00-project-setup` skill, for a new cycle with `01-add-cycles`. The rest of this README describes this route.
 
-2. **The simplified (lightweight) flow** — for small, well-bounded tasks that can be solved in 3-4 steps (e.g. **assembling a configuration**, **writing a simpler script**, a minor fix). A single three-phase recipe: `spec-plan.md` → `tasks.md` → implementation, in the `/as-quick-flow` skill. Both artifacts carry a **status field**, so the phase boundary is a committed fact (`/as-cycle-status` reads it from there too). There is no separate plan/as-analyze/as-validate/as-doc-sync phase; it calls the optional agents (`researcher`, `analyzer`, `reviewer`) only when they genuinely help.
+2. **The simplified (lightweight) flow** — for small, well-bounded tasks that can be solved in 3-4 steps (e.g. **assembling a configuration**, **writing a simpler script**, a minor fix). A single three-phase recipe: `spec-plan.md` → `tasks.md` → implementation, in the `/as-quick-flow` skill. Both artifacts carry a **status field**, so the phase boundary is a committed fact (`/as-cycle-status` reads it from there too). There is no separate plan/as-analyze/as-validate/as-doc-sync phase; it calls the optional agents (`as-researcher`, `as-analyzer`, `as-reviewer`) only when they genuinely help.
 
 **How to decide?**
 
@@ -28,7 +28,7 @@ The **shared antechamber** of the two routes is the `/as-brainstorm` helper comm
 
 **What it does:**
 - **Orients itself** in the project: `conventions.md`, `docs-generated/system-overview.md` (the as-built truth), `docs-generated/README.md` (folder index), `specs/roadmap.md` — and, depending on the topic, `architecture.md` and `design-drift.md`. Grinding through the whole `specs/` tree is forbidden (BS6).
-- **It explores the codebase with cheap, parallel `researcher` subagents** (Mode B, read-only, cheapest tier, "never raw file content") — so the context of the conversation carries a list of findings rather than dozens of files (BS7).
+- **It explores the codebase with cheap, parallel `as-researcher` subagents** (Mode B, read-only, cheapest tier, "never raw file content") — so the context of the conversation carries a list of findings rather than dozens of files (BS7).
 - **It converses, it does not monologue:** **one** question at a time, for every proposal **2–3 alternatives with trade-offs + an explicit recommendation**, mandatory fitting to the existing system and to `conventions.md`, and sycophancy is forbidden — a risk that was not raised is the agent's fault (BS8–BS13).
 - **It persists:** the material of the session goes into the `.as-brainstorm/brainstorm-NN-<slug>.md` working file with a fixed skeleton (*Goal · Discovered facts with sources · Alternatives · Decisions · Open questions · Proposed cycle split · Log*). After every substantive round it **grows** — it is never rewritten (BS14). So it can be continued after a `/clear`, a crash or a return days later: `/as-brainstorm let's continue number 04`.
 

@@ -34,7 +34,7 @@ _Mit mutat ez a táblázat: a kör lépéseit a végrehajtás sorrendjében — 
 | 1 | 10:32 | Teszt-kategória: `unit` (local · implement, validate) | `run-tests.py … --type gyors` | ✓ minden gyors teszt átment — 43 passed / 0 failed / 0 skipped |
 | 2 | 10:33 | statikus ellenőrzések | `static-checks.py --round-dir …/round-01` | ✓ a lint és a függőség-ellenőrzés zöld, a Sonar-elemzés elindult |
 | 3 | 10:34 | Sonar minőségi kapu | `sonar-gate.py --out …/round-01/sonar-report.md` | ✓ a kapu átment — blokkoló találat nincs (MINOR: 3) |
-| 4 | 10:41 | kódreview | `reviewer` — a teljes diff (`main…cycle-07`) | ✗ a review blokkoló tételt talált — lásd a Megállapításokat |
+| 4 | 10:41 | kódreview | `as-reviewer` — a teljes diff (`main…cycle-07`) | ✗ a review blokkoló tételt talált — lásd a Megállapításokat |
 | 5 | — | nehéz tesztek | — | kihagyva — a statikus réteg bukott |
 | 6 | — | Teszt-kategória: `rest-e2e` (remote · validate, dev-test) | — | kihagyva — nincs VPN ebben a körben |
 | 7 | 10:42 | teszt-riportok ellenőrzése | `report-gate-check.py … --report-subdir test-report/validate/round-01` | ✓ minden előírt riport elkészült — `unit-report.html` (88 KB) |
@@ -89,7 +89,7 @@ _A sort a javító ágens tételenkénti jelentéséből a `round-log.py fix` í
 
 _Mit mutat ez a szakasz: miért indul új kör, miért állt meg vagy zárult a validálás — és ha volt javítás, ki javított, és mit mondtak a javítás utáni kapuk._
 
-FAIL → javítás (N/3), utána gyors kör. Javította: implement-fixer, review-fixer. A javítás utáni kapuk: írás-hatókör CLEAN, szerződés-integritás CLEAN. | PASS → a javítások beváltak, a státuszok `Kész`-re váltanak. | Megállt — elfogyott a három javítási kísérlet, vagy nem javítható eset jött ([melyik]) → emberi döntés kell, hibaleírás: `failed-validation-NN.md`.
+FAIL → javítás (N/3), utána gyors kör. Javította: as-implement-fixer, as-review-fixer. A javítás utáni kapuk: írás-hatókör CLEAN, szerződés-integritás CLEAN. | PASS → a javítások beváltak, a státuszok `Kész`-re váltanak. | Megállt — elfogyott a három javítási kísérlet, vagy nem javítható eset jött ([melyik]) → emberi döntés kell, hibaleírás: `failed-validation-NN.md`.
 
 ---
 
@@ -166,12 +166,12 @@ _Ha a script nem futtatható, a farok kézzel, ugyanebben a sorrendben:_
 
 _A kör bukott tételei, amelyeket ez a javítás javít: minden `Must fix`, és a javításra kiválasztott `Suggested` / `Nice to have`. A listát az orchestrátor írja; a javító ágens csak a saját tételei pipáját és az `Állapot` sort írja, az ellenőrző futásait pedig ugyanennek a mappának a `check-log.md`-jébe naplózza. A `tasks.md`-be nem kerül javítás. Egy lezárt kör listája nem íródik át._
 
-- [ ] **MF-01** · kódreview · Must fix · javító: `review-fixer`
+- [ ] **MF-01** · kódreview · Must fix · javító: `as-review-fixer`
       **Mi a baj:** <a kör táblájának mondata — a teljes leírás: `code-review.md`, az azonosító alatt>
       **Hol:** `src/auth.ts:42`
       **Bizonyíték:** `code-review.md`
       **Ellenőrzés:** `<a parancs, amely a javítást igazolja — szó szerint>`
-- [ ] **DoD-03** · elfogadási feltétel · Must fix · javító: `implement-fixer`
+- [ ] **DoD-03** · elfogadási feltétel · Must fix · javító: `as-implement-fixer`
       **Mi a baj:** <a nem teljesült pont teljes leírása>
       **Hol:** <`fájl:sor`, ha ismert>
       **Bizonyíték:** `results.json`, a `dod-check.py` kimenete a kör lépés-táblájában

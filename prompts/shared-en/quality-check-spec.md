@@ -1,6 +1,6 @@
 <!-- Source note: this section is inlined by the 02-write-spec.md skill AND by the
      corresponding fix-mode-* shared file (build-time INCLUDE). Edit it in one place.
-     02 inlines the whole block (the anchor lines drop out at install time); the spec-fixer
+     02 inlines the whole block (the anchor lines drop out at install time); the as-spec-fixer
      inlines `#qc-spec-core`, `#qc-spec-checks` and `#qc-spec-close`, with its own KX2 line
      without the input listing in place of `#qc-spec-kx2` — in fix mode it does not read
      the input files (`#qc-spec-inputs`). -->

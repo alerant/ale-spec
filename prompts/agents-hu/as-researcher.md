@@ -1,5 +1,5 @@
 ---
-name: researcher
+name: as-researcher
 description: "(descriptions.json)"
 role: "(descriptions.json)"
 called_by:

@@ -1,6 +1,6 @@
 <!-- Source note: this section is inlined by the 04-write-tasks.md skill AND by the
      corresponding fix-mode-* shared file (build-time INCLUDE). Edit it in one place.
-     04 inlines the whole block (the anchor lines drop out at install time); the tasks-fixer
+     04 inlines the whole block (the anchor lines drop out at install time); the as-tasks-fixer
      inlines `#qc-tasks-core` and `#qc-tasks-close` — in fix mode it does not read
      `tasks-input-from-prev.md` (`#qc-tasks-inputs`). -->
 <!-- ANCHOR:qc-tasks-core -->

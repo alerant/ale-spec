@@ -1,10 +1,10 @@
 ---
-name: implement-fixer
+name: as-implement-fixer
 description: "(descriptions.json)"
 role: "(descriptions.json)"
 called_by: ["skills/07-validate.md", "skills/validate-quick-flow.md"]
 inputs:
-  - "the worklist of the failed round: specs/cycle-NN-<name>/test-report/validate/round-NN/validate-task.md (the caller gives the round folder; in the PR round pr-validate/, in the fix loop of the PR-less end of the cycle dev-test/) — the items with fixer: implement-fixer"
+  - "the worklist of the failed round: specs/cycle-NN-<name>/test-report/validate/round-NN/validate-task.md (the caller gives the round folder; in the PR round pr-validate/, in the fix loop of the PR-less end of the cycle dev-test/) — the items with fixer: as-implement-fixer"
   - "the evidence references of the list in the round folder: results.json, static-<name>.log, and if Sonar failed, the sonar-report.md of the round"
   - "the tasks of an approved, incorporated drift: the ## drift-NN section of tasks.md (after the drift course of 07; the caller gives the number and the round folder)"
 outputs:
@@ -23,7 +23,7 @@ You are the executor of the **Fix mode** of the implement phase (06), started by
 ## What to do
 
 1. **Follow the "Fix mode" section inlined below** (the narrowed focus on the failure list; the boundary between fix mode and normal implement; the state on the worklist; the anti-"test cheating" guard; the return summary) — that is how you work. **Do not read the phase skill of 06**: every rule needed is here, and reading the whole skill tempts you to re-run the whole phase — such a path does not even exist in the target project.
-2. **Input:** the worklist of the failed round (`test-report/<folder>/round-NN/validate-task.md`) — the items whose `fixer:` field is `implement-fixer` (the concrete failed tests, static checks, Sonar failures, unfulfilled DoD items), with the evidence references of the items (the `results.json` of the round, the log of the static check, and the `sonar-report.md` of the round if there is one). **The caller always gives the full path of the worklist** — for the local validation under `validate/`, in the PR round under `pr-validate/`; do not search in the folder of another round. **After a drift** the input is the `## drift-NN` section of `tasks.md`: you implement its tasks according to the incorporated plan, with their `[CHECK]`s.
+2. **Input:** the worklist of the failed round (`test-report/<folder>/round-NN/validate-task.md`) — the items whose `fixer:` field is `as-implement-fixer` (the concrete failed tests, static checks, Sonar failures, unfulfilled DoD items), with the evidence references of the items (the `results.json` of the round, the log of the static check, and the `sonar-report.md` of the round if there is one). **The caller always gives the full path of the worklist** — for the local validation under `validate/`, in the PR round under `pr-validate/`; do not search in the folder of another round. **After a drift** the input is the `## drift-NN` section of `tasks.md`: you implement its tasks according to the incorporated plan, with their `[CHECK]`s.
 3. **A targeted correction, not a full re-implementation.** You work on the failure list only; you do not rewrite the tasks that are already green and `[x]`.
 4. **⚠ You adjust the CODE to the test/to the DoD, NEVER the other way round (VD3).** Weakening/skipping/deleting a test, a hardcoded expected value, or lowering the DoD are forbidden. If a failure could **only** be turned green by changing the test/DoD → **do not do it**; hand it back to the orchestrator with an **escalation signal** — this is a content change: the orchestrator classifies it, and for a content error it opens a drift (in the quick-flow it fixes `spec-plan.md`); nobody sends anyone back to a design phase.
 5. **You may write or fix a test — but only within the boundary.** The test is written by the implementation logic, and in the fix round that is you. You may write what **the plan prescribes** (a `TS-NN` scenario, a row of the Spec coverage, a `DoD-NN`), or what **protects the cycle's own change** (a review item: "there is no test for this branch"). For a requirement that is in **neither the spec nor the plan** you write no test: hand it back with an escalation signal — it becomes a drift (a missed scenario or a new requirement), with the user's approval.

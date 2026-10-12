@@ -89,6 +89,10 @@ RETIRED = [
      "a `09` újravalidáló ága megszűnt"),
     (re.compile(r"(?<![\w-])as-init-project(?![\w-])"),
      "az `as-init-project` skill átnevezve: as-project-setup (bármikor újrafuttatható)"),
+    (re.compile(r"`(?:analyzer-exec|analyzer|doc-sync-planner|implement-fixer|plan-fixer|researcher|"
+                r"reviewer|review-fixer|spec-fixer|tasks-fixer|test-reviewer|test-runner)`"),
+     "a subagentek `as-` előtagot kaptak (`as-reviewer`, `as-researcher` …): a régi, előtag nélküli "
+     "név nem települ, egy projekt saját ágensével ütközne"),
     (re.compile(r"Sonar mode:?\s*`?central\b|`central`\s+(mód|mode)|\bcentral\s+Sonar\b"),
      "a `Sonar mode: central` érték megszűnt: a keret által nem kezelt szerver a `remote`"),
     (re.compile(r"CI-ágensként\W{0,4}nincs\W{0,4}bekötve|nincs\W{0,4}bekötve\W{0,4}CI-ágensként|"
@@ -132,9 +136,10 @@ def product_files(root):
 
 
 def skill_names(root):
-    """A telepíthető skillek neve: a `prompts/skills-<L>/*.md` frontmatter `name`-je."""
+    """A telepíthető skillek és subagentek neve: a `prompts/skills-<L>/*.md` és a
+    `prompts/agents-<L>/*.md` frontmatter `name`-je (mindkettő `as-` előtagú)."""
     names = set()
-    for d in sorted((root / "prompts").glob("skills-*")):
+    for d in sorted((root / "prompts").glob("skills-*")) + sorted((root / "prompts").glob("agents-*")):
         for f in d.glob("*.md"):
             m = re.search(r"^name:\s*\"?([^\"\n]+?)\"?\s*$", f.read_text(encoding="utf-8"), re.M)
             if m:

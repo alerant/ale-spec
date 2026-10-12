@@ -13,9 +13,9 @@ output:
   - "On PASS: tasks.md status: <status:done>"
 prev: as-quick-flow
 subagents:
-  - "agents/reviewer.md"
-  - "agents/implement-fixer.md"
-  - "agents/review-fixer.md"
+  - "agents/as-reviewer.md"
+  - "agents/as-implement-fixer.md"
+  - "agents/as-review-fixer.md"
 scripts:
   - "scripts/validate-gate-check.py — the entry (the statuses, the categories of the validation) and the gates of the round (tasks, review, round block, RUN1)"
   - "scripts/round-log.py — opening/closing the `## <sec:round> N` block + the round-NN folder"
@@ -49,7 +49,7 @@ This is the validation of the simplified (quick-flow) cycles: the sibling of `07
 | the plan | `plan.md` | `spec-plan.md` (the spec and the plan are one document) |
 | tests | the machine-readable run table of the plan (the `validate` rows) | the project-level table of `conventions.md`, filtered to the validation categories of `spec-plan.md` |
 | did every prescribed test run | `RUN1` on the rows of the plan | `RUN1` on the listed categories |
-| DoD gate, test review (`test-reviewer`), test report gate | yes | none — `spec-plan.md` has no `DoD-NN`, `TS-NN` and test file data sheet to measure against |
+| DoD gate, test review (`as-test-reviewer`), test report gate | yes | none — `spec-plan.md` has no `DoD-NN`, `TS-NN` and test file data sheet to measure against |
 | the status write of the PASS | `spec.md` / `plan.md` / `tasks.md` → `<status:done>` | `tasks.md` → `<status:done>` |
 | the receiver of the failure description | the full flow: `06` (code) · `08` (generated documentation) · `drift-NN` (a decision at the level of the spec / `DoD`) | the quick-flow (`/as-quick-flow input: @…/failed-validation-NN.md`) |
 
@@ -140,9 +140,9 @@ Check that the implementation of the cycle is complete, correct **and has passed
 1. **`spec-plan.md` — the goal, the technical outline and the testing strategy**: does the realization do what the spec-plan describes?
 2. **`spec-plan.md` — `<field:f_validation_categories>`**: does every listed test category run and pass?
 3. **`tasks.md`**: is every task in `[x]` status?
-4. **The `reviewer` subagent — the code review**: did any open `<status:must_fix>` item remain in the diff of the cycle?
+4. **The `as-reviewer` subagent — the code review**: did any open `<status:must_fix>` item remain in the diff of the cycle?
 
-**Your role is a deterministic checker until a PASS, and an orchestrator in case of a FAIL.** If the validation finds a FAIL, you do **not** simply hand control back to the user, but **conduct a self-healing loop** (a fixer agent → the write-scope and the contract integrity gate → a re-validation), until there is a PASS — **for at most three fix attempts, on one shared counter**; in a non-fixable case you stop at once, and write a **failure description** for the quick-flow. The fixing is not done by you: for a test/static/Sonar failure the `implement-fixer`, for a review item the `review-fixer` subagent, from the worklist in the round folder.
+**Your role is a deterministic checker until a PASS, and an orchestrator in case of a FAIL.** If the validation finds a FAIL, you do **not** simply hand control back to the user, but **conduct a self-healing loop** (a fixer agent → the write-scope and the contract integrity gate → a re-validation), until there is a PASS — **for at most three fix attempts, on one shared counter**; in a non-fixable case you stop at once, and write a **failure description** for the quick-flow. The fixing is not done by you: for a test/static/Sonar failure the `as-implement-fixer`, for a review item the `as-review-fixer` subagent, from the worklist in the round folder.
 
 > **Why it is mandatory here too:** the three phases of the quick-flow run the tests step by step, but without a review, a static check and machine evidence. This skill adds the same quality gate that the full flow has in `07` — the size of the quick-flow does not grow because of it, since the validation lives in a separate skill and is only loaded when it runs.
 
@@ -157,13 +157,13 @@ Part of the sections below (the round handling, the validation steps, the self-h
 | the round folder (`<val-folder>`) — from the caller | `validate` (the default: `test-report/validate/`); `pr-validate` **only** if the caller gives it explicitly in the input (`round-folder: pr-validate` — the PR round); `dev-test` **only** at the call of the PR-less end of the cycle (`round-folder: dev-test` — after a failure of the dev test): then **the first round starts from the evidence of the dev test failure** — the failed items of the `results.json` of `test-report/dev-test/`, the error of the health check or the deploy with `diagnostics.log` — they go among the findings of the round with a `DT-NN` identifier, as `<status:must_fix>` items (the round is a FAIL after its own steps too, while a `DT-NN` is open); after the fix the green of the full confirmation round closes them, the real confirmation is the redeploy of the end of the cycle; the status write of the PASS is left out (the cycle is already `<status:done>`) |
 | may it fix — from the caller | yes (the default); with `may-fix: no` the round runs up to the diagnosis, and at a failure it stops with a failure description, without a fix |
 | the plan file (`<plan-file>`) | `spec-plan.md` — where the shared text mentions `spec.md`, the <sec:definition_of_done> or the <sec:testing_strategy> section of the plan, here the goal, the technical outline and the testing strategy of `spec-plan.md` stand; there is no `DoD-NN` identifier, the DoD table and the `--dod` line are left out |
-| the source of the tests | the `## <sec:cv_test_execution>` table of `conventions.md`, filtered to the categories of the `<field:f_validation_categories>` field of `spec-plan.md` — the form of the command per "The tests in this skill"; there is **no** `test-runner` fallback (the `exit 2` of the runner is the 2nd non-fixable case here) |
+| the source of the tests | the `## <sec:cv_test_execution>` table of `conventions.md`, filtered to the categories of the `<field:f_validation_categories>` field of `spec-plan.md` — the form of the command per "The tests in this skill"; there is **no** `as-test-runner` fallback (the `exit 2` of the runner is the 2nd non-fixable case here) |
 | the round coverage (RUN1) | every category of the `<field:f_validation_categories>` appears in the `results.json` of the full round — measured by `validate-gate-check.py`; the skip and REST log gates built on the data sheets of the plan (SK1, RL1, RL2) are left out |
 | the receiving phases of the failure description | the quick-flow: a code failure (`06`) that did not get green with three fixes → `tasks.md` (the fix as a new task); environment → no phase, a human decides. The value of `<field:f_fv_phase>` is `quick-flow: tasks.md`, the entry command is `/as-quick-flow input: @specs/cycle-NN_quick-flow_<cycle-name>/test-report/<val-folder>/failed-validation-NN.md`. The validation itself does not set a status |
 | the route of a content change (`drift`) | **no drift:** the validation fixes `spec-plan.md` directly (both the mechanical and the content part) — the change is visible in git and in the "<sec:round_fix>" subsection of the round. A silent weakening of the tests and the expectations (removing a validation category, skipping a test) is signalled by `contract-guard.py` here too: if the weakening is deliberate, one sentence of the user is enough for it, and it goes into the report |
 | the status write of the PASS | `tasks.md` → `<status:done>` (see "Status handling → PASS"); the status of `spec-plan.md` does not change |
 | the version of the trial deploy (`<trial-version>`) | empty — the script gives the cycle tag; in the fix loop of the end of the cycle (`round-folder: dev-test`) `--version <the bumped version>`; whether the cycle affects the deployment the script decides from the diff of the cycle (the `Deploy files` patterns of `conventions.md` — `spec-plan.md` has no such field) |
-| the DoD gate (`dod-check.py`), `test-reviewer`, the test report gate | none — of the "DoD/tasks/report gate" step only the tasks and the gates of the round remain here (step 4), the test review is left out |
+| the DoD gate (`dod-check.py`), `as-test-reviewer`, the test report gate | none — of the "DoD/tasks/report gate" step only the tasks and the gates of the round remain here (step 4), the test review is left out |
 | the command of the validation | `/as-validate-quick-flow` — where the shared text mentions `/as-validate` or `07-validate` |
 | the phase-closing commit | with the message format of the git section of `conventions.md` (see "Phase-closing commit") — not in the `cycle-NN: <phase-tag>` form |
 
@@ -177,7 +177,7 @@ Part of the sections below (the round handling, the validation steps, the self-h
 
 - Read `spec-plan.md` — it is short, and here it is the spec and the plan in one: you need the goal, the technical outline, the testing strategy and the <sec:test_categories> section from it.
 - Read `tasks.md`.
-- **Read the review of the round (`test-report/<val-folder>/round-NN/code-review.md`) only if it has already run in this round** — and even then only the identifier and the first sentence of the items, for the table of the round and the worklist. The full text of the items is the input of `review-fixer`, not yours.
+- **Read the review of the round (`test-report/<val-folder>/round-NN/code-review.md`) only if it has already run in this round** — and even then only the identifier and the first sentence of the items, for the table of the round and the worklist. The full text of the items is the input of `as-review-fixer`, not yours.
 - Do not read the whole source code — only what is needed for a concrete check.
 
 ---
@@ -202,9 +202,9 @@ The shared steps (1/a fast tests, 3. heavy tests) run from the machine-readable 
 4. **If the value of the field is `none`:** the test steps are left out (in the step table `<status:skipped> — spec-plan.md prescribes no test`), the static layer and the review run the same way, and the round coverage gate is left out.
 5. **The skip is the same here (QT5):** the runner prints the `skipped` count per category. If a category has a skipped test, carry it into the step table of the round, and in the closing message say which test and what remained unproven that way — a skipped test is no evidence.
 
-**Calling the `reviewer` (a contract substitution).** Beyond the input of the shared step 2/b, state explicitly in the call: *"a quick-flow cycle: in place of `plan.md` and `spec.md`, `spec-plan.md` (technical outline + testing strategy) is the plan and the spec; there is no `DoD-NN`."* The output is the same round folder (`round-NN/code-review.md`), and every other rule is the same as well (`MF-NN` identifiers, incremental writing, in a quick round the open items of the previous round).
+**Calling the `as-reviewer` (a contract substitution).** Beyond the input of the shared step 2/b, state explicitly in the call: *"a quick-flow cycle: in place of `plan.md` and `spec.md`, `spec-plan.md` (technical outline + testing strategy) is the plan and the spec; there is no `DoD-NN`."* The output is the same round folder (`round-NN/code-review.md`), and every other rule is the same as well (`MF-NN` identifiers, incremental writing, in a quick round the open items of the previous round).
 
-**Calling the fixer agents.** `implement-fixer` and `review-fixer` get the same worklist as in `07`; state in the call: *"the contract of the cycle is `spec-plan.md` and `tasks.md` — you touch neither."*
+**Calling the fixer agents.** `as-implement-fixer` and `as-review-fixer` get the same worklist as in `07`; state in the call: *"the contract of the cycle is `spec-plan.md` and `tasks.md` — you touch neither."*
 
 ---
 
@@ -227,7 +227,7 @@ python3 <platform-scripts-mappa>/validate-gate-check.py \
 
 `--require-review` is needed for the run **before the PASS**: there the last closed round has to be a full round, its review has to exist, and no open `<status:must_fix>` may remain. In earlier rounds leave it out.
 
-> **What is deliberately not here:** the DoD gate (`dod-check.py`), the test content gate (`test-substance-check.py`), the test report gate (`report-gate-check.py`) and the test review (`test-reviewer`) build on the `DoD-NN`, `TS-NN` and test file data sheet structure of the plan, which `spec-plan.md` does not have. Against a vacuous test, here the review protects (the "Test coverage" point of the checklist) — if that is regularly not enough, it is a sign for the full flow.
+> **What is deliberately not here:** the DoD gate (`dod-check.py`), the test content gate (`test-substance-check.py`), the test report gate (`report-gate-check.py`) and the test review (`as-test-reviewer`) build on the `DoD-NN`, `TS-NN` and test file data sheet structure of the plan, which `spec-plan.md` does not have. Against a vacuous test, here the review protects (the "Test coverage" point of the checklist) — if that is regularly not enough, it is a sign for the full flow.
 
 <!-- INCLUDE:shared/validate-loop.md#loop-logging-limits -->
 

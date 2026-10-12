@@ -1,5 +1,5 @@
 <!-- Source note: this section is inlined by 03a-write-code-plan.md, 03b-write-test-plan.md
-     AND the plan-fixer agent (build-time INCLUDE). Edit it in one place. -->
+     AND the as-plan-fixer agent (build-time INCLUDE). Edit it in one place. -->
 ## Reference resolution (dereferencing) — the level of the input is NOT the level of the plan
 
 > **The most frequent error in this phase:** the agent **reproduces the abstraction level of the input**. If the spec or `plan-input-from-prev.md` says *"an image build and a push to the registry by running `build.sh`"*, then this sentence gets into the plan — **without the concrete commands, the registry host, the image tag and the parameters**. The same way: if the input lists the **parameter names** of a call, the agent settles for that, and the **actual JSON payload** is missing from the plan (e.g. a mandatory `"channelType": "MOBILBANK"` field) that the existing test code contains.
@@ -19,7 +19,7 @@
 **How, token-efficiently:**
 
 - **A small, targeted source** (one script, one env template, one compose file): read it **directly**.
-- **A large or scattered source** (a code base search for a keyword, reviewing many test files): start the `researcher` subagent — **but explicitly ask for literal values in the request**: *"return the commands / the URL / the complete JSON payload verbatim, not a summary"*. The researcher compresses by default; here **precision takes priority over brevity**.
+- **A large or scattered source** (a code base search for a keyword, reviewing many test files): start the `as-researcher` subagent — **but explicitly ask for literal values in the request**: *"return the commands / the URL / the complete JSON payload verbatim, not a summary"*. The as-researcher compresses by default; here **precision takes priority over brevity**.
 - **Follow the chain:** if the script references another script or an `.env` file, go on until you get a concrete value. **Exception:** a real secret (a cluster, registry, VPN, IAM credential) — there **stop and write a pointer** (TC5), not the value.
 - **Do not copy in the whole REPO FILE:** from a source file/script lift over only the part needed for the execution (commands, coordinates, schema, parameters) — the plan is a plan, not an archive. **This rule applies to the source files of the repo, NOT to the elaborated artifacts coming from the spec** (OpenAPI, payload, error matrix, test scenario): those have to be carried over in their entirety, see `KX3`.
 - **Do not paraphrase:** carry the command and the JSON over **verbatim**. A "roughly like this" payload is worse than nothing, because it creates false confidence.

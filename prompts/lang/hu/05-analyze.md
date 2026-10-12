@@ -84,7 +84,7 @@ olvasható._
 
 #### Javítás
 
-- **Célfázis:** <a legkorábbi érintett fázis> · **Javító ágens:** <spec-fixer | plan-fixer | tasks-fixer> · **Újragenerált fázisok:** <…> · **Mi keletkezett:** <egy-két mondat>
+- **Célfázis:** <a legkorábbi érintett fázis> · **Javító ágens:** <as-spec-fixer | as-plan-fixer | as-tasks-fixer> · **Újragenerált fázisok:** <…> · **Mi keletkezett:** <egy-két mondat>
 - **Kérdések:** <a feltett kérdések (`FÁZIS/Knn`) és a válaszok, vagy „nem volt">
 - **Eredmény:** FAIL → Iteráció 2
 

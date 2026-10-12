@@ -12,7 +12,7 @@ output:
 prev: as-analyze
 next: as-validate
 subagents:
-  - "agents/researcher.md"
+  - "agents/as-researcher.md"
 scripts:
   - "scripts/test-substance-check.py — vacuous teszt-törzs kapu (TB1)"
   - "scripts/report-gate-check.py — riport-fázis kapu (TR6)"
@@ -89,7 +89,7 @@ Implementáld a `tasks.md` taskjait sorban, egyenként.
 
 **Folytatás megszakított futás után:** az implementáció bármikor félbeszakadhat — akár az első task közepén is, mielőtt bármit pipáltak volna. Mindig ellenőrizd a tényleges kód állapotát, ne csak a jelöléseket.
 
-**Két úton érkezhet vissza ide a validálás:** (a) a 07-validate önjavító hurka a javító ágenseken keresztül (`implement-fixer` / `review-fixer`) — ez a lenti **Fix-mód**, a bukott kör munkalistájából (`test-report/<mappa>/round-NN/validate-task.md`); a `tasks.md`-be ilyenkor nem kerül javítás, mert az a ciklus szerződése. (b) Ha a validálás emberre várt, mert a kódot három javítással sem tudta zöldre vinni, vagy a javításhoz döntés kellett, egy **validálási hibaleírás** (`test-report/*/failed-validation-NN.md`) nevezheti meg a `06`-ot — ez nyitott bemenet: a *Ha a dokumentumod már kész: újranyitás nyitott bemenetnél* szakasz szerint nyitod újra a `tasks.md`-t, és elvégzed a leírás rád eső teendőit (a meglévő taskok mentén; ha a leírás olyan munkát kér, amelyre nincs task, az a `04` dolga). Az alábbi döntési fa ugyanúgy érvényes — a kód tényleges állapotából indulj ki.
+**Két úton érkezhet vissza ide a validálás:** (a) a 07-validate önjavító hurka a javító ágenseken keresztül (`as-implement-fixer` / `as-review-fixer`) — ez a lenti **Fix-mód**, a bukott kör munkalistájából (`test-report/<mappa>/round-NN/validate-task.md`); a `tasks.md`-be ilyenkor nem kerül javítás, mert az a ciklus szerződése. (b) Ha a validálás emberre várt, mert a kódot három javítással sem tudta zöldre vinni, vagy a javításhoz döntés kellett, egy **validálási hibaleírás** (`test-report/*/failed-validation-NN.md`) nevezheti meg a `06`-ot — ez nyitott bemenet: a *Ha a dokumentumod már kész: újranyitás nyitott bemenetnél* szakasz szerint nyitod újra a `tasks.md`-t, és elvégzed a leírás rád eső teendőit (a meglévő taskok mentén; ha a leírás olyan munkát kér, amelyre nincs task, az a `04` dolga). Az alábbi döntési fa ugyanúgy érvényes — a kód tényleges állapotából indulj ki.
 
 Döntési fa a folytatáshoz — **ebben a sorrendben**:
 
@@ -115,8 +115,8 @@ Döntési fa a folytatáshoz — **ebben a sorrendben**:
 - **Validálási visszacsatolás:** ha egy validálási hibaleírás miatt nyitottad újra a `tasks.md`-t, olvasd be a leírást és az abban hivatkozott bizonyítékot (a kör review-ja, a kör `results.json`-ja — a leírás `**Bizonyíték:**` sora adja a kör mappáját), hogy megértsd a javítás kontextusát és elvárásait.
 - Minden tasknál **csak az adott taskban megnevezett forrásfájlokat** olvasd be — és csak a releváns részeiket. A task logikai kontextusa a Prerequisite dokumentumokban van.
 - Ne olvasd be a spec-et.
-- **Forrás lokalizálás**: ha a task komponenst vagy függvényt nevez meg, de a pontos fájl/sor nem ismert — hívd a `researcher` subagentet (Mód B) a kereséshez. A subagent visszaadja a path-t és a releváns sorokat, nem a teljes fájlt.
-- **Nagy fájl**: ha az érintett fájl nagy és csak egy szekció releváns — hívd a `researcher` subagentet (Mód B) a kinyeréshez. Ne töltsd be a teljes fájlt a fő kontextusba.
+- **Forrás lokalizálás**: ha a task komponenst vagy függvényt nevez meg, de a pontos fájl/sor nem ismert — hívd az `as-researcher` subagentet (Mód B) a kereséshez. A subagent visszaadja a path-t és a releváns sorokat, nem a teljes fájlt.
+- **Nagy fájl**: ha az érintett fájl nagy és csak egy szekció releváns — hívd az `as-researcher` subagentet (Mód B) a kinyeréshez. Ne töltsd be a teljes fájlt a fő kontextusba.
 
 <!-- INCLUDE:shared/subagent-missing.md -->
 

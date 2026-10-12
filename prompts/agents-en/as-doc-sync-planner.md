@@ -1,5 +1,5 @@
 ---
-name: doc-sync-planner
+name: as-doc-sync-planner
 description: "(descriptions.json)"
 role: "(descriptions.json)"
 called_by: ["skills/08-doc-sync.md"]

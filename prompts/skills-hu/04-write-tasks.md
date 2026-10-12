@@ -51,7 +51,7 @@ Ez a folyamat **4. fázisa (0–9)**: 0-init · 1-ciklusok · 2-spec · 3-plan �
     ```
 
     - **`0`** → a plan gépiesen rendben van, folytasd a 3. ponttal.
-    - **`1`** → **STOP, ne kezdj tasks listát írni.** Sorold fel a felhasználónak a `## <status:must_fix>` tételeket (a `<ui:mk_target_phase>` jelöléssel együtt), és irányítsd vissza a `03` fázishoz — vagy az `05-analyze` önjavító hurkához, ha több fázist érint. **Te nem javítod a plant:** a plan-hiányt a `03` (vagy a `plan-fixer`) orvosolja, különben a tasks lista egy hiányos tervet betonoz be. Tipikus tétel, ami itt derül ki: nincs `<sec:plan_test_scenarios>` szekció (TS1), nincs `<sec:machine_run_table>` (TP4), nincs `<sec:spec_coverage>` (S1) — ezekből a tesztek egyszerűen **nem bonthatók le taskra**.
+    - **`1`** → **STOP, ne kezdj tasks listát írni.** Sorold fel a felhasználónak a `## <status:must_fix>` tételeket (a `<ui:mk_target_phase>` jelöléssel együtt), és irányítsd vissza a `03` fázishoz — vagy az `05-analyze` önjavító hurkához, ha több fázist érint. **Te nem javítod a plant:** a plan-hiányt a `03` (vagy az `as-plan-fixer`) orvosolja, különben a tasks lista egy hiányos tervet betonoz be. Tipikus tétel, ami itt derül ki: nincs `<sec:plan_test_scenarios>` szekció (TS1), nincs `<sec:machine_run_table>` (TP4), nincs `<sec:spec_coverage>` (S1) — ezekből a tesztek egyszerűen **nem bonthatók le taskra**.
     - **`2`** → használati hiba (hiányzó fájl) → jelezd, ne találgass.
 
     > **Miért a fogadó fázis ellenőrzi (EG1):** a lezáró fázisnak nincs érdeke megbukni a saját kapuján — a fogadónak viszont van, mert a hiányos bemenetből ő fog rossz listát írni. Egy éles ciklusban a plan `<status:ready_for_tasks>` státusszal állt, miközben hét blokkoló megállapítás volt benne; a `04` a státuszt elhitte, és a tesztek lebontása néma maradt.
@@ -186,7 +186,7 @@ Részletet **csak akkor** adj a task leírásába, ha a plan nem tartalmazza:
 - Külső erőforrás hivatkozásnál: ha a task teszteléséhez vagy futtatásához külső erőforrás kell (tanúsítvány, API kulcs, mock adat, speciális konfiguráció), hivatkozz a plan azon szekciójára, ahol ez megtalálható (`— plan [P-CONFIG]`). Az implementáló agentnek ne kelljen keresgélnie.
 
 > **🔴 Duplikáció-tilalom (PID1/b) — a részlet a plan-ben él.** Ha egy érték-lista, kód→kód leképezés, lokátor-stratégia vagy lépéssor **már benne van a plan-ben**, azt a taskba **nem másolod át**: a task egy sorban megmondja, mit kell tenni, és `[P-…]`-val odamutat. Két helyen tartott azonos tartalom **szétcsúszik**, és utána senki nem tudja, melyik az igaz.
-> - **Ha úgy érzed, a taskba kell a részlet, mert enélkül nem végrehajtható** → a részlet **a plan-ből hiányzik**: fix-módban (05-analyze) írd a **plan-be** (a `plan-fixer` dolga), normál flow-ban vedd fel `tasks-questions.md` kérdésként. A tasks.md **soha nem a plan pótléka**.
+> - **Ha úgy érzed, a taskba kell a részlet, mert enélkül nem végrehajtható** → a részlet **a plan-ből hiányzik**: fix-módban (05-analyze) írd a **plan-be** (az `as-plan-fixer` dolga), normál flow-ban vedd fel `tasks-questions.md` kérdésként. A tasks.md **soha nem a plan pótléka**.
 > - **Kivétel — a `[CHECK]` és `[OPS]` parancsok:** ezek szó szerint a taskban állnak (az implementáló ezt futtatja), a plan-ben lévő azonos paranccsal **karakterre egyezően**.
 
 **Tömörítési elv:** amit egy fejlesztő egy mondatban el tud mondani kollégájának, az elég. A részlet a plan-ban van — ne másold át.

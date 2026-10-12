@@ -34,7 +34,7 @@ During development and doc-sync (08), the global design, API and external refere
 - **HLD (High Level Design):** _(e.g. docs/design/hld.md, or leave it empty)_
 - **LLD (Low Level Design):** _(e.g. docs/design/lld.md, or leave it empty)_
 - **API specification / API descriptors:** _(e.g. docs/api/openapi.yaml, or leave it empty; if it is filled in, the DS22 Layer 2 check of 08-doc-sync compares the generated interface/endpoint inventory against it)_
-- **API design guideline / API policy (BD9):** _(e.g. docs/api/guidelines.md or a URL, or leave it empty — REST conventions, versioning, error format, naming. Phases 02–03 work from this. **For a large document**, do not put the full text here: a pointer + a concise rule checklist prepared with the `researcher` — BD10.)_
+- **API design guideline / API policy (BD9):** _(e.g. docs/api/guidelines.md or a URL, or leave it empty — REST conventions, versioning, error format, naming. Phases 02–03 work from this. **For a large document**, do not put the full text here: a pointer + a concise rule checklist prepared with the `as-researcher` — BD10.)_
 - **Database schema:** _(e.g. docs/db/schema.sql, or leave it empty)_
 - **External / business reference documents:** _(e.g. docs/poc.md, vendor documentation, business process descriptions, or leave it empty)_
 - **Branching policy (BD8/BD10, if it is a large document):** _(pointer + excerpt; a small branching rule rather goes verbatim into `## Git and branching conventions`)_
@@ -267,7 +267,7 @@ _The following are **recommended defaults** with modern, up-to-date tools (for l
 
 _**Mandatory section (TR3).** The **own, openable report** of the project's test tool (Allure HTML, Playwright HTML, pytest-html, JUnit XML, coverage report, etc.) must get into the `specs/cycle-NN-<name>/test-report/` folder of every cycle — after a `/clear` the chat is gone, and the report is the only evidence that can be checked afterwards. `07-validate` enforces this table with a **deterministic gate** (`report-gate-check.py`): a missing artifact → the validation cannot be closed as PASS. The column order is fixed._
 
-_**Where they go (TR5):** the reports do not go directly into the root of `test-report/`, but into **per-round subfolders** — `test-report/validate/round-01/`, `round-02/`, … for the validation rounds (the review is step 2 of the round of 07, it does not get a separate folder). This way every round of a self-healing loop keeps its own evidence, and the report belonging to a failure marked in the step table of `validation-report.md` can be opened. **The last column of the table is a path relative to the ROUND FOLDER** (a file or a folder) — the round folder is handed to the `test-runner` and to the gate by the calling phase (`--report-subdir`)._
+_**Where they go (TR5):** the reports do not go directly into the root of `test-report/`, but into **per-round subfolders** — `test-report/validate/round-01/`, `round-02/`, … for the validation rounds (the review is step 2 of the round of 07, it does not get a separate folder). This way every round of a self-healing loop keeps its own evidence, and the report belonging to a failure marked in the step table of `validation-report.md` can be opened. **The last column of the table is a path relative to the ROUND FOLDER** (a file or a folder) — the round folder is handed to the `as-test-runner` and to the gate by the calling phase (`--report-subdir`)._
 
 **Report generation required:** yes
 **Artifact path base:** round-folder

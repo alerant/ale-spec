@@ -12,7 +12,7 @@ output:
 prev: as-write-code-plan
 next: as-write-tasks
 subagents:
-  - "agents/researcher.md"
+  - "agents/as-researcher.md"
 scripts:
   - "scripts/analyze-gate-check.py"
   - "scripts/write-scope-check.py"
@@ -62,7 +62,7 @@ This is **phase 3b (0–9)** of the process: 0-init · 1-cycles · 2-spec · 3a-
 | Environment preparation | The prerequisites of the test (obtaining a token, starting the stack + a health check, building/deploying/rolling back a custom component, seeding) as **literal commands** in the plan (TP3); what was built in an earlier cycle and is not in the register you lift over from there (TP3/a). |
 | Test recipes | Lifted over from `specs/test-conventions.md` **in full, self-containedly** (TC1/a) — a reference is not enough, the recipe has to be **physically copied**. |
 | Regression | The `<sec:regression_impact>` table is filled in, or there is an explicit "none". |
-| **Self-containedness** | `plan.md` contains **everything** needed for testing — `test-runner` reads **only this**, neither the spec nor `test-conventions.md`. |
+| **Self-containedness** | `plan.md` contains **everything** needed for testing — `as-test-runner` reads **only this**, neither the spec nor `test-conventions.md`. |
 | Validation cycles | A targeted check after every large section, before you move on. |
 | Spec critique | Narrowed to the **test section** and the `DoD` of the spec: a missing/contradictory test case → back to 02; a test coordinate left in the spec → lifted over. |
 | Closing | The quality check + the **Closing gate (TP2-test, printed ticked)** + the **mechanical gate** (`analyze-gate-check.py --plan-only`, M) + user confirmation → `<status:ready_for_tasks>`, commit. |
@@ -89,7 +89,7 @@ This is **phase 3b (0–9)** of the process: 0-init · 1-cycles · 2-spec · 3a-
 > 3. **`<sec:risks_and_decisions>`:** you may write a **new paragraph** about a test-side risk (a flaky scenario, a shared environment, a long run). You do not rewrite an existing paragraph.
 > 4. **`<sec:config_lifecycle>`:** you **fill in** the cells of the `Unit/integration test` column marked `→ 03b` with the actual value of the test run (e.g. `a test fixture env`). You do not rewrite any other cell. The gate of the code plan accepted the marker, your closing (`--plan-only`) requires it filled in.
 
-**🔴 The `TS7` conversion is the essence of this phase.** The test cases of the spec are **not copied over as free text** into the plan, they are **converted** into `TS-NN` blocks. You do **not open** the spec's own heading structure (`Test case N`, "REST sequence", "Verification") in the plan: what is not in a `TS-NN` block is not seen by the gate, is not run by `test-runner`, and is not assembled by the manual test plan.
+**🔴 The `TS7` conversion is the essence of this phase.** The test cases of the spec are **not copied over as free text** into the plan, they are **converted** into `TS-NN` blocks. You do **not open** the spec's own heading structure (`Test case N`, "REST sequence", "Verification") in the plan: what is not in a `TS-NN` block is not seen by the gate, is not run by `as-test-runner`, and is not assembled by the manual test plan.
 
 **🔴 The `TD0–TD7` recipe is a question sequence to be filled in, not a reading.** The **product** of the dimension inventory decides **how many** scenarios are needed — not how many test cases happened to fit into the spec. The recipe is in the `test-scenario-design.md` block, below.
 
@@ -216,7 +216,7 @@ The current state of `plan.md`, `plan-questions.md` + this prompt is enough for 
 
 - **`specs/test-conventions.md` — sections 2 and 3** (the locally, resp. integration/E2E required items of every round), **and** those recipes of section 1 that are needed for the bootstrapping. **Guard:** if the file does not exist (an early cycle), do not stop and do not create it — state it in one sentence, and work from the existing test infrastructure.
 
-  > **🔴 `plan.md` is SELF-CONTAINED (TC1/a — mandatory).** The `run-tests.py` script reads the **machine-readable run table** of `plan.md`, and the `test-runner` subagent (the fallback) does **not read** `test-conventions.md` — only the `<sec:testing_strategy>` and `<sec:regression_impact>` sections of `plan.md`. Therefore **every testing task has to be lifted into `plan.md` completely**, supplemented with **all** the belonging data of block 0 and section 1: test users and their passwords, URLs, ports, namespace/pod, image name, registry target, parameters, **example calls (`curl`)**, build/push/restart commands, prerequisites and the run order.
+  > **🔴 `plan.md` is SELF-CONTAINED (TC1/a — mandatory).** The `run-tests.py` script reads the **machine-readable run table** of `plan.md`, and the `as-test-runner` subagent (the fallback) does **not read** `test-conventions.md` — only the `<sec:testing_strategy>` and `<sec:regression_impact>` sections of `plan.md`. Therefore **every testing task has to be lifted into `plan.md` completely**, supplemented with **all** the belonging data of block 0 and section 1: test users and their passwords, URLs, ports, namespace/pod, image name, registry target, parameters, **example calls (`curl`)**, build/push/restart commands, prerequisites and the run order.
   > - **A plain reference is NOT enough** (`"see test-conventions.md R03"` on its own is forbidden) — reference `test-conventions.md` only as **provenance** next to the content lifted over (e.g. "_(source: test-conventions.md R03)_").
   > - **A placeholder is FORBIDDEN** (`<here comes the password>`, `<TODO URL>`) — if a datum is missing or outdated, that is a `plan-questions.md` question, not a placeholder.
   > - **It is not an automatic run:** **only what** is really needed in this cycle is carried over from the register. This lifting is itself the human control point — `plan.md` is the single truth of the run.
@@ -225,12 +225,12 @@ The current state of `plan.md`, `plan-questions.md` + this prompt is enough for 
 
 - **`docs-generated/test-description.md` — the test inventory (LD9), the CURRENT TRUTH about the EXISTING tests.** If it exists, **read it** — this is the only place where it is visible in one place which tests already exist in the project and what they prove. Use it for two things: (a) for **selecting the regression round** of `<sec:regression_impact>` (which existing `TL-NNN` is affected by the change of the cycle), and (b) for **avoiding duplication** — do not prescribe a `TS-NN` scenario that an existing `TL-NNN` item already covers; if you **extend** an existing test, state which `TL-NNN` it is about. **You do NOT write this file** — its owner is `08-doc-sync` (LD1); the inventory is updated at the end of the cycle, in the doc-sync. **Guard:** if the file does not exist, do not stop and do not create it — state it in one sentence.
 
-- **🔴 You do NOT start a `researcher` for source-file identification.** `03a` did that, and its result is in `<sec:planned_changes>`. This is the context discipline of this phase: re-exploring the code base here is duplicated work, and the test plan is built from the plan, not from the code.
-- **`researcher` Mode B — for one purpose only:** if the **actual call chain of an existing test file** has to be extracted literally (a fixture, a seed, a helper, an expected response), you may start it — **asking for literal values**, according to the rule of *Reference resolution*.
+- **🔴 You do NOT start an `as-researcher` for source-file identification.** `03a` did that, and its result is in `<sec:planned_changes>`. This is the context discipline of this phase: re-exploring the code base here is duplicated work, and the test plan is built from the plan, not from the code.
+- **`as-researcher` Mode B — for one purpose only:** if the **actual call chain of an existing test file** has to be extracted literally (a fixture, a seed, a helper, an expected response), you may start it — **asking for literal values**, according to the rule of *Reference resolution*.
 
 <!-- INCLUDE:shared/subagent-missing.md -->
 
-- **The `plan.md` files of earlier cycles — only with the TP3/a exception:** if running the test requires an environment prerequisite built by an earlier cycle (a custom plugin/SPI, a mock server, seed data, a container stack, a test user, a token-obtaining helper), **and its commands are not in `specs/test-conventions.md`**, you lift those over with `researcher` Mode B, **verbatim**, with a `_(source: cycle-NN plan.md)_` provenance. Only the recipe needed for the execution — not the design of the earlier cycle.
+- **The `plan.md` files of earlier cycles — only with the TP3/a exception:** if running the test requires an environment prerequisite built by an earlier cycle (a custom plugin/SPI, a mock server, seed data, a container stack, a test user, a token-obtaining helper), **and its commands are not in `specs/test-conventions.md`**, you lift those over with `as-researcher` Mode B, **verbatim**, with a `_(source: cycle-NN plan.md)_` provenance. Only the recipe needed for the execution — not the design of the earlier cycle.
 
 ---
 
@@ -255,13 +255,13 @@ _**The recurring expectations lifted over (TC1) — mandatory if `specs/test-con
 
 ### <sec:plan_test_scenarios> — **mandatory (TS1)**
 
-> **🔴 Why it is mandatory:** the description above is about the test **types**, this section is about the test **content**. `plan.md` is self-contained (TC1/a): both the `test-runner` and `as-manual-test-plan` work **exclusively** from it, and a failed test of `07` must also be reproducible by hand from it. Therefore every test case has to be worked out as an **executable scenario** — not "the login flow will be tested", but step by step: what we call, with which concrete value, and exactly what we expect back.
+> **🔴 Why it is mandatory:** the description above is about the test **types**, this section is about the test **content**. `plan.md` is self-contained (TC1/a): both the `as-test-runner` and `as-manual-test-plan` work **exclusively** from it, and a failed test of `07` must also be reproducible by hand from it. Therefore every test case has to be worked out as an **executable scenario** — not "the login flow will be tested", but step by step: what we call, with which concrete value, and exactly what we expect back.
 >
 > **The yardstick (self-test):** *"A person who did not take part in the design can carry out the test reading only this section, and can decide whether it succeeded."* If they would have to figure out anything — which URL, which user, what the correct answer is — the scenario is incomplete.
 >
 > **The test cases of the spec must not be merged (KX3).** If the `<sec:test_specification>` section of the spec describes six cases, six scenarios stand here — expanding and refining is allowed, merging and dropping is not.
 >
-> **🔴 Do not copy the STRUCTURE of the test section of the spec — convert it (TS7).** The most frequent failure is not that a test is left out, but that the phase brings over the **own heading structure of the spec** (`Test case 0`, `Test case 1`, with a "REST sequence", "Verification" bullet list), and next to it the `### <sec:plan_test_scenarios>` section **is never even created**. The result looks like readable text, but: the mechanical gate does not see it (there is no `TS-NN`), the `test-runner` does not run it, the `as-manual-test-plan` assembles nothing from it, and the per-step expected result stays uncheckable. Therefore:
+> **🔴 Do not copy the STRUCTURE of the test section of the spec — convert it (TS7).** The most frequent failure is not that a test is left out, but that the phase brings over the **own heading structure of the spec** (`Test case 0`, `Test case 1`, with a "REST sequence", "Verification" bullet list), and next to it the `### <sec:plan_test_scenarios>` section **is never even created**. The result looks like readable text, but: the mechanical gate does not see it (there is no `TS-NN`), the `as-test-runner` does not run it, the `as-manual-test-plan` assembles nothing from it, and the per-step expected result stays uncheckable. Therefore:
 >
 > - **every** test case of the spec is converted into **one standalone `TS-NN` block**, with the four lines above and the four-column step table;
 > - you **must not open a parallel, self-named section** for the test cases of the spec (`Detailed test cases`, `Sequence descriptions`, `Test case N`) — whatever is not in a `TS-NN` block does not exist for the framework;
@@ -316,7 +316,7 @@ X-Correlation-Id: 11111111-1111-1111-1111-111111111111
 
 ### <sec:machine_run_table> (run-tests.py) — **mandatory (TP4)**
 
-> **🔴 Why it is mandatory:** the description above speaks to a human, this table speaks to the **`run-tests.py`** script. If it exists, 07-validate runs the tests **with a script**, and the raw test log never gets into an LLM context — this is the largest token item of this phase. If it is missing, 07 falls back to the more expensive `test-runner` subagent. The table does not substitute for the description: **the same commands**, in a machine-readable form.
+> **🔴 Why it is mandatory:** the description above speaks to a human, this table speaks to the **`run-tests.py`** script. If it exists, 07-validate runs the tests **with a script**, and the raw test log never gets into an LLM context — this is the largest token item of this phase. If it is missing, 07 falls back to the more expensive `as-test-runner` subagent. The table does not substitute for the description: **the same commands**, in a machine-readable form.
 
 | Category | Type | Prerequisite | Command | Result file | Format | Cleanup | <field:f_environment> | <field:f_phase> | <field:f_preparation> |
 |---|---|---|---|---|---|---|---|---|---|
@@ -369,9 +369,9 @@ X-Correlation-Id: 11111111-1111-1111-1111-111111111111
 
 _(Filling it in is mandatory — based on the level agreed in `plan-questions.md`.)_
 
-_**The place of the recipe data (TC1/a):** **all** the data needed for the execution lifted over from section 1 of `specs/test-conventions.md` goes into this section, verbatim: component coordinates (repo path, image name, registry target, namespace/pod), URLs and ports, the health endpoint, **test users and their passwords**, the scope/client-id and other parameters, **example calls (`curl`)**, build/push/restart commands, prerequisites and the order of the steps. **A reference does not substitute for the data, and a placeholder must not be used** — the `test-runner` sees only this file. Write a credential in here as well only according to the secret rule of the register (TC5): a dev-scoped test user yes, a cluster/registry/VPN/IAM/token credential never — a pointer goes for that._
+_**The place of the recipe data (TC1/a):** **all** the data needed for the execution lifted over from section 1 of `specs/test-conventions.md` goes into this section, verbatim: component coordinates (repo path, image name, registry target, namespace/pod), URLs and ports, the health endpoint, **test users and their passwords**, the scope/client-id and other parameters, **example calls (`curl`)**, build/push/restart commands, prerequisites and the order of the steps. **A reference does not substitute for the data, and a placeholder must not be used** — the `as-test-runner` sees only this file. Write a credential in here as well only according to the secret rule of the register (TC5): a dev-scoped test user yes, a cluster/registry/VPN/IAM/token credential never — a pointer goes for that._
 
-> **🔴 ENVIRONMENT PREPARATION (bootstrapping) — mandatory content (TP3).** The test **does not begin at the call chain**, but at the environment being ready to run and there being a valid authentication. Every such prerequisite has to be written in here **as a verbatim, runnable command** — the `test-runner` assumes an empty machine, and it can infer nothing. Item by item:
+> **🔴 ENVIRONMENT PREPARATION (bootstrapping) — mandatory content (TP3).** The test **does not begin at the call chain**, but at the environment being ready to run and there being a valid authentication. Every such prerequisite has to be written in here **as a verbatim, runnable command** — the `as-test-runner` assumes an empty machine, and it can infer nothing. Item by item:
 >
 > | Prerequisite | What has to be written into the plan |
 > |---|---|
@@ -505,7 +505,7 @@ _Isolated tests: business logic, functions, classes isolated from their dependen
 
 _**The `<field:f_what_it_checks>` column is mandatory (TD7):** every unit case states **what it verifies** — the behaviour as a decidable claim, not a repetition of the input. "Bad input" is not a purpose; the purpose is: *"with a missing `expiresAt` field the load throws `ConfigError` instead of falling back to `0` (DoD-02)"*._
 
-> **🔴 THE TEST CASES OF THE SPEC HAVE TO BE BROUGHT OVER (TP1) — it is not the business of `tasks.md` and not of the implementer.** The cases described in the `<sec:test_specification>` section of the spec and in the `<sec:definition_of_done>` are **not** "too detailed for the plan": they belong exactly here, because the `test-runner` reads **exclusively `plan.md`** — not the spec, not `test-conventions.md`, not `tasks.md`. Whatever does not appear here **nobody will run**.
+> **🔴 THE TEST CASES OF THE SPEC HAVE TO BE BROUGHT OVER (TP1) — it is not the business of `tasks.md` and not of the implementer.** The cases described in the `<sec:test_specification>` section of the spec and in the `<sec:definition_of_done>` are **not** "too detailed for the plan": they belong exactly here, because the `as-test-runner` reads **exclusively `plan.md`** — not the spec, not `test-conventions.md`, not `tasks.md`. Whatever does not appear here **nobody will run**.
 >
 > - **Every spec case appears** in the `<sec:spec_coverage>` table above and **spelled out** under the appropriate test level (the unit table / an integration or E2E step list).
 > - **The abstraction LEVEL of the spec has to be resolved — its CONTENT preserved (KX3):** next to the symbolic coordinates of the spec (`{PUBLIC_BASE_URL}`) the **concrete value** goes here, and next to the behavior description the **concrete HTTP verb, endpoint, header, request body and expected response** (see "Reference resolution"). The level of detail in this case **increases, never decreases**: the elaborated blocks of the spec (OpenAPI, a complete payload, an error matrix, a multi-step scenario) come over **verbatim, without truncation**.
@@ -515,12 +515,12 @@ _**The `<field:f_what_it_checks>` column is mandatory (TD7):** every unit case s
 > **🔴 THE STRICT TEST SELF-CONTAINEDNESS RULE.** For every integration and E2E test case, **the complete call chain has to be spelled out in text, step by step** — for the current cycle, from scratch. Replacing the description of the steps with a reference is **forbidden**:
 >
 > - ❌ *"following the pattern of cycle-23"*, *"as in `cycle_23_mock_test.py`"*, *"according to the logic of the existing test"*;
-> - ❌ *"the process is described by the sequence diagram of the spec"* — **the `test-runner` does not read the spec**, so the diagram does not exist for it;
+> - ❌ *"the process is described by the sequence diagram of the spec"* — **the `as-test-runner` does not read the spec**, so the diagram does not exist for it;
 > - ❌ *"with the usual headers"*, *"with the appropriate token"*, *"and so on"*.
 >
 > **This does not forbid a reference where it is legitimate:** in the `<sec:regression_impact>` table the existing test files **have to be** named (that is the scope, not the description of the steps), and you may reference an existing fixture/helper **with a path** as well, if the step itself is spelled out. The prohibition is that the reference goes **in place of the steps**.
 >
-> **Why:** the `test-runner` subagent works exclusively from this section. A "similarly to the earlier one" sentence is **not executable** for it — the test either does not run, or it will check something different from what you planned, out of guesswork.
+> **Why:** the `as-test-runner` subagent works exclusively from this section. A "similarly to the earlier one" sentence is **not executable** for it — the test either does not run, or it will check something different from what you planned, out of guesswork.
 
 **Every step must necessarily contain:** the HTTP verb · the full endpoint (a symbolic host + the concrete path) · the necessary **headers** (especially the type of the `Authorization`: user / S2S / legacy) · the **request body sent, with concrete fields** · the expected **HTTP status** and the **key response fields**. Where the call can be run directly, give an example `curl` as well.
 
@@ -671,7 +671,7 @@ If any of the following holds while writing the test plan, **STOP — stop and t
 
 - **Complex or uncertain containerization**: running, configuring or networking any component of the test environment in a container is not trivial. → Do not guess a port/configuration; add the question, stop, and initiate a joint design with the user.
 
-- **Any point of the closing gate (TP2-test) is `[ ]`**: one of the test cases/DoD items of the spec did not map to a `TS-NN` scenario, a `test-conventions` recipe appears only as a reference, an integration/E2E step is not spelled out, a test-file data sheet (TA1) is missing, or an environment preparation prerequisite is missing (TP3). → **Do not close the plan.** Add what is missing, then run every point of the gate again. This is not "a refinement in 04": the `test-runner` sees only `plan.md`.
+- **Any point of the closing gate (TP2-test) is `[ ]`**: one of the test cases/DoD items of the spec did not map to a `TS-NN` scenario, a `test-conventions` recipe appears only as a reference, an integration/E2E step is not spelled out, a test-file data sheet (TA1) is missing, or an environment preparation prerequisite is missing (TP3). → **Do not close the plan.** Add what is missing, then run every point of the gate again. This is not "a refinement in 04": the `as-test-runner` sees only `plan.md`.
 
 In every case, put only **one** question at a time — wait for the answer, tick the question (`- [x] Qnn → [decision]`), then move to the next.
 

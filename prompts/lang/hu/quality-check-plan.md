@@ -112,6 +112,6 @@
        előfeltételeket — a végrehajtási sorrendjükkel együtt.
 [ ] 14. Amit a teszt futtatása igényel, de sem a `test-conventions.md`-ben, sem ebben
        a planben nincs meg, azt a KORÁBBI CIKLUS planjéből áthoztam (TP3/a,
-       researcher subagenttel, literál értékekkel, provenance-szal) — vagy
+       as-researcher subagenttel, literál értékekkel, provenance-szal) — vagy
        `plan-questions.md` kérdés lett belőle. Nincs „ezt az előző ciklusban már
        megcsináltuk" típusú néma előfeltétel.

@@ -1,5 +1,5 @@
 <!-- Source note: the "Handling open questions" section of 04-write-tasks,
-     extracted so that the tasks-fixer subagent prompt can inline it too (BD14/b). -->
+     extracted so that the as-tasks-fixer subagent prompt can inline it too (BD14/b). -->
 ## Handling open questions (tasks-questions.md)
 
 `tasks-questions.md` is the question register of the tasks phase, following the pattern of `spec-questions.md` / `plan-questions.md`. **Scope:** it is primarily used by the Fix mode (see below), when a task-level decision comes up; the normal 04 flow may also reference it if a question arises, instead of the usual "STOP and report" (e.g. an interruption-safe record when continuing in a new session).

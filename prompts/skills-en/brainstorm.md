@@ -6,7 +6,7 @@ output:
   - ".gitignore entry: `.as-brainstorm/*` (once, after approval)"
 next: as-add-cycles
 subagents:
-  - "agents/researcher.md"
+  - "agents/as-researcher.md"
 shared:
   - "shared/path-format.md"
   - "shared/subagent-missing.md"
@@ -119,12 +119,12 @@ The value of a brainstorm stands or falls on whether the proposals fit **this sp
 ### 2.c What is FORBIDDEN (BS6)
 
 - ⛔ Grinding through the entire `specs/` tree. The roadmap + `system-overview.md` is the entry point; read a specific cycle document only **by name, in a targeted way**.
-- ⛔ Bulk-reading raw code files "to have context". This is what the `researcher` is for (see below).
+- ⛔ Bulk-reading raw code files "to have context". This is what the `as-researcher` is for (see below).
 - ⛔ Infinite orientation. If after 2–3 rounds of exploration there still isn't enough material for a first proposal, that doesn't call for more reading, but for **a question to the user**.
 
 ### 2.d Exploration with cheap subagents (BS7)
 
-**Wherever possible, do the exploration with the `researcher` subagent**, not yourself. The agent runs on a cheap/fast model, is read-only (`Read`/`Grep`/`Glob`), and by its contract **never returns raw file content**, but a list of `path` + location + one-line summary — this is precisely why it protects the conversation's context. **Mode B (ad-hoc question)** was built for this.
+**Wherever possible, do the exploration with the `as-researcher` subagent**, not yourself. The agent runs on a cheap/fast model, is read-only (`Read`/`Grep`/`Glob`), and by its contract **never returns raw file content**, but a list of `path` + location + one-line summary — this is precisely why it protects the conversation's context. **Mode B (ad-hoc question)** was built for this.
 
 <!-- INCLUDE:shared/subagent-missing.md -->
 
@@ -143,7 +143,7 @@ This is the core of this skill. In ideation mode, work tends to break in two dir
 
 - **One question per round (BS8).** Do not throw 8 questions at once. Pick the one that moves the topic forward the most, ask it, and wait for the answer. Write the rest into the `## <sec:bs_open_questions>` section — they are not lost.
 - **Always 2–3 alternatives, with trade-offs, plus an explicit recommendation (BS9).** Neither a listing without a decision ("these are the options, you decide"), nor a decision without alternatives ("let's do it this way"). For every alternative, state **what you give up** for it — if an option has no downside, it wasn't thought through.
-- **Fit to the existing system (BS10).** This is the most common ideation mistake: pretty on paper, doesn't work in this project. For every proposal, name concretely **which component/file it affects** (based on `system-overview.md` and the `researcher` findings), and **what conflicts** with `conventions.md`. If there is a conflict, do not stay silent about it: either the proposal changes, or the convention does — and the latter is a separate decision.
+- **Fit to the existing system (BS10).** This is the most common ideation mistake: pretty on paper, doesn't work in this project. For every proposal, name concretely **which component/file it affects** (based on `system-overview.md` and the `as-researcher` findings), and **what conflicts** with `conventions.md`. If there is a conflict, do not stay silent about it: either the proposal changes, or the convention does — and the latter is a separate decision.
 - **You do not write code (BS11).** Sketches, pseudo-code, data-flow descriptions, schemas — yes. Working implementation — no.
 - **Do not just agree (BS12).** If there is a real risk, contradiction, or hidden cost in the user's idea, say so in a sentence or two — then move on. The decision is theirs; but an unmentioned risk is your mistake. Likewise: if you don't know something, write it out as an open question, do not fill it in with a plausible guess.
 - **Stay on topic (BS13).** One working file is **one topic**. If, mid-conversation, an independent second topic opens up, do not merge it in: note it in `## <sec:bs_log>` in one line, and propose a **separate brainstorm session** for it at the end of the session.
@@ -197,7 +197,7 @@ Next to the proposed command, put the line of its description (only that of the 
 ## 7. Quick sequence
 
 1. **Working file.** New session → next free `NN` + slug; continuation → read in the existing file and a 3–5 line summary. Offer `.gitignore` on first run.
-2. **Orientation.** `conventions.md` + `system-overview.md` + `docs-generated/README.md` + `roadmap.md`; by topic `architecture.md` / `design-drift.md`. Codebase exploration with **parallel `researcher` subagents**.
+2. **Orientation.** `conventions.md` + `system-overview.md` + `docs-generated/README.md` + `roadmap.md`; by topic `architecture.md` / `design-drift.md`. Codebase exploration with **parallel `as-researcher` subagents**.
 3. **Conversation.** One question / round · 2–3 alternatives + recommendation · fit to the existing system · don't just agree · don't write code.
 4. **Persistence.** After a substantive round you extend the working file (never rewrite it).
 5. **Closing.** Cycle-split proposal → status `<status:closed>` → handoff to `/as-add-cycles` (or `/as-quick-flow`) — **without entering it**.

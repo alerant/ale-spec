@@ -84,7 +84,7 @@ is in the "How it would be correct" field._
 
 #### Fix
 
-- **Target phase:** <the earliest affected phase> · **Fixing agent:** <spec-fixer | plan-fixer | tasks-fixer> · **Regenerated phases:** <…> · **What came out:** <one or two sentences>
+- **Target phase:** <the earliest affected phase> · **Fixing agent:** <as-spec-fixer | as-plan-fixer | as-tasks-fixer> · **Regenerated phases:** <…> · **What came out:** <one or two sentences>
 - **Questions:** <the questions asked (`PHASE/Qnn`) and the answers, or "there were none">
 - **Result:** FAIL → Iteration 2
 

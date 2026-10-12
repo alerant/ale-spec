@@ -298,6 +298,6 @@ The detailed description lives one topic per page in the [`docs/en/`](docs/en/RE
 | [conventions.md — Project conventions](docs/en/conventions.md) | The project conventions file, the branching strategy, worktrees, and the phase-closing commit. |
 | [The artifact files of a cycle](docs/en/cycle-artifacts.md) | What a cycle leaves behind, the handover between phases, the tables of `plan.md`, question handling, and the `Done` status lifecycle. |
 | [docs-generated/ — living documentation](docs/en/living-docs.md) | The living system documentation, the test conventions, the PDF export, and out-of-cycle test runs. |
-| [Quality gates, decision log and review](docs/en/quality-gates.md) | The Sonar check, the decision log, the validation report, and the reviewer agent. |
+| [Quality gates, decision log and review](docs/en/quality-gates.md) | The Sonar check, the decision log, the validation report, and the as-reviewer agent. |
 | [Agent-specific integration](docs/en/platform-integration.md) | The platform limits: running commands in subagents, Antigravity CLI, Codex CLI. |
 | [The detailed process diagram](docs/en/process-diagram.md) | The full process diagram of phases 00–09 in one picture. |

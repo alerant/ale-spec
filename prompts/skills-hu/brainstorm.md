@@ -6,7 +6,7 @@ output:
   - ".gitignore bejegyzés: `.as-brainstorm/*` (egyszer, jóváhagyás után)"
 next: as-add-cycles
 subagents:
-  - "agents/researcher.md"
+  - "agents/as-researcher.md"
 shared:
   - "shared/path-format.md"
   - "shared/subagent-missing.md"
@@ -119,12 +119,12 @@ A brainstorm értéke azon áll vagy bukik, hogy a javaslatok **ehhez a rendszer
 ### 2.c Amit TILOS (BS6)
 
 - ⛔ A teljes `specs/` fa bedarálása. A roadmap + `system-overview.md` a belépő; konkrét ciklus-dokumentumot csak **név szerint, célzottan** olvass.
-- ⛔ Nyers kódfájlok tömeges beolvasása „hogy legyen kontextus". Erre a `researcher` van (lásd lent).
+- ⛔ Nyers kódfájlok tömeges beolvasása „hogy legyen kontextus". Erre az `as-researcher` van (lásd lent).
 - ⛔ Az orientáció végtelenítése. Ha 2–3 kör feltárás után sincs elég anyag egy első javaslathoz, az nem több olvasásért kiabál, hanem **egy kérdésért a felhasználóhoz**.
 
 ### 2.d Feltárás olcsó subagentekkel (BS7)
 
-**Ahol csak lehet, a felkutatást a `researcher` subagenttel végezd**, ne magad. Az ágens olcsó/gyors modellen fut, read-only (`Read`/`Grep`/`Glob`), és a szerződése szerint **soha nem nyers fájltartalmat**, hanem `path` + hely + egysoros összefoglaló listát ad vissza — pontosan ezért védi a beszélgetés kontextusát. A **Mód B (ad-hoc kérdés)** ága készült erre.
+**Ahol csak lehet, a felkutatást az `as-researcher` subagenttel végezd**, ne magad. Az ágens olcsó/gyors modellen fut, read-only (`Read`/`Grep`/`Glob`), és a szerződése szerint **soha nem nyers fájltartalmat**, hanem `path` + hely + egysoros összefoglaló listát ad vissza — pontosan ezért védi a beszélgetés kontextusát. A **Mód B (ad-hoc kérdés)** ága készült erre.
 
 <!-- INCLUDE:shared/subagent-missing.md -->
 
@@ -143,7 +143,7 @@ Ez a skill lényege. Ötletelő módban két irányba szokott elromlani a munka:
 
 - **Egy kérdés egy körben (BS8).** Ne dobj 8 kérdést egyszerre. Válaszd ki azt az egyet, amely a leginkább előremozdítja a témát, tedd fel, és várd meg a választ. A többit írd a `## <sec:bs_open_questions>` szekcióba — nem veszik el.
 - **Mindig 2–3 alternatíva, kompromisszumokkal, plusz explicit ajánlás (BS9).** Se döntés nélküli felsorolás („ezek a lehetőségek, döntsd el"), se alternatíva nélküli döntés („csináljuk így"). Minden alternatívánál mondd meg, **mit adsz fel** érte — ha egy opciónak nincs hátránya, azt nem gondoltad végig.
-- **Illesztés a meglévő rendszerhez (BS10).** Ez a leggyakoribb ötletelési hiba: papíron szép, ebben a projektben nem működik. Minden javaslatnál nevezd meg konkrétan, **melyik komponenst/fájlt érinti** (a `system-overview.md` és a `researcher`-leletek alapján), és **mi ütközik** a `conventions.md`-vel. Ha ütközik, ne hallgasd el: vagy a javaslat változik, vagy a konvenció — és az utóbbi külön döntés.
+- **Illesztés a meglévő rendszerhez (BS10).** Ez a leggyakoribb ötletelési hiba: papíron szép, ebben a projektben nem működik. Minden javaslatnál nevezd meg konkrétan, **melyik komponenst/fájlt érinti** (a `system-overview.md` és az `as-researcher`-leletek alapján), és **mi ütközik** a `conventions.md`-vel. Ha ütközik, ne hallgasd el: vagy a javaslat változik, vagy a konvenció — és az utóbbi külön döntés.
 - **Kódot nem írsz (BS11).** Vázlat, pszeudó, adatfolyam-leírás, séma igen. Működő implementáció nem.
 - **Ne igenelj (BS12).** Ha a felhasználó ötletében valós kockázat, ellentmondás vagy rejtett költség van, mondd ki egy-két mondatban — aztán haladj tovább. A döntés az övé; a fel nem hozott kockázat viszont a te hibád. Ugyanígy: ha valamit nem tudsz, azt írd ki nyitott kérdésnek, ne pótold ki hihető találgatással.
 - **Tartsd a témát (BS13).** Egy munkafájl **egy téma**. Ha a beszélgetés közben egy attól független második téma nyílik, ne olvaszd bele: jegyezd fel a `## <sec:bs_log>`-ba egy sorral, és javasolj rá **külön brainstorm sessiont** a session végén.
@@ -197,7 +197,7 @@ A `/as-add-cycles` átvétele a **híd**: a nyers brainstorm helyi és gitignore
 ## 7. Gyors lépéssor
 
 1. **Munkafájl.** Új session → következő szabad `NN` + slug; folytatás → a meglévő fájl beolvasása és 3–5 soros összefoglaló. Első futáskor `.gitignore` felajánlása.
-2. **Orientáció.** `conventions.md` + `system-overview.md` + `docs-generated/README.md` + `roadmap.md`; téma szerint `architecture.md` / `design-drift.md`. A kódbázis-feltárás **párhuzamos `researcher` subagentekkel**.
+2. **Orientáció.** `conventions.md` + `system-overview.md` + `docs-generated/README.md` + `roadmap.md`; téma szerint `architecture.md` / `design-drift.md`. A kódbázis-feltárás **párhuzamos `as-researcher` subagentekkel**.
 3. **Beszélgetés.** Egy kérdés / kör · 2–3 alternatíva + ajánlás · illesztés a meglévő rendszerhez · nem igenelsz · nem írsz kódot.
 4. **Perzisztálás.** Érdemi kör után bővíted a munkafájlt (soha nem írod újra).
 5. **Lezárás.** Ciklus-vágás javaslat → státusz `<status:closed>` → átadás a `/as-add-cycles`-nak (vagy `/as-quick-flow`-nak) — **belépés nélkül**.

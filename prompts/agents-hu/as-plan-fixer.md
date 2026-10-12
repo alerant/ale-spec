@@ -1,5 +1,5 @@
 ---
-name: plan-fixer
+name: as-plan-fixer
 description: "(descriptions.json)"
 role: "(descriptions.json)"
 called_by: ["skills/05-analyze.md"]

@@ -76,19 +76,19 @@ flowchart TD
 - **Beragadás-felismerés (3. fázis):** ha ugyanaz a hiba 2-3 javítási kör után is bukik, vagy körben jár a megoldás, az ágens **megáll**, összefoglalja mit próbált + a pontos hibaüzenetet + a hipotéziseit, és **célzott, döntésre/adatra lebontott kérdést** tesz fel — nem próbálkozik tovább vakon.
 - **Fázis-visszalépés spec-hibára:** ha implementáció közben derül ki, hogy a `spec-plan.md` hiányos vagy téves, **tilos csendben eltérni** tőle — vissza az 1. fázisba, `spec-plan.md` (és ha kell, `tasks.md`) frissítés, majd **újra-jóváhagyás**, és csak utána tovább.
 
-## 5.4 Az ágensek (read-only diagnoszták; a `researcher` és az `analyzer` opcionális)
+## 5.4 Az ágensek (read-only diagnoszták; az `as-researcher` és az `as-analyzer` opcionális)
 
-Az egyszerűsített flow szándékosan **kevés** specialistát használ. A `researcher` és az `analyzer` **opcionális** — kis feladatnál a fő ágens subagent nélkül is elvégzi a munkát, gyengébb/olcsóbb modellel bátran kihagyható. A `reviewer` a kötelező validálásban fut (`/as-validate-quick-flow`).
+Az egyszerűsített flow szándékosan **kevés** specialistát használ. Az `as-researcher` és az `as-analyzer` **opcionális** — kis feladatnál a fő ágens subagent nélkül is elvégzi a munkát, gyengébb/olcsóbb modellel bátran kihagyható. Az `as-reviewer` a kötelező validálásban fut (`/as-validate-quick-flow`).
 
 | Ágens | Fázis | Mit ad | Mikor érdemes |
 |---|---|---|---|
-| [`researcher`](../../prompts/agents-hu/researcher.md) | 1. (spec-plan.md) | Érintett forrásfájlok (`path:sor–sor`) + frissítendő dokumentumok listája | Meglévő kódbázis módosításakor, ha nem nyilvánvaló az érintett fájlkör |
-| [`analyzer`](../../prompts/agents-hu/analyzer.md) | 2. (tasks.md) | `spec-plan.md` ↔ `tasks.md` konzisztencia-diagnózis (lefedettségi rés, alulspecifikáció); a tételek `Must fix` / `Suggested` / `Nice to have` súlyosságúak | Több követelményes, könnyen kicsúszó task-listánál |
-| [`reviewer`](../../prompts/agents-hu/reviewer.md) | validálás (`/as-validate-quick-flow`) | A kör diffjének code review-ja → `Must fix` / `Suggested` / `Nice to have` (`MF-NN` / `SG-NN` / `NH-NN`) | Kötelező: a validálás minden körében fut |
+| [`as-researcher`](../../prompts/agents-hu/as-researcher.md) | 1. (spec-plan.md) | Érintett forrásfájlok (`path:sor–sor`) + frissítendő dokumentumok listája | Meglévő kódbázis módosításakor, ha nem nyilvánvaló az érintett fájlkör |
+| [`as-analyzer`](../../prompts/agents-hu/as-analyzer.md) | 2. (tasks.md) | `spec-plan.md` ↔ `tasks.md` konzisztencia-diagnózis (lefedettségi rés, alulspecifikáció); a tételek `Must fix` / `Suggested` / `Nice to have` súlyosságúak | Több követelményes, könnyen kicsúszó task-listánál |
+| [`as-reviewer`](../../prompts/agents-hu/as-reviewer.md) | validálás (`/as-validate-quick-flow`) | A kör diffjének code review-ja → `Must fix` / `Suggested` / `Nice to have` (`MF-NN` / `SG-NN` / `NH-NN`) | Kötelező: a validálás minden körében fut |
 
-> **Kontraktus-helyettesítések (a skill adja meg őket, az agent-promptok törzse változatlan):** az `analyzer` **hatókör-paramétert nem** kap (mind az öt kategóriát viszi) és szelet-fájl nélkül fut, a bemenete a `spec-plan.md` + `tasks.md` **pár** — a `plan.md`-re hivatkozó bemeneti pontja üres. A `reviewer` a kötelező `plan.md` helyett a `spec-plan.md` **technikai vázlatát** kapja, és a `specs/cycle-NN_quick-flow_<cycle-name>/test-report/validate/round-NN/code-review.md`-be ír (a validálás köre mappájába; a PR körében `pr-validate/`); az `MF-NN` / `SG-NN` / `NH-NN` azonosítók és az inkrementális írás megmarad. Az önjavító hurkot a validáló skill vezérli, nem az ágens.
+> **Kontraktus-helyettesítések (a skill adja meg őket, az agent-promptok törzse változatlan):** az `as-analyzer` **hatókör-paramétert nem** kap (mind az öt kategóriát viszi) és szelet-fájl nélkül fut, a bemenete a `spec-plan.md` + `tasks.md` **pár** — a `plan.md`-re hivatkozó bemeneti pontja üres. Az `as-reviewer` a kötelező `plan.md` helyett a `spec-plan.md` **technikai vázlatát** kapja, és a `specs/cycle-NN_quick-flow_<cycle-name>/test-report/validate/round-NN/code-review.md`-be ír (a validálás köre mappájába; a PR körében `pr-validate/`); az `MF-NN` / `SG-NN` / `NH-NN` azonosítók és az inkrementális írás megmarad. Az önjavító hurkot a validáló skill vezérli, nem az ágens.
 
-> **Amit ez a flow NEM használ:** a `spec-fixer`, `plan-fixer`, `tasks-fixer` wrappereket, a `test-reviewer`-t és a `doc-sync-planner`-t — ezek az analyze hurok, a teljes flow DoD-kapus validálása és a `docs-generated/` szinkronjának belépői. Az `implement-fixer` és a `review-fixer` viszont a validálás javító hurkában dolgozik. Az 1–3. fázisban nincs automatizált hurok (a hibákat a fő ágens inline javítja), és nincs külön generált doc-réteg (a dokumentáció a 3. fázis része). Ha ezek valóban indokolttá válnának, az annak a jele, hogy **a teljes alespec flow-ra kell váltani**.
+> **Amit ez a flow NEM használ:** az `as-spec-fixer`, `as-plan-fixer`, `as-tasks-fixer` wrappereket, az `as-test-reviewer`-t és az `as-doc-sync-planner`-t — ezek az analyze hurok, a teljes flow DoD-kapus validálása és a `docs-generated/` szinkronjának belépői. Az `as-implement-fixer` és az `as-review-fixer` viszont a validálás javító hurkában dolgozik. Az 1–3. fázisban nincs automatizált hurok (a hibákat a fő ágens inline javítja), és nincs külön generált doc-réteg (a dokumentáció a 3. fázis része). Ha ezek valóban indokolttá válnának, az annak a jele, hogy **a teljes alespec flow-ra kell váltani**.
 
 ## 5.5 Indító prompt (copy-paste)
 
@@ -138,7 +138,7 @@ Egy kis feladat végigvitele. Itt **egyetlen indító prompt** van; utána a flo
 
 **A telepítést érintő quick-flow ciklus.** A `spec-plan.md` nem kap mezőt erről: a `/as-validate-quick-flow` belépője gépiesen dönti el (`run-tests.py --deploy-affected <ciklus>`), a ciklus diffjéből (a fő branch óta) és a `spec-plan.md` fájl-hivatkozásaiból, a `conventions.md` `Telepítési fájlok` mintái szerint. Ha érinti, a teljes kör a nehéz tesztek után **próba-telepít** a projekt hookjával — ugyanaz a lépés, mint a teljes flow-ban; próba-cél nélkül a `package-smoke` véd, és a smoke konfigurációjának a telepítéshez hasonló voltát a review nézi (a quick-flow-ban nincs konfiguráció-életút tábla, amellyel a kapu összevethetné). A PR nélküli ciklusvég javító hurka (`kör-mappa: dev-test`) és a PR köre itt is ugyanígy fut.
 
-**A validálás kötelező.** A 3. fázis záró commitja után a `tasks.md` státusza `Validálásra kész`, és a ciklust a **`/as-validate-quick-flow`** validálja — ugyanazzal a körrel és javító hurokkal, mint a teljes flow `/as-validate`-je (legfeljebb három javítási kísérlet, `implement-fixer` / `review-fixer`), de DoD-kapu és tesztátnézés nélkül. A zöld teljes kör (PASS) írja a `tasks.md`-be a `Kész` státuszt. A PR körében is ez a skill fut (`pr-validate/`). Ha a hurok megáll, `failed-validation-NN.md` hibaleírás készül, amely nyitott bemenetként jön vissza a `/as-quick-flow`-hoz.
+**A validálás kötelező.** A 3. fázis záró commitja után a `tasks.md` státusza `Validálásra kész`, és a ciklust a **`/as-validate-quick-flow`** validálja — ugyanazzal a körrel és javító hurokkal, mint a teljes flow `/as-validate`-je (legfeljebb három javítási kísérlet, `as-implement-fixer` / `as-review-fixer`), de DoD-kapu és tesztátnézés nélkül. A zöld teljes kör (PASS) írja a `tasks.md`-be a `Kész` státuszt. A PR körében is ez a skill fut (`pr-validate/`). Ha a hurok megáll, `failed-validation-NN.md` hibaleírás készül, amely nyitott bemenetként jön vissza a `/as-quick-flow`-hoz.
 
 | | `/as-validate` (teljes flow) | `/as-validate-quick-flow` |
 |---|---|---|
@@ -146,7 +146,7 @@ Egy kis feladat végigvitele. Itt **egyetlen indító prompt** van; utána a flo
 | Tesztek | a `plan.md` gépi futtatási táblájából | a `conventions.md` projekt-szintű táblájából, a `spec-plan.md` `Validálási kategóriák` mezőjére szűrve |
 | A tábla lintje a kör előtt (`PH2`) | `run-tests.py <plan.md> --lint` — `kész` deploy-szekció mellett `package-smoke` sor vagy kimondott kivétel nélkül a belépő megáll (`PS1`) | `run-tests.py --table-source conventions --lint` — a hibás cellát a validálás a `conventions.md`-ben javítja (csak a parancs marad); a `package-smoke` sor a projekt-szintű táblából öröklődik, a `PS1` ugyanúgy megállít |
 | Statikus ellenőrzések és kódreview | igen | igen |
-| DoD-kapu · `test-reviewer` | igen | nem |
+| DoD-kapu · `as-test-reviewer` | igen | nem |
 | Javító hurok | legfeljebb három javítási kísérlet | ugyanaz |
 | PASS után | a `spec.md`, a `plan.md` és a `tasks.md` `Kész` | a `tasks.md` `Kész` |
 | A terv hibája | mechanikus javítás vagy drift (jóváhagyással) | **nincs drift:** a `spec-plan.md`-t a validálás közvetlenül javítja; a tesztek csendes gyengítését (egy kategória kivétele, egy teszt kihagyása) a `contract-guard.py` jelzi, szándékos gyengítéshez a felhasználó egy mondata kell |

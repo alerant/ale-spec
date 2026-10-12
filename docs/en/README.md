@@ -20,6 +20,6 @@ tree lives under [`docs/hu/`](../hu/README.md) with the same file names.
 | [conventions.md — Project conventions](conventions.md) | The project conventions file, the branching strategy, worktrees, and the phase-closing commit. |
 | [The artifact files of a cycle](cycle-artifacts.md) | What a cycle leaves behind, the handover between phases, the tables of `plan.md`, question handling, and the `Done` status lifecycle. |
 | [docs-generated/ — living documentation](living-docs.md) | The living system documentation, the test conventions, the PDF export, and out-of-cycle test runs. |
-| [Quality gates, decision log and review](quality-gates.md) | The Sonar check, the decision log, the validation report, and the reviewer agent. |
+| [Quality gates, decision log and review](quality-gates.md) | The Sonar check, the decision log, the validation report, and the as-reviewer agent. |
 | [Agent-specific integration](platform-integration.md) | The platform limits: running commands in subagents, Antigravity CLI, Codex CLI. |
 | [The detailed process diagram](process-diagram.md) | The full process diagram of phases 00–09 in one picture. |

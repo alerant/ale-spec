@@ -1,8 +1,8 @@
 <!-- Source note: the Fix mode section of the 04-write-tasks skill, extracted so that the
-     tasks-fixer subagent prompt can inline it at build time (BD14/b). Edit it in one place. -->
+     as-tasks-fixer subagent prompt can inline it at build time (BD14/b). Edit it in one place. -->
 ## Fix mode (analyze-loop entry point)
 
-> **When it is active:** this section is started by the self-healing loop of `05-analyze` through the `tasks-fixer` wrapper — **not** by normal tasks writing. The input is the items of the task list of the iteration (`analyze/iter-NN/analyze-task.md`) filtered for you, not a full re-run.
+> **When it is active:** this section is started by the self-healing loop of `05-analyze` through the `as-tasks-fixer` wrapper — **not** by normal tasks writing. The input is the items of the task list of the iteration (`analyze/iter-NN/analyze-task.md`) filtered for you, not a full re-run.
 
 > **Reading the skill is not needed:** every rule needed for the fix mode is in this prompt — including the "Quality check" section of the phase. **In fix mode do not read the whole phase skill** (`04-write-tasks.md`): it is unnecessary, and it tempts you to re-run the whole phase, whereas the task is a narrow, targeted correction.
 
@@ -31,7 +31,7 @@ When adding or modifying a task, the referencing order must not break — this i
 - **every new task gets a `— plan [P-…]` reference** (one primary ID; if several tasks share an ID, with a sub-scope marking);
 - **update the `<sec:plan_coverage>` table** with the new tasks — it must not stay in its old state;
 - **extend the plan-ID list of the group header**, if a task covering a new section got into the group;
-- if the plan-fixer created a **new `[P-…]` section**, it needs a referencing task (or a justified row in the table);
+- if the as-plan-fixer created a **new `[P-…]` section**, it needs a referencing task (or a justified row in the table);
 - **you never invent a plan ID**: if you cannot assign an existing ID to the task, that is a `tasks-questions.md` question.
 
 _(The mechanical gate — `analyze-gate-check.py` — will point these out in the next round anyway; it is cheaper to do it right here.)_

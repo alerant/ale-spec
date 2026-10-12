@@ -1,7 +1,7 @@
 <!-- Source note: this section is inlined by the 03a-write-code-plan.md skill AND the
-     plan-fixer agent (build-time INCLUDE). Edit it in one place. Its test-side pair is
+     as-plan-fixer agent (build-time INCLUDE). Edit it in one place. Its test-side pair is
      quality-check-plan-test.md (D7).
-     03a inlines the whole block (the anchor lines drop out at install time); the plan-fixer
+     03a inlines the whole block (the anchor lines drop out at install time); the as-plan-fixer
      inlines only `#qc-code-core`, `#qc-code-checks` and `#qc-code-close` — the input
      files (`#qc-code-inputs`) and the role boundary and closing trace of the writing phase
      (`#qc-code-writer`) would contradict the fix-mode rules. -->

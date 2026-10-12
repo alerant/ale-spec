@@ -1,9 +1,9 @@
 <!-- Forrás-jegyzet: a 02-write-spec skill Fix-mód szekciója, kiemelve, hogy a
-     spec-fixer subagent prompt build-time beemelhesse (BD14/b). Így a fixernek
+     as-spec-fixer subagent prompt build-time beemelhesse (BD14/b). Így a fixernek
      NEM kell beolvasnia a teljes 02-write-spec.md-t. Egy helyen szerkeszd. -->
 ## Fix-mód (analyze-hurok belépő)
 
-> **Mikor aktív:** ezt a szekciót az `05-analyze` önjavító hurka indítja a `spec-fixer` wrapperen keresztül — **nem** a normál spec-írás. A bemenet az iteráció task-listájának (`analyze/iter-NN/analyze-task.md`) rád szűrt tételei, nem teljes újrafutás.
+> **Mikor aktív:** ezt a szekciót az `05-analyze` önjavító hurka indítja az `as-spec-fixer` wrapperen keresztül — **nem** a normál spec-írás. A bemenet az iteráció task-listájának (`analyze/iter-NN/analyze-task.md`) rád szűrt tételei, nem teljes újrafutás.
 
 > **Skill-beolvasás nem kell:** a fix-módhoz szükséges összes szabály ebben a promptban van — a fázis „Minőségellenőrzés” szekciója is. **Fix-módban ne olvasd be a teljes fázis-skillt** (`02-write-spec.md`): felesleges, és a teljes fázis újrafuttatására csábít, holott a feladat egy szűk, célzott javítás.
 

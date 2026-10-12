@@ -1,5 +1,5 @@
 <!--
-  The PROJECT-LANGUAGE blocks of `reviewer` (9.4 extraction).
+  The PROJECT-LANGUAGE blocks of `as-reviewer` (9.4 extraction).
   The installer inlines this file at build time in place of the INCLUDE markers,
   according to the chosen PROJECT language (`PROJECT_LANG`); the marker form is
   `lang/reviewer.md#<anchor>`.

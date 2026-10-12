@@ -11,7 +11,7 @@ output:
 prev: as-add-cycles
 next: as-write-code-plan
 subagents:
-  - "agents/researcher.md"
+  - "agents/as-researcher.md"
 scripts:
   - "scripts/analyze-gate-check.py"
   - "scripts/write-scope-check.py"
@@ -131,7 +131,7 @@ Experience shows that what most often creeps into the spec are **environment coo
 4. **Tell the user** what you moved — line by line or item by item, in a concise list. This is a visible reduction of the content of the spec, therefore it must not happen silently.
 5. If you are uncertain whether an item is a contract or a coordinate, **do not decide on your own** — add it as a question to `spec-questions.md`.
 
-> **Why can we not leave it in the spec "just to be safe"?** Because `plan.md` has to be **self-contained**: the `test-runner` subagent reads `plan.md` only, not the spec. A URL or a command left in the spec **will never run** — it only gives the false impression that it is documented. Moving it is therefore not a formality, but what makes the information executable at all.
+> **Why can we not leave it in the spec "just to be safe"?** Because `plan.md` has to be **self-contained**: the `as-test-runner` subagent reads `plan.md` only, not the spec. A URL or a command left in the spec **will never run** — it only gives the false impression that it is documented. Moving it is therefore not a formality, but what makes the information executable at all.
 
 ---
 
@@ -263,7 +263,7 @@ _Verifiable, checkable conditions. Every item should be concrete and unambiguous
 ## Context loading rules
 
 - Read only what is absolutely necessary for writing the spec.
-- If you have to understand a complex existing module or logic, call the `researcher` subagent (Mode B) for the research. The subagent returns only the summary — the raw file content does not get into the main context.
+- If you have to understand a complex existing module or logic, call the `as-researcher` subagent (Mode B) for the research. The subagent returns only the summary — the raw file content does not get into the main context.
 
 <!-- INCLUDE:shared/subagent-missing.md -->
 

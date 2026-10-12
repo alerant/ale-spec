@@ -1,5 +1,5 @@
 <!--
-  A `test-reviewer` PROJEKT-NYELVI blokkjai (9.4 kiemelés).
+  Az `as-test-reviewer` PROJEKT-NYELVI blokkjai (9.4 kiemelés).
   Ezt a fájlt a telepítő build-time emeli be az INCLUDE markerek helyére, a
   választott PROJEKT-nyelv (`PROJECT_LANG`) szerint; a marker alakja
   `lang/test-reviewer.md#<horgony>`.

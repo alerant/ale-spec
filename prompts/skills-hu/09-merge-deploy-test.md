@@ -41,7 +41,7 @@ Spec driven development-ben fejlesztünk szoftvert. A fejlesztés ciklusokra van
 
 Ez a folyamat **9. fázisa (0–9)**: 0-init · 1-ciklusok · 2-spec · 3-plan · 4-tasks · 5-analyze · 6-implement · 7-validate (tesztek + review) · 8-doc-sync · **9-merge-deploy-test ←**.
 
-> **A kódreview NEM ebben a fázisban van (RV1).** A `reviewer` subagent és a review önjavító hurka a **`07-validate`** fázisba került. Mire idejutsz, a review már tiszta — ebben a skillben a *review* az **emberi jóváhagyás** (RD8), nem egy újabb agent-futás.
+> **A kódreview NEM ebben a fázisban van (RV1).** Az `as-reviewer` subagent és a review önjavító hurka a **`07-validate`** fázisba került. Mire idejutsz, a review már tiszta — ebben a skillben a *review* az **emberi jóváhagyás** (RD8), nem egy újabb agent-futás.
 
 > **🔴 PR nélkül a ciklus a dev-teszttel zárul — és merge előtti tesztkör nincs.** Ez az út POC-ra, kísérleti vagy egyfejlesztős projektre való: a minőségi kapu a helyi `07` (a validálás), egy második tesztkör a beolvasztás előtt nem ad új információt. Ha a `conventions.md`-ben van **deploy-szekció** (`## <sec:cv_deploy>`), a ciklus a beolvasztás **előtt** a teszt-környezetre települ, és ott lefut a dev-teszt — az egyesített és léptetett ciklus-ágról, tehát pontosan azt méri, ami landol. Csak zöld dev-teszt után jön a beolvasztás; bukásnál a `main` **érintetlen**. Deploy-szekció nélkül a ciklus a verzió-léptetés után beolvad. Ha egy projekt több ellenőrzést kíván, a PR-es ág való neki (`PR submission: yes`).
 
@@ -103,7 +103,7 @@ A ciklus lezárása **öt lépésben, kötött sorrendben**:
 
 _Quick-flow ciklusban ez a lépés kimarad — ugorj a 2. lépésre._
 
-A `08-doc-sync` és a `07` review-kapuja **független kapuk**. A reviewer kizárólag kód-tételeket ad (körönként, `test-report/validate/round-NN/code-review.md`); a generált dokumentáció helyességét a `08-doc-sync` saját DS22 kapuja biztosítja.
+A `08-doc-sync` és a `07` review-kapuja **független kapuk**. Az as-reviewer kizárólag kód-tételeket ad (körönként, `test-report/validate/round-NN/code-review.md`); a generált dokumentáció helyességét a `08-doc-sync` saját DS22 kapuja biztosítja.
 
 1. **Változott-e kód a `08-doc-sync` lezáró commitja óta?**
    ```bash

@@ -3,7 +3,7 @@
      ellenőrzése a fázis-záró commit előtt (WB3). Horgonyonként emelik be:
      a `02`, `03a`, `03b`, `04` a `#wb-rule` és a `#wb-request` horgonyt a fázis
      scope-szabályai mellé, a `#wb-check` horgonyt közvetlenül a fázis-záró commit
-     blokkja elé; a `spec-fixer`, `plan-fixer`, `tasks-fixer` csak a `#wb-rule`
+     blokkja elé; az `as-spec-fixer`, `as-plan-fixer`, `as-tasks-fixer` csak a `#wb-rule`
      horgonyt (a `05` hurka a fixerek után maga futtatja a scriptet).
      A scriptet ez a blokk hívja, nem a közös `phase-commit.md`: azt a `07` és a
      `manual-test-plan` is beemeli, ahol a `06` kódcommitjai miatt hamis STOP lenne.
@@ -14,7 +14,7 @@
 
 > **🔴 A tervezési fázis kizárólag a ciklus mappáján belül ír** (`specs/cycle-NN-<cycle-name>/`). A mappán kívül **semmit** nem hozol létre, nem módosítasz és nem törölsz: forrást, konfigurációt, template-et, scriptet, `conventions.md`-t, `specs/test-conventions.md`-t, `docs-generated/`-et, roadmapot, más ciklus mappáját — **akkor sem, ha a felhasználó kifejezetten kéri.** A tervezés dolga, hogy a változás a tervbe kerüljön; a végrehajtás a `06` dolga.
 
-- **Az egyetlen kivétel a `02`-é (a fix-módjában, a `spec-fixer`-ben is):** a spec ideiglenes szerkezeteinek `TMP-NN` kivezetési sorát a `specs/roadmap.md` `## <sec:roadmap_removal_items>` táblájába veszi fel (ha a tábla még nincs, a vázával együtt) — csak a saját ciklusa sorát. A roadmap más része a `02`-nek is tiltott, a többi tervezési fázisnak az egész — **egy kivétellel, minden fázisnak:** a későbbi ciklusnak szóló tétel hozzáfűzése a célciklus `<sec:roadmap_input_from_prev>` alszakaszába vagy a `<sec:roadmap_input_future>` szakaszba (IP1, 5. szabály); a meglévő szöveghez ott sem nyúlsz.
+- **Az egyetlen kivétel a `02`-é (a fix-módjában, az `as-spec-fixer`-ben is):** a spec ideiglenes szerkezeteinek `TMP-NN` kivezetési sorát a `specs/roadmap.md` `## <sec:roadmap_removal_items>` táblájába veszi fel (ha a tábla még nincs, a vázával együtt) — csak a saját ciklusa sorát. A roadmap más része a `02`-nek is tiltott, a többi tervezési fázisnak az egész — **egy kivétellel, minden fázisnak:** a későbbi ciklusnak szóló tétel hozzáfűzése a célciklus `<sec:roadmap_input_from_prev>` alszakaszába vagy a `<sec:roadmap_input_future>` szakaszba (IP1, 5. szabály); a meglévő szöveghez ott sem nyúlsz.
 - **Javító ágensként** (az analyze hurkában) ugyanez a határ: ha egy tétel javításához a mappán kívüli fájl módosítása kellene, a fájlhoz nem nyúlsz — a változást a saját dokumentumodba írod (a fázis szabálya szerint, lásd lent: WB2), és az összefoglalóban megnevezed a fájlt.
 - **Miért ilyen szigorú:** a fázis-záró commit csak a ciklus mappáját commitolja. Egy mappán kívül átírt fájl commitolatlanul a munkafában marad, senki nem szól, és később egy implementációs task commitjába keveredik — a változásról pedig se terv, se task, se teszt nem tud.
 

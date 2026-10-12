@@ -2,11 +2,11 @@
 """Analyze mechanikus kapu — a ciklus tervezési dokumentumainak GÉPIESEN
 eldönthető konzisztencia-ellenőrzései (05-analyze).
 
-Miért kell: az `analyzer` subagent hat kategóriája közül több ellenőrzés
+Miért kell: az `as-analyzer` subagent hat kategóriája közül több ellenőrzés
 tisztán szöveg-mintázat kérdése (hivatkozás-egyeztetés, marker-jelenlét,
 azonosító-duplikáció, kötelező táblák megléte). Ezeket LLM-mel futtatni
 drága ÉS megbízhatatlan: egy olcsóbb modell hol kihagy, hol hamisan riaszt.
-Ez a szkript ezt a réteget determinisztikussá teszi, így az analyzer a
+Ez a szkript ezt a réteget determinisztikussá teszi, így az as-analyzer a
 SZEMANTIKAI kategóriákra koncentrálhat (ambiguitás, alulspecifikáció,
 lefedettségi értelmezés, végrehajthatóság).
 
@@ -312,7 +312,7 @@ from doc_parsers import split_cells, version_step_field, version_step_valid  # n
 
 class Findings:
     """Megállapítás-gyűjtő. A `must` tételek blokkolnak (exit 1), a `sugg`
-    tételek nem; az `inventory` sorok nem megállapítások, hanem az `analyzer`
+    tételek nem; az `inventory` sorok nem megállapítások, hanem az `as-analyzer`
     subagent BEMENETE — azért készíti a szkript, hogy az analyzernek ne kelljen
     a repóban `Grep`/`Glob`/`Read` köröket futtatnia (AG3)."""
 
@@ -475,7 +475,7 @@ def check_task_command_placeholders(tasks_text, f):
 # `nincs` — a hallgatás nem alapértelmezés), és minden `TMP-NN` sornak
 # a roadmap `## Kivezetési tételek` táblájában is ott a párja, KÉT IRÁNYBAN.
 # Amit gép nem dönt el — a spec bevezet ideiglenes szerkezetet, de `nincs`-et
-# deklarál —, az a `quality-check-spec` pontja és az `analyzer` szemantikai köre.
+# deklarál —, az a `quality-check-spec` pontja és az `as-analyzer` szemantikai köre.
 
 TMP_ID_RE = re.compile(r"^TMP-(\d{2,})$")
 ISO_DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
@@ -591,7 +591,7 @@ def check_required_tables(text, required, f, doc):
 
 
 # ── A1/A2/A3 — a 6. kategória (végrehajthatóság) GÉPIES rétege (AG3) ──────────
-# Ezek a checkek korábban az `analyzer` subagentben futottak, `Glob`/`Grep`
+# Ezek a checkek korábban az `as-analyzer` subagentben futottak, `Glob`/`Grep`
 # hívások sorozatával: futtatott artefaktumok létezése (6.a), plan-horgonyok
 # feloldása (6.g fájl-szintje), a dokumentum hangja minták (6.h). Egy teljes
 # analyze-futásban ez 20–50 SOROS tool-körfordulót jelentett, futásonként újra
@@ -607,7 +607,7 @@ ANCHOR_RE = re.compile(r"`((?:[\w.-]+/)*[\w.-]+\.[A-Za-z0-9]{1,5}):(\d{1,6})`")
 # Kemény padló (AV1): a forma önmagában elég a javaslathoz, tartalom-ítélet nélkül.
 VOICE_HARD_RE = re.compile(r"🔴|(?<![\w])TILOS|(?<![\w])Tilos(?![\w])")
 # Ítéletet igénylő minták: ezeket csak LELTÁRBA tesszük, a címzett szerint az
-# analyzer dönt (a szkript nem tudja, kinek szól a mondat).
+# as-analyzer dönt (a szkript nem tudja, kinek szól a mondat).
 VOICE_SOFT_RES = [
     re.compile(r"kötelező ellenőriz", re.IGNORECASE),
     re.compile(r"menj végig", re.IGNORECASE),
@@ -719,7 +719,7 @@ def check_executed_artifacts(plan_text, tasks_text, repo_root, f, plan_only=Fals
 
 def check_plan_anchors(plan_text, repo_root, f, cycle_dir=None):
     """A2 (6.g fájl-szintje) — a plan `path:sor` horgonyai feloldhatók-e, és a
-    horgonyzott sor SZÖVEGÉT is kiírjuk: így az analyzer a szimbólum-ítéletet
+    horgonyzott sor SZÖVEGÉT is kiírjuk: így az as-analyzer a szimbólum-ítéletet
     (meglévő vs. új) egyetlen tool-hívás nélkül meg tudja hozni."""
     seen = set()
     cycle_dir = cycle_dir or repo_root
@@ -762,7 +762,7 @@ def check_plan_anchors(plan_text, repo_root, f, cycle_dir=None):
 def check_artifact_voice(docs, f):
     """A3 (6.h) — a dokumentum hangja. A KEMÉNY PADLÓ (`🔴`, „Tilos") gépies:
     javaslat, tartalom-ítélet nélkül. A többi minta ítéletet igényel (kinek szól
-    a mondat?), ezért csak leltárba kerül, és az analyzer dönt róla."""
+    a mondat?), ezért csak leltárba kerül, és az as-analyzer dönt róla."""
     for doc, text, phase in docs:
         hard = soft = 0
         for lineno, line in enumerate(text.splitlines(), start=1):
@@ -783,7 +783,7 @@ def check_artifact_voice(docs, f):
 
 # ── C1–C5 + S3 — a lefedettségi lánc és a maradék gépies ellenőrzés (AG4) ─────
 # A lefedettségi mátrix ("melyik DoD-pontot melyik task fedi le") eddig az
-# `analyzer` legnagyobb MUNKA- és KIMENETI blokkja volt — miközben tranzitívan
+# `as-analyzer` legnagyobb MUNKA- és KIMENETI blokkja volt — miközben tranzitívan
 # zárt, tehát gépies:
 #
 #   DoD-NN (spec)
@@ -1271,7 +1271,7 @@ def check_deploy_config_source(plan_text, repo_root, f):
     a terv vagy egy `[P-…]` módosítást hivatkozik a telepítési sablonra / leíróra,
     vagy a cellában kimutatja, melyik fájl adja már át (`fájl` vagy `fájl:sor`).
     Hivatkozás nélkül a paraméter a csomagig nem jut el, és ez csak a `09`-ben,
-    a cél-környezetben derülne ki. A tartalmi párja az `analyzer` 6. kategóriája."""
+    a cél-környezetben derülne ki. A tartalmi párja az `as-analyzer` 6. kategóriája."""
     header, rows = config_lifecycle_table(plan_text)
     col = next((i for i, h in enumerate(header) if "dev deploy" in h.lower()), None)
     if col is None:
@@ -1681,7 +1681,7 @@ def check_env_coordinates(plan_text, f):
     alapja: itt él minden konkrét érték (URL, port, indító parancs, példa REST
     hívás, teszt-user + jelszó, paraméter). Két gépies hibája van: placeholder
     az érték helyén, és üres táblacella. Mindkettő azt jelenti, hogy a 04 és a
-    `test-runner` egy hiányzó adattal fut neki — ezért blokkol."""
+    `as-test-runner` egy hiányzó adattal fut neki — ezért blokkol."""
     body = section_body(plan_text, sec("environment_coords"))
     if not body.strip():
         return  # a szekció teljes hiányát az S1 jelezte
@@ -1729,7 +1729,7 @@ def check_rollback_state(tasks_text, f):
 
 def check_judgment_candidates(plan_text, tasks_text, f):
     """LELTÁR — a 6.b (szövegben ígért teszt) és 6.f (destruktív művelet)
-    JELÖLTJEIT a szkript szedi össze, hogy az analyzer ne szekciókat olvasson
+    JELÖLTJEIT a szkript szedi össze, hogy az as-analyzer ne szekciókat olvasson
     át célpont keresése végett, hanem egy listát ítéljen meg."""
     promises = 0
     for lineno, line in enumerate(plan_text.splitlines(), start=1):
@@ -1756,7 +1756,7 @@ def check_judgment_candidates(plan_text, tasks_text, f):
 # MÁR kidolgozott artefaktumot (OpenAPI-leíró, teljes payload, hibamátrix,
 # többlépéses teszt-forgatókönyv) az ágens „tervvé absztrahálja": összevonja a
 # lépéseket, a payloadot mezőnév-listára cseréli, a leírót „a spec részletesen
-# definiálja" mondattal helyettesíti. Ez adatvesztés — és mivel a `test-runner`
+# definiálja" mondattal helyettesíti. Ez adatvesztés — és mivel az `as-test-runner`
 # a spec-et NEM olvassa, ami itt kimarad, az nem fut le.
 #
 # Gépiesíthető rész: a spec kód-blokkjainak tartalma megjelenik-e a plan-ben
@@ -1880,7 +1880,7 @@ def check_test_section_volume(spec_text, plan_text, f):
 
 
 # ── T1–T6 — teszt-forgatókönyvek a planben (TS1–TS6) ─────────────────────────
-# Miért kell: a `plan.md` ÖNHORDÓ (TC1/a) — a `test-runner` és az `as-manual-test-plan`
+# Miért kell: a `plan.md` ÖNHORDÓ (TC1/a) — az `as-test-runner` és az `as-manual-test-plan`
 # is kizárólag ebből dolgozik. A `Tesztelési stratégia` szövege viszont hagyta, hogy
 # a fázis „nagy vonalakban" vegye át a spec teszteseteit: típus + érintett fájl, de
 # lépés, hívás és elvárt eredmény nélkül. A V2 ezt nem fogta meg, mert AGGREGÁLT
@@ -2054,7 +2054,7 @@ def check_planned_change_purpose(plan_text, f):
 # kötelező (előírás nélkül a kimondott „nincs előírt architektúra” mondattal);
 # AT2: rétegtábla mellett minden `[P-…]` bejegyzés `Réteg:` mezője a tábla egy
 # rétegneve (vesszővel több is) vagy `—`. A hívási irány és az alszakasz tartalma
-# NEM gépi — az az `analyzer` dolga.
+# NEM gépi — az az `as-analyzer` dolga.
 #
 # Átmenet: a már jóváhagyott terv nem bukhat el a keret frissítése miatt — a
 # terv státusza dönt. `Piszkozat` / `Nyitott kérdések vannak` (a 03a lezáró

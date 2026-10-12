@@ -1,5 +1,5 @@
 <!-- Forrás-jegyzet: ezt a szekciót KÉT hely emeli be (build-time INCLUDE):
-     az agents-hu/reviewer.md (a subagent-ág) ÉS a shared-hu/validate-steps.md
+     az agents-hu/as-reviewer.md (a subagent-ág) ÉS a shared-hu/validate-steps.md
      reviewer-fallback blokkja (RV-FB1; a 07-validate skill emeli be). A fallback definíció szerint nem olvassa
      a subagent promptját, ezért a szempontlistát FIZIKAILAG meg kell kapnia.
      Egy helyen szerkeszd. -->
@@ -19,7 +19,7 @@
 
 ## <status:must_fix> · <status:suggested> · <status:nice_to_have> — a határvonal
 
-A reviewer minden tételt a három súlyosság egyikébe sorol; a validálás ebből dönt.
+Az as-reviewer minden tételt a három súlyosság egyikébe sorol; a validálás ebből dönt.
 
 - **<status:must_fix> = a kör emiatt bukik** (és ezzel a merge is vár). Ide tartozik: biztonsági rés, specifikáció-eltérés (a kód nem azt csinálja, amit a `spec.md` ír), konvenció-megszegés (`conventions.md`-vel ellentétes), hibás vagy hiányzó hibakezelés, sérült regressziós teszt, scope creep.
 - **<status:suggested> = javasolt javítás, a kört nem bukja.** Valódi, de nem blokkoló hiba vagy kockázat: pontatlan, de nem hazudó komment, egy hiányos (nem hibás) hibaüzenet, egy könnyen elkerülhető későbbi karbantartási csapda. Az orchestrátor a saját hatáskörében javíthatja.

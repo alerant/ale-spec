@@ -41,7 +41,7 @@ We develop software in spec driven development. The development is split into cy
 
 This is **phase 9 of the process (0–9)**: 0-init · 1-cycles · 2-spec · 3-plan · 4-tasks · 5-analyze · 6-implement · 7-validate (tests + review) · 8-doc-sync · **9-merge-deploy-test ←**.
 
-> **The code review is NOT in this phase (RV1).** The `reviewer` subagent and the self-healing review loop moved into the **`07-validate`** phase. By the time you get here the review is already clean — in this skill the *review* is the **human approval** (RD8), not one more agent run.
+> **The code review is NOT in this phase (RV1).** The `as-reviewer` subagent and the self-healing review loop moved into the **`07-validate`** phase. By the time you get here the review is already clean — in this skill the *review* is the **human approval** (RD8), not one more agent run.
 
 > **🔴 Without a PR the cycle closes with the dev test — and there is no pre-merge test round.** This path is meant for a POC, an experimental or a single-developer project: the quality gate is the local `07` (the validation), and a second test round before the merge adds no new information. If `conventions.md` has a **deploy section** (`## <sec:cv_deploy>`), the cycle is deployed to the test environment **before** the merge, and the dev test runs there — from the merged and version-bumped cycle branch, so it measures exactly what lands. The merge comes only after a green dev test; on a failure `main` stays **untouched**. Without a deploy section the cycle is merged after the version bump. If a project wants more checks, the PR path is for it (`PR submission: yes`).
 
@@ -103,7 +103,7 @@ Closing the cycle takes **five steps, in a fixed order**:
 
 _In a quick-flow cycle this step is skipped — jump to step 2._
 
-The `08-doc-sync` and the review gate of `07` are **independent gates**. The reviewer gives code items only (per round, `test-report/validate/round-NN/code-review.md`); the correctness of the generated documentation is guaranteed by the DS22 gate of `08-doc-sync` itself.
+The `08-doc-sync` and the review gate of `07` are **independent gates**. The as-reviewer gives code items only (per round, `test-report/validate/round-NN/code-review.md`); the correctness of the generated documentation is guaranteed by the DS22 gate of `08-doc-sync` itself.
 
 1. **Has code changed since the closing commit of `08-doc-sync`?**
    ```bash

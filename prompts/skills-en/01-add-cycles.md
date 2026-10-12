@@ -12,7 +12,7 @@ output:
 prev: as-project-setup  # or as-brainstorm (BS18 — brainstorm input)
 next: as-write-spec
 subagents:
-  - "agents/researcher.md"
+  - "agents/as-researcher.md"
 shared:
   - "shared/git-preflight.md"
   - "shared/parallel-cycles.md"
@@ -436,7 +436,7 @@ When the **current cycle's** roadmap block is missing or incorrect (`specs/roadm
 
 2. **Branch (BQ5):** with version control, work on that **cycle's feature branch** — following mode B's "Creating the branch" pattern: if there's no branch yet, `git switch -c feature/cycle-NN-<name>` after the branch-opening preflight (fresh, clean `main`); if this is a resume and you're already on the cycle's branch (BQ3), continue there, without `git switch -c`. **On the No-VCS branch, git is skipped.**
 
-3. **Filling in/fixing the missing/incorrect block:** if `specs/roadmap.md` doesn't exist, create it with the basic structure (`# Development Roadmap\n\n**<field:f_status>:** <status:done>`). Fill in/fix the given cycle's `## Cycle NN — title` block per the standard structure, from the cycle's `spec.md` (if it exists). If the input is large, query it concisely with the `researcher` subagent (Mode B) (title, the first sentence of `<sec:objective>`, affected components, key points of `<sec:test_specification>`/`<sec:definition_of_done>`) — sparing the main context. **Only touch this one block**, don't overwrite the rest of the roadmap.
+3. **Filling in/fixing the missing/incorrect block:** if `specs/roadmap.md` doesn't exist, create it with the basic structure (`# Development Roadmap\n\n**<field:f_status>:** <status:done>`). Fill in/fix the given cycle's `## Cycle NN — title` block per the standard structure, from the cycle's `spec.md` (if it exists). If the input is large, query it concisely with the `as-researcher` subagent (Mode B) (title, the first sentence of `<sec:objective>`, affected components, key points of `<sec:test_specification>`/`<sec:definition_of_done>`) — sparing the main context. **Only touch this one block**, don't overwrite the rest of the roadmap.
 
 4. **Validation + confirmation:** show the filled-in/fixed block, and ask for confirmation:
 <!-- INCLUDE:lang/01-add-cycles.md#BQ5-C-mod-jelzes -->

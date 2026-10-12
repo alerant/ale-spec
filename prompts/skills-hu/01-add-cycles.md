@@ -12,7 +12,7 @@ output:
 prev: as-project-setup  # vagy as-brainstorm (BS18 — brainstorm-bemenet)
 next: as-write-spec
 subagents:
-  - "agents/researcher.md"
+  - "agents/as-researcher.md"
 shared:
   - "shared/git-preflight.md"
   - "shared/parallel-cycles.md"
@@ -435,7 +435,7 @@ Akkor, ha az **aktuális ciklus** roadmap-blokkja hiányzik vagy hibás (a `spec
 
 2. **Branch (BQ5):** verziókezelő mellett dolgozz az adott **ciklus feature branch-én** — a B. mód „Branch létrehozása" mintája szerint: ha még nincs branch, a branch-nyitó preflight (friss, tiszta `main`) után `git switch -c feature/cycle-NN-<name>`; ha ez egy resume és már a ciklus branch-én vagy (BQ3), folytasd ott, `git switch -c` nélkül. **No-VCS ágon a git kimarad.**
 
-3. **A hiányzó/hibás blokk pótlása:** ha a `specs/roadmap.md` nem létezik, hozd létre az alap struktúrával (`# Fejlesztési Roadmap\n\n**<field:f_status>:** <status:done>`). Az adott ciklus `## Cycle NN — cím` blokkját a standard struktúra szerint pótold/javítsd, a ciklus `spec.md`-jéből (ha létezik). Ha az input sok, a `researcher` subagenttel (Mód B) kérdezd le tömören (cím, `<sec:objective>` első mondata, érintett komponensek, `<sec:test_specification>`/`<sec:definition_of_done>` kulcspontjai) — a fő kontextust kímélve. **Csak ezt az egy blokkot** érintsd, a roadmap többi részét ne írd felül.
+3. **A hiányzó/hibás blokk pótlása:** ha a `specs/roadmap.md` nem létezik, hozd létre az alap struktúrával (`# Fejlesztési Roadmap\n\n**<field:f_status>:** <status:done>`). Az adott ciklus `## Cycle NN — cím` blokkját a standard struktúra szerint pótold/javítsd, a ciklus `spec.md`-jéből (ha létezik). Ha az input sok, az `as-researcher` subagenttel (Mód B) kérdezd le tömören (cím, `<sec:objective>` első mondata, érintett komponensek, `<sec:test_specification>`/`<sec:definition_of_done>` kulcspontjai) — a fő kontextust kímélve. **Csak ezt az egy blokkot** érintsd, a roadmap többi részét ne írd felül.
 
 4. **Validáció + megerősítés:** mutasd meg a pótolt/javított blokkot, és kérj megerősítést:
 <!-- INCLUDE:lang/01-add-cycles.md#BQ5-C-mod-jelzes -->

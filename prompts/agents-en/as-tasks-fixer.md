@@ -1,5 +1,5 @@
 ---
-name: tasks-fixer
+name: as-tasks-fixer
 description: "(descriptions.json)"
 role: "(descriptions.json)"
 called_by: ["skills/05-analyze.md"]

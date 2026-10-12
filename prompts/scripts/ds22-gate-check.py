@@ -8,7 +8,7 @@ DS23/DS25 (opcionális, `--spec-file`/`--plan-file` mellett fut): a spec.md
 kidolgozott technikai szerződései (config-tábla, log/esemény-séma, hibakód-
 tábla — ugyanaz a fogalom, mint a KX3-nál) és a plan.md `Környezeti
 koordináták` (KO1) táblája hajlamos NÉMÁN elveszni a doc-sync-nál: a
-`doc-sync-planner` „sebészi patch" elve (ne írj újra, csak a változó
+`as-doc-sync-planner` „sebészi patch" elve (ne írj újra, csak a változó
 szekciót) tömörítésbe fordul, mert semmi nem kényszeríti ki a szó szerinti
 átvételt. A DS23/DS25 ugyanazt a horgony-kinyerő technikát használja, mint az
 `analyze-gate-check.py` V1 checkje, csak a cél nem egyetlen fájl (plan.md),

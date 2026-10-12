@@ -8,8 +8,8 @@ import re
 import shutil
 from pathlib import Path
 
-# Az agent azonosítója: a forrás fájlneve ("researcher.md") vagy a telepített
-# ágens mappájának neve ("researcher", .md kiterjesztés nélkül) kerül ide. A ".md"
+# Az agent azonosítója: a forrás fájlneve ("as-researcher.md") vagy a telepített
+# ágens mappájának neve ("as-researcher", .md kiterjesztés nélkül) kerül ide. A ".md"
 # levágásával mindkét eset ugyanarra a stem-re fut, így a lenti egyezés-listák
 # platformfüggetlenek.
 def _agent_stem(filename):
@@ -25,25 +25,25 @@ def _agent_stem(filename):
 # kap drága modellt csak azért, mert egy drága subagentet hív.
 #
 # A "legdrágább" (`deep_reasoning_agent`, jellemzően Opus) tier KIZÁRÓLAG az
-# `analyzer` agenst illeti: ez a kereszt-fázisos (spec/plan/tasks/conventions)
+# `as-analyzer` agenst illeti: ez a kereszt-fázisos (spec/plan/tasks/conventions)
 # konzisztencia-diagnózis — a legmélyebb, leghosszabb-dokumentumos szintézist
 # és ellentmondás-/kétértelműség-keresést igénylő pont a teljes folyamatban,
 # és egy itt elkövetett hiba a legdrágább downstream-ben (rossz kód épül rossz
-# diagnózisra). Minden más — beleértve a fixer-wrappereket (`spec-fixer`,
-# `plan-fixer`, `tasks-fixer`, `implement-fixer`), amik már egy PONTOS,
+# diagnózisra). Minden más — beleértve a fixer-wrappereket (`as-spec-fixer`,
+# `as-plan-fixer`, `as-tasks-fixer`, `as-implement-fixer`), amik már egy PONTOS,
 # előre azonosított hibalistát kapnak (nem nekik kell felfedezni a problémát,
 # csak megoldani/eszkalálni azt), és magukat az orchestrátor-skilleket
-# (05-analyze, 07-validate) — a `default` tier-en fut. Az `implement-fixer`
+# (05-analyze, 07-validate) — a `default` tier-en fut. Az `as-implement-fixer`
 # saját anti-"teszt-csalás" garde-ja (06-implement) kifejezetten számol azzal,
 # hogy egy olcsóbb LLM futtatja.
 #
 # A "research_agent" kulcs a legolcsóbb, tisztán mechanikus (nincs benne
 # tervezési/architekturális ítélet, sem megbízhatatlanság-érzékeny
 # szabadformátumú kimenet-értelmezés) munkára szánt tier:
-#   - researcher:     kódbázis-/dokumentum-keresés, fan-out + összefoglalás
+#   - as-researcher:     kódbázis-/dokumentum-keresés, fan-out + összefoglalás
 #   - cycle-status:    csak egy Python scriptet futtat és megjeleníti (0 LLM-ítélet)
 #
-# A test-runner (tesztek/Sonar/E2E futtatása + eredmény-összegzés) SZÁNDÉKOSAN
+# Az as-test-runner (tesztek/Sonar/E2E futtatása + eredmény-összegzés) SZÁNDÉKOSAN
 # NINCS ezen a legolcsóbb tier-en (`default`-ra esik): több lépéses
 # Bash-orchesztrációt végez (portütközés-kezelés, ideiglenes config
 # visszaállítása) és projektenként eltérő formátumú teszt-/Sonar-kimenetet
@@ -52,26 +52,26 @@ def _agent_stem(filename):
 # számlálóját — ez nagyobb kockázat, mint amit a legolcsóbb tier-nél vállalni
 # érdemes.
 AGENT_MODEL_KEYS = {
-    "researcher": "research_agent",
+    "as-researcher": "research_agent",
     "cycle-status": "research_agent",
-    "analyzer": "deep_reasoning_agent",
+    "as-analyzer": "deep_reasoning_agent",
 }
-# Az `analyzer-exec` (6. kategória: végrehajthatóság) SZÁNDÉKOSAN nincs a deep
+# Az `as-analyzer-exec` (6. kategória: végrehajthatóság) SZÁNDÉKOSAN nincs a deep
 # tieren: a mechanikus kapu leltára KÉSZEN adja neki a jelölteket (artefaktumok,
 # horgonyok, teszt-ígéretek, destruktív műveletek), tehát nem felfedez, hanem egy
 # behatárolt listát ítél meg — ez a `default` tier munkája. A felfedező, hosszú
-# dokumentumos szintézis maradt az `analyzer`-nél.
+# dokumentumos szintézis maradt az `as-analyzer`-nél.
 
 # Cursor subagent `readonly: true` — CSAK azok az agentek, amelyek biztosan
 # SEMMIT nem írnak (a leírásuk is kimondja: „Read-only vagy"): tisztán a hívó
 # skillnek adnak vissza megállapítást/összefoglalót, fájlt nem hoznak létre.
-# FIGYELEM: a tool-lista nem megbízható jelzés — a `test-runner` (report-mappa/config)
-# Bash-en keresztül ÍR, hiába nincs a tool-listájában Edit/Write. A `reviewer` (a kör
-# review-ja, round-NN/code-review.md) és a `test-reviewer` (a tesztek átnézése,
+# FIGYELEM: a tool-lista nem megbízható jelzés — az `as-test-runner` (report-mappa/config)
+# Bash-en keresztül ÍR, hiába nincs a tool-listájában Edit/Write. Az `as-reviewer` (a kör
+# review-ja, round-NN/code-review.md) és az `as-test-reviewer` (a tesztek átnézése,
 # round-NN/test-review.md) kódot nem módosít, de a saját kimeneti fájlját a `Write`
 # eszközzel írja (egy engedélylistás futtató a shell-átirányítást nem engedi). Egyikük
 # sincs itt: téves readonly=true megtörné őket.
-READONLY_AGENTS = {"analyzer", "analyzer-exec", "researcher", "doc-sync-planner"}
+READONLY_AGENTS = {"as-analyzer", "as-analyzer-exec", "as-researcher", "as-doc-sync-planner"}
 
 # A models.json szerkezete (platformonként):
 #
@@ -84,7 +84,7 @@ READONLY_AGENTS = {"analyzer", "analyzer-exec", "researcher", "doc-sync-planner"
 #
 # Két, egymástól FÜGGETLEN tengely:
 #   - MODELL: melyik modell fut. Az agent → tier hozzárendelést az
-#     AGENT_MODEL_KEYS adja (analyzer → deep, researcher/cycle-status →
+#     AGENT_MODEL_KEYS adja (as-analyzer → deep, as-researcher/cycle-status →
 #     research); minden más a `default` tier modelljét kapja.
 #   - EFFORT: mennyit "gondolkodik" (thinking-token). Ez NEM esik egybe a
 #     modell-tierrel — pl. a fixerek a `default` MODELLEN futnak, de `low`
@@ -1158,8 +1158,8 @@ ANTIGRAVITY_TOOL_MAP = {
 
 # A régi (`agent.json`) sor a korábbi tükrök eszköznév-készletét kapja, `Edit`/
 # `Glob`-bal együtt: a régi formátumú platform regiszterét nem mértük, a kimenet
-# tehát tartalmilag a korábbi telepítés. A tükrökben két ágens (`analyzer-exec`,
-# `test-reviewer`) a frontmatter `Glob`-ja ellenére `Glob` nélkül állt — ezt a
+# tehát tartalmilag a korábbi telepítés. A tükrökben két ágens (`as-analyzer-exec`,
+# `as-test-reviewer`) a frontmatter `Glob`-ja ellenére `Glob` nélkül állt — ezt a
 # kivétel-lista őrzi, hogy a régi sor kimenete ne változzon.
 ANTIGRAVITY_LEGACY_TOOL_MAP = {
     "Read": ["view_file", "list_dir"],
@@ -1169,7 +1169,7 @@ ANTIGRAVITY_LEGACY_TOOL_MAP = {
     "Edit": ["Edit", "replace_file_content", "multi_replace_file_content"],
     "Write": ["write_to_file"],
 }
-_ANTIGRAVITY_LEGACY_NO_GLOB = {"analyzer-exec", "test-reviewer"}
+_ANTIGRAVITY_LEGACY_NO_GLOB = {"as-analyzer-exec", "as-test-reviewer"}
 
 _FM_TOOLS_RE = re.compile(r'^tools:\s*(\[.*\])\s*$', re.MULTILINE)
 

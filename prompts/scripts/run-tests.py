@@ -2,7 +2,7 @@
 """Teszt-futtató a plan.md gépi táblájából — a nyers teszt-log soha nem kerül
 LLM-kontextusba (07-validate, TR1/TR2).
 
-Miért kell: ma a `test-runner` subagent minden körben újraolvassa a `plan.md`-t
+Miért kell: ma az `as-test-runner` subagent minden körben újraolvassa a `plan.md`-t
 (több száz sor) ÉS a nyers teszt-kimenetet (E2E-nél tíz-százezres nagyságrend),
 hogy a végén egyetlen `X passed / Y failed / Z skipped` sort adjon vissza.
 A futtatás és a számlálás gépi munka: ez a szkript elvégzi, és 10-20 sorban
@@ -94,7 +94,7 @@ audit-nyom; a cikluson kívüli futás (`"cycle": null`) ugyanígy rögzíti.
 Kilépő kód: 0 = minden futtatott kategória zöld
             1 = legalább egy kategória bukott (vagy 0 tesztet futtatott — TR2)
             2 = használati hiba: nincs gépi tábla a planban, vagy a megadott
-                kategória nem szerepel benne → **ilyenkor a hívó a `test-runner`
+                kategória nem szerepel benne → **ilyenkor a hívó az `as-test-runner`
                 subagentre esik vissza**, és jelzi a 03-nak a hiányzó táblát
             4 = KÖRNYEZET-hiba: egy nem-lokálisnak deklarált kategória
                 lokális célra mutat (EV5) → **NEM szabad futtatni**: a zöld

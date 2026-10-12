@@ -11,7 +11,7 @@ output:
 prev: as-add-cycles
 next: as-write-code-plan
 subagents:
-  - "agents/researcher.md"
+  - "agents/as-researcher.md"
 scripts:
   - "scripts/analyze-gate-check.py"
   - "scripts/write-scope-check.py"
@@ -131,7 +131,7 @@ A tapasztalat szerint a spec-be leggyakrabban **környezeti koordináták és el
 4. **Jelezd a felhasználónak**, mit helyeztél át — soronként vagy tételenként, egy tömör listában. Ez a spec tartalmának látható csökkentése, ezért nem történhet csendben.
 5. Ha bizonytalan vagy, hogy egy tétel szerződés-e vagy koordináta, **ne dönts magadtól** — vedd fel kérdésként a `spec-questions.md`-be.
 
-> **Miért nem hagyhatjuk a spec-ben „biztos, ami biztos" alapon?** Mert a `plan.md`-nek **önhordónak** kell lennie: a `test-runner` subagent kizárólag a `plan.md`-t olvassa, a spec-et nem. Egy spec-ben hagyott URL vagy parancs **soha nem fog lefutni** — csak azt a hamis benyomást adja, hogy dokumentálva van. Az áthelyezés tehát nem formalitás, hanem az, ami az infót egyáltalán végrehajthatóvá teszi.
+> **Miért nem hagyhatjuk a spec-ben „biztos, ami biztos" alapon?** Mert a `plan.md`-nek **önhordónak** kell lennie: az `as-test-runner` subagent kizárólag a `plan.md`-t olvassa, a spec-et nem. Egy spec-ben hagyott URL vagy parancs **soha nem fog lefutni** — csak azt a hamis benyomást adja, hogy dokumentálva van. Az áthelyezés tehát nem formalitás, hanem az, ami az infót egyáltalán végrehajthatóvá teszi.
 
 ---
 
@@ -263,7 +263,7 @@ _Ellenőrizhető, pipálható feltételek. Minden pont legyen konkrét és egyé
 ## Kontextus betöltési szabályok
 
 - Csak azt olvasd be, ami a spec megírásához feltétlenül szükséges.
-- Ha egy bonyolult meglévő modult vagy logikát kell megértened, hívd a `researcher` subagentet (Mód B) a kutatáshoz. A subagent csak az összefoglalót adja vissza — a nyers fájltartalom nem kerül be a fő kontextusba.
+- Ha egy bonyolult meglévő modult vagy logikát kell megértened, hívd az `as-researcher` subagentet (Mód B) a kutatáshoz. A subagent csak az összefoglalót adja vissza — a nyers fájltartalom nem kerül be a fő kontextusba.
 
 <!-- INCLUDE:shared/subagent-missing.md -->
 

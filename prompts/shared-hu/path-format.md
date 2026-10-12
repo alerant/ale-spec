@@ -8,7 +8,7 @@
 | **Kód- és fájl-hivatkozás** — érintett komponens, tervezett módosítás, `path:sor` horgony, parancs argumentuma | **a repó gyökeréhez képest relatív** | `src/token-store.ts`, `apps/web/src/index.ts:42`, `bash scripts/seed.sh` |
 | **Dokumentum-link** — markdown link egy másik doksira | **a fájl saját könyvtárához képest relatív** (hogy kattintható legyen) | `[spec.md](./spec.md)`, `[architektúra](../../docs/architecture.md)` |
 
-**Miért így:** a parancsok a **repó gyökerében** futnak (06-implement, 07-validate, `test-runner`), a `git` és a helper-szkriptek is így értelmezik az útvonalat, és a `05-analyze` mechanikus kapuja (`A2`/`V1` check) **ehhez oldja fel** a hivatkozásokat. Egy `../../src/app.ts` alakú kód-hivatkozás a kapuban feloldhatatlan, a parancsban pedig hibás — miközben a *dokumentum-linknél* épp a fájl-relatív alak a helyes, mert az a kattintható.
+**Miért így:** a parancsok a **repó gyökerében** futnak (06-implement, 07-validate, `as-test-runner`), a `git` és a helper-szkriptek is így értelmezik az útvonalat, és a `05-analyze` mechanikus kapuja (`A2`/`V1` check) **ehhez oldja fel** a hivatkozásokat. Egy `../../src/app.ts` alakú kód-hivatkozás a kapuban feloldhatatlan, a parancsban pedig hibás — miközben a *dokumentum-linknél* épp a fájl-relatív alak a helyes, mert az a kattintható.
 
 **Mindkét esetben tilos:**
 - **abszolút útvonal** (`/home/adam/repos/projekt/src/app.ts`, `C:\Users\...\src\app.ts`, `/mnt/c/...`) — gép-specifikus, más gépen és CI-ben értelmetlen;

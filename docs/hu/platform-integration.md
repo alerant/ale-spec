@@ -26,21 +26,21 @@ Az integrációk beállításához futtasd a [`install.sh`](../../install.sh) va
 
 ## 18.0 Platform-korlát: parancs-futtatás a subagentekben (EX1)
 
-**A subagentek nem mindenhol tudnak parancsot futtatni.** Az ok nem a tool-deklaráció (az Antigravity-ágens `tools` listájában a `run_command` ott van a `test-runner`, `reviewer`, `implement-fixer`, `review-fixer` és `doc-sync-planner` esetén), hanem a **jóváhagyás**: a subagent nem tud engedélykérő promptot mutatni a felhasználónak, ezért minden parancs elhasal, ami nincs auto-engedélyezve. Antigravityn ezt visszaigazolt viselkedésként láttuk.
+**A subagentek nem mindenhol tudnak parancsot futtatni.** Az ok nem a tool-deklaráció (az Antigravity-ágens `tools` listájában a `run_command` ott van az `as-test-runner`, `as-reviewer`, `as-implement-fixer`, `as-review-fixer` és `as-doc-sync-planner` esetén), hanem a **jóváhagyás**: a subagent nem tud engedélykérő promptot mutatni a felhasználónak, ezért minden parancs elhasal, ami nincs auto-engedélyezve. Antigravityn ezt visszaigazolt viselkedésként láttuk.
 
 | Ki futtat parancsot | Hol fut | Érinti-e az EX1 |
 |---|---|---|
 | `run-tests.py`, `round-log.py`, a kapuk | a **fő ágens** (a skill maga) | nem — a fő ágensnél a jóváhagyás működik |
-| `test-runner` subagent | subagent | **igen** — a fallback-ág letiltódhat |
-| `implement-fixer` / `review-fixer` `[CHECK]` futásai | subagent | **igen** — a javítás megvan, az ellenőrzés marad el |
-| `reviewer` `git diff`-je | subagent | **igen** — ezért a diffet az orchestrátor adja át bemenetként |
+| `as-test-runner` subagent | subagent | **igen** — a fallback-ág letiltódhat |
+| `as-implement-fixer` / `as-review-fixer` `[CHECK]` futásai | subagent | **igen** — a javítás megvan, az ellenőrzés marad el |
+| `as-reviewer` `git diff`-je | subagent | **igen** — ezért a diffet az orchestrátor adja át bemenetként |
 
 **Két megoldás, egymást kiegészítve:**
 
-1. **Architekturális (ez az alapértelmezés).** A 07 minden fontos futtatása a **fő ágensben**, szkriptekkel történik — ezért lett a `plan.md` `### Gépi futtatási tábla` (TP4) kötelező, és ezért fallback csak a `test-runner`. Ahol a subagent mégis blokkolt, ott az **EX1 kontraktus** lép életbe: az agent `## Futtatás blokkolva (EX1)` szekcióval tér vissza, és **soha nem talál ki eredményt** — a hívó pedig maga futtatja a szkriptet. Ha a gépi tábla is hiányzik ÉS a subagent is blokkolt, a fázis **STOP + humán**, nem PASS.
+1. **Architekturális (ez az alapértelmezés).** A 07 minden fontos futtatása a **fő ágensben**, szkriptekkel történik — ezért lett a `plan.md` `### Gépi futtatási tábla` (TP4) kötelező, és ezért fallback csak az `as-test-runner`. Ahol a subagent mégis blokkolt, ott az **EX1 kontraktus** lép életbe: az agent `## Futtatás blokkolva (EX1)` szekcióval tér vissza, és **soha nem talál ki eredményt** — a hívó pedig maga futtatja a szkriptet. Ha a gépi tábla is hiányzik ÉS a subagent is blokkolt, a fázis **STOP + humán**, nem PASS.
 2. **Platform-oldali (opcionális).** Ha az ágens-eszköz ismer auto-futtatási allowlistát, vedd fel rá a keretrendszer szkriptjeit és a projekt teszt-parancsait (pl. `python3 .agents/scripts/*`, `npm test`, `npx playwright`, `git diff`) — ezzel a subagentek is futtathatnak, és a fallback-ág is visszaáll.
 
-> **Miért nem engedjük „nagyvonalúan" tovább a blokkolt subagentet:** egy `test-runner`, amelyik nem tud futtatni, de mégis jelent, hamis `43 passed`-et adna — abból a 07 automatikus `Kész` státuszt és commitot csinál. Ezért az EX1 explicit tiltja az eredmény-kitalálást, és inkább megállítja a fázist.
+> **Miért nem engedjük „nagyvonalúan" tovább a blokkolt subagentet:** egy `as-test-runner`, amelyik nem tud futtatni, de mégis jelent, hamis `43 passed`-et adna — abból a 07 automatikus `Kész` státuszt és commitot csinál. Ezért az EX1 explicit tiltja az eredmény-kitalálást, és inkább megállítja a fázist.
 
 ---
 
@@ -96,7 +96,7 @@ Ha a **Codex CLI**-t használod, a telepítő két különböző helyre dolgozik
 1. **Subagentek → `.codex/agents/<név>.toml`.** A Codex subagentek **TOML**-fájlok (nem markdown). A telepítő a markdown agent-definíciókat automatikusan TOML-ra fordítja, és kitölti:
    * `name`, `description` (az agent `role`-jából), `developer_instructions` (a teljes agent-prompt);
    * `model` és `model_reasoning_effort` — ezek **natívan hatnak** (a fájlban megadott érték elsőbbséget élvez a spawn-/`[agents]`-default/parent érték felett);
-   * `sandbox_mode = "read-only"` a read-only agenteknél (`analyzer`, `researcher`, `doc-sync-planner`).
+   * `sandbox_mode = "read-only"` a read-only agenteknél (`as-analyzer`, `as-researcher`, `as-doc-sync-planner`).
    * Futás közben a subagentek a `/agent` paranccsal listázhatók, illetve válthatsz közöttük.
 2. **Skillek → `.agents/skills/as-<név>/SKILL.md`.** A Codex a **projekt-szintű** skilleket a `.agents/skills/` mappából olvassa (a `.codex/skills` csak legacy, user-szintű hely — projekt-szinten nem található meg). A skillek slash-parancsként érhetők el (pl. `/as-analyze`).
 
@@ -109,7 +109,7 @@ Ha a **Codex CLI**-t használod, a telepítő két különböző helyre dolgozik
 Ha a **GitHub Copilotot** használod, a telepítő a skilleket és a subagenteket külön helyre írja:
 
 1. **Skillek → `.github/skills/as-<név>/SKILL.md`.** A Copilot a skill-mappát csak a leírásával (`description`) indexeli, és a skill törzsét akkor tölti be, amikor meghívod. A hívás neve a skill frontmatterének `name` mezője (pl. `/as-write-spec`), a mappanév nem számít. A hívás `/as-…` — a CLI-ben és a VS Code Chatben is.
-2. **Subagentek → `.github/agents/<név>.agent.md`.** A skill a subagentet a nevén indítja (pl. `researcher`).
+2. **Subagentek → `.github/agents/<név>.agent.md`.** A skill a subagentet a nevén indítja (pl. `as-researcher`).
 
 **Modellek.** A Copilot a `SKILL.md` `model` mezőjét **nem** veszi figyelembe: a fázis-skill a munkamenet modelljén fut (`--model`, `/model`). Az `.agent.md` `model` mezője viszont hat — a subagentek a `models.json` `copilot` blokkjában megadott modellen futnak.
 

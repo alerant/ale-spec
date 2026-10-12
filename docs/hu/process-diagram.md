@@ -54,13 +54,13 @@ flowchart TD
         In06(["User Input: Ciklus implementációs indítása"]):::userInput
 
         P07["07 — Validálás és kódreview"]:::dev
-        P07_Run{"Tesztek & SonarQube futtatása<br/>(test-runner subagent)"}:::decision
-        P07_Review{"Zöld tesztek → kódreview<br/>(reviewer subagent, RV1)"}:::decision
+        P07_Run{"Tesztek & SonarQube futtatása<br/>(as-test-runner subagent)"}:::decision
+        P07_Review{"Zöld tesztek → kódreview<br/>(as-reviewer subagent, RV1)"}:::decision
         DocReport["specs/cycle-NN-*/test-report/validate/<br/>validation-report.md<br/>+ round-NN/ (code-review.md, test-review.md, riportok, sonar)"]:::doc
-        P07_Check{"Sikeres? (PASS)<br/>zöld tesztek + tiszta review<br/>+ tiszta tesztátnézés (test-reviewer)"}:::decision
+        P07_Check{"Sikeres? (PASS)<br/>zöld tesztek + tiszta review<br/>+ tiszta tesztátnézés (as-test-reviewer)"}:::decision
 
         P08["08 — Doc-sync"]:::dev
-        P08_Plan["doc-sync-planner subagent<br/>→ doc-sync-plan.md (per-fájl terv<br/>+ kész csereszöveg-patch)"]:::doc
+        P08_Plan["as-doc-sync-planner subagent<br/>→ doc-sync-plan.md (per-fájl terv<br/>+ kész csereszöveg-patch)"]:::doc
         DocGen["docs-generated/ (system-overview, architecture, CHANGELOG, design-drift, README)"]:::doc
         P08_Gate{"Objektív konzisztencia-kapu zöld?<br/>(DS22 — ds22-gate-check.py<br/>+ TC8 — tc8-gate-check.py)"}:::decision
 
@@ -132,8 +132,8 @@ flowchart TD
     DocReport --> P07_Check
 
     %% Validate önjavító hurok (07) — tesztek ÉS review egy hurokban
-    P07_Check -- "FAIL: teszt / Sonar / DoD / próba-telepítés" --> P07_Fixer["implement-fixer subagent<br/>(06 fix-mód, [validate-loop])<br/>munkalista: round-NN/validate-task.md"]:::dev
-    P07_Check -- "FAIL: Must Fix finding (MF-NN)" --> P07_RFixer["review-fixer subagent<br/>(06 fix-mód, [validate-loop])<br/>munkalista: round-NN/validate-task.md"]:::dev
+    P07_Check -- "FAIL: teszt / Sonar / DoD / próba-telepítés" --> P07_Fixer["as-implement-fixer subagent<br/>(06 fix-mód, [validate-loop])<br/>munkalista: round-NN/validate-task.md"]:::dev
+    P07_Check -- "FAIL: Must Fix finding (MF-NN)" --> P07_RFixer["as-review-fixer subagent<br/>(06 fix-mód, [validate-loop])<br/>munkalista: round-NN/validate-task.md"]:::dev
     P07_Fixer -- "javítás kész → könnyű kör,<br/>majd teljes megerősítő kör" --> P07
     P07_RFixer -- "javítás kész → könnyű kör,<br/>majd teljes megerősítő kör + re-review" --> P07
     P07_Fixer -. "eszkaláció / kérdés → az orchestrátorhoz" .-> P07_Classify
@@ -142,7 +142,7 @@ flowchart TD
     P07_Mech -- "ugyanaz a kör újra" --> P07
     P07_Check -- "nyitott Must fix — a megállás ELŐTT" --> P07_Classify{"VD3b-besorolás: tartalmi?<br/>([spec-ütközés: DoD-NN] jelölés · csak teszt/DoD-<br/>módosítással lenne zöld · le nem fedett DoD)"}:::decision
     P07_Classify -- "nem — és három kísérlet után sem zöld /<br/>nem javítható eset / drift-korlát" --> P07_Stop["Hurok megáll → STOP + failed-validation-NN.md<br/>(kódszintű döntés → 06; spec-szintű → drift;<br/>drift-korlát → a felhasználó dönt a spec-kérdésről)"]:::doc
-    P07_Classify -- "igen — TARTALMI hiba (a három kísérlet után is):<br/>a helyes javítás ütközik egy DoD-NN-nel,<br/>csak teszt/DoD-módosítással lenne zöld,<br/>vagy a terv nem fed le egy DoD-ot" --> P07_Esc["Drift: spec-/plan-drift-NN.md<br/>(jóváhagyásra vár) → beépítés a helyére<br/>→ implement-fixer a drift taskjaira<br/>(a PR körében csak javaslat — nem EXHAUSTED)"]:::doc
+    P07_Classify -- "igen — TARTALMI hiba (a három kísérlet után is):<br/>a helyes javítás ütközik egy DoD-NN-nel,<br/>csak teszt/DoD-módosítással lenne zöld,<br/>vagy a terv nem fed le egy DoD-ot" --> P07_Esc["Drift: spec-/plan-drift-NN.md<br/>(jóváhagyásra vár) → beépítés a helyére<br/>→ as-implement-fixer a drift taskjaira<br/>(a PR körében csak javaslat — nem EXHAUSTED)"]:::doc
     P07_Esc -. "a felhasználó jóváhagyása után:<br/>teljes kör, a számláló újraindul" .-> P07
     P07_Stop -. "kódszintű döntés: a 06 folytatja" .-> P06
 

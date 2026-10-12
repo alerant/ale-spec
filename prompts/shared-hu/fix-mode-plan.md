@@ -1,9 +1,9 @@
 <!-- Forrás-jegyzet: a 03 plan-fázis Fix-mód szekciója (03a-write-code-plan +
      03b-write-test-plan), kiemelve, hogy a
-     plan-fixer subagent prompt build-time beemelhesse (BD14/b). Egy helyen szerkeszd. -->
+     as-plan-fixer subagent prompt build-time beemelhesse (BD14/b). Egy helyen szerkeszd. -->
 ## Fix-mód (analyze-hurok belépő)
 
-> **Mikor aktív:** ezt a szekciót az `05-analyze` önjavító hurka indítja a `plan-fixer` wrapperen keresztül — **nem** a normál plan-írás. A bemenet az iteráció task-listájának (`analyze/iter-NN/analyze-task.md`) rád szűrt tételei, nem teljes újrafutás.
+> **Mikor aktív:** ezt a szekciót az `05-analyze` önjavító hurka indítja az `as-plan-fixer` wrapperen keresztül — **nem** a normál plan-írás. A bemenet az iteráció task-listájának (`analyze/iter-NN/analyze-task.md`) rád szűrt tételei, nem teljes újrafutás.
 
 > **Skill-beolvasás nem kell:** a fix-módhoz szükséges összes szabály ebben a promptban van — a fázis „Minőségellenőrzés” szekciója is. **Fix-módban ne olvasd be a teljes fázis-skillt** (`03a-write-code-plan.md` / `03b-write-test-plan.md`): felesleges, és a teljes fázis újrafuttatására csábít, holott a feladat egy szűk, célzott javítás.
 

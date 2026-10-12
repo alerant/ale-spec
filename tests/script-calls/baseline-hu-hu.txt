@@ -313,7 +313,7 @@ DS22 Réteg 1 magkapu — determinisztikus, LLM-ítélet nélküli ellenőrzése
 (opcionális, `--spec-file`/`--plan-file` mellett fut): a spec.md kidolgozott
 technikai szerződései (config-tábla, log/esemény-séma, hibakód- tábla —
 ugyanaz a fogalom, mint a KX3-nál) és a plan.md `Környezeti koordináták` (KO1)
-táblája hajlamos NÉMÁN elveszni a doc-sync-nál: a `doc-sync-planner` „sebészi
+táblája hajlamos NÉMÁN elveszni a doc-sync-nál: az `as-doc-sync-planner` „sebészi
 patch" elve (ne írj újra, csak a változó szekciót) tömörítésbe fordul, mert
 semmi nem kényszeríti ki a szó szerinti átvételt. A DS23/DS25 ugyanazt a
 horgony-kinyerő technikát használja, mint az `analyze-gate-check.py` V1
@@ -537,7 +537,7 @@ options:
                         JSON-mód: ennyi bukás után egy item nem javítható
                         (alap: 3 — két javítás után is visszajött)
   --failed-item NÉV     egy bukott item pontos neve (FAIL esetén ismételhető;
-                        test-runner szó szerinti neveivel, DoD esetén a DoD-NN
+                        as-test-runner szó szerinti neveivel, DoD esetén a DoD-NN
                         azonosítóval)
   --details DETAILS     rövid hibaleírás a FAIL bejegyzéshez (a futás szintjén
                         jelenik meg)

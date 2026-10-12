@@ -1,7 +1,7 @@
-<!-- Forrás-jegyzet: ezt a szekciót a 03a-write-code-plan.md skill ÉS a plan-fixer
+<!-- Forrás-jegyzet: ezt a szekciót a 03a-write-code-plan.md skill ÉS az as-plan-fixer
      agent emeli be (build-time INCLUDE). Egy helyen szerkeszd. A teszt-oldali párja a
      quality-check-plan-test.md (D7).
-     A 03a a teljes blokkot emeli be (a horgony-sorok a telepítéskor kiesnek); a plan-fixer
+     A 03a a teljes blokkot emeli be (a horgony-sorok a telepítéskor kiesnek); az as-plan-fixer
      csak a `#qc-code-core`, `#qc-code-checks` és `#qc-code-close` részt — a bemeneti
      fájlok (`#qc-code-inputs`) és az író fázis szerep-határa meg lezáró nyoma
      (`#qc-code-writer`) fix-módban ellentmondana a fix-mód szabályainak. -->

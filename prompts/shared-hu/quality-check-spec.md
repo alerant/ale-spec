@@ -1,6 +1,6 @@
 <!-- Forrás-jegyzet: ezt a szekciót a 02-write-spec.md skill ÉS a hozzá tartozó
      fix-mode-* shared fájl is beemeli (build-time INCLUDE). Egy helyen szerkeszd.
-     A 02 a teljes blokkot emeli be (a horgony-sorok a telepítéskor kiesnek); a spec-fixer
+     A 02 a teljes blokkot emeli be (a horgony-sorok a telepítéskor kiesnek); az as-spec-fixer
      a `#qc-spec-core`, `#qc-spec-checks` és `#qc-spec-close` részt, a `#qc-spec-kx2`
      helyett a saját, bemenet-felsorolás nélküli KX2 sorával — a bemeneti fájlokat
      (`#qc-spec-inputs`) fix-módban nem olvassa. -->

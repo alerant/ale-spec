@@ -11,7 +11,7 @@ load helpers
 @test "T1-001 --platform claude: telepít, a fa a helyén" {
   install_ok --platform claude --prompt-lang en --project-lang hu
   [ -f "$PROJ/.claude/skills/as-07-validate/SKILL.md" ]
-  [ -f "$PROJ/.claude/agents/reviewer.md" ]
+  [ -f "$PROJ/.claude/agents/as-reviewer.md" ]
   [ -f "$PROJ/.claude/scripts/lang-keys.json" ]
   [ ! -d "$PROJ/.ci" ]
 }
@@ -33,26 +33,26 @@ load helpers
 # @case T1-004 switches=--platform platforms=codex
 @test "T1-004 --platform codex" {
   install_ok --platform codex
-  [ -f "$PROJ/.codex/agents/reviewer.toml" ]
+  [ -f "$PROJ/.codex/agents/as-reviewer.toml" ]
   [ -f "$PROJ/.agents/skills/as-07-validate/SKILL.md" ]
 }
 
 # @case T1-005 switches=--platform platforms=antigravity
 @test "T1-005 --platform antigravity" {
   install_ok --platform antigravity
-  [ -f "$PROJ/.agents/agents/reviewer/agent.md" ]
+  [ -f "$PROJ/.agents/agents/as-reviewer/agent.md" ]
 }
 
 # @case T1-006 switches=--platform platforms=cursor
 @test "T1-006 --platform cursor" {
   install_ok --platform cursor
-  [ -f "$PROJ/.cursor/agents/reviewer.md" ]
+  [ -f "$PROJ/.cursor/agents/as-reviewer.md" ]
 }
 
 # @case T1-007 switches=--platform platforms=copilot
 @test "T1-007 --platform copilot" {
   install_ok --platform copilot
-  [ -f "$PROJ/.github/agents/reviewer.agent.md" ]
+  [ -f "$PROJ/.github/agents/as-reviewer.agent.md" ]
   [ -f "$PROJ/.github/skills/as-07-validate/SKILL.md" ]
 }
 
@@ -67,7 +67,7 @@ load helpers
 # @case T1-009 switches=--platform,--force platforms=antigravity-legacy
 @test "T1-009 --platform antigravity-legacy --force → agent.json" {
   install_ok --platform antigravity-legacy --force
-  [ -f "$PROJ/.agents/agents/reviewer/agent.json" ]
+  [ -f "$PROJ/.agents/agents/as-reviewer/agent.json" ]
 }
 
 # ── a nyelvek ────────────────────────────────────────────────────────────────
@@ -403,7 +403,7 @@ load helpers
   run bash -c "printf '%s\n' '$PROJ' 2 n 9 2 i '' '' '' | '$INSTALL'"
   assert_status 0
   assert_output_has "Kérlek válassz 1-7 közötti számot."
-  [ -f "$PROJ/.agents/agents/reviewer/agent.json" ]
+  [ -f "$PROJ/.agents/agents/as-reviewer/agent.json" ]
 }
 
 # @case T1-056
@@ -457,7 +457,7 @@ load helpers
   assert_status 1
   assert_output_has "Telepítés megszakítva."
   install_ok --platform codex --force
-  [ -f "$PROJ/.codex/agents/reviewer.toml" ]
+  [ -f "$PROJ/.codex/agents/as-reviewer.toml" ]
 }
 
 # @case T1-061 errors="Telepítés megszakítva. Töröld vagy nevezd át a .codex fájlt, majd futtasd újra." platforms=codex
@@ -660,12 +660,18 @@ PY
 
 # @case T1-084 errors="Ütköző fájlok: a keret a projekt saját fájljait nem írja felül, --force mellett sem."
 @test "T1-084 ütköző projektfájl a keret helyén: nem interaktívan megáll, --force-szal is; interaktívan kihagyható" {
+  # a projekt saját, előtag nélküli `reviewer.md`-je nem ütközik a keret `as-reviewer.md`-jével
   mkdir -p "$PROJ/.claude/agents"
   echo "saját" > "$PROJ/.claude/agents/reviewer.md"
+  install_ok --platform claude
+  grep -qx "saját" "$PROJ/.claude/agents/reviewer.md"
+  rm -rf "$PROJ/.claude"
+  mkdir -p "$PROJ/.claude/agents"
+  echo "saját" > "$PROJ/.claude/agents/as-reviewer.md"
   run "$INSTALL" --platform claude --path "$PROJ"
   assert_status 1
   assert_output_has "Ütköző fájlok: a keret a projekt saját fájljait nem írja felül, --force mellett sem."
-  assert_output_has ".claude/agents/reviewer.md"
+  assert_output_has ".claude/agents/as-reviewer.md"
   run "$INSTALL" --platform claude --path "$PROJ" --force
   assert_status 1
   [ ! -e "$PROJ/.claude/alespec-install.json" ]
@@ -675,8 +681,8 @@ PY
   run bash -c "printf '%s\n' '$PROJ' 4 '' '' '' k | '$INSTALL'"
   assert_status 0
   assert_output_has "Kihagyva (a projekt saját fájljai"
-  grep -qx "saját" "$PROJ/.claude/agents/reviewer.md"
-  [ "$(reg .claude/alespec-install.json "['files'].get('.claude/agents/reviewer.md')")" = "None" ]
+  grep -qx "saját" "$PROJ/.claude/agents/as-reviewer.md"
+  [ "$(reg .claude/alespec-install.json "['files'].get('.claude/agents/as-reviewer.md')")" = "None" ]
 }
 
 # @case T1-085 ci=claude-code errors="Régi telepítés (nincs fájllista): töröld a fenti keret-mappákat, majd telepíts újra."
@@ -699,7 +705,7 @@ PY
   # az ütköző projektfájl a centralizált --force-os újratelepítést is megállítja
   rm -rf "$PROJ/.claude"
   mkdir -p "$PROJ/.claude/agents"
-  echo "saját" > "$PROJ/.claude/agents/reviewer.md"
+  echo "saját" > "$PROJ/.claude/agents/as-reviewer.md"
   run "$INSTALL" --platform claude --path "$PROJ" --force --sdd-mode centralized --ci-agent claude-code
   assert_status 1
   assert_output_has "Ütköző fájlok"

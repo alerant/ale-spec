@@ -26,21 +26,21 @@ To set up the integrations, run the [`install.sh`](../../install.sh) or the [`in
 
 ## 18.0 A platform limitation: running commands in the subagents (EX1)
 
-**The subagents cannot run commands everywhere.** The reason is not the tool declaration (in the `tools` list of the Antigravity agent, `run_command` is there for `test-runner`, `reviewer`, `implement-fixer`, `review-fixer` and `doc-sync-planner`), but the **approval**: a subagent cannot show a permission prompt to the user, so every command that is not auto-approved fails. On Antigravity we saw this as confirmed behaviour.
+**The subagents cannot run commands everywhere.** The reason is not the tool declaration (in the `tools` list of the Antigravity agent, `run_command` is there for `as-test-runner`, `as-reviewer`, `as-implement-fixer`, `as-review-fixer` and `as-doc-sync-planner`), but the **approval**: a subagent cannot show a permission prompt to the user, so every command that is not auto-approved fails. On Antigravity we saw this as confirmed behaviour.
 
 | Who runs a command | Where it runs | Is it affected by EX1 |
 |---|---|---|
 | `run-tests.py`, `round-log.py`, the gates | the **main agent** (the skill itself) | no — with the main agent the approval works |
-| the `test-runner` subagent | a subagent | **yes** — the fallback branch may be disabled |
-| the `[CHECK]` runs of `implement-fixer` / `review-fixer` | a subagent | **yes** — the fix is made, but the verification is left out |
-| the `git diff` of the `reviewer` | a subagent | **yes** — which is why the diff is handed over by the orchestrator as an input |
+| the `as-test-runner` subagent | a subagent | **yes** — the fallback branch may be disabled |
+| the `[CHECK]` runs of `as-implement-fixer` / `as-review-fixer` | a subagent | **yes** — the fix is made, but the verification is left out |
+| the `git diff` of the `as-reviewer` | a subagent | **yes** — which is why the diff is handed over by the orchestrator as an input |
 
 **Two solutions, complementing each other:**
 
-1. **Architectural (this is the default).** Every important run of 07 happens in the **main agent**, with scripts — that is why the `### Machine-readable run table` (TP4) of `plan.md` became mandatory, and why only the `test-runner` is a fallback. Where a subagent is blocked after all, the **EX1 contract** takes effect: the agent returns with a `## Run blocked (EX1)` section, and it **never invents a result** — and the caller then runs the script itself. If the machine-readable table is missing too AND the subagent is blocked, the phase is a **STOP + human**, not a PASS.
+1. **Architectural (this is the default).** Every important run of 07 happens in the **main agent**, with scripts — that is why the `### Machine-readable run table` (TP4) of `plan.md` became mandatory, and why only the `as-test-runner` is a fallback. Where a subagent is blocked after all, the **EX1 contract** takes effect: the agent returns with a `## Run blocked (EX1)` section, and it **never invents a result** — and the caller then runs the script itself. If the machine-readable table is missing too AND the subagent is blocked, the phase is a **STOP + human**, not a PASS.
 2. **Platform-side (optional).** If the agent tool knows an auto-run allowlist, add the framework's scripts and the project's test commands to it (e.g. `python3 .agents/scripts/*`, `npm test`, `npx playwright`, `git diff`) — with that the subagents can run things too, and the fallback branch is restored.
 
-> **Why we do not "generously" let a blocked subagent carry on:** a `test-runner` that cannot run anything but still reports would give a false `43 passed` — out of which 07 makes an automatic `Done` status and a commit. That is why EX1 explicitly forbids inventing a result, and stops the phase instead.
+> **Why we do not "generously" let a blocked subagent carry on:** an `as-test-runner` that cannot run anything but still reports would give a false `43 passed` — out of which 07 makes an automatic `Done` status and a commit. That is why EX1 explicitly forbids inventing a result, and stops the phase instead.
 
 ---
 
@@ -96,7 +96,7 @@ If you use the **Codex CLI**, the installer works into two different places, bec
 1. **Subagents → `.codex/agents/<name>.toml`.** Codex subagents are **TOML** files (not markdown). The installer automatically translates the markdown agent definitions into TOML, and fills in:
    * `name`, `description` (from the agent's `role`), `developer_instructions` (the full agent prompt);
    * `model` and `model_reasoning_effort` — these **take effect natively** (the value given in the file takes precedence over the spawn/`[agents]` default/parent value);
-   * `sandbox_mode = "read-only"` for the read-only agents (`analyzer`, `researcher`, `doc-sync-planner`).
+   * `sandbox_mode = "read-only"` for the read-only agents (`as-analyzer`, `as-researcher`, `as-doc-sync-planner`).
    * During a run the subagents can be listed with the `/agent` command, and you can switch between them.
 2. **Skills → `.agents/skills/as-<name>/SKILL.md`.** Codex reads the **project-level** skills from the `.agents/skills/` folder (`.codex/skills` is only a legacy, user-level location — it is not found at project level). The skills are available as slash commands (e.g. `/as-analyze`).
 
@@ -109,7 +109,7 @@ If you use the **Codex CLI**, the installer works into two different places, bec
 If you use **GitHub Copilot**, the installer writes the skills and the subagents into separate places:
 
 1. **Skills → `.github/skills/as-<name>/SKILL.md`.** Copilot indexes the skill folder only by its description (`description`), and loads the body of a skill when you invoke it. The invocation name is the `name` field of the skill's frontmatter (e.g. `/as-write-spec`); the folder name does not matter. The invocation is `/as-…` — in the CLI and in VS Code Chat alike.
-2. **Subagents → `.github/agents/<name>.agent.md`.** A skill starts a subagent by its name (e.g. `researcher`).
+2. **Subagents → `.github/agents/<name>.agent.md`.** A skill starts a subagent by its name (e.g. `as-researcher`).
 
 **Models.** Copilot does **not** honour the `model` field of a `SKILL.md`: a phase skill runs on the model of the session (`--model`, `/model`). The `model` field of an `.agent.md`, however, takes effect — the subagents run on the model given in the `copilot` block of `models.json`.
 

@@ -3,7 +3,7 @@
      machine check of the boundary before the phase-closing commit (WB3). Included
      per anchor: `02`, `03a`, `03b`, `04` include the `#wb-rule` and `#wb-request`
      anchors next to the scope rules of the phase, and the `#wb-check` anchor right
-     before the phase-closing commit block; `spec-fixer`, `plan-fixer`, `tasks-fixer`
+     before the phase-closing commit block; `as-spec-fixer`, `as-plan-fixer`, `as-tasks-fixer`
      include only the `#wb-rule` anchor (the `05` loop runs the script itself after
      the fixers).
      The script is called by this block, not by the shared `phase-commit.md`: that one
@@ -16,7 +16,7 @@
 
 > **🔴 A planning phase writes only inside the cycle folder** (`specs/cycle-NN-<cycle-name>/`). Outside the folder you create, modify and delete **nothing**: source, configuration, template, script, `conventions.md`, `specs/test-conventions.md`, `docs-generated/`, roadmap, another cycle's folder — **not even when the user explicitly asks for it.** The job of planning is to put the change into the plan; carrying it out is the job of `06`.
 
-- **The only exception belongs to `02` (in its fix mode, in `spec-fixer`, too):** it adds the `TMP-NN` removal row of the spec's temporary structures to the `## <sec:roadmap_removal_items>` table of `specs/roadmap.md` (together with the table skeleton if the table does not exist yet) — only the row of its own cycle. Every other part of the roadmap is forbidden for `02` too, and the whole roadmap for the other planning phases — **with one exception, for every phase:** appending an item meant for a later cycle to the `<sec:roadmap_input_from_prev>` subsection of the target cycle or to the `<sec:roadmap_input_future>` section (IP1, rule 5); you do not touch the existing text there either.
+- **The only exception belongs to `02` (in its fix mode, in `as-spec-fixer`, too):** it adds the `TMP-NN` removal row of the spec's temporary structures to the `## <sec:roadmap_removal_items>` table of `specs/roadmap.md` (together with the table skeleton if the table does not exist yet) — only the row of its own cycle. Every other part of the roadmap is forbidden for `02` too, and the whole roadmap for the other planning phases — **with one exception, for every phase:** appending an item meant for a later cycle to the `<sec:roadmap_input_from_prev>` subsection of the target cycle or to the `<sec:roadmap_input_future>` section (IP1, rule 5); you do not touch the existing text there either.
 - **As a fixer agent** (in the analyze loop) the same boundary applies: if fixing an item would need a file outside the folder to change, you do not touch the file — you write the change into your own document (according to the rule of the phase, see below: WB2), and you name the file in the summary.
 - **Why this strict:** the phase-closing commit commits only the cycle folder. A file rewritten outside the folder stays uncommitted in the working tree, nobody notices, and later it slips into the commit of an implementation task — while no plan, task or test knows about the change.
 

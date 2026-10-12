@@ -1,5 +1,5 @@
 <!-- Source note: TWO places include this section (build-time INCLUDE):
-     agents-en/reviewer.md (the subagent branch) AND the reviewer-fallback block
+     agents-en/as-reviewer.md (the subagent branch) AND the reviewer-fallback block
      of shared-en/validate-steps.md (RV-FB1; the 07-validate skill includes it). By definition the fallback does not read
      the subagent's prompt, so it must receive the criteria list PHYSICALLY.
      Edit it in one place. -->
@@ -19,7 +19,7 @@
 
 ## <status:must_fix> · <status:suggested> · <status:nice_to_have> — the dividing line
 
-The reviewer puts every item into one of the three severities; the validation decides from this.
+The as-reviewer puts every item into one of the three severities; the validation decides from this.
 
 - **<status:must_fix> = the round fails because of it** (and thereby the merge waits as well). This includes: security hole, specification deviation (the code does not do what `spec.md` says), convention violation (contrary to `conventions.md`), incorrect or missing error handling, broken regression test, scope creep.
 - **<status:suggested> = a suggested fix, it does not fail the round.** A real, but non-blocking error or risk: an inaccurate but not lying comment, an incomplete (not wrong) error message, a later maintenance trap that is easy to avoid. The orchestrator may fix it on its own authority.

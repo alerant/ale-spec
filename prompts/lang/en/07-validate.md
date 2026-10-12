@@ -34,7 +34,7 @@ _What this table shows: the steps of the round in the order of execution — wha
 | 1 | 10:32 | Test category: `unit` (local · implement, validate) | `run-tests.py … --type gyors` | ✓ every fast test passed — 43 passed / 0 failed / 0 skipped |
 | 2 | 10:33 | static checks | `static-checks.py --round-dir …/round-01` | ✓ the lint and the dependency check are green, the Sonar analysis started |
 | 3 | 10:34 | Sonar quality gate | `sonar-gate.py --out …/round-01/sonar-report.md` | ✓ the gate passed — no blocking finding (MINOR: 3) |
-| 4 | 10:41 | code review | `reviewer` — the complete diff (`main…cycle-07`) | ✗ the review found a blocking item — see the Findings |
+| 4 | 10:41 | code review | `as-reviewer` — the complete diff (`main…cycle-07`) | ✗ the review found a blocking item — see the Findings |
 | 5 | — | heavy tests | — | skipped — the static layer failed |
 | 6 | — | Test category: `rest-e2e` (remote · validate, dev-test) | — | skipped — no VPN in this round |
 | 7 | 10:42 | test report check | `report-gate-check.py … --report-subdir test-report/validate/round-01` | ✓ every required report was produced — `unit-report.html` (88 KB) |
@@ -89,7 +89,7 @@ _`round-log.py fix` writes the row from the item-by-item report of the fixing ag
 
 _What this section shows: why a new round starts, why the validation stopped or closed — and if there was a fix, who fixed it, and what the gates said after the fix._
 
-FAIL → fix (N/3), then a quick round. Fixed by: implement-fixer, review-fixer. The gates after the fix: write scope CLEAN, contract integrity CLEAN. | PASS → the fixes worked, the statuses change to `Done`. | Stopped — the three fix attempts are used up, or a non-fixable case came ([which one]) → a human decision is needed, failure description: `failed-validation-NN.md`.
+FAIL → fix (N/3), then a quick round. Fixed by: as-implement-fixer, as-review-fixer. The gates after the fix: write scope CLEAN, contract integrity CLEAN. | PASS → the fixes worked, the statuses change to `Done`. | Stopped — the three fix attempts are used up, or a non-fixable case came ([which one]) → a human decision is needed, failure description: `failed-validation-NN.md`.
 
 ---
 
@@ -166,12 +166,12 @@ _If the script cannot run, the tail by hand, in the same order:_
 
 _The failed items of the round that this fix corrects: every `Must fix`, and the `Suggested` / `Nice to have` chosen for fixing. The list is written by the orchestrator; the fixer agent writes only the tick of its own items and the `State` line, and logs its verifying runs into the `check-log.md` of this same folder. No fix goes into `tasks.md`. The list of a closed round is not rewritten._
 
-- [ ] **MF-01** · code review · Must fix · fixer: `review-fixer`
+- [ ] **MF-01** · code review · Must fix · fixer: `as-review-fixer`
       **What is wrong:** <the sentence of the table of the round — the complete description: `code-review.md`, under the identifier>
       **Where:** `src/auth.ts:42`
       **Evidence:** `code-review.md`
       **Check:** `<the command that confirms the fix — verbatim>`
-- [ ] **DoD-03** · acceptance criterion · Must fix · fixer: `implement-fixer`
+- [ ] **DoD-03** · acceptance criterion · Must fix · fixer: `as-implement-fixer`
       **What is wrong:** <the complete description of the unfulfilled item>
       **Where:** <`file:line`, if known>
       **Evidence:** `results.json`, the output of `dod-check.py` in the step table of the round

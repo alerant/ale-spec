@@ -12,7 +12,7 @@ output:
 prev: as-analyze
 next: as-validate
 subagents:
-  - "agents/researcher.md"
+  - "agents/as-researcher.md"
 scripts:
   - "scripts/test-substance-check.py — the vacuous test-body gate (TB1)"
   - "scripts/report-gate-check.py — the report-phase gate (TR6)"
@@ -89,7 +89,7 @@ Implement the tasks in `tasks.md` in order, one by one.
 
 **Resuming after an interrupted run:** implementation can be interrupted at any time — even in the middle of the first task, before anything was checked off. Always verify the actual state of the code, not just the markings.
 
-**The validation can come back here in two ways:** (a) the self-healing loop of 07-validate through the fixer agents (`implement-fixer` / `review-fixer`) — this is the **Fix mode** below, from the worklist of the failed round (`test-report/<folder>/round-NN/validate-task.md`); no fix goes into `tasks.md` then, because it is the contract of the cycle. (b) If the validation waited for a human because it could not bring the code to green with three fixes, or the fix needed a decision, a **validation failure description** (`test-report/*/failed-validation-NN.md`) may name `06` — this is an open input: following the *If your document is already done: reopening on an open input* section you reopen `tasks.md`, and you carry out the tasks of the description that fall to you (along the existing tasks; if the description asks for work that has no task, that is the business of `04`). The decision tree below applies the same way — start from the actual state of the code.
+**The validation can come back here in two ways:** (a) the self-healing loop of 07-validate through the fixer agents (`as-implement-fixer` / `as-review-fixer`) — this is the **Fix mode** below, from the worklist of the failed round (`test-report/<folder>/round-NN/validate-task.md`); no fix goes into `tasks.md` then, because it is the contract of the cycle. (b) If the validation waited for a human because it could not bring the code to green with three fixes, or the fix needed a decision, a **validation failure description** (`test-report/*/failed-validation-NN.md`) may name `06` — this is an open input: following the *If your document is already done: reopening on an open input* section you reopen `tasks.md`, and you carry out the tasks of the description that fall to you (along the existing tasks; if the description asks for work that has no task, that is the business of `04`). The decision tree below applies the same way — start from the actual state of the code.
 
 Decision tree for resuming — **in this order**:
 
@@ -115,8 +115,8 @@ Decision tree for resuming — **in this order**:
 - **Validation feedback:** if you reopened `tasks.md` because of a validation failure description, read the description and the evidence it references (the review of the round, the `results.json` of the round — the `**Evidence:**` line of the description gives the round folder), to understand the context and the expectations of the fix.
 - For each task, read **only the source files named in that task** — and only the relevant parts of them. The task's logical context lives in the Prerequisite documents.
 - Do not read the spec.
-- **Source localization**: if the task names a component or function but the exact file/line is unknown — call the `researcher` subagent (Mode B) for the search. The subagent returns the path and the relevant lines, not the entire file.
-- **Large file**: if the affected file is large and only one section is relevant — call the `researcher` subagent (Mode B) for extraction. Do not load the entire file into the main context.
+- **Source localization**: if the task names a component or function but the exact file/line is unknown — call the `as-researcher` subagent (Mode B) for the search. The subagent returns the path and the relevant lines, not the entire file.
+- **Large file**: if the affected file is large and only one section is relevant — call the `as-researcher` subagent (Mode B) for extraction. Do not load the entire file into the main context.
 
 <!-- INCLUDE:shared/subagent-missing.md -->
 

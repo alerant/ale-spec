@@ -16,7 +16,7 @@ output:
 prev: as-validate
 next: as-merge-deploy-test
 subagents:
-  - "agents/doc-sync-planner.md"
+  - "agents/as-doc-sync-planner.md"
 shared:
   - "shared/drift.md"
   - "shared/subagent-missing.md"
@@ -41,7 +41,7 @@ A doc-sync **minden generált projekt-dokumentumot** ciklusról ciklusra naprak�
 
 - **Nem** a spec mása (a spec kimerítő, per-feature) és **nem** az `architecture.md` (build/ops belső). A `system-overview.md` a hiányzó köztes szint: „mit csinál ma a rendszer, milyen flow-kkal, milyen állapottal".
 - A tartalom **magyar** (mint a skillek); a fájlnevek **angolok** (a kódbázis-konvenció szerint).
-- A doc-sync a ciklusvég (09) **előtt** fut, így a doksi-változások a ciklus diffjébe és a commitba kerülnek. **De a kód-review (a 07-ben) és a doc-sync (08) FÜGGETLEN minőségi kapuk:** a reviewer kizárólag a **kódra** ad findingot; a generált doksik helyességét a doc-sync **saját objektív kapuja** + emberi kérdései garantálják. A reviewer a generált doksikra **nem** ad `<status:must_fix>`-et.
+- A doc-sync a ciklusvég (09) **előtt** fut, így a doksi-változások a ciklus diffjébe és a commitba kerülnek. **De a kód-review (a 07-ben) és a doc-sync (08) FÜGGETLEN minőségi kapuk:** az as-reviewer kizárólag a **kódra** ad findingot; a generált doksik helyességét a doc-sync **saját objektív kapuja** + emberi kérdései garantálják. Az as-reviewer a generált doksikra **nem** ad `<status:must_fix>`-et.
 
 > **VEZÉRELV — olcsó-LLM-kompatibilis.** Ez a fázis úgy van megírva, hogy egy gyengébb LLM is megbízhatóan végrehajtsa: **„terv előbb, aztán mechanikus végrehajtás"** (a `doc-sync-plan.md` pipálható tervére támaszkodva), **erős gardek a „kezdjük elölről"/„fogalmazzuk át" ellen**, és **minden döntési pont kérdésként** a `doc-sync-questions.md`-be (sosem ad-hoc döntés). A gondolkodás a tervbe sűrűsödik, a végrehajtás mechanikus.
 
@@ -142,7 +142,7 @@ A doc-sync bármikor megszakadhat. Újraindításkor **NE kezdj tiszta lapról**
 
 1. **Először a saját kapuk** — `ds22-gate-check.py`, `tc8-gate-check.py`, `test-inventory-check.py` (a lenti parancsokkal): ezek mondják meg, mi avult el.
 2. **Új tételek a terv végére, a régiekhez nem nyúlsz:** a kapuk bukásaiból és a `git diff --name-only <a 08 záró commitja>..HEAD` fájllistájából egy `## Újrafuttatás — <ÉÉÉÉ-HH-NN>` alszakasz a `doc-sync-plan.md` végén, pipálható tételekkel.
-3. **A `doc-sync-planner` csak nagyobb változásnál:** ha a változott fájlok száma **10 fölött** van, a tervet a subagent írja (a szokásos módon, a változásra szűkítve); 10-ig magad írod a tételeket.
+3. **Az `as-doc-sync-planner` csak nagyobb változásnál:** ha a változott fájlok száma **10 fölött** van, a tervet a subagent írja (a szokásos módon, a változásra szűkítve); 10-ig magad írod a tételeket.
 4. Végrehajtás és kapuk a szokásos úton; **a záró commit üzenete jelzi az újrafuttatást:** `cycle-NN: 08-doc-sync (újrafuttatás)`.
 
 **A regiszter idegen sora.** Ha a `tc8-gate-check.py` olyan sort talál, amelyet nem a `08` írt (a kimenet az író commitot és fázist nevezi), azt **kérdésként** kezeled a `doc-sync-questions.md`-ben — felvétel recepttel · áthelyezés egy meglévő recepthez · kivétel a döntés-naplóba —, nem csendes javításként.
@@ -152,7 +152,7 @@ A doc-sync bármikor megszakadhat. Újraindításkor **NE kezdj tiszta lapról**
 A doc-sync **„terv előbb, aztán mechanikus végrehajtás"** mintát követ. A lépések:
 
 1. **Ág-elágazás:** bootstrap vagy inkrementális? (lásd lent)
-2. **Tervkészítés:** a `doc-sync-planner` subagent megírja a `doc-sync-plan.md`-t (per-fájl pipálható terv) — a `specs/test-conventions.md` és a `docs-generated/test-description.md` tételeivel együtt.
+2. **Tervkészítés:** az `as-doc-sync-planner` subagent megírja a `doc-sync-plan.md`-t (per-fájl pipálható terv) — a `specs/test-conventions.md` és a `docs-generated/test-description.md` tételeivel együtt.
 3. **Mechanikus végrehajtás:** a fő ágens végrehajtja a terv `[ ]` tételeit, fájlonként mentve és pipálva.
 4. **Objektív konzisztencia-kapu (DS22):** a magkapu lefuttatása; bukáskor ember-vezérelt javító hurok (a kérdés a `doc-sync-questions.md`-be). Ezt követi a **két saját kapu**: a `test-conventions.md`-é (TC8, `tc8-gate-check.py`) és a teszt-leltáré (LD5, `test-inventory-check.py`). **Mindhárom kötelező**, és mindhárom zöld kell legyen a commit előtt.
 5. **Commit + továbblépés a 09-re.**
@@ -168,20 +168,20 @@ A doc-sync **„terv előbb, aztán mechanikus végrehajtás"** mintát követ. 
 
 ---
 
-## 2. Tervkészítés a `doc-sync-planner` subagenttel → `doc-sync-plan.md` (DS14)
+## 2. Tervkészítés az `as-doc-sync-planner` subagenttel → `doc-sync-plan.md` (DS14)
 
-A nehéz munkát (forrásgyűjtés, per-fájl diagnózis, drift-megállapítások) egy **read-only diagnoszta subagent** végzi, az `analyzer` mintájára. A **fő ágens kérdez** (a `doc-sync-questions.md`-ből) és **hajtja végre** a tervet — a subagent **nem** kérdez közvetlenül és **nem** írja a doksikat.
+A nehéz munkát (forrásgyűjtés, per-fájl diagnózis, drift-megállapítások) egy **read-only diagnoszta subagent** végzi, az `as-analyzer` mintájára. A **fő ágens kérdez** (a `doc-sync-questions.md`-ből) és **hajtja végre** a tervet — a subagent **nem** kérdez közvetlenül és **nem** írja a doksikat.
 
 **A tervkészítés lépései:**
-1. A `doc-sync-planner` subagentet a platform **telepített agent-definíciója** adja — ezen a néven hívd, ne keresd fájlként a projektben.
+1. Az `as-doc-sync-planner` subagentet a platform **telepített agent-definíciója** adja — ezen a néven hívd, ne keresd fájlként a projektben.
 2. Indítsd el, átadva neki: a ciklus mappáját (`spec.md`/`plan.md`/`tasks.md`), a ciklus `git diff`-jét a `master`-höz, a `conventions.md`-t (a `## <sec:cv_references>`-kal), és a `docs-generated/` mappa aktuális tartalmát.
 3. A subagent visszaadja a **per-fájl pipálható tervet** (a mappa minden fájljára + a szükséges új fájlokra: „mit kell tenni" vagy „nincs teendő" + a drift-megállapítások) **és minden `<status:op_reconciliation>`/`<status:op_new>` tételhez a kész `<field:f_replacement_text>`et** (lecserélendő jelenlegi részlet + megírt új szöveg). **A subagent kérdés-javaslatai a `doc-sync-questions.md`-be kerülnek, nem a tervbe** — a tervben csak pipálható tétel és csereszöveg áll. **A fő ágens a tervet ÉS a csereszövegeket a `doc-sync-plan.md`-be írja** (inkrementálisan: `specs/cycle-NN-<cycle-name>/doc-sync-plan.md`; bootstrapnél: `temp/doc-sync-plan.md`) — így a csereszöveg perzisztens, egy megszakadt futás resume-ja a fájlból folytat (DS10). Mivel a subagent **már beolvasta** a teljes `docs-generated/` tartalmat és megírta a csereszöveget, a fő ágensnek a fájlokat **nem kell újraolvasnia és újrakomponálnia** — csak alkalmaz.
 
 <!-- INCLUDE:shared/subagent-missing.md -->
 
-> **Ha a subagent nem fut le, vagy nem ad tervet:** ne kezdj el „fejből" doksit írni. A teendőt a **hiba típusa** dönti el: **platform-korlátnál** (a szövegben kvóta/keret/limit szerepel — pl. „usage limit", „quota exceeded", vagy egy keret-reset dátum) **ne próbáld újra**, mert a második hívás determinisztikusan ugyanabba fut; **minden más hibánál** (időtúllépés, egyszeri összeomlás) egy újrapróbálás indokolt. Utána **STOP**, jelezd a felhasználónak — platform-korlátnál a hibaüzenetet **szó szerint** bemásolva, a reset-dátummal együtt —, és kérdezd, hogy próbáljam-e újra a subagentet, vagy állítsam-e össze a tervet közvetlenül a `doc-sync-planner` szempontjai szerint a fő ágensben.
+> **Ha a subagent nem fut le, vagy nem ad tervet:** ne kezdj el „fejből" doksit írni. A teendőt a **hiba típusa** dönti el: **platform-korlátnál** (a szövegben kvóta/keret/limit szerepel — pl. „usage limit", „quota exceeded", vagy egy keret-reset dátum) **ne próbáld újra**, mert a második hívás determinisztikusan ugyanabba fut; **minden más hibánál** (időtúllépés, egyszeri összeomlás) egy újrapróbálás indokolt. Utána **STOP**, jelezd a felhasználónak — platform-korlátnál a hibaüzenetet **szó szerint** bemásolva, a reset-dátummal együtt —, és kérdezd, hogy próbáljam-e újra a subagentet, vagy állítsam-e össze a tervet közvetlenül az `as-doc-sync-planner` szempontjai szerint a fő ágensben.
 >
-> **Ha a fallback ágra mész, a terv eredetét KÖTELEZŐ jelölni.** A fő ágens más modellen és szűkebb kontextusban dolgozik, mint a subagent, ezért rendszeresen gyengébb terv — a `doc-sync-plan.md` fejlécébe kerüljön egy sor: **Készítette:** fő ágens (fallback) — a `doc-sync-planner` nem volt futtatható: <ok>. Így a későbbi olvasó tudja, mennyit ér a terv.
+> **Ha a fallback ágra mész, a terv eredetét KÖTELEZŐ jelölni.** A fő ágens más modellen és szűkebb kontextusban dolgozik, mint a subagent, ezért rendszeresen gyengébb terv — a `doc-sync-plan.md` fejlécébe kerüljön egy sor: **Készítette:** fő ágens (fallback) — az `as-doc-sync-planner` nem volt futtatható: <ok>. Így a későbbi olvasó tudja, mennyit ér a terv.
 
 A `doc-sync-plan.md` formátumát lásd a **Sablonok** szekcióban. **A terv pipálása a végrehajtás állapota** — innen folytat egy megszakadt futás (DS10).
 
@@ -193,13 +193,13 @@ Akkor fut, ha a `system-overview.md` **létezik**. **Bounded scope:** csak az **
 
 ### 3.1 Az érintettség mechanikus szabálya (DS24e)
 
-Egy `docs-generated/` fájl **érintett**, ha a ciklus diffje olyan komponenst/flow-t/endpointot mozdít, amit a fájl **fejléc-scope-ja** (DS17) lefedettként deklarál; egyébként **érintetlen**. A `doc-sync-planner` **ezt a szabályt alkalmazza, nem érzésre dönt**:
+Egy `docs-generated/` fájl **érintett**, ha a ciklus diffje olyan komponenst/flow-t/endpointot mozdít, amit a fájl **fejléc-scope-ja** (DS17) lefedettként deklarál; egyébként **érintetlen**. Az `as-doc-sync-planner` **ezt a szabályt alkalmazza, nem érzésre dönt**:
 - **érintett fájl →** <status:op_reconciliation> (csak az érintett szekciók átírása, az elavult lecserélve);
 - **érintetlen fájl →** könnyű check: a fejléc-scope alapján igazold, hogy tényleg nem érinti a ciklus → a `doc-sync-plan.md` „<status:op_no_action>" tétele rögzíti (a coverage-marker maradhat a régi cycle-NN-en).
 
 ### 3.2 A végrehajtás (mechanikus: a subagent csereszövegeinek alkalmazása)
 
-A `doc-sync-plan.md` `[ ]` tételeit hajtod végre, fájlonként — de **nem komponálsz és nem olvasol újra**: a `doc-sync-planner` minden `<status:op_reconciliation>`/`<status:op_new>` tételhez **kész `<field:f_replacement_text>`et adott** (lecserélendő jelenlegi részlet + új szöveg). A dolgod ezt **mechanikusan alkalmazni**:
+A `doc-sync-plan.md` `[ ]` tételeit hajtod végre, fájlonként — de **nem komponálsz és nem olvasol újra**: az `as-doc-sync-planner` minden `<status:op_reconciliation>`/`<status:op_new>` tételhez **kész `<field:f_replacement_text>`et adott** (lecserélendő jelenlegi részlet + új szöveg). A dolgod ezt **mechanikusan alkalmazni**:
 1. Nyisd meg a cél fájlt, és cseréld a `<field:f_replacement_text>` „lecserélendő" részletét az „új szöveg"-re (`<status:op_new>` fájlnál: hozd létre a fájlt a megadott tartalommal).
 2. Mentés **után** pipáld a terv-tételt (DS10 pipa-szabály).
 3. **Fallback:** ha a megadott „lecserélendő" részlet nem illeszkedik egyértelműen (pl. időközbeni eltérés), akkor — és csak akkor — olvasd be a fájl érintett szekcióját, és a subagent „új szöveg"-e alapján végezd el a cserét kézzel. Ez a kivétel, nem a főszabály.
@@ -231,7 +231,7 @@ A bootstrap mechanikája:
 
 - **2.1 — Forrás-prioritás (DS6):** a gerinc a `specs/roadmap.md` (ciklusonkénti „Viselkedés" + „Teszt kritérium", már konszolidálva) **+** az `architecture.md` §0; a ciklus `spec.md`-ket **főleg a mermaid ábrákért és a részletekért** olvasod. **Forrás vs. áthelyezés:** a forrás-fájlok (roadmap, HLD README, POC-leírás, openapi, SKILL) a bootstrap **forrásai** (olvasandók), **nem** költöznek a `docs-generated/`-be.
 - **2.2 — „Későbbi ciklus nyer":** csak az **aktuális állapot** kerül be; ütközésnél a roadmap ciklus-sorrendje szerint a **későbbi ciklus felülír** (pl. `init-hash`, nem `init-cache`). **Megszűnt viselkedés nem kerülhet be.**
-- **2.3 — Bounded delegálás:** a forrásgyűjtést **képességenként** a `doc-sync-planner` subagentre delegálod; a fő fázis **komponál**; a fő ágens **kérdez** (DS12).
+- **2.3 — Bounded delegálás:** a forrásgyűjtést **képességenként** az `as-doc-sync-planner` subagentre delegálod; a fő fázis **komponál**; a fő ágens **kérdez** (DS12).
 - **2.4 — `architecture.md` §0 migráció (DS8):** a §0 (rendszerkép, komponens-felelősségek, adatfolyam, demó-út) átkerül a `system-overview.md`-be; az `architecture.md` tisztán a „hogyan épül/fut" marad, kereszt-linkkel. Az `architecture.md` (és a projekt-specifikus extra doksik) **áthelyezése** a `docs-generated/`-be a 8. munkaterv projekt-szintű lépése.
 - **2.5 — Fejléc-deklaráció (DS17):** minden bootstrap-elt fájl megkapja a fejléc-blokkot.
 - **2.6 — Objektív verifikáció (DS22):** a Réteg 1 magkapu + a Réteg 2 feltételes API-leíró kereszt-ellenőrzés (lásd „Objektív konzisztencia-kapu").
@@ -243,7 +243,7 @@ A bootstrap mechanikája:
 
 ## Az `architecture.md` reconciliation (a 09-ből áthozva, DS3)
 
-A `docs-generated/architecture.md` a rendszer élő, kumulatív „hogyan épül/fut" dokumentációja. **A doc-sync a kizárólagos gazdája** (a korábbi 06 `TLAST` architecture-író task NYUGDÍJAZVA — DS4). A csereszöveget a `doc-sync-planner` komponálja a teljes ciklus rálátásával (spec/plan/diff + kód); az alábbi szabályok azok a **kritériumok, amelyekre a planner a sebészi patchet készíti**, a fő ágens pedig alkalmazza.
+A `docs-generated/architecture.md` a rendszer élő, kumulatív „hogyan épül/fut" dokumentációja. **A doc-sync a kizárólagos gazdája** (a korábbi 06 `TLAST` architecture-író task NYUGDÍJAZVA — DS4). A csereszöveget az `as-doc-sync-planner` komponálja a teljes ciklus rálátásával (spec/plan/diff + kód); az alábbi szabályok azok a **kritériumok, amelyekre a planner a sebészi patchet készíti**, a fő ágens pedig alkalmazza.
 
 ### Mi kerüljön bele
 - **Bevezető** — minden frissítésnél felülírjuk: a rendszer aktuális célja, komponensei, az utolsó ciklus változásai.
@@ -310,7 +310,7 @@ A mappa **létrehozásakor** (bootstrap) az index is létrejön. Ez a `docs-gene
 
 A `specs/test-conventions.md` a projekt **visszatérő teszt-elvárásainak és a hozzájuk tartozó receptek** élő regisztere: az a tudás, ami pár ciklus után „alap" — mit kell minden körben letesztelni, milyen sorrendben, milyen paranccsal, milyen környezetben. A doc-sync a **kizárólagos gazdája**, a `specs/roadmap.md` mellett él (**nem** a `docs-generated/`-ben, mert **normatív** input a jövő ciklusainak, nem leíró as-built doksi).
 
-> **🔴 TC1/a — Ez NEM futtatható forrás.** A regiszterből **semmi nem fut le automatikusan**. A `test-runner` subagent ezt a fájlt **nem olvassa** — kizárólag a `plan.md` <sec:testing_strategy> / <sec:regression_impact> szekcióit. Egy recept akkor és csak akkor hajtódik végre, ha a `02`/`03` fázis azt tudatosan **beemelte** az adott ciklus `spec.md`/`plan.md`-jébe (emberi jóváhagyással). A regiszter **memória**, a `plan.md` az **egyetlen futtatási igazság**.
+> **🔴 TC1/a — Ez NEM futtatható forrás.** A regiszterből **semmi nem fut le automatikusan**. Az `as-test-runner` subagent ezt a fájlt **nem olvassa** — kizárólag a `plan.md` <sec:testing_strategy> / <sec:regression_impact> szekcióit. Egy recept akkor és csak akkor hajtódik végre, ha a `02`/`03` fázis azt tudatosan **beemelte** az adott ciklus `spec.md`/`plan.md`-jébe (emberi jóváhagyással). A regiszter **memória**, a `plan.md` az **egyetlen futtatási igazság**.
 
 **Mi nem tartozik ide:** a `conventions.md` rögzíti, **hogyan** tesztelünk (eszközök, mappastruktúra, futtatási parancsok, elvek) — azt itt **nem ismételjük**. A `plan.md` rögzíti, mi az **<status:op_new>** az adott ciklusban. Ez a fájl azt rögzíti, **mit és mikor kötelező** tesztelni, komponensenként, as-built.
 
@@ -376,7 +376,7 @@ Ez a fájl **verziókezelt és merge-elt** — ami bekerül, az a git history-ba
 
 ### TC6 — Bootstrap: ha a fájl nem létezik (akár a 30. ciklusban)
 
-Az alespec bekerülhet egy **már futó projektbe**, ahol ez a fájl soha nem létezett. **Ne üres lappal kezdj, és ne az embert kérdezd ki a nulláról** — először állíts össze egy **javaslatot** abból, ami már megvan (ezt a `doc-sync-planner` végzi):
+Az alespec bekerülhet egy **már futó projektbe**, ahol ez a fájl soha nem létezett. **Ne üres lappal kezdj, és ne az embert kérdezd ki a nulláról** — először állíts össze egy **javaslatot** abból, ami már megvan (ezt az `as-doc-sync-planner` végzi):
 
 - a lezárt ciklusok `spec.md` / `plan.md` fájljainak `<sec:test_specification>`, `<sec:testing_strategy>`, `<sec:e2e_infrastructure>` és `<sec:regression_impact>` szekciói — itt vannak a visszatérő tételek;
 - a lezárt ciklusok `plan-questions.md` fájljai — **itt vannak a környezeti koordináták**, amik eddig ciklusonként elszivárogtak;
@@ -567,7 +567,7 @@ python3 <platform-scripts-mappa>/tc8-gate-check.py specs/test-conventions.md \
 
 A `docs-generated/test-description.md` a projekt **teszt-leltára**: arra a kérdésre válaszol, hogy **milyen tesztek léteznek a projektben, és mit bizonyítanak**. A doc-sync a **kizárólagos gazdája** (mint a `docs-generated/` többi fájljának); a `03b-write-test-plan`, az `as-manual-test-plan`, a `02-write-spec` és az `as-quick-flow` **csak olvassa**.
 
-> **🔴 LD1/a — Ez sem futtatható forrás, és nem recept-regiszter.** A `test-runner` és a `run-tests.py` ezt a fájlt **nem olvassa**; a futtatás igazsága a `plan.md` gépi táblája (ciklus-szinten) és a `conventions.md` `## <sec:cv_test_execution>` szekciója (projekt-szinten). A leltár az **emberi és ágens-olvasható igazság** arról, hogy mi van letesztelve.
+> **🔴 LD1/a — Ez sem futtatható forrás, és nem recept-regiszter.** Az `as-test-runner` és a `run-tests.py` ezt a fájlt **nem olvassa**; a futtatás igazsága a `plan.md` gépi táblája (ciklus-szinten) és a `conventions.md` `## <sec:cv_test_execution>` szekciója (projekt-szinten). A leltár az **emberi és ágens-olvasható igazság** arról, hogy mi van letesztelve.
 
 **A határvonal a `specs/test-conventions.md`-hez — mező-szintű tulajdon:** a leltár a **<field:f_goal> / <field:f_steps> / <field:f_expected_result>** igazsága **minden** tesztre; a `test-conventions.md` a **recept** (`<field:f_startup>`, `<field:f_example_call>`, `<field:f_prerequisite>`, `<field:f_cleanup>`, credential-pointer) igazsága a **promótált, visszatérő** elvárásokra. **Azonos mezőt a kettő nem hordoz**; ütközésnél mezőnként az adott fájl nyer. A kapcsolatot a kétirányú `R-NN` ↔ `TL-NNN` hivatkozás adja (LD6).
 
@@ -707,7 +707,7 @@ A szkript a 4 originális checkből 3-at teljesen lefed (kemény PASS/FAIL):
 3. Mappa-index halmaz-egyezés (DS21) — a `docs-generated/` tényleges fájllistája **==** a `README.md` bejegyzései.
 4. Coverage-marker bump (DS17) — a fenti `--changed-file` alapján.
 
-**5/6. Technikai szerződés- és környezet-mentesség (DS23/DS25).** Ugyanaz a hibaminta, mint a KX3 a spec→plan átadásnál, csak spec/plan → `docs-generated` irányban: a `doc-sync-planner` „sebészi patch" elve (ne írj újra, csak a változó szekciót) tömörítésbe fordul, ha semmi nem kényszeríti ki a szó szerinti átvételt — egy kidolgozott config-tábla, log/esemény-JSON-séma vagy hibakód-tábla a specben simán **néma veszteség** lesz, mert a bootstrap/reconciliation csak egy összefoglaló mondatot ír helyette. Ugyanígy vész el a plan `Környezeti koordináták` (KO1) táblája — URL-ek, portok, teszt-userek —, aminek pedig kijelölt otthona kellene legyen valahol a `docs-generated/`-ben, különben a doksi önmagában nem elég a rendszer lokális futtatásához/eléréséhez. A `--spec-file`/`--plan-file` mellett a szkript:
+**5/6. Technikai szerződés- és környezet-mentesség (DS23/DS25).** Ugyanaz a hibaminta, mint a KX3 a spec→plan átadásnál, csak spec/plan → `docs-generated` irányban: az `as-doc-sync-planner` „sebészi patch" elve (ne írj újra, csak a változó szekciót) tömörítésbe fordul, ha semmi nem kényszeríti ki a szó szerinti átvételt — egy kidolgozott config-tábla, log/esemény-JSON-séma vagy hibakód-tábla a specben simán **néma veszteség** lesz, mert a bootstrap/reconciliation csak egy összefoglaló mondatot ír helyette. Ugyanígy vész el a plan `Környezeti koordináták` (KO1) táblája — URL-ek, portok, teszt-userek —, aminek pedig kijelölt otthona kellene legyen valahol a `docs-generated/`-ben, különben a doksi önmagában nem elég a rendszer lokális futtatásához/eléréséhez. A `--spec-file`/`--plan-file` mellett a szkript:
 - **DS23** — a spec.md kidolgozott technikai szerződés-blokkjait (YAML/JSON config, log/esemény-séma, hibakód-tábla) horgonyokra bontja (ugyanaz a technika, mint a `V1` az `analyze-gate-check.py`-ban), és megnézi, landoltak-e **valahol** a `docs-generated/`-ben — nem kell egyetlen fájlba, mert a helyes cél (`architecture.md` vagy egy komponens-specifikus doksi, pl. `redis-usage.md`) döntés kérdése, azt te hozod meg a tervben.
 - **DS25** — a plan `Környezeti koordináták` táblájának minden nem-titok értékét (URL, port, elérési út, dev teszt-user — TC5 szerint ezek **megengedettek**) megkeresi a `docs-generated/`-ben; jelszó/secret/token jellegű sorokat a szkript **kihagyja** (azoknak pointerre kell hivatkozniuk, nem nyers értékre).
 

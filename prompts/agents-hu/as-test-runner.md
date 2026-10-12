@@ -1,5 +1,5 @@
 ---
-name: test-runner
+name: as-test-runner
 description: "(descriptions.json)"
 role: "(descriptions.json)"
 called_by:

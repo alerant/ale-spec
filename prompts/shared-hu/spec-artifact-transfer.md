@@ -1,5 +1,5 @@
 <!-- Forrás-jegyzet: ezt a szekciót a 03a-write-code-plan.md, a 03b-write-test-plan.md
-     ÉS a plan-fixer agent emeli be (build-time INCLUDE). Egy helyen szerkeszd. -->
+     ÉS az as-plan-fixer agent emeli be (build-time INCLUDE). Egy helyen szerkeszd. -->
 ## Kidolgozott spec-artefaktum átemelése — szó szerint, csonkítás nélkül (KX3)
 
 > **Ez a `Hivatkozás-feloldás` ELLENTÉTES esete, és a másik leggyakoribb hiba ebben a fázisban.** Az előző szekció arról szól, amikor a bemenet **túl absztrakt** (hivatkozik valamire ahelyett, hogy tartalmazná) — akkor fel kell oldani. Ez a szekció arról szól, amikor a bemenet **már teljesen kidolgozott**: a `spec.md` tartalmaz egy kész OpenAPI-leírót, egy komplett request/response payloadot, egy hibamátrixot vagy egy tízlépéses, elvárt eredményekkel ellátott teszt-forgatókönyvet. Ilyenkor az ágens hajlamos **„tervvé absztrahálni"**: összevonja a lépéseket, a payloadot mezőnév-felsorolásra cseréli, a leírót „a spec részletesen definiálja" mondattal helyettesíti. **Ez adatvesztés, nem tervezés.**

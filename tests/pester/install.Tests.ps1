@@ -71,7 +71,7 @@ Describe 'install.ps1' {
     It 'T1-001 -Platform claude: telepít, a fa a helyén' {
         Install-Ok @('-Platform', 'claude', '-PromptLang', 'en', '-ProjectLang', 'hu') | Out-Null
         Join-Path $PROJ '.claude/skills/as-07-validate/SKILL.md' | Should -Exist
-        Join-Path $PROJ '.claude/agents/reviewer.md' | Should -Exist
+        Join-Path $PROJ '.claude/agents/as-reviewer.md' | Should -Exist
         Join-Path $PROJ '.ci' | Should -Not -Exist
     }
 
@@ -92,25 +92,25 @@ Describe 'install.ps1' {
     # @case T1-004 switches=Platform platforms=codex
     It 'T1-004 -Platform codex' {
         Install-Ok @('-Platform', 'codex') | Out-Null
-        Join-Path $PROJ '.codex/agents/reviewer.toml' | Should -Exist
+        Join-Path $PROJ '.codex/agents/as-reviewer.toml' | Should -Exist
     }
 
     # @case T1-005 switches=Platform platforms=antigravity
     It 'T1-005 -Platform antigravity' {
         Install-Ok @('-Platform', 'antigravity') | Out-Null
-        Join-Path $PROJ '.agents/agents/reviewer/agent.md' | Should -Exist
+        Join-Path $PROJ '.agents/agents/as-reviewer/agent.md' | Should -Exist
     }
 
     # @case T1-006 switches=Platform platforms=cursor
     It 'T1-006 -Platform cursor' {
         Install-Ok @('-Platform', 'cursor') | Out-Null
-        Join-Path $PROJ '.cursor/agents/reviewer.md' | Should -Exist
+        Join-Path $PROJ '.cursor/agents/as-reviewer.md' | Should -Exist
     }
 
     # @case T1-007 switches=Platform platforms=copilot
     It 'T1-007 -Platform copilot' {
         Install-Ok @('-Platform', 'copilot') | Out-Null
-        Join-Path $PROJ '.github/agents/reviewer.agent.md' | Should -Exist
+        Join-Path $PROJ '.github/agents/as-reviewer.agent.md' | Should -Exist
     }
 
     # @case T1-008 switches=Platform platforms=antigravity-legacy
@@ -123,7 +123,7 @@ Describe 'install.ps1' {
     # @case T1-009 switches=Platform,Force platforms=antigravity-legacy
     It 'T1-009 -Platform antigravity-legacy -Force → agent.json' {
         Install-Ok @('-Platform', 'antigravity-legacy', '-Force') | Out-Null
-        Join-Path $PROJ '.agents/agents/reviewer/agent.json' | Should -Exist
+        Join-Path $PROJ '.agents/agents/as-reviewer/agent.json' | Should -Exist
     }
 
     # ── a nyelvek ────────────────────────────────────────────────────────────
@@ -444,7 +444,7 @@ Describe 'install.ps1' {
         $r = Invoke-Install -Stdin @($PROJ, '2', 'n', '9', '2', 'i', '', '', '')
         $r.Code | Should -Be 0
         $r.Out | Should -Match 'Kérlek válassz 1-7 közötti számot.'
-        Join-Path $PROJ '.agents/agents/reviewer/agent.json' | Should -Exist
+        Join-Path $PROJ '.agents/agents/as-reviewer/agent.json' | Should -Exist
     }
 
     # @case T1-056
@@ -498,7 +498,7 @@ Describe 'install.ps1' {
         $r.Code | Should -Be 1
         $r.Out | Should -Match 'Telepítés megszakítva.'
         Install-Ok @('-Platform', 'codex', '-Force') | Out-Null
-        Join-Path $PROJ '.codex/agents/reviewer.toml' | Should -Exist
+        Join-Path $PROJ '.codex/agents/as-reviewer.toml' | Should -Exist
     }
 
     # @case T1-061 errors="Telepítés megszakítva. Töröld vagy nevezd át a .codex fájlt, majd futtasd újra." platforms=codex
@@ -702,10 +702,15 @@ Describe 'install.ps1' {
     It 'T1-084 ütköző projektfájl a keret helyén: nem interaktívan megáll, -Force-szal is; interaktívan kihagyható' {
         New-Item -ItemType Directory -Force (Join-Path $PROJ '.claude/agents') | Out-Null
         Set-Content (Join-Path $PROJ '.claude/agents/reviewer.md') 'saját'
+        Install-Ok @('-Platform', 'claude') | Out-Null
+        (Get-Content (Join-Path $PROJ '.claude/agents/reviewer.md') -Raw).Trim() | Should -Be 'saját'
+        Remove-Item -Recurse -Force (Join-Path $PROJ '.claude')
+        New-Item -ItemType Directory -Force (Join-Path $PROJ '.claude/agents') | Out-Null
+        Set-Content (Join-Path $PROJ '.claude/agents/as-reviewer.md') 'saját'
         $r = Invoke-Install -ArgList @('-Platform', 'claude', '-Path', $PROJ)
         $r.Code | Should -Be 1
         $r.Out | Should -Match 'Ütköző fájlok: a keret a projekt saját fájljait nem írja felül, -Force mellett sem.'
-        $r.Out | Should -Match ([regex]::Escape('.claude/agents/reviewer.md'))
+        $r.Out | Should -Match ([regex]::Escape('.claude/agents/as-reviewer.md'))
         $r = Invoke-Install -ArgList @('-Platform', 'claude', '-Path', $PROJ, '-Force')
         $r.Code | Should -Be 1
         Join-Path $PROJ '.claude/alespec-install.json' | Should -Not -Exist
@@ -715,8 +720,8 @@ Describe 'install.ps1' {
         $r = Invoke-Install -Stdin @($PROJ, '4', '', '', '', 'k')
         $r.Code | Should -Be 0
         $r.Out | Should -Match 'Kihagyva \(a projekt saját fájljai'
-        (Get-Content (Join-Path $PROJ '.claude/agents/reviewer.md') -Raw).Trim() | Should -Be 'saját'
-        @((Get-Reg '.claude/alespec-install.json').files.PSObject.Properties.Name) | Should -Not -Contain '.claude/agents/reviewer.md'
+        (Get-Content (Join-Path $PROJ '.claude/agents/as-reviewer.md') -Raw).Trim() | Should -Be 'saját'
+        @((Get-Reg '.claude/alespec-install.json').files.PSObject.Properties.Name) | Should -Not -Contain '.claude/agents/as-reviewer.md'
     }
 
     # @case T1-085 ci=claude-code errors="Régi telepítés (nincs fájllista): töröld a fenti keret-mappákat, majd telepíts újra."
@@ -737,7 +742,7 @@ Describe 'install.ps1' {
         Get-TreeHash $PROJ | Should -Be $before
         Remove-Item -Recurse -Force (Join-Path $PROJ '.claude')
         New-Item -ItemType Directory -Force (Join-Path $PROJ '.claude/agents') | Out-Null
-        Set-Content (Join-Path $PROJ '.claude/agents/reviewer.md') 'saját'
+        Set-Content (Join-Path $PROJ '.claude/agents/as-reviewer.md') 'saját'
         $r = Invoke-Install -ArgList @('-Platform', 'claude', '-Path', $PROJ, '-Force', '-SddMode', 'centralized', '-CiAgent', 'claude-code')
         $r.Code | Should -Be 1
         $r.Out | Should -Match 'Ütköző fájlok'

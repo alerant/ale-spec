@@ -186,7 +186,14 @@ def check_install(combo, dest):
             problems.append(f"{f.relative_to(dest)}: üres `description`")
         problems += _placeholders(f, dest, text)
         problems += _script_refs(f, dest, text, plat)
-    # ágensek
+    # ágensek — csak `as-` előtagú subagent települ (egy projekt saját ágensével nem ütközhet)
+    agents_dir = (dest / layout.agent_file(plat, "x")).parent
+    if plat.startswith("antigravity"):
+        agents_dir = agents_dir.parent
+    if agents_dir.is_dir():
+        bad = sorted(p.name for p in agents_dir.iterdir() if not p.name.startswith("as-"))
+        if bad:
+            problems.append(f"{agents_dir.relative_to(dest)}: előtag nélküli subagent: {bad}")
     for name in expected_agents():
         rel = layout.agent_file(plat, name)
         f = dest / rel

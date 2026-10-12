@@ -79,7 +79,7 @@ The installer writes an `alespec-install.json` into the platform's own folder (`
 
 * **an unchanged framework file** (its hash matches one of a registry): it is updated, without a question;
 * **a framework file modified locally**: the installer prints the list and asks once — overwrite them all, keep them all (the other files are updated), or abort. Non-interactively it stops with the list without `--force` (`exit 1`); with `--force` it overwrites them, and the output lists them;
-* **a conflicting file** (a file in one of the framework's places that the framework did not install, e.g. the project's own `reviewer.md`): the installer prints it and offers only skipping (the rest of the framework is installed, the output names the skipped files) or aborting; non-interactively it stops, and **`--force` does not overwrite it either**;
+* **a conflicting file** (a file in one of the framework's places that the framework did not install, e.g. the project's own `as-reviewer.md`): the installer prints it and offers only skipping (the rest of the framework is installed, the output names the skipped files) or aborting; non-interactively it stops, and **`--force` does not overwrite it either**;
 * **a framework file removed from the source**: if unchanged, it is deleted (with its folder if that becomes empty), with a log line; if you modified it locally, it stays, and the output warns with an "orphaned" mark — the framework no longer tracks it.
 
 **With an old installation without a file list** (no `"schema": 2` in the registry) the installer cannot tell what you modified, so it stops: it prints the framework folders of the platform that you have to delete before installing again; the project's files (`specs/`, `.alespec-*`) are untouched, and the installer writes nothing.
@@ -112,7 +112,7 @@ The framework can set up the environment for five popular developer platforms:
 3. **Cursor (Agent CLI):**
    * Creates the `.cursor/` configuration folder in the project root.
    * Copies the subagents in `.cursor/agents/<name>.md` (Markdown) format (the read-only agents get `readonly: true`), and the skills under `.cursor/skills/as-<name>/SKILL.md`.
-   * It compares the named model identifiers (the `cursor` block of `models.json`, e.g. the `claude-opus-5-5-high` of `analyzer`) with the list of `cursor-agent --list-models`: if an identifier is not in it, it warns — Cursor would silently pick another model. If the CLI is not available or not logged in, it only writes a note that the check was skipped ([Model selection](model-selection.md)).
+   * It compares the named model identifiers (the `cursor` block of `models.json`, e.g. the `claude-opus-5-5-high` of `as-analyzer`) with the list of `cursor-agent --list-models`: if an identifier is not in it, it warns — Cursor would silently pick another model. If the CLI is not available or not logged in, it only writes a note that the check was skipped ([Model selection](model-selection.md)).
 4. **GitHub Copilot (CLI & IDE):**
    * Creates the `.github/` configuration folder in the project root.
    * Copies the agents as `.github/agents/<name>.agent.md` files, and the skills under `.github/skills/as-<name>/SKILL.md` (Copilot loads the body of a skill only when it is invoked).

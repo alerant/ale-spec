@@ -1,5 +1,5 @@
 <!-- Forrás-jegyzet: a 04-write-tasks „Nyitott kérdések kezelése" szekciója,
-     kiemelve, hogy a tasks-fixer subagent prompt is beemelhesse (BD14/b). -->
+     kiemelve, hogy az as-tasks-fixer subagent prompt is beemelhesse (BD14/b). -->
 ## Nyitott kérdések kezelése (tasks-questions.md)
 
 A `tasks-questions.md` a tasks fázis kérdés-nyilvántartója, a `spec-questions.md` / `plan-questions.md` mintájára. **Scope:** elsősorban a Fix-mód (lásd lent) használja, amikor task-szintű döntés merül fel; a normál 04 flow is hivatkozhat rá, ha kérdés keletkezik a megszokott „STOP és jelezd" helyett (pl. új sessionban folytatott, megszakítás-biztos rögzítés).

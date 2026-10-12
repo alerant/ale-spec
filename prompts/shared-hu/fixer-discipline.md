@@ -1,7 +1,7 @@
-<!-- Forrás-jegyzet: a dokumentum-fixerek (spec-fixer, plan-fixer, tasks-fixer) közös
+<!-- Forrás-jegyzet: a dokumentum-fixerek (as-spec-fixer, as-plan-fixer, as-tasks-fixer) közös
      munkafegyelme: a kapu mint döntnök, a szerkesztés eszköze és horgonya, a már megtett
      javítás, az ellentmondó utasítás és a vészfékek. A 06 fix-módját használó
-     implement-fixer és review-fixer NEM emeli be: ők tesztet futtatnak, és a futtatás a
+     as-implement-fixer és as-review-fixer NEM emeli be: ők tesztet futtatnak, és a futtatás a
      dolguk. A blokk platformfüggetlen — eszköznév nem kerülhet bele, mert ugyanez a szöveg
      települ minden platformra. Egy helyen szerkeszd. -->
 ## Munkafegyelem javítás közben (FD1–FD7)
