@@ -496,6 +496,38 @@ def _pcm_quick_flow(ctx):
     return done(ctx, problems)
 
 
+# ── round-log — az LLM-szöveg fájlon át ──────────────────────────────────────
+
+def _round_log_files(ctx):
+    root = ctx.workdir / "proj"
+    rep = "specs/cycle-01-x/test-report/validate/validation-report.md"
+    (root / "specs/cycle-01-x/test-report/validate").mkdir(parents=True)
+    tricky = 'a `$HOME` és "idézet" — `rm -rf $(x)`'
+    (root / "f.json").write_text(json.dumps({"findings": [
+        {"id": "VF-01", "severity": "Must fix", "what": tricky},
+        {"id": "VF-02", "severity": "Suggested", "what": "apróság"}]}, ensure_ascii=False), encoding="utf-8")
+    (root / "i.json").write_text(json.dumps({"items": [
+        {"id": "VF-01", "what": "javítva: " + tricky, "files": ["src/a.py"], "cause": "OK: feltevés"}],
+        "wontfix": [{"id": "VF-02", "reason": "nem éri meg — `x`"}]}, ensure_ascii=False), encoding="utf-8")
+    (root / "scope.json").write_text(json.dumps({"changed": ["src/a.py"]}), encoding="utf-8")
+    problems = []
+    r = script(ctx, "round-log.py", "open", rep, "--type", "teljes", "--timestamp", "2026-10-12 10:00", cwd=root)
+    expect(r, 0, problems=problems, label="open")
+    r = script(ctx, "round-log.py", "close", rep, "--result", "FAIL", "--timestamp", "2026-10-12 10:05",
+               "--findings-file", "f.json", cwd=root)
+    expect(r, 0, problems=problems, label="close --findings-file")
+    r = script(ctx, "round-log.py", "fix", rep, "--items-file", "i.json", "--fixer", "as-implement-fixer",
+               "--verdict", "write-scope=CLEAN;contract=CLEAN", "--scope-json", "scope.json", cwd=root)
+    expect(r, 0, problems=problems, label="fix --items-file")
+    text = (root / rep).read_text(encoding="utf-8") if (root / rep).is_file() else ""
+    for want in (tricky, "nem éri meg — `x`"):
+        if want not in text:
+            problems.append(f"a riportból hiányzik (vagy sérült): {want!r}")
+    r = script(ctx, "round-log.py", "fix", rep, "--item", "VF-01|x|src/a.py", cwd=root)
+    expect(r, 1, "--items-file", problems=problems, label="a régi --item")
+    return done(ctx, problems)
+
+
 CASES = [
     ("main-ahead-check/old-format-add-cycles", _mac_old_format("as-add-cycles")),
     ("main-ahead-check/old-format-merge", _mac_old_format("as-merge")),
@@ -523,6 +555,7 @@ CASES = [
     ("phase-commit/no-vcs", _pcm_no_vcs),
     ("phase-commit/missing-script", _pcm_missing_script),
     ("phase-commit/quick-flow-message", _pcm_quick_flow),
+    ("round-log/items-file", _round_log_files),
 ]
 
 

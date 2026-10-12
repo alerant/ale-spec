@@ -151,18 +151,26 @@ Ez a két kapu az egyetlen hely, ahol a VD3 nem csak szándék, hanem **ellenőr
 5. **Marker (VD6) — csak az első javítás előtt.** A `tasks.md` státusza `<status:ready_for_validate> [validate-loop]` lesz: a státusz marad, a marker jelzi, hogy a hurok fut (a megszakadás felismeréséhez). A javító ágens a `tasks.md`-hez csak egy beépített drift `## drift-NN` szekciójának pipáiért nyúl.
 6. **Pillanatkép** — az írás-hatókör kapu `--snapshot` hívása (lásd fent), a javító ágens indítása előtt.
 7. **A javító ágens indítása (VD2) — a tételek szerint.** Ha a munkalistán **csak** review-tétel van (`MF-NN`, `SG-NN`, `NH-NN`, `TMF-NN`, …) → `as-review-fixer`; egyébként `as-implement-fixer`. Ha **mindkettő** van, előbb az `as-implement-fixer` fut (a zöld teszt az alap), utána ugyanabban az iterációban az `as-review-fixer`, ugyanarra a munkalistára (mindkettő csak a saját tételeit pipálja). Ugyanaz a pillanatkép és ugyanaz a két kapu fedi mindkettőt (lásd „A javító ágensek indítása").
-8. **A két kapu (VD3a).** A javító ágens(ek) visszatérése után az írás-hatókör kapu `--compare` hívása, utána a `contract-guard.py`. Sértés → visszaállítás, és megállás (VD5, 3. eset). **Utána rögzítsd a javítást a lezárt körben** — a „<sec:round_fixed_items>” tábla (a javító ágensek `JAVÍTVA:` sorai **szó szerint**, tételenként egy `--item`) és a döntés kiegészítése a javítókkal és a két kapu ítéletével:
+8. **A két kapu (VD3a).** A javító ágens(ek) visszatérése után az írás-hatókör kapu `--compare` hívása, utána a `contract-guard.py`. Sértés → visszaállítás, és megállás (VD5, 3. eset). **Utána rögzítsd a javítást a lezárt körben** — a „<sec:round_fixed_items>” tábla (a javító ágensek `JAVÍTVA:` sorai **szó szerint**, tételenként egy objektum a fájlban) és a döntés kiegészítése a javítókkal és a két kapu ítéletével:
+   Előbb a fájl-író eszközzel (nem shell-átirányítással, nem `echo`-val) írd meg a kör mappájába a `round-NN/fix-items.json`-t — a javító ágensek `JAVÍTVA:` sorai **szó szerint**, tételenként egy objektum (az `OK:` sor a `cause`-ba), a nem javított tételek a `wontfix`-be:
+   ```json
+   {"items": [
+      {"id": "DoD-03", "what": "a correlationId a válasz fejlécébe kerül", "files": ["src/verify.ts"]},
+      {"id": "MF-01", "what": "a lejárat ellenőrzése a verifyToken()-be került", "files": ["src/auth.ts", "src/auth.test.ts"],
+       "cause": "OK: ellenőrzött — round-01/auth.log"}],
+    "wontfix": [{"id": "NH-01", "reason": "a ciklus hatókörén kívül esik"}]}
+   ```
+   Utána:
    ```bash
    python3 <platform-scripts-mappa>/round-log.py fix \
      specs/cycle-NN-<cycle-name>/test-report/<val-mappa>/validation-report.md \
-     --item "DoD-03|a correlationId a válasz fejlécébe kerül|src/verify.ts" \
-     --item "MF-01|a lejárat ellenőrzése a verifyToken()-be került|src/auth.ts, src/auth.test.ts" \
-     --wontfix "NH-01|a ciklus hatókörén kívül esik" \
+     --items-file specs/cycle-NN-<cycle-name>/test-report/<val-mappa>/round-NN/fix-items.json \
      --fixer as-implement-fixer --fixer as-review-fixer \
      --scope-json specs/cycle-NN-<cycle-name>/test-report/<val-mappa>/round-NN/scope-after.json \
      --verdict "write-scope=CLEAN;contract=CLEAN"
    ```
-   - **A `Fájlok` oszlopot gép ellenőrzi:** ha a javító olyan fájlt nevez meg, amely nem változott, vagy egy változott fájl (a ciklus `test-report/` mappáján kívül) egyetlen tételhez sem tartozik, a szkript `exit 1`-gyel megáll — ilyenkor kérdezd vissza a javítót, vagy a tétel nélküli változást egy `egyéb|<indok>|<fájlok>` sorral rögzítsd. A `--verdict` a két kapu kimenetének utolsó `VERDICT:` szava; enélkül a `validate-gate-check.py` jelez.
+   **Az ágensből jött szöveg nem kerül shell-argumentumba** (egy backtick vagy `$` benne parancs-helyettesítés lenne) — a régi `--item` / `--wontfix` kapcsoló megszűnt.
+   - **A `Fájlok` oszlopot gép ellenőrzi:** ha a javító olyan fájlt nevez meg, amely nem változott, vagy egy változott fájl (a ciklus `test-report/` mappáján kívül) egyetlen tételhez sem tartozik, a szkript `exit 1`-gyel megáll — ilyenkor kérdezd vissza a javítót, vagy a tétel nélküli változást egy `{"id": "egyéb", "what": "<indok>", "files": [...]}` tétellel rögzítsd. A `--verdict` a két kapu kimenetének utolsó `VERDICT:` szava; enélkül a `validate-gate-check.py` jelez.
    - **Ha a javító ágens `FUTTATÁS BLOKKOLVA (EX1)` jelzéssel tért vissza** (nem tudta lefuttatni az ellenőrző parancsot, mert a subagentje nem kaphat parancs-jóváhagyást): ez **nem** hiba és **nem** megállási ok — a javítás elkészült, csak az ellenőrzés maradt el. A következő kör `run-tests.py` futása úgyis lefuttatja a teljes gyors készletet.
 9. **Újra-validálás — gyors körrel (VD10).** A javítás után **nem** a teljes menet indul: a teljes gyors teszt-készlet fut, plusz a bukott item(ek), ha a bukás nehéz teszt, statikus ellenőrzés, Sonar vagy review-finding volt (utóbbinál az `as-reviewer` gyors körös futása, az előző kör review-jával). Ez egy **új kör** — a végén megint pontosan egy naplóbejegyzés készül.
    - **FAIL** → új iteráció az 1. ponttól (megint gyors kör).

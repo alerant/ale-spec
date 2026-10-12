@@ -152,18 +152,26 @@ These two gates are the only place where VD3 is not just an intention but a **ch
 5. **The marker (VD6) — only before the first fix.** The status of `tasks.md` becomes `<status:ready_for_validate> [validate-loop]`: the status stays, the marker signals that the loop is running (to recognize an interruption). The fixer agent touches `tasks.md` only for the ticks of the `## drift-NN` section of an incorporated drift.
 6. **The snapshot** — the `--snapshot` call of the write-scope gate (see above), before starting the fixer agent.
 7. **Starting the fixer agent (VD2) — according to the items.** If **only** review items are on the worklist (`MF-NN`, `SG-NN`, `NH-NN`, `TMF-NN`, …) → the `as-review-fixer`; otherwise the `as-implement-fixer`. If **both** are there, the `as-implement-fixer` runs first (the green test is the base), then in the same iteration the `as-review-fixer`, on the same worklist (each ticks only its own items). The same snapshot and the same two gates cover both (see "Starting the fixer agents").
-8. **The two gates (VD3a).** After the return of the fixer agent(s) the `--compare` call of the write-scope gate, then `contract-guard.py`. A violation → a revert, and the stop (VD5, case 3). **Then record the fix in the closed round** — the "<sec:round_fixed_items>" table (the `FIXED:` lines of the fixing agents **verbatim**, one `--item` per item) and the completion of the decision with the fixers and the verdict of the two gates:
+8. **The two gates (VD3a).** After the return of the fixer agent(s) the `--compare` call of the write-scope gate, then `contract-guard.py`. A violation → a revert, and the stop (VD5, case 3). **Then record the fix in the closed round** — the "<sec:round_fixed_items>" table (the `FIXED:` lines of the fixing agents **verbatim**, one object per item in the file) and the completion of the decision with the fixers and the verdict of the two gates:
+   First write `round-NN/fix-items.json` into the folder of the round with the file-writing tool (not with a shell redirection, not with `echo`) — the `FIXED:` lines of the fixing agents **verbatim**, one object per item (the `OK:` line into `cause`), the items not fixed into `wontfix`:
+   ```json
+   {"items": [
+      {"id": "DoD-03", "what": "the correlationId goes into the response header", "files": ["src/verify.ts"]},
+      {"id": "MF-01", "what": "the expiry check moved into verifyToken()", "files": ["src/auth.ts", "src/auth.test.ts"],
+       "cause": "OK: verified — round-01/auth.log"}],
+    "wontfix": [{"id": "NH-01", "reason": "it falls outside the scope of the cycle"}]}
+   ```
+   Then:
    ```bash
    python3 <platform-scripts-mappa>/round-log.py fix \
-     specs/cycle-NN-<cycle-name>/test-report/<val-folder>/validation-report.md \
-     --item "DoD-03|the correlationId goes into the response header|src/verify.ts" \
-     --item "MF-01|the expiry check moved into verifyToken()|src/auth.ts, src/auth.test.ts" \
-     --wontfix "NH-01|it falls outside the scope of the cycle" \
+     specs/cycle-NN-<cycle-name>/test-report/<val-mappa>/validation-report.md \
+     --items-file specs/cycle-NN-<cycle-name>/test-report/<val-mappa>/round-NN/fix-items.json \
      --fixer as-implement-fixer --fixer as-review-fixer \
-     --scope-json specs/cycle-NN-<cycle-name>/test-report/<val-folder>/round-NN/scope-after.json \
+     --scope-json specs/cycle-NN-<cycle-name>/test-report/<val-mappa>/round-NN/scope-after.json \
      --verdict "write-scope=CLEAN;contract=CLEAN"
    ```
-   - **A machine checks the `Files` column:** if the fixer names a file that did not change, or a changed file (outside the `test-report/` folder of the cycle) belongs to no item, the script stops with `exit 1` — then ask the fixer back, or record the change without an item in an `other|<reason>|<files>` row. The `--verdict` is the last `VERDICT:` word of the output of the two gates; without it `validate-gate-check.py` signals.
+   **Text coming from an agent does not go into a shell argument** (a backtick or a `$` in it would be a command substitution) — the old `--item` / `--wontfix` switches are retired.
+   - **A machine checks the `Files` column:** if the fixer names a file that did not change, or a changed file (outside the `test-report/` folder of the cycle) belongs to no item, the script stops with `exit 1` — then ask the fixer back, or record the change without an item with an `{"id": "other", "what": "<reason>", "files": [...]}` item in the file. The `--verdict` is the last `VERDICT:` word of the output of the two gates; without it `validate-gate-check.py` signals.
    - **If the fixer agent returned with a `RUN BLOCKED (EX1)` signal** (it could not run the verifying command, because its subagent cannot get a command approval): this is **not** an error and **not** a reason to stop — the fix is done, only the verification was left out. The `run-tests.py` run of the next round runs the whole fast set anyway.
 9. **Re-validation — with a quick round (VD10).** After the fix it is **not** the full pass that starts: the whole fast test set runs, plus the failed item(s), if the failure was a heavy test, a static check, Sonar or a review finding (for the latter a quick-round run of the `as-reviewer`, with the review of the previous round). This is a **new round** — at its end again exactly one log entry is produced.
    - **FAIL** → a new iteration from point 1 (a quick round again).

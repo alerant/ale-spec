@@ -160,34 +160,43 @@ This way, even after an interrupted run, it is visible how far it got (see "Hand
 
 **The block is closed by `round-log.py close`** — the mechanical fields (the result, the step lines, the "<sec:round_findings>" table, the DoD table, the header, the `## <sec:closing_summary>`) are written by the script, you only give the free-text parts:
 
+You pass the free text **in a file**, not in a shell argument: write `round-NN/close.json` into the folder of the round with the file-writing tool, then call the script:
+
+```json
+{"steps": ["10:35|checking the test reports|report-gate-check.py …|✓ every required report is there"],
+ "findings": [
+   {"id": "MF-01", "severity": "Must fix", "what": "verifyToken() accepts the expired key as valid — src/auth.ts:42"},
+   {"id": "SG-01", "severity": "Suggested", "what": "the error message is repeated in two places — src/auth.ts:80"},
+   {"id": "DoD-03", "severity": "Must fix", "what": "the correlationId is missing from the response of the /verify endpoint"}],
+ "dod": [{"id": "DoD-01", "result": "✓", "reason": "the token exchange returns 200"},
+         {"id": "DoD-03", "result": "✗", "reason": "the correlationId is missing"}],
+ "decision": "FAIL → fix, then a quick round."}
+```
+
 ```bash
 python3 <platform-scripts-mappa>/round-log.py close \
-  specs/cycle-NN-<cycle-name>/test-report/<val-folder>/validation-report.md \
+  specs/cycle-NN-<cycle-name>/test-report/<val-mappa>/validation-report.md \
   --result FAIL --timestamp "2026-08-10 10:36" \
-  --step "10:35|test report check|report-gate-check.py …|✓ every required report was produced" \
-  --finding "MF-01|Must fix|verifyToken() accepts the expired key as valid — src/auth.ts:42" \
-  --finding "SG-01|Suggested|the error message is repeated in two places — src/auth.ts:80" \
-  --finding "DoD-03|Must fix|the correlationId is missing from the response of the /verify endpoint" \
-  --dod "DoD-01|✓|the token exchange returns 200" --dod "DoD-03|✗|the correlationId is missing" \
-  --decision "FAIL → fix, then a quick round."
+  --findings-file specs/cycle-NN-<cycle-name>/test-report/<val-mappa>/round-NN/close.json
 ```
 
-The fourth field — the `<field:f_state>` — is one of the four forms (on the example of a later round):
+The `state` field of an item — the `<field:f_state>` — is one of the four forms (on the example of a later round):
 
-```bash
-  --finding "MF-04|Must fix|the cache keeps the error too — src/cache.ts:12" \
-  --finding "MF-01|Must fix|verifyToken() accepts the expired key — src/auth.ts:42|<status:finding_open>" \
-  --finding "DoD-03|Must fix|the correlationId is missing|<status:finding_closed> — it went into the response header" \
-  --finding "NH-01|Nice to have|the log message is long|<status:finding_wontfix> — outside the scope of the cycle"
+```json
+{"findings": [
+  {"id": "MF-04", "severity": "Must fix", "what": "the cache keeps the error too — src/cache.ts:12"},
+  {"id": "MF-01", "severity": "Must fix", "what": "verifyToken() accepts the expired key — src/auth.ts:42", "state": "<status:finding_open>"},
+  {"id": "DoD-03", "severity": "Must fix", "what": "the correlationId is missing", "state": "<status:finding_closed> — it went into the response header"},
+  {"id": "NH-01", "severity": "Nice to have", "what": "the log message is long", "state": "<status:finding_wontfix> — outside the scope of the cycle"}]}
 ```
 
-- **`--finding` is every finding of the round**, in one table (`<field:f_an_id>` · `<field:f_severity>` · `<field:f_what_is_wrong>` · `<field:f_state>`): the items of the review (`MF-NN` / `SG-NN` / `NH-NN` — a short sentence, the script puts a link to the review of the round next to it, the complete description stays there), the failed tests (with the verbatim name of the `as-test-runner`) and the unfulfilled DoD items (`DoD-NN`, with a complete description). The severity is `Must fix` / `Suggested` / `Nice to have`; a failed test and a failed DoD item are `Must fix`.
-- **The `<field:f_state>` is valid at the closing of the round, with four values:** `<status:finding_new>` (this round found it) · `<status:finding_open>` (carried over from an earlier round, it still fails) · `<status:finding_closed> — <what changed>` (fixed in an earlier round, this round confirmed it) · `<status:finding_wontfix> — <reason>` (a `<status:must_fix>` may not get it; the reason goes to the end of the "<field:f_what_is_wrong>" cell). **The 4th field can be omitted:** then — and also when `<status:finding_new>` / `<status:finding_open>` is given — the script decides from the table of the previous round whether it is `<status:finding_new>` or `<status:finding_open>`; both are **open**. The "how many times in a row it has failed" counter stands only on an `<status:finding_open>` `<status:must_fix>` row (from the counter). The state is **not** rewritten after the fix: whether the fix worked is told by the `<status:finding_closed>` row of the next round.
-- **The result of the round follows from the table:** in a FAIL round at least one open (`<status:finding_new>` / `<status:finding_open>`) `Must fix` stands, in a PASS round none — the script checks both, and stops with `exit 1` on a contradiction; the error message names the item and the right form (the 4th field of a closed item: `<status:finding_closed> — <what changed>`).
+- **The `findings` list is every finding of the round**, in one table (`<field:f_an_id>` · `<field:f_severity>` · `<field:f_what_is_wrong>` · `<field:f_state>`): the items of the review (`MF-NN` / `SG-NN` / `NH-NN` — a short sentence, the script puts a link to the review of the round next to it, the complete description stays there), the failed tests (with the verbatim name of the `as-test-runner`) and the unfulfilled DoD items (`DoD-NN`, with a complete description). The severity is `Must fix` / `Suggested` / `Nice to have`; a failed test and a failed DoD item are `Must fix`.
+- **The `<field:f_state>` is valid at the closing of the round, with four values:** `<status:finding_new>` (this round found it) · `<status:finding_open>` (carried over from an earlier round, it still fails) · `<status:finding_closed> — <what changed>` (fixed in an earlier round, this round confirmed it) · `<status:finding_wontfix> — <reason>` (a `<status:must_fix>` may not get it; the reason goes to the end of the "<field:f_what_is_wrong>" cell). **The `state` can be omitted:** then — and also when `<status:finding_new>` / `<status:finding_open>` is given — the script decides from the table of the previous round whether it is `<status:finding_new>` or `<status:finding_open>`; both are **open**. The "how many times in a row it has failed" counter stands only on an `<status:finding_open>` `<status:must_fix>` row (from the counter). The state is **not** rewritten after the fix: whether the fix worked is told by the `<status:finding_closed>` row of the next round.
+- **The result of the round follows from the table:** in a FAIL round at least one open (`<status:finding_new>` / `<status:finding_open>`) `Must fix` stands, in a PASS round none — the script checks both, and stops with `exit 1` on a contradiction; the error message names the item and the right form (the `state` field of a closed item: `<status:finding_closed> — <what changed>`).
 - At a PASS (or in case of a STOP/escalation) add the `--final "PASS"` / `--final "FAIL (stopped)"` / `--final "escalated"` flag: this updates the header and regenerates the `## <sec:closing_summary>` section.
 - The script modifies **only the open block**; it does not touch a closed round — with one exception: after the fix, before the next round is opened, `round-log.py fix` writes the "<sec:round_fixed_items>" table of the closed round, and completes the "<sec:round_verdict>" section with the fixers and the verdict of the two gates after the fix (see step 8 of the self-healing loop). It does not touch the `<field:f_state>` cells of the "<sec:round_findings>" table.
 
-The content expectations of the block (which you fill with the `--step` / `--finding` / `--dod` / `--decision` fields):
+The content expectations of the block (which you fill with the `steps` / `findings` / `dod` / `decision` fields of the file):
 
 1. **The header line**: the result of the round in place of the `— in progress` (`— PASS` / `— FAIL` / `— <status:round_interrupted>`); the type of the round (`<status:round_type_full>` / `<status:round_type_light>`) should stay.
 2. **`### <sec:round_steps>`** — one step is one row, in the order of execution, with the time of the start; in the result first the conclusion, then the **verbatim evidence** of the `as-test-runner` (the command issued + `X passed / Y failed / Z skipped`); at a **skipped** step the reason (`skipped — step 1 failed`, `skipped — the static layer failed`, `skipped — quick round`, `skipped — the plan does not describe how it runs`).

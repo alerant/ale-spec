@@ -160,34 +160,43 @@ python3 <platform-scripts-mappa>/round-log.py step \
 
 **A blokkot a `round-log.py close` zárja le** — a mechanikus mezőket (eredmény, lépés-sorok, a „<sec:round_findings>” tábla, DoD-tábla, fejléc, `## <sec:closing_summary>`) a szkript írja, te csak a szabad szöveges részeket adod meg:
 
+A szabad szöveget **fájlban** adod át, nem shell-argumentumban: a fájl-író eszközzel írd meg a kör mappájába a `round-NN/close.json`-t, utána hívd a scriptet:
+
+```json
+{"steps": ["10:35|teszt-riportok ellenőrzése|report-gate-check.py …|✓ minden előírt riport elkészült"],
+ "findings": [
+   {"id": "MF-01", "severity": "Must fix", "what": "a verifyToken() a lejárt kulcsot érvényesnek fogadja el — src/auth.ts:42"},
+   {"id": "SG-01", "severity": "Suggested", "what": "a hibaüzenet két helyen ismétlődik — src/auth.ts:80"},
+   {"id": "DoD-03", "severity": "Must fix", "what": "a /verify végpont válaszából hiányzik a correlationId"}],
+ "dod": [{"id": "DoD-01", "result": "✓", "reason": "a token-csere 200-at ad"},
+         {"id": "DoD-03", "result": "✗", "reason": "hiányzik a correlationId"}],
+ "decision": "FAIL → javítás, utána gyors kör."}
+```
+
 ```bash
 python3 <platform-scripts-mappa>/round-log.py close \
   specs/cycle-NN-<cycle-name>/test-report/<val-mappa>/validation-report.md \
   --result FAIL --timestamp "2026-08-10 10:36" \
-  --step "10:35|teszt-riportok ellenőrzése|report-gate-check.py …|✓ minden előírt riport elkészült" \
-  --finding "MF-01|Must fix|a verifyToken() a lejárt kulcsot érvényesnek fogadja el — src/auth.ts:42" \
-  --finding "SG-01|Suggested|a hibaüzenet két helyen ismétlődik — src/auth.ts:80" \
-  --finding "DoD-03|Must fix|a /verify végpont válaszából hiányzik a correlationId" \
-  --dod "DoD-01|✓|a token-csere 200-at ad" --dod "DoD-03|✗|hiányzik a correlationId" \
-  --decision "FAIL → javítás, utána gyors kör."
+  --findings-file specs/cycle-NN-<cycle-name>/test-report/<val-mappa>/round-NN/close.json
 ```
 
-A negyedik mező — az `<field:f_state>` — a négy alak egyike (egy későbbi kör példáján):
+Egy tétel `state` mezője — az `<field:f_state>` — a négy alak egyike (egy későbbi kör példáján):
 
-```bash
-  --finding "MF-04|Must fix|a cache a hibát is megőrzi — src/cache.ts:12" \
-  --finding "MF-01|Must fix|a verifyToken() a lejárt kulcsot elfogadja — src/auth.ts:42|<status:finding_open>" \
-  --finding "DoD-03|Must fix|hiányzik a correlationId|<status:finding_closed> — a válasz fejlécébe került" \
-  --finding "NH-01|Nice to have|a log-üzenet hosszú|<status:finding_wontfix> — a ciklus hatókörén kívül esik"
+```json
+{"findings": [
+  {"id": "MF-04", "severity": "Must fix", "what": "a cache a hibát is megőrzi — src/cache.ts:12"},
+  {"id": "MF-01", "severity": "Must fix", "what": "a verifyToken() a lejárt kulcsot elfogadja — src/auth.ts:42", "state": "<status:finding_open>"},
+  {"id": "DoD-03", "severity": "Must fix", "what": "hiányzik a correlationId", "state": "<status:finding_closed> — a válasz fejlécébe került"},
+  {"id": "NH-01", "severity": "Nice to have", "what": "a log-üzenet hosszú", "state": "<status:finding_wontfix> — a ciklus hatókörén kívül esik"}]}
 ```
 
-- **A `--finding` a kör minden találata**, egy táblában (`<field:f_an_id>` · `<field:f_severity>` · `<field:f_what_is_wrong>` · `<field:f_state>`): a review tételei (`MF-NN` / `SG-NN` / `NH-NN` — rövid mondat, a szkript linket tesz mellé a kör review-jára, a teljes leírás ott marad), a bukott tesztek (az `as-test-runner` szó szerinti nevével) és a nem teljesült DoD-pontok (`DoD-NN`, teljes leírással). A súlyosság `Must fix` / `Suggested` / `Nice to have`; a bukott teszt és a bukott DoD-pont `Must fix`.
-- **Az `<field:f_state>` a kör lezárásakor érvényes, négy értékkel:** `<status:finding_new>` (a kör találta) · `<status:finding_open>` (egy korábbi körből átjött, most is bukik) · `<status:finding_closed> — <mi változott>` (korábbi körben javítva, ez a kör igazolta) · `<status:finding_wontfix> — <indok>` (a `<status:must_fix>` nem kaphatja; az indok a „<field:f_what_is_wrong>” cella végére kerül). **A 4. mező elhagyható:** ilyenkor — és `<status:finding_new>` / `<status:finding_open>` megadásakor is — a szkript az előző kör táblájából dönti el, `<status:finding_new>`-e vagy `<status:finding_open>`; mindkettő **nyitott**. A „hányadszor bukik egymás után” számláló csak a `<status:finding_open>` `<status:must_fix>` során áll (a számlálóból). Az állapot a javítás után **nem** íródik át: hogy a javítás bevált-e, a következő kör `<status:finding_closed>` sora mondja meg.
-- **A kör eredménye a táblából következik:** FAIL-körben legalább egy nyitott (`<status:finding_new>` / `<status:finding_open>`) `Must fix` áll, PASS-körben egy sem — a szkript mindkettőt ellenőrzi, és ellentmondásnál `exit 1`-gyel megáll; a hibaüzenet megnevezi a tételt és a helyes alakot (egy lezárult tétel 4. mezője: `<status:finding_closed> — <mi változott>`).
+- **A `findings` lista a kör minden találata**, egy táblában (`<field:f_an_id>` · `<field:f_severity>` · `<field:f_what_is_wrong>` · `<field:f_state>`): a review tételei (`MF-NN` / `SG-NN` / `NH-NN` — rövid mondat, a szkript linket tesz mellé a kör review-jára, a teljes leírás ott marad), a bukott tesztek (az `as-test-runner` szó szerinti nevével) és a nem teljesült DoD-pontok (`DoD-NN`, teljes leírással). A súlyosság `Must fix` / `Suggested` / `Nice to have`; a bukott teszt és a bukott DoD-pont `Must fix`.
+- **Az `<field:f_state>` a kör lezárásakor érvényes, négy értékkel:** `<status:finding_new>` (a kör találta) · `<status:finding_open>` (egy korábbi körből átjött, most is bukik) · `<status:finding_closed> — <mi változott>` (korábbi körben javítva, ez a kör igazolta) · `<status:finding_wontfix> — <indok>` (a `<status:must_fix>` nem kaphatja; az indok a „<field:f_what_is_wrong>” cella végére kerül). **A `state` elhagyható:** ilyenkor — és `<status:finding_new>` / `<status:finding_open>` megadásakor is — a szkript az előző kör táblájából dönti el, `<status:finding_new>`-e vagy `<status:finding_open>`; mindkettő **nyitott**. A „hányadszor bukik egymás után” számláló csak a `<status:finding_open>` `<status:must_fix>` során áll (a számlálóból). Az állapot a javítás után **nem** íródik át: hogy a javítás bevált-e, a következő kör `<status:finding_closed>` sora mondja meg.
+- **A kör eredménye a táblából következik:** FAIL-körben legalább egy nyitott (`<status:finding_new>` / `<status:finding_open>`) `Must fix` áll, PASS-körben egy sem — a szkript mindkettőt ellenőrzi, és ellentmondásnál `exit 1`-gyel megáll; a hibaüzenet megnevezi a tételt és a helyes alakot (egy lezárult tétel `state` mezője: `<status:finding_closed> — <mi változott>`).
 - PASS-nál (vagy STOP/eszkaláció esetén) add hozzá a `--final "PASS"` / `--final "FAIL (megállt)"` / `--final "eszkalálva"` kapcsolót: ez frissíti a fejlécet és újragenerálja az `## <sec:closing_summary>` szekciót.
 - A szkript **csak a nyitott blokkot** módosítja; lezárt kört nem érint — egyetlen kivétellel: a javítás után, a következő kör megnyitása előtt a `round-log.py fix` a lezárt kör „<sec:round_fixed_items>” tábláját írja, és a „<sec:round_verdict>” szakaszt kiegészíti a javítókkal és a javítás utáni két kapu ítéletével (lásd az önjavító hurok 8. lépését). A „<sec:round_findings>” tábla `<field:f_state>` celláihoz nem nyúl.
 
-A blokk tartalmi elvárásai (amit a `--step` / `--finding` / `--dod` / `--decision` mezőkkel töltesz):
+A blokk tartalmi elvárásai (amit a fájl `steps` / `findings` / `dod` / `decision` mezőivel töltesz):
 
 1. **Fejléc-sor**: a `— folyamatban` helyére a kör eredménye (`— PASS` / `— FAIL` / `— <status:round_interrupted>`); a kör típusa (`<status:round_type_full>` / `<status:round_type_light>`) maradjon.
 2. **`### <sec:round_steps>`** — egy lépés egy sor, a végrehajtás sorrendjében, a kezdés idejével; az eredményben előbb a következtetés, utána az `as-test-runner` **szó szerinti bizonyítéka** (kiadott parancs + `X passed / Y failed / Z skipped`); a **kihagyott** lépésnél az indok (`kihagyva — az 1. lépés bukott`, `kihagyva — a statikus réteg bukott`, `kihagyva — gyors kör`, `kihagyva — a terv nem írja le, hogyan fut`).

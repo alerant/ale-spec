@@ -42,7 +42,15 @@ lépések` → `Megállapítások` (utána a DoD, a jegyzetek) → `Javított t�
               végállapota és az összegzés, a körök érintése nélkül.
 
 Amit az LLM ad hozzá: a szabad szöveges mezők (mi a baj, a kör döntése,
-DoD-indoklás) — minden más gépi forrásból (`run-tests.py --json`,
+DoD-indoklás) — **fájlban**, nem shell-argumentumban (egy backtick, `$` vagy
+idézőjel a szövegben a shellben parancs-helyettesítés vagy idézet-törés lenne):
+  close --findings-file <json>  {"findings": [{"id", "severity", "what", "state"}],
+                                 "dod": [{"id", "result", "reason"}], "steps": [...],
+                                 "notes": [...], "decision": "..."}
+  fix --items-file <json>       {"items": [{"id", "what", "files": [...], "cause"}],
+                                 "wontfix": [{"id", "reason"}]}
+A régi `--item`, `--wontfix`, `--finding`, `--dod` kapcsoló megszűnt (hibát ad,
+az új alak javaslatával). Minden más gépi forrásból (`run-tests.py --json`,
 kapu-exitkódok, a bukás-számláló) jön.
 
 Kilépő kód: 0 = rendben
@@ -57,6 +65,7 @@ from pathlib import Path
 
 from lang_keys import fld, lang, sec, st, ui
 import round_report as rr
+import json
 
 # Régebbi riportok végén álló gépi napló-szakasz: a szkript nem írja, csak a
 # helyén hagyja (az új kör-blokk elé kerül).
@@ -401,6 +410,25 @@ def previous_findings(head, before):
     return {row["id"]: row for row in rr.findings(prev[-1]["block"])} if prev else {}
 
 
+def _cell(text):
+    """Egy szabad szöveg a markdown tábla cellájába: a `|` nem cellahatár, a sortörés szóköz."""
+    return str(text or "").replace("\r", " ").replace("\n", " ").replace("|", "\\|").strip()
+
+
+def load_json_file(path, key):
+    """Az LLM-szöveg fájlja (a fájl-író eszközzel írva, nem shell-argumentum): dict, vagy
+    None (a hiba kiírva)."""
+    try:
+        data = json.loads(Path(path).read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        print(ui("rl_bad_json_file", key=key, path=path, exc=exc), file=sys.stderr)
+        return None
+    if not isinstance(data, dict):
+        print(ui("rl_bad_json_file", key=key, path=path, exc="{…}"), file=sys.stderr)
+        return None
+    return data
+
+
 def build_findings(args, report_path, tr_dir, n, prev):
     """A „Megállapítások” tábla sorai + a nyitott `Must fix` tételek listája.
 
@@ -410,11 +438,14 @@ def build_findings(args, report_path, tr_dir, n, prev):
     `nyitva`, a szkript az előző kör táblájából dönti el, melyik."""
     runs = rr.load_counter(tr_dir / args.round_base / "failure-counter.json")
     rows, open_mf = [], []
-    for raw in args.finding:
-        parts = [p.strip() for p in raw.split("|")]
-        while len(parts) < 4:
-            parts.append("")
-        fid, sev_raw, what, fate = parts[0].strip("`"), parts[1], parts[2], parts[3]
+    for entry in args.findings:
+        raw = json.dumps(entry, ensure_ascii=False)
+        if not isinstance(entry, dict):
+            entry = {}
+        fid = str(entry.get("id") or "").strip().strip("`")
+        sev_raw = str(entry.get("severity") or "").strip()
+        what = _cell(entry.get("what"))
+        fate = str(entry.get("state") or "").strip()
         sev = normalize_severity(sev_raw)
         if not fid or sev is None or not what:
             print(ui("rl_bad_finding", v1=st('must_fix'), v2=st('suggested'), v3=st('nice_to_have'), raw=raw), file=sys.stderr)
@@ -451,7 +482,7 @@ def build_findings(args, report_path, tr_dir, n, prev):
             cell = f"{_CLOSED} — {note}"
         if sev == st("must_fix") and state in (_NEW, _OPEN):
             open_mf.append((fid, state))
-        rows.append(f"| {fid} | {sev} | {what} | {cell} |")
+        rows.append(f"| {fid} | {sev} | {what} | {_cell(cell)} |")
     return rows, open_mf
 
 
@@ -468,11 +499,10 @@ def build_sections(args, findings_rows):
         out.append(f"### {sec('definition_of_done')}\n")
         out.append(f"| ID | {fld('f_result')} | {fld('f_reason')} |")
         out.append("|---|---|---|")
-        for raw in args.dod:
-            parts = [p.strip() for p in raw.split("|")]
-            while len(parts) < 3:
-                parts.append("—")
-            out.append(f"| {parts[0]} | {parts[1]} | {parts[2]} |")
+        for entry in args.dod:
+            entry = entry if isinstance(entry, dict) else {}
+            out.append(f"| {_cell(entry.get('id')) or '—'} | {_cell(entry.get('result')) or '—'} | "
+                       f"{_cell(entry.get('reason')) or '—'} |")
         out.append("")
     if args.note:
         out.append(f"### {sec('notes')}\n")
@@ -535,6 +565,19 @@ def cmd_close(args):
               file=sys.stderr)
         return 1
     n = round_numbers(head)[-1]
+
+    # a szabad szöveg (megállapítások, DoD, lépések, jegyzetek, döntés) fájlból jön
+    args.findings, args.dod = [], []
+    if args.findings_file:
+        data = load_json_file(args.findings_file, "--findings-file")
+        if data is None:
+            return 1
+        args.findings = list(data.get("findings") or [])
+        args.dod = list(data.get("dod") or [])
+        args.step = list(args.step or []) + [str(x) for x in (data.get("steps") or [])]
+        args.note = list(args.note or []) + [str(x) for x in (data.get("notes") or [])]
+        if data.get("decision"):
+            args.decision = str(data["decision"])
 
     result = {"PASS": "PASS", "FAIL": "FAIL", "INTERRUPTED": _INTERRUPTED}[args.result]
     rows, open_mf = build_findings(args, path, tr_dir, n, previous_findings(head, start))
@@ -648,28 +691,39 @@ def cmd_fix(args):
     other_words = {other.lower(), "egyéb", "egyeb", "other"}
 
     # ── nem javítjuk (Suggested / Nice to have) — a javítás előtti döntés ──
-    wont = {}
-    for raw in args.wontfix:
-        fid, _, reason = raw.partition("|")
-        if not fid.strip() or not reason.strip():
-            print(ui("rl_bad_wontfix", raw=raw), file=sys.stderr)
+    data = {}
+    if args.items_file:
+        data = load_json_file(args.items_file, "--items-file")
+        if data is None:
             return 1
-        wont[fid.strip()] = reason.strip()
+    wont = {}
+    for entry in data.get("wontfix") or []:
+        entry = entry if isinstance(entry, dict) else {}
+        fid, reason = str(entry.get("id") or "").strip().strip("`"), _cell(entry.get("reason"))
+        if not fid or not reason:
+            print(ui("rl_bad_wontfix", raw=json.dumps(entry, ensure_ascii=False)), file=sys.stderr)
+            return 1
+        wont[fid] = reason
 
     # ── a javított tételek ──
     items = []
-    for raw in args.item:
-        parts = [x.strip() for x in raw.split("|")]
-        # opcionális 4. mező: a javító ágens ok-diagnózisa (`OK: ellenőrzött — <bizonyíték>` /
+    for entry in data.get("items") or []:
+        raw = json.dumps(entry, ensure_ascii=False)
+        entry = entry if isinstance(entry, dict) else {}
+        fid = str(entry.get("id") or "").strip().strip("`")
+        what = _cell(entry.get("what"))
+        # opcionális: a javító ágens ok-diagnózisa (`OK: ellenőrzött — <bizonyíték>` /
         # `OK: feltevés`) — a „mi változott” cella végére kerül, hogy a riportból látszódjon
-        if len(parts) == 4 and parts[3]:
-            parts = [parts[0], f"{parts[1]} ({parts[3]})", parts[2]]
-        if len(parts) != 3 or not all(parts):
-            print(ui("rl_bad_item", other=other, raw=raw),
-                  file=sys.stderr)
+        if entry.get("cause"):
+            what = f"{what} ({_cell(entry['cause'])})"
+        raw_files = entry.get("files") or []
+        if isinstance(raw_files, str):
+            raw_files = raw_files.split(",")
+        files = [_norm_path(str(f)) for f in raw_files if str(f).strip()]
+        if not fid or not what or not files:
+            print(ui("rl_bad_item", other=other, raw=raw), file=sys.stderr)
             return 1
-        fid = parts[0].strip("`")
-        files = [_norm_path(f) for f in parts[2].split(",") if f.strip()]
+        parts = [fid, what, ", ".join(files)]
         is_other = fid.lower() in other_words
         if not is_other and fid not in known:
             print(ui("rl_fid_not_in_table", fid=fid, v1=sec('round_findings')), file=sys.stderr)
@@ -847,10 +901,7 @@ def main():
                          help=ui("rl_h124"))
     p_close.add_argument("--step", action="append", default=[])
     p_close.add_argument("--skip-category", action="append", default=[])
-    p_close.add_argument("--finding", action="append", default=[],
-                         help=ui("rl_h125"))
-    p_close.add_argument("--dod", action="append", default=[],
-                         help=ui("rl_h126"))
+    p_close.add_argument("--findings-file", default=None, help=ui("rl_h_findings_file"))
     p_close.add_argument("--note", action="append", default=[])
     p_close.add_argument("--decision", default=None)
     p_close.add_argument("--summary", action="store_true", help=ui("rl_h127"))
@@ -860,16 +911,13 @@ def main():
 
     p_fix = sub.add_parser("fix", help=ui("rl_h129"))
     p_fix.add_argument("report_file")
-    p_fix.add_argument("--item", action="append", default=[],
-                       help=ui("rl_h130"))
+    p_fix.add_argument("--items-file", default=None, help=ui("rl_h_items_file"))
     p_fix.add_argument("--fixer", action="append", default=[],
                        help=ui("rl_h131"))
     p_fix.add_argument("--verdict", default=None,
                        help=ui("rl_h132"))
     p_fix.add_argument("--scope-json", default=None,
                        help=ui("rl_h_scope_json"))
-    p_fix.add_argument("--wontfix", action="append", default=[],
-                       help=ui("rl_h133"))
     p_fix.set_defaults(func=cmd_fix)
 
     p_final = sub.add_parser("final", help=ui("rl_h134"))
@@ -879,6 +927,14 @@ def main():
     p_final.add_argument("--timestamp", required=True)
     p_final.set_defaults(func=cmd_final)
 
+    # A régi kapcsolók megszűntek: az ágensből jött szabad szöveg nem utazik shell-argumentumban.
+    old = {"--item": "fix --items-file", "--wontfix": "fix --items-file",
+           "--finding": "close --findings-file", "--dod": "close --findings-file"}
+    for arg in sys.argv[1:]:
+        key = arg.split("=", 1)[0]
+        if key in old:
+            print(ui("rl_old_switch", old=key, new=old[key]), file=sys.stderr)
+            return 1
     args = parser.parse_args()
     return args.func(args)
 
