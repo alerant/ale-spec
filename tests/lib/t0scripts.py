@@ -222,6 +222,75 @@ def _ci_skip_undecided(ctx):
     return done(ctx, problems)
 
 
+# ── git-preflight — a branch-nyitó fázisok munkafa-ellenőrzése ───────────────
+
+def _gp(ctx, root, *args):
+    r = script(ctx, "git-preflight.py", "--json", *args, cwd=root)
+    try:
+        return r, json.loads(r.stdout)
+    except ValueError:
+        return r, {}
+
+
+def _gp_branches(ctx):
+    problems = []
+    root = project(ctx, conventions(), remote=True,
+                   files={"specs/roadmap.md": "# Roadmap\n\n## Cycle 01 — x ✅\n\n## Cycle 02 — y\n"})
+    r, d = _gp(ctx, root)
+    if d.get("head") != "main" or d.get("next") != "branch" or d.get("main_fresh") is not True:
+        problems.append(f"fő ág, friss: {d}")
+    # a távoli előrébb jár → `pull`, és a script nem húz
+    other = ctx.workdir / "other"
+    subprocess.run(["git", "clone", "-q", str(ctx.workdir / "remote.git"), str(other)], check=True)
+    (other / "uj.txt").write_text("x\n", encoding="utf-8")
+    git(other, "add", "-A"); git(other, "commit", "-q", "-m", "elore"); git(other, "push", "-q", "origin", "main")
+    head_before = git(root, "rev-parse", "HEAD").stdout.strip()
+    r, d = _gp(ctx, root)
+    if d.get("next") != "pull" or d.get("main_fresh") is not False or "git pull --ff-only" not in d.get("message", ""):
+        problems.append(f"elavult fő ág: {d}")
+    if git(root, "rev-parse", "HEAD").stdout.strip() != head_before:
+        problems.append("a script húzott (a HEAD elmozdult)")
+    git(root, "pull", "-q", "--ff-only", "origin", "main")
+    # push-olatlan commit a fő ágon
+    (root / "helyi.txt").write_text("x\n", encoding="utf-8")
+    git(root, "add", "-A"); git(root, "commit", "-q", "-m", "helyi")
+    r, d = _gp(ctx, root)
+    if d.get("next") != "push-first" or d.get("unpushed") != 1:
+        problems.append(f"push-olatlan commit: {d}")
+    git(root, "push", "-q", "origin", "main")
+    # piszkos fa
+    (root / "piszkos.txt").write_text("x\n", encoding="utf-8")
+    r, d = _gp(ctx, root)
+    if d.get("next") != "dirty" or "piszkos.txt" not in d.get("dirty", []):
+        problems.append(f"piszkos fa: {d}")
+    (root / "piszkos.txt").unlink()
+    # a saját ciklus ága (a roadmap nyitott ciklusa) és egy idegen ciklusé
+    git(root, "switch", "-q", "-c", "feature/cycle-02-y")
+    r, d = _gp(ctx, root)
+    if d.get("head") != "own-cycle" or d.get("next") != "resume":
+        problems.append(f"saját ciklus: {d}")
+    r, d = _gp(ctx, root, "--cycle", "specs/cycle-03-z")
+    if d.get("head") != "foreign-cycle" or d.get("next") != "foreign-cycle":
+        problems.append(f"idegen ciklus: {d}")
+    # linked worktree, leválasztott HEAD a friss origin/main-en
+    git(root, "switch", "-q", "main")
+    wt = ctx.workdir / "wt"
+    git(root, "worktree", "add", "-q", "--detach", str(wt), "origin/main")
+    r, d = _gp(ctx, wt)
+    if d.get("worktree") != "linked" or d.get("head") != "detached" or d.get("next") != "branch":
+        problems.append(f"linked worktree: {d}")
+    return done(ctx, problems)
+
+
+def _gp_no_vcs(ctx):
+    root = project(ctx, conventions(vcs=False), vcs=False)
+    r, d = _gp(ctx, root)
+    problems = []
+    if d.get("vcs") != "none" or d.get("next") != "no-vcs":
+        problems.append(f"No-VCS: {d}")
+    return done(ctx, problems)
+
+
 CASES = [
     ("main-ahead-check/old-format-add-cycles", _mac_old_format("as-add-cycles")),
     ("main-ahead-check/old-format-merge", _mac_old_format("as-merge")),
@@ -237,6 +306,8 @@ CASES = [
     ("readers/sandbox-needed", _sandbox_open("needed")),
     ("readers/sandbox-planned", _sandbox_open("planned")),
     ("readers/ci-skip-undecided", _ci_skip_undecided),
+    ("git-preflight/branches", _gp_branches),
+    ("git-preflight/no-vcs", _gp_no_vcs),
 ]
 
 

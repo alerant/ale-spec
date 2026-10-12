@@ -565,6 +565,37 @@ options:
                         futás + számlálók), NEM naplóz
 --- stderr
 
+=== .claude/scripts/git-preflight.py --no-such-option-xyz
+[rc=2]
+--- stdout
+--- stderr
+usage: git-preflight.py [-h] [--json] [--cycle CYCLE]
+                        [--conventions CONVENTIONS] [--main MAIN]
+                        [--fetch-timeout FETCH_TIMEOUT]
+git-preflight.py: error: unrecognized arguments: --no-such-option-xyz
+
+=== .claude/scripts/git-preflight.py --help
+[rc=0]
+--- stdout
+usage: git-preflight.py [-h] [--json] [--cycle CYCLE]
+                        [--conventions CONVENTIONS] [--main MAIN]
+                        [--fetch-timeout FETCH_TIMEOUT]
+
+A branch-nyitó fázisok git-preflightja — a munkafa állapota egy hívásban, LLM
+nélkül.
+
+options:
+  -h, --help            show this help message and exit
+  --json                a kimenet JSON-ban (a fázisok ezt olvassák)
+  --cycle CYCLE         a saját ciklus: a mappa neve vagy útja, vagy egy ágnév
+                        (alap: a roadmap legutolsó nyitott ciklusa)
+  --conventions CONVENTIONS
+                        a conventions.md útja (alap: a git gyökerében)
+  --main MAIN           a fő branch neve (alap: a conventions.md `Fő branch`
+                        mezője, különben `main`)
+  --fetch-timeout FETCH_TIMEOUT
+--- stderr
+
 === .claude/scripts/lang_keys.py --no-such-option-xyz
 [rc=0]
 --- stdout

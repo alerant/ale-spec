@@ -49,7 +49,7 @@ This is **phase 1 (0–9)** of the process: 0-init · **1-cycles ←** · 2-spec
 
 If phase 01 was interrupted and continues in a new session:
 
-**First, the git state (BQ3 — idempotency, only if there is version control).** The branch-opening preflight (above) already decides this via `git branch --show-current`; here are the consequences:
+**First, the git state (BQ3 — idempotency, only if there is version control).** The `head` field of the branch-opening preflight (above, `git-preflight.py --json`) already decides this (`main` · `own-cycle` · `foreign-cycle`); here are the consequences:
 
 ```
 Which branch are we on?

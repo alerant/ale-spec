@@ -13,66 +13,49 @@
 
 > Ez a leírás a **branch-nyitó** fázisokra (`00-project-setup`, `01-add-cycles`) vonatkozik — ők ágaznak le `main`-ről. A `02`–`09` fázisok ezt **nem** használják.
 
-#### No-VCS kapu (BD11) — mindig, elsőként
+#### Egy hívás, a kimenet dönt
 
-Olvasd ki a `conventions.md` `## <sec:cv_git_conventions>` szekciójából a verziókezelő-flaget:
+Futtasd (a `00` a `--cycle feature/project-setup`-pal, az `01` a ciklus mappájával, ha már ismert):
 
-- Ha ott az áll, hogy **„<status:no_vcs_flag>"**, akkor **minden git-műveletet hagyj ki** ebben a fázisban — nincs `git status`, branch-váltás/-létrehozás, `git pull`, commit. A fázis csak a nem-git teendőit végzi el (fájl/mappa létrehozás). A lenti lépéseket **átugrod**.
-- Egyébként (git elérhető, a projekt git-repo) → folytasd a *Munkafa-ellenőrzéssel*.
+```bash
+python3 <platform-scripts-mappa>/git-preflight.py --json [--cycle <a ciklus mappája vagy ága>]
+```
 
-#### Munkafa-ellenőrzés
+A script egyszer, gépiesen méri a munkafát (a No-VCS jelölőt, a worktree-helyzetet, a HEAD-et, a piszkos fát, a push-olatlan commitot, a fő branch frissességét `git fetch` után, és linked worktree-ben az eszköz-mappát), és **nem húz, nem vált ágat**. A JSON `next` mezője mondja meg a lépést, a `message` a javaslatot a pontos paranccsal — azt add tovább a felhasználónak:
 
-Futtasd: `git status --short`. Ha van commitálatlan változtatás:
+| `next` | mit jelent | mit teszel |
+|---|---|---|
+| `no-vcs` | a `conventions.md` szerint nincs verziókezelő | **minden git-lépés kimarad** ebben a fázisban (nincs ágnyitás, `git pull`, commit); a fázis csak a nem-git teendőit végzi |
+| `dirty` | commitolatlan változás a munkafában (a `dirty` lista) | sorold fel a fájlokat, és kérdezd meg **egy körben**: <!-- INCLUDE:lang/git-preflight.md#BD13-commit-vagy-folytas --> — a válasz után futtasd újra a scriptet |
+| `tools-missing` | linked worktree, az eszköz-mappa hiányzik (PW4) | futtasd a `message`-ben álló `worktree-setup.py` parancsot, utána újra a scriptet |
+| `foreign-cycle` | a HEAD egy másik, le nem zárt ciklus ágán áll | **döntési kapu (PW3)** — lent |
+| `resume` | a HEAD már a saját ciklus ágán áll | folytatás: `git switch -c`, `git switch` és `git pull` **tilos**, nem figyelmeztetsz |
+| `push-first` | push-olatlan commit a fő ágon | kérd meg a felhasználót, hogy rendezze (push / áthelyezés), és várd meg; `git pull` és leágazás csak utána |
+| `pull` | a fő ág nem friss | `git pull --ff-only`, utána mehet a leágazás |
+| `branch` | tiszta, friss fő ág (vagy linked worktree leválasztott HEAD-del, friss `origin/<fő ág>`-on) | mehet a leágazás — a ciklus ágát a fázis nyitja meg a saját logikája szerint (a `00` azonnal, az `01` a ciklusnév meghatározása UTÁN — BD5) |
+| `detached` | leválasztott HEAD idegen helyen | add tovább a javaslatot, és várd meg a felhasználó döntését |
 
-- Listázd ki az érintett fájlokat.
-- Kérdezd meg **egy körben**: <!-- INCLUDE:lang/git-preflight.md#BD13-commit-vagy-folytas --> — várj a válaszra, majd aszerint járj el.
+#### Döntési kapu (PW3) — `foreign-cycle`
 
-#### Friss, tiszta `main` (leágazás előtt)
+Már az **első válaszodban**, **egyetlen** kérdésben ajánld fel mindkét utat, és várd meg a választ — addig ne kezdj tervezni. Linked worktree-ben az **A)** ág nem járható (a fő ág a fő worktree-ben áll): ott a felhasználó vagy lezárja a másik ciklust és visszaköltözik a fő worktree-be, vagy a **B)** szerint új worktree nyílik.
 
-A cél, hogy friss `main`-ről (a `conventions.md` `## <sec:cv_git_conventions>` **<field:f_main_branch>** mezője; alapból `main`) ágazz le. A tényleges `git switch -c`-t **nem** itt futtatod — azt a fázis a saját logikája szerint végzi (a `00` azonnal, a `01` a ciklusnév meghatározása UTÁN — BD5).
+<!-- INCLUDE:lang/git-preflight.md#PW3-soros-vagy-parhuzamos -->
 
-1. **Worktree-helyzet (PW1/PW3) — a branch-vizsgálat ELŐTT.** A tervezési ablak (`01`–`05`) párhuzamosítható külön `git worktree`-ben, ezért előbb azt kell tudni, hol állunk:
+- **A) Soros folytatás** — a felhasználó lezárja a jelenlegi ciklust (merge vagy PR a `## <sec:cv_merge_strategy>` szerint), majd **ő vált `main`-re** (a váltást az esetleges nyitott munka miatt ő végzi). Várj, amíg rendezi, aztán futtasd újra a scriptet.
+- **B) Párhuzamos tervezés worktree-ben** — a másik ciklus nyitva marad, ez a fázis egy **linked worktree**-ben fut. A ciklusszám a branch-scanből (BQ2) adódik, a ciklusnév viszont még nincs meg, ezért a worktree **detached** HEAD-del jön létre friss `origin/main`-en; a branch-et a fázis később, a BD5 szerint nyitja meg benne:
+  ```bash
+  git fetch origin
+  git worktree add --detach ../<projekt>-cNN origin/main
+  python3 <platform-scripts-mappa>/worktree-setup.py ../<projekt>-cNN   # PW4
+  ```
+  **PW4 — az eszköz-mappák pótlása (kötelező lépés).** A worktree csak a **git által követett** fájlokat kapja meg; az agentic eszközök konfigurációja (`.claude/`, `.agents/`, `.codex/`, `.cursor/`, `.github/`, `AGENTS.md`, `CLAUDE.md`, …) projektenként lehet gitignore-olt — ilyenkor az új worktree-ben **nincsenek meg az `as-*` skillek, a subagentek és a kapu-scriptek**, és az ott induló ágens vakon áll. A `worktree-setup.py` ezt pótolja: a fő worktree gyökeréből a **hiányzó** fájlokat másolja át (meglévőt soha nem ír felül és nem töröl, tehát idempotens). Ha valami mást is át kell hozni, `--extra <útvonal>` kapcsolóval bővíthető.
 
-   ```bash
-   git worktree list                 # melyik könyvtár melyik branch-en áll
-   git rev-parse --git-common-dir    # ha nem `.git`, akkor linked worktree-ben vagyunk
-   ```
+  **PW5 — átköltözés és STOP (a fázis itt véget ér).** Az ágens a jelenlegi mappához van kötve: a worktree létrehozása után ebben a munkamenetben **NE tervezz tovább**, ne hozz létre ciklusmappát és ne írj a roadmap-be. Add ki a lenti üzenetet — a **worktree ABSZOLÚT útvonalával** és az éppen használt eszköz **indítóparancsával** kitöltve —, majd **állj meg**:
 
-   - **Egyetlen worktree van** (a common-dir `.git`) → tovább a 2. ponthoz (normál út).
-   - **Linked worktree-ben vagyunk**, és a HEAD **már az aktuális ciklus branch-én** áll → ez **resume**: a worktree-t és a branch-et a felhasználó már létrehozta. `git switch -c`, `git switch` és `git pull` **tilos**, a 2. és 3. pontot **ugord át** — a leágazás már friss `origin/main`-ről történt.
-   - **Linked worktree-ben vagyunk detached HEAD-del, friss `origin/main`-en** (a worktree épp ehhez a ciklushoz készült — PW3/B) → az alap már friss: a 2. és 3. pontot **ugord át**, a ciklus branch-e a BD5 szerint, a ciklusnév meghatározása után jön létre itt.
-   - **Linked worktree-ben vagyunk egy idegen (másik ciklus) branch-én** → a 2. pont PW3 döntési kapuja következik, azzal a különbséggel, hogy az **A)** ág itt nem járható: a `main` a fő worktree-ben áll, ide nem lehet átváltani. Vagy a felhasználó lezárja a másik ciklust és visszaköltözik a fő worktree-be (a *Párhuzamos ciklusok* blokk PW2/2. lépése), vagy **B)** szerint nyit egy új worktree-t ehhez a ciklushoz.
+  <!-- INCLUDE:lang/git-preflight.md#PW3-worktree-ujrainditas -->
 
-   **Bármelyik linked-worktree ágon (PW4):** ellenőrizd, hogy az eszköz-mappa itt is megvan-e (`ls <platform-scripts-mappa>`). Ha hiányzik — mert a felhasználó kézzel hozta létre a worktree-t —, futtasd a pótlást a fő worktree-ből, és csak utána haladj tovább: `python3 <platform-scripts-mappa>/worktree-setup.py .` (a script a fő worktree-t magától megtalálja a közös git-mappából).
+  Az újraindítás után a fázis a **worktree-ben** fut le elölről: ott a `main`-re váltás elmarad (az a fő worktree-ben marad kicsekkolva), és a script ott `branch`-et ad (a leválasztott HEAD a friss `origin/main`-en áll).
 
-2. **Hol állunk? (BQ3 — idempotencia/resume):** `git branch --show-current`.
-   - **`main`-en vagyunk** → tovább a 3. ponthoz.
-   - **feature branch-en vagyunk** → hasonlítsd össze a branch nevét az **aktuális ciklus várt branch-nevével** (a `roadmap.md` folyamatban lévő ciklus-blokkjából / a ciklus mappanevéből):
-     - **Egyezik** → ez egy **resume**; a branch már létezik. **Nincs teendő** — folytasd ezen a branch-en, `git switch -c`-t **NE** futtass, és **ne** figyelmeztess.
-     - **Nem egyezik** → ez egy **másik, még le nem zárt ciklus** ága. **Ne** csak a `main`-re váltást kérd: ez **döntési kapu (PW3)**. Már az **első válaszodban**, **egyetlen** kérdésben ajánld fel mindkét utat, és várd meg a választ — addig ne kezdj tervezni:
+**Melyiket ajánld:** ha a másik ciklus még **nem zárható le** (nyitott munka, folyamatban lévő implementáció, `06`–`09` szakasz), a **B)** az ajánlott — a párhuzamosság határa a *Párhuzamos ciklusok* blokkban van leírva (a `06` nem indul, amíg egy másik ciklus worktree-je nyitva van, PW1/PW2). Ha a másik ciklus gyakorlatilag kész, az **A)** az egyszerűbb.
 
-       <!-- INCLUDE:lang/git-preflight.md#PW3-soros-vagy-parhuzamos -->
-
-       - **A) Soros folytatás** — a felhasználó lezárja a jelenlegi ciklust (merge vagy PR a `## <sec:cv_merge_strategy>` szerint), majd **ő vált `main`-re** (a váltást az esetleges nyitott munka miatt ő végzi). Várj, amíg rendezi, aztán tovább a 3. ponthoz.
-       - **B) Párhuzamos tervezés worktree-ben** — a másik ciklus nyitva marad, ez a fázis egy **linked worktree**-ben fut. A ciklusszám a branch-scanből (BQ2) adódik, a ciklusnév viszont még nincs meg, ezért a worktree **detached** HEAD-del jön létre friss `origin/main`-en; a branch-et a fázis később, a BD5 szerint nyitja meg benne:
-         ```bash
-         git fetch origin
-         git worktree add --detach ../<projekt>-cNN origin/main
-         python3 <platform-scripts-mappa>/worktree-setup.py ../<projekt>-cNN   # PW4
-         ```
-         **PW4 — az eszköz-mappák pótlása (kötelező lépés).** A worktree csak a **git által követett** fájlokat kapja meg; az agentic eszközök konfigurációja (`.claude/`, `.agents/`, `.codex/`, `.cursor/`, `.github/`, `AGENTS.md`, `CLAUDE.md`, …) projektenként lehet gitignore-olt — ilyenkor az új worktree-ben **nincsenek meg az `as-*` skillek, a subagentek és a kapu-scriptek**, és az ott induló ágens vakon áll. A `worktree-setup.py` ezt pótolja: a fő worktree gyökeréből a **hiányzó** fájlokat másolja át (meglévőt soha nem ír felül és nem töröl, tehát idempotens). Ha valami mást is át kell hozni, `--extra <útvonal>` kapcsolóval bővíthető.
-
-         **PW5 — átköltözés és STOP (a fázis itt véget ér).** Az ágens a jelenlegi mappához van kötve: a worktree létrehozása után ebben a munkamenetben **NE tervezz tovább**, ne hozz létre ciklusmappát és ne írj a roadmap-be. Add ki a lenti üzenetet — a **worktree ABSZOLÚT útvonalával** és az éppen használt eszköz **indítóparancsával** kitöltve —, majd **állj meg**:
-
-         <!-- INCLUDE:lang/git-preflight.md#PW3-worktree-ujrainditas -->
-
-         Az újraindítás után a fázis a **worktree-ben** fut le elölről: ott a `main`-re váltás elmarad (az a fő worktree-ben marad kicsekkolva), és a 3. pontot átugrod.
-
-       **Melyiket ajánld:** ha a másik ciklus még **nem zárható le** (nyitott munka, folyamatban lévő implementáció, `06`–`09` szakasz), a **B)** az ajánlott — a párhuzamosság határa a *Párhuzamos ciklusok* blokkban van leírva (a `06` nem indul, amíg egy másik ciklus worktree-je nyitva van, PW1/PW2). Ha a másik ciklus gyakorlatilag kész, az **A)** az egyszerűbb.
-
-3. **Friss és tiszta `main` (BQ4):** ha `main`-en vagyunk, a leágazás **előtt**:
-   - Ellenőrizd, van-e commitálatlan tartalom **vagy** nem-pusholt lokális commit (pl. `git status --short` + `git status -sb` ahead-jelzés, ill. `git log --branches --not --remotes`).
-   - **Ha van** → **ne** húzz `git pull`-t; kérd meg a felhasználót, hogy kezelje le (commit/push/stash), és várj, amíg a `main` tiszta.
-   - **Ha tiszta** → `git pull` (a remote-ot is frissíti, így a feature-branch-scan is friss állapotot lát — külön `git fetch` jellemzően nem kell).
-
-A branch-név a `conventions.md` `## <sec:cv_git_conventions>` **<field:f_branch_naming>** mezője szerint áll össze; alapból `feature/cycle-NN-<name>` (a **mappanév** ettől függetlenül mindig tisztán `cycle-NN-<name>`, prefix nélkül — BD3).
+A branch-név a `conventions.md` `## <sec:cv_git_conventions>` **<field:f_branch_naming>** mezőjének sablonja szerint áll össze; alapból `feature/cycle-NN-<name>` (a **mappanév** ettől függetlenül mindig tisztán `cycle-NN-<name>`, prefix nélkül — BD3).

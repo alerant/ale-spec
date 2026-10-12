@@ -49,7 +49,7 @@ Ez a folyamat **1. fázisa (0–9)**: 0-init · **1-ciklusok ←** · 2-spec · 
 
 Ha a 01 fázis félbeszakadt és új sessionban folytatódik:
 
-**Először a git-állapot (BQ3 — idempotencia, csak ha van verziókezelő).** A branch-nyitó preflight (fent) `git branch --show-current`-je ezt már eldönti; itt a következményei:
+**Először a git-állapot (BQ3 — idempotencia, csak ha van verziókezelő).** A branch-nyitó preflight (fent, `git-preflight.py --json`) `head` mezője ezt már eldönti (`main` · `own-cycle` · `foreign-cycle`); itt a következményei:
 
 ```
 Milyen branch-en vagyunk?

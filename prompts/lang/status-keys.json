@@ -2523,7 +2523,26 @@
       "mac_deploy_open": "A deploy még nincs kész: `{v1}: {v2}`. Javaslat: a spec kérdezési körében kérdezd meg, foglalkozzon-e vele ez a ciklus (igen → `/as-project-setup deploy`, vagy a ciklus maga építi meg); a ciklus emiatt nem áll meg.",
       "mac_undecided": "Ehhez a fázishoz ({skill}) szükséges mező még nincs eldöntve (`undecided`) a `conventions.md`-ben — a keret nem talál ki helyette értéket:",
       "mac_undecided_item": "`{v1}` — javaslat: döntsd el most; parancs: `{cmd}`",
-      "mac_undecided_tail": "A pótlás után ez a fázis újra indítható."
+      "mac_undecided_tail": "A pótlás után ez a fázis újra indítható.",
+      "gp_doc": "A branch-nyitó fázisok git-preflightja — a munkafa állapota egy hívásban.",
+      "gp_h_json": "a kimenet JSON-ban (a fázisok ezt olvassák)",
+      "gp_h_cycle": "a saját ciklus: a mappa neve vagy útja, vagy egy ágnév (alap: a roadmap legutolsó nyitott ciklusa)",
+      "gp_h_conventions": "a conventions.md útja (alap: a git gyökerében)",
+      "gp_h_main": "a fő branch neve (alap: a conventions.md `Fő branch` mezője, különben `main`)",
+      "gp_yes": "igen",
+      "gp_no": "nem",
+      "gp_summary": "git-preflight: VCS {vcs} · worktree {worktree} · HEAD {head} ({branch}) · piszkos fájl {dirty} · push-olatlan commit {unpushed} · friss fő branch {fresh}",
+      "gp_no_vcs": "Nincs verziókezelő: ebben a fázisban minden git-lépés kimarad (nincs ágnyitás, `git pull`, commit). Javaslat: folytasd a fázis nem-git teendőivel.",
+      "gp_dirty": "A munkafában {n} commitolatlan változás áll ({v1}). Javaslat: kérdezd meg a felhasználót egy kérdésben, commitoljuk-e most, vagy folytassuk; a leágazás csak tiszta munkafáról mehet.",
+      "gp_tools_missing": "Linked worktree-ben vagy, de az eszköz-mappa (skillek, subagentek, kapu-scriptek) hiányzik. Javaslat: pótold a fő worktree-ből, mielőtt továbbmész — parancs: `{cmd}`",
+      "gp_foreign": "A HEAD egy másik, még le nem zárt ciklus ágán áll (`{branch}`). Javaslat: tedd fel a soros / párhuzamos választást egy kérdésben (A: lezárjuk, és vissza a `{main}`-re · B: külön worktree ehhez a ciklushoz), és várd meg a választ; addig ne tervezz.",
+      "gp_resume": "A HEAD már a saját ciklus ágán áll (`{branch}`): ez folytatás. Javaslat: dolgozz ezen az ágon tovább — ágnyitás, `git switch` és `git pull` nem kell.",
+      "gp_push_first": "A `{main}` ágon {n} push-olatlan commit áll. Javaslat: kérd meg a felhasználót, hogy rendezze (push vagy áthelyezés), és várd meg — `git pull` és leágazás csak utána.",
+      "gp_pull": "A `{main}` nem friss: a távoli {n} committal előrébb jár. Javaslat: húzd be, utána jöhet a leágazás — parancs: `git pull --ff-only`",
+      "gp_branch_ready": "A `{main}` tiszta és friss: mehet a leágazás (a ciklus ágát a fázis nyitja meg, a ciklusnév után).",
+      "gp_branch_ready_linked": "Linked worktree, leválasztott HEAD a friss `origin/{main}`-en: mehet a leágazás itt (a ciklus ágát a fázis nyitja meg, a ciklusnév után).",
+      "gp_fetch_failed": "(Figyelmeztetés: a `git fetch` nem sikerült — {error} —, a frissességet most nem tudom ellenőrizni.)",
+      "gp_detached": "A HEAD leválasztott állapotban van, nem a `{main}`-en és nem egy ciklus ágán. Javaslat: kérd meg a felhasználót, hogy váltson a `{main}`-re (`git switch {main}`), vagy mondja meg, melyik ágon folytassuk."
     }
   },
   "en": {
@@ -5050,7 +5069,26 @@
       "mac_deploy_open": "The deploy is not ready yet: `{v1}: {v2}`. Recommendation: in the question round of the spec ask whether this cycle should deal with it (yes → `/as-project-setup deploy`, or the cycle builds it itself); the cycle does not stop because of it.",
       "mac_undecided": "A field this phase ({skill}) needs is not decided yet (`undecided`) in `conventions.md` — the framework does not make up a value for it:",
       "mac_undecided_item": "`{v1}` — recommendation: decide it now; command: `{cmd}`",
-      "mac_undecided_tail": "After filling it in, this phase can be started again."
+      "mac_undecided_tail": "After filling it in, this phase can be started again.",
+      "gp_doc": "The git preflight of the branch-opening phases — the state of the working tree in one call.",
+      "gp_h_json": "the output in JSON (the phases read this)",
+      "gp_h_cycle": "the own cycle: the folder name or path, or a branch name (default: the last open cycle of the roadmap)",
+      "gp_h_conventions": "the path of conventions.md (default: at the git root)",
+      "gp_h_main": "the name of the main branch (default: the `Main branch` field of conventions.md, otherwise `main`)",
+      "gp_yes": "yes",
+      "gp_no": "no",
+      "gp_summary": "git preflight: VCS {vcs} · worktree {worktree} · HEAD {head} ({branch}) · dirty files {dirty} · unpushed commits {unpushed} · main branch fresh {fresh}",
+      "gp_no_vcs": "No version control: every git step is skipped in this phase (no branch opening, `git pull`, commit). Recommendation: continue with the non-git tasks of the phase.",
+      "gp_dirty": "There are {n} uncommitted changes in the working tree ({v1}). Recommendation: ask the user in one question whether to commit them now, or to continue; branching off can only go from a clean working tree.",
+      "gp_tools_missing": "You are in a linked worktree, but the tool folder (skills, subagents, gate scripts) is missing. Recommendation: fill it in from the main worktree before you go on — command: `{cmd}`",
+      "gp_foreign": "HEAD is on the branch of another cycle that is not closed yet (`{branch}`). Recommendation: put the serial / parallel choice in one question (A: we close it, and back to `{main}` · B: a separate worktree for this cycle), and wait for the answer; do not plan until then.",
+      "gp_resume": "HEAD is already on the branch of the own cycle (`{branch}`): this is a resume. Recommendation: keep working on this branch — no branch opening, `git switch` or `git pull` is needed.",
+      "gp_push_first": "There are {n} unpushed commits on `{main}`. Recommendation: ask the user to sort them out (push or move), and wait — `git pull` and branching off only after that.",
+      "gp_pull": "`{main}` is not fresh: the remote is {n} commits ahead. Recommendation: pull it in, then the branching off can come — command: `git pull --ff-only`",
+      "gp_branch_ready": "`{main}` is clean and fresh: branching off can go (the phase opens the branch of the cycle, after the cycle name).",
+      "gp_branch_ready_linked": "Linked worktree, detached HEAD on the fresh `origin/{main}`: branching off can go here (the phase opens the branch of the cycle, after the cycle name).",
+      "gp_fetch_failed": "(Warning: `git fetch` failed — {error} —, I cannot check the freshness now.)",
+      "gp_detached": "HEAD is detached, not on `{main}` and not on the branch of a cycle. Recommendation: ask the user to switch to `{main}` (`git switch {main}`), or to say which branch to continue on."
     }
   }
 }

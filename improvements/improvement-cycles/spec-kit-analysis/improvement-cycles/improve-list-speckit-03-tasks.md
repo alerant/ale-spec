@@ -43,7 +43,7 @@
 - [x] `P2` — a `00` rövid beállítása: mag, javasolt-értékes tábla, próbák, minőségellenőrzés, sablon (`D1`, `D2`, `D3`, `D5`, `D6`); utána a kiinduló állapotok újragenerálása (`Q15`)
 - [x] `P3` — `/as-project-setup frissítés`, hatókör-őr (`D3`, `D4`)
 - [x] `P4` — a fázis belépője: `main-ahead-check.py` (jelölő → felfüggesztés → szükséges mezők), `context-check` egy hívás, a `02` deploy-figyelmeztetése, a deploy-literálok szöveges olvasói (`D2`, `D3`, `D7`)
-- [ ] `P5` — `git-preflight.py --json`, a `git-preflight.md` szűkítése (`D7`)
+- [x] `P5` — `git-preflight.py --json`, a `git-preflight.md` szűkítése (`D7`)
 - [ ] `P6` — `cycle-open.py`, a `01`, a `report-bug` és a `02` tartalékának szűkítése (`D6`)
 - [ ] `P7` — `phase-commit.py`, minden lezáró commit egy hívásra (`D8`, `D10`)
 - [ ] `P8` — `round-log.py --items-file / --findings-file`, `file-writes` szabály (`D9`)

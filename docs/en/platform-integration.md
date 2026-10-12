@@ -34,7 +34,7 @@ To set up the integrations, run the [`install.sh`](../../install.sh) or the [`in
 
 | Who runs a command | Where it runs | Is it affected by EX1 |
 |---|---|---|
-| `run-tests.py`, `round-log.py`, the gates | the **main agent** (the skill itself) | no — with the main agent the approval works |
+| `run-tests.py`, `round-log.py`, the gates, `git-preflight.py` (the pre-branching check of `00`/`01`, with a `git fetch`) | the **main agent** (the skill itself) | no — with the main agent the approval works |
 | the `as-test-runner` subagent | a subagent | **yes** — the fallback branch may be disabled |
 | the `[CHECK]` runs of `as-implement-fixer` / `as-review-fixer` | a subagent | **yes** — the fix is made, but the verification is left out |
 | the `git diff` of the `as-reviewer` | a subagent | **yes** — which is why the diff is handed over by the orchestrator as an input |
