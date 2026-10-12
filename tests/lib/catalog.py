@@ -88,4 +88,10 @@ def completeness_problems():
         for e in sorted(errs_ps):
             if not any(_covers(m, e) for m in t1p.get("errors", set())):
                 problems.append(f"T1′: az `install.ps1` hibaüzenetének nincs esete: {e!r}")
+    # A keret scriptjeinek ágai (T0/scripts): a gépies lépéseket átvevő scripteknek mindnek van esete.
+    from . import t0scripts
+    covered = {name.split("/", 1)[0] for name, _ in t0scripts.CASES}
+    for script in t0scripts.REQUIRED_SCRIPT_CASES:
+        if script not in covered:
+            problems.append(f"T0/scripts: a(z) `{script}.py` scriptnek nincs esete")
     return problems

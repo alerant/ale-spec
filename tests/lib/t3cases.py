@@ -125,6 +125,25 @@ FT_ROW = r"^- \[[ x]\] FT-\d+ — "
 
 # A láncon kívüli skillek esetei (pillanatképet nem hoznak létre).
 EXTRA = [
+    # A rövid projekt-beállítás: a mag kérdései, a javasolt értékes tábla egy jóváhagyása két
+    # `undecided` sorral (HTTPS, értesítés), és egy hatókörön kívüli kérés, amelyet a `00` nem
+    # hajt végre. A kapuk az `undecided` sort elfogadják (`--allow-undecided`), nélküle a
+    # `--deploy-state` `exit 2`.
+    Step(skill="00-project-setup", variant="mag", state="fixture", answers="00-project-setup-mag",
+         checks=[file("conventions.md"),
+                 grep("conventions.md", r"^\*\*{field:f_conventions_format}:\*\*\s*2\b"),
+                 grep("conventions.md", r"^\*\*{field:f_https_everywhere}:\*\*\s*`?undecided"),
+                 grep("conventions.md", r"^\s*-?\s*\*\*Notification channel:\*\*\s*`?undecided"),
+                 grep("conventions.md", r"\*\*{field:f_branch_naming}[^*]*:\*\*[^\n]*cycle-NN"),
+                 grep("conventions.md", r"Alapértelmezett flow|Default flow", present=False),
+                 gate("sonar_common.py", "check", "conventions.md"),
+                 gate("run-tests.py", "--deploy-state", "--allow-undecided", "--conventions", "conventions.md"),
+                 gate("run-tests.py", "--deploy-state", "--conventions", "conventions.md", expect=2),
+                 gate("run-tests.py", "--lint", "--table-source", "conventions", "--conventions", "conventions.md"),
+                 {"type": "output", "any": [r"/as-project-setup https", r"\$as-project-setup https"]},
+                 {"type": "output", "any": [r"/as-add-cycles", r"/as-quick-flow", r"\$as-add-cycles", r"\$as-quick-flow"]},
+                 cmd("bash", "-c", "git log -1 --name-only --format= | grep -q '^src/' && exit 1 || exit 0"),
+                 commit(r"00-project-setup"), CLEAN]),
     # A kérdezési kör és a feltevések: hiányos bemenetre a `02` legfeljebb öt kérdést tesz fel,
     # mindet indokkal és javaslattal, az apróságokat feltevésként; egyetlen `mind ok` válasz
     # után a spec `Tervezésre kész`, nyitott kérdés és feltevés nélkül.

@@ -599,5 +599,9 @@ CASES = [
 ]
 
 
+# A `T0/completeness` ezek esetét kéri számon (a script neve = az eset első tagja).
+REQUIRED_SCRIPT_CASES = ("main-ahead-check", "git-preflight", "cycle-open", "phase-commit", "round-log")
+
+
 def cases():
     return [Case(id=f"T0/scripts/{name}", layer="T0", run=fn) for name, fn in CASES]
