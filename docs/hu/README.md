@@ -8,9 +8,11 @@ A keretrendszer referencia-dokumentációja, témánként egy oldal. Az angol fa
 | oldal | mire válaszol |
 |---|---|
 | [Az Ale-spec SDLC](alespec-sdlc.md) | A fejlesztés teljes menete: ciklus és verzió, roll-forward és in-app verziózás, a hibajavítás útja, és hol ér véget a keret. |
-| [Teljes ciklus vs. quick flow](routes.md) | Melyik út illik a feladathoz — a döntési tábla, és a `/as-brainstorm` előszoba mindkettő előtt. |
+| [Teljes ciklus vs. quick flow](routes.md) | Melyik út illik a feladathoz — a döntési tábla, az apró út, és a `/as-brainstorm` előszoba mindkettő előtt. |
 | [Installáció](installation.md) | A teljes telepítés: a lépések, az öt támogatott platform, a két nyelvi tengely, és hogy mi kerül a projektbe. |
 | [Frissítés, eltávolítás, hibaelhárítás](upgrade.md) | Mit csinál az újratelepítés a módosított és az ütköző fájlokkal, hogyan távolítasz el vagy váltasz platformot, és mi a teendő, ha a telepítő megáll. |
+| [Fogalmak](concepts.md) | Miért spec-vezérelt fejlesztés, a fontos szavak egy táblában, és mit nem állít a keret. |
+| [Meglévő kódbázis](existing-project.md) | Az ale-spec bevezetése egy működő kódbázisba: a beállítás a kódból, a határolt első ciklus, a dokumentáció első felvétele, és mit ne tegyél elsőre. |
 | [Quick start](quick-start.md) | A működési elv röviden és az első ciklus végigvitele, a slash-parancsokkal. |
 | [CICD](centralized-ci.md) | A PR feladása utáni gépi kör: a lánc, a `.ci/` belépők, a szolgáltatói beállítások, a titkok és a hibakeresés. |
 | [Teljes alespec flow (00–09)](full-flow.md) | A sokfázisú út: a magas szintű ábra, a tesztelési pontok, és egy példa prompt-folyam egy cikluson át. |

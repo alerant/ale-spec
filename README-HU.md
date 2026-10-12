@@ -32,6 +32,7 @@
 | egy nagyon apró, viselkedést nem érintő változást (POC, gyors beavatkozás — éles kódhoz a quick-flow) | `/as-small-change <a változás egy mondatban>` | [Az apró út](docs/hu/routes.md) |
 | még nem tudod, mit és hogyan | `/as-brainstorm <a téma>` | [Ötletelés](docs/hu/routes.md) |
 | egy hibát bejelenteni | `/as-report-bug <a hiba leírása>` | [A hibajavítás útja](docs/hu/full-flow.md#bugfix-route) |
+| egy meglévő kódbázisba bevezetni a keretet | `/as-project-setup`, majd egy kicsi, határolt első ciklus | [Meglévő kódbázis](docs/hu/existing-project.md) |
 
 ## Előfeltételek
 
@@ -293,9 +294,11 @@ A részletes leírás témánként egy-egy oldalon él a [`docs/hu/`](docs/hu/RE
 | oldal | mire válaszol |
 |---|---|
 | [Az Ale-spec SDLC](docs/hu/alespec-sdlc.md) | A fejlesztés teljes menete: ciklus és verzió, roll-forward és in-app verziózás, a hibajavítás útja, és hol ér véget a keret. |
-| [Teljes ciklus vs. quick flow](docs/hu/routes.md) | Melyik út illik a feladathoz — a döntési tábla, és a `/as-brainstorm` előszoba mindkettő előtt. |
+| [Teljes ciklus vs. quick flow](docs/hu/routes.md) | Melyik út illik a feladathoz — a döntési tábla, az apró út, és a `/as-brainstorm` előszoba mindkettő előtt. |
 | [Installáció](docs/hu/installation.md) | A teljes telepítés: a lépések, az öt támogatott platform, a két nyelvi tengely, és hogy mi kerül a projektbe. |
 | [Frissítés, eltávolítás, hibaelhárítás](docs/hu/upgrade.md) | Mit csinál az újratelepítés a módosított és az ütköző fájlokkal, hogyan távolítasz el vagy váltasz platformot, és mi a teendő, ha a telepítő megáll. |
+| [Fogalmak](docs/hu/concepts.md) | Miért spec-vezérelt fejlesztés, a fontos szavak egy táblában, és mit nem állít a keret. |
+| [Meglévő kódbázis](docs/hu/existing-project.md) | Az ale-spec bevezetése egy működő kódbázisba: a beállítás a kódból, a határolt első ciklus, a dokumentáció első felvétele, és mit ne tegyél elsőre. |
 | [Quick start](docs/hu/quick-start.md) | A működési elv röviden és az első ciklus végigvitele, a slash-parancsokkal. |
 | [CICD](docs/hu/centralized-ci.md) | A PR feladása utáni gépi kör: a lánc, a `.ci/` belépők, a szolgáltatói beállítások, a titkok és a hibakeresés. |
 | [Teljes alespec flow (00–09)](docs/hu/full-flow.md) | A sokfázisú út: a magas szintű ábra, a tesztelési pontok, és egy példa prompt-folyam egy cikluson át. |
