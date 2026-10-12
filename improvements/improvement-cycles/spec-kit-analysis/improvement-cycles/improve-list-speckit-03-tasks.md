@@ -32,7 +32,8 @@
 - [x] validálás, 2. kör (`-validation.md`, „2. kör”): 17 lelet — 15 javítható átvezetve, 2 döntés kell → `Q14`, `Q15`
 - [x] `Q14` → a próba-telepítés két mezője: állapot (öt literál) és mód (`sandbox` / `local-cluster`) (`D2`)
 - [x] `Q15` → a kiinduló állapotok újragenerálása a `P2` után, és a záró futás előtt még egyszer, ha kell (`D13`)
-- [ ] validáló commit → `Végrehajtásra kész`
+- [x] validálás, 3. kör (szűkített): 10 lelet, mind javítható, átvezetve
+- [x] validáló commit → `Végrehajtásra kész`
 
 ## C. Végrehajtás
 

@@ -1,6 +1,6 @@
 # `list-speckit-03` — Rövid projekt-beállítás egy jóváhagyással, és a gépies git-lépések scriptbe
 
-> **Állapot:** `Specifikáció alatt` (2026-10-12) — a validálás két körének leletei átvezetve
+> **Állapot:** `Végrehajtásra kész` (2026-10-12) — három validálási kör, 51 lelet átvezetve, 7 döntés a Felhasználóval
 > **Branch:** `speckit-adoption`
 >
 > **A cél** (a Felhasználó, 2026-10-11): a spec-kit elemzés alapján négy körben átvenni, ami az ale-spec **használatát** olcsóbbá teszi, a szigor feladása nélkül (`../roadmap.md`). Ez a harmadik kör, két, egymást érintő változással:
@@ -45,10 +45,10 @@ A vázlat óta újramérve, a validálás (`-validation.md`) javításaival; a s
   | git (VCS, fő ág, ágnév, commit-formátum) | `01`, `02`, minden commitoló fázis | — |
   | merge-stratégia | `09` (a `01` csak a PW3 választásának szövegében) | — |
   | tech stack, struktúra, portok, env, elnevezés | minden fázis, szabad szövegként | — |
-  | architektúra | `03a`, `quick-flow`, `as-analyzer`, `review-checklist.md`, `quality-check-plan-code.md` | `analyze-gate-check.py` (`AT1`/`AT2`) |
+  | architektúra | `03a`, `03b` (`:259`), `quick-flow`, `as-analyzer`, `review-checklist.md`, `quality-check-plan-code.md` | `analyze-gate-check.py` (`AT1`/`AT2`) |
   | teszt-stack | `03b`, `as-test-runner` | — |
   | teszt-futtatás (KT1) | `03b`, `08`, `quick-flow`, `validate-quick-flow` | `run-tests.py`, `analyze-gate-check.py`, `validate-gate-check.py`, `test-inventory-check.py` |
-  | teszt-riport (TR3) | `03a`/`03b`, `05`, `06`, `07`, `manual-test-plan`, `validate-round.md`, `validate-steps.md`, `quality-check-tasks.md`, `as-test-runner` | `report-gate-check.py` (`exit 2` jelölő nélkül), `analyze-gate-check.py` |
+  | teszt-riport (TR3) | `03a`/`03b`, `05`, `06`, `07`, `08` (`:521–526`), `manual-test-plan`, `validate-round.md`, `validate-steps.md`, `quality-check-tasks.md`, `as-test-runner` | `report-gate-check.py` (`exit 2` jelölő nélkül), `analyze-gate-check.py` |
   | statikus ellenőrzések | `06`, `validate-steps.md` | `static-checks.py`, `sonar_common.py` |
   | Sonar, Sonar a PR-ben | `07`, `as-test-runner` | `sonar_common.py check`, `sonar_common.py ci-mode`, `static-checks.py`, `ci-run-review-merge.sh:738–758` |
   | Review and merge (PR submission, SDD mode, PR-kör kihagyása, értesítés) | `03a` (deploy-ág), `08`, `09`, `09a`, `09b`, `quick-flow`, `as-cycle-status` | `phase-close.py` (`exit 2`, `:206–208`), `cycle-status.py`, `notify.py`, `pr-round.py`, `ci-run-review-merge.sh:630`, `:799`, `:928` (a nem `yes` érték csendben „no”) |
@@ -56,7 +56,7 @@ A vázlat óta újramérve, a validálás (`-validation.md`) javításaival; a s
   | HTTPS | `03a`, `validate-quick-flow`, `quality-check-plan-code.md` | `run-tests.py --deploy-state` |
   | verziózás | `09` | `version-bump.py`; a `cycle-status.py --dry-run`-ja `VERSION` nélkül a sort elhagyja (`:600`) |
   | hibajelentés | `as-report-alespec-issue` | `alespec-issue.py` |
-  | referenciák, API-irányelv | `02`/`03`, `08`, `as-doc-sync-planner` | — |
+  | referenciák, API-irányelv | `08`, `as-doc-sync-planner` (a `02` csak a saját `<field:f_reference_impl>` mezőjét írja, `02:171`) | — |
   | **alapértelmezett flow** | **senki** (csak a `00` írja, `:48`, `:159`) | — |
 
   A `01` és a `02` tehát csak a git-szakaszt olvassa (a `01` a próba-telepítés „még nincs kitalálva” értékénél egy figyelmeztető sort ír, `01-add-cycles.md:37`).
@@ -85,10 +85,12 @@ A vázlat óta újramérve, a validálás (`-validation.md`) javításaival; a s
   - A „Kérdezési szabályok” (`:93–97`) erre íródnak át; a záró üzenet a nyitott (`undecided`) sorokat felsorolja, mindegyik mellett a pótlás parancsával.
 - **`LSK3-D2` — `undecided` és a deploy öt állapota: angol literálok, a belépő dönt** *(eldöntve, 2026-10-12, `Q2`, `Q9`)*.
   - **Literálok, fordítás nélkül** (mint a `PR submission` és az `SDD mode` értékei; nincs fordító-tábla): az általános „még nincs eldöntve” minden nem-mag mezőn **`undecided`**. A `status-keys.json`-ban csak a magyarázó és a megállási szöveg kap kulcsot, az `ui` csoportban (pl. `dp_undecided_hint`), az érték nem.
-  - **A deploy öt állapota**, mert a valódi dev deploy és a próba-telepítés eltérhet, két állapot-mezőn külön-külön: a dev deploy `<field:f_deploy_state>` mezője és a próba-telepítés **állapota** (`Próba-telepítés állapota` / `Trial deploy status`, `Q14`): `undecided` (még nem tudjuk, lesz-e) · `not-needed — <indok>` (nem kell) · `needed` (kell, a módja még nincs kitalálva) · `planned` (tudjuk, hogyan, még nincs megvalósítva; a megépítő ciklus tölti ki) · `ready` (kész). **A próba-telepítés módja külön mező** (`Próba-telepítés módja` / `Trial deploy mode`): `sandbox` · `local-cluster`, angol literál; `undecided` / `not-needed` állapotnál `—`. A parser jelzi az ellentmondást (`ready` vagy `planned` mód nélkül). A mai `kész` / `under construction` / `nincs`, a `még nincs kitalálva` és a `homokozó` / `helyi klaszter` értékek ezekre cserélődnek.
+  - **A deploy öt állapota**, mert a valódi dev deploy és a próba-telepítés eltérhet, két állapot-mezőn külön-külön: a dev deploy `<field:f_deploy_state>` mezője és a próba-telepítés **állapota** (`Próba-telepítés állapota` / `Trial deploy status`, `Q14`): `undecided` (még nem tudjuk, lesz-e) · `not-needed — <indok>` (nem kell) · `needed` (kell, a módja még nincs kitalálva) · `planned` (tudjuk, hogyan, még nincs megvalósítva; a megépítő ciklus tölti ki) · `ready` (kész). **A próba-telepítés módja külön mező** (`Próba-telepítés módja` / `Trial deploy mode`): `sandbox` · `local-cluster`, angol literál; `undecided` / `not-needed` / `needed` állapotnál `—`. A parser ellentmondásként jelzi a `ready` vagy `planned` állapotot mód nélkül, és a `needed` / `undecided` / `not-needed` melletti módot. A mai `kész` / `under construction` / `nincs`, a `még nincs kitalálva` és a `homokozó` / `helyi klaszter` értékek ezekre cserélődnek.
   - **Megfeleltetés a mai viselkedéshez:**
     - **Telepítőt építő ciklus** (`03a:328`, `03b:355`, `analyze-gate-check.py:2797–2867` `PH1`, `run-tests.py:1265`): `needed` és `planned` mellett (a mai `under construction` helyett).
     - **A `DA` kapu** (`analyze-gate-check.py:1358–1361`, `03a:304`): aktív, ha a dev deploy `ready`, vagy a próba-telepítés `ready` / `planned` / `needed`; az `undecided` és a `not-needed` nem kapcsolja be.
+    - **Próba-cél** (a mai `homokozó` / `helyi klaszter` ágai — `DA2`, `DA3`, `PS1`, `analyze-gate-check.py:1427–1453`, `run-tests.py:780` `rt_c137`, `:1210`, `validate-gate-check.py:919`, `03a:311`, `03b:357`): **csak a `ready` állapot** (a mód szerint `sandbox` sorral, kitöltött hookkal); a `needed` / `planned` / `undecided` / `not-needed` a mai „próba-cél nélkül” ágon megy (`package-smoke` a `Smoke-konfiguráció` mezővel, a `03a` maradék-kockázat mondata).
+    - **Hiányzó mező** (formátum-jelölős `conventions.md`-ben; ma a parser következtet, `doc_parsers.py:487–488`, és a `09:181` erre épül): a parser `exit 2`, javaslattal és a `/as-project-setup deploy` paranccsal; a `frissítés` hiányzó mezőre `ready`-t javasol, ha `Deploy parancs` van, különben `undecided`-et.
     - **A validálás próba-telepítése:** `ready` → fut; `not-needed` → nincs; `undecided` / `needed` / `planned` → kimondott kihagyás (a mai `validate-steps.md:192` ág), javaslattal.
     - **A `09` dev deploya** (`09-merge-deploy-test.md:178–182`): `ready` → fut; `not-needed` → nincs deploy; `undecided` / `needed` / `planned` → a mai `under construction` ág (kimondott kihagyás), a záró üzenet a `/as-project-setup deploy` javaslatával.
     - **A `02`:** ha bármelyik deploy-mező `undecided` / `needed` / `planned`, figyelmeztet, és a kérdezési körében javaslattal megkérdezi, foglalkozzon-e vele ez a ciklus (igen → `/as-project-setup deploy`, vagy a ciklus maga építi meg). Az állapotot a belépő script adja (`LSK3-D7`): a `main-ahead-check.py --skill write-spec` egy nem megállító figyelmeztető sort ír (`exit 0`) a mezővel, az állapottal, a javaslattal és a paranccsal; a `02` ezt viszi a kérdezési körébe. A `01:37` figyelmeztető sora ide költözik. A ciklus nem áll meg a deploy miatt.
@@ -98,17 +100,18 @@ A vázlat óta újramérve, a validálás (`-validation.md`) javításaival; a s
 
     | Skill (normalizált) | Szükséges nem-mag mezők |
     |---|---|
-    | `write-spec` | referenciák (+ a deploy-figyelmeztetés, nem megállító) |
+    | `write-spec` | — (csak a deploy-figyelmeztetés, nem megállító) |
     | `write-code-plan` | architektúra, HTTPS, teszt-riport, Review and merge (a deploy-ághoz) |
-    | `write-test-plan`, `write-tasks`, `implement`, `manual-test-plan` | teszt-riport |
+    | `write-test-plan` | teszt-riport, architektúra (`Teszt-következmény`, `03b:259`) |
+    | `write-tasks`, `implement`, `manual-test-plan` | teszt-riport |
     | `analyze`, `validate` | teszt-riport, architektúra (az ágenseik miatt) |
     | `validate-quick-flow` | teszt-riport, HTTPS |
     | `quick-flow` | architektúra, Review and merge |
-    | `doc-sync` | referenciák, API-irányelv, PR submission |
-    | `merge-deploy-test` | merge-típus, verziózás, HTTPS |
+    | `doc-sync` | referenciák, API-irányelv, PR submission, teszt-riport (`08:521–526`) |
+    | `merge-deploy-test` | Review and merge (PR submission, `09:54–56`), verziózás, HTTPS |
     | `create-pr`, `merge` | Review and merge (PR submission, PR-kör kihagyása, Sonar a PR-ben, értesítés), verziózás |
 
-    A `context-check`-et be nem emelő skillek közül a `report-alespec-issue`-t az `alespec-issue.py` (a script-olvasók között), a `report-bug`-ot a saját hívása (`LSK3-D7`) védi; a `brainstorm`, az `export-doc` és a `version` nem olvas nem-mag mezőt.
+    A `context-check`-et be nem emelő skillek közül a `report-alespec-issue`-t az `alespec-issue.py` védi (a script-olvasók között); a `report-bug`, a `brainstorm`, az `export-doc` és a `version` nem olvas nem-mag mezőt (a `report-bug` a formátum-jelölőt a saját hívásával vizsgálja, `LSK3-D7`).
   - **Minden üzenet** a mező mellett a javasolt lépést és a pontos parancsot adja (vezérelv); a parancs a `lang_keys.commands()`-on át íródik ki (a Codex `$as-…` alakja).
 - **`LSK3-D3` — formátum-jelölő és vezetett frissítés** *(eldöntve, 2026-10-12, `Q3`, `Q4`)*.
   - A `conventions.md` elején gépi sor: `**<field:f_conventions_format>:** 2` (új kulcs); az új `00` írja.
@@ -135,15 +138,15 @@ A vázlat óta újramérve, a validálás (`-validation.md`) javításaival; a s
     | `01-repair` | `cycle-NN: 01-cycles` | csak `specs/roadmap.md` (`01:453`) | nem | `01` |
     | `02` | `cycle-NN: 02-spec` | mappa (+ `specs/roadmap.md`, ha a spec `TMP-NN` sort deklarál — a script a spec-ből méri, `02:411`) | igen | `02` |
     | `03a` / `03b` / `04` | `cycle-NN: 03a-code-plan` / `03b-test-plan` / `04-tasks` | mappa | igen | `03a` / `03b` / `04` |
-    | `05` | `cycle-NN: 05-analyze` | mappa (a hurok két saját commit-blokkja is, `05:648`, `:670`) | igen | `05` |
+    | `05` | `cycle-NN: 05-analyze` | mappa (a hurok két saját commit-blokkja is, `05:648`, `:670`) | nem (a hurok fixer-enkénti hívása a skillben marad, `05:468`) | `05` |
     | `06` | `--message` (`cycle-NN: 06-implement - kész, validálásra kész`) | a négy út: `tasks.md`, `cycle-status.md`, `ale-spec.version`, `test-report/implement/` (`06:436–439`) | nem | `06` |
     | `07` | `cycle-NN: 07-validate` | mappa + a módosított követett fájlok (`git add -u`) + `--add` (`07:382–386`) | nem | `07` |
-    | `08` | `cycle-NN: 08-doc-sync` (`--rerun` → `(újrafuttatás)`, `08:147`) | a mappa érintett fájljai + `docs-generated/` + README-k + `specs/test-conventions.md` (`08:902`) | nem | `08` |
+    | `08` | `cycle-NN: 08-doc-sync` (`--rerun` → `(újrafuttatás)`, `08:147`) | előtte `alespec-version --stamp --phase 08-doc-sync` (`08:901`); a mappa érintett fájljai + `docs-generated/` + README-k + `specs/test-conventions.md` (`08:902`) | nem | `08` |
     | `manual-test-plan` | `cycle-NN: manual-test-plan` | a `tasks.md` hurok-markere (`[analyze-loop]` / `[validate-loop]`) mellett csak a `manual-test-plan.md`, különben a mappa (`manual-test-plan.md:221`) | nem | nincs |
     | `quick-flow-1` / `quick-flow-2` | `--message` (a `conventions.md` commit-formátuma) | mappa | igen | nincs (a fázishatár üzenete a skillé) |
     | `quick-flow-impl` | `--message` | mappa + a módosított követett fájlok + `--add`; előtte `alespec-version --stamp` | nem | `quick-flow` |
-    | `validate-quick-flow` | `--message` | mappa + a módosított követett fájlok + `--add` (`validate-quick-flow.md:252–254`) | nem | `validate-quick-flow` |
-    | `synchronize-cycle` | `cycle-NN: synchronize-cycle` | a `suspended.md` törlése (`synchronize-cycle.md:74–75`) | nem | nincs |
+    | `validate-quick-flow` | `--message` | előtte `alespec-version --stamp --phase validate-quick-flow` (`:251`); mappa + a módosított követett fájlok + `--add` (`validate-quick-flow.md:252–254`) | nem | `validate-quick-flow` |
+    | `synchronize-cycle` | `cycle-NN: synchronize-cycle` | a `suspended.md` törlése (`synchronize-cycle.md:74–75`) | nem | `synchronize-cycle` (a commitoló A ágon; a többi ág a mai záró üzenetével, commit nélkül; `lang/hu/synchronize-cycle.md:16`, `:31`, `:46`) |
     | `report-bug-presuspend` | `--message` (`cycle-NN: <fázis-tag> — felfüggesztés előtt`) | a futó ciklus commitolatlan munkája a mappában (`report-bug.md:104`) | nem | nincs |
     | `report-bug-suspend` | `cycle-NN: suspended (report-bug)` | csak a `suspended.md` | nem | nincs |
     | `report-bug-fix` | `cycle-NN: report-bug XX` | csak a `bugfix-XX/` (`report-bug.md:91`) | nem | `report-bug` |
@@ -211,7 +214,7 @@ A vázlat óta újramérve, a validálás (`-validation.md`) javításaival; a s
 - **`E5`** grep a telepített és a forrás-skillekre: `git switch -c` parancs-alakban (kódblokkban vagy backtickben, utána ágnévvel) csak a `00`-ban (`feature/project-setup`) marad — a tiltó említések (`git-preflight.md`, `01-add-cycles.md` resume-szabálya) nem találatok; ciklusmappát lezáró kézi `git add`/`git commit` nem marad — kivétel a `06` task-commitja, a `09` család, a `00` és a `report-alespec-issue`; a `phase-commit.md`-ben a „régi telepítés … kimarad” mondat nincs.
 - **`E6`** `git-preflight.py --json` a négy ágat (fő ág, saját ciklus, idegen ciklus, leválasztott worktree), a piszkos fát, a push-olatlan commitot és a `main_fresh`-t helyesen jelzi, és nem húz; a `main-ahead-check.py` a `suspended.md`-t `exit 1`-gyel jelzi `--skill as-merge-deploy-test`-tel és No-VCS projektben `--cycle`-lel is; a `report-bug` felfüggesztett ciklus mellett nem áll meg (T0).
 - **`E7`** Egy backticket, `$`-t és idézőjelet tartalmazó `JAVÍTVA:` sor és egy `wontfix` sor a `round-log.py fix --items-file` után sértetlenül áll a riportban; a régi `--item` kapcsoló hibát ad (T0).
-- **`E8`** `phase-commit.py`: a fázistábla minden sora a várt utakat stage-eli és a várt üzenettel commitol (a `phase-close` farkával, ahol kell); `OUTSIDE` mellett `exit 1`, commit nélkül; `--keep` után zöld; hiányzó `secrets-check.py` mellett `exit 2` (T0).
+- **`E8`** `phase-commit.py`: a fázistábla minden sora a várt utakat stage-eli és a várt üzenettel commitol (a `phase-close` farkával, ahol kell; a `08`, a `validate-quick-flow` és a `quick-flow-impl` sorában a verzió-bélyeggel); `OUTSIDE` mellett `exit 1`, commit nélkül; `--keep` után zöld; hiányzó `secrets-check.py` mellett `exit 2` (T0).
 - **`E9`** A Python-választás T1/T1′-esetei zöldek (a 3.8-as csonk elutasítva, a `py -3` választva); a telepített fában csak a kiválasztott előtag áll (T0); a 11 termék-script `PYTHONIOENCODING=cp1252` alatt nem dob `UnicodeEncodeError`-t (T0).
 - **`E10`** A telepített `as-quick-flow` legfeljebb 445 sor mindkét prompt- és projekt-nyelven (ma 442/444).
 - **`E11`** grep: `f_default_flow`, `Alapértelmezett flow`, `Default flow`, `Flow-választás`, `Flow selection`, `flow-kerdes`, valamint a régi deploy-értékek (`under construction`, `még nincs kitalálva`, `not decided yet`, `homokozó`, `helyi klaszter`) nem marad a `prompts/`, a `docs/` és a `tests/answers/` alatt.
@@ -375,7 +378,8 @@ refresh_states:
 - 2026-10-11 — vázlat a spec-kit elemzés roadmapjából (C kör).
 - 2026-10-12 — `Vázlat` → `Specifikáció alatt`; a 2. szakasz újramérve az `f2d2e56`-on (új leletek: a `01`/`02` csak a git-szakaszt olvassa; az `Alapértelmezett flow` mezőt senki nem olvassa; a `conventions.md`-ben nincs formátum-jelölő; a kézi lezáró commitok; a csendes kihagyás csak a `phase-commit.md`-ben; a valódi Python-minimum 3.9; cp1252-hibák). A vázlat `D2`/`D3`-ja (`később` érték, a felelős fázis saját kérdése) a Felhasználó jelzésére a B kör mintájára cserélve (`Q2`); a kör nem visszafelé kompatibilis (`Q3`). `Q1`–`Q8` egyenként, `FT-01`–`FT-09` egy jóváhagyásban lezárva. Felvétel: `d1ee425`.
 - 2026-10-12 — validálás (`-validation.md`, részletes): 24 lelet — 19 javítható (átvezetve), 5 döntés kell → `Q9`–`Q13` a Felhasználóval egyenként lezárva. A legnagyobb változások: a „még nincs eldöntve” angol literál lett (`undecided`), a deploy öt állapottal, két mezőn; a fázisok megállása a belépő scriptbe került (skill → szükséges mezők tábla) a skillek szövege helyett; a `phase-commit.py` fázistáblája; a sablon-alakú ágnév; a telepítő írja be a Python-parancsot. Új vezérelv a Felhasználótól: minden üzenet és kérdés ajánlással és a pontos lépéssel. Köztes commit: `ea65ed5`.
-- 2026-10-12 — validálás, 2. kör (`-validation.md`, „2. kör”): 17 lelet — 15 javítható (átvezetve: a deploy-megfeleltetés, a szöveges olvasók a `P4`-ben, a `lang-parity-check.py` táblái, a script-hívások rögzített kimenete, a teljes fázistábla, a skill → szükséges mezők tábla, a `main-ahead-check.py` No-VCS útja és a `report-bug`, a `02` figyelmeztetésének forrása, az `E2`/`E14` mérhetősége, a `sonar_common`, a számok, a `-tasks.md`, a 9. szakasz deploy-literáljai, a `paths:`), 2 döntés kell → `Q14`, `Q15`.
+- 2026-10-12 — validálás, 2. kör (`-validation.md`, „2. kör”): 17 lelet — 15 javítható (átvezetve: a deploy-megfeleltetés, a szöveges olvasók a `P4`-ben, a `lang-parity-check.py` táblái, a script-hívások rögzített kimenete, a teljes fázistábla, a skill → szükséges mezők tábla, a `main-ahead-check.py` No-VCS útja és a `report-bug`, a `02` figyelmeztetésének forrása, az `E2`/`E14` mérhetősége, a `sonar_common`, a számok, a `-tasks.md`, a 9. szakasz deploy-literáljai, a `paths:`), 2 döntés kell → `Q14`, `Q15`. Köztes commit: `1d30e67`.
+- 2026-10-12 — validálás, 3. kör (szűkített: a 2. kör óta új részek): 10 lelet, mind javítható, átvezetve (a próba-cél csak `ready` mellett; a `needed` módja `—`; a hiányzó deploy-mező; a skill-tábla `write-spec`, `write-test-plan`, `doc-sync`, `merge-deploy-test` sora; a fázistábla `05`, `08`, `validate-quick-flow`, `synchronize-cycle` sora; a `report-bug` mondata) → `Végrehajtásra kész`.
 
 ## 8. Végrehajtási utasítás
 
