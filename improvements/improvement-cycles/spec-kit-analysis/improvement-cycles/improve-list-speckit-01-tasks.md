@@ -19,8 +19,18 @@
 - [x] `Q5` → a telepítő sem foglalkozik a régi telepítésekkel; lista nélkül megáll, a kézi takarító listák kivezetve (`D3`, `D4`, `D12`, `E12`)
 - [x] `D1`–`D10` egyenként elfogadva; a `D10` platform-méréssel (Claude + Copilot); `D11` módosítással (a doksi nem visszafelé kompatibilis)
 - [x] a Dokumentáció szakasz grep-méréssel (9.)
-- [x] a 6.1 Tesztelés: a `--auto --dry-run` hatóköre (teljes mátrix, 953 eset, ~54 perc)
-- [ ] validálás (`improvement-validator`, `-validation.md`), a leletek lezárása → `Végrehajtásra kész`
+- [x] a 6.1 Tesztelés: a `--auto --dry-run` hatóköre (teljes mátrix, 953 eset, ~37 perc)
+- [x] `Q6` → az `as-` átnevezés a forrásban (`D12`)
+- [x] `Q7` → a quick-flow egy sorral rövidebb, ≤ 445 marad (`D10`, `P9`, `E13`)
+- [x] `Q8` → a gyökérbe írt közös keretfájlok a platform listájában, eltávolításkor egyeztetéssel; a `.gitignore` sorai maradnak (`D2`, `D5`)
+- [x] `Q9` → a centralizált CI `--force`-a sem írja felül a projekt fájlját; a doksi a teendőt kimondja (`D6`, `E12`)
+- [x] `Q10` → lista nélkül minden létező célfájl ütköző (`D6`)
+- [x] validálás (`improvement-validator`, `-validation.md`): 23 lelet, 18 javítva, 5 → `Q6`–`Q10` (első kör)
+- [x] `Q11` → a kereté: saját lista, bármely más platform listája, rögzített keret-útvonal; több platform egymás után ütközés nélkül (`D6`, `E14`)
+- [x] `Q12` → eltávolításkor a `settings.json` és a `.gitignore` titok-tiltása marad (`D5`)
+- [x] második validálási kör: 9 lelet, 7 javítva, 2 → `Q11`, `Q12`
+- [x] `Q13` → a hash közös frissítése csak a rögzített keret-útvonalakra; más közös utat a telepítés kivesz a másik platform listájából (`D6`, `D8`, `E14`)
+- [x] harmadik (utolsó) validálási kör: 11 lelet, 10 javítva, 1 → `Q13`; → `Végrehajtásra kész`
 
 ## C. Végrehajtás
 
@@ -29,12 +39,26 @@
 - [ ] `P3` — a nyilvántartás fájllistája: `write_tracked()`, `schema: 2`, a három fájlfajta, `source_url` (`D2`, `D7`)
 - [ ] `P4` — `--plan` a helperben; módosítás-felismerés, takarítás, a lista nélküli telepítés megállítása; a kézi takarító listák kivezetése (`D3`, `D4`)
 - [ ] `P5` — `--uninstall` / `-Uninstall` (`D5`)
-- [ ] `P6` — névütközés, `--force` sem írja felül a projekt fájlját (`D6`)
-- [ ] `P11` — a subagentek `as-` előtagja: átnevezés, hivatkozások (kézzel ellenőrizve), `models.json`, `AGENT_MODEL_KEYS`, `descriptions.json`, referencia-jegyzék (`D12`)
+- [ ] `P6` — névütközés: a keret fájlja a saját / más platform listája vagy rögzített útvonal; a projekt fájlját a `--force` sem írja felül; több platform ütközés nélkül (`D6`)
+- [ ] `P11` — a subagentek `as-` előtagja: átnevezés, hivatkozások (kézzel ellenőrizve), `models.json`, `AGENT_MODEL_KEYS`, `READONLY_AGENTS`, `_ANTIGRAVITY_LEGACY_NO_GLOB`, `descriptions.json`, `product-text-check.py` PT7 + `RETIRED`, referencia-jegyzék (`D12`)
 - [ ] `P7` — `/as-version --verify` és `--check` (`D7`)
-- [ ] `P9` — `argument-hints.json`, a Claude- és a Copilot-ágon a frontmatterbe (`D10`)
-- [ ] `P8` — a Codex hívási alakjának mérése interaktív munkamenetben; ha kell, `$`-csere a Codex-ágon és a `phase-close.py`-ban (`D8`)
+- [ ] `P9` — `argument-hints.json`, a Claude- és a Copilot-ágon a frontmatterbe, a `lang-parity-check.py` új ellenőrzése; a quick-flow ≤ 445 sor (`D10`)
+- [ ] `P8` — a Codex hívási alakjának mérése interaktív munkamenetben; ha kell, `$`-csere a Codex-ágon és a parancsot kiíró scriptekben (`D8`)
 - [ ] `P10` — `upgrade.md`, az `installation.md` ⚠ dobozainak törlése, a doksi a 9. szakasz szerint (`D11`)
+- [ ] `E1` bash 3.2 konténerben zöld, `.ps1` BOM, a három őr
+- [ ] `E2` a nyilvántartás fájllistája
+- [ ] `E3` módosított fájl: megállás / `--force`
+- [ ] `E4` a megszűnt fájl takarítása
+- [ ] `E5` `--uninstall`
+- [ ] `E6` ütköző projektfájl, `--force` sem írja felül
+- [ ] `E7` `--verify`, `--check`, `source_url` hitelesítő adat nélkül
+- [ ] `E8` a Codex hívási alakja mérve
+- [ ] `E9` státuszsor, `demo/to-be-reviewed/`, symlink, zip-verzió
+- [ ] `E10` `upgrade.md`, nincs migrációs doboz
+- [ ] `E11` `as-` előtagú subagentek
+- [ ] `E12` lista nélküli telepítés megáll
+- [ ] `E13` `argument-hint` platformonként
+- [ ] `E14` több platform egy projektben, ütközés nélkül
 - [ ] a kör tesztjei: `python3 tests/run-framework-test.py --auto --plan improvements/improvement-cycles/spec-kit-analysis/improvement-cycles/improve-list-speckit-01.md` zöld
 - [ ] `Végrehajtás kész`
 
