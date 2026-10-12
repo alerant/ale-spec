@@ -32,6 +32,8 @@ Ez **nem fázis**, hanem segédparancs, az `as-brainstorm` mintájára: bármiko
 
 <!-- INCLUDE:shared/path-format.md -->
 
+<!-- INCLUDE:shared/untrusted-input.md -->
+
 > **Ebben a skillben a fenti kapu csak ott ellenőrzés, ahol van tervezési dokumentum:** futtasd a ciklus mappáján, ha az már tartalmaz `spec.md` / `spec-plan.md` / `plan.md` / `tasks.md` fájlt; egy frissen létrehozott hibajavító ciklus mappájában egy sincs, és ott a kapu `exit 2`-vel megáll („nincs tervezési dokumentum”) — ez **nem** hiba. A `bug-report.md` útvonalaira ugyanez a szabály érvényes.
 
 ---

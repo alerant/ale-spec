@@ -10,6 +10,7 @@ subagents:
 shared:
   - "shared/path-format.md"
   - "shared/subagent-missing.md"
+  - "shared/untrusted-input.md"
 ---
 # Brainstorm — feltáró ötletelés és közös tervezés
 <!-- INCLUDE:lang/output-language.md#output-language -->
@@ -39,6 +40,8 @@ Ez **nem fázis**, hanem segédparancs: bármikor hívható — új projektben, 
 A tervek illusztrálására **vázlat és pszeudó-kód szabad** a munkafájlban (rövid, pár soros blokk); **működő kódot ne írj**, se a munkafájlba, se a kódbázisba. Ha a felhasználó menet közben kódot kér: jelezd, hogy ez már a flow dolga, és javasold a megfelelő belépőt (`/as-quick-flow` vagy `/as-add-cycles`).
 
 <!-- INCLUDE:shared/path-format.md -->
+
+<!-- INCLUDE:shared/untrusted-input.md -->
 
 ---
 

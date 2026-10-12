@@ -64,6 +64,8 @@ Az első a következő szabad útvonalat adja (`.alespec-issues/NN-<rövid-név>
 
 ## 4. Az elemzés — a sablon szerint
 
+<!-- INCLUDE:shared/untrusted-input.md -->
+
 <!-- INCLUDE:lang/report-alespec-issue.md#sablon -->
 
 - **Tény és következtetés külön:** minden állítás mellett forrás (`fájl:sor`, commit, hibaleírás, riport-kör), vagy `(következtetés)`.

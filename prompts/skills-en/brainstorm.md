@@ -10,6 +10,7 @@ subagents:
 shared:
   - "shared/path-format.md"
   - "shared/subagent-missing.md"
+  - "shared/untrusted-input.md"
 ---
 # Brainstorm — exploratory ideation and joint planning
 <!-- INCLUDE:lang/output-language.md#output-language -->
@@ -39,6 +40,8 @@ This is **not a phase**, but a helper command: it can be called any time — in 
 To illustrate plans, **sketches and pseudo-code are allowed** in the working file (short, a few-line block); **do not write working code**, neither in the working file nor in the codebase. If the user asks for code mid-conversation: indicate that this is the flow's job, and suggest the right entry point (`/as-quick-flow` or `/as-add-cycles`).
 
 <!-- INCLUDE:shared/path-format.md -->
+
+<!-- INCLUDE:shared/untrusted-input.md -->
 
 ---
 

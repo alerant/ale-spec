@@ -64,6 +64,8 @@ The first gives the next free path (`.alespec-issues/NN-<short-name>.md`, the se
 
 ## 4. The analysis — by the template
 
+<!-- INCLUDE:shared/untrusted-input.md -->
+
 <!-- INCLUDE:lang/report-alespec-issue.md#sablon -->
 
 - **Fact and inference apart:** next to every statement a source (`file:line`, commit, failure description, report round), or `(inference)`.

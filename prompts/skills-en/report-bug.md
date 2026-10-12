@@ -32,6 +32,8 @@ This is **not a phase** but a helper command, on the pattern of `as-brainstorm`:
 
 <!-- INCLUDE:shared/path-format.md -->
 
+<!-- INCLUDE:shared/untrusted-input.md -->
+
 > **In this skill the gate above is a check only where design documents exist:** run it on the cycle folder if it already holds `spec.md` / `spec-plan.md` / `plan.md` / `tasks.md`; a freshly created bugfix cycle folder holds none, and there the gate stops with `exit 2` ("no design document") — that is **not** an error. The paths inside `bug-report.md` follow the same rule.
 
 ---
