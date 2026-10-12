@@ -11,7 +11,7 @@
 
 ## B. Specifikáció
 
-- [x] a 2. szakasz újramérése a `speckit-adoption` `f2d2e56`-on; új leletek: a `01`/`02` csak a git-szakaszt olvassa, a munkamód-mezőt senki, nincs formátum-jelölő, 13 skill kézi lezáró commitja, Python-minimum 3.9, cp1252-hibák
+- [x] a 2. szakasz újramérése a `speckit-adoption` `f2d2e56`-on; új leletek: a `01`/`02` csak a git-szakaszt olvassa, a flow-mezőt senki, nincs formátum-jelölő, a kézi lezáró commitok, Python-minimum 3.9, cp1252-hibák
 - [x] `Q1` → a mag: git (merge-stratégiával, access-próbával), stack, teszt-stack, teszt-futtatás, Sonar, szkennerek; a CI/CD-átállás külön téma (`D1`)
 - [x] `Q2` → B-minta a `00`-ban; „még nincs eldöntve” bármelyik nem-mag sorra; a fázis megáll és a `00`-ra irányít (`D1`, `D2`)
 - [x] `Q3` → nem visszafelé kompatibilis; a projekt fájljait a felhasználóval javíttatjuk (`D3`, `D9`)
@@ -23,7 +23,13 @@
 - [x] `FT-01`–`FT-09` egy jóváhagyásban (`D4`–`D6`, `D9`–`D12`)
 - [x] a Dokumentáció szakasz grep-méréssel (9.)
 - [x] a 6.1 Tesztelés: a `framework-test` blokk; a `--auto --dry-run` hatóköre (teljes mátrix, 998 eset, ~34,1 perc)
-- [ ] validálás (`improvement-validator`, `-validation.md`) → `Végrehajtásra kész`
+- [x] validálás, 1. kör (`-validation.md`, részletes): 24 lelet — 19 javítható átvezetve, 5 döntés kell → `Q9`–`Q13`
+- [x] `Q9` → `undecided` és a deploy öt állapota angol literálként, két mezőn; a `02` figyelmeztet és kérdez; vezérelv: ajánlás és parancs minden üzenetben (`D2`)
+- [x] `Q10` → a `phase-commit.py` fázistáblája dönti el a commit tartalmát (`D8`)
+- [x] `Q11` → a quick-flow megvalósítás-záró commitja is a scripten (`D8`, `D12`)
+- [x] `Q12` → sablon-alakú ágnév, `--jira`; a régit a `frissítés` fordítja (`D3`, `D6`)
+- [x] `Q13` → a telepítő írja be a Python-parancsot a telepített fába (`D11`)
+- [ ] validálás, 2. kör (a `D2`, `D7`, `D8` érdemi változása miatt) → `Végrehajtásra kész`
 
 ## C. Végrehajtás
 
@@ -39,6 +45,23 @@
 - [ ] `P10` — quick-flow (7/o), méret ≤ 445 (`D12`)
 - [ ] `P11` — `T0/scripts/*`, T1/T1′ Python-esetek, a T3 új `00`-esete és válaszlapjai; az állapotok újragenerálása a munka végi közös futás előtt (`D13`)
 - [ ] `P12` — dokumentáció a 9. szakasz szerint, meta-prompt
+
+### Elfogadási próbák
+
+- [ ] `E1` — az új T3-eset (`00-project-setup.mag`) zöld, ≤ 8 válasz, két `undecided` sor — a munka végi közös futásban
+- [ ] `E2` — az `undecided` olvasói `exit 2` javaslattal és paranccsal; a deploy nem kész állapotainál kimondott kihagyás (T0)
+- [ ] `E3` — régi formátum → `exit 1` a fő ágon, `as-merge`-dzsel, CI-ben (T0); a `frissítés` kézi próbája
+- [ ] `E4` — `cycle-open.py` (T0)
+- [ ] `E5` — grep: `git switch -c` és kézi lezáró commit nem marad (a kivételekkel)
+- [ ] `E6` — `git-preflight.py` négy ága; felfüggesztés `as-merge-deploy-test`-tel és No-VCS-ben (T0)
+- [ ] `E7` — `round-log.py --items-file` (T0)
+- [ ] `E8` — `phase-commit.py` fázistábla, `OUTSIDE`, `--keep`, hiányzó script (T0)
+- [ ] `E9` — Python-választás (T1/T1′), a telepített előtag és a cp1252 (T0)
+- [ ] `E10` — quick-flow ≤ 445 sor
+- [ ] `E11` — grep: a flow-mező és a régi deploy-értékek nem maradnak
+- [ ] `E12` — paritás, termék-szöveg, doksi-fa, improvement-status, T0 zöld
+- [ ] `E13` — hatókör-őr (grep + az `E1` esetén nincs új forrásfájl)
+- [ ] `E14` — a `02` deploy-figyelmeztetése és az üzenetek javaslata (grep + T0)
 
 ## D. Beolvasztás
 
