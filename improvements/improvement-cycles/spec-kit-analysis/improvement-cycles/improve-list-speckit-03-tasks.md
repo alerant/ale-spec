@@ -50,25 +50,25 @@
 - [x] `P9` — Python-választás, a telepítő írja be a Python-előtagot, közös UTF-8 (`D11`)
 - [x] `P10` — quick-flow (7/o), méret ≤ 445 (`D12`)
 - [x] `P11` — `T0/scripts/*`, T1/T1′ Python-esetek, a T3 új `00`-esete és válaszlapjai, a `script-calls` újrarögzítése; az állapotok újragenerálása a `P2` után (és szükség szerint a végén) (`D13`)
-- [ ] `P12` — a meta-prompt kör-bekezdése és a záró doksi-söprés (`E15`); a 9. szakasz minden más sora (a meta-prompt táblasorai is) a saját csomagja commitjában
+- [x] `P12` — a meta-prompt kör-bekezdése és a záró doksi-söprés (`E15`); a 9. szakasz minden más sora (a meta-prompt táblasorai is) a saját csomagja commitjában
 
 ### Elfogadási próbák
 
 - [ ] `E1` — az új T3-eset (`00-project-setup.mag`) zöld, ≤ 8 válasz, két `undecided` sor — a munka végi közös futásban
-- [ ] `E2` — az `undecided` olvasói `exit 2` javaslattal és paranccsal; a deploy nem kész állapotainál kimondott kihagyás (T0)
-- [ ] `E3` — régi formátum → `exit 1` a fő ágon, `as-merge`-dzsel, CI-ben (T0); a `frissítés` kézi próbája
-- [ ] `E4` — `cycle-open.py` (T0)
-- [ ] `E5` — grep: `git switch -c` és kézi lezáró commit nem marad (a kivételekkel)
-- [ ] `E6` — `git-preflight.py` négy ága; felfüggesztés `as-merge-deploy-test`-tel és No-VCS-ben (T0)
-- [ ] `E7` — `round-log.py --items-file` (T0)
-- [ ] `E8` — `phase-commit.py` fázistábla, `OUTSIDE`, `--keep`, hiányzó script (T0)
-- [ ] `E9` — Python-választás (T1/T1′), a telepített előtag és a cp1252 (T0)
-- [ ] `E10` — quick-flow ≤ 445 sor
-- [ ] `E11` — grep: a flow-mező és a régi deploy-értékek nem maradnak
-- [ ] `E12` — paritás, termék-szöveg, doksi-fa, improvement-status, T0 zöld
-- [ ] `E13` — hatókör-őr (grep + az `E1` esetén nincs új forrásfájl)
-- [ ] `E14` — a `02` deploy-figyelmeztetése és az üzenetek javaslata (grep + T0)
-- [ ] `E15` — záró doksi-söprés: a megszűnt fogalmak nulla találat; minden 9. szakasz-sor a csomagjában
+- [x] `E2` — az `undecided` olvasói `exit 2` javaslattal és paranccsal; a deploy nem kész állapotainál kimondott kihagyás (T0)
+- [x] `E3` — régi formátum → `exit 1` a fő ágon, `as-merge`-dzsel, CI-ben (T0); a `frissítés` kézi próbája
+- [x] `E4` — `cycle-open.py` (T0)
+- [x] `E5` — grep: `git switch -c` és kézi lezáró commit nem marad (a kivételekkel)
+- [x] `E6` — `git-preflight.py` négy ága; felfüggesztés `as-merge-deploy-test`-tel és No-VCS-ben (T0)
+- [x] `E7` — `round-log.py --items-file` (T0)
+- [x] `E8` — `phase-commit.py` fázistábla, `OUTSIDE`, `--keep`, hiányzó script (T0)
+- [x] `E9` — Python-választás (T1/T1′), a telepített előtag és a cp1252 (T0)
+- [x] `E10` — quick-flow ≤ 445 sor
+- [x] `E11` — grep: a flow-mező és a régi deploy-értékek nem maradnak
+- [x] `E12` — paritás, termék-szöveg, doksi-fa, improvement-status, T0 zöld
+- [x] `E13` — (a grep-rész; az `E1` esetének része a munka végi közös futásban) — hatókör-őr (grep + az `E1` esetén nincs új forrásfájl)
+- [x] `E14` — a `02` deploy-figyelmeztetése és az üzenetek javaslata (grep + T0)
+- [x] `E15` — záró doksi-söprés: a megszűnt fogalmak nulla találat; minden 9. szakasz-sor a csomagjában
 
 ## D. Beolvasztás
 

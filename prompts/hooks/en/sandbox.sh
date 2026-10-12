@@ -10,8 +10,8 @@
 #
 # Who calls it, when: the full round of the validation (locally and in the PR
 # round) and the fix loop of the PR-less end of the cycle, when the cycle affects
-# the deployment and the `Trial deploy` field of `conventions.md` is `sandbox` or
-# `local cluster`. The call order: down → up → smoke → (on failure) diag → down.
+# the deployment and the `Trial deploy status` field of `conventions.md` is `ready`
+# (its mode `sandbox` or `local-cluster`). The call order: down → up → smoke → (on failure) diag → down.
 #
 # Input (environment variables, set by the framework):
 #   AS_CYCLE       the name of the cycle folder (e.g. cycle-07-order-export)

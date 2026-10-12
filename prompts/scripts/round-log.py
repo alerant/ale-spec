@@ -666,8 +666,8 @@ def load_changed(scope_json):
 def cmd_fix(args):
     """A lezárt kör „Javított tételek” táblája és a döntés kiegészítése a javítás után.
 
-    Tételenként egy sor (`--item 'azonosító|mi változott|fájl1, fájl2'`; a nem
-    tételhez kötött változás az `egyéb` sora, indokkal). A fájllistát az írás-hatókör
+    Tételenként egy sor (az `--items-file` `items` listájából: `id`, `what`, `files`; a nem
+    tételhez kötött változás az `egyéb` tétele, indokkal). A fájllistát az írás-hatókör
     kapu `changed` halmaza ellen ellenőrzi (`--scope-json`): a megnevezett fájlnak
     változnia kellett, és minden változott fájl — a ciklus `test-report/` mappáján
     kívül — legalább egy tételhez tartozik. Az `Állapot` cellát NEM írja át."""

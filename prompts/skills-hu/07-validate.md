@@ -126,7 +126,7 @@ A hívó két paramétert adhat meg a bemenetben (lásd „A hívó skill param�
 
    - **`exit 0`** → mehet tovább;
    - **`exit 1`** → a kiírt sor és oszlop cellájában nem parancs áll: ez **mechanikus** hiba — javítsd a cellát (csak a parancs marad; a magyarázat a táblán kívülre), a sor többi oszlopához nem nyúlsz, és futtasd újra. A `G3`–`G5` sorok (`·`) javaslatok, nem állítanak meg.
-   - **`✗ PS1`** → a deploy-szakasz `kész`, de a táblában nincs `package-smoke` sor, és a `conventions.md` kivételt sem mond ki: ez **nem** cella-hiba, hanem a tesztelési terv tartalmi hiánya — a kör nem indul; a hibaleírás (`failed-validation.py next`) `06`-ot javasol (a `06` a saját szabálya szerint driftet nyit a sor felvételére), vagy a felhasználó a deploy-szakaszban kimondja a kivételt (`package-smoke: none — <ki, mikor, miért>`).
+   - **`✗ PS1`** → a deploy-szakasz `ready`, de a táblában nincs `package-smoke` sor, és a `conventions.md` kivételt sem mond ki: ez **nem** cella-hiba, hanem a tesztelési terv tartalmi hiánya — a kör nem indul; a hibaleírás (`failed-validation.py next`) `06`-ot javasol (a `06` a saját szabálya szerint driftet nyit a sor felvételére), vagy a felhasználó a deploy-szakaszban kimondja a kivételt (`package-smoke: none — <ki, mikor, miért>`).
 
 ---
 
