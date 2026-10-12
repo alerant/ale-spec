@@ -24,7 +24,7 @@
 - [x] `Q4` → új T3-eset hiányos bemenettel, `mind ok` válaszlappal, szerkezeti próba (`P10`, `E2`, `E3`)
 - [x] a Dokumentáció szakasz grep-méréssel (9.)
 - [x] a 6.1 Tesztelés: a `--auto --dry-run` hatóköre (teljes mátrix, 990 eset, ~33,5 perc)
-- [ ] validálás (`improvement-validator`, `-validation.md`)
+- [x] validálás (`improvement-validator`, `-validation.md`, szűkített): 2 lelet, mindkettő javítva → `Végrehajtásra kész`
 
 ## C. Végrehajtás
 

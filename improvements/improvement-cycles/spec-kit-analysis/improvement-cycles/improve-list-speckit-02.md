@@ -1,6 +1,6 @@
 # `list-speckit-02` — A tervezési fázisok szövege: kérdések egy szavas válasszal, feltevések, a terv vakfoltjai, ciklus-összefoglaló
 
-> **Állapot:** `Specifikáció alatt` (2026-10-12) — a döntések lezárva; validálásra vár
+> **Állapot:** `Végrehajtásra kész` (2026-10-12) — validálva, a két lelet javítva
 > **Branch:** `speckit-adoption`
 >
 > **A cél** (a Felhasználó, 2026-10-11): a spec-kit elemzés alapján négy körben átvenni, ami az ale-spec **használatát** olcsóbbá teszi, a szigor feladása nélkül (`../roadmap.md`). Ez a második kör. Egy közepes funkció ma 20–40 kérdést kér, a spec- és a plan-kérdés csupasz (nincs mellette opció és ajánlás), a ciklus végén pedig nincs egyoldalas válasz arra, mi készült el és mi bizonyítja. Az A körrel párhuzamosan futhat, mert nincs közös fájljuk; a C kör erre épül.
@@ -106,6 +106,8 @@
 A kör a prompt-szöveget (`01`, `02`, `03a`, `03b`, `04`, `08`, quick-flow), két közös blokkot, a projekt-nyelvi sablonokat, a `status-keys.json`-t, két scriptet (`analyze-gate-check.py`, `cycle-status.py`), két subagentet és a tesztkészletet (`tests/lib/t3*.py`, válaszlapok, kiinduló állapotok) módosítja. **A számolt hatókör** (`run-framework-test.py --auto --dry-run --plan <lista>`, 2026-10-12): **teljes mátrix**, 990 eset, becsült ~33,5 perc — a 24 skillből 24 érintett (a `status-keys.json` minden skillbe kerül), és a közös ág `main`-hez mért diffje az A kör fájljait is tartalmazza; a terv `paths:` mezője önmagában is a teljes mátrixot adná. A kiinduló állapotokat a `02`-től újra kell generálni: a `03a` új gépi ellenőrzése (`D7`) a mai `after-03a` … `after-09` állapotokat elavulttá teszi (`T0/states`), és a spec új fejléc-sora és Feltevések szakasza is a `02`-ben keletkezik. Felmentett skip nincs. A T2/T3 a munka végén, a közös záró futásban fut (a Felhasználó döntése az A körben); csomagonként a T0 és a gyors ellenőrzések.
 
 ```framework-test
+# új fájlok, a kör hozza létre: lang/{hu,en}/questions.md, shared-{hu,en}/questions.md,
+# tests/answers/02-write-spec-mind-ok.{hu,en}.md; a questions-tasks.md négy fájlja a körben törlődik
 type: auto
 paths:
   - prompts/lang/hu/questions.md
@@ -179,6 +181,7 @@ refresh_states:
 ## 7. Napló
 
 - 2026-10-11 — vázlat a spec-kit elemzés roadmapjából (B kör).
+- 2026-10-12 — validálás (`-validation.md`, szűkített, olcsó kör a Felhasználó kérésére): 2 lelet, mindkettő javítva (a doksi-tábla két „nem érintett” sora; az új fájlok jelölése a teszttervben) → `Végrehajtásra kész`.
 - 2026-10-12 — `Vázlat` → `Specifikáció alatt`; a 2. szakasz újramérve a `8c2cf16`-on (új leletek: a `03b` sablon nélküli, a `01` kérdései a roadmapban, a fixture nem kérdez, a `validation-report.md` már hordoz DoD-táblát, a quick-flow tartaléka 1 sor, a DoD-hivatkozás gépi szabálya zajos). A `D1`–`D11` és a `Q1`–`Q4` a Felhasználóval egyenként lezárva; a `D10` a vázlat új fájlja helyett a `cycle-status.md` bővítése; a `D11` új döntés (quick-flow).
 
 ## 8. Végrehajtási utasítás
@@ -203,5 +206,7 @@ Grep-méréssel (2026-10-12): `spec-questions`, `plan-questions`, `questions-tas
 | `docs/{hu,en}/process-diagram.md` | `:32`, `:38` | nem érintett — a „Vannak még kérdések?” döntés igaz marad (mérve) | — |
 | `docs/{hu,en}/quick-start.md` | `:21–22` | nem érintett — a fájlnevek nem változnak (mérve) | — |
 | `docs/{hu,en}/self-healing-loops.md` | `:81` (a fixer kérdése) | nem érintett — a fixer továbbra sem kérdez közvetlenül; az alak a 12. szakaszban (mérve) | — |
+| `docs/{hu,en}/conventions.md` | `:130` (`még nincs kitalálva` sor) | nem érintett — az `as-cycle-status` fejlécének emlékeztetője nem változik (mérve) | — |
+| `docs/{hu,en}/centralized-ci.md` | `:132` (`CE7/b`) | nem érintett — a `cycle-status.md` commitja a PR-körben változatlan; az „Eredmény” rész a generált fájl tartalma (mérve) | — |
 | `README.md`, `README-HU.md` | — | nem érintett (mérve: nincs kérdés-alak, összefoglaló vagy analyzer-kategória) | — |
 | `improvements/framework-development.md` | 6.7, 6.8 | nem érintett — az új T3-eset a meglévő `Step`/`PREPARE` mintát követi; a változat-mezőt a `t3core.py` docstringje írja le (mérve) | — |
