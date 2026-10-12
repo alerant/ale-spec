@@ -40,18 +40,18 @@
 - [ ] `P10` — új T3-eset, válaszlapok, kiinduló állapotok újragenerálása (`Q4`)
 - [x] `P11` — dokumentáció a 9. szakasz szerint
 - [x] `E1` közös horgony, nincs régi, paritás zöld
-- [ ] `E2` az új T3-eset zöld
-- [ ] `E3` legfeljebb 2 felhasználói válasz
-- [ ] `E4` nyitott feltevéssel nincs `Tervezésre kész`
+- [ ] `E2` az új T3-eset zöld — a munka végi közös futásban
+- [ ] `E3` legfeljebb 2 felhasználói válasz — a munka végi közös futásban
+- [ ] `E4` nyitott feltevéssel nincs `Tervezésre kész` — a munka végi közös futásban
 - [x] `E5` DoD nélküli követelmény célfázissal
 - [x] `E6` döntés-tábla: bukik / „nincs”-csel átmegy / új függőségnél csak „nincs”-csel bukik
 - [x] `E7` terminológiai pont `Suggested`
 - [x] `E8` „Eredmény” a `cycle-status.md`-ben, quick-flow-ban is
 - [x] `E9` quick-flow ≤ 445 sor
-- [ ] `E10` a spec `Kapu:` sora
+- [ ] `E10` a spec `Kapu:` sora — a munka végi közös futásban
 - [x] `E11` termék-szöveg, doksi-fa, állapot-tábla zöld
 - [ ] a kör tesztjei: `python3 tests/run-framework-test.py --auto --plan improvements/improvement-cycles/spec-kit-analysis/improvement-cycles/improve-list-speckit-02.md` zöld (a munka végi közös futásban)
-- [ ] `Végrehajtás kész`
+- [x] `Végrehajtás kész` (2026-10-12, a Felhasználó döntésére; a tesztek a munka végén, egyben)
 
 ## D. Lezárás (a közös ágon)
 
