@@ -1104,8 +1104,23 @@ parse_args() {
 }
 
 # ── Főprogram ───────────────────────────────────────────────────────────────
+# A Python-parancs: a keret scriptjeinek legalább 3.9 kell (`str.removeprefix`). A puszta
+# meglét nem elég — futtatva ellenőrizzük, a verzióval együtt.
+check_python() {
+  if ! command -v python3 >/dev/null 2>&1; then
+    error "A Python nem található a rendszeren! A keret legalább Python 3.9-et kér (python3)."
+    exit 1
+  fi
+  local ver
+  if ! ver="$(python3 -c 'import sys; print("%d.%d" % sys.version_info[:2]); sys.exit(0 if sys.version_info >= (3, 9) else 1)' 2>/dev/null)"; then
+    error "A Python túl régi vagy nem futtatható (python3: ${ver:-nem fut}) — a keret legalább Python 3.9-et kér."
+    exit 1
+  fi
+}
+
 main() {
   parse_args "$@"
+  check_python
   if [[ "${UNINSTALL}" -eq 1 ]]; then
     show_logo
     [[ -n "${PROJECT_PATH}" ]] || ask_project_path

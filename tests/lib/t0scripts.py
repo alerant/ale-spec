@@ -528,6 +528,44 @@ def _round_log_files(ctx):
     return done(ctx, problems)
 
 
+# ── P9 — a telepített Python-előtag és a kódolás ─────────────────────────────
+
+def _python_prefix(ctx):
+    """A telepítő által kiválasztott parancs a telepített fában: csak az az előtag áll."""
+    dest = ctx.workdir / "proj"
+    dest.mkdir()
+    r = ctx.run([sys.executable, str(SCRIPTS / "install-helper.py"), "claude", str(ROOT), str(dest),
+                 "hu", "hu", "--sdd-mode", "isolated", "--python-cmd", "py -3"],
+                cwd=ROOT, stdin_devnull=True, timeout=300)
+    problems = []
+    if r.returncode != 0:
+        return Result("fail", f"a telepítés bukott (rc={r.returncode})")
+    skills = dest / ".claude" / "skills"
+    texts = [f.read_text(encoding="utf-8") for f in skills.rglob("*.md")]
+    good = sum(t.count("py -3 .claude/scripts/") for t in texts)
+    bad = sum(t.count("python3 .claude/scripts/") for t in texts)
+    if good == 0 or bad != 0:
+        problems.append(f"a telepített előtag: `py -3` {good}×, `python3` {bad}×")
+    return done(ctx, problems)
+
+
+PRODUCT_SCRIPTS = ("alespec-version", "cycle-status", "local-tls", "main-ahead-check", "roadmap-close",
+                   "roadmap-merge", "secrets-check", "notify", "version-bump", "worktree-setup",
+                   "write-scope-check", "cycle-open", "git-preflight", "phase-commit")
+
+
+def _cp1252(ctx):
+    """A termék-scriptek régi kódlapú konzolon (`cp1252`) sem buknak el a kiírásnál."""
+    problems = []
+    env = dict(os.environ, PYTHONIOENCODING="cp1252")
+    for name in PRODUCT_SCRIPTS:
+        r = ctx.run([sys.executable, str(SCRIPTS / f"{name}.py"), "--help"], cwd=ctx.workdir, env=env,
+                    stdin_devnull=True, timeout=60)
+        if "UnicodeEncodeError" in (r.stdout + r.stderr):
+            problems.append(f"{name}.py --help: UnicodeEncodeError (cp1252)")
+    return done(ctx, problems)
+
+
 CASES = [
     ("main-ahead-check/old-format-add-cycles", _mac_old_format("as-add-cycles")),
     ("main-ahead-check/old-format-merge", _mac_old_format("as-merge")),
@@ -556,6 +594,8 @@ CASES = [
     ("phase-commit/missing-script", _pcm_missing_script),
     ("phase-commit/quick-flow-message", _pcm_quick_flow),
     ("round-log/items-file", _round_log_files),
+    ("install/python-prefix", _python_prefix),
+    ("encoding/cp1252", _cp1252),
 ]
 
 

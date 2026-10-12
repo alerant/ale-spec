@@ -202,6 +202,10 @@ SUPPORTED_SDD_MODES = ("isolated", "centralized")
 # teljes sablon is megadható (GitLab `/-/blob/`, Bitbucket `/src/`).
 DOCS_BASE_URL = os.environ.get("ALESPEC_DOCS_BASE_URL") or "https://github.com/berkiadamalerant"
 DOCS_URL_TEMPLATE = ""
+# A telepítő által FUTTATVA kiválasztott Python-parancs (`--python-cmd`; Windowson gyakran
+# `py -3` vagy `python`, mert a `python3` ott sokszor a Store stubja). A telepített fában a
+# scriptek hívás-előtagja (`python3 <scripts>/…`) erre cserélődik; a forrás nem változik.
+PYTHON_CMD = "python3"
 DOCS_REPO_NAME = "ale-spec"
 DOCS_TEMPLATE_FIELDS = ("ref", "lang", "page", "anchor")
 SUPPORTED_CI_AGENTS = ("claude-code", "cursor", "copilot", "antigravity", "command")
@@ -377,6 +381,9 @@ def substitute_scripts_dir(content, platform):
     target = SCRIPTS_DIR_BY_PLATFORM.get(platform)
     if not target:
         return content
+    if PYTHON_CMD != "python3":
+        # a scriptek hívás-előtagja a kiválasztott parancsra (csak a keret scriptjeinek hívásán)
+        content = content.replace(f"python3 {_SCRIPTS_DIR_PLACEHOLDER}/", f"{PYTHON_CMD} {_SCRIPTS_DIR_PLACEHOLDER}/")
     return content.replace(_SCRIPTS_DIR_PLACEHOLDER, target)
 
 
@@ -2135,7 +2142,7 @@ def _parse_ci_flags(argv):
     hatodik-hetedik-nyolcadik pozíció már nem olvasható — és a `--ci-agent-command`
     értéke szabad szöveg, amit egy pozíció csendben félrevinne."""
     global SDD_MODE, CI_AGENT, CI_AGENT_COMMAND, CI_AGENT_PERMISSIONS, DOCS_BASE_URL, DOCS_URL_TEMPLATE
-    global MODE, PLAN_ONLY, ON_MODIFIED, ON_CONFLICT
+    global MODE, PLAN_ONLY, ON_MODIFIED, ON_CONFLICT, PYTHON_CMD
     rest, i = [], 0
     while i < len(argv):
         arg = argv[i]
@@ -2159,6 +2166,13 @@ def _parse_ci_flags(argv):
                 ON_MODIFIED = value
             else:
                 ON_CONFLICT = value
+            i += 2
+            continue
+        if arg == "--python-cmd":
+            if i + 1 >= len(argv) or not argv[i + 1].strip():
+                print(f"Error: a(z) {arg} után hiányzik az érték.")
+                sys.exit(1)
+            PYTHON_CMD = " ".join(argv[i + 1].split())
             i += 2
             continue
         if arg in ("--sdd-mode", "--ci-agent", "--ci-agent-command", "--ci-agent-permissions",

@@ -135,6 +135,8 @@ $PROJECT_PATH = ""
 $PLATFORM_CHOICE = "" # "antigravity" · "antigravity-legacy" · "claude" · "cursor" · "copilot" · "codex"
 $INSTALL_STATUS = ""  # "done", ha a telepítés lefutott
 $PYTHON_CMD = ""
+$PYTHON_EXE = ""
+$PYTHON_PRE = @()
 
 # ── Nyelvi választás (LG1/LG7) ──────────────────────────────────────────────
 # KÉT FÜGGETLEN tengely, mindkettő `hu` | `en`:
@@ -606,6 +608,10 @@ function Build-HelperCiArgs {
     if (-not [string]::IsNullOrWhiteSpace($DocsUrlTemplate)) {
         $args_list += @("--docs-url-template", $DocsUrlTemplate)
     }
+    # a kiválasztott Python-parancs a telepített fába (a scriptek hívás-előtagja)
+    if (-not [string]::IsNullOrWhiteSpace($script:PYTHON_CMD) -and $script:PYTHON_CMD -ne "python3") {
+        $args_list += @("--python-cmd", $script:PYTHON_CMD)
+    }
     $script:HELPER_CI_ARGS = $args_list
 }
 
@@ -640,7 +646,8 @@ function Has-ExistingContent {
 function Invoke-HelperPlan {
     param([string[]]$HelperArgs)
     $helper_script = Join-Path $SCRIPT_DIR "prompts/scripts/install-helper.py"
-    $out = & $script:PYTHON_CMD $helper_script @HelperArgs --plan
+    $pre = $script:PYTHON_PRE
+    $out = & $script:PYTHON_EXE @pre $helper_script @HelperArgs --plan
     if ($LASTEXITCODE -ne 0) {
         $out | ForEach-Object { Write-Host $_ }
         Write-Error "Hiba történt a fájlok másolása során!"
@@ -711,7 +718,8 @@ function Invoke-HelperInstall {
     $helper_script = Join-Path $SCRIPT_DIR "prompts/scripts/install-helper.py"
     # A splatting egyertelmu alakja: elobb lokalis valtozoba, aztan @all_args.
     $all_args = $base + $decision
-    & $script:PYTHON_CMD $helper_script @all_args
+    $pre = $script:PYTHON_PRE
+    & $script:PYTHON_EXE @pre $helper_script @all_args
     if ($LASTEXITCODE -eq 0) {
         Write-Success $SuccessMessage
         $script:INSTALL_STATUS = "done"
@@ -747,7 +755,8 @@ function Invoke-Uninstall {
         }
     }
     $helper_script = Join-Path $SCRIPT_DIR "prompts/scripts/install-helper.py"
-    & $script:PYTHON_CMD $helper_script @base
+    $pre = $script:PYTHON_PRE
+    & $script:PYTHON_EXE @pre $helper_script @base
     if ($LASTEXITCODE -eq 0) {
         Write-Success "Eltávolítás kész."
     } else {
@@ -1125,22 +1134,43 @@ function Initialize-FromParams {
     }
 }
 
+function Select-Python {
+    $candidates = if ($IsWindows -or $env:OS -eq "Windows_NT") { @("py -3", "python", "python3") } else { @("python3", "python", "py -3") }
+    $tooOld = ""
+    foreach ($cand in $candidates) {
+        $parts = $cand -split " "
+        $exe = $parts[0]
+        $pre = @()
+        if ($parts.Count -gt 1) { $pre = $parts[1..($parts.Count - 1)] }
+        if (-not (Get-Command $exe -ErrorAction SilentlyContinue)) { continue }
+        $probe = 'import sys; print("%d.%d" % sys.version_info[:2]); sys.exit(0 if sys.version_info >= (3, 9) else 1)'
+        $ver = ""
+        try { $ver = (& $exe @pre -c $probe 2>$null | Out-String).Trim() } catch { continue }
+        if ($LASTEXITCODE -eq 0) {
+            $script:PYTHON_EXE = $exe
+            $script:PYTHON_PRE = $pre
+            $script:PYTHON_CMD = $cand
+            return
+        }
+        if ($ver) { $tooOld = "$cand -> $ver" }
+    }
+    if ($tooOld) {
+        Write-Error "A Python túl régi ($tooOld) — a keret legalább Python 3.9-et kér."
+    } else {
+        Write-Error "A Python nem található a rendszeren!"
+    }
+    Write-Host "  ${GRAY}Kérlek telepítsd a Python-t (legalább 3.9) a folytatáshoz! A próbált parancsok: $($candidates -join ', ')${RESET}"
+    exit 1
+}
+
 function Main {
     Initialize-FromParams
     if (-not $Uninstall) { Test-LegacyAntigravityParam }
 
-    # Python detektálása
-    $python_cmd = ""
-    if (Get-Command "python" -ErrorAction SilentlyContinue) {
-        $python_cmd = "python"
-    } elseif (Get-Command "python3" -ErrorAction SilentlyContinue) {
-        $python_cmd = "python3"
-    } else {
-        Write-Error "A Python nem található a rendszeren!"
-        Write-Host "  ${GRAY}Kérlek telepítsd a Python-t (legalább 3-as verzió) a folytatáshoz!${RESET}"
-        exit 1
-    }
-    $script:PYTHON_CMD = $python_cmd
+    # Python kiválasztása — FUTTATVA, a verzióval együtt (legalább 3.9). A puszta meglét nem
+    # elég: Windowson a `python3` gyakran a Microsoft Store stubja. A választott parancsot a
+    # telepítő a telepített fába is beírja (a scriptek hívás-előtagja).
+    Select-Python
 
     if ($Uninstall) {
         Show-Logo

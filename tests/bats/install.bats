@@ -471,14 +471,39 @@ load helpers
   [ -d "$PROJ/.codex/agents" ]
 }
 
-# @case T1-062 errors="Hiba történt a fájlok másolása során!"
-@test "T1-062 Python nélkül → a telepítő megáll" {
+# @case T1-062 errors="A Python túl régi vagy nem futtatható|A Python nem található a rendszeren! A keret legalább Python 3.9-et kér (python3)."
+@test "T1-062 Python nélkül (vagy nem futtatható Pythonnal) → a telepítő megáll" {
   mkdir -p "$BATS_TEST_TMPDIR/bin"
   printf '#!/bin/sh\nexit 127\n' > "$BATS_TEST_TMPDIR/bin/python3"
   chmod +x "$BATS_TEST_TMPDIR/bin/python3"
   run env PATH="$BATS_TEST_TMPDIR/bin:$PATH" "$INSTALL" --platform claude --path "$PROJ"
   assert_status 1
-  assert_output_has "Hiba történt a fájlok másolása során!"
+  assert_output_has "A Python túl régi vagy nem futtatható"
+  mkdir -p "$BATS_TEST_TMPDIR/empty"
+  ln -sf "$(command -v bash)" "$BATS_TEST_TMPDIR/empty/bash"
+  for t in dirname cat sed grep tr mkdir uname printf; do
+    p="$(command -v "$t" 2>/dev/null)" && ln -sf "$p" "$BATS_TEST_TMPDIR/empty/$t"
+  done
+  run env PATH="$BATS_TEST_TMPDIR/empty" "$INSTALL" --platform claude --path "$PROJ"
+  assert_status 1
+  assert_output_has "A Python nem található a rendszeren!"
+}
+
+# @case T1-063 errors="A Python túl régi vagy nem futtatható"
+@test "T1-063 a 3.8-as Python elutasítva, a minimum megnevezve" {
+  mkdir -p "$BATS_TEST_TMPDIR/bin"
+  printf '#!/bin/sh\necho 3.8\nexit 1\n' > "$BATS_TEST_TMPDIR/bin/python3"
+  chmod +x "$BATS_TEST_TMPDIR/bin/python3"
+  run env PATH="$BATS_TEST_TMPDIR/bin:$PATH" "$INSTALL" --platform claude --path "$PROJ"
+  assert_status 1
+  assert_output_has "python3: 3.8"
+  assert_output_has "legalább Python 3.9"
+}
+
+# @case T1-064 platforms=claude
+@test "T1-064 a működő Python választva, a telepített fában a hívás-előtagja" {
+  install_ok --platform claude
+  grep -rq 'python3 .claude/scripts/' "$PROJ/.claude/skills"
 }
 
 # ── a CI-belépők (tokenköltség nélkül) ───────────────────────────────────────

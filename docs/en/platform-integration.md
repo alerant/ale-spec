@@ -28,6 +28,8 @@ To set up the integrations, run the [`install.sh`](../../install.sh) or the [`in
   .\install.ps1
   ```
 
+The installation needs Python 3.9 or newer; on Windows the installer picks the first suitable one of `py -3`, `python`, `python3`, and writes the script calls into the installed skills and agents with that command (details: [Installation](installation.md)).
+
 ## 18.0 A platform limitation: running commands in the subagents (EX1)
 
 **The subagents cannot run commands everywhere.** The reason is not the tool declaration (in the `tools` list of the Antigravity agent, `run_command` is there for `as-test-runner`, `as-reviewer`, `as-implement-fixer`, `as-review-fixer` and `as-doc-sync-planner`), but the **approval**: a subagent cannot show a permission prompt to the user, so every command that is not auto-approved fails. On Antigravity we saw this as confirmed behaviour.
@@ -42,7 +44,7 @@ To set up the integrations, run the [`install.sh`](../../install.sh) or the [`in
 **Two solutions, complementing each other:**
 
 1. **Architectural (this is the default).** Every important run of 07 happens in the **main agent**, with scripts — that is why the `### Machine-readable run table` (TP4) of `plan.md` became mandatory, and why only the `as-test-runner` is a fallback. Where a subagent is blocked after all, the **EX1 contract** takes effect: the agent returns with a `## Run blocked (EX1)` section, and it **never invents a result** — and the caller then runs the script itself. If the machine-readable table is missing too AND the subagent is blocked, the phase is a **STOP + human**, not a PASS.
-2. **Platform-side (optional).** If the agent tool knows an auto-run allowlist, add the framework's scripts and the project's test commands to it (e.g. `python3 .agents/scripts/*`, `npm test`, `npx playwright`, `git diff`) — with that the subagents can run things too, and the fallback branch is restored. Free text coming from an agent or from a repo file is never a command-line argument of a framework script: the main agent writes it into a file and passes the path (e.g. `round-log.py close --findings-file`, `fix --items-file`) — so the command line stays short and predictable, and a backtick, `$` or quote in the text cannot break it.
+2. **Platform-side (optional).** If the agent tool knows an auto-run allowlist, add the framework's scripts and the project's test commands to it (e.g. `python3 .agents/scripts/*`, `npm test`, `npx playwright`, `git diff`; if the installer chose a command other than `python3`, add the scripts with the chosen command, e.g. `py -3 .claude/scripts/*` — see [Installation](installation.md)) — with that the subagents can run things too, and the fallback branch is restored. Free text coming from an agent or from a repo file is never a command-line argument of a framework script: the main agent writes it into a file and passes the path (e.g. `round-log.py close --findings-file`, `fix --items-file`) — so the command line stays short and predictable, and a backtick, `$` or quote in the text cannot break it.
 
 > **Why we do not "generously" let a blocked subagent carry on:** an `as-test-runner` that cannot run anything but still reports would give a false `43 passed` — out of which 07 makes an automatic `Done` status and a commit. That is why EX1 explicitly forbids inventing a result, and stops the phase instead.
 

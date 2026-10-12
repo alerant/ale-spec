@@ -28,6 +28,8 @@ Az integrációk beállításához futtasd a [`install.sh`](../../install.sh) va
   .\install.ps1
   ```
 
+A telepítéshez legalább 3.9-es Python kell; Windowson a telepítő a `py -3`, `python`, `python3` közül az első megfelelőt választja, és ezzel a paranccsal írja be a szkript-hívásokat a telepített skillekbe és ágensekbe (részletek: [Installáció](installation.md)).
+
 ## 18.0 Platform-korlát: parancs-futtatás a subagentekben (EX1)
 
 **A subagentek nem mindenhol tudnak parancsot futtatni.** Az ok nem a tool-deklaráció (az Antigravity-ágens `tools` listájában a `run_command` ott van az `as-test-runner`, `as-reviewer`, `as-implement-fixer`, `as-review-fixer` és `as-doc-sync-planner` esetén), hanem a **jóváhagyás**: a subagent nem tud engedélykérő promptot mutatni a felhasználónak, ezért minden parancs elhasal, ami nincs auto-engedélyezve. Antigravityn ezt visszaigazolt viselkedésként láttuk.
@@ -42,7 +44,7 @@ Az integrációk beállításához futtasd a [`install.sh`](../../install.sh) va
 **Két megoldás, egymást kiegészítve:**
 
 1. **Architekturális (ez az alapértelmezés).** A 07 minden fontos futtatása a **fő ágensben**, szkriptekkel történik — ezért lett a `plan.md` `### Gépi futtatási tábla` (TP4) kötelező, és ezért fallback csak az `as-test-runner`. Ahol a subagent mégis blokkolt, ott az **EX1 kontraktus** lép életbe: az agent `## Futtatás blokkolva (EX1)` szekcióval tér vissza, és **soha nem talál ki eredményt** — a hívó pedig maga futtatja a szkriptet. Ha a gépi tábla is hiányzik ÉS a subagent is blokkolt, a fázis **STOP + humán**, nem PASS.
-2. **Platform-oldali (opcionális).** Ha az ágens-eszköz ismer auto-futtatási allowlistát, vedd fel rá a keretrendszer szkriptjeit és a projekt teszt-parancsait (pl. `python3 .agents/scripts/*`, `npm test`, `npx playwright`, `git diff`) — ezzel a subagentek is futtathatnak, és a fallback-ág is visszaáll. Az ágensből vagy a repó egy fájljából jövő szabad szöveg a keret egyetlen scriptjének sem parancssori argumentuma: a fő ágens fájlba írja, és a fájl útját adja át (például `round-log.py close --findings-file`, `fix --items-file`) — így a parancssor rövid és kiszámítható marad, és egy backtick, `$` vagy idézőjel a szövegben nem törheti el.
+2. **Platform-oldali (opcionális).** Ha az ágens-eszköz ismer auto-futtatási allowlistát, vedd fel rá a keretrendszer szkriptjeit és a projekt teszt-parancsait (pl. `python3 .agents/scripts/*`, `npm test`, `npx playwright`, `git diff`; ha a telepítő nem a `python3`-at választotta, a szkripteket a választott paranccsal vedd fel, például `py -3 .claude/scripts/*` — lásd [Installáció](installation.md)) — ezzel a subagentek is futtathatnak, és a fallback-ág is visszaáll. Az ágensből vagy a repó egy fájljából jövő szabad szöveg a keret egyetlen scriptjének sem parancssori argumentuma: a fő ágens fájlba írja, és a fájl útját adja át (például `round-log.py close --findings-file`, `fix --items-file`) — így a parancssor rövid és kiszámítható marad, és egy backtick, `$` vagy idézőjel a szövegben nem törheti el.
 
 > **Miért nem engedjük „nagyvonalúan" tovább a blokkolt subagentet:** egy `as-test-runner`, amelyik nem tud futtatni, de mégis jelent, hamis `43 passed`-et adna — abból a 07 automatikus `Kész` státuszt és commitot csinál. Ezért az EX1 explicit tiltja az eredmény-kitalálást, és inkább megállítja a fázist.
 

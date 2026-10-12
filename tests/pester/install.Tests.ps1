@@ -520,6 +520,34 @@ Describe 'install.ps1' {
         $r.Out | Should -Match 'A Python nem található a rendszeren!'
     }
 
+    # @case T1-063 errors="A Python túl régi"
+    It 'T1-063 a 3.8-as Python elutasítva, a minimum megnevezve' {
+        $bin = New-TempDir
+        Set-Content -Path (Join-Path $bin 'python3') -Value "#!/bin/sh`necho 3.8`nexit 1"
+        & chmod +x (Join-Path $bin 'python3')
+        $r = Invoke-Install -ArgList @('-Platform', 'claude', '-Path', $PROJ) -Env @{ PATH = "$($bin):/usr/bin:/bin" }
+        $r.Code | Should -Be 1
+        $r.Out | Should -Match 'A Python túl régi'
+        $r.Out | Should -Match '3\.9'
+    }
+
+    # @case T1-064 platforms=claude
+    It 'T1-064 a működő Python választva (py -3), a telepített fában a hívás-előtagja' {
+        $bin = New-TempDir
+        $py = (Get-Command python3).Source
+        Set-Content -Path (Join-Path $bin 'py') -Value ("#!/bin/sh`n[ `"`$1`" = `"-3`" ] && shift`nexec $py `"`$@`"")
+        & chmod +x (Join-Path $bin 'py')
+        foreach ($t in 'git', 'bash', 'env', 'chmod', 'timeout') {
+            $src = (Get-Command $t -ErrorAction SilentlyContinue).Source
+            if ($src) { & ln -sf $src (Join-Path $bin $t) }
+        }
+        $r = Invoke-Install -ArgList @('-Platform', 'claude', '-Path', $PROJ) -Env @{ PATH = $bin }
+        $r.Code | Should -Be 0
+        $skills = Join-Path $PROJ '.claude/skills'
+        (Get-ChildItem -Recurse -File $skills | Select-String -SimpleMatch 'py -3 .claude/scripts/' | Measure-Object).Count | Should -BeGreaterThan 0
+        (Get-ChildItem -Recurse -File $skills | Select-String -SimpleMatch 'python3 .claude/scripts/' | Measure-Object).Count | Should -Be 0
+    }
+
     # ── a CI-belépők (tokenköltség nélkül) ───────────────────────────────────
 
     # @case T1-070 ci=claude-code

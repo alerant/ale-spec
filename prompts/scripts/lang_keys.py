@@ -30,6 +30,22 @@ from pathlib import Path
 _CACHE = None
 _WARNED = False
 
+
+def force_utf8_output():
+    """A kimenet UTF-8 (`errors="replace"`), ha a konzol nem az: Windowson a régi kódlap
+    (pl. `cp1252`) egy `→` vagy egy magyar ékezet kiírásánál `UnicodeEncodeError`-ral
+    állítaná meg a scriptet — már a `--help`-nél. Az import egyszer lefuttatja."""
+    for stream in (sys.stdout, sys.stderr):
+        enc = (getattr(stream, "encoding", "") or "").lower().replace("-", "").replace("_", "")
+        if enc != "utf8" and hasattr(stream, "reconfigure"):
+            try:
+                stream.reconfigure(encoding="utf-8", errors="replace")
+            except (ValueError, OSError):
+                pass
+
+
+force_utf8_output()
+
 _HERE = Path(__file__).resolve().parent
 _INSTALLED = _HERE / "lang-keys.json"
 _REPO_FALLBACK = _HERE.parent / "lang" / "status-keys.json"

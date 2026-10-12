@@ -31,6 +31,8 @@ cd alespec
 ./install.sh          # Windowson: .\install.ps1
 ```
 
+**Előfeltétel:** **3.9-es vagy újabb** Python (Windowson a `py -3`, a `python` vagy a `python3` is megfelel — a telepítő lefuttatja őket, és az első megfelelőt választja).
+
 A telepítő interaktívan bekéri a célprojekt mappáját, a platformot és a **két nyelvet** (prompt-nyelv és projekt-nyelv), majd a választott platform konfigurációs mappájába linkeli a skilleket és az ágenseket. Flagekkel automatizálható is: `./install.sh --platform claude --prompt-lang en --project-lang hu --path ~/projekt`.
 
 **Támogatott platformok:** Google Antigravity CLI · Claude Code · Cursor (Agent CLI) · GitHub Copilot (CLI & IDE) · Codex CLI.

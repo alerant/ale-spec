@@ -31,6 +31,8 @@ cd alespec
 ./install.sh          # on Windows: .\install.ps1
 ```
 
+**Prerequisite:** Python **3.9 or newer** (on Windows `py -3`, `python` or `python3` will do — the installer runs them and picks the first suitable one).
+
 The installer interactively asks for the folder of the target project, the platform and the **two languages** (prompt language and project language), then links the skills and the agents into the configuration folder of the chosen platform. It can also be automated with flags: `./install.sh --platform claude --prompt-lang en --project-lang hu --path ~/project`.
 
 **Supported platforms:** Google Antigravity CLI · Claude Code · Cursor (Agent CLI) · GitHub Copilot (CLI & IDE) · Codex CLI.
