@@ -1,0 +1,244 @@
+"""T0/scripts — a keret scriptjeinek ágai, token nélkül, eldobható git-tárolóban.
+
+Minden eset a repó `prompts/scripts/` alatti scriptjét hívja (a nyelvi tábla a repó magyar
+szelete), egy ideiglenes projektben: `conventions.md`, szükség szerint ciklusmappa, git
+(vagy No-VCS), csupasz helyi távoli. Az esetek a kimenet kódját és a szövegét mérik — a
+megállás mellett a javaslatot és a kimásolható parancsot is (`/as-…`, `--keep`, a script
+hívása).
+
+  T0/scripts/<script>/<eset>
+"""
+
+import json
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+from .cases import Case, Result
+from .config import ROOT
+
+SCRIPTS = ROOT / "prompts" / "scripts"
+GIT_ENV = {"GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@t", "GIT_COMMITTER_NAME": "t",
+           "GIT_COMMITTER_EMAIL": "t@t"}
+
+# ── a minta-`conventions.md` darabjai ────────────────────────────────────────
+
+MARKER = "**Konvenciók formátuma:** 2\n\n"
+GIT = "## Git és branching konvenciók\n\n- **Verziókezelő:** git\n- **Fő branch:** `main`\n" \
+      "- **Branch-elnevezési stratégia (BD8):** `feature/cycle-NN-<name>`\n\n"
+NO_VCS = "## Git és branching konvenciók\n\n- **Verziókezelő:** NINCS verziókezelő (se GIT, se más), " \
+         "és nem is lesz.\n\n"
+ARCH = "## Architektúra\n\nnincs előírás\n\n"
+RM = ("## Review and merge\n\n- **PR submission:** {pr}\n- **SDD mode:** isolated\n"
+      "- **Skip PR validation if unchanged:** {skip}\n- **Notification channel:** none\n\n")
+DEPLOY = ("## Deploy a teszt-környezetre\n\n**Deploy állapota:** `{dev}`\n\n### Próba-telepítés\n\n"
+          "**Telepítési fájlok:** `deploy/**`\n**Próba-telepítés állapota:** `{trial}`\n"
+          "**Próba-telepítés módja:** {mode}\n\n")
+TLS = "## HTTPS és tanúsítványok\n\n**HTTPS mindenhol:** {https}\n**Helyi tanúsítványok:** `local-tls.py`\n\n"
+TESTS = ("## Teszt-futtatás\n\n**Teszt-kategóriák:** unit\n\n")
+
+
+def conventions(marker=True, vcs=True, arch=ARCH, pr="no", skip="no", dev="not-needed — nincs",
+                trial="not-needed — nincs", mode="—", https="nem — helyi"):
+    return ("# Projekt konvenciók\n\n" + (MARKER if marker else "") + (GIT if vcs else NO_VCS) + arch
+            + RM.format(pr=pr, skip=skip) + DEPLOY.format(dev=dev, trial=trial, mode=mode)
+            + TLS.format(https=https) + TESTS)
+
+
+def git(cwd, *args):
+    return subprocess.run(["git", *args], cwd=cwd, capture_output=True, text=True,
+                          env=dict(os.environ, **GIT_ENV))
+
+
+def project(ctx, conv_text, vcs=True, cycle=None, files=None, remote=False, branch=None):
+    """Egy ideiglenes projekt: (útvonal). A `files` {út: tartalom}."""
+    root = ctx.workdir / "proj"
+    root.mkdir(parents=True, exist_ok=True)
+    (root / "conventions.md").write_text(conv_text, encoding="utf-8")
+    if cycle:
+        (root / "specs" / cycle).mkdir(parents=True, exist_ok=True)
+    for rel, text in (files or {}).items():
+        p = root / rel
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text(text, encoding="utf-8")
+    if vcs:
+        git(root, "init", "-q", "-b", "main")
+        git(root, "add", "-A")
+        git(root, "commit", "-q", "-m", "init")
+        if remote:
+            bare = ctx.workdir / "remote.git"
+            subprocess.run(["git", "init", "-q", "--bare", "-b", "main", str(bare)], check=True)
+            git(root, "remote", "add", "origin", str(bare))
+            git(root, "push", "-q", "origin", "main")
+        if branch:
+            git(root, "switch", "-q", "-c", branch)
+    return root
+
+
+def script(ctx, name, *args, cwd, env=None):
+    full_env = dict(os.environ, **GIT_ENV)
+    for k in ("AS_CI_RUN", "CI", "GITHUB_ACTIONS", "TF_BUILD", "GITLAB_CI", "JENKINS_URL",
+              "BUILDKITE", "CIRCLECI"):
+        full_env.pop(k, None)
+    full_env.update(env or {})
+    return ctx.run([sys.executable, str(SCRIPTS / name), *args], cwd=cwd, env=full_env,
+                   stdin_devnull=True, timeout=120)
+
+
+def expect(r, code, *needles, problems, label):
+    text = (r.stdout or "") + (r.stderr or "")
+    if r.returncode != code:
+        problems.append(f"{label}: rc={r.returncode} (várt {code}) — {text.strip()[-240:]}")
+        return
+    for n in needles:
+        if n not in text:
+            problems.append(f"{label}: a kimenetben nincs: {n!r} — {text.strip()[-240:]}")
+
+
+def done(ctx, problems):
+    for p in problems:
+        ctx.log(p)
+    return Result("fail", problems[0][:300]) if problems else Result("pass")
+
+
+# ── main-ahead-check — a fázis belépője ──────────────────────────────────────
+
+def _mac_old_format(skill, env=None):
+    def run(ctx):
+        root = project(ctx, conventions(marker=False))
+        r = script(ctx, "main-ahead-check.py", "--skill", skill, cwd=root, env=env)
+        problems = []
+        expect(r, 1, "/as-project-setup frissítés", "Javaslat", problems=problems, label=skill)
+        return done(ctx, problems)
+    return run
+
+
+def _mac_suspended(vcs):
+    def run(ctx):
+        cyc = "cycle-03-x"
+        root = project(ctx, conventions(vcs=vcs), vcs=vcs, cycle=cyc,
+                       files={f"specs/{cyc}/suspended.md": "# felfüggesztve\n"})
+        problems = []
+        r = script(ctx, "main-ahead-check.py", "--skill", "as-merge-deploy-test", "--cycle",
+                   f"specs/{cyc}", cwd=root)
+        expect(r, 1, "/as-synchronize-cycle input: @specs/cycle-03-x", "Javaslat",
+               problems=problems, label="merge-deploy-test")
+        r = script(ctx, "main-ahead-check.py", "--skill", "as-report-bug", "--cycle", f"specs/{cyc}", cwd=root)
+        expect(r, 0, problems=problems, label="report-bug (felfüggesztett ciklus mellett)")
+        return done(ctx, problems)
+    return run
+
+
+def _mac_undecided(ctx):
+    root = project(ctx, conventions(arch="## Architektúra\n\nundecided\n\n"))
+    problems = []
+    r = script(ctx, "main-ahead-check.py", "--skill", "as-write-code-plan", cwd=root)
+    expect(r, 1, "`Architektúra`", "/as-project-setup architecture", "javaslat",
+           problems=problems, label="write-code-plan")
+    r = script(ctx, "main-ahead-check.py", "--skill", "as-write-tasks", cwd=root)
+    expect(r, 0, problems=problems, label="write-tasks (az architektúra nem kell neki)")
+    return done(ctx, problems)
+
+
+def _mac_deploy_warning(ctx):
+    root = project(ctx, conventions(dev="needed", trial="undecided"))
+    problems = []
+    r = script(ctx, "main-ahead-check.py", "--skill", "as-write-spec", cwd=root)
+    expect(r, 0, "⚠", "Deploy állapota: needed", "Próba-telepítés állapota: undecided",
+           "/as-project-setup deploy", "Javaslat", problems=problems, label="write-spec")
+    return done(ctx, problems)
+
+
+# ── az `undecided` és a deploy-literálok olvasói ─────────────────────────────
+
+def _phase_close_pr(ctx):
+    root = project(ctx, conventions(pr="undecided"), cycle="cycle-01-x",
+                   files={"specs/roadmap.md": "# Roadmap\n"})
+    problems = []
+    r = script(ctx, "phase-close.py", "--phase", "08", "--result", "pass", "--cycle",
+               "specs/cycle-01-x", cwd=root)
+    expect(r, 2, "PR submission", "/as-project-setup review-and-merge", "Javaslat",
+           problems=problems, label="phase-close 08")
+    return done(ctx, problems)
+
+
+def _deploy_state_https(ctx):
+    root = project(ctx, conventions(https="undecided"))
+    problems = []
+    r = script(ctx, "run-tests.py", "--deploy-state", "--conventions", "conventions.md", cwd=root)
+    expect(r, 2, "HTTPS mindenhol", "/as-project-setup https", problems=problems, label="--deploy-state")
+    r = script(ctx, "run-tests.py", "--deploy-state", "--allow-undecided", "--conventions",
+               "conventions.md", cwd=root)
+    expect(r, 0, "undecided", "/as-project-setup https", problems=problems,
+           label="--deploy-state --allow-undecided")
+    return done(ctx, problems)
+
+
+def _deploy_state_contradiction(ctx):
+    problems = []
+    root = project(ctx, conventions(trial="ready", mode="—"))
+    r = script(ctx, "run-tests.py", "--deploy-state", "--conventions", "conventions.md", cwd=root)
+    expect(r, 2, "Próba-telepítés módja", "/as-project-setup deploy", problems=problems,
+           label="ready mód nélkül")
+    return done(ctx, problems)
+
+
+def _sandbox_open(state):
+    def run(ctx):
+        cyc = "cycle-01-x"
+        plan = "# Terv\n\n**Telepítést érint:** igen — új konfigurációs kulcs\n"
+        root = project(ctx, conventions(trial=state, mode="`sandbox`" if state == "planned" else "—"), cycle=cyc, files={f"specs/{cyc}/plan.md": plan})
+        problems = []
+        r = script(ctx, "run-tests.py", f"specs/{cyc}/plan.md", "--sandbox", "--round-dir",
+                   f"specs/{cyc}/test-report/validate/round-01", "--conventions", "conventions.md",
+                   "--repo", ".", cwd=root)
+        expect(r, 0, "/as-project-setup deploy", problems=problems, label=f"--sandbox ({state})")
+        return done(ctx, problems)
+    return run
+
+
+def _ci_skip_undecided(ctx):
+    """A CI-út: a `Skip PR validation if unchanged: undecided` nem csendes `no`."""
+    from . import layout
+    from .matrix import Combo
+    root = project(ctx, conventions(pr="yes", skip="undecided"), remote=True,
+                   branch="feature/cycle-01-x", files={"specs/roadmap.md": "# Roadmap\n"})
+    (root / "specs" / "cycle-01-x").mkdir(parents=True, exist_ok=True)
+    (root / "specs" / "cycle-01-x" / "plan.md").write_text("# Terv\n", encoding="utf-8")
+    res = layout.install(Combo("claude", "hu", "hu"), root,
+                         extra_args=["--sdd-mode", "centralized", "--ci-agent", "claude-code"])
+    if res.returncode != 0:
+        return Result("fail", f"a telepítés bukott (rc={res.returncode})")
+    git(root, "add", "-A")
+    git(root, "commit", "-q", "-m", "keret")
+    git(root, "push", "-q", "origin", "feature/cycle-01-x")
+    env = dict(os.environ, **GIT_ENV, AS_HEAD_REF="feature/cycle-01-x", AS_BASE_REF="main")
+    r = ctx.run(["bash", str(root / ".ci" / "ci-run-review-merge.sh"), "--local", "--dry-run"],
+                cwd=root, env=env, stdin_devnull=True, timeout=300)
+    problems = []
+    expect(r, 2, "Skip PR validation if unchanged", "/as-project-setup review-and-merge",
+           problems=problems, label="ci-run-review-merge.sh --local --dry-run")
+    return done(ctx, problems)
+
+
+CASES = [
+    ("main-ahead-check/old-format-add-cycles", _mac_old_format("as-add-cycles")),
+    ("main-ahead-check/old-format-merge", _mac_old_format("as-merge")),
+    ("main-ahead-check/old-format-report-bug", _mac_old_format("as-report-bug")),
+    ("main-ahead-check/old-format-ci", _mac_old_format("as-write-spec", env={"AS_CI_RUN": "1"})),
+    ("main-ahead-check/suspended", _mac_suspended(True)),
+    ("main-ahead-check/suspended-no-vcs", _mac_suspended(False)),
+    ("main-ahead-check/undecided-required", _mac_undecided),
+    ("main-ahead-check/write-spec-deploy-warning", _mac_deploy_warning),
+    ("readers/phase-close-pr-submission", _phase_close_pr),
+    ("readers/deploy-state-https", _deploy_state_https),
+    ("readers/deploy-state-trial-contradiction", _deploy_state_contradiction),
+    ("readers/sandbox-needed", _sandbox_open("needed")),
+    ("readers/sandbox-planned", _sandbox_open("planned")),
+    ("readers/ci-skip-undecided", _ci_skip_undecided),
+]
+
+
+def cases():
+    return [Case(id=f"T0/scripts/{name}", layer="T0", run=fn) for name, fn in CASES]

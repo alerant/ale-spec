@@ -146,7 +146,7 @@ van; ha egy ciklus oszlopot töröl vagy jelentést vált, azt nem lehet két ve
 | `06`–`09` (implementálás → merge) | **Nem** | A `06` a forrásfát írja, a `07` közös futtatási erőforrást fogyaszt, a `08` ütköző fájlokat ír, a `09` a `main`-t igényli |
 
 A sávot az **aktív** munka foglalja, nem a megnyitott ciklus: egy **felfüggesztett** ciklus
-(minden commitolva, az ág leparkolva, a mappájában `suspended.md` jelölő) nem foglalja — de amíg a jelölő áll, minden fázis-skill megáll, és a `/as-synchronize-cycle`-re irányít.
+(minden commitolva, az ág leparkolva, a mappájában `suspended.md` jelölő) nem foglalja — de amíg a jelölő áll, minden fázis-skill belépője (`main-ahead-check.py`) megáll — CI-ben is —, és a `/as-synchronize-cycle`-re irányít.
 
 **Ha mégis keletkezik párhuzam** — jellemzően egy beelőző hibajavítás miatt —, azt a később
 mergelődő ciklusban **még a fejlesztési időben, a ciklus ágán** kell szinkronizálni, nem a merge

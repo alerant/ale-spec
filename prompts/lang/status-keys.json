@@ -2517,7 +2517,13 @@
       "sb_open_hint": "javaslat: döntsétek el a próba-telepítést, hogy a telepítés hibája a javító hurokban derüljön ki; parancs: `/as-project-setup deploy`",
       "rt_h_allow_undecided": "a `00` saját kapujának: az `undecided` (még nincs eldöntve) mezőt kimondja, de nem áll meg rajta",
       "sqc_core_undecided": "a `{v1}` a projekt magja — itt `undecided` nem állhat (a Sonar-döntést a projekt-beállítás kéri, egy jóváhagyás előtt). Javaslat: döntsd el most; parancs: `/as-project-setup sonar`",
-      "stc_core_undecided": "HIBA: a `## {v1}` szakasz `undecided` — ez a projekt magja, itt nem maradhat eldöntetlen (a semmit nem ellenőrző lépés hamis zöld lenne). Javaslat: sorold fel az ellenőrzéseket, vagy mondd ki, hogy nincs (üres tábla); parancs: `/as-project-setup static-checks`"
+      "stc_core_undecided": "HIBA: a `## {v1}` szakasz `undecided` — ez a projekt magja, itt nem maradhat eldöntetlen (a semmit nem ellenőrző lépés hamis zöld lenne). Javaslat: sorold fel az ellenőrzéseket, vagy mondd ki, hogy nincs (üres tábla); parancs: `/as-project-setup static-checks`",
+      "mac_old_format": "A `conventions.md` régi formátumú: a `{v1}` jelölő hiányzik vagy régebbi (`{found}`, a mai: `{v2}`). A keret a régi mezőket nem találgatja, ezért a fázis itt megáll.\n\nJavaslat: frissítsd most, egy jóváhagyással — a meglévő értékeket egy táblában mutatom a javasolt új alakkal. Parancs:\n\n    /as-project-setup frissítés\n\nUtána ez a fázis újra indítható.",
+      "mac_suspended": "A ciklus (`{cycle}`) fel van függesztve (`suspended.md`): egy külön hibajavító ciklus miatt áll, és a terve a régi fő branch-en készült. Javaslat: előbb a szinkronizálás, amikor a hibajavító ciklus beolvadt — parancs:",
+      "mac_deploy_open": "A deploy még nincs kész: `{v1}: {v2}`. Javaslat: a spec kérdezési körében kérdezd meg, foglalkozzon-e vele ez a ciklus (igen → `/as-project-setup deploy`, vagy a ciklus maga építi meg); a ciklus emiatt nem áll meg.",
+      "mac_undecided": "Ehhez a fázishoz ({skill}) szükséges mező még nincs eldöntve (`undecided`) a `conventions.md`-ben — a keret nem talál ki helyette értéket:",
+      "mac_undecided_item": "`{v1}` — javaslat: döntsd el most; parancs: `{cmd}`",
+      "mac_undecided_tail": "A pótlás után ez a fázis újra indítható."
     }
   },
   "en": {
@@ -5038,7 +5044,13 @@
       "sb_open_hint": "recommendation: decide the trial deploy, so that a deployment failure shows up in the fixing loop; command: `/as-project-setup deploy`",
       "rt_h_allow_undecided": "for the own gate of `00`: states the `undecided` (not decided yet) field, but does not stop on it",
       "sqc_core_undecided": "`{v1}` is part of the project's core — `undecided` may not stand here (the project setup asks the Sonar decision before the one approval). Recommendation: decide it now; command: `/as-project-setup sonar`",
-      "stc_core_undecided": "ERROR: the `## {v1}` section is `undecided` — this is the project's core, it may not stay undecided here (a step checking nothing would be a false green). Recommendation: list the checks, or state that there are none (an empty table); command: `/as-project-setup static-checks`"
+      "stc_core_undecided": "ERROR: the `## {v1}` section is `undecided` — this is the project's core, it may not stay undecided here (a step checking nothing would be a false green). Recommendation: list the checks, or state that there are none (an empty table); command: `/as-project-setup static-checks`",
+      "mac_old_format": "`conventions.md` is in the old format: the `{v1}` marker is missing or older (`{found}`, today's: `{v2}`). The framework does not guess the old fields, so the phase stops here.\n\nRecommendation: update it now, with one approval — the existing values are shown in one table with the proposed new form. Command:\n\n    /as-project-setup update\n\nAfterwards this phase can be started again.",
+      "mac_suspended": "The cycle (`{cycle}`) is suspended (`suspended.md`): it waits for a separate bugfix cycle, and its plan was made on the old main branch. Recommendation: synchronise first, once the bugfix cycle has landed — command:",
+      "mac_deploy_open": "The deploy is not ready yet: `{v1}: {v2}`. Recommendation: in the question round of the spec ask whether this cycle should deal with it (yes → `/as-project-setup deploy`, or the cycle builds it itself); the cycle does not stop because of it.",
+      "mac_undecided": "A field this phase ({skill}) needs is not decided yet (`undecided`) in `conventions.md` — the framework does not make up a value for it:",
+      "mac_undecided_item": "`{v1}` — recommendation: decide it now; command: `{cmd}`",
+      "mac_undecided_tail": "After filling it in, this phase can be started again."
     }
   }
 }

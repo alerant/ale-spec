@@ -37,6 +37,8 @@ Ez **nem fázis**, hanem segédparancs, az `as-brainstorm` mintájára: bármiko
 
 ## 1. A bemenet és a futó ciklus
 
+**Elsőként a `conventions.md` formátuma:** `python3 <platform-scripts-mappa>/main-ahead-check.py --skill as-report-bug` — `exit 1` → **STOP**: a kimenetét szó szerint írd ki (a javaslat és a `/as-project-setup frissítés` parancs benne áll); ez a skill ciklust nyit, régi formátumú konvenciókkal nem indulhat. A script itt csak a formátumot nézi: egy felfüggesztett ciklusra második hiba is bejelenthető.
+
 A bemenet szabad szöveg, Jira-jegy, log-részlet, képernyőkép — plusz opcionálisan az érintett kiadás (`found-in: 0.30.0`). **A mező neve `found-in`, nem `from`:** roll-forward mellett a javítás nem a régi kiadásból megy ki, hanem a `main`-be kerül — a kiadás az **eredet**, nem az ág-alap.
 
 **A futó ciklus:** a mostani ág ciklusa (`git branch --show-current` → `cycle-NN…`); ha nem egyértelmű, kérdezd meg. A fázisát a bizonyítékból olvasd, ne találgasd:

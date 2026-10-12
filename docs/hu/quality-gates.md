@@ -147,7 +147,28 @@ Kilépő kód: `0` tiszta, `1` sértés, `2` használati hiba (például verzió
 
 A jóváhagyott spec és terv után **egyetlen fázis sem küld vissza** a spec- vagy a tervezési fázisba (a modell: [Teljes flow](full-flow.md#46-a-jóváhagyott-spec-és-terv-változása-mechanikus-javítás-vagy-drift) 4.6). Ehhez négy gépi kapu tartozik — mind script, nem az ágens ítélete.
 
-**Az el nem döntött mező.** Ha egy kapu (`analyze-gate-check.py`, `validate-gate-check.py`, `report-gate-check.py`) a `conventions.md` olyan mezőjét olvasná, amely `undecided`, nem talál ki helyette értéket: `exit 2`-vel megáll, és az üzenete megnevezi a mezőt, ajánlást ad, és a pontos parancsot (`/as-project-setup <szakasz>`) — lásd: [Konvenciók](conventions.md).
+**A fázis belépője (`main-ahead-check.py`).** Minden fázis-skill elején a közös `context-check` blokk egyetlen hívása: `main-ahead-check.py --skill <skill> --cycle specs/<ciklus>`. Négy dolgot néz, ebben a sorrendben, és ha bármelyiken megáll (`exit 1`), kiírja a tényt, a javaslatot és a pontos parancsot:
+
+1. **A `conventions.md` formátuma** (`**Konvenciók formátuma:** 2`): ha a jelölő hiányzik vagy régebbi → `/as-project-setup frissítés`. Ez minden más kivétel előtt fut — CI-ben, verziókezelés nélkül, a fő ágon, a ciklusvégen is. Kivétel csak az `/as-project-setup`; az `/as-cycle-status` csak figyelmeztet; az `/as-report-bug` is lefuttatja, de nála csak ez a lépés él (egy felfüggesztett ciklusra második hiba is bejelenthető).
+2. **A felfüggesztett ciklus** (`suspended.md` a ciklus mappájában) → `/as-synchronize-cycle input: @specs/<ciklus>`. CI-ben és verziókezelés nélkül is fut. Kivétel az `/as-synchronize-cycle`; az `/as-cycle-status` csak figyelmeztet.
+3. **A skill szükséges, el nem döntött mezői:** ha egy mező, amelyre a skillnek szüksége van, `undecided` → a mező, a javaslat és a `/as-project-setup <szakasz>`. A szabály:
+
+   | Skill | Szükséges mezők |
+   |---|---|
+   | `/as-write-spec` | — (a nem kész deploy csak figyelmeztetés, lásd lent) |
+   | `/as-write-code-plan` | architektúra, `HTTPS mindenhol`, teszt-riportolás, Review and merge |
+   | `/as-write-test-plan`, `/as-analyze`, `/as-validate` | teszt-riportolás, architektúra |
+   | `/as-write-tasks`, `/as-implement`, `/as-manual-test-plan` | teszt-riportolás |
+   | `/as-validate-quick-flow` | teszt-riportolás, `HTTPS mindenhol` |
+   | `/as-quick-flow` | architektúra, Review and merge |
+   | `/as-doc-sync` | referenciák és API-irányelv, Review and merge, teszt-riportolás |
+   | `/as-merge-deploy-test` | Review and merge, verziózás, `HTTPS mindenhol` |
+   | `/as-create-pr`, `/as-merge` | Review and merge, értesítés, verziózás |
+
+   A deploy egyetlen fázist sem állít meg. A `/as-write-spec` belépője egy `⚠` sort ír, ha a dev deploy vagy a próba-telepítés állapota `undecided`, `needed` vagy `planned`, és a spec-írás az első kérdezési körébe egy kérdést tesz: foglalkozzon-e vele ez a ciklus — (a) most eldöntitek a `/as-project-setup deploy`-jal, (b) ez a ciklus építi meg a telepítőt, (c) nem ebben a ciklusban.
+4. **Előrébb jár-e a fő branch** a ciklus ágánál → `/as-synchronize-cycle`. Ez a lépés a ciklusvégen, a `00`/`01`-ben, a cikluson kívüli segédparancsokban, CI-ben, verziókezelés nélkül és a fő ágon nem áll meg.
+
+**Az el nem döntött mező a kapukban.** Ha egy kapu (`analyze-gate-check.py`, `validate-gate-check.py`, `report-gate-check.py`) a `conventions.md` olyan mezőjét olvasná, amely `undecided`, nem talál ki helyette értéket: `exit 2`-vel megáll, és az üzenete megnevezi a mezőt, ajánlást ad, és a pontos parancsot (`/as-project-setup <szakasz>`) — lásd: [Konvenciók](conventions.md).
 
 **A gépi tesztfuttatási tábla lintje (`run-tests.py --lint`, a `05` kapujában `PH2`).** A tábla minden sorát nézi, futtatás nélkül és a fázis-szűrés előtt — így egy cellába írt magyarázó szöveg már a tervezés végén fennakad, nem a `07`-ben. A szabályok a közös `doc_parsers.py`-ban élnek: `G1`–`G7` (cella-szintaxis: csak parancs, a pipe `\|` alakban, magyarázó szöveg nélkül) és `S1`; a `G3`–`G5` heurisztika csak javaslat. A `--require-env` mellett a be nem állított `${VAR}` is hiba (a változó a környezetből vagy a projekt `.alespec-secrets/` mappájából jön; ha sehol nincs, a kör el sem indul, `exit 4`). Az `analyze-gate-check.py` `PH2` szabálya ugyanezt a modult hívja, az `05` mechanikus kapujában és **minden fixer-visszatérés után**; a biztos szabályok `Must fix`-ek. A `06` a tesztek futtatása előtt, a validálás minden kör elején ugyanígy lintel. **A `package-smoke` szabály (`PS1`):** ha a `conventions.md` `Deploy állapota` `ready`, kell egy `package-smoke` sor (a terv táblájában, vagy a projekt-szintű táblában, amelyet a ciklus örököl), vagy a deploy-szekcióban kimondott kivétel (`**package-smoke:** none — <ki, mikor, miért>`; indok nélkül hiba). A lint a `03b` lezárásakor, az `05` kapujában és **a validálás belépőjén** (`07`, `validate-quick-flow`) is fut, így a hiány már a validálás elején megállít.
 

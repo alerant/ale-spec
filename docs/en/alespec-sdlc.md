@@ -150,7 +150,7 @@ if a cycle drops a column or changes its meaning, that cannot be held in two ver
 | `06`–`09` (implementation → merge) | **No** | `06` writes the source tree, `07` consumes shared runtime resources, `08` writes conflicting files, `09` needs `main` |
 
 The lane is occupied by **active** work, not by an open cycle: a **suspended** cycle (everything
-committed, the branch parked, a `suspended.md` marker in its folder) does not occupy it — but while the marker stands, every phase skill stops and points to `/as-synchronize-cycle`.
+committed, the branch parked, a `suspended.md` marker in its folder) does not occupy it — but while the marker stands, the entry of every phase skill (`main-ahead-check.py`) stops — in CI too — and points to `/as-synchronize-cycle`.
 
 **If parallelism does arise** — typically because a bugfix cut in — it must be reconciled in the
 cycle that merges later, **during development, on the cycle branch**, not at merge time. That is

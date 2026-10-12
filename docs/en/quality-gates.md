@@ -146,7 +146,28 @@ Exit code: `0` clean, `1` violation, `2` usage error (for example a project with
 
 After the approved spec and plan, **no phase sends the user back** to the spec or design phase (the model: [The full flow](full-flow.md#46-a-change-to-the-approved-spec-and-plan-a-mechanical-fix-or-a-drift) 4.6). Four machine gates belong to this — each a script, not the agent's judgement.
 
-**A field not decided yet.** If a gate (`analyze-gate-check.py`, `validate-gate-check.py`, `report-gate-check.py`) would read a field of `conventions.md` that is `undecided`, it does not make up a value instead: it stops with `exit 2`, and its message names the field, gives a recommendation and the exact command (`/as-project-setup <section>`) — see [Conventions](conventions.md).
+**The entry of the phase (`main-ahead-check.py`).** At the start of every phase skill, the shared `context-check` block makes a single call: `main-ahead-check.py --skill <skill> --cycle specs/<cycle>`. It checks four things, in this order, and if it stops on any of them (`exit 1`), it prints the fact, the recommendation and the exact command:
+
+1. **The format of `conventions.md`** (`**Conventions format:** 2`): if the marker is missing or older → `/as-project-setup update`. This runs before every other exception — in CI, without version control, on the main branch, at the cycle end too. The only exception is `/as-project-setup`; `/as-cycle-status` only warns; `/as-report-bug` runs it too, but for it only this step applies (a second bug can be reported for a suspended cycle).
+2. **The suspended cycle** (`suspended.md` in the cycle folder) → `/as-synchronize-cycle input: @specs/<cycle>`. It runs in CI and without version control too. The exception is `/as-synchronize-cycle`; `/as-cycle-status` only warns.
+3. **The undecided fields the skill needs:** if a field the skill needs is `undecided` → the field, the recommendation and `/as-project-setup <section>`. The rule:
+
+   | Skill | Required fields |
+   |---|---|
+   | `/as-write-spec` | — (a deploy that is not ready is only a warning, see below) |
+   | `/as-write-code-plan` | architecture, `HTTPS everywhere`, test reporting, Review and merge |
+   | `/as-write-test-plan`, `/as-analyze`, `/as-validate` | test reporting, architecture |
+   | `/as-write-tasks`, `/as-implement`, `/as-manual-test-plan` | test reporting |
+   | `/as-validate-quick-flow` | test reporting, `HTTPS everywhere` |
+   | `/as-quick-flow` | architecture, Review and merge |
+   | `/as-doc-sync` | references and API guideline, Review and merge, test reporting |
+   | `/as-merge-deploy-test` | Review and merge, versioning, `HTTPS everywhere` |
+   | `/as-create-pr`, `/as-merge` | Review and merge, notification, versioning |
+
+   The deploy stops no phase. The entry of `/as-write-spec` prints a `⚠` line if the dev deploy or the trial deploy status is `undecided`, `needed` or `planned`, and the spec writing puts one question into its first question round: should this cycle deal with it — (a) decide it now with `/as-project-setup deploy`, (b) this cycle builds the deployer, (c) not in this cycle.
+4. **Is the main branch ahead** of the cycle branch → `/as-synchronize-cycle`. This step does not stop at the cycle end, in `00`/`01`, in the helper commands outside a cycle, in CI, without version control or on the main branch.
+
+**A field not decided yet, in the gates.** If a gate (`analyze-gate-check.py`, `validate-gate-check.py`, `report-gate-check.py`) would read a field of `conventions.md` that is `undecided`, it does not make up a value instead: it stops with `exit 2`, and its message names the field, gives a recommendation and the exact command (`/as-project-setup <section>`) — see [Conventions](conventions.md).
 
 **The lint of the machine test-run table (`run-tests.py --lint`, `PH2` in the gate of `05`).** It looks at every row of the table, without running anything and before the phase filter — so an explanatory text written into a cell is caught at the end of the design, not in `07`. The rules live in the shared `doc_parsers.py`: `G1`–`G7` (cell syntax: a command only, the pipe as `\|`, no explanatory text) and `S1`; the `G3`–`G5` heuristics are only suggestions. With `--require-env`, an unset `${VAR}` is an error too (the variable comes from the environment or from the project's `.alespec-secrets/` folder; if it is nowhere, the round does not even start, `exit 4`). The `PH2` rule of `analyze-gate-check.py` calls the same module, in the mechanical gate of `05` and **after every fixer return**; the certain rules are `Must fix`. `06` lints the same way before running the tests, and the validation at the start of every round. **The `package-smoke` rule (`PS1`):** if the `Deploy status` of `conventions.md` is `ready`, a `package-smoke` row is needed (in the plan's table, or in the project-level table the cycle inherits), or a stated exception in the deploy section (`**package-smoke:** none — <who, when, why>`; without a reason it is an error). The lint runs at the closing of `03b`, in the gate of `05` and **at the entry of the validation** (`07`, `validate-quick-flow`) too, so a gap already stops the start of the validation.
 

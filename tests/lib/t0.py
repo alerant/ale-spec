@@ -18,6 +18,8 @@ Esetek:
   cím) `exit 0`, egy helyi repó újabb címkéjét pedig jelzi;
 - `T0/codex-commands` — a parancsot kiíró script (`phase-close.py`) Codex-telepítésben
   `$as-…`, másutt `/as-…` alakot ír;
+- `T0/scripts/<script>/<eset>` — a keret scriptjeinek ágai eldobható git-tárolóban, token
+  nélkül (`t0scripts.py`): a kimenet kódja, és megállásnál a javaslat és a parancs;
 - `T0/completeness` — minden skillnek, subagentnek, platformnak, CI-ágensnek, telepítő-
   kapcsolónak és hibaüzenetnek van esete (felmentő lista nincs).
 """
@@ -594,5 +596,7 @@ def cases(scope, selection):
         for name, lang in fixture.states():
             out.append(Case(id=f"T0/states/{name}/{lang}", layer="T0", run=_state_case(name, lang),
                             tags={"state": name, "project_lang": lang}))
+        from . import t0scripts
+        out.extend(t0scripts.cases())
         out.append(Case(id="T0/completeness", layer="T0", run=_completeness))
     return out

@@ -37,6 +37,8 @@ This is **not a phase** but a helper command, on the pattern of `as-brainstorm`:
 
 ## 1. The input and the running cycle
 
+**First the format of `conventions.md`:** `python3 <platform-scripts-mappa>/main-ahead-check.py --skill as-report-bug` — `exit 1` → **STOP**: print its output verbatim (the recommendation and the `/as-project-setup update` command stand in it); this skill opens a cycle, it cannot start with conventions in the old format. Here the script only checks the format: a second bug can also be reported for a suspended cycle.
+
 The input is free text, a Jira ticket, a log excerpt, a screenshot — plus, optionally, the affected release (`found-in: 0.30.0`). **The field is called `found-in`, not `from`:** with roll-forward the fix does not ship from the old release, it goes into `main` — the release is the **origin**, not the branch base.
 
 **The running cycle:** the cycle of the current branch (`git branch --show-current` → `cycle-NN…`); if it is not unambiguous, ask. Read its phase from the evidence, do not guess it:
