@@ -184,7 +184,7 @@ The current state of `plan.md`, `plan-questions.md` + this prompt is enough for 
 
 The question of the E2E test strategy is always the first question of the round.
 
-**The workflow:** put the questions in one question round. When the answer arrives: mark it `[x]`, and write a one-line summary of the decision next to it (`→ ...`). If a new question comes up from the answer, add it to the end of the list immediately. **Every time you ask a question or ask for an approval, place a direct, clickable markdown link to the file concerned at the end of your answer.**
+**The workflow:** put the questions in one question round. When the answer arrives: mark it `[x]`, and write a one-line summary of the decision next to it (`→ ...`). **Carry the decision into its place in the document:** replace the sentence the answer made invalid, do not write the new one next to it; when a concept is renamed, mark it once at the first occurrence: "(formerly: X)". If a new question comes up from the answer, add it to the end of the list immediately. **Every time you ask a question or ask for an approval, place a direct, clickable markdown link to the file concerned at the end of your answer.**
 
 **Closing:** if every test section is done, every question is closed and the quality check passed, put the question to the user: <!-- INCLUDE:lang/03b-write-test-plan.md#statusz-megerosites --> — Do not switch the status before the confirmation. **Place the direct, clickable link of `plan.md` at the end of the answer.**
 

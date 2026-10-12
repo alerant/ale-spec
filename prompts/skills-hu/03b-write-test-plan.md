@@ -184,7 +184,7 @@ A `plan-questions.md` a plan fázis (03a **és** 03b) **közös** kérdés-nyilv
 
 Az E2E teszt-stratégia kérdése mindig a kör első kérdése.
 
-**Munkafolyamat:** a kérdéseket egy kérdezési körben tedd fel. Ha megérkezett a válasz: jelöld `[x]`-szel, és írj mellé egy soros összefoglalót (`→ ...`). Ha a válaszból új kérdés merül fel, azonnal vedd fel a lista végére. **Minden alkalommal, amikor kérdést teszel fel vagy jóváhagyást kérsz, a válaszod végén helyezz el egy közvetlen, kattintható markdown linket az érintett fájlra.**
+**Munkafolyamat:** a kérdéseket egy kérdezési körben tedd fel. Ha megérkezett a válasz: jelöld `[x]`-szel, és írj mellé egy soros összefoglalót (`→ ...`). **A döntést a dokumentum helyére vezesd:** a válasz miatt érvénytelenné vált mondatot cseréld ki, ne írd mellé az újat; egy fogalom átnevezésénél az első előfordulásnál egyszer jelöld: „(korábban: X)”. Ha a válaszból új kérdés merül fel, azonnal vedd fel a lista végére. **Minden alkalommal, amikor kérdést teszel fel vagy jóváhagyást kérsz, a válaszod végén helyezz el egy közvetlen, kattintható markdown linket az érintett fájlra.**
 
 **Lezárás:** ha minden teszt-szekció kész, minden kérdés lezárt és a minőségellenőrzés átment, tedd fel a kérdést a felhasználónak: <!-- INCLUDE:lang/03b-write-test-plan.md#statusz-megerosites --> — Ne állítsd át a státuszt a megerősítés előtt. **A válasz végén helyezd el a `plan.md` közvetlen, kattintható linkjét.**
 

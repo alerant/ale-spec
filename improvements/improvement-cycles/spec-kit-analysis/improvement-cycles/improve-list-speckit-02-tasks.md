@@ -31,7 +31,7 @@
 - [x] `P1` — közös kérdés-sablon (`questions.md`), a beemelők, a fixerek szerződése (`D1`)
 - [x] `P2` — sorrend és puha plafon (`D2`, `D4`)
 - [x] `P3` — Feltevések: kulcs, spec-sablon, státusz-szabály, minőségkapu, plan-oldal (`D3`)
-- [ ] `P4` — elavult mondat (`D5`)
+- [x] `P4` — elavult mondat (`D5`)
 - [ ] `P5` — DoD-lefedés: minőségkapu, `as-analyzer` (`D6`)
 - [ ] `P6` — döntés-tábla a `03a`-ban, gépi meglét-ellenőrzés (`D7`)
 - [ ] `P7` — terminológia; a spec `Kapu:` sora (`D8`, `D9`)

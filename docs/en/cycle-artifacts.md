@@ -245,6 +245,7 @@ _As an answer the number and the letter are enough; `ok` = the proposal, `all ok
 - **Question round (spec and plan):** the agent puts the open questions in rounds, in order of impact (scope → security → behaviour → technical detail), **at most five** in one round — one message can answer them (`all ok`, or `Q02 b, Q04 ok`). The remaining, low-impact points come as assumptions with a proposed default, for approval; if an answer opens a new, high-impact question, the next round may follow. The questions of the roadmap, the tasks and the doc-sync still come one at a time.
 - **Assumptions:** the user approves the `FT-NN` rows of the `Assumptions (to approve)` section of the spec in one question, item by item (`all ok`, or "FT-02 no, 60 s"); on the plan side the small technical defaults come in one `Qnn` question. **Silence is not approval:** a rejected or unanswered assumption becomes a regular question.
 - We **never delete** from the list — a closed question is marked with `[x]`, and the decision is preserved.
+- **The answer goes into its place in the document:** the agent replaces the sentence of the spec and the plan that the answer made invalid, it does not write a new one next to it; when a concept is renamed, it marks it once at the first occurrence with "(formerly: X)".
 - A new question goes to the end of the list with the next `Knn` number.
 - The phase can only be closed if every question is `[x]` and the user has explicitly confirmed it.
 
