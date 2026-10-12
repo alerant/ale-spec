@@ -151,6 +151,7 @@ Ne kezdj spec-et, plan-t vagy implementációt. Ez a lépés kizárólag a proje
 
 - Ha a felhasználó válasza ellentmond a korábban rögzített konvencióknak, jelezd az ellentmondást és kérd pontosítását.
 - Ha a felhasználó olyan technológiát választ, amelyről nincs információd, jelezd és kérd, hogy adjon referenciát vagy dokumentációt.
+- **Hatókör-őr:** ez a fázis csak a projekt konvencióit rögzíti. Ha a kérés nem konvenció jellegű (például „csináld meg a login-végpontot is”, „írd meg az első tesztet”), **nem hajtod végre**, és forrásfájlt nem hozol létre: egy mondatban kimondod, hogy ez fejlesztési feladat, és a záró üzenetben a javasolt lépést a pontos paranccsal adod — a beállítás után új ciklus (`/as-add-cycles`), kis, jól körülhatárolt feladatnál `/as-quick-flow`, a kérés szövegével.
 
 ---
 
@@ -164,11 +165,24 @@ Ne kezdj spec-et, plan-t vagy implementációt. Ez a lépés kizárólag a proje
 
 ## Újrafuttatás — egy beállítás pótlása vagy módosítása
 
-Ha a `conventions.md` már **kész** (minden szekció kitöltött), és a felhasználó a skillt újra indítja, ez nem új projekt: **egy kérdésben** kérdezd meg, melyik szakaszt (szakaszokat) állítjuk be újra — például `Sonar`, `Deploy`, `Statikus és biztonsági ellenőrzések`, `Értesítés` —, és csak annak a kérdéseit tedd fel a „Feladatod” sorrendjében. A többi szakaszhoz nem nyúlsz, és nem kérdezel rájuk újra. Ha a parancs a szakasz nevét már hordozza (`/as-project-setup deploy`), nem kérdezel: annak a szakasznak a kérdéssorával kezdesz (a `deploy` a „Deploy és próba-telepítés” teljes kérdéssora, a próba-telepítéssel együtt).
+Ha a `conventions.md` már **kész** (minden szekció kitöltött), és a felhasználó a skillt újra indítja, ez nem új projekt: **egy kérdésben** kérdezd meg, melyik szakaszt (szakaszokat) állítjuk be újra — például `Sonar`, `Deploy`, `Statikus és biztonsági ellenőrzések`, `Értesítés` —, és csak annak a kérdéseit tedd fel a „Feladatod” sorrendjében. A többi szakaszhoz nem nyúlsz, és nem kérdezel rájuk újra. Ha a parancs a szakasz nevét már hordozza (`/as-project-setup deploy`), nem kérdezel: annak a szakasznak a kérdéssorával kezdesz (a `deploy` a „Deploy és próba-telepítés” teljes kérdéssora, a próba-telepítéssel együtt). A szakasz-argumentumok — ezeket adják a fázisok megállási üzenetei is: `architecture` (T01) · `test-report` (T02) · `review-and-merge` (T03–T05) · `deploy` (T06–T07) · `notification` (T08) · `https` (T09) · `issue-report` (T10) · `versioning` (T11) · `references` (T12) · a magból `sonar` és `static-checks`. Egy `undecided` sor pótlása ugyanez: a sor javaslatával kérdezel, és a válasz az `undecided` helyére kerül.
+
+### `frissítés` (en: `update`) — a régi formátumú `conventions.md` átvezetése
+
+Ha a parancs `/as-project-setup frissítés` vagy `/as-project-setup update` (mindkét szót elfogadod), vagy a `conventions.md` elejéről hiányzik a **<field:f_conventions_format>** jelölő (vagy régebbi a mostaninál, `2`), ez az ág fut — a fázisok belépője erre a parancsra küldi a felhasználót. **Nem kérdezel végig mindent:** a meglévő értékeket egy táblában mutatod, a *javasolt értékes tábla* alakjával (mező · a mostani érték · a javasolt új érték · egy mondat indok), és **egy jóváhagyással** írod vissza:
+
+- **átvétel** — ami a mai formátumban is érvényes, változatlanul marad;
+- **a megszűnt mező törlése** — az `Alapértelmezett flow` mező és a `### Flow-választás` alszakasz;
+- **a deploy-értékek az új alakra** — két állapot-mező öt angol literállal: `kész` → `ready`; `under construction` → `needed` vagy `planned` (javaslat: `planned`, ha a deploy-mezők részben kitöltöttek, különben `needed`); `nincs` → `not-needed — <indok>` (az indokra javaslatot teszel); a hiányzó `Deploy állapota` mezőre `ready`, ha valós `Build és deploy parancs` áll a szakaszban, különben `undecided`; a régi `Próba-telepítés: még nincs kitalálva` → állapota `undecided`, módja `—`; `homokozó` / `helyi klaszter` → állapota `ready` (ha a `.alespec-hooks/sandbox.sh` kitöltött) vagy `planned` (ha váz), módja `sandbox` / `local-cluster`; `nincs — <indok>` → `not-needed — <indok>`, módja `—`;
+- **az ágnév-szabály sablonra fordítása** — a szabad szöveget (`Jira-prefix`, „más szervezeti szabály”) `cycle-NN`, `<name>`, `<jira>` helyőrzős sablonra javaslod (például `feature/<jira>-cycle-NN-<name>`); ha a mező egy dokumentumra mutat, az `as-researcher` beolvassa, és abból javasolsz sablont;
+- **a többi literál** — ha egy mező a mai sablonban kötött értékkészletű, és a mostani értéke nem abból való, javaslatot teszel;
+- **`undecided`** — bármelyik nem-mag sorra, ha a felhasználó ezt kéri.
+
+A jóváhagyás után a fájl elejére kerül a jelölő (`**<field:f_conventions_format>:** 2`, a sablon szerinti helyén, a magyarázó sorával), és a próbák **csak a megváltozott sorokra** futnak (a deploy-szakasznál `run-tests.py --deploy-state --allow-undecided`). A commit és a visszaintegrálás a lenti „A git-lépések” szerint. A záró üzenet a nyitott (`undecided`) sorokat a pótlás parancsával sorolja, és megmondja, melyik fázis indítható újra (amelyik a régi formátum miatt megállt).
 
 - **A git-lépések:** ha a munkafa egy futó ciklus ágán áll, kérdezd meg, a változás a ciklus része legyen-e (akkor a ciklus ágán commitolsz, a `conventions-change` szabálya szerint), vagy külön (akkor a „Git-előkészítés” szerint, a `feature/project-setup` ágon, a fő branch-ről).
 - **A lezárás:** az újra beállított szakasz minőségellenőrzési pontjai (lent) ugyanúgy kötelezők, mint az első futáskor; a többi szakasz pontjait nem futtatod újra.
-- **A régi alak:** ha a projekt a keret régi beállítás-alakját hordozza (a régi `secrets/` mappa, `Sonar mode: central`, a Sonar címe a `conventions.md`-ben a `.alespec-env/` helyett), ez az út vezeti át: a titokfájlok a `.alespec-secrets/`-be, a Sonar adatai a `.alespec-env/sonar.env`-be, a `central` helyett `remote` — minden lépés a felhasználó jóváhagyásával, a titkok tartalmának olvasása nélkül.
+- **A régi alak (a `frissítés` ágon is):** ha a projekt a keret régi beállítás-alakját hordozza (a régi `secrets/` mappa, `Sonar mode: central`, a Sonar címe a `conventions.md`-ben a `.alespec-env/` helyett), ez az út vezeti át: a titokfájlok a `.alespec-secrets/`-be, a Sonar adatai a `.alespec-env/sonar.env`-be, a `central` helyett `remote` — minden lépés a felhasználó jóváhagyásával, a titkok tartalmának olvasása nélkül.
 
 ## Folytatás megszakított futás után
 

@@ -11,6 +11,7 @@ The commands run from the framework's source folder (where you cloned the ale-sp
 | what you want | command | when |
 |---|---|---|
 | update to a newer release | `git checkout v<X.Y.Z>` in the framework's source, then `./install.sh --platform <name> --path <project>` | when `/as-version --check` reports a newer release; the unchanged framework files are updated without a question |
+| carry over a `conventions.md` in the old format | `/as-project-setup update` | after a major-version change, if the entry of a phase stops because of an "old-format `conventions.md`": the existing values in one table, with the proposed new form (the literals of the deploy states, the template-form branch name, deleting retired fields), with one approval; the probes run only for the changed rows |
 | install one more platform into the same project | `./install.sh --platform <other> --path <project>` | any time; it reports no conflict on the shared framework files (`.alespec-*/README.md`, `.ci/*.sh`). Codex and Antigravity use a shared `.agents/skills/` folder: of the two, one belongs in a project |
 | check whether the installation is intact | `/as-version --verify` | after a strange behaviour, or before a reinstall: it prints the missing and the locally modified framework files |
 | see whether there is a newer release | `/as-version --check` | any time; it needs the network, and it only informs |
@@ -30,4 +31,5 @@ The Codex CLI invokes a skill as `$as-<name>` (`$as-version --verify`); the othe
 | "⚠ Elárvult, helyben módosított keretfájl — megmarad" (orphaned, locally modified framework file) | the file left the new version of the framework, but you modified it locally | the framework no longer tracks it; if you do not need it, delete it |
 | `/as-version --verify` prints a "missing (overwritten by the installation of another platform)" line | the installation of the other platform wrote into the `.agents/skills/` folder shared by Codex and Antigravity | reinstalling your own platform brings back its own version; for good, one of the two belongs in a project |
 | "Nincs mit eltávolítani" (nothing to uninstall) | there is no installation of this platform in the given project | check the values of `--platform` and `--path` |
+| a phase stops: "`conventions.md` is in the old format" | a major-version change of the framework changed the structure of `conventions.md` (the `Conventions format` marker at the top of the file is missing or older), and the framework does not guess the old values | `/as-project-setup update`, then the stopped phase can be started again |
 | in Codex: "Unrecognized command '/as-…'" | Codex invokes a skill with the `$` prefix | `$as-<name>` |

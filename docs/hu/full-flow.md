@@ -222,7 +222,7 @@ Egy konkrét ciklus, `cycle-02-oidc-login` végigvitele a promptok sorrendjében
 
 ```
 # ①  00 — Projekt-beállítás  (először üres projektnél; bármikor újrafuttatható)
-Futtasd a parancsot: `/as-project-setup input: OIDC-alapú bejelentkezés a mobil-bank frontendhez`
+Futtasd a parancsot: `/as-project-setup`  (argumentum nélkül — a projekt-beállítás csak konvenciót rögzít; a funkció leírása az `01`-be való)
    → javaslatok a repóból → legfeljebb 6 mag-kérdés ajánlással (git, tech stack, teszt-stack, teszt-futtatás, Sonar, statikus és biztonsági ellenőrzések)
    → a többi mező egy javasolt értékes táblában (T01–T13), egy jóváhagyással (`mind ok`, vagy soronként; bármelyik sor lehet `undecided`)
    → próbák a kitöltött sorokra → conventions.md; a záró üzenet felsorolja az `undecided` sorokat a pótló paranccsal (`/as-project-setup <szakasz>`)

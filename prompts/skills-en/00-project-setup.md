@@ -151,6 +151,7 @@ Do not start a spec, plan, or implementation. This step only records the project
 
 - If the user's answer contradicts previously recorded conventions, point out the contradiction and ask for clarification.
 - If the user chooses a technology you have no information about, point this out and ask them to provide a reference or documentation.
+- **Scope guard:** this phase only records the project's conventions. If a request is not about conventions (for example "build the login endpoint too", "write the first test"), you **do not carry it out**, and you create no source file: you say in one sentence that this is a development task, and in the closing message you give the recommended step with the exact command — after the setup a new cycle (`/as-add-cycles`), for a small, well-bounded task `/as-quick-flow`, with the text of the request.
 
 ---
 
@@ -164,11 +165,24 @@ Do not start a spec, plan, or implementation. This step only records the project
 
 ## Re-running — adding or changing one setting
 
-If `conventions.md` is already **complete** (every section is filled in) and the user starts the skill again, this is not a new project: ask **in one question** which section (sections) we set up again — for example `Sonar`, `Deploy`, `Static and security checks`, `Notification` — and ask only its questions, in the order of "Your task". You do not touch the other sections, and you do not ask about them again. If the command already carries the name of the section (`/as-project-setup deploy`), you do not ask: you start with the questions of that section (`deploy` is the whole "Deploy and trial deploy" series, the trial deploy included).
+If `conventions.md` is already **complete** (every section is filled in) and the user starts the skill again, this is not a new project: ask **in one question** which section (sections) we set up again — for example `Sonar`, `Deploy`, `Static and security checks`, `Notification` — and ask only its questions, in the order of "Your task". You do not touch the other sections, and you do not ask about them again. If the command already carries the name of the section (`/as-project-setup deploy`), you do not ask: you start with the questions of that section (`deploy` is the whole "Deploy and trial deploy" series, the trial deploy included). The section arguments — the stop messages of the phases give these too: `architecture` (T01) · `test-report` (T02) · `review-and-merge` (T03–T05) · `deploy` (T06–T07) · `notification` (T08) · `https` (T09) · `issue-report` (T10) · `versioning` (T11) · `references` (T12) · from the core `sonar` and `static-checks`. Filling in an `undecided` row is the same: you ask with the row's proposal, and the answer replaces `undecided`.
+
+### `update` (hu: `frissítés`) — carrying over a `conventions.md` in the old format
+
+If the command is `/as-project-setup update` or `/as-project-setup frissítés` (you accept both words), or the **<field:f_conventions_format>** marker is missing from the top of `conventions.md` (or older than the current one, `2`), this branch runs — the entry of the phases sends the user to this command. **You do not ask about everything:** you show the existing values in one table, in the shape of the *table of proposed values* (field · the current value · the proposed new value · a one-sentence reason), and write it back **with one approval**:
+
+- **taking over** — what is valid in today's format too stays unchanged;
+- **deleting the retired field** — the `Default flow` field and the `### Flow selection` subsection;
+- **the deploy values in the new form** — two status fields with five English literals: `ready` (old) → `ready`; `under construction` → `needed` or `planned` (recommendation: `planned` if the deploy fields are partly filled in, otherwise `needed`); `none` → `not-needed — <reason>` (you propose the reason); for a missing `Deploy status` field `ready` if a real `Build and deploy command` stands in the section, otherwise `undecided`; the old `Trial deploy: not decided yet` → status `undecided`, mode `—`; `sandbox` / `local cluster` → status `ready` (if `.alespec-hooks/sandbox.sh` is filled in) or `planned` (if it is a skeleton), mode `sandbox` / `local-cluster`; `none — <reason>` → `not-needed — <reason>`, mode `—`;
+- **turning the branch-naming rule into a template** — you propose the free text (`Jira prefix`, "another organisational rule") as a template with the `cycle-NN`, `<name>`, `<jira>` placeholders (for example `feature/<jira>-cycle-NN-<name>`); if the field points to a document, `as-researcher` reads it, and you propose a template from it;
+- **the other literals** — if a field has a fixed set of values in today's template, and its current value is not from it, you make a proposal;
+- **`undecided`** — for any non-core row, if the user asks for it.
+
+After the approval the marker goes to the top of the file (`**<field:f_conventions_format>:** 2`, at its place in the template, with its explaining line), and the probes run **only for the changed rows** (for the deploy section `run-tests.py --deploy-state --allow-undecided`). The commit and the back-integration follow "The git steps" below. The closing message lists the open (`undecided`) rows with the command to fill them in, and says which phase can be started again (the one that stopped because of the old format).
 
 - **The git steps:** if the working tree is on the branch of a running cycle, ask whether the change should be part of the cycle (then you commit on the cycle branch, per the `conventions-change` rule), or separate (then per "Git preparation", on the `feature/project-setup` branch, from the main branch).
 - **The closing:** the quality-check points of the re-configured section (below) are just as mandatory as on the first run; you do not re-run the points of the other sections.
-- **The old layout:** if the project carries the framework's old settings layout (the old `secrets/` folder, `Sonar mode: central`, the Sonar address in `conventions.md` instead of `.alespec-env/`), this path walks it over: the secret files into `.alespec-secrets/`, the Sonar data into `.alespec-env/sonar.env`, `remote` instead of `central` — every step with the user's approval, without reading the content of the secrets.
+- **The old layout (on the `update` branch too):** if the project carries the framework's old settings layout (the old `secrets/` folder, `Sonar mode: central`, the Sonar address in `conventions.md` instead of `.alespec-env/`), this path walks it over: the secret files into `.alespec-secrets/`, the Sonar data into `.alespec-env/sonar.env`, `remote` instead of `central` — every step with the user's approval, without reading the content of the secrets.
 
 ## Continuing after an interrupted run
 

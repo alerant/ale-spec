@@ -41,7 +41,7 @@
 
 - [x] `P1` — az `undecided` és a deploy öt literálja (a próba-telepítés két mezőjével), formátum-jelölő, közös olvasók, script-olvasók megállása, a `lang-parity-check.py` táblái, `f_default_flow` törlése (`D2`, `D3`, `D5`)
 - [x] `P2` — a `00` rövid beállítása: mag, javasolt-értékes tábla, próbák, minőségellenőrzés, sablon (`D1`, `D2`, `D3`, `D5`, `D6`); utána a kiinduló állapotok újragenerálása (`Q15`)
-- [ ] `P3` — `/as-project-setup frissítés`, hatókör-őr (`D3`, `D4`)
+- [x] `P3` — `/as-project-setup frissítés`, hatókör-őr (`D3`, `D4`)
 - [ ] `P4` — a fázis belépője: `main-ahead-check.py` (jelölő → felfüggesztés → szükséges mezők), `context-check` egy hívás, a `02` deploy-figyelmeztetése, a deploy-literálok szöveges olvasói (`D2`, `D3`, `D7`)
 - [ ] `P5` — `git-preflight.py --json`, a `git-preflight.md` szűkítése (`D7`)
 - [ ] `P6` — `cycle-open.py`, a `01`, a `report-bug` és a `02` tartalékának szűkítése (`D6`)

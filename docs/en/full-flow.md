@@ -221,7 +221,7 @@ Walking through a concrete cycle, `cycle-02-oidc-login`, in the order of the pro
 
 ```
 # ①  00 — Project setup  (first for an empty project; can be re-run at any time)
-Run the command: `/as-project-setup input: OIDC-based login for the mobile bank frontend`
+Run the command: `/as-project-setup`  (without an argument — the project setup records only conventions; the description of the feature belongs to `01`)
    → proposals from the repo → at most 6 core questions with a recommendation (git, tech stack, test stack, test execution, Sonar, static and security checks)
    → the other fields in one table of proposed values (T01–T13), one approval (`all ok`, or per row; any row may be `undecided`)
    → probes for the filled rows → conventions.md; the closing message lists the `undecided` rows with the fill-in command (`/as-project-setup <section>`)
