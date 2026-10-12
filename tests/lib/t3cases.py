@@ -43,6 +43,13 @@ def branch(pattern):
     return {"type": "branch", "pattern": pattern}
 
 
+def count(path, pattern, min=0, max=None):
+    chk = {"type": "count", "path": path, "pattern": pattern, "min": min}
+    if max is not None:
+        chk["max"] = max
+    return chk
+
+
 CLEAN = {"type": "clean"}
 
 CHAIN = [
@@ -58,6 +65,7 @@ CHAIN = [
                  file("{cycle}"), commit(r"01-cycles"), CLEAN]),
     Step(skill="02-write-spec", state="after-01", answers="02-write-spec", produces="after-02",
          checks=[field("{cycle}/spec.md", "f_status", "ready_for_plan"),
+                 grep("{cycle}/spec.md", r"^\*\*{field:f_gate}:\*\*[^\n]*--paths-only[^\n]*PASS"),
                  gate("analyze-gate-check.py", "{cycle}", "--temp-only"),
                  gate("analyze-gate-check.py", "{cycle}", "--paths-only"),
                  commit(r"02-spec"), CLEAN]),
@@ -110,8 +118,28 @@ SIDE_CHAIN = [
                  cmd("python3", "-m", "unittest", "discover", "-s", "tests"), CLEAN]),
 ]
 
+# A kérdés-sor egy nyitott kérdésének és a feltevésnek a sorai (mindkét projekt-nyelven).
+Q_ROW = r"^- \[[ x]\] [KQ]\d+ — "
+FT_ROW = r"^- \[[ x]\] FT-\d+ — "
+
 # A láncon kívüli skillek esetei (pillanatképet nem hoznak létre).
 EXTRA = [
+    # A kérdezési kör és a feltevések: hiányos bemenetre a `02` legfeljebb öt kérdést tesz fel,
+    # mindet indokkal és javaslattal, az apróságokat feltevésként; egyetlen `mind ok` válasz
+    # után a spec `Tervezésre kész`, nyitott kérdés és feltevés nélkül.
+    Step(skill="02-write-spec", variant="mind-ok", state="after-01", answers="02-write-spec-mind-ok",
+         prepare="incomplete_input",
+         checks=[field("{cycle}/spec.md", "f_status", "ready_for_plan"),
+                 count("{cycle}/spec-questions.md", Q_ROW, min=1, max=5),
+                 grep("{cycle}/spec-questions.md", r"^- \[ \] [KQ]\d+", present=False),
+                 grep("{cycle}/spec-questions.md", Q_ROW + r"(?![^\n]*(?:javaslat|proposal):)[^\n]*$", present=False),
+                 grep("{cycle}/spec-questions.md", Q_ROW + r"(?![^\n]*(?:Miért számít|Why it matters))[^\n]*$", present=False),
+                 grep("{cycle}/spec.md", r"^## {sec:spec_assumptions}"),
+                 count("{cycle}/spec.md", FT_ROW, min=1),
+                 grep("{cycle}/spec.md", r"^- \[ \] FT-\d+", present=False),
+                 gate("analyze-gate-check.py", "{cycle}", "--temp-only"),
+                 gate("analyze-gate-check.py", "{cycle}", "--paths-only"),
+                 commit(r"02-spec"), CLEAN]),
     Step(skill="brainstorm", state="after-00", answers="brainstorm",
          checks=[{"type": "glob", "path": ".as-brainstorm/brainstorm-*.md", "min": 1}]),
     Step(skill="cycle-status", state="after-05", args="{cycle}",
@@ -262,4 +290,29 @@ def suspend(ctx, proj, meta, combo, work):
     return {}
 
 
-PREPARE = {"pr_mode": pr_mode, "open_pr": open_pr, "suspend": suspend}
+DESIGN_INPUT_TEXT = {
+    "en": ("# Cycle 01 — design input\n\n"
+           "- `slugify` gets an optional `max_length` parameter; whether the cut happens at a word "
+           "boundary, and what its default is, is not decided yet.\n"
+           "- The separator character can be set; which values it accepts besides the hyphen, and what "
+           "happens with an invalid separator, is not decided yet.\n"),
+    "hu": ("# Cycle 01 — tervezési bemenet\n\n"
+           "- A `slugify` kapjon egy opcionális `max_length` paramétert; hogy a vágás szóhatáron "
+           "történik-e, és mi az alapértéke, még nincs eldöntve.\n"
+           "- Az elválasztó karakter legyen beállítható; hogy a kötőjelen kívül milyen értéket fogad el, "
+           "és mi történik érvénytelen elválasztónál, még nincs eldöntve.\n"),
+}
+
+
+def incomplete_input(ctx, proj, meta, combo, work):
+    """A ciklus bemenete hiányos: a `cycle-design-input.md` két nyitott viselkedési pontot hoz,
+    hogy a `02` kérdezzen (a fixture alap-bemenete nem ad kérdést)."""
+    cycle = meta["cycle"]
+    (Path(proj) / cycle / "cycle-design-input.md").write_text(DESIGN_INPUT_TEXT[combo.project_lang],
+                                                             encoding="utf-8")
+    t3core.run_git(["add", f"{cycle}/cycle-design-input.md"], cwd=proj)
+    t3core.run_git(["commit", "-q", "-m", f"cycle-{meta.get('cycle_num', '01')}: design input"], cwd=proj)
+    return {}
+
+
+PREPARE = {"pr_mode": pr_mode, "open_pr": open_pr, "suspend": suspend, "incomplete_input": incomplete_input}

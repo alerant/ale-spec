@@ -235,7 +235,7 @@ A spec (02), plan (03) és tasks (04) fázisban az ágens nyitott kérdéseit k�
 _Válaszként elég a sorszám és a betű; `ok` = a javaslat, `mind ok` = minden nyitott kérdésre a javaslat._
 
 - [ ] K01 — <teljes kérdő mondat>? — Miért számít: <egy mondat> · (a) … · (b) … · javaslat: (a), mert …
-- [x] K02 — <teljes kérdő mondat>? → <döntés / válasz röviden>
+- [x] K02 — <teljes kérdő mondat>? — Miért számít: <egy mondat> · (a) … · (b) … · javaslat: (a), mert … → <döntés / válasz röviden>
 - [ ] K03 — <teljes kérdő mondat>? — Miért számít: <egy mondat> · (a) … · (b) … · javaslat: (b), mert … _(K02-ből merült fel)_
 ```
 

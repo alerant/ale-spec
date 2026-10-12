@@ -3,7 +3,7 @@
      `#tasks-questions` is the "Handling open questions" section of 04-write-tasks, extracted
      so that the as-tasks-fixer subagent prompt can inline it too (BD14/b). -->
 <!-- ANCHOR:questions-form -->
-**The form of a question.** Every question is a **full interrogative sentence** (not a topic label and not a `DoD-NN`), with one sentence on **why it matters** (what depends on the answer), two or three options and **your proposal**, with a one-sentence reason — following the template below. One word is then enough for the user: `ok` = the proposal, `all ok` = the proposal for every open question, or the number and the letter (`Q02 b`). A free-text answer is valid too. An answered question gets `[x]` with a one-line summary next to it (`→ …`); `all ok` closes every open question with its own proposal.
+**The form of a question.** Every question is a **full interrogative sentence** (not a topic label and not a `DoD-NN`), with one sentence on **why it matters** (what depends on the answer), two or three options and **your proposal**, with a one-sentence reason — following the template below. One word is then enough for the user: `ok` = the proposal, `all ok` = the proposal for every open question, or the number and the letter (`Q02 b`). A free-text answer is valid too. An answered question gets `[x]`, its row stays unchanged, a one-line summary goes to its end (`→ …`); `all ok` closes every open question with its own proposal.
 
 ```md
 <!-- INCLUDE:lang/questions.md#questions-struktura -->

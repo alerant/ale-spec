@@ -235,7 +235,7 @@ In the spec (02), plan (03) and tasks (04) phases the agent keeps its open quest
 _As an answer the number and the letter are enough; `ok` = the proposal, `all ok` = the proposal for every open question._
 
 - [ ] Q01 — <full question sentence>? — Why it matters: <one sentence> · (a) … · (b) … · proposal: (a), because …
-- [x] Q02 — <full question sentence>? → <decision / short answer>
+- [x] Q02 — <full question sentence>? — Why it matters: <one sentence> · (a) … · (b) … · proposal: (a), because … → <decision / short answer>
 - [ ] Q03 — <full question sentence>? — Why it matters: <one sentence> · (a) … · (b) … · proposal: (b), because … _(raised by Q02)_
 ```
 

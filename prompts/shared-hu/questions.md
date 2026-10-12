@@ -3,7 +3,7 @@
      a 04-write-tasks „Nyitott kérdések kezelése" szekciója, kiemelve, hogy az as-tasks-fixer
      subagent prompt is beemelhesse (BD14/b). -->
 <!-- ANCHOR:questions-form -->
-**A kérdés alakja.** Minden kérdés **teljes kérdő mondat** (nem téma-címke és nem egy `DoD-NN`), egy mondattal arról, **miért számít** (mi múlik a válaszon), két-három lehetőséggel és a **javaslatoddal**, egy mondatos indokkal — a lenti sablon szerint. A felhasználónak így elég egy szó: `ok` = a javaslat, `mind ok` = minden nyitott kérdésre a javaslat, vagy a sorszám és a betű (`K02 b`). A szabad szöveges válasz is érvényes. A megválaszolt kérdés `[x]`-et kap, mellé egy soros összefoglaló (`→ …`); a `mind ok` minden nyitott kérdést lezár a saját javaslatával.
+**A kérdés alakja.** Minden kérdés **teljes kérdő mondat** (nem téma-címke és nem egy `DoD-NN`), egy mondattal arról, **miért számít** (mi múlik a válaszon), két-három lehetőséggel és a **javaslatoddal**, egy mondatos indokkal — a lenti sablon szerint. A felhasználónak így elég egy szó: `ok` = a javaslat, `mind ok` = minden nyitott kérdésre a javaslat, vagy a sorszám és a betű (`K02 b`). A szabad szöveges válasz is érvényes. A megválaszolt kérdés `[x]`-et kap, a sora változatlan marad, a végére egy soros összefoglaló kerül (`→ …`); a `mind ok` minden nyitott kérdést lezár a saját javaslatával.
 
 ```md
 <!-- INCLUDE:lang/questions.md#questions-struktura -->
