@@ -42,7 +42,7 @@ The installer interactively asks for the folder of the target project, the platf
 | **Language of the prompts** | The language of the instructions the **agent reads**. It does not affect your documents. | **English** |
 | **Language of the project** | The language the **agent writes in**: `spec.md`, `plan.md`, reports, `docs-generated/` — and the language it answers you in. | **Magyar** |
 
-> The full installation guide — the steps, the folder structure of the five platforms, the flag table of the non-interactive mode, the defence against language bleed and the questions of updating: **[Installation](docs/en/installation.md)**.
+> The full installation guide — the steps, the folder structure of the five platforms, the flag table of the non-interactive mode, the defence against language bleed: **[Installation](docs/en/installation.md)**; updating, uninstalling and troubleshooting: **[Updating](docs/en/upgrade.md)**.
 
 ## 2. Basic commands
 
@@ -288,6 +288,7 @@ The detailed description lives one topic per page in the [`docs/en/`](docs/en/RE
 | [The Ale-spec SDLC](docs/en/alespec-sdlc.md) | How development actually runs: cycles and versions, roll-forward and in-app versioning, the bugfix route, and where the framework ends. |
 | [Full cycle vs quick flow](docs/en/routes.md) | Which route fits the task — the decision table, and the `/as-brainstorm` antechamber before either one. |
 | [Installation](docs/en/installation.md) | The full install: the steps, the five supported platforms, the two language axes, and what lands in the project. |
+| [Updating, uninstalling, troubleshooting](docs/en/upgrade.md) | What a reinstall does with modified and conflicting files, how to uninstall or switch platforms, and what to do when the installer stops. |
 | [Quick start](docs/en/quick-start.md) | The operating principle in brief and the first cycle end to end, with the slash commands. |
 | [CICD in ale-spec](docs/en/centralized-ci.md) | The machine round after the PR is submitted: the chain, the `.ci/` entry points, the provider setup, the secrets and troubleshooting. |
 | [The full alespec flow (00–09)](docs/en/full-flow.md) | The many-phase route: the high-level diagram, the test points, and an example prompt flow through one cycle. |

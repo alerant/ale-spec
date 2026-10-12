@@ -46,7 +46,7 @@
 - [x] `P7` — `/as-version --verify` és `--check`: script, súgó (`status-keys.json`), `version.md` (hu, en), `descriptions.json`, `script-calls` alapsor (`D7`)
 - [x] `P9` — `argument-hints.json`, a Claude- és a Copilot-ágon a frontmatterbe, a `lang-parity-check.py` új ellenőrzése; a quick-flow ≤ 445 sor (`D10`)
 - [x] `P8` — a Codex hívási alakjának mérése interaktív munkamenetben; ha kell, `$`-csere a Codex-ágon és a parancsot kiíró scriptekben (`D8`)
-- [ ] `P10` — `upgrade.md`, az `installation.md` ⚠ dobozainak törlése, a doksi a 9. szakasz szerint (`D11`)
+- [x] `P10` — `upgrade.md`, az `installation.md` ⚠ dobozainak törlése, a doksi a 9. szakasz szerint (`D11`)
 - [x] `E1` bash 3.2 konténerben zöld, `.ps1` BOM, a három őr
 - [x] `E2` a nyilvántartás fájllistája
 - [x] `E3` módosított fájl: megállás / `--force`
@@ -56,7 +56,7 @@
 - [x] `E7` `--verify`, `--check`, `source_url` hitelesítő adat nélkül; az `/as-version` skill és leírása mindkét nyelven
 - [x] `E8` a Codex hívási alakja mérve
 - [x] `E9` státuszsor, `demo/to-be-reviewed/`, symlink, zip-verzió
-- [ ] `E10` `upgrade.md`, nincs migrációs doboz
+- [x] `E10` `upgrade.md`, nincs migrációs doboz
 - [x] `E11` `as-` előtagú subagentek
 - [x] `E12` lista nélküli telepítés megáll
 - [x] `E13` `argument-hint` platformonként

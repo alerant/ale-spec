@@ -42,7 +42,7 @@ A telepítő interaktívan bekéri a célprojekt mappáját, a platformot és a 
 | **Prompt nyelve** | Milyen nyelven vannak az instrukciók, amiket az **ágens olvas**. A te dokumentumaidat nem érinti. | **English** |
 | **Projekt nyelve** | Milyen nyelven **ír az ágens**: `spec.md`, `plan.md`, riportok, `docs-generated/` — és amit neked válaszol. | **Magyar** |
 
-> A teljes telepítési leírás — a lépések, az öt platform mappaszerkezete, a nem interaktív mód flag-táblája, a nyelvi átszivárgás elleni védelem és a frissítés kérdései: **[Installáció](docs/hu/installation.md)**.
+> A teljes telepítési leírás — a lépések, az öt platform mappaszerkezete, a nem interaktív mód flag-táblája, a nyelvi átszivárgás elleni védelem: **[Installáció](docs/hu/installation.md)**; a frissítés, az eltávolítás és a hibaelhárítás: **[Frissítés](docs/hu/upgrade.md)**.
 
 ## 2. Alapvető parancsok
 
@@ -288,6 +288,7 @@ A részletes leírás témánként egy-egy oldalon él a [`docs/hu/`](docs/hu/RE
 | [Az Ale-spec SDLC](docs/hu/alespec-sdlc.md) | A fejlesztés teljes menete: ciklus és verzió, roll-forward és in-app verziózás, a hibajavítás útja, és hol ér véget a keret. |
 | [Teljes ciklus vs. quick flow](docs/hu/routes.md) | Melyik út illik a feladathoz — a döntési tábla, és a `/as-brainstorm` előszoba mindkettő előtt. |
 | [Installáció](docs/hu/installation.md) | A teljes telepítés: a lépések, az öt támogatott platform, a két nyelvi tengely, és hogy mi kerül a projektbe. |
+| [Frissítés, eltávolítás, hibaelhárítás](docs/hu/upgrade.md) | Mit csinál az újratelepítés a módosított és az ütköző fájlokkal, hogyan távolítasz el vagy váltasz platformot, és mi a teendő, ha a telepítő megáll. |
 | [Quick start](docs/hu/quick-start.md) | A működési elv röviden és az első ciklus végigvitele, a slash-parancsokkal. |
 | [CICD](docs/hu/centralized-ci.md) | A PR feladása utáni gépi kör: a lánc, a `.ci/` belépők, a szolgáltatói beállítások, a titkok és a hibakeresés. |
 | [Teljes alespec flow (00–09)](docs/hu/full-flow.md) | A sokfázisú út: a magas szintű ábra, a tesztelési pontok, és egy példa prompt-folyam egy cikluson át. |
