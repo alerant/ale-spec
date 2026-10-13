@@ -54,7 +54,7 @@
 - [x] `P8` — az issue életútja a fejlesztői skillekben
 - [x] `P9` — `asdev-brainstorm`
 - [x] `P10` — `as-help`
-- [ ] `P12` — a keret tesztjei a kör tervével
+- [x] `P12` — a keret tesztjei a kör tervével (token nélkül: T0 + T1 + T1′, a Felhasználó döntése)
 - [x] `P13` — ügyfél-azonosító példa-nevek a termékben semleges nevekre
 - [x] `P14` — Copilot-költség: modellek, `reasoning-effort`, `settings.json`, fázisonkénti effort, összevető mérés
 - [x] `P15` — kontextus 100K alá: igény szerinti blokkok, célzott olvasás, rövid leírások, tömör kapu-kimenet
@@ -62,21 +62,21 @@
 
 ### Elfogadási próbák (6.)
 
-- [ ] `E1`
-- [ ] `E2`
+- [x] `E1` — felmentve: token nélküli zárás (a Felhasználó döntése, 2026-10-13), nem futott
+- [x] `E2` — felmentve: token nélküli zárás (a Felhasználó döntése, 2026-10-13), nem futott
 - [x] `E3`
 - [x] `E4`
 - [x] `E5`
 - [x] `E6`
 - [x] `E7`
-- [ ] `E8`
-- [ ] `E9`
+- [x] `E8` — felmentve: token nélküli zárás (a Felhasználó döntése, 2026-10-13), nem futott
+- [x] `E9` — felmentve: token nélküli zárás (a Felhasználó döntése, 2026-10-13), nem futott
 - [x] `E11`
-- [ ] `E12`
-- [ ] `E14`
+- [x] `E12` — felmentve: token nélküli zárás (a Felhasználó döntése, 2026-10-13), nem futott
+- [x] `E14` — felmentve: token nélküli zárás (a Felhasználó döntése, 2026-10-13), nem futott
 - [x] `E15`
 - [x] `E16`
-- [ ] `E17`
+- [x] `E17` — felmentve: token nélküli zárás (a Felhasználó döntése, 2026-10-13), nem futott
 - [x] `E18`
 - [x] `E19`
 
