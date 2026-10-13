@@ -13,6 +13,7 @@ A keretrendszer referencia-dokumentációja, témánként egy oldal. Az angol fa
 | [Frissítés, eltávolítás, hibaelhárítás](upgrade.md) | Mit csinál az újratelepítés a módosított és az ütköző fájlokkal, hogyan távolítasz el vagy váltasz platformot, és mi a teendő, ha a telepítő megáll. |
 | [Hibaelhárítás](troubleshooting.md) | Ha egy fázis vagy egy script megáll: tünet → ok → teendő, és a script-kimenetekben látott azonosítók szójegyzéke. |
 | [Fogalmak](concepts.md) | Miért spec-vezérelt fejlesztés, a fontos szavak egy táblában, és mit nem állít a keret. |
+| *(a projektben)* `.alespec-docs/` | Ez a dokumentáció a projektbe is települ, a projekt nyelvén (az induló fájl: `00-KEZDD-ITT.md`); a `/as-help <kérdés>` innen válaszol a keret használatáról. |
 | [Meglévő kódbázis](existing-project.md) | Az ale-spec bevezetése egy működő kódbázisba: a beállítás a kódból, a határolt első ciklus, a dokumentáció első felvétele, és mit ne tegyél elsőre. |
 | [Quick start](quick-start.md) | Egy teljes ciklus végigvitele egy kis példán: lépésenként a parancs, a keletkező fájl és a záró üzenet — plusz egy apró változás és egy hibabejelentés. |
 | [CICD](centralized-ci.md) | A PR feladása utáni gépi kör: a lánc, a `.ci/` belépők, a szolgáltatói beállítások, a titkok és a hibakeresés. |

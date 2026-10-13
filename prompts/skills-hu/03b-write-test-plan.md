@@ -18,6 +18,7 @@ scripts:
   - "scripts/analyze-gate-check.py"
   - "scripts/write-scope-check.py"
 shared:
+  - "shared/targeted-reading.md"
   - "shared/plan-self-contained.md"
   - "shared/dereferencing.md"
   - "shared/spec-artifact-transfer.md"
@@ -36,6 +37,8 @@ shared:
 # 03b — Teszt-terv írás
 <!-- INCLUDE:lang/output-language.md#output-language -->
 <!-- INCLUDE:shared/context-check.md -->
+
+<!-- INCLUDE:shared/targeted-reading.md -->
 
 ---
 
@@ -134,9 +137,9 @@ Ez a folyamat **3b. fázisa (0–9)**: 0-init · 1-ciklusok · 2-spec · 3a-kód
 
 5. **Nyitott kérdések:** ha a státusz `<status:ready_for_test_plan>`, a `plan-questions.md`-ben nincs `[ ]` státuszú kérdés. Ha van, a kód-terv valójában nem zárult le — tisztázd, mielőtt teszt-szekciót írnál.
 
-<!-- INCLUDE:shared/reopen-on-input.md -->
+<!-- INCLUDE-ON-DEMAND:shared/reopen-on-input.md | a dokumentumod már lezárt státuszon áll, és a ciklusban nyitott bemenet vár (hibaleírás, hibajegy, drift) -->
 
-<!-- INCLUDE:shared/drift.md#drift-rules -->
+<!-- INCLUDE-ON-DEMAND:shared/drift.md#drift-rules | a jóváhagyott spec vagy terv változtatása merül fel (mechanikus javítás vagy drift) -->
 
 ---
 
@@ -208,7 +211,7 @@ Az E2E teszt-stratégia kérdése mindig a kör első kérdése.
 - **`validate-input-from-prev.md`** — a **07**-nek: futtatási előfeltétel és üzemeltetési tudnivaló, ami csak a validálásnál válik relevánssá (pl. „a stack indítása előtt VPN kell", „a Sonar futtatás előtt a mock szervert le kell állítani, mert ütközik a porton").
 - **`spec-input-for-upcoming.md`** (a saját ciklusod mappájában) — a **következő ciklusnak**: ha egy tétel annak szól, és egy mondatnál több konkrét adatot hordoz (mezőlista, hibaeset-mátrix, példa kérés / válasz, a felhasználó szó szerinti megkötése), a részlet a fájl végére kerül, a roadmapba csak egysoros mutató (IP1 8. szabálya) — a részletet nem írod a roadmapba. A rövid, egy mondatba férő vagy egy későbbi ciklusnak szóló tétel a roadmapba kerül (IP1 5. szabálya).
 
-<!-- INCLUDE:shared/input-from-prev.md -->
+<!-- INCLUDE-ON-DEMAND:shared/input-from-prev.md | egy `*-input-from-prev.md` vagy `spec-input-for-upcoming.md` fájlt olvasol, vagy a következő fázisnak / ciklusnak szóló tételt írsz -->
 
 ---
 ---
@@ -548,13 +551,13 @@ _Modulok közötti kapcsolatok, adatbázis-műveletek, belső service-hívások.
 
 **Kész példa a KÖTELEZŐ részletességre** (ilyen sűrűségű legyen minden lépés, ne egysoros):
 
-1. **Legacy user token beszerzése** — `POST {LEGACY_LOGIN_URL}/api/v13/login/token`
+1. **Legacy user token beszerzése** — `POST {ACME_LOGIN_URL}/api/v13/login/token`
    - Fejlécek: `Content-Type: application/json`
    - Body: `{"username": "test-user", "password": "Test123!"}`
    - Elvárt: `200`, a válasz `token` mezője JWE formátumú → eltárolva `$JWE` néven a további lépésekhez.
 2. **Cache inicializálás** — `POST {TMP_URL}/init-hash`
    - Fejlécek: `Authorization: Bearer $JWE` (legacy), `Content-Type: application/json`
-   - Body: `{"productType": "LOAN", "channelType": "MOBILBANK"}`
+   - Body: `{"productType": "LOAN", "channelType": "WEB"}`
    - Elvárt: `200`, body: `{"initHash": "<uuid>", "status": "SUCCESS"}` → `$INIT_HASH`.
    - **Oldalhatás-ellenőrzés:** a Redisben létrejön a `tmp:tokens:sid:<sid>` kulcs (TTL > 0).
 3. **Folyamatindítás** — `POST {TMP_URL}/rtm/api/runtime/app/{appId}/build/{buildId}/process-name/{processName}/start`
@@ -582,11 +585,11 @@ _A teljes rendszer a külső kliens vagy felhasználó szemszögéből. Browser 
 
 Browser E2E-nél minden lépéshez: **a felhasználói interakció** (mit kattint/tölt ki, milyen szelektorral azonosítható elemen) **és** a hozzá tartozó **hálózati hívás** (ige, végpont, elvárt státusz), plusz a **látható eredmény** (mi jelenik meg a felületen). Példa-sűrűség:
 
-1. **Bejelentkezés** — a teszt megnyitja a `{MOBILBANK_URL}` oldalt, a „Legacy login" gombra kattint, és a mock login felületen a `test-user` / `Test123!` párossal hitelesít.
-   - Hálózat: `POST {LEGACY_LOGIN_URL}/api/v13/login/token` → `200`
+1. **Bejelentkezés** — a teszt megnyitja a `{APP_URL}` oldalt, a „Acme login" gombra kattint, és a mock login felületen a `test-user` / `Test123!` párossal hitelesít.
+   - Hálózat: `POST {ACME_LOGIN_URL}/api/v13/login/token` → `200`
    - Látható: a fejlécben megjelenik a bejelentkezett felhasználó neve.
 2. **Cache inicializálás** — a felhasználó az „Init hash" gombra kattint.
-   - Hálózat: `POST {TMP_URL}/init-hash`, `Authorization: Bearer <JWE>`, body `{"productType": "LOAN", "channelType": "MOBILBANK"}` → `200`
+   - Hálózat: `POST {TMP_URL}/init-hash`, `Authorization: Bearer <JWE>`, body `{"productType": "LOAN", "channelType": "WEB"}` → `200`
    - Látható: megjelenik a kapott `initHash`, és **a „Start Process" gomb megjelenik** a korábbi „Példa request" gomb helyett.
 3. **Folyamatindítás** — a felhasználó a „Start Process" gombra kattint.
    - Hálózat: `POST {TMP_URL}/rtm/api/runtime/app/{appId}/build/{buildId}/process-name/{processName}/start` → `200`
@@ -601,7 +604,7 @@ _Számozott lista. Függőségek alapján rendezve — mi kell ahhoz, hogy a kö
 
 _Hogyan ellenőrzöm, hogy a megvalósítás helyes? Sorold fel a **konkrét, célzott parancsokat** (pl. `npm test -- path/to/test.ts` ne `npm test`), amiket futtatni kell az ellenőrzéshez. A teljes teszt suite futtatása a validate fázis (07) feladata — itt csak az adott logikai csoporthoz tartozó tesztfájlok futnak._
 
-_**TypeScript typecheck:** Ha a ciklus TypeScript fájlokat módosít — különösen interfész-, típus- vagy metódusnév-változtatást —, a parancslistában szerepeljen `typecheck` parancs minden érintett npm package-hez. Különálló package esetén (pl. `apps/mobile-bank/`, `apps/external-apigee/`) a `--prefix` flag kötelező. **Mielőtt felveszel egy `npm --prefix X run typecheck` parancsot, olvasd be az `X/package.json` fájlt, és ellenőrizd, hogy a `scripts` blokkban valóban szerepel-e `typecheck` kulcs.** Ha nem szerepel, ne vedd fel a parancsot — ehelyett vedd fel nyitott kérdésként a `plan-questions.md`-be, hogy szükséges-e a script hozzáadása._
+_**TypeScript typecheck:** Ha a ciklus TypeScript fájlokat módosít — különösen interfész-, típus- vagy metódusnév-változtatást —, a parancslistában szerepeljen `typecheck` parancs minden érintett npm package-hez. Különálló package esetén (pl. `apps/acme-web/`, `apps/acme-gateway/`) a `--prefix` flag kötelező. **Mielőtt felveszel egy `npm --prefix X run typecheck` parancsot, olvasd be az `X/package.json` fájlt, és ellenőrizd, hogy a `scripts` blokkban valóban szerepel-e `typecheck` kulcs.** Ha nem szerepel, ne vedd fel a parancsot — ehelyett vedd fel nyitott kérdésként a `plan-questions.md`-be, hogy szükséges-e a script hozzáadása._
 
 \`\`\`
 
@@ -687,7 +690,7 @@ Minden esetben egy kérdezési körben kérdezz (legfeljebb 5 kérdés, hatás s
 
 ---
 
-<!-- INCLUDE:shared/quality-check-plan-test.md -->
+<!-- INCLUDE-ON-DEMAND:shared/quality-check-plan-test.md | a fázis lezárása előtt a minőségellenőrzést futtatod (egyszer) -->
 
 ## Státusz kezelés
 

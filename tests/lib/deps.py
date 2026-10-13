@@ -16,7 +16,9 @@ from functools import lru_cache
 from .config import ROOT
 
 PROMPTS = ROOT / "prompts"
-_INCLUDE = re.compile(r"<!--\s*INCLUDE:((?:shared|lang)/[A-Za-z0-9_.-]+\.md)(?:#[A-Za-z0-9_-]+)?\s*-->")
+# a build-time és az igény szerinti marker is függőség: egy igény szerint betöltött blokk
+# változása ugyanúgy a skillé, mint a beépítetté
+_INCLUDE = re.compile(r"<!--\s*INCLUDE(?:-ON-DEMAND)?:\s*((?:shared|lang)/[A-Za-z0-9_.-]+\.md)(?:#[A-Za-z0-9_-]+)?\s*(?:\|[^>]*)?-->")
 _NAME = re.compile(r"^name:\s*\"?([A-Za-z0-9_-]+)\"?\s*$", re.MULTILINE)
 _AGENT_REF = re.compile(r"agents/([a-z0-9-]+)\.md")
 _SCRIPT_REF = re.compile(r"([A-Za-z0-9_-]+\.(?:py|sh))\b")

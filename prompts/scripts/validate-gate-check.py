@@ -1062,7 +1062,7 @@ def _scope_dir_name(name):
     """Teszt-függvénynév → útvonal-biztos mappanév.
 
     `[^A-Za-z0-9._-]` → `-`, a széleken lévő `-` levágva, kisbetűsítés NINCS.
-    Paraméterezett teszt: `test_foo[dsp01]` → `test_foo-dsp01` (EGY szint marad,
+    Paraméterezett teszt: `test_foo[dev01]` → `test_foo-dev01` (EGY szint marad,
     a paraméter nem lesz külön alkönyvtár — a függvénynév-prefix így is megmarad,
     és a `_plan_test_case_map()` a függvénynévre joinol)."""
     return re.sub(r"[^A-Za-z0-9._-]", "-", (name or "").strip()).strip("-")
@@ -1248,7 +1248,7 @@ def check_rest_log_scope(cycle, rep, stage, conventions_path=None):
     for name in sorted(remote_funcs):
         want = _scope_dir_name(name)
         # PREFIX-illesztés: a plan `test_foo` bejegyzése illeszkedik a paraméterezett
-        # `test_foo-dsp01` mappára is — enélkül minden paraméterezett teszt hamisan
+        # `test_foo-dev01` mappára is — enélkül minden paraméterezett teszt hamisan
         # hiányzónak látszana.
         if any(d == want or d.startswith(want) for d in have):
             continue

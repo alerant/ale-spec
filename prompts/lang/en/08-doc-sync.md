@@ -208,9 +208,9 @@ _The items are grouped **per category** (following the category dictionary of `c
 - **Environment:** remote
 - **Goal:** it proves that init-hash is idempotent, and that a duplicated init does not create a second session.
 - **Steps:**
-  1. `curl -s -X POST "https://tmp-dev.example.local/init-hash" -H 'Content-Type: application/json' -d '{"clientRef":"dsp01"}'`
+  1. `curl -s -X POST "https://tmp-dev.example.local/init-hash" -H 'Content-Type: application/json' -d '{"clientRef":"dev01"}'`
   2. The same call, with an unchanged payload, within 1 second.
-  3. `curl -s "https://tmp-dev.example.local/sessions?clientRef=dsp01"`
+  3. `curl -s "https://tmp-dev.example.local/sessions?clientRef=dev01"`
 - **Expected result:** for step 1 `200` + `{"initHash":"<64 hex>"}`; for step 2 `409` + the `TMP_031` errorCode; for step 3 exactly `1` session.
 - **Run command:** `npx playwright test test/e2e/init-hash.spec.ts --grep "idempotent init"`
 - **Recipe:** R03

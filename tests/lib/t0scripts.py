@@ -37,13 +37,17 @@ DEPLOY = ("## Deploy a teszt-környezetre\n\n**Deploy állapota:** `{dev}`\n\n##
           "**Próba-telepítés módja:** {mode}\n\n")
 TLS = "## HTTPS és tanúsítványok\n\n**HTTPS mindenhol:** {https}\n**Helyi tanúsítványok:** `local-tls.py`\n\n"
 TESTS = ("## Teszt-futtatás\n\n**Teszt-kategóriák:** unit\n\n")
+# A mai sablon többi nem-mag szakasza: a jelölővel bíró fájlból hiányzó szakasz el nem
+# döntött, ezért a minta mindet hordozza (egy eset a `rest=""`-tel hagyja el őket).
+REST = ("## Teszt-riportolás\n\nnincs előírás\n\n## Verziózás\n\n**Verzió-szinkron parancs:** nincs\n\n"
+        "## Projekt referenciák\n\nnincs\n\n## Ale-spec hibajelentés\n\n**Cél:** helyben\n\n")
 
 
 def conventions(marker=True, vcs=True, arch=ARCH, pr="no", skip="no", dev="not-needed — nincs",
-                trial="not-needed — nincs", mode="—", https="nem — helyi"):
+                trial="not-needed — nincs", mode="—", https="nem — helyi", rest=REST):
     return ("# Projekt konvenciók\n\n" + (MARKER if marker else "") + (GIT if vcs else NO_VCS) + arch
             + RM.format(pr=pr, skip=skip) + DEPLOY.format(dev=dev, trial=trial, mode=mode)
-            + TLS.format(https=https) + TESTS)
+            + TLS.format(https=https) + TESTS + rest)
 
 
 def git(cwd, *args):
@@ -536,6 +540,466 @@ def _pcm_bugfix_secret(ctx):
     return done(ctx, problems)
 
 
+# ── secrets-check — a szándékosan követett tesztkulcsok kivétel-listája ─────
+
+KEY = "-----BEGIN PRIVATE KEY-----\n" + "A" * 64 + "\n-----END PRIVATE KEY-----\n"
+EXC = ".alespec-env/secret-exceptions.txt"
+
+
+def _sx_exceptions(ctx):
+    """A listán álló követett kulcs figyelmeztet (`exit 0`); a listán kívüli megáll a két
+    úttal; a `.alespec-secrets/` alatti követett fájl a listán is megáll; a betöltő a listát
+    nem olvassa `NÉV=érték` sorként."""
+    root = project(ctx, conventions(), files={"config/dev.key": KEY, ".alespec-secrets/token.txt": "x\n",
+                                              ".alespec-env/README.md": "x\n"})
+    problems = []
+    git(root, "rm", "-q", "--cached", ".alespec-secrets/token.txt")
+    git(root, "commit", "-q", "-m", "untrack")
+    r = script(ctx, "secrets-check.py", cwd=root)
+    expect(r, 1, "config/dev.key", EXC, "chore: secret-exceptions", "git rm --cached",
+           problems=problems, label="listán kívüli kulcs")
+    (root / EXC).write_text("# tesztkulcsok\nconfig/dev.key # helyi teszt=tanúsítvány kulcsa\n", encoding="utf-8")
+    r = script(ctx, "secrets-check.py", cwd=root)
+    expect(r, 0, "config/dev.key", problems=problems, label="listán álló kulcs (figyelmeztetés)")
+    git(root, "add", "-f", ".alespec-secrets/token.txt")
+    git(root, "commit", "-q", "-m", "token")
+    (root / EXC).write_text("config/dev.key # teszt\n.alespec-secrets/token.txt # nem hat\n", encoding="utf-8")
+    r = script(ctx, "secrets-check.py", cwd=root)
+    expect(r, 1, ".alespec-secrets/token.txt", problems=problems, label=".alespec-secrets/ a listán is")
+    probe = ("import sys; sys.path.insert(0, sys.argv[1]); import secrets_env as s; "
+             "print(s.read_folder(s.find_root() / '.alespec-env'))")
+    r = ctx.run([sys.executable, "-c", probe, str(SCRIPTS)], cwd=root, stdin_devnull=True, timeout=60)
+    if r.returncode != 0 or "tanúsítvány" in r.stdout or "teszt" in r.stdout:
+        problems.append(f"a betöltő a kivétel-listát is olvasta: rc={r.returncode} — {(r.stdout + r.stderr).strip()[-200:]}")
+    return done(ctx, problems)
+
+
+def _pcm_secret_exception(ctx):
+    """A #1 útja a fázis-commitban: a `git rm --cached` utáni stage-elt törlés `OUTSIDE`
+    (commit nélkül); a kulcson megálló commit után a listára szűkített `chore` commit
+    (egy stage-elt törlés az indexben marad), majd a fázis-commit átmegy; a lista nem
+    hozzáadó változása és más `.alespec-env/` fájl `OUTSIDE`."""
+    c = "specs/cycle-01-x"
+    root = project(ctx, conventions(), cycle="cycle-01-x",
+                   files={"specs/roadmap.md": "# Roadmap\n\n## Cycle 01 — x\n", f"{c}/spec.md": "# Spec\n",
+                          "config/dev.key": KEY, "src/old.txt": "régi\n"},
+                   branch="feature/cycle-01-x")
+    problems = []
+    (root / c / "spec.md").write_text("# Spec\n\nmódosítva\n", encoding="utf-8")
+    head = git(root, "rev-parse", "HEAD").stdout.strip()
+    # a régi tanács: git rm --cached → a stage-elt törlés nem csúszhat a fázis-commitba
+    git(root, "rm", "-q", "--cached", "config/dev.key")
+    r = _pcm(ctx, root, "--phase", "02", "--cycle", c)
+    expect(r, 1, "config/dev.key", "OUTSIDE", problems=problems, label="git rm --cached után")
+    if git(root, "rev-parse", "HEAD").stdout.strip() != head:
+        problems.append("a stage-elt törlés commitba került")
+    git(root, "reset", "-q", "--", "config/dev.key")
+    r = _pcm(ctx, root, "--phase", "02", "--cycle", c)
+    expect(r, 1, EXC, problems=problems, label="követett kulcs a fázis-commitban")
+    # „tesztkulcs” → egy sor a listába, a listára szűkített commit; egy stage-elt törlés marad
+    (root / ".alespec-env").mkdir(exist_ok=True)
+    (root / EXC).write_text("config/dev.key # helyi teszt-kulcs, A=B\n", encoding="utf-8")
+    git(root, "rm", "-q", "--cached", "src/old.txt")
+    git(root, "add", EXC)
+    git(root, "commit", "-q", "-m", "chore: secret-exceptions — config/dev.key", "--", EXC)
+    if _files(root) != {EXC}:
+        problems.append(f"a szűkített commit mást is vitt: {sorted(_files(root))}")
+    if "src/old.txt" not in git(root, "diff", "--cached", "--name-only").stdout:
+        problems.append("a stage-elt törlés nem maradt az indexben")
+    git(root, "reset", "-q", "--", "src/old.txt")
+    r = _pcm(ctx, root, "--phase", "02", "--cycle", c)
+    if r.returncode != 0 or _subject(root) != "cycle-01: 02-spec":
+        problems.append(f"a lista után: rc={r.returncode} tárgy `{_subject(root)}` — {(r.stdout + r.stderr).strip()[-240:]}")
+    # a lista nem hozzáadó változása és más `.alespec-env/` fájl sértés
+    (root / c / "spec.md").write_text("# Spec\n\nújra\n", encoding="utf-8")
+    (root / EXC).write_text("config/other.key # átírva\n", encoding="utf-8")
+    (root / ".alespec-env" / "sonar.env").write_text("SONAR_MODE=none\n", encoding="utf-8")
+    r = _pcm(ctx, root, "--phase", "02", "--cycle", c)
+    expect(r, 1, EXC, ".alespec-env/sonar.env", "OUTSIDE", problems=problems, label="nem hozzáadó változás")
+    return done(ctx, problems)
+
+
+# ── a konvenció-kérés fájlja: gitignore-olt, az írási határ nem látja ─────────
+
+def _pcm_request_file(ctx):
+    """A `.alespec-requests/conventions-NN.md` kérés-fájl mellett a tervezési fázis-commit
+    átmegy (a mappa gitignore-olt); egy követett fájl (`conventions.md`) változása `OUTSIDE`."""
+    c = "specs/cycle-01-x"
+    root = project(ctx, conventions(), cycle="cycle-01-x",
+                   files={"specs/roadmap.md": "# Roadmap\n\n## Cycle 01 — x\n", f"{c}/spec.md": "# Spec\n",
+                          ".gitignore": ".alespec-requests/*\n!.alespec-requests/README.md\n",
+                          ".alespec-requests/README.md": "x\n"},
+                   branch="feature/cycle-01-x")
+    problems = []
+    (root / ".alespec-requests" / "conventions-01.md").write_text("# Kérés\n\nSonar-küszöb: 80%\n", encoding="utf-8")
+    (root / c / "spec.md").write_text("# Spec\n\nx\n", encoding="utf-8")
+    r = _pcm(ctx, root, "--phase", "02", "--cycle", c)
+    if r.returncode != 0 or _subject(root) != "cycle-01: 02-spec":
+        problems.append(f"kérés-fájl mellett: rc={r.returncode} — {(r.stdout + r.stderr).strip()[-200:]}")
+    (root / c / "spec.md").write_text("# Spec\n\ny\n", encoding="utf-8")
+    (root / "conventions.md").write_text(conventions() + "\nátírva\n", encoding="utf-8")
+    r = _pcm(ctx, root, "--phase", "02", "--cycle", c)
+    expect(r, 1, "conventions.md", "OUTSIDE", problems=problems, label="a conventions.md átírva")
+    return done(ctx, problems)
+
+
+# ── alespec-issue — az ügyféladat-szűrés (`scan --strict`, a `send` kapuja) ───
+
+ISSUE_CONV = ("# K\n\n**Konvenciók formátuma:** 2\n\n## Ale-spec hibajelentés\n\n"
+              "**Hibajelentés célja:** `{target}`\n**Projekt-kód:** PRJ-42\n{terms}"
+              "**Hibajelentés parancs:** cp {{file}} ../sent-issue.md\n")
+ISSUE_FULL = ("# A keret elakadt az apps/acme-bank/login modulon\n\n**Érintett ciklus:** cycle-03-login\n"
+              "**Fázis:** as-implement\n\n## Mi történt\n\napps/acme-bank/login — cluster-x/dev01\n\n"
+              "### ACME 3-rétegű architektúra leképezése\n")
+ISSUE_PUBLIC = ("# A keret elakadt egy modulon\n\n**Érintett ciklus:** cycle-03-<app>\n**Fázis:** as-implement\n\n"
+                "## Mi történt\n\napps/<app>/<modul> — <klaszter>/<környezet>\n")
+TERMS = "**Ügyfél-kifejezések:** acme-bank, Cluster X, ACME\n"
+
+
+def _issue_repo(ctx, target="command", terms=TERMS):
+    root = project(ctx, ISSUE_CONV.format(target=target, terms=terms),
+                   files={".alespec-issues/01-x.md": ISSUE_FULL, ".alespec-issues/01-x.public.md": ISSUE_PUBLIC})
+    return root
+
+
+def _ai_scan_strict(ctx):
+    """`scan --strict`: a 2.3 mintáinak szerkezete kitalált nevekkel — kötőjeles, aláhúzásos,
+    szóközös, nagybetűs alak is — `exit 1`; a küldhető változat tiszta; a projekt-kód nem
+    találat; `--terms` fájlból is; `--strict` nélkül tájékoztat (`exit 0`)."""
+    root = _issue_repo(ctx)
+    problems = []
+    r = script(ctx, "alespec-issue.py", "scan", "--strict", ".alespec-issues/01-x.md", cwd=root)
+    expect(r, 1, "customer-term", problems=problems, label="elemzés")
+    lines = {l.split("\t")[1] for l in r.stdout.splitlines() if l.startswith("customer-term")}
+    if not {"1", "8", "10"} <= lines:
+        problems.append(f"nem minden sor jelzett (1, 8, 10 kell): {sorted(lines)}")
+    r = script(ctx, "alespec-issue.py", "scan", "--strict", ".alespec-issues/01-x.public.md", cwd=root)
+    expect(r, 0, problems=problems, label="küldhető változat")
+    (root / "code.md").write_text("# [PRJ-42] cím\n\nPRJ-42\n", encoding="utf-8")
+    r = script(ctx, "alespec-issue.py", "scan", "--strict", "code.md", cwd=root)
+    expect(r, 0, problems=problems, label="a projekt-kód")
+    (root / "terms.txt").write_text("# ideiglenes\nlogin\n", encoding="utf-8")
+    r = script(ctx, "alespec-issue.py", "scan", "--strict", "--terms", "terms.txt", ".alespec-issues/01-x.public.md", cwd=root)
+    expect(r, 0, problems=problems, label="--terms (a public-ban nincs `login`)")
+    r = script(ctx, "alespec-issue.py", "scan", "--strict", "--terms", "terms.txt", ".alespec-issues/01-x.md", cwd=root)
+    expect(r, 1, problems=problems, label="--terms")
+    r = script(ctx, "alespec-issue.py", "scan", ".alespec-issues/01-x.md", cwd=root)
+    expect(r, 0, problems=problems, label="--strict nélkül")
+    return done(ctx, problems)
+
+
+def _ai_send_gate(ctx):
+    """A `send` kapuja: a küldhető változat megy ki (`command` cél: a parancs a `.public.md`-t
+    látja), a `Továbbítva` sor az elemzésbe kerül; a kifejezés a küldhető változat címében vagy
+    a ciklus nevében → `exit 1`, nincs küldés (`--dry-run` mellett is); a hiányzó mező →
+    `exit 2` a paranccsal; `nincs — <indok>` mellett a minták maradnak; a `helyben` célnál nem kell."""
+    problems = []
+    root = _issue_repo(ctx)
+    sent = root.parent / "sent-issue.md"
+    pub = ".alespec-issues/01-x.public.md"
+    (root / pub).write_text(ISSUE_PUBLIC.replace("egy modulon", "az ACME modulon"), encoding="utf-8")
+    r = script(ctx, "alespec-issue.py", "send", ".alespec-issues/01-x.md", "--body", pub, "--dry-run", cwd=root)
+    expect(r, 1, "customer-term", problems=problems, label="kifejezés a címben (dry-run)")
+    (root / pub).write_text(ISSUE_PUBLIC.replace("cycle-03-<app>", "cycle-03-acme-bank-login"), encoding="utf-8")
+    r = script(ctx, "alespec-issue.py", "send", ".alespec-issues/01-x.md", "--body", pub, cwd=root)
+    expect(r, 1, "customer-term", problems=problems, label="kifejezés a ciklus nevében")
+    if sent.exists():
+        problems.append("a megállás ellenére küldés történt")
+    (root / pub).write_text(ISSUE_PUBLIC, encoding="utf-8")
+    r = script(ctx, "alespec-issue.py", "send", ".alespec-issues/01-x.md", "--body", pub, cwd=root)
+    if r.returncode != 0 or not sent.is_file() or "acme" in sent.read_text(encoding="utf-8").lower():
+        problems.append(f"küldhető változat: rc={r.returncode}, elküldve: {sent.is_file()} — {(r.stdout + r.stderr).strip()[-200:]}")
+    if "Továbbítva" not in (root / ".alespec-issues/01-x.md").read_text(encoding="utf-8") \
+            or "Továbbítva" in (root / pub).read_text(encoding="utf-8"):
+        problems.append("a `Továbbítva` sor nem az elemzésbe került")
+    root2 = ctx.workdir / "b"
+    root2.mkdir()
+    (root2 / "conventions.md").write_text(ISSUE_CONV.format(target="command", terms=""), encoding="utf-8")
+    (root2 / ".alespec-issues").mkdir()
+    (root2 / ".alespec-issues" / "01-x.md").write_text(ISSUE_PUBLIC, encoding="utf-8")
+    r = script(ctx, "alespec-issue.py", "send", ".alespec-issues/01-x.md", "--dry-run", cwd=root2)
+    expect(r, 2, "/as-project-setup issue-report", problems=problems, label="hiányzó Ügyfél-kifejezések")
+    (root2 / "conventions.md").write_text(ISSUE_CONV.format(target="command", terms="**Ügyfél-kifejezések:** nincs — belső eszköz, ügyfél nélkül\n"), encoding="utf-8")
+    r = script(ctx, "alespec-issue.py", "send", ".alespec-issues/01-x.md", "--dry-run", cwd=root2)
+    expect(r, 0, problems=problems, label="`nincs — <indok>`")
+    (root2 / "conventions.md").write_text(ISSUE_CONV.format(target="helyben", terms=""), encoding="utf-8")
+    r = script(ctx, "alespec-issue.py", "send", ".alespec-issues/01-x.md", cwd=root2)
+    expect(r, 0, problems=problems, label="helyben, mező nélkül")
+    r = script(ctx, "alespec-issue.py", "next", "y", cwd=root)
+    expect(r, 0, ".alespec-issues/02-y.md", problems=problems, label="a .public.md nem külön sorszám")
+    return done(ctx, problems)
+
+
+# ── product-text-check — az ügyfél-azonosító nevek tilalma (PT11) ────────────
+
+def _pt11(ctx):
+    """Egy beírt régi ügyfélnév — kötőjeles, szóközös és nagybetűs alakban — `exit 1`; a
+    semleges példanév átmegy. (A név a teszt forrásában sem áll olvashatóan: megfordítva.)"""
+    old = "nigol-ycagel"[::-1]
+    root = ctx.workdir / "repo"
+    (root / "prompts").mkdir(parents=True)
+    (root / "docs").mkdir()
+    (root / "docs" / "x.md").write_text(f"# Példa\n\napps/{old}/src\n\n{old.replace('-', ' ').title()} gomb\n",
+                                        encoding="utf-8")
+    problems = []
+    r = ctx.run([sys.executable, str(SCRIPTS / "product-text-check.py"), "--root", str(root), "--check"],
+                stdin_devnull=True, timeout=60)
+    if r.returncode != 1 or r.stdout.count("PT11") < 2:
+        problems.append(f"régi név: rc={r.returncode} — {r.stdout.strip()[-240:]}")
+    (root / "docs" / "x.md").write_text("# Példa\n\napps/acme-login/src\n\nAcme login gomb\n", encoding="utf-8")
+    r = ctx.run([sys.executable, str(SCRIPTS / "product-text-check.py"), "--root", str(root), "--check"],
+                stdin_devnull=True, timeout=60)
+    if r.returncode != 0:
+        problems.append(f"semleges név: rc={r.returncode} — {r.stdout.strip()[-240:]}")
+    return done(ctx, problems)
+
+
+# ── a kontextus-csökkentés: tömör kapu-kimenet, PT12, igény szerinti függőség ─
+
+def _ag_terse(ctx):
+    """A kapu-mód kimenete tömör (az összesítő sor, leltár és mátrix nélkül); a `--verbose`
+    a teljeset adja; az `--emit-slices` kimenete a `--verbose`-tól független (változatlan)."""
+    c = "specs/cycle-01-x"
+    spec = "# Spec\n\n**Státusz:** Tervezésre kész\n\n## Definition of Done\n\n- [ ] DoD-01 — x\n"
+    plan = "# Plan\n\n**Státusz:** Piszkozat\n\n## Cél és megközelítés\n\nx\n"
+    root = project(ctx, conventions(), cycle="cycle-01-x",
+                   files={f"{c}/spec.md": spec, f"{c}/plan.md": plan, f"{c}/tasks.md": "# Tasks\n",
+                          "specs/roadmap.md": "# Roadmap\n"})
+    problems = []
+    r = script(ctx, "analyze-gate-check.py", c, cwd=root)
+    out = r.stdout
+    if "EREDMÉNY:" not in out or "--verbose" not in out:
+        problems.append(f"tömör: nincs összesítő sor — {out.strip()[-200:]}")
+    rv = script(ctx, "analyze-gate-check.py", c, "--verbose", cwd=root)
+    if rv.returncode != r.returncode or "EREDMÉNY:" in rv.stdout:
+        problems.append(f"--verbose: rc={rv.returncode} (tömör: {r.returncode}) — {rv.stdout.strip()[-200:]}")
+    e1 = script(ctx, "analyze-gate-check.py", c, "--emit-slices", cwd=root)
+    e2 = script(ctx, "analyze-gate-check.py", c, "--emit-slices", "--verbose", cwd=root)
+    if e1.stdout != e2.stdout or "EREDMÉNY:" in e1.stdout:
+        problems.append("az --emit-slices kimenete a --verbose-tól függ, vagy tömör lett")
+    return done(ctx, problems)
+
+
+def _pt12(ctx):
+    """Egy 150 karakternél hosszabb skill-leírás `exit 1` (`PT12`); az ágensé nem számít."""
+    import json as _json
+    root = ctx.workdir / "repo"
+    (root / "prompts" / "lang" / "hu").mkdir(parents=True)
+    data = {"as-x": "alespec — " + "a" * 160,
+            "as-y": {"description": "b" * 400, "role": "c"}}
+    (root / "prompts" / "lang" / "hu" / "descriptions.json").write_text(_json.dumps(data), encoding="utf-8")
+    problems = []
+    r = ctx.run([sys.executable, str(SCRIPTS / "product-text-check.py"), "--root", str(root), "--check"],
+                stdin_devnull=True, timeout=60)
+    if r.returncode != 1 or "PT12" not in r.stdout or "as-y" in r.stdout:
+        problems.append(f"PT12: rc={r.returncode} — {r.stdout.strip()[-240:]}")
+    return done(ctx, problems)
+
+
+def _on_demand_deps(ctx):
+    """Az igény szerint betöltött blokk a skill függősége: a `quality-check-spec.md`
+    változása a `02`-t hozza a hatókörbe (különben csendben szűkebb teszt futna)."""
+    from . import deps
+    problems = []
+    item = deps.skills()["02-write-spec"]
+    for rel in ("shared/quality-check-spec.md", "shared/drift.md", "shared/fix-mode-spec.md"):
+        if rel not in item.shared:
+            problems.append(f"a 02 függőségei közül hiányzik: {rel}")
+    return done(ctx, problems)
+
+
+# ── test-substance-check — a JS/TS teszt törzse a paraméterlista után ──────
+
+PW_CASES = {
+    "e2e/destructured.spec.ts": ('test("pw", async ({ page }, testInfo) => {\n  await page.goto("/");\n'
+                                 '  expect(await page.title()).toBe("x");\n});\n', 0),
+    "e2e/empty.spec.ts": ('test("üres", async ({ page }) => { });\n', 1),
+    "e2e/function.spec.ts": ('it("fn", function ({ page }) {\n  expect(x).toEqual({ a: "}" });\n});\n', 0),
+    "e2e/step.spec.ts": ('test("lépés", async ({ page }) => {\n  await test.step("nyit", async () => {'
+                         ' await page.goto("/"); });\n  expect(1).toBe(1);\n});\n', 0),
+}
+
+
+def _tsc_playwright(ctx):
+    """A destrukturált paraméter (`async ({ page }, testInfo) => { … }`) kapcsos zárójele nem
+    törzs; az üres törzs üres marad; a `function (…)` alak és a beágyazott `test.step` rendben."""
+    files = {path: text for path, (text, _) in PW_CASES.items()}
+    root = project(ctx, conventions(), cycle="cycle-01-x", files=files)
+    problems = []
+    for path, (_, code) in PW_CASES.items():
+        r = script(ctx, "test-substance-check.py", "specs/cycle-01-x", "--files", path, cwd=root)
+        expect(r, code, problems=problems, label=path)
+    return done(ctx, problems)
+
+
+# ── failure-counter — a `test-report/` alatti mappa nem ciklus ──────────────
+
+def _fc_misplaced(ctx):
+    """A `test-report/` alatti mappa → `exit 2`, a helyes hívással (a ciklus gyökere, a
+    nem alapértelmezett kör-mappa `--folder`-rel); fájl nem jön létre."""
+    c = "specs/cycle-01-x"
+    root = project(ctx, conventions(), cycle="cycle-01-x",
+                   files={f"{c}/test-report/validate/.keep": "", f"{c}/test-report/pr-validate/.keep": ""})
+    problems = []
+    args = ("--result", "FAIL", "--round-type", "teljes", "--failed-item", "X", "--timestamp", "2026-10-13 10:00")
+    r = script(ctx, "failure-counter.py", f"{c}/test-report/validate", *args, cwd=root)
+    expect(r, 2, f"failure-counter.py {c} --result FAIL", "nem javítási kísérlet", problems=problems, label="validate")
+    r = script(ctx, "failure-counter.py", f"{c}/test-report/pr-validate", "--status", cwd=root)
+    expect(r, 2, f"failure-counter.py {c} --status --folder pr-validate", problems=problems, label="pr-validate")
+    made = sorted(str(x.relative_to(root)) for x in root.rglob("failure-counter.json"))
+    if made:
+        problems.append(f"a hibás hívás fájlt hozott létre: {made}")
+    r = script(ctx, "failure-counter.py", c, *args, cwd=root)
+    if r.returncode != 0 or not (root / c / "test-report" / "validate" / "failure-counter.json").is_file():
+        problems.append(f"a ciklus gyökerével: rc={r.returncode} — {(r.stdout + r.stderr).strip()[-200:]}")
+    return done(ctx, problems)
+
+
+# ── a hiányzó nem-mag szakasz = el nem döntött ───────────────────────────────
+
+def _missing_section(ctx):
+    """Jelölővel bíró, `## Architektúra` nélküli `conventions.md`: a `03a` belépője
+    (`exit 1`) és a terv kapuja (`exit 2`, piszkozat terv) megáll a `/as-project-setup
+    architecture` paranccsal; a jóváhagyott tervnél csak figyelmeztet. A kimondott
+    `nincs előírás` szakasz átmegy; a jelölő nélküli fájlt a formátum-kapu állítja meg."""
+    c = "specs/cycle-01-x"
+    plan = "# Plan\n\n**Státusz:** {status}\n\n## Cél és megközelítés\n\nx\n"
+    root = project(ctx, conventions(arch=""), cycle="cycle-01-x",
+                   files={f"{c}/spec.md": "# Spec\n", f"{c}/plan.md": plan.format(status="Piszkozat"),
+                          "specs/roadmap.md": "# Roadmap\n"})
+    problems = []
+    r = script(ctx, "main-ahead-check.py", "--skill", "as-write-code-plan", cwd=root)
+    expect(r, 1, "Architektúra", "/as-project-setup architecture", problems=problems, label="belépő")
+    r = script(ctx, "analyze-gate-check.py", c, "--plan-code-only", cwd=root)
+    expect(r, 2, "/as-project-setup architecture", problems=problems, label="AT1, piszkozat terv")
+    (root / c / "plan.md").write_text(plan.format(status="Teszt-tervezésre kész"), encoding="utf-8")
+    r = script(ctx, "analyze-gate-check.py", c, "--plan-code-only", cwd=root)
+    if r.returncode == 2 or "/as-project-setup architecture" not in (r.stdout + r.stderr):
+        problems.append(f"AT1, jóváhagyott terv: rc={r.returncode} (figyelmeztetés kellett) — {(r.stdout + r.stderr).strip()[-200:]}")
+    (root / "conventions.md").write_text(conventions(), encoding="utf-8")
+    r = script(ctx, "main-ahead-check.py", "--skill", "as-write-code-plan", cwd=root)
+    if "undecided" in (r.stdout + r.stderr) or "hiányzik" in (r.stdout + r.stderr):
+        problems.append(f"kimondott `nincs előírás`: {(r.stdout + r.stderr).strip()[-200:]}")
+    (root / "conventions.md").write_text(conventions(rest=""), encoding="utf-8")
+    r = script(ctx, "main-ahead-check.py", "--skill", "as-write-tasks", cwd=root)
+    expect(r, 1, "Teszt-riportolás", "/as-project-setup test-report", problems=problems, label="hiányzó teszt-riport")
+    return done(ctx, problems)
+
+
+# ── a quick-flow visszatérési kapuja és a PE1 gépi őre ───────────────────────
+
+QF = "cycle-02_quick-flow_fix"
+QFC = f"specs/{QF}"
+
+
+def _qf_repo(ctx, vcs=True):
+    return project(ctx, conventions(vcs=vcs), vcs=vcs, cycle=QF,
+                   files={"specs/roadmap.md": "# Roadmap\n", "src/app.py": "x = 1\n"},
+                   branch=f"feature/{QF}" if vcs else None)
+
+
+def _qf_doc(root, name, status):
+    (root / QFC / name).write_text(f"# {name}\n\n**Státusz:** {status}\n\nx\n", encoding="utf-8")
+
+
+def _qf_commit(ctx, root, phase, msg):
+    r = _pcm(ctx, root, "--phase", phase, "--cycle", QFC, "--message", msg)
+    return r
+
+
+def _mac_qf(ctx, root, *extra, env=None):
+    return script(ctx, "main-ahead-check.py", "--skill", "as-quick-flow", "--cycle", QFC, *extra,
+                  cwd=root, env=env)
+
+
+def _qf_return_gate(ctx):
+    """E19 (a), (b), (e)–(g): a belépő visszatéréskor a `RESUME:` sorból folytat; az
+    1–2. fázisban a ciklusmappán kívüli változásra megáll (`--keep`-pel átmegy); a 3.
+    fázisban és a 3. fázisból való visszalépésnél nem; új ciklusnál nem fut."""
+    problems = []
+    root = _qf_repo(ctx)
+    r = _mac_qf(ctx, root)                                    # (e) új ciklus
+    if r.returncode != 0 or "RESUME:" in r.stdout:
+        problems.append(f"(e) új ciklus: rc={r.returncode} — {(r.stdout + r.stderr).strip()[-200:]}")
+    _qf_doc(root, "spec-plan.md", "Task írásra kész")
+    r = _qf_commit(ctx, root, "quick-flow-1", "QF: spec-plan jóváhagyva")
+    if r.returncode != 0:
+        problems.append(f"quick-flow-1: rc={r.returncode} — {(r.stdout + r.stderr).strip()[-200:]}")
+    _qf_doc(root, "tasks.md", "Piszkozat")
+    (root / "src" / "app.py").write_text("x = 2\n", encoding="utf-8")
+    r = _mac_qf(ctx, root)                                    # (a) a 2. fázisban kód
+    expect(r, 1, "RESUME:", "2. fázis", "src/app.py", "--keep <fájl>", problems=problems, label="(a)")
+    r = _mac_qf(ctx, root, "--keep", "src/app.py")
+    expect(r, 0, "RESUME:", problems=problems, label="(a) --keep")
+    (root / "src" / "app.py").write_text("x = 1\n", encoding="utf-8")
+    _qf_doc(root, "tasks.md", "Implementálásra kész")
+    r = _qf_commit(ctx, root, "quick-flow-2", "QF: tasks jóváhagyva")
+    if r.returncode != 0:
+        problems.append(f"quick-flow-2: rc={r.returncode} — {(r.stdout + r.stderr).strip()[-200:]}")
+    (root / "src" / "app.py").write_text("x = 3\n", encoding="utf-8")
+    r = _mac_qf(ctx, root)                                    # (b) 3. fázis, piszkos fa
+    expect(r, 0, "RESUME:", "3. fázis", problems=problems, label="(b)")
+    _qf_doc(root, "spec-plan.md", "Piszkozat")
+    r = _mac_qf(ctx, root)                                    # (f) visszalépés a 3. fázisból
+    expect(r, 0, "RESUME:", "3. fázisból visszalépett", problems=problems, label="(f)")
+    _qf_doc(root, "spec-plan.md", "Task írásra kész")
+    for status, needle in (("Validálásra kész", "/as-validate-quick-flow"), ("Kész", "lezárva")):
+        _qf_doc(root, "tasks.md", status)                     # (g)
+        r = _mac_qf(ctx, root)
+        expect(r, 0, "RESUME:", needle, problems=problems, label=f"(g) {status}")
+    r = _mac_qf(ctx, root, env={"AS_CI_RUN": "1"})            # (h) CI
+    if r.returncode != 0 or "RESUME:" in r.stdout:
+        problems.append(f"(h) CI: rc={r.returncode} — {(r.stdout + r.stderr).strip()[-200:]}")
+    return done(ctx, problems)
+
+
+def _qf_return_no_vcs(ctx):
+    """E19 (h): No-VCS-ben csak a `RESUME:` sor fut, megállás nincs."""
+    root = _qf_repo(ctx, vcs=False)
+    _qf_doc(root, "spec-plan.md", "Task írásra kész")
+    _qf_doc(root, "tasks.md", "Piszkozat")
+    (root / "src" / "app.py").write_text("x = 2\n", encoding="utf-8")
+    problems = []
+    r = _mac_qf(ctx, root)
+    expect(r, 0, "RESUME:", "2. fázis", problems=problems, label="No-VCS")
+    return done(ctx, problems)
+
+
+def _qf_pe1(ctx):
+    """E19 (c), (d), (d2): a `quick-flow-1` megáll az első jóváhagyás előtt keletkezett
+    (`git add`-dal felvett) `tasks.md`-n; a 3. és a 2. fázisból való visszalépés átmegy."""
+    problems = []
+    root = _qf_repo(ctx)
+    _qf_doc(root, "spec-plan.md", "Task írásra kész")
+    _qf_doc(root, "tasks.md", "Piszkozat")
+    git(root, "add", f"{QFC}/tasks.md")
+    head = git(root, "rev-parse", "HEAD").stdout.strip()
+    r = _qf_commit(ctx, root, "quick-flow-1", "QF: spec-plan jóváhagyva")      # (c)
+    expect(r, 1, f"{QFC}/tasks.md", problems=problems, label="(c) idő előtti tasks.md")
+    if git(root, "rev-parse", "HEAD").stdout.strip() != head:
+        problems.append("(c): commit készült")
+    git(root, "rm", "-q", "--cached", f"{QFC}/tasks.md")
+    (root / QFC / "tasks.md").unlink()
+    r = _qf_commit(ctx, root, "quick-flow-1", "QF: spec-plan jóváhagyva")
+    if r.returncode != 0:
+        problems.append(f"(c) törlés után: rc={r.returncode} — {(r.stdout + r.stderr).strip()[-200:]}")
+    _qf_doc(root, "spec-plan.md", "Piszkozat")                                 # (d2)
+    _qf_doc(root, "tasks.md", "Piszkozat")
+    _qf_doc(root, "spec-plan.md", "Task írásra kész")
+    r = _qf_commit(ctx, root, "quick-flow-1", "QF: spec-plan újra jóváhagyva")
+    if r.returncode != 0:
+        problems.append(f"(d2) visszalépés a 2. fázisból: rc={r.returncode} — {(r.stdout + r.stderr).strip()[-200:]}")
+    _qf_doc(root, "tasks.md", "Implementálásra kész")
+    _qf_commit(ctx, root, "quick-flow-2", "QF: tasks jóváhagyva")
+    _qf_doc(root, "spec-plan.md", "Task írásra kész")                          # (d)
+    (root / QFC / "spec-plan.md").write_text((root / QFC / "spec-plan.md").read_text(encoding="utf-8") + "módosítva\n",
+                                             encoding="utf-8")
+    r = _qf_commit(ctx, root, "quick-flow-1", "QF: spec-plan módosítva")
+    if r.returncode != 0:
+        problems.append(f"(d) visszalépés a 3. fázisból: rc={r.returncode} — {(r.stdout + r.stderr).strip()[-200:]}")
+    return done(ctx, problems)
+
+
 # ── cycle-status — a hibajegyek eredménye az „Eredmény” részben ──────────────
 
 JUNIT = ('<?xml version="1.0"?>\n<testsuite tests="3" failures="1" skipped="1">\n'
@@ -907,6 +1371,82 @@ def _phase_close_after_merge(ctx):
     return done(ctx, problems)
 
 
+def _phase_close_effort(ctx):
+    """Copilot-telepítésben (a scriptek mellett `phase-effort.json`) a szintváltásnál az
+    újraindítás sora áll a `/clear` helyett (`01` → `02`: high; `03b` → `04`: medium;
+    `09b` → a spec: high), szintváltás nélkül a `/clear` (`04` → `05`, `02` → `03a`); a fájl
+    nélkül (Claude) mindig a `/clear`."""
+    import json as _json
+    import shutil
+    base = ctx.workdir / "keret"
+    tools = base / "scripts"
+    shutil.copytree(SCRIPTS, tools, ignore=shutil.ignore_patterns("__pycache__"))
+    shutil.copytree(SCRIPTS.parent / "lang", base / "lang")
+    (tools / "phase-close-links.json").write_text("{}\n", encoding="utf-8")   # a telepített alak
+    c = "specs/cycle-01-x"
+    root = project(ctx, conventions(), cycle="cycle-01-x",
+                   files={"specs/roadmap.md": "# Roadmap\n\n## Cycle 01 — x ✅\n\n## cycle-02 — y\n", f"{c}/spec.md": "# S\n"},
+                   branch="feature/cycle-01-x")
+
+    def close(phase):
+        return ctx.run([sys.executable, str(tools / "phase-close.py"), "--phase", phase, "--result", "pass",
+                        "--cycle", c], cwd=root, env=dict(os.environ, **GIT_ENV), stdin_devnull=True, timeout=60)
+    CLEAR = "a kontextus kiürítéséhez"      # a `/clear` sor (pc_clear)
+    problems = []
+    for phase in ("01", "04"):
+        r = close(phase)
+        if r.returncode != 0 or CLEAR not in r.stdout or "copilot --model" in r.stdout:
+            problems.append(f"Claude ({phase}): rc={r.returncode} — {r.stdout.strip()[-200:]}")
+    (tools / "phase-effort.json").write_text(_json.dumps({
+        "session": {"model": "claude-haiku-5.5"},
+        "phase_effort": {"default": "medium", "as-write-spec": "high", "as-write-code-plan": "high",
+                         "as-write-test-plan": "high"}}), encoding="utf-8")
+    want = {"01": "--reasoning-effort high", "03b": "--reasoning-effort medium", "09b": "--reasoning-effort high",
+            "04": None, "02": None}
+    for phase, needle in want.items():
+        r = close(phase)
+        out = r.stdout
+        if r.returncode != 0:
+            problems.append(f"{phase}: rc={r.returncode} — {(out + r.stderr).strip()[-200:]}")
+        elif needle and (f"copilot --model claude-haiku-5.5 {needle}" not in out or CLEAR in out):
+            problems.append(f"{phase}: nincs újraindító sor ({needle}) — {out.strip()[-200:]}")
+        elif not needle and ("copilot --model" in out or CLEAR not in out):
+            problems.append(f"{phase}: szintváltás nélkül a /clear kell — {out.strip()[-200:]}")
+    return done(ctx, problems)
+
+
+def _gate_issues(ctx):
+    """`improvement-gate.py issues`: a fejléc `Forrás:` sorának URL-jei; hibás elem → `exit 1`;
+    sor nélkül üres kimenet, `exit 0`; nem létező lista → `exit 2`."""
+    root = ctx.workdir / "repo"
+    cyc = root / "improvements" / "improvement-cycles"
+    cyc.mkdir(parents=True)
+    head = "# `list90` — x\n\n> **Állapot:** `Specifikáció alatt` (2026-10-13) — x\n> **Branch:** `improve-list90`\n"
+    (cyc / "improve-list90.md").write_text(
+        head + "> **Forrás:** https://github.com/o/r/issues/1, https://github.com/o/r/issues/22\n", encoding="utf-8")
+    (cyc / "improve-list91.md").write_text(head + "> **Forrás:** https://github.com/o/r/pull/3\n", encoding="utf-8")
+    (cyc / "improve-list92.md").write_text(head, encoding="utf-8")
+    gate = ROOT / "improvements" / "scripts" / "improvement-gate.py"
+
+    def run(arg):
+        return ctx.run([sys.executable, str(gate), "--root", str(root), "issues", arg],
+                       stdin_devnull=True, timeout=60)
+    problems = []
+    r = run("list90")
+    if r.returncode != 0 or r.stdout.split() != ["https://github.com/o/r/issues/1", "https://github.com/o/r/issues/22"]:
+        problems.append(f"jó sor: rc={r.returncode} — {r.stdout!r}")
+    r = run("list91")
+    if r.returncode != 1 or "ZÁR" not in r.stdout:
+        problems.append(f"hibás URL: rc={r.returncode} — {r.stdout!r}")
+    r = run("list92")
+    if r.returncode != 0 or r.stdout.strip():
+        problems.append(f"sor nélkül: rc={r.returncode} — {r.stdout!r}")
+    r = run("list93")
+    if r.returncode != 2:
+        problems.append(f"nem létező lista: rc={r.returncode}")
+    return done(ctx, problems)
+
+
 CASES = [
     ("main-ahead-check/old-format-add-cycles", _mac_old_format("as-add-cycles")),
     ("main-ahead-check/old-format-merge", _mac_old_format("as-merge")),
@@ -939,6 +1479,23 @@ CASES = [
     ("phase-commit/report-bug-secret", _pcm_bugfix_secret),
     ("phase-commit/generated-files", _pcm_generated_files),
     ("secrets-check/paths", _sx_paths),
+    ("secrets-check/exception-list", _sx_exceptions),
+    ("phase-commit/secret-exception", _pcm_secret_exception),
+    ("phase-commit/request-file", _pcm_request_file),
+    ("alespec-issue/scan-strict", _ai_scan_strict),
+    ("alespec-issue/send-gate", _ai_send_gate),
+    ("product-text-check/customer-names", _pt11),
+    ("phase-close/copilot-effort", _phase_close_effort),
+    ("improvement-gate/issues", _gate_issues),
+    ("product-text-check/description-length", _pt12),
+    ("analyze-gate-check/terse-output", _ag_terse),
+    ("install/on-demand-deps", _on_demand_deps),
+    ("test-substance-check/playwright", _tsc_playwright),
+    ("failure-counter/under-test-report", _fc_misplaced),
+    ("main-ahead-check/missing-section", _missing_section),
+    ("main-ahead-check/quick-flow-return", _qf_return_gate),
+    ("main-ahead-check/quick-flow-return-no-vcs", _qf_return_no_vcs),
+    ("phase-commit/quick-flow-pe1", _qf_pe1),
     ("round-log/items-file", _round_log_files),
     ("cycle-status/bug-results", _cs_bug_results),
     ("dod-check/evidence-label", _dod_evidence_label),

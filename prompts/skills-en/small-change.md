@@ -37,7 +37,7 @@ This is **neither a phase nor a cycle**, but a crutch: **for a POC and a quick i
 | The described small change in the codebase (the files named in the plan) | ✅ yes |
 | Writing or modifying a test file | ⛔ **FORBIDDEN** — what needs a test is a behavior change: quick-flow or a full cycle |
 | A file under `specs/`, a cycle folder, the roadmap | ⛔ **FORBIDDEN** |
-| `conventions.md` | ⛔ **FORBIDDEN** — a convention change is the job of `/as-project-setup` |
+| `conventions.md` | ⛔ **FORBIDDEN** — a convention change is the job of `/as-project-setup`; to the user: <!-- INCLUDE:lang/conventions-redirect.md#parancs --> |
 | A commit, opening a branch, a merge by hand (`git commit`, `git switch -c`, `git merge`) | ⛔ **FORBIDDEN** — the scripts below do it |
 | A push | ⛔ **FORBIDDEN** — in a PR project the closing message gives the command, the user runs it |
 

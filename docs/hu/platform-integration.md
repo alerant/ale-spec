@@ -15,6 +15,8 @@ A `prompts/skills-hu/` és `prompts/agents-hu/` a **single source of truth**. A 
 
 A skillek és a subagentek neve egyaránt `as-` előtagú (`as-write-spec`, `as-reviewer` …), így a projekt saját skilljeivel és ágenseivel nem ütköznek.
 
+**Az igény szerint betöltött blokkok** a platform saját mappájának `alespec-blocks/` almappájába települnek (`.claude/alespec-blocks/`, `.cursor/alespec-blocks/`, `.agents/alespec-blocks/`, `.codex/alespec-blocks/`, `.github/alespec-blocks/`): a spec- és a terv-írás ritkán kellő szabályai (javító mód, hibajavító ciklus, drift, a lezárás előtti minőségellenőrzés), amelyeket a skill csak akkor olvas be, amikor a kiváltó esemény bekövetkezik. A keret fájljai — minden telepítés frissíti őket, ne szerkeszd.
+
 **A hívás mintája (`argument-hint`).** A Claude Code és a GitHub Copilot a parancs beírásakor megmutatja, milyen argumentumot vár a skill (pl. `/as-analyze` → `input: @specs/cycle-NN-<név>`): ez a skill frontmatterének `argument-hint` mezője, a projekt nyelvén. A Cursor Agent skill-betöltője, a Codex CLI és az Antigravity ezt a mezőt nem olvassa, ezért ott a telepítő nem is írja be.
 
 Az integrációk beállításához futtasd a [`install.sh`](../../install.sh) vagy a [`install.ps1`](../../install.ps1) scriptet:
@@ -117,7 +119,7 @@ Ha a **GitHub Copilotot** használod, a telepítő a skilleket és a subagenteke
 1. **Skillek → `.github/skills/as-<név>/SKILL.md`.** A Copilot a skill-mappát csak a leírásával (`description`) indexeli, és a skill törzsét akkor tölti be, amikor meghívod. A hívás neve a skill frontmatterének `name` mezője (pl. `/as-write-spec`), a mappanév nem számít. A hívás `/as-…` — a CLI-ben és a VS Code Chatben is.
 2. **Subagentek → `.github/agents/<név>.agent.md`.** A skill a subagentet a nevén indítja (pl. `as-researcher`).
 
-**Modellek.** A Copilot a `SKILL.md` `model` mezőjét **nem** veszi figyelembe: a fázis-skill a munkamenet modelljén fut (`--model`, `/model`). Az `.agent.md` `model` mezője viszont hat — a subagentek a `models.json` `copilot` blokkjában megadott modellen futnak.
+**Modellek.** A Copilot a `SKILL.md` `model` mezőjét **nem** veszi figyelembe: a fázis-skill a munkamenet modelljén fut (`--model`, `/model`). Az `.agent.md` `model` mezője viszont hat — a subagentek a `models.json` `copilot` blokkjában megadott modellen futnak. **A munkamenet modellje és effortja** ezért a tároló `.github/copilot/settings.json`-jából jön (`model`, `effortLevel` — a telepítő írja, ha a projekt nem hordoz mást; a Copilot csak megbízható tárolóban olvassa), az ágens effortja az `.agent.md` `reasoning-effort:` kulcsából. **Fázisváltáskor**, ha a következő fázis más effortot kér (a spec- és a terv-írás `high`, a többi `medium`), a záró üzenet a `/clear` helyett az újraindítás sorát adja: `copilot --model <modell> --reasoning-effort <szint>`, utána a parancsot. Részletek: [Modell- és effort-választás](model-selection.md).
 
 > ⚠️ **A Copilot más platformok skill-mappáit is olvassa** (`.claude/skills/`, `.agents/skills/`). Ha ugyanaz a skill-név a `.github/skills/` alatt is áll, a Copilot-telepítésé nyer. Ha viszont a projektben csak egy másik platform (Claude Code, Codex, Antigravity) van telepítve, a Copilot annak a skilljeit veszi fel — egy másik scripts-mappával és a Copilot-ágensek nélkül. **Copilothoz a Copilot-telepítés kell**; egy másik platform telepítése nem helyettesíti, és a keret ezt nem ellenőrzi.
 

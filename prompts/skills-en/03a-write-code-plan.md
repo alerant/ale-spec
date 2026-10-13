@@ -17,6 +17,7 @@ scripts:
   - "scripts/analyze-gate-check.py"
   - "scripts/write-scope-check.py"
 shared:
+  - "shared/targeted-reading.md"
   - "shared/plan-self-contained.md"
   - "shared/dereferencing.md"
   - "shared/spec-artifact-transfer.md"
@@ -35,6 +36,8 @@ shared:
 # 03a — Writing the code plan
 <!-- INCLUDE:lang/output-language.md#output-language -->
 <!-- INCLUDE:shared/context-check.md -->
+
+<!-- INCLUDE:shared/targeted-reading.md -->
 
 ---
 
@@ -110,7 +113,7 @@ This is **phase 3a (0–9)** of the process: 0-init · 1-cycles · 2-spec · **3
 
 _A note: if the spec is `<status:ready_for_plan>`, `specs/roadmap.md` is implicitly closed — the `02` spec phase has already checked it. A separate roadmap check is not needed._
 
-<!-- INCLUDE:shared/reopen-on-input.md -->
+<!-- INCLUDE-ON-DEMAND:shared/reopen-on-input.md | your document already stands at a closed status, and an open input waits in the cycle (a failure description, a bug ticket, a drift) -->
 
 ---
 ---
@@ -199,11 +202,11 @@ Always append a new question to the end of the list, with the next sequential `Q
 - **`validate-input-from-prev.md`** — for **07**: a runtime prerequisite and an operational note that only becomes relevant at the validation (e.g. "a VPN is needed before starting the stack", "the mock server has to be stopped before running Sonar, because it conflicts on the port").
 - **`spec-input-for-upcoming.md`** (in your own cycle folder) — for the **next cycle**: if an item is meant for it and carries more concrete data than one sentence (a field list, an error case matrix, an example request / response, a verbatim constraint of the user), the detail goes to the end of the file, with only a one-line pointer into the roadmap (rule 8 of IP1) — you do not write the detail into the roadmap. A short item that fits into one sentence, or one meant for a later cycle, goes into the roadmap (rule 5 of IP1).
 
-<!-- INCLUDE:shared/input-from-prev.md -->
+<!-- INCLUDE-ON-DEMAND:shared/input-from-prev.md | you read a `*-input-from-prev.md` or `spec-input-for-upcoming.md` file, or you write an item meant for the next phase / cycle -->
 
-<!-- INCLUDE:shared/bugfix-input.md -->
+<!-- INCLUDE-ON-DEMAND:shared/bugfix-input.md | a `bugfix-XX/` bug ticket stands in the folder of the cycle (a bugfix cycle, or a bug recorded into the running cycle) -->
 
-<!-- INCLUDE:shared/drift.md#drift-rules -->
+<!-- INCLUDE-ON-DEMAND:shared/drift.md#drift-rules | a change of the approved spec or plan comes up (a mechanical fix or a drift) -->
 
 ---
 ---
@@ -282,7 +285,7 @@ _One paragraph: what we realize and how. It does not repeat the objective of the
 _**Always mandatory** (the gate measures it). Where the cycle sits in the architecture of the project — by the `## <sec:cv_architecture>` section of `conventions.md`:_
 - _if the section lists **layers**: per layer, what the cycle gets; the main call chain through the layers (consistent with the `<field:f_arch_may_call>` column of the table); and the consequence of the **processing model** for the main flow of the cycle (error branch, passing on the context) — if the project prescribes no model, one sentence says so;_
 - _if the section prescribes only a **processing model**: the consequence of the model for the main flow of the cycle, and the affected modules;_
-- _if **nothing is prescribed** (no section, or `<status:arch_none>`): the sentence said out loud — "<status:arch_not_prescribed>; the cycle touches the following modules / components: …" —, the modules taken from the affected files of the `[P-…]` entries._
+- _if **nothing is prescribed** (only with the stated `<status:arch_none>` line of the section — a missing section is an undecided setting, the entry stops on it with the `/as-project-setup architecture` command): the sentence said out loud — "<status:arch_not_prescribed>; the cycle touches the following modules / components: …" —, the modules taken from the affected files of the `[P-…]` entries._
 
 ## <sec:affected_components>
 
@@ -364,7 +367,7 @@ JWE=$(curl -sS -X POST 'http://localhost:9090/api/v13/login/token' \
 # cache init
 curl -sS -X POST 'http://localhost:8081/init-hash' \
   -H "Authorization: Bearer $JWE" -H 'Content-Type: application/json' \
-  -d '{"productType":"LOAN","channelType":"MOBILBANK"}'
+  -d '{"productType":"LOAN","channelType":"WEB"}'
 \`\`\`
 
 ### <sec:test_api_users>
@@ -584,7 +587,7 @@ The test content of the spec (a test tool, a test file path, a mocking level) is
 
 ## Version step — the signals of `MAJOR`
 
-<!-- INCLUDE:shared/version-major.md -->
+<!-- INCLUDE-ON-DEMAND:shared/version-major.md | the cycle retires a contract element, or changes a contract without keeping the old version (it may be a sign of a `MAJOR` version step) -->
 
 ---
 
@@ -612,7 +615,7 @@ In every case ask in one question round (at most 5 questions, in order of impact
 
 ---
 
-<!-- INCLUDE:shared/quality-check-plan-code.md -->
+<!-- INCLUDE-ON-DEMAND:shared/quality-check-plan-code.md | before closing the phase you run the quality check (once) -->
 
 ## Status handling
 

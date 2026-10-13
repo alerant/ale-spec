@@ -1238,10 +1238,49 @@ def _section_title(ref):
     return ref[1:] if ref.startswith("=") else sec(ref)
 
 
+def _has_heading(text, title):
+    """Áll-e a szövegben (kódblokkon kívül) a `title`-t tartalmazó címsor."""
+    in_fence = False
+    for line in (text or "").splitlines():
+        if re.match(r"^\s*(```|~~~)", line):
+            in_fence = not in_fence
+            continue
+        m = None if in_fence else HEADING_RE.match(line)
+        if m and title in m.group(2):
+            return True
+    return False
+
+
+_FORMAT_LABELS = ("Konvenciók formátuma", "Conventions format")
+
+
+def has_format_marker(conventions_text):
+    """Igaz, ha a `conventions.md` hordozza a formátum-jelölőt (a mai alak)."""
+    labels = set(_FORMAT_LABELS) | {fld("f_conventions_format")}
+    rx = re.compile(r"\*\*(?:" + "|".join(re.escape(x) for x in labels) + r"):\*\*")
+    return bool(rx.search(conventions_text or ""))
+
+
+def missing_sections(conventions_text):
+    """A jelölővel bíró `conventions.md`-ből hiányzó nem-mag szakaszok: {mező-kulcs: a
+    szakasz címe}. A hiányzó szakasz el nem döntött — nem „nincs előírás”: egy régi
+    beállításból kimaradt szakaszt a keret nem tölthet ki hallgatólagos értékkel. A jelölő
+    nélküli (régi) fájlt a belépő formátum-kapuja állítja meg, itt üres a válasz."""
+    if not has_format_marker(conventions_text):
+        return {}
+    out = {}
+    for key, (_arg, places) in UNDECIDED_FIELDS.items():
+        title = _section_title(places[0][0])
+        if not _has_heading(conventions_text, title):
+            out[key] = title
+    return out
+
+
 def undecided_fields(conventions_text):
     """A `conventions.md` el nem döntött nem-mag mezői: {mező-kulcs: (a mező / szakasz
     neve, a pótlás parancsa)} — a parancs a `lang_keys.commands()`-on át, a platform
-    alakjában."""
+    alakjában. A jelölővel bíró fájlból hiányzó szakasz is el nem döntött
+    (`missing_sections`)."""
     out = {}
     for key, (arg, places) in UNDECIDED_FIELDS.items():
         for ref, field in places:
@@ -1258,6 +1297,10 @@ def undecided_fields(conventions_text):
             if hit:
                 out[key] = (hit, commands(f"/as-project-setup {arg}"))
                 break
+    for key, title in missing_sections(conventions_text).items():
+        if key not in out:
+            out[key] = (ui("dp_section_missing", v1=title),
+                        commands(f"/as-project-setup {UNDECIDED_FIELDS[key][0]}"))
     return out
 
 

@@ -18,6 +18,7 @@ next: as-merge-deploy-test
 subagents:
   - "agents/as-doc-sync-planner.md"
 shared:
+  - "shared/targeted-reading.md"
   - "shared/drift.md"
   - "shared/subagent-missing.md"
   - "shared/questions.md"
@@ -25,6 +26,8 @@ shared:
 # 08 — Documentation sync (doc-sync)
 <!-- INCLUDE:lang/output-language.md#output-language -->
 <!-- INCLUDE:shared/context-check.md -->
+
+<!-- INCLUDE:shared/targeted-reading.md -->
 
 <!-- INCLUDE:shared/drift.md#drift-gate -->
 
@@ -89,7 +92,7 @@ The skill names **only two files as mandatory**, which the doc-sync produces and
 
 **One further file outside `docs-generated/` is owned by the doc-sync:** **`specs/test-conventions.md`** (next to `specs/roadmap.md`, **not** in `docs-generated/`). This is **outside the scope** of the folder walk (DS11) and of the DS22 folder-index set equality — it has its own rules, see "Maintaining `specs/test-conventions.md` (TC1–TC11)".
 
-> **The boundary towards `conventions.md` (TC1/c) — what the doc-sync does NOT write.** The `conventions.md` in the root of the project is the property of `00-project-setup`, and **deterministic gates read it**: the `## <sec:cv_test_reporting>` (report artifacts, `**<field:f_artifact_path_base>:**`, report-generating commands) belongs to the TR3 gate, the `## Sonar` to the Quality Gate. The doc-sync does **not touch** these. What goes into `test-conventions.md` are the **recipes and coordinates** (how the stack starts, which call, which test user) — the **report paths do not**. If a cycle restructures the reporting, that has to be carried over in `conventions.md`, with the cycle's own task (GC1, see `03a-write-code-plan`) — updating `test-conventions.md` is not a substitute for it, and the doc-sync does not make up for it either.
+> **The boundary towards `conventions.md` (TC1/c) — what the doc-sync does NOT write.** The `conventions.md` in the root of the project is the property of `00-project-setup`, and **deterministic gates read it**: the `## <sec:cv_test_reporting>` (report artifacts, `**<field:f_artifact_path_base>:**`, report-generating commands) belongs to the TR3 gate, the `## Sonar` to the Quality Gate. The doc-sync does **not touch** these. What goes into `test-conventions.md` are the **recipes and coordinates** (how the stack starts, which call, which test user) — the **report paths do not**. If a cycle restructures the reporting, that has to be carried over in `conventions.md`, with the cycle's own task (GC1, see `03a-write-code-plan`) — updating `test-conventions.md` is not a substitute for it, and the doc-sync does not make up for it either. If the doc-sync sees an error or an outdated point of `conventions.md`, it does not fix it; in the closing message: <!-- INCLUDE:lang/conventions-redirect.md#parancs -->
 
 ---
 
@@ -471,7 +474,7 @@ This appendix is **not** a numbered section (the TC2 structure stays untouched):
 **🔴 It is FORBIDDEN in the "What it verifies" field** (and in the recipe names):
 - **lifting over a spec section ordinal:** *"1.2. FlowX Backend Mock negative and positive tests"*, *"2.3. Full Dev integration test"* — the `1.2.` is the internal numbering of another document, it means nothing here;
 - **referencing a cycle as an identifier:** *"Cycle 19 init-hash E2E integration tests"*, *"Level 2 E2E local Keycloak tests"* — which behavior is it about? The cycle number belongs into the `<field:f_last_run>` / `Evidence` column, not into the description;
-- **a file name as a description:** *"external-apigee-client unit test"* — what does that test verify?
+- **a file name as a description:** *"acme-gateway-client unit test"* — what does that test verify?
 - **a reference to an earlier spec/plan document** ("according to point 3 of spec.md").
 
 **Instead: a behavior-level, self-contained phrasing** — for which input what the correct output is. For example:
@@ -480,7 +483,7 @@ This appendix is **not** a numbered section (the TC2 structure stays untouched):
 |---|---|
 | `1.2. FlowX Backend Mock negative and positive tests` | `The mock /start-process returns 201 for a valid processName, and 400 for a missing body` |
 | `Cycle 19 init-hash E2E integration tests` | `The TMP init-hash endpoint returns the same hash for the same payload, and 409 for a repeated init` |
-| `Mobile Bank external apigee client unit test` | `The Apigee client retries 3× on a 503, and throws the error upwards at the 4th failure` |
+| `Acme web gateway client unit test` | `The gateway client retries 3× on a 503, and throws the error upwards at the 4th failure` |
 | `2.1. Dev Keycloak SPI operation check` | `The dev Keycloak SPI returns 200 and an `spi-ok` status on /health/ready` |
 
 #### TC10/b — The detailed description of the test has to be brought over (not only its title)

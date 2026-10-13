@@ -43,3 +43,4 @@ That is why the framework works reliably **with cheaper, weaker models too**: th
 - [The Ale-spec SDLC](alespec-sdlc.md) — the whole course of development, cycle and version;
 - [Full cycle vs quick flow](routes.md) — which route fits the task;
 - [Troubleshooting](troubleshooting.md) — when a phase or a script stops.
+- the `/as-help <question>` command — you can ask about using the framework in the project, it answers from the installed documentation (`.alespec-docs/`).

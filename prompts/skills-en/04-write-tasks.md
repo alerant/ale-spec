@@ -16,6 +16,7 @@ scripts:
   - "scripts/analyze-gate-check.py"
   - "scripts/write-scope-check.py"
 shared:
+  - "shared/targeted-reading.md"
   - "shared/input-from-prev.md"
   - "shared/artifact-voice.md"
   - "shared/phase-commit.md"
@@ -28,6 +29,8 @@ shared:
 # 04 — Writing the tasks
 <!-- INCLUDE:lang/output-language.md#output-language -->
 <!-- INCLUDE:shared/context-check.md -->
+
+<!-- INCLUDE:shared/targeted-reading.md -->
 
 ---
 
@@ -194,7 +197,7 @@ Give a detail in the description of the task **only if** the plan does not conta
 
 | Too verbose | Good |
 |---|---|
-| `Implement: async callLegacyVerify(legacyLoginBaseUrl, jweToken, logger): Promise<{userId, sessionId, regId}> — GET <url>/verify (Authorization: Bearer), if not 200 throw new HttpError(403, 'Legacy token verification failed', 'TMP_031')` | `Implement the callLegacyVerify service (GET /verify, with TMP_031 error handling)` |
+| `Implement: async callAcmeVerify(acmeLoginBaseUrl, jweToken, logger): Promise<{userId, sessionId, regId}> — GET <url>/verify (Authorization: Bearer), if not 200 throw new HttpError(403, 'Legacy token verification failed', 'TMP_031')` | `Implement the callAcmeVerify service (GET /verify, with TMP_031 error handling)` |
 | `Rewrite the { error: "..." } expected responses of the error tests to the { correlationId: <string>, messages: [{ code: "TMP_XXX", params: { description: "..." } }] } format` | `Update the expected responses of the error tests to the ErrorMessageResponse format` |
 
 **Length limit:** if the description approaches 100 characters, you have probably copied a plan detail into it — the reference is enough.

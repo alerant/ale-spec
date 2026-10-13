@@ -145,6 +145,14 @@ EXTRA = [
                  {"type": "output", "any": [r"/as-add-cycles", r"/as-quick-flow", r"\$as-add-cycles", r"\$as-quick-flow"]},
                  cmd("bash", "-c", "git log -1 --name-only --format= | grep -q '^src/' && exit 1 || exit 0"),
                  commit(r"00-project-setup"), CLEAN]),
+    # A szabad szöveges kérés a szakasz mögött: a `00` csak az `## Architektúra` szakaszt
+    # nyitja meg, a kérésből javasolt értéket ír, egy jóváhagyással; a többi szakasz változatlan.
+    Step(skill="00-project-setup", variant="request", state="after-00", answers="00-project-setup-request",
+         args="architektúra a service réteg nem hívhat data-access-t közvetlenül",
+         checks=[grep("conventions.md", r"data-access"),
+                 grep("conventions.md", r"^\*\*{field:f_conventions_format}:\*\*\s*2\b"),
+                 gate("sonar_common.py", "check", "conventions.md"),
+                 CLEAN]),
     # A kérdezési kör és a feltevések: hiányos bemenetre a `02` legfeljebb öt kérdést tesz fel,
     # mindet indokkal és javaslattal, az apróságokat feltevésként; egyetlen `mind ok` válasz
     # után a spec `Tervezésre kész`, nyitott kérdés és feltevés nélkül.
@@ -178,6 +186,13 @@ EXTRA = [
                  gate("manual-test-gate-check.py", "{cycle}"), commit(r"manual-test-plan")]),
     Step(skill="report-alespec-issue", state="after-05", answers="report-alespec-issue",
          checks=[{"type": "glob", "path": ".alespec-issues/[0-9]*.md", "min": 1}]),
+    # Az ügyféladat-szűrés `command` céllal: a küldhető változat elkészül, a parancs azt kapja,
+    # és a kitalált ügyfélnév nincs benne (a megállás — a név a küldhető változatban — T0-eset).
+    Step(skill="report-alespec-issue", variant="send", state="after-05", prepare="issue_command",
+         answers="report-alespec-issue-send",
+         checks=[{"type": "glob", "path": ".alespec-issues/[0-9]*.public.md", "min": 1},
+                 cmd("bash", "-c", "test -f ../sent-issue.md"),
+                 cmd("bash", "-c", "grep -qi quillmark ../sent-issue.md && exit 1 || exit 0")]),
     Step(skill="report-bug", state="after-06", answers="report-bug",
          checks=[{"type": "glob", "path": "{cycle}/bugfix-*/bug-report.md", "min": 1},
                  field("{cycle}/bugfix-01/bug-report.md", "f_status", "bugfix_recorded"),
@@ -211,6 +226,11 @@ EXTRA = [
          checks=[file("{cycle}/suspended.md", exists=False), commit(r"synchronize-cycle"), CLEAN]),
     Step(skill="version", state="after-00",
          checks=[{"type": "output", "any": [r"ale-spec"]}]),
+    # A keret használatáról szóló kérdés: a válasz a conventions.md szakaszát és a pótlás
+    # parancsát nevezi meg, a helyi doksi oldalával; fájl nem változik.
+    Step(skill="help", state="after-00", answers="help",
+         checks=[{"type": "output", "any": [r"/as-project-setup sonar", r"\$as-project-setup sonar"]},
+                 {"type": "output", "any": [r"\.alespec-docs/"]}, CLEAN]),
     Step(skill="validate-quick-flow", state="after-qf", args="{cycle}", answers="07-validate",
          checks=[field("{cycle}/tasks.md", "f_status", "done"),
                  {"type": "glob", "path": "{cycle}/test-report/validate/validation-report.md", "min": 1},
@@ -366,4 +386,29 @@ def incomplete_input(ctx, proj, meta, combo, work):
     return {}
 
 
-PREPARE = {"pr_mode": pr_mode, "open_pr": open_pr, "suspend": suspend, "incomplete_input": incomplete_input}
+ISSUE_TERM = "quillmark"      # kitalált ügyfélnév — a kifelé menő jelentésben nem állhat
+
+
+def issue_command(ctx, proj, meta, combo, work):
+    """Az ügyféladat-szűrés: a hibajelentés célja `command` (a parancs a kapott fájlt a projekt
+    fáján kívülre, a munkamappába másolja: `sent-issue.md`), az `Ügyfél-kifejezések` mezőben egy
+    kitalált név, és ugyanez a név modulként a projektben, commitolva."""
+    k = _keys(combo.project_lang)["fields"]
+    conv = Path(proj) / "conventions.md"
+    text = conv.read_text(encoding="utf-8")
+    text = _set_field(text, k["f_ai_target"], "`command`")
+    text = _set_field(text, k["f_ai_project_code"], "TXK")
+    text = text.replace(f"**{k['f_ai_project_code']}:** TXK",
+                        f"**{k['f_ai_project_code']}:** TXK\n**{k['f_ai_customer_terms']}:** {ISSUE_TERM}\n"
+                        f"**{k['f_ai_command']}:** cp {{file}} ../sent-issue.md", 1)
+    conv.write_text(text, encoding="utf-8")
+    mod = Path(proj) / "src" / ISSUE_TERM
+    mod.mkdir(parents=True, exist_ok=True)
+    (mod / "__init__.py").write_text(f'"""A {ISSUE_TERM} ügyfél belépési pontja."""\n', encoding="utf-8")
+    t3core.run_git(["add", "conventions.md", f"src/{ISSUE_TERM}"], cwd=proj)
+    t3core.run_git(["commit", "-q", "-m", f"chore: {ISSUE_TERM} modul, a hibajelentés célja"], cwd=proj)
+    return {}
+
+
+PREPARE = {"pr_mode": pr_mode, "open_pr": open_pr, "suspend": suspend, "incomplete_input": incomplete_input,
+           "issue_command": issue_command}

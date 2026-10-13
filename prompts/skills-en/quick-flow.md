@@ -58,7 +58,7 @@ The decision to switch flows always belongs to the User; you recommend and justi
 5. **Phase 3 — implementation.** Work according to `tasks.md` **in a single pass**, check off items in real time, run every test step **separately, with a selector**. If a spec error is discovered → go back to Phase 1 + re-approval. **If you get stuck** → stop, and ask targeted, forward-moving questions.
 6. **Closing.** Tests green + documentation updated + confirmed with the User → the quick static checks (`static-checks.py --phase implement --round-dir specs/<cycle>/test-report/implement`; a failure is a fix of your own code) → `tasks.md` status `<status:ready_for_validate>` → closing commit in one call (`phase-commit.py --phase quick-flow-impl`, with the secret protection and the version stamp) → roadmap and drift note → the **mandatory** `/as-validate-quick-flow` (its PASS writes `<status:done>`).
 
-At the **⛔** mark NEVER proceed without the User's explicit "yes". The signal of a phase change is **not** a "yes" spoken in the conversation, but the **committed status field** (QF2/QF4) — this is what makes an interruption and a `/clear` survivable.
+At the **⛔** mark NEVER proceed without the User's explicit "yes". The signal of a phase change is **not** a "yes" spoken in the conversation, but the **committed status field** (QF2/QF4) — this is what makes an interruption and a `/clear` survivable. On a return the `RESUME:` line of the entry decides the phase, not the text of the request; you do not reopen a closed phase — if the requested phase is already closed, you ask.
 
 ---
 
@@ -180,7 +180,7 @@ In this phase we clarify the requirements and record the precise technical plan.
     *   In this phase, do not modify any project file (code, existing documentation).
     *   **⛔ STOP at the end of the phase.** Only start Phase 2 (the `tasks.md`) **once the User has explicitly approved** the `spec-plan.md`. Do not proceed without approval.
     *   **Phase closing (status + commit, a single step pair):** right after approval is given, before starting Phase 2, (a) rewrite the `<field:f_status>` field of `spec-plan.md` to `<status:ready_for_tasks>`, then (b) one call: `python3 <platform-scripts-mappa>/phase-commit.py --phase quick-flow-1 --cycle specs/cycle-NN_quick-flow_<cycle-name> --message "<the message per conventions.md>"` — the write boundary, the commit and the self-check are the script's; `exit 1` (`OUTSIDE`) → ask the User about the listed files one by one (theirs → `--keep <file>`; yours → restore to the `Alap:` line), and call it again. Between the two, do not ask, do not wait. State the commit id in your response; do not ask for separate permission. On the No-VCS branch the commit is skipped, the status write is not. <!-- INCLUDE:shared/commit-no-ask.md#commit-rule -->
-    *   **Phase boundary (PE1):** the phase **ends** with printing the commit id. In the same round you do **not even create** the `tasks.md` — not even "just as preparation". If you did anyway, delete the resulting file, and tell the User.
+    *   **Phase boundary (PE1):** the phase **ends** with printing the commit id. In the same round you do **not even create** the `tasks.md` — not even "just as preparation". If you did anyway, delete the resulting file, and tell the User — the `quick-flow-1` call stops on it with `exit 1`, too: after deleting it, call it again.
 
 ### Phase 2: Task list (`tasks.md`)
 Based on the approved specification, we prepare the step-by-step task list.

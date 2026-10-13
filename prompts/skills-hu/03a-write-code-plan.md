@@ -17,6 +17,7 @@ scripts:
   - "scripts/analyze-gate-check.py"
   - "scripts/write-scope-check.py"
 shared:
+  - "shared/targeted-reading.md"
   - "shared/plan-self-contained.md"
   - "shared/dereferencing.md"
   - "shared/spec-artifact-transfer.md"
@@ -35,6 +36,8 @@ shared:
 # 03a — Kód-terv írás
 <!-- INCLUDE:lang/output-language.md#output-language -->
 <!-- INCLUDE:shared/context-check.md -->
+
+<!-- INCLUDE:shared/targeted-reading.md -->
 
 ---
 
@@ -110,7 +113,7 @@ Ez a folyamat **3a. fázisa (0–9)**: 0-init · 1-ciklusok · 2-spec · **3a-k�
 
 _Megjegyzés: ha a spec `<status:ready_for_plan>`, a `specs/roadmap.md` implicit lezárt — a `02` spec fázis már ellenőrizte. Külön roadmap ellenőrzés nem szükséges._
 
-<!-- INCLUDE:shared/reopen-on-input.md -->
+<!-- INCLUDE-ON-DEMAND:shared/reopen-on-input.md | a dokumentumod már lezárt státuszon áll, és a ciklusban nyitott bemenet vár (hibaleírás, hibajegy, drift) -->
 
 ---
 ---
@@ -199,11 +202,11 @@ Az új kérdést mindig a lista végére fűzd, a következő szekvenciális `Kn
 - **`validate-input-from-prev.md`** — a **07**-nek: futtatási előfeltétel és üzemeltetési tudnivaló, ami csak a validálásnál válik relevánssá (pl. „a stack indítása előtt VPN kell", „a Sonar futtatás előtt a mock szervert le kell állítani, mert ütközik a porton").
 - **`spec-input-for-upcoming.md`** (a saját ciklusod mappájában) — a **következő ciklusnak**: ha egy tétel annak szól, és egy mondatnál több konkrét adatot hordoz (mezőlista, hibaeset-mátrix, példa kérés / válasz, a felhasználó szó szerinti megkötése), a részlet a fájl végére kerül, a roadmapba csak egysoros mutató (IP1 8. szabálya) — a részletet nem írod a roadmapba. A rövid, egy mondatba férő vagy egy későbbi ciklusnak szóló tétel a roadmapba kerül (IP1 5. szabálya).
 
-<!-- INCLUDE:shared/input-from-prev.md -->
+<!-- INCLUDE-ON-DEMAND:shared/input-from-prev.md | egy `*-input-from-prev.md` vagy `spec-input-for-upcoming.md` fájlt olvasol, vagy a következő fázisnak / ciklusnak szóló tételt írsz -->
 
-<!-- INCLUDE:shared/bugfix-input.md -->
+<!-- INCLUDE-ON-DEMAND:shared/bugfix-input.md | a ciklus mappájában `bugfix-XX/` hibajegy áll (hibajavító ciklus, vagy a futó ciklusba rögzített hiba) -->
 
-<!-- INCLUDE:shared/drift.md#drift-rules -->
+<!-- INCLUDE-ON-DEMAND:shared/drift.md#drift-rules | a jóváhagyott spec vagy terv változtatása merül fel (mechanikus javítás vagy drift) -->
 
 ---
 ---
@@ -282,7 +285,7 @@ _Egy bekezdés: mit valósítunk meg és hogyan. Nem ismétli a spec célkitűz�
 _**Mindig kötelező** (a kapu méri). Hol helyezkedik el a ciklus a projekt architektúrájában — a `conventions.md` `## <sec:cv_architecture>` szakasza szerint:_
 - _ha a szakasz **rétegeket** sorol: rétegenként, mit kap a ciklus; a fő hívási lánc a rétegeken át (a tábla `<field:f_arch_may_call>` oszlopával összhangban); és a **feldolgozási modell** következménye a ciklus fő folyamatára (hibaág, kontextus-továbbítás) — ha a projekt nem ír elő modellt, ezt egy mondat mondja ki;_
 - _ha a szakasz csak **feldolgozási modellt** ír elő: a modell következménye a ciklus fő folyamatára, és az érintett modulok;_
-- _ha **nincs előírás** (nincs szakasz, vagy `<status:arch_none>`): a kimondott mondat — „<status:arch_not_prescribed>; a ciklus a következő modulokat / komponenseket érinti: …” —, a modulok a `[P-…]` bejegyzések érintett fájljaiból._
+- _ha **nincs előírás** (csak a szakasz kimondott `<status:arch_none>` sorával — a hiányzó szakasz el nem döntött beállítás, azon a belépő a `/as-project-setup architecture` paranccsal megáll): a kimondott mondat — „<status:arch_not_prescribed>; a ciklus a következő modulokat / komponenseket érinti: …” —, a modulok a `[P-…]` bejegyzések érintett fájljaiból._
 
 ## <sec:affected_components>
 
@@ -364,7 +367,7 @@ JWE=$(curl -sS -X POST 'http://localhost:9090/api/v13/login/token' \
 # cache init
 curl -sS -X POST 'http://localhost:8081/init-hash' \
   -H "Authorization: Bearer $JWE" -H 'Content-Type: application/json' \
-  -d '{"productType":"LOAN","channelType":"MOBILBANK"}'
+  -d '{"productType":"LOAN","channelType":"WEB"}'
 \`\`\`
 
 ### <sec:test_api_users>
@@ -584,7 +587,7 @@ A spec teszt-tartalma (teszt-eszköz, tesztfájl-útvonal, mock-szint) **nem a t
 
 ## Verzió-lépés — a `MAJOR` jelei
 
-<!-- INCLUDE:shared/version-major.md -->
+<!-- INCLUDE-ON-DEMAND:shared/version-major.md | a ciklus egy szerződés-elemet kivezet, vagy a régi változat megtartása nélkül változtat szerződést (a `MAJOR` verzió-lépés jele lehet) -->
 
 ---
 
@@ -612,7 +615,7 @@ Minden esetben egy kérdezési körben kérdezz (legfeljebb 5 kérdés, hatás s
 
 ---
 
-<!-- INCLUDE:shared/quality-check-plan-code.md -->
+<!-- INCLUDE-ON-DEMAND:shared/quality-check-plan-code.md | a fázis lezárása előtt a minőségellenőrzést futtatod (egyszer) -->
 
 ## Státusz kezelés
 

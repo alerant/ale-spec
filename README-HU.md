@@ -76,6 +76,8 @@ A telepítés után a platform chat felületén a `/` karakter leütésével ér
 | `/as-report-bug` | Egy soron kívül érkező hiba rögzítése, ítélete és irányítása. |
 | `/as-cycle-status` | Hol tartanak a ciklusok. |
 
+Kérdésed van a keret működéséről? `/as-help <kérdés>` — a projektbe telepített dokumentációból válaszol (`.alespec-docs/`, az induló fájl a `00-KEZDD-ITT.md`), a pontos következő paranccsal.
+
 A teljes parancslista — minden skill a bemenetével és a kimenetével: **[Skillek és ágensek](docs/hu/skills-and-agents.md)**.
 
 ## Amiben más
@@ -98,7 +100,7 @@ Mindkét beállítás telepítéskor dől el, és **bedrótozódik** a telepíte
 
 Feladatarányos modellválasztás **két tengelyen**: melyik modell, és mennyi gondolkodási erőforrás (effort). A legdrágább szintet **egyetlen** pont kapja — a konzisztencia-elemzés diagnózisa —, a pontos hibalistát javító fixerek és a mechanikus futtatók alacsony efforton dolgoznak, mert nekik nem kell felfedezniük a problémát.
 
-A gyenge modelleket determinisztikus védőhálók tartják a sínen: szűkített belépők, kötelező ellenőrzőlisták, „egyszerre egy kérdés". A kontextus-takarékosság ugyanennek a másik fele: a feltárást és a teszt-futtatást olcsó, párhuzamos segéd-ágensek végzik, és csak összegzést adnak vissza — a nyers teszt-log és a `git diff` nem kerül a modell kontextusába. **Ami gépiesen eldönthető, azt script dönti el.** A teljes leosztás: [Modell- és effort-választás](docs/hu/model-selection.md).
+A gyenge modelleket determinisztikus védőhálók tartják a sínen: szűkített belépők, kötelező ellenőrzőlisták, „egyszerre egy kérdés". A kontextus-takarékosság ugyanennek a másik fele: a feltárást és a teszt-futtatást olcsó, párhuzamos segéd-ágensek végzik, és csak összegzést adnak vissza — a nyers teszt-log és a `git diff` nem kerül a modell kontextusába; a ritkán kellő szabályok (javító mód, drift, a lezárás előtti ellenőrzés) csak akkor töltődnek be, amikor kellenek. **Ami gépiesen eldönthető, azt script dönti el.** A teljes leosztás: [Modell- és effort-választás](docs/hu/model-selection.md).
 
 ### Teljes SDLC — két üzemmód, egyetlen határvonallal
 

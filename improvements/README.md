@@ -13,12 +13,12 @@ improvements/
   improvement-cycles/          a körök fájljai: improve-listNN[.M].md + -tasks.md (+ -notes, -validation),
                                és a hibajavítások: bugfix-<dátum>-<slug>.md + -tasks.md
   improvement-prompts/
-    asdev-common.md            a hat skill közös szabályai (modell-őr, commit-alakok, token, sablon)
-    skills/asdev-*/SKILL.md    a hat fejlesztői skill forrása
+    asdev-common.md            a hét skill közös szabályai (modell-őr, commit-alakok, token, sablon)
+    skills/asdev-*/SKILL.md    a hét fejlesztői skill forrása
     agents/improvement-validator.md   az ellenőrző ágens forrása
   scripts/
     improvement-status.py      az állapot-tábla generálása és ellenőrzése
-    improvement-gate.py        a kapuk: next-number, can-implement, can-merge (zöld keret-teszt futással)
+    improvement-gate.py        a kapuk: next-number, can-implement, can-merge (zöld keret-teszt futással), issues (a Forrás: sor)
   meta-improve-prompts.md      a tudásbázis: a workflow, a prompt-fájlok, a tervezési elvek, a szabályok
   framework-development.md     a fejlesztési folyamat: a két szakasz, az ellenőrzések, a státuszok, a kiadás, a keret tesztjei
   improvement-status.md        generált tábla: melyik kör hol tart
@@ -27,26 +27,30 @@ improvements/
   README.md                    ez a fájl
 ```
 
-## A hat skill és a sorrendjük
+## A hét skill és a sorrendjük
 
 ```
   /asdev-create-improvement-spec ─┐
   /asdev-report-bug ──────────────┼─→ /asdev-validate-improvement ─→ /clear ─→ /asdev-impl-improvement-from-spec ─→ /asdev-merge-and-release
   /asdev-create-spec-from-issue ──┘        (mindig a második lépés)
+
+  /asdev-brainstorm  — bármikor, a kör előtt: beszélgetés a keretről; ha kör lesz belőle,
+                       a felvétel parancsát adja (/asdev-create-improvement-spec brainstorm: NN)
 ```
 
 | skill | mit csinál | státusz utána |
 |---|---|---|
 | `/asdev-create-improvement-spec [cél]` | frissíti a `main`-t, felajánlja a következő sorszámot (vagy egy alsorszámot), ágat nyit (`improve-listNN`), megírja a listát és a `-tasks.md`-t a Dokumentáció szakasszal, commitol | `Specifikáció alatt` |
 | `/asdev-report-bug [leírás]` | bekéri a hiba adatait, reprodukálja a mai `main`-en, `bugfix/<slug>` ágat nyit, javítási listát ír, commitol | `Specifikáció alatt` |
-| `/asdev-create-spec-from-issue <URL\|fájl>` | egy GitHub-issue-ból (vagy issue-fájlból) ugyanezt; a jelentés verzióját a mai `main`-nel veti össze; megerősítés után felteszi az issue címkéit | `Specifikáció alatt` |
+| `/asdev-create-spec-from-issue <URL\|fájl>` | egy GitHub-issue-ból (vagy issue-fájlból) ugyanezt; a jelentés verzióját a mai `main`-nel veti össze; megerősítés után felteszi az issue címkéit és az `in-progress` címkét egy „felvéve” kommenttel; a fejlécbe a `Forrás:` sor kerül | `Specifikáció alatt` |
+| `/asdev-brainstorm [téma \| NN]` | beszélgetés a keretről: ötletelés, kérdés, hogy mi hogyan működik — a forrásból, `fájl:sor`-ral; csak a gitignore-olt munkafájlját írja (`improvements/brainstorm/NN-<slug>.md`), nem commitol; ha kör lesz belőle, kész `/asdev-create-improvement-spec` parancsot ad | — |
 | `/asdev-validate-improvement <lista>` | az `improvement-validator` ágenssel friss szemmel ellenőrizteti a listát, a javíthatót javítja, a többit megkérdezi, commitol | `Végrehajtásra kész` |
 | `/asdev-impl-improvement-from-spec <lista>` | a kapu (`can-implement`) után csomagonként végrehajt, pipál, commitol; a kör végén a keret tesztjét futtatja a kör tervével (piros futással megáll); megszakadás után ugyanez a parancs folytatja | `Végrehajtás alatt` → `Végrehajtás kész` |
-| `/asdev-merge-and-release <lista>` | a kapu (`can-merge`, zöld keret-teszt futást is kér) után a `main`-be olvaszt, frissíti a táblát; kérésre kiadást készít verziószám-ajánlással; push és release csak megerősítéssel | `Master merge kész` |
+| `/asdev-merge-and-release <lista>` | a kapu (`can-merge`, zöld keret-teszt futást is kér) után a `main`-be olvaszt, frissíti a táblát; a lista `Forrás:` sorának issue-it lezárja (`completed`, komment a merge-SHA-val); kérésre kiadást készít verziószám-ajánlással; push, release és az issue-lépések csak megerősítéssel | `Master merge kész` |
 
 A skillek **csak kézi hívásra** futnak (`disable-model-invocation: true`) — magától egyik sem
 indul. A specifikáló skillek (`create`, `report-bug`, `from-issue`, `validate`) csak a kör
-fájljait és az állapot-táblát írják. A validálás után, a végrehajtás előtt `/clear` kell, hogy
+fájljait és az állapot-táblát írják, a beszélgető `brainstorm` csak a saját munkafájlját. A validálás után, a végrehajtás előtt `/clear` kell, hogy
 az `impl` friss kontextussal induljon.
 
 ## Telepítés
@@ -76,6 +80,7 @@ python3 improvements/scripts/improvement-status.py --check   # minden kör-commi
 python3 improvements/scripts/improvement-gate.py next-number [--under N]
 python3 improvements/scripts/improvement-gate.py can-implement <lista>
 python3 improvements/scripts/improvement-gate.py can-merge <lista>      # zöld tests/run-framework-test.py futást is kér erre a listára
+python3 improvements/scripts/improvement-gate.py issues <lista>         # a fejléc `Forrás:` sorának issue-URL-jei
 ```
 
 A folyamat részletei: `framework-development.md`; a szabályok és a tudásbázis:

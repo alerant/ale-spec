@@ -58,7 +58,7 @@ A flow-váltás döntése mindig a Felhasználóé; te javasolsz és indokolsz, 
 5. **3. fázis — implementáció.** Dolgozz a `tasks.md` szerint **egy futásban**, pipálj valós időben, minden teszt-lépést **szelektorral, külön** futtass. Ha spec-hiba derül ki → vissza az 1. fázisba + újra-jóváhagyás. **Ha beragadsz** → állj meg, és tegyél fel célzott, előremozdító kérdéseket.
 6. **Lezárás.** Tesztek zöldek + dokumentáció frissítve + Felhasználóval egyeztetve → a gyors statikus ellenőrzések (`static-checks.py --phase implement --round-dir specs/<ciklus>/test-report/implement`; a bukás a saját kódod javítása) → `tasks.md` státusz `<status:ready_for_validate>` → záró commit egy hívással (`phase-commit.py --phase quick-flow-impl`, a titok-védelemmel és a verzió-bélyeggel) → roadmap- és drift-jelzés → a **kötelező** `/as-validate-quick-flow` (a PASS-a írja a `<status:done>`-t).
 
-A **⛔** jelnél SOHA ne lépj tovább a Felhasználó kifejezett „igen"-je nélkül. A fázisváltás jelzése **nem** a beszélgetésben elhangzott „igen", hanem a **commitolt státusz-mező** (QF2/QF4) — ez teszi a megszakadást és a `/clear`-t túlélhetővé.
+A **⛔** jelnél SOHA ne lépj tovább a Felhasználó kifejezett „igen"-je nélkül. A fázisváltás jelzése **nem** a beszélgetésben elhangzott „igen", hanem a **commitolt státusz-mező** (QF2/QF4) — ez teszi a megszakadást és a `/clear`-t túlélhetővé. Visszatéréskor a belépő `RESUME:` sora dönti el a fázist, nem a kérés szövege; lezárt fázist nem nyitsz újra — ha a kért fázis már lezárult, kérdezel.
 
 ---
 
@@ -180,7 +180,7 @@ Ebben a fázisban tisztázzuk a követelményeket és rögzítjük a pontos tech
     *   Ebben a fázisban semmilyen projektfájlt (kód, meglévő dokumentáció) ne módosíts.
     *   **⛔ ÁLLJ MEG a fázis végén.** A 2. fázist (a `tasks.md`-t) **csak akkor kezdd el, ha a Felhasználó kifejezetten (explicit módon) jóváhagyta** a `spec-plan.md`-t. Jóváhagyás nélkül ne lépj tovább.
     *   **Fázis-zárás (státusz + commit, egyetlen lépéspár):** a jóváhagyás elhangzása után azonnal, még a 2. fázis megkezdése előtt (a) írd át a `spec-plan.md` `<field:f_status>` mezőjét `<status:ready_for_tasks>`-ra, majd (b) egy hívás: `python3 <platform-scripts-mappa>/phase-commit.py --phase quick-flow-1 --cycle specs/cycle-NN_quick-flow_<cycle-name> --message "<a conventions.md szerinti üzenet>"` — az írási határ, a commit és az önellenőrzés a scripté; `exit 1` (`OUTSIDE`) → a listázott fájlokról egyenként kérdezd meg a Felhasználót (az övé → `--keep <fájl>`; a tiéd → visszaállítás az `Alap:` sorra), és hívd újra. A kettő között ne kérdezz, ne várj. A válaszodban írd ki a commit azonosítóját; külön engedélyt ne kérj rá. No-VCS ágon a commit kimarad, a státuszírás nem. <!-- INCLUDE:shared/commit-no-ask.md#commit-rule -->
-    *   **Fázishatár (PE1):** a fázis a commit azonosítójának kiírásával **véget ér**. Ugyanabban a körben a `tasks.md`-t **létre sem hozod** — sem „csak előkészítésként". Ha mégis megtetted, töröld a keletkezett fájlt, és jelezd a Felhasználónak.
+    *   **Fázishatár (PE1):** a fázis a commit azonosítójának kiírásával **véget ér**. Ugyanabban a körben a `tasks.md`-t **létre sem hozod** — sem „csak előkészítésként". Ha mégis megtetted, töröld a keletkezett fájlt, és jelezd a Felhasználónak — a `quick-flow-1` hívás ezen `exit 1`-gyel meg is áll: törlés után hívd újra.
 
 ### 2. Fázis: Feladatlista (`tasks.md`)
 A jóváhagyott specifikáció alapján elkészítjük a lépésről lépésre követhető feladatlistát.

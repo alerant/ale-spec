@@ -22,6 +22,6 @@ A `conventions.md` a **projekt** szintű igazságforrás, és a `00-project-setu
 3. **Van rá task:** a `tasks.md`-ben külön task szerkeszti a `conventions.md`-t. A marker `[GREEN]` (repo-fájlt módosít), **nem** `[OPS]`.
 4. **A kapu ugyanebben a ciklusban újra fut:** a 07 TELJES köre a frissített `conventions.md`-vel validál — így a változás bizonyítottan működik, nem a következő ciklusra hagyott adósság.
 
-> **Mikor NEM a ciklus dolga:** ha a kérdés az, hogy a **projekt-konvenció maga** helyes-e (más teszt-eszköz, más merge-stratégia, más naming), az **emberi döntés** → a `05-analyze` súlyos konvenció-ütközés ága a `00`-ra irányít. A GC1 arról szól, amikor a döntés **már megvan**, és a ciklus végrehajtja: azt nem kell a `00`-ba visszatolni.
+> **Mikor NEM a ciklus dolga:** ha a kérdés az, hogy a **projekt-konvenció maga** helyes-e (más teszt-eszköz, más merge-stratégia, más naming), az **emberi döntés**, és a `conventions.md`-hez a fázis nem nyúl — a felhasználónak ezt mondja: <!-- INCLUDE:lang/conventions-redirect.md#parancs --> (A `05-analyze` súlyos konvenció-ütközés ága ugyanígy a `00`-ra irányít.) A GC1 arról szól, amikor a döntés **már megvan**, és a ciklus végrehajtja: azt nem kell a `00`-ba visszatolni.
 
 > **A `specs/test-conventions.md` NEM helyettesíti (TC1/c):** riport-artefaktum, útvonal-alap és riport-parancs → `conventions.md` (ezt olvassa a TR3 kapu); teszt-recept és koordináta → `test-conventions.md` (a 08-doc-sync tartja karban). Ha a ciklus a riport-struktúrát alakítja át, **a `test-conventions.md` frissítése önmagában nem elég.**

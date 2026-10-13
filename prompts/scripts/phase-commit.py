@@ -56,7 +56,12 @@ Fázistábla (`cycle-NN: <tag>`, ha nincs `--message`):
                                           specs/test-conventions.md (`--rerun` → „(újrafuttatás)”)
   manual-test-plan   manual-test-plan     hurok-marker mellett csak a manual-test-plan.md,
                                           különben a mappa · záró üzenet nélkül
-  quick-flow-1 / -2  --message            a mappa · írási határ · záró üzenet nélkül
+  quick-flow-1 / -2  --message            a mappa · írási határ · záró üzenet nélkül; a
+                                          `quick-flow-1` a fázishatár (PE1) őre is: megáll,
+                                          ha a mappában `tasks.md` áll, amely az alap commitban
+                                          (HEAD) nincs, és az alapban a `spec-plan.md` még nem
+                                          `ready_for_tasks` (az első jóváhagyás) — a 2. és a
+                                          3. fázisból való visszalépés átmegy
   quick-flow-impl    --message            előtte `alespec-version --stamp`; a mappa + a
                                           módosított követett fájlok + --add
   validate-quick-flow --message           előtte `alespec-version --stamp`; ugyanígy
@@ -87,7 +92,7 @@ import sys
 from pathlib import Path
 
 sys.dont_write_bytecode = True
-from lang_keys import doc, fld, ui  # noqa: E402
+from lang_keys import doc, fld, st, ui  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
 PY = sys.executable or "python3"
@@ -186,6 +191,32 @@ def phase_close(args, close_phase):
     if r.returncode != 0:
         say(r.stderr.strip(), err=True)
     return r.returncode
+
+
+def head_status(root, rel):
+    """A fájl státusza az alap commitban (HEAD) — kisbetűs szöveg, vagy None."""
+    text = out(["show", f"HEAD:{rel}"], root)
+    if text is None:
+        return None
+    m = re.search(r"\*\*" + re.escape(fld("f_status")) + r":\*\*[ \t]*(.+)",
+                  "\n".join(text.splitlines()[:25]))
+    return re.sub(r"\[[^\]]*\]", "", m.group(1)).replace("`", "").strip().lower() if m else ""
+
+
+def pe1_violation(root, cycle):
+    """A quick-flow 1. fázisának őre: a `tasks.md` az első jóváhagyás előtt keletkezett —
+    a mappában áll (a lemezen vagy az indexben), az alap commitban nincs, és az alapban a
+    `spec-plan.md` (régi ciklusban `spec.md`) még nem `ready_for_tasks`."""
+    tasks = f"{cycle.as_posix()}/tasks.md"
+    if not ((root / tasks).exists() or (out(["ls-files", "--", tasks], root) or "").strip()):
+        return None
+    if git(["cat-file", "-e", f"HEAD:{tasks}"], root).returncode == 0:
+        return None            # visszalépés a 3. fázisból: a tasks.md már commitolva
+    for name in ("spec-plan.md", "spec.md"):
+        status = head_status(root, f"{cycle.as_posix()}/{name}")
+        if status is not None:
+            return None if status.startswith(st("ready_for_tasks").lower()) else tasks
+    return tasks
 
 
 def changed_paths(root):
@@ -331,6 +362,12 @@ def main():
         if r.returncode != 0:
             say(r.stdout.rstrip())
             return stop(2, ui("pcm_scope_error", v1=(r.stderr or "").strip()[-300:]))
+
+    # A fázishatár őre (PE1) a quick-flow 1. fázisán.
+    if args.phase == "quick-flow-1":
+        bad = pe1_violation(root, cycle)
+        if bad:
+            return stop(1, ui("pcm_qf_pe1", tasks=bad))
 
     # 3. A titok-védelem — a hibaanyag mappájában a titoknak látszó literál is megállít.
     strict = []

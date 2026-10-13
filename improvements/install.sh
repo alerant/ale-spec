@@ -149,5 +149,6 @@ for d in "$skills_dst"/asdev-*; do
   is_own "$d" "$d/$MARK" || echo "FIGYELEM: .claude/skills/$(basename "$d") nem ettől a telepítőtől származik"
 done
 echo "A skillek: /asdev-create-improvement-spec, /asdev-validate-improvement, /asdev-impl-improvement-from-spec,"
-echo "           /asdev-merge-and-release, /asdev-report-bug, /asdev-create-spec-from-issue (csak kézi hívásra)."
+echo "           /asdev-merge-and-release, /asdev-report-bug, /asdev-create-spec-from-issue,"
+echo "           /asdev-brainstorm (csak kézi hívásra)."
 echo "Új Claude Code munkamenetben élnek; a modell: $MODEL."

@@ -163,7 +163,7 @@ akkor kérdez, ha ugyanazt a szakaszt mindkét oldal érdemben átírta.
 
 ### A belépő: `/as-report-bug`
 
-> **A keret saját elakadása nem ide tartozik:** ha nem a projekt hibás, hanem az ale-spec akadt el vagy viselkedett rosszul, a `/as-report-alespec-issue` ír róla elemzést a keret fejlesztőinek; a megálló záró üzenetek egy sorban emlékeztetnek rá.
+> **A keret saját elakadása nem ide tartozik:** ha nem a projekt hibás, hanem az ale-spec akadt el vagy viselkedett rosszul, a `/as-report-alespec-issue` ír róla elemzést a keret fejlesztőinek; a megálló záró üzenetek egy sorban emlékeztetnek rá. Ami kifelé megy, abban ügyféladat nem lehet: a küldés előtt a projekt nevei és útvonalai helyettesítővel állnak, és géppel meg egy friss szemű ágenssel is átnézi.
 
 Nem fázis: státuszt nem változtat, kódot nem ír, bármikor futtatható. Két dolgot csinál.
 

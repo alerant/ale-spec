@@ -2,7 +2,7 @@
      ÉS az as-plan-fixer agent emeli be (build-time INCLUDE). Egy helyen szerkeszd. -->
 ## Hivatkozás-feloldás (dereferencing) — a bemenet szintje NEM a plan szintje
 
-> **A leggyakoribb hiba ebben a fázisban:** az ágens **reprodukálja a bemenet absztrakciós szintjét**. Ha a spec vagy a `plan-input-from-prev.md` azt írja, hogy *„képfájl build és push a registrybe a `build.sh` futtatásával"*, akkor ez a mondat kerül a plan-be — a **konkrét parancsok, registry-host, image-tag és paraméterek nélkül**. Ugyanígy: ha a bemenet felsorolja egy hívás **paraméterneveit**, az ágens beéri ennyivel, és a plan-ből hiányzik a **tényleges JSON payload** (pl. egy kötelező `"channelType": "MOBILBANK"` mező), amit a meglévő tesztkód tartalmaz.
+> **A leggyakoribb hiba ebben a fázisban:** az ágens **reprodukálja a bemenet absztrakciós szintjét**. Ha a spec vagy a `plan-input-from-prev.md` azt írja, hogy *„képfájl build és push a registrybe a `build.sh` futtatásával"*, akkor ez a mondat kerül a plan-be — a **konkrét parancsok, registry-host, image-tag és paraméterek nélkül**. Ugyanígy: ha a bemenet felsorolja egy hívás **paraméterneveit**, az ágens beéri ennyivel, és a plan-ből hiányzik a **tényleges JSON payload** (pl. egy kötelező `"channelType": "WEB"` mező), amit a meglévő tesztkód tartalmaz.
 
 **A szabály:** a bemenet absztrakciós szintje nem határozza meg a plan absztrakciós szintjét. **Ha egy bemeneti tétel hivatkozik valamire ahelyett, hogy tartalmazná, a hivatkozást FEL KELL OLDANI a forrásból** — mielőtt a plan-be írnád.
 

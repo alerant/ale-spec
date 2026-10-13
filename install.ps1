@@ -33,6 +33,12 @@ param(
     # telepítésben. A projekt saját, ütköző fájljait ez sem írja felül.
     [switch]$Force,
 
+    # A .github/copilot/settings.json eltérő `model` / `effortLevel` kulcsa: `overwrite` — a
+    # keret értéke (a korábban megtartottat is), `keep` — a projekt értéke marad, tartósan.
+    # Erősebb a -Force-nál.
+    [ValidateSet("overwrite", "keep")]
+    [string]$OnCopilotSettings = "",
+
     # A platform eltávolítása a fájllista alapján (a módosított keretfájlok és a
     # projekt fájljai maradnak). -Platform és -Path nélkül interaktívan kérdez.
     [switch]$Uninstall,
@@ -160,6 +166,7 @@ $HELPER_CI_ARGS = @()
 
 $NON_INTERACTIVE = $false
 $FORCE_OVERWRITE = $false
+$COPILOT_SETTINGS_CHOICE = ""
 
 # ── Segédfüggvények ─────────────────────────────────────────────────────────
 function Write-Info { param([string]$msg) Write-Host "  ${CYAN}ℹ${RESET}  $msg" }
@@ -656,7 +663,7 @@ function Invoke-HelperPlan {
     $plan = @{}
     $line = @($out | Where-Object { $_ -like "PLAN *" }) | Select-Object -Last 1
     foreach ($pair in ("$line" -split ' ')) {
-        if ($pair -match '^([a-z]+)=(\S+)$') { $plan[$Matches[1]] = $Matches[2] }
+        if ($pair -match '^([a-z_]+)=(\S+)$') { $plan[$Matches[1]] = $Matches[2] }
     }
     return $plan
 }
@@ -707,6 +714,37 @@ function Invoke-HelperInstall {
                 $decision += @("--on-modified", "overwrite")
             } elseif ($answer -in @("t", "megtartás", "megtartas")) {
                 $decision += @("--on-modified", "keep")
+            } else {
+                Write-Error "Telepítés megszakítva."
+                exit 1
+            }
+        }
+    }
+
+    # Eltérő Copilot-modell a .github/copilot/settings.json-ban: a keret értéke (a költség ezen
+    # múlik) vagy a projekté. A kapcsoló erősebb a -Force-nál; nem interaktívan -Force nélkül
+    # a telepítés NEM áll meg, hanem megtartja (jelöletlenül) és figyelmeztet.
+    $cs_differ = "$($plan['copilot_settings'])"; $cs_project = "$($plan['copilot_project'])"
+    if ($script:COPILOT_SETTINGS_CHOICE -eq "overwrite") {
+        $decision += @("--on-copilot-settings", "overwrite-project")
+    } elseif ($script:COPILOT_SETTINGS_CHOICE -eq "keep") {
+        $decision += @("--on-copilot-settings", "keep")
+    } elseif (($cs_differ -and $cs_differ -ne "0") -or ($cs_project -and $cs_project -ne "0")) {
+        if ($script:NON_INTERACTIVE) {
+            if ($script:FORCE_OVERWRITE) {
+                Write-Warn "Felülírás (-Force): az eltérő Copilot-modell (a projekt által korábban megtartott marad; felülírni: -OnCopilotSettings overwrite)."
+                $decision += @("--on-copilot-settings", "overwrite")
+            } else {
+                Write-Warn "Eltérő Copilot-modell: megtartom (nem interaktív mód, -Force nélkül). Felülírni: -OnCopilotSettings overwrite vagy -Force."
+            }
+        } else {
+            Write-Host "    A keret a Copilot fő munkamenetét olcsóbb modellel futtatja; a fenti kulcs(ok) mást mondanak."
+            Write-Host -NoNewline "    ${YELLOW}?${RESET} Felülírod a keret értékével (ajánlott), vagy megtartod a projektét? [${BOLD}f${RESET}/${BOLD}t${RESET}]: "
+            $answer = "$(Read-Host)".ToLower()
+            if ($answer -in @("", "f", "felülírás", "feluliras")) {
+                $decision += @("--on-copilot-settings", "overwrite-project")
+            } elseif ($answer -in @("t", "megtartás", "megtartas")) {
+                $decision += @("--on-copilot-settings", "keep")
             } else {
                 Write-Error "Telepítés megszakítva."
                 exit 1
@@ -1040,7 +1078,12 @@ Parameterek:
   -Path <utvonal>        a celprojekt konyvtara
   -Force                 a helyben modositott keretfajlokat felulirja (enelkul nem
                          interaktiv modban MEGALL); a projekt sajat, utkozo fajljait
-                         ezzel sem irja felul
+                         ezzel sem irja felul; az eltero Copilot-modellt felulirja, a
+                         projekt altal korabban megtartottat nem
+  -OnCopilotSettings <overwrite|keep>
+                         a .github/copilot/settings.json eltero model / effortLevel
+                         kulcsa: overwrite - a keret erteke (a megtartottat is), keep -
+                         a projekt erteke marad, tartosan; erosebb a -Force-nal
   -Uninstall             a platform eltavolitasa a fajllista alapjan (a modositott
                          keretfajlok es a projekt fajljai maradnak); a -Platform es a
                          -Path nelkul interaktivan kerdez
@@ -1083,6 +1126,7 @@ function Initialize-FromParams {
     if (-not [string]::IsNullOrWhiteSpace($PromptLang))  { $script:PROMPT_LANG_CHOICE = $PromptLang; $script:NON_INTERACTIVE = $true }
     if (-not [string]::IsNullOrWhiteSpace($ProjectLang)) { $script:PROJECT_LANG_CHOICE = $ProjectLang; $script:NON_INTERACTIVE = $true }
     if ($Force) { $script:FORCE_OVERWRITE = $true; $script:NON_INTERACTIVE = $true }
+    if ($OnCopilotSettings) { $script:COPILOT_SETTINGS_CHOICE = $OnCopilotSettings; $script:NON_INTERACTIVE = $true }
 
     if (-not [string]::IsNullOrWhiteSpace($SddMode))        { $script:SDD_MODE_CHOICE = $SddMode;               $script:NON_INTERACTIVE = $true }
     if (-not [string]::IsNullOrWhiteSpace($CiAgent))        { $script:CI_AGENT_CHOICE = $CiAgent;               $script:NON_INTERACTIVE = $true }

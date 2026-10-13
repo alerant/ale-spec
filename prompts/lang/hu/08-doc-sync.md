@@ -208,9 +208,9 @@ _A tételek **kategóriánként** csoportosulnak (a `conventions.md` kategória-
 - **Környezet:** remote
 - **Cél:** bizonyítja, hogy az init-hash idempotens, és a duplikált init nem hoz létre második session-t.
 - **Lépések:**
-  1. `curl -s -X POST "https://tmp-dev.example.local/init-hash" -H 'Content-Type: application/json' -d '{"clientRef":"dsp01"}'`
+  1. `curl -s -X POST "https://tmp-dev.example.local/init-hash" -H 'Content-Type: application/json' -d '{"clientRef":"dev01"}'`
   2. Ugyanaz a hívás, változatlan payloaddal, 1 másodpercen belül.
-  3. `curl -s "https://tmp-dev.example.local/sessions?clientRef=dsp01"`
+  3. `curl -s "https://tmp-dev.example.local/sessions?clientRef=dev01"`
 - **Elvárt eredmény:** az 1. lépésre `200` + `{"initHash":"<64 hex>"}`; a 2. lépésre `409` + `TMP_031` errorCode; a 3. lépésre pontosan `1` session.
 - **Futtató parancs:** `npx playwright test test/e2e/init-hash.spec.ts --grep "idempotent init"`
 - **Recept:** R03

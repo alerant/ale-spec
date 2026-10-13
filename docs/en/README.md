@@ -13,6 +13,7 @@ tree lives under [`docs/hu/`](../hu/README.md) with the same file names.
 | [Updating, uninstalling, troubleshooting](upgrade.md) | What a reinstall does with modified and conflicting files, how to uninstall or switch platforms, and what to do when the installer stops. |
 | [Troubleshooting](troubleshooting.md) | When a phase or a script stops: symptom → cause → action, and the glossary of the identifiers seen in script output. |
 | [Concepts](concepts.md) | Why spec-driven development, the important words in one table, and what the framework does not claim. |
+| *(in the project)* `.alespec-docs/` | This documentation is installed into the project too, in the language of the project (the start file: `00-START-HERE.md`); `/as-help <question>` answers about using the framework from it. |
 | [Existing codebase](existing-project.md) | Introducing ale-spec into a working codebase: the setup from the code, the bounded first cycle, the first take of the documentation, and what not to do first. |
 | [Quick start](quick-start.md) | One whole cycle walked through on a small example: per step the command, the file made and the closing message — plus a small change and a bug report. |
 | [CICD in ale-spec](centralized-ci.md) | The machine round after the PR is submitted: the chain, the `.ci/` entry points, the provider setup, the secrets and troubleshooting. |

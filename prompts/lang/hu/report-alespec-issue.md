@@ -57,3 +57,5 @@
 ```
 
 **Nincs benne:** titok, token, jelszó, a `.alespec-secrets/` tartalma; és a keret belső fejlesztési hivatkozásai (fejlesztési kör, döntés-azonosító) — a jelentés a projekt felől beszél.
+
+**A küldhető változat** (`NN-<rövid-név>.public.md`, ez megy ki): ugyanez a szerkezet, de a projekt útvonalai és nevei helyettesítővel — `<app>/…`, `<modul>`, `<klaszter>`, `<környezet>`, a ciklus `cycle-NN-<név>` —; ügyfél-, alkalmazás-, személy- és domainnév, jegyszám és üzleti adat nincs benne. A keret fájljaira (telepített skill, közös blokk, script és szakasza) szó szerint hivatkozhat; a projekt-kód marad.

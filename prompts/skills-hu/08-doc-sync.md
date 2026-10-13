@@ -18,6 +18,7 @@ next: as-merge-deploy-test
 subagents:
   - "agents/as-doc-sync-planner.md"
 shared:
+  - "shared/targeted-reading.md"
   - "shared/drift.md"
   - "shared/subagent-missing.md"
   - "shared/questions.md"
@@ -25,6 +26,8 @@ shared:
 # 08 — Dokumentáció szinkron (doc-sync)
 <!-- INCLUDE:lang/output-language.md#output-language -->
 <!-- INCLUDE:shared/context-check.md -->
+
+<!-- INCLUDE:shared/targeted-reading.md -->
 
 <!-- INCLUDE:shared/drift.md#drift-gate -->
 
@@ -89,7 +92,7 @@ A skill **csak két fájlt nevez meg kötelezőként**, amelyet a doc-sync akkor
 
 **A `docs-generated/`-en kívül egy további fájl gazdája a doc-sync:** a **`specs/test-conventions.md`** (a `specs/roadmap.md` mellett, **nem** a `docs-generated/`-ben). Ez a mappa-bejárás (DS11) és a DS22 mappa-index halmaz-egyezés **hatókörén kívül** van — saját szabályai vannak, lásd „A `specs/test-conventions.md` karbantartása (TC1–TC11)".
 
-> **Határvonal a `conventions.md`-hez (TC1/c) — amit a doc-sync NEM ír.** A projekt gyökerében lévő `conventions.md` a `00-project-setup` tulajdona, és **determinisztikus kapuk olvassák**: a `## <sec:cv_test_reporting>` (riport-artefaktumok, `**<field:f_artifact_path_base>:**`, riport-generáló parancsok) a TR3 kapué, a `## Sonar` a Quality Gate-é. Ezekhez a doc-sync **nem nyúl**. A `test-conventions.md`-be a **receptek és koordináták** kerülnek (hogyan indul a stack, milyen hívás, milyen teszt-user) — a **riport-útvonalak nem**. Ha egy ciklus a riport-struktúrát alakítja át, azt a `conventions.md`-ben kell átvezetni, a ciklus saját taskjával (GC1, lásd `03a-write-code-plan`) — a `test-conventions.md` frissítése ezt nem helyettesíti, és a doc-sync sem pótolja.
+> **Határvonal a `conventions.md`-hez (TC1/c) — amit a doc-sync NEM ír.** A projekt gyökerében lévő `conventions.md` a `00-project-setup` tulajdona, és **determinisztikus kapuk olvassák**: a `## <sec:cv_test_reporting>` (riport-artefaktumok, `**<field:f_artifact_path_base>:**`, riport-generáló parancsok) a TR3 kapué, a `## Sonar` a Quality Gate-é. Ezekhez a doc-sync **nem nyúl**. A `test-conventions.md`-be a **receptek és koordináták** kerülnek (hogyan indul a stack, milyen hívás, milyen teszt-user) — a **riport-útvonalak nem**. Ha egy ciklus a riport-struktúrát alakítja át, azt a `conventions.md`-ben kell átvezetni, a ciklus saját taskjával (GC1, lásd `03a-write-code-plan`) — a `test-conventions.md` frissítése ezt nem helyettesíti, és a doc-sync sem pótolja. Ha a doc-sync a `conventions.md` hibáját vagy elavult pontját látja, nem javítja; a záró üzenetben: <!-- INCLUDE:lang/conventions-redirect.md#parancs -->
 
 ---
 
@@ -471,7 +474,7 @@ Ez az appendix **nem** számozott szekció (a TC2 szerkezet érintetlen marad): 
 **🔴 TILOS a „Mit ellenőriz" mezőben** (és a recept-nevekben):
 - **spec-szekció sorszám átemelése:** *„1.2. FlowX Backend Mock negatív és pozitív tesztek"*, *„2.3. Teljes Dev integrációs teszt"* — a `1.2.` egy másik dokumentum belső számozása, itt semmit nem jelent;
 - **ciklusra hivatkozás azonosítóként:** *„Cycle 19 init-hash E2E integrációs tesztek"*, *„Level 2 E2E lokális Keycloak tesztek"* — melyik viselkedésről van szó? A ciklus-szám a `<field:f_last_run>` / `Bizonyíték` oszlopba való, nem a leírásba;
-- **fájlnév mint leírás:** *„external-apigee-client unit teszt"* — mit ellenőriz az a teszt?
+- **fájlnév mint leírás:** *„acme-gateway-client unit teszt"* — mit ellenőriz az a teszt?
 - **hivatkozás korábbi spec/plan dokumentumra** („a spec.md 3. pontja szerint").
 
 **Helyette: viselkedés-szintű, önhordó megfogalmazás** — milyen bemenetre mi a helyes kimenet. Például:
@@ -480,7 +483,7 @@ Ez az appendix **nem** számozott szekció (a TC2 szerkezet érintetlen marad): 
 |---|---|
 | `1.2. FlowX Backend Mock negatív és pozitív tesztek` | `A mock /start-process 201-et ad érvényes processName-re, és 400-at hiányzó body-ra` |
 | `Cycle 19 init-hash E2E integrációs tesztek` | `A TMP init-hash végpont ugyanazt a hash-t adja vissza ugyanarra a payloadra, és 409-et ismételt initre` |
-| `Mobile Bank external apigee client unit teszt` | `Az Apigee kliens 3× újrapróbál 503-ra, és a 4. hibánál felfelé dobja a hibát` |
+| `Acme web gateway client unit teszt` | `Az átjáró-kliens 3× újrapróbál 503-ra, és a 4. hibánál felfelé dobja a hibát` |
 | `2.1. Dev Keycloak SPI működés-ellenőrzés` | `A dev Keycloak SPI a /health/ready-n 200-at és `spi-ok` státuszt ad` |
 
 #### TC10/b — A teszt részletes leírását át kell hozni (nem csak a címét)

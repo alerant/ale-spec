@@ -14,7 +14,7 @@ cd alespec
 ./install.sh --platform claude --prompt-lang en --project-lang en --path ~/textkit
 ```
 
-**Made:** in the project `.claude/skills/as-*/`, `.claude/agents/`, `.claude/scripts/` (the framework's scripts) and an `alespec-install.json`. The prerequisites and the other platforms: [Installation](installation.md).
+**Made:** in the project `.claude/skills/as-*/`, `.claude/agents/`, `.claude/scripts/` (the framework's scripts), an `alespec-install.json`, and `.alespec-docs/` — this documentation, in the language of the project; its start file is `.alespec-docs/00-START-HERE.md`. A question about the framework? `/as-help <question>` — it answers from this folder. The prerequisites and the other platforms: [Installation](installation.md).
 
 ## Project setup
 

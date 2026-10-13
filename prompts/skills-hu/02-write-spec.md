@@ -17,6 +17,7 @@ scripts:
   - "scripts/analyze-gate-check.py"
   - "scripts/write-scope-check.py"
 shared:
+  - "shared/targeted-reading.md"
   - "shared/input-from-prev.md"
   - "shared/artifact-voice.md"
   - "shared/phase-commit.md"
@@ -31,6 +32,8 @@ shared:
 # 02 — Spec írás
 <!-- INCLUDE:lang/output-language.md#output-language -->
 <!-- INCLUDE:shared/context-check.md -->
+
+<!-- INCLUDE:shared/targeted-reading.md -->
 
 ---
 
@@ -67,7 +70,7 @@ Ez a folyamat **2. fázisa (0–9)**: 0-init · 1-ciklusok · **2-spec ←** · 
 
    A spec, plan, tasks fájlok és a schema artifaktumok mind erre a branch-re kerülnek.
 
-<!-- INCLUDE:shared/reopen-on-input.md -->
+<!-- INCLUDE-ON-DEMAND:shared/reopen-on-input.md | a dokumentumod már lezárt státuszon áll, és a ciklusban nyitott bemenet vár (hibaleírás, hibajegy, drift) -->
 
 ---
 
@@ -89,16 +92,16 @@ A spec a **viselkedést** írja le (mit lát a kliens/felhasználó, milyen beme
 
 | Spec-be való (viselkedés) | Plan-be való (implementáció) |
 |---|---|
-| „A `/verify` végpont 403-at ad `TMP_031` errorCode-dal, ha a token érvénytelen." | „A `callLegacyVerify` service `HttpError(403, ...)`-t dob, a `proxy.ts:42`-ben hívva." |
+| „A `/verify` végpont 403-at ad `TMP_031` errorCode-dal, ha a token érvénytelen." | „A `callAcmeVerify` service `HttpError(403, ...)`-t dob, a `proxy.ts:42`-ben hívva." |
 | „A token lejárta után a kérés újraautentikálást igényel." | „Redis-ben `token:<id>` kulcs TTL-lel, refresh lock `SETNX`-szel." |
 | „A válasz tartalmazza a `correlationId`-t." | „A `correlationId`-t a `requestContext` middleware injektálja." |
 | „Két párhuzamos kérés nem indíthat két refresh-t." | „Elosztott lock Redis `SET NX PX`-szel, 5s TTL." |
 | „A folyamatindítás a `POST /rtm/api/runtime/app/{appId}/build/{buildId}/…/start` végponton érhető el." | „A mock a `localhost:5175`-en, a remote backend a `https://login.remote.example.local` hoston fut." |
 | „A PM és a public végpont **külön konfigurálható** (két külön base URL paraméter)." | „`PUBLIC_BASE_URL=http://localhost:5175`" — a konkrét érték, port, host. |
-| „A frissített SPI-val a status endpoint `200`-at és `{\"status\":\"spi-ok\"}`-ot ad." | „`mvn clean package`, image push a registrybe, deployment-csere a `dsp01` namespace-ben." |
+| „A frissített SPI-val a status endpoint `200`-at és `{\"status\":\"spi-ok\"}`-ot ad." | „`mvn clean package`, image push a registrybe, deployment-csere a `dev01` namespace-ben." |
 | „A hívás a felhasználó access tokenjével megy; S2S tokennel `403`." | „A teszt-user jelszava a `.env.dev`-ből olvasva; `oc login` szükséges." |
 
-> **🔴 A legfontosabb elhatárolás: útvonal vs. koordináta.** Az **endpoint-útvonal szerződés** → spec (pl. `POST /rtm/.../start`, fejlécnevek, hibakódok, payload-mezők). A **host / base URL / port / namespace / image / parancs koordináta vagy eljárás** → plan (pl. `https://…`, `localhost:5175`, `dsp01`, `mvn clean package`). A koordináta a viselkedés változása nélkül is változik környezetenként — ezért nem a spec dolga. A spec-ben **szimbolikusan** hivatkozz rá (`{PUBLIC_BASE_URL}`), a konkrét értéket a plan tartalmazza.
+> **🔴 A legfontosabb elhatárolás: útvonal vs. koordináta.** Az **endpoint-útvonal szerződés** → spec (pl. `POST /rtm/.../start`, fejlécnevek, hibakódok, payload-mezők). A **host / base URL / port / namespace / image / parancs koordináta vagy eljárás** → plan (pl. `https://…`, `localhost:5175`, `dev01`, `mvn clean package`). A koordináta a viselkedés változása nélkül is változik környezetenként — ezért nem a spec dolga. A spec-ben **szimbolikusan** hivatkozz rá (`{PUBLIC_BASE_URL}`), a konkrét értéket a plan tartalmazza.
 
 Ha egy mondat technológiát, fájlnevet, függvényt vagy konkrét adatszerkezet-megvalósítást nevez meg → az plan-be való, **vedd ki a spec-ből**.
 
@@ -199,7 +202,7 @@ _Mi NEM tartozik ebbe a ciklusba. Explicit felsorolás — megakadályozza a sco
 
 ## <sec:referenced_files>
 
-_Dokumentációs és specifikációs anyagok: README-k, HOW-TO-k, OpenAPI leírók, Avro sémák, DB migrációk, meglévő spec fájlok, viselkedés-referencia szkriptek (pl. mock szerver, amelyet olvasni kell a viselkedés megértéséhez). **Forrásfájlok (.ts, .tsx, .js, package.json, stb.) nem kerülnek ide — azok a plan fázisban kerülnek azonosításra. A fájlok elérési útjai/linkjei mindig a fájl aktuális könyvtárához képest relatív útvonalak legyenek (a mappa mélységének megfelelő számú visszalépéssel a projekt gyökeréig, pl. `../../apps/legacy-login/README.md`), abszolút útvonalak vagy `file://` sémájú linkek nem használhatók.**_
+_Dokumentációs és specifikációs anyagok: README-k, HOW-TO-k, OpenAPI leírók, Avro sémák, DB migrációk, meglévő spec fájlok, viselkedés-referencia szkriptek (pl. mock szerver, amelyet olvasni kell a viselkedés megértéséhez). **Forrásfájlok (.ts, .tsx, .js, package.json, stb.) nem kerülnek ide — azok a plan fázisban kerülnek azonosításra. A fájlok elérési útjai/linkjei mindig a fájl aktuális könyvtárához képest relatív útvonalak legyenek (a mappa mélységének megfelelő számú visszalépéssel a projekt gyökeréig, pl. `../../apps/acme-login/README.md`), abszolút útvonalak vagy `file://` sémájú linkek nem használhatók.**_
 
 _Ha a ciklus REST API-t, üzenetsor-üzenetet, cache struktúrát vagy DB sémát érint, és már léteznek formális leírók (OpenAPI YAML, Avro schema, Redis key map, DB migration), hivatkozd be őket itt. A plan fázis ezeket fogja validálni vagy — ha nem léteznek — generálni._
 
@@ -289,11 +292,11 @@ _Ellenőrizhető, pipálható feltételek. Minden pont legyen konkrét és egyé
 - **`tasks-input-from-prev.md`** — a **04**-nek: konkrét előkészítő lépés vagy sorrend-megkötés, ami már most kiderült (pl. „a kulcsgenerálásnak meg kell előznie a konténer-buildet").
 - **`spec-input-for-upcoming.md`** (a saját ciklusod mappájában) — a **következő ciklusnak**: ha egy tétel annak szól, és egy mondatnál több konkrét adatot hordoz (mezőlista, hibaeset-mátrix, példa kérés / válasz, a felhasználó szó szerinti megkötése), a részlet a fájl végére kerül, a roadmapba csak egysoros mutató (IP1 8. szabálya) — a részletet nem írod a roadmapba. A rövid, egy mondatba férő vagy egy későbbi ciklusnak szóló tétel a roadmapba kerül (IP1 5. szabálya).
 
-<!-- INCLUDE:shared/input-from-prev.md -->
+<!-- INCLUDE-ON-DEMAND:shared/input-from-prev.md | egy `*-input-from-prev.md` vagy `spec-input-for-upcoming.md` fájlt olvasol, vagy a következő fázisnak / ciklusnak szóló tételt írsz -->
 
-<!-- INCLUDE:shared/bugfix-input.md -->
+<!-- INCLUDE-ON-DEMAND:shared/bugfix-input.md | a ciklus mappájában `bugfix-XX/` hibajegy áll (hibajavító ciklus, vagy a futó ciklusba rögzített hiba) -->
 
-<!-- INCLUDE:shared/drift.md#drift-rules -->
+<!-- INCLUDE-ON-DEMAND:shared/drift.md#drift-rules | a jóváhagyott spec vagy terv változtatása merül fel (mechanikus javítás vagy drift) -->
 
 ---
 
@@ -379,7 +382,7 @@ Minden iteráció indítható új kontextussal: elég a `spec.md` és a `spec-qu
 
 ## Verzió-lépés — a `MAJOR` jelei
 
-<!-- INCLUDE:shared/version-major.md -->
+<!-- INCLUDE-ON-DEMAND:shared/version-major.md | a ciklus egy szerződés-elemet kivezet, vagy a régi változat megtartása nélkül változtat szerződést (a `MAJOR` verzió-lépés jele lehet) -->
 
 ---
 
@@ -421,8 +424,8 @@ A fenti blokkban a `<FÁZIS-TAG>` értéke ebben a fázisban: **`02-spec`**, a z
 
 ---
 
-<!-- INCLUDE:shared/quality-check-spec.md -->
+<!-- INCLUDE-ON-DEMAND:shared/quality-check-spec.md | a fázis lezárása előtt a minőségellenőrzést futtatod (egyszer) -->
 
 ---
 
-<!-- INCLUDE:shared/fix-mode-spec.md -->
+<!-- INCLUDE-ON-DEMAND:shared/fix-mode-spec.md | javító módban hívtak (az analyze hurkának javító ágenseként, egy javítási listával) -->

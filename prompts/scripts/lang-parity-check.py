@@ -36,7 +36,9 @@ from collections import Counter
 from pathlib import Path
 
 # ── minták ────────────────────────────────────────────────────────────────────
-INCLUDE_RE = re.compile(r"<!--\s*INCLUDE:\s*(?P<path>[^\s]+?)\s*-->")
+# a build-time és az igény szerinti marker (`INCLUDE-ON-DEMAND:<út> | <esemény>`) is — az
+# esemény szövege nyelvenként más, a szerkezet az út
+INCLUDE_RE = re.compile(r"<!--\s*INCLUDE(?:-ON-DEMAND)?:\s*(?P<path>[^\s|]+?)\s*(?:\|[^>]*?)?-->")
 ANCHOR_RE = re.compile(r"^<!--\s*ANCHOR:\s*(?P<name>\S+?)\s*-->\s*$", re.MULTILINE)
 RULE_ID_RE = re.compile(r"\b([A-Z]{2,3}\d+[a-z]?(?:/[a-z])?)\b")
 
@@ -333,7 +335,7 @@ def check_includes_within_language(prompts_dir, langs, rep):
     # (b) árva horgony — egyetlen nyelv egyetlen prompt-fája sem hivatkozza. A
     #     `doc-link.md#doc-link` mondatát nem marker, hanem a telepítő `<doc-link:…>`
     #     token-feloldása olvassa — az a hivatkozása.
-    installer_read = {"doc-link.md#doc-link"}
+    installer_read = {"doc-link.md#doc-link", "alespec-docs.md#indulo-fajl"}
     for lang in langs:
         for a in sorted(anchors[lang] - set(markers) - installer_read):
             rep.fail("11.3", f"lang/{lang}/{a}", "árva horgony — egyetlen marker sem hivatkozza")

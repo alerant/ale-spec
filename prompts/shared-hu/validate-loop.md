@@ -74,7 +74,7 @@ Ezeknél a hurok nem próbálkozik: a megállás ága jön (VD5), és a hibaleí
 6. **ugyanaz a hiba két javítás után is visszajön:** a `failure-counter.py` `exit 4`-e;
 7. **a bukás nem ehhez a ciklushoz tartozik:** egy másik ciklus regressziója, egy örökölt, a ciklus hatókörén kívül javítható Sonar-küszöb, vagy a környezet hibája. **„Örökölt” csak bizonyítékkal:** a bukó tesztet a javítás előtti állapoton (a kör `scope-before.json`-ja szerint, egy ideiglenes worktree-ben — a Fix-mód „Örökölt bukás csak bizonyítékkal” receptje) is le kell futtatni, és ott is bukott; a parancs és a kimenet a hibaleírásba kerül. Bizonyíték nélkül a bukás a javításé, és a hurok szokásos útja jön.
 
-A három javítási kísérlet kimerülése (`failure-counter.py` `exit 3`) nem ezek egyike: az a hurok szokásos vége, ha nem konvergál. **A PR körében** a nem javítható eset emberi döntést kér (a script `exit 2`-je), a kimerülés bukás (`exit 1`); **helyben** mindkettő a felhasználónak szóló megállás.
+A három javítási kísérlet kimerülése (`failure-counter.py` `exit 3`) nem ezek egyike: az a hurok szokásos vége, ha nem konvergál. **A PR körében** a nem javítható eset emberi döntést kér (a script `exit 2`-je), a kimerülés bukás (`exit 1`); **helyben** mindkettő a felhasználónak szóló megállás. **A `failure-counter.py` `exit 2`-je más:** a hívás hibás (a ciklus mappája helyett egy `test-report/` alatti mappát kapott) — a napló nem módosult, ez nem javítási kísérlet és nem megállás: hívd újra a kimenetben kiírt paranccsal.
 
 ### A terv és a spec hibája a validálásban: mechanikus javítás vagy drift (VD3b)
 

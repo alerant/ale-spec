@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """A fázis belépője — a közös `context-check` blokk hívja minden fázis-skill elején,
-LLM nélkül, egyetlen hívással. Négy vizsgálat, ebben a sorrendben:
+LLM nélkül, egyetlen hívással. Öt vizsgálat, ebben a sorrendben:
 
   1. a `conventions.md` formátum-jelölője (`Konvenciók formátuma: 2`): hiányzik vagy
      régebbi → `exit 1`, a `/as-project-setup frissítés` (en: `update`) paranccsal.
@@ -15,14 +15,24 @@ LLM nélkül, egyetlen hívással. Négy vizsgálat, ebben a sorrendben:
      `/as-project-setup <szakasz>` paranccsal. A deploy nem állít meg: a `write-spec`
      a nem kész deploy-állapotra (`undecided` · `needed` · `planned`) egy figyelmeztető
      sort ír (`exit 0`), amelyet a `02` a kérdezési körébe visz;
-  4. csak ezek után a fő branch előresietése (a lenti `EXEMPT`, CI-, No-VCS- és
+  4. csak az `as-quick-flow`-nál, és csak VISSZATÉRÉSKOR (a ciklus mappájában már áll
+     `spec-plan.md` — egy régi ciklusban `spec.md`): a ciklus állapota egy `RESUME:` sorban
+     (a `spec-plan.md` és a `tasks.md` státuszából: melyik fázis jön — a skill ebből folytat,
+     nem a kérés szövegéből), és amíg a `tasks.md` egyik saját commitban sem szerepel a
+     ciklus ágán (a 3. fázis még nem indult), az írási határ: a ciklus mappáján kívül
+     módosított vagy új fájl → `exit 1` a fájlokkal és három úttal (a felhasználó saját
+     munkája → commit a cikluson kívül vagy félretéve · a felhasználó fájlja, amely maradjon
+     → újrahívás `--keep <fájl>`-lal · az ágensé → visszaállítás az alapra). A mérés a
+     `write-scope-check.py` tervezési módja (a fázis-commit szabálya); annak `exit 2`-je itt is
+     `exit 2`. CI-ben elmarad, No-VCS-ben csak a `RESUME:` sor fut;
+  5. csak ezek után a fő branch előresietése (a lenti `EXEMPT`, CI-, No-VCS- és
      fő-ág-kilépéssel).
 
 Az `as-report-bug` csak az 1. lépést futtatja (egy felfüggesztett ciklusra is
 bejelenthető második hiba). Az 1–3. lépés a `--conventions` alapján fut (alap: a git
 gyökér, git nélkül a munkakönyvtár `conventions.md`-je).
 
-A 4. lépés — előrébb jár-e a fő branch a ciklus ágánál:
+Az 5. lépés — előrébb jár-e a fő branch a ciklus ágánál:
 
 Miért kell: ha a fő branch a ciklus futása közben előrement (egy másik ciklus
 beolvadt), a ciklus terve és kódja a régi alapon készül tovább, és a különbség
@@ -32,7 +42,7 @@ belépőjénél jelzi, és kiírja a szinkronizálás kimásolható parancsát.
 Használat:
 
   main-ahead-check.py --skill <a skill neve> [--cycle specs/<ciklus>]
-                      [--conventions conventions.md] [--main <ág>] [--ci]
+                      [--conventions conventions.md] [--main <ág>] [--ci] [--keep <fájl>]…
 
   --skill   a hívó skill neve (`as-write-spec`, `as-05-analyze`, `05-analyze`
             egyaránt jó: az `as-` előtag és a fázisszám elhagyható). A
@@ -41,6 +51,8 @@ Használat:
             nevéből keresi meg a `specs/cycle-*` mappák közül.
   --main    a fő branch neve (alap: a `conventions.md` `Fő branch` mezője,
             különben `main`, majd `master`).
+  --keep    (csak a quick-flow visszatérésénél) a felhasználó saját fájlja a ciklus mappáján
+            kívül, amely maradjon — a 4. lépés nem áll meg rajta; nem tartós.
   --ci      CI-futás (a fő branch épp előtte jött be) — ugyanez, ha az
             `AS_CI_RUN` env var be van állítva (a `ci-run-skill.sh` állítja),
             vagy a futtató szabványos CI env varjai közül valamelyik.
@@ -67,8 +79,9 @@ Kilépő kódok:
       nem található · a `fetch` nem sikerült (figyelmeztetéssel) · az
       `as-cycle-status` (ott csak figyelmeztet)
   1 = régi formátumú `conventions.md` · felfüggesztett ciklus · el nem döntött szükséges
-      mező · a fő branch előrébb jár: a kimenet a tény, a javaslat és a parancs
-  2 = használati hiba
+      mező · a quick-flow visszatérésekor a ciklus mappáján kívüli változás · a fő branch
+      előrébb jár: a kimenet a tény, a javaslat és a parancs
+  2 = használati hiba (a quick-flow írási határának mérése sem futott le)
 """
 import argparse
 import os
@@ -78,7 +91,7 @@ import sys
 from pathlib import Path
 
 sys.dont_write_bytecode = True
-from lang_keys import commands, fld, load_keys, ui  # noqa: E402
+from lang_keys import commands, fld, load_keys, st, ui  # noqa: E402
 from doc_parsers import (SKILL_REQUIRED_FIELDS, UNDECIDED_FIELDS, deploy_state,  # noqa: E402
                          undecided_fields)
 
@@ -91,7 +104,7 @@ EXEMPT = {
     "synchronize-cycle",                    # ő oldja fel
     "merge", "merge-deploy-test",           # a ciklusvég maga hozza be
     "project-setup", "add-cycles",           # a branch-nyitó preflight méri
-    "brainstorm", "report-bug", "export-doc", "run-tests",  # cikluson kívül
+    "brainstorm", "report-bug", "export-doc", "run-tests", "help",  # cikluson kívül
     "small-change",                         # cikluson kívül, a fő branch-ről indul
 }
 WARN_ONLY = {"cycle-status"}                # nem áll meg, csak kijelzi
@@ -314,6 +327,96 @@ def fields_gate(skill, conventions):
     return 1
 
 
+QF_STATUSES = ("draft", "ready_for_tasks", "ready_for_implement", "ready_for_validate", "done")
+
+
+def doc_status(path):
+    """A dokumentum fejlécének státusza státusz-kulcsként (`draft` …), `?`, ha nem
+    olvasható; None, ha a fájl nincs."""
+    try:
+        head = "\n".join(Path(path).read_text(encoding="utf-8").splitlines()[:25])
+    except OSError:
+        return None
+    m = re.search(r"\*\*" + re.escape(fld("f_status")) + r":\*\*[ \t]*(.+)", head)
+    if not m:
+        return "?"
+    value = re.sub(r"\[[^\]]*\]", "", m.group(1)).replace("`", "").strip().lower()
+    best = None
+    for key in QF_STATUSES:
+        lit = st(key).lower()
+        if value.startswith(lit) and (best is None or len(lit) > len(st(best))):
+            best = key
+    return best or "?"
+
+
+def resume_key(sp, tk):
+    """A quick-flow ciklus állapota → a `RESUME:` sor `ui` kulcsa."""
+    if sp == "draft":
+        if tk == "ready_for_implement":
+            return "mac_qf_back_from_3"
+        if tk == "done":
+            return "mac_qf_reopened"
+        return "mac_qf_back_from_2" if tk == "draft" else "mac_qf_phase1"
+    if tk in (None, "draft"):
+        return "mac_qf_phase2" if sp == "ready_for_tasks" else "mac_qf_unknown"
+    return {"ready_for_implement": "mac_qf_phase3", "ready_for_validate": "mac_qf_validate",
+            "done": "mac_qf_done"}.get(tk, "mac_qf_unknown")
+
+
+def local_main_ref(root, conventions, explicit):
+    for cand in [main_name(explicit, conventions)] if main_name(explicit, conventions) else ["main", "master"]:
+        for ref in (f"origin/{cand}", cand):
+            if out(["rev-parse", "--verify", "--quiet", f"{ref}^{{commit}}"], root):
+                return ref
+    return None
+
+
+def quick_flow_gate(skill, args, root, conventions):
+    """4. lépés — a quick-flow visszatérése egy meglévő ciklusba. (kilépő kód | None)."""
+    if skill != "quick-flow" or in_ci(args.ci):
+        return None
+    cycle_rel = known_cycle(args.cycle, root)
+    if not cycle_rel:
+        return None
+    cdir = root / cycle_rel
+    sp = next((cdir / n for n in ("spec-plan.md", "spec.md") if (cdir / n).is_file()), None)
+    if sp is None:
+        return None            # új ciklus: a mappa áll, a spec-plan.md még nincs
+    sp_st, tk_st = doc_status(sp), doc_status(cdir / "tasks.md")
+    shown = lambda k: st(k) if k in QF_STATUSES else (k or "—")  # noqa: E731
+    print("RESUME: " + ui(resume_key(sp_st, tk_st), cycle=cycle_rel, sp=shown(sp_st), tk=shown(tk_st)))
+    top = out(["rev-parse", "--show-toplevel"], None)
+    if not top or is_no_vcs(conventions):
+        return None
+    mref = local_main_ref(root, conventions, args.main)
+    if mref and out(["log", "--no-merges", "--format=%H", f"{mref}..HEAD", "--",
+                     f"{cycle_rel}/tasks.md"], root):
+        return None            # a 3. fázis már indult: a kód a ciklus része
+    here = Path(__file__).resolve().parent
+    argv = [sys.executable, str(here / "write-scope-check.py"), cycle_rel, "--phase", "quick-flow",
+            "--conventions", str(conventions)]
+    if args.main:
+        argv += ["--main", args.main]
+    for k in args.keep:
+        argv += ["--keep", k]
+    try:
+        r = subprocess.run(argv, cwd=root, capture_output=True, text=True, encoding="utf-8",
+                           errors="replace")
+    except OSError as exc:
+        print(ui("mac_qf_scope_error", v1=str(exc)), file=sys.stderr)
+        return 2
+    if r.returncode == 0:
+        return None
+    print(r.stdout.rstrip())
+    if r.returncode == 1:
+        cmd = " ".join(["main-ahead-check.py", "--skill", args.skill, "--cycle", cycle_rel]
+                       + [f"--keep {k}" for k in args.keep])
+        print("⛔ " + ui("mac_qf_outside", cycle=cycle_rel, cmd=cmd))
+        return 1
+    print(ui("mac_qf_scope_error", v1=(r.stderr or "").strip()[-300:]), file=sys.stderr)
+    return 2
+
+
 def known_cycle(explicit, root):
     """A ciklus mappája a gyökérhez képest, ha ismert (a `--cycle`, vagy az ág neve)."""
     if explicit:
@@ -332,6 +435,7 @@ def main():
     ap.add_argument("--main", help=ui("mah_h089"))
     ap.add_argument("--ci", action="store_true", help=ui("mah_h090"))
     ap.add_argument("--fetch-timeout", type=int, default=60)
+    ap.add_argument("--keep", action="append", default=[], help=ui("mah_h_keep"))
     args = ap.parse_args()
     if args.suspension:
         return check_suspension(args)
@@ -360,8 +464,11 @@ def main():
     rc = fields_gate(skill, conventions)
     if rc:
         return rc
+    rc = quick_flow_gate(skill, args, root, conventions)
+    if rc:
+        return rc
 
-    # 4. lépés: a fő branch előresietése.
+    # 5. lépés: a fő branch előresietése.
     if skill in EXEMPT:
         print(ui("mac_exempt", skill=args.skill))
         return 0

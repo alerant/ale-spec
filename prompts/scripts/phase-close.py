@@ -30,6 +30,13 @@ A döntések forrása:
     (`dev-test/` vagy `validate/`), a `07` parancsa a hibaleírásra mutat;
   · a `report-bug` és a `synchronize-cycle`: a ciklus fázis-státuszai.
 
+A fázisonkénti effort (Copilot-telepítésben): ha a scriptek mellett áll a `phase-effort.json`
+(a telepítő csak Copilot alatt írja: a munkamenet modellje és a skill → effort tábla), és a
+kiadott parancs skilljének effortja eltér a lezárt fázisétól, a `/clear` sor helyett az
+újraindítás sora áll (`copilot --model <modell> --reasoning-effort <szint>`) — a `/clear` az
+effortot nem állítja át. A lezárt fázis szintje a `--phase` kódjából jön (`02`, `03a`, `03b` a
+spec- és terv-írás skillje; minden más kód az alapszint), a következőé a parancs első szavából.
+
 A linkek a telepítő által generált táblából jönnek (`phase-close-links.json` a
 scriptek mellett — a záró sablonok feloldott `<doc-link:…>` tokenjeiből); a repóban
 futtatva a telepítő feloldóját hívja.
@@ -57,6 +64,9 @@ from doc_parsers import pr_submission  # noqa: E402
 from lang_keys import commands, fld, lang, st, ui, doc  # noqa: E402
 
 LINKS_FILE = HERE / "phase-close-links.json"
+EFFORT_FILE = HERE / "phase-effort.json"
+# a `--phase` kódja → a lezárt fázis skillje (a fázisonkénti effort táblájának kulcsa)
+PHASE_SKILL = {"02": "as-write-spec", "03a": "as-write-code-plan", "03b": "as-write-test-plan"}
 ROADMAP = Path("specs/roadmap.md")
 CYCLE_HEAD_RE = re.compile(r"^#{2,4}\s+.*?\b(cycle-\d+)\b(.*)$", re.MULTILINE)
 CYCLE_DIR_RE = re.compile(r"(cycle-\d+[-_][\w.-]+)")
@@ -310,6 +320,23 @@ def spec_closed(c):
 
 
 # ── a kimenet ──────────────────────────────────────────────────────────────────
+def effort_line(command):
+    """Copilot-telepítésben az újraindítás sora, ha a következő skill effortja eltér a lezárt
+    fázisétól; különben None (a `/clear` sor marad)."""
+    try:
+        data = json.loads(EFFORT_FILE.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    table = data.get("phase_effort") or {}
+    default = table.get("default") or "medium"
+    model = (data.get("session") or {}).get("model")
+    if not model or not command or ARGS is None:
+        return None
+    closed = table.get(PHASE_SKILL.get(ARGS.phase, ""), default)
+    nxt = table.get(command.split()[0].lstrip("/$"), default)
+    return None if nxt == closed else ui("pc_restart_effort", model=model, effort=nxt)
+
+
 def emit(links, command, link_key, note_key=None, note_args=None, extra=None, reminder=None):
     out = [commit_line()]
     label = f"`{command.split()[0]}`" if command else link_key
@@ -321,7 +348,7 @@ def emit(links, command, link_key, note_key=None, note_args=None, extra=None, re
     if command:
         if note_key:
             out.append(ui(note_key).format(**(note_args or {})))
-        out.append(ui("pc_clear"))
+        out.append(effort_line(command) or ui("pc_clear"))
         out.append("```")
         out.append(command)
         out.append("```")

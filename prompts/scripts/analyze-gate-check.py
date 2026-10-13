@@ -1927,7 +1927,7 @@ def check_test_section_volume(spec_text, plan_text, f):
 # állnak. A kis/nagybetű-tűrés CSAK a címkére szól (`(?i:…)`), a `TS-` prefixre NEM:
 # egy `ts-01` fejléc azonosítója a megállapítás-szövegekbe és a TS6 számozásba is
 # beszivárogna.
-# A fejléc DoD-hivatkozásai zárójelben: `#### TS-03 — Legacy login  (DoD-02, DoD-05)`
+# A fejléc DoD-hivatkozásai zárójelben: `#### TS-03 — Acme login  (DoD-02, DoD-05)`
 TS_CONCRETE_RE = re.compile(r"`[^`]+`|\d")
 # A `Mit tesztelünk` sor tartalmi padlója (TD7): ennél rövidebb nem állítás.
 TS_PURPOSE_MIN_CHARS = 45
@@ -4294,6 +4294,11 @@ def main():
         action="store_true",
         help=ui("ag_h022"),
     )
+    parser.add_argument(
+        "--verbose",
+        action="store_true",
+        help=ui("ag_h_verbose"),
+    )
     args = parser.parse_args()
 
     # A `--plan-code-only` a `--plan-only` SZŰKEBB esete: örökli a szemantikáját
@@ -4425,8 +4430,21 @@ def main():
     # Az el nem döntött (`undecided`) mező, amelyet a terv kapuja olvas (az architektúra, a
     # teszt-riport, a HTTPS): a kapu nem talál ki helyette értéket — a mező, a javaslat és a
     # pótlás parancsa mellett `exit 2`.
-    from doc_parsers import stop_if_undecided
+    # A jelölővel bíró `conventions.md`-ből hiányzó `## Architektúra` szakasz is el nem
+    # döntött (nem „nincs előírás”) — de egy már jóváhagyott tervet (egy régebbi ciklus `05`-je)
+    # nem állít meg: ott figyelmeztetés, a pótlás parancsával.
+    from doc_parsers import missing_sections, stop_if_undecided
+    try:
+        conv_text = Path(args.conventions).read_text(encoding="utf-8")
+    except OSError:
+        conv_text = ""
+    missing = missing_sections(conv_text)
     for key in ("architecture", "test_report", "https"):
+        if key == "architecture" and key in missing and plan_path.is_file() \
+                and not _at_blocking(read(plan_path)):
+            print("⚠ " + ui("ag_arch_section_missing_approved", v1=missing[key],
+                            cmd="/as-project-setup architecture"), file=sys.stderr)
+            continue
         if stop_if_undecided(key, Path(args.conventions)):
             return 2
 
@@ -4535,6 +4553,10 @@ def main():
     # `--iteration N` futás ugyanezt a listát a `analyze/iter-NN/` mappába is
     # kiírja (a riport-kapu ebből ellenőrzi, hogy egyetlen kapu-tétel sem tűnt el).
     gate_items = number_gate_items(f)
+    # Tömör kimenet a kapu-módokban: a hívó fázisnak a blokkoló tételek és az összesítő sor
+    # kell (a lefedettségi mátrix és a leltár a `05` diagnózisáé). A `--emit-slices`, az
+    # `--iteration` (a `05` köre) és a `--verbose` a teljes kimenetet adja, változatlanul.
+    terse = not (args.verbose or args.emit_slices or args.iteration is not None)
     print(f"ANALYZE-GATE: {len(f)} {st('must_fix')}, {len(f.suggestions)} {st('nice_to_have')}")
 
     if f.items:
@@ -4543,7 +4565,7 @@ def main():
             if sev == "must":
                 print(ui("ag_gate_item", gid=gid, code=code, phase=phase, message=message))
 
-    if f.suggestions:
+    if f.suggestions and not terse:
         print(ui("ag_nice_heading", v1=st('nice_to_have')))
         for gid, sev, code, phase, message in gate_items:
             if sev == "nice":
@@ -4553,7 +4575,7 @@ def main():
     support = [m for kind, m in f.inventory if kind.startswith("SUPPORT")]
     rest = [(k, m) for k, m in f.inventory if not kind_is_table(k)]
 
-    if matrix:
+    if matrix and not terse:
         print(f"\n## {sec('coverage_matrix')}")
         print(ui("ag_matrix_verbatim", v1=sec('an_plan_coverage')))
         print(ui("ag_matrix_verbatim2", v1=fld('f_covered')))
@@ -4573,7 +4595,7 @@ def main():
         record = write_gate_record(cycle, args.iteration, gate_items, plan_text + "\n" + tasks_text)
         print(ui("ag_gate_log", record=record))
 
-    if rest:
+    if rest and not terse:
         print(ui("ag_inventory_heading"))
         print(ui("ag_inventory_hint"))
         print(ui("ag_inventory_hint2"))
@@ -4604,6 +4626,9 @@ def main():
         mode = "--plan-code-only" if code_only else "--plan-only"
         print(ui("ag_slices_skipped", mode=mode))
 
+    if terse:
+        print(ui("ag_terse_summary", verdict="PASS" if not f.items else "FAIL", n=len(f),
+                 must=st('must_fix'), m=len(f.suggestions), nice=st('nice_to_have')))
     if not f.items:
         print(ui("ag_no_blocking_mech"))
         return 0

@@ -46,12 +46,13 @@ CLAUDE_TOOLS = {"Read", "Write", "Edit", "MultiEdit", "Bash", "Grep", "Glob", "L
                 "WebFetch", "WebSearch", "Task", "TodoWrite", "NotebookEdit"}
 CI_FILES = ("ci-run-skill.sh", "ci-run-review-merge.sh", "ci-status.sh")
 PLACEHOLDERS = [
-    (re.compile(r"<!--\s*INCLUDE:"), "kibontatlan INCLUDE-marker"),
+    (re.compile(r"<!--\s*INCLUDE(?:-ON-DEMAND)?:"), "kibontatlan INCLUDE-marker"),
     (re.compile(r"<(?:sec|field|status|ui):[a-z0-9_]+>"), "kibontatlan nyelvi token"),
     (re.compile(r"<doc(?:-link)?:[^>\s]+>"), "kibontatlan dokumentáció-token"),
     (re.compile(r"<platform-scripts-mappa>|<platform-scripts-dir>"), "kibontatlan scripts-mappa helyőrző"),
     (re.compile(r"\(descriptions\.json\)"), "a `descriptions.json` jelölője maradt"),
 ]
+BLOCK_REF = re.compile(r"((?:\.claude|\.codex|\.agents|\.cursor|\.github)/alespec-blocks/[A-Za-z0-9_.-]+\.md)")
 SCRIPT_REF = re.compile(r"(?:\.claude|\.codex|\.agents|\.cursor|\.github)/scripts/([A-Za-z0-9_.-]+\.(?:py|sh))")
 
 
@@ -62,7 +63,10 @@ def _refs():
     """A telepített tartalomban változó azonosítók (a dokumentáció-linkek refje)."""
     ih = matrix.install_helper()
     info = ih.source_version(str(ROOT))
-    out = {info.get("docs_ref") or "", info.get("commit") or ""}
+    commit = info.get("commit") or ""
+    # a `.alespec-docs/` induló fájlja a verziót is kiírja (címke vagy snapshot, ág @ rövid commit)
+    out = {info.get("docs_ref") or "", commit, commit[:7], info.get("version") or "",
+           info.get("branch") or ""}
     return sorted((r for r in out if r and r != "main"), key=len, reverse=True)
 
 
@@ -201,6 +205,33 @@ def check_install(combo, dest):
         problems += _placeholders(f, dest, text)
         problems += _script_refs(f, dest, text, plat)
         problems += _command_form(f, dest, text, plat)
+        for ref in sorted(set(BLOCK_REF.findall(text))):
+            if not (dest / ref).is_file():
+                problems.append(f"{f.relative_to(dest)}: az igény szerinti blokk nincs meg: {ref}")
+    # a projektbe telepített dokumentáció: a projekt nyelvének fája, az induló fájl, a mappán
+    # kívülre mutató link nincs (a főoldalé az induló fájlra, a többi URL-re, a kép a mappába)
+    docs = dest / ".alespec-docs"
+    start = {"hu": "00-KEZDD-ITT.md", "en": "00-START-HERE.md"}[combo.project_lang]
+    src_pages = sorted(p.name for p in (ROOT / "docs" / combo.project_lang).glob("*.md"))
+    have_pages = sorted(p.name for p in docs.glob("*.md")) if docs.is_dir() else []
+    if sorted(src_pages + [start]) != have_pages:
+        problems.append(f".alespec-docs/: az oldalak nem egyeznek ({len(have_pages)} vs {len(src_pages) + 1})")
+    for f in sorted(docs.glob("*.md")) if docs.is_dir() else []:
+        text = f.read_text(encoding="utf-8")
+        if "](../" in text:
+            problems.append(f"{f.relative_to(dest)}: a mappán kívülre mutató relatív link maradt")
+        for m in re.finditer(r"\]\(assets/([^)#\s]+)", text):
+            if not (docs / "assets" / m.group(1)).is_file():
+                problems.append(f"{f.relative_to(dest)}: a kép nincs a mappában: assets/{m.group(1)}")
+    if (docs / "quick-start.md").is_file() and f"]({start})" not in (docs / "quick-start.md").read_text(encoding="utf-8"):
+        problems.append(".alespec-docs/quick-start.md: a „vissza a főoldalra” link nem az induló fájlra mutat")
+    # az igény szerint betöltött blokkok (`<platform-mappa>/alespec-blocks/`): ugyanúgy feloldottak
+    blocks = pdir / "alespec-blocks"
+    for f in sorted(blocks.glob("*.md")) if blocks.is_dir() else []:
+        text = f.read_text(encoding="utf-8")
+        problems += _placeholders(f, dest, text)
+        problems += _script_refs(f, dest, text, plat)
+        problems += _command_form(f, dest, text, plat)
     # ágensek — csak `as-` előtagú subagent települ (egy projekt saját ágensével nem ütközhet)
     agents_dir = (dest / layout.agent_file(plat, "x")).parent
     if plat.startswith("antigravity"):
@@ -229,6 +260,24 @@ def check_install(combo, dest):
     for extra in ("lang-keys.json", "phase-close-links.json"):
         if extra not in have_scripts:
             problems.append(f"{layout.SCRIPTS_DIR[plat]}/{extra}: hiányzik")
+    # a fázisonkénti effort és a munkamenet modellje csak Copilot alatt (a többi platformon a
+    # fájl hiánya a jel); Copilot alatt az ágens effortja `reasoning-effort:`
+    if plat == "copilot":
+        if "phase-effort.json" not in have_scripts:
+            problems.append(f"{layout.SCRIPTS_DIR[plat]}/phase-effort.json: hiányzik")
+        cs = dest / ".github" / "copilot" / "settings.json"
+        try:
+            data = json.loads(cs.read_text(encoding="utf-8"))
+            if not data.get("model") or not data.get("effortLevel"):
+                problems.append(".github/copilot/settings.json: hiányzik a `model` vagy az `effortLevel`")
+        except (OSError, ValueError):
+            problems.append(".github/copilot/settings.json: hiányzik vagy hibás")
+        for f in sorted((dest / ".github" / "agents").glob("*.agent.md")):
+            head = f.read_text(encoding="utf-8").split("---")[1] if f.read_text(encoding="utf-8").startswith("---") else ""
+            if re.search(r"^effort:", head, re.M):
+                problems.append(f"{f.relative_to(dest)}: `effort:` a `reasoning-effort:` helyett")
+    elif "phase-effort.json" in have_scripts:
+        problems.append(f"{layout.SCRIPTS_DIR[plat]}/phase-effort.json: csak Copilot-telepítésben állhat")
     lk = sdir / "lang-keys.json"
     if lk.is_file():
         try:
@@ -258,7 +307,7 @@ def check_install(combo, dest):
 ARGUMENT_HINT_PLATFORMS = {"claude", "copilot"}
 
 # A projekt fájlja és a közös fájl: a telepítő írja, de nem tartja nyilván.
-UNTRACKED = {".alespec-hooks/sandbox.sh", ".gitignore", ".claude/settings.json"}
+UNTRACKED = {".alespec-hooks/sandbox.sh", ".gitignore", ".claude/settings.json", ".github/copilot/settings.json"}
 
 
 def _check_registry(dest, info, info_file):

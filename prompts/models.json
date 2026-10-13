@@ -15,7 +15,11 @@
     "azaz érvénytelen azonosító — amit egyes platformok csendben lenyelnek.",
     "",
     "A sentinel azért `@`-cal kezdődik, hogy ne ütközzön valódi modell-azonosítóval:",
-    "a Cursoron az `auto` egy VALÓDI modell (a router), nem a mező elhagyása."
+    "a Cursoron az `auto` egy VALÓDI modell (a router), nem a mező elhagyása.",
+    "",
+    "Copilot: a `copilot.session` (a fő munkamenet modellje és effortja, CLI-azonosítóval) és a",
+    "`copilot.phase_effort` (skillnév → effort) nem ágens-bejegyzés: a telepítő a",
+    "`.github/copilot/settings.json`-ba (`model`, `effortLevel`) és a `phase-effort.json`-ba írja őket."
   ],
   "antigravity": {
     "_model_values": [
@@ -79,23 +83,38 @@
   },
   "copilot": {
     "_model_values": [
-      "ÉRTÉKKÉSZLET — a Copilot MEGJELENÍTETT NEVET vár, nem model-ID-t:",
-      "  \"Claude Opus 4.8\" | \"Claude Sonnet 5\" | \"Claude Haiku 4.5\" | \"GPT-5.6\" …",
+      "ÉRTÉKKÉSZLET — az ágens `model` mezője a Copilot MEGJELENÍTETT NEVÉT vagy a CLI-azonosítót is elfogadja:",
+      "  \"Claude Haiku 5.5\" | \"Claude Sonnet 5.5\" | \"Claude Opus 4.8\" | \"GPT-6 Luna\" …",
       "  auto  → nem kerül `model` mező a telepített agentbe",
-      "A pontos, aktuális lista a Copilot modellválasztójában látható — az itt felsoroltak",
-      "csak a MA használt értékek, nem a teljes készlet."
+      "A `session.model` a fő munkamenet modellje a `.github/copilot/settings.json`-ban és az újraindító",
+      "sorban (`copilot --model <id>`): ott a CLI-AZONOSÍTÓ kell (`claude-haiku-5.5`), nem a megjelenített név.",
+      "A `phase_effort` a fázisonkénti effort (skillnév → szint, ami nincs benne: `default`); a telepítő a",
+      "`session.model`-lel együtt `phase-effort.json` néven a scriptek mellé írja (csak Copilot-telepítésben),",
+      "a `phase-close.py` ebből írja az újraindító sort, ha a következő fázis szintje eltér.",
+      "A Copilot az egyéni ágens effortját a `reasoning-effort` kulcsból olvassa — a telepítő ezt írja.",
+      "A pontos, aktuális lista a Copilot modellválasztójában látható."
     ],
     "deep_reasoning_agent": {
-      "model": "Claude Opus 4.8",
+      "model": "Claude Sonnet 5.5",
       "effort": "high"
     },
     "default": {
-      "model": "Claude Sonnet 5",
-      "effort": "high"
+      "model": "Claude Haiku 5.5",
+      "effort": "medium"
     },
     "research_agent": {
-      "model": "Claude Haiku 4.5",
+      "model": "Claude Haiku 5.5",
       "effort": "low"
+    },
+    "session": {
+      "model": "claude-haiku-5.5",
+      "effort": "medium"
+    },
+    "phase_effort": {
+      "default": "medium",
+      "as-write-spec": "high",
+      "as-write-code-plan": "high",
+      "as-write-test-plan": "high"
     },
     "as-reviewer": {
       "effort": "medium"

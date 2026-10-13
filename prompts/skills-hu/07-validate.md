@@ -37,6 +37,7 @@ scripts:
   - "scripts/failed-validation.py — a hibaleírás sorszáma és lezárása"
   - "scripts/drift-check.py — a függő drift kapuja és a beépítés ellenőrzése"
 shared:
+  - "shared/targeted-reading.md"
   - "shared/review-checklist.md"
   - "shared/input-from-prev.md"
   - "shared/phase-commit.md"
@@ -50,6 +51,8 @@ shared:
 # 07 — Validálás és kódreview
 <!-- INCLUDE:lang/output-language.md#output-language -->
 <!-- INCLUDE:shared/context-check.md -->
+
+<!-- INCLUDE:shared/targeted-reading.md -->
 
 <!-- INCLUDE:shared/file-writes.md -->
 
@@ -295,7 +298,7 @@ python3 <platform-scripts-mappa>/report-gate-check.py \
 - **`exit 1`** → hiányzó vagy üres artefaktum. **A kör nem zárható PASS-ra**, de ez **nem kód-bug**, ezért **nem indítasz fixert**: a riport előállítása az `as-test-runner` dolga.
   1. Hívd újra az `as-test-runner`-t **kifejezetten a hiányzó riport(ok) előállítására**, a táblában megadott paranccsal, és kérd, hogy az artefaktumot **az aktuális kör mappájába** tegye (a konkrét útvonalat add át).
   2. Futtasd újra a kaput. Ha másodszorra is bukik → **a hurok megáll** (VD5, a 2. nem javítható eset): a hibaleírás és a konzol-üzenet: *„A(z) [artefaktum] riport két próbálkozásra sem jött létre a `<parancs>` paranccsal."*, a szkript kimenetével együtt.
-- **`exit 2`** → a `conventions.md` `## <sec:cv_test_reporting>` szekciója hiányzik vagy kitöltetlen (placeholder maradt). Ez **projekt-konfigurációs hiány**, nem teszt-hiba: **STOP + humán** (a megállás ága, VD5, hibaleírással), és kérd a szekció pótlását a `00-project-setup` szerinti tartalommal (kategória / eszköz / parancs / artefaktum, vagy explicit `**<field:f_report_required>:** nem` + indoklás). Magad ne találd ki a parancsot, és **ne írd át a `conventions.md`-t** — az a 00 fázis és a felhasználó közös döntése.
+- **`exit 2`** → a `conventions.md` `## <sec:cv_test_reporting>` szekciója hiányzik vagy kitöltetlen (placeholder maradt). Ez **projekt-konfigurációs hiány**, nem teszt-hiba: **STOP + humán** (a megállás ága, VD5, hibaleírással), és kérd a szekció pótlását a `00-project-setup` szerinti tartalommal (kategória / eszköz / parancs / artefaktum, vagy explicit `**<field:f_report_required>:** nem` + indoklás). Magad ne találd ki a parancsot, és **ne írd át a `conventions.md`-t** — az a 00 fázis és a felhasználó közös döntése; a hibaleírásban és a felhasználónak a `<szakasz>` helyén `test-report`-tal: <!-- INCLUDE:lang/conventions-redirect.md#parancs -->
 
 > A kapu **minden teljes körben** fut, nem csak az utolsóban — és mivel minden kör a saját mappájába dolgozik, a bukott körök riportja is megmarad: utólag megnyitható, mi bukott el konkrétan a 2. körben. A gyors körök artefaktumai (a gyors tesztek riportja) ugyanígy megmaradnak a saját mappájukban, csak a kapu nem kéri őket számon.
 

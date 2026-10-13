@@ -18,6 +18,7 @@ scripts:
   - "scripts/analyze-gate-check.py"
   - "scripts/write-scope-check.py"
 shared:
+  - "shared/targeted-reading.md"
   - "shared/plan-self-contained.md"
   - "shared/dereferencing.md"
   - "shared/spec-artifact-transfer.md"
@@ -36,6 +37,8 @@ shared:
 # 03b — Writing the test plan
 <!-- INCLUDE:lang/output-language.md#output-language -->
 <!-- INCLUDE:shared/context-check.md -->
+
+<!-- INCLUDE:shared/targeted-reading.md -->
 
 ---
 
@@ -134,9 +137,9 @@ This is **phase 3b (0–9)** of the process: 0-init · 1-cycles · 2-spec · 3a-
 
 5. **Open questions:** if the status is `<status:ready_for_test_plan>`, there is no `[ ]` question in `plan-questions.md`. If there is, the code plan was not really closed — clarify it before writing a test section.
 
-<!-- INCLUDE:shared/reopen-on-input.md -->
+<!-- INCLUDE-ON-DEMAND:shared/reopen-on-input.md | your document already stands at a closed status, and an open input waits in the cycle (a failure description, a bug ticket, a drift) -->
 
-<!-- INCLUDE:shared/drift.md#drift-rules -->
+<!-- INCLUDE-ON-DEMAND:shared/drift.md#drift-rules | a change of the approved spec or plan comes up (a mechanical fix or a drift) -->
 
 ---
 
@@ -208,7 +211,7 @@ The question of the E2E test strategy is always the first question of the round.
 - **`validate-input-from-prev.md`** — for **07**: a runtime prerequisite and an operational note that only becomes relevant at the validation (e.g. "a VPN is needed before starting the stack", "the mock server has to be stopped before running Sonar, because it conflicts on the port").
 - **`spec-input-for-upcoming.md`** (in your own cycle folder) — for the **next cycle**: if an item is meant for it and carries more concrete data than one sentence (a field list, an error case matrix, an example request / response, a verbatim constraint of the user), the detail goes to the end of the file, with only a one-line pointer into the roadmap (rule 8 of IP1) — you do not write the detail into the roadmap. A short item that fits into one sentence, or one meant for a later cycle, goes into the roadmap (rule 5 of IP1).
 
-<!-- INCLUDE:shared/input-from-prev.md -->
+<!-- INCLUDE-ON-DEMAND:shared/input-from-prev.md | you read a `*-input-from-prev.md` or `spec-input-for-upcoming.md` file, or you write an item meant for the next phase / cycle -->
 
 ---
 ---
@@ -548,13 +551,13 @@ _Connections between modules, database operations, internal service calls. Mock 
 
 **A finished example of the MANDATORY level of detail** (every step should be this dense, not a one-liner):
 
-1. **Obtaining the legacy user token** — `POST {LEGACY_LOGIN_URL}/api/v13/login/token`
+1. **Obtaining the legacy user token** — `POST {ACME_LOGIN_URL}/api/v13/login/token`
    - Headers: `Content-Type: application/json`
    - Body: `{"username": "test-user", "password": "Test123!"}`
    - Expected: `200`, the `token` field of the response is in JWE format → stored as `$JWE` for the further steps.
 2. **Cache initialization** — `POST {TMP_URL}/init-hash`
    - Headers: `Authorization: Bearer $JWE` (legacy), `Content-Type: application/json`
-   - Body: `{"productType": "LOAN", "channelType": "MOBILBANK"}`
+   - Body: `{"productType": "LOAN", "channelType": "WEB"}`
    - Expected: `200`, body: `{"initHash": "<uuid>", "status": "SUCCESS"}` → `$INIT_HASH`.
    - **A side-effect check:** the `tmp:tokens:sid:<sid>` key comes into existence in Redis (TTL > 0).
 3. **Starting the process** — `POST {TMP_URL}/rtm/api/runtime/app/{appId}/build/{buildId}/process-name/{processName}/start`
@@ -582,11 +585,11 @@ _The whole system from the point of view of the external client or user. Browser
 
 For browser E2E, for every step: **the user interaction** (what they click/fill in, on an element identifiable by which selector) **and** the **network call** belonging to it (verb, endpoint, expected status), plus the **visible result** (what appears on the interface). The example density:
 
-1. **Login** — the test opens the `{MOBILBANK_URL}` page, clicks the "Legacy login" button, and authenticates on the mock login interface with the `test-user` / `Test123!` pair.
-   - Network: `POST {LEGACY_LOGIN_URL}/api/v13/login/token` → `200`
+1. **Login** — the test opens the `{APP_URL}` page, clicks the "Acme login" button, and authenticates on the mock login interface with the `test-user` / `Test123!` pair.
+   - Network: `POST {ACME_LOGIN_URL}/api/v13/login/token` → `200`
    - Visible: the name of the logged-in user appears in the header.
 2. **Cache initialization** — the user clicks the "Init hash" button.
-   - Network: `POST {TMP_URL}/init-hash`, `Authorization: Bearer <JWE>`, body `{"productType": "LOAN", "channelType": "MOBILBANK"}` → `200`
+   - Network: `POST {TMP_URL}/init-hash`, `Authorization: Bearer <JWE>`, body `{"productType": "LOAN", "channelType": "WEB"}` → `200`
    - Visible: the `initHash` received appears, and **the "Start Process" button appears** in place of the earlier "Example request" button.
 3. **Starting the process** — the user clicks the "Start Process" button.
    - Network: `POST {TMP_URL}/rtm/api/runtime/app/{appId}/build/{buildId}/process-name/{processName}/start` → `200`
@@ -601,7 +604,7 @@ _A numbered list. Ordered by dependencies — what is needed for the next step t
 
 _How do I check that the realization is correct? List the **concrete, targeted commands** (e.g. `npm test -- path/to/test.ts`, not `npm test`) that have to be run for the check. Running the full test suite is the task of the validate phase (07) — here only the test files belonging to the given logical group run._
 
-_**The TypeScript typecheck:** if the cycle modifies TypeScript files — especially an interface, type or method name change —, a `typecheck` command should appear in the command list for every affected npm package. For a separate package (e.g. `apps/mobile-bank/`, `apps/external-apigee/`) the `--prefix` flag is mandatory. **Before you add an `npm --prefix X run typecheck` command, read the `X/package.json` file, and check whether a `typecheck` key really appears in the `scripts` block.** If it does not appear, do not add the command — instead add it as an open question to `plan-questions.md`, whether adding the script is needed._
+_**The TypeScript typecheck:** if the cycle modifies TypeScript files — especially an interface, type or method name change —, a `typecheck` command should appear in the command list for every affected npm package. For a separate package (e.g. `apps/acme-web/`, `apps/acme-gateway/`) the `--prefix` flag is mandatory. **Before you add an `npm --prefix X run typecheck` command, read the `X/package.json` file, and check whether a `typecheck` key really appears in the `scripts` block.** If it does not appear, do not add the command — instead add it as an open question to `plan-questions.md`, whether adding the script is needed._
 
 \`\`\`
 
@@ -687,7 +690,7 @@ In every case, ask in one question round (at most 5 questions, in order of impac
 
 ---
 
-<!-- INCLUDE:shared/quality-check-plan-test.md -->
+<!-- INCLUDE-ON-DEMAND:shared/quality-check-plan-test.md | before closing the phase you run the quality check (once) -->
 
 ## Status handling
 

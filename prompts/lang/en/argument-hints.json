@@ -1,5 +1,5 @@
 {
-  "as-project-setup": "[a section to set up again or fill in (deploy, https, review-and-merge, …), or update — carrying over a conventions.md in the old format]",
+  "as-project-setup": "[a section to set up again or fill in (deploy, https, review-and-merge, …), then the request in free text; or request: <file>; or update — carrying over a conventions.md in the old format]",
   "as-add-cycles": "<description of the cycles or HLD/LLD> | brainstorm: NN",
   "as-write-spec": "<cycle name>",
   "as-write-code-plan": "input: @specs/cycle-NN-<name>",
@@ -23,5 +23,6 @@
   "as-validate-quick-flow": "input: @specs/cycle-NN_quick-flow_<name>",
   "as-manual-test-plan": "[input: @specs/cycle-NN-<name>]",
   "as-run-tests": "[category] [local | remote]",
-  "as-version": "[--json | --verify | --check]"
+  "as-version": "[--json | --verify | --check]",
+  "as-help": "<a question about using the framework>"
 }

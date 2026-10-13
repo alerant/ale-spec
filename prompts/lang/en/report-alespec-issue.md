@@ -57,3 +57,5 @@
 ```
 
 **Not in it:** a secret, a token, a password, the contents of `.alespec-secrets/`; and the framework's internal development references (development round, decision identifier) — the report speaks from the project's side.
+
+**The sendable version** (`NN-<short-name>.public.md`, this goes out): the same structure, but the paths and names of the project with placeholders — `<app>/…`, `<module>`, `<cluster>`, `<environment>`, the cycle `cycle-NN-<name>` —; no customer, application, person or domain name, ticket number or business data in it. It may refer to the framework's files (an installed skill, a shared block, a script and its section) verbatim; the project code stays.
