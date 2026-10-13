@@ -52,6 +52,9 @@ Kilépő kód:
   4  — naplózva, JSON-módban: egy item két javítás után is visszajött
   1  — hiba (pl. rossz argumentum, írási hiba) — ilyenkor a napló NEM módosult,
        a hívó NE naplózzon kézzel, hanem javítsa a hívást és futtassa újra
+  2  — a kapott mappa a `test-report/` alatt áll (a ciklus mappája helyett egy kör- vagy
+       fázis-mappa): a script nem javítja ki csendben, hanem kiírja a helyes hívást a
+       ciklus gyökerével; a napló NEM módosult, és ez nem javítási kísérlet
 """
 import argparse
 import json
@@ -86,6 +89,21 @@ def parse_history(text):
             if item and item not in current["items"]:
                 current["items"].append(item)
     return runs
+
+
+def misplaced_folder(raw):
+    """A `test-report/` alatti mappa (a ciklus gyökere helyett) — (a ciklus gyökere, a kör-mappa
+    neve), vagy None.
+    Normalizálás nincs: a csendes javítás elrejtené a hívó hibáját."""
+    path = Path(raw)
+    if not path.is_dir():
+        return None
+    parts = path.parts
+    if "test-report" not in parts:
+        return None
+    i = parts.index("test-report")
+    root = Path(*parts[:i]) if i else Path(".")
+    return root, (parts[i + 1] if len(parts) > i + 1 else None)
 
 
 def resolve_target(raw, folder):
@@ -403,6 +421,16 @@ def main():
                         help=ui("fcn_h076"))
     args = parser.parse_args()
 
+    misplaced = misplaced_folder(args.history_file)
+    if misplaced is not None:
+        import shlex
+        root, sub = misplaced
+        argv = [root.as_posix() if a == args.history_file else a for a in sys.argv[1:]]
+        if sub and sub != "validate" and not any(a == "--folder" or a.startswith("--folder=") for a in argv):
+            argv += ["--folder", sub]
+        print(ui("fcn_under_test_report", path=args.history_file,
+                 cmd="failure-counter.py " + shlex.join(argv)), file=sys.stderr)
+        return 2
     path, json_mode = resolve_target(args.history_file, args.folder)
     if json_mode:
         return json_main(args, path, load_json_runs(path))

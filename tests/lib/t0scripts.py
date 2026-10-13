@@ -639,6 +639,29 @@ def _tsc_playwright(ctx):
     return done(ctx, problems)
 
 
+# ── failure-counter — a `test-report/` alatti mappa nem ciklus ──────────────
+
+def _fc_misplaced(ctx):
+    """A `test-report/` alatti mappa → `exit 2`, a helyes hívással (a ciklus gyökere, a
+    nem alapértelmezett kör-mappa `--folder`-rel); fájl nem jön létre."""
+    c = "specs/cycle-01-x"
+    root = project(ctx, conventions(), cycle="cycle-01-x",
+                   files={f"{c}/test-report/validate/.keep": "", f"{c}/test-report/pr-validate/.keep": ""})
+    problems = []
+    args = ("--result", "FAIL", "--round-type", "teljes", "--failed-item", "X", "--timestamp", "2026-10-13 10:00")
+    r = script(ctx, "failure-counter.py", f"{c}/test-report/validate", *args, cwd=root)
+    expect(r, 2, f"failure-counter.py {c} --result FAIL", "nem javítási kísérlet", problems=problems, label="validate")
+    r = script(ctx, "failure-counter.py", f"{c}/test-report/pr-validate", "--status", cwd=root)
+    expect(r, 2, f"failure-counter.py {c} --status --folder pr-validate", problems=problems, label="pr-validate")
+    made = sorted(str(x.relative_to(root)) for x in root.rglob("failure-counter.json"))
+    if made:
+        problems.append(f"a hibás hívás fájlt hozott létre: {made}")
+    r = script(ctx, "failure-counter.py", c, *args, cwd=root)
+    if r.returncode != 0 or not (root / c / "test-report" / "validate" / "failure-counter.json").is_file():
+        problems.append(f"a ciklus gyökerével: rc={r.returncode} — {(r.stdout + r.stderr).strip()[-200:]}")
+    return done(ctx, problems)
+
+
 # ── cycle-status — a hibajegyek eredménye az „Eredmény” részben ──────────────
 
 JUNIT = ('<?xml version="1.0"?>\n<testsuite tests="3" failures="1" skipped="1">\n'
@@ -1045,6 +1068,7 @@ CASES = [
     ("secrets-check/exception-list", _sx_exceptions),
     ("phase-commit/secret-exception", _pcm_secret_exception),
     ("test-substance-check/playwright", _tsc_playwright),
+    ("failure-counter/under-test-report", _fc_misplaced),
     ("round-log/items-file", _round_log_files),
     ("cycle-status/bug-results", _cs_bug_results),
     ("dod-check/evidence-label", _dod_evidence_label),
