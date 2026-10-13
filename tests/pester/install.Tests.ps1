@@ -63,6 +63,13 @@ BeforeAll {
                 ForEach-Object { "$($_.FullName) $((Get-FileHash -Algorithm SHA256 $_.FullName).Hash)" }) -join "`n"
     }
 
+    # A projekt fájljainak hash-e a nyilvántartások nélkül (az `installed_at` minden telepítéskor változik).
+    function Get-ProjHash([string]$Dir) {
+        return (Get-ChildItem -Recurse -File -Force $Dir | Where-Object { $_.Name -ne 'alespec-install.json' } |
+                Sort-Object FullName |
+                ForEach-Object { "$($_.FullName) $((Get-FileHash -Algorithm SHA256 $_.FullName).Hash)" }) -join "`n"
+    }
+
     function Install-Ok([string[]]$ArgList) {
         $r = Invoke-Install -ArgList ($ArgList + @('-Path', $script:PROJ))
         if ($r.Code -ne 0) { throw "a telepítés bukott (rc=$($r.Code)):`n$($r.Out)" }
@@ -783,6 +790,7 @@ Describe 'install.ps1' {
         $r.Code | Should -Be 1
         $r.Out | Should -Match ([regex]::Escape('Régi telepítés (nincs fájllista): töröld a fenti keret-mappákat, majd telepíts újra.'))
         $r.Out | Should -Match ([regex]::Escape('.claude/skills'))
+        $r.Out | Should -Match ([regex]::Escape('Ha ezekben a mappákban a projekt saját skilljei vagy ágensei is állnak, előbb mentsd ki őket.'))
         $r = Invoke-Install -Stdin @($PROJ, '4', '', '', '')
         $r.Code | Should -Be 1
         $r.Out | Should -Match 'Régi telepítés'
@@ -864,6 +872,7 @@ Describe 'install.ps1' {
         $r = Invoke-Install -ArgList @('-Uninstall', '-Platform', 'claude', '-Path', $PROJ)
         $r.Code | Should -Be 1
         $r.Out | Should -Match ([regex]::Escape('Régi telepítés (nincs fájllista): a fenti keret-mappákat kézzel töröld.'))
+        $r.Out | Should -Match ([regex]::Escape('Ha ezekben a mappákban a projekt saját skilljei vagy ágensei is állnak, előbb mentsd ki őket.'))
     }
 
     # @case T1-088
@@ -964,5 +973,128 @@ Describe 'install.ps1' {
         $r = Invoke-Install -ArgList @('-Platform', 'copilot', '-Path', $PROJ, '-OnCopilotSettings', 'maybe')
         $r.Code | Should -Not -Be 0
         $r.Out | Should -Match 'OnCopilotSettings'
+    }
+
+    # ── a nyilvántartás nélküli régi telepítés és az életút platformonként ───────
+
+    # @case T1-094 switches=Uninstall errors="Régi telepítés (nincs fájllista): töröld a fenti keret-mappákat, majd telepíts újra.|Régi telepítés (nincs fájllista): a fenti keret-mappákat kézzel töröld.|Nincs mit eltávolítani:" platforms=claude,codex,antigravity,copilot
+    It 'T1-094 nyilvántartás nélküli régi telepítés: legalább 5 keretfájl → régi telepítés; küszöb alatt ütközés; közös mappa; Copilot fájlmintája' {
+        $warnLine = 'Ha ezekben a mappákban a projekt saját skilljei vagy ágensei is állnak, előbb mentsd ki őket.'
+        # (a) a mai telepítés, a nyilvántartás törölve
+        Install-Ok @('-Platform', 'claude') | Out-Null
+        Remove-Item (Join-Path $PROJ '.claude/alespec-install.json')
+        $before = Get-ProjHash $PROJ
+        $r = Invoke-Install -ArgList @('-Platform', 'claude', '-Path', $PROJ)
+        $r.Code | Should -Be 1
+        $r.Out | Should -Match 'a platformnak nincs nyilvántartása, de a keret mappáiban'
+        $r.Out | Should -Match ([regex]::Escape($warnLine))
+        $r.Out | Should -Match ([regex]::Escape('Régi telepítés (nincs fájllista): töröld a fenti keret-mappákat, majd telepíts újra.'))
+        # (b) az eltávolítás is régi telepítés, semmit nem töröl
+        $r = Invoke-Install -ArgList @('-Uninstall', '-Platform', 'claude', '-Path', $PROJ)
+        $r.Code | Should -Be 1
+        $r.Out | Should -Match ([regex]::Escape($warnLine))
+        $r.Out | Should -Match ([regex]::Escape('Régi telepítés (nincs fájllista): a fenti keret-mappákat kézzel töröld.'))
+        Get-ProjHash $PROJ | Should -Be $before
+        # (c) négy saját, keret-nevű fájl: a küszöb alatt ütköző fájlok
+        foreach ($x in '.claude', '.ci', '.alespec-*') { Remove-Item -Recurse -Force (Join-Path $PROJ $x) -ErrorAction SilentlyContinue }
+        New-Item -ItemType Directory -Force (Join-Path $PROJ '.claude/agents'), (Join-Path $PROJ '.claude/scripts') | Out-Null
+        foreach ($f in 'agents/as-reviewer.md', 'agents/as-researcher.md', 'scripts/phase-commit.py', 'scripts/cycle-status.py') {
+            Set-Content (Join-Path $PROJ ".claude/$f") 'saját'
+        }
+        $r = Invoke-Install -ArgList @('-Platform', 'claude', '-Path', $PROJ)
+        $r.Code | Should -Be 1
+        $r.Out | Should -Match 'Ütköző fájlok'
+        $r = Invoke-Install -ArgList @('-Uninstall', '-Platform', 'claude', '-Path', $PROJ)
+        $r.Code | Should -Be 1
+        $r.Out | Should -Match 'Nincs mit eltávolítani:'
+        # (d) régi codex egy mai antigravity mellett: a közös .agents/skills nem törlendő
+        foreach ($x in '.claude', '.alespec-*') { Remove-Item -Recurse -Force (Join-Path $PROJ $x) -ErrorAction SilentlyContinue }
+        $other = New-TempDir
+        $r = Invoke-Install -ArgList @('-Platform', 'codex', '-Path', $other)
+        $r.Code | Should -Be 0
+        Install-Ok @('-Platform', 'antigravity') | Out-Null
+        Copy-Item -Recurse (Join-Path $other '.codex') (Join-Path $PROJ '.codex')
+        Remove-Item (Join-Path $PROJ '.codex/alespec-install.json')
+        $r = Invoke-Install -ArgList @('-Platform', 'codex', '-Path', $PROJ, '-Force')
+        $r.Code | Should -Be 1
+        $r.Out | Should -Match ([regex]::Escape('A .agents/skills egy másik telepített platformé is (antigravity) — ezt ne töröld.'))
+        $r.Out | Should -Match ([regex]::Escape('- .codex/agents'))
+        $r.Out | Should -Not -Match '- \.agents/skills\r?\n'
+        # (e) Copilot nyilvántartás nélkül: a keret instruction-fájljai fájlmintaként, a saját nem
+        foreach ($x in '.codex', '.agents', '.alespec-*') { Remove-Item -Recurse -Force (Join-Path $PROJ $x) -ErrorAction SilentlyContinue }
+        $other = New-TempDir
+        $r = Invoke-Install -ArgList @('-Platform', 'copilot', '-Path', $other)
+        $r.Code | Should -Be 0
+        New-Item -ItemType Directory -Force (Join-Path $PROJ '.github/scripts'), (Join-Path $PROJ '.github/instructions') | Out-Null
+        foreach ($f in 'phase-commit.py', 'cycle-status.py', 'lang_keys.py', 'doc_parsers.py', 'alespec-version.py') {
+            Copy-Item (Join-Path $other ".github/scripts/$f") (Join-Path $PROJ ".github/scripts/$f")
+        }
+        foreach ($n in 'x', 'y') {
+            Set-Content (Join-Path $PROJ ".github/instructions/as-$n.instructions.md") "---`ndescription: ""alespec — régi skill""`n---"
+        }
+        Set-Content (Join-Path $PROJ '.github/instructions/sajat.instructions.md') 'a projekt saját szabálya'
+        $r = Invoke-Install -ArgList @('-Platform', 'copilot', '-Path', $PROJ)
+        $r.Code | Should -Be 1
+        $r.Out | Should -Match ([regex]::Escape('- .github/instructions/as-*.instructions.md'))
+        $r.Out | Should -Match ([regex]::Escape('- .github/scripts'))
+        $r.Out | Should -Not -Match 'sajat\.instructions\.md'
+    }
+
+    # @case T1-095 switches=Uninstall,Force platforms=claude,codex,antigravity,antigravity-legacy,cursor,copilot
+    It 'T1-095 az életút minden platformon: üres telepítés, változatlan újratelepítés, eltávolítás meglévő és nem létező telepítésről, nyilvántartás nélküli régi telepítés' {
+        $dirs = @{ claude = '.claude'; codex = '.codex'; antigravity = '.agents'; 'antigravity-legacy' = '.agents'; cursor = '.cursor'; copilot = '.github' }
+        foreach ($p in 'claude', 'codex', 'antigravity', 'antigravity-legacy', 'cursor', 'copilot') {
+            $proj = New-TempDir
+            New-Item -ItemType Directory -Force (Join-Path $proj 'specs') | Out-Null
+            Set-Content (Join-Path $proj 'specs/notes.md') 'saját'
+            $force = if ($p -eq 'antigravity-legacy') { @('-Force') } else { @() }
+            $d = $dirs[$p]
+            $reg = Join-Path $proj "$d/alespec-install.json"
+            # 1. üres projektbe
+            $r = Invoke-Install -ArgList (@('-Platform', $p, '-Path', $proj) + $force)
+            $r.Code | Should -Be 0 -Because "$p 1."
+            (Get-Content $reg -Raw | ConvertFrom-Json).schema | Should -Be 2
+            & python3 (Join-Path $proj "$d/scripts/alespec-version.py") --verify | Out-Null
+            $LASTEXITCODE | Should -Be 0 -Because "$p --verify"
+            # 2. változatlan újratelepítés
+            $before = Get-ProjHash $proj
+            $files = (Get-Content $reg -Raw | ConvertFrom-Json).files | ConvertTo-Json -Depth 3
+            $r = Invoke-Install -ArgList (@('-Platform', $p, '-Path', $proj) + $force)
+            $r.Code | Should -Be 0 -Because "$p 2."
+            $r.Out | Should -Not -Match 'Helyben módosított|Ütköző fájlok|Felülírva'
+            Get-ProjHash $proj | Should -Be $before -Because "$p 2. fa"
+            ((Get-Content $reg -Raw | ConvertFrom-Json).files | ConvertTo-Json -Depth 3) | Should -Be $files
+            # 3. eltávolítás meglévő telepítésről
+            $listed = @((Get-Content $reg -Raw | ConvertFrom-Json).files.PSObject.Properties.Name)
+            $r = Invoke-Install -ArgList (@('-Uninstall', '-Platform', $p, '-Path', $proj) + $force)
+            $r.Code | Should -Be 0 -Because "$p 3."
+            $reg | Should -Not -Exist
+            @($listed | Where-Object { Test-Path -LiteralPath (Join-Path $proj $_) }) | Should -BeNullOrEmpty -Because "$p 3. maradt"
+            (Get-Content (Join-Path $proj 'specs/notes.md') -Raw).Trim() | Should -Be 'saját'
+            # 4. eltávolítás, ahol nincs telepítés
+            $before = Get-ProjHash $proj
+            $r = Invoke-Install -ArgList (@('-Uninstall', '-Platform', $p, '-Path', $proj) + $force)
+            $r.Code | Should -Be 1 -Because "$p 4."
+            $r.Out | Should -Match 'Nincs mit eltávolítani:'
+            Get-ProjHash $proj | Should -Be $before
+            $empty = New-TempDir
+            $r = Invoke-Install -ArgList (@('-Uninstall', '-Platform', $p, '-Path', $empty) + $force)
+            $r.Code | Should -Be 1 -Because "$p 4. üres"
+            $r.Out | Should -Match 'Nincs mit eltávolítani:'
+            @(Get-ChildItem -Force $empty) | Should -BeNullOrEmpty
+            # 5. nyilvántartás nélküli régi telepítés
+            $r = Invoke-Install -ArgList (@('-Platform', $p, '-Path', $proj) + $force)
+            $r.Code | Should -Be 0 -Because "$p 5. telepítés"
+            Remove-Item $reg
+            $before = Get-ProjHash $proj
+            $r = Invoke-Install -ArgList (@('-Platform', $p, '-Path', $proj) + $force)
+            $r.Code | Should -Be 1 -Because "$p 5."
+            $r.Out | Should -Match ([regex]::Escape('Régi telepítés (nincs fájllista): töröld a fenti keret-mappákat, majd telepíts újra.'))
+            $r.Out | Should -Match ([regex]::Escape('Ha ezekben a mappákban a projekt saját skilljei vagy ágensei is állnak'))
+            $r = Invoke-Install -ArgList (@('-Uninstall', '-Platform', $p, '-Path', $proj) + $force)
+            $r.Code | Should -Be 1 -Because "$p 5. eltávolítás"
+            $r.Out | Should -Match ([regex]::Escape('Régi telepítés (nincs fájllista): a fenti keret-mappákat kézzel töröld.'))
+            Get-ProjHash $proj | Should -Be $before
+        }
     }
 }

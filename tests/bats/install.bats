@@ -729,6 +729,7 @@ PY
   assert_status 1
   assert_output_has "Régi telepítés (nincs fájllista): töröld a fenti keret-mappákat, majd telepíts újra."
   assert_output_has ".claude/skills"
+  assert_output_has "Ha ezekben a mappákban a projekt saját skilljei vagy ágensei is állnak, előbb mentsd ki őket."
   run bash -c "printf '%s\n' '$PROJ' 4 '' '' '' | '$INSTALL'"
   assert_status 1
   assert_output_has "Régi telepítés"
@@ -814,6 +815,7 @@ PY
   run "$INSTALL" --uninstall --platform claude --path "$PROJ"
   assert_status 1
   assert_output_has "Régi telepítés (nincs fájllista): a fenti keret-mappákat kézzel töröld."
+  assert_output_has "Ha ezekben a mappákban a projekt saját skilljei vagy ágensei is állnak, előbb mentsd ki őket."
 }
 
 # @case T1-088
@@ -918,4 +920,133 @@ PY
   run "$INSTALL" --platform copilot --path "$PROJ" --on-copilot-settings maybe
   assert_status 2
   assert_output_has "Ismeretlen --on-copilot-settings érték"
+}
+
+# ── a nyilvántartás nélküli régi telepítés és az életút platformonként ───────────
+
+# A projekt fájljainak hash-e a nyilvántartások nélkül (az `installed_at` minden telepítéskor változik).
+tree_hash() { (cd "$PROJ" && find . -path ./.git -prune -o -type f ! -name alespec-install.json -exec sha256sum {} + | sort); }
+
+# @case T1-094 switches=--uninstall errors="Régi telepítés (nincs fájllista): töröld a fenti keret-mappákat, majd telepíts újra.|Régi telepítés (nincs fájllista): a fenti keret-mappákat kézzel töröld.|Nincs mit eltávolítani:" platforms=claude,codex,antigravity,copilot
+@test "T1-094 nyilvántartás nélküli régi telepítés: legalább 5 keretfájl → régi telepítés; küszöb alatt ütközés; közös mappa; Copilot fájlmintája" {
+  # (a) a mai telepítés, a nyilvántartás törölve → a telepítés régi telepítésnek látja, semmit nem ír
+  install_ok --platform claude
+  rm "$PROJ/.claude/alespec-install.json"
+  before="$(tree_hash)"
+  run "$INSTALL" --platform claude --path "$PROJ"
+  assert_status 1
+  assert_output_has "a platformnak nincs nyilvántartása, de a keret mappáiban"
+  assert_output_has "Ha ezekben a mappákban a projekt saját skilljei vagy ágensei is állnak, előbb mentsd ki őket."
+  assert_output_has "Régi telepítés (nincs fájllista): töröld a fenti keret-mappákat, majd telepíts újra."
+  assert_output_has ".claude/skills"
+  # (b) az eltávolítás is: régi telepítés, nem „nincs telepítés”; semmit nem töröl
+  run "$INSTALL" --uninstall --platform claude --path "$PROJ"
+  assert_status 1
+  assert_output_has "Ha ezekben a mappákban a projekt saját skilljei vagy ágensei is állnak"
+  assert_output_has "Régi telepítés (nincs fájllista): a fenti keret-mappákat kézzel töröld."
+  [ "$(tree_hash)" = "$before" ]
+  # (c) négy saját, keret-nevű fájl nyilvántartás nélkül: a küszöb alatt ütköző fájlok
+  rm -rf "$PROJ"/.claude "$PROJ"/.ci "$PROJ"/.alespec-*
+  mkdir -p "$PROJ/.claude/agents" "$PROJ/.claude/scripts"
+  for f in agents/as-reviewer.md agents/as-researcher.md scripts/phase-commit.py scripts/cycle-status.py; do
+    echo "saját" > "$PROJ/.claude/$f"
+  done
+  run "$INSTALL" --platform claude --path "$PROJ"
+  assert_status 1
+  assert_output_has "Ütköző fájlok"
+  run "$INSTALL" --uninstall --platform claude --path "$PROJ"
+  assert_status 1
+  assert_output_has "Nincs mit eltávolítani:"
+  # (d) régi codex (nyilvántartás nélkül) egy mai antigravity mellett: a közös .agents/skills
+  # nincs a törlendők között, egy sor megnevezi
+  rm -rf "$PROJ"/.claude "$PROJ"/.alespec-*
+  OTHER="$BATS_TEST_TMPDIR/other"
+  mkdir -p "$OTHER"
+  run "$INSTALL" --platform codex --path "$OTHER"
+  assert_status 0
+  install_ok --platform antigravity
+  cp -r "$OTHER/.codex" "$PROJ/.codex"
+  rm "$PROJ/.codex/alespec-install.json"
+  # a --force csak a telepítő közös-mappa kizárását lépi át (T1-086); a régi telepítést nem
+  run "$INSTALL" --platform codex --path "$PROJ" --force
+  assert_status 1
+  assert_output_has "A .agents/skills egy másik telepített platformé is (antigravity) — ezt ne töröld."
+  assert_output_has "- .codex/agents"
+  ! printf '%s' "$output" | grep -q -- "- .agents/skills$"
+  # (e) Copilot nyilvántartás nélkül: a keret instruction-fájljai fájlmintaként, a saját nem
+  rm -rf "$PROJ"/.codex "$PROJ"/.agents "$PROJ"/.alespec-*
+  rm -rf "$OTHER"; mkdir -p "$OTHER"
+  run "$INSTALL" --platform copilot --path "$OTHER"
+  assert_status 0
+  mkdir -p "$PROJ/.github/scripts" "$PROJ/.github/instructions"
+  for f in phase-commit.py cycle-status.py lang_keys.py doc_parsers.py alespec-version.py; do
+    cp "$OTHER/.github/scripts/$f" "$PROJ/.github/scripts/$f"
+  done
+  for n in x y; do
+    printf -- '---\ndescription: "alespec — régi skill"\n---\n' > "$PROJ/.github/instructions/as-$n.instructions.md"
+  done
+  echo "a projekt saját szabálya" > "$PROJ/.github/instructions/sajat.instructions.md"
+  run "$INSTALL" --platform copilot --path "$PROJ"
+  assert_status 1
+  assert_output_has "- .github/instructions/as-*.instructions.md"
+  assert_output_has "- .github/scripts"
+  ! printf '%s' "$output" | grep -q "sajat.instructions.md"
+}
+
+# A platform scripts-mappája a teszt projektjében.
+scripts_dir() { case "$1" in claude) echo .claude ;; codex) echo .codex ;; antigravity*) echo .agents ;; cursor) echo .cursor ;; copilot) echo .github ;; esac; }
+
+# @case T1-095 switches=--uninstall,--force platforms=claude,codex,antigravity,antigravity-legacy,cursor,copilot
+@test "T1-095 az életút minden platformon: üres telepítés, változatlan újratelepítés, eltávolítás meglévő és nem létező telepítésről, nyilvántartás nélküli régi telepítés" {
+  for p in claude codex antigravity antigravity-legacy cursor copilot; do
+    rm -rf "$PROJ"; mkdir -p "$PROJ/specs"; echo "saját" > "$PROJ/specs/notes.md"
+    force=(); [ "$p" = "antigravity-legacy" ] && force=(--force)
+    d="$(scripts_dir "$p")"
+    # 1. üres projektbe
+    run "$INSTALL" --platform "$p" --path "$PROJ" "${force[@]}"
+    assert_status 0
+    [ "$(reg "$d/alespec-install.json" "['schema']")" = "2" ]
+    run python3 "$PROJ/$d/scripts/alespec-version.py" --verify
+    assert_status 0
+    # 2. változatlan újratelepítés: kérdés, módosított és ütköző fájl nélkül, a fa és a lista azonos
+    before="$(tree_hash)"
+    files="$(reg "$d/alespec-install.json" "['files']")"
+    run "$INSTALL" --platform "$p" --path "$PROJ" "${force[@]}"
+    assert_status 0
+    ! printf '%s' "$output" | grep -q "Helyben módosított\|Ütköző fájlok\|Felülírva"
+    [ "$(tree_hash)" = "$before" ]
+    [ "$(reg "$d/alespec-install.json" "['files']")" = "$files" ]
+    # 3. eltávolítás: a lista minden fájlja és a nyilvántartás eltűnt, a projekt fájljai maradtak
+    cp "$PROJ/$d/alespec-install.json" "$BATS_TEST_TMPDIR/reg-$p.json"
+    run "$INSTALL" --uninstall --platform "$p" --path "$PROJ" "${force[@]}"
+    assert_status 0
+    [ ! -e "$PROJ/$d/alespec-install.json" ]
+    run python3 -c 'import json,os,sys; left=[f for f in json.load(open(sys.argv[1]))["files"] if os.path.lexists(os.path.join(sys.argv[2], f))]; print("maradt:", left); sys.exit(1 if left else 0)' "$BATS_TEST_TMPDIR/reg-$p.json" "$PROJ"
+    assert_status 0
+    grep -qx "saját" "$PROJ/specs/notes.md"
+    # 4. eltávolítás, ahol nincs telepítés: a 3. után, és egy érintetlen üres projektben
+    before="$(tree_hash)"
+    run "$INSTALL" --uninstall --platform "$p" --path "$PROJ" "${force[@]}"
+    assert_status 1
+    assert_output_has "Nincs mit eltávolítani:"
+    [ "$(tree_hash)" = "$before" ]
+    EMPTY="$BATS_TEST_TMPDIR/empty-$p"; mkdir -p "$EMPTY"
+    run "$INSTALL" --uninstall --platform "$p" --path "$EMPTY" "${force[@]}"
+    assert_status 1
+    assert_output_has "Nincs mit eltávolítani:"
+    [ -z "$(ls -A "$EMPTY")" ]
+    # 5. nyilvántartás nélküli régi telepítés: a telepítés és az eltávolítás is megáll, semmit nem ír
+    run "$INSTALL" --platform "$p" --path "$PROJ" "${force[@]}"
+    assert_status 0
+    rm "$PROJ/$d/alespec-install.json"
+    before="$(tree_hash)"
+    run "$INSTALL" --platform "$p" --path "$PROJ" "${force[@]}"
+    assert_status 1
+    assert_output_has "Régi telepítés (nincs fájllista): töröld a fenti keret-mappákat, majd telepíts újra."
+    assert_output_has "Ha ezekben a mappákban a projekt saját skilljei vagy ágensei is állnak"
+    run "$INSTALL" --uninstall --platform "$p" --path "$PROJ" "${force[@]}"
+    assert_status 1
+    assert_output_has "Régi telepítés (nincs fájllista): a fenti keret-mappákat kézzel töröld."
+    [ "$(tree_hash)" = "$before" ]
+  done
 }
