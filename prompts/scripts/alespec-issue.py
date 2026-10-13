@@ -355,10 +355,11 @@ PUBLIC_HOSTS = ("github.com", "githubusercontent.com", "github.io", "example.com
 INTERNAL_SUFFIXES = ("local", "internal", "corp", "lan", "intra", "intranet", "home", "localdomain",
                      "private", "int")
 # a gépnévnek csak az számít, aminek a vége valódi (vagy belső) legfelső szintű tartomány —
-# így a `conventions.md`, `os.environ` és társai nem jelennek meg gépnévként
+# így a `conventions.md`, `os.environ` és társai nem jelennek meg gépnévként; a `.sh` sincs benne,
+# mert a shell-scriptek (`install.sh`) neve gépnévnek látszana
 REAL_TLDS = set((
     "com net org io dev app cloud co ai gov edu info biz me us uk eu de hu at ch fr it nl be pl cz sk "
-    "ro es pt se no dk fi ie ru ua jp cn kr in au nz ca br mx tech online site xyz ly sh tv cc ws "
+    "ro es pt se no dk fi ie ru ua jp cn kr in au nz ca br mx tech online site xyz ly tv cc ws "
     "services solutions systems company digital group network").split()) | set(INTERNAL_SUFFIXES)
 
 HOST_RE = re.compile(r"(?<![\w.@-])((?:[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?\.)+[A-Za-z][A-Za-z0-9-]{0,62})(?![\w-])")
