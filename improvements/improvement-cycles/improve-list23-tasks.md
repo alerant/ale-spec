@@ -35,9 +35,12 @@
 - [x] `Q20` → eltérő meglévő modellnél figyelmeztetés + megtartás-kérdés; `--uninstall` csak a keret értékét (`D13`, `P14`, `E16`)
 - [x] `Q21` → a megtartott Copilot-modell tartós (`project`): a `--force` nem írja felül, csak `--on-copilot-settings overwrite` (`D13`, `P14`, `E16`)
 - [x] `Q22` → a kérdés nélküli (nem interaktív) megtartás jelöletlen; `project` csak interaktív megtartásból vagy `--on-copilot-settings keep`-ből (`D13`, `E16`)
-- [x] `Q23` → a visszatérési kapu megáll (`exit 1`, a fájlok listájával és két úttal) a ciklusmappán kívüli változásra az 1–2. fázisban (`D15`)
-- [ ] újravalidálás a #5 felvétele után (`/asdev-validate-improvement improve-list23`)
+- [x] `Q23` → a visszatérési kapu megáll (`exit 1`, a fájlok listájával és az utakkal — a `Q24` óta hárommal) a ciklusmappán kívüli változásra az 1–2. fázisban (`D15`)
+- [x] `Q24` → a belépő `--keep <fájl>` kapcsolója, a megállás harmadik útja, nem tartós (`D15`)
+- [x] `Q25` → a kivétel-lista `.alespec-env/secret-exceptions.txt`; a keret írja a megállásnál, a Felhasználó igenje után, külön commitban; README-leírás (`D5`)
+- [x] `Q26` → a PE1-őr csak az első jóváhagyásnál áll meg; a 2. fázisból visszalépés átmegy (`D15`)
 - [x] validálás (`/asdev-validate-improvement improve-list23`) — 6 kör, a 4–6. körben 19 lelet: 17 javítva, 2 kérdés → `Q21`, `Q22` (2026-10-13)
+- [x] újravalidálás a #5 felvétele után (`/asdev-validate-improvement improve-list23`) — 7–9. kör, 26 lelet: 23 javítva, kérdésből `Q24`, `Q26` (2026-10-13)
 
 ## C. Végrehajtás
 
