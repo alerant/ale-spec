@@ -108,7 +108,7 @@ antigravity-legacy/en-en/isolated	.agents/skills/as-small-change/SKILL.md	94cb78
 antigravity-legacy/en-en/isolated	.agents/skills/as-synchronize-cycle/SKILL.md	908493d04cf3e747e9664bd1ef958921fd9eea15780d55e90d7cbbf4bb960527
 antigravity-legacy/en-en/isolated	.agents/skills/as-validate-quick-flow/SKILL.md	aa4acbe9df6047803a52048a9c4384b7fae0831682764916a16347345de37d62
 antigravity-legacy/en-en/isolated	.agents/skills/as-version/SKILL.md	c0da651b35d52164f59eaf8450b1db8ba960143026f458730db4c59aa1d74d92
-antigravity-legacy/en-en/isolated	.alespec-docs/00-START-HERE.md	9f2d160f3b8706761ea8f030174669795a2fd2baa5867f54c69be1f7b64ea621
+antigravity-legacy/en-en/isolated	.alespec-docs/00-START-HERE.md	6a4ddfc7e715ec2f0e0dc3dc3f5670bbc38f698618a6bcb03091876f4e0555df
 antigravity-legacy/en-en/isolated	.alespec-docs/README.md	89ef4bf87292b0c0073c147ca01010ff1f419d40f125bb2a4faa7075e4fcdfb3
 antigravity-legacy/en-en/isolated	.alespec-docs/alespec-sdlc.md	94923358adc93d7f7f6b4d99c10914aeba8ee45afa9d4d8f1219c606519a8344
 antigravity-legacy/en-en/isolated	.alespec-docs/assets/worktree-vscode-source-control.png	1b5a99b8f67d352a3723b313a00df9d8315b11c42d3603a3a65f2f518d83bb40
@@ -245,7 +245,7 @@ antigravity-legacy/en-hu/isolated	.agents/skills/as-small-change/SKILL.md	e312a2
 antigravity-legacy/en-hu/isolated	.agents/skills/as-synchronize-cycle/SKILL.md	c480a336ddec277554ac09395bb8db4b64c66f9290036d2615beb9473b80b1cb
 antigravity-legacy/en-hu/isolated	.agents/skills/as-validate-quick-flow/SKILL.md	6190281a25e18e9db5ca5c1705d9d3f178e059db875435448c6bd53225fe8bde
 antigravity-legacy/en-hu/isolated	.agents/skills/as-version/SKILL.md	77f3f2f57ae32cb0b79ae235502804372ba7a8ca59c88eceb469ec80484ad083
-antigravity-legacy/en-hu/isolated	.alespec-docs/00-KEZDD-ITT.md	b60cc76babff5ebc85db94c32d88969357d360320433b560f2571589eb1fc25c
+antigravity-legacy/en-hu/isolated	.alespec-docs/00-KEZDD-ITT.md	c288a7b089e477910e7978ba60e8f7a32a7f68e14dcae40c01f5785e360ef859
 antigravity-legacy/en-hu/isolated	.alespec-docs/README.md	267bec0550048822391d637973a12e86560c34b6b1ac7bb4a027e87d9dfa285d
 antigravity-legacy/en-hu/isolated	.alespec-docs/alespec-sdlc.md	c441a34d503256b893ddf188089c708155cc110534e24615e9fb7faf3ab00726
 antigravity-legacy/en-hu/isolated	.alespec-docs/assets/worktree-vscode-source-control.png	1b5a99b8f67d352a3723b313a00df9d8315b11c42d3603a3a65f2f518d83bb40
@@ -382,7 +382,7 @@ antigravity-legacy/hu-en/isolated	.agents/skills/as-small-change/SKILL.md	6bf3a4
 antigravity-legacy/hu-en/isolated	.agents/skills/as-synchronize-cycle/SKILL.md	6bf77f22db3ba084b2de02723fd311a9b0d9257a5c27858771ce90124ee9ce5a
 antigravity-legacy/hu-en/isolated	.agents/skills/as-validate-quick-flow/SKILL.md	eecc8fce4869d235b8a8639989ee98f1eab5423f9d0e7603ca51b43cba332982
 antigravity-legacy/hu-en/isolated	.agents/skills/as-version/SKILL.md	59e88153823a9e088d569294a67ba4b83e332a64a3d26fd868b57795f29e695b
-antigravity-legacy/hu-en/isolated	.alespec-docs/00-START-HERE.md	9f2d160f3b8706761ea8f030174669795a2fd2baa5867f54c69be1f7b64ea621
+antigravity-legacy/hu-en/isolated	.alespec-docs/00-START-HERE.md	6a4ddfc7e715ec2f0e0dc3dc3f5670bbc38f698618a6bcb03091876f4e0555df
 antigravity-legacy/hu-en/isolated	.alespec-docs/README.md	89ef4bf87292b0c0073c147ca01010ff1f419d40f125bb2a4faa7075e4fcdfb3
 antigravity-legacy/hu-en/isolated	.alespec-docs/alespec-sdlc.md	94923358adc93d7f7f6b4d99c10914aeba8ee45afa9d4d8f1219c606519a8344
 antigravity-legacy/hu-en/isolated	.alespec-docs/assets/worktree-vscode-source-control.png	1b5a99b8f67d352a3723b313a00df9d8315b11c42d3603a3a65f2f518d83bb40
@@ -519,7 +519,7 @@ antigravity-legacy/hu-hu/isolated	.agents/skills/as-small-change/SKILL.md	868996
 antigravity-legacy/hu-hu/isolated	.agents/skills/as-synchronize-cycle/SKILL.md	891ad664ea7b4f5a8cc61b89e4fb8979504dbcfb9c2d226085364685f70f4dcc
 antigravity-legacy/hu-hu/isolated	.agents/skills/as-validate-quick-flow/SKILL.md	078df31f489841d3d5e637cbecff9708b227905fa189ac5e41c5ad3b81c20c2a
 antigravity-legacy/hu-hu/isolated	.agents/skills/as-version/SKILL.md	7f1f194ca35034da0c4fb2bc50062ed169fd171de706c9c26c7cd28a1d442531
-antigravity-legacy/hu-hu/isolated	.alespec-docs/00-KEZDD-ITT.md	b60cc76babff5ebc85db94c32d88969357d360320433b560f2571589eb1fc25c
+antigravity-legacy/hu-hu/isolated	.alespec-docs/00-KEZDD-ITT.md	c288a7b089e477910e7978ba60e8f7a32a7f68e14dcae40c01f5785e360ef859
 antigravity-legacy/hu-hu/isolated	.alespec-docs/README.md	267bec0550048822391d637973a12e86560c34b6b1ac7bb4a027e87d9dfa285d
 antigravity-legacy/hu-hu/isolated	.alespec-docs/alespec-sdlc.md	c441a34d503256b893ddf188089c708155cc110534e24615e9fb7faf3ab00726
 antigravity-legacy/hu-hu/isolated	.alespec-docs/assets/worktree-vscode-source-control.png	1b5a99b8f67d352a3723b313a00df9d8315b11c42d3603a3a65f2f518d83bb40
@@ -656,7 +656,7 @@ antigravity/en-en/isolated	.agents/skills/as-small-change/SKILL.md	94cb7888fc663
 antigravity/en-en/isolated	.agents/skills/as-synchronize-cycle/SKILL.md	908493d04cf3e747e9664bd1ef958921fd9eea15780d55e90d7cbbf4bb960527
 antigravity/en-en/isolated	.agents/skills/as-validate-quick-flow/SKILL.md	aa4acbe9df6047803a52048a9c4384b7fae0831682764916a16347345de37d62
 antigravity/en-en/isolated	.agents/skills/as-version/SKILL.md	c0da651b35d52164f59eaf8450b1db8ba960143026f458730db4c59aa1d74d92
-antigravity/en-en/isolated	.alespec-docs/00-START-HERE.md	9f2d160f3b8706761ea8f030174669795a2fd2baa5867f54c69be1f7b64ea621
+antigravity/en-en/isolated	.alespec-docs/00-START-HERE.md	6a4ddfc7e715ec2f0e0dc3dc3f5670bbc38f698618a6bcb03091876f4e0555df
 antigravity/en-en/isolated	.alespec-docs/README.md	89ef4bf87292b0c0073c147ca01010ff1f419d40f125bb2a4faa7075e4fcdfb3
 antigravity/en-en/isolated	.alespec-docs/alespec-sdlc.md	94923358adc93d7f7f6b4d99c10914aeba8ee45afa9d4d8f1219c606519a8344
 antigravity/en-en/isolated	.alespec-docs/assets/worktree-vscode-source-control.png	1b5a99b8f67d352a3723b313a00df9d8315b11c42d3603a3a65f2f518d83bb40
@@ -793,7 +793,7 @@ antigravity/en-hu/isolated	.agents/skills/as-small-change/SKILL.md	e312a26ab0707
 antigravity/en-hu/isolated	.agents/skills/as-synchronize-cycle/SKILL.md	c480a336ddec277554ac09395bb8db4b64c66f9290036d2615beb9473b80b1cb
 antigravity/en-hu/isolated	.agents/skills/as-validate-quick-flow/SKILL.md	6190281a25e18e9db5ca5c1705d9d3f178e059db875435448c6bd53225fe8bde
 antigravity/en-hu/isolated	.agents/skills/as-version/SKILL.md	77f3f2f57ae32cb0b79ae235502804372ba7a8ca59c88eceb469ec80484ad083
-antigravity/en-hu/isolated	.alespec-docs/00-KEZDD-ITT.md	b60cc76babff5ebc85db94c32d88969357d360320433b560f2571589eb1fc25c
+antigravity/en-hu/isolated	.alespec-docs/00-KEZDD-ITT.md	c288a7b089e477910e7978ba60e8f7a32a7f68e14dcae40c01f5785e360ef859
 antigravity/en-hu/isolated	.alespec-docs/README.md	267bec0550048822391d637973a12e86560c34b6b1ac7bb4a027e87d9dfa285d
 antigravity/en-hu/isolated	.alespec-docs/alespec-sdlc.md	c441a34d503256b893ddf188089c708155cc110534e24615e9fb7faf3ab00726
 antigravity/en-hu/isolated	.alespec-docs/assets/worktree-vscode-source-control.png	1b5a99b8f67d352a3723b313a00df9d8315b11c42d3603a3a65f2f518d83bb40
@@ -930,7 +930,7 @@ antigravity/hu-en/isolated	.agents/skills/as-small-change/SKILL.md	6bf3a476d1c8d
 antigravity/hu-en/isolated	.agents/skills/as-synchronize-cycle/SKILL.md	6bf77f22db3ba084b2de02723fd311a9b0d9257a5c27858771ce90124ee9ce5a
 antigravity/hu-en/isolated	.agents/skills/as-validate-quick-flow/SKILL.md	eecc8fce4869d235b8a8639989ee98f1eab5423f9d0e7603ca51b43cba332982
 antigravity/hu-en/isolated	.agents/skills/as-version/SKILL.md	59e88153823a9e088d569294a67ba4b83e332a64a3d26fd868b57795f29e695b
-antigravity/hu-en/isolated	.alespec-docs/00-START-HERE.md	9f2d160f3b8706761ea8f030174669795a2fd2baa5867f54c69be1f7b64ea621
+antigravity/hu-en/isolated	.alespec-docs/00-START-HERE.md	6a4ddfc7e715ec2f0e0dc3dc3f5670bbc38f698618a6bcb03091876f4e0555df
 antigravity/hu-en/isolated	.alespec-docs/README.md	89ef4bf87292b0c0073c147ca01010ff1f419d40f125bb2a4faa7075e4fcdfb3
 antigravity/hu-en/isolated	.alespec-docs/alespec-sdlc.md	94923358adc93d7f7f6b4d99c10914aeba8ee45afa9d4d8f1219c606519a8344
 antigravity/hu-en/isolated	.alespec-docs/assets/worktree-vscode-source-control.png	1b5a99b8f67d352a3723b313a00df9d8315b11c42d3603a3a65f2f518d83bb40
@@ -1067,7 +1067,7 @@ antigravity/hu-hu/isolated	.agents/skills/as-small-change/SKILL.md	868996cc3f15c
 antigravity/hu-hu/isolated	.agents/skills/as-synchronize-cycle/SKILL.md	891ad664ea7b4f5a8cc61b89e4fb8979504dbcfb9c2d226085364685f70f4dcc
 antigravity/hu-hu/isolated	.agents/skills/as-validate-quick-flow/SKILL.md	078df31f489841d3d5e637cbecff9708b227905fa189ac5e41c5ad3b81c20c2a
 antigravity/hu-hu/isolated	.agents/skills/as-version/SKILL.md	7f1f194ca35034da0c4fb2bc50062ed169fd171de706c9c26c7cd28a1d442531
-antigravity/hu-hu/isolated	.alespec-docs/00-KEZDD-ITT.md	b60cc76babff5ebc85db94c32d88969357d360320433b560f2571589eb1fc25c
+antigravity/hu-hu/isolated	.alespec-docs/00-KEZDD-ITT.md	c288a7b089e477910e7978ba60e8f7a32a7f68e14dcae40c01f5785e360ef859
 antigravity/hu-hu/isolated	.alespec-docs/README.md	267bec0550048822391d637973a12e86560c34b6b1ac7bb4a027e87d9dfa285d
 antigravity/hu-hu/isolated	.alespec-docs/alespec-sdlc.md	c441a34d503256b893ddf188089c708155cc110534e24615e9fb7faf3ab00726
 antigravity/hu-hu/isolated	.alespec-docs/assets/worktree-vscode-source-control.png	1b5a99b8f67d352a3723b313a00df9d8315b11c42d3603a3a65f2f518d83bb40
@@ -1112,7 +1112,7 @@ claude/en-en/copilot	.ci/ci-status.sh	dc5a7c35819413b2f9a7ff4a7867bd8b7da32ef59f
 claude/en-en/cursor	.ci/ci-run-review-merge.sh	da45e315970ce37e7dde64f99c9c0c55b91b9eb5b0cd151f2fcd9357a2dde84c
 claude/en-en/cursor	.ci/ci-run-skill.sh	9efb742ecf0cf396cc2eced2b8ddd79c1d45694a4cbeee9a1f347383c250a046
 claude/en-en/cursor	.ci/ci-status.sh	dc5a7c35819413b2f9a7ff4a7867bd8b7da32ef59fce9431e0bc00f0679a3f69
-claude/en-en/isolated	.alespec-docs/00-START-HERE.md	9f2d160f3b8706761ea8f030174669795a2fd2baa5867f54c69be1f7b64ea621
+claude/en-en/isolated	.alespec-docs/00-START-HERE.md	6a4ddfc7e715ec2f0e0dc3dc3f5670bbc38f698618a6bcb03091876f4e0555df
 claude/en-en/isolated	.alespec-docs/README.md	89ef4bf87292b0c0073c147ca01010ff1f419d40f125bb2a4faa7075e4fcdfb3
 claude/en-en/isolated	.alespec-docs/alespec-sdlc.md	94923358adc93d7f7f6b4d99c10914aeba8ee45afa9d4d8f1219c606519a8344
 claude/en-en/isolated	.alespec-docs/assets/worktree-vscode-source-control.png	1b5a99b8f67d352a3723b313a00df9d8315b11c42d3603a3a65f2f518d83bb40
@@ -1250,7 +1250,7 @@ claude/en-hu/copilot	.ci/ci-status.sh	dc5a7c35819413b2f9a7ff4a7867bd8b7da32ef59f
 claude/en-hu/cursor	.ci/ci-run-review-merge.sh	da45e315970ce37e7dde64f99c9c0c55b91b9eb5b0cd151f2fcd9357a2dde84c
 claude/en-hu/cursor	.ci/ci-run-skill.sh	9efb742ecf0cf396cc2eced2b8ddd79c1d45694a4cbeee9a1f347383c250a046
 claude/en-hu/cursor	.ci/ci-status.sh	dc5a7c35819413b2f9a7ff4a7867bd8b7da32ef59fce9431e0bc00f0679a3f69
-claude/en-hu/isolated	.alespec-docs/00-KEZDD-ITT.md	b60cc76babff5ebc85db94c32d88969357d360320433b560f2571589eb1fc25c
+claude/en-hu/isolated	.alespec-docs/00-KEZDD-ITT.md	c288a7b089e477910e7978ba60e8f7a32a7f68e14dcae40c01f5785e360ef859
 claude/en-hu/isolated	.alespec-docs/README.md	267bec0550048822391d637973a12e86560c34b6b1ac7bb4a027e87d9dfa285d
 claude/en-hu/isolated	.alespec-docs/alespec-sdlc.md	c441a34d503256b893ddf188089c708155cc110534e24615e9fb7faf3ab00726
 claude/en-hu/isolated	.alespec-docs/assets/worktree-vscode-source-control.png	1b5a99b8f67d352a3723b313a00df9d8315b11c42d3603a3a65f2f518d83bb40
@@ -1388,7 +1388,7 @@ claude/hu-en/copilot	.ci/ci-status.sh	dc5a7c35819413b2f9a7ff4a7867bd8b7da32ef59f
 claude/hu-en/cursor	.ci/ci-run-review-merge.sh	da45e315970ce37e7dde64f99c9c0c55b91b9eb5b0cd151f2fcd9357a2dde84c
 claude/hu-en/cursor	.ci/ci-run-skill.sh	203e0bb4028ec8701393fd8954a5118c415572b155a90e8e2388bea15f82b2f8
 claude/hu-en/cursor	.ci/ci-status.sh	dc5a7c35819413b2f9a7ff4a7867bd8b7da32ef59fce9431e0bc00f0679a3f69
-claude/hu-en/isolated	.alespec-docs/00-START-HERE.md	9f2d160f3b8706761ea8f030174669795a2fd2baa5867f54c69be1f7b64ea621
+claude/hu-en/isolated	.alespec-docs/00-START-HERE.md	6a4ddfc7e715ec2f0e0dc3dc3f5670bbc38f698618a6bcb03091876f4e0555df
 claude/hu-en/isolated	.alespec-docs/README.md	89ef4bf87292b0c0073c147ca01010ff1f419d40f125bb2a4faa7075e4fcdfb3
 claude/hu-en/isolated	.alespec-docs/alespec-sdlc.md	94923358adc93d7f7f6b4d99c10914aeba8ee45afa9d4d8f1219c606519a8344
 claude/hu-en/isolated	.alespec-docs/assets/worktree-vscode-source-control.png	1b5a99b8f67d352a3723b313a00df9d8315b11c42d3603a3a65f2f518d83bb40
@@ -1526,7 +1526,7 @@ claude/hu-hu/copilot	.ci/ci-status.sh	dc5a7c35819413b2f9a7ff4a7867bd8b7da32ef59f
 claude/hu-hu/cursor	.ci/ci-run-review-merge.sh	da45e315970ce37e7dde64f99c9c0c55b91b9eb5b0cd151f2fcd9357a2dde84c
 claude/hu-hu/cursor	.ci/ci-run-skill.sh	203e0bb4028ec8701393fd8954a5118c415572b155a90e8e2388bea15f82b2f8
 claude/hu-hu/cursor	.ci/ci-status.sh	dc5a7c35819413b2f9a7ff4a7867bd8b7da32ef59fce9431e0bc00f0679a3f69
-claude/hu-hu/isolated	.alespec-docs/00-KEZDD-ITT.md	b60cc76babff5ebc85db94c32d88969357d360320433b560f2571589eb1fc25c
+claude/hu-hu/isolated	.alespec-docs/00-KEZDD-ITT.md	c288a7b089e477910e7978ba60e8f7a32a7f68e14dcae40c01f5785e360ef859
 claude/hu-hu/isolated	.alespec-docs/README.md	267bec0550048822391d637973a12e86560c34b6b1ac7bb4a027e87d9dfa285d
 claude/hu-hu/isolated	.alespec-docs/alespec-sdlc.md	c441a34d503256b893ddf188089c708155cc110534e24615e9fb7faf3ab00726
 claude/hu-hu/isolated	.alespec-docs/assets/worktree-vscode-source-control.png	1b5a99b8f67d352a3723b313a00df9d8315b11c42d3603a3a65f2f518d83bb40
@@ -1690,7 +1690,7 @@ codex/en-en/isolated	.agents/skills/as-small-change/SKILL.md	23f9dbb180b685a2e49
 codex/en-en/isolated	.agents/skills/as-synchronize-cycle/SKILL.md	3b26531ce50ab882ba20dc793fc87d68219fdac6367375cb1185045b8c94c843
 codex/en-en/isolated	.agents/skills/as-validate-quick-flow/SKILL.md	cfc207d93e876156b7f823ab0db5622789638697c69b7895a1fb6cb012bd50d5
 codex/en-en/isolated	.agents/skills/as-version/SKILL.md	6ee4103f1be8b9c394c13d059383dc9672867fc57a6955ee3f0ae567c8b9d697
-codex/en-en/isolated	.alespec-docs/00-START-HERE.md	9f2d160f3b8706761ea8f030174669795a2fd2baa5867f54c69be1f7b64ea621
+codex/en-en/isolated	.alespec-docs/00-START-HERE.md	6a4ddfc7e715ec2f0e0dc3dc3f5670bbc38f698618a6bcb03091876f4e0555df
 codex/en-en/isolated	.alespec-docs/README.md	89ef4bf87292b0c0073c147ca01010ff1f419d40f125bb2a4faa7075e4fcdfb3
 codex/en-en/isolated	.alespec-docs/alespec-sdlc.md	94923358adc93d7f7f6b4d99c10914aeba8ee45afa9d4d8f1219c606519a8344
 codex/en-en/isolated	.alespec-docs/assets/worktree-vscode-source-control.png	1b5a99b8f67d352a3723b313a00df9d8315b11c42d3603a3a65f2f518d83bb40
@@ -1827,7 +1827,7 @@ codex/en-hu/isolated	.agents/skills/as-small-change/SKILL.md	08824dfe1a4068f5067
 codex/en-hu/isolated	.agents/skills/as-synchronize-cycle/SKILL.md	ea31a53c3914b4ed5eccba0cdb3e1e72543ffd60bd67f5fbf997d82e105a430c
 codex/en-hu/isolated	.agents/skills/as-validate-quick-flow/SKILL.md	5e664ccc3cb7ed28ae0db684661de2dbb0f7393142ecc6493ea756ae7bfefd65
 codex/en-hu/isolated	.agents/skills/as-version/SKILL.md	93b7511353acfbbc40f7c31e93164ed75e6e9cc30bd4f280a59cd77efd5e956f
-codex/en-hu/isolated	.alespec-docs/00-KEZDD-ITT.md	b60cc76babff5ebc85db94c32d88969357d360320433b560f2571589eb1fc25c
+codex/en-hu/isolated	.alespec-docs/00-KEZDD-ITT.md	c288a7b089e477910e7978ba60e8f7a32a7f68e14dcae40c01f5785e360ef859
 codex/en-hu/isolated	.alespec-docs/README.md	267bec0550048822391d637973a12e86560c34b6b1ac7bb4a027e87d9dfa285d
 codex/en-hu/isolated	.alespec-docs/alespec-sdlc.md	c441a34d503256b893ddf188089c708155cc110534e24615e9fb7faf3ab00726
 codex/en-hu/isolated	.alespec-docs/assets/worktree-vscode-source-control.png	1b5a99b8f67d352a3723b313a00df9d8315b11c42d3603a3a65f2f518d83bb40
@@ -1964,7 +1964,7 @@ codex/hu-en/isolated	.agents/skills/as-small-change/SKILL.md	a20e994f5d5c3c5a0b4
 codex/hu-en/isolated	.agents/skills/as-synchronize-cycle/SKILL.md	274f1e6c401d5a4b8bec390b52283f96f808f683203a6a0fa2c0b21eb2efbf0e
 codex/hu-en/isolated	.agents/skills/as-validate-quick-flow/SKILL.md	da30648713b43cd24d9bb564ddf51a0f4162661cd81e489f7e83d308901aff41
 codex/hu-en/isolated	.agents/skills/as-version/SKILL.md	29caebb9918788733e232fa704a5fa82a8fc2cbcb1e5d9d772891199b6ad71e9
-codex/hu-en/isolated	.alespec-docs/00-START-HERE.md	9f2d160f3b8706761ea8f030174669795a2fd2baa5867f54c69be1f7b64ea621
+codex/hu-en/isolated	.alespec-docs/00-START-HERE.md	6a4ddfc7e715ec2f0e0dc3dc3f5670bbc38f698618a6bcb03091876f4e0555df
 codex/hu-en/isolated	.alespec-docs/README.md	89ef4bf87292b0c0073c147ca01010ff1f419d40f125bb2a4faa7075e4fcdfb3
 codex/hu-en/isolated	.alespec-docs/alespec-sdlc.md	94923358adc93d7f7f6b4d99c10914aeba8ee45afa9d4d8f1219c606519a8344
 codex/hu-en/isolated	.alespec-docs/assets/worktree-vscode-source-control.png	1b5a99b8f67d352a3723b313a00df9d8315b11c42d3603a3a65f2f518d83bb40
@@ -2101,7 +2101,7 @@ codex/hu-hu/isolated	.agents/skills/as-small-change/SKILL.md	f2bba184292c6f2e63a
 codex/hu-hu/isolated	.agents/skills/as-synchronize-cycle/SKILL.md	ac36aea64ccb9edcbf2d413fe1528db0f5492675320cbc604e515f4f1326bdc8
 codex/hu-hu/isolated	.agents/skills/as-validate-quick-flow/SKILL.md	661fa0824692bfc85a4d37c9171abb1c30a34d608dfa9118fc62da42420507b3
 codex/hu-hu/isolated	.agents/skills/as-version/SKILL.md	e11a177d707cb1e7e66d9e08b36a2018063debe02fb7d28a39d0e900b04bf5b7
-codex/hu-hu/isolated	.alespec-docs/00-KEZDD-ITT.md	b60cc76babff5ebc85db94c32d88969357d360320433b560f2571589eb1fc25c
+codex/hu-hu/isolated	.alespec-docs/00-KEZDD-ITT.md	c288a7b089e477910e7978ba60e8f7a32a7f68e14dcae40c01f5785e360ef859
 codex/hu-hu/isolated	.alespec-docs/README.md	267bec0550048822391d637973a12e86560c34b6b1ac7bb4a027e87d9dfa285d
 codex/hu-hu/isolated	.alespec-docs/alespec-sdlc.md	c441a34d503256b893ddf188089c708155cc110534e24615e9fb7faf3ab00726
 codex/hu-hu/isolated	.alespec-docs/assets/worktree-vscode-source-control.png	1b5a99b8f67d352a3723b313a00df9d8315b11c42d3603a3a65f2f518d83bb40
@@ -2212,7 +2212,7 @@ copilot/en-en/copilot	.ci/ci-status.sh	dc5a7c35819413b2f9a7ff4a7867bd8b7da32ef59
 copilot/en-en/cursor	.ci/ci-run-review-merge.sh	da45e315970ce37e7dde64f99c9c0c55b91b9eb5b0cd151f2fcd9357a2dde84c
 copilot/en-en/cursor	.ci/ci-run-skill.sh	9efb742ecf0cf396cc2eced2b8ddd79c1d45694a4cbeee9a1f347383c250a046
 copilot/en-en/cursor	.ci/ci-status.sh	dc5a7c35819413b2f9a7ff4a7867bd8b7da32ef59fce9431e0bc00f0679a3f69
-copilot/en-en/isolated	.alespec-docs/00-START-HERE.md	9f2d160f3b8706761ea8f030174669795a2fd2baa5867f54c69be1f7b64ea621
+copilot/en-en/isolated	.alespec-docs/00-START-HERE.md	6a4ddfc7e715ec2f0e0dc3dc3f5670bbc38f698618a6bcb03091876f4e0555df
 copilot/en-en/isolated	.alespec-docs/README.md	89ef4bf87292b0c0073c147ca01010ff1f419d40f125bb2a4faa7075e4fcdfb3
 copilot/en-en/isolated	.alespec-docs/alespec-sdlc.md	94923358adc93d7f7f6b4d99c10914aeba8ee45afa9d4d8f1219c606519a8344
 copilot/en-en/isolated	.alespec-docs/assets/worktree-vscode-source-control.png	1b5a99b8f67d352a3723b313a00df9d8315b11c42d3603a3a65f2f518d83bb40
@@ -2351,7 +2351,7 @@ copilot/en-hu/copilot	.ci/ci-status.sh	dc5a7c35819413b2f9a7ff4a7867bd8b7da32ef59
 copilot/en-hu/cursor	.ci/ci-run-review-merge.sh	da45e315970ce37e7dde64f99c9c0c55b91b9eb5b0cd151f2fcd9357a2dde84c
 copilot/en-hu/cursor	.ci/ci-run-skill.sh	9efb742ecf0cf396cc2eced2b8ddd79c1d45694a4cbeee9a1f347383c250a046
 copilot/en-hu/cursor	.ci/ci-status.sh	dc5a7c35819413b2f9a7ff4a7867bd8b7da32ef59fce9431e0bc00f0679a3f69
-copilot/en-hu/isolated	.alespec-docs/00-KEZDD-ITT.md	b60cc76babff5ebc85db94c32d88969357d360320433b560f2571589eb1fc25c
+copilot/en-hu/isolated	.alespec-docs/00-KEZDD-ITT.md	c288a7b089e477910e7978ba60e8f7a32a7f68e14dcae40c01f5785e360ef859
 copilot/en-hu/isolated	.alespec-docs/README.md	267bec0550048822391d637973a12e86560c34b6b1ac7bb4a027e87d9dfa285d
 copilot/en-hu/isolated	.alespec-docs/alespec-sdlc.md	c441a34d503256b893ddf188089c708155cc110534e24615e9fb7faf3ab00726
 copilot/en-hu/isolated	.alespec-docs/assets/worktree-vscode-source-control.png	1b5a99b8f67d352a3723b313a00df9d8315b11c42d3603a3a65f2f518d83bb40
@@ -2490,7 +2490,7 @@ copilot/hu-en/copilot	.ci/ci-status.sh	dc5a7c35819413b2f9a7ff4a7867bd8b7da32ef59
 copilot/hu-en/cursor	.ci/ci-run-review-merge.sh	da45e315970ce37e7dde64f99c9c0c55b91b9eb5b0cd151f2fcd9357a2dde84c
 copilot/hu-en/cursor	.ci/ci-run-skill.sh	203e0bb4028ec8701393fd8954a5118c415572b155a90e8e2388bea15f82b2f8
 copilot/hu-en/cursor	.ci/ci-status.sh	dc5a7c35819413b2f9a7ff4a7867bd8b7da32ef59fce9431e0bc00f0679a3f69
-copilot/hu-en/isolated	.alespec-docs/00-START-HERE.md	9f2d160f3b8706761ea8f030174669795a2fd2baa5867f54c69be1f7b64ea621
+copilot/hu-en/isolated	.alespec-docs/00-START-HERE.md	6a4ddfc7e715ec2f0e0dc3dc3f5670bbc38f698618a6bcb03091876f4e0555df
 copilot/hu-en/isolated	.alespec-docs/README.md	89ef4bf87292b0c0073c147ca01010ff1f419d40f125bb2a4faa7075e4fcdfb3
 copilot/hu-en/isolated	.alespec-docs/alespec-sdlc.md	94923358adc93d7f7f6b4d99c10914aeba8ee45afa9d4d8f1219c606519a8344
 copilot/hu-en/isolated	.alespec-docs/assets/worktree-vscode-source-control.png	1b5a99b8f67d352a3723b313a00df9d8315b11c42d3603a3a65f2f518d83bb40
@@ -2629,7 +2629,7 @@ copilot/hu-hu/copilot	.ci/ci-status.sh	dc5a7c35819413b2f9a7ff4a7867bd8b7da32ef59
 copilot/hu-hu/cursor	.ci/ci-run-review-merge.sh	da45e315970ce37e7dde64f99c9c0c55b91b9eb5b0cd151f2fcd9357a2dde84c
 copilot/hu-hu/cursor	.ci/ci-run-skill.sh	203e0bb4028ec8701393fd8954a5118c415572b155a90e8e2388bea15f82b2f8
 copilot/hu-hu/cursor	.ci/ci-status.sh	dc5a7c35819413b2f9a7ff4a7867bd8b7da32ef59fce9431e0bc00f0679a3f69
-copilot/hu-hu/isolated	.alespec-docs/00-KEZDD-ITT.md	b60cc76babff5ebc85db94c32d88969357d360320433b560f2571589eb1fc25c
+copilot/hu-hu/isolated	.alespec-docs/00-KEZDD-ITT.md	c288a7b089e477910e7978ba60e8f7a32a7f68e14dcae40c01f5785e360ef859
 copilot/hu-hu/isolated	.alespec-docs/README.md	267bec0550048822391d637973a12e86560c34b6b1ac7bb4a027e87d9dfa285d
 copilot/hu-hu/isolated	.alespec-docs/alespec-sdlc.md	c441a34d503256b893ddf188089c708155cc110534e24615e9fb7faf3ab00726
 copilot/hu-hu/isolated	.alespec-docs/assets/worktree-vscode-source-control.png	1b5a99b8f67d352a3723b313a00df9d8315b11c42d3603a3a65f2f518d83bb40
@@ -2768,7 +2768,7 @@ cursor/en-en/copilot	.ci/ci-status.sh	dc5a7c35819413b2f9a7ff4a7867bd8b7da32ef59f
 cursor/en-en/cursor	.ci/ci-run-review-merge.sh	da45e315970ce37e7dde64f99c9c0c55b91b9eb5b0cd151f2fcd9357a2dde84c
 cursor/en-en/cursor	.ci/ci-run-skill.sh	9efb742ecf0cf396cc2eced2b8ddd79c1d45694a4cbeee9a1f347383c250a046
 cursor/en-en/cursor	.ci/ci-status.sh	dc5a7c35819413b2f9a7ff4a7867bd8b7da32ef59fce9431e0bc00f0679a3f69
-cursor/en-en/isolated	.alespec-docs/00-START-HERE.md	9f2d160f3b8706761ea8f030174669795a2fd2baa5867f54c69be1f7b64ea621
+cursor/en-en/isolated	.alespec-docs/00-START-HERE.md	6a4ddfc7e715ec2f0e0dc3dc3f5670bbc38f698618a6bcb03091876f4e0555df
 cursor/en-en/isolated	.alespec-docs/README.md	89ef4bf87292b0c0073c147ca01010ff1f419d40f125bb2a4faa7075e4fcdfb3
 cursor/en-en/isolated	.alespec-docs/alespec-sdlc.md	94923358adc93d7f7f6b4d99c10914aeba8ee45afa9d4d8f1219c606519a8344
 cursor/en-en/isolated	.alespec-docs/assets/worktree-vscode-source-control.png	1b5a99b8f67d352a3723b313a00df9d8315b11c42d3603a3a65f2f518d83bb40
@@ -2905,7 +2905,7 @@ cursor/en-hu/copilot	.ci/ci-status.sh	dc5a7c35819413b2f9a7ff4a7867bd8b7da32ef59f
 cursor/en-hu/cursor	.ci/ci-run-review-merge.sh	da45e315970ce37e7dde64f99c9c0c55b91b9eb5b0cd151f2fcd9357a2dde84c
 cursor/en-hu/cursor	.ci/ci-run-skill.sh	9efb742ecf0cf396cc2eced2b8ddd79c1d45694a4cbeee9a1f347383c250a046
 cursor/en-hu/cursor	.ci/ci-status.sh	dc5a7c35819413b2f9a7ff4a7867bd8b7da32ef59fce9431e0bc00f0679a3f69
-cursor/en-hu/isolated	.alespec-docs/00-KEZDD-ITT.md	b60cc76babff5ebc85db94c32d88969357d360320433b560f2571589eb1fc25c
+cursor/en-hu/isolated	.alespec-docs/00-KEZDD-ITT.md	c288a7b089e477910e7978ba60e8f7a32a7f68e14dcae40c01f5785e360ef859
 cursor/en-hu/isolated	.alespec-docs/README.md	267bec0550048822391d637973a12e86560c34b6b1ac7bb4a027e87d9dfa285d
 cursor/en-hu/isolated	.alespec-docs/alespec-sdlc.md	c441a34d503256b893ddf188089c708155cc110534e24615e9fb7faf3ab00726
 cursor/en-hu/isolated	.alespec-docs/assets/worktree-vscode-source-control.png	1b5a99b8f67d352a3723b313a00df9d8315b11c42d3603a3a65f2f518d83bb40
@@ -3042,7 +3042,7 @@ cursor/hu-en/copilot	.ci/ci-status.sh	dc5a7c35819413b2f9a7ff4a7867bd8b7da32ef59f
 cursor/hu-en/cursor	.ci/ci-run-review-merge.sh	da45e315970ce37e7dde64f99c9c0c55b91b9eb5b0cd151f2fcd9357a2dde84c
 cursor/hu-en/cursor	.ci/ci-run-skill.sh	203e0bb4028ec8701393fd8954a5118c415572b155a90e8e2388bea15f82b2f8
 cursor/hu-en/cursor	.ci/ci-status.sh	dc5a7c35819413b2f9a7ff4a7867bd8b7da32ef59fce9431e0bc00f0679a3f69
-cursor/hu-en/isolated	.alespec-docs/00-START-HERE.md	9f2d160f3b8706761ea8f030174669795a2fd2baa5867f54c69be1f7b64ea621
+cursor/hu-en/isolated	.alespec-docs/00-START-HERE.md	6a4ddfc7e715ec2f0e0dc3dc3f5670bbc38f698618a6bcb03091876f4e0555df
 cursor/hu-en/isolated	.alespec-docs/README.md	89ef4bf87292b0c0073c147ca01010ff1f419d40f125bb2a4faa7075e4fcdfb3
 cursor/hu-en/isolated	.alespec-docs/alespec-sdlc.md	94923358adc93d7f7f6b4d99c10914aeba8ee45afa9d4d8f1219c606519a8344
 cursor/hu-en/isolated	.alespec-docs/assets/worktree-vscode-source-control.png	1b5a99b8f67d352a3723b313a00df9d8315b11c42d3603a3a65f2f518d83bb40
@@ -3179,7 +3179,7 @@ cursor/hu-hu/copilot	.ci/ci-status.sh	dc5a7c35819413b2f9a7ff4a7867bd8b7da32ef59f
 cursor/hu-hu/cursor	.ci/ci-run-review-merge.sh	da45e315970ce37e7dde64f99c9c0c55b91b9eb5b0cd151f2fcd9357a2dde84c
 cursor/hu-hu/cursor	.ci/ci-run-skill.sh	203e0bb4028ec8701393fd8954a5118c415572b155a90e8e2388bea15f82b2f8
 cursor/hu-hu/cursor	.ci/ci-status.sh	dc5a7c35819413b2f9a7ff4a7867bd8b7da32ef59fce9431e0bc00f0679a3f69
-cursor/hu-hu/isolated	.alespec-docs/00-KEZDD-ITT.md	b60cc76babff5ebc85db94c32d88969357d360320433b560f2571589eb1fc25c
+cursor/hu-hu/isolated	.alespec-docs/00-KEZDD-ITT.md	c288a7b089e477910e7978ba60e8f7a32a7f68e14dcae40c01f5785e360ef859
 cursor/hu-hu/isolated	.alespec-docs/README.md	267bec0550048822391d637973a12e86560c34b6b1ac7bb4a027e87d9dfa285d
 cursor/hu-hu/isolated	.alespec-docs/alespec-sdlc.md	c441a34d503256b893ddf188089c708155cc110534e24615e9fb7faf3ab00726
 cursor/hu-hu/isolated	.alespec-docs/assets/worktree-vscode-source-control.png	1b5a99b8f67d352a3723b313a00df9d8315b11c42d3603a3a65f2f518d83bb40

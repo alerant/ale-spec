@@ -2358,9 +2358,9 @@ def install_alespec_docs(src_dir, dest_path):
         if f.is_file():
             write_tracked(dest / "assets" / rel, f.read_bytes())
     info = source_version(src_dir)
+    # csak a verzió (címke, vagy snapshotnál a `git describe` alakja): az ág neve leválasztott
+    # HEAD-nél (CI-checkout, worktree) hiányzik — a fájl tartalma ne függjön a checkout módjától
     version = info.get("version") or "unknown"
-    if info.get("snapshot") and info.get("branch"):
-        version += f" ({info['branch']} @ {(info.get('commit') or '')[:7]})"
     body = _read_shared_include(src_dir, "lang/alespec-docs.md#indulo-fajl").replace("{version}", version)
     write_tracked(dest / start, body.rstrip("\n") + "\n")
 
