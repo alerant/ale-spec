@@ -697,6 +697,120 @@ def _missing_section(ctx):
     return done(ctx, problems)
 
 
+# ── a quick-flow visszatérési kapuja és a PE1 gépi őre ───────────────────────
+
+QF = "cycle-02_quick-flow_fix"
+QFC = f"specs/{QF}"
+
+
+def _qf_repo(ctx, vcs=True):
+    return project(ctx, conventions(vcs=vcs), vcs=vcs, cycle=QF,
+                   files={"specs/roadmap.md": "# Roadmap\n", "src/app.py": "x = 1\n"},
+                   branch=f"feature/{QF}" if vcs else None)
+
+
+def _qf_doc(root, name, status):
+    (root / QFC / name).write_text(f"# {name}\n\n**Státusz:** {status}\n\nx\n", encoding="utf-8")
+
+
+def _qf_commit(ctx, root, phase, msg):
+    r = _pcm(ctx, root, "--phase", phase, "--cycle", QFC, "--message", msg)
+    return r
+
+
+def _mac_qf(ctx, root, *extra, env=None):
+    return script(ctx, "main-ahead-check.py", "--skill", "as-quick-flow", "--cycle", QFC, *extra,
+                  cwd=root, env=env)
+
+
+def _qf_return_gate(ctx):
+    """E19 (a), (b), (e)–(g): a belépő visszatéréskor a `RESUME:` sorból folytat; az
+    1–2. fázisban a ciklusmappán kívüli változásra megáll (`--keep`-pel átmegy); a 3.
+    fázisban és a 3. fázisból való visszalépésnél nem; új ciklusnál nem fut."""
+    problems = []
+    root = _qf_repo(ctx)
+    r = _mac_qf(ctx, root)                                    # (e) új ciklus
+    if r.returncode != 0 or "RESUME:" in r.stdout:
+        problems.append(f"(e) új ciklus: rc={r.returncode} — {(r.stdout + r.stderr).strip()[-200:]}")
+    _qf_doc(root, "spec-plan.md", "Task írásra kész")
+    r = _qf_commit(ctx, root, "quick-flow-1", "QF: spec-plan jóváhagyva")
+    if r.returncode != 0:
+        problems.append(f"quick-flow-1: rc={r.returncode} — {(r.stdout + r.stderr).strip()[-200:]}")
+    _qf_doc(root, "tasks.md", "Piszkozat")
+    (root / "src" / "app.py").write_text("x = 2\n", encoding="utf-8")
+    r = _mac_qf(ctx, root)                                    # (a) a 2. fázisban kód
+    expect(r, 1, "RESUME:", "2. fázis", "src/app.py", "--keep <fájl>", problems=problems, label="(a)")
+    r = _mac_qf(ctx, root, "--keep", "src/app.py")
+    expect(r, 0, "RESUME:", problems=problems, label="(a) --keep")
+    (root / "src" / "app.py").write_text("x = 1\n", encoding="utf-8")
+    _qf_doc(root, "tasks.md", "Implementálásra kész")
+    r = _qf_commit(ctx, root, "quick-flow-2", "QF: tasks jóváhagyva")
+    if r.returncode != 0:
+        problems.append(f"quick-flow-2: rc={r.returncode} — {(r.stdout + r.stderr).strip()[-200:]}")
+    (root / "src" / "app.py").write_text("x = 3\n", encoding="utf-8")
+    r = _mac_qf(ctx, root)                                    # (b) 3. fázis, piszkos fa
+    expect(r, 0, "RESUME:", "3. fázis", problems=problems, label="(b)")
+    _qf_doc(root, "spec-plan.md", "Piszkozat")
+    r = _mac_qf(ctx, root)                                    # (f) visszalépés a 3. fázisból
+    expect(r, 0, "RESUME:", "3. fázisból visszalépett", problems=problems, label="(f)")
+    _qf_doc(root, "spec-plan.md", "Task írásra kész")
+    for status, needle in (("Validálásra kész", "/as-validate-quick-flow"), ("Kész", "lezárva")):
+        _qf_doc(root, "tasks.md", status)                     # (g)
+        r = _mac_qf(ctx, root)
+        expect(r, 0, "RESUME:", needle, problems=problems, label=f"(g) {status}")
+    r = _mac_qf(ctx, root, env={"AS_CI_RUN": "1"})            # (h) CI
+    if r.returncode != 0 or "RESUME:" in r.stdout:
+        problems.append(f"(h) CI: rc={r.returncode} — {(r.stdout + r.stderr).strip()[-200:]}")
+    return done(ctx, problems)
+
+
+def _qf_return_no_vcs(ctx):
+    """E19 (h): No-VCS-ben csak a `RESUME:` sor fut, megállás nincs."""
+    root = _qf_repo(ctx, vcs=False)
+    _qf_doc(root, "spec-plan.md", "Task írásra kész")
+    _qf_doc(root, "tasks.md", "Piszkozat")
+    (root / "src" / "app.py").write_text("x = 2\n", encoding="utf-8")
+    problems = []
+    r = _mac_qf(ctx, root)
+    expect(r, 0, "RESUME:", "2. fázis", problems=problems, label="No-VCS")
+    return done(ctx, problems)
+
+
+def _qf_pe1(ctx):
+    """E19 (c), (d), (d2): a `quick-flow-1` megáll az első jóváhagyás előtt keletkezett
+    (`git add`-dal felvett) `tasks.md`-n; a 3. és a 2. fázisból való visszalépés átmegy."""
+    problems = []
+    root = _qf_repo(ctx)
+    _qf_doc(root, "spec-plan.md", "Task írásra kész")
+    _qf_doc(root, "tasks.md", "Piszkozat")
+    git(root, "add", f"{QFC}/tasks.md")
+    head = git(root, "rev-parse", "HEAD").stdout.strip()
+    r = _qf_commit(ctx, root, "quick-flow-1", "QF: spec-plan jóváhagyva")      # (c)
+    expect(r, 1, f"{QFC}/tasks.md", problems=problems, label="(c) idő előtti tasks.md")
+    if git(root, "rev-parse", "HEAD").stdout.strip() != head:
+        problems.append("(c): commit készült")
+    git(root, "rm", "-q", "--cached", f"{QFC}/tasks.md")
+    (root / QFC / "tasks.md").unlink()
+    r = _qf_commit(ctx, root, "quick-flow-1", "QF: spec-plan jóváhagyva")
+    if r.returncode != 0:
+        problems.append(f"(c) törlés után: rc={r.returncode} — {(r.stdout + r.stderr).strip()[-200:]}")
+    _qf_doc(root, "spec-plan.md", "Piszkozat")                                 # (d2)
+    _qf_doc(root, "tasks.md", "Piszkozat")
+    _qf_doc(root, "spec-plan.md", "Task írásra kész")
+    r = _qf_commit(ctx, root, "quick-flow-1", "QF: spec-plan újra jóváhagyva")
+    if r.returncode != 0:
+        problems.append(f"(d2) visszalépés a 2. fázisból: rc={r.returncode} — {(r.stdout + r.stderr).strip()[-200:]}")
+    _qf_doc(root, "tasks.md", "Implementálásra kész")
+    _qf_commit(ctx, root, "quick-flow-2", "QF: tasks jóváhagyva")
+    _qf_doc(root, "spec-plan.md", "Task írásra kész")                          # (d)
+    (root / QFC / "spec-plan.md").write_text((root / QFC / "spec-plan.md").read_text(encoding="utf-8") + "módosítva\n",
+                                             encoding="utf-8")
+    r = _qf_commit(ctx, root, "quick-flow-1", "QF: spec-plan módosítva")
+    if r.returncode != 0:
+        problems.append(f"(d) visszalépés a 3. fázisból: rc={r.returncode} — {(r.stdout + r.stderr).strip()[-200:]}")
+    return done(ctx, problems)
+
+
 # ── cycle-status — a hibajegyek eredménye az „Eredmény” részben ──────────────
 
 JUNIT = ('<?xml version="1.0"?>\n<testsuite tests="3" failures="1" skipped="1">\n'
@@ -1105,6 +1219,9 @@ CASES = [
     ("test-substance-check/playwright", _tsc_playwright),
     ("failure-counter/under-test-report", _fc_misplaced),
     ("main-ahead-check/missing-section", _missing_section),
+    ("main-ahead-check/quick-flow-return", _qf_return_gate),
+    ("main-ahead-check/quick-flow-return-no-vcs", _qf_return_no_vcs),
+    ("phase-commit/quick-flow-pe1", _qf_pe1),
     ("round-log/items-file", _round_log_files),
     ("cycle-status/bug-results", _cs_bug_results),
     ("dod-check/evidence-label", _dod_evidence_label),
