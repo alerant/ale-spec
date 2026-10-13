@@ -24,12 +24,6 @@
 - bővíthetőség kitalálása 
 
 
-- ne legyenek egybeírt blokkok. olvashatatlan, mindig felsorolás legyen belőle. 
-- mikor a sped, plan1 és plan2 visszaküld egy korábbi lépésbe, honnan fogja tudnia korábbi lépés hogy mit kell csinálni: ehhez kell egy új artifact vagy egy új rész a spec-ben és plan-ben: pl: to-be-corrected. 
-- a plan-be kiderül a sepc hiányosság. Hogy térjünk vissza  spec íráshoz? 
-  - ki futtassa? 
-  - honnan tudja a spec író mivel kell bővíteni? (a)
-  - review agent-nek valahogy extension-el tudné kéne adni ügyfél sepcikus szabályokat. 
 
 - olyan skill, ami régi kódot kutat a spec és a plan fázisban? 
 - proejet alatt állítani az effort és modell ajánlásokat és szintet. 

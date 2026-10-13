@@ -20,7 +20,16 @@
 - [x] 3. téma felvéve: a visszaküldés oka (2.7)
 - [x] Q6 — külön fájl, a fogadó RO1-bemenete; a küldő szól, példa-paranccsal (`L23.1-D12`, `D14`, `D15`)
 - [x] Q7 — a név: `spec-input-from-next.md`, `plan-input-from-next.md`
-- [ ] validálás (`/asdev-validate-improvement improve-list23.1`)
+- [x] Q8 — Copilot régi ága: a `.github/instructions/as-*.instructions.md` név szerint törlendő (`L23.1-D3`)
+- [x] Q9 — a közös `.agents/skills`: kihagyja és megnevezi (`L23.1-D3`, `D5`)
+- [x] Q10 — a kérdés-sablon átírva egymás alatti alakra (`L23.1-D11`)
+- [x] Q11 — a küldő parancsa a fogadó mai argumentum-alakjával (`L23.1-D14`)
+- [x] Q12 — a záró teszt token nélkül marad (6.1)
+- [x] Q13 — a küldő tétele: PC3-kivétel, a fogadó zárócommitja viszi (`L23.1-D14`)
+- [x] Q14 — a küldő félkész dokumentuma: a munkafában marad, a PC3 kivétele általános (`L23.1-D14`)
+- [x] validálás (`/asdev-validate-improvement improve-list23.1`, 2026-10-13): 21 lelet, 16 javítva, 5 → Q8–Q12
+- [x] 2. validálási kör (2026-10-13): 15 lelet, 14 javítva, 1 → Q13
+- [x] 3. validálási kör (2026-10-13 / 2026-10-14): 4 lelet, 3 javítva, 1 → Q14; `Végrehajtásra kész`
 
 ## C. Végrehajtás
 
@@ -30,9 +39,26 @@
 - [ ] P4 — a `list-format.md` (`LS1`) közös blokk és a beemelése az írókba (hu + en)
 - [ ] P5 — a promptok artefaktum-mintái egymás alatti listára (hu + en), a besorolás a Naplóba
 - [ ] P6 — a visszaküldés: az `input-from-next.md` blokk és tétel-formátum, az RO1/RO3, a `02`–`04` küldő és fogadó helyei (hu + en)
-- [ ] P7 — a visszaküldés gépi őre: `analyze-gate-check.py` (`NX1`), `cycle-status.py`, T0-esetek
+- [ ] P7 — a visszaküldés gépi őre: `analyze-gate-check.py` (`NX4`, módonként szűrve), `cycle-status.py`, T0-esetek
 - [ ] P8 — a dokumentáció (9. szakasz), mindhárom téma, mindkét nyelven
 - [ ] P9 — a kör zárása: token nélküli záró teszt (a referencia-jegyzék elfogadásával), Napló, söprés, `Végrehajtás kész`
+
+### Elfogadási próbák
+
+- [ ] E1 — a `de10faf`-os telepítés `legacy=1 … conflicts=0`, a figyelmeztető sorral
+- [ ] E2 — egyetlen saját fájl: a küszöb alatt a mostani ütköző ág
+- [ ] E3 — az `--uninstall` régi telepítésen `legacy=1`, írás nélkül; a közös függvény
+- [ ] E4 — üres projektben az `--uninstall` „Nincs mit eltávolítani”
+- [ ] E5 — `T1-094`, `T1-085`, `T1-087` zöld (bats + Pester), `T0/completeness`
+- [ ] E6 — a záró söprés és a kötelező ellenőrzések
+- [ ] E7 — az életút a hat platformon (`T1-095`) és a kézi próba az öt régi platformon
+- [ ] E8 — a `list-format-check.py` találatai és tévedés-mentessége
+- [ ] E9 — a `phase-commit.py` kapuja csak az új sorokon
+- [ ] E10 — az `LS1` blokk az írókban; a quick-flow ≤ 445 sor
+- [ ] E11 — a minták átírva; a maradók a Naplóban
+- [ ] E12 — a `03b` küldése: tétel, értesítés, parancs
+- [ ] E13 — az `NX4` kapu módonként; a `cycle-status` kiírása
+- [ ] E14 — az RO1 negyedik bemenete, a markerek, a fogadó záró üzenete
 
 ## D. Beolvasztás
 
