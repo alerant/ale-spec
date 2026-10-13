@@ -53,6 +53,26 @@ git commit -am "chore: improvement-status — <listNN | bugfix-<slug>> Master me
 
 A `-tasks.md` D szakaszában a `chore: improvement-status` sor pipálva (ugyanebben a commitban).
 
+### Az issue-k lezárása
+
+```bash
+python3 improvements/scripts/improvement-gate.py issues <lista>    # a fejléc Forrás: sorának URL-jei
+```
+
+Üres kimenet → nincs teendő. `ZÁR` (`exit 1`) → a `Forrás:` sor egy eleme nem issue-URL: állj
+meg, és mondd meg, melyik. Különben a token ellenőrzése (`asdev-common.md` 5.), és **egy
+megerősítés után** issue-nként: lezárás `completed` okkal, komment a merge-commit rövid SHA-jával,
+és az `in-progress` címke levétele (ha nincs rajta, az nem hiba):
+
+```bash
+GH_TOKEN="$(gh_token ale-spec)" env -u GITHUB_TOKEN gh issue close <szám> -R berkiadamalerant/ale-spec --reason completed \
+  --comment "Javítva: \`<lista>\`, beolvasztva a main-be: <merge-sha>."
+GH_TOKEN="$(gh_token ale-spec)" env -u GITHUB_TOKEN gh issue edit <szám> -R berkiadamalerant/ale-spec --remove-label in-progress
+```
+
+Ha egy issue-nak csak egy része javult a körben, vagy egy része már korábban megszűnt, a komment
+ezt is kimondja (a lista mért állapota szerint).
+
 ## 3. Legyen-e kiadás?
 
 Magyarázd el a Felhasználónak: a kiadás egy `vA.B.C` címke a `main`-en és egy GitHub-release
@@ -93,7 +113,9 @@ A meta-prompt „GitHub-release” menete szerint, a választott `vX.Y.Z`-vel:
    GH_TOKEN="$(gh_token ale-spec)" env -u GITHUB_TOKEN gh release create vX.Y.Z --verify-tag --latest \
      --title "vX.Y.Z — <rövid cím>" --notes-file <jegyzet> -R berkiadamalerant/ale-spec
    ```
-6. a `-tasks.md` D szakaszában a release-döntés sora pipálva (ha a release után változik a
+6. ha a beolvasztáskor issue-k zárultak: egy további komment mindegyiken a verzióval
+   (`Kiadva: vX.Y.Z`), ugyanazzal a megerősítéssel;
+7. a `-tasks.md` D szakaszában a release-döntés sora pipálva (ha a release után változik a
    fájl, egy `chore: improvement-status` commit a `main`-en, push megerősítéssel).
 
 Ha a megerősítés elmarad, a címke és a commitok helyben maradnak — mondd meg, mi nincs kint.

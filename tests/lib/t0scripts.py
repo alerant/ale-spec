@@ -1415,6 +1415,38 @@ def _phase_close_effort(ctx):
     return done(ctx, problems)
 
 
+def _gate_issues(ctx):
+    """`improvement-gate.py issues`: a fejléc `Forrás:` sorának URL-jei; hibás elem → `exit 1`;
+    sor nélkül üres kimenet, `exit 0`; nem létező lista → `exit 2`."""
+    root = ctx.workdir / "repo"
+    cyc = root / "improvements" / "improvement-cycles"
+    cyc.mkdir(parents=True)
+    head = "# `list90` — x\n\n> **Állapot:** `Specifikáció alatt` (2026-10-13) — x\n> **Branch:** `improve-list90`\n"
+    (cyc / "improve-list90.md").write_text(
+        head + "> **Forrás:** https://github.com/o/r/issues/1, https://github.com/o/r/issues/22\n", encoding="utf-8")
+    (cyc / "improve-list91.md").write_text(head + "> **Forrás:** https://github.com/o/r/pull/3\n", encoding="utf-8")
+    (cyc / "improve-list92.md").write_text(head, encoding="utf-8")
+    gate = ROOT / "improvements" / "scripts" / "improvement-gate.py"
+
+    def run(arg):
+        return ctx.run([sys.executable, str(gate), "--root", str(root), "issues", arg],
+                       stdin_devnull=True, timeout=60)
+    problems = []
+    r = run("list90")
+    if r.returncode != 0 or r.stdout.split() != ["https://github.com/o/r/issues/1", "https://github.com/o/r/issues/22"]:
+        problems.append(f"jó sor: rc={r.returncode} — {r.stdout!r}")
+    r = run("list91")
+    if r.returncode != 1 or "ZÁR" not in r.stdout:
+        problems.append(f"hibás URL: rc={r.returncode} — {r.stdout!r}")
+    r = run("list92")
+    if r.returncode != 0 or r.stdout.strip():
+        problems.append(f"sor nélkül: rc={r.returncode} — {r.stdout!r}")
+    r = run("list93")
+    if r.returncode != 2:
+        problems.append(f"nem létező lista: rc={r.returncode}")
+    return done(ctx, problems)
+
+
 CASES = [
     ("main-ahead-check/old-format-add-cycles", _mac_old_format("as-add-cycles")),
     ("main-ahead-check/old-format-merge", _mac_old_format("as-merge")),
@@ -1454,6 +1486,7 @@ CASES = [
     ("alespec-issue/send-gate", _ai_send_gate),
     ("product-text-check/customer-names", _pt11),
     ("phase-close/copilot-effort", _phase_close_effort),
+    ("improvement-gate/issues", _gate_issues),
     ("product-text-check/description-length", _pt12),
     ("analyze-gate-check/terse-output", _ag_terse),
     ("install/on-demand-deps", _on_demand_deps),

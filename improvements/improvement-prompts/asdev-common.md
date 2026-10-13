@@ -33,7 +33,9 @@ folytatja. Ezért:
   (`improvements/improvement-status.md`). Promptot, scriptet, dokumentációt, telepítőt és a
   meta-promptot nem, akkor sem, ha a javítás egysoros. Mérni szabad és kell: `grep`,
   scriptek, próba-projekt a scratchpadben. Ha egy kérés végrehajtásnak hangzik („írjuk át”),
-  a változás a listába kerül.
+  a változás a listába kerül. Az issue életútjának GitHub-lépései (címke, komment, lezárás —
+  a felvételkor és a beolvasztáskor) nem fájl-írások, hanem kifelé ható lépések: mindig külön
+  megerősítéssel.
 - **Döntési kérdés előtt mindig elmagyarázod, miről szól:** melyik fájl, script vagy lépés,
   mikor fut, mi a két (három) út, és mindegyiknek mi a következménye. Egyszerre egy kérdés.
   Ha van ajánlásod, mondd meg, és indokold egy mondatban.
@@ -50,7 +52,7 @@ folytatja. Ezért:
 | a hibajavító listák | `improvements/improvement-cycles/bugfix-<ÉÉÉÉ-HH-NN>-<slug>.md` + `-tasks.md` |
 | az ág | `improve-listNN[.M]`, hibajavításnál `bugfix/<slug>` |
 | az állapot-tábla | `improvements/improvement-status.md` — `python3 improvements/scripts/improvement-status.py` (`--check`) |
-| a kapuk | `python3 improvements/scripts/improvement-gate.py next-number [--under N]`, `can-implement <lista>`, `can-merge <lista>` (zöld keret-teszt futást is kér erre a listára) |
+| a kapuk | `python3 improvements/scripts/improvement-gate.py next-number [--under N]`, `can-implement <lista>`, `can-merge <lista>` (zöld keret-teszt futást is kér erre a listára), `issues <lista>` (a fejléc `Forrás:` sorának issue-URL-jei) |
 | a keret tesztjei | `python3 tests/run-framework-test.py --auto --plan <lista>` (`--dry-run`: csak a hatókör) — `framework-development.md` 6. |
 | a meta-prompt | `improvements/meta-improve-prompts.md` |
 | a folyamat leírása | `improvements/framework-development.md` |
@@ -76,6 +78,10 @@ A `<slug>` kisbetű, szám és kötőjel (`[a-z0-9-]`), rövid, a hibát nevezi 
 A token helye és kiolvasása a meta-prompt „GitHub-release” bekezdésében áll (a `gh_token`
 függvény, `secrets/gh-api-key`, repónként egy bejegyzés: `ale-spec:`, `ale-spec-test:`); a
 token értékét **soha** ne írd ki, ne másold, ne tedd parancssori argumentumba.
+
+A GitHubot hívó skillek: az `asdev-create-spec-from-issue` (olvasás, címke, komment, a nem
+releváns issue zárása), az `asdev-create-improvement-spec` (csak issue-forrásnál: `in-progress`
+címke és komment), az `asdev-merge-and-release` (az issue-k zárása, a kiadás).
 
 **Minden GitHub-hívás előtt** ellenőrizd a tokent (a `<repo-kulcs>` `ale-spec` vagy
 `ale-spec-test`, a `<owner/repo>` a hívott repó):
@@ -105,6 +111,7 @@ echo "$hdr" | grep -iE '^HTTP |^github-authentication-token-expiration:'
 
 > **Állapot:** `Specifikáció alatt` (<ÉÉÉÉ-HH-NN>) — <egy félmondat>
 > **Branch:** `improve-listNN`
+> **Forrás:** <issue-URL>, <issue-URL>      (csak ha a kör forrása GitHub-issue; az `improvement-gate.py issues` olvassa)
 >
 > <a kör célja a Felhasználó szavaival, dátummal; honnan indul (`main` <sha>)>
 

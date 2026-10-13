@@ -9,6 +9,8 @@ Alparancsok:
   next-number --under N       az `N` alatt a következő szabad alsorszám (`N.M`)
   can-implement <lista>       indulhat-e (vagy folytatódhat-e) a végrehajtás
   can-merge <lista>           beolvasztható-e a kör
+  issues <lista>              a kör forrás-issue-i: a fejléc `> **Forrás:**` sorának URL-jei
+                              (soronként egy; sor nélkül üres kimenet)
 
 A `<lista>` lehet útvonal (`improvements/improvement-cycles/improve-list21.1.md`), fájlnév
 (`improve-list21.1.md`, `bugfix-2026-10-10-slug.md`) vagy rövid név (`list21.1`, `21.1`).
@@ -36,6 +38,10 @@ lista, a futás commitja az ág csúcsának őse (vagy maga a csúcs), azóta cs
 változtak (a lista, a `-tasks.md`, a `-validation.md`, az állapot-tábla), és a futáskor a
 munkafa tiszta volt, vagy csak ezek voltak piszkosak. A `tests/results/` gitignore-olt: a
 kapu azon a gépen és klónban fut, ahol a végrehajtás.
+
+`issues`: az első `HEADER_LINES` sorban keresi a `> **Forrás:** <URL>, <URL>…` sort (vesszővel
+elválasztva); minden elemnek `https://github.com/<owner>/<repo>/issues/<n>` alakúnak kell lennie,
+különben `ZÁR` (`exit 1`). Az `asdev-merge-and-release` ebből zárja az issue-kat a beolvasztáskor.
 
 Kilépő kód: 0 = a kapu átenged, 1 = a kapu zár (az ok a kimeneten), 2 = használati hiba.
 
@@ -287,6 +293,25 @@ def open_questions(path):
 
 # --- kapuk ------------------------------------------------------------------------------
 
+SOURCE_RE = re.compile(r"^>\s*\*\*Forrás:\*\*[ \t]*(.*)$")
+ISSUE_URL_RE = re.compile(r"^https://github\.com/[\w.-]+/[\w.-]+/issues/\d+$")
+
+
+def issues(root, path):
+    """A lista fejlécének `Forrás:` sorából az issue-URL-ek (soronként egy)."""
+    for line in path.read_text(encoding="utf-8").splitlines()[:HEADER_LINES]:
+        m = SOURCE_RE.match(line)
+        if not m:
+            continue
+        items = [x.strip() for x in m.group(1).split(",") if x.strip()]
+        bad = [x for x in items if not ISSUE_URL_RE.match(x)]
+        if bad:
+            raise Closed(f"a `Forrás:` sor eleme nem GitHub-issue URL: {', '.join(bad)} "
+                         f"(alak: https://github.com/<owner>/<repo>/issues/<n>)")
+        return "\n".join(items)
+    return ""
+
+
 def can_implement(root, path):
     st = status_of(path)
     if st not in ("Végrehajtásra kész", "Végrehajtás alatt"):
@@ -388,7 +413,7 @@ def main():
     sub = ap.add_subparsers(dest="cmd", required=True)
     nn = sub.add_parser("next-number")
     nn.add_argument("--under")
-    for name in ("can-implement", "can-merge"):
+    for name in ("can-implement", "can-merge", "issues"):
         sub.add_parser(name).add_argument("list")
     args = ap.parse_args()
     root = Path(args.root).resolve()
@@ -397,8 +422,10 @@ def main():
             print(next_number(root, args.under))
             return 0
         path = resolve_list(root, args.list)
-        fn = can_implement if args.cmd == "can-implement" else can_merge
-        print(fn(root, path))
+        fn = {"can-implement": can_implement, "can-merge": can_merge, "issues": issues}[args.cmd]
+        out = fn(root, path)
+        if out:
+            print(out)
         return 0
     except Closed as e:
         print(f"ZÁR: {e}")

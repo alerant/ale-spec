@@ -55,7 +55,9 @@ git switch -c improve-listNN      # a frissített main-ről
 Írd meg a listát és a `-tasks.md`-t a közös sablon (`asdev-common.md` 6.) szerint:
 
 - a fejléc két gépi sora: `` > **Állapot:** `Specifikáció alatt` (<ma>) — <félmondat> `` és
-  `` > **Branch:** `improve-listNN` ``;
+  `` > **Branch:** `improve-listNN` ``; ha a kör forrása GitHub-issue, utánuk a
+  `` > **Forrás:** <issue-URL>, <issue-URL> `` sor (a beolvasztáskor ebből zárulnak:
+  `improvement-gate.py issues <lista>`);
 - a cél a Felhasználó szavaival és a kiinduló `main` commitjával;
 - **2. A mért állapot**: mérj, mielőtt döntést írsz — `grep -n`, `wc -l`, a scriptek
   futtatása, szükség esetén próba a scratchpadben; fájl:sor hivatkozással. Ha a kör forrása
@@ -85,7 +87,17 @@ git add improvements/improvement-cycles/improve-listNN.md improvements/improveme
 git commit -m "docs: improve-listNN — felvétel"
 ```
 
-Push nincs. A specifikálás ezután is folytatódhat ebben a munkamenetben (kérdések,
+Push nincs. **Ha a kör forrása GitHub-issue** (`Forrás:` sor): a commit után, **egy megerősítés
+után** jelöld őket „folyamatban”-nak — a token ellenőrzése (`asdev-common.md` 5.), a hiányzó
+`in-progress` címke létrehozása, a címke és egy komment issue-nként:
+
+```bash
+GH_TOKEN="$(gh_token ale-spec)" env -u GITHUB_TOKEN gh label create in-progress -R berkiadamalerant/ale-spec   # ha hiányzik
+GH_TOKEN="$(gh_token ale-spec)" env -u GITHUB_TOKEN gh issue edit <szám> -R berkiadamalerant/ale-spec --add-label in-progress
+GH_TOKEN="$(gh_token ale-spec)" env -u GITHUB_TOKEN gh issue comment <szám> -R berkiadamalerant/ale-spec --body "Felvéve: \`improve-listNN\`, \`improvements/improvement-cycles/improve-listNN.md\`."
+```
+
+Ez nem fájl-írás, de kifelé ható lépés: nem nélkül kimarad. A specifikálás ezután is folytatódhat ebben a munkamenetben (kérdések,
 mérések, a lista bővítése) — a további változásokat a Felhasználó kérésére commitolod
 (`docs: improve-listNN — specifikáció: <mi változott>`).
 

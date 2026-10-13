@@ -18,7 +18,7 @@ improvements/
     agents/improvement-validator.md   az ellenőrző ágens forrása
   scripts/
     improvement-status.py      az állapot-tábla generálása és ellenőrzése
-    improvement-gate.py        a kapuk: next-number, can-implement, can-merge (zöld keret-teszt futással)
+    improvement-gate.py        a kapuk: next-number, can-implement, can-merge (zöld keret-teszt futással), issues (a Forrás: sor)
   meta-improve-prompts.md      a tudásbázis: a workflow, a prompt-fájlok, a tervezési elvek, a szabályok
   framework-development.md     a fejlesztési folyamat: a két szakasz, az ellenőrzések, a státuszok, a kiadás, a keret tesztjei
   improvement-status.md        generált tábla: melyik kör hol tart
@@ -39,10 +39,10 @@ improvements/
 |---|---|---|
 | `/asdev-create-improvement-spec [cél]` | frissíti a `main`-t, felajánlja a következő sorszámot (vagy egy alsorszámot), ágat nyit (`improve-listNN`), megírja a listát és a `-tasks.md`-t a Dokumentáció szakasszal, commitol | `Specifikáció alatt` |
 | `/asdev-report-bug [leírás]` | bekéri a hiba adatait, reprodukálja a mai `main`-en, `bugfix/<slug>` ágat nyit, javítási listát ír, commitol | `Specifikáció alatt` |
-| `/asdev-create-spec-from-issue <URL\|fájl>` | egy GitHub-issue-ból (vagy issue-fájlból) ugyanezt; a jelentés verzióját a mai `main`-nel veti össze; megerősítés után felteszi az issue címkéit | `Specifikáció alatt` |
+| `/asdev-create-spec-from-issue <URL\|fájl>` | egy GitHub-issue-ból (vagy issue-fájlból) ugyanezt; a jelentés verzióját a mai `main`-nel veti össze; megerősítés után felteszi az issue címkéit és az `in-progress` címkét egy „felvéve” kommenttel; a fejlécbe a `Forrás:` sor kerül | `Specifikáció alatt` |
 | `/asdev-validate-improvement <lista>` | az `improvement-validator` ágenssel friss szemmel ellenőrizteti a listát, a javíthatót javítja, a többit megkérdezi, commitol | `Végrehajtásra kész` |
 | `/asdev-impl-improvement-from-spec <lista>` | a kapu (`can-implement`) után csomagonként végrehajt, pipál, commitol; a kör végén a keret tesztjét futtatja a kör tervével (piros futással megáll); megszakadás után ugyanez a parancs folytatja | `Végrehajtás alatt` → `Végrehajtás kész` |
-| `/asdev-merge-and-release <lista>` | a kapu (`can-merge`, zöld keret-teszt futást is kér) után a `main`-be olvaszt, frissíti a táblát; kérésre kiadást készít verziószám-ajánlással; push és release csak megerősítéssel | `Master merge kész` |
+| `/asdev-merge-and-release <lista>` | a kapu (`can-merge`, zöld keret-teszt futást is kér) után a `main`-be olvaszt, frissíti a táblát; a lista `Forrás:` sorának issue-it lezárja (`completed`, komment a merge-SHA-val); kérésre kiadást készít verziószám-ajánlással; push, release és az issue-lépések csak megerősítéssel | `Master merge kész` |
 
 A skillek **csak kézi hívásra** futnak (`disable-model-invocation: true`) — magától egyik sem
 indul. A specifikáló skillek (`create`, `report-bug`, `from-issue`, `validate`) csak a kör
@@ -76,6 +76,7 @@ python3 improvements/scripts/improvement-status.py --check   # minden kör-commi
 python3 improvements/scripts/improvement-gate.py next-number [--under N]
 python3 improvements/scripts/improvement-gate.py can-implement <lista>
 python3 improvements/scripts/improvement-gate.py can-merge <lista>      # zöld tests/run-framework-test.py futást is kér erre a listára
+python3 improvements/scripts/improvement-gate.py issues <lista>         # a fejléc `Forrás:` sorának issue-URL-jei
 ```
 
 A folyamat részletei: `framework-development.md`; a szabályok és a tudásbázis:

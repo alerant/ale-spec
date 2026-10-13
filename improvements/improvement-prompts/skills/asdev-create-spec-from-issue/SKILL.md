@@ -50,7 +50,13 @@ A jelentés egy **telepített** verzióról szól, és azóta a keret változhat
 - a forrás megkeresése (`grep -n`, `git log -S`).
 
 **A listába a mért állapot kerül, nem a jelentés szövege.** Ha a hiba a mai `main`-en már nem
-jön elő, mondd meg (melyik commit javította), és kérdezd meg, kell-e mégis lista.
+jön elő, mondd meg (melyik commit javította), és kérdezd meg, kell-e mégis lista. Ha nem kell
+(„nem releváns / már javítva”), és a forrás URL volt: egy megerősítés után zárd le `not planned`
+okkal, kommenttel (melyik commit javította, vagy miért nem releváns):
+
+```bash
+GH_TOKEN="$(gh_token <repo-kulcs>)" env -u GITHUB_TOKEN gh issue close <szám> -R <owner/repo> --reason "not planned" --comment "<miért>"
+```
 
 ## 4. A `main`, az ág és a két fájl
 
@@ -62,8 +68,10 @@ git switch -c bugfix/<slug>
 
 A `<slug>`-ot az issue-ból ajánld (`[a-z0-9-]`, rövid), és kérdezd meg, jó-e. A lista
 (`improvements/improvement-cycles/bugfix-<ma>-<slug>.md`) és a `-tasks.md` a hibajavítás
-sablonja szerint; a fejléc után a forrás: az issue URL-je (vagy a fájl), a projekt kódja,
-a jelentés verziója. A Dokumentáció szakasz grep-méréssel; a 6.1 Tesztelés a `framework-test`
+sablonja szerint; a fejléc két gépi sora után a **`> **Forrás:** <issue-URL>`** sor (több
+issue-nál vesszővel; fájlból indulva a sor elmarad, a fájl útja a cél-bekezdésbe kerül) — ezt
+olvassa a beolvasztáskor az `improvement-gate.py issues <lista>` —, utána a projekt kódja és a
+jelentés verziója. A Dokumentáció szakasz grep-méréssel; a 6.1 Tesztelés a `framework-test`
 blokkal (a `paths:` a csomagok fájljaiból) és a `python3 tests/run-framework-test.py --auto
 --dry-run --plan <lista>` hatókörével.
 
@@ -74,7 +82,7 @@ git add improvements/improvement-cycles/bugfix-<ma>-<slug>.md improvements/impro
 git commit -m "docs: bugfix-<slug> — felvétel"
 ```
 
-## 5. Az issue címkéi (csak URL-nél)
+## 5. Az issue címkéi és a „folyamatban” jelölés (csak URL-nél)
 
 A projektek írási szerep nélkül küldenek, ezért a címkéik elvesznek; a keret oldala teszi fel
 őket utólag, a fejléc-táblából — ugyanazzal a szabállyal, mint az `alespec-issue.py`:
@@ -82,7 +90,8 @@ A projektek írási szerep nélkül küldenek, ezért a címkéik elvesznek; a k
 - `alespec-issue`;
 - `project:<kód>` (a `[KÓD]` előtag vagy a `Projekt-kód` sor);
 - `phase:<szó>` — a `Fázis` mező **első szava** (`as-implement, 06` → `phase:as-implement`), ha van;
-- `platform:<platform>` — az `Ágens-platform` mezőből, ha van.
+- `platform:<platform>` — az `Ágens-platform` mezőből, ha van;
+- `in-progress` — a kör felvette, a beolvasztáskor lekerül (az issue akkor zárul).
 
 Nézd meg, melyik címke létezik a repóban, és melyik van már az issue-n:
 
@@ -90,12 +99,14 @@ Nézd meg, melyik címke létezik a repóban, és melyik van már az issue-n:
 GH_TOKEN="$(gh_token <repo-kulcs>)" env -u GITHUB_TOKEN gh label list -R <owner/repo> --limit 1000 --json name
 ```
 
-**Egy megerősítést kérsz** mindkét kifelé ható lépésre együtt — mutasd meg: mely címkéket hozod
-létre a repóban, és melyeket teszed fel az issue-ra. Csak igen után:
+**Egy megerősítést kérsz** a kifelé ható lépésekre együtt — mutasd meg: mely címkéket hozod
+létre a repóban (az `alespec-issue` és az `in-progress` is, ha hiányzik), melyeket teszed fel az
+issue-ra, és a kommentet. Csak igen után:
 
 ```bash
 GH_TOKEN="$(gh_token <repo-kulcs>)" env -u GITHUB_TOKEN gh label create "<címke>" -R <owner/repo>   # a hiányzókra
-GH_TOKEN="$(gh_token <repo-kulcs>)" env -u GITHUB_TOKEN gh issue edit <szám> -R <owner/repo> --add-label "<c1>,<c2>,…"
+GH_TOKEN="$(gh_token <repo-kulcs>)" env -u GITHUB_TOKEN gh issue edit <szám> -R <owner/repo> --add-label "<c1>,<c2>,…,in-progress"
+GH_TOKEN="$(gh_token <repo-kulcs>)" env -u GITHUB_TOKEN gh issue comment <szám> -R <owner/repo> --body "Felvéve: \`<ág>\`, \`<lista>\`."
 ```
 
 Ha a Felhasználó nemet mond, a lépés kimarad; a lista ettől független.
