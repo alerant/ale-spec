@@ -23,7 +23,7 @@ Ez **nem fázis**, hanem segédparancs: a fejlesztő adja ki, amikor úgy látja
 | Művelet | Szabad? |
 |---|---|
 | `.alespec-issues/NN-<rövid-név>.md`, a mappa `README.md`-je és `.sequence` számlálója | ✅ igen — csak ezek |
-| A ciklus artefaktumai (`spec.md`, `plan.md`, `tasks.md`, riportok, hibaleírások), a kód, a `conventions.md` | ⛔ **TILOS** — olvasod, nem írod |
+| A ciklus artefaktumai (`spec.md`, `plan.md`, `tasks.md`, riportok, hibaleírások), a kód, a `conventions.md` | ⛔ **TILOS** — olvasod, nem írod; ha a megoldás a `conventions.md` módosítása, a teendők közé: <!-- INCLUDE:lang/conventions-redirect.md#parancs --> |
 | Javítás — a projektben vagy a keretben | ⛔ **TILOS** — ez elemzés, nem javítás |
 | Bármely státusz átírása, fázis indítása | ⛔ **TILOS** |
 | Subagent | ⛔ nincs — a kutatást magad végzed (ritka parancs, az egyszeri kontextus-ár elfogadható) |

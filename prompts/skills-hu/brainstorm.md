@@ -195,7 +195,7 @@ A `/as-add-cycles` átvétele a **híd**: a nyers brainstorm helyi és gitignore
 - **A felhasználó nem tudja, mit akar.** Ne kérj tőle specifikációt. Kérdezz a *problémáról*, ne a megoldásról: mi fáj ma, mikor derült ki, mi a legrosszabb, ami emiatt megtörténhet.
 - **A téma túl nagy egy sessionre.** Ne próbáld egy fájlba tömni. Zárd le a jelenlegit a megszületett döntésekkel, és javasolj külön sessiont a leválasztható részre — a `## <sec:bs_log>`-ban hivatkozz rá.
 - **A felhasználó implementációt kér.** Nem itt: javasold a `/as-quick-flow`-t vagy a `/as-add-cycles`-t, és zárd le a brainstormot.
-- **Egy döntés a `conventions.md` megváltoztatását igényli.** Ez nem a brainstorm dolga: írd be döntésként és nyitott kérdésként, hogy a konvenció-változás külön, tudatos lépés (`/as-project-setup` vagy a `conventions-change` folyamat szerint).
+- **Egy döntés a `conventions.md` megváltoztatását igényli.** Ez nem a brainstorm dolga: írd be döntésként és nyitott kérdésként, hogy a konvenció-változás külön, tudatos lépés — egy ciklus részeként a terven és az implementáláson át, projekt-konvencióként így: <!-- INCLUDE:lang/conventions-redirect.md#parancs -->
 
 ---
 

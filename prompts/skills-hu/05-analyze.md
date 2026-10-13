@@ -312,7 +312,7 @@ Egy olcsóbb LLM-nek konkrét célt kell adni, nem „vissza a megfelelő fázis
 | Duplikáció | 03 (tervezési szintű), 04 (task-szintű) | a redundancia forrásához |
 | Ambiguitás | 03 (technikai döntés), 02 (viselkedési — ritka) | ahol a fogalmat tisztázni kell |
 | Alulspecifikáció | 03 (meghatározatlan komponens), 02 (hiányzó elfogadási feltétel) | a hiányzó döntés szintjére |
-| Konvenció-ütközés | 03 (enyhe), 00 (súlyos — `conventions.md` felülvizsgálat) | összhangban az SK4 logikájával |
+| Konvenció-ütközés | 03 (enyhe), 00 (súlyos — `conventions.md` felülvizsgálat; a felhasználónak: <!-- INCLUDE:lang/conventions-redirect.md#parancs -->) | összhangban az SK4 logikájával |
 | Konvenció-ütközés, ahol a ciklus **szándékosan** változtat konvenciót (GC1) | **03** — a plan tervezze meg a `conventions.md` frissítését (+ **04** a taskra) | a döntés már megvan; ez végrehajtás, nem konvenció-felülvizsgálat, tehát nem megy vissza a `00`-ra |
 | Lefedettségi hiány | 04 (követelmény ↔ task újrarendelés) | a task lista a hiányos |
 | Lefedettségi hiány — nyitott `*-input-from-prev.md` tétel (IP1) | a **fogyasztó** fázis (02 / 03 / 04 a fájl szerint) | ott maradt ki az átadott infó beépítése |

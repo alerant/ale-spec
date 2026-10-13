@@ -195,7 +195,7 @@ Next to the proposed command, put the line of its description (only that of the 
 - **The user doesn't know what they want.** Do not ask them for a specification. Ask about the *problem*, not the solution: what hurts today, when was it discovered, what's the worst thing that could happen because of it.
 - **The topic is too big for one session.** Do not try to cram it into one file. Close out the current one with the decisions made so far, and propose a separate session for the detachable part — reference it in `## <sec:bs_log>`.
 - **The user asks for implementation.** Not here: propose `/as-quick-flow` or `/as-add-cycles`, and close the brainstorm.
-- **A decision requires changing `conventions.md`.** This is not the brainstorm's job: write it in as a decision and an open question, that the convention change is a separate, deliberate step (`/as-project-setup` or per the `conventions-change` process).
+- **A decision requires changing `conventions.md`.** This is not the brainstorm's job: write it in as a decision and an open question, that the convention change is a separate, deliberate step — as part of a cycle through the plan and the implementation, as a project convention like this: <!-- INCLUDE:lang/conventions-redirect.md#parancs -->
 
 ---
 

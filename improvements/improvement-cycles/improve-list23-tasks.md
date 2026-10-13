@@ -44,7 +44,7 @@
 
 ## C. Végrehajtás
 
-- [ ] `P1` — a konvenció-kérés közös szövege és a fázisok parancsa
+- [x] `P1` — a konvenció-kérés közös szövege és a fázisok parancsa
 - [x] `P2` — a `00` szabad szöveges kérése
 - [x] `P3` — #4: hiányzó szakasz = el nem döntött
 - [x] `P4` — #1: kivétel-lista, csendes untrack megszüntetése

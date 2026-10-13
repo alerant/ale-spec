@@ -23,7 +23,7 @@ This is **not a phase**, it is a helper command: the developer issues it when th
 | Operation | Allowed? |
 |---|---|
 | `.alespec-issues/NN-<short-name>.md`, the `README.md` and the `.sequence` counter of the folder | ✅ yes — only these |
-| The artifacts of the cycle (`spec.md`, `plan.md`, `tasks.md`, reports, failure descriptions), the code, `conventions.md` | ⛔ **FORBIDDEN** — you read them, you do not write them |
+| The artifacts of the cycle (`spec.md`, `plan.md`, `tasks.md`, reports, failure descriptions), the code, `conventions.md` | ⛔ **FORBIDDEN** — you read them, you do not write them; if the solution is a change of `conventions.md`, among the actions: <!-- INCLUDE:lang/conventions-redirect.md#parancs --> |
 | A fix — in the project or in the framework | ⛔ **FORBIDDEN** — this is an analysis, not a fix |
 | Rewriting any status, starting a phase | ⛔ **FORBIDDEN** |
 | A subagent | ⛔ none — you do the research yourself (a rare command, the one-off context cost is acceptable) |

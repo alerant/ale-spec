@@ -37,7 +37,7 @@ Ez **nem fázis és nem ciklus**, hanem mankó: **POC-hoz és gyors beavatkozás
 | A leírt apró változás a kódbázisban (a tervben megnevezett fájlok) | ✅ igen |
 | Tesztfájl írása vagy módosítása | ⛔ **TILOS** — ami tesztet kíván, az viselkedés-változás: quick-flow vagy teljes ciklus |
 | `specs/` alatti fájl, ciklusmappa, roadmap | ⛔ **TILOS** |
-| A `conventions.md` | ⛔ **TILOS** — a konvenció-változás a `/as-project-setup` dolga |
+| A `conventions.md` | ⛔ **TILOS** — a konvenció-változás a `/as-project-setup` dolga; a felhasználónak: <!-- INCLUDE:lang/conventions-redirect.md#parancs --> |
 | Commit, ágnyitás, beolvasztás kézzel (`git commit`, `git switch -c`, `git merge`) | ⛔ **TILOS** — a lenti scriptek végzik |
 | Push | ⛔ **TILOS** — PR-es projektben a záró üzenet adja a parancsot, a felhasználó futtatja |
 

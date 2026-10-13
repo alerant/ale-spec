@@ -314,7 +314,7 @@ A cheaper LLM has to be given a concrete target, not "back to the appropriate ph
 | Duplication | 03 (at the design level), 04 (at the task level) | to the source of the redundancy |
 | Ambiguity | 03 (technical decision), 02 (behavioural — rare) | where the notion has to be clarified |
 | Under-specification | 03 (undefined component), 02 (missing acceptance criterion) | to the level of the missing decision |
-| Convention conflict | 03 (mild), 00 (severe — review of `conventions.md`) | in line with the logic of SK4 |
+| Convention conflict | 03 (mild), 00 (severe — review of `conventions.md`; to the user: <!-- INCLUDE:lang/conventions-redirect.md#parancs -->) | in line with the logic of SK4 |
 | Convention conflict where the cycle **deliberately** changes a convention (GC1) | **03** — the plan should design the update of `conventions.md` (+ **04** for the task) | the decision already exists; this is execution, not a convention review, so it does not go back to `00` |
 | Coverage gap | 04 (re-mapping requirement ↔ task) | the task list is the deficient one |
 | Coverage gap — an open `*-input-from-prev.md` item (IP1) | the **consuming** phase (02 / 03 / 04 according to the file) | that is where building in the handed-over info was left out |
