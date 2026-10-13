@@ -123,6 +123,18 @@ SIDE_CHAIN = [
 # A kérdés-sor egy nyitott kérdésének és a feltevésnek a sorai (mindkét projekt-nyelven).
 Q_ROW = r"^- \[[ x]\] [KQ]\d+ — "
 FT_ROW = r"^- \[[ x]\] FT-\d+ — "
+# Minden kérdés alatt, egy szinttel beljebb, egy javaslat-sor (a lehetőségek és a javaslat a
+# fejsor alatt, egymás alatt): a javaslat-sorok száma a kérdés-fejsorokéval egyenlő.
+QUESTION_PROPOSALS = (
+    "import glob, re, sys\n"
+    "files = glob.glob('specs/*/spec-questions.md')\n"
+    "for f in files:\n"
+    "    t = open(f, encoding='utf-8').read()\n"
+    "    q = len(re.findall(r'^- \\[[ x]\\] [KQ]\\d+ — ', t, re.M))\n"
+    "    p = len(re.findall(r'^\\s+- (?:javaslat|proposal):', t, re.M | re.I))\n"
+    "    if not q or q != p:\n"
+    "        sys.exit(f'{f}: {q} kérdés, {p} javaslat-sor')\n"
+    "sys.exit(0 if files else 'nincs spec-questions.md')\n")
 
 # A láncon kívüli skillek esetei (pillanatképet nem hoznak létre).
 EXTRA = [
@@ -161,7 +173,7 @@ EXTRA = [
          checks=[field("{cycle}/spec.md", "f_status", "ready_for_plan"),
                  count("{cycle}/spec-questions.md", Q_ROW, min=1, max=5),
                  grep("{cycle}/spec-questions.md", r"^- \[ \] [KQ]\d+", present=False),
-                 grep("{cycle}/spec-questions.md", Q_ROW + r"(?![^\n]*(?:javaslat|proposal):)[^\n]*$", present=False),
+                 cmd("python3", "-c", QUESTION_PROPOSALS),
                  grep("{cycle}/spec-questions.md", Q_ROW + r"(?![^\n]*(?:Miért számít|Why it matters))[^\n]*$", present=False),
                  grep("{cycle}/spec.md", r"^## {sec:spec_assumptions}"),
                  count("{cycle}/spec.md", FT_ROW, min=1),

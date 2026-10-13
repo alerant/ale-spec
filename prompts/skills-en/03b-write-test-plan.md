@@ -177,7 +177,12 @@ The current state of `plan.md`, `plan-questions.md` + this prompt is enough for 
 - If the existing testing infrastructure is hybrid or builds on native host processes (not fully containerized), the question must necessarily surface this deviation from the "Strict containerization rule", and you have to make a proposal:
   1. we keep using the existing hybrid/native infrastructure in this cycle (to minimize the risk of rewriting the existing tests), or
   2. we now transform the whole testing infrastructure to be fully containerized (complying with the strict rule).
-- You make a recommendation based on the spec and the existing infrastructure — three possible levels: (1) a real containerized stack, (2) partial mocking (only what is really not available), (3) full mocking (only if real infrastructure cannot be realized in any form). Justify the recommendation. The decision gets into the plan only after the approval of the user. Mocking is acceptable only with a documented justification.
+- You make a recommendation based on the spec and the existing infrastructure — three possible levels:
+  1. a real containerized stack;
+  2. partial mocking (only what is really not available);
+  3. full mocking (only if real infrastructure cannot be realized in any form).
+
+  Justify the recommendation. The decision gets into the plan only after the approval of the user. Mocking is acceptable only with a documented justification.
 
 **If the decision of the E2E test strategy turns out to be untenable during test planning** (e.g. the chosen mock level cannot prove `DoD-03`), **do not rewrite the closed entry**: add a new `Qnn` that references it, and put it to the user.
 
