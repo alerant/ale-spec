@@ -52,7 +52,7 @@
 - [x] `P6` — #3: `failure-counter.py` útvonal-őr
 - [x] `P7` — ügyféladat-szűrés
 - [x] `P8` — az issue életútja a fejlesztői skillekben
-- [ ] `P9` — `asdev-brainstorm`
+- [x] `P9` — `asdev-brainstorm`
 - [x] `P10` — `as-help`
 - [ ] `P12` — a keret tesztjei a kör tervével
 - [x] `P13` — ügyfél-azonosító példa-nevek a termékben semleges nevekre

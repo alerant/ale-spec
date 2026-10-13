@@ -89,17 +89,20 @@ Egy táblában mutatja, melyik kör hol tart. **Generált fájl, kézzel nem sze
 
 ## 5. A kör menete a fejlesztői skillekkel
 
-A kört hat **fejlesztői skill** vezeti (csak Claude Code, csak magyarul, mindig Opus 5.5-tel). A forrásuk az `improvements/improvement-prompts/skills/asdev-*/SKILL.md`, a közös szabályaik az `improvements/improvement-prompts/asdev-common.md`; a kör szabályait a meta-promptból olvassák, nem másolják.
+A kört hét **fejlesztői skill** vezeti (az `asdev-brainstorm` a kör előtt, beszélgetésre) (csak Claude Code, csak magyarul, mindig Opus 5.5-tel). A forrásuk az `improvements/improvement-prompts/skills/asdev-*/SKILL.md`, a közös szabályaik az `improvements/improvement-prompts/asdev-common.md`; a kör szabályait a meta-promptból olvassák, nem másolják.
 
 ```
   /asdev-create-improvement-spec ─┐
   /asdev-report-bug ──────────────┼─→ /asdev-validate-improvement ─→ /clear ─→ /asdev-impl-improvement-from-spec ─→ /asdev-merge-and-release
   /asdev-create-spec-from-issue ──┘
+
+  /asdev-brainstorm — bármikor, a kör előtt; ha kör lesz belőle: /asdev-create-improvement-spec brainstorm: NN
 ```
 
 | skill | mit csinál | státusz utána | commit |
 |---|---|---|---|
-| `asdev-create-improvement-spec` | `main` frissítése, sorszám-ajánlat (`next-number`), ág, lista + `-tasks.md` a Dokumentáció és a Tesztelés (6.1, a `framework-test` blokk és a `--dry-run` hatóköre) szakasszal | `Specifikáció alatt` | `docs: improve-listNN — felvétel` |
+| `asdev-brainstorm` | beszélgetés a keretről (ötletelés, kérdés, egy lehetséges kör feltárása) a forrásból, `fájl:sor`-ral; egy kérdés körönként, 2–3 alternatíva a „nem csináljuk”-kal, ajánlással; csak a gitignore-olt munkafájl (`improvements/brainstorm/NN-<slug>.md`, folytatás: `/asdev-brainstorm NN`); ha kör lesz belőle, kész `/asdev-create-improvement-spec` parancs | — | nincs |
+| `asdev-create-improvement-spec` | `main` frissítése, sorszám-ajánlat (`next-number`), (`brainstorm: NN`-nél a munkafájl a kiinduló bemenet), ág, lista + `-tasks.md` a Dokumentáció és a Tesztelés (6.1, a `framework-test` blokk és a `--dry-run` hatóköre) szakasszal | `Specifikáció alatt` | `docs: improve-listNN — felvétel` |
 | `asdev-report-bug` | a hiba adatai, reprodukálás a mai `main`-en, `bugfix/<slug>` ág, javítási lista | `Specifikáció alatt` | `docs: bugfix-<slug> — felvétel` |
 | `asdev-create-spec-from-issue` | ugyanez egy GitHub-issue-ból vagy issue-fájlból; a jelentés verziója a mai `main`-nel összevetve; megerősítés után az issue címkéi (`alespec-issue`, `project:<kód>`, `phase:…`, `platform:…`) a fejléc-táblából, az `in-progress` címke és egy „felvéve” komment; a nem releváns issue zárása `not planned` okkal; a lista fejlécében a `Forrás:` sor | `Specifikáció alatt` | `docs: bugfix-<slug> — felvétel` |
 | `asdev-validate-improvement` | az `improvement-validator` ágens (friss kontextus, csak olvas és mér, a leleteit a `-validation.md`-be írja); a javítható leletek javítva, a többi kérdés; záráskor `/clear` ajánlás | `Végrehajtásra kész` | `docs: improve-listNN — validálva, Végrehajtásra kész` |

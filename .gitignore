@@ -18,5 +18,8 @@ secrets/*
 .claude/agents/improvement-validator.md
 .claude/agents/*.asdev-installed
 
+# Az asdev-brainstorm munkafájljai (nem leadandók)
+improvements/brainstorm/
+
 # A keret saját tesztkészletének eredményei (tests/run-framework-test.py)
 /tests/results/

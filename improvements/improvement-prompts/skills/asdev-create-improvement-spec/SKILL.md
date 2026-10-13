@@ -44,7 +44,7 @@ egy meglévő kör (`N`) pontosítása vagy folytatása — ilyenkor a Felhaszn�
 `N`-t, és te a `--under N` eredményét ajánlod. Mélyebb szint (`N.M.K`) nincs. Kérdezd meg,
 melyik legyen; ajánld a fő sorszámot, ha a cél nem egy meglévő kör folytatása.
 
-Ha a cél nincs az argumentumban, kérdezd meg (egy mondatban: mit szeretne elérni a kör).
+Ha a cél nincs az argumentumban, kérdezd meg (egy mondatban: mit szeretne elérni a kör). Ha az argumentum `brainstorm: NN`: olvasd be az `improvements/brainstorm/NN-*.md` munkafájlt — a cél, a döntések és a `Javasolt kör-vágás` a kör kiinduló bemenete; a benne álló tényeket a felvételkor **újra méred** a mai `main`-en.
 
 ## 4. Az ág és a két fájl
 

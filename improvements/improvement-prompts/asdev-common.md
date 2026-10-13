@@ -1,6 +1,6 @@
 # A fejlesztői skillek közös szabályai (`asdev-*`)
 
-Minden `asdev-` skill az első lépésében beolvassa ezt a fájlt. Itt csak az áll, ami a hat
+Minden `asdev-` skill az első lépésében beolvassa ezt a fájlt. Itt csak az áll, ami a hét
 skillben közös, és a meta-promptban nincs meg; **a kör szabályai** (a két szakasz, a
 Dokumentáció szakasz, a státuszok, az állapot-tábla, az ellenőrzési lista, a kiadás menete)
 **az `improvements/meta-improve-prompts.md`-ben és az `improvements/framework-development.md`-ben
@@ -36,6 +36,9 @@ folytatja. Ezért:
   a változás a listába kerül. Az issue életútjának GitHub-lépései (címke, komment, lezárás —
   a felvételkor és a beolvasztáskor) nem fájl-írások, hanem kifelé ható lépések: mindig külön
   megerősítéssel.
+- **A beszélgető skill** (`asdev-brainstorm`) **csak a saját munkafájlját** írja
+  (`improvements/brainstorm/NN-<slug>.md`, gitignore-olt) — promptot, scriptet, dokumentációt,
+  kör-listát nem, nem commitol, GitHubot nem hív; olvasni és mérni szabad.
 - **Döntési kérdés előtt mindig elmagyarázod, miről szól:** melyik fájl, script vagy lépés,
   mikor fut, mi a két (három) út, és mindegyiknek mi a következménye. Egyszerre egy kérdés.
   Ha van ajánlásod, mondd meg, és indokold egy mondatban.

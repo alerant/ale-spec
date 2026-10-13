@@ -2,7 +2,7 @@
 
 Ez a fájl a keret fejlesztésének **tudásbázisa**: a workflow, a prompt-fájlok, a scriptek, a tervezési elvek, a körök tartalmi összefoglalója és a kör szabályai. A `prompts/` mappa promptjainak felülvizsgálata és továbbfejlesztése fejlesztési körökben megy, és a kört a **fejlesztői skillek** vezetik — ezek olvassák be ezt a fájlt.
 
-**Használat:** telepítsd a skilleket (`improvements/install.sh`, egyszer), majd egy új Claude Code munkamenetben (Opus 5.5) indítsd a kört: `/asdev-create-improvement-spec <cél>` (új kör), `/asdev-report-bug` vagy `/asdev-create-spec-from-issue <URL>` (hibajavítás) → `/asdev-validate-improvement` → `/clear` → `/asdev-impl-improvement-from-spec` → `/asdev-merge-and-release`. A skillek és a sorrendjük: `improvements/README.md`. Kézi használat (skill nélkül): másold be az alábbi szaggatott vonaltól az AI-nak, és add meg a konkrét fejlesztési célt a végén.
+**Használat:** telepítsd a skilleket (`improvements/install.sh`, egyszer), majd egy új Claude Code munkamenetben (Opus 5.5) indítsd a kört: `/asdev-create-improvement-spec <cél>` (új kör; egy előzetes beszélgetés után `brainstorm: NN` — a beszélgetés: `/asdev-brainstorm [téma]`), `/asdev-report-bug` vagy `/asdev-create-spec-from-issue <URL>` (hibajavítás) → `/asdev-validate-improvement` → `/clear` → `/asdev-impl-improvement-from-spec` → `/asdev-merge-and-release`. A skillek és a sorrendjük: `improvements/README.md`. Kézi használat (skill nélkül): másold be az alábbi szaggatott vonaltól az AI-nak, és add meg a konkrét fejlesztési célt a végén.
 
 ---
 
