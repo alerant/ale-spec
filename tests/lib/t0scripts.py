@@ -643,6 +643,93 @@ def _pcm_request_file(ctx):
     return done(ctx, problems)
 
 
+# ── alespec-issue — az ügyféladat-szűrés (`scan --strict`, a `send` kapuja) ───
+
+ISSUE_CONV = ("# K\n\n**Konvenciók formátuma:** 2\n\n## Ale-spec hibajelentés\n\n"
+              "**Hibajelentés célja:** `{target}`\n**Projekt-kód:** PRJ-42\n{terms}"
+              "**Hibajelentés parancs:** cp {{file}} ../sent-issue.md\n")
+ISSUE_FULL = ("# A keret elakadt az apps/acme-bank/login modulon\n\n**Érintett ciklus:** cycle-03-login\n"
+              "**Fázis:** as-implement\n\n## Mi történt\n\napps/acme-bank/login — cluster-x/dev01\n\n"
+              "### ACME 3-rétegű architektúra leképezése\n")
+ISSUE_PUBLIC = ("# A keret elakadt egy modulon\n\n**Érintett ciklus:** cycle-03-<app>\n**Fázis:** as-implement\n\n"
+                "## Mi történt\n\napps/<app>/<modul> — <klaszter>/<környezet>\n")
+TERMS = "**Ügyfél-kifejezések:** acme-bank, Cluster X, ACME\n"
+
+
+def _issue_repo(ctx, target="command", terms=TERMS):
+    root = project(ctx, ISSUE_CONV.format(target=target, terms=terms),
+                   files={".alespec-issues/01-x.md": ISSUE_FULL, ".alespec-issues/01-x.public.md": ISSUE_PUBLIC})
+    return root
+
+
+def _ai_scan_strict(ctx):
+    """`scan --strict`: a 2.3 mintáinak szerkezete kitalált nevekkel — kötőjeles, aláhúzásos,
+    szóközös, nagybetűs alak is — `exit 1`; a küldhető változat tiszta; a projekt-kód nem
+    találat; `--terms` fájlból is; `--strict` nélkül tájékoztat (`exit 0`)."""
+    root = _issue_repo(ctx)
+    problems = []
+    r = script(ctx, "alespec-issue.py", "scan", "--strict", ".alespec-issues/01-x.md", cwd=root)
+    expect(r, 1, "customer-term", problems=problems, label="elemzés")
+    lines = {l.split("\t")[1] for l in r.stdout.splitlines() if l.startswith("customer-term")}
+    if not {"1", "8", "10"} <= lines:
+        problems.append(f"nem minden sor jelzett (1, 8, 10 kell): {sorted(lines)}")
+    r = script(ctx, "alespec-issue.py", "scan", "--strict", ".alespec-issues/01-x.public.md", cwd=root)
+    expect(r, 0, problems=problems, label="küldhető változat")
+    (root / "code.md").write_text("# [PRJ-42] cím\n\nPRJ-42\n", encoding="utf-8")
+    r = script(ctx, "alespec-issue.py", "scan", "--strict", "code.md", cwd=root)
+    expect(r, 0, problems=problems, label="a projekt-kód")
+    (root / "terms.txt").write_text("# ideiglenes\nlogin\n", encoding="utf-8")
+    r = script(ctx, "alespec-issue.py", "scan", "--strict", "--terms", "terms.txt", ".alespec-issues/01-x.public.md", cwd=root)
+    expect(r, 0, problems=problems, label="--terms (a public-ban nincs `login`)")
+    r = script(ctx, "alespec-issue.py", "scan", "--strict", "--terms", "terms.txt", ".alespec-issues/01-x.md", cwd=root)
+    expect(r, 1, problems=problems, label="--terms")
+    r = script(ctx, "alespec-issue.py", "scan", ".alespec-issues/01-x.md", cwd=root)
+    expect(r, 0, problems=problems, label="--strict nélkül")
+    return done(ctx, problems)
+
+
+def _ai_send_gate(ctx):
+    """A `send` kapuja: a küldhető változat megy ki (`command` cél: a parancs a `.public.md`-t
+    látja), a `Továbbítva` sor az elemzésbe kerül; a kifejezés a küldhető változat címében vagy
+    a ciklus nevében → `exit 1`, nincs küldés (`--dry-run` mellett is); a hiányzó mező →
+    `exit 2` a paranccsal; `nincs — <indok>` mellett a minták maradnak; a `helyben` célnál nem kell."""
+    problems = []
+    root = _issue_repo(ctx)
+    sent = root.parent / "sent-issue.md"
+    pub = ".alespec-issues/01-x.public.md"
+    (root / pub).write_text(ISSUE_PUBLIC.replace("egy modulon", "az ACME modulon"), encoding="utf-8")
+    r = script(ctx, "alespec-issue.py", "send", ".alespec-issues/01-x.md", "--body", pub, "--dry-run", cwd=root)
+    expect(r, 1, "customer-term", problems=problems, label="kifejezés a címben (dry-run)")
+    (root / pub).write_text(ISSUE_PUBLIC.replace("cycle-03-<app>", "cycle-03-acme-bank-login"), encoding="utf-8")
+    r = script(ctx, "alespec-issue.py", "send", ".alespec-issues/01-x.md", "--body", pub, cwd=root)
+    expect(r, 1, "customer-term", problems=problems, label="kifejezés a ciklus nevében")
+    if sent.exists():
+        problems.append("a megállás ellenére küldés történt")
+    (root / pub).write_text(ISSUE_PUBLIC, encoding="utf-8")
+    r = script(ctx, "alespec-issue.py", "send", ".alespec-issues/01-x.md", "--body", pub, cwd=root)
+    if r.returncode != 0 or not sent.is_file() or "acme" in sent.read_text(encoding="utf-8").lower():
+        problems.append(f"küldhető változat: rc={r.returncode}, elküldve: {sent.is_file()} — {(r.stdout + r.stderr).strip()[-200:]}")
+    if "Továbbítva" not in (root / ".alespec-issues/01-x.md").read_text(encoding="utf-8") \
+            or "Továbbítva" in (root / pub).read_text(encoding="utf-8"):
+        problems.append("a `Továbbítva` sor nem az elemzésbe került")
+    root2 = ctx.workdir / "b"
+    root2.mkdir()
+    (root2 / "conventions.md").write_text(ISSUE_CONV.format(target="command", terms=""), encoding="utf-8")
+    (root2 / ".alespec-issues").mkdir()
+    (root2 / ".alespec-issues" / "01-x.md").write_text(ISSUE_PUBLIC, encoding="utf-8")
+    r = script(ctx, "alespec-issue.py", "send", ".alespec-issues/01-x.md", "--dry-run", cwd=root2)
+    expect(r, 2, "/as-project-setup issue-report", problems=problems, label="hiányzó Ügyfél-kifejezések")
+    (root2 / "conventions.md").write_text(ISSUE_CONV.format(target="command", terms="**Ügyfél-kifejezések:** nincs — belső eszköz, ügyfél nélkül\n"), encoding="utf-8")
+    r = script(ctx, "alespec-issue.py", "send", ".alespec-issues/01-x.md", "--dry-run", cwd=root2)
+    expect(r, 0, problems=problems, label="`nincs — <indok>`")
+    (root2 / "conventions.md").write_text(ISSUE_CONV.format(target="helyben", terms=""), encoding="utf-8")
+    r = script(ctx, "alespec-issue.py", "send", ".alespec-issues/01-x.md", cwd=root2)
+    expect(r, 0, problems=problems, label="helyben, mező nélkül")
+    r = script(ctx, "alespec-issue.py", "next", "y", cwd=root)
+    expect(r, 0, ".alespec-issues/02-y.md", problems=problems, label="a .public.md nem külön sorszám")
+    return done(ctx, problems)
+
+
 # ── test-substance-check — a JS/TS teszt törzse a paraméterlista után ──────
 
 PW_CASES = {
@@ -1241,6 +1328,8 @@ CASES = [
     ("secrets-check/exception-list", _sx_exceptions),
     ("phase-commit/secret-exception", _pcm_secret_exception),
     ("phase-commit/request-file", _pcm_request_file),
+    ("alespec-issue/scan-strict", _ai_scan_strict),
+    ("alespec-issue/send-gate", _ai_send_gate),
     ("test-substance-check/playwright", _tsc_playwright),
     ("failure-counter/under-test-report", _fc_misplaced),
     ("main-ahead-check/missing-section", _missing_section),

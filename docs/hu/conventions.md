@@ -247,7 +247,8 @@ Ha a keret a projektben **elakad** (megáll hibaleírással, kimerül a javító
 | mező | érték | mit jelent |
 |---|---|---|
 | `Hibajelentés célja` | `alespec-repo` (alapérték) · `jira` · `command` · `helyben` | hova megy az elemzés |
-| `Projekt-kód` | rövid, egyedi azonosító (pl. `ACME-PAY`) | **minden célnál kötelező** — ebből látszik, honnan jött a jelentés; hiánya `exit 2` |
+| `Projekt-kód` | rövid, egyedi azonosító (pl. `PRJ-42`) | **minden célnál kötelező** — ebből látszik, honnan jött a jelentés; hiánya `exit 2`. Gépi azonosító, kifelé megy a címben — ne ügyfél- vagy alkalmazásnév legyen |
+| `Ügyfél-kifejezések` | vesszővel: ügyfél- és alkalmazásnevek, domainek, klaszter- és környezetnevek; vagy `nincs — <indok>` | a `helyben` célon kívül **kötelező** — a kifelé menő jelentésben ezek nem állhatnak; hiánya `exit 2` a `/as-project-setup issue-report` paranccsal |
 | `Jira projekt` · `Jira cím` · `Jira token (env var)` | kulcs · URL · a változó NEVE | `jira` mellett; a token a `.alespec-secrets/`-ben |
 | `Hibajelentés parancs` | parancs `{file}` és `{title}` helyőrzővel | `command` mellett (a `notify.py` `command` csatornájának mintájára) |
 
@@ -259,6 +260,8 @@ Ha a keret a projektben **elakad** (megáll hibaleírással, kimerül a javító
 | `.alespec-secrets/alespec-issue.env` (gitignore-olt) | `ALESPEC_ISSUE_GITHUB_TOKEN=<token>` | GitHub-token, csak a cél-repóra, `Issues: Read and write` joggal; a fejlesztő maga írja be, CI-ben a titok-tár adja. Ha van, a küldés a GitHub API-n megy, `gh` nélkül; ha nincs, a bejelentkezett `gh`-val |
 
 **Az issue tartalma** (`alespec-issue.py send`, gépiesen a fájlból): a címe `[<projekt-kód>] <egy mondat a bajról>`; a törzs elején gépi fejléc-tábla — projekt-kód, ciklus, fázis, az ágens platformja (és ha ismert, a modellje), az ale-spec verziója (ág, commit, címke, `dirty`), a prompt- és a projekt-nyelv, a projekt `HEAD`-je, a dátum, ki észlelte —, utána az elemzés teljes szövege; címkék, ahol a cél ismeri őket (`alespec-issue`, `project:<kód>`, `phase:<fázis>`, `platform:<platform>`; a repóban nem létező címke kimarad, egy sorban jelezve).
+
+**Ügyféladat nem mehet ki.** A küldés előtt három réteg: (1) a skill egy **küldhető változatot** ír (`NN-<rövid-név>.public.md`, követett): ugyanaz az elemzés, de a projekt nevei és útvonalai helyettesítővel (`<app>/…`, `<modul>`, `<környezet>`) — a helyi elemzés teljes marad; (2) a **gépi kapu**: `alespec-issue.py scan --strict` (az érzékeny minták és az `Ügyfél-kifejezések` — kis- és nagybetűtől, kötőjeltől, aláhúzástól, szóköztől függetlenül; a projekt-kód nem találat), és a `send --body <küldhető változat>` a teljes kimenő szövegen (cím + fejléc-tábla + törzs) közvetlenül a küldés előtt újra lefuttatja — találatnál nem küld; (3) egy **friss szemű átnézés**: az `as-researcher` ügyféladat-átnézése a küldhető változaton, a lelete a jóváhagyó kérdésbe kerül; ha az ágens nem fut le, nincs küldés. A `jira` és a `command` cél ugyanígy szűr; a `helyben` célnál nincs küldés, szűrés sem kell.
 
 **Jóváhagyás küldés előtt — és miért.** A továbbítás kifelé megy: a keret repója más szervezeté lehet, az elemzés pedig a projekt kódjából, hostneveiből, naplóiból idéz. Ezért a parancs a küldés előtt megmutatja a címet, a törzs elejét és a gépi keresés találatait (belső gépnév, IP-cím, e-mail-cím, token-gyanús sor — `alespec-issue.py scan`), és egyetlen kérdéssel kér jóváhagyást: küldés · küldés szerkesztés után · csak helyben. Jóváhagyás nélkül nem küld. Sikeres küldés után a fájl fejlécébe a `Továbbítva: <URL>` sor kerül, és egy újrafuttatás nem küld újra.
 

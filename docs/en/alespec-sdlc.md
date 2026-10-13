@@ -168,7 +168,7 @@ by cycle section, and asks only if both sides rewrote the same section substanti
 
 ### The entry point: `/as-report-bug`
 
-> **The framework getting stuck itself does not belong here:** if not the project is faulty, but ale-spec got stuck or behaved wrongly, `/as-report-alespec-issue` writes an analysis about it for the framework's developers; the stopping closing messages remind of it in one line.
+> **The framework getting stuck itself does not belong here:** if not the project is faulty, but ale-spec got stuck or behaved wrongly, `/as-report-alespec-issue` writes an analysis about it for the framework's developers; the stopping closing messages remind of it in one line. What goes out may hold no customer data: before the sending the names and paths of the project stand with placeholders, and it is reviewed by machine and by a fresh-eyed agent too.
 
 Not a phase: it changes no status, writes no code, and can be run at any time. It does two things.
 

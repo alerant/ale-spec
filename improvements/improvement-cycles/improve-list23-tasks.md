@@ -50,7 +50,7 @@
 - [x] `P4` — #1: kivétel-lista, csendes untrack megszüntetése
 - [x] `P5` — #2: Playwright-törzs
 - [x] `P6` — #3: `failure-counter.py` útvonal-őr
-- [ ] `P7` — ügyféladat-szűrés
+- [x] `P7` — ügyféladat-szűrés
 - [ ] `P8` — az issue életútja a fejlesztői skillekben
 - [ ] `P9` — `asdev-brainstorm`
 - [ ] `P10` — `as-help`

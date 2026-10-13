@@ -3,9 +3,12 @@ name: as-report-alespec-issue
 description: "(descriptions.json)"
 output:
   - ".alespec-issues/NN-<short-name>.md — the analysis (tracked; the README of the folder and the .sequence counter)"
+  - ".alespec-issues/NN-<short-name>.public.md — the sendable version: the names and paths of the project with placeholders (tracked)"
   - "forwarding according to the \"Ale-spec issue reporting\" section of conventions.md (by default an issue in the framework's repository), after approval"
+subagents:
+  - "agents/as-researcher.md"
 scripts:
-  - "scripts/alespec-issue.py — the sequence number (next), the search for sensitive items (scan), the forwarding (send)"
+  - "scripts/alespec-issue.py — the sequence number (next), the search for sensitive items and customer terms (scan --strict), the forwarding (send --body)"
   - "scripts/alespec-version.py — the version of the installed framework (--json)"
   - "scripts/secrets-check.py --paths .alespec-issues — no secret may go into the tracked analysis (stops on a secret-looking literal)"
 ---
@@ -22,11 +25,11 @@ This is **not a phase**, it is a helper command: the developer issues it when th
 
 | Operation | Allowed? |
 |---|---|
-| `.alespec-issues/NN-<short-name>.md`, the `README.md` and the `.sequence` counter of the folder | ✅ yes — only these |
+| `.alespec-issues/NN-<short-name>.md`, its sendable version (`NN-<short-name>.public.md`), the `README.md` and the `.sequence` counter of the folder | ✅ yes — only these |
 | The artifacts of the cycle (`spec.md`, `plan.md`, `tasks.md`, reports, failure descriptions), the code, `conventions.md` | ⛔ **FORBIDDEN** — you read them, you do not write them; if the solution is a change of `conventions.md`, among the actions: <!-- INCLUDE:lang/conventions-redirect.md#parancs --> |
 | A fix — in the project or in the framework | ⛔ **FORBIDDEN** — this is an analysis, not a fix |
 | Rewriting any status, starting a phase | ⛔ **FORBIDDEN** |
-| A subagent | ⛔ none — you do the research yourself (a rare command, the one-off context cost is acceptable) |
+| A subagent | only one: the `as-researcher` (Mode C) before the sending, for the customer-data review of the sendable version — a reader; you do the research yourself (a rare command, the one-off context cost is acceptable) |
 
 ---
 
@@ -73,6 +76,7 @@ The first gives the next free path (`.alespec-issues/NN-<short-name>.md`, the se
 - **Section 5** is **your opinion**, spelled out, in running text: how you would fix the framework so that this does not repeat — the idea of the solution and why it removes the cause, the other way you weighed and why you would not choose it, the possible side effect, and how sure you are. It is not a repeat of the table of section 6: the table says **where** to change, this says **why this way**.
 - **Section 6** names the **installed** file and section (`as-07-validate` — "The parameters of the calling skill", `run-tests.py --sandbox`), with a priority; the project's own task in a separate subsection.
 - A secret, a token, a password and the contents of `.alespec-secrets/` must not go into it; from a log excerpt quote a host name and an identifier only if understanding the cause needs it.
+- **The local analysis stays complete** (the names, paths and `file:line` references of the project are in it — it stays in the project). What goes **out** is the sendable version of step 6: there the names and paths of the project stand with placeholders.
 
 ## 5. Check and commit
 
@@ -87,20 +91,29 @@ If `secrets-check.py` stops with `exit 1` (a secret-looking line stands in the a
 
 ## 6. Forwarding — with approval
 
-The **"Ale-spec issue reporting"** section of `conventions.md` says where (by default: an issue in the framework's repository, with the **<field:f_ai_project_code>**); with the `local` target this step is left out. First the machine preview and the search:
+The **"Ale-spec issue reporting"** section of `conventions.md` says where to (by default: an issue in the framework's repository, with the **<field:f_ai_project_code>**); with the `local` target this step is skipped. **No customer data may go out** — so before the sending three steps come, in this order:
+
+1. **The sendable version.** Write `.alespec-issues/NN-<short-name>.public.md`: the same structure, but every name and path of the project stands with a placeholder — an application and module name (`<app>`, `<module>`), a folder and file path (`<app>/…`), a domain, a cluster and environment name (`<cluster>`, `<environment>`), a person, a ticket number, business data; the name of the cycle too (`cycle-NN-<name>`). You may refer to the files of the framework (an installed skill, a shared block, a script and its section) verbatim; the project code stays (the machine identifier of the report).
+2. **The machine gate:** `python3 <platform-scripts-mappa>/alespec-issue.py scan --strict .alespec-issues/NN-<short-name>.public.md` — beyond the patterns (an internal host name, an IP address, an e-mail, a token-like line) it also looks for the terms of the **<field:f_ai_customer_terms>** field of the project; `exit 1` → fix the sendable version in the printed lines, and run it again.
+3. **A review with fresh eyes:** call **one** `as-researcher` subagent (Mode C — customer-data review) with the path of the sendable version and the value of the **<field:f_ai_customer_terms>** field. Its findings (line, quote, why it is customer data, proposed replacement) go into the approval question. **If the subagent does not start or returns with an error, there is no sending** — the machine gate alone is not enough: the report stays local, and the closing message says so.
+
+<!-- INCLUDE:shared/subagent-missing.md -->
+
+Then the machine preview — the same as what would go out:
 
 ```bash
-python3 <platform-scripts-mappa>/alespec-issue.py scan .alespec-issues/NN-<short-name>.md
-python3 <platform-scripts-mappa>/alespec-issue.py send .alespec-issues/NN-<short-name>.md --dry-run
+python3 <platform-scripts-mappa>/alespec-issue.py send .alespec-issues/NN-<short-name>.md --body .alespec-issues/NN-<short-name>.public.md --dry-run
 ```
 
-Show the user the **title** of the issue, the first lines of the body (the machine header table) and the **findings** of `scan` (an internal host name, an IP address, an e-mail address, a token-like line), and ask for approval **with one question**: **send** · **send after editing** (the user marks what to delete; you fix the file, `scan` again, and the change goes into a commit too) · **local only**. Without approval you do not send.
+`send` runs `scan --strict` again on the whole outgoing text (title + header table + body), and does not send on a hit (`exit 1`). `exit 2` for a missing **<field:f_ai_customer_terms>** field: pass on the command of the output (`/as-project-setup issue-report`), the report stays local.
+
+Show the user the **title** of the issue, the first lines of the body (the machine header table), the **findings** of the `scan` and of the review, and ask for approval with **a single question**: **send** · **send after editing** (the user marks what to rewrite; you fix the sendable version, `scan --strict` again) · **local only**. Without approval you do not send. After the approval the sendable version goes into a commit (`secrets-check.py --paths .alespec-issues`, then `git add .alespec-issues/ && git commit -m "alespec-issue: NN-<short-name> — sendable version"`).
 
 ```bash
-python3 <platform-scripts-mappa>/alespec-issue.py send .alespec-issues/NN-<short-name>.md
+python3 <platform-scripts-mappa>/alespec-issue.py send .alespec-issues/NN-<short-name>.md --body .alespec-issues/NN-<short-name>.public.md
 ```
 
-After a success the script writes the **<field:f_ai_forwarded>** line (with the title / URL of the issue) into the header of the file — commit this too; a re-run does not send again. `exit 4` (GitHub rejected the token of `.alespec-secrets/alespec-issue.env`; without a token `gh` is missing, not logged in, no access; the Jira token is missing) → the file stays local, the script prints the manual command: pass it on verbatim.
+After a success the script writes the **<field:f_ai_forwarded>** line into the header of the **analysis** (with the title / URL of the issue) — commit this too; a re-run does not send again. `exit 4` (GitHub rejected the token of `.alespec-secrets/alespec-issue.env`; without a token `gh` is missing, not logged in, has no access; the Jira token is missing) → the file stays local, the script prints the manual command: pass it on verbatim.
 
 ## 7. The closing message
 

@@ -18,22 +18,34 @@ Alparancsok:
         sorszám = max(a `.sequence` számlálója, a legnagyobb meglévő sorszám) + 1;
         a számláló a mappában él (követett), így egy törölt fájl sorszáma sem
         jön vissza.
-  scan <fájl> [--json]
+  scan <fájl> [--json] [--strict] [--conventions <fájl>] [--terms <fájl>]
         érzékenynek látszó elemek: belső gépnév, IPv4-cím, e-mail-cím,
-        token-szerű sor, hosszú base64/hex blob, privát kulcs. Soronként
-        `fajta<TAB>sor<TAB>kivonat` (a kivonat közepe maszkolva); tiszta fájlon
-        üres kimenet. Mindig `exit 0` — tájékoztat, nem kapu.
+        token-szerű sor, hosszú base64/hex blob, privát kulcs — és a projekt
+        tiltott ügyfél-kifejezései (a `conventions.md` hibajelentés-szakaszának
+        `Ügyfél-kifejezések` mezője, vagy a `--terms` fájl soronként egy
+        kifejezéssel; kis- és nagybetűtől, a kötőjeltől, az aláhúzástól és a
+        szóköztől függetlenül). Soronként `fajta<TAB>sor<TAB>kivonat` (a kivonat
+        közepe maszkolva); tiszta fájlon üres kimenet. Alapból `exit 0` —
+        tájékoztat; `--strict` mellett találatnál `exit 1` (kapu). A projekt-kód
+        (gépi azonosító) nem találat.
   pending
         a még nem továbbított elemzések (nincs `Továbbítva` soruk), soronként
         `útvonal<TAB>ciklus<TAB>fázis<TAB>cím`; üres kimenet, ha nincs ilyen.
         Mindig `exit 0`. A skill ebből dönti el, hogy egy meglévő elemzést
         egészít-e ki újraírás helyett, és a záró üzenet ebből emlékeztet.
-  send <fájl> [--dry-run] [--conventions conventions.md]
+  send <fájl> [--body <küldhető változat>] [--dry-run] [--conventions conventions.md]
         továbbítás a `conventions.md` hibajelentés-szakasza szerint
-        (`alespec-repo` | `jira` | `command` | `helyben`/`local`). A címe
-        `[<projekt-kód>] <a fájl első H1 sora>`, a törzse egy gépi fejléc-tábla
-        (projekt, ciklus, fázis, ágens, ale-spec verzió, nyelvek, HEAD, dátum,
-        észlelő) és a teljes fájl. Sikeres küldés után a fájl fejlécébe egy
+        (`alespec-repo` | `jira` | `command` | `helyben`/`local`). A törzs a
+        `--body` fájl (az elemzés átírt, küldhető változata, `NN-<név>.public.md`;
+        nélküle maga az elemzés): a címe `[<projekt-kód>] <a törzs első H1 sora>`,
+        a gépi fejléc-tábla (projekt, ciklus, fázis, ágens, ale-spec verzió,
+        nyelvek, HEAD, dátum, észlelő) értékei a törzs fejlécéből jönnek, és a
+        `command` cél `{file}`-ja is a törzsre mutat. Közvetlenül a küldés előtt
+        (`--dry-run` mellett is) a teljes kimenő szövegen (cím + fejléc-tábla +
+        törzs) a `scan --strict` fut: találatnál nem küld (`exit 1`). A nem
+        `helyben` célhoz az `Ügyfél-kifejezések` mező kötelező (hiányzó vagy üres →
+        `exit 2` a `/as-project-setup issue-report` paranccsal; kifejezés nélkül:
+        `nincs — <indok>`). Sikeres küldés után az ELEMZÉS fejlécébe egy
         `**Továbbítva:** <url>` sor kerül; ha ilyen sor már van, nem küld újra.
 
 A hibajelentés-szakasz (`## Ale-spec hibajelentés` / `## Ale-spec issue reporting`)
@@ -48,7 +60,8 @@ Az `alespec-repo` cél adatai a két beállítás-mappában (a `secrets_env` tö
                                         a küldés a GitHub API-n megy, `gh` nélkül;
                                         ha nincs, a bejelentkezett `gh`-val
 
-Kilépő kód: 0 = rendben · 1 = a küldés más okból bukott
+Kilépő kód: 0 = rendben · 1 = a küldés más okból bukott; `scan --strict` / `send`: a
+            szöveg érzékeny elemet vagy ügyfél-kifejezést hordoz
             2 = használati / konfigurációs hiba
             4 = hiányzó eszköz vagy hozzáférés (gh, bejelentkezés, jogosultság, token)
 """
@@ -74,7 +87,8 @@ TOKEN_ENV = "ALESPEC_ISSUE_GITHUB_TOKEN"
 GITHUB_API = "https://api.github.com"
 ISSUES_DIR = ".alespec-issues"
 SEQUENCE_FILE = ".sequence"
-NAME_RE = re.compile(r"^(\d+)-.+\.md$")
+# az elemzés fájlja — a küldhető változat (`NN-<név>.public.md`) nem külön elemzés
+NAME_RE = re.compile(r"^(\d+)-.+(?<!\.public)\.md$")
 DASH = "—"
 
 # A conventions.md szakaszának címe és mezői — mindkét nyelven elfogadva.
@@ -87,6 +101,7 @@ FIELDS = {
     "jira_url": {"hu": "Jira cím", "en": "Jira URL"},
     "jira_token": {"hu": "Jira token (env var)", "en": "Jira token (env var)"},
     "command": {"hu": "Hibajelentés parancs", "en": "Issue command"},
+    "terms": {"hu": "Ügyfél-kifejezések", "en": "Customer terms"},
 }
 TARGETS = {"alespec-repo": "alespec-repo", "jira": "jira", "command": "command",
            "helyben": "local", "local": "local"}
@@ -115,7 +130,8 @@ def _sync_with_lang_keys():
         SECTION_TITLES[lang] = keys["sections"].get("cv_alespec_issue", SECTION_TITLES[lang])
         for key, fk in (("target", "f_ai_target"), ("code", "f_ai_project_code"), ("repo", "f_ai_repo"),
                         ("jira_project", "f_ai_jira_project"), ("jira_url", "f_ai_jira_url"),
-                        ("jira_token", "f_ai_jira_token"), ("command", "f_ai_command")):
+                        ("jira_token", "f_ai_jira_token"), ("command", "f_ai_command"),
+                        ("terms", "f_ai_customer_terms")):
             FIELDS[key][lang] = keys["fields"].get(fk, FIELDS[key][lang])
         FORWARDED[lang] = keys["fields"].get("f_ai_forwarded", FORWARDED[lang])
     except Exception:          # noqa: BLE001 — a beégetett nevek tartalékként működnek
@@ -169,6 +185,14 @@ _MSG = {
         "cmd_failed": "HIBA: a hibajelentés-parancs `exit {code}` — {out}",
         "cmd_missing": "HIBA: a hibajelentés-parancs nem futtatható (exit {code}) — {out}",
         "local": "A célja `helyben`: az elemzés nem megy tovább.",
+        "no_terms": ("HIBA: a `{field}` mező (conventions.md → `## {title}`) hiányzik vagy üres — a kifelé menő "
+                     "jelentés ügyféladat-szűrése nem dönthető el, a jelentés helyben maradt. Javaslat: sorold fel a "
+                     "projekt ügyfél- és alkalmazásneveit, domainjeit, klaszter- és környezetneveit (vesszővel), vagy "
+                     "mondd ki: `nincs — <indok>`; parancs: `{cmd}`"),
+        "strict_hits": ("STOP: a kifelé menő szöveg érzékeny elemet vagy ügyfél-kifejezést hordoz ({n} találat, fent) — "
+                        "nincs küldés. Javaslat: írd át a küldhető változatot (helyettesítővel: `<app>`, `<modul>`, "
+                        "`<környezet>`), és hívd újra."),
+        "where_title": "cím", "where_table": "fejléc-tábla", "where_body": "törzs",
         # a fejléc-tábla
         "h_field": "Mező", "h_value": "Érték",
         "r_code": "Projekt-kód", "r_cycle": "Ciklus", "r_phase": "Fázis",
@@ -222,6 +246,14 @@ _MSG = {
         "cmd_failed": "ERROR: the issue command `exit {code}` — {out}",
         "cmd_missing": "ERROR: the issue command cannot be run (exit {code}) — {out}",
         "local": "The target is `local`: the analysis goes no further.",
+        "no_terms": ("ERROR: the `{field}` field (conventions.md → `## {title}`) is missing or empty — the customer-data "
+                     "filtering of an outgoing report cannot be decided, the report stayed local. Recommendation: list the "
+                     "customer and application names, domains, cluster and environment names of the project (with "
+                     "commas), or state: `none — <reason>`; command: `{cmd}`"),
+        "strict_hits": ("STOP: the outgoing text carries a sensitive item or a customer term ({n} hits, above) — nothing "
+                        "was sent. Recommendation: rewrite the sendable version (with placeholders: `<app>`, `<module>`, "
+                        "`<environment>`), and call it again."),
+        "where_title": "title", "where_table": "header table", "where_body": "body",
         "h_field": "Field", "h_value": "Value",
         "r_code": "Project code", "r_cycle": "Cycle", "r_phase": "Phase",
         "r_platform": "Agent platform", "r_model": "Model",
@@ -401,6 +433,65 @@ def scan_text(text):
     return hits
 
 
+NONE_TERMS_RE = re.compile(r"^(?:nincs|none)\s*[—–-]\s*\S", re.IGNORECASE)
+
+
+def parse_terms(value):
+    """A mező értéke → kifejezések listája; `nincs — <indok>` / `none — <reason>` → []
+    (kimondottan nincs); hiányzó / üres / `undecided` → None (el nem döntött)."""
+    v = (value or "").strip().strip("`").strip()
+    if not v or v.lower().startswith("undecided") or v.lower() in EMPTY or v.startswith(("_", DASH)):
+        return None
+    if NONE_TERMS_RE.match(v):
+        return []
+    return [t.strip().strip("`").strip() for t in re.split(r"[,;]", v) if t.strip().strip("`").strip()]
+
+
+def read_terms_file(path):
+    try:
+        lines = Path(path).read_text(encoding="utf-8").splitlines()
+    except (OSError, UnicodeDecodeError):
+        return None
+    return [l.strip() for l in lines if l.strip() and not l.strip().startswith("#")]
+
+
+def term_regex(term):
+    """Kis- és nagybetűtől, a kötőjeltől, az aláhúzástól és a szóköztől független minta."""
+    parts = [re.escape(p) for p in re.split(r"[-_\s]+", term.strip()) if p]
+    if not parts:
+        return None
+    return re.compile(r"(?<![A-Za-z0-9])" + r"[-_\s]?".join(parts) + r"(?![A-Za-z0-9])", re.IGNORECASE)
+
+
+def scan_terms(text, terms, code=None):
+    hits = []
+    rxs = [(t, term_regex(t)) for t in terms or []
+           if not (code and t.strip().lower() == code.strip().lower())]
+    for no, line in enumerate(text.splitlines(), 1):
+        spans = []
+        for _t, rx in rxs:
+            if rx is None:
+                continue
+            for m in rx.finditer(line):
+                if code and re.fullmatch(re.escape(code), m.group(0), re.IGNORECASE):
+                    continue
+                spans.append((m.start(), m.end()))
+        taken = []
+        for start, end in sorted(spans, key=lambda x: (x[0], -(x[1] - x[0]))):   # a leghosszabb nyer
+            if any(start < e and end > s_ for s_, e in taken):
+                continue
+            taken.append((start, end))
+            hits.append({"kind": "customer-term", "line": no, "excerpt": mask_text(line[start:end])})
+    return hits
+
+
+def strict_hits(text, terms, code=None):
+    """A `--strict` találatai: a minták és a tiltott kifejezések — a projekt-kód nélkül."""
+    hits = [h for h in scan_text(text)
+            if not (code and code.lower() in h["excerpt"].lower())]
+    return hits + scan_terms(text, terms, code)
+
+
 def cmd_pending(args):
     folder = project_root() / ISSUES_DIR
     if not folder.is_dir():
@@ -425,13 +516,24 @@ def cmd_scan(args):
     except (OSError, UnicodeDecodeError):
         err("no_file", path=args.file)
         return 2
-    hits = scan_text(text)
+    code, terms = None, []
+    if args.strict or args.terms or args.conventions:
+        cfg = read_config(args.conventions or str(project_root() / "conventions.md"))
+        code = cfg.get("code")
+        terms = parse_terms(cfg.get("terms_raw")) or []
+        if args.terms:
+            extra = read_terms_file(args.terms)
+            if extra is None:
+                err("no_file", path=args.terms)
+                return 2
+            terms += extra
+    hits = strict_hits(text, terms, code) if (args.strict or terms) else scan_text(text)
     if args.json:
         print(json.dumps(hits, ensure_ascii=False, indent=2))
     else:
         for h in hits:
             print(f"{h['kind']}\t{h['line']}\t{h['excerpt']}")
-    return 0
+    return 1 if (args.strict and hits) else 0
 
 
 # ── send: a beállítás ────────────────────────────────────────────────────────
@@ -485,7 +587,18 @@ def read_config(conventions):
     cfg = {"present": body is not None}
     for key in FIELDS:
         cfg[key] = _field(body, key) if body is not None else None
+    cfg["terms_raw"] = _raw_field(body, "terms") if body is not None else None
     return cfg
+
+
+def _raw_field(body, key):
+    """A mező nyers értéke (a `nincs — <indok>` is), vagy None."""
+    for name in FIELDS[key].values():
+        m = re.search(r"^[ \t]*[-*]?[ \t]*\*\*" + re.escape(name) + r":\*\*[ \t]*(.*)$", body or "",
+                      re.MULTILINE | re.IGNORECASE)
+        if m:
+            return m.group(1).strip()
+    return None
 
 
 def github_repo_of(url):
@@ -833,6 +946,16 @@ def cmd_send(args):
     except (OSError, UnicodeDecodeError):
         err("no_file", path=args.file)
         return 2
+    # A törzs: a küldhető változat (`--body`), nélküle maga az elemzés. A `Továbbítva` sor
+    # mindig az elemzésbe kerül.
+    body_path, body_text = path, text
+    if args.body:
+        body_path = Path(args.body)
+        try:
+            body_text = body_path.read_text(encoding="utf-8")
+        except (OSError, UnicodeDecodeError):
+            err("no_file", path=args.body)
+            return 2
     forwarded = header_value(text, "forwarded")
     if forwarded:
         print(msg("already", url=forwarded))
@@ -864,10 +987,31 @@ def cmd_send(args):
         print(path.as_posix())
         return 0
 
+    # A kifelé menő jelentés ügyféladat-szűrése: a tiltott kifejezések nélkül nem küldünk.
+    terms = parse_terms(cfg.get("terms_raw"))
+    if terms is None:
+        try:
+            from lang_keys import commands
+        except Exception:          # noqa: BLE001
+            commands = str
+        err("no_terms", field=fname("terms"), title=title_sec, cmd=commands("/as-project-setup issue-report"))
+        return 2
+
     info = install_info()
     if info is None:
         err("no_version")
-    title, table, body, labels = build(text, path, code, info)
+    title, table, body, labels = build(body_text, body_path, code, info)
+
+    # A `scan --strict` a teljes kimenő szövegen, közvetlenül a küldés előtt.
+    hits = []
+    for where, part in (("where_title", title), ("where_table", table), ("where_body", body_text)):
+        for h in strict_hits(part, terms, code):
+            hits.append((msg(where), h))
+    if hits:
+        for where, h in hits:
+            print(f"{h['kind']}\t{where}:{h['line']}\t{h['excerpt']}", file=sys.stderr)
+        err("strict_hits", n=len(hits))
+        return 1
 
     repo = None
     if target == "alespec-repo":
@@ -908,7 +1052,7 @@ def cmd_send(args):
     elif target == "jira":
         rc, url = send_jira(cfg, title, body, labels, args.dry_run)
     else:
-        rc, url = send_command(cfg, title, body, path, args.dry_run)
+        rc, url = send_command(cfg, title, body, body_path, args.dry_run)
 
     if args.dry_run and rc == 0:
         print(msg("dry_run"))
@@ -940,11 +1084,15 @@ def main():
     p = sub.add_parser("scan", help=ui("ai_h002"))
     p.add_argument("file")
     p.add_argument("--json", action="store_true")
+    p.add_argument("--strict", action="store_true", help=ui("ai_h_strict"))
+    p.add_argument("--conventions", help=ui("ai_h005"))
+    p.add_argument("--terms", help=ui("ai_h_terms"))
     p.set_defaults(func=cmd_scan)
     p = sub.add_parser("pending", help=ui("ai_h003"))
     p.set_defaults(func=cmd_pending)
     p = sub.add_parser("send", help=ui("ai_h004"))
     p.add_argument("file")
+    p.add_argument("--body", help=ui("ai_h_body"))
     p.add_argument("--dry-run", action="store_true")
     p.add_argument("--conventions", help=ui("ai_h005"))
     p.set_defaults(func=cmd_send)
