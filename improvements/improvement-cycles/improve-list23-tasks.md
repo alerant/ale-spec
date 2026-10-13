@@ -32,7 +32,9 @@
 - [x] `Q18` → kontextus: igény szerinti blokkok + célzott olvasás + rövid leírások / tömör kapu-kimenet; a skill-szöveg rövidítése nem (`D14`, `P15`)
 - [x] `Q19` → küszöb nélkül, az `E17` mér; modellváltás csak Copilot alatt (`D14`, `E17`, `E18`)
 - [x] `Q20` → eltérő meglévő modellnél figyelmeztetés + megtartás-kérdés; `--uninstall` csak a keret értékét (`D13`, `P14`, `E16`)
-- [ ] validálás (`/asdev-validate-improvement improve-list23`)
+- [x] `Q21` → a megtartott Copilot-modell tartós (`project`): a `--force` nem írja felül, csak `--on-copilot-settings overwrite` (`D13`, `P14`, `E16`)
+- [x] `Q22` → a kérdés nélküli (nem interaktív) megtartás jelöletlen; `project` csak interaktív megtartásból vagy `--on-copilot-settings keep`-ből (`D13`, `E16`)
+- [x] validálás (`/asdev-validate-improvement improve-list23`) — 6 kör, a 4–6. körben 19 lelet: 17 javítva, 2 kérdés → `Q21`, `Q22` (2026-10-13)
 
 ## C. Végrehajtás
 
