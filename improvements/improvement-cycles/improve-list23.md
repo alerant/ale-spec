@@ -1,6 +1,6 @@
 # `list23` — Vegyes kör: konvenció-módosítás útja, issue-életút, ügyféladat-szűrés, nyitott issue-k, `asdev-brainstorm`, `as-help`, Copilot-költség
 
-> **Állapot:** `Végrehajtásra kész` (2026-10-13) — validálva (9 kör; a #5 felvétele után a 7–9. kör), minden kérdés lezárva
+> **Állapot:** `Végrehajtás alatt` (2026-10-13) — a végrehajtás fut, csomagonként egy commit
 > **Branch:** `improve-list23`
 > **Forrás:** https://github.com/berkiadamalerant/ale-spec/issues/1, https://github.com/berkiadamalerant/ale-spec/issues/2, https://github.com/berkiadamalerant/ale-spec/issues/3, https://github.com/berkiadamalerant/ale-spec/issues/4, https://github.com/berkiadamalerant/ale-spec/issues/5
 >
@@ -299,6 +299,7 @@ refresh_states: []
 
 ## 7. Napló
 
+- 2026-10-13 — `P4` kész (#1): a `secrets-check.py` a követett `.alespec-env/secret-exceptions.txt` kivétel-listán álló privát kulcsra figyelmeztet; a listán kívülinél a megállás két utat ad (kérdés → sor + a listára szűkített `chore` commit · kivétel a követésből külön commitban), a teljes teendő a kimenetben; a `write-scope-check.py` a stage-elt törlést (az index ≠ alap) változásnak veszi, a lista csak hozzáadó változását átengedi; a `secrets_env.py` a listát nem tölti be; a CI szövege (`cirm_196`), a `00` `static-checks` lépése, a `.alespec-env/README`, a WB1 kivétele. Próbák: új T0 `secrets-check/exception-list`, `phase-commit/secret-exception` (benne a #1 reprodukciója: `git rm --cached` után `OUTSIDE`, commit nélkül) zöld; a teljes T0 a referencia-jegyzék elfogadása után zöld (`--level 0 --accept`: 144 kombináció, a változott telepített fájlok — `secrets-check.py`, `secrets_env.py`, `write-scope-check.py`, `lang-keys.json`, a WB1-et és a `phase-commit` blokkot beemelő skillek és fixerek, a `00`, a `.alespec-env/README.md`, a `.ci/ci-run-review-merge.sh`); paritás (+`--strict`), termék-szöveg, doksi-fa zöld.
 - 2026-10-13 — validálva: a #5 felvétele után 3 kör (7–9.), 26 lelet — 23 javítva, 3 kérdés → `Q24`, `Q26` (és a Felhasználó `Q25`-je); `Végrehajtásra kész`.
 - 2026-10-13 — validálás, 9. kör: 8 lelet — 8 javítva (a WB1 kivétele; a lista sor-alakja és a betöltő kihagyása; a kivétel hatóköre; a teendő a megállás kimenetében, a CI szövege; a szűkített `chore` commit; három Dokumentáció-hely és a régi név; a `P16` feltétele és két sorszám; a 6.1 `paths:` négy fájllal).
 - 2026-10-13 — `Q26` lezárva: a PE1-őr csak az első jóváhagyásnál áll meg. Minden kérdés lezárva; két döntés változott (`Q25`, `Q26`) → 9. validálási kör.

@@ -10,14 +10,22 @@ látszó literál (egy `*_TOKEN` / `*_PASSWORD` / `*_SECRET` / `*_KEY` változó
 konkrét érték, `Bearer <token>`, privát kulcs-blokk) szintén figyelmeztetés: a hook a
 titkot a `.alespec-secrets/` mappából olvassa.
 
+A szándékosan követett tesztkulcs (fejlesztői / teszt tanúsítvány kulcsa) a követett
+`.alespec-env/secret-exceptions.txt` kivétel-listán állhat — soronként `<útvonal> # <indok>`;
+a listán álló privát kulcs figyelmeztetés, nem bukás. A kivétel csak a követett privát kulcsra
+hat: a `.alespec-secrets/` alatti követett fájlra és a `--paths` literáljaira nem. A listán
+kívüli privát kulcsnál a megállás két utat ad: a kivétel-listát (a felhasználó igenje után, egy
+sor és egy külön, a listára szűkített commit), vagy a fájl kivételét a követésből — külön,
+cikluson kívüli commitban.
+
 `--paths <mappa>…`: a megadott mappákban (a hibaanyag: `bugfix-XX/`, illetve az elemzés
 commitjánál a `.alespec-issues/`) a titoknak látszó literál nem figyelmeztetés, hanem
 megállás (`exit 1`), a `fájl:sor` listával és a teendővel (kitakarás, majd újra a commit).
 Paraméter nélkül a `.alespec-hooks/` és a `.alespec-issues/` találata figyelmeztetés marad.
 
   exit 0 — rendben (vagy nincs git / nincs `.alespec-secrets/`)
-  exit 1 — követett titokfájl van, egy követett fájl privát kulcsot tartalmaz, vagy a
-           `--paths` egy mappájában titoknak látszó literál áll
+  exit 1 — követett titokfájl van, egy követett fájl privát kulcsot tartalmaz (és nincs a
+           kivétel-listán), vagy a `--paths` egy mappájában titoknak látszó literál áll
 
 Használat (a projekt gyökeréből):
 
@@ -75,6 +83,24 @@ def literal_secret_hits(folder):
     return hits
 
 
+EXCEPTIONS = ".alespec-env/secret-exceptions.txt"
+
+
+def secret_exceptions(root="."):
+    """A kivétel-lista útvonalai (`<útvonal> # <indok>` soronként; az üres és a `#`-tel
+    kezdődő sor kimarad). Hiányzó fájl → üres halmaz."""
+    try:
+        text = (Path(root) / EXCEPTIONS).read_text(encoding="utf-8")
+    except OSError:
+        return set()
+    out = set()
+    for line in text.splitlines():
+        path = line.split("#", 1)[0].strip()
+        if path:
+            out.add(re.sub(r"^\./", "", path.replace("\\", "/")))
+    return out
+
+
 PEM_KEY_RE = re.compile(rb"-----BEGIN [A-Z ]*PRIVATE KEY-----\r?\n(?:[A-Za-z0-9-]+:[^\n]*\n)*[A-Za-z0-9+/=]{40,}")
 
 
@@ -115,14 +141,23 @@ def main():
         ap.add_argument("--paths", nargs="+", default=[])
     args = ap.parse_args()
     strict = [p.rstrip("/") for p in args.paths]
+    allowed = secret_exceptions()
     keys = tracked_private_keys()
+    listed = [k for k in keys if k in allowed]
+    keys = [k for k in keys if k not in allowed]
+    if listed:
+        try:
+            from lang_keys import ui
+            print(ui("sx_exception_listed", where=", ".join(listed), file=EXCEPTIONS), file=sys.stderr)
+        except (ImportError, SystemExit, KeyError):
+            pass
     if keys:
         try:
             from lang_keys import ui
             print(ui("tls_private_key_tracked"), file=sys.stderr)
             for k in keys:
                 print(f"  - {k}", file=sys.stderr)
-            print(ui("tls_private_key_action"), file=sys.stderr)
+            print(ui("tls_private_key_action", file=EXCEPTIONS), file=sys.stderr)
         except (ImportError, SystemExit, KeyError):
             print("ERROR: private key in a tracked file / privát kulcs követett fájlban: "
                   + ", ".join(keys), file=sys.stderr)

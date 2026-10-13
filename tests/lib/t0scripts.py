@@ -536,6 +536,85 @@ def _pcm_bugfix_secret(ctx):
     return done(ctx, problems)
 
 
+# ── secrets-check — a szándékosan követett tesztkulcsok kivétel-listája ─────
+
+KEY = "-----BEGIN PRIVATE KEY-----\n" + "A" * 64 + "\n-----END PRIVATE KEY-----\n"
+EXC = ".alespec-env/secret-exceptions.txt"
+
+
+def _sx_exceptions(ctx):
+    """A listán álló követett kulcs figyelmeztet (`exit 0`); a listán kívüli megáll a két
+    úttal; a `.alespec-secrets/` alatti követett fájl a listán is megáll; a betöltő a listát
+    nem olvassa `NÉV=érték` sorként."""
+    root = project(ctx, conventions(), files={"config/dev.key": KEY, ".alespec-secrets/token.txt": "x\n",
+                                              ".alespec-env/README.md": "x\n"})
+    problems = []
+    git(root, "rm", "-q", "--cached", ".alespec-secrets/token.txt")
+    git(root, "commit", "-q", "-m", "untrack")
+    r = script(ctx, "secrets-check.py", cwd=root)
+    expect(r, 1, "config/dev.key", EXC, "chore: secret-exceptions", "git rm --cached",
+           problems=problems, label="listán kívüli kulcs")
+    (root / EXC).write_text("# tesztkulcsok\nconfig/dev.key # helyi teszt=tanúsítvány kulcsa\n", encoding="utf-8")
+    r = script(ctx, "secrets-check.py", cwd=root)
+    expect(r, 0, "config/dev.key", problems=problems, label="listán álló kulcs (figyelmeztetés)")
+    git(root, "add", "-f", ".alespec-secrets/token.txt")
+    git(root, "commit", "-q", "-m", "token")
+    (root / EXC).write_text("config/dev.key # teszt\n.alespec-secrets/token.txt # nem hat\n", encoding="utf-8")
+    r = script(ctx, "secrets-check.py", cwd=root)
+    expect(r, 1, ".alespec-secrets/token.txt", problems=problems, label=".alespec-secrets/ a listán is")
+    probe = ("import sys; sys.path.insert(0, sys.argv[1]); import secrets_env as s; "
+             "print(s.read_folder(s.find_root() / '.alespec-env'))")
+    r = ctx.run([sys.executable, "-c", probe, str(SCRIPTS)], cwd=root, stdin_devnull=True, timeout=60)
+    if r.returncode != 0 or "tanúsítvány" in r.stdout or "teszt" in r.stdout:
+        problems.append(f"a betöltő a kivétel-listát is olvasta: rc={r.returncode} — {(r.stdout + r.stderr).strip()[-200:]}")
+    return done(ctx, problems)
+
+
+def _pcm_secret_exception(ctx):
+    """A #1 útja a fázis-commitban: a `git rm --cached` utáni stage-elt törlés `OUTSIDE`
+    (commit nélkül); a kulcson megálló commit után a listára szűkített `chore` commit
+    (egy stage-elt törlés az indexben marad), majd a fázis-commit átmegy; a lista nem
+    hozzáadó változása és más `.alespec-env/` fájl `OUTSIDE`."""
+    c = "specs/cycle-01-x"
+    root = project(ctx, conventions(), cycle="cycle-01-x",
+                   files={"specs/roadmap.md": "# Roadmap\n\n## Cycle 01 — x\n", f"{c}/spec.md": "# Spec\n",
+                          "config/dev.key": KEY, "src/old.txt": "régi\n"},
+                   branch="feature/cycle-01-x")
+    problems = []
+    (root / c / "spec.md").write_text("# Spec\n\nmódosítva\n", encoding="utf-8")
+    head = git(root, "rev-parse", "HEAD").stdout.strip()
+    # a régi tanács: git rm --cached → a stage-elt törlés nem csúszhat a fázis-commitba
+    git(root, "rm", "-q", "--cached", "config/dev.key")
+    r = _pcm(ctx, root, "--phase", "02", "--cycle", c)
+    expect(r, 1, "config/dev.key", "OUTSIDE", problems=problems, label="git rm --cached után")
+    if git(root, "rev-parse", "HEAD").stdout.strip() != head:
+        problems.append("a stage-elt törlés commitba került")
+    git(root, "reset", "-q", "--", "config/dev.key")
+    r = _pcm(ctx, root, "--phase", "02", "--cycle", c)
+    expect(r, 1, EXC, problems=problems, label="követett kulcs a fázis-commitban")
+    # „tesztkulcs” → egy sor a listába, a listára szűkített commit; egy stage-elt törlés marad
+    (root / ".alespec-env").mkdir(exist_ok=True)
+    (root / EXC).write_text("config/dev.key # helyi teszt-kulcs, A=B\n", encoding="utf-8")
+    git(root, "rm", "-q", "--cached", "src/old.txt")
+    git(root, "add", EXC)
+    git(root, "commit", "-q", "-m", "chore: secret-exceptions — config/dev.key", "--", EXC)
+    if _files(root) != {EXC}:
+        problems.append(f"a szűkített commit mást is vitt: {sorted(_files(root))}")
+    if "src/old.txt" not in git(root, "diff", "--cached", "--name-only").stdout:
+        problems.append("a stage-elt törlés nem maradt az indexben")
+    git(root, "reset", "-q", "--", "src/old.txt")
+    r = _pcm(ctx, root, "--phase", "02", "--cycle", c)
+    if r.returncode != 0 or _subject(root) != "cycle-01: 02-spec":
+        problems.append(f"a lista után: rc={r.returncode} tárgy `{_subject(root)}` — {(r.stdout + r.stderr).strip()[-240:]}")
+    # a lista nem hozzáadó változása és más `.alespec-env/` fájl sértés
+    (root / c / "spec.md").write_text("# Spec\n\nújra\n", encoding="utf-8")
+    (root / EXC).write_text("config/other.key # átírva\n", encoding="utf-8")
+    (root / ".alespec-env" / "sonar.env").write_text("SONAR_MODE=none\n", encoding="utf-8")
+    r = _pcm(ctx, root, "--phase", "02", "--cycle", c)
+    expect(r, 1, EXC, ".alespec-env/sonar.env", "OUTSIDE", problems=problems, label="nem hozzáadó változás")
+    return done(ctx, problems)
+
+
 # ── cycle-status — a hibajegyek eredménye az „Eredmény” részben ──────────────
 
 JUNIT = ('<?xml version="1.0"?>\n<testsuite tests="3" failures="1" skipped="1">\n'
@@ -939,6 +1018,8 @@ CASES = [
     ("phase-commit/report-bug-secret", _pcm_bugfix_secret),
     ("phase-commit/generated-files", _pcm_generated_files),
     ("secrets-check/paths", _sx_paths),
+    ("secrets-check/exception-list", _sx_exceptions),
+    ("phase-commit/secret-exception", _pcm_secret_exception),
     ("round-log/items-file", _round_log_files),
     ("cycle-status/bug-results", _cs_bug_results),
     ("dod-check/evidence-label", _dod_evidence_label),

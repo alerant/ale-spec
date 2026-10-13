@@ -1259,7 +1259,7 @@ main() {
 
   PHASE="merge"
   step "$(ui_text cirm_195 'CE6 — bizonyíték: commit + push')"
-  "$PYTHON_BIN" "${SCRIPT_DIR}/secrets-check.py" || ce_fail 1 "$(ui_text cirm_196 'követett titokfájl a .alespec-secrets/ alatt')"
+  "$PYTHON_BIN" "${SCRIPT_DIR}/secrets-check.py" || ce_fail 1 "$(ui_text cirm_196 'követett titokfájl a .alespec-secrets/ alatt, vagy követett privát kulcs a .alespec-env/secret-exceptions.txt kivétel-listán kívül')"
   "$PYTHON_BIN" "${SCRIPT_DIR}/cycle-status.py" "$CYCLE" --write >/dev/null 2>&1 || true
   local what; what="$(ui_text ci_ev_green 'validálás (zöld)')"
   [ "$SKIPPED" -eq 1 ] && what="$(ui_text ci_ev_skipped 'validálás kihagyva (a helyi PASS ugyanerre a kódra szól)')"

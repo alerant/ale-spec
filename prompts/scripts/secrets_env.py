@@ -134,7 +134,9 @@ def find_secrets_dir(start=None):
 def _data_files(folder):
     if not folder.is_dir():
         return []
-    return [p for p in sorted(folder.iterdir()) if p.is_file() and p.name != "README.md"]
+    # a `secret-exceptions.txt` útvonal-lista (`<útvonal> # <indok>`), nem `NÉV=érték` beállítás
+    return [p for p in sorted(folder.iterdir())
+            if p.is_file() and p.name not in ("README.md", "secret-exceptions.txt")]
 
 
 def legacy_secrets(root):

@@ -67,14 +67,18 @@ Két mód — egy eszköz, két hatókör:
       egyikre sem illik, az is sértés.
 
 Mindkét módban: `--keep <útvonal>` (ismételhető) — a felhasználó által sajátnak
-mondott fájl, amely a további futásokban nem számít sértésnek.
+mondott fájl, amely a további futásokban nem számít sértésnek. Mindkét módban kivétel a
+`.alespec-env/secret-exceptions.txt` (a szándékosan követett tesztkulcsok listája), ha csak
+új sorok jöttek hozzá — a keret a titok-védelem megállásánál, a felhasználó igenje után, külön
+commitban írja; a fájl más változása és a `.alespec-env/` többi fájlja sértés marad.
 
 Kimenet: tervezési módban egy `Alap:` sor (az előző fázis-záró commit, vagy ha
 nincs, a fő branch elágazási pontja — a visszaállítás ehhez az állapothoz
 igazodik: `git checkout <alap> -- <fájl>`, az ott nem létező fájl törlendő), egy
 `VERDICT:` sor, utána a hatókörön kívüli útvonalak listája forrással (munkafa /
 commit), soronként egy. Egy fájl, amelynek mai tartalma azonos az alapéval (pl.
-mert visszaállították), nem számít változásnak.
+mert visszaállították), nem számít változásnak — ha az indexben is az alap állapota áll: egy
+stage-elt törlés (`git rm --cached`) a lemezen maradt, változatlan fájllal is változás.
   VERDICT: CLEAN     → nincs hatókörön kívüli változás
   VERDICT: OUTSIDE   → van; a fázis NEM commitol, a hívó fájlonként kérdez
                        (a script semmit nem állít vissza)
@@ -104,6 +108,7 @@ sys.dont_write_bytecode = True   # a saját `__pycache__`-e ne legyen „változ
 from lang_keys import fld, load_keys, sec, ui  # noqa: E402
 
 ROADMAP = "specs/roadmap.md"
+SECRET_EXCEPTIONS = ".alespec-env/secret-exceptions.txt"
 ROADMAP_PHASES = {"02-spec", "05-analyze", "quick-flow"}
 CYCLE_NUM_RE = re.compile(r"cycle-0*(\d+)", re.IGNORECASE)
 TABLE_ROW_RE = re.compile(r"^\s*\|")
@@ -435,6 +440,12 @@ def roadmap_allowed(before, after, num, phase):
     return False
 
 
+def lines_added_only(old, new):
+    """A régi sorok sorrendben mind megvannak az újban — csak új sorok jöttek hozzá."""
+    it = iter((new or "").splitlines())
+    return all(any(line == n for n in it) for line in (old or "").splitlines())
+
+
 # ── tervezési mód ────────────────────────────────────────────────────────────
 def find_base(own, cycle_rel, num, quick, since_tag, root):
     """Az előző fázis-záró commit a saját commitok között (újabbtól régebbiig)."""
@@ -483,6 +494,9 @@ def planning(args, root, cycle_rel, num):
         if not base_ref:
             return False
         at_base = git(["rev-parse", "--verify", "--quiet", f"{base_ref}:{path}"], root)
+        in_index = git(["rev-parse", "--verify", "--quiet", f":{path}"], root)
+        if (in_index or "").strip() != (at_base or "").strip():
+            return False      # az index eltér az alaptól (pl. stage-elt törlés)
         wt = Path(root) / path
         if at_base is None:
             return not wt.exists()
@@ -497,6 +511,8 @@ def planning(args, root, cycle_rel, num):
         if path == ROADMAP and roadmap_allowed(before(), after(), num, args.phase):
             return
         if UPCOMING_RE.match(path) and close_only(before() or "", after() or ""):
+            return
+        if path == SECRET_EXCEPTIONS and lines_added_only(before(), after()):
             return
         found.append((path, source))
 
@@ -623,6 +639,10 @@ def compare(args, root, cycle_rel):
                               if um.group(1) == cycle_name else
                               ui("wsc_other_upcoming", name=UPCOMING_NAME))))
             continue
+        if path == SECRET_EXCEPTIONS:
+            before = file_at(snap["head"], path, root) if snap.get("head") else ""
+            if lines_added_only(before, worktree_text(path, root)):
+                continue
         if path in planning_docs or drift_re.match(path):
             if any(glob_match(path, d) for d in (args.deny or [])):
                 found.append((path, source + " — tiltott"))
