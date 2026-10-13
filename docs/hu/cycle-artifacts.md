@@ -91,7 +91,7 @@ Mind a ciklus mappájában (`specs/cycle-NN-<name>/`). **Egy fázis több fájlb
 | `cycle-design-input.md` | a felhasználó saját, szabad szövegű ciklus-leírása (elvárások, vázlat, példák) | a felhasználó (vagy az `01` egy brainstormból desztillálva, a brainstorm sikermérőivel — *Miből látszik a siker*); fázis nem írja |
 | `spec-input-from-prev.md` | az `01` interjújának részletei, amelyek a roadmap összefoglalójába nem valók | `01`, csak ha van tétele |
 
-A mechanizmus közös leírása egyetlen helyen él — `prompts/shared-hu/input-from-prev.md` —, amelyet a telepítő **build-time inline** beágyaz a hivatkozó skillek (`01`, `02`, `03`, `04`, `07`) telepített változatába; a skill csak a saját, fázis-specifikus részét írja a marker körül (mit olvas be, mely fájlokba írhat).
+A mechanizmus közös leírása egyetlen helyen él — `prompts/shared-hu/input-from-prev.md` —, amelyet a telepítő **build-time inline** beágyaz a hivatkozó skillek (`01`, `04`, `07`) telepített változatába, a `02`, `03a`, `03b`-be pedig igény szerint betöltött blokként (a skill akkor olvassa be az `alespec-blocks/` fájlját, ha egy átadó fájlt olvas vagy ír); a skill csak a saját, fázis-specifikus részét írja a marker körül (mit olvas be, mely fájlokba írhat).
 
 ### A `plan.md` táblái
 

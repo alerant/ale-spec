@@ -79,7 +79,7 @@ The installer writes an `alespec-install.json` into the platform's own folder (`
 
 ### Reinstalling: the file list, modified and conflicting files
 
-**The file list.** `alespec-install.json` (`"schema": 2`) lists every framework file the installer wrote — the skills, the subagents, the scripts, the README of the `.alespec-*` folders, in centralized mode the `.ci/` entry points —, each with its sha256 (`files`), and the address of the source (`source_url`, from `git remote get-url origin`, without the user name and the password). The project's files (`.alespec-hooks/sandbox.sh`, the secret and settings files) and the shared files (`.claude/settings.json`, `.gitignore` — the installer only merges its own lines into these) are not in it.
+**The file list.** `alespec-install.json` (`"schema": 2`) lists every framework file the installer wrote — the skills, the subagents, the scripts, the blocks loaded on demand (`<platform folder>/alespec-blocks/`), the README of the `.alespec-*` folders, in centralized mode the `.ci/` entry points —, each with its sha256 (`files`), and the address of the source (`source_url`, from `git remote get-url origin`, without the user name and the password). The project's files (`.alespec-hooks/sandbox.sh`, the secret and settings files) and the shared files (`.claude/settings.json`, `.gitignore` — the installer only merges its own lines into these) are not in it.
 
 **On a reinstall** the installer first compares the files to install with the project and with every `alespec-install.json` of the project, and only writes afterwards:
 

@@ -79,7 +79,7 @@ A telepítő a platform saját mappájába (`.claude/`, `.cursor/`, `.codex/`, `
 
 ### Újratelepítés: a fájllista, a módosított és az ütköző fájlok
 
-**A fájllista.** Az `alespec-install.json` (`"schema": 2`) felsorolja a keret minden fájlját, amelyet a telepítő kiírt — a skilleket, a subagenteket, a scripteket, a `.alespec-*` mappák README-jét, centralizált módban a `.ci/` belépőit —, mindegyiket a sha256-jával (`files`), és a forrás címét (`source_url`, a `git remote get-url origin`, a felhasználónév és a jelszó nélkül). Nem kerül bele a projekt fájlja (a `.alespec-hooks/sandbox.sh`, a titok- és beállításfájlok) és a közös fájl (`.claude/settings.json`, `.gitignore` — ezekbe a telepítő csak a saját sorait fésüli bele).
+**A fájllista.** Az `alespec-install.json` (`"schema": 2`) felsorolja a keret minden fájlját, amelyet a telepítő kiírt — a skilleket, a subagenteket, a scripteket, az igény szerint betöltött blokkokat (`<platform-mappa>/alespec-blocks/`), a `.alespec-*` mappák README-jét, centralizált módban a `.ci/` belépőit —, mindegyiket a sha256-jával (`files`), és a forrás címét (`source_url`, a `git remote get-url origin`, a felhasználónév és a jelszó nélkül). Nem kerül bele a projekt fájlja (a `.alespec-hooks/sandbox.sh`, a titok- és beállításfájlok) és a közös fájl (`.claude/settings.json`, `.gitignore` — ezekbe a telepítő csak a saját sorait fésüli bele).
 
 **Újratelepítéskor** a telepítő először összeveti a telepítendő fájlokat a projekttel és a projekt minden `alespec-install.json`-jával, és csak utána ír:
 

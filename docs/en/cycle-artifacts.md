@@ -91,7 +91,7 @@ All of them in the cycle's folder (`specs/cycle-NN-<name>/`). **One phase may wr
 | `cycle-design-input.md` | the user's own free-text description of the cycle (expectations, a sketch, examples) | the user (or `01`, distilled from a brainstorm, with the success measures of the brainstorm — *How success shows*); no phase writes it |
 | `spec-input-from-prev.md` | the details of the `01` interview that do not belong in the summary of the roadmap | `01`, only if it has an item |
 
-The shared description of the mechanism lives in one place — `prompts/shared-hu/input-from-prev.md` — which the installer embeds **inline at build time** into the installed version of the referencing skills (`01`, `02`, `03`, `04`, `07`); the skill only writes its own, phase-specific part around the marker (what it reads, which files it may write into).
+The shared description of the mechanism lives in one place — `prompts/shared-hu/input-from-prev.md` — which the installer embeds **inline at build time** into the installed version of the referencing skills (`01`, `04`, `07`), and into `02`, `03a`, `03b` as a block loaded on demand (the skill reads its file in `alespec-blocks/` when it reads or writes a hand-over file); the skill only writes its own, phase-specific part around the marker (what it reads, which files it may write into).
 
 ### The tables of `plan.md`
 

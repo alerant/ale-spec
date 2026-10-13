@@ -16,6 +16,7 @@ scripts:
   - "scripts/analyze-gate-check.py"
   - "scripts/write-scope-check.py"
 shared:
+  - "shared/targeted-reading.md"
   - "shared/input-from-prev.md"
   - "shared/artifact-voice.md"
   - "shared/phase-commit.md"
@@ -28,6 +29,8 @@ shared:
 # 04 — Writing the tasks
 <!-- INCLUDE:lang/output-language.md#output-language -->
 <!-- INCLUDE:shared/context-check.md -->
+
+<!-- INCLUDE:shared/targeted-reading.md -->
 
 ---
 

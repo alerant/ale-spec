@@ -46,12 +46,13 @@ CLAUDE_TOOLS = {"Read", "Write", "Edit", "MultiEdit", "Bash", "Grep", "Glob", "L
                 "WebFetch", "WebSearch", "Task", "TodoWrite", "NotebookEdit"}
 CI_FILES = ("ci-run-skill.sh", "ci-run-review-merge.sh", "ci-status.sh")
 PLACEHOLDERS = [
-    (re.compile(r"<!--\s*INCLUDE:"), "kibontatlan INCLUDE-marker"),
+    (re.compile(r"<!--\s*INCLUDE(?:-ON-DEMAND)?:"), "kibontatlan INCLUDE-marker"),
     (re.compile(r"<(?:sec|field|status|ui):[a-z0-9_]+>"), "kibontatlan nyelvi token"),
     (re.compile(r"<doc(?:-link)?:[^>\s]+>"), "kibontatlan dokumentáció-token"),
     (re.compile(r"<platform-scripts-mappa>|<platform-scripts-dir>"), "kibontatlan scripts-mappa helyőrző"),
     (re.compile(r"\(descriptions\.json\)"), "a `descriptions.json` jelölője maradt"),
 ]
+BLOCK_REF = re.compile(r"((?:\.claude|\.codex|\.agents|\.cursor|\.github)/alespec-blocks/[A-Za-z0-9_.-]+\.md)")
 SCRIPT_REF = re.compile(r"(?:\.claude|\.codex|\.agents|\.cursor|\.github)/scripts/([A-Za-z0-9_.-]+\.(?:py|sh))")
 
 
@@ -198,6 +199,16 @@ def check_install(combo, dest):
             problems.append(f"{f.relative_to(dest)}: hiányzó vagy üres `argument-hint`")
         if plat not in ARGUMENT_HINT_PLATFORMS and hint is not None:
             problems.append(f"{f.relative_to(dest)}: `argument-hint` olyan platformon, amely nem olvassa")
+        problems += _placeholders(f, dest, text)
+        problems += _script_refs(f, dest, text, plat)
+        problems += _command_form(f, dest, text, plat)
+        for ref in sorted(set(BLOCK_REF.findall(text))):
+            if not (dest / ref).is_file():
+                problems.append(f"{f.relative_to(dest)}: az igény szerinti blokk nincs meg: {ref}")
+    # az igény szerint betöltött blokkok (`<platform-mappa>/alespec-blocks/`): ugyanúgy feloldottak
+    blocks = pdir / "alespec-blocks"
+    for f in sorted(blocks.glob("*.md")) if blocks.is_dir() else []:
+        text = f.read_text(encoding="utf-8")
         problems += _placeholders(f, dest, text)
         problems += _script_refs(f, dest, text, plat)
         problems += _command_form(f, dest, text, plat)

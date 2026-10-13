@@ -37,6 +37,7 @@ scripts:
   - "scripts/failed-validation.py — the number and the closing of the failure description"
   - "scripts/drift-check.py — the gate of a pending drift and the check of the incorporation"
 shared:
+  - "shared/targeted-reading.md"
   - "shared/review-checklist.md"
   - "shared/input-from-prev.md"
   - "shared/phase-commit.md"
@@ -50,6 +51,8 @@ shared:
 # 07 — Validation and code review
 <!-- INCLUDE:lang/output-language.md#output-language -->
 <!-- INCLUDE:shared/context-check.md -->
+
+<!-- INCLUDE:shared/targeted-reading.md -->
 
 <!-- INCLUDE:shared/file-writes.md -->
 

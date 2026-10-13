@@ -4294,6 +4294,11 @@ def main():
         action="store_true",
         help=ui("ag_h022"),
     )
+    parser.add_argument(
+        "--verbose",
+        action="store_true",
+        help=ui("ag_h_verbose"),
+    )
     args = parser.parse_args()
 
     # A `--plan-code-only` a `--plan-only` SZŰKEBB esete: örökli a szemantikáját
@@ -4548,6 +4553,10 @@ def main():
     # `--iteration N` futás ugyanezt a listát a `analyze/iter-NN/` mappába is
     # kiírja (a riport-kapu ebből ellenőrzi, hogy egyetlen kapu-tétel sem tűnt el).
     gate_items = number_gate_items(f)
+    # Tömör kimenet a kapu-módokban: a hívó fázisnak a blokkoló tételek és az összesítő sor
+    # kell (a lefedettségi mátrix és a leltár a `05` diagnózisáé). A `--emit-slices`, az
+    # `--iteration` (a `05` köre) és a `--verbose` a teljes kimenetet adja, változatlanul.
+    terse = not (args.verbose or args.emit_slices or args.iteration is not None)
     print(f"ANALYZE-GATE: {len(f)} {st('must_fix')}, {len(f.suggestions)} {st('nice_to_have')}")
 
     if f.items:
@@ -4556,7 +4565,7 @@ def main():
             if sev == "must":
                 print(ui("ag_gate_item", gid=gid, code=code, phase=phase, message=message))
 
-    if f.suggestions:
+    if f.suggestions and not terse:
         print(ui("ag_nice_heading", v1=st('nice_to_have')))
         for gid, sev, code, phase, message in gate_items:
             if sev == "nice":
@@ -4566,7 +4575,7 @@ def main():
     support = [m for kind, m in f.inventory if kind.startswith("SUPPORT")]
     rest = [(k, m) for k, m in f.inventory if not kind_is_table(k)]
 
-    if matrix:
+    if matrix and not terse:
         print(f"\n## {sec('coverage_matrix')}")
         print(ui("ag_matrix_verbatim", v1=sec('an_plan_coverage')))
         print(ui("ag_matrix_verbatim2", v1=fld('f_covered')))
@@ -4586,7 +4595,7 @@ def main():
         record = write_gate_record(cycle, args.iteration, gate_items, plan_text + "\n" + tasks_text)
         print(ui("ag_gate_log", record=record))
 
-    if rest:
+    if rest and not terse:
         print(ui("ag_inventory_heading"))
         print(ui("ag_inventory_hint"))
         print(ui("ag_inventory_hint2"))
@@ -4617,6 +4626,9 @@ def main():
         mode = "--plan-code-only" if code_only else "--plan-only"
         print(ui("ag_slices_skipped", mode=mode))
 
+    if terse:
+        print(ui("ag_terse_summary", verdict="PASS" if not f.items else "FAIL", n=len(f),
+                 must=st('must_fix'), m=len(f.suggestions), nice=st('nice_to_have')))
     if not f.items:
         print(ui("ag_no_blocking_mech"))
         return 0

@@ -791,16 +791,63 @@ def check_no_doc_tokens(content, where):
         sys.exit(1)
 
 
+# ── Igény szerint betöltött blokk: `<!-- INCLUDE-ON-DEMAND:shared/<blokk>.md[#<horgony>] | <esemény> -->`
+# A build-time `INCLUDE` minden blokkot a skill szövegébe épít — egy csak ritkán kellő blokk
+# (javító mód, hibajavító ciklus, drift, a lezárás előtti minőségellenőrzés) így is minden
+# hívásban a kontextusban ül. Ez a marker a blokkot NEM építi be: a skill feldolgozási
+# láncán (beágyazott `INCLUDE`, nyelvi és doksi-tokenek, scripts-mappa, parancs-alak) külön
+# fájlba írja (`<platform-mappa>/alespec-blocks/<blokk>[--<horgony>].md`, a nyilvántartásban,
+# az `--uninstall` törli), a helyére pedig egy sort tesz: „Ha <esemény>: olvasd be …”.
+_ON_DEMAND_RE = re.compile(
+    r'<!--\s*INCLUDE-ON-DEMAND:\s*(?P<path>[^\s|]+?)\s*\|\s*(?P<event>.*?)\s*-->')
+ON_DEMAND_DIR = "alespec-blocks"
+_ON_DEMAND_LINE = {
+    "hu": "**Ha** {event}: olvasd be a `{path}` fájlt, és aszerint dolgozz.",
+    "en": "**If** {event}: read the `{path}` file, and work according to it.",
+}
+
+
+def on_demand_rel(platform, rel_path):
+    """A blokk telepített útja a projekt gyökeréhez képest."""
+    file_part, _, anchor = rel_path.partition('#')
+    stem = Path(file_part).stem + (f"--{anchor}" if anchor else "")
+    base = Path(SCRIPTS_DIR_BY_PLATFORM.get(platform, ".alespec")).parent
+    return (base / ON_DEMAND_DIR / f"{stem}.md").as_posix()
+
+
+def expand_on_demand(content, src_dir, platform, where):
+    """Az igény szerinti markerek feloldása: a blokk-fájl kiírása (gyűjtés alatt) és a
+    beolvasó sor. A blokk a skill-szöveg láncán megy át, tehát ugyanúgy feloldott."""
+    def _repl(match):
+        rel_path, event = match.group('path'), match.group('event')
+        try:
+            block = _read_shared_include(src_dir, rel_path)
+        except OSError:
+            print(f"HIBA: az igény szerinti blokk nincs meg: {rel_path} ({where})", file=sys.stderr)
+            sys.exit(1)
+        block = inline_shared_includes(block, src_dir)
+        block = resolve_lang_tokens(block, src_dir)
+        block = resolve_doc_tokens(block, src_dir)
+        check_no_doc_tokens(block, f"{where} → {rel_path}")
+        block = substitute_command_prefix(substitute_scripts_dir(block, platform), platform)
+        rel = on_demand_rel(platform, rel_path)
+        if COLLECT_ROOT is not None:
+            write_tracked(Path(COLLECT_ROOT) / rel, block.rstrip("\n") + "\n")
+        return _ON_DEMAND_LINE.get(PROMPT_LANG, _ON_DEMAND_LINE["en"]).format(event=event, path=rel)
+    return _ON_DEMAND_RE.sub(_repl, content)
+
+
 def prepare_skill_content(skill_file, src_dir, platform):
     """MINDEN skill-transzformáció egy helyen (8.7) — a `write_markdown_skill` és a
     platform-ágak ezt hívják, hogy a lépések ne csússzanak el egymástól. Sorrend:
-    projekt-nyelvi frontmatter → INCLUDE-feloldás → nyelvi tokenek → scripts-mappa
-    helyőrző. A token-feloldás az INCLUDE UTÁN fut, hogy a beemelt `lang/` és
-    `shared/` blokkokban lévő tokenek is feloldódjanak."""
+    projekt-nyelvi frontmatter → igény szerinti blokkok → INCLUDE-feloldás → nyelvi
+    tokenek → scripts-mappa helyőrző. A token-feloldás az INCLUDE UTÁN fut, hogy a beemelt
+    `lang/` és `shared/` blokkokban lévő tokenek is feloldódjanak."""
     with open(skill_file, 'r', encoding='utf-8') as f:
         content = f.read()
     if src_dir is not None:
         content = substitute_lang_frontmatter(content, src_dir, 'skill', skill_file.name)
+        content = expand_on_demand(content, src_dir, platform, skill_file.name)
         content = inline_shared_includes(content, src_dir)
         content = resolve_lang_tokens(content, src_dir)
         content = resolve_doc_tokens(content, src_dir)

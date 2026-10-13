@@ -18,6 +18,7 @@ scripts:
   - "scripts/analyze-gate-check.py"
   - "scripts/write-scope-check.py"
 shared:
+  - "shared/targeted-reading.md"
   - "shared/plan-self-contained.md"
   - "shared/dereferencing.md"
   - "shared/spec-artifact-transfer.md"
@@ -36,6 +37,8 @@ shared:
 # 03b — Writing the test plan
 <!-- INCLUDE:lang/output-language.md#output-language -->
 <!-- INCLUDE:shared/context-check.md -->
+
+<!-- INCLUDE:shared/targeted-reading.md -->
 
 ---
 
@@ -134,9 +137,9 @@ This is **phase 3b (0–9)** of the process: 0-init · 1-cycles · 2-spec · 3a-
 
 5. **Open questions:** if the status is `<status:ready_for_test_plan>`, there is no `[ ]` question in `plan-questions.md`. If there is, the code plan was not really closed — clarify it before writing a test section.
 
-<!-- INCLUDE:shared/reopen-on-input.md -->
+<!-- INCLUDE-ON-DEMAND:shared/reopen-on-input.md | your document already stands at a closed status, and an open input waits in the cycle (a failure description, a bug ticket, a drift) -->
 
-<!-- INCLUDE:shared/drift.md#drift-rules -->
+<!-- INCLUDE-ON-DEMAND:shared/drift.md#drift-rules | a change of the approved spec or plan comes up (a mechanical fix or a drift) -->
 
 ---
 
@@ -208,7 +211,7 @@ The question of the E2E test strategy is always the first question of the round.
 - **`validate-input-from-prev.md`** — for **07**: a runtime prerequisite and an operational note that only becomes relevant at the validation (e.g. "a VPN is needed before starting the stack", "the mock server has to be stopped before running Sonar, because it conflicts on the port").
 - **`spec-input-for-upcoming.md`** (in your own cycle folder) — for the **next cycle**: if an item is meant for it and carries more concrete data than one sentence (a field list, an error case matrix, an example request / response, a verbatim constraint of the user), the detail goes to the end of the file, with only a one-line pointer into the roadmap (rule 8 of IP1) — you do not write the detail into the roadmap. A short item that fits into one sentence, or one meant for a later cycle, goes into the roadmap (rule 5 of IP1).
 
-<!-- INCLUDE:shared/input-from-prev.md -->
+<!-- INCLUDE-ON-DEMAND:shared/input-from-prev.md | you read a `*-input-from-prev.md` or `spec-input-for-upcoming.md` file, or you write an item meant for the next phase / cycle -->
 
 ---
 ---
@@ -687,7 +690,7 @@ In every case, ask in one question round (at most 5 questions, in order of impac
 
 ---
 
-<!-- INCLUDE:shared/quality-check-plan-test.md -->
+<!-- INCLUDE-ON-DEMAND:shared/quality-check-plan-test.md | before closing the phase you run the quality check (once) -->
 
 ## Status handling
 

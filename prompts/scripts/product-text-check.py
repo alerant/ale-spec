@@ -35,6 +35,9 @@ platform skill-listájában, és ezzel illeszti a modell a kérést a skillhez):
        mert az `As-built` nem skill-név)
   PT8  hívó-mondat egy ágens leírásában — a hívók egyetlen forrása az ágens
        frontmatterének `called_by` listája
+  PT12 a skill leírása legfeljebb 150 karakter (a platform rendszer-promptja minden
+       hívásban hordozza az összes skill leírását — a hossz minden hívás ára); az
+       ágensek leírása nem tartozik ide
 
 A „termék": `README.md`, `README-HU.md`, `ale-spec-directory-structure.md`, a
 `docs/` fa, `prompts/{skills,shared,agents}-{hu,en}/`, `prompts/lang/`,
@@ -184,6 +187,9 @@ def known_skill(token, names):
     return False
 
 
+SKILL_DESCRIPTION_MAX = 150
+
+
 def check_descriptions(root):
     """PT6–PT8 a `descriptions.json` minden nyelvi szeletén. Visszaad: találatszám."""
     names = skill_names(root)
@@ -200,6 +206,10 @@ def check_descriptions(root):
             is_agent = isinstance(entry, dict)
             fields = ([("description", entry.get("description", "")), ("role", entry.get("role", ""))]
                       if is_agent else [("description", entry)])
+            if not is_agent and len(entry) > SKILL_DESCRIPTION_MAX:
+                hits += 1
+                print(f"FAIL PT12 {rel}:{key}.description: {len(entry)} karakter "
+                      f"(legfeljebb {SKILL_DESCRIPTION_MAX})")
             for field, text in fields:
                 where = f"{rel}:{key}.{field}"
                 for rx, why in RETIRED:

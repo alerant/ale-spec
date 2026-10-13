@@ -37,6 +37,7 @@ scripts:
   - "scripts/failed-validation.py — a hibaleírás sorszáma és lezárása"
   - "scripts/drift-check.py — a függő drift kapuja és a beépítés ellenőrzése"
 shared:
+  - "shared/targeted-reading.md"
   - "shared/review-checklist.md"
   - "shared/input-from-prev.md"
   - "shared/phase-commit.md"
@@ -50,6 +51,8 @@ shared:
 # 07 — Validálás és kódreview
 <!-- INCLUDE:lang/output-language.md#output-language -->
 <!-- INCLUDE:shared/context-check.md -->
+
+<!-- INCLUDE:shared/targeted-reading.md -->
 
 <!-- INCLUDE:shared/file-writes.md -->
 

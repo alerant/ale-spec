@@ -17,6 +17,7 @@ scripts:
   - "scripts/analyze-gate-check.py"
   - "scripts/write-scope-check.py"
 shared:
+  - "shared/targeted-reading.md"
   - "shared/input-from-prev.md"
   - "shared/artifact-voice.md"
   - "shared/phase-commit.md"
@@ -31,6 +32,8 @@ shared:
 # 02 — Spec írás
 <!-- INCLUDE:lang/output-language.md#output-language -->
 <!-- INCLUDE:shared/context-check.md -->
+
+<!-- INCLUDE:shared/targeted-reading.md -->
 
 ---
 
@@ -67,7 +70,7 @@ Ez a folyamat **2. fázisa (0–9)**: 0-init · 1-ciklusok · **2-spec ←** · 
 
    A spec, plan, tasks fájlok és a schema artifaktumok mind erre a branch-re kerülnek.
 
-<!-- INCLUDE:shared/reopen-on-input.md -->
+<!-- INCLUDE-ON-DEMAND:shared/reopen-on-input.md | a dokumentumod már lezárt státuszon áll, és a ciklusban nyitott bemenet vár (hibaleírás, hibajegy, drift) -->
 
 ---
 
@@ -289,11 +292,11 @@ _Ellenőrizhető, pipálható feltételek. Minden pont legyen konkrét és egyé
 - **`tasks-input-from-prev.md`** — a **04**-nek: konkrét előkészítő lépés vagy sorrend-megkötés, ami már most kiderült (pl. „a kulcsgenerálásnak meg kell előznie a konténer-buildet").
 - **`spec-input-for-upcoming.md`** (a saját ciklusod mappájában) — a **következő ciklusnak**: ha egy tétel annak szól, és egy mondatnál több konkrét adatot hordoz (mezőlista, hibaeset-mátrix, példa kérés / válasz, a felhasználó szó szerinti megkötése), a részlet a fájl végére kerül, a roadmapba csak egysoros mutató (IP1 8. szabálya) — a részletet nem írod a roadmapba. A rövid, egy mondatba férő vagy egy későbbi ciklusnak szóló tétel a roadmapba kerül (IP1 5. szabálya).
 
-<!-- INCLUDE:shared/input-from-prev.md -->
+<!-- INCLUDE-ON-DEMAND:shared/input-from-prev.md | egy `*-input-from-prev.md` vagy `spec-input-for-upcoming.md` fájlt olvasol, vagy a következő fázisnak / ciklusnak szóló tételt írsz -->
 
-<!-- INCLUDE:shared/bugfix-input.md -->
+<!-- INCLUDE-ON-DEMAND:shared/bugfix-input.md | a ciklus mappájában `bugfix-XX/` hibajegy áll (hibajavító ciklus, vagy a futó ciklusba rögzített hiba) -->
 
-<!-- INCLUDE:shared/drift.md#drift-rules -->
+<!-- INCLUDE-ON-DEMAND:shared/drift.md#drift-rules | a jóváhagyott spec vagy terv változtatása merül fel (mechanikus javítás vagy drift) -->
 
 ---
 
@@ -379,7 +382,7 @@ Minden iteráció indítható új kontextussal: elég a `spec.md` és a `spec-qu
 
 ## Verzió-lépés — a `MAJOR` jelei
 
-<!-- INCLUDE:shared/version-major.md -->
+<!-- INCLUDE-ON-DEMAND:shared/version-major.md | a ciklus egy szerződés-elemet kivezet, vagy a régi változat megtartása nélkül változtat szerződést (a `MAJOR` verzió-lépés jele lehet) -->
 
 ---
 
@@ -421,8 +424,8 @@ A fenti blokkban a `<FÁZIS-TAG>` értéke ebben a fázisban: **`02-spec`**, a z
 
 ---
 
-<!-- INCLUDE:shared/quality-check-spec.md -->
+<!-- INCLUDE-ON-DEMAND:shared/quality-check-spec.md | a fázis lezárása előtt a minőségellenőrzést futtatod (egyszer) -->
 
 ---
 
-<!-- INCLUDE:shared/fix-mode-spec.md -->
+<!-- INCLUDE-ON-DEMAND:shared/fix-mode-spec.md | javító módban hívtak (az analyze hurkának javító ágenseként, egy javítási listával) -->

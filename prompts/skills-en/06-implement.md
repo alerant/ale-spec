@@ -22,6 +22,7 @@ scripts:
   - "scripts/drift-check.py — the gate of a pending drift and the check of the incorporation"
   - "scripts/static-checks.py — the quick static checks at the end of the phase (--phase implement)"
 shared:
+  - "shared/targeted-reading.md"
   - "shared/parallel-cycles.md"
   - "shared/reopen-on-input.md"
   - "shared/drift.md"
@@ -30,6 +31,8 @@ shared:
 # 06 — Implementation
 <!-- INCLUDE:lang/output-language.md#output-language -->
 <!-- INCLUDE:shared/context-check.md -->
+
+<!-- INCLUDE:shared/targeted-reading.md -->
 
 <!-- INCLUDE:shared/drift.md#drift-gate -->
 

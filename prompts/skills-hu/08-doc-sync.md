@@ -18,6 +18,7 @@ next: as-merge-deploy-test
 subagents:
   - "agents/as-doc-sync-planner.md"
 shared:
+  - "shared/targeted-reading.md"
   - "shared/drift.md"
   - "shared/subagent-missing.md"
   - "shared/questions.md"
@@ -25,6 +26,8 @@ shared:
 # 08 — Dokumentáció szinkron (doc-sync)
 <!-- INCLUDE:lang/output-language.md#output-language -->
 <!-- INCLUDE:shared/context-check.md -->
+
+<!-- INCLUDE:shared/targeted-reading.md -->
 
 <!-- INCLUDE:shared/drift.md#drift-gate -->
 

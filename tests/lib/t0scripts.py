@@ -754,6 +754,60 @@ def _pt11(ctx):
     return done(ctx, problems)
 
 
+# ── a kontextus-csökkentés: tömör kapu-kimenet, PT12, igény szerinti függőség ─
+
+def _ag_terse(ctx):
+    """A kapu-mód kimenete tömör (az összesítő sor, leltár és mátrix nélkül); a `--verbose`
+    a teljeset adja; az `--emit-slices` kimenete a `--verbose`-tól független (változatlan)."""
+    c = "specs/cycle-01-x"
+    spec = "# Spec\n\n**Státusz:** Tervezésre kész\n\n## Definition of Done\n\n- [ ] DoD-01 — x\n"
+    plan = "# Plan\n\n**Státusz:** Piszkozat\n\n## Cél és megközelítés\n\nx\n"
+    root = project(ctx, conventions(), cycle="cycle-01-x",
+                   files={f"{c}/spec.md": spec, f"{c}/plan.md": plan, f"{c}/tasks.md": "# Tasks\n",
+                          "specs/roadmap.md": "# Roadmap\n"})
+    problems = []
+    r = script(ctx, "analyze-gate-check.py", c, cwd=root)
+    out = r.stdout
+    if "EREDMÉNY:" not in out or "--verbose" not in out:
+        problems.append(f"tömör: nincs összesítő sor — {out.strip()[-200:]}")
+    rv = script(ctx, "analyze-gate-check.py", c, "--verbose", cwd=root)
+    if rv.returncode != r.returncode or "EREDMÉNY:" in rv.stdout:
+        problems.append(f"--verbose: rc={rv.returncode} (tömör: {r.returncode}) — {rv.stdout.strip()[-200:]}")
+    e1 = script(ctx, "analyze-gate-check.py", c, "--emit-slices", cwd=root)
+    e2 = script(ctx, "analyze-gate-check.py", c, "--emit-slices", "--verbose", cwd=root)
+    if e1.stdout != e2.stdout or "EREDMÉNY:" in e1.stdout:
+        problems.append("az --emit-slices kimenete a --verbose-tól függ, vagy tömör lett")
+    return done(ctx, problems)
+
+
+def _pt12(ctx):
+    """Egy 150 karakternél hosszabb skill-leírás `exit 1` (`PT12`); az ágensé nem számít."""
+    import json as _json
+    root = ctx.workdir / "repo"
+    (root / "prompts" / "lang" / "hu").mkdir(parents=True)
+    data = {"as-x": "alespec — " + "a" * 160,
+            "as-y": {"description": "b" * 400, "role": "c"}}
+    (root / "prompts" / "lang" / "hu" / "descriptions.json").write_text(_json.dumps(data), encoding="utf-8")
+    problems = []
+    r = ctx.run([sys.executable, str(SCRIPTS / "product-text-check.py"), "--root", str(root), "--check"],
+                stdin_devnull=True, timeout=60)
+    if r.returncode != 1 or "PT12" not in r.stdout or "as-y" in r.stdout:
+        problems.append(f"PT12: rc={r.returncode} — {r.stdout.strip()[-240:]}")
+    return done(ctx, problems)
+
+
+def _on_demand_deps(ctx):
+    """Az igény szerint betöltött blokk a skill függősége: a `quality-check-spec.md`
+    változása a `02`-t hozza a hatókörbe (különben csendben szűkebb teszt futna)."""
+    from . import deps
+    problems = []
+    item = deps.skills()["02-write-spec"]
+    for rel in ("shared/quality-check-spec.md", "shared/drift.md", "shared/fix-mode-spec.md"):
+        if rel not in item.shared:
+            problems.append(f"a 02 függőségei közül hiányzik: {rel}")
+    return done(ctx, problems)
+
+
 # ── test-substance-check — a JS/TS teszt törzse a paraméterlista után ──────
 
 PW_CASES = {
@@ -1355,6 +1409,9 @@ CASES = [
     ("alespec-issue/scan-strict", _ai_scan_strict),
     ("alespec-issue/send-gate", _ai_send_gate),
     ("product-text-check/customer-names", _pt11),
+    ("product-text-check/description-length", _pt12),
+    ("analyze-gate-check/terse-output", _ag_terse),
+    ("install/on-demand-deps", _on_demand_deps),
     ("test-substance-check/playwright", _tsc_playwright),
     ("failure-counter/under-test-report", _fc_misplaced),
     ("main-ahead-check/missing-section", _missing_section),

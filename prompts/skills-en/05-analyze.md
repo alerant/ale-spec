@@ -16,6 +16,7 @@ subagents:
   - "agents/as-plan-fixer.md"
   - "agents/as-tasks-fixer.md"
 shared:
+  - "shared/targeted-reading.md"
   - "shared/phase-commit.md"
   - "shared/subagent-missing.md"
 scripts:
@@ -26,6 +27,8 @@ scripts:
 # 05 — Analyze (cross-phase consistency check + self-healing loop)
 <!-- INCLUDE:lang/output-language.md#output-language -->
 <!-- INCLUDE:shared/context-check.md -->
+
+<!-- INCLUDE:shared/targeted-reading.md -->
 
 ---
 

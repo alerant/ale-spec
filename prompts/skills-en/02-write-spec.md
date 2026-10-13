@@ -17,6 +17,7 @@ scripts:
   - "scripts/analyze-gate-check.py"
   - "scripts/write-scope-check.py"
 shared:
+  - "shared/targeted-reading.md"
   - "shared/input-from-prev.md"
   - "shared/artifact-voice.md"
   - "shared/phase-commit.md"
@@ -31,6 +32,8 @@ shared:
 # 02 — Writing the spec
 <!-- INCLUDE:lang/output-language.md#output-language -->
 <!-- INCLUDE:shared/context-check.md -->
+
+<!-- INCLUDE:shared/targeted-reading.md -->
 
 ---
 
@@ -67,7 +70,7 @@ This is **phase 2 (0–9)** of the process: 0-init · 1-cycles · **2-spec ←**
 
    The spec, plan, tasks files and the schema artifacts all go onto this branch.
 
-<!-- INCLUDE:shared/reopen-on-input.md -->
+<!-- INCLUDE-ON-DEMAND:shared/reopen-on-input.md | your document already stands at a closed status, and an open input waits in the cycle (a failure description, a bug ticket, a drift) -->
 
 ---
 
@@ -289,11 +292,11 @@ _Verifiable, checkable conditions. Every item should be concrete and unambiguous
 - **`tasks-input-from-prev.md`** — for **04**: a concrete preparatory step or ordering constraint that already came to light (e.g. "the key generation has to precede the container build").
 - **`spec-input-for-upcoming.md`** (in your own cycle folder) — for the **next cycle**: if an item is meant for it and carries more concrete data than one sentence (a field list, an error case matrix, an example request / response, a verbatim constraint of the user), the detail goes to the end of the file, with only a one-line pointer into the roadmap (rule 8 of IP1) — you do not write the detail into the roadmap. A short item that fits into one sentence, or one meant for a later cycle, goes into the roadmap (rule 5 of IP1).
 
-<!-- INCLUDE:shared/input-from-prev.md -->
+<!-- INCLUDE-ON-DEMAND:shared/input-from-prev.md | you read a `*-input-from-prev.md` or `spec-input-for-upcoming.md` file, or you write an item meant for the next phase / cycle -->
 
-<!-- INCLUDE:shared/bugfix-input.md -->
+<!-- INCLUDE-ON-DEMAND:shared/bugfix-input.md | a `bugfix-XX/` bug ticket stands in the folder of the cycle (a bugfix cycle, or a bug recorded into the running cycle) -->
 
-<!-- INCLUDE:shared/drift.md#drift-rules -->
+<!-- INCLUDE-ON-DEMAND:shared/drift.md#drift-rules | a change of the approved spec or plan comes up (a mechanical fix or a drift) -->
 
 ---
 
@@ -379,7 +382,7 @@ Every iteration can be started with a new context: the current state of `spec.md
 
 ## Version step — the signals of `MAJOR`
 
-<!-- INCLUDE:shared/version-major.md -->
+<!-- INCLUDE-ON-DEMAND:shared/version-major.md | the cycle retires a contract element, or changes a contract without keeping the old version (it may be a sign of a `MAJOR` version step) -->
 
 ---
 
@@ -421,8 +424,8 @@ In the block above, the value of `<PHASE-TAG>` in this phase is: **`02-spec`**, 
 
 ---
 
-<!-- INCLUDE:shared/quality-check-spec.md -->
+<!-- INCLUDE-ON-DEMAND:shared/quality-check-spec.md | before closing the phase you run the quality check (once) -->
 
 ---
 
-<!-- INCLUDE:shared/fix-mode-spec.md -->
+<!-- INCLUDE-ON-DEMAND:shared/fix-mode-spec.md | you were called in fix mode (as a fixer of the analyze loop, with a fix list) -->

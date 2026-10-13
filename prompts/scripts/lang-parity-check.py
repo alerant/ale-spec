@@ -36,7 +36,9 @@ from collections import Counter
 from pathlib import Path
 
 # ── minták ────────────────────────────────────────────────────────────────────
-INCLUDE_RE = re.compile(r"<!--\s*INCLUDE:\s*(?P<path>[^\s]+?)\s*-->")
+# a build-time és az igény szerinti marker (`INCLUDE-ON-DEMAND:<út> | <esemény>`) is — az
+# esemény szövege nyelvenként más, a szerkezet az út
+INCLUDE_RE = re.compile(r"<!--\s*INCLUDE(?:-ON-DEMAND)?:\s*(?P<path>[^\s|]+?)\s*(?:\|[^>]*?)?-->")
 ANCHOR_RE = re.compile(r"^<!--\s*ANCHOR:\s*(?P<name>\S+?)\s*-->\s*$", re.MULTILINE)
 RULE_ID_RE = re.compile(r"\b([A-Z]{2,3}\d+[a-z]?(?:/[a-z])?)\b")
 

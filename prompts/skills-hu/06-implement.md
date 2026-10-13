@@ -22,6 +22,7 @@ scripts:
   - "scripts/drift-check.py — a függő drift kapuja és a beépítés ellenőrzése"
   - "scripts/static-checks.py — a gyors statikus ellenőrzések a fázis végén (--phase implement)"
 shared:
+  - "shared/targeted-reading.md"
   - "shared/parallel-cycles.md"
   - "shared/reopen-on-input.md"
   - "shared/drift.md"
@@ -30,6 +31,8 @@ shared:
 # 06 — Implementálás
 <!-- INCLUDE:lang/output-language.md#output-language -->
 <!-- INCLUDE:shared/context-check.md -->
+
+<!-- INCLUDE:shared/targeted-reading.md -->
 
 <!-- INCLUDE:shared/drift.md#drift-gate -->
 

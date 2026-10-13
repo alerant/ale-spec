@@ -15,6 +15,8 @@
 
 The names of both the skills and the subagents carry the `as-` prefix (`as-write-spec`, `as-reviewer` …), so they do not clash with the project's own skills and agents.
 
+**The blocks loaded on demand** are installed into the `alespec-blocks/` subfolder of the platform's own folder (`.claude/alespec-blocks/`, `.cursor/alespec-blocks/`, `.agents/alespec-blocks/`, `.codex/alespec-blocks/`, `.github/alespec-blocks/`): the rarely needed rules of the spec and plan writing (fix mode, a bugfix cycle, a drift, the quality check before closing), which the skill reads only when the triggering event happens. They are framework files — every installation refreshes them, do not edit them.
+
 **The call pattern (`argument-hint`).** Claude Code and GitHub Copilot show, while the command is typed, what argument the skill expects (e.g. `/as-analyze` → `input: @specs/cycle-NN-<name>`): this is the `argument-hint` field of the skill's frontmatter, in the language of the project. The skill loader of Cursor Agent, the Codex CLI and Antigravity do not read this field, so the installer does not write it there.
 
 To set up the integrations, run the [`install.sh`](../../install.sh) or the [`install.ps1`](../../install.ps1) script:
