@@ -83,7 +83,7 @@
 ## D. Beolvasztás
 
 - [x] merge a `main`-be, `chore: improvement-status`
-- [ ] `P11` — az öt issue álnevesítése és lezárása (megerősítéssel)
-- [ ] `E10` — az öt issue zárása a valódi merge-en
-- [ ] `E13` — az öt issue álnevesítve és lezárva
-- [ ] release-döntés
+- [x] `P11` — az öt issue álnevesítése és lezárása (megerősítéssel)
+- [x] `E10` — az öt issue zárása a valódi merge-en
+- [x] `E13` — az öt issue álnevesítve és lezárva
+- [x] release-döntés
