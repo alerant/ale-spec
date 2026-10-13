@@ -8,6 +8,7 @@
 - [x] a `main` frissítése, `next-number` → 23, ág (2026-10-13)
 - [x] a négy GitHub-issue letöltése és mérése a mai `main`-en (2.4)
 - [x] felvételi commit
+- [x] a #5 issue letöltése és mérése a mai `main`-en (2.4), felvéve a Felhasználó kérésére (2026-10-13)
 
 ## B. Specifikáció
 
@@ -34,6 +35,8 @@
 - [x] `Q20` → eltérő meglévő modellnél figyelmeztetés + megtartás-kérdés; `--uninstall` csak a keret értékét (`D13`, `P14`, `E16`)
 - [x] `Q21` → a megtartott Copilot-modell tartós (`project`): a `--force` nem írja felül, csak `--on-copilot-settings overwrite` (`D13`, `P14`, `E16`)
 - [x] `Q22` → a kérdés nélküli (nem interaktív) megtartás jelöletlen; `project` csak interaktív megtartásból vagy `--on-copilot-settings keep`-ből (`D13`, `E16`)
+- [x] `Q23` → a visszatérési kapu megáll (`exit 1`, a fájlok listájával és két úttal) a ciklusmappán kívüli változásra az 1–2. fázisban (`D15`)
+- [ ] újravalidálás a #5 felvétele után (`/asdev-validate-improvement improve-list23`)
 - [x] validálás (`/asdev-validate-improvement improve-list23`) — 6 kör, a 4–6. körben 19 lelet: 17 javítva, 2 kérdés → `Q21`, `Q22` (2026-10-13)
 
 ## C. Végrehajtás
@@ -52,6 +55,7 @@
 - [ ] `P13` — ügyfél-azonosító példa-nevek a termékben semleges nevekre
 - [ ] `P14` — Copilot-költség: modellek, `reasoning-effort`, `settings.json`, fázisonkénti effort, összevető mérés
 - [ ] `P15` — kontextus 100K alá: igény szerinti blokkok, célzott olvasás, rövid leírások, tömör kapu-kimenet
+- [ ] `P16` — #5: a quick-flow visszatérési kapuja és a PE1 gépi őre
 
 ### Elfogadási próbák (6.)
 
@@ -71,11 +75,12 @@
 - [ ] `E16`
 - [ ] `E17`
 - [ ] `E18`
+- [ ] `E19`
 
 ## D. Beolvasztás
 
 - [ ] merge a `main`-be, `chore: improvement-status`
-- [ ] `P11` — a négy issue álnevesítése és lezárása (megerősítéssel)
-- [ ] `E10` — a négy issue zárása a valódi merge-en
-- [ ] `E13` — a négy issue álnevesítve és lezárva
+- [ ] `P11` — az öt issue álnevesítése és lezárása (megerősítéssel)
+- [ ] `E10` — az öt issue zárása a valódi merge-en
+- [ ] `E13` — az öt issue álnevesítve és lezárva
 - [ ] release-döntés
