@@ -548,13 +548,13 @@ _Connections between modules, database operations, internal service calls. Mock 
 
 **A finished example of the MANDATORY level of detail** (every step should be this dense, not a one-liner):
 
-1. **Obtaining the legacy user token** — `POST {LEGACY_LOGIN_URL}/api/v13/login/token`
+1. **Obtaining the legacy user token** — `POST {ACME_LOGIN_URL}/api/v13/login/token`
    - Headers: `Content-Type: application/json`
    - Body: `{"username": "test-user", "password": "Test123!"}`
    - Expected: `200`, the `token` field of the response is in JWE format → stored as `$JWE` for the further steps.
 2. **Cache initialization** — `POST {TMP_URL}/init-hash`
    - Headers: `Authorization: Bearer $JWE` (legacy), `Content-Type: application/json`
-   - Body: `{"productType": "LOAN", "channelType": "MOBILBANK"}`
+   - Body: `{"productType": "LOAN", "channelType": "WEB"}`
    - Expected: `200`, body: `{"initHash": "<uuid>", "status": "SUCCESS"}` → `$INIT_HASH`.
    - **A side-effect check:** the `tmp:tokens:sid:<sid>` key comes into existence in Redis (TTL > 0).
 3. **Starting the process** — `POST {TMP_URL}/rtm/api/runtime/app/{appId}/build/{buildId}/process-name/{processName}/start`
@@ -582,11 +582,11 @@ _The whole system from the point of view of the external client or user. Browser
 
 For browser E2E, for every step: **the user interaction** (what they click/fill in, on an element identifiable by which selector) **and** the **network call** belonging to it (verb, endpoint, expected status), plus the **visible result** (what appears on the interface). The example density:
 
-1. **Login** — the test opens the `{MOBILBANK_URL}` page, clicks the "Legacy login" button, and authenticates on the mock login interface with the `test-user` / `Test123!` pair.
-   - Network: `POST {LEGACY_LOGIN_URL}/api/v13/login/token` → `200`
+1. **Login** — the test opens the `{APP_URL}` page, clicks the "Acme login" button, and authenticates on the mock login interface with the `test-user` / `Test123!` pair.
+   - Network: `POST {ACME_LOGIN_URL}/api/v13/login/token` → `200`
    - Visible: the name of the logged-in user appears in the header.
 2. **Cache initialization** — the user clicks the "Init hash" button.
-   - Network: `POST {TMP_URL}/init-hash`, `Authorization: Bearer <JWE>`, body `{"productType": "LOAN", "channelType": "MOBILBANK"}` → `200`
+   - Network: `POST {TMP_URL}/init-hash`, `Authorization: Bearer <JWE>`, body `{"productType": "LOAN", "channelType": "WEB"}` → `200`
    - Visible: the `initHash` received appears, and **the "Start Process" button appears** in place of the earlier "Example request" button.
 3. **Starting the process** — the user clicks the "Start Process" button.
    - Network: `POST {TMP_URL}/rtm/api/runtime/app/{appId}/build/{buildId}/process-name/{processName}/start` → `200`
@@ -601,7 +601,7 @@ _A numbered list. Ordered by dependencies — what is needed for the next step t
 
 _How do I check that the realization is correct? List the **concrete, targeted commands** (e.g. `npm test -- path/to/test.ts`, not `npm test`) that have to be run for the check. Running the full test suite is the task of the validate phase (07) — here only the test files belonging to the given logical group run._
 
-_**The TypeScript typecheck:** if the cycle modifies TypeScript files — especially an interface, type or method name change —, a `typecheck` command should appear in the command list for every affected npm package. For a separate package (e.g. `apps/mobile-bank/`, `apps/external-apigee/`) the `--prefix` flag is mandatory. **Before you add an `npm --prefix X run typecheck` command, read the `X/package.json` file, and check whether a `typecheck` key really appears in the `scripts` block.** If it does not appear, do not add the command — instead add it as an open question to `plan-questions.md`, whether adding the script is needed._
+_**The TypeScript typecheck:** if the cycle modifies TypeScript files — especially an interface, type or method name change —, a `typecheck` command should appear in the command list for every affected npm package. For a separate package (e.g. `apps/acme-web/`, `apps/acme-gateway/`) the `--prefix` flag is mandatory. **Before you add an `npm --prefix X run typecheck` command, read the `X/package.json` file, and check whether a `typecheck` key really appears in the `scripts` block.** If it does not appear, do not add the command — instead add it as an open question to `plan-questions.md`, whether adding the script is needed._
 
 \`\`\`
 

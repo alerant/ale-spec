@@ -15,6 +15,11 @@ Amit a termék szövegében tilt (FAIL):
   PT5  `próz…` / `prose` — a „próza" szó (jelentés szerint cserélendő)
   PT10 a megszűnt állítás, hogy az `antigravity` CI-ágensként nincs bekötve (az `agy`
        CLI-vel be van kötve) — a `RETIRED` ugyanezt a leírásokon is nézi
+  PT11 ügyfél-azonosító név egy korábbi projektből (alkalmazás-, modul-, klaszter-,
+       környezet- és cégnév): a sort kisbetűsíti, `[a-z0-9]+` szavakra bontja, és minden
+       szó és minden szomszédos szópár (elválasztó nélkül összefűzve) `sha256`-át a
+       `CUSTOMER_HASHES` halmazzal veti össze — így a kötőjeles, a szóközös és a nagybetűs
+       alak is fennakad, a tiltott név pedig a scriptben sem áll olvashatóan
   PT9  visszaküldés specifikálni / tervezni a validálásból („a hibaleírás a tervezési
        fázishoz irányítja”, „a `02`-nek vagy a `03b`-nek szól”, egy hibaleírásra mutató
        `/as-write-spec input:`) — a jóváhagyott spec / terv tartalmi kérdése drift
@@ -49,6 +54,7 @@ Kilépő kód: 0 = tiszta, 1 = legalább egy találat, 2 = használati hiba.
 REPÓ-KARBANTARTÓ eszköz: a célprojektbe NEM települ.
 """
 import argparse
+import hashlib
 import json
 import re
 import sys
@@ -109,6 +115,26 @@ CALLER_RE = re.compile(r"\bhív(ja|ják)\b|\bcalls? it\b|\bcalled by\b|\binvoked
                        re.IGNORECASE)
 
 # (fájl-részlet, minta-részlet, indok) — a találat sorában a minta szerepel
+# PT11 — a tiltott ügyfél-azonosító szavak és szópárok sha256-a. Egy új név felvétele:
+# `python3 -c "import hashlib;print(hashlib.sha256(b'<szó vagy összefűzött szópár>').hexdigest())"`
+# (kisbetűvel, elválasztó nélkül) — a név maga sehol ne álljon a repóban.
+CUSTOMER_HASHES = {
+    "1a06a9f67e722ddfbf2256a4606c8fc51538bdaa472804776f560d5e12c97791",
+    "4503b318cc4c599ba00e1e92a70559ecaa911a2cfea20b08bed568c98869e99e",
+    "83fc5ad30bbea065764b082ea78610fb6b7ba8a6e08d7bb2117fa76bfd4cde73",
+    "b3272308456e5c512e15ff7ff284b73cf37b2e0a03a55bad6351d7be2a29185c",
+    "db2ea0ecc96cd82a00c2b7f589959601c6c33ca1cd77c2a3fca75502b2cf29f3",
+}
+_WORD_RE = re.compile(r"[a-z0-9]+")
+
+
+def customer_terms(line):
+    """A sor tiltott szavai és szópárjai (PT11)."""
+    words = _WORD_RE.findall(line.lower())
+    cands = words + [a + b for a, b in zip(words, words[1:])]
+    return [c for c in cands if hashlib.sha256(c.encode()).hexdigest() in CUSTOMER_HASHES]
+
+
 EXEMPT = [
     ("prompts/scripts/product-text-check.py", "", "a kapu maga a mintákat tartalmazza"),
 ]
@@ -223,6 +249,9 @@ def main():
                 if m:
                     hits += 1
                     print(f"FAIL {code} {rel}:{n}: {m.group(0)!r}")
+            for term in customer_terms(line):
+                hits += 1
+                print(f"FAIL PT11 {rel}:{n}: ügyfél-azonosító név ({term[:2]}…) — semleges, kitalált példanevet írj")
     hits += check_descriptions(root)
     verdict = "PASS" if hits == 0 else "FAIL"
     print(f"{verdict}: {files} fájl, {hits} találat")

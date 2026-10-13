@@ -1927,7 +1927,7 @@ def check_test_section_volume(spec_text, plan_text, f):
 # állnak. A kis/nagybetű-tűrés CSAK a címkére szól (`(?i:…)`), a `TS-` prefixre NEM:
 # egy `ts-01` fejléc azonosítója a megállapítás-szövegekbe és a TS6 számozásba is
 # beszivárogna.
-# A fejléc DoD-hivatkozásai zárójelben: `#### TS-03 — Legacy login  (DoD-02, DoD-05)`
+# A fejléc DoD-hivatkozásai zárójelben: `#### TS-03 — Acme login  (DoD-02, DoD-05)`
 TS_CONCRETE_RE = re.compile(r"`[^`]+`|\d")
 # A `Mit tesztelünk` sor tartalmi padlója (TD7): ennél rövidebb nem állítás.
 TS_PURPOSE_MIN_CHARS = 45

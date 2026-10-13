@@ -110,7 +110,7 @@ Egy kis feladat végigvitele. Itt **egyetlen indító prompt** van; utána a flo
 
 ```
 # ①  Indítás — a feladat átadása
-/as-quick-flow input: Adj a legacy-login apphoz egy `/health` végpontot, ami 200 OK-t ad "status: ok" JSON-nal.
+/as-quick-flow input: Adj a acme-login apphoz egy `/health` végpontot, ami 200 OK-t ad "status: ok" JSON-nal.
 
 # ②  Interjú + méret + név  (az ágens vezeti; te válaszolsz)
    → git ág előkészítése + grill-interjú (legfeljebb öt kérdés javaslattal, a feltevések egy tételes jóváhagyásban; te: "mind ok") → mivel a feladat kicsi, javasol: cycle-03_quick-flow_add-health-check

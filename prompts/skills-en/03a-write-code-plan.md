@@ -364,7 +364,7 @@ JWE=$(curl -sS -X POST 'http://localhost:9090/api/v13/login/token' \
 # cache init
 curl -sS -X POST 'http://localhost:8081/init-hash' \
   -H "Authorization: Bearer $JWE" -H 'Content-Type: application/json' \
-  -d '{"productType":"LOAN","channelType":"MOBILBANK"}'
+  -d '{"productType":"LOAN","channelType":"WEB"}'
 \`\`\`
 
 ### <sec:test_api_users>

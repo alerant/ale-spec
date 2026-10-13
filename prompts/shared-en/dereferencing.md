@@ -2,7 +2,7 @@
      AND the as-plan-fixer agent (build-time INCLUDE). Edit it in one place. -->
 ## Reference resolution (dereferencing) — the level of the input is NOT the level of the plan
 
-> **The most frequent error in this phase:** the agent **reproduces the abstraction level of the input**. If the spec or `plan-input-from-prev.md` says *"an image build and a push to the registry by running `build.sh`"*, then this sentence gets into the plan — **without the concrete commands, the registry host, the image tag and the parameters**. The same way: if the input lists the **parameter names** of a call, the agent settles for that, and the **actual JSON payload** is missing from the plan (e.g. a mandatory `"channelType": "MOBILBANK"` field) that the existing test code contains.
+> **The most frequent error in this phase:** the agent **reproduces the abstraction level of the input**. If the spec or `plan-input-from-prev.md` says *"an image build and a push to the registry by running `build.sh`"*, then this sentence gets into the plan — **without the concrete commands, the registry host, the image tag and the parameters**. The same way: if the input lists the **parameter names** of a call, the agent settles for that, and the **actual JSON payload** is missing from the plan (e.g. a mandatory `"channelType": "WEB"` field) that the existing test code contains.
 
 **The rule:** the abstraction level of the input does not determine the abstraction level of the plan. **If an input item references something instead of containing it, the reference HAS TO BE RESOLVED from the source** — before you write it into the plan.
 

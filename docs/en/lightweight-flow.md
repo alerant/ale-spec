@@ -109,7 +109,7 @@ Walking through a small task. There is **a single starting prompt** here; after 
 
 ```
 # ①  Start — handing over the task
-/as-quick-flow input: Add a `/health` endpoint to the legacy-login app that returns 200 OK with a "status: ok" JSON.
+/as-quick-flow input: Add a `/health` endpoint to the acme-login app that returns 200 OK with a "status: ok" JSON.
 
 # ②  Interview + size + name  (the agent leads; you answer)
    → preparing the git branch + the grill interview (at most five questions with a proposal, the assumptions in one itemised approval; you: "all ok") → since the task is small, it proposes: cycle-03_quick-flow_add-health-check

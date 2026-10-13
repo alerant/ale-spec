@@ -471,7 +471,7 @@ Ez az appendix **nem** számozott szekció (a TC2 szerkezet érintetlen marad): 
 **🔴 TILOS a „Mit ellenőriz" mezőben** (és a recept-nevekben):
 - **spec-szekció sorszám átemelése:** *„1.2. FlowX Backend Mock negatív és pozitív tesztek"*, *„2.3. Teljes Dev integrációs teszt"* — a `1.2.` egy másik dokumentum belső számozása, itt semmit nem jelent;
 - **ciklusra hivatkozás azonosítóként:** *„Cycle 19 init-hash E2E integrációs tesztek"*, *„Level 2 E2E lokális Keycloak tesztek"* — melyik viselkedésről van szó? A ciklus-szám a `<field:f_last_run>` / `Bizonyíték` oszlopba való, nem a leírásba;
-- **fájlnév mint leírás:** *„external-apigee-client unit teszt"* — mit ellenőriz az a teszt?
+- **fájlnév mint leírás:** *„acme-gateway-client unit teszt"* — mit ellenőriz az a teszt?
 - **hivatkozás korábbi spec/plan dokumentumra** („a spec.md 3. pontja szerint").
 
 **Helyette: viselkedés-szintű, önhordó megfogalmazás** — milyen bemenetre mi a helyes kimenet. Például:
@@ -480,7 +480,7 @@ Ez az appendix **nem** számozott szekció (a TC2 szerkezet érintetlen marad): 
 |---|---|
 | `1.2. FlowX Backend Mock negatív és pozitív tesztek` | `A mock /start-process 201-et ad érvényes processName-re, és 400-at hiányzó body-ra` |
 | `Cycle 19 init-hash E2E integrációs tesztek` | `A TMP init-hash végpont ugyanazt a hash-t adja vissza ugyanarra a payloadra, és 409-et ismételt initre` |
-| `Mobile Bank external apigee client unit teszt` | `Az Apigee kliens 3× újrapróbál 503-ra, és a 4. hibánál felfelé dobja a hibát` |
+| `Acme web gateway client unit teszt` | `Az átjáró-kliens 3× újrapróbál 503-ra, és a 4. hibánál felfelé dobja a hibát` |
 | `2.1. Dev Keycloak SPI működés-ellenőrzés` | `A dev Keycloak SPI a /health/ready-n 200-at és `spi-ok` státuszt ad` |
 
 #### TC10/b — A teszt részletes leírását át kell hozni (nem csak a címét)

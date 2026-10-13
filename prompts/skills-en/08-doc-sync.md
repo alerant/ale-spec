@@ -471,7 +471,7 @@ This appendix is **not** a numbered section (the TC2 structure stays untouched):
 **🔴 It is FORBIDDEN in the "What it verifies" field** (and in the recipe names):
 - **lifting over a spec section ordinal:** *"1.2. FlowX Backend Mock negative and positive tests"*, *"2.3. Full Dev integration test"* — the `1.2.` is the internal numbering of another document, it means nothing here;
 - **referencing a cycle as an identifier:** *"Cycle 19 init-hash E2E integration tests"*, *"Level 2 E2E local Keycloak tests"* — which behavior is it about? The cycle number belongs into the `<field:f_last_run>` / `Evidence` column, not into the description;
-- **a file name as a description:** *"external-apigee-client unit test"* — what does that test verify?
+- **a file name as a description:** *"acme-gateway-client unit test"* — what does that test verify?
 - **a reference to an earlier spec/plan document** ("according to point 3 of spec.md").
 
 **Instead: a behavior-level, self-contained phrasing** — for which input what the correct output is. For example:
@@ -480,7 +480,7 @@ This appendix is **not** a numbered section (the TC2 structure stays untouched):
 |---|---|
 | `1.2. FlowX Backend Mock negative and positive tests` | `The mock /start-process returns 201 for a valid processName, and 400 for a missing body` |
 | `Cycle 19 init-hash E2E integration tests` | `The TMP init-hash endpoint returns the same hash for the same payload, and 409 for a repeated init` |
-| `Mobile Bank external apigee client unit test` | `The Apigee client retries 3× on a 503, and throws the error upwards at the 4th failure` |
+| `Acme web gateway client unit test` | `The gateway client retries 3× on a 503, and throws the error upwards at the 4th failure` |
 | `2.1. Dev Keycloak SPI operation check` | `The dev Keycloak SPI returns 200 and an `spi-ok` status on /health/ready` |
 
 #### TC10/b — The detailed description of the test has to be brought over (not only its title)

@@ -579,7 +579,7 @@ Szabályok: **egyszerre egy kérdés**, várd meg a választ, és a válaszod v�
 Példa:
 
 > **[PLAN · Iteráció 2/3 · PLAN/K05]**
-> A `callLegacyVerify` timeout esetén retry-zzon, vagy azonnal 504-et adjon vissza? A spec nem rendelkezik róla.
+> A `callAcmeVerify` timeout esetén retry-zzon, vagy azonnal 504-et adjon vissza? A spec nem rendelkezik róla.
 > [plan-questions.md](file:///.../specs/cycle-NN-name/plan-questions.md)
 
 ---

@@ -581,7 +581,7 @@ Rules: **one question at a time**, wait for the answer, and at the end of your a
 Example:
 
 > **[PLAN · Iteration 2/3 · PLAN/Q05]**
-> On a timeout should `callLegacyVerify` retry, or return a 504 immediately? The spec does not say.
+> On a timeout should `callAcmeVerify` retry, or return a 504 immediately? The spec does not say.
 > [plan-questions.md](file:///.../specs/cycle-NN-name/plan-questions.md)
 
 ---

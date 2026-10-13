@@ -730,6 +730,30 @@ def _ai_send_gate(ctx):
     return done(ctx, problems)
 
 
+# ── product-text-check — az ügyfél-azonosító nevek tilalma (PT11) ────────────
+
+def _pt11(ctx):
+    """Egy beírt régi ügyfélnév — kötőjeles, szóközös és nagybetűs alakban — `exit 1`; a
+    semleges példanév átmegy. (A név a teszt forrásában sem áll olvashatóan: megfordítva.)"""
+    old = "nigol-ycagel"[::-1]
+    root = ctx.workdir / "repo"
+    (root / "prompts").mkdir(parents=True)
+    (root / "docs").mkdir()
+    (root / "docs" / "x.md").write_text(f"# Példa\n\napps/{old}/src\n\n{old.replace('-', ' ').title()} gomb\n",
+                                        encoding="utf-8")
+    problems = []
+    r = ctx.run([sys.executable, str(SCRIPTS / "product-text-check.py"), "--root", str(root), "--check"],
+                stdin_devnull=True, timeout=60)
+    if r.returncode != 1 or r.stdout.count("PT11") < 2:
+        problems.append(f"régi név: rc={r.returncode} — {r.stdout.strip()[-240:]}")
+    (root / "docs" / "x.md").write_text("# Példa\n\napps/acme-login/src\n\nAcme login gomb\n", encoding="utf-8")
+    r = ctx.run([sys.executable, str(SCRIPTS / "product-text-check.py"), "--root", str(root), "--check"],
+                stdin_devnull=True, timeout=60)
+    if r.returncode != 0:
+        problems.append(f"semleges név: rc={r.returncode} — {r.stdout.strip()[-240:]}")
+    return done(ctx, problems)
+
+
 # ── test-substance-check — a JS/TS teszt törzse a paraméterlista után ──────
 
 PW_CASES = {
@@ -1330,6 +1354,7 @@ CASES = [
     ("phase-commit/request-file", _pcm_request_file),
     ("alespec-issue/scan-strict", _ai_scan_strict),
     ("alespec-issue/send-gate", _ai_send_gate),
+    ("product-text-check/customer-names", _pt11),
     ("test-substance-check/playwright", _tsc_playwright),
     ("failure-counter/under-test-report", _fc_misplaced),
     ("main-ahead-check/missing-section", _missing_section),
