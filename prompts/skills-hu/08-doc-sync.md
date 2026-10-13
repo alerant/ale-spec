@@ -22,6 +22,7 @@ shared:
   - "shared/drift.md"
   - "shared/subagent-missing.md"
   - "shared/questions.md"
+  - "shared/list-format.md"
 ---
 # 08 — Dokumentáció szinkron (doc-sync)
 <!-- INCLUDE:lang/output-language.md#output-language -->
@@ -38,6 +39,9 @@ Spec driven development-ben fejlesztünk szoftvert. A fejlesztés ciklusokra van
 Ez a folyamat **8. fázisa (0–9)**: 0-init · 1-ciklusok · 2-spec · 3-plan · 4-tasks · 5-analyze · 6-implement · 7-validate · **8-doc-sync ←** · 9-merge.
 
 ---
+
+
+<!-- INCLUDE:shared/list-format.md -->
 
 ## Mi ez a fázis és mit NEM csinál
 

@@ -11,6 +11,7 @@ scripts:
   - "scripts/manual-test-gate-check.py — the deterministic quality gate"
 shared:
   - "shared/phase-commit.md"
+  - "shared/list-format.md"
 ---
 # Manual test plan (`as-manual-test-plan`) — a helper command
 <!-- INCLUDE:lang/output-language.md#output-language -->
@@ -23,6 +24,9 @@ This is **not a phase:** it is not part of the `00–09` chain, it **does not to
 **You do not explore, you assemble.** About 90% of the content is already existing data in the documents of the cycle — your job is to collect it, carry it over without truncation, and arrange it into a human execution order.
 
 ---
+
+
+<!-- INCLUDE:shared/list-format.md -->
 
 ## Cheat sheet
 

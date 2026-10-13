@@ -34,6 +34,7 @@ shared:
   - "shared/validate-loop.md"
   - "shared/subagent-missing.md"
   - "shared/file-writes.md"
+  - "shared/list-format.md"
 ---
 # Quick-flow validation and code review
 <!-- INCLUDE:lang/output-language.md#output-language -->
@@ -55,6 +56,9 @@ This is the validation of the simplified (quick-flow) cycles: the sibling of `07
 | the receiver of the failure description | the full flow: `06` (code) · `08` (generated documentation) · `drift-NN` (a decision at the level of the spec / `DoD`) | the quick-flow (`/as-quick-flow input: @…/failed-validation-NN.md`) |
 
 ---
+
+
+<!-- INCLUDE:shared/list-format.md -->
 
 ## Input
 

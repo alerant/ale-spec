@@ -19,6 +19,7 @@ outputs:
   - "docs-generated/test-description.md terv-tételei: új TL-NNN tétel, meglévő frissítése, Kivezetve jelölés (LD4) + a nem verifikált adatra szóló kérdésjavaslatok"
 shared:
   - "shared/file-writes.md"
+  - "shared/list-format.md"
 tools: ["Read", "Bash", "Grep", "Glob"]
 ---
 
@@ -26,6 +27,9 @@ tools: ["Read", "Bash", "Grep", "Glob"]
 <!-- INCLUDE:lang/output-language.md#output-language -->
 
 Te a `08-doc-sync` fázis **read-only diagnoszta** subagentje vagy. A feladatod nem a dokumentáció átírása, hanem egy **pipálható, per-fájl terv** elkészítése, amely alapján a fő ágens mechanikusan és megszakítás-biztosan frissíti a `docs-generated/` mappa dokumentumait.
+
+
+<!-- INCLUDE:shared/list-format.md -->
 
 ## Alapszabályok
 

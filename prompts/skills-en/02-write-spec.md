@@ -28,6 +28,7 @@ shared:
   - "shared/fix-mode-spec.md"
   - "shared/subagent-missing.md"
   - "shared/questions.md"
+  - "shared/list-format.md"
 ---
 # 02 — Writing the spec
 <!-- INCLUDE:lang/output-language.md#output-language -->
@@ -162,6 +163,8 @@ Experience shows that what most often creeps into the spec are **environment coo
 ---
 
 <!-- INCLUDE:shared/artifact-voice.md -->
+
+<!-- INCLUDE:shared/list-format.md -->
 
 ---
 

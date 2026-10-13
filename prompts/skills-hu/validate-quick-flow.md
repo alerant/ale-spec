@@ -34,6 +34,7 @@ shared:
   - "shared/validate-loop.md"
   - "shared/subagent-missing.md"
   - "shared/file-writes.md"
+  - "shared/list-format.md"
 ---
 # Quick-flow validálás és kódreview
 <!-- INCLUDE:lang/output-language.md#output-language -->
@@ -55,6 +56,9 @@ Ez az egyszerűsített (quick-flow) ciklusok validálása: a `07` (`/as-validate
 | a hibaleírás fogadója | a teljes flow: `06` (kód) · `08` (generált dokumentáció) · `drift-NN` (spec / `DoD` szintű döntés) | a quick-flow (`/as-quick-flow input: @…/failed-validation-NN.md`) |
 
 ---
+
+
+<!-- INCLUDE:shared/list-format.md -->
 
 ## Bemenet
 

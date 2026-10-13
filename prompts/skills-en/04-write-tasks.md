@@ -25,6 +25,7 @@ shared:
   - "shared/quality-check-tasks.md"
   - "shared/questions.md"
   - "shared/fix-mode-tasks.md"
+  - "shared/list-format.md"
 ---
 # 04 — Writing the tasks
 <!-- INCLUDE:lang/output-language.md#output-language -->
@@ -132,6 +133,8 @@ Never gets into it:
 ---
 
 <!-- INCLUDE:shared/artifact-voice.md -->
+
+<!-- INCLUDE:shared/list-format.md -->
 
 ---
 

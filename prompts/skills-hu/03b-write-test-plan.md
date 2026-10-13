@@ -33,6 +33,7 @@ shared:
   - "shared/quality-check-plan-test.md"
   - "shared/subagent-missing.md"
   - "shared/questions.md"
+  - "shared/list-format.md"
 ---
 # 03b — Teszt-terv írás
 <!-- INCLUDE:lang/output-language.md#output-language -->
@@ -248,6 +249,8 @@ Az E2E teszt-stratégia kérdése mindig a kör első kérdése.
 ---
 
 <!-- INCLUDE:shared/artifact-voice.md -->
+
+<!-- INCLUDE:shared/list-format.md -->
 
 ---
 

@@ -32,6 +32,7 @@ shared:
   - "shared/quality-check-plan-code.md"
   - "shared/subagent-missing.md"
   - "shared/questions.md"
+  - "shared/list-format.md"
 ---
 # 03a — Writing the code plan
 <!-- INCLUDE:lang/output-language.md#output-language -->
@@ -260,6 +261,8 @@ Always append a new question to the end of the list, with the next sequential `Q
 ---
 
 <!-- INCLUDE:shared/artifact-voice.md -->
+
+<!-- INCLUDE:shared/list-format.md -->
 
 ---
 ---

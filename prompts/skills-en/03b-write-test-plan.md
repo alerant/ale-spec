@@ -33,6 +33,7 @@ shared:
   - "shared/quality-check-plan-test.md"
   - "shared/subagent-missing.md"
   - "shared/questions.md"
+  - "shared/list-format.md"
 ---
 # 03b — Writing the test plan
 <!-- INCLUDE:lang/output-language.md#output-language -->
@@ -248,6 +249,8 @@ The question of the E2E test strategy is always the first question of the round.
 ---
 
 <!-- INCLUDE:shared/artifact-voice.md -->
+
+<!-- INCLUDE:shared/list-format.md -->
 
 ---
 

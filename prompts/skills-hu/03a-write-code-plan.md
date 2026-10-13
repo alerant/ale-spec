@@ -32,6 +32,7 @@ shared:
   - "shared/quality-check-plan-code.md"
   - "shared/subagent-missing.md"
   - "shared/questions.md"
+  - "shared/list-format.md"
 ---
 # 03a — Kód-terv írás
 <!-- INCLUDE:lang/output-language.md#output-language -->
@@ -260,6 +261,8 @@ A `specs/cycle-NN-<cycle-name>/cycle-design-input.md` a **felhasználó saját, 
 ---
 
 <!-- INCLUDE:shared/artifact-voice.md -->
+
+<!-- INCLUDE:shared/list-format.md -->
 
 ---
 ---
