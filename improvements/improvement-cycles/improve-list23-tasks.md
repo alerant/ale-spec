@@ -11,12 +11,12 @@
 
 ## B. Specifikáció
 
-- [ ] `Q1` — a konvenció-kérés: kérdez-e a fázis, kérés-fájl a hosszú kérésnek
-- [ ] `Q2` — az issue „folyamatban” jelölése és a lezárás pillanata
-- [ ] `Q3` — az ügyféladat-szűrés rétegei
-- [ ] `Q4` — az `asdev-brainstorm` munkafájlja
-- [ ] `Q5` — az `as-help` doksi-forrása
-- [ ] `Q6` — a négy elküldött issue ügyféladatának kitakarása
+- [x] `Q1` → a fázis kérdez; parancs; hosszú kérésnél `.alespec-requests/` kérés-fájl, a mappa README-vel és doksival (`D1`, `D2`)
+- [x] `Q2` → `in-progress` címke + komment; zárás a merge-nél, kiadáskor komment (`D3`)
+- [x] `Q3` → gépi kapu + küldhető változat + LLM-átnézés (`D4`)
+- [x] `Q4` → gitignore-olt munkafájl `improvements/brainstorm/NN-<slug>.md` (`D9`)
+- [x] `Q5` → `.alespec-docs/` a projekt nyelvén, célzott olvasás, induló fájl `00-KEZDD-ITT.md` / `00-START-HERE.md` (`D10`)
+- [x] `Q6` → álnevesítés a záráskor (`P11`), a revízió-törlés kézi lépése kiírva (`D11`)
 - [x] a 6.1 `--auto --dry-run` hatóköre a listába írva (teljes mátrix, 1086 eset, ~36,5 perc)
 - [ ] validálás (`/asdev-validate-improvement improve-list23`)
 
@@ -37,5 +37,5 @@
 ## D. Beolvasztás
 
 - [ ] merge a `main`-be, `chore: improvement-status`
-- [ ] `P11` — a négy issue lezárása (megerősítéssel)
+- [ ] `P11` — a négy issue álnevesítése és lezárása (megerősítéssel)
 - [ ] release-döntés
