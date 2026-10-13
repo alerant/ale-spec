@@ -104,7 +104,7 @@ EXEMPT = {
     "synchronize-cycle",                    # ő oldja fel
     "merge", "merge-deploy-test",           # a ciklusvég maga hozza be
     "project-setup", "add-cycles",           # a branch-nyitó preflight méri
-    "brainstorm", "report-bug", "export-doc", "run-tests",  # cikluson kívül
+    "brainstorm", "report-bug", "export-doc", "run-tests", "help",  # cikluson kívül
     "small-change",                         # cikluson kívül, a fő branch-ről indul
 }
 WARN_ONLY = {"cycle-status"}                # nem áll meg, csak kijelzi

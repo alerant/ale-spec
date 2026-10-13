@@ -53,7 +53,7 @@
 - [x] `P7` — ügyféladat-szűrés
 - [ ] `P8` — az issue életútja a fejlesztői skillekben
 - [ ] `P9` — `asdev-brainstorm`
-- [ ] `P10` — `as-help`
+- [x] `P10` — `as-help`
 - [ ] `P12` — a keret tesztjei a kör tervével
 - [x] `P13` — ügyfél-azonosító példa-nevek a termékben semleges nevekre
 - [x] `P14` — Copilot-költség: modellek, `reasoning-effort`, `settings.json`, fázisonkénti effort, összevető mérés

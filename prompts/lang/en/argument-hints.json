@@ -23,5 +23,6 @@
   "as-validate-quick-flow": "input: @specs/cycle-NN_quick-flow_<name>",
   "as-manual-test-plan": "[input: @specs/cycle-NN-<name>]",
   "as-run-tests": "[category] [local | remote]",
-  "as-version": "[--json | --verify | --check]"
+  "as-version": "[--json | --verify | --check]",
+  "as-help": "<a question about using the framework>"
 }

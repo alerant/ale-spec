@@ -23,7 +23,7 @@ ANSWERS = TESTS / "answers"
 TOOLS = TESTS / "tools"
 FRAMEWORK_DIRS = (".claude/", ".codex/", ".agents/", ".cursor/", ".github/", ".alespec-env/",
                   ".alespec-hooks/", ".alespec-secrets/", ".alespec-tls/", ".alespec-issues/README.md",
-                  ".alespec-requests/README.md", ".ci/",
+                  ".alespec-requests/README.md", ".alespec-docs/", ".ci/",
                   ".gitignore.alespec")
 GIT_ENV = {"GIT_AUTHOR_NAME": "alespec-test", "GIT_AUTHOR_EMAIL": "alespec-test@example.invalid",
            "GIT_COMMITTER_NAME": "alespec-test", "GIT_COMMITTER_EMAIL": "alespec-test@example.invalid"}

@@ -43,3 +43,4 @@ A keret ezért **olcsóbb, gyengébb modellekkel is** megbízhatóan működik: 
 - [Az Ale-spec SDLC](alespec-sdlc.md) — a fejlesztés teljes menete, ciklus és verzió;
 - [Teljes ciklus vs. quick flow](routes.md) — melyik út illik a feladathoz;
 - [Hibaelhárítás](troubleshooting.md) — ha egy fázis vagy egy script megáll.
+- a `/as-help <kérdés>` parancs — a keret használatáról kérdezhetsz a projektben, a telepített dokumentációból (`.alespec-docs/`) válaszol.

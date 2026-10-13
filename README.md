@@ -76,6 +76,8 @@ After installation, you can reach the skills in the platform's chat interface by
 | `/as-report-bug` | Recording, judging and routing a bug that arrives out of turn. |
 | `/as-cycle-status` | Where the cycles stand. |
 
+A question about how the framework works? `/as-help <question>` — it answers from the documentation installed into the project (`.alespec-docs/`, the start file is `00-START-HERE.md`), with the exact next command.
+
 The full command list — every skill with its input and output: **[Skills and agents](docs/en/skills-and-agents.md)**.
 
 ## What makes it different

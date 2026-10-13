@@ -1657,7 +1657,8 @@ INSTALL_SCHEMA = 2
 # nyilván őket (a tartalmuk tervezetten azonos — „megosztott keretfájl”).
 FIXED_FRAMEWORK_PATHS = (".ci/*.sh", ".alespec-env/README.md", ".alespec-secrets/README.md",
                          ".alespec-hooks/README.md", ".alespec-tls/README.md",
-                         ".alespec-issues/README.md", ".alespec-requests/README.md")
+                         ".alespec-issues/README.md", ".alespec-requests/README.md",
+                         ".alespec-docs/*.md", ".alespec-docs/assets/*")
 
 # A projekt fájljai, amelyeket az eltávolítás érintetlenül hagy (a kimenet listázza őket).
 PROJECT_KEPT = (".alespec-hooks", ".alespec-secrets", ".alespec-env", ".alespec-issues",
@@ -2312,6 +2313,58 @@ def refresh_alespec_readmes(src_dir, dest_path):
         AFTER_INSTALL.append(lambda f=folder, st=state: print(f"  {f}/README.md: {st}"))
 
 
+# ── A felhasználói dokumentáció a projektben: `.alespec-docs/` ─────────────────────
+# A `docs/<projekt-nyelv>/` fa a projekt közös keret-mappájába települ (megosztott keretfájl,
+# minden platform nyilvántartja, minden telepítés frissíti, az `--uninstall` törli) — így az
+# `/as-help` és a fejlesztő helyben olvassa, a keret (esetleg privát) repója nélkül. Az
+# induló fájl (`00-KEZDD-ITT.md` / `00-START-HERE.md`) a verzióval; a mappán kívülre mutató
+# linkek: a főoldalé az induló fájlra, a többi a telepített verzió URL-jére, a kép a mappába.
+ALESPEC_DOCS = ".alespec-docs"
+DOCS_START_FILE = {"hu": "00-KEZDD-ITT.md", "en": "00-START-HERE.md"}
+_OUT_LINK_RE = re.compile(r"\]\((?P<path>\.\./[^)\s#]+)(?P<anchor>#[^)\s]*)?\)")
+
+
+def repo_file_url(src_dir, path):
+    """A keret repójának egy fájlja a telepített verzión (a doksi-linkek alapcímével)."""
+    return f"{DOCS_BASE_URL.rstrip('/')}/{DOCS_REPO_NAME}/blob/{docs_ref(src_dir)}/{path}"
+
+
+def install_alespec_docs(src_dir, dest_path):
+    src = Path(src_dir) / "docs" / PROJECT_LANG
+    if not src.is_dir():
+        return
+    dest = Path(dest_path) / ALESPEC_DOCS
+    start = DOCS_START_FILE.get(PROJECT_LANG, DOCS_START_FILE["en"])
+    assets = set()
+
+    def _fix(m):
+        path, anchor = m.group("path"), m.group("anchor") or ""
+        parts = Path(path).parts
+        if path in ("../../README.md", "../../README-HU.md"):
+            return f"]({start})"
+        if parts[:2] == ("..", "assets"):
+            assets.add(Path(*parts[2:]).as_posix())
+            return f"](assets/{Path(*parts[2:]).as_posix()}{anchor})"
+        if parts[0] == ".." and parts[1] == "..":
+            return f"]({repo_file_url(src_dir, Path(*parts[2:]).as_posix())}{anchor})"
+        if parts[0] == ".." and len(parts) > 2:
+            return f"]({repo_file_url(src_dir, 'docs/' + Path(*parts[1:]).as_posix())}{anchor})"
+        return m.group(0)
+    for page in sorted(src.glob("*.md")):
+        text = _OUT_LINK_RE.sub(_fix, page.read_text(encoding="utf-8"))
+        write_tracked(dest / page.name, text)
+    for rel in sorted(assets):
+        f = Path(src_dir) / "docs" / "assets" / rel
+        if f.is_file():
+            write_tracked(dest / "assets" / rel, f.read_bytes())
+    info = source_version(src_dir)
+    version = info.get("version") or "unknown"
+    if info.get("snapshot") and info.get("branch"):
+        version += f" ({info['branch']} @ {(info.get('commit') or '')[:7]})"
+    body = _read_shared_include(src_dir, "lang/alespec-docs.md#indulo-fajl").replace("{version}", version)
+    write_tracked(dest / start, body.rstrip("\n") + "\n")
+
+
 def setup_hooks(src_dir, dest_path):
     """A projekt-tulajdonú `.alespec-hooks/` mappa: a `sandbox.sh` vázat csak akkor hozza
     létre, ha nincs meg (futtatható bittel), meglévőt SOHA nem ír felül és nem töröl.
@@ -2570,6 +2623,7 @@ def main():
     # a platform-ág UTÁN, egyszer, platformfüggetlenül.
     copy_ci_scripts(src_dir, dest_path)
     refresh_alespec_readmes(src_dir, dest_path)
+    install_alespec_docs(src_dir, dest_path)
     new_files, COLLECT = COLLECT, None
 
     # 2. Összevetés a projekttel és a nyilvántartásokkal; `--plan` mellett csak a lista.

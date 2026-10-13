@@ -14,7 +14,7 @@ cd alespec
 ./install.sh --platform claude --prompt-lang hu --project-lang hu --path ~/textkit
 ```
 
-**Keletkezik:** a projektben a `.claude/skills/as-*/`, `.claude/agents/`, `.claude/scripts/` (a keret scriptjei) és egy `alespec-install.json`. Az előfeltételek és a többi platform: [Installáció](installation.md).
+**Keletkezik:** a projektben a `.claude/skills/as-*/`, `.claude/agents/`, `.claude/scripts/` (a keret scriptjei), egy `alespec-install.json`, és a `.alespec-docs/` — ez a dokumentáció, a projekt nyelvén; az induló fájlja a `.alespec-docs/00-KEZDD-ITT.md`. Kérdésed van a keretről? `/as-help <kérdés>` — ebből a mappából válaszol. Az előfeltételek és a többi platform: [Installáció](installation.md).
 
 ## Projekt-beállítás
 

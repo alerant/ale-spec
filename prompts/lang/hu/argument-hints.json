@@ -23,5 +23,6 @@
   "as-validate-quick-flow": "input: @specs/cycle-NN_quick-flow_<név>",
   "as-manual-test-plan": "[input: @specs/cycle-NN-<név>]",
   "as-run-tests": "[kategória] [local | remote]",
-  "as-version": "[--json | --verify | --check]"
+  "as-version": "[--json | --verify | --check]",
+  "as-help": "<kérdés a keret használatáról>"
 }

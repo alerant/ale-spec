@@ -63,7 +63,10 @@ def _refs():
     """A telepített tartalomban változó azonosítók (a dokumentáció-linkek refje)."""
     ih = matrix.install_helper()
     info = ih.source_version(str(ROOT))
-    out = {info.get("docs_ref") or "", info.get("commit") or ""}
+    commit = info.get("commit") or ""
+    # a `.alespec-docs/` induló fájlja a verziót is kiírja (címke vagy snapshot, ág @ rövid commit)
+    out = {info.get("docs_ref") or "", commit, commit[:7], info.get("version") or "",
+           info.get("branch") or ""}
     return sorted((r for r in out if r and r != "main"), key=len, reverse=True)
 
 
@@ -205,6 +208,23 @@ def check_install(combo, dest):
         for ref in sorted(set(BLOCK_REF.findall(text))):
             if not (dest / ref).is_file():
                 problems.append(f"{f.relative_to(dest)}: az igény szerinti blokk nincs meg: {ref}")
+    # a projektbe telepített dokumentáció: a projekt nyelvének fája, az induló fájl, a mappán
+    # kívülre mutató link nincs (a főoldalé az induló fájlra, a többi URL-re, a kép a mappába)
+    docs = dest / ".alespec-docs"
+    start = {"hu": "00-KEZDD-ITT.md", "en": "00-START-HERE.md"}[combo.project_lang]
+    src_pages = sorted(p.name for p in (ROOT / "docs" / combo.project_lang).glob("*.md"))
+    have_pages = sorted(p.name for p in docs.glob("*.md")) if docs.is_dir() else []
+    if sorted(src_pages + [start]) != have_pages:
+        problems.append(f".alespec-docs/: az oldalak nem egyeznek ({len(have_pages)} vs {len(src_pages) + 1})")
+    for f in sorted(docs.glob("*.md")) if docs.is_dir() else []:
+        text = f.read_text(encoding="utf-8")
+        if "](../" in text:
+            problems.append(f"{f.relative_to(dest)}: a mappán kívülre mutató relatív link maradt")
+        for m in re.finditer(r"\]\(assets/([^)#\s]+)", text):
+            if not (docs / "assets" / m.group(1)).is_file():
+                problems.append(f"{f.relative_to(dest)}: a kép nincs a mappában: assets/{m.group(1)}")
+    if (docs / "quick-start.md").is_file() and f"]({start})" not in (docs / "quick-start.md").read_text(encoding="utf-8"):
+        problems.append(".alespec-docs/quick-start.md: a „vissza a főoldalra” link nem az induló fájlra mutat")
     # az igény szerint betöltött blokkok (`<platform-mappa>/alespec-blocks/`): ugyanúgy feloldottak
     blocks = pdir / "alespec-blocks"
     for f in sorted(blocks.glob("*.md")) if blocks.is_dir() else []:

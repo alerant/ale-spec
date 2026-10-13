@@ -71,5 +71,6 @@
     "description": "Teszt-átnéző diagnoszta (kódot és tesztet nem módosít, csak a saját kimeneti fájlját írja): a ciklus tesztjeit a test-conventions.md-hez, a spec-hez és a planhez méri, és a kör mappájába írja (test-report/validate/round-NN/test-review.md; Must fix / Suggested / Nice to have). A zöld teljes kör végén fut.",
     "role": "Teszt-átnéző specialista ágens"
   },
-  "as-version": "alespec segédparancs — a telepített ale-spec verziója egy sorban; --verify: a telepített fájlok, --check: újabb kiadás."
+  "as-version": "alespec segédparancs — a telepített ale-spec verziója egy sorban; --verify: a telepített fájlok, --check: újabb kiadás.",
+  "as-help": "alespec segédparancs — kérdés a keret használatáról (parancsok, beállítások, conventions.md, hibajavítás, CI/CD), a helyi doksiból."
 }

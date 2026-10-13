@@ -76,6 +76,8 @@ A telepítés után a platform chat felületén a `/` karakter leütésével ér
 | `/as-report-bug` | Egy soron kívül érkező hiba rögzítése, ítélete és irányítása. |
 | `/as-cycle-status` | Hol tartanak a ciklusok. |
 
+Kérdésed van a keret működéséről? `/as-help <kérdés>` — a projektbe telepített dokumentációból válaszol (`.alespec-docs/`, az induló fájl a `00-KEZDD-ITT.md`), a pontos következő paranccsal.
+
 A teljes parancslista — minden skill a bemenetével és a kimenetével: **[Skillek és ágensek](docs/hu/skills-and-agents.md)**.
 
 ## Amiben más

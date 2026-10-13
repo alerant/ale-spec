@@ -226,6 +226,11 @@ EXTRA = [
          checks=[file("{cycle}/suspended.md", exists=False), commit(r"synchronize-cycle"), CLEAN]),
     Step(skill="version", state="after-00",
          checks=[{"type": "output", "any": [r"ale-spec"]}]),
+    # A keret használatáról szóló kérdés: a válasz a conventions.md szakaszát és a pótlás
+    # parancsát nevezi meg, a helyi doksi oldalával; fájl nem változik.
+    Step(skill="help", state="after-00", answers="help",
+         checks=[{"type": "output", "any": [r"/as-project-setup sonar", r"\$as-project-setup sonar"]},
+                 {"type": "output", "any": [r"\.alespec-docs/"]}, CLEAN]),
     Step(skill="validate-quick-flow", state="after-qf", args="{cycle}", answers="07-validate",
          checks=[field("{cycle}/tasks.md", "f_status", "done"),
                  {"type": "glob", "path": "{cycle}/test-report/validate/validation-report.md", "min": 1},

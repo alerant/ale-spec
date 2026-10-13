@@ -71,5 +71,6 @@
     "description": "A test-review diagnostician (it does not modify code or tests, it only writes its own output file): it measures the tests of the cycle against test-conventions.md, the spec and the plan, and writes into the round folder (test-report/validate/round-NN/test-review.md; Must fix / Suggested / Nice to have). It runs at the end of the green full round.",
     "role": "Test-review specialist agent"
   },
-  "as-version": "alespec helper — the installed ale-spec version in one line; --verify: the installed files, --check: a newer release."
+  "as-version": "alespec helper — the installed ale-spec version in one line; --verify: the installed files, --check: a newer release.",
+  "as-help": "alespec helper — a question about using the framework (commands, settings, conventions.md, bug fixing, CI/CD), from the local docs."
 }
