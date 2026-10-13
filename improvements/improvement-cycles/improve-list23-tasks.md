@@ -1,4 +1,4 @@
-# `list23` — Vegyes kör: konvenció-módosítás útja, issue-életút, ügyféladat-szűrés, nyitott issue-k, `asdev-brainstorm`, `as-help`: feladatlista és állapot
+# `list23` — Vegyes kör: konvenció-módosítás útja, issue-életút, ügyféladat-szűrés, nyitott issue-k, `asdev-brainstorm`, `as-help`, Copilot-költség: feladatlista és állapot
 
 > Az `improvements/improvement-cycles/improve-list23.md` tételeinek állapota. `[x]` = kész, `[ ]` = hátra van.
 > Branch: `improve-list23` (a `main` `0e1fad4`-ről). A végrehajtás csak validálás után, a Felhasználó jelére indul.
@@ -18,6 +18,20 @@
 - [x] `Q5` → `.alespec-docs/` a projekt nyelvén, célzott olvasás, induló fájl `00-KEZDD-ITT.md` / `00-START-HERE.md` (`D10`)
 - [x] `Q6` → álnevesítés a záráskor (`P11`), a revízió-törlés kézi lépése kiírva (`D11`)
 - [x] a 6.1 `--auto --dry-run` hatóköre a listába írva (teljes mátrix, 1086 eset, ~36,5 perc)
+- [x] `Q7` → a projekt-kód nem ügyféladat, marad; a `00` interjúja kimondja (`D4`, `D11`)
+- [x] `Q8` → a régi issue-k átnézése általános subagenttel, a Mód C forrással; `scan --terms` (`D11`, `P11`)
+- [x] `Q9` → ügyfél-azonosító nevek: a lista és a termék is kitalált nevekre (új `D12`, `P13`)
+- [x] `Q10` → a `Forrás:` sor olvasója `improvement-gate.py issues <lista>` (`D3`, `P8`)
+- [x] `Q11` → az ügyféladat-szűrés T3-a `command` céllal (`P7`)
+- [x] `Q12` → a telepített doksi főoldal-linkje az induló fájlra (`D10`, `P10`)
+- [x] `Q13` → a négy régi issue álnevesítése egyszeri teendő (`D11`, `P11`)
+- [x] `Q14` → az általános „mobilbank” példák is semlegesre, tiltás nélkül (`D12`, `P13`)
+- [x] `Q15` → Copilot fő modell: `claude-haiku-5.5`, kontextus 100K alá, összevető mérés (`D13`, `D14`)
+- [x] `Q16` → `02`, `03a`, `03b` high, a többi medium (`D13`)
+- [x] `Q17` → `as-analyzer` Copilot alatt `Claude Sonnet 5.5` high (`D13`)
+- [x] `Q18` → kontextus: igény szerinti blokkok + célzott olvasás + rövid leírások / tömör kapu-kimenet; a skill-szöveg rövidítése nem (`D14`, `P15`)
+- [x] `Q19` → küszöb nélkül, az `E17` mér; modellváltás csak Copilot alatt (`D14`, `E17`, `E18`)
+- [x] `Q20` → eltérő meglévő modellnél figyelmeztetés + megtartás-kérdés; `--uninstall` csak a keret értékét (`D13`, `P14`, `E16`)
 - [ ] validálás (`/asdev-validate-improvement improve-list23`)
 
 ## C. Végrehajtás
@@ -33,9 +47,33 @@
 - [ ] `P9` — `asdev-brainstorm`
 - [ ] `P10` — `as-help`
 - [ ] `P12` — a keret tesztjei a kör tervével
+- [ ] `P13` — ügyfél-azonosító példa-nevek a termékben semleges nevekre
+- [ ] `P14` — Copilot-költség: modellek, `reasoning-effort`, `settings.json`, fázisonkénti effort, összevető mérés
+- [ ] `P15` — kontextus 100K alá: igény szerinti blokkok, célzott olvasás, rövid leírások, tömör kapu-kimenet
+
+### Elfogadási próbák (6.)
+
+- [ ] `E1`
+- [ ] `E2`
+- [ ] `E3`
+- [ ] `E4`
+- [ ] `E5`
+- [ ] `E6`
+- [ ] `E7`
+- [ ] `E8`
+- [ ] `E9`
+- [ ] `E11`
+- [ ] `E12`
+- [ ] `E14`
+- [ ] `E15`
+- [ ] `E16`
+- [ ] `E17`
+- [ ] `E18`
 
 ## D. Beolvasztás
 
 - [ ] merge a `main`-be, `chore: improvement-status`
 - [ ] `P11` — a négy issue álnevesítése és lezárása (megerősítéssel)
+- [ ] `E10` — a négy issue zárása a valódi merge-en
+- [ ] `E13` — a négy issue álnevesítve és lezárva
 - [ ] release-döntés

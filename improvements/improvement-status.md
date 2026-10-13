@@ -33,7 +33,7 @@
 | [`list21`](improvement-cycles/improve-list21.md) | Az Antigravity CLI (`agy`) mint a központosított SDD CI-ágense | `Master merge kész` (2026-10-10) | `improve-list21` | 2026-10-06 | 2026-10-10 `8ad241b` | `v2.0.0` (2026-10-13) | `P0`–`P6` kész, a `main`-be olvasztva; a GitHub Actions-ben `skip` módban a PR-kör beolvasztott, a `rules` szigorú, „megállhat” mód; a napló a 7. szakaszban |
 | [`list21.1`](improvement-cycles/improve-list21.1.md) | `list21.1` — A keret fejlesztésének saját skilljei és az `improvements/` mappa | `Master merge kész` (2026-10-10) | `improve-list21.1` | 2026-10-10 | 2026-10-10 `d0a13b4` | `v2.0.0` (2026-10-13) | a `main`-be olvasztva; a release a Felhasználó döntése |
 | [`list22`](improvement-cycles/improve-list22.md) | `list22` — A keretrendszer saját tesztkészlete: minden platform, minden skill és subagent, a telepítő minden ága | `Master merge kész` (2026-10-11) | `improve-list22` | 2026-10-06 | 2026-10-11 `8b598c7` | `v2.0.0` (2026-10-13) | beolvasztva kézzel, a kapu nélkül; az `E10` nyitva |
-| [`list23`](improvement-cycles/improve-list23.md) | `list23` — Vegyes kör: konvenció-módosítás útja, issue-életút, ügyféladat-szűrés, nyitott issue-k, `asdev-brainstorm`, `as-help` | `Specifikáció alatt` (2026-10-13) | `improve-list23` | 2026-10-13 | — | — | a kérdések lezárva, validálásra vár |
+| [`list23`](improvement-cycles/improve-list23.md) | `list23` — Vegyes kör: konvenció-módosítás útja, issue-életút, ügyféladat-szűrés, nyitott issue-k, `asdev-brainstorm`, `as-help`, Copilot-költség | `Specifikáció alatt` (2026-10-13) | `improve-list23` | 2026-10-13 | — | — | validálás 3. köre átvezetve, a kérdések lezárva, újravalidálásra vár |
 
 ## spec-kit átvétel
 
