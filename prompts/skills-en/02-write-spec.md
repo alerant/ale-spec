@@ -29,6 +29,7 @@ shared:
   - "shared/subagent-missing.md"
   - "shared/questions.md"
   - "shared/list-format.md"
+  - "shared/input-from-next.md"
 ---
 # 02 — Writing the spec
 <!-- INCLUDE:lang/output-language.md#output-language -->
@@ -71,7 +72,7 @@ This is **phase 2 (0–9)** of the process: 0-init · 1-cycles · **2-spec ←**
 
    The spec, plan, tasks files and the schema artifacts all go onto this branch.
 
-<!-- INCLUDE-ON-DEMAND:shared/reopen-on-input.md | your document already stands at a closed status, and an open input waits in the cycle (a failure description, a bug ticket, a drift) -->
+<!-- INCLUDE-ON-DEMAND:shared/reopen-on-input.md | your document already stands at a closed status, and an open input waits in the cycle (a failure description, a bug ticket, a drift, a sent-back item — `*-input-from-next.md`) -->
 
 ---
 
@@ -296,6 +297,8 @@ _Verifiable, checkable conditions. Every item should be concrete and unambiguous
 - **`spec-input-for-upcoming.md`** (in your own cycle folder) — for the **next cycle**: if an item is meant for it and carries more concrete data than one sentence (a field list, an error case matrix, an example request / response, a verbatim constraint of the user), the detail goes to the end of the file, with only a one-line pointer into the roadmap (rule 8 of IP1) — you do not write the detail into the roadmap. A short item that fits into one sentence, or one meant for a later cycle, goes into the roadmap (rule 5 of IP1).
 
 <!-- INCLUDE-ON-DEMAND:shared/input-from-prev.md | you read a `*-input-from-prev.md` or `spec-input-for-upcoming.md` file, or you write an item meant for the next phase / cycle -->
+
+<!-- INCLUDE-ON-DEMAND:shared/input-from-next.md | you write or read an item of a `*-input-from-next.md` -->
 
 <!-- INCLUDE-ON-DEMAND:shared/bugfix-input.md | a `bugfix-XX/` bug ticket stands in the folder of the cycle (a bugfix cycle, or a bug recorded into the running cycle) -->
 

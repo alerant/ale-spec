@@ -8,6 +8,7 @@ output:
   - "specs/cycle-NN-<name>/plan.md status: <status:ready_for_test_plan> (the code-plan sections)"
   - "specs/cycle-NN-<name>/plan-questions.md"
   - "specs/cycle-NN-<name>/tasks-input-from-prev.md and/or validate-input-from-prev.md (only if there is information to hand over, IP1)"
+  - "specs/cycle-NN-<name>/spec-input-from-next.md (only when sending back, NX3)"
 prev: as-write-spec
 next: as-write-test-plan
 subagents:
@@ -33,6 +34,7 @@ shared:
   - "shared/subagent-missing.md"
   - "shared/questions.md"
   - "shared/list-format.md"
+  - "shared/input-from-next.md"
 ---
 # 03a — Writing the code plan
 <!-- INCLUDE:lang/output-language.md#output-language -->
@@ -58,7 +60,7 @@ This is **phase 3a (0–9)** of the process: 0-init · 1-cycles · 2-spec · **3
 | Context | The spec + the documentation; the source files are identified by the `as-researcher` subagent. |
 | Plan structure | <sec:goal_and_approach> (below it: <sec:architecture_in_cycle>), <sec:affected_components>, <sec:environment_coords>, <sec:planned_changes>, <sec:new_dependencies>, <sec:config_build_changes>, <sec:schema_artifacts>, <sec:reverse_coverage>, <sec:risks_and_decisions> (below it: <sec:decision_table>). |
 | Section ID | A stable `[P-…]` identifier in the title of every executable plan section (PID1) — `tasks.md` references this, not an ordinal. An ID once issued never changes. |
-| The scope gate | A spec source (a requirement/`DoD-NN`) for every plan capability — the `<sec:reverse_coverage>` table (SC1), with the `[P-…]` identifier of the section in the first column; whatever has none goes back into 02 or into `<sec:out_of_scope>`. |
+| The scope gate | A spec source (a requirement/`DoD-NN`) for every plan capability — the `<sec:reverse_coverage>` table (SC1), with the `[P-…]` identifier of the section in the first column; whatever has none is sent back to `02` (`spec-input-from-next.md`) or goes into `<sec:out_of_scope>`. |
 | Phase handover | `plan-input-from-prev.md` read and closed; the information that does not belong here into `tasks-`/`validate-input-from-prev.md` (IP1). |
 | The design input | `cycle-design-input.md` (the user's own cycle description) is **read automatically** — its technical/procedural content goes into the plan; you do not rewrite the file (CD1). |
 | <sec:environment_coords> | A mandatory `<sec:environment_coords>` (KO1) section: component URLs/ports, start commands, example REST calls, API users with passwords, every parameter — with concrete values, without a placeholder and without an empty cell. |
@@ -68,7 +70,7 @@ This is **phase 3a (0–9)** of the process: 0-init · 1-cycles · 2-spec · **3
 | No truncation | The **elaborated** artifacts of the spec (OpenAPI, a complete payload, an error matrix, a schema, a configuration sample) come over **verbatim and complete** (KX3) — the direction is extension and refinement, not merging. The test scenarios are carried over by `03b`. |
 | Reference resolution | An input referencing a script/a test/an API **has to be resolved**: the concrete command, URL, payload goes into the plan, not the hint. |
 | Validation cycles | A targeted check after every large section, before you move on. |
-| Spec critique | An active checklist for every component; a **deficiency** → back into phase 02, an **overreach** (a code-side coordinate in the spec) → lifted over into the code sections (the mirror of KX). |
+| Spec critique | An active checklist for every component; a **deficiency** → sent back to `02` (`spec-input-from-next.md`, NX3), an **overreach** (a code-side coordinate in the spec) → lifted over into the code sections (the mirror of KX). |
 | Closing | The quality check + the **Closing gate (TP2-code, printed ticked)** + the Constitution Check (SK4) + the **mechanical gate** (`analyze-gate-check.py --plan-code-only`, M) + user confirmation → `<status:ready_for_test_plan>`, commit. |
 
 ---
@@ -108,13 +110,14 @@ This is **phase 3a (0–9)** of the process: 0-init · 1-cycles · 2-spec · **3
 
 1. **`conventions.md` existence check:** read `conventions.md` in the root of the project. If it does not exist, STOP — they should return to phase `00`.
 2. **Working-tree check (only with VCS):** run `git status --short`. <!-- INCLUDE:shared/commit-no-ask.md#worktree-check --> (In a No-VCS project it is skipped.)
+2/b. **Your sent-back items that are still open (NX5):** if the cycle holds a `spec-input-from-next.md` or `plan-input-from-next.md` with an open `[ ]` item whose `source` is your phase, the target phase has not worked it in yet: STOP — name the item, and give the command of the target phase again (NX3). Until then you do not touch your half-done document.
 3. Read the status of \`spec.md\`. **If the status is not \`<status:ready_for_plan>\`, do not start writing a plan.** Tell the user that the spec is not closed yet, and that they should return to the `02` spec phase.
 
 4. **Reading the cycle design input (CD1) — automatic:** if `specs/cycle-NN-<cycle-name>/cycle-design-input.md` exists, read it **in every run, without a separate prompt**. This was written by the user in free form about the cycle; 02 has already lifted its behavioral part into the spec, but its **technical, procedural and coordinate content** (commands, hosts/ports, existing components, build/deploy steps, performance and integration constraints) is **directly the input of the plan**. For the rules of processing it, see the *"Processing the cycle design input (CD1)"* section. **Guard:** if the file does not exist or contains only the template text, say so in one sentence and continue — it is not an error and not a reason to stop.
 
 _A note: if the spec is `<status:ready_for_plan>`, `specs/roadmap.md` is implicitly closed — the `02` spec phase has already checked it. A separate roadmap check is not needed._
 
-<!-- INCLUDE-ON-DEMAND:shared/reopen-on-input.md | your document already stands at a closed status, and an open input waits in the cycle (a failure description, a bug ticket, a drift) -->
+<!-- INCLUDE-ON-DEMAND:shared/reopen-on-input.md | your document already stands at a closed status, and an open input waits in the cycle (a failure description, a bug ticket, a drift, a sent-back item — `*-input-from-next.md`) -->
 
 ---
 ---
@@ -204,6 +207,8 @@ Always append a new question to the end of the list, with the next sequential `Q
 - **`spec-input-for-upcoming.md`** (in your own cycle folder) — for the **next cycle**: if an item is meant for it and carries more concrete data than one sentence (a field list, an error case matrix, an example request / response, a verbatim constraint of the user), the detail goes to the end of the file, with only a one-line pointer into the roadmap (rule 8 of IP1) — you do not write the detail into the roadmap. A short item that fits into one sentence, or one meant for a later cycle, goes into the roadmap (rule 5 of IP1).
 
 <!-- INCLUDE-ON-DEMAND:shared/input-from-prev.md | you read a `*-input-from-prev.md` or `spec-input-for-upcoming.md` file, or you write an item meant for the next phase / cycle -->
+
+<!-- INCLUDE-ON-DEMAND:shared/input-from-next.md | you write or read an item of a `*-input-from-next.md` -->
 
 <!-- INCLUDE-ON-DEMAND:shared/bugfix-input.md | a `bugfix-XX/` bug ticket stands in the folder of the cycle (a bugfix cycle, or a bug recorded into the running cycle) -->
 
@@ -409,7 +414,7 @@ _Per file, at the function/class level: what changes and why. Not code, but inte
 > **<field:f_purpose>:** <the behaviour that will be true AFTER the change> — because <the current gap or defect it eliminates>. (<sec:definition_of_done>: DoD-03)
 > ```
 >
-> - **The purpose follows from the spec, it is not your idea (the mirror of SC1):** the `DoD-NN` (or spec requirement) named at the end of the sentence is the same one that stands for this `[P-…]` in the `<sec:reverse_coverage>` table. If you cannot name the source, the entry has no place in the plan: either it is a `plan-questions.md` question, or it goes back to the 02.
+> - **The purpose follows from the spec, it is not your idea (the mirror of SC1):** the `DoD-NN` (or spec requirement) named at the end of the sentence is the same one that stands for this `[P-…]` in the `<sec:reverse_coverage>` table. If you cannot name the source, the entry has no place in the plan: either it is a `plan-questions.md` question, or a send-back to `02` (`spec-input-from-next.md`, NX3).
 > - **What is NOT a purpose:** repeating the change in other words ("we introduce the `getS2SToken()` method"), the file name ("we update the config"), empty generality ("we improve the quality", "we refactor"). The purpose states the **behaviour** the system produces afterwards, and the **trouble** it eliminates.
 > - **One paragraph, not one word.** If the entry bundles several files and several steps, the purpose summarizes what they add up to together.
 
@@ -484,7 +489,7 @@ _**The first column should bear the `[P-…]` identifier of the section** (not a
 _**Every `[P-…]` section of `<sec:planned_changes>` gets a row in this table** (`SC3`), and **the second column of every row names a spec source** (`SC2`): a `DoD-NN`, a `spec.md` place (e.g. `spec.md:42`), or — if the section does not implement a requirement but serves others (a mock, a test environment, a helper script) — the `<status:support_marker> — <the supported DoD-NN, or a one-sentence reason>` marking. An empty cell, `—` or free text is not a source: `05` and the closing gate (`--plan-code-only`) flag it with a FAIL. A supporting row does not cover a DoD point (the C1 check of the chain does not count it), it appears in the "Supporting plan sections" table of the analyze report._
 
 _**If there is no spec source for a row, there are three possibilities — there is no fourth:**_
-1. _**back into 02:** the capability is needed → ask for a DoD item for it (tell the user what is missing; you do not write the spec yourself);_
+1. _**sent back to `02`:** the capability is needed → ask for a DoD item for it in a `spec-input-from-next.md` item (NX3: the item, the notice, the command; you do not write the spec yourself);_
 2. _**<sec:out_of_scope>:** in the `<sec:goal_and_approach>` section of the plan you state explicitly that it will not be produced in this cycle, and you **take it out of the plan**;_
 3. _**a `plan-questions.md` question,** if you cannot decide._
 
@@ -562,7 +567,7 @@ The plan phase is the first step where the requirements of the spec collide with
 3. Is there a behavior that the spec assumes but does not describe?
 4. **Am I planning a capability at this component for which there is NO spec sentence and `DoD-NN`?** (a scope overreach — SC1). If yes: you either ask for a DoD from 02, or you take it out of the plan and write it into the `<sec:out_of_scope>`. On the basis of "we will need it anyway" it **cannot be planned in**.
 
-If you find a deficiency or a contradiction, **do not decide it yourself** — direct it back into the spec phase (see below).
+If you find a deficiency or a contradiction, **do not decide it yourself** — send it back to the spec phase (`02`): the reason for the gap goes into an item of `spec-input-from-next.md` (see below, and the send-back rule, NX3).
 
 ### The spec is TOO technical — coordinate feedback (the mirror of KX)
 
@@ -604,7 +609,7 @@ If any of the following holds while writing the plan, **STOP — stop and tell t
 
 - **An implementation decision point**: several equal-rank technical approaches exist and the choice is not unambiguous based on the spec. → Add it as a question, put it in the next question round, wait for the answer, then continue the plan.
 
-- **A spec deficiency**: the spec does not define a necessary behavior, error case or boundary. → **Do not fill it in yourself.** Add it as a `[ ] Qnn` question to `plan-questions.md`, and tell the user precisely what is missing — we have to return to the spec phase and update `spec.md` there. After the spec is updated and the `<status:ready_for_plan>` status is restored, the plan phase can be started again.
+- **A spec deficiency**: the spec does not define a necessary behavior, error case or boundary. → **Do not fill it in yourself.** If the user can decide it with one answer, a `[ ] Qnn` question into `plan-questions.md`; if the spec has to be extended, send it back to `02`: the gap goes into an item of `spec-input-from-next.md`, the user gets the path of the file, the identifier and the command of `02`, and you stop (NX3). `02` reopens, works it in, closes, and sends back here.
 
 - **A spec contradiction / outdated code**: two points of the spec, or the spec and the existing code, contradict each other. (For example: if the specification asks for the modification of a component that is outdated, out of use, or contradicts the reality of the current code, stop, and ask about it in `plan-questions.md`, do not plan a needless modification with notes!) → State both sides, and wait for the decision of the user. Do not choose.
 
@@ -646,7 +651,7 @@ python3 <platform-scripts-mappa>/analyze-gate-check.py specs/cycle-NN-<cycle-nam
 > **The test-side checks deliberately do NOT run in this mode** (`TS1–TS8`, `TA1`, `TI1`, `PH1`, `TS7`, the coverage chain and the presence of `<sec:machine_run_table>`) — those are measured by the closing of `03b` with the full `--plan-only` mode. A `DoD-NN` proven exclusively by a test **cannot yet** be covered here; measuring these now would make the gate give a false FAIL.
 
 - **`0`** → the closing can continue.
-- **`1`** → **no status change.** Fix the `<ui:mk_target_phase>: 03` items **now**, then run the gate again; route the `<ui:mk_target_phase>: 02` items back to 02 according to *Spec critique* / *Stopping rules* — you do not write the spec yourself.
+- **`1`** → **no status change.** Fix the `<ui:mk_target_phase>: 03` items **now**, then run the gate again; send the `<ui:mk_target_phase>: 02` items back to `02` according to *Spec critique* / *Stopping rules* (`spec-input-from-next.md`, NX3) — you do not write the spec yourself.
 - **`2`** → a usage error → report it, do not guess.
 
 > **Why here (M):** these defects used to surface in the first round of `05-analyze`, two phases later — there they needed a fixer subagent and an analyzer round. Here it is one script run and one targeted fix.

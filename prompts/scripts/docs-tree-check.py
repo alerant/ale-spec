@@ -109,6 +109,7 @@ DOC_LINK_REQUIRED = (
     "report-bug.md#zaro-uzenet-futo", "report-bug.md#zaro-uzenet-kulon",
     "synchronize-cycle.md#zaro-uzenet-a", "synchronize-cycle.md#zaro-uzenet-b",
     "synchronize-cycle.md#zaro-uzenet-c", "validate-quick-flow.md#zaro-uzenet",
+    "input-from-next.md#NX3-uzenet",
 )
 ANCHOR_LINE_RE = re.compile(r"^\s*<!--\s*ANCHOR:\s*(\S+?)\s*-->\s*$")
 

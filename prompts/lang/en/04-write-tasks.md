@@ -121,3 +121,5 @@ _If the script cannot run, the tail by hand, in the same order:_
 > ```
 > /as-analyze input: @specs/cycle-NN-<cycle-name>
 > ```
+
+**If you sent back** (`plan-input-from-next.md`, NX3): there is no phase-closing commit and no tail — the phase has not closed. Your message is the notice of the send-back (the file, the identifier, the why, the command of the target phase, NX3); nothing after it.

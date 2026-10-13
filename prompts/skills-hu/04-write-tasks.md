@@ -8,6 +8,7 @@ output:
   - "specs/cycle-NN-<name>/tasks.md státusz: <status:ready_for_implement>"
   - "specs/cycle-NN-<name>/tasks-questions.md (ha merül fel kérdés)"
   - "specs/cycle-NN-<name>/validate-input-from-prev.md (csak ha van átadandó infó, IP1)"
+  - "specs/cycle-NN-<name>/plan-input-from-next.md (csak visszaküldéskor, NX3)"
 prev: as-write-test-plan
 next: as-analyze
 subagents: []
@@ -26,6 +27,7 @@ shared:
   - "shared/questions.md"
   - "shared/fix-mode-tasks.md"
   - "shared/list-format.md"
+  - "shared/input-from-next.md"
 ---
 # 04 — Tasks írás
 <!-- INCLUDE:lang/output-language.md#output-language -->
@@ -46,6 +48,7 @@ Ez a folyamat **4. fázisa (0–9)**: 0-init · 1-ciklusok · 2-spec · 3-plan �
 0. **Ciklus-beazonosítás:** ha a felhasználó megadott ciklust/fájlt, azt használd; különben a legfrissebb `specs/cycle-*` mappát ajánld fel megerősítésre — <!-- INCLUDE:lang/common.md#ciklus-beazonositas --> — és várj a válaszra, mielőtt továbblépsz.
 
 1. **`conventions.md` létezés-ellenőrzés:** olvasd be a projekt gyökerében a `conventions.md`-t. Ha nem létezik, STOP — térjenek vissza a `00` fázishoz. _(A fázis a ciklus feature branch-én fut; a záró commit oda kerül — No-VCS projektben a commit kimarad.)_
+1/b. **Visszaküldött, még nyitott tételeid (NX5):** ha a ciklusban `spec-input-from-next.md` vagy `plan-input-from-next.md` áll, és benne nyitott `[ ]` tétel, amelynek `forrás`-a a te fázisod, a célfázis még nem dolgozta be: STOP — nevezd meg a tételt, és add meg újra a célfázis parancsát (NX3). A félkész dokumentumodhoz addig nem nyúlsz.
 2. Olvasd be a `plan.md` státuszát. **Ha a státusz nem `<status:ready_for_tasks>`, ne kezdj tasks listát írni.** Jelezd a felhasználónak, hogy a plan még nem zárult le, és térjenek vissza a `03` plan fázishoz. *(Ha a státusz `<status:ready_for_test_plan>`, a **teszt-terv** hiányzik — vissza a `/as-write-test-plan`-ra, nem a `/as-write-code-plan`-ra.)*
 2/b. **🔴 A státusz-mező ÖNBEVALLÁS — futtasd le a kaput (EG1).** A `<status:ready_for_tasks>` státuszt a `03` írta be magának; hogy a plan tényleg kész-e, az a mechanikus kapuból derül ki. **Ez a fázis első szkript-hívása**, még a plan érdemi beolvasása előtt:
 
@@ -56,7 +59,7 @@ Ez a folyamat **4. fázisa (0–9)**: 0-init · 1-ciklusok · 2-spec · 3-plan �
     ```
 
     - **`0`** → a plan gépiesen rendben van, folytasd a 3. ponttal.
-    - **`1`** → **STOP, ne kezdj tasks listát írni.** Sorold fel a felhasználónak a `## <status:must_fix>` tételeket (a `<ui:mk_target_phase>` jelöléssel együtt), és irányítsd vissza a `03` fázishoz — vagy az `05-analyze` önjavító hurkához, ha több fázist érint. **Te nem javítod a plant:** a plan-hiányt a `03` (vagy az `as-plan-fixer`) orvosolja, különben a tasks lista egy hiányos tervet betonoz be. Tipikus tétel, ami itt derül ki: nincs `<sec:plan_test_scenarios>` szekció (TS1), nincs `<sec:machine_run_table>` (TP4), nincs `<sec:spec_coverage>` (S1) — ezekből a tesztek egyszerűen **nem bonthatók le taskra**.
+    - **`1`** → **STOP, ne kezdj tasks listát írni.** Sorold fel a felhasználónak a `## <status:must_fix>` tételeket (a `<ui:mk_target_phase>` jelöléssel együtt), és irányítsd vissza a `03` fázishoz — vagy az `05-analyze` önjavító hurkához, ha több fázist érint. Ha a blokkoló tételek mind `NX4` megállapítások (egy még nyitott, visszaküldött tétel), új tételt nem írsz: a felhasználót a tétel `célfázis`-ához küldöd, az azonosítóval és a célfázis parancsával. **Te nem javítod a plant:** a plan-hiányt a `03` (vagy az `as-plan-fixer`) orvosolja, különben a tasks lista egy hiányos tervet betonoz be. Tipikus tétel, ami itt derül ki: nincs `<sec:plan_test_scenarios>` szekció (TS1), nincs `<sec:machine_run_table>` (TP4), nincs `<sec:spec_coverage>` (S1) — ezekből a tesztek egyszerűen **nem bonthatók le taskra**.
     - **`2`** → használati hiba (hiányzó fájl) → jelezd, ne találgass.
 
     > **Miért a fogadó fázis ellenőrzi (EG1):** a lezáró fázisnak nincs érdeke megbukni a saját kapuján — a fogadónak viszont van, mert a hiányos bemenetből ő fog rossz listát írni. Egy éles ciklusban a plan `<status:ready_for_tasks>` státusszal állt, miközben hét blokkoló megállapítás volt benne; a `04` a státuszt elhitte, és a tesztek lebontása néma maradt.
@@ -88,7 +91,7 @@ Ha a tasks.md írása félbeszakadt és új sessionban folytatódik:
 
 **Ne vegyél fel taskot, amely nincs a plan `<sec:planned_changes>` szekciójában.** A tasks lista a plan pontos lebontása — nem bővíti, nem szűkíti a scope-ot.
 
-**Ha egy taskot nem lehet konkrétan leírni** (nincs egyértelmű érintett fájl, nincs egyértelmű elvégzési kritérium), az a plan hiányosságát jelzi. Állj meg, jelezd pontosan mi az alulspecifikált lépés, és kérd a felhasználót, hogy egészítse ki a `plan.md`-t. Egyben állítsd a `plan.md` státuszát vissza `<status:draft>`-ra — a plan nem maradhat `<status:ready_for_tasks>` státuszban, ha hiányosságot találtál. A plan frissítése és `<status:ready_for_tasks>` státusz visszaállítása után folytatható a tasks lista.
+**Ha egy taskot nem lehet konkrétan leírni** (nincs egyértelmű érintett fájl, nincs egyértelmű elvégzési kritérium), az a plan hiányosságát jelzi. Küldd vissza a tervet író fázisnak (NX3): az alulspecifikált lépés pontos leírása a `plan-input-from-next.md` egy tételébe kerül, a `célfázis` a hiány helye szerint `03a` (a kód-fél: koordináta, `[P-…]` bejegyzés, konfiguráció) vagy `03b` (a teszt-fél); a felhasználó a fájl útját, az azonosítót és a célfázis parancsát kapja, és megállsz. A `plan.md`-hez — a státuszához sem — nem nyúlsz: a célfázis újranyitja, bedolgozza, lezárja, és visszaküld ide; a tasks lista ezután folytatható.
 
 <!-- INCLUDE:shared/write-boundary.md#wb-rule -->
 
@@ -113,6 +116,8 @@ Ha a tasks.md írása félbeszakadt és új sessionban folytatódik:
 - **`spec-input-for-upcoming.md`** (a saját ciklusod mappájában) — a **következő ciklusnak**: ha egy tétel annak szól, és egy mondatnál több konkrét adatot hordoz (mezőlista, hibaeset-mátrix, példa kérés / válasz, a felhasználó szó szerinti megkötése), a részlet a fájl végére kerül, a roadmapba csak egysoros mutató (IP1 8. szabálya) — a részletet nem írod a roadmapba. A rövid, egy mondatba férő vagy egy későbbi ciklusnak szóló tétel a roadmapba kerül (IP1 5. szabálya).
 
 <!-- INCLUDE:shared/input-from-prev.md -->
+
+<!-- INCLUDE:shared/input-from-next.md -->
 
 ---
 
@@ -282,8 +287,8 @@ Ha egy task túl nagy, bontsd ketté.
 
 Ha tasks írása közben az alábbiak bármelyike teljesül, **STOP — állj meg és jelezd a felhasználónak** (ne találd ki a hiányzó részt):
 
-- **Task nem specifikálható:** nincs egyértelmű érintett fájl, nincs elvégzési kritérium, vagy a lépés nem bontható le egyértelműen. Ez a plan hiányosságát jelzi. Állítsd a `plan.md` státuszát vissza `<status:draft>`-ra, jelezd pontosan mi az alulspecifikált lépés, és kérd a plan frissítését. A tasks lista csak ezután folytatható.
-- **A plan egy `<sec:planned_changes>` bejegyzéséhez nem tudsz taskot megfogalmazni:** a bejegyzés alulspecifikált vagy értelmezhetetlen. Állítsd a `plan.md`-t `<status:draft>`-ra, jelezd melyik bejegyzés, és kérd a pontosítást.
+- **Task nem specifikálható:** nincs egyértelmű érintett fájl, nincs elvégzési kritérium, vagy a lépés nem bontható le egyértelműen. Ez a plan hiányosságát jelzi: visszaküldés a `03a`-nak vagy a `03b`-nek (`plan-input-from-next.md`, NX3) — a `plan.md` státuszát nem írod át. A tasks lista csak a célfázis lezárása után folytatható.
+- **A plan egy `<sec:planned_changes>` bejegyzéséhez nem tudsz taskot megfogalmazni:** a bejegyzés alulspecifikált vagy értelmezhetetlen. Visszaküldés a `03a`-nak (`plan-input-from-next.md`, NX3), a bejegyzés azonosítójával — a `plan.md`-hez nem nyúlsz.
 - **Egy task csak feltételesen végezhető el** (pl. egy még nem létező fájltól vagy egy másik ciklus eredményétől függ): jelezd a függőséget, és kérj döntést — előfeltétel-taskként vegyük-e fel, vagy a plan hiányos.
 - **A plan és a meglévő kód ellentmond egymásnak:** egy lépés megvalósíthatatlannak tűnik a jelenlegi kódbázis alapján. Ne módosítsd a plan-t magad — jelezd, és kérj döntést.
 - **Körkörös függőség a taskokban:** A → B → A jellegű függőség, amit nem lehet feloldani átrendezéssel. Jelezd pontosan, és kérj döntést.

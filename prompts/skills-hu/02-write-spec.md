@@ -29,6 +29,7 @@ shared:
   - "shared/subagent-missing.md"
   - "shared/questions.md"
   - "shared/list-format.md"
+  - "shared/input-from-next.md"
 ---
 # 02 — Spec írás
 <!-- INCLUDE:lang/output-language.md#output-language -->
@@ -71,7 +72,7 @@ Ez a folyamat **2. fázisa (0–9)**: 0-init · 1-ciklusok · **2-spec ←** · 
 
    A spec, plan, tasks fájlok és a schema artifaktumok mind erre a branch-re kerülnek.
 
-<!-- INCLUDE-ON-DEMAND:shared/reopen-on-input.md | a dokumentumod már lezárt státuszon áll, és a ciklusban nyitott bemenet vár (hibaleírás, hibajegy, drift) -->
+<!-- INCLUDE-ON-DEMAND:shared/reopen-on-input.md | a dokumentumod már lezárt státuszon áll, és a ciklusban nyitott bemenet vár (hibaleírás, hibajegy, drift, visszaküldött tétel — `*-input-from-next.md`) -->
 
 ---
 
@@ -296,6 +297,8 @@ _Ellenőrizhető, pipálható feltételek. Minden pont legyen konkrét és egyé
 - **`spec-input-for-upcoming.md`** (a saját ciklusod mappájában) — a **következő ciklusnak**: ha egy tétel annak szól, és egy mondatnál több konkrét adatot hordoz (mezőlista, hibaeset-mátrix, példa kérés / válasz, a felhasználó szó szerinti megkötése), a részlet a fájl végére kerül, a roadmapba csak egysoros mutató (IP1 8. szabálya) — a részletet nem írod a roadmapba. A rövid, egy mondatba férő vagy egy későbbi ciklusnak szóló tétel a roadmapba kerül (IP1 5. szabálya).
 
 <!-- INCLUDE-ON-DEMAND:shared/input-from-prev.md | egy `*-input-from-prev.md` vagy `spec-input-for-upcoming.md` fájlt olvasol, vagy a következő fázisnak / ciklusnak szóló tételt írsz -->
+
+<!-- INCLUDE-ON-DEMAND:shared/input-from-next.md | egy `*-input-from-next.md` tételt írsz vagy olvasol -->
 
 <!-- INCLUDE-ON-DEMAND:shared/bugfix-input.md | a ciklus mappájában `bugfix-XX/` hibajegy áll (hibajavító ciklus, vagy a futó ciklusba rögzített hiba) -->
 

@@ -31,8 +31,8 @@ A request like "let's rewrite the template too" or "the OpenShift config should 
 |---|---|
 | `02` | as behaviour or as an acceptance criterion into `spec.md` if the request changes the behaviour of the system; if it is only a technical detail, into `plan-input-from-prev.md` (IP1) |
 | `03a` | as a `[P-…]` entry in the `<sec:planned_changes>` section, with the mandatory `**<field:f_purpose>:**` line |
-| `03b` | for a test artifact (test file, fixture, mock, seed data) as a `[P-…]` entry in the `<sec:planned_changes>` section; for any other file this belongs to the code plan — say so, and ask whether to reopen `03a` |
-| `04` | as a task in `tasks.md` if the plan already contains it (`[P-…]`); if not, this is a gap in the plan — say so, and ask whether to reopen `03a` |
+| `03b` | for a test artifact (test file, fixture, mock, seed data) as a `[P-…]` entry in the `<sec:planned_changes>` section; for any other file this belongs to the code plan — say so, and send it back to `03a` (`plan-input-from-next.md`, the send-back rule) |
+| `04` | as a task in `tasks.md` if the plan already contains it (`[P-…]`); if not, this is a gap in the plan — say so, and send it back to `03a` (`plan-input-from-next.md`, the send-back rule) |
 
 In your response say what you did — with this sentence, filling in the placeholders:
 

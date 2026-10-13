@@ -121,3 +121,5 @@ _Ha a script nem futtatható, a farok kézzel, ugyanebben a sorrendben:_
 > ```
 > /as-analyze input: @specs/cycle-NN-<cycle-name>
 > ```
+
+**Ha visszaküldtél** (`plan-input-from-next.md`, NX3): nincs fázis-záró commit és farok — a fázis nem zárult le. Az üzeneted a visszaküldés értesítése (a fájl, az azonosító, a miért, a célfázis parancsa, NX3); utána semmi.

@@ -8,6 +8,7 @@ output:
   - "specs/cycle-NN-<name>/plan.md státusz: <status:ready_for_test_plan> (a kód-terv szekciói)"
   - "specs/cycle-NN-<name>/plan-questions.md"
   - "specs/cycle-NN-<name>/tasks-input-from-prev.md és/vagy validate-input-from-prev.md (csak ha van átadandó infó, IP1)"
+  - "specs/cycle-NN-<name>/spec-input-from-next.md (csak visszaküldéskor, NX3)"
 prev: as-write-spec
 next: as-write-test-plan
 subagents:
@@ -33,6 +34,7 @@ shared:
   - "shared/subagent-missing.md"
   - "shared/questions.md"
   - "shared/list-format.md"
+  - "shared/input-from-next.md"
 ---
 # 03a — Kód-terv írás
 <!-- INCLUDE:lang/output-language.md#output-language -->
@@ -58,7 +60,7 @@ Ez a folyamat **3a. fázisa (0–9)**: 0-init · 1-ciklusok · 2-spec · **3a-k�
 | Kontextus | Spec + dokumentáció; forrásfájlokat az `as-researcher` subagent azonosítja. |
 | Plan struktúra | <sec:goal_and_approach> (alatta: <sec:architecture_in_cycle>), <sec:affected_components>, <sec:environment_coords>, <sec:planned_changes>, <sec:new_dependencies>, <sec:config_build_changes>, <sec:schema_artifacts>, <sec:reverse_coverage>, <sec:risks_and_decisions> (alatta: <sec:decision_table>). |
 | Szekció-ID | Minden végrehajtható terv-szekció címében stabil `[P-…]` azonosító (PID1) — a `tasks.md` erre hivatkozik, nem sorszámra. Kiadott ID soha nem változik. |
-| Scope-kapu | Minden plan-képességhez spec-forrás (követelmény/`DoD-NN`) — `<sec:reverse_coverage>` tábla (SC1), az első oszlopban a szekció `[P-…]` azonosítójával; ami nincs, az vissza a 02-be vagy `<sec:out_of_scope>`. |
+| Scope-kapu | Minden plan-képességhez spec-forrás (követelmény/`DoD-NN`) — `<sec:reverse_coverage>` tábla (SC1), az első oszlopban a szekció `[P-…]` azonosítójával; ami nincs, az visszaküldés a `02`-nek (`spec-input-from-next.md`) vagy `<sec:out_of_scope>`. |
 | Fázis-átadás | `plan-input-from-prev.md` beolvasva és lezárva; a nem ide tartozó infó a `tasks-`/`validate-input-from-prev.md`-be (IP1). |
 | Design input | `cycle-design-input.md` (a felhasználó saját ciklus-leírása) **automatikusan beolvasva** — a technikai/eljárás-jellegű tartalma a planbe kerül; a fájlt nem írod át (CD1). |
 | <sec:environment_coords> | Kötelező `<sec:environment_coords>` (KO1) szekció: komponens-URL-ek/portok, indító parancsok, példa REST hívások, API-userek jelszóval, minden paraméter — konkrét értékkel, placeholder és üres cella nélkül. |
@@ -68,7 +70,7 @@ Ez a folyamat **3a. fázisa (0–9)**: 0-init · 1-ciklusok · 2-spec · **3a-k�
 | Csonkítás-mentesség | A spec **kidolgozott** artefaktumai (OpenAPI, teljes payload, hibamátrix, séma, konfigurációs minta) **szó szerint, hiánytalanul** kerülnek át (KX3) — az irány bővítés és pontosítás, nem összevonás. A teszt-forgatókönyveket a `03b` viszi át. |
 | Hivatkozás-feloldás | Scriptre/tesztre/API-ra hivatkozó bemenetet **fel kell oldani**: a konkrét parancs, URL, payload a plan-be kerül, nem az utalás. |
 | Validációs ciklusok | Minden nagy szekció után célzott ellenőrzés, mielőtt továbblépsz. |
-| Spec kritika | Aktív checklist minden komponensre; **hiányosság** → vissza a 02 fázisba, **túlnyúlás** (kód-oldali koordináta a spec-ben) → átemelve a kód-szekciókba (KX tükre). |
+| Spec kritika | Aktív checklist minden komponensre; **hiányosság** → visszaküldés a `02`-nek (`spec-input-from-next.md`, NX3), **túlnyúlás** (kód-oldali koordináta a spec-ben) → átemelve a kód-szekciókba (KX tükre). |
 | Lezárás | Minőségellenőrzés + **Lezárási kapu (TP2-code, kipipálva kiírva)** + Constitution Check (SK4) + **mechanikus kapu** (`analyze-gate-check.py --plan-code-only`, M) + user megerősítés → `<status:ready_for_test_plan>`, commit. |
 
 ---
@@ -108,13 +110,14 @@ Ez a folyamat **3a. fázisa (0–9)**: 0-init · 1-ciklusok · 2-spec · **3a-k�
 
 1. **`conventions.md` létezés-ellenőrzés:** olvasd be a projekt gyökerében a `conventions.md`-t. Ha nem létezik, STOP — térjenek vissza a `00` fázishoz.
 2. **Munkafa-ellenőrzés (csak VCS esetén):** futtasd `git status --short`. <!-- INCLUDE:shared/commit-no-ask.md#worktree-check --> (No-VCS projektben kimarad.)
+2/b. **Visszaküldött, még nyitott tételeid (NX5):** ha a ciklusban `spec-input-from-next.md` vagy `plan-input-from-next.md` áll, és benne nyitott `[ ]` tétel, amelynek `forrás`-a a te fázisod, a célfázis még nem dolgozta be: STOP — nevezd meg a tételt, és add meg újra a célfázis parancsát (NX3). A félkész dokumentumodhoz addig nem nyúlsz.
 3. Olvasd be a \`spec.md\` státuszát. **Ha a státusz nem \`<status:ready_for_plan>\`, ne kezdj el plan-t írni.** Jelezd a felhasználónak, hogy a spec még nem zárult le, és térjenek vissza a `02` spec fázishoz.
 
 4. **Ciklus design input beolvasása (CD1) — automatikus:** ha létezik a `specs/cycle-NN-<cycle-name>/cycle-design-input.md`, olvasd be **minden futásban, külön felszólítás nélkül**. Ezt a felhasználó írta szabad formában a ciklusról; a 02 a viselkedési részét már a spec-be emelte, de a **technikai, eljárás- és koordináta-jellegű tartalma** (parancsok, hostok/portok, meglévő komponensek, build/deploy lépések, teljesítmény- és integrációs korlátok) **közvetlenül a plan bemenete**. A feldolgozás szabályait lásd a *„Ciklus design input feldolgozása (CD1)"* szekcióban. **Guard:** ha a fájl nem létezik vagy csak a sablon-szöveget tartalmazza, egy mondatban jelezd és folytasd — nem hiba, nem megállási ok.
 
 _Megjegyzés: ha a spec `<status:ready_for_plan>`, a `specs/roadmap.md` implicit lezárt — a `02` spec fázis már ellenőrizte. Külön roadmap ellenőrzés nem szükséges._
 
-<!-- INCLUDE-ON-DEMAND:shared/reopen-on-input.md | a dokumentumod már lezárt státuszon áll, és a ciklusban nyitott bemenet vár (hibaleírás, hibajegy, drift) -->
+<!-- INCLUDE-ON-DEMAND:shared/reopen-on-input.md | a dokumentumod már lezárt státuszon áll, és a ciklusban nyitott bemenet vár (hibaleírás, hibajegy, drift, visszaküldött tétel — `*-input-from-next.md`) -->
 
 ---
 ---
@@ -204,6 +207,8 @@ Az új kérdést mindig a lista végére fűzd, a következő szekvenciális `Kn
 - **`spec-input-for-upcoming.md`** (a saját ciklusod mappájában) — a **következő ciklusnak**: ha egy tétel annak szól, és egy mondatnál több konkrét adatot hordoz (mezőlista, hibaeset-mátrix, példa kérés / válasz, a felhasználó szó szerinti megkötése), a részlet a fájl végére kerül, a roadmapba csak egysoros mutató (IP1 8. szabálya) — a részletet nem írod a roadmapba. A rövid, egy mondatba férő vagy egy későbbi ciklusnak szóló tétel a roadmapba kerül (IP1 5. szabálya).
 
 <!-- INCLUDE-ON-DEMAND:shared/input-from-prev.md | egy `*-input-from-prev.md` vagy `spec-input-for-upcoming.md` fájlt olvasol, vagy a következő fázisnak / ciklusnak szóló tételt írsz -->
+
+<!-- INCLUDE-ON-DEMAND:shared/input-from-next.md | egy `*-input-from-next.md` tételt írsz vagy olvasol -->
 
 <!-- INCLUDE-ON-DEMAND:shared/bugfix-input.md | a ciklus mappájában `bugfix-XX/` hibajegy áll (hibajavító ciklus, vagy a futó ciklusba rögzített hiba) -->
 
@@ -409,7 +414,7 @@ _Fájlonként, függvény/osztály szinten: mi változik és miért. Nem kód, h
 > **<field:f_purpose>:** <a viselkedés, ami a változás UTÁN igaz lesz> — mert <a jelenlegi hiányosság vagy hiba, amit megszüntet>. (<sec:definition_of_done>: DoD-03)
 > ```
 >
-> - **A cél a spec-ből következik, nem a te ötleted (a SC1 tükre):** a mondat végén megnevezett `DoD-NN` (vagy spec-követelmény) ugyanaz, ami ehhez a `[P-…]`-hoz a `<sec:reverse_coverage>` táblában áll. Ha nem tudod megnevezni a forrást, a bejegyzésnek nincs helye a plan-ben: vagy `plan-questions.md` kérdés, vagy vissza a 02-be.
+> - **A cél a spec-ből következik, nem a te ötleted (a SC1 tükre):** a mondat végén megnevezett `DoD-NN` (vagy spec-követelmény) ugyanaz, ami ehhez a `[P-…]`-hoz a `<sec:reverse_coverage>` táblában áll. Ha nem tudod megnevezni a forrást, a bejegyzésnek nincs helye a plan-ben: vagy `plan-questions.md` kérdés, vagy visszaküldés a `02`-nek (`spec-input-from-next.md`, NX3).
 > - **Ami NEM cél:** a módosítás megismétlése más szavakkal („bevezetjük a `getS2SToken()` metódust"), a fájlnév („frissítjük a configot"), üres általánosság („javítjuk a minőséget", „refaktorálunk"). A cél a **viselkedést** mondja ki, amit a rendszer utána produkál, és a **bajt**, amit megszüntet.
 > - **Egy bekezdés, nem egy szó.** Ha a bejegyzés több fájlt és több lépést fog össze, a cél is összefoglalja, mi lesz belőlük együtt.
 
@@ -484,7 +489,7 @@ _**Az első oszlop viselje a szekció `[P-…]` azonosítóját** (nem sorszámo
 _**A `<sec:planned_changes>` minden `[P-…]` szekciója kap sort ebben a táblában** (`SC3`), és **minden sor második oszlopa spec-forrást nevez meg** (`SC2`): egy `DoD-NN`-t, egy `spec.md`-helyet (pl. `spec.md:42`), vagy — ha a szekció nem egy követelményt valósít meg, hanem másokat szolgál ki (mock, teszt-környezet, segéd-script) — a `<status:support_marker> — <a támogatott DoD-NN, vagy egy mondatos indok>` jelölést. Üres cella, `—` vagy szabad szöveg nem forrás: a `05` és a lezáró kapu (`--plan-code-only`) FAIL-lel jelzi. A támogató sor nem fed le DoD-pontot (a lánc C1 checkje nem számolja), az analyze-riport „Támogató plan-szekciók" táblájában jelenik meg._
 
 _**Ha egy sorhoz nincs spec-forrás, három lehetőség van — negyedik nincs:**_
-1. _**vissza a 02-be:** a képesség kell → kérj rá DoD-pontot (jelezd a felhasználónak, mi hiányzik; a spec-et magad nem írod);_
+1. _**visszaküldés a `02`-nek:** a képesség kell → kérj rá DoD-pontot egy `spec-input-from-next.md` tételben (NX3: a tétel, az értesítés, a parancs; a spec-et magad nem írod);_
 2. _**<sec:out_of_scope>:** a plan `<sec:goal_and_approach>` szekciójában explicit kimondod, hogy nem készül el ebben a ciklusban, és **kiveszed a plan-ből**;_
 3. _**`plan-questions.md` kérdés,** ha nem tudod eldönteni._
 
@@ -562,7 +567,7 @@ A plan fázis az első lépés, ahol a spec követelményei valódi kóddal és 
 3. Van-e olyan viselkedés, amelyet a spec feltételez, de nem ír le?
 4. **Tervezek-e ennél a komponensnél olyan képességet, amire NINCS spec-mondat és `DoD-NN`?** (scope-túlnyúlás — SC1). Ha igen: vagy DoD-ot kérsz a 02-től, vagy kiveszed a plan-ből és `<sec:out_of_scope>`-ba írod. „Úgyis kell majd" alapon **nem tervezhető be**.
 
-Ha hiányosságot vagy ellentmondást találsz, **ne döntsd el magad** — irányítsd vissza a spec fázisba (lásd lentebb).
+Ha hiányosságot vagy ellentmondást találsz, **ne döntsd el magad** — küldd vissza a spec fázisnak (`02`): a hiány oka a `spec-input-from-next.md` egy tételébe kerül (lásd lentebb, és a visszaküldés szabályát, NX3).
 
 ### A spec TÚL technikai — koordináta-visszajelzés (KX tükre)
 
@@ -604,7 +609,7 @@ Ha plan írása közben az alábbiak bármelyike teljesül, **STOP — állj meg
 
 - **Implementációs döntési pont**: több egyenrangú technikai megközelítés létezik és a választás nem egyértelmű a spec alapján. → Vedd fel kérdésként, tedd fel a következő kérdezési körben, várj a válaszra, majd folytasd a plan-t.
 
-- **Spec hiányosság**: a spec nem definiál egy szükséges viselkedést, hibalesetet vagy határt. → **Ne töltsd ki magad.** Vedd fel `[ ] Knn` kérdésként a `plan-questions.md`-be, és jelezd a felhasználónak pontosan mi hiányzik — a spec fázisba kell visszatérni és ott frissíteni a `spec.md`-t. A spec frissítése és `<status:ready_for_plan>` státusz visszaállítása után újrakezdhető a plan fázis.
+- **Spec hiányosság**: a spec nem definiál egy szükséges viselkedést, hibalesetet vagy határt. → **Ne töltsd ki magad.** Ha a felhasználó egy válasszal eldöntheti, `[ ] Knn` kérdés a `plan-questions.md`-be; ha a spec-et kell bővíteni, visszaküldés a `02`-nek: a hiány a `spec-input-from-next.md` egy tételébe kerül, a felhasználó a fájl útját, az azonosítót és a `02` parancsát kapja, és megállsz (NX3). A `02` újranyit, bedolgozza, lezárja, és visszaküld ide.
 
 - **Spec ellentmondás / elavult kód**: a spec két pontja vagy a spec és a meglévő kód egymásnak ellentmond. (Például: ha a specifikáció olyan komponens módosítását kéri, amely elavult, használaton kívüli, vagy ellentmond a jelenlegi kód valóságának, állj meg, és kérdezz rá a `plan-questions.md`-ben, ne tervezz be felesleges módosítást megjegyzésekkel!) → Jelezd mindkét oldalt, és várd meg a felhasználó döntését. Ne válassz.
 
@@ -646,7 +651,7 @@ python3 <platform-scripts-mappa>/analyze-gate-check.py specs/cycle-NN-<cycle-nam
 > **A teszt-oldali checkek ebben a módban szándékosan NEM futnak** (`TS1–TS8`, `TA1`, `TI1`, `PH1`, `TS7`, a lefedettségi lánc és a `<sec:machine_run_table>` megléte) — azokat a `03b` lezárása méri a teljes `--plan-only` móddal. Egy kizárólag teszttel igazolt `DoD-NN` itt még **nem lehet** lefedve; ha ezeket most mérnénk, a kapu hamis FAIL-t adna.
 
 - **`0`** → folytatható a lezárás.
-- **`1`** → **nincs státuszváltás.** A `<ui:mk_target_phase>: 03` tételeket **most javítsd**, majd futtasd újra a kaput; a `<ui:mk_target_phase>: 02` tételeket a *Spec kritika* / *Megállási szabályok* szerint irányítsd vissza a 02-be — a spec-et magad nem írod.
+- **`1`** → **nincs státuszváltás.** A `<ui:mk_target_phase>: 03` tételeket **most javítsd**, majd futtasd újra a kaput; a `<ui:mk_target_phase>: 02` tételeket a *Spec kritika* / *Megállási szabályok* szerint küldd vissza a `02`-nek (`spec-input-from-next.md`, NX3) — a spec-et magad nem írod.
 - **`2`** → használati hiba → jelezd, ne találgass.
 
 > **Miért itt (M):** ezek a hibák eddig a `05-analyze` első körében derültek ki, két fázissal később — ott egy fixer-subagent és egy analyzer-kör kellett hozzájuk. Itt egy szkriptfutás és egy célzott javítás.

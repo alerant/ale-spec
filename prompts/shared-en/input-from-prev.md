@@ -11,7 +11,7 @@
   It has no frontmatter: its content is copied in verbatim. Edit it here.
 -->
 
-**What it is for (IP1):** in a phase, information often surfaces that is **valuable but does not belong there** — too technical, too detailed, or simply the business of the next phase. So far the skills instructed to **delete** it (e.g. 02: "if a sentence names a technology, a file name, a function → that belongs in the plan, delete it from the spec"), that is, the information was lost. These files give it a destination instead of the bin.
+**What it is for (IP1):** in a phase, information often surfaces that is **valuable but does not belong there** — too technical, too detailed, or simply the business of the next phase. So far the skills instructed to **delete** it (e.g. 02: "if a sentence names a technology, a file name, a function → that belongs in the plan, delete it from the spec"), that is, the information was lost. These files give it a destination instead of the bin. These files carry forward; backwards — when a later planning phase finds a gap in the document of an earlier phase — the channel is `*-input-from-next.md` (the send-back rule), not these.
 
 **The files** — all in the folder of the cycle (`specs/cycle-NN-<cycle-name>/`):
 

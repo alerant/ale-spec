@@ -29,8 +29,8 @@ Egy „írjuk át a template-et is", „az OpenShift-konfigban is legyen debug" 
 |---|---|
 | `02` | viselkedésként vagy elfogadási feltételként a `spec.md`-be, ha a kérés a rendszer viselkedését változtatja; ha csak technikai részlet, a `plan-input-from-prev.md`-be (IP1) |
 | `03a` | egy `[P-…]` bejegyzésként a `<sec:planned_changes>` szekcióba, a kötelező `**<field:f_purpose>:**` sorral |
-| `03b` | teszt-artefaktumnál (tesztfájl, fixture, mock, seed-adat) egy `[P-…]` bejegyzésként a `<sec:planned_changes>` szekcióba; más fájlnál ez a kód-terv dolga — mondd ki, és kérdezd meg, visszanyissátok-e a `03a`-t |
-| `04` | taskként a `tasks.md`-be, ha a terv már tartalmazza (`[P-…]`); ha nem, ez a terv hiánya — mondd ki, és kérdezd meg, visszanyissátok-e a `03a`-t |
+| `03b` | teszt-artefaktumnál (tesztfájl, fixture, mock, seed-adat) egy `[P-…]` bejegyzésként a `<sec:planned_changes>` szekcióba; más fájlnál ez a kód-terv dolga — mondd ki, és küldd vissza a `03a`-nak (`plan-input-from-next.md`, a visszaküldés szabálya) |
+| `04` | taskként a `tasks.md`-be, ha a terv már tartalmazza (`[P-…]`); ha nem, ez a terv hiánya — mondd ki, és küldd vissza a `03a`-nak (`plan-input-from-next.md`, a visszaküldés szabálya) |
 
 A válaszodban mondd ki, mit tettél — ezzel a mondattal, a helyőrzőket kitöltve:
 

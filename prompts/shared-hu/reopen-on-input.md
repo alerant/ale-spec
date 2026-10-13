@@ -17,7 +17,7 @@
 | `04` | `tasks.md` | `<status:ready_for_implement>` · `<status:ready_for_validate>` · `<status:done>` | `<status:draft>` |
 | `06` | `tasks.md` (a megvalósítás) | `<status:ready_for_validate>` · `<status:done>` | `<status:ready_for_implement>` |
 
-**RO1 — mi számít nyitott bemenetnek.** Háromféle, mind a ciklus mappájában:
+**RO1 — mi számít nyitott bemenetnek.** Négyféle, mind a ciklus mappájában:
 
 - **Hibajegy:** `bugfix-*/bug-report.md` `<status:bugfix_recorded>` státusszal (az `as-report-bug` írta). Olvasója a `02` (viselkedés) és a `03a` (megvalósítás) — a részleteket a hibajegy-bemenet szabálya mondja meg.
 - **Validálási hibaleírás (csak a `06`-nak):** `test-report/*/failed-validation-NN.md` `<status:fv_open>` státusszal, a `<field:f_fv_phase>` mezője `06` — a validálás a kódot három javítási kísérlettel sem tudta zöldre vinni, vagy a javításhoz döntés kellett. A hibaleírás a valódi megállást írja le, a tervezési fázisba nem küld vissza: a terv tartalmi hibája drift, nem újranyitás (RO5).
@@ -28,6 +28,7 @@
   ```
 
   Ha az első sor az előző fázisé (`02-spec`, illetve `03b-test-plan`), a dokumentumod régebbi alapon készült. No-VCS projektben kérdezd meg a felhasználót, változott-e az előző dokumentum a lezárásod óta.
+- **Visszaküldött tétel** (csak a `02`-nél, a `03a`-nál és a `03b`-nél): nyitott `[ ]` tétel a fázisod `*-input-from-next.md`-jében — a `02`-nek a `spec-input-from-next.md`, a `03a`-nak és a `03b`-nek a `plan-input-from-next.md` azon tétele, amelynek `célfázis` mezője a te fázisod. Egy későbbi tervezési fázis írta, mert a dokumentumodban hiányt talált (a visszaküldés szabálya, NX1–NX5).
 
 **RO2 — ha a bemenet egy korábbi fázisé, nem a tiéd.** Egy `<status:bugfix_recorded>` hibajegyet a `03b`, a `04` és a `06` nem dolgoz be, és a `03a` sem, ha a hibajegy viselkedést változtat, amit a spec még nem tartalmaz. Ilyenkor **ne nyisd újra a dokumentumodat**: STOP, nevezd meg a bemenetet és a fázist, ahol a lánc újraindul, és add meg annak a parancsát (`/as-write-spec`, illetve `/as-write-code-plan`, `input: @specs/<a ciklus mappája>`).
 
@@ -36,7 +37,7 @@
 1. Mondd ki egy mondatban, melyik bemenet miatt nyitod újra a dokumentumodat.
 2. Írd át a dokumentumod státuszát a fenti tábla szerint. **Újranyitáskor a belépő kapud az előző dokumentum `<status:done>` státuszát is elfogadja** — a ciklus a validálás után is visszatérhet ide.
 3. Dolgozd be a bemenetet a fázisod szabályai szerint: a hibajegyet a hibajegy-bemenet szabálya, a hibaleírást a saját részeként (mi a te fázisodra tartozó teendő), az újra lezárt előző dokumentum változását úgy, mint a normál menetben. A jóváhagyott tartalmat **kiegészíted**, nem írod újra; ami nem változik, az marad.
-4. Zárd le a szokásos úton: minőségellenőrzés, a felhasználó kifejezett megerősítése, az írási határ ellenőrzése, státuszírás, fázis-záró commit. A bemenet státuszát **ugyanebben a commitban** írod át: hibajegynél `<status:bugfix_incorporated> (cycle-NN, <fázis>)`, hibaleírásnál `<status:fv_incorporated> (<fázis>)` — ha egy korábbi fázis már átírta, nem írod felül. Újra lezárt előző dokumentumnál nincs mit átírni.
+4. Zárd le a szokásos úton: minőségellenőrzés, a felhasználó kifejezett megerősítése, az írási határ ellenőrzése, státuszírás, fázis-záró commit. A bemenet státuszát **ugyanebben a commitban** írod át: hibajegynél `<status:bugfix_incorporated> (cycle-NN, <fázis>)`, hibaleírásnál `<status:fv_incorporated> (<fázis>)` — ha egy korábbi fázis már átírta, nem írod felül. Újra lezárt előző dokumentumnál nincs mit átírni. Visszaküldött tételnél a tételt **a zárókapud futtatása előtt** `[x]`-re zárod (`→ beépítve: <hova>`, vagy indokkal és a felhasználó jóváhagyásával `→ elvetve: <miért>`), és a záró üzeneted a küldő parancsát adja, a tétel `forrás` mezőjéből (NX5).
 
 **RO4 — az újranyitás is a ciklus mappáján belül marad.** A tervezési fázis (`02`–`04`) újranyitáskor is csak a ciklus mappájában ír: a saját dokumentumába, a kérdés-fájljába, az átadó fájlokba és a bemenet státusz-mezőjébe. A hibajegy és a hibaleírás többi részéhez nem nyúlsz — azok bizonyítékok. A `<status:fv_closed>` státuszt nem te írod: a hibaleírást a következő zöld validálás zárja le.
 

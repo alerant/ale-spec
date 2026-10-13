@@ -38,7 +38,7 @@
 - [x] P3 — a `list-format-check.py`, a `phase-commit.py` új lépése, a `pcm_list_format` üzenet, a T0 script-esetek
 - [x] P4 — a `list-format.md` (`LS1`) közös blokk és a beemelése az írókba (hu + en)
 - [x] P5 — a promptok artefaktum-mintái egymás alatti listára (hu + en), a besorolás a Naplóba
-- [ ] P6 — a visszaküldés: az `input-from-next.md` blokk és tétel-formátum, az RO1/RO3, a `02`–`04` küldő és fogadó helyei (hu + en)
+- [x] P6 — a visszaküldés: az `input-from-next.md` blokk és tétel-formátum, az RO1/RO3, a `02`–`04` küldő és fogadó helyei (hu + en)
 - [ ] P7 — a visszaküldés gépi őre: `analyze-gate-check.py` (`NX4`, módonként szűrve), `cycle-status.py`, T0-esetek
 - [ ] P8 — a dokumentáció (9. szakasz), mindhárom téma, mindkét nyelven
 - [ ] P9 — a kör zárása: token nélküli záró teszt (a referencia-jegyzék elfogadásával), Napló, söprés, `Végrehajtás kész`
@@ -56,9 +56,9 @@
 - [x] E9 — a `phase-commit.py` kapuja csak az új sorokon
 - [x] E10 — az `LS1` blokk az írókban; a quick-flow ≤ 445 sor
 - [x] E11 — a minták átírva; a maradók a Naplóban
-- [ ] E12 — a `03b` küldése: tétel, értesítés, parancs
+- [x] E12 — a `03b` küldése: tétel, értesítés, parancs
 - [ ] E13 — az `NX4` kapu módonként; a `cycle-status` kiírása
-- [ ] E14 — az RO1 negyedik bemenete, a markerek, a fogadó záró üzenete
+- [x] E14 — az RO1 negyedik bemenete, a markerek, a fogadó záró üzenete
 
 ## D. Beolvasztás
 
