@@ -762,6 +762,26 @@ def _dod_evidence_label(ctx):
     return done(ctx, problems)
 
 
+# ── analyze-gate-check — a jóvá nem hagyott feltevés ────────────────────────
+
+def _ag_open_assumption(ctx):
+    """`--temp-only`: egy `- [ ] FT-NN` sorral a spec nem zárható (`FT1`, `exit 1`); a
+    jóváhagyott (`- [x]`) sorral a kapu átmegy."""
+    c = "specs/cycle-01-x"
+    spec = ("# Spec\n\n## Ideiglenes szerkezetek\n\nnincs ideiglenes szerkezet\n\n"
+            "## Feltevések (jóváhagyandó)\n\n- [{mark}] FT-01 — 30 mp időkorlát — elég a mai terheléshez\n\n"
+            "## Kockázatok\n\n- nincs\n")
+    root = project(ctx, conventions(), files={f"{c}/spec.md": spec.format(mark=" "),
+                                              "specs/roadmap.md": "# Roadmap\n"})
+    problems = []
+    r = script(ctx, "analyze-gate-check.py", c, "--temp-only", cwd=root)
+    expect(r, 1, "FT1", "FT-01", problems=problems, label="nyitott feltevés")
+    (root / c / "spec.md").write_text(spec.format(mark="x"), encoding="utf-8")
+    r = script(ctx, "analyze-gate-check.py", c, "--temp-only", cwd=root)
+    expect(r, 0, problems=problems, label="jóváhagyott feltevés")
+    return done(ctx, problems)
+
+
 # ── round-log — az LLM-szöveg fájlon át ──────────────────────────────────────
 
 def _round_log_files(ctx):
@@ -922,6 +942,7 @@ CASES = [
     ("round-log/items-file", _round_log_files),
     ("cycle-status/bug-results", _cs_bug_results),
     ("dod-check/evidence-label", _dod_evidence_label),
+    ("analyze-gate-check/open-assumption", _ag_open_assumption),
     ("small-change-check/levels", _scc_levels),
     ("cycle-open/small-change", _sc_open),
     ("phase-commit/small-change-merge", _sc_commit("no")),

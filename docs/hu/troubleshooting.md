@@ -53,6 +53,7 @@ A script-kimenetekben és a projektbe telepített fájlokban (a `conventions.md`
 | `GA1`, `GC1`, `HT1`–`HT3`, `DA1`–`DA3` | a tervezési kapu | A kapu lefutásának bélyege a fejlécben; a kapu-konfiguráció a struktúrával együtt mozog; a HTTP-címek és a TLS-kapcsolatok; a telepítést érintő mezők ellentmondása. |
 | `RP1`, `R1`, `A2`, `V1`, `V2` | a tervezési kapu (`--paths-only`) | Az útvonal-formátum (kód a repó gyökeréhez, doksi-link a fájlhoz képest) és a spec szerződés-blokkjainak megléte a tervben. |
 | `TMP1`–`TMP5` | a spec kapuja (`--temp-only`) | Az ideiglenes szerkezetek (kompatibilitási verzió, feature flag) és a roadmap kivezetési tételei kétirányban egyeznek. |
+| `FT1` | a spec kapuja (`--temp-only`), a tervezési kapu | Jóvá nem hagyott feltevés (`- [ ] FT-NN`) áll a specben — a spec addig nem zárható le; a feltevést a felhasználó hagyja jóvá. |
 | `MK1`–`MK6`, `SH1` | az analízis (`05`) riportja | A megállapítások kategória-kódja (például lefedettségi rés), és az analízis párhuzamos szeletei. |
 | `QG1` | `sonar-gate.py` | A Sonar-kapu egy küszöb miatt bukott, konkrét hiba nélkül — nem üres javítási listával kell rá válaszolni. |
 | `CK1`, `TFV…`, `TDT…` | a validálás kapuja, `check-log.md` | A javítás címkéje a naplóban: task-azonosító, task nélküli javításnál a hibaleírás száma (`TFV02`). |

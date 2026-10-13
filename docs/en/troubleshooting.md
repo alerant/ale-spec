@@ -53,6 +53,7 @@ Short identifiers stand in script output and in the files installed into the pro
 | `GA1`, `GC1`, `HT1`–`HT3`, `DA1`–`DA3` | the planning gate | The stamp of the gate run in the header; the gate configuration moves together with the structure; the HTTP addresses and the TLS connections; a contradiction of the fields that affect deployment. |
 | `RP1`, `R1`, `A2`, `V1`, `V2` | the planning gate (`--paths-only`) | The path format (code relative to the repo root, a doc link relative to the file) and the presence of the contract blocks of the spec in the plan. |
 | `TMP1`–`TMP5` | the spec's gate (`--temp-only`) | The temporary structures (a compatibility version, a feature flag) and the removal items of the roadmap match in both directions. |
+| `FT1` | the spec's gate (`--temp-only`), the planning gate | An unapproved assumption (`- [ ] FT-NN`) stands in the spec — until then the spec cannot be closed; the user approves the assumption. |
 | `MK1`–`MK6`, `SH1` | the report of the analysis (`05`) | The category code of the findings (for example a coverage gap), and the parallel slices of the analysis. |
 | `QG1` | `sonar-gate.py` | The Sonar gate failed on a threshold, without a concrete finding — it is not to be answered with an empty fix list. |
 | `CK1`, `TFV…`, `TDT…` | the validation gate, `check-log.md` | The label of a fix in the log: a task identifier, for a fix without a task the number of the failure description (`TFV02`). |

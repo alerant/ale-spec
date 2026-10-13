@@ -594,6 +594,26 @@ def check_dod(spec_text, f):
         f.add("D2", "02", ui("ag_dod_letter", n=n))
 
 
+OPEN_ASSUMPTION_RE = re.compile(r"^\s*[-*]\s*\[ \]\s*\**\s*(FT-\d+)")
+
+
+def check_open_assumptions(spec_text, f):
+    """FT1 — a `Feltevések (jóváhagyandó)` szakasz jóvá nem hagyott (`- [ ] FT-NN`) sora: a
+    spec így nem zárható le, a feltevést a felhasználó hagyja jóvá (a pipa csak utána)."""
+    inside, open_ids = False, []
+    for line in spec_text.splitlines():
+        if line.startswith("## "):
+            inside = sec("spec_assumptions") in line
+            continue
+        if inside:
+            m = OPEN_ASSUMPTION_RE.match(line)
+            if m:
+                open_ids.append(m.group(1))
+    if open_ids:
+        shown = ", ".join(open_ids[:8]) + (" …" if len(open_ids) > 8 else "")
+        f.add("FT1", "02", ui("ag_ft_open", n=len(open_ids), shown=shown))
+
+
 def check_required_tables(text, required, f, doc):
     for title, phase, why in required:
         if title not in text:
@@ -4386,8 +4406,9 @@ def main():
             return 2
         f = Findings()
         check_temp_structures(read(spec_path), cycle, f)
+        check_open_assumptions(read(spec_path), f)
         if f.items:
-            print(f"TEMP-GATE (TMP1–TMP5): {len(f)} {st('must_fix')}\n")
+            print(f"TEMP-GATE (TMP1–TMP5, FT1): {len(f)} {st('must_fix')}\n")
             for code, phase, message in f.items:
                 print(ui("ag_item", code=code, phase=phase, message=message))
             return 1
@@ -4420,6 +4441,7 @@ def main():
 
     known_ids = check_plan_ids(plan_text, f)
     check_dod(spec_text, f)
+    check_open_assumptions(spec_text, f)
     check_required_tables(
         plan_text,
         REQUIRED_PLAN_CODE_TABLES if code_only else REQUIRED_PLAN_TABLES,

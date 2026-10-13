@@ -50,6 +50,7 @@
 - [x] `P11` — a kör többi T3-esete és válaszlapja (`report-bug`, `brainstorm`, `08`); utána a célzott, szűkített T3-futás (`dev`, két parancs, `D8`) a quick start forrásának (`D11`, `Q14`)
 - [x] `P12` — quick start végigvitt példával, a célzott T3-futás záró üzeneteiből (`D8`, `Q14`) — doksi: `quick-start.md`, `full-flow.md` 4.7, `docs/*/README.md` (14.), README Dokumentáció-tábla (294.)
 - [x] `P13` — a meta-prompt, a záró söprés (`E11`, a `P12` után) — doksi: a meta-prompt (workflow, táblák, 7. és 9. pont, ágens-felsorolás, a kör bekezdése); a 9. szakasz minden sora átvezetve
+- [x] `P14` — utólagos csomag (a Felhasználó jóváhagyásával, 2026-10-13): a jóvá nem hagyott feltevés gépi kapuja (`FT1`, `analyze-gate-check.py`), T0 `analyze-gate-check/open-assumption`
 - [x] `E1` apró út: egy hívás, egy jóváhagyás, ellenőrzés, commit, beolvasztás — T3 `small-change` zöld (hu-hu)
 - [x] `E2` előzetes elutasítás, POC-figyelmeztetés; a méret-őr (quick-flow / teljes ciklus) és a bukott teszt megállít; PATCH csak kérésre; No-VCS-ben nem indul; futó ciklus ágán nem indul — T0 (`small-change-check/levels`, `cycle-open/small-change`, `phase-commit/small-change-*`, `version-bump/small-change`) és T3 `small-change.size` zöld
 - [ ] `E3` bemásolt utasítás idézve, token kitakarva, a titok-literál megállít — az élő viselkedés (T3) a munka végi közös futásban
