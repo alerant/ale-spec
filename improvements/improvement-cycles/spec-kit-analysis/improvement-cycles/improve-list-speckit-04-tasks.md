@@ -68,3 +68,4 @@
 
 - [x] a `speckit-adoption` ág a `main`-be a négy kör után, a Felhasználó döntésére; `chore: improvement-status`; kiadás-döntés
 - [x] a beolvasztás a `can-merge` megkerülésével, a Felhasználó döntésére (2026-10-13) — lásd a lista Naplóját
+- [x] kiadás: `v2.0.0` (MAJOR), 2026-10-13

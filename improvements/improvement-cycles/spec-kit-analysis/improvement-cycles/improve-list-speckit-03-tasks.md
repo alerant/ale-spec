@@ -73,6 +73,7 @@
 ## D. Beolvasztás
 
 - [x] a kör lezárása a közös ágon (`can-merge` a lezárhatóságra), a `main`-be olvasztás a munka végén, a Felhasználó döntésére
-- [ ] `chore: improvement-status` a `main`-en
-- [ ] kiadás-döntés (MAJOR: a `conventions.md` formátuma nem visszafelé kompatibilis)
+- [x] `chore: improvement-status` a `main`-en
+- [x] kiadás-döntés (MAJOR: a `conventions.md` formátuma nem visszafelé kompatibilis)
 - [x] a beolvasztás a `can-merge` megkerülésével, a Felhasználó döntésére (2026-10-13) — lásd a lista Naplóját
+- [x] kiadás: `v2.0.0` (MAJOR), 2026-10-13

@@ -67,5 +67,6 @@
 ## D. Lezárás (a közös ágon)
 
 - [x] `can-merge` (a kör lezárhatósága a `speckit-adoption` ágon; `main`-merge és kiadás nincs)
-- [ ] `chore: improvement-status` — a tábla frissítve
+- [x] `chore: improvement-status` — a tábla frissítve
 - [x] a beolvasztás a `can-merge` megkerülésével, a Felhasználó döntésére (2026-10-13) — lásd a lista Naplóját
+- [x] kiadás: `v2.0.0` (MAJOR), 2026-10-13
