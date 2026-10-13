@@ -8,6 +8,7 @@ from pathlib import Path
 
 from lang_keys import fld, sec, st, ui
 from doc_parsers import UNDECIDED, flag_on, is_undecided, read_review_and_merge as _read_review_and_merge
+from doc_parsers import open_send_back_items, send_back_command
 import round_report as rr
 
 # A státusz-összehasonlítás mindenhol KISBETŰS, ezért a kulcsokat is így vesszük.
@@ -918,6 +919,10 @@ def render_cycle_status(cycle_path):
         lines.append(f"**{fld('f_status')}:** ⏸ {suspended_label(cycle_path)} (`suspended.md`)")
     if reports:
         lines.append(f"**{ui('cs_bug_reports')}:** " + " · ".join(f"`{n}` — {s}" for n, s in reports))
+    for item in open_send_back_items(cycle_path):
+        lines.append(f"**{ui('cs_send_back')}:** ⏸ " + ui("cs_send_back_item", id=item["id"], file=item["file"],
+                     source=item["source"], target=item["target"],
+                     cmd=send_back_command(item["target"], cycle_path)))
     dline = deploy_line()
     if dline:
         lines.append(f"**{ui('cs_deploy')}:** {dline}")
@@ -1036,6 +1041,10 @@ def print_cycle_phases(cycle_path):
         print(f"{BOLD}{YELLOW}⏸ {suspended_label(cycle_path)}{RESET}")
     if reports:
         print(f"{BOLD}{ui('cs_bug_reports')}:{RESET} " + " · ".join(f"{n} — {s}" for n, s in reports))
+    for item in open_send_back_items(cycle_path):
+        print(f"{BOLD}{YELLOW}⏸ {ui('cs_send_back')}:{RESET} " + ui("cs_send_back_item", id=item["id"],
+              file=item["file"], source=item["source"], target=item["target"],
+              cmd=send_back_command(item["target"], cycle_path)))
     dline = deploy_line()
     if dline:
         print(f"{BOLD}{ui('cs_deploy')}:{RESET} {dline}")

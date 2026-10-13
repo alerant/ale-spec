@@ -4231,6 +4231,21 @@ def check_report(cycle, report_text, f):
                 f.add("RC9", "05", ui("ag_pass_with_fix", where=where, v1=', '.join(pending)))
 
 
+def check_send_back(cycle, f, code_only=False):
+    """NX4 — a nyitott visszaküldött tétel (`spec-input-from-next.md`, `plan-input-from-next.md`)
+    blokkol: amíg nyitott, a célfázis utáni kapu megáll. A `--plan-code-only` (a `03a` zárása, a
+    `03b` belépője) csak a `02`-nek és a `03a`-nak szóló tételt nézi — különben a `03b`-nek szóló
+    tétel a fogadót is megállítaná; a `--plan-only` és a teljes mód mindegyiket. A tétel fázisa a
+    kapu szókészletében `02` vagy `03`; a pontos célfázis és a parancs az üzenetben."""
+    from doc_parsers import open_send_back_items, send_back_command
+    for item in open_send_back_items(cycle):
+        if code_only and item["target"] not in ("02", "03a"):
+            continue
+        f.add("NX4", "02" if item["target"] == "02" else "03",
+              ui("ag_nx4_open", file=item["file"], id=item["id"], source=item["source"],
+                 target=item["target"], cmd=send_back_command(item["target"], cycle)))
+
+
 def main():
     _force_utf8_output()
     parser = argparse.ArgumentParser(description=ui("ag_h_desc"))
@@ -4460,6 +4475,7 @@ def main():
     known_ids = check_plan_ids(plan_text, f)
     check_dod(spec_text, f)
     check_open_assumptions(spec_text, f)
+    check_send_back(cycle, f, code_only=code_only)
     check_required_tables(
         plan_text,
         REQUIRED_PLAN_CODE_TABLES if code_only else REQUIRED_PLAN_TABLES,

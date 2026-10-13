@@ -1542,6 +1542,69 @@ def _pcm_list_format(ctx):
     return done(ctx, problems)
 
 
+# ── a visszaküldés gépi őre (`NX4`) ───────────────────────────────────────────
+
+NX_SPEC = ("# Cycle 01 — visszaküldött tételek\n\n"
+           "- [{m}] N01 — forrás: 03b (teszt-terv), 2026-10-14 · célfázis: 02{note}\n"
+           "  - **Mi hiányzik:**\n    - a `DoD-07`-hez nincs teszteset\n")
+NX_PLAN = ("# Cycle 01 — visszaküldött tételek\n\n"
+           "- [ ] N01 — forrás: 04 (feladatlista), 2026-10-14 · célfázis: 03b\n"
+           "  - **Mi hiányzik:**\n    - a `TS-02` futtatási sora\n")
+
+
+def _nx_state(ctx):
+    """A `03b` utáni kiinduló állapot (hu) klónja: a terv mindkét kapuja zöld."""
+    root = ctx.workdir / "proj"
+    git(ctx.workdir, "clone", "-q", "-b", "feature/cycle-01-slugify",
+        str(ROOT / "tests" / "states" / "after-03b" / "hu.bundle"), str(root))
+    return root, "specs/cycle-01-slugify"
+
+
+def _ag_send_back(ctx):
+    """`NX4`: a nyitott, a `02`-nek szóló tétel minden terv-módban megállít, a parancs a
+    kimenetben; a lezárt tétel nem; a `03b`-nek szóló nyitott tétel mellett a
+    `--plan-code-only` átmegy (a `03b` belépője), a `--plan-only` megáll."""
+    problems = []
+    root, c = _nx_state(ctx)
+    r = script(ctx, "analyze-gate-check.py", c, "--plan-only", cwd=root)
+    expect(r, 0, problems=problems, label="kiinduló állapot")
+    (root / c / "spec-input-from-next.md").write_text(NX_SPEC.format(m=" ", note=""), encoding="utf-8")
+    for mode in ("--plan-code-only", "--plan-only"):
+        r = script(ctx, "analyze-gate-check.py", c, mode, cwd=root)
+        expect(r, 1, "NX4", "N01", "/as-write-spec cycle-01-slugify", problems=problems,
+               label=f"nyitott, célfázis 02 ({mode})")
+    (root / c / "spec-input-from-next.md").write_text(
+        NX_SPEC.format(m="x", note=" → beépítve: spec.md"), encoding="utf-8")
+    r = script(ctx, "analyze-gate-check.py", c, "--plan-only", cwd=root)
+    expect(r, 0, problems=problems, label="lezárt tétel")
+    (root / c / "plan-input-from-next.md").write_text(NX_PLAN, encoding="utf-8")
+    r = script(ctx, "analyze-gate-check.py", c, "--plan-code-only", cwd=root)
+    expect(r, 0, problems=problems, label="03b-nek szóló tétel, --plan-code-only")
+    r = script(ctx, "analyze-gate-check.py", c, "--plan-only", cwd=root)
+    expect(r, 1, "NX4", "/as-write-test-plan input: @specs/cycle-01-slugify", problems=problems,
+           label="03b-nek szóló tétel, --plan-only")
+    return done(ctx, problems)
+
+
+def _cs_send_back(ctx):
+    """A `cycle-status.py` a nyitott visszaküldött tételt kiírja (a konzolon és a `--write`
+    fájlban), a célfázis parancsával; a lezártat nem."""
+    problems = []
+    root, c = _nx_state(ctx)
+    (root / c / "plan-input-from-next.md").write_text(NX_PLAN, encoding="utf-8")
+    (root / c / "spec-input-from-next.md").write_text(
+        NX_SPEC.format(m="x", note=" → beépítve: spec.md"), encoding="utf-8")
+    r = script(ctx, "cycle-status.py", c, cwd=root)
+    expect(r, 0, "Visszaküldve", "/as-write-test-plan input: @specs/cycle-01-slugify",
+           problems=problems, label="konzol")
+    r = script(ctx, "cycle-status.py", c, "--write", cwd=root)
+    text = (root / c / "cycle-status.md").read_text(encoding="utf-8")
+    lines = [ln for ln in text.splitlines() if ln.startswith("**Visszaküldve:**")]
+    if r.returncode != 0 or len(lines) != 1 or "célfázis: 03b" not in lines[0]:
+        problems.append(f"--write: rc={r.returncode}, a sorok: {lines}")
+    return done(ctx, problems)
+
+
 CASES = [
     ("main-ahead-check/old-format-add-cycles", _mac_old_format("as-add-cycles")),
     ("main-ahead-check/old-format-merge", _mac_old_format("as-merge")),
@@ -1607,6 +1670,8 @@ CASES = [
     ("list-format-check/series", _lf_series),
     ("list-format-check/errors", _lf_errors),
     ("phase-commit/list-format", _pcm_list_format),
+    ("analyze-gate-check/send-back", _ag_send_back),
+    ("cycle-status/send-back", _cs_send_back),
 ]
 
 
