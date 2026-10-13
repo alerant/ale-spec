@@ -218,6 +218,8 @@ MODE = "install"
 PLAN_ONLY = False
 ON_MODIFIED = ""
 ON_CONFLICT = ""
+ON_COPILOT_SETTINGS = ""      # keep | overwrite | overwrite-project | "" (a shell döntése)
+COPILOT_SETTINGS_ENTRY = None  # a nyilvántartás `copilot_settings` mezője (Copilot-telepítésben)
 
 # A `hu` a fordítás kanonikus forrás-fája, a mappanevekben viszont TELJES A
 # SZIMMETRIA (LG5): mindkét nyelv prefixelt mappában él (`skills-hu` /
@@ -964,7 +966,9 @@ def _strip_model_field(content):
     kept = [l for l in frontmatter.splitlines() if not l.strip().startswith('model:')]
     return f"---{chr(10).join(kept)}\n---{body}"
 
-def inject_markdown_model(content, model, platform_name, effort=None):
+def inject_markdown_model(content, model, platform_name, effort=None, effort_key="effort"):
+    """A `model` (és az effort) a frontmatterbe. Az effort kulcsa platformfüggő: a Copilot az
+    egyéni ágens effortját a `reasoning-effort` kulcsból olvassa (az `effort`-ot nem)."""
     if is_auto_model(model):
         return _strip_model_field(content)
     parts = content.split('---')
@@ -982,15 +986,16 @@ def inject_markdown_model(content, model, platform_name, effort=None):
             if stripped.startswith('model:'):
                 new_lines.append(f"model: {model}")
                 model_found = True
-            elif effort is not None and stripped.startswith('effort:'):
-                new_lines.append(f"effort: {effort}")
+            elif effort is not None and (stripped.startswith('effort:')
+                                         or stripped.startswith('reasoning-effort:')):
+                new_lines.append(f"{effort_key}: {effort}")
                 effort_found = True
             else:
                 new_lines.append(line)
         if not model_found:
             new_lines.append(f"model: {model}")
         if effort is not None and not effort_found:
-            new_lines.append(f"effort: {effort}")
+            new_lines.append(f"{effort_key}: {effort}")
         new_frontmatter = '\n'.join(new_lines)
 
         # Also inject visual warning alert block into body
@@ -1000,7 +1005,7 @@ def inject_markdown_model(content, model, platform_name, effort=None):
         # No frontmatter, construct frontmatter with model (+ effort)
         fm = f"model: {model}"
         if effort is not None:
-            fm += f"\neffort: {effort}"
+            fm += f"\n{effort_key}: {effort}"
         alert = _build_alert(model, platform_name, effort)
         return f"---\n{fm}\n---\n{alert}{content.lstrip()}"
 
@@ -1454,7 +1459,8 @@ def process_copilot(src_dir, dest_path, models):
         # mindkettőt a közös prepare_agent_content() végzi.
         content = prepare_agent_content(agent_file, src_dir, "copilot")
 
-        new_content = inject_markdown_model(content, model, "Copilot", effort)
+        new_content = inject_markdown_model(content, model, "Copilot", effort,
+                                            effort_key="reasoning-effort")
 
         write_tracked(agents_dest / f"{agent_name}.agent.md", new_content)
             
@@ -1473,6 +1479,12 @@ def process_copilot(src_dir, dest_path, models):
     # 3. Process helper scripts
     scripts_dest = dest_path / ".github/scripts"
     copy_helper_scripts(src_dir, scripts_dest)
+    # A fázisonkénti effort és a munkamenet modellje a `phase-close.py`-nak (az újraindító sor):
+    # csak Copilot-telepítésben — a többi platformon a fájl hiánya a jel.
+    cp = models.get("copilot", {})
+    write_tracked(scripts_dest / "phase-effort.json", json.dumps(
+        {"session": {"model": (cp.get("session") or {}).get("model")},
+         "phase_effort": cp.get("phase_effort") or {}}, ensure_ascii=False, indent=2) + "\n")
 
     # 4. A telepítés utáni ellenőrzés: a Copilot nem tölt-e be statikusan keretfájlt
     #    (a fájlok kiírása után fut, a valódi telepítésben).
@@ -1631,7 +1643,11 @@ def process_cursor(src_dir, dest_path, models):
 #   (2) a projekté (`.alespec-hooks/sandbox.sh`, a titok- és beállításfájlok) — a
 #       telepítő csak létrehozza, ha nincs, és nem tartja nyilván;
 #   (3) közös fájl (`.claude/settings.json`, `.gitignore`) — a telepítő csak a saját
-#       sorait fésüli bele, nem hash-eli, és eltávolításkor sem nyúl hozzá.
+#       sorait fésüli bele, nem hash-eli, és eltávolításkor sem nyúl hozzá;
+#       a `.github/copilot/settings.json` ennek egy harmadik bánásmódja: a keret két kulcsa
+#       (`model`, `effortLevel`) a nyilvántartás `copilot_settings` mezőjében jelölve áll
+#       (`framework` / `project` + `value`), és az eltávolítás csak a `framework`, a rögzített
+#       értéket hordozó kulcsot veszi ki (a kiürült fájlt törli).
 
 INSTALL_FILE = "alespec-install.json"
 INSTALL_SCHEMA = 2
@@ -1801,7 +1817,121 @@ def _print_list(title, items):
             print(f"    - {rel}")
 
 
-def print_plan(plan, platform):
+# ── A Copilot munkamenet-beállítása: `.github/copilot/settings.json` ─────────────
+# A harmadik bánásmód (lásd lent, „Három fájlfajta”): a fájl a projekté, a telepítő csak a
+# keret két kulcsát fésüli bele (`model`, `effortLevel` — a `models.json` `copilot.session`
+# értéke), és a nyilvántartás `copilot_settings` mezőjében jelöli, ki az értékük gazdája:
+# `framework` (a keret írta, `value` = a beírt érték) vagy `project` (a projekt egy kérdésre
+# tudatosan megtartotta a sajátját). A `project` kulcsot a `--force` sem írja felül; az
+# eltávolítás csak a `framework` kulcsot veszi ki, ha még a rögzített értéket hordozza.
+COPILOT_SETTINGS_REL = ".github/copilot/settings.json"
+COPILOT_SETTINGS_KEYS = (("model", "model"), ("effortLevel", "effort"))
+
+
+def copilot_desired(models):
+    sess = (models.get("copilot") or {}).get("session") or {}
+    return {key: sess.get(src) for key, src in COPILOT_SETTINGS_KEYS if sess.get(src)}
+
+
+def _read_copilot_settings(dest):
+    path = Path(dest) / COPILOT_SETTINGS_REL
+    if not path.is_file():
+        return {}, True
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+        return (data if isinstance(data, dict) else {}), isinstance(data, dict)
+    except ValueError:
+        return {}, False
+
+
+def copilot_settings_plan(dest, models, own_registry):
+    """{"differ": [(kulcs, mostani, keret)], "project": [(…)]} — az eltérő, nem `project`
+    és az eltérő, a projekt által megtartott kulcsok."""
+    desired = copilot_desired(models)
+    data, _ok = _read_copilot_settings(dest)
+    marks = (own_registry or {}).get("copilot_settings") or {}
+    out = {"differ": [], "project": []}
+    for key, want in desired.items():
+        cur = data.get(key)
+        if cur is None or cur == want:
+            continue
+        entry = marks.get(key) or {}
+        if entry.get("state") == "framework" and cur == entry.get("value"):
+            continue                   # a keret korábbi értéke: kérdés nélkül frissül
+        out["project" if entry.get("state") == "project" else "differ"].append((key, cur, want))
+    return out
+
+
+def apply_copilot_settings(dest, models, own_registry, decision):
+    """A két kulcs fésülése a döntés szerint; visszaadja a nyilvántartás új jelzőit."""
+    desired = copilot_desired(models)
+    path = Path(dest) / COPILOT_SETTINGS_REL
+    data, ok = _read_copilot_settings(dest)
+    if not ok:
+        print(f"  Figyelem: a {COPILOT_SETTINGS_REL} nem érvényes JSON — a munkamenet modelljét "
+              "nem írtam bele (a fájlhoz nem nyúltam).", file=sys.stderr)
+        return (own_registry or {}).get("copilot_settings")
+    marks = dict((own_registry or {}).get("copilot_settings") or {})
+    new = {}
+    changed = False
+    for key, want in desired.items():
+        cur = data.get(key)
+        entry = marks.get(key) or {}
+        state = entry.get("state")
+        if cur is None or cur == want or (state == "framework" and cur == entry.get("value")):
+            if cur != want:
+                data[key], changed = want, True
+            new[key] = {"state": "framework", "value": want}
+        elif state == "project" and decision != "overwrite-project":
+            new[key] = {"state": "project", "value": cur}
+            print(f"  Megtartva (a projekt korábban megtartotta): {COPILOT_SETTINGS_REL} "
+                  f"{key} = {cur!r} (a keret értéke: {want!r}; felülírni: --on-copilot-settings overwrite)")
+        elif decision in ("overwrite", "overwrite-project"):
+            data[key], changed = want, True
+            new[key] = {"state": "framework", "value": want}
+            print(f"  Felülírva: {COPILOT_SETTINGS_REL} {key} = {want!r} (a régi érték: {cur!r})")
+        elif decision == "keep":
+            new[key] = {"state": "project", "value": cur}
+            print(f"  Megtartva (tartósan): {COPILOT_SETTINGS_REL} {key} = {cur!r} (a keret értéke: {want!r})")
+        else:
+            if entry:
+                new[key] = entry               # kézzel átírt keret-kulcs: a jelző marad
+            print(f"  Figyelem: megtartva (jelöletlenül): {COPILOT_SETTINGS_REL} {key} = {cur!r} — a keret "
+                  f"értéke {want!r}; a következő --force a keret értékére állítja.", file=sys.stderr)
+    if changed:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    return new or None
+
+
+def uninstall_copilot_settings(dest, own_registry, plan_only):
+    """Az eltávolítás: csak a `framework` állapotú, a rögzített értéket hordozó kulcs megy ki;
+    a kiürült fájl törlődik. Visszaad: ([kivett kulcs], [megmaradó kulcs])."""
+    marks = (own_registry or {}).get("copilot_settings") or {}
+    data, ok = _read_copilot_settings(dest)
+    if not marks or not ok or not data:
+        return [], []
+    out, kept = [], []
+    for key, entry in marks.items():
+        if key not in data:
+            continue
+        if entry.get("state") == "framework" and data.get(key) == entry.get("value"):
+            out.append(key)
+        else:
+            kept.append(key)
+    if not plan_only and out:
+        for key in out:
+            data.pop(key, None)
+        path = Path(dest) / COPILOT_SETTINGS_REL
+        if data:
+            path.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        else:
+            path.unlink()
+            _prune_empty_dirs(Path(dest), COPILOT_SETTINGS_REL)
+    return out, kept
+
+
+def print_plan(plan, platform, copilot=None):
     """A terv emberi alakja, és az utolsó sorban a shellnek szóló összesítő."""
     if plan["legacy"]:
         print("  Régi telepítés: a platform nyilvántartásában nincs fájllista, ezért nem "
@@ -1815,9 +1945,15 @@ def print_plan(plan, platform):
         _print_list("Ütköző fájlok — nem a keret telepítette őket", plan["conflicts"])
         _print_list("Elárvult, helyben módosított keretfájlok (a forrásból megszűntek; "
                     "megmaradnak, a keret nem tartja nyilván őket tovább)", plan["orphaned"])
+    copilot = copilot or {"differ": [], "project": []}
+    _print_list(f"Eltérő Copilot-modell a {COPILOT_SETTINGS_REL}-ban (mostani → a keret értéke)",
+                [f"{k}: {c!r} → {w!r}" for k, c, w in copilot["differ"]])
+    _print_list(f"A projekt által korábban megtartott Copilot-modell ({COPILOT_SETTINGS_REL}; "
+                "a --force sem írja felül)", [f"{k}: {c!r} (a keret értéke: {w!r})" for k, c, w in copilot["project"]])
     print(f"PLAN legacy={int(plan['legacy'])} modified={len(plan['modified'])} "
           f"conflicts={len(plan['conflicts'])} orphaned={len(plan['orphaned'])} "
-          f"remove={len(plan['remove'])}", file=PLAN_OUT, flush=True)
+          f"remove={len(plan['remove'])} copilot_settings={len(copilot['differ'])} "
+          f"copilot_project={len(copilot['project'])}", file=PLAN_OUT, flush=True)
 
 
 def apply_plan(dest_path, platform, new_files, plan, on_modified, on_conflict):
@@ -1916,6 +2052,8 @@ def uninstall(dest_path, platform, plan_only):
         print("PLAN missing=0 legacy=1 remove=0 kept=0", file=PLAN_OUT, flush=True)
         return
     others = [reg for reg in regs.values() if _is_current(reg)]
+    cs_out, cs_kept = (uninstall_copilot_settings(dest, own, True) if platform == "copilot"
+                       else ([], []))
     remove, modified, shared = [], [], []
     for rel, digest in sorted(own["files"].items()):
         target = dest / rel
@@ -1944,10 +2082,14 @@ def uninstall(dest_path, platform, plan_only):
         _print_list("Marad — a projekt fájljai", kept_project())
         print("  Marad: a .gitignore és a .claude/settings.json keret-sorai (a titkok "
               "olvasási tilalma) — a megmaradó .alespec-secrets/-et védik.")
+        _print_list(f"Kikerül a {COPILOT_SETTINGS_REL}-ból (a keret értéke)", cs_out)
+        _print_list(f"Marad a {COPILOT_SETTINGS_REL}-ban (a projekt értéke)", cs_kept)
         print(f"PLAN missing=0 legacy=0 remove={len(remove)} kept={len(modified) + len(shared)}",
               file=PLAN_OUT, flush=True)
         return
     kept = kept_project()
+    if platform == "copilot":
+        uninstall_copilot_settings(dest, own, False)
     for rel in remove:
         (dest / rel).unlink()
         _prune_empty_dirs(dest, rel)
@@ -1957,6 +2099,8 @@ def uninstall(dest_path, platform, plan_only):
     _print_list("Megmaradt — helyben módosított keretfájl", modified)
     _print_list("Megmaradt — egy másik platform is nyilvántartja", shared)
     _print_list("Megmaradt — a projekt fájljai", kept)
+    _print_list(f"Kivéve a {COPILOT_SETTINGS_REL}-ból (a keret értéke)", cs_out)
+    _print_list(f"Megmaradt a {COPILOT_SETTINGS_REL}-ban (a projekt értéke)", cs_kept)
 
 
 def source_url(src_dir):
@@ -2052,11 +2196,13 @@ def write_install_info(src_dir, dest_path, platform, files):
         "prompt_lang": PROMPT_LANG,
         "project_lang": PROJECT_LANG,
         "docs_base_url": DOCS_BASE_URL,
+        "copilot_settings": COPILOT_SETTINGS_ENTRY,
     })
     ordered = {k: info[k] for k in ("schema", "branch", "commit", "dirty", "version", "snapshot",
                                     "base_version", "commits_since", "source", "source_url",
                                     "installed_at", "platform", "prompt_lang", "project_lang",
-                                    "docs_base_url", "docs_ref", "files")}
+                                    "docs_base_url", "docs_ref", "copilot_settings", "files")
+               if k != "copilot_settings" or info.get(k)}
     target = Path(dest_path) / registry_rel(platform)
     target.parent.mkdir(parents=True, exist_ok=True)
     with open(target, "w", encoding="utf-8") as f:
@@ -2192,7 +2338,7 @@ def _parse_ci_flags(argv):
     hatodik-hetedik-nyolcadik pozíció már nem olvasható — és a `--ci-agent-command`
     értéke szabad szöveg, amit egy pozíció csendben félrevinne."""
     global SDD_MODE, CI_AGENT, CI_AGENT_COMMAND, CI_AGENT_PERMISSIONS, DOCS_BASE_URL, DOCS_URL_TEMPLATE
-    global MODE, PLAN_ONLY, ON_MODIFIED, ON_CONFLICT, PYTHON_CMD
+    global MODE, PLAN_ONLY, ON_MODIFIED, ON_CONFLICT, PYTHON_CMD, ON_COPILOT_SETTINGS
     rest, i = [], 0
     while i < len(argv):
         arg = argv[i]
@@ -2202,6 +2348,15 @@ def _parse_ci_flags(argv):
             else:
                 MODE = "uninstall"
             i += 1
+            continue
+        if arg == "--on-copilot-settings":
+            allowed = ("keep", "overwrite", "overwrite-project")
+            value = argv[i + 1].strip().lower() if i + 1 < len(argv) else ""
+            if value not in allowed:
+                print(f"Error: a(z) {arg} értéke: {' | '.join(allowed)} (kaptam: '{value}').")
+                sys.exit(1)
+            ON_COPILOT_SETTINGS = value
+            i += 2
             continue
         if arg in ("--on-modified", "--on-conflict"):
             if i + 1 >= len(argv):
@@ -2328,6 +2483,7 @@ def _validate_ci_flags():
 
 def main():
     global PROMPT_LANG, PROJECT_LANG, CI_AGENT_MODEL, COLLECT, COLLECT_ROOT, PLAN_OUT
+    global COPILOT_SETTINGS_ENTRY
 
     argv = _parse_ci_flags(sys.argv[1:])
     if PLAN_ONLY:
@@ -2418,18 +2574,24 @@ def main():
 
     # 2. Összevetés a projekttel és a nyilvántartásokkal; `--plan` mellett csak a lista.
     plan = compute_plan(dest_path, platform, new_files)
+    own_registry = load_registries(dest_path).get(registry_rel(platform))
+    copilot = (copilot_settings_plan(dest_path, models, own_registry) if platform == "copilot"
+               else None)
     if PLAN_ONLY:
-        print_plan(plan, platform)
+        print_plan(plan, platform, copilot)
         return
     if plan["legacy"]:
         PLAN_OUT = sys.stderr
-        print_plan(plan, platform)
+        print_plan(plan, platform, copilot)
         sys.exit(3)
 
     # 3. Kiírás a döntések szerint; utána a projekt- és a közös fájlok.
     files = apply_plan(dest_path, platform, new_files, plan, ON_MODIFIED, ON_CONFLICT)
     setup_secrets(src_dir, dest_path, platform)
     setup_hooks(src_dir, dest_path)
+    if platform == "copilot":
+        COPILOT_SETTINGS_ENTRY = apply_copilot_settings(dest_path, models, own_registry,
+                                                        ON_COPILOT_SETTINGS)
     for step in AFTER_INSTALL:
         step()
     print_install_version(src_dir, write_install_info(src_dir, dest_path, platform, files))

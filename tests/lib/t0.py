@@ -240,6 +240,24 @@ def check_install(combo, dest):
     for extra in ("lang-keys.json", "phase-close-links.json"):
         if extra not in have_scripts:
             problems.append(f"{layout.SCRIPTS_DIR[plat]}/{extra}: hiányzik")
+    # a fázisonkénti effort és a munkamenet modellje csak Copilot alatt (a többi platformon a
+    # fájl hiánya a jel); Copilot alatt az ágens effortja `reasoning-effort:`
+    if plat == "copilot":
+        if "phase-effort.json" not in have_scripts:
+            problems.append(f"{layout.SCRIPTS_DIR[plat]}/phase-effort.json: hiányzik")
+        cs = dest / ".github" / "copilot" / "settings.json"
+        try:
+            data = json.loads(cs.read_text(encoding="utf-8"))
+            if not data.get("model") or not data.get("effortLevel"):
+                problems.append(".github/copilot/settings.json: hiányzik a `model` vagy az `effortLevel`")
+        except (OSError, ValueError):
+            problems.append(".github/copilot/settings.json: hiányzik vagy hibás")
+        for f in sorted((dest / ".github" / "agents").glob("*.agent.md")):
+            head = f.read_text(encoding="utf-8").split("---")[1] if f.read_text(encoding="utf-8").startswith("---") else ""
+            if re.search(r"^effort:", head, re.M):
+                problems.append(f"{f.relative_to(dest)}: `effort:` a `reasoning-effort:` helyett")
+    elif "phase-effort.json" in have_scripts:
+        problems.append(f"{layout.SCRIPTS_DIR[plat]}/phase-effort.json: csak Copilot-telepítésben állhat")
     lk = sdir / "lang-keys.json"
     if lk.is_file():
         try:
@@ -269,7 +287,7 @@ def check_install(combo, dest):
 ARGUMENT_HINT_PLATFORMS = {"claude", "copilot"}
 
 # A projekt fájlja és a közös fájl: a telepítő írja, de nem tartja nyilván.
-UNTRACKED = {".alespec-hooks/sandbox.sh", ".gitignore", ".claude/settings.json"}
+UNTRACKED = {".alespec-hooks/sandbox.sh", ".gitignore", ".claude/settings.json", ".github/copilot/settings.json"}
 
 
 def _check_registry(dest, info, info_file):

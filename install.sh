@@ -79,6 +79,8 @@ DOCS_URL_TEMPLATE_CHOICE=""
 # megadottakat használjuk, a többit interaktívan kérdezzük.
 NON_INTERACTIVE=0
 FORCE=0
+# a .github/copilot/settings.json eltérő `model` / `effortLevel` kulcsa: overwrite | keep | "" (kérdés)
+COPILOT_SETTINGS_CHOICE=""
 
 # ── Segédfüggvények ─────────────────────────────────────────────────────────
 info()    { echo -e "  ${CYAN}ℹ${RESET}  $*"; }
@@ -623,6 +625,36 @@ run_helper_install() {
     fi
   fi
 
+  # Eltérő Copilot-modell a .github/copilot/settings.json-ban: a keret értéke (a költség ezen
+  # múlik) vagy a projekté. A kapcsoló erősebb a --force-nál; nem interaktívan --force nélkül
+  # a telepítés NEM áll meg, hanem megtartja (jelöletlenül) és figyelmeztet.
+  local cs_differ cs_project
+  cs_differ="$(plan_value "${PLAN_SUMMARY}" copilot_settings)"
+  cs_project="$(plan_value "${PLAN_SUMMARY}" copilot_project)"
+  if [[ "${COPILOT_SETTINGS_CHOICE}" == "overwrite" ]]; then
+    decision+=(--on-copilot-settings overwrite-project)
+  elif [[ "${COPILOT_SETTINGS_CHOICE}" == "keep" ]]; then
+    decision+=(--on-copilot-settings keep)
+  elif [[ "${cs_differ:-0}" != "0" || "${cs_project:-0}" != "0" ]]; then
+    if [[ "${NON_INTERACTIVE}" -eq 1 ]]; then
+      if [[ "${FORCE}" -eq 1 ]]; then
+        warn "Felülírás (--force): az eltérő Copilot-modell (a projekt által korábban megtartott marad; felülírni: --on-copilot-settings overwrite)."
+        decision+=(--on-copilot-settings overwrite)
+      else
+        warn "Eltérő Copilot-modell: megtartom (nem interaktív mód, --force nélkül). Felülírni: --on-copilot-settings overwrite vagy --force."
+      fi
+    else
+      echo -e "    A keret a Copilot fő munkamenetét olcsóbb modellel futtatja; a fenti kulcs(ok) mást mondanak."
+      echo -ne "    ${YELLOW}?${RESET} Felülírod a keret értékével (ajánlott), vagy megtartod a projektét? [${BOLD}f${RESET}/${BOLD}t${RESET}]: "
+      read -r answer
+      case "$(lower "${answer}")" in
+        ""|f|felülírás|feluliras) decision+=(--on-copilot-settings overwrite-project) ;;
+        t|megtartás|megtartas) decision+=(--on-copilot-settings keep) ;;
+        *) error "Telepítés megszakítva."; exit 1 ;;
+      esac
+    fi
+  fi
+
   info "Fájlok másolása és modellek konfigurálása..."
   if "${helper[@]}" ${decision[@]+"${decision[@]}"}; then
     success "${success_msg}"
@@ -949,7 +981,12 @@ Flagek:
   --path <útvonal>       a célprojekt könyvtára
   --force                a helyben módosított keretfájlokat felülírja (enélkül nem
                          interaktív módban MEGÁLL); a projekt saját, ütköző fájljait
-                         ezzel sem írja felül
+                         ezzel sem írja felül; az eltérő Copilot-modellt felülírja, a
+                         projekt által korábban megtartottat nem
+  --on-copilot-settings <overwrite|keep>
+                         a .github/copilot/settings.json eltérő model / effortLevel
+                         kulcsa: overwrite — a keret értéke (a megtartottat is), keep —
+                         a projekt értéke marad, tartósan; erősebb a --force-nál
   --uninstall            a platform eltávolítása a fájllista alapján (a módosított
                          keretfájlok és a projekt fájljai maradnak); a --platform és a
                          --path nélkül interaktívan kérdez
@@ -1023,6 +1060,13 @@ parse_args() {
         FORCE=1; NON_INTERACTIVE=1; shift ;;
       --uninstall)
         UNINSTALL=1; shift ;;
+      --on-copilot-settings)
+        [[ -n "${2:-}" ]] || { error "A --on-copilot-settings után hiányzik az érték."; exit 2; }
+        case "$2" in
+          overwrite|keep) COPILOT_SETTINGS_CHOICE="$2" ;;
+          *) error "Ismeretlen --on-copilot-settings érték: '$2'. Lehetséges: overwrite, keep."; exit 2 ;;
+        esac
+        NON_INTERACTIVE=1; shift 2 ;;
       --sdd-mode)
         [[ -n "${2:-}" ]] || { error "A --sdd-mode után hiányzik az érték."; exit 2; }
         case "$2" in

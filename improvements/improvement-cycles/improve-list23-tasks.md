@@ -56,7 +56,7 @@
 - [ ] `P10` — `as-help`
 - [ ] `P12` — a keret tesztjei a kör tervével
 - [x] `P13` — ügyfél-azonosító példa-nevek a termékben semleges nevekre
-- [ ] `P14` — Copilot-költség: modellek, `reasoning-effort`, `settings.json`, fázisonkénti effort, összevető mérés
+- [x] `P14` — Copilot-költség: modellek, `reasoning-effort`, `settings.json`, fázisonkénti effort, összevető mérés
 - [x] `P15` — kontextus 100K alá: igény szerinti blokkok, célzott olvasás, rövid leírások, tömör kapu-kimenet
 - [x] `P16` — #5: a quick-flow visszatérési kapuja és a PE1 gépi őre
 

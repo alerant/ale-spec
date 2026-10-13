@@ -1371,6 +1371,50 @@ def _phase_close_after_merge(ctx):
     return done(ctx, problems)
 
 
+def _phase_close_effort(ctx):
+    """Copilot-telepítésben (a scriptek mellett `phase-effort.json`) a szintváltásnál az
+    újraindítás sora áll a `/clear` helyett (`01` → `02`: high; `03b` → `04`: medium;
+    `09b` → a spec: high), szintváltás nélkül a `/clear` (`04` → `05`, `02` → `03a`); a fájl
+    nélkül (Claude) mindig a `/clear`."""
+    import json as _json
+    import shutil
+    base = ctx.workdir / "keret"
+    tools = base / "scripts"
+    shutil.copytree(SCRIPTS, tools, ignore=shutil.ignore_patterns("__pycache__"))
+    shutil.copytree(SCRIPTS.parent / "lang", base / "lang")
+    (tools / "phase-close-links.json").write_text("{}\n", encoding="utf-8")   # a telepített alak
+    c = "specs/cycle-01-x"
+    root = project(ctx, conventions(), cycle="cycle-01-x",
+                   files={"specs/roadmap.md": "# Roadmap\n\n## Cycle 01 — x ✅\n\n## cycle-02 — y\n", f"{c}/spec.md": "# S\n"},
+                   branch="feature/cycle-01-x")
+
+    def close(phase):
+        return ctx.run([sys.executable, str(tools / "phase-close.py"), "--phase", phase, "--result", "pass",
+                        "--cycle", c], cwd=root, env=dict(os.environ, **GIT_ENV), stdin_devnull=True, timeout=60)
+    CLEAR = "a kontextus kiürítéséhez"      # a `/clear` sor (pc_clear)
+    problems = []
+    for phase in ("01", "04"):
+        r = close(phase)
+        if r.returncode != 0 or CLEAR not in r.stdout or "copilot --model" in r.stdout:
+            problems.append(f"Claude ({phase}): rc={r.returncode} — {r.stdout.strip()[-200:]}")
+    (tools / "phase-effort.json").write_text(_json.dumps({
+        "session": {"model": "claude-haiku-5.5"},
+        "phase_effort": {"default": "medium", "as-write-spec": "high", "as-write-code-plan": "high",
+                         "as-write-test-plan": "high"}}), encoding="utf-8")
+    want = {"01": "--reasoning-effort high", "03b": "--reasoning-effort medium", "09b": "--reasoning-effort high",
+            "04": None, "02": None}
+    for phase, needle in want.items():
+        r = close(phase)
+        out = r.stdout
+        if r.returncode != 0:
+            problems.append(f"{phase}: rc={r.returncode} — {(out + r.stderr).strip()[-200:]}")
+        elif needle and (f"copilot --model claude-haiku-5.5 {needle}" not in out or CLEAR in out):
+            problems.append(f"{phase}: nincs újraindító sor ({needle}) — {out.strip()[-200:]}")
+        elif not needle and ("copilot --model" in out or CLEAR not in out):
+            problems.append(f"{phase}: szintváltás nélkül a /clear kell — {out.strip()[-200:]}")
+    return done(ctx, problems)
+
+
 CASES = [
     ("main-ahead-check/old-format-add-cycles", _mac_old_format("as-add-cycles")),
     ("main-ahead-check/old-format-merge", _mac_old_format("as-merge")),
@@ -1409,6 +1453,7 @@ CASES = [
     ("alespec-issue/scan-strict", _ai_scan_strict),
     ("alespec-issue/send-gate", _ai_send_gate),
     ("product-text-check/customer-names", _pt11),
+    ("phase-close/copilot-effort", _phase_close_effort),
     ("product-text-check/description-length", _pt12),
     ("analyze-gate-check/terse-output", _ag_terse),
     ("install/on-demand-deps", _on_demand_deps),

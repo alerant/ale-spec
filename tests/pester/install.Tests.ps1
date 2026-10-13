@@ -1,9 +1,22 @@
-# T1′ — az `install.ps1` ágai (Pester 5, a `tests/Containerfile` képében). Minden eset
+﻿# T1′ — az `install.ps1` ágai (Pester 5, a `tests/Containerfile` képében). Minden eset
 # fölött egy `# @case` sor mondja meg, mit fed le (a `T0/completeness` ebből számol):
 # switches= paraméterek · errors= a hibaüzenet állandó eleje (`|`-vel több) · platforms= ·
 # ci=. Az eset-azonosító a T1 (`bats`) párjáé.
 
 BeforeAll {
+    function Get-Cs([string]$Key) {
+        $d = Get-Content (Join-Path $script:PROJ '.github/copilot/settings.json') -Raw | ConvertFrom-Json
+        return $d.$Key
+    }
+    function Get-CsMark([string]$Key) {
+        $d = Get-Reg '.github/alespec-install.json'
+        if (-not $d.copilot_settings) { return $null }
+        return $d.copilot_settings.$Key.state
+    }
+    function Set-Cs([string]$Json) {
+        New-Item -ItemType Directory -Force -Path (Join-Path $script:PROJ '.github/copilot') | Out-Null
+        Set-Content (Join-Path $script:PROJ '.github/copilot/settings.json') $Json
+    }
     $script:REPO = if ($env:ALESPEC_REPO) { $env:ALESPEC_REPO } else { '/repo' }
 
     function New-TempDir {
@@ -860,5 +873,96 @@ Describe 'install.ps1' {
         Install-Ok @('-Platform', 'claude') | Out-Null
         (Get-Reg '.claude/alespec-install.json').source_url | Should -Be 'https://example.invalid/x/ale-spec.git'
         Get-Content (Join-Path $PROJ '.claude/alespec-install.json') -Raw | Should -Not -Match 't0ken'
+    }
+
+    # ── a Copilot munkamenet-beállítása: .github/copilot/settings.json ───────────
+
+    # @case T1-089 switches=Force platforms=copilot
+    It 'T1-089 Copilot: a reasoning-effort, a settings.json két kulcsa, a phase-effort.json; nem interaktívan -Force nélkül megtart, jelöletlenül' {
+        Set-Cs '{"theme":"dark"}'
+        Install-Ok @('-Platform', 'copilot') | Out-Null
+        $agent = Get-Content (Join-Path $PROJ '.github/agents/as-analyzer.agent.md')
+        $agent | Should -Contain 'reasoning-effort: high'
+        ($agent | Where-Object { $_ -like 'effort:*' }) | Should -BeNullOrEmpty
+        Get-Cs 'model' | Should -Be 'claude-haiku-5.5'
+        Get-Cs 'effortLevel' | Should -Be 'medium'
+        Get-Cs 'theme' | Should -Be 'dark'
+        Get-CsMark 'model' | Should -Be 'framework'
+        Get-Content (Join-Path $PROJ '.github/scripts/phase-effort.json') -Raw | Should -Match 'claude-haiku-5.5'
+        Set-Cs '{"model":"gpt-x","effortLevel":"medium","theme":"dark"}'
+        $r = Invoke-Install -ArgList @('-Platform', 'copilot', '-Path', $PROJ)
+        $r.Code | Should -Be 0
+        $r.Out | Should -Match 'Eltérő Copilot-modell: megtartom'
+        Get-Cs 'model' | Should -Be 'gpt-x'
+        $r = Invoke-Install -ArgList @('-Platform', 'copilot', '-Path', $PROJ, '-Force')
+        $r.Code | Should -Be 0
+        Get-Cs 'model' | Should -Be 'claude-haiku-5.5'
+    }
+
+    # @case T1-090 switches=OnCopilotSettings,Force platforms=copilot
+    It 'T1-090 Copilot: -OnCopilotSettings keep → tartós, a -Force sem írja felül; overwrite felülírja' {
+        Install-Ok @('-Platform', 'copilot') | Out-Null
+        Set-Cs '{"model":"gpt-x","effortLevel":"medium"}'
+        Install-Ok @('-Platform', 'copilot', '-OnCopilotSettings', 'keep') | Out-Null
+        Get-CsMark 'model' | Should -Be 'project'
+        Set-Cs '{"model":"gpt-x","effortLevel":"low"}'
+        $r = Invoke-Install -ArgList @('-Platform', 'copilot', '-Path', $PROJ, '-Force')
+        $r.Code | Should -Be 0
+        $r.Out | Should -Match 'a projekt korábban megtartotta'
+        Get-Cs 'model' | Should -Be 'gpt-x'
+        Get-Cs 'effortLevel' | Should -Be 'medium'
+        $r = Invoke-Install -ArgList @('-Platform', 'copilot', '-Path', $PROJ, '-Force', '-OnCopilotSettings', 'keep')
+        $r.Code | Should -Be 0
+        Get-Cs 'model' | Should -Be 'gpt-x'
+        Install-Ok @('-Platform', 'copilot', '-OnCopilotSettings', 'overwrite') | Out-Null
+        Get-Cs 'model' | Should -Be 'claude-haiku-5.5'
+        Get-CsMark 'model' | Should -Be 'framework'
+    }
+
+    # @case T1-091 platforms=copilot
+    It 'T1-091 Copilot: a keret régi értéke csendben frissül; az -Uninstall csak a keret értékét veszi ki, a kiürült fájlt törli' {
+        Install-Ok @('-Platform', 'copilot') | Out-Null
+        $regf = Join-Path $PROJ '.github/alespec-install.json'
+        $d = Get-Content $regf -Raw | ConvertFrom-Json
+        $d.copilot_settings.model.value = 'claude-old'
+        $d | ConvertTo-Json -Depth 6 | Set-Content $regf
+        Set-Cs '{"model":"claude-old","effortLevel":"medium"}'
+        $r = Invoke-Install -ArgList @('-Platform', 'copilot', '-Path', $PROJ)
+        $r.Code | Should -Be 0
+        Get-Cs 'model' | Should -Be 'claude-haiku-5.5'
+        $r = Invoke-Install -ArgList @('-Uninstall', '-Platform', 'copilot', '-Path', $PROJ)
+        $r.Code | Should -Be 0
+        Join-Path $PROJ '.github/copilot/settings.json' | Should -Not -Exist
+        Install-Ok @('-Platform', 'copilot') | Out-Null
+        Set-Cs '{"model":"gpt-x","effortLevel":"medium"}'
+        Install-Ok @('-Platform', 'copilot', '-OnCopilotSettings', 'keep') | Out-Null
+        $r = Invoke-Install -ArgList @('-Uninstall', '-Platform', 'copilot', '-Path', $PROJ)
+        $r.Code | Should -Be 0
+        Get-Cs 'model' | Should -Be 'gpt-x'
+        Get-Cs 'effortLevel' | Should -BeNullOrEmpty
+    }
+
+    # @case T1-092 errors="Telepítés megszakítva." platforms=copilot
+    It 'T1-092 Copilot interaktívan: eltérő modell → kérdés; t = megtartás, f = felülírás' {
+        Install-Ok @('-Platform', 'copilot') | Out-Null
+        Set-Cs '{"model":"gpt-x","effortLevel":"medium"}'
+        $r = Invoke-Install -Stdin @($PROJ, '6', '', '', '', 't')
+        $r.Code | Should -Be 0
+        Get-Cs 'model' | Should -Be 'gpt-x'
+        Get-CsMark 'model' | Should -Be 'project'
+        $r = Invoke-Install -Stdin @($PROJ, '6', '', '', '', 'f')
+        $r.Code | Should -Be 0
+        Get-Cs 'model' | Should -Be 'claude-haiku-5.5'
+        Set-Cs '{"model":"gpt-x","effortLevel":"medium"}'
+        $r = Invoke-Install -Stdin @($PROJ, '6', '', '', '', 'x')
+        $r.Code | Should -Be 1
+        $r.Out | Should -Match 'Telepítés megszakítva.'
+    }
+
+    # @case T1-093 switches=OnCopilotSettings
+    It 'T1-093 -OnCopilotSettings: ismeretlen érték' {
+        $r = Invoke-Install -ArgList @('-Platform', 'copilot', '-Path', $PROJ, '-OnCopilotSettings', 'maybe')
+        $r.Code | Should -Not -Be 0
+        $r.Out | Should -Match 'OnCopilotSettings'
     }
 }

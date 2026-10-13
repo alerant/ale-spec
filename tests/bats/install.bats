@@ -823,3 +823,99 @@ PY
   [ "$(reg .claude/alespec-install.json "['source_url']")" = "https://example.invalid/x/ale-spec.git" ]
   ! grep -q "t0ken" "$PROJ/.claude/alespec-install.json"
 }
+
+# ── a Copilot munkamenet-beállítása: .github/copilot/settings.json ───────────────
+
+# A settings.json egy kulcsa, és a nyilvántartás jelzőjének állapota.
+csv() { python3 -c 'import json,sys; print(json.load(open(sys.argv[1])).get(sys.argv[2]))' "$PROJ/.github/copilot/settings.json" "$1"; }
+csmark() { python3 -c 'import json,sys; print((json.load(open(sys.argv[1])).get("copilot_settings") or {}).get(sys.argv[2], {}).get("state"))' "$PROJ/.github/alespec-install.json" "$1"; }
+cs_seed() { mkdir -p "$PROJ/.github/copilot"; printf '%s\n' "$1" > "$PROJ/.github/copilot/settings.json"; }
+
+# @case T1-089 switches=--force platforms=copilot
+@test "T1-089 Copilot: a reasoning-effort, a settings.json két kulcsa (a többi megmarad), a phase-effort.json; nem interaktívan --force nélkül megtart, jelöletlenül" {
+  cs_seed '{"theme":"dark"}'
+  install_ok --platform copilot
+  grep -q '^reasoning-effort: ' "$PROJ/.github/agents/as-analyzer.agent.md"
+  ! grep -q '^effort: ' "$PROJ/.github/agents/as-analyzer.agent.md"
+  grep -q '^model: Claude Sonnet 5.5' "$PROJ/.github/agents/as-analyzer.agent.md"
+  [ "$(csv model)" = "claude-haiku-5.5" ] && [ "$(csv effortLevel)" = "medium" ] && [ "$(csv theme)" = "dark" ]
+  [ "$(csmark model)" = "framework" ]
+  grep -q '"model": "claude-haiku-5.5"' "$PROJ/.github/scripts/phase-effort.json"
+  cs_seed '{"model":"gpt-x","effortLevel":"medium","theme":"dark"}'
+  run "$INSTALL" --platform copilot --path "$PROJ"
+  assert_status 0
+  assert_output_has "Eltérő Copilot-modell: megtartom"
+  [ "$(csv model)" = "gpt-x" ]
+  [ "$(csmark model)" = "framework" ]
+  run "$INSTALL" --platform copilot --path "$PROJ" --force
+  assert_status 0
+  [ "$(csv model)" = "claude-haiku-5.5" ]
+}
+
+# @case T1-090 switches=--on-copilot-settings,--force platforms=copilot
+@test "T1-090 Copilot: --on-copilot-settings keep → tartós (project), a --force sem írja felül; a project és a nem project kulcs együtt --force-szal; overwrite mindkettőt" {
+  install_ok --platform copilot
+  cs_seed '{"model":"gpt-x","effortLevel":"medium"}'
+  install_ok --platform copilot --on-copilot-settings keep
+  [ "$(csmark model)" = "project" ] && [ "$(csv model)" = "gpt-x" ]
+  cs_seed '{"model":"gpt-x","effortLevel":"low"}'
+  run "$INSTALL" --platform copilot --path "$PROJ" --force
+  assert_status 0
+  assert_output_has "a projekt korábban megtartotta"
+  [ "$(csv model)" = "gpt-x" ] && [ "$(csv effortLevel)" = "medium" ]
+  run "$INSTALL" --platform copilot --path "$PROJ" --force --on-copilot-settings keep
+  assert_status 0
+  [ "$(csv model)" = "gpt-x" ]
+  install_ok --platform copilot --on-copilot-settings overwrite
+  [ "$(csv model)" = "claude-haiku-5.5" ] && [ "$(csmark model)" = "framework" ]
+}
+
+# @case T1-091 platforms=copilot
+@test "T1-091 Copilot: a keret értéke két telepítés között változik → csendes frissítés; az --uninstall csak a keret értékét veszi ki, a kiürült fájlt törli" {
+  install_ok --platform copilot
+  python3 - "$PROJ" <<'PY'
+import json, sys
+from pathlib import Path
+p = Path(sys.argv[1]); reg = p / ".github/alespec-install.json"; cs = p / ".github/copilot/settings.json"
+d = json.loads(reg.read_text()); d["copilot_settings"]["model"]["value"] = "claude-old"; reg.write_text(json.dumps(d))
+s = json.loads(cs.read_text()); s["model"] = "claude-old"; cs.write_text(json.dumps(s))
+PY
+  run "$INSTALL" --platform copilot --path "$PROJ"
+  assert_status 0
+  [ "$(csv model)" = "claude-haiku-5.5" ]
+  run "$INSTALL" --uninstall --platform copilot --path "$PROJ"
+  assert_status 0
+  [ ! -e "$PROJ/.github/copilot/settings.json" ]
+  install_ok --platform copilot
+  cs_seed '{"model":"gpt-x","effortLevel":"medium"}'
+  install_ok --platform copilot --on-copilot-settings keep
+  run "$INSTALL" --uninstall --platform copilot --path "$PROJ"
+  assert_status 0
+  [ "$(csv model)" = "gpt-x" ] && [ "$(csv effortLevel)" = "None" ]
+}
+
+# @case T1-092 errors="Telepítés megszakítva." platforms=copilot
+@test "T1-092 Copilot interaktívan: eltérő modell → kérdés; t = megtartás (project), f = felülírás" {
+  install_ok --platform copilot
+  cs_seed '{"model":"gpt-x","effortLevel":"medium"}'
+  run bash -c "printf '%s\n' '$PROJ' 6 '' '' '' t | '$INSTALL'"
+  assert_status 0
+  [ "$(csv model)" = "gpt-x" ] && [ "$(csmark model)" = "project" ]
+  run bash -c "printf '%s\n' '$PROJ' 6 '' '' '' f | '$INSTALL'"
+  assert_status 0
+  [ "$(csv model)" = "claude-haiku-5.5" ]
+  cs_seed '{"model":"gpt-x","effortLevel":"medium"}'
+  run bash -c "printf '%s\n' '$PROJ' 6 '' '' '' x | '$INSTALL'"
+  assert_status 1
+  assert_output_has "Telepítés megszakítva."
+}
+
+# @case T1-093 switches=--on-copilot-settings errors="A --on-copilot-settings után hiányzik az érték.|Ismeretlen --on-copilot-settings érték"
+@test "T1-093 --on-copilot-settings: hiányzó és ismeretlen érték" {
+  run "$INSTALL" --platform copilot --path "$PROJ" --on-copilot-settings
+  assert_status 2
+  assert_output_has "A --on-copilot-settings után hiányzik az érték."
+  run "$INSTALL" --platform copilot --path "$PROJ" --on-copilot-settings maybe
+  assert_status 2
+  assert_output_has "Ismeretlen --on-copilot-settings érték"
+}
