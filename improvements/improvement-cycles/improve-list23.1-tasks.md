@@ -35,7 +35,7 @@
 
 - [x] P1 — a helper: a jel, a segédfüggvény, a figyelmeztetés, az eltávolítás gyűjtése
 - [x] P2 — a tesztek: `T1-094`, `T1-095` (az életút a hat platformon), a `T1-085` és a `T1-087` bővítése (bats + Pester); a kézi próba (`E7`) az öt régi platformon
-- [ ] P3 — a `list-format-check.py`, a `phase-commit.py` új lépése, a `pcm_list_format` üzenet, a T0 script-esetek
+- [x] P3 — a `list-format-check.py`, a `phase-commit.py` új lépése, a `pcm_list_format` üzenet, a T0 script-esetek
 - [ ] P4 — a `list-format.md` (`LS1`) közös blokk és a beemelése az írókba (hu + en)
 - [ ] P5 — a promptok artefaktum-mintái egymás alatti listára (hu + en), a besorolás a Naplóba
 - [ ] P6 — a visszaküldés: az `input-from-next.md` blokk és tétel-formátum, az RO1/RO3, a `02`–`04` küldő és fogadó helyei (hu + en)
@@ -52,8 +52,8 @@
 - [x] E5 — `T1-094`, `T1-085`, `T1-087` zöld (bats + Pester), `T0/completeness`
 - [ ] E6 — a záró söprés és a kötelező ellenőrzések
 - [x] E7 — az életút a hat platformon (`T1-095`) és a kézi próba az öt régi platformon
-- [ ] E8 — a `list-format-check.py` találatai és tévedés-mentessége
-- [ ] E9 — a `phase-commit.py` kapuja csak az új sorokon
+- [x] E8 — a `list-format-check.py` találatai és tévedés-mentessége
+- [x] E9 — a `phase-commit.py` kapuja csak az új sorokon
 - [ ] E10 — az `LS1` blokk az írókban; a quick-flow ≤ 445 sor
 - [ ] E11 — a minták átírva; a maradók a Naplóban
 - [ ] E12 — a `03b` küldése: tétel, értesítés, parancs
