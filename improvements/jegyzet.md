@@ -36,7 +36,8 @@
 - issue report-ban nem kerülhet ügyfél adat, ezt külön figyelni kell. Legyen egy nézd át az issue-t hogy megfelelő e a szöveg, nincs e benne ügyfél adat, ha jóváhagyod feladom
 - a plan-be kiderül a sepc hiányosság. Hogy térjünk vissza  spec íráshoz? 
   - ki futtassa? 
-  - honnan tudja a spec író mivel kell bővíteni? 
+  - honnan tudja a spec író mivel kell bővíteni? (a)
+  - review agent-nek valahogy extension-el tudné kéne adni ügyfél sepcikus szabályokat. 
 
 - olyan skill, ami régi kódot kutat a spec és a plan fázisban? 
 - 
