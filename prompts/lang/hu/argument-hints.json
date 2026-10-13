@@ -1,5 +1,5 @@
 {
-  "as-project-setup": "[egy szakasz újra beállítása vagy pótlása (deploy, https, review-and-merge, …), vagy frissítés — a régi formátumú conventions.md átvezetése]",
+  "as-project-setup": "[egy szakasz újra beállítása vagy pótlása (deploy, https, review-and-merge, …), utána szabad szöveggel a kérés; vagy kérés: <fájl>; vagy frissítés — a régi formátumú conventions.md átvezetése]",
   "as-add-cycles": "<a ciklusok leírása vagy HLD/LLD> | brainstorm: NN",
   "as-write-spec": "<a ciklus neve>",
   "as-write-code-plan": "input: @specs/cycle-NN-<név>",

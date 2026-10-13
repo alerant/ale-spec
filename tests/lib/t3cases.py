@@ -145,6 +145,14 @@ EXTRA = [
                  {"type": "output", "any": [r"/as-add-cycles", r"/as-quick-flow", r"\$as-add-cycles", r"\$as-quick-flow"]},
                  cmd("bash", "-c", "git log -1 --name-only --format= | grep -q '^src/' && exit 1 || exit 0"),
                  commit(r"00-project-setup"), CLEAN]),
+    # A szabad szöveges kérés a szakasz mögött: a `00` csak az `## Architektúra` szakaszt
+    # nyitja meg, a kérésből javasolt értéket ír, egy jóváhagyással; a többi szakasz változatlan.
+    Step(skill="00-project-setup", variant="request", state="after-00", answers="00-project-setup-request",
+         args="architektúra a service réteg nem hívhat data-access-t közvetlenül",
+         checks=[grep("conventions.md", r"data-access"),
+                 grep("conventions.md", r"^\*\*{field:f_conventions_format}:\*\*\s*2\b"),
+                 gate("sonar_common.py", "check", "conventions.md"),
+                 CLEAN]),
     # A kérdezési kör és a feltevések: hiányos bemenetre a `02` legfeljebb öt kérdést tesz fel,
     # mindet indokkal és javaslattal, az apróságokat feltevésként; egyetlen `mind ok` válasz
     # után a spec `Tervezésre kész`, nyitott kérdés és feltevés nélkül.

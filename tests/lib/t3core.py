@@ -22,7 +22,8 @@ from .config import ROOT, STATES, TESTS, platform_env
 ANSWERS = TESTS / "answers"
 TOOLS = TESTS / "tools"
 FRAMEWORK_DIRS = (".claude/", ".codex/", ".agents/", ".cursor/", ".github/", ".alespec-env/",
-                  ".alespec-hooks/", ".alespec-secrets/", ".alespec-tls/", ".alespec-issues/README.md", ".ci/",
+                  ".alespec-hooks/", ".alespec-secrets/", ".alespec-tls/", ".alespec-issues/README.md",
+                  ".alespec-requests/README.md", ".ci/",
                   ".gitignore.alespec")
 GIT_ENV = {"GIT_AUTHOR_NAME": "alespec-test", "GIT_AUTHOR_EMAIL": "alespec-test@example.invalid",
            "GIT_COMMITTER_NAME": "alespec-test", "GIT_COMMITTER_EMAIL": "alespec-test@example.invalid"}
@@ -116,7 +117,24 @@ def materialise(state, combo, dest, remote_dir=None, install_args=()):
     res = layout.install(combo, dest, extra_args=install_args)
     if res.returncode != 0:
         raise RuntimeError(f"a telepítés bukott (rc={res.returncode}): {res.stderr[-400:]}")
+    hide_gitignore_upgrade(dest)
     return meta
+
+
+def hide_gitignore_upgrade(proj):
+    """Egy korábbi keret-verzióval már telepített állapotban (a commitolt `.gitignore`-ban
+    ott a keret sora) a mai telepítő új `.gitignore`-sorai csak hozzáadnak — ez a keret
+    frissítése, nem a vizsgált skill írása. A git elől elrejtjük (`--skip-worktree`), hogy
+    az írási határ és a tiszta-munkafa ellenőrzés ne ezen álljon meg; a szabályok a lemezen
+    érvényesek. Az első telepítésnél (a fixture) nem nyúlunk hozzá."""
+    gi = Path(proj) / ".gitignore"
+    head = run_git(["show", "HEAD:.gitignore"], cwd=proj, check=False)
+    if head.returncode != 0 or ".alespec-secrets/*" not in head.stdout or not gi.is_file():
+        return
+    old = head.stdout.splitlines()
+    new = gi.read_text(encoding="utf-8").splitlines()
+    if new != old and new[:len(old)] == old:
+        run_git(["update-index", "--skip-worktree", ".gitignore"], cwd=proj, check=False)
 
 
 def answers_text(name, lang):

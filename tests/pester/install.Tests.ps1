@@ -704,6 +704,10 @@ Describe 'install.ps1' {
         Install-Ok @('-Platform', 'copilot', '-SddMode', 'centralized', '-CiAgent', 'claude-code') | Out-Null
         Add-Content (Join-Path $PROJ '.claude/skills/as-version/SKILL.md') 'saját'
         Set-Content (Join-Path $PROJ '.alespec-secrets/token') 'titok'
+        Join-Path $PROJ '.alespec-requests/README.md' | Should -Exist
+        Get-Content (Join-Path $PROJ '.gitignore') | Should -Contain '.alespec-requests/*'
+        Get-Content (Join-Path $PROJ '.gitignore') | Should -Contain '!.alespec-requests/README.md'
+        Set-Content (Join-Path $PROJ '.alespec-requests/conventions-01.md') 'kérés'
         $r = Invoke-Install -ArgList @('-Uninstall', '-Platform', 'claude', '-Path', $PROJ)
         $r.Code | Should -Be 0
         $r.Out | Should -Match 'Megmaradt — helyben módosított keretfájl'
@@ -719,6 +723,8 @@ Describe 'install.ps1' {
         Join-Path $PROJ '.ci' | Should -Not -Exist
         Join-Path $PROJ '.alespec-secrets/token' | Should -Exist
         Join-Path $PROJ '.alespec-hooks/sandbox.sh' | Should -Exist
+        Join-Path $PROJ '.alespec-requests/README.md' | Should -Not -Exist
+        Join-Path $PROJ '.alespec-requests/conventions-01.md' | Should -Exist
         Get-Content (Join-Path $PROJ '.gitignore') | Should -Contain '.alespec-secrets/*'
         Get-Content (Join-Path $PROJ '.claude/settings.json') -Raw | Should -Match ([regex]::Escape('Read(./.alespec-secrets/**)'))
         $r = Invoke-Install -ArgList @('-Uninstall', '-Platform', 'copilot', '-Path', $PROJ)

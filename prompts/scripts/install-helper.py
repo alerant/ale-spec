@@ -1594,11 +1594,11 @@ INSTALL_SCHEMA = 2
 # nyilván őket (a tartalmuk tervezetten azonos — „megosztott keretfájl”).
 FIXED_FRAMEWORK_PATHS = (".ci/*.sh", ".alespec-env/README.md", ".alespec-secrets/README.md",
                          ".alespec-hooks/README.md", ".alespec-tls/README.md",
-                         ".alespec-issues/README.md")
+                         ".alespec-issues/README.md", ".alespec-requests/README.md")
 
 # A projekt fájljai, amelyeket az eltávolítás érintetlenül hagy (a kimenet listázza őket).
 PROJECT_KEPT = (".alespec-hooks", ".alespec-secrets", ".alespec-env", ".alespec-issues",
-                ".alespec-tls", "specs", "docs-generated")
+                ".alespec-tls", ".alespec-requests", "specs", "docs-generated")
 
 COLLECT = None          # a gyűjtés alatt: {relatív út: (bájtok, futtatható)}
 # A `--plan` összesítő sora (`PLAN …`) a standard kimenetre megy, a listák a hibakimenetre:
@@ -2038,7 +2038,8 @@ def print_install_version(src_dir, info):
 # `secrets/` mappához és a régi szabályokhoz a telepítő nem nyúl: a scriptek a
 # régi alakot felismerik, és a kézi lépésekkel állnak meg.
 _SECRETS_GITIGNORE = (".alespec-secrets/*", "!.alespec-secrets/README.md",
-                      ".alespec-tls/*", "!.alespec-tls/README.md")
+                      ".alespec-tls/*", "!.alespec-tls/README.md",
+                      ".alespec-requests/*", "!.alespec-requests/README.md")
 _SECRETS_DENY = ("Read(./.alespec-secrets/**)", "Edit(./.alespec-secrets/**)")
 
 
@@ -2089,10 +2090,12 @@ ALESPEC_READMES = {
     ".alespec-hooks": "hooks-readme.md",
     ".alespec-tls": "tls-readme.md",
     ".alespec-issues": "issues-readme.md",
+    ".alespec-requests": "requests-readme.md",
 }
 
 
-ALESPEC_ALWAYS_CREATED = (".alespec-env", ".alespec-secrets", ".alespec-hooks", ".alespec-tls")
+ALESPEC_ALWAYS_CREATED = (".alespec-env", ".alespec-secrets", ".alespec-hooks", ".alespec-tls",
+                          ".alespec-requests")
 
 
 def refresh_alespec_readmes(src_dir, dest_path):

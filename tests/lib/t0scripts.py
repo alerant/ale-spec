@@ -619,6 +619,30 @@ def _pcm_secret_exception(ctx):
     return done(ctx, problems)
 
 
+# ── a konvenció-kérés fájlja: gitignore-olt, az írási határ nem látja ─────────
+
+def _pcm_request_file(ctx):
+    """A `.alespec-requests/conventions-NN.md` kérés-fájl mellett a tervezési fázis-commit
+    átmegy (a mappa gitignore-olt); egy követett fájl (`conventions.md`) változása `OUTSIDE`."""
+    c = "specs/cycle-01-x"
+    root = project(ctx, conventions(), cycle="cycle-01-x",
+                   files={"specs/roadmap.md": "# Roadmap\n\n## Cycle 01 — x\n", f"{c}/spec.md": "# Spec\n",
+                          ".gitignore": ".alespec-requests/*\n!.alespec-requests/README.md\n",
+                          ".alespec-requests/README.md": "x\n"},
+                   branch="feature/cycle-01-x")
+    problems = []
+    (root / ".alespec-requests" / "conventions-01.md").write_text("# Kérés\n\nSonar-küszöb: 80%\n", encoding="utf-8")
+    (root / c / "spec.md").write_text("# Spec\n\nx\n", encoding="utf-8")
+    r = _pcm(ctx, root, "--phase", "02", "--cycle", c)
+    if r.returncode != 0 or _subject(root) != "cycle-01: 02-spec":
+        problems.append(f"kérés-fájl mellett: rc={r.returncode} — {(r.stdout + r.stderr).strip()[-200:]}")
+    (root / c / "spec.md").write_text("# Spec\n\ny\n", encoding="utf-8")
+    (root / "conventions.md").write_text(conventions() + "\nátírva\n", encoding="utf-8")
+    r = _pcm(ctx, root, "--phase", "02", "--cycle", c)
+    expect(r, 1, "conventions.md", "OUTSIDE", problems=problems, label="a conventions.md átírva")
+    return done(ctx, problems)
+
+
 # ── test-substance-check — a JS/TS teszt törzse a paraméterlista után ──────
 
 PW_CASES = {
@@ -1216,6 +1240,7 @@ CASES = [
     ("secrets-check/paths", _sx_paths),
     ("secrets-check/exception-list", _sx_exceptions),
     ("phase-commit/secret-exception", _pcm_secret_exception),
+    ("phase-commit/request-file", _pcm_request_file),
     ("test-substance-check/playwright", _tsc_playwright),
     ("failure-counter/under-test-report", _fc_misplaced),
     ("main-ahead-check/missing-section", _missing_section),

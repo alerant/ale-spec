@@ -661,6 +661,10 @@ PY
   install_ok --platform copilot --sdd-mode centralized --ci-agent claude-code
   echo "saját" >> "$PROJ/.claude/skills/as-version/SKILL.md"
   echo "titok" > "$PROJ/.alespec-secrets/token"
+  [ -f "$PROJ/.alespec-requests/README.md" ]
+  grep -qx '.alespec-requests/\*' "$PROJ/.gitignore"
+  grep -qx '!.alespec-requests/README.md' "$PROJ/.gitignore"
+  echo "kérés" > "$PROJ/.alespec-requests/conventions-01.md"
   run "$INSTALL" --uninstall --platform claude --path "$PROJ"
   assert_status 0
   assert_output_has "Megmaradt — helyben módosított keretfájl"
@@ -676,6 +680,8 @@ PY
   [ ! -e "$PROJ/.ci" ]
   [ -f "$PROJ/.alespec-secrets/token" ]
   [ -f "$PROJ/.alespec-hooks/sandbox.sh" ]
+  [ ! -e "$PROJ/.alespec-requests/README.md" ]
+  [ -f "$PROJ/.alespec-requests/conventions-01.md" ]
   grep -qx '.alespec-secrets/\*' "$PROJ/.gitignore"
   grep -q 'Read(./.alespec-secrets/\*\*)' "$PROJ/.claude/settings.json"
   run "$INSTALL" --uninstall --platform copilot --path "$PROJ"
