@@ -4425,8 +4425,21 @@ def main():
     # Az el nem döntött (`undecided`) mező, amelyet a terv kapuja olvas (az architektúra, a
     # teszt-riport, a HTTPS): a kapu nem talál ki helyette értéket — a mező, a javaslat és a
     # pótlás parancsa mellett `exit 2`.
-    from doc_parsers import stop_if_undecided
+    # A jelölővel bíró `conventions.md`-ből hiányzó `## Architektúra` szakasz is el nem
+    # döntött (nem „nincs előírás”) — de egy már jóváhagyott tervet (egy régebbi ciklus `05`-je)
+    # nem állít meg: ott figyelmeztetés, a pótlás parancsával.
+    from doc_parsers import missing_sections, stop_if_undecided
+    try:
+        conv_text = Path(args.conventions).read_text(encoding="utf-8")
+    except OSError:
+        conv_text = ""
+    missing = missing_sections(conv_text)
     for key in ("architecture", "test_report", "https"):
+        if key == "architecture" and key in missing and plan_path.is_file() \
+                and not _at_blocking(read(plan_path)):
+            print("⚠ " + ui("ag_arch_section_missing_approved", v1=missing[key],
+                            cmd="/as-project-setup architecture"), file=sys.stderr)
+            continue
         if stop_if_undecided(key, Path(args.conventions)):
             return 2
 

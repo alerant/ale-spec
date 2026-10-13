@@ -37,13 +37,17 @@ DEPLOY = ("## Deploy a teszt-környezetre\n\n**Deploy állapota:** `{dev}`\n\n##
           "**Próba-telepítés módja:** {mode}\n\n")
 TLS = "## HTTPS és tanúsítványok\n\n**HTTPS mindenhol:** {https}\n**Helyi tanúsítványok:** `local-tls.py`\n\n"
 TESTS = ("## Teszt-futtatás\n\n**Teszt-kategóriák:** unit\n\n")
+# A mai sablon többi nem-mag szakasza: a jelölővel bíró fájlból hiányzó szakasz el nem
+# döntött, ezért a minta mindet hordozza (egy eset a `rest=""`-tel hagyja el őket).
+REST = ("## Teszt-riportolás\n\nnincs előírás\n\n## Verziózás\n\n**Verzió-szinkron parancs:** nincs\n\n"
+        "## Projekt referenciák\n\nnincs\n\n## Ale-spec hibajelentés\n\n**Cél:** helyben\n\n")
 
 
 def conventions(marker=True, vcs=True, arch=ARCH, pr="no", skip="no", dev="not-needed — nincs",
-                trial="not-needed — nincs", mode="—", https="nem — helyi"):
+                trial="not-needed — nincs", mode="—", https="nem — helyi", rest=REST):
     return ("# Projekt konvenciók\n\n" + (MARKER if marker else "") + (GIT if vcs else NO_VCS) + arch
             + RM.format(pr=pr, skip=skip) + DEPLOY.format(dev=dev, trial=trial, mode=mode)
-            + TLS.format(https=https) + TESTS)
+            + TLS.format(https=https) + TESTS + rest)
 
 
 def git(cwd, *args):
@@ -662,6 +666,37 @@ def _fc_misplaced(ctx):
     return done(ctx, problems)
 
 
+# ── a hiányzó nem-mag szakasz = el nem döntött ───────────────────────────────
+
+def _missing_section(ctx):
+    """Jelölővel bíró, `## Architektúra` nélküli `conventions.md`: a `03a` belépője
+    (`exit 1`) és a terv kapuja (`exit 2`, piszkozat terv) megáll a `/as-project-setup
+    architecture` paranccsal; a jóváhagyott tervnél csak figyelmeztet. A kimondott
+    `nincs előírás` szakasz átmegy; a jelölő nélküli fájlt a formátum-kapu állítja meg."""
+    c = "specs/cycle-01-x"
+    plan = "# Plan\n\n**Státusz:** {status}\n\n## Cél és megközelítés\n\nx\n"
+    root = project(ctx, conventions(arch=""), cycle="cycle-01-x",
+                   files={f"{c}/spec.md": "# Spec\n", f"{c}/plan.md": plan.format(status="Piszkozat"),
+                          "specs/roadmap.md": "# Roadmap\n"})
+    problems = []
+    r = script(ctx, "main-ahead-check.py", "--skill", "as-write-code-plan", cwd=root)
+    expect(r, 1, "Architektúra", "/as-project-setup architecture", problems=problems, label="belépő")
+    r = script(ctx, "analyze-gate-check.py", c, "--plan-code-only", cwd=root)
+    expect(r, 2, "/as-project-setup architecture", problems=problems, label="AT1, piszkozat terv")
+    (root / c / "plan.md").write_text(plan.format(status="Teszt-tervezésre kész"), encoding="utf-8")
+    r = script(ctx, "analyze-gate-check.py", c, "--plan-code-only", cwd=root)
+    if r.returncode == 2 or "/as-project-setup architecture" not in (r.stdout + r.stderr):
+        problems.append(f"AT1, jóváhagyott terv: rc={r.returncode} (figyelmeztetés kellett) — {(r.stdout + r.stderr).strip()[-200:]}")
+    (root / "conventions.md").write_text(conventions(), encoding="utf-8")
+    r = script(ctx, "main-ahead-check.py", "--skill", "as-write-code-plan", cwd=root)
+    if "undecided" in (r.stdout + r.stderr) or "hiányzik" in (r.stdout + r.stderr):
+        problems.append(f"kimondott `nincs előírás`: {(r.stdout + r.stderr).strip()[-200:]}")
+    (root / "conventions.md").write_text(conventions(rest=""), encoding="utf-8")
+    r = script(ctx, "main-ahead-check.py", "--skill", "as-write-tasks", cwd=root)
+    expect(r, 1, "Teszt-riportolás", "/as-project-setup test-report", problems=problems, label="hiányzó teszt-riport")
+    return done(ctx, problems)
+
+
 # ── cycle-status — a hibajegyek eredménye az „Eredmény” részben ──────────────
 
 JUNIT = ('<?xml version="1.0"?>\n<testsuite tests="3" failures="1" skipped="1">\n'
@@ -1069,6 +1104,7 @@ CASES = [
     ("phase-commit/secret-exception", _pcm_secret_exception),
     ("test-substance-check/playwright", _tsc_playwright),
     ("failure-counter/under-test-report", _fc_misplaced),
+    ("main-ahead-check/missing-section", _missing_section),
     ("round-log/items-file", _round_log_files),
     ("cycle-status/bug-results", _cs_bug_results),
     ("dod-check/evidence-label", _dod_evidence_label),

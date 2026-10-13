@@ -282,7 +282,7 @@ _One paragraph: what we realize and how. It does not repeat the objective of the
 _**Always mandatory** (the gate measures it). Where the cycle sits in the architecture of the project — by the `## <sec:cv_architecture>` section of `conventions.md`:_
 - _if the section lists **layers**: per layer, what the cycle gets; the main call chain through the layers (consistent with the `<field:f_arch_may_call>` column of the table); and the consequence of the **processing model** for the main flow of the cycle (error branch, passing on the context) — if the project prescribes no model, one sentence says so;_
 - _if the section prescribes only a **processing model**: the consequence of the model for the main flow of the cycle, and the affected modules;_
-- _if **nothing is prescribed** (no section, or `<status:arch_none>`): the sentence said out loud — "<status:arch_not_prescribed>; the cycle touches the following modules / components: …" —, the modules taken from the affected files of the `[P-…]` entries._
+- _if **nothing is prescribed** (only with the stated `<status:arch_none>` line of the section — a missing section is an undecided setting, the entry stops on it with the `/as-project-setup architecture` command): the sentence said out loud — "<status:arch_not_prescribed>; the cycle touches the following modules / components: …" —, the modules taken from the affected files of the `[P-…]` entries._
 
 ## <sec:affected_components>
 

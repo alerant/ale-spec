@@ -46,7 +46,7 @@
 
 - [ ] `P1` — a konvenció-kérés közös szövege és a fázisok parancsa
 - [ ] `P2` — a `00` szabad szöveges kérése
-- [ ] `P3` — #4: hiányzó szakasz = el nem döntött
+- [x] `P3` — #4: hiányzó szakasz = el nem döntött
 - [x] `P4` — #1: kivétel-lista, csendes untrack megszüntetése
 - [x] `P5` — #2: Playwright-törzs
 - [x] `P6` — #3: `failure-counter.py` útvonal-őr

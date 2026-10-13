@@ -282,7 +282,7 @@ _Egy bekezdés: mit valósítunk meg és hogyan. Nem ismétli a spec célkitűz�
 _**Mindig kötelező** (a kapu méri). Hol helyezkedik el a ciklus a projekt architektúrájában — a `conventions.md` `## <sec:cv_architecture>` szakasza szerint:_
 - _ha a szakasz **rétegeket** sorol: rétegenként, mit kap a ciklus; a fő hívási lánc a rétegeken át (a tábla `<field:f_arch_may_call>` oszlopával összhangban); és a **feldolgozási modell** következménye a ciklus fő folyamatára (hibaág, kontextus-továbbítás) — ha a projekt nem ír elő modellt, ezt egy mondat mondja ki;_
 - _ha a szakasz csak **feldolgozási modellt** ír elő: a modell következménye a ciklus fő folyamatára, és az érintett modulok;_
-- _ha **nincs előírás** (nincs szakasz, vagy `<status:arch_none>`): a kimondott mondat — „<status:arch_not_prescribed>; a ciklus a következő modulokat / komponenseket érinti: …” —, a modulok a `[P-…]` bejegyzések érintett fájljaiból._
+- _ha **nincs előírás** (csak a szakasz kimondott `<status:arch_none>` sorával — a hiányzó szakasz el nem döntött beállítás, azon a belépő a `/as-project-setup architecture` paranccsal megáll): a kimondott mondat — „<status:arch_not_prescribed>; a ciklus a következő modulokat / komponenseket érinti: …” —, a modulok a `[P-…]` bejegyzések érintett fájljaiból._
 
 ## <sec:affected_components>
 
