@@ -48,7 +48,7 @@
 - [ ] `P2` — a `00` szabad szöveges kérése
 - [ ] `P3` — #4: hiányzó szakasz = el nem döntött
 - [x] `P4` — #1: kivétel-lista, csendes untrack megszüntetése
-- [ ] `P5` — #2: Playwright-törzs
+- [x] `P5` — #2: Playwright-törzs
 - [ ] `P6` — #3: `failure-counter.py` útvonal-őr
 - [ ] `P7` — ügyféladat-szűrés
 - [ ] `P8` — az issue életútja a fejlesztői skillekben

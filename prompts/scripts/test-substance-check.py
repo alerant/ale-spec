@@ -114,28 +114,127 @@ def py_functions(text):
     return out
 
 
+_PAIRS = {"(": ")", "{": "}", "[": "]"}
+NOT_A_TEST = {"step", "describe", "beforeEach", "afterEach", "beforeAll", "afterAll"}
+
+
+def _skip_string(text, i):
+    """A `text[i]`-n kezdődő sztring-literál (`'`, `"`, `` ` ``) utáni index."""
+    q, i = text[i], i + 1
+    while i < len(text):
+        if text[i] == "\\":
+            i += 2
+            continue
+        if text[i] == q:
+            return i + 1
+        i += 1
+    return len(text)
+
+
+def _match(text, i):
+    """A `text[i]`-n álló nyitó zárójel (`(`, `{`, `[`) párjának indexe — a beágyazott
+    zárójeleket, a sztring-literálokat és a megjegyzéseket átlépve; None, ha nincs párja."""
+    stack, n = [], len(text)
+    while i < n:
+        c = text[i]
+        if c in "'\"`":
+            i = _skip_string(text, i)
+            continue
+        if text.startswith("//", i):
+            nl = text.find("\n", i)
+            i = n if nl == -1 else nl
+            continue
+        if text.startswith("/*", i):
+            end = text.find("*/", i + 2)
+            i = n if end == -1 else end + 2
+            continue
+        if c in _PAIRS:
+            stack.append(_PAIRS[c])
+        elif c in ")}]":
+            if not stack or stack.pop() != c:
+                return None
+            if not stack:
+                return i
+        i += 1
+    return None
+
+
+def _ws(text, i):
+    while i < len(text) and text[i].isspace():
+        i += 1
+    return i
+
+
+def _callback_body(text, i):
+    """A `test("név",` után álló callback törzse: (kezdet, vég) — a paraméterlista (a
+    destrukturált `({ page }, testInfo)` is) zárójel-párosítással átlépve. A blokk-törzs a
+    `{…}` belseje, a kifejezés-törzs (`() => expect(x)`) a kifejezés. None, ha nem ismerhető fel."""
+    i = _ws(text, i)
+    if text.startswith("async", i) and not (text[i + 5:i + 6].isalnum() or text[i + 5:i + 6] == "_"):
+        i = _ws(text, i + 5)
+    if text.startswith("function", i):
+        i = _ws(text, i + 8)
+        while i < len(text) and (text[i].isalnum() or text[i] in "_$"):
+            i += 1
+        i = _ws(text, i)
+        if i >= len(text) or text[i] != "(":
+            return None
+        close = _match(text, i)
+        if close is None:
+            return None
+        i = _ws(text, close + 1)
+    elif i < len(text) and text[i] == "(":
+        close = _match(text, i)
+        if close is None:
+            return None
+        i = _ws(text, close + 1)
+        if not text.startswith("=>", i):
+            return None
+        i = _ws(text, i + 2)
+    else:
+        m = re.match(r"[A-Za-z_$][\w$]*\s*=>", text[i:])
+        if not m:
+            return None
+        i = _ws(text, i + m.end())
+    if i < len(text) and text[i] == "{":
+        close = _match(text, i)
+        return None if close is None else (i + 1, close)
+    # kifejezés-törzs: a következő, nulla mélységű `,` vagy `)` előtt ér véget
+    start, depth, j = i, 0, i
+    while j < len(text):
+        c = text[j]
+        if c in "'\"`":
+            j = _skip_string(text, j)
+            continue
+        if c in "({[":
+            depth += 1
+        elif c in ")}]":
+            if depth == 0:
+                break
+            depth -= 1
+        elif c == "," and depth == 0:
+            break
+        j += 1
+    return (start, j) if j > start else None
+
+
 def js_functions(text):
-    """[(teszt-név, sor, törzs, kihagyott-e)] — `it("…", …)` / `test("…", …)` callbackek."""
+    """[(teszt-név, sor, törzs, kihagyott-e)] — `it("…", …)` / `test("…", …)` callbackek.
+
+    A törzs a callback paraméterlistája UTÁN kezdődik: egy destrukturált paraméter
+    (`async ({ page }, testInfo) => { … }`, a Playwright alapalakja) kapcsos zárójele
+    nem törzs."""
     out = []
     for m in re.finditer(r"\b(?:it|test)(\.\w+)?\s*\(\s*(['\"`])(.+?)\2\s*,", text):
         name = m.group(3)
+        if m.group(1) and m.group(1)[1:] in NOT_A_TEST:
+            continue          # `test.step(…)`, `test.describe(…)`: a teszt része / csoportja
         skipped = bool(m.group(1) and re.search(r"skip|todo", m.group(1)))
-        brace = text.find("{", m.end())
-        if brace == -1:
-            continue
-        depth, end = 0, None
-        for i in range(brace, len(text)):
-            if text[i] == "{":
-                depth += 1
-            elif text[i] == "}":
-                depth -= 1
-                if depth == 0:
-                    end = i
-                    break
-        if end is None:
+        span = _callback_body(text, m.end())
+        if span is None:
             continue
         line = text.count("\n", 0, m.start()) + 1
-        out.append((name, line, text[brace + 1:end], skipped))
+        out.append((name, line, text[span[0]:span[1]], skipped))
     return out
 
 

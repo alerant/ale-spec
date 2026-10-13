@@ -293,7 +293,7 @@ Nem `Must fix`: átfogalmazás, eltérő értéket nem hordozó duplikáció, le
 |---|---|---|
 | egyenkénti `[CHECK]` | a `[CHECK]` szó szerint, egyenként futott: **egy naplósor = egy task** (intervallumos/felsorolásos `Task` cella tilos), és minden `[CHECK]` taskhoz van saját sor | `validate-gate-check.py` (07), a `check-log.md`-re |
 | a `[RED]` bukása | minden `[RED]` taskhoz tartozik **bukott** futás (`✗`) a naplóban — felmentés csak `RED-EXEMPT: <task> — <miért nem tud bukni>` sorral | `validate-gate-check.py` (07) |
-| üres teszt-törzs | a plan teszt-adatlapjaiban felsorolt tesztfájlokban **nincs vacuous törzs** (`assert True`, `pass`, asszertáció nélküli test-függvény) | `test-substance-check.py` (06 fázis-vég + 07) |
+| üres teszt-törzs | a plan teszt-adatlapjaiban felsorolt tesztfájlokban **nincs vacuous törzs** (`assert True`, `pass`, asszertáció nélküli test-függvény; a JS/TS teszt törzse a callback paraméterlistája után kezdődik, így a Playwright `async ({ page }, testInfo) => { … }` alakja sem látszik üresnek, a `test.step` pedig nem külön teszt) | `test-substance-check.py` (06 fázis-vég + 07) |
 | létező szelektor | a `[CHECK]` parancs teszt-szelektora **létezik** a tesztfájlban — futtatás nélkül fogja meg az elorphanodott szelektort | `test-substance-check.py` (07 indulás) |
 | nulla futásidő | *(javaslat)* egy eredményfájl **minden** esete `time="0.000"` — konzervatív futásidő-heurisztika, nem bukat | `run-tests.py` (07) |
 | a cél-host a naplóban | nem-lokális kategóriánál a **körben keletkezett** audit-artefaktum tartalmazza a cél-hostot (az örökölt, `127.0.0.1`-es napló nem bizonyíték) | `run-tests.py` (07), a teszt-riportolási tábla alapján |

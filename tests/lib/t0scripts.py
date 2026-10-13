@@ -615,6 +615,30 @@ def _pcm_secret_exception(ctx):
     return done(ctx, problems)
 
 
+# ── test-substance-check — a JS/TS teszt törzse a paraméterlista után ──────
+
+PW_CASES = {
+    "e2e/destructured.spec.ts": ('test("pw", async ({ page }, testInfo) => {\n  await page.goto("/");\n'
+                                 '  expect(await page.title()).toBe("x");\n});\n', 0),
+    "e2e/empty.spec.ts": ('test("üres", async ({ page }) => { });\n', 1),
+    "e2e/function.spec.ts": ('it("fn", function ({ page }) {\n  expect(x).toEqual({ a: "}" });\n});\n', 0),
+    "e2e/step.spec.ts": ('test("lépés", async ({ page }) => {\n  await test.step("nyit", async () => {'
+                         ' await page.goto("/"); });\n  expect(1).toBe(1);\n});\n', 0),
+}
+
+
+def _tsc_playwright(ctx):
+    """A destrukturált paraméter (`async ({ page }, testInfo) => { … }`) kapcsos zárójele nem
+    törzs; az üres törzs üres marad; a `function (…)` alak és a beágyazott `test.step` rendben."""
+    files = {path: text for path, (text, _) in PW_CASES.items()}
+    root = project(ctx, conventions(), cycle="cycle-01-x", files=files)
+    problems = []
+    for path, (_, code) in PW_CASES.items():
+        r = script(ctx, "test-substance-check.py", "specs/cycle-01-x", "--files", path, cwd=root)
+        expect(r, code, problems=problems, label=path)
+    return done(ctx, problems)
+
+
 # ── cycle-status — a hibajegyek eredménye az „Eredmény” részben ──────────────
 
 JUNIT = ('<?xml version="1.0"?>\n<testsuite tests="3" failures="1" skipped="1">\n'
@@ -1020,6 +1044,7 @@ CASES = [
     ("secrets-check/paths", _sx_paths),
     ("secrets-check/exception-list", _sx_exceptions),
     ("phase-commit/secret-exception", _pcm_secret_exception),
+    ("test-substance-check/playwright", _tsc_playwright),
     ("round-log/items-file", _round_log_files),
     ("cycle-status/bug-results", _cs_bug_results),
     ("dod-check/evidence-label", _dod_evidence_label),

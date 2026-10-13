@@ -68,7 +68,7 @@ antigravity-legacy/en-en/isolated	.agents/scripts/sonar_common.py	d1984fbce0572f
 antigravity-legacy/en-en/isolated	.agents/scripts/static-checks.py	048e89ba97f5d0110e27d1811a144f9014c62355a3b5cfe2aa40cb5c432b3301
 antigravity-legacy/en-en/isolated	.agents/scripts/tc8-gate-check.py	a04850e87d23e2907aab3d29717f1284c70ae4935d26d5d7cd9cca2f6b254c3e
 antigravity-legacy/en-en/isolated	.agents/scripts/test-inventory-check.py	c12087607b52d0e52faa329b923e9fea025b1639476fc31655e3e66e7512c459
-antigravity-legacy/en-en/isolated	.agents/scripts/test-substance-check.py	1ba56b88524f43c4e521f95bbb5c7a67bb962667da92268b6f7ad61308cb95a2
+antigravity-legacy/en-en/isolated	.agents/scripts/test-substance-check.py	17c556a0023005f3b7f8a673f763e7852264da00e6de517da361b115889c00c1
 antigravity-legacy/en-en/isolated	.agents/scripts/validate-gate-check.py	91cb2c1dd414cd409816263a0efd726625ec7b4aa3034fdf7740b3969431ce97
 antigravity-legacy/en-en/isolated	.agents/scripts/version-bump.py	d867e3d016f8b489d809a28629fa7a744767761124e4c9838783fab73b672b55
 antigravity-legacy/en-en/isolated	.agents/scripts/worktree-setup.py	ba9fb67668f7c72bde23fbb455ffa1483c57502f16c2fb77a601e53f1cc730fc
@@ -171,7 +171,7 @@ antigravity-legacy/en-hu/isolated	.agents/scripts/sonar_common.py	d1984fbce0572f
 antigravity-legacy/en-hu/isolated	.agents/scripts/static-checks.py	048e89ba97f5d0110e27d1811a144f9014c62355a3b5cfe2aa40cb5c432b3301
 antigravity-legacy/en-hu/isolated	.agents/scripts/tc8-gate-check.py	a04850e87d23e2907aab3d29717f1284c70ae4935d26d5d7cd9cca2f6b254c3e
 antigravity-legacy/en-hu/isolated	.agents/scripts/test-inventory-check.py	c12087607b52d0e52faa329b923e9fea025b1639476fc31655e3e66e7512c459
-antigravity-legacy/en-hu/isolated	.agents/scripts/test-substance-check.py	1ba56b88524f43c4e521f95bbb5c7a67bb962667da92268b6f7ad61308cb95a2
+antigravity-legacy/en-hu/isolated	.agents/scripts/test-substance-check.py	17c556a0023005f3b7f8a673f763e7852264da00e6de517da361b115889c00c1
 antigravity-legacy/en-hu/isolated	.agents/scripts/validate-gate-check.py	91cb2c1dd414cd409816263a0efd726625ec7b4aa3034fdf7740b3969431ce97
 antigravity-legacy/en-hu/isolated	.agents/scripts/version-bump.py	d867e3d016f8b489d809a28629fa7a744767761124e4c9838783fab73b672b55
 antigravity-legacy/en-hu/isolated	.agents/scripts/worktree-setup.py	ba9fb67668f7c72bde23fbb455ffa1483c57502f16c2fb77a601e53f1cc730fc
@@ -274,7 +274,7 @@ antigravity-legacy/hu-en/isolated	.agents/scripts/sonar_common.py	d1984fbce0572f
 antigravity-legacy/hu-en/isolated	.agents/scripts/static-checks.py	048e89ba97f5d0110e27d1811a144f9014c62355a3b5cfe2aa40cb5c432b3301
 antigravity-legacy/hu-en/isolated	.agents/scripts/tc8-gate-check.py	a04850e87d23e2907aab3d29717f1284c70ae4935d26d5d7cd9cca2f6b254c3e
 antigravity-legacy/hu-en/isolated	.agents/scripts/test-inventory-check.py	c12087607b52d0e52faa329b923e9fea025b1639476fc31655e3e66e7512c459
-antigravity-legacy/hu-en/isolated	.agents/scripts/test-substance-check.py	1ba56b88524f43c4e521f95bbb5c7a67bb962667da92268b6f7ad61308cb95a2
+antigravity-legacy/hu-en/isolated	.agents/scripts/test-substance-check.py	17c556a0023005f3b7f8a673f763e7852264da00e6de517da361b115889c00c1
 antigravity-legacy/hu-en/isolated	.agents/scripts/validate-gate-check.py	91cb2c1dd414cd409816263a0efd726625ec7b4aa3034fdf7740b3969431ce97
 antigravity-legacy/hu-en/isolated	.agents/scripts/version-bump.py	d867e3d016f8b489d809a28629fa7a744767761124e4c9838783fab73b672b55
 antigravity-legacy/hu-en/isolated	.agents/scripts/worktree-setup.py	ba9fb67668f7c72bde23fbb455ffa1483c57502f16c2fb77a601e53f1cc730fc
@@ -377,7 +377,7 @@ antigravity-legacy/hu-hu/isolated	.agents/scripts/sonar_common.py	d1984fbce0572f
 antigravity-legacy/hu-hu/isolated	.agents/scripts/static-checks.py	048e89ba97f5d0110e27d1811a144f9014c62355a3b5cfe2aa40cb5c432b3301
 antigravity-legacy/hu-hu/isolated	.agents/scripts/tc8-gate-check.py	a04850e87d23e2907aab3d29717f1284c70ae4935d26d5d7cd9cca2f6b254c3e
 antigravity-legacy/hu-hu/isolated	.agents/scripts/test-inventory-check.py	c12087607b52d0e52faa329b923e9fea025b1639476fc31655e3e66e7512c459
-antigravity-legacy/hu-hu/isolated	.agents/scripts/test-substance-check.py	1ba56b88524f43c4e521f95bbb5c7a67bb962667da92268b6f7ad61308cb95a2
+antigravity-legacy/hu-hu/isolated	.agents/scripts/test-substance-check.py	17c556a0023005f3b7f8a673f763e7852264da00e6de517da361b115889c00c1
 antigravity-legacy/hu-hu/isolated	.agents/scripts/validate-gate-check.py	91cb2c1dd414cd409816263a0efd726625ec7b4aa3034fdf7740b3969431ce97
 antigravity-legacy/hu-hu/isolated	.agents/scripts/version-bump.py	d867e3d016f8b489d809a28629fa7a744767761124e4c9838783fab73b672b55
 antigravity-legacy/hu-hu/isolated	.agents/scripts/worktree-setup.py	ba9fb67668f7c72bde23fbb455ffa1483c57502f16c2fb77a601e53f1cc730fc
@@ -480,7 +480,7 @@ antigravity/en-en/isolated	.agents/scripts/sonar_common.py	d1984fbce0572f95b2d1e
 antigravity/en-en/isolated	.agents/scripts/static-checks.py	048e89ba97f5d0110e27d1811a144f9014c62355a3b5cfe2aa40cb5c432b3301
 antigravity/en-en/isolated	.agents/scripts/tc8-gate-check.py	a04850e87d23e2907aab3d29717f1284c70ae4935d26d5d7cd9cca2f6b254c3e
 antigravity/en-en/isolated	.agents/scripts/test-inventory-check.py	c12087607b52d0e52faa329b923e9fea025b1639476fc31655e3e66e7512c459
-antigravity/en-en/isolated	.agents/scripts/test-substance-check.py	1ba56b88524f43c4e521f95bbb5c7a67bb962667da92268b6f7ad61308cb95a2
+antigravity/en-en/isolated	.agents/scripts/test-substance-check.py	17c556a0023005f3b7f8a673f763e7852264da00e6de517da361b115889c00c1
 antigravity/en-en/isolated	.agents/scripts/validate-gate-check.py	91cb2c1dd414cd409816263a0efd726625ec7b4aa3034fdf7740b3969431ce97
 antigravity/en-en/isolated	.agents/scripts/version-bump.py	d867e3d016f8b489d809a28629fa7a744767761124e4c9838783fab73b672b55
 antigravity/en-en/isolated	.agents/scripts/worktree-setup.py	ba9fb67668f7c72bde23fbb455ffa1483c57502f16c2fb77a601e53f1cc730fc
@@ -583,7 +583,7 @@ antigravity/en-hu/isolated	.agents/scripts/sonar_common.py	d1984fbce0572f95b2d1e
 antigravity/en-hu/isolated	.agents/scripts/static-checks.py	048e89ba97f5d0110e27d1811a144f9014c62355a3b5cfe2aa40cb5c432b3301
 antigravity/en-hu/isolated	.agents/scripts/tc8-gate-check.py	a04850e87d23e2907aab3d29717f1284c70ae4935d26d5d7cd9cca2f6b254c3e
 antigravity/en-hu/isolated	.agents/scripts/test-inventory-check.py	c12087607b52d0e52faa329b923e9fea025b1639476fc31655e3e66e7512c459
-antigravity/en-hu/isolated	.agents/scripts/test-substance-check.py	1ba56b88524f43c4e521f95bbb5c7a67bb962667da92268b6f7ad61308cb95a2
+antigravity/en-hu/isolated	.agents/scripts/test-substance-check.py	17c556a0023005f3b7f8a673f763e7852264da00e6de517da361b115889c00c1
 antigravity/en-hu/isolated	.agents/scripts/validate-gate-check.py	91cb2c1dd414cd409816263a0efd726625ec7b4aa3034fdf7740b3969431ce97
 antigravity/en-hu/isolated	.agents/scripts/version-bump.py	d867e3d016f8b489d809a28629fa7a744767761124e4c9838783fab73b672b55
 antigravity/en-hu/isolated	.agents/scripts/worktree-setup.py	ba9fb67668f7c72bde23fbb455ffa1483c57502f16c2fb77a601e53f1cc730fc
@@ -686,7 +686,7 @@ antigravity/hu-en/isolated	.agents/scripts/sonar_common.py	d1984fbce0572f95b2d1e
 antigravity/hu-en/isolated	.agents/scripts/static-checks.py	048e89ba97f5d0110e27d1811a144f9014c62355a3b5cfe2aa40cb5c432b3301
 antigravity/hu-en/isolated	.agents/scripts/tc8-gate-check.py	a04850e87d23e2907aab3d29717f1284c70ae4935d26d5d7cd9cca2f6b254c3e
 antigravity/hu-en/isolated	.agents/scripts/test-inventory-check.py	c12087607b52d0e52faa329b923e9fea025b1639476fc31655e3e66e7512c459
-antigravity/hu-en/isolated	.agents/scripts/test-substance-check.py	1ba56b88524f43c4e521f95bbb5c7a67bb962667da92268b6f7ad61308cb95a2
+antigravity/hu-en/isolated	.agents/scripts/test-substance-check.py	17c556a0023005f3b7f8a673f763e7852264da00e6de517da361b115889c00c1
 antigravity/hu-en/isolated	.agents/scripts/validate-gate-check.py	91cb2c1dd414cd409816263a0efd726625ec7b4aa3034fdf7740b3969431ce97
 antigravity/hu-en/isolated	.agents/scripts/version-bump.py	d867e3d016f8b489d809a28629fa7a744767761124e4c9838783fab73b672b55
 antigravity/hu-en/isolated	.agents/scripts/worktree-setup.py	ba9fb67668f7c72bde23fbb455ffa1483c57502f16c2fb77a601e53f1cc730fc
@@ -789,7 +789,7 @@ antigravity/hu-hu/isolated	.agents/scripts/sonar_common.py	d1984fbce0572f95b2d1e
 antigravity/hu-hu/isolated	.agents/scripts/static-checks.py	048e89ba97f5d0110e27d1811a144f9014c62355a3b5cfe2aa40cb5c432b3301
 antigravity/hu-hu/isolated	.agents/scripts/tc8-gate-check.py	a04850e87d23e2907aab3d29717f1284c70ae4935d26d5d7cd9cca2f6b254c3e
 antigravity/hu-hu/isolated	.agents/scripts/test-inventory-check.py	c12087607b52d0e52faa329b923e9fea025b1639476fc31655e3e66e7512c459
-antigravity/hu-hu/isolated	.agents/scripts/test-substance-check.py	1ba56b88524f43c4e521f95bbb5c7a67bb962667da92268b6f7ad61308cb95a2
+antigravity/hu-hu/isolated	.agents/scripts/test-substance-check.py	17c556a0023005f3b7f8a673f763e7852264da00e6de517da361b115889c00c1
 antigravity/hu-hu/isolated	.agents/scripts/validate-gate-check.py	91cb2c1dd414cd409816263a0efd726625ec7b4aa3034fdf7740b3969431ce97
 antigravity/hu-hu/isolated	.agents/scripts/version-bump.py	d867e3d016f8b489d809a28629fa7a744767761124e4c9838783fab73b672b55
 antigravity/hu-hu/isolated	.agents/scripts/worktree-setup.py	ba9fb67668f7c72bde23fbb455ffa1483c57502f16c2fb77a601e53f1cc730fc
@@ -897,7 +897,7 @@ claude/en-en/isolated	.claude/scripts/sonar_common.py	d1984fbce0572f95b2d1e2a322
 claude/en-en/isolated	.claude/scripts/static-checks.py	048e89ba97f5d0110e27d1811a144f9014c62355a3b5cfe2aa40cb5c432b3301
 claude/en-en/isolated	.claude/scripts/tc8-gate-check.py	a04850e87d23e2907aab3d29717f1284c70ae4935d26d5d7cd9cca2f6b254c3e
 claude/en-en/isolated	.claude/scripts/test-inventory-check.py	c12087607b52d0e52faa329b923e9fea025b1639476fc31655e3e66e7512c459
-claude/en-en/isolated	.claude/scripts/test-substance-check.py	1ba56b88524f43c4e521f95bbb5c7a67bb962667da92268b6f7ad61308cb95a2
+claude/en-en/isolated	.claude/scripts/test-substance-check.py	17c556a0023005f3b7f8a673f763e7852264da00e6de517da361b115889c00c1
 claude/en-en/isolated	.claude/scripts/validate-gate-check.py	91cb2c1dd414cd409816263a0efd726625ec7b4aa3034fdf7740b3969431ce97
 claude/en-en/isolated	.claude/scripts/version-bump.py	d867e3d016f8b489d809a28629fa7a744767761124e4c9838783fab73b672b55
 claude/en-en/isolated	.claude/scripts/worktree-setup.py	ba9fb67668f7c72bde23fbb455ffa1483c57502f16c2fb77a601e53f1cc730fc
@@ -1001,7 +1001,7 @@ claude/en-hu/isolated	.claude/scripts/sonar_common.py	d1984fbce0572f95b2d1e2a322
 claude/en-hu/isolated	.claude/scripts/static-checks.py	048e89ba97f5d0110e27d1811a144f9014c62355a3b5cfe2aa40cb5c432b3301
 claude/en-hu/isolated	.claude/scripts/tc8-gate-check.py	a04850e87d23e2907aab3d29717f1284c70ae4935d26d5d7cd9cca2f6b254c3e
 claude/en-hu/isolated	.claude/scripts/test-inventory-check.py	c12087607b52d0e52faa329b923e9fea025b1639476fc31655e3e66e7512c459
-claude/en-hu/isolated	.claude/scripts/test-substance-check.py	1ba56b88524f43c4e521f95bbb5c7a67bb962667da92268b6f7ad61308cb95a2
+claude/en-hu/isolated	.claude/scripts/test-substance-check.py	17c556a0023005f3b7f8a673f763e7852264da00e6de517da361b115889c00c1
 claude/en-hu/isolated	.claude/scripts/validate-gate-check.py	91cb2c1dd414cd409816263a0efd726625ec7b4aa3034fdf7740b3969431ce97
 claude/en-hu/isolated	.claude/scripts/version-bump.py	d867e3d016f8b489d809a28629fa7a744767761124e4c9838783fab73b672b55
 claude/en-hu/isolated	.claude/scripts/worktree-setup.py	ba9fb67668f7c72bde23fbb455ffa1483c57502f16c2fb77a601e53f1cc730fc
@@ -1105,7 +1105,7 @@ claude/hu-en/isolated	.claude/scripts/sonar_common.py	d1984fbce0572f95b2d1e2a322
 claude/hu-en/isolated	.claude/scripts/static-checks.py	048e89ba97f5d0110e27d1811a144f9014c62355a3b5cfe2aa40cb5c432b3301
 claude/hu-en/isolated	.claude/scripts/tc8-gate-check.py	a04850e87d23e2907aab3d29717f1284c70ae4935d26d5d7cd9cca2f6b254c3e
 claude/hu-en/isolated	.claude/scripts/test-inventory-check.py	c12087607b52d0e52faa329b923e9fea025b1639476fc31655e3e66e7512c459
-claude/hu-en/isolated	.claude/scripts/test-substance-check.py	1ba56b88524f43c4e521f95bbb5c7a67bb962667da92268b6f7ad61308cb95a2
+claude/hu-en/isolated	.claude/scripts/test-substance-check.py	17c556a0023005f3b7f8a673f763e7852264da00e6de517da361b115889c00c1
 claude/hu-en/isolated	.claude/scripts/validate-gate-check.py	91cb2c1dd414cd409816263a0efd726625ec7b4aa3034fdf7740b3969431ce97
 claude/hu-en/isolated	.claude/scripts/version-bump.py	d867e3d016f8b489d809a28629fa7a744767761124e4c9838783fab73b672b55
 claude/hu-en/isolated	.claude/scripts/worktree-setup.py	ba9fb67668f7c72bde23fbb455ffa1483c57502f16c2fb77a601e53f1cc730fc
@@ -1209,7 +1209,7 @@ claude/hu-hu/isolated	.claude/scripts/sonar_common.py	d1984fbce0572f95b2d1e2a322
 claude/hu-hu/isolated	.claude/scripts/static-checks.py	048e89ba97f5d0110e27d1811a144f9014c62355a3b5cfe2aa40cb5c432b3301
 claude/hu-hu/isolated	.claude/scripts/tc8-gate-check.py	a04850e87d23e2907aab3d29717f1284c70ae4935d26d5d7cd9cca2f6b254c3e
 claude/hu-hu/isolated	.claude/scripts/test-inventory-check.py	c12087607b52d0e52faa329b923e9fea025b1639476fc31655e3e66e7512c459
-claude/hu-hu/isolated	.claude/scripts/test-substance-check.py	1ba56b88524f43c4e521f95bbb5c7a67bb962667da92268b6f7ad61308cb95a2
+claude/hu-hu/isolated	.claude/scripts/test-substance-check.py	17c556a0023005f3b7f8a673f763e7852264da00e6de517da361b115889c00c1
 claude/hu-hu/isolated	.claude/scripts/validate-gate-check.py	91cb2c1dd414cd409816263a0efd726625ec7b4aa3034fdf7740b3969431ce97
 claude/hu-hu/isolated	.claude/scripts/version-bump.py	d867e3d016f8b489d809a28629fa7a744767761124e4c9838783fab73b672b55
 claude/hu-hu/isolated	.claude/scripts/worktree-setup.py	ba9fb67668f7c72bde23fbb455ffa1483c57502f16c2fb77a601e53f1cc730fc
@@ -1338,7 +1338,7 @@ codex/en-en/isolated	.codex/scripts/sonar_common.py	d1984fbce0572f95b2d1e2a32204
 codex/en-en/isolated	.codex/scripts/static-checks.py	048e89ba97f5d0110e27d1811a144f9014c62355a3b5cfe2aa40cb5c432b3301
 codex/en-en/isolated	.codex/scripts/tc8-gate-check.py	a04850e87d23e2907aab3d29717f1284c70ae4935d26d5d7cd9cca2f6b254c3e
 codex/en-en/isolated	.codex/scripts/test-inventory-check.py	c12087607b52d0e52faa329b923e9fea025b1639476fc31655e3e66e7512c459
-codex/en-en/isolated	.codex/scripts/test-substance-check.py	1ba56b88524f43c4e521f95bbb5c7a67bb962667da92268b6f7ad61308cb95a2
+codex/en-en/isolated	.codex/scripts/test-substance-check.py	17c556a0023005f3b7f8a673f763e7852264da00e6de517da361b115889c00c1
 codex/en-en/isolated	.codex/scripts/validate-gate-check.py	91cb2c1dd414cd409816263a0efd726625ec7b4aa3034fdf7740b3969431ce97
 codex/en-en/isolated	.codex/scripts/version-bump.py	d867e3d016f8b489d809a28629fa7a744767761124e4c9838783fab73b672b55
 codex/en-en/isolated	.codex/scripts/worktree-setup.py	ba9fb67668f7c72bde23fbb455ffa1483c57502f16c2fb77a601e53f1cc730fc
@@ -1441,7 +1441,7 @@ codex/en-hu/isolated	.codex/scripts/sonar_common.py	d1984fbce0572f95b2d1e2a32204
 codex/en-hu/isolated	.codex/scripts/static-checks.py	048e89ba97f5d0110e27d1811a144f9014c62355a3b5cfe2aa40cb5c432b3301
 codex/en-hu/isolated	.codex/scripts/tc8-gate-check.py	a04850e87d23e2907aab3d29717f1284c70ae4935d26d5d7cd9cca2f6b254c3e
 codex/en-hu/isolated	.codex/scripts/test-inventory-check.py	c12087607b52d0e52faa329b923e9fea025b1639476fc31655e3e66e7512c459
-codex/en-hu/isolated	.codex/scripts/test-substance-check.py	1ba56b88524f43c4e521f95bbb5c7a67bb962667da92268b6f7ad61308cb95a2
+codex/en-hu/isolated	.codex/scripts/test-substance-check.py	17c556a0023005f3b7f8a673f763e7852264da00e6de517da361b115889c00c1
 codex/en-hu/isolated	.codex/scripts/validate-gate-check.py	91cb2c1dd414cd409816263a0efd726625ec7b4aa3034fdf7740b3969431ce97
 codex/en-hu/isolated	.codex/scripts/version-bump.py	d867e3d016f8b489d809a28629fa7a744767761124e4c9838783fab73b672b55
 codex/en-hu/isolated	.codex/scripts/worktree-setup.py	ba9fb67668f7c72bde23fbb455ffa1483c57502f16c2fb77a601e53f1cc730fc
@@ -1544,7 +1544,7 @@ codex/hu-en/isolated	.codex/scripts/sonar_common.py	d1984fbce0572f95b2d1e2a32204
 codex/hu-en/isolated	.codex/scripts/static-checks.py	048e89ba97f5d0110e27d1811a144f9014c62355a3b5cfe2aa40cb5c432b3301
 codex/hu-en/isolated	.codex/scripts/tc8-gate-check.py	a04850e87d23e2907aab3d29717f1284c70ae4935d26d5d7cd9cca2f6b254c3e
 codex/hu-en/isolated	.codex/scripts/test-inventory-check.py	c12087607b52d0e52faa329b923e9fea025b1639476fc31655e3e66e7512c459
-codex/hu-en/isolated	.codex/scripts/test-substance-check.py	1ba56b88524f43c4e521f95bbb5c7a67bb962667da92268b6f7ad61308cb95a2
+codex/hu-en/isolated	.codex/scripts/test-substance-check.py	17c556a0023005f3b7f8a673f763e7852264da00e6de517da361b115889c00c1
 codex/hu-en/isolated	.codex/scripts/validate-gate-check.py	91cb2c1dd414cd409816263a0efd726625ec7b4aa3034fdf7740b3969431ce97
 codex/hu-en/isolated	.codex/scripts/version-bump.py	d867e3d016f8b489d809a28629fa7a744767761124e4c9838783fab73b672b55
 codex/hu-en/isolated	.codex/scripts/worktree-setup.py	ba9fb67668f7c72bde23fbb455ffa1483c57502f16c2fb77a601e53f1cc730fc
@@ -1647,7 +1647,7 @@ codex/hu-hu/isolated	.codex/scripts/sonar_common.py	d1984fbce0572f95b2d1e2a32204
 codex/hu-hu/isolated	.codex/scripts/static-checks.py	048e89ba97f5d0110e27d1811a144f9014c62355a3b5cfe2aa40cb5c432b3301
 codex/hu-hu/isolated	.codex/scripts/tc8-gate-check.py	a04850e87d23e2907aab3d29717f1284c70ae4935d26d5d7cd9cca2f6b254c3e
 codex/hu-hu/isolated	.codex/scripts/test-inventory-check.py	c12087607b52d0e52faa329b923e9fea025b1639476fc31655e3e66e7512c459
-codex/hu-hu/isolated	.codex/scripts/test-substance-check.py	1ba56b88524f43c4e521f95bbb5c7a67bb962667da92268b6f7ad61308cb95a2
+codex/hu-hu/isolated	.codex/scripts/test-substance-check.py	17c556a0023005f3b7f8a673f763e7852264da00e6de517da361b115889c00c1
 codex/hu-hu/isolated	.codex/scripts/validate-gate-check.py	91cb2c1dd414cd409816263a0efd726625ec7b4aa3034fdf7740b3969431ce97
 codex/hu-hu/isolated	.codex/scripts/version-bump.py	d867e3d016f8b489d809a28629fa7a744767761124e4c9838783fab73b672b55
 codex/hu-hu/isolated	.codex/scripts/worktree-setup.py	ba9fb67668f7c72bde23fbb455ffa1483c57502f16c2fb77a601e53f1cc730fc
@@ -1725,7 +1725,7 @@ copilot/en-en/isolated	.github/scripts/sonar_common.py	d1984fbce0572f95b2d1e2a32
 copilot/en-en/isolated	.github/scripts/static-checks.py	048e89ba97f5d0110e27d1811a144f9014c62355a3b5cfe2aa40cb5c432b3301
 copilot/en-en/isolated	.github/scripts/tc8-gate-check.py	a04850e87d23e2907aab3d29717f1284c70ae4935d26d5d7cd9cca2f6b254c3e
 copilot/en-en/isolated	.github/scripts/test-inventory-check.py	c12087607b52d0e52faa329b923e9fea025b1639476fc31655e3e66e7512c459
-copilot/en-en/isolated	.github/scripts/test-substance-check.py	1ba56b88524f43c4e521f95bbb5c7a67bb962667da92268b6f7ad61308cb95a2
+copilot/en-en/isolated	.github/scripts/test-substance-check.py	17c556a0023005f3b7f8a673f763e7852264da00e6de517da361b115889c00c1
 copilot/en-en/isolated	.github/scripts/validate-gate-check.py	91cb2c1dd414cd409816263a0efd726625ec7b4aa3034fdf7740b3969431ce97
 copilot/en-en/isolated	.github/scripts/version-bump.py	d867e3d016f8b489d809a28629fa7a744767761124e4c9838783fab73b672b55
 copilot/en-en/isolated	.github/scripts/worktree-setup.py	ba9fb67668f7c72bde23fbb455ffa1483c57502f16c2fb77a601e53f1cc730fc
@@ -1828,7 +1828,7 @@ copilot/en-hu/isolated	.github/scripts/sonar_common.py	d1984fbce0572f95b2d1e2a32
 copilot/en-hu/isolated	.github/scripts/static-checks.py	048e89ba97f5d0110e27d1811a144f9014c62355a3b5cfe2aa40cb5c432b3301
 copilot/en-hu/isolated	.github/scripts/tc8-gate-check.py	a04850e87d23e2907aab3d29717f1284c70ae4935d26d5d7cd9cca2f6b254c3e
 copilot/en-hu/isolated	.github/scripts/test-inventory-check.py	c12087607b52d0e52faa329b923e9fea025b1639476fc31655e3e66e7512c459
-copilot/en-hu/isolated	.github/scripts/test-substance-check.py	1ba56b88524f43c4e521f95bbb5c7a67bb962667da92268b6f7ad61308cb95a2
+copilot/en-hu/isolated	.github/scripts/test-substance-check.py	17c556a0023005f3b7f8a673f763e7852264da00e6de517da361b115889c00c1
 copilot/en-hu/isolated	.github/scripts/validate-gate-check.py	91cb2c1dd414cd409816263a0efd726625ec7b4aa3034fdf7740b3969431ce97
 copilot/en-hu/isolated	.github/scripts/version-bump.py	d867e3d016f8b489d809a28629fa7a744767761124e4c9838783fab73b672b55
 copilot/en-hu/isolated	.github/scripts/worktree-setup.py	ba9fb67668f7c72bde23fbb455ffa1483c57502f16c2fb77a601e53f1cc730fc
@@ -1931,7 +1931,7 @@ copilot/hu-en/isolated	.github/scripts/sonar_common.py	d1984fbce0572f95b2d1e2a32
 copilot/hu-en/isolated	.github/scripts/static-checks.py	048e89ba97f5d0110e27d1811a144f9014c62355a3b5cfe2aa40cb5c432b3301
 copilot/hu-en/isolated	.github/scripts/tc8-gate-check.py	a04850e87d23e2907aab3d29717f1284c70ae4935d26d5d7cd9cca2f6b254c3e
 copilot/hu-en/isolated	.github/scripts/test-inventory-check.py	c12087607b52d0e52faa329b923e9fea025b1639476fc31655e3e66e7512c459
-copilot/hu-en/isolated	.github/scripts/test-substance-check.py	1ba56b88524f43c4e521f95bbb5c7a67bb962667da92268b6f7ad61308cb95a2
+copilot/hu-en/isolated	.github/scripts/test-substance-check.py	17c556a0023005f3b7f8a673f763e7852264da00e6de517da361b115889c00c1
 copilot/hu-en/isolated	.github/scripts/validate-gate-check.py	91cb2c1dd414cd409816263a0efd726625ec7b4aa3034fdf7740b3969431ce97
 copilot/hu-en/isolated	.github/scripts/version-bump.py	d867e3d016f8b489d809a28629fa7a744767761124e4c9838783fab73b672b55
 copilot/hu-en/isolated	.github/scripts/worktree-setup.py	ba9fb67668f7c72bde23fbb455ffa1483c57502f16c2fb77a601e53f1cc730fc
@@ -2034,7 +2034,7 @@ copilot/hu-hu/isolated	.github/scripts/sonar_common.py	d1984fbce0572f95b2d1e2a32
 copilot/hu-hu/isolated	.github/scripts/static-checks.py	048e89ba97f5d0110e27d1811a144f9014c62355a3b5cfe2aa40cb5c432b3301
 copilot/hu-hu/isolated	.github/scripts/tc8-gate-check.py	a04850e87d23e2907aab3d29717f1284c70ae4935d26d5d7cd9cca2f6b254c3e
 copilot/hu-hu/isolated	.github/scripts/test-inventory-check.py	c12087607b52d0e52faa329b923e9fea025b1639476fc31655e3e66e7512c459
-copilot/hu-hu/isolated	.github/scripts/test-substance-check.py	1ba56b88524f43c4e521f95bbb5c7a67bb962667da92268b6f7ad61308cb95a2
+copilot/hu-hu/isolated	.github/scripts/test-substance-check.py	17c556a0023005f3b7f8a673f763e7852264da00e6de517da361b115889c00c1
 copilot/hu-hu/isolated	.github/scripts/validate-gate-check.py	91cb2c1dd414cd409816263a0efd726625ec7b4aa3034fdf7740b3969431ce97
 copilot/hu-hu/isolated	.github/scripts/version-bump.py	d867e3d016f8b489d809a28629fa7a744767761124e4c9838783fab73b672b55
 copilot/hu-hu/isolated	.github/scripts/worktree-setup.py	ba9fb67668f7c72bde23fbb455ffa1483c57502f16c2fb77a601e53f1cc730fc
@@ -2137,7 +2137,7 @@ cursor/en-en/isolated	.cursor/scripts/sonar_common.py	d1984fbce0572f95b2d1e2a322
 cursor/en-en/isolated	.cursor/scripts/static-checks.py	048e89ba97f5d0110e27d1811a144f9014c62355a3b5cfe2aa40cb5c432b3301
 cursor/en-en/isolated	.cursor/scripts/tc8-gate-check.py	a04850e87d23e2907aab3d29717f1284c70ae4935d26d5d7cd9cca2f6b254c3e
 cursor/en-en/isolated	.cursor/scripts/test-inventory-check.py	c12087607b52d0e52faa329b923e9fea025b1639476fc31655e3e66e7512c459
-cursor/en-en/isolated	.cursor/scripts/test-substance-check.py	1ba56b88524f43c4e521f95bbb5c7a67bb962667da92268b6f7ad61308cb95a2
+cursor/en-en/isolated	.cursor/scripts/test-substance-check.py	17c556a0023005f3b7f8a673f763e7852264da00e6de517da361b115889c00c1
 cursor/en-en/isolated	.cursor/scripts/validate-gate-check.py	91cb2c1dd414cd409816263a0efd726625ec7b4aa3034fdf7740b3969431ce97
 cursor/en-en/isolated	.cursor/scripts/version-bump.py	d867e3d016f8b489d809a28629fa7a744767761124e4c9838783fab73b672b55
 cursor/en-en/isolated	.cursor/scripts/worktree-setup.py	ba9fb67668f7c72bde23fbb455ffa1483c57502f16c2fb77a601e53f1cc730fc
@@ -2240,7 +2240,7 @@ cursor/en-hu/isolated	.cursor/scripts/sonar_common.py	d1984fbce0572f95b2d1e2a322
 cursor/en-hu/isolated	.cursor/scripts/static-checks.py	048e89ba97f5d0110e27d1811a144f9014c62355a3b5cfe2aa40cb5c432b3301
 cursor/en-hu/isolated	.cursor/scripts/tc8-gate-check.py	a04850e87d23e2907aab3d29717f1284c70ae4935d26d5d7cd9cca2f6b254c3e
 cursor/en-hu/isolated	.cursor/scripts/test-inventory-check.py	c12087607b52d0e52faa329b923e9fea025b1639476fc31655e3e66e7512c459
-cursor/en-hu/isolated	.cursor/scripts/test-substance-check.py	1ba56b88524f43c4e521f95bbb5c7a67bb962667da92268b6f7ad61308cb95a2
+cursor/en-hu/isolated	.cursor/scripts/test-substance-check.py	17c556a0023005f3b7f8a673f763e7852264da00e6de517da361b115889c00c1
 cursor/en-hu/isolated	.cursor/scripts/validate-gate-check.py	91cb2c1dd414cd409816263a0efd726625ec7b4aa3034fdf7740b3969431ce97
 cursor/en-hu/isolated	.cursor/scripts/version-bump.py	d867e3d016f8b489d809a28629fa7a744767761124e4c9838783fab73b672b55
 cursor/en-hu/isolated	.cursor/scripts/worktree-setup.py	ba9fb67668f7c72bde23fbb455ffa1483c57502f16c2fb77a601e53f1cc730fc
@@ -2343,7 +2343,7 @@ cursor/hu-en/isolated	.cursor/scripts/sonar_common.py	d1984fbce0572f95b2d1e2a322
 cursor/hu-en/isolated	.cursor/scripts/static-checks.py	048e89ba97f5d0110e27d1811a144f9014c62355a3b5cfe2aa40cb5c432b3301
 cursor/hu-en/isolated	.cursor/scripts/tc8-gate-check.py	a04850e87d23e2907aab3d29717f1284c70ae4935d26d5d7cd9cca2f6b254c3e
 cursor/hu-en/isolated	.cursor/scripts/test-inventory-check.py	c12087607b52d0e52faa329b923e9fea025b1639476fc31655e3e66e7512c459
-cursor/hu-en/isolated	.cursor/scripts/test-substance-check.py	1ba56b88524f43c4e521f95bbb5c7a67bb962667da92268b6f7ad61308cb95a2
+cursor/hu-en/isolated	.cursor/scripts/test-substance-check.py	17c556a0023005f3b7f8a673f763e7852264da00e6de517da361b115889c00c1
 cursor/hu-en/isolated	.cursor/scripts/validate-gate-check.py	91cb2c1dd414cd409816263a0efd726625ec7b4aa3034fdf7740b3969431ce97
 cursor/hu-en/isolated	.cursor/scripts/version-bump.py	d867e3d016f8b489d809a28629fa7a744767761124e4c9838783fab73b672b55
 cursor/hu-en/isolated	.cursor/scripts/worktree-setup.py	ba9fb67668f7c72bde23fbb455ffa1483c57502f16c2fb77a601e53f1cc730fc
@@ -2446,7 +2446,7 @@ cursor/hu-hu/isolated	.cursor/scripts/sonar_common.py	d1984fbce0572f95b2d1e2a322
 cursor/hu-hu/isolated	.cursor/scripts/static-checks.py	048e89ba97f5d0110e27d1811a144f9014c62355a3b5cfe2aa40cb5c432b3301
 cursor/hu-hu/isolated	.cursor/scripts/tc8-gate-check.py	a04850e87d23e2907aab3d29717f1284c70ae4935d26d5d7cd9cca2f6b254c3e
 cursor/hu-hu/isolated	.cursor/scripts/test-inventory-check.py	c12087607b52d0e52faa329b923e9fea025b1639476fc31655e3e66e7512c459
-cursor/hu-hu/isolated	.cursor/scripts/test-substance-check.py	1ba56b88524f43c4e521f95bbb5c7a67bb962667da92268b6f7ad61308cb95a2
+cursor/hu-hu/isolated	.cursor/scripts/test-substance-check.py	17c556a0023005f3b7f8a673f763e7852264da00e6de517da361b115889c00c1
 cursor/hu-hu/isolated	.cursor/scripts/validate-gate-check.py	91cb2c1dd414cd409816263a0efd726625ec7b4aa3034fdf7740b3969431ce97
 cursor/hu-hu/isolated	.cursor/scripts/version-bump.py	d867e3d016f8b489d809a28629fa7a744767761124e4c9838783fab73b672b55
 cursor/hu-hu/isolated	.cursor/scripts/worktree-setup.py	ba9fb67668f7c72bde23fbb455ffa1483c57502f16c2fb77a601e53f1cc730fc
