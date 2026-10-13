@@ -1,14 +1,14 @@
 <!-- Source note: the Fix mode section of the 06-implement skill, extracted so that the
-     implement-fixer and the review-fixer subagent prompts can include it at build time
+     as-implement-fixer and the as-review-fixer subagent prompts can include it at build time
      (BD14/b). This way the fixers do NOT need to read the whole
      06-implement.md — which would be a non-existent path in the target project anyway.
      Edit it in one place. -->
 ## Fix mode (the entry point of the 07 self-healing loop)
 
 > **When it is active:** this section is started by the self-healing loop of `07-validate` through a fixer subagent — **not** by the normal implementation. There are two wrappers, with identical mechanics, **from the same worklist**, only the kind of the items differs:
-> - **a test, static, Sonar and DoD failure:** the `implement-fixer` subagent;
-> - **a code review item and an item of the test review:** the `review-fixer` subagent (the review of the failed round, `round-NN/code-review.md`, or the test review, `round-NN/test-review.md`);
-> - **the tasks of an approved, incorporated drift** (the `## drift-NN` section of `tasks.md`, after the drift course of `07`): the `implement-fixer` subagent — the drift section is the input instead of a worklist.
+> - **a test, static, Sonar and DoD failure:** the `as-implement-fixer` subagent;
+> - **a code review item and an item of the test review:** the `as-review-fixer` subagent (the review of the failed round, `round-NN/code-review.md`, or the test review, `round-NN/test-review.md`);
+> - **the tasks of an approved, incorporated drift** (the `## drift-NN` section of `tasks.md`, after the drift course of `07`): the `as-implement-fixer` subagent — the drift section is the input instead of a worklist.
 >
 > The worklist lives in the folder of the failed round: `test-report/<folder>/round-NN/validate-task.md` (the `<folder>` is `validate`, in the PR round `pr-validate` — the caller gives the full path). In both cases the task is the targeted correction of a **concrete failure list**, not re-implementing the whole cycle.
 > **No skill reading is needed:** every rule needed for the fix mode is in this prompt. **In fix mode do not read the whole phase skill** (`06-implement`): it is unnecessary, there is no such path in the target project, and it tempts to rerun the whole phase, whereas the task is a narrow, targeted correction.
@@ -37,7 +37,7 @@ You do **not touch** the status of `tasks.md` — the `[validate-loop]` marker a
 
 ### ⚠ The anti-"cheating" guard (VD3 / RD4 — mandatory)
 
-**The fix mode adjusts the CODE to the test / Sonar / the DoD / the review finding — NEVER the other way round.** The test, the DoD and the `<status:must_fix>` finding of the reviewer are the **contract**, the fix mode may not weaken it or silence it.
+**The fix mode adjusts the CODE to the test / Sonar / the DoD / the review finding — NEVER the other way round.** The test, the DoD and the `<status:must_fix>` finding of the as-reviewer are the **contract**, the fix mode may not weaken it or silence it.
 
 **FORBIDDEN** is forcing a green/clean result in any way by circumventing the contract:
 - weakening, loosening a test assertion, or copying the expected value back from the code;
@@ -88,4 +88,4 @@ At the end of your run give a concise summary to the calling orchestrator (`07-v
 - **A question (if there is one):** if the fix of an item needs a decision that the documents of the cycle do not answer, do not guess: *"QUESTION: [item] — <the decision that is needed>"*. The loop stops with this too.
 - **The current state of the worklist** (the number of the open and the finished items).
 
-You write the code, the tests and the part of the worklist that falls to you; you do **not** write `tasks.md`, `validation-report.md`, the reviews of the rounds and the test review — the report belongs to the orchestrator, the review to the `reviewer`, the test review to the `test-reviewer`.
+You write the code, the tests and the part of the worklist that falls to you; you do **not** write `tasks.md`, `validation-report.md`, the reviews of the rounds and the test review — the report belongs to the orchestrator, the review to the `as-reviewer`, the test review to the `as-test-reviewer`.

@@ -1,14 +1,14 @@
 <!-- Forrás-jegyzet: a 06-implement skill Fix-mód szekciója, kiemelve, hogy az
-     implement-fixer és a review-fixer subagent prompt build-time beemelhesse
+     as-implement-fixer és az as-review-fixer subagent prompt build-time beemelhesse
      (BD14/b). Így a fixereknek NEM kell beolvasniuk a teljes
      06-implement.md-t — ami a célprojektben nem is létező útvonal volna.
      Egy helyen szerkeszd. -->
 ## Fix-mód (a 07 önjavító hurkának belépője)
 
 > **Mikor aktív:** ezt a szekciót a `07-validate` önjavító hurka indítja egy javító subagenten keresztül — **nem** a normál implementáció. Két wrapper van, azonos mechanikával, **ugyanabból a munkalistából**, csak a tételek fajtája más:
-> - **teszt-, statikus, Sonar- és DoD-hiba:** az `implement-fixer` subagent;
-> - **kódreview-tétel és a tesztek átnézésének tétele:** a `review-fixer` subagent (a bukott kör review-ja, `round-NN/code-review.md`, illetve a tesztek átnézése, `round-NN/test-review.md`);
-> - **egy jóváhagyott, beépített drift taskjai** (a `tasks.md` `## drift-NN` szekciója, a `07` drift-menete után): az `implement-fixer` subagent — munkalista helyett a drift-szekció a bemenet.
+> - **teszt-, statikus, Sonar- és DoD-hiba:** az `as-implement-fixer` subagent;
+> - **kódreview-tétel és a tesztek átnézésének tétele:** az `as-review-fixer` subagent (a bukott kör review-ja, `round-NN/code-review.md`, illetve a tesztek átnézése, `round-NN/test-review.md`);
+> - **egy jóváhagyott, beépített drift taskjai** (a `tasks.md` `## drift-NN` szekciója, a `07` drift-menete után): az `as-implement-fixer` subagent — munkalista helyett a drift-szekció a bemenet.
 >
 > A munkalista a bukott kör mappájában él: `test-report/<mappa>/round-NN/validate-task.md` (a `<mappa>` `validate`, a PR körében `pr-validate` — a hívó megadja a teljes útvonalat). Mindkét esetben egy **konkrét hibalista** célzott javítása a feladat, nem a teljes ciklus újra-implementálása.
 > **Skill-beolvasás nem kell:** a fix-módhoz szükséges összes szabály ebben a promptban van. **Fix-módban ne olvasd be a teljes fázis-skillt** (`06-implement`): felesleges, a célprojektben nincs is ilyen útvonal, és a teljes fázis újrafuttatására csábít, holott a feladat egy szűk, célzott javítás.
@@ -37,7 +37,7 @@ A `tasks.md` státuszához **nem nyúlsz** — a `[validate-loop]` markert és a
 
 ### ⚠ Anti-„csalás" garde (VD3 / RD4 — kötelező)
 
-**A fix-mód a KÓDOT igazítja a teszthez / Sonarhoz / DoD-hoz / a review-findinghoz — SOHA nem fordítva.** A teszt, a DoD és a reviewer `<status:must_fix>` findingja a **szerződés**, azt a fix-mód nem gyengítheti és nem némíthatja el.
+**A fix-mód a KÓDOT igazítja a teszthez / Sonarhoz / DoD-hoz / a review-findinghoz — SOHA nem fordítva.** A teszt, a DoD és az as-reviewer `<status:must_fix>` findingja a **szerződés**, azt a fix-mód nem gyengítheti és nem némíthatja el.
 
 **TILOS** a zöld/tiszta eredmény bármilyen kikényszerítése a szerződés megkerülésével:
 - teszt assertion gyengítése, lazítása, vagy elvárt érték a kódból visszamásolása;
@@ -88,4 +88,4 @@ A futásod végén adj tömör összefoglalót a hívó orchestrátornak (`07-va
 - **Kérdés (ha van):** ha egy tétel javításához olyan döntés kell, amit a ciklus dokumentumai nem válaszolnak meg, ne találgass: *„KÉRDÉS: [item] — <a döntés, ami kell>"*. A hurok ezzel is megáll.
 - **A munkalista aktuális állapota** (a nyitott és a kész tételek száma).
 
-A kódot, a teszteket és a munkalista rád eső részét te írod; a `tasks.md`-t, a `validation-report.md`-t, a körök review-ját és a tesztek átnézését **nem** — a riport az orchestrátoré, a review a `reviewer`-é, a tesztek átnézése a `test-reviewer`-é.
+A kódot, a teszteket és a munkalista rád eső részét te írod; a `tasks.md`-t, a `validation-report.md`-t, a körök review-ját és a tesztek átnézését **nem** — a riport az orchestrátoré, a review az `as-reviewer`-é, a tesztek átnézése az `as-test-reviewer`-é.

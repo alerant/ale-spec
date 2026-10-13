@@ -12,6 +12,7 @@ prev: as-write-test-plan
 next: as-analyze
 subagents: []
 scripts:
+  - "scripts/phase-commit.py"
   - "scripts/analyze-gate-check.py"
   - "scripts/write-scope-check.py"
 shared:
@@ -21,7 +22,7 @@ shared:
   - "shared/write-boundary.md"
   - "shared/reopen-on-input.md"
   - "shared/quality-check-tasks.md"
-  - "shared/questions-tasks.md"
+  - "shared/questions.md"
   - "shared/fix-mode-tasks.md"
 ---
 # 04 — Writing the tasks
@@ -51,7 +52,7 @@ This is **phase 4 (0–9)** of the process: 0-init · 1-cycles · 2-spec · 3-pl
     ```
 
     - **`0`** → the plan is mechanically in order, continue with point 3.
-    - **`1`** → **STOP, do not start writing a tasks list.** List the `## <status:must_fix>` items for the user (together with the `<ui:mk_target_phase>` marking), and direct them back to phase `03` — or to the self-correcting loop of `05-analyze` if several phases are affected. **You do not fix the plan:** a plan gap is remedied by `03` (or by the `plan-fixer`), otherwise the tasks list cements an incomplete plan. A typical item that surfaces here: there is no `<sec:plan_test_scenarios>` section (TS1), no `<sec:machine_run_table>` (TP4), no `<sec:spec_coverage>` (S1) — from those the tests simply **cannot be broken down into tasks**.
+    - **`1`** → **STOP, do not start writing a tasks list.** List the `## <status:must_fix>` items for the user (together with the `<ui:mk_target_phase>` marking), and direct them back to phase `03` — or to the self-correcting loop of `05-analyze` if several phases are affected. **You do not fix the plan:** a plan gap is remedied by `03` (or by the `as-plan-fixer`), otherwise the tasks list cements an incomplete plan. A typical item that surfaces here: there is no `<sec:plan_test_scenarios>` section (TS1), no `<sec:machine_run_table>` (TP4), no `<sec:spec_coverage>` (S1) — from those the tests simply **cannot be broken down into tasks**.
     - **`2`** → a usage error (a missing file) → report it, do not guess.
 
     > **Why the receiving phase checks it (EG1):** the closing phase has no interest in failing its own gate — the receiving one does, because it is the one that will write a bad list from an incomplete input. In a real cycle the plan stood with a `<status:ready_for_tasks>` status while it contained seven blocking findings; `04` believed the status, and the breakdown of the tests stayed silent.
@@ -186,7 +187,7 @@ Give a detail in the description of the task **only if** the plan does not conta
 - For referencing an external resource: if an external resource is needed for testing or running the task (a certificate, an API key, mock data, a special configuration), reference the section of the plan where this can be found (`— plan [P-CONFIG]`). The implementing agent should not have to go searching.
 
 > **🔴 No duplication (PID1/b) — the detail lives in the plan.** If a value list, a code→code mapping, a locator strategy or a step sequence is **already in the plan**, you do **not copy it over** into the task: the task says in one line what has to be done, and points there with a `[P-…]`. Identical content kept in two places **drifts apart**, and afterwards nobody knows which one is true.
-> - **If you feel that the detail is needed in the task, because it cannot be carried out without it** → the detail **is missing from the plan**: in fix mode (05-analyze) write it **into the plan** (that is the business of the `plan-fixer`), in the normal flow add it as a `tasks-questions.md` question. tasks.md is **never a substitute for the plan**.
+> - **If you feel that the detail is needed in the task, because it cannot be carried out without it** → the detail **is missing from the plan**: in fix mode (05-analyze) write it **into the plan** (that is the business of the `as-plan-fixer`), in the normal flow add it as a `tasks-questions.md` question. tasks.md is **never a substitute for the plan**.
 > - **Exception — the `[CHECK]` and `[OPS]` commands:** these stand in the task verbatim (this is what the implementer runs), matching the identical command in the plan **character by character**.
 
 **The principle of compression:** what a developer can tell a colleague in one sentence is enough. The detail is in the plan — do not copy it over.
@@ -310,7 +311,7 @@ If the list is complete, the quality check passed **and the mechanical gate retu
 <!-- INCLUDE:lang/04-write-tasks.md#statusz-megerosites --> — Do not switch the status before the confirmation. **At the end of the answer, place the direct, clickable link of `tasks.md`.**
 
 If the user confirms:
-- **Before the status write the *write boundary check* (below, WB3) returned `0` as well.**
+- **The *write boundary* is checked by the closing call, before the commit (below, WB3)** — on `OUTSIDE` it stops without a commit.
 - Set the status of `tasks.md` to `<status:ready_for_implement>`.
 - **Commit immediately** according to the *Phase-closing commit* below (`<PHASE-TAG>` = `04-tasks`). Confirmation → writing the status → commit: this is a single sequence of steps, do not interrupt it.
 
@@ -326,11 +327,13 @@ If the status is `<status:ready_for_implement>` **but the phase-closing commit i
 
 If the status is `<status:ready_for_implement>` (and the commit is there), stop. _(On a later rerun, with an open input, the section *If your document is already done: reopening on an open input* applies.)_ Do not start implementing or analyzing. Tell the user the next step and the starting command of the phase, for example:
 <!-- INCLUDE:lang/04-write-tasks.md#zaro-uzenet -->
-> **Place the direct, clickable link of `tasks.md`** — in the phase's own sentence, **before** the output of `phase-close.py`: the script's output is the end of the answer, nothing after it.
+> **Place the direct, clickable link of `tasks.md`** — in the phase's own sentence, **before** the output of `phase-commit.py`: the script's output is the end of the answer, nothing after it.
 
 ---
 
-<!-- INCLUDE:shared/questions-tasks.md -->
+<!-- INCLUDE:shared/questions.md#questions-form -->
+
+<!-- INCLUDE:shared/questions.md#tasks-questions -->
 ---
 
 <!-- INCLUDE:shared/fix-mode-tasks.md -->

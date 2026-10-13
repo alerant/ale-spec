@@ -6,10 +6,11 @@ output:
   - ".gitignore entry: `.as-brainstorm/*` (once, after approval)"
 next: as-add-cycles
 subagents:
-  - "agents/researcher.md"
+  - "agents/as-researcher.md"
 shared:
   - "shared/path-format.md"
   - "shared/subagent-missing.md"
+  - "shared/untrusted-input.md"
 ---
 # Brainstorm — exploratory ideation and joint planning
 <!-- INCLUDE:lang/output-language.md#output-language -->
@@ -36,9 +37,11 @@ This is **not a phase**, but a helper command: it can be called any time — in 
 | Any `git` operation (branch, commit, add, stash) | ⛔ **FORBIDDEN** |
 | Entering any phase (02–09) at the end of the conversation | ⛔ **FORBIDDEN** — you propose, you do not enter |
 
-To illustrate plans, **sketches and pseudo-code are allowed** in the working file (short, a few-line block); **do not write working code**, neither in the working file nor in the codebase. If the user asks for code mid-conversation: indicate that this is the flow's job, and suggest the right entry point (`/as-quick-flow` or `/as-add-cycles`).
+To illustrate plans, **sketches and pseudo-code are allowed** in the working file (short, a few-line block); **do not write working code**, neither in the working file nor in the codebase. If the user asks for code mid-conversation: indicate that this is the flow's job, and suggest the right entry point (`/as-quick-flow` or `/as-add-cycles`; for a very small change that leaves behavior untouched — e.g. a config map — `/as-small-change` too, saying that it is for a POC and a quick intervention, not for production code).
 
 <!-- INCLUDE:shared/path-format.md -->
+
+<!-- INCLUDE:shared/untrusted-input.md -->
 
 ---
 
@@ -72,7 +75,7 @@ If the invocation refers to a continuation (*"let's continue session 04"*, `/as-
 1. Find the file: `ls -1 .as-brainstorm/brainstorm-04-*.md`.
 2. **If no such number exists:** do not guess and do not create a new one instead — list which sessions exist (number + slug + status), and ask which one was meant.
 3. **If it exists:** read in the **entire** file, and before the conversation summarize it for the user in 3–5 lines: where we left off, what the latest decision is, what the most pressing open question is. Continue from here — **do not restart** the exploration, and **do not rephrase** the existing sections (only extend them).
-4. If the file's status is `<status:closed>`, ask: should this be reopened, or should a new session start from the continuation instead?
+4. If the file's status is `<status:closed>` or `<status:rejected>`, ask: should this be reopened, or should a new session start from the continuation instead?
 
 ### 1.c The `.gitignore` entry (BS4)
 
@@ -119,12 +122,12 @@ The value of a brainstorm stands or falls on whether the proposals fit **this sp
 ### 2.c What is FORBIDDEN (BS6)
 
 - ⛔ Grinding through the entire `specs/` tree. The roadmap + `system-overview.md` is the entry point; read a specific cycle document only **by name, in a targeted way**.
-- ⛔ Bulk-reading raw code files "to have context". This is what the `researcher` is for (see below).
+- ⛔ Bulk-reading raw code files "to have context". This is what the `as-researcher` is for (see below).
 - ⛔ Infinite orientation. If after 2–3 rounds of exploration there still isn't enough material for a first proposal, that doesn't call for more reading, but for **a question to the user**.
 
 ### 2.d Exploration with cheap subagents (BS7)
 
-**Wherever possible, do the exploration with the `researcher` subagent**, not yourself. The agent runs on a cheap/fast model, is read-only (`Read`/`Grep`/`Glob`), and by its contract **never returns raw file content**, but a list of `path` + location + one-line summary — this is precisely why it protects the conversation's context. **Mode B (ad-hoc question)** was built for this.
+**Wherever possible, do the exploration with the `as-researcher` subagent**, not yourself. The agent runs on a cheap/fast model, is read-only (`Read`/`Grep`/`Glob`), and by its contract **never returns raw file content**, but a list of `path` + location + one-line summary — this is precisely why it protects the conversation's context. **Mode B (ad-hoc question)** was built for this.
 
 <!-- INCLUDE:shared/subagent-missing.md -->
 
@@ -142,8 +145,8 @@ Write every material finding into the working file's **`## <sec:bs_facts>`** sec
 This is the core of this skill. In ideation mode, work tends to break in two directions: **monologue** (the agent pours out an essay, and doesn't ask) and **agreeing with everything** (it says everything is a good idea). There is a rule against both.
 
 - **One question per round (BS8).** Do not throw 8 questions at once. Pick the one that moves the topic forward the most, ask it, and wait for the answer. Write the rest into the `## <sec:bs_open_questions>` section — they are not lost.
-- **Always 2–3 alternatives, with trade-offs, plus an explicit recommendation (BS9).** Neither a listing without a decision ("these are the options, you decide"), nor a decision without alternatives ("let's do it this way"). For every alternative, state **what you give up** for it — if an option has no downside, it wasn't thought through.
-- **Fit to the existing system (BS10).** This is the most common ideation mistake: pretty on paper, doesn't work in this project. For every proposal, name concretely **which component/file it affects** (based on `system-overview.md` and the `researcher` findings), and **what conflicts** with `conventions.md`. If there is a conflict, do not stay silent about it: either the proposal changes, or the convention does — and the latter is a separate decision.
+- **Always 2–3 alternatives, with trade-offs, plus an explicit recommendation (BS9).** Neither a listing without a decision ("these are the options, you decide"), nor a decision without alternatives ("let's do it this way"). For every alternative, state **what you give up** for it — if an option has no downside, it wasn't thought through. **Among the alternatives there is always "we don't do it / we solve it otherwise"** with its own cost (what is left of today's pain, what the cheaper workaround is) — rejecting a topic is as valid an outcome as planning it in. What speaks against the topic as a whole goes into the `## <sec:bs_counterarguments>` section.
+- **Fit to the existing system (BS10).** This is the most common ideation mistake: pretty on paper, doesn't work in this project. For every proposal, name concretely **which component/file it affects** (based on `system-overview.md` and the `as-researcher` findings), and **what conflicts** with `conventions.md`. If there is a conflict, do not stay silent about it: either the proposal changes, or the convention does — and the latter is a separate decision.
 - **You do not write code (BS11).** Sketches, pseudo-code, data-flow descriptions, schemas — yes. Working implementation — no.
 - **Do not just agree (BS12).** If there is a real risk, contradiction, or hidden cost in the user's idea, say so in a sentence or two — then move on. The decision is theirs; but an unmentioned risk is your mistake. Likewise: if you don't know something, write it out as an open question, do not fill it in with a plausible guess.
 - **Stay on topic (BS13).** One working file is **one topic**. If, mid-conversation, an independent second topic opens up, do not merge it in: note it in `## <sec:bs_log>` in one line, and propose a **separate brainstorm session** for it at the end of the session.
@@ -166,18 +169,20 @@ This is the core of this skill. In ideation mode, work tends to break in two dir
 
 When the topic has matured — or the user closes it —, do two things.
 
-**1. Cycle-split proposal (BS16).** Fill in the `## <sec:bs_cycle_split>` section: what **independently developable, independently testable** units the topic breaks into, in what order, what depends on what. This is the real input to `01-add-cycles`, so think in the roadmap's language already (one unit = one cycle candidate, short goal + "how do we know it's done"). If the topic is a **single** small unit, say so — not every brainstorm turns into multiple cycles.
+**1. Cycle-split proposal (BS16).** Fill in the `## <sec:bs_cycle_split>` section: what **independently developable, independently testable** units the topic breaks into, in what order, what depends on what. This is the real input to `01-add-cycles`, so think in the roadmap's language already (one unit = one cycle candidate, short goal + "how do we know it's done"). If the topic is a **single** small unit, say so — not every brainstorm turns into multiple cycles. Write into the `## <sec:bs_success>` section what will show after the realization that it was worth it (a measurable sign) — `01-add-cycles` carries this over into `cycle-design-input.md`.
 
-**2. Handoff — propose, but do not enter (BS17).** Set the file's status to `<status:closed>`, and close the conversation with a proposal for the next step:
+**2. Handoff — propose, but do not enter (BS17).** Set the file's status to `<status:closed>` (for a rejected topic to `<status:rejected>`), and close the conversation with a proposal for the next step:
 
 | If the result is… | Proposed next step |
 |---|---|
 | a topic that splits into multiple cycles, in an existing project | `/as-add-cycles brainstorm: NN` — completing the roadmap and populating `cycle-design-input.md` from the brainstorm |
 | a small, well-bounded task | `/as-quick-flow input: <the task in one sentence>` |
+| a very small change that leaves behavior untouched (e.g. a config map), for a POC or a quick intervention | `/as-small-change <the change in one sentence>` — with the warning: it goes outside a cycle, without a spec, a plan and a code review; production code belongs to quick-flow or a full cycle |
 | no project convention yet (greenfield) | `/as-project-setup`, then `/as-add-cycles brainstorm: NN` |
 | the topic hasn't matured | stays `<status:in_progress>`; continuation via `/as-brainstorm let's continue NN` |
+| **we don't do it** (the "we don't do it" alternative won) | the status is `<status:rejected>`; at the end of `## <sec:bs_decisions>` and `## <sec:bs_log>` one line: "rejected: <the reason in one sentence, based on `## <sec:bs_counterarguments>`>". The closing message **proposes no next command** — it gives only the decision and the link of the working file. |
 
-Next to the proposed command, put the line of its description (only that of the offered step): <doc-link:`/as-add-cycles`|skills-and-agents#as-add-cycles> · <doc-link:`/as-quick-flow`|skills-and-agents#as-quick-flow> · <doc-link:`/as-project-setup`|skills-and-agents#as-project-setup>
+Next to the proposed command, put the line of its description (only that of the offered step): <doc-link:`/as-add-cycles`|skills-and-agents#as-add-cycles> · <doc-link:`/as-quick-flow`|skills-and-agents#as-quick-flow> · <doc-link:`/as-small-change`|skills-and-agents#as-small-change> · <doc-link:`/as-project-setup`|skills-and-agents#as-project-setup>
 
 `/as-add-cycles` taking it over is the **bridge**: the raw brainstorm is local and gitignored, while the `cycle-design-input.md` distilled from it goes into a commit. **One bridge, one direction** — `02-write-spec` does not read the brainstorm, it reads `cycle-design-input.md`.
 
@@ -197,10 +202,10 @@ Next to the proposed command, put the line of its description (only that of the 
 ## 7. Quick sequence
 
 1. **Working file.** New session → next free `NN` + slug; continuation → read in the existing file and a 3–5 line summary. Offer `.gitignore` on first run.
-2. **Orientation.** `conventions.md` + `system-overview.md` + `docs-generated/README.md` + `roadmap.md`; by topic `architecture.md` / `design-drift.md`. Codebase exploration with **parallel `researcher` subagents**.
-3. **Conversation.** One question / round · 2–3 alternatives + recommendation · fit to the existing system · don't just agree · don't write code.
+2. **Orientation.** `conventions.md` + `system-overview.md` + `docs-generated/README.md` + `roadmap.md`; by topic `architecture.md` / `design-drift.md`. Codebase exploration with **parallel `as-researcher` subagents**.
+3. **Conversation.** One question / round · 2–3 alternatives + recommendation, always including "we don't do it" · fit to the existing system · don't just agree · don't write code.
 4. **Persistence.** After a substantive round you extend the working file (never rewrite it).
-5. **Closing.** Cycle-split proposal → status `<status:closed>` → handoff to `/as-add-cycles` (or `/as-quick-flow`) — **without entering it**.
+5. **Closing.** Cycle-split proposal and success measure → status `<status:closed>` → handoff to `/as-add-cycles` (or `/as-quick-flow`) — **without entering it**; or rejection: `<status:rejected>`, without a next command.
 
 ---
 

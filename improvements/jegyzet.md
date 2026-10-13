@@ -31,6 +31,12 @@
 
 - drift csak impl után van? 
 - a fix bug skill-ben le kell zárni a github-os issu-et. 
+- hiányzik az asdev-brainst
+- bővíthetőség kitalálása 
+- issue report-ban nem kerülhet ügyfél adat, ezt külön figyelni kell. Legyen egy nézd át az issue-t hogy megfelelő e a szöveg, nincs e benne ügyfél adat, ha jóváhagyod feladom
+- a plan-be kiderül a sepc hiányosság. Hogy térjünk vissza  spec íráshoz? 
+  - ki futtassa? 
+  - honnan tudja a spec író mivel kell bővíteni? 
 
 - olyan skill, ami régi kódot kutat a spec és a plan fázisban? 
 - 

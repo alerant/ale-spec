@@ -34,6 +34,15 @@
 | [`list21.1`](improvement-cycles/improve-list21.1.md) | `list21.1` — A keret fejlesztésének saját skilljei és az `improvements/` mappa | `Master merge kész` (2026-10-10) | `improve-list21.1` | 2026-10-10 | 2026-10-10 `d0a13b4` | — | a `main`-be olvasztva; a release a Felhasználó döntése |
 | [`list22`](improvement-cycles/improve-list22.md) | `list22` — A keretrendszer saját tesztkészlete: minden platform, minden skill és subagent, a telepítő minden ága | `Master merge kész` (2026-10-11) | `improve-list22` | 2026-10-06 | 2026-10-11 `8b598c7` | — | beolvasztva kézzel, a kapu nélkül; az `E10` nyitva |
 
+## spec-kit átvétel
+
+| kör | cím | státusz | branch | kezdet | merge | release | megjegyzés |
+|---|---|---|---|---|---|---|---|
+| [`list-speckit-01`](improvement-cycles/spec-kit-analysis/improvement-cycles/improve-list-speckit-01.md) | `list-speckit-01` — A telepítő: élő hibák, rendrakás, védett frissítés és eltávolítás | `Master merge kész` (2026-10-13) | `speckit-adoption` | 2026-10-13 | — | — | a `main`-be olvasztva a kapu megkerülésével (élő teszt csak hu-hu `claude`-on; a teljes futás elmaradt) |
+| [`list-speckit-02`](improvement-cycles/spec-kit-analysis/improvement-cycles/improve-list-speckit-02.md) | `list-speckit-02` — A tervezési fázisok szövege: kérdések egy szavas válasszal, feltevések, a terv vakfoltjai, ciklus-összefoglaló | `Master merge kész` (2026-10-13) | `speckit-adoption` | 2026-10-13 | — | — | a `main`-be olvasztva a kapu megkerülésével (élő teszt csak hu-hu `claude`-on; a teljes futás elmaradt) |
+| [`list-speckit-03`](improvement-cycles/spec-kit-analysis/improvement-cycles/improve-list-speckit-03.md) | `list-speckit-03` — Rövid projekt-beállítás egy jóváhagyással, és a gépies git-lépések scriptbe | `Master merge kész` (2026-10-13) | `speckit-adoption` | 2026-10-13 | — | — | a `main`-be olvasztva a kapu megkerülésével (élő teszt csak hu-hu `claude`-on; a teljes futás elmaradt) |
+| [`list-speckit-04`](improvement-cycles/spec-kit-analysis/improvement-cycles/improve-list-speckit-04.md) | `list-speckit-04` — Kis feladatok, hibák, ötletek; belépés és dokumentáció | `Master merge kész` (2026-10-13) | `speckit-adoption` | 2026-10-13 | — | — | a `main`-be olvasztva a kapu megkerülésével (élő teszt csak hu-hu `claude`-on; a teljes futás elmaradt) |
+
 **Jelmagyarázat.**
 
 - **státusz** — a kör listájának fejlécéből (``> **Állapot:** `<státusz>` (<dátum>) — <megjegyzés>``); a régi, szabad szövegű fejlécű körökét az `improvements/improvement-history.json` rögzíti. Az öt érték: `Specifikáció alatt` → `Végrehajtásra kész` → `Végrehajtás alatt` → `Végrehajtás kész` → `Master merge kész`.
@@ -42,3 +51,4 @@
 - **merge** — csak `Master merge kész` státusznál: az első fő-ági commit, amely a kör ágának csúcsát (saját ág nélkül a záró commitját) tartalmazza. *(git-kezdet)*: a kör a git-történet kezdete előtt zárult — a tényleges beolvasztás korábbi, a git csak az init commitot ismeri.
 - **release** — az első `v*` címke, amely a merge commitot tartalmazza, a címke dátumával; `—`: beolvasztva, de még kiadatlan (vagy nincs beolvasztva).
 - **megjegyzés** — a fejléc szabad megjegyzése (a régi köröknél a történeti tábláé).
+- **spec-kit átvétel** — a `spec-kit-analysis/improvement-cycles/improve-list-speckit-0N.md` körök; a menetüket a `spec-kit-analysis/prompt.md` vezeti, a közös ág `speckit-adoption`. Itt a `Vázlat` állapot is érvényes (a specifikáció előtt).

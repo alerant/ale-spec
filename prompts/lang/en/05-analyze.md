@@ -84,7 +84,7 @@ is in the "How it would be correct" field._
 
 #### Fix
 
-- **Target phase:** <the earliest affected phase> · **Fixing agent:** <spec-fixer | plan-fixer | tasks-fixer> · **Regenerated phases:** <…> · **What came out:** <one or two sentences>
+- **Target phase:** <the earliest affected phase> · **Fixing agent:** <as-spec-fixer | as-plan-fixer | as-tasks-fixer> · **Regenerated phases:** <…> · **What came out:** <one or two sentences>
 - **Questions:** <the questions asked (`PHASE/Qnn`) and the answers, or "there were none">
 - **Result:** FAIL → Iteration 2
 
@@ -144,12 +144,12 @@ from this; only the orchestrator writes the list. The list of a closed iteration
       **State:** open | being fixed | question (<PHASE>/Q<nn>) | done
 
 <!-- ANCHOR:zaro-uzenet -->
-   **The closing message:** the phase's own sentence, then the output of `phase-close.py` — run it, and pass it on **verbatim**; nothing after it. The script gives the commit line, the link to the description of the next step, the `/clear` prompt and the command, in this order:
+   **The closing message:** the phase's own sentence, then the output of `phase-commit.py` — this call **commits too** (by the rules of the *Phase-closing commit*: the write boundary, secret protection, `cycle-status.md`, the commit with the exact message, the self-check), and the closing tail stands at the end of its output: run it, and pass it on **verbatim**; nothing after it. The tail gives the commit line, the link to the description of the next step, the `/clear` prompt and the command, in this order:
 
    > *"The analysis found the design documents consistent. We can continue with step 6 (implement)."*
 
    ```bash
-   python3 <platform-scripts-mappa>/phase-close.py --phase 05 --result pass --cycle specs/cycle-NN-<cycle-name>
+   python3 <platform-scripts-mappa>/phase-commit.py --phase 05 --cycle specs/cycle-NN-<cycle-name>
    ```
 
    _If the script cannot run, the tail by hand, in the same order:_

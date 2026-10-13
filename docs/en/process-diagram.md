@@ -54,13 +54,13 @@ flowchart TD
         In06(["User Input: starting the implementation of the cycle"]):::userInput
 
         P07["07 — Validation and code review"]:::dev
-        P07_Run{"Running the tests & SonarQube<br/>(test-runner subagent)"}:::decision
-        P07_Review{"Green tests → code review<br/>(reviewer subagent, RV1)"}:::decision
+        P07_Run{"Running the tests & SonarQube<br/>(as-test-runner subagent)"}:::decision
+        P07_Review{"Green tests → code review<br/>(as-reviewer subagent, RV1)"}:::decision
         DocReport["specs/cycle-NN-*/test-report/validate/<br/>validation-report.md<br/>+ round-NN/ (code-review.md, test-review.md, reports, sonar)"]:::doc
-        P07_Check{"Successful? (PASS)<br/>green tests + clean review<br/>+ clean test review (test-reviewer)"}:::decision
+        P07_Check{"Successful? (PASS)<br/>green tests + clean review<br/>+ clean test review (as-test-reviewer)"}:::decision
 
         P08["08 — Doc-sync"]:::dev
-        P08_Plan["doc-sync-planner subagent<br/>→ doc-sync-plan.md (per-file plan<br/>+ finished replacement-text patch)"]:::doc
+        P08_Plan["as-doc-sync-planner subagent<br/>→ doc-sync-plan.md (per-file plan<br/>+ finished replacement-text patch)"]:::doc
         DocGen["docs-generated/ (system-overview, architecture, CHANGELOG, design-drift, README)"]:::doc
         P08_Gate{"Objective consistency gate green?<br/>(DS22 — ds22-gate-check.py<br/>+ TC8 — tc8-gate-check.py)"}:::decision
 
@@ -132,8 +132,8 @@ flowchart TD
     DocReport --> P07_Check
 
     %% The validate self-healing loop (07) — tests AND review in one loop
-    P07_Check -- "FAIL: test / Sonar / DoD / trial deploy" --> P07_Fixer["implement-fixer subagent<br/>(06 fix mode, [validate-loop])<br/>work list: round-NN/validate-task.md"]:::dev
-    P07_Check -- "FAIL: Must Fix finding (MF-NN)" --> P07_RFixer["review-fixer subagent<br/>(06 fix mode, [validate-loop])<br/>work list: round-NN/validate-task.md"]:::dev
+    P07_Check -- "FAIL: test / Sonar / DoD / trial deploy" --> P07_Fixer["as-implement-fixer subagent<br/>(06 fix mode, [validate-loop])<br/>work list: round-NN/validate-task.md"]:::dev
+    P07_Check -- "FAIL: Must Fix finding (MF-NN)" --> P07_RFixer["as-review-fixer subagent<br/>(06 fix mode, [validate-loop])<br/>work list: round-NN/validate-task.md"]:::dev
     P07_Fixer -- "fix done → light round,<br/>then a full confirming round" --> P07
     P07_RFixer -- "fix done → light round,<br/>then a full confirming round + re-review" --> P07
     P07_Fixer -. "escalation / question → to the orchestrator" .-> P07_Classify
@@ -142,7 +142,7 @@ flowchart TD
     P07_Mech -- "the same round again" --> P07
     P07_Check -- "an open Must fix — BEFORE the stop" --> P07_Classify{"VD3b classification: content?<br/>([spec-conflict: DoD-NN] marking · green only by<br/>changing a test/DoD · an uncovered DoD)"}:::decision
     P07_Classify -- "no — and not green after three fix attempts /<br/>a case that cannot be fixed / the drift limit" --> P07_Stop["Loop stops → STOP + failed-validation-NN.md<br/>(a code-level decision → 06; spec-level → a drift;<br/>the drift limit → the user decides on the spec question)"]:::doc
-    P07_Classify -- "yes — a CONTENT error (even after the three attempts):<br/>the correct fix clashes with a DoD-NN,<br/>it would only be green by changing a test/DoD,<br/>or the plan covers no scenario for a DoD" --> P07_Esc["Drift: spec-/plan-drift-NN.md<br/>(awaiting approval) → incorporated in place<br/>→ implement-fixer on the tasks of the drift<br/>(in the PR round only a proposal — not EXHAUSTED)"]:::doc
+    P07_Classify -- "yes — a CONTENT error (even after the three attempts):<br/>the correct fix clashes with a DoD-NN,<br/>it would only be green by changing a test/DoD,<br/>or the plan covers no scenario for a DoD" --> P07_Esc["Drift: spec-/plan-drift-NN.md<br/>(awaiting approval) → incorporated in place<br/>→ as-implement-fixer on the tasks of the drift<br/>(in the PR round only a proposal — not EXHAUSTED)"]:::doc
     P07_Esc -. "after the user's approval:<br/>a full round, the counter restarts" .-> P07
     P07_Stop -. "a code-level decision: 06 continues" .-> P06
 
@@ -161,7 +161,7 @@ flowchart TD
     %% Merge (09) — a failed dev test starts a fix loop (the validating skill into dev-test/); 09 itself starts no subagent
     P09 --> P09_DocCheck
     P09_DocCheck -. "Yes → doc-sync again before the merge (DS23.2)" .-> P08
-    P09_DocCheck -- "No → according to `## Review and merge` in conventions.md" --> Merge["09 — Merge and deploy test (no PR)<br/>bring in main + bump → confirmation (deploy · no · the deploy is skipped)<br/>→ deploy + dev-test (if there is a deploy section)<br/>→ merge (RD8) — no pre-merge test round"]
+    P09_DocCheck -- "No → according to `## Review and merge` in conventions.md" --> Merge["09 — Merge and deploy test (no PR)<br/>bring in main + bump → confirmation (deploy · no · the deploy is skipped)<br/>→ deploy + dev-test (if the deploy is ready)<br/>→ merge (RD8) — no pre-merge test round"]
     P09_DocCheck -- "PR submission: yes" --> MergePR["09a create-pr → 09b merge<br/>bring in main + bump → as-validate into pr-validate/<br/>(the trial deploy through the same project hook, in the CI too)<br/>→ the provider decides on mergeability → merge"]
     Merge -. "dev-test fails → diagnostics (diagnostics.log) → rollback" .-> P09_Loop["fix loop: as-validate into dev-test/<br/>(a full round with a trial deploy, of the bumped version;<br/>shared counter)"]:::dev
     P09_Loop -- "green → deploy + dev-test again" --> Merge

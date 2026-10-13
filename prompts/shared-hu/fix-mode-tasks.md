@@ -1,8 +1,8 @@
-<!-- Forrás-jegyzet: a 04-write-tasks skill Fix-mód szekciója, kiemelve, hogy a
-     tasks-fixer subagent prompt build-time beemelhesse (BD14/b). Egy helyen szerkeszd. -->
+<!-- Forrás-jegyzet: a 04-write-tasks skill Fix-mód szekciója, kiemelve, hogy az
+     as-tasks-fixer subagent prompt build-time beemelhesse (BD14/b). Egy helyen szerkeszd. -->
 ## Fix-mód (analyze-hurok belépő)
 
-> **Mikor aktív:** ezt a szekciót az `05-analyze` önjavító hurka indítja a `tasks-fixer` wrapperen keresztül — **nem** a normál tasks-írás. A bemenet az iteráció task-listájának (`analyze/iter-NN/analyze-task.md`) rád szűrt tételei, nem teljes újrafutás.
+> **Mikor aktív:** ezt a szekciót az `05-analyze` önjavító hurka indítja az `as-tasks-fixer` wrapperen keresztül — **nem** a normál tasks-írás. A bemenet az iteráció task-listájának (`analyze/iter-NN/analyze-task.md`) rád szűrt tételei, nem teljes újrafutás.
 
 > **Skill-beolvasás nem kell:** a fix-módhoz szükséges összes szabály ebben a promptban van — a fázis „Minőségellenőrzés” szekciója is. **Fix-módban ne olvasd be a teljes fázis-skillt** (`04-write-tasks.md`): felesleges, és a teljes fázis újrafuttatására csábít, holott a feladat egy szűk, célzott javítás.
 
@@ -31,7 +31,7 @@ Azt a tételt, amihez **valódi döntés** kell (jellemzően ha a plan hiányoss
 - **minden új task kap `— plan [P-…]` hivatkozást** (egy elsődleges ID; ha több task osztozik egy ID-n, részhatókör-jelöléssel);
 - **a `<sec:plan_coverage>` táblát frissítsd** az új taskokkal — nem maradhat a régi állapotban;
 - **a csoport-fejléc plan-ID listáját** egészítsd ki, ha új szekciót fedő task került a csoportba;
-- ha a plan-fixer **új `[P-…]` szekciót** hozott létre, ahhoz kell hivatkozó task (vagy indokolt sor a táblában);
+- ha az as-plan-fixer **új `[P-…]` szekciót** hozott létre, ahhoz kell hivatkozó task (vagy indokolt sor a táblában);
 - **plan-ID-t soha nem találsz ki**: ha a taskhoz nem tudsz létező ID-t rendelni, az `tasks-questions.md` kérdés.
 
 _(A mechanikus kapu — `analyze-gate-check.py` — ezeket a következő körben úgyis kimutatja; itt olcsóbb helyesen csinálni.)_

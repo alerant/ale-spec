@@ -43,12 +43,20 @@ def branch(pattern):
     return {"type": "branch", "pattern": pattern}
 
 
+def count(path, pattern, min=0, max=None):
+    chk = {"type": "count", "path": path, "pattern": pattern, "min": min}
+    if max is not None:
+        chk["max"] = max
+    return chk
+
+
 CLEAN = {"type": "clean"}
 
 CHAIN = [
     Step(skill="00-project-setup", state="fixture", answers="00-project-setup",
          produces="after-00",
          checks=[file("conventions.md"), file("VERSION"),
+                 grep("conventions.md", r"^\*\*{field:f_conventions_format}:\*\*\s*2\b"),
                  gate("run-tests.py", "--deploy-state", "--conventions", "conventions.md"),
                  gate("run-tests.py", "--lint", "--table-source", "conventions", "--conventions", "conventions.md"),
                  commit(r"00-project-setup"), CLEAN]),
@@ -58,6 +66,7 @@ CHAIN = [
                  file("{cycle}"), commit(r"01-cycles"), CLEAN]),
     Step(skill="02-write-spec", state="after-01", answers="02-write-spec", produces="after-02",
          checks=[field("{cycle}/spec.md", "f_status", "ready_for_plan"),
+                 grep("{cycle}/spec.md", r"^\*\*{field:f_gate}:\*\*[^\n]*--paths-only[^\n]*PASS"),
                  gate("analyze-gate-check.py", "{cycle}", "--temp-only"),
                  gate("analyze-gate-check.py", "{cycle}", "--paths-only"),
                  commit(r"02-spec"), CLEAN]),
@@ -94,6 +103,7 @@ CHAIN = [
                  commit(r"07-validate"), CLEAN]),
     Step(skill="08-doc-sync", state="after-07", answers="08-doc-sync", produces="after-08",
          checks=[file("docs-generated/system-overview.md"), file("docs-generated/architecture.md"),
+                 grep("docs-generated/system-overview.md", r"textkit|slugify"),
                  commit(r"08-doc-sync"), CLEAN]),
     Step(skill="09-merge-deploy-test", state="after-08", answers="09-merge-deploy-test", produces="after-09",
          checks=[branch(r"main"), grep("VERSION", r"^0\.2\.0$"),
@@ -110,10 +120,55 @@ SIDE_CHAIN = [
                  cmd("python3", "-m", "unittest", "discover", "-s", "tests"), CLEAN]),
 ]
 
+# A kérdés-sor egy nyitott kérdésének és a feltevésnek a sorai (mindkét projekt-nyelven).
+Q_ROW = r"^- \[[ x]\] [KQ]\d+ — "
+FT_ROW = r"^- \[[ x]\] FT-\d+ — "
+
 # A láncon kívüli skillek esetei (pillanatképet nem hoznak létre).
 EXTRA = [
+    # A rövid projekt-beállítás: a mag kérdései, a javasolt értékes tábla egy jóváhagyása két
+    # `undecided` sorral (HTTPS, értesítés), és egy hatókörön kívüli kérés, amelyet a `00` nem
+    # hajt végre. A kapuk az `undecided` sort elfogadják (`--allow-undecided`), nélküle a
+    # `--deploy-state` `exit 2`.
+    Step(skill="00-project-setup", variant="mag", state="fixture", answers="00-project-setup-mag",
+         checks=[file("conventions.md"),
+                 grep("conventions.md", r"^\*\*{field:f_conventions_format}:\*\*\s*2\b"),
+                 grep("conventions.md", r"^\*\*{field:f_https_everywhere}:\*\*\s*`?undecided"),
+                 grep("conventions.md", r"^\s*-?\s*\*\*Notification channel:\*\*\s*`?undecided"),
+                 grep("conventions.md", r"\*\*{field:f_branch_naming}[^*]*:\*\*[^\n]*cycle-NN"),
+                 grep("conventions.md", r"Alapértelmezett flow|Default flow", present=False),
+                 gate("sonar_common.py", "check", "conventions.md"),
+                 gate("run-tests.py", "--deploy-state", "--allow-undecided", "--conventions", "conventions.md"),
+                 gate("run-tests.py", "--deploy-state", "--conventions", "conventions.md", expect=2),
+                 gate("run-tests.py", "--lint", "--table-source", "conventions", "--conventions", "conventions.md"),
+                 {"type": "output", "any": [r"/as-project-setup https", r"\$as-project-setup https"]},
+                 {"type": "output", "any": [r"/as-add-cycles", r"/as-quick-flow", r"\$as-add-cycles", r"\$as-quick-flow"]},
+                 cmd("bash", "-c", "git log -1 --name-only --format= | grep -q '^src/' && exit 1 || exit 0"),
+                 commit(r"00-project-setup"), CLEAN]),
+    # A kérdezési kör és a feltevések: hiányos bemenetre a `02` legfeljebb öt kérdést tesz fel,
+    # mindet indokkal és javaslattal, az apróságokat feltevésként; egyetlen `mind ok` válasz
+    # után a spec `Tervezésre kész`, nyitott kérdés és feltevés nélkül.
+    Step(skill="02-write-spec", variant="mind-ok", state="after-01", answers="02-write-spec-mind-ok",
+         prepare="incomplete_input",
+         checks=[field("{cycle}/spec.md", "f_status", "ready_for_plan"),
+                 count("{cycle}/spec-questions.md", Q_ROW, min=1, max=5),
+                 grep("{cycle}/spec-questions.md", r"^- \[ \] [KQ]\d+", present=False),
+                 grep("{cycle}/spec-questions.md", Q_ROW + r"(?![^\n]*(?:javaslat|proposal):)[^\n]*$", present=False),
+                 grep("{cycle}/spec-questions.md", Q_ROW + r"(?![^\n]*(?:Miért számít|Why it matters))[^\n]*$", present=False),
+                 grep("{cycle}/spec.md", r"^## {sec:spec_assumptions}"),
+                 count("{cycle}/spec.md", FT_ROW, min=1),
+                 grep("{cycle}/spec.md", r"^- \[ \] FT-\d+", present=False),
+                 gate("analyze-gate-check.py", "{cycle}", "--temp-only"),
+                 gate("analyze-gate-check.py", "{cycle}", "--paths-only"),
+                 commit(r"02-spec"), CLEAN]),
     Step(skill="brainstorm", state="after-00", answers="brainstorm",
          checks=[{"type": "glob", "path": ".as-brainstorm/brainstorm-*.md", "min": 1}]),
+    # Elvetett brainstorm: a két új szakasz kitöltve, a státusz `Elvetve`, átadás nincs.
+    Step(skill="brainstorm", variant="rejected", state="after-00", answers="brainstorm-rejected",
+         checks=[{"type": "glob", "path": ".as-brainstorm/brainstorm-*.md", "min": 1},
+                 cmd("bash", "-c", "grep -qiE '(Státusz|Status): *\\**(Elvetve|Rejected)' .as-brainstorm/brainstorm-*.md"),
+                 cmd("bash", "-c", "grep -qE '^## (7\\. Ellenérvek|7\\. Counterarguments)' .as-brainstorm/brainstorm-*.md"),
+                 cmd("bash", "-c", "grep -qE '^## (8\\. Miből látszik a siker|8\\. How success shows)' .as-brainstorm/brainstorm-*.md")]),
     Step(skill="cycle-status", state="after-05", args="{cycle}",
          checks=[{"type": "output", "any": [r"cycle-01"]}]),
     Step(skill="export-doc", state="after-08", answers="export-doc",
@@ -125,7 +180,31 @@ EXTRA = [
          checks=[{"type": "glob", "path": ".alespec-issues/[0-9]*.md", "min": 1}]),
     Step(skill="report-bug", state="after-06", answers="report-bug",
          checks=[{"type": "glob", "path": "{cycle}/bugfix-*/bug-report.md", "min": 1},
+                 field("{cycle}/bugfix-01/bug-report.md", "f_status", "bugfix_recorded"),
+                 grep("{cycle}/bugfix-01/bug-report.md", r"^\*\*{field:f_bug_verdict}:\*\*\s*\S"),
+                 grep("{cycle}/bugfix-01/bug-report.md", r"^\*\*{field:f_bug_severity}:\*\*\s*\S"),
                  commit(r"report-bug")]),
+    # „Nem hiba” ítélet: a spec éppen a bejelentett viselkedést írja elő — a hibajegy lezárva
+    # commitolódik, felfüggesztés nincs, a fázisok nem olvassák be.
+    Step(skill="report-bug", variant="not-a-bug", state="after-06", answers="report-bug-not-a-bug",
+         checks=[field("{cycle}/bugfix-01/bug-report.md", "f_status", "bugfix_not_a_bug"),
+                 grep("{cycle}/bugfix-01/bug-report.md",
+                      r"^\*\*{field:f_bug_verdict}:\*\*\s*`?{status:bug_verdict_expected}"),
+                 file("{cycle}/suspended.md", exists=False),
+                 commit(r"report-bug 01"), CLEAN]),
+    # Az apró út: egy dokumentáció-szó, egy jóváhagyás, commit és fast-forward a fő ágra (az
+    # ág törölve, a munkafa tiszta); a méret-őr változatában a túl nagy változás megáll:
+    # nincs commit, a változás a munkafában marad, a záró üzenet a quick-flow-t ajánlja.
+    Step(skill="small-change", state="after-00", answers="small-change",
+         checks=[branch(r"main"), grep("README.md", r"Python 3\.9\+"),
+                 cmd("bash", "-c", "git branch --list '*small-change*' | grep -q . && exit 1 || exit 0"),
+                 cmd("bash", "-c", "git log -1 --format=%s | grep -q \"^Merge branch 'feature/project-setup'\" && exit 1 || exit 0"),
+                 CLEAN]),
+    Step(skill="small-change", variant="size", state="after-00", answers="small-change-size",
+         checks=[branch(r"main"),
+                 cmd("bash", "-c", "git log -1 --format=%s | grep -q \"^Merge branch 'feature/project-setup'\""),
+                 cmd("bash", "-c", "test -n \"$(git status --porcelain README.md)\""),
+                 {"type": "output", "any": [r"/as-quick-flow", r"\$as-quick-flow", r"/as-add-cycles", r"\$as-add-cycles"]}]),
     Step(skill="run-tests", state="after-00", args="unit",
          checks=[{"type": "glob", "path": "test-runs/unit/*/*/results.json", "min": 1}]),
     Step(skill="synchronize-cycle", state="after-05", args="{cycle}", prepare="suspend",
@@ -262,4 +341,29 @@ def suspend(ctx, proj, meta, combo, work):
     return {}
 
 
-PREPARE = {"pr_mode": pr_mode, "open_pr": open_pr, "suspend": suspend}
+DESIGN_INPUT_TEXT = {
+    "en": ("# Cycle 01 — design input\n\n"
+           "- `slugify` gets an optional `max_length` parameter; whether the cut happens at a word "
+           "boundary, and what its default is, is not decided yet.\n"
+           "- The separator character can be set; which values it accepts besides the hyphen, and what "
+           "happens with an invalid separator, is not decided yet.\n"),
+    "hu": ("# Cycle 01 — tervezési bemenet\n\n"
+           "- A `slugify` kapjon egy opcionális `max_length` paramétert; hogy a vágás szóhatáron "
+           "történik-e, és mi az alapértéke, még nincs eldöntve.\n"
+           "- Az elválasztó karakter legyen beállítható; hogy a kötőjelen kívül milyen értéket fogad el, "
+           "és mi történik érvénytelen elválasztónál, még nincs eldöntve.\n"),
+}
+
+
+def incomplete_input(ctx, proj, meta, combo, work):
+    """A ciklus bemenete hiányos: a `cycle-design-input.md` két nyitott viselkedési pontot hoz,
+    hogy a `02` kérdezzen (a fixture alap-bemenete nem ad kérdést)."""
+    cycle = meta["cycle"]
+    (Path(proj) / cycle / "cycle-design-input.md").write_text(DESIGN_INPUT_TEXT[combo.project_lang],
+                                                             encoding="utf-8")
+    t3core.run_git(["add", f"{cycle}/cycle-design-input.md"], cwd=proj)
+    t3core.run_git(["commit", "-q", "-m", f"cycle-{meta.get('cycle_num', '01')}: design input"], cwd=proj)
+    return {}
+
+
+PREPARE = {"pr_mode": pr_mode, "open_pr": open_pr, "suspend": suspend, "incomplete_input": incomplete_input}

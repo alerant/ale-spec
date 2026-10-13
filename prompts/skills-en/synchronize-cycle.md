@@ -7,6 +7,7 @@ output:
   - "the list of the phases to walk again and the first command (branch B)"
 next: as-analyze
 scripts:
+  - "scripts/phase-commit.py"
   - "scripts/cycle-status.py — where the cycle stands, and which bug report waits to be incorporated"
 ---
 # Synchronize cycle — synchronizing a cycle
@@ -69,11 +70,11 @@ _Without a remote use `main`, without `git fetch`; `main` is replaced by the `<f
    - the branch **is pushed, or has a PR** → `git merge origin/main` (rewriting a pushed branch would spoil other people's work).
    **A roadmap conflict is not a question:** if `specs/roadmap.md` is among the conflicting files, first run `python3 <platform-scripts-mappa>/roadmap-merge.py --file specs/roadmap.md` — the script merges the three git versions (common ancestor, the cycle branch, the main branch) cycle section by cycle section, and `git add`s the result (during a rebase too; there again at every stopped commit, then `git rebase --continue`). `exit 0` → the roadmap is resolved; `exit 1` → both sides rewrote the same section substantively: STOP, the script names the section. For the other conflicting files the rule is unchanged.
    On any other conflict **do not invent the resolution**: list the conflicting files, and in an unclear case STOP, the user decides.
-4. **Deleting the marker — committed**, from here on the phase skills do not stop: <!-- INCLUDE:shared/commit-no-ask.md#commit-rule -->
+4. **Deleting the marker — committed**, from then on the phase skills do not stop: <!-- INCLUDE:shared/commit-no-ask.md#commit-rule -->
    ```bash
-   git rm specs/cycle-NN-<cycle-name>/suspended.md
-   git commit -m "cycle-NN: synchronize-cycle"
+   python3 <platform-scripts-mappa>/phase-commit.py --phase synchronize-cycle --cycle specs/cycle-NN-<cycle-name> --no-close
    ```
+   The script deletes `suspended.md`, and commits it (`cycle-NN: synchronize-cycle`); the closing message is given by point 5.
 5. **Handover** — per the section *Handover by where the cycle stands* below.
 
 <!-- INCLUDE:lang/synchronize-cycle.md#zaro-uzenet-a -->

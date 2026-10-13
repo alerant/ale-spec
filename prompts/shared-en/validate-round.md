@@ -14,8 +14,8 @@ The validation may be interrupted at any time. At a restart (a repeated run):
 2. **Stuck resources**: if you experience a port conflict because of test containers or processes stuck from the earlier interrupted run, kill them, or find a new free port in the way described earlier.
 3. **Avoiding a duplicated fix**: the fix worklist is bound to the round (`round-NN/validate-task.md`, in the folder of the failed round). If the list was already made before the interruption, **do not rewrite it and do not open another one next to it** — you continue with its open items (see point 4).
 
-3/b. **The partial findings of an interrupted diagnostician run (RV-INC):** if the previous round was interrupted **during the run of a diagnostician subagent** (`reviewer`, `test-runner`, `analyzer`), the work the subagent had already carried out is typically **not on disk in its entirety** — it writes its report during the run, not with a single closing operation. Before you restart it in the new round:
-   - **Look at the partial artifact.** The `reviewer` writes incrementally (RV-INC): if `<field:f_review_state>` = `<status:review_running>` stands in the header of the review of the interrupted round (`test-report/<val-folder>/round-NN/code-review.md`, for the test review `round-NN/test-review.md`), the items in it are real, only incomplete — **do not discard them and do not overwrite them**.
+3/b. **The partial findings of an interrupted diagnostician run (RV-INC):** if the previous round was interrupted **during the run of a diagnostician subagent** (`as-reviewer`, `as-test-runner`, `as-analyzer`), the work the subagent had already carried out is typically **not on disk in its entirety** — it writes its report during the run, not with a single closing operation. Before you restart it in the new round:
+   - **Look at the partial artifact.** The `as-reviewer` writes incrementally (RV-INC): if `<field:f_review_state>` = `<status:review_running>` stands in the header of the review of the interrupted round (`test-report/<val-folder>/round-NN/code-review.md`, for the test review `round-NN/test-review.md`), the items in it are real, only incomplete — **do not discard them and do not overwrite them**.
    - **Ask the user in one line:** *"Is there any partial finding known from the interrupted `<subagent>` run (from the log or the transcript of the platform) that I should hand over to the new run?"*
    - Hand the entries you receive **and** the findings of the partial artifact over in the input of the new subagent as an **"entries to verify"** block — not as finished findings, but as targeted verification points.
 
@@ -38,7 +38,7 @@ The validation may be interrupted at any time. At a restart (a repeated run):
 | Round type | When | What runs |
 |---|---|---|
 | **A full round** | (a) the **first** round of the phase; (b) the **closing confirming** round | 1. the fast tests → 2. **the static layer: the static checks, Sonar + the code review** (only if 1 is green) → 3. the heavy tests + the regression (only if 1–2 are green) → 3/b. the **trial deploy**, if the cycle affects the deployment (only if 1–3 are green) → 4. the DoD/tasks/report gate, and, if the calling skill has it, the test review at the end |
-| **A quick round** | every round **after a fix**, until it is green | **the complete fast test set** (unit/typecheck) + **exclusively the failed item(s)** that were a heavy test, a static check, Sonar or a review finding — nothing else. For a review item the quick-round run of the `reviewer`: it looks at the open items of the previous round and the diff of the fix, and writes into its own round folder (RV2). **The trial deploy does not run in a quick round** — the next full round confirms the fix of a failed trial deploy |
+| **A quick round** | every round **after a fix**, until it is green | **the complete fast test set** (unit/typecheck) + **exclusively the failed item(s)** that were a heavy test, a static check, Sonar or a review finding — nothing else. For a review item the quick-round run of the `as-reviewer`: it looks at the open items of the previous round and the diff of the fix, and writes into its own round folder (RV2). **The trial deploy does not run in a quick round** — the next full round confirms the fix of a failed trial deploy |
 
 **The course of the loop:**
 
@@ -53,7 +53,7 @@ round 4     full round   → PASS (or FAIL → the loop continues)
 
 1. **A PASS can only be given from a full round** in which the **code review also ran and is clean** (RV1). A green quick round is **not** a validation — after it a full confirming round starts **immediately**, in the same run, without a fix. ("The unit tests were green, it must be fine" → forbidden.)
 2. **A quick round is also ONE round** (VD4a): at its end exactly one `failure-counter.py` entry is produced, with the same item names. After a failed quick round a fix comes the same way, on the same shared counter; a green quick round does not reset the counter.
-3. **If the failure was a heavy test, Sonar or a review finding**, that **one** item has to be confirmed in the quick round as well (for a review item with the quick-round run of the `reviewer`, which looks at the open items of the previous round), that is, it has to be run (otherwise the fix cannot be confirmed) — but only that, not the whole heavy set. Running a single E2E test case also requires bringing up the stack; if this cannot be solved partially (according to the plan only the whole set can be run), then **that round will be full** — mark it so in the report.
+3. **If the failure was a heavy test, Sonar or a review finding**, that **one** item has to be confirmed in the quick round as well (for a review item with the quick-round run of the `as-reviewer`, which looks at the open items of the previous round), that is, it has to be run (otherwise the fix cannot be confirmed) — but only that, not the whole heavy set. Running a single E2E test case also requires bringing up the stack; if this cannot be solved partially (according to the plan only the whole set can be run), then **that round will be full** — mark it so in the report.
 4. **We do not narrow the fast set.** In a quick round the **complete** unit/typecheck suite runs (not only the failed test file) — it costs seconds, but it catches it if the fix broke something elsewhere. Selecting test files is not your business.
 5. **The lifecycle of the stack is unchanged:** every heavy-test run is a clean start + cleanup. With the incremental loop this typically happens only 2× in a validation.
 6. **The type of the round stands in the header of the `## <sec:round> N` block**: `— <status:round_type_full>` or `— <status:round_type_light>` (written by `round-log.py open --type full|quick`). The beginning of the report explains the two types in one sentence — the script writes it when it creates the file.
@@ -75,8 +75,8 @@ specs/cycle-NN-<cycle-name>/test-report/
 │   ├── failure-counter.json      ← the failure counter (written by failure-counter.py — you do not edit it by hand)
 │   ├── failed-validation-01.md   ← a failure description, if the validation waited for a human (numbered, never reused)
 │   ├── round-01/                 ← ALL the artifacts of round 1 (allure/unit/coverage/sonar-report.*, results.json)
-│   │   ├── code-review.md        ← the review of round 1 (RV1) — written by the reviewer, evaluated by you
-│   │   ├── test-review.md        ← the test review — only at the end of the green full round, written by the test-reviewer
+│   │   ├── code-review.md        ← the review of round 1 (RV1) — written by the as-reviewer, evaluated by you
+│   │   ├── test-review.md        ← the test review — only at the end of the green full round, written by the as-test-reviewer
 │   │   ├── validate-task.md      ← the fix worklist — only after a failed round, written by you
 │   │   ├── check-log.md          ← the verifying runs of the fix — written by the fixer agent
 │   │   └── scope-before.json     ← the snapshot before the fix (write-scope-check.py)
@@ -94,7 +94,7 @@ specs/cycle-NN-<cycle-name>/test-report/
 
 - **You do not delete, do not overwrite, do not clean up the folders of earlier rounds.** Every round is kept, the failed ones too — those are exactly the most valuable for tracking down an error.
 - **`validation-report.md` lives in the `test-report/<val-folder>/` folder, next to the rounds** (not in a round folder): this is the report spanning several rounds, written for a human. The failure counter is a separate machine file in the same place (`<val-folder>/failure-counter.json`) — no machine log goes into the report. This way the report, the counter and the round numbering of the local and of the PR round do not get mixed.
-- **Hand the path of the round folder over to the `test-runner`** at every call — the subagent does not guess it, and if it does not get it, it asks back.
+- **Hand the path of the round folder over to the `as-test-runner`** at every call — the subagent does not guess it, and if it does not get it, it asks back.
 
 - **The list above is CLOSED (TR5/c).** Under `test-report/` **only** `implement/`, `validate/`, `pr-validate/` and `dev-test/` (with the report, the counter, the failure descriptions and the `round-NN/` folders in them; under `pr-validate/` on a skip the `skipped.md`) and the legacy `validation-report.md` / `code-review.md` / `ci-code-review.md` / `post-merge/` / `review/` may exist. If you find anything else — especially a folder named `test-report/test-report/` or `test-report/specs/` — that is **the trace of a broken path base, not evidence: delete it**, and re-run the step with the correct base. The rule above about not deleting the folders of earlier rounds applies **exclusively to the `<val-folder>/round-NN/` folders**. The layout guard of `report-gate-check.py` measures this deterministically.
 
@@ -104,7 +104,7 @@ The same folder has **three forms, with three different bases**. The most freque
 
 | Form | Base | Where you use it |
 |---|---|---|
-| `specs/cycle-NN-<cycle-name>/test-report/<val-folder>/round-NN` | repo root | `run-tests.py --round-dir`, the path handed to the `test-runner`, the value of the `{round}` placeholder |
+| `specs/cycle-NN-<cycle-name>/test-report/<val-folder>/round-NN` | repo root | `run-tests.py --round-dir`, the path handed to the `as-test-runner`, the value of the `{round}` placeholder |
 | `test-report/<val-folder>/round-NN` | cycle folder | `report-gate-check.py --report-subdir` |
 | `<val-folder>/round-NN` | `test-report/` | the `<phase-dir>` placeholder or the `REPORT_PHASE_DIR`-style environment variable of the report commands in `conventions.md`, and the `{phase}` placeholder |
 
@@ -112,9 +112,9 @@ The same folder has **three forms, with three different bases**. The most freque
 >
 > The scripts accept and normalize all three forms (they signal it with a `<ui:mk_note_tr5c>` line) — but in the machine table of `<plan-file>` (see the parameter table of the calling skill) the two placeholders (`{round}` / `{phase}`) are **not interchangeable**: `run-tests.py` checks this before the run and stops with `exit 3` on a double prefix.
 
-**The report artifacts are part of the cycle — they do NOT have to be excluded from the diff.** The `git add specs/cycle-NN-<cycle-name>/` deliberately takes in the whole content of `test-report/`: the own report of the test tool (Allure/Playwright HTML, coverage, JUnit XML) is the only evidence about the run that can be opened afterwards. The defense against the size is the single-file HTML (`--single-file`), not the `.gitignore`. If a `test-report/.gitignore` remained from an earlier cycle that excludes the reports, **delete it** — otherwise the TR3 gate looks for a file that never gets into the repo.
+**The report artifacts are part of the cycle — they do NOT have to be excluded from the diff.** The phase-closing commit (`phase-commit.py`) deliberately takes in the whole content of `test-report/`: the own report of the test tool (Allure/Playwright HTML, coverage, JUnit XML) is the only evidence about the run that can be opened afterwards. The defense against the size is the single-file HTML (`--single-file`), not the `.gitignore`. If a `test-report/.gitignore` remained from an earlier cycle that excludes the reports, **delete it** — otherwise the TR3 gate looks for a file that never gets into the repo.
 
-**The reports are mandatory according to the `## <sec:cv_test_reporting>` table of `conventions.md` (TR3)** — the last column of the table is a path **relative to the round folder**. The list is produced by the `test-runner`, and before the PASS a deterministic gate checks it (see "The gate of the mandatory test reports").
+**The reports are mandatory according to the `## <sec:cv_test_reporting>` table of `conventions.md` (TR3)** — the last column of the table is a path **relative to the round folder**. The list is produced by the `as-test-runner`, and before the PASS a deterministic gate checks it (see "The gate of the mandatory test reports").
 
 #### 0/b. OPENING the round in `validation-report.md` (VD9 — mandatory, BEFORE starting the tests)
 
@@ -131,7 +131,7 @@ python3 <platform-scripts-mappa>/round-log.py open \
 
 - The `--timestamp` is a concrete string: get it with a separate `date '+%Y-%m-%d %H:%M'` call and write the printed value in — not `$(date …)` (see the timestamp rule of the loop).
 - The value of `--type` is `full` or `quick` (see "Round types"), the `--trigger` is the trigger of the round in understandable words (the first run of 07-validate / after fix N / a confirming round / the continuation of an interrupted run).
-- The last line of the output is the **`round-subdir:`** — hand this path over to `run-tests.py`, to the `test-runner` and to the report gate.
+- The last line of the output is the **`round-subdir:`** — hand this path over to `run-tests.py`, to the `as-test-runner` and to the report gate.
 - **When continuing an interrupted run** add the `--reuse-open` flag: if the last round is still `in progress`, it does not open a new one.
 - **A re-validation after incorporating a failure description** (the entry recognized it, see the entry of the skill): when opening the first round add the `--revalidation <folder>/failed-validation-NN.md` flag (and if the incorporation built in a drift, `--revalidation-drift drift-NN`) — the script writes into the header of the report and into the first sentence of the verdict of the round why the validation runs again.
 
@@ -160,37 +160,46 @@ This way, even after an interrupted run, it is visible how far it got (see "Hand
 
 **The block is closed by `round-log.py close`** — the mechanical fields (the result, the step lines, the "<sec:round_findings>" table, the DoD table, the header, the `## <sec:closing_summary>`) are written by the script, you only give the free-text parts:
 
+You pass the free text **in a file**, not in a shell argument: write `round-NN/close.json` into the folder of the round with the file-writing tool, then call the script:
+
+```json
+{"steps": ["10:35|checking the test reports|report-gate-check.py …|✓ every required report is there"],
+ "findings": [
+   {"id": "MF-01", "severity": "Must fix", "what": "verifyToken() accepts the expired key as valid — src/auth.ts:42"},
+   {"id": "SG-01", "severity": "Suggested", "what": "the error message is repeated in two places — src/auth.ts:80"},
+   {"id": "DoD-03", "severity": "Must fix", "what": "the correlationId is missing from the response of the /verify endpoint"}],
+ "dod": [{"id": "DoD-01", "result": "✓", "reason": "the token exchange returns 200"},
+         {"id": "DoD-03", "result": "✗", "reason": "the correlationId is missing"}],
+ "decision": "FAIL → fix, then a quick round."}
+```
+
 ```bash
 python3 <platform-scripts-mappa>/round-log.py close \
-  specs/cycle-NN-<cycle-name>/test-report/<val-folder>/validation-report.md \
+  specs/cycle-NN-<cycle-name>/test-report/<val-mappa>/validation-report.md \
   --result FAIL --timestamp "2026-08-10 10:36" \
-  --step "10:35|test report check|report-gate-check.py …|✓ every required report was produced" \
-  --finding "MF-01|Must fix|verifyToken() accepts the expired key as valid — src/auth.ts:42" \
-  --finding "SG-01|Suggested|the error message is repeated in two places — src/auth.ts:80" \
-  --finding "DoD-03|Must fix|the correlationId is missing from the response of the /verify endpoint" \
-  --dod "DoD-01|✓|the token exchange returns 200" --dod "DoD-03|✗|the correlationId is missing" \
-  --decision "FAIL → fix, then a quick round."
+  --findings-file specs/cycle-NN-<cycle-name>/test-report/<val-mappa>/round-NN/close.json
 ```
 
-The fourth field — the `<field:f_state>` — is one of the four forms (on the example of a later round):
+The `state` field of an item — the `<field:f_state>` — is one of the four forms (on the example of a later round):
 
-```bash
-  --finding "MF-04|Must fix|the cache keeps the error too — src/cache.ts:12" \
-  --finding "MF-01|Must fix|verifyToken() accepts the expired key — src/auth.ts:42|<status:finding_open>" \
-  --finding "DoD-03|Must fix|the correlationId is missing|<status:finding_closed> — it went into the response header" \
-  --finding "NH-01|Nice to have|the log message is long|<status:finding_wontfix> — outside the scope of the cycle"
+```json
+{"findings": [
+  {"id": "MF-04", "severity": "Must fix", "what": "the cache keeps the error too — src/cache.ts:12"},
+  {"id": "MF-01", "severity": "Must fix", "what": "verifyToken() accepts the expired key — src/auth.ts:42", "state": "<status:finding_open>"},
+  {"id": "DoD-03", "severity": "Must fix", "what": "the correlationId is missing", "state": "<status:finding_closed> — it went into the response header"},
+  {"id": "NH-01", "severity": "Nice to have", "what": "the log message is long", "state": "<status:finding_wontfix> — outside the scope of the cycle"}]}
 ```
 
-- **`--finding` is every finding of the round**, in one table (`<field:f_an_id>` · `<field:f_severity>` · `<field:f_what_is_wrong>` · `<field:f_state>`): the items of the review (`MF-NN` / `SG-NN` / `NH-NN` — a short sentence, the script puts a link to the review of the round next to it, the complete description stays there), the failed tests (with the verbatim name of the `test-runner`) and the unfulfilled DoD items (`DoD-NN`, with a complete description). The severity is `Must fix` / `Suggested` / `Nice to have`; a failed test and a failed DoD item are `Must fix`.
-- **The `<field:f_state>` is valid at the closing of the round, with four values:** `<status:finding_new>` (this round found it) · `<status:finding_open>` (carried over from an earlier round, it still fails) · `<status:finding_closed> — <what changed>` (fixed in an earlier round, this round confirmed it) · `<status:finding_wontfix> — <reason>` (a `<status:must_fix>` may not get it; the reason goes to the end of the "<field:f_what_is_wrong>" cell). **The 4th field can be omitted:** then — and also when `<status:finding_new>` / `<status:finding_open>` is given — the script decides from the table of the previous round whether it is `<status:finding_new>` or `<status:finding_open>`; both are **open**. The "how many times in a row it has failed" counter stands only on an `<status:finding_open>` `<status:must_fix>` row (from the counter). The state is **not** rewritten after the fix: whether the fix worked is told by the `<status:finding_closed>` row of the next round.
-- **The result of the round follows from the table:** in a FAIL round at least one open (`<status:finding_new>` / `<status:finding_open>`) `Must fix` stands, in a PASS round none — the script checks both, and stops with `exit 1` on a contradiction; the error message names the item and the right form (the 4th field of a closed item: `<status:finding_closed> — <what changed>`).
+- **The `findings` list is every finding of the round**, in one table (`<field:f_an_id>` · `<field:f_severity>` · `<field:f_what_is_wrong>` · `<field:f_state>`): the items of the review (`MF-NN` / `SG-NN` / `NH-NN` — a short sentence, the script puts a link to the review of the round next to it, the complete description stays there), the failed tests (with the verbatim name of the `as-test-runner`) and the unfulfilled DoD items (`DoD-NN`, with a complete description). The severity is `Must fix` / `Suggested` / `Nice to have`; a failed test and a failed DoD item are `Must fix`.
+- **The `<field:f_state>` is valid at the closing of the round, with four values:** `<status:finding_new>` (this round found it) · `<status:finding_open>` (carried over from an earlier round, it still fails) · `<status:finding_closed> — <what changed>` (fixed in an earlier round, this round confirmed it) · `<status:finding_wontfix> — <reason>` (a `<status:must_fix>` may not get it; the reason goes to the end of the "<field:f_what_is_wrong>" cell). **The `state` can be omitted:** then — and also when `<status:finding_new>` / `<status:finding_open>` is given — the script decides from the table of the previous round whether it is `<status:finding_new>` or `<status:finding_open>`; both are **open**. The "how many times in a row it has failed" counter stands only on an `<status:finding_open>` `<status:must_fix>` row (from the counter). The state is **not** rewritten after the fix: whether the fix worked is told by the `<status:finding_closed>` row of the next round.
+- **The result of the round follows from the table:** in a FAIL round at least one open (`<status:finding_new>` / `<status:finding_open>`) `Must fix` stands, in a PASS round none — the script checks both, and stops with `exit 1` on a contradiction; the error message names the item and the right form (the `state` field of a closed item: `<status:finding_closed> — <what changed>`).
 - At a PASS (or in case of a STOP/escalation) add the `--final "PASS"` / `--final "FAIL (stopped)"` / `--final "escalated"` flag: this updates the header and regenerates the `## <sec:closing_summary>` section.
 - The script modifies **only the open block**; it does not touch a closed round — with one exception: after the fix, before the next round is opened, `round-log.py fix` writes the "<sec:round_fixed_items>" table of the closed round, and completes the "<sec:round_verdict>" section with the fixers and the verdict of the two gates after the fix (see step 8 of the self-healing loop). It does not touch the `<field:f_state>` cells of the "<sec:round_findings>" table.
 
-The content expectations of the block (which you fill with the `--step` / `--finding` / `--dod` / `--decision` fields):
+The content expectations of the block (which you fill with the `steps` / `findings` / `dod` / `decision` fields of the file):
 
 1. **The header line**: the result of the round in place of the `— in progress` (`— PASS` / `— FAIL` / `— <status:round_interrupted>`); the type of the round (`<status:round_type_full>` / `<status:round_type_light>`) should stay.
-2. **`### <sec:round_steps>`** — one step is one row, in the order of execution, with the time of the start; in the result first the conclusion, then the **verbatim evidence** of the `test-runner` (the command issued + `X passed / Y failed / Z skipped`); at a **skipped** step the reason (`skipped — step 1 failed`, `skipped — the static layer failed`, `skipped — quick round`, `skipped — the plan does not describe how it runs`).
+2. **`### <sec:round_steps>`** — one step is one row, in the order of execution, with the time of the start; in the result first the conclusion, then the **verbatim evidence** of the `as-test-runner` (the command issued + `X passed / Y failed / Z skipped`); at a **skipped** step the reason (`skipped — step 1 failed`, `skipped — the static layer failed`, `skipped — quick round`, `skipped — the plan does not describe how it runs`).
 3. **`### <sec:round_findings>`** — every finding, according to the table above. There is no separate "failed items" and "code review" section: the result of the review is a row of the step table (a word and a sentence, without listing the items), the items stand in this table.
 4. The **`### <sec:definition_of_done>`** table, the **`### Test reports`**, the **`### Task completion`**, and if there was a fix: the **`### <sec:round_fixed_items>`** (item by item: `<field:f_fixed_item>` · `<field:f_what_changed>` · `<field:f_files>` — `round-log.py fix` writes it from the item-by-item report of the fixing agents, and checks the file list against the files that actually changed according to the write-scope gate).
 5. **`### <sec:round_verdict>`** — the first sentence is written by `close` (`--decision`: why a new round starts, or why the loop stopped / converged); after a fix `fix` completes it with the names of the fixers and the verdict of the two gates (`write-scope`: `CLEAN` / `OUTSIDE`, `contract`: `CLEAN` / `REVIEW` / `SUSPECT`).
@@ -222,8 +231,8 @@ What it measures beyond that:
 |---|---|---|---|
 | The header + the `## <sec:round> N` blocks + the `## <sec:closing_summary>` | `test-report/<val-folder>/validation-report.md` | **you (the orchestrator)**, with `round-log.py` | the event log of the run, one chapter per round, **appended — you NEVER overwrite an earlier round** |
 | the failure counter | `test-report/<val-folder>/failure-counter.json` | **exclusively `failure-counter.py`** | a machine log for the stop (the number of fix attempts) — not part of the report |
-| the review of the round | `test-report/<val-folder>/round-NN/code-review.md` | the `reviewer` | the complete description of the review items — the table of the report refers to it with a short sentence and a link |
-| the test review | `test-report/<val-folder>/round-NN/test-review.md` | the `test-reviewer` (if the calling skill has it) | the complete description of the test items — the table of the report refers to it the same way |
+| the review of the round | `test-report/<val-folder>/round-NN/code-review.md` | the `as-reviewer` | the complete description of the review items — the table of the report refers to it with a short sentence and a link |
+| the test review | `test-report/<val-folder>/round-NN/test-review.md` | the `as-test-reviewer` (if the calling skill has it) | the complete description of the test items — the table of the report refers to it the same way |
 | the fix worklist | `test-report/<val-folder>/round-NN/validate-task.md` | **you**; the fixer agent writes only the tick and the state line | the items of the failed round to be fixed — `tasks.md` is the contract, no fix goes into it |
 | the failure description | `test-report/<val-folder>/failed-validation-NN.md` | **you**, at the stop; its status by the receiving phase and the next green validation | if the validation waits for a human: what failed, why it stopped, in which phase the error may be |
 
@@ -231,7 +240,7 @@ What it measures beyond that:
 
 **When you write:** in every round — this is step **0/b** and step **5.** of the "Validation steps", not a separate ceremony:
 1. **at the beginning of the round (0/b)**: creating the file, if there is none + opening the new `## <sec:round> N` block;
-2. **along the way**: the line of every step (a test-runner call, a gate, the review) into the step table — the same row at the start and at the end, so that the trace is kept even after an interrupted run;
+2. **along the way**: the line of every step (an as-test-runner call, a gate, the review) into the step table — the same row at the start and at the end, so that the trace is kept even after an interrupted run;
 3. **at the end of the round (5.)**: closing the block + updating the header (and, when the phase is closed, the `## <sec:closing_summary>`) — **before running the logging script**, at a PASS and at a FAIL alike;
 4. **after the fix**: the "<sec:round_fixed_items>" table and the completion of the verdict (`round-log.py fix`), before the next round is opened.
 
@@ -245,7 +254,7 @@ What it measures beyond that:
 
 0. **Without codes** — there is no rule code in the titles, the step names, the cells and the summary; the name of the chapter is "<sec:round> N", the table of the fix within the round is "<sec:round_fixed_items>".
 1. **The execution order, with timestamps** — the step table should show what ran, in what order, and **what was left out and why** (e.g. leaving out the heavy tests after failed fast tests). The "<status:skipped>" line is just as important as a step that ran.
-2. **The evidence of the `test-runner` verbatim** — the command issued and the `X passed / Y failed / Z skipped` counts (TR1), after the conclusion. This is what makes it verifiable afterwards that an actual run stood behind the PASS.
+2. **The evidence of the `as-test-runner` verbatim** — the command issued and the `X passed / Y failed / Z skipped` counts (TR1), after the conclusion. This is what makes it verifiable afterwards that an actual run stood behind the PASS.
 2.a **The own report of the test tool in the folder of the round (TR3/TR5)** — the `**Report folder:**` line in the header of the `## <sec:round> N`, the result of the report check in the step table (which artifacts got in, how big they are). The report lives next to the log, in the own folder of the round; the textual log does not substitute for it, and the report does not substitute for the log. **The number of the folder name and the ordinal of the `## <sec:round> N` must match** — this is what makes the failed step and the evidence belonging to it pairable.
 3. **The visibility of the re-runs** — every round is a separate block, and the `## <sec:closing_summary>` lists which items ran several times (this is the answer to the "what ran again" question).
 4. **The findings and their state** — the "<sec:round_findings>" table with every finding, and in the `<field:f_state>` column their state at the closing of the round (`<status:finding_new>` · `<status:finding_open>`, how many times in a row it has failed · `<status:finding_closed>` · `<status:finding_wontfix>`, with a reason). The fate of a `<status:suggested>` and a `<status:nice_to_have>` item is visible here as well.

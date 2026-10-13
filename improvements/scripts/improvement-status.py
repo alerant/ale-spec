@@ -13,7 +13,9 @@ Források, elsőbbségi sorrendben:
 
 A körök listái az `improvements/improvement-cycles/` mappában állnak: `improve-listNN[.M].md`
 (sorszámozott körök) és `bugfix-<ÉÉÉÉ-HH-NN>-<slug>.md` (hibajavítások — külön részben,
-dátum szerint, sorszám nélkül).
+dátum szerint, sorszám nélkül). A spec-kit átvétel körei (`list-speckit-0N`) a
+`spec-kit-analysis/improvement-cycles/` almappában állnak, és a tábla külön részében jelennek
+meg; náluk a `Vázlat` állapot is érvényes (a specifikáció előtti vázlat).
 
 A tábla nem tartalmaz generálási időbélyeget: a `--check` csak tartalmi eltérésre bukik.
 
@@ -45,19 +47,20 @@ from pathlib import Path
 STATUSES = ["Specifikáció alatt", "Végrehajtásra kész", "Végrehajtás alatt",
             "Végrehajtás kész", "Master merge kész"]
 MERGED = "Master merge kész"
+DRAFT = "Vázlat"
 
 STATUS_RE = re.compile(r"^>\s*\*\*Állapot:\*\*[ \t]*`([^`]+)`\s*\((\d{4}-\d{2}-\d{2})\)\s*(?:—\s*(.*?))?\s*$")
 BRANCH_RE = re.compile(r"^>\s*\*\*Branch:\*\*[ \t]*`([^`]+)`\s*$")
 LIST_RE = re.compile(r"^improve-list(\d+(?:\.\d+)?)?\.md$")
 BUGFIX_RE = re.compile(r"^bugfix-(\d{4}-\d{2}-\d{2})-([a-z0-9-]+?)\.md$")
+SPECKIT_RE = re.compile(r"^improve-list-speckit-(\d{2})\.md$")
 BUGFIX_EXCLUDE = ("-tasks.md", "-validation.md", "-notes.md")
 HEADER_LINES = 12
 
 CYCLES_REL = "improvements/improvement-cycles"
+SPECKIT_REL = "improvements/improvement-cycles/spec-kit-analysis/improvement-cycles"
 OUT_REL = "improvements/improvement-status.md"
 HISTORY_REL = "improvements/improvement-history.json"
-# a tábla az `improvements/` gyökerében áll, a listák egy mappával lejjebb
-LINK_PREFIX = "improvement-cycles/"
 
 
 class DataError(Exception):
@@ -102,6 +105,16 @@ def bugfix_files(root):
     return sorted(out)
 
 
+def speckit_files(root):
+    """A spec-kit átvétel körei (`improve-list-speckit-0N.md`) sorszám szerint."""
+    out = []
+    for p in (root / SPECKIT_REL).glob("improve-list-speckit-*.md"):
+        m = SPECKIT_RE.match(p.name)
+        if m:
+            out.append((m.group(1), f"list-speckit-{m.group(1)}", p))
+    return sorted(out)
+
+
 def title_of(path):
     for line in path.read_text(encoding="utf-8").splitlines():
         if line.startswith("# "):
@@ -109,7 +122,7 @@ def title_of(path):
     return "—"
 
 
-def parse_header(path):
+def parse_header(path, allowed=STATUSES):
     """Az új alakú fejléc (státusz, dátum, megjegyzés, branch) — vagy None."""
     lines = path.read_text(encoding="utf-8").splitlines()[:HEADER_LINES]
     status = branch = None
@@ -122,9 +135,9 @@ def parse_header(path):
             branch = b.group(1)
     if status is None:
         return None
-    if status[0] not in STATUSES:
+    if status[0] not in allowed:
         raise DataError(f"{path.name}: ismeretlen státusz a fejlécben: `{status[0]}` "
-                        f"(megengedett: {', '.join(STATUSES)})")
+                        f"(megengedett: {', '.join(allowed)})")
     return {"status": status[0], "date": status[1], "note": status[2], "branch": branch}
 
 
@@ -237,12 +250,14 @@ def tasks_execution_state(list_path):
 def build(root, main):
     g = Git(root, main)
     history = load_history(root)
-    rows, bugfix_rows, warnings = [], [], []
+    rows, bugfix_rows, speckit_rows, warnings = [], [], [], []
     entries = [(rows, key, path, history.get(key)) for _, key, path in list_files(root)]
     entries += [(bugfix_rows, key, path, None) for _, key, path in bugfix_files(root)]
+    entries += [(speckit_rows, key, path, None) for _, key, path in speckit_files(root)]
     for target, key, path, hist in entries:
         rel = path.relative_to(root).as_posix()
-        header = parse_header(path)
+        speckit = target is speckit_rows
+        header = parse_header(path, [DRAFT] + STATUSES if speckit else STATUSES)
         if header:
             src = header
             branch, commit = header["branch"], None
@@ -295,17 +310,19 @@ def build(root, main):
                                 f"minden tétele pipált — elavult fejléc?")
 
         status = f"`{src['status']}`" + (f" ({src['date']})" if src.get("date") else "")
-        target.append([f"[`{key}`]({LINK_PREFIX}{path.name})", title_of(path), status,
+        # a tábla az `improvements/` gyökerében áll: a link a listához onnan relatív
+        link = path.relative_to(root / "improvements").as_posix()
+        target.append([f"[`{key}`]({link})", title_of(path), status,
                        f"`{branch}`" if branch else "—", start, merge, release,
                        src.get("note") or "—"])
-    return rows, bugfix_rows, warnings
+    return rows, bugfix_rows, speckit_rows, warnings
 
 
 def cell(s):
     return s.replace("|", "\\|").replace("\n", " ")
 
 
-def render(rows, bugfix_rows=()):
+def render(rows, bugfix_rows=(), speckit_rows=()):
     out = [
         "# A keret fejlesztési köreinek állapota",
         "",
@@ -327,6 +344,16 @@ def render(rows, bugfix_rows=()):
         ]
         for r in bugfix_rows:
             out.append("| " + " | ".join(cell(c) for c in r) + " |")
+    if speckit_rows:
+        out += [
+            "",
+            "## spec-kit átvétel",
+            "",
+            "| kör | cím | státusz | branch | kezdet | merge | release | megjegyzés |",
+            "|---|---|---|---|---|---|---|---|",
+        ]
+        for r in speckit_rows:
+            out.append("| " + " | ".join(cell(c) for c in r) + " |")
     out += [
         "",
         "**Jelmagyarázat.**",
@@ -347,6 +374,10 @@ def render(rows, bugfix_rows=()):
     if bugfix_rows:
         out.append("- **Hibajavítások** — a `bugfix-<dátum>-<slug>.md` listák, dátum szerint; sorszámot nem"
                    " kapnak, az oszlopok jelentése ugyanaz.")
+    if speckit_rows:
+        out.append("- **spec-kit átvétel** — a `spec-kit-analysis/improvement-cycles/improve-list-speckit-0N.md`"
+                   " körök; a menetüket a `spec-kit-analysis/prompt.md` vezeti, a közös ág `speckit-adoption`."
+                   " Itt a `Vázlat` állapot is érvényes (a specifikáció előtt).")
     out.append("")
     return "\n".join(out)
 
@@ -362,11 +393,11 @@ def main():
     root = Path(args.root).resolve()
 
     try:
-        rows, bugfix_rows, warnings = build(root, args.main)
+        rows, bugfix_rows, speckit_rows, warnings = build(root, args.main)
     except DataError as e:
         print(f"HIBA: {e}", file=sys.stderr)
         return 2
-    text = render(rows, bugfix_rows)
+    text = render(rows, bugfix_rows, speckit_rows)
     for w in warnings:
         print(f"FIGYELMEZTETÉS: {w}", file=sys.stderr)
 

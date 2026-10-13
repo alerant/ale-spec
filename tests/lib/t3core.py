@@ -51,6 +51,13 @@ class Step:
     remote: bool = False              # csupasz `origin` + `gh`-csonk
     timeout: int = 8 * 60
     prepare: str = ""                 # a futás előtti előkészítő lépés neve (`PREPARE`)
+    variant: str = ""                 # ugyanannak a skillnek egy további esete; az eset neve
+                                      # `<skill>.<változat>` (a generátor a változatot nem futtatja)
+
+    @property
+    def case_name(self):
+        """Az eset neve az azonosítóban: a skill, változatnál `<skill>.<változat>`."""
+        return f"{self.skill}.{self.variant}" if self.variant else self.skill
 
 
 def bundle_path(state, lang):
@@ -218,7 +225,11 @@ def run_checks(ctx, step, combo, proj, meta, output=""):
             if not re.search(pattern, r.stdout, re.MULTILINE):
                 problems.append(f"nincs a mintára illeszkedő commit: {pattern!r}")
         elif kind == "output":
-            if not any(re.search(p, output, re.IGNORECASE) for p in chk["any"]):
+            found = any(re.search(p, output, re.IGNORECASE) for p in chk["any"])
+            if chk.get("absent"):
+                if found:
+                    problems.append(f"a kimenetben nem kellene állnia: {' / '.join(chk['any'])}")
+            elif not found:
                 problems.append(f"a kimenetben nincs: {' / '.join(chk['any'])}")
         elif kind == "grep":
             target = Path(proj) / path
@@ -229,6 +240,13 @@ def run_checks(ctx, step, combo, proj, meta, output=""):
             pattern = re.sub(r"\{sec:([a-z0-9_]+)\}", lambda m: re.escape(keys["sections"][m.group(1)]), pattern)
             if bool(re.search(pattern, text, re.MULTILINE | re.IGNORECASE)) != chk.get("present", True):
                 problems.append(f"{path}: {'nincs' if chk.get('present', True) else 'van'} illeszkedés: {chk['pattern']!r}")
+        elif kind == "count":
+            target = Path(proj) / path
+            text = target.read_text(encoding="utf-8") if target.is_file() else ""
+            n = len(re.findall(chk["pattern"], text, re.MULTILINE))
+            if n < chk.get("min", 0) or ("max" in chk and n > chk["max"]):
+                problems.append(f"{path}: {n} illeszkedés a {chk['pattern']!r} mintára "
+                                f"(várt: {chk.get('min', 0)}–{chk.get('max', '∞')})")
         elif kind == "cmd":
             env = dict(os.environ)
             if step.remote:

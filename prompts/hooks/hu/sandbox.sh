@@ -9,7 +9,8 @@
 #
 # Ki hívja, mikor: a validálás teljes köre (helyben és a PR körében) és a PR
 # nélküli ciklusvég javító hurka, ha a ciklus a telepítést érinti, és a
-# `conventions.md` `Próba-telepítés` mezője `homokozó` vagy `helyi klaszter`.
+# `conventions.md` `Próba-telepítés állapota` mezője `ready` (a módja `sandbox` vagy
+# `local-cluster`).
 # A hívás sorrendje: down → up → smoke → (bukáskor) diag → down.
 #
 # Bemenet (környezeti változók, a keret állítja be):

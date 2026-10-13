@@ -8,23 +8,19 @@
   CAUTION: no comment-closing sequence may appear in this leading note.
 -->
 
-<!-- ANCHOR:spec-questions-struktura -->
+<!-- ANCHOR:spec-questions-cim -->
 # Cycle NN: <title> — Spec questions
-
-- [ ] Q01 — [question text]
-- [x] Q02 — [question text] → [decision / short answer]
-- [ ] Q03 — [question text] _(raised by answering Q02)_
 
 <!-- ANCHOR:statusz-megerosites -->
 *"The spec quality check passed and every question is closed. Is the spec ready for planning? If you confirm, I will switch it to `Ready for planning` status."*
 
 <!-- ANCHOR:zaro-uzenet -->
-**The closing message:** the phase's own sentence, then the output of `phase-close.py` — run it, and pass it on **verbatim**; nothing after it. The script gives the commit line, the link to the description of the next step, the `/clear` prompt and the command, in this order:
+**The closing message:** the phase's own sentence, then the output of `phase-commit.py` — this call **commits too** (by the rules of the *Phase-closing commit*: the write boundary, secret protection, `cycle-status.md`, the commit with the exact message, the self-check), and the closing tail stands at the end of its output: run it, and pass it on **verbatim**; nothing after it. The tail gives the commit line, the link to the description of the next step, the `/clear` prompt and the command, in this order:
 
 > *"The spec is done. We can continue with step 3 (plan)."*
 
 ```bash
-python3 <platform-scripts-mappa>/phase-close.py --phase 02 --result pass --cycle specs/cycle-NN-<cycle-name>
+python3 <platform-scripts-mappa>/phase-commit.py --phase 02 --cycle specs/cycle-NN-<cycle-name>
 ```
 
 _If the script cannot run, the tail by hand, in the same order:_

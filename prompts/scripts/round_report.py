@@ -13,7 +13,7 @@ egyetlen hely, ahol a szerkezet olvasása le van írva:
   · a kör „Megállapítások" táblája: `Azonosító | Súlyosság | Mi a baj | Mi lett vele`;
   · a kör review-ja: `test-report/<mappa>/round-NN/code-review.md`, a három
     címke szerinti szakaszokkal (`MF-NN` · `SG-NN` · `NH-NN`);
-  · a tesztek átnézése (a `test-reviewer`, csak zöld teljes körben):
+  · a tesztek átnézése (az `as-test-reviewer`, csak zöld teljes körben):
     `test-report/<mappa>/round-NN/test-review.md` (`TMF-NN` · `TSG-NN` · `TNH-NN`);
   · a kör javítási munkalistája: `test-report/<mappa>/round-NN/validate-task.md`.
 

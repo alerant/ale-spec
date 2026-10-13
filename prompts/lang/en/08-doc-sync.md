@@ -36,14 +36,8 @@ _Did not run in this cycle (therefore not a candidate): `<test>` — `<why>`._
   2. The same with an empty body.
 - **Expected result:** for step 1 `201` + `{"processInstanceId": "<uuid>"}`; for step 2 `400` + the `MISSING_BODY` errorCode.
 
-<!-- ANCHOR:doc-sync-questions-struktura -->
+<!-- ANCHOR:doc-sync-questions-cim -->
 # Cycle NN: <title> — Doc-sync questions
-
-_As an answer the number of the question and the letter of the chosen option are enough; `ok` = the proposal._
-
-- [ ] Q01 — [question text] · (a) … · (b) … · proposal: (a), because …
-- [x] Q02 — [question text] → [decision / short answer]
-- [ ] Q03 — [question text] _(raised by Q02)_
 
 <!-- ANCHOR:DS10-doc-sync-plan-vaz -->
 - [ ] <file> — <operation: reconciliation | new | no action> — <what exactly> (scope: <flow/component>)
@@ -242,13 +236,16 @@ _The items are grouped **per category** (following the category dictionary of `c
 <!-- ANCHOR:DS21-readme-index-vaz -->
 - `<file name>` — <one-line description: what it is, who writes it and when>
 
+<!-- ANCHOR:bootstrap-valasztas -->
+*"`docs-generated/` does not exist yet, so it has to be put together once now. There are two routes: **(a) describing the whole system from the code** — the planner walks the codebase too, and describes every component of the system (a bigger piece of work, approved per capability); **(b) only the cycle** — the documentation describes only what the cycles of the roadmap describe, the rest stated as \"not described yet\". My recommendation: **<(a) | (b)>**, because <one sentence: the codebase holds more code than the roadmap describes (e.g. `<module>`) | the cycles of the roadmap cover the code>. Which do you choose?"*
+
 <!-- ANCHOR:zaro-uzenet -->
-   **The closing message:** the phase's own sentence, then the output of `phase-close.py` — run it, and pass it on **verbatim**; nothing after it. The script gives the commit line, the link to the description of the next step, the `/clear` prompt and the command, in this order:
+   **The closing message:** the phase's own sentence, then the output of `phase-commit.py` — this call **commits too** (by the rules of the *Phase-closing commit*: the write boundary, secret protection, `cycle-status.md`, the commit with the exact message, the self-check), and the closing tail stands at the end of its output: run it, and pass it on **verbatim**; nothing after it. The tail gives the commit line, the link to the description of the next step, the `/clear` prompt and the command, in this order:
 
    > *"The documentation is in sync with the implemented system, the consistency gate is green. We can continue with step 9: review & merge (09)."*
 
    ```bash
-   python3 <platform-scripts-mappa>/phase-close.py --phase 08 --result pass --cycle specs/cycle-NN-<cycle-name>
+   python3 <platform-scripts-mappa>/phase-commit.py --phase 08 --cycle specs/cycle-NN-<cycle-name>
    ```
 
    _If the script cannot run, the tail by hand, in the same order:_

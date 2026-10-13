@@ -11,7 +11,7 @@ load helpers
 @test "T1-001 --platform claude: telepít, a fa a helyén" {
   install_ok --platform claude --prompt-lang en --project-lang hu
   [ -f "$PROJ/.claude/skills/as-07-validate/SKILL.md" ]
-  [ -f "$PROJ/.claude/agents/reviewer.md" ]
+  [ -f "$PROJ/.claude/agents/as-reviewer.md" ]
   [ -f "$PROJ/.claude/scripts/lang-keys.json" ]
   [ ! -d "$PROJ/.ci" ]
 }
@@ -33,26 +33,26 @@ load helpers
 # @case T1-004 switches=--platform platforms=codex
 @test "T1-004 --platform codex" {
   install_ok --platform codex
-  [ -f "$PROJ/.codex/agents/reviewer.toml" ]
+  [ -f "$PROJ/.codex/agents/as-reviewer.toml" ]
   [ -f "$PROJ/.agents/skills/as-07-validate/SKILL.md" ]
 }
 
 # @case T1-005 switches=--platform platforms=antigravity
 @test "T1-005 --platform antigravity" {
   install_ok --platform antigravity
-  [ -f "$PROJ/.agents/agents/reviewer/agent.md" ]
+  [ -f "$PROJ/.agents/agents/as-reviewer/agent.md" ]
 }
 
 # @case T1-006 switches=--platform platforms=cursor
 @test "T1-006 --platform cursor" {
   install_ok --platform cursor
-  [ -f "$PROJ/.cursor/agents/reviewer.md" ]
+  [ -f "$PROJ/.cursor/agents/as-reviewer.md" ]
 }
 
 # @case T1-007 switches=--platform platforms=copilot
 @test "T1-007 --platform copilot" {
   install_ok --platform copilot
-  [ -f "$PROJ/.github/agents/reviewer.agent.md" ]
+  [ -f "$PROJ/.github/agents/as-reviewer.agent.md" ]
   [ -f "$PROJ/.github/skills/as-07-validate/SKILL.md" ]
 }
 
@@ -67,7 +67,7 @@ load helpers
 # @case T1-009 switches=--platform,--force platforms=antigravity-legacy
 @test "T1-009 --platform antigravity-legacy --force → agent.json" {
   install_ok --platform antigravity-legacy --force
-  [ -f "$PROJ/.agents/agents/reviewer/agent.json" ]
+  [ -f "$PROJ/.agents/agents/as-reviewer/agent.json" ]
 }
 
 # ── a nyelvek ────────────────────────────────────────────────────────────────
@@ -130,21 +130,31 @@ load helpers
   assert_output_has "A megadott célprojekt nem létezik:"
 }
 
-# @case T1-018 switches=--force errors="Már létezik:"
-@test "T1-018 második telepítés --force nélkül → exit 1, érintetlen" {
+# @case T1-018 switches=--force errors="Helyben módosított keretfájlok: nem interaktív módban nem írom felül őket." platforms=copilot
+@test "T1-018 helyben módosított keretfájl: --force nélkül megáll, a fájl nevével, érintetlen" {
+  install_ok --platform claude
+  # a változatlan fa újratelepítése nem kérdez és nem áll meg
   install_ok --platform claude
   echo "saját" > "$PROJ/.claude/skills/as-version/SKILL.md"
   run "$INSTALL" --platform claude --path "$PROJ"
   assert_status 1
-  assert_output_has "Már létezik:"
+  assert_output_has "Helyben módosított keretfájlok: nem interaktív módban nem írom felül őket."
+  assert_output_has ".claude/skills/as-version/SKILL.md"
   grep -qx "saját" "$PROJ/.claude/skills/as-version/SKILL.md"
+  # a megosztott keretfájl (a Claude nyilvántartásában) módosítva: a Copilot első telepítése is megáll
+  echo "saját" > "$PROJ/.alespec-secrets/README.md"
+  run "$INSTALL" --platform copilot --path "$PROJ"
+  assert_status 1
+  assert_output_has ".alespec-secrets/README.md"
+  [ ! -e "$PROJ/.github/alespec-install.json" ]
 }
 
 # @case T1-019 switches=--force
-@test "T1-019 második telepítés --force-szal → felülír" {
+@test "T1-019 helyben módosított keretfájl --force-szal: felülírja, a napló kiírja" {
   install_ok --platform claude
   echo "saját" > "$PROJ/.claude/skills/as-version/SKILL.md"
   install_ok --platform claude --force
+  assert_output_has "Felülírva (helyben módosított keretfájl): .claude/skills/as-version/SKILL.md"
   ! grep -qx "saját" "$PROJ/.claude/skills/as-version/SKILL.md"
 }
 
@@ -367,11 +377,12 @@ load helpers
 }
 
 # @case T1-053
-@test "T1-053 history: a legutóbbi hely előre kitöltve, a megszűnt hely jelezve" {
+@test "T1-053 history: Enter = a legutóbbi hely; a megszűnt hely jelezve" {
   printf 'LAST_PROJECT_PATH=%s\n' "$PROJ" > "$SRC/history"
-  run bash -c "printf '%s\n' '$PROJ' 4 '' '' '' | '$INSTALL'"
+  run bash -c "printf '%s\n' '' 4 '' '' '' | '$INSTALL'"
   assert_status 0
-  assert_output_has "Legutóbbi telepítés helye előre kitöltve"
+  assert_output_has "Legutóbbi telepítés helye: $PROJ"
+  [ -d "$PROJ/.claude/skills" ]
   printf 'LAST_PROJECT_PATH=%s\n' "$PROJ/torolve" > "$SRC/history"
   rm -rf "$PROJ/.claude"
   run bash -c "printf '%s\n' '$PROJ' 4 '' '' '' | '$INSTALL'"
@@ -392,7 +403,7 @@ load helpers
   run bash -c "printf '%s\n' '$PROJ' 2 n 9 2 i '' '' '' | '$INSTALL'"
   assert_status 0
   assert_output_has "Kérlek válassz 1-7 közötti számot."
-  [ -f "$PROJ/.agents/agents/reviewer/agent.json" ]
+  [ -f "$PROJ/.agents/agents/as-reviewer/agent.json" ]
 }
 
 # @case T1-056
@@ -421,12 +432,12 @@ load helpers
 }
 
 # @case T1-059 errors="Telepítés megszakítva."
-@test "T1-059 interaktív ütközés: kihagyás, megszakítás, felülírás" {
+@test "T1-059 interaktív, helyben módosított keretfájl: megtartás, megszakítás, felülírás" {
   install_ok --platform claude
   echo "saját" > "$PROJ/.claude/skills/as-version/SKILL.md"
-  run bash -c "printf '%s\n' '$PROJ' 4 '' '' '' k | '$INSTALL'"
+  run bash -c "printf '%s\n' '$PROJ' 4 '' '' '' t | '$INSTALL'"
   assert_status 0
-  assert_output_has "Telepítés kihagyva"
+  assert_output_has "Megtartva (helyben módosított keretfájl): .claude/skills/as-version/SKILL.md"
   grep -qx "saját" "$PROJ/.claude/skills/as-version/SKILL.md"
   run bash -c "printf '%s\n' '$PROJ' 4 '' '' '' m | '$INSTALL'"
   assert_status 1
@@ -446,7 +457,7 @@ load helpers
   assert_status 1
   assert_output_has "Telepítés megszakítva."
   install_ok --platform codex --force
-  [ -f "$PROJ/.codex/agents/reviewer.toml" ]
+  [ -f "$PROJ/.codex/agents/as-reviewer.toml" ]
 }
 
 # @case T1-061 errors="Telepítés megszakítva. Töröld vagy nevezd át a .codex fájlt, majd futtasd újra." platforms=codex
@@ -460,14 +471,39 @@ load helpers
   [ -d "$PROJ/.codex/agents" ]
 }
 
-# @case T1-062 errors="Hiba történt a fájlok másolása során!"
-@test "T1-062 Python nélkül → a telepítő megáll" {
+# @case T1-062 errors="A Python túl régi vagy nem futtatható|A Python nem található a rendszeren! A keret legalább Python 3.9-et kér (python3)."
+@test "T1-062 Python nélkül (vagy nem futtatható Pythonnal) → a telepítő megáll" {
   mkdir -p "$BATS_TEST_TMPDIR/bin"
   printf '#!/bin/sh\nexit 127\n' > "$BATS_TEST_TMPDIR/bin/python3"
   chmod +x "$BATS_TEST_TMPDIR/bin/python3"
   run env PATH="$BATS_TEST_TMPDIR/bin:$PATH" "$INSTALL" --platform claude --path "$PROJ"
   assert_status 1
-  assert_output_has "Hiba történt a fájlok másolása során!"
+  assert_output_has "A Python túl régi vagy nem futtatható"
+  mkdir -p "$BATS_TEST_TMPDIR/empty"
+  ln -sf "$(command -v bash)" "$BATS_TEST_TMPDIR/empty/bash"
+  for t in dirname cat sed grep tr mkdir uname printf; do
+    p="$(command -v "$t" 2>/dev/null)" && ln -sf "$p" "$BATS_TEST_TMPDIR/empty/$t"
+  done
+  run env PATH="$BATS_TEST_TMPDIR/empty" "$INSTALL" --platform claude --path "$PROJ"
+  assert_status 1
+  assert_output_has "A Python nem található a rendszeren!"
+}
+
+# @case T1-063 errors="A Python túl régi vagy nem futtatható"
+@test "T1-063 a 3.8-as Python elutasítva, a minimum megnevezve" {
+  mkdir -p "$BATS_TEST_TMPDIR/bin"
+  printf '#!/bin/sh\necho 3.8\nexit 1\n' > "$BATS_TEST_TMPDIR/bin/python3"
+  chmod +x "$BATS_TEST_TMPDIR/bin/python3"
+  run env PATH="$BATS_TEST_TMPDIR/bin:$PATH" "$INSTALL" --platform claude --path "$PROJ"
+  assert_status 1
+  assert_output_has "python3: 3.8"
+  assert_output_has "legalább Python 3.9"
+}
+
+# @case T1-064 platforms=claude
+@test "T1-064 a működő Python választva, a telepített fában a hívás-előtagja" {
+  install_ok --platform claude
+  grep -rq 'python3 .claude/scripts/' "$PROJ/.claude/skills"
 }
 
 # ── a CI-belépők (tokenköltség nélkül) ───────────────────────────────────────
@@ -553,4 +589,231 @@ load helpers
   run env PATH="${BATS_TEST_TMPDIR}/bin:${PATH}" bash .ci/ci-run-skill.sh as-create-pr specs/cycle-01-x
   assert_status 0
   [ "$(cat prompt.txt)" = "/as-create-pr input: @specs/cycle-01-x" ]
+}
+
+# ── a git nélküli forrás verziója ────────────────────────────────────────────
+
+# @case T1-080
+@test "T1-080 git nélküli forrás: a VERSION-ből, kitöltetlenül unknown" {
+  install_ok --platform claude
+  grep -q '"version": "unknown"' "$PROJ/.claude/alespec-install.json"
+  ( cd "$SRC" && git init -q && git add -A && git -c user.name=t -c user.email=t@t commit -qm x \
+      && git -c user.name=t -c user.email=t@t tag -a v9.9.9 -m v9.9.9 )
+  ARCH="${BATS_TEST_TMPDIR}/arch"
+  mkdir -p "$ARCH"
+  ( cd "$SRC" && git archive HEAD ) | tar -C "$ARCH" -xf -
+  [ "$(cat "$ARCH/VERSION")" = "v9.9.9" ]
+  run "$ARCH/install.sh" --platform claude --path "$PROJ" --force
+  assert_status 0
+  grep -q '"version": "v9.9.9"' "$PROJ/.claude/alespec-install.json"
+}
+
+# ── a fájllista: módosítás, takarítás, eltávolítás, ütközés, több platform ──────
+
+# A platform nyilvántartásának egy mezője (Python, JSON-útvonallal).
+reg() {
+  python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); print(eval("d"+sys.argv[2]))' "$PROJ/$1" "$2"
+}
+
+# @case T1-081 ci=claude-code
+@test "T1-081 a nyilvántartás fájllistája: minden keretfájl helyes sha256-tal; a projekt- és a közös fájl nincs benne" {
+  install_ok --platform claude --sdd-mode centralized --ci-agent claude-code
+  run python3 - "$PROJ" <<'PY'
+import hashlib, json, pathlib, sys
+root = pathlib.Path(sys.argv[1])
+d = json.loads((root / ".claude/alespec-install.json").read_text())
+assert d["schema"] == 2, d.get("schema")
+files = d["files"]
+for rel, h in files.items():
+    assert hashlib.sha256((root / rel).read_bytes()).hexdigest() == h, rel
+on_disk = {p.relative_to(root).as_posix() for p in (root / ".claude").rglob("*") if p.is_file()}
+missing = on_disk - set(files) - {".claude/alespec-install.json", ".claude/settings.json"}
+assert not missing, missing
+for rel in (".alespec-secrets/README.md", ".alespec-env/README.md", ".ci/ci-run-skill.sh"):
+    assert rel in files, rel
+for rel in (".alespec-hooks/sandbox.sh", ".claude/settings.json", ".gitignore"):
+    assert rel not in files, rel
+print("ok")
+PY
+  assert_status 0
+}
+
+# @case T1-082 ci=claude-code platforms=copilot
+@test "T1-082 a forrásból megszűnt keretfájl: törlődik; módosítva marad; a másik platformé nem törlődik" {
+  install_ok --platform claude --sdd-mode centralized --ci-agent claude-code
+  install_ok --platform copilot --sdd-mode centralized --ci-agent claude-code
+  echo "# saját" >> "$PROJ/.claude/scripts/round-log.py"
+  rm "$SRC/prompts/scripts/round-log.py" "$SRC/prompts/scripts/dod-check.py" "$SRC/prompts/ci/ci-status.sh"
+  install_ok --platform claude --sdd-mode centralized --ci-agent claude-code
+  assert_output_has "Eltávolítva (a forrásból megszűnt keretfájl): .claude/scripts/dod-check.py"
+  assert_output_has "Elárvult, helyben módosított keretfájl"
+  [ ! -e "$PROJ/.claude/scripts/dod-check.py" ]
+  [ -f "$PROJ/.claude/scripts/round-log.py" ]
+  # a .ci/ci-status.sh a Copilot nyilvántartásában is áll: marad, csak a Claude listájából kerül ki
+  [ -f "$PROJ/.ci/ci-status.sh" ]
+  [ "$(reg .claude/alespec-install.json "['files'].get('.ci/ci-status.sh')")" = "None" ]
+  [ "$(reg .github/alespec-install.json "['files'].get('.ci/ci-status.sh') is not None")" = "True" ]
+}
+
+# @case T1-083 switches=--uninstall ci=claude-code platforms=copilot errors="Nincs mit eltávolítani"
+@test "T1-083 --uninstall: a változatlan keretfájl törlődik; a módosított, a megosztott és a projekt fájljai maradnak" {
+  install_ok --platform claude --sdd-mode centralized --ci-agent claude-code
+  install_ok --platform copilot --sdd-mode centralized --ci-agent claude-code
+  echo "saját" >> "$PROJ/.claude/skills/as-version/SKILL.md"
+  echo "titok" > "$PROJ/.alespec-secrets/token"
+  run "$INSTALL" --uninstall --platform claude --path "$PROJ"
+  assert_status 0
+  assert_output_has "Megmaradt — helyben módosított keretfájl"
+  [ ! -e "$PROJ/.claude/alespec-install.json" ]
+  [ ! -e "$PROJ/.claude/skills/as-07-validate" ]
+  [ -f "$PROJ/.claude/skills/as-version/SKILL.md" ]
+  [ -f "$PROJ/.alespec-secrets/README.md" ]
+  [ -f "$PROJ/.ci/ci-run-skill.sh" ]
+  run "$INSTALL" --uninstall --platform copilot --path "$PROJ"
+  assert_status 0
+  [ ! -e "$PROJ/.github" ]
+  [ ! -e "$PROJ/.alespec-secrets/README.md" ]
+  [ ! -e "$PROJ/.ci" ]
+  [ -f "$PROJ/.alespec-secrets/token" ]
+  [ -f "$PROJ/.alespec-hooks/sandbox.sh" ]
+  grep -qx '.alespec-secrets/\*' "$PROJ/.gitignore"
+  grep -q 'Read(./.alespec-secrets/\*\*)' "$PROJ/.claude/settings.json"
+  run "$INSTALL" --uninstall --platform copilot --path "$PROJ"
+  assert_status 1
+  assert_output_has "Nincs mit eltávolítani"
+}
+
+# @case T1-084 errors="Ütköző fájlok: a keret a projekt saját fájljait nem írja felül, --force mellett sem."
+@test "T1-084 ütköző projektfájl a keret helyén: nem interaktívan megáll, --force-szal is; interaktívan kihagyható" {
+  # a projekt saját, előtag nélküli `reviewer.md`-je nem ütközik a keret `as-reviewer.md`-jével
+  mkdir -p "$PROJ/.claude/agents"
+  echo "saját" > "$PROJ/.claude/agents/reviewer.md"
+  install_ok --platform claude
+  grep -qx "saját" "$PROJ/.claude/agents/reviewer.md"
+  rm -rf "$PROJ/.claude"
+  mkdir -p "$PROJ/.claude/agents"
+  echo "saját" > "$PROJ/.claude/agents/as-reviewer.md"
+  run "$INSTALL" --platform claude --path "$PROJ"
+  assert_status 1
+  assert_output_has "Ütköző fájlok: a keret a projekt saját fájljait nem írja felül, --force mellett sem."
+  assert_output_has ".claude/agents/as-reviewer.md"
+  run "$INSTALL" --platform claude --path "$PROJ" --force
+  assert_status 1
+  [ ! -e "$PROJ/.claude/alespec-install.json" ]
+  run bash -c "printf '%s\n' '$PROJ' 4 '' '' '' m | '$INSTALL'"
+  assert_status 1
+  assert_output_has "Telepítés megszakítva."
+  run bash -c "printf '%s\n' '$PROJ' 4 '' '' '' k | '$INSTALL'"
+  assert_status 0
+  assert_output_has "Kihagyva (a projekt saját fájljai"
+  grep -qx "saját" "$PROJ/.claude/agents/as-reviewer.md"
+  [ "$(reg .claude/alespec-install.json "['files'].get('.claude/agents/as-reviewer.md')")" = "None" ]
+}
+
+# @case T1-085 ci=claude-code errors="Régi telepítés (nincs fájllista): töröld a fenti keret-mappákat, majd telepíts újra."
+@test "T1-085 régi, fájllista nélküli telepítés: megáll a teendővel, semmit nem ír (centralizált --force mellett is)" {
+  install_ok --platform claude
+  python3 - "$PROJ/.claude/alespec-install.json" <<'PY'
+import json, sys
+d = json.load(open(sys.argv[1])); d.pop("schema"); d.pop("files")
+json.dump(d, open(sys.argv[1], "w"))
+PY
+  before="$(cd "$PROJ" && find . -type f -exec sha256sum {} + | sort)"
+  run "$INSTALL" --platform claude --path "$PROJ" --force --sdd-mode centralized --ci-agent claude-code
+  assert_status 1
+  assert_output_has "Régi telepítés (nincs fájllista): töröld a fenti keret-mappákat, majd telepíts újra."
+  assert_output_has ".claude/skills"
+  run bash -c "printf '%s\n' '$PROJ' 4 '' '' '' | '$INSTALL'"
+  assert_status 1
+  assert_output_has "Régi telepítés"
+  [ "$(cd "$PROJ" && find . -type f -exec sha256sum {} + | sort)" = "$before" ]
+  # az ütköző projektfájl a centralizált --force-os újratelepítést is megállítja
+  rm -rf "$PROJ/.claude"
+  mkdir -p "$PROJ/.claude/agents"
+  echo "saját" > "$PROJ/.claude/agents/as-reviewer.md"
+  run "$INSTALL" --platform claude --path "$PROJ" --force --sdd-mode centralized --ci-agent claude-code
+  assert_status 1
+  assert_output_has "Ütköző fájlok"
+}
+
+# @case T1-086 ci=claude-code,cursor platforms=claude,antigravity,copilot,codex
+@test "T1-086 több platform egy projektben: egymás után ütközés nélkül; a megosztott keretfájl hash-e mindenhol azonos" {
+  # a régi telepítés keret-mappáinak törlése után megmaradt README-k nem állítják meg
+  mkdir -p "$PROJ/.alespec-secrets"
+  echo "régi README" > "$PROJ/.alespec-secrets/README.md"
+  for p in claude antigravity copilot; do
+    run "$INSTALL" --platform "$p" --path "$PROJ" --sdd-mode centralized --ci-agent claude-code
+    assert_status 0
+  done
+  for d in .claude .agents .github; do
+    run python3 "$PROJ/$d/scripts/alespec-version.py" --verify
+    assert_status 0
+  done
+  for f in .alespec-secrets/README.md .ci/ci-run-skill.sh; do
+    a="$(reg .claude/alespec-install.json "['files']['$f']")"
+    [ "$a" = "$(reg .agents/alespec-install.json "['files']['$f']")" ]
+    [ "$a" = "$(reg .github/alespec-install.json "['files']['$f']")" ]
+  done
+  # egy eltérő CI-ágens felülírja a megosztott belépőt, naplósorral, és mindenhol az új hash áll
+  run "$INSTALL" --platform claude --path "$PROJ" --sdd-mode centralized --ci-agent cursor
+  assert_status 0
+  assert_output_has "Megosztott keretfájl új tartalommal (a többi platform nyilvántartásában is frissítve): .ci/ci-run-skill.sh"
+  new="$(sha256sum "$PROJ/.ci/ci-run-skill.sh" | cut -d' ' -f1)"
+  [ "$(reg .agents/alespec-install.json "['files']['.ci/ci-run-skill.sh']")" = "$new" ]
+  [ "$(reg .github/alespec-install.json "['files']['.ci/ci-run-skill.sh']")" = "$new" ]
+  # Codex az Antigravity után (a kizárás --force-szal átlépve): a közös .agents/skills/ utak
+  # kikerülnek az Antigravity listájából, és nála hiányzóként állnak
+  run "$INSTALL" --platform codex --path "$PROJ" --force --sdd-mode centralized --ci-agent cursor
+  assert_status 0
+  [ "$(reg .agents/alespec-install.json "['files'].get('.agents/skills/as-version/SKILL.md')")" = "None" ]
+  [ "$(reg .agents/alespec-install.json "['displaced'].count('.agents/skills/as-version/SKILL.md')")" = "1" ]
+  run python3 "$PROJ/.agents/scripts/alespec-version.py" --verify
+  assert_status 1
+  assert_output_has "hiányzik (egy másik platform telepítése felülírta): .agents/skills/as-version/SKILL.md"
+  # és fordítva: Antigravity a Codex után — a Codex listájából kerülnek ki; az Antigravity
+  # eltávolítása után a Codex újratelepítése visszahozza a skilljeit
+  run "$INSTALL" --platform antigravity --path "$PROJ" --force --sdd-mode centralized --ci-agent cursor
+  assert_status 0
+  [ "$(reg .codex/alespec-install.json "['displaced'].count('.agents/skills/as-version/SKILL.md')")" = "1" ]
+  run "$INSTALL" --uninstall --platform antigravity --path "$PROJ"
+  assert_status 0
+  [ ! -e "$PROJ/.agents/skills/as-version/SKILL.md" ]
+  run "$INSTALL" --platform codex --path "$PROJ" --sdd-mode centralized --ci-agent cursor
+  assert_status 0
+  [ -f "$PROJ/.agents/skills/as-version/SKILL.md" ]
+  [ "$(reg .codex/alespec-install.json "['files'].get('.agents/skills/as-version/SKILL.md') is not None")" = "True" ]
+}
+
+# @case T1-087 switches=--uninstall errors="Eltávolítás megszakítva.|Régi telepítés (nincs fájllista): a fenti keret-mappákat kézzel töröld.|Hiba történt az eltávolítás során!"
+@test "T1-087 --uninstall interaktívan: lista, kérdés; régi telepítésen és helper-hibánál megáll" {
+  install_ok --platform claude
+  run bash -c "printf '%s\n' '$PROJ' 4 n | '$INSTALL' --uninstall"
+  assert_status 1
+  assert_output_has "Törlődik (változatlan keretfájl)"
+  assert_output_has "Eltávolítás megszakítva."
+  [ -f "$PROJ/.claude/alespec-install.json" ]
+  # a helper hibája (pl. jogosultság) nem marad csendben
+  mkdir -p "$BATS_TEST_TMPDIR/bin"
+  printf '#!/bin/sh\ncase " $* " in *" --uninstall "*) case " $* " in *" --plan "*) ;; *) exit 1 ;; esac ;; esac\nexec %s "$@"\n' "$(command -v python3)" > "$BATS_TEST_TMPDIR/bin/python3"
+  chmod +x "$BATS_TEST_TMPDIR/bin/python3"
+  run env PATH="$BATS_TEST_TMPDIR/bin:$PATH" "$INSTALL" --uninstall --platform claude --path "$PROJ"
+  assert_status 1
+  assert_output_has "Hiba történt az eltávolítás során!"
+  run bash -c "printf '%s\n' '$PROJ' 4 i | '$INSTALL' --uninstall"
+  assert_status 0
+  assert_output_has "Eltávolítás kész."
+  [ ! -e "$PROJ/.claude/alespec-install.json" ]
+  install_ok --platform claude
+  python3 -c 'import json,sys; p=sys.argv[1]; d=json.load(open(p)); d.pop("schema"); json.dump(d,open(p,"w"))' "$PROJ/.claude/alespec-install.json"
+  run "$INSTALL" --uninstall --platform claude --path "$PROJ"
+  assert_status 1
+  assert_output_has "Régi telepítés (nincs fájllista): a fenti keret-mappákat kézzel töröld."
+}
+
+# @case T1-088
+@test "T1-088 a forrás címe (source_url) hitelesítő adat nélkül kerül a nyilvántartásba" {
+  ( cd "$SRC" && git init -q && git remote add origin "https://u:t0ken@example.invalid/x/ale-spec.git" )
+  install_ok --platform claude
+  [ "$(reg .claude/alespec-install.json "['source_url']")" = "https://example.invalid/x/ale-spec.git" ]
+  ! grep -q "t0ken" "$PROJ/.claude/alespec-install.json"
 }

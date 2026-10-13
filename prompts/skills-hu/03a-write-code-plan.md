@@ -11,8 +11,9 @@ output:
 prev: as-write-spec
 next: as-write-test-plan
 subagents:
-  - "agents/researcher.md"
+  - "agents/as-researcher.md"
 scripts:
+  - "scripts/phase-commit.py"
   - "scripts/analyze-gate-check.py"
   - "scripts/write-scope-check.py"
 shared:
@@ -29,6 +30,7 @@ shared:
   - "shared/drift.md"
   - "shared/quality-check-plan-code.md"
   - "shared/subagent-missing.md"
+  - "shared/questions.md"
 ---
 # 03a — Kód-terv írás
 <!-- INCLUDE:lang/output-language.md#output-language -->
@@ -49,14 +51,14 @@ Ez a folyamat **3a. fázisa (0–9)**: 0-init · 1-ciklusok · 2-spec · **3a-k�
 | Hatókör | **Csak a kód-terv** — a teszt-szekciókat a `03b` írja (`/as-write-test-plan`). Ide `TS-NN`, `TC-NN`, gépi futtatási tábla és tesztfájl-adatlap NEM kerül. |
 | Előfeltétel | `spec.md` = `<status:ready_for_plan>`, `conventions.md` létezik, tiszta munkafa. |
 | Nyitott kérdések | Minden kérdés a `plan-questions.md`-be; **a kérdéseid a kódról szólnak** — teszt-stratégiáról, mock-szintről, teszt-receptről nem kérdezel (az E2E teszt-stratégia a `03b` első kérdése). |
-| Kontextus | Spec + dokumentáció; forrásfájlokat a `researcher` subagent azonosítja. |
-| Plan struktúra | <sec:goal_and_approach> (alatta: <sec:architecture_in_cycle>), <sec:affected_components>, <sec:environment_coords>, <sec:planned_changes>, <sec:new_dependencies>, <sec:config_build_changes>, <sec:schema_artifacts>, <sec:reverse_coverage>, <sec:risks_and_decisions>. |
+| Kontextus | Spec + dokumentáció; forrásfájlokat az `as-researcher` subagent azonosítja. |
+| Plan struktúra | <sec:goal_and_approach> (alatta: <sec:architecture_in_cycle>), <sec:affected_components>, <sec:environment_coords>, <sec:planned_changes>, <sec:new_dependencies>, <sec:config_build_changes>, <sec:schema_artifacts>, <sec:reverse_coverage>, <sec:risks_and_decisions> (alatta: <sec:decision_table>). |
 | Szekció-ID | Minden végrehajtható terv-szekció címében stabil `[P-…]` azonosító (PID1) — a `tasks.md` erre hivatkozik, nem sorszámra. Kiadott ID soha nem változik. |
 | Scope-kapu | Minden plan-képességhez spec-forrás (követelmény/`DoD-NN`) — `<sec:reverse_coverage>` tábla (SC1), az első oszlopban a szekció `[P-…]` azonosítójával; ami nincs, az vissza a 02-be vagy `<sec:out_of_scope>`. |
 | Fázis-átadás | `plan-input-from-prev.md` beolvasva és lezárva; a nem ide tartozó infó a `tasks-`/`validate-input-from-prev.md`-be (IP1). |
 | Design input | `cycle-design-input.md` (a felhasználó saját ciklus-leírása) **automatikusan beolvasva** — a technikai/eljárás-jellegű tartalma a planbe kerül; a fájlt nem írod át (CD1). |
 | <sec:environment_coords> | Kötelező `<sec:environment_coords>` (KO1) szekció: komponens-URL-ek/portok, indító parancsok, példa REST hívások, API-userek jelszóval, minden paraméter — konkrét értékkel, placeholder és üres cella nélkül. |
-| **Önhordóság** | A `plan.md` **mindent** tartalmaz, ami a fejlesztéshez/teszteléshez kell — a 04 és a `test-runner` **csak ezt** olvassa, a spec-et nem. |
+| **Önhordóság** | A `plan.md` **mindent** tartalmaz, ami a fejlesztéshez/teszteléshez kell — a 04 és az `as-test-runner` **csak ezt** olvassa, a spec-et nem. |
 | Kapu-konfiguráció | Ha a ciklus olyat változtat, amit egy determinisztikus kapu a `conventions.md`-ből olvas (riport-artefaktumok/útvonal-alap, Sonar, teszt-parancsok, portok, merge-stratégia), a `conventions.md` frissítése **a ciklus része**: tervezd meg, és legyen rá task (GC1). |
 | Útvonalak | Kód- és fájl-hivatkozás **a repó gyökeréhez képest relatív** (`src/app.ts:42`), dokumentum-link a fájl saját könyvtárához képest (`./spec.md`); abszolút útvonal és `file://` tilos (RP1). |
 | Csonkítás-mentesség | A spec **kidolgozott** artefaktumai (OpenAPI, teljes payload, hibamátrix, séma, konfigurációs minta) **szó szerint, hiánytalanul** kerülnek át (KX3) — az irány bővítés és pontosítás, nem összevonás. A teszt-forgatókönyveket a `03b` viszi át. |
@@ -120,7 +122,7 @@ Ha a plan fázis megszakad és új sessionban folytatódik:
 ```
 1. Olvasd be a plan-questions.md aktuális állapotát (ha létezik).
    → Menj végig a kérdéseken sorban: [x]-eket átugorhatod, [ ]-eket
-     egyenként tisztázd. Ha egy [x] áttekintésekor új kérdés merül fel,
+     egy kérdezési körben tisztázd. Ha egy [x] áttekintésekor új kérdés merül fel,
      vedd fel a lista végére új Knn számmal.
 
 2. Csak akkor írj/folytass kód-terv szekciókat, ha minden kérdés [x].
@@ -143,15 +145,21 @@ A `plan-questions.md` a plan fázis kérdés-nyilvántartója. Minden felmerül�
 
 ### plan-questions.md struktúra
 
-Ha még nem létezik, hozd létre a `specs/cycle-NN-<cycle-name>/` mappában:
+Ha még nem létezik, hozd létre a `specs/cycle-NN-<cycle-name>/` mappában, ezzel a címsorral, alatta a lenti kérdés-listával:
 
 ```md
-<!-- INCLUDE:lang/03a-write-code-plan.md#plan-questions-struktura -->
+<!-- INCLUDE:lang/03a-write-code-plan.md#plan-questions-cim -->
 ```
+
+<!-- INCLUDE:shared/questions.md#questions-form -->
 
 Az új kérdést mindig a lista végére fűzd, a következő szekvenciális `Knn` számmal.
 
 > **Ugyanezt a fájlt a `03b-write-test-plan` folytatja** a következő szabad `Knn` számmal. A bejegyzéseket **ne számozd újra, és ne töröld**.
+
+<!-- INCLUDE:shared/questions.md#questions-round -->
+
+<!-- INCLUDE:shared/questions.md#plan-assumptions -->
 
 ### Munkafolyamat
 
@@ -159,13 +167,13 @@ Az új kérdést mindig a lista végére fűzd, a következő szekvenciális `Kn
 
     > **A kérdéseid a kódról szólnak.** Teszt-stratégiáról, mock-szintről, teszt-infrastruktúráról, teszt-receptről, teszt-eszközről és tesztfájlról **nem kérdezel**: ezeket a `03b-write-test-plan` egyezteti, a saját első kérdésével (E2E teszt-stratégia).
 
-2. **Tisztázás:** kérdésenként haladj — egyszerre csak egyet tegyél fel a felhasználónak. Ha megérkezett a válasz: jelöld `[x]`-szel a `plan-questions.md`-ben, és írj mellé egy soros összefoglalót a döntésről (`→ ...`). Ha a válaszból új kérdés merül fel: azonnal vedd fel a `plan-questions.md` lista végére a következő `Knn` számmal, mielőtt folytatnád. **Minden alkalommal, amikor kérdést teszel fel vagy jóváhagyást/véleményezést kérsz, a válaszod végén kötelezően helyezz el egy közvetlen, kattintható markdown linket az érintett fájlokra (pl. `[plan-questions.md](file:///abszolút/útvonal/specs/cycle-NN-name/plan-questions.md)` formában).**
+2. **Tisztázás:** a kérdéseket egy kérdezési körben tedd fel (a szabály fent). Ha megérkezett a válasz: jelöld `[x]`-szel a `plan-questions.md`-ben, és írj mellé egy soros összefoglalót a döntésről (`→ ...`). **A döntést a dokumentum helyére vezesd:** a válasz miatt érvénytelenné vált mondatot cseréld ki, ne írd mellé az újat; egy fogalom átnevezésénél az első előfordulásnál egyszer jelöld: „(korábban: X)”. Ha a válaszból új kérdés merül fel: azonnal vedd fel a `plan-questions.md` lista végére a következő `Knn` számmal, mielőtt folytatnád. **Minden alkalommal, amikor kérdést teszel fel vagy jóváhagyást/véleményezést kérsz, a válaszod végén kötelezően helyezz el egy közvetlen, kattintható markdown linket az érintett fájlokra (pl. `[plan-questions.md](file:///abszolút/útvonal/specs/cycle-NN-name/plan-questions.md)` formában).**
 
 3. **Folytatás:** csak akkor kezdj plan szekciókat írni, ha a `plan-questions.md` minden kérdése `[x]` státuszban van.
 
 4. **Lezárás:** Ha minden szekció kész, minden kérdés lezárt és a minőségellenőrzés átment, tedd fel a kérdést a felhasználónak: <!-- INCLUDE:lang/03a-write-code-plan.md#statusz-megerosites --> — Ne állítsd át a státuszt a megerősítés előtt. **A válasz végén helyezd el a `plan.md` közvetlen, kattintható linkjét.**
 
-5. **Újraindítás új kontextusban:** ha a plan fázis megszakad és új sessionban folytatódik, az első lépés a `plan-questions.md` beolvasása (ha létezik). Menj végig az összes kérdésen sorban — a `[x]`-eket átugorhatod, a `[ ]`-eket egyenként tisztázd a fentiek szerint. Ha egy már lezárt kérdés (`[x]`) áttekintésekor új kérdés merül fel, vedd fel a lista végére új `Knn` számmal, és tisztázd, mielőtt továbblépnél.
+5. **Újraindítás új kontextusban:** ha a plan fázis megszakad és új sessionban folytatódik, az első lépés a `plan-questions.md` beolvasása (ha létezik). Menj végig az összes kérdésen sorban — a `[x]`-eket átugorhatod, a `[ ]`-eket egy kérdezési körben tisztázd a fentiek szerint. Ha egy már lezárt kérdés (`[x]`) áttekintésekor új kérdés merül fel, vedd fel a lista végére új `Knn` számmal, és tisztázd, mielőtt továbblépnél.
 
 ---
 ---
@@ -213,7 +221,7 @@ A `specs/cycle-NN-<cycle-name>/cycle-design-input.md` a **felhasználó saját, 
 **Szabályok:**
 
 1. **Ne írd át a fájlt, és ne pipálj ki benne semmit.** Ez a felhasználó dokumentuma, nem átadó-fájl (`*-input-from-prev.md`).
-2. **Az önhordóság szabálya (a fázis legfontosabb szabálya) itt is érvényes.** A design inputból származó adatot **be kell másolni a `plan.md`-be** — hivatkozni rá („lásd a design inputban") **tilos**: a 04 és a `test-runner` nem olvassa ezt a fájlt.
+2. **Az önhordóság szabálya (a fázis legfontosabb szabálya) itt is érvényes.** A design inputból származó adatot **be kell másolni a `plan.md`-be** — hivatkozni rá („lásd a design inputban") **tilos**: a 04 és az `as-test-runner` nem olvassa ezt a fájlt.
 3. **Hivatkozás-feloldás kötelező.** Ha a design input scriptre, meglévő tesztre, konfigra vagy külső API-ra **hivatkozik**, oldd fel a forrásból (konkrét parancs, URL, teljes payload) a *„Hivatkozás-feloldás (dereferencing)"* szekció szerint — a felhasználó vázlatos megfogalmazását ne reprodukáld.
 4. **Ütközés esetén kérdezz.** Ha a design input ellentmond a `spec.md`-nek (amit a felhasználó már jóváhagyott), **ne dönts magadtól**: vedd fel `Knn` kérdésként a `plan-questions.md`-be. Ha a design input olyan **viselkedési** elvárást tartalmaz, ami a spec-ből hiányzik, az a *spec kritika* ága — jelezd, hogy a 02-be tartozik.
 5. **Ami nem a plan dolga, azt add tovább**, ne dobd el: task-szintű előkészítő lépés → `tasks-input-from-prev.md`, futtatási/üzemeltetési tudnivaló → `validate-input-from-prev.md` (IP1).
@@ -232,16 +240,16 @@ A `specs/cycle-NN-<cycle-name>/cycle-design-input.md` a **felhasználó saját, 
 > **Melyik regiszter mit tud (TC1/c):** a **riport-artefaktumok, az útvonal-alapjuk és a riport-generáló parancsok** a projekt `conventions.md` `## <sec:cv_test_reporting>` szekciójában élnek — **azt olvassa a 07 TR3 kapuja**. A `specs/test-conventions.md` a **receptek és koordináták** regisztere. Ha a ciklus a riport-struktúrát vagy a riport-parancsot változtatja, a `conventions.md`-t kell átvezetni (GC1) — a `test-conventions.md` frissítése nem helyettesíti.
 
 - **A `specs/test-conventions.md` 0. blokkja — csak koordináta-forrásként (TC1):** ha a fájl létezik, a **0. blokkjából** (Koordináták: környezetek, URL-ek/portok, health endpointok, API-userek, kliensek, scope-ok, paraméterek, env-pointerek) veszed át a ciklusban használt értékeket a `<sec:environment_coords>` szekcióba — szó szerint, `_(forrás: test-conventions.md)_` provenance-szal, kérdezés nélkül. A regiszter recept- és teszt-szekcióit (1–3.) **nem olvasod be**, és róluk nem kérdezel: azok a `03b` bemenetei. A fájlt **ne írd** — a gazdája a `08-doc-sync` (TC4). **Guard:** ha a fájl nem létezik (korai ciklus), ne állj meg és ne hozd létre — egy mondatban jelezd, és a koordinátákat a többi forrásból gyűjtsd.
-- **Forrásfájl-azonosítás (a plan dolga, nem a spec-é):** a spec `<sec:referenced_files>` szekciója **csak dokumentációs/specifikációs anyagot** tartalmaz (README, OpenAPI, séma, példa payload) — forrásfájlokat (`.ts`, `.tsx`, `.js`, `package.json`, stb.) **nem**. A módosítandó/érintett forrásfájlokat a **03 fázis azonosítja önállóan**, a spec `<sec:components_behavior>` szekciója alapján. Ehhez indítsd el a `researcher` subagentet, amely visszaadja az érintett forrásfájlok listáját (path + hely + jelleg) — a nyers fájltartalom nem terheli a fő kontextust. Csak az így azonosított, valóban releváns forrásfájl-részeket olvasd be közvetlenül.
+- **Forrásfájl-azonosítás (a plan dolga, nem a spec-é):** a spec `<sec:referenced_files>` szekciója **csak dokumentációs/specifikációs anyagot** tartalmaz (README, OpenAPI, séma, példa payload) — forrásfájlokat (`.ts`, `.tsx`, `.js`, `package.json`, stb.) **nem**. A módosítandó/érintett forrásfájlokat a **03 fázis azonosítja önállóan**, a spec `<sec:components_behavior>` szekciója alapján. Ehhez indítsd el az `as-researcher` subagentet, amely visszaadja az érintett forrásfájlok listáját (path + hely + jelleg) — a nyers fájltartalom nem terheli a fő kontextust. Csak az így azonosított, valóban releváns forrásfájl-részeket olvasd be közvetlenül.
 - **Spec-ben hivatkozott dokumentációs/specifikációs fájlok:** ha a `spec.md` a `<sec:referenced_files>`-ban külső leírókra hivatkozik (JSON séma, OpenAPI leíró, példa payload), ezeket is olvasd be a terv elkészítése előtt.
 - **Külső függőségek dokumentációja:** Ha a ciklus külső függőséget vezet be vagy igénybe vesz (pl. Keycloak, külső API, messaging broker), kérd be a vonatkozó dokumentációt vagy MCP szervereket a felhasználótól még a plan megkezdése előtt. Nézd át, és döntsd el, hogy elegendő és releváns információ áll-e rendelkezésre. Ha nem, vedd fel nyitott kérdésként a `plan-questions.md`-be.
-- Ha egy nagy vagy bonyolult fájlt kell megértened, hívd ugyanazt a `researcher` subagentet (Mód B) a kutatáshoz. A subagent csak az összefoglalót adja vissza — a nyers fájltartalom nem kerül be a fő kontextusba.
+- Ha egy nagy vagy bonyolult fájlt kell megértened, hívd ugyanazt az `as-researcher` subagentet (Mód B) a kutatáshoz. A subagent csak az összefoglalót adja vissza — a nyers fájltartalom nem kerül be a fő kontextusba.
 
 <!-- INCLUDE:shared/subagent-missing.md -->
 
-- **Dokumentáció felkutatása (Documentation Reconnaissance):** Az ágens köteles a tervezés megkezdése előtt felkutatni a teljes projektben lévő összes olyan leírást (pl. `docs/` mappa, README.md fájlok, diagramok), amely érintett lehet a változások által (pl. hivatkozik a módosítandó végpontra, változóra vagy folyamatra). Mivel ez a keresés sok fájl beolvasásával járhat, **a `researcher` subagent végzi** — ugyanaz az ágens, amelyik a forrásfájlokat azonosítja. A subagent elvégzi a kereséseket, elemzi a találatokat, és kizárólag a módosítandó dokumentumok listáját és a cserélendő részek rövid összefoglalóját adja vissza, megóvva ezzel a fő kontextus tisztaságát. Elsődleges cél, hogy a projektben lévő összes leírás és diagram naprakész legyen.
+- **Dokumentáció felkutatása (Documentation Reconnaissance):** Az ágens köteles a tervezés megkezdése előtt felkutatni a teljes projektben lévő összes olyan leírást (pl. `docs/` mappa, README.md fájlok, diagramok), amely érintett lehet a változások által (pl. hivatkozik a módosítandó végpontra, változóra vagy folyamatra). Mivel ez a keresés sok fájl beolvasásával járhat, **az `as-researcher` subagent végzi** — ugyanaz az ágens, amelyik a forrásfájlokat azonosítja. A subagent elvégzi a kereséseket, elemzi a találatokat, és kizárólag a módosítandó dokumentumok listáját és a cserélendő részek rövid összefoglalóját adja vissza, megóvva ezzel a fő kontextus tisztaságát. Elsődleges cél, hogy a projektben lévő összes leírás és diagram naprakész legyen.
 - **Korábbi ciklusok `plan.md`-jei — fő szabály:** ne olvasd be őket. **Kivétel, amikor viszont KÖTELEZŐ megnézni:** ha a spec explicit függőséget jelöl egy korábbi ciklusra. (A teszt-előfeltételek átvétele egy korábbi ciklusból — TP3/a — a `03b` dolga.)
-  - **Hogyan:** ne olvasd be a teljes fájlt a fő kontextusba — indítsd a `researcher` subagentet (Mód B) a konkrét kérdéssel (pl. „a `cycle-24-...` planjéből add vissza **szó szerint** a Keycloak SPI build/push/rollout parancsait, az image-nevet, a namespace-t és a rollback-lépést"), **literál értékeket kérve**. A kapott parancsokat a *Hivatkozás-feloldás* szabálya szerint **bemásolod** ebbe a planbe, `_(forrás: cycle-NN plan.md)_` provenance-szal.
+  - **Hogyan:** ne olvasd be a teljes fájlt a fő kontextusba — indítsd az `as-researcher` subagentet (Mód B) a konkrét kérdéssel (pl. „a `cycle-24-...` planjéből add vissza **szó szerint** a Keycloak SPI build/push/rollout parancsait, az image-nevet, a namespace-t és a rollback-lépést"), **literál értékeket kérve**. A kapott parancsokat a *Hivatkozás-feloldás* szabálya szerint **bemásolod** ebbe a planbe, `_(forrás: cycle-NN plan.md)_` provenance-szal.
   - **Mennyit:** csak a végrehajtáshoz ténylegesen szükséges receptet — nem a korábbi ciklus tervét, döntéseit vagy scope-ját.
   - **Ha ellentmond a valóságnak** (a parancs elavultnak tűnik, más az image-tag): `plan-questions.md` kérdés, ne találgass.
   - **Jelezd a felhasználónak** egy sorban, hogy melyik korábbi ciklus planjéből mit emeltél át.
@@ -294,14 +302,14 @@ _**Kötelező mező (EV1).** Ki kell mondani, MELY környezetre szól ez a ciklu
 
 **<field:f_deploy_affected>:** <`igen — <mi változik>` vagy `nem — <miért elég a sima csomag-csere>`>
 
-_**Kötelező mező, mindkét ágon, ha a projekt a telepítést kezeli** (a `conventions.md` deploy-szakasza `<status:deploy_ready>`, vagy a **<field:f_trial_deploy>** mezője ki van töltve). Ha a ciklus a futtató környezet manifestjét vagy konfigurációját érinti — minden, ami nem sima csomag-csere: konfigurációs kulcs a telepítési készletben, új titok, új környezeti változó a telepítési leíróban, új tanúsítvány, új domain —, a mező `igen`, és az indok megnevezi, mi változik; ilyenkor a telepítés kipróbálása **a ciklus saját, tesztelt feladata**: a validálás teljes köre próba-telepítést futtat (vagy, próba-cél nélkül, a telepítéshez hasonló `package-smoke`-ot), a teszt-terv (`03b`) erre a gépi táblába sort vesz fel. `nem`-nél az indok mondja ki, miért elég a sima csomag-csere. **A kapu két gépi jelet néz** (`DA1`): egy `[P-…]` érintett fájlja illeszkedik a `conventions.md` **<field:f_deploy_files>** mintáira, vagy a `<sec:config_lifecycle>` tábla egy sorának `Dev deploy` cellája telepítéskor beadott forrást nevez — bármelyik jel mellett a hiányzó mező vagy a `nem` `Must fix`. A mező `igen`-je jel nélkül is elfogadott. Kalibrációs minta mindkét értékre:_
+_**Kötelező mező, mindkét ágon, ha a projekt a telepítést kezeli** (a `conventions.md` deploy-szakaszának **<field:f_deploy_state>** mezője `ready`, vagy a **<field:f_trial_deploy_status>** mezője `ready`, `planned` vagy `needed`). Ha a ciklus a futtató környezet manifestjét vagy konfigurációját érinti — minden, ami nem sima csomag-csere: konfigurációs kulcs a telepítési készletben, új titok, új környezeti változó a telepítési leíróban, új tanúsítvány, új domain —, a mező `igen`, és az indok megnevezi, mi változik; ilyenkor a telepítés kipróbálása **a ciklus saját, tesztelt feladata**: a validálás teljes köre próba-telepítést futtat (vagy, próba-cél nélkül, a telepítéshez hasonló `package-smoke`-ot), a teszt-terv (`03b`) erre a gépi táblába sort vesz fel. `nem`-nél az indok mondja ki, miért elég a sima csomag-csere. **A kapu két gépi jelet néz** (`DA1`): egy `[P-…]` érintett fájlja illeszkedik a `conventions.md` **<field:f_deploy_files>** mintáira, vagy a `<sec:config_lifecycle>` tábla egy sorának `Dev deploy` cellája telepítéskor beadott forrást nevez — bármelyik jel mellett a hiányzó mező vagy a `nem` `Must fix`. A mező `igen`-je jel nélkül is elfogadott. Kalibrációs minta mindkét értékre:_
 
 ```md
 **<field:f_deploy_affected>:** igen — új `PAYMENT_CLIENT_SECRET` titok és a `payment.timeout` konfigurációs kulcs a telepítési sablonban ([P-07-03]), a titok neve a `conventions.md` `Szükséges titkok` mezőjében
 **<field:f_deploy_affected>:** nem — csak alkalmazás-kód változik (`src/orders/`); a telepítési leíró, a konfigurációs kulcsok és a titkok változatlanok, a ciklusvég csak a csomagot cseréli
 ```
 
-_**Próba-cél nélkül** (a `conventions.md` **<field:f_trial_deploy>** mezője `<status:trial_none>` vagy `<status:trial_undecided>`) és `igen` mellett egy mondat kimondja a **maradék kockázatot**: mit nem fed a helyi, a telepítéshez hasonló próba (valódi hálózat, valódi titkok, jogosultság, a cél-környezet tényleges konfigurációja), és hogy ezt a ciklusvég valódi telepítése fogja meg._
+_**Próba-cél nélkül** (a `conventions.md` **<field:f_trial_deploy_status>** mezője nem `ready`) és `igen` mellett egy mondat kimondja a **maradék kockázatot**: mit nem fed a helyi, a telepítéshez hasonló próba (valódi hálózat, valódi titkok, jogosultság, a cél-környezet tényleges konfigurációja), és hogy ezt a ciklusvég valódi telepítése fogja meg._
 
 **<field:f_self_deploys>:** <opcionális: `igen — <mikor, hogyan, melyik verziót>`>
 
@@ -318,7 +326,7 @@ _**A szakasz többi része csak ha a `conventions.md` `## <sec:cv_review_and_mer
 3. _mely `<field:f_phase>: dev-test` sorok futnak a telepítés után (a `<sec:machine_run_table>` neveivel; ha még nincs tábla, a `03b` pótolja) — vagy, ha a ciklusban nincs mit a telepített rendszeren tesztelni, és a `conventions.md` állandó dev-teszt készlete sem ad sort, kimondva: `**<field:f_dev_test>:** <status:dev_test_none> — <indok>` (ekkor a dev-teszt bizonyítéka a health-check). A hallgatás (se sor, se kimondott `<status:dev_test_none>`) a tervezés végén megáll, és az indok nélküli `<status:dev_test_none>` is;_
 4. _ha a ciklus maga módosítja a telepítési folyamatot (új telepítő szkript, sablon), a `<sec:planned_changes>` megmondja, eltér-e a `conventions.md` parancsától, és miért._
 
-_**A telepítőt építő ciklus** (a deploy-szakasz `<field:f_deploy_state>` mezője `<status:deploy_under_construction>`, és ez a ciklus építi meg a telepítőt): a terv fejlécében kimondja — `**<field:f_builds_deploy>:** igen` —, és a `<sec:planned_changes>` `[P-…]` szekciót kap a manifestekre, a deploy-scriptre és a **`conventions.md` deploy-szakaszára** (a kapu-konfiguráció együtt mozog): a `06` tervezett taskként tölti ki `<status:deploy_ready>`-re — hol a deploy-script, mit csinál (minden alkalommal a teljes telepítést újrahúzza, vagy első telepítés után csak image-et cserél: a script dönti el, a szakasz leírja), a csomag-címke, a health-check, a rollout-időkorlát, a visszaállító parancs, a futó verzió lekérdezése. Ugyanígy taskot kap a **projekt-tábla állandó dev-teszt készlete**: a ciklus távoli e2e tesztjei közül azok, amelyek a telepítés sikerét igazolják (health, alap-végpontok, hitelesítés), a `conventions.md` projekt-szintű gépi táblájába kerülnek `dev-test` fázisú sorként — minden későbbi ciklusvég ezeket is futtatja. Ugyanennek a ciklusnak a `09`-e már ezzel a szakasszal telepít._
+_**A telepítőt építő ciklus** (a deploy-szakasz `<field:f_deploy_state>` mezője `needed` vagy `planned`, és ez a ciklus építi meg a telepítőt): a terv fejlécében kimondja — `**<field:f_builds_deploy>:** igen` —, és a `<sec:planned_changes>` `[P-…]` szekciót kap a manifestekre, a deploy-scriptre és a **`conventions.md` deploy-szakaszára** (a kapu-konfiguráció együtt mozog): a `06` tervezett taskként tölti ki `ready`-re — hol a deploy-script, mit csinál (minden alkalommal a teljes telepítést újrahúzza, vagy első telepítés után csak image-et cserél: a script dönti el, a szakasz leírja), a csomag-címke, a health-check, a rollout-időkorlát, a visszaállító parancs, a futó verzió lekérdezése. Ugyanígy taskot kap a **projekt-tábla állandó dev-teszt készlete**: a ciklus távoli e2e tesztjei közül azok, amelyek a telepítés sikerét igazolják (health, alap-végpontok, hitelesítés), a `conventions.md` projekt-szintű gépi táblájába kerülnek `dev-test` fázisú sorként — minden későbbi ciklusvég ezeket is futtatja. Ugyanennek a ciklusnak a `09`-e már ezzel a szakasszal telepít._
 
 #### <sec:plan_tls_connections>
 
@@ -389,7 +397,7 @@ _Fájlonként, függvény/osztály szinten: mi változik és miért. Nem kód, h
 
 > **Útvonal-formátum (RP1) — itt a leggyakoribb elrontása.** A kód- és fájl-hivatkozás **a repó gyökeréhez képest relatív**: `src/token-store.ts`, `apps/web/src/index.ts:42`. **Nem** a `plan.md` mappájához képest (`../../src/...`), **nem** abszolút (`/home/...`, `C:\...`), és **nem** `file://` link. Indok: a parancsok a repó gyökerében futnak, és a `05-analyze` kapuja is oda oldja fel a horgonyokat — egy `../../` alakú hivatkozás ott feloldhatatlan. A **dokumentum-linkek** (pl. `[spec.md](./spec.md)`) viszont a fájl saját könyvtárához képest relatívak, hogy kattinthatók legyenek. A részletes szabály a fázis minőségellenőrzésében van.
 
-> **🔴 Minden `[P-…]` bejegyzés kötelezően megmondja a CÉLT (WY1).** A „mit írunk át" önmagában nem mondja meg, **mit akarunk elérni** — az implementáló, a `reviewer` és a 07 hurok fixere viszont pontosan ebből dönti el, hogy egy eltérő megoldás is jó-e, és mikor van kész a változtatás. Ezért minden `### [P-…]` szekció az érintett fájlok mellett **kötelezően** ezt a sort viseli:
+> **🔴 Minden `[P-…]` bejegyzés kötelezően megmondja a CÉLT (WY1).** A „mit írunk át" önmagában nem mondja meg, **mit akarunk elérni** — az implementáló, az `as-reviewer` és a 07 hurok fixere viszont pontosan ebből dönti el, hogy egy eltérő megoldás is jó-e, és mikor van kész a változtatás. Ezért minden `### [P-…]` szekció az érintett fájlok mellett **kötelezően** ezt a sort viseli:
 >
 > ```md
 > **<field:f_purpose>:** <a viselkedés, ami a változás UTÁN igaz lesz> — mert <a jelenlegi hiányosság vagy hiba, amit megszüntet>. (<sec:definition_of_done>: DoD-03)
@@ -426,7 +434,7 @@ _Ha ez a szintű részletesség nem érhető el a spec alapján, olvasd be az é
 
 ## <sec:new_dependencies>
 
-_Új csomagok és külső függőségek, ha a ciklus igényli — tech stacktől függetlenül (npm, Maven, pip, stb.). Ha nincs új függőség, ezt explicit írd ki: "Nincs új függőség."_
+_Új csomagok és külső függőségek, ha a ciklus igényli — tech stacktől függetlenül (npm, Maven, pip, stb.). Ha nincs új függőség, ezt explicit írd ki: "<status:no_new_dependency>."_
 
 ## <sec:config_build_changes>
 
@@ -482,6 +490,14 @@ _(A `<sec:testing_strategy>`-tól a `<sec:verification_strategy>`-ig tartó szek
 ## <sec:risks_and_decisions>
 
 _Mi sülhet el rosszul? Hol van választási lehetőség, és melyiket választjuk, miért?_
+
+### <sec:decision_table>
+
+_Minden `[P-…]`, amely új réteget, absztrakciót, függőséget vagy a `conventions.md` architektúrájától eltérő hívást vezet be, egy sor: a döntés, a választott megoldás, az elvetett egyszerűbb alternatíva (a meglévő eszköz, a standard könyvtár, egy réteggel kevesebb), és miért nem elég. Ha nincs ilyen, egyetlen sor: `<status:dt_none>` (a többi cella `—`)._
+
+| <field:f_dt_decision> | <field:f_dt_choice> | <field:f_dt_simpler> | <field:f_dt_why_not> |
+|---|---|---|---|
+| `[P-…]` — <döntés> | <választott megoldás> | <elvetett egyszerűbb alternatíva> | <konkrét ok> |
 \`\`\`
 
 ---
@@ -576,11 +592,11 @@ A spec teszt-tartalma (teszt-eszköz, tesztfájl-útvonal, mock-szint) **nem a t
 
 **Minden felmerülő kérdést — bármilyen okból — azonnal vedd fel a `plan-questions.md`-be a következő szekvenciális számmal (`K01`, `K02`, ...) `- [ ]` státusszal, mielőtt feltennéd a felhasználónak.** Ez vonatkozik az alább felsorolt összes esetre, és bármilyen más bizonytalanságra is. A kérdés csak a listába kerülés után kerül a felhasználó elé.
 
-**Ha van `[ ]` státuszú kérdés a `plan-questions.md`-ben**, ne kezdj el plan szekciókat írni — előbb tegyél fel egyet a felhasználónak, várj a válaszra, jelöld `[x]`-szel, majd folytasd.
+**Ha van `[ ]` státuszú kérdés a `plan-questions.md`-ben**, ne kezdj el plan szekciókat írni — előbb tedd fel őket egy kérdezési körben, várj a válaszra, jelöld `[x]`-szel, majd folytasd.
 
 Ha plan írása közben az alábbiak bármelyike teljesül, **STOP — állj meg és jelezd a felhasználónak** (ne döntsd el magad a hiányzó/ellentmondó részt):
 
-- **Implementációs döntési pont**: több egyenrangú technikai megközelítés létezik és a választás nem egyértelmű a spec alapján. → Tegyél fel **egy** kérdést, várj a válaszra, majd folytasd a plan-t.
+- **Implementációs döntési pont**: több egyenrangú technikai megközelítés létezik és a választás nem egyértelmű a spec alapján. → Vedd fel kérdésként, tedd fel a következő kérdezési körben, várj a válaszra, majd folytasd a plan-t.
 
 - **Spec hiányosság**: a spec nem definiál egy szükséges viselkedést, hibalesetet vagy határt. → **Ne töltsd ki magad.** Vedd fel `[ ] Knn` kérdésként a `plan-questions.md`-be, és jelezd a felhasználónak pontosan mi hiányzik — a spec fázisba kell visszatérni és ott frissíteni a `spec.md`-t. A spec frissítése és `<status:ready_for_plan>` státusz visszaállítása után újrakezdhető a plan fázis.
 
@@ -590,7 +606,7 @@ Ha plan írása közben az alábbiak bármelyike teljesül, **STOP — állj meg
 
 - **A lezárási kapu (TP2-code) bármely pontja `[ ]`**: hiányzik egy környezeti koordináta (URL, port, API-user jelszava, indító parancs), egy `[P-…]` bejegyzésnek nincs `<field:f_purpose>` sora, egy plan-képességhez nincs spec-forrás a `<sec:reverse_coverage>` táblában, vagy a `<sec:config_lifecycle>` valamelyik cellája kitöltetlen (a teszt-oszlop `→ 03b` jelölése nem hiány). → **Ne zárd le a kód-tervet.** Pótold a hiányt, majd futtasd újra a kapu minden pontját. Ez nem „finomítás a 03b-ben": a `03b` a te literál értékeidből írja a `TA1` adatlapokat és a `TS-NN` hívásokat, és a belépő kapuja úgyis visszaküld ide.
 
-Minden esetben csak **egy** kérdést tegyél fel egyszerre — várd meg a választ, pipáld ki a kérdést (`- [x] Knn → [döntés]`), majd lépj a következőre.
+Minden esetben egy kérdezési körben kérdezz (legfeljebb 5 kérdés, hatás szerinti sorrendben) — várd meg a választ, pipáld ki a kérdéseket (`- [x] Knn → [döntés]`), majd lépj tovább.
 
 ---
 
@@ -646,7 +662,7 @@ Ha a felhasználó megerősíti:
 - Állítsd a `plan.md` státuszát `<status:ready_for_test_plan>`-re.
 - **A státuszváltás előtt futtasd le a *Lezárási kapu (TP2-code)* minden pontját**, és a kipipált listát írd ki a válaszodban. Bármely `[ ]` esetén nincs státuszváltás.
 - **A státuszváltás előtt a *Mechanikus kapu* (lásd fent) is `0`-t adott.**
-- **A státuszírás előtt az *írási határ ellenőrzése* (lent, WB3) is `0`-t adott.**
+- **Az *írási határt* a záró hívás ellenőrzi, a commit előtt (lent, WB3)** — `OUTSIDE` esetén commit nélkül áll meg.
 - **Azonnal commitolj** a lenti *Fázis-záró commit* szerint (`<FÁZIS-TAG>` = `03a-code-plan`). Megerősítés → státuszírás → commit: ez egyetlen lépéssor, ne szakítsd meg.
 
 <!-- INCLUDE:shared/write-boundary.md#wb-check -->

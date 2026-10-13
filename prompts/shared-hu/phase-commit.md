@@ -8,9 +8,8 @@
   A skill a marker ELŐTT deklarálja a saját `<FÁZIS-TAG>`-jét (pl. `02-spec`)
   és a záró státuszt — ez a blokk csak a közös, kötelező eljárást tartalmazza.
   Nincs frontmattere: a tartalma szó szerint bemásolódik. Itt szerkeszd.
-  Az írási határ ellenőrzése (`write-scope-check.py`) SZÁNDÉKOSAN nem itt van, hanem a
-  `write-boundary.md` blokkban, a tervezési fázisok commitja előtt: ezt a blokkot a `07`
-  és a `manual-test-plan` is beemeli, ahol a `06` kódcommitjai hamis STOP-ot adnának.
+  A zárás egyetlen `phase-commit.py` hívás (a fázistábla a scriptben él); az írási határt
+  a script a tábla szerint maga ellenőrzi, a WB3 kérdés-szabálya a `write-boundary.md`-ben áll.
 -->
 
 ### Fázis-záró commit (kötelező lépés)
@@ -21,36 +20,20 @@
 
 **Sorrend (pontosan ez, kihagyás nélkül):**
 
-1. **No-VCS kapu:** ha a `conventions.md` `## <sec:cv_git_conventions>` szekciója szerint **nincs verziókezelő**, a 2–5. lépés kimarad — a fázis a státuszírással zárul. Egyébként folytasd.
-2. **<field:f_status> átírása** az artefaktumban (a fázis záró státuszára). **Hurok-fázisban (05, 07)** ide tartozik a jelentés/napló státuszának beírása és a `[analyze-loop]` / `[validate-loop]` marker rendezése is, az adott lezáró ág szabálya szerint.
-2.a **`.alespec-secrets/` védelem — a commit ELŐTT:** `python3 <platform-scripts-mappa>/secrets-check.py`. `exit 1` → ne commitolj: a kiírt követett titokfájlt vedd ki a követésből (`git rm --cached <fájl>`, a fájl a lemezen marad). Ha a script hiányzik (régi telepítés), a lépés kimarad.
-2.b **A `cycle-status.md` regenerálása — a commit ELŐTT:**
-   ```bash
-   python3 <platform-scripts-mappa>/cycle-status.py specs/cycle-NN-<cycle-name> --write
-   ```
-   A fájl **generált** (rendering a bizonyítékból, sosem forrás — kapu nem olvassa), és a fázis-záró commit **része**: így sosem áll elavultan, és a PR-en, illetve a központosított úton ez az egyetlen hely, ahol az ember gépi futtatás mellett is látja, hol tart a ciklus. Ütközésnél nem kell feloldani: újragenerálható. Ha a script hiányzik (régi telepítés), ez a lépés kimarad, a commit viszont **nem**.
-3. **Stage + commit** — a ciklus mappájára, a fázis tagjével:
-   ```bash
-   git add specs/cycle-NN-<cycle-name>/
-   git commit -m "cycle-NN: <FÁZIS-TAG>"
-   ```
-   A commit **a ciklus feature branch-én** készül (BD4), nem `main`-en. Ha véletlenül `main`-en állsz, STOP — jelezd a felhasználónak, ne commitolj.
-4. **Ellenőrzés (determinisztikus, nem „érzésre"):** futtasd
-   ```bash
-   git log -1 --oneline && git status --short specs/cycle-NN-<cycle-name>/
-   ```
-   - A `git log` első sorában a most készült `cycle-NN: <FÁZIS-TAG>` commitnak kell állnia.
-   - A `git status --short` kimenete a ciklus mappájára **üres** kell legyen.
-   - Ha bármelyik nem teljesül (üres commit, hook visszautasította, elfelejtett `git add`), **javítsd és futtasd újra** — legfeljebb 2 próbálkozás, utána STOP és jelezd a hibát a felhasználónak a parancs kimenetével együtt.
-5. **A záró üzenet — a kötelező elemek egy helyen, ebben a sorrendben:** (1) a commit azonosítója és üzenete egy sorban → (2) **a következő lépés leírásának linkje** → (3) a `/clear` felszólítás → (4) a parancs kódblokkban. A link a parancs **előtt** áll. A négy elemet nem kézzel írod, hanem a script adja — futtasd, és a kimenetét **szó szerint** add tovább; elé a fázis saját mondatai kerülhetnek, utána semmi:
+1. **<field:f_status> átírása** az artefaktumban (a fázis záró státuszára). **Hurok-fázisban (05, 07)** ide tartozik a jelentés/napló státuszának beírása és a `[analyze-loop]` / `[validate-loop]` marker rendezése is, az adott lezáró ág szabálya szerint.
+2. **Egyetlen hívás — a fázis záró üzenetének `phase-commit.py` parancsa** (a záró üzenet sablonjában áll, a fázis pontos `--phase` értékével):
 
    ```bash
-   python3 <platform-scripts-mappa>/phase-close.py --phase <fázis> --result <pass|stop> --cycle specs/cycle-NN-<cycle-name>
+   python3 <platform-scripts-mappa>/phase-commit.py --phase <fázis> --cycle specs/cycle-NN-<cycle-name> [--result stop --failure-description <út>]
    ```
 
-   A `--phase` a fázis rövid neve (`02`, `03a`, `03b`, `04`, `05`, `07`, …), megállásnál `--result stop` és `--failure-description <a hibaleírás útvonala>`. A script a parancsot a lemez állapotából választja ki (a `conventions.md` `PR submission` mezője, a roadmap, a hibaleírás `<field:f_fv_phase>` mezője), és csak a kiválasztottat írja ki; ha egy szükséges mező hiányzik, `exit 2` a mező nevével — ilyenkor pótold, vagy kérdezz, ne válassz magad. **Ha a script nem futtatható** (nincs Python), a fázis záró sablonja a négy elemet ugyanebben a sorrendben adja.
+   A script ebben a sorrendben dolgozik: No-VCS projektben nincs commit (csak a záró farok); az írási határ ellenőrzése, ahol a fázis kéri (lent, WB3); a titok-védelem (`secrets-check.py`); a generált `cycle-status.md`; a stage a fázistábla szerint és a commit a pontos üzenettel, a **ciklus ágán** (a fő ágon megáll); önellenőrzés (`git log -1`, a stage-elt utak tiszták); végül a záró farok (`phase-close.py`: a commit sora, a következő lépés leírásának linkje, a `/clear`, a parancs). **Mit commitol, azt a script tudja**; amit csak te tudsz (egy új fájl neve), azt `--add <fájl>`-lal adod. `git add .` nincs, kézi `git commit` a fázis lezárására nincs.
+3. **A kilépő kód:**
+   - **`0`** → a kimenet a záró üzenet vége: **szó szerint** add tovább, utána semmi.
+   - **`1`** → **STOP, commit nélkül.** A kimenet megmondja, miért, a javasolt lépéssel és a paranccsal: a ciklus mappáján kívüli fájl (`OUTSIDE` — lent, WB3: fájlonként kérdezel, `--keep` vagy visszaállítás, utána újrahívás); egy követett titokfájl (`git rm --cached <fájl>`, utána újrahívás); a fő ágon állsz; vagy az önellenőrzés eltér. Javítsd a kiírt okot, és hívd újra **ugyanazt** a parancsot — legfeljebb 2 próbálkozás, utána jelezd a felhasználónak a kimenettel együtt.
+   - **`2`** → hiányzó keret-script vagy használati hiba: **a fázis nem zárható le csendben kihagyott lépéssel.** Add tovább a kimenet javaslatát (`/as-version --verify`, újratelepítés), és állj meg.
 
-> **A commit üzenete PONTOSAN `cycle-NN: <FÁZIS-TAG>`** — se conventional-commit prefix (`docs(...)`, `feat:`), se saját megfogalmazás, se kiegészítő leírás az első sorban. A 07-validate és a 09 ezt a formátumot keresi visszamenőleg, és a 4. lépés ellenőrzése is erre illeszkedik. Ha a `git log -1 --oneline` mást mutat, **javítsd** (`git commit --amend -m "cycle-NN: <FÁZIS-TAG>"`), mielőtt lezárod a fázist.
+> **A commit üzenete PONTOSAN `cycle-NN: <FÁZIS-TAG>`** — ezt a script írja, és az önellenőrzése méri; a `07-validate` és a `09` erre keres vissza. Ahol a fázis üzenete más (a `06` záró commitja, a quick-flow a `conventions.md` commit-formátumával), a záró üzenet sablonja `--message`-dzsel adja.
 
 ### Fázishatár — kemény megállás a commit után (PE1)
 

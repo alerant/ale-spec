@@ -116,6 +116,6 @@
        prerequisites — together with their execution order.
 [ ] 14. Whatever running the test requires but is present neither in
        `test-conventions.md` nor in this plan, I brought over from the plan of an
-       EARLIER CYCLE (TP3/a, with the researcher subagent, with literal values and
+       EARLIER CYCLE (TP3/a, with the as-researcher subagent, with literal values and
        provenance) — or it became a `plan-questions.md` question. There is no
        silent prerequisite of the "we already did this in the previous cycle" kind.

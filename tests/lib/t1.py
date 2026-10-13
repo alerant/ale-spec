@@ -3,6 +3,9 @@
 - `T1/bats/<T1-NNN>` — a `tests/bats/install.bats` esetei, egyenként (`bats -f`); a
   lefedettséget a `# @case` sor mondja meg (kapcsolók, hibaüzenetek, platformok,
   CI-ágensek);
+- `T1/bash32/<T1-NNN>` — a telepítőt a standard bemenetről hajtó (interaktív) esetek még
+  egyszer, a `tests/Containerfile.bash32` képében: a telepítőt bash 3.2 futtatja (a macOS
+  gyári bash-e), a `bats` a kép bash 5-ével fut;
 - `T1/selftest/<kombináció>` — minden centralizált telepítésen a
   `.ci/ci-run-skill.sh --selftest` (a parancs-összeállítás, a végrehajtható fájl és a
   kapu-scriptek, hitelesítés nélkül).
@@ -13,11 +16,13 @@ import re
 import shutil
 from pathlib import Path
 
-from . import layout, matrix
+from . import layout, matrix, t1p
 from .cases import Case, Result
-from .config import TESTS
+from .config import ROOT, TESTS
 
 BATS_DIR = TESTS / "bats"
+BASH32_CONTAINERFILE = TESTS / "Containerfile.bash32"
+BASH32_IMAGE = "alespec-bash32"
 _CASE = re.compile(r"^# @case (T1-\d{3})(.*)$", re.MULTILINE)
 _ATTR = re.compile(r'(\w+)=("[^"]*"|\S+)')
 
@@ -63,6 +68,39 @@ def _bats_case(case_id):
     return run
 
 
+def interactive_cases(path=None):
+    """Az esetek, amelyek a telepítőt a standard bemenetről hajtják (`… | '$INSTALL'`)."""
+    text = (path or BATS_DIR / "install.bats").read_text(encoding="utf-8")
+    marks = list(_CASE.finditer(text))
+    out = []
+    for i, m in enumerate(marks):
+        body = text[m.end():marks[i + 1].start() if i + 1 < len(marks) else len(text)]
+        if "| '$INSTALL'" in body:
+            out.append(m.group(1))
+    return out
+
+
+def _bash32_case(case_id):
+    def run(ctx):
+        err = t1p.ensure_image(ctx, BASH32_CONTAINERFILE, BASH32_IMAGE)
+        if err:
+            return Result("fail", err)
+        base = ["podman", "run", "--rm", "--network=none", "--security-opt", "label=disable",
+                "--entrypoint", "/usr/bin/env", "-v", f"{ROOT}:/repo:ro",
+                t1p.image_tag(BASH32_CONTAINERFILE, BASH32_IMAGE)]
+        v = ctx.run(base + ["/usr/local/bin/bash", "-c", "echo $BASH_VERSION"], stdin_devnull=True)
+        if not v.stdout.startswith("3.2"):
+            return Result("fail", f"a kép bash-e nem 3.2: {v.stdout.strip() or v.stderr.strip()}"[:300])
+        r = ctx.run(base + ["PATH=/bin:/usr/bin:/sbin:/usr/sbin", "ALESPEC_TEST_BASH=/usr/local/bin/bash",
+                            "bats", "--tap", "-f", f"^{case_id} ", "/repo/tests/bats/install.bats"],
+                    stdin_devnull=True)
+        if r.returncode == 0 and re.search(r"^ok \d+ ", r.stdout, re.MULTILINE):
+            return Result("pass")
+        failed = [l for l in (r.stdout + r.stderr).splitlines() if l.startswith(("not ok", "#"))]
+        return Result("fail", " | ".join(failed[:4])[:300] or f"rc={r.returncode}")
+    return run
+
+
 # A CI-ágens a skillt név szerint hívja, a látott telepítésből. A `copilot` ág selftestje
 # ezt ellenőrzi is (`copilot skill list`): ha a projekt telepítése olyan platformé, amelynek
 # a skilljeit a Copilot nem olvassa (mérve: a `.cursor/skills/`-et nem; a `.claude/` és az
@@ -100,6 +138,8 @@ def cases(scope, selection):
     out = []
     for case_id in sorted(parse_annotations(BATS_DIR / "install.bats")):
         out.append(Case(id=f"T1/bats/{case_id}", layer="T1", run=_bats_case(case_id)))
+    for case_id in interactive_cases():
+        out.append(Case(id=f"T1/bash32/{case_id}", layer="T1", run=_bash32_case(case_id)))
     for combo in selection.combos():
         if combo.ci_agent:
             out.append(Case(id=f"T1/selftest/{combo.key}", layer="T1", run=_selftest_case(combo),

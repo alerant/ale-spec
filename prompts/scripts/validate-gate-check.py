@@ -32,7 +32,7 @@ Két szakasz:
       utolsó lezárt körének „Megállapítások" táblájában nincs nyitott
       `Must fix` (RV1; a `--require-review` nélkül ez csak INFO, mert egy FAIL
       kör nyitott tétellel zárul)
-    · a tesztek átnézése (`round-NN/test-review.md`, a `test-reviewer` írja a zöld
+    · a tesztek átnézése (`round-NN/test-review.md`, az `as-test-reviewer` írja a zöld
       teljes kör végén): befejezett; a `--require-test-review` mellett az utolsó
       lezárt teljes körben megvan, és a `TMF-NN` tételei a kör táblájában állnak
     · validation-report.md (`test-report/<mappa>/`): van legalább egy `## Kör N`
@@ -262,7 +262,7 @@ def _check_log(cycle):
 
 def _round_task_rows(cycle):
     """A validálási körök `check-log.md`-jeinek TASK-sorai (`T…` azonosítóval): egy
-    beépített drift `## drift-NN` taskjait az `implement-fixer` a kör mappájába naplózza,
+    beépített drift `## drift-NN` taskjait az `as-implement-fixer` a kör mappájába naplózza,
     nem az implementálás naplójába. A javító tételek (`MF-NN`, teszt-nevek) sorai
     kimaradnak — azok nem a `tasks.md` taskjai."""
     out = []
@@ -525,7 +525,7 @@ TEST_REVIEW_STEP_RE = re.compile(r"tesztek átnézés|teszt-?átnézés|test[- ]
 
 def _failed_before_test_review(block):
     """A tesztek átnézése ELŐTT bukott lépések. Maga az átnézés (és ami utána jön)
-    nem számít: ha a `test-reviewer` `TMF-NN`-t talál, a saját lépése `✗` — ez a
+    nem számít: ha az `as-test-reviewer` `TMF-NN`-t talál, a saját lépése `✗` — ez a
     kör eredménye, nem az időzítés hibája."""
     out = []
     for row in rr.steps(block):
@@ -537,9 +537,9 @@ def _failed_before_test_review(block):
 
 
 def check_test_review(cycle, rep, stage, require):
-    """A tesztek átnézése (`test-reviewer`) — csak a zöld teljes kör végén fut.
+    """A tesztek átnézése (`as-test-reviewer`) — csak a zöld teljes kör végén fut.
 
-    A `--require-test-review` (PASS előtt, ha a hívó skillben van `test-reviewer`):
+    A `--require-test-review` (PASS előtt, ha a hívó skillben van `as-test-reviewer`):
     az utolsó lezárt teljes kör mappájában van befejezett `test-review.md`, és a
     review `Must fix` tételei (`TMF-NN`) mind ott állnak a kör táblájában, egyik
     sem nyitott (a nyitott `Must fix` sort a review-kapu már jelzi)."""
@@ -909,14 +909,14 @@ def check_run_coverage(cycle, rep, stage):
             rep.info(ui("vg_no_phase_rows", v1=st('phase_validate')))
             return
     # A telepítést érintő ciklus teljes körében a próba-telepítés lépése is kötelező
-    # (`homokozó` / `helyi klaszter` módnál): a `results.json`-ban `sandbox` sor áll —
+    # (próba-cél mellett: `Próba-telepítés állapota: ready`): a `results.json`-ban `sandbox` sor áll —
     # lefutott, bukott, vagy a script kimondott kimaradásával.
     rt = _load_run_tests_module()
     if rt is not None and "sandbox" not in {_norm_category(c) for c in expected}:
         try:
             conv = Path(CONVENTIONS)
             info = rt.deploy_state(conv.read_text(encoding="utf-8"))
-            if info.get("trial_deploy") in ("trial_sandbox", "trial_local_cluster") \
+            if info.get("trial_target") \
                     and rt.cycle_deploy_affected(cycle, conv)[0]:
                 expected = list(expected) + ["sandbox"]
         except (OSError, AttributeError):
@@ -1398,6 +1398,10 @@ def main():
     cycle = Path(args.cycle_dir)
     if not cycle.is_dir():
         print(ui("vg_no_cycle_dir", cycle=cycle), file=sys.stderr)
+        return 2
+    # Az el nem döntött (`undecided`) teszt-riport: a kapu nem talál ki helyette értéket.
+    from doc_parsers import stop_if_undecided
+    if stop_if_undecided("test_report", CONVENTIONS):
         return 2
     global BASE
     BASE = args.folder

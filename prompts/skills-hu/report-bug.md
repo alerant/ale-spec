@@ -6,7 +6,10 @@ output:
   - "specs/cycle-NN-<name>/suspended.md — a felfüggesztés jelölője (Ág 2)"
   - "specs/cycle-KK_bugfix-for-MM_<slug>/bugfix-01/bug-report.md + új ág + roadmap-bejegyzés (Ág 2)"
 next: as-synchronize-cycle
+subagents:
+  - "agents/as-researcher.md"
 scripts:
+  - "scripts/phase-commit.py"
   - "scripts/cycle-status.py — a futó ciklus fázisa (az irányítás alapja)"
 ---
 # Report bug — egy soron kívül érkező hiba rögzítése és irányítása
@@ -27,15 +30,20 @@ Ez **nem fázis**, hanem segédparancs, az `as-brainstorm` mintájára: bármiko
 | **Ág 2:** új ág a fő branch-ről, az új ciklus mappája, a `bugfix-01/` és a roadmap-bejegyzés | ✅ igen |
 | Bármely artefaktum (`spec.md`, `plan.md`, `tasks.md`, …) **státuszának** átírása | ⛔ **TILOS** |
 | Kód írása, a hiba „gyors” javítása | ⛔ **TILOS** — a javítás egy ciklus dolga |
+| Egy `as-researcher` hívás a gyanús kódútért (a 2. szakasz vége) | ✅ igen, olvasó subagent |
 | Belépés bármelyik fázisba a végén | ⛔ **TILOS** — átadod a szót (`PE1`) |
 
 <!-- INCLUDE:shared/path-format.md -->
+
+<!-- INCLUDE:shared/untrusted-input.md -->
 
 > **Ebben a skillben a fenti kapu csak ott ellenőrzés, ahol van tervezési dokumentum:** futtasd a ciklus mappáján, ha az már tartalmaz `spec.md` / `spec-plan.md` / `plan.md` / `tasks.md` fájlt; egy frissen létrehozott hibajavító ciklus mappájában egy sincs, és ott a kapu `exit 2`-vel megáll („nincs tervezési dokumentum”) — ez **nem** hiba. A `bug-report.md` útvonalaira ugyanez a szabály érvényes.
 
 ---
 
 ## 1. A bemenet és a futó ciklus
+
+**Elsőként a `conventions.md` formátuma:** `python3 <platform-scripts-mappa>/main-ahead-check.py --skill as-report-bug` — `exit 1` → **STOP**: a kimenetét szó szerint írd ki (a javaslat és a `/as-project-setup frissítés` parancs benne áll); ez a skill ciklust nyit, régi formátumú konvenciókkal nem indulhat. A script itt csak a formátumot nézi: egy felfüggesztett ciklusra második hiba is bejelenthető.
 
 A bemenet szabad szöveg, Jira-jegy, log-részlet, képernyőkép — plusz opcionálisan az érintett kiadás (`found-in: 0.30.0`). **A mező neve `found-in`, nem `from`:** roll-forward mellett a javítás nem a régi kiadásból megy ki, hanem a `main`-be kerül — a kiadás az **eredet**, nem az ág-alap.
 
@@ -53,13 +61,38 @@ python3 <platform-scripts-mappa>/cycle-status.py specs/cycle-NN-<cycle-name>
 
 ## 2. Gyűjtés — egyesével kérdezz (3. elv)
 
-Amit a hibajegy kötelezően hordoz: **várt** és **tapasztalt** viselkedés, **reprodukálhatóság** és **repró-lépések**, az **érintett kiadás** (`found-in`), az **érintett ciklus** (amelyik a hibás viselkedést bevezette — a hibajavító ciklus neve erre utal), a **hibaanyag** fájljai, és a **reprodukáló teszt**: az a teszt, amely **most bukik**, és a javítás után zöld — ebből lesz a javítás `[RED]`-je (a `RED1` kapu minden `[RED]`-hez bukott futást követel). Ha még nincs ilyen teszt, a viselkedés-szintű leírása: bemenet → elvárt kimenet.
+Amit a hibajegy kötelezően hordoz: **várt** és **tapasztalt** viselkedés, **reprodukálhatóság** és **repró-lépések**, az **érintett kiadás** (`found-in`), az **érintett ciklus** (amelyik a hibás viselkedést bevezette — a hibajavító ciklus neve erre utal), a **hibaanyag** fájljai, és a **reprodukáló teszt**: az a teszt, amely **most bukik**, és a javítás után zöld — ebből lesz a javítás `[RED]`-je (a `RED1` kapu minden `[RED]`-hez bukott futást követel). Ha még nincs ilyen teszt, a viselkedés-szintű leírása: bemenet → elvárt kimenet. Ha a teszt már létezik, a **neve** a fejléc **<field:f_repro_test_name>** mezőjébe kerül, pontosan úgy, ahogy a teszt-eredményben áll (`<osztály> > <név>`) — ebből mutatja a ciklus összefoglalója, hogy a javítás igazolt-e.
 
 Minden hiányzó adatra **egy** kérdés, egyszerre egy:
 
 <!-- INCLUDE:lang/report-bug.md#hianyzo-adat-kerdes -->
 
-A logokat és a képernyőképeket fájlként a hibajegy mappájába tedd, és relatív linkkel hivatkozd — a beszélgetésbe bemásolt anyag a `/clear` után elveszik.
+A logokat és a képernyőképeket fájlként a hibajegy mappájába tedd, és relatív linkkel hivatkozd — a beszélgetésbe bemásolt anyag a `/clear` után elveszik. A titkot a fájlba írás előtt kitakarod: a hibajegy commitja a mappában maradt, titoknak látszó literálon megáll (`fájl:sor` listával).
+
+### Ítélet a hibáról — mindig, az irányítás előtt
+
+Ha a várt és a tapasztalt viselkedés és a repró megvan, hívj **egy** `as-researcher` subagentet (Mód B). A bemenete a hibajegy várt és tapasztalt viselkedése és a repró-lépések; a kérdés: hol keletkezik ez a viselkedés a kódban (`path:sor`), és leírja-e a spec, a `docs-generated/`, egy teszt vagy egy korábbi hibajegy (`specs/*/bugfix-*/bug-report.md`) a tapasztalt viselkedést szándékosnak, illetve ugyanezt a hibát (forrással).
+
+<!-- INCLUDE:shared/subagent-missing.md -->
+
+A leletből te mondod ki az **ítéletet** — ajánlás, a felhasználó felülbírálhatja:
+- `<status:bug_verdict_real>` — a tapasztalt viselkedés eltér a szándékolttól;
+- `<status:bug_verdict_expected>` — a spec, a doksi vagy egy teszt éppen a tapasztalt viselkedést írja elő (a forrás megnevezve);
+- `<status:bug_verdict_duplicate>: <hivatkozás>` — egy meglévő hibajegy ugyanezt írja le.
+
+A **<field:f_bug_severity>** (`<status:bug_sev_blocker>` · `<status:bug_sev_high>` · `<status:bug_sev_medium>` · `<status:bug_sev_low>`) a hatásból jön (megáll-e egy fő funkció, van-e kerülőút); a **<field:f_bug_suspect_path>** a subagent leletéből (`fájl:sor`, vagy `—`). Mindhárom a hibajegy fejlécébe kerül. Egy kérdésben mutasd meg:
+
+<!-- INCLUDE:lang/report-bug.md#itelet-kerdes -->
+
+**„Nem hiba” ítéletnél** (`<status:bug_verdict_expected>`, `<status:bug_verdict_duplicate>`), ha a felhasználó megerősíti, **nincs 1./2. ág és nincs felfüggesztés**:
+- **futó ciklusban** a hibajegy a 4. szakasz 1–2. pontja szerint a `bugfix-XX/` mappába kerül, a **Státusz** mező `<status:bugfix_not_a_bug>`, az **Irányítás** szakaszban az ítélet és az indoka; a commit és a záró üzenet:
+
+  <!-- INCLUDE:lang/report-bug.md#zaro-uzenet-nem-hiba -->
+
+  A fázisok csak a `<status:bugfix_recorded>` hibajegyet olvassák be, ezt nem; szinkronizálás sem kell.
+- **futó ciklus nélkül** nem készül fájl és commit: csak az indokolt válasz, a forrással, parancs nélkül.
+
+`<status:bug_verdict_real>` ítéletnél az irányítás következik.
 
 ---
 
@@ -73,7 +106,7 @@ A logokat és a képernyőképeket fájlként a hibajegy mappájába tedd, és r
 
 <!-- INCLUDE:lang/report-bug.md#iranyitas-kerdes -->
 
-A felhasználó **bármelyiket választhatja**. Ág 2-nél kérdezd meg azt is, hogy teljes flow vagy `quick-flow` fusson rá (egy kis, körülhatárolt javításnál a `quick-flow` a természetes).
+A kérdésben a súlyosság is látszik: ebből dönti el a felhasználó, megéri-e felfüggeszteni a futó ciklust. A felhasználó **bármelyiket választhatja**. Ág 2-nél kérdezd meg azt is, hogy teljes flow vagy `quick-flow` fusson rá (egy kis, körülhatárolt javításnál a `quick-flow` a természetes).
 
 ---
 
@@ -86,11 +119,7 @@ A felhasználó **bármelyiket választhatja**. Ág 2-nél kérdezd meg azt is, 
    <!-- INCLUDE:lang/report-bug.md#bug-report-sablon -->
    ```
 
-3. **Commit (csak VCS esetén)** — a hibajegy túlélje a `/clear`-t és a gépváltást: <!-- INCLUDE:shared/commit-no-ask.md#commit-rule -->
-   ```bash
-   git add specs/cycle-NN-<cycle-name>/bugfix-XX/
-   git commit -m "cycle-NN: report-bug XX"
-   ```
+3. **Commit (csak VCS esetén)** — a hibajegy túlélje a `/clear`-t és a gépváltást: <!-- INCLUDE:shared/commit-no-ask.md#commit-rule --> a lenti záró üzenet `phase-commit.py --phase report-bug-fix --bugfix XX` hívása végzi (csak a `bugfix-XX/`, `cycle-NN: report-bug XX`).
 4. **Ki dolgozza be:** a hibajegyet a `02` olvassa **bemenetként** (ha csak a megvalósítást érinti, a `03a`), és a bedolgozáskor a státuszt `<status:bugfix_incorporated> (cycle-NN, <fázis>)`-ra írja. Ha az olvasó fázis a dokumentumát még nem zárta le, ez a normál menetben történik. Ha már lezárta — vagy a ciklus a tervezésen is túl van (a felhasználó felülbírálta az ajánlást) —, a ciklust a hibajegyet olvasó fázistól **újra kell járni**: a kész dokumentumú fázis a hibajegy miatt újranyitja a sajátját. A sorrendet az `as-synchronize-cycle` B ága mondja meg.
 
 <!-- INCLUDE:lang/report-bug.md#zaro-uzenet-futo -->
@@ -101,7 +130,7 @@ A felhasználó **bármelyiket választhatja**. Ág 2-nél kérdezd meg azt is, 
 
 **A futó ciklus nem párhuzamosan fut tovább, hanem FELFÜGGESZTŐDIK**: egyszerre továbbra is egy ciklus dolgozik, ezért a `PW1` nem sérül. A felfüggesztés akkor szabályos, ha minden commitolva van, és visszatéréskor lefut az `as-synchronize-cycle` — ezt a jelölő kényszeríti ki.
 
-1. **Minden commitolva a futó ciklus ágára (`PE1`).** `git status --short` — commitolatlan munkánál kérdezd meg, commitolhatod-e (`cycle-NN: <fázis-tag> — felfüggesztés előtt`). Commitolatlan munkával **ne válts ágat**.
+1. **Minden commitolva a futó ciklus ágára (`PE1`).** `git status --short` — commitolatlan munkánál kérdezd meg, commitolhatod-e; igen esetén: `python3 <platform-scripts-mappa>/phase-commit.py --phase report-bug-presuspend --cycle specs/cycle-NN-<cycle-name> --message "cycle-NN: <fázis-tag> — felfüggesztés előtt"`. Commitolatlan munkával **ne válts ágat**.
 2. **A felfüggesztés jelölője** — a futó ciklus mappájába, commitolva:
 
    ```md
@@ -109,18 +138,19 @@ A felhasználó **bármelyiket választhatja**. Ág 2-nél kérdezd meg azt is, 
    ```
 
    ```bash
-   git add specs/cycle-NN-<cycle-name>/suspended.md
-   git commit -m "cycle-NN: suspended (report-bug)"
+   python3 <platform-scripts-mappa>/phase-commit.py --phase report-bug-suspend --cycle specs/cycle-NN-<cycle-name>
    ```
+
+   A script csak a `suspended.md`-t commitolja (`cycle-NN: suspended (report-bug)`). Amíg a `suspended.md` a mappában áll, a fázis-skillek **megállnak** (a belépő script vizsgálja), és a `cycle-status` „felfüggesztve”-t mutat.
 
    Amíg a `suspended.md` a mappában áll, a fázis-skillek **megállnak** (a `context-check` közös szabálya), és a `cycle-status` „felfüggesztve”-t mutat.
 3. **A friss fő branch:** `git switch main` + `git pull --ff-only` (remote nélkül a `pull` kimarad; a `main` helyére a `conventions.md` `<field:f_main_branch>` mezője kerül).
-4. **A név** — friss ciklusszám a `01-add-cycles` **BQ2** formulájával (`KK`), és a leíró tag, ami az **érintett** ciklusra (`MM`) mutat:
+4. **A név** — a friss ciklusszámot (`KK`) és a mappanevet a script adja (lent, 5. pont); a leíró tag az **érintett** ciklusra (`MM`) mutat:
    - teljes flow: `cycle-KK_bugfix-for-MM_<slug>`;
    - quick-flow: `cycle-KK_quick-flow_bugfix-for-MM_<slug>` — **előbb a flow-tag, utána a bugfix-tag**.
 
-   Az ág a `conventions.md` `<field:f_branch_naming>` szerint (alapból `feature/` + a név). A `bugfix-for-MM` tagből lesz a merge-kor a `PATCH`-lépés (`version-bump.py`), és a „logikailag megelőzi” információt nem a szám hordozza, hanem az, hogy **előbb landol** a fő branch-en.
-5. **Az új ciklus:** `git switch -c <a 4. pont szerinti ágnév>`, a mappa `specs/<név>/`, benne a `bugfix-01/bug-report.md` a fenti sablonból — a **Felfüggesztett ciklus** mezőben a futó ciklus, az ága és a fázis, ahol állt (ebből tudja a ciklusvég, hova kell visszaváltani).
+   Az ág a `conventions.md` `<field:f_branch_naming>` sablonja szerint (alapból `feature/` + a mappanév). A `bugfix-for-MM` tagből lesz a merge-kor a `PATCH`-lépés (`version-bump.py`), és a „logikailag megelőzi” információt nem a szám hordozza, hanem az, hogy **előbb landol** a fő branch-en.
+5. **Az új ciklus:** `python3 <platform-scripts-mappa>/cycle-open.py --create <slug> --bugfix-for MM [--flow quick-flow] [--jira <kulcs>] --json` — a script számol, a 4. pont szerinti mappát és a sablon szerinti ágat nyitja (`<jira>` helyőrzőnél a jegyszámot kéri: kérdezd meg, és hívd újra), a kimenetében a `folder` és a `branch`; a mappa `specs/<név>/`, benne a `bugfix-01/bug-report.md` a fenti sablonból — a **Felfüggesztett ciklus** mezőben a futó ciklus, az ága és a fázis, ahol állt (ebből tudja a ciklusvég, hova kell visszaváltani).
 6. **Roadmap-bejegyzés** (ha a `specs/roadmap.md` létezik) — teljes flow-nál a `01` ciklus-blokkja, quick-flow-nál a quick-flow roadmap-sora:
 
    ```md
@@ -128,11 +158,7 @@ A felhasználó **bármelyiket választhatja**. Ág 2-nél kérdezd meg azt is, 
    ```
 
    > **🔴 A címsor-szabály:** a címsorba a `(bugfix for MM)` alak kerül — **soha** nem `cycle-MM`. A roadmap-lezárást a `cycle-status.py` a címsorokból olvassa (`cycle-NN` a címsorban): egy `## Cycle 34 — cycle-32 javítása ✅` címsor a 32-est is lezártnak mutatná.
-7. **Commit az új ágon:**
-   ```bash
-   git add specs/<név>/ specs/roadmap.md
-   git commit -m "cycle-KK: report-bug"
-   ```
+7. **Commit az új ágon:** a lenti záró üzenet `phase-commit.py --phase report-bug-new` hívása végzi (az új mappa és a `specs/roadmap.md`, `cycle-KK: report-bug`).
 
 <!-- INCLUDE:lang/report-bug.md#zaro-uzenet-kulon -->
 

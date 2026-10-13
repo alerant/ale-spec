@@ -11,9 +11,13 @@
 # Bug report XX — <short title>
 
 **Status:** Recorded
+**<field:f_bug_verdict>:** <<status:bug_verdict_real> | <status:bug_verdict_expected> | <status:bug_verdict_duplicate>: <reference>> — <a one-sentence reason, with a source>
+**<field:f_bug_severity>:** <<status:bug_sev_blocker> | <status:bug_sev_high> | <status:bug_sev_medium> | <status:bug_sev_low>>
+**<field:f_bug_suspect_path>:** <`file:line` — the code path where the faulty behavior probably arises, or `—`>
 **Found in:** <release, e.g. `0.30.0` — or `—` if it did not come up in a release>
 **Affected cycle:** <cycle-MM — the one that introduced the faulty behavior, or `—`>
 **Suspended cycle:** <cycle-NN-<name> · the `feature/…` branch · the phase where it stood — only for a separate bugfix cycle, otherwise `—`>
+**<field:f_repro_test_name>:** <the name of the reproducing test, as it stands in the test result (`<class> > <name>`, without a class only the name), or `—` if there is none yet>
 
 ## Expected behavior
 
@@ -49,15 +53,17 @@
 While this file is here, the phase skills **stop**. On returning — after the bugfix cycle has been merged — first: `/as-synchronize-cycle input: @specs/<this cycle>`. At the end of the sync this file is deleted, committed.
 <!-- ANCHOR:hianyzo-adat-kerdes -->
 *"One thing is still missing from the bug report: <the missing data — e.g. the reproduction steps / the affected release / the expected behavior>. <a single, concrete question>"*
+<!-- ANCHOR:itelet-kerdes -->
+*"My verdict: **<real bug | expected behavior | duplicate: <reference>>**, severity: **<severity>**, because <a one-sentence reason, with the source (spec, docs, test, `file:line`)>. The suspect code path: `<file:line>`. Do you agree? (If not: what is your verdict?)"*
 <!-- ANCHOR:iranyitas-kerdes -->
-*"The running cycle (`<cycle-NN-name>`) stands in the `<phase>` phase. My recommendation: <**make it part of the running cycle** — the spec and the plan plan it in as usual | **a separate bugfix cycle** that lands on the main branch before the running cycle>, because <reason: it is still in planning | it is already past planning>. Which do you choose? (For a separate cycle: the full flow or `quick-flow`?)"*
+*"The severity of the bug: **<severity>**. The running cycle (`<cycle-NN-name>`) stands in the `<phase>` phase. My recommendation: <**make it part of the running cycle** — the spec and the plan plan it in as usual | **a separate bugfix cycle** that lands on the main branch before the running cycle>, because <reason: it is still in planning | it is already past planning>. Which do you choose? (For a separate cycle: the full flow or `quick-flow`?)"*
 <!-- ANCHOR:zaro-uzenet-futo -->
 *"The bug report is recorded: `specs/<cycle-NN-name>/bugfix-XX/bug-report.md` (Recorded). <If the reading phase (`02`, for a bug touching only the realization `03a`) has not closed yet: That phase reads it as input — continue the cycle as usual. | If the reading phase has already closed, or the cycle is past planning: the cycle has to be walked again from the reading phase — run a `/clear`, then:>*
 
-Then the output of `phase-close.py`, **verbatim** (the script chooses the command from the phase statuses of the cycle); nothing after it:
+Then the output of `phase-commit.py` (this call commits too, per the *Phase-closing commit*), **verbatim** (the script chooses the command from the phase statuses of the cycle); nothing after it:
 
 ```bash
-python3 <platform-scripts-mappa>/phase-close.py --phase report-bug --result pass --cycle specs/<cycle-NN-name>
+python3 <platform-scripts-mappa>/phase-commit.py --phase report-bug-fix --cycle specs/<cycle-NN-name> --bugfix XX
 ```
 
 _If the script cannot run, the link before the command:_
@@ -66,13 +72,22 @@ _If the script cannot run, the link before the command:_
 /as-synchronize-cycle input: @specs/<cycle-NN-name>
 ```
 *"*
+<!-- ANCHOR:zaro-uzenet-nem-hiba -->
+*"The report is not a bug (<expected behavior | duplicate: <reference>>): <a one-sentence reason, with the source>. The bug report `specs/<cycle-NN-name>/bugfix-XX/bug-report.md` (Closed — not a bug) — the phases do not read it, it does not suspend the running cycle. The cycle continues as usual:*
+
+Then the output of `phase-commit.py` (this call commits too), **verbatim**; nothing after it:
+
+```bash
+python3 <platform-scripts-mappa>/phase-commit.py --phase report-bug-fix --cycle specs/<cycle-NN-name> --bugfix XX
+```
+*"*
 <!-- ANCHOR:zaro-uzenet-kulon -->
 *"The running cycle (`<cycle-NN-name>`) is suspended and committed onto its own branch (with the `suspended.md` marker). The bugfix cycle has started: `specs/<cycle-KK_…bugfix-for-MM_slug>/`, branch `<feature/…>`, the bug report under `bugfix-01/`. The next step — run a `/clear` command before it:*
 
-Then the output of `phase-close.py`, **verbatim** (the script chooses the command from the phase statuses of the cycle); nothing after it:
+Then the output of `phase-commit.py` (this call commits too, per the *Phase-closing commit*), **verbatim** (the script chooses the command from the phase statuses of the cycle); nothing after it:
 
 ```bash
-python3 <platform-scripts-mappa>/phase-close.py --phase report-bug --result pass --cycle specs/<cycle-KK_…bugfix-for-MM_slug>
+python3 <platform-scripts-mappa>/phase-commit.py --phase report-bug-new --cycle specs/<cycle-KK_…bugfix-for-MM_slug>
 ```
 
 _If the script cannot run, the link before the command:_

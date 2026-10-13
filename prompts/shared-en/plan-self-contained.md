@@ -8,7 +8,7 @@
 |---|---|---|
 | `04-write-tasks` | **only `plan.md`** (the skill explicitly forbids re-reading the spec and the source files) | the spec, the code base |
 | `06-implement` | `plan.md` + `tasks.md`; it navigates back here from the tasks | the spec |
-| `test-runner` (07/09) | the `<sec:testing_strategy>` and `<sec:regression_impact>` sections of `plan.md` | the spec, `test-conventions.md` |
+| `as-test-runner` (07/09) | the `<sec:testing_strategy>` and `<sec:regression_impact>` sections of `plan.md` | the spec, `test-conventions.md` |
 | `03b-write-test-plan` | the **code half** of `plan.md` + the test section and `DoD` of the spec | the code base for the purpose of source-file identification |
 
 From this follows the rule that **cannot be overridden**: **every piece of information that is needed for the development, the testing or the verification has to be physically in `plan.md`.** Nothing essential may be left out on the grounds that "it is in the spec anyway", "it can be seen in the code", "`build.sh` contains it" or "it was said in the conversation". Whatever is not in the plan **does not exist** for the downstream phases — and it will not run, it only gives the false impression of being documented.

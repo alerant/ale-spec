@@ -1,4 +1,4 @@
-# ─────────────────────────────────────────────────────────────────────────────
+﻿# ─────────────────────────────────────────────────────────────────────────────
 # AleSpec Installer (Windows PowerShell)
 # Telepíti az AleSpec agent-eket és skill-eket a célprojektbe.
 # Supports: Google Antigravity CLI, Claude Code, GitHub Copilot (CLI & IDE)
@@ -28,9 +28,14 @@ param(
 
     [string]$Path = "",
 
-    # Ütközésnél felülír. Enélkül nem interaktív módban MEGÁLLUNK — a csendes
-    # felülírás visszafordíthatatlan kárt okozhat egy scriptelt telepítésben.
+    # A helyben módosított keretfájlokat felülírja. Enélkül nem interaktív módban
+    # MEGÁLLUNK — a csendes felülírás visszafordíthatatlan kárt okozhat egy scriptelt
+    # telepítésben. A projekt saját, ütköző fájljait ez sem írja felül.
     [switch]$Force,
+
+    # A platform eltávolítása a fájllista alapján (a módosított keretfájlok és a
+    # projekt fájljai maradnak). -Platform és -Path nélkül interaktívan kérdez.
+    [switch]$Uninstall,
 
     # A ciklusvég üzemmódja. `centralized` esetén jön létre a `.ci/`
     # mappa a projekt gyökerében; `isolated` esetén nem.
@@ -128,9 +133,10 @@ function Save-History {
 # Globális állapot változók
 $PROJECT_PATH = ""
 $PLATFORM_CHOICE = "" # "antigravity" · "antigravity-legacy" · "claude" · "cursor" · "copilot" · "codex"
-$INSTALL_STATUS = ""  # "done" vagy "skipped"
-$CONFLICT_ANSWER = 0
+$INSTALL_STATUS = ""  # "done", ha a telepítés lefutott
 $PYTHON_CMD = ""
+$PYTHON_EXE = ""
+$PYTHON_PRE = @()
 
 # ── Nyelvi választás (LG1/LG7) ──────────────────────────────────────────────
 # KÉT FÜGGETLEN tengely, mindkettő `hu` | `en`:
@@ -193,7 +199,7 @@ function Show-Welcome {
     Write-Host "  ${WHITE}${BOLD}Üdvözöllek az AleSpec telepítőben!${RESET}"
     Write-Host ""
     Write-Host "  ${GRAY}Ez a script beállítja az AleSpec agent-eket és skill-eket"
-    Write-Host "  a célprojektedben symlink-ek segítségével.${RESET}"
+    Write-Host "  a célprojektedben (a fájlokat a projektbe másolja).${RESET}"
     Write-Host ""
     Write-Host "  ${DIM}AleSpec forrás: ${CYAN}${SCRIPT_DIR}${RESET}"
     Write-Host ""
@@ -427,35 +433,6 @@ function Ask-AgentPlatform {
     }
 }
 
-# ── Ütközés kezelés ─────────────────────────────────────────────────────────
-# Visszatérési értékek: 0=felülír, 1=kihagy, 2=abort
-function Handle-Conflict {
-    param(
-        [string]$target,
-        [string]$type
-    )
-
-    Write-Warn "Már létezik: ${DIM}${target}${RESET} (${type})"
-    Write-Host -NoNewline "    ${YELLOW}?${RESET} Felülírás / Kihagyás / Megszakítás? [${BOLD}f${RESET}/${BOLD}k${RESET}/${BOLD}m${RESET}]: "
-    $answer = Read-Host
-
-    switch ($answer.ToLower()) {
-        "f" { return 0 }
-        "felülírás" { return 0 }
-        "feluliras" { return 0 }
-        "k" { return 1 }
-        "kihagyás" { return 1 }
-        "kihagyas" { return 1 }
-        "m" { return 2 }
-        "megszakítás" { return 2 }
-        "megszakitas" { return 2 }
-        default {
-            Write-Warn "Nem értem, kihagyom."
-            return 1
-        }
-    }
-}
-
 # Nyelvi kód → ember-olvasható címke.
 function Get-LangLabel {
     param([string]$code)
@@ -631,6 +608,10 @@ function Build-HelperCiArgs {
     if (-not [string]::IsNullOrWhiteSpace($DocsUrlTemplate)) {
         $args_list += @("--docs-url-template", $DocsUrlTemplate)
     }
+    # a kiválasztott Python-parancs a telepített fába (a scriptek hívás-előtagja)
+    if (-not [string]::IsNullOrWhiteSpace($script:PYTHON_CMD) -and $script:PYTHON_CMD -ne "python3") {
+        $args_list += @("--python-cmd", $script:PYTHON_CMD)
+    }
     $script:HELPER_CI_ARGS = $args_list
 }
 
@@ -650,29 +631,138 @@ function Has-ExistingContent {
     return $false
 }
 
-# Ütközés esetén rákérdez, és beállítja $CONFLICT_ANSWER-t (0=felülír, 1=kihagy, 2=megszakít).
-function Ask-Conflict {
-    param(
-        [string]$target,
-        [string]$type
-    )
+# ── A keret fájljainak összevetése és a telepítés ───────────────────────────
+# A helper (`--plan`) összeveti a telepítendő fájlokat a projekttel és a platformok
+# `alespec-install.json` fájllistájával, és kiírja, mi ütközik; a script csak kérdez.
+# Így a `.ps1` és a `.sh` nem térhet el: a döntés logikája egy helyen, a helperben él.
+#   - helyben módosított keretfájl: felülír mindet / megtart mindet / megszakít
+#     (nem interaktívan `-Force` nélkül megáll, `-Force`-szal felülír);
+#   - ütköző, nem a keret által írt fájl: kihagyja / megszakít — felülírást nem kínál,
+#     a `-Force` sem írja felül;
+#   - régi, fájllista nélküli telepítés: megáll, a törlendő keret-mappák listájával.
 
-    # Nem interaktív módban NEM kérdezünk és NEM írunk felül csendben (LG20):
-    # `-Force` nélkül megállunk.
-    if ($script:NON_INTERACTIVE) {
-        if ($script:FORCE_OVERWRITE) {
-            $script:CONFLICT_ANSWER = 0
-            Write-Warn "Felülírás (-Force): ${DIM}$target${RESET} ($type)"
-        } else {
-            Write-Error "Már létezik: $target ($type)."
-            Write-Host "  ${GRAY}Nem interaktív módban nem írom felül. Adj meg ${BOLD}-Force${RESET}${GRAY}-ot,"
-            Write-Host "  vagy futtasd a scriptet paraméterek nélkül, interaktív módban.${RESET}"
-            exit 1
-        }
-        return
+# A helper `--plan` futása: a listákat a helper maga írja ki (a hibakimenetre), a standard
+# kimenetén csak az összesítő sor áll; visszaad: a `PLAN …` sor mezői (hashtable).
+function Invoke-HelperPlan {
+    param([string[]]$HelperArgs)
+    $helper_script = Join-Path $SCRIPT_DIR "prompts/scripts/install-helper.py"
+    $pre = $script:PYTHON_PRE
+    $out = & $script:PYTHON_EXE @pre $helper_script @HelperArgs --plan
+    if ($LASTEXITCODE -ne 0) {
+        $out | ForEach-Object { Write-Host $_ }
+        Write-Error "Hiba történt a fájlok másolása során!"
+        exit 1
+    }
+    $plan = @{}
+    $line = @($out | Where-Object { $_ -like "PLAN *" }) | Select-Object -Last 1
+    foreach ($pair in ("$line" -split ' ')) {
+        if ($pair -match '^([a-z]+)=(\S+)$') { $plan[$Matches[1]] = $Matches[2] }
+    }
+    return $plan
+}
+
+function Invoke-HelperInstall {
+    param([string]$SuccessMessage)
+    $ci_args = $script:HELPER_CI_ARGS
+    $base = @($script:PLATFORM_CHOICE, $SCRIPT_DIR, $script:PROJECT_PATH, $script:PROMPT_LANG_CHOICE, $script:PROJECT_LANG_CHOICE) + @($ci_args)
+    $decision = @()
+
+    $plan = Invoke-HelperPlan -HelperArgs $base
+    if ($plan["legacy"] -ne "0") {
+        Write-Error "Régi telepítés (nincs fájllista): töröld a fenti keret-mappákat, majd telepíts újra."
+        exit 1
     }
 
-    $script:CONFLICT_ANSWER = Handle-Conflict $target $type
+    if ($plan["conflicts"] -ne "0") {
+        if ($script:NON_INTERACTIVE) {
+            Write-Error "Ütköző fájlok: a keret a projekt saját fájljait nem írja felül, -Force mellett sem."
+            Write-Host "  ${GRAY}Nevezd át a fenti fájlokat (a keret neveit ő használja), vagy futtasd a"
+            Write-Host "  telepítőt interaktívan, és hagyd ki őket.${RESET}"
+            exit 1
+        }
+        Write-Host -NoNewline "    ${YELLOW}?${RESET} Kihagyod ezeket (a keret többi része települ), vagy megszakítod? [${BOLD}k${RESET}/${BOLD}m${RESET}]: "
+        $answer = Read-Host
+        if ("$answer".ToLower() -in @("k", "kihagyás", "kihagyas")) {
+            $decision += @("--on-conflict", "skip")
+        } else {
+            Write-Error "Telepítés megszakítva."
+            exit 1
+        }
+    }
+
+    if ($plan["modified"] -ne "0") {
+        if ($script:NON_INTERACTIVE) {
+            if (-not $script:FORCE_OVERWRITE) {
+                Write-Error "Helyben módosított keretfájlok: nem interaktív módban nem írom felül őket."
+                Write-Host "  ${GRAY}Adj meg ${BOLD}-Force${RESET}${GRAY}-ot, ha tudatosan felülírod, vagy futtasd a"
+                Write-Host "  telepítőt interaktívan, és tartsd meg őket.${RESET}"
+                exit 1
+            }
+            Write-Warn "Felülírás (-Force): a fenti, helyben módosított keretfájlok."
+            $decision += @("--on-modified", "overwrite")
+        } else {
+            Write-Host -NoNewline "    ${YELLOW}?${RESET} Felülírod mindet, megtartod mindet (a többi frissül), vagy megszakítod? [${BOLD}f${RESET}/${BOLD}t${RESET}/${BOLD}m${RESET}]: "
+            $answer = "$(Read-Host)".ToLower()
+            if ($answer -in @("f", "felülírás", "feluliras")) {
+                $decision += @("--on-modified", "overwrite")
+            } elseif ($answer -in @("t", "megtartás", "megtartas")) {
+                $decision += @("--on-modified", "keep")
+            } else {
+                Write-Error "Telepítés megszakítva."
+                exit 1
+            }
+        }
+    }
+
+    Write-Info "Fájlok másolása és modellek konfigurálása..."
+    $helper_script = Join-Path $SCRIPT_DIR "prompts/scripts/install-helper.py"
+    # A splatting egyertelmu alakja: elobb lokalis valtozoba, aztan @all_args.
+    $all_args = $base + $decision
+    $pre = $script:PYTHON_PRE
+    & $script:PYTHON_EXE @pre $helper_script @all_args
+    if ($LASTEXITCODE -eq 0) {
+        Write-Success $SuccessMessage
+        $script:INSTALL_STATUS = "done"
+    } else {
+        Write-Error "Hiba történt a fájlok másolása során!"
+        exit 1
+    }
+}
+
+# ── Eltávolítás (`-Uninstall`) ──────────────────────────────────────────────
+# A fájllista alapján: a változatlan keretfájl törlődik, a módosított és a projekt
+# fájljai maradnak (listázva). Interaktívan egy kérdés a lista után; nem interaktívan
+# megerősítés nélkül fut (csak újratelepítéssel visszahozható fájlt töröl).
+function Invoke-Uninstall {
+    $base = @($script:PLATFORM_CHOICE, $SCRIPT_DIR, $script:PROJECT_PATH, "--uninstall")
+    Write-Step "Eltávolítás"
+    Write-Host ""
+    $plan = Invoke-HelperPlan -HelperArgs $base
+    if ($plan["missing"] -ne "0") {
+        Write-Error "Nincs mit eltávolítani: ehhez a platformhoz nincs ale-spec telepítés ebben a projektben."
+        exit 1
+    }
+    if ($plan["legacy"] -ne "0") {
+        Write-Error "Régi telepítés (nincs fájllista): a fenti keret-mappákat kézzel töröld."
+        exit 1
+    }
+    if (-not $script:NON_INTERACTIVE) {
+        Write-Host -NoNewline "    ${YELLOW}?${RESET} Törlöd a fenti keretfájlokat? [${BOLD}i${RESET}/${BOLD}n${RESET}]: "
+        $answer = Read-Host
+        if (-not ("$answer".ToLower() -in @("i", "igen"))) {
+            Write-Error "Eltávolítás megszakítva."
+            exit 1
+        }
+    }
+    $helper_script = Join-Path $SCRIPT_DIR "prompts/scripts/install-helper.py"
+    $pre = $script:PYTHON_PRE
+    & $script:PYTHON_EXE @pre $helper_script @base
+    if ($LASTEXITCODE -eq 0) {
+        Write-Success "Eltávolítás kész."
+    } else {
+        Write-Error "Hiba történt az eltávolítás során!"
+        exit 1
+    }
 }
 
 # ── Codex ↔ Antigravity kölcsönös kizárás ─────────────────────────────────────
@@ -713,201 +803,57 @@ function Check-MutualExclusion {
 
 # ── Google Antigravity Telepítés ──────────────────────────────
 function Install-Antigravity {
-    $agents_dest = Join-Path $script:PROJECT_PATH ".agents/agents"
-    $skills_dest = Join-Path $script:PROJECT_PATH ".agents/skills"
 
     # Codex ↔ Antigravity kölcsönös kizárás
     Check-MutualExclusion (Join-Path $script:PROJECT_PATH ".codex/agents") "Codex CLI"
 
-    # .agents mappa létrehozás
-    $agents_folder = Join-Path $script:PROJECT_PATH ".agents"
-    if (-not (Test-Path $agents_folder -PathType Container)) {
-        New-Item -ItemType Directory -Path $agents_folder -Force | Out-Null
-        Write-Success ".agents/ mappa létrehozva"
-    }
-
-    # Ütközés ellenőrzés
-    if (Has-ExistingContent @($agents_dest, $skills_dest)) {
-        Ask-Conflict ".agents/agents és .agents/skills" "mappa"
-        switch ($script:CONFLICT_ANSWER) {
-            1 {
-                Write-Warn "Antigravity telepítés kihagyva, a meglévő fájlok érintetlenek."
-                $script:INSTALL_STATUS = "skipped"
-                return
-            }
-            2 {
-                Write-Error "Telepítés megszakítva."
-                exit 1
-            }
-        }
-    }
 
     # Agents & Skills
     Write-Host ""
     Write-Host "  ${BLUE}📦 Antigravity Agent-ek és Skill-ek telepítése${RESET}"
     Write-Separator
 
-    Write-Info "Fájlok másolása és modellek konfigurálása..."
-    $helper_script = Join-Path $SCRIPT_DIR "prompts/scripts/install-helper.py"
-    # A splatting egyertelmu alakja: elobb lokalis valtozoba, aztan @ci_args.
-    $ci_args = $script:HELPER_CI_ARGS
-    & $script:PYTHON_CMD $helper_script $script:PLATFORM_CHOICE $SCRIPT_DIR $script:PROJECT_PATH $script:PROMPT_LANG_CHOICE $script:PROJECT_LANG_CHOICE @ci_args
-    if ($LASTEXITCODE -eq 0) {
-        Write-Success "Antigravity ágensek és skillek sikeresen konfigurálva és másolva!"
-        $script:INSTALL_STATUS = "done"
-    } else {
-        Write-Error "Hiba történt a fájlok másolása során!"
-        exit 1
-    }
+    Invoke-HelperInstall -SuccessMessage "Antigravity ágensek és skillek sikeresen konfigurálva és másolva!"
 }
 
 # ── Claude Code Telepítés ─────────────────────────────────────
 function Install-Claude {
-    $agents_dest = Join-Path $script:PROJECT_PATH ".claude/agents"
-    $skills_dest = Join-Path $script:PROJECT_PATH ".claude/skills"
 
-    # .claude mappa létrehozás
-    $claude_folder = Join-Path $script:PROJECT_PATH ".claude"
-    if (-not (Test-Path $claude_folder -PathType Container)) {
-        New-Item -ItemType Directory -Path $claude_folder -Force | Out-Null
-        Write-Success ".claude/ mappa létrehozva"
-    }
-
-    # Ütközés ellenőrzés
-    if (Has-ExistingContent @($agents_dest, $skills_dest)) {
-        Ask-Conflict ".claude/agents és .claude/skills" "mappa"
-        switch ($script:CONFLICT_ANSWER) {
-            1 {
-                Write-Warn "Claude telepítés kihagyva, a meglévő fájlok érintetlenek."
-                $script:INSTALL_STATUS = "skipped"
-                return
-            }
-            2 {
-                Write-Error "Telepítés megszakítva."
-                exit 1
-            }
-        }
-    }
 
     # Agents & Skills
     Write-Host ""
     Write-Host "  ${BLUE}📦 Claude Agent-ek és Skill-ek telepítése (.claude/)${RESET}"
     Write-Separator
 
-    Write-Info "Fájlok másolása és modellek konfigurálása..."
-    $helper_script = Join-Path $SCRIPT_DIR "prompts/scripts/install-helper.py"
-    # A splatting egyertelmu alakja: elobb lokalis valtozoba, aztan @ci_args.
-    $ci_args = $script:HELPER_CI_ARGS
-    & $script:PYTHON_CMD $helper_script "claude" $SCRIPT_DIR $script:PROJECT_PATH $script:PROMPT_LANG_CHOICE $script:PROJECT_LANG_CHOICE @ci_args
-    if ($LASTEXITCODE -eq 0) {
-        Write-Success "Claude ágensek és skillek sikeresen konfigurálva és másolva!"
-        $script:INSTALL_STATUS = "done"
-    } else {
-        Write-Error "Hiba történt a fájlok másolása során!"
-        exit 1
-    }
+    Invoke-HelperInstall -SuccessMessage "Claude ágensek és skillek sikeresen konfigurálva és másolva!"
 }
 
 # ── GitHub Copilot Telepítés ──────────────────────────────────
 function Install-Copilot {
-    $agents_dest = Join-Path $script:PROJECT_PATH ".github/agents"
-    $skills_dest = Join-Path $script:PROJECT_PATH ".github/skills"
-    # a régi alak (utasításfájlok) — a telepítő eltávolítja a keret fájljait belőle
-    $instructions_dest = Join-Path $script:PROJECT_PATH ".github/instructions"
 
-    # .github mappa létrehozás
-    $github_folder = Join-Path $script:PROJECT_PATH ".github"
-    if (-not (Test-Path $github_folder -PathType Container)) {
-        New-Item -ItemType Directory -Path $github_folder -Force | Out-Null
-        Write-Success ".github/ mappa létrehozva"
-    }
-
-    # Ütközés ellenőrzés
-    if (Has-ExistingContent @($agents_dest, $skills_dest, $instructions_dest)) {
-        Ask-Conflict ".github/agents és .github/skills" "mappa"
-        switch ($script:CONFLICT_ANSWER) {
-            1 {
-                Write-Warn "Copilot telepítés kihagyva, a meglévő fájlok érintetlenek."
-                $script:INSTALL_STATUS = "skipped"
-                return
-            }
-            2 {
-                Write-Error "Telepítés megszakítva."
-                exit 1
-            }
-        }
-    }
 
     # Agents & Skills
     Write-Host ""
     Write-Host "  ${BLUE}📦 Copilot ágensek és skillek telepítése (.github/)${RESET}"
     Write-Separator
 
-    Write-Info "Fájlok másolása és modellek konfigurálása..."
-    $helper_script = Join-Path $SCRIPT_DIR "prompts/scripts/install-helper.py"
-    # A splatting egyertelmu alakja: elobb lokalis valtozoba, aztan @ci_args.
-    $ci_args = $script:HELPER_CI_ARGS
-    & $script:PYTHON_CMD $helper_script "copilot" $SCRIPT_DIR $script:PROJECT_PATH $script:PROMPT_LANG_CHOICE $script:PROJECT_LANG_CHOICE @ci_args
-    if ($LASTEXITCODE -eq 0) {
-        Write-Success "Copilot ágensek és skillek sikeresen konfigurálva és másolva!"
-        $script:INSTALL_STATUS = "done"
-    } else {
-        Write-Error "Hiba történt a fájlok másolása során!"
-        exit 1
-    }
+    Invoke-HelperInstall -SuccessMessage "Copilot ágensek és skillek sikeresen konfigurálva és másolva!"
 }
 
 # ── Cursor Telepítés ──────────────────────────────────────────
 function Install-Cursor {
-    $agents_dest = Join-Path $script:PROJECT_PATH ".cursor/agents"
-    $skills_dest = Join-Path $script:PROJECT_PATH ".cursor/skills"
 
-    # .cursor mappa létrehozás
-    $cursor_folder = Join-Path $script:PROJECT_PATH ".cursor"
-    if (-not (Test-Path $cursor_folder -PathType Container)) {
-        New-Item -ItemType Directory -Path $cursor_folder -Force | Out-Null
-        Write-Success ".cursor/ mappa létrehozva"
-    }
-
-    # Ütközés ellenőrzés
-    if (Has-ExistingContent @($agents_dest, $skills_dest)) {
-        Ask-Conflict ".cursor/agents és .cursor/skills" "mappa"
-        switch ($script:CONFLICT_ANSWER) {
-            1 {
-                Write-Warn "Cursor telepítés kihagyva, a meglévő fájlok érintetlenek."
-                $script:INSTALL_STATUS = "skipped"
-                return
-            }
-            2 {
-                Write-Error "Telepítés megszakítva."
-                exit 1
-            }
-        }
-    }
 
     # Agents & Skills
     Write-Host ""
     Write-Host "  ${BLUE}📦 Cursor Subagent-ek és Skill-ek telepítése (.cursor/)${RESET}"
     Write-Separator
 
-    Write-Info "Fájlok másolása és modellek konfigurálása..."
-    $helper_script = Join-Path $SCRIPT_DIR "prompts/scripts/install-helper.py"
-    # A splatting egyertelmu alakja: elobb lokalis valtozoba, aztan @ci_args.
-    $ci_args = $script:HELPER_CI_ARGS
-    & $script:PYTHON_CMD $helper_script "cursor" $SCRIPT_DIR $script:PROJECT_PATH $script:PROMPT_LANG_CHOICE $script:PROJECT_LANG_CHOICE @ci_args
-    if ($LASTEXITCODE -eq 0) {
-        Write-Success "Cursor rule-ok és command-ok sikeresen konfigurálva és másolva!"
-        $script:INSTALL_STATUS = "done"
-    } else {
-        Write-Error "Hiba történt a fájlok másolása során!"
-        exit 1
-    }
+    Invoke-HelperInstall -SuccessMessage "Cursor rule-ok és command-ok sikeresen konfigurálva és másolva!"
 }
 
 # ── Codex CLI Telepítés ───────────────────────────────────────
 function Install-Codex {
-    $agents_dest = Join-Path $script:PROJECT_PATH ".codex/agents"
-    $skills_dest = Join-Path $script:PROJECT_PATH ".agents/skills"
 
     # Codex ↔ Antigravity kölcsönös kizárás
     Check-MutualExclusion (Join-Path $script:PROJECT_PATH ".agents/agents") "Google Antigravity CLI"
@@ -930,49 +876,17 @@ function Install-Codex {
         }
     }
 
-    # .codex mappa létrehozás
-    if (-not (Test-Path $codex_folder -PathType Container)) {
-        New-Item -ItemType Directory -Path $codex_folder -Force | Out-Null
-        Write-Success ".codex/ mappa létrehozva"
-    }
-
-    # Ütközés ellenőrzés
-    if (Has-ExistingContent @($agents_dest, $skills_dest)) {
-        Ask-Conflict ".codex/agents és .agents/skills" "mappa"
-        switch ($script:CONFLICT_ANSWER) {
-            1 {
-                Write-Warn "Codex telepítés kihagyva, a meglévő fájlok érintetlenek."
-                $script:INSTALL_STATUS = "skipped"
-                return
-            }
-            2 {
-                Write-Error "Telepítés megszakítva."
-                exit 1
-            }
-        }
-    }
 
     # Agents & Skills
     Write-Host ""
     Write-Host "  ${BLUE}📦 Codex Subagent-ek (.codex/agents/) és Skill-ek (.agents/skills/) telepítése${RESET}"
     Write-Separator
 
-    Write-Info "Fájlok másolása és modellek konfigurálása..."
-    $helper_script = Join-Path $SCRIPT_DIR "prompts/scripts/install-helper.py"
-    # A splatting egyertelmu alakja: elobb lokalis valtozoba, aztan @ci_args.
-    $ci_args = $script:HELPER_CI_ARGS
-    & $script:PYTHON_CMD $helper_script "codex" $SCRIPT_DIR $script:PROJECT_PATH $script:PROMPT_LANG_CHOICE $script:PROJECT_LANG_CHOICE @ci_args
-    if ($LASTEXITCODE -eq 0) {
-        Write-Success "Codex subagentek (TOML) és skillek sikeresen konfigurálva és másolva!"
-        $script:INSTALL_STATUS = "done"
-    } else {
-        Write-Error "Hiba történt a fájlok másolása során!"
-        exit 1
-    }
+    Invoke-HelperInstall -SuccessMessage "Codex subagentek (TOML) és skillek sikeresen konfigurálva és másolva!"
 }
 
 # ── 3. lépés: Másolás és Konfigurálás (Orchestrator) ─────────────────────────
-function Create-Symlinks {
+function Install-Platforms {
     Write-Step "3. lépés: Telepítés"
     Write-Host ""
 
@@ -994,15 +908,6 @@ function Show-Summary {
     Write-Host ""
     Write-Separator
     Write-Host ""
-
-    if ($script:INSTALL_STATUS -eq "skipped") {
-        Write-Host "  ${YELLOW}${BOLD}⚠ Telepítés kihagyva${RESET}"
-        Write-Host ""
-        Write-Host "  ${GRAY}A meglévő fájlokat nem módosítottam. Futtasd újra a scriptet"
-        Write-Host "  és válaszd a ${BOLD}felülírás${GRAY} opciót, ha frissíteni szeretnéd őket.${RESET}"
-        Write-Host ""
-        return
-    }
 
     Write-Host "  ${GREEN}${BOLD}🎉 Telepítés kész!${RESET}"
     Write-Host ""
@@ -1133,7 +1038,12 @@ Parameterek:
   -PromptLang <nyelv>    hu | en    - az agens INSTRUKCIOINAK nyelve   (default: en)
   -ProjectLang <nyelv>   hu | en    - amit az agens IR a projektbe     (default: hu)
   -Path <utvonal>        a celprojekt konyvtara
-  -Force                 utkozesnel felulir (enelkul nem interaktiv modban MEGALL)
+  -Force                 a helyben modositott keretfajlokat felulirja (enelkul nem
+                         interaktiv modban MEGALL); a projekt sajat, utkozo fajljait
+                         ezzel sem irja felul
+  -Uninstall             a platform eltavolitasa a fajllista alapjan (a modositott
+                         keretfajlok es a projekt fajljai maradnak); a -Platform es a
+                         -Path nelkul interaktivan kerdez
   -SddMode <mod>         isolated | centralized                      (default: isolated)
                          `centralized` eseten jon letre a `.ci/` mappa
   -CiAgent <nev>         claude-code | cursor | copilot | antigravity | command
@@ -1160,6 +1070,7 @@ Megjegyzes:
 
 Pelda:
   .\install.ps1 -Platform claude -PromptLang en -ProjectLang hu -Path C:\projekt
+  .\install.ps1 -Uninstall -Platform claude -Path C:\projekt
   .\install.ps1 -Platform claude -Path . -Force -SddMode centralized -CiAgent claude-code
 "@
 }
@@ -1223,22 +1134,51 @@ function Initialize-FromParams {
     }
 }
 
-function Main {
-    Initialize-FromParams
-    Test-LegacyAntigravityParam
-
-    # Python detektálása
-    $python_cmd = ""
-    if (Get-Command "python" -ErrorAction SilentlyContinue) {
-        $python_cmd = "python"
-    } elseif (Get-Command "python3" -ErrorAction SilentlyContinue) {
-        $python_cmd = "python3"
+function Select-Python {
+    $candidates = if ($IsWindows -or $env:OS -eq "Windows_NT") { @("py -3", "python", "python3") } else { @("python3", "python", "py -3") }
+    $tooOld = ""
+    foreach ($cand in $candidates) {
+        $parts = $cand -split " "
+        $exe = $parts[0]
+        $pre = @()
+        if ($parts.Count -gt 1) { $pre = $parts[1..($parts.Count - 1)] }
+        if (-not (Get-Command $exe -ErrorAction SilentlyContinue)) { continue }
+        $probe = 'import sys; print("%d.%d" % sys.version_info[:2]); sys.exit(0 if sys.version_info >= (3, 9) else 1)'
+        $ver = ""
+        try { $ver = (& $exe @pre -c $probe 2>$null | Out-String).Trim() } catch { continue }
+        if ($LASTEXITCODE -eq 0) {
+            $script:PYTHON_EXE = $exe
+            $script:PYTHON_PRE = $pre
+            $script:PYTHON_CMD = $cand
+            return
+        }
+        if ($ver) { $tooOld = "$cand -> $ver" }
+    }
+    if ($tooOld) {
+        Write-Error "A Python túl régi ($tooOld) — a keret legalább Python 3.9-et kér."
     } else {
         Write-Error "A Python nem található a rendszeren!"
-        Write-Host "  ${GRAY}Kérlek telepítsd a Python-t (legalább 3-as verzió) a folytatáshoz!${RESET}"
-        exit 1
     }
-    $script:PYTHON_CMD = $python_cmd
+    Write-Host "  ${GRAY}Kérlek telepítsd a Python-t (legalább 3.9) a folytatáshoz! A próbált parancsok: $($candidates -join ', ')${RESET}"
+    exit 1
+}
+
+function Main {
+    Initialize-FromParams
+    if (-not $Uninstall) { Test-LegacyAntigravityParam }
+
+    # Python kiválasztása — FUTTATVA, a verzióval együtt (legalább 3.9). A puszta meglét nem
+    # elég: Windowson a `python3` gyakran a Microsoft Store stubja. A választott parancsot a
+    # telepítő a telepített fába is beírja (a scriptek hívás-előtagja).
+    Select-Python
+
+    if ($Uninstall) {
+        Show-Logo
+        if ([string]::IsNullOrWhiteSpace($script:PROJECT_PATH)) { Ask-ProjectPath }
+        if ([string]::IsNullOrWhiteSpace($script:PLATFORM_CHOICE)) { Ask-AgentPlatform }
+        Invoke-Uninstall
+        return
+    }
 
     Show-Logo
     Show-Welcome
@@ -1247,7 +1187,7 @@ function Main {
     Ask-Languages
     Ask-SddMode
     Build-HelperCiArgs
-    Create-Symlinks
+    Install-Platforms
     # A célmappa megjegyzése a következő futtatáshoz (lásd `history` fájl).
     if (-not [string]::IsNullOrWhiteSpace($script:PROJECT_PATH)) {
         Save-History -Path $script:PROJECT_PATH -Platform $script:PLATFORM_CHOICE

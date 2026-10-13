@@ -1,13 +1,15 @@
 #!/usr/bin/env python3
 import sys
 import os
+import fnmatch
+import hashlib
 import json
 import re
 import shutil
 from pathlib import Path
 
-# Az agent azonosítója: a forrás fájlneve ("researcher.md") vagy a telepített
-# ágens mappájának neve ("researcher", .md kiterjesztés nélkül) kerül ide. A ".md"
+# Az agent azonosítója: a forrás fájlneve ("as-researcher.md") vagy a telepített
+# ágens mappájának neve ("as-researcher", .md kiterjesztés nélkül) kerül ide. A ".md"
 # levágásával mindkét eset ugyanarra a stem-re fut, így a lenti egyezés-listák
 # platformfüggetlenek.
 def _agent_stem(filename):
@@ -23,25 +25,25 @@ def _agent_stem(filename):
 # kap drága modellt csak azért, mert egy drága subagentet hív.
 #
 # A "legdrágább" (`deep_reasoning_agent`, jellemzően Opus) tier KIZÁRÓLAG az
-# `analyzer` agenst illeti: ez a kereszt-fázisos (spec/plan/tasks/conventions)
+# `as-analyzer` agenst illeti: ez a kereszt-fázisos (spec/plan/tasks/conventions)
 # konzisztencia-diagnózis — a legmélyebb, leghosszabb-dokumentumos szintézist
 # és ellentmondás-/kétértelműség-keresést igénylő pont a teljes folyamatban,
 # és egy itt elkövetett hiba a legdrágább downstream-ben (rossz kód épül rossz
-# diagnózisra). Minden más — beleértve a fixer-wrappereket (`spec-fixer`,
-# `plan-fixer`, `tasks-fixer`, `implement-fixer`), amik már egy PONTOS,
+# diagnózisra). Minden más — beleértve a fixer-wrappereket (`as-spec-fixer`,
+# `as-plan-fixer`, `as-tasks-fixer`, `as-implement-fixer`), amik már egy PONTOS,
 # előre azonosított hibalistát kapnak (nem nekik kell felfedezni a problémát,
 # csak megoldani/eszkalálni azt), és magukat az orchestrátor-skilleket
-# (05-analyze, 07-validate) — a `default` tier-en fut. Az `implement-fixer`
+# (05-analyze, 07-validate) — a `default` tier-en fut. Az `as-implement-fixer`
 # saját anti-"teszt-csalás" garde-ja (06-implement) kifejezetten számol azzal,
 # hogy egy olcsóbb LLM futtatja.
 #
 # A "research_agent" kulcs a legolcsóbb, tisztán mechanikus (nincs benne
 # tervezési/architekturális ítélet, sem megbízhatatlanság-érzékeny
 # szabadformátumú kimenet-értelmezés) munkára szánt tier:
-#   - researcher:     kódbázis-/dokumentum-keresés, fan-out + összefoglalás
+#   - as-researcher:     kódbázis-/dokumentum-keresés, fan-out + összefoglalás
 #   - cycle-status:    csak egy Python scriptet futtat és megjeleníti (0 LLM-ítélet)
 #
-# A test-runner (tesztek/Sonar/E2E futtatása + eredmény-összegzés) SZÁNDÉKOSAN
+# Az as-test-runner (tesztek/Sonar/E2E futtatása + eredmény-összegzés) SZÁNDÉKOSAN
 # NINCS ezen a legolcsóbb tier-en (`default`-ra esik): több lépéses
 # Bash-orchesztrációt végez (portütközés-kezelés, ideiglenes config
 # visszaállítása) és projektenként eltérő formátumú teszt-/Sonar-kimenetet
@@ -50,26 +52,26 @@ def _agent_stem(filename):
 # számlálóját — ez nagyobb kockázat, mint amit a legolcsóbb tier-nél vállalni
 # érdemes.
 AGENT_MODEL_KEYS = {
-    "researcher": "research_agent",
+    "as-researcher": "research_agent",
     "cycle-status": "research_agent",
-    "analyzer": "deep_reasoning_agent",
+    "as-analyzer": "deep_reasoning_agent",
 }
-# Az `analyzer-exec` (6. kategória: végrehajthatóság) SZÁNDÉKOSAN nincs a deep
+# Az `as-analyzer-exec` (6. kategória: végrehajthatóság) SZÁNDÉKOSAN nincs a deep
 # tieren: a mechanikus kapu leltára KÉSZEN adja neki a jelölteket (artefaktumok,
 # horgonyok, teszt-ígéretek, destruktív műveletek), tehát nem felfedez, hanem egy
 # behatárolt listát ítél meg — ez a `default` tier munkája. A felfedező, hosszú
-# dokumentumos szintézis maradt az `analyzer`-nél.
+# dokumentumos szintézis maradt az `as-analyzer`-nél.
 
 # Cursor subagent `readonly: true` — CSAK azok az agentek, amelyek biztosan
 # SEMMIT nem írnak (a leírásuk is kimondja: „Read-only vagy"): tisztán a hívó
 # skillnek adnak vissza megállapítást/összefoglalót, fájlt nem hoznak létre.
-# FIGYELEM: a tool-lista nem megbízható jelzés — a `test-runner` (report-mappa/config)
-# Bash-en keresztül ÍR, hiába nincs a tool-listájában Edit/Write. A `reviewer` (a kör
-# review-ja, round-NN/code-review.md) és a `test-reviewer` (a tesztek átnézése,
+# FIGYELEM: a tool-lista nem megbízható jelzés — az `as-test-runner` (report-mappa/config)
+# Bash-en keresztül ÍR, hiába nincs a tool-listájában Edit/Write. Az `as-reviewer` (a kör
+# review-ja, round-NN/code-review.md) és az `as-test-reviewer` (a tesztek átnézése,
 # round-NN/test-review.md) kódot nem módosít, de a saját kimeneti fájlját a `Write`
 # eszközzel írja (egy engedélylistás futtató a shell-átirányítást nem engedi). Egyikük
 # sincs itt: téves readonly=true megtörné őket.
-READONLY_AGENTS = {"analyzer", "analyzer-exec", "researcher", "doc-sync-planner"}
+READONLY_AGENTS = {"as-analyzer", "as-analyzer-exec", "as-researcher", "as-doc-sync-planner"}
 
 # A models.json szerkezete (platformonként):
 #
@@ -82,7 +84,7 @@ READONLY_AGENTS = {"analyzer", "analyzer-exec", "researcher", "doc-sync-planner"
 #
 # Két, egymástól FÜGGETLEN tengely:
 #   - MODELL: melyik modell fut. Az agent → tier hozzárendelést az
-#     AGENT_MODEL_KEYS adja (analyzer → deep, researcher/cycle-status →
+#     AGENT_MODEL_KEYS adja (as-analyzer → deep, as-researcher/cycle-status →
 #     research); minden más a `default` tier modelljét kapja.
 #   - EFFORT: mennyit "gondolkodik" (thinking-token). Ez NEM esik egybe a
 #     modell-tierrel — pl. a fixerek a `default` MODELLEN futnak, de `low`
@@ -200,9 +202,22 @@ SUPPORTED_SDD_MODES = ("isolated", "centralized")
 # teljes sablon is megadható (GitLab `/-/blob/`, Bitbucket `/src/`).
 DOCS_BASE_URL = os.environ.get("ALESPEC_DOCS_BASE_URL") or "https://github.com/berkiadamalerant"
 DOCS_URL_TEMPLATE = ""
+# A telepítő által FUTTATVA kiválasztott Python-parancs (`--python-cmd`; Windowson gyakran
+# `py -3` vagy `python`, mert a `python3` ott sokszor a Store stubja). A telepített fában a
+# scriptek hívás-előtagja (`python3 <scripts>/…`) erre cserélődik; a forrás nem változik.
+PYTHON_CMD = "python3"
 DOCS_REPO_NAME = "ale-spec"
 DOCS_TEMPLATE_FIELDS = ("ref", "lang", "page", "anchor")
 SUPPORTED_CI_AGENTS = ("claude-code", "cursor", "copilot", "antigravity", "command")
+# A telepítés módja és a shell döntései (a `--plan` kimenete alapján kérdez):
+#   --plan                 csak az összevetés (mit írna felül, mi ütközik), írás nélkül
+#   --uninstall            eltávolítás a fájllista alapján (`--plan`-nel csak a lista)
+#   --on-modified overwrite|keep   a helyben módosított keretfájlok sorsa
+#   --on-conflict skip             az ütköző (nem a keret által írt) fájlok kihagyása
+MODE = "install"
+PLAN_ONLY = False
+ON_MODIFIED = ""
+ON_CONFLICT = ""
 
 # A `hu` a fordítás kanonikus forrás-fája, a mappanevekben viszont TELJES A
 # SZIMMETRIA (LG5): mindkét nyelv prefixelt mappában él (`skills-hu` /
@@ -226,7 +241,6 @@ def agents_src_dir(src_dir):
 # (pl. ds22-gate-check.py, ci-run-skill.sh) hozzáadásakor nem kell mindhárom
 # process_* függvényt külön bővíteni.
 def copy_helper_scripts(src_dir, scripts_dest):
-    scripts_dest.mkdir(parents=True, exist_ok=True)
     scripts_src_dir = Path(src_dir) / "prompts/scripts"
     sources = sorted(scripts_src_dir.glob("*.py")) + sorted(scripts_src_dir.glob("*.sh"))
     for script_src in sources:
@@ -241,16 +255,14 @@ def copy_helper_scripts(src_dir, scripts_dest):
                                # elavult (LG19) — nem a célprojekt eszköze
                                "init-project.sh"):
             continue
-        script_dest = scripts_dest / script_src.name
-        shutil.copy(script_src, script_dest)
-        os.chmod(script_dest, 0o755)
+        write_tracked(scripts_dest / script_src.name, script_src.read_bytes(), executable=True)
     write_lang_keys(src_dir, scripts_dest)
     write_phase_close_links(src_dir, scripts_dest)
     # Az `alespec-issue.py next` ebből hozza létre a `.alespec-issues/README.md`-t, amikor
     # az első elemzés a mappát megnyitja (a telepítő a mappát előre nem hozza létre).
     readme = Path(src_dir) / "prompts" / "lang" / PROJECT_LANG / "issues-readme.md"
     if readme.is_file():
-        shutil.copy(readme, scripts_dest / "issues-readme.md")
+        write_tracked(scripts_dest / "issues-readme.md", readme.read_bytes())
 
 
 # ── `prompts/ci/*.sh` → `<projekt>/.ci/` (CE13) ──────────────────────────────
@@ -307,7 +319,6 @@ def copy_ci_scripts(src_dir, dest_path):
     if not ci_src_dir.is_dir():
         return
     ci_dest = Path(dest_path) / ".ci"
-    ci_dest.mkdir(parents=True, exist_ok=True)
     for script_src in sorted(ci_src_dir.glob("*.sh")):
         content = script_src.read_text(encoding="utf-8")
         content = _CI_AGENT_PLACEHOLDER.sub(
@@ -320,13 +331,11 @@ def copy_ci_scripts(src_dir, dest_path):
             lambda m: m.group(1) + _shell_double_quoted(CI_AGENT_MODEL), content)
         content = _CI_AGENT_PERMISSIONS_PLACEHOLDER.sub(
             lambda m: m.group(1) + _shell_double_quoted(CI_AGENT_PERMISSIONS), content)
-        script_dest = ci_dest / script_src.name
-        script_dest.write_text(content, encoding="utf-8")
-        os.chmod(script_dest, 0o755)
+        write_tracked(ci_dest / script_src.name, content, executable=True)
     extra = ""
     if CI_AGENT == "antigravity":
         extra = f", modell: {CI_AGENT_MODEL or '(a CLI alapértelmezése)'}, engedélyek: {CI_AGENT_PERMISSIONS}"
-    print(f"  CI-belépők: {ci_dest} (ágens: {CI_AGENT}{extra})")
+    AFTER_INSTALL.append(lambda: print(f"  CI-belépők: {ci_dest} (ágens: {CI_AGENT}{extra})"))
 
 
 def write_lang_keys(src_dir, scripts_dest):
@@ -338,8 +347,7 @@ def write_lang_keys(src_dir, scripts_dest):
     keys = load_status_keys(src_dir)
     payload = {"lang": PROJECT_LANG}
     payload.update(keys)
-    (scripts_dest / "lang-keys.json").write_text(
-        json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    write_tracked(scripts_dest / "lang-keys.json", json.dumps(payload, ensure_ascii=False, indent=2) + "\n")
 
 # ── Közös leírás-részletek build-time inline-olása a skillekbe (BD13/BD14) ────
 # A skillek `<!-- INCLUDE:shared/<fájl> -->` markert tartalmazhatnak. Mivel a
@@ -373,6 +381,9 @@ def substitute_scripts_dir(content, platform):
     target = SCRIPTS_DIR_BY_PLATFORM.get(platform)
     if not target:
         return content
+    if PYTHON_CMD != "python3":
+        # a scriptek hívás-előtagja a kiválasztott parancsra (csak a keret scriptjeinek hívásán)
+        content = content.replace(f"python3 {_SCRIPTS_DIR_PLACEHOLDER}/", f"{PYTHON_CMD} {_SCRIPTS_DIR_PLACEHOLDER}/")
     return content.replace(_SCRIPTS_DIR_PLACEHOLDER, target)
 
 
@@ -767,9 +778,8 @@ def build_phase_close_links(src_dir):
 
 def write_phase_close_links(src_dir, scripts_dest):
     links = build_phase_close_links(src_dir)
-    with open(Path(scripts_dest) / "phase-close-links.json", "w", encoding="utf-8") as f:
-        json.dump(links, f, ensure_ascii=False, indent=2)
-        f.write("\n")
+    write_tracked(Path(scripts_dest) / "phase-close-links.json",
+                  json.dumps(links, ensure_ascii=False, indent=2) + "\n")
 
 
 def check_no_doc_tokens(content, where):
@@ -795,7 +805,7 @@ def prepare_skill_content(skill_file, src_dir, platform):
         content = resolve_lang_tokens(content, src_dir)
         content = resolve_doc_tokens(content, src_dir)
         check_no_doc_tokens(content, skill_file.name)
-    return substitute_scripts_dir(content, platform)
+    return substitute_command_prefix(substitute_scripts_dir(content, platform), platform)
 
 
 def prepare_agent_content(agent_file, src_dir, platform):
@@ -807,7 +817,22 @@ def prepare_agent_content(agent_file, src_dir, platform):
         content = substitute_lang_frontmatter(content, src_dir, 'agent', agent_file.name)
         content = inline_shared_includes(content, src_dir)
         content = resolve_lang_tokens(content, src_dir)
-    return substitute_scripts_dir(content, platform)
+    return substitute_command_prefix(substitute_scripts_dir(content, platform), platform)
+
+
+# ── A skill-hívás alakja platformonként ───────────────────────────────────────────
+# A Codex CLI a skillt `$<név>` alakban hívja; a `/<név>`-et ismeretlen parancsnak veszi
+# („Unrecognized command '/as-version'”, mérve 2026-10-12, `codex-cli` 0.147.0, interaktív
+# munkamenet — a `$as-version` betöltötte a skillt). A forrás minden platformra `/as-…`-t
+# ír; a Codex-ágon a telepítő a parancs-alakú előfordulást cseréli (az út, pl. `skills/as-…`,
+# nem parancs). A parancsot kiíró scriptek ugyanígy döntenek (`lang_keys.commands`).
+_COMMAND_RE = re.compile(r"(?<![\w./$-])/as-(?=[a-z0-9])")
+
+
+def substitute_command_prefix(content, platform):
+    if platform != "codex":
+        return content
+    return _COMMAND_RE.sub("$as-", content)
 
 
 _MAX_INCLUDE_DEPTH = 5
@@ -997,17 +1022,9 @@ def inject_cursor_agent(content, model, effort, readonly=False):
 # hívná a scripteket. A lista KIMONDOTT: csak a keret saját, egykor telepített
 # skilljei; más mappához a telepítő nem nyúl. A telepítő csak akkor jut ide, ha a
 # felhasználó a meglévő telepítés felülírását jóváhagyta (vagy `--force`).
-DEPRECATED_SKILL_STEMS = (
-    "09b-review",            # as-review — a PR körében ma az as-validate fut
-    "09c-merge",             # a régi as-merge — ma 09b-merge
-    "09-review-and-merge",   # as-review-and-merge — ma 09-merge-deploy-test
-    "00-init-project",       # as-init-project — ma 00-project-setup (as-project-setup)
-)
-
-
 def _is_framework_skill(path):
-    """Csak az a mappa/fájl törölhető, amit a keret telepített: a skill-leíró
-    `alespec` jelölést hordoz (a `description` mező eleje)."""
+    """A keret skillje-e (a skill-leíró `alespec` jelölést hordoz, a `description` mező
+    eleje) — a Copilot utasításfájl-ellenőrzése használja."""
     target = path / "SKILL.md" if path.is_dir() else path
     try:
         return "alespec" in target.read_text(encoding="utf-8", errors="replace")[:2000]
@@ -1015,31 +1032,54 @@ def _is_framework_skill(path):
         return False
 
 
-def remove_deprecated_skills(skills_src, skills_dest):
-    """A megszűnt skillek régi telepítésének törlése a platform skill-mappájából,
-    naplósorral. Ha a forrásban (újra) van ilyen nevű skill, nem töröl."""
-    for stem in DEPRECATED_SKILL_STEMS:
-        if (Path(skills_src) / f"{stem}.md").exists():
-            continue
-        target = Path(skills_dest) / f"as-{stem}"
-        if not target.exists() or not _is_framework_skill(target):
-            continue
-        if target.is_dir():
-            shutil.rmtree(target)
-        else:
-            target.unlink()
-        print(f"  Megszűnt skill eltávolítva: {target}")
+# A skill hívásának minta-argumentuma (`argument-hint`) a frontmatterben: a hívó felület a
+# parancs beírásakor mutatja. Csak az olvassa, amelyik platform ismeri (mérve 2026-10-12:
+# Claude Code 2.1.296 és Copilot CLI 1.0.68 igen; a Cursor Agent skill-betöltője, a Codex
+# CLI és az `agy` nem) — a lista egy helyen kapcsolható. A szöveg a projekt nyelvén van
+# (`lang/<L>/argument-hints.json`, a `descriptions.json` mintájára, `hu` tartalékkal).
+ARGUMENT_HINT_PLATFORMS = ("claude", "copilot")
+_argument_hints_cache = {}
+
+
+def load_argument_hints(src_dir):
+    key = (str(src_dir), PROJECT_LANG)
+    if key not in _argument_hints_cache:
+        path = Path(src_dir) / "prompts/lang" / PROJECT_LANG / "argument-hints.json"
+        if not path.exists():
+            path = Path(src_dir) / "prompts/lang/hu/argument-hints.json"
+        try:
+            _argument_hints_cache[key] = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            _argument_hints_cache[key] = {}
+    return _argument_hints_cache[key]
+
+
+def inject_argument_hint(content, src_dir, platform):
+    """Az `argument-hint` sor a frontmatter `description` sora után (ha a platform olvassa,
+    és a skillnek van mintája)."""
+    if platform not in ARGUMENT_HINT_PLATFORMS or src_dir is None:
+        return content
+    m = re.search(r"^name:\s*\"?([^\"\n]+?)\"?\s*$", content, re.M)
+    hint = load_argument_hints(src_dir).get(m.group(1)) if m else None
+    if not hint:
+        return content
+    lines = content.split("\n")
+    for i in range(1, len(lines)):
+        if lines[i].strip() == "---":
+            break
+        if lines[i].startswith("description:"):
+            lines.insert(i + 1, f"argument-hint: {_yaml_quoted(hint)}")
+            return "\n".join(lines)
+    return content
 
 
 def write_markdown_skill(skill_file, skills_dest, src_dir=None, platform=None):
     """Skill másolása modell-injektálás NÉLKÜL a <skills_dest>/as-<stem>/SKILL.md alá.
     Minden tartalmi transzformáció a közös `prepare_skill_content()`-ben él
-    (8.7)."""
-    content = prepare_skill_content(skill_file, src_dir, platform)
-    skill_dest_dir = skills_dest / f"as-{skill_file.stem}"
-    skill_dest_dir.mkdir(parents=True, exist_ok=True)
-    with open(skill_dest_dir / "SKILL.md", 'w', encoding='utf-8') as f:
-        f.write(content)
+    (8.7); a Claude- és a Copilot-ágon az `argument-hint` is bekerül."""
+    content = inject_argument_hint(prepare_skill_content(skill_file, src_dir, platform),
+                                   src_dir, platform)
+    write_tracked(skills_dest / f"as-{skill_file.stem}" / "SKILL.md", content)
 
 # ── Codex CLI (.codex/agents/*.toml + .agents/skills/) ──────────────────────
 # A Codex subagentek NEM markdownok, hanem TOML-fájlok (.codex/agents/<n>.toml).
@@ -1117,7 +1157,6 @@ def process_codex(src_dir, dest_path, models):
 
     # 1. Agents → .codex/agents/<stem>.toml (TOML subagent formátum)
     agents_dest = dest_path / ".codex/agents"
-    agents_dest.mkdir(parents=True, exist_ok=True)
 
     for agent_file in agents_src.glob("*.md"):
         stem = _agent_stem(agent_file.name)
@@ -1138,16 +1177,13 @@ def process_codex(src_dir, dest_path, models):
         toml_text = _build_codex_agent_toml(
             agent_name, description, model, effort, developer_instructions, readonly
         )
-        with open(agents_dest / f"{stem}.toml", 'w', encoding='utf-8') as f:
-            f.write(toml_text)
+        write_tracked(agents_dest / f"{stem}.toml", toml_text)
 
     # 2. Skills → .agents/skills/as-<name>/SKILL.md (a Codex innen olvassa)
     skills_dest = dest_path / ".agents/skills"
-    skills_dest.mkdir(parents=True, exist_ok=True)
 
     for skill_file in skills_src.glob("*.md"):
         write_markdown_skill(skill_file, skills_dest, src_dir, "codex")
-    remove_deprecated_skills(skills_src, skills_dest)
 
     # 3. Helper scripts → .codex/scripts/
     scripts_dest = dest_path / ".codex/scripts"
@@ -1186,8 +1222,8 @@ ANTIGRAVITY_TOOL_MAP = {
 
 # A régi (`agent.json`) sor a korábbi tükrök eszköznév-készletét kapja, `Edit`/
 # `Glob`-bal együtt: a régi formátumú platform regiszterét nem mértük, a kimenet
-# tehát tartalmilag a korábbi telepítés. A tükrökben két ágens (`analyzer-exec`,
-# `test-reviewer`) a frontmatter `Glob`-ja ellenére `Glob` nélkül állt — ezt a
+# tehát tartalmilag a korábbi telepítés. A tükrökben két ágens (`as-analyzer-exec`,
+# `as-test-reviewer`) a frontmatter `Glob`-ja ellenére `Glob` nélkül állt — ezt a
 # kivétel-lista őrzi, hogy a régi sor kimenete ne változzon.
 ANTIGRAVITY_LEGACY_TOOL_MAP = {
     "Read": ["view_file", "list_dir"],
@@ -1197,7 +1233,7 @@ ANTIGRAVITY_LEGACY_TOOL_MAP = {
     "Edit": ["Edit", "replace_file_content", "multi_replace_file_content"],
     "Write": ["write_to_file"],
 }
-_ANTIGRAVITY_LEGACY_NO_GLOB = {"analyzer-exec", "test-reviewer"}
+_ANTIGRAVITY_LEGACY_NO_GLOB = {"as-analyzer-exec", "as-test-reviewer"}
 
 _FM_TOOLS_RE = re.compile(r'^tools:\s*(\[.*\])\s*$', re.MULTILINE)
 
@@ -1237,22 +1273,12 @@ def _antigravity_agent_files(src_dir):
     return sorted(agents_src_dir(src_dir).glob("*.md"))
 
 
-def _remove_stale_agent_file(agents_dest, stem, filename):
-    """A keret SAJÁT ágensének másik formátumú definíciója (újratelepítés vagy
-    sorváltás után) eltávolítva — a két formátum együtt nem él."""
-    stale = agents_dest / stem / filename
-    if stale.is_file():
-        stale.unlink()
-        print(f"  Régi ágens-definíció eltávolítva: {stale}")
-
-
 def process_antigravity(src_dir, dest_path, models, legacy=False):
     dest_path = Path(dest_path)
     skills_src = skills_src_dir(src_dir)
 
     # 1. Agents → .agents/agents/<név>/agent.md (régi sor: agent.json)
     agents_dest = dest_path / ".agents/agents"
-    agents_dest.mkdir(parents=True, exist_ok=True)
 
     for agent_file in _antigravity_agent_files(src_dir):
         stem = _agent_stem(agent_file.name)
@@ -1270,15 +1296,13 @@ def process_antigravity(src_dir, dest_path, models, legacy=False):
         tools = antigravity_tools(_frontmatter_tools(content, agent_file.name),
                                   agent_file.name, legacy=legacy)
         agent_dest_dir = agents_dest / stem
-        agent_dest_dir.mkdir(parents=True, exist_ok=True)
 
+        # A másik formátumú definíciót (sorváltás után) a fájllista takarítja el.
         if legacy:
-            _remove_stale_agent_file(agents_dest, stem, "agent.md")
             write_antigravity_legacy_agent(agent_dest_dir, src_dir, name, model,
                                            effort, body, tools)
             continue
 
-        _remove_stale_agent_file(agents_dest, stem, "agent.json")
         # A frontmatter: `inheritCustomizations: false` — a fixerek nem olvashatnak
         # fázis-skillt, egy örökölt skill-katalógus erre csábítana (mérve: a
         # subagent ilyenkor nem lát skillt, és MCP-szervert sem az `inheritMcp:
@@ -1294,16 +1318,13 @@ def process_antigravity(src_dir, dest_path, models, legacy=False):
         # A törzs a Claude-ágensével azonos (ugyanaz a `prepare_agent_content`),
         # csak a modell-ajánló blokk platformja más; `@inherit` esetén nincs blokk.
         alert = "" if is_auto_model(model) else _build_alert(model, "Antigravity", effort)
-        with open(agent_dest_dir / "agent.md", 'w', encoding='utf-8') as f:
-            f.write("\n".join(fm) + "\n" + alert + body.lstrip())
+        write_tracked(agent_dest_dir / "agent.md", "\n".join(fm) + "\n" + alert + body.lstrip())
 
     # 2. Skills → .agents/skills/as-<name>/SKILL.md
     skills_dest = dest_path / ".agents/skills"
-    skills_dest.mkdir(parents=True, exist_ok=True)
 
     for skill_file in skills_src.glob("*.md"):
         write_markdown_skill(skill_file, skills_dest, src_dir, "antigravity")
-    remove_deprecated_skills(skills_src, skills_dest)
 
     # 3. Helper scripts → .agents/scripts/
     scripts_dest = dest_path / ".agents/scripts"
@@ -1336,8 +1357,7 @@ def write_antigravity_legacy_agent(agent_dest_dir, src_dir, name, model, effort,
         },
         "model": "inherit" if is_auto_model(model) else model,
     }
-    with open(agent_dest_dir / "agent.json", 'w', encoding='utf-8') as f:
-        json.dump(data, f, indent=2, ensure_ascii=False)
+    write_tracked(agent_dest_dir / "agent.json", json.dumps(data, indent=2, ensure_ascii=False))
 
 def process_claude(src_dir, dest_path, models):
     dest_path = Path(dest_path)
@@ -1346,7 +1366,6 @@ def process_claude(src_dir, dest_path, models):
     
     # 1. Process agents
     agents_dest = dest_path / ".claude/agents"
-    agents_dest.mkdir(parents=True, exist_ok=True)
     
     for agent_file in agents_src.glob("*.md"):
         model = get_model(models, "claude", agent_file.name)
@@ -1358,16 +1377,13 @@ def process_claude(src_dir, dest_path, models):
 
         new_content = inject_markdown_model(content, model, "Claude Code", effort)
 
-        with open(agents_dest / agent_file.name, 'w', encoding='utf-8') as f:
-            f.write(new_content)
-            
+        write_tracked(agents_dest / agent_file.name, new_content)
+
     # 2. Process skills
     skills_dest = dest_path / ".claude/skills"
-    skills_dest.mkdir(parents=True, exist_ok=True)
     
     for skill_file in skills_src.glob("*.md"):
         write_markdown_skill(skill_file, skills_dest, src_dir, "claude")
-    remove_deprecated_skills(skills_src, skills_dest)
 
     # 3. Process helper scripts
     scripts_dest = dest_path / ".claude/scripts"
@@ -1380,7 +1396,6 @@ def process_copilot(src_dir, dest_path, models):
     
     # 1. Process agents
     agents_dest = dest_path / ".github/agents"
-    agents_dest.mkdir(parents=True, exist_ok=True)
     
     for agent_file in agents_src.glob("*.md"):
         agent_name = agent_file.stem
@@ -1394,8 +1409,7 @@ def process_copilot(src_dir, dest_path, models):
 
         new_content = inject_markdown_model(content, model, "Copilot", effort)
 
-        with open(agents_dest / f"{agent_name}.agent.md", 'w', encoding='utf-8') as f:
-            f.write(new_content)
+        write_tracked(agents_dest / f"{agent_name}.agent.md", new_content)
             
     # 2. Process skills → .github/skills/as-<name>/SKILL.md (Agent Skills)
     #    A CLI a skill-mappát csak a `description` mezővel indexeli, a törzs a
@@ -1405,39 +1419,20 @@ def process_copilot(src_dir, dest_path, models):
     #    nélkül) minden munkamenetbe statikusan betöltődött, és együtt túllépte a
     #    modellek kontextus-keretét: a CLI el sem indult.
     skills_dest = dest_path / ".github/skills"
-    skills_dest.mkdir(parents=True, exist_ok=True)
 
     for skill_file in skills_src.glob("*.md"):
         write_markdown_skill(skill_file, skills_dest, src_dir, "copilot")
-    remove_deprecated_skills(skills_src, skills_dest)
-    remove_copilot_instruction_skills(dest_path)
 
     # 3. Process helper scripts
     scripts_dest = dest_path / ".github/scripts"
     copy_helper_scripts(src_dir, scripts_dest)
 
-    # 4. A telepítés utáni ellenőrzés: a Copilot nem tölt-e be statikusan keretfájlt.
-    for line in check_copilot_instructions(dest_path, copilot_instruction_list(dest_path)):
-        print(line, file=sys.stderr)
-
-
-def remove_copilot_instruction_skills(dest_path):
-    """A régi Copilot-alak eltávolítása: a `.github/instructions/` alól MINDEN keret
-    által írt `as-*.instructions.md` (az `alespec` jelölés alapján — a felhasználó saját
-    utasításfájljához nem nyúl). Ha a mappa ettől kiürült, a mappát is törli."""
-    instructions_dir = Path(dest_path) / ".github/instructions"
-    if not instructions_dir.is_dir():
-        return
-    removed = []
-    for path in sorted(instructions_dir.glob("as-*.instructions.md")):
-        if path.is_file() and _is_framework_skill(path):
-            path.unlink()
-            removed.append(path.name)
-    if removed:
-        print("  Copilot: a régi utasításfájl-alak eltávolítva: " + ", ".join(removed))
-    if not any(instructions_dir.iterdir()):
-        instructions_dir.rmdir()
-        print(f"  Copilot: az üres mappa eltávolítva: {instructions_dir}")
+    # 4. A telepítés utáni ellenőrzés: a Copilot nem tölt-e be statikusan keretfájlt
+    #    (a fájlok kiírása után fut, a valódi telepítésben).
+    def _check():
+        for line in check_copilot_instructions(dest_path, copilot_instruction_list(dest_path)):
+            print(line, file=sys.stderr)
+    AFTER_INSTALL.append(_check)
 
 
 def copilot_instruction_list(dest_path, timeout=60):
@@ -1539,7 +1534,6 @@ def process_cursor(src_dir, dest_path, models):
     # 1. Process agents → .cursor/agents/*.md (Cursor Agent subagent formátum,
     #    ugyanaz a szerkezet, mint Claude Code-nál: YAML frontmatter + prompt).
     agents_dest = dest_path / ".cursor/agents"
-    agents_dest.mkdir(parents=True, exist_ok=True)
 
     for agent_file in agents_src.glob("*.md"):
         model = get_model(models, "cursor", agent_file.name)
@@ -1553,8 +1547,7 @@ def process_cursor(src_dir, dest_path, models):
 
         new_content = inject_cursor_agent(content, model, effort, readonly)
 
-        with open(agents_dest / agent_file.name, 'w', encoding='utf-8') as f:
-            f.write(new_content)
+        write_tracked(agents_dest / agent_file.name, new_content)
 
     # 1/b. A nevesített (nem `auto`, nem `@inherit`) modell-azonosítók ellenőrzése a
     #      Cursor saját listájával — a hibás azonosítót a Cursor csendben lecseréli.
@@ -1563,20 +1556,370 @@ def process_cursor(src_dir, dest_path, models):
         model = get_model(models, "cursor", agent_file.name)
         if model and not is_auto_model(model) and str(model).strip().lower() != "auto":
             named.add(str(model).split("[", 1)[0])
-    for line in check_cursor_models(named, cursor_available_models()):
-        print(line, file=sys.stderr)
+    def _check():
+        for line in check_cursor_models(named, cursor_available_models()):
+            print(line, file=sys.stderr)
+    AFTER_INSTALL.append(_check)
 
     # 2. Process skills → .cursor/skills/as-<name>/SKILL.md (Agent Skills)
     skills_dest = dest_path / ".cursor/skills"
-    skills_dest.mkdir(parents=True, exist_ok=True)
 
     for skill_file in skills_src.glob("*.md"):
         write_markdown_skill(skill_file, skills_dest, src_dir, "cursor")
-    remove_deprecated_skills(skills_src, skills_dest)
 
     # 3. Process helper scripts
     scripts_dest = dest_path / ".cursor/scripts"
     copy_helper_scripts(src_dir, scripts_dest)
+
+# ── a keret fájljainak nyilvántartása: fájllista hash-sel ───────────────────────
+# Minden fájlt, amely a KERETÉ (skill, subagent, script, a `.ci/` belépői, a `.alespec-*`
+# README-k), a `write_tracked()` ír — a telepítés először összegyűjti őket (semmit nem ír),
+# összeveti a projekt állapotával és a nyilvántartásokkal (`plan`), és csak a döntések
+# után írja ki (`apply`). A platform `alespec-install.json`-ja (`"schema": 2`) a kiírt
+# fájlok listáját a sha256-jukkal együtt rögzíti; ebből látszik a következő telepítéskor,
+# melyik fájlt módosították helyben, melyik szűnt meg, és mi nem a kereté.
+#
+# Három fájlfajta van:
+#   (1) a keret saját fájlja — nyilvántartva, frissíthető, törölhető;
+#   (2) a projekté (`.alespec-hooks/sandbox.sh`, a titok- és beállításfájlok) — a
+#       telepítő csak létrehozza, ha nincs, és nem tartja nyilván;
+#   (3) közös fájl (`.claude/settings.json`, `.gitignore`) — a telepítő csak a saját
+#       sorait fésüli bele, nem hash-eli, és eltávolításkor sem nyúl hozzá.
+
+INSTALL_FILE = "alespec-install.json"
+INSTALL_SCHEMA = 2
+
+# A projekt gyökerébe írt keretfájlok rögzített útjai: a nevük a kereté, ezért egy
+# nyilvántartás nélkül talált példányuk sem ütköző fájl, és több platform közösen tartja
+# nyilván őket (a tartalmuk tervezetten azonos — „megosztott keretfájl”).
+FIXED_FRAMEWORK_PATHS = (".ci/*.sh", ".alespec-env/README.md", ".alespec-secrets/README.md",
+                         ".alespec-hooks/README.md", ".alespec-tls/README.md",
+                         ".alespec-issues/README.md")
+
+# A projekt fájljai, amelyeket az eltávolítás érintetlenül hagy (a kimenet listázza őket).
+PROJECT_KEPT = (".alespec-hooks", ".alespec-secrets", ".alespec-env", ".alespec-issues",
+                ".alespec-tls", "specs", "docs-generated")
+
+COLLECT = None          # a gyűjtés alatt: {relatív út: (bájtok, futtatható)}
+# A `--plan` összesítő sora (`PLAN …`) a standard kimenetre megy, a listák a hibakimenetre:
+# a shell csak az összesítőt olvassa be, a listák közvetlenül a konzolra jutnak (a Windows
+# PowerShell a beolvasott kimenet ékezeteit a konzol kódlapja szerint rontaná el).
+PLAN_OUT = sys.stdout
+COLLECT_ROOT = None
+AFTER_INSTALL = []      # a fájlok kiírása után futó ellenőrzések és üzenetek
+
+
+def write_tracked(path, content, executable=False):
+    """A keret egy fájljának írása. Gyűjtés közben csak feljegyzi (a kiírás az `apply`-ban
+    történik, a döntések után); gyűjtés nélkül azonnal ír."""
+    data = content.encode("utf-8") if isinstance(content, str) else content
+    if COLLECT is not None:
+        rel = Path(os.path.relpath(os.path.abspath(path), COLLECT_ROOT)).as_posix()
+        if rel.startswith("../"):
+            raise SystemExit(f"Error: a telepítő a projekten kívülre írna: {path}")
+        COLLECT[rel] = (data, executable)
+        return
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(data)
+    if executable:
+        os.chmod(path, 0o755)
+
+
+def _sha256(data):
+    return hashlib.sha256(data).hexdigest()
+
+
+def _file_sha256(path):
+    try:
+        return _sha256(Path(path).read_bytes())
+    except OSError:
+        return None
+
+
+def is_fixed_framework_path(rel):
+    return any(fnmatch.fnmatchcase(rel, pat) and rel.count("/") == pat.count("/")
+               for pat in FIXED_FRAMEWORK_PATHS)
+
+
+def registry_rel(platform):
+    """A platform nyilvántartásának útja a projekt gyökeréhez képest."""
+    return (Path(SCRIPTS_DIR_BY_PLATFORM[platform]).parent / INSTALL_FILE).as_posix()
+
+
+def load_registries(dest_path):
+    """A projekt minden ismert helyen álló nyilvántartása: {út: adat}. A hibás JSON
+    üres (régi) nyilvántartásnak számít."""
+    out = {}
+    for platform in SCRIPTS_DIR_BY_PLATFORM:
+        rel = registry_rel(platform)
+        if rel in out:
+            continue
+        path = Path(dest_path) / rel
+        if not path.is_file():
+            continue
+        try:
+            data = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            data = {}
+        out[rel] = data if isinstance(data, dict) else {}
+    return out
+
+
+def _is_current(reg):
+    return reg.get("schema") == INSTALL_SCHEMA and isinstance(reg.get("files"), dict)
+
+
+def framework_folders(platform):
+    """A platform keret-mappái (a régi, fájllista nélküli telepítés törlendő része)."""
+    base = Path(SCRIPTS_DIR_BY_PLATFORM[platform]).parent.as_posix()
+    skills = ".agents/skills" if platform == "codex" else f"{base}/skills"
+    return [f"{base}/agents", skills, f"{base}/scripts", registry_rel(platform)]
+
+
+def compute_plan(dest_path, platform, new_files):
+    """Az összevetés eredménye — írás nélkül.
+
+    Egy célfájl a KERETÉ, ha a saját vagy bármely más platform nyilvántartásában szerepel,
+    vagy rögzített keret-útvonal; minden más létező célfájl ütköző. Egy nyilvántartott fájl
+    változatlan, ha a hash-e bármelyik nyilvántartás hash-ével egyezik; különben módosított.
+    A saját régi lista olyan fájlja, amelyet az új telepítés már nem ír, törlendő (ha
+    változatlan), elárvult (ha módosított), vagy csak kikerül a listából (ha egy másik
+    platform is nyilvántartja)."""
+    dest = Path(dest_path)
+    own_rel = registry_rel(platform)
+    regs = load_registries(dest)
+    own = regs.pop(own_rel, None)
+    plan = {"legacy": False, "legacy_folders": [], "new": [], "write": [], "modified": [],
+            "conflicts": [], "remove": [], "orphaned": [], "drop": [],
+            "own_files": {}, "others": {}}
+    if own is not None and not _is_current(own):
+        plan["legacy"] = True
+        plan["legacy_folders"] = [f for f in framework_folders(platform) if (dest / f).exists()]
+        return plan
+    own_files = dict((own or {}).get("files", {}))
+    others = {rel: reg for rel, reg in regs.items() if _is_current(reg)}
+    plan["own_files"], plan["others"] = own_files, others
+
+    def hashes(rel):
+        found = {own_files[rel]} if rel in own_files else set()
+        for reg in others.values():
+            if rel in reg["files"]:
+                found.add(reg["files"][rel])
+        return found
+
+    for rel in sorted(new_files):
+        target = dest / rel
+        if not target.exists() and not target.is_symlink():
+            plan["new"].append(rel)
+            continue
+        if not target.is_file():
+            plan["conflicts"].append(rel)
+            continue
+        known = hashes(rel)
+        if known:
+            (plan["write"] if _file_sha256(target) in known else plan["modified"]).append(rel)
+        elif is_fixed_framework_path(rel):
+            plan["write"].append(rel)
+        else:
+            plan["conflicts"].append(rel)
+
+    for rel in sorted(set(own_files) - set(new_files)):
+        target = dest / rel
+        if not target.is_file() or any(rel in reg["files"] for reg in others.values()):
+            plan["drop"].append(rel)
+        elif _file_sha256(target) == own_files[rel]:
+            plan["remove"].append(rel)
+        else:
+            plan["orphaned"].append(rel)
+    return plan
+
+
+def _prune_empty_dirs(dest, rel):
+    """A törölt fájl üresen maradt szülő-mappái (a projekt gyökeréig, azt nem)."""
+    parent = (Path(dest) / rel).parent
+    root = Path(dest)
+    while parent != root and root in parent.parents:
+        try:
+            parent.rmdir()
+        except OSError:
+            return
+        parent = parent.parent
+
+
+def _print_list(title, items):
+    if items:
+        print(f"  {title} ({len(items)}):")
+        for rel in items:
+            print(f"    - {rel}")
+
+
+def print_plan(plan, platform):
+    """A terv emberi alakja, és az utolsó sorban a shellnek szóló összesítő."""
+    if plan["legacy"]:
+        print("  Régi telepítés: a platform nyilvántartásában nincs fájllista, ezért nem "
+              "látszik, melyik fájlt módosítottad helyben.")
+        print("  Töröld a keret mappáit, és telepíts újra (a projekt fájljai — specs/, "
+              ".alespec-* — érintetlenek maradnak):")
+        for folder in plan["legacy_folders"] or framework_folders(platform):
+            print(f"    - {folder}")
+    else:
+        _print_list("Helyben módosított keretfájlok", plan["modified"])
+        _print_list("Ütköző fájlok — nem a keret telepítette őket", plan["conflicts"])
+        _print_list("Elárvult, helyben módosított keretfájlok (a forrásból megszűntek; "
+                    "megmaradnak, a keret nem tartja nyilván őket tovább)", plan["orphaned"])
+    print(f"PLAN legacy={int(plan['legacy'])} modified={len(plan['modified'])} "
+          f"conflicts={len(plan['conflicts'])} orphaned={len(plan['orphaned'])} "
+          f"remove={len(plan['remove'])}", file=PLAN_OUT, flush=True)
+
+
+def apply_plan(dest_path, platform, new_files, plan, on_modified, on_conflict):
+    """A döntések szerinti kiírás és takarítás; visszaadja a saját új fájllistát és a
+    kihagyott (ütköző) fájlokat. A többi nyilvántartást is frissíti: a megosztott
+    keretfájl hash-ét átírja, a más platform listájában álló egyéb felülírt utat kiveszi."""
+    dest = Path(dest_path)
+    if plan["legacy"]:
+        raise SystemExit("Error: régi (fájllista nélküli) telepítés — előbb a --plan.")
+    if plan["conflicts"] and on_conflict != "skip":
+        raise SystemExit("Error: ütköző fájlok — a telepítő a projekt fájlját nem írja felül.")
+    if plan["modified"] and on_modified not in ("overwrite", "keep"):
+        raise SystemExit("Error: helyben módosított keretfájlok — döntés nélkül nem írom felül.")
+    skip = set(plan["conflicts"])
+    if on_modified == "keep":
+        skip |= set(plan["modified"])
+    own_new = {}
+    for rel in sorted(new_files):
+        if rel in skip:
+            continue
+        data, executable = new_files[rel]
+        target = dest / rel
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(data)
+        if executable:
+            os.chmod(target, 0o755)
+        own_new[rel] = _sha256(data)
+    if on_modified == "overwrite":
+        for rel in plan["modified"]:
+            print(f"  Felülírva (helyben módosított keretfájl): {rel}")
+    else:
+        for rel in plan["modified"]:
+            print(f"  Megtartva (helyben módosított keretfájl): {rel}")
+            if rel in plan["own_files"]:
+                own_new[rel] = plan["own_files"][rel]
+    for rel in plan["remove"]:
+        (dest / rel).unlink()
+        _prune_empty_dirs(dest, rel)
+        print(f"  Eltávolítva (a forrásból megszűnt keretfájl): {rel}")
+    for rel in plan["orphaned"]:
+        print(f"  ⚠ Elárvult, helyben módosított keretfájl — megmarad, a keret nem tartja "
+              f"nyilván tovább: {rel}")
+    if plan["conflicts"]:
+        print("  Kihagyva (a projekt saját fájljai, a keret nem írta felül őket): "
+              + ", ".join(plan["conflicts"]))
+
+    changed_shared = set()
+    for reg_rel, reg in plan["others"].items():
+        files, touched = reg["files"], False
+        for rel, digest in own_new.items():
+            if rel not in files or rel in plan["modified"] and on_modified == "keep":
+                continue
+            if is_fixed_framework_path(rel):
+                if files[rel] != digest:
+                    files[rel] = digest
+                    touched = True
+                    changed_shared.add(rel)
+            else:
+                # a másik platform fájlja ezentúl ennek a telepítésnek a tartalma: kikerül a
+                # listájából (az eltávolítása nem törli), és a `displaced` listája jelzi, hogy
+                # hiányzik nála (`--verify`); a saját újratelepítése visszahozza
+                del files[rel]
+                displaced = reg.setdefault("displaced", [])
+                if rel not in displaced:
+                    displaced.append(rel)
+                touched = True
+                print(f"  {rel}: kikerült a(z) {reg_rel} listájából (ez a telepítés írta felül)")
+        if touched:
+            (dest / reg_rel).write_text(json.dumps(reg, ensure_ascii=False, indent=2) + "\n",
+                                        encoding="utf-8")
+    for rel in sorted(changed_shared):
+        print(f"  Megosztott keretfájl új tartalommal (a többi platform nyilvántartásában is "
+              f"frissítve): {rel}")
+    return own_new
+
+
+def uninstall(dest_path, platform, plan_only):
+    """A platform eltávolítása a fájllista alapján. A változatlan keretfájlok törlődnek
+    (amelyiket egy másik platform is nyilvántartja, az nem), az üresen maradt mappáikkal
+    és végül a nyilvántartással; a módosított keretfájl és a projekt fájljai maradnak."""
+    dest = Path(dest_path)
+    own_rel = registry_rel(platform)
+    regs = load_registries(dest)
+    own = regs.pop(own_rel, None)
+    if own is None:
+        print(f"  Ehhez a platformhoz nincs ale-spec telepítés ebben a projektben "
+              f"(nincs {own_rel}).")
+        print("PLAN missing=1 legacy=0 remove=0 kept=0", file=PLAN_OUT, flush=True)
+        return
+    if not _is_current(own):
+        print("  Régi telepítés: a nyilvántartásban nincs fájllista, ezért nem látszik, mi "
+              "a kereté. Töröld kézzel a keret mappáit:")
+        for folder in framework_folders(platform):
+            if (dest / folder).exists():
+                print(f"    - {folder}")
+        print("PLAN missing=0 legacy=1 remove=0 kept=0", file=PLAN_OUT, flush=True)
+        return
+    others = [reg for reg in regs.values() if _is_current(reg)]
+    remove, modified, shared = [], [], []
+    for rel, digest in sorted(own["files"].items()):
+        target = dest / rel
+        if not target.is_file():
+            continue
+        if any(rel in reg["files"] for reg in others):
+            shared.append(rel)
+        elif _file_sha256(target) == digest:
+            remove.append(rel)
+        else:
+            modified.append(rel)
+    def kept_project():
+        # a projekt mappái, amelyekben a törlés után is marad valami (a csak keret-README-t
+        # tartó, kiürülő mappa a törléssel együtt eltűnik)
+        out = []
+        for folder in PROJECT_KEPT:
+            root = dest / folder
+            if root.is_dir() and any(f.is_file() and f.relative_to(dest).as_posix() not in remove
+                                     for f in root.rglob("*")):
+                out.append(folder)
+        return out
+    if plan_only:
+        _print_list("Törlődik (változatlan keretfájl)", remove)
+        _print_list("Marad — helyben módosított keretfájl", modified)
+        _print_list("Marad — egy másik platform is nyilvántartja", shared)
+        _print_list("Marad — a projekt fájljai", kept_project())
+        print("  Marad: a .gitignore és a .claude/settings.json keret-sorai (a titkok "
+              "olvasási tilalma) — a megmaradó .alespec-secrets/-et védik.")
+        print(f"PLAN missing=0 legacy=0 remove={len(remove)} kept={len(modified) + len(shared)}",
+              file=PLAN_OUT, flush=True)
+        return
+    kept = kept_project()
+    for rel in remove:
+        (dest / rel).unlink()
+        _prune_empty_dirs(dest, rel)
+    (dest / own_rel).unlink()
+    _prune_empty_dirs(dest, own_rel)
+    print(f"  Eltávolítva: {len(remove)} keretfájl és a {own_rel}.")
+    _print_list("Megmaradt — helyben módosított keretfájl", modified)
+    _print_list("Megmaradt — egy másik platform is nyilvántartja", shared)
+    _print_list("Megmaradt — a projekt fájljai", kept)
+
+
+def source_url(src_dir):
+    """A forrás `origin` címe a felhasználói rész (`user[:pass]@`) nélkül — a nyilvántartás
+    commitolódhat, hitelesítő adat nem kerülhet bele. Cím nélkül None."""
+    url = _git_out(src_dir, "remote", "get-url", "origin")
+    if not url:
+        return None
+    return re.sub(r"^([a-zA-Z][a-zA-Z0-9+.-]*://)[^/@]*@", r"\1", url)
+
 
 # ── a telepítés adatfájlja: `<platform-mappa>/alespec-install.json` ──────────────
 # Melyik ale-spec állapot van telepítve: a forrás-repó ága, commitja, `dirty`-je, és a
@@ -1596,6 +1939,17 @@ def _git_out(src_dir, *args):
     return r.stdout.strip() if r.returncode == 0 else None
 
 
+def archive_version(src_dir):
+    """A `VERSION` fájl `git describe` alakja, vagy `unknown` (kitöltetlen helyőrző, nincs fájl)."""
+    try:
+        text = (Path(src_dir) / "VERSION").read_text(encoding="utf-8").strip()
+    except OSError:
+        return "unknown"
+    if not text or "$Format" in text or "%(" in text:
+        return "unknown"
+    return text.split()[0]
+
+
 def source_version(src_dir):
     """A forrás-repó állapota: {source, branch, commit, dirty, version, snapshot,
     base_version, commits_since, docs_ref}.
@@ -1603,12 +1957,21 @@ def source_version(src_dir):
     Kiadás (`snapshot: false`): a HEAD pontosan egy `v*` címkén áll, és a forrás tiszta —
     a `version` maga a címke. Minden más telepítés snapshot (`snapshot: true`): a `version`
     a legközelebbi `v*` címkéhez mért `git describe --long` alak (`v1.0.0-27-g350e898` =
-    a `v1.0.0` után 27 committal); elérhető címke nélkül `untagged-<commit>`. A verzió így
-    git-forrásnál sosem `null`; csak git nélküli forrásnál az, mert ott nem tudható."""
+    a `v1.0.0` után 27 committal); elérhető címke nélkül `untagged-<commit>`.
+
+    Git nélküli forrásnál (zip, `git archive`) a `VERSION` fájlból: a `git archive` a
+    `$Format:%(describe)$` helyőrzőt a `git describe` alakjára cseréli (`.gitattributes`
+    `export-subst`); kitöltetlen helyőrzőnél vagy a fájl nélkül `unknown`. A verzió így
+    sosem `null`."""
     if _git_out(src_dir, "rev-parse", "--is-inside-work-tree") != "true":
+        version = archive_version(src_dir)
+        m = re.match(r"^(.+)-(\d+)-g([0-9a-f]+)$", version)
+        tagged = version != "unknown" and not m
         return {"source": "no-git", "branch": None, "commit": None, "dirty": None,
-                "version": None, "snapshot": None, "base_version": None, "commits_since": None,
-                "docs_ref": "main"}
+                "version": version, "snapshot": not tagged,
+                "base_version": m.group(1) if m else None,
+                "commits_since": int(m.group(2)) if m else None,
+                "docs_ref": version if tagged else "main"}
     commit = _git_out(src_dir, "rev-parse", "HEAD")
     branch = _git_out(src_dir, "rev-parse", "--abbrev-ref", "HEAD")
     branch = None if branch in (None, "HEAD") else branch
@@ -1628,23 +1991,28 @@ def source_version(src_dir):
             "docs_ref": tag or commit or "main"}
 
 
-def write_install_info(src_dir, dest_path, platform):
-    """Az `alespec-install.json` megírása a platform mappájába; visszaadja az adatot."""
+def write_install_info(src_dir, dest_path, platform, files):
+    """Az `alespec-install.json` megírása a platform mappájába (`"schema": 2`, a kiírt
+    keretfájlok listája hash-sel); visszaadja az adatot."""
     from datetime import datetime, timezone
     info = source_version(src_dir)
     info.update({
+        "schema": INSTALL_SCHEMA,
+        "source_url": source_url(src_dir),
+        "files": dict(sorted(files.items())),
         "installed_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "platform": platform,
         "prompt_lang": PROMPT_LANG,
         "project_lang": PROJECT_LANG,
         "docs_base_url": DOCS_BASE_URL,
     })
-    ordered = {k: info[k] for k in ("branch", "commit", "dirty", "version", "snapshot", "base_version",
-                                    "commits_since", "source", "installed_at", "platform",
-                                    "prompt_lang", "project_lang", "docs_base_url", "docs_ref")}
-    platform_dir = Path(dest_path) / Path(SCRIPTS_DIR_BY_PLATFORM[platform]).parent
-    platform_dir.mkdir(parents=True, exist_ok=True)
-    with open(platform_dir / "alespec-install.json", "w", encoding="utf-8") as f:
+    ordered = {k: info[k] for k in ("schema", "branch", "commit", "dirty", "version", "snapshot",
+                                    "base_version", "commits_since", "source", "source_url",
+                                    "installed_at", "platform", "prompt_lang", "project_lang",
+                                    "docs_base_url", "docs_ref", "files")}
+    target = Path(dest_path) / registry_rel(platform)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    with open(target, "w", encoding="utf-8") as f:
         json.dump(ordered, f, ensure_ascii=False, indent=2)
         f.write("\n")
     return ordered
@@ -1659,8 +2027,8 @@ def print_install_version(src_dir, info):
     spec.loader.exec_module(mod)
     print(f"  ale-spec verzió: {mod.format_line(info)}")
     print(f"  dokumentáció-linkek: {doc_url(src_dir, '<oldal>', '<horgony>')}")
-    if info.get("source") == "no-git":
-        print("  (a forrás nem git-repó — a verzió nem rögzíthető; a `version` mező `null`)")
+    if info.get("source") == "no-git" and info.get("version") == "unknown":
+        print("  (a forrás nem git-repó, és a `VERSION` fájl nincs kitöltve — a `version` mező `unknown`)")
 
 
 # ── a `.alespec-secrets/` és a `.alespec-env/` mappa a célprojektben ──────
@@ -1711,10 +2079,10 @@ def setup_secrets(src_dir, dest_path, platform):
         settings.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 
 
-# A `.alespec-*` mappák README-je a KERETÉ: minden telepítéskor felülíródik (a mappa többi
-# fájljához a telepítő nem nyúl). Az első sora ezt ki is mondja. A mappát csak a
-# `ALWAYS_CREATED` sorai hozzák létre itt; a többi (pl. a `.alespec-issues/`) README-je
-# akkor frissül, ha a mappa már létezik.
+# A `.alespec-*` mappák README-je a KERETÉ (nyilvántartott keretfájl, rögzített úton): minden
+# telepítéskor frissül (a mappa többi fájljához a telepítő nem nyúl). Az első sora ezt ki is
+# mondja. A telepítő az `ALESPEC_ALWAYS_CREATED` mappáit maga hozza létre; a többi (a
+# `.alespec-issues/`) README-je akkor települ, ha a mappa már létezik.
 ALESPEC_READMES = {
     ".alespec-env": "env-readme.md",
     ".alespec-secrets": "secrets-readme.md",
@@ -1724,26 +2092,28 @@ ALESPEC_READMES = {
 }
 
 
+ALESPEC_ALWAYS_CREATED = (".alespec-env", ".alespec-secrets", ".alespec-hooks", ".alespec-tls")
+
+
 def refresh_alespec_readmes(src_dir, dest_path):
-    """Minden létező `.alespec-*` mappa `README.md`-je a projekt nyelvén, felülírva; a
-    kimenet egy sorban jelzi, ha egy meglévő README tartalma változott („frissítve”)."""
+    """A `.alespec-*` mappák `README.md`-je a projekt nyelvén (`write_tracked`); a kiírás
+    után egy sor jelzi, ha egy README létrejött vagy a tartalma változott („frissítve”)."""
     dest = Path(dest_path)
     lang_dir = Path(src_dir) / "prompts" / "lang" / PROJECT_LANG
     for folder, name in ALESPEC_READMES.items():
-        target_dir = dest / folder
         src = lang_dir / name
-        if not target_dir.is_dir() or not src.is_file():
+        if not src.is_file() or (folder not in ALESPEC_ALWAYS_CREATED and not (dest / folder).is_dir()):
             continue
-        target = target_dir / "README.md"
+        target = dest / folder / "README.md"
         new = src.read_text(encoding="utf-8")
-        old = target.read_text(encoding="utf-8") if target.exists() else None
+        old = target.read_text(encoding="utf-8") if target.is_file() else None
+        write_tracked(target, new)
         if old == new:
             continue
-        target.write_text(new, encoding="utf-8")
         state = "létrehozva" if old is None else "frissítve"
         if PROJECT_LANG == "en":
             state = "created" if old is None else "refreshed"
-        print(f"  {folder}/README.md: {state}")
+        AFTER_INSTALL.append(lambda f=folder, st=state: print(f"  {f}/README.md: {st}"))
 
 
 def setup_hooks(src_dir, dest_path):
@@ -1772,9 +2142,39 @@ def _parse_ci_flags(argv):
     hatodik-hetedik-nyolcadik pozíció már nem olvasható — és a `--ci-agent-command`
     értéke szabad szöveg, amit egy pozíció csendben félrevinne."""
     global SDD_MODE, CI_AGENT, CI_AGENT_COMMAND, CI_AGENT_PERMISSIONS, DOCS_BASE_URL, DOCS_URL_TEMPLATE
+    global MODE, PLAN_ONLY, ON_MODIFIED, ON_CONFLICT, PYTHON_CMD
     rest, i = [], 0
     while i < len(argv):
         arg = argv[i]
+        if arg in ("--plan", "--uninstall"):
+            if arg == "--plan":
+                PLAN_ONLY = True
+            else:
+                MODE = "uninstall"
+            i += 1
+            continue
+        if arg in ("--on-modified", "--on-conflict"):
+            if i + 1 >= len(argv):
+                print(f"Error: a(z) {arg} után hiányzik az érték.")
+                sys.exit(1)
+            value = argv[i + 1].strip().lower()
+            allowed = ("overwrite", "keep") if arg == "--on-modified" else ("skip",)
+            if value not in allowed:
+                print(f"Error: a(z) {arg} értéke: {' | '.join(allowed)} (kaptam: '{value}').")
+                sys.exit(1)
+            if arg == "--on-modified":
+                ON_MODIFIED = value
+            else:
+                ON_CONFLICT = value
+            i += 2
+            continue
+        if arg == "--python-cmd":
+            if i + 1 >= len(argv) or not argv[i + 1].strip():
+                print(f"Error: a(z) {arg} után hiányzik az érték.")
+                sys.exit(1)
+            PYTHON_CMD = " ".join(argv[i + 1].split())
+            i += 2
+            continue
         if arg in ("--sdd-mode", "--ci-agent", "--ci-agent-command", "--ci-agent-permissions",
                    "--docs-base-url", "--docs-url-template"):
             if i + 1 >= len(argv):
@@ -1877,15 +2277,18 @@ def _validate_ci_flags():
 
 
 def main():
-    global PROMPT_LANG, PROJECT_LANG, CI_AGENT_MODEL
+    global PROMPT_LANG, PROJECT_LANG, CI_AGENT_MODEL, COLLECT, COLLECT_ROOT, PLAN_OUT
 
     argv = _parse_ci_flags(sys.argv[1:])
+    if PLAN_ONLY:
+        PLAN_OUT, sys.stdout = sys.stdout, sys.stderr
 
     if len(argv) < 3:
         print("Usage: install-helper.py <platform> <src_dir> <dest_path> "
               "[prompt_lang] [project_lang] "
               "[--sdd-mode isolated|centralized] [--ci-agent <név>] "
-              "[--ci-agent-command <sablon>] [--ci-agent-permissions rules|skip]")
+              "[--ci-agent-command <sablon>] [--ci-agent-permissions rules|skip] "
+              "[--plan] [--uninstall] [--on-modified overwrite|keep] [--on-conflict skip]")
         sys.exit(1)
 
     platform = argv[0]
@@ -1916,7 +2319,7 @@ def main():
                   f"nem létezik: {d}")
             sys.exit(1)
 
-    if (PROMPT_LANG, PROJECT_LANG) != ("hu", "hu"):
+    if (PROMPT_LANG, PROJECT_LANG) != ("hu", "hu") and MODE == "install" and not PLAN_ONLY:
         print(f"  Nyelvek — prompt: {PROMPT_LANG.upper()}, "
               f"projekt: {PROJECT_LANG.upper()}")
     
@@ -1931,12 +2334,19 @@ def main():
     if SDD_MODE == "centralized" and CI_AGENT == "antigravity":
         CI_AGENT_MODEL = ci_agent_model(models)
 
+    if MODE == "uninstall":
+        uninstall(dest_path, platform, PLAN_ONLY)
+        return
+
+    # 1. Gyűjtés: a keret minden fájlja a `write_tracked()`-en át, írás nélkül.
+    COLLECT, COLLECT_ROOT = {}, os.path.abspath(dest_path)
     if platform == "antigravity":
         process_antigravity(src_dir, dest_path, models)
     elif platform == "antigravity-legacy":
-        print("  FIGYELEM: az `antigravity-legacy` (agent.json) deprecated — az agy "
-              "1.2.11-től a CLI nem tölti be, a subagentek nem lesznek hívhatók.",
-              file=sys.stderr)
+        if not PLAN_ONLY:
+            print("  FIGYELEM: az `antigravity-legacy` (agent.json) deprecated — az agy "
+                  "1.2.11-től a CLI nem tölti be, a subagentek nem lesznek hívhatók.",
+                  file=sys.stderr)
         process_antigravity(src_dir, dest_path, models, legacy=True)
     elif platform == "claude":
         process_claude(src_dir, dest_path, models)
@@ -1953,10 +2363,26 @@ def main():
     # A `.ci/` a projekt GYÖKERÉBE megy, nem az ágens-mappába (CE13) — ezért
     # a platform-ág UTÁN, egyszer, platformfüggetlenül.
     copy_ci_scripts(src_dir, dest_path)
+    refresh_alespec_readmes(src_dir, dest_path)
+    new_files, COLLECT = COLLECT, None
+
+    # 2. Összevetés a projekttel és a nyilvántartásokkal; `--plan` mellett csak a lista.
+    plan = compute_plan(dest_path, platform, new_files)
+    if PLAN_ONLY:
+        print_plan(plan, platform)
+        return
+    if plan["legacy"]:
+        PLAN_OUT = sys.stderr
+        print_plan(plan, platform)
+        sys.exit(3)
+
+    # 3. Kiírás a döntések szerint; utána a projekt- és a közös fájlok.
+    files = apply_plan(dest_path, platform, new_files, plan, ON_MODIFIED, ON_CONFLICT)
     setup_secrets(src_dir, dest_path, platform)
     setup_hooks(src_dir, dest_path)
-    refresh_alespec_readmes(src_dir, dest_path)
-    print_install_version(src_dir, write_install_info(src_dir, dest_path, platform))
+    for step in AFTER_INSTALL:
+        step()
+    print_install_version(src_dir, write_install_info(src_dir, dest_path, platform, files))
 
     print("Success")
 

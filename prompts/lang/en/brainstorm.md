@@ -59,7 +59,23 @@ the input of `01-add-cycles`. Until it exists, leave the "(not yet mature)" mark
 
 - ...
 
-## 7. Log
+## 7. Counterarguments
+
+<What speaks against the topic as a whole: cost, risk, a clash with the existing
+system, and what happens if we do not do it. One counterargument = one line. The
+reason of a rejected topic comes from here.>
+
+- ...
+
+## 8. How success shows
+
+<Measurable signs from which it turns out after the realization that it was worth
+it (e.g. a time, a defect count, a manual step disappearing). `01-add-cycles`
+carries this over into `cycle-design-input.md`.>
+
+- ...
+
+## 9. Log
 
 <1-2 lines per round: what happened, what changed. Threads that opened up outside
 the topic and need a separate session also go here.>

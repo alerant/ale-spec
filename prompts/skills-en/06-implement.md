@@ -12,8 +12,9 @@ output:
 prev: as-analyze
 next: as-validate
 subagents:
-  - "agents/researcher.md"
+  - "agents/as-researcher.md"
 scripts:
+  - "scripts/phase-commit.py"
   - "scripts/test-substance-check.py — the vacuous test-body gate (TB1)"
   - "scripts/report-gate-check.py — the report-phase gate (TR6)"
   - "scripts/secrets-check.py — before the closing commit: no tracked secret file under .alespec-secrets/"
@@ -89,7 +90,7 @@ Implement the tasks in `tasks.md` in order, one by one.
 
 **Resuming after an interrupted run:** implementation can be interrupted at any time — even in the middle of the first task, before anything was checked off. Always verify the actual state of the code, not just the markings.
 
-**The validation can come back here in two ways:** (a) the self-healing loop of 07-validate through the fixer agents (`implement-fixer` / `review-fixer`) — this is the **Fix mode** below, from the worklist of the failed round (`test-report/<folder>/round-NN/validate-task.md`); no fix goes into `tasks.md` then, because it is the contract of the cycle. (b) If the validation waited for a human because it could not bring the code to green with three fixes, or the fix needed a decision, a **validation failure description** (`test-report/*/failed-validation-NN.md`) may name `06` — this is an open input: following the *If your document is already done: reopening on an open input* section you reopen `tasks.md`, and you carry out the tasks of the description that fall to you (along the existing tasks; if the description asks for work that has no task, that is the business of `04`). The decision tree below applies the same way — start from the actual state of the code.
+**The validation can come back here in two ways:** (a) the self-healing loop of 07-validate through the fixer agents (`as-implement-fixer` / `as-review-fixer`) — this is the **Fix mode** below, from the worklist of the failed round (`test-report/<folder>/round-NN/validate-task.md`); no fix goes into `tasks.md` then, because it is the contract of the cycle. (b) If the validation waited for a human because it could not bring the code to green with three fixes, or the fix needed a decision, a **validation failure description** (`test-report/*/failed-validation-NN.md`) may name `06` — this is an open input: following the *If your document is already done: reopening on an open input* section you reopen `tasks.md`, and you carry out the tasks of the description that fall to you (along the existing tasks; if the description asks for work that has no task, that is the business of `04`). The decision tree below applies the same way — start from the actual state of the code.
 
 Decision tree for resuming — **in this order**:
 
@@ -115,8 +116,8 @@ Decision tree for resuming — **in this order**:
 - **Validation feedback:** if you reopened `tasks.md` because of a validation failure description, read the description and the evidence it references (the review of the round, the `results.json` of the round — the `**Evidence:**` line of the description gives the round folder), to understand the context and the expectations of the fix.
 - For each task, read **only the source files named in that task** — and only the relevant parts of them. The task's logical context lives in the Prerequisite documents.
 - Do not read the spec.
-- **Source localization**: if the task names a component or function but the exact file/line is unknown — call the `researcher` subagent (Mode B) for the search. The subagent returns the path and the relevant lines, not the entire file.
-- **Large file**: if the affected file is large and only one section is relevant — call the `researcher` subagent (Mode B) for extraction. Do not load the entire file into the main context.
+- **Source localization**: if the task names a component or function but the exact file/line is unknown — call the `as-researcher` subagent (Mode B) for the search. The subagent returns the path and the relevant lines, not the entire file.
+- **Large file**: if the affected file is large and only one section is relevant — call the `as-researcher` subagent (Mode B) for extraction. Do not load the entire file into the main context.
 
 <!-- INCLUDE:shared/subagent-missing.md -->
 
@@ -429,21 +430,12 @@ python3 <platform-scripts-mappa>/report-gate-check.py \
 
 ## Status handling
 
-- If every task is `[x]`: update the `tasks.md` status to `<status:ready_for_validate>`, and **commit this state change** (the final status must be recorded separately) — together with the last entries of `check-log.md`:
-  ```bash
-  python3 <platform-scripts-mappa>/secrets-check.py
-  python3 <platform-scripts-mappa>/cycle-status.py specs/cycle-NN-<cycle-name> --write
-  git add specs/cycle-NN-<cycle-name>/tasks.md \
-          specs/cycle-NN-<cycle-name>/cycle-status.md \
-          specs/cycle-NN-<cycle-name>/ale-spec.version \
-          specs/cycle-NN-<cycle-name>/test-report/implement/ \
-    && git commit -m "cycle-NN: 06-implement - done, ready for validation"
-  ```
+- If every task is `[x]`: update the status of `tasks.md` to `<status:ready_for_validate>`, and **commit this state change** (the final status should be recorded separately) — together with the last entries of `check-log.md`: it is done by the `phase-commit.py --phase 06 --message "cycle-NN: 06-implement - kész, validálásra kész"` call of the closing message, per the *Phase-closing commit* (`tasks.md`, `cycle-status.md`, `ale-spec.version` and `test-report/implement/`; before it the secret protection and generating `cycle-status.md`).
   **Check before the status change:** the *Test-substance gate (TB1)* section has run (`exit 0`) and the *Report phase (TR6)* section has run (the `--phases` query, and if `implement` is a report phase, the gate with `exit 0`); `check-log.md` exists, and every group-closing `[CHECK]` has at least one line for it in the log. If a group is `[x]` but the log has no entry for it, the evidence is missing — add the missing log line based on the actual run (not from memory: if you do not know, re-run the `[CHECK]`).
 
 If the status is `<status:ready_for_validate>`, stop. _(On a later rerun, with an open input, the section *If your document is already done: reopening on an open input* applies.)_ Inform the user of the next step and the phase's launch command, for example:
 <!-- INCLUDE:lang/06-implement.md#zaro-uzenet -->
-> **Place the direct, clickable link to `tasks.md` and `check-log.md`** — this is the phase's single stop signal (IM1) —, in the phase's own sentence, **before** the output of `phase-close.py`: the script's output is the end of the answer, nothing after it.
+> **Place the direct, clickable link to `tasks.md` and `check-log.md`** — this is the phase's single stop signal (IM1) —, in the phase's own sentence, **before** the output of `phase-commit.py`: the script's output is the end of the answer, nothing after it.
 
 
 > **Phase boundary — hard stop (PE1).** The phase **ends** with the closing message (commit ID + `/clear` + the next phase's command). In the same turn, you do **not** start anything from the next phase — you do not even create the next phase's artifact. This holds even if a **context summary / checkpoint** to-do list, your own earlier plan, or a "let's go through the whole process" remark from the user in an earlier turn encourages moving on: the skill's phase boundary outranks all of that. Only an **explicit request from the user for this turn** overrides it. If you nonetheless started it, **delete the resulting file**, restore a clean working tree, and report it.

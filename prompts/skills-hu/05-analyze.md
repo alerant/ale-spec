@@ -10,15 +10,16 @@ output:
 prev: as-write-tasks
 next: as-implement
 subagents:
-  - "agents/analyzer.md"
-  - "agents/analyzer-exec.md"
-  - "agents/spec-fixer.md"
-  - "agents/plan-fixer.md"
-  - "agents/tasks-fixer.md"
+  - "agents/as-analyzer.md"
+  - "agents/as-analyzer-exec.md"
+  - "agents/as-spec-fixer.md"
+  - "agents/as-plan-fixer.md"
+  - "agents/as-tasks-fixer.md"
 shared:
   - "shared/phase-commit.md"
   - "shared/subagent-missing.md"
 scripts:
+  - "scripts/phase-commit.py"
   - "scripts/analyze-gate-check.py"
   - "scripts/write-scope-check.py"
 ---
@@ -42,8 +43,8 @@ Ez a folyamat **5. fázisa (0–9)**: 0-init · 1-ciklusok · 2-spec · 3-plan �
 | Friss alap (BR1) | Ha a fő branch előrement a ciklus ága óta, a fázis **behozza** (rebase / merge a push-állapot szerint) az analyze ELŐTT — különben elavult fán elemezne. Ha nem ment előre, az előzményhez nem nyúl. Az eredményt a riport fejlécének `<field:f_analyzed_state>` sora rögzíti. |
 | Szereped | **Orchestrátor (read-only):** te magad tervezési dokumentumot nem szerkesztesz — vezényelsz, riportot írsz, kérdezel, státuszt fordítasz. |
 | Iteráció | Egy iteráció = **egy diagnózis + a felhasználó döntése + a javítás**. Minden újraelemzés új iterációt nyit; a `max X = 3` ezeket számolja. |
-| Mechanikus kapu | Minden diagnózis előtt `analyze-gate-check.py --emit-slices --iteration N`: a kapu tételei `G-NN` azonosítóval jönnek (a blokkolók `<status:must_fix>`, a többi `<status:nice_to_have>`), a `## <sec:inventory>` blokkja az `analyzer-exec` bemenete (AG3), a `--emit-slices` kimetszi a három szemantikai elemzés szeletét (SH1). |
-| Négy elemzés | Minden iteráció **négy elemzést** futtat egyszerre: háromszor az `analyzer` subagentet (`s1-dup-underspec` = duplikáció és alulspecifikáció, `s2-coverage` = ambiguitás és lefedettség, `s3-conventions` = konvenció-ütközés), plusz az `analyzer-exec` subagentet (végrehajthatóság) — te a négy listát és a kapuét fésülöd össze. |
+| Mechanikus kapu | Minden diagnózis előtt `analyze-gate-check.py --emit-slices --iteration N`: a kapu tételei `G-NN` azonosítóval jönnek (a blokkolók `<status:must_fix>`, a többi `<status:nice_to_have>`), a `## <sec:inventory>` blokkja az `as-analyzer-exec` bemenete (AG3), a `--emit-slices` kimetszi a három szemantikai elemzés szeletét (SH1). |
+| Négy elemzés | Minden iteráció **négy elemzést** futtat egyszerre: háromszor az `as-analyzer` subagentet (`s1-dup-underspec` = duplikáció és alulspecifikáció, `s2-coverage` = ambiguitás és lefedettség, `s3-conventions` = konvenció-ütközés), plusz az `as-analyzer-exec` subagentet (végrehajthatóság) — te a négy listát és a kapuét fésülöd össze. |
 | Három súlyosság | `<status:must_fix>` (zárt kritériumlista, `MK1`–`MK6`, bizonyítékkal — a hurok kérdés nélkül javítja) · `<status:suggested>` (javasolt, blokkolhat) · `<status:nice_to_have>` (nem blokkoló finomítás). A címkék nem fordítódnak. |
 | A felhasználó döntése | Minden diagnózis után a felhasználó **csak a `<status:suggested>` és a `<status:nice_to_have>` tételekről** dönt, egy üzenetben, a te ajánlásoddal. A döntés a riport táblájának utolsó oszlopába kerül, és utána nem változik. |
 | Élő riport (AR1) | Az `analyze-report.md` **az első diagnózis után azonnal** elkészül `IN_PROGRESS` státusszal; minden iteráció a `## <sec:loop_log>` alatt saját alfejezetet kap (`Checks run` · megállapítás-tábla · részletek · javítás). A lezárt iteráció nem íródik át. A riport kapuja (`analyze-gate-check.py --report-only`) minden iteráció táblája után és a lezáráskor fut. |
@@ -63,7 +64,7 @@ Ez a folyamat **5. fázisa (0–9)**: 0-init · 1-ciklusok · 2-spec · 3-plan �
 A `05-analyze` egy **vezénylő** fázis. Két dolgot tarts észben végig:
 
 1. **Te magad nem szerkesztesz tervezési dokumentumot** (`spec.md`, `plan.md`, `tasks.md`). Minden tartalmi javítást a fixer-subagentek (= a 02/03/04 fázisok Fix-módja) végeznek. Amit te írsz: az `analyze-report.md` és az iterációk task-listái (`analyze/iter-NN/analyze-task.md`); az egyetlen közvetlen módosításod a tervezési dokumentumokon a **státusz-mező fordítása** (a `[analyze-loop]` marker fel- és levétele, lásd lent).
-2. **A read-only diagnózis az elemzéseké** (`analyzer` × 3 hatókör + `analyzer-exec`) és a mechanikus kapué. Te az összefésült megállapításokat írod a riportba, a felhasználótól megkérdezed, amit kell, és FAIL esetén levezényled a javító hurkot.
+2. **A read-only diagnózis az elemzéseké** (`as-analyzer` × 3 hatókör + `as-analyzer-exec`) és a mechanikus kapué. Te az összefésült megállapításokat írod a riportba, a felhasználótól megkérdezed, amit kell, és FAIL esetén levezényled a javító hurkot.
 
 Így a fázis felelőssége tiszta: **diagnózis (elemzések + kapu) → vezénylés (te) → javítás (fixerek)**, mindegyik a maga helyén.
 
@@ -202,7 +203,7 @@ Ellenőrizd, hogy a ciklus tervezési dokumentumai (`spec.md`, `plan.md`, `tasks
 
 **Ne implementálj semmit.** Ez a sanity check (és szükség esetén javító hurok) az implementáció előtt.
 
-A diagnózis **5 kategóriában** keres problémát (a három szemantikai `analyzer`-elemzés végzi, hatókör szerint elosztva — lásd „A négy elemzés"), a hatodik kategória a végrehajthatóság (`analyzer-exec`):
+A diagnózis **5 kategóriában** keres problémát (a három szemantikai `as-analyzer`-elemzés végzi, hatókör szerint elosztva — lásd „A négy elemzés"), a hatodik kategória a végrehajthatóság (`as-analyzer-exec`):
 
 1. **Duplikációk** — ugyanaz a döntés a plan-en belül többször; a `tasks.md` újra leírja a plan teszteset-lépéseit; redundáns task. **A spec kidolgozott artefaktumának szó szerinti átvétele a plan-be NEM duplikáció** (KX3) — az a kötelező önhordóság.
 2. **Ambiguitás** — vágy fogalmak, hiányzó mérőszámok, nem mérhető elfogadási feltétel.
@@ -214,13 +215,13 @@ A diagnózis **5 kategóriában** keres problémát (a három szemantikai `analy
 
 ## Kontextus betöltési szabályok
 
-- A kereszt-vizsgálat sok fájl együttes olvasását igényli — **kötelező mind a négy elemzés indítása, egyetlen üzenetben, párhuzamosan** (E/SH1): háromszor az `analyzer` subagent (hatókörönként `s1-dup-underspec` = 1+3., `s2-coverage` = 2+5., `s3-conventions` = 4. kategória) és egyszer az `analyzer-exec` subagent (6. kategória). Mindegyik **kizárólag a strukturált megállapítás-listát adja vissza** (a nyers fájltartalom nem terheli a fő kontextust).
-- A rendszerpromptjukat a platform **telepített agent-definíciója** adja (`analyzer`, `analyzer-exec`) — ezeket a neveken hívd, ne keresd őket fájlként a projektben. A három szemantikai elemzés **ugyanazt az `analyzer` definíciót** használja; a különbség a hatókör, amit az indító üzenetben adsz meg.
+- A kereszt-vizsgálat sok fájl együttes olvasását igényli — **kötelező mind a négy elemzés indítása, egyetlen üzenetben, párhuzamosan** (E/SH1): háromszor az `as-analyzer` subagent (hatókörönként `s1-dup-underspec` = 1+3., `s2-coverage` = 2+5., `s3-conventions` = 4. kategória) és egyszer az `as-analyzer-exec` subagent (6. kategória). Mindegyik **kizárólag a strukturált megállapítás-listát adja vissza** (a nyers fájltartalom nem terheli a fő kontextust).
+- A rendszerpromptjukat a platform **telepített agent-definíciója** adja (`as-analyzer`, `as-analyzer-exec`) — ezeket a neveken hívd, ne keresd őket fájlként a projektben. A három szemantikai elemzés **ugyanazt az `as-analyzer` definíciót** használja; a különbség a hatókör, amit az indító üzenetben adsz meg.
 
 <!-- INCLUDE:shared/subagent-missing.md -->
 
 - **Add át a kapu kimenetének megfelelő részét minden elemzésnek, szó szerint:**
-  - `analyzer-exec` → a **`## <sec:inventory>`** (`<status:mk_artifact>` / `<status:mk_anchor>` / `<status:mk_tone_suspect>` / `<status:mk_test_promise>` / `<status:mk_destructive>`, AG3): ez váltja ki a repó- és dokumentum-felderítést, ami a 6. kategória fő költsége volt;
+  - `as-analyzer-exec` → a **`## <sec:inventory>`** (`<status:mk_artifact>` / `<status:mk_anchor>` / `<status:mk_tone_suspect>` / `<status:mk_test_promise>` / `<status:mk_destructive>`, AG3): ez váltja ki a repó- és dokumentum-felderítést, ami a 6. kategória fő költsége volt;
   - `s2-coverage` → a **`## <sec:coverage_matrix>`** (AG4): a `DoD-NN → [P-…] → task` lánc készen, hogy ne vezesse le újra;
   - **mindhárom szemantikai elemzés** → a **saját szeletének útvonala** (`analyze/slices/<hatókör>.md`, SH1) **és a hatóköre neve**. Az útvonalat add meg, **ne a szelet tartalmát**: a szeletelés egész célja az, hogy a négyes szövege ne a fő kontextuson keresztül érkezzen a subagenthez.
 - A négy elemzés kimenetét te fésülöd össze (lásd „A négy elemzés"), és ez alapján írod meg az iteráció alfejezetét.
@@ -229,10 +230,10 @@ A diagnózis **5 kategóriában** keres problémát (a három szemantikai `analy
   > - **Platform-korlát** (a szövegben kvóta/keret/limit szerepel — pl. „usage limit", „quota exceeded", „reached its usage limit", vagy egy keret-reset dátum): **NE próbáld újra.** A második hívás determinisztikusan ugyanabba fut. Ugorj azonnal a STOP + humán ágra, és a kérdésbe **másold be a hibaüzenetet szó szerint** (a reset-dátummal együtt) — a döntés (admin-engedély, várakozás a resetig, másik modell-pool) a felhasználóé.
   > - **Minden más hiba** (időtúllépés, egyszeri összeomlás, üres válasz): próbáld újra **egyszer**. Ha csak az **egyik** elemzés bukott, kizárólag **azt** indítsd újra — a másik három megállapítás-listáját ne dobd el.
   >
-  > Ha így sem futtatható: **STOP + humán** — kérdezd meg, hogy próbáljam-e újra, vagy végezzem el a hiányzó kategóriákat közvetlenül az `analyzer` / `analyzer-exec` szempontjai szerint a fő ágensben. A hiányzó elemzés **hatókörét nevezd meg** a kérdésben (melyik kategóriák maradtak diagnózis nélkül).
+  > Ha így sem futtatható: **STOP + humán** — kérdezd meg, hogy próbáljam-e újra, vagy végezzem el a hiányzó kategóriákat közvetlenül az `as-analyzer` / `as-analyzer-exec` szempontjai szerint a fő ágensben. A hiányzó elemzés **hatókörét nevezd meg** a kérdésben (melyik kategóriák maradtak diagnózis nélkül).
   >
   > **Ha a fallback ágra mész, a diagnózis eredetét KÖTELEZŐ jelölni.** A fő ágens más modellen és szűkebb kontextusban dolgozik, mint a subagent, ráadásul ő maga a vezénylő — tehát a diagnózis **elveszti a függetlenségét**, és rendszeresen gyengébb lelet. Az `analyze-report.md` fejlécébe kerüljön egy sor: **Diagnózis:** fő ágens (fallback) — a(z) <subagent> nem volt futtatható: <ok>. Egy így született PASS **nem teljes értékű** — írd oda, hogy a subagent-diagnózis pótlása ajánlott.
-- A javító fixer-subagenteket szintén a platform subagentjeiként, a telepített definíciójuk nevén indítod (`spec-fixer`, `plan-fixer`, `tasks-fixer`), a saját wrapper-promptjukkal — lásd „Az önjavító hurok".
+- A javító fixer-subagenteket szintén a platform subagentjeiként, a telepített definíciójuk nevén indítod (`as-spec-fixer`, `as-plan-fixer`, `as-tasks-fixer`), a saját wrapper-promptjukkal — lásd „Az önjavító hurok".
 - **A `*-input-from-prev.md` fájlok (IP1) is bemenetek:** a subagent beolvassa a ciklus mappájában lévő `spec-`/`plan-`/`tasks-input-from-prev.md` fájlokat (amelyik létezik), és **nyitott `[ ]` tételt lefedettségi hiányként** jelez. Indoklás: egy nyitott tétel azt jelenti, hogy egy korábbi fázis átadott egy információt, amit a fogyasztó fázis se be nem épített, se el nem vetett — ez ugyanolyan rés, mint egy task nélküli követelmény.
 
   > **A `validate-input-from-prev.md`-t az 05 NEM vizsgálja:** annak a fogyasztója a 07, ami az analyze után fut — ott jogosan nyitott még.
@@ -272,7 +273,7 @@ Minden megállapítás a három szint egyikét kapja. A címkék angolul állnak
 
 ## 0. lépés — mechanikus kapu (`analyze-gate-check.py`) — MINDEN diagnózis előtt
 
-A gépiesen eldönthető ellenőrzéseket **nem az `analyzer` subagent végzi**, hanem egy szkript — determinisztikusan, olcsón, hamis riasztás nélkül:
+A gépiesen eldönthető ellenőrzéseket **nem az `as-analyzer` subagent végzi**, hanem egy szkript — determinisztikusan, olcsón, hamis riasztás nélkül:
 
 <!-- INCLUDE:shared/python-cmd.md -->
 
@@ -288,7 +289,7 @@ _(A projekt gyökeréből futtatva a `--repo-root .` és a `--conventions conven
 - **`## <status:must_fix>`** — soronként `G-NN [kód] (<ui:mk_target_phase>: NN) üzenet`. Mindegyik `<status:must_fix>`, a szkript célfázisával — vedd fel őket az iteráció táblájába **szó szerint**, a `G-NN` azonosítóval, `kötelező` döntés-cellával. Ezeket ne kérdőjelezd meg és ne értékeld újra: gépi ellenőrzés eredményei.
 - **`## <status:nice_to_have>`** — a kapu nem blokkoló javaslatai, ugyanilyen sorokkal: az iteráció táblájába `<status:nice_to_have>` súlyossággal kerülnek, és a felhasználó dönt róluk.
 - **`## <sec:coverage_matrix>`** — a riport „<sec:an_plan_coverage>" szakaszának generált tartalma: a `DoD`-kulcsú tábla és alatta a „<sec:an_supporting>" altábla (a `<status:support_marker>` jelölésű és a DoD-hoz nem kötött `[P-…]` szekciók, a taskjaikkal). Az `s2-coverage` elemzés bemenete is (AG4).
-- **`## <sec:inventory>`** — **nem megállapítás, hanem az `analyzer-exec` BEMENETE.** A horgonyzott sorok szövegét, a futtatott artefaktumok állapotát és az ítéletet igénylő hang-találatokat tartalmazza. **Add át szó szerint az `analyzer-exec` subagentnek** — ettől nem kell a repóban `Grep`/`Glob` köröket futtatnia (ez a 6. kategória fő költsége volt).
+- **`## <sec:inventory>`** — **nem megállapítás, hanem az `as-analyzer-exec` BEMENETE.** A horgonyzott sorok szövegét, a futtatott artefaktumok állapotát és az ítéletet igénylő hang-találatokat tartalmazza. **Add át szó szerint az `as-analyzer-exec` subagentnek** — ettől nem kell a repóban `Grep`/`Glob` köröket futtatnia (ez a 6. kategória fő költsége volt).
 - **`## <ui:mk_slices>` (SH1)** — **nem megállapítás, hanem a három szemantikai elemzés BEMENETE.** A `--emit-slices` a ciklus mappájába írja a szeleteket (`analyze/slices/s1-dup-underspec.md`, `analyze/slices/s2-coverage.md`, `analyze/slices/s3-conventions.md`); mindegyik a tervezési dokumentumok szó szerinti kimetszése, épp az adott elemzés kategóriáihoz. Az elemzésnek **az útvonalat add meg, ne a tartalmat.** A mappa `.gitignore`-ral rejti magát, tehát a fázis-záró commit nem stage-eli, és a munkafa-ellenőrzést sem zavarja.
 
 **Kilépő kód:**
@@ -298,7 +299,7 @@ _(A projekt gyökeréből futtatva a `--repo-root .` és a `--conventions conven
 
 **A kapu minden iterációban fut** (a javítás után is) — így a mechanikus regresszió nem tud átcsúszni.
 
-> **Az `analyzer` ezekre már nem kap külön feladatot.** Ha mégis ilyen megállapítást ad vissza, az duplikátum: a szkript kimenete az irányadó.
+> **Az `as-analyzer` ezekre már nem kap külön feladatot.** Ha mégis ilyen megállapítást ad vissza, az duplikátum: a szkript kimenete az irányadó.
 
 ---
 
@@ -321,11 +322,11 @@ Egy olcsóbb LLM-nek konkrét célt kell adni, nem „vissza a megfelelő fázis
 | Scope-túlnyúlás (SC1 — `SC2`/`SC3`): plan-képességnek nincs spec-forrása, vagy egy tervezett szekció kimaradt a `<sec:reverse_coverage>` táblából | **02** (ha kell a képesség → DoD-pont), **03** (ha nem kell → kivétel + `<sec:out_of_scope>`; ha támogató szekció → `<status:support_marker> — <indok>`) | elfogadási feltétel nélkül nem fejleszthető |
 | <sec:config_lifecycle> (KF1) hiányos vagy hiányzik | **03** | a paraméter propagációja terv-kérdés |
 | a `Dev deploy` cella telepítéskor beadott forrást nevez hivatkozás nélkül (`C7`), vagy a hivatkozás nem adja át az értéket (6.i) | **03** | a deploy-idejű konfiguráció és a telepítés kapcsolata terv-kérdés |
-| Spec-teszteset nem képződött le plan-tesztesetre (TP1) / hiányzó környezet-felkészítés (TP3) | **03** | a `test-runner` csak a plant olvassa |
+| Spec-teszteset nem képződött le plan-tesztesetre (TP1) / hiányzó környezet-felkészítés (TP3) | **03** | az `as-test-runner` csak a plant olvassa |
 | Kötelező tábla hiánya (`<sec:spec_coverage>`, `<sec:reverse_coverage>` → 03; `<sec:plan_coverage>` → 04) | a tábla gazdája | a kimaradt tábla = kihagyott kapu |
 | Hiányzó/duplikált `DoD-NN` azonosító | **02** | a 07 per-item számlálója erre épül |
-| Kidolgozott spec-artefaktum csonkítva / összevonva a plan-ben (KX3 — `V1`/`V2` vagy szemantikai) | **03** | a `test-runner` a spec-et nem olvassa: ami itt kimarad, nem fut le |
-| Teszt-forgatókönyv hiányzik vagy nem végrehajtható (`TS1`–`TS6`) | **03** | a `plan.md` önhordó: a `test-runner` és a kézi tesztterv is csak ebből dolgozik |
+| Kidolgozott spec-artefaktum csonkítva / összevonva a plan-ben (KX3 — `V1`/`V2` vagy szemantikai) | **03** | az `as-test-runner` a spec-et nem olvassa: ami itt kimarad, nem fut le |
+| Teszt-forgatókönyv hiányzik vagy nem végrehajtható (`TS1`–`TS6`) | **03** | a `plan.md` önhordó: az `as-test-runner` és a kézi tesztterv is csak ebből dolgozik |
 | Spec-teszteset nincs `TS-NN`-né konvertálva (`TS7`) vagy hiányzik a teszt-artefaktum adatlapja (`TA1`) | **03** | a terv alapján a tesztet nem lehet megírni és lefuttatni |
 | A tervezett módosítás célja hiányzik (`WY1`) | **03** | cél nélkül nem eldönthető, mikor kész a változtatás, és hogy egy eltérő megoldás jó-e |
 | `TS-NN` / futtatási kategória gazdátlan a tasks.md-ben (`TT1`) | **04** | a lefedettségi lánc eddig kihagyta a teszteket: a plan forgatókönyveihez nem tartozott task |
@@ -489,7 +490,7 @@ FAIL esetén **nem** adod vissza egyszerűen a vezérlést a felhasználónak. H
 
 5. **Downstream re-deriválás — FELTÉTELESEN.** A felfelé javítás után a célfázis alatti fázisokat kell összehangolni (`02 → 03 → 04`) — **de csak akkor, ha a javításnak van downstream hatása.**
    - A fixer visszatérési összefoglalója kötelezően tartalmaz egy **`downstream-hatás:`** mezőt (lásd „Fixer-subagent indítása"): `nincs`, vagy `van — <mi változott, ami a következő fázist érinti>`.
-   - **`nincs`** (tipikusan: megfogalmazás-pontosítás, duplikátum-összevonás, a dokumentum hangja javítása, elgépelés) → **a downstream fixereket NE indítsd el.** Egy felesleges plan- vagy tasks-fixer futás teljes dokumentum-beolvasással jár, és új hibát is bevihet.
+   - **`nincs`** (tipikusan: megfogalmazás-pontosítás, duplikátum-összevonás, a dokumentum hangja javítása, elgépelés) → **a downstream fixereket NE indítsd el.** Egy felesleges plan- vagy as-tasks-fixer futás teljes dokumentum-beolvasással jár, és új hibát is bevihet.
    - **`van`** → indítsd a downstream fixert, és **add át neki a `downstream-hatás` szövegét** — ez a reconciliation hatóköre. Ez **célzott reconciliation, nem teljes újraírás**: a lezárt `*-questions.md` döntéseket megőrzi.
    - Ha a fixer nem adta meg a mezőt, **kérdezd vissza tőle** egy mondatban — ne tippelj, és ne futtasd el „biztos, ami biztos" alapon a teljes láncot.
    - **Minden downstream fixer után is fut a 4.b mechanikus visszacsatolás** — a `tasks.md` hivatkozási rendjét jellemzően épp a reconciliation rontja el.
@@ -501,14 +502,14 @@ FAIL esetén **nem** adod vissza egyszerűen a vezérlést a felhasználónak. H
 
 ### A négy elemzés (E/SH1) — párhuzamos indítás és összefésülés
 
-Minden iteráció diagnózisát **négy párhuzamos elemzés** végzi, egymástól független hatókörrel. **Egyetlen üzenetben indítsd őket, hogy párhuzamosan futhassanak** — a fázis eltelt ideje így a leglassabb elemzésé, nem a négy összege. Az első három **ugyanazt az `analyzer` definíciót** hívja, más hatókörrel; a hatókör nevét és a szelet útvonalát az indító üzenetben adod meg.
+Minden iteráció diagnózisát **négy párhuzamos elemzés** végzi, egymástól független hatókörrel. **Egyetlen üzenetben indítsd őket, hogy párhuzamosan futhassanak** — a fázis eltelt ideje így a leglassabb elemzésé, nem a négy összege. Az első három **ugyanazt az `as-analyzer` definíciót** hívja, más hatókörrel; a hatókör nevét és a szelet útvonalát az indító üzenetben adod meg.
 
 | Elemzés (hatókör) | Definíció | Kategóriák | Bemenete | Prefix |
 |---|---|---|---|---|
-| `s1-dup-underspec` | `analyzer` | **1. duplikáció + 3. alulspecifikáció** (a KX3-csonkítás is) | `analyze/slices/s1-dup-underspec.md` | `AF-NN` |
-| `s2-coverage` | `analyzer` | **2. ambiguitás + 5. lefedettség tartalmi ítélete** | `analyze/slices/s2-coverage.md` + a kapu **generált lefedettségi blokkja** + az átadó fájlok + `cycle-design-input.md` | `AC-NN` |
-| `s3-conventions` | `analyzer` | **4. konvenció-ütközés** | `analyze/slices/s3-conventions.md` | `AN-NN` |
-| `analyzer-exec` | `analyzer-exec` | **6. kategória** (a terv szövegében ígért teszt, fájlhatár, destruktív művelet, hivatkozott szimbólum, a dokumentum hangja) | `plan.md` + `tasks.md` + a kapu **`## <sec:inventory>`** blokkja | `AX-NN` |
+| `s1-dup-underspec` | `as-analyzer` | **1. duplikáció + 3. alulspecifikáció** (a KX3-csonkítás is) | `analyze/slices/s1-dup-underspec.md` | `AF-NN` |
+| `s2-coverage` | `as-analyzer` | **2. ambiguitás + 5. lefedettség tartalmi ítélete** | `analyze/slices/s2-coverage.md` + a kapu **generált lefedettségi blokkja** + az átadó fájlok + `cycle-design-input.md` | `AC-NN` |
+| `s3-conventions` | `as-analyzer` | **4. konvenció-ütközés** | `analyze/slices/s3-conventions.md` | `AN-NN` |
+| `as-analyzer-exec` | `as-analyzer-exec` | **6. kategória** (a terv szövegében ígért teszt, fájlhatár, destruktív művelet, hivatkozott szimbólum, a dokumentum hangja) | `plan.md` + `tasks.md` + a kapu **`## <sec:inventory>`** blokkja | `AX-NN` |
 
 _Mind a négy elemzés bemenete kiegészül a **rebase-fájllistával**, ha a BR1 behozta a fő branch-et (lásd lent)._
 
@@ -522,15 +523,15 @@ A fájllista **fókusz, nem szűkítés** (ugyanaz az elv, mint a dokumentum-dif
 
 **Az összefésülés a te dolgod:**
 1. A négy elemzés tételeit és a kapu tételeit **egy táblába** írod (`#### <sec:an_findings>`), mindet a saját azonosítójával, kategóriájával és súlyosságával. **Minden kapott azonosító bekerül** — egy tétel sem tűnhet el nyom nélkül (a kapu méri, RC4).
-2. **Duplikátum-szűrés:** ha ugyanarra a `fájl:sor`-ra több elemzés is adott megállapítást, a **specifikusabbat** tartsd meg (jellemzően az `analyzer-exec` végrehajthatósági tételét), és a másik azonosítóját a megtartott sor `Azonosító` cellájába írd. Az azonosítót **ne írd át**.
+2. **Duplikátum-szűrés:** ha ugyanarra a `fájl:sor`-ra több elemzés is adott megállapítást, a **specifikusabbat** tartsd meg (jellemzően az `as-analyzer-exec` végrehajthatósági tételét), és a másik azonosítóját a megtartott sor `Azonosító` cellájába írd. Az azonosítót **ne írd át**.
 3. **Korábban nem kért tétel:** ha az elemzés újra megtalál egy tételt, amelyet a felhasználó egy korábbi iterációban nem kért (`[ ]`), ugyanazzal az azonosítóval, `[ ]` cellával veszed fel — a döntést nem kérdezed újra.
-4. **A `Checks run` tábla** hét sora (a hat kategória + a mechanikus kapu) mondja meg, mi futott le, és mennyi megállapítást hozott — a darabszám egyezik a tábla azonos kategóriájú soraival (RC4). Az `##### <sec:an_exec_checks>` nyolc sora: az `analyzer-exec` jelentéséből (a terv szövegében ígért tesztek, kinek a fájljait írja elő a terv, a megosztott környezetet módosító lépések, a fájl- és sorhivatkozások szimbólum-ítélete, az ágensnek szóló szöveg) és a kapu kimenetéből (futtatott scriptek és fájlok, státusz-frissítő task, a taskok jelölése, a horgonyok fájl-szintje). Hibánál a cella a megállapítás azonosítójára mutat („Hiba — lásd `AX-01`."). Szabad szöveges blokk és szabálykód egyik táblában sem áll.
+4. **A `Checks run` tábla** hét sora (a hat kategória + a mechanikus kapu) mondja meg, mi futott le, és mennyi megállapítást hozott — a darabszám egyezik a tábla azonos kategóriájú soraival (RC4). Az `##### <sec:an_exec_checks>` nyolc sora: az `as-analyzer-exec` jelentéséből (a terv szövegében ígért tesztek, kinek a fájljait írja elő a terv, a megosztott környezetet módosító lépések, a fájl- és sorhivatkozások szimbólum-ítélete, az ágensnek szóló szöveg) és a kapu kimenetéből (futtatott scriptek és fájlok, státusz-frissítő task, a taskok jelölése, a horgonyok fájl-szintje). Hibánál a cella a megállapítás azonosítójára mutat („Hiba — lásd `AX-01`."). Szabad szöveges blokk és szabálykód egyik táblában sem áll.
 5. **Ha az egyik elemzés hibára fut vagy nem ad értelmezhető listát**, a `Checks run` sorában `✗` áll, és indítsd újra azt az egyet (ez nem új iteráció). A hiányzó elemzés kategóriái **nem esnek ki** — diagnózis nélküli kategóriával PASS nem adható.
 
 ### Fixer-subagent indítása
 
 - **Első lépés — a fixer indítása ELŐTT: a riport fejléce és a task-lista.** Írd a riport fejlécének `<field:f_current_step>` sorába, melyik fixer melyik azonosítókon fut, és állítsd az iteráció task-listáján az érintett tételeket `javítás alatt`-ra (a lista fejlécének számlálójával együtt). Csak utána indítsd a fixert. Ha a fixer futása megszakad, vagy a felhasználó leállítja, ez a két nyom mutatja meg, min dolgozott — nélkülük egy újrainduló futás nyitottnak látná a már részben javított tételt.
-- A fixer-subagent **rendszerpromptja** a célfázis fixer-wrapperének telepített definíciója (a nevén hívod, nem fájlként): `spec-fixer` (02), `plan-fixer` (03), `tasks-fixer` (04). A wrapper **tartalmazza** a fázis Fix-mód szekcióját és a fázis minőségi kapuját (közös forrásból, build-time beemelve) — nincs duplikált javító logika, és a fázis saját kapui automatikusan érvényesülnek.
+- A fixer-subagent **rendszerpromptja** a célfázis fixer-wrapperének telepített definíciója (a nevén hívod, nem fájlként): `as-spec-fixer` (02), `as-plan-fixer` (03), `as-tasks-fixer` (04). A wrapper **tartalmazza** a fázis Fix-mód szekcióját és a fázis minőségi kapuját (közös forrásból, build-time beemelve) — nincs duplikált javító logika, és a fázis saját kapui automatikusan érvényesülnek.
 - **A fixer nem olvas fázis-skillt.** A wrapperben minden szabály benne van; ha egy fixer mégis a skill beolvasását jelenti be, az hiba (a teljes fázis újrafuttatására csábít egy célzott javítás helyett).
 - **Bemenet** a subagentnek — **szó szerint, saját kiegészítés nélkül:** az iteráció task-listájának (`analyze/iter-NN/analyze-task.md`) célfázisra szűrt **nyitott** tételei **az azonosítókkal együtt** (azonosító + kategória + súlyosság + a riport részletes blokkja: a probléma `fájl:sor`-ral, a `<field:f_why_blocks>` és a `<field:f_how_correct>` mező) + a célfázis dokumentumai. A tételek és a részletes blokk szövegét átmásolod; saját „hogyan javítsd” utasítást és saját konkrétumot (cím, URL-séma, útvonal, oszlopnév, parancs) nem teszel hozzá. **Miért:** a hívó által kitalált konkrétum ellentmondhat annak, amit a dokumentum máshol rögzít, és a fixer ilyenkor az ellentmondás feloldásába kezd a javítás helyett. Az üzenet egy mondatban kimondja, hogy a `fájl:sor` hivatkozások a diagnózis állapotát tükrözik, és a szerkesztés közben elavulhatnak. A `<field:f_how_correct>` a javítás **célállapota** — ha kérdést tartalmaz, előbb a felhasználó válaszol, és a válasz megy a fixernek. Az azonosítókat **ne hagyd el és ne írd át** — a „két javítás után is visszajövő hiba" szabálya szó szerinti azonosító-egyezésre épül.
 - **Kimenet** a subagenttől: (a) az elvégzett (mechanikus) javítások összefoglalója, (b) a **`downstream-hatás:`** mező (`nincs` / `van — <mi érinti a következő fázist>`), (c) a `*-questions.md`-be felvett **<status:op_new>** kérdések azonosítói — azoké a pontoké, amelyekhez valódi döntés kell —, és (d) a **`kapu:`** mező (GS1): a saját záró kapu-futásának eredménye, (e) a **`csere:`** mező (FD7): a lecserélt konkrét értékek `régi => új` párjai a javítás utáni találatszámmal, vagy `nincs`. A subagent **nem kérdez közvetlenül a felhasználótól** (nincs interaktív csatornája); csak gyűjt és visszaad. A kérdezés a te dolgod.
@@ -643,15 +644,11 @@ Teendők **sorban**:
    ```
    **Ha `<status:must_fix>`-et ad, ne folytasd a 2. ponttal** — pótold a hiányzó sorokat, blokkokat, mezőket a riportban, és futtasd újra, amíg tiszta. Ez nem új iteráció (nem fogyaszt `X`-et): a riport a te írásod, nem a fixereké.
 2. **Vedd le a `[analyze-loop]` markert** minden érintett dokumentumról — a fixerek a fázis valódi záró-státuszát adták (`<status:ready_for_plan>` / `<status:ready_for_tasks>` / `<status:ready_for_implement>`); ellenőrizd, hogy ez áll-e mindegyiken.
-3. **Egyetlen lezáró commit** (a hurok alatt nem volt köztes commit) — a *Fázis-záró commit* szekció eljárása szerint, **kötelező**:
-   ```bash
-   git add specs/cycle-NN-<cycle-name>/
-   git commit -m "cycle-NN: 05-analyze"
-   ```
+3. **Egyetlen lezáró commit** (a hurok alatt nem volt köztes commit) — **kötelező**: a lenti 5. pont záró üzenetének `phase-commit.py --phase 05` hívása végzi, a *Fázis-záró commit* szekció szerint (a mappa, `cycle-NN: 05-analyze`).
 4. **Ha a felhasználó javaslatokat nem kért:** egy mondatban mondd meg, hányat, és hogy a riport tábláiban `[ ]` cellával visszakereshetők — a `PASS` tudatosan elfogadott javaslatok mellett született.
 5. Jelezd a felhasználónak a következő lépést és a fázis indító parancsát:
 <!-- INCLUDE:lang/05-analyze.md#zaro-uzenet -->
-   > **Helyezd el az `analyze-report.md` közvetlen, kattintható linkjét** — a fázis saját mondatában, a `phase-close.py` kimenete **előtt**: a script kimenete a válasz vége, utána semmi. A link mellett, szintén a script kimenete előtt, egy sor: ha a felhasználó úgy látja, hogy itt a keret akadt el (nem a projekt dokumentumai), a `/as-report-alespec-issue` elemzést ír róla a keret fejlesztőinek — ugyanígy, ha egy fixer a vészfékével állt meg.
+   > **Helyezd el az `analyze-report.md` közvetlen, kattintható linkjét** — a fázis saját mondatában, a `phase-commit.py` kimenete **előtt**: a script kimenete a válasz vége, utána semmi. A link mellett, szintén a script kimenete előtt, egy sor: ha a felhasználó úgy látja, hogy itt a keret akadt el (nem a projekt dokumentumai), a `/as-report-alespec-issue` elemzést ír róla a keret fejlesztőinek — ugyanígy, ha egy fixer a vészfékével állt meg.
 
 ### FAIL (`max X` elérve PASS nélkül)
 
@@ -665,10 +662,9 @@ Teendők **sorban**:
    ```
    `FAIL` mellett az utolsó iteráció nyitott tételei szándékosan nyitottak maradnak (RC3 csak a lezárt iterációt nézi) — de a tábla teljessége, a részletes blokkok és a szöveg-padló itt is számít: a `FAIL` riport is ember által olvasható, javítható diagnózis kell hogy maradjon a folytatáshoz.
 2. **Hagyd rajta a `[analyze-loop]` markert** az érintett dokumentumokon — így a felhasználó (vagy egy következő session) látja, hogy a hurok nyitotta vissza őket, és hol akadt el.
-3. **Egyetlen lezáró commit** — a *Fázis-záró commit* szekció eljárása szerint, **kötelező** (a FAIL ág sem kivétel):
+3. **Egyetlen lezáró commit** — **kötelező** (a FAIL ág sem kivétel), a *Fázis-záró commit* szekció szerint; itt a záró farok nélkül, mert a fázis kérdéssel zárul, nem a következő fázisra küld:
    ```bash
-   git add specs/cycle-NN-<cycle-name>/
-   git commit -m "cycle-NN: 05-analyze"
+   python3 <platform-scripts-mappa>/phase-commit.py --phase 05 --cycle specs/cycle-NN-<cycle-name> --no-close
    ```
 4. Összefoglalás + kérdés a felhasználónak: foglald össze, melyik tétel nem oldódott meg és miért (pl. ismétlődő ambiguitás, amit a fixer nem tud eldönteni), és kérdezd meg, hogyan folytassák (kézi javítás az adott fázisban / döntés egy nyitott kérdésre / a `conventions.md` felülvizsgálata súlyos konvenció-ütközésnél).
    > **A válasz végén helyezd el az `analyze-report.md` közvetlen, kattintható linkjét.**

@@ -8,6 +8,9 @@
   CAUTION: no comment-closing sequence may appear in this leading note.
 -->
 
+<!-- ANCHOR:tasks-questions-cim -->
+# Cycle NN: <title> — Tasks questions
+
 <!-- ANCHOR:task-formatum -->
 - [ ] T001 [RED]   <create the test file / write the test> — `path/to/test.ts` — plan [P-CONFIG] — test [TC-01, TC-02]
 - [ ] T002 [GREEN] <implementation> — `path/to/file.ts` — plan [P-CONFIG] (loader module)
@@ -103,12 +106,12 @@ Two further rules for the state file:
 *"The quality check of the task list passed. Is the task list ready for implementation? If you confirm, I will switch it to `Ready for implementation` status."*
 
 <!-- ANCHOR:zaro-uzenet -->
-**The closing message:** the phase's own sentence, then the output of `phase-close.py` — run it, and pass it on **verbatim**; nothing after it. The script gives the commit line, the link to the description of the next step, the `/clear` prompt and the command, in this order:
+**The closing message:** the phase's own sentence, then the output of `phase-commit.py` — this call **commits too** (by the rules of the *Phase-closing commit*: the write boundary, secret protection, `cycle-status.md`, the commit with the exact message, the self-check), and the closing tail stands at the end of its output: run it, and pass it on **verbatim**; nothing after it. The tail gives the commit line, the link to the description of the next step, the `/clear` prompt and the command, in this order:
 
 > *"The task list is done. We can continue with step 5 (analyze — cross-phase consistency check)."*
 
 ```bash
-python3 <platform-scripts-mappa>/phase-close.py --phase 04 --result pass --cycle specs/cycle-NN-<cycle-name>
+python3 <platform-scripts-mappa>/phase-commit.py --phase 04 --cycle specs/cycle-NN-<cycle-name>
 ```
 
 _If the script cannot run, the tail by hand, in the same order:_

@@ -214,7 +214,15 @@ def main():
     if not conv.is_file():
         print(ui("stc_no_file", conv=conv), file=sys.stderr)
         return 2
-    checks = parse_checks(conv.read_text(encoding="utf-8"))
+    text = conv.read_text(encoding="utf-8")
+    # A statikus és biztonsági ellenőrzések a projekt magja: `undecided` nem állhat itt —
+    # csendben üres listának venni egy zöld, semmit nem ellenőrző lépés lenne.
+    from doc_parsers import section_body
+    if any(re.match(r"^\s*`?undecided`?\s*$", line, re.IGNORECASE)
+           for line in section_body(text, sec('cv_static_checks')).splitlines()):
+        print(ui("stc_core_undecided", v1=sec('cv_static_checks')), file=sys.stderr)
+        return 2
+    checks = parse_checks(text)
     if checks is None:
         print(ui("stc_no_section", conv=conv, v1=sec('cv_static_checks')),
               file=sys.stderr)

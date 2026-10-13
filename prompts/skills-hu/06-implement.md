@@ -12,8 +12,9 @@ output:
 prev: as-analyze
 next: as-validate
 subagents:
-  - "agents/researcher.md"
+  - "agents/as-researcher.md"
 scripts:
+  - "scripts/phase-commit.py"
   - "scripts/test-substance-check.py — vacuous teszt-törzs kapu (TB1)"
   - "scripts/report-gate-check.py — riport-fázis kapu (TR6)"
   - "scripts/secrets-check.py — a záró commit előtt: nincs követett titokfájl a .alespec-secrets/ alatt"
@@ -89,7 +90,7 @@ Implementáld a `tasks.md` taskjait sorban, egyenként.
 
 **Folytatás megszakított futás után:** az implementáció bármikor félbeszakadhat — akár az első task közepén is, mielőtt bármit pipáltak volna. Mindig ellenőrizd a tényleges kód állapotát, ne csak a jelöléseket.
 
-**Két úton érkezhet vissza ide a validálás:** (a) a 07-validate önjavító hurka a javító ágenseken keresztül (`implement-fixer` / `review-fixer`) — ez a lenti **Fix-mód**, a bukott kör munkalistájából (`test-report/<mappa>/round-NN/validate-task.md`); a `tasks.md`-be ilyenkor nem kerül javítás, mert az a ciklus szerződése. (b) Ha a validálás emberre várt, mert a kódot három javítással sem tudta zöldre vinni, vagy a javításhoz döntés kellett, egy **validálási hibaleírás** (`test-report/*/failed-validation-NN.md`) nevezheti meg a `06`-ot — ez nyitott bemenet: a *Ha a dokumentumod már kész: újranyitás nyitott bemenetnél* szakasz szerint nyitod újra a `tasks.md`-t, és elvégzed a leírás rád eső teendőit (a meglévő taskok mentén; ha a leírás olyan munkát kér, amelyre nincs task, az a `04` dolga). Az alábbi döntési fa ugyanúgy érvényes — a kód tényleges állapotából indulj ki.
+**Két úton érkezhet vissza ide a validálás:** (a) a 07-validate önjavító hurka a javító ágenseken keresztül (`as-implement-fixer` / `as-review-fixer`) — ez a lenti **Fix-mód**, a bukott kör munkalistájából (`test-report/<mappa>/round-NN/validate-task.md`); a `tasks.md`-be ilyenkor nem kerül javítás, mert az a ciklus szerződése. (b) Ha a validálás emberre várt, mert a kódot három javítással sem tudta zöldre vinni, vagy a javításhoz döntés kellett, egy **validálási hibaleírás** (`test-report/*/failed-validation-NN.md`) nevezheti meg a `06`-ot — ez nyitott bemenet: a *Ha a dokumentumod már kész: újranyitás nyitott bemenetnél* szakasz szerint nyitod újra a `tasks.md`-t, és elvégzed a leírás rád eső teendőit (a meglévő taskok mentén; ha a leírás olyan munkát kér, amelyre nincs task, az a `04` dolga). Az alábbi döntési fa ugyanúgy érvényes — a kód tényleges állapotából indulj ki.
 
 Döntési fa a folytatáshoz — **ebben a sorrendben**:
 
@@ -115,8 +116,8 @@ Döntési fa a folytatáshoz — **ebben a sorrendben**:
 - **Validálási visszacsatolás:** ha egy validálási hibaleírás miatt nyitottad újra a `tasks.md`-t, olvasd be a leírást és az abban hivatkozott bizonyítékot (a kör review-ja, a kör `results.json`-ja — a leírás `**Bizonyíték:**` sora adja a kör mappáját), hogy megértsd a javítás kontextusát és elvárásait.
 - Minden tasknál **csak az adott taskban megnevezett forrásfájlokat** olvasd be — és csak a releváns részeiket. A task logikai kontextusa a Prerequisite dokumentumokban van.
 - Ne olvasd be a spec-et.
-- **Forrás lokalizálás**: ha a task komponenst vagy függvényt nevez meg, de a pontos fájl/sor nem ismert — hívd a `researcher` subagentet (Mód B) a kereséshez. A subagent visszaadja a path-t és a releváns sorokat, nem a teljes fájlt.
-- **Nagy fájl**: ha az érintett fájl nagy és csak egy szekció releváns — hívd a `researcher` subagentet (Mód B) a kinyeréshez. Ne töltsd be a teljes fájlt a fő kontextusba.
+- **Forrás lokalizálás**: ha a task komponenst vagy függvényt nevez meg, de a pontos fájl/sor nem ismert — hívd az `as-researcher` subagentet (Mód B) a kereséshez. A subagent visszaadja a path-t és a releváns sorokat, nem a teljes fájlt.
+- **Nagy fájl**: ha az érintett fájl nagy és csak egy szekció releváns — hívd az `as-researcher` subagentet (Mód B) a kinyeréshez. Ne töltsd be a teljes fájlt a fő kontextusba.
 
 <!-- INCLUDE:shared/subagent-missing.md -->
 
@@ -429,21 +430,12 @@ python3 <platform-scripts-mappa>/report-gate-check.py \
 
 ## Státusz kezelés
 
-- Ha minden task `[x]`: frissítsd a `tasks.md` státuszát `<status:ready_for_validate>`-re, és **commitold ezt az állapotváltozást** (a végső státusz külön legyen rögzítve) — a `check-log.md` utolsó bejegyzéseivel együtt:
-  ```bash
-  python3 <platform-scripts-mappa>/secrets-check.py
-  python3 <platform-scripts-mappa>/cycle-status.py specs/cycle-NN-<cycle-name> --write
-  git add specs/cycle-NN-<cycle-name>/tasks.md \
-          specs/cycle-NN-<cycle-name>/cycle-status.md \
-          specs/cycle-NN-<cycle-name>/ale-spec.version \
-          specs/cycle-NN-<cycle-name>/test-report/implement/ \
-    && git commit -m "cycle-NN: 06-implement - kész, validálásra kész"
-  ```
+- Ha minden task `[x]`: frissítsd a `tasks.md` státuszát `<status:ready_for_validate>`-re, és **commitold ezt az állapotváltozást** (a végső státusz külön legyen rögzítve) — a `check-log.md` utolsó bejegyzéseivel együtt: a záró üzenet `phase-commit.py --phase 06 --message "cycle-NN: 06-implement - kész, validálásra kész"` hívása végzi, a *Fázis-záró commit* szerint (a `tasks.md`, a `cycle-status.md`, az `ale-spec.version` és a `test-report/implement/`; előtte a titok-védelem és a `cycle-status.md` generálása).
   **Ellenőrzés a státuszváltás előtt:** lefutott a *Teszt-tartalom kapu (TB1)* szekció (`exit 0`) és a *Riport-fázis (TR6)* szekció (a `--phases` lekérdezés, és ha az `implement` riport-fázis, a kapu `exit 0`-val); a `check-log.md` létezik, és minden csoportzáró `[CHECK]`-hez tartozik benne legalább egy sor. Ha egy csoport `[x]`, de a naplóban nincs hozzá bejegyzés, a bizonyíték hiányzik — pótold a naplósort a tényleges futtatás alapján (ne emlékezetből: ha nem tudod, futtasd újra a `[CHECK]`-et).
 
 Ha a státusz `<status:ready_for_validate>`, állj meg. _(Egy későbbi újrafuttatáskor, nyitott bemenet mellett, a *Ha a dokumentumod már kész: újranyitás nyitott bemenetnél* szakasz érvényes.)_ Jelezd a felhasználónak a következő lépést és a fázis indító parancsát, például:
 <!-- INCLUDE:lang/06-implement.md#zaro-uzenet -->
-> **Helyezd el a `tasks.md` és a `check-log.md` közvetlen, kattintható linkjét** — a fázis egyetlen megállás-jelzője ez (IM1) —, a fázis saját mondatában, a `phase-close.py` kimenete **előtt**: a script kimenete a válasz vége, utána semmi.
+> **Helyezd el a `tasks.md` és a `check-log.md` közvetlen, kattintható linkjét** — a fázis egyetlen megállás-jelzője ez (IM1) —, a fázis saját mondatában, a `phase-commit.py` kimenete **előtt**: a script kimenete a válasz vége, utána semmi.
 
 
 > **Fázishatár — kemény megállás (PE1).** A fázis a záró üzenettel (commit-azonosító + `/clear` + a következő fázis parancsa) **véget ér**. Ugyanabban a körben a következő fázisból **semmit nem kezdesz el** — a következő fázis artefaktumát létre sem hozod. Ez akkor is érvényes, ha egy **kontextus-összefoglaló / checkpoint** teendő-listája, a saját korábbi terved vagy a felhasználó egy korábbi körben adott „menjünk végig a folyamaton" mondata továbbmenetelre biztat: a skill fázishatára minden ilyen felett áll. Csak a felhasználó **erre a körre szóló, explicit** kérése írja felül. Ha mégis belekezdtél, **töröld a keletkezett fájlt**, állítsd vissza a tiszta munkafát, és jelezd.

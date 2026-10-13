@@ -9,7 +9,17 @@ Esetek:
 - `T0/readme-templates` — az `ALESPEC_READMES` minden mappájához van sablon mindkét
   projekt-nyelven (a telepítéskor még nem létező mappákra is);
 - `T0/static/script-messages` — a scriptek üzenetei a nyelvi táblából;
+- `T0/static/shell-compat` — a telepítők régi shelleken: bash 4-es elem nincs az
+  `install.sh`-ban; a `.ps1` ASCII vagy BOM-os, PowerShell 7-es szintaxis nélkül, és a
+  Windows PowerShell 5.1 olvasási útján sem csúszik el (`shellcompat.py`);
 - `T0/states/<állapot>` — a fixture kiinduló állapotai a keret szerkezeti kapuin;
+- `T0/version-verify` — az `alespec-version.py --verify` ép fán `exit 0`, hiányzó és
+  helyben módosított fájllal `exit 1`, a fájlok nevével; a `--check` hálózat nélkül (elérhetetlen
+  cím) `exit 0`, egy helyi repó újabb címkéjét pedig jelzi;
+- `T0/codex-commands` — a parancsot kiíró script (`phase-close.py`) Codex-telepítésben
+  `$as-…`, másutt `/as-…` alakot ír;
+- `T0/scripts/<script>/<eset>` — a keret scriptjeinek ágai eldobható git-tárolóban, token
+  nélkül (`t0scripts.py`): a kimenet kódja, és megállásnál a javaslat és a parancs;
 - `T0/completeness` — minden skillnek, subagentnek, platformnak, CI-ágensnek, telepítő-
   kapcsolónak és hibaüzenetnek van esete (felmentő lista nincs).
 """
@@ -20,11 +30,12 @@ import json
 import re
 import shutil
 import subprocess
+import sys
 import tomllib
 from functools import lru_cache
 from pathlib import Path
 
-from . import deps, layout, matrix, static_text
+from . import deps, layout, matrix, shellcompat, static_text
 from .cases import Case, Result
 from .config import GOLDEN, LEGACY_PLATFORM, ROOT
 
@@ -158,6 +169,7 @@ def check_install(combo, dest):
         info = json.loads(info_file.read_text(encoding="utf-8"))
         if info.get("platform") not in (plat, None) and plat != LEGACY_PLATFORM:
             problems.append(f"alespec-install.json: platform {info.get('platform')!r}")
+        problems += _check_registry(dest, info, info_file)
     except (OSError, ValueError) as exc:
         problems.append(f"alespec-install.json hiányzik vagy hibás: {exc}")
     # skillek
@@ -180,9 +192,23 @@ def check_install(combo, dest):
             problems.append(f"{f.relative_to(dest)}: üres `name`")
         if not fm.get("description") or fm["description"] in ('""', "''"):
             problems.append(f"{f.relative_to(dest)}: üres `description`")
+        # a hívás minta-argumentuma: csak ott, ahol a platform olvassa (Claude, Copilot)
+        hint = fm.get("argument-hint")
+        if plat in ARGUMENT_HINT_PLATFORMS and (not hint or hint in ('""', "''")):
+            problems.append(f"{f.relative_to(dest)}: hiányzó vagy üres `argument-hint`")
+        if plat not in ARGUMENT_HINT_PLATFORMS and hint is not None:
+            problems.append(f"{f.relative_to(dest)}: `argument-hint` olyan platformon, amely nem olvassa")
         problems += _placeholders(f, dest, text)
         problems += _script_refs(f, dest, text, plat)
-    # ágensek
+        problems += _command_form(f, dest, text, plat)
+    # ágensek — csak `as-` előtagú subagent települ (egy projekt saját ágensével nem ütközhet)
+    agents_dir = (dest / layout.agent_file(plat, "x")).parent
+    if plat.startswith("antigravity"):
+        agents_dir = agents_dir.parent
+    if agents_dir.is_dir():
+        bad = sorted(p.name for p in agents_dir.iterdir() if not p.name.startswith("as-"))
+        if bad:
+            problems.append(f"{agents_dir.relative_to(dest)}: előtag nélküli subagent: {bad}")
     for name in expected_agents():
         rel = layout.agent_file(plat, name)
         f = dest / rel
@@ -192,6 +218,7 @@ def check_install(combo, dest):
         text = f.read_text(encoding="utf-8")
         problems += _check_agent(plat, name, f, dest, text)
         problems += _placeholders(f, dest, text)
+        problems += _command_form(f, dest, text, plat)
     # scriptek
     sdir = dest / layout.SCRIPTS_DIR[plat]
     want_scripts = {p.name for p in static_text.installed_scripts() if p.parent.name == "scripts"}
@@ -226,6 +253,47 @@ def check_install(combo, dest):
         if d.is_dir() and not (d / "README.md").is_file():
             problems.append(f"{d.name}/README.md: hiányzik")
     return problems
+
+
+ARGUMENT_HINT_PLATFORMS = {"claude", "copilot"}
+
+# A projekt fájlja és a közös fájl: a telepítő írja, de nem tartja nyilván.
+UNTRACKED = {".alespec-hooks/sandbox.sh", ".gitignore", ".claude/settings.json"}
+
+
+def _check_registry(dest, info, info_file):
+    """A nyilvántartás fájllistája (`schema: 2`): minden kiírt keretfájl benne van, helyes
+    sha256-tal; a projekt- és a közös fájl nincs benne."""
+    out = []
+    files = info.get("files")
+    if info.get("schema") != 2 or not isinstance(files, dict):
+        return ["alespec-install.json: nincs `schema: 2` fájllista"]
+    on_disk = {p.relative_to(dest).as_posix() for p in dest.rglob("*")
+               if p.is_file() and "__pycache__" not in p.parts}
+    for rel, digest in files.items():
+        f = dest / rel
+        if not f.is_file():
+            out.append(f"alespec-install.json: a listában áll, de nincs a fán: {rel}")
+        elif hashlib.sha256(f.read_bytes()).hexdigest() != digest:
+            out.append(f"alespec-install.json: hibás sha256: {rel}")
+    for rel in sorted(UNTRACKED & set(files)):
+        out.append(f"alespec-install.json: projekt- vagy közös fájl a listában: {rel}")
+    registry = info_file.relative_to(dest).as_posix()
+    for rel in sorted(on_disk - set(files) - UNTRACKED - {registry}):
+        out.append(f"alespec-install.json: nincs a listában: {rel}")
+    return out
+
+
+# A skill-hívás parancs-alakja (`/as-…`; az út, pl. `skills/as-…`, nem parancs).
+COMMAND_FORM = re.compile(r"(?<![\w./$-])([/$])as-[a-z0-9]")
+
+
+def _command_form(f, dest, text, plat):
+    """A Codex a skillt `$as-…` alakban hívja, a többi platform `/as-…`-vel: a telepített
+    szövegben csak a platform alakja állhat."""
+    want = "$" if plat == "codex" else "/"
+    bad = sorted({m.group(0) for m in COMMAND_FORM.finditer(text) if m.group(1) != want})
+    return [f"{f.relative_to(dest)}: a skill-hívás alakja nem a platformé ({want}): {bad[:3]}"] if bad else []
 
 
 def _placeholders(f, dest, text):
@@ -416,6 +484,84 @@ def _static_messages(ctx):
     return Result("pass")
 
 
+def _shell_compat(ctx):
+    problems = shellcompat.check()
+    for p in problems:
+        ctx.log(p)
+    if problems:
+        return Result("fail", f"{len(problems)} régi-shell probléma — {problems[0]}")
+    return Result("pass")
+
+
+def _version_verify(ctx):
+    from .matrix import Combo
+    dest = ctx.workdir / "proj"
+    dest.mkdir()
+    res = layout.install(Combo("claude", "en", "hu"), dest)
+    if res.returncode != 0:
+        return Result("fail", f"a telepítés bukott (rc={res.returncode})")
+    script = [sys.executable, str(dest / ".claude/scripts/alespec-version.py")]
+    problems = []
+
+    def run(*args):
+        return ctx.run(script + list(args), cwd=dest, stdin_devnull=True, timeout=60)
+
+    r = run("--verify")
+    if r.returncode != 0:
+        problems.append(f"--verify ép fán rc={r.returncode}: {r.stdout[-200:]}")
+    (dest / ".claude/skills/as-version/SKILL.md").unlink()
+    with open(dest / ".claude/scripts/round-log.py", "a", encoding="utf-8") as f:
+        f.write("# saját\n")
+    r = run("--verify")
+    if r.returncode != 1 or ".claude/skills/as-version/SKILL.md" not in r.stdout \
+            or ".claude/scripts/round-log.py" not in r.stdout:
+        problems.append(f"--verify eltéréssel rc={r.returncode}: {r.stdout[-300:]}")
+    reg = dest / ".claude/alespec-install.json"
+    info = json.loads(reg.read_text(encoding="utf-8"))
+    info["source_url"] = "https://127.0.0.1:9/nincs.git"
+    reg.write_text(json.dumps(info), encoding="utf-8")
+    r = run("--check")
+    if r.returncode != 0:
+        problems.append(f"--check hálózat nélkül rc={r.returncode}")
+    remote = ctx.workdir / "remote.git"
+    subprocess.run(["git", "init", "-q", "--bare", str(remote)], check=True)
+    work = ctx.workdir / "work"
+    subprocess.run(["git", "init", "-q", str(work)], check=True)
+    for tag in ("v1.0.0", "v99.0.0"):
+        subprocess.run(["git", "-C", str(work), "-c", "user.name=t", "-c", "user.email=t@t", "commit",
+                        "-q", "--allow-empty", "-m", tag], check=True)
+        subprocess.run(["git", "-C", str(work), "tag", tag], check=True)
+    subprocess.run(["git", "-C", str(work), "push", "-q", "--tags", str(remote)], check=True)
+    info["source_url"] = str(remote)
+    reg.write_text(json.dumps(info), encoding="utf-8")
+    r = run("--check")
+    if r.returncode != 0 or "v99.0.0" not in r.stdout:
+        problems.append(f"--check az újabb címkét nem jelezte (rc={r.returncode}): {r.stdout[-200:]}")
+    for p in problems:
+        ctx.log(p)
+    return Result("fail", problems[0][:300]) if problems else Result("pass")
+
+
+def _codex_commands(ctx):
+    from .matrix import Combo
+    problems = []
+    for plat, want in (("codex", "$as-write-tasks"), ("claude", "/as-write-tasks")):
+        dest = ctx.workdir / plat
+        (dest / "specs/cycle-01-x").mkdir(parents=True)
+        (dest / "specs/roadmap.md").write_text("# Roadmap\n", encoding="utf-8")
+        res = layout.install(Combo(plat, "en", "en"), dest)
+        if res.returncode != 0:
+            return Result("fail", f"{plat}: a telepítés bukott (rc={res.returncode})")
+        script = dest / layout.SCRIPTS_DIR[plat] / "phase-close.py"
+        r = ctx.run([sys.executable, str(script), "--phase", "03b", "--result", "pass",
+                     "--cycle", "specs/cycle-01-x"], cwd=dest, stdin_devnull=True, timeout=60)
+        if want not in r.stdout:
+            problems.append(f"{plat}: a phase-close nem `{want}`-t ír (rc={r.returncode}): {r.stdout[-200:]}")
+    for p in problems:
+        ctx.log(p)
+    return Result("fail", problems[0][:300]) if problems else Result("pass")
+
+
 def _state_case(name, lang):
     def run(ctx):
         from . import fixture
@@ -443,9 +589,14 @@ def cases(scope, selection):
     if not selection.accept:
         out.append(Case(id="T0/readme-templates", layer="T0", run=_readme_templates))
         out.append(Case(id="T0/static/script-messages", layer="T0", run=_static_messages))
+        out.append(Case(id="T0/static/shell-compat", layer="T0", run=_shell_compat))
+        out.append(Case(id="T0/version-verify", layer="T0", run=_version_verify))
+        out.append(Case(id="T0/codex-commands", layer="T0", run=_codex_commands))
         from . import fixture
         for name, lang in fixture.states():
             out.append(Case(id=f"T0/states/{name}/{lang}", layer="T0", run=_state_case(name, lang),
                             tags={"state": name, "project_lang": lang}))
+        from . import t0scripts
+        out.extend(t0scripts.cases())
         out.append(Case(id="T0/completeness", layer="T0", run=_completeness))
     return out

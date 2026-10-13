@@ -1,6 +1,6 @@
 <!-- Forrás-jegyzet: mikor és hogyan módosíthat egy CIKLUS a projekt-szintű
      conventions.md-t, és mi mozog vele együtt (GC1). A 03 skill és a 03 minőségi
-     kapuja (tehát a plan-fixer is) beemeli. Egy helyen szerkeszd. -->
+     kapuja (tehát az as-plan-fixer is) beemeli. Egy helyen szerkeszd. -->
 **Kapu-konfiguráció együtt mozog a struktúrával (GC1).**
 
 A `conventions.md` a **projekt** szintű igazságforrás, és a `00-project-setup` a tulajdonosa — de több **determinisztikus kapu is ebből olvas**, ezért ha egy ciklus olyat változtat, amit egy kapu itt keres, a `conventions.md`-t **ugyanabban a ciklusban** hozzá kell igazítani. Ellenkező esetben a kapu a régi helyen/értékkel keres, és a `07-validate` bukik — a hiba két fázissal később, a validálásban derül ki.
@@ -11,7 +11,7 @@ A `conventions.md` a **projekt** szintű igazságforrás, és a `00-project-setu
 |---|---|---|
 | `## <sec:cv_test_reporting>` (artefaktumok, útvonal-alap, riport-fázisok, riport-parancsok) | `report-gate-check.py` (TR3/TR6, 06 + 07) | a kapu a régi útvonalon keresi a riportot, vagy rossz fázisban kéri számon → FAIL |
 | `## Sonar` (projekt-kulcs, küszöbök, riport helye) | `sonar-gate.py` (07) | Quality Gate-ellenőrzés hibás projektre/küszöbre fut |
-| `## <sec:cv_test_tools>` / teszt-parancsok | `run-tests.py`, `test-runner` (07) | nem létező parancsot futtat |
+| `## <sec:cv_test_tools>` / teszt-parancsok | `run-tests.py`, `as-test-runner` (07) | nem létező parancsot futtat |
 | `## <sec:cv_merge_strategy>` | a ciklusvég merge-ága (`09`/`09a`–`09b`) | a merge-ág rossz úton próbálkozik |
 | `## <sec:cv_review_and_merge>` | a ciklusvég skill-családja (`09`/`09a`–`09b`) | rossz topológia: a PR megkerülése vagy felesleges PR; a PR körének validálása kimarad vagy fölöslegesen fut |
 | `## <sec:cv_ports>`, `## <sec:cv_env_vars_short>` | 06/07 futtatás | a teszt más konfigurációval fut, mint a fejlesztés |

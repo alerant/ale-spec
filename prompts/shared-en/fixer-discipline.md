@@ -1,7 +1,7 @@
-<!-- Source note: the common working discipline of the document fixers (spec-fixer,
-     plan-fixer, tasks-fixer): the gate as the judge, the tool and the anchor of an edit,
+<!-- Source note: the common working discipline of the document fixers (as-spec-fixer,
+     as-plan-fixer, as-tasks-fixer): the gate as the judge, the tool and the anchor of an edit,
      the correction already made, the contradicting instruction and the emergency brakes.
-     The implement-fixer and the review-fixer, which use the fix mode of 06, do NOT inline
+     The as-implement-fixer and the as-review-fixer, which use the fix mode of 06, do NOT inline
      it: they run tests, and running is their job. The block is platform-independent — no
      tool name may go into it, because the same text is installed on every platform. Edit
      it in one place. -->

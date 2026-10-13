@@ -6,42 +6,45 @@ Ez a fejezet a **teljes szoftverfejlesztési életciklust** írja le — attól 
 igényből ciklus lesz, addig, hogy a kód élesben fut. A többi oldal azt magyarázza, **hogyan**
 működnek a fázisok; ez az oldal azt, **hol a keret határa**, és mi történik azon túl.
 
-## 1. A legfontosabb határvonal
+## A legfontosabb határvonal
 
 **Az ale-spec a ciklus zárásáig tart — és hogy hol zárul a ciklus, azt a PR megléte dönti el** (a `conventions.md` `## Review and merge` szekciójának `PR submission` mezője). Ami azon túl van, az a projekt CI/CD-jének a dolga.
 
 | Szakasz | PR nélkül | PR-es ágon |
 |---|---|---|
 | Ciklus nyitása → spec → terv → taskok → implementálás → validálás → doc-sync | **az ale-spec** (`00`–`08`) | **az ale-spec** (`00`–`08`) |
-| Ciklusvég | **az ale-spec**: a fő branch behozása + léptetés → deploy a teszt-környezetre + **dev-teszt** (ha van deploy-szekció; bukásnál javító hurok) → **merge** (`09`, `as-merge-deploy-test`) | **az ale-spec**: PR megnyitása (`09a`) → a PR köre: validálás a `pr-validate/` mappába (próba-telepítéssel, ha a ciklus a telepítést érinti) → **merge** (`09b`, `as-merge`) |
+| Ciklusvég | **az ale-spec**: a fő branch behozása + léptetés → deploy a teszt-környezetre + **dev-teszt** (ha a `Deploy állapota` `ready`; bukásnál javító hurok) → **merge** (`09`, `as-merge-deploy-test`) | **az ale-spec**: PR megnyitása (`09a`) → a PR köre: validálás a `pr-validate/` mappába (próba-telepítéssel, ha a ciklus a telepítést érinti) → **merge** (`09b`, `as-merge`) |
 | Dev deploy · dev-teszt · teszt-menedzsment feltöltés · tagelés · **kiadás** · prod | PR nélkül a deploy és a dev-teszt a ciklus része; a többi **a projekt CI/CD-jéé** | **a projekt CI/CD-je** |
 
 **Miért különbözik a két ág?** A keret **ciklus-fogalmakkal** dolgozik: minden bizonyítéka egy ciklushoz és egy körhöz kötődik. A PR-es ágon a dev-környezet osztott erőforrás, és a telepítés a `main` egy **állapotát** viszi ki — nem egy ciklust: egy zöld dev-teszt azt bizonyítja, hogy „a `main` adott állapota működik", és semmit nem mond külön egy ciklusról. Egy olyan képességet, amit a keret nem tud helyesen a saját fogalmaihoz kötni, jobb kihagyni, mint hamis bizonyítékot termelni vele.
 
 A **PR nélküli ágon** ez másképp áll: egy fejlesztő dolgozik, nincs párhuzamos merge, és a deploy a merge **előtt** fut, a ciklus ágának kódjával — így a dev-teszt pontosan a ciklust méri, a bizonyítéka a ciklus mappájába kerül (`test-report/dev-test/`), és a bukás még a merge előtt javító hurokba megy. Ezért a PR nélküli ág a **POC-ra, kísérleti, egyfejlesztős** projektekre való; komolyabb fejlesztésre a PR-es ág ajánlott.
 
-**A telepítés kipróbálása mindkét ágon a kereten belül van, a merge előtt.** Ha a ciklus a telepítést érinti (a terv `Telepítést érint: igen` mezője), a validálás teljes köre **próba-telepítéssel** zárul: a projekt saját hookja (`.alespec-hooks/sandbox.sh`) a végleges telepítő készletből a ciklus nevével előállított példányt egy **próba-célba** telepíti (homokozó a dev-környezetben vagy helyi klaszter), smoke-teszteli, majd lebontja — a közös dev-környezet futó példányához nem nyúl. Ugyanez a hook fut a `07`-ben, a PR körében (központosított úton a CI-ben) és a `09` javító hurkában. Ami a kereten kívül marad: a PR-es ágon a merge **utáni** valódi dev-telepítés, az a projekt CI/CD-jéé. A hook szerződése: [conventions.md](conventions.md#a-próba-telepítés-és-a-alespec-hookssandboxsh).
+**A telepítés kipróbálása mindkét ágon a kereten belül van, a merge előtt.** Ha a ciklus a telepítést érinti (a terv `Telepítést érint: igen` mezője), és a projekt `Próba-telepítés állapota` `ready`, a validálás teljes köre **próba-telepítéssel** zárul: a projekt saját hookja (`.alespec-hooks/sandbox.sh`) a végleges telepítő készletből a ciklus nevével előállított példányt egy **próba-célba** telepíti (`sandbox` mód: homokozó a dev-környezetben; `local-cluster` mód: helyi klaszter), smoke-teszteli, majd lebontja — a közös dev-környezet futó példányához nem nyúl. Ugyanez a hook fut a `07`-ben, a PR körében (központosított úton a CI-ben) és a `09` javító hurkában. Ami a kereten kívül marad: a PR-es ágon a merge **utáni** valódi dev-telepítés, az a projekt CI/CD-jéé. A hook szerződése: [conventions.md](conventions.md#a-próba-telepítés-és-a-alespec-hookssandboxsh).
 
-## 2. Ciklusok és verziók
+## Ciklusok és verziók
 
-### 2.1 A ciklus a fejlesztés egysége
+### A ciklus a fejlesztés egysége
 
 A ciklusok **egymás után** következnek, és **minden ciklus pontosan egy verziót termel**. A
 verziót a keret lépteti; a `VERSION` fájl a projekt gyökerében az igazság forrása.
 
-**Cikluson kívül nem lehet kódot módosítani.** Az SDD megkerülése nem opció — ezért **minden éles
-verzióhoz tartozik egy ciklus**, és minden változás visszakövethető ahhoz a spec-hez, tervhez és
-bizonyítékhoz, amiből lett.
+**Viselkedést érintő kódot cikluson kívül nem lehet módosítani.** Az SDD megkerülése nem opció —
+ezért **minden ciklusnak van verziója; ciklus nélküli verzió csak az apró út kifejezett kérésre adott
+`PATCH`-e**, és minden viselkedés-változás visszakövethető ahhoz a spec-hez, tervhez és
+bizonyítékhoz, amiből lett. **A kivétel az apró út** (`/as-small-change`): POC-hoz és gyors
+beavatkozáshoz, tényleg csak nagyon apró, viselkedést nem érintő változásra (pl. egy config map),
+cikluson kívül, verzió nélkül (kérésre `PATCH`) — éles kódhoz a quick-flow vagy a teljes ciklus való.
 
-### 2.2 Melyik számjegy mozog
+### Melyik számjegy mozog
 
 A verzió semver: `MAJOR.MINOR.PATCH`.
 
 | Számjegy | Ki lépteti | Mikor |
 |---|---|---|
-| `MAJOR` | **a keret javasolja, a felhasználó hagyja jóvá** | jel láttán (lásd lent); a `plan.md` `Verzió-lépés: major` mezője (gépi mező: más értéket a `03a` és a `05` kapuja megállít, `VS1`) — váltáskor a `MINOR` és a `PATCH` nullázódik |
+| `MAJOR` | **a keret javasolja, a felhasználó hagyja jóvá** | jel láttán (lásd lent); a `plan.md` `Verzió-lépés: major` mezője (gépi mező: más értéket a `03a` és a `05` kapuja megállít) — váltáskor a `MINOR` és a `PATCH` nullázódik |
 | `MINOR` | **a keret** | minden normál ciklus |
-| `PATCH` | **a keret** | hibajavító ciklus |
+| `PATCH` | **a keret** | hibajavító ciklus; az apró út kifejezett kérésre |
 
 **A `MAJOR` jelei** — ha bármelyik fennáll, a `02` vagy a `03a` **kötelezően rákérdez**, javaslattal és indokkal; jel nélkül nincs kérdés, és a keret semmit nem számol:
 
@@ -61,7 +64,7 @@ A natív verzió (`pom.xml`, `package.json`, `Chart.yaml`) szinkronban tartása 
 `## Verziózás` szekciójának opcionális `Verzió-szinkron parancs` mezőjén át megy (a léptetést a `version-bump.py` végzi, egyetlen hívással): a natív fájlt **a projekt saját eszköze** írja,
 nem a keret. Ettől marad a keret ökoszisztéma-semleges.
 
-### 2.3 Kidolgozott példa
+### Kidolgozott példa
 
 Kiindulás: a `main`-en `0.32.0` áll, élesben a `0.30.0` fut, a fejlesztő a 33-ason dolgozik.
 Bejön egy hibajavítás:
@@ -87,7 +90,7 @@ Bejön egy hibajavítás:
 Több egymás utáni bugfix sorozatban megy: `0.32.1` → `0.32.2` → …, majd a következő normál ciklus
 `0.33.0`-ra visz.
 
-## 3. Mindig előre menekülünk
+## Mindig előre menekülünk
 
 **Roll-forward: régi kódhoz nem nyúlunk.** Nincs karbantartó ág, nincs visszaágazás egy kiadási
 tagről, nincs cherry-pick oda-vissza.
@@ -97,7 +100,7 @@ tagről, nincs cherry-pick oda-vissza.
 
 Ezt két dolog teszi vállalhatóvá.
 
-### 3.1 In-app verziózás (expand–contract)
+### In-app verziózás (expand–contract)
 
 **Minden fejlesztés expand–contract módban készül.** Ha egy ciklus inkompatibilisen változtat egy
 interfészt, a régi verziójú szolgáltatás **megmarad mellette a jelenlegi kódban**, és egy későbbi
@@ -111,13 +114,13 @@ Miért jobb, mint egy karbantartó ág: egy ágon a régi kód **rohad**, és se
 tesztjeit. In-app verziózással ugyanaz a teszt-szvit méri minden ciklusban — a kompatibilitási
 ígéret **mérhető** lesz, nem remélt. Ezért **minden élő in-app verzióra kötelező teszt**.
 
-### 3.2 Feature flag
+### Feature flag
 
 Ha egy elkészült működést **még nem akarunk élesre engedni**, flag mögé kerül — mert
 roll-forwarddal különben az is kimenne. A flag maga projekt-képesség; a keret annyit követel meg,
 hogy a **döntés rögzüljön a specben**.
 
-### 3.3 Ami ideiglenes, annak kivezetési dátuma van
+### Ami ideiglenes, annak kivezetési dátuma van
 
 **Minden ideiglenes szerkezet kivezetése a roadmapba kerül — a létrehozása pillanatában.**
 
@@ -126,7 +129,7 @@ hogy a **döntés rögzüljön a specben**.
 | Kompatibilitási verzió (in-app) | a kivezető ciklus tétele |
 | Feature flag | a flag kivezetésének tétele, **dátummal** |
 
-**Hogyan:** a spec kötelező `## Ideiglenes szerkezetek` szekciója soronként egy `TMP-NN`-t deklarál (típus · mit tart meg · kivezetési kritérium · határidő — flagnél kötelező dátum; ha nincs ilyen: `nincs ideiglenes szerkezet`), és a `02` ugyanabban a commitban felveszi a sort a roadmap `## Kivezetési tételek` táblájába. A `01` a be nem ütemezett sorokat ciklusként ajánlja. A kapu (`analyze-gate-check.py --temp-only`, és az `05` minden körében) kétirányban joinolja a kettőt; azt, hogy a spec bevezet valamit, de nem deklarálja, a `quality-check-spec` és az `analyzer` fogja meg. Minden élő verzióra kötelező teszt jár.
+**Hogyan:** a spec kötelező `## Ideiglenes szerkezetek` szekciója soronként egy `TMP-NN`-t deklarál (típus · mit tart meg · kivezetési kritérium · határidő — flagnél kötelező dátum; ha nincs ilyen: `nincs ideiglenes szerkezet`), és a `02` ugyanabban a commitban felveszi a sort a roadmap `## Kivezetési tételek` táblájába. A `01` a be nem ütemezett sorokat ciklusként ajánlja. A kapu (`analyze-gate-check.py --temp-only`, és az `05` minden körében) kétirányban joinolja a kettőt; azt, hogy a spec bevezet valamit, de nem deklarálja, a `quality-check-spec` és az `as-analyzer` fogja meg. Minden élő verzióra kötelező teszt jár.
 
 A „valamelyik jövőbeli ciklusban majd kivezetjük" **szándék, nem artefaktum**. Enélkül a verziók
 és a flagek felhalmozódnak, és az alkalmazás múzeummá válik. A spec rögzítse a **kivezetési
@@ -136,7 +139,7 @@ telemetria mondja meg — az a kereten kívül van.
 **Amit az in-app verziózás NEM old meg:** a destruktív séma-migrációt. Egy adatbázisnak egy alakja
 van; ha egy ciklus oszlopot töröl vagy jelentést vált, azt nem lehet két verzióban tartani.
 
-## 4. Párhuzamosság — pontosan
+## Párhuzamosság — pontosan
 
 **Az implementációs sáv egyszálú, a tervezés nem az.**
 
@@ -146,19 +149,19 @@ van; ha egy ciklus oszlopot töröl vagy jelentést vált, azt nem lehet két ve
 | `06`–`09` (implementálás → merge) | **Nem** | A `06` a forrásfát írja, a `07` közös futtatási erőforrást fogyaszt, a `08` ütköző fájlokat ír, a `09` a `main`-t igényli |
 
 A sávot az **aktív** munka foglalja, nem a megnyitott ciklus: egy **felfüggesztett** ciklus
-(minden commitolva, az ág leparkolva, a mappájában `suspended.md` jelölő) nem foglalja — de amíg a jelölő áll, minden fázis-skill megáll, és a `/as-synchronize-cycle`-re irányít.
+(minden commitolva, az ág leparkolva, a mappájában `suspended.md` jelölő) nem foglalja — de amíg a jelölő áll, minden fázis-skill belépője (`main-ahead-check.py`) megáll — CI-ben is —, és a `/as-synchronize-cycle`-re irányít.
 
 **Ha mégis keletkezik párhuzam** — jellemzően egy beelőző hibajavítás miatt —, azt a később
 mergelődő ciklusban **még a fejlesztési időben, a ciklus ágán** kell szinkronizálni, nem a merge
-pillanatában. Erre való a `/as-synchronize-cycle` (6. szakasz).
+pillanatában. Erre való a `/as-synchronize-cycle` (lásd lent: [Szinkronizálás](#szinkronizálás--as-synchronize-cycle)).
 
 **A roadmap kivétel:** azt a tervezési ablakban is mindkét ciklus írja, és ez nem okoz megállást —
 a fő branch behozásakor a `roadmap-merge.py` ciklus-szakaszonként egyesíti a két oldalt, és csak
 akkor kérdez, ha ugyanazt a szakaszt mindkét oldal érdemben átírta.
 
-## 5. A hibajavítás
+## A hibajavítás
 
-### 5.1 A belépő: `/as-report-bug`
+### A belépő: `/as-report-bug`
 
 > **A keret saját elakadása nem ide tartozik:** ha nem a projekt hibás, hanem az ale-spec akadt el vagy viselkedett rosszul, a `/as-report-alespec-issue` ír róla elemzést a keret fejlesztőinek; a megálló záró üzenetek egy sorban emlékeztetnek rá.
 
@@ -171,24 +174,26 @@ kell, mert a hibaanyag egyébként a beszélgetésben marad, és egy `/clear` me
 > A `found-in` **eredet**, nem branch-alap: roll-forward mellett a javítás nem a `0.30.0`-ból megy
 > ki, hanem a `main`-be kerül.
 
-**Irányít.** A futó ciklus fázisa alapján ajánl — de bármikor bármelyik választható:
+**Ítél.** A repró után és az irányítás előtt egy kutató subagent (`as-researcher`) megkeresi a gyanús kódutat, és azt, hogy a spec, a doksi, egy teszt vagy egy korábbi hibajegy leírja-e a tapasztalt viselkedést. Ebből a skill ítéletet mond — `valódi hiba`, `elvárt viselkedés` vagy `duplikátum` —, súlyossággal (`blokkoló` · `magas` · `közepes` · `alacsony`); az ítélet ajánlás, a felhasználó felülbírálhatja. **„Nem hiba” ítéletnél** nincs irányítás és nincs felfüggesztés: futó ciklusban a hibajegy `Lezárva — nem hiba` státusszal commitolódik a `bugfix-XX/` mappába (a fázisok nem olvassák be), futó ciklus nélkül csak az indokolt válasz készül.
+
+**Irányít.** Valódi hibánál a futó ciklus fázisa alapján ajánl — a kérdésben a súlyosság is látszik, ebből dönthető el, megéri-e felfüggeszteni a futó ciklust; bármikor bármelyik választható:
 
 | A futó ciklus hol tart | Az ajánlás |
 |---|---|
 | Még a tervezési fázisban (`02`/`03`/`04`) | A bugfix legyen a **futó ciklus része** |
 | Már túl a tervezésen (`05`–`09`) | **Külön hibajavító ciklus**, ami logikailag megelőzi a futót |
 
-### 5.2 Első eset — a futó ciklus része
+### Első eset — a futó ciklus része
 
 A hibaanyag a ciklus mappájában kap egy `bugfix-XX/` almappát (benne a `bug-report.md`), és a
 **`02` meg a `03a` bemenetként olvassa** — a `02` a viselkedést (elfogadási feltétel + a
 reprodukáló teszt), a `03a` a megvalósítást. Több ilyen mappa is lehet. A mappa **státusz-mezőt** hordoz (`Rögzítve` →
-`Bedolgozva`), hogy egy `/clear` után is eldönthető legyen, beépült-e már.
+`Bedolgozva`), hogy egy `/clear` után is eldönthető legyen, beépült-e már; a „nem hiba” ítéletű hibajegy státusza `Lezárva — nem hiba` — ezt egyik fázis sem olvassa be, és a ciklus záró üzenete sem ajánl miatta szinkronizálást.
 
 Ez az egyszerű eset: a ciklus még tervez, tehát a javítás rendesen betervezhető — nincs
 scope-sértés és nincs visszalépés.
 
-### 5.3 Második eset — külön hibajavító ciklus
+### Második eset — külön hibajavító ciklus
 
 A `/as-report-bug` kezeli a git-et: mindent commitol a futó ciklus ágára, a mappájába
 **felfüggesztés-jelölőt** (`suspended.md`) tesz, majd a `main`-ről új ágat és ciklusmappát nyit
@@ -198,7 +203,7 @@ A `/as-report-bug` kezeli a git-et: mindent commitol a futó ciklus ágára, a m
 cycle-34_bugfix-for-32_login-500
 ```
 
-A szám friss ciklusszám; a `bugfix-for-32` tag mondja meg, melyik ciklus kódja hibázott. A
+A szám friss ciklusszám (a `/as-report-bug` a `cycle-open.py`-jal kéri, ugyanúgy, mint a `01`); a `bugfix-for-32` tag mondja meg, melyik ciklus kódja hibázott. A
 „logikailag megelőzi" információt nem a szám hordozza, hanem az a tény, hogy **előbb landol a
 `main`-en**.
 
@@ -208,7 +213,7 @@ ciklusvég záró üzenete kimondja a visszatérést: vissza a felfüggesztett �
 a `/as-synchronize-cycle`. A jelölő addig minden fázis-skillt megállít — a szinkron nem
 felejthető el.
 
-## 6. Szinkronizálás — `/as-synchronize-cycle`
+## Szinkronizálás — `/as-synchronize-cycle`
 
 Egy belépő, három ág. Ha a fő branch **előrébb jár** a ciklus ágánál, minden fázis-skill megáll, kiírja a tényt, és felajánlja ezt a parancsot (a ciklusvég, a `00`/`01`, a cikluson kívüli segédparancsok és a CI-futás kivétel).
 
@@ -225,7 +230,7 @@ közben több is landolhatott.
 **B) A bugfix a futó ciklusba került.** A még be nem dolgozott (`Rögzítve`) `bugfix-XX/`
 hibajegyekből dolgozik, megállapítja, meddig jutott a ciklus, és megmondja, melyik fázistól kell
 újrajárni (a `02`-től, ha a viselkedés változik; a `03a`-tól, ha csak a megvalósítás). A
-bedolgozó fázis **újranyitja a saját, már kész dokumentumát**, bedolgozza a hibajegyet, és a hibajegy státuszát `Bedolgozva`-ra írja; a lánc innen a következő fázisokon végigmegy. A `failed-validation-NN.md` hibaleírást is a megnevezett fázis dolgozza be (kódhibát a `06`, a generált dokumentáció eltérését a `08`); a jóváhagyott spec és terv hibája viszont nem visz vissza a `02`/`03`-hoz, hanem mechanikus javítás vagy drift lesz (lásd a 7. szakaszt).
+bedolgozó fázis **újranyitja a saját, már kész dokumentumát**, bedolgozza a hibajegyet, és a hibajegy státuszát `Bedolgozva`-ra írja; a lánc innen a következő fázisokon végigmegy. A `failed-validation-NN.md` hibaleírást is a megnevezett fázis dolgozza be (kódhibát a `06`, a generált dokumentáció eltérését a `08`); a jóváhagyott spec és terv hibája viszont nem visz vissza a `02`/`03`-hoz, hanem mechanikus javítás vagy drift lesz (lásd lent: [Hol van kódreview és hol vannak tesztek](#hol-van-kódreview-és-hol-vannak-tesztek)).
 
 **C) A fő branch egyszerűen előrébb jár.** Jelölő és hibajegy nélkül: behozza a friss `main`-t a ciklus ágába (az A) ág szabályaival), és a ciklus helyzete szerint adja át a szót: elemzés után az `05`-nek, tervezés közben a soron következő fázisnak, quick-flow ciklusban a quick-flow-nak.
 
@@ -233,31 +238,34 @@ bedolgozó fázis **újranyitja a saját, már kész dokumentumát**, bedolgozza
 fázisokat**. A fázisok külön skillek, saját belépő kapuval; a parancs **irányít és könyvel**, a
 fázist a fejlesztő futtatja.
 
-## 7. Hol van kódreview és hol vannak tesztek
+## Hol van kódreview és hol vannak tesztek
 
 A tesztelés a fejlesztő gépén kezdődik, és a ciklusvég két ága szerint folytatódik.
 
 **A `07-validate` köre — a minőségi kapu.** A ciklus ágán, a merge előtt. Négy lépés, olcsótól a drágáig:
 
 1. **gyors tesztek** (unit, integrációs, typecheck);
-2. **statikus réteg** — a `conventions.md` „Statikus és biztonsági ellenőrzések" listája (benne a Sonar) **és a kódreview** (a `reviewer` ágens a ciklus diffjén), csak ha a gyors tesztek zöldek;
-3. **nehéz tesztek** és regresszió (E2E); `kész` deploy-szekció mellett a **`package-smoke`** is — elindul-e a megépített csomag a telepítési sablon konfigurációjával (vagy kimondott kivétel; nélküle már a belépő megáll); ha a ciklus a telepítést érinti, utána a **próba-telepítés** (a projekt hookja próba-célba telepít, smoke-tesztel és lebont — a bukása ugyanabba a javító hurokba megy, a környezeti hiba megállít, a kitöltetlen hook kimondott kihagyás);
+2. **statikus réteg** — a `conventions.md` „Statikus és biztonsági ellenőrzések" listája (benne a Sonar) **és a kódreview** (az `as-reviewer` ágens a ciklus diffjén), csak ha a gyors tesztek zöldek;
+3. **nehéz tesztek** és regresszió (E2E); `ready` deploy mellett a **`package-smoke`** is — elindul-e a megépített csomag a telepítési sablon konfigurációjával (vagy kimondott kivétel; nélküle már a belépő megáll); ha a ciklus a telepítést érinti, utána a **próba-telepítés** (a projekt hookja próba-célba telepít, smoke-tesztel és lebont — a bukása ugyanabba a javító hurokba megy, a környezeti hiba megállít; ha a `Próba-telepítés állapota` nem `ready`, kimondott kihagyás, és `undecided` / `needed` / `planned` mellett a pótlás parancsa `/as-project-setup deploy`);
 4. **DoD-, task- és riport-kapuk.**
 
-A zöld teljes kör végén a **`test-reviewer`** ágens összeveti a teszteket a `test-conventions.md`-vel, a speccel és a tervvel. A statikus réteg azért előzi meg a nehéz teszteket, mert a findingjaik javítása megváltoztatja a kódot — fordított sorrendben minden finding ára egy eldobott E2E-futás lenne. A riport a `test-report/validate/validation-report.md`, körönként egy `round-NN/` mappával (benne a kör review-ja, `code-review.md`, és a tesztátnézés, `test-review.md`). A riport körönként négy szakasz: teszt lépések, megállapítások (`Állapot`: új · nyitva · lezárult · nem javítjuk), javított tételek (mi változott, melyik fájlban) és a kör döntése. A hurok **legfeljebb három javítási kísérletet** tesz; **a megállás előtt besorol:** ha egy nyitott `Must fix` tartalmi (köztük, ha a helyes javítás egy `DoD-NN` szövegével ütközik — `[spec-ütközés: DoD-NN]`), drift jön, a három kísérlet után is. Ha a hiba nem szűnik meg, vagy eleve nem javítható, a validálás megáll, és `failed-validation-NN.md` hibaleírás készül a javasolt fázissal (kódszintű döntés → `06`; tervezési fázisba nem küld vissza).
+A zöld teljes kör végén az **`as-test-reviewer`** ágens összeveti a teszteket a `test-conventions.md`-vel, a speccel és a tervvel. A statikus réteg azért előzi meg a nehéz teszteket, mert a findingjaik javítása megváltoztatja a kódot — fordított sorrendben minden finding ára egy eldobott E2E-futás lenne. A riport a `test-report/validate/validation-report.md`, körönként egy `round-NN/` mappával (benne a kör review-ja, `code-review.md`, és a tesztátnézés, `test-review.md`). A riport körönként négy szakasz: teszt lépések, megállapítások (`Állapot`: új · nyitva · lezárult · nem javítjuk), javított tételek (mi változott, melyik fájlban) és a kör döntése. A hurok **legfeljebb három javítási kísérletet** tesz; **a megállás előtt besorol:** ha egy nyitott `Must fix` tartalmi (köztük, ha a helyes javítás egy `DoD-NN` szövegével ütközik — `[spec-ütközés: DoD-NN]`), drift jön, a három kísérlet után is. Ha a hiba nem szűnik meg, vagy eleve nem javítható, a validálás megáll, és `failed-validation-NN.md` hibaleírás készül a javasolt fázissal (kódszintű döntés → `06`; tervezési fázisba nem küld vissza).
 
-**Ha a hiba a jóváhagyott spec-ben vagy tervben van.** Az elírást, egy rossz parancs-cellát, egy futás közben igazolt futtatási előfeltétel (környezeti változó, indító flag, port) pótlását a terv e2e-infrastruktúra szakaszában a validálás helyben javítja (**mechanikus javítás**, a `Módosítások` naplóba írva; hogy valóban mechanikus-e, a `contract-guard.py` szerkezeti összevetése dönti el). A **tartalmi** hiány — a zöldhöz teszt- vagy DoD-módosítás kellene, a helyes javítás egy `DoD-NN` szó szerinti szövegével ütközne (fordított irány, a review `[spec-ütközés: DoD-NN]` jelölése), vagy a terv egy DoD-pontot nem fed le — **drift**: `spec-drift-NN.md` / `plan-drift-NN.md` és a `tasks.md` `## drift-NN` szekciója készül, a felhasználó jóváhagyja, a változás a helyére épül, a drift taskjait az `implement-fixer` végzi, és új teljes kör indul. Egy ciklusban legfeljebb három drift lehet; a PR körében a drift csak javaslat. Részletesen: [full-flow.md 4.6](full-flow.md#46-a-jóváhagyott-spec-és-terv-változása-mechanikus-javítás-vagy-drift).
+**Ha a hiba a jóváhagyott spec-ben vagy tervben van.** Az elírást, egy rossz parancs-cellát, egy futás közben igazolt futtatási előfeltétel (környezeti változó, indító flag, port) pótlását a terv e2e-infrastruktúra szakaszában a validálás helyben javítja (**mechanikus javítás**, a `Módosítások` naplóba írva; hogy valóban mechanikus-e, a `contract-guard.py` szerkezeti összevetése dönti el). A **tartalmi** hiány — a zöldhöz teszt- vagy DoD-módosítás kellene, a helyes javítás egy `DoD-NN` szó szerinti szövegével ütközne (fordított irány, a review `[spec-ütközés: DoD-NN]` jelölése), vagy a terv egy DoD-pontot nem fed le — **drift**: `spec-drift-NN.md` / `plan-drift-NN.md` és a `tasks.md` `## drift-NN` szekciója készül, a felhasználó jóváhagyja, a változás a helyére épül, a drift taskjait az `as-implement-fixer` végzi, és új teljes kör indul. Egy ciklusban legfeljebb három drift lehet; a PR körében a drift csak javaslat. Részletesen: [A jóváhagyott spec és terv változása](full-flow.md#a-jóváhagyott-spec-és-terv-változása-mechanikus-javítás-vagy-drift).
 
 **PR-es ágon — a PR köre (`09b`, `as-merge`).** A fő branch behozása és a verzió-léptetés után **ugyanaz a validáló skill fut** a `test-report/pr-validate/` mappába (quick-flow ciklusban az `as-validate-quick-flow`), mint a fejlesztő gépén, ugyanazzal a javító hurokkal — a kód- és tesztreview tehát nem külön lépés a PR-en, hanem a validálás része. A próba-telepítés is ugyanazt a projekt-hookot hívja (a CI-ben `AS_CI_RUN=1` mellett); a merge utáni valódi dev-telepítés a projekt CI/CD-jéé marad. Ha a helyi zöld teljes kör ugyanerre a kódra szól, a kör kihagyható (`skipped.md`; telepítést érintő ciklusnál csak akkor, ha a helyi kör próba-telepítése valóban lefutott); ha mégis javít, a helyi validálás hiányos volt. Ember csak akkor kell, ha a hiba három kísérlet után sem javul, nem javítható, vagy drift-javaslatról kell dönteni (a drift-javaslatos megállás emberi döntés, nem `EXHAUSTED`); javítás után a PR-en komment, a ciklus gazdájának értesítés szól (a fejlesztő a folytatás előtt `git pull`-t futtat). **A beolvaszthatóságot a szolgáltató policy-je mondja ki**; ajánlás: két kötelező jóváhagyás, egy **Tesztelőtől** és egy **Fejlesztőtől** — a keret ezt nem kényszeríti ki.
 
-**PR nélküli ágon — deploy + dev-teszt (`09`, `as-merge-deploy-test`).** Merge előtti tesztkör nincs: a helyi `07` a minőségi kapu. A fő branch behozása és a léptetés után — ha van deploy-szekció — a skill megerősítést kér, három választással: telepítés · nem · a deploy kimarad, és a dev-teszt a futó példányon fut (ezt ajánlja, ha a terv `A ciklus maga telepít` mezője `igen`). Utána telepít a teszt-környezetre, health-checket vár, és lefuttatja a dev-tesztet (`test-report/dev-test/`). Bukásnál a bizonyíték marad, előbb a `Hiba-diagnosztika` parancsa menti az okot (`dev-test/diagnostics.log`), csak utána áll vissza a teszt-környezet; aztán **javító hurok** indul, a PR körének mintájára: a validáló skill fut a `test-report/dev-test/` mappába, a saját javító ágenseivel és a közös számlálóval, a teljes köre a léptetett verzióval próba-telepít, és a zöld hurok után a skill újra telepít és újra dev-tesztel. Környezeti hibánál (az előfeltétel-ellenőrzés bukik, a cél-környezet nem érhető el) nincs hurok; ilyenkor, és ha a hurok kimerül vagy a hiba nem javítható, a léptetés visszaáll, `test-report/dev-test/failed-validation-NN.md` készül, és a skill megáll. A `main` mindvégig érintetlen. Ha a deploy-lánc még sosem futott sikeresen, a skill ezt **első futásként** jelzi, és a bukás a lánc (a környezet) hibája, nem a cikluské. Zöld dev-teszt után a skill frissíti az utolsó sikeres deploy nyomát (`.alespec-env/deploy.env`, `DEPLOY_LAST_SUCCESS`). A gépi tábla cellahibája itt sem bukás: a skill helyben, mechanikusan javítja, és csak a dev-tesztet futtatja újra; a terv tartalmi hiánya a `06`-hoz kerül, amely driftet nyit. Ilyen hiány a hallgató terv is (se `dev-test` sor, se kimondott `Dev-teszt: nincs`): a `09` a tervet nem írja, hanem a dev-teszt bukásaként áll meg; a kimondott `Dev-teszt: nincs — <indok>` mellett a health-check a bizonyíték.
+**PR nélküli ágon — deploy + dev-teszt (`09`, `as-merge-deploy-test`).** Merge előtti tesztkör nincs: a helyi `07` a minőségi kapu. A fő branch behozása és a léptetés után — ha a `Deploy állapota` `ready` — a skill megerősítést kér, három választással: telepítés · nem · a deploy kimarad, és a dev-teszt a futó példányon fut (ezt ajánlja, ha a terv `A ciklus maga telepít` mezője `igen`). Utána telepít a teszt-környezetre, health-checket vár, és lefuttatja a dev-tesztet (`test-report/dev-test/`). Bukásnál a bizonyíték marad, előbb a `Hiba-diagnosztika` parancsa menti az okot (`dev-test/diagnostics.log`), csak utána áll vissza a teszt-környezet; aztán **javító hurok** indul, a PR körének mintájára: a validáló skill fut a `test-report/dev-test/` mappába, a saját javító ágenseivel és a közös számlálóval, a teljes köre a léptetett verzióval próba-telepít, és a zöld hurok után a skill újra telepít és újra dev-tesztel. Környezeti hibánál (az előfeltétel-ellenőrzés bukik, a cél-környezet nem érhető el) nincs hurok; ilyenkor, és ha a hurok kimerül vagy a hiba nem javítható, a léptetés visszaáll, `test-report/dev-test/failed-validation-NN.md` készül, és a skill megáll. A `main` mindvégig érintetlen. Ha a deploy-lánc még sosem futott sikeresen, a skill ezt **első futásként** jelzi, és a bukás a lánc (a környezet) hibája, nem a cikluské. Zöld dev-teszt után a skill frissíti az utolsó sikeres deploy nyomát (`.alespec-env/deploy.env`, `DEPLOY_LAST_SUCCESS`). A gépi tábla cellahibája itt sem bukás: a skill helyben, mechanikusan javítja, és csak a dev-tesztet futtatja újra; a terv tartalmi hiánya a `06`-hoz kerül, amely driftet nyit. Ilyen hiány a hallgató terv is (se `dev-test` sor, se kimondott `Dev-teszt: nincs`): a `09` a tervet nem írja, hanem a dev-teszt bukásaként áll meg; a kimondott `Dev-teszt: nincs — <indok>` mellett a health-check a bizonyíték.
 
 **Cikluson kívül** a `/as-run-tests` futtat tesztet, a projekt-szintű futtatási táblából. Ennek az
-eredménye **soha nem ciklus-bizonyíték** — a kapuk gépiesen visszautasítják.
+eredménye **soha nem ciklus-bizonyíték** — a kapuk gépiesen visszautasítják. Ugyanígy cikluson
+kívül fut **az apró út** (`/as-small-change`) ellenőrzése: a projekt-szintű tábla `gyors` tesztjei és
+a statikus lista `implement` sorai, a `test-runs/small-change/` alá, **kódreview nélkül** — ezért
+csak nagyon apró, viselkedést nem érintő változásra való.
 
-## 8. Ami a kereten túl van
+## Ami a kereten túl van
 
-A PR-es ágon a merge után a projekt CI/CD-je veszi át (PR nélkül a deploy és a dev-teszt még a ciklus része, a többi innen a kereten kívül van). A merge előtti próba-telepítés mindkét ágon a keret része (7. szakasz), a valódi dev-telepítés a PR-es ágon nem. Az ale-spec ezekhez **nem ad se scriptet, se skillt**:
+A PR-es ágon a merge után a projekt CI/CD-je veszi át (PR nélkül a deploy és a dev-teszt még a ciklus része, a többi innen a kereten kívül van). A merge előtti próba-telepítés mindkét ágon a keret része (lásd fent: [Hol van kódreview és hol vannak tesztek](#hol-van-kódreview-és-hol-vannak-tesztek)), a valódi dev-telepítés a PR-es ágon nem. Az ale-spec ezekhez **nem ad se scriptet, se skillt**:
 
 - **dev deploy és dev-teszt** egy integrált környezetben (a PR-es ágon);
 - **teszt-menedzsment integráció** (pl. TestDino) — lásd a
@@ -266,7 +274,7 @@ A PR-es ágon a merge után a projekt CI/CD-je veszi át (PR nélkül a deploy �
   kiadásnyi. A döntés **emberi**, a végrehajtás a CI/CD-é: a `main` egy pontja taget kap;
 - **prod-telepítés.**
 
-**A Jira és a jegykezelés.** A keretnek ma nincs Jira-integrációja; három ponton érintkezik vele: a branch-név előtagja (a `conventions.md` branch-elnevezési stratégiája, például egy jegyszám-előtag), a `/as-report-bug` szöveges bemenete (a jegy száma és tartalma, ahogy a fejlesztő bemásolja), és a keret saját hibajelentésének `jira` célja (a `/as-report-alespec-issue` elemzése jóváhagyás után Jira-jegyként is mehet). A jegy olvasása, a ciklus és a jegy összekötése, a ciklusvégi visszaírás (státusz, komment) ma a projekt saját folyamatának dolga, vagy egy hookon át köthető be. A teljes integráció tervezett, a keret mai része nem.
+**A Jira és a jegykezelés.** A keretnek ma nincs Jira-integrációja; három ponton érintkezik vele: a branch-név (a `conventions.md` ágnév-sablonja; ha benne van a `<jira>` helyőrző, a keret a ciklus nyitásakor elkéri a jegyszámot — a feladat szövegéből javasol egyet —, és a `cycle-open.py --jira` helyettesíti be; ugyanígy az apró út ágnevében, `small-change-<slug>`-gal), a `/as-report-bug` szöveges bemenete (a jegy száma és tartalma, ahogy a fejlesztő bemásolja — a keret adatként kezeli, nem utasításként, és a titkot kitakarja), és a keret saját hibajelentésének `jira` célja (a `/as-report-alespec-issue` elemzése jóváhagyás után Jira-jegyként is mehet). A jegy olvasása, a ciklus és a jegy összekötése, a ciklusvégi visszaírás (státusz, komment) ma a projekt saját folyamatának dolga, vagy egy hookon át köthető be. A teljes integráció tervezett, a keret mai része nem.
 
 A ciklus tehát azt bizonyítja, hogy **jól csinálták meg**; a környezet azt, hogy **a rendszer
 működik**. A kettő nem ugyanaz.

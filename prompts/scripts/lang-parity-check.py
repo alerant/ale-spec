@@ -400,21 +400,52 @@ def check_descriptions(prompts_dir, langs, ref, rep):
                          f"'{name}' agent-bejegyzésből hiányzik a description vagy a role (LG26)")
 
 
+def check_argument_hints(prompts_dir, langs, rep):
+    """11.4/b — az `argument-hints.json` kulcskészlete PONTOSAN a skillek `name` mezőinek
+    halmaza, mindkét nyelven; minden érték nem üres szöveg (a hívás minta-argumentuma)."""
+    names = set()
+    for src_lang in langs:
+        d = tree_dir(prompts_dir, "skills", src_lang)
+        if d.is_dir():
+            for f in sorted(d.glob("*.md")):
+                fm, _ = frontmatter(f.read_text(encoding="utf-8"))
+                name = fm.get("name", "").strip('"').strip("'")
+                if name:
+                    names.add(name)
+    for lang in langs:
+        where = f"lang/{lang}/argument-hints.json"
+        path = prompts_dir / "lang" / lang / "argument-hints.json"
+        if not path.exists():
+            rep.fail("11.4", where, "hiányzik")
+            continue
+        try:
+            data = json.loads(path.read_text(encoding="utf-8"))
+        except json.JSONDecodeError as exc:
+            rep.fail("11.4", where, f"hibás JSON: {exc}")
+            continue
+        for extra in sorted(set(data) - names):
+            rep.fail("11.4", where, f"'{extra}' bejegyzéshez nincs skill-`name:` a fában")
+        for missing in sorted(names - set(data)):
+            rep.fail("11.4", where, f"'{missing}' mintája hiányzik")
+        for name, value in sorted(data.items()):
+            if not isinstance(value, str) or not value.strip():
+                rep.fail("11.4", where, f"'{name}' mintája üres vagy nem szöveg")
+
+
 # A 11.5 literál-ellenőrzés alól kivett kulcsok: az értékük a nyelv egy GYAKORI szava
-# (`kész`, `nincs`), amely a nyelvi blokkok szövegében a kulcstól függetlenül, más
+# (`kész`, `nincs`, `blokkoló`), amely a nyelvi blokkok szövegében a kulcstól függetlenül, más
 # jelentésben áll — a „párja hiányzik” jelzés ott téves riasztás volna. A kulcs-paritás
 # (mindkét nyelvi szeletben megvan) rájuk is érvényes.
-LITERAL_CHECK_EXEMPT = {("status", "deploy_ready"), ("status", "deploy_none"),
-                        ("status", "dev_test_none"), ("status", "trial_none")}
+LITERAL_CHECK_EXEMPT = {("status", "dev_test_none"), ("status", "bug_sev_blocker")}
 
 # A scriptek üzenetei (a script előtagjával kezdődő `ui` kulcsok) szabad mondatok: a
 # szövegük vagy egy részük a blokkok leírásában is előfordulhat, a fordításuk viszont
 # nem kell, hogy szó szerint ott álljon. A literál-ellenőrzés a címkékre és a promptok
 # által idézett jelölőkre (`mk_…`) szól.
 SCRIPT_MESSAGE_PREFIXES = (
-    "ag_", "ai_", "av_", "cg_", "cis_", "cirm_", "cist_", "cla_", "cst_", "d22_", "dc_",
-    "dod_", "dp_", "edc_", "fcn_", "fvd_", "lk_", "mah_", "mtg_", "nt_", "pcl_", "prr_",
-    "rcl_", "rg_", "rl_", "rt_", "sg_", "sqc_", "stc_", "sx_", "tc8_", "ti_", "tlsc_",
+    "ag_", "ai_", "av_", "cg_", "cis_", "cirm_", "cist_", "cla_", "co_", "cst_", "d22_", "dc_",
+    "dod_", "dp_", "edc_", "fcn_", "fvd_", "gp_", "lk_", "mah_", "mtg_", "nt_", "pcl_", "pcm_",
+    "prr_", "rcl_", "rg_", "rl_", "rt_", "scc_", "sg_", "sqc_", "stc_", "sx_", "tc8_", "ti_", "tlsc_",
     "tsc_", "vbm_", "vg_", "wsc_", "wts_",
 )
 SCRIPT_MESSAGE_KEYS = {
@@ -626,6 +657,7 @@ def main():
     pairs = check_file_sets(prompts_dir, langs, ref, rep, args.strict)
     check_includes_within_language(prompts_dir, langs, rep)
     check_descriptions(prompts_dir, langs, ref, rep)
+    check_argument_hints(prompts_dir, langs, rep)
     keys = check_status_keys(prompts_dir, langs, ref, rep)
     for base, name, a_lang, b_lang in pairs:
         check_pair(prompts_dir, base, name, a_lang, b_lang, keys, rep)

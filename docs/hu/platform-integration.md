@@ -8,10 +8,14 @@ A `prompts/skills-hu/` és `prompts/agents-hu/` a **single source of truth**. A 
 |---|---|---|
 | Claude Code | `~/.claude/skills/as-{skill_name}/SKILL.md` vagy `.claude/skills/…` | `~/.claude/agents/` vagy `.claude/agents/` |
 | Cursor (Agent CLI) | `.cursor/skills/as-{skill_name}/SKILL.md` | `.cursor/agents/{agent_name}.md` |
-| Antigravity (`agy` 1.2.11 vagy újabb) | `.agents/skills/{skill_name}/SKILL.md` | `.agents/agents/{agent_name}/agent.md` |
-| Antigravity — régi, `agy` 1.2.11 előtti (deprecated) | `.agents/skills/{skill_name}/SKILL.md` | `.agents/agents/{agent_name}/agent.json` |
+| Antigravity (`agy` 1.2.11 vagy újabb) | `.agents/skills/as-{skill_name}/SKILL.md` | `.agents/agents/{agent_name}/agent.md` |
+| Antigravity — régi, `agy` 1.2.11 előtti (deprecated) | `.agents/skills/as-{skill_name}/SKILL.md` | `.agents/agents/{agent_name}/agent.json` |
 | GitHub Copilot | `.github/skills/as-{skill_name}/SKILL.md` | `.github/agents/{agent_name}.agent.md` |
 | Codex CLI | `.agents/skills/as-{skill_name}/SKILL.md` (közös az Antigravity-vel) | `.codex/agents/{agent_name}.toml` |
+
+A skillek és a subagentek neve egyaránt `as-` előtagú (`as-write-spec`, `as-reviewer` …), így a projekt saját skilljeivel és ágenseivel nem ütköznek.
+
+**A hívás mintája (`argument-hint`).** A Claude Code és a GitHub Copilot a parancs beírásakor megmutatja, milyen argumentumot vár a skill (pl. `/as-analyze` → `input: @specs/cycle-NN-<név>`): ez a skill frontmatterének `argument-hint` mezője, a projekt nyelvén. A Cursor Agent skill-betöltője, a Codex CLI és az Antigravity ezt a mezőt nem olvassa, ezért ott a telepítő nem is írja be.
 
 Az integrációk beállításához futtasd a [`install.sh`](../../install.sh) vagy a [`install.ps1`](../../install.ps1) scriptet:
 * **Linux/macOS:**
@@ -24,27 +28,29 @@ Az integrációk beállításához futtasd a [`install.sh`](../../install.sh) va
   .\install.ps1
   ```
 
-## 18.0 Platform-korlát: parancs-futtatás a subagentekben (EX1)
+A telepítéshez legalább 3.9-es Python kell; Windowson a telepítő a `py -3`, `python`, `python3` közül az első megfelelőt választja, és ezzel a paranccsal írja be a szkript-hívásokat a telepített skillekbe és ágensekbe (részletek: [Installáció](installation.md)).
 
-**A subagentek nem mindenhol tudnak parancsot futtatni.** Az ok nem a tool-deklaráció (az Antigravity-ágens `tools` listájában a `run_command` ott van a `test-runner`, `reviewer`, `implement-fixer`, `review-fixer` és `doc-sync-planner` esetén), hanem a **jóváhagyás**: a subagent nem tud engedélykérő promptot mutatni a felhasználónak, ezért minden parancs elhasal, ami nincs auto-engedélyezve. Antigravityn ezt visszaigazolt viselkedésként láttuk.
+## Platform-korlát: parancs-futtatás a subagentekben
 
-| Ki futtat parancsot | Hol fut | Érinti-e az EX1 |
+**A subagentek nem mindenhol tudnak parancsot futtatni.** Az ok nem a tool-deklaráció (az Antigravity-ágens `tools` listájában a `run_command` ott van az `as-test-runner`, `as-reviewer`, `as-implement-fixer`, `as-review-fixer` és `as-doc-sync-planner` esetén), hanem a **jóváhagyás**: a subagent nem tud engedélykérő promptot mutatni a felhasználónak, ezért minden parancs elhasal, ami nincs auto-engedélyezve. Antigravityn ezt visszaigazolt viselkedésként láttuk.
+
+| Ki futtat parancsot | Hol fut | Érinti-e a korlát |
 |---|---|---|
-| `run-tests.py`, `round-log.py`, a kapuk | a **fő ágens** (a skill maga) | nem — a fő ágensnél a jóváhagyás működik |
-| `test-runner` subagent | subagent | **igen** — a fallback-ág letiltódhat |
-| `implement-fixer` / `review-fixer` `[CHECK]` futásai | subagent | **igen** — a javítás megvan, az ellenőrzés marad el |
-| `reviewer` `git diff`-je | subagent | **igen** — ezért a diffet az orchestrátor adja át bemenetként |
+| `run-tests.py`, `round-log.py`, a kapuk, a `git-preflight.py` (a `00`/`01` leágazás előtti ellenőrzése, `git fetch`-csel), a `cycle-open.py` (a ciklusszám és az ágnyitás: `git ls-remote`, `git switch -c`), a `phase-commit.py` (a fázis zárása: `git add`, `git commit`; az apró útnál a fast-forward beolvasztás is: `git merge --ff-only`, `git branch -d`), a `small-change-check.py` (az apró út méret-őre: `git diff --numstat`, `git ls-files`) | a **fő ágens** (a skill maga) | nem — a fő ágensnél a jóváhagyás működik |
+| `as-test-runner` subagent | subagent | **igen** — a fallback-ág letiltódhat |
+| `as-implement-fixer` / `as-review-fixer` `[CHECK]` futásai | subagent | **igen** — a javítás megvan, az ellenőrzés marad el |
+| `as-reviewer` `git diff`-je | subagent | **igen** — ezért a diffet az orchestrátor adja át bemenetként |
 
 **Két megoldás, egymást kiegészítve:**
 
-1. **Architekturális (ez az alapértelmezés).** A 07 minden fontos futtatása a **fő ágensben**, szkriptekkel történik — ezért lett a `plan.md` `### Gépi futtatási tábla` (TP4) kötelező, és ezért fallback csak a `test-runner`. Ahol a subagent mégis blokkolt, ott az **EX1 kontraktus** lép életbe: az agent `## Futtatás blokkolva (EX1)` szekcióval tér vissza, és **soha nem talál ki eredményt** — a hívó pedig maga futtatja a szkriptet. Ha a gépi tábla is hiányzik ÉS a subagent is blokkolt, a fázis **STOP + humán**, nem PASS.
-2. **Platform-oldali (opcionális).** Ha az ágens-eszköz ismer auto-futtatási allowlistát, vedd fel rá a keretrendszer szkriptjeit és a projekt teszt-parancsait (pl. `python3 .agents/scripts/*`, `npm test`, `npx playwright`, `git diff`) — ezzel a subagentek is futtathatnak, és a fallback-ág is visszaáll.
+1. **Architekturális (ez az alapértelmezés).** A 07 minden fontos futtatása a **fő ágensben**, szkriptekkel történik — ezért lett a `plan.md` `### Gépi futtatási tábla` kötelező, és ezért fallback csak az `as-test-runner`. Ahol a subagent mégis blokkolt, ott a **blokkolt futtatás szerződése** lép életbe: az agent `## Futtatás blokkolva` szekcióval tér vissza, és **soha nem talál ki eredményt** — a hívó pedig maga futtatja a szkriptet. Ha a gépi tábla is hiányzik ÉS a subagent is blokkolt, a fázis **STOP + humán**, nem PASS.
+2. **Platform-oldali (opcionális).** Ha az ágens-eszköz ismer auto-futtatási allowlistát, vedd fel rá a keretrendszer szkriptjeit és a projekt teszt-parancsait (pl. `python3 .agents/scripts/*`, `npm test`, `npx playwright`, `git diff`; ha a telepítő nem a `python3`-at választotta, a szkripteket a választott paranccsal vedd fel, például `py -3 .claude/scripts/*` — lásd [Installáció](installation.md)) — ezzel a subagentek is futtathatnak, és a fallback-ág is visszaáll. Az ágensből vagy a repó egy fájljából jövő szabad szöveg a keret egyetlen scriptjének sem parancssori argumentuma: a fő ágens fájlba írja, és a fájl útját adja át (például `round-log.py close --findings-file`, `fix --items-file`) — így a parancssor rövid és kiszámítható marad, és egy backtick, `$` vagy idézőjel a szövegben nem törheti el.
 
-> **Miért nem engedjük „nagyvonalúan" tovább a blokkolt subagentet:** egy `test-runner`, amelyik nem tud futtatni, de mégis jelent, hamis `43 passed`-et adna — abból a 07 automatikus `Kész` státuszt és commitot csinál. Ezért az EX1 explicit tiltja az eredmény-kitalálást, és inkább megállítja a fázist.
+> **Miért nem engedjük „nagyvonalúan" tovább a blokkolt subagentet:** egy `as-test-runner`, amelyik nem tud futtatni, de mégis jelent, hamis `43 passed`-et adna — abból a 07 automatikus `Kész` státuszt és commitot csinál. Ezért a blokkolt futtatás szerződése explicit tiltja az eredmény-kitalálást, és inkább megállítja a fázist.
 
 ---
 
-## 18.1 Antigravity CLI (Google DeepMind)
+## Antigravity CLI (Google DeepMind)
 
 Ha az **Antigravity** ágenst használod a fejlesztési ciklusok futtatására, a fenti script automatikusan előkészíti a lokális munkakörnyezetet:
 1. Létrehozza a `.agents/skills/` könyvtárat, és mindegyik fázishoz bemásolja a `SKILL.md`-t.
@@ -69,18 +75,18 @@ Az effortnak nincs mezője: az ajánlott modell és effort a törzs elején, lá
 
 > **CI-ágensként: az `agy` CLI (`--ci-agent antigravity`).** A központosított úton a `ci-run-skill.sh` saját `antigravity` ága az `agy -p "<skill-hívás>" --output-format stream-json --model <modell>` hívást futtatja (a modell a `models.json` `antigravity.ci_agent` kulcsából). Mért tulajdonságai (2026-10-06–10, `agy` 1.3.0–1.3.3): kijelző, TTY és standard bemenet nélkül is lefut, a slash-parancs és a skill kibomlik, a subagentek a telepített `agent.md`-ből indulnak; a `stream-json` lépésenként adja az eszköz-hívásokat, a záró `result` esemény a státuszt és a `denied_actions` tömböt. **A kilépő kód nem verdikt:** egy engedély nélküli eszköz-hívás `exit 0` és `"status":"SUCCESS"` mellett elmarad, csak a `denied_actions` jelzi (a CI-ág ilyenkor megáll); `"status":"ERROR"` `exit 0`-val is jött már; a futás közbeni szolgáltatói hiba (`402`, `429`, `503`) `exit 3` és egy `AGY_ERROR` sor a stderr-en (`retryable` mezővel); érvénytelen modell `exit 1`. **Az engedélyek** a futtató felhasználói `settings.json`-jában élnek (a projekt-szintű engedélyt a CLI nem a repóból olvassa): `command(<előtag>)` szavanként illesztett előtag, csillag nélkül — egy script teljes parancs-előtaggal szűkíthető, egy csupasz értelmező (`python3`) tetszőleges kódot engedne; összetett parancsnál (`&&`, `||`, `|`) minden tagnak kell szabály, a `cd` tagot nem illeszti; `write_file(<mappa>)` mappa-előtag; a **fájlba irányítást** (`>`, heredoc) előtagos szabály nem engedi (a `/dev/null`-ba irányítást és a `2>&1`-et igen); a `command(*)` viszont **minden** parancsot enged, a fájlba irányítást és a `$(…)`-t is, és a mellette álló `write_file(<mappa>)` a shell-írást nem korlátozza; a `settings.json` `"toolPermission": "always-proceed"` értéke mindent enged, mint a `--dangerously-skip-permissions` (mérve 2026-10-10, `agy` 1.3.3). A hitelesítés (`GEMINI_API_KEY` + `modelProvider`, vagy tokenfájl), a szabálylista és a hibakeresés: [CICD](centralized-ci.md). Az **IDE-bináris** (`antigravity chat`, 1.107.0) GUI chat-sessiont nyit, CI-ben nem használható — a 2026-09-22-i „nincs headless mód” mérés arra szólt. **A lokális használatot ez nem érinti:** az interaktív Antigravity felületen a keret minden fázisa fut.
 
-### 18.1.1 Tervezési és naplózási folyamat (Planning Mode)
+### Tervezési és naplózási folyamat (Planning Mode)
 Az ágens a saját belső alkalmazásmappájában (`~/.gemini/antigravity-cli/brain/`) naplóz, így ezek a fájlok nem szennyezik a projekt Git repository-ját:
 * **Tervezési szakasz:** `implementation_plan.md` tervfájl, jóváhagyásra várva.
 * **Végrehajtási szakasz:** `task.md` teendőlista.
 * **Validációs szakasz:** `walkthrough.md` összegzés.
 
-### 18.1.2 Jogosultságok kezelése (Permissions)
+### Jogosultságok kezelése (Permissions)
 * **Fájlmódosítások:** a Trusted Workspace-en belül engedélyezett.
 * **Külső parancsok:** futtatás előtt manuális megerősítést igényelnek (`Ask` mód).
 * **Delegálás:** `/permissions` vagy `/config` (Allow), `--dangerously-skip-permissions` (session), vagy `~/.gemini/antigravity-cli/settings.json` (globális).
 
-### 18.1.3 Skillek és Ágensek indítása (TUI használat)
+### Skillek és Ágensek indítása (TUI használat)
 Az integrációs script lefutása után az Antigravity felületén kétféleképpen is elindíthatod az egyes fázisok skill-jeit:
 * **Slash parancsok:** Minden betöltött skill automatikusan egyedi slash paranccsá válik a promptban. A parancs neve a `SKILL.md` frontmatterében megadott `name` mezőből származik (sorszám nélkül). Például a 05-ös fázis indításához egyszerűen írd be:
   ```
@@ -89,31 +95,29 @@ Az integrációs script lefutása után az Antigravity felületén kétfélekép
 * **Interaktív választómenü:** A `/skill` (vagy `/skills`) parancs beírásával egy vizuális menü ugrik fel a terminálban, ahonnan a nyilakkal (`↑/↓`) kiválaszthatod és az `enter` billentyűvel életre hívhatod a kívánt fázist.
 * **Egyedi ágensek listázása:** A `/agens` (vagy `/agent`) paranccsal tekintheted meg a regisztrált, egyedileg konfigurált subagenteket.
 
-## 18.2 Codex CLI (OpenAI)
+## Codex CLI (OpenAI)
 
 Ha a **Codex CLI**-t használod, a telepítő két különböző helyre dolgozik, mert a Codex az agenteket és a skilleket eltérő formátumban/helyen várja:
 
 1. **Subagentek → `.codex/agents/<név>.toml`.** A Codex subagentek **TOML**-fájlok (nem markdown). A telepítő a markdown agent-definíciókat automatikusan TOML-ra fordítja, és kitölti:
    * `name`, `description` (az agent `role`-jából), `developer_instructions` (a teljes agent-prompt);
    * `model` és `model_reasoning_effort` — ezek **natívan hatnak** (a fájlban megadott érték elsőbbséget élvez a spawn-/`[agents]`-default/parent érték felett);
-   * `sandbox_mode = "read-only"` a read-only agenteknél (`analyzer`, `researcher`, `doc-sync-planner`).
+   * `sandbox_mode = "read-only"` a read-only agenteknél (`as-analyzer`, `as-researcher`, `as-doc-sync-planner`).
    * Futás közben a subagentek a `/agent` paranccsal listázhatók, illetve válthatsz közöttük.
-2. **Skillek → `.agents/skills/as-<név>/SKILL.md`.** A Codex a **projekt-szintű** skilleket a `.agents/skills/` mappából olvassa (a `.codex/skills` csak legacy, user-szintű hely — projekt-szinten nem található meg). A skillek slash-parancsként érhetők el (pl. `/as-analyze`).
+2. **Skillek → `.agents/skills/as-<név>/SKILL.md`.** A Codex a **projekt-szintű** skilleket a `.agents/skills/` mappából olvassa (a `.codex/skills` csak legacy, user-szintű hely — projekt-szinten nem található meg). **A Codex a skillt `$`-ral hívja**: `$as-analyze` (a `$as-` beírására a felület felkínálja a skilleket). A `/as-analyze` alakot a Codex ismeretlen parancsnak veszi („Unrecognized command”) — mérve, `codex-cli` 0.147.0, interaktív munkamenetben. Ezért a Codex-telepítésben a skillek és a subagentek szövege, valamint a scriptek által kiírt következő lépés is `$as-…` alakú; a dokumentáció többi része a többi platform `/as-…` alakját mutatja.
 
-> ⚠️ **Codex ↔ Antigravity kölcsönös kizárás.** A `.agents/skills/` mappát **a Codex ÉS az Antigravity is használja**, ezért egy projektbe a kettő közül gyakorlatilag csak az egyik telepíthető. A telepítő ezt figyeli: a platform kiválasztásakor előre figyelmeztet, és ha a másik platform már jelen van (`.codex/agents/` ↔ `.agents/agents/`), a telepítés előtt rákérdez, folytatod-e.
+> ⚠️ **Codex ↔ Antigravity kölcsönös kizárás.** A `.agents/skills/` mappát **a Codex ÉS az Antigravity is használja**, ezért egy projektbe a kettő közül gyakorlatilag csak az egyik telepíthető. A telepítő ezt figyeli: a platform kiválasztásakor előre figyelmeztet, és ha a másik platform már jelen van (`.codex/agents/` ↔ `.agents/agents/`), a telepítés előtt rákérdez, folytatod-e. Ha folytatod, a felülírt `.agents/skills/` utak kikerülnek a másik platform fájllistájából (`alespec-install.json`): annak eltávolítása nem törli őket, a `/as-version --verify`-ja hiányzónak mutatja őket, és a saját újratelepítése visszahozza a saját változatát.
 
 ---
 
-## 18.3 GitHub Copilot (CLI és VS Code)
+## GitHub Copilot (CLI és VS Code)
 
 Ha a **GitHub Copilotot** használod, a telepítő a skilleket és a subagenteket külön helyre írja:
 
 1. **Skillek → `.github/skills/as-<név>/SKILL.md`.** A Copilot a skill-mappát csak a leírásával (`description`) indexeli, és a skill törzsét akkor tölti be, amikor meghívod. A hívás neve a skill frontmatterének `name` mezője (pl. `/as-write-spec`), a mappanév nem számít. A hívás `/as-…` — a CLI-ben és a VS Code Chatben is.
-2. **Subagentek → `.github/agents/<név>.agent.md`.** A skill a subagentet a nevén indítja (pl. `researcher`).
+2. **Subagentek → `.github/agents/<név>.agent.md`.** A skill a subagentet a nevén indítja (pl. `as-researcher`).
 
 **Modellek.** A Copilot a `SKILL.md` `model` mezőjét **nem** veszi figyelembe: a fázis-skill a munkamenet modelljén fut (`--model`, `/model`). Az `.agent.md` `model` mezője viszont hat — a subagentek a `models.json` `copilot` blokkjában megadott modellen futnak.
-
-> ⚠️ **Régi telepítés frissítése.** A keret korábbi Copilot-telepítése a skilleket `.github/instructions/as-*.instructions.md` utasításfájlként írta ki. Ezeket a Copilot minden munkamenetbe statikusan betölti, és együtt túllépik a modellek kontextus-keretét: a CLI el sem indul („Static system messages and tool definitions exceed the model's usable context budget”). Újratelepítéskor a telepítő ezeket a fájlokat eltávolítja (a saját, nem a keret által írt utasításfájljaidhoz nem nyúl), a végén pedig a `copilot instruction list` kimenetével ellenőrzi, hogy nem maradt-e statikusan betöltött keretfájl.
 
 > ⚠️ **A Copilot más platformok skill-mappáit is olvassa** (`.claude/skills/`, `.agents/skills/`). Ha ugyanaz a skill-név a `.github/skills/` alatt is áll, a Copilot-telepítésé nyer. Ha viszont a projektben csak egy másik platform (Claude Code, Codex, Antigravity) van telepítve, a Copilot annak a skilljeit veszi fel — egy másik scripts-mappával és a Copilot-ágensek nélkül. **Copilothoz a Copilot-telepítés kell**; egy másik platform telepítése nem helyettesíti, és a keret ezt nem ellenőrzi.
 

@@ -11,8 +11,9 @@ output:
 prev: as-add-cycles
 next: as-write-code-plan
 subagents:
-  - "agents/researcher.md"
+  - "agents/as-researcher.md"
 scripts:
+  - "scripts/phase-commit.py"
   - "scripts/analyze-gate-check.py"
   - "scripts/write-scope-check.py"
 shared:
@@ -25,6 +26,7 @@ shared:
   - "shared/quality-check-spec.md"
   - "shared/fix-mode-spec.md"
   - "shared/subagent-missing.md"
+  - "shared/questions.md"
 ---
 # 02 — Spec írás
 <!-- INCLUDE:lang/output-language.md#output-language -->
@@ -60,8 +62,7 @@ Ez a folyamat **2. fázisa (0–9)**: 0-init · 1-ciklusok · **2-spec ←** · 
 
 2. **Branch-ellenőrzés (a branch a 01-ben jött létre — BD1):** a ciklus feature branch-ét már a **01-add-cycles** fázis létrehozta `main`-ről; a 02 **nem** nyit új branch-et. Verziókezelő mellett:
    - `git branch --show-current` → ha már a ciklus feature branch-én vagy, folytasd itt.
-   - Ha egy másik branch-en vagy, de a ciklusé létezik → válts rá: `git switch feature/cycle-<cycle-name>` (a `conventions.md` `## <sec:cv_git_conventions>` **<field:f_branch_naming>** szerinti névvel).
-   - **Fallback** (ha a ciklus branch-e valamiért nem létezik — pl. régi flow vagy megszakadt 01): a branch-nyitó preflight (friss, tiszta `main`) után hozd létre: `git switch -c feature/cycle-<cycle-name>`. Ez kivétel, nem a főszabály — normál esetben a 01 már létrehozta.
+   - Ha egy másik branch-en vagy, vagy a ciklus ága valamiért nem létezik (régi flow, megszakadt 01): `python3 <platform-scripts-mappa>/cycle-open.py --create <a ciklus mappájának neve> --json` — meglévő ciklusmappához a script nem számol, csak a konvenció szerinti ágra vált, vagy ha nincs, megnyitja (a branch-nyitó preflight után, friss, tiszta `main`-ről). Ez kivétel, nem a főszabály — normál esetben a 01 már létrehozta.
    - **No-VCS ágon** (a `conventions.md` szerint nincs verziókezelő) ez a lépés kimarad.
 
    A spec, plan, tasks fájlok és a schema artifaktumok mind erre a branch-re kerülnek.
@@ -131,7 +132,7 @@ A tapasztalat szerint a spec-be leggyakrabban **környezeti koordináták és el
 4. **Jelezd a felhasználónak**, mit helyeztél át — soronként vagy tételenként, egy tömör listában. Ez a spec tartalmának látható csökkentése, ezért nem történhet csendben.
 5. Ha bizonytalan vagy, hogy egy tétel szerződés-e vagy koordináta, **ne dönts magadtól** — vedd fel kérdésként a `spec-questions.md`-be.
 
-> **Miért nem hagyhatjuk a spec-ben „biztos, ami biztos" alapon?** Mert a `plan.md`-nek **önhordónak** kell lennie: a `test-runner` subagent kizárólag a `plan.md`-t olvassa, a spec-et nem. Egy spec-ben hagyott URL vagy parancs **soha nem fog lefutni** — csak azt a hamis benyomást adja, hogy dokumentálva van. Az áthelyezés tehát nem formalitás, hanem az, ami az infót egyáltalán végrehajthatóvá teszi.
+> **Miért nem hagyhatjuk a spec-ben „biztos, ami biztos" alapon?** Mert a `plan.md`-nek **önhordónak** kell lennie: az `as-test-runner` subagent kizárólag a `plan.md`-t olvassa, a spec-et nem. Egy spec-ben hagyott URL vagy parancs **soha nem fog lefutni** — csak azt a hamis benyomást adja, hogy dokumentálva van. Az áthelyezés tehát nem formalitás, hanem az, ami az infót egyáltalán végrehajthatóvá teszi.
 
 ---
 
@@ -168,6 +169,7 @@ A `specs/cycle-NN-<cycle-name>/cycle-design-input.md` a **felhasználó saját, 
 
 **<field:f_status>:** \`<status:draft>\` | \`<status:open_questions>\` | \`<status:ready_for_plan>\`
 **<field:f_reference_impl>:** — _(ha a ciklus egy meglévő, régi rendszert portol vagy vált ki: a referencia forrása; különben —)_
+**<field:f_gate>:** _<a spec két gépi ellenőrzésének eredménye a lezáráskor — a fázis írja a jóváhagyás után, pl. `analyze-gate-check --paths-only, --temp-only — PASS (2026-09-01)`>_
 
 ## <sec:objective>
 
@@ -228,9 +230,15 @@ _A **teszt-szintek** (unit / integrációs / E2E) megnevezése rendben van, ha a
 
 _Ha létezik `specs/test-conventions.md`: a 2./3. szekció azon tételei, amelyeket ez a ciklus elfogadási feltételként vállal — **viselkedés-szinten**, a tétel ID-jára hivatkozva (pl. „I01 — a token-csere a `<scope>` scope-pal 200-at ad"). Parancs, tesztfájl-útvonal és eszköznév ide nem kerül (TC1). A ciklus által **érvénytelenített** baseline tételeket a szekció végén explicit írd ki._
 
+## <sec:spec_assumptions>
+
+_A kis, alacsony hatású pontok javasolt alapértéke — amit a felhasználó **egy kérdésben, tételesen** hagy jóvá (`mind ok`, vagy a sorszámok szerint: „FT-02 nem, 60 mp”). Soronként egy, mindegyik egy mondat indokkal; a jóváhagyott sor `[x]`. Az elvetett vagy meg nem válaszolt feltevés rendes kérdés lesz a `spec-questions.md`-ben — a hallgatás nem jóváhagyás. Ha nincs feltevés, a szakasz ezt mondja ki._
+
+- [ ] FT-01 — <javasolt alapérték> — <egy mondat indok>
+
 ## <sec:risks>
 
-_Mi sülhet el rosszul? Milyen feltételezéseken alapul a spec? Elfogadott POC korlátok, nyitott technikai kockázatok._
+_Mi sülhet el rosszul? Elfogadott POC korlátok, nyitott technikai kockázatok. (A spec feltevései a `<sec:spec_assumptions>` szakaszban, jóváhagyva.)_
 
 ## <sec:spec_temp_structures>
 
@@ -263,7 +271,7 @@ _Ellenőrizhető, pipálható feltételek. Minden pont legyen konkrét és egyé
 ## Kontextus betöltési szabályok
 
 - Csak azt olvasd be, ami a spec megírásához feltétlenül szükséges.
-- Ha egy bonyolult meglévő modult vagy logikát kell megértened, hívd a `researcher` subagentet (Mód B) a kutatáshoz. A subagent csak az összefoglalót adja vissza — a nyers fájltartalom nem kerül be a fő kontextusba.
+- Ha egy bonyolult meglévő modult vagy logikát kell megértened, hívd az `as-researcher` subagentet (Mód B) a kutatáshoz. A subagent csak az összefoglalót adja vissza — a nyers fájltartalom nem kerül be a fő kontextusba.
 
 <!-- INCLUDE:shared/subagent-missing.md -->
 
@@ -324,7 +332,7 @@ A kérdések felfedezéséhez menj végig az alábbi **10 kategórián**, és ah
 9. **Observability** — naplózás, metrika, trace. (pl. „Mit kell naplózni a flow-ban korrelációhoz?")
 10. **Egyéb** — minden, ami a fentiekbe nem fér be, de tisztázandó.
 
-Ez csak a **kérdés-felfedezés segédlete** — a meglévő `spec-questions.md` flow változatlan.
+Ez csak a **kérdés-felfedezés segédlete** — a kérdések sorrendjét nem a kategória adja, hanem a kérdezési kör szabálya (a *Nyitott kérdések kezelése* alatt); a meglévő `spec-questions.md` flow változatlan.
 
 ---
 
@@ -336,28 +344,34 @@ A `spec-questions.md` a spec fázis kérdés-nyilvántartója. **Minden felmerü
 
 ### spec-questions.md struktúra
 
-Ha még nem létezik, hozd létre a `specs/cycle-NN-<cycle-name>/` mappában:
+Ha még nem létezik, hozd létre a `specs/cycle-NN-<cycle-name>/` mappában, ezzel a címsorral, alatta a lenti kérdés-listával:
 
 ```md
-<!-- INCLUDE:lang/02-write-spec.md#spec-questions-struktura -->
+<!-- INCLUDE:lang/02-write-spec.md#spec-questions-cim -->
 ```
+
+<!-- INCLUDE:shared/questions.md#questions-form -->
 
 Az új kérdést mindig a lista végére fűzd, a következő szekvenciális `Knn` számmal.
 
 ### Státusz átmenetek (spec.md státusz mező)
 
 - Új spec indításakor: `<status:draft>`
-- Ha van legalább egy `[ ]` státuszú kérdés a `spec-questions.md`-ben: `<status:open_questions>`
-- Ha minden kérdés `[x]` státuszú és a minőségellenőrzés átment, és a user explicit megerősítette: `<status:ready_for_plan>`
+- Ha van legalább egy `[ ]` státuszú kérdés a `spec-questions.md`-ben, vagy egy `- [ ] FT` sor a `<sec:spec_assumptions>` szakaszban: `<status:open_questions>`
+- Ha minden kérdés és minden feltevés `[x]` státuszú és a minőségellenőrzés átment, és a user explicit megerősítette: `<status:ready_for_plan>`
 
 ### Iterációs szabályok
 
-1. Ha van `[ ]` státuszú kérdés a `spec-questions.md`-ben, tegyél fel **egyet**, és várd meg a választ. Ne zúdítsd rá egyszerre az összes kérdést a felhasználóra. **Minden alkalommal, amikor kérdést teszel fel vagy jóváhagyást/véleményezést kérsz, a válaszod végén kötelezően helyezz el egy közvetlen, kattintható markdown linket az érintett fájlokra (pl. `[spec-questions.md](file:///abszolút/útvonal/specs/cycle-NN-name/spec-questions.md)` formában).**
-2. Ha a kérdés megválaszolódott: jelöld `[x]`-szel a `spec-questions.md`-ben, írj mellé egy soros összefoglalót (`→ ...`), és vezessük át a döntést a `spec.md` megfelelő szekciójába.
+<!-- INCLUDE:shared/questions.md#questions-round -->
+
+1. Ha van `[ ]` státuszú kérdés a `spec-questions.md`-ben, tedd fel őket egy körben, a fenti sorrendben és plafonnal, és várd meg a választ. **Minden alkalommal, amikor kérdést teszel fel vagy jóváhagyást/véleményezést kérsz, a válaszod végén kötelezően helyezz el egy közvetlen, kattintható markdown linket az érintett fájlokra (pl. `[spec-questions.md](file:///abszolút/útvonal/specs/cycle-NN-name/spec-questions.md)` formában).**
+1/b. **Feltevések:** ha a `<sec:spec_assumptions>` szakaszban van `- [ ] FT` sor, ugyanebben az üzenetben, **egy** kérdésben, tételesen kérd a jóváhagyásukat (a sorokat a teljes szövegükkel sorold fel; `mind ok` = mindet jóváhagyja, vagy a sorszámok szerint: „FT-02 nem, 60 mp”). A jóváhagyott sor `[x]`. Az elvetett és a meg nem válaszolt sorból `Knn` kérdés lesz a `spec-questions.md`-ben (ha az elvetéskor a felhasználó értéket is adott, a kérdés azzal az értékkel lezárva), a sor pedig `[x] … → elvetve: Knn` alakot kap. Semmit nem döntesz el a felhasználó helyett: a feltevés csak a kérdezés alakja.
+1/c. **A nem kész deploy:** ha a belépő (`main-ahead-check.py --skill as-write-spec`) `⚠` sort írt a deployról (a dev deploy vagy a próba-telepítés `undecided`, `needed` vagy `planned`), az első kérdezési körbe vegyél fel **egy** kérdést a közös kérdés-alakban: *„A deploy még nincs kész (`<mező>: <állapot>`). Foglalkozzon-e vele ez a ciklus?”* — miért számít: amíg nincs kész, a telepítés hibája csak a ciklus végén vagy a merge után derül ki; lehetőségek: (a) most a projekt-beállításban döntitek el / írjátok le (`/as-project-setup deploy`), (b) ez a ciklus építi meg a telepítőt (akkor a spec hatókörébe kerül), (c) nem ebben a ciklusban; javaslat: (c), ha a ciklus nem érinti a telepítést, különben (a). A ciklus a deploy miatt nem áll meg; a válasz a spec megfelelő helyére kerül.
+2. Ha a kérdés megválaszolódott: jelöld `[x]`-szel a `spec-questions.md`-ben, írj mellé egy soros összefoglalót (`→ ...`), és vezessük át a döntést a `spec.md` megfelelő szekciójába. **A döntést a dokumentum helyére vezesd:** a válasz miatt érvénytelenné vált mondatot cseréld ki, ne írd mellé az újat; egy fogalom átnevezésénél az első előfordulásnál egyszer jelöld: „(korábban: X)”.
 3. Ha a válasz új kérdést nyit meg: azonnal vedd fel a `spec-questions.md` lista végére a következő `Knn` számmal, mielőtt folytatnád.
-4. Addig iterálj, amíg minden kérdés `[x]` státuszban van.
-5. Ha minden kérdés lezárt, futtasd le a minőségellenőrzést. Ha átment, **tedd fel a kérdést a felhasználónak**: <!-- INCLUDE:lang/02-write-spec.md#statusz-megerosites --> — Ne állítsd át a státuszt a megerősítés előtt. **A válasz végén helyezd el a `spec.md` közvetlen, kattintható linkjét.**
-6. Ha a felhasználó explicit megerősíti (pl. "igen", "kész", "mehet"), állítsd a `spec.md` státuszát `<status:ready_for_plan>`-re, **és azonnal commitolj** — lásd a lenti *Fázis-záró commit* szekciót (`<FÁZIS-TAG>` = `02-spec`). Megerősítés → státuszírás → commit: ez egyetlen lépéssor; az *írási határ ellenőrzése* (lent, WB3) a megerősítés után, a státuszírás előtt fut.
+4. Addig iterálj, amíg minden kérdés és minden feltevés `[x]` státuszban van.
+5. Ha minden kérdés és feltevés lezárt, futtasd le a minőségellenőrzést. Ha átment, **tedd fel a kérdést a felhasználónak**: <!-- INCLUDE:lang/02-write-spec.md#statusz-megerosites --> — Ne állítsd át a státuszt a megerősítés előtt. **A válasz végén helyezd el a `spec.md` közvetlen, kattintható linkjét.**
+6. Ha a felhasználó explicit megerősíti (pl. "igen", "kész", "mehet"), állítsd a `spec.md` státuszát `<status:ready_for_plan>`-re, a fejléc `**<field:f_gate>:**` sorába írd a két gépi ellenőrzés nyomát — `analyze-gate-check --paths-only, --temp-only — PASS (ÉÉÉÉ-HH-NN)`, csak ha a lezáráskor mindkettő `0`-t adott —, **és azonnal commitolj** — lásd a lenti *Fázis-záró commit* szekciót (`<FÁZIS-TAG>` = `02-spec`). Megerősítés → státuszírás → commit: ez egyetlen lépéssor; az *írási határ ellenőrzése* (lent, WB3) a megerősítés után, a státuszírás előtt fut.
 
 Minden iteráció indítható új kontextussal: elég a `spec.md` és a `spec-questions.md` aktuális állapota + ez a prompt. Újraindításkor olvasd be a `spec-questions.md`-t, és folytasd az első `[ ]` státuszú kérdéstől.
 
@@ -373,14 +387,14 @@ Minden iteráció indítható új kontextussal: elég a `spec.md` és a `spec-qu
 
 Ha az alábbiak bármelyike teljesül, **STOP — állj meg és ne lépj tovább**:
 
-- **Van `[ ]` státuszú kérdés a `spec-questions.md`-ben** — tegyél fel egyet a felhasználónak, várj a válaszra, majd folytasd. Ne tegyél fel több kérdést egyszerre.
+- **Van `[ ]` státuszú kérdés a `spec-questions.md`-ben** — tedd fel őket egy kérdezési körben (legfeljebb 5, hatás szerinti sorrendben), várj a válaszra, majd folytasd.
 - **A minőségellenőrzés hibát talált** — javítsd a hibát, majd futtasd újra. Ne állítsd `<status:ready_for_plan>`-re a státuszt, amíg nem ment át.
 - **A felhasználó megerősítése hiányzik** — a státusz `<status:ready_for_plan>`-re csak explicit megerősítés után állítható. Ne állítsd át kérdezés nélkül.
 - **A spec plan-tartalmú elemet tartalmaz** (pl. technológiaválasztás, implementációs részlet, konkrét fájlterv) — töröld, nem spec-be való.
 - **A státusz `<status:ready_for_plan>`, de a fázis-záró commit hiányzik** (VCS-es projekt, `git log -1 --oneline` nem a `cycle-NN: 02-spec` commitot mutatja) — először commitolj a *Fázis-záró commit* szerint, csak utána zárd le a fázist.
 - **A státusz már `<status:ready_for_plan>`** (és a commit megvan), **és nincs nyitott bemenet** — állj meg. (Nyitott bemenetnél a *Ha a dokumentumod már kész: újranyitás nyitott bemenetnél* szakasz szerint újranyitod.) Ne kezdj plan-t vagy task listát. Jelezd a felhasználónak a következő lépést és a fázis indító parancsát, például:
 <!-- INCLUDE:lang/02-write-spec.md#zaro-uzenet -->
-> **Helyezd el a `spec.md` közvetlen, kattintható linkjét** — a fázis saját mondatában, a `phase-close.py` kimenete **előtt**: a script kimenete a válasz vége, utána semmi.
+> **Helyezd el a `spec.md` közvetlen, kattintható linkjét** — a fázis saját mondatában, a `phase-commit.py` kimenete **előtt**: a script kimenete a válasz vége, utána semmi.
 
 
 ---
@@ -395,7 +409,7 @@ Ha az alábbiak bármelyike teljesül, **STOP — állj meg és ne lépj tovább
 
 A `<status:ready_for_plan>`-re váltás után **kötelező** git commit (`cycle-NN: 02-spec`) — az eljárást lásd a *Fázis-záró commit* szekcióban. Ne állítsd át a státuszt megerősítés nélkül.
 
-**Ha a spec `TMP-NN` sort deklarál, a lezáró commit a roadmapot is viszi:** a `specs/roadmap.md` `## <sec:roadmap_removal_items>` táblájába felvett sor(ok) miatt a lenti 3. lépés `git add`-ja mellé `git add specs/roadmap.md` is kell — a kivezetési tétel a létrehozás pillanatában, ugyanabban a commitban kerül a roadmapba, és a `--temp-only` kapu (`TMP4`) ezt méri.
+**Ha a spec `TMP-NN` sort deklarál, a lezáró commit a roadmapot is viszi:** a `specs/roadmap.md` `## <sec:roadmap_removal_items>` táblájába felvett sor(ok) miatt a `phase-commit.py` ezt a spec `TMP-NN` sorából maga méri, és a `specs/roadmap.md`-t is stage-eli — a kivezetési tétel a létrehozás pillanatában, ugyanabban a commitban kerül a roadmapba, és a `--temp-only` kapu (`TMP4`) ezt méri.
 
 <!-- INCLUDE:shared/write-boundary.md#wb-check -->
 

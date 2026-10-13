@@ -1,6 +1,28 @@
 #!/usr/bin/env python3
-"""Előrébb jár-e a fő branch a ciklus ágánál — a közös `context-check` blokk
-hívja minden fázis-skill elején, LLM nélkül.
+"""A fázis belépője — a közös `context-check` blokk hívja minden fázis-skill elején,
+LLM nélkül, egyetlen hívással. Négy vizsgálat, ebben a sorrendben:
+
+  1. a `conventions.md` formátum-jelölője (`Konvenciók formátuma: 2`): hiányzik vagy
+     régebbi → `exit 1`, a `/as-project-setup frissítés` (en: `update`) paranccsal.
+     Kivétel csak az `as-project-setup`; az `as-cycle-status` csak figyelmeztet.
+     Ez a lépés minden más kivétel ELŐTT fut (CI-ben, No-VCS-ben, a fő ágon is);
+  2. a felfüggesztett ciklus (`suspended.md` a ciklus mappájában) — ha a mappa ismert
+     (`--cycle`, vagy az ág nevéből) → `exit 1`, a `/as-synchronize-cycle` paranccsal.
+     Kivétel: `synchronize-cycle`; a `cycle-status` csak figyelmeztet. CI-ben és
+     No-VCS-ben is fut;
+  3. a skill szükséges nem-mag mezői (`doc_parsers.SKILL_REQUIRED_FIELDS`): egy
+     `undecided` szükséges mező → `exit 1`, a mezővel, a javaslattal és a
+     `/as-project-setup <szakasz>` paranccsal. A deploy nem állít meg: a `write-spec`
+     a nem kész deploy-állapotra (`undecided` · `needed` · `planned`) egy figyelmeztető
+     sort ír (`exit 0`), amelyet a `02` a kérdezési körébe visz;
+  4. csak ezek után a fő branch előresietése (a lenti `EXEMPT`, CI-, No-VCS- és
+     fő-ág-kilépéssel).
+
+Az `as-report-bug` csak az 1. lépést futtatja (egy felfüggesztett ciklusra is
+bejelenthető második hiba). Az 1–3. lépés a `--conventions` alapján fut (alap: a git
+gyökér, git nélkül a munkakönyvtár `conventions.md`-je).
+
+A 4. lépés — előrébb jár-e a fő branch a ciklus ágánál:
 
 Miért kell: ha a fő branch a ciklus futása közben előrement (egy másik ciklus
 beolvadt), a ciklus terve és kódja a régi alapon készül tovább, és a különbség
@@ -41,10 +63,11 @@ Felfüggesztés-mód (az `as-synchronize-cycle` A ága hívja, a jelölő törl�
     3 = nem dönthető el (nincs `suspended.md`, nincs benne ciklusnév, nincs roadmap)
 
 Kilépő kódok:
-  0 = nem jár előrébb · kivételes skill · CI-futás · No-VCS · a fő branch
+  0 = rendben (a 3. lépés deploy-figyelmeztetése mellett is) · nem jár előrébb · kivételes skill · CI-futás · No-VCS · a fő branch
       nem található · a `fetch` nem sikerült (figyelmeztetéssel) · az
       `as-cycle-status` (ott csak figyelmeztet)
-  1 = a fő branch előrébb jár: a kimenet a tény, a commitok és a parancs
+  1 = régi formátumú `conventions.md` · felfüggesztett ciklus · el nem döntött szükséges
+      mező · a fő branch előrébb jár: a kimenet a tény, a javaslat és a parancs
   2 = használati hiba
 """
 import argparse
@@ -55,7 +78,13 @@ import sys
 from pathlib import Path
 
 sys.dont_write_bytecode = True
-from lang_keys import fld, load_keys, ui  # noqa: E402
+from lang_keys import commands, fld, load_keys, ui  # noqa: E402
+from doc_parsers import (SKILL_REQUIRED_FIELDS, UNDECIDED_FIELDS, deploy_state,  # noqa: E402
+                         undecided_fields)
+
+CONVENTIONS_FORMAT = 2              # a mai `conventions.md` formátuma (a jelölő értéke)
+FORMAT_EXEMPT = {"project-setup"}   # ő vezeti át a régi formátumot
+SUSPENSION_EXEMPT = {"synchronize-cycle", "report-bug"}
 
 # A kivételek a skill normalizált nevével (`as-` és a fázisszám nélkül):
 EXEMPT = {
@@ -63,6 +92,7 @@ EXEMPT = {
     "merge", "merge-deploy-test",           # a ciklusvég maga hozza be
     "project-setup", "add-cycles",           # a branch-nyitó preflight méri
     "brainstorm", "report-bug", "export-doc", "run-tests",  # cikluson kívül
+    "small-change",                         # cikluson kívül, a fő branch-ről indul
 }
 WARN_ONLY = {"cycle-status"}                # nem áll meg, csak kijelzi
 
@@ -228,6 +258,71 @@ def check_suspension(args):
     return 1
 
 
+def conventions_path(explicit):
+    """A `conventions.md` útja: a `--conventions`, a git gyökér, vagy a munkakönyvtár."""
+    if explicit:
+        return Path(explicit)
+    top = out(["rev-parse", "--show-toplevel"], None)
+    return (Path(top) if top else Path.cwd()) / "conventions.md"
+
+
+def format_gate(skill, conventions):
+    """1. lépés — a formátum-jelölő. (kilépő kód | None a folytatáshoz)."""
+    if skill in FORMAT_EXEMPT or not conventions.is_file():
+        return None
+    value = field(conventions, "f_conventions_format")
+    m = re.match(r"`?(\d+)", (value or "").strip())
+    if m and int(m.group(1)) >= CONVENTIONS_FORMAT:
+        return None
+    warn_only = skill in WARN_ONLY
+    print(("⚠ " if warn_only else "⛔ ") + ui("mac_old_format", v1=fld("f_conventions_format"),
+                                              v2=CONVENTIONS_FORMAT, found=value or "—"))
+    return 0 if warn_only else 1
+
+
+def suspension_gate(skill, cycle_rel, root):
+    """2. lépés — a felfüggesztett ciklus. (kilépő kód | None)."""
+    if skill in SUSPENSION_EXEMPT or not cycle_rel:
+        return None
+    if not (root / cycle_rel / "suspended.md").is_file():
+        return None
+    warn_only = skill in WARN_ONLY
+    print(("⚠ " if warn_only else "⛔ ") + ui("mac_suspended", cycle=cycle_rel)
+          + "\n\n" + commands(f"    /as-synchronize-cycle input: @{cycle_rel}"))
+    return 0 if warn_only else 1
+
+
+def fields_gate(skill, conventions):
+    """3. lépés — a skill szükséges nem-mag mezői; a `write-spec` deploy-figyelmeztetése."""
+    if not conventions.is_file():
+        return None
+    text = conventions.read_text(encoding="utf-8")
+    if skill == "write-spec":
+        for name, value in deploy_state(text)["open"]:
+            print("⚠ " + ui("mac_deploy_open", v1=name, v2=value))
+    needed = SKILL_REQUIRED_FIELDS.get(skill, ())
+    hits = undecided_fields(text)
+    stops = [(k, hits[k]) for k in needed if k in hits]
+    if not stops:
+        return None
+    lines = ["⛔ " + ui("mac_undecided", skill=skill)]
+    for key, (name, cmd) in stops:
+        lines.append("  - " + ui("mac_undecided_item", v1=name,
+                                 cmd=f"/as-project-setup {UNDECIDED_FIELDS[key][0]}"))
+    lines += ["", ui("mac_undecided_tail")]
+    print("\n".join(lines))
+    return 1
+
+
+def known_cycle(explicit, root):
+    """A ciklus mappája a gyökérhez képest, ha ismert (a `--cycle`, vagy az ág neve)."""
+    if explicit:
+        return resolve_cycle(explicit, root, None)
+    branch = out(["rev-parse", "--abbrev-ref", "HEAD"], root)
+    rel = resolve_cycle(None, root, branch)
+    return None if rel.endswith(ui("mac_cycle_placeholder")) else rel
+
+
 def main():
     ap = argparse.ArgumentParser(description=ui("mah_h084"))
     ap.add_argument("--skill", help=ui("mah_h085"))
@@ -248,6 +343,25 @@ def main():
     if not skill:
         print(ui("mah_empty_skill"), file=sys.stderr)
         return 2
+
+    # 1–3. lépés: a belépő vizsgálatai — a kivételek, a CI és a No-VCS előtt.
+    conventions = conventions_path(args.conventions)
+    top = out(["rev-parse", "--show-toplevel"], None)
+    root = Path(top) if top else Path.cwd()
+    rc = format_gate(skill, conventions)
+    if rc:
+        return rc
+    if skill == "report-bug":
+        print(ui("mac_exempt", skill=args.skill))
+        return 0
+    rc = suspension_gate(skill, known_cycle(args.cycle, root), root)
+    if rc:
+        return rc
+    rc = fields_gate(skill, conventions)
+    if rc:
+        return rc
+
+    # 4. lépés: a fő branch előresietése.
     if skill in EXEMPT:
         print(ui("mac_exempt", skill=args.skill))
         return 0
@@ -312,7 +426,7 @@ def main():
     lines += [f"  - {l}" for l in log.splitlines()]
     if n > 5:
         lines.append(f"  - … (+{n - 5})")
-    lines += ["", ui("mac_recommend"), "", f"    /as-synchronize-cycle input: @{cycle}", ""]
+    lines += ["", ui("mac_recommend"), "", commands(f"    /as-synchronize-cycle input: @{cycle}"), ""]
     lines.append(ui("mac_warn_only") if warn_only else ui("mac_offer"))
     print("\n".join(lines))
     return 0 if warn_only else 1

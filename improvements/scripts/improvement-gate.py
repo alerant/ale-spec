@@ -13,6 +13,13 @@ Alparancsok:
 A `<lista>` lehet útvonal (`improvements/improvement-cycles/improve-list21.1.md`), fájlnév
 (`improve-list21.1.md`, `bugfix-2026-10-10-slug.md`) vagy rövid név (`list21.1`, `21.1`).
 
+A spec-kit átvétel körei (`list-speckit-0N`) külön mappában állnak
+(`improvements/improvement-cycles/spec-kit-analysis/improvement-cycles/improve-list-speckit-0N.md`),
+és nem a `/asdev-*` skillek, hanem a mappa `prompt.md`-je vezeti őket. A kapuk ugyanazok;
+a rövid név `list-speckit-0N` (vagy `speckit-0N`), a commit-tárgyak `docs: list-speckit-0N — …`.
+A `can-merge` itt a kör lezárhatóságát jelenti a közös `speckit-adoption` ágon. A `next-number`
+ezeket a köröket nem számolja.
+
 `can-implement`:
   - a fejléc `Végrehajtásra kész`, és a lista meg a `-tasks.md` a validáló commit óta nem
     változott (a validáló commit tárgya: `docs: improve-listNN — validálva…` vagy
@@ -43,10 +50,13 @@ import sys
 from pathlib import Path
 
 CYCLES_REL = "improvements/improvement-cycles"
+SPECKIT_REL = "improvements/improvement-cycles/spec-kit-analysis/improvement-cycles"
+SPECKIT_PROMPT = "improvements/improvement-cycles/spec-kit-analysis/prompt.md"
 STATUS_SCRIPT = "improvements/scripts/improvement-status.py"
 
 LIST_RE = re.compile(r"^improve-list(\d+(?:\.\d+)?)?\.md$")
 BUGFIX_RE = re.compile(r"^bugfix-(\d{4}-\d{2}-\d{2})-([a-z0-9-]+?)\.md$")
+SPECKIT_RE = re.compile(r"^improve-list-speckit-(\d{2})\.md$")
 STATUS_RE = re.compile(r"^>\s*\*\*Állapot:\*\*[ \t]*`([^`]+)`")
 TICK_RE = re.compile(r"^(\s*- \[)([ xX])(\].*)$")
 HEADER_LINES = 12
@@ -95,18 +105,40 @@ def next_number(root, under=None):
 def resolve_list(root, arg):
     p = Path(arg)
     cands = []
+    sk = re.fullmatch(r"(?:improve-)?(?:list-)?speckit-(\d{2})", arg)
     if p.suffix == ".md":
-        cands += [p if p.is_absolute() else root / p, root / CYCLES_REL / p.name]
+        cands += [p if p.is_absolute() else root / p, root / CYCLES_REL / p.name,
+                  root / SPECKIT_REL / p.name]
+    elif sk:
+        cands.append(root / SPECKIT_REL / f"improve-list-speckit-{sk.group(1)}.md")
     else:
         num = arg[4:] if arg.startswith("list") else arg
         cands.append(root / CYCLES_REL / ("improve-list.md" if num == "1" else f"improve-list{num}.md"))
         cands.append(root / CYCLES_REL / f"{arg}.md")
     for c in cands:
         if c.is_file():
-            if not (LIST_RE.match(c.name) or BUGFIX_RE.match(c.name)):
-                raise UsageError(f"`{c.name}` nem kör-lista (improve-listNN[.M].md vagy bugfix-<dátum>-<slug>.md)")
+            if not (LIST_RE.match(c.name) or BUGFIX_RE.match(c.name) or SPECKIT_RE.match(c.name)):
+                raise UsageError(f"`{c.name}` nem kör-lista (improve-listNN[.M].md, bugfix-<dátum>-<slug>.md "
+                                 f"vagy improve-list-speckit-0N.md)")
             return c.resolve()
-    raise UsageError(f"a lista nem található: `{arg}` (a keresés helye: {CYCLES_REL}/)")
+    raise UsageError(f"a lista nem található: `{arg}` (a keresés helye: {CYCLES_REL}/, {SPECKIT_REL}/)")
+
+
+def is_speckit(path):
+    return bool(SPECKIT_RE.match(path.name))
+
+
+def short_name(path):
+    """A lista neve a commit-tárgyakban: `improve-list21.1`, `bugfix-<slug>`, `list-speckit-0N`."""
+    m = SPECKIT_RE.match(path.name)
+    return f"list-speckit-{m.group(1)}" if m else path.stem
+
+
+def validate_hint(path):
+    """A következő lépés, ha a lista nincs validálva."""
+    if is_speckit(path):
+        return f"validálás ({short_name(path)}) — a menet: {SPECKIT_PROMPT}"
+    return f"/asdev-validate-improvement {path.name}"
 
 
 def tasks_of(path):
@@ -125,6 +157,8 @@ def validation_subject_prefixes(path):
     """A validáló commit tárgyának eleje: `docs: improve-list21.1 — validálva`; hibajavító
     listánál `docs: bugfix-<slug> — validálva` (a teljes fájlnév-töve is elfogadott)."""
     out = [f"docs: {path.stem} — validálva"]
+    if is_speckit(path):
+        out.insert(0, f"docs: {short_name(path)} — validálva")
     m = BUGFIX_RE.match(path.name)
     if m:
         out.insert(0, f"docs: bugfix-{m.group(2)} — validálva")
@@ -165,7 +199,7 @@ def validating_commit(root, path):
             break
     if h is None:
         raise Closed(f"{path.name}: nincs validáló commit (`{prefix}…`) — "
-                     f"előbb: /asdev-validate-improvement {path.name}")
+                     f"előbb: {validate_hint(path)}")
     # a lista útvonala a validáló commitban: a történetének (áthelyezésen át követve) első
     # olyan bejegyzése, amely a validáló commit őse vagy maga
     old_rel = None
@@ -258,7 +292,7 @@ def can_implement(root, path):
     if st not in ("Végrehajtásra kész", "Végrehajtás alatt"):
         raise Closed(f"{path.name}: a státusz `{st}` — a végrehajtás csak `Végrehajtásra kész` "
                      f"(vagy megszakadás után `Végrehajtás alatt`) listán indul; "
-                     f"előbb: /asdev-validate-improvement {path.name}")
+                     f"előbb: {validate_hint(path)}")
     commit, paths = validating_commit(root, path)
     short = git(root, "rev-parse", "--short=7", commit).stdout.strip()
     for rel, old_rel in paths.items():
@@ -271,11 +305,11 @@ def can_implement(root, path):
             continue
         if st == "Végrehajtásra kész":
             raise Closed(f"{rel}: a validáló commit (`{short}`) óta változott — "
-                         f"újra kell validálni: /asdev-validate-improvement {path.name}")
+                         f"újra kell validálni: {validate_hint(path)}")
         why = execution_only_diff(old, new)
         if why:
             raise Closed(f"{rel}: a validáló commit (`{short}`) óta nem csak a végrehajtás nyomai "
-                         f"változtak — {why}; újra kell validálni: /asdev-validate-improvement {path.name}")
+                         f"változtak — {why}; újra kell validálni: {validate_hint(path)}")
     q = open_questions(path)
     if q:
         raise Closed("nyitott kérdés:\n  " + "\n  ".join(q))
@@ -285,7 +319,8 @@ def can_implement(root, path):
 def can_merge(root, path):
     st = status_of(path)
     if st != "Végrehajtás kész":
-        raise Closed(f"{path.name}: a státusz `{st}` — beolvasztani csak `Végrehajtás kész` kört lehet")
+        what = "lezárni" if is_speckit(path) else "beolvasztani"
+        raise Closed(f"{path.name}: a státusz `{st}` — {what} csak `Végrehajtás kész` kört lehet")
     t = tasks_of(path)
     if not t.is_file():
         raise Closed(f"{t.name} hiányzik")
@@ -344,7 +379,7 @@ def green_test_run(root, path):
     hint = ("; ".join(reasons[:3]) + " — ") if reasons else ""
     raise Closed(f"{hint}nincs zöld keret-teszt futás erre a listára az ág mai állapotán; futtasd: "
                  f"python3 tests/run-framework-test.py --auto --plan "
-                 f"improvements/improvement-cycles/{path.name}")
+                 f"{path.relative_to(root).as_posix()}")
 
 
 def main():

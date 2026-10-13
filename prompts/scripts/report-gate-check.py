@@ -437,6 +437,10 @@ def main():
         print(ui("rg_no_cycle_dir", cycle=cycle), file=sys.stderr)
         return 2
 
+    # Az el nem döntött (`undecided`) teszt-riport: a kapu nem talál ki helyette értéket.
+    from doc_parsers import stop_if_undecided
+    if stop_if_undecided("test_report", conv):
+        return 2
     section = extract_section(conv.read_text(encoding="utf-8"))
     if section is None:
         print(ui("rg_no_section", conv=conv, p_SEC_REPORTING=_SEC_REPORTING), file=sys.stderr)

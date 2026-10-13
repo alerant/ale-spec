@@ -7,6 +7,7 @@ prerequisites:
 output:
   - "specs/cycle-NN-<cycle-name>/manual-test-plan.md — kézi tesztterv (<status:mtp_planned> vagy <status:mtp_as_built> módban)"
 scripts:
+  - "scripts/phase-commit.py"
   - "scripts/manual-test-gate-check.py — determinisztikus minőségi kapu"
 shared:
   - "shared/phase-commit.md"
@@ -33,7 +34,7 @@ Ez **nem fázis:** a `00–09` láncnak nem része, a ciklus státusz-láncához
 | Kimenet (MT4) | **Kizárólag** a `manual-test-plan.md`. Nincs eredményfájl, nincs végrehajtás-napló, a `07` és a `09` nem kapuz rá. |
 | Újrafuttatás (MT7) | Kérdés nélkül összefésül: a kézi tartalom megmarad, a generált szekciók frissülnek, a változás a <sec:mt_changelog>-ba kerül. |
 | Kapu (MT5) | `manual-test-gate-check.py` — determinisztikus. `exit 0` → commit; `exit 1` → javítás (max 2 kör); `exit 2` → STOP. |
-| Commit (MT9) | `cycle-NN: manual-test-plan`. **Hurok alatt path-scoped `git add`** — csak a `manual-test-plan.md`. |
+| Commit (MT9) | `cycle-NN: manual-test-plan`. A `phase-commit.py` commitol — **hurok alatt** csak a `manual-test-plan.md`-t. |
 
 ---
 
@@ -218,13 +219,13 @@ python3 <platform-scripts-mappa>/manual-test-gate-check.py specs/cycle-NN-<cycle
 
 A `<FÁZIS-TAG>` értéke: **`manual-test-plan`** — a commit üzenete tehát `cycle-NN: manual-test-plan`.
 
-> **⛔ Hurok-őr — kötelező eltérés a közös blokktól.** Ha a `tasks.md` `[analyze-loop]` vagy `[validate-loop]` markert visel, a 3. lépés `git add`-je **kizárólag** ez lehet:
->
-> ```bash
-> git add specs/cycle-NN-<cycle-name>/manual-test-plan.md
-> ```
->
-> **SOHA** ne stage-eld a ciklus mappáját és **soha** ne használj `-A`-t: a `07-validate` VD8 szabálya szerint a hurok alatt **nincs** köztes commit — a `test-report/`, a `DoD-NN` pipák és a javító-taskok szándékosan commitálatlanul állnak, és a `07` megszakadás-kezelése ebből ismeri fel, hogy megszakadt hurkot folytat. Egy naiv `git add specs/cycle-NN-<cycle-name>/` **elrántaná a lábát a `07` alól**. Ilyenkor a 4. lépés `git status --short` ellenőrzése is csak erre az egy fájlra vonatkozik.
+A hívás (a záró farok nélkül: ez a skill a saját mondatával zárul):
+
+```bash
+python3 <platform-scripts-mappa>/phase-commit.py --phase manual-test-plan --cycle specs/cycle-NN-<cycle-name>
+```
+
+> **⛔ Hurok-őr — a script tudja.** Ha a `tasks.md` `[analyze-loop]` vagy `[validate-loop]` markert visel, a script **kizárólag** a `manual-test-plan.md`-t stage-eli — a ciklus mappáját nem: a `07-validate` VD8 szabálya szerint a hurok alatt **nincs** köztes commit, a `test-report/`, a `DoD-NN` pipák és a javító-taskok szándékosan commitálatlanul állnak, és a `07` megszakadás-kezelése ebből ismeri fel, hogy megszakadt hurkot folytat. Marker nélkül a ciklus mappáját viszi. Kézi `git add` itt nincs.
 
 > **A közös blokk 2. lépése (státuszírás) itt a `manual-test-plan.md` SAJÁT `<field:f_status>` mezőjét jelenti** (`<status:mtp_planned>` / `<status:mtp_as_built>`) — **nem** a `spec.md` / `plan.md` / `tasks.md` státuszát. A ciklus státusz-láncához ez a parancs nem nyúl.
 

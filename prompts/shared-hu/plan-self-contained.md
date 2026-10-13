@@ -8,7 +8,7 @@
 |---|---|---|
 | `04-write-tasks` | **csak a `plan.md`-t** (a skill explicit tiltja a spec és a forrásfájlok újraolvasását) | spec, kódbázis |
 | `06-implement` | a `plan.md`-t + a `tasks.md`-t; a taskokból ide navigál vissza | spec |
-| `test-runner` (07/09) | a `plan.md` `<sec:testing_strategy>` és `<sec:regression_impact>` szekcióit | spec, `test-conventions.md` |
+| `as-test-runner` (07/09) | a `plan.md` `<sec:testing_strategy>` és `<sec:regression_impact>` szekcióit | spec, `test-conventions.md` |
 | `03b-write-test-plan` | a `plan.md` **kód-felét** + a spec teszt-szekcióját és `DoD`-ját | a kódbázist forrásfájl-azonosítás céljából |
 
 Ebből következik a szabály, amit **nem lehet felülbírálni**: **minden információnak, ami a fejlesztéshez, a teszteléshez vagy az ellenőrzéshez kell, fizikailag a `plan.md`-ben kell lennie.** Nem hagyható ki semmi lényeges arra hivatkozva, hogy „a spec-ben úgyis benne van", „a kódban látszik", „a `build.sh` tartalmazza" vagy „a beszélgetésben elhangzott". Ami nincs a plan-ben, az **nem létezik** a downstream fázisok számára — és nem fog lefutni, csak a dokumentáltság hamis benyomását adja.

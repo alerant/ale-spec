@@ -2,11 +2,11 @@
 """Analyze mechanikus kapu — a ciklus tervezési dokumentumainak GÉPIESEN
 eldönthető konzisztencia-ellenőrzései (05-analyze).
 
-Miért kell: az `analyzer` subagent hat kategóriája közül több ellenőrzés
+Miért kell: az `as-analyzer` subagent hat kategóriája közül több ellenőrzés
 tisztán szöveg-mintázat kérdése (hivatkozás-egyeztetés, marker-jelenlét,
 azonosító-duplikáció, kötelező táblák megléte). Ezeket LLM-mel futtatni
 drága ÉS megbízhatatlan: egy olcsóbb modell hol kihagy, hol hamisan riaszt.
-Ez a szkript ezt a réteget determinisztikussá teszi, így az analyzer a
+Ez a szkript ezt a réteget determinisztikussá teszi, így az as-analyzer a
 SZEMANTIKAI kategóriákra koncentrálhat (ambiguitás, alulspecifikáció,
 lefedettségi értelmezés, végrehajthatóság).
 
@@ -108,14 +108,15 @@ Mit ellenőriz:
                                        `Telepítést érint` mezője: jel mellett
                                        a hiánya vagy a `nem` Must fix; minden
                                        módban, ha a projekt a telepítést
-                                       kezeli (`kész` deploy vagy kimondott
-                                       `Próba-telepítés`); és az opcionális
+                                       kezeli (`ready` deploy, vagy a próba-
+                                       telepítés `ready` / `planned` /
+                                       `needed`); és az opcionális
                                        `A ciklus maga telepít: igen` mellett a
                                        `Telepítést érint: nem` ellentmondás
                                        (minden módban)
   DA2 a telepítés kipróbálása        — `Telepítést érint: igen` mellett a gépi
-                                       táblában `sandbox` sor (`homokozó` /
-                                       `helyi klaszter`), különben `package-smoke`
+                                       táblában `sandbox` sor (próba-cél:
+                                       `ready`), különben `package-smoke`
                                        sor (a projekt-tábla öröklött sora is);
                                        a teszt-félben (`--plan-only`, teljes)
   DA3 a smoke konfigurációja         — próba-cél nélkül és `Telepítést érint:
@@ -137,7 +138,7 @@ Mit ellenőriz:
                                        forrás ↔ KF1
   HT3 TLS-tesztek                     — minden sorhoz pozitív és negatív `TS-NN`
                                        (a teszt-félben)
-  PH3 van mit futtatni a ciklusvégen   — PR nélküli projektben, `kész` deploy
+  PH3 van mit futtatni a ciklusvégen   — PR nélküli projektben, `ready` deploy
                                        mellett a terv vagy a `conventions.md`
                                        állandó készlete ad `dev-test` sort,
                                        vagy a `Telepítés` alszakasz indokkal
@@ -166,6 +167,16 @@ Mit ellenőriz:
                                        (vesszővel több) vagy `—`. AT1/AT2 csak a
                                        `Piszkozat` / `Nyitott kérdések vannak`
                                        tervnél blokkol, egyébként figyelmeztet
+  DT1 döntés-tábla a tervben          — a `Kockázatok és döntési pontok`
+                                       alatt a `### Döntések és egyszerűbb
+                                       alternatívák` tábla megvan, a fejléce a
+                                       négy oszlop, legalább egy sora van (egy
+                                       kimondott „nincs” sor is elég)
+  DT2 új függőség → valódi sor          — ha az `Új függőségek` szakasz nem
+                                       „nincs”, a táblában nem csak a „nincs”
+                                       sor áll. DT1/DT2 az AT1-hez hasonlóan
+                                       csak a `Piszkozat` / `Nyitott kérdések
+                                       vannak` tervnél blokkol
   EV1 cél-környezet deklarálva         — a `Környezeti koordináták` szekcióban
                                        ott a `**Cél-környezet:**` mező
   EV2 kategóriánkénti `Környezet`      — a gépi futtatási tábla minden sora
@@ -312,7 +323,7 @@ from doc_parsers import split_cells, version_step_field, version_step_valid  # n
 
 class Findings:
     """Megállapítás-gyűjtő. A `must` tételek blokkolnak (exit 1), a `sugg`
-    tételek nem; az `inventory` sorok nem megállapítások, hanem az `analyzer`
+    tételek nem; az `inventory` sorok nem megállapítások, hanem az `as-analyzer`
     subagent BEMENETE — azért készíti a szkript, hogy az analyzernek ne kelljen
     a repóban `Grep`/`Glob`/`Read` köröket futtatnia (AG3)."""
 
@@ -475,7 +486,7 @@ def check_task_command_placeholders(tasks_text, f):
 # `nincs` — a hallgatás nem alapértelmezés), és minden `TMP-NN` sornak
 # a roadmap `## Kivezetési tételek` táblájában is ott a párja, KÉT IRÁNYBAN.
 # Amit gép nem dönt el — a spec bevezet ideiglenes szerkezetet, de `nincs`-et
-# deklarál —, az a `quality-check-spec` pontja és az `analyzer` szemantikai köre.
+# deklarál —, az a `quality-check-spec` pontja és az `as-analyzer` szemantikai köre.
 
 TMP_ID_RE = re.compile(r"^TMP-(\d{2,})$")
 ISO_DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
@@ -583,6 +594,26 @@ def check_dod(spec_text, f):
         f.add("D2", "02", ui("ag_dod_letter", n=n))
 
 
+OPEN_ASSUMPTION_RE = re.compile(r"^\s*[-*]\s*\[ \]\s*\**\s*(FT-\d+)")
+
+
+def check_open_assumptions(spec_text, f):
+    """FT1 — a `Feltevések (jóváhagyandó)` szakasz jóvá nem hagyott (`- [ ] FT-NN`) sora: a
+    spec így nem zárható le, a feltevést a felhasználó hagyja jóvá (a pipa csak utána)."""
+    inside, open_ids = False, []
+    for line in spec_text.splitlines():
+        if line.startswith("## "):
+            inside = sec("spec_assumptions") in line
+            continue
+        if inside:
+            m = OPEN_ASSUMPTION_RE.match(line)
+            if m:
+                open_ids.append(m.group(1))
+    if open_ids:
+        shown = ", ".join(open_ids[:8]) + (" …" if len(open_ids) > 8 else "")
+        f.add("FT1", "02", ui("ag_ft_open", n=len(open_ids), shown=shown))
+
+
 def check_required_tables(text, required, f, doc):
     for title, phase, why in required:
         if title not in text:
@@ -591,7 +622,7 @@ def check_required_tables(text, required, f, doc):
 
 
 # ── A1/A2/A3 — a 6. kategória (végrehajthatóság) GÉPIES rétege (AG3) ──────────
-# Ezek a checkek korábban az `analyzer` subagentben futottak, `Glob`/`Grep`
+# Ezek a checkek korábban az `as-analyzer` subagentben futottak, `Glob`/`Grep`
 # hívások sorozatával: futtatott artefaktumok létezése (6.a), plan-horgonyok
 # feloldása (6.g fájl-szintje), a dokumentum hangja minták (6.h). Egy teljes
 # analyze-futásban ez 20–50 SOROS tool-körfordulót jelentett, futásonként újra
@@ -607,7 +638,7 @@ ANCHOR_RE = re.compile(r"`((?:[\w.-]+/)*[\w.-]+\.[A-Za-z0-9]{1,5}):(\d{1,6})`")
 # Kemény padló (AV1): a forma önmagában elég a javaslathoz, tartalom-ítélet nélkül.
 VOICE_HARD_RE = re.compile(r"🔴|(?<![\w])TILOS|(?<![\w])Tilos(?![\w])")
 # Ítéletet igénylő minták: ezeket csak LELTÁRBA tesszük, a címzett szerint az
-# analyzer dönt (a szkript nem tudja, kinek szól a mondat).
+# as-analyzer dönt (a szkript nem tudja, kinek szól a mondat).
 VOICE_SOFT_RES = [
     re.compile(r"kötelező ellenőriz", re.IGNORECASE),
     re.compile(r"menj végig", re.IGNORECASE),
@@ -719,7 +750,7 @@ def check_executed_artifacts(plan_text, tasks_text, repo_root, f, plan_only=Fals
 
 def check_plan_anchors(plan_text, repo_root, f, cycle_dir=None):
     """A2 (6.g fájl-szintje) — a plan `path:sor` horgonyai feloldhatók-e, és a
-    horgonyzott sor SZÖVEGÉT is kiírjuk: így az analyzer a szimbólum-ítéletet
+    horgonyzott sor SZÖVEGÉT is kiírjuk: így az as-analyzer a szimbólum-ítéletet
     (meglévő vs. új) egyetlen tool-hívás nélkül meg tudja hozni."""
     seen = set()
     cycle_dir = cycle_dir or repo_root
@@ -762,7 +793,7 @@ def check_plan_anchors(plan_text, repo_root, f, cycle_dir=None):
 def check_artifact_voice(docs, f):
     """A3 (6.h) — a dokumentum hangja. A KEMÉNY PADLÓ (`🔴`, „Tilos") gépies:
     javaslat, tartalom-ítélet nélkül. A többi minta ítéletet igényel (kinek szól
-    a mondat?), ezért csak leltárba kerül, és az analyzer dönt róla."""
+    a mondat?), ezért csak leltárba kerül, és az as-analyzer dönt róla."""
     for doc, text, phase in docs:
         hard = soft = 0
         for lineno, line in enumerate(text.splitlines(), start=1):
@@ -783,7 +814,7 @@ def check_artifact_voice(docs, f):
 
 # ── C1–C5 + S3 — a lefedettségi lánc és a maradék gépies ellenőrzés (AG4) ─────
 # A lefedettségi mátrix ("melyik DoD-pontot melyik task fedi le") eddig az
-# `analyzer` legnagyobb MUNKA- és KIMENETI blokkja volt — miközben tranzitívan
+# `as-analyzer` legnagyobb MUNKA- és KIMENETI blokkja volt — miközben tranzitívan
 # zárt, tehát gépies:
 #
 #   DoD-NN (spec)
@@ -1271,7 +1302,7 @@ def check_deploy_config_source(plan_text, repo_root, f):
     a terv vagy egy `[P-…]` módosítást hivatkozik a telepítési sablonra / leíróra,
     vagy a cellában kimutatja, melyik fájl adja már át (`fájl` vagy `fájl:sor`).
     Hivatkozás nélkül a paraméter a csomagig nem jut el, és ez csak a `09`-ben,
-    a cél-környezetben derülne ki. A tartalmi párja az `analyzer` 6. kategóriája."""
+    a cél-környezetben derülne ki. A tartalmi párja az `as-analyzer` 6. kategóriája."""
     header, rows = config_lifecycle_table(plan_text)
     col = next((i for i, h in enumerate(header) if "dev deploy" in h.lower()), None)
     if col is None:
@@ -1346,9 +1377,11 @@ def deploy_signals(plan_text, conventions_path):
 
 
 def _deploy_gate_active(info):
-    """A `DA` szabályok csak akkor élnek, ha a projekt a telepítést kezeli: `kész`
-    deploy, vagy kimondott `Próba-telepítés` mód (bármelyik értékkel)."""
-    return bool(info) and (info["state"] == "deploy_ready" or info.get("trial_deploy") is not None)
+    """A `DA` szabályok csak akkor élnek, ha a projekt a telepítést kezeli: `ready` dev
+    deploy, vagy a próba-telepítés `ready` / `planned` / `needed` (az `undecided` és a
+    `not-needed` nem kapcsolja be)."""
+    return bool(info) and (info["state"] == "ready"
+                           or info.get("trial_status") in ("ready", "planned", "needed"))
 
 
 def check_deploy_affected(plan_text, conventions_path, f):
@@ -1405,19 +1438,19 @@ def check_self_deploys(plan_text, f):
 
 def check_deploy_trial_row(plan_text, conventions_path, f):
     """DA2 — `Telepítést érint: igen` mellett a gépi táblában a telepítés-kipróbáló sor:
-    `homokozó` / `helyi klaszter` módnál a `sandbox` kategóriájú sor (a próba-telepítés,
-    a projekt hookja), `nincs` / `még nincs kitalálva` módnál a `package-smoke` sor (a
-    telepítéshez hasonló helyi próba; a projekt-szintű tábla öröklött sora is elég)."""
+    próba-cél mellett (`Próba-telepítés állapota: ready`, a mód `sandbox` / `local-cluster`)
+    a `sandbox` kategóriájú sor (a próba-telepítés, a projekt hookja), minden más állapotnál
+    a `package-smoke` sor (a telepítéshez hasonló helyi próba; a projekt-szintű tábla
+    öröklött sora is elég)."""
     from doc_parsers import deploy_affected_field, parse_matrix
     info = _deploy_conventions(conventions_path)
     if not _deploy_gate_active(info) or deploy_affected_field(plan_text)["value"] != "yes":
         return
     cats = {(r.get("kategoria") or "").strip().strip("`").lower()
             for r in parse_matrix(plan_text, sec("machine_run_table"))}
-    trial = info.get("trial_deploy")
-    if trial in ("trial_sandbox", "trial_local_cluster"):
+    if info["trial_target"]:
         if "sandbox" not in cats:
-            f.add("DA2", "03b", ui("ag_no_sandbox_row", v1=fld('f_deploy_affected'), v2=fld('f_trial_deploy'), v3=st(trial), v4=sec('machine_run_table'), v5=st('phase_validate')))
+            f.add("DA2", "03b", ui("ag_no_sandbox_row", v1=fld('f_deploy_affected'), v2=fld('f_trial_deploy_mode'), v3=info["trial_mode"], v4=sec('machine_run_table'), v5=st('phase_validate')))
         return
     try:
         conv_cats = {(r.get("kategoria") or "").strip().lower()
@@ -1426,12 +1459,11 @@ def check_deploy_trial_row(plan_text, conventions_path, f):
     except (OSError, TypeError):
         conv_cats = set()
     if "package-smoke" not in cats | conv_cats:
-        mode = st(trial) if trial else "—"
-        f.add("DA2", "03b", ui("ag_no_package_smoke", v1=fld('f_deploy_affected'), v2=fld('f_trial_deploy'), mode=mode, v3=sec('machine_run_table')))
+        f.add("DA2", "03b", ui("ag_no_package_smoke", v1=fld('f_deploy_affected'), v2=fld('f_trial_deploy_status'), mode=info["trial_status"], v3=sec('machine_run_table')))
 
 
 def check_smoke_config(plan_text, conventions_path, repo_root, f):
-    """DA3 — próba-cél nélkül (`Próba-telepítés: nincs` / `még nincs kitalálva`) és
+    """DA3 — próba-cél nélkül (a próba-telepítés állapota nem `ready`) és
     `Telepítést érint: igen` mellett a `package-smoke` a telepítéshez hasonló
     konfigurációval fut: a terv `Smoke-konfiguráció` mezője megnevezi a fájlt és a lefedett
     paramétereket, és a KF1 minden telepítéskor beadott sora a listán van; ahol a kulcs a
@@ -1440,7 +1472,7 @@ def check_smoke_config(plan_text, conventions_path, repo_root, f):
     info = _deploy_conventions(conventions_path)
     if not _deploy_gate_active(info) or deploy_affected_field(plan_text)["value"] != "yes":
         return
-    if info.get("trial_deploy") in ("trial_sandbox", "trial_local_cluster"):
+    if info["trial_target"]:
         return
     name = fld("f_smoke_config")
     rows = kf_deploy_source_rows(plan_text)
@@ -1680,8 +1712,8 @@ def check_env_coordinates(plan_text, f):
     """C6 (KO1) — a `Környezeti koordináták` szekció a plan önhordóságának
     alapja: itt él minden konkrét érték (URL, port, indító parancs, példa REST
     hívás, teszt-user + jelszó, paraméter). Két gépies hibája van: placeholder
-    az érték helyén, és üres táblacella. Mindkettő azt jelenti, hogy a 04 és a
-    `test-runner` egy hiányzó adattal fut neki — ezért blokkol."""
+    az érték helyén, és üres táblacella. Mindkettő azt jelenti, hogy a 04 és az
+    `as-test-runner` egy hiányzó adattal fut neki — ezért blokkol."""
     body = section_body(plan_text, sec("environment_coords"))
     if not body.strip():
         return  # a szekció teljes hiányát az S1 jelezte
@@ -1729,7 +1761,7 @@ def check_rollback_state(tasks_text, f):
 
 def check_judgment_candidates(plan_text, tasks_text, f):
     """LELTÁR — a 6.b (szövegben ígért teszt) és 6.f (destruktív művelet)
-    JELÖLTJEIT a szkript szedi össze, hogy az analyzer ne szekciókat olvasson
+    JELÖLTJEIT a szkript szedi össze, hogy az as-analyzer ne szekciókat olvasson
     át célpont keresése végett, hanem egy listát ítéljen meg."""
     promises = 0
     for lineno, line in enumerate(plan_text.splitlines(), start=1):
@@ -1756,7 +1788,7 @@ def check_judgment_candidates(plan_text, tasks_text, f):
 # MÁR kidolgozott artefaktumot (OpenAPI-leíró, teljes payload, hibamátrix,
 # többlépéses teszt-forgatókönyv) az ágens „tervvé absztrahálja": összevonja a
 # lépéseket, a payloadot mezőnév-listára cseréli, a leírót „a spec részletesen
-# definiálja" mondattal helyettesíti. Ez adatvesztés — és mivel a `test-runner`
+# definiálja" mondattal helyettesíti. Ez adatvesztés — és mivel az `as-test-runner`
 # a spec-et NEM olvassa, ami itt kimarad, az nem fut le.
 #
 # Gépiesíthető rész: a spec kód-blokkjainak tartalma megjelenik-e a plan-ben
@@ -1880,7 +1912,7 @@ def check_test_section_volume(spec_text, plan_text, f):
 
 
 # ── T1–T6 — teszt-forgatókönyvek a planben (TS1–TS6) ─────────────────────────
-# Miért kell: a `plan.md` ÖNHORDÓ (TC1/a) — a `test-runner` és az `as-manual-test-plan`
+# Miért kell: a `plan.md` ÖNHORDÓ (TC1/a) — az `as-test-runner` és az `as-manual-test-plan`
 # is kizárólag ebből dolgozik. A `Tesztelési stratégia` szövege viszont hagyta, hogy
 # a fázis „nagy vonalakban" vegye át a spec teszteseteit: típus + érintett fájl, de
 # lépés, hívás és elvárt eredmény nélkül. A V2 ezt nem fogta meg, mert AGGREGÁLT
@@ -2054,7 +2086,7 @@ def check_planned_change_purpose(plan_text, f):
 # kötelező (előírás nélkül a kimondott „nincs előírt architektúra” mondattal);
 # AT2: rétegtábla mellett minden `[P-…]` bejegyzés `Réteg:` mezője a tábla egy
 # rétegneve (vesszővel több is) vagy `—`. A hívási irány és az alszakasz tartalma
-# NEM gépi — az az `analyzer` dolga.
+# NEM gépi — az az `as-analyzer` dolga.
 #
 # Átmenet: a már jóváhagyott terv nem bukhat el a keret frissítése miatt — a
 # terv státusza dönt. `Piszkozat` / `Nyitott kérdések vannak` (a 03a lezáró
@@ -2184,6 +2216,76 @@ def check_architecture(plan_text, conventions_path, f):
             bad = ", ".join(f"`{v}`" for v in unknown) or ui("ag_c025")
             report("AT2", "03", ui("ag_layer_unknown", v1=e['id'], v2=fld('f_layer'), bad=bad, v3=sec('cv_architecture'), allowed=allowed) + tail)
 
+
+# ── DT1 / DT2 — döntés-tábla a `Kockázatok és döntési pontok` alatt ──────────
+# Miért kell: a terv indokolatlan bonyolítását (új réteg, absztrakció, függőség,
+# az architektúrától eltérő hívás) semmi nem kérdezte — a minőségkapu csak az
+# eldöntetlen alternatívát tiltotta. A tábla minden ilyen `[P-…]`-hoz kimondja az
+# elvetett, egyszerűbb alternatívát és azt, miért nem elég; ha nincs ilyen, egy
+# kimondott „nincs” sor áll benne. A gép csak a MEGLÉTET méri (DT1: a tábla
+# megvan, a fejléce a négy oszlop, legalább egy sora van; DT2: új függőség mellett
+# nem csak a „nincs” sor áll benne); a tartalmát az `as-analyzer` ítéli meg.
+# Átmenet: ugyanaz, mint az AT1-nél — a már jóváhagyott terv csak figyelmeztet.
+
+DT_FIELDS = ("f_dt_decision", "f_dt_choice", "f_dt_simpler", "f_dt_why_not")
+
+
+def _dt_norm(cell):
+    return cell.strip().strip("`*_").strip().rstrip(".").strip().lower()
+
+
+def _new_dependencies_none(plan_text):
+    """Igaz, ha a `Új függőségek` szakasz nem sorol új függőséget (hiányzik, csak
+    sablon-szöveg áll benne, vagy kimondja: nincs)."""
+    body = _heading_body(plan_text, sec("new_dependencies"), level=2)
+    if body is None:
+        return True
+    lines = [l.strip() for l in body.splitlines()
+             if l.strip() and not l.strip().startswith("_")]
+    if not lines:
+        return True
+    text = _dt_norm(" ".join(lines))
+    nones = {_dt_norm(st("no_new_dependency")), _dt_norm(st("none_marker")),
+             _dt_norm(st("dt_none"))} | {_dt_norm(v) for v in AT_NONE_VALUES}
+    return text in nones or _dt_norm(st("no_new_dependency")) in text
+
+
+def check_decision_table(plan_text, f):
+    """DT1 — a döntés-tábla megléte és alakja; DT2 — új függőség mellett nem csak „nincs”."""
+    blocking = _at_blocking(plan_text)
+    report = f.add if blocking else f.suggest
+    tail = ("" if blocking else
+            ui("ag_c001", v1=_plan_status(plan_text) or '?'))
+    title = f"### {sec('decision_table')}"
+    cols = " | ".join(fld(k) for k in DT_FIELDS)
+    none = st("dt_none")
+    body = _heading_body(plan_text, sec("decision_table"), level=3)
+    rows = [r.strip() for r in (body or "").splitlines() if TABLE_ROW_RE.match(r)]
+    if body is None or not rows:
+        what = ui("ag_c012") if body is None else ui("ag_c013")
+        report("DT1", "03", ui("ag_dt_missing", what=what, title=title, v1=sec('risks_and_decisions'),
+                               cols=cols, none=none) + tail)
+        return
+    header, data = None, []
+    for row in rows:
+        if SEPARATOR_ROW_RE.match(row):
+            continue
+        cells = [c.strip() for c in split_cells(row.strip("|"))]
+        if header is None:
+            header = cells
+            continue
+        if any(_dt_norm(c) for c in cells):
+            data.append(cells)
+    expected = [_dt_norm(fld(k)) for k in DT_FIELDS]
+    if [_dt_norm(c) for c in (header or [])][:4] != expected:
+        report("DT1", "03", ui("ag_dt_header", title=title, cols=cols) + tail)
+        return
+    if not data:
+        report("DT1", "03", ui("ag_dt_empty", title=title, none=none) + tail)
+        return
+    real = [c for c in data if _dt_norm(c[0]) != _dt_norm(none)]
+    if not real and not _new_dependencies_none(plan_text):
+        report("DT2", "03", ui("ag_dt_only_none", title=title, none=none, v1=sec('new_dependencies')) + tail)
 
 # ── TS7 — spec-teszteset → `TS-NN` (a szerkezet-másolás ellen) ───────────────
 # Miért kell: egy éles ciklusban a plan a spec teszt-szekciójának SAJÁT
@@ -2706,7 +2808,7 @@ def check_run_table_categories(plan_text, conventions_path, f):
 
 
 def deploy_command(conventions_path):
-    """A `conventions.md` deploy-szakaszának parancsa, ha az állapota `kész`; különben
+    """A `conventions.md` deploy-szakaszának parancsa, ha az állapota `ready`; különben
     None. Ugyanaz az olvasó (`doc_parsers.deploy_state`), mint a `run-tests.py`-é."""
     from doc_parsers import deploy_state
     if not conventions_path or not Path(conventions_path).is_file():
@@ -2714,12 +2816,14 @@ def deploy_command(conventions_path):
     return deploy_state(Path(conventions_path).read_text(encoding="utf-8"))["command"]
 
 
-def deploy_under_construction(conventions_path):
+def deploy_being_built(conventions_path):
+    """Igaz, ha a dev deploy `needed` vagy `planned` — lesz, de még nincs kész: a
+    telepítőt építő ciklus tervében már állhat `dev-test` sor."""
     from doc_parsers import deploy_state
     if not conventions_path or not Path(conventions_path).is_file():
         return False
-    return deploy_state(Path(conventions_path).read_text(encoding="utf-8"))["state"] == \
-        "deploy_under_construction"
+    return deploy_state(Path(conventions_path).read_text(encoding="utf-8"))["state"] in \
+        ("needed", "planned")
 
 
 def check_run_table_cells(plan_text, f, tasks_text=""):
@@ -2782,9 +2886,9 @@ def check_run_table_phase(plan_text, f, plan_only=False, conventions_path=None):
             if has_deploy is None:
                 from doc_parsers import builds_deployer
                 has_deploy = bool(deploy_command(conventions_path)) or (
-                    deploy_under_construction(conventions_path) and builds_deployer(plan_text))
+                    deploy_being_built(conventions_path) and builds_deployer(plan_text))
             if not has_deploy:
-                f.add("PH1", "03", ui("ag_devtest_no_deploy", cat=cat, v1=st('phase_dev_test'), v2=sec('cv_deploy'), v3=fld('f_deploy_state'), v4=st('deploy_ready'), v5=st('deploy_under_construction'), v6=fld('f_builds_deploy')))
+                f.add("PH1", "03", ui("ag_devtest_no_deploy", cat=cat, v1=st('phase_dev_test'), v2=sec('cv_deploy'), v3=fld('f_deploy_state'), v4="ready", v5="needed` / `planned", v6=fld('f_builds_deploy')))
         if legacy:
             msg = (ui("ag_c027", cat=cat, v1=fld('f_phase'), v2=ui("ag_c2_empty") if not cell.strip() else ui("ag_c2_legacy", v1=cell.strip()[:20]), allowed=allowed, v3=st('phase_implement'), v4=st('phase_validate')))
             if plan_only:
@@ -3031,7 +3135,7 @@ def check_remote_validate_order(plan_text, conventions_path, f):
 # beolvasztás előtt, ahol a terv már csak drifttel változhat. Itt, a tervezés végén olcsó.
 # Nem minden ciklusban van mit a telepített rendszeren tesztelni: a `Telepítés`
 # alszakasz indokkal kimondhatja (`Dev-teszt: nincs — <indok>`), és akkor a health-check
-# a bizonyíték. Csak a hallgatás hiba. `under construction` deploy mellett nincs mit
+# a bizonyíték. Csak a hallgatás hiba. Nem kész deploy mellett nincs mit
 # telepíteni — a kapu semmit nem követel meg; PR-es úton a telepítés a projekt CI/CD-jéé.
 DEV_TEST_NONE_SEP_RE = re.compile(r"^\s*[—–:,-]+\s*")
 
@@ -3064,7 +3168,7 @@ def dev_test_declared_none(plan_text):
 
 
 def check_dev_test_presence(plan_text, conventions_path, f):
-    """PH3 — PR nélküli projektben, `kész` deploy mellett van mit futtatni a ciklusvégen."""
+    """PH3 — PR nélküli projektben, `ready` deploy mellett van mit futtatni a ciklusvégen."""
     if _pr_submission_on(conventions_path) or not deploy_command(conventions_path):
         return
     for row in table_rows(plan_text, sec("machine_run_table")):
@@ -3088,7 +3192,7 @@ def check_dev_test_presence(plan_text, conventions_path, f):
         f.add("PH3", "03b", ui("ag_ph3_no_reason", where=where, v1=fld('f_dev_test'), v2=st('dev_test_none')))
         return
     f.add("PH3", "03b",
-          ui("ag_ph3_nothing", v1=st('deploy_ready'), v2=st('phase_dev_test'), where=where, v3=fld('f_dev_test'), v4=st('dev_test_none')))
+          ui("ag_ph3_nothing", v1="ready", v2=st('phase_dev_test'), where=where, v3=fld('f_dev_test'), v4=st('dev_test_none')))
 
 
 # ── EV12 — a plan kimondja a ciklusvég telepítését ──────────────────────────────
@@ -4302,8 +4406,9 @@ def main():
             return 2
         f = Findings()
         check_temp_structures(read(spec_path), cycle, f)
+        check_open_assumptions(read(spec_path), f)
         if f.items:
-            print(f"TEMP-GATE (TMP1–TMP5): {len(f)} {st('must_fix')}\n")
+            print(f"TEMP-GATE (TMP1–TMP5, FT1): {len(f)} {st('must_fix')}\n")
             for code, phase, message in f.items:
                 print(ui("ag_item", code=code, phase=phase, message=message))
             return 1
@@ -4317,6 +4422,14 @@ def main():
             print(ui("ag_doc_missing", p=p, docs=docs), file=sys.stderr)
             return 2
 
+    # Az el nem döntött (`undecided`) mező, amelyet a terv kapuja olvas (az architektúra, a
+    # teszt-riport, a HTTPS): a kapu nem talál ki helyette értéket — a mező, a javaslat és a
+    # pótlás parancsa mellett `exit 2`.
+    from doc_parsers import stop_if_undecided
+    for key in ("architecture", "test_report", "https"):
+        if stop_if_undecided(key, Path(args.conventions)):
+            return 2
+
     spec_text, plan_text = read(spec_path), read(plan_path)
     # `--plan-only` módban (a TELJES plan kapuja, a 03b lezárása) a tasks-oldalt
     # üresként kezeljük: így a tasks.md-t igénylő checkek nem adnak hamis
@@ -4328,6 +4441,7 @@ def main():
 
     known_ids = check_plan_ids(plan_text, f)
     check_dod(spec_text, f)
+    check_open_assumptions(spec_text, f)
     check_required_tables(
         plan_text,
         REQUIRED_PLAN_CODE_TABLES if code_only else REQUIRED_PLAN_TABLES,
@@ -4399,6 +4513,7 @@ def main():
         check_task_test_refs(plan_text, tasks_text, f)
     check_planned_change_purpose(plan_text, f)
     check_architecture(plan_text, Path(args.conventions), f)
+    check_decision_table(plan_text, f)
     check_target_environment(plan_text, f, code_only=code_only)
     check_judgment_candidates(plan_text, tasks_text, f)
 

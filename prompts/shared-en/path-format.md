@@ -8,7 +8,7 @@
 | **Code and file reference** — affected component, planned change, `path:line` anchor, argument of a command | **relative to the root of the repo** | `src/token-store.ts`, `apps/web/src/index.ts:42`, `bash scripts/seed.sh` |
 | **Document link** — a markdown link to another document | **relative to the own directory of the file** (so that it is clickable) | `[spec.md](./spec.md)`, `[architecture](../../docs/architecture.md)` |
 
-**Why this way:** the commands run **in the root of the repo** (06-implement, 07-validate, `test-runner`), `git` and the helper scripts interpret the path the same way, and the mechanical gate of `05-analyze` (`A2`/`V1` check) **resolves the references to it**. A code reference of the form `../../src/app.ts` cannot be resolved in the gate and is wrong in the command — while for a *document link* the file-relative form is exactly the correct one, because that is what is clickable.
+**Why this way:** the commands run **in the root of the repo** (06-implement, 07-validate, `as-test-runner`), `git` and the helper scripts interpret the path the same way, and the mechanical gate of `05-analyze` (`A2`/`V1` check) **resolves the references to it**. A code reference of the form `../../src/app.ts` cannot be resolved in the gate and is wrong in the command — while for a *document link* the file-relative form is exactly the correct one, because that is what is clickable.
 
 **Forbidden in both cases:**
 - an **absolute path** (`/home/adam/repos/project/src/app.ts`, `C:\Users\...\src\app.ts`, `/mnt/c/...`) — machine specific, meaningless on another machine and in CI;

@@ -27,13 +27,15 @@ options:
 [rc=2]
 --- stdout
 --- stderr
-usage: alespec-version.py [-h] [--json] [--stamp CIKLUS] [--phase PHASE]
+usage: alespec-version.py [-h] [--json] [--verify] [--check] [--stamp CIKLUS]
+                          [--phase PHASE]
 alespec-version.py: error: unrecognized arguments: --no-such-option-xyz
 
 === .claude/scripts/alespec-version.py --help
 [rc=0]
 --- stdout
-usage: alespec-version.py [-h] [--json] [--stamp CIKLUS] [--phase PHASE]
+usage: alespec-version.py [-h] [--json] [--verify] [--check] [--stamp CIKLUS]
+                          [--phase PHASE]
 
 A telepített ale-spec verziója — a telepítő által írt `alespec-
 install.json`-ból.
@@ -41,6 +43,10 @@ install.json`-ból.
 options:
   -h, --help      show this help message and exit
   --json          a fájl nyers tartalma
+  --verify        a telepített keretfájlok összevetése a fájllistával
+                  (hiányzó, helyben módosított); exit 1, ha eltér
+  --check         van-e újabb kiadás (`v*` címke) a forrás repójában (`git ls-
+                  remote`); csak tájékoztat, exit 0
   --stamp CIKLUS  a ciklus mappája (`ale-spec.version`)
   --phase PHASE   a lezárt fázis neve a `--stamp` sorához
 --- stderr
@@ -199,6 +205,43 @@ options:
                         validate)
 --- stderr
 
+=== .claude/scripts/cycle-open.py --no-such-option-xyz
+[rc=2]
+--- stdout
+--- stderr
+usage: cycle-open.py [-h] (--next | --create NÉV) [--flow {quick-flow}]
+                     [--bugfix-for MM] [--jira JIRA]
+                     [--conventions CONVENTIONS] [--dry-run] [--json]
+                     [--fetch-timeout FETCH_TIMEOUT]
+cycle-open.py: error: one of the arguments --next --create is required
+
+=== .claude/scripts/cycle-open.py --help
+[rc=0]
+--- stdout
+usage: cycle-open.py [-h] (--next | --create NÉV) [--flow {quick-flow}]
+                     [--bugfix-for MM] [--jira JIRA]
+                     [--conventions CONVENTIONS] [--dry-run] [--json]
+                     [--fetch-timeout FETCH_TIMEOUT]
+
+Ciklusszám és ágnyitás — egy hívásban, LLM nélkül.
+
+options:
+  -h, --help            show this help message and exit
+  --next                a következő szabad ciklusszám, mellékhatás nélkül
+  --create NÉV          a ciklus neve (kebab-case), vagy egy meglévő
+                        ciklusmappa neve — a mappanév és az ág a konvenció
+                        szerint, és az ág megnyitása
+  --flow {quick-flow}   quick-flow ciklus (`cycle-NN_quick-flow_<név>`)
+  --bugfix-for MM       hibajavító ciklus az MM ciklushoz (`cycle-KK_bugfix-
+                        for-MM_<név>`)
+  --jira JIRA           a jegyszám, ha az ágnév-sablonban `<jira>` áll
+  --conventions CONVENTIONS
+                        a conventions.md útja (alap: a git gyökerében)
+  --dry-run             csak kiszámolja és kiírja, semmit nem hoz létre
+  --json                a kimenet JSON-ban
+  --fetch-timeout FETCH_TIMEOUT
+--- stderr
+
 === .claude/scripts/cycle-status.py --no-such-option-xyz
 [rc=1]
 --- stdout
@@ -313,15 +356,15 @@ DS22 Réteg 1 magkapu — determinisztikus, LLM-ítélet nélküli ellenőrzése
 (opcionális, `--spec-file`/`--plan-file` mellett fut): a spec.md kidolgozott
 technikai szerződései (config-tábla, log/esemény-séma, hibakód- tábla —
 ugyanaz a fogalom, mint a KX3-nál) és a plan.md `Környezeti koordináták` (KO1)
-táblája hajlamos NÉMÁN elveszni a doc-sync-nál: a `doc-sync-planner` „sebészi
-patch" elve (ne írj újra, csak a változó szekciót) tömörítésbe fordul, mert
-semmi nem kényszeríti ki a szó szerinti átvételt. A DS23/DS25 ugyanazt a
-horgony-kinyerő technikát használja, mint az `analyze-gate-check.py` V1
-checkje, csak a cél nem egyetlen fájl (plan.md), hanem a `docs-generated/`
-TELJES tartalma — a technikai szerződés elsődlegesen az `architecture.md`-be
-tartozik, de bárhol landolhat (pl. egy komponens-specifikus doksiban), a check
-csak azt méri, landolt-e valahol. Kilépő kód: 0 = minden kemény check PASS
-(DS23/DS25 küszöb felett), 1 = legalább egy FAIL.
+táblája hajlamos NÉMÁN elveszni a doc-sync-nál: az `as-doc-sync-planner`
+„sebészi patch" elve (ne írj újra, csak a változó szekciót) tömörítésbe
+fordul, mert semmi nem kényszeríti ki a szó szerinti átvételt. A DS23/DS25
+ugyanazt a horgony-kinyerő technikát használja, mint az `analyze-gate-
+check.py` V1 checkje, csak a cél nem egyetlen fájl (plan.md), hanem a `docs-
+generated/` TELJES tartalma — a technikai szerződés elsődlegesen az
+`architecture.md`-be tartozik, de bárhol landolhat (pl. egy komponens-
+specifikus doksiban), a check csak azt méri, landolt-e valahol. Kilépő kód: 0
+= minden kemény check PASS (DS23/DS25 küszöb felett), 1 = legalább egy FAIL.
 
 positional arguments:
   docs_dir              a docs-generated/ mappa útvonala
@@ -537,8 +580,8 @@ options:
                         JSON-mód: ennyi bukás után egy item nem javítható
                         (alap: 3 — két javítás után is visszajött)
   --failed-item NÉV     egy bukott item pontos neve (FAIL esetén ismételhető;
-                        test-runner szó szerinti neveivel, DoD esetén a DoD-NN
-                        azonosítóval)
+                        as-test-runner szó szerinti neveivel, DoD esetén a
+                        DoD-NN azonosítóval)
   --details DETAILS     rövid hibaleírás a FAIL bejegyzéshez (a futás szintjén
                         jelenik meg)
   --timestamp YYYY-MM-DD HH:MM
@@ -557,6 +600,37 @@ options:
                         globális backstop divergáló hurokra
   --status              read-only: kiírja a napló jelenlegi állapotát (utolsó
                         futás + számlálók), NEM naplóz
+--- stderr
+
+=== .claude/scripts/git-preflight.py --no-such-option-xyz
+[rc=2]
+--- stdout
+--- stderr
+usage: git-preflight.py [-h] [--json] [--cycle CYCLE]
+                        [--conventions CONVENTIONS] [--main MAIN]
+                        [--fetch-timeout FETCH_TIMEOUT]
+git-preflight.py: error: unrecognized arguments: --no-such-option-xyz
+
+=== .claude/scripts/git-preflight.py --help
+[rc=0]
+--- stdout
+usage: git-preflight.py [-h] [--json] [--cycle CYCLE]
+                        [--conventions CONVENTIONS] [--main MAIN]
+                        [--fetch-timeout FETCH_TIMEOUT]
+
+A branch-nyitó fázisok git-preflightja — a munkafa állapota egy hívásban, LLM
+nélkül.
+
+options:
+  -h, --help            show this help message and exit
+  --json                a kimenet JSON-ban (a fázisok ezt olvassák)
+  --cycle CYCLE         a saját ciklus: a mappa neve vagy útja, vagy egy ágnév
+                        (alap: a roadmap legutolsó nyitott ciklusa)
+  --conventions CONVENTIONS
+                        a conventions.md útja (alap: a git gyökerében)
+  --main MAIN           a fő branch neve (alap: a conventions.md `Fő branch`
+                        mezője, különben `main`)
+  --fetch-timeout FETCH_TIMEOUT
 --- stderr
 
 === .claude/scripts/lang_keys.py --no-such-option-xyz
@@ -759,6 +833,51 @@ options:
   --result {pass,stop}
   --cycle CYCLE
   --failure-description FAILURE_DESCRIPTION
+  --conventions CONVENTIONS
+--- stderr
+
+=== .claude/scripts/phase-commit.py --no-such-option-xyz
+[rc=2]
+--- stdout
+--- stderr
+usage: phase-commit.py [-h]
+                       --phase {01,01-repair,02,03a,03b,04,05,06,07,08,manual-test-plan,quick-flow-1,quick-flow-2,quick-flow-impl,report-bug-fix,report-bug-new,report-bug-presuspend,report-bug-suspend,synchronize-cycle,validate-quick-flow}
+                       [--cycle CYCLE] [--keep KEEP] [--add ADD]
+                       [--message MESSAGE] [--result {pass,stop}]
+                       [--failure-description FAILURE_DESCRIPTION] [--rerun]
+                       [--no-close] [--bugfix BUGFIX]
+                       [--conventions CONVENTIONS]
+phase-commit.py: error: the following arguments are required: --phase
+
+=== .claude/scripts/phase-commit.py --help
+[rc=0]
+--- stdout
+usage: phase-commit.py [-h]
+                       --phase {01,01-repair,02,03a,03b,04,05,06,07,08,manual-test-plan,quick-flow-1,quick-flow-2,quick-flow-impl,report-bug-fix,report-bug-new,report-bug-presuspend,report-bug-suspend,synchronize-cycle,validate-quick-flow}
+                       [--cycle CYCLE] [--keep KEEP] [--add ADD]
+                       [--message MESSAGE] [--result {pass,stop}]
+                       [--failure-description FAILURE_DESCRIPTION] [--rerun]
+                       [--no-close] [--bugfix BUGFIX]
+                       [--conventions CONVENTIONS]
+
+A fázis zárása egy hívásban: írási határ → titok-védelem → `cycle-status.md` →
+
+options:
+  -h, --help            show this help message and exit
+  --phase {01,01-repair,02,03a,03b,04,05,06,07,08,manual-test-plan,quick-flow-1,quick-flow-2,quick-flow-impl,report-bug-fix,report-bug-new,report-bug-presuspend,report-bug-suspend,synchronize-cycle,validate-quick-flow}
+                        a fázistábla egy sora
+  --cycle CYCLE         a ciklus mappája (specs/<ciklus>)
+  --keep KEEP           a felhasználó saját fájlja a ciklus mappáján kívül —
+                        az írási határ nem áll meg rajta, a commit nem viszi
+  --add ADD             amit csak a fázis tud: egy új fájl, amelyet a
+                        commitnak vinnie kell
+  --message MESSAGE     a commit üzenete, ahol a fázistábla ezt kéri
+  --result {pass,stop}
+  --failure-description FAILURE_DESCRIPTION
+  --rerun               a 08 újrafuttatása (az üzenet „(újrafuttatás)”
+                        végződést kap)
+  --no-close            a záró üzenet farka nélkül (a hurok feladó ága)
+  --bugfix BUGFIX       a bugfix-mappa száma (report-bug-fix)
   --conventions CONVENTIONS
 --- stderr
 
@@ -997,9 +1116,9 @@ usage: run-tests.py [-h] [--table-source {plan,conventions}]
                     [--phase {implement,validate,dev-test,all}] [--only ONLY]
                     [--repo REPO] [--conventions CONVENTIONS]
                     [--timeout TIMEOUT] [--json JSON] [--dry-run] [--lint]
-                    [--deploy-state] [--deploy-success VERZIÓ]
-                    [--deploy-failure MAPPA] [--deploy-skip OK]
-                    [--deploy-dir MAPPA] [--sandbox]
+                    [--deploy-state] [--allow-undecided]
+                    [--deploy-success VERZIÓ] [--deploy-failure MAPPA]
+                    [--deploy-skip OK] [--deploy-dir MAPPA] [--sandbox]
                     [--deploy-affected CIKLUS] [--version VERSION]
                     [--require-env] [--append]
                     [plan_file]
@@ -1013,9 +1132,9 @@ usage: run-tests.py [-h] [--table-source {plan,conventions}]
                     [--phase {implement,validate,dev-test,all}] [--only ONLY]
                     [--repo REPO] [--conventions CONVENTIONS]
                     [--timeout TIMEOUT] [--json JSON] [--dry-run] [--lint]
-                    [--deploy-state] [--deploy-success VERZIÓ]
-                    [--deploy-failure MAPPA] [--deploy-skip OK]
-                    [--deploy-dir MAPPA] [--sandbox]
+                    [--deploy-state] [--allow-undecided]
+                    [--deploy-success VERZIÓ] [--deploy-failure MAPPA]
+                    [--deploy-skip OK] [--deploy-dir MAPPA] [--sandbox]
                     [--deploy-affected CIKLUS] [--version VERSION]
                     [--require-env] [--append]
                     [plan_file]
@@ -1074,9 +1193,14 @@ options:
                         (PH1), és a cellák `${VAR}` hivatkozásai. exit 0 =
                         tiszta, 1 = kötelező javítás
   --deploy-state        csak a `--conventions` deploy-szakaszának állapotát
-                        írja ki (`kész` · `under construction` · `nincs`) és
-                        az ellentmondásait; exit 0 rendben, 2 ellentmondásos
-                        szakasz. A ciklusvég belépője és az `00` kapuja hívja
+                        írja ki (a dev deploy és a próba-telepítés:
+                        `undecided` · `not-needed` · `needed` · `planned` ·
+                        `ready`), a `HTTPS mindenhol` mezőt és az
+                        ellentmondásokat; exit 0 rendben, 2 ellentmondásos
+                        szakasz vagy el nem döntött (`undecided`) HTTPS. A
+                        ciklusvég belépője és az `00` kapuja hívja
+  --allow-undecided     a `00` saját kapujának: az `undecided` (még nincs
+                        eldöntve) mezőt kimondja, de nem áll meg rajta
   --deploy-success VERZIÓ
                         a sikeres deploy nyoma a `.alespec-env/deploy.env`-be
                         (`DEPLOY_LAST_SUCCESS=<dátum> <verzió>`) — a `09` 3/e
@@ -1095,12 +1219,12 @@ options:
   --sandbox             a próba-telepítés a kör lépéseként: a projekt
                         `.alespec-hooks/sandbox.sh` hookja (`down` → `up` →
                         `smoke` → bukáskor `diag` → `down`), ha a ciklus a
-                        telepítést érinti és a `Próba-telepítés` `homokozó` /
-                        `helyi klaszter`; a kör `results.json`-jához fűz
-                        (`sandbox` kategória), a `sandbox-log.md` a kör
-                        mappájába. exit 0 zöld vagy kimondott kimaradás · 1
-                        bukott · 4 környezeti hiba · 2 ellentmondás /
-                        ismeretlen hook-kód
+                        telepítést érinti, és a `Próba-telepítés állapota`
+                        `ready` (a mód `sandbox` / `local-cluster`); a kör
+                        `results.json`-jához fűz (`sandbox` kategória), a
+                        `sandbox-log.md` a kör mappájába. exit 0 zöld vagy
+                        kimondott kimaradás · 1 bukott · 4 környezeti hiba · 2
+                        ellentmondás / ismeretlen hook-kód
   --deploy-affected CIKLUS
                         a ciklus érinti-e a telepítést: teljes flow-ban a terv
                         `Telepítést érint` mezője, quick-flow ciklusban a diff
@@ -1226,7 +1350,8 @@ CLI:
     sonar_common.py mode <conventions.md>          # a mód; exit 2, ha hiányzik / ismeretlen / régi,
                                                    # vagy a Sonar-szakasz címe rossz; üres: nincs Sonar-réteg
     sonar_common.py check <conventions.md>         # az `00` kapuja: szakasz + mód + a mód adatai
-    sonar_common.py ci-mode <conventions.md>       # a `Sonar in CI` értéke; exit 2, ha hiányzik
+    sonar_common.py ci-mode <conventions.md>       # a `Sonar in CI` értéke; exit 2, ha hiányzik vagy
+                                                   # `undecided` (az `00` kapuja: --allow-undecided)
     sonar_common.py reachable <conventions.md>     # exit 0 elérhető · exit 2 nem
     sonar_common.py ensure-local <conventions.md>  # exit 0 fut · exit 4 nem indítható (az okkal)
     sonar_common.py stop-local                     # a validálás végén: leállítja, ha ez a futás indította
@@ -1273,7 +1398,8 @@ CLI:
     sonar_common.py mode <conventions.md>          # a mód; exit 2, ha hiányzik / ismeretlen / régi,
                                                    # vagy a Sonar-szakasz címe rossz; üres: nincs Sonar-réteg
     sonar_common.py check <conventions.md>         # az `00` kapuja: szakasz + mód + a mód adatai
-    sonar_common.py ci-mode <conventions.md>       # a `Sonar in CI` értéke; exit 2, ha hiányzik
+    sonar_common.py ci-mode <conventions.md>       # a `Sonar in CI` értéke; exit 2, ha hiányzik vagy
+                                                   # `undecided` (az `00` kapuja: --allow-undecided)
     sonar_common.py reachable <conventions.md>     # exit 0 elérhető · exit 2 nem
     sonar_common.py ensure-local <conventions.md>  # exit 0 fut · exit 4 nem indítható (az okkal)
     sonar_common.py stop-local                     # a validálás végén: leállítja, ha ez a futás indította

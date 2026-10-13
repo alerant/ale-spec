@@ -22,7 +22,13 @@ ALL_STEPS = CHAIN + SIDE_CHAIN + EXTRA
 
 
 def steps_by_skill():
-    return {s.skill: s for s in ALL_STEPS}
+    """A skillek alap-esetei (a változatok nélkül) — a lánc és a teljesség ezt nézi."""
+    return {s.skill: s for s in ALL_STEPS if not s.variant}
+
+
+def steps_by_case():
+    """Minden T3-eset az eset nevével (`<skill>` vagy `<skill>.<változat>`)."""
+    return {s.case_name: s for s in ALL_STEPS}
 
 
 # Az EX1 eset (`D17`): a `07-validate` a `06` utáni állapotból, parancs-jóváhagyás nélkül. A
@@ -151,7 +157,8 @@ def case_timeout(platform, skill, step):
 def cases(scope, selection):
     out = []
     want = scope.t3_skills if not scope.full else set(steps_by_skill())
-    for skill, step in sorted(steps_by_skill().items()):
+    for name, step in sorted(steps_by_case().items()):
+        skill = step.skill
         if skill not in want or not selection.allows_skill(skill):
             continue
         for platform in scope_mod.behaviour_platforms():
@@ -160,7 +167,7 @@ def cases(scope, selection):
             for p, q in platform_pairs(platform, selection):
                 combo = matrix.Combo(platform, p, q)
                 timed = dataclasses.replace(step, timeout=case_timeout(platform, skill, step))
-                out.append(Case(id=f"T3/{skill}/{platform}/{p}-{q}", layer="T3", run=_case(timed, combo),
+                out.append(Case(id=f"T3/{name}/{platform}/{p}-{q}", layer="T3", run=_case(timed, combo),
                                 queue=platform, retry=1,
                                 timeout=case_timeout(platform, skill, step),
                                 tags={"skill": skill, "platform": platform, "langs": f"{p}-{q}"}))

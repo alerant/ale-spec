@@ -21,9 +21,27 @@
 
 **A cycle leaves a production-ready unit behind it** — not a prototype. Tests written and executed, static analysis, code review, up-to-date system documentation and code integrated back into the main branch, all with committed evidence. The process does not end because the agent declares itself done; it ends because the **deterministic gates** are green.
 
-> **Status: alpha — there is no stable release yet.** The prompt contracts are hardened round by round, so an update can bring **breaking changes** to an already-installed project (a renamed artifact or cycle folder, a new mandatory gate). If you need a fixed state, install from a tagged version or pin a commit instead of following `main`.
+> **Status: stable since `v1.0.0`; install from a tagged release.**
 
-## 1. Installation — quickstart
+## What do you want to do?
+
+| If you want… | Start with | Description |
+|---|---|---|
+| a new feature, a bigger development, several components | `/as-add-cycles` — a full cycle (in a new project first `/as-project-setup`) | [Full flow](docs/en/full-flow.md) |
+| a small, bounded task (configuration, a simple script, a minor fix) | `/as-quick-flow input: <the task in one sentence>` | [Simplified flow](docs/en/lightweight-flow.md) |
+| a very small change that leaves behavior untouched (a POC, a quick intervention — for production code quick-flow) | `/as-small-change <the change in one sentence>` | [The small-change path](docs/en/routes.md) |
+| you do not know yet what and how | `/as-brainstorm <the topic>` | [Ideation](docs/en/routes.md) |
+| to report a bug | `/as-report-bug <the description of the bug>` | [The bugfix route](docs/en/full-flow.md#bugfix-route) |
+| to introduce the framework into an existing codebase | `/as-project-setup`, then a small, bounded first cycle | [Existing codebase](docs/en/existing-project.md) |
+
+## Prerequisites
+
+- **Python 3.9 or newer** (on Windows `py -3`, `python` or `python3` will do — the installer runs them and picks the first suitable one);
+- **git** (a project without version control is possible too, but then there is no branch and no commit);
+- **bash 3.2+** (Linux, macOS) or **PowerShell 5.1+** (Windows) for the installer;
+- the **authenticated CLI or IDE** of the chosen platform: Claude Code (`claude`), Codex CLI (`codex`), Google Antigravity CLI (`agy`), Cursor Agent CLI (`cursor-agent`) or GitHub Copilot (`copilot`).
+
+## Installation
 
 ```bash
 git clone <the-url-of-the-alespec-repo>
@@ -42,61 +60,47 @@ The installer interactively asks for the folder of the target project, the platf
 | **Language of the prompts** | The language of the instructions the **agent reads**. It does not affect your documents. | **English** |
 | **Language of the project** | The language the **agent writes in**: `spec.md`, `plan.md`, reports, `docs-generated/` — and the language it answers you in. | **Magyar** |
 
-> The full installation guide — the steps, the folder structure of the five platforms, the flag table of the non-interactive mode, the defence against language bleed and the questions of updating: **[Installation](docs/en/installation.md)**.
+> The full installation guide — the steps, the folder structure of the five platforms, the flag table of the non-interactive mode, the defence against language bleed: **[Installation](docs/en/installation.md)**; updating, uninstalling and troubleshooting: **[Updating](docs/en/upgrade.md)**. A walked-through example: **[Quick start](docs/en/quick-start.md)**.
 
-## 2. Basic commands
+## The seven most common commands
 
-After installation you can reach the skills in the platform's chat interface by pressing the `/` character. To start: `/as-project-setup`.
+After installation, you can reach the skills in the platform's chat interface by typing the `/` character.
 
 | command | what it does |
 |---|---|
-| `/as-project-setup` | Project setup, can be re-run at any time — the first run creates the `conventions.md` file, later it adds or changes one setting (Sonar, deploy). |
-| `/as-add-cycles` | Adding a new development cycle to the roadmap (`roadmap.md`). |
-| `/as-write-spec` | Capturing the requirements, the specification of the cycle (`spec.md`). |
-| `/as-write-code-plan` | The **code side** of the technical plan: coordinates, planned changes, configuration, schema. |
-| `/as-write-test-plan` | The **test half** of the same plan: scenarios, machine-readable run table, test-file data sheets. |
-| `/as-write-tasks` | Breaking the plan down into measurable tasks (`tasks.md`). |
-| `/as-analyze` | Cross-phase consistency check and automatic correction (spec ↔ plan ↔ tasks). |
-| `/as-implement` | The actual code development from the task list, tracking the progress. |
-| `/as-validate` | Tests, static checks **and code review** in a single self-healing loop (at most three fix attempts); it runs in the PR round too. |
-| `/as-validate-quick-flow` | The same round and loop for the simplified flow — its mandatory closing step. |
-| `/as-doc-sync` | Synchronising the living documentation (`docs-generated/`) and the test conventions with the code. |
-| `/as-merge-deploy-test` | Closing the cycle when there is no PR submission: version bump → deploy and dev test (if the deploy is `ready`; a self-healing loop on a failure) → merge. Meant for a POC or a single-developer project. |
-| `/as-create-pr` → `/as-merge` | The PR branch in two steps: opening the PR, then the merge — in the PR round the validation runs with a self-healing loop, in centralized SDD in the CI. |
-| `/as-brainstorm` | Exploratory ideation **before the spec**, with a persistent working file; at the end it hands over to the flow. |
-| `/as-report-bug` | Recording an **out-of-turn bug** (expected vs. observed, reproduction, a reproducing test) and routing it: part of the running cycle, or a separate bugfix cycle that suspends the running one. |
-| `/as-report-alespec-issue` | An analysis of where **the framework** (not the project) got stuck or behaved wrongly — with facts, the installed version, a proposal for fixing the framework; after approval, as an issue to the framework's developers. |
-| `/as-synchronize-cycle` | Bringing a cycle back in sync after a bug fix: the fresh main branch + revalidation, or walking the phases again for an incorporated bug report. |
-| `/as-quick-flow` | Starting the simplified flow for small tasks (spec → task → implementation). |
-| `/as-cycle-status` | Checking the status of the cycles (interactive TUI or command-line output). |
-| `/as-version` | The installed ale-spec version: the release tag, or a snapshot measured from the nearest release (`v1.0.0+27`), with the branch and commit of the source. |
-| `/as-manual-test-plan` | Assembling the **manual test plan** of the cycle: startup, test data, call sequences. |
-| `/as-run-tests` | **Running tests outside a cycle**, per category; its result is never cycle evidence. |
-| `/as-export-doc` | Versioned PDF export from the markdown docs, together with the mermaid diagrams. |
+| `/as-project-setup` | Project setup, once at the start (can be re-run any time): a short interview with recommendations → `conventions.md`. |
+| `/as-add-cycles` | Adding a new development cycle to the schedule (`roadmap.md`) — the entry of the full cycle. |
+| `/as-write-spec` | The specification of the cycle (`spec.md`); after it the closing messages lead from phase to phase. |
+| `/as-quick-flow` | The simplified flow for small tasks (spec-plan → task list → implementation → validation). |
+| `/as-small-change` | The small-change path: a very small change that leaves behavior untouched, outside a cycle, with one approval. |
+| `/as-report-bug` | Recording, judging and routing a bug that arrives out of turn. |
+| `/as-cycle-status` | Where the cycles stand. |
 
-## 3. What makes it different
+The full command list — every skill with its input and output: **[Skills and agents](docs/en/skills-and-agents.md)**.
+
+## What makes it different
 
 Most SDD templates give you a single, rigid "spec → plan → code" thread. Ale-spec goes further on eight counts — and the difference is not in the phases, but in **what happens when reality diverges from the plan**.
 
-### 3.1 Multi-agent architecture — whoever diagnoses does not fix
+### Multi-agent architecture — whoever diagnoses does not fix
 
 It is not a single agent working, but a **specialised team**: *diagnosticians* (read only — code review, consistency analysis, codebase exploration, documentation planning), *runners* (executing tests and static analysis, with a factual summary) and *fixers* (targeted repair of the **concrete, listed** defects, not free exploration).
 
 The point is in the division of roles: **whoever diagnoses does not fix, and whoever fixes does not decide whether it is done.** The PASS/FAIL verdict comes from deterministic scripts, not from the model. That way "I think this will do" cannot slip across a phase boundary.
 
-### 3.2 Bilingual — two independent axes
+### Bilingual — two independent axes
 
 The *language of the prompts* (the language the agent receives its instructions in) and the *language of the project* (the language the deliverable documents are written in) are **freely combinable**; all four pairings are valid. For a Hungarian team the most common is **English prompts + Hungarian documentation**: the English prompt is cheaper in tokens and weaker models follow it more accurately, while the deliverable stays Hungarian.
 
 Both settings are decided at install time and are **wired in** to the installed prompts — no language field of any kind is written into the project. Details: [Installation](docs/en/installation.md).
 
-### 3.3 Optimised for cheap, weaker models
+### Optimised for cheap, weaker models
 
 Task-proportional model selection on **two axes**: which model, and how much reasoning budget (effort). The most expensive tier is granted to **exactly one** point — the diagnosis of the consistency analysis — while the fixers correcting a precise defect list and the mechanical runners work at low effort, because they do not have to discover the problem.
 
 Deterministic safety nets keep weak models on the rails: narrowed entry points, mandatory checklists, "one question at a time". Context thrift is the other half of the same thing: exploration and test execution are done by cheap, parallel helper subagents that return only a summary — the raw test log and the `git diff` never enter the model's context. **Whatever can be decided mechanically is decided by a script.** For the full allocation see [Model and effort selection](docs/en/model-selection.md).
 
-### 3.4 Full SDLC — two modes, with a single dividing line
+### Full SDLC — two modes, with a single dividing line
 
 *Isolated SDD*: everything runs on the developer's machine, including the review and the merge back. *Centralized SDD*: submitting the PR starts the CI/CD, and the **validation (with a self-healing loop) and the merge run on a remote machine, as a machine run**. The dividing line sits at **exactly one point**: the submission of the PR — everything before it is identical.
 
@@ -141,31 +145,31 @@ flowchart LR
 
 > **The agents of the CI branch:** on the CI branch of the centralized route all five branches can run — `claude-code`, `cursor`, `copilot`, `antigravity` (the `agy` CLI, with rule-list permissions) and the free `command`. For each of them the verdict belongs to the deterministic gates, not to the agent's exit code. Details: [CICD](docs/en/centralized-ci.md) · [Agent-specific integration](docs/en/platform-integration.md).
 
-### 3.5 Test-first — the test plan before the code
+### Test-first — the test plan before the code
 
 The design phase splits into two steps: first the code plan, **then the test half of the same plan** — with concrete expected results and a machine-readable run table, **still before the implementation**.
 
 It has three consequences. The acceptance criterion and the test **live wired together**, through a machine gate, in both directions. **The code adapts to the contract, never the other way round**: the fixing loop may not weaken a test to make it green — a deterministic check defends this, and if something could only be resolved by changing the contract, the process **escalates upwards**, in front of a human. And the **illusory green is ruled out**: "zero tests executed" is a FAIL, a *skipped* test is not evidence, and an empty test body is hunted by a separate check.
 
-### 3.6 Continuous documentation and test maintenance
+### Continuous documentation and test maintenance
 
 Not a closing chore, but **a separate phase in every cycle**: living, "as-built" system documentation behind an objective consistency gate, a living test register (how the stack starts, which call, which test user) and a full test inventory that a machine gate compares against the test files actually present in the repository.
 
 The documentation separately records the **deviations of the implemented system from the design intent** (design drift), so it does not go stale silently. **A year later you can still say what the system does, and what proves that it works.** Details: [docs-generated/ — living documentation](docs/en/living-docs.md).
 
-### 3.7 A deterministic machine — the verdict comes from scripts
+### A deterministic machine — the verdict comes from scripts
 
 The framework installs **scripts** alongside the prompts, and at the phase boundaries it is these that pronounce PASS/FAIL: quality gates (cross-phase consistency, acceptance criterion ↔ evidence, report artifacts, documentation consistency, test inventory), running and evaluation (tests from the machine-readable table of the plan, Sonar from the API, round log and failure counters), defences (catching a modification of the tested contract, tests without substance) and helper tooling (cycle status, out-of-cycle runs, PDF export, worktrees).
 
-**38 Python files are installed** into the target project (33 standalone scripts — among them `phase-close.py`, which writes the tail of the closing message — and 5 shared modules: `doc_parsers`, `lang_keys`, `round_report`, `secrets_env`, `sonar_common`), next to them two data files generated at installation (`lang-keys.json`, `phase-close-links.json`); the remaining scripts of the repository are maintainer tools that do not ship. Together they are what makes the process rest on something other than the model's self-assessment.
+**42 Python files are installed** into the target project (37 standalone scripts — among them `phase-commit.py`, which closes a phase in one call, and `phase-close.py`, which writes the tail of the closing message — and 5 shared modules: `doc_parsers`, `lang_keys`, `round_report`, `secrets_env`, `sonar_common`), next to them two data files generated at installation (`lang-keys.json`, `phase-close-links.json`); the remaining scripts of the repository are maintainer tools that do not ship. Together they are what makes the process rest on something other than the model's self-assessment.
 
-### 3.8 Fitting into the team's tooling
+### Fitting into the team's tooling
 
 An interactive installer for **five platforms**, with project-level customisation: the framework adapts to the conventions of the project, not the other way round. The closing phases can be wired into CI/CD through a uniform, platform-independent entry point, **taking the verdict from the deterministic gates**.
 
 Notification over **Slack, Teams or your own command** — only on failure and on a human decision, never about a successful run; the secret goes in an environment variable, never as a command-line parameter. A **test management system** (e.g. TestDino) is not part of the framework: it runs in the project's CI, outside the cycle, because an external service must never become a precondition of the cycle running — the official evidence remains the report committed into version control.
 
-## 4. The process
+## The process
 
 ```mermaid
 flowchart TD
@@ -226,7 +230,7 @@ flowchart TD
 
 The detailed description of the phases: [The full alespec flow](docs/en/full-flow.md) · [The self-healing loops](docs/en/self-healing-loops.md) · [The detailed process diagram](docs/en/process-diagram.md).
 
-## 5. Where we test
+## Where we test
 
 The process checks at **two points**, and the two **prove different things** — which is why neither replaces the other. A third check, the dev test, is part of the cycle end without a PR, and on the PR branch lives **outside the framework**, in the project's CI/CD.
 
@@ -257,7 +261,7 @@ flowchart LR
 
 The result of both rounds goes into the cycle folder as a report, and a failure writes a description and sends a notification. **The dev test** — real end-to-end tests in an integrated environment, after a deployment — proves that the system **works together with its real dependencies too**; without a PR `/as-merge-deploy-test` runs it before the merge, and on a failure fixes it with a self-healing loop (the validation makes a trial deploy of the bumped version, then it deploys and tests again); with a PR it runs **after the merge, in the project's CI/CD**, outside the framework ([The Ale-spec SDLC](docs/en/alespec-sdlc.md)).
 
-## 6. Full cycle vs quick flow
+## Full cycle vs quick flow
 
 The weight of the task decides which route fits it. The **full flow** (00–09) is for larger, more complex developments, with separate `spec.md` → `plan.md` → `tasks.md` documents and quality gates; the **simplified flow** is for tasks solvable in 3-4 steps, with a single `spec-plan.md` → `tasks.md` → implementation recipe.
 
@@ -269,9 +273,13 @@ The weight of the task decides which route fits it. The **full flow** (00–09) 
 | Quality gates | inline + optional agents | `analyze` / `validate` / `doc-sync` / `review` loops |
 | Entry point | `/as-quick-flow` | `/as-project-setup` / `/as-add-cycles` |
 
-The two routes are **interchangeable mid-flight**: if during the simplified flow it turns out that the task outgrows it, the skill stops the work and redirects to the full process — and the other way round as well. In front of both sits the shared antechamber, `/as-brainstorm`, for when the question is not yet the size, but **what and how** we want at all. Details: [Full cycle vs quick flow](docs/en/routes.md) · [Simplified flow](docs/en/lightweight-flow.md).
+The two routes are **interchangeable mid-flight**: if during the simplified flow it turns out that the task outgrows it, the skill stops the work and redirects to the full process — and the other way round as well. In front of both sits the shared antechamber, `/as-brainstorm`, for when the question is not yet the size, but **what and how** we want at all.
 
-## 7. What this means in practice
+**The small-change path** (`/as-small-change`) is not a third quality route, but a crutch for a POC and a quick intervention: really only for a very small change that leaves behavior untouched (e.g. a config map). It goes outside a cycle — without a spec, a plan and a code review, with one paragraph of plan, a size guard measured by a script (by default 3 files / 30 lines, without a test file), the fast tests and static checks, one approval, on an own short branch; what is not small it rejects before writing code, and recommends quick-flow or a full cycle. Production code belongs to quick-flow or a full cycle.
+
+Details: [Full cycle vs quick flow](docs/en/routes.md) · [Simplified flow](docs/en/lightweight-flow.md).
+
+## What this means in practice
 
 - **Predictable quality.** Closing every phase is bound to a machine gate; the AI cannot declare itself done.
 - **An auditable trail.** From the requirement to the test evidence every step lives in a committed document — afterwards you can answer why a decision was made, and what proves that it works.
@@ -279,16 +287,20 @@ The two routes are **interchangeable mid-flight**: if during the simplified flow
 - **Controlled cost.** The expensive model is used only where it is genuinely needed — the larger part of the work runs on a cheap model, at low effort.
 - **It fits the existing processes.** PR-based review, a protected main branch, CI/CD, Sonar, an integrated test environment, Slack/Teams notification, test management — the framework **fits into these, it does not come instead of them**.
 
-## 8. Documentation
+## Documentation
 
 The detailed description lives one topic per page in the [`docs/en/`](docs/en/README.md) tree (in Hungarian: [`docs/hu/`](docs/hu/README.md), with the same file names).
 
 | page | what it answers |
 |---|---|
 | [The Ale-spec SDLC](docs/en/alespec-sdlc.md) | How development actually runs: cycles and versions, roll-forward and in-app versioning, the bugfix route, and where the framework ends. |
-| [Full cycle vs quick flow](docs/en/routes.md) | Which route fits the task — the decision table, and the `/as-brainstorm` antechamber before either one. |
+| [Full cycle vs quick flow](docs/en/routes.md) | Which route fits the task — the decision table, the small-change path, and the `/as-brainstorm` antechamber before either one. |
 | [Installation](docs/en/installation.md) | The full install: the steps, the five supported platforms, the two language axes, and what lands in the project. |
-| [Quick start](docs/en/quick-start.md) | The operating principle in brief and the first cycle end to end, with the slash commands. |
+| [Updating, uninstalling, troubleshooting](docs/en/upgrade.md) | What a reinstall does with modified and conflicting files, how to uninstall or switch platforms, and what to do when the installer stops. |
+| [Troubleshooting](docs/en/troubleshooting.md) | When a phase or a script stops: symptom → cause → action, and the glossary of the identifiers seen in script output. |
+| [Concepts](docs/en/concepts.md) | Why spec-driven development, the important words in one table, and what the framework does not claim. |
+| [Existing codebase](docs/en/existing-project.md) | Introducing ale-spec into a working codebase: the setup from the code, the bounded first cycle, the first take of the documentation, and what not to do first. |
+| [Quick start](docs/en/quick-start.md) | One whole cycle walked through on a small example: per step the command, the file made and the closing message — plus a small change and a bug report. |
 | [CICD in ale-spec](docs/en/centralized-ci.md) | The machine round after the PR is submitted: the chain, the `.ci/` entry points, the provider setup, the secrets and troubleshooting. |
 | [The full alespec flow (00–09)](docs/en/full-flow.md) | The many-phase route: the high-level diagram, the test points, and an example prompt flow through one cycle. |
 | [Automatic selection of models and effort levels](docs/en/model-selection.md) | Which step runs on which model at which effort, and how `models.json` controls it. |
@@ -298,6 +310,6 @@ The detailed description lives one topic per page in the [`docs/en/`](docs/en/RE
 | [conventions.md — Project conventions](docs/en/conventions.md) | The project conventions file, the branching strategy, worktrees, and the phase-closing commit. |
 | [The artifact files of a cycle](docs/en/cycle-artifacts.md) | What a cycle leaves behind, the handover between phases, the tables of `plan.md`, question handling, and the `Done` status lifecycle. |
 | [docs-generated/ — living documentation](docs/en/living-docs.md) | The living system documentation, the test conventions, the PDF export, and out-of-cycle test runs. |
-| [Quality gates, decision log and review](docs/en/quality-gates.md) | The Sonar check, the decision log, the validation report, and the reviewer agent. |
+| [Quality gates, decision log and review](docs/en/quality-gates.md) | The Sonar check, the decision log, the validation report, and the as-reviewer agent. |
 | [Agent-specific integration](docs/en/platform-integration.md) | The platform limits: running commands in subagents, Antigravity CLI, Codex CLI. |
 | [The detailed process diagram](docs/en/process-diagram.md) | The full process diagram of phases 00–09 in one picture. |

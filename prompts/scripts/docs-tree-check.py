@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""A kétnyelvű `docs/` dokumentáció-fa determinisztikus kapuja (`DG1`–`DG10`).
+"""A kétnyelvű `docs/` dokumentáció-fa determinisztikus kapuja (`DG1`–`DG12`).
 
 Miért kell: a `lang-parity-check.py` docstringje pontosan ezt a hibaosztályt írja
 le a prompt-fákra — a kézzel tartott kétnyelvű fák CSENDBEN szétcsúsznak. A
@@ -37,6 +37,15 @@ Amit ellenőriz:
                                a script létezik, minden `--kapcsoló` szerepel a forrásában, és
                                minden `AS_*` környezeti változót olvas legalább egy
                                `prompts/ci/*.sh` vagy `prompts/scripts/*.py` fájl
+  DG11 számozatlan címsorok   — a `docs/<lang>/*.md` oldalakon és a két nyitólapon nincs
+                               számmal kezdődő címsor (`## 4.1 …`): a szakaszszám a nyitólap
+                               és az oldalak szétválása óta félrevezető, a hivatkozás link
+  DG12 szabály-azonosító      — belső szabály-azonosító (`KF1`, `CE4/b`, `TS1`) csak a
+                               `troubleshooting.md` szójegyzékében áll; máshol (a `docs/`
+                               oldalain és a két nyitólapon, a kódblokkokon kívül) a szabály a
+                               nevével vagy egy félmondattal szerepel. Kivétel (`RULE_ID_EXEMPT`):
+                               a markdown-címsorszint (`H1`), és a nullával kitöltött sorszám
+                               (`K02`, `T01`, `P00`) — az példa- vagy sor-azonosító, nem szabály
 
 Amit NEM ellenőriz: a fordítás jelentés-helyességét (ugyanaz a korlát, mint a
 `lang-parity-check.py` 11.11-nél), a szövegek minőségét és a külső (http) linkek
@@ -70,6 +79,14 @@ LANG_DIR_RE = re.compile(r"^[a-z]{2}$")   # `docs/en`, `docs/hu` — a `talks`/`
 TOC_MARKER_RE = re.compile(r"<!--\s*/?\s*TOC\s*-->", re.IGNORECASE)
 
 FENCE_RE = re.compile(r"^\s*`{3,}(.*)$")
+NUMBERED_HEADING_RE = re.compile(r"^#{1,6}\s+\d+(?:\.\d+)*\.?\s")          # DG11
+RULE_ID_RE = re.compile(r"(?<![\w/-])[A-Z]{1,4}[0-9]{1,2}(?:/[a-z])?(?![\w])")   # DG12
+# DG12 — a minta alá eső, de nem szabály-azonosító alakok, indokkal:
+RULE_ID_EXEMPT = (
+    re.compile(r"^H[1-6]$"),            # a markdown címsorszintje (`H1`)
+    re.compile(r"^[A-Z]{1,4}0\d$"),     # nullával kitöltött sorszám: példa- vagy sor-azonosító
+)
+GLOSSARY_PAGE = "troubleshooting.md"    # DG12 — a szabály-azonosítók egyetlen helye
 HEADING_RE = re.compile(r"^(#{1,6})\s+(\S.*?)\s*$")
 LINK_RE = re.compile(r"!?\[[^\]]*\]\(\s*([^)\s]+?)\s*(?:\s+\"[^\"]*\")?\s*\)")
 EXTERNAL_RE = re.compile(r"^(?:https?:|mailto:|tel:|#?/)", re.IGNORECASE)
@@ -155,7 +172,8 @@ def slugify(text):
     s = re.sub(r"[`*_~]", "", s)
     s = s.strip().lower()
     s = re.sub(r"[^\w\s-]", "", s, flags=re.UNICODE)
-    return re.sub(r"\s+", "-", s)
+    # GitHub szóközönként egy kötőjelet ír (a ` — ` így `--` lesz), nem vonja össze őket
+    return re.sub(r"\s", "-", s)
 
 
 def anchors(lines):
@@ -305,6 +323,28 @@ def _diff(rep, where, actual, listed, what):
         rep.fail("DG4", where, f"a `{name}` oldal hiányzik {what}")
     for name in sorted(listed - actual):
         rep.fail("DG4", where, f"a `{name}` bejegyzés mögött nincs oldal ({what} elavult)")
+
+
+# ── DG11 · DG12 ───────────────────────────────────────────────────────────────
+def check_headings_and_rule_ids(rep, root, paths):
+    """DG11 — nincs számozott címsor; DG12 — szabály-azonosító csak a szójegyzékben."""
+    for path in paths:
+        label = path.relative_to(root).as_posix()
+        lines = strip_fences(path.read_text(encoding="utf-8"))
+        for n, line in enumerate(lines, 1):
+            if NUMBERED_HEADING_RE.match(line):
+                rep.fail("DG11", f"{label}:{n}", "számozott címsor — a szám nélküli címsor a horgony, "
+                         "a hivatkozás link legyen, ne szakaszszám")
+        if path.name == GLOSSARY_PAGE:
+            continue
+        for n, line in enumerate(lines, 1):
+            for m in RULE_ID_RE.finditer(line):
+                ident = m.group(0)
+                if any(rx.match(ident) for rx in RULE_ID_EXEMPT):
+                    continue
+                rep.fail("DG12", f"{label}:{n}", f"szabály-azonosító (`{ident}`) a `{GLOSSARY_PAGE}`-n "
+                         "kívül — a szabályt a nevével vagy egy félmondattal írd le; ha a felhasználó "
+                         "egy script kimenetében vagy egy telepített sablonban látja, a szójegyzékbe való")
 
 
 # ── DG5 ───────────────────────────────────────────────────────────────────────
@@ -638,6 +678,7 @@ def main():
     scanned = [p for lang in langs for p in sorted((docs_dir / lang).glob("*.md"))]
     scanned += [root / root_page(lang) for lang in langs if (root / root_page(lang)).exists()]
     check_links(rep, root, scanned)
+    check_headings_and_rule_ids(rep, root, scanned)
     check_indexes(rep, root, docs_dir, langs)
     check_root_pages(rep, root, langs)
     check_doc_tokens(rep, root, docs_dir, langs)

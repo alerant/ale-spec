@@ -51,7 +51,9 @@ from lang_keys import ui  # noqa: E402
 
 DOD_LINE_RE = re.compile(r"^(?P<prefix>\s*- \[)(?P<mark>[ xX])(?P<mid>\]\s*\**\s*)(?P<id>DoD-\d+)",
                          re.MULTILINE)
-EVIDENCE_RE = re.compile(r"_?bizonyíték:?_?\s*[:：]?\s*`([^`]+)`", re.IGNORECASE)
+# A bizonyíték-címke a PROMPT nyelvén kerül a spec-be (a `02` sablonja): magyar promptból
+# `_bizonyíték:_`, angolból `_evidence:_` — a projekt nyelvétől függetlenül; mindkettő érvényes.
+EVIDENCE_RE = re.compile(r"_?(?:bizonyíték|evidence):?_?\s*[:：]?\s*`([^`]+)`", re.IGNORECASE)
 
 
 def collect_dod(text):

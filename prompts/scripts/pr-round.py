@@ -73,7 +73,7 @@ import sys
 from pathlib import Path
 
 sys.dont_write_bytecode = True
-from lang_keys import fld, load_keys, st, ui  # noqa: E402
+from lang_keys import commands, fld, load_keys, st, ui  # noqa: E402
 import round_report as rr  # noqa: E402
 
 FV_RE = re.compile(r"^failed-validation-(\d+)\.md$")
@@ -401,13 +401,13 @@ def cmd_describe(args):
         check, phase = ui("fv_check_ds22"), "`08`"
         what, why, tried = ui("fv_ds22_what"), ui("fv_ds22_why"), ui("fv_ds22_tried")
         phase_text, how_text = ui("fv_ds22_phase"), ui("fv_ds22_how")
-        command = f"/as-doc-sync input: @{rel}"
+        command = commands(f"/as-doc-sync input: @{rel}")
         evidence = "`docs-generated/`"
     elif args.kind == "write-scope":
         check, phase = ui("fv_check_pr"), ui("fv_ws_phase")
         what, why, tried = ui("fv_ws_what"), ui("fv_ws_why"), ui("fv_ws_tried")
         phase_text, how_text = ui("fv_ws_phase_text"), ui("fv_ws_how")
-        command = f"/as-validate input: @{cycle.as_posix()}"
+        command = commands(f"/as-validate input: @{cycle.as_posix()}")
         evidence = f"`{(Path('test-report') / args.folder).as_posix()}/`"
     else:
         base = args.base or "main"

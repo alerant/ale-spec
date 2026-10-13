@@ -11,8 +11,9 @@ output:
 prev: as-add-cycles
 next: as-write-code-plan
 subagents:
-  - "agents/researcher.md"
+  - "agents/as-researcher.md"
 scripts:
+  - "scripts/phase-commit.py"
   - "scripts/analyze-gate-check.py"
   - "scripts/write-scope-check.py"
 shared:
@@ -25,6 +26,7 @@ shared:
   - "shared/quality-check-spec.md"
   - "shared/fix-mode-spec.md"
   - "shared/subagent-missing.md"
+  - "shared/questions.md"
 ---
 # 02 — Writing the spec
 <!-- INCLUDE:lang/output-language.md#output-language -->
@@ -60,8 +62,7 @@ This is **phase 2 (0–9)** of the process: 0-init · 1-cycles · **2-spec ←**
 
 2. **Branch check (the branch was created in 01 — BD1):** the feature branch of the cycle was already created from `main` by the **01-add-cycles** phase; 02 does **not** open a new branch. With version control:
    - `git branch --show-current` → if you are already on the feature branch of the cycle, continue here.
-   - If you are on another branch but the one of the cycle exists → switch to it: `git switch feature/cycle-<cycle-name>` (with the name according to the **<field:f_branch_naming>** of the `## <sec:cv_git_conventions>` of `conventions.md`).
-   - **Fallback** (if the branch of the cycle does not exist for some reason — e.g. an old flow or an interrupted 01): after the branch-opening preflight (a fresh, clean `main`), create it: `git switch -c feature/cycle-<cycle-name>`. This is an exception, not the main rule — normally 01 has already created it.
+   - If you are on another branch, or the branch of the cycle does not exist for some reason (an old flow, an interrupted 01): `python3 <platform-scripts-mappa>/cycle-open.py --create <the name of the cycle folder> --json` — for an existing cycle folder the script does not compute, it only switches to the branch named by the convention, or if there is none, opens it (after the branch-opening preflight, from a fresh, clean `main`). This is an exception, not the main rule — normally 01 has already created it.
    - **On the No-VCS branch** (according to `conventions.md` there is no version control) this step is skipped.
 
    The spec, plan, tasks files and the schema artifacts all go onto this branch.
@@ -131,7 +132,7 @@ Experience shows that what most often creeps into the spec are **environment coo
 4. **Tell the user** what you moved — line by line or item by item, in a concise list. This is a visible reduction of the content of the spec, therefore it must not happen silently.
 5. If you are uncertain whether an item is a contract or a coordinate, **do not decide on your own** — add it as a question to `spec-questions.md`.
 
-> **Why can we not leave it in the spec "just to be safe"?** Because `plan.md` has to be **self-contained**: the `test-runner` subagent reads `plan.md` only, not the spec. A URL or a command left in the spec **will never run** — it only gives the false impression that it is documented. Moving it is therefore not a formality, but what makes the information executable at all.
+> **Why can we not leave it in the spec "just to be safe"?** Because `plan.md` has to be **self-contained**: the `as-test-runner` subagent reads `plan.md` only, not the spec. A URL or a command left in the spec **will never run** — it only gives the false impression that it is documented. Moving it is therefore not a formality, but what makes the information executable at all.
 
 ---
 
@@ -168,6 +169,7 @@ Experience shows that what most often creeps into the spec are **environment coo
 
 **<field:f_status>:** \`<status:draft>\` | \`<status:open_questions>\` | \`<status:ready_for_plan>\`
 **<field:f_reference_impl>:** — _(if the cycle ports or replaces an existing, old system: the source of the reference; otherwise —)_
+**<field:f_gate>:** _<the result of the two machine checks of the spec at the closing — the phase writes it after the approval, e.g. `analyze-gate-check --paths-only, --temp-only — PASS (2026-09-01)`>_
 
 ## <sec:objective>
 
@@ -228,9 +230,15 @@ _Naming the **test levels** (unit / integration / E2E) is fine if it marks the l
 
 _If `specs/test-conventions.md` exists: those items of section 2/3 that this cycle takes on as an acceptance criterion — **at the level of behavior**, referencing the ID of the item (e.g. "I01 — the token exchange returns 200 with the `<scope>` scope"). A command, a test file path and a tool name do not go here (TC1). Write out explicitly at the end of the section the baseline items **invalidated** by the cycle._
 
+## <sec:spec_assumptions>
+
+_The proposed default of the small, low-impact points — which the user approves **in one question, item by item** (`all ok`, or by number: "FT-02 no, 60 s"). One per row, each with a one-sentence reason; an approved row is `[x]`. A rejected or unanswered assumption becomes a regular question in `spec-questions.md` — silence is not approval. If there is no assumption, the section says so._
+
+- [ ] FT-01 — <proposed default> — <a one-sentence reason>
+
 ## <sec:risks>
 
-_What can go wrong? What assumptions is the spec based on? Accepted POC limitations, open technical risks._
+_What can go wrong? Accepted POC limitations, open technical risks. (The assumptions of the spec are in the `<sec:spec_assumptions>` section, approved.)_
 
 ## <sec:spec_temp_structures>
 
@@ -263,7 +271,7 @@ _Verifiable, checkable conditions. Every item should be concrete and unambiguous
 ## Context loading rules
 
 - Read only what is absolutely necessary for writing the spec.
-- If you have to understand a complex existing module or logic, call the `researcher` subagent (Mode B) for the research. The subagent returns only the summary — the raw file content does not get into the main context.
+- If you have to understand a complex existing module or logic, call the `as-researcher` subagent (Mode B) for the research. The subagent returns only the summary — the raw file content does not get into the main context.
 
 <!-- INCLUDE:shared/subagent-missing.md -->
 
@@ -324,7 +332,7 @@ To discover the questions, go through the **10 categories** below, and where you
 9. **Observability** — logging, metrics, trace. (e.g. "What has to be logged in the flow for correlation?")
 10. **Other** — everything that does not fit into the above but has to be clarified.
 
-This is only an **aid for discovering questions** — the existing `spec-questions.md` flow is unchanged.
+This is only an **aid for discovering questions** — the order of the questions does not come from the category but from the rule of the question round (under *Handling open questions*); the existing `spec-questions.md` flow is unchanged.
 
 ---
 
@@ -336,28 +344,34 @@ This is only an **aid for discovering questions** — the existing `spec-questio
 
 ### spec-questions.md structure
 
-If it does not exist yet, create it in the `specs/cycle-NN-<cycle-name>/` folder:
+If it does not exist yet, create it in the `specs/cycle-NN-<cycle-name>/` folder, with this heading, and the question list below under it:
 
 ```md
-<!-- INCLUDE:lang/02-write-spec.md#spec-questions-struktura -->
+<!-- INCLUDE:lang/02-write-spec.md#spec-questions-cim -->
 ```
+
+<!-- INCLUDE:shared/questions.md#questions-form -->
 
 Always append a new question to the end of the list, with the next sequential `Qnn` number.
 
 ### Status transitions (the status field of spec.md)
 
 - When starting a new spec: `<status:draft>`
-- If there is at least one question with a `[ ]` status in `spec-questions.md`: `<status:open_questions>`
-- If every question has an `[x]` status and the quality check passed, and the user explicitly confirmed it: `<status:ready_for_plan>`
+- If there is at least one question with a `[ ]` status in `spec-questions.md`, or a `- [ ] FT` row in the `<sec:spec_assumptions>` section: `<status:open_questions>`
+- If every question and every assumption has an `[x]` status and the quality check passed, and the user explicitly confirmed it: `<status:ready_for_plan>`
 
 ### Iteration rules
 
-1. If there is a question with a `[ ]` status in `spec-questions.md`, put **one** of them, and wait for the answer. Do not pour all the questions on the user at once. **Every time you put a question or ask for approval/review, you must place at the end of your answer a direct, clickable markdown link to the affected files (e.g. in the form `[spec-questions.md](file:///absolute/path/specs/cycle-NN-name/spec-questions.md)`).**
-2. If the question got answered: mark it with `[x]` in `spec-questions.md`, write a one-line summary next to it (`→ ...`), and carry the decision over into the appropriate section of `spec.md`.
+<!-- INCLUDE:shared/questions.md#questions-round -->
+
+1. If there are questions with a `[ ]` status in `spec-questions.md`, put them in one round, with the order and the cap above, and wait for the answer. **Every time you put a question or ask for approval/review, you must place at the end of your answer a direct, clickable markdown link to the affected files (e.g. in the form `[spec-questions.md](file:///absolute/path/specs/cycle-NN-name/spec-questions.md)`).**
+1/b. **Assumptions:** if the `<sec:spec_assumptions>` section has a `- [ ] FT` row, ask for their approval in the same message, in **one** question, item by item (list the rows with their full text; `all ok` = approves all of them, or by number: "FT-02 no, 60 s"). An approved row is `[x]`. A rejected or unanswered row becomes a `Qnn` question in `spec-questions.md` (if the user gave a value with the rejection, the question is closed with that value), and the row gets the form `[x] … → rejected: Qnn`. You decide nothing in place of the user: an assumption is only the form of asking.
+1/c. **The unfinished deploy:** if the entry (`main-ahead-check.py --skill as-write-spec`) printed a `⚠` line about the deploy (the dev deploy or the trial deploy is `undecided`, `needed` or `planned`), put **one** question into the first question round, in the shared question form: *"The deploy is not ready yet (`<field>: <state>`). Should this cycle deal with it?"* — why it matters: until it is ready, a deployment failure only shows at the end of the cycle or after the merge; options: (a) decide / write it down now in the project setup (`/as-project-setup deploy`), (b) this cycle builds the deployer (then it goes into the scope of the spec), (c) not in this cycle; recommendation: (c) if the cycle does not affect the deployment, otherwise (a). The cycle does not stop because of the deploy; the answer goes into its place in the spec.
+2. If the question got answered: mark it with `[x]` in `spec-questions.md`, write a one-line summary next to it (`→ ...`), and carry the decision over into the appropriate section of `spec.md`. **Carry the decision into its place in the document:** replace the sentence the answer made invalid, do not write the new one next to it; when a concept is renamed, mark it once at the first occurrence: "(formerly: X)".
 3. If the answer opens a new question: add it immediately to the end of the `spec-questions.md` list with the next `Qnn` number, before you continue.
-4. Iterate until every question has an `[x]` status.
-5. If every question is closed, run the quality check. If it passed, **put the question to the user**: <!-- INCLUDE:lang/02-write-spec.md#statusz-megerosites --> — Do not switch the status before the confirmation. **At the end of the answer, place the direct, clickable link of `spec.md`.**
-6. If the user confirms explicitly (e.g. "yes", "done", "go ahead"), set the status of `spec.md` to `<status:ready_for_plan>`, **and commit immediately** — see the *Phase-closing commit* section below (`<PHASE-TAG>` = `02-spec`). Confirmation → writing the status → commit: this is a single sequence of steps; the *write boundary check* (below, WB3) runs after the confirmation, before the status write.
+4. Iterate until every question and every assumption has an `[x]` status.
+5. If every question and assumption is closed, run the quality check. If it passed, **put the question to the user**: <!-- INCLUDE:lang/02-write-spec.md#statusz-megerosites --> — Do not switch the status before the confirmation. **At the end of the answer, place the direct, clickable link of `spec.md`.**
+6. If the user confirms explicitly (e.g. "yes", "done", "go ahead"), set the status of `spec.md` to `<status:ready_for_plan>`, write the trace of the two machine checks into the `**<field:f_gate>:**` line of the header — `analyze-gate-check --paths-only, --temp-only — PASS (YYYY-MM-DD)`, only if both gave `0` at the closing —, **and commit immediately** — see the *Phase-closing commit* section below (`<PHASE-TAG>` = `02-spec`). Confirmation → writing the status → commit: this is a single sequence of steps; the *write boundary check* (below, WB3) runs after the confirmation, before the status write.
 
 Every iteration can be started with a new context: the current state of `spec.md` and `spec-questions.md` + this prompt is enough. At a restart, read `spec-questions.md`, and continue from the first question with a `[ ]` status.
 
@@ -373,14 +387,14 @@ Every iteration can be started with a new context: the current state of `spec.md
 
 If any of the following holds, **STOP — stop and do not move on**:
 
-- **There is a question with a `[ ]` status in `spec-questions.md`** — put one to the user, wait for the answer, then continue. Do not put several questions at once.
+- **There is a question with a `[ ]` status in `spec-questions.md`** — put them in one question round (at most 5, in order of impact), wait for the answer, then continue.
 - **The quality check found an error** — fix the error, then run it again. Do not set the status to `<status:ready_for_plan>` until it passes.
 - **The confirmation of the user is missing** — the status can only be set to `<status:ready_for_plan>` after an explicit confirmation. Do not switch it without asking.
 - **The spec contains an element with plan content** (e.g. a technology choice, an implementation detail, a concrete file plan) — delete it, it does not belong into the spec.
 - **The status is `<status:ready_for_plan>` but the phase-closing commit is missing** (a VCS project, `git log -1 --oneline` does not show the `cycle-NN: 02-spec` commit) — commit first according to the *Phase-closing commit*, and only close the phase afterwards.
 - **The status is already `<status:ready_for_plan>`** (and the commit is there), **and there is no open input** — stop. (With an open input you reopen it per the section *If your document is already done: reopening on an open input*.) Do not start a plan or a task list. Tell the user the next step and the starting command of the phase, for example:
 <!-- INCLUDE:lang/02-write-spec.md#zaro-uzenet -->
-> **Place the direct, clickable link of `spec.md`** — in the phase's own sentence, **before** the output of `phase-close.py`: the script's output is the end of the answer, nothing after it.
+> **Place the direct, clickable link of `spec.md`** — in the phase's own sentence, **before** the output of `phase-commit.py`: the script's output is the end of the answer, nothing after it.
 
 
 ---
@@ -395,7 +409,7 @@ If any of the following holds, **STOP — stop and do not move on**:
 
 After switching to `<status:ready_for_plan>`, a git commit (`cycle-NN: 02-spec`) is **mandatory** — for the procedure see the *Phase-closing commit* section. Do not switch the status without a confirmation.
 
-**If the spec declares a `TMP-NN` row, the closing commit carries the roadmap too:** because of the row(s) added to the `## <sec:roadmap_removal_items>` table of `specs/roadmap.md`, `git add specs/roadmap.md` is needed next to the `git add` of step 3 below — the removal item goes into the roadmap at the moment of creation, in the same commit, and the `--temp-only` gate (`TMP4`) measures this.
+**If the spec declares a `TMP-NN` row, the closing commit carries the roadmap too:** because of the row(s) added to the `## <sec:roadmap_removal_items>` table of `specs/roadmap.md`, `phase-commit.py` measures this itself from the `TMP-NN` row of the spec, and stages `specs/roadmap.md` too — the removal item goes into the roadmap at the moment of creation, in the same commit, and the `--temp-only` gate (`TMP4`) measures this.
 
 <!-- INCLUDE:shared/write-boundary.md#wb-check -->
 

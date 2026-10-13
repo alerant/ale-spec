@@ -1,5 +1,5 @@
 <!-- Source note: this section is inlined by 03a-write-code-plan.md, 03b-write-test-plan.md
-     AND the plan-fixer agent (build-time INCLUDE). Edit it in one place. -->
+     AND the as-plan-fixer agent (build-time INCLUDE). Edit it in one place. -->
 ## Lifting over an elaborated spec artifact — verbatim, without truncation (KX3)
 
 > **This is the OPPOSITE case of `Reference resolution`, and the other most frequent error in this phase.** The previous section is about the input being **too abstract** (it references something instead of containing it) — then it has to be resolved. This section is about the input being **already fully elaborated**: `spec.md` contains a finished OpenAPI descriptor, a complete request/response payload, an error matrix or a ten-step test scenario with expected results. In that case the agent tends to **"abstract it into a plan"**: it merges the steps, replaces the payload with a list of field names, substitutes the descriptor with a "the spec defines it in detail" sentence. **This is data loss, not planning.**

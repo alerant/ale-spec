@@ -27,7 +27,7 @@ Két mód — egy eszköz, két hatókör:
       fázis-záró commit a ciklus mappáját érintő legújabb saját commit.
       Engedélyezett: a ciklus mappáján belül bármi. A roadmap két kivétele, a
       `specs/roadmap.md`-ben csak a SAJÁT ciklus sora: (1) `--phase 02-spec` és
-      a fix-módja (`--phase 05-analyze`, a `spec-fixer` a `TMP4`/`TMP5`
+      a fix-módja (`--phase 05-analyze`, az `as-spec-fixer` a `TMP4`/`TMP5`
       tételeknél) — a `Kivezetési tételek` / `Removal items` táblában az a sor,
       amelynek létrehozó cellája a saját ciklus, és a tábla vázának első
       létrehozása; (2) `--phase quick-flow` — a saját ciklus `Cycle NN` fejléces
@@ -315,7 +315,7 @@ def strip_own(text, num, rows, block):
 
 
 def roadmap_only_own(before, after, num, phase):
-    """`02-spec` és `05-analyze` (a `02` fix-módja, a `spec-fixer` a `TMP4`/`TMP5`
+    """`02-spec` és `05-analyze` (a `02` fix-módja, az `as-spec-fixer` a `TMP4`/`TMP5`
     tételeknél): csak a saját kivezetési sor(ok); `quick-flow`: csak a saját
     `Cycle NN` bejegyzés."""
     rows, block = phase in ("02-spec", "05-analyze"), phase == "quick-flow"

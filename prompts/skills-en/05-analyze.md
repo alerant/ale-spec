@@ -10,15 +10,16 @@ output:
 prev: as-write-tasks
 next: as-implement
 subagents:
-  - "agents/analyzer.md"
-  - "agents/analyzer-exec.md"
-  - "agents/spec-fixer.md"
-  - "agents/plan-fixer.md"
-  - "agents/tasks-fixer.md"
+  - "agents/as-analyzer.md"
+  - "agents/as-analyzer-exec.md"
+  - "agents/as-spec-fixer.md"
+  - "agents/as-plan-fixer.md"
+  - "agents/as-tasks-fixer.md"
 shared:
   - "shared/phase-commit.md"
   - "shared/subagent-missing.md"
 scripts:
+  - "scripts/phase-commit.py"
   - "scripts/analyze-gate-check.py"
   - "scripts/write-scope-check.py"
 ---
@@ -42,8 +43,8 @@ This is **phase 5 (0–9)** of the process: 0-init · 1-cycles · 2-spec · 3-pl
 | A fresh base (BR1) | If the main branch has moved ahead since the branch of the cycle, the phase **brings it in** (rebase / merge according to the push state) BEFORE the analyze — otherwise it would analyze an outdated tree. If it has not moved ahead, it does not touch the history. The `<field:f_analyzed_state>` line of the report header records the result. |
 | Your role | **Orchestrator (read-only):** you yourself do not edit a design document — you orchestrate, write the report, ask, and switch statuses. |
 | Iteration | One iteration = **one diagnosis + the decision of the user + the fix**. Every re-analysis opens a new iteration; `max X = 3` counts these. |
-| Mechanical gate | Before every diagnosis `analyze-gate-check.py --emit-slices --iteration N`: the items of the gate come with a `G-NN` identifier (the blocking ones are `<status:must_fix>`, the rest `<status:nice_to_have>`), its `## <sec:inventory>` block is the input of `analyzer-exec` (AG3), and `--emit-slices` cuts out the slice of the three semantic analyses (SH1). |
-| Four analyses | Every iteration runs **four analyses** at the same time: the `analyzer` subagent three times (`s1-dup-underspec` = duplication and under-specification, `s2-coverage` = ambiguity and coverage, `s3-conventions` = convention conflict), plus the `analyzer-exec` subagent (executability) — you merge the four lists and that of the gate. |
+| Mechanical gate | Before every diagnosis `analyze-gate-check.py --emit-slices --iteration N`: the items of the gate come with a `G-NN` identifier (the blocking ones are `<status:must_fix>`, the rest `<status:nice_to_have>`), its `## <sec:inventory>` block is the input of `as-analyzer-exec` (AG3), and `--emit-slices` cuts out the slice of the three semantic analyses (SH1). |
+| Four analyses | Every iteration runs **four analyses** at the same time: the `as-analyzer` subagent three times (`s1-dup-underspec` = duplication and under-specification, `s2-coverage` = ambiguity and coverage, `s3-conventions` = convention conflict), plus the `as-analyzer-exec` subagent (executability) — you merge the four lists and that of the gate. |
 | Three severities | `<status:must_fix>` (a closed list of criteria, `MK1`–`MK6`, with evidence — the loop fixes it without asking) · `<status:suggested>` (suggested, may block) · `<status:nice_to_have>` (a non-blocking refinement). The labels are not translated. |
 | The decision of the user | After every diagnosis the user decides **only about the `<status:suggested>` and `<status:nice_to_have>` items**, in one message, with your recommendation. The decision goes into the last column of the table of the report, and it does not change afterwards. |
 | Live report (AR1) | `analyze-report.md` is created **right after the first diagnosis** with an `IN_PROGRESS` status; every iteration gets its own subsection under `## <sec:loop_log>` (`Checks run` · findings table · details · fix). A closed iteration is not rewritten. The gate of the report (`analyze-gate-check.py --report-only`) runs after the table of every iteration and at the closing. |
@@ -63,7 +64,7 @@ This is **phase 5 (0–9)** of the process: 0-init · 1-cycles · 2-spec · 3-pl
 `05-analyze` is an **orchestrating** phase. Keep two things in mind throughout:
 
 1. **You yourself do not edit a design document** (`spec.md`, `plan.md`, `tasks.md`). Every content fix is done by the fixer subagents (= the Fix mode of phases 02/03/04). What you write: `analyze-report.md` and the task lists of the iterations (`analyze/iter-NN/analyze-task.md`); your only direct modification of the design documents is **switching the status field** (putting on and taking off the `[analyze-loop]` marker, see below).
-2. **The read-only diagnosis belongs to the analyses** (`analyzer` × 3 scopes + `analyzer-exec`) and to the mechanical gate. You write the merged findings into the report, ask the user what needs asking, and in case of FAIL you orchestrate the fixing loop.
+2. **The read-only diagnosis belongs to the analyses** (`as-analyzer` × 3 scopes + `as-analyzer-exec`) and to the mechanical gate. You write the merged findings into the report, ask the user what needs asking, and in case of FAIL you orchestrate the fixing loop.
 
 This way the responsibility of the phase is clean: **diagnosis (analyses + gate) → orchestration (you) → fixing (fixers)**, each in its own place.
 
@@ -204,7 +205,7 @@ Check that the design documents of the cycle (`spec.md`, `plan.md`, `tasks.md`) 
 
 **Do not implement anything.** This is the sanity check (and if needed, the fixing loop) before the implementation.
 
-The diagnosis looks for problems in **5 categories** (done by the three semantic `analyzer` analyses, distributed by scope — see "The four analyses"), the sixth category is executability (`analyzer-exec`):
+The diagnosis looks for problems in **5 categories** (done by the three semantic `as-analyzer` analyses, distributed by scope — see "The four analyses"), the sixth category is executability (`as-analyzer-exec`):
 
 1. **Duplications** — the same decision several times within the plan; `tasks.md` describes the test-case steps of the plan again; a redundant task. **Taking over an elaborated artifact of the spec into the plan verbatim is NOT duplication** (KX3) — that is the mandatory self-containedness.
 2. **Ambiguity** — vague notions, missing metrics, an unmeasurable acceptance criterion.
@@ -216,13 +217,13 @@ The diagnosis looks for problems in **5 categories** (done by the three semantic
 
 ## Context loading rules
 
-- The cross-examination requires reading many files together — **starting all four analyses is mandatory, in a single message, in parallel** (E/SH1): the `analyzer` subagent three times (per scope `s1-dup-underspec` = categories 1+3, `s2-coverage` = 2+5, `s3-conventions` = 4) and the `analyzer-exec` subagent once (category 6). Each of them **returns exclusively the structured findings list** (the raw file content does not load the main context).
-- Their system prompt is given by the **installed agent definition** of the platform (`analyzer`, `analyzer-exec`) — call them by these names, do not look for them as files in the project. The three semantic analyses use **the same `analyzer` definition**; the difference is the scope, which you give in the starting message.
+- The cross-examination requires reading many files together — **starting all four analyses is mandatory, in a single message, in parallel** (E/SH1): the `as-analyzer` subagent three times (per scope `s1-dup-underspec` = categories 1+3, `s2-coverage` = 2+5, `s3-conventions` = 4) and the `as-analyzer-exec` subagent once (category 6). Each of them **returns exclusively the structured findings list** (the raw file content does not load the main context).
+- Their system prompt is given by the **installed agent definition** of the platform (`as-analyzer`, `as-analyzer-exec`) — call them by these names, do not look for them as files in the project. The three semantic analyses use **the same `as-analyzer` definition**; the difference is the scope, which you give in the starting message.
 
 <!-- INCLUDE:shared/subagent-missing.md -->
 
 - **Hand over the corresponding part of the output of the gate to every analysis, verbatim:**
-  - `analyzer-exec` → the **`## <sec:inventory>`** (`<status:mk_artifact>` / `<status:mk_anchor>` / `<status:mk_tone_suspect>` / `<status:mk_test_promise>` / `<status:mk_destructive>`, AG3): this replaces the repo and document exploration, which was the main cost of category 6;
+  - `as-analyzer-exec` → the **`## <sec:inventory>`** (`<status:mk_artifact>` / `<status:mk_anchor>` / `<status:mk_tone_suspect>` / `<status:mk_test_promise>` / `<status:mk_destructive>`, AG3): this replaces the repo and document exploration, which was the main cost of category 6;
   - `s2-coverage` → the **`## <sec:coverage_matrix>`** (AG4): the `DoD-NN → [P-…] → task` chain ready-made, so that it does not derive it again;
   - **all three semantic analyses** → the **path of their own slice** (`analyze/slices/<scope>.md`, SH1) **and the name of their scope**. Give the path, **not the content of the slice**: the whole point of the slicing is that the text of the quartet does not reach the subagent through the main context.
 - You merge the output of the four analyses (see "The four analyses"), and write the subsection of the iteration based on that.
@@ -231,10 +232,10 @@ The diagnosis looks for problems in **5 categories** (done by the three semantic
   > - **A platform limit** (the text mentions a quota/allowance/limit — e.g. "usage limit", "quota exceeded", "reached its usage limit", or an allowance reset date): **do NOT retry.** The second call runs deterministically into the same thing. Jump straight to the STOP + human branch, and **copy the error message verbatim** into the question (together with the reset date) — the decision (an admin permission, waiting for the reset, another model pool) belongs to the user.
   > - **Every other error** (a timeout, a one-off crash, an empty answer): retry **once**. If only **one** of the analyses failed, restart **only that one** — do not discard the findings lists of the other three.
   >
-  > If it cannot be run even so: **STOP + human** — ask whether I should retry it, or carry out the missing categories directly in the main agent according to the aspects of `analyzer` / `analyzer-exec`. **Name the scope** of the missing analysis in the question (which categories were left without a diagnosis).
+  > If it cannot be run even so: **STOP + human** — ask whether I should retry it, or carry out the missing categories directly in the main agent according to the aspects of `as-analyzer` / `as-analyzer-exec`. **Name the scope** of the missing analysis in the question (which categories were left without a diagnosis).
   >
   > **If you go down the fallback branch, marking the origin of the diagnosis is MANDATORY.** The main agent works on a different model and in a narrower context than the subagent, and on top of that it is the orchestrator itself — so the diagnosis **loses its independence**, and is systematically a weaker finding set. One line should go into the header of `analyze-report.md`: **Diagnosis:** the main agent (fallback) — <subagent> could not be run: <reason>. A PASS produced this way is **not of full value** — note there that making up for the subagent diagnosis is recommended.
-- You start the fixing fixer subagents also as subagents of the platform, by the name of their installed definition (`spec-fixer`, `plan-fixer`, `tasks-fixer`), with their own wrapper prompt — see "The self-healing loop".
+- You start the fixing fixer subagents also as subagents of the platform, by the name of their installed definition (`as-spec-fixer`, `as-plan-fixer`, `as-tasks-fixer`), with their own wrapper prompt — see "The self-healing loop".
 - **The `*-input-from-prev.md` files (IP1) are inputs too:** the subagent reads the `spec-`/`plan-`/`tasks-input-from-prev.md` files in the folder of the cycle (whichever exists), and reports an open `[ ]` item **as a coverage gap**. The reason: an open item means that an earlier phase handed over a piece of information that the consuming phase neither built in nor dropped — this is just as much a gap as a requirement without a task.
 
   > **05 does NOT examine `validate-input-from-prev.md`:** its consumer is 07, which runs after the analyze — there it is rightfully still open.
@@ -274,7 +275,7 @@ Every finding gets one of the three levels. The labels are in English, in both l
 
 ## Step 0 — the mechanical gate (`analyze-gate-check.py`) — before EVERY diagnosis
 
-The checks that can be decided mechanically are **not done by the `analyzer` subagent**, but by a script — deterministically, cheaply, without false alarms:
+The checks that can be decided mechanically are **not done by the `as-analyzer` subagent**, but by a script — deterministically, cheaply, without false alarms:
 
 <!-- INCLUDE:shared/python-cmd.md -->
 
@@ -290,7 +291,7 @@ _(Run from the root of the project, the default values `--repo-root .` and `--co
 - **`## <status:must_fix>`** — line by line `G-NN [code] (<ui:mk_target_phase>: NN) message`. Each of them is a `<status:must_fix>`, with the target phase of the script — take them **verbatim** into the table of the iteration, with the `G-NN` identifier and a `mandatory` decision cell. Do not question and do not re-evaluate these: they are the results of a machine check.
 - **`## <status:nice_to_have>`** — the non-blocking suggestions of the gate, with the same lines: they get into the table of the iteration with a `<status:nice_to_have>` severity, and the user decides about them.
 - **`## <sec:coverage_matrix>`** — the generated content of the "<sec:an_plan_coverage>" section of the report: the `DoD`-keyed table and below it the "<sec:an_supporting>" sub-table (the `[P-…]` sections marked `<status:support_marker>` and not tied to a DoD, with their tasks). It is also the input of the `s2-coverage` analysis (AG4).
-- **`## <sec:inventory>`** — **not a finding, but the INPUT of `analyzer-exec`.** It contains the text of the anchored lines, the state of the artifacts being run and the voice hits that need judgement. **Hand it over verbatim to the `analyzer-exec` subagent** — thanks to this it does not need to run `Grep`/`Glob` rounds in the repo (this was the main cost of category 6).
+- **`## <sec:inventory>`** — **not a finding, but the INPUT of `as-analyzer-exec`.** It contains the text of the anchored lines, the state of the artifacts being run and the voice hits that need judgement. **Hand it over verbatim to the `as-analyzer-exec` subagent** — thanks to this it does not need to run `Grep`/`Glob` rounds in the repo (this was the main cost of category 6).
 - **`## <ui:mk_slices>` (SH1)** — **not a finding, but the INPUT of the three semantic analyses.** `--emit-slices` writes the slices into the folder of the cycle (`analyze/slices/s1-dup-underspec.md`, `analyze/slices/s2-coverage.md`, `analyze/slices/s3-conventions.md`); each is a verbatim cut-out of the design documents, exactly for the categories of the given analysis. **Give the analysis the path, not the content.** The folder hides itself with a `.gitignore`, so the phase-closing commit does not stage it, and it does not disturb the working-tree check either.
 
 **Exit code:**
@@ -300,7 +301,7 @@ _(Run from the root of the project, the default values `--repo-root .` and `--co
 
 **The gate runs in every iteration** (after the fix too) — this way a mechanical regression cannot slip through.
 
-> **The `analyzer` no longer gets a separate task for these.** If it still returns such a finding, it is a duplicate: the output of the script is authoritative.
+> **The `as-analyzer` no longer gets a separate task for these.** If it still returns such a finding, it is a duplicate: the output of the script is authoritative.
 
 ---
 
@@ -323,11 +324,11 @@ A cheaper LLM has to be given a concrete target, not "back to the appropriate ph
 | Scope overreach (SC1 — `SC2`/`SC3`): a plan capability has no spec source, or a planned section was left out of the `<sec:reverse_coverage>` table | **02** (if the capability is needed → a DoD point), **03** (if it is not needed → an exception + `<sec:out_of_scope>`; if it is a supporting section → `<status:support_marker> — <reason>`) | it cannot be developed without an acceptance criterion |
 | <sec:config_lifecycle> (KF1) incomplete or missing | **03** | the propagation of the parameter is a planning question |
 | the `Dev deploy` cell names a source injected at deploy time without a reference (`C7`), or the reference does not pass on the value (6.i) | **03** | the link between the deploy-time configuration and the deployment is a planning question |
-| A spec test case was not mapped onto a plan test case (TP1) / a missing environment preparation (TP3) | **03** | `test-runner` reads only the plan |
+| A spec test case was not mapped onto a plan test case (TP1) / a missing environment preparation (TP3) | **03** | `as-test-runner` reads only the plan |
 | A missing mandatory table (`<sec:spec_coverage>`, `<sec:reverse_coverage>` → 03; `<sec:plan_coverage>` → 04) | the owner of the table | a left-out table = a skipped gate |
 | A missing/duplicated `DoD-NN` identifier | **02** | the per-item counter of 07 builds on this |
-| An elaborated spec artifact truncated / merged in the plan (KX3 — `V1`/`V2` or semantic) | **03** | `test-runner` does not read the spec: what is left out here does not run |
-| A test scenario is missing or not executable (`TS1`–`TS6`) | **03** | `plan.md` is self-contained: `test-runner` and the manual test plan too work only from this |
+| An elaborated spec artifact truncated / merged in the plan (KX3 — `V1`/`V2` or semantic) | **03** | `as-test-runner` does not read the spec: what is left out here does not run |
+| A test scenario is missing or not executable (`TS1`–`TS6`) | **03** | `plan.md` is self-contained: `as-test-runner` and the manual test plan too work only from this |
 | A spec test case is not converted into a `TS-NN` (`TS7`) or the data sheet of the test artifact is missing (`TA1`) | **03** | based on the plan the test cannot be written and run |
 | The purpose of the planned change is missing (`WY1`) | **03** | without a purpose it cannot be decided when the change is done, and whether a different solution is good |
 | A `TS-NN` / run category without an owner in tasks.md (`TT1`) | **04** | the coverage chain has so far left out the tests: no task belonged to the scenarios of the plan |
@@ -491,7 +492,7 @@ In case of FAIL you do **not** simply hand control back to the user. Instead, yo
 
 5. **Downstream re-derivation — CONDITIONALLY.** After fixing upwards, the phases below the target phase have to be aligned (`02 → 03 → 04`) — **but only if the fix has a downstream effect.**
    - The return summary of the fixer mandatorily contains a **`downstream-effect:`** field (see "Starting a fixer subagent"): `none`, or `yes — <what changed that affects the next phase>`.
-   - **`none`** (typically: refining a wording, merging duplicates, fixing the artifact voice, a typo) → **do NOT start the downstream fixers.** A needless plan- or tasks-fixer run comes with a full document read, and may introduce a new error too.
+   - **`none`** (typically: refining a wording, merging duplicates, fixing the artifact voice, a typo) → **do NOT start the downstream fixers.** A needless plan- or as-tasks-fixer run comes with a full document read, and may introduce a new error too.
    - **`yes`** → start the downstream fixer, and **hand it the text of `downstream-effect`** — this is the scope of the reconciliation. This is a **targeted reconciliation, not a full rewrite**: it preserves the closed `*-questions.md` decisions.
    - If the fixer did not give the field, **ask it back** in one sentence — do not guess, and do not run the whole chain on a "better safe than sorry" basis.
    - **The 4.b mechanical feedback runs after every downstream fixer too** — the reference order of `tasks.md` is typically broken precisely by the reconciliation.
@@ -503,14 +504,14 @@ In case of FAIL you do **not** simply hand control back to the user. Instead, yo
 
 ### The four analyses (E/SH1) — parallel start and merging
 
-The diagnosis of every iteration is done by **four parallel analyses**, with mutually independent scopes. **Start them in a single message, so that they can run in parallel** — the elapsed time of the phase is thus that of the slowest analysis, not the sum of the four. The first three call **the same `analyzer` definition**, with a different scope; you give the name of the scope and the path of the slice in the starting message.
+The diagnosis of every iteration is done by **four parallel analyses**, with mutually independent scopes. **Start them in a single message, so that they can run in parallel** — the elapsed time of the phase is thus that of the slowest analysis, not the sum of the four. The first three call **the same `as-analyzer` definition**, with a different scope; you give the name of the scope and the path of the slice in the starting message.
 
 | Analysis (scope) | Definition | Categories | Its input | Prefix |
 |---|---|---|---|---|
-| `s1-dup-underspec` | `analyzer` | **1. duplication + 3. under-specification** (the KX3 truncation too) | `analyze/slices/s1-dup-underspec.md` | `AF-NN` |
-| `s2-coverage` | `analyzer` | **2. ambiguity + 5. the content judgement of coverage** | `analyze/slices/s2-coverage.md` + the **generated coverage block** of the gate + the handover files + `cycle-design-input.md` | `AC-NN` |
-| `s3-conventions` | `analyzer` | **4. convention conflict** | `analyze/slices/s3-conventions.md` | `AN-NN` |
-| `analyzer-exec` | `analyzer-exec` | **category 6** (a test promised in the text of the plan, artifact ownership, destructive operation, anchor symbol, artifact voice) | `plan.md` + `tasks.md` + the **`## <sec:inventory>`** block of the gate | `AX-NN` |
+| `s1-dup-underspec` | `as-analyzer` | **1. duplication + 3. under-specification** (the KX3 truncation too) | `analyze/slices/s1-dup-underspec.md` | `AF-NN` |
+| `s2-coverage` | `as-analyzer` | **2. ambiguity + 5. the content judgement of coverage** | `analyze/slices/s2-coverage.md` + the **generated coverage block** of the gate + the handover files + `cycle-design-input.md` | `AC-NN` |
+| `s3-conventions` | `as-analyzer` | **4. convention conflict** | `analyze/slices/s3-conventions.md` | `AN-NN` |
+| `as-analyzer-exec` | `as-analyzer-exec` | **category 6** (a test promised in the text of the plan, artifact ownership, destructive operation, anchor symbol, artifact voice) | `plan.md` + `tasks.md` + the **`## <sec:inventory>`** block of the gate | `AX-NN` |
 
 _The input of all four analyses is extended with the **rebase file list** if BR1 brought in the main branch (see below)._
 
@@ -524,15 +525,15 @@ The file list is **focus, not narrowing** (the same principle as with the docume
 
 **The merging is your business:**
 1. You write the items of the four analyses and the items of the gate into **one table** (`#### <sec:an_findings>`), each with its own identifier, category and severity. **Every identifier received gets in** — no item may disappear without a trace (the gate measures it, RC4).
-2. **Duplicate filtering:** if several analyses gave a finding about the same `file:line`, keep the **more specific** one (typically the executability item of `analyzer-exec`), and write the identifier of the other into the `Identifier` cell of the kept row. **Do not rewrite** the identifier.
+2. **Duplicate filtering:** if several analyses gave a finding about the same `file:line`, keep the **more specific** one (typically the executability item of `as-analyzer-exec`), and write the identifier of the other into the `Identifier` cell of the kept row. **Do not rewrite** the identifier.
 3. **An item not asked for earlier:** if the analysis finds an item again that the user did not ask for in an earlier iteration (`[ ]`), you take it in with the same identifier and a `[ ]` cell — you do not ask about the decision again.
-4. **The `Checks run` table**'s seven rows (the six categories + the mechanical gate) say what ran, and how many findings it brought — the count matches the rows of the table with the same category (RC4). The eight rows of `##### <sec:an_exec_checks>`: from the report of `analyzer-exec` (the tests promised in the text of the plan, whose files the plan prescribes, the steps that modify a shared environment, the symbol judgement of the file and line references, the text addressed to the agent) and from the output of the gate (the scripts and files run, the status-updating task, the marking of the tasks, the file level of the anchors). On an error the cell points to the identifier of the finding ("Error — see `AX-01`."). Neither table holds a free-text block or a rule code.
+4. **The `Checks run` table**'s seven rows (the six categories + the mechanical gate) say what ran, and how many findings it brought — the count matches the rows of the table with the same category (RC4). The eight rows of `##### <sec:an_exec_checks>`: from the report of `as-analyzer-exec` (the tests promised in the text of the plan, whose files the plan prescribes, the steps that modify a shared environment, the symbol judgement of the file and line references, the text addressed to the agent) and from the output of the gate (the scripts and files run, the status-updating task, the marking of the tasks, the file level of the anchors). On an error the cell points to the identifier of the finding ("Error — see `AX-01`."). Neither table holds a free-text block or a rule code.
 5. **If one of the analyses runs into an error or does not give an interpretable list**, its `Checks run` row holds `✗`, and restart that one (this is not a new iteration). The categories of the missing analysis **do not drop out** — with a category without a diagnosis no PASS can be given.
 
 ### Starting a fixer subagent
 
 - **First step — BEFORE starting the fixer: the header of the report and the task list.** Write into the `<field:f_current_step>` line of the header of the report which fixer runs on which identifiers, and set the affected items on the task list of the iteration to `being fixed` (together with the counter in the header of the list). Start the fixer only after that. If the run of the fixer is interrupted, or the user stops it, these two traces show what it was working on — without them a restarted run would see an already partly fixed item as open.
-- The **system prompt** of the fixer subagent is the installed definition of the fixer wrapper of the target phase (call it by its name, not as a file): `spec-fixer` (02), `plan-fixer` (03), `tasks-fixer` (04). The wrapper **contains** the Fix-mode section of the phase and the quality gate of the phase (from a common source, inlined at build time) — there is no duplicated fixing logic, and the own gates of the phase apply automatically.
+- The **system prompt** of the fixer subagent is the installed definition of the fixer wrapper of the target phase (call it by its name, not as a file): `as-spec-fixer` (02), `as-plan-fixer` (03), `as-tasks-fixer` (04). The wrapper **contains** the Fix-mode section of the phase and the quality gate of the phase (from a common source, inlined at build time) — there is no duplicated fixing logic, and the own gates of the phase apply automatically.
 - **The fixer does not read a phase skill.** Every rule is in the wrapper; if a fixer still announces reading the skill, that is an error (it tempts a rerun of the whole phase instead of a targeted fix).
 - **The input** to the subagent — **verbatim, without additions of your own:** the **open** items of the task list of the iteration (`analyze/iter-NN/analyze-task.md`) filtered for the target phase **together with the identifiers** (identifier + category + severity + the detailed block of the report: the problem with `file:line`, the `<field:f_why_blocks>` and the `<field:f_how_correct>` field) + the documents of the target phase. You copy the text of the items and of the detailed block; you do not add a "how to fix it" instruction or a concrete detail of your own (an address, a URL scheme, a path, a column name, a command). **Why:** a concrete detail invented by the caller may contradict what the document records elsewhere, and the fixer then starts resolving the contradiction instead of fixing. The message says in one sentence that the `file:line` references reflect the state of the diagnosis, and may go stale during the editing. `<field:f_how_correct>` is the **target state** of the fix — if it contains a question, the user answers first, and the answer goes to the fixer. **Do not drop and do not rewrite** the identifiers — the rule of "an error that comes back even after two fixes" builds on a verbatim identifier match.
 - **The output** from the subagent: (a) a summary of the (mechanical) fixes done, (b) the **`downstream-effect:`** field (`none` / `yes — <what affects the next phase>`), (c) the identifiers of the **<status:op_new>** questions added to `*-questions.md` — those of the points for which a real decision is needed —, and (d) the **`gate:`** field (GS1): the result of its own closing gate run, (e) the **`replace:`** field (FD7): the `old => new` pairs of the replaced concrete values with the number of hits after the fix, or `none`. The subagent **does not ask the user directly** (it has no interactive channel); it only collects and returns. Asking is your business.
@@ -645,15 +646,11 @@ Steps **in order**:
    ```
    **If it gives a `<status:must_fix>`, do not continue with point 2** — add the missing rows, blocks, fields in the report, and run it again until it is clean. This is not a new iteration (it does not consume `X`): the report is your writing, not that of the fixers.
 2. **Take off the `[analyze-loop]` marker** from every affected document — the fixers gave the real closing status of the phase (`<status:ready_for_plan>` / `<status:ready_for_tasks>` / `<status:ready_for_implement>`); check that this stands on each of them.
-3. **A single closing commit** (there was no intermediate commit during the loop) — according to the procedure of the *Phase-closing commit* section, **mandatory**:
-   ```bash
-   git add specs/cycle-NN-<cycle-name>/
-   git commit -m "cycle-NN: 05-analyze"
-   ```
+3. **One single closing commit** (there was no interim commit during the loop) — **mandatory**: done by the `phase-commit.py --phase 05` call of the closing message in point 5 below, per the *Phase-closing commit* section (the folder, `cycle-NN: 05-analyze`).
 4. **If the user did not ask for some suggestions:** say in one sentence how many, and that they can be found in the tables of the report with a `[ ]` cell — the `PASS` was born alongside consciously accepted suggestions.
 5. Tell the user the next step and the starting command of the phase:
 <!-- INCLUDE:lang/05-analyze.md#zaro-uzenet -->
-   > **Place the direct, clickable link to `analyze-report.md`** — in the phase's own sentence, **before** the output of `phase-close.py`: the script's output is the end of the answer, nothing after it. Next to the link, also before the script's output, one line: if the user thinks the framework got stuck here (not the project's documents), `/as-report-alespec-issue` writes an analysis about it for the framework's developers — likewise if a fixer stopped with its emergency brake.
+   > **Place the direct, clickable link to `analyze-report.md`** — in the phase's own sentence, **before** the output of `phase-commit.py`: the script's output is the end of the answer, nothing after it. Next to the link, also before the script's output, one line: if the user thinks the framework got stuck here (not the project's documents), `/as-report-alespec-issue` writes an analysis about it for the framework's developers — likewise if a fixer stopped with its emergency brake.
 
 ### FAIL (`max X` reached without a PASS)
 
@@ -667,10 +664,9 @@ Steps **in order**:
    ```
    Next to a `FAIL` the open items of the last iteration deliberately stay open (RC3 looks only at a closed iteration) — but the completeness of the table, the detailed blocks and the text floor count here too: the `FAIL` report too has to remain a human-readable, fixable diagnosis for the continuation.
 2. **Leave the `[analyze-loop]` marker** on the affected documents — this way the user (or a next session) sees that the loop reopened them, and where it got stuck.
-3. **A single closing commit** — according to the procedure of the *Phase-closing commit* section, **mandatory** (the FAIL branch is no exception):
+3. **One single closing commit** — **mandatory** (the FAIL branch is no exception), per the *Phase-closing commit* section; here without the closing tail, because the phase closes with a question, it does not send on to the next phase:
    ```bash
-   git add specs/cycle-NN-<cycle-name>/
-   git commit -m "cycle-NN: 05-analyze"
+   python3 <platform-scripts-mappa>/phase-commit.py --phase 05 --cycle specs/cycle-NN-<cycle-name> --no-close
    ```
 4. A summary + a question to the user: summarize which item did not get resolved and why (e.g. a recurring ambiguity that the fixer cannot decide), and ask how to continue (a manual fix in the given phase / a decision on an open question / a review of `conventions.md` for a severe convention conflict).
    > **At the end of the answer place the direct, clickable link to `analyze-report.md`.**

@@ -7,7 +7,7 @@ prerequisites:
 output:
   - "specs/cycle-NN-<name>/test-report/validate/validation-report.md — the complete validation report (one chapter per round: the step table, the Findings, the DoD), append-only; in the PR round under the pr-validate/ given by the caller"
   - "specs/cycle-NN-<name>/test-report/validate/round-NN/code-review.md — the review of the round (Must fix / Suggested / Nice to have), a separate file per round"
-  - "specs/cycle-NN-<name>/test-report/validate/round-NN/test-review.md — the test review at the end of the green full round (test-reviewer)"
+  - "specs/cycle-NN-<name>/test-report/validate/round-NN/test-review.md — the test review at the end of the green full round (as-test-reviewer)"
   - "specs/cycle-NN-<name>/test-report/validate/round-NN/validate-task.md — the fix worklist (only after a failed round)"
   - "specs/cycle-NN-<name>/test-report/validate/failure-counter.json — the failure counter (a machine file, written by failure-counter.py)"
   - "specs/cycle-NN-<name>/test-report/validate/failed-validation-NN.md — a failure description, if the validation waits for a human"
@@ -16,12 +16,13 @@ output:
 prev: as-implement
 next: as-doc-sync
 subagents:
-  - "agents/test-runner.md"
-  - "agents/reviewer.md"
-  - "agents/test-reviewer.md"
-  - "agents/implement-fixer.md"
-  - "agents/review-fixer.md"
+  - "agents/as-test-runner.md"
+  - "agents/as-reviewer.md"
+  - "agents/as-test-reviewer.md"
+  - "agents/as-implement-fixer.md"
+  - "agents/as-review-fixer.md"
 scripts:
+  - "scripts/phase-commit.py"
   - "scripts/round-log.py — opening/closing the `## <sec:round> N` block + the round-NN folder (VD9, TR5)"
   - "scripts/run-tests.py — running the tests from the machine-readable table of the plan, with machine counts (TR1/TR2)"
   - "scripts/static-checks.py — the static and security checks from the list of conventions.md"
@@ -151,10 +152,10 @@ Check that the implementation of the cycle is complete, correct **and has passed
 1. **`spec.md` — <sec:definition_of_done>**: is every item fulfilled?
 2. **`plan.md` — <sec:testing_strategy>**: does every prescribed test run and pass?
 3. **`tasks.md`**: is every task in `[x]` status?
-4. **The `reviewer` subagent — the code review (RV1)**: did any open `<status:must_fix>` item remain in the diff of the cycle?
-5. **The `test-reviewer` subagent — the test review**: at the end of the green full round, do the tests meet `test-conventions.md`, the spec and the plan?
+4. **The `as-reviewer` subagent — the code review (RV1)**: did any open `<status:must_fix>` item remain in the diff of the cycle?
+5. **The `as-test-reviewer` subagent — the test review**: at the end of the green full round, do the tests meet `test-conventions.md`, the spec and the plan?
 
-**Your role is a deterministic checker until a PASS, and an orchestrator in case of a FAIL.** If the validation finds a FAIL — be it a test/static check/Sonar/DoD, or a review or test-review item —, you do **not** simply hand control back to the user ("run 06 again"), but **conduct a self-healing loop** (a fixer agent → the write-scope and the contract integrity gate → a re-validation), until there is a PASS — **for at most three fix attempts, on one shared counter**; in a non-fixable case you stop at once, and write a **failure description** for the receiving phase. The fixing is not done by you: for a test/static/Sonar/DoD failure the `implement-fixer`, for a review or test-review item the `review-fixer` subagent (both = the Fix mode of 06), from the worklist in the round folder. See "The self-healing loop (the orchestrator loop)".
+**Your role is a deterministic checker until a PASS, and an orchestrator in case of a FAIL.** If the validation finds a FAIL — be it a test/static check/Sonar/DoD, or a review or test-review item —, you do **not** simply hand control back to the user ("run 06 again"), but **conduct a self-healing loop** (a fixer agent → the write-scope and the contract integrity gate → a re-validation), until there is a PASS — **for at most three fix attempts, on one shared counter**; in a non-fixable case you stop at once, and write a **failure description** for the receiving phase. The fixing is not done by you: for a test/static/Sonar/DoD failure the `as-implement-fixer`, for a review or test-review item the `as-review-fixer` subagent (both = the Fix mode of 06), from the worklist in the round folder. See "The self-healing loop (the orchestrator loop)".
 
 > **Why one phase (RV1)?** A review fix **may break a test**, therefore after the fix everything has to be tested again anyway — this used to be the own "re-validate" branch of `09`, repeating the whole machinery of 07. In one loop, the review is simply **step 2 of the full round** (half of the static layer, next to Sonar): it only runs if the fast tests are green, and its findings go into the same log, with the same stopping limits. This way `09` is only the merge.
 
@@ -177,7 +178,7 @@ Part of the sections below (the round handling, the validation steps, the self-h
 | the receiving phases of the failure description | `06` (code: the fix did not converge, or a **code-level** decision is needed) · `08` (generated documentation) · `drift-NN` (a decision at the level of the spec / `DoD` — the route of the drift, locally too); an error of the plan and the spec is a mechanical fix or a drift (VD3b), the validation does not send anyone back to a design phase; the validation itself does not set a status |
 | the route of a content change (`drift`) | a drift, according to the drift rules — see "Drift in the validation" |
 | the status write of the PASS | `spec.md` / `plan.md` / `tasks.md` → `<status:done>` (see "Status handling → PASS") |
-| the DoD gate (`dod-check.py`) and `test-reviewer` | yes |
+| the DoD gate (`dod-check.py`) and `as-test-reviewer` | yes |
 | the version of the trial deploy (`<trial-version>`) | empty — the script gives the cycle tag (`<VERSION>-cycle-NN-<short commit>`); in the fix loop of the end of the cycle (`round-folder: dev-test`) `--version <the bumped version>` |
 
 <!-- INCLUDE:shared/validate-round.md#round-interrupted -->
@@ -189,12 +190,12 @@ Part of the sections below (the round handling, the validation steps, the self-h
 > **🔴 The basic principle (VD11/b): if there is a script for it, do not read a file.** For the deterministic questions of the phase (statuses, open tasks/DoD ticks, round blocks, report artifacts, the Sonar gate, the diff of the protected paths, test counts) there **is a script for all of them** — their output is your input, not the content of the files. The raw test log, `sonar-report.md` and the `git diff` should **never** get into the main context, unless a gate explicitly directs you there.
 
 - Read the `spec.md` <sec:definition_of_done> section.
-- **Do NOT read `plan.md` into the main context (VD11).** The cycle-specific runtime source of truth is the input of the `test-runner` subagent — it reads the `<sec:testing_strategy>` / `<sec:regression_impact>` / `<sec:e2e_infrastructure>` sections of the plan, not you. The input of the main agent is the **report of the runner**. Two exceptions, both **targeted** (`Grep`, not a full read):
+- **Do NOT read `plan.md` into the main context (VD11).** The cycle-specific runtime source of truth is the input of the `as-test-runner` subagent — it reads the `<sec:testing_strategy>` / `<sec:regression_impact>` / `<sec:e2e_infrastructure>` sections of the plan, not you. The input of the main agent is the **report of the runner**. Two exceptions, both **targeted** (`Grep`, not a full read):
   - checking a plan deficiency (TR4): `grep -n "<the keyword the runner missed>" specs/cycle-NN-<cycle-name>/plan.md` — you only look at the context of the hit;
   - reading out the `<sec:regression_impact>` table for the closing round, if the runner did not return it.
   _Why: `plan.md` is several hundred lines, and in the main context it is resent in every further round — this is one of the largest, completely needless token costs of this phase._
 - Read `tasks.md`.
-- **Read the review of the round (`test-report/<val-folder>/round-NN/code-review.md`) and the test review (`round-NN/test-review.md`) only if they have already run in this round** — and even then only the identifier and the first sentence of the items, for the table of the round (`round-log.py close --finding`) and for the worklist. The full item text is the input of the `review-fixer`, not yours.
+- **Read the review of the round (`test-report/<val-folder>/round-NN/code-review.md`) and the test review (`round-NN/test-review.md`) only if they have already run in this round** — and even then only the identifier and the first sentence of the items, for the table of the round (`round-log.py close --finding`) and for the worklist. The full item text is the input of the `as-review-fixer`, not yours.
 - **Read `validate-input-from-prev.md`, if it exists** — see the "Handover between phases" section.
 - Do not read the whole source code — only what is needed for a concrete check.
 
@@ -204,7 +205,7 @@ Part of the sections below (the round handling, the validation steps, the self-h
 
 ## Handover between phases (`*-input-from-prev.md`) — IP1
 
-**What you READ:** if `specs/cycle-NN-<cycle-name>/validate-input-from-prev.md` exists, read it **before starting** the validation. It contains the runtime prerequisites and operational notes that came to light in phase 03/04 (e.g. "a VPN is needed before starting the stack", "this test can only be run after the seed step", "the port conflicts with the developer stack"). These typically **prevent** a test failure if you take them into account — therefore process them **before** starting the `test-runner`, and **hand the relevant items over in the input of the subagent**.
+**What you READ:** if `specs/cycle-NN-<cycle-name>/validate-input-from-prev.md` exists, read it **before starting** the validation. It contains the runtime prerequisites and operational notes that came to light in phase 03/04 (e.g. "a VPN is needed before starting the stack", "this test can only be run after the seed step", "the port conflicts with the developer stack"). These typically **prevent** a test failure if you take them into account — therefore process them **before** starting the `as-test-runner`, and **hand the relevant items over in the input of the subagent**.
 
 Close every `[ ]` item: either you took it into account during the validation (`→ taken into account: <how>`), or it is explicitly dropped with a justification (`→ rejected: <why>`). **Guard:** if the file does not exist, that is not an error — continue.
 
@@ -269,11 +270,11 @@ python3 <platform-scripts-mappa>/test-substance-check.py specs/cycle-NN-<cycle-n
 ```
 
 - **`exit 0`** → there is no empty shell in the test files listed in the plan's `TA1` data sheets;
-- **`exit 1`** → the round is a **FAIL**, and the failure type is a **test error** → the item goes onto the worklist, the `implement-fixer` fixes it. **The `VD3` guard applies here too:** fixing a vacuous test means **writing** the test — not switching the check off, not removing the file from the plan's data sheets, and not "adding" an assertion that is trivially true.
+- **`exit 1`** → the round is a **FAIL**, and the failure type is a **test error** → the item goes onto the worklist, the `as-implement-fixer` fixes it. **The `VD3` guard applies here too:** fixing a vacuous test means **writing** the test — not switching the check off, not removing the file from the plan's data sheets, and not "adding" an assertion that is trivially true.
 
 > **🔴 A `CK1` failure is not a fault of the log (VD3).** If the gate reports that a log row's `Task` cell carries a range, or that the logged command does not contain the task's test selector, **rewriting the log after the fact is not a fix** — the `[CHECK]`s must be **re-run one by one**, verbatim, as `tasks.md` writes them, and the new runs logged. A merged run also hides the case where the `tasks.md` selector references a test function that no longer exists. If the framework genuinely cannot filter down to a single case, that is a `CK-DEVIATION: <task> — <reason>` line in the `## <sec:notes>` section of `check-log.md` — **not without a justification**.
 
-> **🔴 A green `[RED]` cannot be fixed by rewriting the log (RED1/VD3).** If the gate reports that a `[RED]` task has no failing (`✗`) run, the missing evidence is **not** supplied by a log row written in after the fact: the test has to be written so that it **actually fails** without the implementation (an `assert True` shell physically cannot be red — which is why this is the strongest, judgment-free signal). In that case the `[RED]` task is **not done** → a failed item of the round: it goes onto the worklist (writing the test), the `implement-fixer` fixes it. The only exception is a `RED-EXEMPT: <task> — <reason>` line (a regression task updating an existing test that is rightly green) — this falls under the `VD3` anti-test-fraud guard.
+> **🔴 A green `[RED]` cannot be fixed by rewriting the log (RED1/VD3).** If the gate reports that a `[RED]` task has no failing (`✗`) run, the missing evidence is **not** supplied by a log row written in after the fact: the test has to be written so that it **actually fails** without the implementation (an `assert True` shell physically cannot be red — which is why this is the strongest, judgment-free signal). In that case the `[RED]` task is **not done** → a failed item of the round: it goes onto the worklist (writing the test), the `as-implement-fixer` fixes it. The only exception is a `RED-EXEMPT: <task> — <reason>` line (a regression task updating an existing test that is rightly green) — this falls under the `VD3` anti-test-fraud guard.
 
 > **What is left to you (IP1):** if an `input-from-prev` item **caused an error** during the validation (e.g. a test failed because of a missing prerequisite), that is a FAIL — to be fixed according to the usual loop, not to be settled by dropping it. The script only sees whether it is open; whether you *took it into account* or *dropped it* is written in by you.
 
@@ -293,23 +294,23 @@ python3 <platform-scripts-mappa>/report-gate-check.py \
 
 - **`exit 0`** → the gate is ✓ (or the project explicitly does not generate a report, or the examined phase is not a report phase — TR6). Write the result into the report of the round.
 - **The gate also measures the layout of `test-report/` (TR5/c):** a foreign folder under `test-report/` is `exit 1` — this is not a missing report but a broken path base. The gate names the folder and the reason; delete it and re-run the failing step with the correct base (0/a). You do not start a fixer for this either.
-- **`exit 1`** → a missing or empty artifact. **The round cannot be closed as a PASS**, but this is **not a code bug**, therefore you do **not start a fixer**: producing the report is the business of the `test-runner`.
-  1. Call the `test-runner` again **explicitly to produce the missing report(s)**, with the command given in the table, and ask it to put the artifact **into the folder of the current round** (hand over the concrete path).
+- **`exit 1`** → a missing or empty artifact. **The round cannot be closed as a PASS**, but this is **not a code bug**, therefore you do **not start a fixer**: producing the report is the business of the `as-test-runner`.
+  1. Call the `as-test-runner` again **explicitly to produce the missing report(s)**, with the command given in the table, and ask it to put the artifact **into the folder of the current round** (hand over the concrete path).
   2. Run the gate again. If it fails the second time as well → **the loop stops** (VD5, the 2nd non-fixable case): the failure description and the console message: *"The [artifact] report did not come into existence even after two attempts with the `<command>` command."*, together with the output of the script.
 - **`exit 2`** → the `## <sec:cv_test_reporting>` section of `conventions.md` is missing or unfilled (a placeholder remained). This is a **project configuration deficiency**, not a test error: **STOP + human** (the branch of the stop, VD5, with a failure description), and ask for the section to be added with the content according to the `00-project-setup` (category / tool / command / artifact, or an explicit `**<field:f_report_required>:** no` + a justification). Do not invent the command yourself, and **do not rewrite `conventions.md`** — that is a joint decision of phase 00 and the user.
 
 > The gate runs **in every full round**, not only in the last one — and since every round works into its own folder, the report of the failed rounds is kept as well: it can be opened afterwards, what exactly failed in round 2. The artifacts of the quick rounds (the report of the fast tests) are kept the same way in their own folder, only the gate does not require them.
 
-> **What is deliberately NOT here (VD12):** the sync of the **component READMEs** and of the generated documentation is the business of `08-doc-sync` (its explicit output, with its own DS22 gate). The examination of the **code comments / JSDoc** for becoming outdated, however, **does belong here**: that is done by the `reviewer` agent of step 2, which reads through the diff anyway. **You yourself (the orchestrator) still do not read through the modified files** — reading the diff is the business of the subagent, you evaluate its report.
+> **What is deliberately NOT here (VD12):** the sync of the **component READMEs** and of the generated documentation is the business of `08-doc-sync` (its explicit output, with its own DS22 gate). The examination of the **code comments / JSDoc** for becoming outdated, however, **does belong here**: that is done by the `as-reviewer` agent of step 2, which reads through the diff anyway. **You yourself (the orchestrator) still do not read through the modified files** — reading the diff is the business of the subagent, you evaluate its report.
 
-#### C. The test review — the `test-reviewer` subagent (only at the end of the green full round)
+#### C. The test review — the `as-test-reviewer` subagent (only at the end of the green full round)
 
 > **When it runs:** **only in a full round, and only if every other step of the round is green** (the fast tests, the static layer, the heavy tests, the DoD, the tasks and the report gate). In a quick round it does not run, because the tests may still change there; in a failed full round neither, because the fix brings a new confirmation round anyway. So after every fix that touched a test, it runs again at the end of the next green full round.
 
-1. **Start the `test-reviewer` subagent**, handing over to it: the test part of the diff of the cycle (with the same filtering as for the review, but only for the test files), `specs/test-conventions.md`, `spec.md`, `plan.md`, the `results.json` of the round, and **the path of the output:** `specs/cycle-NN-<cycle-name>/test-report/<val-folder>/round-NN/test-review.md`. If there was a test change in the loop (a `REVIEW` verdict of the contract integrity gate), hand over from the lines of the "<sec:round_fix>" of the round also what and why the fix changed.
-2. **The boundary with the existing checks:** the two test points of the `reviewer` (do the tests cover the new logic, is there no empty test body) and `test-substance-check.py` stay where they are — the `test-reviewer` looks at what is nowhere else: comparing the tests with `test-conventions.md`, the spec and the plan.
-3. **Evaluate the report:** the `<field:f_review_state>` of the header is `<status:review_running>` → unfinished, the round cannot be closed with it (as with the review). The items of the `## <status:must_fix>` section (`TMF-NN`) **turn the round into a FAIL**: they go into the table of the round (`round-log.py close --finding`), into the counter as `--failed-item`, and on the worklist the `review-fixer` fixes them — this is one fix attempt on the shared counter. A `<status:suggested>` / `<status:nice_to_have>` item (`TSG-NN` / `TNH-NN`) does not block, you decide about its fate the same way as for the items of the review.
-4. **If the subagent cannot be run:** the same rule as for the `reviewer` (a platform limit → the stop; a one-off error → one retry). A fallback in the main agent only at the request of the user, marked in the header of the report.
+1. **Start the `as-test-reviewer` subagent**, handing over to it: the test part of the diff of the cycle (with the same filtering as for the review, but only for the test files), `specs/test-conventions.md`, `spec.md`, `plan.md`, the `results.json` of the round, and **the path of the output:** `specs/cycle-NN-<cycle-name>/test-report/<val-folder>/round-NN/test-review.md`. If there was a test change in the loop (a `REVIEW` verdict of the contract integrity gate), hand over from the lines of the "<sec:round_fix>" of the round also what and why the fix changed.
+2. **The boundary with the existing checks:** the two test points of the `as-reviewer` (do the tests cover the new logic, is there no empty test body) and `test-substance-check.py` stay where they are — the `as-test-reviewer` looks at what is nowhere else: comparing the tests with `test-conventions.md`, the spec and the plan.
+3. **Evaluate the report:** the `<field:f_review_state>` of the header is `<status:review_running>` → unfinished, the round cannot be closed with it (as with the review). The items of the `## <status:must_fix>` section (`TMF-NN`) **turn the round into a FAIL**: they go into the table of the round (`round-log.py close --finding`), into the counter as `--failed-item`, and on the worklist the `as-review-fixer` fixes them — this is one fix attempt on the shared counter. A `<status:suggested>` / `<status:nice_to_have>` item (`TSG-NN` / `TNH-NN`) does not block, you decide about its fate the same way as for the items of the review.
+4. **If the subagent cannot be run:** the same rule as for the `as-reviewer` (a platform limit → the stop; a one-off error → one retry). A fallback in the main agent only at the request of the user, marked in the header of the report.
 
 <!-- INCLUDE:shared/validate-loop.md#loop-logging-limits -->
 
@@ -351,7 +352,7 @@ The validation carries a **content** error of the plan and the spec through as a
 2. **Writing the drift:** with the next free number (`drift-check.py … --next`) the file opening the chain, `<field:f_drift_created_by>`: `07-validate` (in the PR round `pr-validate`), with the evidence of the round in the justification; one line into the "<sec:round_fix>" subsection of the round. **In the PR round it ends here:** the stop branch comes (VD5), for a human decision.
 3. **Stopping until the approval:** you put the drift before the user (what changes, why, is there a `DoD` weakening), and wait for the decision. The `[validate-loop]` marker stays. On a rejection the drift becomes `<status:drift_rejected>`, and the loop goes on with the remaining items, or — if the error can only be solved with the drift — it stops (VD5).
 4. **The incorporation in order:** spec → plan → tasks; every part after the user's approval, and after every incorporation `drift-check.py specs/cycle-NN-<cycle-name> --stage after-apply`.
-5. **The tasks of the drift:** the `## drift-NN` section of `tasks.md` is done by `implement-fixer` — its input is the tasks of the drift section (see the Fix mode of 06); you do not go back to `06`.
+5. **The tasks of the drift:** the `## drift-NN` section of `tasks.md` is done by `as-implement-fixer` — its input is the tasks of the drift section (see the Fix mode of 06); you do not go back to `06`.
 6. **The counter restarts:** `failure-counter.py specs/cycle-NN-<cycle-name> --folder <val-folder> --result DRIFT --drift drift-NN --timestamp "<YYYY-MM-DD HH:MM>"`, and a **full round** comes, until the validation succeeds.
 
 After an interruption the start drift gate lists your drift (`exit 1`): this is not a stop — in the `<status:drift_pending>` state you ask for the approval, in the `<status:drift_approved>` state you finish the incorporation without asking.
@@ -379,14 +380,8 @@ What to do:
    ```
    It only closes the descriptions of this folder; the description of another check (the PR round, the dev test) is closed by the next green run of that check.
 3. **Take the `[validate-loop]` marker off** (if the loop ran): the status of `tasks.md` switches to `<status:done>` — without a marker. Update the status of `plan.md` and `spec.md` to `<status:done>` as well. The worklists of the rounds stay in the round folders (a trace is kept of what was fixed in the loop).
-4. **A single closing commit** (there was no intermediate commit during the loop — VD8), according to the procedure of the *Phase-closing commit* section — **mandatory**:
-   ```bash
-   git add specs/cycle-NN-<cycle-name>/
-   git add -u            # the code and test files the fixes of the loop changed (the phase started from a committed tree)
-   git commit -m "cycle-NN: 07-validate"
-   ```
-   A **new** file that a fix created (a test, a helper) is not covered by `git add -u`: stage it by name — the worklists of the rounds name it. Without the fixes in the commit the validated code and the committed code differ.
+4. **One single closing commit** (there was no interim commit during the loop — VD8), per the procedure of the *Phase-closing commit* section — **mandatory**: done by the `phase-commit.py --phase 07` call of the closing message. The script takes the folder of the cycle and the tracked files **modified** by the fixes of the loop (`git add -u`); a new file **created** by a fix (a test, a helper) you give by name: `--add <file>` (the work lists of the rounds name them). In a commit without the fixes the validated and the committed code would differ.
 <!-- INCLUDE:lang/07-validate.md#zaro-uzenet -->
-   > **Place the direct, clickable link of `validation-report.md`** — in the phase's own sentence, **before** the output of `phase-close.py`: the script's output is the end of the answer, nothing after it.
+   > **Place the direct, clickable link of `validation-report.md`** — in the phase's own sentence, **before** the output of `phase-commit.py`: the script's output is the end of the answer, nothing after it.
 
 <!-- INCLUDE:shared/validate-loop.md#loop-fail-escalation -->

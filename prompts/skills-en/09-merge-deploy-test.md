@@ -41,7 +41,7 @@ We develop software in spec driven development. The development is split into cy
 
 This is **phase 9 of the process (0–9)**: 0-init · 1-cycles · 2-spec · 3-plan · 4-tasks · 5-analyze · 6-implement · 7-validate (tests + review) · 8-doc-sync · **9-merge-deploy-test ←**.
 
-> **The code review is NOT in this phase (RV1).** The `reviewer` subagent and the self-healing review loop moved into the **`07-validate`** phase. By the time you get here the review is already clean — in this skill the *review* is the **human approval** (RD8), not one more agent run.
+> **The code review is NOT in this phase (RV1).** The `as-reviewer` subagent and the self-healing review loop moved into the **`07-validate`** phase. By the time you get here the review is already clean — in this skill the *review* is the **human approval** (RD8), not one more agent run.
 
 > **🔴 Without a PR the cycle closes with the dev test — and there is no pre-merge test round.** This path is meant for a POC, an experimental or a single-developer project: the quality gate is the local `07` (the validation), and a second test round before the merge adds no new information. If `conventions.md` has a **deploy section** (`## <sec:cv_deploy>`), the cycle is deployed to the test environment **before** the merge, and the dev test runs there — from the merged and version-bumped cycle branch, so it measures exactly what lands. The merge comes only after a green dev test; on a failure `main` stays **untouched**. Without a deploy section the cycle is merged after the version bump. If a project wants more checks, the PR path is for it (`PR submission: yes`).
 
@@ -103,7 +103,7 @@ Closing the cycle takes **five steps, in a fixed order**:
 
 _In a quick-flow cycle this step is skipped — jump to step 2._
 
-The `08-doc-sync` and the review gate of `07` are **independent gates**. The reviewer gives code items only (per round, `test-report/validate/round-NN/code-review.md`); the correctness of the generated documentation is guaranteed by the DS22 gate of `08-doc-sync` itself.
+The `08-doc-sync` and the review gate of `07` are **independent gates**. The as-reviewer gives code items only (per round, `test-report/validate/round-NN/code-review.md`); the correctness of the generated documentation is guaranteed by the DS22 gate of `08-doc-sync` itself.
 
 1. **Has code changed since the closing commit of `08-doc-sync`?**
    ```bash
@@ -175,10 +175,10 @@ _In a remote-less repository `--base main`; in place of `main` goes the `<field:
 
 ## 3. Deploy to the test environment and dev test
 
-**The state of the deploy section decides — read from one place:** `python3 <platform-scripts-mappa>/run-tests.py --deploy-state --conventions conventions.md` (`exit 2` → the section contradicts itself: STOP, with the printed error). Three branches:
+**The state of the deploy section decides — read from one place:** `python3 <platform-scripts-mappa>/run-tests.py --deploy-state --conventions conventions.md` (`exit 2` → the section is incomplete or contradicts itself: STOP, with the printed error and the command in it). The five values of the **<field:f_deploy_state>** go to three branches:
 - **`ready`** → steps 3/a–3/e below run. Note two lines of the output: **<field:f_deploy_diagnostics>** (the diagnostics of the failure branch, or that it is not set) and the **last successful deploy** line (the `DEPLOY_LAST_SUCCESS` trace of `.alespec-env/deploy.env`; if it is "not run yet", this is the **first run** of the deploy chain).
-- **`under construction`** → the remote deploy is still being built: say in one sentence that you skip the deploy and the dev test because the deploy is still being built, and jump to step 4; the closing message and `cycle-status.md` say `deploy: under construction`, not "no deploy". In a quick-flow cycle the same.
-- **`none`** (or no section) → say in one sentence that this project has no deploy, and jump to step 4. _(If in that case the machine table of the plan has a `<status:phase_dev_test>` row, that is an error of the plan: the gate of `05` and `run-tests.py` both stop it — `exit 3`.)_
+- **`undecided` · `needed` · `planned`** → the remote deploy is not ready yet (we do not know whether there will be one · needed, but how is not worked out · worked out, but not built yet): say in one sentence that you skip the deploy and the dev test, and why (the state verbatim), and jump to step 4; the closing message also gives the recommendation and the exact command — decide, or build the deployment: `/as-project-setup deploy` —, and `cycle-status.md` shows the open deploy state, not "no deploy". In a quick-flow cycle the same.
+- **`not-needed`** → say in one sentence that this project has no deploy (with the reason), and jump to step 4. _(If in that case the machine table of the plan has a `<status:phase_dev_test>` row, that is an error of the plan: the gate of `05` and `run-tests.py` both stop it — `exit 3`.)_
 
 The fields of the deploy section: **<field:f_deploy_env>** (name and address) · **<field:f_deploy_command>** (verbatim; the `{version}` placeholder is replaced by the bumped version) · **<field:f_deploy_tag>** (the bumped `VERSION`) · **<field:f_deploy_health_check>** (a command against the target host) · **<field:f_deploy_rollout_timeout>** · **<field:f_deploy_rollback_command>** · optionally **<field:f_deploy_running_version>**. The section may also be grouped under sub-headings (`### <sec:cv_deploy_where>` · `<sec:cv_deploy_prereq>` · `<sec:cv_deploy_build>` · `<sec:cv_deploy_verify>` · `<sec:cv_deploy_rollback>`) and may carry further **optional** fields: **<field:f_deploy_allowed_targets>** (only these may be touched — you do not deploy to any other target) · **<field:f_deploy_access>** · **<field:f_deploy_precheck>** · **<field:f_deploy_tools>** · **<field:f_deploy_secrets>** (variable names) · **<field:f_deploy_network>** · **<field:f_deploy_registry>** · **<field:f_deploy_when_to_use>**. Use the fields **by name**; **if the new fields are missing (a flat, old section), the behaviour is the old one.** **If the <field:f_deploy_rollback_command> field is empty, the deploy does NOT start:** STOP, and ask for it to be filled in — without a rollback a failed dev test would leave the test environment on a faulty version.
 

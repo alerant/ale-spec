@@ -12,12 +12,13 @@ output:
 prev: as-project-setup  # or as-brainstorm (BS18 — brainstorm input)
 next: as-write-spec
 subagents:
-  - "agents/researcher.md"
+  - "agents/as-researcher.md"
 shared:
   - "shared/git-preflight.md"
   - "shared/parallel-cycles.md"
   - "shared/input-from-prev.md"
   - "shared/subagent-missing.md"
+  - "shared/questions.md"
 ---
 # 01 — Managing cycles
 <!-- INCLUDE:lang/output-language.md#output-language -->
@@ -33,8 +34,8 @@ This is **phase 1 (0–9)** of the process: 0-init · **1-cycles ←** · 2-spec
 
 ## <field:f_prerequisite>
 
-1. **`conventions.md` existence check:** read `conventions.md` at the project root. If it doesn't exist, STOP — send them back to the `00` project setup phase (`/as-project-setup`). If the **<field:f_trial_deploy>** field of the `## <sec:cv_deploy>` section is `<status:trial_undecided>`, remind in one line: the trial deploy is not decided yet, so a deployment error of a cycle that affects the deployment only shows at the end of the cycle — it is filled in with `/as-project-setup deploy` (this does not hold up adding the cycle).
-2. **Git preflight (shared description):** 01 is the **branch-opening** phase — the *full* preflight applies to it (no-VCS gate + working-tree check + branch-opening preflight: fresh, clean `main`, and resume detection). You do **not** run the actual `git switch -c` here, but AFTER the cycle number + name have been determined, at the closing of the given mode (A/B/C) (BD5).
+1. **`conventions.md` existence check:** read `conventions.md` at the project root. If it doesn't exist, STOP — send them back to the `00` project setup phase (`/as-project-setup`).
+2. **Git preflight (shared description):** 01 is the **branch-opening** phase — the *full* preflight applies to it (no-VCS gate + working-tree check + branch-opening preflight: fresh, clean `main`, and resume detection). You do **not** run the actual branch opening (`cycle-open.py --create`) here, but AFTER the cycle number + name have been determined, at the closing of the given mode (A/B/C) (BD5).
 
 <!-- INCLUDE:shared/git-preflight.md -->
 
@@ -48,11 +49,11 @@ This is **phase 1 (0–9)** of the process: 0-init · **1-cycles ←** · 2-spec
 
 If phase 01 was interrupted and continues in a new session:
 
-**First, the git state (BQ3 — idempotency, only if there is version control).** The branch-opening preflight (above) already decides this via `git branch --show-current`; here are the consequences:
+**First, the git state (BQ3 — idempotency, only if there is version control).** The `head` field of the branch-opening preflight (above, `git-preflight.py --json`) already decides this (`main` · `own-cycle` · `foreign-cycle`); here are the consequences:
 
 ```
 Which branch are we on?
-1. main → normal fresh flow: the cycle number/name is followed by `git switch -c` (BD5).
+1. main → normal fresh flow: the cycle number/name is followed by the branch opening, `cycle-open.py --create` (BD5).
 2. a feature branch that is the expected branch name of the CURRENT cycle
    (based on the roadmap's in-progress block / the cycle folder name)
    → this is RESUME: the branch already exists. Do NOT create a new branch
@@ -116,14 +117,13 @@ Which branch are we on?
 
 ## Determining the cycle number (shared — BQ2)
 
-To determine the next cycle number (`NN`), the main `roadmap.md` + `ls specs/` are **not enough**, because there may be a cycle that only exists on a not-yet-merged feature branch. Therefore:
+The next cycle number (`NN`) **is given by a script**, you do not compute it:
 
-- **With version control:** `NN = max(the cycle numbers in main's `roadmap.md`/`ls specs/`, the `cycle-NN` numbers in feature branches) + 1`.
-  - Feature-branch scan: `git branch -a --list '*cycle-*'` (also covering the branch prefix from `conventions.md`, e.g. `feature/cycle-*`), then extracting `cycle-(\d+)` from the branch names.
-  - Freshness: the branch-opening preflight's `git pull` has already refreshed the remote too, so the scan sees a fresh `git branch -a` state — a separate `git fetch` is typically not needed.
-- **On the No-VCS branch** (no version control): the scan is skipped, `NN = max(the numbers from `ls specs/`/`roadmap.md`) + 1`.
+```bash
+python3 <platform-scripts-mappa>/cycle-open.py --next --json
+```
 
-This formula applies in every mode (A/B/C) where a new cycle number is needed — don't collide with cycles opened in parallel that haven't been merged yet.
+The script computes without side effects: the highest number among the local branches, the remote ones (`git ls-remote --heads origin`), the `specs/` folder and the headings of `roadmap.md`, plus 1 — so you do not collide with a cycle that lives only on a feature branch not merged yet. On a network error it warns, and counts from the remote-tracking branches (in the `warnings` field; tell the user). In a No-VCS project only `specs/` and the roadmap count. The `next_id` field is the identifier of the cycle (`cycle-NN`). This applies in every mode (A/B/C) where a new cycle number is needed.
 
 ## Removal items — the `## <sec:roadmap_removal_items>` table of the roadmap
 
@@ -160,9 +160,9 @@ What is meant for a **later cycle** is written **into the roadmap at once** by t
 
 The full roadmap is created and committed on the **first cycle's feature branch**. With version control, **before writing anything into `specs/roadmap.md`**:
 
-1. Ask the user **what the first cycle should be named** (kebab-case). If they don't give a name, the **default** branch is `feature/cycle-01` (no name suffix); if they do, `feature/cycle-01-<name>`.
+1. Ask the user **what the first cycle should be named** (kebab-case) — with a recommendation, from the description of the project.
 2. Run the branch-opening preflight (above: fresh, clean `main`, and resume detection — BD6/BQ3/BQ4).
-3. Create the branch: `git switch -c feature/cycle-01[-<name>]` (with the prefix per `conventions.md`'s `## <sec:cv_git_conventions>` **<field:f_branch_naming>**; `feature/` by default).
+3. Open the branch: `python3 <platform-scripts-mappa>/cycle-open.py --create <name> --json` — the script gives the branch name by the branch-name template of `conventions.md`, and the folder (`specs/cycle-01-<name>`). If `<jira>` stands in the template, the script asks for the ticket number with `exit 2`: ask for it (if it is in the text of the task, propose that), and call it again with `--jira <key>`.
 4. **From here on, everything (interview, roadmap writing, commit) happens on this branch** — `main` stays protected (BD4).
 
 **On the No-VCS branch** (no version control) this step is skipped: the roadmap is created directly, without a branch/commit (BI8).
@@ -203,7 +203,7 @@ Before determining the cycles, you need enough information. Assess what's availa
 
 **If any point is missing:** ask **one** targeted question, wait for the answer, then reassess. Keep repeating until the minimum is met. Don't ask multiple questions at once.
 
-> **If there is brainstorm input (BS18):** a good part of the minimum is already in the working file (`## 1. Goal`, `## <sec:bs_facts>`, `## <sec:bs_decisions>`) — **don't ask that again**. Start the interview with the unchecked items of `## <sec:bs_open_questions>`, one at a time.
+> **If there is brainstorm input (BS18):** a good part of the minimum is already in the working file (`## <sec:bs_goal_question>`, `## <sec:bs_facts>`, `## <sec:bs_decisions>`) — **don't ask that again**. Start the interview with the unchecked items of `## <sec:bs_open_questions>`, one at a time.
 
 Once there is enough information, start determining the cycles.
 
@@ -224,6 +224,10 @@ Once there is enough information, start determining the cycles.
 
 ```md
 <!-- INCLUDE:lang/01-add-cycles.md#roadmap-struktura -->
+
+<!-- INCLUDE:lang/questions.md#questions-struktura -->
+
+<!-- INCLUDE:lang/01-add-cycles.md#roadmap-struktura-folytatas -->
 ```
 
 ### Validation cycle — after every proposed cycle
@@ -245,6 +249,8 @@ If any point is "no", adjust the cycle boundary before moving on.
 - At the start of writing the roadmap: `<status:draft>`
 - If there is at least one `[ ]` question: `<status:open_questions>`
 - If every question is `[x]` and the validation check passed: `<status:done>`
+
+<!-- INCLUDE:shared/questions.md#questions-form -->
 
 **Iteration rules:**
 1. If a question comes up while determining cycle boundaries, add it to the `## Open questions` list in `- [ ] Knn` format, with sequential numbering.
@@ -272,13 +278,8 @@ If every question is `[x]` and the validation check passed, ask the user:
 If the user confirms:
 - Set the status of `specs/roadmap.md` to `<status:done>`.
 - Create the **first cycle's** directory (`mkdir -p specs/cycle-01-<name>/`, if it doesn't exist yet) and the `cycle-design-input.md` template in it, per the *"Cycle design input (CD1)"* section. **Don't** create the other cycles' folders in advance — they get their own during their own 01 run (mode B).
-- Make a git commit closing out the phase — **on the already-created `feature/cycle-01[-<name>]` branch** (BD4/BQ1), not on `main`:
-  ```bash
-  git add specs/roadmap.md specs/cycle-01-<name>/cycle-design-input.md
-  git commit -m "cycle-NN: 01-cycles"
-  ```
-  where `NN` is the number of the first cycle currently being planned (e.g. `cycle-01: 01-cycles`). **On the No-VCS branch, the commit is skipped** (BI8).
-- Indicate: <!-- INCLUDE:lang/01-add-cycles.md#A-mod-zaro-uzenet --> — **the clickable link to `cycle-design-input.md` goes into the phase's own sentence, before the output of `phase-close.py`** (the script's output is the end of the answer).
+- **The phase-closing commit is done by the `phase-commit.py --phase 01` call of the closing message** — **on the already created cycle branch** (BD4/BQ1), not on `main`: the script commits `specs/roadmap.md` and `cycle-design-input.md`, with the message `cycle-NN: 01-cycles` (`NN` is the number of the first cycle). **On the No-VCS branch the commit is skipped** (BI8).
+- Indicate: <!-- INCLUDE:lang/01-add-cycles.md#A-mod-zaro-uzenet --> — **the clickable link to `cycle-design-input.md` goes into the phase's own sentence, before the output of `phase-commit.py`** (the script's output is the end of the answer).
 
 ---
 
@@ -287,7 +288,7 @@ If the user confirms:
 ### Preparation
 
 1. Read `specs/roadmap.md` (if it exists) — for context and cycle number determination. If it doesn't exist, create it with the basic structure (`# Development Roadmap\n\n**<field:f_status>:** <status:done>`). _(The actual writing/commit of the roadmap happens on the cycle's feature branch — see "Creating the branch".)_
-2. Determine the new cycle number per **"Determining the cycle number (BQ2)"** — the max of main's `roadmap.md`/`ls specs/` **and** the feature branches' `cycle-NN` numbers, plus 1 (with VCS). This step still runs on the starting branch (typically `main`).
+2. Determine the new cycle number per **"Determining the cycle number (BQ2)"** (`python3 <platform-scripts-mappa>/cycle-open.py --next --json`). This step still runs on the starting branch (typically `main`).
 3. Indicate to the user:
 <!-- INCLUDE:lang/01-add-cycles.md#BQ2-ciklusszam-jelzes -->
 
@@ -316,7 +317,7 @@ If something needs clarifying based on the description or name (e.g. overlap wit
 After the name is approved, **before** writing into `specs/roadmap.md` or creating a folder (BD5 order), with version control:
 
 1. Make sure the branch-opening preflight (start of phase) put you on fresh, clean `main` — or that this is a resume on this same cycle branch (BQ3). On resume, there's nothing to do, continue on the existing branch.
-2. Standing on `main`, create and switch to the cycle's branch: `git switch -c feature/cycle-NN-<name>` (with the prefix/format per `conventions.md`'s `## <sec:cv_git_conventions>` **<field:f_branch_naming>**; `feature/` by default). The **folder name**, regardless, is plainly `cycle-NN-<name>` (BD3).
+2. Standing on `main`, open the cycle's branch: `python3 <platform-scripts-mappa>/cycle-open.py --create <name> --json` (the number and the folder are the script's; the branch name follows the **<field:f_branch_naming>** template of `conventions.md`; with a `<jira>` placeholder the script asks for the ticket number — ask for it, and call it again with `--jira <key>`). The **folder name**, regardless, is plainly `cycle-NN-<name>` (BD3). If the script gives `exit 2`, its output states the recommendation and the exact command — pass that on.
 3. From here on, everything (roadmap writing, `mkdir`, commit) happens **on this branch**; `main` stays protected (BD4).
 
 **On the No-VCS branch** (no version control) this is skipped: the roadmap writing and folder creation happen directly, without a branch/commit (BI8).
@@ -346,23 +347,18 @@ If any answer is "no": fix it or ask about it before appending.
 1. Append the new cycle's description to the end of `specs/roadmap.md`, with a `---` separator after the existing ones. **Edge case:** if the last non-empty line of `roadmap.md` isn't `---`, first insert a `---` before appending the new cycle — this guarantees the separator is present between every cycle block.
 2. Show the finished cycle description, and ask for confirmation:
 <!-- INCLUDE:lang/01-add-cycles.md#BD5-roadmap-megerosites -->
-3. If the user confirms (the `git switch -c` has already happened by now — see "Creating the branch"):
+3. If the user confirms (the branch opening has already happened by now — see "Creating the branch"):
    - Set the roadmap's status to `<status:done>`.
    - Create the cycle's directory: `mkdir -p specs/cycle-NN-<cycle-name>/` (the **folder name** without a prefix, plainly `cycle-NN-<name>` — BD3).
    - Create the **cycle design input template** in the folder: `specs/cycle-NN-<cycle-name>/cycle-design-input.md` — see the *"Cycle design input (CD1)"* section below.
-   - Make a git commit closing out the phase — on the **cycle's feature branch** (BD4), not on `main`:
-     ```bash
-     git add specs/roadmap.md specs/cycle-NN-<cycle-name>/cycle-design-input.md
-     git commit -m "cycle-NN: 01-cycles"
-     ```
-     where `NN` is the number of the cycle just added (e.g. `cycle-16: 01-cycles`). **On the No-VCS branch, the `git switch -c` and the commit are skipped** — only the `mkdir` + roadmap writing + template creation happen (BI8).
+   - **The phase-closing commit is done by the `phase-commit.py --phase 01` call of the closing message** — **on the cycle's feature branch** (BD4), not on `main`: the script commits `specs/roadmap.md` and `cycle-design-input.md`, with the message `cycle-NN: 01-cycles` (`NN` is the number of the cycle just added). **On the No-VCS branch, the branch opening and the commit are skipped** — only the `mkdir` + roadmap writing + creating the template happen (BI8).
    - Indicate the next step — **together with offering the design input**:
 
 <!-- INCLUDE:lang/01-add-cycles.md#B-mod-zaro-uzenet -->
      >
      > **Phase boundary — hard stop (PE1):** phase 01 **ends** with this message. Do **not** start writing a spec in the same round (don't even create `spec.md`), even if a context summary/checkpoint to-do list, your own earlier plan, or the user's "let's go through the whole process" sentence from an earlier round encourages it. Only the user's explicit request, made in this round, overrides this.
      >
-     > **Place the direct, clickable link to `cycle-design-input.md` in the phase's own sentence, before the output of `phase-close.py`** (e.g. `[cycle-design-input.md](file:///absolute/path/specs/cycle-NN-name/cycle-design-input.md)`), so the user can open it with one click.
+     > **Place the direct, clickable link to `cycle-design-input.md` in the phase's own sentence, before the output of `phase-commit.py`** (e.g. `[cycle-design-input.md](file:///absolute/path/specs/cycle-NN-name/cycle-design-input.md)`), so the user can open it with one click.
 
 ---
 
@@ -395,7 +391,8 @@ If any answer is "no": fix it or ask about it before appending.
    - **No such number exists:** don't guess and don't work without it — list the existing sessions (number + slug), and ask which one they meant.
    - **Not even a `.as-brainstorm/` folder exists:** state in one line that you can't find it (the folder is gitignored, so it doesn't even exist on another machine), and ask whether to continue without brainstorm input.
 2. **Full read.** The working file is short; read it in full, don't skim.
-3. **Interview input.** The `## <sec:bs_cycle_split>` section is the **starting point for the roadmap proposal** (one unit = one cycle candidate), `## 1. Goal` is the cycle's goal, `## <sec:bs_facts>` is the affected components. **Don't ask again about what the file already answers** — the user has already talked it through once.
+   - **Rejected brainstorm → STOP.** If the status of the working file is `<status:rejected>`, no roadmap entry and no design input is made; print this, and stop: <!-- INCLUDE:lang/01-add-cycles.md#BS18-elvetett-brainstorm -->
+3. **Interview input.** The `## <sec:bs_cycle_split>` section is the **starting point for the roadmap proposal** (one unit = one cycle candidate), `## <sec:bs_goal_question>` is the cycle's goal, `## <sec:bs_success>` its success measure, `## <sec:bs_facts>` is the affected components. **Don't ask again about what the file already answers** — the user has already talked it through once.
 4. **The open questions are your questions.** The **unchecked** items of `## <sec:bs_open_questions>` are open: these become the targeted questions of the interview (one at a time), or — if they fall outside the cycle's scope — entries in the roadmap's `## Open questions` section. **Never treat them as settled fact.**
 5. **The cycle-split suggestion is not a command.** The brainstorm's suggestion is a good starting point, but the principles of vertical slicing (see the section above) and the `## Validation cycle` check must **still be run** against it. If the suggested split violates the principles (not independently testable, too big, circular dependency), say so, and suggest a change — the decision is the user's.
 
@@ -403,7 +400,7 @@ If any answer is "no": fix it or ask about it before appending.
 
 The CD1 template's header and explanatory block go into the file **unchanged** (the user still writes into it afterward); but the distillate goes in place of `<!-- Write here. -->`:
 
-- **What to carry over:** `## <sec:bs_decisions>` (this is the main content), the description of the **kept** option among the `## 3. Alternatives` that affect this cycle, and the lines of `## <sec:bs_facts>` that concern this cycle (together with the `file:line` anchors — their navigational value also persists in phases 02/03).
+- **What to carry over:** `## <sec:bs_decisions>` (this is the main content), the description of the **kept** option among the `## <sec:bs_alternatives>` that affect this cycle, the success measures of `## <sec:bs_success>` (those concerning this cycle, under a "How success shows" subheading), and the lines of `## <sec:bs_facts>` that concern this cycle (together with the `file:line` anchors — their navigational value also persists in phases 02/03).
 - **What NOT to carry over:** `## <sec:bs_log>`, closed/discarded threads, the session's meta-information, and the full list of `## <sec:bs_cycle_split>` (only **this** cycle's slice of it belongs here — the rest is the roadmap's job).
 - **A brainstorm split across multiple cycles:** every cycle gets **only its own slice**. Decisions common across cycles go into the roadmap's cycle block, or into `spec-input-from-prev.md` (IP1), not repeated in every design input.
 - **Tone:** descriptive, addressed to the implementer. Rephrase conversation traces from the brainstorm (*"we discussed that…"*, *"you asked…"*) into a decision: *"Certificates are managed by a central store; components only receive a reference."*
@@ -416,7 +413,7 @@ Instead of the usual CD1 feedback, indicate that the file is **not empty**:
 
 <!-- INCLUDE:lang/01-add-cycles.md#BS18-design-input-brainstormbol -->
 
-Place the clickable link to `cycle-design-input.md` here too, before the output of `phase-close.py`.
+Place the clickable link to `cycle-design-input.md` here too, before the output of `phase-commit.py`.
 
 ---
 
@@ -434,17 +431,16 @@ When the **current cycle's** roadmap block is missing or incorrect (`specs/roadm
 
 1. **Identifying the cycle:** which cycle is it (the user gave it / the folder name of the cycle in progress). This is the ONE cycle you're filling in.
 
-2. **Branch (BQ5):** with version control, work on that **cycle's feature branch** — following mode B's "Creating the branch" pattern: if there's no branch yet, `git switch -c feature/cycle-NN-<name>` after the branch-opening preflight (fresh, clean `main`); if this is a resume and you're already on the cycle's branch (BQ3), continue there, without `git switch -c`. **On the No-VCS branch, git is skipped.**
+2. **Branch (BQ5):** with version control, work on that **cycle's feature branch** — following mode B's "Creating the branch" pattern: if there's no branch yet, `python3 <platform-scripts-mappa>/cycle-open.py --create <the name of the cycle folder> --json` after the branch-opening preflight (fresh, clean `main`) (for an existing folder it opens only the branch, without computing); if this is a resume and you're already on the cycle's branch (BQ3), continue there, without `git switch -c`. **On the No-VCS branch, git is skipped.**
 
-3. **Filling in/fixing the missing/incorrect block:** if `specs/roadmap.md` doesn't exist, create it with the basic structure (`# Development Roadmap\n\n**<field:f_status>:** <status:done>`). Fill in/fix the given cycle's `## Cycle NN — title` block per the standard structure, from the cycle's `spec.md` (if it exists). If the input is large, query it concisely with the `researcher` subagent (Mode B) (title, the first sentence of `<sec:objective>`, affected components, key points of `<sec:test_specification>`/`<sec:definition_of_done>`) — sparing the main context. **Only touch this one block**, don't overwrite the rest of the roadmap.
+3. **Filling in/fixing the missing/incorrect block:** if `specs/roadmap.md` doesn't exist, create it with the basic structure (`# Development Roadmap\n\n**<field:f_status>:** <status:done>`). Fill in/fix the given cycle's `## Cycle NN — title` block per the standard structure, from the cycle's `spec.md` (if it exists). If the input is large, query it concisely with the `as-researcher` subagent (Mode B) (title, the first sentence of `<sec:objective>`, affected components, key points of `<sec:test_specification>`/`<sec:definition_of_done>`) — sparing the main context. **Only touch this one block**, don't overwrite the rest of the roadmap.
 
 4. **Validation + confirmation:** show the filled-in/fixed block, and ask for confirmation:
 <!-- INCLUDE:lang/01-add-cycles.md#BQ5-C-mod-jelzes -->
    > **Place the direct, clickable link to `specs/roadmap.md` at the end of the response.** Don't proceed before confirmation.
 
-5. **Closing (after confirmation):** commit on the **cycle's feature branch** (BD4):
+5. **Closing (after confirmation):** one call **on the cycle's feature branch** (BD4) — the script commits only `specs/roadmap.md` (`cycle-NN: 01-cycles`), and gives the next step at the end; pass its output on verbatim:
    ```bash
-   git add specs/roadmap.md
-   git commit -m "cycle-NN: 01-cycles"
+   python3 <platform-scripts-mappa>/phase-commit.py --phase 01-repair --cycle specs/cycle-NN-<cycle-name>
    ```
-   **On the No-VCS branch, the commit is skipped.** The cycle can then continue with the 02 spec phase (or, if you also want to add a new cycle, with mode B).
+   **On the No-VCS branch the commit is skipped.** After this the cycle can continue with the 02 spec phase (or, if you also want to add a new cycle, with mode B).

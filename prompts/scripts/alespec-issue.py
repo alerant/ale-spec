@@ -137,6 +137,8 @@ _MSG = {
         "no_section": "MEGJEGYZÉS: a `conventions.md`-ben nincs `## {title}` szakasz — a cél az alapértelmezett `alespec-repo`.",
         "no_code": "HIBA: hiányzik a `{field}` mező (conventions.md → `## {title}`) — minden célhoz kötelező.",
         "bad_target": "HIBA: ismeretlen hibajelentés-cél: {value!r} — érvényes: alespec-repo · jira · command · helyben/local (`{field}`).",
+        "undecided": ("HIBA: a `conventions.md` `{field}` mezője még nincs eldöntve (`undecided`) — a jelentés helyben "
+                      "maradt, nem találunk ki helyette célt. Javaslat: döntsd el most; parancs: `{cmd}`"),
         "no_repo": ("HIBA: a hibajelentések repója nem állapítható meg (az `alespec-install.json` forrása nem GitHub-cím) — "
                     "írd be a `.alespec-env/alespec-issue.env` fájlba: `{env}=https://github.com/<owner>/<repo>`."),
         "bad_repo": "HIBA: a `{field}` értéke nem GitHub-cím és nem `<owner>/<repo>` alakú: {value!r}",
@@ -188,6 +190,8 @@ _MSG = {
         "no_section": "NOTE: `conventions.md` has no `## {title}` section — the target is the default `alespec-repo`.",
         "no_code": "ERROR: the `{field}` field is missing (conventions.md → `## {title}`) — it is mandatory for every target.",
         "bad_target": "ERROR: unknown issue target: {value!r} — valid: alespec-repo · jira · command · helyben/local (`{field}`).",
+        "undecided": ("ERROR: the `{field}` field of `conventions.md` is not decided yet (`undecided`) — the report stays "
+                      "local, we do not make up a target for it. Recommendation: decide it now; command: `{cmd}`"),
         "no_repo": ("ERROR: the repo of the issue reports cannot be determined (the source in `alespec-install.json` is not a GitHub URL) — "
                     "write it into the `.alespec-env/alespec-issue.env` file: `{env}=https://github.com/<owner>/<repo>`."),
         "bad_repo": "ERROR: the value of `{field}` is neither a GitHub URL nor of the form `<owner>/<repo>`: {value!r}",
@@ -840,6 +844,13 @@ def cmd_send(args):
     if not cfg["present"]:
         err("no_section", title=title_sec)
     raw_target = (cfg.get("target") or "alespec-repo").strip().lower()
+    if raw_target.replace("`", "").split(" ")[0] == "undecided":
+        try:
+            from lang_keys import commands
+        except Exception:          # noqa: BLE001
+            commands = str
+        err("undecided", field=fname("target"), cmd=commands("/as-project-setup issue-report"))
+        return 2
     target = TARGETS.get(raw_target)
     if target is None:
         err("bad_target", value=raw_target, field=fname("target"))

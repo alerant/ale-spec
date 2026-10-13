@@ -16,10 +16,11 @@ output:
 prev: as-validate
 next: as-merge-deploy-test
 subagents:
-  - "agents/doc-sync-planner.md"
+  - "agents/as-doc-sync-planner.md"
 shared:
   - "shared/drift.md"
   - "shared/subagent-missing.md"
+  - "shared/questions.md"
 ---
 # 08 — Documentation sync (doc-sync)
 <!-- INCLUDE:lang/output-language.md#output-language -->
@@ -41,7 +42,7 @@ The doc-sync keeps **every generated project document** up to date from cycle to
 
 - It is **not** a copy of the spec (the spec is exhaustive, per feature) and **not** the `architecture.md` (build/ops internals). The `system-overview.md` is the missing intermediate level: "what the system does today, with which flows, with which state".
 - The content follows the project language (like the skills); the file names are **English** (according to the code base convention).
-- The doc-sync runs **before** the end of the cycle (09), so the document changes get into the diff and into the commit of the cycle. **But the code review (in 07) and the doc-sync (08) are INDEPENDENT quality gates:** the reviewer gives findings exclusively on the **code**; the correctness of the generated documents is guaranteed by the **own objective gate** of the doc-sync + its human questions. The reviewer does **not** give a `<status:must_fix>` on the generated documents.
+- The doc-sync runs **before** the end of the cycle (09), so the document changes get into the diff and into the commit of the cycle. **But the code review (in 07) and the doc-sync (08) are INDEPENDENT quality gates:** the as-reviewer gives findings exclusively on the **code**; the correctness of the generated documents is guaranteed by the **own objective gate** of the doc-sync + its human questions. The as-reviewer does **not** give a `<status:must_fix>` on the generated documents.
 
 > **GUIDING PRINCIPLE — cheap-LLM compatible.** This phase is written so that a weaker LLM can also carry it out reliably: **"the plan first, then mechanical execution"** (relying on the checkable plan of `doc-sync-plan.md`), **strong guards against "let us start from scratch"/"let us rephrase it"**, and **every decision point as a question** in `doc-sync-questions.md` (never an ad-hoc decision). The thinking condenses into the plan, the execution is mechanical.
 
@@ -142,7 +143,7 @@ The doc-sync may be interrupted at any time. At a restart, do **NOT** start with
 
 1. **First your own gates** — `ds22-gate-check.py`, `tc8-gate-check.py`, `test-inventory-check.py` (with the commands below): they tell what went stale.
 2. **New items at the end of the plan, you do not touch the old ones:** from the failures of the gates and from the file list of `git diff --name-only <the closing commit of 08>..HEAD` a `## Re-run — <YYYY-MM-DD>` subsection at the end of `doc-sync-plan.md`, with tickable items.
-3. **`doc-sync-planner` only for a larger change:** if the number of changed files is **above 10**, the subagent writes the plan (the usual way, narrowed to the change); up to 10 you write the items yourself.
+3. **`as-doc-sync-planner` only for a larger change:** if the number of changed files is **above 10**, the subagent writes the plan (the usual way, narrowed to the change); up to 10 you write the items yourself.
 4. Execution and gates the usual way; **the message of the closing commit signals the re-run:** `cycle-NN: 08-doc-sync (re-run)`.
 
 **A foreign row of the register.** If `tc8-gate-check.py` finds a row that was not written by `08` (the output names the writing commit and phase), you handle it **as a question** in `doc-sync-questions.md` — taking it in with a recipe · moving it to an existing recipe · an exception into the decision log —, not as a silent fix.
@@ -152,7 +153,7 @@ The doc-sync may be interrupted at any time. At a restart, do **NOT** start with
 The doc-sync follows the **"the plan first, then mechanical execution"** pattern. The steps:
 
 1. **Branching:** bootstrap or incremental? (see below)
-2. **Producing the plan:** the `doc-sync-planner` subagent writes `doc-sync-plan.md` (a checkable plan per file) — together with the items of `specs/test-conventions.md` and of `docs-generated/test-description.md`.
+2. **Producing the plan:** the `as-doc-sync-planner` subagent writes `doc-sync-plan.md` (a checkable plan per file) — together with the items of `specs/test-conventions.md` and of `docs-generated/test-description.md`.
 3. **Mechanical execution:** the main agent carries out the `[ ]` items of the plan, saving and ticking per file.
 4. **The objective consistency gate (DS22):** running the core gate; in case of a failure a human-driven fixing loop (the question into `doc-sync-questions.md`). This is followed by the **two own gates**: that of `test-conventions.md` (TC8, `tc8-gate-check.py`) and that of the test inventory (LD5, `test-inventory-check.py`). **All three are mandatory**, and all three must be green before the commit.
 5. **Commit + moving on to 09.**
@@ -168,20 +169,20 @@ The doc-sync follows the **"the plan first, then mechanical execution"** pattern
 
 ---
 
-## 2. Producing the plan with the `doc-sync-planner` subagent → `doc-sync-plan.md` (DS14)
+## 2. Producing the plan with the `as-doc-sync-planner` subagent → `doc-sync-plan.md` (DS14)
 
-The heavy work (collecting the sources, the per-file diagnosis, the drift findings) is done by a **read-only diagnostician subagent**, following the pattern of the `analyzer`. The **main agent asks** (from `doc-sync-questions.md`) and **carries out** the plan — the subagent does **not** ask directly and does **not** write the documents.
+The heavy work (collecting the sources, the per-file diagnosis, the drift findings) is done by a **read-only diagnostician subagent**, following the pattern of the `as-analyzer`. The **main agent asks** (from `doc-sync-questions.md`) and **carries out** the plan — the subagent does **not** ask directly and does **not** write the documents.
 
 **The steps of producing the plan:**
-1. The `doc-sync-planner` subagent is given by the **installed agent definition** of the platform — call it by this name, do not look for it as a file in the project.
-2. Start it, handing over: the folder of the cycle (`spec.md`/`plan.md`/`tasks.md`), the `git diff` of the cycle against `master`, `conventions.md` (with the `## <sec:cv_references>`), and the current content of the `docs-generated/` folder.
+1. The `as-doc-sync-planner` subagent is given by the **installed agent definition** of the platform — call it by this name, do not look for it as a file in the project.
+2. Start it, handing over: the folder of the cycle (`spec.md`/`plan.md`/`tasks.md`), the `git diff` of the cycle against `master`, `conventions.md` (with the `## <sec:cv_references>`), and the current content of the `docs-generated/` folder. For a bootstrap the choice too (`mode: codebase` on route (a) — then the root of the codebase and the code folders of the project too —, `mode: cycle` on route (b)).
 3. The subagent returns the **checkable plan per file** (for every file of the folder + for the new files needed: "what has to be done" or "no action" + the drift findings) **and, for every `<status:op_reconciliation>`/`<status:op_new>` item, the finished `<field:f_replacement_text>`** (the current snippet to be replaced + the new text written). **The subagent's question proposals go into `doc-sync-questions.md`, not into the plan** — only a tickable item and a replacement text stand in the plan. **The main agent writes the plan AND the replacement texts into `doc-sync-plan.md`** (incrementally: `specs/cycle-NN-<cycle-name>/doc-sync-plan.md`; at the bootstrap: `temp/doc-sync-plan.md`) — this way the replacement text is persistent, and the resume of an interrupted run continues from the file (DS10). Since the subagent **has already read** the whole content of `docs-generated/` and written the replacement text, the main agent does **not have to read and recompose** the files — it only applies.
 
 <!-- INCLUDE:shared/subagent-missing.md -->
 
-> **If the subagent does not run, or does not give a plan:** do not start writing documents "from your head". The **type of the error** decides what to do: at **a platform limit** (the text mentions a quota/allowance/limit — e.g. "usage limit", "quota exceeded", or an allowance reset date) **do not retry**, because the second call runs deterministically into the same thing; at **every other error** (a timeout, a one-off crash) one retry is justified. After that **STOP**, tell the user — at a platform limit copying the error message **verbatim**, together with the reset date —, and ask whether I should retry the subagent, or put the plan together directly in the main agent according to the aspects of the `doc-sync-planner`.
+> **If the subagent does not run, or does not give a plan:** do not start writing documents "from your head". The **type of the error** decides what to do: at **a platform limit** (the text mentions a quota/allowance/limit — e.g. "usage limit", "quota exceeded", or an allowance reset date) **do not retry**, because the second call runs deterministically into the same thing; at **every other error** (a timeout, a one-off crash) one retry is justified. After that **STOP**, tell the user — at a platform limit copying the error message **verbatim**, together with the reset date —, and ask whether I should retry the subagent, or put the plan together directly in the main agent according to the aspects of the `as-doc-sync-planner`.
 >
-> **If you go down the fallback branch, marking the origin of the plan is MANDATORY.** The main agent works on a different model and in a narrower context than the subagent, therefore it is systematically a weaker plan — one line should go into the header of `doc-sync-plan.md`: **Produced by:** the main agent (fallback) — `doc-sync-planner` could not be run: <reason>. This way a later reader knows what the plan is worth.
+> **If you go down the fallback branch, marking the origin of the plan is MANDATORY.** The main agent works on a different model and in a narrower context than the subagent, therefore it is systematically a weaker plan — one line should go into the header of `doc-sync-plan.md`: **Produced by:** the main agent (fallback) — `as-doc-sync-planner` could not be run: <reason>. This way a later reader knows what the plan is worth.
 
 For the format of `doc-sync-plan.md` see the **Templates** section. **Ticking the plan is the state of the execution** — an interrupted run continues from here (DS10).
 
@@ -193,13 +194,13 @@ It runs if `system-overview.md` **exists**. **Bounded scope:** you only rewrite 
 
 ### 3.1 The mechanical rule of being affected (DS24e)
 
-A `docs-generated/` file is **affected** if the diff of the cycle moves a component/flow/endpoint that the **header scope** of the file (DS17) declares as covered; otherwise it is **unaffected**. The `doc-sync-planner` **applies this rule, it does not decide by feel**:
+A `docs-generated/` file is **affected** if the diff of the cycle moves a component/flow/endpoint that the **header scope** of the file (DS17) declares as covered; otherwise it is **unaffected**. The `as-doc-sync-planner` **applies this rule, it does not decide by feel**:
 - **an affected file →** <status:op_reconciliation> (rewriting only the affected sections, with the outdated part replaced);
 - **an unaffected file →** a light check: based on the header scope, confirm that the cycle really does not affect it → the "<status:op_no_action>" item of `doc-sync-plan.md` records it (the coverage marker may stay at the old cycle-NN).
 
 ### 3.2 The execution (mechanical: applying the replacement texts of the subagent)
 
-You carry out the `[ ]` items of `doc-sync-plan.md`, file by file — but you **do not compose and do not read again**: for every `<status:op_reconciliation>`/`<status:op_new>` item the `doc-sync-planner` **gave a finished `<field:f_replacement_text>`** (the current snippet to be replaced + the new text). Your job is to **apply it mechanically**:
+You carry out the `[ ]` items of `doc-sync-plan.md`, file by file — but you **do not compose and do not read again**: for every `<status:op_reconciliation>`/`<status:op_new>` item the `as-doc-sync-planner` **gave a finished `<field:f_replacement_text>`** (the current snippet to be replaced + the new text). Your job is to **apply it mechanically**:
 1. Open the target file, and replace the "to be replaced" snippet of the `<field:f_replacement_text>` with the "new text" (for a `<status:op_new>` file: create the file with the given content).
 2. **After** saving, tick the plan item (the DS10 ticking rule).
 3. **Fallback:** if the given "to be replaced" snippet does not match unambiguously (e.g. because of a change in the meantime), then — and only then — read the affected section of the file, and carry out the replacement by hand based on the "new text" of the subagent. This is the exception, not the main rule.
@@ -227,11 +228,20 @@ It is **FORBIDDEN** to rephrase the untouched parts of `docs-generated/`, to rew
 
 It runs if `system-overview.md` does **not** exist. This is a **one-off large piece of work** → an **explicit user confirmation is needed** before the start. The working files (`doc-sync-plan.md`, `doc-sync-questions.md`) go into the root `temp/` folder (there is no active cycle).
 
+**First the choice — what the bootstrap describes** (for an existing codebase this is the deciding question: there the roadmap often describes a single cycle, the rest of the system lives in the code). In one question, with a recommendation:
+
+<!-- INCLUDE:lang/08-doc-sync.md#bootstrap-valasztas -->
+
+- **(a) the whole system from the code** — `as-doc-sync-planner` runs in **codebase mode**: it walks the codebase too (the entry points, the components, the configuration, the build and CI files), and lists the components of the system in the plan; the roadmap and the cycle specs are supplementary sources. The plan is bigger this way, so its approval (2.7) goes sliced per capability.
+- **(b) only the cycle** — today's mechanics (below): the backbone is the roadmap; `system-overview.md` states in one explicit line that the rest of the system is **not described yet**, and which part that is (the main folders of the codebase).
+
+**The recommendation is (a)** if the codebase holds more code than the cycles of the roadmap describe (`src/` — or the code folders of the project — contains a module or component no cycle names); otherwise (b). The choice goes into the header of `temp/doc-sync-plan.md` (`Bootstrap: from the code` / `Bootstrap: only the cycle`), so an interrupted run continues with the same. After the choice comes the confirmation of the work plan, as before.
+
 The mechanics of the bootstrap:
 
-- **2.1 — Source priority (DS6):** the backbone is `specs/roadmap.md` (the "Behavior" + "Test criterion" per cycle, already consolidated) **+** `architecture.md` §0; you read the cycle `spec.md` files **mainly for the mermaid diagrams and the details**. **Source vs. moving:** the source files (the roadmap, the HLD README, the POC description, the openapi, the SKILL) are the **sources** of the bootstrap (to be read), they do **not** move into `docs-generated/`.
+- **2.1 — Source priority (DS6):** **on choice (a)** the backbone is the codebase (the component list of the planner's codebase mode), the roadmap and the cycle specs complement it (behavior, intent, diagrams); **on choice (b)** the backbone is `specs/roadmap.md` (the "Behavior" + "Test criterion" per cycle, already consolidated) **+** `architecture.md` §0; you read the cycle `spec.md` files **mainly for the mermaid diagrams and the details**. **Source vs. moving:** the source files (the roadmap, the HLD README, the POC description, the openapi, the SKILL) are the **sources** of the bootstrap (to be read), they do **not** move into `docs-generated/`.
 - **2.2 — "The later cycle wins":** only the **current state** gets in; in case of a conflict, according to the cycle order of the roadmap, the **later cycle overrides** (e.g. `init-hash`, not `init-cache`). **A behavior that ceased must not get in.**
-- **2.3 — Bounded delegation:** you delegate the source collection **per capability** to the `doc-sync-planner` subagent; the main phase **composes**; the main agent **asks** (DS12).
+- **2.3 — Bounded delegation:** you delegate the source collection **per capability** to the `as-doc-sync-planner` subagent; the main phase **composes**; the main agent **asks** (DS12).
 - **2.4 — The `architecture.md` §0 migration (DS8):** the §0 (the system picture, the component responsibilities, the data flow, the demo path) moves over into `system-overview.md`; `architecture.md` stays purely the "how it is built/runs", with a cross-link. **Moving** `architecture.md` (and the project-specific extra documents) into `docs-generated/` is a project-level step of work plan 8.
 - **2.5 — Header declaration (DS17):** every bootstrapped file gets the header block.
 - **2.6 — Objective verification (DS22):** the Layer 1 core gate + the Layer 2 conditional API-descriptor cross-check (see "The objective consistency gate").
@@ -243,7 +253,7 @@ The mechanics of the bootstrap:
 
 ## The reconciliation of `architecture.md` (brought over from 09, DS3)
 
-`docs-generated/architecture.md` is the living, cumulative "how it is built/runs" documentation of the system. **The doc-sync is its exclusive owner** (the earlier 06 `TLAST` architecture-writing task is RETIRED — DS4). The replacement text is composed by the `doc-sync-planner` with an overview of the whole cycle (spec/plan/diff + code); the rules below are the **criteria the planner prepares the surgical patch for**, and the main agent applies it.
+`docs-generated/architecture.md` is the living, cumulative "how it is built/runs" documentation of the system. **The doc-sync is its exclusive owner** (the earlier 06 `TLAST` architecture-writing task is RETIRED — DS4). The replacement text is composed by the `as-doc-sync-planner` with an overview of the whole cycle (spec/plan/diff + code); the rules below are the **criteria the planner prepares the surgical patch for**, and the main agent applies it.
 
 ### What should get into it
 - **The introduction** — we overwrite it at every update: the current goal of the system, its components, the changes of the last cycle.
@@ -310,7 +320,7 @@ At the **creation** of the folder (the bootstrap) the index is created as well. 
 
 `specs/test-conventions.md` is the living register of the **recurring test expectations of the project and of the recipes belonging to them**: the knowledge that after a few cycles becomes "the basics" — what has to be tested in every round, in what order, with which command, in which environment. The doc-sync is its **exclusive owner**, and it lives next to `specs/roadmap.md` (**not** in `docs-generated/`, because it is a **normative** input for the future cycles, not a descriptive as-built document).
 
-> **🔴 TC1/a — This is NOT a runnable source.** **Nothing runs automatically** from the register. The `test-runner` subagent does **not read** this file — only the <sec:testing_strategy> / <sec:regression_impact> sections of `plan.md`. A recipe is executed if and only if phase `02`/`03` deliberately **inlined** it into the `spec.md`/`plan.md` of the given cycle (with human approval). The register is **memory**, `plan.md` is the **only runtime truth**.
+> **🔴 TC1/a — This is NOT a runnable source.** **Nothing runs automatically** from the register. The `as-test-runner` subagent does **not read** this file — only the <sec:testing_strategy> / <sec:regression_impact> sections of `plan.md`. A recipe is executed if and only if phase `02`/`03` deliberately **inlined** it into the `spec.md`/`plan.md` of the given cycle (with human approval). The register is **memory**, `plan.md` is the **only runtime truth**.
 
 **What does not belong here:** `conventions.md` records **how** we test (tools, folder structure, run commands, principles) — we do **not repeat** that here. `plan.md` records what is **<status:op_new>** in the given cycle. This file records **what and when it is mandatory** to test, per component, as-built.
 
@@ -376,7 +386,7 @@ This file is **version controlled and merged** — whatever gets in stays in the
 
 ### TC6 — Bootstrap: if the file does not exist (even in the 30th cycle)
 
-The alespec may get into an **already running project**, where this file never existed. **Do not start with an empty page, and do not interrogate the human from scratch** — first put together a **suggestion** from what already exists (this is done by the `doc-sync-planner`):
+The alespec may get into an **already running project**, where this file never existed. **Do not start with an empty page, and do not interrogate the human from scratch** — first put together a **suggestion** from what already exists (this is done by the `as-doc-sync-planner`):
 
 - the `<sec:test_specification>`, `<sec:testing_strategy>`, `<sec:e2e_infrastructure>` and `<sec:regression_impact>` sections of the `spec.md` / `plan.md` files of the closed cycles — the recurring items are here;
 - the `plan-questions.md` files of the closed cycles — **the environment coordinates are here**, the ones that leaked away per cycle so far;
@@ -567,7 +577,7 @@ python3 <platform-scripts-mappa>/tc8-gate-check.py specs/test-conventions.md \
 
 `docs-generated/test-description.md` is the **test inventory** of the project: it answers the question of **which tests exist in the project and what they prove**. The doc-sync is its **exclusive owner** (like of the other files of `docs-generated/`); `03b-write-test-plan`, `as-manual-test-plan`, `02-write-spec` and `as-quick-flow` only **read** it.
 
-> **🔴 LD1/a — This is not a runnable source either, and not a recipe register.** The `test-runner` and `run-tests.py` do **not** read this file; the truth of execution is the machine-readable table of `plan.md` (at cycle level) and the `## <sec:cv_test_execution>` section of `conventions.md` (at project level). The inventory is the **human- and agent-readable truth** about what is already tested.
+> **🔴 LD1/a — This is not a runnable source either, and not a recipe register.** The `as-test-runner` and `run-tests.py` do **not** read this file; the truth of execution is the machine-readable table of `plan.md` (at cycle level) and the `## <sec:cv_test_execution>` section of `conventions.md` (at project level). The inventory is the **human- and agent-readable truth** about what is already tested.
 
 **The boundary towards `specs/test-conventions.md` — field-level ownership:** the inventory is the truth of **<field:f_goal> / <field:f_steps> / <field:f_expected_result>** for **every** test; `test-conventions.md` is the truth of the **recipe** (`<field:f_startup>`, `<field:f_example_call>`, `<field:f_prerequisite>`, `<field:f_cleanup>`, credential pointer) for the **promoted, recurring** expectations. **The two never carry the same field**; on a conflict the given file wins per field. The link is given by the two-way `R-NN` ↔ `TL-NNN` reference (LD6).
 
@@ -707,7 +717,7 @@ The script fully covers 3 of the 4 original checks (a hard PASS/FAIL):
 3. Folder-index set equality (DS21) — the actual file list of `docs-generated/` **==** the entries of `README.md`.
 4. The coverage-marker bump (DS17) — based on the `--changed-file` above.
 
-**5/6. Technical-contract and environment preservation (DS23/DS25).** The same failure pattern as KX3 in the spec→plan handoff, just in the spec/plan → `docs-generated` direction: the `doc-sync-planner`'s "surgical patch" principle (do not rewrite, only the changing section) drifts into summarizing when nothing forces verbatim transfer — a worked-out config table, log/event JSON schema, or error-code table in the spec quietly becomes a **silent loss**, because the bootstrap/reconciliation writes a one-sentence summary in its place instead. The plan's `Environment coordinates` (KO1) table — URLs, ports, test users — gets lost the same way, even though it needs a designated home somewhere in `docs-generated/`, or the docs alone are not enough to run/reach the system locally. With `--spec-file`/`--plan-file`, the script:
+**5/6. Technical-contract and environment preservation (DS23/DS25).** The same failure pattern as KX3 in the spec→plan handoff, just in the spec/plan → `docs-generated` direction: the `as-doc-sync-planner`'s "surgical patch" principle (do not rewrite, only the changing section) drifts into summarizing when nothing forces verbatim transfer — a worked-out config table, log/event JSON schema, or error-code table in the spec quietly becomes a **silent loss**, because the bootstrap/reconciliation writes a one-sentence summary in its place instead. The plan's `Environment coordinates` (KO1) table — URLs, ports, test users — gets lost the same way, even though it needs a designated home somewhere in `docs-generated/`, or the docs alone are not enough to run/reach the system locally. With `--spec-file`/`--plan-file`, the script:
 - **DS23** — breaks the spec.md's worked-out technical-contract blocks (YAML/JSON config, log/event schema, error-code table) into anchors (the same technique as `V1` in `analyze-gate-check.py`), and checks whether they landed **anywhere** in `docs-generated/` — not necessarily one single file, because the right target (`architecture.md` or a component-specific doc, e.g. `redis-usage.md`) is a decision you make in the plan.
 - **DS25** — looks up every non-secret value of the plan's `Environment coordinates` table (URL, port, path, dev test user — allowed per TC5) in `docs-generated/`; the script **skips** password/secret/token-like rows (those must point to a pointer, not the raw value).
 
@@ -745,10 +755,12 @@ The gate is **not** a self-healing subagent loop (like 05/07/09), and **not** lo
 3. A new question to the end of the list, with the next `Qnn` number.
 4. **With an open `[ ]` question the phase STOPS** — do not move on without the answer.
 
-**Structure** (if it does not exist yet, create it):
+**Structure** (if it does not exist yet, create it, with this heading, and the question list below under it):
 ```md
-<!-- INCLUDE:lang/08-doc-sync.md#doc-sync-questions-struktura -->
+<!-- INCLUDE:lang/08-doc-sync.md#doc-sync-questions-cim -->
 ```
+
+<!-- INCLUDE:shared/questions.md#questions-form -->
 
 ---
 
@@ -893,16 +905,9 @@ Every item is one line + (for the `<status:op_reconciliation>`/`<status:op_new>`
 
 After the gate runs green — **and only if the answer to the TC12 promotion offer has arrived** (the phase cannot be closed with an open `[ ]` promotion question):
 
-1. **Commit** — the `docs-generated/` + the component READMEs + the working files of the cycle:
-   ```bash
-   python3 <platform-scripts-mappa>/alespec-version.py --stamp specs/cycle-NN-<cycle-name> --phase 08-doc-sync
-   git add docs-generated/ <the affected READMEs> specs/test-conventions.md specs/cycle-NN-<cycle-name>/doc-sync-plan.md specs/cycle-NN-<cycle-name>/doc-sync-questions.md specs/cycle-NN-<cycle-name>/ale-spec.version
-   git commit -m "cycle-NN: 08-doc-sync"
-   ```
-   _(Add `specs/test-conventions.md` only if it exists — in an early cycle, without an item to promote, it does not come into existence, TC6.)_
-   _(At the bootstrap the `docs-generated/` + the moved files + the reference rewrites; the fate of the root `temp/` working files is decided by work plan 8.)_
+1. **Commit** — done by the `phase-commit.py --phase 08` call of the closing message, per the *Phase-closing commit*: before it the version stamp (`alespec-version.py --stamp … --phase 08-doc-sync`), then `docs-generated/`, the modified READMEs, `specs/test-conventions.md` (if it exists) and the files of the cycle folder, with the message `cycle-NN: 08-doc-sync`; on a re-run `--rerun` (the message: `cycle-NN: 08-doc-sync (re-run)`). A moved or bootstrap file the script does not see, give with `--add <file>`.
 
 2. **Tell the user the next step:**
 <!-- INCLUDE:lang/08-doc-sync.md#zaro-uzenet -->
-   > **Place the direct, clickable link of `docs-generated/system-overview.md` (and of `doc-sync-plan.md`)** — in the phase's own sentence, **before** the output of `phase-close.py`: the script's output is the end of the answer, nothing after it.
+   > **Place the direct, clickable link of `docs-generated/system-overview.md` (and of `doc-sync-plan.md`)** — in the phase's own sentence, **before** the output of `phase-commit.py`: the script's output is the end of the answer, nothing after it.
 > **Phase boundary — a hard stop (PE1).** The phase **ends** with the closing message (the commit identifier + `/clear` + the command of the next phase). In the same round you start **nothing** from the next phase — you do not even create the artifact of the next phase. This holds even if the to-do list of a **context summary / checkpoint**, your own earlier plan or a "let us go through the whole process" sentence given by the user in an earlier round encourages you to go on: the phase boundary of the skill stands above all of these. Only the user's **explicit request meant for this round** overrides it. If you did start anyway, **delete the file created**, restore the clean working tree, and report it.

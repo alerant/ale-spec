@@ -1,6 +1,6 @@
 <!-- Forrás-jegyzet: ezt a szekciót a 02-write-spec.md skill ÉS a hozzá tartozó
      fix-mode-* shared fájl is beemeli (build-time INCLUDE). Egy helyen szerkeszd.
-     A 02 a teljes blokkot emeli be (a horgony-sorok a telepítéskor kiesnek); a spec-fixer
+     A 02 a teljes blokkot emeli be (a horgony-sorok a telepítéskor kiesnek); az as-spec-fixer
      a `#qc-spec-core`, `#qc-spec-checks` és `#qc-spec-close` részt, a `#qc-spec-kx2`
      helyett a saját, bemenet-felsorolás nélküli KX2 sorával — a bemeneti fájlokat
      (`#qc-spec-inputs`) fix-módban nem olvassa. -->
@@ -31,8 +31,10 @@
   - Validációs hibáknál: mi a feltétel, mi a visszatérési kód, mi kerül a response body-ba
   - Külső service hibáknál (timeout, 5xx): hogyan kezeli a hívó komponens, mit ad vissza a kliensnek
   - **A másodlagos művelet hibája egy sikeres elsődleges után:** ha egy művelet a sikeres elsődleges lépés után takarít, felold (például egy zárat), visszagörget vagy naplóz, a DoD mondja ki, mi a végeredmény, ha ez a másodlagos lépés hibázik — megmarad-e az elsődleges eredmény, illetve az elsődleges hiba. A hibaág-DoD a **megfigyelhető végeredményt** rögzítse (mit kap a hívó, mi az állapot), ne csak egy hibakódot: egy szó szerint olvasott „a hiba X” egy sikeres eredményt is hibává tehet
-  - Ha egy hibaág nincs specifikálva, ne töltsd ki magad — jelezd nyitott kérdésként
+  - Ha egy hibaág nincs specifikálva, ne töltsd ki magad — jelezd nyitott kérdésként (alacsony hatásúnál javasolt alapértékkel, jóváhagyandó feltevésként)
 - **E2E elfogadási feltétel a DoD-ban?** — Ha a ciklus bármilyen funkcionális viselkedést vezet be (API, service, UI flow), a DoD-ban szerepelnie kell egy E2E szintű elfogadási feltételnek. A konkrét módszertant (Playwright, pytest, mock szint) a plan fázis határozza meg — a spec az elvárást rögzíti, nem az implementációt. Ha nincs ilyen pont a DoD-ban, add hozzá.
+- **A feltevések jóváhagyva?** — A `<sec:spec_assumptions>` szakasz minden `FT-NN` sora `[x]` (a felhasználó jóváhagyta), vagy a szakasz kimondja: nincs feltevés. Az elvetett és a meg nem válaszolt feltevés `Knn` kérdés lett a `spec-questions.md`-ben, az elvetésnél kapott értékkel vagy anélkül — **a hallgatás nem jóváhagyás**. Amíg van `- [ ] FT` sor, a spec nem lehet `<status:ready_for_plan>`.
+- **A viselkedés-leírás minden követelménye mögött áll `DoD-NN`?** — Menj végig a `<sec:components_behavior>` szakaszon: minden követelmény (végpont-viselkedés, hibaág, határeset) mögött áll egy `DoD-NN`, amely tartalmilag fedi, vagy a spec kimondja, miért nincs (például egy másik pont része). Soronkénti hivatkozás nem kell. A DoD nélküli követelményre vegyél fel DoD-pontot; ha nem dönthető el, mit kell bizonyítani, abból **egy** kérdés legyen (a hiányzók együtt, egy kérdésben). A DoD nélküli követelmény kiesik a `DoD → terv → task → teszt` láncból, és a `07` nem bizonyítja.
 
 <!-- ANCHOR:qc-spec-inputs -->
 - **A `cycle-design-input.md` feldolgozva? (CD1)** — Ha a fájl létezik és van benne érdemi felhasználói tartalom, minden tételének van követhető sorsa: beépült a `spec.md`-be, átkerült a `plan-input-from-prev.md`/`tasks-input-from-prev.md`-be, explicit `<sec:out_of_scope>` lett, vagy nyitott `Knn` kérdéssé vált — és ezt jelezted a felhasználónak? A fájlt **nem** írtad át? Ha a design input és a `roadmap.md` bejegyzése ütközik, ez `spec-questions.md` kérdés lett (nem saját döntés)?
@@ -55,7 +57,7 @@
   python3 <platform-scripts-mappa>/analyze-gate-check.py specs/cycle-NN-<cycle-name> --temp-only
   ```
 
-  `TMP1` a szekció hiánya/üressége · `TMP2` az azonosító és a hézagmentes számozás · `TMP3` a típus, a kritérium és a flag dátuma · `TMP4`/`TMP5` a roadmap `## <sec:roadmap_removal_items>` táblájával való kétirányú join. Nem `0` → javítsd, és futtasd újra; a spec `PASS` nélkül nem záródik.
+  `TMP1` a szekció hiánya/üressége · `TMP2` az azonosító és a hézagmentes számozás · `TMP3` a típus, a kritérium és a flag dátuma · `TMP4`/`TMP5` a roadmap `## <sec:roadmap_removal_items>` táblájával való kétirányú join · `FT1` a jóvá nem hagyott feltevés (`- [ ] FT` sor a `## <sec:spec_assumptions>` szakaszban — a pipát csak a felhasználó jóváhagyása után teheted ki). Nem `0` → javítsd, és futtasd újra; a spec `PASS` nélkül nem záródik.
 - **Minden `DoD-NN` mellett ott a bizonyíték-sor?** — `· _bizonyíték:_ `[tesztnév | cmd: <parancs> | manual: <mit ellenőrzünk kézzel>]``. Ami nélküle marad, azt a validálás DoD-kapuja nem tudja joinolni: `?`-et ad, és kézi ítéletet kér. Ha a bizonyíték még nem nevezhető meg, legalább a `manual:` alak álljon, a kézi ellenőrzés leírásával.
 - **A referencia konfigurációs kulcsai (ha a spec `<field:f_reference_impl>`-t nevez)?** — A referencia minden konfigurációs kulcsáról kiderül, megmarad-e (milyen néven), elhagyható-e (miért), és mit csinál; amelyiknek a hatása nem egyértelmű, az kérdés a `spec-questions.md`-be, nem találgatás. A kapcsolók mindkét értékének viselkedése (`true` / `false`) a spec-ben, `DoD`-sorral.
 - **🔴 A tanúsítvány-kérdések megválaszolva? (HTTPS-kapcsolat)** — Ha a spec HTTPS-kapcsolatot ír le (bejövőt vagy kimenőt, egy mockét is), mindegyikre megvan a válasz: **honnan jön a megbízott CA**, ki- vagy bekapcsolható-e a tanúsítvány-ellenőrzés és mi az alapértéke, van-e **hostnév-ellenőrzés**, kell-e **kliens-tanúsítvány** (mTLS), mi történik **lejárt vagy ismeretlen** tanúsítványnál, és honnan kapja a **telepített** rendszer a tanúsítványt és a kulcsot? Amire nincs válasz, az kérdés a `spec-questions.md`-be — **nem találgatsz**. A válasz viselkedés-szinten, `DoD`-sorral kerül a spec-be (például: „ismeretlen CA által kiadott tanúsítványnál a kapcsolat elutasítva, a hiba neve a naplóban”); a konfigurációs kulcs és a fájl a tervé.

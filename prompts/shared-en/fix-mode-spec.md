@@ -1,9 +1,9 @@
 <!-- Source note: the Fix mode section of the 02-write-spec skill, extracted so that the
-     spec-fixer subagent prompt can inline it at build time (BD14/b). This way the fixer
+     as-spec-fixer subagent prompt can inline it at build time (BD14/b). This way the fixer
      does NOT have to read the whole of 02-write-spec.md. Edit it in one place. -->
 ## Fix mode (analyze-loop entry point)
 
-> **When it is active:** this section is started by the self-healing loop of `05-analyze` through the `spec-fixer` wrapper — **not** by normal spec writing. The input is the items of the task list of the iteration (`analyze/iter-NN/analyze-task.md`) filtered for you, not a full re-run.
+> **When it is active:** this section is started by the self-healing loop of `05-analyze` through the `as-spec-fixer` wrapper — **not** by normal spec writing. The input is the items of the task list of the iteration (`analyze/iter-NN/analyze-task.md`) filtered for you, not a full re-run.
 
 > **Reading the skill is not needed:** every rule needed for the fix mode is in this prompt — including the "Quality check" section of the phase. **In fix mode do not read the whole phase skill** (`02-write-spec.md`): it is unnecessary, and it tempts you to re-run the whole phase, whereas the task is a narrow, targeted correction.
 
@@ -23,8 +23,8 @@ An item that needs a **real decision** — **do not invent it**; add it as a new
 
 ### <field:f_status> (auto, the `[analyze-loop]` marker)
 The loop reopened the status of `spec.md` with an `[analyze-loop]` marker (e.g. `<status:draft> [analyze-loop]`). While the marker is present, you step the status **automatically**, without asking for confirmation (in contrast to the "confirmation before the status change" rule of the normal flow):
-- there is an open `[ ]` question in `spec-questions.md` → `<status:open_questions> [analyze-loop]`;
-- every question is `[x]` and the targeted correction is done → `<status:ready_for_plan> [analyze-loop]`.
+- there is an open `[ ]` question in `spec-questions.md`, or a `- [ ] FT` row in the `<sec:spec_assumptions>` section → `<status:open_questions> [analyze-loop]`;
+- every question and assumption is `[x]` and the targeted correction is done → `<status:ready_for_plan> [analyze-loop]`.
 
 Putting the marker on and taking it off is handled by the orchestrator; you only step the status value, you leave the marker unchanged.
 

@@ -36,14 +36,8 @@ _Nem futott le ebben a ciklusban (ezért nem jelölt): `<teszt>` — `<miért>`.
   2. Ugyanez üres body-val.
 - **Elvárt eredmény:** az 1. lépésre `201` + `{"processInstanceId": "<uuid>"}`; a 2. lépésre `400` + `MISSING_BODY` errorCode.
 
-<!-- ANCHOR:doc-sync-questions-struktura -->
+<!-- ANCHOR:doc-sync-questions-cim -->
 # Cycle NN: <cím> — Doc-sync kérdések
-
-_Válaszként elég a kérdés sorszáma és a választott lehetőség betűje; `ok` = a javaslat._
-
-- [ ] K01 — [kérdés szövege] · (a) … · (b) … · javaslat: (a), mert …
-- [x] K02 — [kérdés szövege] → [döntés / válasz röviden]
-- [ ] K03 — [kérdés szövege] _(K02-ből merült fel)_
 
 <!-- ANCHOR:DS10-doc-sync-plan-vaz -->
 - [ ] <fájl> — <művelet: reconciliation | új | nincs teendő> — <mit pontosan> (scope: <flow/komponens>)
@@ -242,13 +236,16 @@ _A tételek **kategóriánként** csoportosulnak (a `conventions.md` kategória-
 <!-- ANCHOR:DS21-readme-index-vaz -->
 - `<fájlnév>` — <egysoros leírás: mi ez, ki/mikor írja>
 
+<!-- ANCHOR:bootstrap-valasztas -->
+*„A `docs-generated/` még nem létezik, ezért most egyszer össze kell rakni. Két út van: **(a) a teljes rendszer leírása a kódból** — a tervező a kódbázist is bejárja, és a rendszer minden komponensét leírja (nagyobb munka, képességenként jóváhagyva); **(b) csak a ciklus** — a dokumentáció most csak azt írja le, amit a roadmap ciklusai, a többi rész kimondva „még nincs leírva”. Az ajánlásom: **<(a) | (b)>**, mert <egy mondat: a kódbázisban több a kód, mint amit a roadmap leír (pl. `<modul>`) | a roadmap ciklusai lefedik a kódot>. Melyiket választod?”*
+
 <!-- ANCHOR:zaro-uzenet -->
-   **A záró üzenet:** a fázis saját mondata, utána a `phase-close.py` kimenete — futtasd, és **szó szerint** add tovább; utána semmi. A script a commit sorát, a következő lépés leírásának linkjét, a `/clear` felszólítást és a parancsot adja, ebben a sorrendben:
+   **A záró üzenet:** a fázis saját mondata, utána a `phase-commit.py` kimenete — ez a hívás **commitol is** (a *Fázis-záró commit* szabályai szerint: írási határ, titok-védelem, `cycle-status.md`, a commit a pontos üzenettel, önellenőrzés), és a kimenete végén a záró farok áll: futtasd, és **szó szerint** add tovább; utána semmi. A farok a commit sorát, a következő lépés leírásának linkjét, a `/clear` felszólítást és a parancsot adja, ebben a sorrendben:
 
    > *"A dokumentáció szinkronban van a megvalósult rendszerrel, a konzisztencia-kapu zöld. Folytathatjuk a 9. lépéssel: review & merge (09)."*
 
    ```bash
-   python3 <platform-scripts-mappa>/phase-close.py --phase 08 --result pass --cycle specs/cycle-NN-<cycle-name>
+   python3 <platform-scripts-mappa>/phase-commit.py --phase 08 --cycle specs/cycle-NN-<cycle-name>
    ```
 
    _Ha a script nem futtatható, a farok kézzel, ugyanebben a sorrendben:_

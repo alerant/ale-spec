@@ -11,8 +11,9 @@ output:
 prev: as-write-spec
 next: as-write-test-plan
 subagents:
-  - "agents/researcher.md"
+  - "agents/as-researcher.md"
 scripts:
+  - "scripts/phase-commit.py"
   - "scripts/analyze-gate-check.py"
   - "scripts/write-scope-check.py"
 shared:
@@ -29,6 +30,7 @@ shared:
   - "shared/drift.md"
   - "shared/quality-check-plan-code.md"
   - "shared/subagent-missing.md"
+  - "shared/questions.md"
 ---
 # 03a — Writing the code plan
 <!-- INCLUDE:lang/output-language.md#output-language -->
@@ -49,14 +51,14 @@ This is **phase 3a (0–9)** of the process: 0-init · 1-cycles · 2-spec · **3
 | Scope | **The code plan only** — the test sections are written by `03b` (`/as-write-test-plan`). NO `TS-NN`, `TC-NN`, machine-readable run table or test-file data sheet goes in here. |
 | Prerequisite | `spec.md` = `<status:ready_for_plan>`, `conventions.md` exists, a clean working tree. |
 | Open questions | Every question into `plan-questions.md`; **your questions are about the code** — you do not ask about the test strategy, the mocking level or a test recipe (the E2E test strategy is the first question of `03b`). |
-| Context | The spec + the documentation; the source files are identified by the `researcher` subagent. |
-| Plan structure | <sec:goal_and_approach> (below it: <sec:architecture_in_cycle>), <sec:affected_components>, <sec:environment_coords>, <sec:planned_changes>, <sec:new_dependencies>, <sec:config_build_changes>, <sec:schema_artifacts>, <sec:reverse_coverage>, <sec:risks_and_decisions>. |
+| Context | The spec + the documentation; the source files are identified by the `as-researcher` subagent. |
+| Plan structure | <sec:goal_and_approach> (below it: <sec:architecture_in_cycle>), <sec:affected_components>, <sec:environment_coords>, <sec:planned_changes>, <sec:new_dependencies>, <sec:config_build_changes>, <sec:schema_artifacts>, <sec:reverse_coverage>, <sec:risks_and_decisions> (below it: <sec:decision_table>). |
 | Section ID | A stable `[P-…]` identifier in the title of every executable plan section (PID1) — `tasks.md` references this, not an ordinal. An ID once issued never changes. |
 | The scope gate | A spec source (a requirement/`DoD-NN`) for every plan capability — the `<sec:reverse_coverage>` table (SC1), with the `[P-…]` identifier of the section in the first column; whatever has none goes back into 02 or into `<sec:out_of_scope>`. |
 | Phase handover | `plan-input-from-prev.md` read and closed; the information that does not belong here into `tasks-`/`validate-input-from-prev.md` (IP1). |
 | The design input | `cycle-design-input.md` (the user's own cycle description) is **read automatically** — its technical/procedural content goes into the plan; you do not rewrite the file (CD1). |
 | <sec:environment_coords> | A mandatory `<sec:environment_coords>` (KO1) section: component URLs/ports, start commands, example REST calls, API users with passwords, every parameter — with concrete values, without a placeholder and without an empty cell. |
-| **Self-containedness** | `plan.md` contains **everything** that is needed for the development/testing — 04 and the `test-runner` read **only this**, not the spec. |
+| **Self-containedness** | `plan.md` contains **everything** that is needed for the development/testing — 04 and the `as-test-runner` read **only this**, not the spec. |
 | The gate configuration | If the cycle changes something that a deterministic gate reads from `conventions.md` (report artifacts/path base, Sonar, test commands, ports, the merge strategy), updating `conventions.md` is **part of the cycle**: plan it, and there should be a task for it (GC1). |
 | Paths | A code and file reference is **relative to the root of the repo** (`src/app.ts:42`), a document link is relative to the own directory of the file (`./spec.md`); an absolute path and `file://` are forbidden (RP1). |
 | No truncation | The **elaborated** artifacts of the spec (OpenAPI, a complete payload, an error matrix, a schema, a configuration sample) come over **verbatim and complete** (KX3) — the direction is extension and refinement, not merging. The test scenarios are carried over by `03b`. |
@@ -120,7 +122,7 @@ If the plan phase is interrupted and continues in a new session:
 ```
 1. Read the current state of plan-questions.md (if it exists).
    → Go through the questions in order: you may skip the [x]s, clarify the
-     [ ]s one by one. If a new question comes up while reviewing an [x],
+     [ ]s in one question round. If a new question comes up while reviewing an [x],
      add it to the end of the list with a new Qnn number.
 
 2. Only write/continue code-plan sections if every question is [x].
@@ -143,15 +145,21 @@ The current state of `plan.md` and `plan-questions.md` + this prompt is enough f
 
 ### plan-questions.md structure
 
-If it does not exist yet, create it in the `specs/cycle-NN-<cycle-name>/` folder:
+If it does not exist yet, create it in the `specs/cycle-NN-<cycle-name>/` folder, with this heading, and the question list below under it:
 
 ```md
-<!-- INCLUDE:lang/03a-write-code-plan.md#plan-questions-struktura -->
+<!-- INCLUDE:lang/03a-write-code-plan.md#plan-questions-cim -->
 ```
+
+<!-- INCLUDE:shared/questions.md#questions-form -->
 
 Always append a new question to the end of the list, with the next sequential `Qnn` number.
 
 > **The very same file is continued by `03b-write-test-plan`** with the next free `Qnn` number. Do **not** renumber and do **not** delete the entries.
+
+<!-- INCLUDE:shared/questions.md#questions-round -->
+
+<!-- INCLUDE:shared/questions.md#plan-assumptions -->
 
 ### The workflow
 
@@ -159,13 +167,13 @@ Always append a new question to the end of the list, with the next sequential `Q
 
     > **Your questions are about the code.** You do **not ask** about the test strategy, the mocking level, the test infrastructure, a test recipe, a test tool or a test file: these are agreed by `03b-write-test-plan`, with its own first question (the E2E test strategy).
 
-2. **Clarification:** proceed question by question — put only one to the user at a time. When the answer has arrived: mark it with `[x]` in `plan-questions.md`, and write a one-line summary of the decision next to it (`→ ...`). If a new question comes up from the answer: add it immediately to the end of the `plan-questions.md` list with the next `Qnn` number, before you continue. **Every time you put a question or ask for approval/review, you must place at the end of your answer a direct, clickable markdown link to the affected files (e.g. in the form `[plan-questions.md](file:///absolute/path/specs/cycle-NN-name/plan-questions.md)`).**
+2. **Clarification:** put the questions in one question round (the rule is above). When the answer has arrived: mark it with `[x]` in `plan-questions.md`, and write a one-line summary of the decision next to it (`→ ...`). **Carry the decision into its place in the document:** replace the sentence the answer made invalid, do not write the new one next to it; when a concept is renamed, mark it once at the first occurrence: "(formerly: X)". If a new question comes up from the answer: add it immediately to the end of the `plan-questions.md` list with the next `Qnn` number, before you continue. **Every time you put a question or ask for approval/review, you must place at the end of your answer a direct, clickable markdown link to the affected files (e.g. in the form `[plan-questions.md](file:///absolute/path/specs/cycle-NN-name/plan-questions.md)`).**
 
 3. **Continuation:** only start writing plan sections if every question of `plan-questions.md` is in `[x]` status.
 
 4. **Closing:** if every section is done, every question is closed and the quality check passed, put the question to the user: <!-- INCLUDE:lang/03a-write-code-plan.md#statusz-megerosites --> — Do not switch the status before the confirmation. **At the end of the answer, place the direct, clickable link of `plan.md`.**
 
-5. **A restart in a new context:** if the plan phase is interrupted and continues in a new session, the first step is reading `plan-questions.md` (if it exists). Go through all the questions in order — you may skip the `[x]`s, clarify the `[ ]`s one by one according to the above. If a new question comes up while reviewing an already closed question (`[x]`), add it to the end of the list with a new `Qnn` number, and clarify it before you move on.
+5. **A restart in a new context:** if the plan phase is interrupted and continues in a new session, the first step is reading `plan-questions.md` (if it exists). Go through all the questions in order — you may skip the `[x]`s, clarify the `[ ]`s in one question round according to the above. If a new question comes up while reviewing an already closed question (`[x]`), add it to the end of the list with a new `Qnn` number, and clarify it before you move on.
 
 ---
 ---
@@ -213,7 +221,7 @@ Always append a new question to the end of the list, with the next sequential `Q
 **Rules:**
 
 1. **Do not rewrite the file, and do not tick anything off in it.** This is the user's document, not a handover file (`*-input-from-prev.md`).
-2. **The rule of self-containedness (the most important rule of the phase) applies here too.** The data coming from the design input **has to be copied into `plan.md`** — referencing it ("see the design input") is **forbidden**: 04 and the `test-runner` do not read this file.
+2. **The rule of self-containedness (the most important rule of the phase) applies here too.** The data coming from the design input **has to be copied into `plan.md`** — referencing it ("see the design input") is **forbidden**: 04 and the `as-test-runner` do not read this file.
 3. **Reference resolution is mandatory.** If the design input **references** a script, an existing test, a config or an external API, resolve it from the source (the concrete command, URL, complete payload) according to the *"Reference resolution (dereferencing)"* section — do not reproduce the sketchy phrasing of the user.
 4. **In case of a conflict, ask.** If the design input contradicts `spec.md` (which the user has already approved), **do not decide on your own**: add it as a `Qnn` question to `plan-questions.md`. If the design input contains a **behavioral** expectation that is missing from the spec, that is the branch of the *spec critique* — report that it belongs into 02.
 5. **Pass on what is not the business of the plan**, do not drop it: a task-level preparatory step → `tasks-input-from-prev.md`, a runtime/operational note → `validate-input-from-prev.md` (IP1).
@@ -232,16 +240,16 @@ Always append a new question to the end of the list, with the next sequential `Q
 > **Which register knows what (TC1/c):** the **report artifacts, their path base and the report-generating commands** live in the `## <sec:cv_test_reporting>` section of the project `conventions.md` — **that is what the TR3 gate of 07 reads**. `specs/test-conventions.md` is the register of the **recipes and coordinates**. If the cycle changes the report structure or the report command, `conventions.md` has to be updated (GC1) — updating `test-conventions.md` is not a substitute for it.
 
 - **Block 0 of `specs/test-conventions.md` — as a coordinate source only (TC1):** if the file exists, you take the values used in the cycle from its **block 0** (the Coordinates: environments, URLs/ports, health endpoints, API users, clients, scopes, parameters, env pointers) into the `<sec:environment_coords>` section — verbatim, with a `_(source: test-conventions.md)_` provenance, without asking. You do **not read** the recipe and test sections (1–3) of the register, and you do not ask about them: they are the input of `03b`. Do **not write** the file — its owner is `08-doc-sync` (TC4). **Guard:** if the file does not exist (an early cycle), do not stop and do not create it — say so in one sentence, and collect the coordinates from the other sources.
-- **Identifying the source files (the business of the plan, not of the spec):** the `<sec:referenced_files>` section of the spec contains **documentation/specification material only** (README, OpenAPI, schema, example payload) — **not** source files (`.ts`, `.tsx`, `.js`, `package.json`, etc.). The source files to be modified/affected are **identified by phase 03 on its own**, based on the `<sec:components_behavior>` section of the spec. For this, start the `researcher` subagent, which returns the list of the affected source files (path + location + character) — the raw file content does not burden the main context. Read directly only the parts of the source files identified this way that really are relevant.
+- **Identifying the source files (the business of the plan, not of the spec):** the `<sec:referenced_files>` section of the spec contains **documentation/specification material only** (README, OpenAPI, schema, example payload) — **not** source files (`.ts`, `.tsx`, `.js`, `package.json`, etc.). The source files to be modified/affected are **identified by phase 03 on its own**, based on the `<sec:components_behavior>` section of the spec. For this, start the `as-researcher` subagent, which returns the list of the affected source files (path + location + character) — the raw file content does not burden the main context. Read directly only the parts of the source files identified this way that really are relevant.
 - **Documentation/specification files referenced in the spec:** if `spec.md` references external descriptors in the `<sec:referenced_files>` (a JSON schema, an OpenAPI descriptor, an example payload), read these as well before producing the plan.
 - **The documentation of external dependencies:** if the cycle introduces or makes use of an external dependency (e.g. Keycloak, an external API, a messaging broker), request the relevant documentation or MCP servers from the user before starting the plan. Review it, and decide whether sufficient and relevant information is available. If not, add it as an open question to `plan-questions.md`.
-- If you have to understand a large or complex file, call the same `researcher` subagent (Mode B) for the research. The subagent returns only the summary — the raw file content does not get into the main context.
+- If you have to understand a large or complex file, call the same `as-researcher` subagent (Mode B) for the research. The subagent returns only the summary — the raw file content does not get into the main context.
 
 <!-- INCLUDE:shared/subagent-missing.md -->
 
-- **Documentation Reconnaissance:** before starting the design, the agent must find every description in the whole project (e.g. the `docs/` folder, README.md files, diagrams) that may be affected by the changes (e.g. it references the endpoint, variable or process to be modified). Since this search may involve reading many files, **it is done by the `researcher` subagent** — the same agent that identifies the source files. The subagent carries out the searches, analyzes the hits, and returns exclusively the list of the documents to be modified and a short summary of the parts to be replaced, thereby protecting the cleanliness of the main context. The primary goal is that every description and diagram in the project be up to date.
+- **Documentation Reconnaissance:** before starting the design, the agent must find every description in the whole project (e.g. the `docs/` folder, README.md files, diagrams) that may be affected by the changes (e.g. it references the endpoint, variable or process to be modified). Since this search may involve reading many files, **it is done by the `as-researcher` subagent** — the same agent that identifies the source files. The subagent carries out the searches, analyzes the hits, and returns exclusively the list of the documents to be modified and a short summary of the parts to be replaced, thereby protecting the cleanliness of the main context. The primary goal is that every description and diagram in the project be up to date.
 - **The `plan.md` files of earlier cycles — the main rule:** do not read them. **The exception, when it IS MANDATORY to look:** if the spec marks an explicit dependency on an earlier cycle. (Taking over a test prerequisite from an earlier cycle — TP3/a — is the business of `03b`.)
-  - **How:** do not read the whole file into the main context — start the `researcher` subagent (Mode B) with the concrete question (e.g. "from the plan of `cycle-24-...` return **verbatim** the Keycloak SPI build/push/rollout commands, the image name, the namespace and the rollback step"), **asking for literal values**. You **copy** the commands obtained into this plan according to the rule of *Reference resolution*, with a `_(source: cycle-NN plan.md)_` provenance.
+  - **How:** do not read the whole file into the main context — start the `as-researcher` subagent (Mode B) with the concrete question (e.g. "from the plan of `cycle-24-...` return **verbatim** the Keycloak SPI build/push/rollout commands, the image name, the namespace and the rollback step"), **asking for literal values**. You **copy** the commands obtained into this plan according to the rule of *Reference resolution*, with a `_(source: cycle-NN plan.md)_` provenance.
   - **How much:** only the recipe really needed for the execution — not the plan, the decisions or the scope of the earlier cycle.
   - **If it contradicts reality** (the command looks outdated, the image tag is different): a `plan-questions.md` question, do not guess.
   - **Tell the user** in one line which earlier cycle plan you lifted what from.
@@ -294,14 +302,14 @@ _**Mandatory field (EV1).** It has to be stated WHICH environment this cycle is 
 
 **<field:f_deploy_affected>:** <`yes — <what changes>` or `no — <why a plain package swap is enough>`>
 
-_**A mandatory field, on both paths, if the project handles deployment** (the deploy section of `conventions.md` is `<status:deploy_ready>`, or its **<field:f_trial_deploy>** field is filled in). If the cycle affects the manifest or the configuration of the runtime environment — anything that is not a plain package swap: a configuration key in the deployment set, a new secret, a new environment variable in the deployment descriptor, a new certificate, a new domain —, the field is `yes`, and the reason names what changes; then trying out the deployment is **the cycle's own, tested task**: the full round of the validation runs a trial deploy (or, without a trial target, a deployment-like `package-smoke`), and the test plan (`03b`) adds a row for it to the machine table. With `no` the reason states why a plain package swap is enough. **The gate looks at two machine signals** (`DA1`): a file affected by a `[P-…]` matches the **<field:f_deploy_files>** patterns of `conventions.md`, or the `Dev deploy` cell of a row of the `<sec:config_lifecycle>` table names a source injected at deploy time — next to either signal a missing field or a `no` is `Must fix`. A `yes` without a signal is accepted. A calibration sample for both values:_
+_**A mandatory field, on both paths, if the project handles deployment** (the **<field:f_deploy_state>** field of the deploy section of `conventions.md` is `ready`, or its **<field:f_trial_deploy_status>** field is `ready`, `planned` or `needed`). If the cycle affects the manifest or the configuration of the runtime environment — anything that is not a plain package swap: a configuration key in the deployment set, a new secret, a new environment variable in the deployment descriptor, a new certificate, a new domain —, the field is `yes`, and the reason names what changes; then trying out the deployment is **the cycle's own, tested task**: the full round of the validation runs a trial deploy (or, without a trial target, a deployment-like `package-smoke`), and the test plan (`03b`) adds a row for it to the machine table. With `no` the reason states why a plain package swap is enough. **The gate looks at two machine signals** (`DA1`): a file affected by a `[P-…]` matches the **<field:f_deploy_files>** patterns of `conventions.md`, or the `Dev deploy` cell of a row of the `<sec:config_lifecycle>` table names a source injected at deploy time — next to either signal a missing field or a `no` is `Must fix`. A `yes` without a signal is accepted. A calibration sample for both values:_
 
 ```md
 **<field:f_deploy_affected>:** yes — a new `PAYMENT_CLIENT_SECRET` secret and the `payment.timeout` configuration key in the deployment template ([P-07-03]), the name of the secret in the `Required secrets` field of `conventions.md`
 **<field:f_deploy_affected>:** no — only application code changes (`src/orders/`); the deployment descriptor, the configuration keys and the secrets are unchanged, the end of the cycle only swaps the package
 ```
 
-_**Without a trial target** (the **<field:f_trial_deploy>** field of `conventions.md` is `<status:trial_none>` or `<status:trial_undecided>`) and with `yes`, one sentence states the **remaining risk**: what the local, deployment-like trial does not cover (the real network, the real secrets, permissions, the actual configuration of the target environment), and that the real deploy at the end of the cycle catches it._
+_**Without a trial target** (the **<field:f_trial_deploy_status>** field of `conventions.md` is not `ready`) and with `yes`, one sentence states the **remaining risk**: what the local, deployment-like trial does not cover (the real network, the real secrets, permissions, the actual configuration of the target environment), and that the real deploy at the end of the cycle catches it._
 
 **<field:f_self_deploys>:** <optional: `yes — <when, how, which version>`>
 
@@ -318,7 +326,7 @@ _**The rest of the section only if `## <sec:cv_review_and_merge>` in `convention
 3. _which `<field:f_phase>: dev-test` rows run after the installation (by the names in `<sec:machine_run_table>`; if there is no table yet, `03b` completes it) — or, if the cycle has nothing to test on the installed system, and the permanent dev-test set of `conventions.md` gives no row either, stated: `**<field:f_dev_test>:** <status:dev_test_none> — <reason>` (then the evidence of the dev-test is the health check). Silence (neither a row nor a stated `<status:dev_test_none>`) stops at the end of planning, and so does a `<status:dev_test_none>` without a reason;_
 4. _if the cycle itself changes the installation process (a new install script, a template), `<sec:planned_changes>` says whether it differs from the command in `conventions.md`, and why._
 
-_**The cycle that builds the deployer** (the `<field:f_deploy_state>` field of the deploy section is `<status:deploy_under_construction>`, and this cycle builds the deployer): the plan states it in its header — `**<field:f_builds_deploy>:** yes` —, and `<sec:planned_changes>` gets a `[P-…]` section for the manifests, the deploy script and the **deploy section of `conventions.md`** (the gate configuration moves together): `06` fills it in to `<status:deploy_ready>` as a planned task — where the deploy script is, what it does (re-deploys everything every time, or swaps only the image after the first deploy: the script decides, the section describes it), the package tag, the health-check, the rollout timeout, the rollback command, how to query the running version. In the same way **the permanent dev-test set of the project table** gets a task: of the remote e2e tests of the cycle, those that prove the success of the deploy (health, basic endpoints, authentication) go into the project-level machine table of `conventions.md` as `dev-test` rows — every later end of a cycle runs these too. The `09` of this same cycle already deploys with this section._
+_**The cycle that builds the deployer** (the `<field:f_deploy_state>` field of the deploy section is `needed` or `planned`, and this cycle builds the deployer): the plan states it in its header — `**<field:f_builds_deploy>:** yes` —, and `<sec:planned_changes>` gets a `[P-…]` section for the manifests, the deploy script and the **deploy section of `conventions.md`** (the gate configuration moves together): `06` fills it in to `ready` as a planned task — where the deploy script is, what it does (re-deploys everything every time, or swaps only the image after the first deploy: the script decides, the section describes it), the package tag, the health-check, the rollout timeout, the rollback command, how to query the running version. In the same way **the permanent dev-test set of the project table** gets a task: of the remote e2e tests of the cycle, those that prove the success of the deploy (health, basic endpoints, authentication) go into the project-level machine table of `conventions.md` as `dev-test` rows — every later end of a cycle runs these too. The `09` of this same cycle already deploys with this section._
 
 #### <sec:plan_tls_connections>
 
@@ -389,7 +397,7 @@ _Per file, at the function/class level: what changes and why. Not code, but inte
 
 > **The path format (RP1) — this is where it is most frequently got wrong.** A code and file reference is **relative to the root of the repo**: `src/token-store.ts`, `apps/web/src/index.ts:42`. **Not** relative to the folder of `plan.md` (`../../src/...`), **not** absolute (`/home/...`, `C:\...`), and **not** a `file://` link. The reason: the commands run in the root of the repo, and the gate of `05-analyze` also resolves the anchors there — a reference of the `../../` form cannot be resolved there. The **document links** (e.g. `[spec.md](./spec.md)`), however, are relative to the own directory of the file, so that they are clickable. The detailed rule is in the quality check of the phase.
 
-> **🔴 Every `[P-…]` entry states its PURPOSE — mandatory (WY1).** "What we rewrite" on its own does not say **what we want to achieve** — while the implementer, the `reviewer` and the fixer of the 07 loop decide exactly from this whether a different solution is also acceptable, and when the change is done. Therefore every `### [P-…]` section carries this line next to the affected files:
+> **🔴 Every `[P-…]` entry states its PURPOSE — mandatory (WY1).** "What we rewrite" on its own does not say **what we want to achieve** — while the implementer, the `as-reviewer` and the fixer of the 07 loop decide exactly from this whether a different solution is also acceptable, and when the change is done. Therefore every `### [P-…]` section carries this line next to the affected files:
 >
 > ```md
 > **<field:f_purpose>:** <the behaviour that will be true AFTER the change> — because <the current gap or defect it eliminates>. (<sec:definition_of_done>: DoD-03)
@@ -426,7 +434,7 @@ For a new component the `README.md` is a mandatory deliverable — add it explic
 
 ## <sec:new_dependencies>
 
-_New packages and external dependencies, if the cycle requires them — regardless of the tech stack (npm, Maven, pip, etc.). If there is no new dependency, write it out explicitly: "There is no new dependency."_
+_New packages and external dependencies, if the cycle requires them — regardless of the tech stack (npm, Maven, pip, etc.). If there is no new dependency, write it out explicitly: "<status:no_new_dependency>."_
 
 ## <sec:config_build_changes>
 
@@ -482,6 +490,14 @@ _(The sections from `<sec:testing_strategy>` to `<sec:verification_strategy>` ar
 ## <sec:risks_and_decisions>
 
 _What can go wrong? Where is there a choice, and which one do we choose, why?_
+
+### <sec:decision_table>
+
+_Every `[P-…]` that introduces a new layer, abstraction, dependency or a call deviating from the architecture of `conventions.md` is one row: the decision, the chosen solution, the rejected simpler alternative (the existing tool, the standard library, one layer fewer), and why it is not enough. If there is none, one single row: `<status:dt_none>` (the other cells `—`)._
+
+| <field:f_dt_decision> | <field:f_dt_choice> | <field:f_dt_simpler> | <field:f_dt_why_not> |
+|---|---|---|---|
+| `[P-…]` — <decision> | <chosen solution> | <rejected simpler alternative> | <concrete reason> |
 \`\`\`
 
 ---
@@ -576,11 +592,11 @@ The test content of the spec (a test tool, a test file path, a mocking level) is
 
 **Add every question that comes up — for whatever reason — immediately to `plan-questions.md` with the next sequential number (`Q01`, `Q02`, ...) in `- [ ]` status, before you put it to the user.** This applies to all the cases listed below, and to any other uncertainty as well. The question only goes in front of the user after it got into the list.
 
-**If there is a question with a `[ ]` status in `plan-questions.md`**, do not start writing plan sections — put one to the user first, wait for the answer, mark it with `[x]`, then continue.
+**If there is a question with a `[ ]` status in `plan-questions.md`**, do not start writing plan sections — put them in one question round first, wait for the answer, mark them with `[x]`, then continue.
 
 If any of the following holds while writing the plan, **STOP — stop and tell the user** (do not decide the missing/contradictory part yourself):
 
-- **An implementation decision point**: several equal-rank technical approaches exist and the choice is not unambiguous based on the spec. → Put **one** question, wait for the answer, then continue the plan.
+- **An implementation decision point**: several equal-rank technical approaches exist and the choice is not unambiguous based on the spec. → Add it as a question, put it in the next question round, wait for the answer, then continue the plan.
 
 - **A spec deficiency**: the spec does not define a necessary behavior, error case or boundary. → **Do not fill it in yourself.** Add it as a `[ ] Qnn` question to `plan-questions.md`, and tell the user precisely what is missing — we have to return to the spec phase and update `spec.md` there. After the spec is updated and the `<status:ready_for_plan>` status is restored, the plan phase can be started again.
 
@@ -590,7 +606,7 @@ If any of the following holds while writing the plan, **STOP — stop and tell t
 
 - **Any point of the closing gate (TP2-code) is `[ ]`**: an environment coordinate is missing (URL, port, the password of an API user, a startup command), a `[P-…]` entry has no `<field:f_purpose>` line, a plan capability has no spec source in the `<sec:reverse_coverage>` table, or a cell of `<sec:config_lifecycle>` is unfilled (the `→ 03b` marker of the test column is not a gap). → **Do not close the code plan.** Add what is missing, then run every point of the gate again. This is not "a refinement in 03b": `03b` writes the `TA1` data sheets and the `TS-NN` calls from your literal values, and its entry gate sends it back here anyway.
 
-In every case put only **one** question at a time — wait for the answer, tick the question off (`- [x] Qnn → [the decision]`), then move on to the next one.
+In every case ask in one question round (at most 5 questions, in order of impact) — wait for the answer, tick the questions off (`- [x] Qnn → [the decision]`), then move on.
 
 ---
 
@@ -646,7 +662,7 @@ If the user confirms:
 - Set the status of `plan.md` to `<status:ready_for_test_plan>`.
 - **Before the status change run every item of the *Closing gate (TP2-code)***, and print the ticked list in your answer. With any `[ ]` there is no status change.
 - **Before the status change the *Mechanical gate* (see above) returned `0` as well.**
-- **Before the status write the *write boundary check* (below, WB3) returned `0` as well.**
+- **The *write boundary* is checked by the closing call, before the commit (below, WB3)** — on `OUTSIDE` it stops without a commit.
 - **Commit immediately** according to the *Phase-closing commit* below (`<PHASE-TAG>` = `03a-code-plan`). Confirmation → writing the status → commit: this is one single sequence of steps, do not interrupt it.
 
 <!-- INCLUDE:shared/write-boundary.md#wb-check -->

@@ -8,23 +8,19 @@
   FIGYELEM: ebbe a vezető jegyzetbe ne kerüljön komment-lezáró szekvencia.
 -->
 
-<!-- ANCHOR:spec-questions-struktura -->
+<!-- ANCHOR:spec-questions-cim -->
 # Cycle NN: <cím> — Spec kérdések
-
-- [ ] K01 — [kérdés szövege]
-- [x] K02 — [kérdés szövege] → [döntés / válasz röviden]
-- [ ] K03 — [kérdés szövege] _(K02 megválaszolásából merült fel)_
 
 <!-- ANCHOR:statusz-megerosites -->
 *"A spec minőségellenőrzése átment és minden kérdés lezárt. Készen áll a spec tervezésre? Ha megerősíted, átállítom `Tervezésre kész` státuszra."*
 
 <!-- ANCHOR:zaro-uzenet -->
-**A záró üzenet:** a fázis saját mondata, utána a `phase-close.py` kimenete — futtasd, és **szó szerint** add tovább; utána semmi. A script a commit sorát, a következő lépés leírásának linkjét, a `/clear` felszólítást és a parancsot adja, ebben a sorrendben:
+**A záró üzenet:** a fázis saját mondata, utána a `phase-commit.py` kimenete — ez a hívás **commitol is** (a *Fázis-záró commit* szabályai szerint: írási határ, titok-védelem, `cycle-status.md`, a commit a pontos üzenettel, önellenőrzés), és a kimenete végén a záró farok áll: futtasd, és **szó szerint** add tovább; utána semmi. A farok a commit sorát, a következő lépés leírásának linkjét, a `/clear` felszólítást és a parancsot adja, ebben a sorrendben:
 
 > *"A spec kész. Folytathatjuk a 3. lépéssel (plan)."*
 
 ```bash
-python3 <platform-scripts-mappa>/phase-close.py --phase 02 --result pass --cycle specs/cycle-NN-<cycle-name>
+python3 <platform-scripts-mappa>/phase-commit.py --phase 02 --cycle specs/cycle-NN-<cycle-name>
 ```
 
 _Ha a script nem futtatható, a farok kézzel, ugyanebben a sorrendben:_

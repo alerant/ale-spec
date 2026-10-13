@@ -7,6 +7,7 @@ prerequisites:
 output:
   - "specs/cycle-NN-<cycle-name>/manual-test-plan.md — the manual test plan (in <status:mtp_planned> or <status:mtp_as_built> mode)"
 scripts:
+  - "scripts/phase-commit.py"
   - "scripts/manual-test-gate-check.py — the deterministic quality gate"
 shared:
   - "shared/phase-commit.md"
@@ -33,7 +34,7 @@ This is **not a phase:** it is not part of the `00–09` chain, it **does not to
 | Output (MT4) | **Exclusively** `manual-test-plan.md`. There is no result file, no execution log, and neither `07` nor `09` gates on it. |
 | Re-run (MT7) | It merges without a question: the manual content stays, the generated sections are refreshed, the change goes into <sec:mt_changelog>. |
 | Gate (MT5) | `manual-test-gate-check.py` — deterministic. `exit 0` → commit; `exit 1` → fixing (max 2 rounds); `exit 2` → STOP. |
-| Commit (MT9) | `cycle-NN: manual-test-plan`. **During a loop a path-scoped `git add`** — only `manual-test-plan.md`. |
+| Commit (MT9) | `cycle-NN: manual-test-plan`. `phase-commit.py` commits — **during a loop** only `manual-test-plan.md`. |
 
 ---
 
@@ -218,13 +219,13 @@ python3 <platform-scripts-mappa>/manual-test-gate-check.py specs/cycle-NN-<cycle
 
 The value of `<PHASE-TAG>` is: **`manual-test-plan`** — so the message of the commit is `cycle-NN: manual-test-plan`.
 
-> **⛔ Loop guard — a mandatory deviation from the shared block.** If `tasks.md` bears an `[analyze-loop]` or `[validate-loop]` marker, the `git add` of step 3 may be **exclusively** this:
->
-> ```bash
-> git add specs/cycle-NN-<cycle-name>/manual-test-plan.md
-> ```
->
-> **NEVER** stage the folder of the cycle and **never** use `-A`: according to the VD8 rule of `07-validate` there is **no** intermediate commit during the loop — `test-report/`, the `DoD-NN` check marks and the fixing tasks stand uncommitted on purpose, and the interruption handling of `07` recognizes from this that it is continuing an interrupted loop. A naive `git add specs/cycle-NN-<cycle-name>/` would **pull the rug out from under `07`**. In that case the `git status --short` check of step 4 also applies to this one file only.
+The call (without the closing tail: this skill closes with its own sentence):
+
+```bash
+python3 <platform-scripts-mappa>/phase-commit.py --phase manual-test-plan --cycle specs/cycle-NN-<cycle-name>
+```
+
+> **⛔ Loop guard — the script knows it.** If `tasks.md` bears an `[analyze-loop]` or `[validate-loop]` marker, the script stages **exclusively** `manual-test-plan.md` — not the folder of the cycle: according to the VD8 rule of `07-validate` there is **no** intermediate commit during the loop, `test-report/`, the `DoD-NN` check marks and the fixing tasks stand uncommitted on purpose, and the interruption handling of `07` recognises from this that it continues an interrupted loop. Without a marker it takes the folder of the cycle. There is no manual `git add` here.
 
 > **Step 2 of the shared block (writing the status) means the OWN `<field:f_status>` field of `manual-test-plan.md` here** (`<status:mtp_planned>` / `<status:mtp_as_built>`) — **not** the status of `spec.md` / `plan.md` / `tasks.md`. This command does not touch the status chain of the cycle.
 

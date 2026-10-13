@@ -1,6 +1,6 @@
 <!-- Forrás-jegyzet: ezt a szekciót a 04-write-tasks.md skill ÉS a hozzá tartozó
      fix-mode-* shared fájl is beemeli (build-time INCLUDE). Egy helyen szerkeszd.
-     A 04 a teljes blokkot emeli be (a horgony-sorok a telepítéskor kiesnek); a tasks-fixer
+     A 04 a teljes blokkot emeli be (a horgony-sorok a telepítéskor kiesnek); az as-tasks-fixer
      a `#qc-tasks-core` és `#qc-tasks-close` részt — a `tasks-input-from-prev.md`-t
      (`#qc-tasks-inputs`) fix-módban nem olvassa. -->
 <!-- ANCHOR:qc-tasks-core -->

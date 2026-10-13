@@ -15,9 +15,7 @@
 
 ## Open questions
 
-- [ ] Q01 — <question text>
-- [x] Q02 — <question text> → <decision, briefly>
-
+<!-- ANCHOR:roadmap-struktura-folytatas -->
 ## Removal items
 
 _The removal of the temporary structures (compatibility version, feature flag) — the row is added by the `02` of the creating cycle when the spec closes; the "Removing cycle" cell is filled in by `01` when it schedules it, and after the removing cycle closes it gets a `✅`. While there is no item, the table is empty._
@@ -90,12 +88,12 @@ _The **state of the cycle is carried by the mark in the heading**, written by th
 *"The roadmap quality check passed and every question is closed. Is the roadmap ready? If you confirm, I will switch it to `Done` status."*
 
 <!-- ANCHOR:A-mod-zaro-uzenet -->
-**The closing message:** the phase's own sentence, then the output of `phase-close.py` — run it, and pass it on **verbatim**; nothing after it. The script gives the commit line, the link to the description of the next step, the `/clear` prompt and the command, in this order:
+**The closing message:** the phase's own sentence, then the output of `phase-commit.py` — this call **commits too** (by the rules of the *Phase-closing commit*: the write boundary, secret protection, `cycle-status.md`, the commit with the exact message, the self-check), and the closing tail stands at the end of its output: run it, and pass it on **verbatim**; nothing after it. The tail gives the commit line, the link to the description of the next step, the `/clear` prompt and the command, in this order:
 
 > *"The roadmap is done. We can continue with the spec phase of cycle 1 (02). I created the `specs/cycle-01-<name>/cycle-design-input.md` file — you can write the specification of cycle 1 there in your own words. Filling it in is not mandatory, but if you write in it, `as-write-spec` will take it into account."*
 
 ```bash
-python3 <platform-scripts-mappa>/phase-close.py --phase 01 --result pass --cycle specs/cycle-01-<name>
+python3 <platform-scripts-mappa>/phase-commit.py --phase 01 --cycle specs/cycle-01-<name>
 ```
 
 _If the script cannot run, the tail by hand, in the same order:_
@@ -122,14 +120,14 @@ _If the script cannot run, the tail by hand, in the same order:_
    > *"I added the Cycle NN — [title] description. If you confirm, I will update the roadmap status to `Done` and create the directory of the cycle."*
 
 <!-- ANCHOR:B-mod-zaro-uzenet -->
-     **The closing message:** the phase's own sentence, then the output of `phase-close.py` — run it, and pass it on **verbatim**; nothing after it. The script gives the commit line, the link to the description of the next step, the `/clear` prompt and the command, in this order:
+     **The closing message:** the phase's own sentence, then the output of `phase-commit.py` — this call **commits too** (by the rules of the *Phase-closing commit*: the write boundary, secret protection, `cycle-status.md`, the commit with the exact message, the self-check), and the closing tail stands at the end of its output: run it, and pass it on **verbatim**; nothing after it. The tail gives the commit line, the link to the description of the next step, the `/clear` prompt and the command, in this order:
 
      > *"Cycle NN — [title] added. Directory created: `specs/cycle-NN-<cycle-name>/`*
      > >
      > *I created the `specs/cycle-NN-<cycle-name>/cycle-design-input.md` file. **You can write the specification of the cycle there in your own words** — expectations, a sketch, examples, anything that is on your mind. **Filling it in is not mandatory**, the flow can continue with it empty; but if you write in it, `as-write-spec` (02) reads it and takes it into account as the starting point of the spec. It is worth filling in BEFORE starting the spec phase."*
 
      ```bash
-     python3 <platform-scripts-mappa>/phase-close.py --phase 01 --result pass --cycle specs/cycle-NN-<cycle-name>
+     python3 <platform-scripts-mappa>/phase-commit.py --phase 01 --cycle specs/cycle-NN-<cycle-name>
      ```
 
      _If the script cannot run, the tail by hand, in the same order:_
@@ -140,6 +138,8 @@ _If the script cannot run, the tail by hand, in the same order:_
      > /as-write-spec input: @specs/roadmap.md, cycle: cycle-NN-<cycle-name>
      > ```
 
+<!-- ANCHOR:BS18-elvetett-brainstorm -->
+*"Brainstorm NN closed as **rejected** (<the reason from the Decisions section of the working file>) — no cycle is made from it. If you would still continue, reopen it: `/as-brainstorm let's continue NN`."*
 <!-- ANCHOR:BS18-design-input-brainstormbol -->
 > *"I created the `specs/cycle-NN-<name>/cycle-design-input.md` file and filled it with the decisions of brainstorm session NN. **Read it through** — this will be the starting point of `as-write-spec` (02). Feel free to correct, extend or delete from it; the file is Yours, no phase overwrites it."*
 

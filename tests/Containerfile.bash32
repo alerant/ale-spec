@@ -1,0 +1,8 @@
+# A T1 interaktív eseteinek bash 3.2-es képe: a macOS gyári bash-ével azonos verzió
+# (3.2.57). Az alap-kép csak a bash-t tartalmazza; a telepítőhöz `python3` és `git`,
+# a tesztekhez `bats` kell. A `bats` csomag a saját bash-át (5.x) is behozza a
+# `/bin/bash`-ba, de a PATH-ban a `/usr/local/bin/bash` (3.2) áll elöl — a `t1.py`
+# ezt minden futáskor ellenőrzi (`bash --version`).
+FROM docker.io/library/bash:3.2
+RUN apk add --no-cache python3 git bats tar \
+ && git config --system --add safe.directory '*'

@@ -6,42 +6,46 @@ This chapter describes the **complete software development lifecycle** — from 
 cycle, to the code running in production. The other pages explain **how** the phases work; this
 one explains **where the framework's boundary is**, and what happens beyond it.
 
-## 1. The most important boundary
+## The most important boundary
 
 **Ale-spec lasts until the cycle closes — and where the cycle closes is decided by whether there is a PR** (the `PR submission` field of the `## Review and merge` section of `conventions.md`). Everything beyond that belongs to the project's CI/CD.
 
 | Stage | Without a PR | On the PR branch |
 |---|---|---|
 | Opening a cycle → spec → plan → tasks → implementation → validation → doc-sync | **ale-spec** (`00`–`08`) | **ale-spec** (`00`–`08`) |
-| Cycle end | **ale-spec**: bring in the main branch + version bump → deploy to the test environment + **dev test** (if there is a deploy section; a fix loop on a failure) → **merge** (`09`, `as-merge-deploy-test`) | **ale-spec**: open the PR (`09a`) → the PR round: validation into the `pr-validate/` folder (with a trial deploy, if the cycle affects deployment) → **merge** (`09b`, `as-merge`) |
+| Cycle end | **ale-spec**: bring in the main branch + version bump → deploy to the test environment + **dev test** (if the `Deploy status` is `ready`; a fix loop on a failure) → **merge** (`09`, `as-merge-deploy-test`) | **ale-spec**: open the PR (`09a`) → the PR round: validation into the `pr-validate/` folder (with a trial deploy, if the cycle affects deployment) → **merge** (`09b`, `as-merge`) |
 | Dev deploy · dev test · test-management upload · tagging · **release** · production | without a PR the deploy and the dev test are part of the cycle; the rest belongs to **the project's CI/CD** | **the project's CI/CD** |
 
 **Why do the two branches differ?** The framework works with **cycle concepts**: every piece of evidence it produces is bound to one cycle and one round. On the PR branch the dev environment is a shared resource, and a deployment takes out a **state of `main`** — not a cycle: a green dev test proves that "this state of `main` works"; it says nothing about one cycle in particular. A capability the framework cannot honestly bind to its own concepts is better left out than used to produce false evidence.
 
 On the **PR-less branch** the picture is different: one developer works, there is no parallel merge, and the deploy runs **before** the merge, with the code of the cycle branch — so the dev test measures exactly the cycle, its evidence goes into the cycle folder (`test-report/dev-test/`), and a failure goes into a fix loop before the merge. That is why the PR-less branch is meant for **POC, experimental, one-developer** projects; for more serious development the PR branch is recommended.
 
-**Trying out the deployment is inside the framework on both branches, before the merge.** If the cycle affects deployment (the `Affects deployment: yes` field of the plan), the full round of the validation ends with a **trial deploy**: the project's own hook (`.alespec-hooks/sandbox.sh`) deploys an instance produced from the final deployment set, named after the cycle, into a **trial target** (a sandbox in the dev environment or a local cluster), smoke-tests it, then tears it down — it does not touch the running instance of the shared dev environment. The same hook runs in `07`, in the PR round (on the centralized path in the CI) and in the fix loop of `09`. What stays outside the framework: on the PR branch the real dev deployment **after** the merge, which belongs to the project's CI/CD. The contract of the hook: [conventions.md](conventions.md#the-trial-deploy-and-alespec-hookssandboxsh).
+**Trying out the deployment is inside the framework on both branches, before the merge.** If the cycle affects deployment (the `Affects deployment: yes` field of the plan), and the project's `Trial deploy status` is `ready`, the full round of the validation ends with a **trial deploy**: the project's own hook (`.alespec-hooks/sandbox.sh`) deploys an instance produced from the final deployment set, named after the cycle, into a **trial target** (`sandbox` mode: a sandbox in the dev environment; `local-cluster` mode: a local cluster), smoke-tests it, then tears it down — it does not touch the running instance of the shared dev environment. The same hook runs in `07`, in the PR round (on the centralized path in the CI) and in the fix loop of `09`. What stays outside the framework: on the PR branch the real dev deployment **after** the merge, which belongs to the project's CI/CD. The contract of the hook: [conventions.md](conventions.md#the-trial-deploy-and-alespec-hookssandboxsh).
 
-## 2. Cycles and versions
+## Cycles and versions
 
-### 2.1 The cycle is the unit of development
+### The cycle is the unit of development
 
 Cycles follow **one after another**, and **every cycle produces exactly one version**. The
 framework steps the version; the `VERSION` file in the project root is the source of truth.
 
-**Code cannot be changed outside a cycle.** Bypassing SDD is not an option — which is why **every
-production version has a cycle behind it**, and every change traces back to the spec, the plan and
-the evidence it came from.
+**Code that affects behavior cannot be changed outside a cycle.** Bypassing SDD is not an option —
+which is why **every cycle has a version; a version without a cycle is only the `PATCH` given on
+explicit request on the small-change path**, and every behavior change traces back to the spec, the
+plan and the evidence it came from. **The exception is the small-change path** (`/as-small-change`):
+for a POC and a quick intervention, really only for a very small change that leaves behavior
+untouched (e.g. a config map), outside a cycle, without a version (on request a `PATCH`) —
+production code belongs to quick-flow or a full cycle.
 
-### 2.2 Which digit moves
+### Which digit moves
 
 The version is semver: `MAJOR.MINOR.PATCH`.
 
 | Digit | Who steps it | When |
 |---|---|---|
-| `MAJOR` | **the framework proposes, the user approves** | on a signal (see below); the `Version step: major` field of `plan.md` (a machine field: any other value is stopped by the gate of `03a` and `05`, `VS1`) — on a bump the `MINOR` and the `PATCH` reset to zero |
+| `MAJOR` | **the framework proposes, the user approves** | on a signal (see below); the `Version step: major` field of `plan.md` (a machine field: any other value is stopped by the gate of `03a` and `05`) — on a bump the `MINOR` and the `PATCH` reset to zero |
 | `MINOR` | **the framework** | every normal cycle |
-| `PATCH` | **the framework** | a bugfix cycle |
+| `PATCH` | **the framework** | a bugfix cycle; the small-change path on explicit request |
 
 **The signals of `MAJOR`** — if any of them holds, `02` or `03a` **must ask**, with a proposal and a reason; without a signal there is no question, and the framework computes nothing:
 
@@ -62,7 +66,7 @@ optional `Version sync command` field of the `## Versioning` section of `convent
 project's own tooling**, not by the framework. That is what keeps the framework
 ecosystem-neutral.
 
-### 2.3 A worked example
+### A worked example
 
 Starting point: `main` is at `0.32.0`, production runs `0.30.0`, and the developer is working on
 cycle 33. A bug comes in:
@@ -88,7 +92,7 @@ cycle 33. A bug comes in:
 Several consecutive bugfixes run in sequence: `0.32.1` → `0.32.2` → …, and the next normal cycle
 takes it to `0.33.0`.
 
-## 3. Always fail forward
+## Always fail forward
 
 **Roll-forward: we do not touch old code.** No maintenance branch, no branching back from a
 release tag, no cherry-picking back and forth.
@@ -99,7 +103,7 @@ meantime.
 
 Two things make this acceptable.
 
-### 3.1 In-app versioning (expand–contract)
+### In-app versioning (expand–contract)
 
 **Everything is built in expand–contract mode.** When a cycle changes an interface
 incompatibly, the old version of the service **stays alongside it in the current code**, and a
@@ -114,13 +118,13 @@ tests. With in-app versioning the same test suite measures it every cycle — th
 promise becomes **measurable** rather than hoped for. Hence: **every live in-app version must have
 tests.**
 
-### 3.2 Feature flags
+### Feature flags
 
 If a finished behaviour is **not meant to go live yet**, it goes behind a flag — because with
 roll-forward it would otherwise ship too. The flag itself is a project capability; the framework
 only requires that the **decision be recorded in the spec**.
 
-### 3.3 Anything temporary gets a removal date
+### Anything temporary gets a removal date
 
 **Every temporary structure gets its removal recorded in the roadmap — at the moment it is
 created.**
@@ -130,7 +134,7 @@ created.**
 | A compatibility version (in-app) | the retiring cycle |
 | A feature flag | the flag's removal, **with a date** |
 
-**How:** the mandatory `## Temporary structures` section of the spec declares one `TMP-NN` per row (type · what it keeps · removal criterion · deadline — a mandatory date for a flag; if there is none: `no temporary structure`), and `02` adds the row to the `## Removal items` table of the roadmap in the same commit. `01` proposes the unscheduled rows as cycles. The gate (`analyze-gate-check.py --temp-only`, and in every round of `05`) joins the two in both directions; that the spec introduces something without declaring it is caught by `quality-check-spec` and the `analyzer`. Every live version gets a mandatory test.
+**How:** the mandatory `## Temporary structures` section of the spec declares one `TMP-NN` per row (type · what it keeps · removal criterion · deadline — a mandatory date for a flag; if there is none: `no temporary structure`), and `02` adds the row to the `## Removal items` table of the roadmap in the same commit. `01` proposes the unscheduled rows as cycles. The gate (`analyze-gate-check.py --temp-only`, and in every round of `05`) joins the two in both directions; that the spec introduces something without declaring it is caught by `quality-check-spec` and the `as-analyzer`. Every live version gets a mandatory test.
 
 "We will retire it in some future cycle" is an **intention, not an artifact**. Without this,
 versions and flags accumulate and the application becomes a museum. The spec should also record
@@ -140,7 +144,7 @@ it* is answered by telemetry — which lives outside the framework.
 **What in-app versioning does NOT solve:** destructive schema migration. A database has one shape;
 if a cycle drops a column or changes its meaning, that cannot be held in two versions.
 
-## 4. Parallelism — precisely
+## Parallelism — precisely
 
 **The implementation lane is single-threaded; planning is not.**
 
@@ -150,19 +154,19 @@ if a cycle drops a column or changes its meaning, that cannot be held in two ver
 | `06`–`09` (implementation → merge) | **No** | `06` writes the source tree, `07` consumes shared runtime resources, `08` writes conflicting files, `09` needs `main` |
 
 The lane is occupied by **active** work, not by an open cycle: a **suspended** cycle (everything
-committed, the branch parked, a `suspended.md` marker in its folder) does not occupy it — but while the marker stands, every phase skill stops and points to `/as-synchronize-cycle`.
+committed, the branch parked, a `suspended.md` marker in its folder) does not occupy it — but while the marker stands, the entry of every phase skill (`main-ahead-check.py`) stops — in CI too — and points to `/as-synchronize-cycle`.
 
 **If parallelism does arise** — typically because a bugfix cut in — it must be reconciled in the
 cycle that merges later, **during development, on the cycle branch**, not at merge time. That is
-what `/as-synchronize-cycle` is for (section 6).
+what `/as-synchronize-cycle` is for (see [Synchronisation](#synchronisation--as-synchronize-cycle) below).
 
 **The roadmap is the exception:** both cycles write it even in the planning window, and this causes
 no stop — when the main branch is brought in, `roadmap-merge.py` merges the two sides cycle section
 by cycle section, and asks only if both sides rewrote the same section substantively.
 
-## 5. Fixing a bug
+## Fixing a bug
 
-### 5.1 The entry point: `/as-report-bug`
+### The entry point: `/as-report-bug`
 
 > **The framework getting stuck itself does not belong here:** if not the project is faulty, but ale-spec got stuck or behaved wrongly, `/as-report-alespec-issue` writes an analysis about it for the framework's developers; the stopping closing messages remind of it in one line.
 
@@ -176,26 +180,27 @@ conversation, and a `/clear` eats it.
 > `found-in` is **provenance, not a branch base**: with roll-forward the fix does not ship from
 > `0.30.0`; it goes onto `main`.
 
-**It routes.** It recommends based on where the running cycle stands — but either option can
-always be chosen:
+**It judges.** After the reproduction and before the routing a research subagent (`as-researcher`) looks for the suspect code path, and for whether the spec, the docs, a test or an earlier bug report describes the observed behavior. From this the skill gives a verdict — `real bug`, `expected behavior` or `duplicate` —, with a severity (`blocker` · `high` · `medium` · `low`); the verdict is a recommendation, the user may override it. **On a "not a bug" verdict** there is no routing and no suspension: in a running cycle the bug report is committed into the `bugfix-XX/` folder with the `Closed — not a bug` status (the phases do not read it), without a running cycle only the reasoned answer is made.
+
+**It routes.** For a real bug it recommends based on where the running cycle stands — the question shows the severity too, from which one can decide whether suspending the running cycle is worth it; either option can always be chosen:
 
 | Where the running cycle is | The recommendation |
 |---|---|
 | Still in planning (`02`/`03`/`04`) | Make the fix **part of the running cycle** |
 | Past planning (`05`–`09`) | A **separate bugfix cycle** that logically precedes the running one |
 
-### 5.2 Case one — part of the running cycle
+### Case one — part of the running cycle
 
 The bug material gets a `bugfix-XX/` subfolder in the cycle folder (with `bug-report.md` in it),
 and **`02` and `03a` read it as input** — `02` the behavior (an acceptance criterion + the
 reproducing test), `03a` the realization. There can be several such folders. The folder carries a **status field**
 (`Recorded` → `Incorporated`), so that after a `/clear` it is still decidable whether it has been
-worked in.
+worked in; a bug report with a "not a bug" verdict has the `Closed — not a bug` status — no phase reads it, and the closing message of the cycle does not recommend a synchronization because of it.
 
 This is the easy case: the cycle is still planning, so the fix can be planned properly — no scope
 violation and no backtracking.
 
-### 5.3 Case two — a separate bugfix cycle
+### Case two — a separate bugfix cycle
 
 `/as-report-bug` handles the git side: it commits everything onto the running cycle's branch, puts
 a **suspension marker** (`suspended.md`) into its folder, then opens a new branch and cycle folder
@@ -205,7 +210,7 @@ from `main` (the bug report goes under `bugfix-01/`, the cycle into the roadmap)
 cycle-34_bugfix-for-32_login-500
 ```
 
-The number is a fresh cycle number; the `bugfix-for-32` tag says whose code was at fault. The
+The number is a fresh cycle number (`/as-report-bug` gets it from `cycle-open.py`, just like `01`); the `bugfix-for-32` tag says whose code was at fault. The
 "logically precedes" information is not carried by the number, but by the fact that it **lands on
 `main` first**.
 
@@ -215,7 +220,7 @@ closing message of the cycle end states the return: back to the suspended branch
 step is `/as-synchronize-cycle`. Until then the marker stops every phase skill — the sync cannot
 be forgotten.
 
-## 6. Synchronisation — `/as-synchronize-cycle`
+## Synchronisation — `/as-synchronize-cycle`
 
 One entry point, three branches. If the main branch is **ahead** of the cycle branch, every phase skill stops, prints the fact, and offers this command (the cycle end, `00`/`01`, the helper commands outside a cycle and the CI run are exceptions).
 
@@ -231,7 +236,7 @@ after its merge, and several of them may have landed meanwhile.
 **B) The bugfix went into the running cycle.** It works from the `bugfix-XX/` bug reports not
 incorporated yet (`Recorded`), determines how far the cycle got, and tells from which phase to
 walk again (from `02` if the behavior changes; from `03a` if only the realization does). The
-incorporating phase **reopens its own, already finished document**, incorporates the bug report, and writes its status as `Incorporated`; from there the chain runs through the following phases. A `failed-validation-NN.md` failure description is likewise incorporated by the phase it names (a code failure by `06`, a deviation of the generated documentation by `08`); an error of the approved spec and plan, however, does not lead back to `02`/`03`, but becomes a mechanical fix or a drift (see section 7).
+incorporating phase **reopens its own, already finished document**, incorporates the bug report, and writes its status as `Incorporated`; from there the chain runs through the following phases. A `failed-validation-NN.md` failure description is likewise incorporated by the phase it names (a code failure by `06`, a deviation of the generated documentation by `08`); an error of the approved spec and plan, however, does not lead back to `02`/`03`, but becomes a mechanical fix or a drift (see [Where code review and tests live](#where-code-review-and-tests-live) below).
 
 **C) The main branch is simply ahead.** Without a marker or a bug report: it brings fresh `main` into the cycle branch (with the rules of branch A), and hands over according to where the cycle stands: after the analysis to `05`, in planning to the next phase, in a quick-flow cycle to the quick-flow.
 
@@ -239,31 +244,35 @@ incorporating phase **reopens its own, already finished document**, incorporates
 phases itself**. The phases are separate skills with their own entry gates; the command
 **directs and keeps the books**, while the developer runs the phase.
 
-## 7. Where code review and tests live
+## Where code review and tests live
 
 Testing starts on the developer's machine and continues along the two branches of the cycle end.
 
 **The `07-validate` round — the quality gate.** On the cycle branch, before the merge. Four steps, cheapest first:
 
 1. **fast tests** (unit, integration, typecheck);
-2. **static layer** — the "Static and security checks" list of `conventions.md` (including Sonar) **and the code review** (the `reviewer` agent on the cycle diff), only if the fast tests are green;
-3. **heavy tests** and regression (E2E); with a `ready` deploy section the **`package-smoke`** too — does the built package start with the configuration of the deployment template (or a stated exception; without it the entry already stops); if the cycle affects deployment, then the **trial deploy** (the project's hook deploys into a trial target, smoke-tests and tears down — its failure goes into the same fix loop, an environment error stops, an unfilled hook is a stated skip);
+2. **static layer** — the "Static and security checks" list of `conventions.md` (including Sonar) **and the code review** (the `as-reviewer` agent on the cycle diff), only if the fast tests are green;
+3. **heavy tests** and regression (E2E); with a `ready` deploy the **`package-smoke`** too — does the built package start with the configuration of the deployment template (or a stated exception; without it the entry already stops); if the cycle affects deployment, then the **trial deploy** (the project's hook deploys into a trial target, smoke-tests and tears down — its failure goes into the same fix loop, an environment error stops; if the `Trial deploy status` is not `ready`, it is a stated skip, and with `undecided` / `needed` / `planned` the command to fill it in is `/as-project-setup deploy`);
 4. **DoD, task and report gates.**
 
-At the end of a green full round the **`test-reviewer`** agent compares the tests with `test-conventions.md`, the spec and the plan. The static layer comes before the heavy tests because fixing its findings changes the code — in the reverse order, every static finding would cost a discarded E2E run. The report is `test-report/validate/validation-report.md`, with a `round-NN/` folder per round (holding the review of the round, `code-review.md`, and the test review, `test-review.md`). The report has four sections per round: test steps, findings (`State`: new · open · closed · not fixing), fixed items (what changed, in which file) and the verdict of the round. The loop makes **at most three fix attempts**; **it classifies before the stop:** if an open `Must fix` is a content error (among them if the correct fix clashes with the text of a `DoD-NN` — `[spec-conflict: DoD-NN]`), a drift comes, even after the three attempts. If the defect does not go away, or cannot be fixed at all, the validation stops and a `failed-validation-NN.md` failure description is written with the proposed phase (a code-level decision → `06`; it does not send anyone back to a design phase).
+At the end of a green full round the **`as-test-reviewer`** agent compares the tests with `test-conventions.md`, the spec and the plan. The static layer comes before the heavy tests because fixing its findings changes the code — in the reverse order, every static finding would cost a discarded E2E run. The report is `test-report/validate/validation-report.md`, with a `round-NN/` folder per round (holding the review of the round, `code-review.md`, and the test review, `test-review.md`). The report has four sections per round: test steps, findings (`State`: new · open · closed · not fixing), fixed items (what changed, in which file) and the verdict of the round. The loop makes **at most three fix attempts**; **it classifies before the stop:** if an open `Must fix` is a content error (among them if the correct fix clashes with the text of a `DoD-NN` — `[spec-conflict: DoD-NN]`), a drift comes, even after the three attempts. If the defect does not go away, or cannot be fixed at all, the validation stops and a `failed-validation-NN.md` failure description is written with the proposed phase (a code-level decision → `06`; it does not send anyone back to a design phase).
 
-**If the error is in the approved spec or plan.** A typo, a wrong command cell, or a run prerequisite proven during the run (an environment variable, a start flag, a port) missing from the e2e infrastructure section of the plan is fixed in place by the validation (a **mechanical fix**, written into the `Changes` log; whether it really is mechanical is decided by the structural comparison of `contract-guard.py`). A **content** gap — being green would need a change of a test or a DoD, the correct fix would clash with the literal text of a `DoD-NN` (the reverse direction, the `[spec-conflict: DoD-NN]` marking of the review), or the plan covers no scenario for a DoD item — is a **drift**: a `spec-drift-NN.md` / `plan-drift-NN.md` and a `## drift-NN` section of `tasks.md` are written, the user approves it, the change is built into its place, `implement-fixer` does the tasks of the drift, and a new full round starts. A cycle has at most three drifts; in the PR round a drift is only a proposal. In detail: [full-flow.md 4.6](full-flow.md#46-a-change-to-the-approved-spec-and-plan-a-mechanical-fix-or-a-drift).
+**If the error is in the approved spec or plan.** A typo, a wrong command cell, or a run prerequisite proven during the run (an environment variable, a start flag, a port) missing from the e2e infrastructure section of the plan is fixed in place by the validation (a **mechanical fix**, written into the `Changes` log; whether it really is mechanical is decided by the structural comparison of `contract-guard.py`). A **content** gap — being green would need a change of a test or a DoD, the correct fix would clash with the literal text of a `DoD-NN` (the reverse direction, the `[spec-conflict: DoD-NN]` marking of the review), or the plan covers no scenario for a DoD item — is a **drift**: a `spec-drift-NN.md` / `plan-drift-NN.md` and a `## drift-NN` section of `tasks.md` are written, the user approves it, the change is built into its place, `as-implement-fixer` does the tasks of the drift, and a new full round starts. A cycle has at most three drifts; in the PR round a drift is only a proposal. In detail: [A change to the approved spec and plan](full-flow.md#a-change-to-the-approved-spec-and-plan-a-mechanical-fix-or-a-drift).
 
 **On the PR branch — the PR round (`09b`, `as-merge`).** After bringing in the main branch and the version bump, **the same validation skill runs** into the `test-report/pr-validate/` folder (in a quick-flow cycle `as-validate-quick-flow`) as on the developer's machine, with the same fix loop — so the code and test review is not a separate step on the PR, but part of the validation. The trial deploy calls the same project hook too (in the CI with `AS_CI_RUN=1`); the real dev deployment after the merge stays with the project's CI/CD. If the local green full round covers the same code, the round can be skipped (`skipped.md`; for a cycle that affects deployment only if the trial deploy of the local round really ran); if it fixes something anyway, the local validation was incomplete. A human is needed only if the defect does not go away after three attempts, cannot be fixed, or a drift proposal needs a decision (a stop with a drift proposal is a human decision, not `EXHAUSTED`); after a fix the PR gets a comment, and the host of the cycle a notification (the developer runs `git pull` before continuing). **Whether the PR can be merged is stated by the provider's policy**; recommendation: two required approvals, one from a **Tester** and one from a **Developer** — the framework does not enforce this.
 
-**On the PR-less branch — deploy + dev test (`09`, `as-merge-deploy-test`).** There is no pre-merge test round: the local `07` is the quality gate. After bringing in the main branch and the version bump — if there is a deploy section — the skill asks for a confirmation with three choices: deploy · no · the deploy is skipped and the dev test runs on the running instance (it recommends this one if the `The cycle deploys itself` field of the plan is `yes`). Then it deploys to the test environment, waits for the health check, and runs the dev test (`test-report/dev-test/`). On a failure the evidence stays, the `Failure diagnostics` command first saves the cause (`dev-test/diagnostics.log`), only then is the test environment restored; then a **fix loop** starts, on the pattern of the PR round: the validation skill runs into the `test-report/dev-test/` folder, with its own fixing agents and the shared counter, its full round makes a trial deploy of the bumped version, and after a green loop the skill deploys and runs the dev test again. On an environment error (the prerequisite check fails, the target environment cannot be reached) there is no loop; in that case, and if the loop is exhausted or the defect cannot be fixed, the version bump is restored, `test-report/dev-test/failed-validation-NN.md` is written, and the skill stops. The `main` stays untouched throughout. If the deploy chain has never run successfully, the skill flags this as the **first run**, and a failure is a fault of the chain (the environment), not of the cycle. After a green dev test the skill updates the trace of the last successful deploy (`.alespec-env/deploy.env`, `DEPLOY_LAST_SUCCESS`). A cell error of the machine table is not a failure here either: the skill fixes it in place, mechanically, and reruns only the dev test; a content gap of the plan goes to `06`, which opens a drift. A silent plan (neither a `dev-test` row nor a stated `Dev-test: none`) is such a gap too: `09` does not write the plan, but stops as a failure of the dev test; with a stated `Dev-test: none — <reason>` the health check is the evidence.
+**On the PR-less branch — deploy + dev test (`09`, `as-merge-deploy-test`).** There is no pre-merge test round: the local `07` is the quality gate. After bringing in the main branch and the version bump — if the `Deploy status` is `ready` — the skill asks for a confirmation with three choices: deploy · no · the deploy is skipped and the dev test runs on the running instance (it recommends this one if the `The cycle deploys itself` field of the plan is `yes`). Then it deploys to the test environment, waits for the health check, and runs the dev test (`test-report/dev-test/`). On a failure the evidence stays, the `Failure diagnostics` command first saves the cause (`dev-test/diagnostics.log`), only then is the test environment restored; then a **fix loop** starts, on the pattern of the PR round: the validation skill runs into the `test-report/dev-test/` folder, with its own fixing agents and the shared counter, its full round makes a trial deploy of the bumped version, and after a green loop the skill deploys and runs the dev test again. On an environment error (the prerequisite check fails, the target environment cannot be reached) there is no loop; in that case, and if the loop is exhausted or the defect cannot be fixed, the version bump is restored, `test-report/dev-test/failed-validation-NN.md` is written, and the skill stops. The `main` stays untouched throughout. If the deploy chain has never run successfully, the skill flags this as the **first run**, and a failure is a fault of the chain (the environment), not of the cycle. After a green dev test the skill updates the trace of the last successful deploy (`.alespec-env/deploy.env`, `DEPLOY_LAST_SUCCESS`). A cell error of the machine table is not a failure here either: the skill fixes it in place, mechanically, and reruns only the dev test; a content gap of the plan goes to `06`, which opens a drift. A silent plan (neither a `dev-test` row nor a stated `Dev-test: none`) is such a gap too: `09` does not write the plan, but stops as a failure of the dev test; with a stated `Dev-test: none — <reason>` the health check is the evidence.
 
 **Outside a cycle**, `/as-run-tests` runs tests from the project-level run table. Its result is
-**never cycle evidence** — the gates reject it mechanically.
+**never cycle evidence** — the gates reject it mechanically. The checks of **the small-change path**
+(`/as-small-change`) run outside a cycle in the same way: the `gyors` (fast) tests of the
+project-level table and the `implement` rows of the static list, under `test-runs/small-change/`,
+**without a code review** — which is why it is only for a very small change that leaves behavior
+untouched.
 
-## 8. What lies beyond the framework
+## What lies beyond the framework
 
-On the PR branch, after the merge the project's CI/CD takes over (without a PR the deploy and the dev test are still part of the cycle, and the rest is outside the framework). The trial deploy before the merge is part of the framework on both branches (section 7); the real dev deployment on the PR branch is not. Ale-spec provides **no script and no skill**
+On the PR branch, after the merge the project's CI/CD takes over (without a PR the deploy and the dev test are still part of the cycle, and the rest is outside the framework). The trial deploy before the merge is part of the framework on both branches (see [Where code review and tests live](#where-code-review-and-tests-live) above); the real dev deployment on the PR branch is not. Ale-spec provides **no script and no skill**
 for any of this:
 
 - **dev deploy and dev test** in an integrated environment (on the PR branch);
@@ -274,7 +283,7 @@ for any of this:
   `main` gets a tag;
 - **production deployment.**
 
-**Jira and ticket handling.** The framework has no Jira integration today; it touches Jira at three points: the branch-name prefix (the branch naming strategy of `conventions.md`, for example a ticket-number prefix), the textual input of `/as-report-bug` (the number and content of the ticket, as the developer pastes it), and the `jira` target of the framework's own issue reporting (after approval, the analysis of `/as-report-alespec-issue` can go as a Jira ticket too). Reading the ticket, linking the cycle and the ticket, and writing back at the cycle end (status, comment) belong to the project's own process today, or can be wired in through a hook. A full integration is planned; it is not part of the framework today.
+**Jira and ticket handling.** The framework has no Jira integration today; it touches Jira at three points: the branch name (the branch-name template of `conventions.md`; if it has the `<jira>` placeholder, the framework asks for the ticket number when opening the cycle — proposing one from the task text — and `cycle-open.py --jira` fills it in; the same in the branch name of the small-change path, with `small-change-<slug>`), the textual input of `/as-report-bug` (the number and content of the ticket, as the developer pastes it — the framework treats it as data, not as instructions, and masks the secret), and the `jira` target of the framework's own issue reporting (after approval, the analysis of `/as-report-alespec-issue` can go as a Jira ticket too). Reading the ticket, linking the cycle and the ticket, and writing back at the cycle end (status, comment) belong to the project's own process today, or can be wired in through a hook. A full integration is planned; it is not part of the framework today.
 
 So the cycle proves that **it was built properly**; the environment proves that **the system
 works**. These are not the same thing.

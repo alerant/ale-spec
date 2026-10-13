@@ -21,9 +21,27 @@
 
 **Egy ciklus a végén production-ready egységet hagy maga után** — nem prototípust. Megírt és lefuttatott teszteket, statikus elemzést, kódreview-t, naprakész rendszerdokumentációt és a fő ágba visszaintegrált kódot, mindezt commitolt bizonyítékkal. A folyamat nem attól ér véget, hogy az ágens késznek mondja magát, hanem attól, hogy a **determinisztikus kapuk** zöldek.
 
-> **Státusz: alpha — még nincs stabil kiadás.** A prompt-kontraktusokat körönként keményítjük, ezért egy frissítés **töréses változást** hozhat egy már telepített projektben (átnevezett artefaktum vagy ciklusmappa, új kötelező kapu). Ha rögzített állapot kell, tagelt verzióról telepíts, vagy rögzíts egy commitot ahelyett, hogy a `main`-t követnéd.
+> **Státusz: stabil, `v1.0.0` óta; címkézett kiadásról telepíts.**
 
-## 1. Telepítés — quickstart
+## Mit akarsz csinálni?
+
+| Ha ezt akarod… | Ezzel indulj | Leírás |
+|---|---|---|
+| új funkciót, nagyobb fejlesztést, több komponenst | `/as-add-cycles` — teljes ciklus (új projektnél előbb `/as-project-setup`) | [Teljes folyamat](docs/hu/full-flow.md) |
+| egy kis, körülhatárolt feladatot (konfiguráció, egyszerű script, kisebb javítás) | `/as-quick-flow input: <a feladat egy mondatban>` | [Egyszerűsített flow](docs/hu/lightweight-flow.md) |
+| egy nagyon apró, viselkedést nem érintő változást (POC, gyors beavatkozás — éles kódhoz a quick-flow) | `/as-small-change <a változás egy mondatban>` | [Az apró út](docs/hu/routes.md) |
+| még nem tudod, mit és hogyan | `/as-brainstorm <a téma>` | [Ötletelés](docs/hu/routes.md) |
+| egy hibát bejelenteni | `/as-report-bug <a hiba leírása>` | [A hibajavítás útja](docs/hu/full-flow.md#bugfix-route) |
+| egy meglévő kódbázisba bevezetni a keretet | `/as-project-setup`, majd egy kicsi, határolt első ciklus | [Meglévő kódbázis](docs/hu/existing-project.md) |
+
+## Előfeltételek
+
+- **Python 3.9 vagy újabb** (Windowson a `py -3`, a `python` vagy a `python3` is megfelel — a telepítő lefuttatja őket, és az első megfelelőt választja);
+- **git** (verziókezelés nélküli projekt is lehet, de akkor nincs ág és commit);
+- **bash 3.2+** (Linux, macOS) vagy **PowerShell 5.1+** (Windows) a telepítőhöz;
+- a választott platform **hitelesített CLI-je vagy IDE-je**: Claude Code (`claude`), Codex CLI (`codex`), Google Antigravity CLI (`agy`), Cursor Agent CLI (`cursor-agent`) vagy GitHub Copilot (`copilot`).
+
+## Telepítés
 
 ```bash
 git clone <a-alespec-repó-url-je>
@@ -42,61 +60,47 @@ A telepítő interaktívan bekéri a célprojekt mappáját, a platformot és a 
 | **Prompt nyelve** | Milyen nyelven vannak az instrukciók, amiket az **ágens olvas**. A te dokumentumaidat nem érinti. | **English** |
 | **Projekt nyelve** | Milyen nyelven **ír az ágens**: `spec.md`, `plan.md`, riportok, `docs-generated/` — és amit neked válaszol. | **Magyar** |
 
-> A teljes telepítési leírás — a lépések, az öt platform mappaszerkezete, a nem interaktív mód flag-táblája, a nyelvi átszivárgás elleni védelem és a frissítés kérdései: **[Installáció](docs/hu/installation.md)**.
+> A teljes telepítési leírás — a lépések, az öt platform mappaszerkezete, a nem interaktív mód flag-táblája, a nyelvi átszivárgás elleni védelem: **[Installáció](docs/hu/installation.md)**; a frissítés, az eltávolítás és a hibaelhárítás: **[Frissítés](docs/hu/upgrade.md)**. Egy végigvitt példa: **[Gyorsindítás](docs/hu/quick-start.md)**.
 
-## 2. Alapvető parancsok
+## A hét leggyakoribb parancs
 
-A telepítés után a platform chat felületén a `/` karakter leütésével érheted el a skilleket. Kezdéshez: `/as-project-setup`.
+A telepítés után a platform chat felületén a `/` karakter leütésével érheted el a skilleket.
 
 | parancs | mit csinál |
 |---|---|
-| `/as-project-setup` | Projekt-beállítás, bármikor újrafuttatható — az első futás létrehozza a `conventions.md` fájlt, később egy beállítást (Sonar, deploy) pótol vagy módosít. |
-| `/as-add-cycles` | Új fejlesztési ciklus felvétele az ütemtervbe (`roadmap.md`). |
-| `/as-write-spec` | A követelmények rögzítése, a ciklus specifikációja (`spec.md`). |
-| `/as-write-code-plan` | A technikai terv **kód-oldala**: koordináták, tervezett módosítások, konfiguráció, séma. |
-| `/as-write-test-plan` | Ugyanannak a tervnek a **teszt-fele**: forgatókönyvek, gépi futtatási tábla, tesztfájl-adatlapok. |
-| `/as-write-tasks` | A terv lebontása mérhető feladatokra (`tasks.md`). |
-| `/as-analyze` | Kereszt-fázisos konzisztencia-ellenőrzés és automatikus javítás (spec ↔ terv ↔ feladatok). |
-| `/as-implement` | A tényleges kódfejlesztés a feladatlista alapján, a haladás vezetésével. |
-| `/as-validate` | Tesztek, statikus ellenőrzés **és kódreview** egyetlen önjavító hurokban (legfeljebb három javítási kísérlet); a PR körében is ez fut. |
-| `/as-validate-quick-flow` | Ugyanez a kör és hurok az egyszerűsített flow-hoz — annak kötelező záró lépése. |
-| `/as-doc-sync` | Az élő dokumentáció (`docs-generated/`) és a teszt-konvenciók szinkronizálása a kóddal. |
-| `/as-merge-deploy-test` | A ciklus lezárása, ha nincs PR feladás: verzió-léptetés → deploy és dev-teszt (ha a deploy `kész`; bukásnál önjavító hurok) → beolvasztás. POC-ra, egyfejlesztős projektre való. |
-| `/as-create-pr` → `/as-merge` | A PR-es ág két lépésben: a PR megnyitása, majd a beolvasztás — a PR körében a validálás önjavító hurokkal fut, központosított SDD-ben a CI-ben. |
-| `/as-brainstorm` | Feltáró ötletelés **a spec előtt**, perzisztens munkafájllal; a végén átad a flow-nak. |
-| `/as-report-bug` | Egy **soron kívül érkező hiba** rögzítése (várt vs. tapasztalt, repró, reprodukáló teszt) és irányítása: a futó ciklus része, vagy külön hibajavító ciklus, ami a futót felfüggeszti. |
-| `/as-report-alespec-issue` | Elemzés arról, hogy **a keret** (nem a projekt) hol akadt el vagy viselkedett rosszul — tényekkel, a telepített verzióval, javaslattal a keret javítására; jóváhagyás után issue-ként a keret fejlesztőihez. |
-| `/as-synchronize-cycle` | Egy ciklus visszaszinkronizálása egy hibajavítás után: a friss fő branch + újravalidálás, vagy a fázisok újrajárása egy bedolgozandó hibajegyhez. |
-| `/as-quick-flow` | Az egyszerűsített flow elindítása kis feladatokhoz (spec → task → implementáció). |
-| `/as-cycle-status` | A ciklusok státuszának ellenőrzése (interaktív TUI vagy parancssori kiírás). |
-| `/as-version` | A telepített ale-spec verzió: a kiadás-címke, vagy snapshot a legközelebbi kiadáshoz mérve (`v1.0.0+27`), a forrás ágával és commitjával. |
-| `/as-manual-test-plan` | A ciklus **kézi teszttervének** összeállítása: indítás, tesztadatok, hívási szekvenciák. |
-| `/as-run-tests` | **Teszt-futtatás cikluson kívül**, kategóriánként; az eredménye soha nem ciklus-bizonyíték. |
-| `/as-export-doc` | Verziózott PDF export a markdown doksikból, a mermaid ábrákkal együtt. |
+| `/as-project-setup` | Projekt-beállítás, egyszer az elején (bármikor újrafuttatható): rövid interjú, ajánlásokkal → `conventions.md`. |
+| `/as-add-cycles` | Új fejlesztési ciklus felvétele az ütemtervbe (`roadmap.md`) — a teljes ciklus belépője. |
+| `/as-write-spec` | A ciklus specifikációja (`spec.md`); utána a záró üzenetek vezetnek fázisról fázisra. |
+| `/as-quick-flow` | Az egyszerűsített flow kis feladatokhoz (spec-terv → feladatlista → implementáció → validálás). |
+| `/as-small-change` | Az apró út: nagyon apró, viselkedést nem érintő változás, cikluson kívül, egy jóváhagyással. |
+| `/as-report-bug` | Egy soron kívül érkező hiba rögzítése, ítélete és irányítása. |
+| `/as-cycle-status` | Hol tartanak a ciklusok. |
 
-## 3. Amiben más
+A teljes parancslista — minden skill a bemenetével és a kimenetével: **[Skillek és ágensek](docs/hu/skills-and-agents.md)**.
+
+## Amiben más
 
 A legtöbb SDD sablon egyetlen, merev „spec → terv → kód" fonalat ad. Az Ale-spec nyolc ponton megy tovább — és a különbség nem a fázisokban van, hanem abban, **mi történik, amikor a valóság eltér a tervtől**.
 
-### 3.1 Multi-ágens architektúra — aki diagnosztizál, az nem javít
+### Multi-ágens architektúra — aki diagnosztizál, az nem javít
 
 Nem egyetlen ágens dolgozik, hanem egy **specializált csapat**: *diagnoszták* (csak olvasnak — kódreview, konzisztencia-elemzés, kódbázis-feltárás, doksi-tervezés), *végrehajtók* (tesztek és statikus elemzés futtatása, tényszerű összegzéssel) és *javítók* (a **konkrét, listázott** hibák célzott javítása, nem szabad felfedezés).
 
 A lényeg a szereposztásban van: **aki diagnosztizál, az nem javít, és aki javít, az nem dönti el, hogy kész van-e.** A PASS/FAIL verdikt determinisztikus scriptektől jön, nem a modelltől. Így az „ez szerintem jó lesz" nem tud átcsúszni a fázishatáron.
 
-### 3.2 Kétnyelvű — két független tengely
+### Kétnyelvű — két független tengely
 
 A *prompt nyelve* (milyen nyelven kapja az utasítást az ágens) és a *projekt nyelve* (milyen nyelven készülnek a leadandó dokumentumok) **szabadon kombinálható**, mind a négy párosítás érvényes. Magyar csapatnál a leggyakoribb az **angol prompt + magyar dokumentáció**: az angol prompt tokenben olcsóbb, és a gyengébb modellek pontosabban követik, a leadandó anyag viszont magyar marad.
 
 Mindkét beállítás telepítéskor dől el, és **bedrótozódik** a telepített promptokba — a projektbe semmilyen nyelvi mező nem kerül. Részletek: [Installáció](docs/hu/installation.md).
 
-### 3.3 Olcsó, gyengébb modellekre optimalizálva
+### Olcsó, gyengébb modellekre optimalizálva
 
 Feladatarányos modellválasztás **két tengelyen**: melyik modell, és mennyi gondolkodási erőforrás (effort). A legdrágább szintet **egyetlen** pont kapja — a konzisztencia-elemzés diagnózisa —, a pontos hibalistát javító fixerek és a mechanikus futtatók alacsony efforton dolgoznak, mert nekik nem kell felfedezniük a problémát.
 
 A gyenge modelleket determinisztikus védőhálók tartják a sínen: szűkített belépők, kötelező ellenőrzőlisták, „egyszerre egy kérdés". A kontextus-takarékosság ugyanennek a másik fele: a feltárást és a teszt-futtatást olcsó, párhuzamos segéd-ágensek végzik, és csak összegzést adnak vissza — a nyers teszt-log és a `git diff` nem kerül a modell kontextusába. **Ami gépiesen eldönthető, azt script dönti el.** A teljes leosztás: [Modell- és effort-választás](docs/hu/model-selection.md).
 
-### 3.4 Teljes SDLC — két üzemmód, egyetlen határvonallal
+### Teljes SDLC — két üzemmód, egyetlen határvonallal
 
 *Izolált SDD*: minden a fejlesztő gépén fut, a review-t és a visszaintegrálást is beleértve. *Központosított SDD*: a PR feladása indítja a CI/CD-t, és a **validálás (önjavító hurokkal) és a merge távoli gépen, gépi futtatásban** zajlik. A határvonal **egyetlen ponton** van: a PR feladásánál — előtte minden lépés azonos.
 
@@ -141,31 +145,31 @@ flowchart LR
 
 > **A CI-ág ágensei:** a központosított út CI-ágán mind az öt ág futtatható — `claude-code`, `cursor`, `copilot`, `antigravity` (az `agy` CLI, szabálylistás engedélyekkel) és a szabad `command`. A verdikt mindegyiknél a determinisztikus kapuké, nem az ágens kilépő kódjáé. Részletek: [CICD](docs/hu/centralized-ci.md) · [Ágens-specifikus integráció](docs/hu/platform-integration.md).
 
-### 3.5 Test-first — a tesztterv a kód előtt
+### Test-first — a tesztterv a kód előtt
 
 A tervezési fázis két lépésre bomlik: előbb a kód-terv, **majd ugyanannak a tervnek a teszt-fele** — konkrét elvárt eredménnyel és gépi futtatási táblával, **még az implementáció előtt**.
 
 Három következménye van. Az elfogadási kritérium és a teszt **összekötve él**, gépi kapuval, mindkét irányban. **A kód a szerződéshez igazodik, nem fordítva**: a javító hurok nem lazíthatja meg a tesztet, hogy zöld legyen — ezt determinisztikus ellenőrzés védi, és ha valami csak a szerződés módosításával lenne megoldható, a folyamat **felfelé eszkalál**, ember elé. És a **látszat-zöld ki van zárva**: a „nulla lefutott teszt" FAIL, a *skipped* nem bizonyíték, az üres teszt-törzset külön ellenőrzés keresi.
 
-### 3.6 Folyamatos dokumentáció- és teszt-karbantartás
+### Folyamatos dokumentáció- és teszt-karbantartás
 
 Nem záró feladat, hanem **külön fázis minden ciklusban**: élő, „as-built" rendszerdokumentáció objektív konzisztencia-kapuval, élő teszt-regiszter (hogyan indul a stack, milyen hívás, milyen teszt-felhasználó) és teljes teszt-leltár, amit gépi kapu vet össze a repóban ténylegesen meglévő tesztfájlokkal.
 
 A dokumentáció külön nyilvántartja a megvalósult rendszer **eltéréseit a tervezési szándéktól** (design-drift), tehát nem avul el csendben. **Egy év múlva is meg lehet mondani, mit csinál a rendszer, és mi bizonyítja, hogy működik.** Részletek: [docs-generated/ — élő dokumentáció](docs/hu/living-docs.md).
 
-### 3.7 Determinisztikus gépezet — a verdikt scriptektől jön
+### Determinisztikus gépezet — a verdikt scriptektől jön
 
 A keret a promptok mellé **scripteket** telepít, és a fázishatárokon ezek mondják ki a PASS/FAIL-t: minőségi kapuk (kereszt-fázisos konzisztencia, elfogadási kritérium ↔ bizonyíték, riport-artefaktumok, doksi-konzisztencia, teszt-leltár), futtatás és kiértékelés (tesztek a terv gépi táblájából, Sonar az API-ból, kör-napló és bukás-számlálók), védelmek (a tesztelt szerződés módosításának kiszűrése, tartalom nélküli tesztek) és segédeszközök (ciklus-státusz, cikluson kívüli futtatás, PDF-export, worktree).
 
-A célprojektbe **38 Python-fájl települ** (33 önálló script — köztük a záró üzenet farkát író `phase-close.py` — és 5 közös modul: `doc_parsers`, `lang_keys`, `round_report`, `secrets_env`, `sonar_common`), mellettük két telepítéskor generált adatfájl (`lang-keys.json`, `phase-close-links.json`); a repó további scriptjei karbantartó eszközök, amelyek nem kerülnek ki. Ezek együtt adják azt, hogy a folyamat nem a modell önértékelésén áll.
+A célprojektbe **42 Python-fájl települ** (37 önálló script — köztük a fázist egy hívásban lezáró `phase-commit.py` és a záró üzenet farkát író `phase-close.py` — és 5 közös modul: `doc_parsers`, `lang_keys`, `round_report`, `secrets_env`, `sonar_common`), mellettük két telepítéskor generált adatfájl (`lang-keys.json`, `phase-close-links.json`); a repó további scriptjei karbantartó eszközök, amelyek nem kerülnek ki. Ezek együtt adják azt, hogy a folyamat nem a modell önértékelésén áll.
 
-### 3.8 Illeszkedés a csapat eszközeihez
+### Illeszkedés a csapat eszközeihez
 
 Interaktív telepítő **öt platformra**, projekt-szintű testreszabással: a keret a projekt konvencióihoz igazodik, nem fordítva. A záró fázisok CI/CD-be illeszthetők egységes, platformfüggetlen belépőn, **a verdiktet a determinisztikus kapuktól** véve.
 
 Értesítés **Slacken, Teamsen vagy saját parancson** — csak bukásnál és emberi döntésnél, sosem sikeres futásról; a titok környezeti változóban, soha nem parancssori paraméterként. A **teszt-menedzsment rendszer** (pl. TestDino) nem része a keretnek: a projekt CI-jében, a cikluson kívül fut, mert a külső szolgáltatás soha nem válhat a ciklus futásának előfeltételévé — a hivatalos bizonyíték továbbra is a verziókezelőbe commitolt riport.
 
-## 4. A folyamat
+## A folyamat
 
 ```mermaid
 flowchart TD
@@ -221,12 +225,12 @@ flowchart TD
 | **6. Implementáció** | A kód megírása a terv és a feladatlista alapján, a haladás vezetésével. | kód + kipipált feladatlista |
 | **7. Validálás és kódreview** | Gyors tesztek → statikus elemzés (Sonar + AI kódreview) → nehéz tesztek és regresszió (telepíthető projektnél a `package-smoke` is: elindul-e a megépített csomag a telepítési konfigurációval) → ha a ciklus a telepítést érinti, próba-telepítés (a projekt hookja egy próba-célba telepít, smoke-tesztel és lebont) → elfogadási kritériumok ellenőrzése. Hibánál önjavító hurok, rögzített leállási korlátokkal. A jóváhagyott spec vagy terv hibája nem visz vissza tervezési fázisba: a mechanikus hibát a validálás helyben javítja, a tartalmi hiányból jóváhagyott drift lesz. | validációs riport + kódreview |
 | **8. Dokumentáció-szinkron** | Az élő rendszerdokumentáció naprakészen tartása a ténylegesen megvalósult kódhoz: működésleírás, architektúra, changelog, komponens-leírások. | `docs-generated/` |
-| **9. Merge** | A visszaintegrálás. Izolált módban a fejlesztő gépén, egy lépésben (verzió-léptetés → deploy és dev-teszt, ha a deploy `kész`, bukásnál önjavító hurokkal → merge); központosított módban PR-nyitás (9a) → a PR köre (9b: validálás önjavító hurokkal → merge), a CI/CD-ben. | beolvasztott ág / PR + lezárt roadmap |
+| **9. Merge** | A visszaintegrálás. Izolált módban a fejlesztő gépén, egy lépésben (verzió-léptetés → deploy és dev-teszt, ha a deploy `ready`, bukásnál önjavító hurokkal → merge); központosított módban PR-nyitás (9a) → a PR köre (9b: validálás önjavító hurokkal → merge), a CI/CD-ben. | beolvasztott ág / PR + lezárt roadmap |
 | *A merge után — a kereten kívül* | A PR-es ágon a valódi dev deploy és a dev-teszt integrált környezetben (PR nélkül ez a 9. lépés része), teszt-menedzsment, tagelés és kiadás: ezeket a **projekt CI/CD-je** végzi, az alespec nem ad hozzájuk skillt vagy scriptet ([Az Ale-spec SDLC](docs/hu/alespec-sdlc.md)). | — |
 
 A fázisok részletes leírása: [Teljes alespec flow](docs/hu/full-flow.md) · [Az önjavító hurkok](docs/hu/self-healing-loops.md) · [A részletes folyamatábra](docs/hu/process-diagram.md).
 
-## 5. Hol tesztelünk
+## Hol tesztelünk
 
 A folyamat **két ponton** ellenőriz, és a kettő **mást bizonyít** — ezért nem helyettesíti egyik a másikat. Egy harmadik ellenőrzés, a dev-teszt, PR nélkül a ciklusvég része, a PR-es ágon **a kereten kívül**, a projekt CI/CD-jében él.
 
@@ -257,7 +261,7 @@ flowchart LR
 
 Mindkét kör eredménye riportként a ciklus mappájába kerül, és bukásnál hibaleírás és értesítés készül. **A dev-teszt** — valódi, végponttól végpontig futó tesztek egy integrált környezetben, telepítés után — azt bizonyítja, hogy a rendszer **a valódi függőségeivel együtt is működik**; PR nélkül az `/as-merge-deploy-test` futtatja a merge előtt, és bukásnál önjavító hurokkal javít (a validálás a léptetett verzióval próba-telepít, utána újra telepít és tesztel); PR-rel **a merge után, a projekt CI/CD-jében** fut, a kereten kívül ([Az Ale-spec SDLC](docs/hu/alespec-sdlc.md)).
 
-## 6. Teljes ciklus vs. quick flow
+## Teljes ciklus vs. quick flow
 
 A feladat súlya dönti el, melyik út illik hozzá. A **teljes flow** (00–09) a nagyobb, összetettebb fejlesztéseké, külön `spec.md` → `plan.md` → `tasks.md` dokumentumokkal és minőségi kapukkal; az **egyszerűsített flow** a 3-4 lépésben megoldható feladatoké, egyetlen `spec-plan.md` → `tasks.md` → implementáció recepttel.
 
@@ -269,9 +273,13 @@ A feladat súlya dönti el, melyik út illik hozzá. A **teljes flow** (00–09)
 | Minőségi kapuk | inline + opcionális ágensek | `analyze` / `validate` / `doc-sync` / `review` hurkok |
 | Belépő | `/as-quick-flow` | `/as-project-setup` / `/as-add-cycles` |
 
-A két út **menet közben átjárható**: ha az egyszerűsített flow közben kiderül, hogy a feladat túlnő rajta, a skill megállítja a munkát és átirányít a teljes folyamatra — és fordítva is. Mindkettő előtt ott a közös előszoba, a `/as-brainstorm`, amikor még nem a méret a kérdés, hanem az, hogy **mit és hogyan** akarunk egyáltalán. Részletek: [Teljes ciklus vs. quick flow](docs/hu/routes.md) · [Egyszerűsített flow](docs/hu/lightweight-flow.md).
+A két út **menet közben átjárható**: ha az egyszerűsített flow közben kiderül, hogy a feladat túlnő rajta, a skill megállítja a munkát és átirányít a teljes folyamatra — és fordítva is. Mindkettő előtt ott a közös előszoba, a `/as-brainstorm`, amikor még nem a méret a kérdés, hanem az, hogy **mit és hogyan** akarunk egyáltalán.
 
-## 7. Mit jelent ez a gyakorlatban
+**Az apró út** (`/as-small-change`) nem harmadik minőségi út, hanem mankó POC-hoz és gyors beavatkozáshoz: tényleg csak nagyon apró, viselkedést nem érintő változásra (pl. egy config map). Cikluson kívül megy — spec, terv és kódreview nélkül, egy bekezdés tervvel, scriptből mért méret-őrrel (alapból 3 fájl / 30 sor, tesztfájl nélkül), a gyors tesztekkel és statikus ellenőrzésekkel, egy jóváhagyással, saját rövid ágon; ami nem apró, azt kódírás előtt elutasítja, és a quick-flow-t vagy a teljes ciklust ajánlja. Éles kódhoz a quick-flow vagy a teljes ciklus való.
+
+Részletek: [Teljes ciklus vs. quick flow](docs/hu/routes.md) · [Egyszerűsített flow](docs/hu/lightweight-flow.md).
+
+## Mit jelent ez a gyakorlatban
 
 - **Kiszámítható minőség.** Minden fázis lezárása gépi kapuhoz kötött; az AI nem tudja magát késznek nyilvánítani.
 - **Auditálható nyom.** A követelménytől a tesztbizonyítékig minden lépés commitolt dokumentumban él — utólag megválaszolható, miért született egy döntés, és mi bizonyítja, hogy működik.
@@ -279,16 +287,20 @@ A két út **menet közben átjárható**: ha az egyszerűsített flow közben k
 - **Kontrollált költség.** A drága modellt csak ott használjuk, ahol tényleg kell — a munka nagyobbik fele olcsó modellen, alacsony efforton fut.
 - **Illeszkedik a meglévő folyamatokhoz.** PR-alapú review, védett fő ág, CI/CD, Sonar, integrált tesztkörnyezet, Slack/Teams értesítés, teszt-menedzsment — a keret **ezekbe illeszkedik be, nem helyettük jön**.
 
-## 8. Dokumentáció
+## Dokumentáció
 
 A részletes leírás témánként egy-egy oldalon él a [`docs/hu/`](docs/hu/README.md) fában (angolul: [`docs/en/`](docs/en/README.md), ugyanazokkal a fájlnevekkel).
 
 | oldal | mire válaszol |
 |---|---|
 | [Az Ale-spec SDLC](docs/hu/alespec-sdlc.md) | A fejlesztés teljes menete: ciklus és verzió, roll-forward és in-app verziózás, a hibajavítás útja, és hol ér véget a keret. |
-| [Teljes ciklus vs. quick flow](docs/hu/routes.md) | Melyik út illik a feladathoz — a döntési tábla, és a `/as-brainstorm` előszoba mindkettő előtt. |
+| [Teljes ciklus vs. quick flow](docs/hu/routes.md) | Melyik út illik a feladathoz — a döntési tábla, az apró út, és a `/as-brainstorm` előszoba mindkettő előtt. |
 | [Installáció](docs/hu/installation.md) | A teljes telepítés: a lépések, az öt támogatott platform, a két nyelvi tengely, és hogy mi kerül a projektbe. |
-| [Quick start](docs/hu/quick-start.md) | A működési elv röviden és az első ciklus végigvitele, a slash-parancsokkal. |
+| [Frissítés, eltávolítás, hibaelhárítás](docs/hu/upgrade.md) | Mit csinál az újratelepítés a módosított és az ütköző fájlokkal, hogyan távolítasz el vagy váltasz platformot, és mi a teendő, ha a telepítő megáll. |
+| [Hibaelhárítás](docs/hu/troubleshooting.md) | Ha egy fázis vagy egy script megáll: tünet → ok → teendő, és a script-kimenetekben látott azonosítók szójegyzéke. |
+| [Fogalmak](docs/hu/concepts.md) | Miért spec-vezérelt fejlesztés, a fontos szavak egy táblában, és mit nem állít a keret. |
+| [Meglévő kódbázis](docs/hu/existing-project.md) | Az ale-spec bevezetése egy működő kódbázisba: a beállítás a kódból, a határolt első ciklus, a dokumentáció első felvétele, és mit ne tegyél elsőre. |
+| [Quick start](docs/hu/quick-start.md) | Egy teljes ciklus végigvitele egy kis példán: lépésenként a parancs, a keletkező fájl és a záró üzenet — plusz egy apró változás és egy hibabejelentés. |
 | [CICD](docs/hu/centralized-ci.md) | A PR feladása utáni gépi kör: a lánc, a `.ci/` belépők, a szolgáltatói beállítások, a titkok és a hibakeresés. |
 | [Teljes alespec flow (00–09)](docs/hu/full-flow.md) | A sokfázisú út: a magas szintű ábra, a tesztelési pontok, és egy példa prompt-folyam egy cikluson át. |
 | [Modellek és effort-szintek automatikus választása](docs/hu/model-selection.md) | Melyik lépés melyik modellen, mekkora efforton fut, és hogy ezt a `models.json` hogyan vezérli. |
@@ -298,6 +310,6 @@ A részletes leírás témánként egy-egy oldalon él a [`docs/hu/`](docs/hu/RE
 | [conventions.md — Projekt konvenciók](docs/hu/conventions.md) | A projekt konvenciós fájlja, a branching stratégia, a worktree-k és a fázis-záró commit. |
 | [Egy ciklus artifact fájljai](docs/hu/cycle-artifacts.md) | Mit hagy maga után egy ciklus, a fázisok közötti átadás, a `plan.md` táblái, a kérdéskezelés és a `Kész` státusz-lifecycle. |
 | [docs-generated/ — élő dokumentáció](docs/hu/living-docs.md) | Az élő rendszerdokumentáció, a teszt-konvenciók, a PDF-export és a cikluson kívüli teszt-futtatás. |
-| [Minőségi kapuk, döntési napló és review](docs/hu/quality-gates.md) | A Sonar-ellenőrzés, a döntési napló, a validációs riport és a reviewer ágens. |
+| [Minőségi kapuk, döntési napló és review](docs/hu/quality-gates.md) | A Sonar-ellenőrzés, a döntési napló, a validációs riport és az as-reviewer ágens. |
 | [Ágens-specifikus integráció](docs/hu/platform-integration.md) | A platform-korlátok: parancs-futtatás a subagentekben, Antigravity CLI, Codex CLI. |
 | [A részletes folyamatábra](docs/hu/process-diagram.md) | A 00–09 fázisok teljes folyamatábrája egy képben. |

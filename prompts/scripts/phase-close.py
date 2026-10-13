@@ -54,7 +54,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
 from doc_parsers import pr_submission  # noqa: E402
-from lang_keys import fld, lang, st, ui, doc  # noqa: E402
+from lang_keys import commands, fld, lang, st, ui, doc  # noqa: E402
 
 LINKS_FILE = HERE / "phase-close-links.json"
 ROADMAP = Path("specs/roadmap.md")
@@ -106,13 +106,25 @@ def commit_line():
     if out is None or out.returncode != 0 or not out.stdout.strip():
         return ui("pc_no_vcs")
     sha, _, subject = out.stdout.strip().partition("\t")
-    if not commit_is_phase(subject, getattr(ARGS, "phase", None)):
+    phase = getattr(ARGS, "phase", None)
+    if not commit_is_phase(subject, phase):
+        # A fázis a saját commitja után visszaintegrálhatott (a `00` közvetlen merge-e a fő
+        # ágra): ilyenkor a HEAD egy merge-commit, a fázis commitja a beolvasztott ág csúcsa (`HEAD^2`).
+        try:
+            prev = subprocess.run(["git", "log", "-1", "--format=%h%x09%s", "HEAD^2"],
+                                  capture_output=True, text=True, timeout=30)
+        except (OSError, subprocess.SubprocessError):
+            prev = None
+        if prev is not None and prev.returncode == 0 and prev.stdout.strip():
+            psha, _, psubject = prev.stdout.strip().partition("\t")
+            if psha != sha and commit_is_phase(psubject, phase):
+                return ui("pc_commit").format(sha=psha, subject=psubject)
         return ui("pc_commit_previous").format(sha=sha, subject=subject)
     return ui("pc_commit").format(sha=sha, subject=subject)
 
 
 # A quick-flow commit-üzenete a projekt konvenciója szerinti — a fázis jele nem várható benne.
-FREE_SUBJECT_PHASES = ("quick-flow", "validate-quick-flow")
+FREE_SUBJECT_PHASES = ("quick-flow", "validate-quick-flow", "small-change")
 
 
 def commit_is_phase(subject, phase):
@@ -202,7 +214,11 @@ def full_flow_next(c, phase):
 
 
 def cycle_end_next(c):
-    """A ciklusvég parancsa a `PR submission` mező szerint (`exit 2`, ha nincs)."""
+    """A ciklusvég parancsa a `PR submission` mező szerint (`exit 2`, ha nincs, vagy még
+    nincs eldöntve — `undecided`: a mező, a javaslat és a pótlás parancsa)."""
+    from doc_parsers import is_undecided, rm_field, undecided_message
+    if is_undecided(rm_field(ARGS.conventions, "PR submission")):
+        fail(undecided_message("review_and_merge", name="PR submission"))
     flag = pr_submission(ARGS.conventions)
     if flag is None:
         fail(ui("pcl_no_pr_submission", conventions=ARGS.conventions))
@@ -277,10 +293,12 @@ def first_open_phase_next(c):
 
 
 def unincorporated_bug(c):
-    word = st("bugfix_incorporated").lower()
+    """Az első még be nem dolgozott hibajegy: csak a `Rögzítve` státuszú számít — a
+    `Bedolgozva` és a `Lezárva — nem hiba` nem (a fázisok sem olvassák be)."""
+    word = st("bugfix_recorded").lower()
     for p in sorted(Path(c).glob("bugfix-*/bug-report.md")):
         status = fv_field(p.read_text(encoding="utf-8"), "f_status") or ""
-        if not status.lower().startswith(word):
+        if status.lower().startswith(word):
             return p
     return None
 
@@ -313,7 +331,25 @@ def emit(links, command, link_key, note_key=None, note_args=None, extra=None, re
         out.append(ui(note_key).format(**(note_args or {})))
     if reminder:
         out.append(reminder)
-    print("\n".join(out))
+    print(commands("\n".join(out)))
+    return 0
+
+
+def small_change_tail(links):
+    """Az apró út farka: a commit sora, a leírás linkje, és PR nélkül a beolvasztás ténye,
+    PR-rel a push és a PR-nyitás parancsa. Következő skill-parancs és `/clear` nincs."""
+    out = [commit_line(), link(links, "skills-and-agents#as-small-change", "`/as-small-change`")]
+    try:
+        r = subprocess.run(["git", "symbolic-ref", "--quiet", "--short", "HEAD"],
+                           capture_output=True, text=True, timeout=30)
+        branch = r.stdout.strip() if r.returncode == 0 else ""
+    except (OSError, subprocess.SubprocessError):
+        branch = ""
+    if pr_submission(ARGS.conventions):
+        out += [ui("pc_small_change_pr", branch=branch), "```", f"git push -u origin {branch}", "```"]
+    else:
+        out.append(ui("pc_small_change_merged", branch=branch))
+    print(commands("\n".join(out)))
     return 0
 
 
@@ -323,13 +359,13 @@ def main():
     ap.add_argument("--phase", required=True,
                     choices=["00", "01", "02", "03a", "03b", "04", "05", "06", "07", "08", "09", "09a",
                              "09b", "quick-flow", "validate-quick-flow", "report-bug",
-                             "synchronize-cycle"])
+                             "synchronize-cycle", "small-change"])
     ap.add_argument("--result", required=True, choices=["pass", "stop"])
     ap.add_argument("--cycle", default=None)
     ap.add_argument("--failure-description", default=None)
     ap.add_argument("--conventions", default="conventions.md")
     ARGS = ap.parse_args()
-    if ARGS.phase not in ("00",) and not ARGS.cycle:
+    if ARGS.phase not in ("00", "small-change") and not ARGS.cycle:
         fail(ui("pcl_cycle_required"))
     c = cycle_rel(ARGS.cycle) if ARGS.cycle else None
     if c and not Path(c).is_dir() and ARGS.phase != "01":
@@ -349,6 +385,8 @@ def main():
 
     if ph == "00":
         return emit(links, "/as-add-cycles", "as-add-cycles")
+    if ph == "small-change":
+        return small_change_tail(links)
     if ph == "06":
         desc = incorporated_description(c)
         cmd, key = full_flow_next(c, "06")

@@ -5,6 +5,8 @@ A `pwsh` MINDIG a `tests/Containerfile` képéből fut (akkor is, ha a gépen va
 teendővel — a T1′ sosem `skip`.
 
 - `T1p/pester/<T1-NNN>` — a `tests/pester/install.Tests.ps1` esetei, egyenként;
+- `T1p/ps51-read` — a termék `.ps1` fájljai úgy dekódolva, ahogy a Windows PowerShell 5.1
+  olvassa (`shellcompat.ps51_text`), a `pwsh` parserével hiba nélkül értelmezhetők;
 - `T1p/equal` — a mátrix minden kombinációja `install.ps1`-gyel (a konténerben) és
   `install.sh`-val (a gépen): a két fa bájtra azonos (a forrás refje és a `__pycache__`
   nélkül).
@@ -19,7 +21,7 @@ import tempfile
 import threading
 from pathlib import Path
 
-from . import layout, matrix, t0
+from . import layout, matrix, shellcompat, t0
 from .cases import Case, Result
 from .config import ROOT, TESTS
 
@@ -31,29 +33,29 @@ _build_lock = threading.Lock()
 _built = {}
 
 
-def image_tag():
-    digest = hashlib.sha256(CONTAINERFILE.read_bytes()).hexdigest()[:12]
-    return f"localhost/alespec-pwsh:{digest}"
+def image_tag(containerfile=CONTAINERFILE, name="alespec-pwsh"):
+    digest = hashlib.sha256(containerfile.read_bytes()).hexdigest()[:12]
+    return f"localhost/{name}:{digest}"
 
 
-def ensure_image(ctx):
+def ensure_image(ctx, containerfile=CONTAINERFILE, name="alespec-pwsh"):
     """A kép megléte (építés egyszer, futásonként); hiba esetén a teendő szövege."""
     if not shutil.which("podman"):
         return ("a `podman` nem érhető el — telepítsd (pl. `sudo dnf install podman`); a T1′ "
-                "a `pwsh`-t mindig konténerből futtatja")
-    tag = image_tag()
+                "a `pwsh`-t, a T1 a bash 3.2-t mindig konténerből futtatja")
+    tag = image_tag(containerfile, name)
     with _build_lock:
         if tag in _built:
             return _built[tag]
         r = subprocess.run(["podman", "image", "exists", tag], capture_output=True)
         if r.returncode != 0:
             ctx.log(f"[a kép építése: {tag}]")
-            b = subprocess.run(["podman", "build", "-q", "-t", tag, "-f", str(CONTAINERFILE), str(TESTS)],
+            b = subprocess.run(["podman", "build", "-q", "-t", tag, "-f", str(containerfile), str(TESTS)],
                                capture_output=True, text=True, timeout=900)
             ctx.log(b.stdout[-2000:] + b.stderr[-4000:])
             if b.returncode != 0:
                 _built[tag] = (f"a `{tag}` kép nem épült fel (rc={b.returncode}) — nézd meg a naplót; "
-                               f"a hivatalos PowerShell-kép és a PSGallery hálózati elérést kér")
+                               f"a kép építése hálózati elérést kér")
                 return _built[tag]
         _built[tag] = None
         return None
@@ -161,6 +163,31 @@ def _equal_case(combos):
     return run
 
 
+def _ps51_read_case(ctx):
+    err = ensure_image(ctx)
+    if err:
+        return Result("fail", err)
+    out = ctx.workdir / "ps51"
+    out.mkdir()
+    names = []
+    for i, src in enumerate(shellcompat.product_ps1()):
+        # a 5.1 által látott szöveg BOM-mal kiírva: a `pwsh` betűre ugyanezt olvassa be
+        name = f"{i:02d}-{src.name}"
+        (out / name).write_bytes(shellcompat.BOM + shellcompat.ps51_text(src.read_bytes()).encode("utf-8"))
+        names.append((name, src.relative_to(ROOT).as_posix()))
+    script = ("$bad = 0; Get-ChildItem /out -Filter *.ps1 | ForEach-Object { "
+              "$e = $null; [void][System.Management.Automation.Language.Parser]::ParseFile($_.FullName, [ref]$null, [ref]$e); "
+              "foreach ($x in $e) { Write-Output (\"$($_.Name):$($x.Extent.StartLineNumber): $($x.Message)\"); $bad++ } }; "
+              "if ($bad) { exit 1 } else { exit 0 }")
+    r = _podman_run(ctx, ["pwsh", "-NoProfile", "-Command", script], [(out, "/out", "ro")])
+    if r.returncode == 0:
+        return Result("pass", "", {"files": [n for _, n in names]})
+    lines = [l for l in r.stdout.splitlines() if l.strip()]
+    for l in lines:
+        ctx.log("✗ " + l)
+    return Result("fail", f"a 5.1 olvasási útján {len(lines)} értelmezési hiba — {lines[0] if lines else r.stderr[-200:]}"[:300])
+
+
 def _ps_args(c):
     args = ["-Platform", c.platform, "-PromptLang", c.prompt_lang, "-ProjectLang", c.project_lang,
             "-Force", "-SddMode", c.sdd_mode]
@@ -175,5 +202,6 @@ def cases(scope, selection):
     out = []
     for case_id in sorted(parse_annotations()):
         out.append(Case(id=f"T1p/pester/{case_id}", layer="T1p", run=_pester_case(case_id)))
+    out.append(Case(id="T1p/ps51-read", layer="T1p", run=_ps51_read_case))
     out.append(Case(id="T1p/equal", layer="T1p", run=_equal_case(selection.combos()), timeout=600))
     return out

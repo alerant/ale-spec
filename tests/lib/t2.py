@@ -17,7 +17,7 @@ Esetek (a legacy sor nélkül, a négy nyelvpáron, izolált telepítésen):
   verdikt a script kilépési kódja és a csonkon megnyílt PR.
 
 Az indítás esetei egy újrapróbálást kapnak (a modell válasza nem determinisztikus: mérve
-egy `plan-fixer` egyszer „nincs fejléc”-et felelt); mindkét futás az eredményben marad.
+egy `as-plan-fixer` egyszer „nincs fejléc”-et felelt); mindkét futás az eredményben marad.
 Hiányzó CLI → indokolt `skip` (a lezárásnál felmentés nélkül piros, `D4`).
 """
 
@@ -55,7 +55,7 @@ def identity_prompt(agent):
 
 
 def delegation_prompt(agent):
-    """A keret skilljeinek megfogalmazása (`07-validate`: „Start the `reviewer` subagent
+    """A keret skilljeinek megfogalmazása (`07-validate`: „Start the `as-reviewer` subagent
     (its installed definition, called by its name), handing over to it: …”)."""
     return (f"**Start the `{agent}` subagent** (its installed definition, called by its name), "
             f"handing over to it: the instruction to {IDENTITY_TASK}. "
