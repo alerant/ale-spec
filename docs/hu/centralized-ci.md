@@ -374,7 +374,7 @@ A service principal / managed identity utat **szándékosan elvetettük**: az Az
 
 ## A pipeline-minták
 
-> **A minták lent, a [Futtatási példák](#futtatási-példák) között állnak**, szó szerint kimásolható kódblokkokban (a GitHub Actions job kész; az Azure Pipelines változat 🚧 **under development**, mert a beolvasztás lépése ott nem készült el). A telepítő pipeline-fájlt **nem ír** a projektbe: a pipeline-fájl a **projekt tulajdona**, kézzel kell kimásolni.
+> **A minták fájlok a keret repójában**, az [`examples/CI-integration/`](../../examples/CI-integration/README.md) mappában: [`github-pr-round.example.yml`](../../examples/CI-integration/github/github-pr-round.example.yml) (a PR köre a `claude-code` ágenssel), [`github-pr-round-antigravity.example.yml`](../../examples/CI-integration/github/github-pr-round-antigravity.example.yml) (ugyanez az `antigravity` ágenssel — a teljes kör lefutott vele) és [`github-test-management.example.yml`](../../examples/CI-integration/github/github-test-management.example.yml) (teszt-menedzsment feltöltés a cikluson kívül); a mappa [README-je](../../examples/CI-integration/github/README.md) sorolja a beállítandó titkokat és változókat. Az Azure Pipelines változat 🚧 **under development** (mert a beolvasztás lépése ott nem készült el) — csak lent, a [Futtatási példák](#futtatási-példák) között. A telepítő pipeline-fájlt **nem ír** a projektbe: a pipeline-fájl a **projekt tulajdona** — a mintát kézzel másold a `.github/workflows/` alá, és a sajátodként szerkeszd.
 
 A pipeline maga **rövid**, mert az egész vezénylés a `.ci/` belépőben él. Négy lépésre zsugorodik:
 
@@ -421,7 +421,7 @@ A teszteredmények külső teszt-menedzsment rendszerbe küldése (**TestDino**,
 - **A helye a pipeline-ban van**, a `.ci/ci-run-review-merge.sh` hívása **után** (vagy a projekt saját, a merge utáni jobjában), a projekt saját recept szerint. A TestDino a Playwright **reporter-láncában** streamel — a riporter-blokk a projekt `playwright.config.ts`-ébe kerül, a token (`TESTDINO_TOKEN`) a pipeline titok-tárából jön, **soha** nem parancssorból. ⚠ A TestDino riporter-csomagja **Node ≥ 22.12**-t követel: régebbi Node-on be sem töltődik, és az egész teszt-futást megöli.
 - **Mérve:** a TestDino-bekötés **éles fiókkal**, végponttól végpontig ki van próbálva (2026-09-22). Egy tanulság, ami minden szolgáltatóra áll: rossz tokennel a futtató `exit 0`-val, **zölden** végez, miközben semmi nem töltődött fel — a feltöltés csak akkor tekinthető megtörténtnek, ha a **futás-URL megjelent**.
 
-- **Példa:** egy GitHub Actions job, ami a beolvasztás után dev környezetre telepít, lefuttatja a dev-tesztet a TestDino riporterrel, és a futás-URL alapján ellenőrzi, hogy a feltöltés tényleg megtörtént: [`prompts/ci/pipelines/github-test-management.example.yml`](../../prompts/ci/pipelines/github-test-management.example.yml). A telepítő **nem** másolja, és az alespec semmi nem hívja — minta a projekt saját CI-jéhez.
+- **Példa:** egy GitHub Actions job, ami a beolvasztás után dev környezetre telepít, lefuttatja a dev-tesztet a TestDino riporterrel, és a futás-URL alapján ellenőrzi, hogy a feltöltés tényleg megtörtént: [`examples/CI-integration/github/github-test-management.example.yml`](../../examples/CI-integration/github/github-test-management.example.yml). A telepítő **nem** másolja, és az alespec semmi nem hívja — minta a projekt saját CI-jéhez.
 
 
 
@@ -522,54 +522,29 @@ bash .ci/ci-run-skill.sh --selftest                      # a bedrótozott ágens
 
 Copilot-ágensnél a `--selftest` azt is ellenőrzi, hogy a `copilot instruction list` nem sorol statikusan betöltött keret-utasításfájlt (a régi telepítési alak), és hogy a `copilot skill list` ismeri az `as-validate` skillt — a CI a skillt név szerint hívja. Bármelyik hiánya `exit 2`; a megoldás az újratelepítés.
 
-**10. Teljes GitHub Actions job** (`.github/workflows/alespec.yml`):
+**10. GitHub Actions job** — a teljes, magyarázott job a [`github-pr-round.example.yml`](../../examples/CI-integration/github/github-pr-round.example.yml) minta (másold a `.github/workflows/alespec-pr-round.yml` alá); a környezete és a lépései röviden:
 
 ```yaml
-name: alespec PR round
-
-on:
-  pull_request:
-    types: [opened, synchronize, reopened, ready_for_review]
-
-permissions:
-  contents: write        # CE6 — a bizonyíték és a javítás push-olása a PR ágára
-  statuses: write        # CE7 — a gépi pipa (Commit Status API)
-  pull-requests: write   # a PR-komment és a CE8 — gh pr merge
-
-concurrency:
-  group: alespec-${{ github.event.pull_request.number }}
-  cancel-in-progress: false
-
-jobs:
-  pr-round:
-    if: github.event.pull_request.draft == false
-    runs-on: ubuntu-latest
     timeout-minutes: 120      # egy teljes kör × 4 + tartalék; nagyobb, mint az AS_VALIDATE_TIMEOUT
     env:
       AS_PROVIDER: github
       AS_BASE_REF: ${{ github.base_ref }}
       AS_HEAD_REF: ${{ github.head_ref }}
       AS_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+      AS_PR_ID: ${{ github.event.pull_request.number }}
+      AS_VALIDATE_TIMEOUT: '6300'
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      # + a négy Sonar-sor Sonar mode in CI: remote mellett (lásd Sonar a központi CI-ben)
     steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ github.head_ref }}
-          fetch-depth: 0
-          persist-credentials: true
-      - name: Az ágens CLI-je
-        run: npm install -g @anthropic-ai/claude-code
-      - name: alespec telepítés
-        run: |
-          # ág nélkül: a keret fő ága (main); rögzített változat: --branch <címke>
+      - uses: actions/checkout@v4      # ref: head_ref · fetch-depth: 0 · persist-credentials: true
+      - run: npm install -g @anthropic-ai/claude-code
+      - run: |
           git clone --depth 1 <az-alespec-repó-url> "$RUNNER_TEMP/ale-spec"
           "$RUNNER_TEMP/ale-spec/install.sh" --platform claude --prompt-lang en --project-lang hu \
             --path . --force --sdd-mode centralized --ci-agent claude-code
-      - name: A fő branch behozása, validálás, beolvasztás
-        run: bash .ci/ci-run-review-merge.sh
-      - name: Piros pipa, ha a fő lépés elszállt
-        if: always()
+      - run: bash .ci/ci-run-review-merge.sh
+      - if: always()
         run: bash .ci/ci-status.sh failure --only-if-missing --description "a job elszállt"
 ```
 
@@ -707,10 +682,14 @@ esac
 
 Bukott szinkronnál a léptetés visszaáll, a validálás és a merge nem fut, és a bukás-ág viszi a bizonyítékot, a piros pipát és az értesítést. A **tagelés és a kiadás** a projekt CI/CD-jéé, a merge után, a kereten kívül.
 
-**16. Az `antigravity` CI-ág (az `agy` CLI)** — a teljes GitHub Actions job a `prompts/ci/pipelines/github-pr-round-antigravity.example.yml` mintában áll; a lényeg:
+**16. Az `antigravity` CI-ág (az `agy` CLI)** — a teljes GitHub Actions job a [`github-pr-round-antigravity.example.yml`](../../examples/CI-integration/github/github-pr-round-antigravity.example.yml) minta; a lényeg:
 
 ```bash
-curl -fsSL https://antigravity.google/cli/install.sh | bash      # a hivatalos telepítő: mindig a legfrissebb agy
+set -o pipefail                                                # a hivatalos telepítő: mindig a legfrissebb agy
+if ! curl -fsSL https://antigravity.google/cli/install.sh | bash > "$RUNNER_TEMP/agy-install.log" 2>&1; then
+  cat "$RUNNER_TEMP/agy-install.log"; exit 1                    # a kimenete csak bukáskor
+fi
+"$HOME/.local/bin/agy" --version                               # igazolja a CLI-t
 export PATH="$HOME/.local/bin:$PATH"
 "$RUNNER_TEMP/ale-spec/install.sh" --platform antigravity --prompt-lang en --project-lang hu \
   --path . --force --sdd-mode centralized --ci-agent antigravity --ci-agent-permissions skip
@@ -720,7 +699,7 @@ bash .ci/ci-run-skill.sh --selftest                            # verzió, hitele
 bash .ci/ci-run-review-merge.sh
 ```
 
-Az önfrissítést a `ci-run-skill.sh` kapcsolja ki (`AGY_CLI_DISABLE_AUTO_UPDATE=true` — csak a pontos `true` hat, az `1` vagy a `yes` mellett a frissítő némán elindul), és minden futás naplója kiírja az `agy` verzióját; 1.2.11 alatt a kör megáll. **A modell** a `models.json` `antigravity.ci_agent` kulcsából jön (alap `gemini-3.1-pro-high`; a telepítő beégeti, `@inherit` = nincs `--model`). **A verzió rögzítése:** a hivatalos telepítőnek nincs verzió-paramétere, de a platform manifestje (`https://antigravity-cli-auto-updater-974169037036.us-central1.run.app/manifests/linux_amd64.json`) a verziós csomag `url`-jét és `sha512`-jét adja — ezt a párt feljegyezve egy verzió a manifest nélkül is letölthető és ellenőrizhető (letöltés, `sha512sum`, kicsomagolás, a csomagban lévő `antigravity` bináris `agy` néven a PATH-ra). A tároló nem listázható, ezért egy régi verzió URL-je csak feljegyzésből ismert, és nem tudni, meddig marad elérhető; a rögzített párt kézzel kell léptetni.
+**A telepítő kimenete naplófájlba megy:** a saját sorai `ERROR: logging before google.Init` előtaggal kezdődnek — a Go naplózó könyvtárának INFO-sorai (az előtag utáni `I`), nem hibák, és kapcsolóval nem némíthatók; ezért a napló csak akkor íródik ki, ha a telepítő elbukik, sikerkor pedig az `agy --version` sora igazolja a CLI-t (teljes úttal: a `$GITHUB_PATH`-be írt `PATH` csak a következő lépéstől él). Az önfrissítést a `ci-run-skill.sh` kapcsolja ki (`AGY_CLI_DISABLE_AUTO_UPDATE=true` — csak a pontos `true` hat, az `1` vagy a `yes` mellett a frissítő némán elindul), és minden futás naplója kiírja az `agy` verzióját; 1.2.11 alatt a kör megáll. **A modell** a `models.json` `antigravity.ci_agent` kulcsából jön (alap `gemini-3.1-pro-high`; a telepítő beégeti, `@inherit` = nincs `--model`). **A verzió rögzítése:** a hivatalos telepítőnek nincs verzió-paramétere, de a platform manifestje (`https://antigravity-cli-auto-updater-974169037036.us-central1.run.app/manifests/linux_amd64.json`) a verziós csomag `url`-jét és `sha512`-jét adja — ezt a párt feljegyezve egy verzió a manifest nélkül is letölthető és ellenőrizhető (letöltés, `sha512sum`, kicsomagolás, a csomagban lévő `antigravity` bináris `agy` néven a PATH-ra). A tároló nem listázható, ezért egy régi verzió URL-je csak feljegyzésből ismert, és nem tudni, meddig marad elérhető; a rögzített párt kézzel kell léptetni.
 
 ---
 

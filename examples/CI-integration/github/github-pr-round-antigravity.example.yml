@@ -4,12 +4,27 @@
 #     A telepítő ezt a fájlt NEM másolja: a projekt CI-csapata másolja ki
 #     `.github/workflows/alespec-pr-round.yml` néven, és a sajátjaként szerkeszti. A közös
 #     részek (a job időkorlátja, a forkból nyitott PR, a próba-telepítés) magyarázata a
-#     `github-pr-round.example.yml` fejlécében áll.
+#     `github-pr-round.example.yml` fejlécében áll. Egy élő projekt workflow-jából készült
+#     (a teljes PR-kör így ment végig); a projektre szabott értékek `<…>` helyőrzők.
 # EN: The pair of `github-pr-round.example.yml`: the same round, but the CI agent is `agy -p`.
 #     The installer does NOT copy this file: the CI team of the project copies it out as
 #     `.github/workflows/alespec-pr-round.yml` and edits it as its own. The shared parts (the
 #     job timeout, a PR from a fork, the trial deploy) are explained in the header of
-#     `github-pr-round.example.yml`.
+#     `github-pr-round.example.yml`. Made from the workflow of a live project (the full PR
+#     round went through this way); the project-specific values are `<…>` placeholders.
+#
+# A REPÓ BEÁLLÍTÁSAI / THE SETTINGS OF THE REPOSITORY (Settings → Secrets and variables → Actions):
+#   Secrets:   GEMINI_API_KEY      — fizetős Gemini-kulcs az `agy`-nak / a paid Gemini key for `agy`
+#              ALESPEC_REPO_TOKEN  — csak olvasási jog (Contents: Read-only) a privát keret-repóra;
+#                                    nyilvános keret-repónál nem kell / read-only access to a private
+#                                    framework repository; not needed for a public one
+#              SONAR_TOKEN         — a Sonar-szerver tokenje / the token of the Sonar server
+#   Variables: ALESPEC_REPO_URL    — a keret-repó https-címe / the https address of the framework
+#                                    repository (például / for example https://github.com/<owner>/ale-spec.git)
+#              SONAR_HOST_URL      — például / for example https://sonarcloud.io
+#              SONAR_PROJECT_KEY   — <a Sonar projekt-kulcsa / the Sonar project key>
+#              SONAR_ORGANIZATION  — <a Sonar szervezet, ha a szerver kéri (SonarCloud) /
+#                                    the Sonar organization, if the server asks for it (SonarCloud)>
 #
 # A HITELESÍTÉS / THE AUTHENTICATION:
 #   `GEMINI_API_KEY` secret — a `.ci/ci-run-skill.sh` mellé `modelProvider: "gemini"`-t ír a
@@ -41,17 +56,21 @@
 #   lack of permission (`denied_actions`) stops the round (`exit 2`), naming the skipped action.
 #   The `skip` mode (`--dangerously-skip-permissions`) only on a disposable, isolated runner.
 #
-# AZ `agy` VERZIÓJA / THE `agy` VERSION:
+# AZ `agy` VERZIÓJA ÉS TELEPÍTÉSE / THE VERSION AND INSTALLATION OF `agy`:
 #   a hivatalos telepítő mindig a legfrissebbet adja; az önfrissítést a `.ci/ci-run-skill.sh`
 #   kikapcsolja (`AGY_CLI_DISABLE_AUTO_UPDATE=true` — csak a pontos `true` hat), a verzió minden
 #   futás naplójában látszik, 1.2.11 alatt a kör megáll. Rögzített verzióhoz a platform
 #   manifestjéből (`…/manifests/linux_amd64.json`) a verziós `url` és a `sha512` párja kell —
-#   lásd: centralized-ci.md, 6.2.
+#   lásd: centralized-ci.md, „Futtatási példák”, 16. A telepítő kimenete egy naplófájlba megy
+#   (a saját sorai `ERROR: logging before google.Init` előtagú INFO-sorok, nem hibák), és csak
+#   bukáskor íródik ki; sikerkor a `agy --version` sora igazolja a CLI-t.
 #   the official installer always gives the latest; `.ci/ci-run-skill.sh` turns self-update off
 #   (`AGY_CLI_DISABLE_AUTO_UPDATE=true` — only the exact `true` works), the version shows in the
 #   log of every run, below 1.2.11 the round stops. For a pinned version the versioned `url` and
 #   `sha512` pair of the platform manifest (`…/manifests/linux_amd64.json`) is needed — see
-#   centralized-ci.md, 6.2.
+#   centralized-ci.md, "Run examples", 16. The output of the installer goes into a log file (its
+#   own lines are INFO lines prefixed `ERROR: logging before google.Init`, not errors), and is
+#   printed only on failure; on success the `agy --version` line confirms the CLI.
 #
 # A `<…>` helyőrzőket a projekt tölti ki. / The `<…>` placeholders are filled in by the project.
 
@@ -75,7 +94,7 @@ jobs:
   pr-round:
     if: github.event.pull_request.draft == false
     runs-on: ubuntu-latest
-    timeout-minutes: 150       # mérve: egy teljes kör ~17–28 perc egy kis projekten / measured: one full round ~17–28 min
+    timeout-minutes: 150       # nagyobb, mint az AS_VALIDATE_TIMEOUT / larger than AS_VALIDATE_TIMEOUT
     env:
       AS_PROVIDER: github
       AS_BASE_REF: ${{ github.base_ref }}
@@ -83,14 +102,14 @@ jobs:
       AS_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
       AS_PR_ID: ${{ github.event.pull_request.number }}
       AS_PR_FROM_FORK: ${{ github.event.pull_request.head.repo.full_name != github.repository }}
-      AS_VALIDATE_TIMEOUT: '7800'
-      AS_CI_ALLOWED_COMMANDS: 'command(python -m pytest)'   # csak rules módban / only in rules mode
+      AS_VALIDATE_TIMEOUT: '7800'   # 130 perc / 130 minutes
+      # AS_CI_ALLOWED_COMMANDS: 'command(python -m pytest)'   # csak rules módban / only in rules mode
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
       # `Sonar mode in CI: remote` — a szerver adatai a CI-platformon élnek, nem a repóban
-      # (Settings → Secrets and variables → Actions: változó `vars.*`, titok `secrets.*`); a
-      # `.alespec-env/` itt nem számít. A `SONAR_ORGANIZATION` csak ha a szerver kéri (SonarCloud);
-      # `local` / `none` mellett a négy sor maradhat, üres értékkel.
+      # (változó `vars.*`, titok `secrets.*`); a `.alespec-env/` itt nem számít. A
+      # `SONAR_ORGANIZATION` csak ha a szerver kéri (SonarCloud); `local` / `none` mellett a négy
+      # sor maradhat, üres értékkel.
       # The server data live on the CI platform, not in the repository (variables `vars.*`, secret
       # `secrets.*`); `.alespec-env/` does not count here. `SONAR_ORGANIZATION` only if the server
       # asks for it (SonarCloud). With `local` / `none` the four lines can stay: empty values.
@@ -105,20 +124,51 @@ jobs:
           fetch-depth: 0             # a CE4 és a kihagyás döntése teljes historyt kér / full history
           persist-credentials: true
 
+      # A projekt függőségei — PÉLDA, cseréld a sajátodra (a validálás a projekt tesztjeit
+      # futtatja, ezért a futtatón a build- és teszt-eszközöknek meg kell lenniük).
+      # The dependencies of the project — an EXAMPLE, replace it with yours (the validation runs
+      # the tests of the project, so the build and test tools must be on the runner).
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+      - name: A projekt függőségei / the dependencies of the project (példa / example)
+        run: npm ci
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
       # A hivatalos telepítő a `~/.local/bin/agy`-ba tesz; a `~/.gemini` írható legyen (a CLI ott
-      # hoz létre projekt-beállítást). The official installer puts it into `~/.local/bin/agy`;
-      # `~/.gemini` must be writable (the CLI creates a project setting there).
+      # hoz létre projekt-beállítást). A `PATH` a `$GITHUB_PATH`-ből csak a következő lépésben él,
+      # ezért itt a teljes út. The official installer puts it into `~/.local/bin/agy`; `~/.gemini`
+      # must be writable (the CLI creates a project setting there). The `PATH` from `$GITHUB_PATH`
+      # lives only from the next step on, hence the full path here.
       - name: Az ágens CLI-je / the agent CLI (agy)
         run: |
-          curl -fsSL https://antigravity.google/cli/install.sh | bash
+          set -o pipefail
+          if ! curl -fsSL https://antigravity.google/cli/install.sh | bash > "$RUNNER_TEMP/agy-install.log" 2>&1; then
+            cat "$RUNNER_TEMP/agy-install.log"
+            exit 1
+          fi
+          "$HOME/.local/bin/agy" --version
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
 
-      # Melyik keretverzió: lásd a `github-pr-round.example.yml` megjegyzését.
-      # Which framework version: see the note in `github-pr-round.example.yml`.
+      # A keret a fő ágáról, ugyanazokkal a kapcsolókkal, mint a helyi telepítés (a nyelvpár a
+      # projekt `alespec-install.json`-jából). Melyik keretverzió: lásd a
+      # `github-pr-round.example.yml` megjegyzését. Nyilvános keret-repónál a token nélküli
+      # `git clone --depth 1 "$ALESPEC_REPO_URL"` is elég.
+      # The framework from its main branch, with the same flags as the local installation (the
+      # language pair from the project's `alespec-install.json`). Which framework version: see the
+      # note in `github-pr-round.example.yml`. For a public framework repository the tokenless
+      # `git clone --depth 1 "$ALESPEC_REPO_URL"` is enough.
       - name: alespec telepítés / install
+        env:
+          ALESPEC_REPO_TOKEN: ${{ secrets.ALESPEC_REPO_TOKEN }}
+          ALESPEC_REPO_URL: ${{ vars.ALESPEC_REPO_URL }}
         run: |
-          git clone --depth 1 <az-alespec-repó-url> "$RUNNER_TEMP/ale-spec"
-          "$RUNNER_TEMP/ale-spec/install.sh" --platform antigravity --prompt-lang en --project-lang hu \
+          git clone --depth 1 "https://x-access-token:${ALESPEC_REPO_TOKEN}@${ALESPEC_REPO_URL#https://}" "$RUNNER_TEMP/ale-spec"
+          "$RUNNER_TEMP/ale-spec/install.sh" --platform antigravity --prompt-lang <prompt-nyelv> --project-lang <projekt-nyelv> \
             --path . --force --sdd-mode centralized --ci-agent antigravity --ci-agent-permissions skip
 
       - name: A CI-ág ellenőrzése / checking the CI branch
@@ -131,9 +181,15 @@ jobs:
         if: always()
         run: bash .ci/ci-status.sh failure --only-if-missing --description "a job elszállt"
 
-      - name: A bizonyíték mint artefaktum (forkos PR-en ez az egyetlen nyoma) / the evidence as an artifact
+      # Csak a PR saját ciklusa (a `specs/*` a már beolvasztott ciklusokat is felvenné).
+      # Only the PR's own cycle (`specs/*` would also pick up the cycles merged earlier).
+      - name: A PR ciklusa / the cycle of the PR
         if: always()
+        run: echo "PR_CYCLE=$(bash .ci/ci-run-skill.sh --resolve-cycle)" >> "$GITHUB_ENV"
+
+      - name: A bizonyíték mint artefaktum (forkos PR-en ez az egyetlen nyoma) / the evidence as an artifact
+        if: always() && env.PR_CYCLE != ''
         uses: actions/upload-artifact@v4
         with:
           name: alespec-pr-validate
-          path: specs/*/test-report/pr-validate/
+          path: ${{ env.PR_CYCLE }}/test-report/pr-validate/

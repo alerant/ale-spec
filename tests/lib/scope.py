@@ -315,7 +315,9 @@ def analyse(files, plan_files=(), base="main"):
             if not users and not path.startswith("prompts/ci/"):
                 s.reasons.append((path, "egyetlen skill sem hivatkozza (T0)"))
             continue
-        if path.startswith("prompts/ci/pipelines/"):
+        # a minták az `examples/CI-integration/<szolgáltató>/` alatt (a régi, áthelyezett
+        # útjuk a kör diffjében törlésként jelenik meg — a kiterjesztés dönt, nem a mappa)
+        if path.endswith(".example.yml"):
             s.reasons.append((path, "pipeline-minta (T0)"))
             continue
         if path.startswith("tests/"):

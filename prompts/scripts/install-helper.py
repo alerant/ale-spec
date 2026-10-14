@@ -273,8 +273,9 @@ def copy_helper_scripts(src_dir, scripts_dest):
 #       platformfüggő útvonalat (`.claude/` · `.cursor/` · `.agents/` · …);
 #   (b) a tartalmuk ÁGENS-specifikus (bedrótozott parancs), nem
 #       platform-specifikus.
-# A `pipelines/` almappa SZÁNDÉKOSAN kimarad: az minta, amit a projekt CI-csapata
-# kézzel másol ki és utána a sajátjaként szerkeszt — a telepítő soha nem írja felül.
+# A pipeline-minták nem itt élnek, hanem a repó `examples/CI-integration/` mappájában, és a
+# telepítő SZÁNDÉKOSAN nem másolja őket: a projekt CI-csapata kézzel másolja ki, és utána a
+# sajátjaként szerkeszti — a telepítő soha nem írja felül.
 _CI_AGENT_PLACEHOLDER = re.compile(r'^(CI_AGENT=)".*"$', re.MULTILINE)
 _CI_AGENT_COMMAND_PLACEHOLDER = re.compile(r'^(CI_AGENT_COMMAND_BUILTIN=)".*"$', re.MULTILINE)
 # A skill-hívás paraméter-szavai (`kör-mappa:` / `round-folder:`) a PROMPT nyelvén

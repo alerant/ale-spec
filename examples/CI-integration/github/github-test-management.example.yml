@@ -4,12 +4,12 @@
 #     kapu sem hívja. A ciklus a PR beolvasztásával véget ér; ami utána
 #     jön — dev deploy, dev-teszt, a teszteredmények feltöltése —, az a projekt CI/CD-jéé.
 #     A ciklus bizonyítéka a commitolt `test-report/<fázis>/` készlet marad; a feltöltés sosem
-#     bizonyíték. Lásd: docs/hu/centralized-ci.md 6.1, docs/hu/alespec-sdlc.md 8.
+#     bizonyíték. Lásd: docs/hu/centralized-ci.md („Teszt-menedzsment”), docs/hu/alespec-sdlc.md.
 # EN: This file is NOT part of the framework: the installer does not copy it, and no alespec
 #     skill or gate calls it. The cycle ends when the PR is merged; what
 #     comes after — dev deploy, dev test, uploading the test results — belongs to the project's
 #     CI/CD. The evidence of the cycle stays the committed `test-report/<phase>/` set; an upload
-#     is never evidence. See: docs/en/centralized-ci.md 6.1, docs/en/alespec-sdlc.md 8.
+#     is never evidence. See: docs/en/centralized-ci.md ("Test management"), docs/en/alespec-sdlc.md.
 #
 # Mért tények (2026-09-22, @testdino/playwright@2.6.2) / Measured facts:
 #   - a TestDino a Playwright REPORTER-LÁNCÁBAN streamel, nincs külön feltöltő lépés;

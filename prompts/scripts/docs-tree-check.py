@@ -31,7 +31,7 @@ Amit ellenőriz:
                                mindkét nyelven (a fázis-skill a fázisszámával — a `03a` és
                                a `03b` együtt `03` —, a többi skill `as-<név>` alakban)
   DG10 a doksi-példák script-hívásai — a `docs/<lang>/*.md` kódblokkjaiban és a
-                               `prompts/ci/pipelines/*.example.yml` fájlokban a keretrendszer-
+                               `examples/CI-integration/github/*.example.yml` fájlokban a keretrendszer-
                                scriptek (`.ci/<név>.sh`, `install.sh`, `…/scripts/<név>.py`,
                                `<platform-scripts-mappa>/<név>.py`) hívásai a scriptekhez mérve:
                                a script létezik, minden `--kapcsoló` szerepel a forrásában, és
@@ -593,7 +593,7 @@ def knows_option(source_text, is_py, opt):
 def check_doc_script_calls(rep, root, docs_dir, langs):
     """DG10 — a doksi-példák script-hívásai és `AS_*` változói a scriptekhez mérve."""
     targets = [(p, False) for lang in langs for p in sorted((docs_dir / lang).glob("*.md"))]
-    targets += [(p, True) for p in sorted((root / "prompts" / "ci" / "pipelines").glob("*.example.yml"))]
+    targets += [(p, True) for p in sorted((root / "examples" / "CI-integration").rglob("*.example.yml"))]
     readers = sorted((root / "prompts" / "ci").glob("*.sh")) + sorted((root / "prompts" / "scripts").glob("*.py"))
     reader_text = "\n".join(p.read_text(encoding="utf-8") for p in readers)
     src_cache = {}

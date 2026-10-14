@@ -374,7 +374,7 @@ The service principal / managed identity route was **deliberately rejected**: Az
 
 ## The pipeline templates
 
-> **The templates are below, among the [Run examples](#run-examples)**, in code blocks that can be copied verbatim (the GitHub Actions job is done; the Azure Pipelines variant is 🚧 **under development**, because the merge step is not done there). The installer writes **no** pipeline file into the project: the pipeline file is **owned by the project**, it has to be copied by hand.
+> **The templates are files in the framework repository**, in the [`examples/CI-integration/`](../../examples/CI-integration/README.md) folder: [`github-pr-round.example.yml`](../../examples/CI-integration/github/github-pr-round.example.yml) (the PR round with the `claude-code` agent), [`github-pr-round-antigravity.example.yml`](../../examples/CI-integration/github/github-pr-round-antigravity.example.yml) (the same with the `antigravity` agent — the full round has run with it) and [`github-test-management.example.yml`](../../examples/CI-integration/github/github-test-management.example.yml) (a test-management upload outside the cycle); the [README](../../examples/CI-integration/github/README.md) of the folder lists the secrets and variables to set. The Azure Pipelines variant is 🚧 **under development** (because the merge step is not done there) — only among the [Run examples](#run-examples) below. The installer writes **no** pipeline file into the project: the pipeline file is **owned by the project** — copy the sample into `.github/workflows/` by hand and edit it as your own.
 
 The pipeline itself is **short**, because all the orchestration lives in the `.ci/` entry point. It shrinks to four steps:
 
@@ -421,7 +421,7 @@ Sending test results to an external test management system (**TestDino**, Report
 - **Its place is in the pipeline**, **after** the `.ci/ci-run-review-merge.sh` call (or in the project's own post-merge job), following the project's own recipe. TestDino streams from the Playwright **reporter chain** — the reporter block goes into the project's `playwright.config.ts`, the token (`TESTDINO_TOKEN`) comes from the pipeline's secret store, **never** from the command line. ⚠ The TestDino reporter package requires **Node ≥ 22.12**: on an older Node it does not even load, and it kills the whole test run.
 - **Measured:** the TestDino integration has been tried end to end with a **live account** (2026-09-22). One lesson that holds for every provider: with a wrong token the runner finishes with `exit 0`, **green**, while nothing was uploaded — an upload only counts as done if the **run URL has appeared**.
 
-- **Example:** a GitHub Actions job that, after the merge, deploys to the dev environment, runs the dev test with the TestDino reporter, and checks from the run URL that the upload really happened: [`prompts/ci/pipelines/github-test-management.example.yml`](../../prompts/ci/pipelines/github-test-management.example.yml). The installer does **not** copy it, and nothing in alespec calls it — it is a template for the project's own CI.
+- **Example:** a GitHub Actions job that, after the merge, deploys to the dev environment, runs the dev test with the TestDino reporter, and checks from the run URL that the upload really happened: [`examples/CI-integration/github/github-test-management.example.yml`](../../examples/CI-integration/github/github-test-management.example.yml). The installer does **not** copy it, and nothing in alespec calls it — it is a template for the project's own CI.
 
 
 
@@ -522,54 +522,29 @@ bash .ci/ci-run-skill.sh --selftest                      # a trial of the wired-
 
 With the Copilot agent, `--selftest` also checks that `copilot instruction list` lists no statically loaded framework instruction file (the old installation layout), and that `copilot skill list` knows the `as-validate` skill — the CI invokes the skill by name. Either missing is `exit 2`; the fix is a reinstall.
 
-**10. A full GitHub Actions job** (`.github/workflows/alespec.yml`):
+**10. A GitHub Actions job** — the full, commented job is the [`github-pr-round.example.yml`](../../examples/CI-integration/github/github-pr-round.example.yml) sample (copy it into `.github/workflows/alespec-pr-round.yml`); the essence of its environment and steps:
 
 ```yaml
-name: alespec PR round
-
-on:
-  pull_request:
-    types: [opened, synchronize, reopened, ready_for_review]
-
-permissions:
-  contents: write        # CE6 — pushing the evidence and the fix onto the PR branch
-  statuses: write        # CE7 — the machine check (Commit Status API)
-  pull-requests: write   # the PR comment and CE8 — gh pr merge
-
-concurrency:
-  group: alespec-${{ github.event.pull_request.number }}
-  cancel-in-progress: false
-
-jobs:
-  pr-round:
-    if: github.event.pull_request.draft == false
-    runs-on: ubuntu-latest
     timeout-minutes: 120      # one full round × 4 + reserve; larger than AS_VALIDATE_TIMEOUT
     env:
       AS_PROVIDER: github
       AS_BASE_REF: ${{ github.base_ref }}
       AS_HEAD_REF: ${{ github.head_ref }}
       AS_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+      AS_PR_ID: ${{ github.event.pull_request.number }}
+      AS_VALIDATE_TIMEOUT: '6300'
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      # + the four Sonar lines with Sonar mode in CI: remote (see Sonar in the central CI)
     steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ github.head_ref }}
-          fetch-depth: 0
-          persist-credentials: true
-      - name: The agent CLI
-        run: npm install -g @anthropic-ai/claude-code
-      - name: Installing alespec
-        run: |
-          # without a branch: the main branch of the framework (main); a pinned version: --branch <tag>
+      - uses: actions/checkout@v4      # ref: head_ref · fetch-depth: 0 · persist-credentials: true
+      - run: npm install -g @anthropic-ai/claude-code
+      - run: |
           git clone --depth 1 <the-url-of-the-alespec-repo> "$RUNNER_TEMP/ale-spec"
           "$RUNNER_TEMP/ale-spec/install.sh" --platform claude --prompt-lang en --project-lang hu \
             --path . --force --sdd-mode centralized --ci-agent claude-code
-      - name: Bring in the main branch, validate, merge
-        run: bash .ci/ci-run-review-merge.sh
-      - name: Red check if the main step died
-        if: always()
+      - run: bash .ci/ci-run-review-merge.sh
+      - if: always()
         run: bash .ci/ci-status.sh failure --only-if-missing --description "the job died"
 ```
 
@@ -707,10 +682,14 @@ esac
 
 On a failed sync the bump is restored, the validation and the merge do not run, and the failure branch carries the evidence, the red check and the notification. **Tagging and the release** belong to the project's CI/CD, after the merge, outside the framework.
 
-**16. The `antigravity` CI branch (the `agy` CLI)** — the full GitHub Actions job is in the `prompts/ci/pipelines/github-pr-round-antigravity.example.yml` example; the essence:
+**16. The `antigravity` CI branch (the `agy` CLI)** — the full GitHub Actions job is the [`github-pr-round-antigravity.example.yml`](../../examples/CI-integration/github/github-pr-round-antigravity.example.yml) sample; the essence:
 
 ```bash
-curl -fsSL https://antigravity.google/cli/install.sh | bash      # the official installer: always the latest agy
+set -o pipefail                                                # the official installer: always the latest agy
+if ! curl -fsSL https://antigravity.google/cli/install.sh | bash > "$RUNNER_TEMP/agy-install.log" 2>&1; then
+  cat "$RUNNER_TEMP/agy-install.log"; exit 1                    # its output only on failure
+fi
+"$HOME/.local/bin/agy" --version                               # confirms the CLI
 export PATH="$HOME/.local/bin:$PATH"
 "$RUNNER_TEMP/ale-spec/install.sh" --platform antigravity --prompt-lang en --project-lang hu \
   --path . --force --sdd-mode centralized --ci-agent antigravity --ci-agent-permissions skip
@@ -720,7 +699,7 @@ bash .ci/ci-run-skill.sh --selftest                            # version, authen
 bash .ci/ci-run-review-merge.sh
 ```
 
-`ci-run-skill.sh` turns self-update off (`AGY_CLI_DISABLE_AUTO_UPDATE=true` — only the exact `true` works, with `1` or `yes` the updater silently starts), and the log of every run prints the version of `agy`; below 1.2.11 the round stops. **The model** comes from the `antigravity.ci_agent` key of `models.json` (default `gemini-3.1-pro-high`; the installer bakes it in, `@inherit` = no `--model`). **Pinning the version:** the official installer has no version parameter, but the platform manifest (`https://antigravity-cli-auto-updater-974169037036.us-central1.run.app/manifests/linux_amd64.json`) gives the `url` and the `sha512` of the versioned package — with this pair noted down, a version can be downloaded and verified without the manifest (download, `sha512sum`, unpack, the `antigravity` binary of the package onto the PATH as `agy`). The storage cannot be listed, so the URL of an old version is only known from a note, and it is not known how long it stays available; the pinned pair has to be bumped by hand.
+**The installer's output goes into a log file:** its own lines start with `ERROR: logging before google.Init` — INFO lines of the Go logging library (the `I` after the prefix), not errors, and no switch silences them; so the log is printed only if the installer fails, and on success the `agy --version` line confirms the CLI (with the full path: a `PATH` written into `$GITHUB_PATH` lives only from the next step on). `ci-run-skill.sh` turns self-update off (`AGY_CLI_DISABLE_AUTO_UPDATE=true` — only the exact `true` works, with `1` or `yes` the updater silently starts), and the log of every run prints the version of `agy`; below 1.2.11 the round stops. **The model** comes from the `antigravity.ci_agent` key of `models.json` (default `gemini-3.1-pro-high`; the installer bakes it in, `@inherit` = no `--model`). **Pinning the version:** the official installer has no version parameter, but the platform manifest (`https://antigravity-cli-auto-updater-974169037036.us-central1.run.app/manifests/linux_amd64.json`) gives the `url` and the `sha512` of the versioned package — with this pair noted down, a version can be downloaded and verified without the manifest (download, `sha512sum`, unpack, the `antigravity` binary of the package onto the PATH as `agy`). The storage cannot be listed, so the URL of an old version is only known from a note, and it is not known how long it stays available; the pinned pair has to be bumped by hand.
 
 ---
 
