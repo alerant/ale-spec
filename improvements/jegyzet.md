@@ -31,3 +31,8 @@
 
 
 - bug-report jöhessen github vagy jira issue-bol.. 
+
+
+- sonar részletek tisztázása, paraméterek honnan jönnek? 
+- 
+- .alespec-docs/* kerüljön kapásból git ignor-ba. 
