@@ -29,7 +29,7 @@
 - [x] P2 — a scanner és a kapu (`static-checks.py`, `sonar-gate.py`, `check_reachable`, `roadmap-close.py`, T0)
 - [x] P3 — a CI belépője és a minta-pipeline-ok
 - [x] P4 — a projekt-beállítás és a régi alak átvezetése (`00`, T05, `frissítés`, jelölő `3`)
-- [ ] P5 — a kiinduló állapotok (gépi átírás, 24 bundle) és a referencia-jegyzék
+- [x] P5 — a kiinduló állapotok (gépi átírás, 24 bundle) és a referencia-jegyzék — a jegyzék elfogadása nélkül (a Felhasználó döntése)
 - [ ] P6 — dokumentáció és meta-prompt
 - [ ] P7 — élő próba SonarCloud ellen
 - [ ] a záró keret-teszt token nélkül (T0 + T1 + T1′, `L23.3-D13`), zöld
