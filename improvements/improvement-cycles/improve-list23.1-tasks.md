@@ -40,7 +40,7 @@
 - [x] P5 — a promptok artefaktum-mintái egymás alatti listára (hu + en), a besorolás a Naplóba
 - [x] P6 — a visszaküldés: az `input-from-next.md` blokk és tétel-formátum, az RO1/RO3, a `02`–`04` küldő és fogadó helyei (hu + en)
 - [x] P7 — a visszaküldés gépi őre: `analyze-gate-check.py` (`NX4`, módonként szűrve), `cycle-status.py`, T0-esetek
-- [ ] P8 — a dokumentáció (9. szakasz), mindhárom téma, mindkét nyelven
+- [x] P8 — a dokumentáció (9. szakasz), mindhárom téma, mindkét nyelven
 - [ ] P9 — a kör zárása: token nélküli záró teszt (a referencia-jegyzék elfogadásával), Napló, söprés, `Végrehajtás kész`
 
 ### Elfogadási próbák
@@ -50,7 +50,7 @@
 - [x] E3 — az `--uninstall` régi telepítésen `legacy=1`, írás nélkül; a közös függvény
 - [x] E4 — üres projektben az `--uninstall` „Nincs mit eltávolítani”
 - [x] E5 — `T1-094`, `T1-085`, `T1-087` zöld (bats + Pester), `T0/completeness`
-- [ ] E6 — a záró söprés és a kötelező ellenőrzések
+- [x] E6 — a záró söprés és a kötelező ellenőrzések
 - [x] E7 — az életút a hat platformon (`T1-095`) és a kézi próba az öt régi platformon
 - [x] E8 — a `list-format-check.py` találatai és tévedés-mentessége
 - [x] E9 — a `phase-commit.py` kapuja csak az új sorokon

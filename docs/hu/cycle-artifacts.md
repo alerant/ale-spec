@@ -20,6 +20,8 @@ Minden ciklus saját mappát kap: `specs/cycle-NN-<cycle-name>/`
 | `tasks-input-from-prev.md` | írja: 02, 03 · fogyasztja: **04** | Előkészítő lépések és sorrend-megkötések a task-bontáshoz. |
 | `validate-input-from-prev.md` | írja: 03, 04 · fogyasztja: **07** | Futtatási előfeltételek és üzemeltetési tudnivalók a validáláshoz (pl. „a stack indítása előtt VPN kell"). |
 | `spec-input-for-upcoming.md` | írja: a ciklus bármely fázisa (a `06` és a `07` is) · átveszi: a **következő** ciklus `01`-je vagy quick-flow-ja, felvett ciklusnál a `02`-je | A **következő ciklusnak** szóló, részletgazdag tétel (mezőlista, hibaesetek, példa kérés / válasz). A fájl végére fűzve, csak ha még nincs benne; a roadmapba egysoros mutató. Csak ha van tétele. |
+| `spec-input-from-next.md` | írja: 03a, 03b · fogyasztja: **02** | Visszaküldés: egy későbbi tervezési fázis hiányt talált a spec-ben, és ide írta az okát (mi hiányzik, hivatkozások, mire vár). Csak tétellel jön létre; a spec fázis a nyitott tételre újranyit. |
+| `plan-input-from-next.md` | írja: 03b (a kód-félnek), 04 · fogyasztja: **03a** vagy **03b**, a tétel célfázisa szerint | Visszaküldés a terv egyik felének, ugyanígy. |
 | `analyze/analyze-report.md` | 05 | Kereszt-fázisos konzisztencia jelentés (`PASS` / `FAIL`), **iterációnként** egy fejezet a hurok-naplóban: melyik hat ellenőrzés futott (duplikáció, ambiguitás, alulspecifikáció, konvenció-ütközés, lefedettség, végrehajthatóság — a három szemantikai `as-analyzer`-elemzés, az `as-analyzer-exec` és a mechanikus kapu), a megállapítások táblája (azonosító · súlyosság · mi a baj · célfázis · kérte-e a felhasználó a javítást), a javítás és a végrehajthatósági ellenőrzések. A súlyosság három szint: `Must fix` (blokkol, a javítás kérdés nélkül indul), `Suggested` és `Nice to have` (ezekről a felhasználó dönt). A záró fejezet a jóváhagyott terv lefedettségét mutatja (a kapu generálja). Az iteráció = egy diagnózis + a felhasználó döntése + a javítás. **Az analízis minden fájlja a ciklus `analyze/` almappájában él.** |
 | `analyze/iter-NN/analyze-task.md` | 05 | Az **iteráció munkalistája**: a `Must fix` tételek és azok, amelyek javítását a felhasználó kérte. A fixer-subagentek kizárólag ennek nyitott tételein dolgoznak, a hurok egy iteráción belül nem kérdez. Egyetlen írója az orchestrátor. Mellette az `iter-NN/gate-findings.md` a mechanikus kapu naplója. |
 | `analyze/slices/` | 05 | A mechanikus kapu `--emit-slices` kimenete: a három szemantikai `as-analyzer`-elemzés bemenete, a tervezési dokumentumok szó szerinti kimetszéseként. `.gitignore`-ral rejti magát, nem kerül commitba — csak munkafájl, a felhasználónak nem kell olvasnia. |
@@ -92,6 +94,35 @@ Mind a ciklus mappájában (`specs/cycle-NN-<name>/`). **Egy fázis több fájlb
 | `spec-input-from-prev.md` | az `01` interjújának részletei, amelyek a roadmap összefoglalójába nem valók | `01`, csak ha van tétele |
 
 A mechanizmus közös leírása egyetlen helyen él — `prompts/shared-hu/input-from-prev.md` —, amelyet a telepítő **build-time inline** beágyaz a hivatkozó skillek (`01`, `04`, `07`) telepített változatába, a `02`, `03a`, `03b`-be pedig igény szerint betöltött blokként (a skill akkor olvassa be az `alespec-blocks/` fájlját, ha egy átadó fájlt olvas vagy ír); a skill csak a saját, fázis-specifikus részét írja a marker körül (mit olvas be, mely fájlokba írhat).
+
+### Visszaküldés (`*-input-from-next.md`)
+
+**Milyen problémát old meg:** egy későbbi tervezési fázis gyakran ott derít ki egy hiányt, ahol már nem az ő dolga pótolni — a teszt-terv a spec-ből hiányzó tesztesetet, a feladatlista a tervből hiányzó koordinátát. Eddig a fázis csak annyit mondott, hogy futtasd újra a korábbi skillt; hogy miért, azt a korábbi fázis sehonnan nem tudta meg. Ezek a fájlok rögzítik az okot.
+
+| Fájl | Ki írja | Ki fogyasztja |
+|---|---|---|
+| `spec-input-from-next.md` | `03a`, `03b` | **02** |
+| `plan-input-from-next.md` | `03b` (a kód-félnek), `04` (bármelyik félnek) | **03a** vagy **03b**, a tétel `célfázis` mezője szerint |
+
+**A menet:**
+
+1. A küldő a tételt a célfájl végére írja: forrás, célfázis, mi hiányzik (egymás alatti listában), hivatkozások (`DoD-NN`, `TS-NN`, `[P-…]`, a kapu kimenete), mire vár.
+2. Megmondja, melyik fájlba és melyik azonosítóval írta, a célfázis bemásolható parancsát adja, és megáll. A saját félkész dokumentumát nem commitolja — ne commitold és ne dobd el te sem: a célfázis fázis-záró commitja viszi (a fázis eleji munkafa-ellenőrzés ilyenkor nem commitol).
+3. A célfázis a nyitott tételt nyitott bemenetnek látja: újranyitja a dokumentumát, bedolgozza a hiányt, a tételt a lezárás előtt `[x]`-re zárja (`→ beépítve: …`, vagy indokkal és jóváhagyással `→ elvetve: …`), és a záró üzenete a küldő parancsát adja.
+4. Amíg a tétel nyitott, a terv kapuja megáll rajta ([Minőségi kapuk](quality-gates.md)), és az `/as-cycle-status` is kiírja, a parancsával.
+
+**A két csatorna határa:** az `*-input-from-prev.md` előre visz („tudom, de nem ide tartozik”), az `*-input-from-next.md` vissza („hiányzik, és nem az én dolgom pótolni”). A visszaküldés csak a tervezési szakaszban él, az elemzés (`05`) lezárásáig; utána a jóváhagyott dokumentum változása drift.
+
+```md
+# Cycle 01: <cím> — visszaküldött tételek
+
+- [ ] N01 — forrás: 03b (teszt-terv), 2026-10-13 · célfázis: 02
+  - **Mi hiányzik:**
+    - a `DoD-07`-hez nincs teszteset a spec-ben;
+    - a `TS-12` elvárt eredménye nem eldönthető („sikeresen lefut”).
+  - **Hivatkozások:** `DoD-07`, `TS-12`
+  - **Mire vár a küldő:** a két teszteset a spec teszt-specifikációjában, konkrét elvárt értékkel.
+```
 
 ### A `plan.md` táblái
 
@@ -234,12 +265,21 @@ A spec (02), plan (03) és tasks (04) fázisban az ágens nyitott kérdéseit k�
 
 _Válaszként elég a sorszám és a betű; `ok` = a javaslat, `mind ok` = minden nyitott kérdésre a javaslat._
 
-- [ ] K01 — <teljes kérdő mondat>? — Miért számít: <egy mondat> · (a) … · (b) … · javaslat: (a), mert …
-- [x] K02 — <teljes kérdő mondat>? — Miért számít: <egy mondat> · (a) … · (b) … · javaslat: (a), mert … → <döntés / válasz röviden>
-- [ ] K03 — <teljes kérdő mondat>? — Miért számít: <egy mondat> · (a) … · (b) … · javaslat: (b), mert … _(K02-ből merült fel)_
+- [ ] K01 — <teljes kérdő mondat>? — Miért számít: <egy mondat>
+  - (a) …
+  - (b) …
+  - javaslat: (a), mert …
+- [x] K02 — <teljes kérdő mondat>? — Miért számít: <egy mondat> → <döntés / válasz röviden>
+  - (a) …
+  - (b) …
+  - javaslat: (a), mert …
+- [ ] K03 — <teljes kérdő mondat>? — Miért számít: <egy mondat> _(K02-ből merült fel)_
+  - (a) …
+  - (b) …
+  - javaslat: (b), mert …
 ```
 
-**A kérdés alakja:** teljes kérdő mondat (nem téma-címke és nem egy `DoD-NN`), egy mondat arról, mi múlik rajta, két-három lehetőség és az ágens javaslata, indokkal. Válaszként elég egy szó: `ok` elfogadja a javaslatot, `mind ok` minden nyitott kérdés javaslatát, a `K02 b` egy másik lehetőséget választ; szabad szöveges válasz is lehet.
+**A kérdés alakja:** teljes kérdő mondat (nem téma-címke és nem egy `DoD-NN`), egy mondat arról, mi múlik rajta, két-három lehetőség és az ágens javaslata, indokkal — a kérdés és a `Miért számít` a fejsorban, a lehetőségek és a javaslat alatta, egymás alatt. Válaszként elég egy szó: `ok` elfogadja a javaslatot, `mind ok` minden nyitott kérdés javaslatát, a `K02 b` egy másik lehetőséget választ; szabad szöveges válasz is lehet.
 
 **Szabályok:**
 - **Kérdezési kör (spec és plan):** az ágens a nyitott kérdéseket körönként teszi fel, hatás szerinti sorrendben (hatókör → biztonság → viselkedés → technikai részlet), egy körben **legfeljebb ötöt** — egy üzenettel megválaszolhatók (`mind ok`, vagy `K02 b, K04 ok`). A többi, alacsony hatású pont javasolt alapértékkel feltevésként jön, jóváhagyásra; ha egy válasz új, nagy hatású kérdést nyit, jöhet a következő kör. A roadmap, a tasks és a doc-sync kérdései továbbra is egyenként jönnek.

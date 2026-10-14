@@ -29,6 +29,9 @@ When a phase or a script stops, its output always says three things: **what happ
 | `/as-version --verify`: a modified or missing framework file | An installed framework file was rewritten locally, or it is missing. | Re-run the installer (the local change shows as a conflict — the installer asks). |
 | "The subagent is not installed on this platform" | The platform does not know the name of the agent — an installation error. | Reinstall the framework, then restart the step. |
 | "Python not found" at a skill command | The Python command chosen at installation does not run on the machine today. | Try it with `python3`, `python`, then `py -3`; re-running the installer fixes it for good. |
+| The phase-closing step stops without a commit: a list written into one line | A new line of a document of the cycle holds a list written into one paragraph (`(1) … (2) …`, `(a) … (b) …`, `1) … 2) …`); the gate does not look at the old lines. | Break the printed lines (`file:line`) into a list with one item per line — numbered if the order matters, otherwise `-`; `<br>` in a table cell —, and call the phase-closing step again. |
+| A planning phase would say "done", but a later phase sent back | A later planning phase found a gap in its document, and wrote it into a `*-input-from-next.md` file (what is missing, what it waits for). | Run the target phase with the command printed by the sender: it reopens its document, works the item in and closes it, and its closing message gives the command of the sender. The "Sent back" line of `/as-cycle-status` shows it too. Until then do not commit and do not discard the half-done work of the sender. |
+| The gate of the plan stops on an open sent-back item | An item of a `*-input-from-next.md` is still open — until the target phase closes it, the plan cannot be closed. | The output names the target phase and its command: run that. |
 
 ## Glossary
 
@@ -63,6 +66,8 @@ Short identifiers stand in script output and in the files installed into the pro
 | `RV1`, `SK1`, `TB1`–`TB3`, `RUN1` | the validation gate | Whether the review can be closed; a skipped test is not evidence; an empty test or one that checks nothing; every category ran in the round. |
 | `VD9`, `VD10` | the validation | The `Type` of a test category (`gyors` / `nehez`) decides what runs in the fast round. |
 | `IP1` | the handover files between phases | Closing a handed-over item (`*-input-from-prev.md`). |
+| `NX1`–`NX5` (`NX4`) | the planning phases, the gate of the plan | The send-back: a later planning phase writes the gap it found in the document of an earlier phase into `*-input-from-next.md`, and gives the command of the target phase; `NX4`: while the item is open, the gate of the plan stops. |
+| `LS1` | the planning and the validating phases | A list in the documents of the cycle is always one item per line; the phase-closing commit stops on a list written into one line. |
 | `RED1` | the bug report template, the validation | Every `[RED]` task needs a failed run — the reproducing test fails first, and is green after the fix. |
 | `DS2`–`DS25` | the doc-sync, `ds22-gate-check.py` | The rules of the documentation sync; `DS22` is the consistency gate. |
 | `TC1`–`TC13` (`TC1/a`, `TC1/c`, `TC10/b`) | `specs/test-conventions.md`, `tc8-gate-check.py` | The rules of the register of recurring test expectations; `TC8` is its gate. |
