@@ -2132,6 +2132,61 @@ def _gate_issues(ctx):
     return done(ctx, problems)
 
 
+
+def _gate_release_issues(ctx):
+    """`improvement-gate.py release-issues <címke>`: a `<címke>..main` tartományban beolvasztott
+    (`Master merge kész`) körök `Forrás:` URL-jei, `<URL>\t<lista>` soronként; a címke előtt
+    beolvasztott, a forrás nélküli és a be nem olvasztott kör kimarad; hibás `Forrás:` elem →
+    `exit 1`; ismeretlen címke → `exit 2`."""
+    root = ctx.workdir / "repo"
+    cyc = root / "improvements" / "improvement-cycles"
+    cyc.mkdir(parents=True)
+    git(root, "init", "-q", "-b", "main")
+    (root / "README.md").write_text("x\n", encoding="utf-8")
+    git(root, "add", "-A")
+    git(root, "commit", "-q", "-m", "init")
+
+    def head(n, status, source=None):
+        return (f"# `list{n}` — x\n\n> **Állapot:** `{status}` (2026-10-14) — x\n> **Branch:** `improve-list{n}`\n"
+                + (f"> **Forrás:** {source}\n" if source else ""))
+
+    def merged_round(n, source=None):
+        git(root, "switch", "-q", "-c", f"improve-list{n}")
+        (cyc / f"improve-list{n}.md").write_text(head(n, "Végrehajtás kész", source), encoding="utf-8")
+        git(root, "add", "-A")
+        git(root, "commit", "-q", "-m", f"docs: improve-list{n} — x")
+        git(root, "switch", "-q", "main")
+        git(root, "merge", "-q", "--no-ff", "-m", f"merge improve-list{n}", f"improve-list{n}")
+        (cyc / f"improve-list{n}.md").write_text(head(n, "Master merge kész", source), encoding="utf-8")
+        git(root, "commit", "-q", "-am", "chore: improvement-status")
+
+    merged_round(90, "https://github.com/o/r/issues/1")
+    git(root, "tag", "v1.0.0")
+    merged_round(91, "https://github.com/o/r/issues/2, https://github.com/o/r/issues/3")
+    merged_round(92)
+    (cyc / "improve-list93.md").write_text(head(93, "Végrehajtás alatt", "https://github.com/o/r/issues/4"),
+                                           encoding="utf-8")
+    git(root, "add", "-A")
+    git(root, "commit", "-q", "-m", "docs: improve-list93 — felvétel")
+    gate = ROOT / "improvements" / "scripts" / "improvement-gate.py"
+
+    def run(tag):
+        return ctx.run([sys.executable, str(gate), "--root", str(root), "release-issues", tag],
+                       stdin_devnull=True, timeout=60)
+    problems = []
+    r = run("v1.0.0")
+    want = ["https://github.com/o/r/issues/2\timprove-list91", "https://github.com/o/r/issues/3\timprove-list91"]
+    if r.returncode != 0 or r.stdout.splitlines() != want:
+        problems.append(f"v1.0.0: rc={r.returncode} — {r.stdout!r}")
+    r = run("v9.9.9")
+    if r.returncode != 2:
+        problems.append(f"ismeretlen címke: rc={r.returncode}")
+    merged_round(94, "https://github.com/o/r/pull/5")
+    r = run("v1.0.0")
+    if r.returncode != 1 or "ZÁR" not in r.stdout:
+        problems.append(f"hibás Forrás-elem: rc={r.returncode} — {r.stdout!r}")
+    return done(ctx, problems)
+
 # ── list-format-check — felsorolások egymás alatt ────────────────────────────
 
 LF_TEXT = (
@@ -2455,6 +2510,7 @@ CASES = [
     ("product-text-check/customer-names", _pt11),
     ("phase-close/copilot-effort", _phase_close_effort),
     ("improvement-gate/issues", _gate_issues),
+    ("improvement-gate/release-issues", _gate_release_issues),
     ("product-text-check/description-length", _pt12),
     ("analyze-gate-check/terse-output", _ag_terse),
     ("install/on-demand-deps", _on_demand_deps),

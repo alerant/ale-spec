@@ -11,6 +11,8 @@ Alparancsok:
   can-merge <lista>           beolvasztható-e a kör
   issues <lista>              a kör forrás-issue-i: a fejléc `> **Forrás:**` sorának URL-jei
                               (soronként egy; sor nélkül üres kimenet)
+  release-issues <címke>      a `<címke>..main` tartományban beolvasztott körök forrás-issue-i:
+                              soronként `<URL>\t<lista>` (nincs ilyen kör: üres kimenet)
 
 A `<lista>` lehet útvonal (`improvements/improvement-cycles/improve-list21.1.md`), fájlnév
 (`improve-list21.1.md`, `bugfix-2026-10-10-slug.md`) vagy rövid név (`list21.1`, `21.1`).
@@ -42,6 +44,12 @@ kapu azon a gépen és klónban fut, ahol a végrehajtás.
 `issues`: az első `HEADER_LINES` sorban keresi a `> **Forrás:** <URL>, <URL>…` sort (vesszővel
 elválasztva); minden elemnek `https://github.com/<owner>/<repo>/issues/<n>` alakúnak kell lennie,
 különben `ZÁR` (`exit 1`). Az `asdev-merge-and-release` ebből zárja az issue-kat a beolvasztáskor.
+
+`release-issues`: a kiadási jegyzet „Javított issue-k” szakaszához. A körök közül azok, amelyeknek
+a fejléce `Master merge kész`, és a merge commitja (az első fő-ági commit, amely az ág csúcsát
+tartalmazza — az `improvement-status.py` merge-felismerésével, egy forrásból) nincs benne a
+`<címke>`-ben, de benne van a `main`-ben; ezek `Forrás:` sorának URL-jei, az `issues` szabályával
+(hibás elem → `ZÁR`, `exit 1`). Ismeretlen címke → `exit 2`.
 
 Kilépő kód: 0 = a kapu átenged, 1 = a kapu zár (az ok a kimeneten), 2 = használati hiba.
 
@@ -312,6 +320,39 @@ def issues(root, path):
     return ""
 
 
+def _status_module():
+    """Az `improvement-status.py` modulként (a kötőjeles név miatt importlib) — a merge-
+    felismerés egy forrásból."""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("_improvement_status",
+                                                  Path(__file__).resolve().parent / "improvement-status.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def release_issues(root, tag, main="main"):
+    """A `<tag>..main` tartományban beolvasztott körök forrás-issue-i: `<URL>\t<lista>` sorok."""
+    if git(root, "rev-parse", "--verify", "--quiet", f"{tag}^{{commit}}", check=False).returncode != 0:
+        raise UsageError(f"ismeretlen címke: `{tag}`")
+    st = _status_module()
+    g = st.Git(root, main)
+    out = []
+    files = [p for _, _, p in st.list_files(root)] + [p for _, _, p in st.bugfix_files(root)] \
+        + [p for _, _, p in st.speckit_files(root)]
+    for path in files:
+        header = st.parse_header(path, [st.DRAFT] + st.STATUSES if is_speckit(path) else st.STATUSES)
+        if not header or header["status"] != st.MERGED or not header.get("branch"):
+            continue
+        tip = g.resolve(header["branch"])
+        mc = g.first_main_containing(tip) if tip else None
+        if mc is None or g.is_ancestor(mc, tag):
+            continue
+        urls = issues(root, path)
+        out += [f"{u}\t{short_name(path)}" for u in urls.splitlines() if u]
+    return "\n".join(out)
+
+
 def can_implement(root, path):
     st = status_of(path)
     if st not in ("Végrehajtásra kész", "Végrehajtás alatt"):
@@ -415,11 +456,17 @@ def main():
     nn.add_argument("--under")
     for name in ("can-implement", "can-merge", "issues"):
         sub.add_parser(name).add_argument("list")
+    sub.add_parser("release-issues").add_argument("tag")
     args = ap.parse_args()
     root = Path(args.root).resolve()
     try:
         if args.cmd == "next-number":
             print(next_number(root, args.under))
+            return 0
+        if args.cmd == "release-issues":
+            out = release_issues(root, args.tag)
+            if out:
+                print(out)
             return 0
         path = resolve_list(root, args.list)
         fn = {"can-implement": can_implement, "can-merge": can_merge, "issues": issues}[args.cmd]

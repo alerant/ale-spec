@@ -107,7 +107,20 @@ A meta-prompt „GitHub-release” menete szerint, a választott `vX.Y.Z`-vel:
    előző címke óta; **frissítés meglévő projektben** (újratelepítés `--force`,
    `/as-project-setup` újrafuttatása, a futó ciklusok teendője); **törő változások**
    körönként (a mezőneveket a `status-keys.json`-ból, mindkét nyelven ellenőrizve); újdonságok;
-5. **megerősítés** — mutasd meg a pontos parancsokat és a jegyzetet, és csak igen után:
+   és a kötelező **„Javított issue-k”** szakasz:
+   ```bash
+   python3 improvements/scripts/improvement-gate.py release-issues <előző-címke>
+   ```
+   a kimenet soronként `<URL>\t<lista>` — issue-nként egy sor a jegyzetben: `#<szám>` linkkel,
+   a címével és a projekt kódjával (`GH_TOKEN="$(gh_token ale-spec)" env -u GITHUB_TOKEN gh issue
+   view <szám> --json title,labels -R berkiadamalerant/ale-spec` — a kód a `project:` címkéből),
+   melyik kör javította, és egy félmondat a javításról (a kör listájából); ha egy issue-nak csak
+   egy része javult, a sor ezt kimondja. Üres kimenetnél a szakasz egyetlen mondata: *„Ebben a
+   kiadásban nincs bejelentett issue javítása.”* Az angol összefoglaló végén egy sor:
+   *„Fixed issues: #8, …”* (vagy *„Fixed issues: none”*). `exit 1` (hibás `Forrás:` elem) →
+   állj meg, és mutasd a kapu okát;
+5. **megerősítés** — mutasd meg a pontos parancsokat és a jegyzetet (benne a „Javított issue-k”
+   szakasszal), és csak igen után:
    ```bash
    git push origin main && git push origin vX.Y.Z
    GH_TOKEN="$(gh_token ale-spec)" env -u GITHUB_TOKEN gh release create vX.Y.Z --verify-tag --latest \

@@ -55,7 +55,7 @@ folytatja. Ezért:
 | a hibajavító listák | `improvements/improvement-cycles/bugfix-<ÉÉÉÉ-HH-NN>-<slug>.md` + `-tasks.md` |
 | az ág | `improve-listNN[.M]`, hibajavításnál `bugfix/<slug>` |
 | az állapot-tábla | `improvements/improvement-status.md` — `python3 improvements/scripts/improvement-status.py` (`--check`) |
-| a kapuk | `python3 improvements/scripts/improvement-gate.py next-number [--under N]`, `can-implement <lista>`, `can-merge <lista>` (zöld keret-teszt futást is kér erre a listára), `issues <lista>` (a fejléc `Forrás:` sorának issue-URL-jei) |
+| a kapuk | `python3 improvements/scripts/improvement-gate.py next-number [--under N]`, `can-implement <lista>`, `can-merge <lista>` (zöld keret-teszt futást is kér erre a listára), `issues <lista>` (a fejléc `Forrás:` sorának issue-URL-jei), `release-issues <címke>` (a címke óta beolvasztott körök issue-i, a kiadási jegyzet „Javított issue-k” szakaszához) |
 | a keret tesztjei | `python3 tests/run-framework-test.py --auto --plan <lista>` (`--dry-run`: csak a hatókör) — `framework-development.md` 6. |
 | a meta-prompt | `improvements/meta-improve-prompts.md` |
 | a folyamat leírása | `improvements/framework-development.md` |
