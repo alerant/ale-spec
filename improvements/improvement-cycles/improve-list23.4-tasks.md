@@ -17,12 +17,13 @@
 - [x] bővítés: a `gh` belépés próbája a PR előtt (`L23.4-D13`, a Felhasználó döntése)
 - [x] bővítés: az `SDD mode` a `.ci/` mappából (`L23.4-D14`, a Felhasználó döntése)
 - [x] bővítés: a három CI-script paraméter-referenciája és folyamatábrája (`L23.4-D15`)
+- [x] bővítés: a CI-minták helye, `examples/CI-integration/` (`L23.4-D16`)
 - [ ] validálás
 
 ## C. Végrehajtás
 
 - [ ] P1 — dokumentáció (a `list23.3` 9. szakasza) és a meta-prompt
-- [ ] P2 — az `agy` telepítője csendben, bukáskor beszél
+- [ ] P2 — a CI-minták az `examples/CI-integration/` alá (az `antigravity`-minta a demóból, README-k), utána az `agy` telepítője csendben, bukáskor beszél
 - [ ] P3 — a CI-belépő formátum-kapuja
 - [ ] P4 — a riport-kapu a futtatási kategóriákhoz kötve, `MÁSOLAT`-próba, jelölő `4`, a `09` bizonyíték-sora, a 24 bundle átírása
 - [ ] P5 — az `as-create-pr` előfeltétele a `gh` belépés
