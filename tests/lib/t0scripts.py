@@ -574,6 +574,27 @@ def _sx_exceptions(ctx):
     return done(ctx, problems)
 
 
+def _sx_staged(ctx):
+    """A még nem commitolt, stage-elt privát kulcs (a fázis eleji munkafa-ellenőrzés commitja
+    előtt): megáll, a teendő kulcsonként az eredetet kérdezi, és a stage visszavonását is adja;
+    ugyanez a kulcs a kivétel-listán átmegy (`exit 0`)."""
+    root = project(ctx, conventions(), files={".alespec-env/README.md": "x\n"})
+    problems = []
+    (root / "certs").mkdir()
+    (root / "certs" / "dev.key").write_text(KEY, encoding="utf-8")
+    r = script(ctx, "secrets-check.py", cwd=root)
+    expect(r, 0, problems=problems, label="követetlen kulcs")
+    git(root, "add", "certs/dev.key")
+    r = script(ctx, "secrets-check.py", cwd=root)
+    expect(r, 1, "certs/dev.key", "honnan való", "helyben generált", "git remote -v",
+           "git restore --staged", "csak a keret titok-védelmét engedi át",
+           problems=problems, label="stage-elt kulcs")
+    (root / EXC).write_text("certs/dev.key # helyben generált: helyi teszt-tanúsítvány\n", encoding="utf-8")
+    r = script(ctx, "secrets-check.py", cwd=root)
+    expect(r, 0, "certs/dev.key", problems=problems, label="stage-elt kulcs a listán")
+    return done(ctx, problems)
+
+
 def _pcm_secret_exception(ctx):
     """A #1 útja a fázis-commitban: a `git rm --cached` utáni stage-elt törlés `OUTSIDE`
     (commit nélkül); a kulcson megálló commit után a listára szűkített `chore` commit
@@ -1638,6 +1659,7 @@ CASES = [
     ("phase-commit/generated-files", _pcm_generated_files),
     ("secrets-check/paths", _sx_paths),
     ("secrets-check/exception-list", _sx_exceptions),
+    ("secrets-check/staged", _sx_staged),
     ("phase-commit/secret-exception", _pcm_secret_exception),
     ("phase-commit/request-file", _pcm_request_file),
     ("alespec-issue/scan-strict", _ai_scan_strict),
