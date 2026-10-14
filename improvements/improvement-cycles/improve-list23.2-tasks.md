@@ -35,7 +35,7 @@
 - [x] P2 — a `history` csak interaktív célmappánál; `T1-096` bats + Pester (E3, E4)
 - [x] P3 — a `golden_diff` `git archive`-ból (E5, E6)
 - [x] P4 — a #6: a kivétel-ág (eredet), a platform elutasítása (PC2), a PC3 titok-védelme, a T0-eset (E9–E12)
-- [ ] P5 — a bejelentett issue: `reported`, a hiányzó címkék létrehozása, a `gh`-csonk és a T0-eset (E13, E14)
+- [x] P5 — a bejelentett issue: `reported`, a hiányzó címkék létrehozása, a `gh`-csonk és a T0-eset (E13, E14)
 - [ ] P6 — a fejlesztői skillek: `reported` → `in-progress` (E15)
 - [ ] P7 — a hibabejelentés irányítása: két szempont, quick-flow / teljes ajánlás, `cycle-open.py --list-open` + T0, kisebb hibák (E16, E17)
 - [ ] P8 — a #7: a teszt-oldali `HTTP-kivételek` + a `HT1` irányítása, korai mérés, `EV5` `[local]`, `TI1` szűkítés, T0-esetek (E18, E19)

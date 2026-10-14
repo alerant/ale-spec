@@ -11,6 +11,7 @@ hívása).
 
 import json
 import os
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -748,6 +749,63 @@ def _ai_send_gate(ctx):
     expect(r, 0, problems=problems, label="helyben, mező nélkül")
     r = script(ctx, "alespec-issue.py", "next", "y", cwd=root)
     expect(r, 0, ".alespec-issues/02-y.md", problems=problems, label="a .public.md nem külön sorszám")
+    return done(ctx, problems)
+
+
+def _ai_github_labels(ctx):
+    """A GitHub-út (`gh`, a csonkkal, token nélkül): üres címkekészletnél a `send` létrehozza
+    a `reported`, `alespec-issue`, `project:`, `phase:`, `platform:` címkét a rögzített
+    színnel, és az `issue create` mind az ötöt viszi, `--assignee` és `--milestone` nélkül;
+    ha a `label create` `403`-mal bukik, a címke kimarad, a `dropped` sor kiíródik, a küldés
+    `exit 0`. A `--dry-run` parancsa a `reported`-et is mutatja."""
+    problems = []
+    root = project(ctx, ISSUE_CONV.format(target="alespec-repo", terms=TERMS),
+                   files={".alespec-issues/01-x.md": ISSUE_FULL, ".alespec-issues/01-x.public.md": ISSUE_PUBLIC},
+                   remote=True)
+    # a scriptek a projekt `.claude/scripts/`-éből, a platform a nyilvántartásból (`platform:` címke)
+    shutil.copytree(SCRIPTS, root / ".claude" / "scripts", ignore=shutil.ignore_patterns("__pycache__"))
+    (root / ".claude" / "alespec-install.json").write_text(json.dumps(
+        {"schema": 2, "platform": "claude", "version": "v1.0.0", "branch": "main", "commit": "0" * 40,
+         "dirty": False, "prompt_lang": "hu", "project_lang": "hu"}), encoding="utf-8")
+    tools = ROOT / "tests" / "tools"
+    env = dict(os.environ, **GIT_ENV, PATH=f"{tools}{os.pathsep}{os.environ.get('PATH', '')}",
+               ALESPEC_ISSUE_REPO="alespec/fixture", ALESPEC_ISSUE_GITHUB_TOKEN="")
+    state = Path(str(ctx.workdir / "remote.git") + ".gh-stub.json")
+    pub = ".alespec-issues/01-x.public.md"
+
+    def send(*extra, deny=False):
+        e = dict(env, GH_STUB_DENY_LABEL_CREATE="1" if deny else "0")
+        return ctx.run([sys.executable, str(root / ".claude" / "scripts" / "alespec-issue.py"), "send",
+                        ".alespec-issues/01-x.md", "--body", pub, *extra],
+                       cwd=root, env=e, stdin_devnull=True, timeout=120)
+
+    want = {"reported": "fbca04", "alespec-issue": "5319e7", "project:PRJ-42": "0e8a16",
+            "phase:as-implement": "1d76db", "platform:claude": "c5def5"}
+    r = send("--dry-run")
+    expect(r, 0, "--label reported", problems=problems, label="--dry-run")
+    if "--assignee" in r.stdout or "--milestone" in r.stdout:
+        problems.append("--dry-run: a parancsban --assignee vagy --milestone áll")
+    r = send()
+    expect(r, 0, "reported", problems=problems, label="üres címkekészlet")
+    st = json.loads(state.read_text()) if state.is_file() else {"labels": [], "issues": []}
+    got = {lb["name"]: lb["color"] for lb in st.get("labels", [])}
+    if got != want:
+        problems.append(f"a létrehozott címkék: {got} (várt: {want})")
+    issue = (st.get("issues") or [{}])[-1]
+    if sorted(issue.get("labels", [])) != sorted(want):
+        problems.append(f"az issue címkéi: {issue.get('labels')}")
+    if any(a in ("--assignee", "--milestone") for a in issue.get("args", [])):
+        problems.append("az issue create --assignee vagy --milestone kapcsolót kapott")
+    # a jog hiánya: a címke kimarad, a küldés átmegy
+    state.write_text(json.dumps({"labels": [], "issues": []}), encoding="utf-8")
+    (root / ".alespec-issues" / "01-x.md").write_text(ISSUE_FULL, encoding="utf-8")
+    r = send(deny=True)
+    expect(r, 0, "kimaradtak", problems=problems, label="label create 403")
+    st = json.loads(state.read_text())
+    if st.get("labels") or (st.get("issues") or [{}])[-1].get("labels"):
+        problems.append(f"403 mellett címke került az issue-ra: {st}")
+    if len(st.get("issues", [])) != 1:
+        problems.append("403 mellett nem jött létre az issue")
     return done(ctx, problems)
 
 
@@ -1664,6 +1722,7 @@ CASES = [
     ("phase-commit/request-file", _pcm_request_file),
     ("alespec-issue/scan-strict", _ai_scan_strict),
     ("alespec-issue/send-gate", _ai_send_gate),
+    ("alespec-issue/github-labels", _ai_github_labels),
     ("product-text-check/customer-names", _pt11),
     ("phase-close/copilot-effort", _phase_close_effort),
     ("improvement-gate/issues", _gate_issues),

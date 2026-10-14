@@ -177,7 +177,8 @@ _MSG = {
         "gh_access": "HIBA: nincs hozzáférés a(z) `{repo}` repóhoz — a fájl helyben marad.",
         "gh_failed": "HIBA: a `gh issue create` bukott: {err}",
         "manual": "Kézzel: {cmd}",
-        "dropped": "A repóban nem létező címkék kimaradtak: {labels}",
+        "dropped": "A repóban nem létező, és létre sem hozható (nincs jog) címkék kimaradtak: {labels}",
+        "created": "A repóban létrehozott címkék: {labels}",
         "sent": "Továbbítva: {url}",
         "jira_http": "HIBA: a Jira HTTP {code} — {err}",
         "jira_access": "HIBA: a Jira elutasította a tokent vagy a jogosultságot (HTTP {code}) — a fájl helyben marad.",
@@ -238,7 +239,8 @@ _MSG = {
         "gh_access": "ERROR: no access to the `{repo}` repo — the file stays local.",
         "gh_failed": "ERROR: `gh issue create` failed: {err}",
         "manual": "Manually: {cmd}",
-        "dropped": "Labels that do not exist in the repo were dropped: {labels}",
+        "dropped": "Labels that do not exist in the repo and could not be created (no permission) were dropped: {labels}",
+        "created": "Labels created in the repo: {labels}",
         "sent": "Forwarded: {url}",
         "jira_http": "ERROR: Jira HTTP {code} — {err}",
         "jira_access": "ERROR: Jira rejected the token or the permission (HTTP {code}) — the file stays local.",
@@ -738,7 +740,7 @@ def build(text, path, code, info):
     ]
     table = header_table(rows)
     body = f"{table}\n\n---\n\n{text}"
-    labels = ["alespec-issue", f"project:{code}"]
+    labels = ["alespec-issue", "reported", f"project:{code}"]
     if phase:
         # a címke egy szó: `as-implement, 06` → `phase:as-implement`
         word = re.split(r"[\s,;(]+", phase.strip())[0]
@@ -756,6 +758,45 @@ def _write_tmp(body):
     with os.fdopen(fd, "w", encoding="utf-8") as f:
         f.write(body)
     return tmp
+
+
+# A címkék színe és leírása — a hiányzó címkét a küldés ezzel hozza létre (a fejlesztői
+# oldal ugyanezekkel), hogy a repóban minden bejelentő projekt címkéje egyforma legyen.
+# A címkék angolok: a cél-repó minden projekté.
+LABEL_SPECS = {
+    "reported": ("fbca04", "Reported by a project, not yet triaged"),
+    "alespec-issue": ("5319e7", "Analysis sent by as-report-alespec-issue"),
+    "project:": ("0e8a16", "Project that sent the report"),
+    "phase:": ("1d76db", "Framework phase where the problem occurred"),
+    "platform:": ("c5def5", "Agent platform of the report"),
+}
+
+
+def label_spec(name):
+    """A címke (szín, leírás) párja; az előtagos címkéknél az előtag közös párja."""
+    if name in LABEL_SPECS:
+        return LABEL_SPECS[name]
+    for prefix, spec in LABEL_SPECS.items():
+        if prefix.endswith(":") and name.startswith(prefix):
+            return spec
+    return ("ededed", "")
+
+
+def ensure_labels(labels, existing, create):
+    """A nem létező címkét létrehozza (`create(név, szín, leírás)` → sikerült-e); amelyiket
+    nem sikerül (nincs jog), az kimarad. Kiírja a létrehozottakat és a kimaradtakat;
+    visszaadja a küldhető címkék listáját — a küldés a kimaradt címke miatt nem bukik."""
+    created, dropped = [], []
+    for lb in labels:
+        if lb in existing:
+            continue
+        color, desc = label_spec(lb)
+        (created if create(lb, color, desc) else dropped).append(lb)
+    if created:
+        print(msg("created", labels=", ".join(created)), flush=True)
+    if dropped:
+        print(msg("dropped", labels=", ".join(dropped)), flush=True)
+    return [lb for lb in labels if lb not in dropped]
 
 
 def _gh_cmd(repo, title, body_file, labels):
@@ -793,10 +834,11 @@ def send_github(repo, title, body, labels, path, dry_run):
         err("manual", cmd=manual)
         return 4, None
     existing = set(r.stdout.split("\n"))
-    kept = [lb for lb in labels if lb in existing]
-    dropped = [lb for lb in labels if lb not in existing]
-    if dropped:
-        print(msg("dropped", labels=", ".join(dropped)))
+
+    def create(name, color, desc):
+        return subprocess.run(["gh", "label", "create", name, "--color", color, "--description", desc,
+                               "-R", repo], capture_output=True, text=True).returncode == 0
+    kept = ensure_labels(labels, existing, create)
     tmp = _write_tmp(body)
     try:
         r = subprocess.run(_gh_cmd(repo, title, tmp, kept), capture_output=True, text=True)
@@ -840,10 +882,15 @@ def send_github_api(repo, title, body, labels, token, dry_run):
             if len(got) < 100:
                 break
             page += 1
-        kept = [lb for lb in labels if lb in existing]
-        dropped = [lb for lb in labels if lb not in existing]
-        if dropped:
-            print(msg("dropped", labels=", ".join(dropped)), flush=True)
+
+        def create(name, color, desc):
+            try:
+                _api("POST", f"{GITHUB_API}/repos/{repo}/labels", token,
+                     {"name": name, "color": color, "description": desc})
+                return True
+            except urllib.error.HTTPError as exc:
+                return exc.code == 422          # már létezik (a lista óta létrehozták)
+        kept = ensure_labels(labels, existing, create)
         data = _api("POST", f"{GITHUB_API}/repos/{repo}/issues", token,
                     {"title": title, "body": body, "labels": kept})
     except urllib.error.HTTPError as exc:

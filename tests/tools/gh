@@ -13,6 +13,12 @@ fájlban él (`<origin>.gh-stub.json`). A keret ennyit hív:
     gh pr comment <szám> --body … | --body-file F
     gh api repos/{owner}/{repo}/statuses/<sha> -f state=… [-f context=…] …
     gh api repos/{owner}/{repo}/commits/<sha>/statuses [--jq …]
+    gh label list -R R [--limit N] [--json name] [-q .[].name]
+    gh label create NAME --color C --description D -R R
+    gh issue create -R R --title T --body-file F [--label L …]
+
+A `label create` a `GH_STUB_DENY_LABEL_CREATE=1` mellett `HTTP 403`-mal bukik (a token
+jogának hiánya); a címkék és az issue-k a `labels` és az `issues` kulcs alatt.
 
 Minden hívás a `<origin>.gh-stub.log`-ba kerül; ismeretlen alparancs → `exit 1`.
 """
@@ -50,7 +56,10 @@ def state_file():
 
 def load():
     p = state_file()
-    return json.loads(p.read_text()) if p.is_file() else {"prs": [], "statuses": {}, "comments": []}
+    st = json.loads(p.read_text()) if p.is_file() else {}
+    for k, v in (("prs", []), ("statuses", {}), ("comments", []), ("labels", []), ("issues", [])):
+        st.setdefault(k, v)
+    return st
 
 
 def save(st):
@@ -268,6 +277,55 @@ def cmd_pr(args):
     return 1
 
 
+def cmd_label(args):
+    sub, rest = args[0], args[1:]
+    st = load()
+    if sub == "list":
+        jq = opt(rest, "--jq") or opt(rest, "-q")
+        if jq == ".[].name":
+            print("\n".join(lb["name"] for lb in st["labels"]))
+        else:
+            emit(st["labels"], rest)
+        return 0
+    if sub == "create":
+        if os.environ.get("GH_STUB_DENY_LABEL_CREATE") == "1":
+            sys.stderr.write("HTTP 403: Resource not accessible by personal access token\n")
+            return 1
+        name = positional(rest)
+        if any(lb["name"] == name for lb in st["labels"]):
+            sys.stderr.write(f"label with name \"{name}\" already exists\n")
+            return 1
+        st["labels"].append({"name": name, "color": opt(rest, "--color", ""),
+                             "description": opt(rest, "--description", "")})
+        save(st)
+        return 0
+    sys.stderr.write(f"gh-stub: unsupported: label {sub}\n")
+    return 1
+
+
+def cmd_issue(args):
+    sub, rest = args[0], args[1:]
+    st = load()
+    if sub == "create":
+        known = {lb["name"] for lb in st["labels"]}
+        labels = flags(rest, "--label")
+        missing = [lb for lb in labels if lb not in known]
+        if missing:
+            sys.stderr.write(f"could not add label: '{missing[0]}' not found\n")
+            return 1
+        body = opt(rest, "--body", "")
+        if opt(rest, "--body-file"):
+            body = Path(opt(rest, "--body-file")).read_text(encoding="utf-8")
+        num = len(st["issues"]) + 1
+        st["issues"].append({"number": num, "title": opt(rest, "--title", ""), "body": body,
+                             "labels": labels, "args": rest})
+        save(st)
+        print(f"https://github.com/{OWNER}/{REPO}/issues/{num}")
+        return 0
+    sys.stderr.write(f"gh-stub: unsupported: issue {sub}\n")
+    return 1
+
+
 def cmd_api(args):
     path = positional(args) or ""
     path = path.replace("{owner}", OWNER).replace("{repo}", REPO)
@@ -315,6 +373,10 @@ def main():
         return cmd_pr(args[1:])
     if args[0] == "api":
         return cmd_api(args[1:])
+    if args[0] == "label" and len(args) > 1:
+        return cmd_label(args[1:])
+    if args[0] == "issue" and len(args) > 1:
+        return cmd_issue(args[1:])
     sys.stderr.write(f"gh-stub: unsupported: {' '.join(args)}\n")
     return 1
 
