@@ -47,6 +47,7 @@ shared:
   - "shared/subagent-missing.md"
   - "shared/drift.md"
   - "shared/file-writes.md"
+  - "shared/list-format.md"
 ---
 # 07 — Validation and code review
 <!-- INCLUDE:lang/output-language.md#output-language -->
@@ -65,6 +66,9 @@ We develop software in spec driven development. The development is split into cy
 This is **phase 7 (0–9)** of the process: 0-init · 1-cycles · 2-spec · 3-plan · 4-tasks · 5-analyze · 6-implement · **7-validate (tests + review) ←** · 8-doc-sync · 9-merge.
 
 ---
+
+
+<!-- INCLUDE:shared/list-format.md -->
 
 ## Input
 

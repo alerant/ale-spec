@@ -1261,6 +1261,43 @@ def has_format_marker(conventions_text):
     return bool(rx.search(conventions_text or ""))
 
 
+# ── A visszaküldött tételek (`*-input-from-next.md`) ─────────────────────────
+# Egy későbbi tervezési fázis a korábbi fázis dokumentumában talált hiányt egy átadó fájlba
+# írja; a tétel fejsora: `- [ ] Nnn — forrás: <fázis> … · célfázis: <fázis>` (angol projektben
+# `source:` / `target phase:`). A spec-fájl tételének célfázisa mindig a `02`; a terv-fájlé a
+# fejsor szerint `03a` vagy `03b` (hiányzó mezőnél `03a` — a kapu így sem enged át nyitott
+# tételt). Az `analyze-gate-check.py` (`NX4`) és a `cycle-status.py` olvassa.
+SEND_BACK_FILES = (("spec-input-from-next.md", "02"), ("plan-input-from-next.md", "03a"))
+_SEND_BACK_ITEM_RE = re.compile(r"^- \[ \] (N\d+)\b(.*)$", re.MULTILINE)
+_SEND_BACK_TARGET_RE = re.compile(r"(?:célfázis|target phase)\s*:\s*`?(02|03a|03b)\b", re.IGNORECASE)
+_SEND_BACK_SOURCE_RE = re.compile(r"(?:forrás|source)\s*:\s*`?(03a|03b|04)\b", re.IGNORECASE)
+
+
+def open_send_back_items(cycle_dir):
+    """A ciklus nyitott visszaküldött tételei: [{file, id, source, target}], a fájlok sorrendjében."""
+    out = []
+    for name, default in SEND_BACK_FILES:
+        try:
+            text = (Path(cycle_dir) / name).read_text(encoding="utf-8")
+        except OSError:
+            continue
+        for m in _SEND_BACK_ITEM_RE.finditer(text):
+            target = _SEND_BACK_TARGET_RE.search(m.group(2))
+            source = _SEND_BACK_SOURCE_RE.search(m.group(2))
+            out.append({"file": name, "id": m.group(1),
+                        "target": default if default == "02" or not target else target.group(1).lower(),
+                        "source": source.group(1).lower() if source else "?"})
+    return out
+
+
+def send_back_command(target, cycle_dir):
+    """A célfázis parancsa a mai argumentum-alakjával (a platform előtagjával)."""
+    cyc = Path(cycle_dir).as_posix().rstrip("/")
+    return commands({"02": f"/as-write-spec {Path(cyc).name}",
+                     "03a": f"/as-write-code-plan input: @{cyc}",
+                     "03b": f"/as-write-test-plan input: @{cyc}"}[target])
+
+
 def missing_sections(conventions_text):
     """A jelölővel bíró `conventions.md`-ből hiányzó nem-mag szakaszok: {mező-kulcs: a
     szakasz címe}. A hiányzó szakasz el nem döntött — nem „nincs előírás”: egy régi

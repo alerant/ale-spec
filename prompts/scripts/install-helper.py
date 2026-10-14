@@ -1741,11 +1741,75 @@ def framework_folders(platform):
     return [f"{base}/agents", skills, f"{base}/scripts", registry_rel(platform)]
 
 
+# A nyilvántartás nélküli régi telepítés jele: legalább ennyi keretfájl áll már a platform
+# keret-mappáiban (ágensek, skillek, scriptek), amelyet egyik nyilvántartás sem ismer. A
+# nyilvántartás csak egy ideje íródik, az előtte készült telepítésnek nincs jelölője; a mért
+# régi telepítés 39 ilyen fájlt hagyott. Egy-két saját, keret-nevű fájl (a projekt saját
+# `as-reviewer.md`-je) a küszöb alatt marad, és ütköző fájl lesz.
+LEGACY_MIN_FRAMEWORK_FILES = 5
+
+# A régi Copilot-telepítés a skilljeit ide tette; a mappa a projekt saját instrukcióinak is
+# szokásos helye, ezért csak a keret nevű, keret-jelölésű fájlok törlendők (fájlmintaként).
+COPILOT_LEGACY_INSTRUCTIONS = ".github/instructions/as-*.instructions.md"
+
+
+def unregistered_framework_files(dest, platform, new_files, others):
+    """A telepítendő keretfájlok közül azok, amelyek már állnak a platform keret-mappáiban,
+    és egyik (más platformé) mai nyilvántartás sem ismeri őket."""
+    dest = Path(dest)
+    folders = framework_folders(platform)[:3]
+    found = []
+    for rel in sorted(new_files):
+        if not any(rel.startswith(f + "/") for f in folders):
+            continue
+        if not (dest / rel).is_file():
+            continue
+        if any(rel in reg["files"] for reg in others.values()):
+            continue
+        found.append(rel)
+    return found
+
+
+def legacy_removal(dest, platform, others):
+    """A régi telepítés törlendő részei és a más platformmal közös mappák:
+    (törlendők, [(mappa, [platform, …])]). Egy keret-mappa, amelynek fájljait egy másik platform
+    mai nyilvántartása is ismeri, nem törlendő — a telepítő élő telepítés törlését nem kéri."""
+    dest = Path(dest)
+    remove, shared = [], []
+    for folder in framework_folders(platform):
+        if not (dest / folder).exists():
+            continue
+        owners = sorted({reg.get("platform") or reg_rel for reg_rel, reg in others.items()
+                         if any(rel.startswith(folder + "/") for rel in reg["files"])})
+        if owners:
+            shared.append((folder, owners))
+        else:
+            remove.append(folder)
+    if platform == "copilot":
+        instructions = dest / Path(COPILOT_LEGACY_INSTRUCTIONS).parent
+        if any(_is_framework_skill(f) for f in instructions.glob(Path(COPILOT_LEGACY_INSTRUCTIONS).name)):
+            remove.append(COPILOT_LEGACY_INSTRUCTIONS)
+    return remove, shared
+
+
+def print_legacy_removal(plan):
+    """A régi telepítés teendője: a törlendők, a figyelmeztetés és a közös mappák sora."""
+    for folder in plan["legacy_folders"]:
+        print(f"    - {folder}")
+    print("  Ha ezekben a mappákban a projekt saját skilljei vagy ágensei is állnak, előbb "
+          "mentsd ki őket.")
+    for folder, owners in plan["legacy_shared"]:
+        print(f"  A {folder} egy másik telepített platformé is ({', '.join(owners)}) — ezt ne töröld.")
+
+
 def compute_plan(dest_path, platform, new_files):
     """Az összevetés eredménye — írás nélkül.
 
     Egy célfájl a KERETÉ, ha a saját vagy bármely más platform nyilvántartásában szerepel,
-    vagy rögzített keret-útvonal; minden más létező célfájl ütköző. Egy nyilvántartott fájl
+    vagy rögzített keret-útvonal; minden más létező célfájl ütköző. Régi telepítés (`legacy`)
+    két alakban: van nyilvántartás, de fájllista nélkül; vagy nincs nyilvántartás, de a keret
+    mappáiban legalább `LEGACY_MIN_FRAMEWORK_FILES` keretfájl áll, amelyet más nyilvántartás
+    sem ismer — ilyenkor a terv a törlendőket sorolja, és semmit nem ír. Egy nyilvántartott fájl
     változatlan, ha a hash-e bármelyik nyilvántartás hash-ével egyezik; különben módosított.
     A saját régi lista olyan fájlja, amelyet az új telepítés már nem ír, törlendő (ha
     változatlan), elárvult (ha módosított), vagy csak kikerül a listából (ha egy másik
@@ -1754,15 +1818,22 @@ def compute_plan(dest_path, platform, new_files):
     own_rel = registry_rel(platform)
     regs = load_registries(dest)
     own = regs.pop(own_rel, None)
-    plan = {"legacy": False, "legacy_folders": [], "new": [], "write": [], "modified": [],
+    plan = {"legacy": False, "legacy_reason": None, "legacy_count": 0, "legacy_folders": [],
+            "legacy_shared": [], "new": [], "write": [], "modified": [],
             "conflicts": [], "remove": [], "orphaned": [], "drop": [],
             "own_files": {}, "others": {}}
+    others = {rel: reg for rel, reg in regs.items() if _is_current(reg)}
     if own is not None and not _is_current(own):
-        plan["legacy"] = True
-        plan["legacy_folders"] = [f for f in framework_folders(platform) if (dest / f).exists()]
+        plan["legacy"], plan["legacy_reason"] = True, "no-files"
+    elif own is None:
+        found = unregistered_framework_files(dest, platform, new_files, others)
+        if len(found) >= LEGACY_MIN_FRAMEWORK_FILES:
+            plan["legacy"], plan["legacy_reason"] = True, "no-registry"
+            plan["legacy_count"] = len(found)
+    if plan["legacy"]:
+        plan["legacy_folders"], plan["legacy_shared"] = legacy_removal(dest, platform, others)
         return plan
     own_files = dict((own or {}).get("files", {}))
-    others = {rel: reg for rel, reg in regs.items() if _is_current(reg)}
     plan["own_files"], plan["others"] = own_files, others
 
     def hashes(rel):
@@ -1935,12 +2006,16 @@ def uninstall_copilot_settings(dest, own_registry, plan_only):
 def print_plan(plan, platform, copilot=None):
     """A terv emberi alakja, és az utolsó sorban a shellnek szóló összesítő."""
     if plan["legacy"]:
-        print("  Régi telepítés: a platform nyilvántartásában nincs fájllista, ezért nem "
-              "látszik, melyik fájlt módosítottad helyben.")
+        if plan["legacy_reason"] == "no-registry":
+            print(f"  Régi telepítés: a platformnak nincs nyilvántartása, de a keret mappáiban "
+                  f"{plan['legacy_count']} keretfájl áll — egy fájllista előtti telepítés, ezért "
+                  "nem látszik, melyik fájlt módosítottad helyben.")
+        else:
+            print("  Régi telepítés: a platform nyilvántartásában nincs fájllista, ezért nem "
+                  "látszik, melyik fájlt módosítottad helyben.")
         print("  Töröld a keret mappáit, és telepíts újra (a projekt fájljai — specs/, "
               ".alespec-* — érintetlenek maradnak):")
-        for folder in plan["legacy_folders"] or framework_folders(platform):
-            print(f"    - {folder}")
+        print_legacy_removal(plan)
     else:
         _print_list("Helyben módosított keretfájlok", plan["modified"])
         _print_list("Ütköző fájlok — nem a keret telepítette őket", plan["conflicts"])
@@ -2031,28 +2106,36 @@ def apply_plan(dest_path, platform, new_files, plan, on_modified, on_conflict):
     return own_new
 
 
-def uninstall(dest_path, platform, plan_only):
+def uninstall(dest_path, platform, plan_only, new_files=None):
     """A platform eltávolítása a fájllista alapján. A változatlan keretfájlok törlődnek
     (amelyiket egy másik platform is nyilvántartja, az nem), az üresen maradt mappáikkal
-    és végül a nyilvántartással; a módosított keretfájl és a projekt fájljai maradnak."""
+    és végül a nyilvántartással; a módosított keretfájl és a projekt fájljai maradnak.
+    Nyilvántartás nélkül a `new_files` (a gyűjtés, írás nélkül) dönti el, régi telepítés
+    áll-e a projektben (`unregistered_framework_files`), vagy nincs mit eltávolítani."""
     dest = Path(dest_path)
     own_rel = registry_rel(platform)
     regs = load_registries(dest)
     own = regs.pop(own_rel, None)
+    current = {rel: reg for rel, reg in regs.items() if _is_current(reg)}
     if own is None:
-        print(f"  Ehhez a platformhoz nincs ale-spec telepítés ebben a projektben "
-              f"(nincs {own_rel}).")
-        print("PLAN missing=1 legacy=0 remove=0 kept=0", file=PLAN_OUT, flush=True)
-        return
-    if not _is_current(own):
+        found = unregistered_framework_files(dest, platform, new_files or {}, current)
+        if len(found) < LEGACY_MIN_FRAMEWORK_FILES:
+            print(f"  Ehhez a platformhoz nincs ale-spec telepítés ebben a projektben "
+                  f"(nincs {own_rel}).")
+            print("PLAN missing=1 legacy=0 remove=0 kept=0", file=PLAN_OUT, flush=True)
+            return
+        print(f"  Régi telepítés: a platformnak nincs nyilvántartása, de a keret mappáiban "
+              f"{len(found)} keretfájl áll, ezért nem látszik, mi a kereté. Töröld kézzel a "
+              "keret mappáit:")
+    elif not _is_current(own):
         print("  Régi telepítés: a nyilvántartásban nincs fájllista, ezért nem látszik, mi "
               "a kereté. Töröld kézzel a keret mappáit:")
-        for folder in framework_folders(platform):
-            if (dest / folder).exists():
-                print(f"    - {folder}")
+    if own is None or not _is_current(own):
+        folders, shared = legacy_removal(dest, platform, current)
+        print_legacy_removal({"legacy_folders": folders, "legacy_shared": shared})
         print("PLAN missing=0 legacy=1 remove=0 kept=0", file=PLAN_OUT, flush=True)
         return
-    others = [reg for reg in regs.values() if _is_current(reg)]
+    others = list(current.values())
     cs_out, cs_kept = (uninstall_copilot_settings(dest, own, True) if platform == "copilot"
                        else ([], []))
     remove, modified, shared = [], [], []
@@ -2593,16 +2676,17 @@ def main():
     if SDD_MODE == "centralized" and CI_AGENT == "antigravity":
         CI_AGENT_MODEL = ci_agent_model(models)
 
-    if MODE == "uninstall":
+    if MODE == "uninstall" and registry_rel(platform) in load_registries(dest_path):
         uninstall(dest_path, platform, PLAN_ONLY)
         return
 
-    # 1. Gyűjtés: a keret minden fájlja a `write_tracked()`-en át, írás nélkül.
+    # 1. Gyűjtés: a keret minden fájlja a `write_tracked()`-en át, írás nélkül. Nyilvántartás
+    # nélküli eltávolításnál is: a gyűjtött lista dönti el, áll-e régi telepítés a projektben.
     COLLECT, COLLECT_ROOT = {}, os.path.abspath(dest_path)
     if platform == "antigravity":
         process_antigravity(src_dir, dest_path, models)
     elif platform == "antigravity-legacy":
-        if not PLAN_ONLY:
+        if not PLAN_ONLY and MODE == "install":
             print("  FIGYELEM: az `antigravity-legacy` (agent.json) deprecated — az agy "
                   "1.2.11-től a CLI nem tölti be, a subagentek nem lesznek hívhatók.",
                   file=sys.stderr)
@@ -2625,6 +2709,9 @@ def main():
     refresh_alespec_readmes(src_dir, dest_path)
     install_alespec_docs(src_dir, dest_path)
     new_files, COLLECT = COLLECT, None
+    if MODE == "uninstall":
+        uninstall(dest_path, platform, PLAN_ONLY, new_files)
+        return
 
     # 2. Összevetés a projekttel és a nyilvántartásokkal; `--plan` mellett csak a lista.
     plan = compute_plan(dest_path, platform, new_files)

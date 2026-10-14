@@ -144,6 +144,28 @@ Exit code: `0` clean, `1` violation, `2` usage error (for example a project with
 
 ---
 
+## Lists one item per line (list-format-check.py)
+
+In the documents of a cycle (spec, plan, task list, question and hand-over files, drift, reports) a list — two or more items, steps, cases or alternatives of equal rank — is **always a list with one item per line**: numbered if the order matters, otherwise with `-`. A `(1) … (2) …`, `(a) … (b) …` or `1) … 2) …` written into one paragraph is hard to read, so it must not stand; in a table cell `<br>` separates the items.
+
+❌ `**Level:** four levels: (1) unit, (2) integration, (3) e2e, (4) a manual check.`
+
+✅
+
+```md
+**Level:** four levels:
+  1. unit;
+  2. integration;
+  3. e2e;
+  4. a manual check.
+```
+
+**When it runs:** the phase-closing `phase-commit.py` runs it before the commit (after the write boundary, before the secret protection), on the uncommitted `.md` files of the folder of the cycle — and only on the **added lines**: the text of an earlier commit and the old, appended part of the reports do not stop it, the generated `cycle-status.md` does not count. It runs on the commits of the quick-flow too. A marker inside a code block and a `` `code` `` does not count, nor does a lone `(a)` or two markers that do not follow each other (`see (a), (j)`).
+
+**On a stop** the call stops with `exit 1`, without a commit, and prints the marked lines (`file:line`): break them into a list with one item per line, and call the phase-closing step again. In a project without version control the gate does not run (there is nothing to measure the new lines against); there the text of the skills is the rule.
+
+---
+
 ## The gates of the plan and the guards of the drift
 
 After the approved spec and plan, **no phase sends the user back** to the spec or design phase (the model: [The full flow](full-flow.md#a-change-to-the-approved-spec-and-plan-a-mechanical-fix-or-a-drift)). Four machine gates belong to this — each a script, not the agent's judgement.
@@ -181,6 +203,8 @@ After the approved spec and plan, **no phase sends the user back** to the spec o
 
 **Rerunning `05` (`analyze-gate-check.py`).** `--rerun-check` — whether the spec, the plan or the tasks changed since the cycle's last `05` commit (`exit 0` no · `1` yes · `2` there is no such commit); `--archive-run` — the `analyze/` content of the previous run moves under `analyze/archive/run-NN/`; `--since <commit|auto>` — the semantic round looks again only at the changed slices. The number of runs is capped, and at the cap a closing check runs ([Self-healing loops](self-healing-loops.md)).
 
+
+**The sent-back item (`analyze-gate-check.py`).** If a later planning phase finds a gap in the document of an earlier phase, it writes the gap into a hand-over file (`spec-input-from-next.md` for the spec phase, `plan-input-from-next.md` for the code or the test plan), and sends back ([Cycle artifacts](cycle-artifacts.md)). While such an item is open, the gate stops on it, with the command of the target phase: the gate of the code plan (`--plan-code-only` — the closing of the code plan and the entry of the test plan) looks at the items for the spec phase and the code plan, not at the one for the test plan (otherwise it would stop the receiver too); the gate of the full plan (`--plan-only`) and the full mode look at every open item. It does not run in the `--paths-only`, `--temp-only`, `--report-only` and `--rerun-check` modes. **To do:** run the target phase; it reopens its document, works the item in and closes it, then sends back to the sender.
 
 **The architecture in the plan (`analyze-gate-check.py`).** The closing gate of `03a` (`--plan-code-only`), the entry and the closing of `03b` and `05` measure it too: `plan.md` has a non-empty `### Architecture in the cycle` subsection; if `conventions.md` prescribes no architecture (with the stated `none prescribed` line of the section), it contains the "The project prescribes no architecture" sentence said out loud; if the section lists a layer table, the `Layer:` field of every `[P-…]` entry is a layer name of the table (several with commas) or `—`. **The transition by the status of the plan:** with `Draft` / `Open questions` a gap is `Must fix`; for an already approved plan it is a warning, `exit 0` — a running cycle does not fail because the framework was updated. **A missing `## Architecture` section is not "none prescribed":** a section missing from a `conventions.md` that carries the format marker is undecided — for a draft plan the gate stops with `exit 2` and the `/as-project-setup architecture` command (as with a stated `undecided`), for an approved plan it warns. The call direction and the content of the subsection are not machine checks: the `as-analyzer` measures them against the `## Architecture` section.
 

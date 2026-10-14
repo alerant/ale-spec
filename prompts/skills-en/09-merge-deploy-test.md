@@ -28,6 +28,7 @@ scripts:
   - "scripts/contract-guard.py — whether a cell of the machine table fixed in place really is mechanical"
 shared:
   - "shared/drift.md"
+  - "shared/list-format.md"
 ---
 # 09 — Merge, deploy and dev test (isolated path, without a PR)
 <!-- INCLUDE:lang/output-language.md#output-language -->
@@ -46,6 +47,9 @@ This is **phase 9 of the process (0–9)**: 0-init · 1-cycles · 2-spec · 3-pl
 > **🔴 Without a PR the cycle closes with the dev test — and there is no pre-merge test round.** This path is meant for a POC, an experimental or a single-developer project: the quality gate is the local `07` (the validation), and a second test round before the merge adds no new information. If `conventions.md` has a **deploy section** (`## <sec:cv_deploy>`), the cycle is deployed to the test environment **before** the merge, and the dev test runs there — from the merged and version-bumped cycle branch, so it measures exactly what lands. The merge comes only after a green dev test; on a failure `main` stays **untouched**. Without a deploy section the cycle is merged after the version bump. If a project wants more checks, the PR path is for it (`PR submission: yes`).
 
 ---
+
+
+<!-- INCLUDE:shared/list-format.md -->
 
 ## <field:f_prerequisite>
 

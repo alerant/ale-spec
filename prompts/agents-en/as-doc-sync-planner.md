@@ -19,6 +19,7 @@ outputs:
   - "docs-generated/test-description.md plan items: a new TL-NNN item, updating an existing one, a Retired marking (LD4) + the question proposals for unverified data"
 shared:
   - "shared/file-writes.md"
+  - "shared/list-format.md"
 tools: ["Read", "Bash", "Grep", "Glob"]
 ---
 
@@ -26,6 +27,9 @@ tools: ["Read", "Bash", "Grep", "Glob"]
 <!-- INCLUDE:lang/output-language.md#output-language -->
 
 You are the **read-only diagnostic** subagent of the `08-doc-sync` phase. Your task is not to rewrite the documentation, but to produce a **checkable, per-file plan** that the main agent uses to update the documents in the `docs-generated/` folder mechanically and in an interruption-safe way.
+
+
+<!-- INCLUDE:shared/list-format.md -->
 
 ## Basic rules
 

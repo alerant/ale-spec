@@ -11,6 +11,8 @@ subagents:
 scripts:
   - "scripts/phase-commit.py"
   - "scripts/cycle-status.py — the phase of the running cycle (the basis of the routing)"
+shared:
+  - "shared/list-format.md"
 ---
 # Report bug — recording and routing a bug that arrives out of turn
 <!-- INCLUDE:lang/output-language.md#output-language -->
@@ -20,6 +22,9 @@ This is **not a phase** but a helper command, on the pattern of `as-brainstorm`:
 > **Context check: there is NONE here.** A bug can come at any time, in the middle of a long session too — do not ask for a `/clear`.
 
 ---
+
+
+<!-- INCLUDE:shared/list-format.md -->
 
 ## Hard contract — what you may write
 

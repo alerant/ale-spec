@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""A fázis zárása egy hívásban: írási határ → titok-védelem → `cycle-status.md` →
+"""A fázis zárása egy hívásban: írási határ → felsorolások → titok-védelem → `cycle-status.md` →
 stage és commit a fázis pontos üzenetével → önellenőrzés → a záró üzenet farka.
 
 Miért kell: a fázis-záró commitot a modell öt lépésben, leírásból végezte, és tíz skill
@@ -31,6 +31,11 @@ Sorrend:
   2. `write-scope-check.py`, ahol a tábla kéri — `OUTSIDE` → `exit 1`, commit nélkül, a
      fájllistával: kérdezd meg a felhasználót fájlonként (az övé → `--keep <fájl>`; az
      ágensé → visszaállítás a kiírt `Alap:` commitra), és hívd újra.
+  2/b. `list-format-check.py` a ciklus mappájának commitolatlan `.md` fájljain, csak a
+     hozzáadott sorokon (`git diff -U0 HEAD`; az új fájl egészében; a generált
+     `cycle-status.md` nélkül) — egy sorba írt felsorolás → `exit 1`, commit nélkül, a
+     jelölt sorokkal: bontsd őket egymás alatti listává, és hívd újra. A régi sorok (egy
+     korábbi commit szövege, a riportok append-only része) nem állítanak meg.
   3. `secrets-check.py` — `exit 1` → `exit 1`, commit nélkül (a követett titokfájl kivétele
      a követésből: `git rm --cached <fájl>`). A `report-bug-fix` / `report-bug-new` fázisnál a
      hibaanyag mappáját (`bugfix-XX/`, illetve az új ciklus `bugfix-01/`-ét) `--paths`-szal
@@ -123,8 +128,8 @@ PHASES = {
     "small-change": (None, False, "small-change", "small-change", None),
 }
 NO_CYCLE_PHASES = ("01-repair", "small-change")
-NEEDED_SCRIPTS = ("write-scope-check.py", "secrets-check.py", "cycle-status.py", "phase-close.py",
-                  "alespec-version.py")
+NEEDED_SCRIPTS = ("write-scope-check.py", "list-format-check.py", "secrets-check.py",
+                  "cycle-status.py", "phase-close.py", "alespec-version.py")
 LOOP_MARKERS = ("[analyze-loop]", "[validate-loop]")
 
 
@@ -223,6 +228,42 @@ def changed_paths(root):
     """A munkafa változott és új (nem ignorált) útjai."""
     text = out(["status", "--porcelain", "--untracked-files=all"], root) or ""
     return [line[3:].split(" -> ")[-1].strip('"') for line in text.splitlines() if line.strip()]
+
+
+def added_md_lines(root, cycle):
+    """A ciklus mappájának commitolatlan `.md` fájljai és a hozzáadott soraik:
+    {út: [(tól, ig)] | None} — `None` = az egész fájl (új, még nem követett fájl). A generált
+    `cycle-status.md` nem számít."""
+    text = out(["status", "--porcelain", "-z", "--untracked-files=all", "--", cycle.as_posix()],
+               root) or ""
+    entries, result = text.split("\0"), {}
+    i = 0
+    while i < len(entries):
+        entry = entries[i]
+        i += 1
+        if len(entry) < 4:
+            continue
+        code, path = entry[:2], entry[3:]
+        if code[0] in "RC":
+            i += 1                      # a rename eredeti útja
+        if (not path.endswith(".md") or Path(path).name == "cycle-status.md"
+                or not (root / path).is_file()):
+            continue
+        if code == "??":
+            result[path] = None
+            continue
+        diff = out(["diff", "-U0", "HEAD", "--", path], root)
+        if diff is None:
+            result[path] = None
+            continue
+        ranges = []
+        for m in re.finditer(r"^@@ -\S+ \+(\d+)(?:,(\d+))? @@", diff, re.MULTILINE):
+            start, count = int(m.group(1)), int(m.group(2) or 1)
+            if count:
+                ranges.append((start, start + count - 1))
+        if ranges:
+            result[path] = ranges
+    return result
 
 
 def stage_list(args, rule, cycle, root):
@@ -362,6 +403,21 @@ def main():
         if r.returncode != 0:
             say(r.stdout.rstrip())
             return stop(2, ui("pcm_scope_error", v1=(r.stderr or "").strip()[-300:]))
+
+    # 2/b. Felsorolások egymás alatt — a ciklus mappájának új sorai.
+    if rule not in ("small-change", "roadmap") and (root / cycle).is_dir():
+        added = added_md_lines(root, cycle)
+        if added:
+            argv = list(added)
+            for path, ranges in added.items():
+                argv += [x for a, b in (ranges or []) for x in ("--lines", f"{path}:{a}-{b}")]
+            r = run_script("list-format-check.py", *argv, cwd=root)
+            if r.returncode == 1:
+                say(r.stdout.rstrip())
+                return stop(1, ui("pcm_list_format", phase=args.phase, cycle=cycle.as_posix()))
+            if r.returncode != 0:
+                return stop(2, ui("pcm_step_failed", step="list-format-check.py",
+                                  v1=(r.stderr or r.stdout or "").strip()[-300:]))
 
     # A fázishatár őre (PE1) a quick-flow 1. fázisán.
     if args.phase == "quick-flow-1":

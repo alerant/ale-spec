@@ -11,6 +11,8 @@ subagents:
 scripts:
   - "scripts/phase-commit.py"
   - "scripts/cycle-status.py — a futó ciklus fázisa (az irányítás alapja)"
+shared:
+  - "shared/list-format.md"
 ---
 # Report bug — egy soron kívül érkező hiba rögzítése és irányítása
 <!-- INCLUDE:lang/output-language.md#output-language -->
@@ -20,6 +22,9 @@ Ez **nem fázis**, hanem segédparancs, az `as-brainstorm` mintájára: bármiko
 > **Kontextus-ellenőrzés: itt NINCS.** Egy hiba bármikor jöhet, egy hosszú munkamenet közepén is — ne kérj `/clear`-t.
 
 ---
+
+
+<!-- INCLUDE:shared/list-format.md -->
 
 ## Kemény szerződés — mit írhatsz
 

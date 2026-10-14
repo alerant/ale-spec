@@ -8,6 +8,7 @@ output:
   - "specs/cycle-NN-<name>/tasks.md status: <status:ready_for_implement>"
   - "specs/cycle-NN-<name>/tasks-questions.md (if a question comes up)"
   - "specs/cycle-NN-<name>/validate-input-from-prev.md (only if there is information to hand over, IP1)"
+  - "specs/cycle-NN-<name>/plan-input-from-next.md (only when sending back, NX3)"
 prev: as-write-test-plan
 next: as-analyze
 subagents: []
@@ -25,6 +26,8 @@ shared:
   - "shared/quality-check-tasks.md"
   - "shared/questions.md"
   - "shared/fix-mode-tasks.md"
+  - "shared/list-format.md"
+  - "shared/input-from-next.md"
 ---
 # 04 — Writing the tasks
 <!-- INCLUDE:lang/output-language.md#output-language -->
@@ -45,6 +48,7 @@ This is **phase 4 (0–9)** of the process: 0-init · 1-cycles · 2-spec · 3-pl
 0. **Identifying the cycle:** if the user gave a cycle/file, use that; otherwise offer the most recent `specs/cycle-*` folder for confirmation — <!-- INCLUDE:lang/common.md#ciklus-beazonositas --> — and wait for the answer before moving on.
 
 1. **`conventions.md` existence check:** read `conventions.md` in the root of the project. If it does not exist, STOP — they should return to phase `00`. _(The phase runs on the feature branch of the cycle; the closing commit goes there — in a No-VCS project the commit is skipped.)_
+1/b. **Your sent-back items that are still open (NX5):** if the cycle holds a `spec-input-from-next.md` or `plan-input-from-next.md` with an open `[ ]` item whose `source` is your phase, the target phase has not worked it in yet: STOP — name the item, and give the command of the target phase again (NX3). Until then you do not touch your half-done document.
 2. Read the status of `plan.md`. **If the status is not `<status:ready_for_tasks>`, do not start writing a tasks list.** Tell the user that the plan is not closed yet, and that they should return to the `03` plan phase. *(If the status is `<status:ready_for_test_plan>`, the **test plan** is missing — back to `/as-write-test-plan`, not to `/as-write-code-plan`.)*
 2/b. **🔴 The status field is SELF-DECLARED — run the gate (EG1).** The `<status:ready_for_tasks>` status was written in by `03` for itself; whether the plan is really done comes out of the mechanical gate. **This is the first script call of the phase**, even before reading the plan in substance:
 
@@ -55,7 +59,7 @@ This is **phase 4 (0–9)** of the process: 0-init · 1-cycles · 2-spec · 3-pl
     ```
 
     - **`0`** → the plan is mechanically in order, continue with point 3.
-    - **`1`** → **STOP, do not start writing a tasks list.** List the `## <status:must_fix>` items for the user (together with the `<ui:mk_target_phase>` marking), and direct them back to phase `03` — or to the self-correcting loop of `05-analyze` if several phases are affected. **You do not fix the plan:** a plan gap is remedied by `03` (or by the `as-plan-fixer`), otherwise the tasks list cements an incomplete plan. A typical item that surfaces here: there is no `<sec:plan_test_scenarios>` section (TS1), no `<sec:machine_run_table>` (TP4), no `<sec:spec_coverage>` (S1) — from those the tests simply **cannot be broken down into tasks**.
+    - **`1`** → **STOP, do not start writing a tasks list.** List the `## <status:must_fix>` items for the user (together with the `<ui:mk_target_phase>` marking), and direct them back to phase `03` — or to the self-correcting loop of `05-analyze` if several phases are affected. If the blocking items are all `NX4` findings (a sent-back item that is still open), you do not write a new item: you send the user to the `target phase` of the item, with the identifier and the command of the target phase. **You do not fix the plan:** a plan gap is remedied by `03` (or by the `as-plan-fixer`), otherwise the tasks list cements an incomplete plan. A typical item that surfaces here: there is no `<sec:plan_test_scenarios>` section (TS1), no `<sec:machine_run_table>` (TP4), no `<sec:spec_coverage>` (S1) — from those the tests simply **cannot be broken down into tasks**.
     - **`2`** → a usage error (a missing file) → report it, do not guess.
 
     > **Why the receiving phase checks it (EG1):** the closing phase has no interest in failing its own gate — the receiving one does, because it is the one that will write a bad list from an incomplete input. In a real cycle the plan stood with a `<status:ready_for_tasks>` status while it contained seven blocking findings; `04` believed the status, and the breakdown of the tests stayed silent.
@@ -87,7 +91,7 @@ If writing tasks.md was interrupted and continues in a new session:
 
 **Do not add a task that is not in the `<sec:planned_changes>` section of the plan.** The tasks list is the exact breakdown of the plan — it does not widen and does not narrow the scope.
 
-**If a task cannot be described concretely** (there is no unambiguous affected file, there is no unambiguous completion criterion), that signals a deficiency of the plan. Stop, state precisely which step is under-specified, and ask the user to complete `plan.md`. At the same time set the status of `plan.md` back to `<status:draft>` — the plan must not stay in `<status:ready_for_tasks>` status if you found a deficiency. After the plan is updated and the `<status:ready_for_tasks>` status is restored, the tasks list can continue.
+**If a task cannot be described concretely** (there is no unambiguous affected file, there is no unambiguous completion criterion), that signals a deficiency of the plan. Send it back to the phase that writes the plan (NX3): the precise description of the under-specified step goes into an item of `plan-input-from-next.md`, the `target phase` by the place of the gap is `03a` (the code half: a coordinate, a `[P-…]` entry, a configuration) or `03b` (the test half); the user gets the path of the file, the identifier and the command of the target phase, and you stop. You do not touch `plan.md` — not even its status: the target phase reopens it, works it in, closes it, and sends back here; the tasks list can continue after that.
 
 <!-- INCLUDE:shared/write-boundary.md#wb-rule -->
 
@@ -113,6 +117,8 @@ If writing tasks.md was interrupted and continues in a new session:
 
 <!-- INCLUDE:shared/input-from-prev.md -->
 
+<!-- INCLUDE:shared/input-from-next.md -->
+
 ---
 
 ## Determining the Prerequisite documents
@@ -132,6 +138,8 @@ Never gets into it:
 ---
 
 <!-- INCLUDE:shared/artifact-voice.md -->
+
+<!-- INCLUDE:shared/list-format.md -->
 
 ---
 
@@ -279,8 +287,8 @@ If a task is too large, split it in two.
 
 If any of the following holds while writing the tasks, **STOP — stop and tell the user** (do not invent the missing part):
 
-- **A task cannot be specified:** there is no unambiguous affected file, there is no completion criterion, or the step cannot be broken down unambiguously. This signals a deficiency of the plan. Set the status of `plan.md` back to `<status:draft>`, state precisely which step is under-specified, and ask for the plan to be updated. The tasks list can only continue afterwards.
-- **You cannot formulate a task for an entry of the `<sec:planned_changes>` of the plan:** the entry is under-specified or uninterpretable. Set `plan.md` to `<status:draft>`, state which entry it is, and ask for a refinement.
+- **A task cannot be specified:** there is no unambiguous affected file, there is no completion criterion, or the step cannot be broken down unambiguously. This signals a deficiency of the plan: a send-back to `03a` or `03b` (`plan-input-from-next.md`, NX3) — you do not rewrite the status of `plan.md`. The tasks list can only continue after the target phase has closed.
+- **You cannot formulate a task for an entry of the `<sec:planned_changes>` of the plan:** the entry is under-specified or uninterpretable. A send-back to `03a` (`plan-input-from-next.md`, NX3), with the identifier of the entry — you do not touch `plan.md`.
 - **A task can only be done conditionally** (e.g. it depends on a file that does not exist yet or on the result of another cycle): state the dependency, and ask for a decision — should it be added as a prerequisite task, or is the plan incomplete.
 - **The plan and the existing code contradict each other:** a step seems unrealizable based on the current code base. Do not modify the plan yourself — report it, and ask for a decision.
 - **A circular dependency in the tasks:** a dependency of the A → B → A kind that cannot be resolved by reordering. State it precisely, and ask for a decision.

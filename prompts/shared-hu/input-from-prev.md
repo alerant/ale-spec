@@ -11,7 +11,7 @@
   Nincs frontmattere: a tartalma szó szerint bemásolódik. Itt szerkeszd.
 -->
 
-**Mire jó (IP1):** egy fázisban gyakran felszínre kerül olyan információ, ami **értékes, de nem oda tartozik** — túl technikai, túl részletes, vagy egyszerűen a következő fázis dolga. A skillek eddig ezt **törlésre** utasították (pl. a 02: „ha egy mondat technológiát, fájlnevet, függvényt nevez meg → az plan-be való, töröld a spec-ből"), vagyis az infó elveszett. Ezek a fájlok adnak neki célt a kuka helyett.
+**Mire jó (IP1):** egy fázisban gyakran felszínre kerül olyan információ, ami **értékes, de nem oda tartozik** — túl technikai, túl részletes, vagy egyszerűen a következő fázis dolga. A skillek eddig ezt **törlésre** utasították (pl. a 02: „ha egy mondat technológiát, fájlnevet, függvényt nevez meg → az plan-be való, töröld a spec-ből"), vagyis az infó elveszett. Ezek a fájlok adnak neki célt a kuka helyett. Ezek a fájlok előre visznek; visszafelé — ha egy későbbi tervezési fázis egy korábbi fázis dokumentumában talál hiányt — a `*-input-from-next.md` a csatorna (a visszaküldés szabálya), nem ezek.
 
 **A fájlok** — mind a ciklus mappájában (`specs/cycle-NN-<cycle-name>/`):
 

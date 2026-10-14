@@ -18,7 +18,7 @@ On a rerun your own document may already stand on a closed status. Then you **do
 | `04` | `tasks.md` | `<status:ready_for_implement>` · `<status:ready_for_validate>` · `<status:done>` | `<status:draft>` |
 | `06` | `tasks.md` (the realization) | `<status:ready_for_validate>` · `<status:done>` | `<status:ready_for_implement>` |
 
-**RO1 — what counts as an open input.** Three kinds, all in the folder of the cycle:
+**RO1 — what counts as an open input.** Four kinds, all in the folder of the cycle:
 
 - **Bug report:** `bugfix-*/bug-report.md` with the `<status:bugfix_recorded>` status (written by `as-report-bug`). Its readers are `02` (behavior) and `03a` (realization) — the details are told by the bug report input rule.
 - **Validation failure description (only for `06`):** `test-report/*/failed-validation-NN.md` with the `<status:fv_open>` status, its `<field:f_fv_phase>` field `06` — the validation could not bring the code to green with three fix attempts, or the fix needed a decision. The failure description describes a real stop, it does not send anyone back to a planning phase: a content error of the plan is a drift, not a reopening (RO5).
@@ -29,6 +29,7 @@ On a rerun your own document may already stand on a closed status. Then you **do
   ```
 
   If the first line belongs to the previous phase (`02-spec`, respectively `03b-test-plan`), your document was made on an older base. In a No-VCS project ask the user whether the previous document changed since your closing.
+- **A sent-back item** (only at `02`, `03a` and `03b`): an open `[ ]` item in the `*-input-from-next.md` of your phase — for `02` in `spec-input-from-next.md`, for `03a` and `03b` the item of `plan-input-from-next.md` whose `target phase` field is your phase. A later planning phase wrote it because it found a gap in your document (the send-back rule, NX1–NX5).
 
 **RO2 — if the input belongs to an earlier phase, not to you.** A `<status:bugfix_recorded>` bug report is not incorporated by `03b`, `04` and `06`, nor by `03a` if the bug report changes behavior that the spec does not contain yet. Then **do not reopen your document**: STOP, name the input and the phase where the chain restarts, and give its command (`/as-write-spec`, respectively `/as-write-code-plan`, `input: @specs/<the folder of the cycle>`).
 
@@ -37,7 +38,7 @@ On a rerun your own document may already stand on a closed status. Then you **do
 1. Say in one sentence which input you reopen your document for.
 2. Rewrite the status of your document per the table above. **On reopening your entry gate also accepts the `<status:done>` status of the previous document** — the cycle may return here after the validation as well.
 3. Incorporate the input per the rules of your phase: the bug report per the bug report input rule, the failure description as your own part (which task belongs to your phase), the change of the previous document closed again as in the normal course. You **extend** the approved content, you do not rewrite it; what does not change stays.
-4. Close it the usual way: quality check, the user's explicit confirmation, the check of the write boundary, status writing, phase-closing commit. You rewrite the status of the input **in the same commit**: for a bug report `<status:bugfix_incorporated> (cycle-NN, <phase>)`, for a failure description `<status:fv_incorporated> (<phase>)` — if an earlier phase already rewrote it, you do not overwrite it. For a previous document closed again there is nothing to rewrite.
+4. Close it the usual way: quality check, the user's explicit confirmation, the check of the write boundary, status writing, phase-closing commit. You rewrite the status of the input **in the same commit**: for a bug report `<status:bugfix_incorporated> (cycle-NN, <phase>)`, for a failure description `<status:fv_incorporated> (<phase>)` — if an earlier phase already rewrote it, you do not overwrite it. For a previous document closed again there is nothing to rewrite. For a sent-back item you close the item to `[x]` **before running your closing gate** (`→ incorporated: <where>`, or with a reason and the approval of the user `→ discarded: <why>`), and your closing message gives the command of the sender, from the `source` field of the item (NX5).
 
 **RO4 — the reopening also stays inside the folder of the cycle.** A planning phase (`02`–`04`) writes only in the folder of the cycle on reopening too: into its own document, its question file, the handover files and the status field of the input. You do not touch the rest of the bug report and the failure description — they are evidence. The `<status:fv_closed>` status is not written by you: the failure description is closed by the next green validation.
 

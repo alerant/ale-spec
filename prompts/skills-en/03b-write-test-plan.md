@@ -9,6 +9,7 @@ output:
   - "specs/cycle-NN-<name>/plan.md status: <status:ready_for_tasks> (the test-plan sections)"
   - "specs/cycle-NN-<name>/plan-questions.md (continuous Qnn)"
   - "specs/cycle-NN-<name>/tasks-input-from-prev.md and/or validate-input-from-prev.md (IP1)"
+  - "specs/cycle-NN-<name>/spec-input-from-next.md and/or plan-input-from-next.md (only when sending back, NX3)"
 prev: as-write-code-plan
 next: as-write-tasks
 subagents:
@@ -33,6 +34,8 @@ shared:
   - "shared/quality-check-plan-test.md"
   - "shared/subagent-missing.md"
   - "shared/questions.md"
+  - "shared/list-format.md"
+  - "shared/input-from-next.md"
 ---
 # 03b — Writing the test plan
 <!-- INCLUDE:lang/output-language.md#output-language -->
@@ -69,7 +72,7 @@ This is **phase 3b (0–9)** of the process: 0-init · 1-cycles · 2-spec · 3a-
 | Regression | The `<sec:regression_impact>` table is filled in, or there is an explicit "none". |
 | **Self-containedness** | `plan.md` contains **everything** needed for testing — `as-test-runner` reads **only this**, neither the spec nor `test-conventions.md`. |
 | Validation cycles | A targeted check after every large section, before you move on. |
-| Spec critique | Narrowed to the **test section** and the `DoD` of the spec: a missing/contradictory test case → back to 02; a test coordinate left in the spec → lifted over. |
+| Spec critique | Narrowed to the **test section** and the `DoD` of the spec: a missing/contradictory test case → sent back to `02` (`spec-input-from-next.md`, NX3); a test coordinate left in the spec → lifted over. |
 | Closing | The quality check + the **Closing gate (TP2-test, printed ticked)** + the **mechanical gate** (`analyze-gate-check.py --plan-only`, M) + user confirmation → `<status:ready_for_tasks>`, commit. |
 
 ---
@@ -89,7 +92,7 @@ This is **phase 3b (0–9)** of the process: 0-init · 1-cycles · 2-spec · 3a-
 **What you do NOT write:** the sections of the code half (`<sec:goal_and_approach>`, `<sec:affected_components>`, `<sec:environment_coords>`, `<sec:planned_changes>`, `<sec:new_dependencies>`, `<sec:config_build_changes>`, `<sec:schema_artifacts>`). From these you copy **literal values** into your test sections — you do not reference them, and you do not edit them.
 
 > **The four allowed extensions into the code half — there is no fifth:**
-> 1. **`<sec:reverse_coverage>`:** you may add a **new row** for your own test sections (per `PID1` the test sections carry a `[P-…]` ID too). You do not modify and do not delete an existing row; if you find an existing row wrong, that is a `Qnn` question or a redirect to `03a`.
+> 1. **`<sec:reverse_coverage>`:** you may add a **new row** for your own test sections (per `PID1` the test sections carry a `[P-…]` ID too). You do not modify and do not delete an existing row; if you find an existing row wrong, that is a `Qnn` question or a send-back to `03a` (`plan-input-from-next.md`, NX3).
 > 2. **`<sec:planned_changes>`:** you may add a **new `[P-…]` entry`**, **exclusively for a test artifact** (test file, fixture, mock, seed data, test helper) — with the mandatory `**<field:f_purpose>:**` line. The `TA1` data sheet requires the path of every fixture, and whatever does not exist yet is a **new file**. **Never** for production (non-test) code: that is a redirect to `03a`. You do not edit an existing `[P-…]` entry. The **DI override** belongs here too (the seam on which the test swaps the dependency), if it can be realized as a test artifact; if it needs a change of production code, that is a redirect to `03a`.
 > 3. **`<sec:risks_and_decisions>`:** you may write a **new paragraph** about a test-side risk (a flaky scenario, a shared environment, a long run). You do not rewrite an existing paragraph.
 > 4. **`<sec:config_lifecycle>`:** you **fill in** the cells of the `Unit/integration test` column marked `→ 03b` with the actual value of the test run (e.g. `a test fixture env`). You do not rewrite any other cell. The gate of the code plan accepted the marker, your closing (`--plan-only`) requires it filled in.
@@ -116,6 +119,7 @@ This is **phase 3b (0–9)** of the process: 0-init · 1-cycles · 2-spec · 3a-
 
 1. **`conventions.md` existence check:** read `conventions.md` in the root of the project. If it does not exist, STOP — go back to phase `00`.
 2. **Working-tree check (only with VCS):** run `git status --short`. <!-- INCLUDE:shared/commit-no-ask.md#worktree-check --> (Skipped in a no-VCS project.)
+2/b. **Your sent-back items that are still open (NX5):** if the cycle holds a `spec-input-from-next.md` or `plan-input-from-next.md` with an open `[ ]` item whose `source` is your phase, the target phase has not worked it in yet: STOP — name the item, and give the command of the target phase again (NX3). Until then you do not touch your half-done document.
 3. **Read the status of `plan.md`.** If it is not `<status:ready_for_test_plan>`:
    - `<status:open_questions>`, **and** the `**<field:f_gate_code>:**` line of the header shows PASS → **your own (test plan) questions are open**, the code plan has been closed: continue according to *Continuing after an interrupted run* (run the gate of point 4 in this case too).
    - `<status:draft>`, or `<status:open_questions>` without a PASS stamp → **the code plan has not been closed.** STOP, and send the user back to `/as-write-code-plan`.
@@ -130,14 +134,14 @@ This is **phase 3b (0–9)** of the process: 0-init · 1-cycles · 2-spec · 3a-
    ```
 
    - **`0`** → the code plan is fine, you may continue.
-   - **`1`** → **STOP.** List the `## <status:must_fix>` items, and send the user back to `/as-write-code-plan`: *"The gate of the code plan gave N blocking findings (…) — these have to be settled in `03a` before the test plan."* **You do NOT fix the code plan** — otherwise a test plan built on an incomplete coordinate set gets set in concrete, and the defect only surfaces in `07`, as a plan gap.
+   - **`1`** → **STOP.** **You do NOT fix the code plan** — otherwise a test plan built on an incomplete coordinate set gets set in concrete, and the defect only surfaces in `07`, as a plan gap. If the blocking items are all `NX4` findings (a sent-back item that is still open), you do not write a new item: you send the user to the `target phase` of the item, with the identifier and the command of the target phase. Otherwise you send it back to `03a` (NX3): the `## <status:must_fix>` items go verbatim into an item of `plan-input-from-next.md` (`target phase: 03a`) — without this item `03a` would not reopen its closed code plan —, and the user gets the path of the file, the identifier and the `/as-write-code-plan` command: *"The gate of the code plan gave N blocking findings (…) — these have to be settled in `03a` before the test plan."*
    - **`2`** → a usage error → report it, do not guess.
 
    **Why you are the one who runs it (the principle):** the closing phase has no interest in failing its own gate — **the receiving one does**, because it is the one writing a bad plan from an incomplete input. The stamp (the `**<field:f_gate_code>:**` line) is a **claim**, this run is the **evidence**.
 
 5. **Open questions:** if the status is `<status:ready_for_test_plan>`, there is no `[ ]` question in `plan-questions.md`. If there is, the code plan was not really closed — clarify it before writing a test section.
 
-<!-- INCLUDE-ON-DEMAND:shared/reopen-on-input.md | your document already stands at a closed status, and an open input waits in the cycle (a failure description, a bug ticket, a drift) -->
+<!-- INCLUDE-ON-DEMAND:shared/reopen-on-input.md | your document already stands at a closed status, and an open input waits in the cycle (a failure description, a bug ticket, a drift, a sent-back item — `*-input-from-next.md`) -->
 
 <!-- INCLUDE-ON-DEMAND:shared/drift.md#drift-rules | a change of the approved spec or plan comes up (a mechanical fix or a drift) -->
 
@@ -176,7 +180,12 @@ The current state of `plan.md`, `plan-questions.md` + this prompt is enough for 
 - If the existing testing infrastructure is hybrid or builds on native host processes (not fully containerized), the question must necessarily surface this deviation from the "Strict containerization rule", and you have to make a proposal:
   1. we keep using the existing hybrid/native infrastructure in this cycle (to minimize the risk of rewriting the existing tests), or
   2. we now transform the whole testing infrastructure to be fully containerized (complying with the strict rule).
-- You make a recommendation based on the spec and the existing infrastructure — three possible levels: (1) a real containerized stack, (2) partial mocking (only what is really not available), (3) full mocking (only if real infrastructure cannot be realized in any form). Justify the recommendation. The decision gets into the plan only after the approval of the user. Mocking is acceptable only with a documented justification.
+- You make a recommendation based on the spec and the existing infrastructure — three possible levels:
+  1. a real containerized stack;
+  2. partial mocking (only what is really not available);
+  3. full mocking (only if real infrastructure cannot be realized in any form).
+
+  Justify the recommendation. The decision gets into the plan only after the approval of the user. Mocking is acceptable only with a documented justification.
 
 **If the decision of the E2E test strategy turns out to be untenable during test planning** (e.g. the chosen mock level cannot prove `DoD-03`), **do not rewrite the closed entry**: add a new `Qnn` that references it, and put it to the user.
 
@@ -213,6 +222,8 @@ The question of the E2E test strategy is always the first question of the round.
 
 <!-- INCLUDE-ON-DEMAND:shared/input-from-prev.md | you read a `*-input-from-prev.md` or `spec-input-for-upcoming.md` file, or you write an item meant for the next phase / cycle -->
 
+<!-- INCLUDE-ON-DEMAND:shared/input-from-next.md | you write or read an item of a `*-input-from-next.md` -->
+
 ---
 ---
 
@@ -248,6 +259,8 @@ The question of the E2E test strategy is always the first question of the round.
 ---
 
 <!-- INCLUDE:shared/artifact-voice.md -->
+
+<!-- INCLUDE:shared/list-format.md -->
 
 ---
 
@@ -615,7 +628,7 @@ _**The TypeScript typecheck:** if the cycle modifies TypeScript files — especi
 ### 1. After `<sec:test_specification>`
 
 - Is the **<sec:e2e_infrastructure> section** filled in and the test strategy agreed (a closed question in `plan-questions.md`)?
-- Is the type of the DI override planned for every new testable component (service, route, app)? If the seam is a test artifact, you add it as a new `[P-…]` entry (the 2nd allowed extension); if it touches production code, a `Qnn` question or a redirect to `03a`.
+- Is the type of the DI override planned for every new testable component (service, route, app)? If the seam is a test artifact, you add it as a new `[P-…]` entry (the 2nd allowed extension); if it touches production code, a `Qnn` question or a send-back to `03a` (`plan-input-from-next.md`, NX3).
 - **Is the plan self-contained regarding the recipes lifted over? (TC1/a — mandatory)** — If `specs/test-conventions.md` exists: go through **every** item lifted over, and check that `plan.md` is sufficient on its own for the execution. Concretely:
   - every referenced URL, port, namespace/pod, image name and registry target appears **verbatim**;
   - every necessary test user, password, scope, client-id and parameter appears (within the limits of the TC5 secret rule; whatever is a pointer, as an explicit pointer);
@@ -658,13 +671,13 @@ The test plan is the point where the **testability** of the spec comes out. Go t
 2. **Do two test cases contradict each other,** or does the test section of the spec contradict the `DoD`?
 3. **Is the expected result decidable?** If the expectation of a test case is of the "runs successfully" kind, that is not an acceptable floor (TS3) — a concrete, observable value has to be stated.
 
-If you find a gap or a contradiction, **do not decide it yourself** — route it back to the spec phase (`02`), and state precisely what is missing. **You do not write `spec.md`.**
+If you find a gap or a contradiction, **do not decide it yourself** — send it back to the spec phase (`02`): the precise description of the gap goes into an item of `spec-input-from-next.md`, the user gets the path of the file, the identifier and the command of `02`, and you stop (NX3). **You do not write `spec.md`.**
 
 ### A test coordinate left in the spec (the mirror of KX)
 
 If the spec carries a concrete test coordinate (a test file path, the name of a test tool, a mock-level decision, `localhost:NNNN`, an example `curl`), that is **your advantage, not a problem**: lift it into your test section literally, with a `_(source: spec.md)_` provenance, and tell the user in one line what was left in the spec. **Do not ask about it** merely because it was in the wrong place.
 
-> **The boundary:** a coordinate belonging to the **code plan** (a component URL, a startup command, a configuration) is **not** your business — that is `<sec:environment_coords>`, and if it is missing from there, that is a `Qnn` question or a redirect to `/as-write-code-plan`. **You do not rewrite `<sec:planned_changes>`.**
+> **The boundary:** a coordinate belonging to the **code plan** (a component URL, a startup command, a configuration) is **not** your business — that is `<sec:environment_coords>`, and if it is missing from there, that is a `Qnn` question or a send-back to `03a` (`plan-input-from-next.md`, NX3). **You do not rewrite `<sec:planned_changes>`.**
 
 ---
 
@@ -674,7 +687,7 @@ If the spec carries a concrete test coordinate (a test file path, the name of a 
 
 If any of the following holds while writing the test plan, **STOP — stop and tell the user** (do not decide the missing/contradictory part yourself):
 
-- **🔴 Something is missing from the code plan that the test design needs**: a coordinate (URL, port, the password of a test user), a literal command, or a production-code change without which the scenario cannot be written. → A `Qnn` question **or** a redirect to `/as-write-code-plan`. **You do not rewrite the code plan yourself** (beyond the four allowed extensions).
+- **🔴 Something is missing from the code plan that the test design needs**: a coordinate (URL, port, the password of a test user), a literal command, or a production-code change without which the scenario cannot be written. → A `Qnn` question **or** a send-back to `03a`: the gap goes into an item of `plan-input-from-next.md` (`target phase: 03a`), and you stop (NX3). **You do not rewrite the code plan yourself** (beyond the four allowed extensions).
 
 - **A test-strategy decision point**: several equivalent approaches exist (the mock level, the isolation strategy, producing test data), and the choice does not follow from the closed E2E test strategy decision. → Add it as a question, put it in the next question round, wait for the answer, then continue.
 
@@ -714,7 +727,7 @@ python3 <platform-scripts-mappa>/analyze-gate-check.py specs/cycle-NN-<cycle-nam
 **What it covers in this mode:** the format and uniqueness of the `[P-…]` identifiers (P1), the presence of the mandatory plan tables (S1), the `[P-…]` identifier in the rows of `<sec:reverse_coverage>` (S3) and their spec source (`SC2`), every planned `[P-…]` section in the table (`SC3`), the traceability of every `DoD-NN` to a plan capability (C1), the TP1 completeness of `<sec:spec_coverage>` (C3), the empty and `→ 03b`-marked cells of `<sec:config_lifecycle>` (C4), the placeholders and empty cells of `<sec:environment_coords>` (C6, KO1), the content floor of the test scenarios (TS1–TS8), the test-file data sheets (TA1), the namespace of the test identifiers (TI1), the run phase (PH1), the runnable cells in every row of the table (PH2), the `TS-NN` references of the spec coverage (TS7), the `path:line` anchors of the plan (A2/A2b), the hard floor of the artifact voice (A3) and the `DoD-NN` identifiers in the spec (D2). **This is the gate of the full plan** — it measures the checks of the code half again as well. The tasks side runs at the closing of `04`.
 
 - **`0`** → the closing can continue.
-- **`1`** → **no status change.** Fix the `<ui:mk_target_phase>: 03` items **now** — but **only the test-side ones**. If the finding falls on the code half (a coordinate, a `[P-…]` purpose, a configuration), that is a `Qnn` question or a redirect to `/as-write-code-plan`. Route the `<ui:mk_target_phase>: 02` items back to 02 according to *Spec critique* — you do not write the spec yourself.
+- **`1`** → **no status change.** Fix the `<ui:mk_target_phase>: 03` items **now** — but **only the test-side ones**. If the finding falls on the code half (a coordinate, a `[P-…]` purpose, a configuration), that is a `Qnn` question or a send-back to `03a` (`plan-input-from-next.md`, NX3). Send the `<ui:mk_target_phase>: 02` items back to `02` according to *Spec critique* (`spec-input-from-next.md`, NX3) — you do not write the spec yourself.
 - **`2`** → a usage error → report it, do not guess.
 
 > **Why here (M):** these defects used to surface in the first round of `05-analyze`, two phases later — there they needed a fixer subagent and an analyzer round. Here it is one script run and one targeted fix.

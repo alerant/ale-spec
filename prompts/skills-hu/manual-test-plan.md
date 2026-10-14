@@ -11,6 +11,7 @@ scripts:
   - "scripts/manual-test-gate-check.py — determinisztikus minőségi kapu"
 shared:
   - "shared/phase-commit.md"
+  - "shared/list-format.md"
 ---
 # Kézi tesztterv (`as-manual-test-plan`) — segédparancs
 <!-- INCLUDE:lang/output-language.md#output-language -->
@@ -23,6 +24,9 @@ Ez **nem fázis:** a `00–09` láncnak nem része, a ciklus státusz-láncához
 **Nem felderítesz, hanem összeszerelsz.** A tartalom ~90%-a már létező adat a ciklus dokumentumaiban — a te dolgod kigyűjteni, csonkítás nélkül átemelni és emberi végrehajtási sorrendbe rendezni.
 
 ---
+
+
+<!-- INCLUDE:shared/list-format.md -->
 
 ## Cheat sheet
 

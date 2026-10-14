@@ -30,3 +30,19 @@ _Ha a script nem futtatható, a farok kézzel, ugyanebben a sorrendben:_
 > ```
 > /as-write-code-plan input: @specs/cycle-NN-<cycle-name>/spec.md, ciklus: cycle-NN-<cycle-name>
 > ```
+
+**Ha visszaküldött tételt zártál le** (`spec-input-from-next.md`, NX5): a fázis saját mondata megnevezi a lezárt tételt és a küldőt; a `phase-commit.py`-t `--no-close`-szal hívod — a script farka a következő fázis parancsát adná, a visszaküldés után viszont a küldő folytat —, és a farkat kézzel adod, ugyanebben a sorrendben, a küldő parancsával:
+
+> *„A spec kész; a visszaküldött `Nnn` tételt (forrás: `<03a | 03b>`) lezártam. A küldő folytatja.”*
+
+```bash
+python3 <platform-scripts-mappa>/phase-commit.py --phase 02 --cycle specs/cycle-NN-<cycle-name> --no-close
+```
+
+> `Commit: <azonosító> — <üzenet>`
+> <doc-link:`/as-write-code-plan`|skills-and-agents#as-write-code-plan> · <doc-link:`/as-write-test-plan`|skills-and-agents#as-write-test-plan> — a küldőé
+> *Az új fázis megkezdése előtt mindenképpen futtass egy `/clear` parancsot a kontextus kiürítéséhez, majd használd a küldő parancsát (a kettő közül a tétel `forrás` mezője szerintit):*
+> ```
+> /as-write-code-plan input: @specs/cycle-NN-<cycle-name>
+> /as-write-test-plan input: @specs/cycle-NN-<cycle-name>
+> ```

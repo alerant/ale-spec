@@ -27,6 +27,7 @@ shared:
   - "shared/reopen-on-input.md"
   - "shared/drift.md"
   - "shared/subagent-missing.md"
+  - "shared/list-format.md"
 ---
 # 06 — Implementation
 <!-- INCLUDE:lang/output-language.md#output-language -->
@@ -43,6 +44,9 @@ We develop software in spec driven development. Development is broken into cycle
 This is **phase 6 (0–9)** of the process: 0-init · 1-cycles · 2-spec · 3-plan · 4-tasks · 5-analyze · **6-implement ←** · 7-validate · 8-doc-sync · 9-merge.
 
 ---
+
+
+<!-- INCLUDE:shared/list-format.md -->
 
 ## <field:f_prerequisite>
 

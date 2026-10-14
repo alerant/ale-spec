@@ -28,6 +28,7 @@ scripts:
   - "scripts/contract-guard.py — a gépi tábla helyben javított cellája tényleg mechanikus-e"
 shared:
   - "shared/drift.md"
+  - "shared/list-format.md"
 ---
 # 09 — Merge, deploy és dev-teszt (izolált út, PR nélkül)
 <!-- INCLUDE:lang/output-language.md#output-language -->
@@ -46,6 +47,9 @@ Ez a folyamat **9. fázisa (0–9)**: 0-init · 1-ciklusok · 2-spec · 3-plan �
 > **🔴 PR nélkül a ciklus a dev-teszttel zárul — és merge előtti tesztkör nincs.** Ez az út POC-ra, kísérleti vagy egyfejlesztős projektre való: a minőségi kapu a helyi `07` (a validálás), egy második tesztkör a beolvasztás előtt nem ad új információt. Ha a `conventions.md`-ben van **deploy-szekció** (`## <sec:cv_deploy>`), a ciklus a beolvasztás **előtt** a teszt-környezetre települ, és ott lefut a dev-teszt — az egyesített és léptetett ciklus-ágról, tehát pontosan azt méri, ami landol. Csak zöld dev-teszt után jön a beolvasztás; bukásnál a `main` **érintetlen**. Deploy-szekció nélkül a ciklus a verzió-léptetés után beolvad. Ha egy projekt több ellenőrzést kíván, a PR-es ág való neki (`PR submission: yes`).
 
 ---
+
+
+<!-- INCLUDE:shared/list-format.md -->
 
 ## <field:f_prerequisite>
 

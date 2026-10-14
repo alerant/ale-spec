@@ -29,6 +29,9 @@ Ha egy fázis vagy egy script megáll, a kimenete mindig három dolgot mond: **m
 | `/as-version --verify`: módosított vagy hiányzó keretfájl | Egy telepített keretfájlt helyben átírtak, vagy hiányzik. | A telepítő újrafuttatása (a helyi módosítás ütközésként jelenik meg — a telepítő megkérdezi). |
 | „A subagent nincs telepítve ezen a platformon” | A platform nem ismeri az ágens nevét — telepítési hiba. | A keret újratelepítése, majd a lépés újraindítása. |
 | „Python nem található” egy skill-parancsnál | A telepítéskor választott Python-parancs ma nem fut a gépen. | Próbáld `python3`-mal, `python`-nal, majd `py -3`-mal; tartósan a telepítő újrafuttatása javítja. |
+| A fázis-záró lépés commit nélkül megáll: egy sorba írt felsorolás | A ciklus egy dokumentumának új sorában egy bekezdésbe írt felsorolás áll (`(1) … (2) …`, `(a) … (b) …`, `1) … 2) …`); a régi sorokat a kapu nem nézi. | Bontsd a kiírt sorokat (`fájl:sor`) egymás alatti listává — számozott, ha a sorrend számít, különben `-`; táblacellában `<br>` —, és hívd újra a fázis-záró lépést. |
+| Egy tervezési fázis „kész”-t mondana, de egy későbbi fázis visszaküldött | Egy későbbi tervezési fázis hiányt talált a dokumentumában, és egy `*-input-from-next.md` fájlba írta (mi hiányzik, mire vár). | Futtasd a célfázist a küldő által kiírt paranccsal: újranyitja a dokumentumát, bedolgozza és lezárja a tételt, a záró üzenete a küldő parancsát adja. Az `/as-cycle-status` „Visszaküldve” sora is mutatja. A küldő félkész munkáját addig ne commitold és ne dobd el. |
+| A terv kapuja megáll egy nyitott visszaküldött tételen | Egy `*-input-from-next.md` tétel még nyitott — amíg a célfázis nem zárja le, a terv nem zárható. | A kimenet megnevezi a célfázist és a parancsát: futtasd azt. |
 
 ## Szójegyzék
 
@@ -63,6 +66,8 @@ A script-kimenetekben és a projektbe telepített fájlokban (a `conventions.md`
 | `RV1`, `SK1`, `TB1`–`TB3`, `RUN1` | a validálás kapuja | A review lezárhatósága; a kihagyott teszt nem bizonyíték; az üres vagy semmit nem ellenőrző teszt; minden kategória lefutott a körben. |
 | `VD9`, `VD10` | a validálás | A teszt-kategória `Típus`-a (`gyors` / `nehéz`) dönti el, mi fut a gyors körben. |
 | `IP1` | a fázisok közötti átadó fájlok | Az átadott tétel (`*-input-from-prev.md`) lezárása. |
+| `NX1`–`NX5` (`NX4`) | a tervezési fázisok, a terv kapuja | A visszaküldés: egy későbbi tervezési fázis a korábbi fázis dokumentumában talált hiányt a `*-input-from-next.md`-be írja, és a célfázis parancsát adja; `NX4`: amíg a tétel nyitott, a terv kapuja megáll. |
+| `LS1` | a tervezési és a validáló fázisok | Felsorolás a ciklus dokumentumaiban mindig egymás alatti lista; a fázis-záró commit az egy sorba írt felsorolásnál megáll. |
 | `RED1` | a hibajegy sablonja, a validálás | Minden `[RED]` taskhoz bukott futás kell — a reprodukáló teszt előbb bukik, a javítás után zöld. |
 | `DS2`–`DS25` | a doc-sync, `ds22-gate-check.py` | A dokumentáció-szinkron szabályai; `DS22` a konzisztencia-kapu. |
 | `TC1`–`TC13` (`TC1/a`, `TC1/c`, `TC10/b`) | `specs/test-conventions.md`, `tc8-gate-check.py` | A visszatérő teszt-elvárások regiszterének szabályai; `TC8` a kapuja. |

@@ -1447,6 +1447,164 @@ def _gate_issues(ctx):
     return done(ctx, problems)
 
 
+# ── list-format-check — felsorolások egymás alatt ────────────────────────────
+
+LF_TEXT = (
+    "# Terv\n\n"
+    "**Szint:** négy szint: (1) unit, (2) integráció, (3) e2e, (4) kézi.\n"   # 3: (1)…(4)
+    "- **Szint:** négy szint:\n  1. unit\n  2. integráció\n"                # 4–6: lista, rendben
+    "Két út: (a) gyors, (b) alapos.\n"                                     # 7: (a)(b)
+    "Lépések: 1) build 2) teszt\n"                                         # 8: 1)2)
+    "```\n(1) kódban (2) nem számít\n```\n"                               # 9–11
+    "hívd az `f(a)`-t és a `g(b)`-t; (a) önmagában\n"                      # 12: rendben
+    "lásd (a), (j); f(1) és f(2)\n"                                         # 13: rendben
+    "| eset | (a) x (b) y |\n|---|---|\n| másik | (a) x<br>(b) y |\n"      # 14: cella, 16: <br>
+    "- javaslat: (a), mert gyorsabb, mint a (b)\n"                          # 17
+    "- javaslat: (a), mert gyorsabb\n"                                      # 18: rendben
+)
+
+
+def _lf_lines(r):
+    return sorted(int(line.split(":")[1]) for line in (r.stdout or "").splitlines()
+                  if line.startswith("t.md:"))
+
+
+def _lf_series(ctx):
+    """A három jelölő-sorozat, a kódblokk, a `kód`, a táblacella és a `<br>`, a magányos és a
+    nem egymást követő jelölő; a teendő a kimenetben."""
+    problems = []
+    root = ctx.workdir / "lf"
+    root.mkdir(parents=True, exist_ok=True)
+    (root / "t.md").write_text(LF_TEXT, encoding="utf-8")
+    r = script(ctx, "list-format-check.py", "t.md", cwd=root)
+    expect(r, 1, "egymás alatti listává", problems=problems, label="találatok")
+    if _lf_lines(r) != [3, 7, 8, 14, 17]:
+        problems.append(f"a jelölt sorok: {_lf_lines(r)} (várt [3, 7, 8, 14, 17])")
+    r = script(ctx, "list-format-check.py", "t.md", "--lines", "t.md:4-6", "--lines", "t.md:9-13",
+               cwd=root)
+    expect(r, 0, problems=problems, label="--lines a rendben lévő sorokra")
+    r = script(ctx, "list-format-check.py", "t.md", "--lines", "t.md:17-18", cwd=root)
+    expect(r, 1, problems=problems, label="--lines a javaslat-sorokra")
+    if _lf_lines(r) != [17]:
+        problems.append(f"--lines 17-18: {_lf_lines(r)} (várt [17])")
+    return done(ctx, problems)
+
+
+def _lf_errors(ctx):
+    """`exit 2`: nem olvasható fájl, hibás tartomány; tiszta fájl `exit 0`."""
+    problems = []
+    root = ctx.workdir / "lf"
+    root.mkdir(parents=True, exist_ok=True)
+    (root / "ok.md").write_text("# Rendben\n\n- egy\n- kettő\n", encoding="utf-8")
+    expect(script(ctx, "list-format-check.py", "ok.md", cwd=root), 0, problems=problems, label="tiszta")
+    expect(script(ctx, "list-format-check.py", "nincs.md", cwd=root), 2, "nincs.md",
+           problems=problems, label="nem olvasható")
+    expect(script(ctx, "list-format-check.py", "ok.md", "--lines", "ok.md:5", cwd=root), 2,
+           "--lines", problems=problems, label="hibás tartomány")
+    return done(ctx, problems)
+
+
+def _pcm_list_format(ctx):
+    """A fázis-záró kapu csak az új sorokat méri: egy korábban commitolt egybeírt sor nem
+    állít meg, egy új igen (commit nélkül, a teendővel); a bontás után a commit átmegy."""
+    problems = []
+    root, c = _pcm_repo(ctx)
+    spec = root / c / "spec.md"
+    spec.write_text("# Spec\n\nRégi: (1) egy (2) kettő\n", encoding="utf-8")
+    git(root, "add", "-A")
+    git(root, "commit", "-q", "-m", "régi sor")
+    spec.write_text(spec.read_text(encoding="utf-8") + "\nÚj bekezdés, felsorolás nélkül.\n",
+                    encoding="utf-8")
+    r = _pcm(ctx, root, "--phase", "02", "--cycle", c)
+    if r.returncode != 0 or _subject(root) != "cycle-01: 02-spec":
+        problems.append(f"régi sor: rc={r.returncode} — {(r.stdout + r.stderr).strip()[-240:]}")
+    head = git(root, "rev-parse", "HEAD").stdout.strip()
+    spec.write_text(spec.read_text(encoding="utf-8") + "\n**Szint:** (1) unit, (2) e2e.\n",
+                    encoding="utf-8")
+    (root / c / "spec-questions.md").write_text("# K\n\n- [ ] K01 — Melyik? · (a) x · (b) y\n",
+                                               encoding="utf-8")
+    r = _pcm(ctx, root, "--phase", "02", "--cycle", c)
+    expect(r, 1, f"{c}/spec.md:", f"{c}/spec-questions.md:3", "phase-commit.py --phase 02",
+           problems=problems, label="új egybeírt sor")
+    if f"{c}/spec.md:3" in (r.stdout or ""):
+        problems.append("a régi (commitolt) sor is jelölve")
+    if git(root, "rev-parse", "HEAD").stdout.strip() != head:
+        problems.append("megállásnál commit készült")
+    text = spec.read_text(encoding="utf-8").replace("**Szint:** (1) unit, (2) e2e.",
+                                                    "**Szint:**\n\n1. unit\n2. e2e")
+    spec.write_text(text, encoding="utf-8")
+    (root / c / "spec-questions.md").write_text("# K\n\n- [ ] K01 — Melyik?\n  - (a) x\n  - (b) y\n",
+                                               encoding="utf-8")
+    r = _pcm(ctx, root, "--phase", "02", "--cycle", c)
+    if r.returncode != 0 or _subject(root) != "cycle-01: 02-spec" \
+            or git(root, "rev-parse", "HEAD").stdout.strip() == head:
+        problems.append(f"a bontás után: rc={r.returncode} — {(r.stdout + r.stderr).strip()[-240:]}")
+    return done(ctx, problems)
+
+
+# ── a visszaküldés gépi őre (`NX4`) ───────────────────────────────────────────
+
+NX_SPEC = ("# Cycle 01 — visszaküldött tételek\n\n"
+           "- [{m}] N01 — forrás: 03b (teszt-terv), 2026-10-14 · célfázis: 02{note}\n"
+           "  - **Mi hiányzik:**\n    - a `DoD-07`-hez nincs teszteset\n")
+NX_PLAN = ("# Cycle 01 — visszaküldött tételek\n\n"
+           "- [ ] N01 — forrás: 04 (feladatlista), 2026-10-14 · célfázis: 03b\n"
+           "  - **Mi hiányzik:**\n    - a `TS-02` futtatási sora\n")
+
+
+def _nx_state(ctx):
+    """A `03b` utáni kiinduló állapot (hu) klónja: a terv mindkét kapuja zöld."""
+    root = ctx.workdir / "proj"
+    git(ctx.workdir, "clone", "-q", "-b", "feature/cycle-01-slugify",
+        str(ROOT / "tests" / "states" / "after-03b" / "hu.bundle"), str(root))
+    return root, "specs/cycle-01-slugify"
+
+
+def _ag_send_back(ctx):
+    """`NX4`: a nyitott, a `02`-nek szóló tétel minden terv-módban megállít, a parancs a
+    kimenetben; a lezárt tétel nem; a `03b`-nek szóló nyitott tétel mellett a
+    `--plan-code-only` átmegy (a `03b` belépője), a `--plan-only` megáll."""
+    problems = []
+    root, c = _nx_state(ctx)
+    r = script(ctx, "analyze-gate-check.py", c, "--plan-only", cwd=root)
+    expect(r, 0, problems=problems, label="kiinduló állapot")
+    (root / c / "spec-input-from-next.md").write_text(NX_SPEC.format(m=" ", note=""), encoding="utf-8")
+    for mode in ("--plan-code-only", "--plan-only"):
+        r = script(ctx, "analyze-gate-check.py", c, mode, cwd=root)
+        expect(r, 1, "NX4", "N01", "/as-write-spec cycle-01-slugify", problems=problems,
+               label=f"nyitott, célfázis 02 ({mode})")
+    (root / c / "spec-input-from-next.md").write_text(
+        NX_SPEC.format(m="x", note=" → beépítve: spec.md"), encoding="utf-8")
+    r = script(ctx, "analyze-gate-check.py", c, "--plan-only", cwd=root)
+    expect(r, 0, problems=problems, label="lezárt tétel")
+    (root / c / "plan-input-from-next.md").write_text(NX_PLAN, encoding="utf-8")
+    r = script(ctx, "analyze-gate-check.py", c, "--plan-code-only", cwd=root)
+    expect(r, 0, problems=problems, label="03b-nek szóló tétel, --plan-code-only")
+    r = script(ctx, "analyze-gate-check.py", c, "--plan-only", cwd=root)
+    expect(r, 1, "NX4", "/as-write-test-plan input: @specs/cycle-01-slugify", problems=problems,
+           label="03b-nek szóló tétel, --plan-only")
+    return done(ctx, problems)
+
+
+def _cs_send_back(ctx):
+    """A `cycle-status.py` a nyitott visszaküldött tételt kiírja (a konzolon és a `--write`
+    fájlban), a célfázis parancsával; a lezártat nem."""
+    problems = []
+    root, c = _nx_state(ctx)
+    (root / c / "plan-input-from-next.md").write_text(NX_PLAN, encoding="utf-8")
+    (root / c / "spec-input-from-next.md").write_text(
+        NX_SPEC.format(m="x", note=" → beépítve: spec.md"), encoding="utf-8")
+    r = script(ctx, "cycle-status.py", c, cwd=root)
+    expect(r, 0, "Visszaküldve", "/as-write-test-plan input: @specs/cycle-01-slugify",
+           problems=problems, label="konzol")
+    r = script(ctx, "cycle-status.py", c, "--write", cwd=root)
+    text = (root / c / "cycle-status.md").read_text(encoding="utf-8")
+    lines = [ln for ln in text.splitlines() if ln.startswith("**Visszaküldve:**")]
+    if r.returncode != 0 or len(lines) != 1 or "célfázis: 03b" not in lines[0]:
+        problems.append(f"--write: rc={r.returncode}, a sorok: {lines}")
+    return done(ctx, problems)
+
+
 CASES = [
     ("main-ahead-check/old-format-add-cycles", _mac_old_format("as-add-cycles")),
     ("main-ahead-check/old-format-merge", _mac_old_format("as-merge")),
@@ -1509,12 +1667,17 @@ CASES = [
     ("main-ahead-check/small-change", _sc_entry),
     ("install/python-prefix", _python_prefix),
     ("encoding/cp1252", _cp1252),
+    ("list-format-check/series", _lf_series),
+    ("list-format-check/errors", _lf_errors),
+    ("phase-commit/list-format", _pcm_list_format),
+    ("analyze-gate-check/send-back", _ag_send_back),
+    ("cycle-status/send-back", _cs_send_back),
 ]
 
 
 # A `T0/completeness` ezek esetét kéri számon (a script neve = az eset első tagja).
 REQUIRED_SCRIPT_CASES = ("main-ahead-check", "git-preflight", "cycle-open", "phase-commit", "round-log",
-                         "small-change-check")
+                         "small-change-check", "list-format-check")
 
 
 def cases():

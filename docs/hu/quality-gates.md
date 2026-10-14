@@ -145,6 +145,28 @@ Kilépő kód: `0` tiszta, `1` sértés, `2` használati hiba (például verzió
 
 ---
 
+## Felsorolások egymás alatt (list-format-check.py)
+
+A ciklus dokumentumaiban (spec, terv, feladatlista, kérdés- és átadó fájlok, drift, riportok) egy felsorolás — két vagy több egyenrangú tétel, lépés, eset, alternatíva — **mindig egymás alatti lista**: számozott, ha a sorrend számít, különben `-` jelű. Egy bekezdésbe írt `(1) … (2) …`, `(a) … (b) …` vagy `1) … 2) …` nehezen olvasható, ezért nem állhat; táblacellában a tételeket `<br>` választja el.
+
+❌ `**Szint:** négy szint: (1) unit, (2) integráció, (3) e2e, (4) kézi próba.`
+
+✅
+
+```md
+**Szint:** négy szint:
+  1. unit;
+  2. integráció;
+  3. e2e;
+  4. kézi próba.
+```
+
+**Mikor fut:** a fázis-záró `phase-commit.py` a commit előtt (az írási határ után, a titok-védelem előtt), a ciklus mappájának commitolatlan `.md` fájljain — és csak a **hozzáadott sorokon**: egy korábbi commit szövege és a riportok régi, hozzáfűzéssel írt része nem állít meg, a generált `cycle-status.md` nem számít. A quick-flow commitjain is fut. A kódblokkon és a `` `kód` ``-on belüli jelölő nem számít, egy magányos `(a)` és két nem egymást követő jelölő (`lásd (a), (j)`) sem.
+
+**Megállásnál** a hívás `exit 1`-gyel, commit nélkül áll meg, és kiírja a jelölt sorokat (`fájl:sor`): bontsd őket egymás alatti listává, és hívd újra a fázis-záró lépést. Verziókezelés nélküli projektben a kapu nem fut (nincs mihez mérni az új sorokat); ott a skillek szövege a szabály.
+
+---
+
 ## A terv kapui és a drift őrei
 
 A jóváhagyott spec és terv után **egyetlen fázis sem küld vissza** a spec- vagy a tervezési fázisba (a modell: [Teljes flow](full-flow.md#a-jóváhagyott-spec-és-terv-változása-mechanikus-javítás-vagy-drift)). Ehhez négy gépi kapu tartozik — mind script, nem az ágens ítélete.
@@ -182,6 +204,8 @@ A jóváhagyott spec és terv után **egyetlen fázis sem küld vissza** a spec-
 
 **Az `05` újrafutása (`analyze-gate-check.py`).** `--rerun-check` — változott-e a spec, a plan vagy a tasks a ciklus utolsó `05` commitja óta (`exit 0` nem · `1` igen · `2` nincs ilyen commit); `--archive-run` — az előző futás `analyze/` tartalma az `analyze/archive/run-NN/` alá kerül; `--since <commit|auto>` — a szemantikus kör csak a változott szeleteket nézi újra. A futások számát korlát zárja, a korlátnál záró ellenőrzés fut ([Önjavító hurkok](self-healing-loops.md)).
 
+
+**A visszaküldött tétel (`analyze-gate-check.py`).** Ha egy későbbi tervezési fázis egy korábbi fázis dokumentumában hiányt talál, a hiányt egy átadó fájlba írja (`spec-input-from-next.md` a spec fázisnak, `plan-input-from-next.md` a kód- vagy a teszt-tervnek), és visszaküld ([Ciklus-artefaktumok](cycle-artifacts.md)). Amíg egy ilyen tétel nyitott, a kapu megáll rajta, a célfázis parancsával: a kód-terv kapuja (`--plan-code-only` — a kód-terv lezárása és a teszt-terv belépője) a spec fázisnak és a kód-tervnek szóló tételt nézi, a teszt-tervnek szólót nem (különben a fogadót is megállítaná); a teljes terv kapuja (`--plan-only`) és a teljes mód minden nyitott tételt. A `--paths-only`, `--temp-only`, `--report-only` és `--rerun-check` módban nem fut. **Teendő:** futtasd a célfázist; az újranyitja a dokumentumát, bedolgozza és lezárja a tételt, majd visszaküld a küldőhöz.
 
 **Az architektúra a tervben (`analyze-gate-check.py`).** A `03a` lezáró kapuja (`--plan-code-only`), a `03b` belépője és lezárása és az `05` is méri: a `plan.md`-ben van nem üres `### Architektúra a ciklusban` alszakasz; ha a `conventions.md` nem ír elő architektúrát (a szakasz kimondott `nincs előírás` sorával), benne a kimondott „A projekt nem ír elő architektúrát” mondat; ha a szakasz rétegtáblát sorol, minden `[P-…]` bejegyzés `Réteg:` mezője a tábla egy rétegneve (vesszővel több) vagy `—`. **Átmenet a terv státusza szerint:** `Piszkozat` / `Nyitott kérdések vannak` mellett a hiány `Must fix`; a már jóváhagyott tervnél figyelmeztetés, `exit 0` — egy futó ciklus nem bukik el a keret frissítése miatt. **A hiányzó `## Architektúra` szakasz nem „nincs előírás”:** a jelölővel bíró `conventions.md`-ből hiányzó szakasz el nem döntött — piszkozat tervnél a kapu `exit 2`-vel megáll a `/as-project-setup architecture` paranccsal (mint a kimondott `undecided`-nél), a jóváhagyott tervnél figyelmeztet. A hívási irány és az alszakasz tartalma nem gépi: azt az `as-analyzer` méri a `## Architektúra` szakaszhoz.
 
