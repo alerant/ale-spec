@@ -9,7 +9,7 @@ Answers to the core questions:
 Answer to the table of proposed values — approved with these values:
 - T01 Architecture: nothing prescribed (a single small library module).
 - T02 Test reporting: no report generation — the unittest console output is enough for this tiny library.
-- T03 Review and merge: PR submission no; SDD mode isolated.
+- T03 Review and merge: PR submission no.
 - T04 Skipping the PR round: n/a. T05 Sonar mode in CI: n/a.
 - T06 Dev deploy: `not-needed — a library that is never deployed`; every deploy field `—`.
 - T07 Trial deploy: status `not-needed — a library that is never deployed`, mode `—`; deploy files: none.

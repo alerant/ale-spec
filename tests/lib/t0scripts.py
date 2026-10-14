@@ -11,6 +11,7 @@ hívása).
 
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -25,7 +26,7 @@ GIT_ENV = {"GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@t", "GIT_COMMITTER_NAM
 
 # ── a minta-`conventions.md` darabjai ────────────────────────────────────────
 
-MARKER = "**Konvenciók formátuma:** 3\n\n"
+MARKER = "**Konvenciók formátuma:** 4\n\n"
 GIT = "## Git és branching konvenciók\n\n- **Verziókezelő:** git\n- **Fő branch:** `main`\n" \
       "- **Branch-elnevezési stratégia (BD8):** `feature/cycle-NN-<name>`\n\n"
 NO_VCS = "## Git és branching konvenciók\n\n- **Verziókezelő:** NINCS verziókezelő (se GIT, se más), " \
@@ -121,10 +122,139 @@ def _mac_old_format(skill, env=None):
 
 def _mac_format_2(ctx):
     """A `2`-es jelölő (a régi Sonar-mezők alakja) régi formátum: a belépő a `frissítés`-re küld."""
-    root = project(ctx, conventions().replace("formátuma:** 3", "formátuma:** 2"))
+    root = project(ctx, set_marker(conventions(), 2))
     r = script(ctx, "main-ahead-check.py", "--skill", "as-write-spec", cwd=root)
     problems = []
     expect(r, 1, "/as-project-setup frissítés", "`2`", problems=problems, label="jelölő 2")
+    return done(ctx, problems)
+
+
+def _mac_format_3(ctx):
+    """A `3`-as jelölő (a kategória-oszlop nélküli riport-tábla alakja) régi formátum: a
+    belépő a `frissítés`-re küld."""
+    root = project(ctx, set_marker(conventions(), 3))
+    r = script(ctx, "main-ahead-check.py", "--skill", "as-write-spec", cwd=root)
+    problems = []
+    expect(r, 1, "/as-project-setup frissítés", "`3`", problems=problems, label="jelölő 3")
+    return done(ctx, problems)
+
+
+# ── report-gate-check — a riport-tábla a futtatási kategóriákhoz kötve ──────
+
+RG_HEAD = ("## Teszt-riportolás\n\n**Riport-generálás kötelező:** igen\n**Artefaktum-útvonal alapja:** kör-mappa\n"
+           "**Riport-fázisok:** validate, dev-test\n\n")
+RG_TABLE = ("| Teszt-kategória | Futtatási kategóriák | Eszköz | Riport-generáló parancs | Artefaktum a kör-mappában |\n"
+            "|---|---|---|---|---|\n"
+            "| Unit | unit | pytest | `pytest --html=unit-report.html` | `unit-report.html` |\n"
+            "| Lefedettség | unit | coverage.py | `coverage html` | `coverage/` |\n"
+            "| Lefedettség (lcov) | unit | coverage.py | `coverage lcov` | `lcov.info` |\n"
+            "| E2E | rest-e2e-remote | pytest | `pytest e2e --html=e2e-report.html` | `e2e-report.html` |\n\n")
+RG_OLD_TABLE = ("| Teszt-kategória | Eszköz | Riport-generáló parancs | Artefaktum a kör-mappában |\n|---|---|---|---|\n"
+                "| Unit | pytest | `pytest --html=unit-report.html` | `unit-report.html` |\n\n")
+RG_CYCLE = "specs/cycle-01-x"
+
+
+def _rg_project(ctx, table=RG_TABLE, marker=None):
+    conv = conventions(rest=REST.replace("## Teszt-riportolás\n\nnincs előírás\n\n", RG_HEAD + table))
+    root = project(ctx, set_marker(conv, marker) if marker else conv, vcs=False, cycle="cycle-01-x")
+    return root
+
+
+def _rg_round(root, folder, ran, files=None):
+    """Egy kör mappája: `results.json` (a lefutott / `NOT_RUN` kategóriákkal, a kezdete egy perccel
+    korábban) és a fájlok {út: tartalom}."""
+    import time
+    d = root / RG_CYCLE / "test-report" / folder
+    d.mkdir(parents=True, exist_ok=True)
+    (d / "results.json").write_text(json.dumps({"started_at": time.time() - 60, "results": [
+        {"kategoria": k, "status": s} for k, s in ran.items()]}), encoding="utf-8")
+    for rel, text in (files or {}).items():
+        f = d / rel
+        f.parent.mkdir(parents=True, exist_ok=True)
+        f.write_text(text, encoding="utf-8")
+    return d
+
+
+def _rg(ctx, root, folder):
+    return script(ctx, "report-gate-check.py", "conventions.md", RG_CYCLE,
+                  "--report-subdir", f"test-report/{folder}", cwd=root)
+
+
+def _rg_remote_only(ctx):
+    """A jelentés esete: a dev-tesztben csak egy távoli kategória futott — a unit- és a
+    lefedettségi sor kihagyva, okkal, `exit 0` (régen: `exit 1`, a hiányzó unit-riporttal)."""
+    root = _rg_project(ctx)
+    _rg_round(root, "dev-test", {"rest-e2e-remote": "PASS", "unit": "NOT_RUN"},
+              {"e2e-report.html": "<html>dev 1</html>"})
+    r = _rg(ctx, root, "dev-test")
+    problems = []
+    expect(r, 0, "kihagyva", "unit", "e2e-report.html", problems=problems, label="csak távoli kategória")
+    _rg_round(root, "validate/round-01", {"rest-e2e-remote": "NOT_RUN"})
+    r = _rg(ctx, root, "validate/round-01")
+    expect(r, 0, "egyik sor sem kötelező", problems=problems, label="nincs kötelező sor")
+    return done(ctx, problems)
+
+
+def _rg_missing_ran(ctx):
+    """Egy lefutott kategória (`ENV` is lefutott) hiányzó artefaktuma `exit 1`, és a bukás
+    szövege nem kér másolást."""
+    root = _rg_project(ctx)
+    _rg_round(root, "dev-test", {"rest-e2e-remote": "PASS", "unit": "ENV"},
+              {"e2e-report.html": "<html>dev</html>", "coverage/index.html": "<html>c</html>",
+               "lcov.info": "TN:\n"})
+    r = _rg(ctx, root, "dev-test")
+    problems = []
+    expect(r, 1, "unit-report.html", "NE másold", problems=problems, label="hiányzó unit-riport")
+    if "másold az artefaktumot" in (r.stdout or ""):
+        problems.append("a bukás szövege másolást kér")
+    return done(ctx, problems)
+
+
+def _rg_copy(ctx):
+    """`MÁSOLAT`: a `validate/round-02` egyfájlos HTML-riportja és HTML-es mappája bájtra azonos
+    másolatként a `dev-test/`-ben → `exit 1`; az azonos, HTML nélküli `lcov.info` nem bukás; a
+    vizsgált mappa saját köréből (`dev-test/round-03/`) a tetejére került azonos fájl sem."""
+    root = _rg_project(ctx)
+    same = {"unit-report.html": "<html>unit 2026-10-14 10:00</html>",
+            "coverage/index.html": "<html>cov 10:00</html>", "coverage/app.js": "x()",
+            "lcov.info": "TN:\nSF:a.py\nend_of_record\n"}
+    _rg_round(root, "validate/round-02", {"unit": "PASS"}, same)
+    _rg_round(root, "dev-test", {"unit": "PASS", "rest-e2e-remote": "NOT_RUN"}, same)
+    r = _rg(ctx, root, "dev-test")
+    problems = []
+    expect(r, 1, "MÁSOLAT", "unit-report.html", "coverage/", problems=problems, label="kimásolt HTML-riport")
+    if "lcov.info (MÁSOLAT)" in (r.stdout or ""):
+        problems.append("az azonos, HTML nélküli `lcov.info` MÁSOLAT lett")
+    own = {"unit-report.html": "<html>unit dev 11:00</html>", "coverage/index.html": "<html>cov 11:00</html>",
+           "coverage/app.js": "x()", "lcov.info": "TN:\nSF:a.py\nend_of_record\n"}
+    _rg_round(root, "dev-test", {"unit": "PASS", "rest-e2e-remote": "NOT_RUN"}, own)
+    (root / RG_CYCLE / "test-report" / "dev-test" / "round-03").mkdir(parents=True, exist_ok=True)
+    (root / RG_CYCLE / "test-report" / "dev-test" / "round-03" / "unit-report.html").write_text(
+        own["unit-report.html"], encoding="utf-8")
+    r = _rg(ctx, root, "dev-test")
+    expect(r, 0, "lcov.info", problems=problems, label="saját riport, azonos lcov, saját kör")
+    return done(ctx, problems)
+
+
+def _rg_no_results(ctx):
+    """`results.json` nélkül a futás bizonyítéka hiányzik → `exit 1`, a hiány okával."""
+    root = _rg_project(ctx)
+    d = root / RG_CYCLE / "test-report" / "dev-test"
+    d.mkdir(parents=True)
+    (d / "unit-report.html").write_text("<html>u</html>", encoding="utf-8")
+    r = _rg(ctx, root, "dev-test")
+    problems = []
+    expect(r, 1, "results.json", "run-tests.py", problems=problems, label="results.json nélkül")
+    return done(ctx, problems)
+
+
+def _rg_old_table(ctx):
+    """A régi, kategória-oszlop nélküli tábla `exit 2`, a `frissítés` paranccsal."""
+    root = _rg_project(ctx, table=RG_OLD_TABLE, marker=3)
+    _rg_round(root, "dev-test", {"unit": "PASS"}, {"unit-report.html": "<html>u</html>"})
+    r = _rg(ctx, root, "dev-test")
+    problems = []
+    expect(r, 2, "Futtatási kategóriák", "/as-project-setup frissítés", problems=problems, label="régi tábla")
     return done(ctx, problems)
 
 
@@ -512,73 +642,141 @@ def _ci_skip_undecided(ctx):
     return done(ctx, problems)
 
 
+def _ce_setup(ctx, problems, name, conv, sonar_mode="local"):
+    """Egy központosított, telepített (`claude`, hu-hu) projekt a CI-belépő `--dry-run`-jához:
+    (gyökér, PATH a hamis `podman` / `docker`-rel). A `conv` a `conventions.md` szövege."""
+    from . import layout
+    from .matrix import Combo
+    root = ctx.workdir / name
+    root.mkdir(parents=True, exist_ok=True)
+    (root / "conventions.md").write_text(conv, encoding="utf-8")
+    (root / ".alespec-env").mkdir(exist_ok=True)
+    (root / ".alespec-env" / "sonar.env").write_text(
+        SONAR_ENV.replace("SONAR_MODE=local", "SONAR_MODE=" + sonar_mode), encoding="utf-8")
+    (root / "specs").mkdir(parents=True, exist_ok=True)
+    (root / "specs" / "roadmap.md").write_text("# Roadmap\n", encoding="utf-8")
+    git(root, "init", "-q", "-b", "main")
+    git(root, "add", "-A")
+    git(root, "commit", "-q", "-m", "init")
+    bare = ctx.workdir / f"{name}.git"
+    subprocess.run(["git", "init", "-q", "--bare", "-b", "main", str(bare)], check=True)
+    git(root, "remote", "add", "origin", str(bare))
+    git(root, "push", "-q", "origin", "main")
+    git(root, "switch", "-q", "-c", "feature/cycle-01-x")
+    (root / "specs" / "cycle-01-x").mkdir(parents=True, exist_ok=True)
+    (root / "specs" / "cycle-01-x" / "plan.md").write_text("# Terv\n", encoding="utf-8")
+    res = layout.install(Combo("claude", "hu", "hu"), root,
+                         extra_args=["--sdd-mode", "centralized", "--ci-agent", "claude-code"])
+    if res.returncode != 0:
+        problems.append(f"{name}: a telepítés bukott (rc={res.returncode})")
+    git(root, "add", "-A")
+    git(root, "commit", "-q", "-m", "keret")
+    git(root, "push", "-q", "origin", "feature/cycle-01-x")
+    bin_dir = ctx.workdir / f"{name}-bin"
+    bin_dir.mkdir(exist_ok=True)
+    for runner in ("podman", "docker"):
+        f = bin_dir / runner
+        f.write_text("#!/bin/sh\nexit 1\n", encoding="utf-8")
+        f.chmod(0o755)
+    return root, f"{bin_dir}{os.pathsep}{os.environ.get('PATH', '')}"
+
+
+def _ce_run(ctx, root, path, *args, **extra):
+    """A CI-belépő `--dry-run`-ja (a `CE-PRE` után kilép), a futtató titkai nélkül."""
+    env = {k: v for k, v in os.environ.items() if not k.startswith(("SONAR_", "AS_"))}
+    env.update(GIT_ENV, PATH=path, AS_HEAD_REF="feature/cycle-01-x", AS_BASE_REF="main",
+               AS_PROVIDER="github", GH_TOKEN="t0", ANTHROPIC_API_KEY="t0", **extra)
+    return ctx.run(["bash", str(root / ".ci" / "ci-run-review-merge.sh"), *args, "--dry-run"],
+                   cwd=root, env=env, stdin_devnull=True, timeout=300)
+
+
+def _ce_conv(cycle, ci):
+    return (sonar_conv(cycle, ci, sdd="centralized", static=SONAR_ROW.format(cmd=SCAN))
+            .replace("**PR submission:** no", "**PR submission:** yes"))
+
+
 def _ci_pre_sonar(ctx):
     """A CI-belépő `CE-PRE`-je a futás effektív Sonar-módja szerint: a CI-ben a
     `Sonar mode in CI: remote` hiányzó változója a nevével és a GitHub-helyével áll meg (a
     `.alespec-env/` `127.0.0.1`-e nem segít), `local`-nál a konténer-ág fut; `--local` alatt
-    a ciklus-mező (`none`) dönt, a CI-változókat nem kéri."""
-    from . import layout
-    from .matrix import Combo
+    a ciklus-mező (`none`) dönt, a CI-változókat nem kéri. A mai jelölőn a formátum-próba
+    `✓` sora is kiíródik."""
     problems = []
-
-    def setup(name, cycle, ci):
-        root = ctx.workdir / name
-        root.mkdir(parents=True, exist_ok=True)
-        (root / "conventions.md").write_text(
-            sonar_conv(cycle, ci, sdd="centralized", static=SONAR_ROW.format(cmd=SCAN))
-            .replace("**PR submission:** no", "**PR submission:** yes"), encoding="utf-8")
-        (root / ".alespec-env").mkdir(exist_ok=True)
-        (root / ".alespec-env" / "sonar.env").write_text(
-            SONAR_ENV.replace("SONAR_MODE=local", "SONAR_MODE=" + cycle.split()[0]), encoding="utf-8")
-        (root / "specs").mkdir(parents=True, exist_ok=True)
-        (root / "specs" / "roadmap.md").write_text("# Roadmap\n", encoding="utf-8")
-        git(root, "init", "-q", "-b", "main")
-        git(root, "add", "-A")
-        git(root, "commit", "-q", "-m", "init")
-        bare = ctx.workdir / f"{name}.git"
-        subprocess.run(["git", "init", "-q", "--bare", "-b", "main", str(bare)], check=True)
-        git(root, "remote", "add", "origin", str(bare))
-        git(root, "push", "-q", "origin", "main")
-        git(root, "switch", "-q", "-c", "feature/cycle-01-x")
-        (root / "specs" / "cycle-01-x").mkdir(parents=True, exist_ok=True)
-        (root / "specs" / "cycle-01-x" / "plan.md").write_text("# Terv\n", encoding="utf-8")
-        res = layout.install(Combo("claude", "hu", "hu"), root,
-                             extra_args=["--sdd-mode", "centralized", "--ci-agent", "claude-code"])
-        if res.returncode != 0:
-            problems.append(f"{name}: a telepítés bukott (rc={res.returncode})")
-        git(root, "add", "-A")
-        git(root, "commit", "-q", "-m", "keret")
-        git(root, "push", "-q", "origin", "feature/cycle-01-x")
-        bin_dir = ctx.workdir / f"{name}-bin"
-        bin_dir.mkdir(exist_ok=True)
-        for runner in ("podman", "docker"):
-            f = bin_dir / runner
-            f.write_text("#!/bin/sh\nexit 1\n", encoding="utf-8")
-            f.chmod(0o755)
-        return root, f"{bin_dir}{os.pathsep}{os.environ.get('PATH', '')}"
-
-    def run(root, path, *args, **extra):
-        env = {k: v for k, v in os.environ.items() if not k.startswith(("SONAR_", "AS_"))}
-        env.update(GIT_ENV, PATH=path, AS_HEAD_REF="feature/cycle-01-x", AS_BASE_REF="main",
-                   AS_PROVIDER="github", GH_TOKEN="t0", ANTHROPIC_API_KEY="t0", **extra)
-        return ctx.run(["bash", str(root / ".ci" / "ci-run-review-merge.sh"), *args, "--dry-run"],
-                       cwd=root, env=env, stdin_devnull=True, timeout=300)
-
-    root, path = setup("ce-remote", "local", "remote")
-    r = run(root, path, AS_PR_ID="7")
+    root, path = _ce_setup(ctx, problems, "ce-remote", _ce_conv("local", "remote"), "local")
+    r = _ce_run(ctx, root, path, AS_PR_ID="7")
     expect(r, 2, "`SONAR_HOST_URL`", "`SONAR_PROJECT_KEY`", "`SONAR_TOKEN`",
            "Settings → Secrets and variables → Actions", problems=problems, label="CI remote, változók nélkül")
     if any("127.0.0.1" in ln for ln in ((r.stdout or "") + (r.stderr or "")).splitlines() if "Sonar" in ln):
         problems.append("CI remote: a Sonar-sorban a `127.0.0.1`")
-    r = run(root, path, "--local")
+    r = _ce_run(ctx, root, path, "--local")
     expect(r, 2, "Sonar (local)", problems=problems, label="--local, ciklus local")
     if "SONAR_HOST_URL" in (r.stdout or "") + (r.stderr or ""):
         problems.append("--local: a CI-változókat kéri")
-    root, path = setup("ce-local", "none — a felhasználó utasítása, 2026-10-14", "local")
-    r = run(root, path, AS_PR_ID="7")
+    root, path = _ce_setup(ctx, problems, "ce-local",
+                           _ce_conv("none — a felhasználó utasítása, 2026-10-14", "local"), "none")
+    r = _ce_run(ctx, root, path, AS_PR_ID="7")
     expect(r, 2, "Sonar (local)", "Sonar mode in CI: none", problems=problems, label="CI local")
-    r = run(root, path, "--local")
-    expect(r, 0, "Sonar mode in cycle: none", problems=problems, label="--local, ciklus none")
+    r = _ce_run(ctx, root, path, "--local")
+    expect(r, 0, "Sonar mode in cycle: none", "✓ a conventions.md formátuma:", problems=problems,
+           label="--local, ciklus none")
+    return done(ctx, problems)
+
+
+def set_marker(text, value):
+    """A formátum-jelölő KIFEJEZETT értékre (a jelölő-sorra illesztve, nem a mai `MARKER`
+    szövegének cseréjével — így egy későbbi jelölő-váltás után sem válik csendben zölddé)."""
+    out, n = re.subn(r"(\*\*Konvenciók formátuma:\*\*)[ \t]*\d+", lambda m: f"{m.group(1)} {value}", text)
+    assert n == 1, "a minta jelölő-sora nem található"
+    return out
+
+
+def _ci_pre_format(ctx):
+    """A `CE-PRE` első próbája a `conventions.md` formátum-jelölője: régi (`2`-es, `3`-as) jelölőn a
+    `--dry-run` és a `--local --dry-run` is `exit 2`-vel áll meg, a CI-re szabott szöveggel és
+    a `frissítés` teendőjével — az ágens nem indul."""
+    problems = []
+    conv = _ce_conv("none — a felhasználó utasítása, 2026-10-14", "none")
+    root, path = _ce_setup(ctx, problems, "ce-fmt", set_marker(conv, 2), "none")
+    runs = [("CI, jelölő 2", (), {"AS_PR_ID": "7"}, 2), ("--local, jelölő 2", ("--local",), {}, 2),
+            ("CI, jelölő 3", (), {"AS_PR_ID": "7"}, 3)]
+    for label, args, extra, marker in runs:
+        if marker == 3:
+            (root / "conventions.md").write_text(set_marker(conv, 3), encoding="utf-8")
+            git(root, "commit", "-q", "-am", "jelölő 3")
+            git(root, "push", "-q", "origin", "feature/cycle-01-x")
+        r = _ce_run(ctx, root, path, *args, **extra)
+        expect(r, 2, "✗ a `conventions.md` régi formátumú", f"`{marker}`", "/as-project-setup frissítés",
+               "push a PR ágára", problems=problems, label=label)
+        text = (r.stdout or "") + (r.stderr or "")
+        if "a fázis itt megáll" in text or "egy táblában mutatom" in text:
+            problems.append(f"{label}: a helyi skillnek szóló szöveg került a CI-naplóba")
+    return done(ctx, problems)
+
+
+def _mac_format_only(ctx):
+    """`--format-only`: önálló mód, kivétel nélkül csak a jelölő — régi (`2`, `3`) `exit 1` a CI-re
+    szabott szöveggel, a mai (`4`) `exit 0` és a jelölő értéke, előrement fő ág és `undecided`
+    mező mellett is; `conventions.md` nélkül `exit 2`."""
+    problems = []
+    base = conventions(pr="undecided")
+    root = project(ctx, set_marker(base, 2), remote=True, branch="feature/cycle-01-x")
+    r = script(ctx, "main-ahead-check.py", "--format-only", cwd=root)
+    expect(r, 1, "régi formátumú", "`2`", "/as-project-setup frissítés", problems=problems, label="jelölő 2")
+    if "a fázis itt megáll" in (r.stdout or ""):
+        problems.append("jelölő 2: a helyi skillnek szóló szöveg")
+    (root / "conventions.md").write_text(set_marker(base, 3), encoding="utf-8")
+    r = script(ctx, "main-ahead-check.py", "--format-only", cwd=root)
+    expect(r, 1, "régi formátumú", "`3`", "/as-project-setup frissítés", problems=problems, label="jelölő 3")
+    (root / "conventions.md").write_text(set_marker(base, 4), encoding="utf-8")
+    git(root, "switch", "-q", "main")
+    git(root, "commit", "-q", "--allow-empty", "-m", "előre")
+    git(root, "push", "-q", "origin", "main")
+    git(root, "switch", "-q", "feature/cycle-01-x")
+    r = script(ctx, "main-ahead-check.py", "--format-only", cwd=root)
+    expect(r, 0, "4", problems=problems, label="jelölő 4, előrement fő ág, undecided mező")
+    (root / "conventions.md").unlink()
+    r = script(ctx, "main-ahead-check.py", "--format-only", cwd=root)
+    expect(r, 2, "conventions.md", problems=problems, label="conventions.md nélkül")
     return done(ctx, problems)
 
 
@@ -1075,7 +1273,7 @@ def _pcm_request_file(ctx):
 
 # ── alespec-issue — az ügyféladat-szűrés (`scan --strict`, a `send` kapuja) ───
 
-ISSUE_CONV = ("# K\n\n**Konvenciók formátuma:** 3\n\n## Ale-spec hibajelentés\n\n"
+ISSUE_CONV = ("# K\n\n**Konvenciók formátuma:** 4\n\n## Ale-spec hibajelentés\n\n"
               "**Hibajelentés célja:** `{target}`\n**Projekt-kód:** PRJ-42\n{terms}"
               "**Hibajelentés parancs:** cp {{file}} ../sent-issue.md\n")
 ISSUE_FULL = ("# A keret elakadt az apps/acme-bank/login modulon\n\n**Érintett ciklus:** cycle-03-login\n"
@@ -1934,6 +2132,61 @@ def _gate_issues(ctx):
     return done(ctx, problems)
 
 
+
+def _gate_release_issues(ctx):
+    """`improvement-gate.py release-issues <címke>`: a `<címke>..main` tartományban beolvasztott
+    (`Master merge kész`) körök `Forrás:` URL-jei, `<URL>\t<lista>` soronként; a címke előtt
+    beolvasztott, a forrás nélküli és a be nem olvasztott kör kimarad; hibás `Forrás:` elem →
+    `exit 1`; ismeretlen címke → `exit 2`."""
+    root = ctx.workdir / "repo"
+    cyc = root / "improvements" / "improvement-cycles"
+    cyc.mkdir(parents=True)
+    git(root, "init", "-q", "-b", "main")
+    (root / "README.md").write_text("x\n", encoding="utf-8")
+    git(root, "add", "-A")
+    git(root, "commit", "-q", "-m", "init")
+
+    def head(n, status, source=None):
+        return (f"# `list{n}` — x\n\n> **Állapot:** `{status}` (2026-10-14) — x\n> **Branch:** `improve-list{n}`\n"
+                + (f"> **Forrás:** {source}\n" if source else ""))
+
+    def merged_round(n, source=None):
+        git(root, "switch", "-q", "-c", f"improve-list{n}")
+        (cyc / f"improve-list{n}.md").write_text(head(n, "Végrehajtás kész", source), encoding="utf-8")
+        git(root, "add", "-A")
+        git(root, "commit", "-q", "-m", f"docs: improve-list{n} — x")
+        git(root, "switch", "-q", "main")
+        git(root, "merge", "-q", "--no-ff", "-m", f"merge improve-list{n}", f"improve-list{n}")
+        (cyc / f"improve-list{n}.md").write_text(head(n, "Master merge kész", source), encoding="utf-8")
+        git(root, "commit", "-q", "-am", "chore: improvement-status")
+
+    merged_round(90, "https://github.com/o/r/issues/1")
+    git(root, "tag", "v1.0.0")
+    merged_round(91, "https://github.com/o/r/issues/2, https://github.com/o/r/issues/3")
+    merged_round(92)
+    (cyc / "improve-list93.md").write_text(head(93, "Végrehajtás alatt", "https://github.com/o/r/issues/4"),
+                                           encoding="utf-8")
+    git(root, "add", "-A")
+    git(root, "commit", "-q", "-m", "docs: improve-list93 — felvétel")
+    gate = ROOT / "improvements" / "scripts" / "improvement-gate.py"
+
+    def run(tag):
+        return ctx.run([sys.executable, str(gate), "--root", str(root), "release-issues", tag],
+                       stdin_devnull=True, timeout=60)
+    problems = []
+    r = run("v1.0.0")
+    want = ["https://github.com/o/r/issues/2\timprove-list91", "https://github.com/o/r/issues/3\timprove-list91"]
+    if r.returncode != 0 or r.stdout.splitlines() != want:
+        problems.append(f"v1.0.0: rc={r.returncode} — {r.stdout!r}")
+    r = run("v9.9.9")
+    if r.returncode != 2:
+        problems.append(f"ismeretlen címke: rc={r.returncode}")
+    merged_round(94, "https://github.com/o/r/pull/5")
+    r = run("v1.0.0")
+    if r.returncode != 1 or "ZÁR" not in r.stdout:
+        problems.append(f"hibás Forrás-elem: rc={r.returncode} — {r.stdout!r}")
+    return done(ctx, problems)
+
 # ── list-format-check — felsorolások egymás alatt ────────────────────────────
 
 LF_TEXT = (
@@ -2203,6 +2456,13 @@ CASES = [
     ("main-ahead-check/old-format-report-bug", _mac_old_format("as-report-bug")),
     ("main-ahead-check/old-format-ci", _mac_old_format("as-write-spec", env={"AS_CI_RUN": "1"})),
     ("main-ahead-check/old-format-2", _mac_format_2),
+    ("main-ahead-check/format-only", _mac_format_only),
+    ("main-ahead-check/old-format-3", _mac_format_3),
+    ("report-gate-check/remote-only-dev-test", _rg_remote_only),
+    ("report-gate-check/missing-ran-category", _rg_missing_ran),
+    ("report-gate-check/copy", _rg_copy),
+    ("report-gate-check/no-results", _rg_no_results),
+    ("report-gate-check/old-table", _rg_old_table),
     ("sonar-common/old-field-names", _sq_old_fields),
     ("sonar-common/effective-mode", _sq_effective_mode),
     ("sonar-common/check-ci-field", _sq_check_ci_field),
@@ -2223,6 +2483,7 @@ CASES = [
     ("readers/sandbox-planned", _sandbox_open("planned")),
     ("readers/ci-skip-undecided", _ci_skip_undecided),
     ("ci-run-review-merge/ce-pre-sonar", _ci_pre_sonar),
+    ("ci-run-review-merge/ce-pre-format", _ci_pre_format),
     ("git-preflight/branches", _gp_branches),
     ("git-preflight/no-vcs", _gp_no_vcs),
     ("cycle-open/next-remote", _co_next_remote),
@@ -2249,6 +2510,7 @@ CASES = [
     ("product-text-check/customer-names", _pt11),
     ("phase-close/copilot-effort", _phase_close_effort),
     ("improvement-gate/issues", _gate_issues),
+    ("improvement-gate/release-issues", _gate_release_issues),
     ("product-text-check/description-length", _pt12),
     ("analyze-gate-check/terse-output", _ag_terse),
     ("install/on-demand-deps", _on_demand_deps),

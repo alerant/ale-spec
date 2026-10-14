@@ -51,6 +51,10 @@ Ez a ciklusvég **első lépése a két lépéses (PR-es) úton**: **9a-create-p
    <!-- INCLUDE:lang/09-merge.md#pr-felesleges -->
    Ha a felhasználó az `as-merge-deploy-test`-öt választja, irányítsd oda, és állj meg.
 
+1.c **GitHub-belépés — minden más munka előtt.** Ha a `## <sec:cv_merge_strategy>` szolgáltatója GitHub (a PR-t a `gh pr create` nyitja): futtasd a `gh auth status` parancsot. Nem nulla kilépő kód → **STOP**, a doc-sync próba, a fő branch behozása és a felküldés előtt — ne próbálj más tokennel vagy más úton belépni:
+   <!-- INCLUDE:lang/09-merge.md#gh-belepes -->
+   Más szolgáltatónál ez a pont kimarad. Nem-interaktív (CI) futásban a `GH_TOKEN` mellett a `gh auth status` zöld; ha mégsem, a lenti CI-szabály szerint a kérdés = STOP.
+
 2. **Munkafa-ellenőrzés:** `git status --short`. <!-- INCLUDE:shared/commit-no-ask.md#worktree-check --> Itt **nem** váltunk branch-et: a ciklus saját ágán maradunk, azt küldjük fel.
 
 3. **Státusz-kapu:** `tasks.md` / `plan.md` / `spec.md` státusza `<status:done>`, és a `tasks.md`-n **nincs `[validate-loop]` marker**. Ha bármelyik nem teljesül, térj vissza a `07` fázishoz.

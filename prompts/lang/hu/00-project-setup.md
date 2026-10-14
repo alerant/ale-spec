@@ -14,7 +14,7 @@
 
 # Projekt konvenciók
 
-**Konvenciók formátuma:** 3
+**Konvenciók formátuma:** 4
 
 _A fenti sor gépi jelölő: a keret ebből ismeri fel, hogy ez a fájl a mai formátumban áll. Ne írd át kézzel; egy régebbi formátumot a `/as-project-setup frissítés` vezet át. A nem-mag mezők értéke lehet `undecided` (angol literál, fordítás nélkül): még nincs eldöntve — a fázis, amelynek a mező kell, megáll rajta, és a pótlás parancsát adja (`/as-project-setup <szakasz>`)._
 
@@ -122,7 +122,7 @@ _Access validáció szolgáltatónként (a 00 fázis futtatja, sikeres exit/HTTP
 _**A ciklus utolsó fázisát ez a szekció vezérli (RM8):** van-e PR, hol fut a review és a merge, kihagyható-e a PR körének validálása, hogyan értesül a fejlesztő, és mit hív a CI. **A szekciónév, a mezőnevek és az értékek angol literálok** — ezeket gép olvassa, ezért nyelvfüggetlenek (ugyanaz a szabály, mint a `[local]`/`[remote]` jelöléseknél és a teszt-kategória-azonosítóknál); a magyarázó szöveg a projekt nyelvén marad._
 
 - **PR submission:** yes | no | undecided
-- **SDD mode:** isolated | centralized | undecided
+- **SDD mode:** isolated | centralized _(a telepítésből, nem kérdés: a projekt gyökerében álló `.ci/` mappa → `centralized`, nélküle `isolated`; más üzemmódhoz újratelepítés kell: `./install.sh … --force --sdd-mode <mód>`)_
 - **Skip PR validation if unchanged:** yes | no | undecided
 - **Notification channel:** slack | teams | command | none | undecided
 - **Notification secret (env var):** AS_NOTIFY_WEBHOOK
@@ -210,7 +210,7 @@ _**A mezők (mind szó szerinti érték, amit a skill végrehajt).** **Cél-kör
 
 _**A próba-telepítés** (`### Próba-telepítés`): ha egy ciklus a telepítést érinti (a terve kimondja, vagy a változása a `Telepítési fájlok` mintáira esik), a validálás teljes köre a ciklus kódját egy **próba-célba** telepíti, és ott smoke-teszteli — a közös fejlesztői környezet futó példányához nem nyúl. A próba-telepítés **állapota** ugyanaz az öt literál, mint a dev deployé — a kettő eltérhet —, a **módja** külön mező: `sandbox` (a fejlesztői gép eléri a fejlesztői környezet egy homokozóját) vagy `local-cluster` (a fejlesztői gépen futó, egygépes klaszter). Próba-cél csak a `ready` állapot, kitöltött móddal és hookkal; a `not-needed — <indok>` (egyik sem elérhető) mellett a `package-smoke` fut a telepítéshez hasonló konfigurációval; az `undecided`, a `needed` és a `planned` ugyanezen az ágon megy, de a validálás kimondja a kihagyást, és a pótlás parancsát adja. A próba-telepítést a projekt saját hookja végzi: `.alespec-hooks/sandbox.sh up|smoke|diag|down` — a próba-készletet futásidőben a végleges telepítő készletből állítja elő (a nevekben a ciklus neve, egy homokozó-utótag és a verzió), így nincs második készlet. A két állapot-mező mindig kötelező; `ready` dev deploy mellett a `Telepítési fájlok` is; `ready` próba-telepítésnél a hook kitöltött (a `--deploy-state` a váz-hookot hibának veszi)._
 
-_A deploy a beolvasztás ELŐTT fut, a ciklus egyesített és léptetett ágáról, minden alkalommal **kifejezett megerősítés után**. A dev-teszt tesztjeit a `plan.md` gépi táblájának `dev-test` értékű sorai adják (a `Riport-fázisok` mező `dev-test` értéke kéri számon a riport-készletüket)._
+_A deploy a beolvasztás ELŐTT fut, a ciklus egyesített és léptetett ágáról, minden alkalommal **kifejezett megerősítés után**. A dev-teszt tesztjeit a `plan.md` gépi táblájának `dev-test` értékű sorai adják (a `Riport-fázisok` mező `dev-test` értéke kéri számon a riportjukat — a `## Teszt-riportolás` táblának csak azokat a sorait, amelyek futtatási kategóriája a dev-tesztben lefutott)._
 
 ## HTTPS és tanúsítványok
 
@@ -261,7 +261,7 @@ _Az alábbiak **ajánlott default-ok** modern, korszerű eszközökkel (lokális
 
 ## Teszt-riportolás
 
-_**Kötelező szekció (TR3).** Minden ciklus `specs/cycle-NN-<name>/test-report/` mappájába be kell kerülnie a projekt teszt-eszközének **saját, megnyitható riportjának** (Allure HTML, Playwright HTML, pytest-html, JUnit XML, coverage-riport stb.) — a chat `/clear` után nincs, a riport az egyetlen utólag ellenőrizhető bizonyíték. Ezt a táblázatot a `07-validate` **determinisztikus kapuval** (`report-gate-check.py`) kéri számon: hiányzó artefaktum → a validálás nem zárható PASS-ra. Az oszlopsorrend kötött._
+_**Kötelező szekció (TR3).** Minden ciklus `specs/cycle-NN-<name>/test-report/` mappájába be kell kerülnie a projekt teszt-eszközének **saját, megnyitható riportjának** (Allure HTML, Playwright HTML, pytest-html, JUnit XML, coverage-riport stb.) — a chat `/clear` után nincs, a riport az egyetlen utólag ellenőrizhető bizonyíték. Ezt a táblázatot a `07-validate` **determinisztikus kapuval** (`report-gate-check.py`) kéri számon: hiányzó artefaktum → a validálás nem zárható PASS-ra. Az oszlopsorrend kötött. **A második oszlop (`Futtatási kategóriák`) köti a sort a futtatáshoz:** a kapu egy kör mappájában csak azoknak a soroknak az artefaktumát kéri, amelyek kategóriája a körben lefutott (a kör `results.json`-ja szerint) — egy szűk kör (például a dev-teszt egyetlen távoli kategóriával) így nem kér olyan riportot, amelyet nem is állíthatott elő. Másik kör vagy fázis riportját átmásolni nem szabad: a kapu a bájtra azonos HTML-riportot elutasítja (`MÁSOLAT`)._
 
 _**Hova kerülnek (TR5):** a riportok nem közvetlenül a `test-report/` gyökerébe, hanem **körönkénti almappákba** mennek — `test-report/validate/round-01/`, `round-02/`, … a validálási körökhöz (a review a 07 körének 2. lépése, nem kap külön mappát). Így egy önjavító hurok minden körének megmarad a saját bizonyítéka, és a `validation-report.md` lépés-táblájában jelzett bukáshoz megnyitható a hozzá tartozó riport. **A táblázat utolsó oszlopa a KÖR-MAPPÁHOZ képest relatív útvonal** (fájl vagy mappa) — a kör-mappát a hívó fázis adja át az `as-test-runner`-nek és a kapunak (`--report-subdir`)._
 
@@ -269,22 +269,23 @@ _**Hova kerülnek (TR5):** a riportok nem közvetlenül a `test-report/` gyöker
 **Artefaktum-útvonal alapja:** kör-mappa
 **Riport-fázisok:** validate
 
-_**Riport-fázisok (TR6).** A mező sorolja fel, MELY fázisok kötelesek a fenti artefaktum-készletet előállítani: `validate` (a 07 teljes körei — ez az alapérték; a PR köre, a `test-report/pr-validate/` is ezzel a kötelezettséggel fut) és `implement` (a 06 záró állapota) és `dev-test` (a PR nélküli ciklusvég dev-tesztje a deploy után, `test-report/dev-test/` — csak kitöltött `## Deploy a teszt-környezetre` szekció mellett) — vesszős felsorolásban (`implement, validate`). Ha az `implement` is szerepel, a 06-implement a státuszváltás előtt legenerálja a készletet a `test-report/implement/` fázis-mappába, és ugyanaz a `report-gate-check.py` zárja. Ha nem, a 06 csak a `check-log.md`-t írja, és a bizonyítékot a 07 első TELJES köre adja. A mező nélküli, régi projekt viselkedése változatlan (`validate`). **Mikor éri meg az `implement`?** Ha az implementációs futásnak önálló bizonyíték-értéke van (böngészős képernyőképek, REST audit-naplók, hosszú E2E), amit a 07 köre már nem reprodukál ugyanabban az állapotban._
+_**Riport-fázisok (TR6).** A mező sorolja fel, MELY fázisok kötelesek riportot adni — mindegyik a körében lefutott kategóriák sorainak artefaktumát (nem a teljes táblát): `validate` (a 07 teljes körei — ez az alapérték; a PR köre, a `test-report/pr-validate/` is ezzel a kötelezettséggel fut) és `implement` (a 06 záró állapota) és `dev-test` (a PR nélküli ciklusvég dev-tesztje a deploy után, `test-report/dev-test/` — csak kitöltött `## Deploy a teszt-környezetre` szekció mellett) — vesszős felsorolásban (`implement, validate`). Ha az `implement` is szerepel, a 06-implement a státuszváltás előtt legenerálja az `implement`-fázisú kategóriáinak riportjait a `test-report/implement/` fázis-mappába, és ugyanaz a `report-gate-check.py` zárja. Ha nem, a 06 csak a `check-log.md`-t írja, és a bizonyítékot a 07 első TELJES köre adja. A mező nélküli, régi projekt viselkedése változatlan (`validate`). **Mikor éri meg az `implement`?** Ha az implementációs futásnak önálló bizonyíték-értéke van (böngészős képernyőképek, REST audit-naplók, hosszú E2E), amit a 07 köre már nem reprodukál ugyanabban az állapotban._
 
 _**A jelölő kötelező (TR5/b).** Az utolsó oszlop jelentése 2026-08-07-én megváltozott (`test-report/` gyökér → **kör-mappa**), a formátuma viszont nem — egy régi tábla ezért csendben félreértelmeződne. A `report-gate-check.py` a jelölő hiányában **nem találgat**: `exit 2` + a pótlandó sor. Elfogadott érték: `kör-mappa` (mai séma) vagy `test-report` (régi, flat séma — ilyenkor a kapu a `test-report/` gyökérhez oldja fel az útvonalakat). Meglévő projekt migrációja: írd be a jelölőt a valós sémával, és ha a ciklus most tér át a mai sémára, a `conventions.md` átírása **a ciklus része** (lásd a 03 „Kapu-konfiguráció együtt mozog" szabályát)._
 
 _**Határvonal a `specs/test-conventions.md`-hez (TC1/c):** ide, a `conventions.md`-be tartoznak a **riport-artefaktumok, az útvonal-alapjuk és a riport-generáló parancsok** — ezt olvassa a TR3 kapu. A `specs/test-conventions.md`-be tartoznak a **teszt-receptek és koordináták** (hogyan indul a stack, milyen hívás, milyen teszt-user), amit a 08-doc-sync tart karban. Riport-layout vagy riport-parancs változik → **`conventions.md`**; „hogyan fut / mi kell hozzá" változik → **`test-conventions.md`**; ha mindkettő → **mindkettő**. A kettő összekeverése a leggyakoribb forrása annak, hogy a 07 kapuja a régi helyen keres._
 
-| Teszt-kategória | Eszköz | Riport-generáló parancs | Artefaktum a kör-mappában |
-|---|---|---|---|
-| E2E | Playwright (+ Allure) | `npx playwright test --reporter=html && npx allure generate ./allure-results --single-file -o ./allure-report` | `allure-report.html` |
-| Unit / integrációs | _a választott futtató_ | `<riport-generáló parancs>` | `unit-report.html` |
-| Lefedettség | _pl. c8 / coverage.py_ | `<parancs>` | `coverage/` |
-| Alkalmazás-oldali audit / REST kérés-válasz | _a szolgáltatás saját napló-írása_ | _a teszt-futás mellékterméke — a naplózás bekapcsolása a parancs_ | `e2e/rest-logs/` |
+| Teszt-kategória | Futtatási kategóriák | Eszköz | Riport-generáló parancs | Artefaktum a kör-mappában |
+|---|---|---|---|---|
+| E2E | ui, rest-e2e | Playwright (+ Allure) | `npx playwright test --reporter=html && npx allure generate ./allure-results --single-file -o ./allure-report` | `allure-report.html` |
+| Unit / integrációs | unit | _a választott futtató_ | `<riport-generáló parancs>` | `unit-report.html` |
+| Lefedettség | unit | _pl. c8 / coverage.py_ | `<parancs>` | `coverage/` |
+| Alkalmazás-oldali audit / REST kérés-válasz | rest-e2e | _a szolgáltatás saját napló-írása_ | _a teszt-futás mellékterméke — a naplózás bekapcsolása a parancs_ | `e2e/rest-logs/` |
 
 _Kitöltési szabályok:_
 - **Egyfájlos HTML-t preferálj** (`allure generate --single-file`, `--reporter=html` egy fájlba), mert a riport a ciklus git-diffjébe kerül. Ha az eszköz csak mappát tud (pl. teljes Allure static site), az is elfogadható — akkor a mappa neve `/`-re végződjön (`allure-report/`).
 - Ha egy kategóriához nincs riport-artefaktum, az utolsó oszlopba `-` kerül (a kapu kihagyja azt a sort).
+- **A `Futtatási kategóriák` oszlop** a `## Teszt-futtatás` szótárának azonosítói közül azok, amelyek **futása előállítja** a sor artefaktumát (vesszővel; `*` = bármely kategória futása kéri): a unit-riporté a `unit`, a lefedettségé a lefedettséget adó kategória, az E2E / Allure-riporté a `ui` és a `rest-e2e*` kategóriák, a REST audit-naplóé a **helyi** `rest-e2e` kategóriák (egy távoli példány ellen futó teszt ilyen naplót nem ír). A cella nem lehet üres — az oszlop nélküli régi táblát a kapu `exit 2`-vel, a `/as-project-setup frissítés` paranccsal állítja meg.
 - **🔴 A REST-naplók TESZT-SZERINTI almappákba mennek:** `<artefaktum>/<local|remote>/<teszt-név>/`. A `local`/`remote` szint **nyelvfüggetlen**, és a **teszt saját jelöléséből** következik (nem a hívott címből — egy `oc port-forward` mögötti `127.0.0.1` **remote**, egy compose service-név pedig **local**). A teszt-név a teszt-függvény neve, útvonal-biztosra normalizálva: **minden `[^A-Za-z0-9._-]` karakter `-`-re, a széleken lévő `-` levágva, kisbetűsítés NINCS** (`test_foo[dev01]` → `test_foo-dev01`; a paraméter **nem** lesz külön alkönyvtár). A `07` kapuja (`RL1`/`RL2`) erre a szerkezetre joinol: megnézi, hogy a `remote/` alatti naplók tartalmaznak-e valóban nem-lokális címet, és hogy minden `[remote]`-nak jelölt forgatókönyv termelt-e naplót. Enélkül a napló **egy lapos halom**, amelyből utólag nem állapítható meg, melyik teszt mit hívott — és egy korábbi körből örökölt fájlokkal teli mappa **telinek látszik**. _(A TR3 tábla artefaktum-cellája NEM változik — marad `e2e/rest-logs/`; az új szintek az ALÁ kerülnek, és a `report-gate-check.py` `rglob`-bal járja be a mappát, tehát a beágyazott szerkezetet változtatás nélkül látja.)_
 - **Az alkalmazás-oldali bizonyíték is TÁBLASOR, nem szabad szöveg.** Ami a teszt-futás alatt keletkezik és utólag megnyitható — REST kérés/válasz audit-napló, korrelációs-azonosító nyom, alkalmazás-log-kivonat —, azt ugyanúgy vedd fel a táblába, mint a teszt-eszköz riportját. Amit a tábla nem kér, azt a `report-gate-check.py` **nem is keresi**: csendben elmarad, és a hiánya csak hónapokkal később derül ki. A fájlnév- és fejléc-konvenciót a `specs/test-conventions.md` rögzíti (TC1/c), a **kötelezőség** viszont ide tartozik.
 - **Ha a projekt egyáltalán nem generál teszt-riportot**, a fenti flaget írd `nem`-re, **indoklással** (pl. „csak manuális smoke-teszt van"). Ez tudatos, rögzített döntés — a kapu ilyenkor kihagyódik. Üresen hagyni vagy kitöltetlen táblázatot hagyni **nem** opció: a kapu ilyenkor használati hibát jelez.
@@ -430,7 +431,7 @@ _A SonarCloud-projekten az automatikus elemzést ki kell kapcsolni (a CI-ből fu
 *„Van követendő API design guideline / API-szabályzat (REST konvenciók, verziózás, hibaformátum, elnevezés)? Ha igen, hol a dokumentuma?"*
 
 <!-- ANCHOR:RM8-review-merge-kerdes -->
-*„Hogyan zárul a ciklus ebben a projektben? (a) **Van-e PR feladás**, vagy a ciklus ága közvetlenül, a te gépeden kerül vissza a fő branch-re? (b) A review és a merge a **te gépeden** fut (izolált SDD), vagy a PR triggereli a CI/CD-t, és ott, **emberi beavatkozás nélkül** megy (központosított SDD)? Ez dönti el, hogy a ciklus végén egyetlen skill fut (`/as-merge-deploy-test`), vagy kettő (`/as-create-pr` → `/as-merge`)."*
+*„Hogyan zárul a ciklus ebben a projektben? **Van-e PR feladás**, vagy a ciklus ága közvetlenül, a te gépeden kerül vissza a fő branch-re? Ez dönti el, hogy a ciklus végén egyetlen skill fut (`/as-merge-deploy-test`), vagy kettő (`/as-create-pr` → `/as-merge`)."*
 
 <!-- ANCHOR:architektura-kerdes -->
 *„Ír-e elő a projekt **architektúrát**? Ha igen: milyen **rétegek** (vagy komponensek) vannak, mit tartalmaz mindegyik, és melyik melyiket **hívhatja** — és van-e előírt **feldolgozási modell** (például nem-blokkoló, eseményvezérelt) a tiltásaival együtt, és ennek van-e **tesztelési következménye**? Ha nincs előírás, mondd ki: akkor a ciklusok terve ezt a mondatot írja, és a ciklus által érintett modulokat sorolja fel.”*

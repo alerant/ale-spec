@@ -2,7 +2,7 @@
 """A fázis belépője — a közös `context-check` blokk hívja minden fázis-skill elején,
 LLM nélkül, egyetlen hívással. Öt vizsgálat, ebben a sorrendben:
 
-  1. a `conventions.md` formátum-jelölője (`Konvenciók formátuma: 2`): hiányzik vagy
+  1. a `conventions.md` formátum-jelölője (`Konvenciók formátuma: 4`): hiányzik vagy
      régebbi → `exit 1`, a `/as-project-setup frissítés` (en: `update`) paranccsal.
      Kivétel csak az `as-project-setup`; az `as-cycle-status` csak figyelmeztet.
      Ez a lépés minden más kivétel ELŐTT fut (CI-ben, No-VCS-ben, a fő ágon is);
@@ -43,6 +43,7 @@ Használat:
 
   main-ahead-check.py --skill <a skill neve> [--cycle specs/<ciklus>]
                       [--conventions conventions.md] [--main <ág>] [--ci] [--keep <fájl>]…
+  main-ahead-check.py --format-only [--conventions conventions.md]
 
   --skill   a hívó skill neve (`as-write-spec`, `as-05-analyze`, `05-analyze`
             egyaránt jó: az `as-` előtag és a fázisszám elhagyható). A
@@ -73,6 +74,19 @@ Felfüggesztés-mód (az `as-synchronize-cycle` A ága hívja, a jelölő törl�
     0 = a hibajavító ciklus a fő branch-en lezárva — a felfüggesztés feloldható
     1 = még nincs lezárva a fő branch-en — STOP, előbb a beolvasztása
     3 = nem dönthető el (nincs `suspended.md`, nincs benne ciklusnév, nincs roadmap)
+
+Formátum-mód (a CI-belépő `CE-PRE`-je hívja, a drága ágens-futás előtt):
+
+  main-ahead-check.py --format-only [--conventions conventions.md]
+
+  Önálló mód, `--skill` nélkül: csak a formátum-jelölőt nézi (ugyanaz az összevetés, mint
+  az 1. lépésé), kivétel nélkül — a felfüggesztést, a mezőket, a quick-flow-t és a fő ág
+  előresietését nem. Sikerkor egy sorban a talált jelölő-értéket írja ki; régi vagy
+  hiányzó jelölőnél a CI-re szabott szöveget (a tény, és hogy a fejlesztő a saját gépén a
+  `/as-project-setup frissítés` után commitol és push-ol a PR ágára).
+    0 = a jelölő a mai (vagy újabb)
+    1 = régi vagy hiányzó jelölő
+    2 = nincs `conventions.md` (használati hiba, nem csendes átengedés)
 
 Kilépő kódok:
   0 = rendben (a 3. lépés deploy-figyelmeztetése mellett is) · nem jár előrébb · kivételes skill · CI-futás · No-VCS · a fő branch
@@ -278,13 +292,36 @@ def conventions_path(explicit):
     return (Path(top) if top else Path.cwd()) / "conventions.md"
 
 
+def format_value(conventions):
+    """(a jelölő mezőjének nyers értéke, a száma vagy None, a mai-e) — a `format_gate` és a
+    `--format-only` közös összevetése."""
+    value = field(conventions, "f_conventions_format")
+    m = re.match(r"`?(\d+)", (value or "").strip())
+    number = int(m.group(1)) if m else None
+    return value, number, number is not None and number >= CONVENTIONS_FORMAT
+
+
+def check_format_only(args):
+    """`--format-only` — a CI-belépő formátum-próbája: kivétel nélkül csak a jelölő."""
+    conventions = conventions_path(args.conventions)
+    if not conventions.is_file():
+        print(ui("rt_no_conventions", conventions_path=conventions), file=sys.stderr)
+        return 2
+    value, number, current = format_value(conventions)
+    if current:
+        print(number)
+        return 0
+    print(ui("mac_old_format_ci", v1=fld("f_conventions_format"), v2=CONVENTIONS_FORMAT,
+             found=value or "—"))
+    return 1
+
+
 def format_gate(skill, conventions):
     """1. lépés — a formátum-jelölő. (kilépő kód | None a folytatáshoz)."""
     if skill in FORMAT_EXEMPT or not conventions.is_file():
         return None
-    value = field(conventions, "f_conventions_format")
-    m = re.match(r"`?(\d+)", (value or "").strip())
-    if m and int(m.group(1)) >= CONVENTIONS_FORMAT:
+    value, _number, current = format_value(conventions)
+    if current:
         return None
     warn_only = skill in WARN_ONLY
     print(("⚠ " if warn_only else "⛔ ") + ui("mac_old_format", v1=fld("f_conventions_format"),
@@ -435,9 +472,12 @@ def main():
     ap.add_argument("--ci", action="store_true", help=ui("mah_h090"))
     ap.add_argument("--fetch-timeout", type=int, default=60)
     ap.add_argument("--keep", action="append", default=[], help=ui("mah_h_keep"))
+    ap.add_argument("--format-only", action="store_true", help=ui("mah_h_format_only"))
     args = ap.parse_args()
     if args.suspension:
         return check_suspension(args)
+    if args.format_only:
+        return check_format_only(args)
     if not args.skill:
         print(ui("mah_skill_required"), file=sys.stderr)
         return 2

@@ -154,6 +154,8 @@ _The command **deliberately has no `$( )` substitution**: `HEAD..origin/main` gi
 
 **Do not ask for a separate permission to bring it in** (you work on the cycle's own branch, it is not destructive) — but **always say so** when you route back to `07`/`08`, because that is a phase change.
 
+**The branch stated — the evidence line.** In one line you record which branch ran: `not moved` (empty list) · `only other cycles` (with the range brought in: `<PRE>..<HEAD>`) · `sent back to 07` / `sent back to 08` (with the range brought in). The line of `not moved` and `only other cycles` goes into the deploy log (`deploy-log.md`, the *Main-branch check* part, if there is a deploy) and into the closing message; sending back is a **STOP** before the deploy (no `deploy-log.md` is made then), so its line — with the range brought in and the command — goes into the STOP message. This way it shows afterwards on what base the dev test and the merge ran.
+
 ## 2/b. Version bump — BEFORE the deploy
 
 The cycle produces exactly **one** version. The bump happens **after** bringing in the main branch and **before** the deploy — so the version that lands is the one that goes onto the test environment, and the tag of the package is the bumped `VERSION`. **A single script call**:
@@ -262,7 +264,7 @@ python3 <platform-scripts-mappa>/report-gate-check.py \
   --report-subdir test-report/dev-test
 ```
 
-The gate demands the artifacts of the TR3 table of `conventions.md` if the `**<field:f_report_phases>:**` field lists the `<status:phase_dev_test>` phase (otherwise it skips itself). A failure (a missing or stale artifact) → *Failure of the dev test*.
+The gate demands the artifacts of the TR3 table of `conventions.md` if the `**<field:f_report_phases>:**` field lists the `<status:phase_dev_test>` phase (otherwise it skips itself) — and only the rows whose `Run categories` column names a category that ran in the dev test (by the `results.json` of the folder; after a dev test that ran only a remote category, the unit and the coverage rows are skipped, with a reason). If the gate misses a report, run the report-generating command of the row so that its output lands in the `test-report/dev-test/` folder — **you do not copy the report of another round or phase over**: it is not the evidence of the dev test, and the gate rejects a byte-identical HTML report as `COPY`. A failure (a missing, stale or copied artifact) → *Failure of the dev test*.
 
 After a green dev test (unless the deploy was skipped) **the trace of the successful deploy** goes into `.alespec-env/deploy.env` (not into `conventions.md` — a rule edited by people, it keeps no state), and you commit it on the cycle branch together with the evidence:
 

@@ -51,6 +51,10 @@ This is the **first step of the end of the cycle on the two-step (PR) path**: **
    <!-- INCLUDE:lang/09-merge.md#pr-felesleges -->
    If the user chooses `as-merge-deploy-test`, redirect there and stop.
 
+1.c **GitHub login — before any other work.** If the provider of `## <sec:cv_merge_strategy>` is GitHub (the PR is opened by `gh pr create`): run `gh auth status`. A non-zero exit code → **STOP**, before the doc-sync probe, bringing in the main branch and the push — do not try to log in with another token or another way:
+   <!-- INCLUDE:lang/09-merge.md#gh-belepes -->
+   With another provider this point is skipped. In a non-interactive (CI) run `gh auth status` is green next to `GH_TOKEN`; if it is not, by the CI rule below the question = STOP.
+
 2. **Working tree check:** `git status --short`. <!-- INCLUDE:shared/commit-no-ask.md#worktree-check --> We do **not** switch branches here: we stay on the own branch of the cycle, that is what we push.
 
 3. **Status gate:** the status of `tasks.md` / `plan.md` / `spec.md` is `<status:done>`, and there is **no `[validate-loop]` marker** on `tasks.md`. If any of these does not hold, return to phase `07`.

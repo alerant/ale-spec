@@ -18,7 +18,7 @@ improvements/
     agents/improvement-validator.md   az ellenőrző ágens forrása
   scripts/
     improvement-status.py      az állapot-tábla generálása és ellenőrzése
-    improvement-gate.py        a kapuk: next-number, can-implement, can-merge (zöld keret-teszt futással), issues (a Forrás: sor)
+    improvement-gate.py        a kapuk: next-number, can-implement, can-merge (zöld keret-teszt futással), issues (a Forrás: sor), release-issues (a kiadás javított issue-i)
   meta-improve-prompts.md      a tudásbázis: a workflow, a prompt-fájlok, a tervezési elvek, a szabályok
   framework-development.md     a fejlesztési folyamat: a két szakasz, az ellenőrzések, a státuszok, a kiadás, a keret tesztjei
   improvement-status.md        generált tábla: melyik kör hol tart
@@ -81,6 +81,7 @@ python3 improvements/scripts/improvement-gate.py next-number [--under N]
 python3 improvements/scripts/improvement-gate.py can-implement <lista>
 python3 improvements/scripts/improvement-gate.py can-merge <lista>      # zöld tests/run-framework-test.py futást is kér erre a listára
 python3 improvements/scripts/improvement-gate.py issues <lista>         # a fejléc `Forrás:` sorának issue-URL-jei
+python3 improvements/scripts/improvement-gate.py release-issues <címke> # a címke óta beolvasztott körök issue-i (a kiadási jegyzethez)
 ```
 
 A folyamat részletei: `framework-development.md`; a szabályok és a tudásbázis:

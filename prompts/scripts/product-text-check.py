@@ -150,7 +150,7 @@ ROOT_FILES = ["README.md", "README-HU.md", "ale-spec-directory-structure.md",
               "install.sh", "install.ps1"]
 TREES = ["docs", "prompts/skills-hu", "prompts/skills-en", "prompts/shared-hu",
          "prompts/shared-en", "prompts/agents-hu", "prompts/agents-en",
-         "prompts/lang", "prompts/scripts", "prompts/ci", "prompts/hooks"]
+         "prompts/lang", "prompts/scripts", "prompts/ci", "prompts/hooks", "examples"]
 SKIP_PARTS = {"__pycache__", ".git"}
 
 

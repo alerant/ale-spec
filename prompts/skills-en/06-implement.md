@@ -282,7 +282,7 @@ python3 <platform-scripts-mappa>/check-log-append.py \
 
 The helper returns `exit 0` when it wrote the row — the result of the command is in the last `VERDICT:` line of the output. A row by hand only if the helper cannot be run; the template is the same.
 
-**What you do NOT do per task:** you do not generate an HTML/Allure/coverage report after every task — the `[CHECK]` log is the cheap, text-based evidence. The full report set is produced **once**, at the end of the phase, and only if the project has declared `implement` a report phase (TR6) — see the *Report phase* section.
+**What you do NOT do per task:** you do not generate an HTML/Allure/coverage report after every task — the `[CHECK]` log is the cheap, text-based evidence. The reports are produced **once**, at the end of the phase — the reports of the rows of the categories that ran in the phase, not the whole table —, and only if the project has declared `implement` a report phase (TR6) — see the *Report phase* section.
 
 ### File template
 
@@ -412,15 +412,15 @@ python3 <platform-scripts-mappa>/write-scope-check.py specs/cycle-NN-<cycle-name
 
 ## Report phase (TR6) — `test-report/implement/`
 
-`implement/` is an **official phase folder**: not only the place of `check-log.md`, but also that of the full report set of 06's closing state — if the project decides so. The decision lives in the `**<field:f_report_phases>:**` field of the `## <sec:cv_test_reporting>` section of `conventions.md` (`implement`, `validate`, or both; in the absence of the field the default is `validate`). **Do not guess it** — query it deterministically, after every task is `[x]` but BEFORE the status change:
+`implement/` is an **official phase folder**: not only the place of `check-log.md`, but also that of the reports of 06's closing state (the rows of the `implement`-phase categories) — if the project decides so. The decision lives in the `**<field:f_report_phases>:**` field of the `## <sec:cv_test_reporting>` section of `conventions.md` (`implement`, `validate`, or both; in the absence of the field the default is `validate`). **Do not guess it** — query it deterministically, after every task is `[x]` but BEFORE the status change:
 
 ```bash
 python3 <platform-scripts-mappa>/report-gate-check.py \
   conventions.md specs/cycle-NN-<cycle-name> --phases
 ```
 
-- **`implement` is not in the output** → you have nothing to do: the report set is produced by 07 in its own rounds. Move on to the status change.
-- **`implement` is in the output** → run the report-generating commands of the `## <sec:cv_test_reporting>` table of `conventions.md` for the phase folder, then close with the gate:
+- **`implement` is not in the output** → you have nothing to do: the reports are produced by 07 in its own rounds. Move on to the status change.
+- **`implement` is in the output** → run those report-generating commands of the `## <sec:cv_test_reporting>` table of `conventions.md` for the phase folder whose row names, in its `Run categories` column, a category that ran in the `results.json` of the phase folder (`*` = any), then close with the gate — the gate demands the same, and stops without `results.json` (if the end-of-phase run did not run):
 
 ```bash
 python3 <platform-scripts-mappa>/report-gate-check.py \

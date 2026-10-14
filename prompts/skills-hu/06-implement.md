@@ -282,7 +282,7 @@ python3 <platform-scripts-mappa>/check-log-append.py \
 
 A segéd `exit 0`-val tér vissza, ha a sort megírta — a parancs eredménye a kimenet utolsó `VERDICT:` sorában áll. Kézi sor csak akkor, ha a segéd nem futtatható; a sablon ugyanaz.
 
-**Mit NEM csinálsz taskonként:** nem generálsz HTML/Allure/coverage riportot minden task után — a `[CHECK]`-napló az olcsó, szöveges bizonyíték. A teljes riport-készlet a fázis végén, **egyszer** készül el, és csak akkor, ha a projekt az `implement`-et riport-fázisnak deklarálta (TR6) — lásd a *Riport-fázis* szekciót.
+**Mit NEM csinálsz taskonként:** nem generálsz HTML/Allure/coverage riportot minden task után — a `[CHECK]`-napló az olcsó, szöveges bizonyíték. A riportok a fázis végén, **egyszer** készülnek el — a fázisban lefutott kategóriák sorainak riportjai, nem a teljes tábla —, és csak akkor, ha a projekt az `implement`-et riport-fázisnak deklarálta (TR6) — lásd a *Riport-fázis* szekciót.
 
 ### A fájl sablonja
 
@@ -412,15 +412,15 @@ python3 <platform-scripts-mappa>/write-scope-check.py specs/cycle-NN-<cycle-name
 
 ## Riport-fázis (TR6) — `test-report/implement/`
 
-Az `implement/` **hivatalos fázis-mappa**: nemcsak a `check-log.md` helye, hanem a 06 záró állapotának teljes riport-készletéé is — ha a projekt így rendelkezik. A döntés a `conventions.md` `## <sec:cv_test_reporting>` szekciójának `**<field:f_report_phases>:**` mezőjében él (`implement`, `validate`, vagy mindkettő; a mező hiányában az alapérték `validate`). **Ne találgasd** — kérdezd le determinisztikusan, miután minden task `[x]`, de a státuszváltás ELŐTT:
+Az `implement/` **hivatalos fázis-mappa**: nemcsak a `check-log.md` helye, hanem a 06 záró állapotának riportjaié is (az `implement`-fázisú kategóriák sorai) — ha a projekt így rendelkezik. A döntés a `conventions.md` `## <sec:cv_test_reporting>` szekciójának `**<field:f_report_phases>:**` mezőjében él (`implement`, `validate`, vagy mindkettő; a mező hiányában az alapérték `validate`). **Ne találgasd** — kérdezd le determinisztikusan, miután minden task `[x]`, de a státuszváltás ELŐTT:
 
 ```bash
 python3 <platform-scripts-mappa>/report-gate-check.py \
   conventions.md specs/cycle-NN-<cycle-name> --phases
 ```
 
-- **A kimenetben nincs `implement`** → nincs dolgod: a riport-készletet a 07 állítja elő a saját köreiben. Menj tovább a státuszváltásra.
-- **A kimenetben ott van az `implement`** → futtasd le a `conventions.md` `## <sec:cv_test_reporting>` táblájának riport-generáló parancsait a fázis-mappára, majd zárd a kapuval:
+- **A kimenetben nincs `implement`** → nincs dolgod: a riportokat a 07 állítja elő a saját köreiben. Menj tovább a státuszváltásra.
+- **A kimenetben ott van az `implement`** → futtasd le a `conventions.md` `## <sec:cv_test_reporting>` táblájának azokat a riport-generáló parancsait a fázis-mappára, amelyek sorának `Futtatási kategóriák` oszlopa a fázis-mappa `results.json`-jában lefutott kategóriát nevez meg (`*` = bármely), majd zárd a kapuval — a kapu ugyanezt kéri számon, és a `results.json` nélkül (ha a fázis-végi futtatás nem futott le) megáll:
 
 ```bash
 python3 <platform-scripts-mappa>/report-gate-check.py \

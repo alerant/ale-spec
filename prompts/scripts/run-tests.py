@@ -428,7 +428,8 @@ def audit_artifacts(conventions_path):
     if not section:
         return None, ui("rt_c129")
     rows = module.parse_rows(section)
-    paths = [r[3] for r in rows if r[3].lower() not in module.EMPTY_VALUES]
+    # az artefaktum mindig a sor utolsó eleme (a `Futtatási kategóriák` oszlop óta az ötödik cella)
+    paths = [r[-1] for r in rows if r[-1].lower() not in module.EMPTY_VALUES]
     if not paths:
         return None, ui("rt_c130")
     return paths, None
