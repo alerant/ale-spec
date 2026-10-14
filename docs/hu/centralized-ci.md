@@ -23,7 +23,7 @@ A keretnek **két üzemmódja** van, és a határvonal egyetlen ponton húzódik
 
 Amit a két üzemmód **nem** változtat: a `00`–`08` fázisok, az artefaktumok, a kapu-scriptek és a bizonyíték-logika azonos. A központosított út nem egy másik folyamat, hanem **ugyanannak a folyamatnak egy másik futtatási helye**.
 
-> **Az `SDD mode` mező LEÍRÓ, nem vezérlő.** A `conventions.md`-ben áll, hogy a fejlesztő tudja, melyik úton dolgozik a projekt — de futásidőben **egyetlen script és egyetlen skill sem ágazik el rajta**. Hogy melyik ciklusvég-skill fut, azt a `PR submission` mező dönti el; hogy van-e `.ci/` a projektben, azt a **telepítés**; hogy fut-e CI-kör, azt az, hogy egy pipeline **meghívja-e** a belépőt. Ez a projekt dolga, nem a kereté.
+> **Az `SDD mode` mező LEÍRÓ, nem vezérlő.** Az értéke a telepítésből jön: a `/as-project-setup` nem kérdezi, hanem a `.ci/` mappából írja (van → `centralized`, nincs → `isolated`; más üzemmódhoz újratelepítés kell, a másik `--sdd-mode`-dal). A `conventions.md`-ben áll, hogy a fejlesztő tudja, melyik úton dolgozik a projekt — de futásidőben **egyetlen script és egyetlen skill sem ágazik el rajta**. Hogy melyik ciklusvég-skill fut, azt a `PR submission` mező dönti el; hogy van-e `.ci/` a projektben, azt a **telepítés**; hogy fut-e CI-kör, azt az, hogy egy pipeline **meghívja-e** a belépőt. Ez a projekt dolga, nem a kereté.
 
 Az SDD **a PR beolvasztásáig tart**. A merge után a keret nem ír több ciklus-fájlt: a ciklus lezárul, az ága törölhető. A dev-környezetbe telepített, valódi e2e kör a **projekt CI/CD-jének** ettől független eseménye, a kereten kívül — nem érinti a ciklust (lásd lent, [A pipeline-minták](#a-pipeline-minták) alatt a teszt-menedzsmentről szóló részt).
 

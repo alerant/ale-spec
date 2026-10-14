@@ -1223,7 +1223,6 @@ UNDECIDED_FIELDS = {
     "architecture": ("architecture", [("cv_architecture", None)]),
     "test_report": ("test-report", [("cv_test_reporting", None)]),
     "review_and_merge": ("review-and-merge", [("cv_review_and_merge", "PR submission"),
-                                              ("cv_review_and_merge", "SDD mode"),
                                               ("cv_review_and_merge", "Skip PR validation if unchanged"),
                                               ("cv_sonar", "Sonar mode in CI")]),
     "notification": ("notification", [("cv_review_and_merge", "Notification channel"),

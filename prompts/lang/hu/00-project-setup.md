@@ -122,7 +122,7 @@ _Access validáció szolgáltatónként (a 00 fázis futtatja, sikeres exit/HTTP
 _**A ciklus utolsó fázisát ez a szekció vezérli (RM8):** van-e PR, hol fut a review és a merge, kihagyható-e a PR körének validálása, hogyan értesül a fejlesztő, és mit hív a CI. **A szekciónév, a mezőnevek és az értékek angol literálok** — ezeket gép olvassa, ezért nyelvfüggetlenek (ugyanaz a szabály, mint a `[local]`/`[remote]` jelöléseknél és a teszt-kategória-azonosítóknál); a magyarázó szöveg a projekt nyelvén marad._
 
 - **PR submission:** yes | no | undecided
-- **SDD mode:** isolated | centralized | undecided
+- **SDD mode:** isolated | centralized _(a telepítésből, nem kérdés: a projekt gyökerében álló `.ci/` mappa → `centralized`, nélküle `isolated`; más üzemmódhoz újratelepítés kell: `./install.sh … --force --sdd-mode <mód>`)_
 - **Skip PR validation if unchanged:** yes | no | undecided
 - **Notification channel:** slack | teams | command | none | undecided
 - **Notification secret (env var):** AS_NOTIFY_WEBHOOK
@@ -431,7 +431,7 @@ _A SonarCloud-projekten az automatikus elemzést ki kell kapcsolni (a CI-ből fu
 *„Van követendő API design guideline / API-szabályzat (REST konvenciók, verziózás, hibaformátum, elnevezés)? Ha igen, hol a dokumentuma?"*
 
 <!-- ANCHOR:RM8-review-merge-kerdes -->
-*„Hogyan zárul a ciklus ebben a projektben? (a) **Van-e PR feladás**, vagy a ciklus ága közvetlenül, a te gépeden kerül vissza a fő branch-re? (b) A review és a merge a **te gépeden** fut (izolált SDD), vagy a PR triggereli a CI/CD-t, és ott, **emberi beavatkozás nélkül** megy (központosított SDD)? Ez dönti el, hogy a ciklus végén egyetlen skill fut (`/as-merge-deploy-test`), vagy kettő (`/as-create-pr` → `/as-merge`)."*
+*„Hogyan zárul a ciklus ebben a projektben? **Van-e PR feladás**, vagy a ciklus ága közvetlenül, a te gépeden kerül vissza a fő branch-re? Ez dönti el, hogy a ciklus végén egyetlen skill fut (`/as-merge-deploy-test`), vagy kettő (`/as-create-pr` → `/as-merge`)."*
 
 <!-- ANCHOR:architektura-kerdes -->
 *„Ír-e elő a projekt **architektúrát**? Ha igen: milyen **rétegek** (vagy komponensek) vannak, mit tartalmaz mindegyik, és melyik melyiket **hívhatja** — és van-e előírt **feldolgozási modell** (például nem-blokkoló, eseményvezérelt) a tiltásaival együtt, és ennek van-e **tesztelési következménye**? Ha nincs előírás, mondd ki: akkor a ciklusok terve ezt a mondatot írja, és a ciklus által érintett modulokat sorolja fel.”*

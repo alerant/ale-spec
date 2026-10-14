@@ -63,7 +63,7 @@ If flags are given partially, it uses the ones provided and asks for the rest in
 
 ### The mode of the cycle end and the CI agent
 
-`--sdd-mode` decides how a cycle closes: **isolated** (everything runs on the developer's machine) or **centralized** (after the PR is submitted, the code review and the merge run on the CI/CD). With the centralized answer the installer creates the **`.ci/` folder** in the project root with the CI entry points, and **wires the value of `--ci-agent` into them**.
+`--sdd-mode` decides how a cycle closes: **isolated** (everything runs on the developer's machine) or **centralized** (after the PR is submitted, the code review and the merge run on the CI/CD). With the centralized answer the installer creates the **`.ci/` folder** in the project root with the CI entry points, and **wires the value of `--ci-agent` into them**. The choice also gives the `SDD mode` field of `conventions.md`: `/as-project-setup` does not ask about it, it writes it from the `.ci/` folder (present → `centralized`, absent → `isolated`). Another mode needs a reinstall with the other `--sdd-mode`.
 
 ```bash
 ./install.sh --platform claude --path . --force \

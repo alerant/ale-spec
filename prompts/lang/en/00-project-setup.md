@@ -122,7 +122,7 @@ _Access validation per provider (phase 00 runs it, a successful exit/HTTP 200 is
 _**This section drives the last phase of the cycle (RM8):** is there a PR, where the review and the merge run, may the validation of the PR round be skipped, how the developer is notified, and what the CI calls. **The section name, the field names and the values are English literals** — a machine reads them, so they are language-independent (the same rule as for the `[local]`/`[remote]` labels and the test category identifiers); the explanatory text stays in the project language._
 
 - **PR submission:** yes | no | undecided
-- **SDD mode:** isolated | centralized | undecided
+- **SDD mode:** isolated | centralized _(from the installation, not a question: the `.ci/` folder at the project root → `centralized`, without it `isolated`; another mode needs a reinstall: `./install.sh … --force --sdd-mode <mode>`)_
 - **Skip PR validation if unchanged:** yes | no | undecided
 - **Notification channel:** slack | teams | command | none | undecided
 - **Notification secret (env var):** AS_NOTIFY_WEBHOOK
@@ -431,7 +431,7 @@ _On a SonarCloud project the automatic analysis must be switched off (it cannot 
 *"Is there an API design guideline / API policy to follow (REST conventions, versioning, error format, naming)? If yes, where is its document?"*
 
 <!-- ANCHOR:RM8-review-merge-kerdes -->
-*"How does a cycle close in this project? (a) **Is there a PR submission**, or does the cycle branch go back into the main branch directly, on your machine? (b) Do the review and the merge run **on your machine** (isolated SDD), or does the PR trigger the CI/CD and run there **without human intervention** (centralized SDD)? This decides whether a single skill runs at the end of the cycle (`/as-merge-deploy-test`) or two (`/as-create-pr` → `/as-merge`)."*
+*"How does a cycle close in this project? **Is there a PR submission**, or does the cycle branch go back into the main branch directly, on your machine? This decides whether a single skill runs at the end of the cycle (`/as-merge-deploy-test`) or two (`/as-create-pr` → `/as-merge`)."*
 
 <!-- ANCHOR:architektura-kerdes -->
 *"Does the project prescribe an **architecture**? If so: what **layers** (or components) are there, what does each contain, and which one **may call** which — and is there a prescribed **processing model** (for example non-blocking, event-driven) together with its prohibitions, and does it have a **testing consequence**? If nothing is prescribed, say so: then the plans of the cycles write this sentence and list the modules the cycle touches."*
