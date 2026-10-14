@@ -25,11 +25,13 @@
 - [x] Q7 — a Project: a GitHub „Auto-add” (`L23.2-D13`)
 - [x] Q9 — a teszt-oldali `HTTP-kivételek`: saját teszt-lista (`L23.2-D21`)
 - [x] Q8 — a report-bug irányítása: mind a négy javítás, a menet változatlan (`L23.2-D16`–`L23.2-D20`)
-- [ ] validálás (`/asdev-validate-improvement improve-list23.2`)
+- [x] Q10 — (validálás) több nyitott ciklus: fázis nélküli lista (`L23.2-D18`)
+- [x] Q11 — (validálás) a záró teszt token nélkül, kifejezett jóváhagyással (`L23.2-D5`)
+- [x] validálás (`/asdev-validate-improvement improve-list23.2`) — 1 kör, 22 lelet: 20 javítva, 2 kérdésből döntés (Q10, Q11); a 2. kör a Felhasználó kérésére elmaradt
 
 ## C. Végrehajtás
 
-- [ ] P1 — a projekt sora és az abszolút mappák a helper kimenetében (E1, E2)
+- [ ] P1 — a projekt sora és az abszolút mappák a helper kimenetében; a `T1-094` állításai (E1, E2)
 - [ ] P2 — a `history` csak interaktív célmappánál; `T1-096` bats + Pester (E3, E4)
 - [ ] P3 — a `golden_diff` `git archive`-ból (E5, E6)
 - [ ] P4 — a #6: a kivétel-ág (eredet), a platform elutasítása (PC2), a PC3 titok-védelme, a T0-eset (E9–E12)
@@ -37,12 +39,13 @@
 - [ ] P6 — a fejlesztői skillek: `reported` → `in-progress` (E15)
 - [ ] P7 — a hibabejelentés irányítása: két szempont, quick-flow / teljes ajánlás, `cycle-open.py --list-open` + T0, kisebb hibák (E16, E17)
 - [ ] P8 — a #7: a teszt-oldali `HTTP-kivételek` + a `HT1` irányítása, korai mérés, `EV5` `[local]`, `TI1` szűkítés, T0-esetek (E18, E19)
-- [ ] P9 — a dokumentáció (hu + en), az „Auto-add” beállítása, a meta-prompt összefoglalója (E7, E8)
+- [ ] P9 — a dokumentáció (hu + en), az „Auto-add” beállításának leírása, a meta-prompt összefoglalója (E7, E8)
 - [ ] P10 — a záró teszt token nélkül, a Napló
 
 ## D. Beolvasztás
 
 - [ ] merge a `main`-be (a `can-merge` `--auto` feltételét a Felhasználó oldja fel, 6.1)
 - [ ] a #6 és a #7 lezárása (`completed`, komment a merge-SHA-val, az `in-progress` címke le; a #7-en a nyitott kérdés válasza, `L23.2-D26`)
+- [ ] a Felhasználó beállítja a Project „Auto-add to project” munkafolyamatát (`is:issue label:reported`) — kézi lépés a GitHub felületén
 - [ ] `chore: improvement-status`
 - [ ] release-döntés
