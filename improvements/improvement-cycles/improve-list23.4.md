@@ -1,6 +1,6 @@
 # `list23.4` — A `list23.3` lezárása: dokumentáció, mechanikus próbák, a CI-belépő formátum-kapuja, az `agy` telepítőjének zaja és a dev-teszt riport-kapuja
 
-> **Állapot:** `Végrehajtásra kész` (2026-10-14) — három validálási kör, 36 lelet átvezetve, a Q3–Q6 lezárva
+> **Állapot:** `Végrehajtás alatt` (2026-10-14) — a csomagok végrehajtása folyik
 > **Branch:** `improve-list23.4`
 > **Forrás:** https://github.com/berkiadamalerant/ale-spec/issues/8
 >
@@ -266,6 +266,7 @@ refresh_states:
 - 2026-10-14 — **validálás, 2. kör**: 8 lelet — 6 javítható, átvezetve (a `D9` az egyfájlos HTML-artefaktumot is fogja, `E8`, `D12`; a `--format-only` önálló mód, a hiányzó `conventions.md` `exit 2`; a `P3` kulcsai: `mah_h_format_only`, `mac_old_format_ci`, `cirm_format_ok`, sikerkor `✓` sor; az `E4` a `D5` saját próbáit is méri; a 9. szakasz: a `centralized-ci.md:125`, a `quality-gates.md` `D5`-mondata, az angol sorszámok, „five checks”; a `P4` a `06-implement.md:285`-tel); 2 döntés: Q5 → marad a `--format-only`, Q6 → új, CI-re szabott szöveg.
 - 2026-10-14 — **validálás, 3. kör**: 5 lelet, mind javítható, átvezetve (a `D5`: a formátum a `CE-PRE` első próbája, a `main-ahead-check.py` a `CE2` kötelező scriptjei közt, a `2`-es kód is `✗`, sikerkor a jelölő-érték a kimenetben; a `P3`: a docstring új blokkja, a fejléc lépés-táblája, a T0-esetek kifejezett jelölő-értékkel; a 9. szakasz három új sora); döntés nem kellett.
 - 2026-10-14 — **validálva, `Végrehajtásra kész`**: három kör, 36 lelet (32 javítható, átvezetve; 4 döntés → Q3–Q6, lezárva); nyitott kérdés nincs.
+- 2026-10-14 — **`P1` kész** (dokumentáció, meta-prompt): a `docs/{hu,en}` `centralized-ci.md` (a kész-tábla, a titkok és a `--local` táblája, a statikus ellenőrzések bekezdése, a két mezőről szóló bekezdés újraírva, új alszakasz „Sonar in the central CI” / „Sonar a központi CI-ben” a GitHub-recepttel, a SonarCloud automatikus elemzésével és az Azure mondatával — a biztonsági rész után, a pipeline-minták elé —, a 12–13. recept, két új hibasor: a régi mezőnév és a hiányzó CI-változó), `conventions.md`, `quality-gates.md`, `upgrade.md` (a `3`-as jelölő; a `4`-es a `P4`-ben), `ale-spec-directory-structure.md`; a meta-prompt nyolc sora (`00-project-setup`, `sonar-gate.py`, `static-checks.py`, `ci-run-review-merge.sh`, `secrets_env.py`, `sonar_common.py`, `roadmap-close.py`, `doc_parsers.py`) és a `list23.3` összefoglaló bekezdése. Az `E1` söprése (`git grep -nP 'Sonar mode(?! in)|Sonar in CI'`): a régi alak csak a kimondottan régi mezőnevet leíró mondatokban marad — `docs/{hu,en}/conventions.md:18`, `quality-gates.md:9`, `centralized-ci.md` a régi mezőnév hibasora. Próbák: `docs-tree-check.py`, `product-text-check.py --check`, `lang-parity-check.py` (alap + `--strict`) zöld; a `T0/scripts/*` (81 eset, egy scratchpad-segéddel futtatva, dev-próba) zöld. A teljes T0 nem futott: a referencia-jegyzék a `P9`-ig szándékosan piros (2.2).
 
 ## 8. Végrehajtási utasítás
 

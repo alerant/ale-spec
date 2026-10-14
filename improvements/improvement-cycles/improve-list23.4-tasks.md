@@ -27,7 +27,7 @@
 
 ## C. Végrehajtás
 
-- [ ] P1 — dokumentáció (a `list23.3` 9. szakasza) és a meta-prompt (E1, E2, E16)
+- [x] P1 — dokumentáció (a `list23.3` 9. szakasza) és a meta-prompt (E1, E2, E16)
 - [ ] P2 — a CI-minták az `examples/CI-integration/` alá (az `antigravity`-minta a demóból, README-k), utána az `agy` telepítője csendben, bukáskor beszél (E3, E14)
 - [ ] P3 — a CI-belépő formátum-kapuja (E4)
 - [ ] P4 — a riport-kapu a futtatási kategóriákhoz kötve, `MÁSOLAT`-próba, jelölő `4`, a `09` bizonyíték-sora, a 24 bundle átírása (E7–E10)
