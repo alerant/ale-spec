@@ -18,6 +18,7 @@
 4. **A CI-belépő formátum-kapuja** (Q1): a `CE-PRE` a `conventions.md` formátum-jelölőjét is nézze, a drága ágens-futás előtt.
 5. **A dev-teszt riport-kapuja** (issue #8, Q2): a riport-tábla sorai a futtatási kategóriákhoz kötve, a kapu csak a körben lefutott kategóriák artefaktumát kéri; a kimásolt riportot elutasítja; a bukás szövege nem kér másolást; a `09` kimenete megnevezi, melyik ágon ment át az integrációs frissítés; a jelölő `4`, a `frissítés` átvezeti.
 6. **A PR nyitása előtt a `gh` belépés próbája** (a Felhasználó, 2026-10-14): az `as-create-pr` az előfeltételei között megnézi, be van-e lépve a fejlesztő a `gh`-val; ha nincs, megáll, és a teendőt írja ki.
+7. **Az `SDD mode` egy helyen dől el** (a Felhasználó, 2026-10-14): a telepítő választása (`.ci/` mappa) adja az értéket, a `00` nem kérdezi újra.
 
 **Nincs benne:**
 
@@ -70,6 +71,13 @@ A jelentés a `6566622`-ről (`improve-list23`) szól; azóta a `report-gate-che
 - A `conventions.md` merge-szakaszának GitHub-próbája (`gh auth status` + `gh repo view`, `prompts/lang/hu/00-project-setup.md:113`) csak a `00`-ban fut.
 - Mérve (2026-10-14, a Felhasználó gépe): a `gh` a `GITHUB_TOKEN` környezeti változó tokenjét használta (egy másik fiók, a demo repóját nem látja); a `gh auth login` ezt a változót nem írja felül (*„The value of the GITHUB_TOKEN environment variable is being used for authentication…”*). A Felhasználó a változót kivette, és `gh auth login`-nal belépett — a PR nyitása ezzel megy, külön token nélkül.
 
+### 2.7 Az `SDD mode` két helyen dől el
+
+- **A telepítő** megkérdezi (`install.sh:447–475`, „2/c. lépés: Hogyan zárul egy ciklus?”; flaggel `--sdd-mode`): `centralized` válasznál létrehozza a `.ci/` mappát a bedrótozott CI-ágenssel (`prompts/scripts/install-helper.py:313–323`), `isolated` válasznál nem. A választás mezőként sehova nem kerül (`install.sh:59–65`: ami telepítéskor dől el, az nem futásidejű mező); a projektben a `.ci/` megléte őrzi.
+- **A `00`** a T03-ban **újra megkérdezi** (`prompts/lang/hu/00-project-setup.md:433`, `#RM8-review-merge-kerdes`, (b) rész; `prompts/skills-hu/00-project-setup.md:88`, `:107`), és a válasz a `conventions.md` `SDD mode` mezőjébe kerül (`isolated | centralized | undecided`, `prompts/lang/hu/00-project-setup.md:125`). A kettőt csak a lezáráskor veti össze (`prompts/skills-hu/00-project-setup.md:234–237`): `centralized` mező `.ci/` nélkül → STOP, újratelepítés; `isolated` mező `.ci/`-vel → csak figyelmeztetés.
+- **A mező hatása:** a ciklusvég skilljét nem ez, hanem a `PR submission` dönti el (`:128–130`); a doksi ki is mondja: *„Az `SDD mode` mező LEÍRÓ, nem vezérlő”* (`docs/hu/centralized-ci.md:26`). Olvassa: a `sonar_common.py` (`centralized` mellett kötelező a `Sonar mode in CI`), a `00` T05-kérdése és a CI-ágens próbája (`--selftest`), a `worktree-setup.py` (`:75`), az `undecided` mezők listája (`prompts/scripts/doc_parsers.py:1226`).
+- **A következmény:** ugyanaz a döntés kétszer, két helyen; a kettő eltérhet, és az eltérés csak a `00` végén derül ki (izolált irányban csak figyelmeztetés).
+
 ## 3. Döntések
 
 - **`L23.4-D1` — a `list23.3` dokumentációja a `list23.3` 9. szakasza szerint**, mindkét nyelven, újramérve (2.1): a két mező, a CI-mező három értéke, hogy a CI paraméterei a CI-platformon élnek (GitHub-recept: `vars.*` + `secrets.SONAR_TOKEN`), a futás effektív módja (a `--local` kör a ciklus-mezőt követi), a helyőrzős `sonar` sor, a PR-elemzés, a SonarCloud automatikus elemzésének kikapcsolása egy mondatban, az Azure egy mondata (`L23.3-D17`); az `upgrade.md` `frissítés` sora a `3`-as és a `4`-es jelölővel (a `4`: a riport-tábla futtatási kategóriái, `D8`); a doksi minden jelölő-példája `4`. A felhasználói doksiban szabály-azonosító nem áll (`DG12`). (A Felhasználó, 2026-10-14.)
@@ -85,6 +93,7 @@ A jelentés a `6566622`-ről (`improve-list23`) szól; azóta a `report-gate-che
 - **`L23.4-D11` — a `09` kimondja az integrációs frissítés eredményét** (az issue (c) pontjából a hiányzó rész): a 2. lépés ága (`nem mozdult` · `csak más ciklusok` · `visszaküldve a 07-re / 08-ra`, a behozott commit-tartománnyal) egy sorban a `deploy-log.md`-be és a záró üzenetbe kerül. A szabály maga nem változik.
 - **`L23.4-D12` — a kiinduló állapotok gépi átírással** (a `L23.3-D20` mintájára, token nélkül): a 24 bundle `conventions.md`-jében a jelölő `4`, a riport-táblában az új oszlop a `D8` leképezésével; a futás és a parancs a Naplóba. Új T0-esetek (`report-gate-check/…`): csak távoli kategóriát futtató dev-teszt → zöld; egy hiányzó lefutott kategória → `exit 1`; kimásolt riport → `MÁSOLAT`; `results.json` nélkül → `exit 1`; régi tábla → `exit 2` a `frissítés` paranccsal; és a `main-ahead-check/old-format-3`.
 - **`L23.4-D13` — az `as-create-pr` előfeltétele a `gh` belépés** (a Felhasználó, 2026-10-14: *„ellenőrizze, hogy be van e lépve a user gh-val, és ha nincs, akkor mondja azt hogy előbb be kell lépni, és írja ki hogy gh auth login parancsot futtassa egy új terminálba, majd ha belépett, akkor futtassa újra a create pr-t. ne bonyolítsuk jobban.”*): GitHub szolgáltatónál az előfeltételek új pontja (a `conventions.md` beolvasása után, minden más munka előtt) a `gh auth status`; nem nulla kilépő kódnál **STOP**, és a skill kiírja: előbb be kell lépni — `gh auth login` egy új terminálban —, majd belépés után a `/as-create-pr` újrafuttatása. A szöveg a `lang/09-merge.md` új horgonyában (hu + en). Más szolgáltató, a `09b`, a CI és a `00` nem változik. Nem-interaktív (CI) futásban a `GH_TOKEN` mellett a `gh auth status` zöld; ha mégsem, a meglévő CI-szabály szerint a kérdés = STOP.
+- **`L23.4-D14` — az `SDD mode` a `.ci/` mappából** (a Felhasználó, 2026-10-14: *„jó amit javasolsz”*): a `00` a T03-ban nem kérdezi az üzemmódot; a projekt gyökerében álló `.ci/` mappából veszi (van → `centralized`, nincs → `isolated`), egy mondatban közli (honnan jött, és hogy más üzemmódhoz újratelepítés kell: `./install.sh … --force --sdd-mode <mód>`), és csak a `PR submission`-t kérdezi. A `#RM8-review-merge-kerdes` szövegéből a (b) rész kimarad. A mező megmarad (a Sonar-szabály, a T05 és a többi olvasó ugyanúgy olvassa); az `undecided` értéket a `00` nem írja, és a `doc_parsers.py` `UNDECIDED_FIELDS` listájából az `SDD mode` kikerül. A `frissítés` ág egy tétellel a meglévő értéket a `.ci/` szerint javasolja (eltérésnél és `undecided`-nél is), egy jóváhagyással. A lezárás két kereszt-ellenőrzése (`:234–237`) marad őrnek, ha valaki kézzel átírja a mezőt.
 
 ## 4. Kérdések
 
@@ -100,7 +109,8 @@ A jelentés a `6566622`-ről (`improve-list23`) szól; azóta a `report-gate-che
 - **P3 — a CI-belépő formátum-kapuja** (`D5`): `prompts/ci/ci-run-review-merge.sh` `CE-PRE`, a `ui` kulcsok (hu + en), T0-eset (a `ci-run-review-merge/ce-pre-sonar` mintájára).
 - **P4 — a riport-kapu a futtatási kategóriákhoz kötve** (`D7`–`D12`): `prompts/scripts/report-gate-check.py` (az új oszlop, a `results.json` kategóriái, a `MÁSOLAT`-próba, az `exit 0` / `exit 1` új esetei, a régi tábla `exit 2`-je, a docstring); `prompts/scripts/doc_parsers.py` (`CONVENTIONS_FORMAT = 4`); `prompts/lang/status-keys.json` (`rg_failed_todo` és az új kulcsok, hu + en); a `00` sablonja és a skillje (hu + en: a jelölő `4`, az oszlop, a TR6 bekezdése, a `frissítés` új tétele, a deploy-szakasz `:213` mondata); a `03b` (hu + en, `:386`); a `09` (hu + en: 3/d–3/e, a 2. lépés bizonyíték-sora); a `07` és a `validate-round` közös blokk, ahol a „teljes készlet” áll (grep a végrehajtáskor); a T0 új esetei (`tests/lib/t0scripts.py`, a két `MARKER` `4`-re), a `t3cases.py` jelölő-ellenőrzései; a 24 bundle gépi átírása (`D12`); a doksi (9. szakasz, `D7`–`D11` sorai).
 - **P5 — a `gh` belépés próbája a PR előtt** (`D13`): `prompts/skills-{hu,en}/09a-create-pr.md` (az előfeltételek új pontja), `prompts/lang/{hu,en}/09-merge.md` (a megállás szövege, új horgony); a doksi (9. szakasz, `D13` sorai).
-- **P6 — a mechanikus próbák** (`D3`): a referencia-jegyzék elfogadása, a `T0/states/*` újramérése, a quick-flow mérete; a Naplóba a számok; a meta-prompt `list23.4` bekezdése.
+- **P6 — az `SDD mode` a `.ci/` mappából** (`D14`): `prompts/skills-{hu,en}/00-project-setup.md` (a T03 sora és bekezdése, a `frissítés` új tétele), `prompts/lang/{hu,en}/00-project-setup.md` (a `#RM8-review-merge-kerdes` szövege, a mező sablon-sora), `prompts/scripts/doc_parsers.py` (`UNDECIDED_FIELDS`); a T3 válaszlapja (`tests/answers/00-project-setup.{hu,en}.md`: a T03 `SDD mode` válasza kikerül — a T3 ebben a körben nem fut, a lap a következő teljes futásra igazodik); a doksi (9. szakasz, `D14` sorai).
+- **P7 — a mechanikus próbák** (`D3`): a referencia-jegyzék elfogadása, a `T0/states/*` újramérése, a quick-flow mérete; a Naplóba a számok; a meta-prompt `list23.4` bekezdése.
 
 ## 6. Elfogadási próbák
 
@@ -115,6 +125,7 @@ A jelentés a `6566622`-ről (`improve-list23`) szól; azóta a `report-gate-che
 - **E9** — a régi (oszlop nélküli, `3`-as jelölőjű) `conventions.md`-vel a kapu és a fázis-belépő `exit 2`-vel áll meg, a `/as-project-setup frissítés` paranccsal; a `CE-PRE` ugyanígy (`E4` a `3`-as jelölőre).
 - **E10** — `git grep -n 'másold az artefaktumot\|copy the artifact'` a `prompts/`-ban üres; a `09` (hu + en) 2. lépése a bizonyíték-sort írja elő.
 - **E11** — a telepített `as-create-pr` (hu + en, mind az öt platform) előfeltételei között a `gh auth status` próba áll, a `gh auth login` paranccsal és az újrafuttatás teendőjével; a doc-sync próba, a behozás és a felküldés utána jön.
+- **E12** — a telepített `00` (hu + en) T03-a az `SDD mode`-ot nem kérdezi, a `.ci/` mappából írja; a `#RM8-review-merge-kerdes` (b) része nincs; `doc_parsers.UNDECIDED_FIELDS` az `SDD mode`-ot nem sorolja; `git grep -n 'izolált SDD), vagy a PR triggereli'` a `prompts/`-ban üres.
 
 ### 6.1 Tesztelés
 
@@ -152,6 +163,7 @@ paths:
   - prompts/skills-en/09a-create-pr.md
   - prompts/lang/hu/09-merge.md
   - prompts/lang/en/09-merge.md
+  - tests/answers
   - tests/lib/t3cases.py
   - tests/states
   - docs/hu/cycle-artifacts.md
@@ -183,10 +195,11 @@ refresh_states:
 - 2026-10-14 — Q1 lezárva: (a) a `CE-PRE` nézi a formátum-jelölőt → `D5`, `P3`.
 - 2026-10-14 — **bővítés az issue #8-cal** (a Felhasználó kérésére): mérve a mai `main`-en (2.5) — a hiba fennáll (a kapu fázistól és futástól független táblát kér; a bukás szövege másolást kér; a másolatot a frissesség-padló nem fogja meg; nincs T0-eset). Q2 lezárva: (a) kategória-oszlop → `D7`–`D12`, `P4` (új), a régi `P4` → `P5`. A jelentés javaslataiból kimarad: a `Fázisok` oszlop, a `spec-plan` külön ellentmondás-ellenőrzése, a „központi pipeline PR nélkül” út, a `09` újratesztelési szabálya (1., „Nincs benne”).
 - 2026-10-14 — **bővítés: a `gh` belépés próbája a PR előtt** (a Felhasználó kérésére, a PR-nyitás tokenjéről szóló beszélgetés után): mérve (2.6); a Felhasználó döntése a legegyszerűbb út (`D13`, `P5`); a régi `P5` → `P6`.
+- 2026-10-14 — **bővítés: az `SDD mode` egy helyen** (a Felhasználó kérésére; először új körnek ajánlottam, a Felhasználó a `list23.4`-be kérte: *„23.4, folytasd”*): mérve (2.7) → `D14`, `P6`; a mechanikus próbák csomagja `P7`.
 
 ## 8. Végrehajtási utasítás
 
-A csomagok sorrendje `P1` → `P2` → `P3` → `P4` → `P5` → `P6`; csomagonként egy commit (`feat|docs: improve-list23.4 Pk — …`). Minden commit előtt a kötelező ellenőrzések (`framework-development.md` 1.). Tokent használó próba nem fut. A `P4` a bundle-ök gépi átírását a kódváltozás után, ugyanabban a csomagban végzi (a `T0/states/*` különben a `4`-es jelölőn bukik). A referencia-jegyzék elfogadása a `P6`-ban, minden kódváltozás után. A kör végén a token nélküli záró teszt (6.1); piros futással a kör nem zárható le. A bukott T0-esetek munkamappáit minden futás után törölni kell.
+A csomagok sorrendje `P1` → `P2` → `P3` → `P4` → `P5` → `P6` → `P7`; csomagonként egy commit (`feat|docs: improve-list23.4 Pk — …`). Minden commit előtt a kötelező ellenőrzések (`framework-development.md` 1.). Tokent használó próba nem fut. A `P4` a bundle-ök gépi átírását a kódváltozás után, ugyanabban a csomagban végzi (a `T0/states/*` különben a `4`-es jelölőn bukik). A referencia-jegyzék elfogadása a `P7`-ben, minden kódváltozás után. A kör végén a token nélküli záró teszt (6.1); piros futással a kör nem zárható le. A bukott T0-esetek munkamappáit minden futás után törölni kell.
 
 ## 9. Dokumentáció
 
@@ -211,6 +224,9 @@ Mérve (2026-10-14): `git grep -nP 'Sonar mode(?! in)|Sonar in CI'`, `grep -n 'i
 | `ale-spec-directory-structure.md` | a `report-gate-check.py` sora (`:172`) | a kategória-kötés, a `MÁSOLAT`-próba | `D7`, `D9` |
 | `docs/{hu,en}/centralized-ci.md` | az izolált / központosított út bevezetője (`:22`), a `/as-create-pr` lépése (`:34`) | egy mondat: a PR nyitása `gh` belépést kér, hiánya a skill elején megállít (`gh auth login`); a `GITHUB_TOKEN` változó a `gh` loginját felülírja | `D13` |
 | `docs/{hu,en}/troubleshooting.md` | a hibatábla | új sor: „az `as-create-pr` megáll: nincs `gh` belépés” → `gh auth login` új terminálban, a `GITHUB_TOKEN` kivétele, ha egy másik fiók tokenje | `D13` |
+| `docs/{hu,en}/installation.md` | a `--sdd-mode` bekezdése (`:66`) | egy mondat: a választás a `conventions.md` `SDD mode` mezőjét is adja (a `/as-project-setup` a `.ci/` mappából írja), más üzemmód újratelepítéssel | `D14` |
+| `docs/{hu,en}/centralized-ci.md` | „Az `SDD mode` mező LEÍRÓ, nem vezérlő” (`:26`) | a mező értéke a telepítésből jön, a `/as-project-setup` nem kérdezi | `D14` |
+| `docs/{hu,en}/conventions.md` | a Review and merge sora (`:26`); az `undecided` bekezdés (`:31`) | az `SDD mode` a `.ci/` mappából; nem lehet `undecided` | `D14` |
 | `README.md`, `README-HU.md` | — | nem érintett (0 találat), mérve | — |
 | `improvements/framework-development.md` | — | nem érintett (0 találat mindhárom keresésre), mérve | — |
 | `improvements/meta-improve-prompts.md` | a `report-gate-check.py` sora (`:149`), a `doc_parsers.py` sora (`:184`); a `00-project-setup` (`:106`), `sonar-gate.py` (`:151`), `static-checks.py` (`:161`), `ci/ci-run-review-merge.sh` (`:174`), `secrets_env.py` (`:179`), `sonar_common.py` (`:181`) sora; „A promptok aktuális állapota” | `list23.3` bejegyzések; a `report-gate-check.py` és a `doc_parsers.py` sorába `list23.4` (a kategória-kötés, a `MÁSOLAT`-próba, a jelölő `4`); a `list23.3` és a `list23.4` összefoglaló bekezdése | `D2`, `D7`–`D9` |
