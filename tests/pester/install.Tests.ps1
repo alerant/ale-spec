@@ -1097,4 +1097,17 @@ Describe 'install.ps1' {
             Get-ProjHash $proj | Should -Be $before
         }
     }
+
+    # @case T1-096 switches=Path platforms=claude
+    It 'T1-096 history: a -Path-os telepítés nem hozza létre és nem írja felül' {
+        $hist = Join-Path $SRC 'history'
+        Remove-Item -Force $hist -ErrorAction SilentlyContinue
+        Install-Ok @('-Platform', 'claude') | Out-Null
+        $hist | Should -Not -Exist
+        Set-Content $hist "LAST_PROJECT_PATH=/valahol/mashol`nLAST_PLATFORM=codex"
+        $before = (Get-FileHash $hist -Algorithm SHA256).Hash
+        $r = Invoke-Install -ArgList @('-Platform', 'claude', '-Path', $PROJ, '-Force')
+        $r.Code | Should -Be 0
+        (Get-FileHash $hist -Algorithm SHA256).Hash | Should -Be $before
+    }
 }
