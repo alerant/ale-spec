@@ -26,11 +26,13 @@ Esetek:
 
 import difflib
 import hashlib
+import io
 import json
 import re
 import shutil
 import subprocess
 import sys
+import tarfile
 import tomllib
 from functools import lru_cache
 from pathlib import Path
@@ -409,32 +411,32 @@ def _check_agent(plat, name, f, dest, text):
     return out
 
 
-def _git(*args, cwd=ROOT):
-    return subprocess.run(["git", *args], cwd=cwd, capture_output=True, text=True)
-
-
 def golden_diff(ctx, combo, dest, base, changed):
-    """A `<base>` ref telepítése egy ideiglenes worktree-ből, és a tartalmi diff a naplóba."""
-    wt = ctx.workdir / "base-src"
-    res = _git("worktree", "add", "--detach", str(wt), base)
+    """A `<base>` ref telepítése a futás saját mappájába kibontott `git archive`-ból, és a
+    tartalmi diff a naplóba. Worktree nincs: a valódi repóba a teszt nem regisztrál semmit,
+    és egy megszakadt futás sem hagy maga után beragadt bejegyzést (a munkamappa a futással
+    együtt törlődik). A `VERSION` az `export-subst` révén a git nélküli úton kapja a verzióját."""
+    src = ctx.workdir / "base-src"
+    res = subprocess.run(["git", "archive", "--format=tar", base], cwd=ROOT, capture_output=True)
     if res.returncode != 0:
-        ctx.log(f"[a `{base}` worktree nem jött létre: {res.stderr.strip()}]")
+        ctx.log(f"[a `{base}` forrása nem jött létre: "
+                f"{res.stderr.decode('utf-8', 'replace').strip()}]")
         return
-    try:
-        bdest = ctx.workdir / "base-proj"
-        bdest.mkdir()
-        r = layout.install(combo, bdest, src_root=wt)
-        if r.returncode != 0:
-            ctx.log(f"[a `{base}` telepítése bukott: rc={r.returncode}]")
-            return
-        for rel in changed[:40]:
-            a = bdest / rel
-            b = Path(dest) / rel
-            old = normalise(a.read_bytes()).decode("utf-8", "replace").splitlines(True) if a.is_file() else []
-            new = normalise(b.read_bytes()).decode("utf-8", "replace").splitlines(True) if b.is_file() else []
-            ctx.log("".join(difflib.unified_diff(old, new, f"{base}:{rel}", f"most:{rel}", n=2))[:20000])
-    finally:
-        _git("worktree", "remove", "--force", str(wt))
+    src.mkdir()
+    with tarfile.open(fileobj=io.BytesIO(res.stdout)) as tar:
+        tar.extractall(src, filter="data")
+    bdest = ctx.workdir / "base-proj"
+    bdest.mkdir()
+    r = layout.install(combo, bdest, src_root=src)
+    if r.returncode != 0:
+        ctx.log(f"[a `{base}` telepítése bukott: rc={r.returncode}]")
+        return
+    for rel in changed[:40]:
+        a = bdest / rel
+        b = Path(dest) / rel
+        old = normalise(a.read_bytes()).decode("utf-8", "replace").splitlines(True) if a.is_file() else []
+        new = normalise(b.read_bytes()).decode("utf-8", "replace").splitlines(True) if b.is_file() else []
+        ctx.log("".join(difflib.unified_diff(old, new, f"{base}:{rel}", f"most:{rel}", n=2))[:20000])
 
 
 def _install_case(combo, selection, manifest):

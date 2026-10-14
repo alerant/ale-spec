@@ -138,6 +138,7 @@ function Save-History {
 # választja ki. Korábban itt három változó állt, de egyik sem volt használatban.
 # Globális állapot változók
 $PROJECT_PATH = ""
+$PATH_ASKED = $false  # $true, ha a célmappát az 1. lépés kérdezte — csak akkor íródik a `history`
 $PLATFORM_CHOICE = "" # "antigravity" · "antigravity-legacy" · "claude" · "cursor" · "copilot" · "codex"
 $INSTALL_STATUS = ""  # "done", ha a telepítés lefutott
 $PYTHON_CMD = ""
@@ -284,6 +285,7 @@ function Ask-ProjectPath {
     }
 
     $script:PROJECT_PATH = $project_path
+    $script:PATH_ASKED = $true
 }
 
 # ── Az Antigravity két sora (agent.md / agent.json) ─────────────────────────
@@ -1232,8 +1234,10 @@ function Main {
     Ask-SddMode
     Build-HelperCiArgs
     Install-Platforms
-    # A célmappa megjegyzése a következő futtatáshoz (lásd `history` fájl).
-    if (-not [string]::IsNullOrWhiteSpace($script:PROJECT_PATH)) {
+    # A célmappa megjegyzése a következő futtatáshoz (lásd `history` fájl) — csak az
+    # interaktívan megadott célmappáé: a `-Path`-os hívás (tesztek, scriptek, CI) nem írja
+    # felül a felhasználó alapértelmezését.
+    if ($script:PATH_ASKED -and -not [string]::IsNullOrWhiteSpace($script:PROJECT_PATH)) {
         Save-History -Path $script:PROJECT_PATH -Platform $script:PLATFORM_CHOICE
     }
     Show-Summary

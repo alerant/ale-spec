@@ -11,6 +11,7 @@ hívása).
 
 import json
 import os
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -387,6 +388,59 @@ def _co_no_vcs(ctx):
     return done(ctx, problems)
 
 
+def _co_list_open(ctx):
+    """`--list-open`: egy be nem olvasztott aktív ciklus-ág `suspended: false`-szal; egy
+    `suspended.md`-s ág `true`-val; egy beolvasztott (és egy squash-beolvasztott, a mappája a
+    fő ágon) ciklus-ág nem; egy csak távoli ág listázva; a munkafa és az ág változatlan;
+    No-VCS mappán üres lista, `exit 0`."""
+    root = project(ctx, conventions(), remote=True)
+    problems = []
+
+    def cycle_branch(branch, folder, extra=None):
+        git(root, "switch", "-q", "-c", branch, "main")
+        (root / "specs" / folder).mkdir(parents=True, exist_ok=True)
+        (root / "specs" / folder / "spec.md").write_text("# Spec\n", encoding="utf-8")
+        for rel, text in (extra or {}).items():
+            (root / "specs" / folder / rel).write_text(text, encoding="utf-8")
+        git(root, "add", "-A")
+        git(root, "commit", "-q", "-m", f"{folder}: spec")
+        git(root, "switch", "-q", "main")
+
+    cycle_branch("feature/cycle-01-aktiv", "cycle-01-aktiv")
+    cycle_branch("feature/cycle-02-felfuggesztett", "cycle-02-felfuggesztett", {"suspended.md": "# F\n"})
+    cycle_branch("feature/cycle-03-kesz", "cycle-03-kesz")
+    git(root, "merge", "-q", "--no-ff", "-m", "merge 03", "feature/cycle-03-kesz")
+    cycle_branch("feature/cycle-04-squash", "cycle-04-squash")
+    git(root, "merge", "-q", "--squash", "feature/cycle-04-squash")
+    git(root, "commit", "-q", "-m", "squash 04")
+    cycle_branch("feature/cycle-05-tavoli", "cycle-05-tavoli")
+    git(root, "push", "-q", "origin", "feature/cycle-05-tavoli")
+    git(root, "fetch", "-q", "origin")
+    git(root, "branch", "-q", "-D", "feature/cycle-05-tavoli")
+    before = git(root, "status", "--porcelain").stdout
+    r, d = _co(ctx, root, "--list-open")
+    got = {i["branch"]: (i["folder"], i["suspended"], i["remote_only"]) for i in d.get("open", [])}
+    want = {"feature/cycle-01-aktiv": ("specs/cycle-01-aktiv", False, False),
+            "feature/cycle-02-felfuggesztett": ("specs/cycle-02-felfuggesztett", True, False),
+            "feature/cycle-05-tavoli": ("specs/cycle-05-tavoli", False, True)}
+    if r.returncode != 0 or got != want:
+        problems.append(f"--list-open: rc={r.returncode} {got} (várt: {want})")
+    head = git(root, "symbolic-ref", "--short", "HEAD").stdout.strip()
+    if head != "main" or git(root, "status", "--porcelain").stdout != before:
+        problems.append(f"--list-open mellékhatással: HEAD={head}")
+    nov = ctx.workdir / "novcs"
+    nov.mkdir()
+    (nov / "conventions.md").write_text(conventions(vcs=False), encoding="utf-8")
+    r = script(ctx, "cycle-open.py", "--list-open", "--json", cwd=nov)
+    try:
+        dn = json.loads(r.stdout)
+    except ValueError:
+        dn = {}
+    if r.returncode != 0 or dn.get("open") != [] or dn.get("vcs") != "none":
+        problems.append(f"No-VCS: rc={r.returncode} {dn}")
+    return done(ctx, problems)
+
+
 # ── phase-commit — a fázis zárása egy hívásban ───────────────────────────────
 
 def _pcm_repo(ctx, cyc="cycle-01-x"):
@@ -574,6 +628,27 @@ def _sx_exceptions(ctx):
     return done(ctx, problems)
 
 
+def _sx_staged(ctx):
+    """A még nem commitolt, stage-elt privát kulcs (a fázis eleji munkafa-ellenőrzés commitja
+    előtt): megáll, a teendő kulcsonként az eredetet kérdezi, és a stage visszavonását is adja;
+    ugyanez a kulcs a kivétel-listán átmegy (`exit 0`)."""
+    root = project(ctx, conventions(), files={".alespec-env/README.md": "x\n"})
+    problems = []
+    (root / "certs").mkdir()
+    (root / "certs" / "dev.key").write_text(KEY, encoding="utf-8")
+    r = script(ctx, "secrets-check.py", cwd=root)
+    expect(r, 0, problems=problems, label="követetlen kulcs")
+    git(root, "add", "certs/dev.key")
+    r = script(ctx, "secrets-check.py", cwd=root)
+    expect(r, 1, "certs/dev.key", "honnan való", "helyben generált", "git remote -v",
+           "git restore --staged", "csak a keret titok-védelmét engedi át",
+           problems=problems, label="stage-elt kulcs")
+    (root / EXC).write_text("certs/dev.key # helyben generált: helyi teszt-tanúsítvány\n", encoding="utf-8")
+    r = script(ctx, "secrets-check.py", cwd=root)
+    expect(r, 0, "certs/dev.key", problems=problems, label="stage-elt kulcs a listán")
+    return done(ctx, problems)
+
+
 def _pcm_secret_exception(ctx):
     """A #1 útja a fázis-commitban: a `git rm --cached` utáni stage-elt törlés `OUTSIDE`
     (commit nélkül); a kulcson megálló commit után a listára szűkített `chore` commit
@@ -727,6 +802,63 @@ def _ai_send_gate(ctx):
     expect(r, 0, problems=problems, label="helyben, mező nélkül")
     r = script(ctx, "alespec-issue.py", "next", "y", cwd=root)
     expect(r, 0, ".alespec-issues/02-y.md", problems=problems, label="a .public.md nem külön sorszám")
+    return done(ctx, problems)
+
+
+def _ai_github_labels(ctx):
+    """A GitHub-út (`gh`, a csonkkal, token nélkül): üres címkekészletnél a `send` létrehozza
+    a `reported`, `alespec-issue`, `project:`, `phase:`, `platform:` címkét a rögzített
+    színnel, és az `issue create` mind az ötöt viszi, `--assignee` és `--milestone` nélkül;
+    ha a `label create` `403`-mal bukik, a címke kimarad, a `dropped` sor kiíródik, a küldés
+    `exit 0`. A `--dry-run` parancsa a `reported`-et is mutatja."""
+    problems = []
+    root = project(ctx, ISSUE_CONV.format(target="alespec-repo", terms=TERMS),
+                   files={".alespec-issues/01-x.md": ISSUE_FULL, ".alespec-issues/01-x.public.md": ISSUE_PUBLIC},
+                   remote=True)
+    # a scriptek a projekt `.claude/scripts/`-éből, a platform a nyilvántartásból (`platform:` címke)
+    shutil.copytree(SCRIPTS, root / ".claude" / "scripts", ignore=shutil.ignore_patterns("__pycache__"))
+    (root / ".claude" / "alespec-install.json").write_text(json.dumps(
+        {"schema": 2, "platform": "claude", "version": "v1.0.0", "branch": "main", "commit": "0" * 40,
+         "dirty": False, "prompt_lang": "hu", "project_lang": "hu"}), encoding="utf-8")
+    tools = ROOT / "tests" / "tools"
+    env = dict(os.environ, **GIT_ENV, PATH=f"{tools}{os.pathsep}{os.environ.get('PATH', '')}",
+               ALESPEC_ISSUE_REPO="alespec/fixture", ALESPEC_ISSUE_GITHUB_TOKEN="")
+    state = Path(str(ctx.workdir / "remote.git") + ".gh-stub.json")
+    pub = ".alespec-issues/01-x.public.md"
+
+    def send(*extra, deny=False):
+        e = dict(env, GH_STUB_DENY_LABEL_CREATE="1" if deny else "0")
+        return ctx.run([sys.executable, str(root / ".claude" / "scripts" / "alespec-issue.py"), "send",
+                        ".alespec-issues/01-x.md", "--body", pub, *extra],
+                       cwd=root, env=e, stdin_devnull=True, timeout=120)
+
+    want = {"reported": "fbca04", "alespec-issue": "5319e7", "project:PRJ-42": "0e8a16",
+            "phase:as-implement": "1d76db", "platform:claude": "c5def5"}
+    r = send("--dry-run")
+    expect(r, 0, "--label reported", problems=problems, label="--dry-run")
+    if "--assignee" in r.stdout or "--milestone" in r.stdout:
+        problems.append("--dry-run: a parancsban --assignee vagy --milestone áll")
+    r = send()
+    expect(r, 0, "reported", problems=problems, label="üres címkekészlet")
+    st = json.loads(state.read_text()) if state.is_file() else {"labels": [], "issues": []}
+    got = {lb["name"]: lb["color"] for lb in st.get("labels", [])}
+    if got != want:
+        problems.append(f"a létrehozott címkék: {got} (várt: {want})")
+    issue = (st.get("issues") or [{}])[-1]
+    if sorted(issue.get("labels", [])) != sorted(want):
+        problems.append(f"az issue címkéi: {issue.get('labels')}")
+    if any(a in ("--assignee", "--milestone") for a in issue.get("args", [])):
+        problems.append("az issue create --assignee vagy --milestone kapcsolót kapott")
+    # a jog hiánya: a címke kimarad, a küldés átmegy
+    state.write_text(json.dumps({"labels": [], "issues": []}), encoding="utf-8")
+    (root / ".alespec-issues" / "01-x.md").write_text(ISSUE_FULL, encoding="utf-8")
+    r = send(deny=True)
+    expect(r, 0, "kimaradtak", problems=problems, label="label create 403")
+    st = json.loads(state.read_text())
+    if st.get("labels") or (st.get("issues") or [{}])[-1].get("labels"):
+        problems.append(f"403 mellett címke került az issue-ra: {st}")
+    if len(st.get("issues", [])) != 1:
+        problems.append("403 mellett nem jött létre az issue")
     return done(ctx, problems)
 
 
@@ -1586,6 +1718,111 @@ def _ag_send_back(ctx):
     return done(ctx, problems)
 
 
+# A kapu egy-egy ellenőrzése közvetlenül, a forrás nyelvi táblájával: a terv a kapu saját
+# szakasz-neveiből épül (`sec`/`fld`), így nyelvtől független.
+AG_PROBE = r"""
+import importlib.util, json, sys
+sys.path.insert(0, sys.argv[1])
+spec = importlib.util.spec_from_file_location("agc", sys.argv[1] + "/analyze-gate-check.py")
+agc = importlib.util.module_from_spec(spec); spec.loader.exec_module(agc)
+from lang_keys import sec, fld
+class F:
+    def __init__(self): self.items = []
+    def add(self, rule, phase, msg): self.items.append([rule, phase, msg])
+    def suggest(self, *a): pass
+    def note(self, *a): pass
+cases = json.loads(sys.stdin.read())
+out = []
+for c in cases:
+    text = c["plan"].format(**{k: sec(k) for k in c.get("secs", [])}, **{k: fld(k) for k in c.get("flds", [])})
+    f = F()
+    if c["check"] == "http":
+        open("conv.md", "w", encoding="utf-8").write(c["conv"].format(https=fld("f_https_everywhere")))
+        agc.check_http_everywhere("", text, "conv.md", f)
+    elif c["check"] == "ev5":
+        agc.check_target_environment(text, f)
+    elif c["check"] == "ti1":
+        agc.check_test_ids(text, f)
+    out.append([[r, p] for r, p, _ in f.items])
+print(json.dumps(out))
+"""
+
+
+def _ag_probe(ctx, cases):
+    r = ctx.run([sys.executable, "-c", AG_PROBE, str(SCRIPTS)], cwd=ctx.workdir,
+                input=json.dumps(cases), timeout=60)
+    try:
+        return r, json.loads(r.stdout)
+    except ValueError:
+        return r, None
+
+
+HT_CONV = "# K\n\n- **{https}:** igen\n"
+HT_SECS = ["environment_coords", "plan_http_exceptions", "plan_http_exceptions_test", "testing_strategy",
+           "e2e_infrastructure", "test_specification", "unit_tests"]
+HT_CODE = "## {environment_coords}\n\n- API: http://api.dev01.example:8080/v1\n"
+HT_CODE_LIST = "\n#### {plan_http_exceptions}\n\n- `api.dev01.example:8080` — a dev01 belső, TLS nélküli API\n"
+HT_TEST = ("\n## {testing_strategy}\n\n### {e2e_infrastructure}\n\nA mock: `curl http://localhost:8089/health`\n")
+HT_TEST_LIST = "\n#### {plan_http_exceptions_test}\n\n- `localhost:8089` — a mock-szerver TLS nélkül fut\n"
+HT_TAIL = "\n## {test_specification}\n\n### {unit_tests}\n\nx\n"
+
+
+def _ag_https_test_list(ctx):
+    """`HT1` a két kivétel-listával: a teszt-szakasz címe a teszt-listán nem találat; nélküle
+    `célfázis 03b`; a kód-félbeli cím a kód-lista nélkül `03`; a teszt-lista nélküli régi
+    terv a mai eredményt adja; ha csak a teszt-lista áll, a kód-félbeli cím `03` marad (a
+    két cím részszöveg-ütközése nem téveszti össze a listákat)."""
+    def case(plan):
+        return {"check": "http", "conv": HT_CONV, "secs": HT_SECS, "plan": plan}
+    cases = [case(HT_CODE + HT_CODE_LIST + HT_TEST + HT_TEST_LIST + HT_TAIL),   # (a)
+             case(HT_CODE + HT_CODE_LIST + HT_TEST + HT_TAIL),                  # (b)
+             case(HT_CODE + HT_TEST + HT_TEST_LIST + HT_TAIL),                  # (c), (e)
+             case(HT_CODE + HT_TEST + HT_TAIL)]                                 # (d)
+    r, got = _ag_probe(ctx, cases)
+    want = [[], [["HT1", "03b"]], [["HT1", "03"]], [["HT1", "03"], ["HT1", "03b"]]]
+    problems = []
+    if r.returncode != 0 or got is None or [sorted(g) for g in got] != [sorted(w) for w in want]:
+        problems.append(f"HT1: rc={r.returncode} {got} (várt: {want}) — {(r.stderr or '').strip()[-300:]}")
+    return done(ctx, problems)
+
+
+EV_PLAN = ("## {environment_coords}\n\n**{f_target_env}:** dev01 (remote)\n\n"
+           "## {testing_strategy}\n\n### {plan_test_scenarios}\n\n#### TS-01 {tag}— Bejelentkezés mockkal\n\n"
+           "| # | Lépés | Hívás | Elvárt |\n|---|---|---|---|\n| 1 | hívás | `curl https://localhost:8443/login` | 200 |\n")
+
+
+def _ag_ev5_local_tag(ctx):
+    """`EV5` (a `TS-NN` lépései): a `[local]` címkés, a címben a szó nélküli forgatókönyv
+    lokális hívása nem találat; címke és szó nélkül `EV5`."""
+    cases = [{"check": "ev5", "secs": ["environment_coords", "testing_strategy", "plan_test_scenarios"],
+              "flds": ["f_target_env"], "plan": EV_PLAN.replace("{tag}", tag)}
+             for tag in ("[local] ", "")]
+    r, got = _ag_probe(ctx, cases)
+    problems = []
+    ev5 = [[x for x in g if x[0] == "EV5"] for g in got] if got is not None else None
+    if r.returncode != 0 or ev5 != [[], [["EV5", "03"]]]:
+        problems.append(f"EV5: rc={r.returncode} {got} — {(r.stderr or '').strip()[-300:]}")
+    return done(ctx, problems)
+
+
+TI_PLAN = ("## {test_specification}\n\n### {unit_tests}\n\nA régi viselkedést a cycle-02 TC-12 tesztje fedi.\n\n"
+           "| TC-ID | Mit | Bemenet | Elvárt |\n|---|---|---|---|\n{rows}")
+
+
+def _ag_ti1_reference(ctx):
+    """`TI1`: egy szövegbeli `TC-12` hivatkozás mellett a `TC-01`–`TC-03` tábla nem hézagos;
+    egy valódi táblabeli hézag (`TC-01`, `TC-03`) `TI1`."""
+    full = "| TC-01 | a | b | c |\n| TC-02 | a | b | c |\n| TC-03 | a | b | c |\n"
+    gap = "| TC-01 | a | b | c |\n| TC-03 | a | b | c (lásd TC-02) |\n"
+    cases = [{"check": "ti1", "secs": ["test_specification", "unit_tests"], "plan": TI_PLAN.replace("{rows}", rows)}
+             for rows in (full, gap)]
+    r, got = _ag_probe(ctx, cases)
+    problems = []
+    if r.returncode != 0 or got != [[], [["TI1", "03"]]]:
+        problems.append(f"TI1: rc={r.returncode} {got} — {(r.stderr or '').strip()[-300:]}")
+    return done(ctx, problems)
+
+
 def _cs_send_back(ctx):
     """A `cycle-status.py` a nyitott visszaküldött tételt kiírja (a konzolon és a `--write`
     fájlban), a célfázis parancsával; a lezártat nem."""
@@ -1629,6 +1866,7 @@ CASES = [
     ("cycle-open/jira", _co_jira),
     ("cycle-open/not-template", _co_not_template),
     ("cycle-open/no-vcs", _co_no_vcs),
+    ("cycle-open/list-open", _co_list_open),
     ("phase-commit/table", _pcm_table),
     ("phase-commit/outside-keep", _pcm_outside),
     ("phase-commit/no-vcs", _pcm_no_vcs),
@@ -1638,10 +1876,12 @@ CASES = [
     ("phase-commit/generated-files", _pcm_generated_files),
     ("secrets-check/paths", _sx_paths),
     ("secrets-check/exception-list", _sx_exceptions),
+    ("secrets-check/staged", _sx_staged),
     ("phase-commit/secret-exception", _pcm_secret_exception),
     ("phase-commit/request-file", _pcm_request_file),
     ("alespec-issue/scan-strict", _ai_scan_strict),
     ("alespec-issue/send-gate", _ai_send_gate),
+    ("alespec-issue/github-labels", _ai_github_labels),
     ("product-text-check/customer-names", _pt11),
     ("phase-close/copilot-effort", _phase_close_effort),
     ("improvement-gate/issues", _gate_issues),
@@ -1671,6 +1911,9 @@ CASES = [
     ("list-format-check/errors", _lf_errors),
     ("phase-commit/list-format", _pcm_list_format),
     ("analyze-gate-check/send-back", _ag_send_back),
+    ("analyze-gate-check/https-test-list", _ag_https_test_list),
+    ("analyze-gate-check/ev5-local-tag", _ag_ev5_local_tag),
+    ("analyze-gate-check/ti1-reference", _ag_ti1_reference),
     ("cycle-status/send-back", _cs_send_back),
 ]
 

@@ -31,6 +31,7 @@ This is **not a phase** but a helper command, on the pattern of `as-brainstorm`:
 | Operation | Allowed? |
 |---|---|
 | `specs/<cycle>/bugfix-XX/` — the bug report and the files of the bug material | ✅ yes, this is your workspace |
+| Switching to the branch of the running cycle when the current branch is not a cycle branch (with a clean working tree, section 1) | ✅ yes |
 | **Branch 2:** committing the uncommitted work on the branch of the running cycle (`PE1`) and the `suspended.md` marker | ✅ yes |
 | **Branch 2:** a new branch from the main branch, the folder of the new cycle, `bugfix-01/` and the roadmap entry | ✅ yes |
 | Rewriting the **status** of any artifact (`spec.md`, `plan.md`, `tasks.md`, …) | ⛔ **FORBIDDEN** |
@@ -52,7 +53,12 @@ This is **not a phase** but a helper command, on the pattern of `as-brainstorm`:
 
 The input is free text, a Jira ticket, a log excerpt, a screenshot — plus, optionally, the affected release (`found-in: 0.30.0`). **The field is called `found-in`, not `from`:** with roll-forward the fix does not ship from the old release, it goes into `main` — the release is the **origin**, not the branch base.
 
-**The running cycle:** the cycle of the current branch (`git branch --show-current` → `cycle-NN…`); if it is not unambiguous, ask. Read its phase from the evidence, do not guess it:
+**The running cycle:** the cycle of the current branch (`git branch --show-current` → `cycle-NN…`). **If the current branch is not a cycle branch** (for example you are on the main branch), you also look for a cycle open on another branch, without side effects — `python3 <platform-scripts-mappa>/cycle-open.py --list-open --json`: the cycle branches not merged into the main branch (`branch`, `folder`, `suspended`); a suspended cycle is not active.
+- **no active** (not suspended) open cycle → there is no running cycle (below);
+- **one** → you name it, and that is the running cycle: with a clean working tree you switch to its branch (`git switch <branch>`; from a remote-only branch git creates the tracking branch), and from there the usual routing — with uncommitted work you do not switch: you stop, and ask the user to commit it or put it aside (`git stash`), then call the skill again;
+- **several** (the parallel planning window) → you ask which one is running; you show the list without a phase (branch, folder, suspended or not), and you measure the phase after the choice, switched to its branch.
+
+If it is not unambiguous, ask. Read its phase from the evidence, do not guess it:
 
 <!-- INCLUDE:shared/python-cmd.md -->
 
@@ -60,7 +66,7 @@ The input is free text, a Jira ticket, a log excerpt, a screenshot — plus, opt
 python3 <platform-scripts-mappa>/cycle-status.py specs/cycle-NN-<cycle-name>
 ```
 
-**If there is no running cycle** (you are on the main branch, every cycle is closed), only branch 2 makes sense — without a suspension.
+**If there is no running cycle** (every cycle is closed, or the open ones are all suspended), only branch 2 makes sense — without a suspension.
 
 ---
 
@@ -105,13 +111,16 @@ On a `<status:bug_verdict_real>` verdict the routing follows.
 
 | Where the running cycle stands | The RECOMMENDATION |
 |---|---|
+| the cycle is open, the spec has not started yet (after `01`) | **Branch 1** — as in planning: `02` reads the report as input |
 | in planning (`02` / `03a` / `03b` / `04`) | **Branch 1** — the fix should be part of the running cycle: the spec and the plan plan it in as usual |
-| a quick-flow cycle in its first two phases (`spec-plan.md`, `tasks.md`) | **Branch 1** — the report lands in `bugfix-01/` of the quick-flow cycle folder; `/as-quick-flow` reads it as input |
+| a quick-flow cycle in its first two phases (`spec-plan.md`, `tasks.md`) | **Branch 1** — the report lands in `bugfix-XX/` of the quick-flow cycle folder (the next free number); `/as-quick-flow` reads it as input |
 | past planning (`05`–`08` — in a quick-flow cycle: the implementation and the validation — and the cycle end: without a PR `09`, with a PR `09a`–`09b`) | **Branch 2** — a separate bugfix cycle that lands on the main branch **before** the running cycle |
+
+**Two aspects decide the recommendation:** the phase (the table), and whether **the bug belongs to the running cycle** — the **Affected cycle** is the running cycle, or the suspect code path falls among the planned changes of the running cycle (if `plan.md` / `spec-plan.md` already stands). If the bug **does not belong to the running cycle** (a bug of an earlier, released cycle), the recommendation is **branch 2** even during planning: in the running cycle the fix would ship together with the feature, without the `bugfix-for` PATCH step — and the reason says so.
 
 <!-- INCLUDE:lang/report-bug.md#iranyitas-kerdes -->
 
-The question shows the severity too: from it the user decides whether suspending the running cycle is worth it. The user **may choose either**. For branch 2 also ask whether the full flow or `quick-flow` should run on it (for a small, well-bounded fix `quick-flow` is the natural choice).
+The question shows the severity too: from it the user decides whether suspending the running cycle is worth it. The user **may choose either**. For branch 2 you recommend a flow as well, with a reason: **`quick-flow`** if the fix meets the conditions of the quick-flow (3–4 steps, one component, no architectural decision — the "When to use this flow" section of `as-quick-flow`), and the researcher's finding shows a bounded code path; **the full flow** if the suspect code path touches several components, or the fix changes the behaviour as the spec states it. The quick-flow may switch to the full flow on the way if the fix outgrows it.
 
 ---
 
@@ -146,9 +155,7 @@ The question shows the severity too: from it the user decides whether suspending
    python3 <platform-scripts-mappa>/phase-commit.py --phase report-bug-suspend --cycle specs/cycle-NN-<cycle-name>
    ```
 
-   The script commits only `suspended.md` (`cycle-NN: suspended (report-bug)`). While `suspended.md` stands in the folder, the phase skills **stop** (the entry script checks it), and `cycle-status` shows "suspended".
-
-   While `suspended.md` stands in the folder, the phase skills **stop** (the shared rule of `context-check`), and `cycle-status` shows "suspended".
+   The script commits only `suspended.md` (`cycle-NN: suspended (report-bug)`). While `suspended.md` stands in the folder, the phase skills **stop** (the shared rule of `context-check`), and `cycle-status` shows "suspended".
 3. **The fresh main branch:** `git switch main` + `git pull --ff-only` (without a remote the `pull` is skipped; `main` is replaced by the `<field:f_main_branch>` field of `conventions.md`).
 4. **The name** — the fresh cycle number (`KK`) and the folder name are given by the script (below, point 5); the descriptive tag points at the **affected** cycle (`MM`):
    - full flow: `cycle-KK_bugfix-for-MM_<slug>`;

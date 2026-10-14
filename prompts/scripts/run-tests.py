@@ -1197,7 +1197,9 @@ def package_smoke_finding(conventions_path, rows):
 def http_findings(conventions_path, plan_text, rows):
     """HT1 — `HTTPS mindenhol: igen` mellett a gépi tábla parancs-celláiban (előkészítés,
     előfeltétel, parancs, takarítás) álló `http://` cím `Must fix`, ha nem szerepel a terv
-    `HTTP-kivételek` listáján — ugyanaz a szabály, mint az `analyze-gate-check.py` `HT1`-e."""
+    két `HTTP-kivételek` listájának egyikén sem (a kód-terv és a teszt-terv saját listája) —
+    ugyanaz a szabály, mint az `analyze-gate-check.py` `HT1`-e; a gépi tábla a teszt-félé,
+    ezért a javaslat a teszt-listát nevezi meg."""
     from doc_parsers import http_exceptions, http_exempt, http_urls, https_everywhere
     try:
         conv = Path(conventions_path).read_text(encoding="utf-8")
@@ -1216,7 +1218,7 @@ def http_findings(conventions_path, plan_text, rows):
                 out.append({"sor": row.get("_sor", "—"), "kategoria": row.get("kategoria", "—"),
                             "oszlop": label, "szabaly": "HT1", "sulyossag": MUST,
                             "uzenet": ui("rt_d_ht1_msg", url=url, v1=fld('f_https_everywhere')),
-                            "javaslat": ui("rt_d_ht1_fix", v1=sec('plan_http_exceptions'))})
+                            "javaslat": ui("rt_d_ht1_fix", v1=sec('plan_http_exceptions_test'))})
     return out
 
 

@@ -190,9 +190,10 @@ MD_SEPARATOR_RE = re.compile(r"^\s*\|[\s:|-]+\|\s*$")
 PLACEHOLDER_CELL_RE = re.compile(r"^\s*(_.*_|\.\.\.|—|-{1,3}|<.*>)\s*$")
 
 
-def section_body(text, title_substr):
+def section_body(text, title_substr, exclude=None):
     """Egy címsor (`##`–`####`) törzse a következő, azonos vagy magasabb szintű
-    címsorig. A kódblokkon belüli `###` sor nem címsor."""
+    címsorig. A kódblokkon belüli `###` sor nem címsor. Az `exclude` címrészletet hordozó
+    címsor nem találat (a `HTTP-kivételek` a `HTTP-kivételek (teszt)` címében is benne áll)."""
     lines = text.splitlines()
     start = level = None
     in_fence = False
@@ -206,7 +207,7 @@ def section_body(text, title_substr):
         if not m:
             continue
         if start is None:
-            if title_substr in m.group(2):
+            if title_substr in m.group(2) and not (exclude and exclude in m.group(2)):
                 start, level = i + 1, len(m.group(1))
             continue
         if len(m.group(1)) <= level:
@@ -739,15 +740,47 @@ def http_urls(text):
     return out
 
 
+def http_exception_bodies(plan_text):
+    """A két kivétel-lista törzse: (a kód-terv `HTTP-kivételek` listája, a teszt-terv
+    `HTTP-kivételek (teszt)` listája). A kód-lista címe a teszt-listáéban is benne áll,
+    ezért a kód-lista keresése a teszt-lista címét kizárja."""
+    text = plan_text or ""
+    return (section_body(text, sec("plan_http_exceptions"), exclude=sec("plan_http_exceptions_test")),
+            section_body(text, sec("plan_http_exceptions_test")))
+
+
 def http_exceptions(plan_text):
-    """A terv `HTTP-kivételek` szakaszának sorai: {kulcs: indok}, a kulcs `host:port`,
-    `host` vagy komponens-név (kisbetűvel). Indok nélküli sor nem kivétel."""
-    body = section_body(plan_text or "", sec("plan_http_exceptions"))
+    """A terv két `HTTP-kivételek` listájának (a kód-terv és a teszt-terv saját listája)
+    sorai együtt: {kulcs: indok}, a kulcs `host:port`, `host` vagy komponens-név
+    (kisbetűvel). Indok nélküli sor nem kivétel."""
+    body = "\n".join(http_exception_bodies(plan_text))
     out = {}
     for line in body.splitlines():
         m = re.match(r"^\s*[-*]\s*`?([^`\s—–]+)`?\s*[—–-]+\s*(\S.*)$", line)
         if m:
             out[m.group(1).lower().removeprefix("http://")] = m.group(2).strip()
+    return out
+
+
+def section_line_ranges(text, title_substr):
+    """A címsorok (`##`–`####`), amelyek címében a részlet áll: [(első, utolsó)] 1-alapú
+    sorszám-tartomány a címsortól a következő azonos vagy magasabb szintű címsorig."""
+    lines = (text or "").splitlines()
+    out, start, level, in_fence = [], None, None, False
+    for i, line in enumerate(lines, 1):
+        if re.match(r"^\s*(```|~~~)", line):
+            in_fence = not in_fence
+            continue
+        m = None if in_fence else HEADING_RE.match(line)
+        if not m:
+            continue
+        if start is not None and len(m.group(1)) <= level:
+            out.append((start, i - 1))
+            start = None
+        if start is None and title_substr in m.group(2):
+            start, level = i, len(m.group(1))
+    if start is not None:
+        out.append((start, len(lines)))
     return out
 
 

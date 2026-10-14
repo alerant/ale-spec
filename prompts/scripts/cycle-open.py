@@ -13,6 +13,7 @@ Használat:
   cycle-open.py --create <név> [--flow quick-flow] [--bugfix-for MM] [--jira <kulcs>]
                 [--dry-run] [--json]
   cycle-open.py --create <slug> --flow small-change [--jira <kulcs>] [--dry-run] [--json]
+  cycle-open.py --list-open [--json]
 
   --next        a következő szabad ciklusszám, mellékhatás nélkül: a helyi ágak, a
                 távoliak (`git ls-remote --heads origin`; hálózati hibánál figyelmeztetés,
@@ -33,6 +34,14 @@ Használat:
                 (alapból `feature/small-change-<slug>`; külön álló helyőrzőknél a `cycle-NN`
                 helyére `small-change`, a `<name>` helyére a slug). No-VCS projektben
                 `exit 2` (az apró útnak ág és commit kell).
+  --list-open   a nyitott ciklus-ágak, mellékhatás nélkül: a helyi és a távoli-követő
+                ágak közül a `cycle-NN` mintájúak, amelyek nincsenek beolvasztva a fő ágba
+                (`conventions.md` fő-ág mezője; `git for-each-ref --no-merged`), és a ciklus
+                mappája sem áll a fő ágon (a squash-beolvasztás után megmaradt ág nem
+                nyitott). Mindegyikhez az ág, a ciklus mappája (az ág fájáról) és hogy
+                felfüggesztett-e (`suspended.md` az ág mappájában). No-VCS projektben üres
+                lista. A hívója az `as-report-bug`: a fő ágon állva is megtalálja a futó
+                ciklust.
   --jira        a jegyszám, ha a `conventions.md` ágnév-sablonjában `<jira>` áll.
   --dry-run     csak kiszámolja és kiírja; nem hoz létre semmit.
 
@@ -178,6 +187,48 @@ def branch_name(template, folder, jira):
     return b
 
 
+def main_branch(text):
+    value = conv_field(text, "f_main_branch") or ""
+    tick = re.search(r"`([^`]+)`", value)
+    cand = (tick.group(1) if tick else (value.split() or [""])[0]).strip()
+    return cand if cand and not cand.startswith("_") else "main"
+
+
+def list_open(root, text, vcs):
+    """A fő ágba be nem olvasztott ciklus-ágak: [{branch, ref, remote_only, folder, suspended}]."""
+    main = main_branch(text)
+    if not vcs:
+        return main, []
+    base = next((ref for ref in (f"refs/heads/{main}", f"refs/remotes/origin/{main}")
+                 if out(["rev-parse", "--verify", "--quiet", ref], root)), None)
+    if base is None:
+        return main, []
+    refs = (out(["for-each-ref", "--no-merged", base, "--format=%(refname)",
+                 "refs/heads/", "refs/remotes/origin/"], root) or "").split()
+    main_specs = set((out(["ls-tree", "-d", "--name-only", base, "specs/"], root) or "").split())
+    found = {}
+    for ref in refs:
+        if ref.startswith("refs/heads/"):
+            name, remote = ref[len("refs/heads/"):], False
+        else:
+            name, remote = ref[len("refs/remotes/origin/"):], True
+        if name == "HEAD" or not CYCLE_NUM_RE.search(name) or (remote and name in found):
+            continue
+        dirs = (out(["ls-tree", "-d", "--name-only", ref, "specs/"], root) or "").split()
+        cycle_dirs = [d for d in dirs if d.split("/", 1)[-1] in name.replace("/", " ").split()
+                      or d.split("/", 1)[-1] == name.rsplit("/", 1)[-1]]
+        if not cycle_dirs:
+            num = CYCLE_NUM_RE.search(name).group(1)
+            cycle_dirs = [d for d in dirs if (m := CYCLE_NUM_RE.search(d)) and m.group(1) == num]
+        folder = cycle_dirs[0] if cycle_dirs else None
+        if folder and folder in main_specs:
+            continue                      # a mappa a fő ágon áll: beolvasztva (squash)
+        suspended = bool(folder) and git(["cat-file", "-e", f"{ref}:{folder}/suspended.md"], root).returncode == 0
+        found[name] = {"branch": name, "ref": ref, "remote_only": remote, "folder": folder,
+                       "suspended": suspended}
+    return main, sorted(found.values(), key=lambda x: x["branch"])
+
+
 def emit(args, data, lines):
     if args.json:
         print(json.dumps(data, ensure_ascii=False, indent=2))
@@ -245,6 +296,7 @@ def main():
     mode = ap.add_mutually_exclusive_group(required=True)
     mode.add_argument("--next", action="store_true", help=ui("co_h_next"))
     mode.add_argument("--create", metavar=ui("co_metavar_name"), help=ui("co_h_create"))
+    mode.add_argument("--list-open", action="store_true", help=ui("co_h_list_open"))
     ap.add_argument("--flow", choices=("quick-flow", "small-change"), help=ui("co_h_flow"))
     ap.add_argument("--bugfix-for", metavar="MM", help=ui("co_h_bugfix_for"))
     ap.add_argument("--jira", help=ui("co_h_jira"))
@@ -266,6 +318,17 @@ def main():
                 "sources": {k: sorted(v) for k, v in found.items()}, "warnings": warnings}
         emit(args, data, warnings + [ui("co_next", n=f"{num:02d}",
                                         v1=", ".join(f"{k}: {max(v) if v else '—'}" for k, v in found.items()) or "—")])
+        return 0
+
+    if args.list_open:
+        main, items = list_open(root, text, vcs)
+        data = {"vcs": "git" if vcs else "none", "main": main, "open": items}
+        lines = ([ui("co_open_head", main=main)] + [
+            ui("co_open_item", branch=i["branch"], folder=i["folder"] or "—",
+               remote=ui("co_open_remote") if i["remote_only"] else "",
+               suspended=ui("co_open_suspended") if i["suspended"] else "") for i in items]
+                 if items else [ui("co_open_none", main=main)])
+        emit(args, data, lines)
         return 0
 
     if args.flow == "small-change":

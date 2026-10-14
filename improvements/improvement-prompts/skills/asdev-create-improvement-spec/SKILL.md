@@ -89,11 +89,12 @@ git commit -m "docs: improve-listNN — felvétel"
 
 Push nincs. **Ha a kör forrása GitHub-issue** (`Forrás:` sor): a commit után, **egy megerősítés
 után** jelöld őket „folyamatban”-nak — a token ellenőrzése (`asdev-common.md` 5.), a hiányzó
-`in-progress` címke létrehozása, a címke és egy komment issue-nként:
+`in-progress` címke létrehozása, a címke (a `reported` bejelentés-címke le — ha nincs rajta, nem
+hiba) és egy komment issue-nként:
 
 ```bash
-GH_TOKEN="$(gh_token ale-spec)" env -u GITHUB_TOKEN gh label create in-progress -R berkiadamalerant/ale-spec   # ha hiányzik
-GH_TOKEN="$(gh_token ale-spec)" env -u GITHUB_TOKEN gh issue edit <szám> -R berkiadamalerant/ale-spec --add-label in-progress
+GH_TOKEN="$(gh_token ale-spec)" env -u GITHUB_TOKEN gh label create in-progress --color 0075ca --description "Taken up by an improvement cycle" -R berkiadamalerant/ale-spec   # ha hiányzik
+GH_TOKEN="$(gh_token ale-spec)" env -u GITHUB_TOKEN gh issue edit <szám> -R berkiadamalerant/ale-spec --add-label in-progress --remove-label reported
 GH_TOKEN="$(gh_token ale-spec)" env -u GITHUB_TOKEN gh issue comment <szám> -R berkiadamalerant/ale-spec --body "Felvéve: \`improve-listNN\`, \`improvements/improvement-cycles/improve-listNN.md\`."
 ```
 

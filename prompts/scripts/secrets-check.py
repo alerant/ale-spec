@@ -11,12 +11,15 @@ konkrét érték, `Bearer <token>`, privát kulcs-blokk) szintén figyelmezteté
 titkot a `.alespec-secrets/` mappából olvassa.
 
 A szándékosan követett tesztkulcs (fejlesztői / teszt tanúsítvány kulcsa) a követett
-`.alespec-env/secret-exceptions.txt` kivétel-listán állhat — soronként `<útvonal> # <indok>`;
-a listán álló privát kulcs figyelmeztetés, nem bukás. A kivétel csak a követett privát kulcsra
-hat: a `.alespec-secrets/` alatti követett fájlra és a `--paths` literáljaira nem. A listán
-kívüli privát kulcsnál a megállás két utat ad: a kivétel-listát (a felhasználó igenje után, egy
-sor és egy külön, a listára szűkített commit), vagy a fájl kivételét a követésből — külön,
-cikluson kívüli commitban.
+`.alespec-env/secret-exceptions.txt` kivétel-listán állhat — soronként
+`<útvonal> # <eredet>: <a felhasználó indoka>`; a listán álló privát kulcs figyelmeztetés, nem
+bukás. A kivétel csak a követett (vagy stage-elt) privát kulcsra hat: a `.alespec-secrets/`
+alatti követett fájlra és a `--paths` literáljaira nem. A listán kívüli privát kulcsnál a
+megállás kulcsonként az eredetet kéri (helyben generált / közös fejlesztői környezet / külső
+szolgáltatás), és két utat ad: a kivétel-listát (a felhasználó igenje után, egy sor és egy
+külön, a listára szűkített commit), vagy a fájl kivételét a követésből — külön, cikluson kívüli
+commitban. A lista csak ennek a scriptnek szól: a platform engedély-rendszerét, a szerver
+push-védelmét és a git-történetet nem kerüli meg.
 
 `--paths <mappa>…`: a megadott mappákban (a hibaanyag: `bugfix-XX/`, illetve az elemzés
 commitjánál a `.alespec-issues/`) a titoknak látszó literál nem figyelmeztetés, hanem

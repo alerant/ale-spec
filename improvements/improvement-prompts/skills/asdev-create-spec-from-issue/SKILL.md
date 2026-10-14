@@ -52,9 +52,10 @@ A jelentés egy **telepített** verzióról szól, és azóta a keret változhat
 **A listába a mért állapot kerül, nem a jelentés szövege.** Ha a hiba a mai `main`-en már nem
 jön elő, mondd meg (melyik commit javította), és kérdezd meg, kell-e mégis lista. Ha nem kell
 („nem releváns / már javítva”), és a forrás URL volt: egy megerősítés után zárd le `not planned`
-okkal, kommenttel (melyik commit javította, vagy miért nem releváns):
+okkal, kommenttel (melyik commit javította, vagy miért nem releváns); a `reported` címke lekerül:
 
 ```bash
+GH_TOKEN="$(gh_token <repo-kulcs>)" env -u GITHUB_TOKEN gh issue edit <szám> -R <owner/repo> --remove-label reported
 GH_TOKEN="$(gh_token <repo-kulcs>)" env -u GITHUB_TOKEN gh issue close <szám> -R <owner/repo> --reason "not planned" --comment "<miért>"
 ```
 
@@ -84,14 +85,28 @@ git commit -m "docs: bugfix-<slug> — felvétel"
 
 ## 5. Az issue címkéi és a „folyamatban” jelölés (csak URL-nél)
 
-A projektek írási szerep nélkül küldenek, ezért a címkéik elvesznek; a keret oldala teszi fel
-őket utólag, a fejléc-táblából — ugyanazzal a szabállyal, mint az `alespec-issue.py`:
+Az `alespec-issue.py` a hiányzó címkét a küldéskor létrehozza, de írási jog nélkül a címke
+kimarad (és egy régebbi keret-verzió létre sem hozta); a keret oldala ezért ellenőrzi, és
+utólag teszi fel őket, a fejléc-táblából — ugyanazzal a szabállyal, mint az `alespec-issue.py`:
 
 - `alespec-issue`;
 - `project:<kód>` (a `[KÓD]` előtag vagy a `Projekt-kód` sor);
 - `phase:<szó>` — a `Fázis` mező **első szava** (`as-implement, 06` → `phase:as-implement`), ha van;
 - `platform:<platform>` — az `Ágens-platform` mezőből, ha van;
-- `in-progress` — a kör felvette, a beolvasztáskor lekerül (az issue akkor zárul).
+- `in-progress` — a kör felvette, a beolvasztáskor lekerül (az issue akkor zárul);
+- a `reported` (a bejelentés státusz-címkéje) **lekerül**: a felvett issue már nem „bejelentett”
+  — a felvételkor és a `not planned` zárásnál is (ha nincs rajta, nem hiba).
+
+A hiányzó címkét ugyanazzal a színnel és leírással hozod létre, mint a script (`LABEL_SPECS`
+az `alespec-issue.py`-ban), hogy a repóban egyforma legyen:
+
+| címke | `--color` | `--description` |
+|---|---|---|
+| `alespec-issue` | `5319e7` | `Analysis sent by as-report-alespec-issue` |
+| `project:*` | `0e8a16` | `Project that sent the report` |
+| `phase:*` | `1d76db` | `Framework phase where the problem occurred` |
+| `platform:*` | `c5def5` | `Agent platform of the report` |
+| `in-progress` | `0075ca` | `Taken up by an improvement cycle` |
 
 Nézd meg, melyik címke létezik a repóban, és melyik van már az issue-n:
 
@@ -104,8 +119,8 @@ létre a repóban (az `alespec-issue` és az `in-progress` is, ha hiányzik), me
 issue-ra, és a kommentet. Csak igen után:
 
 ```bash
-GH_TOKEN="$(gh_token <repo-kulcs>)" env -u GITHUB_TOKEN gh label create "<címke>" -R <owner/repo>   # a hiányzókra
-GH_TOKEN="$(gh_token <repo-kulcs>)" env -u GITHUB_TOKEN gh issue edit <szám> -R <owner/repo> --add-label "<c1>,<c2>,…,in-progress"
+GH_TOKEN="$(gh_token <repo-kulcs>)" env -u GITHUB_TOKEN gh label create "<címke>" --color <szín> --description "<leírás>" -R <owner/repo>   # a hiányzókra, a fenti táblából
+GH_TOKEN="$(gh_token <repo-kulcs>)" env -u GITHUB_TOKEN gh issue edit <szám> -R <owner/repo> --add-label "<c1>,<c2>,…,in-progress" --remove-label reported
 GH_TOKEN="$(gh_token <repo-kulcs>)" env -u GITHUB_TOKEN gh issue comment <szám> -R <owner/repo> --body "Felvéve: \`<ág>\`, \`<lista>\`."
 ```
 

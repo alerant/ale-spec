@@ -84,7 +84,7 @@ Ez a folyamat **3b. fázisa (0–9)**: 0-init · 1-ciklusok · 2-spec · 3a-kód
 - `<sec:testing_strategy>` — milyen típusú tesztek kellenek, mit mockolunk;
 - `<sec:plan_test_scenarios>` — a `TS-NN` forgatókönyvek lépés-táblával és `.http` alakkal (**a fázis fő leszállítandója**);
 - `<sec:machine_run_table>` — a `run-tests.py` gépi futtatási táblája;
-- `<sec:e2e_infrastructure>` — a környezet-felkészítés (TP3), az E2E teszt-stratégia kérdésed döntésére építve;
+- `<sec:e2e_infrastructure>` — a környezet-felkészítés (TP3), az E2E teszt-stratégia kérdésed döntésére építve; alatta, ha kell, a teszt-fél saját `#### <sec:plan_http_exceptions_test>` listája (a TLS nélkül hívott helyi mockok címei);
 - `<sec:regression_impact>` — a regressziós érintettség;
 - `<sec:test_specification>` — teszt-azonosítók (TI1), `<sec:spec_coverage>`, Lifecycle, `TA1` adatlapok, unit/integrációs/E2E táblák;
 - `<sec:execution_order>` és `<sec:verification_strategy>` — mindkét fél ismeretében rendezve.
@@ -246,6 +246,7 @@ Az E2E teszt-stratégia kérdése mindig a kör első kérdése.
   > - **Nem automatikus futtatás:** a regiszterből **csak az** kerül át, ami ebben a ciklusban tényleg szükséges.
   > - **Elavult tétel:** ha egy recept adata nem stimmel a valósággal, vagy az `<field:f_last_run>` markere régi, **kérdezz rá** a `plan-questions.md`-ben. A `test-conventions.md`-t **ne írd** — a javítás a `08-doc-sync` dolga (TC4).
   > - **`<status:scope_shared_remote>` hatókörű recept** (a regiszter így jelöli): a beemelés előtt **kötelezően kérdezz rá** a `plan-questions.md`-ben — osztott dev/test környezetben egy image-push vagy pod-restart más munkáját is érinti.
+  > - **TLS nélküli helyi cím egy átemelt receptben:** ha a projekt `<field:f_https_everywhere>: igen`, és egy recept helyi mockot vagy segédszervert `http://` címen hív, a cím a teszt-fél `#### <sec:plan_http_exceptions_test>` listájára kerül, indokkal (vagy a hívás `https://`-re vált) — a kód-terv `<sec:plan_http_exceptions>` listájához nem nyúlsz.
 
 - **`docs-generated/test-description.md` — a teszt-leltár (LD9), CURRENT TRUTH a MEGLÉVŐ tesztekről.** Ha létezik, **olvasd be** — ez az egyetlen hely, ahol egy helyen látszik, milyen tesztek vannak már a projektben és mit bizonyítanak. Két dologra használd: (a) a `<sec:regression_impact>` **regressziós kör kiválasztásához** (melyik meglévő `TL-NNN` érintett a ciklus változása által), és (b) a **duplikáció elkerüléséhez** — ne írj elő olyan `TS-NN` forgatókönyvet, amit egy meglévő `TL-NNN` tétel már lefed; ha egy meglévő tesztet **kiterjesztesz**, mondd ki, melyik `TL-NNN`-ről van szó. **A fájlt te NEM írod** — a gazdája a `08-doc-sync` (LD1); a leltár frissítése a ciklus végén, a doc-syncben történik. **Guard:** ha a fájl nem létezik, ne állj meg és ne hozd létre — egy mondatban jelezd.
 
@@ -438,6 +439,12 @@ _**A recept-adatok helye (TC1/a):** a `specs/test-conventions.md` 1. szekciójá
 - **Frontend tesztek:** ha van web komponens, a `conventions.md` által megadott browser E2E eszköz
 - **Backend tesztek:** a `conventions.md` által megadott backend teszt eszköz
 - **E2E compose fájl:** tervezett service-ek, portok, health check-ek, indítási sorrend (a `conventions.md` által megadott néven)
+
+#### <sec:plan_http_exceptions_test>
+
+_(Nem kötelező — csak ha a projekt `<field:f_https_everywhere>: igen`, és a teszt-fél egy helyi mockot vagy segédszervert TLS nélkül hív.) A teszt-terv saját kivétel-listája: ezt te írod; a kód-terv `<sec:plan_http_exceptions>` listája a `03a`-é, ahhoz nem nyúlsz. Soronként `- <host:port> — <indok>`. A kapu (`HT1`) a két listát együtt olvassa; a teszt-szakaszokban (`<sec:testing_strategy>`, `<sec:test_specification>`) álló, egyik listán sem szereplő `http://` cím a te javításod (`<ui:mk_target_phase>: 03b`), a kód-félben álló a `03a`-é._
+
+- `localhost:8089` — _<indok, például: a mock-szerver a teszt-recept szerint TLS nélkül fut, csak a helyi teszt hívja>_
 
 ### <sec:regression_impact>
 
@@ -716,6 +723,8 @@ Minden esetben egy kérdezési körben kérdezz (legfeljebb 5 kérdés, hatás s
 
 ### Mechanikus kapu a lezárás előtt (M)
 
+**Korán is lefut:** a forgatókönyvek, a `<sec:e2e_infrastructure>` és a gépi tábla megírása után egyszer lefuttatod ugyanezt a kaput — státuszváltás és bélyeg nélkül, a minőségellenőrzés részeként —, hogy a teszt-fél találatai (például egy `http://` cím, `HT1`) még írás közben derüljenek ki, ne a lezáráskor.
+
 A `05-analyze` determinisztikus kapujának **plan-oldali fele itt is lefut** — a lezárás előtt, a **teljes** plan-re (a `tasks.md` még nem létezik, ezért `--plan-only`):
 
 <!-- INCLUDE:shared/python-cmd.md -->
@@ -727,7 +736,7 @@ python3 <platform-scripts-mappa>/analyze-gate-check.py specs/cycle-NN-<cycle-nam
 **Mit fed le ebben a módban:** `[P-…]` azonosítók formátuma és egyedisége (P1), a kötelező plan-táblák megléte (S1), a `<sec:reverse_coverage>` sorainak `[P-…]` azonosítója (S3) és spec-forrása (`SC2`), minden tervezett `[P-…]` szekció a táblában (`SC3`), minden `DoD-NN` visszavezethetősége plan-képességre (C1), a `<sec:spec_coverage>` TP1-teljessége (C3), a `<sec:config_lifecycle>` üres és `→ 03b` jelölésű cellái (C4), a `<sec:environment_coords>` placeholderei és üres cellái (C6, KO1), a teszt-forgatókönyvek tartalmi padlója (TS1–TS8), a tesztfájl-adatlapok (TA1), a teszt-azonosítók névtere (TI1), a futtatási fázis (PH1), a futtatható cellák a tábla minden során (PH2), a spec-lefedettség `TS-NN` hivatkozásai (TS7), a plan `path:sor` horgonyai (A2/A2b), az a dokumentum hangja kemény padlója (A3) és a `DoD-NN` azonosítók a specben (D2). **Ez a teljes plan kapuja** — a kód-fél checkjeit is újra méri. A task-oldal a `04` lezárásakor fut.
 
 - **`0`** → folytatható a lezárás.
-- **`1`** → **nincs státuszváltás.** A `<ui:mk_target_phase>: 03` tételeket **most javítsd** — de **csak a teszt-oldaliakat**. Ha a megállapítás a kód-félre esik (koordináta, `[P-…]` cél, konfiguráció), az `Knn` kérdés vagy visszaküldés a `03a`-nak (`plan-input-from-next.md`, NX3). A `<ui:mk_target_phase>: 02` tételeket a *Spec kritika* szerint küldd vissza a `02`-nek (`spec-input-from-next.md`, NX3) — a spec-et magad nem írod.
+- **`1`** → **nincs státuszváltás.** A `<ui:mk_target_phase>: 03` tételeket **most javítsd** — de **csak a teszt-oldaliakat**. A `<ui:mk_target_phase>: 03b` tétel mindig a tiéd (például egy teszt-szakaszbeli `http://` cím: `https://`, vagy a `<sec:plan_http_exceptions_test>` listára indokkal). Ha a megállapítás a kód-félre esik (koordináta, `[P-…]` cél, konfiguráció), az `Knn` kérdés vagy visszaküldés a `03a`-nak (`plan-input-from-next.md`, NX3). A `<ui:mk_target_phase>: 02` tételeket a *Spec kritika* szerint küldd vissza a `02`-nek (`spec-input-from-next.md`, NX3) — a spec-et magad nem írod.
 - **`2`** → használati hiba → jelezd, ne találgass.
 
 > **Miért itt (M):** ezek a hibák eddig a `05-analyze` első körében derültek ki, két fázissal később — ott egy fixer-subagent és egy analyzer-kör kellett hozzájuk. Itt egy szkriptfutás és egy célzott javítás.

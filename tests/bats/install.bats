@@ -970,9 +970,9 @@ tree_hash() { (cd "$PROJ" && find . -path ./.git -prune -o -type f ! -name alesp
   # a --force csak a telepítő közös-mappa kizárását lépi át (T1-086); a régi telepítést nem
   run "$INSTALL" --platform codex --path "$PROJ" --force
   assert_status 1
-  assert_output_has "A .agents/skills egy másik telepített platformé is (antigravity) — ezt ne töröld."
-  assert_output_has "- .codex/agents"
-  ! printf '%s' "$output" | grep -q -- "- .agents/skills$"
+  assert_output_has "A ${PROJ}/.agents/skills egy másik telepített platformé is (antigravity) — ezt ne töröld."
+  assert_output_has "- ${PROJ}/.codex/agents"
+  ! printf '%s' "$output" | grep -q -- "- ${PROJ}/.agents/skills$"
   # (e) Copilot nyilvántartás nélkül: a keret instruction-fájljai fájlmintaként, a saját nem
   rm -rf "$PROJ"/.codex "$PROJ"/.agents "$PROJ"/.alespec-*
   rm -rf "$OTHER"; mkdir -p "$OTHER"
@@ -988,8 +988,8 @@ tree_hash() { (cd "$PROJ" && find . -path ./.git -prune -o -type f ! -name alesp
   echo "a projekt saját szabálya" > "$PROJ/.github/instructions/sajat.instructions.md"
   run "$INSTALL" --platform copilot --path "$PROJ"
   assert_status 1
-  assert_output_has "- .github/instructions/as-*.instructions.md"
-  assert_output_has "- .github/scripts"
+  assert_output_has "- ${PROJ}/.github/instructions/as-*.instructions.md"
+  assert_output_has "- ${PROJ}/.github/scripts"
   ! printf '%s' "$output" | grep -q "sajat.instructions.md"
 }
 
@@ -1049,4 +1049,16 @@ scripts_dir() { case "$1" in claude) echo .claude ;; codex) echo .codex ;; antig
     assert_output_has "Régi telepítés (nincs fájllista): a fenti keret-mappákat kézzel töröld."
     [ "$(tree_hash)" = "$before" ]
   done
+}
+
+# @case T1-096 switches=--path platforms=claude
+@test "T1-096 history: a --path-os telepítés nem hozza létre és nem írja felül" {
+  rm -f "$SRC/history"
+  install_ok --platform claude
+  [ ! -e "$SRC/history" ]
+  printf 'LAST_PROJECT_PATH=/valahol/mashol\nLAST_PLATFORM=codex\n' > "$SRC/history"
+  before="$(cksum < "$SRC/history")"
+  run "$INSTALL" --platform claude --path "$PROJ" --force
+  assert_status 0
+  [ "$(cksum < "$SRC/history")" = "$before" ]
 }

@@ -40,6 +40,7 @@ readonly HISTORY_FILE="${SCRIPT_DIR}/history"
 
 # Globális állapot változók
 PROJECT_PATH=""
+PATH_ASKED=0       # 1, ha a célmappát az 1. lépés kérdezte — csak akkor íródik a `history`
 PLATFORM_CHOICE="" # "antigravity" · "antigravity-legacy" · "claude" · "cursor" · "copilot" · "codex"
 INSTALL_STATUS=""  # "done", ha a telepítés lefutott
 UNINSTALL=0        # `--uninstall`: a platform eltávolítása a fájllista alapján
@@ -227,6 +228,7 @@ ask_project_path() {
   done
 
   PROJECT_PATH="${project_path}"
+  PATH_ASKED=1
 }
 
 # ── Az Antigravity két sora (agent.md / agent.json) ─────────────────────────
@@ -1181,8 +1183,12 @@ main() {
   ask_sdd_mode
   build_helper_ci_args
   install_platforms
-  # A célmappa megjegyzése a következő futtatáshoz (lásd `history` fájl).
-  [[ -n "${PROJECT_PATH}" ]] && save_history "${PROJECT_PATH}" "${PLATFORM_CHOICE}"
+  # A célmappa megjegyzése a következő futtatáshoz (lásd `history` fájl) — csak az
+  # interaktívan megadott célmappáé: a `--path`-os hívás (tesztek, scriptek, CI) nem írja
+  # felül a felhasználó alapértelmezését.
+  if [[ -n "${PROJECT_PATH}" && "${PATH_ASKED}" == "1" ]]; then
+    save_history "${PROJECT_PATH}" "${PLATFORM_CHOICE}"
+  fi
   show_summary
 }
 
