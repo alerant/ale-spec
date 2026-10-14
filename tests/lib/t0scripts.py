@@ -1718,6 +1718,111 @@ def _ag_send_back(ctx):
     return done(ctx, problems)
 
 
+# A kapu egy-egy ellenőrzése közvetlenül, a forrás nyelvi táblájával: a terv a kapu saját
+# szakasz-neveiből épül (`sec`/`fld`), így nyelvtől független.
+AG_PROBE = r"""
+import importlib.util, json, sys
+sys.path.insert(0, sys.argv[1])
+spec = importlib.util.spec_from_file_location("agc", sys.argv[1] + "/analyze-gate-check.py")
+agc = importlib.util.module_from_spec(spec); spec.loader.exec_module(agc)
+from lang_keys import sec, fld
+class F:
+    def __init__(self): self.items = []
+    def add(self, rule, phase, msg): self.items.append([rule, phase, msg])
+    def suggest(self, *a): pass
+    def note(self, *a): pass
+cases = json.loads(sys.stdin.read())
+out = []
+for c in cases:
+    text = c["plan"].format(**{k: sec(k) for k in c.get("secs", [])}, **{k: fld(k) for k in c.get("flds", [])})
+    f = F()
+    if c["check"] == "http":
+        open("conv.md", "w", encoding="utf-8").write(c["conv"].format(https=fld("f_https_everywhere")))
+        agc.check_http_everywhere("", text, "conv.md", f)
+    elif c["check"] == "ev5":
+        agc.check_target_environment(text, f)
+    elif c["check"] == "ti1":
+        agc.check_test_ids(text, f)
+    out.append([[r, p] for r, p, _ in f.items])
+print(json.dumps(out))
+"""
+
+
+def _ag_probe(ctx, cases):
+    r = ctx.run([sys.executable, "-c", AG_PROBE, str(SCRIPTS)], cwd=ctx.workdir,
+                input=json.dumps(cases), timeout=60)
+    try:
+        return r, json.loads(r.stdout)
+    except ValueError:
+        return r, None
+
+
+HT_CONV = "# K\n\n- **{https}:** igen\n"
+HT_SECS = ["environment_coords", "plan_http_exceptions", "plan_http_exceptions_test", "testing_strategy",
+           "e2e_infrastructure", "test_specification", "unit_tests"]
+HT_CODE = "## {environment_coords}\n\n- API: http://api.dev01.example:8080/v1\n"
+HT_CODE_LIST = "\n#### {plan_http_exceptions}\n\n- `api.dev01.example:8080` — a dev01 belső, TLS nélküli API\n"
+HT_TEST = ("\n## {testing_strategy}\n\n### {e2e_infrastructure}\n\nA mock: `curl http://localhost:8089/health`\n")
+HT_TEST_LIST = "\n#### {plan_http_exceptions_test}\n\n- `localhost:8089` — a mock-szerver TLS nélkül fut\n"
+HT_TAIL = "\n## {test_specification}\n\n### {unit_tests}\n\nx\n"
+
+
+def _ag_https_test_list(ctx):
+    """`HT1` a két kivétel-listával: a teszt-szakasz címe a teszt-listán nem találat; nélküle
+    `célfázis 03b`; a kód-félbeli cím a kód-lista nélkül `03`; a teszt-lista nélküli régi
+    terv a mai eredményt adja; ha csak a teszt-lista áll, a kód-félbeli cím `03` marad (a
+    két cím részszöveg-ütközése nem téveszti össze a listákat)."""
+    def case(plan):
+        return {"check": "http", "conv": HT_CONV, "secs": HT_SECS, "plan": plan}
+    cases = [case(HT_CODE + HT_CODE_LIST + HT_TEST + HT_TEST_LIST + HT_TAIL),   # (a)
+             case(HT_CODE + HT_CODE_LIST + HT_TEST + HT_TAIL),                  # (b)
+             case(HT_CODE + HT_TEST + HT_TEST_LIST + HT_TAIL),                  # (c), (e)
+             case(HT_CODE + HT_TEST + HT_TAIL)]                                 # (d)
+    r, got = _ag_probe(ctx, cases)
+    want = [[], [["HT1", "03b"]], [["HT1", "03"]], [["HT1", "03"], ["HT1", "03b"]]]
+    problems = []
+    if r.returncode != 0 or got is None or [sorted(g) for g in got] != [sorted(w) for w in want]:
+        problems.append(f"HT1: rc={r.returncode} {got} (várt: {want}) — {(r.stderr or '').strip()[-300:]}")
+    return done(ctx, problems)
+
+
+EV_PLAN = ("## {environment_coords}\n\n**{f_target_env}:** dev01 (remote)\n\n"
+           "## {testing_strategy}\n\n### {plan_test_scenarios}\n\n#### TS-01 {tag}— Bejelentkezés mockkal\n\n"
+           "| # | Lépés | Hívás | Elvárt |\n|---|---|---|---|\n| 1 | hívás | `curl https://localhost:8443/login` | 200 |\n")
+
+
+def _ag_ev5_local_tag(ctx):
+    """`EV5` (a `TS-NN` lépései): a `[local]` címkés, a címben a szó nélküli forgatókönyv
+    lokális hívása nem találat; címke és szó nélkül `EV5`."""
+    cases = [{"check": "ev5", "secs": ["environment_coords", "testing_strategy", "plan_test_scenarios"],
+              "flds": ["f_target_env"], "plan": EV_PLAN.replace("{tag}", tag)}
+             for tag in ("[local] ", "")]
+    r, got = _ag_probe(ctx, cases)
+    problems = []
+    ev5 = [[x for x in g if x[0] == "EV5"] for g in got] if got is not None else None
+    if r.returncode != 0 or ev5 != [[], [["EV5", "03"]]]:
+        problems.append(f"EV5: rc={r.returncode} {got} — {(r.stderr or '').strip()[-300:]}")
+    return done(ctx, problems)
+
+
+TI_PLAN = ("## {test_specification}\n\n### {unit_tests}\n\nA régi viselkedést a cycle-02 TC-12 tesztje fedi.\n\n"
+           "| TC-ID | Mit | Bemenet | Elvárt |\n|---|---|---|---|\n{rows}")
+
+
+def _ag_ti1_reference(ctx):
+    """`TI1`: egy szövegbeli `TC-12` hivatkozás mellett a `TC-01`–`TC-03` tábla nem hézagos;
+    egy valódi táblabeli hézag (`TC-01`, `TC-03`) `TI1`."""
+    full = "| TC-01 | a | b | c |\n| TC-02 | a | b | c |\n| TC-03 | a | b | c |\n"
+    gap = "| TC-01 | a | b | c |\n| TC-03 | a | b | c (lásd TC-02) |\n"
+    cases = [{"check": "ti1", "secs": ["test_specification", "unit_tests"], "plan": TI_PLAN.replace("{rows}", rows)}
+             for rows in (full, gap)]
+    r, got = _ag_probe(ctx, cases)
+    problems = []
+    if r.returncode != 0 or got != [[], [["TI1", "03"]]]:
+        problems.append(f"TI1: rc={r.returncode} {got} — {(r.stderr or '').strip()[-300:]}")
+    return done(ctx, problems)
+
+
 def _cs_send_back(ctx):
     """A `cycle-status.py` a nyitott visszaküldött tételt kiírja (a konzolon és a `--write`
     fájlban), a célfázis parancsával; a lezártat nem."""
@@ -1806,6 +1911,9 @@ CASES = [
     ("list-format-check/errors", _lf_errors),
     ("phase-commit/list-format", _pcm_list_format),
     ("analyze-gate-check/send-back", _ag_send_back),
+    ("analyze-gate-check/https-test-list", _ag_https_test_list),
+    ("analyze-gate-check/ev5-local-tag", _ag_ev5_local_tag),
+    ("analyze-gate-check/ti1-reference", _ag_ti1_reference),
     ("cycle-status/send-back", _cs_send_back),
 ]
 

@@ -1529,11 +1529,9 @@ def _https_policy(conventions_path):
         return {"value": None, "reason": "", "errors": []}
 
 
-def _without_section(text, title):
-    """A szöveg a megadott szakasz (címsor + törzs) nélkül — a kivétel-lista saját
-    `http://` címei nem találatok."""
-    from doc_parsers import section_body
-    body = section_body(text, title)
+def _without_section(text, body):
+    """A szöveg a megadott szakasz-törzs nélkül (a sorok száma marad) — a kivétel-lista
+    saját `http://` címei nem találatok."""
     if not body:
         return text
     return text.replace(body, "\n" * body.count("\n"), 1)
@@ -1542,22 +1540,33 @@ def _without_section(text, title):
 def check_http_everywhere(spec_text, plan_text, conventions_path, f):
     """HT1 — `HTTPS mindenhol: igen` mellett a terv minden `http://` címe (koordináták,
     KF1, `[P-…]`, a gépi tábla, a `TS-NN` hívásai és ```http blokkjai) `Must fix`, ha nem
-    szerepel a terv `HTTP-kivételek` listáján. A spec szintjén a séma nélküli
-    `localhost:<port>` alak csak javaslat (a spec viselkedést ír, a séma a tervé)."""
-    from doc_parsers import http_exceptions, http_exempt, http_urls
+    szerepel a terv két kivétel-listájának egyikén sem (a kód-terv `HTTP-kivételek`, a
+    teszt-terv `HTTP-kivételek (teszt)` listája). A találat célfázisa a sor szakaszából jön:
+    a `Tesztelési stratégia` és a `Teszt specifikáció` alatti sor a `03b`-é (a teszt-lista
+    a javítás helye), minden más a `03`-é. A spec szintjén a séma nélküli `localhost:<port>`
+    alak csak javaslat (a spec viselkedést ír, a séma a tervé)."""
+    from doc_parsers import http_exception_bodies, http_exceptions, http_exempt, http_urls, \
+        section_line_ranges
     policy = _https_policy(conventions_path)
     for err in policy["errors"]:
         f.add("HT1", "00", f"conventions.md: {err}")
     if policy["value"] != "yes":
         return
     exceptions = http_exceptions(plan_text)
-    scan = _without_section(plan_text, sec("plan_http_exceptions"))
+    scan = plan_text
+    for body in http_exception_bodies(plan_text):
+        scan = _without_section(scan, body)
+    test_ranges = (section_line_ranges(plan_text, sec("testing_strategy"))
+                   + section_line_ranges(plan_text, sec("test_specification")))
     seen = set()
     for url, hostport, line in http_urls(scan):
         if http_exempt(hostport, exceptions) or (url, line) in seen:
             continue
         seen.add((url, line))
-        f.add("HT1", "03", ui("ag_http_url", line=line, url=url, v1=fld('f_https_everywhere'), v2=sec('plan_tls_connections'), v3=sec('plan_http_exceptions'), hostport=hostport))
+        test_side = any(a <= line <= b for a, b in test_ranges)
+        f.add("HT1", "03b" if test_side else "03",
+              ui("ag_http_url", line=line, url=url, v1=fld('f_https_everywhere'), v2=sec('plan_tls_connections'),
+                 v3=sec('plan_http_exceptions_test' if test_side else 'plan_http_exceptions'), hostport=hostport))
     for no, line in enumerate((spec_text or "").splitlines(), 1):
         for m in re.finditer(r"(?<![/\w.:-])localhost:\d{2,5}\b", line):
             f.suggest("HT1", "02", ui("ag_spec_no_scheme", no=no, v1=m.group(0)))
@@ -2416,16 +2425,27 @@ def plan_test_ids(plan_text):
     return ts, sorted(set(tc_nums))
 
 
-def check_test_ids(plan_text, f):
-    """TI1 — a `TC-NN` azonosítók szigorú alakúak, egyediek és hézagmentesek."""
-    loose = set()
+def _test_table_id_cells(plan_text):
+    """A három teszt-szakasz tábláinak első (azonosító-) cellái — a szövegbeli hivatkozás
+    (egy más ciklus tesztje, egy lépés leírása) nem azonosító."""
+    from doc_parsers import MD_ROW_RE, MD_SEPARATOR_RE
+    cells = []
     for key in TEST_SECTION_KEYS:
-        body = section_body(plan_text, sec(key))
-        for m in TC_LOOSE_RE.finditer(body):
-            loose.add(m.group(0))
+        for line in section_body(plan_text, sec(key)).splitlines():
+            m = MD_ROW_RE.match(line)
+            if m and not MD_SEPARATOR_RE.match(line):
+                cells.append(m.group(1).split("|")[0])
+    return cells
+
+
+def check_test_ids(plan_text, f):
+    """TI1 — a `TC-NN` azonosítók szigorú alakúak, egyediek és hézagmentesek; csak a
+    teszt-táblák azonosító-oszlopát (az első cellát) számolja."""
+    cells = _test_table_id_cells(plan_text)
+    loose = {m.group(0) for c in cells for m in TC_LOOSE_RE.finditer(c)}
     for bad in sorted(loose):
         f.add("TI1", "03", ui("ag_ti1_bad_id", bad=bad))
-    _, tc = plan_test_ids(plan_text)
+    tc = sorted({int(n) for c in cells for n in TC_ID_RE.findall(c)})
     if tc:
         missing = [n for n in range(1, max(tc) + 1) if n not in tc]
         if missing:
@@ -2998,7 +3018,10 @@ def check_target_environment(plan_text, f, code_only=False):
             for row in _ts_step_rows(b["lines"]):
                 call = row[2] if len(row) > 2 else ""
                 m = LOCAL_HOST_RE.search(call)
-                if m and not re.search(r"\b(?:lokális|lokalis|local)\b", b["cim"], re.IGNORECASE):
+                # lokális a forgatókönyv, ha a fejléce `[local]` címkét visel, vagy (a régi
+                # tervekért) a címében áll a szó
+                if m and b.get("scope") != "local" \
+                        and not re.search(r"\b(?:lokális|lokalis|local)\b", b["cim"], re.IGNORECASE):
                     f.add("EV5", "03", ui("ag_ev5_step", v1=b['id'], v2=row[0], v3=m.group(0), target=target))
 
     if rows:

@@ -84,7 +84,7 @@ This is **phase 3b (0–9)** of the process: 0-init · 1-cycles · 2-spec · 3a-
 - `<sec:testing_strategy>` — what types of tests are needed, what we mock;
 - `<sec:plan_test_scenarios>` — the `TS-NN` scenarios with a step table and an `.http` form (**the main deliverable of the phase**);
 - `<sec:machine_run_table>` — the machine-readable run table of `run-tests.py`;
-- `<sec:e2e_infrastructure>` — the environment preparation (TP3), built on the decision of your E2E test strategy question;
+- `<sec:e2e_infrastructure>` — the environment preparation (TP3), built on the decision of your E2E test strategy question; under it, if needed, the test half's own `#### <sec:plan_http_exceptions_test>` list (the addresses of local mocks called without TLS);
 - `<sec:regression_impact>` — the regression impact;
 - `<sec:test_specification>` — test identifiers (TI1), `<sec:spec_coverage>`, Lifecycle, `TA1` data sheets, unit/integration/E2E tables;
 - `<sec:execution_order>` and `<sec:verification_strategy>` — ordered with both halves in view.
@@ -246,6 +246,7 @@ The question of the E2E test strategy is always the first question of the round.
   > - **It is not an automatic run:** **only what** is really needed in this cycle is carried over from the register. This lifting is itself the human control point — `plan.md` is the single truth of the run.
   > - **An outdated item:** if the data of a recipe does not match reality, or its `<field:f_last_run>` marker is old, **ask about it** in `plan-questions.md`. Do **not write** `test-conventions.md` — fixing it is the business of `08-doc-sync` (TC4); the cycle takes the correct data agreed with the user into the plan.
   > - **A recipe with a `<status:scope_shared_remote>` scope** (the register marks it so): before lifting it, **you must ask** about it in `plan-questions.md` — in a shared dev/test environment an image push or a pod restart affects the work of others as well.
+  > - **A local address without TLS in a lifted recipe:** if the project says `<field:f_https_everywhere>: yes`, and a recipe calls a local mock or helper server on an `http://` address, the address goes on the test half's `#### <sec:plan_http_exceptions_test>` list, with a reason (or the call switches to `https://`) — you do not touch the `<sec:plan_http_exceptions>` list of the code plan.
 
 - **`docs-generated/test-description.md` — the test inventory (LD9), the CURRENT TRUTH about the EXISTING tests.** If it exists, **read it** — this is the only place where it is visible in one place which tests already exist in the project and what they prove. Use it for two things: (a) for **selecting the regression round** of `<sec:regression_impact>` (which existing `TL-NNN` is affected by the change of the cycle), and (b) for **avoiding duplication** — do not prescribe a `TS-NN` scenario that an existing `TL-NNN` item already covers; if you **extend** an existing test, state which `TL-NNN` it is about. **You do NOT write this file** — its owner is `08-doc-sync` (LD1); the inventory is updated at the end of the cycle, in the doc-sync. **Guard:** if the file does not exist, do not stop and do not create it — state it in one sentence.
 
@@ -438,6 +439,12 @@ _**The place of the recipe data (TC1/a):** **all** the data needed for the execu
 - **Frontend tests:** if there is a web component, the browser E2E tool given by `conventions.md`
 - **Backend tests:** the backend test tool given by `conventions.md`
 - **The E2E compose file:** the planned services, ports, health checks, start order (with the name given by `conventions.md`)
+
+#### <sec:plan_http_exceptions_test>
+
+_(Not mandatory — only if the project says `<field:f_https_everywhere>: yes`, and the test half calls a local mock or helper server without TLS.) The test plan's own exception list: you write it; the `<sec:plan_http_exceptions>` list of the code plan belongs to `03a`, you do not touch it. One `- <host:port> — <reason>` per line. The gate (`HT1`) reads the two lists together; an `http://` address standing in the test sections (`<sec:testing_strategy>`, `<sec:test_specification>`) and on neither list is your fix (`<ui:mk_target_phase>: 03b`), one standing in the code half belongs to `03a`._
+
+- `localhost:8089` — _<reason, for example: the mock server runs without TLS per the test recipe, only the local test calls it>_
 
 ### <sec:regression_impact>
 
@@ -716,6 +723,8 @@ In every case, ask in one question round (at most 5 questions, in order of impac
 
 ### The mechanical gate before closing (M)
 
+**It runs early, too:** after writing the scenarios, the `<sec:e2e_infrastructure>` and the machine table you run the same gate once — without a status change and without a stamp, as part of the quality check —, so that the findings of the test half (for example an `http://` address, `HT1`) surface while writing, not at the closing.
+
 The **plan-side half of the deterministic gate of `05-analyze` runs here as well** — before the closing, on the **full** plan (`tasks.md` does not exist yet, therefore `--plan-only`):
 
 <!-- INCLUDE:shared/python-cmd.md -->
@@ -727,7 +736,7 @@ python3 <platform-scripts-mappa>/analyze-gate-check.py specs/cycle-NN-<cycle-nam
 **What it covers in this mode:** the format and uniqueness of the `[P-…]` identifiers (P1), the presence of the mandatory plan tables (S1), the `[P-…]` identifier in the rows of `<sec:reverse_coverage>` (S3) and their spec source (`SC2`), every planned `[P-…]` section in the table (`SC3`), the traceability of every `DoD-NN` to a plan capability (C1), the TP1 completeness of `<sec:spec_coverage>` (C3), the empty and `→ 03b`-marked cells of `<sec:config_lifecycle>` (C4), the placeholders and empty cells of `<sec:environment_coords>` (C6, KO1), the content floor of the test scenarios (TS1–TS8), the test-file data sheets (TA1), the namespace of the test identifiers (TI1), the run phase (PH1), the runnable cells in every row of the table (PH2), the `TS-NN` references of the spec coverage (TS7), the `path:line` anchors of the plan (A2/A2b), the hard floor of the artifact voice (A3) and the `DoD-NN` identifiers in the spec (D2). **This is the gate of the full plan** — it measures the checks of the code half again as well. The tasks side runs at the closing of `04`.
 
 - **`0`** → the closing can continue.
-- **`1`** → **no status change.** Fix the `<ui:mk_target_phase>: 03` items **now** — but **only the test-side ones**. If the finding falls on the code half (a coordinate, a `[P-…]` purpose, a configuration), that is a `Qnn` question or a send-back to `03a` (`plan-input-from-next.md`, NX3). Send the `<ui:mk_target_phase>: 02` items back to `02` according to *Spec critique* (`spec-input-from-next.md`, NX3) — you do not write the spec yourself.
+- **`1`** → **no status change.** Fix the `<ui:mk_target_phase>: 03` items **now** — but **only the test-side ones**. A `<ui:mk_target_phase>: 03b` item is always yours (for example an `http://` address in a test section: `https://`, or onto the `<sec:plan_http_exceptions_test>` list with a reason). If the finding falls on the code half (a coordinate, a `[P-…]` purpose, a configuration), that is a `Qnn` question or a send-back to `03a` (`plan-input-from-next.md`, NX3). Send the `<ui:mk_target_phase>: 02` items back to `02` according to *Spec critique* (`spec-input-from-next.md`, NX3) — you do not write the spec yourself.
 - **`2`** → a usage error → report it, do not guess.
 
 > **Why here (M):** these defects used to surface in the first round of `05-analyze`, two phases later — there they needed a fixer subagent and an analyzer round. Here it is one script run and one targeted fix.
