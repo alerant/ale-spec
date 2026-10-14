@@ -8,7 +8,7 @@
 - [x] a kör felvéve (2026-10-14) a Felhasználó telepítési hibajelentéséből; a sorszám `23.2` a Felhasználó döntése
 - [x] mérve: a telepítő egy másik projektre futott (2.1); a `history`-t a tesztek felülírják (2.2); beragadt teszt-worktree-k (2.3)
 - [x] bővítve a #6-os issue-val (2026-10-14); a jelentés a mai `main`-nel összevetve: mind nyitott, plusz a PC3 rése (2.5)
-- [ ] a #6 „folyamatban” jelölése (`in-progress` címke, „felvéve” komment) — megerősítés után
+- [x] a #6 „folyamatban” jelölése (`in-progress` címke, „felvéve” komment; 2026-10-14)
 
 ## B. Specifikáció
 
