@@ -38,5 +38,5 @@ _A használt változók **nevei**, egy-egy mondatos leírással (érték nélkü
 
 | Név | Mire kell |
 |-----|-----------|
-| `SONAR_TOKEN` | a Sonar elérése (csak `Sonar mode: remote`: a központi szerver, vagy a felhasználó kezelte, tokenes helyi Sonar) |
+| `SONAR_TOKEN` | a Sonar elérése (csak `Sonar mode in cycle: remote`: a központi szerver, vagy a felhasználó kezelte, tokenes helyi Sonar; a központi CI-ben futó elemzés tokenje nem ide, hanem a CI-platform titkai közé kerül) |
 | `ALESPEC_ISSUE_GITHUB_TOKEN` | a keret-hibajelentések küldése (`alespec-issue.env`; `alespec-repo` célnál): GitHub-token, csak a cél-repóra, `Issues: Read and write` joggal. Ha van, a küldés a GitHub API-n megy, `gh` nélkül |

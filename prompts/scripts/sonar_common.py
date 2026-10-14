@@ -117,7 +117,7 @@ def sonar_block(text):
 
 
 def _stray_sonar(text):
-    """Ha a Sonar-szakasz címe rossz (pl. `## Sonar`), vagy a `Sonar mode` mező más szakaszban
+    """Ha a Sonar-szakasz címe rossz (pl. `## Sonar`), vagy a `Sonar mode in cycle` mező más szakaszban
     áll: a lelet leírása; különben None (tényleg nincs Sonar-réteg)."""
     for m in re.finditer(r"^(#{1,6})\s+(.*?)\s*$", text, re.MULTILINE):
         if "sonar" in m.group(2).lower():
