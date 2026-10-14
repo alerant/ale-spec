@@ -1,4 +1,4 @@
-# `list23.2` — A régi telepítés üzenete megnevezi a projektet; a tesztek nem írnak a valódi repóba; a privát kulcs commitja és a platform elutasítása; a bejelentett issue mezői: feladatlista és állapot
+# `list23.2` — A régi telepítés üzenete megnevezi a projektet; a tesztek nem írnak a valódi repóba; a privát kulcs commitja és a platform elutasítása; a bejelentett issue mezői; a hibabejelentés irányítása: feladatlista és állapot
 
 > Az `improvements/improvement-cycles/improve-list23.2.md` tételeinek állapota. `[x]` = kész, `[ ]` = hátra van.
 > Branch: `improve-list23.2` (a `main` `481b282`-ről). A végrehajtás csak validálás után, a Felhasználó jelére indul.
@@ -9,6 +9,7 @@
 - [x] mérve: a telepítő egy másik projektre futott (2.1); a `history`-t a tesztek felülírják (2.2); beragadt teszt-worktree-k (2.3)
 - [x] bővítve a #6-os issue-val (2026-10-14); a jelentés a mai `main`-nel összevetve: mind nyitott, plusz a PC3 rése (2.5)
 - [x] bővítve a harmadik témával: a bejelentett issue mezői (2026-10-14); mérve: a keret címkéi a repóban nincsenek, mind eldobva (2.6)
+- [x] bővítve a negyedik témával: a hibabejelentés irányítása (2026-10-14); mérve a kiinduló állapotokon, a script-oldal rendben, négy hiány (2.7)
 - [x] a #6 „folyamatban” jelölése (`in-progress` címke, „felvéve” komment; 2026-10-14)
 
 ## B. Specifikáció
@@ -20,6 +21,7 @@
 - [x] Q5 — `reported` + a hiányzó címkék létrehozása (`L23.2-D10`, `L23.2-D11`, `L23.2-D14`)
 - [x] Q6 — Assignees (és Milestone) szándékosan üres (`L23.2-D12`)
 - [x] Q7 — a Project: a GitHub „Auto-add” (`L23.2-D13`)
+- [x] Q8 — a report-bug irányítása: mind a négy javítás, a menet változatlan (`L23.2-D16`–`L23.2-D20`)
 - [ ] validálás (`/asdev-validate-improvement improve-list23.2`)
 
 ## C. Végrehajtás
@@ -30,8 +32,9 @@
 - [ ] P4 — a #6: a kivétel-ág (eredet), a platform elutasítása (PC2), a PC3 titok-védelme, a T0-eset (E9–E12)
 - [ ] P5 — a bejelentett issue: `reported`, a hiányzó címkék létrehozása, a `gh`-csonk és a T0-eset (E13, E14)
 - [ ] P6 — a fejlesztői skillek: `reported` → `in-progress` (E15)
-- [ ] P7 — a dokumentáció (hu + en), az „Auto-add” beállítása, a meta-prompt összefoglalója (E7, E8)
-- [ ] P8 — a záró teszt token nélkül, a Napló
+- [ ] P7 — a hibabejelentés irányítása: két szempont, quick-flow / teljes ajánlás, `cycle-open.py --list-open` + T0, kisebb hibák (E16, E17)
+- [ ] P8 — a dokumentáció (hu + en), az „Auto-add” beállítása, a meta-prompt összefoglalója (E7, E8)
+- [ ] P9 — a záró teszt token nélkül, a Napló
 
 ## D. Beolvasztás
 

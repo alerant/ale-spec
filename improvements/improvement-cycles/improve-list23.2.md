@@ -1,6 +1,6 @@
-# `list23.2` — A régi telepítés üzenete megnevezi a projektet; a tesztek nem írnak a valódi repóba; a privát kulcs commitja és a platform elutasítása; a bejelentett issue mezői
+# `list23.2` — A régi telepítés üzenete megnevezi a projektet; a tesztek nem írnak a valódi repóba; a privát kulcs commitja és a platform elutasítása; a bejelentett issue mezői; a hibabejelentés irányítása
 
-> **Állapot:** `Specifikáció alatt` (2026-10-14) — felvéve, a #6-tal és a bejelentett issue mezőivel bővítve; a hét kérdés lezárva
+> **Állapot:** `Specifikáció alatt` (2026-10-14) — felvéve, négy témával; a nyolc kérdés lezárva
 > **Branch:** `improve-list23.2`
 > **Forrás:** https://github.com/berkiadamalerant/ale-spec/issues/6
 >
@@ -9,6 +9,8 @@
 > Bővítés (2026-10-14, a Felhasználó kérésére): „van még egy nyitott issue, ezt is vegyük hozzá” — a #6-os projekt-jelentés: a kivétel-listára írt privát kulcsok commitját a platform engedély-osztályozója megállította, és a keret erre nem ad útmutatást (2.5).
 >
 > Harmadik téma (2026-10-14, a Felhasználó szavaival): „mikor issue-t ad fel a project az as-report-alespec-issue-val akkor ezeket töltse ki: Assignees, Labels, Projects, Milestone, Relationships, Development […] A label lehetne: reported vagy valami init állapot” (2.6).
+>
+> Negyedik téma (2026-10-14): „az as-report-bug hogyan dönti el, hogy quick flow legyen vagy teljes? és hogy meglévő ciklusba vagy elé? ezt vizsgáld meg, hogy minden rendben van-e e körül” (2.7).
 
 ## 1. A kör hatóköre
 
@@ -19,7 +21,8 @@
 3. **A T0 referencia-összevetése nem regisztrál worktree-t a valódi repóban** — a régi állapot `git archive`-ból (`L23.2-D4`).
 4. **A privát kulcs és a platform elutasítása (#6)** — a kivétel-ág fájlonként kéri a kulcs eredetét, az indok a felhasználó szava, és a lista nem platform-jóváhagyás (`L23.2-D6`); a platform által letiltott commitot az ágens nem próbálja újra és nem kerüli meg (`L23.2-D7`); a fázis eleji munkafa-ellenőrzés (PC3) a mappán kívüli változás commitja előtt lefuttatja a titok-védelmet (`L23.2-D8`, `L23.2-D9`).
 5. **A bejelentett issue mezői** — a bejelentés `reported` státusz-címkét kap, a hiányzó címkéket a script létrehozza (`L23.2-D10`, `L23.2-D11`); az Assignees és a Milestone szándékosan üres (`L23.2-D12`); a Projectbe a GitHub beépített „Auto-add” munkafolyamata teszi (`L23.2-D13`); a fejlesztői skillek a felvételkor a `reported`-et `in-progress`-re cserélik (`L23.2-D14`).
-6. A dokumentáció (9. szakasz) és a meta-prompt összefoglalója.
+6. **A hibabejelentés irányítása (`as-report-bug`)** — az ajánlás indoka megnevezi, melyik ciklus vezette be a hibát, és ha nem a futó, az „elé” utat ajánlja (`L23.2-D16`); a quick-flow / teljes kérdés ajánlással (`L23.2-D17`); a nyitott ciklus felismerése a többi ciklus-ágon is (`L23.2-D18`, `L23.2-D19`); három kisebb hiba (`L23.2-D20`). A döntés menete nem változik: van futó ciklus → a skill ajánl, a felhasználó dönt.
+7. A dokumentáció (9. szakasz) és a meta-prompt összefoglalója.
 
 **Nincs benne:**
 
@@ -28,6 +31,7 @@
 - a most beragadt 7 worktree-bejegyzés eltakarítása (`git worktree prune`) — egyszeri helyi teendő, nem a keret része (a Felhasználónak ajánlva, 7. Napló);
 - a #6 jelentésének „mérlegelt alternatívája” (a `phase-commit.py` ismerje fel az elutasítást, és maga hívja a parancsot) — a jelentés maga is elveti: a script nem látja a platform döntését, és a megkerülés a védelem célja ellen menne;
 - a Projectbe tétel a scriptből (GraphQL) — a Q7 szerint nem; a Relationships és a Development mező — a bejelentéskor nincs mihez kötni (a javító ág és a PR később keletkezik; a kör a beolvasztáskor kommentben a merge-SHA-t adja);
+- a hibabejelentés „később” útja (egy nem sürgős, a futó ciklushoz nem tartozó hiba felfüggesztés nélkül egy későbbi ciklus bemenete) — a Felhasználó szerint a mai két út elég: van futó ciklus → bele vagy elé, a felhasználó dönt;
 - a korábbi issue-k (#1–#6) utólagos címkézése — egyszeri karbantartói lépés, nem a keret része;
 - a #6 „projekt saját teendője” (a hat kulcs sorsa a jelentő projektben) — nem a keret dolga;
 - a tesztek Python-rétegének forrásmásolatra állítása (a Q1 (b) útja) — a `L23.2-D2` után a `--path`-os hívás a `history`-t nem írja, más írás a forrásba a telepítőből nem megy (2.2).
@@ -91,6 +95,25 @@ A jelentés (`[FLOWX-JAVA]`, 2026-10-13, `improve-list23 @ 6566622`, `dirty`, `c
 - **A tesztek:** a `tests/lib/t0scripts.py` `alespec-issue` esetei (`:646-720`: `scan`, `send` a `command` célon) a GitHub-utat nem mérik; a `tests/tools/gh` csonk (`:1-20`) a `pr`, `api`, `auth`, `repo` alparancsokat ismeri, az `issue create`-et és a `label`-t nem.
 - **A dokumentáció:** `docs/{hu,en}/conventions.md:262` („címkék, ahol a cél ismeri őket (`alespec-issue`, `project:<kód>`, `phase:<fázis>`, `platform:<platform>`; a repóban nem létező címke kimarad, egy sorban jelezve)”); a `report-alespec-issue` skill `:66` („a címben a projekt-kód, címkékkel”); `improvements/framework-development.md:107`, `:110` és a meta-prompt „Az issue életútja” bekezdése (`:507`).
 
+### 2.7 A hibabejelentés irányítása (negyedik téma)
+
+A mai menet (`prompts/skills-{hu,en}/report-bug.md`):
+
+- **A futó ciklus** a mostani ágból (`:55-61`: `git branch --show-current` → `cycle-NN…`, a fázis a `cycle-status.py`-ból); **nincs futó ciklus** → csak a külön hibajavító ciklus, felfüggesztés nélkül (`:63`).
+- **Az irányítás** (`:104-114`): a futó ciklus **fázisa** szerint ajánl — tervezés (`02`–`04`) és a quick-flow első két fázisa → a futó ciklusba (Ág 1); azon túl (`05`–`09`, a quick-flow implementáció és validálás) → elé, külön hibajavító ciklusba, a futó felfüggesztésével (Ág 2). A felhasználó **bármelyiket választhatja** (`:114`); a tervezésen túli Ág 1 a ciklus újrajárását jelenti az olvasó fázistól (`:128`, `as-synchronize-cycle`). A kérdés szövege (`lang/{hu,en}/report-bug.md` `iranyitas-kerdes`) a súlyosságot, a fázist és az ajánlást mutatja.
+- **Quick-flow vagy teljes**: csak az Ág 2-nél kérdés, egy félmondatnyi támpont („egy kis, körülhatárolt javításnál a `quick-flow` a természetes”, `:114`); a quick-flow saját feltételei (`prompts/skills-hu/quick-flow.md:26-34`: 3–4 lépés, egy komponens, nincs architektúrális döntés) és a kutató subagent lelete (a gyanús kódút) nem része az ajánlásnak.
+
+**Gépi próba** (scratchpad, a `tests/states/after-01` és `after-02` (hu) klónja, claude-telepítés): Ág 1 a spec előtt (`after-01`) → `phase-close.py --phase report-bug` → `/as-write-spec input: @specs/roadmap.md, ciklus: cycle-01-slugify`; a spec után (`after-02`) → `/as-synchronize-cycle input: @specs/cycle-01-slugify`; Ág 2 a fő ágon `cycle-open.py --create bad-slug --bugfix-for 01` → `cycle-02_bugfix-for-01_bad-slug`, a következő lépés `/as-write-spec …`; `--flow quick-flow` → `cycle-02_quick-flow_bugfix-for-01_bad-slug`, a következő lépés `/as-quick-flow input: @…/bugfix-01/bug-report.md`. A `02` a hibajegyet bemenetként olvassa (`02-write-spec.md:303`, `shared/bugfix-input.md`); a visszatérést a `09` (`:413`) és a `09b` (`:214`) záró üzenete mondja ki — a quick-flow hibajavító ciklus is ezeken zárul (`lang/hu/validate-quick-flow.md:24-28`). **A script-oldal rendben van.**
+
+**A hiányok:**
+
+1. **Az ajánlás csak a fázist nézi**, azt nem, hogy a hiba a futó ciklusé-e: az **Érintett ciklus** mezőt (`lang/hu/report-bug.md` sablon) a skill összegyűjti, de az irányítás nem használja. Egy régi, kiadott ciklus hibája a tervezés alatt „a futó ciklusba” ajánlást kap — a javítás a funkcióval együtt, `bugfix-for` PATCH-lépés nélkül menne ki. (A döntés a felhasználóé marad; a kérdésből hiányzik ez az információ.)
+2. **Quick-flow vagy teljes: nincs ajánlás**, csak kérdés (fent).
+3. **A futó ciklus csak a mostani ágból**: a fő ágon állva egy másik ágon nyitott ciklus nem látszik. Mérve (`after-02` klón, a `main`-en, a `feature/cycle-01-slugify` ág nyitott): `cycle-open.py --create … --bugfix-for 01 --json` → `"warnings": []`; a skill „nincs futó ciklus”-t lát, és felfüggesztés nélkül nyit egy újat. Ha a másik ciklus a `06`–`09` sávban jár, ez a `PW1`-et sérti (`shared-hu/parallel-cycles.md:21`: egyszerre egy aktív ciklus a `06`–`09` sávban; a felfüggesztett nem foglalja). A `cycle-open.py` `scan()` (`:122-146`) csak a számokat gyűjti (helyi, távoli ágak, `specs/`, roadmap), a nyitottságot (be nem olvasztott ág, `suspended.md`) nem; más script sem (`grep -l "no-merged" prompts/scripts/*.py` üres).
+4. **Kisebb hibák:** (a) a ki nem indult ciklus (a `01` után, a spec előtt — `after-01`: minden fázis „MÉG NEM FUTOTT”) nem szerepel az irányítás táblájában (`report-bug.md:106-110`, `docs/{hu,en}/full-flow.md#bugfix-route`, `docs/{hu,en}/alespec-sdlc.md:179-182`) — a script helyesen kezeli (`/as-write-spec`); (b) ugyanaz a mondat kétszer (`report-bug.md:149` és `:151`, az `en` párban is); (c) a quick-flow sora `bugfix-01/`-et ír (`:109`), a sorszám-szabály a következő szabad `XX` (`:120`).
+
+**Tesztek:** `T0/scripts/cycle-open/*` (`tests/lib/t0scripts.py:298-…`, `:1114`), a T3 `report-bug` két esete (`tests/lib/t3cases.py:208-221`, `after-06`-ból). **Dokumentáció:** `docs/{hu,en}/full-flow.md:168-…` (`#bugfix-route`, a tábla), `docs/{hu,en}/alespec-sdlc.md:164-210` („Irányít”, a tábla), `docs/{hu,en}/skills-and-agents.md:28` (az `as-report-bug` sora), `docs/{hu,en}/conventions.md:42` (a `cycle-open.py`), `ale-spec-directory-structure.md:179` (a `cycle-open.py` sora).
+
 ## 3. Döntések
 
 **`L23.2-D1` — a projekt a kimenetben, teljes úttal.** (2.1) A helper minden olyan kimenete, amely a célprojekt fájljairól vagy mappáiról listát ad, egy sorral kezdődik: `  Projekt: <a célmappa abszolút útja>` (`Path(dest).resolve()`). Érintett: `print_plan` — a régi telepítés ága és a többi lista (módosított, ütköző, elárvult), ha legalább egy listát kiír; az `uninstall` — a régi telepítés két ága és a „Nincs mit eltávolítani” előtti sor („Ehhez a platformhoz nincs ale-spec telepítés **a `<út>` projektben**”). A `print_legacy_removal` a törlendő keret-mappákat **abszolút** úttal sorolja (`    - /…/projekt/.agents/agents`), így a sor másolható, és a felhasználó látja, hol keresse; a közös mappa sora is abszolút. A darabszámos mondat változatlan. A shell hibasorai (`install.sh:588`, `:683`, `install.ps1:679`, `:784`) változatlanok (1. hatókör). A helper kimenete mindkét telepítőn ugyanaz (a `.ps1` is a helpert hívja) — a `T1p/equal` bájtra azonos fát vár, a konzolkimenetet nem.
@@ -123,6 +146,16 @@ A jelentés (`[FLOWX-JAVA]`, 2026-10-13, `improve-list23 @ 6566622`, `dirty`, `c
 
 **`L23.2-D15` — a GitHub-út tesztje.** A `tests/tools/gh` csonk a `label list`, `label create` és `issue create` alparancsokkal bővül (állapot a csonk JSON-fájljában, a hívások a naplóba). Új T0-eset (`alespec-issue/github-labels`, a `t0scripts.py`-ban, a csonk a `PATH` elején, `ALESPEC_ISSUE_GITHUB_TOKEN` nélkül → a `gh`-út): (a) üres címkekészletnél a `send` létrehozza a `reported`, `alespec-issue`, `project:<kód>`, `phase:<…>`, `platform:<…>` címkét a rögzített színnel, és az `issue create` mind az ötöt viszi, `--assignee` és `--milestone` nélkül; (b) ha a csonk a `label create`-et `403`-mal utasítja el, a címke kimarad, a `dropped` sor kiíródik, és a küldés `exit 0`. Az API-ág ugyanazt a közös segédfüggvényt hívja (`L23.2-D11`), ezért külön hálózati csonk nem kell.
 
+**`L23.2-D16` — az ajánlás indoka: melyik ciklus vezette be a hibát.** (Q8 (1)) Az irányítás (`report-bug.md` 3. szakasz, a tábla alatt) két szempontot mond ki: a fázist (ahogy ma) és azt, hogy a hiba **a futó ciklusé-e** — az Érintett ciklus a futó ciklus, vagy a gyanús kódút a futó ciklus tervezett változásai közé esik (ha a `plan.md` / `spec-plan.md` már áll). Ha nem a futó ciklusé (egy korábbi, kiadott ciklus hibája), az ajánlás **elé** szól a tervezés alatt is (külön hibajavító ciklus, `bugfix-for-MM`, PATCH), és az indok ezt mondja. A felhasználó ugyanúgy bármelyiket választhatja. A kérdés (`lang/{hu,en}/report-bug.md` `iranyitas-kerdes`) az Érintett ciklust is megmutatja.
+
+**`L23.2-D17` — quick-flow vagy teljes: ajánlással.** (Q8 (2)) Az elé út kérdése ajánlást ad indokkal: **quick-flow**, ha a javítás a quick-flow feltételeinek felel meg (3–4 lépés, egy komponens, nincs architektúrális döntés — egy mondatban, a `quick-flow.md` „Mikor ezt a flow-t” szakaszára utalva) és a kutató lelete egy körülhatárolt kódutat mutat; **teljes flow**, ha a gyanús kódút több komponenst érint, vagy a javítás viselkedés-változást kér a specben. A kérdés kimondja, hogy a quick-flow menet közben a teljes flow-ra válthat (a quick-flow saját szabálya).
+
+**`L23.2-D18` — a nyitott ciklusok felismerése: `cycle-open.py --list-open`.** (Q8 (3)) Új, mellékhatás nélküli mód a `cycle-open.py`-ban: `--list-open [--json]` — a ciklus-ágak (helyi és távoli-követő, a `cycle-NN` mintával), amelyek **nincsenek beolvasztva** a fő ágba (`conventions.md` `<field:f_main_branch>`; `git for-each-ref --no-merged <fő ág>`), mindegyikhez az ág, a ciklus mappája (az ág fájáról, `git ls-tree`) és a `suspended.md` jelenléte (`git cat-file -e <ág>:specs/<mappa>/suspended.md`); No-VCS projektben üres lista, `exit 0`. A `report-bug.md` 1. szakasza: ha a mostani ág nem ciklus-ág, a skill lefuttatja; **nincs aktív** (nem felfüggesztett) nyitott ciklus → a mai „nincs futó ciklus” út; **egy** van → megnevezi, és az lesz a futó ciklus: tiszta munkafával átvált az ágára (különben megáll: commitold vagy tedd félre), és onnan a szokásos irányítás (ajánlás, a felhasználó dönt; Ág 2-nél a felfüggesztés azon az ágon); **több** (a párhuzamos tervezési ablak) → megkérdezi, melyik a futó, a fázisukkal (a `cycle-status.py` az ág fáján). A felfüggesztett ciklusok listázva, de nem aktívak (egy felfüggesztett ciklus mellé második hiba is bejelenthető, `:51`). Új `ui` kulcsok (hu + en).
+
+**`L23.2-D19` — T0-eset a `--list-open`-re.** `T0/scripts/cycle-open/list-open` (`t0scripts.py`, eldobható tároló, csupasz helyi távolival): egy be nem olvasztott aktív ciklus-ág listázva `suspended: false`-szal; egy `suspended.md`-s ág `true`-val; egy beolvasztott ciklus-ág nem; egy csak távoli ág (a helyi törölve) listázva; No-VCS mappán üres lista, `exit 0`.
+
+**`L23.2-D20` — három kisebb javítás.** (Q8 (4)) (a) Az irányítás táblája (a skillben és a két doksi-oldalon) egy sorral: a ciklus nyitva, a spec még nem indult → a futó ciklusba (mint a tervezés alatt); (b) a duplikált mondat törlése (`report-bug.md:151`, hu + en); (c) a quick-flow sora `bugfix-XX/` (a következő szabad sorszám), nem `bugfix-01/`.
+
 ## 4. Kérdések
 
 | # | kérdés | állapot | válasz | hová került |
@@ -133,6 +166,7 @@ A jelentés (`[FLOWX-JAVA]`, 2026-10-13, `improve-list23 @ 6566622`, `dirty`, `c
 | Q5 | Hogyan legyenek címkék a bejelentett issue-n: `reported` státusz-címke és a hiányzó címkék létrehozása? | lezárva (2026-10-14) | `reported` + létrehozás | `L23.2-D10`, `L23.2-D11`, `L23.2-D14`, `P5`, `P6` |
 | Q6 | Kit jelöljön ki a script felelősnek (Assignees)? | lezárva (2026-10-14) | senkit — „a feladó nem tudhatja, kihez kell hozzárendelni”; a Milestone ugyanígy | `L23.2-D12` |
 | Q7 | Hogyan kerüljön az issue a GitHub Projectbe? | lezárva (2026-10-14) | a GitHub beépített „Auto-add” munkafolyamata, `label:reported` szűrővel | `L23.2-D13`, `P7` |
+| Q8 | Mi kerüljön a körbe a `as-report-bug` irányításából: (1) az ajánlás indoka megnevezi a hibát bevezető ciklust; (2) quick-flow / teljes ajánlással; (3) a nyitott ciklus felismerése a többi ciklus-ágon; (4) a kisebb hibák? | lezárva (2026-10-14) | mind a négy; a menet marad (van futó ciklus → ajánlás, a felhasználó dönt; a fázis az ajánlást és a következményt határozza meg) | `L23.2-D16`–`L23.2-D20`, `P7` |
 | Q3 | Honnan induljon az ág: előbb a `list23.1` beolvasztása, vagy a `list23.1` ágáról? | lezárva (2026-10-14) | előbb a beolvasztás (`0866d31`), az ág a frissített `main`-ről | fejléc, 2. szakasz |
 
 ## 5. Végrehajtási csomagok
@@ -145,8 +179,9 @@ A jelentés (`[FLOWX-JAVA]`, 2026-10-13, `improve-list23 @ 6566622`, `dirty`, `c
 | `P4` | a #6: a kivétel-ág, a platform elutasítása, a PC3 titok-védelme (hu + en); a T0-eset | `L23.2-D6`–`L23.2-D9` | `prompts/shared-{hu,en}/write-boundary.md`, `prompts/shared-{hu,en}/phase-commit.md`, `prompts/shared-{hu,en}/commit-no-ask.md`, `prompts/lang/status-keys.json`, `prompts/lang/{hu,en}/env-readme.md`, `prompts/scripts/secrets-check.py` (csak a fejléc), `tests/lib/t0scripts.py`, `tests/golden/manifest.txt` |
 | `P5` | a bejelentett issue mezői: `reported`, a hiányzó címkék létrehozása; a `gh`-csonk és a T0-eset | `L23.2-D10`–`L23.2-D12`, `L23.2-D15` | `prompts/scripts/alespec-issue.py` (a `ui` szövegek a `_sync_with_lang_keys` szerinti nyelvi táblával együtt, hu + en), `tests/tools/gh`, `tests/lib/t0scripts.py` |
 | `P6` | a fejlesztői skillek: `reported` → `in-progress` | `L23.2-D14` | `improvements/improvement-prompts/skills/asdev-create-spec-from-issue/SKILL.md`, `…/asdev-create-improvement-spec/SKILL.md`, `improvements/improvement-prompts/asdev-common.md` (ha sorolja) |
-| `P7` | a dokumentáció (9. szakasz, hu + en), az „Auto-add” beállítása és a meta-prompt összefoglalója | 9., `L23.2-D13` | lásd 9. |
-| `P8` | a záró teszt (token nélkül) és a Napló | `L23.2-D5` | — |
+| `P7` | a hibabejelentés irányítása: az ajánlás két szempontja, a quick-flow / teljes ajánlás, a `cycle-open.py --list-open` és a T0-eset, a kisebb hibák (hu + en) | `L23.2-D16`–`L23.2-D20` | `prompts/skills-{hu,en}/report-bug.md`, `prompts/lang/{hu,en}/report-bug.md`, `prompts/scripts/cycle-open.py`, `prompts/lang/status-keys.json` (az `ui` kulcsok), `tests/lib/t0scripts.py`, `tests/golden/manifest.txt` |
+| `P8` | a dokumentáció (9. szakasz, hu + en), az „Auto-add” beállítása és a meta-prompt összefoglalója | 9., `L23.2-D13` | lásd 9. |
+| `P9` | a záró teszt (token nélkül) és a Napló | `L23.2-D5` | — |
 
 ## 6. Elfogadási próbák
 
@@ -163,12 +198,14 @@ A jelentés (`[FLOWX-JAVA]`, 2026-10-13, `improve-list23 @ 6566622`, `dirty`, `c
 - **E13** (`P5`) — a T0-eset `alespec-issue/github-labels` (a) és (b) zöld; a `REQUIRED_SCRIPT_CASES` változatlan (az `alespec-issue` már benne van), a `T0/completeness` zöld.
 - **E14** (`P5`) — `send --dry-run` a `gh`-célon: a kiírt parancs a `--label reported`-et is tartalmazza, `--assignee` és `--milestone` nincs benne.
 - **E15** (`P6`) — `grep -n "remove-label reported"` a két felvevő skillben talál; az `asdev-merge-and-release` változatlan; az `improvements/install.sh` után a `.claude/skills/` linkjei a módosított fájlra mutatnak.
-- **E7** — a kötelező ellenőrzések zöldek (`lang-parity-check.py` + `--strict`, `docs-tree-check.py`, `product-text-check.py --check`, `improvement-status.py --check`); a referencia-jegyzék a `P1`–`P3` után nem változik (a helper csak a konzolkimenetet, a telepítők csak a forrás `history`-ját érintik); a `P4` után szándékosan változik (a beemelő skillek, az `alespec-blocks/`, a `secrets-check.py`, a `lang-keys.json` / `status-keys.json`, a `.alespec-env/README.md` — az `accept.md` a Naplóba); a `P5` után is (az `alespec-issue.py` és a nyelvi tábla települ); a `P7` után is: a projekt-nyelv dokumentációja `.alespec-docs/`-ként települ, ezért a `P7` commitja is tartalmazza a `--type smoke --level 0 --accept`-et — kombinációnként pontosan a projekt-nyelv megváltozott oldalai (a `list23.1` P8-javításának tanulsága).
-- **E8** (`P7`) — a söprés: `grep -n "history" docs/{hu,en}/installation.md ale-spec-directory-structure.md` minden találata az interaktív megkötést mondja; a `docs/{hu,en}/upgrade.md` régi-telepítés sora a projekt sorára utal; a `docs/{hu,en}/conventions.md` issue-tartalom bekezdése a `reported`-et, a címkék létrehozását, az üres Assignees / Milestone okát és az „Auto-add” lehetőségét mondja, a „kimarad, egy sorban jelezve” csak a jog hiányára szól; `grep -rn "szándékosan követett tesztkulcs" docs/` minden találata mellett ott az eredet kérdése vagy a „nem platform-jóváhagyás” mondat.
+- **E16** (`P7`) — `cycle-open.py --list-open` a T0-esetben (`L23.2-D19`) zöld; a 2.7 próbája (`after-02` klón, a `main`-en) a `feature/cycle-01-slugify`-t `suspended: false`-szal listázza.
+- **E17** (`P7`) — claude-telepítés hu és en: a `as-report-bug` `SKILL.md`-je az 1. szakaszban a `--list-open` hívását és a három ágat (nincs / egy / több aktív), a 3. szakaszban a két szempontot és a quick-flow / teljes ajánlást hordozza; a kérdés-blokk az Érintett ciklust mutatja; a duplikált mondat egyszer áll; a quick-flow sora `bugfix-XX/`; a tábla a ki nem indult ciklus sorával.
+- **E7** — a kötelező ellenőrzések zöldek (`lang-parity-check.py` + `--strict`, `docs-tree-check.py`, `product-text-check.py --check`, `improvement-status.py --check`); a referencia-jegyzék a `P1`–`P3` után nem változik (a helper csak a konzolkimenetet, a telepítők csak a forrás `history`-ját érintik); a `P4` után szándékosan változik (a beemelő skillek, az `alespec-blocks/`, a `secrets-check.py`, a `lang-keys.json` / `status-keys.json`, a `.alespec-env/README.md` — az `accept.md` a Naplóba); a `P5` és a `P7` után is (a módosított scriptek, a nyelvi tábla és a `as-report-bug` települ); a `P8` után is: a projekt-nyelv dokumentációja `.alespec-docs/`-ként települ, ezért a `P8` commitja is tartalmazza a `--type smoke --level 0 --accept`-et — kombinációnként pontosan a projekt-nyelv megváltozott oldalai (a `list23.1` P8-javításának tanulsága).
+- **E8** (`P8`) — a söprés: `grep -n "history" docs/{hu,en}/installation.md ale-spec-directory-structure.md` minden találata az interaktív megkötést mondja; a `docs/{hu,en}/upgrade.md` régi-telepítés sora a projekt sorára utal; a `docs/{hu,en}/conventions.md` issue-tartalom bekezdése a `reported`-et, a címkék létrehozását, az üres Assignees / Milestone okát és az „Auto-add” lehetőségét mondja, a „kimarad, egy sorban jelezve” csak a jog hiányára szól; a `full-flow.md#bugfix-route` és az `alespec-sdlc.md` irányítási táblája a ki nem indult ciklus sorát, a két szempontot és a nyitott ciklus felismerését hordozza; `grep -rn "szándékosan követett tesztkulcs" docs/` minden találata mellett ott az eredet kérdése vagy a „nem platform-jóváhagyás” mondat.
 
 ### 6.1 Tesztelés
 
-A `P1` a telepítő segédjét változtatja — a futtató ezért a **teljes mátrixot** számolja (1147 eset, ~38 perc, T2/T3-mal) („a telepítő magja”). A helper változása csak a konzolkimenetet érinti (a kiírt fájlokat nem): a T0 (a 144 telepítés referencia-jegyzéke, változatlan) és a T1/T1′ (a régi telepítés esetei: `T1-085`, `T1-087`, `T1-094`, `T1-095`) bizonyítja. A `P2` a két telepítőt és a T1-készletet változtatja — a T1/T1′ (`T1-050`, `T1-053`, az új `T1-096`) méri, a `T1p/equal` a két telepítő bájtra azonos fáját. A `P3` a T0 réteget változtatja — a tesztkészlet változásánál az érintett réteg teljes futása (T0), és az `E5`, `E6`. A `P4` (#6) közös blokkok szövegét változtatja (a PC2 20, a PC3 10, a kivétel-ág a `write-boundary` 4 és a `phase-commit` 7 skillbe épül be) és a `status-keys.json` egy szövegét: a futtató ettől is a teljes mátrixot számolja. A gépi részt (a stage-elt kulcs megállása) a T0 script-esete méri (`E12`), a telepített szöveget az `E9`–`E11` `grep`-mérése és a referencia-jegyzék. A `P5` egy script gépies ágát változtatja: a T0 új esete méri a `gh`-csonkon (`E13`), hálózat és token nélkül; a `P6` a fejlesztői skilleket (`improvements/`, nem települ) — a futtató a „mindig” sorba sorolja, a hatását az `E15` `grep`-je. A szabály valódi hatását (egy ágens a letiltott commitnál valóban megáll és parancsot ad; a PC3 valóban lefuttatja a titok-védelmet) csak T3 mérné — a platform-elutasítás egy fejetlen, legengedékenyebb módú futásban (6.6) nem is idézhető elő —, ezért T2/T3 nem fut; a kockázatot a `grep`-mérések és a T0 fedik.
+A `P1` a telepítő segédjét változtatja — a futtató ezért a **teljes mátrixot** számolja (1147 eset, ~38 perc, T2/T3-mal) („a telepítő magja”). A helper változása csak a konzolkimenetet érinti (a kiírt fájlokat nem): a T0 (a 144 telepítés referencia-jegyzéke, változatlan) és a T1/T1′ (a régi telepítés esetei: `T1-085`, `T1-087`, `T1-094`, `T1-095`) bizonyítja. A `P2` a két telepítőt és a T1-készletet változtatja — a T1/T1′ (`T1-050`, `T1-053`, az új `T1-096`) méri, a `T1p/equal` a két telepítő bájtra azonos fáját. A `P3` a T0 réteget változtatja — a tesztkészlet változásánál az érintett réteg teljes futása (T0), és az `E5`, `E6`. A `P4` (#6) közös blokkok szövegét változtatja (a PC2 20, a PC3 10, a kivétel-ág a `write-boundary` 4 és a `phase-commit` 7 skillbe épül be) és a `status-keys.json` egy szövegét: a futtató ettől is a teljes mátrixot számolja. A gépi részt (a stage-elt kulcs megállása) a T0 script-esete méri (`E12`), a telepített szöveget az `E9`–`E11` `grep`-mérése és a referencia-jegyzék. A `P5` egy script gépies ágát változtatja: a T0 új esete méri a `gh`-csonkon (`E13`), hálózat és token nélkül; a `P6` a fejlesztői skilleket (`improvements/`, nem települ) — a futtató a „mindig” sorba sorolja, a hatását az `E15` `grep`-je. A `P7` egy skillt (`as-report-bug`) és egy scriptet (`cycle-open.py`) változtat: a script új módját a T0 esete méri (`E16`), a skill szövegét az `E17` `grep`-je; a skill valódi irányítását a T3 `report-bug` két esete mérné (`tests/lib/t3cases.py:208-221`) — LLM-hívás, ezért csak kérésre. A szabály valódi hatását (egy ágens a letiltott commitnál valóban megáll és parancsot ad; a PC3 valóban lefuttatja a titok-védelmet) csak T3 mérné — a platform-elutasítás egy fejetlen, legengedékenyebb módú futásban (6.6) nem is idézhető elő —, ezért T2/T3 nem fut; a kockázatot a `grep`-mérések és a T0 fedik.
 
 **A záró teszt ezért token nélküli** (`L23.2-D5`): `python3 tests/run-framework-test.py --type full --level 0 --level 1 --level 1p --plan improvements/improvement-cycles/improve-list23.2.md` (T0 + T1 + T1′, ~6–7 perc, LLM-hívás nélkül). Ez `dev` futás; a `can-merge` zöld `--auto` futást kér — ezt a feltételt a beolvasztáskor a Felhasználó oldja fel, a Naplóban rögzítve. Kiinduló állapotot nem kell frissíteni (a kör egy keret-fájl szerkezetét sem változtatja). Felmentett `skip` nincs.
 
@@ -194,6 +231,11 @@ paths:
   - prompts/lang/en/env-readme.md
   - prompts/scripts/secrets-check.py
   - prompts/scripts/alespec-issue.py
+  - prompts/scripts/cycle-open.py
+  - prompts/skills-hu/report-bug.md
+  - prompts/skills-en/report-bug.md
+  - prompts/lang/hu/report-bug.md
+  - prompts/lang/en/report-bug.md
   - tests/tools/gh
   - improvements/improvement-prompts/skills/asdev-create-spec-from-issue/SKILL.md
   - improvements/improvement-prompts/skills/asdev-create-improvement-spec/SKILL.md
@@ -208,6 +250,12 @@ paths:
   - docs/en/troubleshooting.md
   - docs/hu/conventions.md
   - docs/en/conventions.md
+  - docs/hu/full-flow.md
+  - docs/en/full-flow.md
+  - docs/hu/alespec-sdlc.md
+  - docs/en/alespec-sdlc.md
+  - docs/hu/skills-and-agents.md
+  - docs/en/skills-and-agents.md
   - ale-spec-directory-structure.md
   - improvements/framework-development.md
   - improvements/meta-improve-prompts.md
@@ -240,13 +288,15 @@ A futtató a `docs/` oldalait „nem települ”-nek írja, pedig a projekt-nyel
 
 - 2026-10-14 — **Harmadik téma: a bejelentett issue mezői** (a Felhasználó kérésére). Mérve (2.6): a keret címkéi a repóban nem léteznek, ezért a script mindet eldobta — az #1–#6 egyike sem kapott címkét; assignee-t és milestone-t nem küld; a Project a mostani tokennel nem érhető el. Q5 → `reported` + a hiányzók létrehozása (`L23.2-D10`, `L23.2-D11`, `L23.2-D14`); Q6 → az Assignees (és a Milestone) szándékosan üres (`L23.2-D12`); Q7 → a GitHub „Auto-add” (`L23.2-D13`); a teszt: `L23.2-D15`. A csomagok: `P5` (script), `P6` (fejlesztői skillek), `P7` (dokumentáció), `P8` (záró teszt).
 
+- 2026-10-14 — **Negyedik téma: a hibabejelentés irányítása** (a Felhasználó kérésére: „meglévő ciklusba vagy elé”). Mérve (2.7): a script-oldal rendben (négy út a kiinduló állapotokon); a hiányok: az ajánlás csak a fázist nézi, a quick-flow / teljes kérdésnek nincs ajánlása, a nyitott ciklus csak a mostani ágból látszik (a fő ágon `cycle-open.py` `warnings: []`), és három kisebb hiba. A Felhasználó pontosítása: a menet jó — nincs nyitott ciklus → egyértelmű; van → a skill megkérdezi, a futóba vagy elé, és a fázis az ajánlást határozza meg. Q8 → mind a négy javítás, a menet változatlan (`L23.2-D16`–`L23.2-D20`). A csomagok: `P7` (report-bug), `P8` (dokumentáció), `P9` (záró teszt).
+
 ## 8. Végrehajtási utasítás
 
-1. A `can-implement` kapu után a csomagok sorrendje: `P1` → `P2` → `P3` → `P4` → `P5` → `P6` → `P7` → `P8`; csomagonként egy commit (`feat|fix|docs: improve-list23.2 Pk — …`), a `-tasks.md` pipájával és egy Napló-sorral (a próbák eredményével).
-2. Minden commit előtt a kötelező ellenőrzések (`framework-development.md` 1.), a `P4` után a quick-flow mérete is; a `P1`–`P4` után a csomag rétegei (`--type smoke --level 0`, `--level 1 --level 1p`); a `P4`, a `P5` és a `P7` commitja a referencia-jegyzék elfogadásával (`E7`); a `P6` után `improvements/install.sh` (a fejlesztői skillek linkje).
-3. A `P4` a promptok változását mindig a `-hu` és az `-en` páron együtt vezeti át (a `status-keys.json` mindkét nyelvi ágát is); a `P7` a 9. szakasz minden sorát mindkét nyelven, ugyanabban a commitban vezeti át, a referencia-jegyzék elfogadásával együtt (`E7`); a meta-prompt „A promptok aktuális állapota” szakasza a kör összefoglalójával bővül.
+1. A `can-implement` kapu után a csomagok sorrendje: `P1` → `P2` → `P3` → `P4` → `P5` → `P6` → `P7` → `P8` → `P9`; csomagonként egy commit (`feat|fix|docs: improve-list23.2 Pk — …`), a `-tasks.md` pipájával és egy Napló-sorral (a próbák eredményével).
+2. Minden commit előtt a kötelező ellenőrzések (`framework-development.md` 1.), a `P4` után a quick-flow mérete is; a `P1`–`P4` után a csomag rétegei (`--type smoke --level 0`, `--level 1 --level 1p`); a `P4`, a `P5`, a `P7` és a `P8` commitja a referencia-jegyzék elfogadásával (`E7`); a `P6` után `improvements/install.sh` (a fejlesztői skillek linkje).
+3. A `P4` a promptok változását mindig a `-hu` és az `-en` páron együtt vezeti át (a `status-keys.json` mindkét nyelvi ágát is); a `P8` a 9. szakasz minden sorát mindkét nyelven, ugyanabban a commitban vezeti át, a referencia-jegyzék elfogadásával együtt (`E7`); a meta-prompt „A promptok aktuális állapota” szakasza a kör összefoglalójával bővül.
 4. **Megállás:** ha a `P4` után a telepített `as-quick-flow` 445 sor fölé nő; ha a `T1p/equal` a `P2` után eltérést mutat (a két telepítő nem ugyanazt teszi), vagy ha a `golden_diff` `git archive`-os útja egy kombinációban más fájlkészletet ad, mint a worktree-s (az `export-ignore` vagy a `VERSION` miatt) — a Felhasználó dönt.
-5. `P8`: a záró teszt (6.1); piros futással a kör nem zárható; a futás azonosítója és a hatókör a Naplóba; utána `Végrehajtás kész`.
+5. `P9`: a záró teszt (6.1); piros futással a kör nem zárható; a futás azonosítója és a hatókör a Naplóba; utána `Végrehajtás kész`.
 
 ## 9. Dokumentáció
 
@@ -267,9 +317,14 @@ Mérve (2026-10-14, `grep -n -i "history\|régi telepítés\|old install\|nyilv�
 | `improvements/framework-development.md` | 1. („A körök egyik forrása …”, `:18`) és az 5. tábla `:107`, `:110` | az issue életútja címkékkel: `reported` → `in-progress` → zárva; a karbantartó egyszeri „Auto-add to project” beállítása (Project → Workflows, `is:issue label:reported`) | `L23.2-D13`, `L23.2-D14` |
 | `improvements/meta-improve-prompts.md` | „Az issue életútja” bekezdés (`:507`) | a `reported` címke és a csere a felvételkor | `L23.2-D14` |
 | `prompts/skills-{hu,en}/report-alespec-issue.md` | `:66` („a címben a projekt-kód, címkékkel”) | nem változik — a címkék felsorolása a doksiban áll, a skill szövege igaz marad; mérve | — |
+| `docs/hu/full-flow.md`, `docs/en/full-flow.md` | `#bugfix-route` (`:168-…`), a tábla és a bekezdés | a tábla: a ki nem indult ciklus sora; a két szempont (fázis, és hogy a hiba a futó ciklusé-e — ha nem, elé); a quick-flow / teljes ajánlás szempontja; ha a fő ágon állsz, a skill a többi ágon nyitott ciklust is megtalálja | `L23.2-D16`–`L23.2-D18`, `L23.2-D20` |
+| `docs/hu/alespec-sdlc.md`, `docs/en/alespec-sdlc.md` | „A belépő: `/as-report-bug`” — „Irányít” és a tábla (`:177-182`) | ugyanaz a két szempont és a tábla sora; a nyitott ciklus felismerése | `L23.2-D16`, `L23.2-D18`, `L23.2-D20` |
+| `docs/hu/skills-and-agents.md`, `docs/en/skills-and-agents.md` | az `as-report-bug` sora (`:28`) | ha a mérés szerint a sor az irányítást leírja: a két szempont egy félmondatban; különben nem változik — a végrehajtáskor mérve | `L23.2-D16` |
+| `docs/hu/conventions.md`, `docs/en/conventions.md` | „Számozás és ágnyitás scripttel” (`:42`) | a `--list-open`: a be nem olvasztott ciklus-ágak és a felfüggesztésük, mellékhatás nélkül | `L23.2-D18` |
+| `ale-spec-directory-structure.md` | a scriptek táblája, `:179` (`cycle-open.py`) | a `--list-open` mód és a hívója (`as-report-bug`) | `L23.2-D18` |
 | `ale-spec-directory-structure.md` | a gyökér táblája, `:29` (`history`) | „only an interactively given target folder is recorded; `--path` runs leave it untouched” | `L23.2-D2` |
 | `improvements/framework-development.md` | 6. bevezető vagy 6.2 | egy mondat: a tesztek a valódi repóba nem írnak (a telepítő `--path`-szel nem ír `history`-t; a T0 régi állapota `git archive`-ból, worktree nélkül) | `L23.2-D2`, `L23.2-D4` |
-| `improvements/meta-improve-prompts.md` | „A promptok aktuális állapota” | a kör összefoglalója egy bekezdésben (mind a három téma) | — |
+| `improvements/meta-improve-prompts.md` | „A promptok aktuális állapota” | a kör összefoglalója egy bekezdésben (mind a négy téma) | — |
 | `docs/{hu,en}/centralized-ci.md` | `:372` (a `--force` és a régi telepítés) | nem érintett — a pipeline viselkedése nem változik, a kimenet bővülése nem igényel mondatot; mérve | — |
 | `README.md`, `README-HU.md` | — | nem érintett — sem a `history`, sem a régi telepítés nem szerepel; mérve | — |
 | `docs/{hu,en}/installation.md` | `:108` (a `.alespec-env/` mappa) | nem érintett — a `secret-exceptions.txt`-t nem említi (a leírása a telepített `.alespec-env/README.md`-ben, `P4`); mérve | — |
