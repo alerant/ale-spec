@@ -1,6 +1,6 @@
 # `list23.4` — A `list23.3` lezárása: dokumentáció, mechanikus próbák, a CI-belépő formátum-kapuja és az `agy` telepítőjének zaja
 
-> **Állapot:** `Specifikáció alatt` (2026-10-14) — felvétel; egy kérdés nyitva (Q1)
+> **Állapot:** `Specifikáció alatt` (2026-10-14) — a kérdések lezárva, validálásra vár
 > **Branch:** `improve-list23.4`
 >
 > **A cél** (a Felhasználó, 2026-10-14): a `list23.3` elmaradt részei és egy CI-napló zaja. A Felhasználó szavaival: *„majd később egy 23.3-ban javítod a dokumentációt”* · *„kezd el írni a 23.4-et, ezt tedd bele* [az `agy` telepítőjének `ERROR: logging before google.Init` sorai] *és a 23.3 elmaradt tesztelés is legyen benne, de tokent használó tesztelés nem lehet. És a 23.4 végén is csak mechanikus tesztelés lehet.”* A sorszám (`23.4`) a Felhasználó döntése (a `next-number --under 23` is ezt adja). Kiinduló `main`: `dd39e51`.
@@ -50,20 +50,20 @@
 - **`L23.4-D2` — a meta-prompt** a scriptek és a `00` sorában `list23.3` bejegyzést kap, „A promptok aktuális állapota” a `list23.3` és a `list23.4` bekezdését.
 - **`L23.4-D3` — a `list23.3` elmaradt próbái mechanikusak, token nélkül** (a Felhasználó, 2026-10-14): a T0 referencia-jegyzéke `--level 0 --accept`-tel, a Naplóban megindokolva (a `list23.3` P1–P5 és e kör scriptjei); a `T0/states/*` újramérve; a quick-flow mérete mindkét nyelven (≤ 445); a záró teszt T0 + T1 + T1′. T2, T3 és élő PR-kör nincs.
 - **`L23.4-D4` — az `agy` telepítője csendben fut, bukáskor beszél:** a minta lépése és a recept a telepítő kimenetét a `$RUNNER_TEMP/agy-install.log`-ba írja (`set -o pipefail`), bukáskor kiírja és `exit 1`; siker után egy `agy --version` sor igazolja a CLI-t. A recept (`centralized-ci.md`) ugyanígy, mindkét nyelven. A futás közbeni `agy` kimenet nem változik (2.3: ott nincs ilyen sor).
-- **`L23.4-D5` — (a Q1 válaszától függ)**.
+- **`L23.4-D5` — a `CE-PRE` a formátum-jelölőt is nézi** (lezárta: Q1): a többi előfeltétel mellett a `main-ahead-check.py` formátum-kapuját hívja (`--skill as-validate`, a `conventions.md`-re); régi vagy hiányzó jelölőnél `✗` sor a kapu szövegével (benne a `/as-project-setup frissítés` parancs), `bad=1` → `exit 2`, az ágens nem indul. A szöveg a meglévő `mac_old_format` kulcsból jön (nincs új szöveg a táblában, ha a kimenet egy az egyben átvehető); a `--local` kör ugyanígy. T0-eset: a `2`-es jelölőjű projekten a `ci-run-review-merge.sh --dry-run` (és `--local --dry-run`) a `CE-PRE`-ben áll meg a `frissítés` paranccsal. (A Felhasználó, 2026-10-14.)
 - **`L23.4-D6` — a záró teszt token nélküli** (T0 + T1 + T1′); a `can-merge` `--auto` feltételét a Felhasználó oldja fel, mint a `list23.2`-ben (a Felhasználó állandó döntése, 2026-10-13; e körre kimondva 2026-10-14).
 
 ## 4. Kérdések
 
 | # | kérdés | állapot | válasz → hová |
 |---|---|---|---|
-| Q1 | A `CE-PRE` nézze-e a `conventions.md` formátum-jelölőjét (a `main-ahead-check.py` formátum-kapujával, `--skill as-validate`), hogy a régi formátum a drága ágens-futás **előtt** álljon meg (2.4)? (a) igen, a `CE-PRE`-ben, egy T0-esettel; (b) nem, maradjon a fázis belépőjében | nyitva | — |
+| Q1 | A `CE-PRE` nézze-e a `conventions.md` formátum-jelölőjét (a `main-ahead-check.py` formátum-kapujával, `--skill as-validate`), hogy a régi formátum a drága ágens-futás **előtt** álljon meg (2.4)? (a) igen, a `CE-PRE`-ben, egy T0-esettel; (b) nem, maradjon a fázis belépőjében | lezárva | (a) igen (a Felhasználó, 2026-10-14) → `L23.4-D5`, `P3`, `E4` |
 
 ## 5. Végrehajtási csomagok
 
 - **P1 — dokumentáció** (`D1`, `D2`): a 9. szakasz minden sora, mindkét nyelven; a meta-prompt sorai és a `list23.3` bekezdése.
 - **P2 — az `agy` telepítője** (`D4`): `prompts/ci/pipelines/github-pr-round-antigravity.example.yml`, `docs/{hu,en}/centralized-ci.md` (16. recept).
-- **P3 — a CI-belépő formátum-kapuja** (`D5`, ha a Q1 válasza (a)): `prompts/ci/ci-run-review-merge.sh` `CE-PRE`, a `ui` kulcsok (hu + en), T0-eset (a `ci-run-review-merge/ce-pre-sonar` mintájára).
+- **P3 — a CI-belépő formátum-kapuja** (`D5`): `prompts/ci/ci-run-review-merge.sh` `CE-PRE`, a `ui` kulcsok (hu + en), T0-eset (a `ci-run-review-merge/ce-pre-sonar` mintájára).
 - **P4 — a mechanikus próbák** (`D3`): a referencia-jegyzék elfogadása, a `T0/states/*` újramérése, a quick-flow mérete; a Naplóba a számok; a meta-prompt `list23.4` bekezdése.
 
 ## 6. Elfogadási próbák
@@ -71,7 +71,7 @@
 - **E1** — a régi mezőnevek söprése (`git grep -P 'Sonar mode(?! in)|Sonar in CI'`) a `docs/`-ban, a nyitólapokon és az `ale-spec-directory-structure.md`-ben üres, kivéve a régi alakot kimondottan leíró mondatot (az `upgrade.md` / a hibatábla, ha ilyen marad, a Naplóban megnevezve).
 - **E2** — `docs-tree-check.py`, `product-text-check.py --check`, `lang-parity-check.py` (alap + `--strict`), `improvement-status.py --check` zöld.
 - **E3** — a minta-pipeline YAML-ként érvényes; a telepítő lépése `set -o pipefail`-lel, naplófájlba, bukáskor kiírva.
-- **E4** — (Q1 (a) esetén) a `2`-es jelölőjű `conventions.md`-vel a `ci-run-review-merge.sh --dry-run` a `CE-PRE`-ben áll meg, a `/as-project-setup frissítés` paranccsal, `exit 2` — az ágens nem indul.
+- **E4** — a `2`-es jelölőjű `conventions.md`-vel a `ci-run-review-merge.sh --dry-run` a `CE-PRE`-ben áll meg, a `/as-project-setup frissítés` paranccsal, `exit 2` — az ágens nem indul.
 - **E5** — `--level 0 --accept` után a T0 zöld (a `T0/states/*` is); a telepített `as-quick-flow` ≤ 445 sor mindkét nyelven.
 - **E6** — a záró teszt (T0 + T1 + T1′) zöld.
 
@@ -105,10 +105,11 @@ refresh_states: []
 ## 7. Napló
 
 - 2026-10-14 — a kör felvéve a Felhasználó kérésére, a `list23.3` beolvasztása után (`dd39e51`); a sorszám `23.4` a Felhasználó döntése. Mérve: a régi mezőnevek lábnyoma a doksiban (2.1), az `agy` telepítőjének sorai a demo naplójában (2.3), és egy új lelet: a demo PR-köre a `CE-PRE` után, a fizetős ágens első lépésében állt meg a régi formátum-jelölőn (2.4) → Q1.
+- 2026-10-14 — Q1 lezárva: (a) a `CE-PRE` nézi a formátum-jelölőt → `D5`, `P3`.
 
 ## 8. Végrehajtási utasítás
 
-A csomagok sorrendje `P1` → `P2` → `P3` (ha a Q1 válasza (a)) → `P4`; csomagonként egy commit (`feat|docs: improve-list23.4 Pk — …`). Minden commit előtt a kötelező ellenőrzések (`framework-development.md` 1.). Tokent használó próba nem fut. A referencia-jegyzék elfogadása a `P4`-ben, a csomagok kódváltozásai után. A kör végén a token nélküli záró teszt (6.1); piros futással a kör nem zárható le. A bukott T0-esetek munkamappáit minden futás után törölni kell.
+A csomagok sorrendje `P1` → `P2` → `P3` → `P4`; csomagonként egy commit (`feat|docs: improve-list23.4 Pk — …`). Minden commit előtt a kötelező ellenőrzések (`framework-development.md` 1.). Tokent használó próba nem fut. A referencia-jegyzék elfogadása a `P4`-ben, a csomagok kódváltozásai után. A kör végén a token nélküli záró teszt (6.1); piros futással a kör nem zárható le. A bukott T0-esetek munkamappáit minden futás után törölni kell.
 
 ## 9. Dokumentáció
 
@@ -118,7 +119,7 @@ Mérve (2026-10-14): `git grep -nP 'Sonar mode(?! in)|Sonar in CI'` és `grep -n
 |---|---|---|---|
 | `docs/{hu,en}/centralized-ci.md` | a kész-tábla Sonar-sora (`:12`); a CI-változók táblája (`:320`, `:338`); „A Sonar üzemmódja kimondott mező” (`:346`); a 12–13. recept (`:604`, `:632`); a hibatábla (`:765`) | a két mező; a CI-mező három értéke; új alszakasz: a GitHub-recept (`vars.*` + `secrets.SONAR_TOKEN`, a négy név, a hiányzó változó üzenete), a SonarCloud automatikus elemzésének kikapcsolása, az Azure egy mondata; a hibatáblába a régi mezőnév és a régi formátum sora | `D1` |
 | `docs/{hu,en}/centralized-ci.md` | 16. recept, az `agy` telepítése (`:695`) | a telepítő naplófájlba, bukáskor kiírva | `D4` |
-| `docs/{hu,en}/centralized-ci.md` | a `CE-PRE` leírása | a formátum-jelölő próbája (ha Q1 (a)) | `D5` |
+| `docs/{hu,en}/centralized-ci.md` | a `CE-PRE` leírása | a formátum-jelölő próbája, a drága lépés előtt | `D5` |
 | `docs/{hu,en}/conventions.md` | a Sonar-szekció leírása (`:18`); az `undecided` bekezdés (`:31`) | a két mezőnév, hogy a CI paraméterei nem a repóban élnek; a jelölő `3` | `D1` |
 | `docs/{hu,en}/quality-gates.md` | `:7`, `:9`, `:19`, `:20`, „A PR köre `local` Sonar mellett” (`:29`) | a két mező; a futás effektív módja; a `sonar-gate.py` a CI-mező szerint, PR Quality Gate | `D1` |
 | `docs/{hu,en}/upgrade.md` | „Mit szeretnél?”, a `frissítés` sor (`:14`) | a `3`-as jelölő: a két Sonar-mező átvezetése | `D1` |

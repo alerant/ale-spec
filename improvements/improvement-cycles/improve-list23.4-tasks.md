@@ -10,14 +10,14 @@
 
 ## B. Specifikáció
 
-- [ ] Q1 — a `CE-PRE` nézze-e a formátum-jelölőt
+- [x] Q1 — a `CE-PRE` nézi a formátum-jelölőt (`L23.4-D5`)
 - [ ] validálás
 
 ## C. Végrehajtás
 
 - [ ] P1 — dokumentáció (a `list23.3` 9. szakasza) és a meta-prompt
 - [ ] P2 — az `agy` telepítője csendben, bukáskor beszél
-- [ ] P3 — a CI-belépő formátum-kapuja (ha a Q1 válasza igen)
+- [ ] P3 — a CI-belépő formátum-kapuja
 - [ ] P4 — a mechanikus próbák: referencia-jegyzék, kiinduló állapotok, quick-flow mérete
 - [ ] a záró keret-teszt token nélkül (T0 + T1 + T1′), zöld
 
