@@ -104,6 +104,10 @@ RETIRED = [
      "név nem települ, egy projekt saját ágensével ütközne"),
     (re.compile(r"Sonar mode:?\s*`?central\b|`central`\s+(mód|mode)|\bcentral\s+Sonar\b"),
      "a `Sonar mode: central` érték megszűnt: a keret által nem kezelt szerver a `remote`"),
+    (re.compile(r"\bSonar in CI\b"),
+     "a `Sonar in CI` mező megszűnt: a helyén a `Sonar mode in CI` (`none` · `local` · `remote`)"),
+    (re.compile(r"Sonar (?:mode )?in CI\W{0,6}container\b"),
+     "a CI-mező `container` értéke megszűnt: a keret konténere a futtatón a `Sonar mode in CI: local`"),
     (re.compile(r"CI-ágensként\W{0,4}nincs\W{0,4}bekötve|nincs\W{0,4}bekötve\W{0,4}CI-ágensként|"
                         r"not\W{0,4}wired\W{0,4}in\W{0,4}as\W{0,4}a\W{0,4}CI\W{0,4}agent", re.IGNORECASE),
      "az `antigravity` CI-ágens az `agy` CLI-vel be van kötve (`--ci-agent antigravity`)"),

@@ -92,10 +92,9 @@ from pathlib import Path
 
 sys.dont_write_bytecode = True
 from lang_keys import commands, fld, load_keys, st, ui  # noqa: E402
-from doc_parsers import (SKILL_REQUIRED_FIELDS, UNDECIDED_FIELDS, deploy_state,  # noqa: E402
-                         undecided_fields)
+from doc_parsers import (CONVENTIONS_FORMAT, SKILL_REQUIRED_FIELDS, UNDECIDED_FIELDS,  # noqa: E402
+                         deploy_state, undecided_fields)
 
-CONVENTIONS_FORMAT = 2              # a mai `conventions.md` formátuma (a jelölő értéke)
 FORMAT_EXEMPT = {"project-setup"}   # ő vezeti át a régi formátumot
 SUSPENSION_EXEMPT = {"synchronize-cycle", "report-bug"}
 

@@ -25,7 +25,7 @@ GIT_ENV = {"GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@t", "GIT_COMMITTER_NAM
 
 # ── a minta-`conventions.md` darabjai ────────────────────────────────────────
 
-MARKER = "**Konvenciók formátuma:** 2\n\n"
+MARKER = "**Konvenciók formátuma:** 3\n\n"
 GIT = "## Git és branching konvenciók\n\n- **Verziókezelő:** git\n- **Fő branch:** `main`\n" \
       "- **Branch-elnevezési stratégia (BD8):** `feature/cycle-NN-<name>`\n\n"
 NO_VCS = "## Git és branching konvenciók\n\n- **Verziókezelő:** NINCS verziókezelő (se GIT, se más), " \
@@ -84,7 +84,7 @@ def project(ctx, conv_text, vcs=True, cycle=None, files=None, remote=False, bran
 def script(ctx, name, *args, cwd, env=None):
     full_env = dict(os.environ, **GIT_ENV)
     for k in ("AS_CI_RUN", "CI", "GITHUB_ACTIONS", "TF_BUILD", "GITLAB_CI", "JENKINS_URL",
-              "BUILDKITE", "CIRCLECI"):
+              "BUILDKITE", "CIRCLECI", "AS_SONAR_SCOPE", "AS_ENV_FROM_FILES"):
         full_env.pop(k, None)
     full_env.update(env or {})
     return ctx.run([sys.executable, str(SCRIPTS / name), *args], cwd=cwd, env=full_env,
@@ -117,6 +117,97 @@ def _mac_old_format(skill, env=None):
         expect(r, 1, "/as-project-setup frissítés", "Javaslat", problems=problems, label=skill)
         return done(ctx, problems)
     return run
+
+
+def _mac_format_2(ctx):
+    """A `2`-es jelölő (a régi Sonar-mezők alakja) régi formátum: a belépő a `frissítés`-re küld."""
+    root = project(ctx, conventions().replace("formátuma:** 3", "formátuma:** 2"))
+    r = script(ctx, "main-ahead-check.py", "--skill", "as-write-spec", cwd=root)
+    problems = []
+    expect(r, 1, "/as-project-setup frissítés", "`2`", problems=problems, label="jelölő 2")
+    return done(ctx, problems)
+
+
+# ── sonar_common — a két Sonar-mező és a futás effektív módja ────────────────
+
+def sonar_section(cycle="none — a felhasználó utasítása, 2026-10-14", ci="n/a", old=False):
+    if old:
+        return ("## Sonar minőségellenőrzés\n\n- **Sonar mode:** " + cycle
+                + "\n- **Sonar in CI:** " + ci + "\n\n")
+    return ("## Sonar minőségellenőrzés\n\n- **Sonar mode in cycle:** " + cycle
+            + "\n- **Sonar mode in CI:** " + ci + "\n\n")
+
+
+def sonar_conv(cycle="none — a felhasználó utasítása, 2026-10-14", ci="n/a", sdd="isolated", old=False,
+               static=""):
+    return (conventions().replace("**SDD mode:** isolated", f"**SDD mode:** {sdd}")
+            + sonar_section(cycle, ci, old) + static)
+
+
+def _sq_old_fields(ctx):
+    """A régi mezőnév (`Sonar mode`, `Sonar in CI`) nem olvasódik: `exit 2` a `frissítés`-sel."""
+    root = project(ctx, sonar_conv(cycle="local", ci="container", old=True))
+    problems = []
+    for cmd in ("mode", "check", "effective-mode"):
+        r = script(ctx, "sonar_common.py", cmd, "conventions.md", cwd=root)
+        expect(r, 2, "/as-project-setup frissítés", "Sonar mode in cycle", "`Sonar in CI`",
+               problems=problems, label=cmd)
+    return done(ctx, problems)
+
+
+def _sq_effective_mode(ctx):
+    """A futás effektív módja: a központi CI-ben a CI-mező, máshol (a `--local` körben is) a
+    ciklus-mező — a kombinációkra."""
+    problems = []
+    cycles = {"none": "none — a felhasználó utasítása, 2026-10-14", "local": "local", "remote": "remote"}
+    runs = {"helyben": {}, "CI (AS_CI_RUN)": {"AS_CI_RUN": "1"}, "CI (AS_SONAR_SCOPE)": {"AS_SONAR_SCOPE": "ci"},
+            "--local kör": {"AS_CI_RUN": "1", "AS_SONAR_SCOPE": "cycle"}}
+    for cyc, cyc_text in cycles.items():
+        for ci in ("none", "local", "remote"):
+            root = ctx.workdir / f"eff-{cyc}-{ci}"
+            root.mkdir(parents=True, exist_ok=True)
+            (root / "conventions.md").write_text(sonar_conv(cyc_text, ci, sdd="centralized"), encoding="utf-8")
+            for run, env in runs.items():
+                r = script(ctx, "sonar_common.py", "effective-mode", "conventions.md", cwd=root, env=env)
+                want = ci if run.startswith("CI") else cyc
+                got = (r.stdout or "").strip()
+                if r.returncode != 0 or got != want:
+                    problems.append(f"ciklus {cyc} × CI {ci} × {run}: rc={r.returncode}, {got!r} (várt {want!r})")
+            r = script(ctx, "sonar_common.py", "effective-mode", "--ci", "conventions.md", cwd=root)
+            if (r.stdout or "").strip() != ci:
+                problems.append(f"ciklus {cyc} × CI {ci} × --ci: {(r.stdout or '').strip()!r}")
+    for ci, needle in (("undecided", "/as-project-setup review-and-merge"), ("n/a", "`n/a`")):
+        root = ctx.workdir / f"eff-{ci.replace('/', '')}"
+        root.mkdir(parents=True, exist_ok=True)
+        (root / "conventions.md").write_text(sonar_conv("local", ci), encoding="utf-8")
+        r = script(ctx, "sonar_common.py", "effective-mode", "conventions.md", cwd=root, env={"AS_CI_RUN": "1"})
+        expect(r, 2, "Sonar mode in CI", needle, problems=problems, label=f"CI {ci}")
+        r = script(ctx, "sonar_common.py", "effective-mode", "conventions.md", cwd=root)
+        expect(r, 0, "local", problems=problems, label=f"CI {ci}, helyben")
+    root = ctx.workdir / "eff-missing"
+    root.mkdir(parents=True, exist_ok=True)
+    (root / "conventions.md").write_text(conventions() + "## Sonar minőségellenőrzés\n\n- **Sonar mode in cycle:** "
+                                         "local\n\n", encoding="utf-8")
+    r = script(ctx, "sonar_common.py", "effective-mode", "conventions.md", cwd=root, env={"AS_CI_RUN": "1"})
+    expect(r, 2, "Sonar mode in CI", "/as-project-setup review-and-merge", problems=problems, label="CI-mező nélkül")
+    return done(ctx, problems)
+
+
+def _sq_check_ci_field(ctx):
+    """Az `00` kapuja a CI-mezőre: `centralized` mellett kötelező, a régi `container` érték ismeretlen."""
+    problems = []
+    for label, conv, code, needle in (
+            ("centralized + n/a", sonar_conv(sdd="centralized"), 2, "Sonar mode in CI"),
+            ("container", sonar_conv(ci="container", sdd="centralized"), 2, "`container`"),
+            ("centralized + undecided", sonar_conv(ci="undecided", sdd="centralized"), 0, "Sonar mode in CI: undecided"),
+            ("centralized + remote", sonar_conv(ci="remote", sdd="centralized"), 0, "Sonar mode in CI: remote"),
+            ("isolated + n/a", sonar_conv(), 0, "Sonar mode in cycle: none")):
+        root = ctx.workdir / label.replace(" ", "").replace("+", "-").replace("/", "")
+        root.mkdir(parents=True, exist_ok=True)
+        (root / "conventions.md").write_text(conv, encoding="utf-8")
+        r = script(ctx, "sonar_common.py", "check", "conventions.md", cwd=root)
+        expect(r, code, needle, problems=problems, label=label)
+    return done(ctx, problems)
 
 
 def _mac_suspended(vcs):
@@ -720,7 +811,7 @@ def _pcm_request_file(ctx):
 
 # ── alespec-issue — az ügyféladat-szűrés (`scan --strict`, a `send` kapuja) ───
 
-ISSUE_CONV = ("# K\n\n**Konvenciók formátuma:** 2\n\n## Ale-spec hibajelentés\n\n"
+ISSUE_CONV = ("# K\n\n**Konvenciók formátuma:** 3\n\n## Ale-spec hibajelentés\n\n"
               "**Hibajelentés célja:** `{target}`\n**Projekt-kód:** PRJ-42\n{terms}"
               "**Hibajelentés parancs:** cp {{file}} ../sent-issue.md\n")
 ISSUE_FULL = ("# A keret elakadt az apps/acme-bank/login modulon\n\n**Érintett ciklus:** cycle-03-login\n"
@@ -1847,6 +1938,10 @@ CASES = [
     ("main-ahead-check/old-format-merge", _mac_old_format("as-merge")),
     ("main-ahead-check/old-format-report-bug", _mac_old_format("as-report-bug")),
     ("main-ahead-check/old-format-ci", _mac_old_format("as-write-spec", env={"AS_CI_RUN": "1"})),
+    ("main-ahead-check/old-format-2", _mac_format_2),
+    ("sonar-common/old-field-names", _sq_old_fields),
+    ("sonar-common/effective-mode", _sq_effective_mode),
+    ("sonar-common/check-ci-field", _sq_check_ci_field),
     ("main-ahead-check/suspended", _mac_suspended(True)),
     ("main-ahead-check/suspended-no-vcs", _mac_suspended(False)),
     ("main-ahead-check/undecided-required", _mac_undecided),
