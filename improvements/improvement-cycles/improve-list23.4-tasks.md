@@ -14,6 +14,7 @@
 
 - [x] Q1 — a `CE-PRE` nézi a formátum-jelölőt (`L23.4-D5`)
 - [x] Q2 — a riport-tábla sorai futtatási kategóriákhoz kötve (`L23.4-D7`–`D12`)
+- [x] bővítés: a `gh` belépés próbája a PR előtt (`L23.4-D13`, a Felhasználó döntése)
 - [ ] validálás
 
 ## C. Végrehajtás
@@ -22,7 +23,8 @@
 - [ ] P2 — az `agy` telepítője csendben, bukáskor beszél
 - [ ] P3 — a CI-belépő formátum-kapuja
 - [ ] P4 — a riport-kapu a futtatási kategóriákhoz kötve, `MÁSOLAT`-próba, jelölő `4`, a `09` bizonyíték-sora, a 24 bundle átírása
-- [ ] P5 — a mechanikus próbák: referencia-jegyzék, kiinduló állapotok, quick-flow mérete
+- [ ] P5 — az `as-create-pr` előfeltétele a `gh` belépés
+- [ ] P6 — a mechanikus próbák: referencia-jegyzék, kiinduló állapotok, quick-flow mérete
 - [ ] a záró keret-teszt token nélkül (T0 + T1 + T1′), zöld
 
 ## D. Beolvasztás
