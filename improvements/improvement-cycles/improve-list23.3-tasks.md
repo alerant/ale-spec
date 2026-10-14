@@ -30,9 +30,9 @@
 - [x] P3 — a CI belépője és a minta-pipeline-ok
 - [x] P4 — a projekt-beállítás és a régi alak átvezetése (`00`, T05, `frissítés`, jelölő `3`)
 - [x] P5 — a kiinduló állapotok (gépi átírás, 24 bundle) és a referencia-jegyzék — a jegyzék elfogadása nélkül (a Felhasználó döntése)
-- [ ] P6 — dokumentáció és meta-prompt
-- [ ] P7 — élő próba SonarCloud ellen
-- [ ] a záró keret-teszt token nélkül (T0 + T1 + T1′, `L23.3-D13`), zöld
+- [ ] P6 — dokumentáció és meta-prompt — **egy későbbi körbe** (a Felhasználó döntése, 2026-10-14)
+- [ ] P7 — élő próba SonarCloud ellen — **nem futott** (a Felhasználó döntése, 2026-10-14)
+- [ ] a záró keret-teszt token nélkül (T0 + T1 + T1′, `L23.3-D13`), zöld — **nem futott** (a Felhasználó döntése, 2026-10-14)
 
 ## D. Beolvasztás
 
