@@ -39,6 +39,16 @@ _Ha a script nem futtatható, a farok kézzel, ugyanebben a sorrendben — a par
 <!-- ANCHOR:pr-felesleges -->
 > *"A `conventions.md` `## Review and merge` szekciója szerint ebben a projektben **nincs PR feladás** (`PR submission: no`) — a ciklus az `/as-merge-deploy-test` skillel zárul, egy lépésben. Mégis nyissak PR-t (pl. mert ennél a ciklusnál külső review kell), vagy váltsunk az `/as-merge-deploy-test`-re?"*
 
+<!-- ANCHOR:gh-belepes -->
+> *"A PR megnyitásához be kell lépned a `gh` CLI-vel — most nem vagy belépve (a `gh auth status` hibát adott). Nyiss egy **új terminált**, és futtasd:*
+> ```
+> gh auth login
+> ```
+> *Ha beléptél, futtasd újra:*
+> ```
+> /as-create-pr input: @specs/cycle-NN-<cycle-name>
+> ```"
+
 <!-- ANCHOR:deploy-megerosites -->
 > *"A ciklus a `<X.Y.Z>` verzióval (`<commit>`) készen áll a teszt-környezetre. **Mit:** a `feature/cycle-NN-<cycle-name>` ág csúcsa, `<csomag / image>:<X.Y.Z>`. **Hova:** `<cél-környezet>`. **Parancs:** `<a build és deploy parancs szó szerint>`. **Ha a dev-teszt bukik:** a `<visszaállító parancs>` az előző verzióra állítja a környezetet, a léptetés visszaáll, a `main` érintetlen marad. Telepíthetem?"*
 >

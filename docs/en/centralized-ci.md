@@ -31,7 +31,7 @@ SDD lasts **until the PR is merged**. After the merge the framework writes no mo
 
 ## The chain end to end
 
-After `/as-create-pr` the **submission of the PR is the triggering event**. From there on there are three actors, and each decides something different.
+`/as-create-pr` opens the PR on GitHub with the `gh` CLI, so it needs a `gh` login on the developer's machine: without one it stops right at the start, before any other work, and gives the command (`gh auth login` in a new terminal, then the skill again). A `GITHUB_TOKEN` environment variable overrides the login of `gh` — if it belongs to another account, take it out of that terminal. After `/as-create-pr` the **submission of the PR is the triggering event**. From there on there are three actors, and each decides something different.
 
 ```mermaid
 flowchart TD

@@ -39,6 +39,16 @@ _If the script cannot run, the tail by hand, in the same order — ONE command a
 <!-- ANCHOR:pr-felesleges -->
 > *"According to the `## Review and merge` section of `conventions.md`, this project does **not submit PRs** (`PR submission: no`) — the cycle closes with the `/as-merge-deploy-test` skill, in a single step. Should I open a PR anyway (e.g. because this cycle needs an external review), or shall we switch to `/as-merge-deploy-test`?"*
 
+<!-- ANCHOR:gh-belepes -->
+> *"To open the PR you have to be logged in with the `gh` CLI — you are not logged in now (`gh auth status` gave an error). Open a **new terminal**, and run:*
+> ```
+> gh auth login
+> ```
+> *Once you are logged in, run again:*
+> ```
+> /as-create-pr input: @specs/cycle-NN-<cycle-name>
+> ```"
+
 <!-- ANCHOR:deploy-megerosites -->
 > *"The cycle is ready for the test environment as version `<X.Y.Z>` (`<commit>`). **What:** the tip of the `feature/cycle-NN-<cycle-name>` branch, `<package / image>:<X.Y.Z>`. **Where:** `<target environment>`. **Command:** `<the build and deploy command, verbatim>`. **If the dev test fails:** `<rollback command>` puts the environment back on the previous version, the version bump is reverted, and `main` stays untouched. May I deploy?"*
 >

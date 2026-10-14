@@ -31,7 +31,7 @@ Az SDD **a PR beolvasztásáig tart**. A merge után a keret nem ír több ciklu
 
 ## A lánc végig
 
-A `/as-create-pr` után a **PR feladása az indító esemény**. Onnantól három szereplő van, és mindegyik mást dönt el.
+A `/as-create-pr` GitHubon a `gh` CLI-vel nyitja a PR-t, ezért a fejlesztő gépén `gh` belépés kell: nélküle rögtön az elején, minden más munka előtt megáll, és megadja a parancsot (`gh auth login` egy új terminálban, utána újra a skill). A `GITHUB_TOKEN` környezeti változó felülírja a `gh` belépését — ha egy másik fiókhoz tartozik, vedd ki abból a terminálból. A `/as-create-pr` után a **PR feladása az indító esemény**. Onnantól három szereplő van, és mindegyik mást dönt el.
 
 ```mermaid
 flowchart TD

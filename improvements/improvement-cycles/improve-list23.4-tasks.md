@@ -31,7 +31,7 @@
 - [x] P2 — a CI-minták az `examples/CI-integration/` alá (az `antigravity`-minta a demóból, README-k), utána az `agy` telepítője csendben, bukáskor beszél (E3, E14)
 - [x] P3 — a CI-belépő formátum-kapuja (E4)
 - [x] P4 — a riport-kapu a futtatási kategóriákhoz kötve, `MÁSOLAT`-próba, jelölő `4`, a `09` bizonyíték-sora, a 24 bundle átírása (E7–E10)
-- [ ] P5 — az `as-create-pr` előfeltétele a `gh` belépés (E11)
+- [x] P5 — az `as-create-pr` előfeltétele a `gh` belépés (E11)
 - [ ] P6 — az `SDD mode` a `.ci/` mappából (E12)
 - [ ] P7 — a három CI-script (`ci-run-review-merge.sh`, `ci-run-skill.sh`, `ci-status.sh`) paraméter-referenciája és részletes folyamatábrája a doksiban (E13)
 - [ ] P8 — a kiadási jegyzet „Javított issue-k” szakasza (`release-issues`, `asdev-merge-and-release`) (E15)
