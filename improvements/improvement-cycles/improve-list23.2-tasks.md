@@ -1,4 +1,4 @@
-# `list23.2` — A régi telepítés üzenete megnevezi a projektet; a tesztek nem írnak a valódi repóba; a privát kulcs commitja és a platform elutasítása: feladatlista és állapot
+# `list23.2` — A régi telepítés üzenete megnevezi a projektet; a tesztek nem írnak a valódi repóba; a privát kulcs commitja és a platform elutasítása; a bejelentett issue mezői: feladatlista és állapot
 
 > Az `improvements/improvement-cycles/improve-list23.2.md` tételeinek állapota. `[x]` = kész, `[ ]` = hátra van.
 > Branch: `improve-list23.2` (a `main` `481b282`-ről). A végrehajtás csak validálás után, a Felhasználó jelére indul.
@@ -8,6 +8,7 @@
 - [x] a kör felvéve (2026-10-14) a Felhasználó telepítési hibajelentéséből; a sorszám `23.2` a Felhasználó döntése
 - [x] mérve: a telepítő egy másik projektre futott (2.1); a `history`-t a tesztek felülírják (2.2); beragadt teszt-worktree-k (2.3)
 - [x] bővítve a #6-os issue-val (2026-10-14); a jelentés a mai `main`-nel összevetve: mind nyitott, plusz a PC3 rése (2.5)
+- [x] bővítve a harmadik témával: a bejelentett issue mezői (2026-10-14); mérve: a keret címkéi a repóban nincsenek, mind eldobva (2.6)
 - [x] a #6 „folyamatban” jelölése (`in-progress` címke, „felvéve” komment; 2026-10-14)
 
 ## B. Specifikáció
@@ -16,6 +17,9 @@
 - [x] Q2 — a T0 régi állapota `git archive`-ból (`L23.2-D4`)
 - [x] Q3 — előbb a `list23.1` beolvasztása, az ág a frissített `main`-ről
 - [x] Q4 — a #6 mind a három része (`L23.2-D6`–`L23.2-D9`)
+- [x] Q5 — `reported` + a hiányzó címkék létrehozása (`L23.2-D10`, `L23.2-D11`, `L23.2-D14`)
+- [x] Q6 — Assignees (és Milestone) szándékosan üres (`L23.2-D12`)
+- [x] Q7 — a Project: a GitHub „Auto-add” (`L23.2-D13`)
 - [ ] validálás (`/asdev-validate-improvement improve-list23.2`)
 
 ## C. Végrehajtás
@@ -24,8 +28,10 @@
 - [ ] P2 — a `history` csak interaktív célmappánál; `T1-096` bats + Pester (E3, E4)
 - [ ] P3 — a `golden_diff` `git archive`-ból (E5, E6)
 - [ ] P4 — a #6: a kivétel-ág (eredet), a platform elutasítása (PC2), a PC3 titok-védelme, a T0-eset (E9–E12)
-- [ ] P5 — a dokumentáció (hu + en) és a meta-prompt összefoglalója (E7, E8)
-- [ ] P6 — a záró teszt token nélkül, a Napló
+- [ ] P5 — a bejelentett issue: `reported`, a hiányzó címkék létrehozása, a `gh`-csonk és a T0-eset (E13, E14)
+- [ ] P6 — a fejlesztői skillek: `reported` → `in-progress` (E15)
+- [ ] P7 — a dokumentáció (hu + en), az „Auto-add” beállítása, a meta-prompt összefoglalója (E7, E8)
+- [ ] P8 — a záró teszt token nélkül, a Napló
 
 ## D. Beolvasztás
 

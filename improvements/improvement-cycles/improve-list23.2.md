@@ -1,12 +1,14 @@
-# `list23.2` — A régi telepítés üzenete megnevezi a projektet; a tesztek nem írnak a valódi repóba; a privát kulcs commitja és a platform elutasítása
+# `list23.2` — A régi telepítés üzenete megnevezi a projektet; a tesztek nem írnak a valódi repóba; a privát kulcs commitja és a platform elutasítása; a bejelentett issue mezői
 
-> **Állapot:** `Specifikáció alatt` (2026-10-14) — felvéve, a #6-os issue-val bővítve; a négy kérdés lezárva
+> **Állapot:** `Specifikáció alatt` (2026-10-14) — felvéve, a #6-tal és a bejelentett issue mezőivel bővítve; a hét kérdés lezárva
 > **Branch:** `improve-list23.2`
 > **Forrás:** https://github.com/berkiadamalerant/ale-spec/issues/6
 >
 > A Felhasználó szavaival (2026-10-14): „Megint telepíteni akartam egy projektbe az ale-spec-et, de nem sikerül: […] Régi telepítés: a platformnak nincs nyilvántartása, de a keret mappáiban 43 keretfájl áll […] Projekt: `/home/adam/OneDrive/Project/Alerant/avhga/ale-spec-demo/`. Pedig nincs benne semmilyen mappa.” A kör a `list23.1` folytatása (annak régi-telepítés felismerését pontosítja). Kiinduló `main`: `481b282` (a `list23.1` beolvasztása után).
 >
 > Bővítés (2026-10-14, a Felhasználó kérésére): „van még egy nyitott issue, ezt is vegyük hozzá” — a #6-os projekt-jelentés: a kivétel-listára írt privát kulcsok commitját a platform engedély-osztályozója megállította, és a keret erre nem ad útmutatást (2.5).
+>
+> Harmadik téma (2026-10-14, a Felhasználó szavaival): „mikor issue-t ad fel a project az as-report-alespec-issue-val akkor ezeket töltse ki: Assignees, Labels, Projects, Milestone, Relationships, Development […] A label lehetne: reported vagy valami init állapot” (2.6).
 
 ## 1. A kör hatóköre
 
@@ -16,7 +18,8 @@
 2. **A `history` csak interaktív célmappa-megadásnál íródik** — `--path`-szel (tesztek, scriptek, CI) a telepítő nem írja felül a legutóbbi célmappát; `install.sh` és `install.ps1` egyformán (`L23.2-D2`, `L23.2-D3`).
 3. **A T0 referencia-összevetése nem regisztrál worktree-t a valódi repóban** — a régi állapot `git archive`-ból (`L23.2-D4`).
 4. **A privát kulcs és a platform elutasítása (#6)** — a kivétel-ág fájlonként kéri a kulcs eredetét, az indok a felhasználó szava, és a lista nem platform-jóváhagyás (`L23.2-D6`); a platform által letiltott commitot az ágens nem próbálja újra és nem kerüli meg (`L23.2-D7`); a fázis eleji munkafa-ellenőrzés (PC3) a mappán kívüli változás commitja előtt lefuttatja a titok-védelmet (`L23.2-D8`, `L23.2-D9`).
-5. A dokumentáció (9. szakasz) és a meta-prompt összefoglalója.
+5. **A bejelentett issue mezői** — a bejelentés `reported` státusz-címkét kap, a hiányzó címkéket a script létrehozza (`L23.2-D10`, `L23.2-D11`); az Assignees és a Milestone szándékosan üres (`L23.2-D12`); a Projectbe a GitHub beépített „Auto-add” munkafolyamata teszi (`L23.2-D13`); a fejlesztői skillek a felvételkor a `reported`-et `in-progress`-re cserélik (`L23.2-D14`).
+6. A dokumentáció (9. szakasz) és a meta-prompt összefoglalója.
 
 **Nincs benne:**
 
@@ -24,6 +27,8 @@
 - a shell hibasorainak szövege (`install.sh:588`, `:683`; `install.ps1:679`, `:784`) — a T1-katalógus (`# @case … errors=`) ezekhez kötött; a projekt útja a helper kimenetébe kerül, amely közvetlenül fölöttük áll;
 - a most beragadt 7 worktree-bejegyzés eltakarítása (`git worktree prune`) — egyszeri helyi teendő, nem a keret része (a Felhasználónak ajánlva, 7. Napló);
 - a #6 jelentésének „mérlegelt alternatívája” (a `phase-commit.py` ismerje fel az elutasítást, és maga hívja a parancsot) — a jelentés maga is elveti: a script nem látja a platform döntését, és a megkerülés a védelem célja ellen menne;
+- a Projectbe tétel a scriptből (GraphQL) — a Q7 szerint nem; a Relationships és a Development mező — a bejelentéskor nincs mihez kötni (a javító ág és a PR később keletkezik; a kör a beolvasztáskor kommentben a merge-SHA-t adja);
+- a korábbi issue-k (#1–#6) utólagos címkézése — egyszeri karbantartói lépés, nem a keret része;
 - a #6 „projekt saját teendője” (a hat kulcs sorsa a jelentő projektben) — nem a keret dolga;
 - a tesztek Python-rétegének forrásmásolatra állítása (a Q1 (b) útja) — a `L23.2-D2` után a `--path`-os hívás a `history`-t nem írja, más írás a forrásba a telepítőből nem megy (2.2).
 
@@ -75,6 +80,17 @@ A jelentés (`[FLOWX-JAVA]`, 2026-10-13, `improve-list23 @ 6566622`, `dirty`, `c
 - **T0:** `tests/lib/t0scripts.py:543-575` (`_sx_exceptions`) a követett (commitolt) kulcsot méri; stage-elt, még nem commitolt kulcsra eset nincs.
 - **Dokumentáció:** `docs/{hu,en}/quality-gates.md:140-142` (a kivétel-lista mint a validálási írási határ kivétele), `docs/{hu,en}/troubleshooting.md:17` („A commit megáll a titok-védelmen” sor), `docs/{hu,en}/conventions.md:100` (a PC3 leírása: „a mappán kívüli változásra … rákérdez”), `docs/hu/troubleshooting.md:80` (a `PC1`–`PC3` szójegyzék-sora).
 
+### 2.6 A bejelentett issue mezői (harmadik téma)
+
+- **A címkék:** a `prompts/scripts/alespec-issue.py` `build()` (`:741-748`) a `alespec-issue`, `project:<kód>`, `phase:<a Fázis első szava>`, `platform:<platform>` címkét adja; a küldés **eldobja** a repóban nem létezőt — a `gh`-úton `:789-799` (`gh label list`, `kept` / `dropped`, a `dropped` üzenet), az API-úton `:838-846` ugyanígy; a Jira-cél (`:885`) a címkéket szabadon felveszi. Státusz-címke nincs.
+- **A repó mai címkéi** (`gh label list -R berkiadamalerant/ale-spec`): a GitHub 9 alapcímkéje (2026-09-27) és az `in-progress` (2026-10-14, a #6 felvételekor jött létre) — a keret címkéi közül **egy sincs**. Ezért az #1–#6 egyike sem kapott címkét a bejelentéskor (`gh issue list --state all`: `labels=` üres, kivéve a #6 `in-progress`-ét); mind a hat issue szerzője `berkiadamalerant` (a repó gazdája).
+- **Assignees, Milestone:** a script nem küldi (`_gh_cmd` `:761-766`: csak `--title`, `-F`, `--label`; az API-törzs `:848`: `title`, `body`, `labels`). A repóban milestone nincs (`/milestones` → 0).
+- **Projects:** a felhasználónak egy Project (v2) van (`user.projectsV2.totalCount = 1`), de a `secrets/gh-api-key` finomhangolt tokenje nem éri el (`FORBIDDEN: Resource not accessible by personal access token`) — felhasználói Projecthez klasszikus token kellene `project` jogkörrel. A Projects v2 beépített „Auto-add to project” munkafolyamata egy repó issue-it szűrő szerint (pl. `is:issue label:reported`) token nélkül felveszi.
+- **A jogosultság:** a GitHub a címkét, az assignee-t és a milestone-t a létrehozáskor csendben figyelmen kívül hagyja, ha a bejelentőnek nincs írási (triage) joga a repóhoz; címkét létrehozni `Issues: Read and write` joggal lehet — ezt a jogot a `docs/{hu,en}/conventions.md:260` már kéri a `ALESPEC_ISSUE_GITHUB_TOKEN`-hez.
+- **A fejlesztői skillek:** `asdev-create-spec-from-issue/SKILL.md:88-110` (a címkék listája, a hiányzók létrehozása, `--add-label …,in-progress`), `asdev-create-improvement-spec/SKILL.md:92-97` (`in-progress` + komment), `asdev-merge-and-release/SKILL.md:65-70` (`--remove-label in-progress`, zárás) — a `reported`-et egyik sem ismeri.
+- **A tesztek:** a `tests/lib/t0scripts.py` `alespec-issue` esetei (`:646-720`: `scan`, `send` a `command` célon) a GitHub-utat nem mérik; a `tests/tools/gh` csonk (`:1-20`) a `pr`, `api`, `auth`, `repo` alparancsokat ismeri, az `issue create`-et és a `label`-t nem.
+- **A dokumentáció:** `docs/{hu,en}/conventions.md:262` („címkék, ahol a cél ismeri őket (`alespec-issue`, `project:<kód>`, `phase:<fázis>`, `platform:<platform>`; a repóban nem létező címke kimarad, egy sorban jelezve)”); a `report-alespec-issue` skill `:66` („a címben a projekt-kód, címkékkel”); `improvements/framework-development.md:107`, `:110` és a meta-prompt „Az issue életútja” bekezdése (`:507`).
+
 ## 3. Döntések
 
 **`L23.2-D1` — a projekt a kimenetben, teljes úttal.** (2.1) A helper minden olyan kimenete, amely a célprojekt fájljairól vagy mappáiról listát ad, egy sorral kezdődik: `  Projekt: <a célmappa abszolút útja>` (`Path(dest).resolve()`). Érintett: `print_plan` — a régi telepítés ága és a többi lista (módosított, ütköző, elárvult), ha legalább egy listát kiír; az `uninstall` — a régi telepítés két ága és a „Nincs mit eltávolítani” előtti sor („Ehhez a platformhoz nincs ale-spec telepítés **a `<út>` projektben**”). A `print_legacy_removal` a törlendő keret-mappákat **abszolút** úttal sorolja (`    - /…/projekt/.agents/agents`), így a sor másolható, és a felhasználó látja, hol keresse; a közös mappa sora is abszolút. A darabszámos mondat változatlan. A shell hibasorai (`install.sh:588`, `:683`, `install.ps1:679`, `:784`) változatlanok (1. hatókör). A helper kimenete mindkét telepítőn ugyanaz (a `.ps1` is a helpert hívja) — a `T1p/equal` bájtra azonos fát vár, a konzolkimenetet nem.
@@ -95,6 +111,18 @@ A jelentés (`[FLOWX-JAVA]`, 2026-10-13, `improve-list23 @ 6566622`, `dirty`, `c
 
 **`L23.2-D9` — T0-eset a stage-elt kulcsra.** A `tests/lib/t0scripts.py` `_sx_exceptions` esete (vagy egy új `secrets-check/staged` eset, a `REQUIRED_SCRIPT_CASES` változatlan — a script neve már szerepel) egy stage-elt, nem commitolt privát kulcsra `exit 1`-et vár a teendővel; ugyanez a kulcs a kivétel-listán `exit 0`. Ez a `L23.2-D8` menetének gépi alapja; a teendő-szöveg új eleme (az eredet kérdése) is a várt kimenetben áll.
 
+**`L23.2-D10` — a `reported` státusz-címke.** (Q5) A `build()` címkéi a `reported`-del bővülnek (minden cél kapja, amelyik címkét visz: GitHub, Jira). Az issue életútja címkékkel: `reported` (bejelentve) → `in-progress` (a kör felvette, `L23.2-D14`) → lezárva (`completed` / `not planned`).
+
+**`L23.2-D11` — a hiányzó címkét a script létrehozza.** (Q5) A GitHub-út mindkét ága (`gh` és API) a hiányzó címkét **létrehozza**, nem dobja el: `gh label create <név> --color <szín> --description <leírás> -R <repo>`, illetve `POST /repos/<repo>/labels`. Rögzített színek és angol leírások (a címkenevek is angolok, és a repó minden bejelentő projekté): `reported` (`fbca04`, „Reported by a project, not yet triaged”), `alespec-issue` (`5319e7`, „Analysis sent by as-report-alespec-issue”), `project:*` (`0e8a16`), `phase:*` (`1d76db`), `platform:*` (`c5def5`) — a három előtagos egy-egy közös leírással. Ha a létrehozás bukik (`403`/`404`: a tokennek nincs joga), a mai viselkedés marad: a címke kimarad, a `dropped` üzenet jelzi — a küldés nem bukik el emiatt. A kimenet egy sorban mondja, mely címkék jöttek létre (új `ui` kulcs, hu + en, a `_sync_with_lang_keys` szerint). A létrehozás és a szűrés egy közös segédfüggvényben, a két ág ezt hívja.
+
+**`L23.2-D12` — Assignees és Milestone: szándékosan üres.** (Q6, a Felhasználó szavaival: „legyen unassigned, a feladó nem tudhatja, kihez kell hozzárendelni”) A script nem küld assignee-t és milestone-t, beállítás sincs hozzá; a kijelölés és az ütemezés a karbantartóé. A dokumentáció ezt kimondja, hogy az üres mező ne tűnjön hibának.
+
+**`L23.2-D13` — a Project: a GitHub beépített „Auto-add” munkafolyamata.** (Q7) A keret Project-API-t nem hív, tokent nem bővít. Az `improvements/framework-development.md` leírja a karbantartó egyszeri beállítását: a Project → *Workflows* → *Auto-add to project* → repó `berkiadamalerant/ale-spec`, szűrő `is:issue label:reported`. A felhasználói doksi (`conventions.md`) egy félmondatban: a cél-repó gazdája a bejelentéseket a `reported` címkére szűrve automatikusan felveheti a Projectjébe.
+
+**`L23.2-D14` — a fejlesztői skillek: `reported` → `in-progress`.** Az `asdev-create-spec-from-issue` (`:88-110`) és az `asdev-create-improvement-spec` (`:92-97`) a felvételkor a `--add-label in-progress` mellé `--remove-label reported`-et tesz (ha nincs rajta, nem hiba); a `asdev-create-spec-from-issue` címkelistájába a `reported` nem kerül (a felvett issue már nem „bejelentett”), és a `not planned` zárásnál is lekerül. Az `asdev-merge-and-release` (`:65-70`) változatlan (az `in-progress` lekerül, az issue zárul). Az `asdev-common.md` 5. szakasza, ha a címkéket sorolja, ugyanígy.
+
+**`L23.2-D15` — a GitHub-út tesztje.** A `tests/tools/gh` csonk a `label list`, `label create` és `issue create` alparancsokkal bővül (állapot a csonk JSON-fájljában, a hívások a naplóba). Új T0-eset (`alespec-issue/github-labels`, a `t0scripts.py`-ban, a csonk a `PATH` elején, `ALESPEC_ISSUE_GITHUB_TOKEN` nélkül → a `gh`-út): (a) üres címkekészletnél a `send` létrehozza a `reported`, `alespec-issue`, `project:<kód>`, `phase:<…>`, `platform:<…>` címkét a rögzített színnel, és az `issue create` mind az ötöt viszi, `--assignee` és `--milestone` nélkül; (b) ha a csonk a `label create`-et `403`-mal utasítja el, a címke kimarad, a `dropped` sor kiíródik, és a küldés `exit 0`. Az API-ág ugyanazt a közös segédfüggvényt hívja (`L23.2-D11`), ezért külön hálózati csonk nem kell.
+
 ## 4. Kérdések
 
 | # | kérdés | állapot | válasz | hová került |
@@ -102,6 +130,9 @@ A jelentés (`[FLOWX-JAVA]`, 2026-10-13, `improve-list23 @ 6566622`, `dirty`, `c
 | Q1 | Hogyan ne írják felül a tesztek a `history` alapértelmezését: (a) csak az interaktív célmappa írja; (b) a tesztek forrásmásolatból telepítenek; (c) mindkettő? | lezárva (2026-10-14) | (a) | `L23.2-D2`, `L23.2-D3`, `P2`, `E3`, `E4` |
 | Q2 | A beragadt teszt-worktree-k (2.3) bekerüljenek-e a körbe? | lezárva (2026-10-14) | igen, `git archive`-szal | `L23.2-D4`, `P3`, `E6` |
 | Q4 | A #6-os issue mely részei kerüljenek a körbe: (1) a kivétel-ág fájlonkénti eredettel és a „nem platform-jóváhagyás” kimondásával; (2) a platform elutasításánál nincs újrapróbálás; (3) a PC3 commitja előtt a titok-védelem? | lezárva (2026-10-14) | mind a három | `L23.2-D6`–`L23.2-D9`, `P4`, `E9`–`E12` |
+| Q5 | Hogyan legyenek címkék a bejelentett issue-n: `reported` státusz-címke és a hiányzó címkék létrehozása? | lezárva (2026-10-14) | `reported` + létrehozás | `L23.2-D10`, `L23.2-D11`, `L23.2-D14`, `P5`, `P6` |
+| Q6 | Kit jelöljön ki a script felelősnek (Assignees)? | lezárva (2026-10-14) | senkit — „a feladó nem tudhatja, kihez kell hozzárendelni”; a Milestone ugyanígy | `L23.2-D12` |
+| Q7 | Hogyan kerüljön az issue a GitHub Projectbe? | lezárva (2026-10-14) | a GitHub beépített „Auto-add” munkafolyamata, `label:reported` szűrővel | `L23.2-D13`, `P7` |
 | Q3 | Honnan induljon az ág: előbb a `list23.1` beolvasztása, vagy a `list23.1` ágáról? | lezárva (2026-10-14) | előbb a beolvasztás (`0866d31`), az ág a frissített `main`-ről | fejléc, 2. szakasz |
 
 ## 5. Végrehajtási csomagok
@@ -112,8 +143,10 @@ A jelentés (`[FLOWX-JAVA]`, 2026-10-13, `improve-list23 @ 6566622`, `dirty`, `c
 | `P2` | a `history` csak interaktív célmappánál; `T1-096` bats + Pester | `L23.2-D2`, `L23.2-D3` | `install.sh`, `install.ps1`, `tests/bats/install.bats`, `tests/pester/install.Tests.ps1` |
 | `P3` | a `golden_diff` `git archive`-ból | `L23.2-D4` | `tests/lib/t0.py` |
 | `P4` | a #6: a kivétel-ág, a platform elutasítása, a PC3 titok-védelme (hu + en); a T0-eset | `L23.2-D6`–`L23.2-D9` | `prompts/shared-{hu,en}/write-boundary.md`, `prompts/shared-{hu,en}/phase-commit.md`, `prompts/shared-{hu,en}/commit-no-ask.md`, `prompts/lang/status-keys.json`, `prompts/lang/{hu,en}/env-readme.md`, `prompts/scripts/secrets-check.py` (csak a fejléc), `tests/lib/t0scripts.py`, `tests/golden/manifest.txt` |
-| `P5` | a dokumentáció (9. szakasz, hu + en) és a meta-prompt összefoglalója | 9. | lásd 9. |
-| `P6` | a záró teszt (token nélkül) és a Napló | `L23.2-D5` | — |
+| `P5` | a bejelentett issue mezői: `reported`, a hiányzó címkék létrehozása; a `gh`-csonk és a T0-eset | `L23.2-D10`–`L23.2-D12`, `L23.2-D15` | `prompts/scripts/alespec-issue.py` (a `ui` szövegek a `_sync_with_lang_keys` szerinti nyelvi táblával együtt, hu + en), `tests/tools/gh`, `tests/lib/t0scripts.py` |
+| `P6` | a fejlesztői skillek: `reported` → `in-progress` | `L23.2-D14` | `improvements/improvement-prompts/skills/asdev-create-spec-from-issue/SKILL.md`, `…/asdev-create-improvement-spec/SKILL.md`, `improvements/improvement-prompts/asdev-common.md` (ha sorolja) |
+| `P7` | a dokumentáció (9. szakasz, hu + en), az „Auto-add” beállítása és a meta-prompt összefoglalója | 9., `L23.2-D13` | lásd 9. |
+| `P8` | a záró teszt (token nélkül) és a Napló | `L23.2-D5` | — |
 
 ## 6. Elfogadási próbák
 
@@ -127,12 +160,15 @@ A jelentés (`[FLOWX-JAVA]`, 2026-10-13, `improve-list23 @ 6566622`, `dirty`, `c
 - **E10** (`P4`, `L23.2-D7`) — ugyanott: a PC2 mondata (nincs újrapróbálás, nincs kerülő út, a pontos parancs a felhasználónak) a commitoló skillekben (`grep -l` a 20 skill `SKILL.md`-jén) és a telepített `as-quick-flow`-ban; a quick-flow ≤ 445 sor mindkét nyelven.
 - **E11** (`P4`, `L23.2-D8`) — ugyanott: a PC3 a 10 munkafa-ellenőrző skillben a kulcsnak látszó fájl külön megnevezését és a `git add` → `secrets-check.py` → commit menetét írja elő; a PC3 egy bekezdés marad (`commit-no-ask.md` horgonyonként egy bekezdés).
 - **E12** (`P4`, `L23.2-D9`) — a T0-eset zöld: stage-elt kulcs → `exit 1` a teendővel (az eredet kérdésével), a listán → `exit 0`; `T0/completeness` zöld.
-- **E7** — a kötelező ellenőrzések zöldek (`lang-parity-check.py` + `--strict`, `docs-tree-check.py`, `product-text-check.py --check`, `improvement-status.py --check`); a referencia-jegyzék a `P1`–`P3` után nem változik (a helper csak a konzolkimenetet, a telepítők csak a forrás `history`-ját érintik); a `P4` után szándékosan változik (a beemelő skillek, az `alespec-blocks/`, a `secrets-check.py`, a `lang-keys.json` / `status-keys.json`, a `.alespec-env/README.md` — az `accept.md` a Naplóba); a `P5` után is: a projekt-nyelv dokumentációja `.alespec-docs/`-ként települ, ezért a `P5` commitja is tartalmazza a `--type smoke --level 0 --accept`-et — kombinációnként pontosan a projekt-nyelv megváltozott oldalai (a `list23.1` P8-javításának tanulsága).
-- **E8** (`P5`) — a söprés: `grep -n "history" docs/{hu,en}/installation.md ale-spec-directory-structure.md` minden találata az interaktív megkötést mondja; a `docs/{hu,en}/upgrade.md` régi-telepítés sora a projekt sorára utal; `grep -rn "szándékosan követett tesztkulcs" docs/` minden találata mellett ott az eredet kérdése vagy a „nem platform-jóváhagyás” mondat.
+- **E13** (`P5`) — a T0-eset `alespec-issue/github-labels` (a) és (b) zöld; a `REQUIRED_SCRIPT_CASES` változatlan (az `alespec-issue` már benne van), a `T0/completeness` zöld.
+- **E14** (`P5`) — `send --dry-run` a `gh`-célon: a kiírt parancs a `--label reported`-et is tartalmazza, `--assignee` és `--milestone` nincs benne.
+- **E15** (`P6`) — `grep -n "remove-label reported"` a két felvevő skillben talál; az `asdev-merge-and-release` változatlan; az `improvements/install.sh` után a `.claude/skills/` linkjei a módosított fájlra mutatnak.
+- **E7** — a kötelező ellenőrzések zöldek (`lang-parity-check.py` + `--strict`, `docs-tree-check.py`, `product-text-check.py --check`, `improvement-status.py --check`); a referencia-jegyzék a `P1`–`P3` után nem változik (a helper csak a konzolkimenetet, a telepítők csak a forrás `history`-ját érintik); a `P4` után szándékosan változik (a beemelő skillek, az `alespec-blocks/`, a `secrets-check.py`, a `lang-keys.json` / `status-keys.json`, a `.alespec-env/README.md` — az `accept.md` a Naplóba); a `P5` után is (az `alespec-issue.py` és a nyelvi tábla települ); a `P7` után is: a projekt-nyelv dokumentációja `.alespec-docs/`-ként települ, ezért a `P7` commitja is tartalmazza a `--type smoke --level 0 --accept`-et — kombinációnként pontosan a projekt-nyelv megváltozott oldalai (a `list23.1` P8-javításának tanulsága).
+- **E8** (`P7`) — a söprés: `grep -n "history" docs/{hu,en}/installation.md ale-spec-directory-structure.md` minden találata az interaktív megkötést mondja; a `docs/{hu,en}/upgrade.md` régi-telepítés sora a projekt sorára utal; a `docs/{hu,en}/conventions.md` issue-tartalom bekezdése a `reported`-et, a címkék létrehozását, az üres Assignees / Milestone okát és az „Auto-add” lehetőségét mondja, a „kimarad, egy sorban jelezve” csak a jog hiányára szól; `grep -rn "szándékosan követett tesztkulcs" docs/` minden találata mellett ott az eredet kérdése vagy a „nem platform-jóváhagyás” mondat.
 
 ### 6.1 Tesztelés
 
-A `P1` a telepítő segédjét változtatja — a futtató ezért a **teljes mátrixot** számolja (1147 eset, ~38 perc, T2/T3-mal) („a telepítő magja”). A helper változása csak a konzolkimenetet érinti (a kiírt fájlokat nem): a T0 (a 144 telepítés referencia-jegyzéke, változatlan) és a T1/T1′ (a régi telepítés esetei: `T1-085`, `T1-087`, `T1-094`, `T1-095`) bizonyítja. A `P2` a két telepítőt és a T1-készletet változtatja — a T1/T1′ (`T1-050`, `T1-053`, az új `T1-096`) méri, a `T1p/equal` a két telepítő bájtra azonos fáját. A `P3` a T0 réteget változtatja — a tesztkészlet változásánál az érintett réteg teljes futása (T0), és az `E5`, `E6`. A `P4` (#6) közös blokkok szövegét változtatja (a PC2 20, a PC3 10, a kivétel-ág a `write-boundary` 4 és a `phase-commit` 7 skillbe épül be) és a `status-keys.json` egy szövegét: a futtató ettől is a teljes mátrixot számolja. A gépi részt (a stage-elt kulcs megállása) a T0 script-esete méri (`E12`), a telepített szöveget az `E9`–`E11` `grep`-mérése és a referencia-jegyzék. A szabály valódi hatását (egy ágens a letiltott commitnál valóban megáll és parancsot ad; a PC3 valóban lefuttatja a titok-védelmet) csak T3 mérné — a platform-elutasítás egy fejetlen, legengedékenyebb módú futásban (6.6) nem is idézhető elő —, ezért T2/T3 nem fut; a kockázatot a `grep`-mérések és a T0 fedik.
+A `P1` a telepítő segédjét változtatja — a futtató ezért a **teljes mátrixot** számolja (1147 eset, ~38 perc, T2/T3-mal) („a telepítő magja”). A helper változása csak a konzolkimenetet érinti (a kiírt fájlokat nem): a T0 (a 144 telepítés referencia-jegyzéke, változatlan) és a T1/T1′ (a régi telepítés esetei: `T1-085`, `T1-087`, `T1-094`, `T1-095`) bizonyítja. A `P2` a két telepítőt és a T1-készletet változtatja — a T1/T1′ (`T1-050`, `T1-053`, az új `T1-096`) méri, a `T1p/equal` a két telepítő bájtra azonos fáját. A `P3` a T0 réteget változtatja — a tesztkészlet változásánál az érintett réteg teljes futása (T0), és az `E5`, `E6`. A `P4` (#6) közös blokkok szövegét változtatja (a PC2 20, a PC3 10, a kivétel-ág a `write-boundary` 4 és a `phase-commit` 7 skillbe épül be) és a `status-keys.json` egy szövegét: a futtató ettől is a teljes mátrixot számolja. A gépi részt (a stage-elt kulcs megállása) a T0 script-esete méri (`E12`), a telepített szöveget az `E9`–`E11` `grep`-mérése és a referencia-jegyzék. A `P5` egy script gépies ágát változtatja: a T0 új esete méri a `gh`-csonkon (`E13`), hálózat és token nélkül; a `P6` a fejlesztői skilleket (`improvements/`, nem települ) — a futtató a „mindig” sorba sorolja, a hatását az `E15` `grep`-je. A szabály valódi hatását (egy ágens a letiltott commitnál valóban megáll és parancsot ad; a PC3 valóban lefuttatja a titok-védelmet) csak T3 mérné — a platform-elutasítás egy fejetlen, legengedékenyebb módú futásban (6.6) nem is idézhető elő —, ezért T2/T3 nem fut; a kockázatot a `grep`-mérések és a T0 fedik.
 
 **A záró teszt ezért token nélküli** (`L23.2-D5`): `python3 tests/run-framework-test.py --type full --level 0 --level 1 --level 1p --plan improvements/improvement-cycles/improve-list23.2.md` (T0 + T1 + T1′, ~6–7 perc, LLM-hívás nélkül). Ez `dev` futás; a `can-merge` zöld `--auto` futást kér — ezt a feltételt a beolvasztáskor a Felhasználó oldja fel, a Naplóban rögzítve. Kiinduló állapotot nem kell frissíteni (a kör egy keret-fájl szerkezetét sem változtatja). Felmentett `skip` nincs.
 
@@ -157,6 +193,11 @@ paths:
   - prompts/lang/hu/env-readme.md
   - prompts/lang/en/env-readme.md
   - prompts/scripts/secrets-check.py
+  - prompts/scripts/alespec-issue.py
+  - tests/tools/gh
+  - improvements/improvement-prompts/skills/asdev-create-spec-from-issue/SKILL.md
+  - improvements/improvement-prompts/skills/asdev-create-improvement-spec/SKILL.md
+  - improvements/improvement-prompts/asdev-common.md
   - docs/hu/installation.md
   - docs/en/installation.md
   - docs/hu/upgrade.md
@@ -197,13 +238,15 @@ A futtató a `docs/` oldalait „nem települ”-nek írja, pedig a projekt-nyel
 
 - 2026-10-14 — **Bővítés a #6-os issue-val** (a Felhasználó kérésére). A jelentés (`improve-list23 @ 6566622`) a mai `main`-nel összevetve: mind a három hiány nyitott (2.5); saját mérésből egy negyedik: a PC3 commitja a titok-védelem nélkül megy (scratch-próba: követetlen kulcs `exit 0`, stage-elt `exit 1`). Q4 → mind a három rész (`L23.2-D6`–`L23.2-D9`). A fejlécbe a `Forrás:` sor; a csomagok `P4` (új, a #6) → `P5` (dokumentáció) → `P6` (záró teszt).
 
+- 2026-10-14 — **Harmadik téma: a bejelentett issue mezői** (a Felhasználó kérésére). Mérve (2.6): a keret címkéi a repóban nem léteznek, ezért a script mindet eldobta — az #1–#6 egyike sem kapott címkét; assignee-t és milestone-t nem küld; a Project a mostani tokennel nem érhető el. Q5 → `reported` + a hiányzók létrehozása (`L23.2-D10`, `L23.2-D11`, `L23.2-D14`); Q6 → az Assignees (és a Milestone) szándékosan üres (`L23.2-D12`); Q7 → a GitHub „Auto-add” (`L23.2-D13`); a teszt: `L23.2-D15`. A csomagok: `P5` (script), `P6` (fejlesztői skillek), `P7` (dokumentáció), `P8` (záró teszt).
+
 ## 8. Végrehajtási utasítás
 
-1. A `can-implement` kapu után a csomagok sorrendje: `P1` → `P2` → `P3` → `P4` → `P5` → `P6`; csomagonként egy commit (`feat|fix|docs: improve-list23.2 Pk — …`), a `-tasks.md` pipájával és egy Napló-sorral (a próbák eredményével).
-2. Minden commit előtt a kötelező ellenőrzések (`framework-development.md` 1.), a `P4` után a quick-flow mérete is; a `P1`–`P4` után a csomag rétegei (`--type smoke --level 0`, `--level 1 --level 1p`); a `P4` és a `P5` commitja a referencia-jegyzék elfogadásával (`E7`).
-3. A `P4` a promptok változását mindig a `-hu` és az `-en` páron együtt vezeti át (a `status-keys.json` mindkét nyelvi ágát is); a `P5` a 9. szakasz minden sorát mindkét nyelven, ugyanabban a commitban vezeti át, a referencia-jegyzék elfogadásával együtt (`E7`); a meta-prompt „A promptok aktuális állapota” szakasza a kör összefoglalójával bővül.
+1. A `can-implement` kapu után a csomagok sorrendje: `P1` → `P2` → `P3` → `P4` → `P5` → `P6` → `P7` → `P8`; csomagonként egy commit (`feat|fix|docs: improve-list23.2 Pk — …`), a `-tasks.md` pipájával és egy Napló-sorral (a próbák eredményével).
+2. Minden commit előtt a kötelező ellenőrzések (`framework-development.md` 1.), a `P4` után a quick-flow mérete is; a `P1`–`P4` után a csomag rétegei (`--type smoke --level 0`, `--level 1 --level 1p`); a `P4`, a `P5` és a `P7` commitja a referencia-jegyzék elfogadásával (`E7`); a `P6` után `improvements/install.sh` (a fejlesztői skillek linkje).
+3. A `P4` a promptok változását mindig a `-hu` és az `-en` páron együtt vezeti át (a `status-keys.json` mindkét nyelvi ágát is); a `P7` a 9. szakasz minden sorát mindkét nyelven, ugyanabban a commitban vezeti át, a referencia-jegyzék elfogadásával együtt (`E7`); a meta-prompt „A promptok aktuális állapota” szakasza a kör összefoglalójával bővül.
 4. **Megállás:** ha a `P4` után a telepített `as-quick-flow` 445 sor fölé nő; ha a `T1p/equal` a `P2` után eltérést mutat (a két telepítő nem ugyanazt teszi), vagy ha a `golden_diff` `git archive`-os útja egy kombinációban más fájlkészletet ad, mint a worktree-s (az `export-ignore` vagy a `VERSION` miatt) — a Felhasználó dönt.
-5. `P6`: a záró teszt (6.1); piros futással a kör nem zárható; a futás azonosítója és a hatókör a Naplóba; utána `Végrehajtás kész`.
+5. `P8`: a záró teszt (6.1); piros futással a kör nem zárható; a futás azonosítója és a hatókör a Naplóba; utána `Végrehajtás kész`.
 
 ## 9. Dokumentáció
 
@@ -219,9 +262,14 @@ Mérve (2026-10-14, `grep -n -i "history\|régi telepítés\|old install\|nyilv�
 | `docs/hu/troubleshooting.md`, `docs/en/troubleshooting.md` | a tünet-tábla, új sor | „A platform letiltja a commitot” — ok: a platform engedély-rendszere (például privát kulcs a commitban); teendő: az ágens nem próbálja újra, a pontos parancsot adja, te döntöd el, futtatod-e (vagy kiveszed a fájlt a követésből) | `L23.2-D7` |
 | `docs/hu/troubleshooting.md`, `docs/en/troubleshooting.md` | a szójegyzék `PC1`–`PC3` sora, `:80` | nem változik — a sor a szabályok nevét adja, a tartalmuk a `conventions.md`-ben; mérve | — |
 | `docs/hu/conventions.md`, `docs/en/conventions.md` | a fázis-záró commit bekezdése, `:100` | a PC2 mondata (a platform elutasításánál nincs újrapróbálás); a PC3: a mappán kívüli változás commitja előtt a titok-védelem, a kulcsnak látszó fájl külön megnevezve | `L23.2-D7`, `L23.2-D8` |
+| `docs/hu/conventions.md`, `docs/en/conventions.md` | „Az issue tartalma”, `:262` | a címkék: `reported` is; a hiányzó címkét a script létrehozza (`Issues: Read and write` joggal), jog nélkül kimarad, egy sorban jelezve; Assignees és Milestone szándékosan üres (a karbantartó dönt); a cél-repó gazdája a `reported` címkére szűrő „Auto-add” munkafolyamattal a Projectjébe veheti | `L23.2-D10`–`L23.2-D13` |
+| `docs/hu/conventions.md`, `docs/en/conventions.md` | a beállítás-tábla, `:260` (a token) | nem változik — az `Issues: Read and write` jog a címke létrehozását is fedi; mérve | — |
+| `improvements/framework-development.md` | 1. („A körök egyik forrása …”, `:18`) és az 5. tábla `:107`, `:110` | az issue életútja címkékkel: `reported` → `in-progress` → zárva; a karbantartó egyszeri „Auto-add to project” beállítása (Project → Workflows, `is:issue label:reported`) | `L23.2-D13`, `L23.2-D14` |
+| `improvements/meta-improve-prompts.md` | „Az issue életútja” bekezdés (`:507`) | a `reported` címke és a csere a felvételkor | `L23.2-D14` |
+| `prompts/skills-{hu,en}/report-alespec-issue.md` | `:66` („a címben a projekt-kód, címkékkel”) | nem változik — a címkék felsorolása a doksiban áll, a skill szövege igaz marad; mérve | — |
 | `ale-spec-directory-structure.md` | a gyökér táblája, `:29` (`history`) | „only an interactively given target folder is recorded; `--path` runs leave it untouched” | `L23.2-D2` |
 | `improvements/framework-development.md` | 6. bevezető vagy 6.2 | egy mondat: a tesztek a valódi repóba nem írnak (a telepítő `--path`-szel nem ír `history`-t; a T0 régi állapota `git archive`-ból, worktree nélkül) | `L23.2-D2`, `L23.2-D4` |
-| `improvements/meta-improve-prompts.md` | „A promptok aktuális állapota” | a kör összefoglalója egy bekezdésben | — |
+| `improvements/meta-improve-prompts.md` | „A promptok aktuális állapota” | a kör összefoglalója egy bekezdésben (mind a három téma) | — |
 | `docs/{hu,en}/centralized-ci.md` | `:372` (a `--force` és a régi telepítés) | nem érintett — a pipeline viselkedése nem változik, a kimenet bővülése nem igényel mondatot; mérve | — |
 | `README.md`, `README-HU.md` | — | nem érintett — sem a `history`, sem a régi telepítés nem szerepel; mérve | — |
 | `docs/{hu,en}/installation.md` | `:108` (a `.alespec-env/` mappa) | nem érintett — a `secret-exceptions.txt`-t nem említi (a leírása a telepített `.alespec-env/README.md`-ben, `P4`); mérve | — |
