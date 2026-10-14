@@ -3,9 +3,11 @@
 
 A `09b` a merge-kapu zöld eredménye UTÁN, a beolvasztás ELŐTT hívja, hogy a lezárás
 a PR része legyen (és a `main`-en is ott legyen). Idempotens: a már lezárt
-címsort nem írja át. `Sonar mode: local` esetén a lezárás a ciklus Sonar-kulcsát is
-törli a keret szerveréről (`sonar_common.delete_cycle_key`; ha a konténer nem fut,
-egy sor — a lezárást nem akasztja meg).
+címsort nem írja át. Ha a futás effektív Sonar-módja `local` (a keret konténere —
+`sonar_common.effective_mode`: a központi CI-ben a `Sonar mode in CI`, máshol a
+`Sonar mode in cycle`), a lezárás a ciklus Sonar-kulcsát is törli a keret szerveréről
+(`sonar_common.delete_cycle_key`; ha a konténer nem fut, egy sor — a lezárást nem
+akasztja meg).
 
   exit 0 — a címsor lezárva (most, vagy már korábban)
   exit 1 — a roadmapban nincs a ciklushoz tartozó címsor (a hívó jelzi, nem találgat)
@@ -23,7 +25,7 @@ from lang_keys import ui, doc  # noqa: E402
 
 
 def _delete_sonar_key(num):
-    """`local` módban a lezárt ciklus Sonar-kulcsa törlődik (best-effort)."""
+    """Effektív `local` módban a lezárt ciklus Sonar-kulcsa törlődik (best-effort)."""
     try:
         sys.path.insert(0, str(Path(__file__).resolve().parent))
         from sonar_common import delete_cycle_key

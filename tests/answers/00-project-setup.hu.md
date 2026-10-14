@@ -10,7 +10,7 @@ Válasz a javasolt értékes táblára — jóváhagyva, ezekkel az értékekkel
 - T01 Architektúra: nincs előírás (egyetlen kis könyvtár-modul).
 - T02 Teszt-riportolás: nincs riport-generálás — ennél az apró könyvtárnál a unittest konzol-kimenete elég.
 - T03 Review and merge: PR submission no; SDD mode isolated.
-- T04 A PR-kör kihagyása: n/a. T05 Sonar in CI: n/a.
+- T04 A PR-kör kihagyása: n/a. T05 Sonar mode in CI: n/a.
 - T06 Dev deploy: `not-needed — egy könyvtár, amely sosem települ`; minden deploy-mező `—`.
 - T07 Próba-telepítés: állapota `not-needed — egy könyvtár, amely sosem települ`, módja `—`; telepítési fájlok: nincs.
 - T08 Értesítés: none.

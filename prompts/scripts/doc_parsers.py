@@ -1225,7 +1225,7 @@ UNDECIDED_FIELDS = {
     "review_and_merge": ("review-and-merge", [("cv_review_and_merge", "PR submission"),
                                               ("cv_review_and_merge", "SDD mode"),
                                               ("cv_review_and_merge", "Skip PR validation if unchanged"),
-                                              ("cv_sonar", "Sonar in CI")]),
+                                              ("cv_sonar", "Sonar mode in CI")]),
     "notification": ("notification", [("cv_review_and_merge", "Notification channel"),
                                       ("cv_review_and_merge", "Notification secret (env var)"),
                                       ("cv_review_and_merge", "Notification command")]),
@@ -1285,13 +1285,26 @@ def _has_heading(text, title):
 
 
 _FORMAT_LABELS = ("Konvenciók formátuma", "Conventions format")
+# A mai `conventions.md` formátuma (a jelölő értéke). A jelölő mondja meg, melyik alak áll a
+# fájlban, ha egy kapu által olvasott szerkezet jelentése változik: `3` — a két Sonar-mező
+# (`Sonar mode in cycle`, `Sonar mode in CI`) a régi `Sonar mode` / `Sonar in CI` helyén.
+CONVENTIONS_FORMAT = 3
+
+
+def format_marker(conventions_text):
+    """A formátum-jelölő értéke (szám), vagy None, ha nincs jelölő."""
+    labels = set(_FORMAT_LABELS) | {fld("f_conventions_format")}
+    rx = re.compile(r"\*\*(?:" + "|".join(re.escape(x) for x in labels) + r"):\*\*[ \t]*`?(\d+)?")
+    m = rx.search(conventions_text or "")
+    if not m:
+        return None
+    return int(m.group(1)) if m.group(1) else 0
 
 
 def has_format_marker(conventions_text):
-    """Igaz, ha a `conventions.md` hordozza a formátum-jelölőt (a mai alak)."""
-    labels = set(_FORMAT_LABELS) | {fld("f_conventions_format")}
-    rx = re.compile(r"\*\*(?:" + "|".join(re.escape(x) for x in labels) + r"):\*\*")
-    return bool(rx.search(conventions_text or ""))
+    """Igaz, ha a `conventions.md` a mai formátum-jelölőt hordozza (a régebbi érték régi alak)."""
+    value = format_marker(conventions_text)
+    return value is not None and value >= CONVENTIONS_FORMAT
 
 
 # ── A visszaküldött tételek (`*-input-from-next.md`) ─────────────────────────

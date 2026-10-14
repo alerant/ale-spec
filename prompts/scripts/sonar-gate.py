@@ -22,13 +22,18 @@ Kilépő kód — ez dönt, nem az LLM ítélete:
       készül, vagy STOP + humán (projekt-szintű küszöb).
   2 = használati hiba (hiányzó paraméter, elérhetetlen API, ismeretlen projekt)
 
-Paraméterek: `--url`, `--project-key`, `--token`. Ha nincs megadva, a betöltési
-sorrend szerint olvas: env var (`SONAR_HOST_URL` / `SONAR_PROJECT_KEY` /
-`SONAR_TOKEN`) → `.alespec-secrets/` → `.alespec-env/sonar.env` (`SONAR_HOST`,
-`SONAR_PORT`, `SONAR_SCHEME`, `SONAR_PROJECT_KEY`), végül a
-`sonar-project.properties`. A markdownból címet és kulcsot nem olvas. A kulcs
-ciklusonként külön (`<kulcs>-cycle-NN`) mindkét módban; `remote` módban a token
-kötelező.
+Melyik mező dönt: a futás effektív Sonar-módja (`sonar_common.effective_mode`) — a
+központi CI-ben a `Sonar mode in CI`, minden más futásban a `Sonar mode in cycle`; az
+effektív `none` → `VERDICT: SKIPPED`.
+
+Paraméterek: `--url`, `--project-key`, `--token`. Ha nincs megadva, a futás célja
+(`sonar_common.run_target`) adja: a ciklus-mező ágán a betöltési sorrend szerint (env
+var → `.alespec-secrets/` → `.alespec-env/sonar.env`), végül a
+`sonar-project.properties`; a kulcs ciklusonként külön (`<kulcs>-cycle-NN`). A CI-mező
+`remote` ágán minden a CI környezetéből jön (`SONAR_HOST_URL`, `SONAR_PROJECT_KEY`,
+`SONAR_TOKEN`, `SONAR_ORGANIZATION`), a kulcs ÁLLANDÓ, és a kapu a PR Quality Gate-jét
+kérdezi (`pullRequest=<AS_PR_ID>`). A markdownból címet és kulcsot nem olvas; `remote`
+módban a token kötelező.
 
 A `--out <fájl>` megadásakor markdown összefoglalót is ír (a kör-mappába
 `sonar-report.md` néven) — így a TR3 bizonyíték is megvan, LLM nélkül.
@@ -36,7 +41,6 @@ A `--out <fájl>` megadásakor markdown összefoglalót is ír (a kör-mappába
 import argparse
 import base64
 import json
-import os
 import re
 import sys
 import urllib.error
@@ -46,7 +50,8 @@ from pathlib import Path
 
 from lang_keys import fld, sec, ui
 from secrets_env import load_secrets
-from sonar_common import cycle_token, local_mode_warnings, project_key_for, read_mode, settings
+from sonar_common import (ci_missing_message, ci_scope, cycle_token, effective_mode,
+                          local_mode_warnings, read_mode, run_target)
 
 BLOCKING = ("BLOCKER", "CRITICAL", "MAJOR")
 ALL_SEVERITIES = ("BLOCKER", "CRITICAL", "MAJOR", "MINOR", "INFO")
@@ -93,6 +98,12 @@ def from_properties(repo):
     key = re.search(r"^sonar\.projectKey\s*=\s*(\S+)", text, re.MULTILINE)
     host = re.search(r"^sonar\.host\.url\s*=\s*(\S+)", text, re.MULTILINE)
     return (host.group(1) if host else None), (key.group(1) if key else None)
+
+
+def cycle_key(key, cycle):
+    """A `sonar-project.properties` kulcsa a ciklus utótagjával (ciklusonkénti kulcs)."""
+    from sonar_common import project_key_for
+    return project_key_for(key, cycle)
 
 
 def fmt_condition(cond):
@@ -144,9 +155,10 @@ def main():
     _force_utf8_output()
     load_secrets()
     parser = argparse.ArgumentParser(description=ui("sg_h_desc"))
-    parser.add_argument("--url", default=os.environ.get("SONAR_HOST_URL"))
-    parser.add_argument("--project-key", default=os.environ.get("SONAR_PROJECT_KEY"))
-    parser.add_argument("--token", default=os.environ.get("SONAR_TOKEN"))
+    parser.add_argument("--url", default=None)
+    parser.add_argument("--project-key", default=None)
+    parser.add_argument("--token", default=None)
+    parser.add_argument("--ci", action="store_true", help=ui("sqc_h_ci"))
     parser.add_argument("--branch", default=None)
     parser.add_argument("--cycle", default=None,
                         help=ui("sg_h159"))
@@ -160,7 +172,7 @@ def main():
                         help=ui("sg_h162"))
     args = parser.parse_args()
 
-    mode, mode_err = read_mode(args.conventions)
+    mode, field, mode_err = effective_mode(args.conventions, ci=args.ci)
     if not mode and not mode_err:
         # a kapu hívása maga mondja, hogy Sonar-réteg kell — a hiányzó szakasz itt hiba
         _, mode_err = read_mode(args.conventions, strict=True)
@@ -170,29 +182,39 @@ def main():
     for warning in local_mode_warnings(args.conventions):
         print(warning, file=sys.stderr)
     if mode == "none":
-        print(ui("sg_skipped"))
+        print(ui("sg_skipped", v1=field))
         if args.out:
             Path(args.out).parent.mkdir(parents=True, exist_ok=True)
-            Path(args.out).write_text(ui("sg_skipped_report"), encoding="utf-8")
-        print("VERDICT: SKIPPED — Sonar mode: none")
+            Path(args.out).write_text(ui("sg_skipped_report", v1=field), encoding="utf-8")
+        print(f"VERDICT: SKIPPED — {field}: none")
         return 0
 
-    # Az adatok a `.alespec-env/`-ből (a betöltési sorrend szerint: env var →
-    # `.alespec-secrets/` → `.alespec-env/`); a `--url` / `--project-key` felülírja.
-    st = settings(args.conventions, mode)
-    url = args.url or st["url"]
-    key = args.project_key or st["key"]
-    if not (url and key):
-        p_url, p_key = from_properties(args.repo)
-        url, key = url or p_url, key or p_key
-    token = args.token or st["token"]
+    in_ci = ci_scope(args.ci)
+    ci_remote = mode == "remote" and in_ci
     cycle = cycle_token(args.cycle, args.out)
-    if not cycle:
-        print(ui("sg_no_cycle", mode=mode), file=sys.stderr)
+    if not cycle and not ci_remote:
+        print(ui("sg_no_cycle", v1=field, mode=mode), file=sys.stderr)
         return 2
-    key = project_key_for(key, cycle)
+    # A futás célja: a ciklus-mező ágán a `.alespec-env/` (a betöltési sorrend szerint), a
+    # CI `remote` ágán csak a környezet; a `--url` / `--project-key` / `--token` felülírja.
+    target = run_target(args.conventions, mode, in_ci, cycle)
+    if ci_remote:
+        missing = [n for n in target["missing"] if not n.startswith("AS_")]
+        if missing and not (args.url and args.project_key and args.token):
+            print(ui("sg_error_prefix") + ci_missing_message(missing), file=sys.stderr)
+            return 2
+        if not (target["pr"] or {}).get("AS_PR_ID"):
+            print(ui("sg_no_pr", v1=field), file=sys.stderr)
+            return 2
+    url = args.url or target["url"]
+    key = args.project_key or target["key"]
+    if not (url and key) and not ci_remote:
+        p_url, p_key = from_properties(args.repo)
+        url = url or p_url
+        key = key or (p_key and cycle_key(p_key, cycle))
+    token = args.token or target["token"]
     if mode == "remote" and not token:
-        print(ui("sg_no_token"), file=sys.stderr)
+        print(ui("sg_no_token", v1=field), file=sys.stderr)
         return 2
     args.token = token
     if not url or not key:
@@ -201,7 +223,10 @@ def main():
 
     wait_for_analysis(url, key, args.token, args.wait)
     params = {"projectKey": key}
-    if args.branch:
+    pr_id = (target["pr"] or {}).get("AS_PR_ID") if ci_remote else None
+    if pr_id:
+        params["pullRequest"] = pr_id
+    elif args.branch:
         params["branch"] = args.branch
     try:
         qg = api_get(url, "/api/qualitygates/project_status", params, args.token)
@@ -218,8 +243,12 @@ def main():
 
     iparams = {"componentKeys": key, "resolved": "false", "ps": str(args.max_issues),
                "severities": ",".join(ALL_SEVERITIES)}
-    if args.branch:
+    if pr_id:
+        iparams["pullRequest"] = pr_id
+    elif args.branch:
         iparams["branch"] = args.branch
+    if target.get("organization"):
+        iparams["organization"] = target["organization"]
     try:
         data = api_get(url, "/api/issues/search", iparams, args.token)
         issues = data.get("issues", [])
@@ -232,7 +261,8 @@ def main():
     counts = {sev: sum(1 for i in issues if i.get("severity") == sev) for sev in ALL_SEVERITIES}
     blocking = [i for i in issues if i.get("severity") in BLOCKING]
 
-    print(f"Sonar Quality Gate — {key}" + (f" (branch: {args.branch})" if args.branch else ""))
+    print(f"Sonar Quality Gate — {key}" + (f" (pull request: {pr_id})" if pr_id else
+                                            f" (branch: {args.branch})" if args.branch else ""))
     print(ui("sg_qg_status", status=status))
     print("  Findingek: " + ", ".join(f"{s}={counts[s]}" for s in ALL_SEVERITIES)
           + (ui("sg_total_open", facets_total=facets_total) if facets_total else ""))

@@ -2,7 +2,15 @@
 """A Sonar-réteg közös szabályai — a `static-checks.py`, a `sonar-gate.py`, a
 `roadmap-close.py` és a `ci-run-review-merge.sh` ugyanezt hívja, hogy ne térhessenek el.
 
-A két mód (a `conventions.md` Sonar-szekciójának `Sonar mode` mezője — a DÖNTÉS):
+Két mező, két hely (a `conventions.md` Sonar-szekciójában — a DÖNTÉS):
+  · `Sonar mode in cycle` — a fejlesztő gépén futó elemzés (a ciklus, a helyi PR-kör is);
+  · `Sonar mode in CI`    — a központi CI-ben futó PR-kör (`none` · `local` · `remote` ·
+                            `undecided`; `n/a`, ha a PR köre nem a központi CI-ben fut).
+Hogy egy futásban melyik érvényes, azt az `effective_mode` mondja meg (a futás effektív
+Sonar-módja): a központi CI-ben (`AS_CI_RUN=1`, a `--ci` kapcsoló, vagy a CI-belépő
+`AS_SONAR_SCOPE=ci`-je) a CI-mező, minden más futásban — a `--local` PR-kör is — a ciklus-mező.
+
+A ciklus-mező értékei:
   · `local`  — a szervert **a keret kezeli**: projektenként egy saját, címkés
                (`ale-spec.managed=local`) konténer, tartós nevesített kötettel, csak a
                helyi csatolón (`127.0.0.1:<port>`), token nélkül. A validálás `sonar`
@@ -13,6 +21,11 @@ A két mód (a `conventions.md` Sonar-szekciójának `Sonar mode` mezője — a 
                Kötelező adatai: host, port, séma (a `.alespec-env/`-ben) és a token
                (a `.alespec-secrets/`-ben vagy env varban).
   · `none — <ki, mikor>` — a Sonar-réteg kimarad (csak kifejezett utasításra).
+
+A CI-mező `local` értéke a keret konténere a futtatón (futásonként alap-scannel); a
+`remote` értéknél MINDEN adat a CI környezetéből jön (`SONAR_HOST_URL`, `SONAR_PROJECT_KEY`,
+`SONAR_TOKEN`, ha a szerver kéri, `SONAR_ORGANIZATION`) — a `.alespec-secrets/` és a
+`.alespec-env/` itt nem számít (`secrets_env.env_only`), és a projekt-kulcs állandó.
 
 Az ADATOK (cím, port, kulcs, a konténer és a kötet neve) a követett `.alespec-env/`
 mappában állnak (`sonar.env`), nem a markdownban; a betöltési sorrend: env var →
@@ -27,15 +40,16 @@ fut — enélkül a ciklus korábbi commitjai „régi kódnak” számítanak, 
 mér. A tár tartós, ezért az alap-scan ciklusonként egyszer fut; a ciklus lezárása
 (`roadmap-close.py`) törli a ciklus kulcsát.
 
-A régi alak (`Sonar mode: central`, a Sonar címe a `conventions.md`-ben `.alespec-env/`
-nélkül) nem olvasódik: `exit 2` a kézi lépésekkel (a szöveg a `secrets_env` modulban).
+A régi alak (a Sonar címe a `conventions.md`-ben `.alespec-env/` nélkül; a régi `Sonar mode`
+és `Sonar in CI` mezőnév) nem olvasódik: `exit 2` a teendővel (a szöveg a `secrets_env`
+modulban; a mezőneveknél a `/as-project-setup frissítés`).
 
 CLI:
     sonar_common.py mode <conventions.md>          # a mód; exit 2, ha hiányzik / ismeretlen / régi,
                                                    # vagy a Sonar-szakasz címe rossz; üres: nincs Sonar-réteg
     sonar_common.py check <conventions.md>         # az `00` kapuja: szakasz + mód + a mód adatai
-    sonar_common.py ci-mode <conventions.md>       # a `Sonar in CI` értéke; exit 2, ha hiányzik vagy
-                                                   # `undecided` (az `00` kapuja: --allow-undecided)
+    sonar_common.py effective-mode [--ci] <conv.>  # a futás effektív módja (a CI-belépő is ezt
+                                                   # kérdezi); exit 2: a mező hiányzik / `undecided`
     sonar_common.py reachable <conventions.md>     # exit 0 elérhető · exit 2 nem
     sonar_common.py ensure-local <conventions.md>  # exit 0 fut · exit 4 nem indítható (az okkal)
     sonar_common.py stop-local                     # a validálás végén: leállítja, ha ez a futás indította
@@ -59,10 +73,14 @@ import urllib.request
 from pathlib import Path
 
 from lang_keys import fld, sec, ui, doc
-from secrets_env import find_root, legacy_exit, read_env_value
+from secrets_env import env_only, find_root, legacy_exit, read_env_value
 
 MODES = ("local", "remote", "none")
+CI_VALUES = ("local", "remote", "none", "undecided", "n/a")
 LEGACY_MODES = ("central",)
+OLD_FIELDS = ("Sonar mode", "Sonar in CI")      # a két mező régi neve (formátum 2)
+_OLD_FIELD_RE = re.compile(r"\*\*(" + "|".join(re.escape(f) for f in OLD_FIELDS) + r"):\*\*")
+CI_VARS = ("SONAR_HOST_URL", "SONAR_PROJECT_KEY", "SONAR_TOKEN")
 LABEL = "ale-spec.managed=local"
 IMAGE = "docker.io/library/sonarqube:community"
 STARTED_MARK = "alespec-sonar-started"     # a `.git/` alatt: a futás indította-e a konténert
@@ -99,7 +117,7 @@ def sonar_block(text):
 
 
 def _stray_sonar(text):
-    """Ha a Sonar-szakasz címe rossz (pl. `## Sonar`), vagy a `Sonar mode` mező más szakaszban
+    """Ha a Sonar-szakasz címe rossz (pl. `## Sonar`), vagy a `Sonar mode in cycle` mező más szakaszban
     áll: a lelet leírása; különben None (tényleg nincs Sonar-réteg)."""
     for m in re.finditer(r"^(#{1,6})\s+(.*?)\s*$", text, re.MULTILINE):
         if "sonar" in m.group(2).lower():
@@ -112,6 +130,11 @@ def _stray_sonar(text):
 def _mode_line(block):
     return re.search(r"\*\*" + re.escape(fld("f_sonar_mode")) + r":\*\*[ \t]*`?([^\s`]*)`?(.*)$",
                      block, re.MULTILINE)
+
+
+def old_field_names(text):
+    """A régi mezőnevek (`Sonar mode`, `Sonar in CI`), amelyek a szövegben állnak."""
+    return sorted({m.group(1) for m in _OLD_FIELD_RE.finditer(text or "")})
 
 
 def _legacy_messages(value, block, root):
@@ -136,6 +159,11 @@ def read_mode(conventions_path, strict=False):
         text = Path(conventions_path).read_text(encoding="utf-8")
     except OSError:
         return None, (ui("sqc_c169", conventions_path=conventions_path) if strict else None)
+    old = old_field_names(text)
+    if old:
+        from secrets_env import msg
+        legacy_exit([msg("sonar_fields").format(names=", ".join(f"`{n}`" for n in old))],
+                    steps="steps_update")
     block = sonar_block(text)
     if block is None:
         stray = _stray_sonar(text)
@@ -202,7 +230,8 @@ def missing_settings(conventions_path, mode):
 
 
 def read_ci_mode(conventions_path):
-    """A `Sonar in CI` mező értéke (`container` / `none` / `undecided`), vagy None, ha hiányzik."""
+    """A `Sonar mode in CI` mező értéke (`none` / `local` / `remote` / `undecided` / `n/a`),
+    vagy None, ha hiányzik vagy ismeretlen."""
     try:
         text = Path(conventions_path).read_text(encoding="utf-8")
     except OSError:
@@ -210,7 +239,106 @@ def read_ci_mode(conventions_path):
     block = sonar_block(text) or ""
     m = re.search(r"\*\*" + re.escape(fld("f_sonar_in_ci")) + r":\*\*[ \t]*`?([^\s`]*)`?", block)
     value = (m.group(1).strip().lower() if m else "")
-    return value if value in ("container", "none", "undecided") else None
+    return value if value in CI_VALUES else None
+
+
+def ci_scope(ci=False):
+    """Igaz, ha a futás a központi CI-ben megy: a CI-belépő `AS_SONAR_SCOPE`-ja (`ci` ·
+    `cycle` — a `--local` kör `cycle`), különben a `--ci` kapcsoló vagy az `AS_CI_RUN=1`."""
+    scope = os.environ.get("AS_SONAR_SCOPE", "").strip().lower()
+    if scope in ("ci", "cycle"):
+        return scope == "ci"
+    return bool(ci) or os.environ.get("AS_CI_RUN") == "1"
+
+
+def effective_mode(conventions_path, ci=False):
+    """(mód, mező, hiba) — a futás effektív Sonar-módja, és melyik mező adta. A központi
+    CI-ben (`ci_scope`) a `Sonar mode in CI`, minden más futásban a `Sonar mode in cycle`.
+    Sonar-szakasz nélkül (None, mező, None): nincs Sonar-réteg. A CI-mező hiánya, `undecided`
+    és `n/a` értéke a CI-ben emberi döntés (a hiba szövegével)."""
+    mode, err = read_mode(conventions_path)
+    if err or not ci_scope(ci):
+        return mode, fld("f_sonar_mode"), err
+    name = fld("f_sonar_in_ci")
+    if mode is None:
+        return None, name, None
+    value = read_ci_mode(conventions_path)
+    if value is None:
+        return None, name, ui("sqc_ci_field_missing", v1=sec("cv_sonar"), v2=name)
+    if value == "undecided":
+        from doc_parsers import undecided_message
+        return None, name, undecided_message("review_and_merge", name=name)
+    if value == "n/a":
+        return None, name, ui("sqc_ci_field_na", v1=name)
+    return value, name, None
+
+
+def ci_settings():
+    """A CI-mező `remote` ágának adatai — kizárólag a futás környezetéből."""
+    return {"url": env_only("SONAR_HOST_URL"), "key": env_only("SONAR_PROJECT_KEY"),
+            "token": env_only("SONAR_TOKEN"), "organization": env_only("SONAR_ORGANIZATION")}
+
+
+def missing_ci_settings():
+    """A CI `remote` ágának hiányzó változói (a nevük)."""
+    s = ci_settings()
+    return [n for n, k in zip(CI_VARS, ("url", "key", "token")) if not s[k]]
+
+
+def ci_missing_message(names):
+    """A hiányzó CI-változók üzenete: a nevük és a helyük a CI-platformon."""
+    return ui("sqc_ci_missing", v1=fld("f_sonar_in_ci"), names=", ".join(f"`{n}`" for n in names))
+
+
+PR_VARS = (("AS_PR_ID", "sonar.pullrequest.key"), ("AS_HEAD_REF", "sonar.pullrequest.branch"),
+           ("AS_BASE_REF", "sonar.pullrequest.base"))
+
+
+def run_target(conventions_path, mode, in_ci, cycle):
+    """A futás elemzésének célja az effektív mód szerint: {url, key, token, organization, pr,
+    missing}. A `missing` a hiányzó adatok neve (a hívó `exit 2`-vel áll meg rajta).
+      · `local`             → a keret konténere (`127.0.0.1:<SONAR_PORT>`), `<kulcs>-cycle-NN`;
+      · `remote`, ciklus    → a `.alespec-env/` címe, `<kulcs>-cycle-NN`, a token a betöltési
+                              sorrend szerint, a szervezet a `SONAR_ORGANIZATION` (ha van);
+      · `remote`, CI        → minden a futás környezetéből, ÁLLANDÓ kulccsal (utótag nélkül),
+                              PR-elemzés: `pr` = {AS_PR_ID, AS_HEAD_REF, AS_BASE_REF}."""
+    out = {"url": None, "key": None, "token": None, "organization": None, "pr": None, "missing": []}
+    if mode == "remote" and in_ci:
+        s = ci_settings()
+        out.update(url=s["url"], key=s["key"], token=s["token"], organization=s["organization"])
+        out["missing"] = missing_ci_settings()
+        pr = {n: (os.environ.get(n) or "").strip() for n, _ in PR_VARS}
+        out["pr"] = pr
+        out["missing"] += [n for n, v in pr.items() if not v]
+        return out
+    s = settings(conventions_path, mode)
+    out.update(url=s["url"], token=s["token"])
+    if s["key"]:
+        out["key"] = project_key_for(s["key"], cycle) if cycle else None
+    if mode == "remote":
+        out["organization"] = (read_env_value("SONAR_ORGANIZATION",
+                                              Path(conventions_path).resolve().parent) or "").strip() or None
+    if not s["url"]:
+        out["missing"].append("SONAR_PORT" if mode == "local" else "SONAR_HOST")
+    if not s["key"]:
+        out["missing"].append("SONAR_PROJECT_KEY")
+    return out
+
+
+def scan_command(command, target):
+    """A `sonar` sor parancsa a futás céljával: a `{sonar_url}` / `{sonar_key}` helyőrző
+    kitöltve, és a hiányzó kapcsolók hozzáfűzve — a szervezet (`-Dsonar.organization`), és
+    a CI `remote` ágán a PR-elemzés három kapcsolója. Ami a parancsban már áll, marad."""
+    cmd = command.replace("{sonar_url}", target["url"] or "{sonar_url}") \
+                 .replace("{sonar_key}", target["key"] or "{sonar_key}")
+    extra = []
+    if target.get("organization") and "sonar.organization" not in cmd:
+        extra.append(f"-Dsonar.organization={target['organization']}")
+    for name, prop in PR_VARS:
+        value = (target.get("pr") or {}).get(name)
+        if value and prop not in cmd:
+            extra.append(f"-D{prop}={value}")
+    return cmd + "".join(" " + e for e in extra)
 
 
 _TOKEN_ARG_RE = re.compile(r"sonar\.token|sonar\.login|SONAR_TOKEN", re.IGNORECASE)
@@ -302,10 +430,12 @@ def project_exists(url, key, token=None):
         raise
 
 
-def check_reachable(url, project_key, token):
+def check_reachable(url, project_key, token, strict=False):
     """(ok, üzenet). A szerver `UP`, és a Quality Gate lekérdezhető (auth nélkül is,
-    ha a szerver így van beállítva). A 404 (a projekt még nem létezik) rendben van:
-    az első elemzés hozza létre."""
+    ha a szerver így van beállítva). A 404 (a projekt még nem létezik) a ciklusonkénti
+    kulcsnál rendben van: az első elemzés hozza létre. A `strict` (a CI `remote` ága,
+    állandó kulcs) mellett a 404 hiba: a projektnek már léteznie kell — és egy privát
+    projekt jogosulatlan kérésre is 404-et ad."""
     base = url.rstrip("/")
     try:
         with _get(base + "/api/system/status", token) as resp:
@@ -320,6 +450,8 @@ def check_reachable(url, project_key, token):
             return True, ui("sqc_c178")
     except urllib.error.HTTPError as e:
         if e.code == 404:
+            if strict:
+                return False, ui("sqc_not_found_strict", key=project_key)
             return True, ui("sqc_c185")
         if e.code in (401, 403):
             return False, ui("sqc_c186", code=e.code)
@@ -474,7 +606,7 @@ def init_local(conventions_path, project_key, port=None):
 def delete_cycle_key(conventions_path, cycle, log=print):
     """A ciklus lezárásakor, `local` módban: a ciklus kulcsa törlődik a keret szerveréről
     (az `admin:admin` fiókkal). Hiba nem állít meg semmit — legfeljebb egy sor."""
-    mode, err = read_mode(conventions_path)
+    mode, _name, err = effective_mode(conventions_path)
     if err or mode != "local":
         return True
     s = settings(conventions_path, "local")
@@ -544,9 +676,30 @@ def base_scan(command, root, log=print, timeout=1800):
         shutil.rmtree(tmp, ignore_errors=True)
 
 
+def ci_field_error(conventions_path):
+    """Az `00` kapuja a CI-mezőre: ismeretlen érték, vagy `SDD mode: centralized` mellett
+    hiányzó / `n/a` mező → a hiba szövege; az `undecided` itt nyitott, nem hiba."""
+    try:
+        text = Path(conventions_path).read_text(encoding="utf-8")
+    except OSError:
+        return None
+    block = sonar_block(text) or ""
+    name = fld("f_sonar_in_ci")
+    m = re.search(r"\*\*" + re.escape(name) + r":\*\*[ \t]*`?([^\s`]*)`?", block)
+    value = read_ci_mode(conventions_path)
+    if m and value is None:
+        return ui("sqc_ci_field_bad", v1=name, shown=f"`{m.group(1)}`", v2=" · ".join(CI_VALUES))
+    from doc_parsers import read_review_and_merge
+    sdd = (read_review_and_merge(conventions_path).get("sdd mode") or "").replace("`", "").strip().lower()
+    if sdd.startswith("centralized") and value in (None, "n/a"):
+        return ui("sqc_ci_field_central", v1=name)
+    return None
+
+
 def _main(argv):
     from secrets_env import load_secrets
-    cmds = ("mode", "reachable", "check", "ci-mode", "ensure-local", "stop-local", "init-local", "delete-key")
+    cmds = ("mode", "reachable", "check", "effective-mode", "ensure-local", "stop-local", "init-local",
+            "delete-key")
     if len(argv) < 2 or argv[1] not in cmds:
         print(doc(__doc__, "sqc_doc"), file=sys.stderr)
         return 2
@@ -557,6 +710,7 @@ def _main(argv):
     ap.add_argument("--port", type=int, default=None)
     ap.add_argument("--cycle", default=None)
     ap.add_argument("--allow-undecided", action="store_true", help=ui("rt_h_allow_undecided"))
+    ap.add_argument("--ci", action="store_true", help=ui("sqc_h_ci"))
     args = ap.parse_args(argv[2:])
     conv, cmd = args.conventions, argv[1]
     load_secrets(quiet=True)
@@ -567,26 +721,26 @@ def _main(argv):
             return 2
         missing = missing_settings(conv, mode)
         if missing:
-            print(ui("sqc_missing_data", mode=mode)
+            print(ui("sqc_missing_data", v1=fld("f_sonar_mode"), mode=mode)
                   + "; ".join(f"`{n}` ({where})" for n, where in missing), file=sys.stderr)
             return 2
-        print(f"Sonar mode: {mode}")
+        ci_err = ci_field_error(conv)
+        if ci_err:
+            print(ui("sqc_error_prefix") + ci_err, file=sys.stderr)
+            return 2
+        print(f"{fld('f_sonar_mode')}: {mode}")
+        ci_value = read_ci_mode(conv)
+        if ci_value:
+            print(f"{fld('f_sonar_in_ci')}: {ci_value}")
         for w in local_mode_warnings(conv):
             print(w, file=sys.stderr)
         return 0
-    if cmd == "ci-mode":
-        value = read_ci_mode(conv)
-        if value is None:
-            print(ui("sqc_no_mode_field", v1=sec('cv_sonar'), v2=fld('f_sonar_in_ci')), file=sys.stderr)
+    if cmd == "effective-mode":
+        mode, _name, err = effective_mode(conv, ci=args.ci)
+        if err:
+            print(ui("sqc_error_prefix") + err, file=sys.stderr)
             return 2
-        if value == "undecided":
-            from doc_parsers import undecided_message
-            if not args.allow_undecided:
-                print(undecided_message("review_and_merge", name=fld('f_sonar_in_ci')), file=sys.stderr)
-                return 2
-            print(ui("dp_undecided_allowed", v1=fld('f_sonar_in_ci'), cmd="/as-project-setup review-and-merge"))
-            return 0
-        print(value)
+        print(mode or "")
         return 0
     if cmd == "ensure-local":
         ok, msg = ensure_local_server(conv, log=lambda m: print(m, file=sys.stderr))
@@ -607,18 +761,33 @@ def _main(argv):
     if cmd == "delete-key":
         delete_cycle_key(conv, cycle_token(args.cycle))
         return 0
-    mode, err = read_mode(conv)
     if cmd == "mode":
+        mode, err = read_mode(conv)
         if err:
             print(ui("sqc_error_prefix") + err, file=sys.stderr)
             return 2
         print(mode or "")
         return 0
-    s = settings(conv, mode or "remote")
-    if not s["url"]:
-        print(ui("sqc_no_address"), file=sys.stderr)
+    # `reachable` — a futás effektív módja szerint; a CI `remote` ága csak a környezetből
+    # olvas, és ott a 404 hiba (állandó kulcs: a projektnek léteznie kell)
+    mode, _name, err = effective_mode(conv, ci=args.ci)
+    if err:
+        print(ui("sqc_error_prefix") + err, file=sys.stderr)
         return 2
-    ok, msg = check_reachable(s["url"], s["key"], s["token"])
+    in_ci = ci_scope(args.ci)
+    if mode == "remote" and in_ci:
+        missing = missing_ci_settings()
+        if missing:
+            print(ui("sqc_error_prefix") + ci_missing_message(missing), file=sys.stderr)
+            return 2
+        s = ci_settings()
+        ok, msg = check_reachable(s["url"], s["key"], s["token"], strict=True)
+    else:
+        s = settings(conv, mode or "remote")
+        if not s["url"]:
+            print(ui("sqc_no_address"), file=sys.stderr)
+            return 2
+        ok, msg = check_reachable(s["url"], s["key"], s["token"])
     print(msg, file=sys.stderr if not ok else sys.stdout)
     return 0 if ok else 2
 

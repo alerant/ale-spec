@@ -25,6 +25,10 @@ Szabályok:
      `.alespec-secrets/`-be való.
   5. A régi alak (a keret régi `secrets/` mappája az új nélkül) nem olvasódik:
      a betöltő `exit 2`-vel megáll, és felsorolja a kézi lépéseket.
+  6. A fájlból betöltött nevek az `AS_ENV_FROM_FILES` változóba kerülnek (vesszővel
+     elválasztva; a CI-belépő shell-betöltője ugyanígy). Ami csak a futás környezetéből
+     jöhet (a CI-ben futó Sonar-elemzés adatai), azt az `env_only()` olvassa: a fájlból
+     jött érték ott nem számít.
 
 Használat:
 
@@ -40,6 +44,7 @@ from pathlib import Path
 SECRETS_DIR = ".alespec-secrets"
 ENV_DIR = ".alespec-env"
 LEGACY_DIR = "secrets"
+FROM_FILES = "AS_ENV_FROM_FILES"
 
 _NAME = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
 _SECRET_NAME = re.compile(r"(_TOKEN|_PASSWORD|_KEY)$")
@@ -71,6 +76,10 @@ _MSG = {
         ),
         "env_secret": ("FIGYELEM: a `.alespec-env/` követett mappa, de titoknak látszó nevet "
                        "tartalmaz: {names} — a hitelesítő adat a `.alespec-secrets/`-be való."),
+        "sonar_fields": ("  - a `conventions.md` Sonar-szakaszában a régi mezőnév áll ({names}); a mai két mező: "
+                         "`Sonar mode in cycle` (a fejlesztő gépe) és `Sonar mode in CI` (a központi CI)"),
+        "steps_update": ("Teendő: a `conventions.md` frissítése egy jóváhagyással — a meglévő értékeket egy "
+                         "táblában mutatja a mai alakkal. Parancs:\n\n    /as-project-setup frissítés"),
     },
     "en": {
         "title": "ERROR: the old settings layout of the framework — the scripts do not read the old place:",
@@ -92,6 +101,10 @@ _MSG = {
         ),
         "env_secret": ("WARNING: `.alespec-env/` is a tracked folder, but it holds names that look "
                        "like secrets: {names} — credentials belong in `.alespec-secrets/`."),
+        "sonar_fields": ("  - the Sonar section of `conventions.md` holds an old field name ({names}); today's two "
+                         "fields: `Sonar mode in cycle` (the developer's machine) and `Sonar mode in CI` (the central CI)"),
+        "steps_update": ("To do: update `conventions.md` with one approval — it shows the existing values in one "
+                         "table with today's form. Command:\n\n    /as-project-setup update"),
     },
 }
 
@@ -161,13 +174,14 @@ def legacy_secrets(root):
     return _LEGACY_GITIGNORE in (ln.strip() for ln in lines)
 
 
-def legacy_exit(problems, lang=None):
+def legacy_exit(problems, lang=None, steps="steps"):
     """A régi alak hibaüzenete és `exit 2` — a problémák listája a hívó felől
-    (a titok-mappa ide, a Sonar-adatok a `sonar_common.py`-ból)."""
+    (a titok-mappa ide, a Sonar-adatok a `sonar_common.py`-ból); a `steps` a teendő
+    szövegének kulcsa (a régi mezőneveknél a `frissítés` parancsa)."""
     print(msg("title", lang), file=sys.stderr)
     for p in problems:
         print(p, file=sys.stderr)
-    print(msg("steps", lang), file=sys.stderr)
+    print(msg(steps, lang), file=sys.stderr)
     sys.exit(2)
 
 
@@ -226,6 +240,9 @@ def load_secrets(start=None, quiet=False):
             if name not in os.environ:
                 os.environ[name] = value
                 loaded[folder].append(name)
+    names = loaded[SECRETS_DIR] + loaded[ENV_DIR]
+    if names:
+        os.environ[FROM_FILES] = ",".join(sorted(files_loaded() | set(names)))
     suspicious = env_secret_names(root)
     if suspicious:
         print(msg("env_secret").format(names=", ".join(suspicious)), file=sys.stderr)
@@ -234,6 +251,19 @@ def load_secrets(start=None, quiet=False):
         if parts:
             print(" · ".join(parts), file=sys.stderr)
     return loaded[SECRETS_DIR] + loaded[ENV_DIR]
+
+
+def files_loaded():
+    """A fájlból (nem a futás környezetéből) betöltött nevek halmaza."""
+    return {n for n in os.environ.get(FROM_FILES, "").split(",") if n}
+
+
+def env_only(name):
+    """A változó értéke, ha a futás környezete adta (nem a `.alespec-secrets/` vagy a
+    `.alespec-env/` betöltése); különben None."""
+    if name in files_loaded():
+        return None
+    return (os.environ.get(name) or "").strip() or None
 
 
 def read_env_value(name, start=None):
