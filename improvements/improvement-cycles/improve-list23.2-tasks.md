@@ -47,5 +47,5 @@
 - [x] merge a `main`-be (a `can-merge` `--auto` feltételét a Felhasználó oldja fel, 6.1)
 - [ ] a #6 és a #7 lezárása (`completed`, komment a merge-SHA-val, az `in-progress` címke le; a #7-en a nyitott kérdés válasza, `L23.2-D26`)
 - [ ] a Felhasználó beállítja a Project „Auto-add to project” munkafolyamatát (`is:issue label:reported`) — kézi lépés a GitHub felületén
-- [ ] `chore: improvement-status`
+- [x] `chore: improvement-status`
 - [ ] release-döntés
