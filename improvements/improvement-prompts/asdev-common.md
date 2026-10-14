@@ -84,7 +84,7 @@ token értékét **soha** ne írd ki, ne másold, ne tedd parancssori argumentum
 
 A GitHubot hívó skillek: az `asdev-create-spec-from-issue` (olvasás, címke, komment, a nem
 releváns issue zárása), az `asdev-create-improvement-spec` (csak issue-forrásnál: `in-progress`
-címke és komment), az `asdev-merge-and-release` (az issue-k zárása, a kiadás).
+címke (a `reported` le) és komment), az `asdev-merge-and-release` (az issue-k zárása, a kiadás).
 
 **Minden GitHub-hívás előtt** ellenőrizd a tokent (a `<repo-kulcs>` `ale-spec` vagy
 `ale-spec-test`, a `<owner/repo>` a hívott repó):
