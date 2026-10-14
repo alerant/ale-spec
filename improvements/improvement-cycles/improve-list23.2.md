@@ -1,9 +1,12 @@
-# `list23.2` — A régi telepítés üzenete megnevezi a projektet; a tesztek nem írnak a valódi repóba
+# `list23.2` — A régi telepítés üzenete megnevezi a projektet; a tesztek nem írnak a valódi repóba; a privát kulcs commitja és a platform elutasítása
 
-> **Állapot:** `Specifikáció alatt` (2026-10-14) — felvéve; a három kérdés lezárva
+> **Állapot:** `Specifikáció alatt` (2026-10-14) — felvéve, a #6-os issue-val bővítve; a négy kérdés lezárva
 > **Branch:** `improve-list23.2`
+> **Forrás:** https://github.com/berkiadamalerant/ale-spec/issues/6
 >
 > A Felhasználó szavaival (2026-10-14): „Megint telepíteni akartam egy projektbe az ale-spec-et, de nem sikerül: […] Régi telepítés: a platformnak nincs nyilvántartása, de a keret mappáiban 43 keretfájl áll […] Projekt: `/home/adam/OneDrive/Project/Alerant/avhga/ale-spec-demo/`. Pedig nincs benne semmilyen mappa.” A kör a `list23.1` folytatása (annak régi-telepítés felismerését pontosítja). Kiinduló `main`: `481b282` (a `list23.1` beolvasztása után).
+>
+> Bővítés (2026-10-14, a Felhasználó kérésére): „van még egy nyitott issue, ezt is vegyük hozzá” — a #6-os projekt-jelentés: a kivétel-listára írt privát kulcsok commitját a platform engedély-osztályozója megállította, és a keret erre nem ad útmutatást (2.5).
 
 ## 1. A kör hatóköre
 
@@ -12,13 +15,16 @@
 1. **A régi telepítés üzenete megnevezi a projektet** — a telepítés és az `--uninstall` régi-telepítés kimenete a célprojekt teljes útjával kezdődik, és a törlendő keret-mappákat teljes úttal sorolja; a terv többi listája (módosított, ütköző, elárvult) előtt is ott a projekt sora (`L23.2-D1`).
 2. **A `history` csak interaktív célmappa-megadásnál íródik** — `--path`-szel (tesztek, scriptek, CI) a telepítő nem írja felül a legutóbbi célmappát; `install.sh` és `install.ps1` egyformán (`L23.2-D2`, `L23.2-D3`).
 3. **A T0 referencia-összevetése nem regisztrál worktree-t a valódi repóban** — a régi állapot `git archive`-ból (`L23.2-D4`).
-4. A dokumentáció (9. szakasz) és a meta-prompt összefoglalója.
+4. **A privát kulcs és a platform elutasítása (#6)** — a kivétel-ág fájlonként kéri a kulcs eredetét, az indok a felhasználó szava, és a lista nem platform-jóváhagyás (`L23.2-D6`); a platform által letiltott commitot az ágens nem próbálja újra és nem kerüli meg (`L23.2-D7`); a fázis eleji munkafa-ellenőrzés (PC3) a mappán kívüli változás commitja előtt lefuttatja a titok-védelmet (`L23.2-D8`, `L23.2-D9`).
+5. A dokumentáció (9. szakasz) és a meta-prompt összefoglalója.
 
 **Nincs benne:**
 
 - a régi-telepítés felismerésének szabálya (a küszöb, a mappák, a közös `.agents/skills/`) — a `list23.1` óta változatlan, és a mérés szerint helyesen működött (2.1);
 - a shell hibasorainak szövege (`install.sh:588`, `:683`; `install.ps1:679`, `:784`) — a T1-katalógus (`# @case … errors=`) ezekhez kötött; a projekt útja a helper kimenetébe kerül, amely közvetlenül fölöttük áll;
 - a most beragadt 7 worktree-bejegyzés eltakarítása (`git worktree prune`) — egyszeri helyi teendő, nem a keret része (a Felhasználónak ajánlva, 7. Napló);
+- a #6 jelentésének „mérlegelt alternatívája” (a `phase-commit.py` ismerje fel az elutasítást, és maga hívja a parancsot) — a jelentés maga is elveti: a script nem látja a platform döntését, és a megkerülés a védelem célja ellen menne;
+- a #6 „projekt saját teendője” (a hat kulcs sorsa a jelentő projektben) — nem a keret dolga;
 - a tesztek Python-rétegének forrásmásolatra állítása (a Q1 (b) útja) — a `L23.2-D2` után a `--path`-os hívás a `history`-t nem írja, más írás a forrásba a telepítőből nem megy (2.2).
 
 ## 2. A mért állapot (2026-10-14, `main` `481b282`)
@@ -57,6 +63,18 @@ Mellékmérés: az interaktív célmappa nem lesz abszolút (`install.sh:229` `P
 
 `T1-085`, `T1-087`, `T1-094`, `T1-095` (bats `:719-735`, `:794-817`, `:930-946`, `:1045-1049`; Pester `:781-796`, `:848-874`, `:980-996`, `:1092-1096`) a shell hibasorát és a „Régi telepítés” szót várják — a `L23.2-D1` ezeket nem változtatja (a shell sorai maradnak, a helper sora bővül). A `T1-094` / `T1-095` a törlendő mappák listáját nem idézi szó szerint (`grep -n "    - \." tests/bats/install.bats` üres).
 
+### 2.5 A #6-os issue: a privát kulcs commitja és a platform elutasítása
+
+A jelentés (`[FLOWX-JAVA]`, 2026-10-13, `improve-list23 @ 6566622`, `dirty`, `claude`, prompt `en`, projekt `hu`; címke nélkül, komment nincs): a `03a` belépésekor hat **követetlen** privát kulcs (PKCS#8) állt a munkafában a ciklus mappáján kívül; a PC3 kérdésére a fejlesztő a „commitold most”-ot választotta; a kulcsok nélküli commit átment, a kivétel-lista és a `.gitignore` commitja is, a hat kulcs `git add` + `git commit` hívását viszont a platform engedély-osztályozója háromszor, indoklás nélkül elutasította. A kivétel-lista indokát az ágens fogalmazta („szándékosan követett fejlesztői kulcs”), a kulcsok eredetét nem kérdezte. A jelentés elfogadási kritériumai: fájlonként az eredet, az indok a fejlesztő szava; platform-elutasításnál nincs újrapróbálás és kerülő út; a lista dokumentációja kimondja, hogy nem platform-jóváhagyás.
+
+Összevetve a mai `main`-nel (`481b282`) — **mind a három nyitott**:
+
+- **A kivétel-ág** (változatlan a jelentés óta): `prompts/shared-hu/write-boundary.md:19` / `shared-en/write-boundary.md:21` („ha … a felhasználó azt mondja, szándékosan követett tesztkulcs, … egy új sort írsz (`<útvonal> # <a felhasználó indoka>`)”); `prompts/shared-{hu,en}/phase-commit.md:33` („fájlonként megkérdezed, szándékosan követett tesztkulcs-e”); a script kiírása `prompts/lang/status-keys.json:647` `hu/ui/tls_private_key_action` (és az `en` párja): „kérdezd meg a felhasználót fájlonként, szándékosan követett fejlesztői / teszt kulcs-e”; `prompts/scripts/secrets-check.py:12-18` (a fejléc); `prompts/lang/{hu,en}/env-readme.md:12` (a telepített `.alespec-env/README.md`). Az eredetet (helyben generált / dev-környezet / külső szolgáltatás) egyik sem kérdezi, és egyik sem mondja ki, hogy a lista csak a keret kapuját engedi át.
+- **A platform elutasítása:** `grep -rn -i -E "letilt|elutasít|engedély-osztályoz|auto mode" prompts/shared-hu prompts/skills-hu` — a commitra vonatkozó találat nincs. Az egyetlen rokon szabály az `EX1` (`shared-hu/validate-steps.md:41`, `validate-loop.md:174`: a parancs-jóváhagyást kérni nem tudó subagent), a fő ágens letiltott hívására nem szól. A PC2 (`shared-{hu,en}/commit-no-ask.md#commit-rule`, egy bekezdés) 20 skillbe jut el (13 közvetlenül, 7 a `phase-commit.md`-n át), a quick-flow-ba soron belül (a forrás-jegyzet szerint, `commit-no-ask.md:1-8`) — egy mondat a bekezdésben a quick-flow sorszámát nem növeli.
+- **A PC3 commitja a titok-védelem nélkül** (a jelentésben nem szereplő, saját mérés): a `commit-no-ask.md#worktree-check` (PC3, `:12`; 10 skill: `02`, `03a`, `03b`, `05`, `06`, `07`, `08`, `09`, `09a`, `validate-quick-flow`) a mappán kívüli változásra „egy körben megkérdezed, commitáld-e most vagy folytasd” — a commit kézi `git add` + `git commit`, a `secrets-check.py` itt nem fut (az a `phase-commit.py`-ban fut). Scratch-próba (friss tároló, egy `certs/dev.key` PKCS#8-fejléccel): követetlenül `secrets-check.py` → `exit 0`; `git add` után → `exit 1`, a `tls_private_key_action` teendőjével. A meglévő script tehát a stage-elt kulcsot elkapja — a PC3-nak a commit előtt le kell futtatnia.
+- **T0:** `tests/lib/t0scripts.py:543-575` (`_sx_exceptions`) a követett (commitolt) kulcsot méri; stage-elt, még nem commitolt kulcsra eset nincs.
+- **Dokumentáció:** `docs/{hu,en}/quality-gates.md:140-142` (a kivétel-lista mint a validálási írási határ kivétele), `docs/{hu,en}/troubleshooting.md:17` („A commit megáll a titok-védelmen” sor), `docs/{hu,en}/conventions.md:100` (a PC3 leírása: „a mappán kívüli változásra … rákérdez”), `docs/hu/troubleshooting.md:80` (a `PC1`–`PC3` szójegyzék-sora).
+
 ## 3. Döntések
 
 **`L23.2-D1` — a projekt a kimenetben, teljes úttal.** (2.1) A helper minden olyan kimenete, amely a célprojekt fájljairól vagy mappáiról listát ad, egy sorral kezdődik: `  Projekt: <a célmappa abszolút útja>` (`Path(dest).resolve()`). Érintett: `print_plan` — a régi telepítés ága és a többi lista (módosított, ütköző, elárvult), ha legalább egy listát kiír; az `uninstall` — a régi telepítés két ága és a „Nincs mit eltávolítani” előtti sor („Ehhez a platformhoz nincs ale-spec telepítés **a `<út>` projektben**”). A `print_legacy_removal` a törlendő keret-mappákat **abszolút** úttal sorolja (`    - /…/projekt/.agents/agents`), így a sor másolható, és a felhasználó látja, hol keresse; a közös mappa sora is abszolút. A darabszámos mondat változatlan. A shell hibasorai (`install.sh:588`, `:683`, `install.ps1:679`, `:784`) változatlanok (1. hatókör). A helper kimenete mindkét telepítőn ugyanaz (a `.ps1` is a helpert hívja) — a `T1p/equal` bájtra azonos fát vár, a konzolkimenetet nem.
@@ -69,12 +87,21 @@ Mellékmérés: az interaktív célmappa nem lesz abszolút (`install.sh:229` `P
 
 **`L23.2-D5` — a záró teszt token nélkül.** (A Felhasználó állandó szabálya; a `list23.1` 6.1-gyel egyezően.) A kör T0 + T1 + T1′ futással zár (6.1); a T2/T3 csak kifejezett kérésre. A `can-merge` `--auto` feltételét a beolvasztáskor a Felhasználó oldja fel, a Naplóban rögzítve.
 
+**`L23.2-D6` — a kivétel-ág: fájlonként az eredet, a lista nem platform-jóváhagyás.** (Q4 (1); #6) A titok-védelem kivétel-ága kulcsonként kérdez: **honnan való** — (a) helyben generált teszt- / fejlesztői kulcs, (b) egy közös fejlesztői környezet kulcsa, (c) egy külső szolgáltatás kulcsa —, és **megosztott-e a remote** (a `git remote -v` alapján az ágens megnevezi). A kivétel-lista sorának indoka a felhasználó szava az eredettel (`<útvonal> # <eredet>: <a felhasználó indoka>`), nem az ágens fogalmazása. (b)-nél és (c)-nél az ágens a követésből való kivételt ajánlja (a második út), és csak a felhasználó kifejezett ismételt igenjére ír a listára. Minden helyen egy mondat: **a lista csak a keret titok-védelmét engedi át** — a platform engedély-rendszerét, a szerver push-védelmét és a git-történetet nem; egy valódi kulcs a történetben marad. Helyek (hu + en): `write-boundary.md` (a kivétel bekezdése), `phase-commit.md:33` (az `exit 1` titok-ága), `status-keys.json` `tls_private_key_action`, `secrets-check.py` fejléce, `env-readme.md:12`.
+
+**`L23.2-D7` — a platform elutasítása: nincs újrapróbálás, nincs kerülő út.** (Q4 (2); #6) A PC2 bekezdése (`commit-no-ask.md#commit-rule`, egy bekezdés marad) egy mondattal bővül: ha a platform engedély-rendszere a commitot (vagy bármely git-hívást) letiltja, az ágens **nem ismétli** ugyanazt a hívást, **nem keres kerülő utat** (más parancs-alak, darabolás, script), hanem megáll, megmondja, melyik hívás akadt el és a valószínű okát (például privát kulcs a commitban), és a felhasználónak a pontos parancsot adja, amit maga futtathat (Claude Code-on `! <parancs>`). A szabály minden commitoló skillt elér (20), a quick-flow-t is; a `phase-commit.md:33` „legfeljebb 2 próbálkozás” mondata a keret saját megállására szól — elé egy félmondat: a platform elutasítása nem próbálkozás, hanem azonnali megállás.
+
+**`L23.2-D8` — a PC3 commitja előtt a titok-védelem.** (Q4 (3)) A PC3 (`commit-no-ask.md#worktree-check`, egy bekezdés marad): a mappán kívüli változás listájában az ágens a privát kulcsnak látszó fájlt (név: `*.pem`, `*.key`, `*.p12`, `*.pfx`, `id_*`, vagy kulcs-fejléc) **külön megnevezi** a kérdésben; ha a felhasználó a commitot kéri, a menet: `git add <a megnevezett fájlok>` → `python3 <scripts>/secrets-check.py` → `exit 0`-nál a commit; `exit 1`-nél a kimenet teendője (a `L23.2-D6` szerinti kivétel-ág, vagy a kivétel a követésből) — a stage-elt kulcs commit nélkül marad (`git restore --staged <fájl>`, ha a felhasználó a második utat választja). A `phase-commit.py` és a `secrets-check.py` kódja nem változik.
+
+**`L23.2-D9` — T0-eset a stage-elt kulcsra.** A `tests/lib/t0scripts.py` `_sx_exceptions` esete (vagy egy új `secrets-check/staged` eset, a `REQUIRED_SCRIPT_CASES` változatlan — a script neve már szerepel) egy stage-elt, nem commitolt privát kulcsra `exit 1`-et vár a teendővel; ugyanez a kulcs a kivétel-listán `exit 0`. Ez a `L23.2-D8` menetének gépi alapja; a teendő-szöveg új eleme (az eredet kérdése) is a várt kimenetben áll.
+
 ## 4. Kérdések
 
 | # | kérdés | állapot | válasz | hová került |
 |---|---|---|---|---|
 | Q1 | Hogyan ne írják felül a tesztek a `history` alapértelmezését: (a) csak az interaktív célmappa írja; (b) a tesztek forrásmásolatból telepítenek; (c) mindkettő? | lezárva (2026-10-14) | (a) | `L23.2-D2`, `L23.2-D3`, `P2`, `E3`, `E4` |
 | Q2 | A beragadt teszt-worktree-k (2.3) bekerüljenek-e a körbe? | lezárva (2026-10-14) | igen, `git archive`-szal | `L23.2-D4`, `P3`, `E6` |
+| Q4 | A #6-os issue mely részei kerüljenek a körbe: (1) a kivétel-ág fájlonkénti eredettel és a „nem platform-jóváhagyás” kimondásával; (2) a platform elutasításánál nincs újrapróbálás; (3) a PC3 commitja előtt a titok-védelem? | lezárva (2026-10-14) | mind a három | `L23.2-D6`–`L23.2-D9`, `P4`, `E9`–`E12` |
 | Q3 | Honnan induljon az ág: előbb a `list23.1` beolvasztása, vagy a `list23.1` ágáról? | lezárva (2026-10-14) | előbb a beolvasztás (`0866d31`), az ág a frissített `main`-ről | fejléc, 2. szakasz |
 
 ## 5. Végrehajtási csomagok
@@ -84,8 +111,9 @@ Mellékmérés: az interaktív célmappa nem lesz abszolút (`install.sh:229` `P
 | `P1` | a projekt sora és az abszolút mappák a helper terv- és eltávolítás-kimenetében | `L23.2-D1` | `prompts/scripts/install-helper.py` |
 | `P2` | a `history` csak interaktív célmappánál; `T1-096` bats + Pester | `L23.2-D2`, `L23.2-D3` | `install.sh`, `install.ps1`, `tests/bats/install.bats`, `tests/pester/install.Tests.ps1` |
 | `P3` | a `golden_diff` `git archive`-ból | `L23.2-D4` | `tests/lib/t0.py` |
-| `P4` | a dokumentáció (9. szakasz, hu + en) és a meta-prompt összefoglalója | 9. | lásd 9. |
-| `P5` | a záró teszt (token nélkül) és a Napló | `L23.2-D5` | — |
+| `P4` | a #6: a kivétel-ág, a platform elutasítása, a PC3 titok-védelme (hu + en); a T0-eset | `L23.2-D6`–`L23.2-D9` | `prompts/shared-{hu,en}/write-boundary.md`, `prompts/shared-{hu,en}/phase-commit.md`, `prompts/shared-{hu,en}/commit-no-ask.md`, `prompts/lang/status-keys.json`, `prompts/lang/{hu,en}/env-readme.md`, `prompts/scripts/secrets-check.py` (csak a fejléc), `tests/lib/t0scripts.py`, `tests/golden/manifest.txt` |
+| `P5` | a dokumentáció (9. szakasz, hu + en) és a meta-prompt összefoglalója | 9. | lásd 9. |
+| `P6` | a záró teszt (token nélkül) és a Napló | `L23.2-D5` | — |
 
 ## 6. Elfogadási próbák
 
@@ -95,12 +123,16 @@ Mellékmérés: az interaktív célmappa nem lesz abszolút (`install.sh:229` `P
 - **E4** (`P2`) — `T1-096` (a), (b) zöld a bats-ban és a Pesterben; `T1-050`, `T1-053` zöld; a `T0/completeness` az új esetet fedettnek látja.
 - **E5** (`P2`, `P3`) — a repó `history` fájljának `sha256`-a és a `git worktree list` kimenete egy `python3 tests/run-framework-test.py --type smoke --level 0 --level 1 --level 1p` futás előtt és után azonos.
 - **E6** (`P3`) — a `golden_diff` közvetlen hívása (egy `ctx` csonkkal: ideiglenes `workdir`, naplógyűjtő; `Combo("claude","hu","hu")`, `base="main"`, egy változott fájllal): a napló a diffet tartalmazza, a „nem jött létre” sor nem; `git worktree list` változatlan; ismeretlen refre (`base="nincs-ilyen"`) a „nem jött létre” sor, kivétel nélkül.
-- **E7** — a kötelező ellenőrzések zöldek (`lang-parity-check.py` + `--strict`, `docs-tree-check.py`, `product-text-check.py --check`, `improvement-status.py --check`); a referencia-jegyzék a `P1`–`P3` után nem változik (a helper csak a konzolkimenetet, a telepítők csak a forrás `history`-ját érintik); a `P4` után szándékosan változik: a projekt-nyelv dokumentációja `.alespec-docs/`-ként települ, ezért a `P4` commitja a `--type smoke --level 0 --accept`-et is tartalmazza — kombinációnként pontosan a projekt-nyelv `installation.md`-je és `upgrade.md`-je (a `list23.1` P8-javításának tanulsága).
-- **E8** (`P4`) — a söprés: `grep -n "history" docs/{hu,en}/installation.md ale-spec-directory-structure.md` minden találata az interaktív megkötést mondja; a `docs/{hu,en}/upgrade.md` régi-telepítés sora a projekt sorára utal.
+- **E9** (`P4`, `L23.2-D6`) — claude-telepítés hu és en (scratchpad, `--force --sdd-mode isolated`): a `03a` `SKILL.md`-jében és az `alespec-blocks/phase-commit.md`-ben (ha blokk) a kivétel-ág az eredet három kategóriáját és a „csak a keret titok-védelmét engedi át” mondatot hordozza; a `secrets-check.py` `exit 1` kimenete (a 2.5 scratch-próbája) az eredetet kéri; a telepített `.alespec-env/README.md` kimondja, hogy a lista nem platform-jóváhagyás.
+- **E10** (`P4`, `L23.2-D7`) — ugyanott: a PC2 mondata (nincs újrapróbálás, nincs kerülő út, a pontos parancs a felhasználónak) a commitoló skillekben (`grep -l` a 20 skill `SKILL.md`-jén) és a telepített `as-quick-flow`-ban; a quick-flow ≤ 445 sor mindkét nyelven.
+- **E11** (`P4`, `L23.2-D8`) — ugyanott: a PC3 a 10 munkafa-ellenőrző skillben a kulcsnak látszó fájl külön megnevezését és a `git add` → `secrets-check.py` → commit menetét írja elő; a PC3 egy bekezdés marad (`commit-no-ask.md` horgonyonként egy bekezdés).
+- **E12** (`P4`, `L23.2-D9`) — a T0-eset zöld: stage-elt kulcs → `exit 1` a teendővel (az eredet kérdésével), a listán → `exit 0`; `T0/completeness` zöld.
+- **E7** — a kötelező ellenőrzések zöldek (`lang-parity-check.py` + `--strict`, `docs-tree-check.py`, `product-text-check.py --check`, `improvement-status.py --check`); a referencia-jegyzék a `P1`–`P3` után nem változik (a helper csak a konzolkimenetet, a telepítők csak a forrás `history`-ját érintik); a `P4` után szándékosan változik (a beemelő skillek, az `alespec-blocks/`, a `secrets-check.py`, a `lang-keys.json` / `status-keys.json`, a `.alespec-env/README.md` — az `accept.md` a Naplóba); a `P5` után is: a projekt-nyelv dokumentációja `.alespec-docs/`-ként települ, ezért a `P5` commitja is tartalmazza a `--type smoke --level 0 --accept`-et — kombinációnként pontosan a projekt-nyelv megváltozott oldalai (a `list23.1` P8-javításának tanulsága).
+- **E8** (`P5`) — a söprés: `grep -n "history" docs/{hu,en}/installation.md ale-spec-directory-structure.md` minden találata az interaktív megkötést mondja; a `docs/{hu,en}/upgrade.md` régi-telepítés sora a projekt sorára utal; `grep -rn "szándékosan követett tesztkulcs" docs/` minden találata mellett ott az eredet kérdése vagy a „nem platform-jóváhagyás” mondat.
 
 ### 6.1 Tesztelés
 
-A `P1` a telepítő segédjét változtatja — a futtató ezért a **teljes mátrixot** számolja (1147 eset, ~38 perc, T2/T3-mal) („a telepítő magja”). A helper változása csak a konzolkimenetet érinti (a kiírt fájlokat nem): a T0 (a 144 telepítés referencia-jegyzéke, változatlan) és a T1/T1′ (a régi telepítés esetei: `T1-085`, `T1-087`, `T1-094`, `T1-095`) bizonyítja. A `P2` a két telepítőt és a T1-készletet változtatja — a T1/T1′ (`T1-050`, `T1-053`, az új `T1-096`) méri, a `T1p/equal` a két telepítő bájtra azonos fáját. A `P3` a T0 réteget változtatja — a tesztkészlet változásánál az érintett réteg teljes futása (T0), és az `E5`, `E6`. A skillek szövege nem változik: a T2/T3-nak nincs mit mérnie, ami ebben a körben más lenne.
+A `P1` a telepítő segédjét változtatja — a futtató ezért a **teljes mátrixot** számolja (1147 eset, ~38 perc, T2/T3-mal) („a telepítő magja”). A helper változása csak a konzolkimenetet érinti (a kiírt fájlokat nem): a T0 (a 144 telepítés referencia-jegyzéke, változatlan) és a T1/T1′ (a régi telepítés esetei: `T1-085`, `T1-087`, `T1-094`, `T1-095`) bizonyítja. A `P2` a két telepítőt és a T1-készletet változtatja — a T1/T1′ (`T1-050`, `T1-053`, az új `T1-096`) méri, a `T1p/equal` a két telepítő bájtra azonos fáját. A `P3` a T0 réteget változtatja — a tesztkészlet változásánál az érintett réteg teljes futása (T0), és az `E5`, `E6`. A `P4` (#6) közös blokkok szövegét változtatja (a PC2 20, a PC3 10, a kivétel-ág a `write-boundary` 4 és a `phase-commit` 7 skillbe épül be) és a `status-keys.json` egy szövegét: a futtató ettől is a teljes mátrixot számolja. A gépi részt (a stage-elt kulcs megállása) a T0 script-esete méri (`E12`), a telepített szöveget az `E9`–`E11` `grep`-mérése és a referencia-jegyzék. A szabály valódi hatását (egy ágens a letiltott commitnál valóban megáll és parancsot ad; a PC3 valóban lefuttatja a titok-védelmet) csak T3 mérné — a platform-elutasítás egy fejetlen, legengedékenyebb módú futásban (6.6) nem is idézhető elő —, ezért T2/T3 nem fut; a kockázatot a `grep`-mérések és a T0 fedik.
 
 **A záró teszt ezért token nélküli** (`L23.2-D5`): `python3 tests/run-framework-test.py --type full --level 0 --level 1 --level 1p --plan improvements/improvement-cycles/improve-list23.2.md` (T0 + T1 + T1′, ~6–7 perc, LLM-hívás nélkül). Ez `dev` futás; a `can-merge` zöld `--auto` futást kér — ezt a feltételt a beolvasztáskor a Felhasználó oldja fel, a Naplóban rögzítve. Kiinduló állapotot nem kell frissíteni (a kör egy keret-fájl szerkezetét sem változtatja). Felmentett `skip` nincs.
 
@@ -113,10 +145,28 @@ paths:
   - tests/bats/install.bats
   - tests/pester/install.Tests.ps1
   - tests/lib/t0.py
+  - tests/lib/t0scripts.py
+  - tests/golden/manifest.txt
+  - prompts/shared-hu/write-boundary.md
+  - prompts/shared-en/write-boundary.md
+  - prompts/shared-hu/phase-commit.md
+  - prompts/shared-en/phase-commit.md
+  - prompts/shared-hu/commit-no-ask.md
+  - prompts/shared-en/commit-no-ask.md
+  - prompts/lang/status-keys.json
+  - prompts/lang/hu/env-readme.md
+  - prompts/lang/en/env-readme.md
+  - prompts/scripts/secrets-check.py
   - docs/hu/installation.md
   - docs/en/installation.md
   - docs/hu/upgrade.md
   - docs/en/upgrade.md
+  - docs/hu/quality-gates.md
+  - docs/en/quality-gates.md
+  - docs/hu/troubleshooting.md
+  - docs/en/troubleshooting.md
+  - docs/hu/conventions.md
+  - docs/en/conventions.md
   - ale-spec-directory-structure.md
   - improvements/framework-development.md
   - improvements/meta-improve-prompts.md
@@ -125,14 +175,15 @@ skip_exemptions: []
 refresh_states: []
 ```
 
-A `python3 tests/run-framework-test.py --auto --dry-run --plan improvements/improvement-cycles/improve-list23.2.md` kimenete (2026-10-14, a felvételkor):
+A `python3 tests/run-framework-test.py --auto --dry-run --plan improvements/improvement-cycles/improve-list23.2.md` kimenete (2026-10-14, a felvételkor és a #6-os bővítés után):
 
 ```
 a futtató számolta hatókör: teljes mátrix (T0–T3 minden skillre, minden platformon, a négy nyelvpáron)
 a terv hatóköre: T0; T1; T1′
 a terv szűkebb a számoltnál → a bővebb fut
-esetek: 1147; becsült idő: 37.8 perc
+esetek: 1147; becsült idő: 38.0 perc (a #6-tal bővítve is)
 okok: prompts/scripts/install-helper.py: a telepítő magja → teljes mátrix;
+      prompts/shared-*/commit-no-ask.md, phase-commit.md, write-boundary.md, prompts/lang/status-keys.json: sok skill → teljes mátrix;
       install.sh, install.ps1: a telepítő → T2 minden skillre és subagentre;
       tests/bats/install.bats, tests/pester/install.Tests.ps1, tests/lib/t0.py: T0/T1 (a „mindig” sor);
       a docs/…, ale-spec-directory-structure.md, improvements/…: dokumentáció → a „mindig” sor
@@ -144,27 +195,34 @@ A futtató a `docs/` oldalait „nem települ”-nek írja, pedig a projekt-nyel
 
 - 2026-10-14 — **Felvétel.** A Felhasználó telepítési hibajelentéséből (a fejléc idézete). Mérve (2.1): a felismerés helyes volt, a telepítő egy másik projektre (`repositories/Alerant/alespec-demo`) futott; a kimenet nem nevezi meg a projektet, és az Enter-alapértelmezést a tesztek felülírják (2.2). Q3 alapján előbb a `list23.1` beolvasztása (`0866d31`, `481b282`, push), az ág a frissített `main`-ről. Q1 → `L23.2-D2`, Q2 → `L23.2-D4`. A Felhasználónak ajánlva, a körön kívül: a 7 beragadt bejegyzés `git worktree prune`-nal eltakarítható; a telepítéshez most az 1. lépésben a célmappát beírni (nem Enterrel elfogadni).
 
+- 2026-10-14 — **Bővítés a #6-os issue-val** (a Felhasználó kérésére). A jelentés (`improve-list23 @ 6566622`) a mai `main`-nel összevetve: mind a három hiány nyitott (2.5); saját mérésből egy negyedik: a PC3 commitja a titok-védelem nélkül megy (scratch-próba: követetlen kulcs `exit 0`, stage-elt `exit 1`). Q4 → mind a három rész (`L23.2-D6`–`L23.2-D9`). A fejlécbe a `Forrás:` sor; a csomagok `P4` (új, a #6) → `P5` (dokumentáció) → `P6` (záró teszt).
+
 ## 8. Végrehajtási utasítás
 
-1. A `can-implement` kapu után a csomagok sorrendje: `P1` → `P2` → `P3` → `P4` → `P5`; csomagonként egy commit (`feat|fix|docs: improve-list23.2 Pk — …`), a `-tasks.md` pipájával és egy Napló-sorral (a próbák eredményével).
-2. Minden commit előtt a kötelező ellenőrzések (`framework-development.md` 1.); a `P1`–`P3` után a csomag rétegei (`--type smoke --level 0`, `--level 1 --level 1p`).
-3. A `P4` a 9. szakasz minden sorát mindkét nyelven, ugyanabban a commitban vezeti át, a referencia-jegyzék elfogadásával együtt (`E7`); a meta-prompt „A promptok aktuális állapota” szakasza a kör összefoglalójával bővül.
-4. **Megállás:** ha a `T1p/equal` a `P2` után eltérést mutat (a két telepítő nem ugyanazt teszi), vagy ha a `golden_diff` `git archive`-os útja egy kombinációban más fájlkészletet ad, mint a worktree-s (az `export-ignore` vagy a `VERSION` miatt) — a Felhasználó dönt.
-5. `P5`: a záró teszt (6.1); piros futással a kör nem zárható; a futás azonosítója és a hatókör a Naplóba; utána `Végrehajtás kész`.
+1. A `can-implement` kapu után a csomagok sorrendje: `P1` → `P2` → `P3` → `P4` → `P5` → `P6`; csomagonként egy commit (`feat|fix|docs: improve-list23.2 Pk — …`), a `-tasks.md` pipájával és egy Napló-sorral (a próbák eredményével).
+2. Minden commit előtt a kötelező ellenőrzések (`framework-development.md` 1.), a `P4` után a quick-flow mérete is; a `P1`–`P4` után a csomag rétegei (`--type smoke --level 0`, `--level 1 --level 1p`); a `P4` és a `P5` commitja a referencia-jegyzék elfogadásával (`E7`).
+3. A `P4` a promptok változását mindig a `-hu` és az `-en` páron együtt vezeti át (a `status-keys.json` mindkét nyelvi ágát is); a `P5` a 9. szakasz minden sorát mindkét nyelven, ugyanabban a commitban vezeti át, a referencia-jegyzék elfogadásával együtt (`E7`); a meta-prompt „A promptok aktuális állapota” szakasza a kör összefoglalójával bővül.
+4. **Megállás:** ha a `P4` után a telepített `as-quick-flow` 445 sor fölé nő; ha a `T1p/equal` a `P2` után eltérést mutat (a két telepítő nem ugyanazt teszi), vagy ha a `golden_diff` `git archive`-os útja egy kombinációban más fájlkészletet ad, mint a worktree-s (az `export-ignore` vagy a `VERSION` miatt) — a Felhasználó dönt.
+5. `P6`: a záró teszt (6.1); piros futással a kör nem zárható; a futás azonosítója és a hatókör a Naplóba; utána `Végrehajtás kész`.
 
 ## 9. Dokumentáció
 
-Mérve (2026-10-14, `grep -n -i "history\|régi telepítés\|old install\|nyilvántartás nélkül"` a `docs/hu`, `docs/en`, `README.md`, `README-HU.md`, `ale-spec-directory-structure.md`, `improvements/framework-development.md`, `improvements/meta-improve-prompts.md` fölött):
+Mérve (2026-10-14, `grep -n -i "history\|régi telepítés\|old install\|nyilvántartás nélkül"`, a #6-hoz `grep -rn -i "secret-exceptions\|szándékosan követett\|PC2\|PC3\|saját munkája\|letilt"` a `docs/hu`, `docs/en`, `README.md`, `README-HU.md`, `ale-spec-directory-structure.md`, `improvements/framework-development.md`, `improvements/meta-improve-prompts.md` fölött):
 
 | oldal | szakasz | változás | döntés |
 |---|---|---|---|
 | `docs/hu/installation.md`, `docs/en/installation.md` | „Telepítés lépései”, `:32` (a legutóbbi célmappa) | a `history`-t csak az interaktívan megadott célmappa írja; `--path`-szel (scriptek, CI) nem | `L23.2-D2` |
 | `docs/hu/installation.md`, `docs/en/installation.md` | „Újratelepítés: …”, `:98` (a régi telepítés teendője) | a kimenet a projekt teljes útjával kezdődik, a törlendő mappákat teljes úttal sorolja — ellenőrizd, hogy a jó projektre mutat | `L23.2-D1` |
 | `docs/hu/upgrade.md`, `docs/en/upgrade.md` | a hibaüzenetek táblája, `:31` („Régi telepítés (nincs fájllista) …”) | egy félmondat: a fölötte álló `Projekt:` sor mutatja, melyik mappát nézte a telepítő — ha nem azt vártad, az 1. lépésben add meg a célmappát | `L23.2-D1`, `L23.2-D2` |
+| `docs/hu/quality-gates.md`, `docs/en/quality-gates.md` | a validálási írási határ, `:140-142` (a kivétel-lista) | egy félmondat: a lista csak a keret titok-védelmét engedi át, a sor indoka a felhasználó szava az eredettel | `L23.2-D6` |
+| `docs/hu/troubleshooting.md`, `docs/en/troubleshooting.md` | „A commit megáll a titok-védelmen”, `:17` | a privát kulcs útja: az ágens kulcsonként az eredetet kérdezi; közös környezet / külső szolgáltatás kulcsánál a követésből való kivételt ajánlja; a lista nem platform-jóváhagyás | `L23.2-D6` |
+| `docs/hu/troubleshooting.md`, `docs/en/troubleshooting.md` | a tünet-tábla, új sor | „A platform letiltja a commitot” — ok: a platform engedély-rendszere (például privát kulcs a commitban); teendő: az ágens nem próbálja újra, a pontos parancsot adja, te döntöd el, futtatod-e (vagy kiveszed a fájlt a követésből) | `L23.2-D7` |
+| `docs/hu/troubleshooting.md`, `docs/en/troubleshooting.md` | a szójegyzék `PC1`–`PC3` sora, `:80` | nem változik — a sor a szabályok nevét adja, a tartalmuk a `conventions.md`-ben; mérve | — |
+| `docs/hu/conventions.md`, `docs/en/conventions.md` | a fázis-záró commit bekezdése, `:100` | a PC2 mondata (a platform elutasításánál nincs újrapróbálás); a PC3: a mappán kívüli változás commitja előtt a titok-védelem, a kulcsnak látszó fájl külön megnevezve | `L23.2-D7`, `L23.2-D8` |
 | `ale-spec-directory-structure.md` | a gyökér táblája, `:29` (`history`) | „only an interactively given target folder is recorded; `--path` runs leave it untouched” | `L23.2-D2` |
 | `improvements/framework-development.md` | 6. bevezető vagy 6.2 | egy mondat: a tesztek a valódi repóba nem írnak (a telepítő `--path`-szel nem ír `history`-t; a T0 régi állapota `git archive`-ból, worktree nélkül) | `L23.2-D2`, `L23.2-D4` |
 | `improvements/meta-improve-prompts.md` | „A promptok aktuális állapota” | a kör összefoglalója egy bekezdésben | — |
 | `docs/{hu,en}/centralized-ci.md` | `:372` (a `--force` és a régi telepítés) | nem érintett — a pipeline viselkedése nem változik, a kimenet bővülése nem igényel mondatot; mérve | — |
-| `docs/{hu,en}/troubleshooting.md` | — | nem érintett — a régi telepítésnek nincs tünet-sora, szabály-azonosító nem keletkezik; mérve | — |
 | `README.md`, `README-HU.md` | — | nem érintett — sem a `history`, sem a régi telepítés nem szerepel; mérve | — |
+| `docs/{hu,en}/installation.md` | `:108` (a `.alespec-env/` mappa) | nem érintett — a `secret-exceptions.txt`-t nem említi (a leírása a telepített `.alespec-env/README.md`-ben, `P4`); mérve | — |
 | a többi `docs/` oldal | — | nem érintett — a `history` találatai (`conventions.md:88`, `centralized-ci.md:123`, `:151`, `:614`, `quality-gates.md:111`) a git-történetet jelentik, nem a fájlt; mérve | — |

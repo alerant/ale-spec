@@ -1,4 +1,4 @@
-# `list23.2` — A régi telepítés üzenete megnevezi a projektet; a tesztek nem írnak a valódi repóba: feladatlista és állapot
+# `list23.2` — A régi telepítés üzenete megnevezi a projektet; a tesztek nem írnak a valódi repóba; a privát kulcs commitja és a platform elutasítása: feladatlista és állapot
 
 > Az `improvements/improvement-cycles/improve-list23.2.md` tételeinek állapota. `[x]` = kész, `[ ]` = hátra van.
 > Branch: `improve-list23.2` (a `main` `481b282`-ről). A végrehajtás csak validálás után, a Felhasználó jelére indul.
@@ -7,12 +7,15 @@
 
 - [x] a kör felvéve (2026-10-14) a Felhasználó telepítési hibajelentéséből; a sorszám `23.2` a Felhasználó döntése
 - [x] mérve: a telepítő egy másik projektre futott (2.1); a `history`-t a tesztek felülírják (2.2); beragadt teszt-worktree-k (2.3)
+- [x] bővítve a #6-os issue-val (2026-10-14); a jelentés a mai `main`-nel összevetve: mind nyitott, plusz a PC3 rése (2.5)
+- [ ] a #6 „folyamatban” jelölése (`in-progress` címke, „felvéve” komment) — megerősítés után
 
 ## B. Specifikáció
 
 - [x] Q1 — a `history` csak interaktív célmappánál (`L23.2-D2`)
 - [x] Q2 — a T0 régi állapota `git archive`-ból (`L23.2-D4`)
 - [x] Q3 — előbb a `list23.1` beolvasztása, az ág a frissített `main`-ről
+- [x] Q4 — a #6 mind a három része (`L23.2-D6`–`L23.2-D9`)
 - [ ] validálás (`/asdev-validate-improvement improve-list23.2`)
 
 ## C. Végrehajtás
@@ -20,11 +23,13 @@
 - [ ] P1 — a projekt sora és az abszolút mappák a helper kimenetében (E1, E2)
 - [ ] P2 — a `history` csak interaktív célmappánál; `T1-096` bats + Pester (E3, E4)
 - [ ] P3 — a `golden_diff` `git archive`-ból (E5, E6)
-- [ ] P4 — a dokumentáció (hu + en) és a meta-prompt összefoglalója (E7, E8)
-- [ ] P5 — a záró teszt token nélkül, a Napló
+- [ ] P4 — a #6: a kivétel-ág (eredet), a platform elutasítása (PC2), a PC3 titok-védelme, a T0-eset (E9–E12)
+- [ ] P5 — a dokumentáció (hu + en) és a meta-prompt összefoglalója (E7, E8)
+- [ ] P6 — a záró teszt token nélkül, a Napló
 
 ## D. Beolvasztás
 
 - [ ] merge a `main`-be (a `can-merge` `--auto` feltételét a Felhasználó oldja fel, 6.1)
+- [ ] a #6 lezárása (`completed`, komment a merge-SHA-val, az `in-progress` címke le)
 - [ ] `chore: improvement-status`
 - [ ] release-döntés
