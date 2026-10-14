@@ -28,9 +28,32 @@ ciklusokhoz — új futásban MINDIG add meg a kör-mappát.
 
 Mit ellenőriz: a `conventions.md` `## Teszt-riportolás` szekciójának
 táblázatában DEKLARÁLT artefaktumok tényleg léteznek-e a megadott
-kör-mappában, és nem üresek-e. A táblázat a single source of truth (a
+kör-mappában, és nem üresek-e — de csak azokét a sorokét, amelyeknek a futtatási
+kategóriája EBBEN a körben lefutott. A táblázat a single source of truth (a
 00-project-setup a felhasználóval együtt tölti ki) — a script nem találgat eszközt,
 csak azt kéri számon, amit a projekt maga vállalt.
+
+FUTTATÁSI KATEGÓRIÁK — a tábla második oszlopa (`Futtatási kategóriák` / `Run
+categories`) soronként megmondja, mely futtatási kategóriák (a `## Teszt-futtatás`
+szótárának azonosítói, vesszővel; `*` = bármely kategória futása) állítják elő az
+artefaktumot. A lefutott kategóriákat a kör mappájának `results.json`-ja adja (a
+`run-tests.py` írja; `status` ≠ `NOT_RUN` — az `ENV` és az `ERROR` is lefutott). Egy
+sor csak akkor kötelező, ha a kategóriái közül legalább egy lefutott; a kihagyott sor
+egy tájékoztató sorban, okkal. Egy szűk kör (például a dev-teszt csak egy távoli
+kategóriával) így nem kér unit- vagy lefedettségi riportot, amelyet nem is állíthatott
+elő. Ha egyik sor sem kötelező → `exit 0`, okkal. `results.json` nélkül a futás
+bizonyítéka hiányzik → `exit 1`. A régi, kategória-oszlop nélküli tábla (négy oszlop),
+vagy egy üres kategória-cella → `exit 2`, a `/as-project-setup frissítés` paranccsal.
+
+MÁSOLAT — egy artefaktum nem bizonyíték, ha bájtra azonos egy MÁSIK fázis-mappa
+(a ciklus `implement/`, `validate/round-*`, `pr-validate/round-*`, `dev-test/` mappái
+közül nem a vizsgált, és nem a vizsgált mappa saját alkönyvtára) ugyanazon útvonalú
+artefaktumával, ÉS HTML-t tartalmaz: egyfájlos artefaktumnál a fájl `.html` / `.htm`,
+mappánál minden fájlja azonos, és van köztük HTML. Egy HTML-riport időbélyeget hordoz,
+a bájtra azonos HTML tehát kimásolt régi riport; egy determinisztikus szöveges riport
+(`lcov.info`, JUnit-XML) változatlan kódon jogosan is azonos lehet, ezért az nem bukás.
+A részleges egyezés (például az Allure közös `app.js`-e) sem bukás. A régi `mtime`-ú
+másolatot (`cp -p`) a frissesség-padló (TR7) fogja meg.
 
 Mikor hívd: csak TELJES körben. Könnyű körben (VD10) szándékosan nem fut
 minden tesztkategória, így a teljes tábla nem is teljesíthető — ott a kapu
@@ -42,10 +65,10 @@ A táblázat várt formája (a fejléc szövege nem számít, az OSZLOPSORREND i
 
   **Riport-generálás kötelező:** igen
 
-  | Teszt-kategória | Eszköz | Riport-generáló parancs | Artefaktum a kör-mappában |
-  |---|---|---|---|
-  | E2E | Playwright + Allure | `npm run e2e:report` | `allure-report.html` |
-  | Unit | Vitest | `npm run test:report` | `unit-report.html` |
+  | Teszt-kategória | Futtatási kategóriák | Eszköz | Riport-generáló parancs | Artefaktum a kör-mappában |
+  |---|---|---|---|---|
+  | E2E | ui, rest-e2e | Playwright + Allure | `npm run e2e:report` | `allure-report.html` |
+  | Unit | unit | Vitest | `npm run test:report` | `unit-report.html` |
 
 Az utolsó oszlop a vizsgált KÖR-MAPPÁHOZ képest relatív útvonal (fájl vagy
 mappa). A `-` / `N/A` / üres érték = nincs artefaktum ehhez a
@@ -94,11 +117,14 @@ szintjét is: ott csak `implement/`, `validate/`, `pr-validate/`, `dev-test/` é
 a `validate/` és a `pr-validate/` alatt pedig csak `round-NN/`. Bármi más útvonal-hiba (elrontott
 bázis), nem megőrzendő bizonyíték → exit 1, a mappa nevéből következtetett okkal.
 
-Kilépő kód: 0 = minden deklarált artefaktum megvan (vagy a kapu kihagyva)
-            1 = hiányzó vagy üres artefaktum, vagy idegen mappa a
-                `test-report/` alatt → a validálás NEM zárható PASS-ra
+Kilépő kód: 0 = minden kötelező artefaktum megvan (vagy a kapu kihagyva, vagy egyik
+                sor sem kötelező, mert a kategóriái nem futottak)
+            1 = hiányzó, üres vagy kimásolt (`MÁSOLAT`) artefaktum, hiányzó
+                `results.json`, vagy idegen mappa a `test-report/` alatt → a kör
+                NEM zárható PASS-ra
             2 = használati hiba (nem létező conventions.md / ciklusmappa,
-                vagy hiányzó `## Teszt-riportolás` szekció)
+                hiányzó `## Teszt-riportolás` szekció, régi — kategória-oszlop
+                nélküli — tábla)
 """
 import argparse
 import json
@@ -159,8 +185,10 @@ def extract_section(text):
 
 
 def parse_rows(section_lines):
-    """A táblázat adatsorai → [(kategória, eszköz, parancs, artefaktum), ...].
-    A fejlécsort és az elválasztó sort kihagyja."""
+    """A táblázat adatsorai → [(kategória, futtatási kategóriák, eszköz, parancs,
+    artefaktum), ...] — az artefaktum mindig az utolsó elem. A fejlécsort és az elválasztó
+    sort kihagyja. A régi, négyoszlopos táblánál a futtatási kategóriák helyén `None` áll
+    (`table_is_old`)."""
     rows = []
     seen_separator = False
     for line in section_lines:
@@ -175,8 +203,99 @@ def parse_rows(section_lines):
         cells = [c.strip().strip("`").strip() for c in s.strip("|").split("|")]
         if len(cells) < 4:
             continue
-        rows.append((cells[0], cells[1], cells[2], cells[-1]))
+        if len(cells) == 4:
+            rows.append((cells[0], None, cells[1], cells[2], cells[-1]))
+        else:
+            rows.append((cells[0], cells[1], cells[2], cells[3], cells[-1]))
     return rows
+
+
+def run_categories(cell):
+    """A `Futtatási kategóriák` cella → kisbetűs azonosítók halmaza (`*` = bármely), vagy
+    None, ha a cella üres."""
+    if cell is None:
+        return None
+    parts = {w.strip().strip("`").lower() for w in re.split(r"[,;\s]+", cell) if w.strip().strip("`")}
+    parts -= {"-", "–", "—"}
+    return parts or None
+
+
+def table_is_old(rows):
+    """Igaz, ha a tábla régi alakú: nincs `Futtatási kategóriák` oszlop, vagy egy sorban
+    üres a cellája."""
+    return any(run_categories(r[1]) is None for r in rows)
+
+
+def ran_categories(results_dir):
+    """A kör `results.json`-jából a lefutott kategóriák (`status` ≠ `NOT_RUN`), kisbetűvel —
+    vagy None, ha nincs (olvasható) `results.json`."""
+    try:
+        data = json.loads((results_dir / "results.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    return {(e.get("kategoria") or "").strip().lower() for e in data.get("results", [])
+            if e.get("status") != "NOT_RUN" and (e.get("kategoria") or "").strip()}
+
+
+def row_required(cats, ran):
+    """Kötelező-e a sor: a kategóriái közül legalább egy lefutott (`*` → bármely)."""
+    if "*" in cats:
+        return bool(ran)
+    return bool(cats & ran)
+
+
+HTML_SUFFIXES = {".html", ".htm"}
+
+
+def phase_dirs(cycle):
+    """A ciklus fázis-mappái, amelyekkel a `MÁSOLAT`-próba összevet."""
+    root = cycle / "test-report"
+    dirs = [root / "implement", root / "dev-test"]
+    for folder in ("validate", "pr-validate"):
+        if (root / folder).is_dir():
+            dirs += sorted(d for d in (root / folder).iterdir() if d.is_dir() and ROUND_DIR_RE.match(d.name))
+    return [d for d in dirs if d.is_dir()]
+
+
+def _same_bytes(a, b):
+    import filecmp
+    try:
+        return a.stat().st_size == b.stat().st_size and filecmp.cmp(a, b, shallow=False)
+    except OSError:
+        return False
+
+
+def is_copy(target, other):
+    """Igaz, ha a `target` artefaktum a másik mappa `other` artefaktumának bájtra azonos,
+    HTML-t hordozó másolata (fájl: `.html` / `.htm`; mappa: minden fájlja azonos, és van
+    köztük HTML)."""
+    if target.is_file():
+        return (target.suffix.lower() in HTML_SUFFIXES and other.is_file()
+                and _same_bytes(target, other))
+    if not (target.is_dir() and other.is_dir()):
+        return False
+    mine = {p.relative_to(target): p for p in target.rglob("*") if p.is_file()}
+    theirs = {p.relative_to(other): p for p in other.rglob("*") if p.is_file()}
+    if not mine or set(mine) != set(theirs):
+        return False
+    if not any(k.suffix.lower() in HTML_SUFFIXES for k in mine):
+        return False
+    return all(_same_bytes(mine[k], theirs[k]) for k in mine)
+
+
+def copy_source(cycle, report_dir, rel):
+    """A másik fázis-mappa artefaktuma, amelynek a vizsgált artefaktum a másolata — vagy None.
+    A vizsgált mappa saját alkönyvtárai (pl. `dev-test/round-NN/`) nem számítanak."""
+    here = report_dir.resolve()
+    target = report_dir / rel
+    for d in phase_dirs(cycle):
+        r = d.resolve()
+        if r == here or here in r.parents:
+            continue
+        other = d / rel
+        if other.exists() and is_copy(target, other):
+            return other
+    return None
 
 
 def parse_phases(section_lines):
@@ -487,22 +606,44 @@ def main():
     if not rows:
         print(ui("rg_no_table", p_SEC_REPORTING=_SEC_REPORTING, p_F_REQUIRED=_F_REQUIRED), file=sys.stderr)
         return 2
+    if table_is_old(rows):
+        print(ui("rg_old_table", p_SEC_REPORTING=_SEC_REPORTING, conv=conv), file=sys.stderr)
+        return 2
 
     report_dir = cycle / args.report_subdir
     print(ui("rg_title", report_dir=report_dir))
+    # A lefutott kategóriák a kör saját mappájából (a lapos, régi alapnál is a megadott
+    # kör-mappából, nem a `test-report/` gyökeréből).
+    results_dir = cycle / subdir
+    ran = ran_categories(results_dir)
+    if ran is None:
+        print(ui("rg_no_results", path=results_dir / "results.json"))
+        return 1
+    print(ui("rg_ran", cats=", ".join(sorted(ran)) or "—"))
     since, since_from = round_reference_time(report_dir)
     if since is None:
         print(ui("rg_freshness_skipped"))
     else:
         print(ui("rg_freshness_floor", since_from=since_from, v1=datetime.fromtimestamp(since).strftime('%Y-%m-%d %H:%M')))
     failures = []
-    checked = 0
-    for kategoria, eszkoz, _parancs, artefakt in rows:
+    checked = declared = 0
+    for kategoria, futtatasi, eszkoz, _parancs, artefakt in rows:
         if artefakt.lower() in EMPTY_VALUES:
             print(ui("rg_no_artifact", kategoria=kategoria, eszkoz=eszkoz))
             continue
+        declared += 1
+        cats = run_categories(futtatasi)
+        if not row_required(cats, ran):
+            print(ui("rg_row_skipped", kategoria=kategoria, eszkoz=eszkoz, cats=", ".join(sorted(cats))))
+            continue
         checked += 1
         ok, msg = check_artifact(report_dir, artefakt, since=since)
+        if ok:
+            source = copy_source(cycle, report_dir, artefakt)
+            if source is not None:
+                print(ui("rg_copy", kategoria=kategoria, eszkoz=eszkoz, artefakt=artefakt, other=source))
+                failures.append((kategoria, eszkoz, ui("rg_copy_short", artefakt=artefakt)))
+                continue
         print(f"  - {kategoria} ({eszkoz}): {msg}")
         if not ok:
             failures.append((kategoria, eszkoz, artefakt))
@@ -521,7 +662,7 @@ def main():
     for w in snap_warn:
         print(f"  ⚠ {w}")
 
-    if not checked:
+    if not declared:
         print(ui("rg_all_empty", p_F_REQUIRED=_F_REQUIRED), file=sys.stderr)
         return 2
 
@@ -541,6 +682,9 @@ def main():
     if layout:
         return 1
 
+    if not checked:
+        print(ui("rg_none_required", cats=", ".join(sorted(ran)) or "—"))
+        return 0
     print(ui("rg_ok", checked=checked))
     return 0
 

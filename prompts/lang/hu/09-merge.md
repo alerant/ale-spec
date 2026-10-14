@@ -12,7 +12,7 @@
 > *"A validálás és a review tiszta (07), a doc-sync kapu zöld. Készen állok a merge-re a `<szolgáltató>` stratégia szerint (`feature/cycle-NN-<cycle-name>` → `<target branch>`). Végrehajthatom?"*
 
 <!-- ANCHOR:zaro-uzenet -->
-> *"A validálás és a kódreview a 07-ben sikeres volt, a doc-sync kapu zöld, és a ciklust lezártam a `conventions.md` Merge stratégiája szerint (`<lokális beolvasztás: squash | merge commit | rebase — a Merge típusa szerint` / `PR létrehozva>`). A ciklus sikeresen lezárult, és a `<X.Y.Z>` verziót állította elő (`VERSION`)."*
+> *"A validálás és a kódreview a 07-ben sikeres volt, a doc-sync kapu zöld, és a ciklust lezártam a `conventions.md` Merge stratégiája szerint (`<lokális beolvasztás: squash | merge commit | rebase — a Merge típusa szerint` / `PR létrehozva>`). A ciklus sikeresen lezárult, és a `<X.Y.Z>` verziót állította elő (`VERSION`). A fő ág-ellenőrzés: `<nem mozdult | csak más ciklusok — <PRE>..<HEAD>>`."*
 
 Utána a `phase-close.py` kimenete, **szó szerint** — a következő lépést a script a roadmapból választja (van-e következő, még nyitott ciklus):
 
@@ -55,6 +55,10 @@ _Ha a script nem futtatható, a farok kézzel, ugyanebben a sorrendben — a par
 | **Parancs** | `<a build és deploy parancs szó szerint>` |
 | **Mikor** | `<ÉÉÉÉ-HH-NN ÓÓ:PP>` |
 | **Kilépő kód** | `<0 vagy a hiba kódja>` — a teljes kimenet: `deploy.log` |
+
+## Fő ág-ellenőrzés
+
+- **Ág:** `<nem mozdult | csak más ciklusok — <PRE>..<HEAD>>` _(a fő branch behozása a deploy előtt; a visszaküldés a 07-re / 08-ra megállás, akkor ez a napló nem készül)_
 
 ## Health-check
 

@@ -1287,8 +1287,10 @@ def _has_heading(text, title):
 _FORMAT_LABELS = ("Konvenciók formátuma", "Conventions format")
 # A mai `conventions.md` formátuma (a jelölő értéke). A jelölő mondja meg, melyik alak áll a
 # fájlban, ha egy kapu által olvasott szerkezet jelentése változik: `3` — a két Sonar-mező
-# (`Sonar mode in cycle`, `Sonar mode in CI`) a régi `Sonar mode` / `Sonar in CI` helyén.
-CONVENTIONS_FORMAT = 3
+# (`Sonar mode in cycle`, `Sonar mode in CI`) a régi `Sonar mode` / `Sonar in CI` helyén; `4` — a
+# `## Teszt-riportolás` tábla `Futtatási kategóriák` oszlopa (a riport-kapu csak a lefutott
+# kategóriák sorait kéri számon).
+CONVENTIONS_FORMAT = 4
 
 
 def format_marker(conventions_text):

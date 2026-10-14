@@ -154,6 +154,8 @@ _A parancsban **szándékosan nincs `$( )` behelyettesítés**: a `HEAD..origin/
 
 **Ne kérj engedélyt a behozásra külön** (a ciklus saját ágán dolgozol, ez nem destruktív) — de a `07`/`08` visszairányítást **mindig jelezd**, mert az fázisváltás.
 
+**Az ág kimondva — a bizonyíték-sor.** Egy sorban rögzíted, melyik ág futott: `nem mozdult` (üres lista) · `csak más ciklusok` (a behozott tartománnyal: `<PRE>..<HEAD>`) · `visszaküldve a 07-re` / `visszaküldve a 08-ra` (a behozott tartománnyal). A `nem mozdult` és a `csak más ciklusok` sora a deploy naplójába (`deploy-log.md`, a *Fő ág-ellenőrzés* rész, ha van deploy) és a záró üzenetbe kerül; a visszaküldés **STOP** a deploy előtt (`deploy-log.md` ilyenkor nem készül), ezért annak sora — a behozott tartománnyal és a paranccsal — a STOP-üzenetbe. Így utólag is látszik, a dev-teszt és a beolvasztás milyen alapon futott.
+
 ## 2/b. Verzió-léptetés — a deploy ELŐTT
 
 A ciklus pontosan **egy** verziót termel. A léptetés a fő branch behozása **után**, a deploy **előtt** történik — így a teszt-környezetre az a verzió kerül, ami landol, és a csomag címkéje a léptetett `VERSION`. **Egyetlen script-hívás**:
@@ -262,7 +264,7 @@ python3 <platform-scripts-mappa>/report-gate-check.py \
   --report-subdir test-report/dev-test
 ```
 
-A kapu akkor kéri számon a `conventions.md` TR3 táblájának artefaktumait, ha a `**<field:f_report_phases>:**` mező felsorolja a `<status:phase_dev_test>` fázist (különben kihagyja magát). Bukás (hiányzó vagy elavult artefaktum) → *A dev-teszt bukása*.
+A kapu akkor kéri számon a `conventions.md` TR3 táblájának artefaktumait, ha a `**<field:f_report_phases>:**` mező felsorolja a `<status:phase_dev_test>` fázist (különben kihagyja magát) — és csak azokat a sorokat, amelyek `Futtatási kategóriák` oszlopa a dev-tesztben lefutott kategóriát nevez meg (a mappa `results.json`-ja szerint; egy csak távoli kategóriát futtató dev-teszt után a unit- és a lefedettségi sor kihagyva, okkal). Ha a kapu egy riportot hiányol, a sor riport-generáló parancsát futtasd le úgy, hogy a kimenete a `test-report/dev-test/` mappába kerüljön — **másik kör vagy fázis riportját nem másolod át**: az nem a dev-teszt bizonyítéka, és a kapu a bájtra azonos HTML-riportot `MÁSOLAT`-ként elutasítja. Bukás (hiányzó, elavult vagy kimásolt artefaktum) → *A dev-teszt bukása*.
 
 Zöld dev-teszt után (ha a deploy nem maradt ki) **a sikeres deploy nyoma** a `.alespec-env/deploy.env`-be kerül (a `conventions.md`-be nem — az ember által szerkesztett szabály, állapotot nem tart), és a ciklus ágán commitolod a bizonyítékkal együtt:
 

@@ -12,7 +12,7 @@
 > *"Validation and review are clean (07), the doc-sync gate is green. I am ready to merge according to the `<provider>` strategy (`feature/cycle-NN-<cycle-name>` → `<target branch>`). May I proceed?"*
 
 <!-- ANCHOR:zaro-uzenet -->
-> *"Validation and code review succeeded in 07, the doc-sync gate is green, and I closed the cycle according to the Merge strategy in `conventions.md` (`<local merge: squash | merge commit | rebase — by the Merge type` / `PR created>`). The cycle closed successfully, and it produced version `<X.Y.Z>` (`VERSION`)."*
+> *"Validation and code review succeeded in 07, the doc-sync gate is green, and I closed the cycle according to the Merge strategy in `conventions.md` (`<local merge: squash | merge commit | rebase — by the Merge type` / `PR created>`). The cycle closed successfully, and it produced version `<X.Y.Z>` (`VERSION`). The main-branch check: `<not moved | only other cycles — <PRE>..<HEAD>>`."*
 
 Then the output of `phase-close.py`, **verbatim** — the script chooses the next step from the roadmap (is there a next, still open cycle):
 
@@ -55,6 +55,10 @@ _If the script cannot run, the tail by hand, in the same order — ONE command a
 | **Command** | `<the build and deploy command, verbatim>` |
 | **When** | `<YYYY-MM-DD HH:MM>` |
 | **Exit code** | `<0 or the error code>` — the full output: `deploy.log` |
+
+## Main-branch check
+
+- **Branch:** `<not moved | only other cycles — <PRE>..<HEAD>>` _(bringing in the main branch before the deploy; sending back to 07 / 08 is a stop, then this log is not made)_
 
 ## Health check
 
