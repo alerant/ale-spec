@@ -63,5 +63,5 @@
 ## D. Beolvasztás
 
 - [x] merge a `main`-be (a `can-merge` `--auto` feltételét a Felhasználó feloldotta, 6.1; zöld token nélküli futás: `20261014T001226Z-dev`)
-- [ ] `chore: improvement-status`
-- [ ] release-döntés
+- [x] `chore: improvement-status`
+- [x] release-döntés — nincs kiadás (a Felhasználó döntése, 2026-10-14)
