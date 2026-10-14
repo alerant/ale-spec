@@ -28,3 +28,6 @@
 - olyan skill, ami régi kódot kutat a spec és a plan fázisban? 
 - proejet alatt állítani az effort és modell ajánlásokat és szintet. 
 - drasztikus ocsósítás minden paltformra. 
+
+
+- bug-report jöhessen github vagy jira issue-bol.. 
