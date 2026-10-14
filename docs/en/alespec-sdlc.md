@@ -182,10 +182,13 @@ conversation, and a `/clear` eats it.
 
 **It judges.** After the reproduction and before the routing a research subagent (`as-researcher`) looks for the suspect code path, and for whether the spec, the docs, a test or an earlier bug report describes the observed behavior. From this the skill gives a verdict — `real bug`, `expected behavior` or `duplicate` —, with a severity (`blocker` · `high` · `medium` · `low`); the verdict is a recommendation, the user may override it. **On a "not a bug" verdict** there is no routing and no suspension: in a running cycle the bug report is committed into the `bugfix-XX/` folder with the `Closed — not a bug` status (the phases do not read it), without a running cycle only the reasoned answer is made.
 
-**It routes.** For a real bug it recommends based on where the running cycle stands — the question shows the severity too, from which one can decide whether suspending the running cycle is worth it; either option can always be chosen:
+**It finds the running cycle.** The running cycle is the cycle of the current branch; if you stand on the main branch, the skill also finds a cycle open on another branch (`cycle-open.py --list-open`: the cycle branches not merged into the main branch, the suspended ones are not active) — with one active cycle it switches to its branch with a clean working tree, with several it asks which one is running.
+
+**It routes.** For a real bug it recommends on two aspects: the phase of the running cycle, and whether the bug belongs to the running cycle (the affected cycle is the running one, or the suspect code path falls among the planned changes of the running cycle). For a bug of an earlier, released cycle the recommendation is the separate bugfix cycle even during planning — in the running one the fix would ship together with the feature, without a `PATCH` step. The question shows the severity too, from which one can decide whether suspending the running cycle is worth it; either option can always be chosen. For the separate cycle it recommends a flow too: `quick-flow` for a small fix confined to one component, the full flow if it touches several components or changes the behavior as the spec states it:
 
 | Where the running cycle is | The recommendation |
 |---|---|
+| Open, the spec has not started yet (after `01`) | Make the fix **part of the running cycle** (`02` reads it as an input) |
 | Still in planning (`02`/`03`/`04`) | Make the fix **part of the running cycle** |
 | Past planning (`05`–`09`) | A **separate bugfix cycle** that logically precedes the running one |
 

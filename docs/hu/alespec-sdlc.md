@@ -176,10 +176,13 @@ kell, mert a hibaanyag egyébként a beszélgetésben marad, és egy `/clear` me
 
 **Ítél.** A repró után és az irányítás előtt egy kutató subagent (`as-researcher`) megkeresi a gyanús kódutat, és azt, hogy a spec, a doksi, egy teszt vagy egy korábbi hibajegy leírja-e a tapasztalt viselkedést. Ebből a skill ítéletet mond — `valódi hiba`, `elvárt viselkedés` vagy `duplikátum` —, súlyossággal (`blokkoló` · `magas` · `közepes` · `alacsony`); az ítélet ajánlás, a felhasználó felülbírálhatja. **„Nem hiba” ítéletnél** nincs irányítás és nincs felfüggesztés: futó ciklusban a hibajegy `Lezárva — nem hiba` státusszal commitolódik a `bugfix-XX/` mappába (a fázisok nem olvassák be), futó ciklus nélkül csak az indokolt válasz készül.
 
-**Irányít.** Valódi hibánál a futó ciklus fázisa alapján ajánl — a kérdésben a súlyosság is látszik, ebből dönthető el, megéri-e felfüggeszteni a futó ciklust; bármikor bármelyik választható:
+**Megkeresi a futó ciklust.** A futó ciklus a mostani ág ciklusa; ha a fő ágon állsz, a skill a többi ágon nyitott ciklust is megtalálja (`cycle-open.py --list-open`: a fő ágba be nem olvasztott ciklus-ágak, a felfüggesztettek nem aktívak) — egy aktív ciklusnál tiszta munkafával átvált az ágára, többnél megkérdezi, melyik a futó.
+
+**Irányít.** Valódi hibánál két szempont alapján ajánl: a futó ciklus fázisa, és hogy a hiba a futó ciklusé-e (az érintett ciklus a futó, vagy a gyanús kódút a futó ciklus tervezett változásai közé esik). Egy korábbi, kiadott ciklus hibájánál az ajánlás a tervezés alatt is a külön hibajavító ciklus — a futóban a javítás a funkcióval együtt, `PATCH`-lépés nélkül menne ki. A kérdésben a súlyosság is látszik, ebből dönthető el, megéri-e felfüggeszteni a futó ciklust; bármikor bármelyik választható. A külön ciklusnál a flow-ra is ajánl: `quick-flow` a kicsi, egy komponensre szorítkozó javításra, teljes flow, ha több komponenst érint, vagy a spec szerinti viselkedést változtatja:
 
 | A futó ciklus hol tart | Az ajánlás |
 |---|---|
+| Nyitva, a spec még nem indult (a `01` után) | A bugfix legyen a **futó ciklus része** (a `02` bemenetként olvassa) |
 | Még a tervezési fázisban (`02`/`03`/`04`) | A bugfix legyen a **futó ciklus része** |
 | Már túl a tervezésen (`05`–`09`) | **Külön hibajavító ciklus**, ami logikailag megelőzi a futót |
 
