@@ -99,6 +99,18 @@ alespec/review-and-test-runner    ✓ / ✗
 
 > **The CI round is a FORMAL safety gate, not the primary quality gate.** The same validation has already run on the developer's machine, and `PASS` can only be given from a green full round. If the cycle branch was in sync with the fresh main branch before the local validation, the CI round finds nothing new — so under normal circumstances it **neither fixes nor fails**. It guards against the cases where the developer did not run the validation, wrote the report clean by hand, or the main branch moved on in the meantime and the code brought in gives a different result. If it nevertheless has to fix something, that shows the local validation was incomplete. Details: [The self-healing loops](self-healing-loops.md).
 
+### The three CI scripts
+
+The installer puts three scripts into the `.ci/` folder of the project; the pipeline calls only two of them directly.
+
+| script | what it does | who calls it |
+|---|---|---|
+| `ci-run-review-merge.sh` | the **entry point of the PR round**: from the PR to the merge, with every check, the evidence, the status check and the failure branch | the pipeline, on every PR event |
+| `ci-run-skill.sh` | the **adapter of one skill**: it runs a skill (in the PR round `as-validate`) with the agent wired in at installation, and takes the verdict from the deterministic gates, not from the agent | `ci-run-review-merge.sh` (the validation, the cycle resolution); the pipeline only for `--selftest` and `--resolve-cycle` |
+| `ci-status.sh` | the **machine status check** `alespec/review-and-test-runner` on a commit, through the provider's API | `ci-run-review-merge.sh` (idempotency, green check, failure branch); the pipeline's `always()` branch |
+
+The call chain: the pipeline → `ci-run-review-merge.sh` → `ci-run-skill.sh` and `ci-status.sh`; and if the main script died, the pipeline's `always()` branch → `ci-status.sh failure --only-if-missing`. All three read the same environment; a variable shared by several scripts is described once, in the table of `ci-run-review-merge.sh`.
+
 ### How `ci-run-review-merge.sh` works inside
 
 The **single entry point** of the PR round. Its contract in one sentence: *starting from the PR it carries the cycle end through — bringing in the main branch, the validation with a fix loop, evidence, status check, merge — and wherever it stops it **notifies, leaves a trace, and stops**.*
@@ -115,6 +127,46 @@ The **single entry point** of the PR round. Its contract in one sentence: *start
            *-questions.md, a recurring error, the failure of another cycle; the
            gate of the generated documentation; a missing precondition)
 ```
+
+#### Parameters and environment variables
+
+**Switches.**
+
+| switch | what it does | default | example |
+|---|---|---|---|
+| `--cycle <path>` | the folder of the cycle to close | resolved from the diff of the PR (`ci-run-skill.sh --resolve-cycle`: exactly one `specs/cycle-*/` folder may change) | `--cycle specs/cycle-07-login` |
+| `--dry-run` | runs the setup checks and every precondition, prints the plan and the current skip condition, then exits — no agent, no push, no status check | off | `--local --dry-run` |
+| `--local` | the same round from the developer's machine, with the machine's own `gh` and agent logins instead of the tokens (see the *Local mode* table under [Secrets](#secrets)) — and with two extra guards: a clean working tree and a branch that is not ahead of origin | off (the CI run) | `--local` |
+| `-h`, `--help` | prints the usage | — | exit `2` |
+
+**Environment variables.** "From the runner" means the value the pipeline sets in the `env:` block of the job (the sample pipelines hold all of them); under `--local` most of them are derived from the machine.
+
+| variable | what it is for | required | default | where it comes from (GitHub · Azure · `--local`) |
+|---|---|---|---|---|
+| *identifying the PR* | | | | |
+| `AS_BASE_REF` | the target branch of the PR — the main branch brought in, the base of the cycle resolution | no | `origin/HEAD`, then `main` | `github.base_ref` · `System.PullRequest.TargetBranch` · the base branch of the PR from `gh pr view` |
+| `AS_HEAD_REF` | the source branch of the PR — the checkout, the evidence push, the status check | on a detached HEAD | the current branch | `github.head_ref` · `System.PullRequest.SourceBranch` · the current branch |
+| `AS_HEAD_SHA` | the source commit at the trigger — if the branch has moved on since, the run says so and evaluates the newer state | no | — | `github.event.pull_request.head.sha` · `System.PullRequest.SourceCommitId` · — |
+| `AS_PR_ID` | the number of the PR — the PR comment, the merge, the PR analysis of Sonar | **on Azure**, and for `Sonar mode in CI: remote` | on GitHub found by the pair of branches (`gh pr list`) | `github.event.pull_request.number` · `System.PullRequest.PullRequestId` · `gh pr list` |
+| `AS_PR_FROM_FORK` | `true` / `false` — a PR from a fork: the validation runs without fixing, no push, comment or merge | no | from the runner | the GitHub event file · `SYSTEM_PULLREQUEST_ISFORK` · `false` |
+| `AS_PROVIDER` | `github` / `azure` | no | from the runner: `TF_BUILD` → azure, `GITHUB_ACTIONS` → github, else `gh` + token → github | the runner · the runner · `github` if `gh` is installed |
+| *secrets* | | | | |
+| `GH_TOKEN` / `GITHUB_TOKEN`, `SYSTEM_ACCESSTOKEN`, the agent key (`ANTHROPIC_API_KEY` / `CLAUDE_CODE_OAUTH_TOKEN`, `CURSOR_API_KEY`, `GEMINI_API_KEY`), the variable named by `Notification secret (env var)`, `SONAR_TOKEN` | the provider, the agent, the notification, Sonar | by the provider and the agent | — | see the table of [Secrets](#secrets) and its *Local mode* table |
+| *Sonar* | | | | |
+| `SONAR_HOST_URL`, `SONAR_PROJECT_KEY`, `SONAR_ORGANIZATION` | the server of `Sonar mode in CI: remote` — read **only from the environment** in the CI | with `remote` (the organization if the server asks for it) | — | CI variables (`vars.*`) · pipeline variables · on the developer's machine the cycle field decides, from `.alespec-env/` |
+| `AS_SONAR_SCAN_CMD` | gone: a value that is still set gets a warning and does not run — the scanner command is a row of the static checks list | — | — | — |
+| *the agent* | | | | |
+| `AS_CI_ALLOWED_COMMANDS` · `AS_CI_ALLOWED_TOOLS` | the project's own commands on the allowlist of the agent (`antigravity` in `rules` mode · `claude-code`) — read by `ci-run-skill.sh` | no | — | the `env:` block of the job |
+| *overrides* | | | | |
+| `AS_PROJECT_ROOT` | the root of the project | no | the parent folder of `.ci/` | — |
+| `AS_SCRIPTS_DIR` | the folder of the gate scripts | no | found by the agent wired in (`.claude/scripts`, `.agents/scripts`, …) | — |
+| `AS_CONVENTIONS` | the path of `conventions.md` | no | `conventions.md` | — |
+| `AS_PYTHON` | the Python interpreter | no | `python3` | — |
+| `AS_VALIDATE_TIMEOUT` | the time limit of the whole validation, in seconds — keep the job timeout larger | no | `10800` (3 hours) | the `env:` block of the job |
+| `AS_MERGE_WAIT` | how long the merge step waits for the provider's mergeability, in seconds | no | `60` | — |
+| `AS_CI_GIT_NAME` · `AS_CI_GIT_EMAIL` | the author of the CI's commits (merge, evidence, roadmap) | no | `alespec CI` · `alespec-ci@users.noreply.github.com` | — |
+
+Two variables are set by the entry point itself, not by hand: `AS_SONAR_SCOPE` (`ci` in the CI, `cycle` under `--local` — the Sonar scripts know from it which field applies) and `AS_ENV_FROM_FILES` (which variable names came from the project's files). The secret store and the `--local` logins are not copied here: their tables are under [Secrets](#secrets). Where this reference and the header block of the script differ, the code decides.
 
 **The steps.** The log and the error messages of the script refer to the steps by short step identifiers ([Troubleshooting](troubleshooting.md#glossary) lists the step identifiers seen in the CI log); the diagram below carries them too. What each step does:
 
@@ -149,8 +201,9 @@ flowchart TD
 
     subgraph PREP ["<b>① SETUP</b>"]
         CE12["<b>CE1–CE2</b> · TAKING OVER the pipeline's checkout and<br/>the installed framework<br/><i>source branch · full history · .ci/ in place</i>"]:::step
+        CEPRE["<b>CE-PRE</b> · preconditions<br/><i>the format of conventions.md · tokens and keys ·<br/>Sonar · hook · notification · push probe</i>"]:::gate
         CE9{"<b>CE9</b> · is there already a green<br/>check on this commit?"}:::gate
-        CE12 --> CE9
+        CE12 --> CEPRE --> CE9
     end
 
     subgraph MRG ["<b>② BRINGING IN THE MAIN BRANCH</b>"]
@@ -183,6 +236,7 @@ flowchart TD
     SKIP(["jump to <b>CE8</b><br/><i>the round has already run</i>"]):::out
 
     START --> PREP
+    CEPRE -- "missing" --> E2PRE(["<b>exit 2</b><br/>the agent does not start"]):::out
     CE9 -- "no" --> MRG
     CE9 -- "yes (re-run)" --> SKIP
     CE4B --> SK
@@ -207,6 +261,104 @@ flowchart TD
 - **"waiting for approval" is also `exit 0`** — every machine gate is green, there is no error;
 - **the setup does not do, it checks** — cloning and installing belong to the pipeline.
 
+#### Step by step
+
+The overview above shows the four stages; the diagram below follows `main()` of the script, function by function — every check, every exit and every way into the failure branch. Dotted arrows lead into the failure branch; an exit that does not go through it (a setup error, a missing precondition) is drawn directly.
+
+```mermaid
+flowchart TD
+    classDef step  fill:#e0f2fe,stroke:#2563eb,color:#1e293b;
+    classDef agent fill:#f3e8ff,stroke:#8b5cf6,color:#1e293b;
+    classDef gate  fill:#fef3c7,stroke:#d97706,color:#1e293b;
+    classDef fail  fill:#ffedd5,stroke:#ea580c,color:#7c2d12;
+    classDef out   fill:#f1f5f9,stroke:#64748b,color:#1e293b;
+
+    ARGS["<b>arguments</b><br/><i>--cycle · --dry-run · --local · -h → exit 2</i><br/>AS_SONAR_SCOPE = ci, or cycle under --local"]:::step
+    SEC["<b>load_secrets</b><br/><i>env var → .alespec-secrets/ → .alespec-env/</i><br/>the old secrets/ layout → exit 2"]:::step
+    CE1["<b>CE1</b> · ce1_workspace<br/><i>a git work tree with full history · AS_HEAD_REF or the current branch ·<br/>checkout of the remote source branch · AS_HEAD_SHA compared</i>"]:::step
+    LG{"--local?"}:::gate
+    LGUARD["<b>ce1_local_guard</b><br/><i>no uncommitted tracked change ·<br/>the local branch is not ahead of origin</i>"]:::gate
+    CE2["<b>CE2</b> · ce2_install<br/><i>.ci/ci-run-skill.sh · .ci/ci-status.sh · the scripts folder ·<br/>the gate scripts · conventions.md</i>"]:::step
+    BASE["<b>the target branch</b><br/><i>AS_BASE_REF → gh pr view under --local →<br/>origin/HEAD → main</i>"]:::step
+    CYC["<b>resolve_cycle</b><br/><i>--cycle, or ci-run-skill.sh --resolve-cycle</i>"]:::step
+    FORK["<b>detect_fork</b><br/><i>AS_PR_FROM_FORK → SYSTEM_PULLREQUEST_ISFORK →<br/>the GitHub event file</i>"]:::step
+    subgraph PRE ["<b>CE-PRE</b> · ce_pre — every check runs, a failed one is marked ✗"]
+        P1["① the format marker of conventions.md<br/><i>main-ahead-check.py --format-only</i>"]:::gate
+        P2["② an undecided field (Review and merge, notification)<br/>③ PR submission: yes"]:::gate
+        P3["④ the provider and its token<br/><i>GH_TOKEN · on Azure SYSTEM_ACCESSTOKEN + AS_PR_ID ·<br/>under --local gh auth token</i>"]:::gate
+        P4["⑤ the key of the agent<br/><i>ANTHROPIC_API_KEY · CURSOR_API_KEY · GEMINI_API_KEY or the token file ·<br/>under --local claude auth status / agy models</i>"]:::gate
+        P5["⑥ the static checks list<br/>⑦ Sonar by the effective mode<br/><i>sonar_common.py effective-mode · ensure-local · check · reachable</i>"]:::gate
+        P6["⑧ the trial deploy hook <i>(run-tests.py --deploy-state)</i><br/>⑨ the notification probe <i>(notify.py --dry-run)</i><br/>⑩ the push probe <i>(git push --dry-run; not on a fork)</i>"]:::gate
+        P1 --> P2 --> P3 --> P4 --> P5 --> P6
+    end
+    PREOK{"every precondition<br/>present?"}:::gate
+    DRY{"--dry-run?"}:::gate
+    PLAN(["the plan and the skip condition<br/><b>exit 0</b>"]):::out
+    CE9{"<b>CE9</b> · ce9_state<br/><i>ci-status.sh --query on the head SHA</i>"}:::gate
+    CE4["<b>CE4</b> · ce4_merge_base<br/><i>git merge of the target branch · a roadmap conflict →<br/>roadmap-merge.py · another conflict → pr-round.py describe</i>"]:::step
+    CE4B["<b>CE4/b</b> · ce4b_version_bump<br/><i>version-bump.py</i>"]:::step
+    subgraph VAL ["<b>CE5</b> · ce5_validate"]
+        SKIP{"skip_decision<br/><i>pr-round.py skip</i>"}:::gate
+        SNAP["write-scope-check.py --snapshot"]:::step
+        RUN["<b>ci-run-skill.sh as-validate --folder pr-validate</b><br/><i>under timeout AS_VALIDATE_TIMEOUT · --no-fix on a fork</i>"]:::agent
+        VERD{"pr-round.py verdict<br/>green?"}:::gate
+        SCOPE{"write-scope-check.py --compare<br/>inside the scope?"}:::gate
+        DOCS{"ce5_docs_gate<br/><i>after a fix: ds22-gate-check.py</i>"}:::gate
+        SKIP -- "no" --> SNAP --> RUN --> VERD
+        VERD -- "yes" --> SCOPE
+        SCOPE -- "yes" --> DOCS
+    end
+    CE6["<b>CE6</b> · secrets-check.py · cycle-status.py --write ·<br/>push_evidence <i>(commit + push to the source branch)</i>"]:::step
+    PUSHED{"pushed?"}:::gate
+    MOVED{"has the source branch<br/>moved on meanwhile?"}:::gate
+    NOTE["after a fix: pr_comment + notify info"]:::step
+    CE7["<b>CE7</b> · ci-status.sh success --sha HEAD"]:::step
+    CE7B["<b>CE7/b</b> · ce7b_close_roadmap<br/><i>roadmap-close.py · commit + push · ci-status.sh success</i>"]:::step
+    CE8{"<b>CE8</b> · ce8_merge<br/><i>gh pr view: state and mergeability · AS_MERGE_WAIT ·<br/>gh pr merge --match-head-commit · Azure: exit 2</i>"}:::gate
+    FAIL["<b>CE-FAIL</b> · ce_fail<br/>version-bump.py --restore · the evidence pushed ·<br/>ci-status.sh failure · pr_comment · notify fail"]:::fail
+    TERM["<b>on_term</b><br/><i>TERM or INT during the run</i>"]:::fail
+    E0(["<b>exit 0</b><br/>merged · waiting for approval · draft"]):::out
+    E1(["<b>exit 1</b>"]):::out
+    E2(["<b>exit 2</b>"]):::out
+    EF(["<b>exit 1 or 2</b>"]):::out
+
+    ARGS --> SEC --> CE1 --> LG
+    LG -- "yes" --> LGUARD --> CE2
+    LG -- "no" --> CE2
+    CE2 --> BASE --> CYC --> FORK --> PRE --> PREOK
+    CE1 -- "error" --> E2
+    CE2 -- "missing" --> E2
+    CYC -- "not resolvable" --> E2
+    PREOK -- "no" --> E2
+    PREOK -- "yes" --> DRY
+    DRY -- "yes" --> PLAN
+    DRY -- "no" --> CE9
+    CE9 -- "success" --> CE8
+    CE9 -- "failure on a commit of the CI" --> E1
+    CE9 -- "none or pending" --> CE4 --> CE4B --> SKIP
+    SKIP -- "yes: skipped.md" --> CE6
+    DOCS -- "green or not needed" --> CE6
+    CE6 --> PUSHED
+    PUSHED -- "yes" --> NOTE --> CE7 --> CE7B --> CE8
+    PUSHED -- "no" --> MOVED
+    MOVED -- "yes" --> E1
+    CE8 -- "merged · waiting · draft" --> E0
+    CE8 -- "closed · conflict · behind" --> E2
+    CE8 -- "the merge failed" --> E1
+    CE4 -. "conflict" .-> FAIL
+    CE4B -. "failed sync" .-> FAIL
+    SKIP -. "cannot be measured" .-> FAIL
+    VERD -. "exhausted · not fixable · timeout" .-> FAIL
+    SCOPE -. "outside the scope" .-> FAIL
+    DOCS -. "red" .-> FAIL
+    CE6 -. "a tracked secret" .-> FAIL
+    MOVED -. "no" .-> FAIL
+    CE7 -. "not written" .-> FAIL
+    TERM -.-> FAIL
+    FAIL --> EF
+```
+
+
 **Three details that fit into one box on the diagram above but deserve their own explanation:**
 
 **The validation may be skipped when the local validation refers to the very same code.** The skip is allowed by the `Skip PR validation if unchanged: yes` field of `conventions.md`, and the decision is made by `pr-round.py skip`. Three conditions must hold together: the last closed round of `test-report/validate/` is a **green full round** and ran on a clean working tree; the commit of that round **contains the current tip of the main branch**; and there has been **no code change** since the round (a change in `specs/` or `docs-generated/` does not count as a code change). If all hold, the script starts no agent but writes the evidence into `test-report/pr-validate/skipped.md` — which local round it relies on, on which commit — and the merge gate reads that local round. If any condition fails (another commit, a main branch that moved ahead, a `dirty` run, a failed round), the full validation runs. `--dry-run` prints what the skip condition is *right now*.
@@ -226,6 +378,204 @@ flowchart TD
 **What it does NOT do:** it does not clone or install, does not resolve merge conflicts, does not decide in place of the policy, does not open PRs, does not deploy or test after the merge, does not fix the generated documentation (a human drives it, with phase `08`), and **on a PR opened from a fork it does not fix, push or merge.**
 
 **A PR opened from a fork.** If the PR comes from another repository (a fork), the validation runs with **"may fix: no"**: the round goes as far as the diagnosis (review and tests), and on a failure no fix starts — the failure description is written instead (`exit 1`). There is no push, no PR comment and no merge. The fork state comes from the `AS_PR_FROM_FORK` env var, and without it is derived from the runner's environment (the GitHub event file, Azure `SYSTEM_PULLREQUEST_ISFORK`).
+
+### How `ci-run-skill.sh` works inside
+
+**The adapter of one skill.** `ci-run-review-merge.sh` calls it for the validation of the PR round (`as-validate`) and for the cycle resolution; the pipeline calls it directly for `--selftest` (the CI check of the installation) and `--resolve-cycle` (the evidence artifact of the sample pipeline). It builds the command of the agent wired in at installation, runs the skill without a human, and takes the verdict **from the deterministic gates** — the exit code of the agent is not a verdict.
+
+```
+.ci/ci-run-skill.sh <skill> [<cycle-path>] [--folder <folder>] [--no-fix]
+.ci/ci-run-skill.sh --resolve-cycle | --agent | --scripts-dir | --selftest
+
+  exit 0 = green   (the gates of the skill are green)
+  exit 1 = failure (a gate failed; for the validation: the fix attempts ran out)
+  exit 2 = a human decision is needed, or a usage error (an open question of the
+           skill, a step skipped for lack of permission, a cycle that cannot be
+           resolved, a missing gate script)
+```
+
+#### Parameters and environment variables
+
+**Switches and modes.**
+
+| switch | what it does | default | example |
+|---|---|---|---|
+| `<skill>` | the skill to run: `as-validate` (by the type of the cycle `as-validate` or `as-validate-quick-flow`), `as-create-pr`, `as-merge` | — | `as-validate` |
+| `<cycle-path>` | the folder of the cycle | resolved from the diff of the PR | `specs/cycle-07-login` |
+| `--folder <folder>` | the round folder of the validation (only with `as-validate`) — goes into the call as `round-folder:` in the prompt language of the installed skill | `validate` | `--folder pr-validate` |
+| `--no-fix` | the validation may not fix (a PR from a fork; only with `as-validate`) — goes into the call as `may-fix: no` | off | `--no-fix` |
+| `--resolve-cycle` | prints the cycle resolved from the diff of the PR: `origin/<target>...HEAD` has to touch exactly one `specs/cycle-*/` folder, and a `cycle-NN` in the branch name has to match it | — | exit `0` / `2` |
+| `--agent` | prints the name of the agent wired in | — | `claude-code` |
+| `--scripts-dir` | prints the folder of the gate scripts (that of the agent's own platform first) | — | `.claude/scripts` |
+| `--selftest` | the check of the CI branch: the agent wired in, its command and executable, the scripts folder and the gate scripts, and per agent the key (`cursor`), the version, the authentication, the permission mode and the writable `~/.gemini` (`antigravity`), the installed skills (`copilot`) | — | exit `0` / `2` |
+| `-h`, `--help` | prints the usage | — | exit `2` |
+
+**Environment variables** (a variable shared with `ci-run-review-merge.sh` — `AS_PROJECT_ROOT`, `AS_SCRIPTS_DIR`, `AS_CONVENTIONS`, `AS_PYTHON`, `AS_CI_GIT_NAME`, `AS_CI_GIT_EMAIL` — means the same as in [its table](#parameters-and-environment-variables)):
+
+| variable | what it is for | required | default | where it comes from (GitHub · Azure · `--local`) |
+|---|---|---|---|---|
+| `AS_BASE_REF` | the target branch of the PR — the base of the cycle resolution | no | `origin/HEAD` | the job · the job · passed on by `ci-run-review-merge.sh` |
+| `AS_HEAD_REF` | the source branch — only a cross-check of the resolved cycle against the `cycle-NN` of the branch name | no | the current branch | the job · the job · the current branch |
+| `AS_CI_ALLOWED_TOOLS` | the project's test commands on the allowlist of `claude-code`, comma-separated (`Bash(npm test*)`) | no | — | the `env:` block of the job |
+| `AS_CI_ALLOWED_COMMANDS` | the project's commands on the rule list of `antigravity` in `rules` mode, comma-separated `agy` rules (`command(npm test)`) | no | — | the `env:` block of the job |
+| `ANTHROPIC_API_KEY` / `CLAUDE_CODE_OAUTH_TOKEN` · `CURSOR_API_KEY` · `GEMINI_API_KEY` | the key of the agent — read by the agent CLI (`GEMINI_API_KEY` also gets `modelProvider: gemini` into the runner's `settings.json`) | for the agent wired in | `antigravity`: the token file as a fallback | CI secrets · secret variables · the machine's login (see [Secrets](#secrets)) |
+| `AS_PROJECT_ROOT` · `AS_SCRIPTS_DIR` · `AS_CONVENTIONS` · `AS_PYTHON` · `AS_CI_GIT_NAME` · `AS_CI_GIT_EMAIL` | the shared overrides | no | as in the table of `ci-run-review-merge.sh` | — |
+
+The script sets `AS_CI_RUN=1` for the run of the agent itself (the scripts called by the skill know from it that the run is a CI run: the question = stop), and for `antigravity` `AGY_CLI_DISABLE_AUTO_UPDATE=true`; neither is set by hand. The agent itself, its model and its permission mode are not variables: the installer wires them in (`--ci-agent`, `--ci-agent-permissions`); the `CI agent command` field of `conventions.md` overrides only the command template.
+
+#### Step by step
+
+```mermaid
+flowchart TD
+    classDef step  fill:#e0f2fe,stroke:#2563eb,color:#1e293b;
+    classDef agent fill:#f3e8ff,stroke:#8b5cf6,color:#1e293b;
+    classDef gate  fill:#fef3c7,stroke:#d97706,color:#1e293b;
+    classDef fail  fill:#ffedd5,stroke:#ea580c,color:#7c2d12;
+    classDef out   fill:#f1f5f9,stroke:#64748b,color:#1e293b;
+
+    MODE{"<b>main</b> · the first argument"}:::gate
+    ST["<b>selftest</b><br/><i>agent · command · executable · scripts folder ·<br/>gate scripts · the agent's own checks</i>"]:::step
+    RC["<b>resolve_cycle</b><br/><i>AS_BASE_REF → origin/HEAD · git diff BASE...HEAD ·<br/>exactly one specs/cycle-*/ · cross-check with AS_HEAD_REF</i>"]:::step
+    INFO["<b>--agent · --scripts-dir</b><br/><i>prints the value</i>"]:::step
+    PARSE["<b>the arguments of the skill</b><br/><i>cycle path · --folder · --no-fix</i>"]:::step
+    CYC{"cycle path given?"}:::gate
+    CYCR["<b>resolve_cycle</b> from the diff of the PR"]:::step
+    SKILL["<b>the skill</b><br/><i>as-validate → plan.md: as-validate · spec-plan.md: as-validate-quick-flow ·<br/>validate_params: round-folder, may-fix: no</i>"]:::step
+    AG["<b>ci_agent · agent_command_for</b><br/><i>the agent wired in at installation · the CI agent command override ·<br/>claude-code: the allowlist + AS_CI_ALLOWED_TOOLS</i>"]:::step
+    AGY{"antigravity?"}:::gate
+    PREP["<b>agy_prepare</b><br/><i>version ≥ 1.2.11 · authentication · rules mode:<br/>the rule list + AS_CI_ALLOWED_COMMANDS into settings.json · the model</i>"]:::step
+    ID["<b>the git identity</b><br/><i>AS_CI_GIT_NAME · AS_CI_GIT_EMAIL, if the runner has none</i>"]:::step
+    QS["<b>questions_snapshot</b><br/><i>the *-questions.md files before the run</i>"]:::step
+    RUN["<b>the run of the agent</b><br/><i>AS_CI_RUN=1 · its exit code is NOT a verdict</i>"]:::agent
+    EV{"<b>agy_evaluate</b><br/><i>the closing result event:<br/>denied_actions · missing result</i>"}:::gate
+    subgraph G ["<b>run_gates</b>"]
+        G0{"scripts folder found?"}:::gate
+        G1{"an open or new question<br/>in *-questions.md?"}:::gate
+        G2{"which skill?"}:::gate
+        GV["<b>as-validate</b><br/><i>pr-round.py verdict (1 → exit 1, else → exit 2) ·<br/>validate-gate-check.py --folder --require-review</i>"]:::gate
+        GM["<b>as-merge</b><br/><i>validate-gate-check.py --review-only --folder pr-validate</i>"]:::gate
+        GP["<b>as-create-pr</b><br/><i>gh pr view · glab mr view</i>"]:::gate
+        G0 -- "yes" --> G1
+        G1 -- "no" --> G2
+        G2 --> GV
+        G2 --> GM
+        G2 --> GP
+    end
+    E0(["<b>exit 0</b>"]):::out
+    E1(["<b>exit 1</b>"]):::out
+    E2(["<b>exit 2</b>"]):::out
+    EOUT(["the value printed<br/><b>exit 0</b>, or <b>exit 2</b>"]):::out
+
+    MODE -- "--selftest" --> ST --> EOUT
+    MODE -- "--resolve-cycle" --> RC --> EOUT
+    MODE -- "--agent · --scripts-dir" --> INFO --> EOUT
+    MODE -- "-h · nothing" --> E2
+    MODE -- "a skill" --> PARSE --> CYC
+    PARSE -- "unknown switch" --> E2
+    CYC -- "yes" --> SKILL
+    CYC -- "no" --> CYCR --> SKILL
+    CYCR -- "zero or several cycles" --> E2
+    SKILL -- "no plan · --folder outside validation" --> E2
+    SKILL --> AG --> AGY
+    AG -- "not wired in" --> E2
+    AGY -- "yes" --> PREP --> ID
+    PREP -- "too old · no authentication" --> E2
+    AGY -- "no" --> ID
+    ID --> QS --> RUN --> EV
+    EV -- "skipped steps · no result" --> E2
+    EV -- "evaluated" --> G0
+    G0 -- "no" --> E2
+    G1 -- "yes" --> E2
+    GV -- "green" --> E0
+    GV -- "failed" --> E1
+    GV -- "a human decision" --> E2
+    GM -- "green / red" --> E0
+    GP -- "the PR exists / not" --> E0
+```
+
+The diagram draws the gates of `as-merge` and `as-create-pr` with one arrow: green → `exit 0`, a failed gate → `exit 1`, a missing `gh` / `glab` → `exit 2`. For the agents other than `antigravity` the agent-evaluation step is skipped (the arrow goes straight to the gates).
+
+### How `ci-status.sh` works inside
+
+**The machine status check.** It writes the one status check of the round, `alespec/review-and-test-runner`, onto a commit through the provider's API, or reads it back. `ci-run-review-merge.sh` calls it for idempotency (`--query`), for the green check and in the failure branch; the pipeline's `always()` branch calls it if the main script died. It is a separate script because it has to survive the death of the main script.
+
+```
+.ci/ci-status.sh <success|failure|pending> [--url <run-url>] [--sha <sha>]
+                 [--description <text>] [--only-if-missing]
+.ci/ci-status.sh --query [--sha <sha>]
+
+  exit 0 = the status is out (or, with --only-if-missing, it was already out);
+           --query: the state printed (success · failure · pending · none)
+  exit 1 = the API of the provider returned an error
+  exit 2 = a usage or configuration error (a missing token, an unknown provider)
+```
+
+#### Parameters and environment variables
+
+**Switches.**
+
+| switch | what it does | default | example |
+|---|---|---|---|
+| `success` · `failure` · `pending` | the state to write | — | `success` |
+| `--query` | prints the current state on the commit instead of writing | — | `--query --sha <sha>` |
+| `--sha <sha>` | the commit | the **remote** tip of `AS_HEAD_REF` (`git ls-remote`), then the local `HEAD` | `--sha "$(git rev-parse HEAD)"` |
+| `--url <run-url>` | the link of the status | the run of the job (GitHub: `GITHUB_SERVER_URL`, `GITHUB_REPOSITORY`, `GITHUB_RUN_ID` · Azure: `SYSTEM_COLLECTIONURI`, `SYSTEM_TEAMPROJECT`, `BUILD_BUILDID`) | — |
+| `--description <text>` | the text of the status | by the state, in the project language | `--description "the job died"` |
+| `--only-if-missing` | does not write if a `success` or `failure` is already out on the commit — the `always()` branch does not paint a green round red | off | `failure --only-if-missing` |
+| `-h`, `--help` | prints the usage | — | exit `2` |
+
+**Environment variables** (the shared overrides — `AS_PROJECT_ROOT`, `AS_SCRIPTS_DIR`, `AS_PYTHON` — and `AS_PROVIDER`, `AS_PR_ID`, `AS_HEAD_REF` mean the same as in the [table of `ci-run-review-merge.sh`](#parameters-and-environment-variables)):
+
+| variable | what it is for | required | default | where it comes from (GitHub · Azure · `--local`) |
+|---|---|---|---|---|
+| `AS_PROVIDER` | `github` / `azure` | no | `TF_BUILD` → azure, `GITHUB_ACTIONS` → github, else `gh` + token → github | the runner · the runner · `gh` |
+| `AS_HEAD_REF` | the source branch — its remote tip is the default commit | no | without it the local `HEAD` | the job · the job · set by `ci-run-review-merge.sh` |
+| `AS_PR_ID` | the PR — the Azure PR Status API addresses it | **on Azure** | — | — · `System.PullRequest.PullRequestId` · — |
+| `GH_TOKEN` / `GITHUB_TOKEN` | the Commit Status API (`statuses: write`) | on GitHub | — | `secrets.GITHUB_TOKEN` · — · `gh auth token` |
+| `SYSTEM_ACCESSTOKEN` | the Azure PR Status API | on Azure | — | — · `$(System.AccessToken)` · — |
+| `AS_PROJECT_ROOT` · `AS_SCRIPTS_DIR` · `AS_PYTHON` | the shared overrides (the texts in the project language come from the scripts folder) | no | as in the table of `ci-run-review-merge.sh` | — |
+
+It also reads the runner's own variables: `GITHUB_ACTIONS`, `TF_BUILD` (the provider), the variables of the run link, and on Azure `SYSTEM_COLLECTIONURI`, `SYSTEM_TEAMPROJECTID`, `BUILD_REPOSITORY_ID`. ⚠ **The Azure branch has not run against a real Azure DevOps organisation yet**: the call of the PR Status API is in place and keeps the contract, but it is 🚧 under development.
+
+#### Step by step
+
+```mermaid
+flowchart TD
+    classDef step  fill:#e0f2fe,stroke:#2563eb,color:#1e293b;
+    classDef agent fill:#f3e8ff,stroke:#8b5cf6,color:#1e293b;
+    classDef gate  fill:#fef3c7,stroke:#d97706,color:#1e293b;
+    classDef fail  fill:#ffedd5,stroke:#ea580c,color:#7c2d12;
+    classDef out   fill:#f1f5f9,stroke:#64748b,color:#1e293b;
+
+    ARGS["<b>main</b> · the arguments<br/><i>success · failure · pending · --query · --sha ·<br/>--url · --description · --only-if-missing</i>"]:::step
+    MODE{"a state or --query given?"}:::gate
+    PROV["<b>detect_provider</b><br/><i>AS_PROVIDER → TF_BUILD → GITHUB_ACTIONS → gh + token</i>"]:::step
+    READY{"<b>gh_ready / az_ready</b><br/><i>GitHub: gh + GH_TOKEN ·<br/>Azure: SYSTEM_ACCESSTOKEN + AS_PR_ID + the variables of the run</i>"}:::gate
+    SHA["<b>resolve_sha</b><br/><i>--sha → the remote tip of AS_HEAD_REF → HEAD</i>"]:::step
+    Q{"--query?"}:::gate
+    QRY["<b>gh_query / az_query</b><br/><i>prints: success · failure · pending · none</i>"]:::step
+    OIM{"--only-if-missing, and success<br/>or failure already out?"}:::gate
+    DEF["<b>default_run_url</b> · the default description<br/><i>by the state, in the project language</i>"]:::step
+    POST["<b>gh_post / az_post</b><br/><i>context: alespec/review-and-test-runner</i>"]:::step
+    E0(["<b>exit 0</b>"]):::out
+    E1(["<b>exit 1</b><br/>an API error"]):::out
+    E2(["<b>exit 2</b>"]):::out
+
+    ARGS --> MODE
+    ARGS -- "-h · unknown argument" --> E2
+    MODE -- "no" --> E2
+    MODE -- "yes" --> PROV --> READY
+    PROV -- "not found" --> E2
+    READY -- "no" --> E2
+    READY -- "yes" --> SHA --> Q
+    SHA -- "not resolvable" --> E2
+    Q -- "yes" --> QRY --> E0
+    QRY -- "error" --> E1
+    Q -- "no" --> OIM
+    OIM -- "yes: it is not overwritten" --> E0
+    OIM -- "no" --> DEF --> POST --> E0
+    POST -- "error" --> E1
+```
 
 ### Who does what during setup
 
