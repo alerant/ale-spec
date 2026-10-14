@@ -1793,10 +1793,7 @@
       "cirm_117": "  ✓ a statikus ellenőrzések listája: „{v1}”",
       "cirm_118": "  ⚠ az AS_SONAR_SCAN_CMD megszűnt, és nem fut: a Sonar-elemzés parancsa a statikus",
       "cirm_119": "    ellenőrzések listájába tartozik (a scanner a pipeline képéből is hívható onnan)",
-      "cirm_120": "  · Sonar mode: none — a Sonar-réteg kimarad",
-      "cirm_121": "    Teendő: a conventions.md Sonar-szekciójába a `Sonar in CI: container` vagy",
-      "cirm_122": "    `Sonar in CI: none` mező (az 00 kérdése szerint).",
-      "cirm_123": "  · Sonar in CI: none — a PR körében a Sonar kimarad",
+      "cirm_120": "  · {v1}: none — a Sonar-réteg kimarad",
       "cirm_124": "    Teendő: a futtatón podman vagy docker-in-docker és hálózat kell a Sonar-konténerhez,",
       "cirm_125": "  ✓ Sonar (remote): a cím a .alespec-env/-ben, a token megvan",
       "cirm_126": "  ✗ az értesítés konfigurációja hibás (lásd fent) — CE-FAIL",
@@ -2176,7 +2173,7 @@
       "cirm_x06": "HIBA: a(z) {project_root} nem git munkafa.",
       "cirm_x08": "A ciklus",
       "cirm_x09": "HIBA: nincs ilyen ciklusmappa: {cycle}",
-      "cirm_x12": "    vagy a `Sonar in CI: none`.",
+      "cirm_x12": "    vagy a `{v1}: none`.",
       "cirm_x15": "  ✓ a PR #{pr} beolvasztva ({mtype}) — exit 0",
       "cirm_x16": "HIBA: ismeretlen argumentum: {a1}",
       "cirm_x17": "HIBA: nincs ideiglenes mappa",
@@ -2691,7 +2688,9 @@
       "stc_target_missing": "HIBA: `{v1}: {mode}` — a `sonar` sor nem tölthető ki, hiányzik: {names}; a parancs nem fut. (A `{{sonar_url}}` / `{{sonar_key}}` helyőrző adatai: a ciklus-mezőnél a `.alespec-env/sonar.env`, a CI-mező `remote` ágán a CI környezete; a PR-elemzés az `AS_PR_ID`, `AS_HEAD_REF` és `AS_BASE_REF` változót kéri — a minta-pipeline adja.)",
       "stc_hardcoded_target": "HIBA: `{v1}: remote` — a(z) {names} sor parancsában beírt cím vagy kulcs áll (`-Dsonar.host.url=…` / `-Dsonar.projectKey=…`): a központi CI-ben ez a rossz szerverre elemezne. A mai alak a `{{sonar_url}}` és a `{{sonar_key}}` helyőrző. Parancs: `/as-project-setup frissítés`",
       "sg_no_pr": "HIBA: `{v1}: remote` — a PR Quality Gate-jéhez hiányzik az `AS_PR_ID` (a PR azonosítója; a minta-pipeline és a CI-belépő adja).",
-      "sqc_not_found_strict": "a `{key}` projekt nem található (404) — a központi CI-ben futó elemzés állandó kulccsal dolgozik, ezért a projektnek már léteznie kell a szerveren. Ellenőrizd a `SONAR_PROJECT_KEY`-t, a `SONAR_ORGANIZATION`-t és a token jogát: egy privát projekt jogosulatlan kérésre is 404-et ad."
+      "sqc_not_found_strict": "a `{key}` projekt nem található (404) — a központi CI-ben futó elemzés állandó kulccsal dolgozik, ezért a projektnek már léteznie kell a szerveren. Ellenőrizd a `SONAR_PROJECT_KEY`-t, a `SONAR_ORGANIZATION`-t és a token jogát: egy privát projekt jogosulatlan kérésre is 404-et ad.",
+      "cirm_sonar_ci_ok": "  ✓ Sonar (CI remote): {v1}",
+      "cirm_sonar_no_pr": "  ✗ a PR azonosítója (AS_PR_ID) nem deríthető ki — a CI-ben futó Sonar-elemzés PR-elemzés, enélkül nem indul"
     }
   },
   "en": {
@@ -4488,10 +4487,7 @@
       "cirm_117": "  ✓ the list of static checks: “{v1}”",
       "cirm_118": "  ⚠ AS_SONAR_SCAN_CMD is gone, and does not run: the command of the Sonar analysis belongs",
       "cirm_119": "    to the list of static checks (the scanner can be called from there out of the pipeline image too)",
-      "cirm_120": "  · Sonar mode: none — the Sonar layer is skipped",
-      "cirm_121": "    To do: into the Sonar section of conventions.md the `Sonar in CI: container` or",
-      "cirm_122": "    `Sonar in CI: none` field (following the question of 00).",
-      "cirm_123": "  · Sonar in CI: none — in the PR round Sonar is skipped",
+      "cirm_120": "  · {v1}: none — the Sonar layer is skipped",
       "cirm_124": "    To do: the runner needs podman or docker-in-docker and network for the Sonar container,",
       "cirm_125": "  ✓ Sonar (remote): the address is in .alespec-env/, the token is present",
       "cirm_126": "  ✗ the configuration of the notification is wrong (see above) — CE-FAIL",
@@ -4871,7 +4867,7 @@
       "cirm_x06": "ERROR: {project_root} is not a git worktree.",
       "cirm_x08": "The cycle",
       "cirm_x09": "ERROR: no such cycle folder: {cycle}",
-      "cirm_x12": "    or `Sonar in CI: none`.",
+      "cirm_x12": "    or `{v1}: none`.",
       "cirm_x15": "  ✓ PR #{pr} merged ({mtype}) — exit 0",
       "cirm_x16": "ERROR: unknown argument: {a1}",
       "cirm_x17": "ERROR: no temporary folder",
@@ -5386,7 +5382,9 @@
       "stc_target_missing": "ERROR: `{v1}: {mode}` — the `sonar` row cannot be filled in, missing: {names}; the command does not run. (The data of the `{{sonar_url}}` / `{{sonar_key}}` placeholders: for the cycle field `.alespec-env/sonar.env`, on the `remote` branch of the CI field the CI environment; the PR analysis needs the `AS_PR_ID`, `AS_HEAD_REF` and `AS_BASE_REF` variables — the sample pipeline provides them.)",
       "stc_hardcoded_target": "ERROR: `{v1}: remote` — the command of the {names} row holds a written-in address or key (`-Dsonar.host.url=…` / `-Dsonar.projectKey=…`): in the central CI this would analyse to the wrong server. Today's form is the `{{sonar_url}}` and `{{sonar_key}}` placeholder. Command: `/as-project-setup update`",
       "sg_no_pr": "ERROR: `{v1}: remote` — `AS_PR_ID` is missing for the Quality Gate of the PR (the id of the PR; the sample pipeline and the CI entry point provide it).",
-      "sqc_not_found_strict": "the `{key}` project is not found (404) — the analysis in the central CI works with a constant key, so the project must already exist on the server. Check `SONAR_PROJECT_KEY`, `SONAR_ORGANIZATION` and the rights of the token: a private project answers 404 to an unauthorised request too."
+      "sqc_not_found_strict": "the `{key}` project is not found (404) — the analysis in the central CI works with a constant key, so the project must already exist on the server. Check `SONAR_PROJECT_KEY`, `SONAR_ORGANIZATION` and the rights of the token: a private project answers 404 to an unauthorised request too.",
+      "cirm_sonar_ci_ok": "  ✓ Sonar (CI remote): {v1}",
+      "cirm_sonar_no_pr": "  ✗ the id of the PR (AS_PR_ID) cannot be found out — the Sonar analysis in CI is a PR analysis, it does not start without it"
     }
   }
 }

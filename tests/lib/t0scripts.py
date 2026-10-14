@@ -512,6 +512,76 @@ def _ci_skip_undecided(ctx):
     return done(ctx, problems)
 
 
+def _ci_pre_sonar(ctx):
+    """A CI-belépő `CE-PRE`-je a futás effektív Sonar-módja szerint: a CI-ben a
+    `Sonar mode in CI: remote` hiányzó változója a nevével és a GitHub-helyével áll meg (a
+    `.alespec-env/` `127.0.0.1`-e nem segít), `local`-nál a konténer-ág fut; `--local` alatt
+    a ciklus-mező (`none`) dönt, a CI-változókat nem kéri."""
+    from . import layout
+    from .matrix import Combo
+    problems = []
+
+    def setup(name, cycle, ci):
+        root = ctx.workdir / name
+        root.mkdir(parents=True, exist_ok=True)
+        (root / "conventions.md").write_text(
+            sonar_conv(cycle, ci, sdd="centralized", static=SONAR_ROW.format(cmd=SCAN))
+            .replace("**PR submission:** no", "**PR submission:** yes"), encoding="utf-8")
+        (root / ".alespec-env").mkdir(exist_ok=True)
+        (root / ".alespec-env" / "sonar.env").write_text(
+            SONAR_ENV.replace("SONAR_MODE=local", "SONAR_MODE=" + cycle.split()[0]), encoding="utf-8")
+        (root / "specs").mkdir(parents=True, exist_ok=True)
+        (root / "specs" / "roadmap.md").write_text("# Roadmap\n", encoding="utf-8")
+        git(root, "init", "-q", "-b", "main")
+        git(root, "add", "-A")
+        git(root, "commit", "-q", "-m", "init")
+        bare = ctx.workdir / f"{name}.git"
+        subprocess.run(["git", "init", "-q", "--bare", "-b", "main", str(bare)], check=True)
+        git(root, "remote", "add", "origin", str(bare))
+        git(root, "push", "-q", "origin", "main")
+        git(root, "switch", "-q", "-c", "feature/cycle-01-x")
+        (root / "specs" / "cycle-01-x").mkdir(parents=True, exist_ok=True)
+        (root / "specs" / "cycle-01-x" / "plan.md").write_text("# Terv\n", encoding="utf-8")
+        res = layout.install(Combo("claude", "hu", "hu"), root,
+                             extra_args=["--sdd-mode", "centralized", "--ci-agent", "claude-code"])
+        if res.returncode != 0:
+            problems.append(f"{name}: a telepítés bukott (rc={res.returncode})")
+        git(root, "add", "-A")
+        git(root, "commit", "-q", "-m", "keret")
+        git(root, "push", "-q", "origin", "feature/cycle-01-x")
+        bin_dir = ctx.workdir / f"{name}-bin"
+        bin_dir.mkdir(exist_ok=True)
+        for runner in ("podman", "docker"):
+            f = bin_dir / runner
+            f.write_text("#!/bin/sh\nexit 1\n", encoding="utf-8")
+            f.chmod(0o755)
+        return root, f"{bin_dir}{os.pathsep}{os.environ.get('PATH', '')}"
+
+    def run(root, path, *args, **extra):
+        env = {k: v for k, v in os.environ.items() if not k.startswith(("SONAR_", "AS_"))}
+        env.update(GIT_ENV, PATH=path, AS_HEAD_REF="feature/cycle-01-x", AS_BASE_REF="main",
+                   AS_PROVIDER="github", GH_TOKEN="t0", ANTHROPIC_API_KEY="t0", **extra)
+        return ctx.run(["bash", str(root / ".ci" / "ci-run-review-merge.sh"), *args, "--dry-run"],
+                       cwd=root, env=env, stdin_devnull=True, timeout=300)
+
+    root, path = setup("ce-remote", "local", "remote")
+    r = run(root, path, AS_PR_ID="7")
+    expect(r, 2, "`SONAR_HOST_URL`", "`SONAR_PROJECT_KEY`", "`SONAR_TOKEN`",
+           "Settings → Secrets and variables → Actions", problems=problems, label="CI remote, változók nélkül")
+    if any("127.0.0.1" in ln for ln in ((r.stdout or "") + (r.stderr or "")).splitlines() if "Sonar" in ln):
+        problems.append("CI remote: a Sonar-sorban a `127.0.0.1`")
+    r = run(root, path, "--local")
+    expect(r, 2, "Sonar (local)", problems=problems, label="--local, ciklus local")
+    if "SONAR_HOST_URL" in (r.stdout or "") + (r.stderr or ""):
+        problems.append("--local: a CI-változókat kéri")
+    root, path = setup("ce-local", "none — a felhasználó utasítása, 2026-10-14", "local")
+    r = run(root, path, AS_PR_ID="7")
+    expect(r, 2, "Sonar (local)", "Sonar mode in CI: none", problems=problems, label="CI local")
+    r = run(root, path, "--local")
+    expect(r, 0, "Sonar mode in cycle: none", problems=problems, label="--local, ciklus none")
+    return done(ctx, problems)
+
+
 # ── git-preflight — a branch-nyitó fázisok munkafa-ellenőrzése ───────────────
 
 def _gp(ctx, root, *args):
@@ -2152,6 +2222,7 @@ CASES = [
     ("readers/sandbox-needed", _sandbox_open("needed")),
     ("readers/sandbox-planned", _sandbox_open("planned")),
     ("readers/ci-skip-undecided", _ci_skip_undecided),
+    ("ci-run-review-merge/ce-pre-sonar", _ci_pre_sonar),
     ("git-preflight/branches", _gp_branches),
     ("git-preflight/no-vcs", _gp_no_vcs),
     ("cycle-open/next-remote", _co_next_remote),
