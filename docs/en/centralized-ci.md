@@ -122,7 +122,7 @@ The **single entry point** of the PR round. Its contract in one sentence: *start
 |---|---|
 | workspace | taking over the pipeline's checkout (source branch, full history) |
 | installation | **the pipeline does it**, the script only checks |
-| preconditions | before the expensive step: the env vars (their **names**, never their values), the push probe, the notification probe, the list of static checks · the trial deploy hook: filled in / skeleton (a skeleton next to a `ready` trial deploy is `exit 2`) · a field of `## Review and merge` or of the notification that is not decided yet (`undecided`): the CI does not make up a value instead (no silent `no`), it stops — with the name of the field, a recommendation and the command to fill it in (`/as-project-setup review-and-merge` / `notification`) |
+| preconditions | before the expensive step — **first** the format marker of `conventions.md` (`main-ahead-check.py --format-only`; an old or missing marker is `exit 2`, with the to-do: `/as-project-setup update` on the developer's machine, commit, push onto the PR branch), then the env vars (their **names**, never their values), the push probe, the notification probe, the list of static checks · the trial deploy hook: filled in / skeleton (a skeleton next to a `ready` trial deploy is `exit 2`) · a field of `## Review and merge` or of the notification that is not decided yet (`undecided`): the CI does not make up a value instead (no silent `no`), it stops — with the name of the field, a recommendation and the command to fill it in (`/as-project-setup review-and-merge` / `notification`) |
 | idempotency | if the green check is already out on the head SHA, jump straight to the merge step; it does not restart on a commit of the CI's own that has already failed |
 | bringing in the main branch | merging it into the cycle branch (`git merge`, not rebase: a rebase would need a force push); a conflict → `exit 2` |
 | version bump | `version-bump.py` runs **before** the validation, so that the round measures what lands |
@@ -466,6 +466,7 @@ bash .ci/ci-run-review-merge.sh --dry-run
 ── The cycle
   ✓ resolved from the PR diff: specs/cycle-05-demo
 ── CE-PRE — preconditions (before the expensive step)
+  ✓ the format of conventions.md: 4
   ✓ GH_TOKEN is set
   ✓ push right on the origin/feature/cycle-05-demo branch (dry-run)
 ── DRY-RUN — the plan
@@ -607,6 +608,7 @@ ci-run-review-merge.sh — /…/proj (local mode)
   ✓ source branch: feature/cycle-05-demo @ 2614789 · full history
   ✓ local mode: clean worktree, the local branch matches origin
 ── CE-PRE — preconditions (before the expensive step)
+  ✓ the format of conventions.md: 4
   · local mode: GH_TOKEN from the local `gh` login (gh auth token)
   ✓ GH_TOKEN is set
   ✓ local mode: claude-code runs with the local login (claude auth status)
@@ -763,6 +765,7 @@ Wherever the round stops — a merge conflict when bringing in, an exhausted or 
 | `exit 2`: "the Sonar section of `conventions.md` holds an old field name" | the project still uses the one-field Sonar section (the field `Sonar mode`, and next to it `Sonar in CI` with the values `container` / `none`) — today there are two fields: `Sonar mode in cycle` (the developer's machine) and `Sonar mode in CI` (the central CI) | `/as-project-setup update` on the developer's machine: it shows the two fields in one table with the carried-over values (`container` → `local`), one approval; commit and push |
 | `CE-PRE`: "`Sonar mode in CI: remote` — missing from the CI environment" | a Sonar variable or the token is not bound into the `env:` block of the job, or is not set on the CI platform | set it under *Settings → Secrets and variables → Actions*, and bind it into the job (see [Sonar in the central CI](#sonar-in-the-central-ci)) |
 | `exit 2` in `CE-PRE`: "`Trial deploy mode: sandbox`, but the hook … skeleton" | the `Trial deploy status` is `ready`, so the project states a trial target, but `.alespec-hooks/sandbox.sh` is still the installer's skeleton | fill in the hook (`/as-project-setup deploy`), or set the status back to `planned` (the hook is not built yet) or to `not-needed — <reason>` |
+| `CE-PRE`: "`conventions.md` is in the old format … the PR round does not start, the agent does not run" (`exit 2`) | the format marker at the top of `conventions.md` is missing or older than what the installed framework expects — typically after a framework update in CI, before the project was carried over | on the developer's machine, on the PR branch: `/as-project-setup update` (one approval), then commit and push onto the PR branch — the PR round restarts |
 | `CE-PRE`: a field of `conventions.md` is `undecided` (e.g. `PR submission`, `Skip PR validation if unchanged`, `Notification channel`) | the decision is still open, and the CI does not make up a value instead | decide the field with the printed command (`/as-project-setup review-and-merge` / `notification`), commit, and run the PR round again |
 | the report says "the trial deploy was skipped — the hook is not filled in" | the hook is a skeleton (`exit 3`), and the mode is not a trial target | fine if deliberate (`package-smoke` protects); otherwise fill in the hook |
 | cycle resolution returns `exit 2` | the diff of the PR touches no `specs/cycle-*/` path — this is not an SDD cycle's PR | a manual hotfix or a change made outside SDD; the preflight of the next cycle warns about it too |

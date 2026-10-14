@@ -592,6 +592,7 @@
       "mac_qf_outside": "a quick-flow visszatérésekor a ciklus mappáján kívül módosított vagy új fájl áll (fent), és a 3. fázis még nem indult — a tervezési fázisban kód nem készülhet. Kérdezd meg a felhasználót fájlonként: (1) a saját munkája → commitolja a cikluson kívül, vagy tegye félre (`git stash`); (2) a saját fájlja, amely maradjon → hívd újra: `{cmd} --keep <fájl>` (nem tartós, a következő belépés újra kérdez); (3) az ágensé → állítsd vissza a fenti `Alap:` commitra (`git checkout <alap> -- <fájl>`; ha ott nem létezett, töröld). Utána hívd újra a belépőt.",
       "mac_qf_scope_error": "a quick-flow írási határát nem sikerült megmérni ({v1}) — STOP; a kiírt okot javítsd, és hívd újra a belépőt.",
       "mah_h_keep": "(quick-flow visszatérés) a felhasználó saját, a ciklus mappáján kívüli fájlja, amely maradjon (ismételhető, nem tartós)",
+      "mah_h_format_only": "formátum-mód (a CI-belépő hívja): csak a `conventions.md` formátum-jelölője, kivétel nélkül — 0 = mai, 1 = régi vagy hiányzó, 2 = nincs `conventions.md`",
       "pcm_qf_pe1": "STOP (commit nélkül): a `{tasks}` az 1. fázis első jóváhagyása előtt keletkezett — a fázishatár szerint a `tasks.md` csak a `spec-plan.md` jóváhagyása után, a 2. fázisban készülhet. Javaslat: töröld (vagy tedd félre) a `{tasks}` fájlt, és hívd újra ugyanezt a parancsot; a 2. fázis a jóváhagyás után írja meg.",
       "mac_ok": "A fő branch (`{main}`) nem jár előrébb a ciklus ágánál.",
       "mac_exempt": "A fő branch előresietését ez a skill ({skill}) nem ellenőrzi.",
@@ -2577,6 +2578,7 @@
       "sqc_core_undecided": "a `{v1}` a projekt magja — itt `undecided` nem állhat (a Sonar-döntést a projekt-beállítás kéri, egy jóváhagyás előtt). Javaslat: döntsd el most; parancs: `/as-project-setup sonar`",
       "stc_core_undecided": "HIBA: a `## {v1}` szakasz `undecided` — ez a projekt magja, itt nem maradhat eldöntetlen (a semmit nem ellenőrző lépés hamis zöld lenne). Javaslat: sorold fel az ellenőrzéseket, vagy mondd ki, hogy nincs (üres tábla); parancs: `/as-project-setup static-checks`",
       "mac_old_format": "A `conventions.md` régi formátumú: a `{v1}` jelölő hiányzik vagy régebbi (`{found}`, a mai: `{v2}`). A keret a régi mezőket nem találgatja, ezért a fázis itt megáll.\n\nJavaslat: frissítsd most, egy jóváhagyással — a meglévő értékeket egy táblában mutatom a javasolt új alakkal. Parancs:\n\n    /as-project-setup frissítés\n\nUtána ez a fázis újra indítható.",
+      "mac_old_format_ci": "a `conventions.md` régi formátumú: a `{v1}` jelölő hiányzik vagy régebbi (talált: `{found}`, a mai: `{v2}`) — a PR köre nem indul, az ágens nem fut.\n    Teendő a fejlesztő gépén, a PR ágán: `/as-project-setup frissítés` (egy jóváhagyással átvezeti a régi mezőket), utána commit és push a PR ágára — a PR köre ezzel újraindul.",
       "mac_suspended": "A ciklus (`{cycle}`) fel van függesztve (`suspended.md`): egy külön hibajavító ciklus miatt áll, és a terve a régi fő branch-en készült. Javaslat: előbb a szinkronizálás, amikor a hibajavító ciklus beolvadt — parancs:",
       "mac_deploy_open": "A deploy még nincs kész: `{v1}: {v2}`. Javaslat: a spec kérdezési körében kérdezd meg, foglalkozzon-e vele ez a ciklus (igen → `/as-project-setup deploy`, vagy a ciklus maga építi meg); a ciklus emiatt nem áll meg.",
       "mac_undecided": "Ehhez a fázishoz ({skill}) szükséges mező még nincs eldöntve (`undecided`) a `conventions.md`-ben — a keret nem talál ki helyette értéket:",
@@ -2690,6 +2692,7 @@
       "sg_no_pr": "HIBA: `{v1}: remote` — a PR Quality Gate-jéhez hiányzik az `AS_PR_ID` (a PR azonosítója; a minta-pipeline és a CI-belépő adja).",
       "sqc_not_found_strict": "a `{key}` projekt nem található (404) — a központi CI-ben futó elemzés állandó kulccsal dolgozik, ezért a projektnek már léteznie kell a szerveren. Ellenőrizd a `SONAR_PROJECT_KEY`-t, a `SONAR_ORGANIZATION`-t és a token jogát: egy privát projekt jogosulatlan kérésre is 404-et ad.",
       "cirm_sonar_ci_ok": "  ✓ Sonar (CI remote): {v1}",
+      "cirm_format_ok": "  ✓ a conventions.md formátuma: {v1}",
       "cirm_sonar_no_pr": "  ✗ a PR azonosítója (AS_PR_ID) nem deríthető ki — a CI-ben futó Sonar-elemzés PR-elemzés, enélkül nem indul"
     }
   },
@@ -3286,6 +3289,7 @@
       "mac_qf_outside": "returning to the quick-flow, a modified or new file stands outside the folder of the cycle (above), and phase 3 has not started yet — no code may be made in a planning phase. Ask the user file by file: (1) their own work → they commit it outside the cycle, or set it aside (`git stash`); (2) their own file that has to stay → call it again: `{cmd} --keep <file>` (not lasting, the next entry asks again); (3) the agent's → restore it to the `Base:` commit above (`git checkout <base> -- <file>`; if it did not exist there, delete it). Then call the entry again.",
       "mac_qf_scope_error": "the write boundary of the quick-flow could not be measured ({v1}) — STOP; fix the printed cause, and call the entry again.",
       "mah_h_keep": "(quick-flow return) the user's own file outside the folder of the cycle that has to stay (repeatable, not lasting)",
+      "mah_h_format_only": "format mode (called by the CI entry point): only the format marker of `conventions.md`, without exceptions — 0 = current, 1 = old or missing, 2 = no `conventions.md`",
       "pcm_qf_pe1": "STOP (without a commit): `{tasks}` was born before the first approval of phase 1 — by the phase boundary `tasks.md` may only be made after the approval of `spec-plan.md`, in phase 2. Recommendation: delete (or set aside) `{tasks}`, and call the same command again; phase 2 writes it after the approval.",
       "mac_ok": "The main branch (`{main}`) is not ahead of the cycle branch.",
       "mac_exempt": "This skill ({skill}) does not check whether the main branch is ahead.",
@@ -5271,6 +5275,7 @@
       "sqc_core_undecided": "`{v1}` is part of the project's core — `undecided` may not stand here (the project setup asks the Sonar decision before the one approval). Recommendation: decide it now; command: `/as-project-setup sonar`",
       "stc_core_undecided": "ERROR: the `## {v1}` section is `undecided` — this is the project's core, it may not stay undecided here (a step checking nothing would be a false green). Recommendation: list the checks, or state that there are none (an empty table); command: `/as-project-setup static-checks`",
       "mac_old_format": "`conventions.md` is in the old format: the `{v1}` marker is missing or older (`{found}`, today's: `{v2}`). The framework does not guess the old fields, so the phase stops here.\n\nRecommendation: update it now, with one approval — the existing values are shown in one table with the proposed new form. Command:\n\n    /as-project-setup update\n\nAfterwards this phase can be started again.",
+      "mac_old_format_ci": "`conventions.md` is in the old format: the `{v1}` marker is missing or older (found: `{found}`, today's: `{v2}`) — the PR round does not start, the agent does not run.\n    To do on the developer's machine, on the PR branch: `/as-project-setup update` (it carries the old fields over with one approval), then commit and push onto the PR branch — this restarts the PR round.",
       "mac_suspended": "The cycle (`{cycle}`) is suspended (`suspended.md`): it waits for a separate bugfix cycle, and its plan was made on the old main branch. Recommendation: synchronise first, once the bugfix cycle has landed — command:",
       "mac_deploy_open": "The deploy is not ready yet: `{v1}: {v2}`. Recommendation: in the question round of the spec ask whether this cycle should deal with it (yes → `/as-project-setup deploy`, or the cycle builds it itself); the cycle does not stop because of it.",
       "mac_undecided": "A field this phase ({skill}) needs is not decided yet (`undecided`) in `conventions.md` — the framework does not make up a value for it:",
@@ -5384,6 +5389,7 @@
       "sg_no_pr": "ERROR: `{v1}: remote` — `AS_PR_ID` is missing for the Quality Gate of the PR (the id of the PR; the sample pipeline and the CI entry point provide it).",
       "sqc_not_found_strict": "the `{key}` project is not found (404) — the analysis in the central CI works with a constant key, so the project must already exist on the server. Check `SONAR_PROJECT_KEY`, `SONAR_ORGANIZATION` and the rights of the token: a private project answers 404 to an unauthorised request too.",
       "cirm_sonar_ci_ok": "  ✓ Sonar (CI remote): {v1}",
+      "cirm_format_ok": "  ✓ the format of conventions.md: {v1}",
       "cirm_sonar_no_pr": "  ✗ the id of the PR (AS_PR_ID) cannot be found out — the Sonar analysis in CI is a PR analysis, it does not start without it"
     }
   }

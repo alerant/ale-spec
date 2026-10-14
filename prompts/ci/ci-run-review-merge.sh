@@ -25,7 +25,10 @@
 #   CE1      munkaterület — a pipeline checkoutjának átvétele      előkészítés
 #            (forrás-ág, teljes history)
 #   CE2      telepítés — A PIPELINE VÉGZI; itt csak ellenőrzés     előkészítés
-#   CE-PRE   előfeltételek a drága lépés előtt: env varok (a        előkészítés
+#   CE-PRE   előfeltételek a drága lépés előtt — ELSŐKÉNT a         előkészítés
+#            `conventions.md` formátum-jelölője (`main-ahead-check.py
+#            --format-only`: régi alakon exit 2, a `frissítés`
+#            teendőjével); env varok (a
 #            NEVÜK, sosem az értékük), push-próba, értesítés-próba,
 #            a statikus ellenőrzések listája, a Sonar a futás effektív
 #            módja szerint (a CI-ben a `Sonar mode in CI`, `--local`
@@ -552,7 +555,8 @@ ce2_install() {
     for f in run-tests.py sonar-gate.py static-checks.py report-gate-check.py \
              validate-gate-check.py write-scope-check.py failed-validation.py pr-round.py \
              ds22-gate-check.py version-bump.py notify.py cycle-status.py lang_keys.py \
-             secrets_env.py secrets-check.py sonar_common.py roadmap-close.py roadmap-merge.py; do
+             secrets_env.py secrets-check.py sonar_common.py roadmap-close.py roadmap-merge.py \
+             main-ahead-check.py doc_parsers.py; do
       [ -f "${SCRIPT_DIR}/${f}" ] || { warn "$(ui_text cirm_090 'HIBA: hiányzó script: {script_dir}/{f}' script_dir="${SCRIPT_DIR}" f="${f}")"; missing=1; }
     done
   fi
@@ -637,6 +641,20 @@ require_env() {
 ce_pre() {
   step "$(ui_text cirm_094 'CE-PRE — előfeltételek (a drága lépés előtt)')"
   local bad=0 v
+
+  # A `conventions.md` formátum-jelölője — az ELSŐ próba (a fázis belépőjének saját szabálya:
+  # a formátum minden más előtt). Régi alakon a többi próba is félreolvasna, és az ágens a
+  # saját első lépésében úgyis megállna — de már a fizetős futás közben. Kivétel nincs.
+  local fmt frc=0 first=1 line
+  fmt="$("$PYTHON_BIN" "${SCRIPT_DIR}/main-ahead-check.py" --format-only --conventions "$CONVENTIONS" 2>&1)" || frc=$?
+  if [ "$frc" -eq 0 ]; then
+    log "$(ui_text cirm_format_ok '  ✓ a conventions.md formátuma: {v1}' v1="${fmt##*$'\n'}")"
+  else
+    while IFS= read -r line; do
+      if [ "$first" -eq 1 ]; then warn "  ✗ ${line}"; first=0; else warn "  ${line}"; fi
+    done <<< "$fmt"
+    bad=1
+  fi
 
   # A még el nem döntött (`undecided`) mező (`PR submission`, `Skip PR validation if
   # unchanged`, `Sonar mode in CI`, `Notification channel`): a CI nem talál ki helyette értéket —

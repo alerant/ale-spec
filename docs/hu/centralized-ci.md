@@ -122,7 +122,7 @@ A PR körének **egyetlen belépője**. A szerződése egy mondatban: *a PR-ből
 |---|---|
 | munkaterület | a pipeline checkoutjának átvétele (forrás-ág, teljes history) |
 | telepítés | **a pipeline végzi**, a script csak ellenőrzi |
-| előfeltételek | a drága lépés előtt: az env varok (a **nevük**, sosem az értékük), a push-próba, az értesítés-próba, a statikus ellenőrzések listája · a próba-telepítés hookja: kitöltve / váz (a `ready` próba-telepítés mellett álló váz `exit 2`) · a `## Review and merge` és az értesítés még el nem döntött (`undecided`) mezője: a CI nem talál ki helyette értéket (nincs csendes `no`), hanem megáll — a mező nevével, ajánlással és a pótlás parancsával (`/as-project-setup review-and-merge` / `notification`) |
+| előfeltételek | a drága lépés előtt — **elsőként** a `conventions.md` formátum-jelölője (`main-ahead-check.py --format-only`; régi vagy hiányzó jelölő `exit 2`, a teendővel: a fejlesztő gépén `/as-project-setup frissítés`, commit, push a PR ágára), utána az env varok (a **nevük**, sosem az értékük), a push-próba, az értesítés-próba, a statikus ellenőrzések listája · a próba-telepítés hookja: kitöltve / váz (a `ready` próba-telepítés mellett álló váz `exit 2`) · a `## Review and merge` és az értesítés még el nem döntött (`undecided`) mezője: a CI nem talál ki helyette értéket (nincs csendes `no`), hanem megáll — a mező nevével, ajánlással és a pótlás parancsával (`/as-project-setup review-and-merge` / `notification`) |
 | idempotencia | ha a zöld pipa már kint van a head SHA-n, egyenesen a beolvasztás lépésére ugrik; a CI saját, már bukott commitjára nem indul újra |
 | a fő branch behozása | egyesítés a ciklus ágába (`git merge`, nem rebase: a rebase force pusht kérne); ütközés → `exit 2` |
 | verzió-léptetés | a `version-bump.py` fut a validálás **előtt**, hogy a kör azt mérje, ami landol |
@@ -466,6 +466,7 @@ bash .ci/ci-run-review-merge.sh --dry-run
 ── A ciklus
   ✓ a PR diffjéből feloldva: specs/cycle-05-demo
 ── CE-PRE — előfeltételek (a drága lépés előtt)
+  ✓ a conventions.md formátuma: 4
   ✓ GH_TOKEN beállítva
   ✓ push-jog az origin/feature/cycle-05-demo ágra (dry-run)
 ── DRY-RUN — a terv
@@ -607,6 +608,7 @@ ci-run-review-merge.sh — /…/proj (lokális mód)
   ✓ forrás-ág: feature/cycle-01-demo @ c517ced · teljes history
   ✓ lokális mód: tiszta munkafa, a helyi ág az originnel egyezik
 ── CE-PRE — előfeltételek (a drága lépés előtt)
+  ✓ a conventions.md formátuma: 4
   · lokális mód: a GH_TOKEN a helyi `gh` bejelentkezésből (gh auth token)
   ✓ GH_TOKEN beállítva
   ✓ lokális mód: a claude-code a helyi bejelentkezéssel fut (claude auth status)
@@ -763,6 +765,7 @@ Bárhol megáll a kör — merge-ütközés a behozáskor, kimerült vagy nem ja
 | `exit 2`: „a `conventions.md` Sonar-szakaszában a régi mezőnév áll” | a projekt még az egymezős Sonar-szakaszt használja (a `Sonar mode` mező, mellette a `Sonar in CI` a `container` / `none` értékkel) — ma két mező van: `Sonar mode in cycle` (a fejlesztő gépe) és `Sonar mode in CI` (a központi CI) | `/as-project-setup frissítés` a fejlesztő gépén: a két mezőt egy táblában mutatja az átvitt értékekkel (`container` → `local`), egy jóváhagyással; commit és push |
 | `CE-PRE`: „`Sonar mode in CI: remote` — a CI környezetéből hiányzik” | egy Sonar-változó vagy a token nincs a job `env:` blokkjába kötve, vagy nincs beállítva a CI-platformon | állítsd be a *Settings → Secrets and variables → Actions* alatt, és kösd a jobba (lásd [Sonar a központi CI-ben](#sonar-a-központi-ci-ben)) |
 | `exit 2` a `CE-PRE`-ben: „`Próba-telepítés módja: sandbox`, de a hook … váz” | a `Próba-telepítés állapota` `ready`, tehát a projekt próba-célt mond, de a `.alespec-hooks/sandbox.sh` még a telepítő váza | a hook kitöltése (`/as-project-setup deploy`), vagy az állapot visszaállítása `planned`-re (a hook még nincs megépítve) vagy `not-needed — <indok>`-ra |
+| `CE-PRE`: „a `conventions.md` régi formátumú … a PR köre nem indul, az ágens nem fut” (`exit 2`) | a `conventions.md` elején a formátum-jelölő hiányzik, vagy régebbi annál, amit a telepített keret vár — jellemzően egy keret-frissítés után a CI-ben, a projekt átvezetése előtt | a fejlesztő gépén, a PR ágán: `/as-project-setup frissítés` (egy jóváhagyással), utána commit és push a PR ágára — a PR köre újraindul |
 | `CE-PRE`: a `conventions.md` egy mezője `undecided` (pl. `PR submission`, `Skip PR validation if unchanged`, `Notification channel`) | a döntés még nyitott, és a CI nem talál ki helyette értéket | a mező eldöntése a kiírt paranccsal (`/as-project-setup review-and-merge` / `notification`), commit, és a PR köre újra |
 | a riportban „a próba-telepítés kimaradt — a hook nincs kitöltve” | a hook váz (`exit 3`), és a mód nem próba-cél | rendben van, ha szándékos (a `package-smoke` véd); különben a hook kitöltése |
 | a ciklus-feloldás `exit 2` | a PR diffje nem érint `specs/cycle-*/` útvonalat — nem SDD-ciklus PR-je | kézi hotfix vagy SDD-n kívüli módosítás; a következő ciklus preflightja is figyelmeztet rá |

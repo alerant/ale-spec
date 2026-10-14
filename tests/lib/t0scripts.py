@@ -11,6 +11,7 @@ hívása).
 
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -512,73 +513,132 @@ def _ci_skip_undecided(ctx):
     return done(ctx, problems)
 
 
+def _ce_setup(ctx, problems, name, conv, sonar_mode="local"):
+    """Egy központosított, telepített (`claude`, hu-hu) projekt a CI-belépő `--dry-run`-jához:
+    (gyökér, PATH a hamis `podman` / `docker`-rel). A `conv` a `conventions.md` szövege."""
+    from . import layout
+    from .matrix import Combo
+    root = ctx.workdir / name
+    root.mkdir(parents=True, exist_ok=True)
+    (root / "conventions.md").write_text(conv, encoding="utf-8")
+    (root / ".alespec-env").mkdir(exist_ok=True)
+    (root / ".alespec-env" / "sonar.env").write_text(
+        SONAR_ENV.replace("SONAR_MODE=local", "SONAR_MODE=" + sonar_mode), encoding="utf-8")
+    (root / "specs").mkdir(parents=True, exist_ok=True)
+    (root / "specs" / "roadmap.md").write_text("# Roadmap\n", encoding="utf-8")
+    git(root, "init", "-q", "-b", "main")
+    git(root, "add", "-A")
+    git(root, "commit", "-q", "-m", "init")
+    bare = ctx.workdir / f"{name}.git"
+    subprocess.run(["git", "init", "-q", "--bare", "-b", "main", str(bare)], check=True)
+    git(root, "remote", "add", "origin", str(bare))
+    git(root, "push", "-q", "origin", "main")
+    git(root, "switch", "-q", "-c", "feature/cycle-01-x")
+    (root / "specs" / "cycle-01-x").mkdir(parents=True, exist_ok=True)
+    (root / "specs" / "cycle-01-x" / "plan.md").write_text("# Terv\n", encoding="utf-8")
+    res = layout.install(Combo("claude", "hu", "hu"), root,
+                         extra_args=["--sdd-mode", "centralized", "--ci-agent", "claude-code"])
+    if res.returncode != 0:
+        problems.append(f"{name}: a telepítés bukott (rc={res.returncode})")
+    git(root, "add", "-A")
+    git(root, "commit", "-q", "-m", "keret")
+    git(root, "push", "-q", "origin", "feature/cycle-01-x")
+    bin_dir = ctx.workdir / f"{name}-bin"
+    bin_dir.mkdir(exist_ok=True)
+    for runner in ("podman", "docker"):
+        f = bin_dir / runner
+        f.write_text("#!/bin/sh\nexit 1\n", encoding="utf-8")
+        f.chmod(0o755)
+    return root, f"{bin_dir}{os.pathsep}{os.environ.get('PATH', '')}"
+
+
+def _ce_run(ctx, root, path, *args, **extra):
+    """A CI-belépő `--dry-run`-ja (a `CE-PRE` után kilép), a futtató titkai nélkül."""
+    env = {k: v for k, v in os.environ.items() if not k.startswith(("SONAR_", "AS_"))}
+    env.update(GIT_ENV, PATH=path, AS_HEAD_REF="feature/cycle-01-x", AS_BASE_REF="main",
+               AS_PROVIDER="github", GH_TOKEN="t0", ANTHROPIC_API_KEY="t0", **extra)
+    return ctx.run(["bash", str(root / ".ci" / "ci-run-review-merge.sh"), *args, "--dry-run"],
+                   cwd=root, env=env, stdin_devnull=True, timeout=300)
+
+
+def _ce_conv(cycle, ci):
+    return (sonar_conv(cycle, ci, sdd="centralized", static=SONAR_ROW.format(cmd=SCAN))
+            .replace("**PR submission:** no", "**PR submission:** yes"))
+
+
 def _ci_pre_sonar(ctx):
     """A CI-belépő `CE-PRE`-je a futás effektív Sonar-módja szerint: a CI-ben a
     `Sonar mode in CI: remote` hiányzó változója a nevével és a GitHub-helyével áll meg (a
     `.alespec-env/` `127.0.0.1`-e nem segít), `local`-nál a konténer-ág fut; `--local` alatt
-    a ciklus-mező (`none`) dönt, a CI-változókat nem kéri."""
-    from . import layout
-    from .matrix import Combo
+    a ciklus-mező (`none`) dönt, a CI-változókat nem kéri. A mai jelölőn a formátum-próba
+    `✓` sora is kiíródik."""
     problems = []
-
-    def setup(name, cycle, ci):
-        root = ctx.workdir / name
-        root.mkdir(parents=True, exist_ok=True)
-        (root / "conventions.md").write_text(
-            sonar_conv(cycle, ci, sdd="centralized", static=SONAR_ROW.format(cmd=SCAN))
-            .replace("**PR submission:** no", "**PR submission:** yes"), encoding="utf-8")
-        (root / ".alespec-env").mkdir(exist_ok=True)
-        (root / ".alespec-env" / "sonar.env").write_text(
-            SONAR_ENV.replace("SONAR_MODE=local", "SONAR_MODE=" + cycle.split()[0]), encoding="utf-8")
-        (root / "specs").mkdir(parents=True, exist_ok=True)
-        (root / "specs" / "roadmap.md").write_text("# Roadmap\n", encoding="utf-8")
-        git(root, "init", "-q", "-b", "main")
-        git(root, "add", "-A")
-        git(root, "commit", "-q", "-m", "init")
-        bare = ctx.workdir / f"{name}.git"
-        subprocess.run(["git", "init", "-q", "--bare", "-b", "main", str(bare)], check=True)
-        git(root, "remote", "add", "origin", str(bare))
-        git(root, "push", "-q", "origin", "main")
-        git(root, "switch", "-q", "-c", "feature/cycle-01-x")
-        (root / "specs" / "cycle-01-x").mkdir(parents=True, exist_ok=True)
-        (root / "specs" / "cycle-01-x" / "plan.md").write_text("# Terv\n", encoding="utf-8")
-        res = layout.install(Combo("claude", "hu", "hu"), root,
-                             extra_args=["--sdd-mode", "centralized", "--ci-agent", "claude-code"])
-        if res.returncode != 0:
-            problems.append(f"{name}: a telepítés bukott (rc={res.returncode})")
-        git(root, "add", "-A")
-        git(root, "commit", "-q", "-m", "keret")
-        git(root, "push", "-q", "origin", "feature/cycle-01-x")
-        bin_dir = ctx.workdir / f"{name}-bin"
-        bin_dir.mkdir(exist_ok=True)
-        for runner in ("podman", "docker"):
-            f = bin_dir / runner
-            f.write_text("#!/bin/sh\nexit 1\n", encoding="utf-8")
-            f.chmod(0o755)
-        return root, f"{bin_dir}{os.pathsep}{os.environ.get('PATH', '')}"
-
-    def run(root, path, *args, **extra):
-        env = {k: v for k, v in os.environ.items() if not k.startswith(("SONAR_", "AS_"))}
-        env.update(GIT_ENV, PATH=path, AS_HEAD_REF="feature/cycle-01-x", AS_BASE_REF="main",
-                   AS_PROVIDER="github", GH_TOKEN="t0", ANTHROPIC_API_KEY="t0", **extra)
-        return ctx.run(["bash", str(root / ".ci" / "ci-run-review-merge.sh"), *args, "--dry-run"],
-                       cwd=root, env=env, stdin_devnull=True, timeout=300)
-
-    root, path = setup("ce-remote", "local", "remote")
-    r = run(root, path, AS_PR_ID="7")
+    root, path = _ce_setup(ctx, problems, "ce-remote", _ce_conv("local", "remote"), "local")
+    r = _ce_run(ctx, root, path, AS_PR_ID="7")
     expect(r, 2, "`SONAR_HOST_URL`", "`SONAR_PROJECT_KEY`", "`SONAR_TOKEN`",
            "Settings → Secrets and variables → Actions", problems=problems, label="CI remote, változók nélkül")
     if any("127.0.0.1" in ln for ln in ((r.stdout or "") + (r.stderr or "")).splitlines() if "Sonar" in ln):
         problems.append("CI remote: a Sonar-sorban a `127.0.0.1`")
-    r = run(root, path, "--local")
+    r = _ce_run(ctx, root, path, "--local")
     expect(r, 2, "Sonar (local)", problems=problems, label="--local, ciklus local")
     if "SONAR_HOST_URL" in (r.stdout or "") + (r.stderr or ""):
         problems.append("--local: a CI-változókat kéri")
-    root, path = setup("ce-local", "none — a felhasználó utasítása, 2026-10-14", "local")
-    r = run(root, path, AS_PR_ID="7")
+    root, path = _ce_setup(ctx, problems, "ce-local",
+                           _ce_conv("none — a felhasználó utasítása, 2026-10-14", "local"), "none")
+    r = _ce_run(ctx, root, path, AS_PR_ID="7")
     expect(r, 2, "Sonar (local)", "Sonar mode in CI: none", problems=problems, label="CI local")
-    r = run(root, path, "--local")
-    expect(r, 0, "Sonar mode in cycle: none", problems=problems, label="--local, ciklus none")
+    r = _ce_run(ctx, root, path, "--local")
+    expect(r, 0, "Sonar mode in cycle: none", "✓ a conventions.md formátuma:", problems=problems,
+           label="--local, ciklus none")
+    return done(ctx, problems)
+
+
+def set_marker(text, value):
+    """A formátum-jelölő KIFEJEZETT értékre (a jelölő-sorra illesztve, nem a mai `MARKER`
+    szövegének cseréjével — így egy későbbi jelölő-váltás után sem válik csendben zölddé)."""
+    out, n = re.subn(r"(\*\*Konvenciók formátuma:\*\*)[ \t]*\d+", lambda m: f"{m.group(1)} {value}", text)
+    assert n == 1, "a minta jelölő-sora nem található"
+    return out
+
+
+def _ci_pre_format(ctx):
+    """A `CE-PRE` első próbája a `conventions.md` formátum-jelölője: régi (`2`-es) jelölőn a
+    `--dry-run` és a `--local --dry-run` is `exit 2`-vel áll meg, a CI-re szabott szöveggel és
+    a `frissítés` teendőjével — az ágens nem indul."""
+    problems = []
+    root, path = _ce_setup(ctx, problems, "ce-fmt",
+                           set_marker(_ce_conv("none — a felhasználó utasítása, 2026-10-14", "none"), 2), "none")
+    for label, args, extra in (("CI", (), {"AS_PR_ID": "7"}), ("--local", ("--local",), {})):
+        r = _ce_run(ctx, root, path, *args, **extra)
+        expect(r, 2, "✗ a `conventions.md` régi formátumú", "`2`", "/as-project-setup frissítés",
+               "push a PR ágára", problems=problems, label=label)
+        text = (r.stdout or "") + (r.stderr or "")
+        if "a fázis itt megáll" in text or "egy táblában mutatom" in text:
+            problems.append(f"{label}: a helyi skillnek szóló szöveg került a CI-naplóba")
+    return done(ctx, problems)
+
+
+def _mac_format_only(ctx):
+    """`--format-only`: önálló mód, kivétel nélkül csak a jelölő — régi (`2`) `exit 1` a CI-re
+    szabott szöveggel, a mai (`4`) `exit 0` és a jelölő értéke, előrement fő ág és `undecided`
+    mező mellett is; `conventions.md` nélkül `exit 2`."""
+    problems = []
+    base = conventions(pr="undecided")
+    root = project(ctx, set_marker(base, 2), remote=True, branch="feature/cycle-01-x")
+    r = script(ctx, "main-ahead-check.py", "--format-only", cwd=root)
+    expect(r, 1, "régi formátumú", "`2`", "/as-project-setup frissítés", problems=problems, label="jelölő 2")
+    if "a fázis itt megáll" in (r.stdout or ""):
+        problems.append("jelölő 2: a helyi skillnek szóló szöveg")
+    (root / "conventions.md").write_text(set_marker(base, 4), encoding="utf-8")
+    git(root, "switch", "-q", "main")
+    git(root, "commit", "-q", "--allow-empty", "-m", "előre")
+    git(root, "push", "-q", "origin", "main")
+    git(root, "switch", "-q", "feature/cycle-01-x")
+    r = script(ctx, "main-ahead-check.py", "--format-only", cwd=root)
+    expect(r, 0, "4", problems=problems, label="jelölő 4, előrement fő ág, undecided mező")
+    (root / "conventions.md").unlink()
+    r = script(ctx, "main-ahead-check.py", "--format-only", cwd=root)
+    expect(r, 2, "conventions.md", problems=problems, label="conventions.md nélkül")
     return done(ctx, problems)
 
 
@@ -2203,6 +2263,7 @@ CASES = [
     ("main-ahead-check/old-format-report-bug", _mac_old_format("as-report-bug")),
     ("main-ahead-check/old-format-ci", _mac_old_format("as-write-spec", env={"AS_CI_RUN": "1"})),
     ("main-ahead-check/old-format-2", _mac_format_2),
+    ("main-ahead-check/format-only", _mac_format_only),
     ("sonar-common/old-field-names", _sq_old_fields),
     ("sonar-common/effective-mode", _sq_effective_mode),
     ("sonar-common/check-ci-field", _sq_check_ci_field),
@@ -2223,6 +2284,7 @@ CASES = [
     ("readers/sandbox-planned", _sandbox_open("planned")),
     ("readers/ci-skip-undecided", _ci_skip_undecided),
     ("ci-run-review-merge/ce-pre-sonar", _ci_pre_sonar),
+    ("ci-run-review-merge/ce-pre-format", _ci_pre_format),
     ("git-preflight/branches", _gp_branches),
     ("git-preflight/no-vcs", _gp_no_vcs),
     ("cycle-open/next-remote", _co_next_remote),
