@@ -1,9 +1,12 @@
-# `list23.4` — A `list23.3` lezárása: dokumentáció, mechanikus próbák, a CI-belépő formátum-kapuja és az `agy` telepítőjének zaja
+# `list23.4` — A `list23.3` lezárása: dokumentáció, mechanikus próbák, a CI-belépő formátum-kapuja, az `agy` telepítőjének zaja és a dev-teszt riport-kapuja
 
 > **Állapot:** `Specifikáció alatt` (2026-10-14) — a kérdések lezárva, validálásra vár
 > **Branch:** `improve-list23.4`
+> **Forrás:** https://github.com/berkiadamalerant/ale-spec/issues/8
 >
 > **A cél** (a Felhasználó, 2026-10-14): a `list23.3` elmaradt részei és egy CI-napló zaja. A Felhasználó szavaival: *„majd később egy 23.3-ban javítod a dokumentációt”* · *„kezd el írni a 23.4-et, ezt tedd bele* [az `agy` telepítőjének `ERROR: logging before google.Init` sorai] *és a 23.3 elmaradt tesztelés is legyen benne, de tokent használó tesztelés nem lehet. És a 23.4 végén is csak mechanikus tesztelés lehet.”* A sorszám (`23.4`) a Felhasználó döntése (a `next-number --under 23` is ezt adja). Kiinduló `main`: `dd39e51`.
+>
+> **Bővítés** (a Felhasználó, 2026-10-14): *„az első rész már megvan. most ezt az issu-t is dolgozd bele: https://github.com/berkiadamalerant/ale-spec/issues/8”* — a `FLOWX-JAVA` projekt jelentése (`improve-list23 @ 6566622`, `v2.0.0+20`, `as-09-merge-deploy-test` 3/e): a dev-teszt riport-kapuja a teljes riport-készletet kéri, a dev-teszt csak a kijelölt kategóriákat futtatja, és a hiányt régi riportok kimásolása fedte el. A mért állapot a 2.5-ben.
 
 ## 1. A kör hatóköre
 
@@ -13,12 +16,14 @@
 2. **A `list23.3` elmaradt mechanikus próbái:** a T0 referencia-jegyzékének elfogadása (`--level 0 --accept`), a kiinduló állapotok újramérése a mai kapukon, a quick-flow mérete, és a token nélküli T0 + T1 + T1′.
 3. **Az `agy` telepítőjének zaja** a minta-pipeline-ban és a `centralized-ci.md` receptjében: a telepítő kimenete fájlba, bukáskor kiírva.
 4. **A CI-belépő formátum-kapuja** (Q1): a `CE-PRE` a `conventions.md` formátum-jelölőjét is nézze, a drága ágens-futás előtt.
+5. **A dev-teszt riport-kapuja** (issue #8, Q2): a riport-tábla sorai a futtatási kategóriákhoz kötve, a kapu csak a körben lefutott kategóriák artefaktumát kéri; a kimásolt riportot elutasítja; a bukás szövege nem kér másolást; a `09` kimenete megnevezi, melyik ágon ment át az integrációs frissítés; a jelölő `4`, a `frissítés` átvezeti.
 
 **Nincs benne:**
 
 - **tokent használó próba** (T2, T3, az élő PR-kör SonarCloud ellen — a `list23.3` P7-je): a Felhasználó döntése; az élő próba egy későbbi körbe vagy a Felhasználó kezébe kerül;
 - **az `alespec-demo` átvezetése** (`/as-project-setup frissítés`, a workflow `agy`-lépése): az a demo repója, a Felhasználó végzi — a lista csak a teendőt rögzíti (2.4);
-- a jegyzet többi tétele (a PR-nyitás tokenje, a telepítő CI/CD-kezelése, a bug-report issue-ból): külön kör.
+- a jegyzet többi tétele (a PR-nyitás tokenje, a telepítő CI/CD-kezelése, a bug-report issue-ból): külön kör;
+- az issue #8 javaslatai közül: a `Fázisok` oszlop (helyette kategória-oszlop, Q2); a quick-flow `spec-plan.md`-jének külön ellentmondás-ellenőrzése (a kategória-kötéssel nincs mit ellenőrizni, 2.5); a „központi pipeline PR nélkül” út (a keret ma elutasítja ezt a kombinációt, 2.5); a `09` egyesített állapotú újratesztelése (a mai szabály már előírja, 2.5) — ezekből csak a bizonyíték-sor kerül be.
 
 ## 2. A mért állapot (2026-10-14, `main` `dd39e51`)
 
@@ -44,40 +49,66 @@
 - A `CE-PRE` a formátum-jelölőt nem nézi (`grep -n 'format\|main-ahead-check' prompts/ci/ci-run-review-merge.sh` — 0 találat); a jelölőt csak a fázis belépője (`main-ahead-check.py` `format_gate`, `:283`) méri, az ágens első lépésében.
 - A demo `conventions.md`-je a mezőneveket kézzel már az új alakra írta, a jelölő `2` maradt — a Felhasználó teendője a demóban: `/as-project-setup frissítés` (a `list23.3` `D18`-a), és a workflow `agy`-lépése a 2.3 szerint.
 
+### 2.5 A dev-teszt riport-kapuja (issue #8)
+
+A jelentés a `6566622`-ről (`improve-list23`) szól; azóta a `report-gate-check.py` nem változott, a `09` skillt csak a `8760f44` (`LS1` közös blokk, formai) érintette (`git log 6566622..main`). **A hiba a mai `main`-en is fennáll:**
+
+- **A kapu fázistól független táblát kér.** A `report-gate-check.py` a `## Teszt-riportolás` tábla minden sorát számon kéri (`main()`, a `rows` ciklusa), ha a mappa fázisa a `Riport-fázisok` mezőben áll (`phase_of`, `:209`; `rg_not_report_phase`); a `parse_rows` (`:161`) a kategória (szabad szöveg), az eszköz, a parancs és az artefaktum oszlopát olvassa, a futtatási kategóriákhoz nincs köze. A `00` sablonjának sorai (`prompts/lang/hu/00-project-setup.md:278–283`): `E2E`, `Unit / integrációs`, `Lefedettség`, `Alkalmazás-oldali audit / REST kérés-válasz` — szabad szöveg, nem a `Teszt-futtatás` szótárának azonosítói (`unit`, `rest-e2e`, `ui`, …, `:302`).
+- **A dev-teszt kevesebbet futtat.** A `09` 3/d (`prompts/skills-hu/09-merge-deploy-test.md:228–248`) teljes flow-ban a plan `dev-test` sorait és a projekt-tábla állandó `dev-test` készletét, quick-flow-ban a `spec-plan.md` `Dev-teszt kategóriák` mezőjének kategóriáit futtatja (`--only`). Egy távoli, szűk kategória unit-, coverage- és REST audit-riportot nem állít elő — a teljes flow-ban sem, ezért a hiba nem csak a quick-flow-é. A `03b` (`prompts/skills-hu/03b-write-test-plan.md:386`) és a `00` (`prompts/lang/hu/00-project-setup.md:213`, `:272`) is azt írja, hogy a `dev-test` sorok „riport-készletét a `Riport-fázisok` mező `dev-test` értéke kéri számon” — a teljes készletet.
+- **A futás rögzíti, mi futott.** A `run-tests.py` a kör mappájába írt `results.json`-ban kategóriánként rögzíti a futást (`results[]`: `kategoria`, `status` — `PASS` · `FAIL` · `ENV` · `NOT_RUN`; `:1775`). A kapu ezt ma csak a frissesség-padlóhoz (`started_at`, TR7) olvassa.
+- **A bukás szövege másolást kér.** `rg_failed_todo` (`prompts/lang/status-keys.json:1221`, `:3915`): *„…és másold az artefaktumot ebbe a kör-mappába”*. A frissesség-padló a fájl `mtime`-ját nézi (`check_artifact`, `:288`), így a kimásolt régi riport frissnek látszik — a jelentés cycle-A esete (a `dev-test/unit/index.html` bájtra azonos a `validate/round-02`-ével).
+- **Ha egy sor sem kötelező**, a kapu `exit 2`-vel (`rg_all_empty`, használati hiba) áll meg — egy csak távoli kategóriát futtató dev-teszt után ez is hamis bukás lenne.
+- **A kapunak nincs T0-esete** (`grep -n 'report-gate' tests/lib/*.py` — 0 találat).
+- **A formátum-jelölő:** `doc_parsers.CONVENTIONS_FORMAT = 3` (`prompts/scripts/doc_parsers.py:1291`), a `main-ahead-check.py` formátum-kapuja innen olvas (`:287`), a `00` sablonja `3`-at ír (`prompts/lang/hu/00-project-setup.md:17`), a T0 is (`tests/lib/t0scripts.py:28`, `:1078`). A 12 kiinduló állapot (24 bundle, `tests/states/after-00` … `after-09`, `after-qf`) `conventions.md`-je `3`-as jelölőjű, a `list23.3` `L23.3-D20` gépi átírása óta.
+- **A `09` integrációs frissítése** (2. lépés, `:129–153`): ha a fő ág forráskódot vagy tesztet hozott, a skill visszaküld a `07`-re (teljes validálás az egyesített állapoton); ha nem mozdult, a `07` köre érvényes. Az issue (c) javaslatának tartalma tehát megvan; ami hiányzik: a `09` kimenete és a `deploy-log.md` nem mondja meg, melyik ág futott. A „központi CI/CD, PR nélkül” utat az issue nyitott kérdésként veti fel; a keret ezt a kombinációt elutasítja (`SDD mode: centralized` + `PR submission: no`, `prompts/lang/hu/00-project-setup.md:147`) — nincs mit eldönteni.
+- **Az issue `05` / `as-validate-quick-flow` sora** (a `Dev-teszt kategóriák` és a `Riport-fázisok` ellentmondásának jelzése): a kategória-kötéssel (Q2) az ellentmondás megszűnik, külön ellenőrzés nem kell.
+
 ## 3. Döntések
 
-- **`L23.4-D1` — a `list23.3` dokumentációja a `list23.3` 9. szakasza szerint**, mindkét nyelven, újramérve (2.1): a két mező, a CI-mező három értéke, hogy a CI paraméterei a CI-platformon élnek (GitHub-recept: `vars.*` + `secrets.SONAR_TOKEN`), a futás effektív módja (a `--local` kör a ciklus-mezőt követi), a helyőrzős `sonar` sor, a PR-elemzés, a SonarCloud automatikus elemzésének kikapcsolása egy mondatban, az Azure egy mondata (`L23.3-D17`); az `upgrade.md` `frissítés` sora a `3`-as jelölővel. A felhasználói doksiban szabály-azonosító nem áll (`DG12`). (A Felhasználó, 2026-10-14.)
+- **`L23.4-D1` — a `list23.3` dokumentációja a `list23.3` 9. szakasza szerint**, mindkét nyelven, újramérve (2.1): a két mező, a CI-mező három értéke, hogy a CI paraméterei a CI-platformon élnek (GitHub-recept: `vars.*` + `secrets.SONAR_TOKEN`), a futás effektív módja (a `--local` kör a ciklus-mezőt követi), a helyőrzős `sonar` sor, a PR-elemzés, a SonarCloud automatikus elemzésének kikapcsolása egy mondatban, az Azure egy mondata (`L23.3-D17`); az `upgrade.md` `frissítés` sora a `3`-as és a `4`-es jelölővel (a `4`: a riport-tábla futtatási kategóriái, `D8`); a doksi minden jelölő-példája `4`. A felhasználói doksiban szabály-azonosító nem áll (`DG12`). (A Felhasználó, 2026-10-14.)
 - **`L23.4-D2` — a meta-prompt** a scriptek és a `00` sorában `list23.3` bejegyzést kap, „A promptok aktuális állapota” a `list23.3` és a `list23.4` bekezdését.
 - **`L23.4-D3` — a `list23.3` elmaradt próbái mechanikusak, token nélkül** (a Felhasználó, 2026-10-14): a T0 referencia-jegyzéke `--level 0 --accept`-tel, a Naplóban megindokolva (a `list23.3` P1–P5 és e kör scriptjei); a `T0/states/*` újramérve; a quick-flow mérete mindkét nyelven (≤ 445); a záró teszt T0 + T1 + T1′. T2, T3 és élő PR-kör nincs.
 - **`L23.4-D4` — az `agy` telepítője csendben fut, bukáskor beszél:** a minta lépése és a recept a telepítő kimenetét a `$RUNNER_TEMP/agy-install.log`-ba írja (`set -o pipefail`), bukáskor kiírja és `exit 1`; siker után egy `agy --version` sor igazolja a CLI-t. A recept (`centralized-ci.md`) ugyanígy, mindkét nyelven. A futás közbeni `agy` kimenet nem változik (2.3: ott nincs ilyen sor).
 - **`L23.4-D5` — a `CE-PRE` a formátum-jelölőt is nézi** (lezárta: Q1): a többi előfeltétel mellett a `main-ahead-check.py` formátum-kapuját hívja (`--skill as-validate`, a `conventions.md`-re); régi vagy hiányzó jelölőnél `✗` sor a kapu szövegével (benne a `/as-project-setup frissítés` parancs), `bad=1` → `exit 2`, az ágens nem indul. A szöveg a meglévő `mac_old_format` kulcsból jön (nincs új szöveg a táblában, ha a kimenet egy az egyben átvehető); a `--local` kör ugyanígy. T0-eset: a `2`-es jelölőjű projekten a `ci-run-review-merge.sh --dry-run` (és `--local --dry-run`) a `CE-PRE`-ben áll meg a `frissítés` paranccsal. (A Felhasználó, 2026-10-14.)
 - **`L23.4-D6` — a záró teszt token nélküli** (T0 + T1 + T1′); a `can-merge` `--auto` feltételét a Felhasználó oldja fel, mint a `list23.2`-ben (a Felhasználó állandó döntése, 2026-10-13; e körre kimondva 2026-10-14).
+- **`L23.4-D7` — a riport-tábla sorai futtatási kategóriákhoz kötve** (lezárta: Q2; az issue #8 1. és 3. pontja): a `## Teszt-riportolás` tábla új oszlopot kap az első után — `Futtatási kategóriák` / `Run categories` (a `Teszt-futtatás` szótárának azonosítói, vesszővel; `*` = bármely kategória futása kéri). Az oszlopsorrend: `Teszt-kategória | Futtatási kategóriák | Eszköz | Riport-generáló parancs | Artefaktum a kör-mappában`. A kapu a kör mappájának `results.json`-jából veszi a lefutott kategóriákat (`status` ≠ `NOT_RUN`), és csak azoknak a soroknak az artefaktumát kéri, amelyek kategóriája ezek közé esik; a kihagyott sor egy tájékoztató sorban, okkal. Ha egyik sor sem kötelező, a kapu `exit 0`-val zár, okkal (nem `exit 2`). `results.json` nélkül (a futás bizonyítéka hiányzik) `exit 1`, a hiány okával. A szabály ugyanaz minden fázis-mappára (`implement`, `validate`, `pr-validate`, `dev-test`); a `Riport-fázisok` mező marad (melyik fázis köteles riportot adni). A `00`, a `03b` és a `09` szövege a „teljes készlet” helyett ezt írja.
+- **`L23.4-D8` — a jelölő `4`, a régi tábla nem tűrt** (a „nincs visszafelé kompatibilitás” szabály): `CONVENTIONS_FORMAT = 4`; az új oszlop nélküli tábla a kapuban `exit 2` a `/as-project-setup frissítés` paranccsal. A `00` sablonja a `4`-es jelölővel és a kitöltött oszloppal; a `frissítés` ág egy új tétele egy táblában javasolja a soronkénti kategóriákat (az eszközből és az artefaktumból: unit-riport → `unit`; lefedettség → a lefedettséget adó kategória; E2E / Allure → a `ui` és a `rest-e2e*` kategóriák; REST audit-napló → a **helyi** `rest-e2e` kategóriák — távoli példány ellen nem keletkezik), egy jóváhagyással. A `CE-PRE` formátum-kapuja (`D5`) és a fázisok belépője ugyanebből a konstansból olvas — külön teendő nincs.
+- **`L23.4-D9` — a kimásolt riport nem bizonyíték** (az issue 2. pontja, a gépi változat): a kapu egy mappa-artefaktumot elutasít (`MÁSOLAT`), ha **minden** fájlja bájtra azonos egy **másik fázis-mappa** (a ciklus `implement/`, `validate/round-*`, `pr-validate/round-*`, `dev-test/` mappái közül nem a vizsgált) ugyanazon artefaktumának fájljaival; egyfájlos artefaktumnál a fájl azonosságát nézi. A vizsgált mappa saját körei (`dev-test/round-NN/`) nem számítanak másolatnak (a jelentés cycle-B esete: a javító hurok saját köre). A részleges egyezés (például az Allure közös `app.js`-e) nem bukás.
+- **`L23.4-D10` — a bukás szövege nem kér másolást:** az `rg_failed_todo` (hu + en) azt mondja, hogy a sor parancsát kell lefuttatni úgy, hogy a kimenete a kör mappájába kerüljön, és hogy másik kör riportját nem szabad átmásolni — a kapu elutasítja. Új kulcs a `MÁSOLAT` sorhoz és a `D7` két tájékoztató sorához (hu + en).
+- **`L23.4-D11` — a `09` kimondja az integrációs frissítés eredményét** (az issue (c) pontjából a hiányzó rész): a 2. lépés ága (`nem mozdult` · `csak más ciklusok` · `visszaküldve a 07-re / 08-ra`, a behozott commit-tartománnyal) egy sorban a `deploy-log.md`-be és a záró üzenetbe kerül. A szabály maga nem változik.
+- **`L23.4-D12` — a kiinduló állapotok gépi átírással** (a `L23.3-D20` mintájára, token nélkül): a 24 bundle `conventions.md`-jében a jelölő `4`, a riport-táblában az új oszlop a `D8` leképezésével; a futás és a parancs a Naplóba. Új T0-esetek (`report-gate-check/…`): csak távoli kategóriát futtató dev-teszt → zöld; egy hiányzó lefutott kategória → `exit 1`; kimásolt riport → `MÁSOLAT`; `results.json` nélkül → `exit 1`; régi tábla → `exit 2` a `frissítés` paranccsal; és a `main-ahead-check/old-format-3`.
 
 ## 4. Kérdések
 
 | # | kérdés | állapot | válasz → hová |
 |---|---|---|---|
 | Q1 | A `CE-PRE` nézze-e a `conventions.md` formátum-jelölőjét (a `main-ahead-check.py` formátum-kapujával, `--skill as-validate`), hogy a régi formátum a drága ágens-futás **előtt** álljon meg (2.4)? (a) igen, a `CE-PRE`-ben, egy T0-esettel; (b) nem, maradjon a fázis belépőjében | lezárva | (a) igen (a Felhasználó, 2026-10-14) → `L23.4-D5`, `P3`, `E4` |
+| Q2 | Hogyan tudja meg a riport-kapu, mely artefaktumokat kérheti egy kör mappájában (issue #8)? (a) a riport-tábla sorai futtatási kategóriákhoz kötve, a kapu a `results.json` szerint csak a lefutott kategóriákét kéri; (b) `Fázisok` oszlop (`validate` / `dev-test`), ahogy az issue javasolja; (c) külön körbe | lezárva | (a) kategória-oszlop (a Felhasználó, 2026-10-14) → `L23.4-D7`–`D9`, `P4`, `E7`–`E9` |
 
 ## 5. Végrehajtási csomagok
 
 - **P1 — dokumentáció** (`D1`, `D2`): a 9. szakasz minden sora, mindkét nyelven; a meta-prompt sorai és a `list23.3` bekezdése.
 - **P2 — az `agy` telepítője** (`D4`): `prompts/ci/pipelines/github-pr-round-antigravity.example.yml`, `docs/{hu,en}/centralized-ci.md` (16. recept).
 - **P3 — a CI-belépő formátum-kapuja** (`D5`): `prompts/ci/ci-run-review-merge.sh` `CE-PRE`, a `ui` kulcsok (hu + en), T0-eset (a `ci-run-review-merge/ce-pre-sonar` mintájára).
-- **P4 — a mechanikus próbák** (`D3`): a referencia-jegyzék elfogadása, a `T0/states/*` újramérése, a quick-flow mérete; a Naplóba a számok; a meta-prompt `list23.4` bekezdése.
+- **P4 — a riport-kapu a futtatási kategóriákhoz kötve** (`D7`–`D12`): `prompts/scripts/report-gate-check.py` (az új oszlop, a `results.json` kategóriái, a `MÁSOLAT`-próba, az `exit 0` / `exit 1` új esetei, a régi tábla `exit 2`-je, a docstring); `prompts/scripts/doc_parsers.py` (`CONVENTIONS_FORMAT = 4`); `prompts/lang/status-keys.json` (`rg_failed_todo` és az új kulcsok, hu + en); a `00` sablonja és a skillje (hu + en: a jelölő `4`, az oszlop, a TR6 bekezdése, a `frissítés` új tétele, a deploy-szakasz `:213` mondata); a `03b` (hu + en, `:386`); a `09` (hu + en: 3/d–3/e, a 2. lépés bizonyíték-sora); a `07` és a `validate-round` közös blokk, ahol a „teljes készlet” áll (grep a végrehajtáskor); a T0 új esetei (`tests/lib/t0scripts.py`, a két `MARKER` `4`-re), a `t3cases.py` jelölő-ellenőrzései; a 24 bundle gépi átírása (`D12`); a doksi (9. szakasz, `D7`–`D11` sorai).
+- **P5 — a mechanikus próbák** (`D3`): a referencia-jegyzék elfogadása, a `T0/states/*` újramérése, a quick-flow mérete; a Naplóba a számok; a meta-prompt `list23.4` bekezdése.
 
 ## 6. Elfogadási próbák
 
 - **E1** — a régi mezőnevek söprése (`git grep -P 'Sonar mode(?! in)|Sonar in CI'`) a `docs/`-ban, a nyitólapokon és az `ale-spec-directory-structure.md`-ben üres, kivéve a régi alakot kimondottan leíró mondatot (az `upgrade.md` / a hibatábla, ha ilyen marad, a Naplóban megnevezve).
 - **E2** — `docs-tree-check.py`, `product-text-check.py --check`, `lang-parity-check.py` (alap + `--strict`), `improvement-status.py --check` zöld.
 - **E3** — a minta-pipeline YAML-ként érvényes; a telepítő lépése `set -o pipefail`-lel, naplófájlba, bukáskor kiírva.
-- **E4** — a `2`-es jelölőjű `conventions.md`-vel a `ci-run-review-merge.sh --dry-run` a `CE-PRE`-ben áll meg, a `/as-project-setup frissítés` paranccsal, `exit 2` — az ágens nem indul.
+- **E4** — a régi (`2`-es és `3`-as) jelölőjű `conventions.md`-vel a `ci-run-review-merge.sh --dry-run` a `CE-PRE`-ben áll meg, a `/as-project-setup frissítés` paranccsal, `exit 2` — az ágens nem indul.
 - **E5** — `--level 0 --accept` után a T0 zöld (a `T0/states/*` is); a telepített `as-quick-flow` ≤ 445 sor mindkét nyelven.
 - **E6** — a záró teszt (T0 + T1 + T1′) zöld.
+- **E7** — a hiba reprodukálása (a jelentés cycle-C esete, T0-ban): a `Riport-fázisok: validate, dev-test` projekt `dev-test/` mappájában csak egy távoli kategória futott (`results.json`), unit- és coverage-artefaktum nincs → a kapu `exit 0`, a kihagyott sorok okkal; ugyanez a mai `main`-en `exit 1` (a próba a régi viselkedést is rögzíti a Naplóban).
+- **E8** — a `validate/round-02` unit-riportjának másolata a `dev-test/` mappában → `MÁSOLAT`, `exit 1`; a `dev-test/round-03/` saját köréből a mappa tetejére került azonos fájl nem bukás.
+- **E9** — a régi (oszlop nélküli, `3`-as jelölőjű) `conventions.md`-vel a kapu és a fázis-belépő `exit 2`-vel áll meg, a `/as-project-setup frissítés` paranccsal; a `CE-PRE` ugyanígy (`E4` a `3`-as jelölőre).
+- **E10** — `git grep -n 'másold az artefaktumot\|copy the artifact'` a `prompts/`-ban üres; a `09` (hu + en) 2. lépése a bizonyíték-sort írja elő.
 
 ### 6.1 Tesztelés
 
-**Csak mechanikus, token nélküli próba** (`L23.4-D3`, `L23.4-D6`, a Felhasználó döntése): `python3 tests/run-framework-test.py --type full --level 0 --level 1 --level 1p --plan improvements/improvement-cycles/improve-list23.4.md` (T0 + T1 + T1′, ~10 perc, LLM-hívás nélkül). A T2 és a T3 nem fut — a `--auto --dry-run` számolt hatóköre (2026-10-14, a felvételi tervvel) a teljes mátrix: 1164 eset, ~38 perc, T2/T3-mal („26 skill érintett (≥ 33%) → teljes mátrix”, a `status-keys.json` miatt) —, de a kör a token nélküli részhalmazt futtatja; ez `dev` futás, a `can-merge` feltételét a Felhasználó oldja fel. A kiinduló állapotok a `list23.3`-ban frissültek (gépi átírás); itt csak újramérés van, frissítés nincs. Felmentett `skip` nincs. A bukott esetek munkamappáit (`/tmp/alespec-ft-*`) a futás után törölni kell (2.2).
+**Csak mechanikus, token nélküli próba** (`L23.4-D3`, `L23.4-D6`, a Felhasználó döntése): `python3 tests/run-framework-test.py --type full --level 0 --level 1 --level 1p --plan improvements/improvement-cycles/improve-list23.4.md` (T0 + T1 + T1′, ~10 perc, LLM-hívás nélkül). A T2 és a T3 nem fut — a `--auto --dry-run` számolt hatóköre (2026-10-14, a felvételi tervvel 1164 eset, ~38 perc; az issue #8 bővítése után 1164 eset, ~54 perc a 12 frissítendő állapottal) a teljes mátrix, T2/T3-mal („26 skill érintett (≥ 33%) → teljes mátrix”, a `status-keys.json` miatt) —, de a kör a token nélküli részhalmazt futtatja; ez `dev` futás, a `can-merge` feltételét a Felhasználó oldja fel. **A kiinduló állapotok mind frissítendők** (2.5, `D12`): a jelölő `4` és a riport-tábla új oszlopa a 24 bundle `conventions.md`-jében, gépi átírással, token nélkül; utána a `T0/states/*` a mai kapukon méri őket. A riport-kapu új T0-esetei (`D12`) a `P4`-ben készülnek, és a záró teszt T0-szintje futtatja őket. Felmentett `skip` nincs. A bukott esetek munkamappáit (`/tmp/alespec-ft-*`) a futás után törölni kell (2.2).
 
 ```framework-test
 type: auto
@@ -97,23 +128,54 @@ paths:
   - docs/en/upgrade.md
   - ale-spec-directory-structure.md
   - improvements/meta-improve-prompts.md
+  - prompts/scripts/report-gate-check.py
+  - prompts/scripts/doc_parsers.py
+  - prompts/lang/hu/00-project-setup.md
+  - prompts/lang/en/00-project-setup.md
+  - prompts/skills-hu/00-project-setup.md
+  - prompts/skills-en/00-project-setup.md
+  - prompts/skills-hu/03b-write-test-plan.md
+  - prompts/skills-en/03b-write-test-plan.md
+  - prompts/skills-hu/09-merge-deploy-test.md
+  - prompts/skills-en/09-merge-deploy-test.md
+  - tests/lib/t3cases.py
+  - tests/states
+  - docs/hu/cycle-artifacts.md
+  - docs/en/cycle-artifacts.md
+  - docs/hu/self-healing-loops.md
+  - docs/en/self-healing-loops.md
+  - docs/hu/troubleshooting.md
+  - docs/en/troubleshooting.md
 extra: []
 skip_exemptions: []
-refresh_states: []
+refresh_states:
+  - after-00
+  - after-01
+  - after-02
+  - after-03a
+  - after-03b
+  - after-04
+  - after-05
+  - after-06
+  - after-07
+  - after-08
+  - after-09
+  - after-qf
 ```
 
 ## 7. Napló
 
 - 2026-10-14 — a kör felvéve a Felhasználó kérésére, a `list23.3` beolvasztása után (`dd39e51`); a sorszám `23.4` a Felhasználó döntése. Mérve: a régi mezőnevek lábnyoma a doksiban (2.1), az `agy` telepítőjének sorai a demo naplójában (2.3), és egy új lelet: a demo PR-köre a `CE-PRE` után, a fizetős ágens első lépésében állt meg a régi formátum-jelölőn (2.4) → Q1.
 - 2026-10-14 — Q1 lezárva: (a) a `CE-PRE` nézi a formátum-jelölőt → `D5`, `P3`.
+- 2026-10-14 — **bővítés az issue #8-cal** (a Felhasználó kérésére): mérve a mai `main`-en (2.5) — a hiba fennáll (a kapu fázistól és futástól független táblát kér; a bukás szövege másolást kér; a másolatot a frissesség-padló nem fogja meg; nincs T0-eset). Q2 lezárva: (a) kategória-oszlop → `D7`–`D12`, `P4` (új), a régi `P4` → `P5`. A jelentés javaslataiból kimarad: a `Fázisok` oszlop, a `spec-plan` külön ellentmondás-ellenőrzése, a „központi pipeline PR nélkül” út, a `09` újratesztelési szabálya (1., „Nincs benne”).
 
 ## 8. Végrehajtási utasítás
 
-A csomagok sorrendje `P1` → `P2` → `P3` → `P4`; csomagonként egy commit (`feat|docs: improve-list23.4 Pk — …`). Minden commit előtt a kötelező ellenőrzések (`framework-development.md` 1.). Tokent használó próba nem fut. A referencia-jegyzék elfogadása a `P4`-ben, a csomagok kódváltozásai után. A kör végén a token nélküli záró teszt (6.1); piros futással a kör nem zárható le. A bukott T0-esetek munkamappáit minden futás után törölni kell.
+A csomagok sorrendje `P1` → `P2` → `P3` → `P4` → `P5`; csomagonként egy commit (`feat|docs: improve-list23.4 Pk — …`). Minden commit előtt a kötelező ellenőrzések (`framework-development.md` 1.). Tokent használó próba nem fut. A `P4` a bundle-ök gépi átírását a kódváltozás után, ugyanabban a csomagban végzi (a `T0/states/*` különben a `4`-es jelölőn bukik). A referencia-jegyzék elfogadása a `P5`-ben, minden kódváltozás után. A kör végén a token nélküli záró teszt (6.1); piros futással a kör nem zárható le. A bukott T0-esetek munkamappáit minden futás után törölni kell.
 
 ## 9. Dokumentáció
 
-Mérve (2026-10-14): `git grep -nP 'Sonar mode(?! in)|Sonar in CI'` és `grep -n 'install.sh | bash'` a `docs/hu`, `docs/en` fában, a nyitólapokon, az `ale-spec-directory-structure.md`-ben, a `framework-development.md`-ben és a meta-promptban.
+Mérve (2026-10-14): `git grep -nP 'Sonar mode(?! in)|Sonar in CI'`, `grep -n 'install.sh | bash'` és `git grep -nE 'Riport-fázisok|report-gate-check|Teszt-riportolás|Konvenciók formátuma|formátum-jelölő'` a `docs/hu`, `docs/en` fában, a nyitólapokon, az `ale-spec-directory-structure.md`-ben, a `framework-development.md`-ben és a meta-promptban.
 
 | oldal | szakasz | változás | döntés |
 |---|---|---|---|
@@ -124,6 +186,14 @@ Mérve (2026-10-14): `git grep -nP 'Sonar mode(?! in)|Sonar in CI'` és `grep -n
 | `docs/{hu,en}/quality-gates.md` | `:7`, `:9`, `:19`, `:20`, „A PR köre `local` Sonar mellett” (`:29`) | a két mező; a futás effektív módja; a `sonar-gate.py` a CI-mező szerint, PR Quality Gate | `D1` |
 | `docs/{hu,en}/upgrade.md` | „Mit szeretnél?”, a `frissítés` sor (`:14`) | a `3`-as jelölő: a két Sonar-mező átvezetése | `D1` |
 | `ale-spec-directory-structure.md` | a `sonar_common.py` (`:167`), `roadmap-close.py` (`:168`) sora; a `static-checks.py`, `sonar-gate.py` sora, a `.alespec-env/` sora | a mezőnevek; az effektív mód; a CI `remote` ága csak a környezetből | `D1` |
+| `docs/{hu,en}/conventions.md` | a formátum-jelölő (`:9`, ma `2`-t ír); a Teszt-riportolás leírása (`:20`) | a jelölő `4`; a riport-tábla futtatási kategóriái, a kapu csak a lefutott kategóriák artefaktumát kéri | `D1`, `D7`, `D8` |
+| `docs/{hu,en}/quality-gates.md` | a riport-kapu bekezdése (`:74`, `:93`); a belépő formátum-próbája (`:176`, ma `2`-t ír) | a kategória-kötés, a `MÁSOLAT`-próba, a jelölő `4` | `D1`, `D7`–`D9` |
+| `docs/{hu,en}/cycle-artifacts.md` | a `test-report/implement/` (`:29`) és a `validate/round-NN/` (`:37`) sora, a `dev-test/` sora | a kör mappája a lefutott kategóriák riportjait tartalmazza; a `dev-test/` sorába a kategória-kötés | `D7` |
+| `docs/{hu,en}/self-healing-loops.md` | a frissesség sora (`:140`); a „friss artefaktum” sora (`:300`) | a `MÁSOLAT`-próba egy sorban | `D9` |
+| `docs/{hu,en}/troubleshooting.md` | a régi formátum sora (`:11`); a `TR1`–`TR7` szójegyzék-sora (`:53`) | új hibasor: „a riport-kapu `MÁSOLAT`-ot jelez”, „a dev-teszt riport-kapuja hiányzó unit-riportot kér” (régi tábla → `frissítés`) | `D8`–`D10` |
+| `docs/{hu,en}/upgrade.md` | „Mit szeretnél?”, a `frissítés` sor (`:14`); a régi formátum sora (`:37`) | a `4`-es jelölő: a riport-tábla oszlopa | `D1`, `D8` |
+| `docs/{hu,en}/living-docs.md`, `skills-and-agents.md` | `:137`; `:32` | nem érintett (a `test-runs/` tűzfala, az `as-run-tests` sora — a fogalom nem változik), mérve | — |
+| `ale-spec-directory-structure.md` | a `report-gate-check.py` sora (`:172`) | a kategória-kötés, a `MÁSOLAT`-próba | `D7`, `D9` |
 | `README.md`, `README-HU.md` | — | nem érintett (0 találat), mérve | — |
-| `improvements/framework-development.md` | — | nem érintett (0 találat), mérve | — |
-| `improvements/meta-improve-prompts.md` | a `00-project-setup` (`:106`), `sonar-gate.py` (`:151`), `static-checks.py` (`:161`), `ci/ci-run-review-merge.sh` (`:174`), `secrets_env.py` (`:179`), `sonar_common.py` (`:181`) sora; „A promptok aktuális állapota” | `list23.3` bejegyzések; a `list23.3` és a `list23.4` összefoglaló bekezdése | `D2` |
+| `improvements/framework-development.md` | — | nem érintett (0 találat mindhárom keresésre), mérve | — |
+| `improvements/meta-improve-prompts.md` | a `report-gate-check.py` sora (`:149`), a `doc_parsers.py` sora (`:184`); a `00-project-setup` (`:106`), `sonar-gate.py` (`:151`), `static-checks.py` (`:161`), `ci/ci-run-review-merge.sh` (`:174`), `secrets_env.py` (`:179`), `sonar_common.py` (`:181`) sora; „A promptok aktuális állapota” | `list23.3` bejegyzések; a `report-gate-check.py` és a `doc_parsers.py` sorába `list23.4` (a kategória-kötés, a `MÁSOLAT`-próba, a jelölő `4`); a `list23.3` és a `list23.4` összefoglaló bekezdése | `D2`, `D7`–`D9` |

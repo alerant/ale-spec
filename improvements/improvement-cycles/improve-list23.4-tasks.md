@@ -1,4 +1,4 @@
-# `list23.4` — A `list23.3` lezárása: dokumentáció, mechanikus próbák, formátum-kapu, az `agy` telepítőjének zaja: feladatlista és állapot
+# `list23.4` — A `list23.3` lezárása: dokumentáció, mechanikus próbák, formátum-kapu, az `agy` telepítőjének zaja, a dev-teszt riport-kapuja: feladatlista és állapot
 
 > Az `improvements/improvement-cycles/improve-list23.4.md` tételeinek állapota. `[x]` = kész, `[ ]` = hátra van.
 > Branch: `improve-list23.4` (a `main` `dd39e51`-ről). A végrehajtás csak validálás után, a Felhasználó jelére indul.
@@ -7,10 +7,13 @@
 
 - [x] a kör felvéve (2026-10-14) a Felhasználó kérésére; a sorszám `23.4` a Felhasználó döntése
 - [x] mérve: a doksi lábnyoma (2.1), az `agy` telepítőjének sorai (2.3), a demo futásának megállása (2.4)
+- [x] bővítés: az issue #8 (a dev-teszt riport-kapuja) felvéve, a mai `main`-en mérve (2.5)
+- [ ] az issue #8 címkéi (`in-progress`, a `reported` le) és a „felvéve” komment — a Felhasználó megerősítésével
 
 ## B. Specifikáció
 
 - [x] Q1 — a `CE-PRE` nézi a formátum-jelölőt (`L23.4-D5`)
+- [x] Q2 — a riport-tábla sorai futtatási kategóriákhoz kötve (`L23.4-D7`–`D12`)
 - [ ] validálás
 
 ## C. Végrehajtás
@@ -18,10 +21,12 @@
 - [ ] P1 — dokumentáció (a `list23.3` 9. szakasza) és a meta-prompt
 - [ ] P2 — az `agy` telepítője csendben, bukáskor beszél
 - [ ] P3 — a CI-belépő formátum-kapuja
-- [ ] P4 — a mechanikus próbák: referencia-jegyzék, kiinduló állapotok, quick-flow mérete
+- [ ] P4 — a riport-kapu a futtatási kategóriákhoz kötve, `MÁSOLAT`-próba, jelölő `4`, a `09` bizonyíték-sora, a 24 bundle átírása
+- [ ] P5 — a mechanikus próbák: referencia-jegyzék, kiinduló állapotok, quick-flow mérete
 - [ ] a záró keret-teszt token nélkül (T0 + T1 + T1′), zöld
 
 ## D. Beolvasztás
 
 - [ ] merge a `main`-be, `chore: improvement-status`
+- [ ] az issue #8 zárása (`completed`, a merge-SHA-val; az `in-progress` le)
 - [ ] release-döntés
