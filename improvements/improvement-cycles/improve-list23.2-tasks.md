@@ -37,7 +37,7 @@
 - [x] P4 — a #6: a kivétel-ág (eredet), a platform elutasítása (PC2), a PC3 titok-védelme, a T0-eset (E9–E12)
 - [x] P5 — a bejelentett issue: `reported`, a hiányzó címkék létrehozása, a `gh`-csonk és a T0-eset (E13, E14)
 - [x] P6 — a fejlesztői skillek: `reported` → `in-progress` (E15)
-- [ ] P7 — a hibabejelentés irányítása: két szempont, quick-flow / teljes ajánlás, `cycle-open.py --list-open` + T0, kisebb hibák (E16, E17)
+- [x] P7 — a hibabejelentés irányítása: két szempont, quick-flow / teljes ajánlás, `cycle-open.py --list-open` + T0, kisebb hibák (E16, E17)
 - [ ] P8 — a #7: a teszt-oldali `HTTP-kivételek` + a `HT1` irányítása, korai mérés, `EV5` `[local]`, `TI1` szűkítés, T0-esetek (E18, E19)
 - [ ] P9 — a dokumentáció (hu + en), az „Auto-add” beállításának leírása, a meta-prompt összefoglalója (E7, E8)
 - [ ] P10 — a záró teszt token nélkül, a Napló

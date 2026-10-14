@@ -388,6 +388,59 @@ def _co_no_vcs(ctx):
     return done(ctx, problems)
 
 
+def _co_list_open(ctx):
+    """`--list-open`: egy be nem olvasztott aktív ciklus-ág `suspended: false`-szal; egy
+    `suspended.md`-s ág `true`-val; egy beolvasztott (és egy squash-beolvasztott, a mappája a
+    fő ágon) ciklus-ág nem; egy csak távoli ág listázva; a munkafa és az ág változatlan;
+    No-VCS mappán üres lista, `exit 0`."""
+    root = project(ctx, conventions(), remote=True)
+    problems = []
+
+    def cycle_branch(branch, folder, extra=None):
+        git(root, "switch", "-q", "-c", branch, "main")
+        (root / "specs" / folder).mkdir(parents=True, exist_ok=True)
+        (root / "specs" / folder / "spec.md").write_text("# Spec\n", encoding="utf-8")
+        for rel, text in (extra or {}).items():
+            (root / "specs" / folder / rel).write_text(text, encoding="utf-8")
+        git(root, "add", "-A")
+        git(root, "commit", "-q", "-m", f"{folder}: spec")
+        git(root, "switch", "-q", "main")
+
+    cycle_branch("feature/cycle-01-aktiv", "cycle-01-aktiv")
+    cycle_branch("feature/cycle-02-felfuggesztett", "cycle-02-felfuggesztett", {"suspended.md": "# F\n"})
+    cycle_branch("feature/cycle-03-kesz", "cycle-03-kesz")
+    git(root, "merge", "-q", "--no-ff", "-m", "merge 03", "feature/cycle-03-kesz")
+    cycle_branch("feature/cycle-04-squash", "cycle-04-squash")
+    git(root, "merge", "-q", "--squash", "feature/cycle-04-squash")
+    git(root, "commit", "-q", "-m", "squash 04")
+    cycle_branch("feature/cycle-05-tavoli", "cycle-05-tavoli")
+    git(root, "push", "-q", "origin", "feature/cycle-05-tavoli")
+    git(root, "fetch", "-q", "origin")
+    git(root, "branch", "-q", "-D", "feature/cycle-05-tavoli")
+    before = git(root, "status", "--porcelain").stdout
+    r, d = _co(ctx, root, "--list-open")
+    got = {i["branch"]: (i["folder"], i["suspended"], i["remote_only"]) for i in d.get("open", [])}
+    want = {"feature/cycle-01-aktiv": ("specs/cycle-01-aktiv", False, False),
+            "feature/cycle-02-felfuggesztett": ("specs/cycle-02-felfuggesztett", True, False),
+            "feature/cycle-05-tavoli": ("specs/cycle-05-tavoli", False, True)}
+    if r.returncode != 0 or got != want:
+        problems.append(f"--list-open: rc={r.returncode} {got} (várt: {want})")
+    head = git(root, "symbolic-ref", "--short", "HEAD").stdout.strip()
+    if head != "main" or git(root, "status", "--porcelain").stdout != before:
+        problems.append(f"--list-open mellékhatással: HEAD={head}")
+    nov = ctx.workdir / "novcs"
+    nov.mkdir()
+    (nov / "conventions.md").write_text(conventions(vcs=False), encoding="utf-8")
+    r = script(ctx, "cycle-open.py", "--list-open", "--json", cwd=nov)
+    try:
+        dn = json.loads(r.stdout)
+    except ValueError:
+        dn = {}
+    if r.returncode != 0 or dn.get("open") != [] or dn.get("vcs") != "none":
+        problems.append(f"No-VCS: rc={r.returncode} {dn}")
+    return done(ctx, problems)
+
+
 # ── phase-commit — a fázis zárása egy hívásban ───────────────────────────────
 
 def _pcm_repo(ctx, cyc="cycle-01-x"):
@@ -1708,6 +1761,7 @@ CASES = [
     ("cycle-open/jira", _co_jira),
     ("cycle-open/not-template", _co_not_template),
     ("cycle-open/no-vcs", _co_no_vcs),
+    ("cycle-open/list-open", _co_list_open),
     ("phase-commit/table", _pcm_table),
     ("phase-commit/outside-keep", _pcm_outside),
     ("phase-commit/no-vcs", _pcm_no_vcs),

@@ -31,6 +31,7 @@ Ez **nem fázis**, hanem segédparancs, az `as-brainstorm` mintájára: bármiko
 | Művelet | Szabad? |
 |---|---|
 | `specs/<ciklus>/bugfix-XX/` — a hibajegy és a hibaanyag fájljai | ✅ igen, ez a munkaterületed |
+| Átváltás a futó ciklus ágára, ha a mostani ág nem ciklus-ág (tiszta munkafával, 1. szakasz) | ✅ igen |
 | **Ág 2:** a futó ciklus ágán a commitolatlan munka commitja (`PE1`) és a `suspended.md` jelölő | ✅ igen |
 | **Ág 2:** új ág a fő branch-ről, az új ciklus mappája, a `bugfix-01/` és a roadmap-bejegyzés | ✅ igen |
 | Bármely artefaktum (`spec.md`, `plan.md`, `tasks.md`, …) **státuszának** átírása | ⛔ **TILOS** |
@@ -52,7 +53,12 @@ Ez **nem fázis**, hanem segédparancs, az `as-brainstorm` mintájára: bármiko
 
 A bemenet szabad szöveg, Jira-jegy, log-részlet, képernyőkép — plusz opcionálisan az érintett kiadás (`found-in: 0.30.0`). **A mező neve `found-in`, nem `from`:** roll-forward mellett a javítás nem a régi kiadásból megy ki, hanem a `main`-be kerül — a kiadás az **eredet**, nem az ág-alap.
 
-**A futó ciklus:** a mostani ág ciklusa (`git branch --show-current` → `cycle-NN…`); ha nem egyértelmű, kérdezd meg. A fázisát a bizonyítékból olvasd, ne találgasd:
+**A futó ciklus:** a mostani ág ciklusa (`git branch --show-current` → `cycle-NN…`). **Ha a mostani ág nem ciklus-ág** (például a fő branch-en állsz), a többi ágon nyitott ciklust is megkeresed, mellékhatás nélkül — `python3 <platform-scripts-mappa>/cycle-open.py --list-open --json`: a fő ágba be nem olvasztott ciklus-ágak (`branch`, `folder`, `suspended`); a felfüggesztett ciklus nem aktív.
+- **nincs aktív** (nem felfüggesztett) nyitott ciklus → nincs futó ciklus (lent);
+- **egy** van → megnevezed, és az a futó ciklus: tiszta munkafával átváltasz az ágára (`git switch <branch>`; a csak távoli ágból a git a követő ágat létrehozza), és onnan a szokásos irányítás — commitolatlan munkánál nem váltasz: megállsz, és azt kéred, hogy a felhasználó commitolja vagy tegye félre (`git stash`), majd hívja újra a skillt;
+- **több** van (a párhuzamos tervezési ablak) → megkérdezed, melyik a futó; a listát fázis nélkül mutatod (ág, mappa, felfüggesztett-e), a fázist a választás után, az ágára váltva méred.
+
+Ha nem egyértelmű, kérdezd meg. A fázisát a bizonyítékból olvasd, ne találgasd:
 
 <!-- INCLUDE:shared/python-cmd.md -->
 
@@ -60,7 +66,7 @@ A bemenet szabad szöveg, Jira-jegy, log-részlet, képernyőkép — plusz opci
 python3 <platform-scripts-mappa>/cycle-status.py specs/cycle-NN-<cycle-name>
 ```
 
-**Ha nincs futó ciklus** (a fő branch-en állsz, minden ciklus lezárva), csak az Ág 2 értelmes — felfüggesztés nélkül.
+**Ha nincs futó ciklus** (minden ciklus lezárva, vagy a nyitottak mind felfüggesztettek), csak az Ág 2 értelmes — felfüggesztés nélkül.
 
 ---
 
@@ -105,13 +111,16 @@ A **<field:f_bug_severity>** (`<status:bug_sev_blocker>` · `<status:bug_sev_hig
 
 | A futó ciklus hol tart | Az AJÁNLÁS |
 |---|---|
+| a ciklus nyitva, a spec még nem indult (a `01` után) | **Ág 1** — mint a tervezés alatt: a `02` a hibajegyet bemenetként olvassa |
 | a tervezésben (`02` / `03a` / `03b` / `04`) | **Ág 1** — a javítás legyen a futó ciklus része: a spec és a plan rendesen betervezi |
-| egy quick-flow ciklus az első két fázisában (`spec-plan.md`, `tasks.md`) | **Ág 1** — a hibajegy a quick-flow ciklus mappájának `bugfix-01/` mappájába kerül; a `/as-quick-flow` bemenetként olvassa |
+| egy quick-flow ciklus az első két fázisában (`spec-plan.md`, `tasks.md`) | **Ág 1** — a hibajegy a quick-flow ciklus mappájának `bugfix-XX/` mappájába kerül (a következő szabad sorszám); a `/as-quick-flow` bemenetként olvassa |
 | a tervezésen túl (`05`–`08` — quick-flow ciklusban: az implementáció és a validálás — és a ciklusvég: PR nélkül `09`, PR-rel `09a`–`09b`) | **Ág 2** — külön hibajavító ciklus, ami a futó ciklus **előtt** landol a fő branch-en |
+
+**Két szempont dönti el az ajánlást:** a fázis (a tábla), és hogy **a hiba a futó ciklusé-e** — az **Érintett ciklus** a futó ciklus, vagy a gyanús kódút a futó ciklus tervezett változásai közé esik (ha a `plan.md` / `spec-plan.md` már áll). Ha a hiba **nem a futó ciklusé** (egy korábbi, kiadott ciklus hibája), az ajánlás a tervezés alatt is **Ág 2**: a futó ciklusban a javítás a funkcióval együtt, a `bugfix-for` PATCH-lépés nélkül menne ki — és az indok ezt mondja ki.
 
 <!-- INCLUDE:lang/report-bug.md#iranyitas-kerdes -->
 
-A kérdésben a súlyosság is látszik: ebből dönti el a felhasználó, megéri-e felfüggeszteni a futó ciklust. A felhasználó **bármelyiket választhatja**. Ág 2-nél kérdezd meg azt is, hogy teljes flow vagy `quick-flow` fusson rá (egy kis, körülhatárolt javításnál a `quick-flow` a természetes).
+A kérdésben a súlyosság is látszik: ebből dönti el a felhasználó, megéri-e felfüggeszteni a futó ciklust. A felhasználó **bármelyiket választhatja**. Ág 2-nél a flow-ra is ajánlást adsz, indokkal: **`quick-flow`**, ha a javítás a quick-flow feltételeinek felel meg (3–4 lépés, egy komponens, nincs architektúrális döntés — az `as-quick-flow` „Mikor ezt a flow-t” szakasza), és a kutató lelete egy körülhatárolt kódutat mutat; **teljes flow**, ha a gyanús kódút több komponenst érint, vagy a javítás a spec szerinti viselkedést változtatja. A quick-flow menet közben a teljes flow-ra válthat, ha a javítás túlnő rajta.
 
 ---
 
@@ -146,9 +155,7 @@ A kérdésben a súlyosság is látszik: ebből dönti el a felhasználó, megé
    python3 <platform-scripts-mappa>/phase-commit.py --phase report-bug-suspend --cycle specs/cycle-NN-<cycle-name>
    ```
 
-   A script csak a `suspended.md`-t commitolja (`cycle-NN: suspended (report-bug)`). Amíg a `suspended.md` a mappában áll, a fázis-skillek **megállnak** (a belépő script vizsgálja), és a `cycle-status` „felfüggesztve”-t mutat.
-
-   Amíg a `suspended.md` a mappában áll, a fázis-skillek **megállnak** (a `context-check` közös szabálya), és a `cycle-status` „felfüggesztve”-t mutat.
+   A script csak a `suspended.md`-t commitolja (`cycle-NN: suspended (report-bug)`). Amíg a `suspended.md` a mappában áll, a fázis-skillek **megállnak** (a `context-check` közös szabálya), és a `cycle-status` „felfüggesztve”-t mutat.
 3. **A friss fő branch:** `git switch main` + `git pull --ff-only` (remote nélkül a `pull` kimarad; a `main` helyére a `conventions.md` `<field:f_main_branch>` mezője kerül).
 4. **A név** — a friss ciklusszámot (`KK`) és a mappanevet a script adja (lent, 5. pont); a leíró tag az **érintett** ciklusra (`MM`) mutat:
    - teljes flow: `cycle-KK_bugfix-for-MM_<slug>`;
