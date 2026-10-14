@@ -41,5 +41,5 @@
 ## D. Beolvasztás
 
 - [x] merge a `main`-be, `chore: improvement-status`
-- [ ] az issue #8 zárása (`completed`, a merge-SHA-val; az `in-progress` le)
-- [ ] release-döntés
+- [x] az issue #8 zárása (`completed`, a merge-SHA-val; az `in-progress` le)
+- [x] release-döntés — nincs kiadás (a Felhasználó, 2026-10-14); a `main` push-olva, az issue #8 lezárva (`completed`, a `65310aa`-val)
