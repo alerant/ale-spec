@@ -41,7 +41,7 @@
 - [x] P6 — a visszaküldés: az `input-from-next.md` blokk és tétel-formátum, az RO1/RO3, a `02`–`04` küldő és fogadó helyei (hu + en)
 - [x] P7 — a visszaküldés gépi őre: `analyze-gate-check.py` (`NX4`, módonként szűrve), `cycle-status.py`, T0-esetek
 - [x] P8 — a dokumentáció (9. szakasz), mindhárom téma, mindkét nyelven
-- [ ] P9 — a kör zárása: token nélküli záró teszt (a referencia-jegyzék elfogadásával), Napló, söprés, `Végrehajtás kész`
+- [x] P9 — a kör zárása: token nélküli záró teszt (a referencia-jegyzék elfogadásával), Napló, söprés, `Végrehajtás kész`
 
 ### Elfogadási próbák
 
