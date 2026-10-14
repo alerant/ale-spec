@@ -11,7 +11,7 @@
 - [x] bővítve a harmadik témával: a bejelentett issue mezői (2026-10-14); mérve: a keret címkéi a repóban nincsenek, mind eldobva (2.6)
 - [x] bővítve a negyedik témával: a hibabejelentés irányítása (2026-10-14); mérve a kiinduló állapotokon, a script-oldal rendben, négy hiány (2.7)
 - [x] bővítve a #7-es issue-val (2026-10-14); a jelentés a mai `main`-nel összevetve: a `HT1` áll, az `EV5` kapu-hiba reprodukálva, a nyitott kérdés szándékos (2.8)
-- [ ] a #7 „folyamatban” jelölése (`reported` → `in-progress` még nincs; ma: `in-progress` címke, „felvéve” komment) — megerősítés után
+- [x] a #7 „folyamatban” jelölése (`in-progress` címke, „felvéve” komment; 2026-10-14)
 - [x] a #6 „folyamatban” jelölése (`in-progress` címke, „felvéve” komment; 2026-10-14)
 
 ## B. Specifikáció
