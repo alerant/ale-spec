@@ -35,7 +35,7 @@
 - [x] P6 — az `SDD mode` a `.ci/` mappából (E12)
 - [x] P7 — a három CI-script (`ci-run-review-merge.sh`, `ci-run-skill.sh`, `ci-status.sh`) paraméter-referenciája és részletes folyamatábrája a doksiban (E13)
 - [x] P8 — a kiadási jegyzet „Javított issue-k” szakasza (`release-issues`, `asdev-merge-and-release`) (E15)
-- [ ] P9 — a mechanikus próbák: referencia-jegyzék, kiinduló állapotok, quick-flow mérete (E5)
+- [x] P9 — a mechanikus próbák: referencia-jegyzék, kiinduló állapotok, quick-flow mérete (E5)
 - [ ] a záró keret-teszt token nélkül (T0 + T1 + T1′), zöld (E6)
 
 ## D. Beolvasztás
