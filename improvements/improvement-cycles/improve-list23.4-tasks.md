@@ -8,7 +8,7 @@
 - [x] a kör felvéve (2026-10-14) a Felhasználó kérésére; a sorszám `23.4` a Felhasználó döntése
 - [x] mérve: a doksi lábnyoma (2.1), az `agy` telepítőjének sorai (2.3), a demo futásának megállása (2.4)
 - [x] bővítés: az issue #8 (a dev-teszt riport-kapuja) felvéve, a mai `main`-en mérve (2.5)
-- [ ] az issue #8 címkéi (`in-progress`, a `reported` le) és a „felvéve” komment — a Felhasználó megerősítésével
+- [x] az issue #8 címkéi (`alespec-issue`, `project:FLOWX-JAVA`, `phase:as-09-merge-deploy-test`, `platform:claude`, `in-progress`; a `reported` nem volt rajta) és a „felvéve” komment — a Felhasználó megerősítésével (2026-10-14)
 
 ## B. Specifikáció
 
