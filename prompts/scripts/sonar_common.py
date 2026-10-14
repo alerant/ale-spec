@@ -290,6 +290,57 @@ def ci_missing_message(names):
     return ui("sqc_ci_missing", v1=fld("f_sonar_in_ci"), names=", ".join(f"`{n}`" for n in names))
 
 
+PR_VARS = (("AS_PR_ID", "sonar.pullrequest.key"), ("AS_HEAD_REF", "sonar.pullrequest.branch"),
+           ("AS_BASE_REF", "sonar.pullrequest.base"))
+
+
+def run_target(conventions_path, mode, in_ci, cycle):
+    """A futás elemzésének célja az effektív mód szerint: {url, key, token, organization, pr,
+    missing}. A `missing` a hiányzó adatok neve (a hívó `exit 2`-vel áll meg rajta).
+      · `local`             → a keret konténere (`127.0.0.1:<SONAR_PORT>`), `<kulcs>-cycle-NN`;
+      · `remote`, ciklus    → a `.alespec-env/` címe, `<kulcs>-cycle-NN`, a token a betöltési
+                              sorrend szerint, a szervezet a `SONAR_ORGANIZATION` (ha van);
+      · `remote`, CI        → minden a futás környezetéből, ÁLLANDÓ kulccsal (utótag nélkül),
+                              PR-elemzés: `pr` = {AS_PR_ID, AS_HEAD_REF, AS_BASE_REF}."""
+    out = {"url": None, "key": None, "token": None, "organization": None, "pr": None, "missing": []}
+    if mode == "remote" and in_ci:
+        s = ci_settings()
+        out.update(url=s["url"], key=s["key"], token=s["token"], organization=s["organization"])
+        out["missing"] = missing_ci_settings()
+        pr = {n: (os.environ.get(n) or "").strip() for n, _ in PR_VARS}
+        out["pr"] = pr
+        out["missing"] += [n for n, v in pr.items() if not v]
+        return out
+    s = settings(conventions_path, mode)
+    out.update(url=s["url"], token=s["token"])
+    if s["key"]:
+        out["key"] = project_key_for(s["key"], cycle) if cycle else None
+    if mode == "remote":
+        out["organization"] = (read_env_value("SONAR_ORGANIZATION",
+                                              Path(conventions_path).resolve().parent) or "").strip() or None
+    if not s["url"]:
+        out["missing"].append("SONAR_PORT" if mode == "local" else "SONAR_HOST")
+    if not s["key"]:
+        out["missing"].append("SONAR_PROJECT_KEY")
+    return out
+
+
+def scan_command(command, target):
+    """A `sonar` sor parancsa a futás céljával: a `{sonar_url}` / `{sonar_key}` helyőrző
+    kitöltve, és a hiányzó kapcsolók hozzáfűzve — a szervezet (`-Dsonar.organization`), és
+    a CI `remote` ágán a PR-elemzés három kapcsolója. Ami a parancsban már áll, marad."""
+    cmd = command.replace("{sonar_url}", target["url"] or "{sonar_url}") \
+                 .replace("{sonar_key}", target["key"] or "{sonar_key}")
+    extra = []
+    if target.get("organization") and "sonar.organization" not in cmd:
+        extra.append(f"-Dsonar.organization={target['organization']}")
+    for name, prop in PR_VARS:
+        value = (target.get("pr") or {}).get(name)
+        if value and prop not in cmd:
+            extra.append(f"-D{prop}={value}")
+    return cmd + "".join(" " + e for e in extra)
+
+
 _TOKEN_ARG_RE = re.compile(r"sonar\.token|sonar\.login|SONAR_TOKEN", re.IGNORECASE)
 _OWN_REPORT_RE = re.compile(r"[\w./-]*sonar[\w-]*report[\w-]*\.(?:py|sh|js|ts)|"
                             r"[\w./-]*report[\w-]*sonar[\w-]*\.(?:py|sh|js|ts)", re.IGNORECASE)
@@ -379,10 +430,12 @@ def project_exists(url, key, token=None):
         raise
 
 
-def check_reachable(url, project_key, token):
+def check_reachable(url, project_key, token, strict=False):
     """(ok, üzenet). A szerver `UP`, és a Quality Gate lekérdezhető (auth nélkül is,
-    ha a szerver így van beállítva). A 404 (a projekt még nem létezik) rendben van:
-    az első elemzés hozza létre."""
+    ha a szerver így van beállítva). A 404 (a projekt még nem létezik) a ciklusonkénti
+    kulcsnál rendben van: az első elemzés hozza létre. A `strict` (a CI `remote` ága,
+    állandó kulcs) mellett a 404 hiba: a projektnek már léteznie kell — és egy privát
+    projekt jogosulatlan kérésre is 404-et ad."""
     base = url.rstrip("/")
     try:
         with _get(base + "/api/system/status", token) as resp:
@@ -397,6 +450,8 @@ def check_reachable(url, project_key, token):
             return True, ui("sqc_c178")
     except urllib.error.HTTPError as e:
         if e.code == 404:
+            if strict:
+                return False, ui("sqc_not_found_strict", key=project_key)
             return True, ui("sqc_c185")
         if e.code in (401, 403):
             return False, ui("sqc_c186", code=e.code)
@@ -551,7 +606,7 @@ def init_local(conventions_path, project_key, port=None):
 def delete_cycle_key(conventions_path, cycle, log=print):
     """A ciklus lezárásakor, `local` módban: a ciklus kulcsa törlődik a keret szerveréről
     (az `admin:admin` fiókkal). Hiba nem állít meg semmit — legfeljebb egy sor."""
-    mode, err = read_mode(conventions_path)
+    mode, _name, err = effective_mode(conventions_path)
     if err or mode != "local":
         return True
     s = settings(conventions_path, "local")
@@ -706,18 +761,33 @@ def _main(argv):
     if cmd == "delete-key":
         delete_cycle_key(conv, cycle_token(args.cycle))
         return 0
-    mode, err = read_mode(conv)
     if cmd == "mode":
+        mode, err = read_mode(conv)
         if err:
             print(ui("sqc_error_prefix") + err, file=sys.stderr)
             return 2
         print(mode or "")
         return 0
-    s = settings(conv, mode or "remote")
-    if not s["url"]:
-        print(ui("sqc_no_address"), file=sys.stderr)
+    # `reachable` — a futás effektív módja szerint; a CI `remote` ága csak a környezetből
+    # olvas, és ott a 404 hiba (állandó kulcs: a projektnek léteznie kell)
+    mode, _name, err = effective_mode(conv, ci=args.ci)
+    if err:
+        print(ui("sqc_error_prefix") + err, file=sys.stderr)
         return 2
-    ok, msg = check_reachable(s["url"], s["key"], s["token"])
+    in_ci = ci_scope(args.ci)
+    if mode == "remote" and in_ci:
+        missing = missing_ci_settings()
+        if missing:
+            print(ui("sqc_error_prefix") + ci_missing_message(missing), file=sys.stderr)
+            return 2
+        s = ci_settings()
+        ok, msg = check_reachable(s["url"], s["key"], s["token"], strict=True)
+    else:
+        s = settings(conv, mode or "remote")
+        if not s["url"]:
+            print(ui("sqc_no_address"), file=sys.stderr)
+            return 2
+        ok, msg = check_reachable(s["url"], s["key"], s["token"])
     print(msg, file=sys.stderr if not ok else sys.stdout)
     return 0 if ok else 2
 

@@ -26,7 +26,7 @@
 ## C. Végrehajtás
 
 - [x] P1 — a két mező és a közös szabály (`sonar_common.py`, `doc_parsers.py`, `ui` kulcsok, régi alak, T0)
-- [ ] P2 — a scanner és a kapu (`static-checks.py`, `sonar-gate.py`, `check_reachable`, `roadmap-close.py`, T0)
+- [x] P2 — a scanner és a kapu (`static-checks.py`, `sonar-gate.py`, `check_reachable`, `roadmap-close.py`, T0)
 - [ ] P3 — a CI belépője és a minta-pipeline-ok
 - [ ] P4 — a projekt-beállítás és a régi alak átvezetése (`00`, T05, `frissítés`, jelölő `3`)
 - [ ] P5 — a kiinduló állapotok (gépi átírás, 24 bundle) és a referencia-jegyzék

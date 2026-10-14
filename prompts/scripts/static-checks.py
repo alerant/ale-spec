@@ -37,10 +37,20 @@ A szekció várt alakja (a fejléc szövege nem számít, az OSZLOPSORREND igen)
   · Minden más sorban a nem nulla kilépő kód a kör bukott eleme
     (`static: <ellenőrzés>`), amit a javító hurok javíthat (exit 1).
   · A parancsban a `{round}` helyőrző a kör mappája (repó-gyökér bázisú
-    útvonal) — oda írhat riportot; a `{cycle}` a ciklus (`cycle-NN`), a
-    `Sonar mode: central` projekt-kulcsához: `<projekt-kulcs>-{cycle}`.
-  · `Sonar mode: none` esetén a `sonar-gate` sor kimarad (és ezt kiírja).
-  · `Sonar mode: local` esetén a `sonar` sor előtt a script a keret saját, címkés
+    útvonal) — oda írhat riportot; a `{cycle}` a ciklus (`cycle-NN`).
+  · A `sonar` sor címe és kulcsa a `{sonar_url}` és a `{sonar_key}` helyőrző: a script a
+    futás effektív Sonar-módja szerint tölti ki (`sonar_common.run_target`) — `local`:
+    `http://127.0.0.1:<SONAR_PORT>` és `<projekt-kulcs>-cycle-NN`; a ciklus `remote`-ja: a
+    `.alespec-env/` címe és `<projekt-kulcs>-cycle-NN`; a CI `remote`-ja: a környezet
+    `SONAR_HOST_URL`-je és ÁLLANDÓ `SONAR_PROJECT_KEY`-e. Kitöltetlen helyőrző (hiányzó
+    adat) → `exit 2` a változó nevével, a parancs nem fut. Ha a `SONAR_ORGANIZATION` be
+    van állítva (`remote`), a parancs a `-Dsonar.organization` kapcsolót is kapja.
+  · Melyik mező érvényes: a futás effektív módja (`sonar_common.effective_mode`) — a
+    központi CI-ben (`AS_CI_RUN=1`, `--ci`, a CI-belépő `AS_SONAR_SCOPE=ci`-je) a
+    `Sonar mode in CI`, minden más futásban (a fejlesztő gépén futó PR-kör is) a
+    `Sonar mode in cycle`. A CI-mező hiánya vagy `undecided` értéke a CI-ben `exit 2`.
+  · Effektív `none` esetén a `sonar-gate` sor kimarad (és ezt kiírja).
+  · Effektív `local` esetén a `sonar` sor előtt a script a keret saját, címkés
     konténerét indítja (ha nincs, létrehozza tartós kötettel, `127.0.0.1`-re kötve; ha
     leállt, `start`), megnézi a token nélküli hozzáférést, a scanner-parancshoz fűzi a
     `-Dsonar.scm.disabled=true` és a rögzített `sonar.projectVersion` kapcsolót, és ha a
@@ -48,11 +58,13 @@ A szekció várt alakja (a fejléc szövege nem számít, az OSZLOPSORREND igen)
     állapotán (önálló helyi klónban). A konténert a validálás végén a
     `sonar_common.py stop-local` állítja le (csak ha ez a futás indította). A konténer-
     futtató hiánya, a sikertelen indítás vagy a hitelesítést követelő konténer `exit 4`.
-  · `Sonar mode: remote` esetén a szervert nem a keret kezeli: ha a címe a helyi gépre
+  · A ciklus `remote` módjában a szervert nem a keret kezeli: ha a címe a helyi gépre
     mutat, és nem érhető el, `exit 4` — az elindításáról a felhasználó dönt.
-  · A PR körében (a `--round-dir` a `pr-validate/` alatt, vagy `--ci`) központi szerver
-    nélkül a `Sonar in CI` mező dönt: `container` → a helyi indítás a futtatón, `none` →
-    a `sonar` sor kimarad; a mező hiánya `exit 2` (emberi döntés, a mező nevével).
+  · A CI `remote` módjában nincs konténer és nincs alap-scan: minden adat a CI
+    környezetéből jön (a `.alespec-env/` és a `.alespec-secrets/` itt nem számít), és az
+    elemzés PR-elemzés — a parancs a `-Dsonar.pullrequest.key/branch/base` kapcsolókat kapja
+    (`AS_PR_ID`, `AS_HEAD_REF`, `AS_BASE_REF`). A hiányzó változó `exit 2` a nevével; ha a
+    szerver a PR-elemzést elutasítja, a scanner bukása `exit 4`.
   · Üres tábla (vagy egy `—` sor) = a projekt kimondta, hogy nincs ilyen
     ellenőrzése: exit 0.
 
@@ -78,9 +90,10 @@ import os
 
 from lang_keys import fld, sec, ui
 from secrets_env import load_secrets
-from sonar_common import (base_scan, check_reachable, cycle_token, ensure_local_server,
-                          is_local_url, local_scan_command, project_exists, project_key_for,
-                          read_ci_mode, read_mode, settings)
+from sonar_common import (base_scan, check_reachable, ci_missing_message, ci_scope, cycle_token,
+                          effective_mode, ensure_local_server, is_local_url, local_scan_command,
+                          missing_ci_settings, project_exists, project_key_for, read_mode,
+                          run_target, scan_command, settings)
 
 SEP_RE = re.compile(r"^\s*\|[\s:|-]+\|\s*$")
 EMPTY = {"", "-", "–", "—", "n/a", "nincs", "none"}
@@ -263,28 +276,33 @@ def main():
     round_dir = Path(args.round_dir)
     round_dir.mkdir(parents=True, exist_ok=True)
     cycle = cycle_token(args.cycle, round_dir.as_posix())
-    mode, mode_err = read_mode(conv)
-    if not mode and not mode_err and any(c["sonar"] for c in checks):
+    has_sonar = any(c["sonar"] for c in checks)
+    in_ci = ci_scope(args.ci)
+    mode, field, mode_err = effective_mode(conv, ci=args.ci)
+    if not mode and not mode_err and has_sonar:
         # van Sonar-ellenőrzés, de nincs Sonar-szakasz — a hiányzó szakasz itt hiba
         _, mode_err = read_mode(conv, strict=True)
-    if mode_err and any(c["sonar"] for c in checks):
+    if mode_err and has_sonar:
         print(ui("stc_error_prefix") + mode_err, file=sys.stderr)
         return 2
-    in_ci = args.ci or "/pr-validate/" in "/" + round_dir.as_posix() + "/"
-    has_sonar = any(c["sonar"] for c in checks)
-    if has_sonar and in_ci and mode == "local":
-        ci_mode = read_ci_mode(conv)
-        if ci_mode is None:
-            print(ui("stc_no_mode_field", v1=fld('f_sonar_in_ci')),
-                  file=sys.stderr)
+    if has_sonar and mode == "remote" and in_ci:
+        # a CI `remote` ága: minden a CI környezetéből — a hiányzó változó a nevével áll meg
+        missing = missing_ci_settings()
+        if missing:
+            print(ui("stc_error_prefix") + ci_missing_message(missing), file=sys.stderr)
             return 2
-        if ci_mode == "none":
-            mode = "none"
-            print(ui("stc_pr_sonar_skipped", v1=fld('f_sonar_in_ci')))
+        # a beírt cím vagy kulcs a parancsban (a helyőrző előtti alak) itt a rossz szerverre
+        # elemezne — a `.alespec-env/` `127.0.0.1`-e nem kerülhet a CI parancsába
+        fixed = [c["name"] for c in checks if c["sonar"] and any(
+            prop in c["command"] and ph not in c["command"]
+            for prop, ph in (("sonar.host.url", "{sonar_url}"), ("sonar.projectKey", "{sonar_key}")))]
+        if fixed:
+            print(ui("stc_hardcoded_target", v1=field, names=", ".join(fixed)), file=sys.stderr)
+            return 2
     if mode == "none":
         skipped = [c["name"] for c in checks if c["sonar"]]
         for name in skipped:
-            print(ui("stc_skipped", name=name))
+            print(ui("stc_skipped", name=name, v1=field))
         checks = [c for c in checks if not c["sonar"]]
         if not checks:
             return 0
@@ -309,9 +327,24 @@ def main():
         print(ui("stc_no_cycle"),
               file=sys.stderr)
         return 2
+    target = None
+    if has_sonar and mode in ("local", "remote"):
+        target = run_target(conv, mode, in_ci, cycle)
+        uses = {ph for c in checks if c["sonar"] for ph in ("{sonar_url}", "{sonar_key}") if ph in c["command"]}
+        pr_missing = [n for n in target["missing"] if n.startswith("AS_")]
+        if "{sonar_key}" in uses and not cycle and not (mode == "remote" and in_ci):
+            print(ui("stc_no_cycle"), file=sys.stderr)
+            return 2
+        need = [n for n in target["missing"] if not n.startswith("AS_")] if uses else []
+        if need or pr_missing:
+            print(ui("stc_target_missing", v1=field, mode=mode,
+                     names=", ".join(f"`{n}`" for n in need + pr_missing)), file=sys.stderr)
+            return 2
     results, failed, not_started, failed_items = [], [], [], []
     for c in checks:
         cmd = c["command"].replace("{round}", round_dir.as_posix()).replace("{cycle}", cycle or "{cycle}")
+        if c["sonar"] and target:
+            cmd = scan_command(cmd, target)
         log = round_dir / f"static-{slug(c['name'])}.log"
         if c["sonar"] and mode == "local":
             # a `local`-scan: SCM-dátum nélkül, rögzített verzióval — és a ciklus első
