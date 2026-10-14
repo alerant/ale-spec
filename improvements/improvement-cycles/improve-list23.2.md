@@ -1,6 +1,6 @@
 # `list23.2` — A régi telepítés üzenete megnevezi a projektet; a tesztek nem írnak a valódi repóba; a privát kulcs commitja és a platform elutasítása; a bejelentett issue mezői; a hibabejelentés irányítása; a teszt-oldali HTTP-kivételek
 
-> **Állapot:** `Végrehajtásra kész` (2026-10-14) — validálva (1 kör, 22 lelet átvezetve); 11 kérdés lezárva
+> **Állapot:** `Végrehajtás alatt` (2026-10-14) — P1–P10 végrehajtása
 > **Branch:** `improve-list23.2`
 > **Forrás:** https://github.com/berkiadamalerant/ale-spec/issues/6, https://github.com/berkiadamalerant/ale-spec/issues/7
 >
@@ -343,6 +343,7 @@ A futtató a `docs/` oldalait „nem települ”-nek írja, pedig a projekt-nyel
 
 - 2026-10-14 — **Validálás, 1. kör** (`improve-list23.2-validation.md`): 22 lelet — 20 javítható, mind átvezetve (köztük: a `T1-094` relatív állításai a `P1`-be; a `section_body` névütközése és a `run-tests.py` mint második `HT1`-fogyasztó a `L23.2-D21`-be; a `TI1` szűkítése csak a `check_test_ids`-ben; a `00-project-setup` mint harmadik kivétel-író; a `_MSG` tábla; a Dokumentáció 3–5. témás grep-mérése és új sorai); 2 döntés → Q10 (fázis nélküli lista), Q11 (token nélküli zárás, kifejezett jóváhagyással).
 - 2026-10-14 — **Validálás lezárva.** A második validálási kört a Felhasználó nem kérte („nem kell még egy validate. Mehet a fejlesztés”) — az elindított kört leállítottuk, leletet nem írt. Nyitott kérdés nincs (Q1–Q11 lezárva) → `Végrehajtásra kész`.
+- 2026-10-14 — **P1 kész.** A helper (`install-helper.py`) a terv- és az eltávolítás-kimenet elején `  Projekt: <abszolút út>` sort ír (`print_project`); a régi telepítés törlendő és közös mappái abszolút úttal; a „nincs telepítés” sor a projekt útját nevezi meg. Az abszolút út `os.path.abspath` (nem `Path.resolve()`, ahogy a `L23.2-D1` írja): a shell `cd … && pwd` alakját követi, a szimbolikus linket nem oldja fel, így a sor a felhasználó által megadott mappát mutatja, és a T1-állítások (`${PROJ}`) szimbolikus linkes ideiglenes mappán sem csúsznak el. A `T1-094` állításai abszolútra váltak (bats + Pester). Próbák: E1 (az `alespec-demo` másolatán `Projekt:` sor, abszolút mappák, `PLAN legacy=1`, relatív célmappával is abszolút), E2 (`--uninstall --plan` régi és rendes telepítésen a projekt sorával; üres mappán „… a `<út>` projektben”) zöld; `--type smoke --level 0 --level 1 --level 1p` → `20261014T092652Z-dev`, 544 pass, 0 fail (a referencia-jegyzék változatlan, `T1-094`, `T1p/equal` zöld).
 
 ## 8. Végrehajtási utasítás
 

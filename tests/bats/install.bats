@@ -970,9 +970,9 @@ tree_hash() { (cd "$PROJ" && find . -path ./.git -prune -o -type f ! -name alesp
   # a --force csak a telepítő közös-mappa kizárását lépi át (T1-086); a régi telepítést nem
   run "$INSTALL" --platform codex --path "$PROJ" --force
   assert_status 1
-  assert_output_has "A .agents/skills egy másik telepített platformé is (antigravity) — ezt ne töröld."
-  assert_output_has "- .codex/agents"
-  ! printf '%s' "$output" | grep -q -- "- .agents/skills$"
+  assert_output_has "A ${PROJ}/.agents/skills egy másik telepített platformé is (antigravity) — ezt ne töröld."
+  assert_output_has "- ${PROJ}/.codex/agents"
+  ! printf '%s' "$output" | grep -q -- "- ${PROJ}/.agents/skills$"
   # (e) Copilot nyilvántartás nélkül: a keret instruction-fájljai fájlmintaként, a saját nem
   rm -rf "$PROJ"/.codex "$PROJ"/.agents "$PROJ"/.alespec-*
   rm -rf "$OTHER"; mkdir -p "$OTHER"
@@ -988,8 +988,8 @@ tree_hash() { (cd "$PROJ" && find . -path ./.git -prune -o -type f ! -name alesp
   echo "a projekt saját szabálya" > "$PROJ/.github/instructions/sajat.instructions.md"
   run "$INSTALL" --platform copilot --path "$PROJ"
   assert_status 1
-  assert_output_has "- .github/instructions/as-*.instructions.md"
-  assert_output_has "- .github/scripts"
+  assert_output_has "- ${PROJ}/.github/instructions/as-*.instructions.md"
+  assert_output_has "- ${PROJ}/.github/scripts"
   ! printf '%s' "$output" | grep -q "sajat.instructions.md"
 }
 

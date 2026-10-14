@@ -31,7 +31,7 @@
 
 ## C. Végrehajtás
 
-- [ ] P1 — a projekt sora és az abszolút mappák a helper kimenetében; a `T1-094` állításai (E1, E2)
+- [x] P1 — a projekt sora és az abszolút mappák a helper kimenetében; a `T1-094` állításai (E1, E2)
 - [ ] P2 — a `history` csak interaktív célmappánál; `T1-096` bats + Pester (E3, E4)
 - [ ] P3 — a `golden_diff` `git archive`-ból (E5, E6)
 - [ ] P4 — a #6: a kivétel-ág (eredet), a platform elutasítása (PC2), a PC3 titok-védelme, a T0-eset (E9–E12)

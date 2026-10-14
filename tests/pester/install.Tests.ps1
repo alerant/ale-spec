@@ -1017,9 +1017,9 @@ Describe 'install.ps1' {
         Remove-Item (Join-Path $PROJ '.codex/alespec-install.json')
         $r = Invoke-Install -ArgList @('-Platform', 'codex', '-Path', $PROJ, '-Force')
         $r.Code | Should -Be 1
-        $r.Out | Should -Match ([regex]::Escape('A .agents/skills egy másik telepített platformé is (antigravity) — ezt ne töröld.'))
-        $r.Out | Should -Match ([regex]::Escape('- .codex/agents'))
-        $r.Out | Should -Not -Match '- \.agents/skills\r?\n'
+        $r.Out | Should -Match ([regex]::Escape("A $PROJ/.agents/skills egy másik telepített platformé is (antigravity) — ezt ne töröld."))
+        $r.Out | Should -Match ([regex]::Escape("- $PROJ/.codex/agents"))
+        $r.Out | Should -Not -Match ([regex]::Escape("- $PROJ/.agents/skills") + '\r?\n')
         # (e) Copilot nyilvántartás nélkül: a keret instruction-fájljai fájlmintaként, a saját nem
         foreach ($x in '.codex', '.agents', '.alespec-*') { Remove-Item -Recurse -Force (Join-Path $PROJ $x) -ErrorAction SilentlyContinue }
         $other = New-TempDir
@@ -1035,8 +1035,8 @@ Describe 'install.ps1' {
         Set-Content (Join-Path $PROJ '.github/instructions/sajat.instructions.md') 'a projekt saját szabálya'
         $r = Invoke-Install -ArgList @('-Platform', 'copilot', '-Path', $PROJ)
         $r.Code | Should -Be 1
-        $r.Out | Should -Match ([regex]::Escape('- .github/instructions/as-*.instructions.md'))
-        $r.Out | Should -Match ([regex]::Escape('- .github/scripts'))
+        $r.Out | Should -Match ([regex]::Escape("- $PROJ/.github/instructions/as-*.instructions.md"))
+        $r.Out | Should -Match ([regex]::Escape("- $PROJ/.github/scripts"))
         $r.Out | Should -Not -Match 'sajat\.instructions\.md'
     }
 

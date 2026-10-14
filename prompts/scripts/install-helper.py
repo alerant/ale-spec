@@ -1792,14 +1792,29 @@ def legacy_removal(dest, platform, others):
     return remove, shared
 
 
-def print_legacy_removal(plan):
-    """A régi telepítés teendője: a törlendők, a figyelmeztetés és a közös mappák sora."""
+def project_root(dest):
+    """A célprojekt abszolút útja a kiíráshoz — a shell `cd … && pwd` alakja (a szimbolikus
+    linket nem oldja fel), hogy a sor a felhasználó által megadott mappát mutassa."""
+    return os.path.abspath(dest)
+
+
+def print_project(dest):
+    """A célprojekt sora — minden olyan kimenet előtt, amely a projekt fájljait sorolja,
+    hogy a felhasználó lássa, melyik mappát nézte a telepítő."""
+    print(f"  Projekt: {project_root(dest)}")
+
+
+def print_legacy_removal(dest, plan):
+    """A régi telepítés teendője: a törlendők (abszolút úttal, másolható alakban), a
+    figyelmeztetés és a közös mappák sora."""
+    root = project_root(dest)
     for folder in plan["legacy_folders"]:
-        print(f"    - {folder}")
+        print(f"    - {root}/{folder}")
     print("  Ha ezekben a mappákban a projekt saját skilljei vagy ágensei is állnak, előbb "
           "mentsd ki őket.")
     for folder, owners in plan["legacy_shared"]:
-        print(f"  A {folder} egy másik telepített platformé is ({', '.join(owners)}) — ezt ne töröld.")
+        print(f"  A {root}/{folder} egy másik telepített platformé is ({', '.join(owners)}) — "
+              "ezt ne töröld.")
 
 
 def compute_plan(dest_path, platform, new_files):
@@ -2003,8 +2018,13 @@ def uninstall_copilot_settings(dest, own_registry, plan_only):
     return out, kept
 
 
-def print_plan(plan, platform, copilot=None):
-    """A terv emberi alakja, és az utolsó sorban a shellnek szóló összesítő."""
+def print_plan(dest, plan, platform, copilot=None):
+    """A terv emberi alakja, és az utolsó sorban a shellnek szóló összesítő. Ha listát ír ki,
+    a projekt sorával kezdi."""
+    copilot = copilot or {"differ": [], "project": []}
+    if plan["legacy"] or any(plan[k] for k in ("modified", "conflicts", "orphaned")) \
+            or copilot["differ"] or copilot["project"]:
+        print_project(dest)
     if plan["legacy"]:
         if plan["legacy_reason"] == "no-registry":
             print(f"  Régi telepítés: a platformnak nincs nyilvántartása, de a keret mappáiban "
@@ -2015,13 +2035,12 @@ def print_plan(plan, platform, copilot=None):
                   "látszik, melyik fájlt módosítottad helyben.")
         print("  Töröld a keret mappáit, és telepíts újra (a projekt fájljai — specs/, "
               ".alespec-* — érintetlenek maradnak):")
-        print_legacy_removal(plan)
+        print_legacy_removal(dest, plan)
     else:
         _print_list("Helyben módosított keretfájlok", plan["modified"])
         _print_list("Ütköző fájlok — nem a keret telepítette őket", plan["conflicts"])
         _print_list("Elárvult, helyben módosított keretfájlok (a forrásból megszűntek; "
                     "megmaradnak, a keret nem tartja nyilván őket tovább)", plan["orphaned"])
-    copilot = copilot or {"differ": [], "project": []}
     _print_list(f"Eltérő Copilot-modell a {COPILOT_SETTINGS_REL}-ban (mostani → a keret értéke)",
                 [f"{k}: {c!r} → {w!r}" for k, c, w in copilot["differ"]])
     _print_list(f"A projekt által korábban megtartott Copilot-modell ({COPILOT_SETTINGS_REL}; "
@@ -2120,19 +2139,21 @@ def uninstall(dest_path, platform, plan_only, new_files=None):
     if own is None:
         found = unregistered_framework_files(dest, platform, new_files or {}, current)
         if len(found) < LEGACY_MIN_FRAMEWORK_FILES:
-            print(f"  Ehhez a platformhoz nincs ale-spec telepítés ebben a projektben "
-                  f"(nincs {own_rel}).")
+            print(f"  Ehhez a platformhoz nincs ale-spec telepítés a {project_root(dest)} "
+                  f"projektben (nincs {own_rel}).")
             print("PLAN missing=1 legacy=0 remove=0 kept=0", file=PLAN_OUT, flush=True)
             return
+        print_project(dest)
         print(f"  Régi telepítés: a platformnak nincs nyilvántartása, de a keret mappáiban "
               f"{len(found)} keretfájl áll, ezért nem látszik, mi a kereté. Töröld kézzel a "
               "keret mappáit:")
     elif not _is_current(own):
+        print_project(dest)
         print("  Régi telepítés: a nyilvántartásban nincs fájllista, ezért nem látszik, mi "
               "a kereté. Töröld kézzel a keret mappáit:")
     if own is None or not _is_current(own):
         folders, shared = legacy_removal(dest, platform, current)
-        print_legacy_removal({"legacy_folders": folders, "legacy_shared": shared})
+        print_legacy_removal(dest, {"legacy_folders": folders, "legacy_shared": shared})
         print("PLAN missing=0 legacy=1 remove=0 kept=0", file=PLAN_OUT, flush=True)
         return
     others = list(current.values())
@@ -2160,6 +2181,7 @@ def uninstall(dest_path, platform, plan_only, new_files=None):
                 out.append(folder)
         return out
     if plan_only:
+        print_project(dest)
         _print_list("Törlődik (változatlan keretfájl)", remove)
         _print_list("Marad — helyben módosított keretfájl", modified)
         _print_list("Marad — egy másik platform is nyilvántartja", shared)
@@ -2179,6 +2201,7 @@ def uninstall(dest_path, platform, plan_only, new_files=None):
         _prune_empty_dirs(dest, rel)
     (dest / own_rel).unlink()
     _prune_empty_dirs(dest, own_rel)
+    print_project(dest)
     print(f"  Eltávolítva: {len(remove)} keretfájl és a {own_rel}.")
     _print_list("Megmaradt — helyben módosított keretfájl", modified)
     _print_list("Megmaradt — egy másik platform is nyilvántartja", shared)
@@ -2719,11 +2742,11 @@ def main():
     copilot = (copilot_settings_plan(dest_path, models, own_registry) if platform == "copilot"
                else None)
     if PLAN_ONLY:
-        print_plan(plan, platform, copilot)
+        print_plan(dest_path, plan, platform, copilot)
         return
     if plan["legacy"]:
         PLAN_OUT = sys.stderr
-        print_plan(plan, platform, copilot)
+        print_plan(dest_path, plan, platform, copilot)
         sys.exit(3)
 
     # 3. Kiírás a döntések szerint; utána a projekt- és a közös fájlok.
