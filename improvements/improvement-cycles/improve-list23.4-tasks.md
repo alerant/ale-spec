@@ -18,6 +18,7 @@
 - [x] bővítés: az `SDD mode` a `.ci/` mappából (`L23.4-D14`, a Felhasználó döntése)
 - [x] bővítés: a három CI-script paraméter-referenciája és folyamatábrája (`L23.4-D15`)
 - [x] bővítés: a CI-minták helye, `examples/CI-integration/` (`L23.4-D16`)
+- [x] bővítés: a javított issue-k a kiadási jegyzetben (`L23.4-D17`)
 - [ ] validálás
 
 ## C. Végrehajtás
@@ -29,7 +30,8 @@
 - [ ] P5 — az `as-create-pr` előfeltétele a `gh` belépés
 - [ ] P6 — az `SDD mode` a `.ci/` mappából
 - [ ] P7 — a három CI-script (`ci-run-review-merge.sh`, `ci-run-skill.sh`, `ci-status.sh`) paraméter-referenciája és részletes folyamatábrája a doksiban
-- [ ] P8 — a mechanikus próbák: referencia-jegyzék, kiinduló állapotok, quick-flow mérete
+- [ ] P8 — a kiadási jegyzet „Javított issue-k” szakasza (`release-issues`, `asdev-merge-and-release`)
+- [ ] P9 — a mechanikus próbák: referencia-jegyzék, kiinduló állapotok, quick-flow mérete
 - [ ] a záró keret-teszt token nélkül (T0 + T1 + T1′), zöld
 
 ## D. Beolvasztás
