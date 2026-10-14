@@ -36,5 +36,5 @@
 
 ## D. Beolvasztás
 
-- [ ] merge a `main`-be, `chore: improvement-status`
+- [x] merge a `main`-be, `chore: improvement-status`
 - [ ] release-döntés
