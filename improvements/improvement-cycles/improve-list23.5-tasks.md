@@ -42,4 +42,4 @@
 
 - [x] merge a `main`-be, `chore: improvement-status`
 - [x] az issue #9 zárása (`completed`, a merge-SHA-val; az `in-progress` le)
-- [ ] release-döntés
+- [x] release-döntés — `v3.0.0` (a Felhasználó, 2026-10-15; a `list23.3`–`23.5`, MAJOR); a `main` és a címke push-olva, a release kint, a #8 és a #9 kapott `Kiadva: v3.0.0` kommentet
