@@ -217,8 +217,34 @@ def resolve_round_base(args, path):
     return args.round_base
 
 
+def open_wrong_form(args, path):
+    """A gyakori rossz hívás — a ciklus mappája a riport helyett (a többi validálási script
+    `<ciklus> --folder <mappa>` alakja), vagy hiányzó `--type` / `--timestamp`: a script nem
+    javítja ki csendben, hanem a pontos, kimásolható helyes hívást írja ki (`exit 2`)."""
+    folder = args.folder or "validate"
+    if path.is_dir():
+        if path.parent.name == "test-report":
+            report = path / "validation-report.md"
+        elif path.name == "test-report":
+            report = path / folder / "validation-report.md"
+        else:
+            report = path / "test-report" / folder / "validation-report.md"
+    else:
+        report = path
+    rtype = args.type or "full"
+    cmd = f'python3 {sys.argv[0]} open {report.as_posix()} --type {rtype} --timestamp "<{ui("rl_ts_placeholder")}>"'
+    if args.trigger and args.trigger != "07-validate":
+        cmd += f' --trigger "{args.trigger}"'
+    print(ui("rl_open_wrong_form"), file=sys.stderr)
+    print("    date '+%Y-%m-%d %H:%M'", file=sys.stderr)
+    print("    " + cmd, file=sys.stderr)
+    return 2
+
+
 def cmd_open(args):
     path = Path(args.report_file)
+    if path.is_dir() or not args.type or not args.timestamp:
+        return open_wrong_form(args, path)
     tr_dir = test_report_dir(path)
     resolve_round_base(args, path)
     cycle_name = args.cycle_name or tr_dir.parent.name
@@ -868,8 +894,11 @@ def main():
 
     p_open = sub.add_parser("open", help=ui("rl_h113"))
     p_open.add_argument("report_file")
-    p_open.add_argument("--type", required=True, help="teljes (full) | gyors (quick)")
-    p_open.add_argument("--timestamp", required=True, help="YYYY-MM-DD HH:MM")
+    # A `--type` és a `--timestamp` kötelező, de a hiányukat a `cmd_open` mondja ki — a
+    # usage helyett a pontos, kimásolható helyes hívással (`open_wrong_form`).
+    p_open.add_argument("--type", default=None, help="teljes (full) | gyors (quick)")
+    p_open.add_argument("--timestamp", default=None, help="YYYY-MM-DD HH:MM")
+    p_open.add_argument("--folder", default=None, help=ui("rl_h_folder"))
     p_open.add_argument("--trigger", default="07-validate",
                         help=ui("rl_h114"))
     p_open.add_argument("--round-base", default=None,

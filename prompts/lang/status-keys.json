@@ -2756,7 +2756,12 @@
       "cirm_ce8_cont_dirty": "az ütközés feloldása a forrás-ágon (a {base} behozása), push — a PR köre teljes körrel újraindul",
       "cirm_ce8_behind": "a(z) {base} közben előrement",
       "cirm_ce8_cont_behind": "a job újrafuttatása — a kör a(z) {base} friss állapotával fut újra",
-      "cirm_ce8_merge_failed": "a PR #{pr} beolvasztása nem sikerült"
+      "cirm_ce8_merge_failed": "a PR #{pr} beolvasztása nem sikerült",
+      "rl_h_folder": "a kör mappája (validate | pr-validate) — csak a rossz hívásra kiírt helyes parancshoz",
+      "rl_ts_placeholder": "a date kiírt értéke",
+      "rl_open_wrong_form": "HIBA: a `round-log.py open` első argumentuma a kör riportja (`<ciklus>/test-report/<mappa>/validation-report.md`, nem a ciklus mappája), és a `--type` meg a `--timestamp` kötelező. A riport nem módosult. A helyes hívás — előbb a `date`, a kiírt értékét az idézőjelek közé:",
+      "rt_phase_folder": "HIBA: a `--phase` a fázis, nem a kör mappája (`{value}`). A helyes érték: `--phase {right}` (a kör mappáját a `--round-dir` adja).",
+      "rt_phase_unknown": "HIBA: ismeretlen `--phase` érték: `{value}` — a fázisok: {phases}."
     }
   },
   "en": {
@@ -5516,7 +5521,12 @@
       "cirm_ce8_cont_dirty": "resolve the conflict on the source branch (bring in {base}), push — the PR round restarts with a full round",
       "cirm_ce8_behind": "{base} has moved ahead in the meantime",
       "cirm_ce8_cont_behind": "re-run the job — the round runs again with the fresh state of {base}",
-      "cirm_ce8_merge_failed": "merging PR #{pr} failed"
+      "cirm_ce8_merge_failed": "merging PR #{pr} failed",
+      "rl_h_folder": "the folder of the round (validate | pr-validate) — only for the correct command printed on a wrong call",
+      "rl_ts_placeholder": "the printed value of date",
+      "rl_open_wrong_form": "ERROR: the first argument of `round-log.py open` is the report of the round (`<cycle>/test-report/<folder>/validation-report.md`, not the cycle folder), and `--type` and `--timestamp` are mandatory. The report did not change. The correct call — first `date`, its printed value goes between the quotes:",
+      "rt_phase_folder": "ERROR: `--phase` is the phase, not the folder of the round (`{value}`). The correct value: `--phase {right}` (the folder of the round is given by `--round-dir`).",
+      "rt_phase_unknown": "ERROR: unknown `--phase` value: `{value}` — the phases: {phases}."
     }
   }
 }

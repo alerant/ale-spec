@@ -321,6 +321,40 @@ def _ci_ce8_stop(ctx):
     return done(ctx, problems)
 
 
+def _rl_open_wrong_form(ctx):
+    """`round-log.py open <ciklus> --folder pr-validate`: `exit 2`, a riport nem jön létre, a
+    kimenetben a kimásolható helyes hívás (a riport útja, `--type full`, `--timestamp`); a
+    hiányzó `--timestamp` ugyanígy; a helyes alak változatlanul működik."""
+    problems = []
+    root = project(ctx, conventions(), cycle="cycle-01-health")
+    r = script(ctx, "round-log.py", "open", "specs/cycle-01-health", "--folder", "pr-validate", cwd=root)
+    expect(r, 2, "open specs/cycle-01-health/test-report/pr-validate/validation-report.md --type full --timestamp",
+           "date '+%Y-%m-%d %H:%M'", problems=problems, label="a ciklus mappája")
+    if (root / "specs/cycle-01-health/test-report").exists():
+        problems.append("a ciklus mappája: a rossz hívás írt")
+    report = "specs/cycle-01-health/test-report/validate/validation-report.md"
+    r = script(ctx, "round-log.py", "open", report, "--type", "full", cwd=root)
+    expect(r, 2, f"open {report} --type full --timestamp", problems=problems, label="--timestamp nélkül")
+    r = script(ctx, "round-log.py", "open", report, "--type", "full", "--timestamp", "2026-10-15 10:00", cwd=root)
+    expect(r, 0, "round-subdir:", problems=problems, label="a helyes alak")
+    return done(ctx, problems)
+
+
+def _rt_phase_folder(ctx):
+    """`run-tests.py <terv> --phase pr-validate`: `exit 2`, a kimenetben `--phase validate`; az
+    ismeretlen szó a fázisok listájával; a helyes `--phase validate` nem ezen a hibán áll meg."""
+    problems = []
+    root = project(ctx, conventions(), cycle="cycle-01-x", files={"specs/cycle-01-x/plan.md": "# Terv\n"})
+    r = script(ctx, "run-tests.py", "specs/cycle-01-x/plan.md", "--phase", "pr-validate", "--dry-run", cwd=root)
+    expect(r, 2, "--phase validate", "nem a kör mappája", problems=problems, label="pr-validate")
+    r = script(ctx, "run-tests.py", "specs/cycle-01-x/plan.md", "--phase", "valami", "--dry-run", cwd=root)
+    expect(r, 2, "implement · validate · dev-test · all", problems=problems, label="ismeretlen")
+    r = script(ctx, "run-tests.py", "specs/cycle-01-x/plan.md", "--phase", "validate", "--dry-run", cwd=root)
+    if "nem a kör mappája" in (r.stdout or "") + (r.stderr or "") or "ismeretlen `--phase`" in (r.stderr or ""):
+        problems.append("validate: a fázis-hiba szövege a helyes értékre")
+    return done(ctx, problems)
+
+
 # ── report-gate-check — a riport-tábla a futtatási kategóriákhoz kötve ──────
 
 RG_HEAD = ("## Teszt-riportolás\n\n**Riport-generálás kötelező:** igen\n**Artefaktum-útvonal alapja:** kör-mappa\n"
@@ -3091,6 +3125,8 @@ CASES = [
     ("main-ahead-check/bad-value", _mac_bad_value),
     ("ci-run-review-merge/ce-pre-values", _ci_pre_values),
     ("ci-run-review-merge/ce8-stop", _ci_ce8_stop),
+    ("round-log/open-wrong-form", _rl_open_wrong_form),
+    ("run-tests/phase-folder-name", _rt_phase_folder),
 ]
 
 

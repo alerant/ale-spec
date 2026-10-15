@@ -1369,6 +1369,26 @@ def lint_main(args, table_file, table_text, table_section, cycle, from_secrets):
     return 1 if must or env_fail else 0
 
 
+
+PHASES = ("implement", "validate", "dev-test", "all")
+# A kör-mappák (`test-report/<mappa>/`) és a fázis, amelynek a sorait futtatják.
+FOLDER_PHASE = {"pr-validate": "validate", "validate": "validate", "implement": "implement",
+                "dev-test": "dev-test"}
+
+
+def phase_error(value):
+    """A `--phase` értéke a fázis (`implement` · `validate` · `dev-test` · `all`), nem a kör
+    mappája. Rossz értéknél a helyes értékkel áll meg (True → `exit 2`)."""
+    if value in PHASES:
+        return False
+    right = FOLDER_PHASE.get((value or "").strip().lower())
+    if right:
+        print(ui("rt_phase_folder", value=value, right=right), file=sys.stderr)
+    else:
+        print(ui("rt_phase_unknown", value=value, phases=" · ".join(PHASES)), file=sys.stderr)
+    return True
+
+
 def main():
     _force_utf8_output()
     parser = argparse.ArgumentParser(
@@ -1381,9 +1401,9 @@ def main():
                         help=ui("rt_h139"))
     parser.add_argument("--type", default="all", choices=["gyors", "nehez", "all"],
                         help=ui("rt_h140"))
-    parser.add_argument("--phase", default="all",
-                        choices=["implement", "validate", "dev-test", "all"],
-                        help=ui("rt_h141"))
+    # Az értékkészletet a `parse_args` után a `phase_error` méri: egy kör-mappa neve
+    # (`pr-validate`) a usage helyett a helyes értékkel áll meg.
+    parser.add_argument("--phase", default="all", help=ui("rt_h141"))
     parser.add_argument("--only", action="append", default=[],
                         help=ui("rt_h142"))
     parser.add_argument("--repo", default=".", help=ui("rt_h143"))
@@ -1418,6 +1438,8 @@ def main():
     parser.add_argument("--append", action="store_true",
                         help=ui("rt_h158"))
     args = parser.parse_args()
+    if phase_error(args.phase):
+        return 2
     if args.deploy_state:
         return deploy_state_main(args.conventions, args.allow_undecided)
     if args.deploy_success:
