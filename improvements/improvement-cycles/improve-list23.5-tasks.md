@@ -36,7 +36,7 @@
 - [x] P5 — a meta-prompt és a dokumentáció maradéka (E6)
 - [x] P6 — a `.alespec-docs/` a `.gitignore`-ba (E8)
 - [x] P7 — a mechanikus próbák (E6, E7)
-- [ ] a záró keret-teszt token nélkül (T0 + T1 + T1′), zöld (E7)
+- [x] a záró keret-teszt token nélkül (T0 + T1 + T1′), zöld (E7)
 
 ## D. Beolvasztás
 
