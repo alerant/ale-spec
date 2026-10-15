@@ -11,14 +11,14 @@
 
 ## B. Specifikáció
 
-- [ ] `Q1` — a helyi `09b` is hagyja abba a beolvasztást, vagy csak a központi CI?
+- [x] `Q1` — a helyi `09b` → (a): marad, csak a CI nem olvaszt be (2026-10-15)
 - [ ] a validálás (`/asdev-validate-improvement improve-list23.7`)
 
 ## C. Végrehajtás
 
 - [ ] `P1` — `[skip ci]` minden CI-commiton (a CE4, a `phase-commit.py` `AS_CI_RUN`-nal, a CE6 védőhálója) + T0 — (`E1`)
 - [ ] `P2` — a CE8 megszűnése (a záró sor, a CE9, a kulcsok, a minta-pipeline-ok) + T0 `no-merge`, a T3 várt állapota — (`E2`)
-- [ ] `P3` — a `09b` a `Q1` szerint — (`E3`)
+- [ ] `P3` — a `09b` duplikációs mondata (`D5`) — (`E3`)
 - [ ] `P4` — a referencia-jegyzék elfogadása
 - [ ] `P5` — a dokumentáció (9. szakasz, mindkét nyelven) és a meta-prompt — (`E4`)
 - [ ] `P6` — a záró keret-teszt (T0 + T1 + T1′) — (`E6`)
