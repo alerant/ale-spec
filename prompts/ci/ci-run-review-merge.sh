@@ -264,8 +264,12 @@ ci_git() {
 # körének változásai kerülnek — ez utóbbiak csak az írás-hatókör kapu után
 # (CE5). A munkafában lévő bármi más (a CE2 telepítésének nyoma, egy ágens
 # mellékes módosítása) NEM utazhat a PR-re. A validáló skill saját lezáró
-# commitja már a HEAD-ben van. A `[skip ci]` optimalizáció, nem teherhordó: a
-# hurkot a CE9 töri meg.
+# commitja már a HEAD-ben van. Minden CI-commit `[skip ci]`-t hordoz (a CE4 behozása, a
+# skill fázis-commitja — a `phase-commit.py` az `AS_CI_RUN=1`-ből teszi hozzá —, a CE6 és a
+# CE7/b), mert a GitHub a `pull_request` eseménynél a fej-commit üzenetét nézi: a `[skip ci]`
+# a CI saját push-ára induló fantom-futást előzi meg. A hurkot továbbra is a CE9 töri meg.
+# Védőháló: ha a feltolandó fej-commit mégsem hordozza (egy ágens a `phase-commit.py`-t
+# megkerülve commitolt), a push előtt egy üres `[skip ci]` commit kerül a tetejére.
 # A projekt nyelvén írt szöveg a `lang-keys.json`-ból (a commit-üzenetek és a pipa leírása
 # egy angol projekt repójába nem mehet magyarul). Hiányzó scripts-mappa vagy kulcs →
 # a második argumentum (az alapértelmezett szöveg).
@@ -320,6 +324,12 @@ push_evidence() {
   fi
   if [ "$(git rev-parse HEAD)" = "$(remote_head)" ]; then
     return 0
+  fi
+  if ! git log -1 --format=%B HEAD 2>/dev/null | grep -qF '[skip ci]'; then
+    local unskipped; unskipped="$(git rev-parse --short HEAD)"
+    ci_git commit -q --allow-empty -m "$(cycle_prefix): ci — [skip ci]" || {
+      warn "$(ui_text cirm_056 'HIBA: a bizonyíték commitja nem sikerült.')"; return 1; }
+    log "$(ui_text cirm_skipci_guard '  · a feltolandó fej-commit ({v1}) nem hordoz [skip ci]-t — egy üres [skip ci] commit került rá ({v2}), hogy a push ne indítson új PR-kört' v1="${unskipped}" v2="$(git rev-parse --short HEAD)")"
   fi
   if git push -q origin "HEAD:refs/heads/${HEAD_REF}"; then
     log "  ✓ push → origin/${HEAD_REF} ($(git rev-parse --short HEAD))"
@@ -899,7 +909,7 @@ ce4_merge_base() {
     return 0
   fi
   local out
-  if out="$(ci_git merge -q --no-edit -m "$(cycle_prefix): ci — $(ui_text ci_commit_merge_base 'origin/{base} behozása (CE4)' base="${BASE}")" \
+  if out="$(ci_git merge -q --no-edit -m "$(cycle_prefix): ci — $(ui_text ci_commit_merge_base 'origin/{base} behozása (CE4)' base="${BASE}") [skip ci]" \
        "origin/${BASE}" 2>&1)"; then
     log "$(ui_text cirm_137 '  ✓ {behind} commit behozva az origin/{base}-ből → {v1}' behind="${behind}" base="${BASE}" v1="$(git rev-parse --short HEAD)")"
     return 0

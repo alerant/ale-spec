@@ -46,6 +46,10 @@ Sorrend:
      stage-elt utak tiszták; eltérésnél `exit 1`).
   6. A `phase-close.py` kimenete változatlanul, a stdout végén, ahol a tábla kéri.
 
+A CI-ben (`AS_CI_RUN=1`, a `ci-run-skill.sh` adja) a commit üzenetének végére ` [skip ci]`
+kerül (ha még nincs benne), és az önellenőrzés az így képzett üzenetet veti össze: a CI
+feltolt fej-commitja így nem indít új PR-kört.
+
 Fázistábla (`cycle-NN: <tag>`, ha nincs `--message`):
   01                 01-cycles            specs/roadmap.md + <ciklus>/cycle-design-input.md
   01-repair          01-cycles            specs/roadmap.md
@@ -518,6 +522,8 @@ def main():
     message = args.message or f"cycle-{nn}: " + tag.format(bugfix=args.bugfix or "")
     if args.rerun and args.phase == "08":
         message += " " + ui("pcm_rerun_suffix")
+    if os.environ.get("AS_CI_RUN") == "1" and "[skip ci]" not in message:
+        message = message.rstrip() + " [skip ci]"
     staged = out(["diff", "--cached", "--name-only"], root) or ""
     if not staged.strip():
         return stop(1, ui("pcm_nothing", phase=args.phase))

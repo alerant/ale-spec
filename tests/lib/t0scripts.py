@@ -321,6 +321,75 @@ def _ci_ce8_stop(ctx):
     return done(ctx, problems)
 
 
+def _pcm_ci_skip_ci(ctx):
+    """`AS_CI_RUN=1` mellett a fázis-commit üzenete ` [skip ci]`-vel végződik (az önellenőrzés
+    ezt az üzenetet veti össze), nélküle a régi üzenet áll."""
+    problems = []
+    root, c = _pcm_repo(ctx)
+    for env, subject in (({"AS_CI_RUN": "1"}, "cycle-01: 07-validate [skip ci]"),
+                         ({}, "cycle-01: 07-validate")):
+        (root / "src" / "app.py").write_text(f"x = {len(env) + 2}\n", encoding="utf-8")
+        r = script(ctx, "phase-commit.py", "--phase", "07", "--cycle", c, cwd=root, env=env)
+        if r.returncode != 0 or _subject(root) != subject:
+            problems.append(f"{env or 'helyben'}: rc={r.returncode}, tárgy `{_subject(root)}` (várt `{subject}`) — "
+                            f"{(r.stdout + r.stderr).strip()[-200:]}")
+    return done(ctx, problems)
+
+
+PUSH_EVIDENCE_FUNCS = ("ui_text", "ci_git", "remote_head", "cycle_prefix", "push_evidence")
+
+
+def _ci_push_skip_guard(ctx):
+    """A CE6 védőhálója (`push_evidence`, a `prompts/ci/ci-run-review-merge.sh`-ból
+    kivágva): a feltolandó, `[skip ci]` nélküli fej-commitra a push előtt egy üres
+    `cycle-01: ci — [skip ci]` commit kerül, és ez lesz a távoli fej; ha a `HEAD` a távoli
+    fej, nincs üres commit és nincs push; a `[skip ci]`-s fej változatlanul megy fel."""
+    problems = []
+    root = project(ctx, conventions(), cycle="cycle-01-x", files={"specs/cycle-01-x/plan.md": "# Terv\n"},
+                   remote=True, branch="feature/cycle-01-x")
+    git(root, "push", "-q", "origin", "feature/cycle-01-x")
+    src = (ROOT / "prompts" / "ci" / "ci-run-review-merge.sh").read_text(encoding="utf-8")
+    defs = []
+    for name in PUSH_EVIDENCE_FUNCS:
+        m = re.search(rf"^{name}\(\) \{{.*?^\}}$", src, re.M | re.S)
+        if not m:
+            problems.append(f"a `{name}` függvény nincs a CI-belépőben")
+            return done(ctx, problems)
+        defs.append(m.group(0))
+    harness = ctx.workdir / "push-evidence.sh"
+    harness.write_text("log() { printf '%s\\n' \"$*\"; }\nwarn() { printf '%s\\n' \"$*\" >&2; }\n"
+                       + "\n".join(defs) + "\npush_evidence t0\n", encoding="utf-8")
+    env = dict(os.environ, **GIT_ENV, CYCLE="specs/cycle-01-x", HEAD_REF="feature/cycle-01-x", FORK="0",
+               CI_GIT_NAME="ci", CI_GIT_EMAIL="ci@t", SCRIPT_DIR=str(SCRIPTS), PYTHON_BIN=sys.executable)
+
+    def run():
+        return ctx.run(["bash", str(harness)], cwd=root, env=env, stdin_devnull=True, timeout=60)
+
+    def remote():
+        return git(root, "ls-remote", "origin", "refs/heads/feature/cycle-01-x").stdout.split()[0]
+
+    git(root, "commit", "-q", "--allow-empty", "-m", "cycle-01: 07-validate")
+    skill = git(root, "rev-parse", "HEAD").stdout.strip()
+    r = run()
+    expect(r, 0, "nem hordoz [skip ci]-t", problems=problems, label="[skip ci] nélküli fej")
+    head = git(root, "rev-parse", "HEAD").stdout.strip()
+    if remote() != head or head == skill:
+        problems.append(f"[skip ci] nélküli fej: a távoli fej {remote()[:8]}, a HEAD {head[:8]}, a skill commitja {skill[:8]}")
+    if _subject(root) != "cycle-01: ci — [skip ci]" or git(root, "rev-parse", "HEAD~1").stdout.strip() != skill:
+        problems.append(f"[skip ci] nélküli fej: a tárgy `{_subject(root)}`, a szülő nem a skill commitja")
+    r = run()
+    expect(r, 0, problems=problems, label="HEAD = távoli fej")
+    if git(root, "rev-parse", "HEAD").stdout.strip() != head or "[skip ci]" in (r.stdout or ""):
+        problems.append("HEAD = távoli fej: új commit vagy védőháló-sor")
+    git(root, "commit", "-q", "--allow-empty", "-m", "cycle-01: ci — validálás (zöld) [skip ci]")
+    own = git(root, "rev-parse", "HEAD").stdout.strip()
+    r = run()
+    expect(r, 0, problems=problems, label="[skip ci]-s fej")
+    if remote() != own or git(root, "rev-parse", "HEAD").stdout.strip() != own:
+        problems.append("[skip ci]-s fej: a fej nem változatlanul ment fel")
+    return done(ctx, problems)
+
+
 def _rl_open_wrong_form(ctx):
     """`round-log.py open <ciklus> --folder pr-validate`: `exit 2`, a riport nem jön létre, a
     kimenetben a kimásolható helyes hívás (a riport útja, `--type full`, `--timestamp`); a
@@ -3492,6 +3561,8 @@ CASES = [
     ("cycle-open/abandon-planned", _co_abandon_planned),
     ("cycle-open/abandon-edges", _co_abandon_edges),
     ("phase-commit/abandon", _pcm_abandon),
+    ("phase-commit/ci-skip-ci", _pcm_ci_skip_ci),
+    ("ci-run-review-merge/push-skip-guard", _ci_push_skip_guard),
     ("main-ahead-check/pending-proposal", _mac_pending_proposal),
 ]
 
