@@ -135,7 +135,7 @@ from lang_keys import fld, sec, st, ui
 # A tábla bontása, a cellák `;`-darabolása és a lint a közös parser-modulban él:
 # a kapu (`analyze-gate-check.py`) és ez a futtató UGYANAZT a cellát látja.
 from doc_parsers import (DEPLOY_OPEN, EMPTY, MUST, SANDBOX_HOOK, builds_deployer, cell_variables, deploy_state,
-                         sandbox_hook_state,
+                         dev_test_env_local, env_is_local as _shared_env_is_local, sandbox_hook_state,
                          format_finding, is_empty, lint_run_table, parse_matrix,
                          split_commands, unresolved_variables)
 from secrets_env import load_secrets
@@ -276,12 +276,9 @@ def subst(value, round_dir, phase_dir=""):
 
 COLLISION_RE = re.compile(r"test-report/(test-report|specs)/")
 LOCAL_HOST_RE = re.compile(r"\b(?:localhost|127\.0\.0\.1|0\.0\.0\.0|\[::1\])\b")
-LOCAL_ENV_WORDS = {"lokális", "lokalis", "local", "localhost", "helyi", "—", "-", "n/a", "na"}
-
-
 def env_is_local(value):
-    v = (value or "").strip().lower().strip("`*")
-    return (not v) or all(w in LOCAL_ENV_WORDS for w in re.split(r"[,;/+ ]+", v) if w)
+    """A futtató szabálya: az üres `Környezet` cella lokális (a közös `doc_parsers` függvény)."""
+    return _shared_env_is_local(value, empty_is_local=True)
 
 
 def check_environment_mismatch(rows):
@@ -1296,6 +1293,19 @@ def lint_main(args, table_file, table_text, table_section, cycle, from_secrets):
                              "sulyossag": MUST,
                              "uzenet": ui("rt_d_devtest_msg"),
                              "javaslat": ui("rt_d_devtest_fix")})
+    # A dev-teszt csak a telepített példány elleni teszt: a KIMONDOTT `dev-test` sor
+    # környezete nem lehet lokális (a terv kapuja ugyanezt a közös szabályt méri).
+    for row in rows:
+        raw = (row.get("fazis") or "").strip().lower()
+        if raw in PHASE_ANY_WORDS or "dev-test" not in row_phases(row):
+            continue
+        bad = dev_test_env_local(row.get("kornyezet"))
+        if bad:
+            findings.append({"sor": row.get("_sor", "—"), "kategoria": row.get("kategoria") or "?",
+                             "oszlop": fld("f_environment"), "szabaly": "PH1", "sulyossag": MUST,
+                             "uzenet": ui("rt_d_devlocal_msg", env=(row.get("kornyezet") or "").strip() or "—",
+                                          v1=", ".join(f"`{w}`" for w in bad)),
+                             "javaslat": ui("rt_d_devlocal_fix")})
     smoke = package_smoke_finding(args.conventions, rows)
     if smoke:
         findings.append(smoke)
@@ -1531,6 +1541,19 @@ def main():
     if not selected:
         print(ui("rt_no_type", type=args.type, phase=args.phase), file=sys.stderr)
         return 2
+    # A dev-teszt csak a telepített példány elleni teszt: a lokális kategória nem cellahiba,
+    # hanem a terv döntése (a kategória a telepített példány ellen, vagy ki a dev-tesztből) —
+    # ezért saját, felismerhető sorral áll meg, a futás előtt.
+    if args.phase == "dev-test":
+        local = [(r["kategoria"], (r.get("kornyezet") or "").strip() or "—", dev_test_env_local(r.get("kornyezet")))
+                 for r in selected]
+        local = [x for x in local if x[2]]
+        if local:
+            for kat, env, bad in local:
+                print(ui("rt_devtest_local", kat=kat, env=env, v1=", ".join(f"`{w}`" for w in bad)),
+                      file=sys.stderr)
+            print(ui("rt_devtest_local_tail"), file=sys.stderr)
+            return 3
 
     round_dir, phase_dir = normalize_round_dir(args.round_dir, cycle)
     central = is_central_run(args.round_dir)

@@ -65,6 +65,35 @@ COMMAND_CELLS = ("elokeszites", "elofeltetel", "parancs", "takaritas")
 PREP_HEADER_WORDS = ("előkészítés", "elokeszites", "preparation")
 
 
+# A `Környezet` cella lokális szavai — egy helyen (a futtató és a terv kapuja is innen olvas).
+LOCAL_ENV_WORDS = {"lokális", "lokalis", "local", "localhost", "helyi", "—", "-", "n/a", "na"}
+
+
+def env_words(value):
+    """A `Környezet` cella szavai (a `[,;/+ ]` mentén, kisbetűvel)."""
+    v = (value or "").strip().lower().strip("`*")
+    return [w for w in re.split(r"[,;/+ ]+", v) if w]
+
+
+def env_is_local(value, empty_is_local=True):
+    """A sor kizárólag lokális-e: minden szava a `LOCAL_ENV_WORDS`-ben áll. Az üres cella a
+    hívó szerint: a futtató lokálisnak veszi (`empty_is_local=True`), a terv kapuja nem."""
+    words = env_words(value)
+    if not words:
+        return empty_is_local
+    return all(w in LOCAL_ENV_WORDS for w in words)
+
+
+def dev_test_env_local(value):
+    """Egy `dev-test` fázisú sor környezete hibás-e: a dev-teszt csak a telepített példány
+    ellen futhat, ezért a cella nem lehet üres, és EGYETLEN szava sem lehet lokális (a vegyes
+    `lokális + remote` alak is hiba). → a hibás szavak listája (üres cellánál `["—"]`), vagy []."""
+    words = env_words(value)
+    if not words:
+        return ["—"]
+    return [w for w in words if w in LOCAL_ENV_WORDS]
+
+
 def split_cells(row_body):
     """Markdown-táblasor cellái. A `\\|` ESCAPE-elt függőleges vonal (tipikusan
     shell-pipe egy parancs-cellában) nem cellahatár: `|`-ként marad a cellában."""

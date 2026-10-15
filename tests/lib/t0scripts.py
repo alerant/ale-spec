@@ -470,6 +470,80 @@ def _pcl_sync_validated(ctx):
     return done(ctx, problems)
 
 
+# ── a dev-teszt csak a telepített példány elleni teszt ───────────────────────
+
+DT_READY = ("**Deploy állapota:** `ready`\n**Build és deploy parancs:** `./deploy.sh {version}`\n"
+            "**Health-check:** `curl -fsS https://dev01.example/health`\n**Visszaállító parancs:** `./rollback.sh`\n"
+            "**package-smoke:** none — a teszt-projekt nem épít csomagot\n")
+DT_HEAD = ("| Kategória | Típus | Előfeltétel | Parancs | Eredmény | Formátum | Takarítás | Környezet | Fázis |\n"
+           "|---|---|---|---|---|---|---|---|---|\n")
+DT_ENVS = {"hu-lokalis": "lokális", "en-local": "local", "ures": "", "vegyes": "lokális + remote"}
+
+
+def _dt_row(kat, env, phase="dev-test"):
+    return f"| {kat} | nehéz | — | `python3 -c pass` | — | junit | — | {env} | {phase} |\n"
+
+
+def _dt_conv(table):
+    conv = conventions(dev="ready").replace("**Deploy állapota:** `ready`\n", DT_READY)
+    return conv.replace("**Teszt-kategóriák:** unit\n\n", "**Teszt-kategóriák:** unit\n\n" + DT_HEAD + table + "\n")
+
+
+def _dt_plan_gate(ctx):
+    """A terv kapuja: a lokális `dev-test` sor (`lokális`, `local`, üres, `lokális + remote`) `Must fix`
+    (`PH3`); a `remote` sor és a nem `dev-test` lokális sor átmegy."""
+    plan = "## {machine_run_table}\n\n" + DT_HEAD.replace("{", "{{").replace("}", "}}")
+    cases = []
+    for env in list(DT_ENVS.values()) + ["remote (dev01)"]:
+        cases.append({"check": "devtest_env", "secs": ["machine_run_table"], "plan": plan + _dt_row("e2e", env)})
+    cases.append({"check": "devtest_env", "secs": ["machine_run_table"],
+                  "plan": plan + _dt_row("unit", "lokális", "implement, validate")})
+    r, out = _ag_probe(ctx, cases)
+    problems = []
+    if out is None:
+        problems.append(f"a próba nem futott: {(r.stdout + r.stderr)[-300:]}")
+        return done(ctx, problems)
+    for (name, _env), got in zip(DT_ENVS.items(), out):
+        if ["PH3", "03b"] not in got:
+            problems.append(f"{name}: a lokális dev-test sor nem Must fix ({got})")
+    if out[4] or out[5]:
+        problems.append(f"a remote / a nem dev-test sor is bukik: {out[4]} / {out[5]}")
+    return done(ctx, problems)
+
+
+def _dt_lint(ctx):
+    """`run-tests.py --lint`: a lokális `dev-test` sor `exit 1` (`Környezet`), a `remote` sor zöld."""
+    problems = []
+    for name, env in list(DT_ENVS.items()) + [("remote", "remote (dev01)")]:
+        if (ctx.workdir / "proj").exists():
+            shutil.rmtree(ctx.workdir / "proj")
+        root = project(ctx, _dt_conv(_dt_row("e2e", env)), vcs=False)
+        r = script(ctx, "run-tests.py", "conventions.md", "--table-source", "conventions", "--lint", cwd=root)
+        if name == "remote":
+            expect(r, 0, "VERDICT: PASS", problems=problems, label="remote")
+        else:
+            expect(r, 1, "telepített példány", "Környezet", problems=problems, label=name)
+    return done(ctx, problems)
+
+
+def _dt_phase(ctx):
+    """`run-tests.py --phase dev-test`: a projekt-tábla lokális kategóriája a futás előtt `exit 3`, a
+    saját jelölő-sorral (nem a cellahiba szövegével); a `remote` kategória nem áll meg rajta."""
+    problems = []
+    table = _dt_row("e2e-local", "lokális", "—") + _dt_row("e2e-remote", "remote (dev01)", "—")
+    root = project(ctx, _dt_conv(table), vcs=False)
+    r = script(ctx, "run-tests.py", "--table-source", "conventions", "--phase", "dev-test", "--only", "e2e-local",
+               "--round-dir", "out", "--dry-run", cwd=root)
+    expect(r, 3, "DEV-TESZT: LOKÁLIS KATEGÓRIA", "e2e-local", "telepített példány", problems=problems,
+           label="lokális kategória")
+    if "cella" in (r.stdout + r.stderr).split("Ez nem cellahiba")[0]:
+        problems.append("a lokális kategória a cellahiba szövegét kapta")
+    r = script(ctx, "run-tests.py", "--table-source", "conventions", "--phase", "dev-test", "--only", "e2e-remote",
+               "--round-dir", "out", "--dry-run", cwd=root)
+    expect(r, 0, "e2e-remote", problems=problems, label="remote kategória")
+    return done(ctx, problems)
+
+
 # ── sonar_common — a két Sonar-mező és a futás effektív módja ────────────────
 
 def sonar_section(cycle="none — a felhasználó utasítása, 2026-10-14", ci="n/a", old=False):
@@ -2563,6 +2637,8 @@ for c in cases:
         agc.check_target_environment(text, f)
     elif c["check"] == "ti1":
         agc.check_test_ids(text, f)
+    elif c["check"] == "devtest_env":
+        agc.check_dev_test_env(text, f)
     out.append([[r, p] for r, p, _ in f.items])
 print(json.dumps(out))
 """
@@ -2684,6 +2760,9 @@ CASES = [
     ("pr-round/fresh-quick-flow", _fr_quick_flow),
     ("validate-gate-check/revalidate", _vg_revalidate),
     ("phase-close/synchronize-validated", _pcl_sync_validated),
+    ("analyze-gate-check/dev-test-local", _dt_plan_gate),
+    ("run-tests/dev-test-local-lint", _dt_lint),
+    ("run-tests/dev-test-local-phase", _dt_phase),
     ("sonar-common/old-field-names", _sq_old_fields),
     ("sonar-common/effective-mode", _sq_effective_mode),
     ("sonar-common/check-ci-field", _sq_check_ci_field),

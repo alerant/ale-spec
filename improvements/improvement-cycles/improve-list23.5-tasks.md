@@ -30,7 +30,7 @@
 ## C. Végrehajtás
 
 - [x] P1 — a fő ág ellenőrzése: `pr-round.py fresh`, a `09` 1. lépése, a szinkron a helyi fő ágat is behozza (E1, E1b, E1c, E1d, E1e, E2)
-- [ ] P2 — a dev-teszt csak e2e: a `dev-test` sor környezete nem lokális (E3)
+- [x] P2 — a dev-teszt csak e2e: a `dev-test` sor környezete nem lokális (E3)
 - [ ] P3 — a `09b`-hez igazítás: titok-próba, roadmap-lezárás a beolvasztás előtt (E4)
 - [ ] P4 — a riport-tábla fejléce (az issue #9 maradéka) (E5)
 - [ ] P5 — a meta-prompt és a dokumentáció maradéka (E6)
