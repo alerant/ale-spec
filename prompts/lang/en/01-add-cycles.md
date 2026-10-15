@@ -148,3 +148,6 @@ _If the script cannot run, the tail by hand, in the same order:_
 
 <!-- ANCHOR:D-mod-megerosites -->
    > *"I abandon cycle `cycle-NN` ("<title>", branch: `<branch>`): its roadmap entry goes among the deleted cycles without a number, its local branch is deleted, the planned items behind it close up. What is the reason of the abandonment? Write it in one sentence — it goes into the entry —, or write: cancel."*
+
+<!-- ANCHOR:B-tervezett-kerdes -->
+   > *"Planned items, not started yet, stand in the roadmap: [NN — title, …]. A) a new cycle — the planned items are pushed behind it; B) starting planned item NN — I complete its entry, and it gets the new number. My recommendation: [A/B] — [one sentence, why]."*

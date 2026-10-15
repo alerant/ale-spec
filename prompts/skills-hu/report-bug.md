@@ -163,7 +163,7 @@ A kérdésben a súlyosság is látszik: ebből dönti el a felhasználó, megé
 
    Az ág a `conventions.md` `<field:f_branch_naming>` sablonja szerint (alapból `feature/` + a mappanév). A `bugfix-for-MM` tagből lesz a merge-kor a `PATCH`-lépés (`version-bump.py`), és a „logikailag megelőzi” információt nem a szám hordozza, hanem az, hogy **előbb landol** a fő branch-en.
 5. **Az új ciklus:** `python3 <platform-scripts-mappa>/cycle-open.py --create <slug> --bugfix-for MM [--flow quick-flow] [--jira <kulcs>] --json` — a script számol, a 4. pont szerinti mappát és a sablon szerinti ágat nyitja (`<jira>` helyőrzőnél a jegyszámot kéri: kérdezd meg, és hívd újra), a kimenetében a `folder` és a `branch`; a mappa `specs/<név>/`, benne a `bugfix-01/bug-report.md` a fenti sablonból — a **Felfüggesztett ciklus** mezőben a futó ciklus, az ága és a fázis, ahol állt (ebből tudja a ciklusvég, hova kell visszaváltani).
-6. **Roadmap-bejegyzés** (ha a `specs/roadmap.md` létezik) — teljes flow-nál a `01` ciklus-blokkja, quick-flow-nál a quick-flow roadmap-sora:
+6. **Roadmap-bejegyzés** (ha a `specs/roadmap.md` létezik) — teljes flow-nál a `01` ciklus-blokkja, quick-flow-nál a quick-flow roadmap-sora, az 5. pont kimenetének `roadmap_insert_before` címsora elé (nélküle a fájl végére); ha a tervezett tételek tolódtak (`renumbered`), a záró üzenet egy sorban kimondja, mi tolódott:
 
    ```md
    <!-- INCLUDE:lang/01-add-cycles.md#BD5-ciklus-blokk-sablon -->

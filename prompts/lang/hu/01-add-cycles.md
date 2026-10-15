@@ -148,3 +148,6 @@ _Ha a script nem futtatható, a farok kézzel, ugyanebben a sorrendben:_
 
 <!-- ANCHOR:D-mod-megerosites -->
    > *"Elvetem a `cycle-NN` ciklust („<cím>”, ág: `<ág>`): a roadmap-bejegyzése szám nélkül a törölt ciklusok közé kerül, a helyi ága törlődik, a mögötte álló tervezett tételek előre zárnak. Mi az elvetés oka? Egy mondatban írd meg — a bejegyzésbe kerül —, vagy írd: mégse."*
+
+<!-- ANCHOR:B-tervezett-kerdes -->
+   > *"A roadmapban tervezett, még el nem kezdett tételek állnak: [NN — cím, …]. A) új ciklus — a tervezett tételek mögé tolódnak; B) a(z) NN tervezett tétel indítása — a bejegyzését egészítem ki, és az kapja az új számot. Ajánlásom: [A/B] — [egy mondat, miért]."*

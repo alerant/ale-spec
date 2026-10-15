@@ -129,7 +129,7 @@ The next cycle number (`NN`) **is given by a script**, you do not compute it:
 python3 <platform-scripts-mappa>/cycle-open.py --next --json
 ```
 
-The script computes without side effects: the highest number among the local branches, the remote ones (`git ls-remote --heads origin`), the `specs/` folder and the headings of `roadmap.md`, plus 1 — so you do not collide with a cycle that lives only on a feature branch not merged yet. On a network error it warns, and counts from the remote-tracking branches (in the `warnings` field; tell the user). In a No-VCS project only `specs/` and the roadmap count. The `next_id` field is the identifier of the cycle (`cycle-NN`). This applies in every mode (A/B/C) where a new cycle number is needed.
+The script computes without side effects: the highest number of the **started** cycles — the local branches, the remote ones (`git ls-remote --heads origin`), the `specs/` folders and the closed (`✅`) headings of the roadmap —, plus 1; a roadmap item not started yet (**planned**) does not take a number: the new cycle goes before it, the planned ones are pushed behind (the JSON `planned` and `renumber_on_create` fields show it in advance, `--create` does it, together with the references) — so you do not collide with a cycle that lives only on a feature branch not merged yet. On a network error it warns, and counts from the remote-tracking branches (in the `warnings` field; tell the user). In a No-VCS project only `specs/` and the roadmap count. The `next_id` field is the identifier of the cycle (`cycle-NN`). This applies in every mode (A/B/C) where a new cycle number is needed.
 
 ## Removal items — the `## <sec:roadmap_removal_items>` table of the roadmap
 
@@ -294,7 +294,8 @@ If the user confirms:
 ### Preparation
 
 1. Read `specs/roadmap.md` (if it exists) — for context and cycle number determination. If it doesn't exist, create it with the basic structure (`# Development Roadmap\n\n**<field:f_status>:** <status:done>`). _(The actual writing/commit of the roadmap happens on the cycle's feature branch — see "Creating the branch".)_
-2. Determine the new cycle number per **"Determining the cycle number (BQ2)"** (`python3 <platform-scripts-mappa>/cycle-open.py --next --json`). This step still runs on the starting branch (typically `main`).
+2. Determine the new cycle number per **"Determining the cycle number (BQ2)"** (`python3 <platform-scripts-mappa>/cycle-open.py --next --json`). This step still runs on the starting branch (typically `main`). **If the JSON `planned` list is not empty** (planned items not started yet), one question — with a recommendation: the earliest planned item, if the goal matches it —, and per the answer a new cycle, or starting the planned item (`--planned NN` when opening the branch):
+<!-- INCLUDE:lang/01-add-cycles.md#B-tervezett-kerdes -->
 3. Indicate to the user:
 <!-- INCLUDE:lang/01-add-cycles.md#BQ2-ciklusszam-jelzes -->
 
@@ -323,14 +324,14 @@ If something needs clarifying based on the description or name (e.g. overlap wit
 After the name is approved, **before** writing into `specs/roadmap.md` or creating a folder (BD5 order), with version control:
 
 1. Make sure the branch-opening preflight (start of phase) put you on fresh, clean `main` — or that this is a resume on this same cycle branch (BQ3). On resume, there's nothing to do, continue on the existing branch.
-2. Standing on `main`, open the cycle's branch: `python3 <platform-scripts-mappa>/cycle-open.py --create <name> --json` (the number and the folder are the script's; the branch name follows the **<field:f_branch_naming>** template of `conventions.md`; with a `<jira>` placeholder the script asks for the ticket number — ask for it, and call it again with `--jira <key>`). The **folder name**, regardless, is plainly `cycle-NN-<name>` (BD3). If the script gives `exit 2`, its output states the recommendation and the exact command — pass that on.
+2. Standing on `main`, open the cycle's branch: `python3 <platform-scripts-mappa>/cycle-open.py --create <name> [--planned NN] --json` (the number and the folder are the script's, and it writes the shift of the planned items into the roadmap too — say the `renumbered` field in one sentence; the branch name follows the **<field:f_branch_naming>** template of `conventions.md`; with a `<jira>` placeholder the script asks for the ticket number — ask for it, and call it again with `--jira <key>`). The **folder name**, regardless, is plainly `cycle-NN-<name>` (BD3). If the script gives `exit 2`, its output states the recommendation and the exact command — pass that on.
 3. From here on, everything (roadmap writing, `mkdir`, commit) happens **on this branch**; `main` stays protected (BD4).
 
 **On the No-VCS branch** (no version control) this is skipped: the roadmap writing and folder creation happen directly, without a branch/commit (BI8).
 
 ### Writing the new cycle
 
-Write the cycle description per the standard structure. This description goes into the `specs/roadmap.md` file, inserted after the existing cycles:
+Write the cycle description per the standard structure. This description goes into the `specs/roadmap.md` file, before the `roadmap_insert_before` heading of the `--create` output (without a planned item at the end of the file); with `--planned` you complete the existing entry (`roadmap_entry`):
 
 ```md
 <!-- INCLUDE:lang/01-add-cycles.md#BD5-ciklus-blokk-sablon -->
