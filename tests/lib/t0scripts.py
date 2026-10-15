@@ -566,7 +566,7 @@ def _rg_header(ctx):
 
 
 def _rg_pipes(ctx):
-    """A cellahatár: az escape nélküli `||` (`… || cp -r …`) `exit 2` a sorral; a `\|`-es cella egy
+    """A cellahatár: az escape nélküli `||` (`… || cp -r …`) `exit 2` a sorral; a `\\|`-es cella egy
     cella, és átmegy."""
     bad = RG_TABLE.replace("| `coverage html` |", "| `coverage html || cp -r htmlcov coverage` |")
     root = _rg_project(ctx, table=bad)
@@ -579,6 +579,27 @@ def _rg_pipes(ctx):
     root = _rg_project(ctx, table=ok)
     _rg_round(root, "dev-test", {"rest-e2e-remote": "PASS", "unit": "NOT_RUN"}, {"e2e-report.html": "<html>e</html>"})
     expect(_rg(ctx, root, "dev-test"), 0, "e2e-report.html", problems=problems, label="escape-elt \\|\\|")
+    return done(ctx, problems)
+
+
+def _wts_alespec_docs(ctx):
+    """A `worktree-setup.py` a gitignore-olt `.alespec-docs/`-ot (a telepítés termékét) átmásolja a
+    linked worktree-be — az `/as-help` onnan olvas."""
+    files = {".gitignore": ".alespec-docs/*\n", ".alespec-docs/README.md": "# docs\n",
+             ".alespec-docs/full-flow.md": "# folyamat\n"}
+    root = project(ctx, conventions(), files=files)
+    wt = ctx.workdir / "wt"
+    git(root, "worktree", "add", "-q", "-b", "feature/cycle-02-y", str(wt))
+    problems = []
+    if (wt / ".alespec-docs").exists():
+        problems.append("a gitignore-olt .alespec-docs/ már a git-től ott van — a próba nem mér")
+    r = script(ctx, "worktree-setup.py", str(wt), cwd=root)
+    expect(r, 0, problems=problems, label="worktree-setup")
+    for rel in (".alespec-docs/README.md", ".alespec-docs/full-flow.md"):
+        if not (wt / rel).is_file():
+            problems.append(f"hiányzik a worktree-ből: {rel}")
+    if git(wt, "status", "--porcelain").stdout.strip():
+        problems.append(f"a worktree munkafája nem tiszta: {git(wt, 'status', '--porcelain').stdout.strip()[:200]}")
     return done(ctx, problems)
 
 
@@ -2791,6 +2812,7 @@ CASES = [
     ("report-gate-check/old-table", _rg_old_table),
     ("report-gate-check/header", _rg_header),
     ("report-gate-check/pipes", _rg_pipes),
+    ("worktree-setup/alespec-docs", _wts_alespec_docs),
     ("pr-round/fresh-not-moved", _fr_not_moved),
     ("pr-round/fresh-sandbox-free", _fr_sandbox_free),
     ("pr-round/fresh-code-after", _fr_code_after),

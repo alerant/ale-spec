@@ -1098,6 +1098,16 @@ Describe 'install.ps1' {
         }
     }
 
+    # @case T1-097 switches=Force platforms=claude
+    It 'T1-097 .gitignore: a .alespec-docs/ gitignore-olt, egyszer — újratelepítés után sem kétszer' {
+        Install-Ok @('-Platform', 'claude') | Out-Null
+        Join-Path $PROJ '.alespec-docs' | Should -Exist
+        @(Get-Content (Join-Path $PROJ '.gitignore') | Where-Object { $_ -eq '.alespec-docs/*' }).Count | Should -Be 1
+        $r = Invoke-Install -ArgList @('-Platform', 'claude', '-Path', $PROJ, '-Force')
+        $r.Code | Should -Be 0
+        @(Get-Content (Join-Path $PROJ '.gitignore') | Where-Object { $_ -eq '.alespec-docs/*' }).Count | Should -Be 1
+    }
+
     # @case T1-096 switches=Path platforms=claude
     It 'T1-096 history: a -Path-os telepítés nem hozza létre és nem írja felül' {
         $hist = Join-Path $SRC 'history'
