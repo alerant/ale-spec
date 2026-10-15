@@ -40,7 +40,7 @@
 - [x] `P14` — a törölt ciklus: `cycle-open.py --abandon`, `phase-commit.py --phase abandon`, a `01` D. módja, `cycle-status.py` + T0 — (`E16`)
 - [x] `P12` — a `01` (új / tervezett indítása), a `report-bug` és a quick-flow szövege (a quick-flow ≤ 445 sor) — (`E13`)
 - [x] `P15` — a függő javaslat a lemezen (`.alespec-requests/conventions-pending.md`), a belépő sora, a `context-check` átvállalási tilalma + T0 — (`E17`)
-- [ ] `P6b` — a referencia-jegyzék elfogadása — (`E6`)
+- [x] `P6b` — a referencia-jegyzék elfogadása — (`E6`)
 - [ ] `P7` — a dokumentáció (9. szakasz, mindkét nyelven) és a meta-prompt — (`E8`)
 - [ ] `P8` — a próbák: `E7` (a demó-bizonyíték, token nélkül), a záró keret-teszt (T0 + T1 + T1′), a valódi CI-hívás ágensenként (kézi próba) — (`E7`, `E9`, `E19`)
 
