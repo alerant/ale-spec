@@ -295,6 +295,15 @@ def deleted_titles():
         return set(DELETED_TITLES)
 
 
+def deleted_title():
+    """A törölt ciklusok szakaszának címe a projekt nyelvén."""
+    try:
+        from lang_keys import sec
+        return sec("roadmap_deleted")
+    except Exception:          # noqa: BLE001
+        return DELETED_TITLES[0]
+
+
 def roadmap_segments(text):
     """A roadmap `##` szintű szegmensei: [{kind, start, end, num, title}] — `kind`: `head` (az
     első `##` előtti rész), `cycle`, `deleted`, `other`. Egy szegmens a címsorától a következő
@@ -387,7 +396,7 @@ def roadmap_state(text, started):
     order = [e["num"] for e in entries]
     if not errors and order != sorted(order):
         fixable.append(ui("co_rm_order", have=", ".join(f"{n:02d}" for n in order)))
-    for n in range(1, top):
+    for n in range(min(known, default=top), top):
         if n not in known:
             info.append(ui("co_rm_hole", n=f"{n:02d}"))
     return {"lines": lines, "segments": segs, "entries": entries, "planned": planned, "top": top,
@@ -589,6 +598,134 @@ def roadmap_mode(args, root, vcs):
     return 0
 
 
+
+def _cycle_branches(root, num, gone):
+    """A `num` számú ciklus ágai: (helyiek, távoliak) — a már törölt bejegyzések ágai nélkül."""
+    def pick(names):
+        return sorted(n for n in names if (m := CYCLE_NUM_RE.search(n)) and int(m.group(1)) == num
+                      and n not in gone)
+    local = pick((out(["for-each-ref", "--format=%(refname:short)", "refs/heads/"], root) or "").split())
+    remote = pick(r[len("origin/"):] for r in
+                  (out(["for-each-ref", "--format=%(refname:short)", "refs/remotes/origin/"], root) or "").split()
+                  if r != "origin/HEAD")
+    return local, remote
+
+
+def deleted_entry(seg_lines, title, reason, branches, today):
+    """A törölt ciklus bejegyzése: szám nélküli `### <cím> — DELETED` címsor (a `Cycle NN` alak a
+    címsorban nem állhat — a lezárás-olvasó ciklusnak látná), alatta a dátum, az ok, a korábbi
+    ág, és a régi blokk törzse (az alcímei egy szinttel lejjebb)."""
+    name = title.split(" — ", 1)[1] if " — " in title else re.sub(r"^##\s+", "", title)
+    name = name.replace("✅", "").strip()
+    out_lines = [f"### {name} — {DELETED_MARK}", "",
+                 "- " + ui("co_ab_date", date=today),
+                 "- " + ui("co_ab_reason", reason=reason),
+                 "- " + ui("co_ab_branch", branch=", ".join(f"`{b}`" for b in branches) or "—")]
+    body = list(seg_lines[1:])
+    while body and (not body[-1].strip() or body[-1].strip() == "---"):
+        body.pop()
+    while body and not body[0].strip():
+        body.pop(0)
+    if any(l.strip() for l in body):
+        out_lines += [""] + [("#" + l) if l.startswith("#") else l for l in body]
+    return out_lines
+
+
+def abandon(args, root, text, vcs):
+    """`--abandon NN --reason "<ok>"` — egy el nem készült ciklus elvetése: a roadmap-bejegyzése
+    a `## <sec:roadmap_deleted>` szakaszba kerül szám nélkül, a száma felszabadul (a mögötte
+    álló tervezettek előre zárnak), a helyi ága törlődik, a távoli törlés parancsa kiíródik."""
+    from datetime import date
+    num = int(args.abandon) if str(args.abandon).isdigit() else None
+    if num is None:
+        return fail(args, 2, ui("co_ab_bad_num", n=args.abandon))
+    if not (args.reason or "").strip():
+        return fail(args, 2, ui("co_ab_reason_required"))
+    nn = f"{num:02d}"
+    main = main_branch(text)
+    rm_path, rtext = read_roadmap(root)
+    gone = deleted_branches(rtext) if rtext else set()
+    data = {"number": num, "main": main, "local_branches": [], "remote_branches": [], "roadmap_written": False,
+            "renumbered": [], "local_deleted": [], "remote_delete": [], "dry_run": args.dry_run}
+    if vcs:
+        current = (out(["symbolic-ref", "--quiet", "--short", "HEAD"], root) or "").strip()
+        if current != main:
+            return fail(args, 2, ui("co_ab_not_on_main", main=main, current=current or "—"), data)
+        main_rm = out(["show", f"{main}:specs/roadmap.md"], root) or ""
+        merged_dirs = [d for d in (out(["ls-tree", "-d", "--name-only", main, "specs/"], root) or "").split()
+                       if (m := CYCLE_NUM_RE.search(d)) and int(m.group(1)) == num]
+        done_head = any(ENTRY_RE.match(l) and int(ENTRY_RE.match(l).group(1)) == num and "✅" in l
+                        for l in main_rm.splitlines())
+        if merged_dirs or done_head:
+            return fail(args, 2, ui("co_ab_merged", n=nn, main=main), data)
+        local, remote = _cycle_branches(root, num, gone)
+    else:
+        local, remote = [], []
+    data["local_branches"], data["remote_branches"] = local, remote
+    branches = sorted(set(local) | set(remote))
+    lines = []
+    st = roadmap_state(rtext, set()) if rtext is not None else None
+    entry = next((e for e in st["entries"] if e["num"] == num), None) if st else None
+    if entry is None and not branches:
+        return fail(args, 2, ui("co_ab_unknown", n=nn), data)
+    if entry is not None:
+        # A szám felszabadul: a ciklus nem elkezdett (az ága a törölt bejegyzésben áll).
+        found, _w = scan(root, vcs, args.fetch_timeout)
+        started = (set().union(*found.values()) if found else set()) - {num}
+        seg_lines = st["lines"][entry["start"]:entry["end"]]
+        new_entry = deleted_entry(seg_lines, entry["title"], args.reason.strip(), branches,
+                                  date.today().isoformat())
+        st2 = roadmap_state(rtext, started)
+        st2["planned"] = [e for e in st2["planned"] if e["num"] != num]
+        mapping = plan_renumber(st2, st2["top"] + 1)
+        new_text = apply_renumber(st2, mapping, drop=num)
+        lines_new = new_text.rstrip("\n").splitlines()
+        _l, segs = roadmap_segments(new_text)
+        dseg = next((sg for sg in segs if sg["kind"] == "deleted"), None)
+        if dseg is None:
+            lines_new += ["", f"## {deleted_title()}", ""] + new_entry
+        else:
+            at = dseg["end"]
+            while at > dseg["start"] and not lines_new[at - 1].strip():
+                at -= 1
+            lines_new[at:at] = [""] + new_entry
+        new_text = "\n".join(lines_new) + "\n"
+        after = roadmap_state(new_text, started)
+        problems = after["errors"] + after["fixable"]
+        if problems:
+            return fail(args, 1, "\n".join([ui("co_rm_self_check")] + problems), data)
+        data["renumbered"] = renumbered_list(st2, mapping)
+        data["roadmap_info"] = after["info"]
+        if not args.dry_run:
+            rm_path.write_text(new_text, encoding="utf-8")
+            data["roadmap_written"] = True
+        lines.append(ui("co_ab_moved", n=nn, title=entry["title"]))
+        lines += [ui("co_rm_renumbered", old=f"{r['from']:02d}", new=f"{r['to']:02d}", title=r["title"])
+                  for r in data["renumbered"]]
+        lines += [f"· {x}" for x in after["info"]]
+    else:
+        lines.append(ui("co_ab_no_trace", n=nn, main=main))
+    for b in local:
+        if args.dry_run:
+            continue
+        r = git(["branch", "-D", b], root)
+        if r is not None and r.returncode == 0:
+            data["local_deleted"].append(b)
+            lines.append(ui("co_ab_local_deleted", branch=b))
+        else:
+            lines.append(ui("co_ab_local_failed", branch=b, error=((r.stderr if r else "") or "").strip()[-200:]))
+    for b in remote:
+        cmd = f"git push origin --delete {b}"
+        data["remote_delete"].append(cmd)
+        lines.append(ui("co_ab_remote_cmd", cmd=cmd))
+    if data["roadmap_written"]:
+        lines.append(ui("co_ab_commit", n=nn, reason=args.reason.strip()))
+    if args.dry_run:
+        lines.append(ui("co_rm_dry_run"))
+    emit(args, data, lines)
+    return 0
+
+
 def main():
     ap = argparse.ArgumentParser(description=doc(__doc__.splitlines()[0], "co_doc"))
     mode = ap.add_mutually_exclusive_group(required=True)
@@ -598,6 +735,8 @@ def main():
     mode.add_argument("--check-roadmap", action="store_true", help=ui("co_h_check_roadmap"))
     mode.add_argument("--renumber", action="store_true", help=ui("co_h_renumber"))
     mode.add_argument("--drop-planned", metavar="NN", help=ui("co_h_drop_planned"))
+    mode.add_argument("--abandon", metavar="NN", help=ui("co_h_abandon"))
+    ap.add_argument("--reason", help=ui("co_h_reason"))
     ap.add_argument("--planned", metavar="NN", help=ui("co_h_planned"))
     ap.add_argument("--flow", choices=("quick-flow", "small-change"), help=ui("co_h_flow"))
     ap.add_argument("--bugfix-for", metavar="MM", help=ui("co_h_bugfix_for"))
@@ -639,6 +778,8 @@ def main():
 
     if args.check_roadmap or args.renumber or args.drop_planned:
         return roadmap_mode(args, root, vcs)
+    if args.abandon:
+        return abandon(args, root, text, vcs)
 
     if args.list_open:
         main, items = list_open(root, text, vcs)

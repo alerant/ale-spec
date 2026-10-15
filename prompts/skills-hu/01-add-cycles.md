@@ -93,6 +93,8 @@ Milyen branch-en vagyunk?
 
 ## Mód detektálás — induláskor
 
+> **0. lépés — elvetés.** Ha a hívás `elvetés: NN` (angolul `abandon: NN`), a **D. mód — Egy ciklus elvetése** fut, és a többi lépés kimarad.
+>
 > **0. lépés — brainstorm-bemenet (BS18).** Ha a hívás egy brainstorm sessionre utal (`brainstorm: 04`, *„a 04-es brainstormból"*), **először** a *„Brainstorm-bemenet (BS18)"* szekció szerint olvasd be a munkafájlt, és csak utána folytasd a mód detektálással. A brainstorm nem váltja ki a mód-választást — a bemenetet adja hozzá.
 
 **1. lépés:** Ellenőrizd a `specs/` könyvtár tartalmát (`ls specs/`).
@@ -447,3 +449,25 @@ Akkor, ha az **aktuális ciklus** roadmap-blokkja hiányzik vagy hibás (a `spec
    python3 <platform-scripts-mappa>/phase-commit.py --phase 01-repair --cycle specs/cycle-NN-<cycle-name>
    ```
    **No-VCS ágon a commit kimarad.** Ezután a ciklus folytatható a 02 spec fázissal (vagy, ha új ciklust is fel akarsz venni, a B. móddal).
+
+---
+
+## D. mód — Egy ciklus elvetése
+
+Hívás: `/as-add-cycles elvetés: NN` (angolul `abandon: NN`). Egy el nem készült — a fő ágba be nem olvasztott — ciklust vet el: a roadmap-bejegyzése **szám nélkül**, `DELETED` jelöléssel a roadmap végi `## <sec:roadmap_deleted>` szakaszba kerül (a dátummal, az okkal és a korábbi ág nevével), a száma felszabadul (a mögötte álló tervezett tételek előre zárnak; ha mögötte már elkezdett ciklus áll, a szám történeti lyuk marad), a helyi ága törlődik. Kész ciklust nem vet el.
+
+1. **A fő ágon állva.** A `## <sec:cv_git_conventions>` fő ágára váltasz (`git switch <fő ág>`); ha a munkafa nem tiszta, megállsz, és megmondod, mi van benne.
+2. **Azonosítás.** A ciklus a `python3 <platform-scripts-mappa>/cycle-open.py --list-open --json` ágai és a `specs/roadmap.md` `## Cycle NN` címsora közül: a szám, a cím, az ág.
+3. **Megerősítés, egy kérdésben** — csak kifejezett jóváhagyás után folytatod:
+<!-- INCLUDE:lang/01-add-cycles.md#D-mod-megerosites -->
+4. **Az elvetés** (a script, nem te írod át a roadmapot):
+   ```bash
+   python3 <platform-scripts-mappa>/cycle-open.py --abandon NN --reason "<ok>"
+   ```
+   Beolvasztott ciklusra `exit 2` — megállsz, és a kimenetet adod tovább. A kimenetet (az átszámozott tervezett tételek, egy történeti lyuk, a távoli ág törlésének parancsa) szó szerint mondd el.
+5. **A commit** — ha a roadmap változott (a kimenet utolsó sora a parancs), a fő ágon állva:
+   ```bash
+   python3 <platform-scripts-mappa>/phase-commit.py --phase abandon --message "chore: cycle-NN elvetve — <ok>"
+   ```
+   A script egy rövid ágon commitol, és PR nélkül `--ff-only` visszaolvaszt a fő ágra; PR-es projektben az ág marad, a push parancsát kiírja. Ha a ciklusnak a fő ágon nem volt bejegyzése, roadmap-írás és commit nincs. **No-VCS ágon a commit kimarad.**
+6. **A távoli ág** törlése kifelé ható lépés: a kiírt `git push origin --delete …` parancsot add át; csak a felhasználó kifejezett kérésére futtatod. Amíg a távoli ág megvan, a számolás nem veszi figyelembe (az ága a törölt bejegyzésben áll).

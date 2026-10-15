@@ -2789,7 +2789,25 @@
       "co_rm_drop_referenced": "STOP: a tervezett `{n}` tételre hivatkozás mutat — előbb ezeket kell átírni vagy törölni (a roadmap nem változott):",
       "co_rm_dropped": "A tervezett `{n}` tétel törölve; a mögötte állók előre zártak.",
       "co_rm_nothing": "Nincs mit átszámozni: a roadmap rendben.",
-      "co_rm_dry_run": "Próba: a roadmap nem változott."
+      "co_rm_dry_run": "Próba: a roadmap nem változott.",
+      "co_h_abandon": "egy el nem készült ciklus elvetése (a fő ágon állva): a roadmap-bejegyzése a törölt ciklusok közé, szám nélkül; a száma felszabadul, a helyi ága törlődik",
+      "co_h_reason": "az elvetés oka (a --abandon-nal kötelező)",
+      "co_ab_bad_num": "HIBA: a `--abandon` értéke (`{n}`) nem ciklusszám.",
+      "co_ab_reason_required": "HIBA: az elvetés oka kötelező: `--reason \"<ok>\"`.",
+      "co_ab_not_on_main": "HIBA: az elvetés a fő ágon (`{main}`) állva fut (most: `{current}`). Javaslat: `git switch {main}`, utána ugyanez a parancs.",
+      "co_ab_merged": "STOP: a `{n}` ciklus már be van olvasztva a `{main}`-be (a mappája vagy a `✅` címsora ott áll) — egy kész ciklus nem vethető el.",
+      "co_ab_unknown": "HIBA: a `{n}` ciklusnak nincs se roadmap-bejegyzése, se ága.",
+      "co_ab_moved": "A `{n}` ciklus bejegyzése a törölt ciklusok közé került (szám nélkül): {title}",
+      "co_ab_no_trace": "A `{n}` ciklusnak a `{main}` roadmapjában nincs bejegyzése — roadmap-írás nincs, csak az ág törlése; a szám magától felszabadul.",
+      "co_ab_local_deleted": "A helyi ág törölve: `{branch}`.",
+      "co_ab_local_failed": "Figyelmeztetés: a helyi ág (`{branch}`) nem törölhető: {error}",
+      "co_ab_remote_cmd": "A távoli ág törlése (kifelé ható lépés — a te döntésed): `{cmd}`",
+      "co_ab_commit": "A roadmap commitja: `phase-commit.py --phase abandon --message \"chore: cycle-{n} elvetve — {reason}\"`",
+      "co_ab_date": "**Dátum:** {date}",
+      "co_ab_reason": "**Ok:** {reason}",
+      "co_ab_branch": "**Korábbi ág:** {branch}",
+      "pcm_ab_not_on_main": "HIBA: az elvetés commitja a fő ágon (`{main}`) állva fut (most: `{current}`).",
+      "pcm_ab_pr": "PR-es projekt: az elvetés ága (`{branch}`) megmarad — push és PR: `git push -u origin {branch}`, utána a PR a fő ágra."
     }
   },
   "en": {
@@ -5582,7 +5600,25 @@
       "co_rm_drop_referenced": "STOP: a reference points to the planned item `{n}` — these have to be rewritten or deleted first (the roadmap did not change):",
       "co_rm_dropped": "The planned item `{n}` was deleted; the ones behind it closed up.",
       "co_rm_nothing": "Nothing to renumber: the roadmap is fine.",
-      "co_rm_dry_run": "Dry run: the roadmap did not change."
+      "co_rm_dry_run": "Dry run: the roadmap did not change.",
+      "co_h_abandon": "abandons an unfinished cycle (standing on the main branch): its roadmap entry goes among the deleted cycles, without a number; its number is freed, its local branch is deleted",
+      "co_h_reason": "the reason of the abandonment (mandatory with --abandon)",
+      "co_ab_bad_num": "ERROR: the value of `--abandon` (`{n}`) is not a cycle number.",
+      "co_ab_reason_required": "ERROR: the reason of the abandonment is mandatory: `--reason \"<reason>\"`.",
+      "co_ab_not_on_main": "ERROR: the abandonment runs standing on the main branch (`{main}`) (now: `{current}`). Recommendation: `git switch {main}`, then the same command.",
+      "co_ab_merged": "STOP: cycle `{n}` is already merged into `{main}` (its folder or its `✅` heading stands there) — a finished cycle cannot be abandoned.",
+      "co_ab_unknown": "ERROR: cycle `{n}` has neither a roadmap entry nor a branch.",
+      "co_ab_moved": "The entry of cycle `{n}` went among the deleted cycles (without a number): {title}",
+      "co_ab_no_trace": "Cycle `{n}` has no entry in the roadmap of `{main}` — no roadmap write, only the branch deletion; the number is freed by itself.",
+      "co_ab_local_deleted": "The local branch was deleted: `{branch}`.",
+      "co_ab_local_failed": "Warning: the local branch (`{branch}`) cannot be deleted: {error}",
+      "co_ab_remote_cmd": "Deleting the remote branch (an outward step — your decision): `{cmd}`",
+      "co_ab_commit": "The commit of the roadmap: `phase-commit.py --phase abandon --message \"chore: cycle-{n} abandoned — {reason}\"`",
+      "co_ab_date": "**Date:** {date}",
+      "co_ab_reason": "**Reason:** {reason}",
+      "co_ab_branch": "**Former branch:** {branch}",
+      "pcm_ab_not_on_main": "ERROR: the commit of the abandonment runs standing on the main branch (`{main}`) (now: `{current}`).",
+      "pcm_ab_pr": "Project with PRs: the branch of the abandonment (`{branch}`) stays — push and PR: `git push -u origin {branch}`, then the PR to the main branch."
     }
   }
 }

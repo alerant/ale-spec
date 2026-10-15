@@ -584,6 +584,107 @@ def _co_history_and_running(ctx):
     return done(ctx, problems)
 
 
+def ab_project(ctx, text, folders=(), cycle_branches=()):
+    """Egy projekt a fő ágon a roadmappal, csupasz helyi `origin`-nel; a `cycle_branches`
+    ágai a fő ágról nyílnak, egy commit-tal, és a távolira is felkerülnek."""
+    root = rm_project(ctx, text, folders)
+    bare = ctx.workdir / "remote.git"
+    subprocess.run(["git", "init", "-q", "--bare", "-b", "main", str(bare)], check=True)
+    git(root, "remote", "add", "origin", str(bare))
+    git(root, "push", "-q", "origin", "main")
+    for b in cycle_branches:
+        git(root, "switch", "-q", "-c", b)
+        git(root, "commit", "-q", "--allow-empty", "-m", f"{b}: 01-cycles")
+        git(root, "push", "-q", "origin", b)
+        git(root, "switch", "-q", "main")
+    return root
+
+
+def _co_abandon_planned(ctx):
+    """Tervezett `07`, `08`; a `07` elindult (ág, a távolin is), majd `--abandon 07` → a roadmap
+    végén `## Törölt ciklusok` / `### SSE — DELETED` (dátum, ok, ág), a `08` → `07`, a helyi ág
+    törölve, a távoli törlés parancsa kiírva; a távoli ág megvan, mégsem foglal számot (a
+    `--next`, a `--check-roadmap`, a `--list-open` sem számolja); a törölt bejegyzés ágneve
+    változatlan; a `cycle-status.py` az elvetett ciklus mappáját nem listázza."""
+    problems = []
+    text = rm_text(rm_block(6, "Hat", True), rm_block(7, "SSE", pre="Cycle 06"), rm_block(8, "Nyolc"))
+    root = ab_project(ctx, text, ["cycle-06-hat"], ["feature/cycle-07-sse"])
+    r, d = _co(ctx, root, "--abandon", "07", "--reason", "a téma elmaradt")
+    t = (root / "specs/roadmap.md").read_text(encoding="utf-8")
+    if r.returncode != 0 or d.get("local_deleted") != ["feature/cycle-07-sse"] or \
+            d.get("remote_delete") != ["git push origin --delete feature/cycle-07-sse"]:
+        problems.append(f"--abandon: rc={r.returncode} {d}")
+    for needle in ("## Törölt ciklusok", "### SSE — DELETED", "**Ok:** a téma elmaradt", "`feature/cycle-07-sse`",
+                   "## Cycle 07 — Nyolc"):
+        if needle not in t:
+            problems.append(f"a roadmapban nincs: {needle!r}")
+    if "## Cycle 08" in t or "Cycle 07 — SSE" in t:
+        problems.append("a régi címsor maradt")
+    if "feature/cycle-07-sse" not in git(root, "branch", "-r").stdout:
+        problems.append("a távoli ág eltűnt (a script nem törölhet távolit)")
+    r, d = _co(ctx, root, "--next")
+    if d.get("next") != 7:
+        problems.append(f"--next a távoli elvetett ág mellett: {d.get('next')} (várt 07)")
+    expect(script(ctx, "cycle-open.py", "--check-roadmap", cwd=root), 0, problems=problems, label="--check-roadmap")
+    r, d = _co(ctx, root, "--list-open")
+    if any("cycle-07-sse" in i["branch"] for i in d.get("open", [])):
+        problems.append(f"--list-open: az elvetett ág nyitottnak látszik — {d}")
+    (root / "specs/cycle-07-sse").mkdir()
+    r = script(ctx, "cycle-status.py", cwd=root)
+    if "cycle-07-sse" in (r.stdout or ""):
+        problems.append("cycle-status: az elvetett ciklus a listában")
+    return done(ctx, problems)
+
+
+def _co_abandon_edges(ctx):
+    """A fő ágon nyom nélküli ciklus → csak az ág törlése, roadmap-írás nincs; beolvasztott
+    ciklusra `exit 2`; mögötte elkezdett ciklussal a szám történeti lyuk (tájékoztató sor)."""
+    problems = []
+    root = ab_project(ctx, rm_text(rm_block(6, "Hat", True)), ["cycle-06-hat"], ["feature/cycle-07-x"])
+    before = (root / "specs/roadmap.md").read_text(encoding="utf-8")
+    r, d = _co(ctx, root, "--abandon", "07", "--reason", "x")
+    if r.returncode != 0 or d.get("roadmap_written") or d.get("local_deleted") != ["feature/cycle-07-x"]:
+        problems.append(f"nyom nélkül: rc={r.returncode} {d}")
+    if (root / "specs/roadmap.md").read_text(encoding="utf-8") != before:
+        problems.append("nyom nélkül: a roadmap változott")
+    r = script(ctx, "cycle-open.py", "--abandon", "06", "--reason", "x", cwd=root)
+    expect(r, 2, "be van olvasztva", problems=problems, label="beolvasztott")
+    text = rm_text(rm_block(6, "Hat", True), rm_block(7, "Hét"), rm_block(8, "Nyolc"))
+    root2 = ctx.workdir / "p2"
+    root2.mkdir()
+    (root2 / "specs/cycle-06-hat").mkdir(parents=True)
+    (root2 / "specs/cycle-06-hat/.keep").write_text("")
+    (root2 / "specs/roadmap.md").write_text(text, encoding="utf-8")
+    (root2 / "conventions.md").write_text(conventions(), encoding="utf-8")
+    git(root2, "init", "-q", "-b", "main"); git(root2, "add", "-A"); git(root2, "commit", "-q", "-m", "i")
+    git(root2, "branch", "feature/cycle-07-het")
+    git(root2, "branch", "feature/cycle-08-nyolc")
+    r, d = _co(ctx, root2, "--abandon", "07", "--reason", "x")
+    if r.returncode != 0 or not any("`07`" in x for x in d.get("roadmap_info", [])):
+        problems.append(f"történeti lyuk: rc={r.returncode} {d}")
+    if "## Cycle 08 — Nyolc" not in (root2 / "specs/roadmap.md").read_text(encoding="utf-8"):
+        problems.append("történeti lyuk: az elkezdett 08 elmozdult")
+    return done(ctx, problems)
+
+
+def _pcm_abandon(ctx):
+    """`phase-commit.py --phase abandon` a fő ágon: rövid ág, a roadmap commitja, `--ff-only`
+    vissza a fő ágra, az ág törölve, tiszta munkafa."""
+    problems = []
+    text = rm_text(rm_block(6, "Hat", True), rm_block(7, "SSE"), rm_block(8, "Nyolc"))
+    root = ab_project(ctx, text, ["cycle-06-hat"], ["feature/cycle-07-sse"])
+    _co(ctx, root, "--abandon", "07", "--reason", "x")
+    r = script(ctx, "phase-commit.py", "--phase", "abandon", "--message", "chore: cycle-07 elvetve — x", cwd=root)
+    expect(r, 0, "fast-forward", problems=problems, label="abandon")
+    if git(root, "log", "-1", "--format=%s", "main").stdout.strip() != "chore: cycle-07 elvetve — x":
+        problems.append("a fő ágon nincs az elvetés commitja")
+    if "abandon-cycle-07" in git(root, "branch").stdout or git(root, "status", "--porcelain").stdout.strip():
+        problems.append("az ág megmaradt, vagy a munkafa piszkos")
+    if git(root, "branch", "--show-current").stdout.strip() != "main":
+        problems.append("nem a fő ágon áll")
+    return done(ctx, problems)
+
+
 # ── report-gate-check — a riport-tábla a futtatási kategóriákhoz kötve ──────
 
 RG_HEAD = ("## Teszt-riportolás\n\n**Riport-generálás kötelező:** igen\n**Artefaktum-útvonal alapja:** kör-mappa\n"
@@ -3363,6 +3464,9 @@ CASES = [
     ("cycle-open/drop-planned", _co_drop_planned),
     ("cycle-open/roadmap-errors", _co_roadmap_errors),
     ("cycle-open/history-and-running", _co_history_and_running),
+    ("cycle-open/abandon-planned", _co_abandon_planned),
+    ("cycle-open/abandon-edges", _co_abandon_edges),
+    ("phase-commit/abandon", _pcm_abandon),
 ]
 
 

@@ -57,15 +57,41 @@ def _s_label(state):
         MTP_AS_BUILT_STATE: ui("s_as_built"),
     }.get(state, state)
 
+DELETED_TITLES = ("Törölt ciklusok", "Deleted cycles")
+
+
+def deleted_cycle_names():
+    """A roadmap `## <sec:roadmap_deleted>` szakaszában álló ágnevek (backtickben, `cycle-NN`-nel)
+    — egy elvetett ciklus mappája nem nyitott ciklus."""
+    try:
+        text = Path("specs/roadmap.md").read_text(encoding="utf-8")
+    except OSError:
+        return set()
+    try:
+        titles = {t.lower() for t in DELETED_TITLES} | {sec("roadmap_deleted").lower()}
+    except Exception:          # noqa: BLE001
+        titles = {t.lower() for t in DELETED_TITLES}
+    out, inside = set(), False
+    for line in text.splitlines():
+        m = re.match(r"^##\s+(.*?)\s*$", line)
+        if m and not line.startswith("###"):
+            inside = m.group(1).strip().lower() in titles
+            continue
+        if inside:
+            out |= {t.rsplit("/", 1)[-1] for t in re.findall(r"`([^`\s]+)`", line) if re.search(r"cycle-\d+", t)}
+    return out
+
+
 def get_cycles():
     specs_dir = Path("specs")
     if not specs_dir.exists() or not specs_dir.is_dir():
         return []
     
     cycles = []
-    # Keresünk minden cycle- sorszámmal rendelkező mappát
+    gone = deleted_cycle_names()
+    # Keresünk minden cycle- sorszámmal rendelkező mappát (az elvetett ciklusé kimarad)
     for d in specs_dir.iterdir():
-        if d.is_dir() and (d.name.startswith("cycle-") or "cycle" in d.name):
+        if d.is_dir() and (d.name.startswith("cycle-") or "cycle" in d.name) and not any(g.endswith(d.name) for g in gone):
             cycles.append(d)
             
     # Sorszám szerinti rendezés (pl. cycle-01 -> cycle-02)

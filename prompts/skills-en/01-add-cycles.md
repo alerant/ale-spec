@@ -94,6 +94,8 @@ Which branch are we on?
 
 ## Mode detection — at startup
 
+> **Step 0 — abandonment.** If the call is `abandon: NN` (in Hungarian `elvetés: NN`), **mode D — Abandoning a cycle** runs, and the other steps are skipped.
+>
 > **Step 0 — brainstorm input (BS18).** If the call refers to a brainstorm session (`brainstorm: 04`, *"from the 04 brainstorm"*), **first** read the working file per the *"Brainstorm input (BS18)"* section, and only then continue with mode detection. The brainstorm does not replace mode selection — it adds the input.
 
 **Step 1:** Check the contents of the `specs/` directory (`ls specs/`).
@@ -448,3 +450,25 @@ When the **current cycle's** roadmap block is missing or incorrect (`specs/roadm
    python3 <platform-scripts-mappa>/phase-commit.py --phase 01-repair --cycle specs/cycle-NN-<cycle-name>
    ```
    **On the No-VCS branch the commit is skipped.** After this the cycle can continue with the 02 spec phase (or, if you also want to add a new cycle, with mode B).
+
+---
+
+## Mode D — Abandoning a cycle
+
+Call: `/as-add-cycles abandon: NN` (in Hungarian `elvetés: NN`). It abandons an unfinished cycle — one not merged into the main branch: its roadmap entry goes **without a number**, marked `DELETED`, into the `## <sec:roadmap_deleted>` section at the end of the roadmap (with the date, the reason and the name of the former branch), its number is freed (the planned items behind it close up; if a started cycle already stands behind it, the number stays a historical gap), its local branch is deleted. It does not abandon a finished cycle.
+
+1. **Standing on the main branch.** Switch to the main branch of `## <sec:cv_git_conventions>` (`git switch <main branch>`); if the working tree is not clean, stop, and say what is in it.
+2. **Identification.** The cycle from the branches of `python3 <platform-scripts-mappa>/cycle-open.py --list-open --json` and the `## Cycle NN` headings of `specs/roadmap.md`: the number, the title, the branch.
+3. **Confirmation, in one question** — you continue only after an explicit approval:
+<!-- INCLUDE:lang/01-add-cycles.md#D-mod-megerosites -->
+4. **The abandonment** (the script rewrites the roadmap, not you):
+   ```bash
+   python3 <platform-scripts-mappa>/cycle-open.py --abandon NN --reason "<reason>"
+   ```
+   For a merged cycle `exit 2` — stop, and pass the output on. Say the output (the renumbered planned items, a historical gap, the command deleting the remote branch) verbatim.
+5. **The commit** — if the roadmap changed (the last line of the output is the command), standing on the main branch:
+   ```bash
+   python3 <platform-scripts-mappa>/phase-commit.py --phase abandon --message "chore: cycle-NN abandoned — <reason>"
+   ```
+   The script commits on a short branch, and without a PR merges back into the main branch with `--ff-only`; in a project with PRs the branch stays, and it prints the push command. If the cycle had no entry on the main branch, there is no roadmap write and no commit. **On the No-VCS branch the commit is skipped.**
+6. **The remote branch** deletion is an outward step: pass on the printed `git push origin --delete …` command; you run it only on the explicit request of the user. While the remote branch exists, counting ignores it (its branch stands in the deleted entry).

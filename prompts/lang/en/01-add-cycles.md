@@ -145,3 +145,6 @@ _If the script cannot run, the tail by hand, in the same order:_
 
 <!-- ANCHOR:BQ5-C-mod-jelzes -->
    > *"I restored/corrected the roadmap block of `cycle-NN-<name>` in `specs/roadmap.md`. Please review it. If it is in order and you confirm, I will commit it on the branch of the cycle."*
+
+<!-- ANCHOR:D-mod-megerosites -->
+   > *"I abandon cycle `cycle-NN` ("<title>", branch: `<branch>`): its roadmap entry goes among the deleted cycles without a number, its local branch is deleted, the planned items behind it close up. What is the reason of the abandonment? Write it in one sentence — it goes into the entry —, or write: cancel."*
