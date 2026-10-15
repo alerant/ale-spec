@@ -48,7 +48,9 @@ def check_state(ctx, name, lang):
         if name == "fixture":
             return Result("pass")
         return Result("fail", f"a `{name}` állapotot egyik lépés sem hozza létre (t3cases)")
-    step = dataclasses.replace(step, checks=[c for c in step.checks if c["type"] in STRUCTURAL])
+    from .t3cases import STATE_CHECKS
+    checks = [c for c in step.checks if c["type"] in STRUCTURAL]
+    step = dataclasses.replace(step, checks=checks + [c for c in STATE_CHECKS if c not in checks])
     problems = t3core.run_checks(ctx, step, combo, proj, meta)
     for p in problems:
         ctx.log("✗ " + p)
