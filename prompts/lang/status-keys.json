@@ -146,7 +146,8 @@
       "ai_acceptance": "7. Elfogadási kritériumok",
       "ai_open": "8. Nyitott kérdések",
       "cv_alespec_issue": "Ale-spec hibajelentés",
-      "plan_key_parity": "Kulcs-paritás"
+      "plan_key_parity": "Kulcs-paritás",
+      "roadmap_deleted": "Törölt ciklusok"
     },
     "fields": {
       "f_status": "Státusz",
@@ -2762,7 +2763,33 @@
       "rl_open_wrong_form": "HIBA: a `round-log.py open` első argumentuma a kör riportja (`<ciklus>/test-report/<mappa>/validation-report.md`, nem a ciklus mappája), és a `--type` meg a `--timestamp` kötelező. A riport nem módosult. A helyes hívás — előbb a `date`, a kiírt értékét az idézőjelek közé:",
       "rt_phase_folder": "HIBA: a `--phase` a fázis, nem a kör mappája (`{value}`). A helyes érték: `--phase {right}` (a kör mappáját a `--round-dir` adja).",
       "rt_phase_unknown": "HIBA: ismeretlen `--phase` érték: `{value}` — a fázisok: {phases}.",
-      "ci_model_effort": "modell: {m} · effort: {e}"
+      "ci_model_effort": "modell: {m} · effort: {e}",
+      "co_h_check_roadmap": "a roadmap invariánsának mérése (dupla szám, lyuk a tervezettek között, a legnagyobb elkezdettnél kisebb tervezett szám, a fájl-sorrend, a lógó hivatkozás) — mellékhatás nélkül",
+      "co_h_renumber": "a tervezett tételek gépies átszámozása (a legnagyobb elkezdett + 1-től, a hivatkozásokkal) és a blokkok sorrendje; a --dry-run csak kiírja",
+      "co_h_drop_planned": "egy tervezett tétel elhagyása: a blokk törlése, a mögötte állók előre zárnak (rá mutató hivatkozásnál megáll)",
+      "co_h_planned": "a --create-del: egy tervezett tétel indítása — a címsora kapja az új számot, a blokkja a tervezettek elé kerül",
+      "co_rm_duplicate": "dupla ciklusszám a roadmapban: `{n}` (sorok: {lines})",
+      "co_rm_dangling": "`roadmap.md:{line}` — a `{ref}` hivatkozás nem létező ciklusra mutat: {text}",
+      "co_rm_planned_behind": "a tervezett `{n}` száma nem nagyobb a legnagyobb elkezdett ciklusénál (`{top}`) — a tervezettek elejére kerül: {title}",
+      "co_rm_planned_gap": "a tervezett tételek számai nem folytatólagosak: {have} (helyesen: {want})",
+      "co_rm_order": "a ciklus-blokkok fájl-sorrendje nem a számuk sorrendje: {have}",
+      "co_rm_hole": "történeti lyuk: a `{n}` számhoz nincs ciklus, de mögötte már elkezdett ciklus áll — a szám nem tölthető ki (tájékoztatás, nem hiba)",
+      "co_rm_fix_renumber": "Javítás (gépies, a hivatkozásokkal együtt): `cycle-open.py --renumber` (előtte megnézheted: `--renumber --dry-run`).",
+      "co_rm_fix_by_hand": "Ez gépiesen nem javítható: a fenti sorokat kézzel kell rendezni a `specs/roadmap.md`-ben (egy szám, egy ciklus), utána `cycle-open.py --check-roadmap`.",
+      "co_rm_ok": "A roadmap rendben: {n} ciklus-bejegyzés, ebből {p} tervezett.",
+      "co_rm_no_roadmap": "HIBA: nincs `specs/roadmap.md`.",
+      "co_rm_create_blocked": "STOP: a roadmap hibás, az új ciklus nem nyílik meg (a szám nem dönthető el egyértelműen):",
+      "co_rm_self_check": "HIBA: az átszámozott roadmap az önellenőrzésen elbukott — a roadmap nem változott:",
+      "co_rm_not_planned": "HIBA: a `{n}` nem tervezett tétel a roadmapban (a tervezettek: {planned}).",
+      "co_rm_planned_existing": "HIBA: a `--planned` új ciklushoz való — a `{folder}` már meglévő ciklusmappa.",
+      "co_rm_renumbered": "Átszámozva: `{old}` → `{new}` — {title}",
+      "co_rm_insert_before": "Az új ciklus bejegyzése a roadmapban e címsor elé kerül: {title}",
+      "co_rm_entry": "A tervezett tétel bejegyzése (ezt egészítsd ki): {title}",
+      "co_rm_ref_line": "  - `roadmap.md:{line}`: {text}",
+      "co_rm_drop_referenced": "STOP: a tervezett `{n}` tételre hivatkozás mutat — előbb ezeket kell átírni vagy törölni (a roadmap nem változott):",
+      "co_rm_dropped": "A tervezett `{n}` tétel törölve; a mögötte állók előre zártak.",
+      "co_rm_nothing": "Nincs mit átszámozni: a roadmap rendben.",
+      "co_rm_dry_run": "Próba: a roadmap nem változott."
     }
   },
   "en": {
@@ -2912,7 +2939,8 @@
       "ai_acceptance": "7. Acceptance criteria",
       "ai_open": "8. Open questions",
       "cv_alespec_issue": "Ale-spec issue reporting",
-      "plan_key_parity": "Key parity"
+      "plan_key_parity": "Key parity",
+      "roadmap_deleted": "Deleted cycles"
     },
     "fields": {
       "f_status": "Status",
@@ -5528,7 +5556,33 @@
       "rl_open_wrong_form": "ERROR: the first argument of `round-log.py open` is the report of the round (`<cycle>/test-report/<folder>/validation-report.md`, not the cycle folder), and `--type` and `--timestamp` are mandatory. The report did not change. The correct call — first `date`, its printed value goes between the quotes:",
       "rt_phase_folder": "ERROR: `--phase` is the phase, not the folder of the round (`{value}`). The correct value: `--phase {right}` (the folder of the round is given by `--round-dir`).",
       "rt_phase_unknown": "ERROR: unknown `--phase` value: `{value}` — the phases: {phases}.",
-      "ci_model_effort": "model: {m} · effort: {e}"
+      "ci_model_effort": "model: {m} · effort: {e}",
+      "co_h_check_roadmap": "measures the invariant of the roadmap (duplicate number, gap among the planned ones, a planned number below the highest started one, the file order, a dangling reference) — without side effects",
+      "co_h_renumber": "renumbers the planned items mechanically (from the highest started + 1, with the references) and orders the blocks; --dry-run only prints",
+      "co_h_drop_planned": "drops a planned item: the block is deleted, the ones behind it close up (stops on a reference pointing to it)",
+      "co_h_planned": "with --create: starts a planned item — its heading gets the new number, its block goes before the planned ones",
+      "co_rm_duplicate": "duplicate cycle number in the roadmap: `{n}` (lines: {lines})",
+      "co_rm_dangling": "`roadmap.md:{line}` — the reference `{ref}` points to a cycle that does not exist: {text}",
+      "co_rm_planned_behind": "the number of the planned `{n}` is not higher than that of the highest started cycle (`{top}`) — it goes to the start of the planned ones: {title}",
+      "co_rm_planned_gap": "the numbers of the planned items are not consecutive: {have} (correctly: {want})",
+      "co_rm_order": "the file order of the cycle blocks is not the order of their numbers: {have}",
+      "co_rm_hole": "historical gap: there is no cycle for number `{n}`, but a started cycle already stands behind it — the number cannot be filled (information, not an error)",
+      "co_rm_fix_renumber": "Fix (mechanical, together with the references): `cycle-open.py --renumber` (you can look first: `--renumber --dry-run`).",
+      "co_rm_fix_by_hand": "This cannot be fixed mechanically: the rows above have to be sorted out by hand in `specs/roadmap.md` (one number, one cycle), then `cycle-open.py --check-roadmap`.",
+      "co_rm_ok": "The roadmap is fine: {n} cycle entries, {p} of them planned.",
+      "co_rm_no_roadmap": "ERROR: there is no `specs/roadmap.md`.",
+      "co_rm_create_blocked": "STOP: the roadmap is faulty, the new cycle does not open (the number cannot be decided unambiguously):",
+      "co_rm_self_check": "ERROR: the renumbered roadmap failed the self-check — the roadmap did not change:",
+      "co_rm_not_planned": "ERROR: `{n}` is not a planned item in the roadmap (the planned ones: {planned}).",
+      "co_rm_planned_existing": "ERROR: `--planned` is for a new cycle — `{folder}` is an existing cycle folder.",
+      "co_rm_renumbered": "Renumbered: `{old}` → `{new}` — {title}",
+      "co_rm_insert_before": "The entry of the new cycle goes into the roadmap before this heading: {title}",
+      "co_rm_entry": "The entry of the planned item (complete this one): {title}",
+      "co_rm_ref_line": "  - `roadmap.md:{line}`: {text}",
+      "co_rm_drop_referenced": "STOP: a reference points to the planned item `{n}` — these have to be rewritten or deleted first (the roadmap did not change):",
+      "co_rm_dropped": "The planned item `{n}` was deleted; the ones behind it closed up.",
+      "co_rm_nothing": "Nothing to renumber: the roadmap is fine.",
+      "co_rm_dry_run": "Dry run: the roadmap did not change."
     }
   }
 }

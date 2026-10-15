@@ -385,6 +385,205 @@ def _install_ci_agent_effort(ctx):
     return done(ctx, problems)
 
 
+# ── cycle-open — a roadmap: elkezdett és tervezett ciklusok ───────────────────
+
+def rm_block(num, title, done=False, pre="—", extra=""):
+    return (f"## Cycle {num:02d} — {title}{' ✅' if done else ''}\n\n**Viselkedés:** {title}.\n\n"
+            f"**Előfeltétel:** {pre}\n{extra}\n---\n\n")
+
+
+def rm_text(*blocks, table=""):
+    return "# Fejlesztési Roadmap\n\n**Státusz:** `Kész`\n\n" + table + "".join(blocks)
+
+
+def rm_project(ctx, text, folders=(), vcs=True):
+    files = {"specs/roadmap.md": text}
+    for f in folders:
+        files[f"specs/{f}/.keep"] = ""
+    return project(ctx, conventions(vcs=vcs), vcs=vcs, files=files)
+
+
+def rm_heads(root):
+    return [l for l in (root / "specs" / "roadmap.md").read_text(encoding="utf-8").splitlines()
+            if l.startswith("## Cycle")]
+
+
+def _co_planned_behind(ctx):
+    """A flowx-minta: lezárt `06`, tervezett `07` a lezárt `08` előtt → `--next` = `09`, a
+    `planned_behind` a `07`-re; a `--create --dry-run` az új `09`-et és a `07 → 10`-et mondja, a
+    beszúrás helye a tervezett címsora; a valódi `--create` után a sorrend `06`, `08`, `10`, és az
+    új bejegyzés a helyére írva a `--check-roadmap` `exit 0`."""
+    problems = []
+    folders = [f"cycle-{n:02d}-c{n}" for n in range(1, 7)] + ["cycle-08_quick-flow_bugfix-for-05_x"]
+    text = rm_text(rm_block(6, "Hat", True), rm_block(7, "SSE", pre="Cycle 04, Cycle 06"),
+                   rm_block(8, "Javítás", True))
+    root = rm_project(ctx, text, folders)
+    r, d = _co(ctx, root, "--next")
+    if r.returncode != 0 or d.get("next") != 9 or [x["num"] for x in d.get("planned_behind", [])] != [7]:
+        problems.append(f"--next: rc={r.returncode} {d}")
+    r, d = _co(ctx, root, "--create", "x", "--flow", "quick-flow", "--dry-run")
+    if (r.returncode != 0 or d.get("number") != 9 or d.get("renumbered") != [
+            {"from": 7, "to": 10, "title": "## Cycle 07 — SSE"}]
+            or "Cycle 10 — SSE" not in (d.get("roadmap_insert_before") or "")):
+        problems.append(f"--create --dry-run: rc={r.returncode} {d}")
+    if "Cycle 07" not in (root / "specs/roadmap.md").read_text():
+        problems.append("--dry-run: a roadmap változott")
+    r, d = _co(ctx, root, "--create", "x", "--flow", "quick-flow")
+    heads = rm_heads(root)
+    if r.returncode != 0 or [h[9:11] for h in heads] != ["06", "08", "10"] or not d.get("roadmap_written"):
+        problems.append(f"--create: rc={r.returncode} {heads} {d}")
+    rm = root / "specs/roadmap.md"
+    t = rm.read_text(encoding="utf-8")
+    t = t.replace("## Cycle 10 — SSE", rm_block(9, "Új") + "## Cycle 10 — SSE")
+    rm.write_text(t, encoding="utf-8")
+    r = script(ctx, "cycle-open.py", "--check-roadmap", cwd=root)
+    expect(r, 0, "rendben", problems=problems, label="--check-roadmap az új bejegyzéssel")
+    return done(ctx, problems)
+
+
+def _co_planned_refs(ctx):
+    """Tisztán tervezett minta (lezárt `06`, tervezett `07`, `08`; a `08` `Előfeltétel: Cycle 07`,
+    a `Kivezetési tételek` `cycle-07` cellája): az új ciklus `07`, a tervezettek `08`, `09`, a
+    hivatkozások velük; `--planned 08` mellett a `08` címsora lesz `07`, a `07` → `08`, a blokkok a
+    számuk sorrendjében, a `--check-roadmap` `exit 0`."""
+    problems = []
+    table = ("## Kivezetési tételek\n\n| TMP | Létrehozta | Kivezető ciklus |\n|---|---|---|\n"
+             "| TMP-01 | cycle-06 | cycle-07 |\n\n")
+    text = rm_text(rm_block(6, "Hat", True), rm_block(7, "Hét"), rm_block(8, "Nyolc", pre="Cycle 07"), table=table)
+    root = rm_project(ctx, text, ["cycle-06-hat"])
+    r, d = _co(ctx, root, "--create", "uj")
+    t = (root / "specs/roadmap.md").read_text(encoding="utf-8")
+    if r.returncode != 0 or d.get("number") != 7 or [h[9:11] for h in rm_heads(root)] != ["06", "08", "09"]:
+        problems.append(f"--create: rc={r.returncode} {rm_heads(root)} {d}")
+    if "**Előfeltétel:** Cycle 08" not in t or "| cycle-08 |" not in t or "Cycle 09 — Nyolc" not in t:
+        problems.append(f"--create: a hivatkozások nem tolódtak — {t[-400:]}")
+    root2 = ctx.workdir / "p2"
+    root2.mkdir()
+    shutil.copytree(root / "specs", root2 / "specs", ignore=shutil.ignore_patterns("cycle-07*"))
+    (root2 / "specs/roadmap.md").write_text(text, encoding="utf-8")
+    (root2 / "conventions.md").write_text(conventions(), encoding="utf-8")
+    git(root2, "init", "-q", "-b", "main"); git(root2, "add", "-A"); git(root2, "commit", "-q", "-m", "i")
+    r, d = _co(ctx, root2, "--create", "nyolc", "--planned", "08")
+    t = (root2 / "specs/roadmap.md").read_text(encoding="utf-8")
+    heads = rm_heads(root2)
+    if (r.returncode != 0 or d.get("number") != 7 or heads[1] != "## Cycle 07 — Nyolc"
+            or heads[2] != "## Cycle 08 — Hét" or "Cycle 07 — Nyolc" not in (d.get("roadmap_entry") or "")):
+        problems.append(f"--planned 08: rc={r.returncode} {heads} {d}")
+    if "**Előfeltétel:** Cycle 08" not in t:
+        problems.append("--planned 08: az Előfeltétel nem a régi 07 új számára mutat")
+    r = script(ctx, "cycle-open.py", "--check-roadmap", cwd=root2)
+    expect(r, 0, problems=problems, label="--planned után --check-roadmap")
+    r, d = _co(ctx, root2, "--create", "masik", "--planned", "05")
+    if r.returncode != 2:
+        problems.append(f"--planned nem tervezett számra: rc={r.returncode}")
+    return done(ctx, problems)
+
+
+def _co_check_renumber(ctx):
+    """A roadmap invariánsa: lyuk a tervezettek között (`06` ✅, tervezett `08`, `09`) →
+    `--check-roadmap` `exit 1` a `--renumber` paranccsal, a `--renumber` után `07`, `08` a
+    hivatkozásokkal; a fájl-sorrend eltérése → `exit 1`, a `--renumber` után `exit 0`."""
+    problems = []
+    text = rm_text(rm_block(6, "Hat", True), rm_block(8, "Nyolc"), rm_block(9, "Kilenc", pre="Cycle 08"))
+    root = rm_project(ctx, text, ["cycle-06-hat"])
+    r = script(ctx, "cycle-open.py", "--check-roadmap", cwd=root)
+    expect(r, 1, "--renumber", "nem folytatólagosak", problems=problems, label="lyuk")
+    r = script(ctx, "cycle-open.py", "--renumber", "--dry-run", cwd=root)
+    expect(r, 0, "`08` → `07`", problems=problems, label="--renumber --dry-run")
+    if "Cycle 08 — Nyolc" not in (root / "specs/roadmap.md").read_text():
+        problems.append("--renumber --dry-run: a roadmap változott")
+    r = script(ctx, "cycle-open.py", "--renumber", cwd=root)
+    t = (root / "specs/roadmap.md").read_text(encoding="utf-8")
+    if r.returncode != 0 or [h[9:11] for h in rm_heads(root)] != ["06", "07", "08"] or \
+            "**Előfeltétel:** Cycle 07" not in t:
+        problems.append(f"--renumber: rc={r.returncode} {rm_heads(root)}")
+    expect(script(ctx, "cycle-open.py", "--check-roadmap", cwd=root), 0, problems=problems, label="utána")
+    (root / "specs/roadmap.md").write_text(
+        rm_text(rm_block(6, "Hat", True), rm_block(8, "Nyolc"), rm_block(7, "Hét")), encoding="utf-8")
+    expect(script(ctx, "cycle-open.py", "--check-roadmap", cwd=root), 1, "fájl-sorrend",
+           problems=problems, label="sorrend")
+    expect(script(ctx, "cycle-open.py", "--renumber", cwd=root), 0, problems=problems, label="sorrend --renumber")
+    if [h[9:11] for h in rm_heads(root)] != ["06", "07", "08"]:
+        problems.append(f"sorrend --renumber: {rm_heads(root)}")
+    expect(script(ctx, "cycle-open.py", "--check-roadmap", cwd=root), 0, problems=problems, label="sorrend utána")
+    return done(ctx, problems)
+
+
+def _co_drop_planned(ctx):
+    """`--drop-planned 07` (a `08` nem hivatkozik rá) → a `08` → `07`; rá mutató hivatkozásnál
+    `exit 1` a hivatkozó sorral, a roadmap változatlan."""
+    problems = []
+    root = rm_project(ctx, rm_text(rm_block(6, "Hat", True), rm_block(7, "Hét"), rm_block(8, "Nyolc")),
+                      ["cycle-06-hat"])
+    r = script(ctx, "cycle-open.py", "--drop-planned", "07", cwd=root)
+    if r.returncode != 0 or rm_heads(root) != ["## Cycle 06 — Hat ✅", "## Cycle 07 — Nyolc"]:
+        problems.append(f"--drop-planned: rc={r.returncode} {rm_heads(root)}")
+    text = rm_text(rm_block(6, "Hat", True), rm_block(7, "Hét"), rm_block(8, "Nyolc", pre="Cycle 07"))
+    (root / "specs/roadmap.md").write_text(text, encoding="utf-8")
+    r = script(ctx, "cycle-open.py", "--drop-planned", "07", cwd=root)
+    expect(r, 1, "roadmap.md:", "Előfeltétel:** Cycle 07", problems=problems, label="hivatkozott")
+    if (root / "specs/roadmap.md").read_text(encoding="utf-8") != text:
+        problems.append("hivatkozott: a roadmap változott")
+    return done(ctx, problems)
+
+
+def _co_roadmap_errors(ctx):
+    """Dupla szám: a `--next` `exit 0`, a `roadmap_errors` nem üres; a `--create` az új ciklus
+    előtt `exit 1`-gyel megáll, ág nélkül. Lógó hivatkozás ugyanígy megállítja a `--create`-et."""
+    problems = []
+    root = rm_project(ctx, rm_text(rm_block(6, "Hat", True), rm_block(7, "Hét"), rm_block(7, "Másik")),
+                      ["cycle-06-hat"])
+    r, d = _co(ctx, root, "--next")
+    if r.returncode != 0 or not d.get("roadmap_errors"):
+        problems.append(f"dupla --next: rc={r.returncode} {d}")
+    r = script(ctx, "cycle-open.py", "--create", "uj", cwd=root)
+    expect(r, 1, "STOP", "dupla", problems=problems, label="dupla --create")
+    if git(root, "branch", "--show-current").stdout.strip() != "main":
+        problems.append("dupla --create: ágat nyitott")
+    (root / "specs/roadmap.md").write_text(
+        rm_text(rm_block(6, "Hat", True), rm_block(7, "Hét", pre="Cycle 12")), encoding="utf-8")
+    r = script(ctx, "cycle-open.py", "--create", "uj", cwd=root)
+    expect(r, 1, "Cycle 12", problems=problems, label="lógó hivatkozás --create")
+    return done(ctx, problems)
+
+
+def _co_history_and_running(ctx):
+    """A flowx mai alakja (`06` ✅, `08` ✅, `09` elkezdve, a `07` lyuk) → `--check-roadmap`
+    `exit 0`, a `07`-re egy tájékoztató sor. Futó ciklus ággal (`feature/cycle-07-x`, a
+    roadmapban címsor jelölés nélkül) elkezdett: nem tolódik, a `--next` = `08`. No-VCS-ben a
+    `--create` ugyanúgy átszámoz."""
+    problems = []
+    root = rm_project(ctx, rm_text(rm_block(6, "Hat", True), rm_block(8, "Nyolc", True), rm_block(9, "SSE")),
+                      ["cycle-06-hat", "cycle-08-nyolc", "cycle-09-sse"])
+    r = script(ctx, "cycle-open.py", "--check-roadmap", cwd=root)
+    expect(r, 0, "történeti lyuk", "`07`", problems=problems, label="történeti lyuk")
+    root2 = ctx.workdir / "p2"
+    root2.mkdir()
+    (root2 / "specs").mkdir()
+    (root2 / "specs/roadmap.md").write_text(rm_text(rm_block(6, "Hat", True), rm_block(7, "Fut"), rm_block(8, "Terv")),
+                                            encoding="utf-8")
+    (root2 / "specs/cycle-06-hat").mkdir()
+    (root2 / "conventions.md").write_text(conventions(), encoding="utf-8")
+    git(root2, "init", "-q", "-b", "main"); git(root2, "add", "-A"); git(root2, "commit", "-q", "-m", "i")
+    git(root2, "branch", "feature/cycle-07-fut")
+    r, d = _co(ctx, root2, "--next")
+    if r.returncode != 0 or d.get("next") != 8 or [x["num"] for x in d.get("planned", [])] != [8]:
+        problems.append(f"futó ág --next: rc={r.returncode} {d}")
+    r, d = _co(ctx, root2, "--create", "uj", "--dry-run")
+    if r.returncode != 0 or d.get("number") != 8 or d.get("renumbered") != [
+            {"from": 8, "to": 9, "title": "## Cycle 08 — Terv"}]:
+        problems.append(f"futó ág --create: rc={r.returncode} {d}")
+    root3 = ctx.workdir / "p3"
+    (root3 / "specs/cycle-01-egy").mkdir(parents=True)
+    (root3 / "specs/roadmap.md").write_text(rm_text(rm_block(1, "Egy", True), rm_block(2, "Kettő")), encoding="utf-8")
+    (root3 / "conventions.md").write_text(conventions(vcs=False), encoding="utf-8")
+    r, d = _co(ctx, root3, "--create", "uj")
+    if r.returncode != 0 or d.get("vcs") != "none" or d.get("number") != 2 or \
+            [h[9:11] for h in rm_heads(root3)] != ["01", "03"]:
+        problems.append(f"No-VCS --create: rc={r.returncode} {rm_heads(root3)} {d}")
+    return done(ctx, problems)
+
+
 # ── report-gate-check — a riport-tábla a futtatási kategóriákhoz kötve ──────
 
 RG_HEAD = ("## Teszt-riportolás\n\n**Riport-generálás kötelező:** igen\n**Artefaktum-útvonal alapja:** kör-mappa\n"
@@ -1453,7 +1652,7 @@ def _co(ctx, root, *args):
 def _co_next_remote(ctx):
     """Két, csak a távolin foglalt szám mellett a helyes következő."""
     root = project(ctx, conventions(), remote=True, cycle="cycle-02-a",
-                   files={"specs/roadmap.md": "# R\n\n## Cycle 03 — x\n"})
+                   files={"specs/roadmap.md": "# R\n\n## Cycle 03 — x ✅\n"})
     for name in ("feature/cycle-05-tavoli", "feature/ABC-1-cycle-07-masik"):
         git(root, "push", "-q", "origin", f"main:refs/heads/{name}")
     r, d = _co(ctx, root, "--next")
@@ -3158,6 +3357,12 @@ CASES = [
     ("round-log/open-wrong-form", _rl_open_wrong_form),
     ("run-tests/phase-folder-name", _rt_phase_folder),
     ("install/ci-agent-effort", _install_ci_agent_effort),
+    ("cycle-open/planned-behind", _co_planned_behind),
+    ("cycle-open/planned-refs", _co_planned_refs),
+    ("cycle-open/check-renumber", _co_check_renumber),
+    ("cycle-open/drop-planned", _co_drop_planned),
+    ("cycle-open/roadmap-errors", _co_roadmap_errors),
+    ("cycle-open/history-and-running", _co_history_and_running),
 ]
 
 
