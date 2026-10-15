@@ -130,7 +130,7 @@ usage() {
 A ciklus-útvonal elhagyható: ilyenkor a PR diffjéből oldódik fel (beolvadt PR-en az ág nevéből).
 Env: AS_BASE_REF (a PR cél-ága) · AS_HEAD_REF (a forrás-ág, cross-check)
 
-Skill-nevek: as-create-pr | as-validate | as-validate-quick-flow | as-merge
+Skill-nevek: as-create-pr | as-validate | as-validate-quick-flow
   as-validate          a ciklus típusa szerint: `plan.md` → as-validate,
                        `spec-plan.md` → as-validate-quick-flow
   --folder <mappa>     a validálás kör-mappája (a PR körében: pr-validate)
@@ -362,7 +362,7 @@ agent_command_for() {
       # megbízott checkoutban a projekt `.claude/settings.json`-ja figyelmen kívül
       # marad — a lista tehát a PARANCSBAN él. Szándékosan szűk: fájl-eszközök, a
       # keret scriptjei és a tesztek (`python3 …`), és csak a HELYI git-műveletek
-      # (a push, a pipa és a merge a pipeline-é, nem az ágensé). A projekt saját
+      # (a push és a pipa a pipeline-é, a merge az emberé, nem az ágensé). A projekt saját
       # teszt-parancsait az `AS_CI_ALLOWED_TOOLS` env var egészíti ki (vesszővel
       # elválasztva, pl. `Bash(npm test*),Bash(npx playwright*)`). Bezárt, eldobható
       # futtató környezet ajánlott (docs: centralized-ci.md).
@@ -490,7 +490,7 @@ agy_rules() {
       printf 'command(python %s/%s)\n' "$rel" "${s##*/}"
     done
   fi
-  # A helyi git-műveletek; a push, a merge és a pipa a pipeline-é. A `checkout --` és
+  # A helyi git-műveletek; a push és a pipa a pipeline-é, a merge az emberé. A `checkout --` és
   # az `rm --cached` szűk előtaggal: fájlt állít vissza, ill. vesz ki a követésből —
   # ágat nem vált, fájlt nem töröl (a validálás két biztonsági ága írja elő őket).
   for g in status diff log branch show show-ref grep rev-parse ls-files add commit \
@@ -746,12 +746,6 @@ run_gates() {
       [ "$skill" = "as-validate" ] && gargs+=(--require-test-review)
       "$PYTHON_BIN" "${SCRIPT_DIR}/validate-gate-check.py" "${gargs[@]}" || rc=1
       ;;
-    as-merge)
-      # A merge-kapu: a PR körének utolsó lezárt köre (kihagyáskor a `skipped.md`
-      # mutatóján át a helyi validálás utolsó köre) — nincs nyitott Must fix.
-      "$PYTHON_BIN" "${SCRIPT_DIR}/validate-gate-check.py" "$cycle" --review-only \
-        --folder pr-validate || rc=1
-      ;;
     as-create-pr)
       # A PR MEGLÉTE a bizonyíték. Ha nincs elérhető szolgáltató-CLI, ezt nem
       # tudjuk gépiesen eldönteni — ilyenkor emberi döntés kell, nem vaktában
@@ -919,6 +913,16 @@ main() {
     esac
     shift
   done
+  # A skill neve a ciklus feloldása és az ágens ELŐTT dől el: a CI nem futtat beolvasztó
+  # skillt (a beolvasztás a PR-en az emberé), és egy ismeretlen név se indítson fizetős
+  # ágenst, hogy utána a kapu utasítsa el.
+  case "$skill" in
+    as-validate|as-validate-quick-flow|as-create-pr) ;;
+    *)
+      warn "$(ui_text cis_x00 'HIBA: ismeretlen skill: '\''{skill}'\''' skill="${skill}")"
+      warn "$(ui_text cis_skills_hint '      A CI ezeket futtatja: as-validate · as-validate-quick-flow · as-create-pr. A PR beolvasztása nem az ágensé: a zöld pipa után a PR-t az ember olvasztja be.')"
+      exit 2 ;;
+  esac
   if [ -z "$cycle" ]; then
     cycle="$(resolve_cycle)" || exit 2
     log "$(ui_text cis_044 'ci-run-skill.sh — a ciklus a PR diffjéből feloldva: {cycle}' cycle="${cycle}")"
@@ -963,7 +967,9 @@ main() {
   QUESTIONS_BEFORE="$(questions_snapshot "$cycle")"
   local agent_rc=0
   # Az `AS_CI_RUN` jelzi a skill scriptjeinek, hogy CI-ben futnak (a
-  # `main-ahead-check.py` ilyenkor nem ellenőriz: a fő branch épp előtte jött be).
+  # `main-ahead-check.py` ilyenkor nem ellenőriz: a fő branch épp előtte jött be; a
+  # `phase-commit.py` a commit üzenetére ` [skip ci]`-t tesz, hogy a CI push-a ne
+  # indítson új PR-kört).
   if [ "$agent" = "antigravity" ]; then
     # A `stream-json` a CI-naplóba megy (lépésenként látszanak az eszköz-hívások), és
     # egy példánya a `result` kiértékeléséhez; a stderr a futás után jelenik meg.

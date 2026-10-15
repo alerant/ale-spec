@@ -112,7 +112,7 @@ _If the script cannot run, the tail by hand, in the same order:_
 > **At the end of the answer: a clickable link to the failure description and to `deploy-log.md`.**
 
 <!-- ANCHOR:zaro-uzenet-create-pr -->
-> *"The PR is open: `<PR link>`. The cycle branch is pushed and `cycle-status.md` is updated. The cycle is still open: the validation of the PR round and the merge close it, in the `as-merge` step. The next step is the PR round: bringing in the main branch, the validation into the `test-report/pr-validate/` folder, and the merge. In centralized SDD the CI/CD starts this automatically when the PR is opened — in that case you have nothing to do, just wait for the PR comment and the notification."*
+> *"The PR is open: `<PR link>`. The cycle branch is pushed and `cycle-status.md` is updated. The cycle is still open: the PR round closes it — bringing in the main branch, the validation into the `test-report/pr-validate/` folder, and the merge. In isolated SDD `as-merge` does this. In centralized SDD the CI/CD starts it automatically when the PR is opened, without the merge: after the green check you (or the approver of the PR) merge the PR at the provider."*
 
 Then the output of `phase-close.py`, **verbatim**:
 

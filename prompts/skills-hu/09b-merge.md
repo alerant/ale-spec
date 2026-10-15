@@ -39,7 +39,7 @@ Ez a ciklusvég **második, utolsó lépése a PR-es úton**: 9a-create-pr · **
 
 > **A PR köre formális kapu, nem az elsődleges minőségi kapu.** Ha a ciklus ága a helyi validálás előtt a friss fő branch-csel szinkronban volt, a PR köre nem talál újat — ezért ilyenkor ki is hagyható (2/a). Ha mégis javít, a helyi validálás hiányos volt.
 
-> **A megerősítés helye.** Izolált üzemmódban a merge előtt a felhasználó erősít meg (RD8). **Központosított üzemmódban a PR elfogadása veszi át** — az is emberi döntés, és **nyoma marad a szolgáltatónál**. A beolvaszthatóságot a szolgáltató policy-je mondja ki; ez a skill csak megkérdezi (3. lépés). _Ajánlás a branch policy-be:_ két kötelező jóváhagyás, egy Tesztelőtől és egy Fejlesztőtől, és a „régi jóváhagyások elvetése új commitnál" (GitHubon: *Dismiss stale pull request approvals*) — így a CI javító commitja előtt adott jóváhagyás nem számít.
+> **A megerősítés helye.** Izolált üzemmódban a merge előtt a felhasználó erősít meg (RD8). **Központosított üzemmódban ezt a skillt a CI nem futtatja:** a PR körét a CI végzi, beolvasztás nélkül, és a zöld pipa után a PR-t az ember olvasztja be a szolgáltatónál — az is emberi döntés, és **nyoma marad a szolgáltatónál**. A `/as-merge` a PR-es, központi CI nélküli projektek útja. A beolvaszthatóságot a szolgáltató policy-je mondja ki; ez a skill csak megkérdezi (3. lépés). _Ajánlás a branch policy-be:_ két kötelező jóváhagyás, egy Tesztelőtől és egy Fejlesztőtől, és a „régi jóváhagyások elvetése új commitnál" (GitHubon: *Dismiss stale pull request approvals*) — így a CI javító commitja előtt adott jóváhagyás nem számít.
 
 ---
 

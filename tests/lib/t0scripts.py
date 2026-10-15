@@ -356,6 +356,44 @@ def _cis_resolve_merged(ctx):
     return done(ctx, problems)
 
 
+def _cis_no_merge_skill(ctx):
+    """A CI nem futtat beolvasztó skillt: a `command` ággal telepített `.ci/ci-run-skill.sh
+    as-merge <ciklus>` és ciklus-út nélkül is `exit 2` a `cis_x00` sorral, a ciklus feloldása
+    nélkül, és a csonk-ágens (a sablonja egy jelzőfájlt írna) nem fut; ellenpróba: az
+    `as-create-pr` mellett a csonk-ágens lefut (a jelzőfájl létrejön)."""
+    from . import layout
+    from .matrix import Combo
+    problems = []
+    root = project(ctx, conventions(), cycle="cycle-01-x", files={"specs/cycle-01-x/plan.md": "# Terv\n"},
+                   branch="feature/cycle-01-x")
+    marker = ctx.workdir / "agent-ran"
+    res = layout.install(Combo("claude", "hu", "hu"), root,
+                         extra_args=["--sdd-mode", "centralized", "--ci-agent", "command",
+                                     "--ci-agent-command", f"touch {marker} {{prompt}}"])
+    if res.returncode != 0:
+        problems.append(f"a telepítés bukott (rc={res.returncode}) — {(res.stdout + res.stderr)[-300:]}")
+        return done(ctx, problems)
+    env = {k: v for k, v in os.environ.items() if not k.startswith("AS_")}
+    env.update(GIT_ENV, AS_BASE_REF="main", AS_HEAD_REF="feature/cycle-01-x")
+
+    def run(*args):
+        return ctx.run(["bash", str(root / ".ci" / "ci-run-skill.sh"), *args], cwd=root, env=env,
+                       stdin_devnull=True, timeout=120)
+
+    for label, args in (("as-merge <ciklus>", ("as-merge", "specs/cycle-01-x")), ("as-merge", ("as-merge",))):
+        r = run(*args)
+        expect(r, 2, "ismeretlen skill: 'as-merge'", "az ember olvasztja be", problems=problems, label=label)
+        text = (r.stdout or "") + (r.stderr or "")
+        if "feloldva" in text or "specs/cycle-*/" in text:
+            problems.append(f"{label}: a ciklus feloldása lefutott — {text[-200:]}")
+        if marker.exists():
+            problems.append(f"{label}: a csonk-ágens lefutott")
+    run("as-create-pr", "specs/cycle-01-x")
+    if not marker.exists():
+        problems.append("ellenpróba (as-create-pr): a csonk-ágens nem futott — a jelzőfájl nem jelez")
+    return done(ctx, problems)
+
+
 def _pcm_ci_skip_ci(ctx):
     """`AS_CI_RUN=1` mellett a fázis-commit üzenete ` [skip ci]`-vel végződik (az önellenőrzés
     ezt az üzenetet veti össze), nélküle a régi üzenet áll."""
@@ -3599,6 +3637,7 @@ CASES = [
     ("phase-commit/ci-skip-ci", _pcm_ci_skip_ci),
     ("ci-run-review-merge/push-skip-guard", _ci_push_skip_guard),
     ("ci-run-skill/resolve-cycle-merged", _cis_resolve_merged),
+    ("ci-run-skill/no-merge-skill", _cis_no_merge_skill),
     ("main-ahead-check/pending-proposal", _mac_pending_proposal),
 ]
 

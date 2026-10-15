@@ -37,7 +37,7 @@ Ez a ciklusvég **első lépése a két lépéses (PR-es) úton**: **9a-create-p
 
 > **Miért két skill és nem egy megszakított fázis.** A PR megjelenése után a folyamatba **külső szereplők** szólnak bele (PR-elfogadó, CI/CD). A skill-határ a legjobb megszakadás-tűrés (13. elv): a lemezen hagyott nyom maga a **fázis-határ**, nem egy marker — a `/clear` utáni ágens abból tudja, hol tart, hogy melyik skillt hívják legközelebb.
 
-> **A topológiát a PR megléte dönti el, nem az üzemmód.** Ez a lánc **izolált** SDD-ben is ez, ha van PR feladás — a különbség csak az, hogy az `as-merge` a fejlesztő gépén vagy a CI/CD-n fut.
+> **A topológiát a PR megléte dönti el, nem az üzemmód.** Ez a lánc **izolált** SDD-ben is ez, ha van PR feladás — a különbség csak az, hogy izolált úton a PR körét a fejlesztő futtatja a gépén az `as-merge`-dzsel, központosított úton a CI végzi, beolvasztás nélkül.
 
 ---
 
@@ -120,7 +120,7 @@ _A `main` helyére a `conventions.md` `## <sec:cv_git_conventions>` **<field:f_m
    - **GitHub:** `gh pr create --base <target> --head feature/cycle-NN-<cycle-name> --title "cycle-NN: <cím>" --body-file specs/cycle-NN-<cycle-name>/test-report/validate/round-NN/code-review.md`
    - **GitLab:** `glab mr create --target-branch <target> --title "cycle-NN: <cím>" --description "$(cat specs/cycle-NN-<cycle-name>/test-report/validate/round-NN/code-review.md)"`
    - **Bitbucket:** a `conventions.md` access-parancsa szerint, REST API-n vagy CLI-n keresztül.
-3. **A PR-t NE merge-eld**, és a fő branch-re **ne válts** — a beolvasztás az `as-merge` dolga, a PR elfogadása pedig emberi döntés.
+3. **A PR-t NE merge-eld**, és a fő branch-re **ne válts** — a beolvasztás izolált úton az `as-merge` dolga, központosított úton a PR-en az emberé; a PR elfogadása mindkét úton emberi döntés.
 
 > **Nem-interaktív (CI) futtatás:** ha a skill ebben a módban kérdezni akarna (hiányzó target branch, kétértelmű szolgáltató-konfiguráció), **a kérdés = STOP**: írd a kérdést a `specs/cycle-NN-<cycle-name>/create-pr-questions.md` fájlba, küldj értesítést (`notify.py`), és az adapter `exit 2`-vel tér vissza. Ne találj ki választ.
 
