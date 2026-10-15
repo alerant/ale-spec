@@ -124,7 +124,9 @@ Kilépő kód: 0 = minden kötelező artefaktum megvan (vagy a kapu kihagyva, va
                 NEM zárható PASS-ra
             2 = használati hiba (nem létező conventions.md / ciklusmappa,
                 hiányzó `## Teszt-riportolás` szekció, régi — kategória-oszlop
-                nélküli — tábla)
+                nélküli — tábla, nem a várt fejlécű tábla — öt oszlop, a második
+                a `Futtatási kategóriák` —, vagy egy sor, amely escape nélküli
+                `|` / `||` miatt nem a fejléc cellaszámára bomlik)
 """
 import argparse
 import json
@@ -134,6 +136,7 @@ from datetime import datetime
 from pathlib import Path
 
 from lang_keys import fld, sec, ui, doc
+from doc_parsers import split_cells
 
 _SEC_REPORTING = sec("cv_test_reporting")
 _F_REQUIRED = fld("f_report_required")
@@ -184,12 +187,21 @@ def extract_section(text):
     return out if inside else None
 
 
-def parse_rows(section_lines):
-    """A táblázat adatsorai → [(kategória, futtatási kategóriák, eszköz, parancs,
-    artefaktum), ...] — az artefaktum mindig az utolsó elem. A fejlécsort és az elválasztó
-    sort kihagyja. A régi, négyoszlopos táblánál a futtatási kategóriák helyén `None` áll
-    (`table_is_old`)."""
-    rows = []
+UNESCAPED_DOUBLE_PIPE_RE = re.compile(r"(?<!\\)\|\|")
+
+
+def _cells(line):
+    """Egy táblasor cellái a közös `doc_parsers.split_cells` szabályával: a `\\|` egy cella
+    része (mint a gépi táblában), nem cellahatár."""
+    return [c.strip().strip("`").strip().replace("\\|", "|") for c in split_cells(line.strip().strip("|"))]
+
+
+def parse_table(section_lines):
+    """(fejléc-cellák, adatsorok, hibás sorok) — az adatsor (kategória, futtatási kategóriák,
+    eszköz, parancs, artefaktum); a régi, négyoszlopos táblánál a futtatási kategóriák helyén
+    `None` áll (`table_is_old`). Hibás az a sor, amelyben escape nélküli `||` áll, vagy amely nem
+    a fejléc cellaszámára bomlik (egy cellában escape nélküli `|`) — a kapu ezt nem találgatja."""
+    header, rows, bad = None, [], []
     seen_separator = False
     for line in section_lines:
         s = line.strip()
@@ -199,15 +211,35 @@ def parse_rows(section_lines):
             seen_separator = True
             continue
         if not seen_separator:
-            continue  # fejlécsor
-        cells = [c.strip().strip("`").strip() for c in s.strip("|").split("|")]
+            if header is None:
+                header = _cells(s)
+            continue
+        cells = _cells(s)
+        if UNESCAPED_DOUBLE_PIPE_RE.search(s) or (header and len(header) >= 4 and len(cells) != len(header)):
+            bad.append(s)
+            continue
         if len(cells) < 4:
             continue
         if len(cells) == 4:
             rows.append((cells[0], None, cells[1], cells[2], cells[-1]))
         else:
             rows.append((cells[0], cells[1], cells[2], cells[3], cells[-1]))
-    return rows
+    return header or [], rows, bad
+
+
+def parse_rows(section_lines):
+    """A táblázat adatsorai (lásd `parse_table`)."""
+    return parse_table(section_lines)[1]
+
+
+def header_problem(header):
+    """A fejléc a várt alakú-e: öt oszlop, a második a `Futtatási kategóriák`. A négyoszlopos
+    régi tábla nem ide tartozik (`table_is_old`). → None, vagy a talált fejléc szövege."""
+    if len(header) == 4:
+        return None
+    if len(header) == 5 and header[1].strip().lower() == fld("f_run_categories").lower():
+        return None
+    return " | ".join(header) or "—"
 
 
 def run_categories(cell):
@@ -602,9 +634,18 @@ def main():
         print(ui("rg_not_report_phase", phase=phase, p_F_PHASES=_F_PHASES, v1=' '.join(phases) or '—'))
         return 0
 
-    rows = parse_rows(section)
-    if not rows:
+    header, rows, bad_rows = parse_table(section)
+    if not rows and not bad_rows:
         print(ui("rg_no_table", p_SEC_REPORTING=_SEC_REPORTING, p_F_REQUIRED=_F_REQUIRED), file=sys.stderr)
+        return 2
+    found = header_problem(header)
+    if found is not None:
+        print(ui("rg_bad_header", p_SEC_REPORTING=_SEC_REPORTING, conv=conv, found=found,
+                 run_cats=fld("f_run_categories")), file=sys.stderr)
+        return 2
+    if bad_rows:
+        print(ui("rg_bad_row", p_SEC_REPORTING=_SEC_REPORTING, conv=conv,
+                 rows="\n".join(f"  {r}" for r in bad_rows)), file=sys.stderr)
         return 2
     if table_is_old(rows):
         print(ui("rg_old_table", p_SEC_REPORTING=_SEC_REPORTING, conv=conv), file=sys.stderr)

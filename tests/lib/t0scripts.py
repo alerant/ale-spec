@@ -544,6 +544,44 @@ def _dt_phase(ctx):
     return done(ctx, problems)
 
 
+RG_ISSUE_TABLE = ("| Teszt-kategória | Eszköz | Riport-generáló parancs | Artefaktum | Fázis |\n|---|---|---|---|---|\n"
+                  "| Unit | Gradle (JUnit 5) | `./gradlew test` | `build/reports/tests/test/` | validate |\n"
+                  "| E2E | pytest | `pytest e2e --html=e2e-report.html` | `e2e-report.html` | dev-test |\n\n")
+
+
+def _rg_header(ctx):
+    """A kézzel bővített, öt oszlopos tábla (`… | Artefaktum | Fázis`) nem csendes félreolvasás:
+    `exit 2` a talált és a várt fejléccel, a `frissítés` paranccsal — a `4`-es jelölő mellett is."""
+    root = _rg_project(ctx, table=RG_ISSUE_TABLE)
+    _rg_round(root, "dev-test", {"rest-e2e-remote": "PASS"}, {"e2e-report.html": "<html>e</html>"})
+    r = _rg(ctx, root, "dev-test")
+    problems = []
+    expect(r, 2, "Eszköz | Riport-generáló parancs | Artefaktum | Fázis", "Futtatási kategóriák",
+           "/as-project-setup frissítés", problems=problems, label="a projekt Fázis oszlopos táblája")
+    r = _rg(ctx, _rg_project(ctx, table=RG_OLD_TABLE, marker=3), "dev-test")
+    expect(r, 2, "régi alakú", "/as-project-setup frissítés", problems=problems, label="a négyoszlopos tábla szövege")
+    if "nem a várt alakú" in (r.stdout + r.stderr):
+        problems.append("a négyoszlopos tábla a fejléc-hibát kapta, nem a régi tábla szövegét")
+    return done(ctx, problems)
+
+
+def _rg_pipes(ctx):
+    """A cellahatár: az escape nélküli `||` (`… || cp -r …`) `exit 2` a sorral; a `\|`-es cella egy
+    cella, és átmegy."""
+    bad = RG_TABLE.replace("| `coverage html` |", "| `coverage html || cp -r htmlcov coverage` |")
+    root = _rg_project(ctx, table=bad)
+    _rg_round(root, "dev-test", {"rest-e2e-remote": "PASS", "unit": "NOT_RUN"}, {"e2e-report.html": "<html>e</html>"})
+    r = _rg(ctx, root, "dev-test")
+    problems = []
+    expect(r, 2, "coverage html || cp -r htmlcov coverage", "\\|", problems=problems, label="escape nélküli ||")
+    shutil.rmtree(root)
+    ok = RG_TABLE.replace("| `coverage html` |", "| `coverage html \\|\\| cp -r htmlcov coverage` |")
+    root = _rg_project(ctx, table=ok)
+    _rg_round(root, "dev-test", {"rest-e2e-remote": "PASS", "unit": "NOT_RUN"}, {"e2e-report.html": "<html>e</html>"})
+    expect(_rg(ctx, root, "dev-test"), 0, "e2e-report.html", problems=problems, label="escape-elt \\|\\|")
+    return done(ctx, problems)
+
+
 # ── sonar_common — a két Sonar-mező és a futás effektív módja ────────────────
 
 def sonar_section(cycle="none — a felhasználó utasítása, 2026-10-14", ci="n/a", old=False):
@@ -2751,6 +2789,8 @@ CASES = [
     ("report-gate-check/copy", _rg_copy),
     ("report-gate-check/no-results", _rg_no_results),
     ("report-gate-check/old-table", _rg_old_table),
+    ("report-gate-check/header", _rg_header),
+    ("report-gate-check/pipes", _rg_pipes),
     ("pr-round/fresh-not-moved", _fr_not_moved),
     ("pr-round/fresh-sandbox-free", _fr_sandbox_free),
     ("pr-round/fresh-code-after", _fr_code_after),
