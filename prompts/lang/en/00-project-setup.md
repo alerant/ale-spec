@@ -102,6 +102,8 @@ _The agent uses this when closing the cycle (phase 09). It has to be clarified i
 
 _**A single source of truth for back-integration (BD15):** this section states how **any** finished branch gets back into `main` — the cycle branch (09), the 01/00 branch warning (BD6), and the back-integration of the own `feature/project-setup` branch of 00 (BD12) all work from this. If there is no explicit decision or remote, the **default is the direct merge into `main`** (not a PR — BQ7)._
 
+_**The bound fields (`Provider`, `Merge type`):** only one of the listed values stands in the field, a comment goes into a separate line below the field — for example `- **Merge type:** merge commit`, below it the indented `_the cycle branch stays visible in the history_` line. The entry of the phases checks this (`conventions-check.py values`), and stops on a tail standing in the field (`merge commit, so that …`)._
+
 - **Provider:** GitHub | Bitbucket Cloud | Bitbucket Server | GitLab | Local (no PR)
 - **Repository URL:** _(for Bitbucket on-prem, the API endpoint as well)_
 - **Authentication:** CLI (`gh` / `glab` / `bb`) | token (env var name) | SSH
@@ -119,7 +121,7 @@ _Access validation per provider (phase 00 runs it, a successful exit/HTTP 200 is
 
 ## Review and merge
 
-_**This section drives the last phase of the cycle (RM8):** is there a PR, where the review and the merge run, may the validation of the PR round be skipped, how the developer is notified, and what the CI calls. **The section name, the field names and the values are English literals** — a machine reads them, so they are language-independent (the same rule as for the `[local]`/`[remote]` labels and the test category identifiers); the explanatory text stays in the project language._
+_**This section drives the last phase of the cycle (RM8):** is there a PR, where the review and the merge run, may the validation of the PR round be skipped, how the developer is notified, and what the CI calls. **The section name, the field names and the values are English literals** — a machine reads them, so they are language-independent (the same rule as for the `[local]`/`[remote]` labels and the test category identifiers); the explanatory text stays in the project language. **In the bound fields** (`PR submission`, `SDD mode`, `Skip PR validation if unchanged`, `Notification channel`) **only one of the listed values stands** (`n/a` in a field that does not apply, except `SDD mode`), a comment goes into a separate line below the field — the entry of the phases checks this, and stops on a tail standing in the field._
 
 - **PR submission:** yes | no | undecided
 - **SDD mode:** isolated | centralized _(from the installation, not a question: the `.ci/` folder at the project root → `centralized`, without it `isolated`; another mode needs a reinstall: `./install.sh … --force --sdd-mode <mode>`)_

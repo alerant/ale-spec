@@ -102,6 +102,8 @@ _A ciklus lezárásakor (09 fázis) ezt használja az ágens. A 00 fázisban tis
 
 _**Egyetlen igazságforrás a visszaintegrálásra (BD15):** ez a szekció adja meg, hogyan kerül vissza `main`-be **bármely** elkészült branch — a ciklus-branch (09), a 01/00 branch-figyelmeztetés (BD6), és a 00 saját `feature/project-setup` branch-ének visszaintegrálása (BD12) is ebből dolgozik. Ha nincs explicit döntés vagy remote, a **default a közvetlen merge `main`-be** (nem PR — BQ7)._
 
+_**A kötött mezők (`Szolgáltató`, `Merge típusa`):** a mezőben csak a felsorolt értékek egyike áll, a megjegyzés a mező alatti külön sorba kerül — például `- **Merge típusa:** merge commit`, alatta a behúzott `_a ciklus ága a történetben is látsszon_` sor. A fázisok belépője ezt ellenőrzi (`conventions-check.py values`), és a mezőben álló farkon (`merge commit, hogy …`) megáll._
+
 - **Szolgáltató:** GitHub | Bitbucket Cloud | Bitbucket Server | GitLab | Lokális (nincs PR)
 - **Repository URL:** _(Bitbucket on-prem esetén az API endpoint is)_
 - **Authentication:** CLI (`gh` / `glab` / `bb`) | token (env var név) | SSH
@@ -119,7 +121,7 @@ _Access validáció szolgáltatónként (a 00 fázis futtatja, sikeres exit/HTTP
 
 ## Review and merge
 
-_**A ciklus utolsó fázisát ez a szekció vezérli (RM8):** van-e PR, hol fut a review és a merge, kihagyható-e a PR körének validálása, hogyan értesül a fejlesztő, és mit hív a CI. **A szekciónév, a mezőnevek és az értékek angol literálok** — ezeket gép olvassa, ezért nyelvfüggetlenek (ugyanaz a szabály, mint a `[local]`/`[remote]` jelöléseknél és a teszt-kategória-azonosítóknál); a magyarázó szöveg a projekt nyelvén marad._
+_**A ciklus utolsó fázisát ez a szekció vezérli (RM8):** van-e PR, hol fut a review és a merge, kihagyható-e a PR körének validálása, hogyan értesül a fejlesztő, és mit hív a CI. **A szekciónév, a mezőnevek és az értékek angol literálok** — ezeket gép olvassa, ezért nyelvfüggetlenek (ugyanaz a szabály, mint a `[local]`/`[remote]` jelöléseknél és a teszt-kategória-azonosítóknál); a magyarázó szöveg a projekt nyelvén marad. **A kötött mezőkben** (`PR submission`, `SDD mode`, `Skip PR validation if unchanged`, `Notification channel`) **csak a felsorolt értékek egyike áll** (a nem alkalmazható mezőben `n/a`, az `SDD mode` kivételével), a megjegyzés a mező alatti külön sorba kerül — a fázisok belépője ezt ellenőrzi, és a mezőben álló farkon megáll._
 
 - **PR submission:** yes | no | undecided
 - **SDD mode:** isolated | centralized _(a telepítésből, nem kérdés: a projekt gyökerében álló `.ci/` mappa → `centralized`, nélküle `isolated`; más üzemmódhoz újratelepítés kell: `./install.sh … --force --sdd-mode <mód>`)_
