@@ -2724,7 +2724,11 @@
       "sqc_not_found_strict": "a `{key}` projekt nem található (404) — a központi CI-ben futó elemzés állandó kulccsal dolgozik, ezért a projektnek már léteznie kell a szerveren. Ellenőrizd a `SONAR_PROJECT_KEY`-t, a `SONAR_ORGANIZATION`-t és a token jogát: egy privát projekt jogosulatlan kérésre is 404-et ad.",
       "cirm_sonar_ci_ok": "  ✓ Sonar (CI remote): {v1}",
       "cirm_format_ok": "  ✓ a conventions.md formátuma: {v1}",
-      "cirm_sonar_no_pr": "  ✗ a PR azonosítója (AS_PR_ID) nem deríthető ki — a CI-ben futó Sonar-elemzés PR-elemzés, enélkül nem indul"
+      "cirm_sonar_no_pr": "  ✗ a PR azonosítója (AS_PR_ID) nem deríthető ki — a CI-ben futó Sonar-elemzés PR-elemzés, enélkül nem indul",
+      "dp_bound_bad_suggest": "`conventions.md:{line}` — a `## {v2}` szakasz `{v1}` mezőjének értéke nem megengedett: `{found}` (megengedett: {allowed}). Javaslat: a mezőbe csak `{suggestion}` kerüljön, a többi szöveg a mező alatti külön sorba; parancs: `{cmd}`",
+      "dp_bound_bad": "`conventions.md:{line}` — a `## {v2}` szakasz `{v1}` mezőjének értéke nem megengedett: `{found}` (megengedett: {allowed}). Javaslat: válaszd az egyiket; parancs: `{cmd}`",
+      "cc_no_conventions": "nincs `conventions.md` ({path}) — a projekt beállítása: `/as-project-setup`",
+      "cc_field_missing": "a `## {v2}` szakasz `{v1}` mezője hiányzik vagy nincs kitöltve; parancs: `{cmd}`"
     }
   },
   "en": {
@@ -5452,7 +5456,11 @@
       "sqc_not_found_strict": "the `{key}` project is not found (404) — the analysis in the central CI works with a constant key, so the project must already exist on the server. Check `SONAR_PROJECT_KEY`, `SONAR_ORGANIZATION` and the rights of the token: a private project answers 404 to an unauthorised request too.",
       "cirm_sonar_ci_ok": "  ✓ Sonar (CI remote): {v1}",
       "cirm_format_ok": "  ✓ the format of conventions.md: {v1}",
-      "cirm_sonar_no_pr": "  ✗ the id of the PR (AS_PR_ID) cannot be found out — the Sonar analysis in CI is a PR analysis, it does not start without it"
+      "cirm_sonar_no_pr": "  ✗ the id of the PR (AS_PR_ID) cannot be found out — the Sonar analysis in CI is a PR analysis, it does not start without it",
+      "dp_bound_bad_suggest": "`conventions.md:{line}` — the value of the `{v1}` field of the `## {v2}` section is not allowed: `{found}` (allowed: {allowed}). Recommendation: only `{suggestion}` goes into the field, the rest of the text into a separate line below the field; command: `{cmd}`",
+      "dp_bound_bad": "`conventions.md:{line}` — the value of the `{v1}` field of the `## {v2}` section is not allowed: `{found}` (allowed: {allowed}). Recommendation: choose one of them; command: `{cmd}`",
+      "cc_no_conventions": "there is no `conventions.md` ({path}) — the project setup: `/as-project-setup`",
+      "cc_field_missing": "the `{v1}` field of the `## {v2}` section is missing or not filled in; command: `{cmd}`"
     }
   }
 }
