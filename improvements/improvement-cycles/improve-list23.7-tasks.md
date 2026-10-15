@@ -25,7 +25,7 @@
 - [x] `P3` — a `09b` duplikációs mondata (`D5`) — (`E3`)
 - [x] `P4` — a referencia-jegyzék elfogadása
 - [x] `P5` — a dokumentáció (9. szakasz, mindkét nyelven) és a meta-prompt — (`E3b`, `E4`)
-- [ ] `P6` — a záró keret-teszt (T0 + T1 + T1′) — (`E6`)
+- [x] `P6` — a záró keret-teszt (T0 + T1 + T1′) — (`E6`)
 
 ## D. Beolvasztás
 
