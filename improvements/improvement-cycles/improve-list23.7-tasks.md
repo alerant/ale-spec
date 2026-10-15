@@ -1,0 +1,30 @@
+# `list23.7` — a PR-kör: a CI saját push-a nem indít új kört, és nincs automatikus beolvasztás: feladatlista és állapot
+
+> Az `improvements/improvement-cycles/improve-list23.7.md` tételeinek állapota. `[x]` = kész, `[ ]` = hátra van.
+> Branch: `improve-list23.7` (a `main` `fe00c11`-ről). A végrehajtás csak validálás után, a Felhasználó jelére indul.
+
+## A. Felvétel
+
+- [x] a `main` frissítve, a sorszám (`next-number --under 23` → `23.7`), az ág (2026-10-15)
+- [x] a lista és a `-tasks.md` a Felhasználó két kéréséből, a két demó-futás és a kód mérve (2026-10-15)
+- [x] a felvételi commit (`docs: improve-list23.7 — felvétel`)
+
+## B. Specifikáció
+
+- [ ] `Q1` — a helyi `09b` is hagyja abba a beolvasztást, vagy csak a központi CI?
+- [ ] a validálás (`/asdev-validate-improvement improve-list23.7`)
+
+## C. Végrehajtás
+
+- [ ] `P1` — `[skip ci]` minden CI-commiton (a CE4, a `phase-commit.py` `AS_CI_RUN`-nal, a CE6 védőhálója) + T0 — (`E1`)
+- [ ] `P2` — a CE8 megszűnése (a záró sor, a CE9, a kulcsok, a minta-pipeline-ok) + T0 `no-merge`, a T3 várt állapota — (`E2`)
+- [ ] `P3` — a `09b` a `Q1` szerint — (`E3`)
+- [ ] `P4` — a referencia-jegyzék elfogadása
+- [ ] `P5` — a dokumentáció (9. szakasz, mindkét nyelven) és a meta-prompt — (`E4`)
+- [ ] `P6` — a záró keret-teszt (T0 + T1 + T1′) — (`E6`)
+
+## D. Beolvasztás
+
+- [ ] `can-merge` (a `dev` futás feltételét a Felhasználó oldja fel), merge a `main`-be, `chore: improvement-status`
+- [ ] release-döntés
+- [ ] **a Felhasználó lépése:** a demó workflow-ja (`ALESPEC_REPO_REF`) az `improve-list23.7` ágra, egy PR-kör — a PR `OPEN` marad zöld pipával, nincs `github-actions[bot]` által indított második futás (`E5`); utána a `36e1d5e` „ideiglenes próba” visszavonása
