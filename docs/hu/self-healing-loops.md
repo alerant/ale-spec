@@ -112,7 +112,7 @@ Ez az ábra **kizárólag az 07-validate lépést** mutatja be, a subagentek fel
 | a tesztek forrása | a `plan.md` gépi futtatási táblája | a `conventions.md` projekt-szintű táblája, a `spec-plan.md` `Validálási kategóriák` mezőjére szűrve |
 | DoD-kapu és `as-test-reviewer` | igen | nincs |
 | a spec / terv hibája | mechanikus javítás vagy drift (jóváhagyással) | a `spec-plan.md` közvetlen javítása, drift nélkül |
-| PASS után | a `tasks.md` `Validálásra kész` marad, tovább a 08-ra | a `tasks.md` `Kész` lesz |
+| PASS után | a `tasks.md` `Kész` lesz, tovább a 08-ra | a `tasks.md` `Kész` lesz |
 
 A **hívó két paramétere:** a kör mappája (megadás nélkül `validate`; a `pr-validate` csak kifejezett kérésre) és az, hogy **javíthat-e** a hurok. Forkból nyitott PR-en a CI nem javíthat: a kör a diagnózisig fut, és bukásnál a hurok javítás nélkül a megállás ágára lép. A PR körének belépőjéről (a fő branch behozása, a kihagyás feltétele, a javítás utáni commit, a komment és az értesítés) lásd a [központosított CI](centralized-ci.md) oldalát.
 

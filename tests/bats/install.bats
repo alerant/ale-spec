@@ -1051,6 +1051,16 @@ scripts_dir() { case "$1" in claude) echo .claude ;; codex) echo .codex ;; antig
   done
 }
 
+# @case T1-097 switches=--force platforms=claude
+@test "T1-097 .gitignore: a .alespec-docs/ gitignore-olt, egyszer — újratelepítés után sem kétszer" {
+  install_ok --platform claude
+  [ -d "$PROJ/.alespec-docs" ]
+  [ "$(grep -cx '.alespec-docs/\*' "$PROJ/.gitignore")" = "1" ]
+  run "$INSTALL" --platform claude --path "$PROJ" --force
+  assert_status 0
+  [ "$(grep -cx '.alespec-docs/\*' "$PROJ/.gitignore")" = "1" ]
+}
+
 # @case T1-096 switches=--path platforms=claude
 @test "T1-096 history: a --path-os telepítés nem hozza létre és nem írja felül" {
   rm -f "$SRC/history"

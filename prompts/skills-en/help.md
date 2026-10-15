@@ -14,6 +14,7 @@ This is **not a phase** but a helper command: the developer working in the proje
 
 - **You write no file, change no status, start no phase** — you only read and answer. If the answer is a command, you give it in a form to copy; running it is the user's decision.
 - **Your sources are local:** the `.alespec-docs/` folder (the framework's user documentation, in the language of the project; the start file and the page index: `.alespec-docs/README.md`), the installed skills (`SKILL.md` files), the `conventions.md` of the project, the `.alespec-*/README.md` files, the folders of the cycles, the `--help` of the scripts and the installed version (`python3 <platform-scripts-mappa>/alespec-version.py`).
+- **If `.alespec-docs/` is missing** (for example in a fresh clone where the agent folder is committed but the documentation is gitignored — it is a product of the installation): say so at the **start** of the answer, and give what to do — reinstall the framework onto the project, from the framework's source folder: `./install.sh --platform <name> --path <project>` (on Windows `.\install.ps1 -Platform <name> -Path <project>`). Until then answer from the skills, `conventions.md` and the `--help` of the scripts, and point 3 of the answer (the local page of the topic) is left out: in its place stand the missing folder and the reinstall command.
 - **You read in a targeted way:** from the map below you pick the **one or two pages** that belong to the question, and from them only the section (`grep -n` for the title, then the range of lines). You do not load the whole documentation.
 - **If the documentation does not answer**, you say so, and you do not make up a rule — you name where you looked (page, section), and if the question points to a defect of the framework, you recommend the `/as-report-alespec-issue` command.
 
@@ -44,6 +45,6 @@ This is **not a phase** but a helper command: the developer working in the proje
 
 1. The answer briefly, by the documentation — if you quote a rule, with the page and the section of the source.
 2. **The exact next command** in a form to copy (if there is one).
-3. **The local page of the topic:** `.alespec-docs/<page>.md` (and the title of the section), so the developer can read it too.
+3. **The local page of the topic:** `.alespec-docs/<page>.md` (and the title of the section), so the developer can read it too — if the folder is missing, in its place the missing folder and the reinstall command.
 
 If the question is not about using the framework (a development task), say which command carries it: `/as-quick-flow input: …` or `/as-add-cycles`.

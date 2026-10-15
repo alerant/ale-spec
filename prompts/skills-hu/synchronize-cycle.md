@@ -35,9 +35,19 @@ Ez **nem fázis**, hanem segédparancs: **irányít és könyvel**, a fázisokat
 ```bash
 git fetch origin
 git log --oneline HEAD..origin/main
+git log --oneline HEAD..main
 ```
 
-_Remote nélkül `main`, `git fetch` nélkül; a `main` helyére a `conventions.md` `<field:f_main_branch>` mezője kerül. Nem üres kimenet → a fő branch előrébb jár._
+_Remote nélkül csak a második sor, `git fetch` nélkül; a `main` helyére a `conventions.md` `<field:f_main_branch>` mezője kerül. Bármelyik nem üres kimenet → a fő branch előrébb jár — a helyi fő ág is számít: egy másik ciklus PR nélkül beolvadhatott, és még nincs push-olva._
+
+**A behozás célja** (a lenti lépésekben `<cél>`):
+- remote nélkül a helyi `main`;
+- a helyi `main`, ha az `origin/main` az őse (`git merge-base --is-ancestor origin/main main` → `exit 0`): a helyi jár előrébb;
+- az `origin/main`, ha a helyi `main` az ő őse (`git merge-base --is-ancestor main origin/main` → `exit 0`);
+- ha egyik sem őse a másiknak, a kettő elágazott: **STOP** — előbb a fő ágat kell rendbe tenni, és utána futtasd újra ezt a skillt:
+  ```bash
+  git switch main && git pull
+  ```
 
 ---
 
@@ -62,12 +72,12 @@ _Remote nélkül `main`, `git fetch` nélkül; a `main` helyére a `conventions.
 2. **Mi változott a fő branch-en az elágazás óta** — a referenciapont a `main`, nem a bugfix-ág:
    ```bash
    git fetch origin
-   git diff --name-only "$(git merge-base HEAD origin/main)" origin/main
+   git diff --name-only "$(git merge-base HEAD <cél>)" <cél>
    ```
-   _(Remote nélkül `main`; a `main` helyére a `conventions.md` `<field:f_main_branch>` mezője kerül.)_
+   _(A `<cél>` a fenti *A behozás célja* szerint: `main` vagy `origin/main`; a `main` helyére a `conventions.md` `<field:f_main_branch>` mezője kerül.)_
 3. **A friss fő branch behozása — a push-állapot szerint, nem hardkódolt rebase-zel:**
-   - az ág **nincs pusholva, és nincs rá PR** (`git ls-remote --heads origin <a ciklus ága>` üres — **és `origin` nélkül is**: a remote nélküli ág nincs pusholva) → `git rebase origin/main`;
-   - az ág **pusholva van, vagy PR van rá** → `git merge origin/main` (egy pusholt ág átírása mások munkáját rontaná el).
+   - az ág **nincs pusholva, és nincs rá PR** (`git ls-remote --heads origin <a ciklus ága>` üres — **és `origin` nélkül is**: a remote nélküli ág nincs pusholva) → `git rebase <cél>`;
+   - az ág **pusholva van, vagy PR van rá** → `git merge <cél>` (egy pusholt ág átírása mások munkáját rontaná el).
    **A roadmap ütközése nem kérdés:** ha az ütköző fájlok között ott a `specs/roadmap.md`, előbb futtasd: `python3 <platform-scripts-mappa>/roadmap-merge.py --file specs/roadmap.md` — a script a git három változatából (közös ős, a ciklus ága, a fő branch) ciklus-szakaszonként fésül össze, és `git add`-olja az eredményt (rebase közben is; ott minden megálló commitnál újra, utána `git rebase --continue`). `exit 0` → a roadmap feloldva; `exit 1` → ugyanazt a szakaszt mindkét oldal érdemben átírta: STOP, a script megnevezi a szakaszt. A többi ütköző fájlra a szabály változatlan.
    A többi ütközésnél **ne találd ki a feloldást**: listázd az ütköző fájlokat, és nem egyértelmű esetben STOP, a felhasználó dönt.
 4. **A jelölő törlése — commitolva**, ettől kezdve a fázis-skillek nem állnak meg: <!-- INCLUDE:shared/commit-no-ask.md#commit-rule -->
@@ -105,7 +115,8 @@ python3 <platform-scripts-mappa>/cycle-status.py specs/cycle-NN-<cycle-name>
 
 | A ciklus helyzete | A következő lépés |
 |---|---|
-| **túl van az elemzésen** (van `analyze/analyze-report.md`, `PASS`-szal) | az **`05-analyze`** (`/as-analyze`): a terv a régi alapon ment át, az újraelemzés a friss alapon nézi meg. `PASS` után a ciklus ott folytatódik, ahol állt. Ha kimaradna, a `06` és a ciklusvég merge-ága (`09` / `09b`) észreveszi: az `analyze-report.md` `<field:f_analyzed_state>` mezője régebbi fő branch SHA-t mutat. |
+| **túl van a validáláson** (a `test-report/validate/` utolsó lezárt köre zöld teljes kör — a `07` lezárva; teljes flow-ban és quick-flow-ban is) | a **validálás** (`/as-validate`, quick-flow ciklusban `/as-validate-quick-flow`): a behozott kód változását a validálás méri, az újraelemzés (`/as-analyze`) elmarad. A teljes flow-ban utána `/as-doc-sync`, majd a ciklusvég. A PR nélküli ciklusvég (`/as-merge-deploy-test`) ugyanezt kéri: a fő ág-ellenőrzése (`pr-round.py fresh`) csak a mai fő ágon zölden validált ciklust enged tovább. |
+| **túl van az elemzésen** (van `analyze/analyze-report.md`, `PASS`-szal) | az **`05-analyze`** (`/as-analyze`): a terv a régi alapon ment át, az újraelemzés a friss alapon nézi meg. `PASS` után a ciklus ott folytatódik, ahol állt. Ha kimaradna, a `06` észreveszi (az `analyze-report.md` `<field:f_analyzed_state>` mezője régebbi fő branch SHA-t mutat), a PR nélküli ciklusvég pedig a saját fő ág-ellenőrzésével (`pr-round.py fresh`) megáll. |
 | **még a tervezésben tart** (`02`–`04`, elemzés még nem volt) | a **soron következő tervezési fázis**, a szokásos paranccsal — az elemzés úgyis a friss alapon fut majd. |
 | **quick-flow ciklus** (a mappa neve `cycle-NN_quick-flow_…`, nincs `plan.md`) | a **quick-flow folytatása** ott, ahol tartott (`/as-quick-flow input: @specs/<a ciklus mappája>`) — a záró ellenőrzései úgyis a friss alapon futnak. |
 

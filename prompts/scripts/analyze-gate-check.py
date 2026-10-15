@@ -142,7 +142,9 @@ Mit ellenőriz:
                                        mellett a terv vagy a `conventions.md`
                                        állandó készlete ad `dev-test` sort,
                                        vagy a `Telepítés` alszakasz indokkal
-                                       kimondja: `Dev-teszt: nincs — <indok>`
+                                       kimondja: `Dev-teszt: nincs — <indok>`;
+                                       a `dev-test` sor környezete nem lokális
+                                       (a telepített példány ellen fut)
   PH2 futtatható cella                 — a gépi tábla `Előfeltétel`, `Parancs`,
                                        `Takarítás` cellájában csak parancs áll,
                                        MINDEN soron (a `run-tests.py --lint`
@@ -2936,7 +2938,6 @@ def check_run_table_phase(plan_text, f, plan_only=False, conventions_path=None):
 
 LOCAL_HOST_RE = re.compile(r"\b(?:localhost|127\.0\.0\.1|0\.0\.0\.0|\[::1\])\b")
 REMOTE_URL_RE = re.compile(r"https?://([A-Za-z0-9.\-]+)(?::\d+)?")
-LOCAL_ENV_WORDS = {"lokális", "lokalis", "local", "localhost", "helyi", "—", "-", "n/a", "na"}
 EMPTY_CELL_VALUES = {"", "-", "–", "—", "n/a", "na", "nincs", "none"}
 
 
@@ -2945,8 +2946,10 @@ def is_empty_cell(value):
 
 
 def _env_is_local(value):
-    v = (value or "").strip().lower().strip("`*")
-    return bool(v) and all(w in LOCAL_ENV_WORDS for w in re.split(r"[,;/+ ]+", v) if w)
+    """A terv kapujának szabálya: az üres `Környezet` cella NEM lokális (a közös `doc_parsers`
+    függvény)."""
+    from doc_parsers import env_is_local
+    return env_is_local(value, empty_is_local=False)
 
 
 def _remote_hosts(text):
@@ -3216,6 +3219,23 @@ def check_dev_test_presence(plan_text, conventions_path, f):
         return
     f.add("PH3", "03b",
           ui("ag_ph3_nothing", v1="ready", v2=st('phase_dev_test'), where=where, v3=fld('f_dev_test'), v4=st('dev_test_none')))
+
+
+def check_dev_test_env(plan_text, f):
+    """A dev-teszt csak a telepített példány elleni teszt: a gépi tábla `dev-test` fázisú
+    sorának `Környezet` cellája nem lehet üres, és egyetlen szava sem lehet lokális (a közös
+    `doc_parsers.dev_test_env_local` szabálya — a futtató `--lint`-je ugyanezt méri)."""
+    from doc_parsers import dev_test_env_local, parse_matrix
+    for row in parse_matrix(plan_text, sec("machine_run_table")):
+        phases, ok, _legacy = _phase_set(row.get("fazis") or "")
+        raw = (row.get("fazis") or "").strip().lower()
+        if not ok or "dev-test" not in phases or raw in ("—", "-", "–"):
+            continue
+        bad = dev_test_env_local(row.get("kornyezet"))
+        if bad:
+            f.add("PH3", "03b", ui("ag_dev_test_local", kat=row.get("kategoria") or "?",
+                                   env=(row.get("kornyezet") or "").strip() or "—",
+                                   v1=", ".join(f"`{w}`" for w in bad), v2=st("phase_dev_test")))
 
 
 # ── EV12 — a plan kimondja a ciklusvég telepítését ──────────────────────────────
@@ -4556,6 +4576,7 @@ def main():
         check_remote_validate_order(plan_text, Path(args.conventions), f)
         check_deployment_subsection(plan_text, Path(args.conventions), f)
         check_dev_test_presence(plan_text, Path(args.conventions), f)
+        check_dev_test_env(plan_text, f)
         check_deploy_trial_row(plan_text, Path(args.conventions), f)
         check_smoke_config(plan_text, Path(args.conventions), Path(args.repo_root), f)
         check_test_ids(plan_text, f)

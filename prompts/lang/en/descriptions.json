@@ -9,7 +9,7 @@
   "as-implement": "alespec 06 — the implementation by tasks.md once the analysis is PASS: code, tests, a commit per task.",
   "as-validate": "alespec 07 — validation and code review in one self-fixing loop: tests, Sonar, static checks, the DoD gate.",
   "as-doc-sync": "alespec 08 — update docs-generated/ and the test expectation register after the validation, before the merge.",
-  "as-merge-deploy-test": "alespec 09 — the PR-less cycle end: bring in the main branch, bump the version, deploy and dev test, then merge.",
+  "as-merge-deploy-test": "alespec 09 — the PR-less cycle end: check the main branch, bump the version, deploy and dev test, then merge.",
   "as-create-pr": "alespec 09a — the first step of the PR cycle end: push the cycle branch and open the PR.",
   "as-merge": "alespec 09b — the second step of the PR cycle end: bring in the main branch, bump, validate the PR, merge.",
   "as-brainstorm": "alespec helper — exploratory ideation before the spec, into a work file, with alternatives; handed over to /as-add-cycles.",

@@ -171,12 +171,12 @@ The documentation is in sync with the implemented system, the consistency gate i
 /as-merge-deploy-test input: @specs/cycle-01-slugify
 ```
 
-In a project without PRs (this example) the cycle end brings in the fresh main branch, bumps the version (`0.1.0` → `0.2.0`), and merges after a confirmation; if a deployment is set up, before that it deploys to the test environment and runs a dev test. In a PR project two steps: `/as-create-pr`, then `/as-merge`.
+In a project without PRs (this example) the cycle end checks that the validation ran on today's main branch (if the main branch moved, it stops and gives the commands of the synchronisation and the re-validation), bumps the version (`0.1.0` → `0.2.0`), closes the roadmap entry on the cycle branch, and merges after a confirmation — with a secrets check before every commit; if a deployment is set up, before that it deploys to the test environment and runs a dev test. In a PR project two steps: `/as-create-pr`, then `/as-merge`.
 
 **Made:** `VERSION` `0.2.0`, a `✅` on the roadmap, the cycle on `main`.
 
 ```text
-The commit of the phase: `<sha>` — cycle-01: 09 - closing the roadmap
+The commit of the phase: `<sha>` — cycle-01: 09-merge - slugify
 The description of `/as-add-cycles`: https://…/docs/en/skills-and-agents.md#as-add-cycles
 Before starting the next step, be sure to run a `/clear` command to empty the context, then use this command:
 /as-add-cycles

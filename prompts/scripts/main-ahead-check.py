@@ -36,7 +36,8 @@ Az 5. lépés — előrébb jár-e a fő branch a ciklus ágánál:
 
 Miért kell: ha a fő branch a ciklus futása közben előrement (egy másik ciklus
 beolvadt), a ciklus terve és kódja a régi alapon készül tovább, és a különbség
-csak a ciklusvégen, a fő branch behozásakor derül ki. A script ezt a fázis
+csak a ciklusvégen derül ki (a PR-es ágon a fő branch behozásakor, a PR nélküli
+ágon a ciklusvég saját fő ág-ellenőrzésénél, `pr-round.py fresh`). A script ezt a fázis
 belépőjénél jelzi, és kiírja a szinkronizálás kimásolható parancsát.
 
 Használat:
@@ -115,7 +116,9 @@ SUSPENSION_EXEMPT = {"synchronize-cycle", "report-bug"}
 # A kivételek a skill normalizált nevével (`as-` és a fázisszám nélkül):
 EXEMPT = {
     "synchronize-cycle",                    # ő oldja fel
-    "merge", "merge-deploy-test",           # a ciklusvég maga hozza be
+    "merge",                                # a PR-es ciklusvég maga hozza be
+    "merge-deploy-test",                    # a PR nélküli ciklusvég nem hoz be: a saját
+                                            # `pr-round.py fresh`-ével méri, és a szinkronra küld
     "project-setup", "add-cycles",           # a branch-nyitó preflight méri
     "brainstorm", "report-bug", "export-doc", "run-tests", "help",  # cikluson kívül
     "small-change",                         # cikluson kívül, a fő branch-ről indul

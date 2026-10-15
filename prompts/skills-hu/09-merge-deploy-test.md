@@ -20,12 +20,14 @@ scripts:
   - "scripts/run-tests.py — a dev-teszt a plan gépi táblájából (--phase dev-test), quick-flow ciklusban a projekt-szintű táblából"
   - "scripts/report-gate-check.py — a dev-teszt riport-artefaktumai (TR3)"
   - "scripts/failed-validation.py — a dev-teszt hibaleírásának sorszáma és lezárása (--folder dev-test)"
-  - "scripts/pr-round.py — a dev-teszt javító hurkának ítélete (verdict --folder dev-test) és a ds22 hibaleírása (describe)"
+  - "scripts/pr-round.py — a fő ág ellenőrzése (fresh), a dev-teszt javító hurkának ítélete (verdict --folder dev-test) és a ds22 hibaleírása (describe)"
   - "scripts/ds22-gate-check.py — a generált dokumentáció kapuja a hurok javítása után"
   - "scripts/notify.py — értesítés bukásnál"
   - "scripts/cycle-status.py — a generált cycle-status.md (--write)"
   - "scripts/drift-check.py — a függő drift kapuja és a beépítés ellenőrzése"
   - "scripts/contract-guard.py — a gépi tábla helyben javított cellája tényleg mechanikus-e"
+  - "scripts/secrets-check.py — minden commit előtt: nincs követett titokfájl, privát kulcs; a dev-teszt bizonyítékában (--paths) nincs titoknak látszó sor"
+  - "scripts/roadmap-close.py — a ciklus lezárása a roadmapban (✅), a beolvasztás előtt, a ciklus ágán"
 shared:
   - "shared/drift.md"
   - "shared/list-format.md"
@@ -60,7 +62,7 @@ Ez a folyamat **9. fázisa (0–9)**: 0-init · 1-ciklusok · 2-spec · 3-plan �
 1.b **🔴 Topológia-kapu — ez az egyetlen kemény kikényszerítés ebben a családban.** A `## <sec:cv_review_and_merge>` szekció `PR submission` mezője dönt:
    - **`no`** → ez a helyes skill, folytasd.
    - **`yes`** → **STOP, hiba.** Ez a skill csak PR nélküli (osztatlan) üzemmódban használható: <!-- INCLUDE:lang/09-merge.md#pr-kotelezo --> Ne kerüld meg a PR-t — a `main`-re nyomott kód utólag nem vonható vissza, és a PR megkerülése **policy-sértés**, nem kényelmi kérdés.
-   - **`n/a` (No-VCS projekt, BD11)** → ebben a projektben a ciklus a `08-doc-sync` után lezárul: a merge-család egyetlen skillje sem fut. Jelezd; **a roadmap-lezárás előtt** léptesd a verziót: `python3 <platform-scripts-mappa>/version-bump.py specs/cycle-NN-<cycle-name> --no-vcs` (a helyi `VERSION`-ből lép, a ciklus mappájába írt `version-bump.json` nyom véd a kettős léptetés ellen; `exit 1`/`2` → STOP, mint a 2/b lépésben). Utána zárd le a roadmap-en a ciklust, és állj meg.
+   - **`n/a` (No-VCS projekt, BD11)** → ebben a projektben a ciklus a `08-doc-sync` után lezárul: a merge-család egyetlen skillje sem fut. Jelezd; **a roadmap-lezárás előtt** léptesd a verziót: `python3 <platform-scripts-mappa>/version-bump.py specs/cycle-NN-<cycle-name> --no-vcs` (a helyi `VERSION`-ből lép, a ciklus mappájába írt `version-bump.json` nyom véd a kettős léptetés ellen; `exit 1`/`2` → STOP, mint a 2. lépésben). Utána zárd le a roadmap-en a ciklust, és állj meg.
 
 2. **Munkafa-ellenőrzés:** futtasd `git status --short`. <!-- INCLUDE:shared/commit-no-ask.md#worktree-check --> A ciklus **saját feature branch-én** dolgozol; a fő branch-re váltás majd a Merge lépésben, felhasználói megerősítés után történik (RD8) — itt ne válts.
 
@@ -83,19 +85,19 @@ Ez a folyamat **9. fázisa (0–9)**: 0-init · 1-ciklusok · 2-spec · 3-plan �
 
 4. **Review-kapu (RV1):** a `validate-gate-check.py specs/cycle-NN-<cycle-name> --review-only` `exit 0`-t ad: a validálási riport utolsó lezárt köre teljes kör, a review-ja megvan (`test-report/validate/round-NN/code-review.md`), és a kör „<sec:round_findings>” táblájában nincs nyitott `<status:must_fix>`. Ha nem így van, a 07 review-kapuja nem zárult le — **STOP**, térj vissza a `07` fázishoz. **Ne merge-elj review nélkül**, és ne futtasd le itt a review-t „gyorsan": az a 07 dolga, a saját javító hurkával és leállási korlátaival.
 
-5. **Doc-sync kapu (csak a teljes flow-ban):** a `08-doc-sync` fázisnak le kellett futnia a validált kódra. Ellenőrizd, hogy a ciklus `doc-sync-plan.md`-je létezik-e, nincs benne elvégzetlen `[ ]` tétel, nincs nyitott `doc-sync-questions.md` kérdés, és a DS22 kapu zöld volt. Ha ez nem igaz, térj vissza a `08-doc-sync` fázishoz.
+5. **Doc-sync kapu (csak a teljes flow-ban):** a `08-doc-sync` fázisnak le kellett futnia a validált kódra. Ellenőrizd, hogy a ciklus `doc-sync-plan.md`-je létezik-e, nincs benne elvégzetlen `[ ]` tétel, nincs nyitott `doc-sync-questions.md` kérdés, és a DS22 kapu zöld volt. Ha ez nem igaz, térj vissza a `08-doc-sync` fázishoz. **Merge előtti doc-sync ellenőrzés (DS23.2):** hogy a `08` lezáró commitja óta nem változott kód, azt az 1. lépés gépileg méri (kódváltozásnál a validálás, utána a doc-sync parancsát adja) — itt kódot nem nézel. A `08-doc-sync` és a `07` review-kapuja független kapuk: az as-reviewer kizárólag kód-tételeket ad, a generált dokumentáció helyességét a `08` DS22 kapuja biztosítja. **Tilos** itt bármilyen kód-findingot gyártani vagy a doc-syncet review-vá alakítani.
 
 ---
 
 ## Feladatod
 
-A ciklus lezárása **öt lépésben, kötött sorrendben**:
+A ciklus lezárása **három lépésben, kötött sorrendben**:
 
-1. **Merge előtti doc-sync ellenőrzés** (DS23.2) — változott-e kód a `08` óta (quick-flow ciklusban kimarad: ott nincs doc-sync).
-2. **Integrációs frissítés:** a fő branch **behozása a ciklus ágába** (rebase vagy merge, W2/RM5), utána a **verzió-léptetés** (`version-bump.py`).
-3. **Deploy a teszt-környezetre és dev-teszt** — csak ha a `conventions.md`-ben van deploy-szekció: megerősítés → deploy → health-check → dev-teszt → bizonyíték a `test-report/dev-test/` mappába; bukáskor **javító hurok** (a validáló skill a `dev-test/` mappába), utána újra deploy és dev-teszt.
-4. **Beolvasztás** kötelező felhasználói megerősítés után (RD8), majd **a ciklus ágának törlése**. <!-- INCLUDE:shared/commit-no-ask.md#commit-rule -->
-5. **Roadmap-lezárás** és a generált `cycle-status.md`.
+1. **A fő ág ellenőrzése** (1. szakasz) — egyetlen hívás: `pr-round.py fresh`. A fő ágat ez a skill **nem hozza be**: ha nem mozdult (vagy a behozása után zöld validálás futott), tovább, újratesztelés nélkül; ha mozdult, **STOP** a szinkron és a validálás parancsával.
+2. **Verzió-léptetés és deploy a dev-környezetre a ciklus ágáról** (2–3/c szakasz) — a léptetés (`version-bump.py`), utána, ha a `conventions.md`-ben van deploy-szekció: megerősítés → deploy → health-check.
+3. **Dev-teszt és beolvasztás** (3/d–5. szakasz) — a dev-teszt (csak a telepített példány elleni teszt) a `test-report/dev-test/` mappába; bukáskor **javító hurok** (a validáló skill a `dev-test/` mappába), utána újra deploy és dev-teszt; zölden a **beolvasztás** kötelező felhasználói megerősítés után (RD8) — előtte, a ciklus ágán a roadmap-lezárás és a generált `cycle-status.md` —, majd **a ciklus ágának törlése**. <!-- INCLUDE:shared/commit-no-ask.md#commit-rule -->
+
+> **🔴 Minden commit előtt titok-próba** (a léptetés, a dev-teszt bizonyítéka, a bukás commitja, a roadmap-lezárás, a beolvasztás): `python3 <platform-scripts-mappa>/secrets-check.py` — a dev-teszt bizonyítékát hordozó commit előtt `--paths specs/cycle-NN-<cycle-name>/test-report/dev-test`-tel, mert a `deploy.log` a deploy-eszköz teljes kimenete, és hordozhat tokent vagy jelszót. `exit 1` → **STOP, commit nélkül**, a kimenet teendőjével: egy titoknak látszó sor a bizonyítékban (a kimenet `fájl:sor` listája) → a sort kitakarod (például a `deploy.log`-ban), utána újra a commit; követett titokfájl vagy privát kulcs → a kimenetben álló út. A kivétel-lista itt nem segít: az csak a követett privát kulcsra hat.
 
 > **🔴 A sorrend nem felcserélhető.** A deploy és a dev-teszt a beolvasztás **előtt** fut, a ciklus ágáról. Ha fordítva tennénk, a bukás pillanatában a `main`-en már ott állna a ciklus teljes diffje, és a javítás visszavezetése egy **második** beolvasztás lenne. Így viszont bukásnál a `main` **érintetlen**, a teszt-környezet visszaáll az előző verzióra, a javítás a ciklus ágán megy, és a beolvasztás egyszer történik.
 
@@ -103,64 +105,30 @@ A ciklus lezárása **öt lépésben, kötött sorrendben**:
 
 ---
 
-## 1. Merge előtti doc-sync ellenőrzés (DS23.2)
+## 1. A fő ág ellenőrzése — a ciklus ága a mai fő ágon validált-e
 
-_Quick-flow ciklusban ez a lépés kimarad — ugorj a 2. lépésre._
-
-A `08-doc-sync` és a `07` review-kapuja **független kapuk**. Az as-reviewer kizárólag kód-tételeket ad (körönként, `test-report/validate/round-NN/code-review.md`); a generált dokumentáció helyességét a `08-doc-sync` saját DS22 kapuja biztosítja.
-
-1. **Változott-e kód a `08-doc-sync` lezáró commitja óta?**
-   ```bash
-   BASE=$(git log --format=%H -1 --grep="^cycle-NN: 08-doc-sync")
-   git diff --name-only "$BASE" HEAD
-   ```
-   - Ha **nem** (üres lista, vagy csak `specs/` alatti útvonalak), nincs teendő.
-   - Ha **igen**, indítsd újra a `08-doc-sync`-et a végső kódra:
-     ```text
-     /as-doc-sync input: @specs/cycle-NN-<cycle-name>
-     ```
-2. Várd meg, amíg a `08-doc-sync` DS22 kapuja zöld, nincs nyitott `doc-sync-questions.md` kérdés, és a `doc-sync-plan.md` minden tétele pipált.
-3. A doc-sync lefutása után térj vissza ide.
-
-**Tilos** itt bármilyen kód-findingot gyártani vagy a doc-syncet review-vá alakítani: kód → a `07` review-kapuja; doksi → `doc-sync-plan.md` / `doc-sync-questions.md` + DS22 kapu.
-
----
-
-## 2. Integrációs frissítés — a fő branch behozása a ciklus ágába (W2 / RM5)
-
-A `07` zöld tesztjei és a `08` doksija **azon az alapon** készültek, ahonnan a ciklus ága elágazott. Ha a fő branch időközben előrement, a beolvasztás egy **soha nem tesztelt kombinációt** hozna létre:
-
-```bash
-git fetch origin
-git log --oneline HEAD..origin/main
-```
-
-_Remote nélküli (csak lokális) repóban az `origin/main` helyett a lokális `main`-nel dolgozz, `git fetch` nélkül. A `main` helyére a `conventions.md` `## <sec:cv_git_conventions>` **<field:f_main_branch>** mezője kerül._
-
-_A parancsban **szándékosan nincs `$( )` behelyettesítés**: a `HEAD..origin/main` ugyanazt a commit-halmazt adja, mint a `merge-base`-es alak, viszont több CLI (pl. Antigravity/Gemini) a parancs-behelyettesítést biztonsági okból nem engedi allowlistelni — az ilyen sor minden futásnál engedélyt kérne._
-
-- **Üres lista → a fő branch NEM ment előre.** Nincs mit behozni: a `07` pontosan ezt a kódot mérte. Folytasd a 2/b lépéssel.
-  - _(Kereszt-ellenőrzés: az `analyze-report.md` **<field:f_analyzed_state>** mezőjének fő branch SHA-ja is ezt mutatja-e — ha nem, az `05` egy régebbi alapon zárult, és a lenti újravalidálási szabály érvényes.)_
-- **Nem üres → be kell hozni a fő branch-et a ciklus ágába:**
-
-1. **Behozás** (ugyanaz a mechanika, mint az `05` BR1 lépése). A választás nem ízlés kérdése:
-   - a branch **nincs pusholva** (`git rev-parse --verify origin/feature/cycle-NN-<cycle-name>` hibát ad) → `git rebase origin/main` (lineáris előzmény; a `cycle-NN: <fázis>` commit-üzenetek megmaradnak, tehát a `git log --grep` alapú keresések működnek),
-   - a branch **pusholva van** → `git merge origin/main` a ciklus ágba (a rebase force-push-t igényelne).
-   - Ütközés esetén a lenti *Merge conflict kezelése* szabályai érvényesek — a generált doksit (`docs-generated/`) és a `specs/test-conventions.md`-t **ne** kézzel oldd fel: azokat a `08` újrafuttatása állítja helyre.
-2. **Újravalidálás a behozott alap szerint.** A behozás ELŐTT jegyezd fel a ciklus ágának csúcsát (`PRE=$(git rev-parse HEAD)`), utána nézd meg, mi jött be: `git diff --name-only "$PRE" HEAD`. A találatok jellege szerint:
-   - **forráskód vagy teszt változott** → **STOP**, vissza a `07`-re a friss alapon (`/as-validate`, quick-flow ciklusban `/as-validate-quick-flow`). Ezen az úton nincs merge előtti tesztkör, ezért a friss alappal egyesített kódot a helyi validálásnak kell lemérnie; a PASS-a után térj vissza ide.
-   - **csak `docs-generated/`, `conventions.md` vagy `specs/test-conventions.md` változott** → **STOP**, vissza a `08`-ra. Zöld DS22 kapu után térj vissza ide.
-   - **csak más ciklusok `specs/cycle-MM-*/` mappái változtak** → nincs teendő, folytasd a 2/b lépéssel.
-
-**Ne kérj engedélyt a behozásra külön** (a ciklus saját ágán dolgozol, ez nem destruktív) — de a `07`/`08` visszairányítást **mindig jelezd**, mert az fázisváltás.
-
-**Az ág kimondva — a bizonyíték-sor.** Egy sorban rögzíted, melyik ág futott: `nem mozdult` (üres lista) · `csak más ciklusok` (a behozott tartománnyal: `<PRE>..<HEAD>`) · `visszaküldve a 07-re` / `visszaküldve a 08-ra` (a behozott tartománnyal). A `nem mozdult` és a `csak más ciklusok` sora a deploy naplójába (`deploy-log.md`, a *Fő ág-ellenőrzés* rész, ha van deploy) és a záró üzenetbe kerül; a visszaküldés **STOP** a deploy előtt (`deploy-log.md` ilyenkor nem készül), ezért annak sora — a behozott tartománnyal és a paranccsal — a STOP-üzenetbe. Így utólag is látszik, a dev-teszt és a beolvasztás milyen alapon futott.
-
-## 2/b. Verzió-léptetés — a deploy ELŐTT
-
-A ciklus pontosan **egy** verziót termel. A léptetés a fő branch behozása **után**, a deploy **előtt** történik — így a teszt-környezetre az a verzió kerül, ami landol, és a csomag címkéje a léptetett `VERSION`. **Egyetlen script-hívás**:
+A `07` zöld tesztjei és a `08` doksija **azon az alapon** készültek, ahonnan a ciklus ága nőtt. Ha a fő ág időközben előrement, a beolvasztás egy **soha nem tesztelt kombinációt** hozna létre. **Ez a skill a fő ágat nem hozza be** — csak megméri, egyetlen hívással:
 
 <!-- INCLUDE:shared/python-cmd.md -->
+
+```bash
+python3 <platform-scripts-mappa>/pr-round.py fresh specs/cycle-NN-<cycle-name>
+```
+
+A script a fő ág nevét a `conventions.md` `## <sec:cv_git_conventions>` **<field:f_main_branch>** mezőjéből veszi; ha van `origin`, maga futtatja a `git fetch`-et, és a helyi meg a távoli fő ág csúcsát is nézi (remote nélkül csak a helyit). A mérés: a `test-report/validate/` utolsó lezárt köre zöld teljes kör, tiszta munkafán futott, a commitja tartalmazza a fő ág mai csúcsát, és azóta nem változott kód — teljes flow-ban a ciklus utolsó `08-doc-sync` commitja óta (a `specs/` és a `docs-generated/` nem számít).
+
+- **`exit 0`** → a fő ág nem mozdult, vagy a behozása után zöld validálás futott: tovább a 2. lépéssel, **újratesztelés nélkül**. A kimenet `OK:` sorát jegyezd meg: a deploy naplójába (*Fő ág-ellenőrzés*) és a záró üzenetbe kerül.
+- **`exit 1`** → **STOP**: a léptetés, a deploy és a beolvasztás nem fut, a `main` és a ciklus ága érintetlen. A kimenet megnevezi az okot és a teendőt, a pontos parancsokkal, sorrendben — a fő ág előrement és nincs behozva: `/as-synchronize-cycle`, utána `/as-validate` (quick-flow ciklusban `/as-validate-quick-flow`), teljes flow-ban `/as-doc-sync`, utána újra ez a skill; be van hozva, de utána nincs zöld teljes kör, vagy azóta kód változott: ugyanez a szinkron nélkül. Írd ki szó szerint, a kimenet sorait behelyettesítve:
+<!-- INCLUDE:lang/09-merge.md#fo-ag-stop -->
+- **`exit 2`** → a fetch hibája vagy használati hiba: **STOP** a kiírt okkal — nincs csendes visszaesés a helyi fő ágra.
+
+**Ne hozd be kézzel a fő ágat** (`git rebase` / `git merge` a fő ágra), és ne kerüld meg a megállást: a behozás a szinkron dolga, a behozott kód mérése a validálásé — ez a skill csak a mai fő ágon zölden validált ciklust engedi tovább.
+
+**Folytatásnál az 1. és a 2. lépés kimarad.** Ha a ciklus mappájában `version-bump.json` áll, a léptetés már commitolva van: egy megszakadt ciklusvég után futsz újra (például a dev-teszt javító hurka után). Az ellenőrzés a léptetés előtt zöld volt; a léptetés és a hurok javításai a ciklusvég saját változásai, ezeket a dev-teszt méri — folytasd a 3. lépéssel. (A *Megállás* visszaállítja a léptetést és törli a nyomot: a kézi út után az ellenőrzés újra fut.)
+
+## 2. Verzió-léptetés — a deploy ELŐTT
+
+A ciklus pontosan **egy** verziót termel. A léptetés a fő ág ellenőrzése **után**, a deploy **előtt** történik — így a teszt-környezetre az a verzió kerül, ami landol, és a csomag címkéje a léptetett `VERSION`. **Egyetlen script-hívás**:
 
 ```bash
 python3 <platform-scripts-mappa>/version-bump.py specs/cycle-NN-<cycle-name> --base origin/main
@@ -171,6 +139,7 @@ _Remote nélküli repóban `--base main`; a `main` helyére a `<field:f_main_bra
 - **A cél mindig a `main` `VERSION`-jéből számolódik, nem a munkafáéból** — ezért az újrafuttatás (pl. egy dev-teszt javítása után) sosem léptet kétszer. A lépés-típus: a `plan.md` (quick-flow ciklusban a `spec-plan.md`) **<field:f_version_step>** mezőjének `major` értéke → `MAJOR`; a ciklusnév `bugfix-for-NN` tagje → `PATCH`; egyébként `MINOR`.
 - **`exit 0`** → a `VERSION` és a `conventions.md` `## <sec:cv_versioning>` szekciójának **<field:f_version_sync_command>** által módosított fájlok a munkafában vannak; a kimenet `CHANGED` sorai sorolják fel őket, a ciklus mappájába írt `version-bump.json` nyommal együtt. **Commitold most, a ciklus ágára** — így a deploy egy commitolt állapotot telepít, és a deploy naplója ennek a commitnak az azonosítóját rögzíti:
   ```bash
+  python3 <platform-scripts-mappa>/secrets-check.py
   git add VERSION specs/cycle-NN-<cycle-name>/version-bump.json <a CHANGED sorok fájljai>
   git commit -m "cycle-NN: 09 - verzió <X.Y.Z>"
   ```
@@ -252,7 +221,8 @@ _Ha a mező hiányzik, a dev-teszt nem tudja, mit futtasson: **STOP**, és kérd
 - **`exit 0`** → a dev-teszt zöld, a `results.json` és a riport-artefaktumok a `test-report/dev-test/` mappában.
 - **`exit 1`** → bukás → *A dev-teszt bukása* szakasz.
 - **`<ui:mk_note_ph1>` sor „nincs mit futtatni"** → sem a plan táblájának, sem a projekt-tábla állandó készletének nincs `<status:phase_dev_test>` sora, miközben a projektben van deploy (ha csak a ciklus saját sora hiányzik, az állandó készlet fut, és ez rendben van). Nézd meg a `plan.md` `<sec:plan_deployment>` alszakaszát: **ha indokkal kimondja** — `**<field:f_dev_test>:** <status:dev_test_none> — <indok>` —, a dev-teszt bizonyítéka a health-check: írd a deploy naplójába a dev-teszt helyére ezt a sort (az indokkal), és folytasd a 3/e lépéssel. **Ha hallgat** (se sor, se kimondott `<status:dev_test_none>`, vagy indok nélküli), az a terv tartalmi hiánya: a `plan.md`-t **nem írod**, és nem kérdezed meg a felhasználót, mit írj bele — *A dev-teszt bukása* jön, a hibaleírásban `06` javasolt fázissal (a `06` a saját szabálya szerint `<status:drift_reason_missed>` driftet nyit, a felhasználó jóváhagyásával).
-- **`exit 3`** → a tábla **cella- vagy helyőrző-hibás** (a szkript kiírja a sort és a mezőt). Ez a terv **mechanikus** hibája, nem kód-bug, és nem visz vissza tervezési fázisba: **helyben javítod**, kérdés nélkül, abban a táblában, amelyből a sor jött (a `plan.md` gépi táblája; quick-flow ciklusban és az állandó készlet sorainál a `conventions.md` projekt-szintű táblája) — csak a hibás cella változik, a sor többi oszlopa nem. Utána `run-tests.py <ugyanaz a tábla> --lint`, és ha a `plan.md`-t javítottad, `python3 <platform-scripts-mappa>/contract-guard.py specs/cycle-NN-<cycle-name>`. Zöld lint és `VERDICT: CLEAN` → a dev-teszt újra fut (a deploy nem ismétlődik), a javítás a ciklusvég commitjába kerül. Ha a javításhoz a sor más oszlopa is változna, vagy a `contract-guard.py` tartalmi változást jelez → a javítást visszaállítod, és *A dev-teszt bukása* jön (a terv tartalmi hiánya, `06`).
+- **`exit 3` `<ui:mk_devtest_local>` sorral** → egy kiválasztott kategória környezete lokális: **a dev-teszt csak a telepített példány elleni tesztet futtathat.** Ez **nem cellahiba** — az alábbi helyben javítás erre a sorra **nem** vonatkozik —, hanem a terv döntése: **STOP** — a teszt-környezetet és a léptetést úgy állítod vissza, mint a *Megállás*-nál (*A dev-teszt bukása* szakasz 2. pontjának `--deploy-failure` hívása, utána a `version-bump.py … --restore`, commit a ciklus ágára), hibaleírás nélkül —, és tedd a felhasználó elé a két utat: (a) a kategória a telepített példány ellen fut (nem lokális `<field:f_environment>`, a parancs célja a cél-host); (b) a kategória kikerül a dev-tesztből — quick-flow ciklusban a `spec-plan.md` **<field:f_dev_test_categories>** mezőjéből, teljes flow-ban a sor `Fázis`-ából. A választás a terv változása, nem mechanikus javítás; a terv a saját útján változik (teljes flow-ban drift a `06`-on át), utána ez a skill újra fut.
+- **`exit 3`** (más sorral) → a tábla **cella- vagy helyőrző-hibás** (a szkript kiírja a sort és a mezőt). Ez a terv **mechanikus** hibája, nem kód-bug, és nem visz vissza tervezési fázisba: **helyben javítod**, kérdés nélkül, abban a táblában, amelyből a sor jött (a `plan.md` gépi táblája; quick-flow ciklusban és az állandó készlet sorainál a `conventions.md` projekt-szintű táblája) — csak a hibás cella változik, a sor többi oszlopa nem. Utána `run-tests.py <ugyanaz a tábla> --lint`, és ha a `plan.md`-t javítottad, `python3 <platform-scripts-mappa>/contract-guard.py specs/cycle-NN-<cycle-name>`. Zöld lint és `VERDICT: CLEAN` → a dev-teszt újra fut (a deploy nem ismétlődik), a javítás a ciklusvég commitjába kerül. Ha a javításhoz a sor más oszlopa is változna, vagy a `contract-guard.py` tartalmi változást jelez → a javítást visszaállítod, és *A dev-teszt bukása* jön (a terv tartalmi hiánya, `06`).
 - **`exit 4`** → **környezet-hiba**: egy cella `${…}` változója sehol nincs beállítva — a változót kell beállítani (környezet vagy a projekt `.alespec-secrets/` mappája), nem a tervet —, vagy egy nem-lokálisnak deklarált kategória lokális célra mutat. Ha a parancs célpontja téves, és a már deklarált `<field:f_environment>` javára feloldható, az mechanikus, mint az `exit 3`. Különben *A dev-teszt bukása*, javasolt fázis nélkül.
 - **`exit 2`** → nincs gépi tábla: konfigurációs hiány → *A dev-teszt bukása*, javasolt fázis nélkül.
 
@@ -270,6 +240,7 @@ Zöld dev-teszt után (ha a deploy nem maradt ki) **a sikeres deploy nyoma** a `
 
 ```bash
 python3 <platform-scripts-mappa>/run-tests.py --conventions conventions.md --deploy-success <X.Y.Z>
+python3 <platform-scripts-mappa>/secrets-check.py --paths specs/cycle-NN-<cycle-name>/test-report/dev-test
 git add .alespec-env/deploy.env specs/cycle-NN-<cycle-name>/test-report/dev-test
 git commit -m "cycle-NN: 09 - dev-teszt zöld, deploy <X.Y.Z>"
 ```
@@ -312,7 +283,7 @@ A bukás **nem visszanyitás**, hanem a még nyitott ciklus folytatása — és 
 
 ### Megállás — a hurok kimerült, nem javítható, vagy környezeti hiba
 
-1. **A verzió-léptetés visszaállítása** — a léptetés commitolva volt (2/b), a script a léptetés előtti állapotra állítja vissza a fájlokat a munkafában és az indexben:
+1. **A verzió-léptetés visszaállítása** — a léptetés commitolva volt (2. lépés), a script a léptetés előtti állapotra állítja vissza a fájlokat a munkafában és az indexben:
    ```bash
    python3 <platform-scripts-mappa>/version-bump.py specs/cycle-NN-<cycle-name> --restore
    ```
@@ -324,9 +295,11 @@ A bukás **nem visszanyitás**, hanem a még nyitott ciklus folytatása — és 
    <!-- INCLUDE:lang/07-validate.md#failed-validation-sablon -->
 
    A leírás előtt az okot ellenőrzöd (a `Kiváltó ok` és az `Ellenőrzés módja` mező — a diagnosztika `deploy-snapshot.md`-je: mit kapott a telepített példány; kereséssel: olvassa-e a kód a konfiguráció kulcsát), az előzmény oka nem öröklődik; utána a kapu: `python3 <platform-scripts-mappa>/failed-validation.py check specs/cycle-NN-<cycle-name>/test-report/dev-test/failed-validation-NN.md` (`exit 1` → javítsd a hiányzó elemet).
-3. **Commit a ciklus ágára** — a bizonyíték, a visszaállított léptetés és a hibaleírás együtt; a `main` érintetlen:
+3. **Commit a ciklus ágára** — a bizonyíték, a visszaállított léptetés, a hibaleírás és a generált `cycle-status.md` együtt; a `main` érintetlen:
    ```bash
-   git add specs/cycle-NN-<cycle-name>/test-report/dev-test VERSION <a 2/b lépés CHANGED sorainak fájljai>
+   python3 <platform-scripts-mappa>/cycle-status.py specs/cycle-NN-<cycle-name> --write
+   python3 <platform-scripts-mappa>/secrets-check.py --paths specs/cycle-NN-<cycle-name>/test-report/dev-test
+   git add specs/cycle-NN-<cycle-name>/test-report/dev-test specs/cycle-NN-<cycle-name>/cycle-status.md VERSION <a 2. lépés CHANGED sorainak fájljai>
    git commit -m "cycle-NN: 09 - dev-teszt bukott (failed-validation-NN)"
    ```
 4. **Értesítés:**
@@ -336,10 +309,10 @@ A bukás **nem visszanyitás**, hanem a még nyitott ciklus folytatása — és 
      --body "<a bukás oka> — test-report/dev-test/failed-validation-NN.md"
    ```
    Ha a `Notification channel` `none`, ez a lépés kimarad.
-5. **A folytatás a felhasználó szeme elé:** regeneráld a `cycle-status.md`-t (5. lépés 2. pont), írd ki szó szerint ezt az üzenetet, és állj meg:
+5. **A folytatás a felhasználó szeme elé:** írd ki szó szerint ezt az üzenetet, és állj meg:
    <!-- INCLUDE:lang/09-merge.md#dev-teszt-bukas-uzenet -->
 
-A kézi út (a fogadó fázis a hibaleírással újra lefut, a lánc onnan a szokásos úton tér vissza ide: `07` → `08` → ez a skill, a 2. lépéstől) **csak a megállás után** jön: a léptetés újraszámolódik, a deploy és a dev-teszt újra fut, és zöld dev-teszt után a 3/e lépés lezárja a hibaleírást. Ha a bukás **nem ehhez a ciklushoz tartozik** (másik ciklus regressziója, környezeti hiba), a leírás nem javasol fázist: a döntés emberi (új ciklus indulhat rá, `/as-add-cycles`).
+A kézi út (a fogadó fázis a hibaleírással újra lefut, a lánc onnan a szokásos úton tér vissza ide: `07` → `08` → ez a skill, az 1. lépéstől) **csak a megállás után** jön: a léptetés újraszámolódik, a deploy és a dev-teszt újra fut, és zöld dev-teszt után a 3/e lépés lezárja a hibaleírást. Ha a bukás **nem ehhez a ciklushoz tartozik** (másik ciklus regressziója, környezeti hiba), a leírás nem javasol fázist: a döntés emberi (új ciklus indulhat rá, `/as-add-cycles`).
 
 ---
 
@@ -361,9 +334,19 @@ Ne lépj tovább a megerősítés előtt.
 
 Megerősítés után:
 ```bash
-# 0. A dev-teszt bizonyítékának commitja a ciklus ágára (ha volt dev-teszt; a léptetés a 2/b-ben már commitolva)
-git add specs/cycle-NN-<cycle-name>/test-report
-git commit -m "cycle-NN: 09 - dev-teszt bizonyíték, verzió <X.Y.Z>"   # a bizonyíték így a merge-commit része (PE1)
+# 0. A munkafa: a léptetés (2. lépés) és a dev-teszt bizonyítéka (3/e) már commitolva. CSAK HA A MUNKAFA
+#    NEM TISZTA (például a 3/d helyben javított cellája), egy commit a ciklus ágára — előtte a titok-próba:
+python3 <platform-scripts-mappa>/secrets-check.py --paths specs/cycle-NN-<cycle-name>/test-report
+git add <a javított fájlok> && git commit -m "cycle-NN: 09 - a ciklusvég javításai"   # csak ha nem tiszta
+
+# 0/b. A roadmap-lezárás és a generált cycle-status — a beolvasztás ELŐTT, a ciklus ágán (a merge így a
+#      lezárt roadmapot hozza; a fő ágra nem kerül külön lezáró commit). `roadmap-close.py` exit 1 → STOP:
+#      nincs a ciklusnak címsora a roadmapban, ne találgass.
+python3 <platform-scripts-mappa>/roadmap-close.py specs/cycle-NN-<cycle-name>
+python3 <platform-scripts-mappa>/cycle-status.py specs/cycle-NN-<cycle-name> --write
+python3 <platform-scripts-mappa>/secrets-check.py
+git add specs/roadmap.md specs/cycle-NN-<cycle-name>/cycle-status.md specs/cycle-NN-<cycle-name>/ale-spec.version
+git commit -m "cycle-NN: 09 - roadmap lezárás, cycle-status"
 
 # 1. Válts át a fő branch-re (a conventions.md `## <sec:cv_git_conventions>`
 #    <field:f_main_branch> mezője, ill. a `## <sec:cv_merge_strategy>` PR target — alapból `main`)
@@ -373,6 +356,7 @@ git switch main
 #      a plan célkitűzése (quick-flow ciklusban a spec-plan.md-ből).
 #   squash — egy commit a fő branch-en, a ciklus ágának commitjai nélkül:
 git merge --squash feature/cycle-NN-<cycle-name>
+python3 <platform-scripts-mappa>/secrets-check.py
 git commit -m "cycle-NN: 09-merge - <cím>" -m "<cél és megközelítés a plan.md-ből>"
 #   merge commit — két szülős merge commit, a ciklus ágának commitjaival:
 git merge --no-ff feature/cycle-NN-<cycle-name> -m "cycle-NN: 09-merge - <cím>" -m "<cél és megközelítés a plan.md-ből>"
@@ -401,17 +385,10 @@ Ha a merge során ütközés (merge conflict) lép fel:
 
 ---
 
-## 5. Roadmap, cycle-status és lezárás
+## 5. Záró üzenet
 
-**A ciklust PR nélkül a zöld dev-teszt és a merge zárja** (deploy-szekció nélkül a merge): a beolvasztás után a ciklus **lezárható**.
+**A ciklust PR nélkül a zöld dev-teszt és a merge zárja** (deploy-szekció nélkül a merge): a roadmap-lezárás és a `cycle-status.md` a beolvasztás előtt, a ciklus ágán már megtörtént (4. lépés, 0/b), a merge a lezárt roadmapot hozta. A `cycle-status.md` **generált fájl, nem kézzel írt**: rendering a bizonyítékból, sosem forrás — kapu soha nem olvassa.
 
-1. **Roadmap:** jelöld a ciklust lezártként a `specs/roadmap.md`-ben (`✅` / `(kész)`), és commitold.
-2. **Generált ciklus-státusz:**
-   ```bash
-   python3 <platform-scripts-mappa>/cycle-status.py specs/cycle-NN-<cycle-name> --write
-   ```
-   A `cycle-status.md` **generált fájl, nem kézzel írt**: rendering a bizonyítékból, sosem forrás — kapu soha nem olvassa. Commitold a roadmap-frissítéssel együtt — a ciklus mappájának `ale-spec.version` fájljával is, ha a fázis írta (különben commitolatlan marad a lezárt ciklusban).
-3. Jelezd a felhasználónak a ciklus lezárását és a következő ciklus indító promptját:
-   **Hibajavító ciklusnál** (a név `bugfix-for-MM` tagje) nézd meg a `bugfix-01/bug-report.md` **<field:f_suspended_cycle>** mezőjét: ha egy felfüggesztett ciklust nevez meg, a záró üzenetben mondd ki a visszatérést is — `git switch <a felfüggesztett ág>`, majd `/as-synchronize-cycle input: @specs/<a felfüggesztett ciklus>` (a jelölője addig minden fázis-skillt megállít).
+Jelezd a felhasználónak a ciklus lezárását és a következő ciklus indító promptját. **Hibajavító ciklusnál** (a név `bugfix-for-MM` tagje) nézd meg a `bugfix-01/bug-report.md` **<field:f_suspended_cycle>** mezőjét: ha egy felfüggesztett ciklust nevez meg, a záró üzenetben mondd ki a visszatérést is — `git switch <a felfüggesztett ág>`, majd `/as-synchronize-cycle input: @specs/<a felfüggesztett ciklus>` (a jelölője addig minden fázis-skillt megállít).
 
 <!-- INCLUDE:lang/09-merge.md#zaro-uzenet -->

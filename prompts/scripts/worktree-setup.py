@@ -75,6 +75,10 @@ AGENT_PATHS = [
     # párhuzamos ciklus worktree-jéből hiányozna. Csak `SDD mode: centralized`
     # projektben létezik — ahol nincs, ott ez a sor nem csinál semmit.
     ".ci",          # CI-belépők (ci-run-skill.sh, …)
+    # A felhasználói dokumentáció: a telepítés terméke, gitignore-olt (minden telepítés
+    # újraírja), tehát egy párhuzamos ciklus worktree-jéből ugyanígy hiányozna — az
+    # `/as-help` innen olvas.
+    ".alespec-docs",  # a telepített dokumentáció
     "CLAUDE.md",
     "AGENTS.md",
     "GEMINI.md",

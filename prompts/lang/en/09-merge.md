@@ -12,7 +12,7 @@
 > *"Validation and review are clean (07), the doc-sync gate is green. I am ready to merge according to the `<provider>` strategy (`feature/cycle-NN-<cycle-name>` → `<target branch>`). May I proceed?"*
 
 <!-- ANCHOR:zaro-uzenet -->
-> *"Validation and code review succeeded in 07, the doc-sync gate is green, and I closed the cycle according to the Merge strategy in `conventions.md` (`<local merge: squash | merge commit | rebase — by the Merge type` / `PR created>`). The cycle closed successfully, and it produced version `<X.Y.Z>` (`VERSION`). The main-branch check: `<not moved | only other cycles — <PRE>..<HEAD>>`."*
+> *"Validation and code review succeeded in 07, the doc-sync gate is green, and I closed the cycle according to the Merge strategy in `conventions.md` (`<local merge: squash | merge commit | rebase — by the Merge type` / `PR created>`). The cycle closed successfully, and it produced version `<X.Y.Z>` (`VERSION`). The main-branch check (`pr-round.py fresh`): `<the OK line of its output>`."*
 
 Then the output of `phase-close.py`, **verbatim** — the script chooses the next step from the roadmap (is there a next, still open cycle):
 
@@ -68,7 +68,7 @@ _If the script cannot run, the tail by hand, in the same order — ONE command a
 
 ## Main-branch check
 
-- **Branch:** `<not moved | only other cycles — <PRE>..<HEAD>>` _(bringing in the main branch before the deploy; sending back to 07 / 08 is a stop, then this log is not made)_
+- **Result:** `<the OK line of the pr-round.py fresh output>` _(the cycle branch is validated on today's main branch; this step does not bring in the main branch — if it moved, a stop with the synchronisation and validation commands, then this log is not made)_
 
 ## Health check
 
@@ -81,6 +81,14 @@ _If the script cannot run, the tail by hand, in the same order — ONE command a
 - **Command:** `<the rollback command>`
 - **Result:** `<back on the previous version / the rollback failed too: …>`
 ```
+
+<!-- ANCHOR:fo-ag-stop -->
+> **[CYCLE END · stopped · the main branch]**
+> *"The cycle end stopped before the deploy and the merge: <the STOP line of pr-round.py fresh, verbatim>. `main` is untouched, nothing changed on the cycle branch. To do, in this order — a `/clear` before each:"*
+> ```
+> <the commands of the pr-round.py fresh output, in order, verbatim>
+> ```
+> *The synchronisation brings in the fresh main branch, the validation measures the brought-in code (in the full flow the doc sync then updates the documentation), and the rerun of the cycle end starts with the same check: only a cycle validated green on today's main branch goes on to the deploy and the merge."*
 
 <!-- ANCHOR:dev-teszt-bukas-uzenet -->
 > **[DEV TEST · failed · `<the cause in one word: deploy / health check / test / report gate>`]**

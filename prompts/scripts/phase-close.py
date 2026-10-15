@@ -337,6 +337,17 @@ def effort_line(command):
     return None if nxt == closed else ui("pc_restart_effort", model=model, effort=nxt)
 
 
+def validated(cycle):
+    """A ciklus túl van a validáláson: a `test-report/validate/` utolsó lezárt köre zöld teljes kör."""
+    import round_report as rr
+    try:
+        text = rr.report_path(cycle, "validate").read_text(encoding="utf-8")
+    except OSError:
+        return False
+    closed = rr.closed_rounds(text)
+    return bool(closed) and closed[-1]["type"] == "full" and "pass" in closed[-1]["result"]
+
+
 def emit(links, command, link_key, note_key=None, note_args=None, extra=None, reminder=None):
     out = [commit_line()]
     label = f"`{command.split()[0]}`" if command else link_key
@@ -443,9 +454,16 @@ def main():
         bug = unincorporated_bug(c)
         is_full, _phases, _done = phase_states(c)
         if not is_full:
+            if validated(c):
+                return emit(links, f"/as-validate-quick-flow input: @{c}", "as-validate-quick-flow",
+                            extra=ui("pc_sync_validated_note_qf"))
             return emit(links, f"/as-quick-flow input: @{c}", "main-ahead")
         if bug is not None:
             return emit(links, f"/as-write-spec input: @{c}", "bugfix-route")
+        if validated(c):
+            # a validált ciklus: a behozott kódot a validálás méri, az újraelemzés elmarad
+            return emit(links, f"/as-validate input: @{c}", "as-validate",
+                        extra=ui("pc_sync_validated_note"))
         if (Path(c) / "analyze" / "analyze-report.md").is_file():
             return emit(links, f"/as-analyze input: @{c}", "main-ahead")
         cmd, _key = first_open_phase_next(c)

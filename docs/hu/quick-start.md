@@ -171,12 +171,12 @@ A dokumentáció szinkronban van a megvalósult rendszerrel, a konzisztencia-kap
 /as-merge-deploy-test input: @specs/cycle-01-slugify
 ```
 
-PR nélküli projektben (ez a példa) a ciklusvég behozza a friss fő branch-et, lépteti a verziót (`0.1.0` → `0.2.0`), és megerősítés után beolvaszt; ha be van állítva telepítés, előtte telepít a teszt-környezetre, és dev-tesztet futtat. PR-es projektben két lépés: `/as-create-pr`, majd `/as-merge`.
+PR nélküli projektben (ez a példa) a ciklusvég ellenőrzi, hogy a validálás a mai fő ágon futott (ha a fő ág mozdult, megáll, és a szinkron meg az újravalidálás parancsát adja), lépteti a verziót (`0.1.0` → `0.2.0`), a ciklus ágán lezárja a roadmapot, és megerősítés után beolvaszt — minden commit előtt titok-próbával; ha be van állítva telepítés, előtte telepít a teszt-környezetre, és dev-tesztet futtat. PR-es projektben két lépés: `/as-create-pr`, majd `/as-merge`.
 
 **Keletkezik:** `VERSION` `0.2.0`, a roadmapon `✅`, a ciklus a `main`-en.
 
 ```text
-A fázis commitja: `<sha>` — cycle-01: 09 - roadmap-lezárás
+A fázis commitja: `<sha>` — cycle-01: 09-merge - slugify
 A(z) `/as-add-cycles` leírása: https://…/docs/hu/skills-and-agents.md#as-add-cycles
 Az új lépés megkezdése előtt mindenképpen futtass egy `/clear` parancsot a kontextus kiürítéséhez, majd használd ezt a parancsot:
 /as-add-cycles
