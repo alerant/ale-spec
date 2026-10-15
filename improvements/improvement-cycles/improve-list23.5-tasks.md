@@ -40,6 +40,6 @@
 
 ## D. Beolvasztás
 
-- [ ] merge a `main`-be, `chore: improvement-status`
+- [x] merge a `main`-be, `chore: improvement-status`
 - [ ] az issue #9 zárása (`completed`, a merge-SHA-val; az `in-progress` le)
 - [ ] release-döntés
