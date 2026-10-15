@@ -139,6 +139,97 @@ def _mac_format_3(ctx):
     return done(ctx, problems)
 
 
+# ── conventions-check — a kötött értékű mezők ────────────────────────────────
+
+MS = ("## Merge stratégia\n\n- **Szolgáltató:** {provider}\n- **Merge típusa:** {merge}\n"
+      "_a ciklus ága a történetben is látsszon_\n\n")
+
+
+def bound_conventions(merge="merge commit", provider="Lokális (nincs PR)", **kw):
+    """A minta-`conventions.md` a `## Merge stratégia` szakasszal (a kötött mezők közül a
+    `Szolgáltató` és a `Merge típusa`)."""
+    return conventions(**kw) + MS.format(provider=provider, merge=merge)
+
+
+def _cc_values(ctx):
+    """`values`: a tiszta fájl `exit 0`; a farok `exit 1` a hellyel, a javaslattal és a
+    paranccsal; az ismeretlen érték javaslat nélkül; a `Szolgáltató` mindkét nyelvi lokális
+    értéke és a `Skip PR validation if unchanged: n/a` tiszta; az `SDD mode: n/a` hiba; a
+    `HTTPS mindenhol` ismeretlen szava hiba, a `nem — <indok>` alakja nem; `conventions.md`
+    nélkül `exit 2`."""
+    problems = []
+    root = project(ctx, bound_conventions(skip="n/a"))
+    expect(script(ctx, "conventions-check.py", "values", cwd=root), 0, "rendben",
+           problems=problems, label="tiszta")
+    for provider in ("Local (no PR)", "GitHub"):
+        (root / "conventions.md").write_text(bound_conventions(provider=provider), encoding="utf-8")
+        expect(script(ctx, "conventions-check.py", "values", cwd=root), 0, problems=problems,
+               label=f"Szolgáltató: {provider}")
+    (root / "conventions.md").write_text(
+        bound_conventions(merge="merge commit, hogy a ciklus ága a történetben is látsszon"), encoding="utf-8")
+    line = next(i for i, l in enumerate((root / "conventions.md").read_text().splitlines(), 1)
+                if "Merge típusa" in l)
+    expect(script(ctx, "conventions-check.py", "values", cwd=root), 1, f"conventions.md:{line}",
+           "Merge típusa", "csak `merge commit` kerüljön", "/as-project-setup review-and-merge",
+           problems=problems, label="farok")
+    (root / "conventions.md").write_text(bound_conventions(merge="fast-forward"), encoding="utf-8")
+    r = script(ctx, "conventions-check.py", "values", cwd=root)
+    expect(r, 1, "`fast-forward`", "válaszd az egyiket", problems=problems, label="ismeretlen")
+    if "kerüljön" in (r.stdout or ""):
+        problems.append("ismeretlen: javaslat nem állhat")
+    sdd = bound_conventions().replace("**SDD mode:** isolated", "**SDD mode:** n/a")
+    (root / "conventions.md").write_text(sdd, encoding="utf-8")
+    expect(script(ctx, "conventions-check.py", "values", cwd=root), 1, "SDD mode",
+           problems=problems, label="SDD mode: n/a")
+    (root / "conventions.md").write_text(bound_conventions(https="talán"), encoding="utf-8")
+    expect(script(ctx, "conventions-check.py", "values", cwd=root), 1, "HTTPS mindenhol", "/as-project-setup https",
+           problems=problems, label="HTTPS ismeretlen")
+    (root / "conventions.md").write_text(bound_conventions(https="nem — csak helyi próba"), encoding="utf-8")
+    expect(script(ctx, "conventions-check.py", "values", cwd=root), 0, problems=problems,
+           label="HTTPS nem — indok")
+    (root / "conventions.md").unlink()
+    expect(script(ctx, "conventions-check.py", "values", cwd=root), 2, "conventions.md",
+           problems=problems, label="nincs fájl")
+    return done(ctx, problems)
+
+
+def _cc_json(ctx):
+    """`values --json`: ugyanazok a tételek gépi alakban (mező, talált, megengedett, javaslat, parancs)."""
+    problems = []
+    root = project(ctx, bound_conventions(merge="merge commit (közvetlen)", https="talán"))
+    r = script(ctx, "conventions-check.py", "values", "--json", cwd=root)
+    expect(r, 1, problems=problems, label="json")
+    try:
+        data = json.loads(r.stdout)
+        keys = sorted(e["key"] for e in data["errors"])
+        if keys != ["https-everywhere", "merge-type"]:
+            problems.append(f"json: a tételek {keys}")
+        mt = next(e for e in data["errors"] if e["key"] == "merge-type")
+        if mt["suggestion"] != "merge commit" or "squash" not in mt["allowed"] or \
+                "review-and-merge" not in mt["command"]:
+            problems.append(f"json: a merge-type tétele {mt}")
+    except (ValueError, KeyError, StopIteration) as exc:
+        problems.append(f"json: nem olvasható ({exc}) — {r.stdout[-200:]}")
+    return done(ctx, problems)
+
+
+def _cc_get(ctx):
+    """`get merge-type`: tiszta értékre a normalizált érték (`exit 0`), farkosra `exit 1`;
+    ismeretlen kulcsra `exit 2`."""
+    problems = []
+    root = project(ctx, bound_conventions(merge="`Merge Commit`"))
+    r = script(ctx, "conventions-check.py", "get", "merge-type", cwd=root)
+    expect(r, 0, problems=problems, label="get tiszta")
+    if r.stdout.strip() != "merge commit":
+        problems.append(f"get tiszta: a kimenet {r.stdout.strip()!r}")
+    (root / "conventions.md").write_text(bound_conventions(merge="merge commit, hogy x"), encoding="utf-8")
+    expect(script(ctx, "conventions-check.py", "get", "merge-type", cwd=root), 1, "merge commit",
+           problems=problems, label="get farok")
+    expect(script(ctx, "conventions-check.py", "get", "nincs-ilyen", cwd=root), 2, "merge-type",
+           problems=problems, label="get ismeretlen kulcs")
+    return done(ctx, problems)
+
+
 # ── report-gate-check — a riport-tábla a futtatási kategóriákhoz kötve ──────
 
 RG_HEAD = ("## Teszt-riportolás\n\n**Riport-generálás kötelező:** igen\n**Artefaktum-útvonal alapja:** kör-mappa\n"
@@ -2903,12 +2994,15 @@ CASES = [
     ("analyze-gate-check/ev5-local-tag", _ag_ev5_local_tag),
     ("analyze-gate-check/ti1-reference", _ag_ti1_reference),
     ("cycle-status/send-back", _cs_send_back),
+    ("conventions-check/values", _cc_values),
+    ("conventions-check/json", _cc_json),
+    ("conventions-check/get", _cc_get),
 ]
 
 
 # A `T0/completeness` ezek esetét kéri számon (a script neve = az eset első tagja).
 REQUIRED_SCRIPT_CASES = ("main-ahead-check", "git-preflight", "cycle-open", "phase-commit", "round-log",
-                         "small-change-check", "list-format-check")
+                         "small-change-check", "list-format-check", "conventions-check")
 
 
 def cases():

@@ -28,7 +28,7 @@
 ## C. Végrehajtás
 
 - [x] `P1` — a közös lista és ellenőrző (`doc_parsers.BOUND_FIELDS`, `bound_field_errors`; a sablon felmérése) — (`E1`)
-- [ ] `P2` — `conventions-check.py` (`values`, `--json`, `get`) + T0-esetek — (`E1`, `E2`)
+- [x] `P2` — `conventions-check.py` (`values`, `--json`, `get`) + T0-esetek — (`E1`, `E2`)
 - [ ] `P3` — a belépő (`main-ahead-check.py` `values_gate`, `--format-only`) + T0-esetek, a `CE-PRE` esete — (`E3`, `E4`)
 - [ ] `P6a` — a 24 kiinduló állapot gépi átírása és az `after-00` `conventions-check.py` gate-je (közvetlenül a `P3` után) — (`E6`)
 - [ ] `P4` — a `00` (új lezáró pont, a `frissítés` tétele) és a sablon (csak az érték) — (`E18`)

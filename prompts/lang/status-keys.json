@@ -2728,7 +2728,16 @@
       "dp_bound_bad_suggest": "`conventions.md:{line}` — a `## {v2}` szakasz `{v1}` mezőjének értéke nem megengedett: `{found}` (megengedett: {allowed}). Javaslat: a mezőbe csak `{suggestion}` kerüljön, a többi szöveg a mező alatti külön sorba; parancs: `{cmd}`",
       "dp_bound_bad": "`conventions.md:{line}` — a `## {v2}` szakasz `{v1}` mezőjének értéke nem megengedett: `{found}` (megengedett: {allowed}). Javaslat: válaszd az egyiket; parancs: `{cmd}`",
       "cc_no_conventions": "nincs `conventions.md` ({path}) — a projekt beállítása: `/as-project-setup`",
-      "cc_field_missing": "a `## {v2}` szakasz `{v1}` mezője hiányzik vagy nincs kitöltve; parancs: `{cmd}`"
+      "cc_field_missing": "a `## {v2}` szakasz `{v1}` mezője hiányzik vagy nincs kitöltve; parancs: `{cmd}`",
+      "cc_values_ok": "a `conventions.md` kötött mezői rendben ({n} mező mérve)",
+      "cc_values_bad": "a `conventions.md` {n} kötött mezőjének értéke nem megengedett — a mezőben csak az érték állhat, a megjegyzés a mező alatti külön sorba kerül:",
+      "cc_unknown_key": "ismeretlen mező-kulcs: `{key}` — a kulcsok: {keys}",
+      "cc_h_desc": "A conventions.md kötött értékű mezőinek ellenőrzése (values) és olvasása (get).",
+      "cc_h_values": "a teljes fájl kötött mezői: 0 = rendben, 1 = hibás érték, 2 = nincs conventions.md",
+      "cc_h_get": "egy kötött mező normalizált értéke (0), vagy a hiba sora (1)",
+      "cc_h_key": "a mező kulcsa (például merge-type)",
+      "cc_h_conventions": "a conventions.md útja (alap: a git gyökér, git nélkül a munkakönyvtár)",
+      "cc_h_json": "gépi kimenet (JSON)"
     }
   },
   "en": {
@@ -5460,7 +5469,16 @@
       "dp_bound_bad_suggest": "`conventions.md:{line}` — the value of the `{v1}` field of the `## {v2}` section is not allowed: `{found}` (allowed: {allowed}). Recommendation: only `{suggestion}` goes into the field, the rest of the text into a separate line below the field; command: `{cmd}`",
       "dp_bound_bad": "`conventions.md:{line}` — the value of the `{v1}` field of the `## {v2}` section is not allowed: `{found}` (allowed: {allowed}). Recommendation: choose one of them; command: `{cmd}`",
       "cc_no_conventions": "there is no `conventions.md` ({path}) — the project setup: `/as-project-setup`",
-      "cc_field_missing": "the `{v1}` field of the `## {v2}` section is missing or not filled in; command: `{cmd}`"
+      "cc_field_missing": "the `{v1}` field of the `## {v2}` section is missing or not filled in; command: `{cmd}`",
+      "cc_values_ok": "the bound fields of `conventions.md` are fine ({n} fields measured)",
+      "cc_values_bad": "the value of {n} bound field(s) of `conventions.md` is not allowed — only the value may stand in the field, a comment goes into a separate line below the field:",
+      "cc_unknown_key": "unknown field key: `{key}` — the keys: {keys}",
+      "cc_h_desc": "Checks (values) and reads (get) the bound-value fields of conventions.md.",
+      "cc_h_values": "the bound fields of the whole file: 0 = fine, 1 = bad value, 2 = no conventions.md",
+      "cc_h_get": "the normalized value of one bound field (0), or the error line (1)",
+      "cc_h_key": "the key of the field (for example merge-type)",
+      "cc_h_conventions": "the path of conventions.md (default: the git root, without git the working directory)",
+      "cc_h_json": "machine output (JSON)"
     }
   }
 }
