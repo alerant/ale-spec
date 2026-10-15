@@ -298,7 +298,7 @@ def ci_agent_model(models):
         return ""
     if model in ("pro", "flash", "auto"):
         print(f"Error: a models.json `antigravity.ci_agent.model` értéke tier ('{model}'), "
-              "nem az `agy` CLI-modellazonosítója (pl. gemini-3.1-pro-high; lásd: agy models).")
+              "nem az `agy` CLI-modellazonosítója (pl. gemini-3.8-flash-medium; lásd: agy models).")
         sys.exit(1)
     return model
 

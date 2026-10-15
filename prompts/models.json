@@ -33,13 +33,15 @@
       "_model_values": [
         "A KÖZPONTOSÍTOTT CI FŐ ÁGENSE (`.ci/ci-run-skill.sh`, `agy -p … --model <érték>`).",
         "ÉRTÉKKÉSZLET — itt NEM tier, hanem az `agy` CLI-modellazonosítója (az `agy models` első oszlopa),",
-        "  pl. gemini-3.1-pro-high | gemini-3.1-pro-low | gemini-3.8-flash-high",
+        "  pl. gemini-3.8-flash-medium (az alap) | gemini-3.8-flash-high | gemini-3.1-pro-high (Pro, választható)",
         "  @inherit → nincs `--model`: a CLI alapértelmezése fut (a hitelesítéstől függ).",
         "A gondolkodási szintet az azonosító hordozza (-high / -medium / -low).",
+        "Miért Flash az alap: a CI-validálás sok rövid modell-körből áll — a futásidő a körök száma ×",
+        "  a válaszidő, és a Pro egy-egy válasza percekig tarthat. A Pro választható, ha a minőség kell.",
         "Kulccsal (GEMINI_API_KEY) csak Gemini-modellek érhetők el; ingyenes kulccsal a Pro nem fut.",
         "A telepítő beégeti a CI-ágba — változtatás után telepíts újra."
       ],
-      "model": "gemini-3.1-pro-high"
+      "model": "gemini-3.8-flash-medium"
     },
     "deep_reasoning_agent": {
       "model": "pro",
