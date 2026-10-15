@@ -104,6 +104,8 @@ CHAIN = [
     Step(skill="08-doc-sync", state="after-07", answers="08-doc-sync", produces="after-08",
          checks=[file("docs-generated/system-overview.md"), file("docs-generated/architecture.md"),
                  grep("docs-generated/system-overview.md", r"textkit|slugify"),
+                 # a PR nélküli ciklusvég kiindulása: a validálás a mai fő ágon áll
+                 gate("pr-round.py", "fresh", "{cycle}"),
                  commit(r"08-doc-sync"), CLEAN]),
     Step(skill="09-merge-deploy-test", state="after-08", answers="09-merge-deploy-test", produces="after-09",
          checks=[branch(r"main"), grep("VERSION", r"^0\.2\.0$"),

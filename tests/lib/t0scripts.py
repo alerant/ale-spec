@@ -258,6 +258,218 @@ def _rg_old_table(ctx):
     return done(ctx, problems)
 
 
+# ── pr-round fresh — a PR nélküli ciklusvég fő ág-ellenőrzése ────────────────
+
+FR_CYCLE = "specs/cycle-01-x"
+FR_REPORT = "# Validálási riport\n\n## Kör 1 — 2026-10-15 10:00 — teljes kör — PASS\n\nzöld\n"
+
+
+def _fr_repo(ctx, quick=False, remote=False, doc_sync=True, plan="**Telepítést érint:** nem — könyvtár\n"):
+    """A ciklus ága egy zöld validálási körrel (a kör commitja a `06` utolsó commitja), a `07`
+    commitjával és — teljes flow-ban — a `08` commitjával (`docs-generated/`, `README.md`)."""
+    files = {"src/a.py": "A = 1\n", "README.md": "# x\n"}
+    root = project(ctx, conventions(), cycle="cycle-01-x", files=files, remote=remote,
+                   branch="feature/cycle-01-x")
+    c = root / FR_CYCLE
+    if not quick:
+        (c / "plan.md").write_text("# Terv\n\n" + plan, encoding="utf-8")
+    (root / "src" / "a.py").write_text("A = 2\n", encoding="utf-8")
+    git(root, "add", "-A")
+    git(root, "commit", "-q", "-m", "cycle-01: 06-implement - done")
+    sha = git(root, "rev-parse", "HEAD").stdout.strip()
+    v = c / "test-report" / "validate"
+    (v / "round-01").mkdir(parents=True)
+    (v / "validation-report.md").write_text(FR_REPORT, encoding="utf-8")
+    (v / "round-01" / "results.json").write_text(json.dumps({"commit": sha, "dirty": False, "results": [
+        {"kategoria": "unit", "status": "PASS"}]}), encoding="utf-8")
+    git(root, "add", "-A")
+    git(root, "commit", "-q", "-m", "cycle-01: 07-validate")
+    if not quick and doc_sync:
+        (root / "docs-generated").mkdir()
+        (root / "docs-generated" / "system-overview.md").write_text("# x\n", encoding="utf-8")
+        (root / "README.md").write_text("# x — slugify\n", encoding="utf-8")
+        (c / "doc-sync-plan.md").write_text("# terv\n", encoding="utf-8")
+        git(root, "add", "-A")
+        git(root, "commit", "-q", "-m", "cycle-01: 08-doc-sync")
+    return root
+
+
+def _fr(ctx, root):
+    return script(ctx, "pr-round.py", "fresh", FR_CYCLE, cwd=root)
+
+
+def _fr_commit(root, rel, text, msg, branch=None):
+    if branch:
+        git(root, "switch", "-q", branch)
+    p = root / rel
+    p.parent.mkdir(parents=True, exist_ok=True)
+    p.write_text(text, encoding="utf-8")
+    git(root, "add", "-A")
+    git(root, "commit", "-q", "-m", msg)
+
+
+def _fr_not_moved(ctx):
+    """A fő ág nem mozdult; a `07` köre után csak a `08` írt (`README.md`, `docs-generated/`), utána
+    csak a `specs/` változott → `exit 0`. Remote nélkül csak a helyi fő ág számít."""
+    root = _fr_repo(ctx)
+    problems = []
+    expect(_fr(ctx, root), 0, "OK:", "main = ", problems=problems, label="nem mozdult")
+    _fr_commit(root, "specs/roadmap.md", "# r\n", "cycle-01: roadmap")
+    expect(_fr(ctx, root), 0, "OK:", problems=problems, label="csak specs/ változott")
+    return done(ctx, problems)
+
+
+def _fr_sandbox_free(ctx):
+    """Telepítést érintő ciklus `sandbox` sor nélkül: a `fresh` nem kéri a próba-telepítést → `exit 0`
+    (a `skip` ugyanitt futtatná a PR körét)."""
+    root = _fr_repo(ctx, plan="**Telepítést érint:** igen — a deploy/ változik\n")
+    problems = []
+    expect(_fr(ctx, root), 0, "OK:", problems=problems, label="sandbox nélkül")
+    r = script(ctx, "pr-round.py", "skip", FR_CYCLE, "--base", "main", cwd=root)
+    expect(r, 1, "RUN:", problems=problems, label="a skip ugyanitt")
+    return done(ctx, problems)
+
+
+def _fr_code_after(ctx):
+    """A `08` lezárása után kódváltozás → `exit 1`, a validálás parancsával; a `08` commitjával
+    bekerült kódfájl (a `08` fájljain kívül) → `exit 1`."""
+    root = _fr_repo(ctx)
+    _fr_commit(root, "src/a.py", "A = 3\n", "kézi javítás")
+    problems = []
+    r = _fr(ctx, root)
+    expect(r, 1, "STOP:", "/as-validate input: @specs/cycle-01-x", "/as-doc-sync input: @specs/cycle-01-x",
+           "/as-merge-deploy-test input: @specs/cycle-01-x", problems=problems, label="kód a 08 után")
+    if "/as-synchronize-cycle" in r.stdout:
+        problems.append("kód a 08 után: a kimenet a szinkront is kéri")
+    shutil.rmtree(root)
+    root = _fr_repo(ctx, doc_sync=False)
+    (root / "docs-generated").mkdir()
+    (root / "docs-generated" / "x.md").write_text("# x\n", encoding="utf-8")
+    _fr_commit(root, "src/b.py", "B = 1\n", "cycle-01: 08-doc-sync")
+    expect(_fr(ctx, root), 1, "src/b.py", "/as-validate input:", problems=problems, label="kód a 08 commitjában")
+    return done(ctx, problems)
+
+
+def _fr_main_ahead(ctx):
+    """A fő ág előrement, nincs behozva → `exit 1` a szinkron, a validálás és a doc-sync parancsával;
+    behozva (merge), de nincs utána zöld kör → `exit 1` a validálás parancsával, szinkron nélkül;
+    a szinkron rebase-e után (a kör commitja nincs az ágon) → `exit 1` a validálás parancsával."""
+    root = _fr_repo(ctx)
+    _fr_commit(root, "src/m.py", "M = 1\n", "más ciklus", branch="main")
+    git(root, "switch", "-q", "feature/cycle-01-x")
+    problems = []
+    expect(_fr(ctx, root), 1, "/as-synchronize-cycle input: @specs/cycle-01-x", "/as-validate input:",
+           "/as-doc-sync input:", problems=problems, label="előrement, nincs behozva")
+    git(root, "branch", "-q", "rebased")
+    git(root, "merge", "-q", "--no-edit", "main")
+    r = _fr(ctx, root)
+    expect(r, 1, "/as-validate input: @specs/cycle-01-x", "main", problems=problems, label="behozva, nincs új kör")
+    if "/as-synchronize-cycle" in r.stdout:
+        problems.append("behozva: a kimenet a szinkront kéri")
+    git(root, "switch", "-q", "rebased")
+    git(root, "rebase", "-q", "main")
+    r = _fr(ctx, root)
+    expect(r, 1, "/as-validate input:", problems=problems, label="rebase után")
+    if "/as-synchronize-cycle" in r.stdout:
+        problems.append("rebase után: a kimenet a szinkront kéri")
+    return done(ctx, problems)
+
+
+def _fr_local_ahead(ctx):
+    """A helyi fő ág egy commit-tal előrébb jár az `origin`-nál (egy másik ciklus PR nélkül
+    beolvadt, nincs push-olva); a kör commitja csak az `origin` csúcsát tartalmazza → `exit 1` a
+    szinkron parancsával. Push után, a helyi fő ág behozása nélkül is ugyanez."""
+    root = _fr_repo(ctx, remote=True)
+    problems = []
+    expect(_fr(ctx, root), 0, "origin/main = ", problems=problems, label="remote, nem mozdult")
+    _fr_commit(root, "src/m.py", "M = 1\n", "más ciklus", branch="main")
+    git(root, "switch", "-q", "feature/cycle-01-x")
+    expect(_fr(ctx, root), 1, "/as-synchronize-cycle", "main", problems=problems, label="a helyi fő ág előrébb")
+    return done(ctx, problems)
+
+
+def _fr_fetch_failed(ctx):
+    """Elérhetetlen `origin`: a `fresh` `exit 2`, a fetch hibájának okával — nincs csendes
+    visszaesés a helyi fő ágra."""
+    root = _fr_repo(ctx)
+    git(root, "remote", "add", "origin", str(ctx.workdir / "nincs-ilyen.git"))
+    problems = []
+    expect(_fr(ctx, root), 2, "git fetch origin main", problems=problems, label="elérhetetlen origin")
+    return done(ctx, problems)
+
+
+def _fr_quick_flow(ctx):
+    """Quick-flow ciklus (nincs `plan.md`, nincs `08`): a kör commitjától mér; kódváltozásnál a
+    `/as-validate-quick-flow` parancs, doc-sync nélkül."""
+    root = _fr_repo(ctx, quick=True)
+    problems = []
+    expect(_fr(ctx, root), 0, "OK:", problems=problems, label="quick-flow, nem mozdult")
+    _fr_commit(root, "src/a.py", "A = 9\n", "kézi javítás")
+    r = _fr(ctx, root)
+    expect(r, 1, "/as-validate-quick-flow input: @specs/cycle-01-x", problems=problems, label="quick-flow, kód")
+    if "/as-doc-sync" in r.stdout:
+        problems.append("quick-flow: a kimenet a doc-syncet kéri")
+    return done(ctx, problems)
+
+
+def _vg_start(ctx, root):
+    return script(ctx, "validate-gate-check.py", FR_CYCLE, "--stage", "start", "--folder", "validate",
+                  "--conventions", "conventions.md", cwd=root)
+
+
+def _vg_revalidate(ctx):
+    """A `07` belépője a validált (`Kész`) ciklusra: a szinkron után (a fő ág behozva, a kör
+    commitja nincs az ágon) `exit 0`; a `fresh` zöldje mellett `exit 1` (nincs ok); be nem hozott
+    fő ágnál `exit 1` a szinkron parancsával; elérhetetlen `origin` mellett `exit 1` a fetch
+    hibájának okával (nincs csendes elfogadás)."""
+    def repo():
+        if (ctx.workdir / "proj").exists():
+            shutil.rmtree(ctx.workdir / "proj")
+        root = _fr_repo(ctx)
+        (root / FR_CYCLE / "spec.md").write_text("# Spec\n\n**Státusz:** Kész\n\n- [x] DoD-01 — kész\n",
+                                                 encoding="utf-8")
+        _fr_commit(root, f"{FR_CYCLE}/tasks.md", "# Taskok\n\n**Státusz:** Kész\n\n- [x] T001 kész\n",
+                   "cycle-01: tasks")
+        return root
+    problems = []
+    root = repo()
+    expect(_vg_start(ctx, root), 1, "nincs ok az újra-validálásra", problems=problems, label="Kész, fresh zöld")
+    _fr_commit(root, "src/m.py", "M = 1\n", "más ciklus", branch="main")
+    git(root, "switch", "-q", "feature/cycle-01-x")
+    expect(_vg_start(ctx, root), 1, "/as-synchronize-cycle input: @specs/cycle-01-x", problems=problems,
+           label="Kész, nincs behozva")
+    git(root, "rebase", "-q", "main")
+    expect(_vg_start(ctx, root), 0, "újra-validálása elfogadva", problems=problems, label="Kész, a szinkron után")
+    root = repo()
+    git(root, "remote", "add", "origin", str(ctx.workdir / "nincs-ilyen.git"))
+    expect(_vg_start(ctx, root), 1, "git fetch origin main", problems=problems, label="Kész, elérhetetlen origin")
+    return done(ctx, problems)
+
+
+def _pcl_sync_validated(ctx):
+    """A szinkron átadása egy validált ciklusnál (a `validate/` zöld teljes kör): teljes flow-ban
+    az `/as-validate`, quick-flow-ban az `/as-validate-quick-flow` — nem az `/as-analyze`."""
+    problems = []
+    for quick, want in ((False, "/as-validate input: @specs/cycle-01-x"),
+                        (True, "/as-validate-quick-flow input: @specs/cycle-01-x")):
+        if (ctx.workdir / "proj").exists():
+            shutil.rmtree(ctx.workdir / "proj")
+        root = _fr_repo(ctx, quick=quick)
+        if quick:
+            (root / FR_CYCLE / "spec-plan.md").write_text("# Spec\n\n**Státusz:** Kész\n", encoding="utf-8")
+        else:
+            (root / FR_CYCLE / "analyze").mkdir(exist_ok=True)
+            (root / FR_CYCLE / "analyze" / "analyze-report.md").write_text("# Analízis\n\n**Státusz:** PASS\n",
+                                                                          encoding="utf-8")
+        r = script(ctx, "phase-close.py", "--phase", "synchronize-cycle", "--result", "pass",
+                   "--cycle", FR_CYCLE, cwd=root)
+        label = "quick-flow" if quick else "teljes flow"
+        expect(r, 0, want, problems=problems, label=label)
+        if "/as-analyze" in (r.stdout or "") or "/as-quick-flow input" in (r.stdout or ""):
+            problems.append(f"{label}: a validált ciklus újraelemzésre / a quick-flow elejére ment")
+    return done(ctx, problems)
+
+
 # ── sonar_common — a két Sonar-mező és a futás effektív módja ────────────────
 
 def sonar_section(cycle="none — a felhasználó utasítása, 2026-10-14", ci="n/a", old=False):
@@ -2463,6 +2675,15 @@ CASES = [
     ("report-gate-check/copy", _rg_copy),
     ("report-gate-check/no-results", _rg_no_results),
     ("report-gate-check/old-table", _rg_old_table),
+    ("pr-round/fresh-not-moved", _fr_not_moved),
+    ("pr-round/fresh-sandbox-free", _fr_sandbox_free),
+    ("pr-round/fresh-code-after", _fr_code_after),
+    ("pr-round/fresh-main-ahead", _fr_main_ahead),
+    ("pr-round/fresh-local-ahead", _fr_local_ahead),
+    ("pr-round/fresh-fetch-failed", _fr_fetch_failed),
+    ("pr-round/fresh-quick-flow", _fr_quick_flow),
+    ("validate-gate-check/revalidate", _vg_revalidate),
+    ("phase-close/synchronize-validated", _pcl_sync_validated),
     ("sonar-common/old-field-names", _sq_old_fields),
     ("sonar-common/effective-mode", _sq_effective_mode),
     ("sonar-common/check-ci-field", _sq_check_ci_field),

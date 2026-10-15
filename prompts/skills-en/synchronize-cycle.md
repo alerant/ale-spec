@@ -35,9 +35,19 @@ This is **not a phase** but a helper command: it **routes and keeps the books**,
 ```bash
 git fetch origin
 git log --oneline HEAD..origin/main
+git log --oneline HEAD..main
 ```
 
-_Without a remote use `main`, without `git fetch`; `main` is replaced by the `<field:f_main_branch>` field of `conventions.md`. A non-empty output → the main branch is ahead._
+_Without a remote only the second line, without `git fetch`; `main` is replaced by the `<field:f_main_branch>` field of `conventions.md`. Either non-empty output → the main branch is ahead — the local main branch counts too: another cycle may have been merged without a PR and not pushed yet._
+
+**The target of bringing it in** (`<target>` in the steps below):
+- without a remote, the local `main`;
+- the local `main`, if `origin/main` is its ancestor (`git merge-base --is-ancestor origin/main main` → `exit 0`): the local one is ahead;
+- `origin/main`, if the local `main` is its ancestor (`git merge-base --is-ancestor main origin/main` → `exit 0`);
+- if neither is an ancestor of the other, the two have diverged: **STOP** — the main branch has to be put in order first, then run this skill again:
+  ```bash
+  git switch main && git pull
+  ```
 
 ---
 
@@ -62,12 +72,12 @@ _Without a remote use `main`, without `git fetch`; `main` is replaced by the `<f
 2. **What changed on the main branch since the branching point** — the reference point is `main`, not the bugfix branch:
    ```bash
    git fetch origin
-   git diff --name-only "$(git merge-base HEAD origin/main)" origin/main
+   git diff --name-only "$(git merge-base HEAD <target>)" <target>
    ```
-   _(Without a remote use `main`; `main` is replaced by the `<field:f_main_branch>` field of `conventions.md`.)_
+   _(`<target>` per *The target of bringing it in* above: `main` or `origin/main`; `main` is replaced by the `<field:f_main_branch>` field of `conventions.md`.)_
 3. **Bringing in the fresh main branch — by the push state, not with a hard-coded rebase:**
-   - the branch is **not pushed, and has no PR** (`git ls-remote --heads origin <the cycle branch>` is empty — **and with no `origin` at all** the branch counts as not pushed) → `git rebase origin/main`;
-   - the branch **is pushed, or has a PR** → `git merge origin/main` (rewriting a pushed branch would spoil other people's work).
+   - the branch is **not pushed, and has no PR** (`git ls-remote --heads origin <the cycle branch>` is empty — **and with no `origin` at all** the branch counts as not pushed) → `git rebase <target>`;
+   - the branch **is pushed, or has a PR** → `git merge <target>` (rewriting a pushed branch would spoil other people's work).
    **A roadmap conflict is not a question:** if `specs/roadmap.md` is among the conflicting files, first run `python3 <platform-scripts-mappa>/roadmap-merge.py --file specs/roadmap.md` — the script merges the three git versions (common ancestor, the cycle branch, the main branch) cycle section by cycle section, and `git add`s the result (during a rebase too; there again at every stopped commit, then `git rebase --continue`). `exit 0` → the roadmap is resolved; `exit 1` → both sides rewrote the same section substantively: STOP, the script names the section. For the other conflicting files the rule is unchanged.
    On any other conflict **do not invent the resolution**: list the conflicting files, and in an unclear case STOP, the user decides.
 4. **Deleting the marker — committed**, from then on the phase skills do not stop: <!-- INCLUDE:shared/commit-no-ask.md#commit-rule -->
@@ -105,7 +115,8 @@ python3 <platform-scripts-mappa>/cycle-status.py specs/cycle-NN-<cycle-name>
 
 | Where the cycle stands | The next step |
 |---|---|
-| **past the analysis** (there is an `analyze/analyze-report.md` with `PASS`) | **`05-analyze`** (`/as-analyze`): the plan passed on the old base, the re-analysis looks at it on the fresh base. After `PASS` the cycle continues where it stood. If it were skipped, `06` and the merge branch of the cycle end (`09` / `09b`) notice it: the `<field:f_analyzed_state>` field of `analyze-report.md` shows an older main-branch SHA. |
+| **past the validation** (the last closed round of `test-report/validate/` is a green full round — `07` is closed; in the full flow and in the quick flow alike) | **the validation** (`/as-validate`, in a quick-flow cycle `/as-validate-quick-flow`): the validation measures the change of the brought-in code, the re-analysis (`/as-analyze`) is skipped. In the full flow then `/as-doc-sync`, then the cycle end. The PR-less cycle end (`/as-merge-deploy-test`) asks for the same: its main-branch check (`pr-round.py fresh`) only lets through a cycle validated green on today's main branch. |
+| **past the analysis** (there is an `analyze/analyze-report.md` with `PASS`) | **`05-analyze`** (`/as-analyze`): the plan passed on the old base, the re-analysis looks at it on the fresh base. After `PASS` the cycle continues where it stood. If it were skipped, `06` notices it (the `<field:f_analyzed_state>` field of `analyze-report.md` shows an older main-branch SHA), and the PR-less cycle end stops at its own main-branch check (`pr-round.py fresh`). |
 | **still in planning** (`02`–`04`, no analysis yet) | the **next planning phase**, with the usual command — the analysis will run on the fresh base anyway. |
 | **quick-flow cycle** (the folder name is `cycle-NN_quick-flow_…`, there is no `plan.md`) | the **continuation of the quick-flow** where it stood (`/as-quick-flow input: @specs/<the folder of the cycle>`) — its closing checks run on the fresh base anyway. |
 

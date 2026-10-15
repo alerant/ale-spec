@@ -20,7 +20,7 @@ scripts:
   - "scripts/run-tests.py — the dev test from the machine table of the plan (--phase dev-test), in a quick-flow cycle from the project-level table"
   - "scripts/report-gate-check.py — the report artifacts of the dev test (TR3)"
   - "scripts/failed-validation.py — the number and the closing of the dev-test failure description (--folder dev-test)"
-  - "scripts/pr-round.py — the verdict of the fix loop of the dev test (verdict --folder dev-test) and the failure description of ds22 (describe)"
+  - "scripts/pr-round.py — the main-branch check (fresh), the verdict of the fix loop of the dev test (verdict --folder dev-test) and the failure description of ds22 (describe)"
   - "scripts/ds22-gate-check.py — the gate of the generated documentation after a fix of the loop"
   - "scripts/notify.py — notification on failure"
   - "scripts/cycle-status.py — the generated cycle-status.md (--write)"
@@ -60,7 +60,7 @@ This is **phase 9 of the process (0–9)**: 0-init · 1-cycles · 2-spec · 3-pl
 1.b **🔴 Topology gate — the only hard enforcement in this family.** The `PR submission` field of the `## <sec:cv_review_and_merge>` section decides:
    - **`no`** → this is the right skill, go on.
    - **`yes`** → **STOP, error.** This skill may only be used in the PR-less (single-step) mode: <!-- INCLUDE:lang/09-merge.md#pr-kotelezo --> Do not bypass the PR — code pushed onto `main` cannot be taken back afterwards, and bypassing the PR is a **policy violation**, not a matter of convenience.
-   - **`n/a` (No-VCS project, BD11)** → in this project the cycle closes after `08-doc-sync`: no skill of the merge family runs. Say so; **before closing the roadmap entry** bump the version: `python3 <platform-scripts-mappa>/version-bump.py specs/cycle-NN-<cycle-name> --no-vcs` (it steps from the local `VERSION`; the `version-bump.json` trace written into the cycle folder protects against a double bump; `exit 1`/`2` → STOP, as in step 2/b). Then close the cycle on the roadmap and stop.
+   - **`n/a` (No-VCS project, BD11)** → in this project the cycle closes after `08-doc-sync`: no skill of the merge family runs. Say so; **before closing the roadmap entry** bump the version: `python3 <platform-scripts-mappa>/version-bump.py specs/cycle-NN-<cycle-name> --no-vcs` (it steps from the local `VERSION`; the `version-bump.json` trace written into the cycle folder protects against a double bump; `exit 1`/`2` → STOP, as in step 2). Then close the cycle on the roadmap and stop.
 
 2. **Working-tree check:** run `git status --short`. <!-- INCLUDE:shared/commit-no-ask.md#worktree-check --> You work on the cycle's **own feature branch**; switching to the main branch happens later, in the Merge step, after the user's confirmation (RD8) — do not switch here.
 
@@ -83,19 +83,17 @@ This is **phase 9 of the process (0–9)**: 0-init · 1-cycles · 2-spec · 3-pl
 
 4. **Review gate (RV1):** `validate-gate-check.py specs/cycle-NN-<cycle-name> --review-only` gives `exit 0`: the last closed round of the validation report is a full round, its review exists (`test-report/validate/round-NN/code-review.md`), and the "<sec:round_findings>" table of the round has no open `<status:must_fix>`. If not, the review gate of 07 has not closed — **STOP**, go back to phase `07`. **Do not merge without a review**, and do not run the review here "quickly": that is the job of 07, with its own fixing loop and stopping limits.
 
-5. **Doc-sync gate (full flow only):** the `08-doc-sync` phase must have run on the validated code. Check that the `doc-sync-plan.md` of the cycle exists, has no unfinished `[ ]` item, has no open `doc-sync-questions.md` question, and the DS22 gate was green. If this is not true, go back to the `08-doc-sync` phase.
+5. **Doc-sync gate (full flow only):** the `08-doc-sync` phase must have run on the validated code. Check that the `doc-sync-plan.md` of the cycle exists, has no unfinished `[ ]` item, has no open `doc-sync-questions.md` question, and the DS22 gate was green. If this is not true, go back to the `08-doc-sync` phase. **Pre-merge doc-sync check (DS23.2):** that no code changed since the closing commit of `08` is measured mechanically by step 1 (on a code change it gives the command of the validation, then of the doc sync) — you do not look at code here. `08-doc-sync` and the review gate of `07` are independent gates: as-reviewer gives code items only, the correctness of the generated documentation is ensured by the DS22 gate of `08`. It is **forbidden** to produce any code finding here or to turn the doc sync into a review.
 
 ---
 
 ## Your task
 
-Closing the cycle takes **five steps, in a fixed order**:
+Closing the cycle takes **three steps, in a fixed order**:
 
-1. **Pre-merge doc-sync check** (DS23.2) — has code changed since `08` (in a quick-flow cycle skipped: there is no doc-sync).
-2. **Integration update:** **bringing the main branch into the cycle branch** (rebase or merge, W2/RM5), then the **version bump** (`version-bump.py`).
-3. **Deploy to the test environment and dev test** — only if `conventions.md` has a deploy section: confirmation → deploy → health check → dev test → evidence into the `test-report/dev-test/` folder; on a failure a **fix loop** (the validating skill into the `dev-test/` folder), then deploy and dev test again.
-4. **Merge** after a mandatory user confirmation (RD8), then **deleting the cycle branch**. <!-- INCLUDE:shared/commit-no-ask.md#commit-rule -->
-5. **Roadmap closing** and the generated `cycle-status.md`.
+1. **The main-branch check** (section 1) — a single call: `pr-round.py fresh`. This skill does **not bring in** the main branch: if it has not moved (or a green validation ran after bringing it in), go on, without re-testing; if it moved, **STOP** with the commands of the synchronisation and the validation.
+2. **Version bump and deploy to the dev environment from the cycle branch** (sections 2–3/c) — the bump (`version-bump.py`), then, if `conventions.md` has a deploy section: confirmation → deploy → health check.
+3. **Dev test and merge** (sections 3/d–5) — the dev test (only tests against the deployed instance) into the `test-report/dev-test/` folder; on a failure a **fix loop** (the validating skill into the `dev-test/` folder), then deploy and dev test again; when green, closing the roadmap entry, the generated `cycle-status.md`, the **merge** after a mandatory user confirmation (RD8), then **deleting the cycle branch**. <!-- INCLUDE:shared/commit-no-ask.md#commit-rule -->
 
 > **🔴 The order is not interchangeable.** The deploy and the dev test run **before** the merge, from the cycle branch. Done the other way round, at the moment of a failure the whole diff of the cycle would already sit on `main`, and carrying the fix back would be a **second** merge. This way, on a failure `main` stays **untouched**, the test environment goes back to the previous version, the fix goes on the cycle branch, and the merge happens once.
 
@@ -103,64 +101,30 @@ Closing the cycle takes **five steps, in a fixed order**:
 
 ---
 
-## 1. Pre-merge doc-sync check (DS23.2)
+## 1. The main-branch check — is the cycle branch validated on today's main branch
 
-_In a quick-flow cycle this step is skipped — jump to step 2._
-
-The `08-doc-sync` and the review gate of `07` are **independent gates**. The as-reviewer gives code items only (per round, `test-report/validate/round-NN/code-review.md`); the correctness of the generated documentation is guaranteed by the DS22 gate of `08-doc-sync` itself.
-
-1. **Has code changed since the closing commit of `08-doc-sync`?**
-   ```bash
-   BASE=$(git log --format=%H -1 --grep="^cycle-NN: 08-doc-sync")
-   git diff --name-only "$BASE" HEAD
-   ```
-   - If **not** (an empty list, or only paths under `specs/`), there is nothing to do.
-   - If **yes**, restart `08-doc-sync` on the final code:
-     ```text
-     /as-doc-sync input: @specs/cycle-NN-<cycle-name>
-     ```
-2. Wait until the DS22 gate of `08-doc-sync` is green, there is no open `doc-sync-questions.md` question, and every item of `doc-sync-plan.md` is ticked.
-3. After the doc-sync has run, come back here.
-
-It is **forbidden** to manufacture any code finding here or to turn the doc-sync into a review: code → the review gate of `07`; documentation → `doc-sync-plan.md` / `doc-sync-questions.md` + the DS22 gate.
-
----
-
-## 2. Integration update — bringing the main branch into the cycle branch (W2 / RM5)
-
-The green tests of `07` and the docs of `08` were made **on the base** the cycle branch forked from. If the main branch has moved on in the meantime, the merge would create a **combination that has never been tested**:
-
-```bash
-git fetch origin
-git log --oneline HEAD..origin/main
-```
-
-_In a remote-less (local-only) repository work with the local `main` instead of `origin/main`, without `git fetch`. In place of `main` goes the **<field:f_main_branch>** field of the `## <sec:cv_git_conventions>` section of `conventions.md`._
-
-_The command **deliberately has no `$( )` substitution**: `HEAD..origin/main` gives the same commit set as the `merge-base` form, but several CLIs (e.g. Antigravity/Gemini) do not let command substitution be allowlisted for security reasons — such a line would ask for permission on every run._
-
-- **Empty list → the main branch has NOT moved on.** There is nothing to bring in: `07` measured exactly this code. Go on with step 2/b.
-  - _(Cross-check: does the main-branch SHA in the **<field:f_analyzed_state>** field of `analyze-report.md` show the same — if not, `05` closed on an older base, and the revalidation rule below applies.)_
-- **Not empty → the main branch has to be brought into the cycle branch:**
-
-1. **Bringing in** (the same mechanics as step BR1 of `05`). The choice is not a matter of taste:
-   - the branch is **not pushed** (`git rev-parse --verify origin/feature/cycle-NN-<cycle-name>` gives an error) → `git rebase origin/main` (linear history; the `cycle-NN: <phase>` commit messages survive, so the `git log --grep` based searches work),
-   - the branch **is pushed** → `git merge origin/main` into the cycle branch (the rebase would need a force-push).
-   - On a conflict the rules of *Handling a merge conflict* below apply — do **not** resolve the generated docs (`docs-generated/`) and `specs/test-conventions.md` by hand: rerunning `08` restores them.
-2. **Revalidation against the brought-in base.** BEFORE bringing in, note the tip of the cycle branch (`PRE=$(git rev-parse HEAD)`), then look at what came in: `git diff --name-only "$PRE" HEAD`. By the kind of the hits:
-   - **source code or tests changed** → **STOP**, back to `07` on the fresh base (`/as-validate`, in a quick-flow cycle `/as-validate-quick-flow`). There is no pre-merge test round on this path, so the code merged with the fresh base has to be measured by the local validation; after its PASS come back here.
-   - **only `docs-generated/`, `conventions.md` or `specs/test-conventions.md` changed** → **STOP**, back to `08`. After a green DS22 gate come back here.
-   - **only the `specs/cycle-MM-*/` folders of other cycles changed** → nothing to do, go on with step 2/b.
-
-**Do not ask for a separate permission to bring it in** (you work on the cycle's own branch, it is not destructive) — but **always say so** when you route back to `07`/`08`, because that is a phase change.
-
-**The branch stated — the evidence line.** In one line you record which branch ran: `not moved` (empty list) · `only other cycles` (with the range brought in: `<PRE>..<HEAD>`) · `sent back to 07` / `sent back to 08` (with the range brought in). The line of `not moved` and `only other cycles` goes into the deploy log (`deploy-log.md`, the *Main-branch check* part, if there is a deploy) and into the closing message; sending back is a **STOP** before the deploy (no `deploy-log.md` is made then), so its line — with the range brought in and the command — goes into the STOP message. This way it shows afterwards on what base the dev test and the merge ran.
-
-## 2/b. Version bump — BEFORE the deploy
-
-The cycle produces exactly **one** version. The bump happens **after** bringing in the main branch and **before** the deploy — so the version that lands is the one that goes onto the test environment, and the tag of the package is the bumped `VERSION`. **A single script call**:
+The green tests of `07` and the documentation of `08` were made **on the base** the cycle branch grew from. If the main branch has moved on in the meantime, the merge would create a **never-tested combination**. **This skill does not bring in the main branch** — it only measures it, with a single call:
 
 <!-- INCLUDE:shared/python-cmd.md -->
+
+```bash
+python3 <platform-scripts-mappa>/pr-round.py fresh specs/cycle-NN-<cycle-name>
+```
+
+The script takes the name of the main branch from the **<field:f_main_branch>** field of the `## <sec:cv_git_conventions>` section of `conventions.md`; if there is an `origin`, it runs the `git fetch` itself, and looks at the tip of both the local and the remote main branch (without a remote, only the local one). The measurement: the last closed round of `test-report/validate/` is a green full round, it ran on a clean working tree, its commit contains today's tip of the main branch, and no code changed since — in the full flow since the last `08-doc-sync` commit of the cycle (`specs/` and `docs-generated/` do not count).
+
+- **`exit 0`** → the main branch has not moved, or a green validation ran after bringing it in: go on with step 2, **without re-testing**. Note the `OK:` line of the output: it goes into the deploy log (*Main-branch check*) and into the closing message.
+- **`exit 1`** → **STOP**: the bump, the deploy and the merge do not run, `main` and the cycle branch are untouched. The output names the reason and what to do, with the exact commands, in order — the main branch moved ahead and is not brought in: `/as-synchronize-cycle`, then `/as-validate` (in a quick-flow cycle `/as-validate-quick-flow`), in the full flow `/as-doc-sync`, then this skill again; it is brought in, but there is no green full round after it, or code changed since: the same without the synchronisation. Write it out verbatim, filling in the lines of the output:
+<!-- INCLUDE:lang/09-merge.md#fo-ag-stop -->
+- **`exit 2`** → a fetch error or a usage error: **STOP** with the printed reason — there is no silent fallback to the local main branch.
+
+**Do not bring in the main branch by hand** (`git rebase` / `git merge` onto the main branch), and do not get around the stop: bringing it in is the job of the synchronisation, measuring the brought-in code is the job of the validation — this skill only lets through a cycle validated green on today's main branch.
+
+**On a continuation steps 1 and 2 are skipped.** If the cycle folder holds a `version-bump.json`, the bump is already committed: you are running again after an interrupted cycle end (for example after the fix loop of the dev test). The check was green before the bump; the bump and the fixes of the loop are the cycle end's own changes, and the dev test measures them — go on with step 3. (The *Stop* restores the bump and deletes the trace: after the manual way the check runs again.)
+
+## 2. Version bump — BEFORE the deploy
+
+The cycle produces exactly **one** version. The bump happens **after** the main-branch check and **before** the deploy — so the version that lands is the one that goes onto the test environment, and the tag of the package is the bumped `VERSION`. **A single script call**:
 
 ```bash
 python3 <platform-scripts-mappa>/version-bump.py specs/cycle-NN-<cycle-name> --base origin/main
@@ -312,7 +276,7 @@ A failure is **not a reopening**, it is the continuation of the still open cycle
 
 ### Stop — the loop ran out, not fixable, or an environment error
 
-1. **Restoring the version bump** — the bump was committed (2/b), the script restores the files to the state before the bump in the working tree and the index:
+1. **Restoring the version bump** — the bump was committed (step 2), the script restores the files to the state before the bump in the working tree and the index:
    ```bash
    python3 <platform-scripts-mappa>/version-bump.py specs/cycle-NN-<cycle-name> --restore
    ```
@@ -326,7 +290,7 @@ A failure is **not a reopening**, it is the continuation of the still open cycle
    Before the description you verify the cause (the `Root cause` and `How it was checked` fields — the `deploy-snapshot.md` of the diagnostics: what the deployed instance got; with a search: does the code read the configuration key), the predecessor's cause is not inherited; then the gate: `python3 <platform-scripts-mappa>/failed-validation.py check specs/cycle-NN-<cycle-name>/test-report/dev-test/failed-validation-NN.md` (`exit 1` → fix the missing element).
 3. **Commit onto the cycle branch** — the evidence, the restored bump and the failure description together; `main` is untouched:
    ```bash
-   git add specs/cycle-NN-<cycle-name>/test-report/dev-test VERSION <the files of the CHANGED lines of step 2/b>
+   git add specs/cycle-NN-<cycle-name>/test-report/dev-test VERSION <the files of the CHANGED lines of step 2>
    git commit -m "cycle-NN: 09 - dev test failed (failed-validation-NN)"
    ```
 4. **Notification:**
@@ -339,7 +303,7 @@ A failure is **not a reopening**, it is the continuation of the still open cycle
 5. **The continuation in front of the user:** regenerate `cycle-status.md` (step 5, point 2), print this message verbatim, and stop:
    <!-- INCLUDE:lang/09-merge.md#dev-teszt-bukas-uzenet -->
 
-The manual way (the receiving phase runs again with the failure description, and the chain returns here the usual way: `07` → `08` → this skill, from step 2) comes **only after the stop**: the bump is recalculated, the deploy and the dev test run again, and after a green dev test step 3/e closes the failure description. If the failure **does not belong to this cycle** (a regression of another cycle, an environment error), the description proposes no phase: the decision is a human one (a new cycle can start for it, `/as-add-cycles`).
+The manual way (the receiving phase runs again with the failure description, and the chain returns here the usual way: `07` → `08` → this skill, from step 1) comes **only after the stop**: the bump is recalculated, the deploy and the dev test run again, and after a green dev test step 3/e closes the failure description. If the failure **does not belong to this cycle** (a regression of another cycle, an environment error), the description proposes no phase: the decision is a human one (a new cycle can start for it, `/as-add-cycles`).
 
 ---
 
@@ -361,7 +325,7 @@ Do not move on before the confirmation.
 
 After the confirmation:
 ```bash
-# 0. The commit of the evidence of the dev test onto the cycle branch (if there was a dev test; the bump was already committed in 2/b)
+# 0. The commit of the evidence of the dev test onto the cycle branch (if there was a dev test; the bump was already committed in step 2)
 git add specs/cycle-NN-<cycle-name>/test-report
 git commit -m "cycle-NN: 09 - dev test evidence, version <X.Y.Z>"   # so the evidence is part of the merge commit (PE1)
 

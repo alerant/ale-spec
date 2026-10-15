@@ -12,7 +12,7 @@
 > *"A validálás és a review tiszta (07), a doc-sync kapu zöld. Készen állok a merge-re a `<szolgáltató>` stratégia szerint (`feature/cycle-NN-<cycle-name>` → `<target branch>`). Végrehajthatom?"*
 
 <!-- ANCHOR:zaro-uzenet -->
-> *"A validálás és a kódreview a 07-ben sikeres volt, a doc-sync kapu zöld, és a ciklust lezártam a `conventions.md` Merge stratégiája szerint (`<lokális beolvasztás: squash | merge commit | rebase — a Merge típusa szerint` / `PR létrehozva>`). A ciklus sikeresen lezárult, és a `<X.Y.Z>` verziót állította elő (`VERSION`). A fő ág-ellenőrzés: `<nem mozdult | csak más ciklusok — <PRE>..<HEAD>>`."*
+> *"A validálás és a kódreview a 07-ben sikeres volt, a doc-sync kapu zöld, és a ciklust lezártam a `conventions.md` Merge stratégiája szerint (`<lokális beolvasztás: squash | merge commit | rebase — a Merge típusa szerint` / `PR létrehozva>`). A ciklus sikeresen lezárult, és a `<X.Y.Z>` verziót állította elő (`VERSION`). A fő ág-ellenőrzés (`pr-round.py fresh`): `<a kimenet OK-sora>`."*
 
 Utána a `phase-close.py` kimenete, **szó szerint** — a következő lépést a script a roadmapból választja (van-e következő, még nyitott ciklus):
 
@@ -68,7 +68,7 @@ _Ha a script nem futtatható, a farok kézzel, ugyanebben a sorrendben — a par
 
 ## Fő ág-ellenőrzés
 
-- **Ág:** `<nem mozdult | csak más ciklusok — <PRE>..<HEAD>>` _(a fő branch behozása a deploy előtt; a visszaküldés a 07-re / 08-ra megállás, akkor ez a napló nem készül)_
+- **Eredmény:** `<a pr-round.py fresh kimenetének OK-sora>` _(a ciklus ága a mai fő ágon validált; a fő ágat ez a lépés nem hozza be — ha mozdult, megállás a szinkron és a validálás parancsával, akkor ez a napló nem készül)_
 
 ## Health-check
 
@@ -81,6 +81,14 @@ _Ha a script nem futtatható, a farok kézzel, ugyanebben a sorrendben — a par
 - **Parancs:** `<a visszaállító parancs>`
 - **Eredmény:** `<az előző verzióra állt / a visszaállítás is bukott: …>`
 ```
+
+<!-- ANCHOR:fo-ag-stop -->
+> **[CIKLUSVÉG · megállt · a fő ág]**
+> *"A ciklusvég megállt a deploy és a beolvasztás előtt: <a pr-round.py fresh STOP-sora szó szerint>. A `main` érintetlen, a ciklus ágán nem változott semmi. A teendő, ebben a sorrendben — mindegyik előtt egy `/clear`:"*
+> ```
+> <a pr-round.py fresh kimenetének parancsai, sorrendben, szó szerint>
+> ```
+> *A szinkron behozza a friss fő ágat, a validálás a behozott kódot méri (teljes flow-ban utána a doc-sync a dokumentációt), és a ciklusvég újrafuttatása ugyanezzel az ellenőrzéssel indul: csak a mai fő ágon zölden validált ciklus megy tovább a deployra és a beolvasztásra."*
 
 <!-- ANCHOR:dev-teszt-bukas-uzenet -->
 > **[DEV-TESZT · bukott · `<a bukás oka egy szóval: deploy / health-check / teszt / riport-kapu>`]**

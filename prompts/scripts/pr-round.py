@@ -25,6 +25,23 @@ Alparancsok:
       `test-report/pr-validate/skipped.md`-t a bizonyítékkal) · 1 = futnia kell
       (az ok a kimenetben) · 2 = használati hiba.
 
+  fresh <ciklus> [--conventions conventions.md]
+      A PR nélküli ciklusvég (`as-merge-deploy-test`) fő ág-ellenőrzése: a ciklus ága
+      a mai fő ágon validált-e. A fő ág neve a `conventions.md` `Fő branch` mezőjéből;
+      ha van `origin`, a script maga futtatja a `git fetch origin <fő ág>`-at, és a
+      helyi meg az `origin/<fő ág>` csúcsa is számít (remote nélkül csak a helyi).
+      A `skip` (a)–(b) feltételei, a zöld teljes kör és a tiszta munkafa közös; a
+      próba-telepítés feltétele a `skip` saját része, itt nem kell. A kódváltozás a
+      teljes flow-ban a ciklus utolsó `cycle-NN: 08-doc-sync` commitjától számít — a
+      kör commitja és a `08` commit között csak a `08` fájljai (a ciklus mappája,
+      `docs-generated/`, `README*`, `specs/test-conventions.md`) változhatnak —,
+      quick-flow ciklusban (nincs `plan.md`) a kör commitjától.
+      exit 0 = tovább (a fő ág nem mozdult, vagy a behozása után zöld validálás
+      futott) · 1 = STOP: a fő ág csúcsa nincs behozva (a kimenet a szinkron, a
+      validálás és — teljes flow-ban — a doc-sync parancsát adja), vagy be van hozva,
+      de utána nincs zöld teljes kör / azóta kód változott (a validálás parancsa) ·
+      2 = a fetch hibája vagy használati hiba. Modulként: `fresh_decision()`.
+
   verdict <ciklus> [--folder pr-validate] [--no-fix]
       A validálás kimenetének besorolása a bukás-számlálóból
       (`<mappa>/failure-counter.json`) és a legújabb hibaleírásból:
@@ -165,24 +182,46 @@ def _deploy_affected(cycle):
     return why if yes else ""
 
 
-def cmd_skip(args):
-    cycle = Path(args.cycle)
+def _green_round(cycle):
+    """A `validate/` utolsó lezárt köre zöld teljes kör, a `results.json`-ja olvasható és
+    commitot nevez meg → (kör, adat, commit, None), különben (…, az ok szövege)."""
     last = last_closed_round(cycle, "validate")
     if last is None:
-        print(ui("prr_run_no_round"))
-        return 1
+        return None, None, None, ui("prr_run_no_round")
     if last["type"] != "full" or "pass" not in last["result"]:
-        print(ui("prr_run_not_green", v1=last['num']))
-        return 1
+        return last, None, None, ui("prr_run_not_green", v1=last['num'])
     results = rr.round_dir(cycle, last["num"], "validate") / "results.json"
     try:
         data = json.loads(results.read_text(encoding="utf-8"))
     except Exception:
-        print(ui("prr_run_results_unreadable", v1=results.as_posix()))
-        return 1
+        return last, None, None, ui("prr_run_results_unreadable", v1=results.as_posix())
     commit = str(data.get("commit") or "").strip()
     if not commit:
-        print(ui("prr_run_no_commit"))
+        return last, data, None, ui("prr_run_no_commit")
+    return last, data, commit, None
+
+
+def _round_clean(data, commit):
+    """A kör tiszta munkafán futott, és a commitja megvan ebben a repóban → None, különben az ok."""
+    if data.get("dirty"):
+        return ui("prr_run_dirty", v1=commit[:12])
+    if git("cat-file", "-e", f"{commit}^{{commit}}").returncode != 0:
+        return ui("prr_run_commit_missing", v1=commit[:12])
+    return None
+
+
+def _code_diff(since, until="HEAD"):
+    """Kódváltozás `since` és `until` között (a `specs/` és a `docs-generated/` nem számít):
+    a `git diff --quiet` eredménye (0 = nincs · 1 = van · más = a hibája)."""
+    return git("diff", "--quiet", since, until, "--", ".",
+               ":(exclude)specs/", ":(exclude)docs-generated/")
+
+
+def cmd_skip(args):
+    cycle = Path(args.cycle)
+    last, data, commit, why = _green_round(cycle)
+    if why:
+        print(why)
         return 1
     # Telepítést érintő ciklusnál a kihagyás csak akkor érvényes, ha a helyi zöld teljes
     # kör próba-telepítése VALÓBAN lefutott — a `package-smoke`-kal helyettesített (vagy
@@ -195,11 +234,9 @@ def cmd_skip(args):
                    if sandbox else ui("prr_w_not_run"))
             print(ui("prr_run_sandbox", affected=affected, v1=last['num'], how=how))
             return 1
-    if data.get("dirty"):
-        print(ui("prr_run_dirty", v1=commit[:12]))
-        return 1
-    if git("cat-file", "-e", f"{commit}^{{commit}}").returncode != 0:
-        print(ui("prr_run_commit_missing", v1=commit[:12]))
+    why = _round_clean(data, commit)
+    if why:
+        print(why)
         return 1
     base_sha = git("rev-parse", args.base, check=True)
     if base_sha is None:
@@ -209,8 +246,7 @@ def cmd_skip(args):
     if git("merge-base", "--is-ancestor", base_sha, commit).returncode != 0:
         print(ui("prr_run_no_base_tip", v1=commit[:12], base=args.base, v2=base_sha[:12]))
         return 1
-    diff = git("diff", "--quiet", commit, "HEAD", "--", ".",
-               ":(exclude)specs/", ":(exclude)docs-generated/")
+    diff = _code_diff(commit)
     if diff.returncode == 1:
         print(ui("prr_run_code_changed", v1=commit[:12]))
         return 1
@@ -235,6 +271,148 @@ def cmd_skip(args):
         out.write_text("\n".join(lines), encoding="utf-8")
         print(f"path: {out.as_posix()}")
     return 0
+
+
+# ── fresh ────────────────────────────────────────────────────────────────────
+def _conv_field(conventions, key):
+    try:
+        text = Path(conventions).read_text(encoding="utf-8")
+    except OSError:
+        return None
+    m = re.search(r"^\s*[-*]?\s*\*\*" + re.escape(fld(key)) + r":\*\*[ \t]*(.*)$", text, re.MULTILINE)
+    return m.group(1).strip() if m else None
+
+
+def main_branch(conventions):
+    """A fő ág neve a `conventions.md` `Fő branch` mezőjéből (mint a `phase-commit.py`-ban)."""
+    m = re.match(r"[\w./-]+", (_conv_field(conventions, "f_main_branch") or "").strip("`").strip())
+    return m.group(0) if m else "main"
+
+
+def _rev(ref):
+    r = git("rev-parse", "--verify", "-q", f"{ref}^{{commit}}")
+    return r.stdout.strip() if r.returncode == 0 else None
+
+
+def _ancestor(a, b):
+    return git("merge-base", "--is-ancestor", a, b).returncode == 0
+
+
+def _strip_run(text):
+    return re.sub(r"^RUN:\s*", "", text)
+
+
+DOC_SYNC_README = re.compile(r"(^|/)readme[^/]*$", re.IGNORECASE)
+
+
+def _last_doc_sync(cycle):
+    """A ciklus utolsó `cycle-NN: 08-doc-sync` commitja a `HEAD` történetében, vagy None."""
+    m = re.match(r"cycle-(\d+)", cycle.name)
+    if not m:
+        return None
+    r = git("log", "-1", "--format=%H", "-E", f"--grep=^cycle-{m.group(1)}: 08-doc-sync", "HEAD")
+    sha = (r.stdout or "").strip()
+    return sha or None
+
+
+def _outside_doc_sync(cycle, since, until):
+    """A `since..until` diff azon fájljai, amelyeket a `08` (és a `07` mappája) nem írhat:
+    a ciklus mappája, `docs-generated/`, `README*`, `specs/test-conventions.md` szabad."""
+    r = git("diff", "--name-only", since, until)
+    if r.returncode != 0:
+        return None
+    own = cycle.as_posix().rstrip("/") + "/"
+    bad = []
+    for path in r.stdout.splitlines():
+        if (path.startswith(own) or path.startswith("docs-generated/") or DOC_SYNC_README.search(path)
+                or path == "specs/test-conventions.md"):
+            continue
+        bad.append(path)
+    return bad
+
+
+def fresh_decision(cycle, conventions="conventions.md"):
+    """A PR nélküli ciklusvég fő ág-ellenőrzése. → {"code": 0|1|2, "kind": "ok" | "sync" |
+    "validate" | "error", "lines": [...]}.
+
+    - `sync`: a fő ág csúcsa (a helyi, és ha van remote, a `git fetch` utáni `origin`-é is)
+      nincs behozva a ciklus ágába (nem őse a `HEAD`-nek);
+    - `validate`: be van hozva, de a `validate/` utolsó lezárt köre nem zöld teljes kör, nem
+      tiszta munkafán futott, a commitja nincs az ágon vagy nem tartalmazza a csúcsokat, vagy
+      azóta kód változott (teljes flow-ban a ciklus utolsó `08-doc-sync` commitjától mérve; a
+      kör és a `08` commit között csak a `08` saját fájljai változhatnak);
+    - `ok`: tovább (a „nem mozdult” eset is); `error`: a fetch vagy a git hibája."""
+    cycle = Path(cycle)
+    name = cycle.as_posix().rstrip("/")
+    quick = not (cycle / "plan.md").is_file()
+    main = main_branch(conventions)
+    tips = []
+    local = _rev(f"refs/heads/{main}")
+    if local:
+        tips.append((main, local))
+    if git("remote", "get-url", "origin").returncode == 0:
+        f = git("fetch", "-q", "origin", main)
+        if f.returncode != 0:
+            return {"code": 2, "kind": "error",
+                    "lines": [ui("prr_fresh_fetch_failed", main=main, v1=(f.stderr or "").strip()[-300:])]}
+        remote = _rev(f"refs/remotes/origin/{main}") or _rev("FETCH_HEAD")
+        if remote:
+            tips.append((f"origin/{main}", remote))
+    if not tips:
+        return {"code": 2, "kind": "error", "lines": [ui("prr_base_unresolved", base=main)]}
+    tip_text = ", ".join(f"{ref} = {sha[:12]}" for ref, sha in tips)
+    validate_cmd = (f"/as-validate-quick-flow input: @{name}" if quick else f"/as-validate input: @{name}")
+    then = [] if quick else [f"/as-doc-sync input: @{name}"]
+    back = f"/as-merge-deploy-test input: @{name}"
+    missing = [ref for ref, sha in tips if not _ancestor(sha, "HEAD")]
+    if missing:
+        steps = [f"/as-synchronize-cycle input: @{name}", validate_cmd, *then, back]
+        return {"code": 1, "kind": "sync",
+                "lines": [ui("prr_fresh_sync", refs=", ".join(missing), tips=tip_text),
+                          ui("prr_fresh_todo"), *[f"  {i}. {s}" for i, s in enumerate(steps, 1)]]}
+
+    def stale(reason):
+        steps = [validate_cmd, *then, back]
+        return {"code": 1, "kind": "validate", "reason": _strip_run(reason),
+                "lines": [ui("prr_fresh_validate", reason=_strip_run(reason)),
+                          ui("prr_fresh_todo"), *[f"  {i}. {s}" for i, s in enumerate(steps, 1)]]}
+
+    last, data, commit, why = _green_round(cycle)
+    if why:
+        return stale(why)
+    why = _round_clean(data, commit)
+    if why:
+        return stale(why)
+    if not _ancestor(commit, "HEAD"):
+        return stale(ui("prr_fresh_round_off_branch", v1=commit[:12]))
+    for ref, sha in tips:
+        if not _ancestor(sha, commit):
+            return stale(ui("prr_run_no_base_tip", v1=commit[:12], base=ref, v2=sha[:12]))
+    since = commit
+    if not quick:
+        ds = _last_doc_sync(cycle)
+        if ds and ds != commit and _ancestor(commit, ds):
+            bad = _outside_doc_sync(cycle, commit, ds)
+            if bad is None:
+                return {"code": 2, "kind": "error", "lines": [ui("prr_diff_failed", v1=f"{commit[:12]}..{ds[:12]}")]}
+            if bad:
+                return stale(ui("prr_fresh_before_doc_sync", v1=commit[:12], v2=ds[:12],
+                                files=", ".join(bad[:8]) + (" …" if len(bad) > 8 else "")))
+            since = ds
+    diff = _code_diff(since)
+    if diff.returncode == 1:
+        return stale(ui("prr_fresh_code_changed", v1=since[:12]))
+    if diff.returncode != 0:
+        return {"code": 2, "kind": "error", "lines": [ui("prr_diff_failed", v1=diff.stderr.strip())]}
+    return {"code": 0, "kind": "ok",
+            "lines": [ui("prr_fresh_ok", v1=last["num"], v2=commit[:12], tips=tip_text)]}
+
+
+def cmd_fresh(args):
+    res = fresh_decision(args.cycle, args.conventions)
+    stream = sys.stderr if res["kind"] == "error" else sys.stdout
+    print(commands("\n".join(res["lines"])), file=stream)
+    return res["code"]
 
 
 # ── verdict ──────────────────────────────────────────────────────────────────
@@ -473,6 +651,10 @@ def main():
     sp.add_argument("--base", required=True, help=ui("prr_h103"))
     sp.add_argument("--write", action="store_true", help=ui("prr_h104"))
     sp.set_defaults(func=cmd_skip)
+    sp = sub.add_parser("fresh")
+    sp.add_argument("cycle")
+    sp.add_argument("--conventions", default="conventions.md", help=ui("prr_h108"))
+    sp.set_defaults(func=cmd_fresh)
     sp = sub.add_parser("verdict")
     sp.add_argument("cycle")
     sp.add_argument("--folder", default="pr-validate")

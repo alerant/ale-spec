@@ -112,7 +112,7 @@ This diagram shows **only the 07-validate step**, with the subagents indicated (
 | the source of the tests | the machine-readable run table of `plan.md` | the project-level table of `conventions.md`, filtered to the `Validation categories` field of `spec-plan.md` |
 | DoD gate and `as-test-reviewer` | yes | none |
 | an error of the spec / plan | a mechanical fix or a drift (with approval) | fixing `spec-plan.md` directly, without a drift |
-| after PASS | `tasks.md` stays `Ready for validation`, onwards to 08 | `tasks.md` becomes `Done` |
+| after PASS | `tasks.md` becomes `Done`, onwards to 08 | `tasks.md` becomes `Done` |
 
 The **caller's two parameters** are the round folder (`validate` if not given; `pr-validate` only on explicit request) and whether the loop **may fix**. On a PR opened from a fork the CI may not fix: the round runs up to the diagnosis, and on a failure the loop goes to the stop branch without fixing. For the entry of the PR round (bringing in the main branch, the condition for skipping, the commit after a fix, the comment and the notification) see the [centralized CI](centralized-ci.md) page.
 

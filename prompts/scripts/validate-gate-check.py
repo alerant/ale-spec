@@ -10,7 +10,11 @@ Két szakasz:
 
   --stage start   (a fázis elején, az Előfeltétel lépéshez)
     · tasks.md státusza `Validálásra kész` (vagy `[validate-loop]` markeres
-      folytatás), plan.md / spec.md státusza elfogadható értéken áll
+      folytatás; a `pr-validate` és a `dev-test` mappánál a `Kész` is; a `validate`
+      mappánál a `Kész` csak akkor, ha a `pr-round.py fresh` döntése a validálás
+      oka — a fő ág behozva, de utána nincs zöld teljes kör, vagy azóta kód
+      változott; ilyenkor a remote fő ágát a `fresh` lekéri), plan.md / spec.md
+      státusza elfogadható értéken áll
     · a `[validate-loop]` marker jelenléte → megszakadt hurok jelzése
     · nyitott `validate-input-from-prev.md` tételek felsorolása (IP1, INFO)
     · a validálás tesztsorainak `${VAR}` hivatkozásai be vannak-e állítva (a
@@ -82,7 +86,7 @@ import re
 import sys
 from pathlib import Path
 
-from lang_keys import fld, sec, st, ui
+from lang_keys import commands, fld, sec, st, ui
 import round_report as rr
 
 # A validálás a javítás munkalistáját a kör mappájába írja (`round-NN/validate-task.md`);
@@ -147,12 +151,19 @@ def check_tasks(cycle, rep, stage, folder=None):
     if stage == "start":
         pr_round_done = (folder in ("pr-validate", "dev-test") and st("done").lower() in status
                          and "[validate-loop]" not in status)
+        revalidate = (folder == "validate" and st("done").lower() in status
+                      and "[validate-loop]" not in status)
         if st("ready_for_validate").lower() in status:
             rep.ok(ui("vg_tasks_status", status=status))
         elif pr_round_done:
             # a PR köre és a ciklusvég dev-teszt hurka a helyi, zöld validálás UTÁN fut:
             # a tasks.md már `Kész`
             rep.ok(ui("vg_tasks_status_folder", status=status, folder=folder))
+        elif revalidate:
+            # a validált ciklus újra-validálása: csak ha a PR nélküli ciklusvég ellenőrzése
+            # (`pr-round.py fresh`) a validálás okával áll meg — a fő ág behozva, de utána
+            # nincs zöld teljes kör, vagy azóta kód változott
+            check_revalidate(cycle, rep, status)
         else:
             back = ui("vg_c233") if is_quick_flow(cycle) else ui("vg_w_to_06")
             rep.bad(ui("vg_tasks_bad_status", status=status, v1=st('ready_for_validate'), back=back))
@@ -170,6 +181,39 @@ def check_tasks(cycle, rep, stage, folder=None):
         rep.bad(ui("vg_open_fix", open_fix=open_fix, v1=' / '.join(FIX_SECTIONS)))
     if "[validate-loop]" in (status or ""):
         rep.info(ui("vg_loop_marker"))
+
+
+def _fresh_decision(cycle):
+    """A `pr-round.py fresh` döntése modulként (a kötőjeles név miatt importlib) — nem a
+    kimenet szövegéből; a hívó a döntés fajtáját (`kind`) és a sorait kapja."""
+    import importlib.util
+    path = Path(__file__).resolve().parent / "pr-round.py"
+    spec = importlib.util.spec_from_file_location("_pr_round", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module.fresh_decision(cycle, CONVENTIONS)
+
+
+def check_revalidate(cycle, rep, status):
+    """`Kész` `tasks.md` a `validate` mappánál: elfogadva, ha a `fresh` döntése a validálás
+    oka; a `fresh` zöldje mellett (nincs ok), a szinkron okánál és a döntés hibájánál ✗."""
+    try:
+        res = _fresh_decision(cycle)
+    except Exception as exc:          # noqa: BLE001 — a döntés hiánya nem csendes elfogadás
+        rep.bad(ui("vg_revalidate_error", v1=str(exc)[:300]))
+        return
+    reason = " ".join(" ".join(res["lines"][:1]).split())
+    if res["kind"] == "validate":
+        rep.ok(ui("vg_tasks_status_revalidate", status=status))
+        rep.info(res.get("reason") or reason)
+    elif res["kind"] == "sync":
+        rep.bad(ui("vg_revalidate_sync", status=status))
+        for line in res["lines"]:
+            rep.info(commands(line.strip()))
+    elif res["kind"] == "error":
+        rep.bad(ui("vg_revalidate_error", v1=reason))
+    else:
+        rep.bad(ui("vg_revalidate_none", status=status))
 
 
 TASK_ID_RE = re.compile(r"\bT[A-Z]*\d+[a-z]?\b")
