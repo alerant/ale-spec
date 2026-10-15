@@ -32,7 +32,7 @@
 - [x] `P3` — a belépő (`main-ahead-check.py` `values_gate`, `--format-only`) + T0-esetek, a `CE-PRE` esete — (`E3`, `E4`)
 - [x] `P6a` — a 24 kiinduló állapot gépi átírása és az `after-00` `conventions-check.py` gate-je (közvetlenül a `P3` után) — (`E6`)
 - [x] `P4` — a `00` (új lezáró pont, a `frissítés` tétele) és a sablon (csak az érték) — (`E18`)
-- [ ] `P5` — a CE8 (`get merge-type`, `ce8_stop`, a `CE2` lista) + a csonk `GH_STUB_MERGE_STATE`-je + a CE8-eset — (`E5`)
+- [x] `P5` — a CE8 (`get merge-type`, `ce8_stop`, a `CE2` lista) + a csonk `GH_STUB_MERGE_STATE`-je + a CE8-eset — (`E5`)
 - [ ] `P9` — a két rossz hívás (`round-log.py open`, `run-tests.py --phase`) a pontos helyes paranccsal + T0-esetek — (`E10`)
 - [ ] `P10` — a CI fő ágense `gemini-3.8-flash-medium` (`models.json`, súgó, pipeline-minta) — (`E11`)
 - [ ] `P13` — `ci_agent` (modell + effort) a `claude`, `cursor`, `copilot` szakaszban; a telepítő és a `ci-run-skill.sh` átadja + T0 — (`E14`)

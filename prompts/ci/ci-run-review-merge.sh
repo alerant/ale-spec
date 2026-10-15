@@ -62,6 +62,9 @@
 #            és push a forrás-ágra `[skip ci]`-vel, a zöld pipa az
 #            ÚJ head SHA-ra is kikerül (a lezárás a PR része)
 #   CE8      beolvaszthatóság + merge — a SZOLGÁLTATÓ mondja meg     3. + 4.
+#            (a merge-típus a `conventions-check.py get merge-type`-ból);
+#            a megállása PR-komment + értesítés, a zöld pipa marad és a
+#            léptetés sem áll vissza (a validálás zöld, a CE9 ide ugrik)
 #   CE-FAIL  bármely megállás: a léptetés visszaállítása →          4. (bukás)
 #            bizonyíték commit + push → piros pipa → PR-komment a
 #            folytatással → értesítés → exit 1|2
@@ -222,22 +225,6 @@ PY
 has_section() {
   local title="$1"
   [ -n "$title" ] && grep -qiE "^##[[:space:]]+${title}[[:space:]]*$" "$CONVENTIONS" 2>/dev/null
-}
-
-# A `## Merge stratégia` → `Merge típusa` (hu) / `Merge type` (en) mező. A mezőnek
-# nincs `status-keys.json` kulcsa, ezért a két ismert címkét illesztjük.
-merge_type() {
-  local title; title="$(lang_sec cv_merge_strategy)"
-  awk -v title="$title" '
-    /^##[ \t]+/ { insec = (tolower($0) == tolower("## " title)) }
-    insec && match(tolower($0), /\*\*merge (típusa|type):\*\*/) {
-      line = $0
-      sub(/^.*\*\*[^*]*:\*\*[ \t]*/, "", line)
-      gsub(/^[ \t`]+|[ \t`]+$/, "", line)
-      if (line ~ /\|/) next
-      print tolower(line); exit
-    }
-  ' "$CONVENTIONS" 2>/dev/null
 }
 
 detect_provider() {
@@ -556,7 +543,7 @@ ce2_install() {
              validate-gate-check.py write-scope-check.py failed-validation.py pr-round.py \
              ds22-gate-check.py version-bump.py notify.py cycle-status.py lang_keys.py \
              secrets_env.py secrets-check.py sonar_common.py roadmap-close.py roadmap-merge.py \
-             main-ahead-check.py doc_parsers.py; do
+             main-ahead-check.py doc_parsers.py conventions-check.py; do
       [ -f "${SCRIPT_DIR}/${f}" ] || { warn "$(ui_text cirm_090 'HIBA: hiányzó script: {script_dir}/{f}' script_dir="${SCRIPT_DIR}" f="${f}")"; missing=1; }
     done
   fi
@@ -1166,6 +1153,39 @@ ce7b_close_roadmap() {
     || warn "$(ui_text cirm_171 '  ⚠ a zöld pipa az új head SHA-ra nem írható ki')"
 }
 
+# ── CE8 megállása: PR-komment + értesítés, a zöld pipa marad ───────────────────
+# A CE8-ig a validálás zöld, és a pipa a CE9 rövidítése: az újrafuttatás egyenesen
+# ide ugrik. Ezért itt NINCS piros pipa és a léptetés sem áll vissza (a CE-FAIL útja
+# ezt tenné) — csak a tény, a folytatás pontos lépése és a futás címe megy ki, a
+# PR-re (ha van) és az értesítési csatornára. A kilépő kód változatlan.
+ce8_stop() {
+  local code="$1" reason="$2" cont="$3" pr="${4:-}" url body
+  url="$(run_url)"
+  body="$(ui_text cirm_ce8_stop_title '## ⏸ A PR köre a beolvasztásnál megállt')
+
+$(ui_text cirm_ce8_stop_body 'A validálás zöld, a pipa kint marad — az újrafuttatás egyenesen a beolvasztáshoz ugrik.')
+
+$(ui_text cirm_ce8_stop_reason '**Ok:** {reason}' reason="${reason}")
+
+$(ui_text cirm_ce8_stop_cont '**Folytatás:** {cont}' cont="${cont}")${url:+
+
+$(ui_text ci_run_url 'CI-futás: {url}' url="${url}")}"
+  if [ -n "$pr" ]; then
+    local f="${SCRATCH:-${TMPDIR:-/tmp}}/ce8-comment.md"
+    printf '%s\n' "$body" > "$f"
+    if gh pr comment "$pr" --body-file "$f" >/dev/null 2>&1; then
+      log "$(ui_text cirm_x05 '  ✓ PR-komment a #{pr} PR-en' pr="${pr}")"
+    else
+      warn "$(ui_text cirm_066 '  ⚠ a PR-komment kiírása nem sikerült (#{pr}) — a szövege:' pr="${pr}")"
+      sed 's/^/    | /' "$f" >&2
+    fi
+  fi
+  notify fail "${reason}
+$(ui_text cirm_ce8_stop_cont '**Folytatás:** {cont}' cont="${cont}")"
+  warn "  ✗ exit ${code}"
+  exit "$code"
+}
+
 # ── CE8 — beolvaszthatóság + merge: a SZOLGÁLTATÓ dönt ────────────────────────
 ce8_merge() {
   PHASE="merge"
@@ -1183,27 +1203,37 @@ ce8_merge() {
   local pr
   pr="$(resolve_pr)" || {
     warn "$(ui_text cirm_177 'HIBA: nincs PR a(z) {head_ref} → {base} irányra (AS_PR_ID sincs).' head_ref="${HEAD_REF}" base="${BASE}")"
-    exit 2; }
+    ce8_stop 2 "$(ui_text cirm_177 'HIBA: nincs PR a(z) {head_ref} → {base} irányra (AS_PR_ID sincs).' head_ref="${HEAD_REF}" base="${BASE}")" \
+      "$(ui_text cirm_ce8_cont_no_pr 'a PR megnyitása a(z) {head_ref} → {base} irányra (vagy az AS_PR_ID megadása), utána a job újrafuttatása' head_ref="${HEAD_REF}" base="${BASE}")"; }
 
+  # A merge-típus a közös olvasóból: a mezőben csak a megengedett érték állhat (a
+  # CE-PRE ezt már a drága lépés előtt méri — ez az ág védőháló).
   local mtype flag
-  mtype="$(merge_type)"
+  if ! mtype="$("$PYTHON_BIN" "${SCRIPT_DIR}/conventions-check.py" get merge-type --conventions "$CONVENTIONS" 2>&1)"; then
+    warn "  ${mtype}"
+    ce8_stop 2 "$mtype" "$(ui_text cirm_ce8_cont_merge_type 'a conventions.md javítása a fejlesztő gépén (/as-project-setup review-and-merge), commit és push a PR ágára — a PR köre ezzel újraindul')" "$pr"
+  fi
   case "$mtype" in
     squash) flag=--squash ;;
-    "merge commit"|merge) flag=--merge ;;
+    "merge commit") flag=--merge ;;
     rebase) flag=--rebase ;;
-    *) warn "$(ui_text cirm_178 'HIBA: a conventions.md Merge stratégia → Merge típusa értéke '\''{v1}'\'' (squash | merge commit | rebase).' v1="${mtype:-$(ui_text ci_empty 'üres')}")"
-       exit 2 ;;
+    *) ce8_stop 2 "$(ui_text cirm_178 'HIBA: a conventions.md Merge stratégia → Merge típusa értéke '\''{v1}'\'' (squash | merge commit | rebase).' v1="${mtype}")" \
+         "$(ui_text cirm_ce8_cont_merge_type 'a conventions.md javítása a fejlesztő gépén (/as-project-setup review-and-merge), commit és push a PR ágára — a PR köre ezzel újraindul')" "$pr" ;;
   esac
 
   local waited=0 info state mss draft
   while :; do
     info="$(gh pr view "$pr" --json state,mergeStateStatus,isDraft \
              --jq '"\(.state) \(.mergeStateStatus) \(.isDraft)"' 2>/dev/null)" || {
-      warn "$(ui_text cirm_179 'HIBA: a PR #{pr} állapota nem kérdezhető le.' pr="${pr}")"; exit 1; }
+      warn "$(ui_text cirm_179 'HIBA: a PR #{pr} állapota nem kérdezhető le.' pr="${pr}")"
+      ce8_stop 1 "$(ui_text cirm_179 'HIBA: a PR #{pr} állapota nem kérdezhető le.' pr="${pr}")" \
+        "$(ui_text cirm_ce8_cont_rerun 'a job újrafuttatása (a zöld pipa miatt a CI egyenesen a beolvasztáshoz ugrik)')" "$pr"; }
     read -r state mss draft <<< "$info"
     case "$state" in
       MERGED) log "$(ui_text cirm_180 '  ✓ a PR #{pr} már be van olvasztva — exit 0' pr="${pr}")"; exit 0 ;;
-      CLOSED) warn "$(ui_text cirm_181 '  · a PR #{pr} le van zárva (beolvasztás nélkül) — exit 2' pr="${pr}")"; exit 2 ;;
+      CLOSED) warn "$(ui_text cirm_181 '  · a PR #{pr} le van zárva (beolvasztás nélkül) — exit 2' pr="${pr}")"
+              ce8_stop 2 "$(ui_text cirm_ce8_closed 'a PR #{pr} le van zárva (beolvasztás nélkül)' pr="${pr}")" \
+                "$(ui_text cirm_ce8_cont_closed 'a PR újranyitása, utána a job újrafuttatása')" "$pr" ;;
     esac
     if [ "$draft" = "true" ]; then
       log "$(ui_text cirm_182 '  · a PR #{pr} DRAFT — minden gépi kapu zöld, a beolvasztás a „ready for review" után jöhet (exit 0)' pr="${pr}")"
@@ -1211,8 +1241,12 @@ ce8_merge() {
     fi
     case "$mss" in
       CLEAN|HAS_HOOKS|UNSTABLE) break ;;
-      DIRTY)  warn "$(ui_text cirm_183 '  · a PR #{pr} ütközik a(z) {base} ággal — emberi döntés (exit 2)' pr="${pr}" base="${BASE}")"; exit 2 ;;
-      BEHIND) warn "$(ui_text cirm_184 '  · a(z) {base} közben előrement — a kört újra kell futtatni (exit 2)' base="${BASE}")"; exit 2 ;;
+      DIRTY)  warn "$(ui_text cirm_183 '  · a PR #{pr} ütközik a(z) {base} ággal — emberi döntés (exit 2)' pr="${pr}" base="${BASE}")"
+              ce8_stop 2 "$(ui_text cirm_ce8_dirty 'a PR #{pr} ütközik a(z) {base} ággal' pr="${pr}" base="${BASE}")" \
+                "$(ui_text cirm_ce8_cont_dirty 'az ütközés feloldása a forrás-ágon (a {base} behozása), push — a PR köre teljes körrel újraindul' base="${BASE}")" "$pr" ;;
+      BEHIND) warn "$(ui_text cirm_184 '  · a(z) {base} közben előrement — a kört újra kell futtatni (exit 2)' base="${BASE}")"
+              ce8_stop 2 "$(ui_text cirm_ce8_behind 'a(z) {base} közben előrement' base="${BASE}")" \
+                "$(ui_text cirm_ce8_cont_behind 'a job újrafuttatása — a kör a(z) {base} friss állapotával fut újra' base="${BASE}")" "$pr" ;;
     esac
     # BLOCKED / UNKNOWN: a szolgáltató a friss pipát még nem látja, VAGY emberi
     # jóváhagyás kell. Rövid türelmi idő, aztán a „jóváhagyásra vár" ág.
@@ -1227,12 +1261,16 @@ ce8_merge() {
   # --match-head-commit: csak AZT a commitot olvasszuk be, amire a pipa készült —
   # ha közben új push érkezett, a szolgáltató elutasítja, és az új futás dönt.
   local head; head="$(remote_head)"
-  if gh pr merge "$pr" "$flag" --match-head-commit "$head"; then
+  local out
+  if out="$(gh pr merge "$pr" "$flag" --match-head-commit "$head" 2>&1)"; then
+    [ -n "$out" ] && printf '%s\n' "$out"
     log "$(ui_text cirm_x15 '  ✓ a PR #{pr} beolvasztva ({mtype}) — exit 0' pr="${pr}" mtype="${mtype}")"
     exit 0
   fi
+  [ -n "$out" ] && printf '%s\n' "$out" >&2
   warn "$(ui_text cirm_187 '  ✗ a PR #{pr} beolvasztása nem sikerült — exit 1' pr="${pr}")"
-  exit 1
+  ce8_stop 1 "$(ui_text cirm_ce8_merge_failed 'a PR #{pr} beolvasztása nem sikerült' pr="${pr}")" \
+    "$(ui_text cirm_ce8_cont_rerun_out 'a job újrafuttatása (a zöld pipa miatt a CI egyenesen a beolvasztáshoz ugrik); a gh kimenete: {out}' out="$(printf '%s' "$out" | tail -3 | tr '\n' ' ')")" "$pr"
 }
 
 main() {

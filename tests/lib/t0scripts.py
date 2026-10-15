@@ -274,6 +274,53 @@ def _ci_pre_values(ctx):
     return done(ctx, problems)
 
 
+def _ci_ce8_stop(ctx):
+    """A CE8 megállása a PR-en: a head SHA-n kint lévő zöld pipa mellett a CE9 egyenesen a
+    CE8-ra ugrik; a csonk `GH_STUB_MERGE_STATE=DIRTY`-je mellett egy új PR-komment (az ok és a
+    folytatás), `failure` státusz nincs a head SHA-n, `exit 2`; `CLEAN` mellett a `merge commit`
+    értékkel `gh pr merge --merge`, `exit 0`."""
+    problems = []
+    conv = _ce_conv("none — a felhasználó utasítása, 2026-10-14", "none") + MS.format(
+        provider="GitHub", merge="merge commit")
+    root, path = _ce_setup(ctx, problems, "ce8", conv, "none")
+    stub = ROOT / "tests" / "tools"
+    path = f"{stub}{os.pathsep}{path}"
+    genv = dict(os.environ, **GIT_ENV, PATH=path)
+    head = git(root, "rev-parse", "HEAD").stdout.strip()
+    for argv in (["pr", "create", "--base", "main", "--head", "feature/cycle-01-x", "--title", "t", "--body", "b"],
+                 ["api", f"repos/{{owner}}/{{repo}}/statuses/{head}", "-f", "state=success",
+                  "-f", "context=alespec/review-and-test-runner"]):
+        r = subprocess.run([str(stub / "gh"), *argv], cwd=root, capture_output=True, text=True, env=genv)
+        if r.returncode != 0:
+            problems.append(f"a csonk előkészítése bukott: {argv[0]} — {r.stderr[-200:]}")
+            return done(ctx, problems)
+    state_file = Path(str(ctx.workdir / "ce8.git") + ".gh-stub.json")
+
+    def run(**extra):
+        env = {k: v for k, v in os.environ.items() if not k.startswith(("SONAR_", "AS_", "GH_STUB"))}
+        env.update(GIT_ENV, PATH=path, AS_HEAD_REF="feature/cycle-01-x", AS_BASE_REF="main",
+                   AS_PROVIDER="github", GH_TOKEN="t0", ANTHROPIC_API_KEY="t0", AS_PR_ID="1", **extra)
+        return ctx.run(["bash", str(root / ".ci" / "ci-run-review-merge.sh")], cwd=root, env=env,
+                       stdin_devnull=True, timeout=300)
+
+    r = run(GH_STUB_MERGE_STATE="DIRTY")
+    expect(r, 2, "CE9", "ütközik", problems=problems, label="DIRTY")
+    st = json.loads(state_file.read_text())
+    comments = [c for c in st.get("comments", []) if "beolvasztásnál megállt" in json.dumps(c, ensure_ascii=False)]
+    if not comments or "Folytatás" not in json.dumps(comments[-1], ensure_ascii=False):
+        problems.append(f"DIRTY: nincs PR-komment az okkal és a folytatással — {st.get('comments')}")
+    if any(s.get("state") == "failure" for s in st["statuses"].get(head, [])):
+        problems.append("DIRTY: piros pipa került a head SHA-ra")
+    if any(pr.get("state") == "MERGED" for pr in st["prs"]):
+        problems.append("DIRTY: a PR beolvadt")
+    r = run()
+    expect(r, 0, "beolvasztva", problems=problems, label="CLEAN")
+    log = Path(str(ctx.workdir / "ce8.git") + ".gh-stub.log").read_text()
+    if not re.search(r"^pr merge 1 --merge\b", log, re.M):
+        problems.append(f"CLEAN: nincs `gh pr merge 1 --merge` a csonk naplójában — {log[-300:]}")
+    return done(ctx, problems)
+
+
 # ── report-gate-check — a riport-tábla a futtatási kategóriákhoz kötve ──────
 
 RG_HEAD = ("## Teszt-riportolás\n\n**Riport-generálás kötelező:** igen\n**Artefaktum-útvonal alapja:** kör-mappa\n"
@@ -3043,6 +3090,7 @@ CASES = [
     ("conventions-check/get", _cc_get),
     ("main-ahead-check/bad-value", _mac_bad_value),
     ("ci-run-review-merge/ce-pre-values", _ci_pre_values),
+    ("ci-run-review-merge/ce8-stop", _ci_ce8_stop),
 ]
 
 
