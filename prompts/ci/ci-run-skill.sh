@@ -100,12 +100,17 @@ PYTHON_BIN="${AS_PYTHON:-python3}"
 CI_AGENT="__BS_CI_AGENT__"
 CI_AGENT_COMMAND_BUILTIN="__BS_CI_AGENT_COMMAND__"
 CI_PROMPT_LANG="__BS_PROMPT_LANG__"
-# Az `antigravity` ág két további paramétere (a többi ágnál üres): a fő ágens
-# modellje (`models.json` → `antigravity.ci_agent`, az `agy` CLI-azonosítója; üres =
-# nincs `--model`) és az engedély-mód (`rules` · `skip`, `--ci-agent-permissions`).
+# A fő ágens modellje és effortja (`models.json` → `<platform>.ci_agent`, a CLI saját
+# azonosítója, nem tier; üres = nincs kapcsoló, a CLI alapértelmezése fut): `claude-code`
+# → `--model` + `--effort`, `copilot` → `--model` + `--reasoning-effort`, `cursor` →
+# `--model '<m>[effort=<e>]'`, `antigravity` → `--model` (a gondolkodási szint az azonosító
+# része, effort nincs). Az `antigravity` ág engedély-módja (`rules` · `skip`,
+# `--ci-agent-permissions`) a többi ágnál üres. Változtatás: `models.json`, újratelepítés.
 CI_AGENT_MODEL="__BS_CI_AGENT_MODEL__"
+CI_AGENT_EFFORT="__BS_CI_AGENT_EFFORT__"
 CI_AGENT_PERMISSIONS="__BS_CI_AGENT_PERMISSIONS__"
 case "$CI_AGENT_MODEL" in __BS_*) CI_AGENT_MODEL="" ;; esac
+case "$CI_AGENT_EFFORT" in __BS_*) CI_AGENT_EFFORT="" ;; esac
 case "$CI_AGENT_PERMISSIONS" in __BS_*|"") CI_AGENT_PERMISSIONS="rules" ;; esac
 
 FOLDER=""
@@ -324,11 +329,21 @@ agent_command_for() {
       # futtató környezet ajánlott (docs: centralized-ci.md).
       local tools="Read,Edit,Write,Glob,Grep,Bash(python3 *),Bash(git status*),Bash(git diff*),Bash(git log*),Bash(git show*),Bash(git add *),Bash(git commit *),Bash(git rev-parse*),Bash(git ls-files*)"
       [ -n "${AS_CI_ALLOWED_TOOLS:-}" ] && tools="${tools},${AS_CI_ALLOWED_TOOLS}"
-      printf 'claude -p %q --permission-mode acceptEdits --allowedTools %q' "$prompt" "$tools" ;;
+      local extra=""
+      [ -n "$CI_AGENT_MODEL" ] && extra="$(printf ' --model %q' "$CI_AGENT_MODEL")"
+      [ -n "$CI_AGENT_EFFORT" ] && extra="${extra}$(printf ' --effort %q' "$CI_AGENT_EFFORT")"
+      printf 'claude -p %q --permission-mode acceptEdits --allowedTools %q%s' "$prompt" "$tools" "$extra" ;;
     cursor)
-      printf 'cursor-agent -p %q --force' "$prompt" ;;
+      # A Cursor az effortot a modell-azonosítóba fűzve várja (`<m>[effort=<e>]`).
+      local extra="" spec="$CI_AGENT_MODEL"
+      [ -n "$spec" ] && [ -n "$CI_AGENT_EFFORT" ] && spec="${spec}[effort=${CI_AGENT_EFFORT}]"
+      [ -n "$spec" ] && extra="$(printf ' --model %q' "$spec")"
+      printf 'cursor-agent -p %q --force%s' "$prompt" "$extra" ;;
     copilot)
-      printf 'copilot -p %q --allow-all-tools' "$prompt" ;;
+      local extra=""
+      [ -n "$CI_AGENT_MODEL" ] && extra="$(printf ' --model %q' "$CI_AGENT_MODEL")"
+      [ -n "$CI_AGENT_EFFORT" ] && extra="${extra}$(printf ' --reasoning-effort %q' "$CI_AGENT_EFFORT")"
+      printf 'copilot -p %q --allow-all-tools%s' "$prompt" "$extra" ;;
     antigravity)
       # Az `agy` CLI print módja. A `stream-json` lépésenként a CI-naplóba írja az
       # eszköz-hívásokat, a záró `result` eseménye pedig a verdikt előtti ellenőrzés
@@ -511,8 +526,11 @@ PY
   fi
 }
 
-agy_report_model() {
-  if [ -n "$CI_AGENT_MODEL" ]; then
+# A fő ágens beégetett modellje és effortja — minden ágon a napló egy sora.
+ci_report_model() {
+  if [ -n "$CI_AGENT_MODEL" ] && [ -n "$CI_AGENT_EFFORT" ]; then
+    log "  · $(ui_text ci_model_effort "modell: ${CI_AGENT_MODEL} · effort: ${CI_AGENT_EFFORT}" "m=${CI_AGENT_MODEL}" "e=${CI_AGENT_EFFORT}")"
+  elif [ -n "$CI_AGENT_MODEL" ]; then
     log "  · $(ui_text ci_agy_model "modell: ${CI_AGENT_MODEL}" "m=${CI_AGENT_MODEL}")"
   else
     log "  · $(ui_text ci_agy_model_inherit 'modell: nincs megadva (--model nélkül — a CLI alapértelmezése, a hitelesítéstől függ)')"
@@ -523,7 +541,6 @@ agy_report_model() {
 agy_prepare() {
   agy_check_version || return 2
   agy_report_auth || true
-  agy_report_model
   agy_merge_settings || return 2
 }
 
@@ -723,6 +740,7 @@ selftest() {
   log "$(ui_text cis_x01 '  · a .ci/ mappa:   {ci_dir}' ci_dir="${CI_DIR}")"
   agent="$(ci_agent)" || return 2
   log "$(ui_text cis_019 '  · CI agent (build-time bedrótozva): {agent}' agent="${agent}")"
+  [ "$agent" = "command" ] || ci_report_model
 
   local cmd
   cmd="$(agent_command_for "$agent" '/as-validate input: @specs/cycle-00-selftest')" || return 2
@@ -778,7 +796,6 @@ selftest() {
         fi
       fi
       agy_report_auth || rc=2
-      agy_report_model
       log "  · $(ui_text ci_agy_st_perm "engedély-mód: ${CI_AGENT_PERMISSIONS}" "mode=${CI_AGENT_PERMISSIONS}")"
       [ "$CI_AGENT_PERMISSIONS" = "skip" ] && \
         warn "  ⚠ $(ui_text ci_agy_skip 'engedélyek (skip): --dangerously-skip-permissions — minden eszköz-hívás jóváhagyott; csak eldobható, izolált futtatón, szűk secret-körrel')"
@@ -890,6 +907,7 @@ main() {
   cmd="$(agent_command_for "$agent" "/${skill} input: @${cycle}${params}")" || exit 2
 
   log "$(ui_text cis_047 'ci-run-skill.sh — skill: {skill} · ciklus: {cycle} · ágens: {agent}' skill="${skill}" cycle="${cycle}" agent="${agent}")"
+  [ "$agent" = "command" ] || ci_report_model
   [ "$agent" = "antigravity" ] && { agy_prepare || exit 2; }
   log "$(ui_text cis_048 '  · indítás: {cmd}' cmd="${cmd}")"
   # A skill a futás végén commitol. Egy friss CI-futtatón nincs git-identitás, és egy

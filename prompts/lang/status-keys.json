@@ -2761,7 +2761,8 @@
       "rl_ts_placeholder": "a date kiírt értéke",
       "rl_open_wrong_form": "HIBA: a `round-log.py open` első argumentuma a kör riportja (`<ciklus>/test-report/<mappa>/validation-report.md`, nem a ciklus mappája), és a `--type` meg a `--timestamp` kötelező. A riport nem módosult. A helyes hívás — előbb a `date`, a kiírt értékét az idézőjelek közé:",
       "rt_phase_folder": "HIBA: a `--phase` a fázis, nem a kör mappája (`{value}`). A helyes érték: `--phase {right}` (a kör mappáját a `--round-dir` adja).",
-      "rt_phase_unknown": "HIBA: ismeretlen `--phase` érték: `{value}` — a fázisok: {phases}."
+      "rt_phase_unknown": "HIBA: ismeretlen `--phase` érték: `{value}` — a fázisok: {phases}.",
+      "ci_model_effort": "modell: {m} · effort: {e}"
     }
   },
   "en": {
@@ -5526,7 +5527,8 @@
       "rl_ts_placeholder": "the printed value of date",
       "rl_open_wrong_form": "ERROR: the first argument of `round-log.py open` is the report of the round (`<cycle>/test-report/<folder>/validation-report.md`, not the cycle folder), and `--type` and `--timestamp` are mandatory. The report did not change. The correct call — first `date`, its printed value goes between the quotes:",
       "rt_phase_folder": "ERROR: `--phase` is the phase, not the folder of the round (`{value}`). The correct value: `--phase {right}` (the folder of the round is given by `--round-dir`).",
-      "rt_phase_unknown": "ERROR: unknown `--phase` value: `{value}` — the phases: {phases}."
+      "rt_phase_unknown": "ERROR: unknown `--phase` value: `{value}` — the phases: {phases}.",
+      "ci_model_effort": "model: {m} · effort: {e}"
     }
   }
 }

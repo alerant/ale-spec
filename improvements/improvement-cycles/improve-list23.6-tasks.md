@@ -35,7 +35,7 @@
 - [x] `P5` — a CE8 (`get merge-type`, `ce8_stop`, a `CE2` lista) + a csonk `GH_STUB_MERGE_STATE`-je + a CE8-eset — (`E5`)
 - [x] `P9` — a két rossz hívás (`round-log.py open`, `run-tests.py --phase`) a pontos helyes paranccsal + T0-esetek — (`E10`)
 - [x] `P10` — a CI fő ágense `gemini-3.8-flash-medium` (`models.json`, súgó, pipeline-minta) — (`E11`)
-- [ ] `P13` — `ci_agent` (modell + effort) a `claude`, `cursor`, `copilot` szakaszban; a telepítő és a `ci-run-skill.sh` átadja + T0 — (`E14`)
+- [x] `P13` — `ci_agent` (modell + effort) a `claude`, `cursor`, `copilot` szakaszban; a telepítő és a `ci-run-skill.sh` átadja + T0 — (`E14`)
 - [ ] `P11` — `cycle-open.py`: az elkezdett ciklusokból számol, a tervezetteket átszámozza (hivatkozásokkal), `--planned`, a roadmap invariánsa (`--check-roadmap`, `--renumber`, `--drop-planned`) + T0-esetek — (`E12`, `E15`)
 - [ ] `P14` — a törölt ciklus: `cycle-open.py --abandon`, `phase-commit.py --phase abandon`, a `01` D. módja, `cycle-status.py` + T0 — (`E16`)
 - [ ] `P12` — a `01` (új / tervezett indítása), a `report-bug` és a quick-flow szövege (a quick-flow ≤ 445 sor) — (`E13`)

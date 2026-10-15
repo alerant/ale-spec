@@ -355,6 +355,36 @@ def _rt_phase_folder(ctx):
     return done(ctx, problems)
 
 
+def _install_ci_agent_effort(ctx):
+    """A telepítő `ci_agent_config`-ja: érvénytelen effort (`claude` `ci_agent.effort: "huge"`)
+    → `exit 1` a mező nevével; az `antigravity`-n tier-szó vagy effort → `exit 1`; a Cursor
+    `auto` / `@inherit` modellje mellett effort → `exit 1`; érvényes értékeken a pár."""
+    problems = []
+    probe = (
+        "import importlib.util, json, sys\n"
+        "spec = importlib.util.spec_from_file_location('ih', sys.argv[1])\n"
+        "ih = importlib.util.module_from_spec(spec); spec.loader.exec_module(ih)\n"
+        "print(json.dumps(ih.ci_agent_config(json.loads(sys.argv[2]), sys.argv[3])))\n")
+    cases = [
+        ({"claude": {"ci_agent": {"model": "claude-sonnet-5-5", "effort": "huge"}}}, "claude-code", 1,
+         "claude.ci_agent.effort"),
+        ({"antigravity": {"ci_agent": {"model": "flash", "effort": None}}}, "antigravity", 1,
+         "antigravity.ci_agent.model"),
+        ({"antigravity": {"ci_agent": {"model": "gemini-3.8-flash-medium", "effort": "high"}}}, "antigravity", 1,
+         "antigravity.ci_agent.effort"),
+        ({"cursor": {"ci_agent": {"model": "auto", "effort": "high"}}}, "cursor", 1, "cursor.ci_agent.effort"),
+        ({"copilot": {"ci_agent": {"model": "claude-haiku-5.5", "effort": "high"}}}, "copilot", 0,
+         '["claude-haiku-5.5", "high"]'),
+        ({"cursor": {"ci_agent": {"model": "@inherit", "effort": None}}}, "cursor", 0, '["", ""]'),
+        ({}, "command", 0, '["", ""]'),
+    ]
+    for models, agent, code, needle in cases:
+        r = ctx.run([sys.executable, "-c", probe, str(SCRIPTS / "install-helper.py"), json.dumps(models), agent],
+                    cwd=ctx.workdir, stdin_devnull=True, timeout=60)
+        expect(r, code, needle, problems=problems, label=f"{agent} {models}")
+    return done(ctx, problems)
+
+
 # ── report-gate-check — a riport-tábla a futtatási kategóriákhoz kötve ──────
 
 RG_HEAD = ("## Teszt-riportolás\n\n**Riport-generálás kötelező:** igen\n**Artefaktum-útvonal alapja:** kör-mappa\n"
@@ -3127,6 +3157,7 @@ CASES = [
     ("ci-run-review-merge/ce8-stop", _ci_ce8_stop),
     ("round-log/open-wrong-form", _rl_open_wrong_form),
     ("run-tests/phase-folder-name", _rt_phase_folder),
+    ("install/ci-agent-effort", _install_ci_agent_effort),
 ]
 
 
