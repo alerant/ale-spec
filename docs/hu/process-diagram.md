@@ -162,7 +162,7 @@ flowchart TD
     P09 --> P09_DocCheck
     P09_DocCheck -. "Igen → merge előtt újra-doc-sync (DS23.2)" .-> P08
     P09_DocCheck -- "Nem → a conventions.md `## Review and merge` szerint" --> Merge["09 — Merge and deploy test (PR nélkül)<br/>a fő ág ellenőrzése (mozdult → szinkron + 07) + léptetés → megerősítés (telepítés · nem · a deploy kimarad)<br/>→ deploy + dev-teszt (ha a deploy ready)<br/>→ roadmap-lezárás a ciklus ágán → merge (RD8) — merge előtti tesztkör nincs"]
-    P09_DocCheck -- "PR submission: yes" --> MergePR["09a create-pr → 09b merge<br/>main behozása + léptetés → as-validate a pr-validate/ mappába<br/>(a próba-telepítés ugyanazzal a projekt-hookkal, a CI-ben is)<br/>→ a szolgáltató dönt a beolvaszthatóságról → merge"]
+    P09_DocCheck -- "PR submission: yes" --> MergePR["09a create-pr → 09b merge<br/>main behozása + léptetés → as-validate a pr-validate/ mappába<br/>(a próba-telepítés ugyanazzal a projekt-hookkal, a CI-ben is)<br/>→ a szolgáltató dönt a beolvaszthatóságról → merge<br/>(központi úton a CI a zöld pipáig, a merge az emberé)"]
     Merge -. "dev-teszt bukik → diagnosztika (diagnostics.log) → visszaállítás" .-> P09_Loop["javító hurok: as-validate a dev-test/ mappába<br/>(teljes kör próba-telepítéssel, a léptetett verzióval;<br/>közös számláló)"]:::dev
     P09_Loop -- "zöld → újra deploy + dev-teszt" --> Merge
     P09_Loop -. "kimerült / nem javítható → léptetés vissza,<br/>failed-validation-NN.md (dev-test/)" .-> P07_Stop

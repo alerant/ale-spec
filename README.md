@@ -104,7 +104,7 @@ Deterministic safety nets keep weak models on the rails: narrowed entry points, 
 
 ### Full SDLC — two modes, with a single dividing line
 
-*Isolated SDD*: everything runs on the developer's machine, including the review and the merge back. *Centralized SDD*: submitting the PR starts the CI/CD, and the **validation (with a self-healing loop) and the merge run on a remote machine, as a machine run**. The dividing line sits at **exactly one point**: the submission of the PR — everything before it is identical.
+*Isolated SDD*: everything runs on the developer's machine, including the review and the merge back. *Centralized SDD*: submitting the PR starts the CI/CD, and the **validation (with a self-healing loop) runs on a remote machine, as a machine run, up to the green check — merging the PR is up to a human**. The dividing line sits at **exactly one point**: the submission of the PR — everything before it is identical.
 
 ```mermaid
 flowchart LR
@@ -227,7 +227,7 @@ flowchart TD
 | **6. Implementation** | Writing the code from the plan and the task list, tracking the progress. | code + a ticked task list |
 | **7. Validation and code review** | Fast tests → static analysis (Sonar + AI code review) → heavy tests and regression (for a deployable project also the `package-smoke`: does the built package start with the deployment configuration) → if the cycle affects deployment, a trial deploy (the project's hook deploys into a trial target, smoke-tests and tears down) → checking the acceptance criteria. On a failure a self-healing loop, with fixed stopping limits. An error of the approved spec or plan does not lead back to a design phase: the validation fixes a mechanical error in place, and a content gap becomes an approved drift. | validation report + code review |
 | **8. Documentation sync** | Keeping the living system documentation current with the code that was actually built: behaviour description, architecture, changelog, component descriptions. | `docs-generated/` |
-| **9. Merge** | The integration back. In isolated mode on the developer's machine, in one step (version bump → deploy and dev test, if the deploy is `ready`, with a self-healing loop on a failure → merge); in centralized mode PR opening (9a) → the PR round (9b: validation with a self-healing loop → merge), in the CI/CD. | merged branch / PR + closed roadmap |
+| **9. Merge** | The integration back. In isolated mode on the developer's machine, in one step (version bump → deploy and dev test, if the deploy is `ready`, with a self-healing loop on a failure → merge); in centralized mode PR opening (9a) → the PR round (9b: validation with a self-healing loop → green check), in the CI/CD; a human merges the PR. | merged branch / PR + closed roadmap |
 | *After the merge — outside the framework* | On the PR branch the real dev deploy and the dev test in an integrated environment (without a PR this is part of step 9), test management, tagging and release: the **project's CI/CD** does these, alespec gives no skill or script for them ([The Ale-spec SDLC](docs/en/alespec-sdlc.md)). | — |
 
 The detailed description of the phases: [The full alespec flow](docs/en/full-flow.md) · [The self-healing loops](docs/en/self-healing-loops.md) · [The detailed process diagram](docs/en/process-diagram.md).

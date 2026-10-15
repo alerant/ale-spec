@@ -24,7 +24,7 @@
 - [x] `P2c` — a CI nem futtat beolvasztó skillt (`ci-run-skill.sh` az `as-merge` nélkül, a ciklus feloldása előtti ellenőrzés, a `09b` `:42`, a `09a` `:40`, `:123` és a `09-merge.md:115`, a kommentek) + T0 `no-merge-skill` — (`E2c`)
 - [x] `P3` — a `09b` duplikációs mondata (`D5`) — (`E3`)
 - [ ] `P4` — a referencia-jegyzék elfogadása
-- [ ] `P5` — a dokumentáció (9. szakasz, mindkét nyelven) és a meta-prompt — (`E3b`, `E4`)
+- [x] `P5` — a dokumentáció (9. szakasz, mindkét nyelven) és a meta-prompt — (`E3b`, `E4`)
 - [ ] `P6` — a záró keret-teszt (T0 + T1 + T1′) — (`E6`)
 
 ## D. Beolvasztás
