@@ -109,7 +109,14 @@ CHAIN = [
                  commit(r"08-doc-sync"), CLEAN]),
     Step(skill="09-merge-deploy-test", state="after-08", answers="09-merge-deploy-test", produces="after-09",
          checks=[branch(r"main"), grep("VERSION", r"^0\.2\.0$"),
-                 grep("specs/roadmap.md", r"✅"), commit(r"09"), CLEAN]),
+                 grep("specs/roadmap.md", r"✅"), commit(r"09"),
+                 # a roadmap-lezárás a beolvasztás ELŐTT, a ciklus ágán: a fő ág csúcsa maga a
+                 # merge commit (nincs utána külön lezáró commit), és a ciklus ága (a merge
+                 # második szülője) már a lezárt roadmapot hordozza. Nem szerkezeti fajta: a
+                 # `T0/states/after-09` a mai (régi menetű) állapotot nem méri vele.
+                 {"type": "cmd", "cmd": ["git", "log", "-1", "--format=%s"], "stdout": r"09-merge"},
+                 {"type": "cmd", "cmd": ["git", "show", "HEAD^2:specs/roadmap.md"], "stdout": r"✅"},
+                 CLEAN]),
 ]
 
 # A láncon kívüli lépés, amely a generátorban új pillanatképet hoz létre.

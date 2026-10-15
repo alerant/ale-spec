@@ -26,6 +26,8 @@ scripts:
   - "scripts/cycle-status.py — the generated cycle-status.md (--write)"
   - "scripts/drift-check.py — the gate of a pending drift and the check of the incorporation"
   - "scripts/contract-guard.py — whether a cell of the machine table fixed in place really is mechanical"
+  - "scripts/secrets-check.py — before every commit: no tracked secret file, no private key; no secret-looking line in the dev test evidence (--paths)"
+  - "scripts/roadmap-close.py — closing the cycle on the roadmap (✅), before the merge, on the cycle branch"
 shared:
   - "shared/drift.md"
   - "shared/list-format.md"
@@ -93,7 +95,9 @@ Closing the cycle takes **three steps, in a fixed order**:
 
 1. **The main-branch check** (section 1) — a single call: `pr-round.py fresh`. This skill does **not bring in** the main branch: if it has not moved (or a green validation ran after bringing it in), go on, without re-testing; if it moved, **STOP** with the commands of the synchronisation and the validation.
 2. **Version bump and deploy to the dev environment from the cycle branch** (sections 2–3/c) — the bump (`version-bump.py`), then, if `conventions.md` has a deploy section: confirmation → deploy → health check.
-3. **Dev test and merge** (sections 3/d–5) — the dev test (only tests against the deployed instance) into the `test-report/dev-test/` folder; on a failure a **fix loop** (the validating skill into the `dev-test/` folder), then deploy and dev test again; when green, closing the roadmap entry, the generated `cycle-status.md`, the **merge** after a mandatory user confirmation (RD8), then **deleting the cycle branch**. <!-- INCLUDE:shared/commit-no-ask.md#commit-rule -->
+3. **Dev test and merge** (sections 3/d–5) — the dev test (only tests against the deployed instance) into the `test-report/dev-test/` folder; on a failure a **fix loop** (the validating skill into the `dev-test/` folder), then deploy and dev test again; when green, the **merge** after a mandatory user confirmation (RD8) — before it, on the cycle branch, closing the roadmap entry and the generated `cycle-status.md` —, then **deleting the cycle branch**. <!-- INCLUDE:shared/commit-no-ask.md#commit-rule -->
+
+> **🔴 A secrets check before every commit** (the bump, the dev test evidence, the commit of a failure, closing the roadmap entry, the merge): `python3 <platform-scripts-mappa>/secrets-check.py` — before the commit carrying the dev test evidence with `--paths specs/cycle-NN-<cycle-name>/test-report/dev-test`, because `deploy.log` is the full output of the deploy tool, and it can carry a token or a password. `exit 1` → **STOP, without a commit**, with what the output says to do: a secret-looking line in the evidence (the `file:line` list of the output) → you mask the line (for example in `deploy.log`), then the commit again; a tracked secret file or a private key → the way in the output. The exception list does not help here: it only applies to a tracked private key.
 
 > **🔴 The order is not interchangeable.** The deploy and the dev test run **before** the merge, from the cycle branch. Done the other way round, at the moment of a failure the whole diff of the cycle would already sit on `main`, and carrying the fix back would be a **second** merge. This way, on a failure `main` stays **untouched**, the test environment goes back to the previous version, the fix goes on the cycle branch, and the merge happens once.
 
@@ -135,6 +139,7 @@ _In a remote-less repository `--base main`; in place of `main` goes the `<field:
 - **The target is always computed from the `VERSION` of `main`, not from the working tree** — so a rerun (e.g. after fixing a dev test) never bumps twice. The step type: a `major` value of the **<field:f_version_step>** field of `plan.md` (in a quick-flow cycle `spec-plan.md`) → `MAJOR`; the `bugfix-for-NN` part of the cycle name → `PATCH`; otherwise `MINOR`.
 - **`exit 0`** → `VERSION` and the files modified by the **<field:f_version_sync_command>** of the `## <sec:cv_versioning>` section of `conventions.md` are in the working tree; the `CHANGED` lines of the output list them, together with the `version-bump.json` trace written into the cycle folder. **Commit it now, onto the cycle branch** — so the deploy installs a committed state, and the deploy log records the identifier of this commit:
   ```bash
+  python3 <platform-scripts-mappa>/secrets-check.py
   git add VERSION specs/cycle-NN-<cycle-name>/version-bump.json <the files of the CHANGED lines>
   git commit -m "cycle-NN: 09 - version <X.Y.Z>"
   ```
@@ -235,6 +240,7 @@ After a green dev test (unless the deploy was skipped) **the trace of the succes
 
 ```bash
 python3 <platform-scripts-mappa>/run-tests.py --conventions conventions.md --deploy-success <X.Y.Z>
+python3 <platform-scripts-mappa>/secrets-check.py --paths specs/cycle-NN-<cycle-name>/test-report/dev-test
 git add .alespec-env/deploy.env specs/cycle-NN-<cycle-name>/test-report/dev-test
 git commit -m "cycle-NN: 09 - dev test green, deploy <X.Y.Z>"
 ```
@@ -289,9 +295,11 @@ A failure is **not a reopening**, it is the continuation of the still open cycle
    <!-- INCLUDE:lang/07-validate.md#failed-validation-sablon -->
 
    Before the description you verify the cause (the `Root cause` and `How it was checked` fields — the `deploy-snapshot.md` of the diagnostics: what the deployed instance got; with a search: does the code read the configuration key), the predecessor's cause is not inherited; then the gate: `python3 <platform-scripts-mappa>/failed-validation.py check specs/cycle-NN-<cycle-name>/test-report/dev-test/failed-validation-NN.md` (`exit 1` → fix the missing element).
-3. **Commit onto the cycle branch** — the evidence, the restored bump and the failure description together; `main` is untouched:
+3. **Commit onto the cycle branch** — the evidence, the restored bump, the failure description and the generated `cycle-status.md` together; `main` is untouched:
    ```bash
-   git add specs/cycle-NN-<cycle-name>/test-report/dev-test VERSION <the files of the CHANGED lines of step 2>
+   python3 <platform-scripts-mappa>/cycle-status.py specs/cycle-NN-<cycle-name> --write
+   python3 <platform-scripts-mappa>/secrets-check.py --paths specs/cycle-NN-<cycle-name>/test-report/dev-test
+   git add specs/cycle-NN-<cycle-name>/test-report/dev-test specs/cycle-NN-<cycle-name>/cycle-status.md VERSION <the files of the CHANGED lines of step 2>
    git commit -m "cycle-NN: 09 - dev test failed (failed-validation-NN)"
    ```
 4. **Notification:**
@@ -301,7 +309,7 @@ A failure is **not a reopening**, it is the continuation of the still open cycle
      --body "<the cause of the failure> — test-report/dev-test/failed-validation-NN.md"
    ```
    If the `Notification channel` is `none`, this step is left out.
-5. **The continuation in front of the user:** regenerate `cycle-status.md` (step 5, point 2), print this message verbatim, and stop:
+5. **The continuation in front of the user:** print this message verbatim, and stop:
    <!-- INCLUDE:lang/09-merge.md#dev-teszt-bukas-uzenet -->
 
 The manual way (the receiving phase runs again with the failure description, and the chain returns here the usual way: `07` → `08` → this skill, from step 1) comes **only after the stop**: the bump is recalculated, the deploy and the dev test run again, and after a green dev test step 3/e closes the failure description. If the failure **does not belong to this cycle** (a regression of another cycle, an environment error), the description proposes no phase: the decision is a human one (a new cycle can start for it, `/as-add-cycles`).
@@ -326,9 +334,19 @@ Do not move on before the confirmation.
 
 After the confirmation:
 ```bash
-# 0. The commit of the evidence of the dev test onto the cycle branch (if there was a dev test; the bump was already committed in step 2)
-git add specs/cycle-NN-<cycle-name>/test-report
-git commit -m "cycle-NN: 09 - dev test evidence, version <X.Y.Z>"   # so the evidence is part of the merge commit (PE1)
+# 0. The working tree: the bump (step 2) and the dev test evidence (3/e) are already committed. ONLY IF THE
+#    WORKING TREE IS NOT CLEAN (e.g. the cell fixed in place in 3/d), a commit onto the cycle branch, after a secrets check:
+python3 <platform-scripts-mappa>/secrets-check.py --paths specs/cycle-NN-<cycle-name>/test-report
+git add <the fixed files> && git commit -m "cycle-NN: 09 - fixes of the cycle end"   # only if not clean
+
+# 0/b. Closing the roadmap entry and the generated cycle-status — BEFORE the merge, on the cycle branch (so
+#      the merge brings the closed roadmap; no separate closing commit lands on the main branch).
+#      `roadmap-close.py` exit 1 → STOP: the cycle has no heading on the roadmap, do not guess.
+python3 <platform-scripts-mappa>/roadmap-close.py specs/cycle-NN-<cycle-name>
+python3 <platform-scripts-mappa>/cycle-status.py specs/cycle-NN-<cycle-name> --write
+python3 <platform-scripts-mappa>/secrets-check.py
+git add specs/roadmap.md specs/cycle-NN-<cycle-name>/cycle-status.md specs/cycle-NN-<cycle-name>/ale-spec.version
+git commit -m "cycle-NN: 09 - roadmap closed, cycle-status"
 
 # 1. Switch to the main branch (the <field:f_main_branch> field of the `## <sec:cv_git_conventions>`
 #    section of conventions.md, resp. the PR target of `## <sec:cv_merge_strategy>` — `main` by default)
@@ -338,6 +356,7 @@ git switch main
 #      and the goal of the plan (in a quick-flow cycle from spec-plan.md).
 #   squash — one commit on the main branch, without the commits of the cycle branch:
 git merge --squash feature/cycle-NN-<cycle-name>
+python3 <platform-scripts-mappa>/secrets-check.py
 git commit -m "cycle-NN: 09-merge - <title>" -m "<goal and approach from plan.md>"
 #   merge commit — a merge commit with two parents, with the commits of the cycle branch:
 git merge --no-ff feature/cycle-NN-<cycle-name> -m "cycle-NN: 09-merge - <title>" -m "<goal and approach from plan.md>"
@@ -366,17 +385,10 @@ If a merge conflict occurs during the merge:
 
 ---
 
-## 5. Roadmap, cycle-status and closing
+## 5. The closing message
 
-**Without a PR the cycle is closed by the green dev test and the merge** (without a deploy section by the merge): after the merge the cycle **can be closed**.
+**Without a PR the cycle is closed by the green dev test and the merge** (without a deploy section by the merge): closing the roadmap entry and `cycle-status.md` already happened before the merge, on the cycle branch (step 4, 0/b), the merge brought the closed roadmap. `cycle-status.md` is a **generated file, not written by hand**: a rendering of the evidence, never a source — no gate ever reads it.
 
-1. **Roadmap:** mark the cycle as closed in `specs/roadmap.md` (`✅` / `(done)`), and commit it.
-2. **Generated cycle status:**
-   ```bash
-   python3 <platform-scripts-mappa>/cycle-status.py specs/cycle-NN-<cycle-name> --write
-   ```
-   `cycle-status.md` is a **generated file, not written by hand**: a rendering of the evidence, never a source — no gate ever reads it. Commit it together with the roadmap update — with the `ale-spec.version` file of the cycle folder too, if the phase wrote it (otherwise it stays uncommitted in the closed cycle).
-3. Tell the user that the cycle is closed, and give the starting prompt of the next cycle:
-   **In a bugfix cycle** (the name has a `bugfix-for-MM` part) look at the **<field:f_suspended_cycle>** field of `bugfix-01/bug-report.md`: if it names a suspended cycle, say the return in the closing message too — `git switch <the suspended branch>`, then `/as-synchronize-cycle input: @specs/<the suspended cycle>` (its marker stops every phase skill until then).
+Tell the user that the cycle is closed, and give the starting prompt of the next cycle. **In a bugfix cycle** (the name has a `bugfix-for-MM` part) look at the **<field:f_suspended_cycle>** field of `bugfix-01/bug-report.md`: if it names a suspended cycle, say the return in the closing message too — `git switch <the suspended branch>`, then `/as-synchronize-cycle input: @specs/<the suspended cycle>` (its marker stops every phase skill until then).
 
 <!-- INCLUDE:lang/09-merge.md#zaro-uzenet -->
