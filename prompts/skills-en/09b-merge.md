@@ -62,7 +62,7 @@ This is the **second and last step of the end of the cycle on the PR path**: 9a-
 3. **Mergeability** — according to the policy of the provider.
 4. **The merge** — on a halt restoring the bump and the notification.
 
-> **🔴 `ci-run-review-merge.sh` carries out exactly these four steps** (`CE11` — the step-code table in the header of the script: `CE4` + `CE4/b` · `CE5` · `CE7` + `CE7/b` + `CE8` · `CE8` / `CE-FAIL`). If the steps of this skill change, the script has to be changed too, and vice versa. On the isolated PR path the developer runs this same skill on their machine.
+> **🔴 `ci-run-review-merge.sh` carries out the first three steps of this skill** (`CE11` — the step-code table in the header of the script: `CE4` + `CE4/b` · `CE5` · `CE7` + `CE7/b`, the failure branch `CE-FAIL`); not the fourth — the merge: on the centralized path a human merges the PR after the green check. If the steps of this skill change, the script has to be changed too, and vice versa. On the isolated PR path the developer runs this same skill on their machine.
 
 ---
 

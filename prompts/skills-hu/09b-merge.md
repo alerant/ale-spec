@@ -62,7 +62,7 @@ Ez a ciklusvég **második, utolsó lépése a PR-es úton**: 9a-create-pr · **
 3. **A beolvaszthatóság** — a szolgáltató policy-je szerint.
 4. **A beolvasztás** — megálláskor a léptetés visszaállítása és az értesítés.
 
-> **🔴 A `ci-run-review-merge.sh` pontosan ezt a négy lépést hajtja végre** (`CE11` — a script fejlécének lépés-kód táblája: `CE4` + `CE4/b` · `CE5` · `CE7` + `CE7/b` + `CE8` · `CE8` / `CE-FAIL`). Ha ennek a skillnek a lépései változnak, a scriptet is módosítani kell, és fordítva. Izolált, PR-es úton a fejlesztő ugyanezt a skillt futtatja a gépén.
+> **🔴 A `ci-run-review-merge.sh` ennek a skillnek az első három lépését hajtja végre** (`CE11` — a script fejlécének lépés-kód táblája: `CE4` + `CE4/b` · `CE5` · `CE7` + `CE7/b`, a bukás-ág `CE-FAIL`); a negyediket — a beolvasztást — nem: központosított úton a zöld pipa után a PR-t az ember olvasztja be. Ha ennek a skillnek a lépései változnak, a scriptet is módosítani kell, és fordítva. Izolált, PR-es úton a fejlesztő ugyanezt a skillt futtatja a gépén.
 
 ---
 
