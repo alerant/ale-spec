@@ -230,6 +230,50 @@ def _cc_get(ctx):
     return done(ctx, problems)
 
 
+def _mac_bad_value(ctx):
+    """A belépő 1b. lépése: a hibás `Merge típusa` mellett a fázis `exit 1`-gyel áll meg (a
+    `⛔` sor, a hely, a javaslat, a parancs); az `as-project-setup` és az `as-report-bug`
+    átmegy; az `as-cycle-status` csak figyelmeztet; a `--format-only` `exit 1` a CI-szöveggel;
+    tiszta fájlon mind `exit 0`."""
+    problems = []
+    root = project(ctx, bound_conventions(merge="merge commit, hogy a ciklus ága látsszon"))
+    r = script(ctx, "main-ahead-check.py", "--skill", "as-write-spec", cwd=root)
+    expect(r, 1, "⛔", "Merge típusa", "csak `merge commit` kerüljön", "/as-project-setup review-and-merge",
+           problems=problems, label="write-spec")
+    for skill in ("as-project-setup", "as-report-bug"):
+        r = script(ctx, "main-ahead-check.py", "--skill", skill, cwd=root)
+        expect(r, 0, problems=problems, label=skill)
+        if "Merge típusa" in (r.stdout or ""):
+            problems.append(f"{skill}: a kötött mező hibáját kiírta")
+    r = script(ctx, "main-ahead-check.py", "--skill", "as-cycle-status", cwd=root)
+    expect(r, 0, "⚠", "Merge típusa", problems=problems, label="cycle-status")
+    r = script(ctx, "main-ahead-check.py", "--format-only", cwd=root)
+    expect(r, 1, "a PR köre nem indul", "Merge típusa", "push a PR ágára", problems=problems, label="--format-only")
+    if "a fázis itt megáll" in (r.stdout or ""):
+        problems.append("--format-only: a helyi skillnek szóló szöveg")
+    (root / "conventions.md").write_text(bound_conventions(), encoding="utf-8")
+    git(root, "commit", "-q", "-am", "tiszta")
+    for args in (("--skill", "as-write-spec"), ("--skill", "as-cycle-status"), ("--format-only",)):
+        r = script(ctx, "main-ahead-check.py", *args, cwd=root)
+        expect(r, 0, problems=problems, label="tiszta " + " ".join(args))
+        if "Merge típusa" in (r.stdout or ""):
+            problems.append(f"tiszta {args}: kötött-mező sor")
+    return done(ctx, problems)
+
+
+def _ci_pre_values(ctx):
+    """A `CE-PRE` formátum-próbája a kötött mezőket is méri: a hibás `Merge típusa` mellett a
+    `--local --dry-run` `✗` sorral és `exit 2`-vel áll meg, az ágens előtt."""
+    problems = []
+    conv = _ce_conv("none — a felhasználó utasítása, 2026-10-14", "none") + MS.format(
+        provider="GitHub", merge="merge commit, hogy a ciklus ága látsszon")
+    root, path = _ce_setup(ctx, problems, "ce-values", conv, "none")
+    r = _ce_run(ctx, root, path, "--local")
+    expect(r, 2, "✗ a `conventions.md` 1 kötött mezőjének értéke nem megengedett", "Merge típusa",
+           "/as-project-setup review-and-merge", "push a PR ágára", problems=problems, label="--local")
+    return done(ctx, problems)
+
+
 # ── report-gate-check — a riport-tábla a futtatási kategóriákhoz kötve ──────
 
 RG_HEAD = ("## Teszt-riportolás\n\n**Riport-generálás kötelező:** igen\n**Artefaktum-útvonal alapja:** kör-mappa\n"
@@ -2997,6 +3041,8 @@ CASES = [
     ("conventions-check/values", _cc_values),
     ("conventions-check/json", _cc_json),
     ("conventions-check/get", _cc_get),
+    ("main-ahead-check/bad-value", _mac_bad_value),
+    ("ci-run-review-merge/ce-pre-values", _ci_pre_values),
 ]
 
 

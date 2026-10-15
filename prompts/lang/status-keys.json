@@ -2737,7 +2737,11 @@
       "cc_h_get": "egy kötött mező normalizált értéke (0), vagy a hiba sora (1)",
       "cc_h_key": "a mező kulcsa (például merge-type)",
       "cc_h_conventions": "a conventions.md útja (alap: a git gyökér, git nélkül a munkakönyvtár)",
-      "cc_h_json": "gépi kimenet (JSON)"
+      "cc_h_json": "gépi kimenet (JSON)",
+      "mac_bad_values": "A `conventions.md` {n} kötött mezőjének értéke nem megengedett — a keret a mezőt szó szerint olvassa, ezért a fázis itt megáll:",
+      "mac_bad_values_tail": "Javaslat: a mezőbe csak a megengedett érték kerüljön, a megjegyzés a mező alatti külön sorba — a fenti paranccsal egy jóváhagyással átírom. Utána ez a fázis újra indítható.",
+      "mac_bad_values_ci": "a `conventions.md` {n} kötött mezőjének értéke nem megengedett — a PR köre nem indul, az ágens nem fut:",
+      "mac_bad_values_ci_tail": "Teendő a fejlesztő gépén, a PR ágán: a fenti `/as-project-setup <szakasz>` (egy jóváhagyással átírja a mezőt), utána commit és push a PR ágára — a PR köre ezzel újraindul."
     }
   },
   "en": {
@@ -5478,7 +5482,11 @@
       "cc_h_get": "the normalized value of one bound field (0), or the error line (1)",
       "cc_h_key": "the key of the field (for example merge-type)",
       "cc_h_conventions": "the path of conventions.md (default: the git root, without git the working directory)",
-      "cc_h_json": "machine output (JSON)"
+      "cc_h_json": "machine output (JSON)",
+      "mac_bad_values": "The value of {n} bound field(s) of `conventions.md` is not allowed — the framework reads the field verbatim, so the phase stops here:",
+      "mac_bad_values_tail": "Recommendation: only the allowed value goes into the field, a comment into a separate line below the field — the command above rewrites it with one approval. Afterwards this phase can be started again.",
+      "mac_bad_values_ci": "the value of {n} bound field(s) of `conventions.md` is not allowed — the PR round does not start, the agent does not run:",
+      "mac_bad_values_ci_tail": "To do on the developer's machine, on the PR branch: the `/as-project-setup <section>` above (it rewrites the field with one approval), then commit and push onto the PR branch — this restarts the PR round."
     }
   }
 }
