@@ -237,6 +237,7 @@ Futtasd a parancsot: `/as-project-setup`  (argumentum nélkül — a projekt-be�
 # ②  01 — Ciklusok kezelése
 Futtasd a parancsot: `/as-add-cycles input: Új ciklus — OIDC login a mobil-bank frontendhez`
    → névjavaslat: cycle-02-oidc-login (a számot a cycle-open.py --next adja) → "ok" → specs/roadmap.md (Kész) + ciklusmappa + a ciklus ága (cycle-open.py --create)
+   → ha a roadmapban tervezett, még el nem kezdett tétel áll: egy kérdés — új ciklus (a tervezettek mögé tolódnak), vagy egy tervezett tétel indítása (cycle-open.py --create <név> --planned NN)
 
 # ③  02 — Spec írás
 Futtasd a parancsot: `/as-write-spec input: @specs/roadmap.md`

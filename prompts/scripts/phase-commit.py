@@ -83,6 +83,13 @@ Fázistábla (`cycle-NN: <tag>`, ha nincs `--message`):
                                           fast-forward a fő branch-re (`git merge --ff-only`;
                                           ha nem lehet, megáll, és nem olvaszt) és az ág
                                           törlése; PR-rel az ág marad; push nincs
+  abandon            --message            egy ciklus elvetése (`cycle-open.py --abandon` után,
+                                          a FŐ ágon állva, `--cycle` nem kell): rövid ág a fő
+                                          ágról (`abandon-cycle-NN`), csak a specs/roadmap.md
+                                          commitja (`chore: cycle-NN elvetve — <ok>`), majd az
+                                          apró út mintájára `PR submission: no` mellett
+                                          `--ff-only` a fő ágra és az ág törlése; PR-rel az ág
+                                          marad, a push parancsát kiírja
 
 Kilépő kódok: 0 = commitolva (vagy No-VCS) · 1 = megállás commit nélkül (`OUTSIDE`, titok,
 fő ágon áll, az önellenőrzés eltérése, bukott git-lépés) — a kimenet a javasolt lépéssel és
@@ -126,8 +133,9 @@ PHASES = {
     "report-bug-fix": ("report-bug {bugfix}", False, "bugfix", "report-bug", None),
     "report-bug-new": ("report-bug", False, "cycle+roadmap", "report-bug", None),
     "small-change": (None, False, "small-change", "small-change", None),
+    "abandon": (None, False, "roadmap", None, None),
 }
-NO_CYCLE_PHASES = ("01-repair", "small-change")
+NO_CYCLE_PHASES = ("01-repair", "small-change", "abandon")
 NEEDED_SCRIPTS = ("write-scope-check.py", "list-format-check.py", "secrets-check.py",
                   "cycle-status.py", "phase-close.py", "alespec-version.py")
 LOOP_MARKERS = ("[analyze-loop]", "[validate-loop]")
@@ -339,6 +347,44 @@ def small_change_merge(args, root, branch):
     return 0
 
 
+def abandon_commit(args, root):
+    """Az elvetés commitja: a fő ágon álló, módosított `specs/roadmap.md` egy rövid ágra, a
+    commit, és PR nélkül fast-forward vissza a fő ágra (az ág törlésével)."""
+    main = main_branch(args.conventions)
+    current = (out(["symbolic-ref", "--quiet", "--short", "HEAD"], root) or "").strip()
+    if current != main:
+        return stop(1, ui("pcm_ab_not_on_main", main=main, current=current or "—"))
+    if not (out(["status", "--porcelain", "--", "specs/roadmap.md"], root) or "").strip():
+        return stop(1, ui("pcm_nothing", phase=args.phase))
+    r = run_script("secrets-check.py")
+    if r.returncode == 1:
+        say("\n".join(t for t in ((r.stdout or "").rstrip(), (r.stderr or "").rstrip()) if t))
+        return stop(1, ui("pcm_secrets"))
+    m = re.search(r"cycle-(\d+)", args.message)
+    branch = f"abandon-cycle-{m.group(1)}" if m else "abandon-cycle"
+    for step in (["switch", "-c", branch], ["add", "--", "specs/roadmap.md"], ["commit", "-q", "-m", args.message]):
+        r = git(step, root)
+        if r is None or r.returncode != 0:
+            return stop(1, ui("pcm_git_failed", step="git " + " ".join(step[:2]),
+                              v1=((r.stderr if r else "") or "").strip()[-300:]))
+    sha = (out(["log", "-1", "--format=%h"], root) or "").strip()
+    say(ui("pcm_committed", sha=sha, message=args.message.splitlines()[0]))
+    from doc_parsers import pr_submission
+    if pr_submission(args.conventions):
+        say(ui("pcm_ab_pr", branch=branch))
+        return 0
+    r = git(["switch", main], root)
+    if r is None or r.returncode != 0:
+        return stop(1, ui("pcm_git_failed", step=f"git switch {main}", v1=((r.stderr if r else "") or "").strip()[-300:]))
+    r = git(["merge", "--ff-only", branch], root)
+    if r is None or r.returncode != 0:
+        git(["switch", branch], root)
+        return stop(1, ui("pcm_sc_not_ff", branch=branch, main=main))
+    git(["branch", "-d", branch], root)
+    say(ui("pcm_sc_merged", branch=branch, main=main))
+    return 0
+
+
 def main():
     ap = argparse.ArgumentParser(description=doc(__doc__.splitlines()[0], "pcm_doc"))
     ap.add_argument("--phase", required=True, choices=sorted(PHASES), help=ui("pcm_h_phase"))
@@ -375,6 +421,8 @@ def main():
             return 2 if phase_close(args, close_phase) else 0
         return 0
     root = Path(top.strip())
+    if args.phase == "abandon":
+        return abandon_commit(args, root)
     cycle = Path(args.cycle.rstrip("/")) if args.cycle else Path("specs")
     num = re.search(r"cycle-(\d+)", cycle.name)
     if not num and args.phase not in NO_CYCLE_PHASES:

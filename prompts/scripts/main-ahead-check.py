@@ -1,11 +1,21 @@
 #!/usr/bin/env python3
 """A fázis belépője — a közös `context-check` blokk hívja minden fázis-skill elején,
-LLM nélkül, egyetlen hívással. Öt vizsgálat, ebben a sorrendben:
+LLM nélkül, egyetlen hívással. Hat vizsgálat, ebben a sorrendben:
 
   1. a `conventions.md` formátum-jelölője (`Konvenciók formátuma: 4`): hiányzik vagy
      régebbi → `exit 1`, a `/as-project-setup frissítés` (en: `update`) paranccsal.
      Kivétel csak az `as-project-setup`; az `as-cycle-status` csak figyelmeztet.
      Ez a lépés minden más kivétel ELŐTT fut (CI-ben, No-VCS-ben, a fő ágon is);
+  1b. a kötött értékű mezők értéke (`doc_parsers.BOUND_FIELDS` — `Merge típusa`, `PR submission`,
+     a deploy állapota …): egy nem megengedett érték (például egy magyarázó farok a mezőben)
+     → `exit 1`, mezőnként egy sorral (a hely, a talált érték, a megengedett készlet, a
+     javasolt érték) és a `/as-project-setup <szakasz>` paranccsal. Ha az 1. vagy az 1b.
+     lépés megáll, és a `/as-project-setup` egy javaslata jóváhagyásra vár
+     (`.alespec-requests/conventions-pending.md`), az üzenet első sora ezt mondja, a
+     jóváhagyás parancsával. Kivétel az
+     `as-project-setup` (ő javítja) és az `as-report-bug` (a hibát akkor is rögzíteni kell, ha
+     a konvenció hibás); az `as-cycle-status` csak figyelmeztet. Ugyanaz a szabály, mint a
+     `conventions-check.py values`-é;
   2. a felfüggesztett ciklus (`suspended.md` a ciklus mappájában) — ha a mappa ismert
      (`--cycle`, vagy az ág nevéből) → `exit 1`, a `/as-synchronize-cycle` paranccsal.
      Kivétel: `synchronize-cycle`; a `cycle-status` csak figyelmeztet. CI-ben és
@@ -29,7 +39,7 @@ LLM nélkül, egyetlen hívással. Öt vizsgálat, ebben a sorrendben:
      fő-ág-kilépéssel).
 
 Az `as-report-bug` csak az 1. lépést futtatja (egy felfüggesztett ciklusra is
-bejelenthető második hiba). Az 1–3. lépés a `--conventions` alapján fut (alap: a git
+bejelenthető második hiba; a kötött mezők hibája sem állítja meg). Az 1–3. lépés a `--conventions` alapján fut (alap: a git
 gyökér, git nélkül a munkakönyvtár `conventions.md`-je).
 
 Az 5. lépés — előrébb jár-e a fő branch a ciklus ágánál:
@@ -80,20 +90,21 @@ Formátum-mód (a CI-belépő `CE-PRE`-je hívja, a drága ágens-futás előtt)
 
   main-ahead-check.py --format-only [--conventions conventions.md]
 
-  Önálló mód, `--skill` nélkül: csak a formátum-jelölőt nézi (ugyanaz az összevetés, mint
-  az 1. lépésé), kivétel nélkül — a felfüggesztést, a mezőket, a quick-flow-t és a fő ág
-  előresietését nem. Sikerkor egy sorban a talált jelölő-értéket írja ki; régi vagy
-  hiányzó jelölőnél a CI-re szabott szöveget (a tény, és hogy a fejlesztő a saját gépén a
-  `/as-project-setup frissítés` után commitol és push-ol a PR ágára).
-    0 = a jelölő a mai (vagy újabb)
-    1 = régi vagy hiányzó jelölő
+  Önálló mód, `--skill` nélkül: a formátum-jelölőt és a kötött mezők értékét nézi (ugyanaz
+  az összevetés, mint az 1. és az 1b. lépésé), kivétel nélkül — a felfüggesztést, az
+  `undecided` mezőket, a quick-flow-t és a fő ág előresietését nem. Sikerkor egy sorban a
+  talált jelölő-értéket írja ki; régi vagy hiányzó jelölőnél, illetve hibás kötött mezőnél a
+  CI-re szabott szöveget (a tény, és hogy a fejlesztő a saját gépén a `/as-project-setup
+  frissítés`, illetve `/as-project-setup <szakasz>` után commitol és push-ol a PR ágára).
+    0 = a jelölő a mai (vagy újabb), és a kötött mezők értéke megengedett
+    1 = régi vagy hiányzó jelölő, vagy nem megengedett kötött érték
     2 = nincs `conventions.md` (használati hiba, nem csendes átengedés)
 
 Kilépő kódok:
   0 = rendben (a 3. lépés deploy-figyelmeztetése mellett is) · nem jár előrébb · kivételes skill · CI-futás · No-VCS · a fő branch
       nem található · a `fetch` nem sikerült (figyelmeztetéssel) · az
       `as-cycle-status` (ott csak figyelmeztet)
-  1 = régi formátumú `conventions.md` · felfüggesztett ciklus · el nem döntött szükséges
+  1 = régi formátumú `conventions.md` · nem megengedett kötött érték · felfüggesztett ciklus · el nem döntött szükséges
       mező · a quick-flow visszatérésekor a ciklus mappáján kívüli változás · a fő branch
       előrébb jár: a kimenet a tény, a javaslat és a parancs
   2 = használati hiba (a quick-flow írási határának mérése sem futott le)
@@ -108,9 +119,10 @@ from pathlib import Path
 sys.dont_write_bytecode = True
 from lang_keys import commands, fld, load_keys, st, ui  # noqa: E402
 from doc_parsers import (CONVENTIONS_FORMAT, SKILL_REQUIRED_FIELDS, UNDECIDED_FIELDS,  # noqa: E402
-                         deploy_state, undecided_fields)
+                         bound_error_line, bound_field_errors, deploy_state, undecided_fields)
 
 FORMAT_EXEMPT = {"project-setup"}   # ő vezeti át a régi formátumot
+VALUES_EXEMPT = {"project-setup", "report-bug"}   # ő javítja · a hibát akkor is rögzíteni kell
 SUSPENSION_EXEMPT = {"synchronize-cycle", "report-bug"}
 
 # A kivételek a skill normalizált nevével (`as-` és a fázisszám nélkül):
@@ -311,12 +323,33 @@ def check_format_only(args):
         print(ui("rt_no_conventions", conventions_path=conventions), file=sys.stderr)
         return 2
     value, number, current = format_value(conventions)
-    if current:
-        print(number)
-        return 0
-    print(ui("mac_old_format_ci", v1=fld("f_conventions_format"), v2=CONVENTIONS_FORMAT,
-             found=value or "—"))
-    return 1
+    if not current:
+        print(ui("mac_old_format_ci", v1=fld("f_conventions_format"), v2=CONVENTIONS_FORMAT,
+                 found=value or "—"))
+        return 1
+    errors = bound_field_errors(conventions) or []
+    if errors:
+        print("\n".join([ui("mac_bad_values_ci", n=len(errors))]
+                        + ["    - " + bound_error_line(e) for e in errors]
+                        + ["    " + ui("mac_bad_values_ci_tail")]))
+        return 1
+    print(number)
+    return 0
+
+
+PENDING = Path(".alespec-requests") / "conventions-pending.md"
+
+
+def pending_line(conventions):
+    """A `/as-project-setup` jóváhagyásra váró javaslata (`.alespec-requests/conventions-pending.md`):
+    egy sor a dátummal és a jóváhagyás parancsával, vagy None. A CI-ben a fájl nincs (gitignore-olt)."""
+    path = conventions.parent / PENDING
+    try:
+        text = path.read_text(encoding="utf-8")
+    except OSError:
+        return None
+    m = re.search(r"\*\*(?:Dátum|Date):\*\*[ \t]*(.+)", text)
+    return ui("mac_pending_proposal", date=(m.group(1).strip() if m else "—"))
 
 
 def format_gate(skill, conventions):
@@ -327,8 +360,27 @@ def format_gate(skill, conventions):
     if current:
         return None
     warn_only = skill in WARN_ONLY
+    pending = pending_line(conventions)
+    if pending:
+        print(pending)
     print(("⚠ " if warn_only else "⛔ ") + ui("mac_old_format", v1=fld("f_conventions_format"),
                                               v2=CONVENTIONS_FORMAT, found=value or "—"))
+    return 0 if warn_only else 1
+
+
+def values_gate(skill, conventions):
+    """1b. lépés — a kötött értékű mezők értéke. (kilépő kód | None)."""
+    if skill in VALUES_EXEMPT or not conventions.is_file():
+        return None
+    errors = bound_field_errors(conventions) or []
+    if not errors:
+        return None
+    warn_only = skill in WARN_ONLY
+    pending = pending_line(conventions)
+    lines = ([pending] if pending else []) + [("⚠ " if warn_only else "⛔ ") + ui("mac_bad_values", n=len(errors))]
+    lines += ["  - " + bound_error_line(e) for e in errors]
+    lines += ["", ui("mac_bad_values_tail")]
+    print("\n".join(lines))
     return 0 if warn_only else 1
 
 
@@ -490,11 +542,14 @@ def main():
         print(ui("mah_empty_skill"), file=sys.stderr)
         return 2
 
-    # 1–3. lépés: a belépő vizsgálatai — a kivételek, a CI és a No-VCS előtt.
+    # 1–3. lépés (az 1b-vel): a belépő vizsgálatai — a kivételek, a CI és a No-VCS előtt.
     conventions = conventions_path(args.conventions)
     top = out(["rev-parse", "--show-toplevel"], None)
     root = Path(top) if top else Path.cwd()
     rc = format_gate(skill, conventions)
+    if rc:
+        return rc
+    rc = values_gate(skill, conventions)
     if rc:
         return rc
     if skill == "report-bug":

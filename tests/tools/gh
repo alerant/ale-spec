@@ -17,6 +17,9 @@ fájlban él (`<origin>.gh-stub.json`). A keret ennyit hív:
     gh label create NAME --color C --description D -R R
     gh issue create -R R --title T --body-file F [--label L …]
 
+A `GH_STUB_MERGE_STATE` (`CLEAN` · `DIRTY` · `BEHIND` …) a nyitott PR `mergeStateStatus`-át
+írja felül — a beolvasztás megállási ágaihoz.
+
 A `label create` a `GH_STUB_DENY_LABEL_CREATE=1` mellett `HTTP 403`-mal bukik (a token
 jogának hiánya); a címkék és az issue-k a `labels` és az `issues` kulcs alatt.
 
@@ -190,6 +193,8 @@ def pr_fields(pr, wanted):
     full.setdefault("isDraft", False)
     full["baseRefName"] = pr["base"]
     full["headRefName"] = pr["head"]
+    if os.environ.get("GH_STUB_MERGE_STATE") and full.get("state") == "OPEN":
+        full["mergeStateStatus"] = os.environ["GH_STUB_MERGE_STATE"]
     if not wanted:
         return full
     return {k: full.get(k) for k in wanted.split(",")}

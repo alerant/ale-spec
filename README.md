@@ -69,7 +69,7 @@ After installation, you can reach the skills in the platform's chat interface by
 | command | what it does |
 |---|---|
 | `/as-project-setup` | Project setup, once at the start (can be re-run any time): a short interview with recommendations → `conventions.md`. |
-| `/as-add-cycles` | Adding a new development cycle to the schedule (`roadmap.md`) — the entry of the full cycle. |
+| `/as-add-cycles` | Adding a new development cycle to the schedule (`roadmap.md`) — the entry of the full cycle; also starting a planned item, and abandoning an unfinished cycle (`abandon: NN`). |
 | `/as-write-spec` | The specification of the cycle (`spec.md`); after it the closing messages lead from phase to phase. |
 | `/as-quick-flow` | The simplified flow for small tasks (spec-plan → task list → implementation → validation). |
 | `/as-small-change` | The small-change path: a very small change that leaves behavior untouched, outside a cycle, with one approval. |
@@ -163,7 +163,7 @@ The documentation separately records the **deviations of the implemented system 
 
 The framework installs **scripts** alongside the prompts, and at the phase boundaries it is these that pronounce PASS/FAIL: quality gates (cross-phase consistency, acceptance criterion ↔ evidence, report artifacts, documentation consistency, test inventory), running and evaluation (tests from the machine-readable table of the plan, Sonar from the API, round log and failure counters), defences (catching a modification of the tested contract, tests without substance) and helper tooling (cycle status, out-of-cycle runs, PDF export, worktrees).
 
-**43 Python files are installed** into the target project (38 standalone scripts — among them `phase-commit.py`, which closes a phase in one call, and `phase-close.py`, which writes the tail of the closing message — and 5 shared modules: `doc_parsers`, `lang_keys`, `round_report`, `secrets_env`, `sonar_common`), next to them two data files generated at installation (`lang-keys.json`, `phase-close-links.json`); the remaining scripts of the repository are maintainer tools that do not ship. Together they are what makes the process rest on something other than the model's self-assessment.
+**44 Python files are installed** into the target project (39 standalone scripts — among them `phase-commit.py`, which closes a phase in one call, and `phase-close.py`, which writes the tail of the closing message — and 5 shared modules: `doc_parsers`, `lang_keys`, `round_report`, `secrets_env`, `sonar_common`), next to them two data files generated at installation (`lang-keys.json`, `phase-close-links.json`); the remaining scripts of the repository are maintainer tools that do not ship. Together they are what makes the process rest on something other than the model's self-assessment.
 
 ### Fitting into the team's tooling
 

@@ -21,6 +21,16 @@
 #   Példa / example: egy teljes kör 25 perc → 25 × 4 = 100 perc + 20 tartalék → 120 perc;
 #   AS_VALIDATE_TIMEOUT = 105 perc = 6300 s.
 #
+# A FŐ ÁGENS MODELLJE / THE MODEL OF THE MAIN AGENT:
+#   a telepítő égeti be a `.ci/ci-run-skill.sh`-ba, a `prompts/models.json` `<platform>.ci_agent`
+#   bejegyzéséből (modell + effort: `claude` → `--model` + `--effort`, `copilot` → `--model` +
+#   `--reasoning-effort`, `cursor` → `--model '<m>[effort=…]'`); változtatás után újratelepítés.
+#   A futás naplójának „· modell: …” sora mutatja, mi fut.
+#   the installer burns it into `.ci/ci-run-skill.sh`, from the `<platform>.ci_agent` entry of
+#   `prompts/models.json` (model + effort: `claude` → `--model` + `--effort`, `copilot` →
+#   `--model` + `--reasoning-effort`, `cursor` → `--model '<m>[effort=…]'`); reinstall after a
+#   change. The "· model: …" line of the run log shows what runs.
+#
 # FORKBÓL NYITOTT PR / A PR FROM A FORK:
 #   a javító hurok NEM indul: a validálás javítás nélkül fut (review + tesztek), nincs push,
 #   komment és beolvasztás. A `pull_request` esemény forkos PR-en titkok nélkül, csak olvasó

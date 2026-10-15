@@ -163,7 +163,7 @@ The question shows the severity too: from it the user decides whether suspending
 
    The branch follows the `<field:f_branch_naming>` template of `conventions.md` (by default `feature/` + the folder name). The `bugfix-for-MM` tag turns into the `PATCH` step at the merge (`version-bump.py`), and the "logically precedes" information is not carried by the number but by the fact that it **lands first** on the main branch.
 5. **The new cycle:** `python3 <platform-scripts-mappa>/cycle-open.py --create <slug> --bugfix-for MM [--flow quick-flow] [--jira <key>] --json` — the script computes, opens the folder per point 4 and the branch per the template (with a `<jira>` placeholder it asks for the ticket number: ask for it, and call it again), `folder` and `branch` in its output; the folder `specs/<name>/`, in it `bugfix-01/bug-report.md` from the template above — in the **Suspended cycle** field the running cycle, its branch and the phase where it stood (this is how the cycle end knows where to switch back to).
-6. **The roadmap entry** (if `specs/roadmap.md` exists) — for the full flow the cycle block of `01`, for quick-flow the roadmap row of quick-flow:
+6. **The roadmap entry** (if `specs/roadmap.md` exists) — for the full flow the cycle block of `01`, for quick-flow the roadmap row of quick-flow, before the `roadmap_insert_before` heading of the output of point 5 (without it at the end of the file); if the planned items were pushed (`renumbered`), the closing message says in one line what was pushed:
 
    ```md
    <!-- INCLUDE:lang/01-add-cycles.md#BD5-ciklus-blokk-sablon -->

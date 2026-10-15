@@ -52,6 +52,11 @@ def count(path, pattern, min=0, max=None):
 
 CLEAN = {"type": "clean"}
 
+# Minden kiinduló állapoton (`T0/states/*`) a létrehozó lépés ellenőrzései mellett: a
+# `conventions.md` kötött mezői — a fázisok belépője ezen áll meg, ezért egy elavult állapot
+# minden későbbi skill-futást megállítana.
+STATE_CHECKS = [gate("conventions-check.py", "values", "--conventions", "conventions.md")]
+
 CHAIN = [
     Step(skill="00-project-setup", state="fixture", answers="00-project-setup",
          produces="after-00",
@@ -59,6 +64,7 @@ CHAIN = [
                  grep("conventions.md", r"^\*\*{field:f_conventions_format}:\*\*\s*4\b"),
                  gate("run-tests.py", "--deploy-state", "--conventions", "conventions.md"),
                  gate("run-tests.py", "--lint", "--table-source", "conventions", "--conventions", "conventions.md"),
+                 gate("conventions-check.py", "values", "--conventions", "conventions.md"),
                  commit(r"00-project-setup"), CLEAN]),
     Step(skill="01-add-cycles", state="after-00", answers="01-add-cycles",
          produces="after-01",

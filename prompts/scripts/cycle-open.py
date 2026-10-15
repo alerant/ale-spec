@@ -10,17 +10,40 @@ helyen, gépiesen végzi.
 Használat:
 
   cycle-open.py --next [--json]
-  cycle-open.py --create <név> [--flow quick-flow] [--bugfix-for MM] [--jira <kulcs>]
-                [--dry-run] [--json]
+  cycle-open.py --create <név> [--flow quick-flow] [--bugfix-for MM] [--planned NN]
+                [--jira <kulcs>] [--dry-run] [--json]
   cycle-open.py --create <slug> --flow small-change [--jira <kulcs>] [--dry-run] [--json]
   cycle-open.py --list-open [--json]
+  cycle-open.py --check-roadmap [--json]
+  cycle-open.py --renumber [--dry-run] [--json]
+  cycle-open.py --drop-planned NN [--dry-run] [--json]
 
-  --next        a következő szabad ciklusszám, mellékhatás nélkül: a helyi ágak, a
-                távoliak (`git ls-remote --heads origin`; hálózati hibánál figyelmeztetés,
-                és a távoli-követő ágakból számol), a `specs/` mappa és a `roadmap.md`
-                címsorai közül a legnagyobb + 1. No-VCS projektben csak a két utóbbi.
+  ELKEZDETT az a ciklus, amelynek van ága (helyi vagy távoli), mappája a `specs/`-ben, vagy
+  `✅`-tel lezárt roadmap-címsora; TERVEZETT az a roadmap-címsor (`## Cycle NN — …`), amely
+  egyik sem. Az elkezdett szám végleges; a tervezett nem foglal számot, és tolódik. A roadmap
+  invariánsa: a szám 1:1 a ciklussal — egyedi címsor-számok, az elkezdettek után a tervezettek
+  folytatólagosan (a legnagyobb elkezdett + 1, + 2 …), a fájlban is ebben a sorrendben. A
+  `## Törölt ciklusok` (en: `Deleted cycles`) szakasz kívül esik mindenen: a benne álló ágnév
+  történeti adat, az ág (helyi vagy távoli) nem tesz elkezdetté.
+
+  --next        a következő szabad ciklusszám, mellékhatás nélkül: a legnagyobb ELKEZDETT
+                szám + 1 — a helyi ágak, a távoliak (`git ls-remote --heads origin`; hálózati
+                hibánál figyelmeztetés, és a távoli-követő ágakból számol), a `specs/` mappa
+                és a roadmap lezárt címsorai közül. No-VCS projektben csak a két utóbbi. A
+                roadmapot is méri (a JSON `planned`, `planned_behind`, `roadmap_errors`,
+                `roadmap_fixable`, `roadmap_info`, `renumber_on_create` mezője) — csak jelez,
+                `exit 0`.
   --create      a mappanév és az ágnév a konvenció szerint, és az ág megnyitása
-                (`git switch -c`). A név kebab-case. A mappanév:
+                (`git switch -c`). Az új ciklus száma a `--next`-é; a tervezett tételek a
+                roadmapban mögé tolódnak (a hivatkozásaikkal együtt: `Előfeltétel:`, a
+                `Kivezetési tételek` `cycle-NN` cellája, a mutatók), a blokkok a számuk
+                sorrendjében; az új ciklus bejegyzésének helye a JSON `roadmap_insert_before`
+                mezője (az első tervezett címsor; nélküle a fájl vége), a tolódás a
+                `renumbered` (`[{from, to, title}]`). A roadmapot a munkafában írja, a hívó a
+                ciklus első commitjában viszi. A gépiesen nem javítható roadmap-hibán (dupla
+                szám, lógó hivatkozás) az új ciklus előtt `exit 1`. A `--planned NN` egy
+                tervezett tételt indít: a címsora kapja az új számot (`roadmap_entry`), a
+                többi tervezett mögötte tolódik. A név kebab-case. A mappanév:
                   teljes flow             cycle-NN-<név>
                   --flow quick-flow       cycle-NN_quick-flow_<név>
                   --bugfix-for MM         cycle-KK_bugfix-for-MM_<név>
@@ -42,6 +65,16 @@ Használat:
                 felfüggesztett-e (`suspended.md` az ág mappájában). No-VCS projektben üres
                 lista. A hívója az `as-report-bug`: a fő ágon állva is megtalálja a futó
                 ciklust.
+  --check-roadmap  a roadmap invariánsa: dupla szám, lógó hivatkozás (`exit 1`, kézi
+                javítás), a legnagyobb elkezdettnél kisebb tervezett szám, lyuk a tervezettek
+                között, a fájl-sorrend eltérése (`exit 1`, a `--renumber` paranccsal); a
+                történeti lyuk (egy szám, amely mögött már elkezdett ciklus áll) csak egy
+                tájékoztató sor (`exit 0`).
+  --renumber    a tervezettek gépies átszámozása a legnagyobb elkezdett + 1-től, a
+                hivatkozásokkal, és a blokkok sorrendje; önellenőrzés után ír (`--dry-run`:
+                csak kiírja).
+  --drop-planned NN  egy tervezett tétel elhagyása: a blokk törlése, a mögötte állók előre
+                zárnak; rá mutató hivatkozásnál `exit 1` a hivatkozó sorokkal.
   --jira        a jegyszám, ha a `conventions.md` ágnév-sablonjában `<jira>` áll.
   --dry-run     csak kiszámolja és kiírja; nem hoz létre semmit.
 
@@ -51,9 +84,10 @@ Az ágnév-sablon a `conventions.md` git-szekciójának ágnév-mezője, helyőr
 Nem sablon-alakú mező (régi projekt) → `exit 2`, a `/as-project-setup frissítés`
 javaslatával.
 
-Kilépő kódok: 0 = rendben (a kimenet a szám, a mappa, az ág) · 1 = a git-lépés bukott
-(a kimenet az okkal és a javasolt lépéssel) · 2 = használati hiba (rossz név, nem
-sablon-alakú ágnév-szabály, hiányzó `--jira`, túl hosszú ágnév)
+Kilépő kódok: 0 = rendben (a kimenet a szám, a mappa, az ág) · 1 = a git-lépés bukott, vagy
+a roadmap hibás (a kimenet az okkal és a javasolt lépéssel; a roadmap nem változott) · 2 =
+használati hiba (rossz név, nem sablon-alakú ágnév-szabály, hiányzó `--jira`, túl hosszú
+ágnév, nem tervezett `--planned` / `--drop-planned` szám)
 """
 import argparse
 import json
@@ -135,27 +169,33 @@ def scan(root, vcs, fetch_timeout):
     if specs.is_dir():
         found["specs"] = numbers_from(d.name for d in specs.iterdir() if d.is_dir())
     roadmap = specs / "roadmap.md"
+    gone = set()
     if roadmap.is_file():
-        found["roadmap"] = {int(m.group(1)) for m in
-                            ROADMAP_HEAD_RE.finditer(roadmap.read_text(encoding="utf-8"))}
+        rtext = roadmap.read_text(encoding="utf-8")
+        # csak a lezárt (`✅`) címsor tesz elkezdetté — a tervezett címsor nem foglal számot
+        found["roadmap"] = {int(m.group(1)) for line in rtext.splitlines()
+                            for m in [ROADMAP_HEAD_RE.match(line)] if m and "✅" in line}
+        gone = deleted_branches(rtext)
     if vcs:
         local = out(["for-each-ref", "--format=%(refname:short)", "refs/heads/"], root) or ""
-        found["local"] = numbers_from(local.split())
+        found["local"] = numbers_from(b for b in local.split() if b not in gone)
         remotes = (out(["remote"], root) or "").split()
         if "origin" in remotes:
             r = git(["ls-remote", "--heads", "origin"], root, timeout=fetch_timeout)
             if r is not None and r.returncode == 0:
-                found["remote"] = numbers_from(line.split("refs/heads/", 1)[-1]
-                                               for line in r.stdout.splitlines())
+                found["remote"] = numbers_from(b for b in (line.split("refs/heads/", 1)[-1]
+                                                           for line in r.stdout.splitlines()) if b not in gone)
             else:
                 err = ((r.stderr if r is not None else "") or "").strip().splitlines()
                 warnings.append(ui("co_remote_failed", error=err[-1] if err else "git ls-remote"))
                 tracking = out(["for-each-ref", "--format=%(refname:short)", "refs/remotes/"], root) or ""
-                found["remote-tracking"] = numbers_from(tracking.split())
+                found["remote-tracking"] = numbers_from(
+                    b for b in tracking.split() if b.split("/", 1)[-1] not in gone)
     return found, warnings
 
 
 def next_number(found):
+    """A legnagyobb ELKEZDETT szám + 1 (ág, mappa, lezárt címsor; a tervezett címsor nem foglal)."""
     nums = set().union(*found.values()) if found else set()
     return (max(nums) if nums else 0) + 1
 
@@ -206,13 +246,15 @@ def list_open(root, text, vcs):
     refs = (out(["for-each-ref", "--no-merged", base, "--format=%(refname)",
                  "refs/heads/", "refs/remotes/origin/"], root) or "").split()
     main_specs = set((out(["ls-tree", "-d", "--name-only", base, "specs/"], root) or "").split())
+    rtext = read_roadmap(root)[1]
+    gone = deleted_branches(rtext) if rtext else set()
     found = {}
     for ref in refs:
         if ref.startswith("refs/heads/"):
             name, remote = ref[len("refs/heads/"):], False
         else:
             name, remote = ref[len("refs/remotes/origin/"):], True
-        if name == "HEAD" or not CYCLE_NUM_RE.search(name) or (remote and name in found):
+        if name == "HEAD" or not CYCLE_NUM_RE.search(name) or (remote and name in found) or name in gone:
             continue
         dirs = (out(["ls-tree", "-d", "--name-only", ref, "specs/"], root) or "").split()
         cycle_dirs = [d for d in dirs if d.split("/", 1)[-1] in name.replace("/", " ").split()
@@ -227,6 +269,207 @@ def list_open(root, text, vcs):
         found[name] = {"branch": name, "ref": ref, "remote_only": remote, "folder": folder,
                        "suspended": suspended}
     return main, sorted(found.values(), key=lambda x: x["branch"])
+
+
+# ── A roadmap: elkezdett és tervezett ciklusok, a szám 1:1 a ciklussal ───────────
+# ELKEZDETT az a ciklus, amelynek van ága (helyi vagy távoli), mappája a `specs/`-ben, vagy a
+# roadmap-címsora `✅`; a száma végleges. TERVEZETT az a roadmap-címsor, amely egyik sem: a
+# száma nem foglal, és új téma felvételekor hátrébb tolódik, egy tervezett tétel elhagyásakor
+# előre zár. A roadmap invariánsa: minden `## Cycle NN` címsor pontosan egy ciklus, egyedi
+# számmal; az elkezdettek után a tervezettek folytatólagosan (`max(elkezdett) + 1`, `+ 2` …),
+# a fájlban is ebben a sorrendben. A törölt ciklusok szakasza (`## <sec:roadmap_deleted>`)
+# kívül esik a számoláson, az átszámozáson és a hivatkozások mérésén; a benne álló ágnév
+# történeti adat, és az ág nem tesz elkezdetté.
+ENTRY_RE = re.compile(r"^##\s+(?:cycle|ciklus)[\s-]*0*(\d+)\b", re.IGNORECASE)
+REF_RE = re.compile(r"\b(cycle|ciklus)([ -])0*(\d+)\b", re.IGNORECASE)
+H2_RE = re.compile(r"^##\s+(.*?)\s*$")
+DELETED_TITLES = ("Törölt ciklusok", "Deleted cycles")
+DELETED_MARK = "DELETED"
+
+
+def deleted_titles():
+    try:
+        from lang_keys import sec
+        return set(DELETED_TITLES) | {sec("roadmap_deleted")}
+    except Exception:          # noqa: BLE001 — a beégetett címek tartalékként működnek
+        return set(DELETED_TITLES)
+
+
+def deleted_title():
+    """A törölt ciklusok szakaszának címe a projekt nyelvén."""
+    try:
+        from lang_keys import sec
+        return sec("roadmap_deleted")
+    except Exception:          # noqa: BLE001
+        return DELETED_TITLES[0]
+
+
+def roadmap_segments(text):
+    """A roadmap `##` szintű szegmensei: [{kind, start, end, num, title}] — `kind`: `head` (az
+    első `##` előtti rész), `cycle`, `deleted`, `other`. Egy szegmens a címsorától a következő
+    `##` címsorig tart (az alszakaszaival); a kódblokkon belüli sor nem címsor."""
+    lines = text.splitlines()
+    segs, in_fence = [{"kind": "head", "start": 0, "num": None, "title": ""}], False
+    titles = deleted_titles()
+    for i, line in enumerate(lines):
+        if re.match(r"^\s*(```|~~~)", line):
+            in_fence = not in_fence
+            continue
+        if in_fence:
+            continue
+        m = H2_RE.match(line)
+        if not m or line.startswith("###"):
+            continue
+        e = ENTRY_RE.match(line)
+        if e:
+            segs.append({"kind": "cycle", "start": i, "num": int(e.group(1)), "title": line.strip()})
+        elif any(m.group(1).strip().lower() == t.lower() for t in titles):
+            segs.append({"kind": "deleted", "start": i, "num": None, "title": line.strip()})
+        else:
+            segs.append({"kind": "other", "start": i, "num": None, "title": line.strip()})
+    for a, b in zip(segs, segs[1:] + [None]):
+        a["end"] = b["start"] if b else len(lines)
+    return lines, segs
+
+
+def deleted_branches(text):
+    """A törölt ciklusok szakaszában álló ágnevek (a backtickes, `cycle-NN`-t hordozó tokenek)."""
+    lines, segs = roadmap_segments(text)
+    out = set()
+    for seg in segs:
+        if seg["kind"] != "deleted":
+            continue
+        for line in lines[seg["start"]:seg["end"]]:
+            for tok in re.findall(r"`([^`\s]+)`", line):
+                if CYCLE_NUM_RE.search(tok):
+                    out.add(tok[len("origin/"):] if tok.startswith("origin/") else tok)
+    return out
+
+
+def read_roadmap(root):
+    p = root / "specs" / "roadmap.md"
+    try:
+        return p, p.read_text(encoding="utf-8")
+    except OSError:
+        return p, None
+
+
+def started_numbers(found):
+    """Az elkezdett ciklusok számai a `scan` forrásaiból (a roadmap tervezett címsorai nélkül)."""
+    return set().union(*[v for k, v in found.items() if k != "roadmap"]) if found else set()
+
+
+def roadmap_state(text, started):
+    """A roadmap mérése: {entries, planned, errors, fixable, info} — `errors`: a gépiesen nem
+    javítható hibák (dupla szám, lógó hivatkozás; soronként), `fixable`: a `--renumber`-rel
+    javíthatók (a legnagyobb elkezdettnél kisebb tervezett szám, lyuk a tervezettek között, a
+    fájl-sorrend eltérése), `info`: a történeti lyukak (egy szám, amely mögött már elkezdett
+    ciklus áll)."""
+    lines, segs = roadmap_segments(text)
+    entries = [s for s in segs if s["kind"] == "cycle"]
+    for e in entries:
+        e["done"] = "✅" in e["title"]
+        e["started"] = e["done"] or e["num"] in started
+    top = max(started | {e["num"] for e in entries if e["started"]}, default=0)
+    planned = [e for e in entries if not e["started"]]
+    errors, fixable, info = [], [], []
+    nums = [e["num"] for e in entries]
+    for n in sorted({n for n in nums if nums.count(n) > 1}):
+        errors.append(ui("co_rm_duplicate", n=f"{n:02d}",
+                         lines=", ".join(str(e["start"] + 1) for e in entries if e["num"] == n)))
+    known = set(nums) | started
+    for seg in segs:
+        if seg["kind"] == "deleted":
+            continue
+        for i in range(seg["start"], seg["end"]):
+            for m in REF_RE.finditer(lines[i]):
+                n = int(m.group(3))
+                if n not in known:
+                    errors.append(ui("co_rm_dangling", line=i + 1, ref=m.group(0), text=lines[i].strip()[:120]))
+    behind = [e for e in planned if e["num"] <= top]
+    for e in behind:
+        fixable.append(ui("co_rm_planned_behind", n=f"{e['num']:02d}", top=f"{top:02d}", title=e["title"]))
+    want = list(range(top + 1, top + 1 + len(planned)))
+    if not behind and [e["num"] for e in planned] != want:
+        fixable.append(ui("co_rm_planned_gap", have=", ".join(f"{e['num']:02d}" for e in planned),
+                          want=", ".join(f"{n:02d}" for n in want)))
+    order = [e["num"] for e in entries]
+    if not errors and order != sorted(order):
+        fixable.append(ui("co_rm_order", have=", ".join(f"{n:02d}" for n in order)))
+    for n in range(min(known, default=top), top):
+        if n not in known:
+            info.append(ui("co_rm_hole", n=f"{n:02d}"))
+    return {"lines": lines, "segments": segs, "entries": entries, "planned": planned, "top": top,
+            "errors": errors, "fixable": fixable, "info": info}
+
+
+def _renumber_refs(line, mapping):
+    """A régi → új leképezés egy soron (`Cycle 07` → `Cycle 10`, `cycle-07` → `cycle-10`),
+    két menetben (ideiglenes jelölővel), hogy a láncolt eltolás ne ütközzön."""
+    def tmp(m):
+        n = int(m.group(3))
+        return f"{m.group(1)}{m.group(2)}\x00{mapping[n]}\x00" if n in mapping else m.group(0)
+    line = REF_RE.sub(tmp, line)
+    return re.sub(r"\x00(\d+)\x00", lambda m: f"{int(m.group(1)):02d}", line)
+
+
+def plan_renumber(state, base, first=None):
+    """A tervezett tételek új számai: {régi: új}. A `first` (a `--planned`) kapja a `base`-t, a
+    többi a fájlbeli sorrendjében folytatólagosan."""
+    planned = [e["num"] for e in state["planned"]]
+    if first is not None:
+        planned = [first] + [n for n in planned if n != first]
+    return {old: base + i for i, old in enumerate(planned)}
+
+
+def apply_renumber(state, mapping, drop=None):
+    """Az átszámozott roadmap szövege: a tervezett címsorok és a rájuk mutató hivatkozások a
+    leképezés szerint (a törölt szakasz kivételével), a ciklus-blokkok a számuk sorrendjében; a
+    `drop` számú tervezett blokk kimarad."""
+    lines, segs = state["lines"], state["segments"]
+    blocks = {}
+    for seg in segs:
+        body = lines[seg["start"]:seg["end"]]
+        if seg["kind"] != "deleted":
+            body = [_renumber_refs(l, mapping) for l in body]
+        while body and not body[-1].strip():
+            body.pop()
+        blocks[id(seg)] = body
+    # A blokkok közti `---` elválasztó a helyhez tartozik, nem a blokkhoz: a fájl elrendezése
+    # (melyik hely után áll elválasztó) a sorrend cseréje után is ugyanaz marad.
+    def split_sep(body):
+        body = list(body)
+        sep = bool(body) and body[-1].strip() == "---"
+        if sep:
+            body.pop()
+            while body and not body[-1].strip():
+                body.pop()
+        return body, sep
+    cycles = [s for s in segs if s["kind"] == "cycle" and s["num"] != drop]
+    ordered = iter(sorted(cycles, key=lambda s: mapping.get(s["num"], s["num"])))
+    out = []
+    for seg in segs:
+        if seg["kind"] == "cycle":
+            if seg["num"] == drop:
+                continue
+            _own, sep = split_sep(blocks[id(seg)])
+            body, _ = split_sep(blocks[id(next(ordered))])
+            body = body + (["", "---"] if sep else [])
+        else:
+            body = blocks[id(seg)]
+        if body:
+            out.append("\n".join(body))
+    return "\n\n".join(out) + "\n"
+
+
+def renumbered_list(state, mapping):
+    return [{"from": old, "to": new, "title": next(e["title"] for e in state["planned"] if e["num"] == old)}
+            for old, new in mapping.items() if old != new]
+
+
+def roadmap_check_after(text, started):
+    st = roadmap_state(text, started)
+    return st["errors"] + st["fixable"]
 
 
 def emit(args, data, lines):
@@ -291,12 +534,210 @@ def open_small_change(args, root, text, vcs):
     return 0
 
 
+
+def roadmap_mode(args, root, vcs):
+    """`--check-roadmap` · `--renumber` · `--drop-planned NN` — a roadmap invariánsa."""
+    rm_path, rtext = read_roadmap(root)
+    if rtext is None:
+        return fail(args, 2, ui("co_rm_no_roadmap"))
+    found, warnings = scan(root, vcs, args.fetch_timeout)
+    started = set().union(*found.values()) if found else set()
+    st = roadmap_state(rtext, started)
+    data = {"errors": st["errors"], "fixable": st["fixable"], "info": st["info"],
+            "planned": [{"num": e["num"], "title": e["title"]} for e in st["planned"]], "warnings": warnings}
+    if args.check_roadmap:
+        lines = warnings + [f"✗ {x}" for x in st["errors"]] + [f"✗ {x}" for x in st["fixable"]]
+        if st["fixable"] and not st["errors"]:
+            lines.append(ui("co_rm_fix_renumber"))
+        if st["errors"]:
+            lines.append(ui("co_rm_fix_by_hand"))
+        lines += [f"· {x}" for x in st["info"]]
+        if not st["errors"] and not st["fixable"]:
+            lines.insert(0, ui("co_rm_ok", n=len(st["entries"]), p=len(st["planned"])))
+        emit(args, data, lines)
+        return 1 if st["errors"] or st["fixable"] else 0
+    if st["errors"]:
+        return fail(args, 1, "\n".join(st["errors"] + [ui("co_rm_fix_by_hand")]), data)
+    drop = None
+    planned = st["planned"]
+    if args.drop_planned:
+        drop = int(args.drop_planned) if str(args.drop_planned).isdigit() else -1
+        target = next((e for e in planned if e["num"] == drop), None)
+        if target is None:
+            return fail(args, 2, ui("co_rm_not_planned", n=args.drop_planned,
+                                    planned=", ".join(f"{e['num']:02d}" for e in planned) or "—"), data)
+        refs = []
+        for seg in st["segments"]:
+            if seg["kind"] == "deleted" or seg is target:
+                continue
+            for i in range(seg["start"], seg["end"]):
+                if any(int(m.group(3)) == drop for m in REF_RE.finditer(st["lines"][i])):
+                    refs.append(ui("co_rm_ref_line", line=i + 1, text=st["lines"][i].strip()[:160]))
+        if refs:
+            return fail(args, 1, "\n".join([ui("co_rm_drop_referenced", n=f"{drop:02d}")] + refs), data)
+        st["planned"] = [e for e in planned if e["num"] != drop]
+    mapping = plan_renumber(st, st["top"] + 1)
+    new_text = apply_renumber(st, mapping, drop=drop)
+    after = roadmap_state(new_text, started)
+    problems = after["errors"] + after["fixable"]
+    if problems:
+        return fail(args, 1, "\n".join([ui("co_rm_self_check")] + problems), data)
+    data["renumbered"] = renumbered_list(st, mapping)
+    data["dropped"] = drop
+    data["written"] = new_text != rtext and not args.dry_run
+    if data["written"]:
+        rm_path.write_text(new_text, encoding="utf-8")
+    lines = ([ui("co_rm_dropped", n=f"{drop:02d}")] if drop is not None else []) + [
+        ui("co_rm_renumbered", old=f"{r['from']:02d}", new=f"{r['to']:02d}", title=r["title"])
+        for r in data["renumbered"]]
+    if new_text == rtext:
+        lines.append(ui("co_rm_nothing"))
+    elif args.dry_run:
+        lines.append(ui("co_rm_dry_run"))
+    emit(args, data, lines)
+    return 0
+
+
+
+def _cycle_branches(root, num, gone):
+    """A `num` számú ciklus ágai: (helyiek, távoliak) — a már törölt bejegyzések ágai nélkül."""
+    def pick(names):
+        return sorted(n for n in names if (m := CYCLE_NUM_RE.search(n)) and int(m.group(1)) == num
+                      and n not in gone)
+    local = pick((out(["for-each-ref", "--format=%(refname:short)", "refs/heads/"], root) or "").split())
+    remote = pick(r[len("origin/"):] for r in
+                  (out(["for-each-ref", "--format=%(refname:short)", "refs/remotes/origin/"], root) or "").split()
+                  if r != "origin/HEAD")
+    return local, remote
+
+
+def deleted_entry(seg_lines, title, reason, branches, today):
+    """A törölt ciklus bejegyzése: szám nélküli `### <cím> — DELETED` címsor (a `Cycle NN` alak a
+    címsorban nem állhat — a lezárás-olvasó ciklusnak látná), alatta a dátum, az ok, a korábbi
+    ág, és a régi blokk törzse (az alcímei egy szinttel lejjebb)."""
+    name = title.split(" — ", 1)[1] if " — " in title else re.sub(r"^##\s+", "", title)
+    name = name.replace("✅", "").strip()
+    out_lines = [f"### {name} — {DELETED_MARK}", "",
+                 "- " + ui("co_ab_date", date=today),
+                 "- " + ui("co_ab_reason", reason=reason),
+                 "- " + ui("co_ab_branch", branch=", ".join(f"`{b}`" for b in branches) or "—")]
+    body = list(seg_lines[1:])
+    while body and (not body[-1].strip() or body[-1].strip() == "---"):
+        body.pop()
+    while body and not body[0].strip():
+        body.pop(0)
+    if any(l.strip() for l in body):
+        out_lines += [""] + [("#" + l) if l.startswith("#") else l for l in body]
+    return out_lines
+
+
+def abandon(args, root, text, vcs):
+    """`--abandon NN --reason "<ok>"` — egy el nem készült ciklus elvetése: a roadmap-bejegyzése
+    a `## <sec:roadmap_deleted>` szakaszba kerül szám nélkül, a száma felszabadul (a mögötte
+    álló tervezettek előre zárnak), a helyi ága törlődik, a távoli törlés parancsa kiíródik."""
+    from datetime import date
+    num = int(args.abandon) if str(args.abandon).isdigit() else None
+    if num is None:
+        return fail(args, 2, ui("co_ab_bad_num", n=args.abandon))
+    if not (args.reason or "").strip():
+        return fail(args, 2, ui("co_ab_reason_required"))
+    nn = f"{num:02d}"
+    main = main_branch(text)
+    rm_path, rtext = read_roadmap(root)
+    gone = deleted_branches(rtext) if rtext else set()
+    data = {"number": num, "main": main, "local_branches": [], "remote_branches": [], "roadmap_written": False,
+            "renumbered": [], "local_deleted": [], "remote_delete": [], "dry_run": args.dry_run}
+    if vcs:
+        current = (out(["symbolic-ref", "--quiet", "--short", "HEAD"], root) or "").strip()
+        if current != main:
+            return fail(args, 2, ui("co_ab_not_on_main", main=main, current=current or "—"), data)
+        main_rm = out(["show", f"{main}:specs/roadmap.md"], root) or ""
+        merged_dirs = [d for d in (out(["ls-tree", "-d", "--name-only", main, "specs/"], root) or "").split()
+                       if (m := CYCLE_NUM_RE.search(d)) and int(m.group(1)) == num]
+        done_head = any(ENTRY_RE.match(l) and int(ENTRY_RE.match(l).group(1)) == num and "✅" in l
+                        for l in main_rm.splitlines())
+        if merged_dirs or done_head:
+            return fail(args, 2, ui("co_ab_merged", n=nn, main=main), data)
+        local, remote = _cycle_branches(root, num, gone)
+    else:
+        local, remote = [], []
+    data["local_branches"], data["remote_branches"] = local, remote
+    branches = sorted(set(local) | set(remote))
+    lines = []
+    st = roadmap_state(rtext, set()) if rtext is not None else None
+    entry = next((e for e in st["entries"] if e["num"] == num), None) if st else None
+    if entry is None and not branches:
+        return fail(args, 2, ui("co_ab_unknown", n=nn), data)
+    if entry is not None:
+        # A szám felszabadul: a ciklus nem elkezdett (az ága a törölt bejegyzésben áll).
+        found, _w = scan(root, vcs, args.fetch_timeout)
+        started = (set().union(*found.values()) if found else set()) - {num}
+        seg_lines = st["lines"][entry["start"]:entry["end"]]
+        new_entry = deleted_entry(seg_lines, entry["title"], args.reason.strip(), branches,
+                                  date.today().isoformat())
+        st2 = roadmap_state(rtext, started)
+        st2["planned"] = [e for e in st2["planned"] if e["num"] != num]
+        mapping = plan_renumber(st2, st2["top"] + 1)
+        new_text = apply_renumber(st2, mapping, drop=num)
+        lines_new = new_text.rstrip("\n").splitlines()
+        _l, segs = roadmap_segments(new_text)
+        dseg = next((sg for sg in segs if sg["kind"] == "deleted"), None)
+        if dseg is None:
+            lines_new += ["", f"## {deleted_title()}", ""] + new_entry
+        else:
+            at = dseg["end"]
+            while at > dseg["start"] and not lines_new[at - 1].strip():
+                at -= 1
+            lines_new[at:at] = [""] + new_entry
+        new_text = "\n".join(lines_new) + "\n"
+        after = roadmap_state(new_text, started)
+        problems = after["errors"] + after["fixable"]
+        if problems:
+            return fail(args, 1, "\n".join([ui("co_rm_self_check")] + problems), data)
+        data["renumbered"] = renumbered_list(st2, mapping)
+        data["roadmap_info"] = after["info"]
+        if not args.dry_run:
+            rm_path.write_text(new_text, encoding="utf-8")
+            data["roadmap_written"] = True
+        lines.append(ui("co_ab_moved", n=nn, title=entry["title"]))
+        lines += [ui("co_rm_renumbered", old=f"{r['from']:02d}", new=f"{r['to']:02d}", title=r["title"])
+                  for r in data["renumbered"]]
+        lines += [f"· {x}" for x in after["info"]]
+    else:
+        lines.append(ui("co_ab_no_trace", n=nn, main=main))
+    for b in local:
+        if args.dry_run:
+            continue
+        r = git(["branch", "-D", b], root)
+        if r is not None and r.returncode == 0:
+            data["local_deleted"].append(b)
+            lines.append(ui("co_ab_local_deleted", branch=b))
+        else:
+            lines.append(ui("co_ab_local_failed", branch=b, error=((r.stderr if r else "") or "").strip()[-200:]))
+    for b in remote:
+        cmd = f"git push origin --delete {b}"
+        data["remote_delete"].append(cmd)
+        lines.append(ui("co_ab_remote_cmd", cmd=cmd))
+    if data["roadmap_written"]:
+        lines.append(ui("co_ab_commit", n=nn, reason=args.reason.strip()))
+    if args.dry_run:
+        lines.append(ui("co_rm_dry_run"))
+    emit(args, data, lines)
+    return 0
+
+
 def main():
     ap = argparse.ArgumentParser(description=doc(__doc__.splitlines()[0], "co_doc"))
     mode = ap.add_mutually_exclusive_group(required=True)
     mode.add_argument("--next", action="store_true", help=ui("co_h_next"))
     mode.add_argument("--create", metavar=ui("co_metavar_name"), help=ui("co_h_create"))
     mode.add_argument("--list-open", action="store_true", help=ui("co_h_list_open"))
+    mode.add_argument("--check-roadmap", action="store_true", help=ui("co_h_check_roadmap"))
+    mode.add_argument("--renumber", action="store_true", help=ui("co_h_renumber"))
+    mode.add_argument("--drop-planned", metavar="NN", help=ui("co_h_drop_planned"))
+    mode.add_argument("--abandon", metavar="NN", help=ui("co_h_abandon"))
+    ap.add_argument("--reason", help=ui("co_h_reason"))
+    ap.add_argument("--planned", metavar="NN", help=ui("co_h_planned"))
     ap.add_argument("--flow", choices=("quick-flow", "small-change"), help=ui("co_h_flow"))
     ap.add_argument("--bugfix-for", metavar="MM", help=ui("co_h_bugfix_for"))
     ap.add_argument("--jira", help=ui("co_h_jira"))
@@ -316,9 +757,29 @@ def main():
         num = next_number(found)
         data = {"vcs": "git" if vcs else "none", "next": num, "next_id": f"cycle-{num:02d}",
                 "sources": {k: sorted(v) for k, v in found.items()}, "warnings": warnings}
-        emit(args, data, warnings + [ui("co_next", n=f"{num:02d}",
-                                        v1=", ".join(f"{k}: {max(v) if v else '—'}" for k, v in found.items()) or "—")])
+        lines = warnings + [ui("co_next", n=f"{num:02d}",
+                               v1=", ".join(f"{k}: {max(v) if v else '—'}" for k, v in found.items()) or "—")]
+        _path, rtext = read_roadmap(root)
+        if rtext is not None:
+            st = roadmap_state(rtext, set().union(*found.values()) if found else set())
+            data["planned"] = [{"num": e["num"], "title": e["title"]} for e in st["planned"]]
+            data["planned_behind"] = [{"num": e["num"], "title": e["title"]} for e in st["planned"]
+                                      if e["num"] <= st["top"]]
+            data["roadmap_errors"] = st["errors"]
+            data["roadmap_fixable"] = st["fixable"]
+            data["roadmap_info"] = st["info"]
+            if not st["errors"]:
+                data["renumber_on_create"] = renumbered_list(st, plan_renumber(st, num + 1))
+            lines += [f"⚠ {x}" for x in st["errors"] + st["fixable"]] + [f"· {x}" for x in st["info"]]
+            if st["errors"]:
+                lines.append(ui("co_rm_fix_by_hand"))
+        emit(args, data, lines)
         return 0
+
+    if args.check_roadmap or args.renumber or args.drop_planned:
+        return roadmap_mode(args, root, vcs)
+    if args.abandon:
+        return abandon(args, root, text, vcs)
 
     if args.list_open:
         main, items = list_open(root, text, vcs)
@@ -339,7 +800,11 @@ def main():
         name = name[len("specs/"):]
     existing = bool(EXISTING_RE.match(name)) and (root / "specs" / name).is_dir()
     warnings = []
+    new_roadmap, rm_path = None, None
+    rm = {"renumbered": [], "roadmap_insert_before": None, "roadmap_entry": None}
     if existing:
+        if args.planned:
+            return fail(args, 2, ui("co_rm_planned_existing", folder=name))
         folder, num = name, int(CYCLE_NUM_RE.search(name).group(1))
     else:
         if not NAME_RE.match(name):
@@ -349,14 +814,56 @@ def main():
         found, warnings = scan(root, vcs, args.fetch_timeout)
         num = next_number(found)
         folder = folder_name(num, name, args.flow, args.bugfix_for)
+        # A tervezett tételek tolódnak: az új ciklus a legnagyobb elkezdett + 1, a tervezettek
+        # mögötte folytatólagosan (a `--planned` tétele kapja az új számot).
+        rm_path, rtext = read_roadmap(root)
+        started = set().union(*found.values()) if found else set()
+        if rtext is None and args.planned:
+            return fail(args, 2, ui("co_rm_not_planned", n=args.planned, planned="—"))
+        if rtext is not None:
+            st = roadmap_state(rtext, started)
+            if st["errors"]:
+                return fail(args, 1, "\n".join([ui("co_rm_create_blocked")] + st["errors"]
+                                                + [ui("co_rm_fix_by_hand")]))
+            first = None
+            if args.planned:
+                first = int(args.planned) if str(args.planned).isdigit() else -1
+                if first not in [e["num"] for e in st["planned"]]:
+                    return fail(args, 2, ui("co_rm_not_planned", n=args.planned,
+                                            planned=", ".join(f"{e['num']:02d}" for e in st["planned"]) or "—"))
+            mapping = plan_renumber(st, num if first is not None else num + 1, first)
+            rm["renumbered"] = renumbered_list(st, mapping)
+            candidate = apply_renumber(st, mapping)
+            after = roadmap_state(candidate, started | {num})
+            problems = after["errors"] + after["fixable"]
+            if problems:
+                return fail(args, 1, "\n".join([ui("co_rm_self_check")] + problems))
+            if first is not None:
+                rm["roadmap_entry"] = next(e["title"] for e in after["entries"] if e["num"] == num)
+            elif after["planned"]:
+                rm["roadmap_insert_before"] = after["planned"][0]["title"]
+            if candidate != rtext:
+                new_roadmap = candidate
     data = {"vcs": "git" if vcs else "none", "number": num, "folder": f"specs/{folder}",
             "branch": None, "created_branch": False, "resumed": False, "existing_folder": existing,
-            "dry_run": args.dry_run, "warnings": warnings}
+            "dry_run": args.dry_run, "warnings": warnings, **rm, "roadmap_written": False}
+    rm_lines = [ui("co_rm_renumbered", old=f"{r['from']:02d}", new=f"{r['to']:02d}", title=r["title"])
+                for r in rm["renumbered"]]
+    if rm["roadmap_insert_before"]:
+        rm_lines.append(ui("co_rm_insert_before", title=rm["roadmap_insert_before"]))
+    if rm["roadmap_entry"]:
+        rm_lines.append(ui("co_rm_entry", title=rm["roadmap_entry"]))
+
+    def write_roadmap():
+        if new_roadmap is not None and not args.dry_run:
+            rm_path.write_text(new_roadmap, encoding="utf-8")
+            data["roadmap_written"] = True
 
     if not vcs:
         if not args.dry_run:
             (root / "specs" / folder).mkdir(parents=True, exist_ok=True)
-        emit(args, data, warnings + [ui("co_no_vcs", folder=f"specs/{folder}")])
+            write_roadmap()
+        emit(args, data, warnings + [ui("co_no_vcs", folder=f"specs/{folder}")] + rm_lines)
         return 0
 
     template, raw = branch_template(text)
@@ -379,7 +886,7 @@ def main():
         emit(args, data, warnings + [ui("co_resume", branch=branch, folder=f"specs/{folder}")])
         return 0
     if args.dry_run:
-        emit(args, data, warnings + [ui("co_dry_run", branch=branch, folder=f"specs/{folder}")])
+        emit(args, data, warnings + [ui("co_dry_run", branch=branch, folder=f"specs/{folder}")] + rm_lines)
         return 0
     exists = out(["rev-parse", "--verify", "--quiet", f"refs/heads/{branch}"], root)
     r = git(["switch", branch] if exists else ["switch", "-c", branch], root)
@@ -389,8 +896,9 @@ def main():
     data["created_branch"] = not exists
     data["resumed"] = bool(exists)
     (root / "specs" / folder).mkdir(parents=True, exist_ok=True)
+    write_roadmap()
     emit(args, data, warnings + [ui("co_created" if not exists else "co_switched",
-                                     branch=branch, folder=f"specs/{folder}")])
+                                     branch=branch, folder=f"specs/{folder}")] + rm_lines)
     return 0
 
 

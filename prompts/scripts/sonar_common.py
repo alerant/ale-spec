@@ -74,10 +74,13 @@ from pathlib import Path
 
 from lang_keys import fld, sec, ui, doc
 from secrets_env import env_only, find_root, legacy_exit, read_env_value
+from doc_parsers import SONAR_CI_VALUES, SONAR_LEGACY_MODES, SONAR_MODES
 
-MODES = ("local", "remote", "none")
-CI_VALUES = ("local", "remote", "none", "undecided", "n/a")
-LEGACY_MODES = ("central",)
+# Az értékkészletek egy helyen élnek (a `doc_parsers` kötött mezői között — a fázis belépője
+# is ezekből mér).
+MODES = SONAR_MODES
+CI_VALUES = SONAR_CI_VALUES
+LEGACY_MODES = SONAR_LEGACY_MODES
 OLD_FIELDS = ("Sonar mode", "Sonar in CI")      # a két mező régi neve (formátum 2)
 _OLD_FIELD_RE = re.compile(r"\*\*(" + "|".join(re.escape(f) for f in OLD_FIELDS) + r"):\*\*")
 CI_VARS = ("SONAR_HOST_URL", "SONAR_PROJECT_KEY", "SONAR_TOKEN")

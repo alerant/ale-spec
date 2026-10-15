@@ -1470,3 +1470,171 @@ def version_step_field(lines, label):
 def version_step_valid(value):
     """Igaz, ha az érték a `version-bump.py` számára értelmes: hiányzik, üres jel, vagy `major`."""
     return value is None or value.lower() in VERSION_STEP_EMPTY or value.lower() == "major"
+
+
+# ── A kötött értékű mezők — egy lista, egy ellenőrző ──────────────────────────
+# A `conventions.md` azon mezői, amelyeknek az értéke egy rögzített készletből való. Egy
+# farok (`merge commit, hogy …`) a három olvasónál háromféleképpen csúszott el — egyik
+# hibát adott, másik csendben mást értett, a harmadik az első szót vette —, ezért a mezőben
+# csak az érték áll (legfeljebb a sablon saját `_(…)_` súgójával), a megjegyzés a mező alatti
+# külön sorba kerül. A fázis belépője (`main-ahead-check.py`), a `conventions-check.py` és
+# a CI ugyanebből a listából mér.
+#
+# A Sonar két értékkészlete itt él; a `sonar_common` innen veszi.
+SONAR_MODES = ("local", "remote", "none")
+SONAR_CI_VALUES = ("local", "remote", "none", "undecided", "n/a")
+SONAR_LEGACY_MODES = ("central",)
+
+# A mező fajtája:
+#   strict  — csak az érték (kis-nagybetűtől és a backticktől függetlenül), `n/a` is, ha `na`
+#   own     — a mezőnek saját, szigorú olvasója van, és az a saját farkát (`nem — <indok>`)
+#             értelmezi: itt csak az ismeretlen szó hiba, a farok-tűrés marad
+# mező-kulcs → (fajta, a szakasz `sec`-kulcsa, a mezőnév — `fld`-kulcs vagy `=`-vel kezdve
+#               angol literál —, a megengedett értékek, `n/a` elfogadott-e, a
+#               `/as-project-setup` szakasz-argumentuma, a szó kiolvasása)
+_PROVIDER_VALUES = ("GitHub", "Bitbucket Cloud", "Bitbucket Server", "GitLab",
+                    "Lokális (nincs PR)", "Local (no PR)")
+BOUND_FIELDS = {
+    "provider": ("strict", "cv_merge_strategy", "f_provider", _PROVIDER_VALUES, True, "review-and-merge", None),
+    "merge-type": ("strict", "cv_merge_strategy", "f_merge_type", ("squash", "merge commit", "rebase"),
+                   True, "review-and-merge", None),
+    "pr-submission": ("strict", "cv_review_and_merge", "=PR submission", ("yes", "no", "undecided"),
+                      True, "review-and-merge", None),
+    "sdd-mode": ("strict", "cv_review_and_merge", "=SDD mode", ("isolated", "centralized"),
+                 False, "review-and-merge", None),
+    "skip-pr-validation": ("strict", "cv_review_and_merge", "=Skip PR validation if unchanged",
+                           ("yes", "no", "undecided"), True, "review-and-merge", None),
+    "notification-channel": ("strict", "cv_review_and_merge", "=Notification channel",
+                             ("slack", "teams", "command", "none", "undecided"), True, "notification", None),
+    "issue-target": ("strict", "cv_alespec_issue", "f_ai_target",
+                     ("alespec-repo", "jira", "command", "helyben", "local", "undecided"), False,
+                     "issue-report", None),
+    "deploy-state": ("own", "cv_deploy", "f_deploy_state", DEPLOY_VALUES, False, "deploy", "split"),
+    "trial-deploy-state": ("own", "cv_deploy", "f_trial_deploy_status", DEPLOY_VALUES, False, "deploy", "split"),
+    "trial-deploy-mode": ("own", "cv_deploy", "f_trial_deploy_mode", TRIAL_MODES + ("—", "-"), False,
+                          "deploy", "split"),
+    "https-everywhere": ("own", "cv_tls", "f_https_everywhere", YES_WORDS + NO_WORDS + (UNDECIDED,), False,
+                         "https", "word"),
+    "sonar-mode": ("own", "cv_sonar", "f_sonar_mode", SONAR_MODES + (UNDECIDED,) + SONAR_LEGACY_MODES, False,
+                   "sonar", "token"),
+    "sonar-ci-mode": ("own", "cv_sonar", "f_sonar_in_ci", SONAR_CI_VALUES, False, "sonar", "token"),
+}
+
+_BOUND_LINE_RE = re.compile(r"^\s*[-*]?\s*\*\*(?P<name>[^*]+?):\*\*[ \t]*(?P<val>.*)$")
+
+
+def _bound_name(ref):
+    return ref[1:] if ref.startswith("=") else fld(ref)
+
+
+def _bound_lines(text, title, name):
+    """A `title` című `##` szakaszban (az alszakaszaival) a `name` mező sorai: [(sorszám, nyers érték)]."""
+    out, inside, in_fence = [], False, False
+    for i, line in enumerate((text or "").splitlines(), 1):
+        if re.match(r"^\s*(```|~~~)", line):
+            in_fence = not in_fence
+            continue
+        if in_fence:
+            continue
+        h = re.match(r"^(#{1,6})\s+(.*?)\s*$", line)
+        if h and len(h.group(1)) <= 2:
+            inside = title.lower() in h.group(2).lower()
+            continue
+        if not inside:
+            continue
+        m = _BOUND_LINE_RE.match(line)
+        if m and m.group("name").strip().lower() == name.lower():
+            out.append((i, m.group("val")))
+    return out
+
+
+def _bound_word(raw, how):
+    """A mező szava a saját olvasója szerint (`own`), vagy a teljes érték (`strict`)."""
+    value = _FIELD_HINT_RE.sub("", raw).strip()
+    if how == "token":
+        m = re.match(r"`?([^\s`]*)`?", value)
+        return (m.group(1) if m else "").strip().lower()
+    value = value.replace("`", "").strip()
+    if how == "split":
+        return _split_literal(value)[0] if value else ""
+    if how == "word":
+        w = re.match(r"([\wáéíóöőúüű]+)", value, re.IGNORECASE)
+        return w.group(1).lower() if w else value.lower()
+    return value
+
+
+def bound_suggestion(found, allowed):
+    """A javasolt érték: a megengedettek közül a leghosszabb, amellyel a talált szöveg kezdődik
+    (szóhatárral); különben None."""
+    low = (found or "").strip().lower()
+    best = None
+    for v in allowed:
+        lv = v.lower()
+        if low.startswith(lv) and (len(low) == len(lv) or not low[len(lv)].isalnum()):
+            if best is None or len(lv) > len(best):
+                best = v
+    return best
+
+
+def bound_field_errors(conventions_path="conventions.md"):
+    """A `conventions.md` kötött értékű mezőinek hibái, tételenként:
+    {"key", "field", "section", "line", "found", "allowed", "suggestion", "command"}.
+    Hiányzó fájlnál None (a hívó dönt: a belépő más kapuja méri, a `conventions-check.py`
+    `exit 2`). A hiányzó vagy üres mező nem hiba itt — azt a `missing_sections`, az
+    `undecided` útja és a saját olvasók mérik; a kitöltetlen sablon-sor (`a | b`) sem érték."""
+    try:
+        text = Path(conventions_path).read_text(encoding="utf-8")
+    except (OSError, TypeError):
+        return None
+    out = []
+    for key, (kind, sec_key, name_ref, allowed, na_ok, arg, how) in BOUND_FIELDS.items():
+        title, name = sec(sec_key), _bound_name(name_ref)
+        for line, raw in _bound_lines(text, title, name):
+            shown = _FIELD_HINT_RE.sub("", raw).replace("`", "").strip()
+            if not shown or "|" in shown or (kind == "strict" and shown in ("—", "-")):
+                continue
+            word = _bound_word(raw, how or "strict")
+            if kind == "own" and not word:
+                continue
+            ok = {v.lower() for v in allowed}
+            if na_ok:
+                ok |= {"n/a"}
+            if word.lower() in ok:
+                continue
+            out.append({"key": key, "field": name, "section": title, "line": line, "found": shown,
+                        "allowed": list(allowed) + (["n/a"] if na_ok else []),
+                        "suggestion": bound_suggestion(shown, allowed) if kind == "strict" else None,
+                        "command": commands(f"/as-project-setup {arg}")})
+    return out
+
+
+def bound_field_value(key, conventions_path="conventions.md"):
+    """Egy kötött mező normalizált értéke (kisbetűs, a megengedett készlet szerinti alakban):
+    (érték, None), vagy (None, a hiba sora) — hiányzó fájl, mező vagy hibás érték."""
+    kind, sec_key, name_ref, allowed, na_ok, arg, how = BOUND_FIELDS[key]
+    name = _bound_name(name_ref)
+    try:
+        text = Path(conventions_path).read_text(encoding="utf-8")
+    except (OSError, TypeError):
+        return None, ui("cc_no_conventions", path=conventions_path)
+    lines = _bound_lines(text, sec(sec_key), name)
+    if not lines:
+        return None, ui("cc_field_missing", v1=name, v2=sec(sec_key), cmd=commands(f"/as-project-setup {arg}"))
+    for err in bound_field_errors(conventions_path) or []:
+        if err["key"] == key:
+            return None, bound_error_line(err)
+    raw = lines[0][1]
+    word = _bound_word(raw, how or "strict").lower()
+    if not word or "|" in word or word in ("—", "-"):
+        return None, ui("cc_field_missing", v1=name, v2=sec(sec_key), cmd=commands(f"/as-project-setup {arg}"))
+    return next((v for v in allowed if v.lower() == word), word), None
+
+
+def bound_error_line(err):
+    """Egy tétel egy sorban: mező · szakasz · talált · megengedett · javaslat · parancs."""
+    allowed = " · ".join(f"`{v}`" for v in err["allowed"])
+    if err["suggestion"]:
+        return ui("dp_bound_bad_suggest", v1=err["field"], v2=err["section"], line=err["line"], found=err["found"],
+                  allowed=allowed, suggestion=err["suggestion"], cmd=err["command"])
+    return ui("dp_bound_bad", v1=err["field"], v2=err["section"], line=err["line"], found=err["found"],
+              allowed=allowed, cmd=err["command"])

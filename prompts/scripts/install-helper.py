@@ -179,11 +179,12 @@ SUPPORTED_LANGS = ("hu", "en")
 SDD_MODE = "isolated"
 CI_AGENT = ""
 CI_AGENT_COMMAND = ""
-# Az `antigravity` CI-ág két további, build-time beégetett paramétere: a fő ágens
-# modellje (`models.json` → `antigravity.ci_agent.model`, az `agy` CLI-azonosítója,
-# NEM tier; `@inherit` = nincs `--model`) és az engedély-mód (`rules`: a futtató
+# A CI-ág build-time beégetett paraméterei: a fő ágens modellje és effortja
+# (`models.json` → `<platform>.ci_agent`, a CLI saját azonosítója, NEM tier; `@inherit` =
+# nincs kapcsoló), és az `antigravity` ág engedély-módja (`rules`: a futtató
 # `settings.json`-jába összefésült szabálylista · `skip`: `--dangerously-skip-permissions`).
 CI_AGENT_MODEL = ""
+CI_AGENT_EFFORT = ""
 CI_AGENT_PERMISSIONS = ""
 SUPPORTED_CI_AGENT_PERMISSIONS = ("rules", "skip")
 SUPPORTED_SDD_MODES = ("isolated", "centralized")
@@ -281,26 +282,55 @@ _CI_AGENT_COMMAND_PLACEHOLDER = re.compile(r'^(CI_AGENT_COMMAND_BUILTIN=)".*"$',
 # A skill-hívás paraméter-szavai (`kör-mappa:` / `round-folder:`) a PROMPT nyelvén
 # élnek a telepített skillben — a `ci-run-skill.sh` ezért a prompt-nyelvet is kapja.
 _CI_PROMPT_LANG_PLACEHOLDER = re.compile(r'^(CI_PROMPT_LANG=)".*"$', re.MULTILINE)
-# Az `antigravity` ág modellje és engedély-módja (a többi ágnál üresen marad).
+# A fő ágens modellje és effortja (minden CI-ágon), az `antigravity` ág engedély-módja.
 _CI_AGENT_MODEL_PLACEHOLDER = re.compile(r'^(CI_AGENT_MODEL=)".*"$', re.MULTILINE)
+_CI_AGENT_EFFORT_PLACEHOLDER = re.compile(r'^(CI_AGENT_EFFORT=)".*"$', re.MULTILINE)
 _CI_AGENT_PERMISSIONS_PLACEHOLDER = re.compile(r'^(CI_AGENT_PERMISSIONS=)".*"$', re.MULTILINE)
 
 
-def ci_agent_model(models):
-    """Az `antigravity` CI-ág fő ágensének modellje a `models.json`-ból.
+# A CI-ágens → a `models.json` szakasza; a `command` ágnak nincs (a sablon a projekté).
+CI_AGENT_SECTION = {"claude-code": "claude", "cursor": "cursor", "copilot": "copilot",
+                    "antigravity": "antigravity"}
+# A CLI-k effort-kapcsolójának értékkészlete (`--help`, mérve 2026-10-15).
+CI_AGENT_EFFORTS = {"claude": ("low", "medium", "high", "xhigh", "max"),
+                    "copilot": ("none", "minimal", "low", "medium", "high", "xhigh", "max"),
+                    "cursor": ("low", "medium", "high", "xhigh", "max")}
 
-    Az érték az `agy` CLI-modellazonosítója (`agy models`), nem a subagentek tierje;
-    `@inherit` (vagy üres) → nincs `--model`, a CLI alapértelmezése fut."""
-    entry = models.get("antigravity", {}).get("ci_agent", {})
-    model = entry.get("model", "") if isinstance(entry, dict) else ""
-    model = (model or "").strip()
-    if model in ("", "@inherit", "inherit"):
-        return ""
-    if model in ("pro", "flash", "auto"):
-        print(f"Error: a models.json `antigravity.ci_agent.model` értéke tier ('{model}'), "
-              "nem az `agy` CLI-modellazonosítója (pl. gemini-3.1-pro-high; lásd: agy models).")
+
+def ci_agent_config(models, agent):
+    """A bedrótozott CI-ágens fő ágensének (modell, effort) párja a `models.json`
+    `<platform>.ci_agent` bejegyzéséből. Az érték a CLI saját azonosítója, nem a subagentek
+    tierje; `@inherit` (vagy üres) → nincs `--model`, `null` effort → nincs effort-kapcsoló.
+    Érvénytelen értéknél a telepítés a mező nevével megáll (`exit 1`)."""
+    section = CI_AGENT_SECTION.get(agent)
+    if not section:
+        return "", ""
+    entry = models.get(section, {}).get("ci_agent", {})
+    entry = entry if isinstance(entry, dict) else {}
+    model = (entry.get("model") or "").strip()
+    effort = (entry.get("effort") or "").strip() if isinstance(entry.get("effort"), str) else ""
+    if model in ("@inherit", "inherit"):
+        model = ""
+    field = f"models.json `{section}.ci_agent"
+    if section == "antigravity":
+        if model in ("pro", "flash", "auto"):
+            print(f"Error: a {field}.model` értéke tier ('{model}'), "
+                  "nem az `agy` CLI-modellazonosítója (pl. gemini-3.8-flash-medium; lásd: agy models).")
+            sys.exit(1)
+        if effort:
+            print(f"Error: a {field}.effort` értéke '{effort}' — az `agy`-nál a gondolkodási szint a "
+                  "modell-azonosító része (-high / -medium / -low), az effort `null`.")
+            sys.exit(1)
+        return model, ""
+    if effort and (not model or (section == "cursor" and model == "auto")):
+        print(f"Error: a {field}.effort` értéke '{effort}', de a modell '{model or '@inherit'}' — "
+              "modell nélkül (és a Cursor `auto` mellett) effort nem adható meg; az effort `null`.")
         sys.exit(1)
-    return model
+    if effort and effort not in CI_AGENT_EFFORTS[section]:
+        print(f"Error: a {field}.effort` értéke érvénytelen ('{effort}') — megengedett: "
+              f"{' | '.join(CI_AGENT_EFFORTS[section])}, vagy null.")
+        sys.exit(1)
+    return model, effort
 
 
 def _shell_double_quoted(value):
@@ -332,12 +362,18 @@ def copy_ci_scripts(src_dir, dest_path):
             lambda m: m.group(1) + _shell_double_quoted(PROMPT_LANG), content)
         content = _CI_AGENT_MODEL_PLACEHOLDER.sub(
             lambda m: m.group(1) + _shell_double_quoted(CI_AGENT_MODEL), content)
+        content = _CI_AGENT_EFFORT_PLACEHOLDER.sub(
+            lambda m: m.group(1) + _shell_double_quoted(CI_AGENT_EFFORT), content)
         content = _CI_AGENT_PERMISSIONS_PLACEHOLDER.sub(
             lambda m: m.group(1) + _shell_double_quoted(CI_AGENT_PERMISSIONS), content)
         write_tracked(ci_dest / script_src.name, content, executable=True)
     extra = ""
+    if CI_AGENT in CI_AGENT_SECTION:
+        extra = f", modell: {CI_AGENT_MODEL or '(a CLI alapértelmezése)'}"
+        if CI_AGENT_EFFORT:
+            extra += f", effort: {CI_AGENT_EFFORT}"
     if CI_AGENT == "antigravity":
-        extra = f", modell: {CI_AGENT_MODEL or '(a CLI alapértelmezése)'}, engedélyek: {CI_AGENT_PERMISSIONS}"
+        extra += f", engedélyek: {CI_AGENT_PERMISSIONS}"
     AFTER_INSTALL.append(lambda: print(f"  CI-belépők: {ci_dest} (ágens: {CI_AGENT}{extra})"))
 
 
@@ -2645,7 +2681,7 @@ def _validate_ci_flags():
 
 
 def main():
-    global PROMPT_LANG, PROJECT_LANG, CI_AGENT_MODEL, COLLECT, COLLECT_ROOT, PLAN_OUT
+    global PROMPT_LANG, PROJECT_LANG, CI_AGENT_MODEL, CI_AGENT_EFFORT, COLLECT, COLLECT_ROOT, PLAN_OUT
     global COPILOT_SETTINGS_ENTRY
 
     argv = _parse_ci_flags(sys.argv[1:])
@@ -2700,8 +2736,8 @@ def main():
     with open(models_path, 'r', encoding='utf-8') as f:
         models = json.load(f)
 
-    if SDD_MODE == "centralized" and CI_AGENT == "antigravity":
-        CI_AGENT_MODEL = ci_agent_model(models)
+    if SDD_MODE == "centralized":
+        CI_AGENT_MODEL, CI_AGENT_EFFORT = ci_agent_config(models, CI_AGENT)
 
     if MODE == "uninstall" and registry_rel(platform) in load_registries(dest_path):
         uninstall(dest_path, platform, PLAN_ONLY)

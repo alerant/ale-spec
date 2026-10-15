@@ -28,15 +28,17 @@
 #
 # A HITELESÍTÉS / THE AUTHENTICATION:
 #   `GEMINI_API_KEY` secret — a `.ci/ci-run-skill.sh` mellé `modelProvider: "gemini"`-t ír a
-#   futtató `~/.gemini/antigravity-cli/settings.json`-jába (a kulcs egyedül nem elég). Ingyenes
-#   kulccsal az alapmodell (`gemini-3.1-pro-high`) nem fut, és a napi keret (modellenként 20
-#   kérés) egy validálási futáshoz is kevés: fizetős kulcs kell. Tartalék: egy OAuth-tokenfájl
+#   futtató `~/.gemini/antigravity-cli/settings.json`-jába (a kulcs egyedül nem elég). Az
+#   alapmodell a `gemini-3.8-flash-medium` (`models.json` `antigravity.ci_agent`); ingyenes
+#   kulccsal a napi keret (modellenként 20 kérés) egy validálási futáshoz is kevés: fizetős kulcs
+#   kell (a választható Pro ingyenes kulccsal nem is fut). Tartalék: egy OAuth-tokenfájl
 #   (`~/.gemini/antigravity-cli/antigravity-oauth-token`, egy személyes fiókhoz kötve; csak
 #   olvashatóan is működik) — ha mindkettő megvan, a kulcs nyer.
 #   `GEMINI_API_KEY` secret — `.ci/ci-run-skill.sh` writes `modelProvider: "gemini"` next to it
 #   into the runner's `~/.gemini/antigravity-cli/settings.json` (the key alone is not enough).
-#   With a free key the default model (`gemini-3.1-pro-high`) does not run, and the daily quota
-#   (20 requests per model) is too little even for one validation run: a paid key is needed.
+#   The default model is `gemini-3.8-flash-medium` (`models.json` `antigravity.ci_agent`); with a
+#   free key the daily quota (20 requests per model) is too little even for one validation run: a
+#   paid key is needed (the optional Pro does not run with a free key at all).
 #   Fallback: an OAuth token file (`~/.gemini/antigravity-cli/antigravity-oauth-token`, bound to
 #   a personal account; it also works read-only) — if both are present, the key wins.
 #

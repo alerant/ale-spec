@@ -1,6 +1,6 @@
 {
   "as-project-setup": "[a section to set up again or fill in (deploy, https, review-and-merge, …), then the request in free text; or request: <file>; or update — carrying over a conventions.md in the old format]",
-  "as-add-cycles": "<description of the cycles or HLD/LLD> | brainstorm: NN",
+  "as-add-cycles": "<description of the cycles or HLD/LLD> | brainstorm: NN | abandon: NN",
   "as-write-spec": "<cycle name>",
   "as-write-code-plan": "input: @specs/cycle-NN-<name>",
   "as-write-test-plan": "input: @specs/cycle-NN-<name>",

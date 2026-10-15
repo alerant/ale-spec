@@ -46,6 +46,24 @@ IGNORED_PARTS = {"__pycache__"}
 IGNORED_FILES = {"alespec-install.json"}          # a forrás commitja és ideje — külön vizsgálva
 CLAUDE_TOOLS = {"Read", "Write", "Edit", "MultiEdit", "Bash", "Grep", "Glob", "LS",
                 "WebFetch", "WebSearch", "Task", "TodoWrite", "NotebookEdit"}
+
+# A CI-ágens → a `models.json` szakasza (a `command` ágnak nincs `ci_agent`-je).
+CI_AGENT_SECTION = {"claude-code": "claude", "cursor": "cursor", "copilot": "copilot",
+                    "antigravity": "antigravity"}
+
+
+def ci_agent_expected(agent):
+    """A `.ci/ci-run-skill.sh` beégetett (modell, effort) párja a repó `models.json`-ja szerint;
+    None a `command` ágon. `@inherit` → üres modell, `null` → üres effort."""
+    section = CI_AGENT_SECTION.get(agent)
+    if not section:
+        return None
+    models = json.loads((ROOT / "prompts" / "models.json").read_text(encoding="utf-8"))
+    entry = models.get(section, {}).get("ci_agent") or {}
+    model = (entry.get("model") or "").strip()
+    return ("" if model in ("@inherit", "inherit") else model), (entry.get("effort") or "")
+
+
 CI_FILES = ("ci-run-skill.sh", "ci-run-review-merge.sh", "ci-status.sh")
 PLACEHOLDERS = [
     (re.compile(r"<!--\s*INCLUDE(?:-ON-DEMAND)?:"), "kibontatlan INCLUDE-marker"),
@@ -297,6 +315,11 @@ def check_install(combo, dest):
             body = (ci / "ci-run-skill.sh").read_text(encoding="utf-8")
             if f'CI_AGENT="{combo.ci_agent}"' not in body:
                 problems.append(f".ci/ci-run-skill.sh: a CI-ágens nincs bedrótozva ({combo.ci_agent})")
+            want = ci_agent_expected(combo.ci_agent)
+            if want is not None:
+                for var, value in zip(("CI_AGENT_MODEL", "CI_AGENT_EFFORT"), want):
+                    if f'{var}="{value}"' not in body:
+                        problems.append(f".ci/ci-run-skill.sh: a {var} nem a models.json szerinti ({value!r})")
     elif ci.exists():
         problems.append(".ci/: izolált módban nem jöhet létre")
     # a `.alespec-*` mappák README-je

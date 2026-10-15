@@ -93,6 +93,8 @@ Milyen branch-en vagyunk?
 
 ## Mód detektálás — induláskor
 
+> **0. lépés — elvetés.** Ha a hívás `elvetés: NN` (angolul `abandon: NN`), a **D. mód — Egy ciklus elvetése** fut, és a többi lépés kimarad.
+>
 > **0. lépés — brainstorm-bemenet (BS18).** Ha a hívás egy brainstorm sessionre utal (`brainstorm: 04`, *„a 04-es brainstormból"*), **először** a *„Brainstorm-bemenet (BS18)"* szekció szerint olvasd be a munkafájlt, és csak utána folytasd a mód detektálással. A brainstorm nem váltja ki a mód-választást — a bemenetet adja hozzá.
 
 **1. lépés:** Ellenőrizd a `specs/` könyvtár tartalmát (`ls specs/`).
@@ -126,7 +128,7 @@ A következő ciklusszámot (`NN`) **script adja**, nem te számolod:
 python3 <platform-scripts-mappa>/cycle-open.py --next --json
 ```
 
-A script mellékhatás nélkül számol: a helyi ágak, a távoliak (`git ls-remote --heads origin`), a `specs/` mappa és a `roadmap.md` címsorai közül a legnagyobb + 1 — így egy csak egy még nem beolvadt feature ágon élő ciklussal sem ütközöl. Hálózati hibánál figyelmeztet, és a távoli-követő ágakból számol (a `warnings` mezőben; mondd el a felhasználónak). No-VCS projektben csak a `specs/` és a roadmap számít. A `next_id` mező a ciklus azonosítója (`cycle-NN`). Ez minden módban (A/B/C) érvényes, ahol új ciklusszám kell.
+A script mellékhatás nélkül számol: az **elkezdett** ciklusok — a helyi ágak, a távoliak (`git ls-remote --heads origin`), a `specs/` mappák és a roadmap lezárt (`✅`) címsorai — legnagyobb száma + 1, így egy csak egy még nem beolvadt feature ágon élő ciklussal sem ütközöl; a még el nem kezdett (**tervezett**) roadmap-tétel nem foglal számot: az új ciklus elé kerül, a tervezettek mögé tolódnak (a JSON `planned` és `renumber_on_create` mezője előre mutatja, a `--create` végzi, a hivatkozásokkal együtt). Hálózati hibánál figyelmeztet, és a távoli-követő ágakból számol (a `warnings` mezőben; mondd el a felhasználónak). No-VCS projektben csak a `specs/` és a roadmap számít. A `next_id` mező a ciklus azonosítója (`cycle-NN`). Ez minden módban (A/B/C) érvényes, ahol új ciklusszám kell.
 
 ## Kivezetési tételek — a roadmap `## <sec:roadmap_removal_items>` táblája
 
@@ -291,7 +293,8 @@ Ha a felhasználó megerősíti:
 ### Előkészítés
 
 1. Olvasd be a `specs/roadmap.md`-t (ha létezik) — kontextus és ciklusszám meghatározáshoz. Ha nem létezik, hozd létre az alap struktúrával (`# Fejlesztési Roadmap\n\n**<field:f_status>:** <status:done>`). _(A roadmap tényleges írása/commitja a ciklus feature branch-én történik — lásd „Branch létrehozása".)_
-2. Határozd meg az új ciklusszámot a **„Ciklusszám meghatározása (BQ2)"** szerint (`python3 <platform-scripts-mappa>/cycle-open.py --next --json`). Ez a lépés még az induló branch-en (jellemzően `main`-en) fut.
+2. Határozd meg az új ciklusszámot a **„Ciklusszám meghatározása (BQ2)"** szerint (`python3 <platform-scripts-mappa>/cycle-open.py --next --json`). Ez a lépés még az induló branch-en (jellemzően `main`-en) fut. **Ha a JSON `planned` listája nem üres** (tervezett, még el nem kezdett tételek), egy kérdés — ajánlással: a legkorábbi tervezett tétel, ha a cél egyezik vele —, és a válasz szerint új ciklus, vagy a tervezett tétel indítása (`--planned NN` a branch-nyitásnál):
+<!-- INCLUDE:lang/01-add-cycles.md#B-tervezett-kerdes -->
 3. Jelezd a felhasználónak:
 <!-- INCLUDE:lang/01-add-cycles.md#BQ2-ciklusszam-jelzes -->
 
@@ -320,14 +323,14 @@ Ha a leírás vagy a név alapján valamit tisztázni kell (pl. meglévő ciklus
 A név jóváhagyása után, **mielőtt** a `specs/roadmap.md`-be írnál vagy mappát hoznál létre (BD5 sorrend), verziókezelő mellett:
 
 1. Győződj meg róla, hogy a branch-nyitó preflight (fázis eleje) friss, tiszta `main`-re vitt — vagy hogy ez egy resume ugyanezen a ciklus-branch-en (BQ3). Resume esetén nincs teendő, folytatsz a meglévő branch-en.
-2. `main`-en állva nyisd meg a ciklus ágát: `python3 <platform-scripts-mappa>/cycle-open.py --create <name> --json` (a szám és a mappa a scripté; az ágnév a `conventions.md` **<field:f_branch_naming>** sablonja szerint; `<jira>` helyőrzőnél a script elkéri a jegyszámot — kérdezd meg, és hívd újra `--jira <kulcs>`-csal). A **mappanév** ettől függetlenül tisztán `cycle-NN-<name>` (BD3). Ha a script `exit 2`-t ad, a kimenete a javaslatot és a pontos parancsot mondja — azt add tovább.
+2. `main`-en állva nyisd meg a ciklus ágát: `python3 <platform-scripts-mappa>/cycle-open.py --create <name> [--planned NN] --json` (a szám és a mappa a scripté, a tervezett tételek tolódását is ő írja a roadmapba — a `renumbered` mezőt egy mondatban mondd el; az ágnév a `conventions.md` **<field:f_branch_naming>** sablonja szerint; `<jira>` helyőrzőnél a script elkéri a jegyszámot — kérdezd meg, és hívd újra `--jira <kulcs>`-csal). A **mappanév** ettől függetlenül tisztán `cycle-NN-<name>` (BD3). Ha a script `exit 2`-t ad, a kimenete a javaslatot és a pontos parancsot mondja — azt add tovább.
 3. Innentől minden (roadmap-írás, `mkdir`, commit) **ezen a branch-en** történik; a `main` védett marad (BD4).
 
 **No-VCS ágon** (nincs verziókezelő) ez kimarad: a roadmap-írás és a mappa-létrehozás közvetlenül történik, branch/commit nélkül (BI8).
 
 ### Az új ciklus megírása
 
-Írd meg a ciklus leírását a standard struktúra szerint. Ez a leírás a `specs/roadmap.md` fájlba kerül, a meglévő ciklusok után beszúrva:
+Írd meg a ciklus leírását a standard struktúra szerint. Ez a leírás a `specs/roadmap.md` fájlba kerül, a `--create` kimenetének `roadmap_insert_before` címsora elé (tervezett tétel nélkül a fájl végére); `--planned` mellett a meglévő bejegyzést (`roadmap_entry`) egészíted ki:
 
 ```md
 <!-- INCLUDE:lang/01-add-cycles.md#BD5-ciklus-blokk-sablon -->
@@ -447,3 +450,25 @@ Akkor, ha az **aktuális ciklus** roadmap-blokkja hiányzik vagy hibás (a `spec
    python3 <platform-scripts-mappa>/phase-commit.py --phase 01-repair --cycle specs/cycle-NN-<cycle-name>
    ```
    **No-VCS ágon a commit kimarad.** Ezután a ciklus folytatható a 02 spec fázissal (vagy, ha új ciklust is fel akarsz venni, a B. móddal).
+
+---
+
+## D. mód — Egy ciklus elvetése
+
+Hívás: `/as-add-cycles elvetés: NN` (angolul `abandon: NN`). Egy el nem készült — a fő ágba be nem olvasztott — ciklust vet el: a roadmap-bejegyzése **szám nélkül**, `DELETED` jelöléssel a roadmap végi `## <sec:roadmap_deleted>` szakaszba kerül (a dátummal, az okkal és a korábbi ág nevével), a száma felszabadul (a mögötte álló tervezett tételek előre zárnak; ha mögötte már elkezdett ciklus áll, a szám történeti lyuk marad), a helyi ága törlődik. Kész ciklust nem vet el.
+
+1. **A fő ágon állva.** A `## <sec:cv_git_conventions>` fő ágára váltasz (`git switch <fő ág>`); ha a munkafa nem tiszta, megállsz, és megmondod, mi van benne.
+2. **Azonosítás.** A ciklus a `python3 <platform-scripts-mappa>/cycle-open.py --list-open --json` ágai és a `specs/roadmap.md` `## Cycle NN` címsora közül: a szám, a cím, az ág.
+3. **Megerősítés, egy kérdésben** — csak kifejezett jóváhagyás után folytatod:
+<!-- INCLUDE:lang/01-add-cycles.md#D-mod-megerosites -->
+4. **Az elvetés** (a script, nem te írod át a roadmapot):
+   ```bash
+   python3 <platform-scripts-mappa>/cycle-open.py --abandon NN --reason "<ok>"
+   ```
+   Beolvasztott ciklusra `exit 2` — megállsz, és a kimenetet adod tovább. A kimenetet (az átszámozott tervezett tételek, egy történeti lyuk, a távoli ág törlésének parancsa) szó szerint mondd el.
+5. **A commit** — ha a roadmap változott (a kimenet utolsó sora a parancs), a fő ágon állva:
+   ```bash
+   python3 <platform-scripts-mappa>/phase-commit.py --phase abandon --message "chore: cycle-NN elvetve — <ok>"
+   ```
+   A script egy rövid ágon commitol, és PR nélkül `--ff-only` visszaolvaszt a fő ágra; PR-es projektben az ág marad, a push parancsát kiírja. Ha a ciklusnak a fő ágon nem volt bejegyzése, roadmap-írás és commit nincs. **No-VCS ágon a commit kimarad.**
+6. **A távoli ág** törlése kifelé ható lépés: a kiírt `git push origin --delete …` parancsot add át; csak a felhasználó kifejezett kérésére futtatod. Amíg a távoli ág megvan, a számolás nem veszi figyelembe (az ága a törölt bejegyzésben áll).

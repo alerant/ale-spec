@@ -7,6 +7,7 @@ This folder holds the **change requests** for the project convention (`conventio
 ## What goes here
 
 - `conventions-NN.md` — one request: which section (sections) it affects, what has to change in it, and why.
+- `conventions-pending.md` — the proposal of `/as-project-setup` waiting for approval (the table, the date, the mode, the framework version and the `sha256` of `conventions.md`). `/as-project-setup` writes it and deletes it after the approval; the entry of the phases signals it while it stands here.
 
 ## Who writes it, who reads it
 
