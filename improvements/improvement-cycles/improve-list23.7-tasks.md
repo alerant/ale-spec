@@ -18,6 +18,7 @@
 
 - [ ] `P1` — `[skip ci]` minden CI-commiton (a CE4, a `phase-commit.py` `AS_CI_RUN`-nal, a CE6 védőhálója) + T0 — (`E1`)
 - [ ] `P2` — a CE8 megszűnése (a záró sor, a CE9, a kulcsok, a minta-pipeline-ok) + T0 `no-merge`, a T3 várt állapota — (`E2`)
+- [ ] `P2b` — a ciklus feloldása beolvasztás után is (`--resolve-cycle`), az üzenet, a minta-pipeline lépésrendje + T0 — (`E2b`)
 - [ ] `P3` — a `09b` duplikációs mondata (`D5`) — (`E3`)
 - [ ] `P4` — a referencia-jegyzék elfogadása
 - [ ] `P5` — a dokumentáció (9. szakasz, mindkét nyelven) és a meta-prompt — (`E4`)
@@ -27,4 +28,4 @@
 
 - [ ] `can-merge` (a `dev` futás feltételét a Felhasználó oldja fel), merge a `main`-be, `chore: improvement-status`
 - [ ] release-döntés
-- [ ] **a Felhasználó lépése:** a demó workflow-ja (`ALESPEC_REPO_REF`) az `improve-list23.7` ágra, egy PR-kör — a PR `OPEN` marad zöld pipával, nincs `github-actions[bot]` által indított második futás (`E5`); utána a `36e1d5e` „ideiglenes próba” visszavonása
+- [ ] **a Felhasználó lépése:** a demó workflow-ja (`ALESPEC_REPO_REF`) az `improve-list23.7` ágra, egy PR-kör — a PR `OPEN` marad zöld pipával, nincs `github-actions[bot]` által indított második futás (`E5`), a „A PR ciklusa” lépés a PR-kör elé kerül, és a `pr-validate/` artefaktum feltöltődik; utána a `36e1d5e` „ideiglenes próba” visszavonása
