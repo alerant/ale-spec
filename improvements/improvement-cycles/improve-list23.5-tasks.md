@@ -10,14 +10,36 @@
 
 ## B. Specifikáció
 
-- [ ] Q1 — a hatókör: mely mért eltérések kerülnek a körbe
-- [ ] validálás
+- [x] Q1 — a hatókör: a Felhasználó háromlépéses modellje (`L23.5-D1`)
+- [x] bővítés: az issue #9, mérve a mai `main`-en (`L23.5-D2`)
+- [x] Q2 — a dev-teszt „csak e2e” szabálya: a `dev-test` sor környezete nem lokális (`L23.5-D3`)
+- [x] Q3 — a szinkron utáni validálás bizonyítéka: `pr-round.py fresh` (`L23.5-D4`)
+- [x] Q4 — a `09b`-hez igazítás: titok-próba és roadmap-lezárás a beolvasztás előtt (`L23.5-D5`)
+- [x] Q5 — a `fresh` kódváltozása a `08` commitjától (`L23.5-D4`, a validálás lelete)
+- [x] Q6 — a `fresh` mindkét csúcshoz mér, a szinkron a helyi fő ágat is behozza (`L23.5-D4`, `D6`)
+- [x] Q7 — a lokális `dev-test` kategória saját jelölő-sorral, a 3/d STOP-pal (`L23.5-D3`)
+- [x] Q8 — az `after-08` gépi igazítása, token nélkül (`L23.5-D7`)
+- [x] bővítés: a `.alespec-docs/` a `.gitignore`-ba; Q12 — a meglévő projektekkel nem foglalkozunk (`L23.5-D8`)
+- [x] Q9 — a `fresh` ellenőrzése a `08` lépésén, az `after-07` is igazodik (`L23.5-D7`)
+- [x] Q10 — a `fresh` a kör és a `08` commit közti diffet is méri (`L23.5-D4`)
+- [x] Q11 — a szinkron a validált ciklust az `/as-validate`-re adja át (`L23.5-D6`)
+- [x] Q13 — a validált ciklus a `07` belépőjén: a `Kész` a `fresh` validálás-okával (`L23.5-D4`)
+- [x] Q14 — a `.alespec-docs/` a `worktree-setup.py`-ba, az `/as-help` hiány esetén az újratelepítés (`L23.5-D8`)
+- [x] validálás (négy kör, `-validation.md`)
 
 ## C. Végrehajtás
 
-_(A Q1 lezárása után.)_
+- [ ] P1 — a fő ág ellenőrzése: `pr-round.py fresh`, a `09` 1. lépése, a szinkron a helyi fő ágat is behozza (E1, E1b, E1c, E1d, E1e, E2)
+- [ ] P2 — a dev-teszt csak e2e: a `dev-test` sor környezete nem lokális (E3)
+- [ ] P3 — a `09b`-hez igazítás: titok-próba, roadmap-lezárás a beolvasztás előtt (E4)
+- [ ] P4 — a riport-tábla fejléce (az issue #9 maradéka) (E5)
+- [ ] P5 — a meta-prompt és a dokumentáció maradéka (E6)
+- [ ] P6 — a `.alespec-docs/` a `.gitignore`-ba (E8)
+- [ ] P7 — a mechanikus próbák (E6, E7)
+- [ ] a záró keret-teszt token nélkül (T0 + T1 + T1′), zöld (E7)
 
 ## D. Beolvasztás
 
 - [ ] merge a `main`-be, `chore: improvement-status`
+- [ ] az issue #9 zárása (`completed`, a merge-SHA-val; az `in-progress` le)
 - [ ] release-döntés
