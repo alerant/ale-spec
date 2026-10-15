@@ -315,6 +315,47 @@ def _ci_no_merge(ctx):
     return done(ctx, problems)
 
 
+def _cis_resolve(ctx, root, head_ref):
+    env = dict(os.environ, **GIT_ENV, AS_BASE_REF="main", AS_HEAD_REF=head_ref, AS_PROJECT_ROOT=str(root),
+               AS_SCRIPTS_DIR=str(SCRIPTS))
+    return ctx.run(["bash", str(ROOT / "prompts" / "ci" / "ci-run-skill.sh"), "--resolve-cycle"], cwd=root,
+                   env=env, stdin_devnull=True, timeout=60)
+
+
+def _cis_resolve_merged(ctx):
+    """`--resolve-cycle` beolvadt PR-en: a ciklus-ág a cél-ágba olvasztva (a különbség üres) →
+    `exit 0`, a ciklus mappája a kimeneten, a tájékoztató sor a stderr-en; ciklusmappa nélküli,
+    nem beolvadt ág → `exit 2` a lehetséges okokkal; beolvadt, de szám nélküli ágnév → `exit 2`."""
+    problems = []
+    root = project(ctx, conventions(), remote=True, files={"specs/roadmap.md": "# Roadmap\n"})
+    for branch, folder in (("feature/cycle-01-health", "specs/cycle-01-health"), ("feature/health", "specs/cycle-02-x")):
+        git(root, "switch", "-q", "-c", branch, "main")
+        (root / folder).mkdir(parents=True, exist_ok=True)
+        (root / folder / "spec.md").write_text("# Spec\n", encoding="utf-8")
+        git(root, "add", "-A")
+        git(root, "commit", "-q", "-m", f"{folder}: spec")
+        git(root, "switch", "-q", "main")
+        git(root, "merge", "-q", "--no-ff", "-m", f"merge {branch}", branch)
+        git(root, "push", "-q", "origin", "main", branch)
+    git(root, "switch", "-q", "feature/cycle-01-health")
+    r = _cis_resolve(ctx, root, "feature/cycle-01-health")
+    expect(r, 0, "specs/cycle-01-health", "beolvadt", problems=problems, label="beolvadt ciklus-ág")
+    if (r.stdout or "").strip() != "specs/cycle-01-health":
+        problems.append(f"beolvadt ciklus-ág: a stdout `{(r.stdout or '').strip()}`")
+    git(root, "switch", "-q", "-c", "feature/docs", "main")
+    (root / "README.md").write_text("doksi\n", encoding="utf-8")
+    git(root, "add", "-A")
+    git(root, "commit", "-q", "-m", "doksi")
+    r = _cis_resolve(ctx, root, "feature/docs")
+    expect(r, 2, "Lehetséges okok", "AS_BASE_REF", problems=problems, label="ciklus nélküli ág")
+    if "szűrőjének ki kellett volna" in (r.stderr or ""):
+        problems.append("ciklus nélküli ág: a régi, a pipeline-t hibáztató mondat")
+    git(root, "switch", "-q", "feature/health")
+    r = _cis_resolve(ctx, root, "feature/health")
+    expect(r, 2, "cycle-NN", "specs/cycle-NN-", problems=problems, label="beolvadt, szám nélküli ágnév")
+    return done(ctx, problems)
+
+
 def _pcm_ci_skip_ci(ctx):
     """`AS_CI_RUN=1` mellett a fázis-commit üzenete ` [skip ci]`-vel végződik (az önellenőrzés
     ezt az üzenetet veti össze), nélküle a régi üzenet áll."""
@@ -3557,6 +3598,7 @@ CASES = [
     ("phase-commit/abandon", _pcm_abandon),
     ("phase-commit/ci-skip-ci", _pcm_ci_skip_ci),
     ("ci-run-review-merge/push-skip-guard", _ci_push_skip_guard),
+    ("ci-run-skill/resolve-cycle-merged", _cis_resolve_merged),
     ("main-ahead-check/pending-proposal", _mac_pending_proposal),
 ]
 

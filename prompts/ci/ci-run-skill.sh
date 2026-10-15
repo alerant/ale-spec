@@ -122,12 +122,12 @@ warn() { printf '%s\n' "$*" >&2; }
 usage() {
   printf '%s\n' "$(ui_text cis_usage 'Használat:
   .ci/ci-run-skill.sh <skill-név> [<ciklus-útvonal>] [--folder <mappa>] [--no-fix]
-  .ci/ci-run-skill.sh --resolve-cycle     # csak kiírja a PR diffjéből feloldott ciklust
+  .ci/ci-run-skill.sh --resolve-cycle     # csak kiírja a PR diffjéből (beolvadt PR-en az ág nevéből) feloldott ciklust
   .ci/ci-run-skill.sh --agent             # csak kiírja a bedrótozott CI-ágens nevét
   .ci/ci-run-skill.sh --scripts-dir       # csak kiírja a kapu-scriptek mappáját (az ágens platformjáé előbb)
   .ci/ci-run-skill.sh --selftest
 
-A ciklus-útvonal elhagyható: ilyenkor a PR diffjéből oldódik fel.
+A ciklus-útvonal elhagyható: ilyenkor a PR diffjéből oldódik fel (beolvadt PR-en az ág nevéből).
 Env: AS_BASE_REF (a PR cél-ága) · AS_HEAD_REF (a forrás-ág, cross-check)
 
 Skill-nevek: as-create-pr | as-validate | as-validate-quick-flow | as-merge
@@ -206,6 +206,10 @@ print(l.ui(sys.argv[2], sys.argv[3]).format(**d))' "$SCRIPT_DIR" "$key" "$dflt" 
 # ágába, és két ponttal a fő branch SAJÁT változásai — köztük más ciklusok
 # `specs/` mappái — is bejönnének: a feloldás azonnal kétértelmű lenne.
 #
+# Egy kivétel: ha a PR közben beolvadt (a HEAD a cél-ág őse, a különbség üres), a ciklus
+# a PR ágának nevéből jön (`cycle-NN`, és a `specs/` alatt pontosan egy ilyen számú
+# mappa) — a különbség ilyenkor már nem mond semmit, a ciklus viszont a PR-é marad.
+#
 # A base-ref forrása: AS_BASE_REF → origin/HEAD → `main`. A `conventions.md`
 # `## Merge stratégia` szekcióját SZÁNDÉKOSAN nem olvassuk: a neve projekt-nyelvű.
 resolve_base_ref() {
@@ -253,8 +257,43 @@ resolve_cycle() {
       fi
       printf '%s' "$found"; return 0 ;;
     0)
+      # A PR közben beolvadt (a HEAD a cél-ág őse, a különbség ezért üres): a ciklus a
+      # PR-é, nem a különbségé — az ág nevének `cycle-NN` száma, ha a `specs/` alatt
+      # pontosan egy ilyen számú mappa áll.
+      if git merge-base --is-ancestor HEAD "$base_ref" 2>/dev/null; then
+        local branch bnum dirs d dnum mcount
+        branch="${AS_HEAD_REF:-$(git branch --show-current 2>/dev/null || true)}"
+        branch="${branch#refs/heads/}"
+        bnum="$(printf '%s' "$branch" | sed -n 's/.*cycle-\([0-9][0-9]*\).*/\1/p')"
+        if [ -z "$bnum" ]; then
+          warn "$(ui_text cis_merged_no_num 'HIBA: a PR már beolvadt (a HEAD a(z) {base_ref} őse), és a(z) „{branch}” ág neve nem hordoz cycle-NN számot — a ciklus nem oldható fel.' base_ref="${base_ref}" branch="${branch}")"
+          warn "$(ui_text cis_merged_hint '      Add meg a ciklus mappáját a hívásban: .ci/ci-run-skill.sh <skill> specs/cycle-NN-<név>')"
+          return 2
+        fi
+        dirs=""
+        for d in specs/cycle-*/; do
+          [ -d "$d" ] || continue
+          d="${d%/}"
+          dnum="$(printf '%s' "${d#specs/}" | sed -n 's/^cycle-\([0-9][0-9]*\).*/\1/p')"
+          [ -n "$dnum" ] && [ "$((10#$dnum))" = "$((10#$bnum))" ] && dirs="${dirs}${d}
+"
+        done
+        mcount="$(printf '%s' "$dirs" | grep -c . || true)"
+        if [ "$mcount" = "1" ]; then
+          found="$(printf '%s' "$dirs" | head -1)"
+          warn "$(ui_text cis_merged_info 'a PR már beolvadt (a HEAD a(z) {base_ref} őse); a ciklus az ág nevéből: {cycle}' base_ref="${base_ref}" cycle="${found}")"
+          printf '%s' "$found"; return 0
+        fi
+        warn "$(ui_text cis_merged_ambiguous 'HIBA: a PR már beolvadt (a HEAD a(z) {base_ref} őse); az ág neve cycle-{bnum}-et mond, de a specs/ alatt {count} ilyen számú mappa áll — a ciklus nem egyértelmű.' base_ref="${base_ref}" bnum="${bnum}" count="${mcount}")"
+        printf '%s' "$dirs" | while IFS= read -r line; do [ -n "$line" ] && warn "        ${line}"; done
+        warn "$(ui_text cis_merged_hint '      Add meg a ciklus mappáját a hívásban: .ci/ci-run-skill.sh <skill> specs/cycle-NN-<név>')"
+        return 2
+      fi
       warn "$(ui_text cis_004 'HIBA: a(z) {base_ref}...HEAD diff egyetlen specs/cycle-*/ mappát sem érint.' base_ref="${base_ref}")"
-      warn "$(ui_text cis_005 '      Ez nem alespec-ciklus PR-je — a pipeline szűrőjének ki kellett volna zárnia.')"
+      warn "$(ui_text cis_005 '      Lehetséges okok:')"
+      warn "$(ui_text cis_005_not_cycle '        - a PR nem egy alespec-ciklus PR-je (a pipeline szűrője zárja ki, például a specs/cycle-*/ útvonalra);')"
+      warn "$(ui_text cis_005_base '        - a cél-ág rossz: {base} (AS_BASE_REF), és a ciklusmappa már abban is benne van;' base="${base}")"
+      warn "$(ui_text cis_005_no_folder '        - a PR ága még nem commitolt ciklusmappát.')"
       return 2 ;;
     *)
       warn "$(ui_text cis_006 'HIBA: a diff {count} ciklusmappát érint — EGY PR = EGY CIKLUS:' count="${count}")"
