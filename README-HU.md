@@ -69,7 +69,7 @@ A telepítés után a platform chat felületén a `/` karakter leütésével ér
 | parancs | mit csinál |
 |---|---|
 | `/as-project-setup` | Projekt-beállítás, egyszer az elején (bármikor újrafuttatható): rövid interjú, ajánlásokkal → `conventions.md`. |
-| `/as-add-cycles` | Új fejlesztési ciklus felvétele az ütemtervbe (`roadmap.md`) — a teljes ciklus belépője. |
+| `/as-add-cycles` | Új fejlesztési ciklus felvétele az ütemtervbe (`roadmap.md`) — a teljes ciklus belépője; egy tervezett tétel indítása, és egy el nem készült ciklus elvetése is (`elvetés: NN`). |
 | `/as-write-spec` | A ciklus specifikációja (`spec.md`); utána a záró üzenetek vezetnek fázisról fázisra. |
 | `/as-quick-flow` | Az egyszerűsített flow kis feladatokhoz (spec-terv → feladatlista → implementáció → validálás). |
 | `/as-small-change` | Az apró út: nagyon apró, viselkedést nem érintő változás, cikluson kívül, egy jóváhagyással. |
@@ -163,7 +163,7 @@ A dokumentáció külön nyilvántartja a megvalósult rendszer **eltéréseit a
 
 A keret a promptok mellé **scripteket** telepít, és a fázishatárokon ezek mondják ki a PASS/FAIL-t: minőségi kapuk (kereszt-fázisos konzisztencia, elfogadási kritérium ↔ bizonyíték, riport-artefaktumok, doksi-konzisztencia, teszt-leltár), futtatás és kiértékelés (tesztek a terv gépi táblájából, Sonar az API-ból, kör-napló és bukás-számlálók), védelmek (a tesztelt szerződés módosításának kiszűrése, tartalom nélküli tesztek) és segédeszközök (ciklus-státusz, cikluson kívüli futtatás, PDF-export, worktree).
 
-A célprojektbe **43 Python-fájl települ** (38 önálló script — köztük a fázist egy hívásban lezáró `phase-commit.py` és a záró üzenet farkát író `phase-close.py` — és 5 közös modul: `doc_parsers`, `lang_keys`, `round_report`, `secrets_env`, `sonar_common`), mellettük két telepítéskor generált adatfájl (`lang-keys.json`, `phase-close-links.json`); a repó további scriptjei karbantartó eszközök, amelyek nem kerülnek ki. Ezek együtt adják azt, hogy a folyamat nem a modell önértékelésén áll.
+A célprojektbe **44 Python-fájl települ** (39 önálló script — köztük a fázist egy hívásban lezáró `phase-commit.py` és a záró üzenet farkát író `phase-close.py` — és 5 közös modul: `doc_parsers`, `lang_keys`, `round_report`, `secrets_env`, `sonar_common`), mellettük két telepítéskor generált adatfájl (`lang-keys.json`, `phase-close-links.json`); a repó további scriptjei karbantartó eszközök, amelyek nem kerülnek ki. Ezek együtt adják azt, hogy a folyamat nem a modell önértékelésén áll.
 
 ### Illeszkedés a csapat eszközeihez
 

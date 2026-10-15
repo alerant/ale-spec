@@ -237,6 +237,7 @@ Run the command: `/as-project-setup`  (without an argument — the project setup
 # ②  01 — Managing cycles
 Run the command: `/as-add-cycles input: New cycle — OIDC login for the web frontend`
    → name proposal: cycle-02-oidc-login (the number comes from cycle-open.py --next) → "ok" → specs/roadmap.md (Done) + the cycle folder + the cycle branch (cycle-open.py --create)
+   → if a planned item not started yet stands in the roadmap: one question — a new cycle (the planned ones are pushed behind it), or starting a planned item (cycle-open.py --create <name> --planned NN)
 
 # ③  02 — Writing the spec
 Run the command: `/as-write-spec input: @specs/roadmap.md`
