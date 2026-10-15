@@ -163,7 +163,6 @@ A PR körének **egyetlen belépője**. A szerződése egy mondatban: *a PR-ből
 | `AS_CONVENTIONS` | a `conventions.md` útja | nem | `conventions.md` | — |
 | `AS_PYTHON` | a Python-értelmező | nem | `python3` | — |
 | `AS_VALIDATE_TIMEOUT` | a teljes validálás időkorlátja másodpercben — a job időkorlátja legyen nagyobb | nem | `10800` (3 óra) | a job `env:` blokkja |
-| `AS_MERGE_WAIT` | a beolvasztás lépése ennyit vár a szolgáltató beolvaszthatósági válaszára, másodpercben | nem | `60` | — |
 | `AS_CI_GIT_NAME` · `AS_CI_GIT_EMAIL` | a CI commitjainak szerzője (behozás, bizonyíték, roadmap) | nem | `alespec CI` · `alespec-ci@users.noreply.github.com` | — |
 
 Két változót maga a belépő állít, kézzel nem kell: az `AS_SONAR_SCOPE`-ot (a CI-ben `ci`, `--local` alatt `cycle` — a Sonar-scriptek ebből tudják, melyik mező érvényes) és az `AS_ENV_FROM_FILES`-t (mely változónevek jöttek a projekt fájljaiból). A titok-tárat és a `--local` bejelentkezéseit ez a referencia nem másolja át: a tábláik a [Titkok](#titkok) alatt állnak. Ahol ez a referencia és a script fejléc-blokkja eltér, a kód dönt.
@@ -314,7 +313,7 @@ flowchart TD
     NOTE["javítás után: pr_comment + notify info"]:::step
     CE7["<b>CE7</b> · ci-status.sh success --sha HEAD"]:::step
     CE7B["<b>CE7/b</b> · ce7b_close_roadmap<br/><i>roadmap-close.py · commit + push · ci-status.sh success</i>"]:::step
-    CE8{"<b>CE8</b> · ce8_merge<br/><i>conventions-check.py get merge-type · gh pr view: állapot és beolvaszthatóság · AS_MERGE_WAIT ·<br/>gh pr merge --match-head-commit · megállás: ce8_stop — PR-komment + értesítés, a pipa marad · Azure: exit 2</i>"}:::gate
+    CE8{"<b>CE8</b> · ce8_merge<br/><i>conventions-check.py get merge-type · gh pr view: állapot és beolvaszthatóság ·<br/>gh pr merge --match-head-commit · megállás: ce8_stop — PR-komment + értesítés, a pipa marad · Azure: exit 2</i>"}:::gate
     FAIL["<b>CE-FAIL</b> · ce_fail<br/>version-bump.py --restore · a bizonyíték push-olva ·<br/>ci-status.sh failure · pr_comment · notify fail"]:::fail
     TERM["<b>on_term</b><br/><i>TERM vagy INT a futás közben</i>"]:::fail
     E0(["<b>exit 0</b><br/>beolvasztva · jóváhagyásra vár · draft"]):::out
@@ -845,7 +844,6 @@ bash .ci/ci-run-review-merge.sh
 
 ```bash
 export AS_VALIDATE_TIMEOUT=6300        # a CE5 teljes validálásának időkorlátja, mp (alap: 10800)
-export AS_MERGE_WAIT=120               # a CE8 türelmi ideje, mp (alap: 60)
 export AS_PR_FROM_FORK=false           # forkos PR-en true: javítás nélkül fut
 export AS_CI_GIT_NAME='alespec CI'     # a CI commitjainak szerzője
 export AS_CI_GIT_EMAIL='ci@example.com'

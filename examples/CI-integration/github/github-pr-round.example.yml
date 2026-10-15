@@ -66,7 +66,7 @@ on:
 permissions:
   contents: write        # CE6 — a bizonyíték és a javítás push-olása a PR ágára / push onto the PR branch
   statuses: write        # CE7 — a gépi pipa (Commit Status API) / the machine status check
-  pull-requests: write   # a PR-komment és a CE8 `gh pr merge` / the PR comment and the merge
+  pull-requests: write   # a PR-komment / the PR comment
 
 concurrency:
   group: alespec-${{ github.event.pull_request.number }}

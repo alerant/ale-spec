@@ -8,6 +8,7 @@ eredményben mindkét futás megmarad.
 import dataclasses
 import json
 import shutil
+import subprocess
 from pathlib import Path
 
 from .config import ROOT
@@ -64,7 +65,8 @@ def _ex1_case(combo):
     return run
 
 
-# A PR-kör (`D18`): `ci-run-review-merge.sh` a `claude-code` CI-ággal, nyitott PR-rel a csonkon,
+# A PR-kör (`D18`): `ci-run-review-merge.sh` a `claude-code` CI-ággal, nyitott PR-rel a csonkon
+# (a kör nem olvaszt be: a PR `OPEN` marad, a fej-commitján zöld pipa),
 # csupasz helyi távolival; a `--local` a fejlesztői gép `claude` bejelentkezését fogadja el.
 def _review_merge_case(p, q):
     def run(ctx):
@@ -83,7 +85,8 @@ def _review_merge_case(p, q):
         r = ctx.run(["bash", ".ci/ci-run-review-merge.sh", "--cycle", meta["cycle"], "--local"], cwd=proj,
                     env=env, timeout=CASE_TIMEOUT["T3"], stdin_devnull=True)
         state = Path(str(remote) + ".gh-stub.json")
-        prs = json.loads(state.read_text())["prs"] if state.is_file() else []
+        st = json.loads(state.read_text()) if state.is_file() else {}
+        prs = st.get("prs", [])
         from .t2 import auth_skip
         problems = []
         if r.returncode != 0:
@@ -91,8 +94,14 @@ def _review_merge_case(p, q):
             if skip:
                 return skip
             problems.append(f"a `ci-run-review-merge.sh` kilépési kódja {r.returncode}")
-        if not any(pr.get("state") == "MERGED" for pr in prs):
-            problems.append("a PR nem olvadt be a csonkon")
+        # A kör nem olvaszt be: a PR nyitva marad, a fej-commitján a zöld pipa.
+        if not prs or any(pr.get("state") != "OPEN" for pr in prs):
+            problems.append(f"a PR nem `OPEN` a csonkon — {[pr.get('state') for pr in prs]}")
+        else:
+            head = subprocess.run(["git", "--git-dir", str(remote), "rev-parse", prs[0]["head"]],
+                                  capture_output=True, text=True).stdout.strip()
+            if not any(x.get("state") == "success" for x in st.get("statuses", {}).get(head, [])):
+                problems.append(f"nincs `success` pipa a PR fej-commitján ({head[:12]})")
         return Result("fail", " · ".join(problems)) if problems else Result("pass")
     return run
 

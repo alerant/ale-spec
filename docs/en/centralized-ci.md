@@ -163,7 +163,6 @@ The **single entry point** of the PR round. Its contract in one sentence: *start
 | `AS_CONVENTIONS` | the path of `conventions.md` | no | `conventions.md` | — |
 | `AS_PYTHON` | the Python interpreter | no | `python3` | — |
 | `AS_VALIDATE_TIMEOUT` | the time limit of the whole validation, in seconds — keep the job timeout larger | no | `10800` (3 hours) | the `env:` block of the job |
-| `AS_MERGE_WAIT` | how long the merge step waits for the provider's mergeability, in seconds | no | `60` | — |
 | `AS_CI_GIT_NAME` · `AS_CI_GIT_EMAIL` | the author of the CI's commits (merge, evidence, roadmap) | no | `alespec CI` · `alespec-ci@users.noreply.github.com` | — |
 
 Two variables are set by the entry point itself, not by hand: `AS_SONAR_SCOPE` (`ci` in the CI, `cycle` under `--local` — the Sonar scripts know from it which field applies) and `AS_ENV_FROM_FILES` (which variable names came from the project's files). The secret store and the `--local` logins are not copied here: their tables are under [Secrets](#secrets). Where this reference and the header block of the script differ, the code decides.
@@ -314,7 +313,7 @@ flowchart TD
     NOTE["after a fix: pr_comment + notify info"]:::step
     CE7["<b>CE7</b> · ci-status.sh success --sha HEAD"]:::step
     CE7B["<b>CE7/b</b> · ce7b_close_roadmap<br/><i>roadmap-close.py · commit + push · ci-status.sh success</i>"]:::step
-    CE8{"<b>CE8</b> · ce8_merge<br/><i>conventions-check.py get merge-type · gh pr view: state and mergeability · AS_MERGE_WAIT ·<br/>gh pr merge --match-head-commit · stop: ce8_stop — PR comment + notification, the check stays · Azure: exit 2</i>"}:::gate
+    CE8{"<b>CE8</b> · ce8_merge<br/><i>conventions-check.py get merge-type · gh pr view: state and mergeability ·<br/>gh pr merge --match-head-commit · stop: ce8_stop — PR comment + notification, the check stays · Azure: exit 2</i>"}:::gate
     FAIL["<b>CE-FAIL</b> · ce_fail<br/>version-bump.py --restore · the evidence pushed ·<br/>ci-status.sh failure · pr_comment · notify fail"]:::fail
     TERM["<b>on_term</b><br/><i>TERM or INT during the run</i>"]:::fail
     E0(["<b>exit 0</b><br/>merged · waiting for approval · draft"]):::out
@@ -846,7 +845,6 @@ bash .ci/ci-run-review-merge.sh
 
 ```bash
 export AS_VALIDATE_TIMEOUT=6300        # the timeout of the whole CE5 validation, s (default: 10800)
-export AS_MERGE_WAIT=120               # the grace period of CE8, s (default: 60)
 export AS_PR_FROM_FORK=false           # true on a fork PR: runs without fixing
 export AS_CI_GIT_NAME='alespec CI'     # the author of the CI's commits
 export AS_CI_GIT_EMAIL='ci@example.com'
