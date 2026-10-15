@@ -7,6 +7,7 @@ Ez a mappa a projekt-konvenció (`conventions.md`) **módosítási kéréseit** 
 ## Mi kerül ide
 
 - `conventions-NN.md` — egy kérés: melyik szakaszt (szakaszokat) érinti, mit kell rajta változtatni, és miért.
+- `conventions-pending.md` — az `/as-project-setup` jóváhagyásra váró javaslata (a tábla, a dátum, a mód, a keret verziója és a `conventions.md` `sha256`-a). Írja és a jóváhagyás után törli az `/as-project-setup`; a fázisok belépője jelzi, amíg itt áll.
 
 ## Ki írja, ki olvassa
 

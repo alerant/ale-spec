@@ -685,6 +685,31 @@ def _pcm_abandon(ctx):
     return done(ctx, problems)
 
 
+def _mac_pending_proposal(ctx):
+    """Régi jelölőjű `conventions.md` és egy `.alespec-requests/conventions-pending.md` mellett a
+    `--skill as-merge-deploy-test` `exit 1`, az üzenet első sora a függő javaslat (a dátummal és
+    a `/as-project-setup frissítés` paranccsal); a fájl nélkül a mai szöveg; a `--format-only`
+    CI-szövege a fájl mellett is változatlan."""
+    problems = []
+    pending = ("# Függő javaslat\n\n- **Dátum:** 2026-10-14 22:30\n- **Mód:** frissítés\n\n| T01 | … |\n\n"
+               "**NEM ALKALMAZVA** — a jóváhagyásodig a `conventions.md` nem változik.\n")
+    root = project(ctx, conventions(marker=False), files={".alespec-requests/conventions-pending.md": pending})
+    r = script(ctx, "main-ahead-check.py", "--skill", "as-merge-deploy-test", cwd=root)
+    first = ((r.stdout or "").strip().splitlines() or [""])[0]
+    expect(r, 1, problems=problems, label="függő javaslattal")
+    if "jóváhagyásra vár" not in first or "2026-10-14 22:30" not in first or "/as-project-setup frissítés" not in first:
+        problems.append(f"az első sor nem a függő javaslat: {first!r}")
+    r = script(ctx, "main-ahead-check.py", "--format-only", cwd=root)
+    if "jóváhagyásra vár" in (r.stdout or ""):
+        problems.append("--format-only: a CI-szöveg a függő javaslatot is mondja")
+    (root / ".alespec-requests/conventions-pending.md").unlink()
+    r = script(ctx, "main-ahead-check.py", "--skill", "as-merge-deploy-test", cwd=root)
+    expect(r, 1, "/as-project-setup frissítés", problems=problems, label="fájl nélkül")
+    if "jóváhagyásra vár" in (r.stdout or ""):
+        problems.append("fájl nélkül: a függő javaslat sora")
+    return done(ctx, problems)
+
+
 # ── report-gate-check — a riport-tábla a futtatási kategóriákhoz kötve ──────
 
 RG_HEAD = ("## Teszt-riportolás\n\n**Riport-generálás kötelező:** igen\n**Artefaktum-útvonal alapja:** kör-mappa\n"
@@ -3467,6 +3492,7 @@ CASES = [
     ("cycle-open/abandon-planned", _co_abandon_planned),
     ("cycle-open/abandon-edges", _co_abandon_edges),
     ("phase-commit/abandon", _pcm_abandon),
+    ("main-ahead-check/pending-proposal", _mac_pending_proposal),
 ]
 
 

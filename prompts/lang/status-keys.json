@@ -2807,7 +2807,8 @@
       "co_ab_reason": "**Ok:** {reason}",
       "co_ab_branch": "**Korábbi ág:** {branch}",
       "pcm_ab_not_on_main": "HIBA: az elvetés commitja a fő ágon (`{main}`) állva fut (most: `{current}`).",
-      "pcm_ab_pr": "PR-es projekt: az elvetés ága (`{branch}`) megmarad — push és PR: `git push -u origin {branch}`, utána a PR a fő ágra."
+      "pcm_ab_pr": "PR-es projekt: az elvetés ága (`{branch}`) megmarad — push és PR: `git push -u origin {branch}`, utána a PR a fő ágra.",
+      "mac_pending_proposal": "📌 Egy `conventions.md`-frissítési javaslat jóváhagyásra vár ({date}, `.alespec-requests/conventions-pending.md`) — jóváhagyás: `/as-project-setup frissítés`"
     }
   },
   "en": {
@@ -5618,7 +5619,8 @@
       "co_ab_reason": "**Reason:** {reason}",
       "co_ab_branch": "**Former branch:** {branch}",
       "pcm_ab_not_on_main": "ERROR: the commit of the abandonment runs standing on the main branch (`{main}`) (now: `{current}`).",
-      "pcm_ab_pr": "Project with PRs: the branch of the abandonment (`{branch}`) stays — push and PR: `git push -u origin {branch}`, then the PR to the main branch."
+      "pcm_ab_pr": "Project with PRs: the branch of the abandonment (`{branch}`) stays — push and PR: `git push -u origin {branch}`, then the PR to the main branch.",
+      "mac_pending_proposal": "📌 A proposal updating `conventions.md` is waiting for approval ({date}, `.alespec-requests/conventions-pending.md`) — approval: `/as-project-setup update`"
     }
   }
 }

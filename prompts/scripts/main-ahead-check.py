@@ -9,7 +9,10 @@ LLM nélkül, egyetlen hívással. Hat vizsgálat, ebben a sorrendben:
   1b. a kötött értékű mezők értéke (`doc_parsers.BOUND_FIELDS` — `Merge típusa`, `PR submission`,
      a deploy állapota …): egy nem megengedett érték (például egy magyarázó farok a mezőben)
      → `exit 1`, mezőnként egy sorral (a hely, a talált érték, a megengedett készlet, a
-     javasolt érték) és a `/as-project-setup <szakasz>` paranccsal. Kivétel az
+     javasolt érték) és a `/as-project-setup <szakasz>` paranccsal. Ha az 1. vagy az 1b.
+     lépés megáll, és a `/as-project-setup` egy javaslata jóváhagyásra vár
+     (`.alespec-requests/conventions-pending.md`), az üzenet első sora ezt mondja, a
+     jóváhagyás parancsával. Kivétel az
      `as-project-setup` (ő javítja) és az `as-report-bug` (a hibát akkor is rögzíteni kell, ha
      a konvenció hibás); az `as-cycle-status` csak figyelmeztet. Ugyanaz a szabály, mint a
      `conventions-check.py values`-é;
@@ -334,6 +337,21 @@ def check_format_only(args):
     return 0
 
 
+PENDING = Path(".alespec-requests") / "conventions-pending.md"
+
+
+def pending_line(conventions):
+    """A `/as-project-setup` jóváhagyásra váró javaslata (`.alespec-requests/conventions-pending.md`):
+    egy sor a dátummal és a jóváhagyás parancsával, vagy None. A CI-ben a fájl nincs (gitignore-olt)."""
+    path = conventions.parent / PENDING
+    try:
+        text = path.read_text(encoding="utf-8")
+    except OSError:
+        return None
+    m = re.search(r"\*\*(?:Dátum|Date):\*\*[ \t]*(.+)", text)
+    return ui("mac_pending_proposal", date=(m.group(1).strip() if m else "—"))
+
+
 def format_gate(skill, conventions):
     """1. lépés — a formátum-jelölő. (kilépő kód | None a folytatáshoz)."""
     if skill in FORMAT_EXEMPT or not conventions.is_file():
@@ -342,6 +360,9 @@ def format_gate(skill, conventions):
     if current:
         return None
     warn_only = skill in WARN_ONLY
+    pending = pending_line(conventions)
+    if pending:
+        print(pending)
     print(("⚠ " if warn_only else "⛔ ") + ui("mac_old_format", v1=fld("f_conventions_format"),
                                               v2=CONVENTIONS_FORMAT, found=value or "—"))
     return 0 if warn_only else 1
@@ -355,7 +376,8 @@ def values_gate(skill, conventions):
     if not errors:
         return None
     warn_only = skill in WARN_ONLY
-    lines = [("⚠ " if warn_only else "⛔ ") + ui("mac_bad_values", n=len(errors))]
+    pending = pending_line(conventions)
+    lines = ([pending] if pending else []) + [("⚠ " if warn_only else "⛔ ") + ui("mac_bad_values", n=len(errors))]
     lines += ["  - " + bound_error_line(e) for e in errors]
     lines += ["", ui("mac_bad_values_tail")]
     print("\n".join(lines))

@@ -191,11 +191,18 @@ A jóváhagyás után a fájl elejére kerül a jelölő (`**<field:f_convention
 - **A lezárás:** az újra beállított szakasz minőségellenőrzési pontjai (lent) ugyanúgy kötelezők, mint az első futáskor; a többi szakasz pontjait nem futtatod újra — **kivéve a 9.d pontot** (a kötött mezők), amely mindig a teljes fájlra fut.
 - **A régi alak (a `frissítés` ágon is):** ha a projekt a keret régi beállítás-alakját hordozza (a régi `secrets/` mappa, `Sonar mode: central`, a Sonar címe a `conventions.md`-ben a `.alespec-env/` helyett), ez az út vezeti át: a titokfájlok a `.alespec-secrets/`-be, a Sonar adatai a `.alespec-env/sonar.env`-be, a `central` helyett `remote` — minden lépés a felhasználó jóváhagyásával, a titkok tartalmának olvasása nélkül.
 
+### A jóváhagyásra váró javaslat — a lemezen
+
+Minden jóváhagyásra váró táblát — a javasolt értékes táblát, a szakasz-újrafuttatás javaslatát és a `frissítés` tábláját — a megjelenítéssel együtt **a lemezre is kiírsz**, a gitignore-olt `.alespec-requests/conventions-pending.md` fájlba: a fejlécében a dátum (`**Dátum:**`), a mód (`**Mód:**` — `frissítés` · `javasolt értékek` · `szakasz: <név>`), a keret verziója (`**Keret-verzió:**`, a `python3 <platform-scripts-mappa>/alespec-version.py` sora) és a `conventions.md` `sha256`-a a tábla írásakor (`**conventions.md sha256:**`, `python3 -c "import hashlib; print(hashlib.sha256(open('conventions.md','rb').read()).hexdigest())"`), alatta a tábla, és a tábla alatt — a beszélgetésben is — ez a sor: **NEM ALKALMAZVA** — a jóváhagyásodig a `conventions.md` nem változik; a javaslat ebben a fájlban megmarad. Így egy közbeiktatott másik parancs vagy egy új munkamenet sem veszíti el: a fázisok belépője jelzi, hogy egy javaslat jóváhagyásra vár. **Induláskor**, ha a fájl létezik: ha a keret-verzió és a `sha256` egyezik a fájlban rögzítettel, nem számolsz újra — a táblát mutatod, és a jóváhagyást kéred; ha eltér, újraszámolod, és kimondod, miért (a keret vagy a `conventions.md` azóta változott). **A jóváhagyás és az írás után** a fájlt törlöd, a commit előtt.
+
 ## Folytatás megszakított futás után
 
 Ha a 00 fázis félbeszakadt és új sessionban folytatódik:
 
 ```
+0. Létezik `.alespec-requests/conventions-pending.md`?
+   → Egy javaslat jóváhagyásra vár: a „A jóváhagyásra váró javaslat — a lemezen” szerint folytasd.
+
 1. Létezik már conventions.md?
    → Olvasd be, és nézd meg, mely szekciók kitöltöttek.
    → Folytasd az első hiányos/üres szekciótól — ne kezdd elölről.

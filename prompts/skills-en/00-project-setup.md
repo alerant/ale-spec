@@ -191,11 +191,18 @@ After the approval the marker goes to the top of the file (`**<field:f_conventio
 - **The closing:** the quality-check points of the re-configured section (below) are just as mandatory as on the first run; you do not re-run the points of the other sections — **except point 9.d** (the bound fields), which always runs on the whole file.
 - **The old layout (on the `update` branch too):** if the project carries the framework's old settings layout (the old `secrets/` folder, `Sonar mode: central`, the Sonar address in `conventions.md` instead of `.alespec-env/`), this path walks it over: the secret files into `.alespec-secrets/`, the Sonar data into `.alespec-env/sonar.env`, `remote` instead of `central` — every step with the user's approval, without reading the content of the secrets.
 
+### The proposal waiting for approval — on disk
+
+Every table waiting for approval — the table with proposed values, the proposal of a section re-run and the table of `update` — you **also write to disk** together with showing it, into the gitignored `.alespec-requests/conventions-pending.md` file: in its header the date (`**Date:**`), the mode (`**Mode:**` — `update` · `proposed values` · `section: <name>`), the framework version (`**Framework version:**`, the line of `python3 <platform-scripts-mappa>/alespec-version.py`) and the `sha256` of `conventions.md` at the time the table is written (`**conventions.md sha256:**`, `python3 -c "import hashlib; print(hashlib.sha256(open('conventions.md','rb').read()).hexdigest())"`), below it the table, and under the table — in the conversation too — this line: **NOT APPLIED** — until your approval `conventions.md` does not change; the proposal stays in this file. This way neither another command in between nor a new session loses it: the entry of the phases signals that a proposal is waiting for approval. **At start**, if the file exists: if the framework version and the `sha256` match the ones recorded in the file, you do not recompute — you show the table, and ask for the approval; if they differ, you recompute, and say why (the framework or `conventions.md` has changed since). **After the approval and the write** you delete the file, before the commit.
+
 ## Continuing after an interrupted run
 
 If phase 00 was interrupted and continues in a new session:
 
 ```
+0. Does `.alespec-requests/conventions-pending.md` exist?
+   → A proposal is waiting for approval: continue per "The proposal waiting for approval — on disk".
+
 1. Does conventions.md already exist?
    → Read it, and check which sections are filled in.
    → Continue from the first incomplete/empty section — do not start over.
