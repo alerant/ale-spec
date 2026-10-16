@@ -11,13 +11,16 @@
 
 ## B. Specifikáció
 
-- [ ] `Q1` — a javítás iránya: a commit a PR-nyitás elé / `[skip ci]` / mindkettő
-- [ ] a döntések, a csomagok, a próbák, a tesztelés és a dokumentáció kitöltése
+- [x] `Q1` — a javítás iránya → (a): a commit a PR-nyitás elé (2026-10-16)
+- [x] a döntések, a csomagok, a próbák, a tesztelés és a dokumentáció kitöltése (2026-10-16)
 - [ ] a validálás (`/asdev-validate-improvement improve-list23.8`)
 
 ## C. Végrehajtás
 
-*(a specifikáció lezárása után)*
+- [ ] `P1` — a `09a` sorrendje (a ciklus-státusz commitja a push előtt, egy push, a PR után nincs commit) + `T0/static/pr-open-single-push` — (`E1`)
+- [ ] `P3` — a dokumentáció (9. szakasz, mindkét nyelven) és a meta-prompt — (`E2`)
+- [ ] `P2` — a referencia-jegyzék elfogadása
+- [ ] `P4` — a záró keret-teszt (T0 + T1 + T1′) — (`E4`)
 
 ## D. Beolvasztás
 
