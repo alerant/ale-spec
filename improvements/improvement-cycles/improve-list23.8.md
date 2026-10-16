@@ -1,9 +1,10 @@
-# `list23.8` — a PR megnyitása egyetlen CI-futást indítson
+# `list23.8` — a PR megnyitása: egyetlen CI-futás, és centralizált úton nincs helyi `/as-merge`
 
-> **Állapot:** `Specifikáció alatt` (2026-10-16) — `Q1` → (a): a `09a` commitja a PR-nyitás elé kerül
+> **Állapot:** `Specifikáció alatt` (2026-10-16) — `Q1` → (a); bővítve az issue #10-zel (a `09a` záró farka centralizált úton)
 > **Branch:** `improve-list23.8`
+> **Forrás:** https://github.com/berkiadamalerant/ale-spec/issues/10
 >
-> A kör célja a Felhasználó szavaival (2026-10-16): *„két action is elindult most az egy szem PR-re”* — javító kör a `list23.7` után. A kiváltó eset: az `alespec-demo` PR #2 (`cycle-02: startup-log`) megnyitásakor két futás jött létre: `38881798008` (`opened`, fej `f0b1527` `cycle-02: 08-doc-sync`, 09:38:06) és `38881876338` (`synchronize`, fej `61e8675` `cycle-02: 09a-create-pr`, 09:38:49) — mindkettő indítója `berkiadamalerant`, nem a CI. A Felhasználó mindkettőt leállította. A kör ágába a Felhasználó kérésére a commitolatlan `improvements/jegyzet.md` is bekerült (a felvételi commitban). Kiinduló `main`: `4b5f9bb`.
+> A kör célja a Felhasználó szavaival (2026-10-16): *„két action is elindult most az egy szem PR-re”* — javító kör a `list23.7` után. A kiváltó eset: az `alespec-demo` PR #2 (`cycle-02: startup-log`) megnyitásakor két futás jött létre: `38881798008` (`opened`, fej `f0b1527` `cycle-02: 08-doc-sync`, 09:38:06) és `38881876338` (`synchronize`, fej `61e8675` `cycle-02: 09a-create-pr`, 09:38:49) — mindkettő indítója `berkiadamalerant`, nem a CI. A Felhasználó mindkettőt leállította. A kör ágába a Felhasználó kérésére a commitolatlan `improvements/jegyzet.md` is bekerült (a felvételi commitban). **Bővítés** (a Felhasználó, 2026-10-16: *„vegyük bele ebbe a ciklusba ennek az issue-nak a javítását is”*): az issue #10 (`[DEMO-TIME]`, `alespec-issue`, `phase:as-create-pr`, `platform:antigravity`) — a `phase-close.py` a `09a` után centralizált SDD-ben is a `/clear` → `/as-merge` farkat adja, pedig ott a PR körét a CI viszi. Kiinduló `main`: `4b5f9bb`.
 
 ## 1. A kör hatóköre
 
@@ -12,7 +13,8 @@
 1. A `/as-create-pr` (`09a`) PR-nyitása egyetlen CI-futást indítson: a generált `cycle-status.md` és az `ale-spec.version` commitja a push és a PR-nyitás **elé** kerül, a PR utáni commit és push megszűnik (`Q1` = (a), `L23.8-D1`).
 2. A `09a` hamis állítása, hogy a generált `cycle-status.md` „a PR linkjével” frissül (mérve: a `cycle-status.py` PR-linket nem ír, 2. szakasz).
 3. Egy token nélküli T0-eset, amely a sorrendet a forrás-promptokon őrzi (`L23.8-D3`).
-4. A dokumentáció és a meta-prompt igazítása.
+4. **Az issue #10:** a `phase-close.py --phase 09a` az `SDD mode` szerint zár — `centralized` mellett parancs és `/clear` nélkül, egy tájékoztató sorral (a PR körét a CI viszi, a zöld pipa után a PR-t a fejlesztő olvasztja be); `isolated` mellett változatlanul `/as-merge` (`L23.8-D4`); a `09a` lezárásának szövege ezt kimondja (`L23.8-D5`).
+5. A dokumentáció és a meta-prompt igazítása.
 
 **Nincs benne:**
 
@@ -40,6 +42,8 @@
 
 **A `[skip ci]` mellékhatása** (`docs/{hu,en}/centralized-ci.md`, a `list23.7` óta kimondva): a fej-commiton a repó **minden** workflow-ját kihagyja, a projekt saját CI-jét is — egy `[skip ci]`-s PR-fejen a projekt saját, kötelezőnek jelölt checkjei nem futnának.
 
+**Az issue #10 a mai `main`-en** (a jelentés `v3.0.0+21`, `improve-list23.6 @ fc0d58f` verzióval készült; a mai `main`-en újramérve): a `prompts/scripts/phase-close.py` `main()` a `09a`-t egyik saját ágában sem kezeli, a végén a `full_flow_next` táblájára esik (`:471-474`), amelyben `"09a": (f"/as-merge input: @{c}", "as-merge")` áll (`:220`) — az `emit` ezzel a `pc_clear` sort és a parancs kódblokkját írja ki (`:357-367`). `grep -n "sdd\|SDD" prompts/scripts/phase-close.py` üres: az `SDD mode` mezőt a script nem olvassa. A `cycle_end_next` (`:226-237`) a `PR submission`-t olvassa (`doc_parsers.pr_submission`). Az `SDD mode` közös olvasója megvan: `doc_parsers.BOUND_FIELDS["sdd-mode"]` (`strict`, `isolated` · `centralized`, `:1503`) és `bound_field_value(key, conventions_path)` (`:1611`, `(érték, None)` vagy `(None, a hiba sora)`); a fázis belépője (`main-ahead-check.py` 1b., a `values_gate`) a hibás vagy hiányzó kötött értéken minden fázist megállít, tehát a `09a`-ig a mező érvényes. A `09a` záró üzenete (`prompts/lang/{hu,en}/09-merge.md` `zaro-uzenet-create-pr`, `:115`, a `list23.7` óta) szövegben már kimondja, hogy központosított úton a CI indítja a kört, és a beolvasztás a fejlesztőé — utána viszont a `phase-close.py` kimenetét **szó szerint** kéri (`:117-120`), és az a `/clear` → `/as-merge` farkat adja: a kettő ellentmond. A link-tábla (`install-helper.build_phase_close_links`, `:791-814`) a sablonok `<doc-link:…>` tokenjeiből és a `skills-and-agents` oldal `<a id="as-…">` horgonyaiból épül; `centralized-ci` link nincs (a `docs/{hu,en}/centralized-ci.md`-ben nincs `<a id>` horgony), az `skills-and-agents#as-merge` megvan (a cellája a `list23.7` óta: „központosított úton a `ci-run-review-merge.sh` az első három lépést hajtja végre, a beolvasztás a PR-en az emberé”). A `phase-close.py` T0-esetei: `tests/lib/t0scripts.py` (`phase-close/synchronize-validated`, `after-merge`, `report-bug-not-a-bug`, `copilot-effort` …); `09a`-eset nincs.
+
 **Tesztek:** a `09a`-nak token nélküli esete nincs (prompt, nem script); a T3-esete `tests/lib/t3cases.py:265` (`09a-create-pr`, `after-08`, a PR `OPEN` a csonkon) — a `claude` CLI-t hívja.
 
 ## 3. Döntések
@@ -47,6 +51,8 @@
 - **`L23.8-D1` — a `09a` egyetlen push-sal nyitja a PR-t** (`Q1` = (a), a Felhasználó, 2026-10-16). A `prompts/skills-{hu,en}/09a-create-pr.md` 3. lépése („A PR megnyitása”) új sorrendben: **(1)** a generált ciklus-státusz — `cycle-status.py specs/cycle-NN-<cycle-name> --write` (a `python-cmd` blokkal, a mai 4/1. lépés szövegéből átemelve), és ha a `cycle-status.md` vagy az `ale-spec.version` változott, commit a ciklus ágára (`git commit -m "cycle-NN: 09a-create-pr"`, csak ez a két fájl; ha nincs változás, nincs commit); **(2)** az ág felküldése (`git push -u origin feature/cycle-NN-<cycle-name>`) — **egyetlen push**; **(3)** a PR létrehozása (`gh pr create` …, a mai 3/2.); **(4)** a mai 3/3. tilalom („A PR-t NE merge-eld …”), kiegészítve: a PR megnyitása után **ne commitolj és ne pusholj** a ciklus ágára — a PR-en minden push egy új CI-kört indít. A 4. lépés („Lezárás és átadás”) 1. pontja (a ciklus-státusz, a commit és a második `git push`) megszűnik; a 2–3. pont (a roadmap-hez nem nyúl; a PR linkje és a következő lépés) marad, újraszámozva. **A hamis állítás** („a `cycle-status.md` … a PR linkjével”) mindhárom helyen igazodik (`:13` a frontmatter kimenet-listája: „generált ciklus-státusz”; `:73` a lépések áttekintése: a 4. lépés „Átadás az `as-merge`-nek”, a 3. lépés a ciklus-státusszal; `:131` megszűnik a 4/1. ponttal). A `09-merge.md` `zaro-uzenet-create-pr` horgonya („A ciklus ága felküldve, a `cycle-status.md` frissítve”) igaz marad — nem változik. **Indok:** a GitHub a PR megnyitásakor az `opened`, minden további push-ra a `synchronize` eseménnyel indítja a workflow-t; a PR utáni commitnak nincs a PR-hez kötődő tartalma (2. szakasz), ezért a helye a push előtt van — így a PR feje a fejlesztő valódi commitja, és a projekt saját workflow-jai is lefutnak rajta (a `[skip ci]` ezt elvenné).
 - **`L23.8-D2` — a CI-belépő nem változik.** A CE1 a továbblépett fejet ma is tűri (`cirm_078` / `cirm_079`), és a szövege a fejlesztő valódi push-ára igaz marad. A CI-ben futó `09a` (`ci-run-skill.sh as-create-pr`) ugyanazt a skill-szöveget kapja, tehát ott is egy push lesz.
 - **`L23.8-D3` — token nélküli őr a sorrendre:** új `T0/static/pr-open-single-push` (`tests/lib/t0.py`, a `T0/static/*` mellé): mindkét forrás-fán (`prompts/skills-{hu,en}/09a-create-pr.md`) a kódblokkokban álló `git push` és `git commit` minden előfordulása a `gh pr create` sora **előtt** áll, és a `gh pr create` után nincs `git push` / `git commit`; a „PR linkjével” / „PR link” állítás a `cycle-status.md`-ről nem szerepel. A `09a` T3-esete (`tests/lib/t3cases.py:265`) változatlan (a PR `OPEN`), és nem fut (token).
+- **`L23.8-D4` — a `09a` záró farka az `SDD mode` szerint** (issue #10). A `phase-close.py` `main()`-je a `09a` sikeres zárását (`--result pass`) a `full_flow_next` előtt külön kezeli: az `SDD mode`-ot a közös olvasóval méri (`doc_parsers.bound_field_value("sdd-mode", ARGS.conventions)`; hiba → `fail(<a hiba sora>)`, `exit 2`, a `cycle_end_next` mintájára); **`centralized`** → `emit(links, None, "as-merge", note_key="pc_09a_centralized")` — a commit sora, a link (`skills-and-agents#as-merge`), és egy új `ui` kulcs (hu + en): „A PR köre a CI-ben fut — a PR megnyitása indítja; nincs helyi parancs, és `/clear` sem kell. A zöld pipa után a PR-t a szolgáltatónál te olvasztod be (a beolvaszthatóságot a branch policy mondja ki).” — parancs-kódblokk és `pc_clear` / effort-sor nélkül (az `emit` `command=None` ága ezt ma is így adja); **`isolated`** → változatlanul a `full_flow_next` `09a` sora (`/clear` → `/as-merge input: @<ciklus>`). A docstring (`:23` környéke, a választás forrásai) kimondja: a `09a` után az `SDD mode`. Új T0: `T0/scripts/phase-close/09a-sdd-mode` — `SDD mode: centralized` mellett a kimenetben nincs `/as-merge` és nincs a `pc_clear` sora, megvan a `pc_09a_centralized` szövege; `isolated` mellett az `/as-merge input: @specs/<ciklus>` kódblokk és a `pc_clear` sora; a hibás érték `exit 2`.
+- **`L23.8-D5` — a `09a` lezárásának szövege** (issue #10, második sor): a `prompts/skills-{hu,en}/09a-create-pr.md` 4. lépése (a `D1` utáni „Átadás”) egy mondattal kimondja, hogy a záró farkat a `phase-close.py` az `SDD mode` szerint adja — izolált úton a következő parancs az `/as-merge`, központosított úton nincs helyi parancs; a `09-merge.md` `zaro-uzenet-create-pr` horgonya (hu + en) változatlan (mérve: a két út már külön áll benne).
 
 ## 4. Kérdések
 
@@ -57,6 +63,7 @@
 ## 5. Végrehajtási csomagok
 
 - **`P1` — a `09a` sorrendje** (`D1`, `D3`): `prompts/skills-{hu,en}/09a-create-pr.md` (a 3. lépés új sorrendje, a 3/4. tilalom kiegészítése, a 4. lépés 1. pontjának törlése és az újraszámozás, a `:13` és a `:73` mondata); `tests/lib/t0.py` — `T0/static/pr-open-single-push` (a modul docstringjének listájában is).
+- **`P1b` — az issue #10: a `09a` záró farka** (`D4`, `D5`): `prompts/scripts/phase-close.py` (a `09a` ága, a docstring), `prompts/lang/status-keys.json` (`pc_09a_centralized`, hu + en), `prompts/skills-{hu,en}/09a-create-pr.md` (a 4. lépés mondata); `tests/lib/t0scripts.py` — `phase-close/09a-sdd-mode`.
 - **`P2` — a referencia-jegyzék** (`python3 tests/run-framework-test.py --type smoke --level 0 --accept`; a telepített `as-09a-create-pr` és a `.alespec-docs/` változott oldalai) — a `P3` **után**, a `list23.7` tanulsága szerint (a doksi is települ).
 - **`P3` — a dokumentáció** (9. szakasz, mindkét nyelven) és a meta-prompt.
 - **`P4` — a próbák:** a záró keret-teszt (6.1); a demón a Felhasználó PR-nyitása (`-tasks.md` D.).
@@ -64,13 +71,14 @@
 ## 6. Elfogadási próbák
 
 - **`E1`** — a `09a` (hu + en) 3. lépésében a sorrend: `cycle-status.py --write` → commit → `git push -u` → `gh pr create`; a `gh pr create` után nincs `git commit` / `git push` (`awk` a két fájlon, és a `T0/static/pr-open-single-push` zöld); `grep -n "PR linkjével\|PR link" prompts/skills-{hu,en}/09a-create-pr.md` csak a 4. lépés „a PR linkje a felhasználónak” sorát adja; `lang-parity-check.py` default és `--strict` zöld.
+- **`E1b`** (issue #10) — `T0/scripts/phase-close/09a-sdd-mode` zöld: `SDD mode: centralized` + `PR submission: yes` mellett a `phase-close.py --phase 09a --result pass --cycle <ciklus>` kimenetében nincs `/as-merge` és nincs `/clear`-sor (a jelentés 1. elfogadási kritériuma), `isolated` mellett az `/as-merge` parancs (a 2. kritérium); `grep -n '"pc_09a_centralized"' prompts/lang/status-keys.json` két találat (hu + en).
 - **`E2`** — a doksi söprése (9. szakasz): a `docs/{hu,en}/skills-and-agents.md` `/as-create-pr` sora és a `troubleshooting.md` új sora mindkét nyelven; `docs-tree-check.py`, `product-text-check.py --check`, `improvement-status.py --check` zöld.
-- **`E3`** — a demón (a Felhasználó lépése, a keret `main`-re állítása után): egy `/as-create-pr` → a PR-en **egy** futás (`opened`), `synchronize` futás nincs.
+- **`E3`** — a demón (a Felhasználó lépése, a keret `main`-re állítása után): egy `/as-create-pr` → a PR-en **egy** futás (`opened`), `synchronize` futás nincs; a záró üzenet végén nincs `/clear` és `/as-merge` (a demó `SDD mode: centralized`).
 - **`E4`** — a záró keret-teszt zöld (6.1).
 
 ### 6.1 Tesztelés
 
-A kör egy skill-prompt (`09a`, mindkét nyelven), a tesztkészlet egy T0-modulja (`tests/lib/t0.py`) és a dokumentáció változása. A javasolt terv **token nélküli**: T0 + T1 + T1′ (`--type full --level 0 --level 1 --level 1p`), a `list23.4`–`23.7` mintájára és a Felhasználó állandó szabálya szerint (a záró teszt T0 + T1 + T1′; T2/T3 csak kifejezett kérésre). A sorrendet az új `T0/static/pr-open-single-push` méri; a `09a` T3-esete (`09a-create-pr`, a `claude` CLI) nem fut, a viselkedés valódi próbája a demó PR-nyitása (`E3`, a Felhasználó lépése). A számolt `--auto` hatókör (a `tests/lib/t0.py` a teljes T0-t kéri, a `09a` a T2/T3-at) bővebb — a token nélküli részhalmaz fut, a Napló a számolt és a futott hatókört is rögzíti, a `can-merge` `--auto` feltételét a Felhasználó oldja fel. **A `--auto --dry-run` hatóköre** (`python3 tests/run-framework-test.py --auto --dry-run --plan improvements/improvement-cycles/improve-list23.8.md`, 2026-10-16): T0; T1; T1′; T2: 1 skill (`09a-create-pr`), 0 subagent, öt platformon (`antigravity`, `claude`, `codex`, `copilot`, `cursor`); T3: 1 skill (`09a-create-pr`) — **638 eset, ~4,4 perc**; a terv token nélküli részhalmaza (T0 + T1 + T1′) fut, a T2 és a T3 `09a`-esetei (tokenek) nem.
+A kör egy skill-prompt (`09a`, mindkét nyelven), egy script (`phase-close.py`) és a nyelvi tábla, a tesztkészlet két T0-modulja (`tests/lib/t0.py`, `tests/lib/t0scripts.py`) és a dokumentáció változása. A javasolt terv **token nélküli**: T0 + T1 + T1′ (`--type full --level 0 --level 1 --level 1p`), a `list23.4`–`23.7` mintájára és a Felhasználó állandó szabálya szerint (a záró teszt T0 + T1 + T1′; T2/T3 csak kifejezett kérésre). A sorrendet az új `T0/static/pr-open-single-push`, a záró farkat a `T0/scripts/phase-close/09a-sdd-mode` méri; a `09a` T3-esete (`09a-create-pr`, a `claude` CLI) nem fut, a viselkedés valódi próbája a demó PR-nyitása (`E3`, a Felhasználó lépése). A számolt `--auto` hatókör bővebb — a token nélküli részhalmaz fut, a Napló a számolt és a futott hatókört is rögzíti, a `can-merge` `--auto` feltételét a Felhasználó oldja fel. **A `--auto --dry-run` hatóköre** (`python3 tests/run-framework-test.py --auto --dry-run --plan improvements/improvement-cycles/improve-list23.8.md`, 2026-10-16, az issue #10 bővítése után újramérve): a **teljes mátrix** (a `prompts/lang/status-keys.json` és a `phase-close.py` minden skill függősége) — **1213 eset, ~54,2 perc**; a bővítés előtt (csak a `09a` és a `tests/lib/t0.py`) 638 eset, ~4,4 perc volt. A terv token nélküli részhalmaza (T0 + T1 + T1′) fut, a T2 és a T3 (tokenek) nem.
 
 ```framework-test
 type: auto
@@ -78,6 +86,9 @@ paths:
   - prompts/skills-hu/09a-create-pr.md
   - prompts/skills-en/09a-create-pr.md
   - tests/lib/t0.py
+  - prompts/scripts/phase-close.py
+  - prompts/lang/status-keys.json
+  - tests/lib/t0scripts.py
   - tests/golden/manifest.txt
   - docs/hu/skills-and-agents.md
   - docs/en/skills-and-agents.md
@@ -95,12 +106,13 @@ refresh_states: []
 
 - 2026-10-16 — felvétel a Felhasználó kérésével, a `list23.7` beolvasztása után (`main` `4b5f9bb`); a két demó-futás, a `09a` sorrendje, a `cycle-status.py` és a demó PR utáni commitja mérve (2. szakasz). Új mérés: a `cycle-status.md` PR-linket nem tartalmaz — a `09a` PR utáni commitja csak a verzió-bélyeget vitte. A kör ágába a Felhasználó kérésére a commitolatlan `improvements/jegyzet.md` (+1 tétel) is bekerült.
 - 2026-10-16 — `Q1` lezárva: (a) — a commit a PR-nyitás elé kerül (`D1`); a CI-belépő nem változik (`D2`); token nélküli őr a sorrendre (`D3`); a csomagok, a próbák, a tesztelés és a dokumentáció kitöltve.
+- 2026-10-16 — bővítés (a Felhasználó kérése): az issue #10 (`phase-close.py` a `09a` után centralizált úton is `/clear` → `/as-merge`) → `D4`, `D5`, `P1b`, `E1b`; a mai `main`-en újramérve (2. szakasz: a `full_flow_next` `09a` sora, az `SDD mode` olvasatlan, a `zaro-uzenet-create-pr` ellentmondása); a fejlécbe a `Forrás:` sor.
 
 ## 8. Végrehajtási utasítás
 
-1. A sorrend: `P1` → `P3` → `P2` → `P4` (a referencia-jegyzék a doksi után, mert a `.alespec-docs/` is települ); csomagonként egy commit (`feat|fix|docs: improve-list23.8 Pk — <félmondat>`), a `-tasks.md` pipájával és egy Napló-sorral.
+1. A sorrend: `P1` → `P1b` → `P3` → `P2` → `P4` (a referencia-jegyzék a doksi után, mert a `.alespec-docs/` is települ); csomagonként egy commit (`feat|fix|docs: improve-list23.8 Pk — <félmondat>`), a `-tasks.md` pipájával és egy Napló-sorral.
 2. Minden commit előtt a kötelező ellenőrzések (`improvements/framework-development.md` 1.); a `P1` után a T0 (`--type smoke --level 0`; a `P2` előtt a referencia-jegyzék eltérése várt); a bukott T0-esetek munkamappáit (`/tmp/alespec-ft-*`) minden futás után törölni kell.
-3. Új kiírt szöveg nincs (a T0-eset hibaüzenete a tesztkészleté, nem a terméké).
+3. Az új kiírt szöveg (`pc_09a_centralized`) `ui` kulcs, mindkét nyelven; a T0-esetek hibaüzenete a tesztkészleté, nem a terméké.
 4. Tokent használó próba nem fut; a demó PR-nyitása a Felhasználóé.
 
 ## 9. Dokumentáció
@@ -109,10 +121,10 @@ Mérés (2026-10-16): `grep -rn "as-create-pr\|09a\|cycle-status.md" docs/hu doc
 
 | oldal | szakasz | változás | döntés |
 |---|---|---|---|
-| `docs/hu/skills-and-agents.md` · `docs/en/skills-and-agents.md` | az `/as-create-pr` sora (`:23`) | a kimenet mellé: a `cycle-status.md` a push előtt commitolva, a PR egyetlen push-sal nyílik (egy CI-futás) | `D1` |
+| `docs/hu/skills-and-agents.md` · `docs/en/skills-and-agents.md` | az `/as-create-pr` sora (`:23`) | a kimenet mellé: a `cycle-status.md` a push előtt commitolva, a PR egyetlen push-sal nyílik (egy CI-futás); a következő lépés izolált úton `/as-merge`, központosított úton nincs helyi parancs (a CI viszi a kört) | `D1`, `D4` |
 | `docs/hu/troubleshooting.md` · `docs/en/troubleshooting.md` | a CI-sorok mellé (a `list23.7` „második, jobok nélküli futás” sora után) | új sor: „A PR megnyitásakor két futás indult (mindkettő indítója te)” → régi keret: a `/as-create-pr` a PR után még egyszer pusholt; újratelepítés, a fölösleges futás leállítható | `D1` |
 | `docs/hu/centralized-ci.md` · `docs/en/centralized-ci.md` | a bevezető (`:22`, a `/as-create-pr` mondata) | „felküldi az ágat és megnyitja a PR-t” → egyetlen push-sal (a ciklus-státusz a push előtt commitolva), így a PR megnyitása egy kört indít | `D1` |
 | `prompts/lang/{hu,en}/09-merge.md` | `zaro-uzenet-create-pr` (`:115`) | **nem érintett** (mérve: „a `cycle-status.md` frissítve” a push előtt is igaz) | — |
 | `docs/{hu,en}/full-flow.md`, `process-diagram.md`, `cycle-artifacts.md`, `conventions.md`, `quality-gates.md` · `README.md` · `README-HU.md` · `ale-spec-directory-structure.md` | — | **nem érintett** (mérve: a `09a` lépéseinek sorrendjét és a PR utáni commitot nem írják le) | — |
 | `improvements/framework-development.md` | — | **nem érintett** (mérve) | — |
-| `improvements/meta-improve-prompts.md` | a `09a` sora (`:117`), „A promptok aktuális állapota” | `list23.8`-bejegyzés: egy push, a PR utáni commit megszűnt, a „PR linkjével” állítás javítva, `T0/static/pr-open-single-push` | mind |
+| `improvements/meta-improve-prompts.md` | a `09a` sora (`:117`), a `phase-close.py` sora (`:165`), „A promptok aktuális állapota” | `list23.8`-bejegyzés: egy push, a PR utáni commit megszűnt, a „PR linkjével” állítás javítva, `T0/static/pr-open-single-push`; a `09a` záró farka az `SDD mode` szerint (`pc_09a_centralized`, `T0/scripts/phase-close/09a-sdd-mode`) | mind |

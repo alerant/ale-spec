@@ -1,4 +1,4 @@
-# `list23.8` — a PR megnyitása egyetlen CI-futást indítson: feladatlista és állapot
+# `list23.8` — a PR megnyitása: egyetlen CI-futás, és centralizált úton nincs helyi `/as-merge`: feladatlista és állapot
 
 > Az `improvements/improvement-cycles/improve-list23.8.md` tételeinek állapota. `[x]` = kész, `[ ]` = hátra van.
 > Branch: `improve-list23.8` (a `main` `4b5f9bb`-ről). A végrehajtás csak validálás után, a Felhasználó jelére indul.
@@ -13,17 +13,20 @@
 
 - [x] `Q1` — a javítás iránya → (a): a commit a PR-nyitás elé (2026-10-16)
 - [x] a döntések, a csomagok, a próbák, a tesztelés és a dokumentáció kitöltése (2026-10-16)
+- [x] bővítés: az issue #10 (`D4`, `D5`, `P1b`, `E1b`), a fejléc `Forrás:` sora (2026-10-16)
+- [ ] az issue #10 `in-progress` címkéje és „felvéve” kommentje (kifelé ható lépés, megerősítés után)
 - [ ] a validálás (`/asdev-validate-improvement improve-list23.8`)
 
 ## C. Végrehajtás
 
 - [ ] `P1` — a `09a` sorrendje (a ciklus-státusz commitja a push előtt, egy push, a PR után nincs commit) + `T0/static/pr-open-single-push` — (`E1`)
+- [ ] `P1b` — az issue #10: a `phase-close.py` `09a` ága az `SDD mode` szerint, a `09a` mondata + T0 `phase-close/09a-sdd-mode` — (`E1b`)
 - [ ] `P3` — a dokumentáció (9. szakasz, mindkét nyelven) és a meta-prompt — (`E2`)
 - [ ] `P2` — a referencia-jegyzék elfogadása
 - [ ] `P4` — a záró keret-teszt (T0 + T1 + T1′) — (`E4`)
 
 ## D. Beolvasztás
 
-- [ ] `can-merge`, merge a `main`-be, `chore: improvement-status`
+- [ ] `can-merge`, merge a `main`-be, `chore: improvement-status`; az issue #10 lezárása (`completed`, komment a merge-SHA-val)
 - [ ] release-döntés
 - [ ] **a Felhasználó lépése:** a demó workflow-ja (`ALESPEC_REPO_REF: main`, „A PR ciklusa” a kör elé) és a helyi újratelepítés; egy PR-nyitás egyetlen futással
