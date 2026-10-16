@@ -30,3 +30,4 @@
 
 
 - kicserélni a teszt környezetet. 
+- hogyan demozzunk-ot kitalálni. 
