@@ -39,7 +39,7 @@ Ez a ciklusvég **második, utolsó lépése a PR-es úton**: 9a-create-pr · **
 
 > **A PR köre formális kapu, nem az elsődleges minőségi kapu.** Ha a ciklus ága a helyi validálás előtt a friss fő branch-csel szinkronban volt, a PR köre nem talál újat — ezért ilyenkor ki is hagyható (2/a). Ha mégis javít, a helyi validálás hiányos volt.
 
-> **A megerősítés helye.** Izolált üzemmódban a merge előtt a felhasználó erősít meg (RD8). **Központosított üzemmódban a PR elfogadása veszi át** — az is emberi döntés, és **nyoma marad a szolgáltatónál**. A beolvaszthatóságot a szolgáltató policy-je mondja ki; ez a skill csak megkérdezi (3. lépés). _Ajánlás a branch policy-be:_ két kötelező jóváhagyás, egy Tesztelőtől és egy Fejlesztőtől, és a „régi jóváhagyások elvetése új commitnál" (GitHubon: *Dismiss stale pull request approvals*) — így a CI javító commitja előtt adott jóváhagyás nem számít.
+> **A megerősítés helye.** Izolált üzemmódban a merge előtt a felhasználó erősít meg (RD8). **Központosított üzemmódban ezt a skillt a CI nem futtatja:** a PR körét a CI végzi, beolvasztás nélkül, és a zöld pipa után a PR-t az ember olvasztja be a szolgáltatónál — az is emberi döntés, és **nyoma marad a szolgáltatónál**. A `/as-merge` a PR-es, központi CI nélküli projektek útja. A beolvaszthatóságot a szolgáltató policy-je mondja ki; ez a skill csak megkérdezi (3. lépés). _Ajánlás a branch policy-be:_ két kötelező jóváhagyás, egy Tesztelőtől és egy Fejlesztőtől, és a „régi jóváhagyások elvetése új commitnál" (GitHubon: *Dismiss stale pull request approvals*) — így a CI javító commitja előtt adott jóváhagyás nem számít.
 
 ---
 
@@ -62,7 +62,7 @@ Ez a ciklusvég **második, utolsó lépése a PR-es úton**: 9a-create-pr · **
 3. **A beolvaszthatóság** — a szolgáltató policy-je szerint.
 4. **A beolvasztás** — megálláskor a léptetés visszaállítása és az értesítés.
 
-> **🔴 A `ci-run-review-merge.sh` pontosan ezt a négy lépést hajtja végre** (`CE11` — a script fejlécének lépés-kód táblája: `CE4` + `CE4/b` · `CE5` · `CE7` + `CE7/b` + `CE8` · `CE8` / `CE-FAIL`). Ha ennek a skillnek a lépései változnak, a scriptet is módosítani kell, és fordítva. Izolált, PR-es úton a fejlesztő ugyanezt a skillt futtatja a gépén.
+> **🔴 A `ci-run-review-merge.sh` ennek a skillnek az első három lépését hajtja végre** (`CE11` — a script fejlécének lépés-kód táblája: `CE4` + `CE4/b` · `CE5` · `CE7` + `CE7/b`, a bukás-ág `CE-FAIL`); a negyediket — a beolvasztást — nem: központosított úton a zöld pipa után a PR-t az ember olvasztja be. Ha ennek a skillnek a lépései változnak, a scriptet is módosítani kell, és fordítva. Izolált, PR-es úton a fejlesztő ugyanezt a skillt futtatja a gépén.
 
 ---
 

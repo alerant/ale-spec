@@ -86,7 +86,7 @@ on:
 permissions:
   contents: write        # CE6 — a bizonyíték és a javítás push-olása a PR ágára / push onto the PR branch
   statuses: write        # CE7 — a gépi pipa (Commit Status API) / the machine status check
-  pull-requests: write   # a PR-komment és a CE8 `gh pr merge` / the PR comment and the merge
+  pull-requests: write   # a PR-komment / the PR comment
 
 concurrency:
   group: alespec-${{ github.event.pull_request.number }}
@@ -176,18 +176,19 @@ jobs:
       - name: A CI-ág ellenőrzése / checking the CI branch
         run: bash .ci/ci-run-skill.sh --selftest
 
+      # Csak a PR saját ciklusa (a `specs/*` a már beolvasztott ciklusokat is felvenné) — a
+      # kör ELŐTT, mert a kör alatt a PR beolvadhat (kézzel), és akkor a különbség üres.
+      # Only the PR's own cycle (`specs/*` would also pick up the cycles merged earlier) — BEFORE
+      # the round, because the PR may be merged (by hand) during the round, and then the diff is empty.
+      - name: A PR ciklusa / the cycle of the PR
+        run: echo "PR_CYCLE=$(bash .ci/ci-run-skill.sh --resolve-cycle)" >> "$GITHUB_ENV"
+
       - name: A PR köre / the PR round
         run: bash .ci/ci-run-review-merge.sh
 
       - name: Piros pipa, ha a fő lépés elszállt / a red status if the main step died
         if: always()
         run: bash .ci/ci-status.sh failure --only-if-missing --description "a job elszállt"
-
-      # Csak a PR saját ciklusa (a `specs/*` a már beolvasztott ciklusokat is felvenné).
-      # Only the PR's own cycle (`specs/*` would also pick up the cycles merged earlier).
-      - name: A PR ciklusa / the cycle of the PR
-        if: always()
-        run: echo "PR_CYCLE=$(bash .ci/ci-run-skill.sh --resolve-cycle)" >> "$GITHUB_ENV"
 
       - name: A bizonyíték mint artefaktum (forkos PR-en ez az egyetlen nyoma) / the evidence as an artifact
         if: always() && env.PR_CYCLE != ''

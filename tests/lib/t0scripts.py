@@ -274,11 +274,10 @@ def _ci_pre_values(ctx):
     return done(ctx, problems)
 
 
-def _ci_ce8_stop(ctx):
-    """A CE8 megállása a PR-en: a head SHA-n kint lévő zöld pipa mellett a CE9 egyenesen a
-    CE8-ra ugrik; a csonk `GH_STUB_MERGE_STATE=DIRTY`-je mellett egy új PR-komment (az ok és a
-    folytatás), `failure` státusz nincs a head SHA-n, `exit 2`; `CLEAN` mellett a `merge commit`
-    értékkel `gh pr merge --merge`, `exit 0`."""
+def _ci_no_merge(ctx):
+    """A CI-belépő nem olvaszt be: a head SHA-n kint lévő zöld pipa mellett a CE9 `exit 0`-val
+    zár a „beolvasztás a PR-en az emberé” sorral — a CI-ben (`CLEAN`) és a `--local` körben
+    (`DIRTY` mellett is) —, a csonk naplójában nincs `pr merge`, a PR `OPEN` marad."""
     problems = []
     conv = _ce_conv("none — a felhasználó utasítása, 2026-10-14", "none") + MS.format(
         provider="GitHub", merge="merge commit")
@@ -295,29 +294,172 @@ def _ci_ce8_stop(ctx):
             problems.append(f"a csonk előkészítése bukott: {argv[0]} — {r.stderr[-200:]}")
             return done(ctx, problems)
     state_file = Path(str(ctx.workdir / "ce8.git") + ".gh-stub.json")
+    log_file = Path(str(ctx.workdir / "ce8.git") + ".gh-stub.log")
 
-    def run(**extra):
+    def run(*args, **extra):
         env = {k: v for k, v in os.environ.items() if not k.startswith(("SONAR_", "AS_", "GH_STUB"))}
         env.update(GIT_ENV, PATH=path, AS_HEAD_REF="feature/cycle-01-x", AS_BASE_REF="main",
                    AS_PROVIDER="github", GH_TOKEN="t0", ANTHROPIC_API_KEY="t0", AS_PR_ID="1", **extra)
-        return ctx.run(["bash", str(root / ".ci" / "ci-run-review-merge.sh")], cwd=root, env=env,
+        return ctx.run(["bash", str(root / ".ci" / "ci-run-review-merge.sh"), *args], cwd=root, env=env,
                        stdin_devnull=True, timeout=300)
 
-    r = run(GH_STUB_MERGE_STATE="DIRTY")
-    expect(r, 2, "CE9", "ütközik", problems=problems, label="DIRTY")
-    st = json.loads(state_file.read_text())
-    comments = [c for c in st.get("comments", []) if "beolvasztásnál megállt" in json.dumps(c, ensure_ascii=False)]
-    if not comments or "Folytatás" not in json.dumps(comments[-1], ensure_ascii=False):
-        problems.append(f"DIRTY: nincs PR-komment az okkal és a folytatással — {st.get('comments')}")
-    if any(s.get("state") == "failure" for s in st["statuses"].get(head, [])):
-        problems.append("DIRTY: piros pipa került a head SHA-ra")
-    if any(pr.get("state") == "MERGED" for pr in st["prs"]):
-        problems.append("DIRTY: a PR beolvadt")
+    for label, args, extra in (("CI, CLEAN", (), {}), ("--local, DIRTY", ("--local",), {"GH_STUB_MERGE_STATE": "DIRTY"})):
+        r = run(*args, **extra)
+        expect(r, 0, "CE9", "a beolvasztás a PR-en az emberé", problems=problems, label=label)
+        log = log_file.read_text() if log_file.exists() else ""
+        if re.search(r"^pr merge\b", log, re.M):
+            problems.append(f"{label}: `gh pr merge` a csonk naplójában — {log[-300:]}")
+        st = json.loads(state_file.read_text())
+        if not st["prs"] or any(pr.get("state") != "OPEN" for pr in st["prs"]):
+            problems.append(f"{label}: a PR nem `OPEN` — {st['prs']}")
+    return done(ctx, problems)
+
+
+def _cis_resolve(ctx, root, head_ref):
+    env = dict(os.environ, **GIT_ENV, AS_BASE_REF="main", AS_HEAD_REF=head_ref, AS_PROJECT_ROOT=str(root),
+               AS_SCRIPTS_DIR=str(SCRIPTS))
+    return ctx.run(["bash", str(ROOT / "prompts" / "ci" / "ci-run-skill.sh"), "--resolve-cycle"], cwd=root,
+                   env=env, stdin_devnull=True, timeout=60)
+
+
+def _cis_resolve_merged(ctx):
+    """`--resolve-cycle` beolvadt PR-en: a ciklus-ág a cél-ágba olvasztva (a különbség üres) →
+    `exit 0`, a ciklus mappája a kimeneten, a tájékoztató sor a stderr-en; ciklusmappa nélküli,
+    nem beolvadt ág → `exit 2` a lehetséges okokkal; beolvadt, de szám nélküli ágnév → `exit 2`."""
+    problems = []
+    root = project(ctx, conventions(), remote=True, files={"specs/roadmap.md": "# Roadmap\n"})
+    for branch, folder in (("feature/cycle-01-health", "specs/cycle-01-health"), ("feature/health", "specs/cycle-02-x")):
+        git(root, "switch", "-q", "-c", branch, "main")
+        (root / folder).mkdir(parents=True, exist_ok=True)
+        (root / folder / "spec.md").write_text("# Spec\n", encoding="utf-8")
+        git(root, "add", "-A")
+        git(root, "commit", "-q", "-m", f"{folder}: spec")
+        git(root, "switch", "-q", "main")
+        git(root, "merge", "-q", "--no-ff", "-m", f"merge {branch}", branch)
+        git(root, "push", "-q", "origin", "main", branch)
+    git(root, "switch", "-q", "feature/cycle-01-health")
+    r = _cis_resolve(ctx, root, "feature/cycle-01-health")
+    expect(r, 0, "specs/cycle-01-health", "beolvadt", problems=problems, label="beolvadt ciklus-ág")
+    if (r.stdout or "").strip() != "specs/cycle-01-health":
+        problems.append(f"beolvadt ciklus-ág: a stdout `{(r.stdout or '').strip()}`")
+    git(root, "switch", "-q", "-c", "feature/docs", "main")
+    (root / "README.md").write_text("doksi\n", encoding="utf-8")
+    git(root, "add", "-A")
+    git(root, "commit", "-q", "-m", "doksi")
+    r = _cis_resolve(ctx, root, "feature/docs")
+    expect(r, 2, "Lehetséges okok", "AS_BASE_REF", problems=problems, label="ciklus nélküli ág")
+    if "szűrőjének ki kellett volna" in (r.stderr or ""):
+        problems.append("ciklus nélküli ág: a régi, a pipeline-t hibáztató mondat")
+    git(root, "switch", "-q", "feature/health")
+    r = _cis_resolve(ctx, root, "feature/health")
+    expect(r, 2, "cycle-NN", "specs/cycle-NN-", problems=problems, label="beolvadt, szám nélküli ágnév")
+    return done(ctx, problems)
+
+
+def _cis_no_merge_skill(ctx):
+    """A CI nem futtat beolvasztó skillt: a `command` ággal telepített `.ci/ci-run-skill.sh
+    as-merge <ciklus>` és ciklus-út nélkül is `exit 2` a `cis_x00` sorral, a ciklus feloldása
+    nélkül, és a csonk-ágens (a sablonja egy jelzőfájlt írna) nem fut; ellenpróba: az
+    `as-create-pr` mellett a csonk-ágens lefut (a jelzőfájl létrejön)."""
+    from . import layout
+    from .matrix import Combo
+    problems = []
+    root = project(ctx, conventions(), cycle="cycle-01-x", files={"specs/cycle-01-x/plan.md": "# Terv\n"},
+                   branch="feature/cycle-01-x")
+    marker = ctx.workdir / "agent-ran"
+    res = layout.install(Combo("claude", "hu", "hu"), root,
+                         extra_args=["--sdd-mode", "centralized", "--ci-agent", "command",
+                                     "--ci-agent-command", f"touch {marker} {{prompt}}"])
+    if res.returncode != 0:
+        problems.append(f"a telepítés bukott (rc={res.returncode}) — {(res.stdout + res.stderr)[-300:]}")
+        return done(ctx, problems)
+    env = {k: v for k, v in os.environ.items() if not k.startswith("AS_")}
+    env.update(GIT_ENV, AS_BASE_REF="main", AS_HEAD_REF="feature/cycle-01-x")
+
+    def run(*args):
+        return ctx.run(["bash", str(root / ".ci" / "ci-run-skill.sh"), *args], cwd=root, env=env,
+                       stdin_devnull=True, timeout=120)
+
+    for label, args in (("as-merge <ciklus>", ("as-merge", "specs/cycle-01-x")), ("as-merge", ("as-merge",))):
+        r = run(*args)
+        expect(r, 2, "ismeretlen skill: 'as-merge'", "az ember olvasztja be", problems=problems, label=label)
+        text = (r.stdout or "") + (r.stderr or "")
+        if "feloldva" in text or "specs/cycle-*/" in text:
+            problems.append(f"{label}: a ciklus feloldása lefutott — {text[-200:]}")
+        if marker.exists():
+            problems.append(f"{label}: a csonk-ágens lefutott")
+    run("as-create-pr", "specs/cycle-01-x")
+    if not marker.exists():
+        problems.append("ellenpróba (as-create-pr): a csonk-ágens nem futott — a jelzőfájl nem jelez")
+    return done(ctx, problems)
+
+
+def _pcm_ci_skip_ci(ctx):
+    """`AS_CI_RUN=1` mellett a fázis-commit üzenete ` [skip ci]`-vel végződik (az önellenőrzés
+    ezt az üzenetet veti össze), nélküle a régi üzenet áll."""
+    problems = []
+    root, c = _pcm_repo(ctx)
+    for env, subject in (({"AS_CI_RUN": "1"}, "cycle-01: 07-validate [skip ci]"),
+                         ({}, "cycle-01: 07-validate")):
+        (root / "src" / "app.py").write_text(f"x = {len(env) + 2}\n", encoding="utf-8")
+        r = script(ctx, "phase-commit.py", "--phase", "07", "--cycle", c, cwd=root, env=env)
+        if r.returncode != 0 or _subject(root) != subject:
+            problems.append(f"{env or 'helyben'}: rc={r.returncode}, tárgy `{_subject(root)}` (várt `{subject}`) — "
+                            f"{(r.stdout + r.stderr).strip()[-200:]}")
+    return done(ctx, problems)
+
+
+PUSH_EVIDENCE_FUNCS = ("ui_text", "ci_git", "remote_head", "cycle_prefix", "push_evidence")
+
+
+def _ci_push_skip_guard(ctx):
+    """A CE6 védőhálója (`push_evidence`, a `prompts/ci/ci-run-review-merge.sh`-ból
+    kivágva): a feltolandó, `[skip ci]` nélküli fej-commitra a push előtt egy üres
+    `cycle-01: ci — [skip ci]` commit kerül, és ez lesz a távoli fej; ha a `HEAD` a távoli
+    fej, nincs üres commit és nincs push; a `[skip ci]`-s fej változatlanul megy fel."""
+    problems = []
+    root = project(ctx, conventions(), cycle="cycle-01-x", files={"specs/cycle-01-x/plan.md": "# Terv\n"},
+                   remote=True, branch="feature/cycle-01-x")
+    git(root, "push", "-q", "origin", "feature/cycle-01-x")
+    src = (ROOT / "prompts" / "ci" / "ci-run-review-merge.sh").read_text(encoding="utf-8")
+    defs = []
+    for name in PUSH_EVIDENCE_FUNCS:
+        m = re.search(rf"^{name}\(\) \{{.*?^\}}$", src, re.M | re.S)
+        if not m:
+            problems.append(f"a `{name}` függvény nincs a CI-belépőben")
+            return done(ctx, problems)
+        defs.append(m.group(0))
+    harness = ctx.workdir / "push-evidence.sh"
+    harness.write_text("log() { printf '%s\\n' \"$*\"; }\nwarn() { printf '%s\\n' \"$*\" >&2; }\n"
+                       + "\n".join(defs) + "\npush_evidence t0\n", encoding="utf-8")
+    env = dict(os.environ, **GIT_ENV, CYCLE="specs/cycle-01-x", HEAD_REF="feature/cycle-01-x", FORK="0",
+               CI_GIT_NAME="ci", CI_GIT_EMAIL="ci@t", SCRIPT_DIR=str(SCRIPTS), PYTHON_BIN=sys.executable)
+
+    def run():
+        return ctx.run(["bash", str(harness)], cwd=root, env=env, stdin_devnull=True, timeout=60)
+
+    def remote():
+        return git(root, "ls-remote", "origin", "refs/heads/feature/cycle-01-x").stdout.split()[0]
+
+    git(root, "commit", "-q", "--allow-empty", "-m", "cycle-01: 07-validate")
+    skill = git(root, "rev-parse", "HEAD").stdout.strip()
     r = run()
-    expect(r, 0, "beolvasztva", problems=problems, label="CLEAN")
-    log = Path(str(ctx.workdir / "ce8.git") + ".gh-stub.log").read_text()
-    if not re.search(r"^pr merge 1 --merge\b", log, re.M):
-        problems.append(f"CLEAN: nincs `gh pr merge 1 --merge` a csonk naplójában — {log[-300:]}")
+    expect(r, 0, "nem hordoz [skip ci]-t", problems=problems, label="[skip ci] nélküli fej")
+    head = git(root, "rev-parse", "HEAD").stdout.strip()
+    if remote() != head or head == skill:
+        problems.append(f"[skip ci] nélküli fej: a távoli fej {remote()[:8]}, a HEAD {head[:8]}, a skill commitja {skill[:8]}")
+    if _subject(root) != "cycle-01: ci — [skip ci]" or git(root, "rev-parse", "HEAD~1").stdout.strip() != skill:
+        problems.append(f"[skip ci] nélküli fej: a tárgy `{_subject(root)}`, a szülő nem a skill commitja")
+    r = run()
+    expect(r, 0, problems=problems, label="HEAD = távoli fej")
+    if git(root, "rev-parse", "HEAD").stdout.strip() != head or "[skip ci]" in (r.stdout or ""):
+        problems.append("HEAD = távoli fej: új commit vagy védőháló-sor")
+    git(root, "commit", "-q", "--allow-empty", "-m", "cycle-01: ci — validálás (zöld) [skip ci]")
+    own = git(root, "rev-parse", "HEAD").stdout.strip()
+    r = run()
+    expect(r, 0, problems=problems, label="[skip ci]-s fej")
+    if remote() != own or git(root, "rev-parse", "HEAD").stdout.strip() != own:
+        problems.append("[skip ci]-s fej: a fej nem változatlanul ment fel")
     return done(ctx, problems)
 
 
@@ -3479,7 +3621,7 @@ CASES = [
     ("conventions-check/get", _cc_get),
     ("main-ahead-check/bad-value", _mac_bad_value),
     ("ci-run-review-merge/ce-pre-values", _ci_pre_values),
-    ("ci-run-review-merge/ce8-stop", _ci_ce8_stop),
+    ("ci-run-review-merge/no-merge", _ci_no_merge),
     ("round-log/open-wrong-form", _rl_open_wrong_form),
     ("run-tests/phase-folder-name", _rt_phase_folder),
     ("install/ci-agent-effort", _install_ci_agent_effort),
@@ -3492,6 +3634,10 @@ CASES = [
     ("cycle-open/abandon-planned", _co_abandon_planned),
     ("cycle-open/abandon-edges", _co_abandon_edges),
     ("phase-commit/abandon", _pcm_abandon),
+    ("phase-commit/ci-skip-ci", _pcm_ci_skip_ci),
+    ("ci-run-review-merge/push-skip-guard", _ci_push_skip_guard),
+    ("ci-run-skill/resolve-cycle-merged", _cis_resolve_merged),
+    ("ci-run-skill/no-merge-skill", _cis_no_merge_skill),
     ("main-ahead-check/pending-proposal", _mac_pending_proposal),
 ]
 

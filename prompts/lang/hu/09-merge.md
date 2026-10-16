@@ -112,7 +112,7 @@ _Ha a script nem futtatható, a farok kézzel, ugyanebben a sorrendben:_
 > **A válasz végén: kattintható link a hibaleírásra és a `deploy-log.md`-re.**
 
 <!-- ANCHOR:zaro-uzenet-create-pr -->
-> *"A PR megnyitva: `<PR link>`. A ciklus ága felküldve, a `cycle-status.md` frissítve. A ciklus még nyitott: a PR körének validálása és a merge zárja, az `as-merge` lépésben. A következő lépés a PR köre: a fő branch behozása, a validálás a `test-report/pr-validate/` mappába, és a beolvasztás. Központosított SDD-ben ezt a CI/CD indítja automatikusan a PR megnyitására — ilyenkor nincs teendőd, csak a PR-kommentet és az értesítést várd."*
+> *"A PR megnyitva: `<PR link>`. A ciklus ága felküldve, a `cycle-status.md` frissítve. A ciklus még nyitott: a PR köre zárja — a fő branch behozása, a validálás a `test-report/pr-validate/` mappába, és a beolvasztás. Izolált SDD-ben ezt az `as-merge` végzi. Központosított SDD-ben a CI/CD indítja automatikusan a PR megnyitására, a beolvasztás nélkül: a zöld pipa után a PR-t te (vagy a PR elfogadója) olvasztod be a szolgáltatónál."*
 
 Utána a `phase-close.py` kimenete, **szó szerint**:
 

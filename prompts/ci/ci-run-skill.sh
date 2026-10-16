@@ -122,15 +122,15 @@ warn() { printf '%s\n' "$*" >&2; }
 usage() {
   printf '%s\n' "$(ui_text cis_usage 'Használat:
   .ci/ci-run-skill.sh <skill-név> [<ciklus-útvonal>] [--folder <mappa>] [--no-fix]
-  .ci/ci-run-skill.sh --resolve-cycle     # csak kiírja a PR diffjéből feloldott ciklust
+  .ci/ci-run-skill.sh --resolve-cycle     # csak kiírja a PR diffjéből (beolvadt PR-en az ág nevéből) feloldott ciklust
   .ci/ci-run-skill.sh --agent             # csak kiírja a bedrótozott CI-ágens nevét
   .ci/ci-run-skill.sh --scripts-dir       # csak kiírja a kapu-scriptek mappáját (az ágens platformjáé előbb)
   .ci/ci-run-skill.sh --selftest
 
-A ciklus-útvonal elhagyható: ilyenkor a PR diffjéből oldódik fel.
+A ciklus-útvonal elhagyható: ilyenkor a PR diffjéből oldódik fel (beolvadt PR-en az ág nevéből).
 Env: AS_BASE_REF (a PR cél-ága) · AS_HEAD_REF (a forrás-ág, cross-check)
 
-Skill-nevek: as-create-pr | as-validate | as-validate-quick-flow | as-merge
+Skill-nevek: as-create-pr | as-validate | as-validate-quick-flow
   as-validate          a ciklus típusa szerint: `plan.md` → as-validate,
                        `spec-plan.md` → as-validate-quick-flow
   --folder <mappa>     a validálás kör-mappája (a PR körében: pr-validate)
@@ -206,6 +206,10 @@ print(l.ui(sys.argv[2], sys.argv[3]).format(**d))' "$SCRIPT_DIR" "$key" "$dflt" 
 # ágába, és két ponttal a fő branch SAJÁT változásai — köztük más ciklusok
 # `specs/` mappái — is bejönnének: a feloldás azonnal kétértelmű lenne.
 #
+# Egy kivétel: ha a PR közben beolvadt (a HEAD a cél-ág őse, a különbség üres), a ciklus
+# a PR ágának nevéből jön (`cycle-NN`, és a `specs/` alatt pontosan egy ilyen számú
+# mappa) — a különbség ilyenkor már nem mond semmit, a ciklus viszont a PR-é marad.
+#
 # A base-ref forrása: AS_BASE_REF → origin/HEAD → `main`. A `conventions.md`
 # `## Merge stratégia` szekcióját SZÁNDÉKOSAN nem olvassuk: a neve projekt-nyelvű.
 resolve_base_ref() {
@@ -253,8 +257,43 @@ resolve_cycle() {
       fi
       printf '%s' "$found"; return 0 ;;
     0)
+      # A PR közben beolvadt (a HEAD a cél-ág őse, a különbség ezért üres): a ciklus a
+      # PR-é, nem a különbségé — az ág nevének `cycle-NN` száma, ha a `specs/` alatt
+      # pontosan egy ilyen számú mappa áll.
+      if git merge-base --is-ancestor HEAD "$base_ref" 2>/dev/null; then
+        local branch bnum dirs d dnum mcount
+        branch="${AS_HEAD_REF:-$(git branch --show-current 2>/dev/null || true)}"
+        branch="${branch#refs/heads/}"
+        bnum="$(printf '%s' "$branch" | sed -n 's/.*cycle-\([0-9][0-9]*\).*/\1/p')"
+        if [ -z "$bnum" ]; then
+          warn "$(ui_text cis_merged_no_num 'HIBA: a PR már beolvadt (a HEAD a(z) {base_ref} őse), és a(z) „{branch}” ág neve nem hordoz cycle-NN számot — a ciklus nem oldható fel.' base_ref="${base_ref}" branch="${branch}")"
+          warn "$(ui_text cis_merged_hint '      Add meg a ciklus mappáját a hívásban: .ci/ci-run-skill.sh <skill> specs/cycle-NN-<név>')"
+          return 2
+        fi
+        dirs=""
+        for d in specs/cycle-*/; do
+          [ -d "$d" ] || continue
+          d="${d%/}"
+          dnum="$(printf '%s' "${d#specs/}" | sed -n 's/^cycle-\([0-9][0-9]*\).*/\1/p')"
+          [ -n "$dnum" ] && [ "$((10#$dnum))" = "$((10#$bnum))" ] && dirs="${dirs}${d}
+"
+        done
+        mcount="$(printf '%s' "$dirs" | grep -c . || true)"
+        if [ "$mcount" = "1" ]; then
+          found="$(printf '%s' "$dirs" | head -1)"
+          warn "$(ui_text cis_merged_info 'a PR már beolvadt (a HEAD a(z) {base_ref} őse); a ciklus az ág nevéből: {cycle}' base_ref="${base_ref}" cycle="${found}")"
+          printf '%s' "$found"; return 0
+        fi
+        warn "$(ui_text cis_merged_ambiguous 'HIBA: a PR már beolvadt (a HEAD a(z) {base_ref} őse); az ág neve cycle-{bnum}-et mond, de a specs/ alatt {count} ilyen számú mappa áll — a ciklus nem egyértelmű.' base_ref="${base_ref}" bnum="${bnum}" count="${mcount}")"
+        printf '%s' "$dirs" | while IFS= read -r line; do [ -n "$line" ] && warn "        ${line}"; done
+        warn "$(ui_text cis_merged_hint '      Add meg a ciklus mappáját a hívásban: .ci/ci-run-skill.sh <skill> specs/cycle-NN-<név>')"
+        return 2
+      fi
       warn "$(ui_text cis_004 'HIBA: a(z) {base_ref}...HEAD diff egyetlen specs/cycle-*/ mappát sem érint.' base_ref="${base_ref}")"
-      warn "$(ui_text cis_005 '      Ez nem alespec-ciklus PR-je — a pipeline szűrőjének ki kellett volna zárnia.')"
+      warn "$(ui_text cis_005 '      Lehetséges okok:')"
+      warn "$(ui_text cis_005_not_cycle '        - a PR nem egy alespec-ciklus PR-je (a pipeline szűrője zárja ki, például a specs/cycle-*/ útvonalra);')"
+      warn "$(ui_text cis_005_base '        - a cél-ág rossz: {base} (AS_BASE_REF), és a ciklusmappa már abban is benne van;' base="${base}")"
+      warn "$(ui_text cis_005_no_folder '        - a PR ága még nem commitolt ciklusmappát.')"
       return 2 ;;
     *)
       warn "$(ui_text cis_006 'HIBA: a diff {count} ciklusmappát érint — EGY PR = EGY CIKLUS:' count="${count}")"
@@ -323,7 +362,7 @@ agent_command_for() {
       # megbízott checkoutban a projekt `.claude/settings.json`-ja figyelmen kívül
       # marad — a lista tehát a PARANCSBAN él. Szándékosan szűk: fájl-eszközök, a
       # keret scriptjei és a tesztek (`python3 …`), és csak a HELYI git-műveletek
-      # (a push, a pipa és a merge a pipeline-é, nem az ágensé). A projekt saját
+      # (a push és a pipa a pipeline-é, a merge az emberé, nem az ágensé). A projekt saját
       # teszt-parancsait az `AS_CI_ALLOWED_TOOLS` env var egészíti ki (vesszővel
       # elválasztva, pl. `Bash(npm test*),Bash(npx playwright*)`). Bezárt, eldobható
       # futtató környezet ajánlott (docs: centralized-ci.md).
@@ -451,7 +490,7 @@ agy_rules() {
       printf 'command(python %s/%s)\n' "$rel" "${s##*/}"
     done
   fi
-  # A helyi git-műveletek; a push, a merge és a pipa a pipeline-é. A `checkout --` és
+  # A helyi git-műveletek; a push és a pipa a pipeline-é, a merge az emberé. A `checkout --` és
   # az `rm --cached` szűk előtaggal: fájlt állít vissza, ill. vesz ki a követésből —
   # ágat nem vált, fájlt nem töröl (a validálás két biztonsági ága írja elő őket).
   for g in status diff log branch show show-ref grep rev-parse ls-files add commit \
@@ -707,12 +746,6 @@ run_gates() {
       [ "$skill" = "as-validate" ] && gargs+=(--require-test-review)
       "$PYTHON_BIN" "${SCRIPT_DIR}/validate-gate-check.py" "${gargs[@]}" || rc=1
       ;;
-    as-merge)
-      # A merge-kapu: a PR körének utolsó lezárt köre (kihagyáskor a `skipped.md`
-      # mutatóján át a helyi validálás utolsó köre) — nincs nyitott Must fix.
-      "$PYTHON_BIN" "${SCRIPT_DIR}/validate-gate-check.py" "$cycle" --review-only \
-        --folder pr-validate || rc=1
-      ;;
     as-create-pr)
       # A PR MEGLÉTE a bizonyíték. Ha nincs elérhető szolgáltató-CLI, ezt nem
       # tudjuk gépiesen eldönteni — ilyenkor emberi döntés kell, nem vaktában
@@ -880,6 +913,16 @@ main() {
     esac
     shift
   done
+  # A skill neve a ciklus feloldása és az ágens ELŐTT dől el: a CI nem futtat beolvasztó
+  # skillt (a beolvasztás a PR-en az emberé), és egy ismeretlen név se indítson fizetős
+  # ágenst, hogy utána a kapu utasítsa el.
+  case "$skill" in
+    as-validate|as-validate-quick-flow|as-create-pr) ;;
+    *)
+      warn "$(ui_text cis_x00 'HIBA: ismeretlen skill: '\''{skill}'\''' skill="${skill}")"
+      warn "$(ui_text cis_skills_hint '      A CI ezeket futtatja: as-validate · as-validate-quick-flow · as-create-pr. A PR beolvasztása nem az ágensé: a zöld pipa után a PR-t az ember olvasztja be.')"
+      exit 2 ;;
+  esac
   if [ -z "$cycle" ]; then
     cycle="$(resolve_cycle)" || exit 2
     log "$(ui_text cis_044 'ci-run-skill.sh — a ciklus a PR diffjéből feloldva: {cycle}' cycle="${cycle}")"
@@ -924,7 +967,9 @@ main() {
   QUESTIONS_BEFORE="$(questions_snapshot "$cycle")"
   local agent_rc=0
   # Az `AS_CI_RUN` jelzi a skill scriptjeinek, hogy CI-ben futnak (a
-  # `main-ahead-check.py` ilyenkor nem ellenőriz: a fő branch épp előtte jött be).
+  # `main-ahead-check.py` ilyenkor nem ellenőriz: a fő branch épp előtte jött be; a
+  # `phase-commit.py` a commit üzenetére ` [skip ci]`-t tesz, hogy a CI push-a ne
+  # indítson új PR-kört).
   if [ "$agent" = "antigravity" ]; then
     # A `stream-json` a CI-naplóba megy (lépésenként látszanak az eszköz-hívások), és
     # egy példánya a `result` kiértékeléséhez; a stderr a futás után jelenik meg.

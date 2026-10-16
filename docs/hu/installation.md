@@ -63,7 +63,7 @@ Részlegesen megadott flagek esetén a megadottakat használja, a többit intera
 
 ### A ciklusvég üzemmódja és a CI-ágens
 
-A `--sdd-mode` dönti el, hogyan zárul egy ciklus: **izoláltan** (minden a fejlesztő gépén fut) vagy **központosítottan** (a PR feladása után a kódreview és a merge a CI/CD-n). Központosított válasz esetén a telepítő létrehozza a projekt gyökerében a **`.ci/` mappát** a CI-belépőkkel, és a `--ci-agent` értékét **bedrótozza** beléjük. A választás a `conventions.md` `SDD mode` mezőjét is adja: a `/as-project-setup` nem kérdezi, hanem a `.ci/` mappából írja (van → `centralized`, nincs → `isolated`). Más üzemmódhoz újratelepítés kell, a másik `--sdd-mode`-dal.
+A `--sdd-mode` dönti el, hogyan zárul egy ciklus: **izoláltan** (minden a fejlesztő gépén fut) vagy **központosítottan** (a PR feladása után a kódreview és a validálás a CI/CD-n, a zöld pipáig — a PR-t az ember olvasztja be). Központosított válasz esetén a telepítő létrehozza a projekt gyökerében a **`.ci/` mappát** a CI-belépőkkel, és a `--ci-agent` értékét **bedrótozza** beléjük. A választás a `conventions.md` `SDD mode` mezőjét is adja: a `/as-project-setup` nem kérdezi, hanem a `.ci/` mappából írja (van → `centralized`, nincs → `isolated`). Más üzemmódhoz újratelepítés kell, a másik `--sdd-mode`-dal.
 
 ```bash
 ./install.sh --platform claude --path . --force \

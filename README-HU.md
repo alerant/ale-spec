@@ -104,7 +104,7 @@ A gyenge modelleket determinisztikus védőhálók tartják a sínen: szűkítet
 
 ### Teljes SDLC — két üzemmód, egyetlen határvonallal
 
-*Izolált SDD*: minden a fejlesztő gépén fut, a review-t és a visszaintegrálást is beleértve. *Központosított SDD*: a PR feladása indítja a CI/CD-t, és a **validálás (önjavító hurokkal) és a merge távoli gépen, gépi futtatásban** zajlik. A határvonal **egyetlen ponton** van: a PR feladásánál — előtte minden lépés azonos.
+*Izolált SDD*: minden a fejlesztő gépén fut, a review-t és a visszaintegrálást is beleértve. *Központosított SDD*: a PR feladása indítja a CI/CD-t, és a **validálás (önjavító hurokkal) távoli gépen, gépi futtatásban zajlik, a zöld pipáig — a PR beolvasztása az emberé**. A határvonal **egyetlen ponton** van: a PR feladásánál — előtte minden lépés azonos.
 
 ```mermaid
 flowchart LR
@@ -227,7 +227,7 @@ flowchart TD
 | **6. Implementáció** | A kód megírása a terv és a feladatlista alapján, a haladás vezetésével. | kód + kipipált feladatlista |
 | **7. Validálás és kódreview** | Gyors tesztek → statikus elemzés (Sonar + AI kódreview) → nehéz tesztek és regresszió (telepíthető projektnél a `package-smoke` is: elindul-e a megépített csomag a telepítési konfigurációval) → ha a ciklus a telepítést érinti, próba-telepítés (a projekt hookja egy próba-célba telepít, smoke-tesztel és lebont) → elfogadási kritériumok ellenőrzése. Hibánál önjavító hurok, rögzített leállási korlátokkal. A jóváhagyott spec vagy terv hibája nem visz vissza tervezési fázisba: a mechanikus hibát a validálás helyben javítja, a tartalmi hiányból jóváhagyott drift lesz. | validációs riport + kódreview |
 | **8. Dokumentáció-szinkron** | Az élő rendszerdokumentáció naprakészen tartása a ténylegesen megvalósult kódhoz: működésleírás, architektúra, changelog, komponens-leírások. | `docs-generated/` |
-| **9. Merge** | A visszaintegrálás. Izolált módban a fejlesztő gépén, egy lépésben (verzió-léptetés → deploy és dev-teszt, ha a deploy `ready`, bukásnál önjavító hurokkal → merge); központosított módban PR-nyitás (9a) → a PR köre (9b: validálás önjavító hurokkal → merge), a CI/CD-ben. | beolvasztott ág / PR + lezárt roadmap |
+| **9. Merge** | A visszaintegrálás. Izolált módban a fejlesztő gépén, egy lépésben (verzió-léptetés → deploy és dev-teszt, ha a deploy `ready`, bukásnál önjavító hurokkal → merge); központosított módban PR-nyitás (9a) → a PR köre (9b: validálás önjavító hurokkal → zöld pipa), a CI/CD-ben; a PR-t az ember olvasztja be. | beolvasztott ág / PR + lezárt roadmap |
 | *A merge után — a kereten kívül* | A PR-es ágon a valódi dev deploy és a dev-teszt integrált környezetben (PR nélkül ez a 9. lépés része), teszt-menedzsment, tagelés és kiadás: ezeket a **projekt CI/CD-je** végzi, az alespec nem ad hozzájuk skillt vagy scriptet ([Az Ale-spec SDLC](docs/hu/alespec-sdlc.md)). | — |
 
 A fázisok részletes leírása: [Teljes alespec flow](docs/hu/full-flow.md) · [Az önjavító hurkok](docs/hu/self-healing-loops.md) · [A részletes folyamatábra](docs/hu/process-diagram.md).

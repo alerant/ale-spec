@@ -19,7 +19,7 @@
 
 The framework has **two modes**, and the dividing line runs at a single point: **the submission of the PR**.
 
-On the **isolated** route everything runs on the developer's machine, all the way to the merge. On the **centralized** route the developer pushes the branch and opens the PR with the `/as-create-pr` phase — **and stops there**. The cycle is still open: the PR round and the merge close it. From there bringing in the main branch, the validation (with a fix loop) and the merge run **without a human**, on the CI/CD. On the **no-PR** branch there is no CI round: there the cycle closes with the deploy to the test environment and the dev test (`as-merge-deploy-test`) — this page describes the PR branch.
+On the **isolated** route everything runs on the developer's machine, all the way to the merge. On the **centralized** route the developer pushes the branch and opens the PR with the `/as-create-pr` phase — **and stops there**. The cycle is still open: the PR round and the merge close it. From there bringing in the main branch, the validation (with a fix loop), the evidence and the green check run **without a human**, on the CI/CD; after the green check **a human merges** the PR at the provider — the CI does not merge. On the **no-PR** branch there is no CI round: there the cycle closes with the deploy to the test environment and the dev test (`as-merge-deploy-test`) — this page describes the PR branch.
 
 What the two modes do **not** change: the `00`–`08` phases, the artifacts, the gate scripts and the evidence logic are identical. The centralized route is not a different process — it is **the same process running in a different place**.
 
@@ -58,7 +58,7 @@ flowchart TD
 
     subgraph PROV["<b>🔀 PROVIDER</b>"]
         P1{"the branch policy decides:<br/>is EVERY required check green?"}:::prov
-        P2(["merge"]):::out
+        P2(["a HUMAN merges it<br/><i>on the PR, after the green check</i>"]):::out
         P3(["WAITS — it does not proceed by itself"]):::out
         P1 -- "yes" --> P2
         P1 -- "no" --> P3
@@ -68,9 +68,9 @@ flowchart TD
     C5 --> PROV
 ```
 
-**The three lanes:** **local** — the developer machine, with phases `00`–`09a` · **CI/CD** — runs without a human, from the submission of the PR · **provider** — the branch policy, which states mergeability.
+**The three lanes:** **local** — the developer machine, with phases `00`–`09a` · **CI/CD** — runs without a human, from the submission of the PR · **provider** — the branch policy, which states mergeability, and where a human merges after the green check.
 
-**The point in three sentences.** The **validation** (the review in it) is the agent's job, because it takes judgement. Whether the round **proceeds** is decided by a deterministic gate, not by the agent. Whether the PR **may be merged** is decided by the provider's policy, not by the framework.
+**The point in three sentences.** The **validation** (the review in it) is the agent's job, because it takes judgement. Whether the round **proceeds** is decided by a deterministic gate, not by the agent. Whether the PR **may be merged** is decided by the provider's policy, and **the merge itself** by a human — not by the framework.
 
 That last one is not a matter of style. If `conventions.md` stated that "no human approval is needed" while the server required it, the chain would **fail at the last step in every single cycle** — at the most expensive point. So the framework does not decide on behalf of the policy: it **asks**.
 
@@ -105,7 +105,7 @@ The installer puts three scripts into the `.ci/` folder of the project; the pipe
 
 | script | what it does | who calls it |
 |---|---|---|
-| `ci-run-review-merge.sh` | the **entry point of the PR round**: from the PR to the merge, with every check, the evidence, the status check and the failure branch | the pipeline, on every PR event |
+| `ci-run-review-merge.sh` | the **entry point of the PR round**: from the PR to the green check, with every check, the evidence, the status check and the failure branch | the pipeline, on every PR event |
 | `ci-run-skill.sh` | the **adapter of one skill**: it runs a skill (in the PR round `as-validate`) with the agent wired in at installation, and takes the verdict from the deterministic gates, not from the agent | `ci-run-review-merge.sh` (the validation, the cycle resolution); the pipeline only for `--selftest` and `--resolve-cycle` |
 | `ci-status.sh` | the **machine status check** `alespec/review-and-test-runner` on a commit, through the provider's API | `ci-run-review-merge.sh` (idempotency, green check, failure branch); the pipeline's `always()` branch |
 
@@ -113,12 +113,12 @@ The call chain: the pipeline → `ci-run-review-merge.sh` → `ci-run-skill.sh` 
 
 ### How `ci-run-review-merge.sh` works inside
 
-The **single entry point** of the PR round. Its contract in one sentence: *starting from the PR it carries the cycle end through — bringing in the main branch, the validation with a fix loop, evidence, status check, merge — and wherever it stops it **notifies, leaves a trace, and stops**.*
+The **single entry point** of the PR round. Its contract in one sentence: *starting from the PR it carries the cycle end through — bringing in the main branch, the validation with a fix loop, evidence, status check, closing the roadmap — and wherever it stops it **notifies, leaves a trace, and stops**.* **It does not merge:** after the green check a human merges the PR at the provider.
 
 ```
 .ci/ci-run-review-merge.sh [--cycle <path>] [--dry-run] [--local]
 
-  exit 0 = green   (merged, OR every machine gate green and waiting for human approval)
+  exit 0 = green   (every machine gate green, the check is out — waiting for the merge)
   exit 1 = failure (the validation failed: the three fix attempts ran out, or on a
                     fork PR it failed without fixing — evidence on disk)
   exit 2 = a human decision is needed (a case that cannot be fixed: merge conflict,
@@ -134,7 +134,7 @@ The **single entry point** of the PR round. Its contract in one sentence: *start
 
 | switch | what it does | default | example |
 |---|---|---|---|
-| `--cycle <path>` | the folder of the cycle to close | resolved from the diff of the PR (`ci-run-skill.sh --resolve-cycle`: exactly one `specs/cycle-*/` folder may change) | `--cycle specs/cycle-07-login` |
+| `--cycle <path>` | the folder of the cycle to close | resolved from the diff of the PR (`ci-run-skill.sh --resolve-cycle`: exactly one `specs/cycle-*/` folder may change; on a merged PR from the `cycle-NN` number of the branch name) | `--cycle specs/cycle-07-login` |
 | `--dry-run` | runs the setup checks and every precondition, prints the plan and the current skip condition, then exits — no agent, no push, no status check | off | `--local --dry-run` |
 | `--local` | the same round from the developer's machine, with the machine's own `gh` and agent logins instead of the tokens (see the *Local mode* table under [Secrets](#secrets)) — and with two extra guards: a clean working tree and a branch that is not ahead of origin | off (the CI run) | `--local` |
 | `-h`, `--help` | prints the usage | — | exit `2` |
@@ -147,8 +147,8 @@ The **single entry point** of the PR round. Its contract in one sentence: *start
 | `AS_BASE_REF` | the target branch of the PR — the main branch brought in, the base of the cycle resolution | no | `origin/HEAD`, then `main` | `github.base_ref` · `System.PullRequest.TargetBranch` · the base branch of the PR from `gh pr view` |
 | `AS_HEAD_REF` | the source branch of the PR — the checkout, the evidence push, the status check | on a detached HEAD | the current branch | `github.head_ref` · `System.PullRequest.SourceBranch` · the current branch |
 | `AS_HEAD_SHA` | the source commit at the trigger — if the branch has moved on since, the run says so and evaluates the newer state | no | — | `github.event.pull_request.head.sha` · `System.PullRequest.SourceCommitId` · — |
-| `AS_PR_ID` | the number of the PR — the PR comment, the merge, the PR analysis of Sonar | **on Azure**, and for `Sonar mode in CI: remote` | on GitHub found by the pair of branches (`gh pr list`) | `github.event.pull_request.number` · `System.PullRequest.PullRequestId` · `gh pr list` |
-| `AS_PR_FROM_FORK` | `true` / `false` — a PR from a fork: the validation runs without fixing, no push, comment or merge | no | from the runner | the GitHub event file · `SYSTEM_PULLREQUEST_ISFORK` · `false` |
+| `AS_PR_ID` | the number of the PR — the PR comment, the PR analysis of Sonar | **on Azure**, and for `Sonar mode in CI: remote` | on GitHub found by the pair of branches (`gh pr list`) | `github.event.pull_request.number` · `System.PullRequest.PullRequestId` · `gh pr list` |
+| `AS_PR_FROM_FORK` | `true` / `false` — a PR from a fork: the validation runs without fixing, no push or comment | no | from the runner | the GitHub event file · `SYSTEM_PULLREQUEST_ISFORK` · `false` |
 | `AS_PROVIDER` | `github` / `azure` | no | from the runner: `TF_BUILD` → azure, `GITHUB_ACTIONS` → github, else `gh` + token → github | the runner · the runner · `github` if `gh` is installed |
 | *secrets* | | | | |
 | `GH_TOKEN` / `GITHUB_TOKEN`, `SYSTEM_ACCESSTOKEN`, the agent key (`ANTHROPIC_API_KEY` / `CLAUDE_CODE_OAUTH_TOKEN`, `CURSOR_API_KEY`, `GEMINI_API_KEY`), the variable named by `Notification secret (env var)`, `SONAR_TOKEN` | the provider, the agent, the notification, Sonar | by the provider and the agent | — | see the table of [Secrets](#secrets) and its *Local mode* table |
@@ -163,8 +163,7 @@ The **single entry point** of the PR round. Its contract in one sentence: *start
 | `AS_CONVENTIONS` | the path of `conventions.md` | no | `conventions.md` | — |
 | `AS_PYTHON` | the Python interpreter | no | `python3` | — |
 | `AS_VALIDATE_TIMEOUT` | the time limit of the whole validation, in seconds — keep the job timeout larger | no | `10800` (3 hours) | the `env:` block of the job |
-| `AS_MERGE_WAIT` | how long the merge step waits for the provider's mergeability, in seconds | no | `60` | — |
-| `AS_CI_GIT_NAME` · `AS_CI_GIT_EMAIL` | the author of the CI's commits (merge, evidence, roadmap) | no | `alespec CI` · `alespec-ci@users.noreply.github.com` | — |
+| `AS_CI_GIT_NAME` · `AS_CI_GIT_EMAIL` | the author of the CI's commits (merge, evidence, roadmap — all with `[skip ci]`) | no | `alespec CI` · `alespec-ci@users.noreply.github.com` | — |
 
 Two variables are set by the entry point itself, not by hand: `AS_SONAR_SCOPE` (`ci` in the CI, `cycle` under `--local` — the Sonar scripts know from it which field applies) and `AS_ENV_FROM_FILES` (which variable names came from the project's files). The secret store and the `--local` logins are not copied here: their tables are under [Secrets](#secrets). Where this reference and the header block of the script differ, the code decides.
 
@@ -175,14 +174,14 @@ Two variables are set by the entry point itself, not by hand: `AS_SONAR_SCOPE` (
 | workspace | taking over the pipeline's checkout (source branch, full history) |
 | installation | **the pipeline does it**, the script only checks |
 | preconditions | before the expensive step — **first** the format marker of `conventions.md` (`main-ahead-check.py --format-only`; an old or missing marker is `exit 2`, with the to-do: `/as-project-setup update` on the developer's machine, commit, push onto the PR branch), then the env vars (their **names**, never their values), the push probe, the notification probe, the list of static checks · the trial deploy hook: filled in / skeleton (a skeleton next to a `ready` trial deploy is `exit 2`) · a field of `## Review and merge` or of the notification that is not decided yet (`undecided`): the CI does not make up a value instead (no silent `no`), it stops — with the name of the field, a recommendation and the command to fill it in (`/as-project-setup review-and-merge` / `notification`) |
-| idempotency | if the green check is already out on the head SHA, jump straight to the merge step; it does not restart on a commit of the CI's own that has already failed |
-| bringing in the main branch | merging it into the cycle branch (`git merge`, not rebase: a rebase would need a force push); a conflict → `exit 2` |
+| idempotency | if the green check is already out on the head SHA, the round is done and waits for the merge (`exit 0`); it does not restart on a commit of the CI's own that has already failed |
+| bringing in the main branch | merging it into the cycle branch (`git merge`, not rebase: a rebase would need a force push), the merge commit with `[skip ci]`; a conflict → `exit 2` |
 | version bump | `version-bump.py` runs **before** the validation, so that the round measures what lands |
 | validation | the decision to skip, otherwise `ci-run-skill.sh as-validate --folder pr-validate` with a timeout and the write-scope gate; after a fix, the gate of the generated documentation · for a cycle that affects the deployment the full round runs a trial deploy with the project hook (`AS_CI_RUN=1`) |
-| evidence | commit + push to the source branch with `[skip ci]` |
+| evidence | commit + push to the source branch with `[skip ci]`; if the head commit to be pushed does not carry it (an agent committed around the framework's commit script), an empty `[skip ci]` commit is put on top before the push |
 | status check | the green check on the fresh head SHA |
 | closing the roadmap | the roadmap row gets `✅`, `cycle-status.md` is updated: commit + push to the source branch with `[skip ci]`, the green check goes out for the **new** head SHA too — the closing is part of the PR |
-| merge | mergeability and merge — **the provider** says |
+| the end of the round | `exit 0` with the green check — **no merge**: a human merges the PR at the provider, mergeability is stated by the branch policy |
 | failure branch | any stop: restoring the bump → evidence → red check → PR comment with the way to continue → notification → `exit 1` or `2` |
 | identifying the PR | `AS_PR_ID`, otherwise the pair of source and target branch |
 | accepted duplication | the order of the steps is also written down in the `09b-merge` skill (see [Limits and measured facts](#limits-and-measured-facts)) |
@@ -207,7 +206,7 @@ flowchart TD
     end
 
     subgraph MRG ["<b>② BRINGING IN THE MAIN BRANCH</b>"]
-        CE4["<b>CE4</b> · merge in<br/><i>git merge origin/main</i>"]:::step
+        CE4["<b>CE4</b> · merge in<br/><i>git merge origin/main · [skip ci]</i>"]:::step
         G4{"merge conflict?"}:::gate
         CE4B["<b>CE4/b</b> · version bump<br/><i>version-bump.py — VERSION + sync command</i>"]:::step
         CE4 --> G4
@@ -222,18 +221,16 @@ flowchart TD
     end
 
     subgraph CLS ["<b>④ CLOSING</b>"]
-        CE6["<b>CE6</b> · evidence<br/>commit + push to the PR branch"]:::step
+        CE6["<b>CE6</b> · evidence<br/>commit + push to the PR branch<br/><i>every CI commit [skip ci]</i>"]:::step
         CE7["<b>CE7</b> · CHECK written via the API<br/><i>ci-status.sh success</i>"]:::step
         CE7b["<b>CE7/b</b> · roadmap ✅<br/>commit + push + check on the new SHA"]:::step
-        CE8{"<b>CE8</b> · mergeable NOW?<br/><i>the provider decides · on a stop a PR comment, the check stays</i>"}:::gate
-        CE6 --> CE7 --> CE7b --> CE8
+        CE6 --> CE7 --> CE7b
     end
 
     FAIL["<b>CE-FAIL</b><br/>① restore the bump<br/>② evidence commit + push<br/>③ RED check · PR comment<br/>④ notify.py (Slack / Teams)"]:::fail
-    OK(["<b>exit 0</b><br/>merged"]):::out
-    WAIT(["<b>exit 0</b><br/>waiting for approval"]):::out
+    OK(["<b>exit 0</b><br/>the green check is out · merging the PR is up to a human"]):::out
     E12(["<b>exit 1</b> failure /<br/><b>exit 2</b> a human decision is needed"]):::out
-    SKIP(["jump to <b>CE8</b><br/><i>the round has already run</i>"]):::out
+    SKIP(["<b>exit 0</b><br/><i>the round has already run, the check is out</i>"]):::out
 
     START --> PREP
     CEPRE -- "missing" --> E2PRE(["<b>exit 2</b><br/>the agent does not start"]):::out
@@ -245,20 +242,20 @@ flowchart TD
     CE4B -. "failed sync → restored" .-> FAIL
     G5 -- "yes" --> CLS
     G5 -- "no: exhausted / not fixable" --> FAIL
-    CE8 -- "yes" --> OK
-    CE8 -- "no" --> WAIT
+    CE7b --> OK
     FAIL --> E12
 ```
 
-**The four stages:** **① setup** — it does nothing, it only checks · **② bringing in the main branch** — the merge, then the version bump (before the validation — so the round measures what lands) · **③ validation** — the only agent step, with a fix loop, or the skip · **④ closing** — evidence, status check, merge.
+**The four stages:** **① setup** — it does nothing, it only checks · **② bringing in the main branch** — the merge, then the version bump (before the validation — so the round measures what lands) · **③ validation** — the only agent step, with a fix loop, or the skip · **④ closing** — evidence, status check, closing the roadmap; merging the PR is up to a human.
 
 **What the diagram states** — these are the points of misunderstanding:
 
 - **the validation is the only agent step** — everything else is deterministic; the failure branch calls no agent either;
 - **the failure branch always leaves a trace AND notifies** — it does not just exit;
 - **the status check goes out AFTER the evidence commit** — evidence first, then the verdict;
-- **the merge step does not decide, it asks** — the provider says whether the PR is mergeable;
-- **"waiting for approval" is also `exit 0`** — every machine gate is green, there is no error;
+- **the CI does not merge** — the end of the round is the green check; a human merges the PR, the provider says whether it is mergeable;
+- **the green check is `exit 0`** — every machine gate is green, there is no error, the PR waits for the merge;
+- **every CI commit carries `[skip ci]`** (bringing in, the phase commit of the validating skill, the evidence, closing the roadmap) — GitHub looks at the message of the head commit of the PR, so the CI's own push does not start a new run without jobs; the loop is still broken by the idempotency. `[skip ci]` on the head commit skips **every** workflow of the repository, the project's own CI too;
 - **the setup does not do, it checks** — cloning and installing belong to the pipeline.
 
 #### Step by step
@@ -295,7 +292,7 @@ flowchart TD
     DRY{"--dry-run?"}:::gate
     PLAN(["the plan and the skip condition<br/><b>exit 0</b>"]):::out
     CE9{"<b>CE9</b> · ce9_state<br/><i>ci-status.sh --query on the head SHA</i>"}:::gate
-    CE4["<b>CE4</b> · ce4_merge_base<br/><i>git merge of the target branch · a roadmap conflict →<br/>roadmap-merge.py · another conflict → pr-round.py describe</i>"]:::step
+    CE4["<b>CE4</b> · ce4_merge_base<br/><i>git merge of the target branch with [skip ci] · a roadmap conflict →<br/>roadmap-merge.py · another conflict → pr-round.py describe</i>"]:::step
     CE4B["<b>CE4/b</b> · ce4b_version_bump<br/><i>version-bump.py</i>"]:::step
     subgraph VAL ["<b>CE5</b> · ce5_validate"]
         SKIP{"skip_decision<br/><i>pr-round.py skip</i>"}:::gate
@@ -308,16 +305,15 @@ flowchart TD
         VERD -- "yes" --> SCOPE
         SCOPE -- "yes" --> DOCS
     end
-    CE6["<b>CE6</b> · secrets-check.py · cycle-status.py --write ·<br/>push_evidence <i>(commit + push to the source branch)</i>"]:::step
+    CE6["<b>CE6</b> · secrets-check.py · cycle-status.py --write ·<br/>push_evidence <i>(commit + push to the source branch; an empty [skip ci] commit on a head without [skip ci])</i>"]:::step
     PUSHED{"pushed?"}:::gate
     MOVED{"has the source branch<br/>moved on meanwhile?"}:::gate
     NOTE["after a fix: pr_comment + notify info"]:::step
     CE7["<b>CE7</b> · ci-status.sh success --sha HEAD"]:::step
     CE7B["<b>CE7/b</b> · ce7b_close_roadmap<br/><i>roadmap-close.py · commit + push · ci-status.sh success</i>"]:::step
-    CE8{"<b>CE8</b> · ce8_merge<br/><i>conventions-check.py get merge-type · gh pr view: state and mergeability · AS_MERGE_WAIT ·<br/>gh pr merge --match-head-commit · stop: ce8_stop — PR comment + notification, the check stays · Azure: exit 2</i>"}:::gate
     FAIL["<b>CE-FAIL</b> · ce_fail<br/>version-bump.py --restore · the evidence pushed ·<br/>ci-status.sh failure · pr_comment · notify fail"]:::fail
     TERM["<b>on_term</b><br/><i>TERM or INT during the run</i>"]:::fail
-    E0(["<b>exit 0</b><br/>merged · waiting for approval · draft"]):::out
+    E0(["<b>exit 0</b> · ce_done<br/>the green check is out · merging the PR is up to a human"]):::out
     E1(["<b>exit 1</b>"]):::out
     E2(["<b>exit 2</b>"]):::out
     EF(["<b>exit 1 or 2</b>"]):::out
@@ -333,18 +329,15 @@ flowchart TD
     PREOK -- "yes" --> DRY
     DRY -- "yes" --> PLAN
     DRY -- "no" --> CE9
-    CE9 -- "success" --> CE8
+    CE9 -- "success" --> E0
     CE9 -- "failure on a commit of the CI" --> E1
     CE9 -- "none or pending" --> CE4 --> CE4B --> SKIP
     SKIP -- "yes: skipped.md" --> CE6
     DOCS -- "green or not needed" --> CE6
     CE6 --> PUSHED
-    PUSHED -- "yes" --> NOTE --> CE7 --> CE7B --> CE8
+    PUSHED -- "yes" --> NOTE --> CE7 --> CE7B --> E0
     PUSHED -- "no" --> MOVED
     MOVED -- "yes" --> E1
-    CE8 -- "merged · waiting · draft" --> E0
-    CE8 -- "closed · conflict · behind" --> E2
-    CE8 -- "the merge failed" --> E1
     CE4 -. "conflict" .-> FAIL
     CE4B -. "failed sync" .-> FAIL
     SKIP -. "cannot be measured" .-> FAIL
@@ -365,9 +358,9 @@ flowchart TD
 
 **The fix loop on the CI.** The validation step runs the same loop as on the developer's machine: after a failed round the fixer agent works from the work list of the round, and a fast round and then a full confirming round follow the fix. The stopping rule: **three fix attempts on one shared counter**. The counter is shared because the steps depend on each other in sequence — a test fix triggers a new review, a review fix re-runs the tests — so counting them separately would make no sense. When the three attempts run out, the script stops with `exit 1`. If the failure **cannot be fixed** (seven closed cases: a merge conflict when bringing in; an error in the run table or the environment; the fix would weaken the tested contract or write outside its permitted scope; the error is in the plan or the spec; the fixer agent left a question; the same error returns after two fixes; the failure does not belong to this cycle), the loop does not even begin to fix: `exit 2`, and the failure description names the case. **The classification runs before the exhaustion:** an open `Must fix` that is a content error (the `[spec-conflict: DoD-NN]` marking of the review, the fixer's escalation) goes to the route of the drift even after the three attempts are used up — the escalation and the question of the fixer come to the orchestrator, and the classification decides. **A content error of the plan or the spec in the PR round:** in the CI there is nobody to approve a drift, so the validation writes the drift proposal (`spec-drift-NN.md` / `plan-drift-NN.md`, `awaiting approval`, `Created by: pr-validate`), without incorporation, and stops for a human decision (`exit 2`, the failure description points at the proposal — `pr-round.py verdict` does not classify this as `EXHAUSTED` even if the three attempts are used up); after the approval the local `/as-validate` carries it through, and the PR round runs again. A mechanical error (a run cell, a typo) is fixed by the CI itself as well.
 
-**The tool allowlist of the CI agent.** In CI nobody approves shell commands, and in an untrusted checkout the project `.claude/settings.json` is ignored — so the allowlist lives **in the command** that `ci-run-skill.sh` builds for `claude-code`: file tools, `python3 …` (the scripts of the framework and the tests), and only the **local** git operations (`status`, `diff`, `log`, `show`, `add`, `commit`, `rev-parse`, `ls-files`). The push, the status check and the merge belong to the pipeline, not to the agent. The test commands of the project that are not `python3` (e.g. `npm test`) are added with the `AS_CI_ALLOWED_TOOLS` environment variable, comma-separated: `Bash(npm test*),Bash(npx playwright*)`. A closed, disposable runner is still the recommendation.
+**The tool allowlist of the CI agent.** In CI nobody approves shell commands, and in an untrusted checkout the project `.claude/settings.json` is ignored — so the allowlist lives **in the command** that `ci-run-skill.sh` builds for `claude-code`: file tools, `python3 …` (the scripts of the framework and the tests), and only the **local** git operations (`status`, `diff`, `log`, `show`, `add`, `commit`, `rev-parse`, `ls-files`). The push and the status check belong to the pipeline, the merge to a human — none of them to the agent. The test commands of the project that are not `python3` (e.g. `npm test`) are added with the `AS_CI_ALLOWED_TOOLS` environment variable, comma-separated: `Bash(npm test*),Bash(npx playwright*)`. A closed, disposable runner is still the recommendation.
 
-**The stop of the merge on the PR.** By the merge step the validation is green and the check is out — a re-run builds on this check and jumps straight to the merge. So a stop of the merge (no PR; the merge type of `conventions.md` is not an allowed value; the state of the PR cannot be queried; the PR is closed; it conflicts with the target branch; the target branch has moved ahead in the meantime; `gh pr merge` failed) **is not the route of the shared failure branch**: there is no red check, and the version bump is not restored either. Instead a **PR comment** (the reason, the exact step to continue, the address of the run) goes out, and the same as a **notification**; the exit code is unchanged. The way to continue per case: on a conflict, resolve the conflict on the source branch and push (a full round); for a target branch that moved ahead, an error of the PR state and a failed merge, re-run the job; for a closed PR, reopen it; for the merge type, fix `conventions.md` on the developer's machine (`/as-project-setup review-and-merge`) and push. The merge step takes the merge type from the shared reader (`conventions-check.py get merge-type` → `squash` · `merge commit` · `rebase`); a wrong value is already caught by the precondition probe, before the expensive step — this branch is only a safety net.
+**The end of the round is the green check — there is no merge.** After closing the roadmap the script closes with one line and `exit 0`: every machine gate is green, the check is out, a human merges the PR at the provider; a re-run building on this check is `exit 0` the same way. On the centralized path **the way** of the merge is chosen by a human on the PR (the merge button of the provider); the `Merge type` field of `conventions.md` belongs to the PR-less end of the cycle and to `/as-merge` (the PR path without a central CI) — the precondition probe of the CI still measures it, because the field is part of the project convention. If the PR is merged by hand during the round, the green of the round does not change, and the `antigravity` sample resolves the cycle before the round (on a merged PR `--resolve-cycle` also works from the branch name), so the evidence artifact is uploaded too.
 
 **The model and effort of the main agent — on every CI branch.** The installer burns them into `.ci/ci-run-skill.sh` from the `<platform>.ci_agent` entry (`model` + `effort`) of `prompts/models.json`, and the command of the agent gets them: `claude-code` → `--model <m> --effort <e>`, `copilot` → `--model <m> --reasoning-effort <e>`, `cursor` → `--model '<m>[effort=<e>]'`, `antigravity` → `--model <m>` (the thinking level is part of the identifier, for example `gemini-3.8-flash-medium`). The value is the CLI's own identifier, not the tier of the subagents; `@inherit` = no switch, the CLI default runs. With an invalid effort the installation stops with the name of the field. The "· model: …" line of the run log (and `--selftest` too) prints what runs; after a change a reinstall is needed. The defaults and their reasons: [Model selection](model-selection.md).
 
@@ -377,15 +370,15 @@ flowchart TD
 
 **After a fix.** If a fix happened in the round, the script puts up a **PR comment** and **notifies** the host of the cycle (the author of the PR) even on a green close: how many fix attempts it took, what was fixed, whether a test was modified, and where the evidence is. A green run without a fix sends no separate notification. The fix commit is on the PR branch while the local branch is behind, so **the developer runs `git pull` locally first**, before continuing. If the fix also touched the generated documentation (or an earlier `ds22` failure description is still open), `ds22-gate-check.py` runs before the check; on a failure a description addressed to phase `08` is written, and `exit 2`.
 
-**Idempotent and re-runnable.** If the green check is already out for the current head SHA, the script skips the steps from bringing in the main branch to the status check and goes straight to the merge. If the main branch is already merged in, bringing it in is an empty pass. If bringing it in **brought a new commit**, however, the validation **must re-run**, unless the skip conditions hold — a new merged state needs new evidence. On a commit of the CI's own that has already failed, the round does not restart (`exit 1`, a new push is needed): this breaks the pipeline-level infinite loop.
+**Idempotent and re-runnable.** If the green check is already out for the current head SHA, the script skips the steps from bringing in the main branch to the status check and closes with `exit 0` (the PR waits for the merge). If the main branch is already merged in, bringing it in is an empty pass. If bringing it in **brought a new commit**, however, the validation **must re-run**, unless the skip conditions hold — a new merged state needs new evidence. On a commit of the CI's own that has already failed, the round does not restart (`exit 1`, a new push is needed): this breaks the pipeline-level infinite loop.
 
-**What it does NOT do:** it does not clone or install, does not resolve merge conflicts, does not decide in place of the policy, does not open PRs, does not deploy or test after the merge, does not fix the generated documentation (a human drives it, with phase `08`), and **on a PR opened from a fork it does not fix, push or merge.**
+**What it does NOT do:** it does not clone or install, does not resolve merge conflicts, does not decide in place of the policy, does not open PRs, does not deploy or test after the merge, does not fix the generated documentation (a human drives it, with phase `08`), **does not merge** (after the green check a human merges the PR), and **on a PR opened from a fork it does not fix or push.**
 
-**A PR opened from a fork.** If the PR comes from another repository (a fork), the validation runs with **"may fix: no"**: the round goes as far as the diagnosis (review and tests), and on a failure no fix starts — the failure description is written instead (`exit 1`). There is no push, no PR comment and no merge. The fork state comes from the `AS_PR_FROM_FORK` env var, and without it is derived from the runner's environment (the GitHub event file, Azure `SYSTEM_PULLREQUEST_ISFORK`).
+**A PR opened from a fork.** If the PR comes from another repository (a fork), the validation runs with **"may fix: no"**: the round goes as far as the diagnosis (review and tests), and on a failure no fix starts — the failure description is written instead (`exit 1`). There is no push and no PR comment (there is no merge on any PR). The fork state comes from the `AS_PR_FROM_FORK` env var, and without it is derived from the runner's environment (the GitHub event file, Azure `SYSTEM_PULLREQUEST_ISFORK`).
 
 ### How `ci-run-skill.sh` works inside
 
-**The adapter of one skill.** `ci-run-review-merge.sh` calls it for the validation of the PR round (`as-validate`) and for the cycle resolution; the pipeline calls it directly for `--selftest` (the CI check of the installation) and `--resolve-cycle` (the evidence artifact of the sample pipeline). It builds the command of the agent wired in at installation, runs the skill without a human, and takes the verdict **from the deterministic gates** — the exit code of the agent is not a verdict.
+**The adapter of one skill.** `ci-run-review-merge.sh` calls it for the validation of the PR round (`as-validate`) and for the cycle resolution; the pipeline calls it directly for `--selftest` (the CI check of the installation) and `--resolve-cycle` (the evidence artifact of the sample pipeline — BEFORE the PR round, because the PR may be merged by hand during the round; on a merged PR the cycle comes from the branch name). It builds the command of the agent wired in at installation, runs the skill without a human, and takes the verdict **from the deterministic gates** — the exit code of the agent is not a verdict.
 
 ```
 .ci/ci-run-skill.sh <skill> [<cycle-path>] [--folder <folder>] [--no-fix]
@@ -404,11 +397,11 @@ flowchart TD
 
 | switch | what it does | default | example |
 |---|---|---|---|
-| `<skill>` | the skill to run: `as-validate` (by the type of the cycle `as-validate` or `as-validate-quick-flow`), `as-create-pr`, `as-merge` | — | `as-validate` |
+| `<skill>` | the skill to run: `as-validate` (by the type of the cycle `as-validate` or `as-validate-quick-flow`), `as-create-pr`; it accepts no other skill (for example `as-merge`) — `exit 2` before the cycle resolution and the agent: the CI does not merge | — | `as-validate` |
 | `<cycle-path>` | the folder of the cycle | resolved from the diff of the PR | `specs/cycle-07-login` |
 | `--folder <folder>` | the round folder of the validation (only with `as-validate`) — goes into the call as `round-folder:` in the prompt language of the installed skill | `validate` | `--folder pr-validate` |
 | `--no-fix` | the validation may not fix (a PR from a fork; only with `as-validate`) — goes into the call as `may-fix: no` | off | `--no-fix` |
-| `--resolve-cycle` | prints the cycle resolved from the diff of the PR: `origin/<target>...HEAD` has to touch exactly one `specs/cycle-*/` folder, and a `cycle-NN` in the branch name has to match it | — | exit `0` / `2` |
+| `--resolve-cycle` | prints the cycle resolved from the diff of the PR: `origin/<target>...HEAD` has to touch exactly one `specs/cycle-*/` folder, and a `cycle-NN` in the branch name has to match it; if the diff is empty and `HEAD` is an ancestor of the target branch (the PR was merged), from the `cycle-NN` number of the branch name (exactly one folder with this number under `specs/`), with an informational line on stderr; the real "no cycle" case lists the possible causes | — | exit `0` / `2` |
 | `--agent` | prints the name of the agent wired in | — | `claude-code` |
 | `--scripts-dir` | prints the folder of the gate scripts (that of the agent's own platform first) | — | `.claude/scripts` |
 | `--selftest` | the check of the CI branch: the agent wired in, its burned-in model and effort, its command and executable, the scripts folder and the gate scripts, and per agent the key (`cursor`), the version, the authentication, the permission mode and the writable `~/.gemini` (`antigravity`), the installed skills (`copilot`) | — | exit `0` / `2` |
@@ -425,7 +418,7 @@ flowchart TD
 | `ANTHROPIC_API_KEY` / `CLAUDE_CODE_OAUTH_TOKEN` · `CURSOR_API_KEY` · `GEMINI_API_KEY` | the key of the agent — read by the agent CLI (`GEMINI_API_KEY` also gets `modelProvider: gemini` into the runner's `settings.json`) | for the agent wired in | `antigravity`: the token file as a fallback | CI secrets · secret variables · the machine's login (see [Secrets](#secrets)) |
 | `AS_PROJECT_ROOT` · `AS_SCRIPTS_DIR` · `AS_CONVENTIONS` · `AS_PYTHON` · `AS_CI_GIT_NAME` · `AS_CI_GIT_EMAIL` | the shared overrides | no | as in the table of `ci-run-review-merge.sh` | — |
 
-The script sets `AS_CI_RUN=1` for the run of the agent itself (the scripts called by the skill know from it that the run is a CI run: the question = stop), and for `antigravity` `AGY_CLI_DISABLE_AUTO_UPDATE=true`; neither is set by hand. The agent itself, its model and its permission mode are not variables: the installer wires them in (`--ci-agent`, `--ci-agent-permissions`); the `CI agent command` field of `conventions.md` overrides only the command template.
+The script sets `AS_CI_RUN=1` for the run of the agent itself (the scripts called by the skill know from it that the run is a CI run: the question = stop, and the message of the phase commit gets `[skip ci]`), and for `antigravity` `AGY_CLI_DISABLE_AUTO_UPDATE=true`; neither is set by hand. The agent itself, its model and its permission mode are not variables: the installer wires them in (`--ci-agent`, `--ci-agent-permissions`); the `CI agent command` field of `conventions.md` overrides only the command template.
 
 #### Step by step
 
@@ -439,11 +432,11 @@ flowchart TD
 
     MODE{"<b>main</b> · the first argument"}:::gate
     ST["<b>selftest</b><br/><i>agent · command · executable · scripts folder ·<br/>gate scripts · the agent's own checks</i>"]:::step
-    RC["<b>resolve_cycle</b><br/><i>AS_BASE_REF → origin/HEAD · git diff BASE...HEAD ·<br/>exactly one specs/cycle-*/ · cross-check with AS_HEAD_REF</i>"]:::step
+    RC["<b>resolve_cycle</b><br/><i>AS_BASE_REF → origin/HEAD · git diff BASE...HEAD ·<br/>exactly one specs/cycle-*/ · cross-check with AS_HEAD_REF ·<br/>an empty diff + a merged PR → the cycle-NN of the branch name</i>"]:::step
     INFO["<b>--agent · --scripts-dir</b><br/><i>prints the value</i>"]:::step
-    PARSE["<b>the arguments of the skill</b><br/><i>cycle path · --folder · --no-fix</i>"]:::step
+    PARSE["<b>the arguments of the skill</b><br/><i>cycle path · --folder · --no-fix ·<br/>the skill name: as-validate · as-validate-quick-flow · as-create-pr</i>"]:::step
     CYC{"cycle path given?"}:::gate
-    CYCR["<b>resolve_cycle</b> from the diff of the PR"]:::step
+    CYCR["<b>resolve_cycle</b> from the diff of the PR<br/><i>on a merged PR from the branch name</i>"]:::step
     SKILL["<b>the skill</b><br/><i>as-validate → plan.md: as-validate · spec-plan.md: as-validate-quick-flow ·<br/>validate_params: round-folder, may-fix: no</i>"]:::step
     AG["<b>ci_agent · agent_command_for</b><br/><i>the agent wired in at installation · the CI agent command override ·<br/>the model + effort (models.json ci_agent) · claude-code: the allowlist + AS_CI_ALLOWED_TOOLS</i>"]:::step
     AGY{"antigravity?"}:::gate
@@ -457,12 +450,10 @@ flowchart TD
         G1{"an open or new question<br/>in *-questions.md?"}:::gate
         G2{"which skill?"}:::gate
         GV["<b>as-validate</b><br/><i>pr-round.py verdict (1 → exit 1, else → exit 2) ·<br/>validate-gate-check.py --folder --require-review</i>"]:::gate
-        GM["<b>as-merge</b><br/><i>validate-gate-check.py --review-only --folder pr-validate</i>"]:::gate
         GP["<b>as-create-pr</b><br/><i>gh pr view · glab mr view</i>"]:::gate
         G0 -- "yes" --> G1
         G1 -- "no" --> G2
         G2 --> GV
-        G2 --> GM
         G2 --> GP
     end
     E0(["<b>exit 0</b>"]):::out
@@ -476,6 +467,7 @@ flowchart TD
     MODE -- "-h · nothing" --> E2
     MODE -- "a skill" --> PARSE --> CYC
     PARSE -- "unknown switch" --> E2
+    PARSE -- "unknown skill (as-merge too)" --> E2
     CYC -- "yes" --> SKILL
     CYC -- "no" --> CYCR --> SKILL
     CYCR -- "zero or several cycles" --> E2
@@ -493,11 +485,10 @@ flowchart TD
     GV -- "green" --> E0
     GV -- "failed" --> E1
     GV -- "a human decision" --> E2
-    GM -- "green / red" --> E0
     GP -- "the PR exists / not" --> E0
 ```
 
-The diagram draws the gates of `as-merge` and `as-create-pr` with one arrow: green → `exit 0`, a failed gate → `exit 1`, a missing `gh` / `glab` → `exit 2`. For the agents other than `antigravity` the agent-evaluation step is skipped (the arrow goes straight to the gates).
+The diagram draws the gate of `as-create-pr` with one arrow: green → `exit 0`, a failed gate → `exit 1`, a missing `gh` / `glab` → `exit 2`. The script checks the skill name **before** the cycle resolution and the agent: the CI runs no merging skill, and an unknown name does not start a paid agent. For the agents other than `antigravity` the agent-evaluation step is skipped (the arrow goes straight to the gates).
 
 ### How `ci-status.sh` works inside
 
@@ -671,7 +662,7 @@ The service principal / managed identity route was **deliberately rejected**: Az
 
 | secret | what it is for | who reads it | the name |
 |---|---|---|---|
-| provider token | git push · writing the status · mergeability + merge | the CI entry point | **fixed**: GitHub `GH_TOKEN` · Azure `SYSTEM_ACCESSTOKEN` |
+| provider token | git push · writing the status · PR comment | the CI entry point | **fixed**: GitHub `GH_TOKEN` · Azure `SYSTEM_ACCESSTOKEN` |
 | agent API key | the validation (review, fixing) | the agent CLI itself | **fixed**: `ANTHROPIC_API_KEY` · `CURSOR_API_KEY` · `GEMINI_API_KEY` (the `antigravity` branch, see below) · … |
 | Sonar | the static layer | `static-checks.py`, `sonar-gate.py` | **fixed**: `SONAR_TOKEN` — a secret only in `remote` mode. On the developer's machine (`Sonar mode in cycle: remote`) the address (`SONAR_HOST`, `SONAR_PORT`, `SONAR_SCHEME`) and `SONAR_PROJECT_KEY` are **not secrets**, they stand in the tracked `.alespec-env/sonar.env` (the `SONAR_HOST_URL` env var overrides them); in the central CI (`Sonar mode in CI: remote`) all four come **only from the environment of the job** — `SONAR_HOST_URL`, `SONAR_PROJECT_KEY`, `SONAR_ORGANIZATION` as CI variables, `SONAR_TOKEN` as a CI secret (see [Sonar in the central CI](#sonar-in-the-central-ci) below); in `local` mode no token is needed |
 | notification (Slack / Teams webhook) | the failure branch and the close after a fix | `notify.py` | **configurable**: the `Notification secret (env var)` field gives its NAME |
@@ -703,8 +694,8 @@ The service principal / managed identity route was **deliberately rejected**: Az
 
 **The security of the agent running in the CI.** The agent reads the content of the PR and runs shell commands in an environment full of secrets — this is the largest risk of the round.
 
-- **The fix loop starts only on a PR from the same repository.** On a PR opened from a fork the validation runs without fixing (see the *PR opened from a fork* paragraph under [How `ci-run-review-merge.sh` works inside](#how-ci-run-review-mergesh-works-inside) above): no push, no comment, no merge.
-- **The token runs with the narrowest rights.** On GitHub the example pipeline asks for `contents: write` (pushing the evidence and the fix), `statuses: write` (the check) and `pull-requests: write` (the comment and the merge), nothing else. On Azure: `Contribute` and `Contribute to pull requests` (see [What has to be set up at the provider](#what-has-to-be-set-up-at-the-provider)).
+- **The fix loop starts only on a PR from the same repository.** On a PR opened from a fork the validation runs without fixing (see the *PR opened from a fork* paragraph under [How `ci-run-review-merge.sh` works inside](#how-ci-run-review-mergesh-works-inside) above): no push and no comment.
+- **The token runs with the narrowest rights.** On GitHub the example pipeline asks for `contents: write` (pushing the evidence and the fix), `statuses: write` (the check) and `pull-requests: write` (the comment), nothing else. On Azure: `Contribute` and `Contribute to pull requests` (see [What has to be set up at the provider](#what-has-to-be-set-up-at-the-provider)).
 - **Recommendation: a closed, disposable runner environment.** A container or single-use runner whose network is open only to the necessary endpoints (the provider, the agent's API, Sonar, the notification) and which has no access to anything outside the workspace. That way the damage of a misfired agent run stays on the runner.
 - **The remaining risk, stated plainly:** the agent sees the secrets of the job, and the text of the PR (a comment, the content of a file) can smuggle instructions to it. The write-scope gate and the contract guard protect the content of the **repository**, not the secrets. This is why we recommend the loop for repositories with trusted contributors.
 
@@ -730,7 +721,7 @@ The service principal / managed identity route was **deliberately rejected**: Az
 
 ## The pipeline templates
 
-> **The templates are files in the framework repository**, in the [`examples/CI-integration/`](../../examples/CI-integration/README.md) folder: [`github-pr-round.example.yml`](../../examples/CI-integration/github/github-pr-round.example.yml) (the PR round with the `claude-code` agent), [`github-pr-round-antigravity.example.yml`](../../examples/CI-integration/github/github-pr-round-antigravity.example.yml) (the same with the `antigravity` agent — the full round has run with it) and [`github-test-management.example.yml`](../../examples/CI-integration/github/github-test-management.example.yml) (a test-management upload outside the cycle); the [README](../../examples/CI-integration/github/README.md) of the folder lists the secrets and variables to set. The Azure Pipelines variant is 🚧 **under development** (because the merge step is not done there) — only among the [Run examples](#run-examples) below. The installer writes **no** pipeline file into the project: the pipeline file is **owned by the project** — copy the sample into `.github/workflows/` by hand and edit it as your own.
+> **The templates are files in the framework repository**, in the [`examples/CI-integration/`](../../examples/CI-integration/README.md) folder: [`github-pr-round.example.yml`](../../examples/CI-integration/github/github-pr-round.example.yml) (the PR round with the `claude-code` agent), [`github-pr-round-antigravity.example.yml`](../../examples/CI-integration/github/github-pr-round-antigravity.example.yml) (the same with the `antigravity` agent — the full round has run with it) and [`github-test-management.example.yml`](../../examples/CI-integration/github/github-test-management.example.yml) (a test-management upload outside the cycle); the [README](../../examples/CI-integration/github/README.md) of the folder lists the secrets and variables to set. The Azure Pipelines variant is 🚧 **under development** (because the PR handling — the check and the comment — has not run against a real Azure organization yet) — only among the [Run examples](#run-examples) below. The installer writes **no** pipeline file into the project: the pipeline file is **owned by the project** — copy the sample into `.github/workflows/` by hand and edit it as your own.
 
 The pipeline itself is **short**, because all the orchestration lives in the `.ci/` entry point. It shrinks to four steps:
 
@@ -801,7 +792,7 @@ export AS_PROVIDER=github
 export AS_BASE_REF=main                         # the target branch of the PR
 export AS_HEAD_REF=feature/cycle-05-demo        # the source branch of the PR
 export AS_HEAD_SHA=<the source commit of the PR>
-export GH_TOKEN=<the provider token>            # push · check · merge
+export GH_TOKEN=<the provider token>            # push · check · PR comment
 export ANTHROPIC_API_KEY=<the agent key>        # the CE5 validation
 bash .ci/ci-run-review-merge.sh
 ```
@@ -829,11 +820,11 @@ bash .ci/ci-run-review-merge.sh --dry-run
   cycle: specs/cycle-05-demo · source branch: feature/cycle-05-demo · target branch: main · provider: github
   the condition of the skip now: …
   CE9 → CE4 merge origin/main → CE4/b version bump → CE5 as-validate (pr-validate/,
-      can be skipped if the local PASS is for the same code) → CE6 evidence push → CE7 check → CE7/b closing the roadmap → CE8 merge
+      can be skipped if the local PASS is for the same code) → CE6 evidence push → CE7 check → CE7/b closing the roadmap (merging the PR is up to a human)
   ✓ every precondition is present — exit 0
 ```
 
-With a missing token the same stops with `exit 2`, naming the **variable** and the steps that need it — the status check and the merge ([Troubleshooting](troubleshooting.md#glossary) lists the step identifiers seen in the CI log).
+With a missing token the same stops with `exit 2`, naming the **variable** and the steps that need it — the status check and the PR comment ([Troubleshooting](troubleshooting.md#glossary) lists the step identifiers seen in the CI log).
 
 **5. With Sonar (`remote`)** — the command of the Sonar analysis stands in the list "Static and security checks" of `conventions.md`, and the scanner can be called from the pipeline's image; the address of the server is in `.alespec-env/sonar.env` (or the `SONAR_HOST_URL` env var), the entry point asks the API for the Quality Gate, for which the token is **mandatory** (otherwise `exit 2`):
 
@@ -846,14 +837,13 @@ bash .ci/ci-run-review-merge.sh
 
 ```bash
 export AS_VALIDATE_TIMEOUT=6300        # the timeout of the whole CE5 validation, s (default: 10800)
-export AS_MERGE_WAIT=120               # the grace period of CE8, s (default: 60)
 export AS_PR_FROM_FORK=false           # true on a fork PR: runs without fixing
 export AS_CI_GIT_NAME='alespec CI'     # the author of the CI's commits
 export AS_CI_GIT_EMAIL='ci@example.com'
 bash .ci/ci-run-review-merge.sh
 ```
 
-**7. The Azure DevOps variant** — 🚧 **under development**: the merge step is not done here, after a green round it is `exit 2`:
+**7. The Azure DevOps variant** — 🚧 **under development**: the PR handling (the PR Status check and the comment) has not run against a real Azure organization yet:
 
 ```bash
 export AS_PROVIDER=azure
@@ -873,7 +863,7 @@ bash .ci/ci-status.sh --query --sha "$AS_HEAD_SHA"     # success · failure · p
 
 ```bash
 bash .ci/ci-run-skill.sh as-validate specs/cycle-05-demo --folder pr-validate   # one skill, with the verdict of the gates
-bash .ci/ci-run-skill.sh --resolve-cycle                 # only the cycle resolved from the PR diff
+bash .ci/ci-run-skill.sh --resolve-cycle                 # only the resolved cycle (on a merged PR from the branch name)
 bash .ci/ci-run-skill.sh --selftest                      # a trial of the wired-in agent (00 runs it too)
 ```
 
@@ -972,7 +962,7 @@ ci-run-review-merge.sh — /…/proj (local mode)
   ✓ every precondition is present — exit 0
 ```
 
-The **full round** the same way, without `--dry-run` — ⚠ this **really** validates, pushes, puts up the status check and **merges the PR**. For a demo, use a throwaway repo or cycle branch:
+The **full round** the same way, without `--dry-run` — ⚠ this **really** validates, pushes, puts up the status check and closes the roadmap — it will not merge, you merge the PR afterwards. For a demo, use a throwaway repo or cycle branch:
 
 ```bash
 bash .ci/ci-run-review-merge.sh --local
@@ -1013,7 +1003,7 @@ bash .ci/ci-run-review-merge.sh --local --dry-run
 
 If a `remote` server pointing to the local machine is not running, the validation does not start it by itself, it asks. **Good to know:** in `local` mode a base scan runs before the first analysis, so the gate of "new code" measures from the first round; on an SELinux machine the volume of the scanner is `":/usr/src:z"`; `sonar-gate.py` waits for the background processing of the server before it queries the Quality Gate.
 
-**14. The exit codes in the pipeline** — `0` merged or waiting for approval · `1` failure (the three fix attempts ran out, or on a fork PR it failed without fixing; the evidence is up, the red check is out, the notification went) · `2` a human decision is needed (conflict, missing plan, a drift proposal, an open `*-questions.md`, a missing precondition):
+**14. The exit codes in the pipeline** — `0` every machine gate is green, the check is out, the PR waits for the merge · `1` failure (the three fix attempts ran out, or on a fork PR it failed without fixing; the evidence is up, the red check is out, the notification went) · `2` a human decision is needed (conflict, missing plan, a drift proposal, an open `*-questions.md`, a missing precondition):
 
 ```bash
 set +e
@@ -1021,7 +1011,7 @@ bash .ci/ci-run-review-merge.sh
 rc=$?
 set -e
 case "$rc" in
-  0) echo "merged, or every machine gate is green and it waits for human approval" ;;
+  0) echo "every machine gate is green — a human merges the PR" ;;
   1) echo "failure — the evidence is on the PR branch, the report in the cycle's test-report/ folder"; exit 1 ;;
   2) echo "a human decision is needed — see the job log and the cycle's *-questions.md files"; exit 1 ;;
   *) echo "unexpected exit code: $rc"; exit 1 ;;
@@ -1035,7 +1025,7 @@ esac
         with:
           distribution: temurin
           java-version: '21'
-      # … then the "Bring in the main branch, validate, merge" step — CE4/b runs inside it
+      # … then the "Bring in the main branch, validate, check" step — CE4/b runs inside it
 ```
 
 On a failed sync the bump is restored, the validation and the merge do not run, and the failure branch carries the evidence, the red check and the notification. **Tagging and the release** belong to the project's CI/CD, after the merge, outside the framework.
@@ -1075,8 +1065,6 @@ Wherever the round stops — a merge conflict when bringing in, an exhausted or 
 
 **If `conventions.md` is missing**, the installation check does not report an installation error: the file is written by the project setup (`/as-project-setup`) and must be committed on the source branch of the PR — the installer does not create it. For a missing `.ci/` file or script, the message points to the installation command of the run examples above. If `conventions.md` has no Sonar section, the precondition check says so in a warning line (the Sonar layer is skipped, the project setup adds it) and does not stop.
 
-**The stop of the merge is another route:** the validation is already green there, so there is no red check and no restoring of the bump — only the PR comment with the way to continue and the notification (see *The stop of the merge on the PR*).
-
 **On a merge conflict the framework does not guess:** `exit 2` and a question. This rule is not CI-specific, it is merely most important here.
 
 **The notification is the ONLY feedback on the centralized route** when there is no human in front of the screen. If it fails silently, **nobody knows** about the failed cycle. This is why a missing env var is a speaking error rather than a silent skip, and why `00-project-setup` tries the channel out when the project starts.
@@ -1087,7 +1075,7 @@ Wherever the round stops — a merge conflict when bringing in, an exhausted or 
 
 ## Limits and measured facts
 
-**The Antigravity CI branch — the measured behavior of the `agy` CLI** (2026-10-06–10, `agy` 1.3.0–1.3.3). `agy -p` runs without a display, a TTY and stdin, the slash command and the skill expand, the subagents start from the installed `agent.md`. Its exit code is not a verdict here either, and the CI branch evaluates the closing `result` event **regardless of the exit code**: a tool call skipped for lack of permission shows, next to `exit 0` and `"status":"SUCCESS"`, only in the `denied_actions` array → **stop** (`exit 2`), the gates do not run, because they do not always notice the skipped step; `"status":"ERROR"` — it has come with `exit 0` too, once after finished, green work with a closing `503` — → **warning**, then the gates decide; a provider error during the run (`402`, `429`, `503`) is `exit 3` and an `AGY_ERROR` line on stderr, with a `retryable` field → also a warning; a missing `result` → stop. A prefix rule does not allow redirection into a file (`>`, heredoc), it does allow redirection to `/dev/null` and `2>&1`; `command(*)` and `"toolPermission": "always-proceed"` allow everything. **Run time:** one full `as-validate` on a small Python project ~17–28 minutes (with Pro and Flash models; ~0.6–0.9 million input tokens and 5–11 million cache reads). **A real PR round (2026-10-15, `gemini-3.1-pro-high`):** the validation took 50 minutes — 97 model responses, of them 9 slow ones (85–313 s) together ~34 minutes, the tool calls together ~21 s. The run time is the number of model rounds × the response time, so the default of the main CI agent today is **`gemini-3.8-flash-medium`**; Pro can be chosen in `models.json` (see [Model selection](model-selection.md)). **Measured in GitHub Actions (2026-10-10, on the PR of a quick-flow cycle, with a paid key, `gemini-3.1-pro-high`):** in `skip` mode the full round went through — validation (the `as-reviewer` subagent from its `agent.md`), gates, evidence, status check, roadmap closing, merge; in `rules` mode the chain worked the same way, but in every run the model used some shell form outside the list (command substitution, redirection into a file), and the round stopped on `denied_actions` — today the `rules` mode is a strict mode that "may stop". The runner has no git identity: the author of the agent's commits is given by `ci-run-skill.sh` (`AS_CI_GIT_NAME` / `AS_CI_GIT_EMAIL`, like that of `ci-run-review-merge.sh`). The IDE binary (`antigravity chat`) opens a GUI session and cannot be used in CI — the earlier "no headless mode" measurement concerned that. The details: [Agent-specific integration](platform-integration.md).
+**The Antigravity CI branch — the measured behavior of the `agy` CLI** (2026-10-06–10, `agy` 1.3.0–1.3.3). `agy -p` runs without a display, a TTY and stdin, the slash command and the skill expand, the subagents start from the installed `agent.md`. Its exit code is not a verdict here either, and the CI branch evaluates the closing `result` event **regardless of the exit code**: a tool call skipped for lack of permission shows, next to `exit 0` and `"status":"SUCCESS"`, only in the `denied_actions` array → **stop** (`exit 2`), the gates do not run, because they do not always notice the skipped step; `"status":"ERROR"` — it has come with `exit 0` too, once after finished, green work with a closing `503` — → **warning**, then the gates decide; a provider error during the run (`402`, `429`, `503`) is `exit 3` and an `AGY_ERROR` line on stderr, with a `retryable` field → also a warning; a missing `result` → stop. A prefix rule does not allow redirection into a file (`>`, heredoc), it does allow redirection to `/dev/null` and `2>&1`; `command(*)` and `"toolPermission": "always-proceed"` allow everything. **Run time:** one full `as-validate` on a small Python project ~17–28 minutes (with Pro and Flash models; ~0.6–0.9 million input tokens and 5–11 million cache reads). **A real PR round (2026-10-15, `gemini-3.1-pro-high`):** the validation took 50 minutes — 97 model responses, of them 9 slow ones (85–313 s) together ~34 minutes, the tool calls together ~21 s. The run time is the number of model rounds × the response time, so the default of the main CI agent today is **`gemini-3.8-flash-medium`**; Pro can be chosen in `models.json` (see [Model selection](model-selection.md)). **Measured in GitHub Actions (2026-10-10, on the PR of a quick-flow cycle, with a paid key, `gemini-3.1-pro-high`):** in `skip` mode the full round went through — validation (the `as-reviewer` subagent from its `agent.md`), gates, evidence, status check, roadmap closing and (back then) the merge; in `rules` mode the chain worked the same way, but in every run the model used some shell form outside the list (command substitution, redirection into a file), and the round stopped on `denied_actions` — today the `rules` mode is a strict mode that "may stop". The runner has no git identity: the author of the agent's commits is given by `ci-run-skill.sh` (`AS_CI_GIT_NAME` / `AS_CI_GIT_EMAIL`, like that of `ci-run-review-merge.sh`). The IDE binary (`antigravity chat`) opens a GUI session and cannot be used in CI — the earlier "no headless mode" measurement concerned that. The details: [Agent-specific integration](platform-integration.md).
 
 **Azure DevOps is `under development`.** What **will be** ready: the pipeline template, the status writing and the plan for the mergeability question, the recipe for the machine identity. What is **not**: opening the PR in `09a` and merging in `09b` — that is, on the Azure branch the chain **stalls at `09a`**. This is why we do not simply write "CI/CD ready: GitHub and Azure DevOps": the reader would take it to mean that their Azure project runs through, and it would stop at the worst possible place — after they had already completed phases `00`–`08`.
 

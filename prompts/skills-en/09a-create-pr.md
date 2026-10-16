@@ -37,7 +37,7 @@ This is the **first step of the end of the cycle on the two-step (PR) path**: **
 
 > **Why two skills and not one interrupted phase.** Once the PR appears, **external actors** have a say in the process (the PR approver, the CI/CD). The skill boundary is the best interruption tolerance (principle 13): the trace left on disk is the **phase boundary** itself, not a marker — the agent after a `/clear` knows where things stand from which skill is called next.
 
-> **The topology is decided by the presence of a PR, not by the mode.** This chain is the same in **isolated** SDD too if there is a PR submission — the only difference is whether `as-merge` runs on the developer's machine or on the CI/CD.
+> **The topology is decided by the presence of a PR, not by the mode.** This chain is the same in **isolated** SDD too if there is a PR submission — the only difference is that on the isolated path the developer runs the PR round on their machine with `as-merge`, on the centralized path the CI does it, without merging.
 
 ---
 
@@ -120,7 +120,7 @@ On a conflict the *Handling a merge conflict* rules of `as-merge-deploy-test` ap
    - **GitHub:** `gh pr create --base <target> --head feature/cycle-NN-<cycle-name> --title "cycle-NN: <title>" --body-file specs/cycle-NN-<cycle-name>/test-report/validate/round-NN/code-review.md`
    - **GitLab:** `glab mr create --target-branch <target> --title "cycle-NN: <title>" --description "$(cat specs/cycle-NN-<cycle-name>/test-report/validate/round-NN/code-review.md)"`
    - **Bitbucket:** according to the access command of `conventions.md`, over the REST API or the CLI.
-3. **Do NOT merge the PR**, and do **not** switch to the main branch — the merge is the job of `as-merge`, and accepting the PR is a human decision.
+3. **Do NOT merge the PR**, and do **not** switch to the main branch — on the isolated path the merge is the job of `as-merge`, on the centralized path it is up to a human on the PR; accepting the PR is a human decision on both paths.
 
 > **A non-interactive (CI) run:** if the skill would want to ask something in this mode (a missing target branch, an ambiguous provider configuration), **the question = STOP**: write the question into `specs/cycle-NN-<cycle-name>/create-pr-questions.md`, send a notification (`notify.py`), and the adapter returns with `exit 2`. Do not invent an answer.
 

@@ -39,7 +39,7 @@ This is the **second and last step of the end of the cycle on the PR path**: 9a-
 
 > **The PR round is a formal gate, not the primary quality gate.** If the cycle branch was in sync with the fresh main branch before the local validation, the PR round finds nothing new — which is why it may be skipped in that case (2/a). If it fixes something nevertheless, the local validation was incomplete.
 
-> **The place of the confirmation.** In isolated mode the user confirms before the merge (RD8). **In centralized mode the approval of the PR takes it over** — that is a human decision too, and **it leaves a trace at the provider**. Mergeability is stated by the policy of the provider; this skill only asks for it (step 3). _A recommendation for the branch policy:_ two required approvals, one from a Tester and one from a Developer, and "dismiss old approvals on a new commit" (on GitHub: *Dismiss stale pull request approvals*) — so that an approval given before the fix commit of the CI does not count.
+> **The place of the confirmation.** In isolated mode the user confirms before the merge (RD8). **In centralized mode the CI does not run this skill:** the CI does the PR round without merging, and after the green check a human merges the PR at the provider — that is a human decision too, and **it leaves a trace at the provider**. `/as-merge` is the path of PR-based projects without a central CI. Mergeability is stated by the policy of the provider; this skill only asks for it (step 3). _A recommendation for the branch policy:_ two required approvals, one from a Tester and one from a Developer, and "dismiss old approvals on a new commit" (on GitHub: *Dismiss stale pull request approvals*) — so that an approval given before the fix commit of the CI does not count.
 
 ---
 
@@ -62,7 +62,7 @@ This is the **second and last step of the end of the cycle on the PR path**: 9a-
 3. **Mergeability** — according to the policy of the provider.
 4. **The merge** — on a halt restoring the bump and the notification.
 
-> **🔴 `ci-run-review-merge.sh` carries out exactly these four steps** (`CE11` — the step-code table in the header of the script: `CE4` + `CE4/b` · `CE5` · `CE7` + `CE7/b` + `CE8` · `CE8` / `CE-FAIL`). If the steps of this skill change, the script has to be changed too, and vice versa. On the isolated PR path the developer runs this same skill on their machine.
+> **🔴 `ci-run-review-merge.sh` carries out the first three steps of this skill** (`CE11` — the step-code table in the header of the script: `CE4` + `CE4/b` · `CE5` · `CE7` + `CE7/b`, the failure branch `CE-FAIL`); not the fourth — the merge: on the centralized path a human merges the PR after the green check. If the steps of this skill change, the script has to be changed too, and vice versa. On the isolated PR path the developer runs this same skill on their machine.
 
 ---
 
