@@ -7,15 +7,6 @@
 
 
 
-
-- párhuzamos ciklusok: git branch tree setén  cikluson kívül írni kell a roadmap-et, ott ütközés lehet merge esetén !
-- mi legyen a bugix branch neve
-- CICD-ben nem jók a példa parancsok. elavulatk 
---------------------
-
-
-
-- az analizis vegye észre, hogy másodszor fut, és a plan és a spec is, ha oda vissz kell térni.
    
 - modernizációs témában milyen knowledge gaphot kéne bevezetni 
 
@@ -36,3 +27,6 @@
 - sonar részletek tisztázása, paraméterek honnan jönnek? 
 - 
 - .alespec-docs/* kerüljön kapásból git ignor-ba. 
+
+
+- kicserélni a teszt környezetet. 
