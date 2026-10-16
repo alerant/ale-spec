@@ -4,12 +4,14 @@
 #     `.github/workflows/alespec-pr-round.yml` néven, és a sajátjaként szerkeszti.
 #     A kör: a fő branch behozása + verzió-léptetés → a validálás a
 #     `test-report/pr-validate/` mappába (ugyanaz a skill, mint a fejlesztő gépén, javító
-#     hurokkal) → bizonyíték push → pipa → beolvasztás a szolgáltató policy-je szerint.
+#     hurokkal) → bizonyíték push → pipa → a roadmap lezárása. A kör NEM olvaszt be: a zöld
+#     pipa után a PR-t ember olvasztja be, a branch policy szerint (lásd a README-t).
 # EN: The installer does NOT copy this file: the CI team of the project copies it out as
 #     `.github/workflows/alespec-pr-round.yml` and edits it as its own. The round: bringing
 #     in the main branch + version bump → the validation into `test-report/pr-validate/`
 #     (the same skill as on the developer's machine, with the fix loop) → evidence push →
-#     status check → merge according to the policy of the provider.
+#     status check → closing the roadmap. The round does NOT merge: after the green check a
+#     human merges the PR, according to the branch policy (see the README).
 #
 # A JOB IDŐKORLÁTJA / THE JOB TIMEOUT:
 #   becslés: egy teljes validálási kör ideje × 4 (az első kör + legfeljebb három javítási
@@ -32,13 +34,13 @@
 #   change. The "· model: …" line of the run log shows what runs.
 #
 # FORKBÓL NYITOTT PR / A PR FROM A FORK:
-#   a javító hurok NEM indul: a validálás javítás nélkül fut (review + tesztek), nincs push,
-#   komment és beolvasztás. A `pull_request` esemény forkos PR-en titkok nélkül, csak olvasó
+#   a javító hurok NEM indul: a validálás javítás nélkül fut (review + tesztek), nincs push és
+#   komment. A `pull_request` esemény forkos PR-en titkok nélkül, csak olvasó
 #   tokennel fut — az ágens kulcsa nélkül a belépő a CE-PRE-ben megáll (exit 2). A hurkot
 #   megbízható közreműködőkkel dolgozó repóba ajánljuk: a CI-ben futó ágens látja a titkait,
 #   és a PR tartalma utasítást csempészhet neki.
 #   the fix loop does NOT start: the validation runs without fixes (review + tests), there is
-#   no push, comment or merge. On a fork PR the `pull_request` event runs without secrets and
+#   no push or comment. On a fork PR the `pull_request` event runs without secrets and
 #   with a read-only token — without the agent key the entry point stops in CE-PRE (exit 2).
 #   We recommend the loop for repositories with trusted contributors: the agent running in CI
 #   sees its secrets, and the content of the PR may smuggle instructions to it.

@@ -23,6 +23,14 @@
 
 **The placeholders:** `<az-alespec-repó-url>` (the framework repository), `<prompt-nyelv>` / `<projekt-nyelv>` (the language pair of your installation — `hu` or `en`, as in `alespec-install.json`), and in the test-management sample the deploy command and the Playwright project. The install step of the samples installs the framework from its main branch; for a pinned version see the note in `github-pr-round.example.yml`. The `npm ci` step of the `antigravity` sample is an example of the project's own dependencies — replace it with yours.
 
+**Branch protection — the human approval.** The PR round does not merge: it ends with the green `alespec/review-and-test-runner` check, and a human merges the PR. That the merge needs the check **and** a human approval is set in the repository, not in the workflow (*Settings → Branches* or *Rules → Rulesets*, a rule on the main branch):
+
+- **Require a pull request before merging** → **Required approvals:** at least 1 (recommended: 2, one from a Tester and one from a Developer);
+- **Dismiss stale pull request approvals when new commits are pushed** — an approval given before the CI's fix commit does not count;
+- **Require status checks to pass** → the required check: `alespec/review-and-test-runner`.
+
+The author of a PR cannot approve their own PR on GitHub: in a one-person repository a required approval can only be bypassed by an admin.
+
 The description of the round, the secrets, Sonar in the central CI and the troubleshooting table: [Centralized CI](../../../docs/en/centralized-ci.md).
 
 ---
@@ -51,5 +59,13 @@ The description of the round, the secrets, Sonar in the central CI and the troub
 | `TESTDINO_TOKEN` | titok | `github-test-management` | a teszt-menedzser tokenje |
 
 **A helyőrzők:** `<az-alespec-repó-url>` (a keret-repó), `<prompt-nyelv>` / `<projekt-nyelv>` (a telepítésed nyelvpárja — `hu` vagy `en`, ahogy az `alespec-install.json`-ban áll), a teszt-menedzsment mintában pedig a deploy parancsa és a Playwright-projekt. A minták telepítő lépése a keretet a fő ágáról telepíti; rögzített verzióhoz lásd a `github-pr-round.example.yml` megjegyzését. Az `antigravity`-minta `npm ci` lépése a projekt saját függőségeinek példája — cseréld a sajátodra.
+
+**Branch protection — az emberi jóváhagyás.** A PR köre nem olvaszt be: a zöld `alespec/review-and-test-runner` pipával zár, és a PR-t ember olvasztja be. Hogy a beolvasztáshoz a pipa **és** egy emberi jóváhagyás is kelljen, azt a repóban kell beállítani, nem a workflow-ban (*Settings → Branches* vagy *Rules → Rulesets*, egy szabály a fő ágra):
+
+- **Require a pull request before merging** → **Required approvals:** legalább 1 (ajánlott: 2, egy Tesztelőtől és egy Fejlesztőtől);
+- **Dismiss stale pull request approvals when new commits are pushed** — a CI javító commitja előtt adott jóváhagyás nem számít;
+- **Require status checks to pass** → a kötelező check: `alespec/review-and-test-runner`.
+
+A PR szerzője a GitHubon a saját PR-jét nem hagyhatja jóvá: egyszemélyes repóban a kötelező jóváhagyást csak admin tudja megkerülni.
 
 A kör, a titkok, a Sonar a központi CI-ben és a hibakeresés táblája: [Központosított CI](../../../docs/hu/centralized-ci.md).
