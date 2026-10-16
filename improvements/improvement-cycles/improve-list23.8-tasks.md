@@ -15,7 +15,8 @@
 - [x] a döntések, a csomagok, a próbák, a tesztelés és a dokumentáció kitöltése (2026-10-16)
 - [x] bővítés: az issue #10 (`D4`, `D5`, `P1b`, `E1b`), a fejléc `Forrás:` sora (2026-10-16)
 - [ ] az issue #10 `in-progress` címkéje és „felvéve” kommentje (kifelé ható lépés, megerősítés után)
-- [ ] a validálás (`/asdev-validate-improvement improve-list23.8`)
+- [x] `Q2` — a záró teszt hatóköre → (a): a token nélküli T0 + T1 + T1′ (a Felhasználó állandó szabálya) (2026-10-16)
+- [x] a validálás (`/asdev-validate-improvement improve-list23.8`): 10 lelet, 9 javítva, 1 → `Q2` (2026-10-16)
 
 ## C. Végrehajtás
 
@@ -29,4 +30,4 @@
 
 - [ ] `can-merge`, merge a `main`-be, `chore: improvement-status`; az issue #10 lezárása (`completed`, komment a merge-SHA-val)
 - [ ] release-döntés
-- [ ] **a Felhasználó lépése:** a demó workflow-ja (`ALESPEC_REPO_REF: main`, „A PR ciklusa” a kör elé) és a helyi újratelepítés; egy PR-nyitás egyetlen futással
+- [ ] **a Felhasználó lépése:** a demó workflow-ja (`ALESPEC_REPO_REF: main`, „A PR ciklusa” a kör elé) és a helyi újratelepítés; egy PR-nyitás egyetlen futással, a záró üzenet végén `/clear` és `/as-merge` nélkül — (`E3`)
