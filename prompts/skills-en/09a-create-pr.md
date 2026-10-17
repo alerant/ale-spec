@@ -70,7 +70,7 @@ This is the **first step of the end of the cycle on the two-step (PR) path**: **
 1. **Pre-merge doc-sync check** (DS23.2) — has code changed since `08`.
 2. **Integration update:** bringing the main branch into the cycle branch (W2) — so that we do not open the PR on an obsolete base.
 3. **Opening the PR with a single push:** the commit of the generated cycle status, pushing the cycle branch and creating the PR. <!-- INCLUDE:shared/commit-no-ask.md#commit-rule -->
-4. **Handing over to `as-merge`.**
+4. **Handover:** on the isolated path to `as-merge`, on the centralized path to the CI.
 
 > **🔴 The validation of the PR round does NOT run here.** On this path the validation of the code merged with the fresh main branch happens in the **`as-merge`** phase, **before** the code reaches the main branch. Here only the PR is opened.
 
@@ -139,6 +139,6 @@ On a conflict the *Handling a merge conflict* rules of `as-merge-deploy-test` ap
 ## 4. Closing and handover
 
 1. Do **NOT** touch the roadmap yet: the roadmap closing (`✅`) is done by `09b`: after the green result of the merge gate, before the merge, on the cycle's branch.
-2. Give the user the PR link and the next step:
+2. Give the user the PR link and the next step. `phase-close.py` gives the closing tail according to the `SDD mode` field of `conventions.md`: on the isolated path the next command is `/as-merge`, on the centralized path there is no local command and no `/clear` — the CI runs the PR round, and after the green check the developer merges the PR:
 
 <!-- INCLUDE:lang/09-merge.md#zaro-uzenet-create-pr -->

@@ -120,13 +120,20 @@ Utána a `phase-close.py` kimenete, **szó szerint**:
 python3 <platform-scripts-mappa>/phase-close.py --phase 09a --result pass --cycle specs/cycle-NN-<cycle-name>
 ```
 
-_Ha a script nem futtatható, a farok kézzel, ugyanebben a sorrendben:_
+_Ha a script nem futtatható, a farok kézzel, ugyanebben a sorrendben — a `conventions.md` `SDD mode` mezője szerint EGY:_
+
+_Izolált SDD (`SDD mode: isolated`):_
 > `Commit: <azonosító> — <üzenet>`
 > *<doc-link:`/as-merge`|skills-and-agents#as-merge>*
 > *Előtte futtass egy `/clear` parancsot a kontextus kiürítéséhez:*
 > ```
 > /as-merge input: @specs/cycle-NN-<cycle-name>
 > ```
+
+_Központosított SDD (`SDD mode: centralized`) — `/clear` és parancs nélkül:_
+> `Commit: <azonosító> — <üzenet>`
+> *<doc-link:a PR köre a központi CI-ben|centralized-ci>*
+> <ui:pc_09a_centralized>
 
 <!-- ANCHOR:zaro-uzenet-merge -->
 > *"A PR körének validálása zöld volt (vagy kimondottan kihagyva, mert a helyi validálás ugyanerre a kódra szólt), a bizonyítéka a `test-report/pr-validate/` mappában, és a ciklus beolvadt a fő branch-be — a ciklus lezárult, és a `<X.Y.Z>` verziót állította elő (`VERSION`)."*

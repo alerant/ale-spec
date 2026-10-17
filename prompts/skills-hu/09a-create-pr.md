@@ -70,7 +70,7 @@ Ez a ciklusvég **első lépése a két lépéses (PR-es) úton**: **9a-create-p
 1. **Merge előtti doc-sync ellenőrzés** (DS23.2) — változott-e kód a `08` óta.
 2. **Integrációs frissítés:** a fő branch behozása a ciklus ágába (W2) — hogy a PR-t ne egy elavult alapra nyissuk.
 3. **A PR megnyitása egyetlen push-sal:** a generált ciklus-státusz commitja, a ciklus ágának felküldése és a PR létrehozása. <!-- INCLUDE:shared/commit-no-ask.md#commit-rule -->
-4. **Átadás az `as-merge`-nek.**
+4. **Átadás:** izolált úton az `as-merge`-nek, központosított úton a CI-nek.
 
 > **🔴 A PR körének validálása NEM itt fut.** Ezen az úton a friss fő branch-csel egyesített kód validálása az **`as-merge`** fázisban, a fő branch-re juttatás **előtt** történik. Itt csak a PR nyílik meg.
 
@@ -139,6 +139,6 @@ _A `main` helyére a `conventions.md` `## <sec:cv_git_conventions>` **<field:f_m
 ## 4. Lezárás és átadás
 
 1. A roadmap-hez **még NE nyúlj**: a roadmap-lezárást (`✅`) a `09b` végzi: a merge-kapu zöld eredménye után, a beolvasztás előtt, a ciklus ágán.
-2. Jelezd a felhasználónak a PR linkjét és a következő lépést:
+2. Jelezd a felhasználónak a PR linkjét és a következő lépést. A záró farkat a `phase-close.py` a `conventions.md` `SDD mode` mezője szerint adja: izolált úton a következő parancs az `/as-merge`, központosított úton nincs helyi parancs és `/clear` sem — a PR körét a CI viszi, a zöld pipa után a PR-t a fejlesztő olvasztja be:
 
 <!-- INCLUDE:lang/09-merge.md#zaro-uzenet-create-pr -->

@@ -120,13 +120,20 @@ Then the output of `phase-close.py`, **verbatim**:
 python3 <platform-scripts-mappa>/phase-close.py --phase 09a --result pass --cycle specs/cycle-NN-<cycle-name>
 ```
 
-_If the script cannot run, the tail by hand, in the same order:_
+_If the script cannot run, the tail by hand, in the same order — ONE according to the `SDD mode` field of `conventions.md`:_
+
+_Isolated SDD (`SDD mode: isolated`):_
 > `Commit: <identifier> — <message>`
 > *<doc-link:`/as-merge`|skills-and-agents#as-merge>*
 > *Before it, run a `/clear` command to empty the context:*
 > ```
 > /as-merge input: @specs/cycle-NN-<cycle-name>
 > ```
+
+_Centralized SDD (`SDD mode: centralized`) — without `/clear` and without a command:_
+> `Commit: <identifier> — <message>`
+> *<doc-link:the PR round in the central CI|centralized-ci>*
+> <ui:pc_09a_centralized>
 
 <!-- ANCHOR:zaro-uzenet-merge -->
 > *"The validation of the PR round was green (or explicitly skipped, because the local validation was for this same code), its evidence is in the `test-report/pr-validate/` folder, and the cycle has been merged into the main branch — the cycle is closed, and it produced version `<X.Y.Z>` (`VERSION`)."*

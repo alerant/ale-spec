@@ -20,6 +20,9 @@ Kimenet, ebben a sorrendben (a fázis saját mondatai elé kerülhetnek, utána 
 A döntések forrása:
   · a `conventions.md` `## Review and merge` `PR submission` mezője (`08`,
     `validate-quick-flow`) — hiányzó vagy érvénytelen érték → `exit 2` a mező nevével;
+  · a `conventions.md` `SDD mode` mezője a `09a` után: `centralized` → parancs és `/clear`
+    nélkül egy sor (a PR körét a CI viszi, a beolvasztás a PR-en a fejlesztőé), `isolated` →
+    `/as-merge`; hibás vagy hiányzó érték → `exit 2` a hiba sorával;
   · a `specs/roadmap.md` (`09`, `09b`): az első `cycle-NN` címsor a mostani után,
     `✅` nélkül → a spec fázisa, különben `/as-add-cycles`;
   · a hibaleírás `Javasolt fázis` mezője (megállás, `--failure-description`):
@@ -237,6 +240,19 @@ def cycle_end_next(c):
     return f"/as-merge-deploy-test input: @{c}", "as-merge-deploy-test"
 
 
+def create_pr_tail(links, c):
+    """A `09a` farka az `SDD mode` szerint: központosított úton a PR körét a CI viszi —
+    nincs helyi parancs és `/clear`, a link a központi CI oldalára mutat (nem az `/as-merge`-re);
+    izolált úton a fejlesztő gépén az `as-merge`."""
+    from doc_parsers import bound_field_value
+    mode, err = bound_field_value("sdd-mode", ARGS.conventions)
+    if err:
+        fail(err)
+    if mode == "centralized":
+        return emit(links, None, "centralized-ci", note_key="pc_09a_centralized")
+    return emit(links, *full_flow_next(c, "09a"))
+
+
 def after_merge_next(c):
     nxt = next_roadmap_cycle(Path(c).name if c else "")
     if nxt:
@@ -435,6 +451,8 @@ def main():
     if ph in ("08", "validate-quick-flow"):
         cmd, key = cycle_end_next(c)
         return emit(links, cmd, key)
+    if ph == "09a":
+        return create_pr_tail(links, c)
     if ph in ("09", "09b"):
         cmd, key = after_merge_next(c)
         return emit(links, cmd, key)
