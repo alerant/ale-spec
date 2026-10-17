@@ -12,6 +12,9 @@ Esetek:
 - `T0/static/shell-compat` — a telepítők régi shelleken: bash 4-es elem nincs az
   `install.sh`-ban; a `.ps1` ASCII vagy BOM-os, PowerShell 7-es szintaxis nélkül, és a
   Windows PowerShell 5.1 olvasási útján sem csúszik el (`shellcompat.py`);
+- `T0/static/pr-open-single-push` — a `09a` (mindkét forrás-fán) a PR-t egyetlen push-sal
+  nyitja: a 3–4. szakaszban minden `git commit` és `git push` az első PR-nyitó parancs előtt
+  áll, utána nincs; a `cycle-status.md`-ről nem állítja, hogy a PR linkjét hordozza;
 - `T0/states/<állapot>` — a fixture kiinduló állapotai a keret szerkezeti kapuin;
 - `T0/version-verify` — az `alespec-version.py --verify` ép fán `exit 0`, hiányzó és
   helyben módosított fájllal `exit 1`, a fájlok nevével; a `--check` hálózat nélkül (elérhetetlen
@@ -567,6 +570,43 @@ def _shell_compat(ctx):
     return Result("pass")
 
 
+PR_OPEN_RE = re.compile(r"\b(?:gh pr create|glab mr create)\b")
+PR_PUSH_RE = re.compile(r"\bgit (?:commit|push)\b")
+PR_LINK_RE = re.compile(r"PR link", re.IGNORECASE)
+
+
+def pr_open_problems(text, label):
+    """A `09a` 3–4. szakasza: a commit és a push a PR nyitása előtt, utána egyik sem."""
+    problems = []
+    m = re.search(r"^## 3\.", text, re.M)
+    if not m:
+        return [f"{label}: nincs `## 3.` szakasz"]
+    end = re.search(r"^## (?![34]\.)", text[m.end():], re.M)
+    body = text[m.start(): m.end() + end.start() if end else len(text)]
+    opened = PR_OPEN_RE.search(body)
+    if not opened:
+        return [f"{label}: a 3–4. szakaszban nincs PR-nyitó parancs (`gh pr create` / `glab mr create`)"]
+    for hit in PR_PUSH_RE.finditer(body, opened.end()):
+        line = body[:hit.start()].count("\n") + text[:m.start()].count("\n") + 1
+        problems.append(f"{label}:{line}: `{hit.group(0)}` a PR megnyitása után")
+    if not PR_PUSH_RE.search(body, 0, opened.start()):
+        problems.append(f"{label}: a PR megnyitása előtt nincs `git push`")
+    for no, line in enumerate(text.splitlines(), 1):
+        if "cycle-status" in line and PR_LINK_RE.search(line):
+            problems.append(f"{label}:{no}: a `cycle-status.md` a PR linkjével — a script nem ír PR-linket")
+    return problems
+
+
+def _pr_open_single_push(ctx):
+    problems = []
+    for lang in matrix.langs():
+        rel = f"prompts/skills-{lang}/09a-create-pr.md"
+        problems += pr_open_problems((ROOT / rel).read_text(encoding="utf-8"), rel)
+    for p in problems:
+        ctx.log(p)
+    return Result("fail", f"{len(problems)} hiba — {problems[0]}") if problems else Result("pass")
+
+
 def _version_verify(ctx):
     from .matrix import Combo
     dest = ctx.workdir / "proj"
@@ -664,6 +704,7 @@ def cases(scope, selection):
         out.append(Case(id="T0/readme-templates", layer="T0", run=_readme_templates))
         out.append(Case(id="T0/static/script-messages", layer="T0", run=_static_messages))
         out.append(Case(id="T0/static/shell-compat", layer="T0", run=_shell_compat))
+        out.append(Case(id="T0/static/pr-open-single-push", layer="T0", run=_pr_open_single_push))
         out.append(Case(id="T0/version-verify", layer="T0", run=_version_verify))
         out.append(Case(id="T0/codex-commands", layer="T0", run=_codex_commands))
         from . import fixture

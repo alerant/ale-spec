@@ -1,6 +1,6 @@
 # `list23.8` — a PR megnyitása: egyetlen CI-futás, és centralizált úton nincs helyi `/as-merge`
 
-> **Állapot:** `Végrehajtásra kész` (2026-10-16) — validálva: 10 lelet, 9 javítva, `Q2` → a token nélküli záró teszt
+> **Állapot:** `Végrehajtás alatt` (2026-10-17) — `P1` kész: a `09a` egyetlen push-sal nyitja a PR-t
 > **Branch:** `improve-list23.8`
 > **Forrás:** https://github.com/berkiadamalerant/ale-spec/issues/10
 >
@@ -116,6 +116,7 @@ refresh_states: []
 - 2026-10-16 — `Q1` lezárva: (a) — a commit a PR-nyitás elé kerül (`D1`); a CI-belépő nem változik (`D2`); token nélküli őr a sorrendre (`D3`); a csomagok, a próbák, a tesztelés és a dokumentáció kitöltve.
 - 2026-10-16 — bővítés (a Felhasználó kérése): az issue #10 (`phase-close.py` a `09a` után centralizált úton is `/clear` → `/as-merge`) → `D4`, `D5`, `P1b`, `E1b`; a mai `main`-en újramérve (2. szakasz: a `full_flow_next` `09a` sora, az `SDD mode` olvasatlan, a `zaro-uzenet-create-pr` ellentmondása); a fejlécbe a `Forrás:` sor.
 - 2026-10-16 — validálás (`improve-list23.8-validation.md`): 10 lelet — 9 javítva (a `09-merge.md` kézi tartalék-farka az SDD mode szerint, a `D5`-be és a `P1b`-be; a `D3` őre a teljes szövegen, a `glab mr create`-tel, a ciklus-státusz commitja kódblokkban; a 9. szakasz új sorai: `quick-start.md`, `full-flow.md` `:282`, `ale-spec-directory-structure.md`; az `E1b` és az `E4` a `D5`-re és a `D2`-re; a `phase-commit.py` forrása; a `paths:` és a dry-run újramérve: 1213 eset, ~37,8 perc; az `E3` a `-tasks.md`-ben), 1 kérdésből döntés: `Q2` → a token nélküli záró teszt marad (a Felhasználó állandó szabálya).
+- 2026-10-17 — `P1` kész: a `09a` (hu + en) 3. lépése új sorrendben (a ciklus-státusz `--write`, a commit kódblokkban, csak a két fájl, egyetlen `git push -u`, a PR; a PR után nincs commit / push), a 4. lépés 1. pontja megszűnt, a „PR linkjével” állítás a frontmatterből és az áttekintésből kikerült; az áttekintés 4. pontja egyelőre „Átadás az `as-merge`-nek” (a `P1b` bővíti). Új `T0/static/pr-open-single-push` (`tests/lib/t0.py`): a régi szövegen négy hibát ad (a 136. sor commitja és push-a, a 13. és 73. sor PR-link állítása), az újon zöld. Próbák: `lang-parity-check.py` default + `--strict`, `product-text-check.py --check`, `docs-tree-check.py` zöld; T0 (`--type smoke --level 0`, `20261017T213350Z-dev`): 161 pass, 144 fail — mind a várt referencia-eltérés (`as-09a-create-pr/SKILL.md`, a `P2` fogadja el).
 
 ## 8. Végrehajtási utasítás
 

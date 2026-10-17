@@ -20,7 +20,7 @@
 
 ## C. Végrehajtás
 
-- [ ] `P1` — a `09a` sorrendje (a ciklus-státusz commitja a push előtt, egy push, a PR után nincs commit) + `T0/static/pr-open-single-push` — (`E1`)
+- [x] `P1` — a `09a` sorrendje (a ciklus-státusz commitja a push előtt, egy push, a PR után nincs commit) + `T0/static/pr-open-single-push` — (`E1`)
 - [ ] `P1b` — az issue #10: a `phase-close.py` `09a` ága az `SDD mode` szerint, a `09a` mondata + T0 `phase-close/09a-sdd-mode` — (`E1b`)
 - [ ] `P3` — a dokumentáció (9. szakasz, mindkét nyelven) és a meta-prompt — (`E2`)
 - [ ] `P2` — a referencia-jegyzék elfogadása
