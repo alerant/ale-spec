@@ -24,7 +24,7 @@
 - [x] `P1b` — az issue #10: a `phase-close.py` `09a` ága az `SDD mode` szerint, a `09a` mondata + T0 `phase-close/09a-sdd-mode` — (`E1b`)
 - [x] `P3` — a dokumentáció (9. szakasz, mindkét nyelven) és a meta-prompt — (`E2`)
 - [x] `P2` — a referencia-jegyzék elfogadása
-- [ ] `P4` — a záró keret-teszt (T0 + T1 + T1′) — (`E4`)
+- [x] `P4` — a záró keret-teszt (T0 + T1 + T1′) — (`E4`)
 
 ## D. Beolvasztás
 
