@@ -1,0 +1,677 @@
+"""E2E — a végigfutás: egyetlen fejlesztési ciklus a `claude` CLI-vel, Haikuval, alacsony
+effort-tal, a futás idejére épített eldobható projektben.
+
+A környezet (`E2E/<pár>/env`): a `tests/fixture/` másolata → `git init` + kezdő commit → egy
+helyi, munkafa nélküli tároló `origin`-ként → a keret telepítése (`install.sh --platform
+claude … --sdd-mode isolated`) → a subagent-frontmatterek átírása (`model: haiku`, `effort:
+low`) → a `gh`-csonk (`tests/tools/gh`) a `PATH` elején. Semmi nincs tárolva: a lánc minden
+lépése az előző lépés valódi kimenetéről indul; bukásnál a mappa megmarad (a napló megnevezi).
+
+Minden lépés egy eset (`E2E/<pár>/<lépés>`); a lépés a szülője végére vár, egy ág az
+elágazási pontjának másolatán indul. A fő munkamenet `claude -p … --model haiku --effort low
+--max-budget-usd <a megmaradt keret>`; a futtató a CLI eseményeiből olvassa ki a ténylegesen
+futó modelleket (a fő munkamenet és a subagentek), és bukik, ha bármelyik nem
+`config.E2E_MODEL_ID`. A költség a lépések `total_cost_usd`-jének összege; a keret
+(`config.E2E_BUDGET_USD`) a teljes futásra szól. Az `E2E/<pár>/total` összesít.
+
+Az `E2E/model-check` tokenmentes: a modell-ellenőrzőt egy rögzített eseményfolyamon próbálja.
+"""
+
+import json
+import os
+import re
+import shutil
+import tempfile
+import threading
+import time
+from dataclasses import dataclass, field
+from pathlib import Path
+
+from . import deps, layout, matrix
+from .cases import Case, Result
+from .config import (E2E_BUDGET_USD, E2E_EFFORT, E2E_MODEL, E2E_MODEL_ID, E2E_STEP_TIMEOUT, FIXTURE,
+                     HARD_DEADLINE_SECONDS, ROOT, TESTS, platform_env)
+
+ANSWERS = TESTS / "answers"
+TOOLS = TESTS / "tools"
+QUEUE = "e2e"
+# A `.alespec-requests/` egészében: a telepítő `.gitignore`-ja (`!.alespec-requests/README.md`)
+# egy fájl-szintű kizárást felülírna (a `.gitignore` erősebb az `info/exclude`-nál), a mappáét nem.
+FRAMEWORK_DIRS = (".claude/", ".alespec-env/", ".alespec-hooks/", ".alespec-secrets/", ".alespec-tls/",
+                  ".alespec-issues/README.md", ".alespec-requests/", ".alespec-docs/", ".ci/",
+                  ".gitignore.alespec")
+GIT_ENV = {"GIT_AUTHOR_NAME": "alespec-test", "GIT_AUTHOR_EMAIL": "alespec-test@example.invalid",
+           "GIT_COMMITTER_NAME": "alespec-test", "GIT_COMMITTER_EMAIL": "alespec-test@example.invalid"}
+
+PREAMBLE = {
+    "en": ("This is a non-interactive test run of the framework: nobody can answer you. Do not ask "
+           "questions and do not wait for approval — the answers you would ask for are below. If "
+           "something is not covered, choose the framework's default, record the choice, and go on. "
+           "Approve every confirmation step yourself. Do not start the next phase."),
+    "hu": ("Ez a keret nem interaktív tesztfutása: senki nem tud válaszolni. Ne kérdezz, és ne várj "
+           "jóváhagyásra — a válaszok, amelyeket kérdeznél, lent állnak. Ha valami nincs benne, válaszd "
+           "a keret alapértelmezését, rögzítsd a választást, és menj tovább. Minden megerősítő lépést "
+           "magad hagyj jóvá. A következő fázist ne indítsd el."),
+}
+
+# Átmeneti szolgáltatói/hálózati hiba, mielőtt a hívás bármit csinált volna: szünettel újra.
+TRANSIENT = re.compile(r"No route to host|Failed to load models|Error: \[internal\]|"
+                       r"error sending request|status\s*5\d\d|rate limit|overloaded", re.IGNORECASE)
+TRANSIENT_TRIES = 3
+# Hiányzó hitelesítés: indokolt `skip` — felmentés nélkül piros.
+AUTH_MISSING = re.compile(r"not logged in|please (?:run .{0,20})?log ?in\b|no api key|"
+                          r"authentication required|invalid api key|HTTP 401|status(?: code)? 401",
+                          re.IGNORECASE)
+# A CLI saját, helyben gyártott üzenetei (pl. hiba, keret-leállás) — nem modellhívás.
+SYNTHETIC_MODELS = {"<synthetic>"}
+
+
+# ── a lépések ────────────────────────────────────────────────────────────────
+
+@dataclass
+class Step:
+    """A végigfutás egy lépése: egy skill futása a szülője kimenetén."""
+    skill: str                        # a skill forrásneve (stem), pl. `02-write-spec`
+    after: str = ""                   # a szülő lépés neve (üres: a környezet)
+    workspace: str = "main"           # a munkaterület (egy ág saját másolata)
+    args: str = ""                    # a skill-hívás argumentuma (`{cycle}` helyettesítve)
+    answers: str = ""                 # a válaszlap neve (`tests/answers/<név>.<nyelv>.md`)
+    checks: list = field(default_factory=list)
+    prepare: str = ""                 # a futás előtti előkészítő lépés neve (`PREPARE`)
+    variant: str = ""                 # ugyanannak a skillnek egy további lépése: `<skill>.<változat>`
+
+    @property
+    def name(self):
+        return f"{self.skill}.{self.variant}" if self.variant else self.skill
+
+
+def gate(*cmd, expect=0):
+    return {"type": "gate", "cmd": list(cmd), "expect": expect}
+
+
+def file(path, exists=True):
+    return {"type": "file", "path": path, "exists": exists}
+
+
+def fld(path, name, status):
+    return {"type": "field", "path": path, "field": name, "status": status}
+
+
+def commit(subject):
+    return {"type": "commit", "subject": subject}
+
+
+def grep(path, pattern, present=True):
+    return {"type": "grep", "path": path, "pattern": pattern, "present": present}
+
+
+def cmd(*argv, expect=0, stdout=""):
+    return {"type": "cmd", "cmd": list(argv), "expect": expect, "stdout": stdout}
+
+
+def branch(pattern):
+    return {"type": "branch", "pattern": pattern}
+
+
+CLEAN = {"type": "clean"}
+
+# A fő lánc (1. ág).
+MAIN = [
+    Step(skill="00-project-setup", answers="00-project-setup",
+         checks=[file("conventions.md"), file("VERSION"),
+                 grep("conventions.md", r"^\*\*{field:f_conventions_format}:\*\*\s*4\b"),
+                 gate("run-tests.py", "--deploy-state", "--conventions", "conventions.md"),
+                 gate("run-tests.py", "--lint", "--table-source", "conventions", "--conventions", "conventions.md"),
+                 gate("conventions-check.py", "values", "--conventions", "conventions.md"),
+                 commit(r"00-project-setup"), CLEAN]),
+    Step(skill="01-add-cycles", after="00-project-setup", answers="01-add-cycles",
+         checks=[file("specs/roadmap.md"), fld("specs/roadmap.md", "f_status", "done"),
+                 file("{cycle}"), commit(r"01-cycles"), CLEAN]),
+    Step(skill="02-write-spec", after="01-add-cycles", answers="02-write-spec",
+         checks=[fld("{cycle}/spec.md", "f_status", "ready_for_plan"),
+                 grep("{cycle}/spec.md", r"^\*\*{field:f_gate}:\*\*[^\n]*--paths-only[^\n]*PASS"),
+                 gate("analyze-gate-check.py", "{cycle}", "--temp-only"),
+                 gate("analyze-gate-check.py", "{cycle}", "--paths-only"),
+                 commit(r"02-spec"), CLEAN]),
+]
+
+BRANCHES = []           # a 2–4. ág lépései (a fő lánc egy pontjáról indulnak)
+PREPARE = {}            # előkészítő lépések: név → függvény(ctx, proj, meta, lang)
+INJECT = {}             # beültetett hibák: a lépés neve → függvény(ctx, proj, meta, lang)
+LOOP_CHECKS = {}        # a hurok nyoma: a lépés neve → függvény(proj, meta, lang) -> problémák
+
+
+def all_steps():
+    return MAIN + BRANCHES
+
+
+def steps_by_name():
+    return {s.name: s for s in all_steps()}
+
+
+def selected_steps(selection):
+    """A futó lépések: alapból mind; `--skill`-re a megnevezett skillek lépései az őseikkel."""
+    by_name = steps_by_name()
+    if not selection.skills:
+        return list(all_steps())
+    want = set()
+    for s in all_steps():
+        if s.skill in selection.skills:
+            cur = s
+            while cur is not None:
+                want.add(cur.name)
+                cur = by_name.get(cur.after)
+    return [s for s in all_steps() if s.name in want]
+
+
+# ── a modell, a költség, az események ─────────────────────────────────────────
+
+def parse_events(stdout):
+    events = []
+    for line in (stdout or "").splitlines():
+        line = line.strip()
+        if line.startswith("{"):
+            try:
+                events.append(json.loads(line))
+            except ValueError:
+                pass
+    return events
+
+
+def models_used(events):
+    """(modell, hol) párok: a munkamenet indítása, minden válasz (a subagenteké is) és a záró
+    összesítés `modelUsage`-e — a CLI-től, nem a modell önbevallásából."""
+    out = []
+    for e in events:
+        kind = e.get("type")
+        if kind == "system" and e.get("model"):
+            out.append((e["model"], f"system/{e.get('subtype', '')}"))
+        elif kind == "assistant" and isinstance(e.get("message"), dict) and e["message"].get("model"):
+            where = "subagent" if e.get("parent_tool_use_id") else "fő munkamenet"
+            out.append((e["message"]["model"], where))
+        elif kind == "result":
+            for m in (e.get("modelUsage") or {}):
+                out.append((m, "result/modelUsage"))
+    return [(m, w) for m, w in out if m not in SYNTHETIC_MODELS]
+
+
+def model_problems(events, want):
+    """A nem várt modellek (pontos egyezés); üres lista, ha minden hívás `want`."""
+    bad = {}
+    for model, where in models_used(events):
+        if model != want:
+            bad.setdefault(model, set()).add(where)
+    return [f"nem {want}: `{m}` ({', '.join(sorted(w))})" for m, w in sorted(bad.items())]
+
+
+def result_event(events):
+    for e in reversed(events):
+        if e.get("type") == "result":
+            return e
+    return {}
+
+
+class Budget:
+    """A teljes futás költségkerete; minden hívás a megmaradt keretet kapja, a párhuzamosan
+    futó lépések között egyenlően osztva."""
+
+    def __init__(self, total):
+        self.total = total
+        self.spent = 0.0
+        self.active = 0
+        self._lock = threading.Lock()
+
+    def start(self):
+        with self._lock:
+            self.active += 1
+            return max(0.0, self.total - self.spent) / self.active
+
+    def finish(self, cost):
+        with self._lock:
+            self.active -= 1
+            self.spent += cost or 0.0
+
+    @property
+    def remaining(self):
+        with self._lock:
+            return max(0.0, self.total - self.spent)
+
+
+# ── a futás közös állapota ───────────────────────────────────────────────────
+
+class Run:
+    """Egy végigfutás: a munkaterületek, a lépések kész-jelzése, a keret, az eredmények."""
+
+    def __init__(self, lang, model):
+        self.lang = lang
+        self.model = model or E2E_MODEL
+        self.dev_model = bool(model)
+        self.budget = Budget(E2E_BUDGET_USD)
+        self.root = None
+        self.done = {}            # lépés neve → threading.Event
+        self.ok = {}              # lépés neve → bool
+        self.meta = {}            # munkaterület → {"cycle": …}
+        self.steps = {}           # lépés neve → {"cost": …, "seconds": …, "models": …}
+        self._lock = threading.Lock()
+
+    def event(self, name):
+        with self._lock:
+            return self.done.setdefault(name, threading.Event())
+
+    def finish(self, name, ok):
+        self.ok[name] = ok
+        self.event(name).set()
+
+    def ws(self, name):
+        return self.root / name
+
+    def proj(self, workspace):
+        return self.ws(workspace) / "proj"
+
+    def remote(self, workspace):
+        return self.ws(workspace) / "origin.git"
+
+    def fork(self, src, dst):
+        """Egy ág munkaterülete az elágazási pont másolata (a projekt és a távoli együtt)."""
+        shutil.copytree(self.ws(src), self.ws(dst), symlinks=True)
+        run_git(["remote", "set-url", "origin", str(self.remote(dst))], cwd=self.proj(dst))
+        self.meta[dst] = dict(self.meta.get(src, {}))
+
+
+def run_git(args, cwd, check=True):
+    import subprocess
+    r = subprocess.run(["git", *args], cwd=cwd, capture_output=True, text=True,
+                       env={**os.environ, **GIT_ENV})
+    if check and r.returncode != 0:
+        raise RuntimeError(f"git {' '.join(args)}: {r.stderr.strip()}")
+    return r
+
+
+def exclude_framework(proj):
+    """A keret telepített fájljai sosem kerülnek a projekt tárolójába (`.git/info/exclude`)."""
+    excl = Path(proj) / ".git" / "info" / "exclude"
+    excl.parent.mkdir(parents=True, exist_ok=True)
+    lines = excl.read_text(encoding="utf-8").splitlines() if excl.is_file() else []
+    excl.write_text("\n".join(lines + [d for d in FRAMEWORK_DIRS if d not in lines]) + "\n", encoding="utf-8")
+
+
+def set_frontmatter(text, key, value):
+    """A frontmatter egy kulcsa átírva (hiányzó kulcs a frontmatter végére kerül)."""
+    m = re.match(r"^---\n(.*?)\n---\n", text, re.DOTALL)
+    if not m:
+        raise RuntimeError("nincs frontmatter")
+    body = m.group(1)
+    rx = re.compile(rf"^{re.escape(key)}:.*$", re.MULTILINE)
+    body = rx.sub(f"{key}: {value}", body, count=1) if rx.search(body) else body + f"\n{key}: {value}"
+    return f"---\n{body}\n---\n" + text[m.end():]
+
+
+def retarget_agents(proj, model, effort):
+    """A telepített subagentek a futás modelljével és effort-jával; a termék `models.json`-ja
+    nem változik. A visszatérés az átírt fájlok száma."""
+    n = 0
+    for path in sorted((Path(proj) / ".claude" / "agents").glob("*.md")):
+        text = set_frontmatter(path.read_text(encoding="utf-8"), "model", model)
+        path.write_text(set_frontmatter(text, "effort", effort), encoding="utf-8")
+        n += 1
+    return n
+
+
+def build_env(ctx, run):
+    """A környezet: fixture-másolat, git, csupasz `origin`, telepítés, frontmatter-átírás."""
+    run.root = Path(tempfile.mkdtemp(prefix=f"alespec-e2e-{run.lang}-"))
+    proj, remote = run.proj("main"), run.remote("main")
+    ctx.log(f"[munkaterület: {run.root}]")
+    shutil.copytree(FIXTURE, proj, ignore=shutil.ignore_patterns("__pycache__"))
+    run_git(["init", "-q", "-b", "main"], cwd=proj)
+    exclude_framework(proj)
+    run_git(["add", "-A"], cwd=proj)
+    run_git(["commit", "-q", "-m", "fixture"], cwd=proj)
+    run_git(["init", "-q", "--bare", "-b", "main", str(remote)], cwd=run.root)
+    run_git(["remote", "add", "origin", str(remote)], cwd=proj)
+    run_git(["push", "-q", "-u", "origin", "main"], cwd=proj)
+    combo = matrix.Combo("claude", run.lang, run.lang)
+    res = layout.install(combo, proj)
+    ctx.log(res.stdout[-2000:] + ("\n[stderr]\n" + res.stderr[-2000:] if res.stderr else ""))
+    if res.returncode != 0:
+        raise RuntimeError(f"a telepítés bukott (rc={res.returncode}): {res.stderr[-400:]}")
+    n = retarget_agents(proj, run.model, E2E_EFFORT)
+    ctx.log(f"[{n} subagent: model: {run.model}, effort: {E2E_EFFORT}]")
+    run.meta["main"] = {"cycle": ""}
+
+
+def answers_text(name, lang):
+    p = ANSWERS / f"{name}.{lang}.md"
+    return p.read_text(encoding="utf-8") if name and p.is_file() else ""
+
+
+def build_prompt(step, lang, meta):
+    args = step.args.replace("{cycle}", meta.get("cycle", ""))
+    head = f"/{deps.skills()[step.skill].name}" + (f" {args}" if args else "")
+    return "\n\n".join(p for p in (head, PREAMBLE[lang], answers_text(step.answers, lang)) if p)
+
+
+def claude_argv(prompt, model, budget):
+    return ["claude", "-p", prompt, "--dangerously-skip-permissions", "--output-format", "stream-json",
+            "--verbose", "--model", model, "--effort", E2E_EFFORT, "--max-budget-usd", f"{budget:.2f}"]
+
+
+def step_env():
+    env = platform_env("claude")
+    env.update(GIT_ENV)
+    env["PATH"] = f"{TOOLS}:{env.get('PATH', '')}"
+    return env
+
+
+def call_claude(ctx, run, step, proj, meta):
+    """A skill futása; (CompletedProcess, események, költség, a kapott keret)."""
+    prompt = build_prompt(step, run.lang, meta)
+    ctx.log("[prompt]\n" + prompt)
+    allowance = run.budget.start()
+    cost = 0.0
+    try:
+        if allowance < 0.01:
+            return None, [], 0.0, allowance
+        argv = claude_argv(prompt, run.model, allowance)
+        for attempt in range(TRANSIENT_TRIES):
+            r = ctx.run(argv, cwd=proj, env=step_env(), timeout=E2E_STEP_TIMEOUT)
+            events = parse_events(r.stdout)
+            cost += float(result_event(events).get("total_cost_usd") or 0.0)
+            if not TRANSIENT.search(r.stderr or "") or len(r.stdout or "") > 4000:
+                break
+            if attempt + 1 < TRANSIENT_TRIES:
+                ctx.log(f"[E2E] átmeneti hiba — újra {20 * (attempt + 1)} s múlva")
+                time.sleep(20 * (attempt + 1))
+        return r, events, cost, allowance
+    finally:
+        run.budget.finish(cost)
+
+
+# ── az ellenőrzések ──────────────────────────────────────────────────────────
+
+def status_keys(lang):
+    return json.loads((ROOT / "prompts/lang/status-keys.json").read_text(encoding="utf-8"))[lang]
+
+
+def _field_value(text, label):
+    m = re.search(r"^\s*[-*]?\s*\*\*" + re.escape(label) + r":\*\*[ \t]*(.+)$", text, re.MULTILINE | re.IGNORECASE)
+    return m.group(1).strip().strip("`").strip() if m else None
+
+
+def _expand(pattern, keys):
+    pattern = re.sub(r"\{status:([a-z0-9_]+)\}", lambda m: re.escape(keys["status"][m.group(1)]), pattern)
+    pattern = re.sub(r"\{field:([a-z0-9_]+)\}", lambda m: re.escape(keys["fields"][m.group(1)]), pattern)
+    return re.sub(r"\{sec:([a-z0-9_]+)\}", lambda m: re.escape(keys["sections"][m.group(1)]), pattern)
+
+
+def run_checks(ctx, step, lang, proj, meta, output=""):
+    """A lépés ellenőrzései (kapu, mező, fájl, commit, tiszta munkafa); a problémák listája."""
+    keys = status_keys(lang)
+    cycle = meta.get("cycle", "")
+    sdir = Path(proj) / layout.SCRIPTS_DIR["claude"]
+    problems = []
+    for chk in step.checks:
+        kind = chk["type"]
+        path = chk.get("path", "").replace("{cycle}", cycle)
+        if kind == "file":
+            if chk.get("exists", True) != (Path(proj) / path).exists():
+                problems.append(f"{path}: {'hiányzik' if chk.get('exists', True) else 'nem kellene léteznie'}")
+        elif kind == "glob":
+            hits = list(Path(proj).glob(path))
+            if len(hits) < chk.get("min", 1):
+                problems.append(f"{path}: {len(hits)} találat (legalább {chk.get('min', 1)} kell)")
+        elif kind == "field":
+            target = Path(proj) / path
+            if not target.is_file():
+                problems.append(f"{path}: hiányzik")
+                continue
+            label = keys["fields"][chk["field"]]
+            want = [keys["status"][s].lower() for s in
+                    (chk["status"] if isinstance(chk["status"], list) else [chk["status"]])]
+            got = (_field_value(target.read_text(encoding="utf-8"), label) or "").lower()
+            if not any(got.startswith(w) for w in want):
+                problems.append(f"{path}: `{label}` = {got!r} (várt: {' / '.join(want)})")
+        elif kind == "gate":
+            argv_ = [c.replace("{cycle}", cycle) for c in chk["cmd"]]
+            script = sdir / argv_[0]
+            argv_ = (["python3", str(script)] if script.suffix == ".py" else ["bash", str(script)]) + argv_[1:]
+            r = ctx.run(argv_, cwd=proj, stdin_devnull=True, timeout=300)
+            if r.returncode != chk.get("expect", 0):
+                tail = " | ".join((r.stdout + r.stderr).strip().splitlines()[-3:])
+                problems.append(f"{' '.join(chk['cmd'])}: rc={r.returncode} (várt {chk.get('expect', 0)}) — {tail[:300]}")
+        elif kind == "commit":
+            r = run_git(["log", "--all", "--format=%s", "-50"], cwd=proj, check=False)
+            if not re.search(chk["subject"], r.stdout, re.MULTILINE):
+                problems.append(f"nincs a mintára illeszkedő commit: {chk['subject']!r}")
+        elif kind == "output":
+            found = any(re.search(p, output, re.IGNORECASE) for p in chk["any"])
+            if not found:
+                problems.append(f"a kimenetben nincs: {' / '.join(chk['any'])}")
+        elif kind == "grep":
+            target = Path(proj) / path
+            text = target.read_text(encoding="utf-8") if target.is_file() else ""
+            hit = bool(re.search(_expand(chk["pattern"], keys), text, re.MULTILINE | re.IGNORECASE))
+            if hit != chk.get("present", True):
+                problems.append(f"{path}: {'nincs' if chk.get('present', True) else 'van'} illeszkedés: {chk['pattern']!r}")
+        elif kind == "cmd":
+            r = ctx.run(chk["cmd"], cwd=proj, stdin_devnull=True, timeout=300, env=step_env())
+            if r.returncode != chk.get("expect", 0):
+                problems.append(f"{' '.join(chk['cmd'])}: rc={r.returncode}")
+            elif chk.get("stdout") and not re.search(chk["stdout"], r.stdout):
+                problems.append(f"{' '.join(chk['cmd'])}: a kimenet nem illeszkedik ({chk['stdout']!r}): "
+                                f"{r.stdout.strip()[:120]!r}")
+        elif kind == "branch":
+            r = run_git(["rev-parse", "--abbrev-ref", "HEAD"], cwd=proj, check=False)
+            if not re.fullmatch(chk["pattern"], r.stdout.strip()):
+                problems.append(f"az aktuális ág {r.stdout.strip()!r} (várt: {chk['pattern']})")
+        elif kind == "clean":
+            r = run_git(["status", "--porcelain"], cwd=proj, check=False)
+            dirty = [l for l in r.stdout.splitlines() if l.strip()]
+            if dirty:
+                problems.append(f"commitolatlan változás maradt: {', '.join(dirty[:5])}")
+        else:
+            problems.append(f"ismeretlen ellenőrzés: {kind}")
+    return problems
+
+
+def find_cycle(proj):
+    specs = Path(proj) / "specs"
+    hits = sorted(p.name for p in specs.glob("cycle-*") if p.is_dir()) if specs.is_dir() else []
+    return f"specs/{hits[-1]}" if hits else ""
+
+
+# ── az esetek ────────────────────────────────────────────────────────────────
+
+def _wait(ctx, run, name):
+    """A szülő végére vár; `None`, ha zöld, különben a bukás oka."""
+    if not run.event(name).wait(timeout=ctx.remaining()):
+        return f"nem futott le: a(z) `{name}` nem fejeződött be a határidőig"
+    if not run.ok.get(name):
+        return f"nem futott le: előtte bukott: `{name}`"
+    return None
+
+
+def _env_case(run):
+    def go(ctx):
+        try:
+            if not shutil.which("claude"):
+                run.finish("env", False)
+                return Result("skip", "a `claude` CLI nincs telepítve ezen a gépen")
+            build_env(ctx, run)
+        except (RuntimeError, OSError) as exc:
+            run.finish("env", False)
+            return Result("fail", f"a környezet nem áll elő: {exc}")
+        run.finish("env", True)
+        return Result("pass", details={"workspace": str(run.root)})
+    return go
+
+
+def _step_case(run, step, forks):
+    def go(ctx):
+        parent = step.after or "env"
+        blocked = _wait(ctx, run, parent)
+        if blocked:
+            run.finish(step.name, False)
+            return Result("fail", blocked)
+        ok = False
+        try:
+            res = _run_step(ctx, run, step)
+            ok = res.status == "pass"
+            if ok:
+                for ws in forks:
+                    run.fork(step.workspace, ws)
+                    ctx.log(f"[elágazás: {ws} ← {step.workspace}]")
+            else:
+                ctx.log(f"[munkaterület megtartva: {run.ws(step.workspace)}]")
+            return res
+        finally:
+            run.finish(step.name, ok)
+    return go
+
+
+def _run_step(ctx, run, step):
+    proj = run.proj(step.workspace)
+    meta = run.meta.setdefault(step.workspace, {"cycle": ""})
+    ctx.log(f"[projekt: {proj}]")
+    try:
+        if step.prepare:
+            PREPARE[step.prepare](ctx, proj, meta, run.lang)
+        if step.name in INJECT:
+            INJECT[step.name](ctx, proj, meta, run.lang)
+    except RuntimeError as exc:
+        return Result("fail", f"az előkészítés bukott: {exc}")
+    started = time.monotonic()
+    r, events, cost, allowance = call_claude(ctx, run, step, proj, meta)
+    seconds = time.monotonic() - started
+    models = sorted({m for m, _ in models_used(events)})
+    info = {"cost_usd": round(cost, 4), "seconds": round(seconds, 1), "models": models,
+            "budget_given_usd": round(allowance, 2)}
+    run.steps[step.name] = info
+    if r is None:
+        return Result("fail", f"a költségkeret elfogyott: {run.budget.spent:.2f} / {E2E_BUDGET_USD:.2f} USD, "
+                              f"`{step.name}` előtt", details=info)
+    text = (r.stderr or "") + (r.stdout or "")
+    if r.returncode != 0 and AUTH_MISSING.search(r.stderr or ""):
+        return Result("skip", "a `claude` nincs hitelesítve ezen a gépen", details=info)
+    res = result_event(events)
+    for e in events:
+        if e.get("type") == "system" and e.get("subtype") == "init":
+            ctx.log(f"[init: model={e.get('model')} " + " ".join(f"{k}={v}" for k, v in e.items()
+                                                               if "effort" in k.lower()) + "]")
+            break
+    ctx.log(f"[költség: {cost:.4f} USD · {seconds:.0f} s · modellek: {', '.join(models) or '—'} · "
+            f"a kapott keret: {allowance:.2f} USD · result: {res.get('subtype')}]")
+    meta["cycle"] = find_cycle(proj) or meta.get("cycle", "")
+    problems = []
+    if "budget" in str(res.get("subtype", "")) or run.budget.remaining <= 0:
+        problems.append(f"a költségkeret elfogyott: {run.budget.spent:.2f} / {E2E_BUDGET_USD:.2f} USD, `{step.name}`")
+    if run.dev_model:
+        distinct = sorted({m for m, _ in models_used(events)})
+        if len(distinct) > 1:
+            problems.append(f"a hívások modellje nem egységes: {', '.join(distinct)}")
+    else:
+        problems += model_problems(events, E2E_MODEL_ID)
+    if not events:
+        problems.append(f"a CLI nem adott eseményt (rc={r.returncode}): {text.strip()[-200:]!r}")
+    problems += run_checks(ctx, step, run.lang, proj, meta, output=r.stdout)
+    if step.name in LOOP_CHECKS:
+        problems += LOOP_CHECKS[step.name](proj, meta, run.lang)
+    for p in problems:
+        ctx.log("✗ " + p)
+    if problems:
+        return Result("fail", f"{len(problems)} ellenőrzés bukott — {problems[0]}"[:400], details=info)
+    return Result("pass", details=info)
+
+
+def _total_case(run, names):
+    def go(ctx):
+        for name in ["env"] + names:
+            run.event(name).wait(timeout=ctx.remaining())
+        spent = run.budget.spent
+        seconds = sum(s["seconds"] for s in run.steps.values())
+        not_run = [n for n in names if n not in run.steps]
+        details = {"cost_usd": round(spent, 4), "seconds": round(seconds, 1),
+                   "budget_usd": E2E_BUDGET_USD, "steps": run.steps, "not_run": not_run,
+                   "workspace": str(run.root) if run.root else None}
+        ctx.log(json.dumps(details, indent=1, ensure_ascii=False))
+        if spent > E2E_BUDGET_USD:
+            return Result("fail", f"a költségkeret elfogyott: {spent:.2f} / {E2E_BUDGET_USD:.2f} USD"
+                                  + (f"; le nem futott: {', '.join(not_run)}" if not_run else ""), details=details)
+        if all(run.ok.get(n) for n in ["env"] + names):
+            if run.root:
+                shutil.rmtree(run.root, ignore_errors=True)
+            return Result("pass", details=details)
+        bad = [n for n in names if not run.ok.get(n)]
+        return Result("fail", f"{len(bad)} lépés nem zöld: {', '.join(bad)}"
+                              + (f" — a munkaterület: {run.root}" if run.root else ""), details=details)
+    return go
+
+
+# Rögzített eseményfolyam a modell-ellenőrző próbájához: a fő munkamenet Haiku, egy subagent nem.
+_FIXED_EVENTS = [
+    {"type": "system", "subtype": "init", "model": E2E_MODEL_ID},
+    {"type": "assistant", "parent_tool_use_id": None, "message": {"model": E2E_MODEL_ID}},
+    {"type": "assistant", "parent_tool_use_id": "toolu_01", "message": {"model": "claude-sonnet-5"}},
+    {"type": "assistant", "parent_tool_use_id": None, "message": {"model": "<synthetic>"}},
+    {"type": "result", "subtype": "success", "total_cost_usd": 0.01,
+     "modelUsage": {E2E_MODEL_ID: {}, "claude-sonnet-5": {}}},
+]
+
+
+def _model_check(ctx):
+    bad = model_problems(_FIXED_EVENTS, E2E_MODEL_ID)
+    ctx.log("\n".join(bad))
+    clean = [e for e in _FIXED_EVENTS if "claude-sonnet-5" not in json.dumps(e)]
+    stale = [{"type": "result", "modelUsage": {"claude-haiku-4-5-20251001": {}}}]
+    problems = []
+    if not bad or not all("claude-sonnet-5" in b for b in bad):
+        problems.append(f"a `claude-sonnet-5` subagent nem bukott a nevével: {bad}")
+    if model_problems(clean, E2E_MODEL_ID):
+        problems.append(f"a tiszta Haiku-folyam bukott: {model_problems(clean, E2E_MODEL_ID)}")
+    if not model_problems(stale, E2E_MODEL_ID):
+        problems.append("egy átíratlan `claude-haiku-4-5-20251001` nem bukott")
+    return Result("fail", problems[0]) if problems else Result("pass")
+
+
+def lang_of(selection):
+    return getattr(selection, "e2e_lang", None) or "hu"
+
+
+def cases(scope, selection):
+    out = [Case(id="E2E/model-check", layer="E2E", run=_model_check, timeout=60)]
+    lang = lang_of(selection)
+    pair = f"{lang}-{lang}"
+    steps = selected_steps(selection)
+    run = Run(lang, getattr(selection, "model", None))
+    names = [s.name for s in steps]
+    tag = {"langs": pair}
+    out.append(Case(id=f"E2E/{pair}/env", layer="E2E", run=_env_case(run), queue=QUEUE,
+                    timeout=HARD_DEADLINE_SECONDS, tags={**tag, "after": ""}))
+    for s in steps:
+        forks = sorted({b.workspace for b in steps if b.after == s.name and b.workspace != s.workspace})
+        out.append(Case(id=f"E2E/{pair}/{s.name}", layer="E2E", run=_step_case(run, s, forks), queue=QUEUE,
+                        timeout=HARD_DEADLINE_SECONDS,
+                        tags={**tag, "skill": s.skill, "workspace": s.workspace,
+                              "after": f"E2E/{pair}/{s.after or 'env'}"}))
+    out.append(Case(id=f"E2E/{pair}/total", layer="E2E", run=_total_case(run, names), queue=QUEUE,
+                    timeout=HARD_DEADLINE_SECONDS, tags={**tag, "after": "*"}))
+    return out
+
+
+def describe(selection):
+    """A `--dry-run` sorai: a fő lánc, az ágak, a nyelvpár, a modell, a keret."""
+    lang = lang_of(selection)
+    steps = selected_steps(selection)
+    model = getattr(selection, "model", None) or E2E_MODEL
+    lines = [f"végigfutás: {lang}-{lang} · modell: {model}, effort: {E2E_EFFORT} (a subagentek is) · "
+             f"keret: {E2E_BUDGET_USD:.2f} USD a teljes futásra"]
+    main = [s.name for s in steps if s.workspace == "main"]
+    lines.append("  1. fő lánc: " + " → ".join(main))
+    for ws in sorted({s.workspace for s in steps} - {"main"}):
+        chain = [s for s in steps if s.workspace == ws]
+        lines.append(f"  ág `{ws}` (a `{chain[0].after}` után): " + " → ".join(s.name for s in chain))
+    return lines
+
+
+def catalog():
+    return {"skills": {s.skill for s in all_steps()}}

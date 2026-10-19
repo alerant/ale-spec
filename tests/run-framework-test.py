@@ -35,7 +35,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from lib import cases as cases_mod  # noqa: E402
 from lib import config, deps, matrix, plan as plan_mod, runner, scope as scope_mod  # noqa: E402
 
-LAYER_ALIASES = {"0": "T0", "1": "T1", "1p": "T1p", "2": "T2", "3": "T3",
+LAYER_ALIASES = {"0": "T0", "1": "T1", "1p": "T1p", "2": "T2", "3": "T3", "e2e": "E2E",
                  "t0": "T0", "t1": "T1", "t1p": "T1p", "t2": "T2", "t3": "T3"}
 
 
@@ -58,17 +58,20 @@ def parse_args(argv):
                    help="a T0 referencia-jegyzékének frissítése (csak --level 0 mellett)")
     dev = p.add_argument_group("szűkítés (csak a tesztkészlet fejlesztéséhez; a futás típusa `dev`)")
     dev.add_argument("--level", action="append", default=[],
-                     help="réteg: 0, 1, 1p, 2, 3 (ismételhető)")
+                     help="réteg: 0, 1, 1p, 2, 3, e2e (ismételhető)")
     dev.add_argument("--platform", action="append", default=[])
     dev.add_argument("--skill", action="append", default=[], help="skill stem vagy név")
     dev.add_argument("--prompt-lang", action="append", default=[])
     dev.add_argument("--project-lang", action="append", default=[])
+    p.add_argument("--lang", choices=("hu", "en"), default=None,
+                   help="a végigfutás nyelvpárja (a prompt- és a projektnyelv azonos; alap: hu)")
+    dev.add_argument("--model", help="a végigfutás modellje Haiku helyett (diagnózishoz)")
     args = p.parse_args(argv)
     if args.accept and args.level != ["0"]:
         p.error("az --accept csak --level 0 mellett használható")
     for lv in args.level:
         if lv.lower() not in LAYER_ALIASES:
-            p.error(f"ismeretlen réteg: {lv} (lehetséges: 0, 1, 1p, 2, 3)")
+            p.error(f"ismeretlen réteg: {lv} (lehetséges: 0, 1, 1p, 2, 3, e2e)")
     for plat in args.platform:
         if plat not in matrix.platforms():
             p.error(f"ismeretlen platform: {plat} (lehetséges: {', '.join(matrix.platforms())})")
@@ -91,13 +94,15 @@ class Selection:
         self.prompt_langs = set(args.prompt_lang)
         self.project_langs = set(args.project_lang)
         self.accept = args.accept
+        self.e2e_lang = args.lang
+        self.model = args.model
         self.base = args.base
         self.plan = plan
 
     @property
     def narrowed(self):
         return bool(self.layers or self.platforms or self.skills or self.prompt_langs
-                    or self.project_langs)
+                    or self.project_langs or self.model)
 
     def lang_pairs(self):
         return [(a, b) for a, b in matrix.lang_pairs()
@@ -229,6 +234,17 @@ def write_results(run_dir, data, records):
     lines += ["## Kivétel", "", f"- `{config.LEGACY_PLATFORM}`: {config.LEGACY_REASON}.", ""]
     if data["missing_layers"]:
         lines += [f"- **még nincs megírva:** {', '.join(data['missing_layers'])} (`fail`)", ""]
+    e2e_rows = [r for r in records if r["layer"] == "E2E" and "cost_usd" in (r.get("details") or {})]
+    if e2e_rows:
+        lines += ["## Végigfutás — költség és idő", "", "| lépés | állapot | USD | perc | modell |",
+                  "|---|---|---|---|---|"]
+        for r in e2e_rows:
+            d = r["details"]
+            total = r["id"].endswith("/total")
+            name = "**összesen**" if total else f"`{r['id']}`"
+            lines.append(f"| {name} | {r['status']} | {d['cost_usd']:.2f} | {d['seconds'] / 60:.1f} | "
+                         f"{', '.join(d.get('models', [])) or '—'} |")
+        lines.append("")
     bad = [r for r in records if r["status"] != "pass"]
     if bad:
         lines += ["## Nem zöld esetek", "", "| eset | állapot | ok | napló |", "|---|---|---|---|"]
@@ -241,7 +257,7 @@ def write_results(run_dir, data, records):
     for r in records:
         by_layer.setdefault(r["layer"], {"pass": 0, "fail": 0, "skip": 0})[r["status"]] += 1
     lines += ["## Rétegenként", "", "| réteg | pass | fail | skip |", "|---|---|---|---|"]
-    for layer in ("T0", "T1", "T1p", "T2", "T3"):
+    for layer in ("T0", "T1", "T1p", "T2", "T3", "E2E"):
         if layer in by_layer:
             c = by_layer[layer]
             lines.append(f"| {layer} | {c['pass']} | {c['fail']} | {c['skip']} |")
@@ -257,7 +273,7 @@ def main(argv=None):
     if selection.narrowed:
         narrowed_kind = "dev"
         if selection.layers and effective is not None:
-            effective.layers &= selection.layers
+            effective.layers = (effective.layers | (selection.layers & {"E2E"})) & selection.layers
 
     if error and not args.dry_run:
         kind = kind or ("auto" if args.auto else args.type)
@@ -289,6 +305,10 @@ def main(argv=None):
           + (f"; még nincs megírva: {', '.join(missing)}" if missing else ""))
     if est > config.HARD_DEADLINE_SECONDS:
         print(f"  ⚠ a becslés meghaladja a 60 percet — a futás a határidőnél leáll")
+    if "E2E" in effective.layers:
+        from lib import e2e
+        for line in e2e.describe(selection):
+            print(f"  {line}")
     if args.dry_run:
         print("  okok:")
         for path, why in effective.reasons:
@@ -306,7 +326,7 @@ def main(argv=None):
 
     records, duration, stopped = runner.run_all(cases, cases_dir)
     notes = []
-    for layer in ("T0", "T1", "T1p", "T2", "T3"):
+    for layer in ("T0", "T1", "T1p", "T2", "T3", "E2E"):
         mod = cases_mod.layer_module(layer) if layer in effective.layers else None
         if mod is not None and hasattr(mod, "finalize"):
             note = mod.finalize(records, selection, run_dir)

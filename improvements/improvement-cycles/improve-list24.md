@@ -1,6 +1,6 @@
 # `list24` — A keret tesztje: egyetlen olcsó, claude-os végigfutás a platform-mátrix helyett
 
-> **Állapot:** `Végrehajtásra kész` (2026-10-19) — validálva: 22 lelet, 20 javítva, 2 kérdésből döntés
+> **Állapot:** `Végrehajtás alatt` (2026-10-19) — P1 kész
 > **Branch:** `improve-list24`
 >
 > **A cél** (a Felhasználó, 2026-10-19): *„a 24-es ciklusban a tesztelésen fogunk javítani. A
@@ -330,6 +330,40 @@ Keret-teszt — típus: auto; terv: improvements/improvement-cycles/improve-list
 - 2026-10-19 — validálás (`improvement-validator`, `improve-list24-validation.md`): 22 lelet; 20
   javítva a listában és a `-tasks.md`-ben, 2 kérdésből döntés — Q5 (2 USD a teljes futásra →
   `L24-D2b`), Q6 (a `6.1` blokk átírása a `P3`-ban → `L24-D7`, 8.5); `Végrehajtásra kész`.
+- 2026-10-19 — `P1` (váz): új `tests/lib/e2e.py` (a környezet a futás idejére: fixture-másolat,
+  `git init`, csupasz `origin`, `install.sh --platform claude`, a 12 subagent frontmatterje
+  `model: haiku`/`effort: low`-ra, a `gh`-csonk a `PATH` elején; a lépések a szülőjükre várnak, az
+  ág az elágazási pont másolatán indul; a `claude -p … --model haiku --effort low
+  --max-budget-usd <a megmaradt keret>`; a modell-ellenőrzés a `system`, az `assistant` — a
+  subagenteké is — és a `result`/`modelUsage` eseményekből, pontos `claude-haiku-5-5`; a költség
+  a `total_cost_usd` összege, a keret a teljes futásra, a párhuzamos lépések között osztva; az
+  `E2E/<pár>/total` összesít), `config.E2E_*`, a `cases.py` `E2E` rétege, a `runner.py` `e2e`
+  sora (kritikus út szerinti becslés, a lépés saját ideje a `case-times.json`-ba), a
+  `run-framework-test.py` `--level e2e`, `--lang`, `--model` kapcsolója, a `--dry-run` lánc-leírása
+  és a `summary.md` lépésenkénti költség-táblája; a lánc egyelőre a `00`–`02` (a többi a `P2`). A
+  telepítés a repó gyökeréből fut `--path`-szel (a lista „forrásmásolata” helyett): a `--path`-os
+  telepítés a repóba nem ír (`framework-development.md` 6.2), és így a telepítés a forrás
+  commitját rögzíti. Próbák: az `E2E/model-check` tokenmentesen zöld (a `claude-sonnet-5`
+  subagent a nevével bukik, a tiszta Haiku-folyam zöld, az átíratlan `claude-haiku-4-5-20251001`
+  bukik); a környezet tokenmentesen felépül (12 subagent átírva, az elágazás az `origin`-t
+  átállítja); `--type smoke --level e2e --skill 02-write-spec --dry-run` a `00 → 01 → 02` láncot,
+  a `hu-hu` párt, a `haiku`/`low` modellt és a 2 USD-s keretet mutatja; `--level 0` 312 pass;
+  lang-parity (+ `--strict`), docs-tree, product-text zöld. **Megállás:** a Haiku-mérés
+  (`00`–`02`) élő `claude --dangerously-skip-permissions` hívás, amelyet a munkamenet auto
+  módja nem enged az ágensnek — a Felhasználó futtatja (`! python3 tests/run-framework-test.py
+  --type smoke --level e2e --skill 02-write-spec`); az eredmény és a kivetítés a következő
+  sorba kerül, utána a `P1` pipája.
+- 2026-10-19 — `P1` (mérés): az első próba a futtató hibáján bukott, nem a Haikuén — a `00`
+  zöld volt (0,05 USD), de a telepítő `.gitignore`-ja (`!.alespec-requests/README.md`) a
+  futtató fájl-szintű `info/exclude` sorát felülírta, és a keret README-je követetlenül maradt
+  („commitolatlan változás”); javítva: a `.alespec-requests/` mappa egészében kizárva. A
+  második próba zöld (`tests/results/20261019T193454Z-dev`): `00` 0,03 USD / 0,6 perc, `01` 0,02 /
+  0,5, `02` 0,02 / 0,9 — **összesen 0,07 USD, 2,1 perc**, minden hívás `claude-haiku-5-5`. A
+  `00`–`02` nem hív subagentet, így az `effort:` megtartása itt nem mérhető — a `P2` a `05`/`07`
+  subagentjein méri. Kivetítés: az Opus-tábla szerint a `00`–`02` a hu lánc 15,4%-a (2,50 /
+  16,2 USD) → a teljes lánc ≈ 0,45 USD és ≈ 19 perc (sorban); az ágakkal és a hurkokkal is a 2 USD-s
+  kereten belül — megállás nincs. `--level 0` 312, `--level 1` 220, `--level 1p` 86 pass;
+  lang-parity (+ `--strict`), docs-tree, product-text zöld.
 
 ## 8. Végrehajtási utasítás
 

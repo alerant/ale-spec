@@ -16,7 +16,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Callable, Optional
 
-LAYER_MODULES = {"T0": "t0", "T1": "t1", "T1p": "t1p", "T2": "t2", "T3": "t3"}
+LAYER_MODULES = {"T0": "t0", "T1": "t1", "T1p": "t1p", "T2": "t2", "T3": "t3", "E2E": "e2e"}
 
 
 @dataclass
@@ -29,7 +29,7 @@ class Result:
 @dataclass
 class Case:
     id: str                        # pl. `T0/install/claude/hu-en/isolated`
-    layer: str                     # T0 | T1 | T1p | T2 | T3
+    layer: str                     # T0 | T1 | T1p | T2 | T3 | E2E
     run: Callable                  # run(ctx) -> Result
     queue: str = "local"           # `local` vagy a platform neve (a T2–T3 sora)
     timeout: Optional[int] = None  # alapból a `config.CASE_TIMEOUT[layer]`
@@ -147,7 +147,7 @@ def layer_module(layer):
 def collect(scope, selection):
     """A hatókör esetei rétegenként; a hiányzó réteg-modul a listában jelölve."""
     out, missing = [], []
-    for layer in ("T0", "T1", "T1p", "T2", "T3"):
+    for layer in ("T0", "T1", "T1p", "T2", "T3", "E2E"):
         if layer not in scope.layers:
             continue
         module = layer_module(layer)

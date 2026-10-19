@@ -42,6 +42,7 @@ CASE_TIMEOUT = {
     "T1p": 600,
     "T2": 300,
     "T3": 8 * 60,
+    "E2E": HARD_DEADLINE_SECONDS,
 }
 
 # A T2 esetei platformonként: az `agy` a subagent válaszára várva lassú (2026-10-11:
@@ -57,6 +58,22 @@ T3_ALL_LANG_PLATFORMS = {"claude"}
 T3_SLOW_TIMEOUT = {"antigravity": {"skills": {"00-project-setup", "03b-write-test-plan", "05-analyze",
                                               "07-validate", "08-doc-sync", "09b-merge"},
                                    "seconds": 15 * 60}}
+
+# ── A végigfutás (E2E) ────────────────────────────────────────────────────────
+# Egy fejlesztési ciklus a `claude` CLI-vel: a fő munkamenet és minden subagent Haikuval,
+# alacsony effort-tal (a Felhasználó döntése, 2026-10-19). A modell-ellenőrzés pontos egyezést
+# kér: egy átíratlan `claude-haiku-4-5-20251001` is bukás.
+E2E_MODEL = "haiku"
+E2E_MODEL_ID = "claude-haiku-5-5"
+E2E_EFFORT = "low"
+# A teljes futás költségkerete (USD); lépésenkénti keret nincs (a Felhasználó döntése, 2026-10-19).
+E2E_BUDGET_USD = 2.0
+# Egy lépés időkorlátja; a lépés-esetek a szülőjükre várnak, ezért az eset kerete a futás határideje.
+E2E_STEP_TIMEOUT = 15 * 60
+# A becslés egy még nem mért lépésre (s).
+E2E_STEP_ESTIMATE = 150
+# A lépés-esetek egyszerre várakozhatnak: a sor felső határa a lépések számánál nagyobb.
+E2E_PARALLELISM = 32
 
 # ── A teljes mátrix küszöbe (a hatókör-szabály) ───────────────────────────────
 # Ha a módosítás a skillek legalább ennyied részét érinti, a futás a teljes mátrix.
