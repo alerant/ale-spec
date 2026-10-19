@@ -32,7 +32,7 @@
 - [x] `P2` — a `pr-round.py` kódváltozás-mérése a keret fájljai nélkül, a `CE2` lista + T0 `pr-round/skip-framework-files` — (`E1b`)
 - [x] `P2b` — az issue #11: a javító hurok utáni zöld kör a `fresh`-en és a `skip`-en (a `D6` ujjlenyomata) + T0 `pr-round/fresh-after-fix-loop`, `pr-round/skip-after-fix-loop`, `run-tests/code-fingerprint` — (`E1c`)
 - [x] `P3` — a dokumentáció (9. szakasz, mindkét nyelven) és a meta-prompt — (`E3`)
-- [ ] `P4` — a referencia-jegyzék elfogadása
+- [x] `P4` — a referencia-jegyzék elfogadása
 - [ ] `P5` — a záró keret-teszt (T0 + T1 + T1′) — (`E5`)
 
 ## D. Beolvasztás
