@@ -144,7 +144,7 @@ A **hívó két paramétere:** a kör mappája (megadás nélkül `validate`; a 
 | Van-e `ready` deploy mellett `package-smoke` sor vagy kimondott kivétel? | `run-tests.py --lint` (a validálás belépőjén) | a csomag indíthatóságának kézi ellenőrzését — hiány esetén a kör el sem indul |
 | Írt-e a javítás a megengedett körén kívül? | `write-scope-check.py` (`--snapshot` a javítás előtt, `--compare` utána) | a javítás utáni `git status` kézi átnézését |
 
-Ami **szándékosan LLM marad:** az `as-reviewer` (szemantikai diff-ítélet), az `as-test-reviewer` (a tesztek összevetése a konvenciókkal, a spec-kel és a tervvel), a fixerek (kódírás), a plan-hiány diagnózisa, a nem javítható eset megállapítása, a küszöb miatt bukott Quality Gate-nél a „javítható-e a ciklus hatókörében" kérdés, és a bizonyíték nélküli DoD-pontok megítélése — ahol egy szkript hamis zöldet vagy hamis riasztást adna.
+Ami **szándékosan LLM marad:** az `as-reviewer` (szemantikai diff-ítélet — a diffjét viszont script írja: a `review-diff.py` a ciklus diffjét a keret fájljai nélkül, fájlként adja át), az `as-test-reviewer` (a tesztek összevetése a konvenciókkal, a spec-kel és a tervvel), a fixerek (kódírás), a plan-hiány diagnózisa, a nem javítható eset megállapítása, a küszöb miatt bukott Quality Gate-nél a „javítható-e a ciklus hatókörében" kérdés, és a bizonyíték nélküli DoD-pontok megítélése — ahol egy szkript hamis zöldet vagy hamis riasztást adna.
 
 **A hurok inkrementális: teljes kör és gyors kör.** A **teljes kör** — gyors tesztek → statikus réteg (a statikus ellenőrzések, a Sonar és a kódreview) → nehéz tesztek/regresszió → DoD/kapuk, és a végén a tesztek átnézése — az első kör, és a javítások után a **megerősítő kör**. Közte, egy javítás után **gyors kör** fut: a teljes gyors teszt-készlet, plusz kizárólag az az egy elem, amelyik bukott (nehéz teszt, Sonar vagy review-finding), a review pedig a javítás diffjén, az előző kör nyitott tételeivel — a Sonar és a konténeres E2E újrafuttatása körönként a fázis költségének a nagy részét adná, miközben a javítás egyetlen tételre irányult. **PASS kizárólag teljes körből adható** — egy zöld gyors kör után kötelező a megerősítő teljes kör. A gyors kör is teljes értékű kör: a végén ugyanúgy egy bejegyzés készül a riportba és a számlálóba.
 
@@ -164,7 +164,7 @@ flowchart TD
 
     O["<b>07-validate orchestrátor</b><br/>(DoD-ot maga értékeli,<br/>validation-report.md-t ír,<br/>státusz-markert kezel)"]:::orch
     TR["<b>as-test-runner</b> subagent<br/>(unit/integration/Sonar/E2E<br/>futtatása, tényszerű összegzés<br/>— nem dönt)"]:::agent
-    RV["<b>as-reviewer</b> subagent<br/>(diagnózis a cycle diffre — kódot nem módosít,<br/>csak a riportot írja<br/>→ round-NN/code-review.md:<br/>Must fix / Suggested / Nice to have)"]:::agent
+    RV["<b>as-reviewer</b> subagent<br/>(diagnózis a cycle diffre, a keret fájljai nélkül —<br/>kódot nem módosít,<br/>csak a riportot írja<br/>→ round-NN/code-review.md:<br/>Must fix / Suggested / Nice to have)"]:::agent
     TREV["<b>as-test-reviewer</b> subagent<br/>(a tesztek átnézése a zöld<br/>teljes kör végén<br/>→ round-NN/test-review.md)"]:::agent
     FIX["<b>as-implement-fixer</b> / <b>as-review-fixer</b><br/>subagent (06 fix-mód: kódjavítás<br/>a kör munkalistájára)"]:::agent
     TASKS["round-NN/validate-task.md<br/>(a javítás munkalistája a kör<br/>mappájában; [validate-loop] marker<br/>a tasks.md-n)"]:::doc
