@@ -1,9 +1,10 @@
-# `list23.9` — a kódreview a keret fájljainak változását nem veszi terven kívülinek
+# `list23.9` — a kódreview és a ciklusvég „kódváltozása”: a keret fájljai és a javító hurok nyoma nem az
 
-> **Állapot:** `Specifikáció alatt` (2026-10-19) — felvéve; `Q1`, `Q2` lezárva — validálásra kész
+> **Állapot:** `Specifikáció alatt` (2026-10-19) — bővítve az issue #11-gyel; `Q3`, `Q4` nyitva
 > **Branch:** `improve-list23.9`
+> **Forrás:** https://github.com/berkiadamalerant/ale-spec/issues/11
 >
-> A kör célja a Felhasználó szavaival (2026-10-19): *„javítsuk ki úgy, hogy a keretrendszer fájlok változását a CI hagyja figyelmen kívül”* — a CI (és a helyi validálás) kódreview-ja a keret fájljainak változását ne vegye terven kívüli változásnak: a reviewer diffjéből kimarad a `conventions.md`, a `.ci/`, a `.alespec-*/` és a telepített keretfájlok (az `alespec-install.json` `files` listája). A Felhasználó döntése (2026-10-19): **(a)** — a telepített keretfájlok **és** a `conventions.md` is kimarad; a `conventions.md`-t a reviewer teljes fájlként, külön megkapja. Javító kör a `list23.8` után. Kiváltó eset: az `alespec-demo` PR #3, CI-futás `39166345043` — a review `MF-01`-et adott a `conventions.md:93` sorára (`Skip PR validation if unchanged: no`, a ciklus `08-doc-sync` commitjában), a javító ágens a write-scope kapun megállt, `exit 2`. Kiinduló `main`: `ebd5299`.
+> A kör célja a Felhasználó szavaival (2026-10-19): *„javítsuk ki úgy, hogy a keretrendszer fájlok változását a CI hagyja figyelmen kívül”* — a CI (és a helyi validálás) kódreview-ja a keret fájljainak változását ne vegye terven kívüli változásnak: a reviewer diffjéből kimarad a `conventions.md`, a `.ci/`, a `.alespec-*/` és a telepített keretfájlok (az `alespec-install.json` `files` listája). A Felhasználó döntése (2026-10-19): **(a)** — a telepített keretfájlok **és** a `conventions.md` is kimarad; a `conventions.md`-t a reviewer teljes fájlként, külön megkapja. Javító kör a `list23.8` után. Kiváltó eset: az `alespec-demo` PR #3, CI-futás `39166345043` — a review `MF-01`-et adott a `conventions.md:93` sorára (`Skip PR validation if unchanged: no`, a ciklus `08-doc-sync` commitjában), a javító ágens a write-scope kapun megállt, `exit 2`. Kiinduló `main`: `ebd5299`. **Bővítés** (a Felhasználó, 2026-10-19: *„új téma az improvement ciklusba”*): az issue #11 (`[FLOWX-JAVA]`, `alespec-issue`, `phase:as-merge-deploy-test`, `platform:antigravity`) — a `07` javító hurka után a zöld záró kör a hurok commitolatlan javításain fut (`dirty: true`), és a PR nélküli ciklusvég (`pr-round.py fresh`) ezt nem fogadja el, újravalidálást kér; ugyanaz a `pr-round.py` és ugyanaz a kérdés (mi számít a zöld kör óta változásnak), mint a `D5`-é.
 
 ## 1. A kör hatóköre
 
@@ -13,7 +14,8 @@
 2. Az `as-reviewer` bemenet-leírása és a review-szempontlista „Scope fegyelem” pontja kimondja: a keret fájljai nem a ciklus változásai (`L23.9-D3`).
 3. Ugyanez a teszt-átnéző (`as-test-reviewer`) diffjére, amely „ugyanazzal a szűréssel” készül (`07-validate.md:315`) — automatikusan.
 4. A `pr-round.py` kódváltozás-mérése (`skip`, `fresh`) ugyanezzel a kizárási listával (`Q2` = (a), `L23.9-D5`).
-5. Token nélküli T0-eset az új scriptre; a dokumentáció és a meta-prompt.
+5. **Az issue #11:** a javító hurok után zöldülő kör bizonyítéka a ciklusvégen (`pr-round.py fresh`) és a PR-kör kihagyásánál (`pr-round.py skip`) érvényes, ha a kör pontosan azt a kódot validálta, ami a ciklus ágán commitolva áll (`Q3`).
+6. Token nélküli T0-esetek; a dokumentáció és a meta-prompt.
 
 **Nincs benne:**
 
@@ -41,6 +43,8 @@ kiegészítve „a `conventions.md`-ben generáltként megnevezett könyvtárakk
 
 **A kódváltozás másik mérője:** `prompts/scripts/pr-round.py:213-217` `_code_diff` — `git diff --quiet <since> HEAD -- . ':(exclude)specs/' ':(exclude)docs-generated/'`; a `skip` (a PR-kör kihagyása, `:249`) és a `fresh` (a PR nélküli ciklusvég) használja. Egy újratelepítés `.ci/` commitja vagy egy `conventions.md`-sor ma „kódváltozás” — a kihagyás elmarad, a `fresh` újravalidálást kér.
 
+**Az issue #11 a mai `main`-en** (a jelentés `main @ 8c4cc61`, `v3.0.0-2` verzióval készült; a `pr-round.py` és a `validate-loop.md` azóta nem változott, a `run-tests.py` igen, de a `code_state` nem — mérve, `git diff 8c4cc61 main`): a `run-tests.py` `code_state` (`:687-705`) a kör indításakor a `HEAD`-et és a `dirty`-t írja a `results.json`-ba; a `dirty` **minden követett fájlt** néz (`git status --porcelain --untracked-files=no`), a `specs/`-t is. A javító hurok alatt nincs köztes commit (VD8, `prompts/shared-hu/validate-loop.md:217-224`, `07-validate.md:388`): a javítások, a `tasks.md` `[validate-loop]` markere (`validate-loop.md:151`) és a `spec.md` DoD-pipái (`07-validate.md:246`) commitolatlanok — tehát **minden javítás utáni kör `dirty: true`**, a commitja a hurok előtti `HEAD`; a lezáró `07-validate` commit (a `phase-commit.py`) viszi a javításokat. A `pr-round.py` `_round_clean` (`:204-210`) a `dirty`-t feltétel nélkül elutasítja (`prr_run_dirty`) — a `fresh` (`:334-409`) és a `skip` (`:220-256`) is. A `fresh` ráadásul a kör commitja és a `08` commit közötti fájlokat is méri (`_outside_doc_sync`, `:318-331`): a hurok javításai (forrásfájlok) a `07` commitjában ott vannak, tehát a `dirty` elfogadása **önmagában nem elég** — a `prr_fresh_before_doc_sync` ág megállna. A következmény: egy javító hurok után a `09` mindig `/as-validate`-re küld (egy teljes újravalidálás a már zöld kódon); a második validálás tiszta munkafán indul, így átmegy, ha nem kell újabb javítás. A jelentés „feloldhatatlan” szava ennyiben túlzó, a hiba valós: a keret egy szabálykövető útja mindig egy fölösleges teljes kört kér. A PR-kör kihagyása (`skip`) ugyanígy soha nem él egy javító hurok után.
+
 **Script-szabály:** a meta-prompt alapelve („ami gépiesen eldönthető, azt script döntse el”) és a `file-writes.md` (összetett parancs csak egyszerű tagokból, parancs-behelyettesítés nélkül — az engedélylistás CI-ágensen). Egy kizárási lista, amely JSON-fájlokból jön, a modellnek nem írható le egy kimásolható `git diff` sorban. A T0 kötelező script-esetei: `tests/lib/t0scripts.py:3673` `REQUIRED_SCRIPT_CASES`.
 
 ## 3. Döntések
@@ -57,11 +61,14 @@ kiegészítve „a `conventions.md`-ben generáltként megnevezett könyvtárakk
 |---|---|---|---|---|
 | `Q1` | A `.alespec-*/` mappák közül mi maradjon ki a review diffjéből? A README-ket a telepítési lista már fedi. (a) minden `.alespec-*/` mappa, a `.alespec-hooks/` kivételével — a `sandbox.sh`-t a projekt írja, egy telepítést érintő ciklus ezt építi, tehát review-tárgy; (b) minden `.alespec-*/` mappa, a hookkal együtt; (c) csak a telepítési lista (a README-k), a mappák többi tartalma marad a diffben. | lezárva (2026-10-19) | (a) — a Felhasználó: „(a)” | `L23.9-D1`, `D4`, 1. szakasz |
 | `Q2` | A `pr-round.py` kódváltozás-mérése (`skip`: a PR-kör kihagyása; `fresh`: a PR nélküli ciklusvég) is hagyja-e figyelmen kívül ugyanezeket a fájlokat? (a) igen — egy újratelepítés vagy egy `conventions.md`-sor ne bontsa meg a kihagyást és ne kérjen újravalidálást; (b) nem — a kör csak a review-ra szól. | lezárva (2026-10-19) | (a) — a Felhasználó: „(a)” | `L23.9-D5`, 1. szakasz, `P2`, `E1b` |
+| `Q3` | (issue #11) Hogyan bizonyítsa a ciklusvég, hogy a javító hurok után zöldült kör ugyanazt a kódot validálta, ami a ciklus ágán commitolva áll? (a) **kód-ujjlenyomat:** a `run-tests.py` a kör indításakor a `results.json`-ba a követett fájlok tartalmának ujjlenyomatát is írja (a munkafa szerinti blob-azonosítók, a `specs/`, a `docs-generated/` és a keret fájljai nélkül — a `framework_files` listája); a `fresh` / `skip` a `HEAD` (teljes flow-ban a `08` commit) ugyanígy számolt ujjlenyomatával veti össze — egyezés = a kör ezt a kódot validálta, a `dirty` és a kör commitja óta történt commitok nem számítanak; régi, ujjlenyomat nélküli `results.json`-nál a mai szabály (`dirty` → STOP); (b) **a jelentés javaslata:** `dirty: true` mellett elfogadja, ha a kör után van `cycle-NN: 07-validate` commit, és az óta nincs kódváltozás — egyszerűbb, de nem bizonyítja, hogy a kör és a commit között a kód nem változott (a kör vége és a commit között egy kézi szerkesztés átcsúszna); (c) a `07` a zöld kör után commitol, és egy tiszta megerősítő kört futtat — a VD8 feladása, és egy kör plusz idő. | nyitva | | |
+| `Q4` | (a plugin-vázlat, `improvements/brainstorm/08-validate-plugin-rendszer.md`, `tmp/plugin-example/`) A `review-diff.py` a leendő `agent/code-review` plugin `prepare` hookjának alakját kövesse-e (`round-NN/review-input/diff.patch` + `files.txt`; a keret rögzített kizárása és a projekt „generált könyvtárai” két külön rétegben)? (a) igen — a plugin-kör áthelyezi, nem újraírja; (b) nem, a plugin-kör dönt majd róla. | nyitva | | |
 
 ## 5. Végrehajtási csomagok
 
 - **`P1` — a script és a szöveg** (`D1`–`D4`): `prompts/scripts/framework_files.py` (új), `prompts/scripts/review-diff.py` (új), `prompts/lang/status-keys.json` (`rdf_*` `ui` kulcsok, hu + en), `prompts/shared-{hu,en}/validate-steps.md` (a 2. lépés), `prompts/agents-{hu,en}/as-reviewer.md` (`inputs`, bemenet), `prompts/shared-{hu,en}/review-checklist.md` („Scope fegyelem”), `prompts/skills-{hu,en}/07-validate.md` (`:315`, ha a fájlra kell mutatni); `tests/lib/t0scripts.py` — `review-diff/framework-files`, `REQUIRED_SCRIPT_CASES`.
 - **`P2` — a kódváltozás mérése** (`D5`): `prompts/scripts/pr-round.py` (`_code_diff`), `prompts/ci/ci-run-review-merge.sh` (`CE2` lista); `tests/lib/t0scripts.py` — `pr-round/skip-framework-files`.
+- **`P2b` — az issue #11** (`Q3` szerint): `prompts/scripts/run-tests.py` (`code_state` + az ujjlenyomat), `prompts/scripts/pr-round.py` (`_round_clean`, `fresh_decision`, `cmd_skip`), `prompts/lang/status-keys.json`; `tests/lib/t0scripts.py` — `pr-round/fresh-after-fix-loop` (zöld kör `dirty: true` + a javítás a `07` commitban → `exit 0`; a `07` commit után egy kézi kódváltozás → `exit 1`), és a `skip` párja.
 - **`P3` — a dokumentáció** (9. szakasz, mindkét nyelven) és a meta-prompt.
 - **`P4` — a referencia-jegyzék** (`--type smoke --level 0 --accept`) — a `P3` után (a `.alespec-docs/` is települ).
 - **`P5` — a próbák:** a záró keret-teszt (6.1); a demó PR #3 újrafuttatása a Felhasználóé.
@@ -70,6 +77,7 @@ kiegészítve „a `conventions.md`-ben generáltként megnevezett könyvtárakk
 
 - **`E1`** — `T0/scripts/review-diff/framework-files` zöld; a `T0/completeness` a `review-diff`-et kötelező esetként ismeri.
 - **`E1b`** — `T0/scripts/pr-round/skip-framework-files` zöld, a régi `pr-round/*` esetek is; `grep -n "framework_files.py" prompts/ci/ci-run-review-merge.sh` a `CE2` listában.
+- **`E1c`** (issue #11) — `T0/scripts/pr-round/fresh-after-fix-loop` és a `skip` párja zöld; a jelentés két elfogadási feltétele: a javító hurok utáni, `dirty: true` kör a `07` + `08` commit után átmegy a `fresh`-en; a `07` commit után még commitolatlan (vagy utána commitolt) kódváltozással `exit 1`.
 - **`E2`** — `grep -n "review-diff.py" prompts/shared-{hu,en}/validate-steps.md` fájlonként a 2. lépésben; a régi `git diff <target>...HEAD -- . ':(exclude)specs/**'` sor nincs meg; `lang-parity-check.py` default és `--strict`, `product-text-check.py --check` zöld.
 - **`E3`** — a doksi söprése (9. szakasz); `docs-tree-check.py`, `improvement-status.py --check` zöld.
 - **`E4`** — a demó PR #3 (a Felhasználó lépése, a beolvasztás és a CI `main`-re telepítése után): a review nem ad leletet a `conventions.md`-re.
@@ -94,6 +102,13 @@ paths:
   - prompts/skills-en/07-validate.md
   - prompts/scripts/pr-round.py
   - prompts/scripts/framework_files.py
+  - prompts/scripts/run-tests.py
+  - docs/hu/conventions.md
+  - docs/en/conventions.md
+  - docs/hu/cycle-artifacts.md
+  - docs/en/cycle-artifacts.md
+  - docs/hu/centralized-ci.md
+  - docs/en/centralized-ci.md
   - prompts/ci/ci-run-review-merge.sh
   - tests/lib/t0scripts.py
   - tests/golden/manifest.txt
@@ -115,6 +130,7 @@ refresh_states: []
 - 2026-10-19 — felvétel a Felhasználó kérésével, a `list23.8` beolvasztása után (`main` `ebd5299`); a reviewer diffje, a „Scope fegyelem” pont, a kiváltó eset, a telepítési lista és a `pr-round.py` kódváltozás-mérése mérve (2. szakasz). A Felhasználó (a) döntése (`D1`) a felvétel előtt született.
 - 2026-10-19 — `Q1` lezárva: (a) — minden `.alespec-*/` mappa kimarad, a `.alespec-hooks/` kivételével (`D1`, `D4`).
 - 2026-10-19 — `Q2` lezárva: (a) — a `pr-round.py` kódváltozás-mérése ugyanazzal a kizárási listával (`D5`); a lista egy közös modulban (`framework_files.py`, a `D2` pontosítva), a `CE2` kötelező listája bővül (mérve, `ci-run-review-merge.sh:552-556`). Nyitott kérdés nincs.
+- 2026-10-19 — bővítés (a Felhasználó kérése): az issue #11 — a mai `main`-en újramérve (2. szakasz: a `code_state` minden követett fájlt néz, a VD8 miatt minden javítás utáni kör `dirty`, a `fresh` és a `skip` ezt elutasítja, és a `fresh` a kör commitja óta a javításokat is látja); a fejlécbe a `Forrás:` sor; új `Q3` (a bizonyíték módja), `P2b`, `E1c`, a 9. szakasz új sorai. A plugin-vázlattal való átfedés (a Felhasználó jelzése) → `Q4`.
 
 ## 8. Végrehajtási utasítás
 
@@ -132,7 +148,11 @@ Mérés (2026-10-19): `grep -rn "RV-SC\|forráskódra szűk\|exclude)specs\|scop
 | `docs/hu/skills-and-agents.md` · `docs/en/skills-and-agents.md` | az agent-index `as-reviewer` sora (`:48`) | „Git diff code review” → a ciklus diffje a keret fájljai (a telepített keretfájlok, a `conventions.md`) nélkül, a `review-diff.py`-ból | `D1`, `D2` |
 | `docs/hu/self-healing-loops.md` · `docs/en/self-healing-loops.md` | a 07 szakasza (`:147`, `:167` — az `as-reviewer` a ciklus diffjére) | egy mondat: a diff a keret fájljai nélkül, scriptből | `D2` |
 | `docs/hu/troubleshooting.md` · `docs/en/troubleshooting.md` | a CI-sorok mellé | új sor: „A review terven kívüli változásnak vette a `conventions.md` / egy keretfájl változását (`Must fix`, a javító megállt)” → régi keret; újratelepítés, a PR köre újraindítható | `D1` |
-| `ale-spec-directory-structure.md` | a scriptek táblája; a `pr-round.py` sora (`:153`) | új `review-diff.py` és `framework_files.py` sor; a `pr-round.py` kódváltozás-mérése a keret fájljai nélkül | `D2`, `D5` |
-| `docs/{hu,en}/quality-gates.md`, `cycle-artifacts.md`, `centralized-ci.md`, `conventions.md` (`:91` — a `05` rebase-fájllistája, nem érintett), `routes.md`, `model-selection.md`, `installation.md`, `upgrade.md`, `platform-integration.md`, `alespec-sdlc.md`, `process-diagram.md`, `full-flow.md`, `lightweight-flow.md`, `README.md` (a `docs/` fában) · `README.md` · `README-HU.md` | — | **nem érintett** (mérve: az `as-reviewer`-t a nevén említik, a diff szűkítését nem írják le) | — |
+| `docs/hu/conventions.md` · `docs/en/conventions.md` | a PR nélküli ciklusvég mérése (`:97`, „tiszta munkafán futott … a `specs/` és a `docs-generated/` nem számít”) | a `Q3` szerinti bizonyíték (a kör kódja = a commitolt kód), a keret fájljai nem számítanak | `D5`, `Q3` |
+| `docs/hu/centralized-ci.md` · `docs/en/centralized-ci.md` | a validálás kihagyása (`:357`, a három feltétel) | ugyanez a `skip`-re | `D5`, `Q3` |
+| `docs/hu/cycle-artifacts.md` · `docs/en/cycle-artifacts.md` | a `results.json` sora (`:39`) | az új ujjlenyomat-mező (`Q3` = (a) esetén) | `Q3` |
+| `docs/hu/troubleshooting.md` · `docs/en/troubleshooting.md` | a `09` megállásának sora (`:25`, „nincs érvényes zöld validálás”) | az ok listája: a javító hurok után régi keretben mindig megállt — újratelepítés | `Q3` |
+| `ale-spec-directory-structure.md` | a scriptek táblája; a `pr-round.py` sora (`:153`), a `run-tests.py` sora | új `review-diff.py` és `framework_files.py` sor; a `pr-round.py` kódváltozás-mérése a keret fájljai nélkül, a `Q3` szerinti bizonyítékkal; a `run-tests.py` az ujjlenyomattal | `D2`, `D5`, `Q3` |
+| `docs/{hu,en}/quality-gates.md`, `conventions.md` `:91` (a `05` rebase-fájllistája, nem érintett), `full-flow.md` (`:131` — a `fresh` egy félmondatban, a feltételeit nem sorolja), `routes.md`, `model-selection.md`, `installation.md`, `upgrade.md`, `platform-integration.md`, `alespec-sdlc.md`, `process-diagram.md`, `full-flow.md`, `lightweight-flow.md`, `README.md` (a `docs/` fában) · `README.md` · `README-HU.md` | — | **nem érintett** (mérve: az `as-reviewer`-t a nevén említik, a diff szűkítését nem írják le) | — |
 | `improvements/framework-development.md` | — | **nem érintett** (mérve) | — |
 | `improvements/meta-improve-prompts.md` | a scriptek táblája (új sor), a `validate-steps.md` és a `review-checklist.md` sora a közös blokkok táblájában, a `pr-round.py` és a `ci-run-review-merge.sh` sora (`D5`), „A promptok aktuális állapota” | `list23.9`-bejegyzés | mind |
