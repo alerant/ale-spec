@@ -21,7 +21,7 @@
 ## C. Végrehajtás
 
 - [x] P1 — a végigfutás váza, a Haiku-mérés és a költség-kivetítés (`E3`)
-- [ ] P2 — a lánc és az ágak, beültetett hibák a `05` és a `07` előtt (`E4`)
+- [x] P2 — a lánc és az ágak, beültetett hibák a `05` és a `07` előtt (`E4`)
 - [ ] P3 — a régi rétegek kivezetése (T2, T3, állapotok, `scope.py`), a terv új alakja (`E1`, `E5`, `E7`, `E8`)
 - [ ] P4 — a `can-merge` kapu és T0-esete, a fejlesztői skillek (`E6`)
 - [ ] P5 — dokumentáció (`E9`)

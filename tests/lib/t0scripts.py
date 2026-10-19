@@ -3588,6 +3588,8 @@ for c in cases:
         agc.check_test_ids(text, f)
     elif c["check"] == "devtest_env":
         agc.check_dev_test_env(text, f)
+    elif c["check"] == "p4":
+        agc.check_plan_coverage(text, set(c["known"]), set(c["referenced"]), f)
     out.append([[r, p] for r, p, _ in f.items])
 print(json.dumps(out))
 """
@@ -3654,17 +3656,47 @@ TI_PLAN = ("## {test_specification}\n\n### {unit_tests}\n\nA régi viselkedést 
            "| TC-ID | Mit | Bemenet | Elvárt |\n|---|---|---|---|\n{rows}")
 
 
+TI_COVERAGE = ("\n### {spec_coverage}\n\n| Spec | Terv | Kategória |\n|---|---|---|\n"
+               "| DoD-01 | `TS-01`, `TC-01` | unit |\n| DoD-02 | `TS-02`, `TC-02` | unit |\n")
+
+
 def _ag_ti1_reference(ctx):
     """`TI1`: egy szövegbeli `TC-12` hivatkozás mellett a `TC-01`–`TC-03` tábla nem hézagos;
-    egy valódi táblabeli hézag (`TC-01`, `TC-03`) `TI1`."""
+    egy valódi táblabeli hézag (`TC-01`, `TC-03`) `TI1` — és mert a `Spec-lefedettség` `TC-02`-re
+    mutat, egy második `TI1`; a csak `TC-01`-es teszt-tábla mellett a `TC-02` hivatkozás (a tábla
+    máshová írva) `TI1`."""
     full = "| TC-01 | a | b | c |\n| TC-02 | a | b | c |\n| TC-03 | a | b | c |\n"
     gap = "| TC-01 | a | b | c |\n| TC-03 | a | b | c (lásd TC-02) |\n"
-    cases = [{"check": "ti1", "secs": ["test_specification", "unit_tests"], "plan": TI_PLAN.replace("{rows}", rows)}
-             for rows in (full, gap)]
+    secs = ["test_specification", "unit_tests", "spec_coverage"]
+    cases = [{"check": "ti1", "secs": secs, "plan": TI_PLAN.replace("{rows}", rows) + TI_COVERAGE}
+             for rows in (full, gap, "| TC-01 | a | b | c |\n")]
     r, got = _ag_probe(ctx, cases)
     problems = []
-    if r.returncode != 0 or got != [[], [["TI1", "03"]]]:
+    if r.returncode != 0 or got != [[], [["TI1", "03"], ["TI1", "03"]], [["TI1", "03"]]]:
         problems.append(f"TI1: rc={r.returncode} {got} — {(r.stderr or '').strip()[-300:]}")
+    return done(ctx, problems)
+
+
+P4_TASKS = ("## 1. Csoport — plan [P-A], [P-B]\n\n- [ ] T001 [GREEN] a — `src/a.py` — plan [P-A]\n{row}"
+            "\n## {plan_coverage}\n\n| Plan | Taskok | Csoport |\n|---|---|---|\n"
+            "| `[P-A]` a | T001 | 1 |\n| `[P-B]` b | {cell} | 1 |\n")
+
+
+def _ag_p4_deleted_task(ctx):
+    """`P4`: a `Plan-lefedettség` tábla sora egy nem létező (törölt) taskra mutat — a terv-
+    szekció a tábla említése mögött task nélkül maradna; a meglévő taskkal és az indokolt,
+    task nélküli sorral nincs találat."""
+    row = "- [ ] T002 [GREEN] b — `src/b.py` — plan [P-B]\n"
+    def case(tasks_row, cell, referenced):
+        return {"check": "p4", "secs": ["plan_coverage"], "known": ["P-A", "P-B"], "referenced": referenced,
+                "plan": P4_TASKS.replace("{row}", tasks_row).replace("{cell}", cell)}
+    cases = [case(row, "T002", ["P-A", "P-B"]),
+             case("", "T002", ["P-A"]),
+             case("", "— nincs külön task: a T001 fedi", ["P-A"])]
+    r, got = _ag_probe(ctx, cases)
+    problems = []
+    if r.returncode != 0 or got != [[], [["P4", "04"]], []]:
+        problems.append(f"P4: rc={r.returncode} {got} — {(r.stderr or '').strip()[-300:]}")
     return done(ctx, problems)
 
 
@@ -3894,6 +3926,7 @@ CASES = [
     ("analyze-gate-check/https-test-list", _ag_https_test_list),
     ("analyze-gate-check/ev5-local-tag", _ag_ev5_local_tag),
     ("analyze-gate-check/ti1-reference", _ag_ti1_reference),
+    ("analyze-gate-check/p4-deleted-task", _ag_p4_deleted_task),
     ("cycle-status/send-back", _cs_send_back),
     ("conventions-check/values", _cc_values),
     ("conventions-check/json", _cc_json),

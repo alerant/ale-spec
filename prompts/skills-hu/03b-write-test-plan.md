@@ -473,6 +473,7 @@ A `tasks.md` **erre a két azonosítóra hivatkozik**, és a `07` bizonyíték-j
 | `TS-NN` | végrehajtható **forgatókönyv** (integrációs / E2E / kézi), lépés-táblával | `<sec:plan_test_scenarios>` |
 | `TC-NN` | egyetlen **teszteset** a teszt-táblákban (jellemzően unit) | `<sec:unit_tests>` / `<sec:integration_tests>` / `<sec:e2e_tests>` |
 
+- **A `TC-NN` teszteset-tábla a három teszt-szakasz egyikében áll** (`<sec:unit_tests>` / `<sec:integration_tests>` / `<sec:e2e_tests>`) — nem egy tesztfájl-adatlap alatt vagy más szakaszban. A kapu a `TC-NN`-t csak ott ismeri: ha a `<sec:spec_coverage>` egy máshová írt `TC-NN`-re mutat, az `TI1`.
 - **`TC-01`-től folytonosan, a CIKLUS egészére** — nem fájlonként újrakezdve, és **nem** `TC-<modul>-01` alakban. Egy azonosító egy tesztesetet jelöl, akárhány tesztfájl van.
 - **Az azonosító soha nem változik** a ciklus során (a `tasks.md` és a `07` naplója hivatkozik rá). Utólagos beszúrás a következő szabad számot kapja; törölt szám nem használható újra.
 - **Minden `TC-NN` és `TS-NN` gazdát kap a `tasks.md`-ben** (`TT1`): egy taskot, amely megírja, és egy `[CHECK]`-et, amely lefuttatja. Ezért a **granularitás számít**: egy `TC-NN` akkora legyen, amit egy teszt-futtató parancs **külön is le tud futtatni** (`-t "<név>"`, `-k <minta>`), különben a futtató checkbox nem tud rá szűrni.

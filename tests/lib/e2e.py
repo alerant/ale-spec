@@ -133,12 +133,96 @@ MAIN = [
                  gate("analyze-gate-check.py", "{cycle}", "--temp-only"),
                  gate("analyze-gate-check.py", "{cycle}", "--paths-only"),
                  commit(r"02-spec"), CLEAN]),
+    Step(skill="03a-write-code-plan", after="02-write-spec", answers="03a-write-code-plan",
+         checks=[fld("{cycle}/plan.md", "f_status", "ready_for_test_plan"),
+                 gate("analyze-gate-check.py", "{cycle}", "--plan-code-only"),
+                 commit(r"03a-code-plan"), CLEAN]),
+    Step(skill="03b-write-test-plan", after="03a-write-code-plan", answers="03b-write-test-plan",
+         checks=[fld("{cycle}/plan.md", "f_status", "ready_for_tasks"),
+                 gate("analyze-gate-check.py", "{cycle}", "--plan-only"),
+                 commit(r"03b-test-plan"), CLEAN]),
+    Step(skill="04-write-tasks", after="03b-write-test-plan", answers="04-write-tasks",
+         checks=[fld("{cycle}/tasks.md", "f_status", "ready_for_implement"),
+                 gate("analyze-gate-check.py", "{cycle}"),
+                 commit(r"04-tasks"), CLEAN]),
+    # A `05` előtt egy task hiányzik (beültetett hiba, `INJECT`): a javító hurok fut.
+    Step(skill="05-analyze", after="04-write-tasks", answers="05-analyze",
+         checks=[file("{cycle}/analyze/analyze-report.md"),
+                 grep("{cycle}/analyze/analyze-report.md", r"\*\*[^*\n]+:\*\*\s*`?PASS"),
+                 gate("analyze-gate-check.py", "{cycle}", "--report-only"),
+                 commit(r"05-analyze"), CLEAN]),
+    Step(skill="06-implement", after="05-analyze", answers="06-implement",
+         checks=[fld("{cycle}/tasks.md", "f_status", "ready_for_validate"),
+                 file("{cycle}/test-report/implement/check-log.md"),
+                 grep("src/textkit/__init__.py", r"def slugify\("),
+                 cmd("python3", "-m", "unittest", "discover", "-s", "tests"),
+                 commit(r"06-implement"), CLEAN]),
+    # A `07` előtt a `slugify` visszatérési értéke elrontva (beültetett hiba, `INJECT`).
+    Step(skill="07-validate", after="06-implement", answers="07-validate",
+         checks=[fld("{cycle}/spec.md", "f_status", "done"),
+                 fld("{cycle}/plan.md", "f_status", "done"),
+                 fld("{cycle}/tasks.md", "f_status", "done"),
+                 file("{cycle}/test-report/validate/validation-report.md"),
+                 gate("validate-gate-check.py", "{cycle}", "--folder", "validate", "--stage", "close",
+                      "--conventions", "conventions.md"),
+                 cmd("python3", "-m", "unittest", "discover", "-s", "tests"),
+                 commit(r"07-validate"), CLEAN]),
+    Step(skill="08-doc-sync", after="07-validate", answers="08-doc-sync",
+         checks=[file("docs-generated/system-overview.md"), file("docs-generated/architecture.md"),
+                 grep("docs-generated/system-overview.md", r"textkit|slugify"),
+                 # a PR nélküli ciklusvég kiindulása: a validálás a mai fő ágon áll
+                 gate("pr-round.py", "fresh", "{cycle}"),
+                 commit(r"08-doc-sync"), CLEAN]),
+    # Az izolált lezárás: a roadmap-lezárás a beolvasztás ELŐTT, a ciklus ágán — a fő ág csúcsa
+    # maga a merge commit, és a ciklus ága (a merge második szülője) már a lezárt roadmapot hordozza.
+    Step(skill="09-merge-deploy-test", after="08-doc-sync", answers="09-merge-deploy-test",
+         checks=[branch(r"main"), grep("VERSION", r"^0\.2\.0$"),
+                 grep("specs/roadmap.md", r"✅"), commit(r"09"),
+                 cmd("git", "log", "-1", "--format=%s", stdout=r"09-merge"),
+                 cmd("git", "show", "HEAD^2:specs/roadmap.md", stdout=r"✅"),
+                 CLEAN]),
 ]
 
-BRANCHES = []           # a 2–4. ág lépései (a fő lánc egy pontjáról indulnak)
-PREPARE = {}            # előkészítő lépések: név → függvény(ctx, proj, meta, lang)
-INJECT = {}             # beültetett hibák: a lépés neve → függvény(ctx, proj, meta, lang)
-LOOP_CHECKS = {}        # a hurok nyoma: a lépés neve → függvény(proj, meta, lang) -> problémák
+# A 2–4. ág: mindegyik a fő lánc egy lépésének kimenetéről, a saját munkaterületén.
+BRANCHES = [
+    # 2. a központosított lezárás: a `08` utáni állapot PR-es ciklusvégre állítva; a PR-t a `09a`
+    # nyitja, a `09b` a `09a` kimenetén olvasztja be (a csonk első PR-je: `1`).
+    Step(skill="09a-create-pr", after="08-doc-sync", workspace="pr", args="{cycle}",
+         answers="09a-create-pr", prepare="pr_mode",
+         checks=[cmd("gh", "pr", "view", "1", "--json", "state", "--jq", ".state", stdout=r"OPEN")]),
+    Step(skill="09b-merge", after="09a-create-pr", workspace="pr", args="{cycle}", answers="09b-merge",
+         checks=[cmd("gh", "pr", "view", "1", "--json", "state", "--jq", ".state", stdout=r"MERGED"),
+                 grep("specs/roadmap.md", r"✅")]),
+    # 3. a másik út: a `00` utáni állapotról quick-flow, majd a validálása.
+    Step(skill="quick-flow", after="00-project-setup", workspace="qf", answers="quick-flow",
+         checks=[file("{cycle}/spec-plan.md"), file("{cycle}/tasks.md"),
+                 fld("{cycle}/tasks.md", "f_status", "ready_for_validate"),
+                 gate("analyze-gate-check.py", "{cycle}", "--paths-only"),
+                 grep("src/textkit/__init__.py", r"def title_case\("),
+                 cmd("python3", "-m", "unittest", "discover", "-s", "tests"), CLEAN]),
+    Step(skill="validate-quick-flow", after="quick-flow", workspace="qf", args="{cycle}", answers="07-validate",
+         checks=[fld("{cycle}/tasks.md", "f_status", "done"),
+                 {"type": "glob", "path": "{cycle}/test-report/validate/validation-report.md", "min": 1},
+                 commit(r"validat|validál"), CLEAN]),
+    # 4. az apró út: egy dokumentáció-szó, egy jóváhagyás, commit és fast-forward a fő ágra (az ág
+    # törölve, a munkafa tiszta); a méret-őr változatában a túl nagy változás kódírás előtt megáll:
+    # nincs commit, a változás a munkafában marad, a záró üzenet a quick-flow-t ajánlja.
+    Step(skill="small-change", after="00-project-setup", workspace="sc", answers="small-change",
+         checks=[branch(r"main"), grep("README.md", r"Python 3\.9\+"),
+                 cmd("bash", "-c", "git branch --list '*small-change*' | grep -q . && exit 1 || exit 0"),
+                 cmd("bash", "-c", "git log -1 --format=%s | grep -q \"^Merge branch 'feature/project-setup'\" && exit 1 || exit 0"),
+                 CLEAN]),
+    Step(skill="small-change", variant="size", after="00-project-setup", workspace="sc-size",
+         answers="small-change-size",
+         checks=[branch(r"main"),
+                 cmd("bash", "-c", "git log -1 --format=%s | grep -q \"^Merge branch 'feature/project-setup'\""),
+                 cmd("bash", "-c", "test -n \"$(git status --porcelain README.md)\""),
+                 {"type": "output", "any": [r"/as-quick-flow", r"/as-add-cycles"]}]),
+]
+
+PREPARE = {}            # előkészítő lépések: név → függvény(ctx, proj, meta, lang) — lent töltve
+INJECT = {}             # beültetett hibák: a lépés neve → függvény(ctx, proj, meta, lang) — lent töltve
+LOOP_CHECKS = {}        # a hurok nyoma: a lépés neve → függvény(proj, meta, lang) -> problémák — lent töltve
 
 
 def all_steps():
@@ -480,7 +564,173 @@ def find_cycle(proj):
     return f"specs/{hits[-1]}" if hits else ""
 
 
+# ── az előkészítés (a lépés előtt, a szülő kimenetén) ───────────────────────
+
+def _set_field(text, label, value):
+    rx = re.compile(r"^(\s*[-*]?\s*\*\*" + re.escape(label) + r":\*\*)[ \t]*.*$", re.MULTILINE)
+    if not rx.search(text):
+        raise RuntimeError(f"a conventions.md-ben nincs `{label}` mező")
+    return rx.sub(lambda m: f"{m.group(1)} {value}", text, count=1)
+
+
+def _drop_notes(text, sections):
+    """A megnevezett szakaszok dőlt magyarázó sorai (`_…_`) kimaradnak — a PR-es átállás
+    után már nem igazak (pl. „PR submission: no → …”)."""
+    out, cur = [], None
+    for line in text.splitlines(keepends=True):
+        if line.startswith("## "):
+            cur = line[3:].strip()
+        if cur in sections and line.startswith("_") and line.rstrip().endswith("_"):
+            continue
+        out.append(line)
+    return "".join(out)
+
+
+def pr_mode(ctx, proj, meta, lang):
+    """A projekt PR-es ciklusvégre áll át (GitHub, squash, a PR-kör kihagyható), a `gh` a
+    csonk. A módosítás a ciklus utolsó commitjába kerül (`--amend`): a projekt így eleve
+    PR-es, és a `08-doc-sync` utáni `conventions.md`-változás nem kér új doksi-kört."""
+    k = status_keys(lang)["fields"]
+    conv = Path(proj) / "conventions.md"
+    text = conv.read_text(encoding="utf-8")
+    text = _set_field(text, k["f_provider"], "GitHub")
+    text = _set_field(text, k["f_merge_type"], "squash")
+    text = _set_field(text, "Repository URL", "https://github.com/alespec/fixture")
+    text = _set_field(text, "Authentication", "`gh` CLI (GH_TOKEN)")
+    text = _set_field(text, "PR target branch", "main")
+    access = "Access test command" if "**Access test command:**" in text else "Access teszt parancs"
+    text = _set_field(text, access, "gh repo view")
+    text = _set_field(text, "PR submission", "yes")
+    text = _set_field(text, "Skip PR validation if unchanged", "yes")
+    text = _drop_notes(text, {"Merge strategy", "Review and merge"})
+    conv.write_text(text, encoding="utf-8")
+    run_git(["commit", "-q", "--amend", "--no-edit", "conventions.md"], cwd=proj)
+    head = run_git(["rev-parse", "--abbrev-ref", "HEAD"], cwd=proj).stdout.strip()
+    run_git(["push", "-q", "-f", "-u", "origin", head], cwd=proj)
+
+
+PREPARE.update({"pr_mode": pr_mode})
+
+
+# ── a beültetett hibák (a javító hurkok indítói) ─────────────────────────────
+
+TASK_ROW = re.compile(r"^- \[[ x]\] (T\d+)\b.*$", re.MULTILINE)
+PLAN_ID = re.compile(r"\[(P-[A-Za-z0-9_-]+)\]")
+
+
+def _gate(ctx, proj, *argv):
+    script = Path(proj) / layout.SCRIPTS_DIR["claude"] / argv[0]
+    return ctx.run(["python3", str(script), *argv[1:]], cwd=proj, stdin_devnull=True, timeout=300)
+
+
+def drop_task(ctx, proj, meta, lang):
+    """A `05` előtt: a `tasks.md`-ből egy task sora törölve — ha van, egy terv-azonosító egyetlen
+    taskja (a kapu „ID task nélkül”, `P4`), különben az utolsó `[CHECK]` task (a lefedettségi
+    táblák a nem létező taskra mutatnak). A mechanikus kapunak `Must fix`-et kell adnia."""
+    cycle = meta.get("cycle", "")
+    path = Path(proj) / cycle / "tasks.md"
+    text = path.read_text(encoding="utf-8")
+    rows = [(m, set(PLAN_ID.findall(m.group(0)))) for m in TASK_ROW.finditer(text)]
+    uses = {}
+    for _, ids in rows:
+        for pid in ids:
+            uses[pid] = uses.get(pid, 0) + 1
+    single = [m for m, ids in rows if ids and any(uses[p] == 1 for p in ids)]
+    checks = [m for m, _ in rows if "[CHECK]" in m.group(0)]
+    single.sort(key=lambda m: "[CHECK]" not in m.group(0))
+    victim = (single or checks[-1:] or [None])[0]
+    if victim is None:
+        raise RuntimeError(f"{cycle}/tasks.md: nincs törölhető task — a hiba nem ültethető be")
+    path.write_text(text[:victim.start()] + text[victim.end() + 1:], encoding="utf-8")
+    ctx.log(f"[beültetett hiba: törölve a(z) {victim.group(1)} task — {victim.group(0)[:160]}]")
+    r = _gate(ctx, proj, "analyze-gate-check.py", cycle)
+    codes = sorted(set(re.findall(r"^G-\d+ \[([A-Z0-9]+)\]", r.stdout, re.MULTILINE)))
+    ctx.log(f"[a kapu: rc={r.returncode}, Must fix: {', '.join(codes) or '—'}]")
+    if r.returncode == 0 or not codes:
+        raise RuntimeError(f"a beültetett hiba nem hat: az analyze-gate-check rc={r.returncode}, Must fix nélkül")
+    run_git(["commit", "-q", "-am", "chore: tasks.md"], cwd=proj)
+
+
+def break_return(ctx, proj, meta, lang):
+    """A `07` előtt: a `slugify` visszatérési értéke nagybetűs — a meglévő egységtesztek bukjanak."""
+    path = Path(proj) / "src" / "textkit" / "__init__.py"
+    text = path.read_text(encoding="utf-8")
+    m = re.search(r"^def slugify\(.*?(?=^\S|\Z)", text, re.MULTILINE | re.DOTALL)
+    if not m:
+        raise RuntimeError("src/textkit/__init__.py: nincs `slugify`")
+    body, n = re.subn(r"^(\s+)return (.+?)\s*$", r"\1return (\2).upper()", m.group(0), flags=re.MULTILINE)
+    if not n:
+        raise RuntimeError("a `slugify`-ban nincs `return` sor — a hiba nem ültethető be")
+    path.write_text(text[:m.start()] + body + text[m.end():], encoding="utf-8")
+    ctx.log(f"[beültetett hiba: a `slugify` {n} return sora `.upper()`-rel]")
+    r = ctx.run(["python3", "-m", "unittest", "discover", "-s", "tests"], cwd=proj, stdin_devnull=True, timeout=300)
+    if r.returncode == 0:
+        raise RuntimeError("a beültetett hiba nem hat: az egységtesztek zöldek")
+    run_git(["commit", "-q", "-am", "refactor: slugify"], cwd=proj)
+
+
+INJECT.update({"05-analyze": drop_task, "07-validate": break_return})
+
+
+# ── a hurok nyoma ────────────────────────────────────────────────────────────
+
+def _blocks(text, level, title):
+    """A `level` szintű, `title` című blokkok (cím, törzs) a következő azonos szintű címig."""
+    rx = re.compile(r"^" + "#" * level + r" +" + re.escape(title) + r"\s+(\d+)\b.*$", re.MULTILINE)
+    heads = list(rx.finditer(text))
+    nxt = re.compile(r"^#{1," + str(level) + r"} ", re.MULTILINE)
+    out = []
+    for h in heads:
+        end = nxt.search(text, h.end() + 1)
+        out.append((h.group(0), text[h.end():end.start() if end else len(text)]))
+    return out
+
+
+def analyze_loop(proj, meta, lang):
+    """A `05` hurka: legalább két iteráció, az első `FAIL` eredménnyel."""
+    path = Path(proj) / meta.get("cycle", "") / "analyze" / "analyze-report.md"
+    title = status_keys(lang)["sections"]["an_iteration"]
+    blocks = _blocks(path.read_text(encoding="utf-8"), 3, title) if path.is_file() else []
+    problems = []
+    if len(blocks) < 2:
+        problems.append(f"a javító hurok nem futott: {len(blocks)} `### {title}` blokk (legalább 2 kell)")
+    elif "FAIL" not in blocks[0][1]:
+        problems.append(f"az első `### {title}` blokkban nincs `FAIL`")
+    return problems
+
+
+def validate_loop(proj, meta, lang):
+    """A `07` hurka: legalább egy bukott kör a számlálóban, legalább két kör a riportban."""
+    base = Path(proj) / meta.get("cycle", "") / "test-report" / "validate"
+    title = status_keys(lang)["sections"]["round"]
+    problems = []
+    try:
+        runs = json.loads((base / "failure-counter.json").read_text(encoding="utf-8")).get("runs", [])
+    except (OSError, ValueError):
+        runs = []
+    if not any(str(r.get("result", "")).upper() == "FAIL" for r in runs):
+        problems.append("a javító hurok nem futott: a failure-counter.json-ban nincs bukott kör")
+    report = base / "validation-report.md"
+    blocks = _blocks(report.read_text(encoding="utf-8"), 2, title) if report.is_file() else []
+    if len(blocks) < 2:
+        problems.append(f"a validation-report.md-ben {len(blocks)} `## {title}` blokk (legalább 2 kell)")
+    return problems
+
+
+LOOP_CHECKS.update({"05-analyze": analyze_loop, "07-validate": validate_loop})
+
+
 # ── az esetek ────────────────────────────────────────────────────────────────
+
+def sync_main(ctx, proj):
+    """A felhasználó szerepe a lépés előtt: a helyi `main` pusholatlan commitjai az `origin`-re
+    (a `00` és a `09` a `main`-re olvaszt, de nem pushol; a következő fázis ág-nyitó preflightja
+    ilyenkor tervezetten a felhasználóra vár — `push-first`)."""
+    ahead = run_git(["rev-list", "--count", "origin/main..main"], cwd=proj, check=False)
+    if ahead.returncode == 0 and ahead.stdout.strip() not in ("", "0"):
+        run_git(["push", "-q", "origin", "main"], cwd=proj)
+        ctx.log(f"[a `main` pusholva: {ahead.stdout.strip()} commit]")
+
 
 def _wait(ctx, run, name):
     """A szülő végére vár; `None`, ha zöld, különben a bukás oka."""
@@ -534,6 +784,7 @@ def _run_step(ctx, run, step):
     meta = run.meta.setdefault(step.workspace, {"cycle": ""})
     ctx.log(f"[projekt: {proj}]")
     try:
+        sync_main(ctx, proj)
         if step.prepare:
             PREPARE[step.prepare](ctx, proj, meta, run.lang)
         if step.name in INJECT:

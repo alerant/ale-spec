@@ -1,6 +1,6 @@
 # `list24` — A keret tesztje: egyetlen olcsó, claude-os végigfutás a platform-mátrix helyett
 
-> **Állapot:** `Végrehajtás alatt` (2026-10-19) — P1 kész
+> **Állapot:** `Végrehajtás alatt` (2026-10-19) — P1, P2 kész
 > **Branch:** `improve-list24`
 >
 > **A cél** (a Felhasználó, 2026-10-19): *„a 24-es ciklusban a tesztelésen fogunk javítani. A
@@ -364,6 +364,45 @@ Keret-teszt — típus: auto; terv: improvements/improvement-cycles/improve-list
   16,2 USD) → a teljes lánc ≈ 0,45 USD és ≈ 19 perc (sorban); az ágakkal és a hurkokkal is a 2 USD-s
   kereten belül — megállás nincs. `--level 0` 312, `--level 1` 220, `--level 1p` 86 pass;
   lang-parity (+ `--strict`), docs-tree, product-text zöld.
+- 2026-10-19 — `P2`: a fő lánc a `09`-ig, a 2–4. ág (`pr`: `pr_mode` → `09a` → `09b`, a `08` után; `qf`:
+  `quick-flow` → `validate-quick-flow`; `sc` és `sc-size`: a két `small-change`, a `00` után), az
+  ellenőrzések a `t3cases.py`-ból átemelve (a `07`-hez egy `unittest` is: a beültetett hiba
+  kijavítva), a `pr_mode` az `e2e.py`-ba költözve; a válaszlapok a meglévők, változatlanul. A
+  beültetett hibák: a `05` előtt egy task sora törölve — ha van, egy terv-azonosító egyetlen
+  taskja, különben az utolsó `[CHECK]` —, a `07` előtt a `slugify` `return`-je `.upper()`-rel; az
+  előkészítés mindkettőnél ellenőrzi, hogy hat (a kapu `Must fix`, ill. piros `unittest`), és
+  commitol. A hurok-ellenőrzés: `05` — ≥ 2 `### Iteráció` blokk, az elsőben `FAIL`; `07` — bukott
+  kör a `failure-counter.json`-ban, ≥ 2 `## Kör` blokk. **Eltérés a listától:** a lista a `05`
+  előtti hibát az „ID task nélkül” (`P4`) jelzéstől várta; a tárolt `after-04` állapotokon a
+  törlés `TT1`-et adott (a hu terven a törölt task azonosítóját a csoport-fejléc is említi, az en
+  terven minden azonosítónak több taskja van) — a feltétel ezért „a kapu `Must fix`-et ad”. A
+  futtató a felhasználó szerepében a lépés előtt pusholja a `main`-t, ha az előrébb jár az
+  `origin/main`-nél: a `00` a `main`-re olvaszt, push nélkül, és a `01` ág-nyitó preflightja
+  ilyenkor tervezetten megáll (`push-first`) — a T3 `after-00` állapotának nem volt `origin`-je.
+  **Hatókör-bővítés, két termékhiba** (a Felhasználó általános felhatalmazása szerint, 2026-10-11):
+  (1) a Haiku a `03b`-ben a `TC-NN` táblát a tesztfájl-adatlap alá írta, a `--plan-only` kapu
+  átengedte, és csak a `04` `TI2`-je bukott, rossz célfázissal (a `04` a tételt helyesen
+  visszaküldte) — a `TI1` most a `Spec-lefedettség` tábla teszt-táblákon kívüli `TC-NN`
+  hivatkozását is jelzi (`03`); (2) a beültetett `05`-hiba a `[P-SLUGIFY]` egyetlen taskját (az
+  implementációt) törölte, és a kapu átengedte: a `Plan-lefedettség` tábla említése a `P4`-et
+  mentesítette, bár a sor a nem létező `T002`-re mutatott — a `P4` most jelzi a tábla nem létező
+  taskra mutató sorát. Mindkettő: `analyze-gate-check.py`, `status-keys.json` (hu, en), a
+  `03b`/`05` skill szövege mindkét nyelvi fán, T0-eset (`analyze-gate-check/ti1-reference`
+  bővítve, új `analyze-gate-check/p4-deleted-task`); a referencia-jegyzék elfogadva (`--level 0
+  --accept`: a két script, a `lang-keys.json` és a két skill szándékoltan változott). Élő próbák
+  (`--level e2e`, `dev`, `hu-hu`): 1. a `01` a `push-first`-ön megállt (0,35 USD); 2. a `04` a
+  `TI2`-n (a fenti 1. hiba, 0,74 USD); 3. a `05` előkészítése: a hiba nem hatott (a 2. hiba); 4.
+  **zöld** (`tests/results/20261019T202840Z-dev`): 20/20 eset, **1,59 USD**, 17,4 perc falióra (a
+  lépések ideje összesen 21,9 perc); a `05` hurka 2 iterációval (a kapu: `P4`, `TT1`), a `07`-é
+  bukott körrel és javítással; a drága lépések a hurkos `07` (0,52), `05` (0,28) és a
+  `validate-quick-flow` (0,24). Minden hívás `claude-haiku-5-5` — a subagenteké is (`05`: 6
+  `as-analyzer`, 2 `as-analyzer-exec`, 1 `as-tasks-fixer`; `07`: 2 `as-reviewer`, 2
+  `as-test-reviewer`); **az `effort:`-t a CLI tartja**: a subagent-átirat `effort: low`,
+  `perTurnEffort: low`. Megfigyelés: az átiratban `advisorModel: claude-opus-5-5` áll (a gép
+  globális beállítása); advisor-hívás nem volt, egy ilyet a modell-ellenőrzés a `modelUsage`-ből
+  pirosnak mérne. **Kockázat:** az 1,59 USD a 2 USD-s keret 80%-a; a hurkok költsége futásonként
+  szór. `--level 0` 313, `--level 1` 220, `--level 1p` 86 pass; lang-parity (+ `--strict`),
+  docs-tree, product-text zöld.
 
 ## 8. Végrehajtási utasítás
 

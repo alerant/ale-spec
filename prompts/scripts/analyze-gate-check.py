@@ -405,7 +405,8 @@ def check_task_references(tasks_text, known_ids, f):
 
 def check_plan_coverage(tasks_text, known_ids, referenced, f):
     """P4 — plan-ID, amire egy task sem hivatkozik. A `Plan-lefedettség` tábla
-    említése (indoklással) elfogadható mentesítés."""
+    említése (indoklással) elfogadható mentesítés — de a tábla sora nem mutathat nem létező
+    taskra: egy törölt task sora így nem marad a tábla mögé rejtve."""
     coverage_mentions = set()
     inside = False
     for line in tasks_text.splitlines():
@@ -414,6 +415,15 @@ def check_plan_coverage(tasks_text, known_ids, referenced, f):
             continue
         if inside:
             coverage_mentions.update(PLAN_ID_TOKEN_RE.findall(line))
+    known_tasks = {tid for _, tid, _ in task_lines(tasks_text)}
+    task_ref_re = re.compile(r"\b(T(?:REG)?\d+)\b")
+    for row in table_rows(tasks_text, sec("plan_coverage")):
+        pids = PLAN_ID_TOKEN_RE.findall(row[0]) if row else []
+        if len(row) < 2 or not pids:
+            continue
+        for ref in sorted(set(task_ref_re.findall(row[1])) - known_tasks):
+            if known_tasks:
+                f.add("P4", "04", ui("ag_pcov_bad_task", v1=sec("plan_coverage"), pid=pids[0], ref=ref))
     for pid in sorted(known_ids - referenced):
         if pid in coverage_mentions:
             continue
@@ -2453,6 +2463,16 @@ def check_test_ids(plan_text, f):
         if missing:
             f.add("TI1", "03", ui("ag_tc_gap")
                   + ", ".join(f"TC-{n:02d}" for n in missing) + " (TI1)")
+    # A `Spec-lefedettség` tábla a terv saját leképezése: az ott megnevezett `TC-NN` a teszt-
+    # szakaszok tábláiban áll. Máshová (pl. egy tesztfájl-adatlap alá) írt tábla a terv
+    # kapuján átmenne, és csak a `04` `TI2`-je bukna rajta, rossz célfázissal.
+    refs = sorted({int(n) for row in table_rows(plan_text, sec("spec_coverage"))
+                   for cell in row[1:] for n in TC_ID_RE.findall(cell)})
+    undefined = [n for n in refs if n not in tc]
+    if undefined:
+        f.add("TI1", "03", ui("ag_ti1_undefined_ref", v1=sec("spec_coverage"),
+                              ids=", ".join(f"TC-{n:02d}" for n in undefined),
+                              v2=" / ".join(sec(k) for k in TEST_SECTION_KEYS)))
 
 
 def check_task_test_refs(plan_text, tasks_text, f):

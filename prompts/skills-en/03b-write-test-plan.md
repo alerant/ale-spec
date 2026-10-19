@@ -473,6 +473,7 @@ _A summary of the testing approach: what we mock, what we run in a real containe
 | `TS-NN` | an executable **scenario** (integration / E2E / manual), with a step table | `<sec:plan_test_scenarios>` |
 | `TC-NN` | a single **test case** in the test tables (typically unit) | `<sec:unit_tests>` / `<sec:integration_tests>` / `<sec:e2e_tests>` |
 
+- **The `TC-NN` test case table stands in one of the three test sections** (`<sec:unit_tests>` / `<sec:integration_tests>` / `<sec:e2e_tests>`) — not under a test file data sheet or in another section. The gate knows a `TC-NN` only there: if `<sec:spec_coverage>` points to a `TC-NN` written elsewhere, that is `TI1`.
 - **From `TC-01` continuously, for the WHOLE CYCLE** — not restarted per file, and **not** in a `TC-<module>-01` form. One identifier marks one test case, however many test files there are.
 - **The identifier never changes** during the cycle (`tasks.md` and the log of `07` refer to it). A later insertion gets the next free number; a deleted number is not reused.
 - **Every `TC-NN` and `TS-NN` gets an owner in `tasks.md`** (`TT1`): a task that writes it and a `[CHECK]` that runs it. So **granularity matters**: a `TC-NN` should be as big as a test run command can execute **on its own** (`-t "<name>"`, `-k <pattern>`), otherwise the running checkbox cannot filter for it.
