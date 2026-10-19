@@ -19,8 +19,10 @@ Alparancsok:
       készült (`dirty: false`), és a commitja
         (a) már tartalmazza a fő branch mostani csúcsát
             (`git merge-base --is-ancestor <ref> <commit>`), és
-        (b) azóta nincs kódváltozás (`git diff --quiet <commit> HEAD -- .
-            ':(exclude)specs/' ':(exclude)docs-generated/'`).
+        (b) azóta nincs kódváltozás (`git diff <commit> HEAD`; a `specs/`, a
+            `docs-generated/` és a keret fájljai — `framework_files.py`: a telepített
+            keretfájlok, a `conventions.md`, a `.alespec-*/` mappák a `.alespec-hooks/`
+            nélkül — nem számítanak).
       exit 0 = kihagyható (`--write` mellett megírja a
       `test-report/pr-validate/skipped.md`-t a bizonyítékkal) · 1 = futnia kell
       (az ok a kimenetben) · 2 = használati hiba.
@@ -92,6 +94,7 @@ from pathlib import Path
 sys.dont_write_bytecode = True
 from lang_keys import commands, fld, load_keys, st, ui  # noqa: E402
 import round_report as rr  # noqa: E402
+import framework_files as ff  # noqa: E402
 
 FV_RE = re.compile(r"^failed-validation-(\d+)\.md$")
 TEST_PATH_RE = re.compile(r"(^|/)(tests?|__tests__|spec|e2e)(/|$)|(^|/)test_[^/]*$|"
@@ -211,10 +214,17 @@ def _round_clean(data, commit):
 
 
 def _code_diff(since, until="HEAD"):
-    """Kódváltozás `since` és `until` között (a `specs/` és a `docs-generated/` nem számít):
-    a `git diff --quiet` eredménye (0 = nincs · 1 = van · más = a hibája)."""
-    return git("diff", "--quiet", since, until, "--", ".",
-               ":(exclude)specs/", ":(exclude)docs-generated/")
+    """Kódváltozás `since` és `until` között: a `specs/`, a `docs-generated/` és a keret fájljai
+    (`framework_files`: a két oldal és a munkafa nyilvántartásaiból) nem számítanak — egy
+    újratelepítés vagy egy `conventions.md`-sor nem a ciklus kódja.
+    → (0 = nincs · 1 = van · 2 = a git hibája, a változott fájlok listája vagy a hiba szövege)"""
+    r = git("diff", "--name-only", "--no-renames", "-z", since, until)
+    if r is None or r.returncode != 0:
+        return 2, ((r.stderr if r is not None else "") or "").strip()
+    frame = ff.FrameworkFiles(".", revs=(since, until))
+    changed = [p for p in r.stdout.split("\0") if p and not p.startswith(("specs/", "docs-generated/"))
+               and not frame.excluded(p)]
+    return (1 if changed else 0), changed
 
 
 def cmd_skip(args):
@@ -246,12 +256,12 @@ def cmd_skip(args):
     if git("merge-base", "--is-ancestor", base_sha, commit).returncode != 0:
         print(ui("prr_run_no_base_tip", v1=commit[:12], base=args.base, v2=base_sha[:12]))
         return 1
-    diff = _code_diff(commit)
-    if diff.returncode == 1:
+    code, detail = _code_diff(commit)
+    if code == 1:
         print(ui("prr_run_code_changed", v1=commit[:12]))
         return 1
-    if diff.returncode != 0:
-        print(ui("prr_diff_failed", v1=diff.stderr.strip()), file=sys.stderr)
+    if code != 0:
+        print(ui("prr_diff_failed", v1=detail), file=sys.stderr)
         return 2
     print(ui("prr_skip", v1=last['num'], v2=commit[:12], base=args.base, v3=base_sha[:12]))
     if args.write:
@@ -399,11 +409,11 @@ def fresh_decision(cycle, conventions="conventions.md"):
                 return stale(ui("prr_fresh_before_doc_sync", v1=commit[:12], v2=ds[:12],
                                 files=", ".join(bad[:8]) + (" …" if len(bad) > 8 else "")))
             since = ds
-    diff = _code_diff(since)
-    if diff.returncode == 1:
+    code, detail = _code_diff(since)
+    if code == 1:
         return stale(ui("prr_fresh_code_changed", v1=since[:12]))
-    if diff.returncode != 0:
-        return {"code": 2, "kind": "error", "lines": [ui("prr_diff_failed", v1=diff.stderr.strip())]}
+    if code != 0:
+        return {"code": 2, "kind": "error", "lines": [ui("prr_diff_failed", v1=detail)]}
     return {"code": 0, "kind": "ok",
             "lines": [ui("prr_fresh_ok", v1=last["num"], v2=commit[:12], tips=tip_text)]}
 

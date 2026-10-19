@@ -1125,6 +1125,27 @@ def _fr_quick_flow(ctx):
     return done(ctx, problems)
 
 
+def _fr_skip_framework_files(ctx):
+    """A zöld kör után csak a keret fájljai változnak — egy újratelepítés (`.ci/x.sh` a
+    nyilvántartással, egy `.alespec-env/` fájl) és egy `conventions.md`-sor → a `skip` és a `fresh`
+    `exit 0`; egy forrásfájl változása → `exit 1`."""
+    root = _fr_repo(ctx, doc_sync=False)
+    problems = []
+    skip = lambda: script(ctx, "pr-round.py", "skip", FR_CYCLE, "--base", "main", cwd=root)  # noqa: E731
+    expect(skip(), 0, "SKIP:", problems=problems, label="a zöld kör után")
+    (root / ".claude").mkdir(exist_ok=True)
+    (root / ".claude" / "alespec-install.json").write_text(
+        json.dumps({"schema": 2, "files": {".ci/x.sh": "0" * 64}}), encoding="utf-8")
+    (root / ".alespec-env").mkdir(exist_ok=True)
+    (root / ".alespec-env" / "deploy.env").write_text("X=1\n", encoding="utf-8")
+    _fr_commit(root, ".ci/x.sh", "echo 1\n", "újratelepítés")
+    _fr_commit(root, "conventions.md", conventions() + "\n<!-- egy sor -->\n", "conventions")
+    expect(skip(), 0, "SKIP:", problems=problems, label="csak keretfájl és conventions.md")
+    expect(_fr(ctx, root), 0, "OK:", problems=problems, label="fresh: csak keretfájl és conventions.md")
+    _fr_commit(root, "src/a.py", "A = 5\n", "kézi javítás")
+    expect(skip(), 1, "RUN:", problems=problems, label="forrásfájl változott")
+    return done(ctx, problems)
+
 def _vg_start(ctx, root):
     return script(ctx, "validate-gate-check.py", FR_CYCLE, "--stage", "start", "--folder", "validate",
                   "--conventions", "conventions.md", cwd=root)
@@ -3656,6 +3677,7 @@ CASES = [
     ("pr-round/fresh-local-ahead", _fr_local_ahead),
     ("pr-round/fresh-fetch-failed", _fr_fetch_failed),
     ("pr-round/fresh-quick-flow", _fr_quick_flow),
+    ("pr-round/skip-framework-files", _fr_skip_framework_files),
     ("validate-gate-check/revalidate", _vg_revalidate),
     ("phase-close/synchronize-validated", _pcl_sync_validated),
     ("analyze-gate-check/dev-test-local", _dt_plan_gate),

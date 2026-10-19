@@ -553,7 +553,7 @@ ce2_install() {
              validate-gate-check.py write-scope-check.py failed-validation.py pr-round.py \
              ds22-gate-check.py version-bump.py notify.py cycle-status.py lang_keys.py \
              secrets_env.py secrets-check.py sonar_common.py roadmap-close.py roadmap-merge.py \
-             main-ahead-check.py doc_parsers.py; do
+             main-ahead-check.py doc_parsers.py framework_files.py review-diff.py; do
       [ -f "${SCRIPT_DIR}/${f}" ] || { warn "$(ui_text cirm_090 'HIBA: hiányzó script: {script_dir}/{f}' script_dir="${SCRIPT_DIR}" f="${f}")"; missing=1; }
     done
   fi
