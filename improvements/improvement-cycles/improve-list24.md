@@ -1,6 +1,6 @@
 # `list24` — A keret tesztje: egyetlen olcsó, claude-os végigfutás a platform-mátrix helyett
 
-> **Állapot:** `Végrehajtás alatt` (2026-10-19) — P1, P2 kész
+> **Állapot:** `Végrehajtás alatt` (2026-10-19) — P1–P3 kész
 > **Branch:** `improve-list24`
 >
 > **A cél** (a Felhasználó, 2026-10-19): *„a 24-es ciklusban a tesztelésen fogunk javítani. A
@@ -289,7 +289,7 @@ számolt hatóköre (lent) a `tests/` változása miatt az érintett rétegek te
 régi futtató becslése, a kör végén nem ez fut.
 
 ```framework-test
-type: auto
+type: e2e
 paths:
   - tests/run-framework-test.py
   - tests/lib/
@@ -403,6 +403,31 @@ Keret-teszt — típus: auto; terv: improvements/improvement-cycles/improve-list
   pirosnak mérne. **Kockázat:** az 1,59 USD a 2 USD-s keret 80%-a; a hurkok költsége futásonként
   szór. `--level 0` 313, `--level 1` 220, `--level 1p` 86 pass; lang-parity (+ `--strict`),
   docs-tree, product-text zöld.
+- 2026-10-19 — `P3`: törölve a `tests/lib/{t2,t3,t3core,t3cases,scope,fixture}.py`, a
+  `tests/tools/make_states.py`, a `tests/states/` (13 mappa) és a 12 nem használt válaszlap-pár
+  (a végigfutás 16 párt használ); a `config.py`-ból a `STATES`, a `PLATFORM_PARALLELISM`, a T2/T3
+  időkorlátok, a `T2_*`, a `T3_*`, a `WIDE_SKILL_FRACTION`, a `LEGACY_REASON`, és a `CLI`,
+  `CLI_RESTRICTED`, `CA_BUNDLES`, `platform_env` egészében (a lista a `CLI` `claude` sorát
+  meghagyta volna, de a végigfutás a saját hívását építi, így senki nem olvasná); a `runner.py`
+  CI-sorai; a `cases.py` réteg-táblája (`T0`, `T1`, `T1p`, `E2E`), a réteg-modulok `cases(selection)`
+  alakja; a `catalog.py` T2/T3 teljesség-sorai; a `T0/states/*` esetek. A futtató: `--auto` (a
+  terv `type:` mezője szerint) | `--type auto|e2e`, `--level 0|1|1p|e2e`, `--lang`, `--model`,
+  `--skill` (a végigfutás lépései), `--prompt-lang`/`--project-lang` (a T0/T1 mátrixa); a
+  `--platform` és a hatókör-számítás megszűnt; a futás típusa az, amit ténylegesen futtat (`auto`,
+  `e2e`, szűkítve `dev`); a `summary.md` a rétegeket, a terv figyelmeztetéseit és a végigfutás
+  költség-tábláját mutatja. A `plan.py`: `type: auto|e2e`, `skip_exemptions`; a régi kulcsok
+  (`paths`, `extra`, `refresh_states`) figyelmeztetéssel tűrve (Q6), a régi típusok `PlanError`.
+  E lista `6.1` blokkjában a `type: auto` → `type: e2e` (8.5). **A listán kívül:** a
+  `T0/scripts/analyze-gate-check/send-back` és a `T0/scripts/cycle-status/send-back` a tárolt
+  `after-03b` állapotból klónozott — a fájljai (15 fájl, 116 KB, a `.gitignore` nélkül) a
+  `tests/t0-data/after-03b-hu/` mappába kerültek, az eset abból épít eldobható git-tárolót. Próbák:
+  `E1` (`--type e2e --dry-run`: a fő lánc, a 2–4. ág, `hu-hu`, `haiku`/`low`, 17,4 perc, T2/T3
+  nélkül), `E5` (`type: auto` terv: csak T0, T1, T1′), `E8` (`--lang en`: `en-en`); a lista saját
+  terve `--auto --dry-run`-nal: `type: e2e`, a három régi kulcsra figyelmeztetés; `type: smoke`
+  terv → `PlanError`, `--type full` → hívási hiba; az `E7` grep a `tests/`-ben csak a `plan.py`
+  régi-kulcs-tűrését találja (a Q6 szándékolt nyoma); a környezet tokenmentesen felépül. `--type
+  auto --level 0` 287 (313 − 26 `T0/states`), `--level 1` 220, `--level 1p` 86 pass; lang-parity
+  (+ `--strict`), docs-tree, product-text zöld.
 
 ## 8. Végrehajtási utasítás
 

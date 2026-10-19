@@ -3528,10 +3528,13 @@ NX_PLAN = ("# Cycle 01 — visszaküldött tételek\n\n"
 
 
 def _nx_state(ctx):
-    """A `03b` utáni kiinduló állapot (hu) klónja: a terv mindkét kapuja zöld."""
+    """Egy `03b` utáni ciklus (hu, `tests/t0-data/after-03b-hu`) eldobható git-tárolóban: a
+    terv mindkét kapuja zöld."""
     root = ctx.workdir / "proj"
-    git(ctx.workdir, "clone", "-q", "-b", "feature/cycle-01-slugify",
-        str(ROOT / "tests" / "states" / "after-03b" / "hu.bundle"), str(root))
+    shutil.copytree(ROOT / "tests" / "t0-data" / "after-03b-hu", root)
+    git(root, "init", "-q", "-b", "feature/cycle-01-slugify")
+    git(root, "add", "-A")
+    git(root, "commit", "-q", "-m", "cycle-01: 03b-test-plan")
     return root, "specs/cycle-01-slugify"
 
 

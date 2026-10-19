@@ -30,7 +30,7 @@ from pathlib import Path
 from . import deps, layout, matrix
 from .cases import Case, Result
 from .config import (E2E_BUDGET_USD, E2E_EFFORT, E2E_MODEL, E2E_MODEL_ID, E2E_STEP_TIMEOUT, FIXTURE,
-                     HARD_DEADLINE_SECONDS, ROOT, TESTS, platform_env)
+                     HARD_DEADLINE_SECONDS, ROOT, TESTS)
 
 ANSWERS = TESTS / "answers"
 TOOLS = TESTS / "tools"
@@ -441,8 +441,7 @@ def claude_argv(prompt, model, budget):
 
 
 def step_env():
-    env = platform_env("claude")
-    env.update(GIT_ENV)
+    env = {**os.environ, **GIT_ENV}
     env["PATH"] = f"{TOOLS}:{env.get('PATH', '')}"
     return env
 
@@ -888,7 +887,7 @@ def lang_of(selection):
     return getattr(selection, "e2e_lang", None) or "hu"
 
 
-def cases(scope, selection):
+def cases(selection):
     out = [Case(id="E2E/model-check", layer="E2E", run=_model_check, timeout=60)]
     lang = lang_of(selection)
     pair = f"{lang}-{lang}"
@@ -922,7 +921,3 @@ def describe(selection):
         chain = [s for s in steps if s.workspace == ws]
         lines.append(f"  ág `{ws}` (a `{chain[0].after}` után): " + " → ".join(s.name for s in chain))
     return lines
-
-
-def catalog():
-    return {"skills": {s.skill for s in all_steps()}}

@@ -118,7 +118,7 @@ def _selftest_case(combo):
         env = dict(os.environ)
         if combo.ci_agent == "antigravity" and not env.get("GEMINI_API_KEY"):
             # a T1 tokenköltség nélküli: a selftest csak a kulcs MEGLÉTÉT nézi, a
-            # valódi hitelesítést a T2 CI-esete méri
+            # valódi hitelesítést a tesztkészlet nem méri (a CI-ágensek viselkedése nincs tesztelve)
             env["GEMINI_API_KEY"] = "t1-selftest-dummy"
         r = ctx.run(["bash", ".ci/ci-run-skill.sh", "--selftest"], cwd=dest, stdin_devnull=True,
                     timeout=120, env=env)
@@ -134,7 +134,7 @@ def _selftest_case(combo):
     return run
 
 
-def cases(scope, selection):
+def cases(selection):
     out = []
     for case_id in sorted(parse_annotations(BATS_DIR / "install.bats")):
         out.append(Case(id=f"T1/bats/{case_id}", layer="T1", run=_bats_case(case_id)))

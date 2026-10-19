@@ -198,7 +198,7 @@ def _ps_args(c):
     return args
 
 
-def cases(scope, selection):
+def cases(selection):
     out = []
     for case_id in sorted(parse_annotations()):
         out.append(Case(id=f"T1p/pester/{case_id}", layer="T1p", run=_pester_case(case_id)))

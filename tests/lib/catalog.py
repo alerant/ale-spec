@@ -1,12 +1,12 @@
-"""A teljesség gépi ellenőrzése: minden skillnek, subagentnek, platformnak, CI-ágensnek,
-telepítő-kapcsolónak és telepítő-hibaüzenetnek van esete. Felmentő lista nincs; az
-egyetlen kivétel a deprecated legacy sor T2–T3-ja (`config.LEGACY_REASON`)."""
+"""A teljesség gépi ellenőrzése: minden platformnak, CI-ágensnek, telepítő-kapcsolónak és
+telepítő-hibaüzenetnek van T1/T1′-esete, a gépies lépéseket átvevő scripteknek T0-esete.
+Felmentő lista nincs. A skillek viselkedését a végigfutás (`E2E`) méri, a betöltésüket a T0."""
 
 import re
 
-from . import deps, matrix
+from . import matrix
 from .cases import layer_module
-from .config import LEGACY_PLATFORM, ROOT
+from .config import ROOT
 
 _SH_OPT = re.compile(r"^\s+(--[a-z][a-z-]*)\)", re.MULTILINE)
 _SH_ERR = re.compile(r'error\s+"([^"]+)"')
@@ -50,26 +50,10 @@ def _catalog(layer):
 
 def completeness_problems():
     problems = []
-    t1, t1p, t2, t3 = (_catalog(x) for x in ("T1", "T1p", "T2", "T3"))
-    for name, cat in (("T1", t1), ("T1′", t1p), ("T2", t2), ("T3", t3)):
+    t1, t1p = (_catalog(x) for x in ("T1", "T1p"))
+    for name, cat in (("T1", t1), ("T1′", t1p)):
         if cat is None:
             problems.append(f"a(z) {name} réteg még nincs megírva (nincs `catalog()`)")
-    skills, agents = set(deps.skills()), set(deps.agents())
-    behaviour = {p for p in matrix.platforms() if p != LEGACY_PLATFORM}
-    if t2 is not None:
-        for s in sorted(skills - t2.get("skills", set())):
-            problems.append(f"T2: a(z) `{s}` skillnek nincs esete")
-        for a in sorted(agents - t2.get("agents", set())):
-            problems.append(f"T2: a(z) `{a}` subagentnek nincs esete")
-        for p in sorted(behaviour - t2.get("platforms", set())):
-            problems.append(f"T2: a(z) `{p}` platformnak nincs esete")
-        for c in sorted(set(matrix.ci_agents()) - t2.get("ci_agents", set())):
-            problems.append(f"T2: a(z) `{c}` CI-ágensnek nincs esete")
-    if t3 is not None:
-        for s in sorted(skills - t3.get("skills", set())):
-            problems.append(f"T3: a(z) `{s}` skillnek nincs esete")
-        for p in sorted(behaviour - t3.get("platforms", set())):
-            problems.append(f"T3: a(z) `{p}` platformnak nincs esete")
     opts, params = installer_switches()
     errs_sh, errs_ps = installer_errors()
     if t1 is not None:

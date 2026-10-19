@@ -3,18 +3,14 @@
 
 A blokk egy kötött, kis YAML-részhalmaz (külső függőség nélkül olvassuk):
 
-    type: auto | smoke | regression | full
-    paths:              # a kör várható módosításai (fájl vagy mappa, a csomagokból)
-      - prompts/skills-hu/02-write-spec.md
-    extra:              # a számolt hatókörön felül futó esetek: <réteg>:<skill|ágens|*>
-      - T3:as-write-spec
+    type: auto | e2e    # auto = T0 + T1 + T1′ (tokenmentes); e2e = ugyanez + a végigfutás
     skip_exemptions:    # névre szóló felmentés indokkal
-      - name: T2/copilot/*
+      - name: T1p/*
         reason: …
-    refresh_states:     # a frissítendő kiinduló állapotok
-      - write-spec
 
-Hiányzó vagy hibás blokk → `PlanError` (a futás `fail`).
+A régi kulcsokat (`paths`, `extra`, `refresh_states`) a beolvasó figyelmeztetéssel tűri és
+figyelmen kívül hagyja — a hatókör már nem fájlfüggő. Hiányzó vagy hibás blokk → `PlanError`
+(a futás `fail`).
 """
 
 import re
@@ -24,12 +20,12 @@ from pathlib import Path
 
 from .config import ROOT
 
-TYPES = ("auto", "smoke", "regression", "full")
-KEYS = ("type", "paths", "extra", "skip_exemptions", "refresh_states")
-LAYERS = ("T0", "T1", "T1p", "T2", "T3")
+TYPES = ("auto", "e2e")
+KEYS = ("type", "skip_exemptions")
+# A végigfutás előtti terv kulcsai: tűrve, figyelmen kívül hagyva.
+OLD_KEYS = ("paths", "extra", "refresh_states")
 
 _BLOCK = re.compile(r"^```framework-test[ \t]*\n(.*?)^```[ \t]*$", re.MULTILINE | re.DOTALL)
-_EXTRA = re.compile(r"^(T0|T1|T1p|T2|T3):([A-Za-z0-9_.*/-]+)$")
 
 
 class PlanError(Exception):
@@ -40,10 +36,8 @@ class PlanError(Exception):
 class Plan:
     path: str
     type: str
-    paths: list = field(default_factory=list)
-    extra: list = field(default_factory=list)
     skip_exemptions: list = field(default_factory=list)   # [{"name":…, "reason":…}]
-    refresh_states: list = field(default_factory=list)
+    warnings: list = field(default_factory=list)
 
 
 def _scalar(raw):
@@ -66,7 +60,7 @@ def parse_block(text):
                 raise PlanError(f"{lineno}. sor: kulcs kell (`kulcs: érték`): {body!r}")
             key, _, value = body.partition(":")
             key = key.strip()
-            if key not in KEYS:
+            if key not in KEYS + OLD_KEYS:
                 raise PlanError(f"{lineno}. sor: ismeretlen kulcs: {key!r} (lehetséges: {', '.join(KEYS)})")
             if key in data:
                 raise PlanError(f"{lineno}. sor: ismétlődő kulcs: {key!r}")
@@ -105,22 +99,15 @@ def validate(data, path):
         raise PlanError("hiányzik a `type` kulcs")
     if data["type"] not in TYPES:
         raise PlanError(f"ismeretlen `type`: {data['type']!r} (lehetséges: {', '.join(TYPES)})")
-    for key in ("paths", "extra", "skip_exemptions", "refresh_states"):
-        value = data.get(key, [])
-        if not isinstance(value, list):
-            raise PlanError(f"a `{key}` lista kell legyen")
-        data[key] = value
-    if not data["paths"]:
-        raise PlanError("a `paths` üres: a kör várható módosításait meg kell nevezni")
-    for entry in data["extra"]:
-        if not _EXTRA.match(entry):
-            raise PlanError(f"hibás `extra` tétel: {entry!r} (alak: <réteg>:<skill|ágens|*>, "
-                            f"réteg: {', '.join(LAYERS)})")
-    for ex in data["skip_exemptions"]:
+    exemptions = data.get("skip_exemptions", [])
+    if not isinstance(exemptions, list):
+        raise PlanError("a `skip_exemptions` lista kell legyen")
+    for ex in exemptions:
         if not ex.get("name") or not ex.get("reason"):
             raise PlanError(f"a felmentéshez `name` és `reason` kell: {ex!r}")
-    return Plan(path=path, type=data["type"], paths=data["paths"], extra=data["extra"],
-                skip_exemptions=data["skip_exemptions"], refresh_states=data["refresh_states"])
+    warnings = [f"a(z) `{k}` kulcs elavult, figyelmen kívül hagyva (a hatókör a `type`-ból jön)"
+                for k in OLD_KEYS if k in data]
+    return Plan(path=path, type=data["type"], skip_exemptions=exemptions, warnings=warnings)
 
 
 def load(path):

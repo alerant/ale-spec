@@ -1,8 +1,0 @@
-{
- "head": "main",
- "branches": [
-  "main"
- ],
- "cycle": "specs/cycle-01-slugify",
- "cycle_num": "01"
-}

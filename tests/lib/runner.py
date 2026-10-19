@@ -1,5 +1,6 @@
-"""Az ütemező: platformonként külön sor, a sorok párhuzamosan, a soron belül is
-párhuzamosan a felső határig; esetenkénti időkorlát; kemény leállítás 60 percnél."""
+"""Az ütemező: a helyi rétegek (`local`) és a végigfutás (`e2e`) külön sorban, a sorok
+párhuzamosan, a soron belül is párhuzamosan a felső határig; esetenkénti időkorlát; kemény
+leállítás 60 percnél."""
 
 import json
 import threading
@@ -10,19 +11,13 @@ from concurrent.futures import ThreadPoolExecutor, wait, FIRST_COMPLETED
 from . import config
 from .cases import CaseContext, ProcessRegistry, Result
 
-# A CI-ágens melyik platform kéréskorlátján osztozik.
-CI_QUEUE = {"claude-code": "claude", "command": "claude", "antigravity": "antigravity",
-            "cursor": "cursor", "copilot": "copilot"}
-
 TIMES_FILE = config.RESULTS / "case-times.json"
 
 
 def queue_limit(queue):
     if queue == "local":
         return config.LOCAL_PARALLELISM
-    if queue == "e2e":
-        return config.E2E_PARALLELISM
-    return config.PLATFORM_PARALLELISM.get(CI_QUEUE.get(queue, queue), 4)
+    return config.E2E_PARALLELISM
 
 
 def _load_times():
@@ -51,7 +46,7 @@ def estimate(cases):
             sec = sum(by_layer[case.layer]) / len(by_layer[case.layer])
         else:
             sec = (case.timeout or config.CASE_TIMEOUT[case.layer]) / 2
-        per_queue.setdefault(_queue_key(case), []).append(sec)
+        per_queue.setdefault(case.queue, []).append(sec)
     for queue, secs in per_queue.items():
         worst = max(worst, sum(secs) / queue_limit(queue), max(secs))
     return worst
@@ -73,10 +68,6 @@ def _critical_path(cases, times):
         return memo[cid]
 
     return max((finish(c.id) for c in cases), default=0.0)
-
-
-def _queue_key(case):
-    return CI_QUEUE.get(case.queue, case.queue)
 
 
 def _save_times(records):
@@ -153,7 +144,7 @@ def run_all(cases, cases_dir, progress=print):
 
     queues = {}
     for case in cases:
-        queues.setdefault(_queue_key(case), []).append(case)
+        queues.setdefault(case.queue, []).append(case)
     pools = {q: ThreadPoolExecutor(max_workers=queue_limit(q), thread_name_prefix=f"q-{q}")
              for q in queues}
     futures = {}
