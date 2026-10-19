@@ -9,21 +9,23 @@
 
 ## B. Specifikáció
 
-- [x] Q1 — a régi `list24`/`list25` tervezet sorsa (2026-10-19)
-- [x] Q1′ — a modell: Haiku 5.5, alacsony effort (2026-10-19)
-- [x] Q2 — az ágak: 1–5, a hurkok ültetett hibával (2026-10-19)
-- [x] Q3 — T0 + T1 + T1′ marad, T2/T3 kimegy (2026-10-19)
-- [x] Q4 — a végigfutás csak kérésre (2026-10-19)
-- [ ] validálás (`/asdev-validate-improvement improve-list24`)
+- [x] `Q1` — a régi `list24`/`list25` tervezet sorsa (2026-10-19)
+- [x] `Q1′` — a modell: Haiku 5.5, alacsony effort (2026-10-19)
+- [x] `Q2` — az ágak: 1–5, a hurkok beültetett hibával (2026-10-19)
+- [x] `Q3` — T0 + T1 + T1′ marad, T2/T3 kimegy (2026-10-19)
+- [x] `Q4` — a végigfutás csak kérésre (2026-10-19)
+- [x] `Q5` — költségkeret: legfeljebb 2 USD a teljes futásra (2026-10-19, validálás #9)
+- [x] `Q6` — a `6.1` blokk átírása a `P3`-ban: a régi kulcsok tűrve, 8.5 (2026-10-19, validálás #15)
+- [x] validálás (`improve-list24-validation.md`: 22 lelet, 20 javítva, 2 kérdésből döntés)
 
 ## C. Végrehajtás
 
-- [ ] P1 — a végigfutás váza és a Haiku-mérés
-- [ ] P2 — a lánc és az ágak (ültetett hibák a `05` és a `07` előtt)
-- [ ] P3 — a régi rétegek kivezetése (T2, T3, állapotok, `scope.py`), a terv új alakja
-- [ ] P4 — a `can-merge` kapu és a fejlesztői skillek
-- [ ] P5 — dokumentáció
-- [ ] P6 — záró futás (`--auto --plan`, `type: e2e`)
+- [ ] P1 — a végigfutás váza, a Haiku-mérés és a költség-kivetítés (`E3`)
+- [ ] P2 — a lánc és az ágak, beültetett hibák a `05` és a `07` előtt (`E4`)
+- [ ] P3 — a régi rétegek kivezetése (T2, T3, állapotok, `scope.py`), a terv új alakja (`E1`, `E5`, `E7`, `E8`)
+- [ ] P4 — a `can-merge` kapu és T0-esete, a fejlesztői skillek (`E6`)
+- [ ] P5 — dokumentáció (`E9`)
+- [ ] P6 — záró futás (`--auto --plan`, `type: e2e`) (`E2`, `E3`, `E4`)
 
 ## D. Beolvasztás
 
