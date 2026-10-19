@@ -3120,6 +3120,43 @@ def _dod_evidence_label(ctx):
     return done(ctx, problems)
 
 
+
+def _dod_text_cases(ctx):
+    """Riport-eszköz nélküli projekt: a `run-tests.py` a `unittest -v`/`pytest -v` szöveges
+    kimenetéből tesztenkénti sorokat ír (`cases`), és a `dod-check.py` tesztnév-bizonyítéka
+    ezekből igazolható — a zöld teszt ✓, a bukott ✗ (`exit 1`)."""
+    probe = ("import importlib.util, json, os, sys\n"
+             "sys.path.insert(0, os.path.dirname(sys.argv[1]))\n"
+             "spec = importlib.util.spec_from_file_location('rt', sys.argv[1])\n"
+             "rt = importlib.util.module_from_spec(spec); spec.loader.exec_module(rt)\n"
+             "print(json.dumps(rt.text_cases(sys.stdin.read())))\n")
+    output = ("test_ok (tests.test_x.T.test_ok) ... ok\ntest_bad (tests.test_x.T) ... FAIL\n"
+              "tests/test_y.py::test_py PASSED\n\nRan 2 tests in 0.001s\n")
+    r = ctx.run([sys.executable, "-c", probe, str(SCRIPTS / "run-tests.py")], cwd=ctx.workdir,
+                input=output, timeout=60)
+    problems = []
+    try:
+        cases = json.loads(r.stdout)
+    except ValueError:
+        return done(ctx, [f"text_cases: rc={r.returncode} — {(r.stdout + r.stderr).strip()[-300:]}"])
+    want = [("test_ok", "tests.test_x.T", "PASS"), ("test_bad", "tests.test_x.T", "FAIL"),
+            ("test_py", "tests/test_y.py", "PASS")]
+    if [(c["name"], c["classname"], c["status"]) for c in cases] != want:
+        problems.append(f"text_cases: {cases}")
+    c = "specs/cycle-01-x"
+    spec = ("# Spec\n\n## Definition of done\n\n- [ ] **DoD-01** — a\n      · _bizonyíték:_ `test_ok`\n"
+            "- [ ] **DoD-02** — b\n      · _bizonyíték:_ `test_py`\n")
+    results = json.dumps({"results": [{"kategoria": "unit", "parancs": "python3 -m unittest -v",
+                                       "status": "PASS", "cases": cases}]})
+    rd = f"{c}/test-report/validate/round-01"
+    root = project(ctx, conventions(), files={f"{c}/spec.md": spec, f"{rd}/results.json": results})
+    r = script(ctx, "dod-check.py", c, "--round-dir", rd, cwd=root)
+    expect(r, 0, "DoD-01", "DoD-02", problems=problems, label="zöld tesztnév-bizonyíték")
+    (root / c / "spec.md").write_text(spec.replace("`test_py`", "`test_bad`"), encoding="utf-8")
+    r = script(ctx, "dod-check.py", c, "--round-dir", rd, cwd=root)
+    expect(r, 1, "DoD-02", problems=problems, label="bukott teszt")
+    return done(ctx, problems)
+
 # ── analyze-gate-check — a jóvá nem hagyott feltevés ────────────────────────
 
 def _ag_open_assumption(ctx):
@@ -3970,6 +4007,7 @@ CASES = [
     ("round-log/items-file", _round_log_files),
     ("cycle-status/bug-results", _cs_bug_results),
     ("dod-check/evidence-label", _dod_evidence_label),
+    ("dod-check/text-cases", _dod_text_cases),
     ("analyze-gate-check/open-assumption", _ag_open_assumption),
     ("small-change-check/levels", _scc_levels),
     ("cycle-open/small-change", _sc_open),

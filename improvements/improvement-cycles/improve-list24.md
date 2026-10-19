@@ -457,6 +457,22 @@ Keret-teszt — típus: auto; terv: improvements/improvement-cycles/improve-list
   grep a `tests`, `improvements`, `ale-spec-directory-structure.md` fán (a körök listái nélkül) csak
   a meta-prompt történeti összefoglalóit és a `plan.py` régi-kulcs-tűrését (Q6) találja. Próbák:
   `--type auto --level 0` 288 pass; lang-parity (+ `--strict`), docs-tree, product-text zöld (`E9`).
+- 2026-10-19 — `P6`, első záró futás **piros** (`tests/results/20261019T211950Z-e2e`, tiszta munkafán,
+  `a030583`): T0 288, T1 220, T1′ 86 zöld; a végigfutás 14/20, 1,46 USD, 26,2 perc. A `07` a javító
+  hurok 1. körében a beültetett hibát kijavította, a 2. körben a DoD-kapu bukott, és a 3. körben
+  `STOP` („a DoD-kapu eszközi okból bukik”): a `DoD-01…06` bizonyítéka tesztnév, a projekt
+  `conventions.md`-je riport-eszköz nélküli (`unittest` konzol), a gépi tábla unit kategóriája
+  `text` formátumú, és a `dod-check.py` a tesztnevet csak JUnit XML-ből tudta igazolni — egy ilyen
+  projektben a tesztnév-bizonyíték soha nem lehetett ✓. **Hatókör-bővítés, harmadik termékhiba**
+  (a Felhasználó általános felhatalmazása szerint): a `run-tests.py` a `text` kategória
+  `unittest -v`/`pytest -v` kimenetéből a teszteket névvel és eredménnyel is a `results.json`-ba
+  írja (`cases`), a `dod-check.py` ezeket is indexeli; a bukott munkaterület valódi kimenetén a
+  `DoD-01…07` mind ✓. Új T0-eset: `T0/scripts/dod-check/text-cases`; a doksi (`self-healing-loops`,
+  `cycle-artifacts`, hu/en) és a `03b` formátum-sora mindkét nyelvi fán (`text` mellett bőbeszédű
+  parancs); a referencia-jegyzék elfogadva (a két script). Közben a `/tmp` megtelt (32 GB): a futtató
+  a bukott esetek munkamappáját megtartja (`alespec-ft-*`, `alespec-e2e-*`), és a napi próbák
+  ezekből felhalmozódtak — törölve. `--type auto --level 0` 289 pass; lang-parity (+ `--strict`),
+  docs-tree, product-text zöld.
 
 ## 8. Végrehajtási utasítás
 

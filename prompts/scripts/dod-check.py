@@ -18,8 +18,9 @@ A spec.md várt alakja (a `· _bizonyíték:_` rész opcionális, de PASS-hoz aj
         · _bizonyíték:_ `manual: kézi ellenőrzés a UI-on`
 
 Bizonyíték-típusok:
-  · **tesztnév** (alap) — a kör-mappa JUnit XML-jeiben keresi (részszöveg,
-    kis/nagybetű-érzéketlen). Megvan és zöld → ✓; megvan és bukott → ✗;
+  · **tesztnév** (alap) — a kör-mappa JUnit XML-jeiben és a `results.json` szöveges
+    kategóriáinak tesztenkénti soraiban (`cases`: a `unittest -v`/`pytest -v` kimenetéből)
+    keresi (részszöveg, kis/nagybetű-érzéketlen). Megvan és zöld → ✓; megvan és bukott → ✗;
     megvan, de `skipped` → `?` (SK1: a némán kihagyott teszt NEM bizonyíték —
     a pont bizonyíték nélkül marad); nincs ilyen teszt → ✗ (a spec olyan
     tesztre hivatkozik, ami nem futott).
@@ -108,6 +109,18 @@ def index_tests(round_dir):
                 for key in filter(None, [name, f"{cls} > {name}".strip(" >"), cls]):
                     prev = index.get(key)
                     index[key] = state if prev is None else _worse(prev, state)
+    return index
+
+
+def index_text_cases(results, index):
+    """A `results.json` szöveges kategóriáinak tesztenkénti sorai (`cases`) az indexbe —
+    egy riport-eszköz nélküli projektben ez a tesztnév-bizonyíték forrása."""
+    for r in results:
+        for case in r.get("cases") or []:
+            name, cls, state = case.get("name", ""), case.get("classname", ""), case.get("status", "FAIL")
+            for key in filter(None, [name, f"{cls} > {name}".strip(" >"), cls]):
+                prev = index.get(key)
+                index[key] = state if prev is None else _worse(prev, state)
     return index
 
 
@@ -204,6 +217,7 @@ def main():
 
     index = index_tests(args.round_dir)
     results = load_results(args.round_dir, args.results)
+    index_text_cases(results, index)
 
     print(ui("dod_title", cycle=cycle, round_dir=args.round_dir, v1=len(index), v2=len(results)))
     print(ui("dod_table_head"))

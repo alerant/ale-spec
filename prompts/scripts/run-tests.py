@@ -679,6 +679,32 @@ def parse_text(output):
     return got.get("passed", 0), got.get("failed", 0), got.get("skipped", 0), []
 
 
+# A szöveges kimenet tesztenkénti sorai — a `dod-check.py` tesztnév-bizonyítéka ezekből is
+# igazolható, nem csak JUnit XML-ből: egy riport-eszköz nélküli projekt (`unittest -v`,
+# `pytest -v`) DoD-pontja különben soha nem lehetne ✓.
+UNITTEST_CASE_RE = re.compile(r"^(\w+) \(([\w.]+)\)(?:\n[^\n]*?)? \.\.\. (ok|FAIL|ERROR|skipped|expected failure|unexpected success)\b",
+                              re.MULTILINE)
+PYTEST_CASE_RE = re.compile(r"^([\w/.\-]+)::(?:(\w+)::)?([\w\[\]\-.]+) (PASSED|FAILED|ERROR|SKIPPED|XFAIL|XPASS)\b",
+                            re.MULTILINE)
+_CASE_STATE = {"ok": "PASS", "expected failure": "PASS", "PASSED": "PASS", "XFAIL": "PASS",
+               "FAIL": "FAIL", "ERROR": "FAIL", "unexpected success": "FAIL", "FAILED": "FAIL", "XPASS": "FAIL",
+               "skipped": "SKIP", "SKIPPED": "SKIP"}
+
+
+def text_cases(output):
+    """[{name, classname, status}] a `unittest -v` és a `pytest -v` tesztenkénti soraiból."""
+    cases = []
+    for m in UNITTEST_CASE_RE.finditer(output or ""):
+        cls = m.group(2)
+        if cls.endswith("." + m.group(1)):          # Python 3.11+: `(modul.Osztály.teszt)`
+            cls = cls[:-len(m.group(1)) - 1]
+        cases.append({"name": m.group(1), "classname": cls, "status": _CASE_STATE[m.group(3)]})
+    for m in PYTEST_CASE_RE.finditer(output or ""):
+        cls = ".".join(x for x in (m.group(1), m.group(2)) if x)
+        cases.append({"name": m.group(3), "classname": cls, "status": _CASE_STATE[m.group(4)]})
+    return cases
+
+
 def _force_utf8_output():
     """Windows-kompatibilitás: a konzol örökölt kódlapja (cp852 / cp1250 / cp1252)
     nem tudja megjeleníteni a kimenet tipográfiai és ékezetes karaktereit (✓, ✗, —, ő),
@@ -1794,6 +1820,9 @@ def main():
                             ui("rt_c157", cat=cat, n_cases=n_cases))
         if parsed is None and not (stale_note or cached):
             parsed = parse_text(output)
+            cases = text_cases(output)
+            if cases:
+                entry["cases"] = cases
 
         if stale_note or cached:
             note = stale_note or (ui("rt_c144", v1=cached.group(0).strip()))
