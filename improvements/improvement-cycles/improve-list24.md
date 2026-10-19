@@ -1,6 +1,6 @@
 # `list24` — A keret tesztje: egyetlen olcsó, claude-os végigfutás a platform-mátrix helyett
 
-> **Állapot:** `Végrehajtás alatt` (2026-10-19) — P1–P5 kész, a záró futás hátra
+> **Állapot:** `Végrehajtás alatt` (2026-10-20) — P1–P5 kész; a záró futás kétszer piros, a Felhasználó döntésére vár
 > **Branch:** `improve-list24`
 >
 > **A cél** (a Felhasználó, 2026-10-19): *„a 24-es ciklusban a tesztelésen fogunk javítani. A
@@ -473,6 +473,14 @@ Keret-teszt — típus: auto; terv: improvements/improvement-cycles/improve-list
   a bukott esetek munkamappáját megtartja (`alespec-ft-*`, `alespec-e2e-*`), és a napi próbák
   ezekből felhalmozódtak — törölve. `--type auto --level 0` 289 pass; lang-parity (+ `--strict`),
   docs-tree, product-text zöld.
+- 2026-10-20 — `P6`, második záró futás **piros** (`tests/results/20261019T215723Z-e2e`, `980bc62`, tiszta
+  munkafán): T0 289, T1 220, T1′ 86 zöld; a végigfutás 13/20, 0,89 USD, 12,5 perc. A `05` (Haiku) az
+  `analyze-report.md` „Elemzett állapot” mezőjébe a fő ág SHA-jaként a ciklus-ág csúcsát írta
+  (`339f163`; az `origin/main` `268e9bf`, a ciklus-ág őse), és a `06` a PW2 szabály szerint —
+  helyesen — megállt, implementáció nélkül. A mezőt ma egyetlen kapu sem méri gépiesen: negyedik
+  termékrés. **Megállás (8.4):** két egymás utáni piros záró futás, mindkettő a kör hibáján kívüli,
+  új okkal — a Felhasználó dönt: a rés javítása és újrafuttatás, vagy más út (a végigfutás
+  lépés-ismétlése, ill. a kör `type: auto`-val zárása és a végigfutás leleteinek külön körbe tétele).
 
 ## 8. Végrehajtási utasítás
 
