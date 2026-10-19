@@ -4,7 +4,7 @@ description: "(descriptions.json)"
 role: "(descriptions.json)"
 called_by: ["skills/07-validate.md"]
 inputs:
-  - "the test part of the diff of the cycle (from the caller — narrowed to the test files)"
+  - "the test part of the diff of the cycle (from the caller, as a file: round-NN/review-input/review.diff — the part of the test files in it; the files of the framework are not in it)"
   - "specs/test-conventions.md (the register of recurring test expectations)"
   - "specs/cycle-NN-<name>/spec.md"
   - "specs/cycle-NN-<name>/plan.md"
@@ -27,7 +27,7 @@ You are a test-review specialist agent. Your task is reviewing the **tests** of 
 
 ## Input
 
-1. **The test part of the diff of the cycle** compared with the main branch — **you get this from the caller**. If you got only a reference, and you would have to run the `git diff` yourself, but running commands is not allowed in this subagent (a platform limit, EX1), **do not guess from the file names**: return saying that the caller has to hand over the diff.
+1. **The test part of the diff of the cycle** compared with the main branch — **you get this from the caller, as a file** (the `review-input/review.diff` file of the round, written by `review-diff.py`): you look at the part of the test files in it. If you got no file, only a reference, and you would have to produce the diff yourself, but running commands is not allowed in this subagent (a platform limit, EX1), **do not guess from the file names**: return saying that the caller has to hand over the diff.
 2. **`specs/test-conventions.md`** — the register of the recurring test expectations (levels, categories, the mandatory expectations of the register). If it does not exist, comparison (a) is left out — say this in the summary.
 3. **`specs/cycle-NN-<cycle-name>/spec.md`** — the `DoD-NN` items of the <sec:definition_of_done> and the test cases of the spec.
 4. **`specs/cycle-NN-<cycle-name>/plan.md`** — the `TS-NN` scenarios (`<sec:plan_test_scenarios>`), the `<sec:spec_coverage>` table, the `<sec:machine_run_table>` and the data sheets of the test files.

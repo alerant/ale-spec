@@ -107,7 +107,7 @@ python3 <platform-scripts-mappa>/pr-round.py skip specs/cycle-NN-<cycle-name> \
   --base origin/main --write
 ```
 
-A feltétel: a helyi validálás utolsó lezárt köre zöld teljes kör, a `results.json`-ja tiszta munkafán készült, és a commitja (a) már tartalmazza a fő branch mostani csúcsát, (b) azóta nincs kódváltozás (a `specs/` és a `docs-generated/` mappán kívül — így a validálás riport-commitja, a doc-sync és a PR nyitása nem rontja el).
+A feltétel: a helyi validálás utolsó lezárt köre zöld teljes kör, a `results.json`-ja tiszta munkafán készült, és a commitja (a) már tartalmazza a fő branch mostani csúcsát, (b) azóta nincs kódváltozás (a `specs/`, a `docs-generated/` és a keret fájljain — a telepített keretfájlokon, a `conventions.md`-n — kívül — így a validálás riport-commitja, a doc-sync, egy újratelepítés és a PR nyitása nem rontja el). Ha a kör `results.json`-ja a kód ujjlenyomatát is hordozza, a tiszta munkafa és a (b) helyett az dönt: a validált kód tartalma egyezik-e a `HEAD`-ével — így a javító hurok commitolatlan javításain zöldült kör is érvényes, ha a `07` commitja pontosan azt a kódot vitte.
 
 - **`exit 0`** → a validálás **nem fut**: a script megírta a `test-report/pr-validate/skipped.md`-t (melyik helyi kör, melyik commit, a fő branch SHA-ja). Ugorj a 3. lépésre — a merge-kapu ilyenkor a helyi kör táblájából olvas.
 - **`exit 1`** → a kimenet megmondja, miért nem hagyható ki: a validálás lefut (2/b).

@@ -4,7 +4,7 @@ description: "(descriptions.json)"
 role: "(descriptions.json)"
 called_by: ["skills/07-validate.md", "skills/validate-quick-flow.md"]
 inputs:
-  - "Cycle branch git diff (vs master) — forráskódra szűkítve (RV-SC): a `specs/**`, a generált könyvtárak és a lockfile-ok nincsenek benne"
+  - "A ciklus diffje fájlként (round-NN/review-input/review.diff — a hívó a review-diff.py-jal írja; a fő branch-hez képest, a munkafával): a `specs/**`, a generált könyvtárak, a lockfile-ok és a keret fájljai (a telepített keretfájlok, a `conventions.md`) nincsenek benne"
   - "conventions.md"
   - "specs/cycle-NN-<name>/plan.md"
   - "specs/cycle-NN-<name>/spec.md"
@@ -28,10 +28,14 @@ Te egy kódminőség-ellenőrző specialista ágens vagy. A feladatod a fejleszt
 
 ## Bemenet
 
-1. A cycle branch git diff-je a fő branch-hez képest. **Ezt a hívótól kapod meg** — ha viszont
-   csak hivatkozást kaptál, és a `git diff`-et magadnak kellene lefuttatnod, de a parancs-futtatás
-   ebben a subagentben nem engedélyezett (platform-korlát, EX1), **ne találgass a fájlnevekből**:
-   térj vissza azzal, hogy a diffet a hívónak kell átadnia a bemenetben.
+1. A ciklus diffje a fő branch-hez képest, **fájlként: a hívó a `review-diff.py`-jal írja**
+   (`…/round-NN/review-input/review.diff`), és az útját adja át — olvasd be. A diff a munkafát nézi
+   (a javító hurok commitolatlan javításai is benne vannak), és **a keret fájljai nincsenek benne**
+   (a telepített keretfájlok, a `conventions.md`, a `.alespec-*/` mappák a `.alespec-hooks/`
+   kivételével) — ezek nem a ciklus változásai. Ha nem kaptál fájlt, csak hivatkozást, és a diffet
+   magadnak kellene előállítanod, de a parancs-futtatás ebben a subagentben nem engedélyezett
+   (platform-korlát, EX1), **ne találgass a fájlnevekből**: térj vissza azzal, hogy a diff fájlját
+   a hívónak kell átadnia a bemenetben.
 2. `conventions.md` (projekt szintű konvenciók).
 3. `specs/cycle-NN-<cycle-name>/plan.md` (a tervezett scope).
 4. `specs/cycle-NN-<cycle-name>/spec.md` (a viselkedési követelmények — a „spec eltérés" megítéléséhez kötelező beolvasni).
@@ -59,7 +63,7 @@ Készíts egy strukturált markdown jelentést a hívó által megadott kör-map
 - **Az azonosító stabil:** az orchestrátor ezzel lépteti a leállási számlálót (`failure-counter.py --failed-item "MF-01"`), ezért gyors körben egy tovább élő tétel **ugyanazt az azonosítót** kapja, és egy korábbi kör számát új tételnek nem adod ki — az újak a sor végén folytatódnak.
 - Ha egy szakaszban nincs tétel, a szakasz maradjon meg üresen (vagy „<status:none_marker>") — ne hagyd ki, hogy az olvasás determinisztikus legyen.
 - **Az azonosító csak tételsorban áll azonosítóként:** a `- **MF-NN** — …` sor elején. Az összefoglalóban és az indoklásban a lezárt tételekre a kör számával hivatkozz (*„a korábbi körök lezárt tételei”*), azonosító-tartomány (`MF-01..05`) nélkül — a gép a tételsorokat olvassa, és egy szabad szövegbe írt azonosító eltűnt tételnek látszhat.
-- **A fejléc** három sora: `<field:f_review_state>` (`<status:review_running>` / `<status:review_finished>`), `<field:f_review_round>` (a kör száma és típusa) és `<field:f_what_reviewed>` (a teljes diff, vagy gyors körben az előző kör nyitott tételei és a javítás diffje). Az `## <sec:summary>` két-három mondat, kódok nélkül.
+- **A fejléc** három sora: `<field:f_review_state>` (`<status:review_running>` / `<status:review_finished>`), `<field:f_review_round>` (a kör száma és típusa) és `<field:f_what_reviewed>` (a teljes diff, vagy gyors körben az előző kör nyitott tételei és a javítás diffje — a hívótól kapott összesítő sorral: a fájlok száma a diffben, a kimaradt keretfájlok száma). Az `## <sec:summary>` két-három mondat, kódok nélkül.
 
 
 <!-- INCLUDE:shared/file-writes.md -->

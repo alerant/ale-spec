@@ -107,7 +107,7 @@ python3 <platform-scripts-mappa>/pr-round.py skip specs/cycle-NN-<cycle-name> \
   --base origin/main --write
 ```
 
-The condition: the last closed round of the local validation is a green full round, its `results.json` was made on a clean working tree, and its commit (a) already contains the current tip of the main branch, (b) there has been no code change since (outside the `specs/` and `docs-generated/` folders — so the report commit of the validation, the doc-sync and opening the PR do not spoil it).
+The condition: the last closed round of the local validation is a green full round, its `results.json` was made on a clean working tree, and its commit (a) already contains the current tip of the main branch, (b) there has been no code change since (outside the `specs/` and `docs-generated/` folders and the files of the framework — the installed framework files, `conventions.md` — so the report commit of the validation, the doc-sync, a reinstallation and opening the PR do not spoil it). If the `results.json` of the round also carries the fingerprint of the code, it decides instead of the clean working tree and (b): does the content of the validated code match that of `HEAD` — so a round that turned green on the uncommitted fixes of the fixing loop is valid as well, if the commit of `07` carried exactly that code.
 
 - **`exit 0`** → the validation **does not run**: the script has written `test-report/pr-validate/skipped.md` (which local round, which commit, the SHA of the main branch). Go to step 3 — in this case the merge gate reads from the table of the local round.
 - **`exit 1`** → the output tells why it may not be skipped: the validation runs (2/b).

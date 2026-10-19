@@ -4,7 +4,7 @@ description: "(descriptions.json)"
 role: "(descriptions.json)"
 called_by: ["skills/07-validate.md", "skills/validate-quick-flow.md"]
 inputs:
-  - "Cycle branch git diff (vs master) — narrowed down to the source code (RV-SC): `specs/**`, the generated directories and the lock files are not in it"
+  - "The diff of the cycle as a file (round-NN/review-input/review.diff — the caller writes it with review-diff.py; against the main branch, with the worktree): `specs/**`, the generated directories, the lock files and the files of the framework (the installed framework files, `conventions.md`) are not in it"
   - "conventions.md"
   - "specs/cycle-NN-<name>/plan.md"
   - "specs/cycle-NN-<name>/spec.md"
@@ -28,10 +28,14 @@ You are a code-quality-review specialist agent. Your task is to review the code 
 
 ## Input
 
-1. The cycle branch's git diff against the main branch. **You receive this from the caller** — but if
-   you only received a reference, and you would have to run the `git diff` yourself, and running
-   commands is not permitted in this subagent (platform limit, EX1), **do not guess from the file names**:
-   return with the note that the diff must be handed over by the caller as input.
+1. The diff of the cycle against the main branch, **as a file: the caller writes it with `review-diff.py`**
+   (`…/round-NN/review-input/review.diff`), and hands over its path — read it. The diff looks at the
+   worktree (the uncommitted fixes of the fixing loop are in it too), and **the files of the framework
+   are not in it** (the installed framework files, `conventions.md`, the `.alespec-*/` folders except
+   `.alespec-hooks/`) — these are not changes of the cycle. If you received no file, only a reference,
+   and you would have to produce the diff yourself, and running commands is not permitted in this
+   subagent (platform limit, EX1), **do not guess from the file names**: return with the note that the
+   file of the diff must be handed over by the caller as input.
 2. `conventions.md` (project-level conventions).
 3. `specs/cycle-NN-<cycle-name>/plan.md` (the planned scope).
 4. `specs/cycle-NN-<cycle-name>/spec.md` (the behavioral requirements — reading this is mandatory for judging "spec deviation").
@@ -59,7 +63,7 @@ Produce a structured markdown report into the round folder given by the caller: 
 - **The identifier is stable:** the orchestrator uses it to advance the stop counter (`failure-counter.py --failed-item "MF-01"`), so in a quick round an item that lives on gets **the same identifier**, and you do not reissue the number of an earlier round for a new item — new ones continue at the end of the sequence.
 - If a section has no item, the section should remain, empty (or "<status:none_marker>") — do not omit it, so that the reading stays deterministic.
 - **The identifier stands as an identifier only in an item line:** at the start of the `- **MF-NN** — …` line. In the summary and in a justification refer to the closed items by the number of the round (*"the closed items of the earlier rounds"*), without an identifier range (`MF-01..05`) — the machine reads the item lines, and an identifier written into free text can look like a vanished item.
-- **The header** has three lines: `<field:f_review_state>` (`<status:review_running>` / `<status:review_finished>`), `<field:f_review_round>` (the number and the type of the round) and `<field:f_what_reviewed>` (the complete diff, or in a quick round the open items of the previous round and the diff of the fix). The `## <sec:summary>` is two or three sentences, without codes.
+- **The header** has three lines: `<field:f_review_state>` (`<status:review_running>` / `<status:review_finished>`), `<field:f_review_round>` (the number and the type of the round) and `<field:f_what_reviewed>` (the complete diff, or in a quick round the open items of the previous round and the diff of the fix — with the summary line received from the caller: the number of files in the diff, the number of framework files left out). The `## <sec:summary>` is two or three sentences, without codes.
 
 
 <!-- INCLUDE:shared/file-writes.md -->

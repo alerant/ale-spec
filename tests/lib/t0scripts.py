@@ -1125,6 +1125,157 @@ def _fr_quick_flow(ctx):
     return done(ctx, problems)
 
 
+def _fr_skip_framework_files(ctx):
+    """A zöld kör után csak a keret fájljai változnak — egy újratelepítés (`.ci/x.sh` a
+    nyilvántartással, egy `.alespec-env/` fájl) és egy `conventions.md`-sor → a `skip` és a `fresh`
+    `exit 0`; egy forrásfájl változása → `exit 1`."""
+    root = _fr_repo(ctx, doc_sync=False)
+    problems = []
+    skip = lambda: script(ctx, "pr-round.py", "skip", FR_CYCLE, "--base", "main", cwd=root)  # noqa: E731
+    expect(skip(), 0, "SKIP:", problems=problems, label="a zöld kör után")
+    (root / ".claude").mkdir(exist_ok=True)
+    (root / ".claude" / "alespec-install.json").write_text(
+        json.dumps({"schema": 2, "files": {".ci/x.sh": "0" * 64}}), encoding="utf-8")
+    (root / ".alespec-env").mkdir(exist_ok=True)
+    (root / ".alespec-env" / "deploy.env").write_text("X=1\n", encoding="utf-8")
+    _fr_commit(root, ".ci/x.sh", "echo 1\n", "újratelepítés")
+    _fr_commit(root, "conventions.md", conventions() + "\n<!-- egy sor -->\n", "conventions")
+    expect(skip(), 0, "SKIP:", problems=problems, label="csak keretfájl és conventions.md")
+    expect(_fr(ctx, root), 0, "OK:", problems=problems, label="fresh: csak keretfájl és conventions.md")
+    _fr_commit(root, "src/a.py", "A = 5\n", "kézi javítás")
+    expect(skip(), 1, "RUN:", problems=problems, label="forrásfájl változott")
+    return done(ctx, problems)
+
+# ── a javító hurok utáni zöld kör a ciklusvégen (a kód ujjlenyomata) ─────────
+
+def _ff_module():
+    sys.path.insert(0, str(SCRIPTS))
+    try:
+        import framework_files
+    finally:
+        sys.path.pop(0)
+    return framework_files
+
+
+def _fl_repo(ctx, commit_fix=True):
+    """A ciklus ága: a `06` commitja, utána a javító hurok commitolatlan javításai — egy módosított
+    forrásfájl, egy új (nem követett) forrásfájl, egy törölt követett fájl, a `tasks.md` jelölője —,
+    ezeken egy zöld teljes kör (`dirty: true`, a kód ujjlenyomatával, a `run-tests.py` közös
+    számításával), majd a `07` commitja (`commit_fix=False`: a javítás nélkül, csak a ciklus mappája)."""
+    files = {"src/a.py": "A = 1\n", "src/old.py": "O = 1\n", "README.md": "# x\n"}
+    root = project(ctx, conventions(), cycle="cycle-01-x", files=files, branch="feature/cycle-01-x")
+    c = root / FR_CYCLE
+    (c / "plan.md").write_text("# Terv\n\n**Telepítést érint:** nem — könyvtár\n", encoding="utf-8")
+    (c / "tasks.md").write_text("- [x] T1\n", encoding="utf-8")
+    (root / "src" / "a.py").write_text("A = 2\n", encoding="utf-8")
+    git(root, "add", "-A")
+    git(root, "commit", "-q", "-m", "cycle-01: 06-implement - done")
+    sha = git(root, "rev-parse", "HEAD").stdout.strip()
+    (root / "src" / "a.py").write_text("A = 3  # javítva\n", encoding="utf-8")
+    (root / "src" / "new.py").write_text("N = 1\n", encoding="utf-8")
+    (root / "src" / "old.py").unlink()
+    (c / "tasks.md").write_text("- [x] T1\n- [x] [validate-loop] F1\n", encoding="utf-8")
+    fp, tree = _ff_module().worktree_fingerprint(root, revs=("HEAD",))
+    v = c / "test-report" / "validate"
+    (v / "round-01").mkdir(parents=True)
+    (v / "validation-report.md").write_text(FR_REPORT, encoding="utf-8")
+    (v / "round-01" / "results.json").write_text(json.dumps({
+        "commit": sha, "dirty": True, "code_fingerprint": fp, "code_tree": tree,
+        "results": [{"kategoria": "unit", "status": "PASS"}]}), encoding="utf-8")
+    if commit_fix:
+        git(root, "add", "-A")
+    else:
+        git(root, "add", "--", FR_CYCLE)
+    git(root, "commit", "-q", "-m", "cycle-01: 07-validate")
+    return root
+
+
+def _fl_doc_sync(root, extra=None):
+    (root / "docs-generated").mkdir(exist_ok=True)
+    (root / "docs-generated" / "system-overview.md").write_text("# x\n", encoding="utf-8")
+    (root / "README.md").write_text("# x — slugify\n", encoding="utf-8")
+    (root / FR_CYCLE / "doc-sync-plan.md").write_text("# terv\n", encoding="utf-8")
+    for rel, text in (extra or {}).items():
+        (root / rel).write_text(text, encoding="utf-8")
+    git(root, "add", "--", "docs-generated", "README.md", FR_CYCLE, *(extra or {}))
+    git(root, "commit", "-q", "-m", "cycle-01: 08-doc-sync")
+
+
+def _fl_fresh(ctx):
+    """A javító hurok utáni, `dirty: true` zöld kör: a `07` (a javítással, az új fájllal, a törléssel) és
+    a `08` (`README.md`, `docs-generated/`) commitja után a `fresh` `exit 0`; utána egy kézi
+    kódváltozás → `exit 1`, a fájl nevével; a `07` commitja a javítás nélkül → `exit 1`; a `08` egy
+    forrásfájlt is ír → `exit 1`; ujjlenyomat nélküli, `dirty: true` kör → `exit 1` (a mai szabály)."""
+    problems = []
+    root = _fl_repo(ctx)
+    _fl_doc_sync(root)
+    expect(_fr(ctx, root), 0, "OK:", problems=problems, label="a 07 + 08 után")
+    _fr_commit(root, "src/a.py", "A = 4\n", "kézi javítás")
+    expect(_fr(ctx, root), 1, "STOP:", "src/a.py", "/as-validate input: @specs/cycle-01-x",
+           problems=problems, label="kézi kódváltozás a 08 után")
+    shutil.rmtree(root)
+    root = _fl_repo(ctx, commit_fix=False)
+    _fl_doc_sync(root)
+    expect(_fr(ctx, root), 1, "STOP:", "src/a.py", problems=problems, label="a javítás nincs a 07 commitjában")
+    shutil.rmtree(root)
+    root = _fl_repo(ctx)
+    _fl_doc_sync(root, extra={"src/b.py": "B = 1\n"})
+    expect(_fr(ctx, root), 1, "src/b.py", problems=problems, label="a 08 forrásfájlt is ír")
+    shutil.rmtree(root)
+    root = _fl_repo(ctx)
+    results = root / FR_CYCLE / "test-report" / "validate" / "round-01" / "results.json"
+    data = json.loads(results.read_text(encoding="utf-8"))
+    data.pop("code_fingerprint")
+    data.pop("code_tree")
+    _fr_commit(root, results.relative_to(root).as_posix(), json.dumps(data), "régi results.json")
+    _fl_doc_sync(root)
+    expect(_fr(ctx, root), 1, "dirty: true", problems=problems, label="ujjlenyomat nélkül")
+    return done(ctx, problems)
+
+
+def _fl_skip(ctx):
+    """A `skip` ugyanígy: a javító hurok utáni, `dirty: true` zöld kör a `07` commitja után kihagyható
+    (`exit 0`); egy kézi kódváltozás után → `exit 1`, a fájl nevével; ujjlenyomat nélkül → `exit 1`."""
+    problems = []
+    root = _fl_repo(ctx)
+    skip = lambda: script(ctx, "pr-round.py", "skip", FR_CYCLE, "--base", "main", cwd=root)  # noqa: E731
+    expect(skip(), 0, "SKIP:", problems=problems, label="a 07 után")
+    _fr_commit(root, "src/new.py", "N = 2\n", "kézi javítás")
+    expect(skip(), 1, "RUN:", "src/new.py", problems=problems, label="kézi kódváltozás")
+    shutil.rmtree(root)
+    root = _fl_repo(ctx)
+    results = root / FR_CYCLE / "test-report" / "validate" / "round-01" / "results.json"
+    data = json.loads(results.read_text(encoding="utf-8"))
+    data.pop("code_fingerprint")
+    _fr_commit(root, results.relative_to(root).as_posix(), json.dumps(data), "régi results.json")
+    expect(skip(), 1, "dirty: true", problems=problems, label="ujjlenyomat nélkül")
+    return done(ctx, problems)
+
+
+def _rt_code_fingerprint(ctx):
+    """`run-tests.py`: a `results.json`-ban a `code_fingerprint` (és a `code_tree`); a `--append` menet
+    ugyanazon a kódon hozzáfűz (`exit 0`); egy új, nem követett fájl után `exit 2`, a hiba sorában a
+    fájl neve és a `.gitignore` javaslata."""
+    row = "| unit | gyors | — | `python3 -c pass` | — | — | — | lokális | validate |\n"
+    conv = conventions().replace("**Teszt-kategóriák:** unit\n\n", "**Teszt-kategóriák:** unit\n\n" + DT_HEAD + row + "\n")
+    root = project(ctx, conv, cycle="cycle-01-x", files={"src/a.py": "A = 1\n"})
+    rd = "specs/cycle-01-x/test-report/validate/round-01"
+    run = lambda *extra: script(ctx, "run-tests.py", "conventions.md", "--table-source", "conventions",  # noqa: E731
+                                "--round-dir", rd, *extra, cwd=root)
+    problems = []
+    expect(run(), 0, "VERDICT: PASS", problems=problems, label="az első menet")
+    try:
+        data = json.loads((root / rd / "results.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        data = {}
+    if not re.fullmatch(r"[0-9a-f]{64}", str(data.get("code_fingerprint") or "")) or not data.get("code_tree"):
+        problems.append(f"a results.json-ban nincs code_fingerprint / code_tree: {sorted(data)}")
+    expect(run("--append"), 0, problems=problems, label="--append ugyanazon a kódon")
+    (root / "src" / "build.out").write_text("x\n", encoding="utf-8")
+    expect(run("--append"), 2, "code_fingerprint", "src/build.out", ".gitignore",
+           problems=problems, label="--append egy új, nem követett fájllal")
+    return done(ctx, problems)
+
 def _vg_start(ctx, root):
     return script(ctx, "validate-gate-check.py", FR_CYCLE, "--stage", "start", "--folder", "validate",
                   "--conventions", "conventions.md", cwd=root)
@@ -3536,6 +3687,103 @@ def _cs_send_back(ctx):
     return done(ctx, problems)
 
 
+
+# ── review-diff — a kódreview bemenete a keret fájljai nélkül ────────────────
+
+RDF_OUT = "specs/cycle-01-x/test-report/validate/round-01/review-input/review.diff"
+
+
+def _rdf_registry(root, files):
+    reg = {"schema": 2, "files": {rel: "0" * 64 for rel in files}}
+    (root / ".claude" / "alespec-install.json").write_text(json.dumps(reg), encoding="utf-8")
+
+
+def _rdf_heads(text):
+    return sorted(set(re.findall(r"^diff --git a/(\S+) b/", text, re.MULTILINE)))
+
+
+def _rdf_framework_files(ctx):
+    """A ciklus ága egy forrásfájlt, a `conventions.md`-t, két felsorolt keretfájlt (`.ci/x.sh`,
+    `.claude/skills/…`), egy `.alespec-env/` fájlt, a nyilvántartást és a `.alespec-hooks/sandbox.sh`-t
+    változtatja, és egy, a fő ág nyilvántartásában még szereplő keretfájlt töröl (újratelepítés);
+    utána egy commitolatlan forrásváltozás és egy új, nem követett forrásfájl. A diffben csak a
+    forrásfájlok és a `sandbox.sh` áll; a `review-input/` nem látszik a `git status`-ban; a `--since`
+    csak a pillanatkép utáni változást adja; rossz `--out` és ismeretlen `--target` → `exit 2`."""
+    files = {"src/a.py": "A = 1\n", ".ci/x.sh": "echo 1\n", ".ci/old.sh": "echo old\n",
+             ".claude/skills/x/SKILL.md": "# x\n", ".alespec-env/deploy.env": "X=1\n",
+             ".alespec-hooks/sandbox.sh": "exit 0\n", ".alespec-hooks/README.md": "# hook\n"}
+    root = ctx.workdir / "proj"
+    root.mkdir(parents=True, exist_ok=True)
+    (root / ".claude").mkdir()
+    _rdf_registry(root, [".ci/x.sh", ".ci/old.sh", ".claude/skills/x/SKILL.md", ".alespec-hooks/README.md"])
+    root = project(ctx, conventions(), files=files, branch="feature/cycle-01-x")
+    for rel, text in {"src/a.py": "A = 2\n", ".ci/x.sh": "echo 2\n", ".claude/skills/x/SKILL.md": "# y\n",
+                      ".alespec-env/deploy.env": "X=2\n", ".alespec-hooks/sandbox.sh": "deploy-sandbox\n",
+                      ".alespec-hooks/README.md": "# hook 2\n"}.items():
+        (root / rel).write_text(text, encoding="utf-8")
+    (root / "conventions.md").write_text(conventions() + "\n<!-- 08 -->\n", encoding="utf-8")
+    (root / ".ci" / "old.sh").unlink()
+    _rdf_registry(root, [".ci/x.sh", ".claude/skills/x/SKILL.md", ".alespec-hooks/README.md"])
+    git(root, "add", "-A")
+    git(root, "commit", "-q", "-m", "cycle-01: 06-implement")
+    (root / "src" / "a.py").write_text("A = 2\nB = 'commitolatlan'\n", encoding="utf-8")
+    (root / "src" / "new.py").write_text("N = 1\n", encoding="utf-8")
+    problems = []
+    r = script(ctx, "review-diff.py", "--target", "main", "--out", RDF_OUT, cwd=root)
+    expect(r, 0, "review diff: 3 ", "kimaradt 7 keretfájl", problems=problems, label="a teljes diff")
+    out = root / RDF_OUT
+    text = out.read_text(encoding="utf-8") if out.is_file() else ""
+    heads = _rdf_heads(text)
+    if heads != [".alespec-hooks/sandbox.sh", "src/a.py", "src/new.py"]:
+        problems.append(f"a diff fájljai: {heads}")
+    if "commitolatlan" not in text:
+        problems.append("a commitolatlan forrásváltozás nincs a diffben")
+    status = git(root, "status", "--porcelain", "--untracked-files=all").stdout
+    if "review-input" in status:
+        problems.append(f"a review-input/ látszik a git status-ban: {status.strip()}")
+    git(root, "add", "-A")
+    git(root, "commit", "-q", "-m", "cycle-01: 07-validate")
+    snap = git(root, "stash", "create").stdout.strip() or git(root, "rev-parse", "HEAD").stdout.strip()
+    (root / "src" / "a.py").write_text("A = 3\n", encoding="utf-8")
+    quick = "specs/cycle-01-x/test-report/validate/round-02/review-input/review.diff"
+    r = script(ctx, "review-diff.py", "--target", "main", "--since", snap, "--out", quick, cwd=root)
+    expect(r, 0, "review diff: 1 ", problems=problems, label="--since")
+    q = root / quick
+    heads = _rdf_heads(q.read_text(encoding="utf-8")) if q.is_file() else []
+    if heads != ["src/a.py"]:
+        problems.append(f"--since: a diff fájljai: {heads}")
+    expect(script(ctx, "review-diff.py", "--target", "main", "--out", "x/review.diff", cwd=root), 2,
+           "review-input/", problems=problems, label="rossz --out")
+    expect(script(ctx, "review-diff.py", "--target", "nincs-ilyen", "--out", RDF_OUT, cwd=root), 2,
+           "nincs-ilyen", problems=problems, label="ismeretlen --target")
+    return done(ctx, problems)
+
+
+def _ff_platform_dirs(ctx):
+    """A `framework_files.py` platform-mappái az `install-helper.py` `SCRIPTS_DIR_BY_PLATFORM`
+    szülőmappái — az `install-helper.py` nem települ, ezért a modul saját konstanst tart."""
+    import ast
+    tree = ast.parse((SCRIPTS / "install-helper.py").read_text(encoding="utf-8"))
+    table = None
+    for node in tree.body:
+        if isinstance(node, ast.Assign) and any(getattr(t, "id", "") == "SCRIPTS_DIR_BY_PLATFORM"
+                                                for t in node.targets):
+            table = ast.literal_eval(node.value)
+    sys.path.insert(0, str(SCRIPTS))
+    try:
+        import framework_files as ff
+    finally:
+        sys.path.pop(0)
+    problems = []
+    if table is None:
+        problems.append("az install-helper.py-ban nincs SCRIPTS_DIR_BY_PLATFORM")
+    else:
+        want = {Path(v).parent.as_posix() for v in table.values()}
+        if want != set(ff.PLATFORM_DIRS):
+            problems.append(f"a platform-mappák eltérnek: install-helper {sorted(want)}, "
+                            f"framework_files {sorted(ff.PLATFORM_DIRS)}")
+    return done(ctx, problems)
+
 CASES = [
     ("main-ahead-check/old-format-add-cycles", _mac_old_format("as-add-cycles")),
     ("main-ahead-check/old-format-merge", _mac_old_format("as-merge")),
@@ -3559,6 +3807,10 @@ CASES = [
     ("pr-round/fresh-local-ahead", _fr_local_ahead),
     ("pr-round/fresh-fetch-failed", _fr_fetch_failed),
     ("pr-round/fresh-quick-flow", _fr_quick_flow),
+    ("pr-round/skip-framework-files", _fr_skip_framework_files),
+    ("pr-round/fresh-after-fix-loop", _fl_fresh),
+    ("pr-round/skip-after-fix-loop", _fl_skip),
+    ("run-tests/code-fingerprint", _rt_code_fingerprint),
     ("validate-gate-check/revalidate", _vg_revalidate),
     ("phase-close/synchronize-validated", _pcl_sync_validated),
     ("analyze-gate-check/dev-test-local", _dt_plan_gate),
@@ -3666,12 +3918,14 @@ CASES = [
     ("ci-run-skill/resolve-cycle-merged", _cis_resolve_merged),
     ("ci-run-skill/no-merge-skill", _cis_no_merge_skill),
     ("main-ahead-check/pending-proposal", _mac_pending_proposal),
+    ("review-diff/framework-files", _rdf_framework_files),
+    ("framework-files/platform-dirs", _ff_platform_dirs),
 ]
 
 
 # A `T0/completeness` ezek esetét kéri számon (a script neve = az eset első tagja).
 REQUIRED_SCRIPT_CASES = ("main-ahead-check", "git-preflight", "cycle-open", "phase-commit", "round-log",
-                         "small-change-check", "list-format-check", "conventions-check")
+                         "small-change-check", "list-format-check", "conventions-check", "review-diff")
 
 
 def cases():

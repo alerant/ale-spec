@@ -19,8 +19,14 @@ Alparancsok:
       készült (`dirty: false`), és a commitja
         (a) már tartalmazza a fő branch mostani csúcsát
             (`git merge-base --is-ancestor <ref> <commit>`), és
-        (b) azóta nincs kódváltozás (`git diff --quiet <commit> HEAD -- .
-            ':(exclude)specs/' ':(exclude)docs-generated/'`).
+        (b) azóta nincs kódváltozás (`git diff <commit> HEAD`; a `specs/`, a
+            `docs-generated/` és a keret fájljai — `framework_files.py`: a telepített
+            keretfájlok, a `conventions.md`, a `.alespec-*/` mappák a `.alespec-hooks/`
+            nélkül — nem számítanak).
+      Ha a kör `results.json`-ja hordoz kód-ujjlenyomatot (`code_fingerprint`, a
+      `run-tests.py` írja), a tiszta munkafa és a (b) helyett az dönt: a `HEAD` ugyanígy
+      számolt ujjlenyomata egyezik-e a köréével — így a javító hurok commitolatlan
+      javításain futott (`dirty: true`) zöld kör is érvényes, ha a commitolt kód ugyanaz.
       exit 0 = kihagyható (`--write` mellett megírja a
       `test-report/pr-validate/skipped.md`-t a bizonyítékkal) · 1 = futnia kell
       (az ok a kimenetben) · 2 = használati hiba.
@@ -35,7 +41,10 @@ Alparancsok:
       teljes flow-ban a ciklus utolsó `cycle-NN: 08-doc-sync` commitjától számít — a
       kör commitja és a `08` commit között csak a `08` fájljai (a ciklus mappája,
       `docs-generated/`, `README*`, `specs/test-conventions.md`) változhatnak —,
-      quick-flow ciklusban (nincs `plan.md`) a kör commitjától.
+      quick-flow ciklusban (nincs `plan.md`) a kör commitjától. Ujjlenyomatos körnél (lásd
+      `skip`) a tiszta munkafa és a kódváltozás helyett a `HEAD` ujjlenyomata dönt; a kör
+      commitja és a `08` commit között a `08` fájljain és a keret fájljain kívül csak a
+      kód változhat, és azt az ujjlenyomat egyezése igazolja.
       exit 0 = tovább (a fő ág nem mozdult, vagy a behozása után zöld validálás
       futott) · 1 = STOP: a fő ág csúcsa nincs behozva (a kimenet a szinkron, a
       validálás és — teljes flow-ban — a doc-sync parancsát adja), vagy be van hozva,
@@ -92,6 +101,7 @@ from pathlib import Path
 sys.dont_write_bytecode = True
 from lang_keys import commands, fld, load_keys, st, ui  # noqa: E402
 import round_report as rr  # noqa: E402
+import framework_files as ff  # noqa: E402
 
 FV_RE = re.compile(r"^failed-validation-(\d+)\.md$")
 TEST_PATH_RE = re.compile(r"(^|/)(tests?|__tests__|spec|e2e)(/|$)|(^|/)test_[^/]*$|"
@@ -201,9 +211,31 @@ def _green_round(cycle):
     return last, data, commit, None
 
 
+def _round_fingerprint(data):
+    """A kör kód-ujjlenyomata (`run-tests.py` `code_fingerprint`), vagy None (régi `results.json`)."""
+    fp = data.get("code_fingerprint")
+    return fp if isinstance(fp, str) and fp else None
+
+
+def _fingerprint_differs(data, commit):
+    """A `HEAD` ujjlenyomata eltér-e a köréétől → (True | False | None = a git hibája, a fájlok szövege).
+    Az eltérő fájlokat a kör ideiglenes fájából (`code_tree`) nevezi meg, ha az ebben a tárolóban
+    megvan (a kör egy másik gépen készült → nem nevezhetők meg)."""
+    head = ff.rev_fingerprint("HEAD", ".", revs=("HEAD", commit))
+    if head is None:
+        return None, ""
+    if head == _round_fingerprint(data):
+        return False, ""
+    tree = data.get("code_tree")
+    files = ff.fingerprint_diff(tree, "HEAD", ".", revs=("HEAD", commit)) if tree else None
+    text = (", ".join(files[:8]) + (" …" if len(files) > 8 else "")) if files else ui("prr_w_files_unknown")
+    return True, text
+
+
 def _round_clean(data, commit):
-    """A kör tiszta munkafán futott, és a commitja megvan ebben a repóban → None, különben az ok."""
-    if data.get("dirty"):
+    """A kör tiszta munkafán futott (ujjlenyomatos körnél ez nem feltétel — az ujjlenyomat dönt),
+    és a commitja megvan ebben a repóban → None, különben az ok."""
+    if data.get("dirty") and not _round_fingerprint(data):
         return ui("prr_run_dirty", v1=commit[:12])
     if git("cat-file", "-e", f"{commit}^{{commit}}").returncode != 0:
         return ui("prr_run_commit_missing", v1=commit[:12])
@@ -211,10 +243,17 @@ def _round_clean(data, commit):
 
 
 def _code_diff(since, until="HEAD"):
-    """Kódváltozás `since` és `until` között (a `specs/` és a `docs-generated/` nem számít):
-    a `git diff --quiet` eredménye (0 = nincs · 1 = van · más = a hibája)."""
-    return git("diff", "--quiet", since, until, "--", ".",
-               ":(exclude)specs/", ":(exclude)docs-generated/")
+    """Kódváltozás `since` és `until` között: a `specs/`, a `docs-generated/` és a keret fájljai
+    (`framework_files`: a két oldal és a munkafa nyilvántartásaiból) nem számítanak — egy
+    újratelepítés vagy egy `conventions.md`-sor nem a ciklus kódja.
+    → (0 = nincs · 1 = van · 2 = a git hibája, a változott fájlok listája vagy a hiba szövege)"""
+    r = git("diff", "--name-only", "--no-renames", "-z", since, until)
+    if r is None or r.returncode != 0:
+        return 2, ((r.stderr if r is not None else "") or "").strip()
+    frame = ff.FrameworkFiles(".", revs=(since, until))
+    changed = [p for p in r.stdout.split("\0") if p and not p.startswith(("specs/", "docs-generated/"))
+               and not frame.excluded(p)]
+    return (1 if changed else 0), changed
 
 
 def cmd_skip(args):
@@ -246,13 +285,22 @@ def cmd_skip(args):
     if git("merge-base", "--is-ancestor", base_sha, commit).returncode != 0:
         print(ui("prr_run_no_base_tip", v1=commit[:12], base=args.base, v2=base_sha[:12]))
         return 1
-    diff = _code_diff(commit)
-    if diff.returncode == 1:
-        print(ui("prr_run_code_changed", v1=commit[:12]))
-        return 1
-    if diff.returncode != 0:
-        print(ui("prr_diff_failed", v1=diff.stderr.strip()), file=sys.stderr)
-        return 2
+    if _round_fingerprint(data):
+        differs, files = _fingerprint_differs(data, commit)
+        if differs is None:
+            print(ui("prr_diff_failed", v1="git ls-tree HEAD"), file=sys.stderr)
+            return 2
+        if differs:
+            print(ui("prr_run_fingerprint_changed", v1=commit[:12], files=files))
+            return 1
+    else:
+        code, detail = _code_diff(commit)
+        if code == 1:
+            print(ui("prr_run_code_changed", v1=commit[:12]))
+            return 1
+        if code != 0:
+            print(ui("prr_diff_failed", v1=detail), file=sys.stderr)
+            return 2
     print(ui("prr_skip", v1=last['num'], v2=commit[:12], base=args.base, v3=base_sha[:12]))
     if args.write:
         out = cycle / "test-report" / "pr-validate" / "skipped.md"
@@ -315,17 +363,22 @@ def _last_doc_sync(cycle):
     return sha or None
 
 
-def _outside_doc_sync(cycle, since, until):
+def _outside_doc_sync(cycle, since, until, code_ok=False):
     """A `since..until` diff azon fájljai, amelyeket a `08` (és a `07` mappája) nem írhat:
-    a ciklus mappája, `docs-generated/`, `README*`, `specs/test-conventions.md` szabad."""
+    a ciklus mappája, `docs-generated/`, `README*`, `specs/test-conventions.md` és a keret
+    fájljai szabad. `code_ok` (ujjlenyomatos kör): a ciklus kódja is szabad — a javító hurok
+    javításai a `07` commitjában; azokat a fájlnevük helyett az ujjlenyomat egyezése igazolja."""
     r = git("diff", "--name-only", since, until)
     if r.returncode != 0:
         return None
     own = cycle.as_posix().rstrip("/") + "/"
+    frame = ff.FrameworkFiles(".", revs=(since, until))
     bad = []
     for path in r.stdout.splitlines():
         if (path.startswith(own) or path.startswith("docs-generated/") or DOC_SYNC_README.search(path)
-                or path == "specs/test-conventions.md"):
+                or path == "specs/test-conventions.md" or frame.excluded(path)):
+            continue
+        if code_ok and not ff.code_excluded(path, frame):
             continue
         bad.append(path)
     return bad
@@ -340,7 +393,10 @@ def fresh_decision(cycle, conventions="conventions.md"):
     - `validate`: be van hozva, de a `validate/` utolsó lezárt köre nem zöld teljes kör, nem
       tiszta munkafán futott, a commitja nincs az ágon vagy nem tartalmazza a csúcsokat, vagy
       azóta kód változott (teljes flow-ban a ciklus utolsó `08-doc-sync` commitjától mérve; a
-      kör és a `08` commit között csak a `08` saját fájljai változhatnak);
+      kör és a `08` commit között csak a `08` saját fájljai és a keret fájljai változhatnak);
+      ujjlenyomatos körnél a munkafa tisztasága és a kódváltozás helyett: a `HEAD`
+      ujjlenyomata nem egyezik a köréével (a kör és a `08` commit között a kód is változhat —
+      a javító hurok javításai —, ha az ujjlenyomat egyezik);
     - `ok`: tovább (a „nem mozdult” eset is); `error`: a fetch vagy a git hibája."""
     cycle = Path(cycle)
     name = cycle.as_posix().rstrip("/")
@@ -389,21 +445,29 @@ def fresh_decision(cycle, conventions="conventions.md"):
         if not _ancestor(sha, commit):
             return stale(ui("prr_run_no_base_tip", v1=commit[:12], base=ref, v2=sha[:12]))
     since = commit
+    fingerprint = _round_fingerprint(data)
     if not quick:
         ds = _last_doc_sync(cycle)
         if ds and ds != commit and _ancestor(commit, ds):
-            bad = _outside_doc_sync(cycle, commit, ds)
+            bad = _outside_doc_sync(cycle, commit, ds, code_ok=bool(fingerprint))
             if bad is None:
                 return {"code": 2, "kind": "error", "lines": [ui("prr_diff_failed", v1=f"{commit[:12]}..{ds[:12]}")]}
             if bad:
                 return stale(ui("prr_fresh_before_doc_sync", v1=commit[:12], v2=ds[:12],
                                 files=", ".join(bad[:8]) + (" …" if len(bad) > 8 else "")))
             since = ds
-    diff = _code_diff(since)
-    if diff.returncode == 1:
-        return stale(ui("prr_fresh_code_changed", v1=since[:12]))
-    if diff.returncode != 0:
-        return {"code": 2, "kind": "error", "lines": [ui("prr_diff_failed", v1=diff.stderr.strip())]}
+    if fingerprint:
+        differs, files = _fingerprint_differs(data, commit)
+        if differs is None:
+            return {"code": 2, "kind": "error", "lines": [ui("prr_diff_failed", v1="git ls-tree HEAD")]}
+        if differs:
+            return stale(ui("prr_fresh_fingerprint_changed", v1=commit[:12], files=files))
+    else:
+        code, detail = _code_diff(since)
+        if code == 1:
+            return stale(ui("prr_fresh_code_changed", v1=since[:12]))
+        if code != 0:
+            return {"code": 2, "kind": "error", "lines": [ui("prr_diff_failed", v1=detail)]}
     return {"code": 0, "kind": "ok",
             "lines": [ui("prr_fresh_ok", v1=last["num"], v2=commit[:12], tips=tip_text)]}
 
