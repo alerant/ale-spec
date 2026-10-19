@@ -1,6 +1,6 @@
 # `list23.9` — a kódreview és a ciklusvég „kódváltozása”: a keret fájljai és a javító hurok nyoma nem az
 
-> **Állapot:** `Specifikáció alatt` (2026-10-19) — bővítve az issue #11-gyel; `Q3` lezárva, `Q4` nyitva
+> **Állapot:** `Specifikáció alatt` (2026-10-19) — bővítve az issue #11-gyel; minden kérdés lezárva — validálásra kész
 > **Branch:** `improve-list23.9`
 > **Forrás:** https://github.com/berkiadamalerant/ale-spec/issues/11
 >
@@ -63,7 +63,7 @@ kiegészítve „a `conventions.md`-ben generáltként megnevezett könyvtárakk
 | `Q1` | A `.alespec-*/` mappák közül mi maradjon ki a review diffjéből? A README-ket a telepítési lista már fedi. (a) minden `.alespec-*/` mappa, a `.alespec-hooks/` kivételével — a `sandbox.sh`-t a projekt írja, egy telepítést érintő ciklus ezt építi, tehát review-tárgy; (b) minden `.alespec-*/` mappa, a hookkal együtt; (c) csak a telepítési lista (a README-k), a mappák többi tartalma marad a diffben. | lezárva (2026-10-19) | (a) — a Felhasználó: „(a)” | `L23.9-D1`, `D4`, 1. szakasz |
 | `Q2` | A `pr-round.py` kódváltozás-mérése (`skip`: a PR-kör kihagyása; `fresh`: a PR nélküli ciklusvég) is hagyja-e figyelmen kívül ugyanezeket a fájlokat? (a) igen — egy újratelepítés vagy egy `conventions.md`-sor ne bontsa meg a kihagyást és ne kérjen újravalidálást; (b) nem — a kör csak a review-ra szól. | lezárva (2026-10-19) | (a) — a Felhasználó: „(a)” | `L23.9-D5`, 1. szakasz, `P2`, `E1b` |
 | `Q3` | (issue #11) Hogyan bizonyítsa a ciklusvég, hogy a javító hurok után zöldült kör ugyanazt a kódot validálta, ami a ciklus ágán commitolva áll? (a) **kód-ujjlenyomat:** a `run-tests.py` a kör indításakor a `results.json`-ba a követett fájlok tartalmának ujjlenyomatát is írja (a munkafa szerinti blob-azonosítók, a `specs/`, a `docs-generated/` és a keret fájljai nélkül — a `framework_files` listája); a `fresh` / `skip` a `HEAD` (teljes flow-ban a `08` commit) ugyanígy számolt ujjlenyomatával veti össze — egyezés = a kör ezt a kódot validálta, a `dirty` és a kör commitja óta történt commitok nem számítanak; régi, ujjlenyomat nélküli `results.json`-nál a mai szabály (`dirty` → STOP); (b) **a jelentés javaslata:** `dirty: true` mellett elfogadja, ha a kör után van `cycle-NN: 07-validate` commit, és az óta nincs kódváltozás — egyszerűbb, de nem bizonyítja, hogy a kör és a commit között a kód nem változott (a kör vége és a commit között egy kézi szerkesztés átcsúszna); (c) a `07` a zöld kör után commitol, és egy tiszta megerősítő kört futtat — a VD8 feladása, és egy kör plusz idő. | lezárva (2026-10-19) | (a) — a Felhasználó: „(a)” | `L23.9-D6`, `P2b`, `E1c` |
-| `Q4` | (a plugin-vázlat, `improvements/brainstorm/08-validate-plugin-rendszer.md`, `tmp/plugin-example/`) A `review-diff.py` a leendő `agent/code-review` plugin `prepare` hookjának alakját kövesse-e (`round-NN/review-input/diff.patch` + `files.txt`; a keret rögzített kizárása és a projekt „generált könyvtárai” két külön rétegben)? (a) igen — a plugin-kör áthelyezi, nem újraírja; (b) nem, a plugin-kör dönt majd róla. | nyitva | | |
+| `Q4` | (a plugin-vázlat, `improvements/brainstorm/08-validate-plugin-rendszer.md`, `tmp/plugin-example/`) A `review-diff.py` a leendő `agent/code-review` plugin `prepare` hookjának alakját kövesse-e (`round-NN/review-input/diff.patch` + `files.txt`; a keret rögzített kizárása és a projekt „generált könyvtárai” két külön rétegben)? (a) igen — a plugin-kör áthelyezi, nem újraírja; (b) nem, a plugin-kör dönt majd róla. | lezárva (2026-10-19) | (b) — a Felhasználó: „most nem foglalkozunk pluginekkel” | `L23.9-D2` (a kimenet `round-NN/review.diff`, változatlan) |
 
 ## 5. Végrehajtási csomagok
 
@@ -133,6 +133,7 @@ refresh_states: []
 - 2026-10-19 — `Q2` lezárva: (a) — a `pr-round.py` kódváltozás-mérése ugyanazzal a kizárási listával (`D5`); a lista egy közös modulban (`framework_files.py`, a `D2` pontosítva), a `CE2` kötelező listája bővül (mérve, `ci-run-review-merge.sh:552-556`). Nyitott kérdés nincs.
 - 2026-10-19 — bővítés (a Felhasználó kérése): az issue #11 — a mai `main`-en újramérve (2. szakasz: a `code_state` minden követett fájlt néz, a VD8 miatt minden javítás utáni kör `dirty`, a `fresh` és a `skip` ezt elutasítja, és a `fresh` a kör commitja óta a javításokat is látja); a fejlécbe a `Forrás:` sor; új `Q3` (a bizonyíték módja), `P2b`, `E1c`, a 9. szakasz új sorai. A plugin-vázlattal való átfedés (a Felhasználó jelzése) → `Q4`.
 - 2026-10-19 — `Q3` lezárva: (a) — a kör kódjának ujjlenyomata (`D6`); a `fresh` és a `skip` a validált és a commitolt kód tartalmát veti össze, a régi `results.json`-ra a mai szabály.
+- 2026-10-19 — `Q4` lezárva: (b) — a plugin-illesztés nem e kör témája; a `review-diff.py` a `D2` szerinti saját alakot kapja. Nyitott kérdés nincs.
 
 ## 8. Végrehajtási utasítás
 

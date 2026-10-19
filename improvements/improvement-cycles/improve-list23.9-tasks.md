@@ -17,7 +17,7 @@
 - [x] bővítés: az issue #11 (`Q3`, `P2b`, `E1c`), a fejléc `Forrás:` sora (2026-10-19)
 - [x] az issue #11 `in-progress` címkéje és „felvéve” kommentje (2026-10-19)
 - [x] `Q3` — a javító hurok utáni kör bizonyítéka → (a): a kód ujjlenyomata (2026-10-19)
-- [ ] `Q4` — a `review-diff.py` a plugin `prepare` alakjában
+- [x] `Q4` — a `review-diff.py` a plugin `prepare` alakjában → (b): nem, a pluginok most nem téma (2026-10-19)
 - [ ] a validálás (`/asdev-validate-improvement improve-list23.9`)
 
 ## C. Végrehajtás
