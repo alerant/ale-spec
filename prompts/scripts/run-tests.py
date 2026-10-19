@@ -62,8 +62,9 @@ az, amit a TR1 bizonyíték-kötelezettség megkövetel, és amit a
 APPEND MÓD (`--append`): a validálás egy köre a teszteket két menetre
 bontja (gyors → statikus réteg → nehéz, a VD13 rendje). A második teszt-menet
 `--append`-del a meglévő `results.json`-hoz fűz — a fájl alakja nem változik, a
-`started_at` a legkorábbi marad (TR7), eltérő `cycle`/`table_source`/`commit`/`dirty`
-esetén exit 2.
+`started_at` a legkorábbi marad (TR7), eltérő `cycle`/`table_source`/`commit`/`dirty`/
+`code_fingerprint` esetén exit 2 (az ujjlenyomatnál a hiba sora megnevezi az eltérő
+fájlokat, és a nem követett fájlnál a `.gitignore`-ba vételt javasolja).
 
 LINT MÓD (`--lint`): a tábla MINDEN sorának statikus ellenőrzése, futtatás
 nélkül, a `--phase`/`--type` szűrés előtt — exit 0 tiszta, 1 kötelező javítás
@@ -89,9 +90,15 @@ KÓDÁLLAPOT: a `results.json` rögzíti, MILYEN KÓDON futott a kör — `commi
 (a `git rev-parse HEAD` a kör indításakor) és `dirty` (`true`, ha egy KÖVETETT fájlon
 commitolatlan változás volt: `git status --porcelain --untracked-files=no`). Az
 untracked fájlok szándékosan kimaradnak: a kör saját riportjai, a build- és a
-Sonar-kimenet különben a második menettől mindent `dirty`-vé tennének. No-VCS
-projektben (vagy ha a `git` nem érhető el) mindkettő `null`. Kapu nem ítél belőle —
-audit-nyom; a cikluson kívüli futás (`"cycle": null`) ugyanígy rögzíti.
+Sonar-kimenet különben a második menettől mindent `dirty`-vé tennének. Mellettük a
+`code_fingerprint`: a ciklus kódjának ujjlenyomata a munkafa szerinti tartalomból (a
+követett és a nem gitignore-olt új fájlok útvonala és blob-azonosítója, `sha256`-tal
+összegezve; a `specs/`, a `docs-generated/`, a `README*` és a keret fájljai nélkül —
+`framework_files.py`), és a `code_tree` (a munkafa ideiglenes git-fája — ebből nevezhetők
+meg az eltérő fájlok). A PR nélküli ciklusvég és a PR-kör kihagyása (`pr-round.py`) ezzel
+veti össze a commitolt kódot: egyezésnél a javító hurok commitolatlan javításain futott
+(`dirty: true`) zöld kör is érvényes. No-VCS projektben (vagy ha a `git` nem érhető el)
+mind `null`. A cikluson kívüli futás (`"cycle": null`) ugyanígy rögzíti.
 
 Kilépő kód: 0 = minden futtatott kategória zöld
             1 = legalább egy kategória bukott (vagy 0 tesztet futtatott — TR2)
@@ -139,6 +146,7 @@ from doc_parsers import (DEPLOY_OPEN, EMPTY, MUST, SANDBOX_HOOK, builds_deployer
                          format_finding, is_empty, lint_run_table, parse_matrix,
                          split_commands, unresolved_variables)
 from secrets_env import load_secrets
+import framework_files
 
 
 PHASE_ALIASES = {
@@ -705,7 +713,28 @@ def code_state(repo):
     return head.stdout.strip() or None, bool(status.stdout.strip())
 
 
-def append_results(out_json, payload):
+def code_fingerprint(repo):
+    """(ujjlenyomat, fa) a kör indításakor — a `framework_files` közös számítása; No-VCS → (None, None)."""
+    try:
+        return framework_files.worktree_fingerprint(repo, revs=("HEAD",))
+    except Exception:                                   # noqa: BLE001 — audit-nyom, nem kapu
+        return None, None
+
+
+def _fingerprint_mismatch(out_json, prev, payload, repo):
+    """A `--append` ujjlenyomat-eltérésének hibasora: az eltérő fájlok, a nem követettre a
+    `.gitignore` javaslata."""
+    files = None
+    if prev.get("code_tree") and payload.get("code_tree"):
+        files = framework_files.fingerprint_diff(prev["code_tree"], payload["code_tree"], repo)
+    shown = ", ".join(files[:12]) + (" …" if len(files) > 12 else "") if files else ui("rt_files_unknown")
+    print(ui("rt_append_fingerprint", out_json=out_json, files=shown), file=sys.stderr)
+    loose = framework_files.untracked(files, repo) if files else []
+    if loose:
+        print(ui("rt_append_untracked_hint", files=", ".join(loose[:12])), file=sys.stderr)
+
+
+def append_results(out_json, payload, repo="."):
     """A `--append` mód: a meglévő `results.json`-hoz fűzi a mostani menetet.
 
     A fájl ALAKJA nem változik — a fogyasztók (`dod-check.py`, `report-gate-check.py`,
@@ -715,8 +744,8 @@ def append_results(out_json, payload):
         látszanának;
       · az ugyanolyan nevű kategória sora CSERÉLŐDIK (egy menet újrafuttatása ne
         duplikáljon), a többi sor sorrendje megmarad;
-      · eltérő `cycle`, `table_source`, `commit` vagy `dirty` → None (a hívó exit
-        2-vel áll meg): két különböző kör — vagy két különböző kódállapot —
+      · eltérő `cycle`, `table_source`, `commit`, `dirty` vagy `code_fingerprint` → None
+        (a hívó exit 2-vel áll meg): két különböző kör — vagy két különböző kódállapot —
         bizonyítéka nem keveredhet."""
     try:
         prev = json.loads(out_json.read_text(encoding="utf-8"))
@@ -727,6 +756,9 @@ def append_results(out_json, payload):
         if prev.get(key) != payload.get(key):
             print(ui("rt_append_mismatch", out_json=out_json, key=key, v1=prev.get(key), v2=payload.get(key)), file=sys.stderr)
             return None
+    if "code_fingerprint" in prev and prev.get("code_fingerprint") != payload.get("code_fingerprint"):
+        _fingerprint_mismatch(out_json, prev, payload, repo)
+        return None
     new_cats = {e["kategoria"] for e in payload["results"]}
     results = [e for e in prev.get("results", []) if e.get("kategoria") not in new_cats]
     results.extend(payload["results"])
@@ -740,6 +772,8 @@ def append_results(out_json, payload):
             "table_source": payload["table_source"],
             "commit": payload["commit"],
             "dirty": payload["dirty"],
+            "code_fingerprint": prev.get("code_fingerprint", payload.get("code_fingerprint")),
+            "code_tree": prev.get("code_tree", payload.get("code_tree")),
             "results": results,
             "suggestions": suggestions}
 
@@ -1145,15 +1179,17 @@ def sandbox_main(args):
     version = args.version or cycle_tag(args.repo, cycle)
     started_at = time.time()
     commit, dirty = code_state(args.repo)
+    fingerprint, tree = code_fingerprint(args.repo)
     entry, code = sandbox_entry(args.conventions, round_dir, version, cycle, args.repo, args.timeout)
     if entry["status"] == "ERROR":
         return 2
     out_json = Path(args.json) if args.json else round_dir / "results.json"
     payload = {"started_at": started_at, "cycle": cycle.name if cycle else None,
                "table_source": "plan" if args.plan_file else args.table_source,
-               "commit": commit, "dirty": dirty, "results": [entry], "suggestions": []}
+               "commit": commit, "dirty": dirty, "code_fingerprint": fingerprint, "code_tree": tree,
+               "results": [entry], "suggestions": []}
     if out_json.exists():
-        merged = append_results(out_json, payload)
+        merged = append_results(out_json, payload, args.repo)
         if merged is None:
             return 2
         payload = merged
@@ -1471,6 +1507,7 @@ def main():
     # minden, a körben keletkezett artefaktumot elavultnak minősítene.
     started_at = time.time()
     commit, dirty = code_state(args.repo)
+    fingerprint, tree = code_fingerprint(args.repo)
 
     if args.table_source == "conventions":
         table_file = Path(args.conventions)
@@ -1591,7 +1628,8 @@ def main():
                 "cycle": None if central else (cycle.name if cycle else None),
                 "table_source": args.table_source,
                 "commit": commit, "dirty": dirty,
-                "results": [], "suggestions": []}) is None:
+                "code_fingerprint": fingerprint, "code_tree": tree,
+                "results": [], "suggestions": []}, args.repo) is None:
             return 2
     print(ui("rt_report_phase_dir", phase_dir=phase_dir))
 
@@ -1823,10 +1861,12 @@ def main():
                "table_source": args.table_source,
                "commit": commit,
                "dirty": dirty,
+               "code_fingerprint": fingerprint,
+               "code_tree": tree,
                "results": results,
                "suggestions": suggestions}
     if args.append and out_json.exists():
-        merged = append_results(out_json, payload)
+        merged = append_results(out_json, payload, args.repo)
         if merged is None:
             return 2
         payload = merged

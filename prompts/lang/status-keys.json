@@ -2799,7 +2799,13 @@
       "rdf_bad_out": "HIBA: a --out fájl egy `{folder}/` mappában álljon (a mappa elrejti magát a git elől): {out}",
       "rdf_diff_failed": "HIBA: a git diff nem futott le: {v1}",
       "rdf_registry_unreadable": "FIGYELEM: a keret nyilvántartása nem olvasható ({v1}) — a benne felsorolt fájlok a diffben maradhatnak; a többi keretfájl kimarad",
-      "rdf_summary": "review diff: {files} fájl a ciklus kódjából ({out}, alap: {base}) — kimaradt {framework} keretfájl és {other} tervezési, generált vagy lock fájl"
+      "rdf_summary": "review diff: {files} fájl a ciklus kódjából ({out}, alap: {base}) — kimaradt {framework} keretfájl és {other} tervezési, generált vagy lock fájl",
+      "rt_append_fingerprint": "HIBA (--append): a meglévő {out_json} a kód egy másik állapotán készült (a `code_fingerprint` eltér) — két különböző kódállapot bizonyítéka nem keveredhet. Eltérő fájlok: {files}",
+      "rt_append_untracked_hint": "Javaslat: a nem követett, változott fájlokat ({files}) — ha build- vagy teszt-kimenet — vedd fel a .gitignore-ba; különben a kör második menete mindig eltérő kódot lát.",
+      "rt_files_unknown": "nem állapíthatók meg (a korábbi menet ideiglenes git-fája nincs meg)",
+      "prr_run_fingerprint_changed": "RUN: a helyi kör ({v1}) által validált kód nem egyezik a HEAD kódjával (a kód ujjlenyomata eltér) — eltérő fájlok: {files}",
+      "prr_fresh_fingerprint_changed": "a kör ({v1}) által validált kód nem egyezik a HEAD kódjával (a kód ujjlenyomata eltér) — eltérő fájlok: {files}",
+      "prr_w_files_unknown": "nem nevezhetők meg (a kör ideiglenes git-fája ebben a tárolóban nincs meg)"
     }
   },
   "en": {
@@ -5602,7 +5608,13 @@
       "rdf_bad_out": "ERROR: the --out file must be in a `{folder}/` folder (the folder hides itself from git): {out}",
       "rdf_diff_failed": "ERROR: the git diff did not run: {v1}",
       "rdf_registry_unreadable": "WARNING: a registry of the framework is not readable ({v1}) — the files listed in it may stay in the diff; the other framework files are left out",
-      "rdf_summary": "review diff: {files} files of the code of the cycle ({out}, base: {base}) — left out {framework} framework files and {other} design, generated or lock files"
+      "rdf_summary": "review diff: {files} files of the code of the cycle ({out}, base: {base}) — left out {framework} framework files and {other} design, generated or lock files",
+      "rt_append_fingerprint": "ERROR (--append): the existing {out_json} was produced on another state of the code (the `code_fingerprint` differs) — the evidence of two different code states cannot be mixed. Differing files: {files}",
+      "rt_append_untracked_hint": "Suggestion: add the untracked changed files ({files}) — if they are build or test output — to .gitignore; otherwise the second pass of the round always sees a different code.",
+      "rt_files_unknown": "cannot be determined (the temporary git tree of the earlier pass is not available)",
+      "prr_run_fingerprint_changed": "RUN: the code validated by the local round ({v1}) does not match the code of HEAD (the fingerprint of the code differs) — differing files: {files}",
+      "prr_fresh_fingerprint_changed": "the code validated by the round ({v1}) does not match the code of HEAD (the fingerprint of the code differs) — differing files: {files}",
+      "prr_w_files_unknown": "cannot be named (the temporary git tree of the round is not available in this repository)"
     }
   }
 }

@@ -1146,6 +1146,136 @@ def _fr_skip_framework_files(ctx):
     expect(skip(), 1, "RUN:", problems=problems, label="forrásfájl változott")
     return done(ctx, problems)
 
+# ── a javító hurok utáni zöld kör a ciklusvégen (a kód ujjlenyomata) ─────────
+
+def _ff_module():
+    sys.path.insert(0, str(SCRIPTS))
+    try:
+        import framework_files
+    finally:
+        sys.path.pop(0)
+    return framework_files
+
+
+def _fl_repo(ctx, commit_fix=True):
+    """A ciklus ága: a `06` commitja, utána a javító hurok commitolatlan javításai — egy módosított
+    forrásfájl, egy új (nem követett) forrásfájl, egy törölt követett fájl, a `tasks.md` jelölője —,
+    ezeken egy zöld teljes kör (`dirty: true`, a kód ujjlenyomatával, a `run-tests.py` közös
+    számításával), majd a `07` commitja (`commit_fix=False`: a javítás nélkül, csak a ciklus mappája)."""
+    files = {"src/a.py": "A = 1\n", "src/old.py": "O = 1\n", "README.md": "# x\n"}
+    root = project(ctx, conventions(), cycle="cycle-01-x", files=files, branch="feature/cycle-01-x")
+    c = root / FR_CYCLE
+    (c / "plan.md").write_text("# Terv\n\n**Telepítést érint:** nem — könyvtár\n", encoding="utf-8")
+    (c / "tasks.md").write_text("- [x] T1\n", encoding="utf-8")
+    (root / "src" / "a.py").write_text("A = 2\n", encoding="utf-8")
+    git(root, "add", "-A")
+    git(root, "commit", "-q", "-m", "cycle-01: 06-implement - done")
+    sha = git(root, "rev-parse", "HEAD").stdout.strip()
+    (root / "src" / "a.py").write_text("A = 3  # javítva\n", encoding="utf-8")
+    (root / "src" / "new.py").write_text("N = 1\n", encoding="utf-8")
+    (root / "src" / "old.py").unlink()
+    (c / "tasks.md").write_text("- [x] T1\n- [x] [validate-loop] F1\n", encoding="utf-8")
+    fp, tree = _ff_module().worktree_fingerprint(root, revs=("HEAD",))
+    v = c / "test-report" / "validate"
+    (v / "round-01").mkdir(parents=True)
+    (v / "validation-report.md").write_text(FR_REPORT, encoding="utf-8")
+    (v / "round-01" / "results.json").write_text(json.dumps({
+        "commit": sha, "dirty": True, "code_fingerprint": fp, "code_tree": tree,
+        "results": [{"kategoria": "unit", "status": "PASS"}]}), encoding="utf-8")
+    if commit_fix:
+        git(root, "add", "-A")
+    else:
+        git(root, "add", "--", FR_CYCLE)
+    git(root, "commit", "-q", "-m", "cycle-01: 07-validate")
+    return root
+
+
+def _fl_doc_sync(root, extra=None):
+    (root / "docs-generated").mkdir(exist_ok=True)
+    (root / "docs-generated" / "system-overview.md").write_text("# x\n", encoding="utf-8")
+    (root / "README.md").write_text("# x — slugify\n", encoding="utf-8")
+    (root / FR_CYCLE / "doc-sync-plan.md").write_text("# terv\n", encoding="utf-8")
+    for rel, text in (extra or {}).items():
+        (root / rel).write_text(text, encoding="utf-8")
+    git(root, "add", "--", "docs-generated", "README.md", FR_CYCLE, *(extra or {}))
+    git(root, "commit", "-q", "-m", "cycle-01: 08-doc-sync")
+
+
+def _fl_fresh(ctx):
+    """A javító hurok utáni, `dirty: true` zöld kör: a `07` (a javítással, az új fájllal, a törléssel) és
+    a `08` (`README.md`, `docs-generated/`) commitja után a `fresh` `exit 0`; utána egy kézi
+    kódváltozás → `exit 1`, a fájl nevével; a `07` commitja a javítás nélkül → `exit 1`; a `08` egy
+    forrásfájlt is ír → `exit 1`; ujjlenyomat nélküli, `dirty: true` kör → `exit 1` (a mai szabály)."""
+    problems = []
+    root = _fl_repo(ctx)
+    _fl_doc_sync(root)
+    expect(_fr(ctx, root), 0, "OK:", problems=problems, label="a 07 + 08 után")
+    _fr_commit(root, "src/a.py", "A = 4\n", "kézi javítás")
+    expect(_fr(ctx, root), 1, "STOP:", "src/a.py", "/as-validate input: @specs/cycle-01-x",
+           problems=problems, label="kézi kódváltozás a 08 után")
+    shutil.rmtree(root)
+    root = _fl_repo(ctx, commit_fix=False)
+    _fl_doc_sync(root)
+    expect(_fr(ctx, root), 1, "STOP:", "src/a.py", problems=problems, label="a javítás nincs a 07 commitjában")
+    shutil.rmtree(root)
+    root = _fl_repo(ctx)
+    _fl_doc_sync(root, extra={"src/b.py": "B = 1\n"})
+    expect(_fr(ctx, root), 1, "src/b.py", problems=problems, label="a 08 forrásfájlt is ír")
+    shutil.rmtree(root)
+    root = _fl_repo(ctx)
+    results = root / FR_CYCLE / "test-report" / "validate" / "round-01" / "results.json"
+    data = json.loads(results.read_text(encoding="utf-8"))
+    data.pop("code_fingerprint")
+    data.pop("code_tree")
+    _fr_commit(root, results.relative_to(root).as_posix(), json.dumps(data), "régi results.json")
+    _fl_doc_sync(root)
+    expect(_fr(ctx, root), 1, "dirty: true", problems=problems, label="ujjlenyomat nélkül")
+    return done(ctx, problems)
+
+
+def _fl_skip(ctx):
+    """A `skip` ugyanígy: a javító hurok utáni, `dirty: true` zöld kör a `07` commitja után kihagyható
+    (`exit 0`); egy kézi kódváltozás után → `exit 1`, a fájl nevével; ujjlenyomat nélkül → `exit 1`."""
+    problems = []
+    root = _fl_repo(ctx)
+    skip = lambda: script(ctx, "pr-round.py", "skip", FR_CYCLE, "--base", "main", cwd=root)  # noqa: E731
+    expect(skip(), 0, "SKIP:", problems=problems, label="a 07 után")
+    _fr_commit(root, "src/new.py", "N = 2\n", "kézi javítás")
+    expect(skip(), 1, "RUN:", "src/new.py", problems=problems, label="kézi kódváltozás")
+    shutil.rmtree(root)
+    root = _fl_repo(ctx)
+    results = root / FR_CYCLE / "test-report" / "validate" / "round-01" / "results.json"
+    data = json.loads(results.read_text(encoding="utf-8"))
+    data.pop("code_fingerprint")
+    _fr_commit(root, results.relative_to(root).as_posix(), json.dumps(data), "régi results.json")
+    expect(skip(), 1, "dirty: true", problems=problems, label="ujjlenyomat nélkül")
+    return done(ctx, problems)
+
+
+def _rt_code_fingerprint(ctx):
+    """`run-tests.py`: a `results.json`-ban a `code_fingerprint` (és a `code_tree`); a `--append` menet
+    ugyanazon a kódon hozzáfűz (`exit 0`); egy új, nem követett fájl után `exit 2`, a hiba sorában a
+    fájl neve és a `.gitignore` javaslata."""
+    row = "| unit | gyors | — | `python3 -c pass` | — | — | — | lokális | validate |\n"
+    conv = conventions().replace("**Teszt-kategóriák:** unit\n\n", "**Teszt-kategóriák:** unit\n\n" + DT_HEAD + row + "\n")
+    root = project(ctx, conv, cycle="cycle-01-x", files={"src/a.py": "A = 1\n"})
+    rd = "specs/cycle-01-x/test-report/validate/round-01"
+    run = lambda *extra: script(ctx, "run-tests.py", "conventions.md", "--table-source", "conventions",  # noqa: E731
+                                "--round-dir", rd, *extra, cwd=root)
+    problems = []
+    expect(run(), 0, "VERDICT: PASS", problems=problems, label="az első menet")
+    try:
+        data = json.loads((root / rd / "results.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        data = {}
+    if not re.fullmatch(r"[0-9a-f]{64}", str(data.get("code_fingerprint") or "")) or not data.get("code_tree"):
+        problems.append(f"a results.json-ban nincs code_fingerprint / code_tree: {sorted(data)}")
+    expect(run("--append"), 0, problems=problems, label="--append ugyanazon a kódon")
+    (root / "src" / "build.out").write_text("x\n", encoding="utf-8")
+    expect(run("--append"), 2, "code_fingerprint", "src/build.out", ".gitignore",
+           problems=problems, label="--append egy új, nem követett fájllal")
+    return done(ctx, problems)
+
 def _vg_start(ctx, root):
     return script(ctx, "validate-gate-check.py", FR_CYCLE, "--stage", "start", "--folder", "validate",
                   "--conventions", "conventions.md", cwd=root)
@@ -3678,6 +3808,9 @@ CASES = [
     ("pr-round/fresh-fetch-failed", _fr_fetch_failed),
     ("pr-round/fresh-quick-flow", _fr_quick_flow),
     ("pr-round/skip-framework-files", _fr_skip_framework_files),
+    ("pr-round/fresh-after-fix-loop", _fl_fresh),
+    ("pr-round/skip-after-fix-loop", _fl_skip),
+    ("run-tests/code-fingerprint", _rt_code_fingerprint),
     ("validate-gate-check/revalidate", _vg_revalidate),
     ("phase-close/synchronize-validated", _pcl_sync_validated),
     ("analyze-gate-check/dev-test-local", _dt_plan_gate),

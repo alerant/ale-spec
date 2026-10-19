@@ -21,7 +21,8 @@ A kód ujjlenyomata (`worktree_fingerprint`, `rev_fingerprint`): a fájlok útvo
 tartalmuk blob-azonosítója, rendezve, `sha256`-tal összegezve. A munkafánál a követett
 fájlok és a nem gitignore-olt új fájlok a munkafa szerinti tartalommal (a munkafából
 törölt követett fájl kimarad) — egy ideiglenes indexben (`git add -A`), a valódi index
-érintetlen. Kimarad: a `specs/`, a `docs-generated/`, a `README*` és a keret fájljai.
+érintetlen. Kimarad: a `specs/`, a `docs-generated/`, a `test-runs/`, a `README*` és a keret
+fájljai.
 Két ujjlenyomat egyezése = a két állapotban a ciklus kódja azonos.
 
 Modulként: `FrameworkFiles`, `exclude_pathspecs()`, `worktree_fingerprint()`,
@@ -44,9 +45,10 @@ CONVENTIONS = "conventions.md"
 ALESPEC_PREFIX = ".alespec-"
 # A `.alespec-*` mappák közül ez a projekt kódja (a telepítő csak a vázát adja).
 PROJECT_OWNED = (".alespec-hooks",)
-# Az ujjlenyomatból (és a kódváltozás-mérésből) kimaradó, nem keret-fájlok: a tervezési
-# dokumentumok, a generált dokumentáció és a `08-doc-sync` README-i.
-CODE_EXCLUDED_DIRS = ("specs/", "docs-generated/")
+# Az ujjlenyomatból kimaradó, nem keret-fájlok: a tervezési dokumentumok (a kör saját
+# artefaktumaival), a generált dokumentáció, a cikluson kívüli tesztfuttatások fája
+# (`test-runs/` — sosem ciklus-bizonyíték) és a `08-doc-sync` README-i.
+CODE_EXCLUDED_DIRS = ("specs/", "docs-generated/", "test-runs/")
 README_RE = re.compile(r"(^|/)readme[^/]*$", re.IGNORECASE)
 
 

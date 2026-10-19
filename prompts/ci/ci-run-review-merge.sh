@@ -974,7 +974,8 @@ ce4b_version_bump() {
 # A `## Review and merge` `Skip PR validation if unchanged` mezője engedi; a
 # feltételt a `pr-round.py skip` méri: a helyi validálás zöld teljes körének
 # commitja (`validate/round-NN/results.json`) már tartalmazza a fő branch mostani
-# csúcsát, és azóta nincs kódváltozás (a `specs/` és a `docs-generated/` kivételével).
+# csúcsát, és azóta nincs kódváltozás (a `specs/`, a `docs-generated/` és a keret fájljai
+# kivételével; ujjlenyomatos körnél a validált és a `HEAD` kódjának egyezése dönt).
 # Kimenet (stdout): `skip` · `run`; a naplósorok a stderr-re mennek.
 skip_decision() {
   local v
