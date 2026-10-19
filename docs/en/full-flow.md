@@ -279,7 +279,7 @@ Run the command: `/as-validate input: @specs/cycle-02-oidc-login`
 Run the command: `/as-doc-sync input: @specs/cycle-02-oidc-login`
    → updating docs-generated/ + the objective gate → consistent documentation
 
-# ⑪  09 — Merge and deploy test  (the PR-less path; with a PR: /as-create-pr → /as-merge)
+# ⑪  09 — Merge and deploy test  (the PR-less path; with a PR on the isolated route: /as-create-pr → /as-merge, on the centralized route: /as-create-pr → the CI)
 Run the command: `/as-merge-deploy-test input: @specs/cycle-02-oidc-login`
    → gates (status + clean review + doc-sync) → check the main branch (moved: a stop with the synchronisation and validation commands) + version bump
    → deploy to the test environment (if the `Deploy status` is `ready`; the first run of the chain is flagged) + dev test

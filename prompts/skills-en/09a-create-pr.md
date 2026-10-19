@@ -10,7 +10,7 @@ prerequisites:
   - "conventions.md `## <sec:cv_review_and_merge>` — `PR submission: yes`"
 output:
   - "A pushed cycle branch + an opened PR at the provider of conventions.md"
-  - "specs/cycle-NN-<name>/cycle-status.md — generated cycle status with the PR link"
+  - "specs/cycle-NN-<name>/cycle-status.md — generated cycle status, committed before the push"
 prev: as-doc-sync
 next: as-merge
 scripts:
@@ -69,8 +69,8 @@ This is the **first step of the end of the cycle on the two-step (PR) path**: **
 
 1. **Pre-merge doc-sync check** (DS23.2) — has code changed since `08`.
 2. **Integration update:** bringing the main branch into the cycle branch (W2) — so that we do not open the PR on an obsolete base.
-3. **Pushing the cycle branch and opening the PR.** <!-- INCLUDE:shared/commit-no-ask.md#commit-rule -->
-4. **Updating the generated `cycle-status.md`** with the PR link, and handing over to `as-merge`.
+3. **Opening the PR with a single push:** the commit of the generated cycle status, pushing the cycle branch and creating the PR. <!-- INCLUDE:shared/commit-no-ask.md#commit-rule -->
+4. **Handover:** on the isolated path to `as-merge`, on the centralized path to the CI.
 
 > **🔴 The validation of the PR round does NOT run here.** On this path the validation of the code merged with the fresh main branch happens in the **`as-merge`** phase, **before** the code reaches the main branch. Here only the PR is opened.
 
@@ -112,15 +112,25 @@ On a conflict the *Handling a merge conflict* rules of `as-merge-deploy-test` ap
 
 ## 3. Opening the PR
 
-1. **Pushing the branch:**
+1. **Generated cycle status — before the push:**
+   <!-- INCLUDE:shared/python-cmd.md -->
+   ```bash
+   python3 <platform-scripts-mappa>/cycle-status.py specs/cycle-NN-<cycle-name> --write
+   ```
+   `cycle-status.md` is a **generated file**: a rendering of the evidence, never a source. If `cycle-status.md` or the `ale-spec.version` file of the cycle folder changed, commit it onto the cycle branch — only these two files; if neither changed, there is no commit:
+   ```bash
+   git add specs/cycle-NN-<cycle-name>/cycle-status.md specs/cycle-NN-<cycle-name>/ale-spec.version
+   git commit -m "cycle-NN: 09a-create-pr"
+   ```
+2. **Pushing the branch — a single push:**
    ```bash
    git push -u origin feature/cycle-NN-<cycle-name>
    ```
-2. **Creating the PR** according to the provider and the target branch of the `## <sec:cv_merge_strategy>` section of `conventions.md`. Let the PR description be the content of the review of the last (PASS) round (`test-report/validate/round-NN/code-review.md`, with the concrete round number):
+3. **Creating the PR** according to the provider and the target branch of the `## <sec:cv_merge_strategy>` section of `conventions.md`. Let the PR description be the content of the review of the last (PASS) round (`test-report/validate/round-NN/code-review.md`, with the concrete round number):
    - **GitHub:** `gh pr create --base <target> --head feature/cycle-NN-<cycle-name> --title "cycle-NN: <title>" --body-file specs/cycle-NN-<cycle-name>/test-report/validate/round-NN/code-review.md`
    - **GitLab:** `glab mr create --target-branch <target> --title "cycle-NN: <title>" --description "$(cat specs/cycle-NN-<cycle-name>/test-report/validate/round-NN/code-review.md)"`
    - **Bitbucket:** according to the access command of `conventions.md`, over the REST API or the CLI.
-3. **Do NOT merge the PR**, and do **not** switch to the main branch — on the isolated path the merge is the job of `as-merge`, on the centralized path it is up to a human on the PR; accepting the PR is a human decision on both paths.
+4. **Do NOT merge the PR**, and do **not** switch to the main branch — on the isolated path the merge is the job of `as-merge`, on the centralized path it is up to a human on the PR; accepting the PR is a human decision on both paths. After the PR is opened, **do not commit and do not push** onto the cycle branch: every push on the PR starts a new CI round.
 
 > **A non-interactive (CI) run:** if the skill would want to ask something in this mode (a missing target branch, an ambiguous provider configuration), **the question = STOP**: write the question into `specs/cycle-NN-<cycle-name>/create-pr-questions.md`, send a notification (`notify.py`), and the adapter returns with `exit 2`. Do not invent an answer.
 
@@ -128,13 +138,7 @@ On a conflict the *Handling a merge conflict* rules of `as-merge-deploy-test` ap
 
 ## 4. Closing and handover
 
-1. **Generated cycle status** — together with the PR link:
-   <!-- INCLUDE:shared/python-cmd.md -->
-   ```bash
-   python3 <platform-scripts-mappa>/cycle-status.py specs/cycle-NN-<cycle-name> --write
-   ```
-   `cycle-status.md` is a **generated file**: a rendering of the evidence, never a source. Commit it onto the cycle branch, together with the `ale-spec.version` file of the cycle folder (`git commit -m "cycle-NN: 09a-create-pr"`), and push it (`git push`).
-2. Do **NOT** touch the roadmap yet: the roadmap closing (`✅`) is done by `09b`: after the green result of the merge gate, before the merge, on the cycle's branch.
-3. Give the user the PR link and the next step:
+1. Do **NOT** touch the roadmap yet: the roadmap closing (`✅`) is done by `09b`: after the green result of the merge gate, before the merge, on the cycle's branch.
+2. Give the user the PR link and the next step. `phase-close.py` gives the closing tail according to the `SDD mode` field of `conventions.md`: on the isolated path the next command is `/as-merge`, on the centralized path there is no local command and no `/clear` — the CI runs the PR round, and after the green check the developer merges the PR:
 
 <!-- INCLUDE:lang/09-merge.md#zaro-uzenet-create-pr -->

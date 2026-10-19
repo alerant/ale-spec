@@ -3099,6 +3099,32 @@ def _phase_close_not_a_bug(ctx):
     return done(ctx, problems)
 
 
+def _phase_close_09a_sdd(ctx):
+    """A `09a` farka az `SDD mode` szerint: központosított úton nincs `/as-merge` és nincs
+    `/clear`-sor, a CI-ről szóló mondat áll; izolált úton a `/clear` és az `/as-merge`
+    kódblokk; a hibás érték `exit 2`."""
+    keys = json.loads((ROOT / "prompts/lang/status-keys.json").read_text(encoding="utf-8"))["hu"]["ui"]
+    c = "specs/cycle-01-x"
+    problems = []
+    root = project(ctx, conventions(pr="yes"), cycle="cycle-01-x", branch="feature/cycle-01-x",
+                   files={"specs/roadmap.md": "# R\n"})
+    for mode in ("centralized", "isolated", "n/a"):
+        (root / "conventions.md").write_text(
+            conventions(pr="yes").replace("**SDD mode:** isolated", f"**SDD mode:** {mode}"),
+            encoding="utf-8")
+        r = script(ctx, "phase-close.py", "--phase", "09a", "--result", "pass", "--cycle", c, cwd=root)
+        out = r.stdout or ""
+        if mode == "centralized":
+            expect(r, 0, keys["pc_09a_centralized"], problems=problems, label=mode)
+            if "/as-merge" in out or keys["pc_clear"] in out:
+                problems.append(f"{mode}: a farokban `/as-merge` vagy `/clear`-sor áll — {out.strip()[-240:]}")
+        elif mode == "isolated":
+            expect(r, 0, keys["pc_clear"], f"/as-merge input: @{c}", problems=problems, label=mode)
+        else:
+            expect(r, 2, "SDD mode", problems=problems, label=mode)
+    return done(ctx, problems)
+
+
 def _phase_close_after_merge(ctx):
     """A `00` a commitja után közvetlenül beolvaszt: a záró farok a fázis commitját nevezi meg."""
     root = project(ctx, conventions(), branch="feature/project-setup", files={"specs/roadmap.md": "# R\n"})
@@ -3551,6 +3577,7 @@ CASES = [
     ("main-ahead-check/write-spec-deploy-warning", _mac_deploy_warning),
     ("readers/phase-close-pr-submission", _phase_close_pr),
     ("phase-close/after-merge", _phase_close_after_merge),
+    ("phase-close/09a-sdd-mode", _phase_close_09a_sdd),
     ("phase-close/report-bug-not-a-bug", _phase_close_not_a_bug),
     ("readers/deploy-state-https", _deploy_state_https),
     ("readers/deploy-state-trial-contradiction", _deploy_state_contradiction),

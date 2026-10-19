@@ -171,7 +171,7 @@ The documentation is in sync with the implemented system, the consistency gate i
 /as-merge-deploy-test input: @specs/cycle-01-slugify
 ```
 
-In a project without PRs (this example) the cycle end checks that the validation ran on today's main branch (if the main branch moved, it stops and gives the commands of the synchronisation and the re-validation), bumps the version (`0.1.0` → `0.2.0`), closes the roadmap entry on the cycle branch, and merges after a confirmation — with a secrets check before every commit; if a deployment is set up, before that it deploys to the test environment and runs a dev test. In a PR project two steps: `/as-create-pr`, then `/as-merge`.
+In a project without PRs (this example) the cycle end checks that the validation ran on today's main branch (if the main branch moved, it stops and gives the commands of the synchronisation and the re-validation), bumps the version (`0.1.0` → `0.2.0`), closes the roadmap entry on the cycle branch, and merges after a confirmation — with a secrets check before every commit; if a deployment is set up, before that it deploys to the test environment and runs a dev test. In a PR project on the isolated route two steps: `/as-create-pr`, then `/as-merge`; on the centralized route after `/as-create-pr` the CI runs the PR round, and after the green check you merge the PR.
 
 **Made:** `VERSION` `0.2.0`, a `✅` on the roadmap, the cycle on `main`.
 

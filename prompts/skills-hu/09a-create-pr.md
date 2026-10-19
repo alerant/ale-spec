@@ -10,7 +10,7 @@ prerequisites:
   - "conventions.md `## <sec:cv_review_and_merge>` — `PR submission: yes`"
 output:
   - "Felküldött ciklus-branch + megnyitott PR a conventions.md szolgáltatójánál"
-  - "specs/cycle-NN-<name>/cycle-status.md — generált ciklus-státusz a PR linkjével"
+  - "specs/cycle-NN-<name>/cycle-status.md — generált ciklus-státusz, a push előtt commitolva"
 prev: as-doc-sync
 next: as-merge
 scripts:
@@ -69,8 +69,8 @@ Ez a ciklusvég **első lépése a két lépéses (PR-es) úton**: **9a-create-p
 
 1. **Merge előtti doc-sync ellenőrzés** (DS23.2) — változott-e kód a `08` óta.
 2. **Integrációs frissítés:** a fő branch behozása a ciklus ágába (W2) — hogy a PR-t ne egy elavult alapra nyissuk.
-3. **A ciklus ágának felküldése és a PR megnyitása.** <!-- INCLUDE:shared/commit-no-ask.md#commit-rule -->
-4. **A generált `cycle-status.md` frissítése** a PR linkjével, és átadás az `as-merge`-nek.
+3. **A PR megnyitása egyetlen push-sal:** a generált ciklus-státusz commitja, a ciklus ágának felküldése és a PR létrehozása. <!-- INCLUDE:shared/commit-no-ask.md#commit-rule -->
+4. **Átadás:** izolált úton az `as-merge`-nek, központosított úton a CI-nek.
 
 > **🔴 A PR körének validálása NEM itt fut.** Ezen az úton a friss fő branch-csel egyesített kód validálása az **`as-merge`** fázisban, a fő branch-re juttatás **előtt** történik. Itt csak a PR nyílik meg.
 
@@ -112,15 +112,25 @@ _A `main` helyére a `conventions.md` `## <sec:cv_git_conventions>` **<field:f_m
 
 ## 3. A PR megnyitása
 
-1. **Az ág felküldése:**
+1. **Generált ciklus-státusz — a push előtt:**
+   <!-- INCLUDE:shared/python-cmd.md -->
+   ```bash
+   python3 <platform-scripts-mappa>/cycle-status.py specs/cycle-NN-<cycle-name> --write
+   ```
+   A `cycle-status.md` **generált fájl**: rendering a bizonyítékból, sosem forrás. Ha a `cycle-status.md` vagy a ciklus mappájának `ale-spec.version` fájlja változott, commitold a ciklus ágára — csak ezt a két fájlt; ha egyik sem változott, nincs commit:
+   ```bash
+   git add specs/cycle-NN-<cycle-name>/cycle-status.md specs/cycle-NN-<cycle-name>/ale-spec.version
+   git commit -m "cycle-NN: 09a-create-pr"
+   ```
+2. **Az ág felküldése — egyetlen push:**
    ```bash
    git push -u origin feature/cycle-NN-<cycle-name>
    ```
-2. **PR létrehozása** a `conventions.md` `## <sec:cv_merge_strategy>` szolgáltatója és target branche szerint. A PR description az utolsó (PASS-os) kör review-jának tartalma legyen (`test-report/validate/round-NN/code-review.md`, a konkrét kör-számmal):
+3. **PR létrehozása** a `conventions.md` `## <sec:cv_merge_strategy>` szolgáltatója és target branche szerint. A PR description az utolsó (PASS-os) kör review-jának tartalma legyen (`test-report/validate/round-NN/code-review.md`, a konkrét kör-számmal):
    - **GitHub:** `gh pr create --base <target> --head feature/cycle-NN-<cycle-name> --title "cycle-NN: <cím>" --body-file specs/cycle-NN-<cycle-name>/test-report/validate/round-NN/code-review.md`
    - **GitLab:** `glab mr create --target-branch <target> --title "cycle-NN: <cím>" --description "$(cat specs/cycle-NN-<cycle-name>/test-report/validate/round-NN/code-review.md)"`
    - **Bitbucket:** a `conventions.md` access-parancsa szerint, REST API-n vagy CLI-n keresztül.
-3. **A PR-t NE merge-eld**, és a fő branch-re **ne válts** — a beolvasztás izolált úton az `as-merge` dolga, központosított úton a PR-en az emberé; a PR elfogadása mindkét úton emberi döntés.
+4. **A PR-t NE merge-eld**, és a fő branch-re **ne válts** — a beolvasztás izolált úton az `as-merge` dolga, központosított úton a PR-en az emberé; a PR elfogadása mindkét úton emberi döntés. A PR megnyitása után **ne commitolj és ne pusholj** a ciklus ágára: a PR-en minden push egy új CI-kört indít.
 
 > **Nem-interaktív (CI) futtatás:** ha a skill ebben a módban kérdezni akarna (hiányzó target branch, kétértelmű szolgáltató-konfiguráció), **a kérdés = STOP**: írd a kérdést a `specs/cycle-NN-<cycle-name>/create-pr-questions.md` fájlba, küldj értesítést (`notify.py`), és az adapter `exit 2`-vel tér vissza. Ne találj ki választ.
 
@@ -128,13 +138,7 @@ _A `main` helyére a `conventions.md` `## <sec:cv_git_conventions>` **<field:f_m
 
 ## 4. Lezárás és átadás
 
-1. **Generált ciklus-státusz** — a PR linkjével együtt:
-   <!-- INCLUDE:shared/python-cmd.md -->
-   ```bash
-   python3 <platform-scripts-mappa>/cycle-status.py specs/cycle-NN-<cycle-name> --write
-   ```
-   A `cycle-status.md` **generált fájl**: rendering a bizonyítékból, sosem forrás. Commitold a ciklus ágára, a ciklus mappájának `ale-spec.version` fájljával együtt (`git commit -m "cycle-NN: 09a-create-pr"`), és küldd fel (`git push`).
-2. A roadmap-hez **még NE nyúlj**: a roadmap-lezárást (`✅`) a `09b` végzi: a merge-kapu zöld eredménye után, a beolvasztás előtt, a ciklus ágán.
-3. Jelezd a felhasználónak a PR linkjét és a következő lépést:
+1. A roadmap-hez **még NE nyúlj**: a roadmap-lezárást (`✅`) a `09b` végzi: a merge-kapu zöld eredménye után, a beolvasztás előtt, a ciklus ágán.
+2. Jelezd a felhasználónak a PR linkjét és a következő lépést. A záró farkat a `phase-close.py` a `conventions.md` `SDD mode` mezője szerint adja: izolált úton a következő parancs az `/as-merge`, központosított úton nincs helyi parancs és `/clear` sem — a PR körét a CI viszi, a zöld pipa után a PR-t a fejlesztő olvasztja be:
 
 <!-- INCLUDE:lang/09-merge.md#zaro-uzenet-create-pr -->

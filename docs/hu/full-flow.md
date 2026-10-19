@@ -279,7 +279,7 @@ Futtasd a parancsot: `/as-validate input: @specs/cycle-02-oidc-login`
 Futtasd a parancsot: `/as-doc-sync input: @specs/cycle-02-oidc-login`
    → docs-generated/ frissítése + objektív kapu → konzisztens dokumentáció
 
-# ⑪  09 — Merge and deploy test  (PR nélküli út; PR esetén: /as-create-pr → /as-merge)
+# ⑪  09 — Merge and deploy test  (PR nélküli út; PR esetén izolált úton: /as-create-pr → /as-merge, központosított úton: /as-create-pr → a CI)
 Futtasd a parancsot: `/as-merge-deploy-test input: @specs/cycle-02-oidc-login`
    → kapuk (státusz + tiszta review + doc-sync) → a fő ág ellenőrzése (mozdult: megállás a szinkron és a validálás parancsával) + verzió-léptetés
    → deploy a teszt-környezetre (ha a `Deploy állapota` `ready`; a lánc első futását külön jelzi) + dev-teszt
