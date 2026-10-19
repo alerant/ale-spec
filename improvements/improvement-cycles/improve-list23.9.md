@@ -1,6 +1,6 @@
 # `list23.9` — a kódreview és a ciklusvég „kódváltozása”: a keret fájljai és a javító hurok nyoma nem az
 
-> **Állapot:** `Specifikáció alatt` (2026-10-19) — bővítve az issue #11-gyel; minden kérdés lezárva — validálásra kész
+> **Állapot:** `Végrehajtásra kész` (2026-10-19) — validálva: 20 lelet, 14 javítva, 6 → `Q5`–`Q10`; a 2. kör a Felhasználó kérésére elmaradt
 > **Branch:** `improve-list23.9`
 > **Forrás:** https://github.com/berkiadamalerant/ale-spec/issues/11
 >
@@ -144,6 +144,7 @@ refresh_states: []
 - 2026-10-19 — bővítés (a Felhasználó kérése): az issue #11 — a mai `main`-en újramérve (2. szakasz: a `code_state` minden követett fájlt néz, a VD8 miatt minden javítás utáni kör `dirty`, a `fresh` és a `skip` ezt elutasítja, és a `fresh` a kör commitja óta a javításokat is látja); a fejlécbe a `Forrás:` sor; új `Q3` (a bizonyíték módja), `P2b`, `E1c`, a 9. szakasz új sorai. A plugin-vázlattal való átfedés (a Felhasználó jelzése) → `Q4`.
 - 2026-10-19 — `Q3` lezárva: (a) — a kör kódjának ujjlenyomata (`D6`); a `fresh` és a `skip` a validált és a commitolt kód tartalmát veti össze, a régi `results.json`-ra a mai szabály.
 - 2026-10-19 — `Q4` lezárva: (b) — a plugin-illesztés nem e kör témája; a `review-diff.py` a `D2` szerinti saját alakot kapja. Nyitott kérdés nincs.
+- 2026-10-19 — validálás (`improve-list23.9-validation.md`): 20 lelet — 14 javítva (a `P2b` a sorrendben; az `alespec-install.json` maga is kimarad; a `files` listák uniója a munkafa, a `HEAD` és a `<target>` nyilvántartásaiból; a platform-mappák saját konstansban, T0-összevetéssel; az `E2` az `as-reviewer` és a „Scope fegyelem” szövegére; az `E1c` T0-esetei néven; a 9. szakasz új sorai: `quality-gates.md`, `platform-integration.md`, `cycle-artifacts.md` `:37`, `ale-spec-directory-structure.md` `:76`/`:113`/`:120`/`:399`/`:418-430`, a meta-prompt `run-tests.py` sora; a kiinduló állapotok nyilatkozata), 6 kérdésből döntés: `Q5` (a záró teszt token nélkül — a Felhasználó állandó szabálya), `Q6` (a telepítő közös fájljai a diffben, a keret sorai nem scope creep), `Q7` (a review a munkafát nézi, `--since` a gyors körre), `Q8` (`review-input/`, nem commitolódik), `Q9` (az ujjlenyomatban az új fájlok is), `Q10` (a `08` saját fájljai kimaradnak, a `_outside_doc_sync` marad). A `D2` és a `D6` érdemben változott, ezért a második ellenőrző kör elindult, de a Felhasználó kérésére leállítva („hagyad abba, tegyük fel hogy kész, nincs idő tovább validálni”) — az átírt `D2` / `D6` független ellenőrzése elmaradt; a végrehajtás a próbáival (`E1`, `E1c`) méri őket.
 
 ## 8. Végrehajtási utasítás
 

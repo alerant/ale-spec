@@ -64,4 +64,4 @@
 | 19 | kérdés → `Q5` = (a): a token nélküli T0 + T1 + T1′, a Felhasználó állandó szabálya (a `list23.7` `Q3` és a `list23.8` `Q2` szerint) |
 | 20 | javítva — a 6.1-ben: a kiinduló állapotokat nem kell frissíteni (a régi `results.json` a mai szabállyal megy) |
 
-A leletek a `D2`-t és a `D6`-ot érdemben megváltoztatták → második ellenőrző kör.
+A leletek a `D2`-t és a `D6`-ot érdemben megváltoztatták → második ellenőrző kör — elindult, de a Felhasználó kérésére leállítva (2026-10-19), leletet nem adott.

@@ -24,7 +24,7 @@
 - [x] `Q8` — a `review.diff` helye → (b): a kör mappájában, önrejtő `review-input/`, nem commitolódik (2026-10-19)
 - [x] `Q9` — az új fájl az ujjlenyomatban → (a): a követett és a nem gitignore-olt új fájlok (2026-10-19)
 - [x] `Q10` — a `08` README-jei → (a): az ujjlenyomatból kimaradnak, a `_outside_doc_sync` marad (2026-10-19)
-- [ ] a validálás (`/asdev-validate-improvement improve-list23.9`)
+- [x] a validálás (`/asdev-validate-improvement improve-list23.9`): 20 lelet, 14 javítva, 6 → `Q5`–`Q10`; a 2. kör a Felhasználó kérésére elmaradt (2026-10-19)
 
 ## C. Végrehajtás
 
