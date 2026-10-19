@@ -13,13 +13,13 @@
 
 - [x] a kimaradó fájlok köre → (a): a telepített keretfájlok és a `conventions.md` (a Felhasználó, 2026-10-19) — `D1`
 - [x] `Q1` — a `.alespec-*/` mappák köre → (a): mind kimarad, a `.alespec-hooks/` kivételével (2026-10-19)
-- [ ] `Q2` — a `pr-round.py` kódváltozás-mérése
+- [x] `Q2` — a `pr-round.py` kódváltozás-mérése → (a): ugyanazzal a kizárási listával (2026-10-19)
 - [ ] a validálás (`/asdev-validate-improvement improve-list23.9`)
 
 ## C. Végrehajtás
 
 - [ ] `P1` — `review-diff.py`, a `validate-steps.md` 2. lépése, az `as-reviewer` és a „Scope fegyelem” + T0 `review-diff/framework-files` — (`E1`, `E2`)
-- [ ] `P2` — a `pr-round.py` kódváltozás-mérése (a `Q2` szerint)
+- [ ] `P2` — a `pr-round.py` kódváltozás-mérése a keret fájljai nélkül, a `CE2` lista + T0 `pr-round/skip-framework-files` — (`E1b`)
 - [ ] `P3` — a dokumentáció (9. szakasz, mindkét nyelven) és a meta-prompt — (`E3`)
 - [ ] `P4` — a referencia-jegyzék elfogadása
 - [ ] `P5` — a záró keret-teszt (T0 + T1 + T1′) — (`E5`)
