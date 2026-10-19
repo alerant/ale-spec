@@ -18,13 +18,19 @@
 - [x] az issue #11 `in-progress` címkéje és „felvéve” kommentje (2026-10-19)
 - [x] `Q3` — a javító hurok utáni kör bizonyítéka → (a): a kód ujjlenyomata (2026-10-19)
 - [x] `Q4` — a `review-diff.py` a plugin `prepare` alakjában → (b): nem, a pluginok most nem téma (2026-10-19)
+- [x] `Q5` — a záró teszt hatóköre → (a): a token nélküli T0 + T1 + T1′ (a Felhasználó állandó szabálya) (2026-10-19)
+- [x] `Q6` — a telepítő közös fájljai → (c): a diffben maradnak, a keret sorai bennük nem scope creep (2026-10-19)
+- [x] `Q7` — a review a munkafát nézi → (a): merge-bázis a munkafával, `--since` a gyors körre (2026-10-19)
+- [x] `Q8` — a `review.diff` helye → (b): a kör mappájában, önrejtő `review-input/`, nem commitolódik (2026-10-19)
+- [x] `Q9` — az új fájl az ujjlenyomatban → (a): a követett és a nem gitignore-olt új fájlok (2026-10-19)
+- [x] `Q10` — a `08` README-jei → (a): az ujjlenyomatból kimaradnak, a `_outside_doc_sync` marad (2026-10-19)
 - [ ] a validálás (`/asdev-validate-improvement improve-list23.9`)
 
 ## C. Végrehajtás
 
 - [ ] `P1` — `review-diff.py`, a `validate-steps.md` 2. lépése, az `as-reviewer` és a „Scope fegyelem” + T0 `review-diff/framework-files` — (`E1`, `E2`)
 - [ ] `P2` — a `pr-round.py` kódváltozás-mérése a keret fájljai nélkül, a `CE2` lista + T0 `pr-round/skip-framework-files` — (`E1b`)
-- [ ] `P2b` — az issue #11: a javító hurok utáni zöld kör a `fresh`-en és a `skip`-en (a `Q3` szerint) + T0 `pr-round/fresh-after-fix-loop` — (`E1c`)
+- [ ] `P2b` — az issue #11: a javító hurok utáni zöld kör a `fresh`-en és a `skip`-en (a `D6` ujjlenyomata) + T0 `pr-round/fresh-after-fix-loop`, `pr-round/skip-after-fix-loop`, `run-tests/code-fingerprint` — (`E1c`)
 - [ ] `P3` — a dokumentáció (9. szakasz, mindkét nyelven) és a meta-prompt — (`E3`)
 - [ ] `P4` — a referencia-jegyzék elfogadása
 - [ ] `P5` — a záró keret-teszt (T0 + T1 + T1′) — (`E5`)
