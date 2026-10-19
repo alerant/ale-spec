@@ -1,0 +1,31 @@
+# `list23.9` — a kódreview a keret fájljainak változását nem veszi terven kívülinek: feladatlista és állapot
+
+> Az `improvements/improvement-cycles/improve-list23.9.md` tételeinek állapota. `[x]` = kész, `[ ]` = hátra van.
+> Branch: `improve-list23.9` (a `main` `ebd5299`-ről). A végrehajtás csak validálás után, a Felhasználó jelére indul.
+
+## A. Felvétel
+
+- [x] a `main` frissítve, a sorszám (`next-number --under 23` → `23.9`), az ág (2026-10-19)
+- [x] a lista és a `-tasks.md` a kiváltó esetből, a reviewer diffjének, a szempontlistának, a telepítési listának és a `pr-round.py`-nak a mérésével (2026-10-19)
+- [ ] a felvételi commit (`docs: improve-list23.9 — felvétel`)
+
+## B. Specifikáció
+
+- [x] a kimaradó fájlok köre → (a): a telepített keretfájlok és a `conventions.md` (a Felhasználó, 2026-10-19) — `D1`
+- [ ] `Q1` — a `.alespec-*/` mappák köre
+- [ ] `Q2` — a `pr-round.py` kódváltozás-mérése
+- [ ] a validálás (`/asdev-validate-improvement improve-list23.9`)
+
+## C. Végrehajtás
+
+- [ ] `P1` — `review-diff.py`, a `validate-steps.md` 2. lépése, az `as-reviewer` és a „Scope fegyelem” + T0 `review-diff/framework-files` — (`E1`, `E2`)
+- [ ] `P2` — a `pr-round.py` kódváltozás-mérése (a `Q2` szerint)
+- [ ] `P3` — a dokumentáció (9. szakasz, mindkét nyelven) és a meta-prompt — (`E3`)
+- [ ] `P4` — a referencia-jegyzék elfogadása
+- [ ] `P5` — a záró keret-teszt (T0 + T1 + T1′) — (`E5`)
+
+## D. Beolvasztás
+
+- [ ] `can-merge`, merge a `main`-be, `chore: improvement-status`
+- [ ] release-döntés
+- [ ] **a Felhasználó lépése:** a demó PR #3 köre újraindítva (a CI a keret `main`-jéről telepít) — a review nem ad leletet a `conventions.md`-re — (`E4`)
