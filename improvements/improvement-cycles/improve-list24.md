@@ -1,6 +1,6 @@
 # `list24` — A keret tesztje: egyetlen olcsó, claude-os végigfutás a platform-mátrix helyett
 
-> **Állapot:** `Végrehajtás alatt` (2026-10-19) — P1–P4 kész
+> **Állapot:** `Végrehajtás alatt` (2026-10-19) — P1–P5 kész, a záró futás hátra
 > **Branch:** `improve-list24`
 >
 > **A cél** (a Felhasználó, 2026-10-19): *„a 24-es ciklusban a tesztelésen fogunk javítani. A
@@ -442,6 +442,21 @@ Keret-teszt — típus: auto; terv: improvements/improvement-cycles/improve-list
   szerint, a Naplóba a rétegek és `e2e`-nél a költség), az `asdev-merge-and-release` (a kapu oka) és
   az `improvement-validator` 10. pontja (a séma; a kérés nélküli `type: e2e` lelet). Próbák: `E6`
   zöld; `--type auto --level 0` 288 pass; lang-parity (+ `--strict`), docs-tree, product-text zöld.
+- 2026-10-19 — `P5`: a 9. szakasz sorai. A `framework-development.md` 6. szakasza újraírva (6.1 a
+  rétegek — T0, T1, T1′, `E2E` — és a „Miért”; 6.2 futtatás; 6.3 a kör terve, két mezővel, az `e2e`
+  csak kérésre; 6.4 idő, modell, költségkeret és a mért értékek; 6.5 az eredmény, a referencia-jegyzék
+  `--type auto --level 0 --accept`-tel, a `can-merge` a terv típusa szerint; 6.6 a végigfutás — a
+  környezet, az öt ág, a beültetett hibák; 6.7 új teszteset); a régi 6.3 (hatókör), 6.6 (platform-
+  engedélyek, CI-út) és 6.7 (állapotok) kiesett; az 1. szakasz kötelező-ellenőrzés sora és a kapuk
+  bekezdése, az 5. tábla három sora. A meta-prompt: a tesztelési elv („alapból tokenmentesen”, a
+  „Miért” a mátrix költségével), a 13. pont, a scriptek táblájának két sora (a `ci-run-review-merge.sh`
+  sorából a T3 PR-köre kiesett), és a kör összefoglaló bekezdése az „A promptok aktuális állapota”
+  szakaszban (a záró futás előtt, hogy a teszt ezt az állapotot mérje). Az `improvements/README.md`
+  `can-merge` sora, az `ale-spec-directory-structure.md` `tests/` sora (a rétegek, `answers/`,
+  `t0-data/`, `tools/gh`). A `docs/` és a nyitólapok nem érintettek (mérve, 9. szakasz). Az `E7`
+  grep a `tests`, `improvements`, `ale-spec-directory-structure.md` fán (a körök listái nélkül) csak
+  a meta-prompt történeti összefoglalóit és a `plan.py` régi-kulcs-tűrését (Q6) találja. Próbák:
+  `--type auto --level 0` 288 pass; lang-parity (+ `--strict`), docs-tree, product-text zöld (`E9`).
 
 ## 8. Végrehajtási utasítás
 

@@ -79,7 +79,7 @@ python3 improvements/scripts/improvement-status.py           # a tábla újragen
 python3 improvements/scripts/improvement-status.py --check   # minden kör-commit előtt
 python3 improvements/scripts/improvement-gate.py next-number [--under N]
 python3 improvements/scripts/improvement-gate.py can-implement <lista>
-python3 improvements/scripts/improvement-gate.py can-merge <lista>      # zöld tests/run-framework-test.py futást is kér erre a listára
+python3 improvements/scripts/improvement-gate.py can-merge <lista>      # a terv típusa szerinti zöld tests/run-framework-test.py futást is kér
 python3 improvements/scripts/improvement-gate.py issues <lista>         # a fejléc `Forrás:` sorának issue-URL-jei
 python3 improvements/scripts/improvement-gate.py release-issues <címke> # a címke óta beolvasztott körök issue-i (a kiadási jegyzethez)
 ```
