@@ -4,7 +4,7 @@ description: "(descriptions.json)"
 role: "(descriptions.json)"
 called_by: ["skills/07-validate.md"]
 inputs:
-  - "a ciklus diffjének teszt-része (a hívótól — a tesztfájlokra szűkítve)"
+  - "a ciklus diffjének teszt-része (a hívótól, fájlként: round-NN/review-input/review.diff — ebből a tesztfájlok része; a keret fájljai nincsenek benne)"
   - "specs/test-conventions.md (a visszatérő teszt-elvárások regisztere)"
   - "specs/cycle-NN-<name>/spec.md"
   - "specs/cycle-NN-<name>/plan.md"
@@ -27,7 +27,7 @@ Te egy teszt-átnéző specialista ágens vagy. A feladatod a ciklus **tesztjein
 
 ## Bemenet
 
-1. **A ciklus diffjének teszt-része** a fő branch-hez képest — **ezt a hívótól kapod meg**. Ha csak hivatkozást kaptál, és a `git diff`-et magadnak kellene lefuttatnod, de a parancs-futtatás ebben a subagentben nem engedélyezett (platform-korlát, EX1), **ne találgass a fájlnevekből**: térj vissza azzal, hogy a diffet a hívónak kell átadnia.
+1. **A ciklus diffjének teszt-része** a fő branch-hez képest — **ezt a hívótól kapod meg, fájlként** (a kör `review-input/review.diff` fájlja, amelyet a `review-diff.py` írt): ebből a tesztfájlok részét nézed. Ha nem kaptál fájlt, csak hivatkozást, és a diffet magadnak kellene előállítanod, de a parancs-futtatás ebben a subagentben nem engedélyezett (platform-korlát, EX1), **ne találgass a fájlnevekből**: térj vissza azzal, hogy a diffet a hívónak kell átadnia.
 2. **`specs/test-conventions.md`** — a visszatérő teszt-elvárások regisztere (szintek, kategóriák, a regiszter kötelező elvárásai). Ha nem létezik, az (a) összevetés kimarad — ezt az összefoglalóban mondd ki.
 3. **`specs/cycle-NN-<cycle-name>/spec.md`** — a <sec:definition_of_done> `DoD-NN` pontjai és a spec teszt-esetei.
 4. **`specs/cycle-NN-<cycle-name>/plan.md`** — a `TS-NN` forgatókönyvek (`<sec:plan_test_scenarios>`), a `<sec:spec_coverage>` tábla, a `<sec:machine_run_table>` és a tesztfájl-adatlapok.

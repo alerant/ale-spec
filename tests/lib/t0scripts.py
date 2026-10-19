@@ -3536,6 +3536,103 @@ def _cs_send_back(ctx):
     return done(ctx, problems)
 
 
+
+# ── review-diff — a kódreview bemenete a keret fájljai nélkül ────────────────
+
+RDF_OUT = "specs/cycle-01-x/test-report/validate/round-01/review-input/review.diff"
+
+
+def _rdf_registry(root, files):
+    reg = {"schema": 2, "files": {rel: "0" * 64 for rel in files}}
+    (root / ".claude" / "alespec-install.json").write_text(json.dumps(reg), encoding="utf-8")
+
+
+def _rdf_heads(text):
+    return sorted(set(re.findall(r"^diff --git a/(\S+) b/", text, re.MULTILINE)))
+
+
+def _rdf_framework_files(ctx):
+    """A ciklus ága egy forrásfájlt, a `conventions.md`-t, két felsorolt keretfájlt (`.ci/x.sh`,
+    `.claude/skills/…`), egy `.alespec-env/` fájlt, a nyilvántartást és a `.alespec-hooks/sandbox.sh`-t
+    változtatja, és egy, a fő ág nyilvántartásában még szereplő keretfájlt töröl (újratelepítés);
+    utána egy commitolatlan forrásváltozás és egy új, nem követett forrásfájl. A diffben csak a
+    forrásfájlok és a `sandbox.sh` áll; a `review-input/` nem látszik a `git status`-ban; a `--since`
+    csak a pillanatkép utáni változást adja; rossz `--out` és ismeretlen `--target` → `exit 2`."""
+    files = {"src/a.py": "A = 1\n", ".ci/x.sh": "echo 1\n", ".ci/old.sh": "echo old\n",
+             ".claude/skills/x/SKILL.md": "# x\n", ".alespec-env/deploy.env": "X=1\n",
+             ".alespec-hooks/sandbox.sh": "exit 0\n", ".alespec-hooks/README.md": "# hook\n"}
+    root = ctx.workdir / "proj"
+    root.mkdir(parents=True, exist_ok=True)
+    (root / ".claude").mkdir()
+    _rdf_registry(root, [".ci/x.sh", ".ci/old.sh", ".claude/skills/x/SKILL.md", ".alespec-hooks/README.md"])
+    root = project(ctx, conventions(), files=files, branch="feature/cycle-01-x")
+    for rel, text in {"src/a.py": "A = 2\n", ".ci/x.sh": "echo 2\n", ".claude/skills/x/SKILL.md": "# y\n",
+                      ".alespec-env/deploy.env": "X=2\n", ".alespec-hooks/sandbox.sh": "deploy-sandbox\n",
+                      ".alespec-hooks/README.md": "# hook 2\n"}.items():
+        (root / rel).write_text(text, encoding="utf-8")
+    (root / "conventions.md").write_text(conventions() + "\n<!-- 08 -->\n", encoding="utf-8")
+    (root / ".ci" / "old.sh").unlink()
+    _rdf_registry(root, [".ci/x.sh", ".claude/skills/x/SKILL.md", ".alespec-hooks/README.md"])
+    git(root, "add", "-A")
+    git(root, "commit", "-q", "-m", "cycle-01: 06-implement")
+    (root / "src" / "a.py").write_text("A = 2\nB = 'commitolatlan'\n", encoding="utf-8")
+    (root / "src" / "new.py").write_text("N = 1\n", encoding="utf-8")
+    problems = []
+    r = script(ctx, "review-diff.py", "--target", "main", "--out", RDF_OUT, cwd=root)
+    expect(r, 0, "review diff: 3 ", "kimaradt 7 keretfájl", problems=problems, label="a teljes diff")
+    out = root / RDF_OUT
+    text = out.read_text(encoding="utf-8") if out.is_file() else ""
+    heads = _rdf_heads(text)
+    if heads != [".alespec-hooks/sandbox.sh", "src/a.py", "src/new.py"]:
+        problems.append(f"a diff fájljai: {heads}")
+    if "commitolatlan" not in text:
+        problems.append("a commitolatlan forrásváltozás nincs a diffben")
+    status = git(root, "status", "--porcelain", "--untracked-files=all").stdout
+    if "review-input" in status:
+        problems.append(f"a review-input/ látszik a git status-ban: {status.strip()}")
+    git(root, "add", "-A")
+    git(root, "commit", "-q", "-m", "cycle-01: 07-validate")
+    snap = git(root, "stash", "create").stdout.strip() or git(root, "rev-parse", "HEAD").stdout.strip()
+    (root / "src" / "a.py").write_text("A = 3\n", encoding="utf-8")
+    quick = "specs/cycle-01-x/test-report/validate/round-02/review-input/review.diff"
+    r = script(ctx, "review-diff.py", "--target", "main", "--since", snap, "--out", quick, cwd=root)
+    expect(r, 0, "review diff: 1 ", problems=problems, label="--since")
+    q = root / quick
+    heads = _rdf_heads(q.read_text(encoding="utf-8")) if q.is_file() else []
+    if heads != ["src/a.py"]:
+        problems.append(f"--since: a diff fájljai: {heads}")
+    expect(script(ctx, "review-diff.py", "--target", "main", "--out", "x/review.diff", cwd=root), 2,
+           "review-input/", problems=problems, label="rossz --out")
+    expect(script(ctx, "review-diff.py", "--target", "nincs-ilyen", "--out", RDF_OUT, cwd=root), 2,
+           "nincs-ilyen", problems=problems, label="ismeretlen --target")
+    return done(ctx, problems)
+
+
+def _ff_platform_dirs(ctx):
+    """A `framework_files.py` platform-mappái az `install-helper.py` `SCRIPTS_DIR_BY_PLATFORM`
+    szülőmappái — az `install-helper.py` nem települ, ezért a modul saját konstanst tart."""
+    import ast
+    tree = ast.parse((SCRIPTS / "install-helper.py").read_text(encoding="utf-8"))
+    table = None
+    for node in tree.body:
+        if isinstance(node, ast.Assign) and any(getattr(t, "id", "") == "SCRIPTS_DIR_BY_PLATFORM"
+                                                for t in node.targets):
+            table = ast.literal_eval(node.value)
+    sys.path.insert(0, str(SCRIPTS))
+    try:
+        import framework_files as ff
+    finally:
+        sys.path.pop(0)
+    problems = []
+    if table is None:
+        problems.append("az install-helper.py-ban nincs SCRIPTS_DIR_BY_PLATFORM")
+    else:
+        want = {Path(v).parent.as_posix() for v in table.values()}
+        if want != set(ff.PLATFORM_DIRS):
+            problems.append(f"a platform-mappák eltérnek: install-helper {sorted(want)}, "
+                            f"framework_files {sorted(ff.PLATFORM_DIRS)}")
+    return done(ctx, problems)
+
 CASES = [
     ("main-ahead-check/old-format-add-cycles", _mac_old_format("as-add-cycles")),
     ("main-ahead-check/old-format-merge", _mac_old_format("as-merge")),
@@ -3666,12 +3763,14 @@ CASES = [
     ("ci-run-skill/resolve-cycle-merged", _cis_resolve_merged),
     ("ci-run-skill/no-merge-skill", _cis_no_merge_skill),
     ("main-ahead-check/pending-proposal", _mac_pending_proposal),
+    ("review-diff/framework-files", _rdf_framework_files),
+    ("framework-files/platform-dirs", _ff_platform_dirs),
 ]
 
 
 # A `T0/completeness` ezek esetét kéri számon (a script neve = az eset első tagja).
 REQUIRED_SCRIPT_CASES = ("main-ahead-check", "git-preflight", "cycle-open", "phase-commit", "round-log",
-                         "small-change-check", "list-format-check", "conventions-check")
+                         "small-change-check", "list-format-check", "conventions-check", "review-diff")
 
 
 def cases():

@@ -2787,7 +2787,19 @@
       "co_ab_branch": "**Korábbi ág:** {branch}",
       "pcm_ab_not_on_main": "HIBA: az elvetés commitja a fő ágon (`{main}`) állva fut (most: `{current}`).",
       "pcm_ab_pr": "PR-es projekt: az elvetés ága (`{branch}`) megmarad — push és PR: `git push -u origin {branch}`, utána a PR a fő ágra.",
-      "mac_pending_proposal": "📌 Egy `conventions.md`-frissítési javaslat jóváhagyásra vár ({date}, `.alespec-requests/conventions-pending.md`) — jóváhagyás: `/as-project-setup frissítés`"
+      "mac_pending_proposal": "📌 Egy `conventions.md`-frissítési javaslat jóváhagyásra vár ({date}, `.alespec-requests/conventions-pending.md`) — jóváhagyás: `/as-project-setup frissítés`",
+      "rdf_h_desc": "A validálási kör kódreview-jának bemenete: a ciklus diffje egy fájlba, a keret fájljai nélkül.",
+      "rdf_h_target": "a fő ág (a diff alapja a célág és a HEAD merge-bázisa)",
+      "rdf_h_out": "a diff fájlja egy review-input/ mappában (a mappa elrejti magát a git elől)",
+      "rdf_h_since": "gyors körben: a kör pillanatképe (a scope-before.json stash vagy head értéke) — csak az azóta történt javítás diffje",
+      "rdf_h_exclude": "a conventions.md-ben generáltként megnevezett könyvtár (pl. dist/), ismételhető",
+      "rdf_no_git": "HIBA: nincs git-tároló (vagy a git nem érhető el) — a review diffje nem készíthető el",
+      "rdf_bad_target": "HIBA: a célág nem oldható fel (vagy nincs közös őse a HEAD-del): {target}",
+      "rdf_bad_since": "HIBA: a --since revízió nem oldható fel: {since}",
+      "rdf_bad_out": "HIBA: a --out fájl egy `{folder}/` mappában álljon (a mappa elrejti magát a git elől): {out}",
+      "rdf_diff_failed": "HIBA: a git diff nem futott le: {v1}",
+      "rdf_registry_unreadable": "FIGYELEM: a keret nyilvántartása nem olvasható ({v1}) — a benne felsorolt fájlok a diffben maradhatnak; a többi keretfájl kimarad",
+      "rdf_summary": "review diff: {files} fájl a ciklus kódjából ({out}, alap: {base}) — kimaradt {framework} keretfájl és {other} tervezési, generált vagy lock fájl"
     }
   },
   "en": {
@@ -5578,7 +5590,19 @@
       "co_ab_branch": "**Former branch:** {branch}",
       "pcm_ab_not_on_main": "ERROR: the commit of the abandonment runs standing on the main branch (`{main}`) (now: `{current}`).",
       "pcm_ab_pr": "Project with PRs: the branch of the abandonment (`{branch}`) stays — push and PR: `git push -u origin {branch}`, then the PR to the main branch.",
-      "mac_pending_proposal": "📌 A proposal updating `conventions.md` is waiting for approval ({date}, `.alespec-requests/conventions-pending.md`) — approval: `/as-project-setup update`"
+      "mac_pending_proposal": "📌 A proposal updating `conventions.md` is waiting for approval ({date}, `.alespec-requests/conventions-pending.md`) — approval: `/as-project-setup update`",
+      "rdf_h_desc": "The input of the code review of a validation round: the diff of the cycle into a file, without the files of the framework.",
+      "rdf_h_target": "the main branch (the base of the diff is the merge base of the target branch and HEAD)",
+      "rdf_h_out": "the file of the diff in a review-input/ folder (the folder hides itself from git)",
+      "rdf_h_since": "in a quick round: the snapshot of the round (the stash or head value of scope-before.json) — only the diff of the fix since then",
+      "rdf_h_exclude": "a directory named as generated in conventions.md (e.g. dist/), repeatable",
+      "rdf_no_git": "ERROR: there is no git repository (or git is not available) — the diff of the review cannot be produced",
+      "rdf_bad_target": "ERROR: the target branch cannot be resolved (or it has no common ancestor with HEAD): {target}",
+      "rdf_bad_since": "ERROR: the --since revision cannot be resolved: {since}",
+      "rdf_bad_out": "ERROR: the --out file must be in a `{folder}/` folder (the folder hides itself from git): {out}",
+      "rdf_diff_failed": "ERROR: the git diff did not run: {v1}",
+      "rdf_registry_unreadable": "WARNING: a registry of the framework is not readable ({v1}) — the files listed in it may stay in the diff; the other framework files are left out",
+      "rdf_summary": "review diff: {files} files of the code of the cycle ({out}, base: {base}) — left out {framework} framework files and {other} design, generated or lock files"
     }
   }
 }
