@@ -35,8 +35,10 @@ ezeket a köröket nem számolja.
     a lista Kérdések szakaszában nem áll a „nyitva” szó.
 `can-merge`: a fejléc `Végrehajtás kész`, a `-tasks.md` Végrehajtás szakasza teljesen
 pipálva, az `improvement-status.py --check` zöld, és a `tests/results/` alatt van egy zöld
-keret-teszt futás (`tests/run-framework-test.py`) erre a listára: a `summary.json` terve ez a
-lista, a futás commitja az ág csúcsának őse (vagy maga a csúcs), azóta csak a kör saját fájljai
+keret-teszt futás (`tests/run-framework-test.py`) erre a listára, a terv típusa szerint: a
+`summary.json` terve ez a lista; a lista ```` ```framework-test ```` blokkjának `type: e2e`-je
+mellett a futás típusa `e2e` (a végigfutás is lefutott), `type: auto` mellett `auto` vagy `e2e`;
+a futás commitja az ág csúcsának őse (vagy maga a csúcs), azóta csak a kör saját fájljai
 változtak (a lista, a `-tasks.md`, a `-validation.md`, az állapot-tábla), és a futáskor a
 munkafa tiszta volt, vagy csak ezek voltak piszkosak. A `tests/results/` gitignore-olt: a
 kapu azon a gépen és klónban fut, ahol a végrehajtás.
@@ -408,8 +410,19 @@ def can_merge(root, path):
             f"zöld keret-teszt: {run}")
 
 
+PLAN_TYPE_RE = re.compile(r"^```framework-test[ \t]*\n(?:.*\n)*?type:[ \t]*([a-z0-9]+)[ \t]*$", re.MULTILINE)
+
+
+def plan_type(path):
+    """A lista tesztterve: a ```` ```framework-test ```` blokk `type:` értéke (`auto` alapból)."""
+    m = PLAN_TYPE_RE.search(path.read_text(encoding="utf-8"))
+    return m.group(1) if m else "auto"
+
+
 def green_test_run(root, path):
-    """A legutóbbi zöld keret-teszt futás erre a listára, amely az ág mai állapotára érvényes."""
+    """A legutóbbi zöld keret-teszt futás erre a listára, a terv típusa szerint, amely az ág
+    mai állapotára érvényes."""
+    want = plan_type(path)
     own = {str(p.relative_to(root)) for p in (path, tasks_of(path),
                                                path.with_name(path.stem + "-validation.md"))}
     own.add("improvements/improvement-status.md")
@@ -426,6 +439,9 @@ def green_test_run(root, path):
         name = summary.parent.name
         if data.get("exit_code") != 0 or not data.get("valid_for_closure", True):
             reasons.append(f"{name}: nem zöld vagy szűkített (`dev`) futás")
+            continue
+        if want == "e2e" and data.get("type") != "e2e":
+            reasons.append(f"{name}: `{data.get('type')}` futás — a terv `type: e2e`, a végigfutás hiányzik")
             continue
         commit = data.get("commit") or ""
         anc = subprocess.run(["git", "merge-base", "--is-ancestor", commit, "HEAD"], cwd=root,

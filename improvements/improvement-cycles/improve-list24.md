@@ -1,6 +1,6 @@
 # `list24` — A keret tesztje: egyetlen olcsó, claude-os végigfutás a platform-mátrix helyett
 
-> **Állapot:** `Végrehajtás alatt` (2026-10-19) — P1–P3 kész
+> **Állapot:** `Végrehajtás alatt` (2026-10-19) — P1–P4 kész
 > **Branch:** `improve-list24`
 >
 > **A cél** (a Felhasználó, 2026-10-19): *„a 24-es ciklusban a tesztelésen fogunk javítani. A
@@ -428,6 +428,20 @@ Keret-teszt — típus: auto; terv: improvements/improvement-cycles/improve-list
   régi-kulcs-tűrését találja (a Q6 szándékolt nyoma); a környezet tokenmentesen felépül. `--type
   auto --level 0` 287 (313 − 26 `T0/states`), `--level 1` 220, `--level 1p` 86 pass; lang-parity
   (+ `--strict`), docs-tree, product-text zöld.
+- 2026-10-19 — `P4`: az `improvement-gate.py can-merge` a lista ```` ```framework-test ```` blokkjának
+  `type:`-ját olvassa (`plan_type`, alapból `auto`): `type: e2e` mellett csak `e2e` típusú zöld futást
+  fogad el, az `auto` futás okaként „a végigfutás hiányzik”; `type: auto` mellett `auto` vagy
+  `e2e`. A típus a lista **mai** blokkjából jön, nem a futás feljegyzéséből (a lista a kör saját
+  fájlja, változása a futást nem érvényteleníti). Új T0-eset: `T0/scripts/improvement-gate/can-merge-plan-type`
+  (eldobható git-tárolóban, a `main`-ről leágazva: `auto` terv + `auto` futás → `exit 0`; `e2e`
+  terv + `auto` futás → `exit 1`, a végigfutás nevével; + `e2e` futás → `exit 0`). A fejlesztői
+  leírások: `asdev-common.md` (a 0. tábla kapu- és teszt-sora, a 6. sablon: `type` +
+  `skip_exemptions`, az `e2e` csak kérésre), az `asdev-create-improvement-spec`, `asdev-report-bug`,
+  `asdev-create-spec-from-issue` 6.1-es lépése, az `asdev-impl-improvement-from-spec` (a csomagok
+  tokenmentes szintjei `--type auto --level …`, az `--accept` új alakja, a záró futás a terv típusa
+  szerint, a Naplóba a rétegek és `e2e`-nél a költség), az `asdev-merge-and-release` (a kapu oka) és
+  az `improvement-validator` 10. pontja (a séma; a kérés nélküli `type: e2e` lelet). Próbák: `E6`
+  zöld; `--type auto --level 0` 288 pass; lang-parity (+ `--strict`), docs-tree, product-text zöld.
 
 ## 8. Végrehajtási utasítás
 

@@ -3368,6 +3368,63 @@ def _gate_issues(ctx):
 
 
 
+def _gate_can_merge_plan_type(ctx):
+    """`improvement-gate.py can-merge` a terv típusa szerint: `type: auto` tervnél egy zöld
+    `auto` futás elég; `type: e2e` tervnél az `auto` futással `exit 1`, a hiányzó végigfutás
+    megnevezésével, egy zöld `e2e` futással `exit 0`."""
+    import json as _json
+    root = ctx.workdir / "repo"
+    cyc = root / "improvements" / "improvement-cycles"
+    cyc.mkdir(parents=True)
+    scripts = root / "improvements" / "scripts"
+    scripts.mkdir(parents=True)
+    for name in ("improvement-gate.py", "improvement-status.py"):
+        shutil.copy2(ROOT / "improvements" / "scripts" / name, scripts / name)
+    gate, status = scripts / "improvement-gate.py", scripts / "improvement-status.py"
+
+    def write_list(kind):
+        (cyc / "improve-list90.md").write_text(
+            "# `list90` — x\n\n> **Állapot:** `Végrehajtás kész` (2026-10-19) — x\n> **Branch:** `improve-list90`\n\n"
+            f"### 6.1 Tesztelés\n\n```framework-test\ntype: {kind}\nskip_exemptions: []\n```\n", encoding="utf-8")
+        (cyc / "improve-list90-tasks.md").write_text("# x\n\n## C. Végrehajtás\n\n- [x] P1 — x\n", encoding="utf-8")
+        ctx.run([sys.executable, str(status), "--root", str(root)], stdin_devnull=True, timeout=60)
+        git(root, "add", "-A")
+        git(root, "commit", "-q", "-m", f"docs: improve-list90 — {kind}")
+
+    def add_run(name, kind):
+        run = root / "tests" / "results" / name
+        run.mkdir(parents=True)
+        head = git(root, "rev-parse", "HEAD").stdout.strip()
+        (run / "summary.json").write_text(_json.dumps({
+            "type": kind, "valid_for_closure": True, "exit_code": 0, "commit": head, "dirty": [],
+            "plan": {"path": "improvements/improvement-cycles/improve-list90.md", "type": kind}}), encoding="utf-8")
+
+    def can_merge():
+        return ctx.run([sys.executable, str(gate), "--root", str(root), "can-merge", "list90"],
+                       stdin_devnull=True, timeout=60)
+    git(root, "init", "-q", "-b", "main")
+    (root / ".gitignore").write_text("/tests/results/\n", encoding="utf-8")
+    git(root, "add", "-A")
+    git(root, "commit", "-q", "-m", "init")
+    git(root, "checkout", "-q", "-b", "improve-list90")
+    problems = []
+    write_list("auto")
+    add_run("20261019T100000Z-auto", "auto")
+    r = can_merge()
+    if r.returncode != 0:
+        problems.append(f"type: auto + auto futás: rc={r.returncode} — {(r.stdout + r.stderr).strip()[-300:]}")
+    write_list("e2e")
+    add_run("20261019T110000Z-auto", "auto")
+    r = can_merge()
+    if r.returncode != 1 or "végigfutás" not in r.stdout:
+        problems.append(f"type: e2e + auto futás: rc={r.returncode} (várt 1, a végigfutás nevével) — "
+                        f"{(r.stdout + r.stderr).strip()[-300:]}")
+    add_run("20261019T120000Z-e2e", "e2e")
+    r = can_merge()
+    if r.returncode != 0:
+        problems.append(f"type: e2e + e2e futás: rc={r.returncode} — {(r.stdout + r.stderr).strip()[-300:]}")
+    return done(ctx, problems)
+
 def _gate_release_issues(ctx):
     """`improvement-gate.py release-issues <címke>`: a `<címke>..main` tartományban beolvasztott
     (`Master merge kész`) körök `Forrás:` URL-jei, `<URL>\t<lista>` soronként; a címke előtt
@@ -3899,6 +3956,7 @@ CASES = [
     ("product-text-check/customer-names", _pt11),
     ("phase-close/copilot-effort", _phase_close_effort),
     ("improvement-gate/issues", _gate_issues),
+    ("improvement-gate/can-merge-plan-type", _gate_can_merge_plan_type),
     ("improvement-gate/release-issues", _gate_release_issues),
     ("product-text-check/description-length", _pt12),
     ("analyze-gate-check/terse-output", _ag_terse),

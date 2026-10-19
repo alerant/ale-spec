@@ -73,8 +73,8 @@ sablonja szerint; a fejléc két gépi sora után a **`> **Forrás:** <issue-URL
 issue-nál vesszővel; fájlból indulva a sor elmarad, a fájl útja a cél-bekezdésbe kerül) — ezt
 olvassa a beolvasztáskor az `improvement-gate.py issues <lista>` —, utána a projekt kódja és a
 jelentés verziója. A Dokumentáció szakasz grep-méréssel; a 6.1 Tesztelés a `framework-test`
-blokkal (a `paths:` a csomagok fájljaiból) és a `python3 tests/run-framework-test.py --auto
---dry-run --plan <lista>` hatókörével.
+blokkal (`type: auto`, `e2e` csak kérésre) és a `python3 tests/run-framework-test.py --auto
+--dry-run --plan <lista>` kimenetével.
 
 ```bash
 python3 improvements/scripts/improvement-status.py

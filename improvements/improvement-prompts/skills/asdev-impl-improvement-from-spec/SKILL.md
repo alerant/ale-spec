@@ -53,8 +53,10 @@ A csomagokat a lista sorrendjében hajtod végre; **csomagonként egy commit**:
 2. a csomag próbái; a **kötelező ellenőrzések** a `framework-development.md` táblája szerint
    (a nyelvi paritás default és `--strict`, a doksi-fa, a termék szövege, a quick-flow
    mérete, ha érintett, az állapot-tábla), és a keret tesztjeiből a csomag által érintett
-   szintek (`python3 tests/run-framework-test.py --type smoke --level 0` …; a referencia-jegyzék
-   szándékolt változása `--level 0 --accept`, a Naplóban megindokolva);
+   tokenmentes szintek (`python3 tests/run-framework-test.py --type auto --level 0` …; a
+   referencia-jegyzék szándékolt változása `--type auto --level 0 --accept`, a Naplóban
+   megindokolva); a végigfutás (`--level e2e`) csomagonként csak akkor, ha a lista előírja —
+   tokenbe kerül;
 3. a `-tasks.md` pipája, a lista Naplójába egy sor (mi készült, mi derült ki — a próbák
    eredménye is);
 4. az **első** csomag commitjában a fejléc `Végrehajtás alatt`; a tábla újragenerálva;
@@ -86,14 +88,15 @@ a kérdés kontextussal, és hogy a válasz után ugyanez a parancs folytatja.
    szokásos összefoglaló bekezdés (`**Az `improvements/improvement-cycles/improve-listNN.md`
    VÉGREHAJTVA** (<dátum>): …` — mi változott, és a kör tanulsága egy mondatban) — **az utolsó
    csomag commitjában**, a keret tesztje előtt (a teszt már ezt az állapotot méri).
-3. **A keret tesztje** a kör tervével, tiszta munkafán:
+3. **A keret tesztje** a kör tervével, tiszta munkafán — a terv `type:`-ja szerint (`auto`:
+   T0 + T1 + T1′, tokenmentes; `e2e`: ugyanez + a végigfutás):
    ```bash
    python3 tests/run-framework-test.py --auto --plan improvements/improvement-cycles/<lista>.md
    ```
    Piros futás → **nem** írsz `Végrehajtás kész`-t: javítod (a hozzá tartozó csomag mintájára,
    új commitban), és újrafuttatod; ha a javításhoz döntés kell, megállsz (4. szakasz).
-4. A zöld futás azonosítója (`tests/results/<mappa>`), a számolt és a ténylegesen futott
-   hatókör a Naplóba; a fejléc `Végrehajtás kész`; a Naplóban a záró sor; a tábla
+4. A zöld futás azonosítója (`tests/results/<mappa>`), a futott rétegek — `e2e`-nél a
+   végigfutás költsége és ideje is — a Naplóba; a fejléc `Végrehajtás kész`; a Naplóban a záró sor; a tábla
    újragenerálva, `--check` zöld.
 5. `git commit -m "docs: improve-listNN — Végrehajtás kész"` — ez a commit **csak a kör saját
    fájljait** írja (a lista, a `-tasks.md`, az állapot-tábla): a `can-merge` így a zöld futást

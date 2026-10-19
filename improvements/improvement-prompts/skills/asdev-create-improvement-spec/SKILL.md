@@ -71,10 +71,9 @@ git switch -c improve-listNN      # a frissített main-ről
   `improvements/framework-development.md`-ben és a meta-promptban; minden találat egy
   sor (oldal, szakasz, változás, döntés), a nem érintett oldal kimondva, „mérve”.
 - **6.1 Tesztelés — mindig** (a sablon szerint, `asdev-common.md` 6.): a ```` ```framework-test ````
-  blokk — a `paths:` a csomagok (5. szakasz) és a Dokumentáció (9. szakasz) fájljaiból, a
-  `skip_exemptions` indokkal, a `refresh_states`, ha a kör egy keret-fájl szerkezetét
-  változtatja —, és a `python3 tests/run-framework-test.py --auto --dry-run --plan <lista>`
-  kimenete (a számolt hatókör és a becsült idő) a szakaszba írva, az indoklással.
+  blokk — `type: auto`, `type: e2e` csak a Felhasználó kérésére (a végigfutás tokenbe kerül);
+  a `skip_exemptions` indokkal —, és a `python3 tests/run-framework-test.py --auto --dry-run
+  --plan <lista>` kimenete (a rétegek és a becsült idő) a szakaszba írva, az indoklással.
 
 A specifikálás alatt **csak ezt a két fájlt** és az állapot-táblát írod (közös szabály 2.).
 
