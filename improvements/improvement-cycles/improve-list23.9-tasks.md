@@ -15,7 +15,7 @@
 - [x] `Q1` — a `.alespec-*/` mappák köre → (a): mind kimarad, a `.alespec-hooks/` kivételével (2026-10-19)
 - [x] `Q2` — a `pr-round.py` kódváltozás-mérése → (a): ugyanazzal a kizárási listával (2026-10-19)
 - [x] bővítés: az issue #11 (`Q3`, `P2b`, `E1c`), a fejléc `Forrás:` sora (2026-10-19)
-- [ ] az issue #11 `in-progress` címkéje és „felvéve” kommentje (kifelé ható lépés, megerősítés után)
+- [x] az issue #11 `in-progress` címkéje és „felvéve” kommentje (2026-10-19)
 - [ ] `Q3` — a javító hurok utáni kör bizonyítéka
 - [ ] `Q4` — a `review-diff.py` a plugin `prepare` alakjában
 - [ ] a validálás (`/asdev-validate-improvement improve-list23.9`)
