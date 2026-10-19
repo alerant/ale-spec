@@ -1,6 +1,6 @@
 # `list23.9` — a kódreview a keret fájljainak változását nem veszi terven kívülinek
 
-> **Állapot:** `Specifikáció alatt` (2026-10-19) — felvéve; `Q1`, `Q2` nyitva
+> **Állapot:** `Specifikáció alatt` (2026-10-19) — felvéve; `Q1` lezárva, `Q2` nyitva
 > **Branch:** `improve-list23.9`
 >
 > A kör célja a Felhasználó szavaival (2026-10-19): *„javítsuk ki úgy, hogy a keretrendszer fájlok változását a CI hagyja figyelmen kívül”* — a CI (és a helyi validálás) kódreview-ja a keret fájljainak változását ne vegye terven kívüli változásnak: a reviewer diffjéből kimarad a `conventions.md`, a `.ci/`, a `.alespec-*/` és a telepített keretfájlok (az `alespec-install.json` `files` listája). A Felhasználó döntése (2026-10-19): **(a)** — a telepített keretfájlok **és** a `conventions.md` is kimarad; a `conventions.md`-t a reviewer teljes fájlként, külön megkapja. Javító kör a `list23.8` után. Kiváltó eset: az `alespec-demo` PR #3, CI-futás `39166345043` — a review `MF-01`-et adott a `conventions.md:93` sorára (`Skip PR validation if unchanged: no`, a ciklus `08-doc-sync` commitjában), a javító ágens a write-scope kapun megállt, `exit 2`. Kiinduló `main`: `ebd5299`.
@@ -9,7 +9,7 @@
 
 **Benne van:**
 
-1. A validálási kör kódreview-jának diffje (a `validate-steps.md` 2. lépése, „RV-SC”) a keret fájljai nélkül: a projekt minden `alespec-install.json`-jának `files` listája, a `conventions.md`, és a `Q1` szerinti `.alespec-*/` mappák — egy scriptből, nem a modell összeállításából (`L23.9-D1`, `D2`).
+1. A validálási kör kódreview-jának diffje (a `validate-steps.md` 2. lépése, „RV-SC”) a keret fájljai nélkül: a projekt minden `alespec-install.json`-jának `files` listája, a `conventions.md`, és a `.alespec-*/` mappák a `.alespec-hooks/` kivételével (`Q1` = (a)) — egy scriptből, nem a modell összeállításából (`L23.9-D1`, `D2`).
 2. Az `as-reviewer` bemenet-leírása és a review-szempontlista „Scope fegyelem” pontja kimondja: a keret fájljai nem a ciklus változásai (`L23.9-D3`).
 3. Ugyanez a teszt-átnéző (`as-test-reviewer`) diffjére, amely „ugyanazzal a szűréssel” készül (`07-validate.md:315`) — automatikusan.
 4. A `Q2` szerint a `pr-round.py` kódváltozás-mérése (`skip`, `fresh`).
@@ -43,16 +43,16 @@ kiegészítve „a `conventions.md`-ben generáltként megnevezett könyvtárakk
 
 ## 3. Döntések
 
-- **`L23.9-D1` — a kimaradó fájlok** (a Felhasználó döntése, 2026-10-19, (a)): a projekt **minden** `alespec-install.json`-jának `files` listája (minden platformé, nem csak a futóé), a `conventions.md`, és a `.alespec-*/` mappák a `Q1` szerint. A `conventions.md`-t a reviewer továbbra is teljes fájlként kapja (a konvenció-megszegés ítéletéhez). **Indok:** ezeket a keret telepítője vagy a `00` írja; egy ciklus diffjében a változásuk nem a ciklus munkája, és a validálás javítója a `conventions.md`-t nem is írhatja — a `Must fix` ott mindig `NOT-FIXABLE` megállás.
+- **`L23.9-D1` — a kimaradó fájlok** (a Felhasználó döntése, 2026-10-19, (a)): a projekt **minden** `alespec-install.json`-jának `files` listája (minden platformé, nem csak a futóé), a `conventions.md`, és minden `.alespec-*/` mappa **a `.alespec-hooks/` kivételével** (`Q1` = (a): a hook a projekt kódja — a telepítő csak a vázát adja, egy telepítést érintő ciklus ezt építi; a hook README-je a telepítési listán van, az kimarad). A `conventions.md`-t a reviewer továbbra is teljes fájlként kapja (a konvenció-megszegés ítéletéhez). **Indok:** ezeket a keret telepítője vagy a `00` írja; egy ciklus diffjében a változásuk nem a ciklus munkája, és a validálás javítója a `conventions.md`-t nem is írhatja — a `Must fix` ott mindig `NOT-FIXABLE` megállás.
 - **`L23.9-D2` — egy script adja a diffet:** új `prompts/scripts/review-diff.py` — `--target <ág> --out <fájl> [--exclude <minta>]…`: `git diff <target>...HEAD` a mai kizárásokkal (`specs/**`, `*.lock`, `package-lock.json`), a `--exclude` mintáival (a `conventions.md` generált könyvtárai — a modell adja, mint ma) és a `D1` fájljaival; a diffet a `--out` fájlba írja (a kör mappájába: `round-NN/review.diff`), a kimenet egy összesítő sor (a fájlok száma, a kimaradt keretfájlok száma, `ui` kulcsokból); `exit 0` / `2` (nincs git, ismeretlen `--target`). A `validate-steps.md` 2. lépése a scriptet hívja, és a fájl útját adja át az `as-reviewer`-nek (a diff így a fő kontextusba sem kerül — az alapelv szerint); a teszt-átnéző ugyanebből a fájlból kapja a tesztfájlok részét. **Indok:** a kizárási lista fájlokból jön; a modell nem tudja megbízhatóan összeállítani, és a CI engedélylistáján egy script-hívás fut, egy hosszú `git diff` pathspec-sor nem biztos.
 - **`L23.9-D3` — a reviewer szövege:** az `as-reviewer` (hu + en) `inputs` sora és a `:31-34` bemenet-leírása: a diff a hívótól jön, fájlként; a keret fájljai nincsenek benne; a `review-checklist.md` „Scope fegyelem” pontja egy mondattal: a keret telepített fájljai és a `conventions.md` nem a ciklus kódja — a változásuk nem scope creep (a konvenció-megszegést a teljes `conventions.md`-ből méri).
-- **`L23.9-D4` — token nélküli őr:** új `T0/scripts/review-diff/framework-files` (`tests/lib/t0scripts.py`): eldobható git-tárolóban egy ciklus-ág, amely egy forrásfájlt, a `conventions.md`-t, egy `alespec-install.json`-ban felsorolt keretfájlt (`.ci/x.sh`, `.claude/skills/…`) és — a `Q1` szerint — egy `.alespec-*` fájlt változtat; a `--out` fájlban csak a forrásfájl (és a `Q1` szerinti fájl) áll; a `review-diff` a `REQUIRED_SCRIPT_CASES`-be.
+- **`L23.9-D4` — token nélküli őr:** új `T0/scripts/review-diff/framework-files` (`tests/lib/t0scripts.py`): eldobható git-tárolóban egy ciklus-ág, amely egy forrásfájlt, a `conventions.md`-t, egy `alespec-install.json`-ban felsorolt keretfájlt (`.ci/x.sh`, `.claude/skills/…`), egy `.alespec-env/` fájlt és a `.alespec-hooks/sandbox.sh`-t változtat; a `--out` fájlban csak a forrásfájl és a `sandbox.sh` áll; a `review-diff` a `REQUIRED_SCRIPT_CASES`-be.
 
 ## 4. Kérdések
 
 | # | kérdés | állapot | válasz | hová került |
 |---|---|---|---|---|
-| `Q1` | A `.alespec-*/` mappák közül mi maradjon ki a review diffjéből? A README-ket a telepítési lista már fedi. (a) minden `.alespec-*/` mappa, a `.alespec-hooks/` kivételével — a `sandbox.sh`-t a projekt írja, egy telepítést érintő ciklus ezt építi, tehát review-tárgy; (b) minden `.alespec-*/` mappa, a hookkal együtt; (c) csak a telepítési lista (a README-k), a mappák többi tartalma marad a diffben. | nyitva | | |
+| `Q1` | A `.alespec-*/` mappák közül mi maradjon ki a review diffjéből? A README-ket a telepítési lista már fedi. (a) minden `.alespec-*/` mappa, a `.alespec-hooks/` kivételével — a `sandbox.sh`-t a projekt írja, egy telepítést érintő ciklus ezt építi, tehát review-tárgy; (b) minden `.alespec-*/` mappa, a hookkal együtt; (c) csak a telepítési lista (a README-k), a mappák többi tartalma marad a diffben. | lezárva (2026-10-19) | (a) — a Felhasználó: „(a)” | `L23.9-D1`, `D4`, 1. szakasz |
 | `Q2` | A `pr-round.py` kódváltozás-mérése (`skip`: a PR-kör kihagyása; `fresh`: a PR nélküli ciklusvég) is hagyja-e figyelmen kívül ugyanezeket a fájlokat? (a) igen — egy újratelepítés vagy egy `conventions.md`-sor ne bontsa meg a kihagyást és ne kérjen újravalidálást; (b) nem — a kör csak a review-ra szól. | nyitva | | |
 
 ## 5. Végrehajtási csomagok
@@ -107,6 +107,7 @@ refresh_states: []
 ## 7. Napló
 
 - 2026-10-19 — felvétel a Felhasználó kérésével, a `list23.8` beolvasztása után (`main` `ebd5299`); a reviewer diffje, a „Scope fegyelem” pont, a kiváltó eset, a telepítési lista és a `pr-round.py` kódváltozás-mérése mérve (2. szakasz). A Felhasználó (a) döntése (`D1`) a felvétel előtt született.
+- 2026-10-19 — `Q1` lezárva: (a) — minden `.alespec-*/` mappa kimarad, a `.alespec-hooks/` kivételével (`D1`, `D4`).
 
 ## 8. Végrehajtási utasítás
 

@@ -7,12 +7,12 @@
 
 - [x] a `main` frissítve, a sorszám (`next-number --under 23` → `23.9`), az ág (2026-10-19)
 - [x] a lista és a `-tasks.md` a kiváltó esetből, a reviewer diffjének, a szempontlistának, a telepítési listának és a `pr-round.py`-nak a mérésével (2026-10-19)
-- [ ] a felvételi commit (`docs: improve-list23.9 — felvétel`)
+- [x] a felvételi commit (`docs: improve-list23.9 — felvétel`)
 
 ## B. Specifikáció
 
 - [x] a kimaradó fájlok köre → (a): a telepített keretfájlok és a `conventions.md` (a Felhasználó, 2026-10-19) — `D1`
-- [ ] `Q1` — a `.alespec-*/` mappák köre
+- [x] `Q1` — a `.alespec-*/` mappák köre → (a): mind kimarad, a `.alespec-hooks/` kivételével (2026-10-19)
 - [ ] `Q2` — a `pr-round.py` kódváltozás-mérése
 - [ ] a validálás (`/asdev-validate-improvement improve-list23.9`)
 
