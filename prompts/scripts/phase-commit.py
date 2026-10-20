@@ -482,6 +482,15 @@ def main():
         if bad:
             return stop(1, ui("pcm_qf_pe1", tasks=bad))
 
+    # 2/b2. A `06` lezárása: a kód a taskok commitjaiban van — a fázis-commit csak a ciklus
+    # mappáját viszi, így egy commitolatlan kódváltozás a `Validálásra kész` mellett kint maradna.
+    if rule == "implement":
+        from framework_files import FrameworkFiles, code_excluded
+        frame = FrameworkFiles(root)
+        left = [p for p in changed_paths(root) if not code_excluded(p, frame)]
+        if left:
+            return stop(1, ui("pcm_implement_code_left", files=", ".join(left[:8]) + (" …" if len(left) > 8 else "")))
+
     # 2/c. A validálás záró kapuja (a sikeres lezárásnál).
     if args.phase in CLOSE_GATE_PHASES and args.result == "pass":
         if not (HERE / "validate-gate-check.py").is_file():

@@ -1,6 +1,6 @@
 # `list24` — A keret tesztje: egyetlen olcsó, claude-os végigfutás a platform-mátrix helyett
 
-> **Állapot:** `Végrehajtás alatt` (2026-10-20) — P1–P5 kész; a második javítási sorozat fut
+> **Állapot:** `Végrehajtás alatt` (2026-10-20) — P1–P5 kész; hat javítási kör után megállva, a záró futás hátra
 > **Branch:** `improve-list24`
 >
 > **A cél** (a Felhasználó, 2026-10-19): *„a 24-es ciklusban a tesztelésen fogunk javítani. A
@@ -560,6 +560,17 @@ Keret-teszt — típus: auto; terv: improvements/improvement-cycles/improve-list
   továbbra is felülírható; a `--append` ága már eddig is védett volt (eltérő kód-ujjlenyomat). Új
   T0-eset `run-tests/failed-round`; a `validate-round` közös blokk (hu, en). A referencia-jegyzék
   elfogadva. `--type auto --level 0` 296 pass; lang-parity (+ `--strict`), docs-tree, product-text zöld.
+- 2026-10-20 — **6. kör, záró futás piros** (`tests/results/20261020T101710Z-e2e`, `62ad448`): T0 296, T1
+  220, T1′ 86 zöld; a végigfutás 14/20, 1,07 USD, 16,1 perc. A `06` a T002–T018 implementációját nem
+  commitolta taskonként, a `phase-commit.py --phase 06` csak a ciklus mappáját vitte, így a
+  `src/textkit/__init__.py` commitolatlanul maradt egy `Validálásra kész` mellett (a futtató tiszta
+  munkafa-ellenőrzése fogta). **Tizenegyedik termékrés, javítva:** a `06` fázis-commitja előtt a
+  script a ciklus kódjának commitolatlan változását méri (`framework_files.code_excluded`: a keret
+  fájljai, a `specs/`, a `docs-generated/` nélkül), és találatnál a fájlok nevével `exit 1`, commit
+  nélkül; a bukott munkaterületen így áll meg. Új T0-eset `phase-commit/implement-code-left`; a `06`
+  skill (hu, en). A referencia-jegyzék elfogadva. `--type auto --level 0` 297, `--level 1` 220 pass;
+  lang-parity (+ `--strict`), docs-tree, product-text zöld. **Megállás a Felhasználó szabálya szerint
+  (a második három kör vége):** a 6. kör javítása élő záró futással még nincs igazolva.
 
 ## 8. Végrehajtási utasítás
 

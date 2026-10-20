@@ -2319,6 +2319,24 @@ def _pcm_table(ctx):
     return done(ctx, problems)
 
 
+def _pcm_implement_code_left(ctx):
+    """A `06` lezárása commitolatlan kódváltozás mellett (a taskok commitjai hiányoznak) nem
+    commitol: `exit 1`, a fájl nevével; a kód commitja után átmegy."""
+    problems = []
+    root, c = _pcm_repo(ctx)
+    (root / "src" / "app.py").write_text("x = 7\n", encoding="utf-8")
+    (root / c / "tasks.md").write_text("# Taskok\n\n- [x] T001 kész\n", encoding="utf-8")
+    head = git(root, "rev-parse", "HEAD").stdout.strip()
+    msg = ("--message", "cycle-01: 06-implement - kész, validálásra kész")
+    r = _pcm(ctx, root, "--phase", "06", "--cycle", c, *msg)
+    if r.returncode != 1 or "src/app.py" not in (r.stdout + r.stderr) or git(root, "rev-parse", "HEAD").stdout.strip() != head:
+        problems.append(f"commitolatlan kód: rc={r.returncode} — {(r.stdout + r.stderr).strip()[-240:]}")
+    git(root, "commit", "-q", "-m", "cycle-01: T001", "src/app.py")
+    r = _pcm(ctx, root, "--phase", "06", "--cycle", c, *msg)
+    if r.returncode != 0 or _subject(root) != msg[1]:
+        problems.append(f"a kód commitja után: rc={r.returncode} — {(r.stdout + r.stderr).strip()[-240:]}")
+    return done(ctx, problems)
+
 def _pcm_outside(ctx):
     problems = []
     root, c = _pcm_repo(ctx)
@@ -4168,6 +4186,7 @@ CASES = [
     ("cycle-open/list-open", _co_list_open),
     ("phase-commit/table", _pcm_table),
     ("phase-commit/close-gate", _pcm_close_gate),
+    ("phase-commit/implement-code-left", _pcm_implement_code_left),
     ("phase-commit/outside-keep", _pcm_outside),
     ("phase-commit/no-vcs", _pcm_no_vcs),
     ("phase-commit/missing-script", _pcm_missing_script),
