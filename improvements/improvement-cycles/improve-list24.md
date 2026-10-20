@@ -549,6 +549,17 @@ Keret-teszt — típus: auto; terv: improvements/improvement-cycles/improve-list
   jegyzék-eltérésnél futásonként 144 telepítést hagy, és a `/tmp` újra megtelt; a küszöb 30 perc. A
   referencia-jegyzék elfogadva. `--type auto --level 0` 295 pass; lang-parity (+ `--strict`),
   docs-tree, product-text zöld.
+- 2026-10-20 — **5. kör, záró futás piros** (`tests/results/20261020T095657Z-e2e`, `d4a94b0`): T0 295, T1
+  220, T1′ 86 zöld; a végigfutás 15/20, 1,19 USD, 13,8 perc. A `07` most a kapukon mind átment (a
+  `phase-commit` záró kapuja zöld), csak a futtató hurok-ellenőrzése bukott: a modell a kör közben
+  maga javította a beültetett hibát, és a teszteket ugyanabba a `round-01` mappába, `--append` nélkül
+  futtatta újra — a `run-tests.py` a bukott `results.json`-t felülírta, a kör egyetlen PASS lett, a
+  bukás és a hurok nyoma eltűnt. **Tizedik termékrés, javítva:** a `run-tests.py` egy `round-NN`
+  mappa bukott `results.json`-ját nem írja felül (`exit 2`, az új kör parancsával: `round-log.py close
+  --result FAIL`, `failure-counter.py`, `round-log.py open`); a nem `round-NN` mappa (a `06`-é)
+  továbbra is felülírható; a `--append` ága már eddig is védett volt (eltérő kód-ujjlenyomat). Új
+  T0-eset `run-tests/failed-round`; a `validate-round` közös blokk (hu, en). A referencia-jegyzék
+  elfogadva. `--type auto --level 0` 296 pass; lang-parity (+ `--strict`), docs-tree, product-text zöld.
 
 ## 8. Végrehajtási utasítás
 

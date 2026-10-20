@@ -1657,6 +1657,18 @@ def main():
                 "code_fingerprint": fingerprint, "code_tree": tree,
                 "results": [], "suggestions": []}, args.repo) is None:
             return 2
+    # Egy validálási kör (`round-NN`) bukott eredménye nem írható felül egy újrafuttatással:
+    # a javítás után ÚJ kör jön (`round-log.py open`) — különben a bukás bizonyítéka és a
+    # javító hurok nyoma (a számláló, a kör-napló) eltűnik, és a kör hamisan egyetlen PASS.
+    if not args.append and not args.dry_run and re.fullmatch(r"round-\d+", round_dir.name):
+        pre_json = Path(args.json) if args.json else round_dir / "results.json"
+        try:
+            prev = json.loads(pre_json.read_text(encoding="utf-8")) if pre_json.is_file() else {}
+        except ValueError:
+            prev = {}
+        if any(e.get("status") == "FAIL" for e in prev.get("results", [])):
+            print(ui("rt_failed_round_overwrite", round_dir=round_dir.as_posix()), file=sys.stderr)
+            return 2
     print(ui("rt_report_phase_dir", phase_dir=phase_dir))
 
     sys.stdout.flush()

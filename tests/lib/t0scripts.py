@@ -1279,6 +1279,30 @@ def _rt_code_fingerprint(ctx):
            problems=problems, label="--append egy új, nem követett fájllal")
     return done(ctx, problems)
 
+def _rt_failed_round(ctx):
+    """Egy validálási kör (`round-NN`) bukott `results.json`-ja nem írható felül egy
+    újrafuttatással: `exit 2`, az új kör parancsával; az új kör mappája (`round-02`) fut;
+    a nem `round-NN` mappa (a `06` futása) felülírható."""
+    row = "| unit | gyors | — | `python3 -c \"import sys; sys.exit(int(open('rc').read()))\"` | — | — | — | lokális | validate |\n"
+    conv = conventions().replace("**Teszt-kategóriák:** unit\n\n", "**Teszt-kategóriák:** unit\n\n" + DT_HEAD + row + "\n")
+    root = project(ctx, conv, cycle="cycle-01-x", files={"src/a.py": "A = 1\n", "rc": "1"})
+    base = "specs/cycle-01-x/test-report"
+    run = lambda rd: script(ctx, "run-tests.py", "conventions.md", "--table-source", "conventions",  # noqa: E731
+                            "--round-dir", rd, cwd=root)
+    problems = []
+    r = run(f"{base}/validate/round-01")
+    if r.returncode == 0:
+        problems.append("a bukó parancs zöld lett")
+    (root / "rc").write_text("0", encoding="utf-8")
+    expect(run(f"{base}/validate/round-01"), 2, "round-log.py open", problems=problems, label="a bukott kör felülírása")
+    expect(run(f"{base}/validate/round-02"), 0, "VERDICT: PASS", problems=problems, label="új kör")
+    (root / "rc").write_text("1", encoding="utf-8")
+    run(f"{base}/implement")
+    (root / "rc").write_text("0", encoding="utf-8")
+    expect(run(f"{base}/implement"), 0, "VERDICT: PASS", problems=problems, label="a 06 mappája")
+    return done(ctx, problems)
+
+
 def _vg_start(ctx, root):
     return script(ctx, "validate-gate-check.py", FR_CYCLE, "--stage", "start", "--folder", "validate",
                   "--conventions", "conventions.md", cwd=root)
@@ -4106,6 +4130,7 @@ CASES = [
     ("pr-round/fresh-after-fix-loop", _fl_fresh),
     ("pr-round/skip-after-fix-loop", _fl_skip),
     ("run-tests/code-fingerprint", _rt_code_fingerprint),
+    ("run-tests/failed-round", _rt_failed_round),
     ("validate-gate-check/revalidate", _vg_revalidate),
     ("phase-close/synchronize-validated", _pcl_sync_validated),
     ("analyze-gate-check/dev-test-local", _dt_plan_gate),
