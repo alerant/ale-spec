@@ -1,6 +1,6 @@
 # `list24` — A keret tesztje: egyetlen olcsó, claude-os végigfutás a platform-mátrix helyett
 
-> **Állapot:** `Végrehajtás alatt` (2026-10-20) — P1–P5 kész; hat javítási kör után megállva, a záró futás hátra
+> **Állapot:** `Végrehajtás alatt` (2026-10-20) — P1–P5 kész; a harmadik javítási sorozat fut
 > **Branch:** `improve-list24`
 >
 > **A cél** (a Felhasználó, 2026-10-19): *„a 24-es ciklusban a tesztelésen fogunk javítani. A
@@ -571,6 +571,19 @@ Keret-teszt — típus: auto; terv: improvements/improvement-cycles/improve-list
   skill (hu, en). A referencia-jegyzék elfogadva. `--type auto --level 0` 297, `--level 1` 220 pass;
   lang-parity (+ `--strict`), docs-tree, product-text zöld. **Megállás a Felhasználó szabálya szerint
   (a második három kör vége):** a 6. kör javítása élő záró futással még nincs igazolva.
+- 2026-10-20 — **A Felhasználó: még három kör.** **7. kör, záró futás piros** (`tests/results/20261020T115628Z-e2e`,
+  `782ac92`): T0 297, T1 220, T1′ 86 zöld; a végigfutás 15/20, 1,44 USD, 32,0 perc. A `07` 15 perc után
+  időtúllépésbe futott: a reviewer subagentet a háttérben indította, és `ScheduleWakeup`-pal 5, majd
+  20 percet várt rá. Előtte a beültetett hibát az `as-implement-fixer` és a javítás előtti pillanatkép
+  nélkül maga javította, így a `round-log.py fix` nem rögzíthette (a kapu a kört helyesen nem engedte
+  PASS-ra); a munkaterületen a záró kapuból végül csak a két kézi ítéletű DoD-pont (`DoD-01`, `DoD-07`)
+  pipája hiányzott. **Javítás:** (a) **a tesztkörnyezet:** a végigfutás hívásai az ütemező-eszközök
+  nélkül futnak (`--disallowedTools ScheduleWakeup,CronCreate,CronDelete,Monitor,RemoteTrigger`) — egy
+  fejetlen, egyszeri hívásban nincs helyük; (b) **tizenkettedik termékrés (útmutatás):** a
+  `round-log.py fix` hibaüzenete (hu, en) a hiányzó pillanatképnél a kiutat is megmondja (a javítás
+  visszavonása, a `--snapshot`, a javító ágens újra), nem csak a hiányzó kapcsolót. A referencia-jegyzék
+  elfogadva (a `lang-keys.json`). `--type auto --level 0` 297 pass; lang-parity (+ `--strict`),
+  docs-tree, product-text zöld.
 
 ## 8. Végrehajtási utasítás
 

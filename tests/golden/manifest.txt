@@ -56,7 +56,7 @@ antigravity-legacy/en-en/isolated	.agents/scripts/failure-counter.py	3112f7d7fe3
 antigravity-legacy/en-en/isolated	.agents/scripts/framework_files.py	c6faf8e1a66f81f5b1529d5dcc6c0a450bee6c5aa20010aaa6c01eb08b14c12a
 antigravity-legacy/en-en/isolated	.agents/scripts/git-preflight.py	a36e570e485dedbe8e15eeaf93a8c8a81641151491e6ea570f36ec4dd1a61aff
 antigravity-legacy/en-en/isolated	.agents/scripts/issues-readme.md	c4ed9dc28a56613e1d7cd51c72bd6d2003ea0a0d2a04f7f723d3cb3a53fcd545
-antigravity-legacy/en-en/isolated	.agents/scripts/lang-keys.json	4666636d09b78805f58011912bb576be39285fe8120d2e8dd05173c77be93398
+antigravity-legacy/en-en/isolated	.agents/scripts/lang-keys.json	25ee62d9a45f71fd70c55af093ad39a9018454ddda9aebef49897484066fd928
 antigravity-legacy/en-en/isolated	.agents/scripts/lang_keys.py	f5fecd33e6f2d08b15febfd4f217e904c74155ad009508d4d04d98766b6880e4
 antigravity-legacy/en-en/isolated	.agents/scripts/list-format-check.py	f3c85a79718d8fe0b919f409700135ad48ddb55b92a109de2f579a3e9cb84737
 antigravity-legacy/en-en/isolated	.agents/scripts/local-tls.py	99d957f0d5121a3be06e00c487ff1ae80c426dae85267faa9add13f940cab46e
@@ -198,7 +198,7 @@ antigravity-legacy/en-hu/isolated	.agents/scripts/failure-counter.py	3112f7d7fe3
 antigravity-legacy/en-hu/isolated	.agents/scripts/framework_files.py	c6faf8e1a66f81f5b1529d5dcc6c0a450bee6c5aa20010aaa6c01eb08b14c12a
 antigravity-legacy/en-hu/isolated	.agents/scripts/git-preflight.py	a36e570e485dedbe8e15eeaf93a8c8a81641151491e6ea570f36ec4dd1a61aff
 antigravity-legacy/en-hu/isolated	.agents/scripts/issues-readme.md	87230870e5c1125829464e1b62f7db80b6d4eb1c2eb61bf86d74251cdf65f8aa
-antigravity-legacy/en-hu/isolated	.agents/scripts/lang-keys.json	18ce5d750e08df27b3e13a899c5f311b239ac44b20a8909f8b2a0924fcf9d817
+antigravity-legacy/en-hu/isolated	.agents/scripts/lang-keys.json	6045d5ec1aec53f78b5cf35cab595295f77e03302919967fb5b38097720ed521
 antigravity-legacy/en-hu/isolated	.agents/scripts/lang_keys.py	f5fecd33e6f2d08b15febfd4f217e904c74155ad009508d4d04d98766b6880e4
 antigravity-legacy/en-hu/isolated	.agents/scripts/list-format-check.py	f3c85a79718d8fe0b919f409700135ad48ddb55b92a109de2f579a3e9cb84737
 antigravity-legacy/en-hu/isolated	.agents/scripts/local-tls.py	99d957f0d5121a3be06e00c487ff1ae80c426dae85267faa9add13f940cab46e
@@ -340,7 +340,7 @@ antigravity-legacy/hu-en/isolated	.agents/scripts/failure-counter.py	3112f7d7fe3
 antigravity-legacy/hu-en/isolated	.agents/scripts/framework_files.py	c6faf8e1a66f81f5b1529d5dcc6c0a450bee6c5aa20010aaa6c01eb08b14c12a
 antigravity-legacy/hu-en/isolated	.agents/scripts/git-preflight.py	a36e570e485dedbe8e15eeaf93a8c8a81641151491e6ea570f36ec4dd1a61aff
 antigravity-legacy/hu-en/isolated	.agents/scripts/issues-readme.md	c4ed9dc28a56613e1d7cd51c72bd6d2003ea0a0d2a04f7f723d3cb3a53fcd545
-antigravity-legacy/hu-en/isolated	.agents/scripts/lang-keys.json	4666636d09b78805f58011912bb576be39285fe8120d2e8dd05173c77be93398
+antigravity-legacy/hu-en/isolated	.agents/scripts/lang-keys.json	25ee62d9a45f71fd70c55af093ad39a9018454ddda9aebef49897484066fd928
 antigravity-legacy/hu-en/isolated	.agents/scripts/lang_keys.py	f5fecd33e6f2d08b15febfd4f217e904c74155ad009508d4d04d98766b6880e4
 antigravity-legacy/hu-en/isolated	.agents/scripts/list-format-check.py	f3c85a79718d8fe0b919f409700135ad48ddb55b92a109de2f579a3e9cb84737
 antigravity-legacy/hu-en/isolated	.agents/scripts/local-tls.py	99d957f0d5121a3be06e00c487ff1ae80c426dae85267faa9add13f940cab46e
@@ -482,7 +482,7 @@ antigravity-legacy/hu-hu/isolated	.agents/scripts/failure-counter.py	3112f7d7fe3
 antigravity-legacy/hu-hu/isolated	.agents/scripts/framework_files.py	c6faf8e1a66f81f5b1529d5dcc6c0a450bee6c5aa20010aaa6c01eb08b14c12a
 antigravity-legacy/hu-hu/isolated	.agents/scripts/git-preflight.py	a36e570e485dedbe8e15eeaf93a8c8a81641151491e6ea570f36ec4dd1a61aff
 antigravity-legacy/hu-hu/isolated	.agents/scripts/issues-readme.md	87230870e5c1125829464e1b62f7db80b6d4eb1c2eb61bf86d74251cdf65f8aa
-antigravity-legacy/hu-hu/isolated	.agents/scripts/lang-keys.json	18ce5d750e08df27b3e13a899c5f311b239ac44b20a8909f8b2a0924fcf9d817
+antigravity-legacy/hu-hu/isolated	.agents/scripts/lang-keys.json	6045d5ec1aec53f78b5cf35cab595295f77e03302919967fb5b38097720ed521
 antigravity-legacy/hu-hu/isolated	.agents/scripts/lang_keys.py	f5fecd33e6f2d08b15febfd4f217e904c74155ad009508d4d04d98766b6880e4
 antigravity-legacy/hu-hu/isolated	.agents/scripts/list-format-check.py	f3c85a79718d8fe0b919f409700135ad48ddb55b92a109de2f579a3e9cb84737
 antigravity-legacy/hu-hu/isolated	.agents/scripts/local-tls.py	99d957f0d5121a3be06e00c487ff1ae80c426dae85267faa9add13f940cab46e
@@ -624,7 +624,7 @@ antigravity/en-en/isolated	.agents/scripts/failure-counter.py	3112f7d7fe3027c8d2
 antigravity/en-en/isolated	.agents/scripts/framework_files.py	c6faf8e1a66f81f5b1529d5dcc6c0a450bee6c5aa20010aaa6c01eb08b14c12a
 antigravity/en-en/isolated	.agents/scripts/git-preflight.py	a36e570e485dedbe8e15eeaf93a8c8a81641151491e6ea570f36ec4dd1a61aff
 antigravity/en-en/isolated	.agents/scripts/issues-readme.md	c4ed9dc28a56613e1d7cd51c72bd6d2003ea0a0d2a04f7f723d3cb3a53fcd545
-antigravity/en-en/isolated	.agents/scripts/lang-keys.json	4666636d09b78805f58011912bb576be39285fe8120d2e8dd05173c77be93398
+antigravity/en-en/isolated	.agents/scripts/lang-keys.json	25ee62d9a45f71fd70c55af093ad39a9018454ddda9aebef49897484066fd928
 antigravity/en-en/isolated	.agents/scripts/lang_keys.py	f5fecd33e6f2d08b15febfd4f217e904c74155ad009508d4d04d98766b6880e4
 antigravity/en-en/isolated	.agents/scripts/list-format-check.py	f3c85a79718d8fe0b919f409700135ad48ddb55b92a109de2f579a3e9cb84737
 antigravity/en-en/isolated	.agents/scripts/local-tls.py	99d957f0d5121a3be06e00c487ff1ae80c426dae85267faa9add13f940cab46e
@@ -766,7 +766,7 @@ antigravity/en-hu/isolated	.agents/scripts/failure-counter.py	3112f7d7fe3027c8d2
 antigravity/en-hu/isolated	.agents/scripts/framework_files.py	c6faf8e1a66f81f5b1529d5dcc6c0a450bee6c5aa20010aaa6c01eb08b14c12a
 antigravity/en-hu/isolated	.agents/scripts/git-preflight.py	a36e570e485dedbe8e15eeaf93a8c8a81641151491e6ea570f36ec4dd1a61aff
 antigravity/en-hu/isolated	.agents/scripts/issues-readme.md	87230870e5c1125829464e1b62f7db80b6d4eb1c2eb61bf86d74251cdf65f8aa
-antigravity/en-hu/isolated	.agents/scripts/lang-keys.json	18ce5d750e08df27b3e13a899c5f311b239ac44b20a8909f8b2a0924fcf9d817
+antigravity/en-hu/isolated	.agents/scripts/lang-keys.json	6045d5ec1aec53f78b5cf35cab595295f77e03302919967fb5b38097720ed521
 antigravity/en-hu/isolated	.agents/scripts/lang_keys.py	f5fecd33e6f2d08b15febfd4f217e904c74155ad009508d4d04d98766b6880e4
 antigravity/en-hu/isolated	.agents/scripts/list-format-check.py	f3c85a79718d8fe0b919f409700135ad48ddb55b92a109de2f579a3e9cb84737
 antigravity/en-hu/isolated	.agents/scripts/local-tls.py	99d957f0d5121a3be06e00c487ff1ae80c426dae85267faa9add13f940cab46e
@@ -908,7 +908,7 @@ antigravity/hu-en/isolated	.agents/scripts/failure-counter.py	3112f7d7fe3027c8d2
 antigravity/hu-en/isolated	.agents/scripts/framework_files.py	c6faf8e1a66f81f5b1529d5dcc6c0a450bee6c5aa20010aaa6c01eb08b14c12a
 antigravity/hu-en/isolated	.agents/scripts/git-preflight.py	a36e570e485dedbe8e15eeaf93a8c8a81641151491e6ea570f36ec4dd1a61aff
 antigravity/hu-en/isolated	.agents/scripts/issues-readme.md	c4ed9dc28a56613e1d7cd51c72bd6d2003ea0a0d2a04f7f723d3cb3a53fcd545
-antigravity/hu-en/isolated	.agents/scripts/lang-keys.json	4666636d09b78805f58011912bb576be39285fe8120d2e8dd05173c77be93398
+antigravity/hu-en/isolated	.agents/scripts/lang-keys.json	25ee62d9a45f71fd70c55af093ad39a9018454ddda9aebef49897484066fd928
 antigravity/hu-en/isolated	.agents/scripts/lang_keys.py	f5fecd33e6f2d08b15febfd4f217e904c74155ad009508d4d04d98766b6880e4
 antigravity/hu-en/isolated	.agents/scripts/list-format-check.py	f3c85a79718d8fe0b919f409700135ad48ddb55b92a109de2f579a3e9cb84737
 antigravity/hu-en/isolated	.agents/scripts/local-tls.py	99d957f0d5121a3be06e00c487ff1ae80c426dae85267faa9add13f940cab46e
@@ -1050,7 +1050,7 @@ antigravity/hu-hu/isolated	.agents/scripts/failure-counter.py	3112f7d7fe3027c8d2
 antigravity/hu-hu/isolated	.agents/scripts/framework_files.py	c6faf8e1a66f81f5b1529d5dcc6c0a450bee6c5aa20010aaa6c01eb08b14c12a
 antigravity/hu-hu/isolated	.agents/scripts/git-preflight.py	a36e570e485dedbe8e15eeaf93a8c8a81641151491e6ea570f36ec4dd1a61aff
 antigravity/hu-hu/isolated	.agents/scripts/issues-readme.md	87230870e5c1125829464e1b62f7db80b6d4eb1c2eb61bf86d74251cdf65f8aa
-antigravity/hu-hu/isolated	.agents/scripts/lang-keys.json	18ce5d750e08df27b3e13a899c5f311b239ac44b20a8909f8b2a0924fcf9d817
+antigravity/hu-hu/isolated	.agents/scripts/lang-keys.json	6045d5ec1aec53f78b5cf35cab595295f77e03302919967fb5b38097720ed521
 antigravity/hu-hu/isolated	.agents/scripts/lang_keys.py	f5fecd33e6f2d08b15febfd4f217e904c74155ad009508d4d04d98766b6880e4
 antigravity/hu-hu/isolated	.agents/scripts/list-format-check.py	f3c85a79718d8fe0b919f409700135ad48ddb55b92a109de2f579a3e9cb84737
 antigravity/hu-hu/isolated	.agents/scripts/local-tls.py	99d957f0d5121a3be06e00c487ff1ae80c426dae85267faa9add13f940cab46e
@@ -1221,7 +1221,7 @@ claude/en-en/isolated	.claude/scripts/failure-counter.py	3112f7d7fe3027c8d214de9
 claude/en-en/isolated	.claude/scripts/framework_files.py	c6faf8e1a66f81f5b1529d5dcc6c0a450bee6c5aa20010aaa6c01eb08b14c12a
 claude/en-en/isolated	.claude/scripts/git-preflight.py	a36e570e485dedbe8e15eeaf93a8c8a81641151491e6ea570f36ec4dd1a61aff
 claude/en-en/isolated	.claude/scripts/issues-readme.md	c4ed9dc28a56613e1d7cd51c72bd6d2003ea0a0d2a04f7f723d3cb3a53fcd545
-claude/en-en/isolated	.claude/scripts/lang-keys.json	4666636d09b78805f58011912bb576be39285fe8120d2e8dd05173c77be93398
+claude/en-en/isolated	.claude/scripts/lang-keys.json	25ee62d9a45f71fd70c55af093ad39a9018454ddda9aebef49897484066fd928
 claude/en-en/isolated	.claude/scripts/lang_keys.py	f5fecd33e6f2d08b15febfd4f217e904c74155ad009508d4d04d98766b6880e4
 claude/en-en/isolated	.claude/scripts/list-format-check.py	f3c85a79718d8fe0b919f409700135ad48ddb55b92a109de2f579a3e9cb84737
 claude/en-en/isolated	.claude/scripts/local-tls.py	99d957f0d5121a3be06e00c487ff1ae80c426dae85267faa9add13f940cab46e
@@ -1364,7 +1364,7 @@ claude/en-hu/isolated	.claude/scripts/failure-counter.py	3112f7d7fe3027c8d214de9
 claude/en-hu/isolated	.claude/scripts/framework_files.py	c6faf8e1a66f81f5b1529d5dcc6c0a450bee6c5aa20010aaa6c01eb08b14c12a
 claude/en-hu/isolated	.claude/scripts/git-preflight.py	a36e570e485dedbe8e15eeaf93a8c8a81641151491e6ea570f36ec4dd1a61aff
 claude/en-hu/isolated	.claude/scripts/issues-readme.md	87230870e5c1125829464e1b62f7db80b6d4eb1c2eb61bf86d74251cdf65f8aa
-claude/en-hu/isolated	.claude/scripts/lang-keys.json	18ce5d750e08df27b3e13a899c5f311b239ac44b20a8909f8b2a0924fcf9d817
+claude/en-hu/isolated	.claude/scripts/lang-keys.json	6045d5ec1aec53f78b5cf35cab595295f77e03302919967fb5b38097720ed521
 claude/en-hu/isolated	.claude/scripts/lang_keys.py	f5fecd33e6f2d08b15febfd4f217e904c74155ad009508d4d04d98766b6880e4
 claude/en-hu/isolated	.claude/scripts/list-format-check.py	f3c85a79718d8fe0b919f409700135ad48ddb55b92a109de2f579a3e9cb84737
 claude/en-hu/isolated	.claude/scripts/local-tls.py	99d957f0d5121a3be06e00c487ff1ae80c426dae85267faa9add13f940cab46e
@@ -1507,7 +1507,7 @@ claude/hu-en/isolated	.claude/scripts/failure-counter.py	3112f7d7fe3027c8d214de9
 claude/hu-en/isolated	.claude/scripts/framework_files.py	c6faf8e1a66f81f5b1529d5dcc6c0a450bee6c5aa20010aaa6c01eb08b14c12a
 claude/hu-en/isolated	.claude/scripts/git-preflight.py	a36e570e485dedbe8e15eeaf93a8c8a81641151491e6ea570f36ec4dd1a61aff
 claude/hu-en/isolated	.claude/scripts/issues-readme.md	c4ed9dc28a56613e1d7cd51c72bd6d2003ea0a0d2a04f7f723d3cb3a53fcd545
-claude/hu-en/isolated	.claude/scripts/lang-keys.json	4666636d09b78805f58011912bb576be39285fe8120d2e8dd05173c77be93398
+claude/hu-en/isolated	.claude/scripts/lang-keys.json	25ee62d9a45f71fd70c55af093ad39a9018454ddda9aebef49897484066fd928
 claude/hu-en/isolated	.claude/scripts/lang_keys.py	f5fecd33e6f2d08b15febfd4f217e904c74155ad009508d4d04d98766b6880e4
 claude/hu-en/isolated	.claude/scripts/list-format-check.py	f3c85a79718d8fe0b919f409700135ad48ddb55b92a109de2f579a3e9cb84737
 claude/hu-en/isolated	.claude/scripts/local-tls.py	99d957f0d5121a3be06e00c487ff1ae80c426dae85267faa9add13f940cab46e
@@ -1650,7 +1650,7 @@ claude/hu-hu/isolated	.claude/scripts/failure-counter.py	3112f7d7fe3027c8d214de9
 claude/hu-hu/isolated	.claude/scripts/framework_files.py	c6faf8e1a66f81f5b1529d5dcc6c0a450bee6c5aa20010aaa6c01eb08b14c12a
 claude/hu-hu/isolated	.claude/scripts/git-preflight.py	a36e570e485dedbe8e15eeaf93a8c8a81641151491e6ea570f36ec4dd1a61aff
 claude/hu-hu/isolated	.claude/scripts/issues-readme.md	87230870e5c1125829464e1b62f7db80b6d4eb1c2eb61bf86d74251cdf65f8aa
-claude/hu-hu/isolated	.claude/scripts/lang-keys.json	18ce5d750e08df27b3e13a899c5f311b239ac44b20a8909f8b2a0924fcf9d817
+claude/hu-hu/isolated	.claude/scripts/lang-keys.json	6045d5ec1aec53f78b5cf35cab595295f77e03302919967fb5b38097720ed521
 claude/hu-hu/isolated	.claude/scripts/lang_keys.py	f5fecd33e6f2d08b15febfd4f217e904c74155ad009508d4d04d98766b6880e4
 claude/hu-hu/isolated	.claude/scripts/list-format-check.py	f3c85a79718d8fe0b919f409700135ad48ddb55b92a109de2f579a3e9cb84737
 claude/hu-hu/isolated	.claude/scripts/local-tls.py	99d957f0d5121a3be06e00c487ff1ae80c426dae85267faa9add13f940cab46e
@@ -1819,7 +1819,7 @@ codex/en-en/isolated	.codex/scripts/failure-counter.py	3112f7d7fe3027c8d214de917
 codex/en-en/isolated	.codex/scripts/framework_files.py	c6faf8e1a66f81f5b1529d5dcc6c0a450bee6c5aa20010aaa6c01eb08b14c12a
 codex/en-en/isolated	.codex/scripts/git-preflight.py	a36e570e485dedbe8e15eeaf93a8c8a81641151491e6ea570f36ec4dd1a61aff
 codex/en-en/isolated	.codex/scripts/issues-readme.md	c4ed9dc28a56613e1d7cd51c72bd6d2003ea0a0d2a04f7f723d3cb3a53fcd545
-codex/en-en/isolated	.codex/scripts/lang-keys.json	4666636d09b78805f58011912bb576be39285fe8120d2e8dd05173c77be93398
+codex/en-en/isolated	.codex/scripts/lang-keys.json	25ee62d9a45f71fd70c55af093ad39a9018454ddda9aebef49897484066fd928
 codex/en-en/isolated	.codex/scripts/lang_keys.py	f5fecd33e6f2d08b15febfd4f217e904c74155ad009508d4d04d98766b6880e4
 codex/en-en/isolated	.codex/scripts/list-format-check.py	f3c85a79718d8fe0b919f409700135ad48ddb55b92a109de2f579a3e9cb84737
 codex/en-en/isolated	.codex/scripts/local-tls.py	99d957f0d5121a3be06e00c487ff1ae80c426dae85267faa9add13f940cab46e
@@ -1961,7 +1961,7 @@ codex/en-hu/isolated	.codex/scripts/failure-counter.py	3112f7d7fe3027c8d214de917
 codex/en-hu/isolated	.codex/scripts/framework_files.py	c6faf8e1a66f81f5b1529d5dcc6c0a450bee6c5aa20010aaa6c01eb08b14c12a
 codex/en-hu/isolated	.codex/scripts/git-preflight.py	a36e570e485dedbe8e15eeaf93a8c8a81641151491e6ea570f36ec4dd1a61aff
 codex/en-hu/isolated	.codex/scripts/issues-readme.md	87230870e5c1125829464e1b62f7db80b6d4eb1c2eb61bf86d74251cdf65f8aa
-codex/en-hu/isolated	.codex/scripts/lang-keys.json	18ce5d750e08df27b3e13a899c5f311b239ac44b20a8909f8b2a0924fcf9d817
+codex/en-hu/isolated	.codex/scripts/lang-keys.json	6045d5ec1aec53f78b5cf35cab595295f77e03302919967fb5b38097720ed521
 codex/en-hu/isolated	.codex/scripts/lang_keys.py	f5fecd33e6f2d08b15febfd4f217e904c74155ad009508d4d04d98766b6880e4
 codex/en-hu/isolated	.codex/scripts/list-format-check.py	f3c85a79718d8fe0b919f409700135ad48ddb55b92a109de2f579a3e9cb84737
 codex/en-hu/isolated	.codex/scripts/local-tls.py	99d957f0d5121a3be06e00c487ff1ae80c426dae85267faa9add13f940cab46e
@@ -2103,7 +2103,7 @@ codex/hu-en/isolated	.codex/scripts/failure-counter.py	3112f7d7fe3027c8d214de917
 codex/hu-en/isolated	.codex/scripts/framework_files.py	c6faf8e1a66f81f5b1529d5dcc6c0a450bee6c5aa20010aaa6c01eb08b14c12a
 codex/hu-en/isolated	.codex/scripts/git-preflight.py	a36e570e485dedbe8e15eeaf93a8c8a81641151491e6ea570f36ec4dd1a61aff
 codex/hu-en/isolated	.codex/scripts/issues-readme.md	c4ed9dc28a56613e1d7cd51c72bd6d2003ea0a0d2a04f7f723d3cb3a53fcd545
-codex/hu-en/isolated	.codex/scripts/lang-keys.json	4666636d09b78805f58011912bb576be39285fe8120d2e8dd05173c77be93398
+codex/hu-en/isolated	.codex/scripts/lang-keys.json	25ee62d9a45f71fd70c55af093ad39a9018454ddda9aebef49897484066fd928
 codex/hu-en/isolated	.codex/scripts/lang_keys.py	f5fecd33e6f2d08b15febfd4f217e904c74155ad009508d4d04d98766b6880e4
 codex/hu-en/isolated	.codex/scripts/list-format-check.py	f3c85a79718d8fe0b919f409700135ad48ddb55b92a109de2f579a3e9cb84737
 codex/hu-en/isolated	.codex/scripts/local-tls.py	99d957f0d5121a3be06e00c487ff1ae80c426dae85267faa9add13f940cab46e
@@ -2245,7 +2245,7 @@ codex/hu-hu/isolated	.codex/scripts/failure-counter.py	3112f7d7fe3027c8d214de917
 codex/hu-hu/isolated	.codex/scripts/framework_files.py	c6faf8e1a66f81f5b1529d5dcc6c0a450bee6c5aa20010aaa6c01eb08b14c12a
 codex/hu-hu/isolated	.codex/scripts/git-preflight.py	a36e570e485dedbe8e15eeaf93a8c8a81641151491e6ea570f36ec4dd1a61aff
 codex/hu-hu/isolated	.codex/scripts/issues-readme.md	87230870e5c1125829464e1b62f7db80b6d4eb1c2eb61bf86d74251cdf65f8aa
-codex/hu-hu/isolated	.codex/scripts/lang-keys.json	18ce5d750e08df27b3e13a899c5f311b239ac44b20a8909f8b2a0924fcf9d817
+codex/hu-hu/isolated	.codex/scripts/lang-keys.json	6045d5ec1aec53f78b5cf35cab595295f77e03302919967fb5b38097720ed521
 codex/hu-hu/isolated	.codex/scripts/lang_keys.py	f5fecd33e6f2d08b15febfd4f217e904c74155ad009508d4d04d98766b6880e4
 codex/hu-hu/isolated	.codex/scripts/list-format-check.py	f3c85a79718d8fe0b919f409700135ad48ddb55b92a109de2f579a3e9cb84737
 codex/hu-hu/isolated	.codex/scripts/local-tls.py	99d957f0d5121a3be06e00c487ff1ae80c426dae85267faa9add13f940cab46e
@@ -2362,7 +2362,7 @@ copilot/en-en/isolated	.github/scripts/failure-counter.py	3112f7d7fe3027c8d214de
 copilot/en-en/isolated	.github/scripts/framework_files.py	c6faf8e1a66f81f5b1529d5dcc6c0a450bee6c5aa20010aaa6c01eb08b14c12a
 copilot/en-en/isolated	.github/scripts/git-preflight.py	a36e570e485dedbe8e15eeaf93a8c8a81641151491e6ea570f36ec4dd1a61aff
 copilot/en-en/isolated	.github/scripts/issues-readme.md	c4ed9dc28a56613e1d7cd51c72bd6d2003ea0a0d2a04f7f723d3cb3a53fcd545
-copilot/en-en/isolated	.github/scripts/lang-keys.json	4666636d09b78805f58011912bb576be39285fe8120d2e8dd05173c77be93398
+copilot/en-en/isolated	.github/scripts/lang-keys.json	25ee62d9a45f71fd70c55af093ad39a9018454ddda9aebef49897484066fd928
 copilot/en-en/isolated	.github/scripts/lang_keys.py	f5fecd33e6f2d08b15febfd4f217e904c74155ad009508d4d04d98766b6880e4
 copilot/en-en/isolated	.github/scripts/list-format-check.py	f3c85a79718d8fe0b919f409700135ad48ddb55b92a109de2f579a3e9cb84737
 copilot/en-en/isolated	.github/scripts/local-tls.py	99d957f0d5121a3be06e00c487ff1ae80c426dae85267faa9add13f940cab46e
@@ -2506,7 +2506,7 @@ copilot/en-hu/isolated	.github/scripts/failure-counter.py	3112f7d7fe3027c8d214de
 copilot/en-hu/isolated	.github/scripts/framework_files.py	c6faf8e1a66f81f5b1529d5dcc6c0a450bee6c5aa20010aaa6c01eb08b14c12a
 copilot/en-hu/isolated	.github/scripts/git-preflight.py	a36e570e485dedbe8e15eeaf93a8c8a81641151491e6ea570f36ec4dd1a61aff
 copilot/en-hu/isolated	.github/scripts/issues-readme.md	87230870e5c1125829464e1b62f7db80b6d4eb1c2eb61bf86d74251cdf65f8aa
-copilot/en-hu/isolated	.github/scripts/lang-keys.json	18ce5d750e08df27b3e13a899c5f311b239ac44b20a8909f8b2a0924fcf9d817
+copilot/en-hu/isolated	.github/scripts/lang-keys.json	6045d5ec1aec53f78b5cf35cab595295f77e03302919967fb5b38097720ed521
 copilot/en-hu/isolated	.github/scripts/lang_keys.py	f5fecd33e6f2d08b15febfd4f217e904c74155ad009508d4d04d98766b6880e4
 copilot/en-hu/isolated	.github/scripts/list-format-check.py	f3c85a79718d8fe0b919f409700135ad48ddb55b92a109de2f579a3e9cb84737
 copilot/en-hu/isolated	.github/scripts/local-tls.py	99d957f0d5121a3be06e00c487ff1ae80c426dae85267faa9add13f940cab46e
@@ -2650,7 +2650,7 @@ copilot/hu-en/isolated	.github/scripts/failure-counter.py	3112f7d7fe3027c8d214de
 copilot/hu-en/isolated	.github/scripts/framework_files.py	c6faf8e1a66f81f5b1529d5dcc6c0a450bee6c5aa20010aaa6c01eb08b14c12a
 copilot/hu-en/isolated	.github/scripts/git-preflight.py	a36e570e485dedbe8e15eeaf93a8c8a81641151491e6ea570f36ec4dd1a61aff
 copilot/hu-en/isolated	.github/scripts/issues-readme.md	c4ed9dc28a56613e1d7cd51c72bd6d2003ea0a0d2a04f7f723d3cb3a53fcd545
-copilot/hu-en/isolated	.github/scripts/lang-keys.json	4666636d09b78805f58011912bb576be39285fe8120d2e8dd05173c77be93398
+copilot/hu-en/isolated	.github/scripts/lang-keys.json	25ee62d9a45f71fd70c55af093ad39a9018454ddda9aebef49897484066fd928
 copilot/hu-en/isolated	.github/scripts/lang_keys.py	f5fecd33e6f2d08b15febfd4f217e904c74155ad009508d4d04d98766b6880e4
 copilot/hu-en/isolated	.github/scripts/list-format-check.py	f3c85a79718d8fe0b919f409700135ad48ddb55b92a109de2f579a3e9cb84737
 copilot/hu-en/isolated	.github/scripts/local-tls.py	99d957f0d5121a3be06e00c487ff1ae80c426dae85267faa9add13f940cab46e
@@ -2794,7 +2794,7 @@ copilot/hu-hu/isolated	.github/scripts/failure-counter.py	3112f7d7fe3027c8d214de
 copilot/hu-hu/isolated	.github/scripts/framework_files.py	c6faf8e1a66f81f5b1529d5dcc6c0a450bee6c5aa20010aaa6c01eb08b14c12a
 copilot/hu-hu/isolated	.github/scripts/git-preflight.py	a36e570e485dedbe8e15eeaf93a8c8a81641151491e6ea570f36ec4dd1a61aff
 copilot/hu-hu/isolated	.github/scripts/issues-readme.md	87230870e5c1125829464e1b62f7db80b6d4eb1c2eb61bf86d74251cdf65f8aa
-copilot/hu-hu/isolated	.github/scripts/lang-keys.json	18ce5d750e08df27b3e13a899c5f311b239ac44b20a8909f8b2a0924fcf9d817
+copilot/hu-hu/isolated	.github/scripts/lang-keys.json	6045d5ec1aec53f78b5cf35cab595295f77e03302919967fb5b38097720ed521
 copilot/hu-hu/isolated	.github/scripts/lang_keys.py	f5fecd33e6f2d08b15febfd4f217e904c74155ad009508d4d04d98766b6880e4
 copilot/hu-hu/isolated	.github/scripts/list-format-check.py	f3c85a79718d8fe0b919f409700135ad48ddb55b92a109de2f579a3e9cb84737
 copilot/hu-hu/isolated	.github/scripts/local-tls.py	99d957f0d5121a3be06e00c487ff1ae80c426dae85267faa9add13f940cab46e
@@ -2937,7 +2937,7 @@ cursor/en-en/isolated	.cursor/scripts/failure-counter.py	3112f7d7fe3027c8d214de9
 cursor/en-en/isolated	.cursor/scripts/framework_files.py	c6faf8e1a66f81f5b1529d5dcc6c0a450bee6c5aa20010aaa6c01eb08b14c12a
 cursor/en-en/isolated	.cursor/scripts/git-preflight.py	a36e570e485dedbe8e15eeaf93a8c8a81641151491e6ea570f36ec4dd1a61aff
 cursor/en-en/isolated	.cursor/scripts/issues-readme.md	c4ed9dc28a56613e1d7cd51c72bd6d2003ea0a0d2a04f7f723d3cb3a53fcd545
-cursor/en-en/isolated	.cursor/scripts/lang-keys.json	4666636d09b78805f58011912bb576be39285fe8120d2e8dd05173c77be93398
+cursor/en-en/isolated	.cursor/scripts/lang-keys.json	25ee62d9a45f71fd70c55af093ad39a9018454ddda9aebef49897484066fd928
 cursor/en-en/isolated	.cursor/scripts/lang_keys.py	f5fecd33e6f2d08b15febfd4f217e904c74155ad009508d4d04d98766b6880e4
 cursor/en-en/isolated	.cursor/scripts/list-format-check.py	f3c85a79718d8fe0b919f409700135ad48ddb55b92a109de2f579a3e9cb84737
 cursor/en-en/isolated	.cursor/scripts/local-tls.py	99d957f0d5121a3be06e00c487ff1ae80c426dae85267faa9add13f940cab46e
@@ -3079,7 +3079,7 @@ cursor/en-hu/isolated	.cursor/scripts/failure-counter.py	3112f7d7fe3027c8d214de9
 cursor/en-hu/isolated	.cursor/scripts/framework_files.py	c6faf8e1a66f81f5b1529d5dcc6c0a450bee6c5aa20010aaa6c01eb08b14c12a
 cursor/en-hu/isolated	.cursor/scripts/git-preflight.py	a36e570e485dedbe8e15eeaf93a8c8a81641151491e6ea570f36ec4dd1a61aff
 cursor/en-hu/isolated	.cursor/scripts/issues-readme.md	87230870e5c1125829464e1b62f7db80b6d4eb1c2eb61bf86d74251cdf65f8aa
-cursor/en-hu/isolated	.cursor/scripts/lang-keys.json	18ce5d750e08df27b3e13a899c5f311b239ac44b20a8909f8b2a0924fcf9d817
+cursor/en-hu/isolated	.cursor/scripts/lang-keys.json	6045d5ec1aec53f78b5cf35cab595295f77e03302919967fb5b38097720ed521
 cursor/en-hu/isolated	.cursor/scripts/lang_keys.py	f5fecd33e6f2d08b15febfd4f217e904c74155ad009508d4d04d98766b6880e4
 cursor/en-hu/isolated	.cursor/scripts/list-format-check.py	f3c85a79718d8fe0b919f409700135ad48ddb55b92a109de2f579a3e9cb84737
 cursor/en-hu/isolated	.cursor/scripts/local-tls.py	99d957f0d5121a3be06e00c487ff1ae80c426dae85267faa9add13f940cab46e
@@ -3221,7 +3221,7 @@ cursor/hu-en/isolated	.cursor/scripts/failure-counter.py	3112f7d7fe3027c8d214de9
 cursor/hu-en/isolated	.cursor/scripts/framework_files.py	c6faf8e1a66f81f5b1529d5dcc6c0a450bee6c5aa20010aaa6c01eb08b14c12a
 cursor/hu-en/isolated	.cursor/scripts/git-preflight.py	a36e570e485dedbe8e15eeaf93a8c8a81641151491e6ea570f36ec4dd1a61aff
 cursor/hu-en/isolated	.cursor/scripts/issues-readme.md	c4ed9dc28a56613e1d7cd51c72bd6d2003ea0a0d2a04f7f723d3cb3a53fcd545
-cursor/hu-en/isolated	.cursor/scripts/lang-keys.json	4666636d09b78805f58011912bb576be39285fe8120d2e8dd05173c77be93398
+cursor/hu-en/isolated	.cursor/scripts/lang-keys.json	25ee62d9a45f71fd70c55af093ad39a9018454ddda9aebef49897484066fd928
 cursor/hu-en/isolated	.cursor/scripts/lang_keys.py	f5fecd33e6f2d08b15febfd4f217e904c74155ad009508d4d04d98766b6880e4
 cursor/hu-en/isolated	.cursor/scripts/list-format-check.py	f3c85a79718d8fe0b919f409700135ad48ddb55b92a109de2f579a3e9cb84737
 cursor/hu-en/isolated	.cursor/scripts/local-tls.py	99d957f0d5121a3be06e00c487ff1ae80c426dae85267faa9add13f940cab46e
@@ -3363,7 +3363,7 @@ cursor/hu-hu/isolated	.cursor/scripts/failure-counter.py	3112f7d7fe3027c8d214de9
 cursor/hu-hu/isolated	.cursor/scripts/framework_files.py	c6faf8e1a66f81f5b1529d5dcc6c0a450bee6c5aa20010aaa6c01eb08b14c12a
 cursor/hu-hu/isolated	.cursor/scripts/git-preflight.py	a36e570e485dedbe8e15eeaf93a8c8a81641151491e6ea570f36ec4dd1a61aff
 cursor/hu-hu/isolated	.cursor/scripts/issues-readme.md	87230870e5c1125829464e1b62f7db80b6d4eb1c2eb61bf86d74251cdf65f8aa
-cursor/hu-hu/isolated	.cursor/scripts/lang-keys.json	18ce5d750e08df27b3e13a899c5f311b239ac44b20a8909f8b2a0924fcf9d817
+cursor/hu-hu/isolated	.cursor/scripts/lang-keys.json	6045d5ec1aec53f78b5cf35cab595295f77e03302919967fb5b38097720ed521
 cursor/hu-hu/isolated	.cursor/scripts/lang_keys.py	f5fecd33e6f2d08b15febfd4f217e904c74155ad009508d4d04d98766b6880e4
 cursor/hu-hu/isolated	.cursor/scripts/list-format-check.py	f3c85a79718d8fe0b919f409700135ad48ddb55b92a109de2f579a3e9cb84737
 cursor/hu-hu/isolated	.cursor/scripts/local-tls.py	99d957f0d5121a3be06e00c487ff1ae80c426dae85267faa9add13f940cab46e

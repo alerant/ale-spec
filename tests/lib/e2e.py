@@ -435,9 +435,15 @@ def build_prompt(step, lang, meta):
     return "\n\n".join(p for p in (head, PREAMBLE[lang], answers_text(step.answers, lang)) if p)
 
 
+# Egy fejetlen, egyszeri hívásban az ütemező-eszközöknek nincs helye: egy háttér-subagentre
+# `ScheduleWakeup`-pal 20 percet várt a modell, és a lépés kifutott a keretéből (2026-10-20).
+DISALLOWED_TOOLS = ("ScheduleWakeup", "CronCreate", "CronDelete", "Monitor", "RemoteTrigger")
+
+
 def claude_argv(prompt, model, budget):
     return ["claude", "-p", prompt, "--dangerously-skip-permissions", "--output-format", "stream-json",
-            "--verbose", "--model", model, "--effort", E2E_EFFORT, "--max-budget-usd", f"{budget:.2f}"]
+            "--verbose", "--model", model, "--effort", E2E_EFFORT, "--max-budget-usd", f"{budget:.2f}",
+            "--disallowedTools", ",".join(DISALLOWED_TOOLS)]
 
 
 def step_env():
