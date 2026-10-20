@@ -31,3 +31,4 @@
 
 - kicserélni a teszt környezetet. 
 - hogyan demozzunk-ot kitalálni. 
+- spec-et és plantt hogy lehet cross revview-zatni? pr-ke? külön branch? 

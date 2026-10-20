@@ -515,6 +515,13 @@ def main():
         if bad:
             return stop(1, ui("pcm_spec_gate_stamp", v1=fld("f_gate"), cycle=cycle.as_posix(), got=bad))
 
+    # 2/b4. A `08` ciklus mellett: a doksi-szinkron munkafájljai a ciklus mappájában állnak — a
+    # gyökér `temp/` csak a ciklus nélküli bootstrapé, nem követett, és a commit nem viszi.
+    if args.phase == "08":
+        stray = [f"temp/{n}" for n in ("doc-sync-plan.md", "doc-sync-questions.md") if (root / "temp" / n).is_file()]
+        if stray:
+            return stop(1, ui("pcm_doc_sync_temp", files=", ".join(stray), cycle=cycle.as_posix()))
+
     # 2/c. A validálás záró kapuja (a sikeres lezárásnál).
     if args.phase in CLOSE_GATE_PHASES and args.result == "pass":
         if not (HERE / "validate-gate-check.py").is_file():

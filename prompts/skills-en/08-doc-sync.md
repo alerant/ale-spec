@@ -60,8 +60,8 @@ The doc-sync keeps **every generated project document** up to date from cycle to
 The input of the prompt is the folder of the cycle (e.g. `specs/cycle-NN-<cycle-name>`). From here you read the `spec.md` / `plan.md` / `tasks.md` files of the cycle and the diff of the cycle.
 
 Your working files:
-- **On an incremental run** (there is an active cycle): `specs/cycle-NN-<cycle-name>/doc-sync-plan.md` and `specs/cycle-NN-<cycle-name>/doc-sync-questions.md`.
-- **At the bootstrap** (there is no active cycle): the root `temp/doc-sync-plan.md` and `temp/doc-sync-questions.md` (see the Bootstrap branch section).
+- **If there is an active cycle** (an incremental run, and the first doc sync of the project — the bootstrap — too, if it runs at the end of a cycle): `specs/cycle-NN-<cycle-name>/doc-sync-plan.md` and `specs/cycle-NN-<cycle-name>/doc-sync-questions.md`.
+- **Only at a bootstrap without a cycle** (the call gets no cycle folder): the root `temp/doc-sync-plan.md` and `temp/doc-sync-questions.md` (see the Bootstrap branch section). `temp/` is not tracked, and the phase commit does not carry it next to a cycle: with a cycle, a working file left there stops it (`phase-commit.py --phase 08`).
 
 ---
 
@@ -233,7 +233,7 @@ It is **FORBIDDEN** to rephrase the untouched parts of `docs-generated/`, to rew
 
 ## 4. The bootstrap branch (DS6, DS8, DS13, DS18) — the mechanics
 
-It runs if `system-overview.md` does **not** exist. This is a **one-off large piece of work** → an **explicit user confirmation is needed** before the start. The working files (`doc-sync-plan.md`, `doc-sync-questions.md`) go into the root `temp/` folder (there is no active cycle).
+It runs if `system-overview.md` does **not** exist. This is a **one-off large piece of work** → an **explicit user confirmation is needed** before the start. With an active cycle — at the end of the first cycle of a project too — the working files (`doc-sync-plan.md`, `doc-sync-questions.md`) go into the folder of the cycle; into the root `temp/` folder only at a call without a cycle.
 
 **First the choice — what the bootstrap describes** (for an existing codebase this is the deciding question: there the roadmap often describes a single cycle, the rest of the system lives in the code). In one question, with a recommendation:
 

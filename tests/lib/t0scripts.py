@@ -2359,6 +2359,25 @@ def _pcm_spec_gate_stamp(ctx):
         problems.append(f"a bélyeggel: rc={r.returncode} — {(r.stdout + r.stderr).strip()[-240:]}")
     return done(ctx, problems)
 
+def _pcm_doc_sync_temp(ctx):
+    """A `08` lezárása ciklus mellett a gyökér `temp/` doksi-szinkron munkafájljával nem
+    commitol: `exit 1`, az áthelyezés céljával; a ciklus mappájába tett fájllal átmegy."""
+    problems = []
+    root, c = _pcm_repo(ctx)
+    (root / "docs-generated").mkdir(exist_ok=True)
+    (root / "docs-generated" / "x.md").write_text("# X\n", encoding="utf-8")
+    (root / "temp").mkdir()
+    (root / "temp" / "doc-sync-plan.md").write_text("# Terv\n", encoding="utf-8")
+    head = git(root, "rev-parse", "HEAD").stdout.strip()
+    r = _pcm(ctx, root, "--phase", "08", "--cycle", c, "--no-close")
+    if r.returncode != 1 or c not in (r.stdout + r.stderr) or git(root, "rev-parse", "HEAD").stdout.strip() != head:
+        problems.append(f"temp/: rc={r.returncode} — {(r.stdout + r.stderr).strip()[-240:]}")
+    (root / "temp" / "doc-sync-plan.md").rename(root / c / "doc-sync-plan.md")
+    r = _pcm(ctx, root, "--phase", "08", "--cycle", c, "--no-close")
+    if r.returncode != 0 or _subject(root) != "cycle-01: 08-doc-sync":
+        problems.append(f"a ciklus mappájában: rc={r.returncode} — {(r.stdout + r.stderr).strip()[-240:]}")
+    return done(ctx, problems)
+
 def _pcm_outside(ctx):
     problems = []
     root, c = _pcm_repo(ctx)
@@ -2875,6 +2894,37 @@ def _ds22_cycle_dir(ctx):
     if r.returncode == 2:
         problems.append(f"docs-generated/: rc=2 — {(r.stdout + r.stderr).strip()[-200:]}")
     return done(ctx, problems)
+
+
+def _tic_unittest_paths(ctx):
+    """A teszt-leltár kapuja (`item_paths`) a `unittest` parancs tesztfájlját feloldja: a
+    `discover -s tests -p <fájl>` mintáját a `-s` mappában, a `-m unittest tests.modul.Osztály`
+    alakot a `tests/modul.py`-ra; a pytest-útvonal változatlanul."""
+    root = ctx.workdir / "proj"
+    (root / "tests").mkdir(parents=True)
+    (root / "tests" / "test_a.py").write_text("x = 1\n", encoding="utf-8")
+    probe = ("import importlib.util, json, sys\n"
+             "sys.path.insert(0, sys.argv[1])\n"
+             "spec = importlib.util.spec_from_file_location('tic', sys.argv[1] + '/test-inventory-check.py')\n"
+             "m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)\n"
+             "from lang_keys import fld\n"
+             "from pathlib import Path\n"
+             "out = []\n"
+             "for cmd in json.loads(sys.argv[3]):\n"
+             "    item = {'fields': {fld('f_run_command'): cmd}, 'steps': []}\n"
+             "    out.append(sorted(m.item_paths(item, Path(sys.argv[2]))[0]))\n"
+             "print(json.dumps(out))\n")
+    cmds = ["python3 -m unittest discover -s tests -p test_a.py -k test_one",
+            "python3 -m unittest -v tests.test_a.T.test_one", "pytest tests/test_a.py::test_one"]
+    r = ctx.run([sys.executable, "-c", probe, str(SCRIPTS), str(root), json.dumps(cmds)], cwd=ctx.workdir,
+                stdin_devnull=True, timeout=60)
+    try:
+        got = json.loads(r.stdout)
+    except ValueError:
+        got = None
+    want = [["tests/test_a.py"]] * 3
+    return done(ctx, [] if got == want else [f"item_paths: rc={r.returncode} {got} (várt: {want}) — "
+                                              f"{(r.stderr or '').strip()[-300:]}"])
 
 # ── failure-counter — a `test-report/` alatti mappa nem ciklus ──────────────
 
@@ -4224,6 +4274,7 @@ CASES = [
     ("phase-commit/close-gate", _pcm_close_gate),
     ("phase-commit/implement-code-left", _pcm_implement_code_left),
     ("phase-commit/spec-gate-stamp", _pcm_spec_gate_stamp),
+    ("phase-commit/doc-sync-temp", _pcm_doc_sync_temp),
     ("phase-commit/outside-keep", _pcm_outside),
     ("phase-commit/no-vcs", _pcm_no_vcs),
     ("phase-commit/missing-script", _pcm_missing_script),
@@ -4248,6 +4299,7 @@ CASES = [
     ("install/on-demand-deps", _on_demand_deps),
     ("test-substance-check/playwright", _tsc_playwright),
     ("test-substance-check/unittest-pattern", _tsc_unittest_pattern),
+    ("test-inventory-check/unittest-paths", _tic_unittest_paths),
     ("check-log-append/quoted-args", _cla_quoted_args),
     ("ds22-gate-check/cycle-dir", _ds22_cycle_dir),
     ("failure-counter/under-test-report", _fc_misplaced),

@@ -1,6 +1,6 @@
 # `list24` — A keret tesztje: egyetlen olcsó, claude-os végigfutás a platform-mátrix helyett
 
-> **Állapot:** `Végrehajtás alatt` (2026-10-20) — P1–P5 kész; kilenc javítási kör után megállva, a záró futás hátra
+> **Állapot:** `Végrehajtás alatt` (2026-10-20) — P1–P5 kész; a negyedik javítási sorozat fut
 > **Branch:** `improve-list24`
 >
 > **A cél** (a Felhasználó, 2026-10-19): *„a 24-es ciklusban a tesztelésen fogunk javítani. A
@@ -605,6 +605,21 @@ Keret-teszt — típus: auto; terv: improvements/improvement-cycles/improve-list
   `analyze-gate-check/s3-code-only`; a `03a` skill (hu, en). A referencia-jegyzék elfogadva.
   `--type auto --level 0` 299, `--level 1` 220 pass; lang-parity (+ `--strict`), docs-tree,
   product-text zöld. **Megállás a Felhasználó szabálya szerint (a harmadik három kör vége).**
+- 2026-10-20 — **A Felhasználó: még négy kör.** **10. kör, záró futás piros, de messzire jutott**
+  (`tests/results/20261020T135653Z-e2e`, `c616b70`): T0 299, T1 220, T1′ 86 zöld; a végigfutás 16/20,
+  1,77 USD, 23,3 perc — a `00`–`07`, mindkét hurok és a mellékágak zöldek. A `08` (a projekt első
+  doksi-szinkronja, „bootstrap”) a munkafájljait a gyökér `temp/` mappájába írta, és ott
+  követetlenül hagyta. **Tizenötödik termékrés, javítva:** a `08` skill (hu, en) kétértelmű volt — a
+  bootstrapot a hiányzó `system-overview.md` indítja (egy projekt első ciklusának végén is), a
+  munkafájlok helyét viszont a „nincs aktív ciklus” indokolta; most aktív ciklus mellett a ciklus
+  mappájába kerülnek, a `temp/` csak ciklus nélküli hívásé, és a `phase-commit.py --phase 08`
+  ciklus mellett a `temp/` doksi-szinkron munkafájljával megáll (az áthelyezés céljával). **Tizenhatodik
+  termékrés, javítva:** a teszt-leltár kapuja (`test-inventory-check.py`, `item_paths`) a `unittest
+  discover -s tests -p <fájl>` mintáját a gyökérben kereste, és a `-m unittest csomag.modul` alakot sem
+  ismerte (a `08` ezért írta át a futtató parancsot) — most mindkettőt feloldja. Új T0-esetek
+  `phase-commit/doc-sync-temp`, `test-inventory-check/unittest-paths`. A referencia-jegyzék elfogadva.
+  `--type auto --level 0` 301, `--level 1` 220 pass; lang-parity (+ `--strict`), docs-tree,
+  product-text zöld.
 
 ## 8. Végrehajtási utasítás
 
