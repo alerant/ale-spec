@@ -1,6 +1,6 @@
 # `list24` — A keret tesztje: egyetlen olcsó, claude-os végigfutás a platform-mátrix helyett
 
-> **Állapot:** `Végrehajtás alatt` (2026-10-20) — P1–P5 kész; három javítási kör után megállva, a záró futás hátra
+> **Állapot:** `Végrehajtás alatt` (2026-10-20) — P1–P5 kész; a második javítási sorozat fut
 > **Branch:** `improve-list24`
 >
 > **A cél** (a Felhasználó, 2026-10-19): *„a 24-es ciklusban a tesztelésen fogunk javítani. A
@@ -533,6 +533,22 @@ Keret-teszt — típus: auto; terv: improvements/improvement-cycles/improve-list
   összefoglalója a nyolc hibával. `--type auto --level 0` 294 pass; lang-parity (+ `--strict`),
   docs-tree, product-text zöld. **Megállás a Felhasználó szabálya szerint (három kör):** a
   javítás élő záró futással még nincs igazolva; a következő lépés a `P6` újrafuttatása.
+- 2026-10-20 — **A Felhasználó: még legfeljebb három kör**, minden hiba javítva, utána megállás.
+  **4. kör, záró futás piros** (`tests/results/20261020T092940Z-e2e`, `541e4b2`): T0 294, T1 220, T1′ 86
+  zöld; a végigfutás 15/20, 1,21 USD, 13,6 perc. A `07` a beültetett hibát egy sorral javította, majd
+  „a költségkeret miatt” (a kapott keret 1,40 USD volt) a kört rövidre zárta: a `run-tests.py`, a
+  review, a `failure-counter` és a `round-log` nélkül, kézzel írt riporttal, kézzel `Kész`-re állított
+  státuszokkal — és a `phase-commit.py --phase 07` ezt commitolta; a futtató záró kapuja (RUN1:
+  nincs `results.json`) és a hurok-ellenőrzés fogta meg. **Kilencedik termékrés, javítva:** a
+  `phase-commit.py` a `07` és a `validate-quick-flow` sikeres lezárása előtt maga futtatja a
+  validálás záró kapuját (`validate-gate-check.py … --stage close`, a kör-mappa a `--folder`-ből,
+  alapból `validate`); piros kapuval nincs commit. Új T0-eset `phase-commit/close-gate`; a
+  `phase-commit/table` és a `phase-commit/ci-skip-ci` (a commit mechanikája) a scriptek másolatán, a
+  kapu zöld csonkjával fut; a `07`, a `validate-quick-flow` (hu, en) és a `full-flow` (hu, en) leírása.
+  **A tesztkészlet:** a 6 órás munkamappa-küszöb egy munkameneten belül nem védett — a T0 a
+  jegyzék-eltérésnél futásonként 144 telepítést hagy, és a `/tmp` újra megtelt; a küszöb 30 perc. A
+  referencia-jegyzék elfogadva. `--type auto --level 0` 295 pass; lang-parity (+ `--strict`),
+  docs-tree, product-text zöld.
 
 ## 8. Végrehajtási utasítás
 

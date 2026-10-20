@@ -128,7 +128,7 @@ def dirty_files():
 # A bukott esetek megtartott munkamappái (`alespec-ft-*`, a végigfutásé `alespec-e2e-*`) a
 # hibakereséshez maradnak — de futásonként akár 144 teljes telepítés: a régieket a következő
 # futás induláskor törli (egy párhuzamos futás frissebb mappáihoz nem nyúl).
-STALE_WORKDIR_SECONDS = 6 * 60 * 60
+STALE_WORKDIR_SECONDS = 30 * 60
 
 
 def prune_stale_workdirs():

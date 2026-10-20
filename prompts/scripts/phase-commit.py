@@ -143,6 +143,10 @@ NO_CYCLE_PHASES = ("01-repair", "small-change", "abandon")
 NEEDED_SCRIPTS = ("write-scope-check.py", "list-format-check.py", "secrets-check.py",
                   "cycle-status.py", "phase-close.py", "alespec-version.py")
 LOOP_MARKERS = ("[analyze-loop]", "[validate-loop]")
+# A validálás sikeres lezárása csak zöld záró kapuval commitolható: a kapu a kör bizonyítékait
+# méri (a `run-tests.py` `results.json`-ja, a review, a DoD, a számláló) — egy kézzel írt riport
+# és kézzel `Kész`-re állított státusz különben fázis-commitot kapna.
+CLOSE_GATE_PHASES = ("07", "validate-quick-flow")
 
 
 def git(args, cwd=None):
@@ -402,6 +406,7 @@ def main():
     ap.add_argument("--no-close", action="store_true", help=ui("pcm_h_no_close"))
     ap.add_argument("--bugfix", help=ui("pcm_h_bugfix"))
     ap.add_argument("--conventions", default="conventions.md")
+    ap.add_argument("--folder", default="validate", help=ui("pcm_h_folder"))
     args = ap.parse_args()
 
     tag, scope_check, rule, close_phase, stamp_phase = PHASES[args.phase]
@@ -476,6 +481,16 @@ def main():
         bad = pe1_violation(root, cycle)
         if bad:
             return stop(1, ui("pcm_qf_pe1", tasks=bad))
+
+    # 2/c. A validálás záró kapuja (a sikeres lezárásnál).
+    if args.phase in CLOSE_GATE_PHASES and args.result == "pass":
+        if not (HERE / "validate-gate-check.py").is_file():
+            return stop(2, ui("pcm_script_missing", v1="validate-gate-check.py"))
+        r = run_script("validate-gate-check.py", cycle.as_posix(), "--folder", args.folder, "--stage", "close",
+                       "--conventions", args.conventions, cwd=root)
+        if r.returncode != 0:
+            say((r.stdout or "").rstrip())
+            return stop(1, ui("pcm_close_gate", phase=args.phase, cycle=cycle.as_posix(), folder=args.folder))
 
     # 3. A titok-védelem — a hibaanyag mappájában a titoknak látszó literál is megállít.
     strict = []

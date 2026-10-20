@@ -82,10 +82,13 @@ def project(ctx, conv_text, vcs=True, cycle=None, files=None, remote=False, bran
     return root
 
 
+CI_ENV_KEYS = ("AS_CI_RUN", "CI", "GITHUB_ACTIONS", "TF_BUILD", "GITLAB_CI", "JENKINS_URL",
+               "BUILDKITE", "CIRCLECI", "AS_SONAR_SCOPE", "AS_ENV_FROM_FILES")
+
+
 def script(ctx, name, *args, cwd, env=None):
     full_env = dict(os.environ, **GIT_ENV)
-    for k in ("AS_CI_RUN", "CI", "GITHUB_ACTIONS", "TF_BUILD", "GITLAB_CI", "JENKINS_URL",
-              "BUILDKITE", "CIRCLECI", "AS_SONAR_SCOPE", "AS_ENV_FROM_FILES"):
+    for k in CI_ENV_KEYS:
         full_env.pop(k, None)
     full_env.update(env or {})
     return ctx.run([sys.executable, str(SCRIPTS / name), *args], cwd=cwd, env=full_env,
@@ -402,7 +405,7 @@ def _pcm_ci_skip_ci(ctx):
     for env, subject in (({"AS_CI_RUN": "1"}, "cycle-01: 07-validate [skip ci]"),
                          ({}, "cycle-01: 07-validate")):
         (root / "src" / "app.py").write_text(f"x = {len(env) + 2}\n", encoding="utf-8")
-        r = script(ctx, "phase-commit.py", "--phase", "07", "--cycle", c, cwd=root, env=env)
+        r = _pcm(ctx, root, "--phase", "07", "--cycle", c, tools=_pcm_green_gate(ctx), env=env)
         if r.returncode != 0 or _subject(root) != subject:
             problems.append(f"{env or 'helyben'}: rc={r.returncode}, tárgy `{_subject(root)}` (várt `{subject}`) — "
                             f"{(r.stdout + r.stderr).strip()[-200:]}")
@@ -2213,8 +2216,41 @@ def _pcm_repo(ctx, cyc="cycle-01-x"):
     return root, f"specs/{cyc}"
 
 
-def _pcm(ctx, root, *args):
-    return script(ctx, "phase-commit.py", *args, cwd=root)
+def _pcm(ctx, root, *args, tools=None, env=None):
+    if tools is None:
+        return script(ctx, "phase-commit.py", *args, cwd=root, env=env)
+    full_env = {k: v for k, v in os.environ.items() if k not in CI_ENV_KEYS}
+    full_env.update(GIT_ENV, **(env or {}))
+    return ctx.run([sys.executable, str(tools / "phase-commit.py"), *args], cwd=root,
+                   env=full_env, stdin_devnull=True, timeout=120)
+
+
+def _pcm_green_gate(ctx):
+    """A scriptek másolata, a validálás záró kapuja zöld csonkkal: a commit mechanikájának
+    esetei a kapu nélkül mérnek (a kaput a `phase-commit/close-gate` méri)."""
+    import shutil
+    base = ctx.workdir / "keret-zold"
+    tools = base / "scripts"
+    if not tools.is_dir():
+        shutil.copytree(SCRIPTS, tools, ignore=shutil.ignore_patterns("__pycache__"))
+        shutil.copytree(SCRIPTS.parent / "lang", base / "lang")
+        (tools / "validate-gate-check.py").write_text("import sys\nsys.exit(0)\n", encoding="utf-8")
+        (tools / "phase-close-links.json").write_text("{}\n", encoding="utf-8")   # a telepített alak
+    return tools
+
+
+def _pcm_close_gate(ctx):
+    """A `07` sikeres lezárása piros záró kapuval (`validate-gate-check --stage close`) nem
+    commitol: `exit 1`, a kapu parancsával; a `HEAD` nem mozdul."""
+    problems = []
+    root, c = _pcm_repo(ctx)
+    (root / "src" / "app.py").write_text("x = 9\n", encoding="utf-8")
+    head = git(root, "rev-parse", "HEAD").stdout.strip()
+    r = _pcm(ctx, root, "--phase", "07", "--cycle", c)
+    if r.returncode != 1 or "--stage close" not in (r.stdout + r.stderr) \
+            or git(root, "rev-parse", "HEAD").stdout.strip() != head:
+        problems.append(f"piros kapu: rc={r.returncode} — {(r.stdout + r.stderr).strip()[-240:]}")
+    return done(ctx, problems)
 
 
 def _subject(root):
@@ -2229,6 +2265,7 @@ def _pcm_table(ctx):
     """A fázistábla sorai: a várt utak és a várt üzenet."""
     problems = []
     root, c = _pcm_repo(ctx)
+    tools = _pcm_green_gate(ctx)
     rows = [
         ("02", [], f"{c}/spec.md", "cycle-01: 02-spec", {f"{c}/spec.md"}),
         ("03a", [], f"{c}/plan.md", "cycle-01: 03a-code-plan", {f"{c}/plan.md"}),
@@ -2249,7 +2286,7 @@ def _pcm_table(ctx):
         p.write_text((p.read_text(encoding="utf-8") if p.is_file() else "") + f"{phase}\n", encoding="utf-8")
         if phase == "07":
             (root / "src" / "new.py").write_text("y = 2\n", encoding="utf-8")
-        r = _pcm(ctx, root, "--phase", phase, "--cycle", c, *extra)
+        r = _pcm(ctx, root, "--phase", phase, "--cycle", c, *extra, tools=tools)
         got = _files(root)
         if r.returncode != 0 or _subject(root) != subject or not must <= got:
             problems.append(f"{phase}: rc={r.returncode}, tárgy `{_subject(root)}`, fájlok {sorted(got)} — "
@@ -4105,6 +4142,7 @@ CASES = [
     ("cycle-open/no-vcs", _co_no_vcs),
     ("cycle-open/list-open", _co_list_open),
     ("phase-commit/table", _pcm_table),
+    ("phase-commit/close-gate", _pcm_close_gate),
     ("phase-commit/outside-keep", _pcm_outside),
     ("phase-commit/no-vcs", _pcm_no_vcs),
     ("phase-commit/missing-script", _pcm_missing_script),
