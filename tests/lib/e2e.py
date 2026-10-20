@@ -124,7 +124,14 @@ MAIN = [
                  gate("run-tests.py", "--lint", "--table-source", "conventions", "--conventions", "conventions.md"),
                  gate("conventions-check.py", "values", "--conventions", "conventions.md"),
                  commit(r"00-project-setup"), CLEAN]),
-    Step(skill="01-add-cycles", after="00-project-setup", answers="01-add-cycles",
+    # A központi tesztfuttatás: a `test-runs/`-t létrehozza (a `00` gitignore-olja), így a lánc
+    # többi része — a `07` javító hurka, a `09` ciklusvége — egy valódi projekt állapotán fut. Egy
+    # létező, gitignore-olt `test-runs/` mellett a kód-ujjlenyomat egyszer csendben elmaradt
+    # (2026-10-20, egy projekt ciklusvége): a lánc ezt a helyzetet most magától előállítja.
+    Step(skill="run-tests", after="00-project-setup", args="unit",
+         checks=[{"type": "glob", "path": "test-runs/unit/*/*/results.json", "min": 1},
+                 cmd("git", "check-ignore", "-q", "test-runs"), CLEAN]),
+    Step(skill="01-add-cycles", after="run-tests", answers="01-add-cycles",
          checks=[file("specs/roadmap.md"), fld("specs/roadmap.md", "f_status", "done"),
                  file("{cycle}"), commit(r"01-cycles"), CLEAN]),
     Step(skill="02-write-spec", after="01-add-cycles", answers="02-write-spec",

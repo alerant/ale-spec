@@ -184,7 +184,7 @@ Egy futás eredménye `tests/results/<UTC>-<típus>/` (a `latest` szimbolikus li
 
 **Az ágak** (`tests/lib/e2e.py`):
 
-1. a teljes út izolált lezárással: `00` → `01` → `02` → `03a` → `03b` → `04` → `05` → `06` → `07` → `08` → `09`;
+1. a teljes út izolált lezárással: `00` → `run-tests` (a központi tesztfuttatás: létrehozza a gitignore-olt `test-runs/`-t, mint egy valódi projektben) → `01` → `02` → `03a` → `03b` → `04` → `05` → `06` → `07` → `08` → `09`;
 2. a központosított lezárás: a `08` utáni állapot másolatán a PR-es ciklusvég beállítása (`pr_mode`) → `09a-create-pr` → `09b-merge` a `09a` kimenetén;
 3. a másik út: a `00` utáni állapot másolatán `quick-flow` → `validate-quick-flow`;
 4. az apró út: a `00` utáni állapot két külön másolatán `small-change` (elfogadott) és `small-change.size` (kódírás előtt elutasít);

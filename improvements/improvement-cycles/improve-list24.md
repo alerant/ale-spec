@@ -1,6 +1,6 @@
 # `list24` — A keret tesztje: egyetlen olcsó, claude-os végigfutás a platform-mátrix helyett
 
-> **Állapot:** `Végrehajtás kész` (2026-10-20) — a záró futás zöld: `tests/results/20261020T153432Z-e2e`
+> **Állapot:** `Végrehajtás alatt` (2026-10-20) — a végigfutás bővítése után új záró futás kell
 > **Branch:** `improve-list24`
 >
 > **A cél** (a Felhasználó, 2026-10-19): *„a 24-es ciklusban a tesztelésen fogunk javítani. A
@@ -651,6 +651,16 @@ Keret-teszt — típus: auto; terv: improvements/improvement-cycles/improve-list
   `type: e2e`): T0 302, T1 220, T1′ 86, végigfutás 20/20 (`hu-hu`) — **628 pass · 0 fail · 0 skip**,
   17,2 perc; a végigfutás 1,47 USD, minden hívás `claude-haiku-5-5`, mindkét hurok a beültetett hibán.
   `Végrehajtás kész`.
+- 2026-10-20 — **A végigfutás bővítése a Felhasználó kérésére.** Miért nem fogták meg a tesztek a
+  projekt hibáját: a hibához egy gitignore-olt **és létező** `test-runs/` kell — a `00` minden VCS-es
+  projektben gitignore-olja (T13), de a mappát csak a központi tesztfuttatás (`/as-run-tests`) hozza
+  létre, és ez a végigfutás egyik ágában sem volt (Q2: mellék-skill); a T0-esetek projektjeiben sem
+  állt elő; a hiba csendes volt. **A változás:** a fő lánc a `00` után egy `run-tests` lépést kap
+  (`/as-run-tests unit`; ellenőrzés: `test-runs/unit/*/*/results.json`, a `test-runs` gitignore-olt, a
+  munkafa tiszta), a `01` erre vár — így a `07` javító hurka és a `09` ciklusvége egy valódi projekt
+  állapotán fut, és a `run-tests` skill is esetet kap (a Q2 mellék-skill listájától eltérés, a
+  Felhasználó kérésére). A `framework-development.md` 6.6. `--type auto --level 0` 302 pass; docs-tree
+  zöld.
 
 ## 8. Végrehajtási utasítás
 
