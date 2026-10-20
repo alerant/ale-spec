@@ -724,26 +724,13 @@ def check_report(cycle, rep, stage):
 #
 # A join kulcsa a `03b` tesztfájl-adatlapjának `f_test_cases` mezősora:
 # `**Teszt-esetek:** \`<teszt-függvény>\` → \`TC-01\` · …`
-TEST_CASE_MAP_RE = re.compile(r"`([^`]{4,})`\s*(?:→|->|=>)\s*`?(T[CS]-\d+)`?")
 JUNIT_SUITE_TAGS = ("testsuite",)
 
 
 def _plan_test_case_map(plan_text):
-    """{teszt-függvény neve: [TC-ID, …]} a plan adatlapjainak `f_test_cases` soraiból."""
-    field = fld("f_test_cases")
-    out = {}
-    for line in plan_text.splitlines():
-        clean = line.strip()
-        if field.lower() not in clean.lower():
-            continue
-        if clean.lstrip("*_ ").lower().startswith("_<"):
-            continue                # a sablon dőlt helyőrző-sora, nem adat
-        for name, tid in TEST_CASE_MAP_RE.findall(clean):
-            name = name.strip().strip("`*_")
-            if len(name) < 4 or name.startswith("<"):
-                continue
-            out.setdefault(name, []).append(tid)
-    return out
+    """A közös leképezés (`doc_parsers.plan_test_case_map`)."""
+    from doc_parsers import plan_test_case_map
+    return plan_test_case_map(plan_text)
 
 
 def _skipped_cases(round_dir):

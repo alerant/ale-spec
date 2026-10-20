@@ -3157,6 +3157,39 @@ def _dod_text_cases(ctx):
     expect(r, 1, "DoD-02", problems=problems, label="bukott teszt")
     return done(ctx, problems)
 
+
+def _dod_plan_chain(ctx):
+    """A viselkedés-szintű bizonyíték (`[tesztnév: …]`) a terv láncán oldódik fel: a
+    `Spec-lefedettség` `DoD-01` → `TC-01`, az adatlap `test_ok` → `TC-01`, a zöld `test_ok` → ✓;
+    a terven sem feloldható leírás `?`; egy le nem futott, azonosító-alakú tesztnév ✗."""
+    c = "specs/cycle-01-x"
+    spec = ("# Spec\n\n## Definition of done\n\n"
+            "- [ ] **DoD-01** — a\n      · _bizonyíték:_ `[tesztnév: a slugify kisbetűsít]`\n"
+            "- [ ] **DoD-02** — b\n      · _bizonyíték:_ `[tesztnév: a meglévő tesztek]`\n"
+            "- [ ] **DoD-03** — c\n      · _bizonyíték:_ `test_missing`\n")
+    plan = ("# Terv\n\n## {ts}\n\n### {cov}\n\n| Spec | Terv | Szint |\n|---|---|---|\n"
+            "| spec T1 · DoD-01 | `TS-01`, `TC-01` | unit |\n| spec T2 · DoD-02 | `TS-02` | unit |\n\n"
+            "### x\n\n**{tc}:** `test_ok` → `TC-01`\n")
+    results = json.dumps({"results": [{"kategoria": "unit", "parancs": "python3 -m unittest -v", "status": "PASS",
+                                       "cases": [{"name": "test_ok", "classname": "tests.T", "status": "PASS"}]}]})
+    rd = f"{c}/test-report/validate/round-01"
+    probe = ("import sys; sys.path.insert(0, sys.argv[1])\n"
+             "from lang_keys import sec, fld\n"
+             "print(sec('test_specification') + '\\n' + sec('spec_coverage') + '\\n' + fld('f_test_cases'))\n")
+    r = ctx.run([sys.executable, "-c", probe, str(SCRIPTS)], cwd=ctx.workdir, stdin_devnull=True, timeout=60)
+    ts, cov, tc = r.stdout.strip().splitlines()
+    root = project(ctx, conventions(), files={f"{c}/spec.md": spec, f"{rd}/results.json": results,
+                                              f"{c}/plan.md": plan.format(ts=ts, cov=cov, tc=tc)})
+    r = script(ctx, "dod-check.py", c, "--round-dir", rd, cwd=root)
+    problems = []
+    rows = {}
+    for ln in r.stdout.splitlines():
+        if ln.startswith("| DoD-"):
+            rows.setdefault(ln.split("|")[1].strip(), ln.split("|")[2].strip())
+    if r.returncode != 1 or rows != {"DoD-01": "✓", "DoD-02": "?", "DoD-03": "✗"}:
+        problems.append(f"rc={r.returncode} (várt 1) {rows} — {(r.stdout + r.stderr).strip()[-300:]}")
+    return done(ctx, problems)
+
 # ── analyze-gate-check — a jóvá nem hagyott feltevés ────────────────────────
 
 def _ag_open_assumption(ctx):
@@ -4055,6 +4088,7 @@ CASES = [
     ("cycle-status/bug-results", _cs_bug_results),
     ("dod-check/evidence-label", _dod_evidence_label),
     ("dod-check/text-cases", _dod_text_cases),
+    ("dod-check/plan-chain", _dod_plan_chain),
     ("analyze-gate-check/open-assumption", _ag_open_assumption),
     ("small-change-check/levels", _scc_levels),
     ("cycle-open/small-change", _sc_open),

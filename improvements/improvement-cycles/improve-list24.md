@@ -494,6 +494,20 @@ Keret-teszt — típus: auto; terv: improvements/improvement-cycles/improve-list
   `alespec-ft-*`/`alespec-e2e-*` mappákat (`framework-development.md` 6.5). A referencia-jegyzék
   elfogadva (a kapu-script és a `lang-keys.json`). `--type auto --level 0` 290, `--level 1p` (hu-hu)
   86 pass; lang-parity (+ `--strict`), docs-tree, product-text zöld.
+- 2026-10-20 — **1. kör, záró futás piros** (`tests/results/20261020T080808Z-e2e`, `4767bda`): T0 290, T1
+  220, T1′ 86 zöld; a végigfutás 14/20, 1,71 USD, 19,1 perc. A `07` a beültetett hibát és egy
+  review-leletet (csomag-szintű teszt) kijavította, majd a DoD-kapun 8 ✗-tel megállt: a `02` a
+  bizonyítékot — az útmutatója szerint — viselkedés-szintű megnevezésként írta
+  (`[tesztnév: slugify …]`), a `dod-check.py` viszont lefutott tesztnevet keresett; a spec
+  átírását a contract-guard helyesen tiltotta. **2. kör, javítás — ötödik termékrés:** a
+  `dod-check.py` a le nem futott tesztnevű bizonyítékot a terv láncán oldja fel (a `Spec-lefedettség`
+  `DoD-NN` → `TC-NN`/`TS-NN`, az adatlap `Teszt-esetek` sora → teszt-függvény; ezek eredménye
+  dönt); ha így sem oldható fel, a leírás-alakú bizonyíték `?` (kézi ítélet), az azonosító-alakú
+  ✗ marad. A leképezés a `doc_parsers.py`-ba került (`plan_test_case_map`, `plan_dod_test_ids`), a
+  `validate-gate-check.py` onnan használja. A bukott munkaterület `round-03`-án: 7 ✓, 1 ? (a
+  `DoD-07` csak `TS-07`-re mutat). Új T0-eset `dod-check/plan-chain`; a `02` skill bizonyíték-
+  bekezdése és a `self-healing-loops` DoD-sora mindkét nyelven; a referencia-jegyzék elfogadva.
+  `--type auto --level 0` 291 pass; lang-parity (+ `--strict`), docs-tree, product-text zöld.
 
 ## 8. Végrehajtási utasítás
 
