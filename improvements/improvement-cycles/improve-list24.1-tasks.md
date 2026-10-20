@@ -9,12 +9,12 @@
 
 ## B. Specifikáció
 
-- [ ] `Q1` — a `07` belépője jelezze-e az ujjlenyomat nélküli korábbi kört
+- [x] `Q1` — a `07` belépője figyelmeztet, nem állít meg (2026-10-20)
 - [ ] validálás
 
 ## C. Végrehajtás
 
-- [ ] P1 — a megállási ok az ujjlenyomat nélküli körre (`fresh`, `skip`), a mostani telepítés sora, T0 (`E1`–`E5`)
+- [ ] P1 — a megállási ok az ujjlenyomat nélküli körre (`fresh`, `skip`), a mostani telepítés sora, a `07` belépőjének sora, T0 (`E1`–`E5`, `E7`)
 - [ ] P2 — dokumentáció, meta-prompt (`E6`)
 - [ ] P3 — záró futás (`--auto --plan`, `type: auto`)
 

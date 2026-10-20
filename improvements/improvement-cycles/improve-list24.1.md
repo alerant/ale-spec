@@ -1,6 +1,6 @@
 # `list24.1` — A ciklusvég megállási oka: az ujjlenyomat nélküli kör
 
-> **Állapot:** `Specifikáció alatt` (2026-10-20) — felvétel, egy kérdés nyitva
+> **Állapot:** `Specifikáció alatt` (2026-10-20) — a specifikáció kész, validálásra vár
 > **Branch:** `improve-list24.1`
 >
 > **A cél** (a Felhasználó, 2026-10-20): *„a pr-round.py fresh/skip megállási üzenete ismerje fel az
@@ -23,6 +23,8 @@
   kör és a kör óta változott kód;
 - a megállás mellé egy sor arról, hogy a mostani telepítés számol-e ujjlenyomatot (és így a következő
   validálás után a ciklusvég átmegy-e);
+- a `07` belépője (`validate-gate-check.py --stage start`) figyelmeztet (nem állít meg), ha a ciklus
+  legutóbbi zöld köre ujjlenyomat nélküli (Q1);
 - T0-esetek, a nyelvi tábla (hu, en), a dokumentáció (9. szakasz).
 
 **Nincs benne:**
@@ -30,7 +32,7 @@
 - a döntés maga — mikor érvényes egy kör — **nem változik**: ujjlenyomat nélkül a ciklusvég továbbra is
   a régi szabállyal mér, és megáll; csak az ok és a teendő szövege pontosabb;
 - a régi körök utólagos „érvényesítése” (egy ujjlenyomat utólag nem állítható elő a kör kódjáról);
-- a `07` belépője — Q1 dönt róla.
+- a `07` belépőjének megállítása — a belépő csak figyelmeztet (Q1, `L24.1-D4`).
 
 ## 2. A mért állapot (2026-10-20, `main` `b10e609`)
 
@@ -63,6 +65,10 @@ javító hurok utáni megállásra: telepítsd újra a keretet — a következő
 az ujjlenyomat nélküli, `dirty: true` kör — ma a `dirty: true` szöveget várja; a `skip-after-fix-loop`
 a `skip` ágat méri.
 
+**A `07` belépője** (`validate-gate-check.py --stage start`, `:151`, `:483`, `:524`, `:590`, `:665`)
+a kör-mappák állapotát nézi; nem-megállító sora a `Report.info` (`:126`) — az ujjlenyomatról ma nem
+mond semmit.
+
 **A `run-tests.py`** a list24 óta figyelmeztet, ha egy git-tárolóban nem számolható ujjlenyomat
 (`rt_no_fingerprint`) — ez a következő körökre szól, a már elkészült körre nem.
 
@@ -83,6 +89,11 @@ a `skip` ágat méri.
   `framework_files.worktree_fingerprint()` a munkafán számol, „a mostani keret számol ujjlenyomatot: a
   következő validálás után a ciklusvég ezen nem áll meg”; ha nem, „a mostani keret sem számol
   ujjlenyomatot — jelentsd: `/as-report-alespec-issue`” (a list24 `rt_no_fingerprint` párja).
+- **`L24.1-D4` — A `07` belépője figyelmeztet (Q1).** A `validate-gate-check.py --stage start` a kör
+  mappájában (`--folder`, alapból `validate`) a legutóbbi lezárt zöld teljes kör `results.json`-ját
+  nézi: ha nincs benne `code_fingerprint`, egy `info` sort ad (nem állít meg) — a kör ujjlenyomat
+  nélkül készült, a ciklusvég nem fogadja el; ez a validálás új, ujjlenyomatos kört ír (a D2 sora
+  szerint: ha a mostani keret számol). Ujjlenyomatos vagy hiányzó kör mellett nincs sor.
 - **`L24.1-D3` — A döntés nem változik.** Csak a megállás szövege; az exit-kódok, a `kind`
   (`validate`) és a teendő-lista ugyanaz. Ujjlenyomatos körnél semmi nem változik.
 
@@ -90,16 +101,18 @@ a `skip` ágat méri.
 
 | # | kérdés | állapot | válasz | hová került |
 |---|---|---|---|---|
-| Q1 | Jelezze-e már a `07` belépője (`validate-gate-check.py --stage start`), hogy a ciklus korábbi zöld köre ujjlenyomat nélküli? | nyitva | — | — |
+| Q1 | Jelezze-e már a `07` belépője (`validate-gate-check.py --stage start`), hogy a ciklus korábbi zöld köre ujjlenyomat nélküli? | lezárva (2026-10-20) | **(b) igen, figyelmeztessen**, ne állítson meg; az ajánlás (a: csak a ciklusvég) elutasítva | `L24.1-D4`, `P1`, `E7` |
 
 ## 5. Végrehajtási csomagok
 
-- **`P1` — A megállási ok** (`L24.1-D1`–`D3`). `pr-round.py`: az ujjlenyomat nélküli kör két útjának
+- **`P1` — A megállási ok és a `07` belépője** (`L24.1-D1`–`D4`). `pr-round.py`: az ujjlenyomat nélküli kör két útjának
   saját kulcsai (`_round_clean` és a `fresh`/`skip` kódváltozás-ága), a D2 sora; `status-keys.json`
   (hu, en). T0: a `fresh-after-fix-loop` utolsó esete az új okot várja (és a régi szöveg nem áll
   benne), új eset a `skip` ujjlenyomat nélküli `dirty: true` körére és a kód-változásos útra, a D2 két
   ágára (számol / nem számol — egy gitignore-olt, létező kizárt mappával a régi viselkedés nem
   állítható elő, ezért a „nem számol” ág egy nem git-tárolóban vagy egy `None`-t adó csonkkal).
+  `validate-gate-check.py --stage start`: a D4 `info` sora; T0-eset (ujjlenyomat nélküli zöld kör →
+  a sor, `exit 0`; ujjlenyomatos kör → nincs sor).
 - **`P2` — Dokumentáció** (9. szakasz) és a meta-prompt összefoglalója.
 - **`P3` — Záró futás.** `python3 tests/run-framework-test.py --auto --plan
   improvements/improvement-cycles/improve-list24.1.md`.
@@ -112,8 +125,11 @@ a `skip` ágat méri.
 - **`E2`** — ujjlenyomat nélküli, tiszta kör, utána kódváltozás: a `fresh` és a `skip` az új okot adja.
 - **`E3`** — ujjlenyomatos körnél a kimenet változatlan (a meglévő `pr-round/*` T0-esetek zöldek).
 - **`E4`** — a D2 sora: számoló munkafán „számol”, nem számolón a jelentés parancsa.
+- **`E7`** — a `07` belépője: ujjlenyomat nélküli legutóbbi zöld kör mellett a `--stage start` kimenetében
+  a D4 sora, és nem állít meg (`exit 0`, ha más nem bukik); ujjlenyomatos körnél nincs sor.
 - **`E5`** — a projekt reprodukciója a forrás scriptjével (csak olvasva): a `flowx-token-exchange-java`
-  `cycle-10-dev-e2e-rest-tests`-en a `pr-round.py fresh` az új okot és a „számol” sort adja.
+  `cycle-10-dev-e2e-rest-tests`-en a `pr-round.py fresh` az új okot és a „számol” sort adja, a
+  `validate-gate-check.py --stage start` a D4 sorát.
 - **`E6`** — a kötelező ellenőrzések zöldek: `lang-parity-check.py` (+ `--strict`), `docs-tree-check.py`,
   `product-text-check.py --check`, `improvement-status.py --check`.
 
@@ -136,13 +152,15 @@ skip_exemptions: []
 Keret-teszt — típus: auto; terv: improvements/improvement-cycles/improve-list24.1.md (type: auto)
   rétegek: T0; T1; T1′
   mátrix (T0, T1): 6 platform × 2 prompt-nyelv × 2 projekt-nyelv × (izolált + 5 CI-ágens) = 144
-  esetek: 608; becsült idő: 5.0 perc
+  esetek: 608; becsült idő: 4.6 perc
 ```
 
 ## 7. Napló
 
 - 2026-10-20 — felvétel a `main` `b10e609`-ről; a mérések (2. szakasz) és a reprodukció a projekten
   (csak olvasva); Q1 nyitva.
+- 2026-10-20 — Q1 lezárva: (b) — a `07` belépője figyelmeztet, nem állít meg (`L24.1-D4`, `P1`, `E7`, a 9.
+  szakasz egy sora); a dry-run ideje kiigazítva (4,6 perc).
 
 ## 8. Végrehajtási utasítás
 
@@ -165,6 +183,7 @@ Mérés: `grep -rnE 'pr-round.py fresh|nem tiszta munkafán|clean worktree|ujjle
 |---|---|---|---|
 | `docs/hu/troubleshooting.md`, `docs/en/troubleshooting.md` | `:26` — „Az `/as-merge-deploy-test` a deploy előtt megáll” sor | a tünet oszlopba az új ok szövege („a kör ujjlenyomat nélkül készült”); a teendőben: az újratelepítés után egyszer újra kell validálni, a régi körök nem érvényesíthetők utólag | `L24.1-D1`, `D2` |
 | `docs/hu/conventions.md`, `docs/en/conventions.md` | `:97` — a PR nélküli ciklusvég mérése | egy mondat: ujjlenyomat nélküli körnél a megállás ezt nevezi meg, és a mostani telepítés állapotát | `L24.1-D1`, `D2` |
+| `docs/hu/self-healing-loops.md`, `docs/en/self-healing-loops.md` vagy a `07` belépőjét leíró oldal | a `07` belépő-kapuja | egy mondat: a belépő figyelmeztet, ha a legutóbbi zöld kör ujjlenyomat nélküli — a végrehajtáskor a pontos helyet `grep`-pel kell kijelölni (a mérés a `pr-round.py fresh`-re szólt) | `L24.1-D4` |
 | `docs/hu/centralized-ci.md`, `docs/en/centralized-ci.md` | `:357` — a PR-kör kihagyása | **nem érintett, mérve**: a kihagyás szabálya nem változik, az ok szövegét nem idézi | — |
 | `docs/*/full-flow.md`, `quality-gates.md`, `alespec-sdlc.md`, `skills-and-agents.md`, `cycle-artifacts.md` | — | **nem érintett, mérve**: a `pr-round.py fresh`-t említik, az okok szövegét nem | — |
 | `ale-spec-directory-structure.md` | — | **nem érintett, mérve** | — |
