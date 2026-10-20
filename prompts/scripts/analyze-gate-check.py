@@ -4057,6 +4057,25 @@ def _count_findings(cell):
     return (int(m.group(1)), None) if m else (None, None)
 
 
+SHA_RE = re.compile(r"\b[0-9a-f]{7,40}\b")
+
+
+def check_analyzed_state(cycle, value, f):
+    """RC8 — az `Elemzett állapot` első SHA-ja a fő branch-é: a fő branch (`origin/main`, távoli
+    nélkül `main`) történetének része kell legyen. A `06` ezt veti össze a mai fő branch-csel; egy
+    ide írt ciklus-ági csúcs a `06`-ot alaptalanul megállítaná. A később előrement fő branch nem
+    találat (a régi csúcs az új őse); No-VCS (`—`) és git nélkül a sor kimarad."""
+    m = SHA_RE.search(value)
+    if not m:
+        return
+    main = next((ref for ref in ("origin/main", "main") if _git(cycle, "rev-parse", "--verify", "-q", ref)), None)
+    if not main:
+        return
+    full = _git(cycle, "rev-parse", "--verify", "-q", m.group(0) + "^{commit}")
+    if not full or _git(cycle, "merge-base", "--is-ancestor", full.strip(), main) is None:
+        f.add("RC8", "05", ui("ag_report_state_sha", v1=fld("f_analyzed_state"), sha=m.group(0), ref=main))
+
+
 def check_report(cycle, report_text, f):
     """RC1–RC10 — lásd a blokk fejléc-kommentjét."""
     status_m = STATUS_HEADER_RE.search(report_text)
@@ -4071,6 +4090,7 @@ def check_report(cycle, report_text, f):
         val = _field_value(head, key)
         if not val or "<" in val:
             f.add("RC8", "05", ui("ag_report_header_line", v1=fld(key)))
+    check_analyzed_state(cycle, _field_value(head, "f_analyzed_state") or "", f)
     it_val = _field_value(head, "f_iterations") or ""
     m = re.match(r"^\s*(\d+)\s*/\s*(\d+)", it_val)
     if not iterations:

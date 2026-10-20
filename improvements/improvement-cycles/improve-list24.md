@@ -1,6 +1,6 @@
 # `list24` — A keret tesztje: egyetlen olcsó, claude-os végigfutás a platform-mátrix helyett
 
-> **Állapot:** `Végrehajtás alatt` (2026-10-20) — P1–P5 kész; a záró futás kétszer piros, a Felhasználó döntésére vár
+> **Állapot:** `Végrehajtás alatt` (2026-10-20) — P1–P5 kész; a záró futás javítási körei
 > **Branch:** `improve-list24`
 >
 > **A cél** (a Felhasználó, 2026-10-19): *„a 24-es ciklusban a tesztelésen fogunk javítani. A
@@ -481,6 +481,19 @@ Keret-teszt — típus: auto; terv: improvements/improvement-cycles/improve-list
   termékrés. **Megállás (8.4):** két egymás utáni piros záró futás, mindkettő a kör hibáján kívüli,
   új okkal — a Felhasználó dönt: a rés javítása és újrafuttatás, vagy más út (a végigfutás
   lépés-ismétlése, ill. a kör `type: auto`-val zárása és a végigfutás leleteinek külön körbe tétele).
+- 2026-10-20 — **A Felhasználó döntése:** a Haikus végigfutás hasznosabb a vártnál, a nagyobb költség
+  elfogadott; minden talált hibát javítani kell, és legfeljebb **három kör** (javítás + záró futás)
+  után megállás egy összefoglalóval. **1. kör, javítás:** (a) **negyedik termékrés** — az
+  `analyze-gate-check.py` riport-kapuja (`RC8`) most méri az `Elemzett állapot` sor első SHA-ját: a
+  fő branch (`origin/main`, távoli nélkül `main`) történetének része kell legyen; a ciklus-ág csúcsa
+  bukik, a később meghaladott fő-ági csúcs nem (a bukott munkaterület riportján `RC8`, a helyes
+  SHA-val nincs találat); új T0-eset `analyze-gate-check/analyzed-state-sha`; a `05` skill
+  mindkét nyelvi fán; (b) **a tesztkészlet hibája** — a bukott esetek megtartott munkamappái
+  sosem törlődtek (egy referencia-jegyzék-eltérés futásonként 144 teljes telepítést hagyott a
+  `/tmp`-ben; ez töltötte meg a 32 GB-ot): a futtató induláskor törli a 6 óránál régebbi
+  `alespec-ft-*`/`alespec-e2e-*` mappákat (`framework-development.md` 6.5). A referencia-jegyzék
+  elfogadva (a kapu-script és a `lang-keys.json`). `--type auto --level 0` 290, `--level 1p` (hu-hu)
+  86 pass; lang-parity (+ `--strict`), docs-tree, product-text zöld.
 
 ## 8. Végrehajtási utasítás
 

@@ -125,6 +125,26 @@ def dirty_files():
     return sorted(line[3:].split(" -> ")[-1] for line in out.splitlines() if line.strip())
 
 
+# A bukott esetek megtartott munkamappái (`alespec-ft-*`, a végigfutásé `alespec-e2e-*`) a
+# hibakereséshez maradnak — de futásonként akár 144 teljes telepítés: a régieket a következő
+# futás induláskor törli (egy párhuzamos futás frissebb mappáihoz nem nyúl).
+STALE_WORKDIR_SECONDS = 6 * 60 * 60
+
+
+def prune_stale_workdirs():
+    import shutil
+    import tempfile
+    import time
+    now = time.time()
+    for pattern in ("alespec-ft-*", "alespec-e2e-*"):
+        for d in Path(tempfile.gettempdir()).glob(pattern):
+            try:
+                if d.is_dir() and now - d.stat().st_mtime > STALE_WORKDIR_SECONDS:
+                    shutil.rmtree(d, ignore_errors=True)
+            except OSError:
+                pass
+
+
 def compute(args):
     """(típus, terv, rétegek, hiba): `--auto` a terv `type:` mezőjéből, `--type` a kapcsolóból."""
     branch = plan_mod.current_branch()
@@ -256,6 +276,7 @@ def main(argv=None):
     commit = git_out("rev-parse", "HEAD")
     started = dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")
 
+    prune_stale_workdirs()
     records, duration, stopped = runner.run_all(cases, cases_dir)
     notes = []
     for layer in cases_mod.LAYERS:

@@ -134,7 +134,7 @@ Ha egy analízis-segédfájlra szükséged van (jegyzet, köztes lista), az is *
      Ez a másik ciklusból/hotfixből érkezett **forrás-, teszt- és konfigfájlok** listája. Ha nem üres, **mind a négy elemzés bemenetébe** be kell kerülnie (lásd *„A négy elemzés"* → **Rebase-fájllista**). Ha üres (csak más ciklusok `specs/` mappái jöttek be), nincs teendő.
      _Fájllistát adj át, **ne a teljes diffet** — a subagent a szükséges részleteket maga olvassa be (AG3)._
 
-   - **Az eredményt a riport fejléce rögzíti:** az `<field:f_analyzed_state>` sor a fő branch SHA-ja (`git rev-parse origin/main`), a ciklus ágának neve és csúcsa (`git rev-parse HEAD`), és hogy kellett-e behozni a friss fő branch-et. A `06` és a ciklusvég merge-ága ezt veti össze a saját futásakori állapottal. (No-VCS projektben a sor értéke `—`.)
+   - **Az eredményt a riport fejléce rögzíti:** az `<field:f_analyzed_state>` sor a fő branch SHA-ja (`git rev-parse origin/main`), a ciklus ágának neve és csúcsa (`git rev-parse HEAD`), és hogy kellett-e behozni a friss fő branch-et. A `06` és a ciklusvég merge-ága ezt veti össze a saját futásakori állapottal. Az első SHA a **fő branch** csúcsa, nem a ciklus ágáé — a riport kapuja (`RC8`) ellenőrzi, hogy a fő branch történetének része. (No-VCS projektben a sor értéke `—`.)
 
    > **Ne rebase-elj feltétel nélkül.** Ha a fenti lista üres, a branch előzményéhez **nem nyúlsz** — az analyze önjavító hurokban többször is lefuthat, és a fölösleges előzmény-átírás pusholt ágon force-push-t provokálna.
 

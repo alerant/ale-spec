@@ -3797,6 +3797,53 @@ def _ag_p4_deleted_task(ctx):
     return done(ctx, problems)
 
 
+def _ag_analyzed_state_sha(ctx):
+    """`RC8` (`Elemzett állapot`): a fő branch SHA-ja zöld; a ciklus ágának csúcsa — nem a fő
+    branch története — `RC8`; a fő branch egy később meghaladott csúcsa zöld; `—` kimarad."""
+    root = ctx.workdir / "repo"
+    root.mkdir()
+    git(root, "init", "-q", "-b", "main")
+    (root / "a.txt").write_text("a\n", encoding="utf-8")
+    git(root, "add", "-A")
+    git(root, "commit", "-q", "-m", "a")
+    old_main = git(root, "rev-parse", "--short", "HEAD").stdout.strip()
+    git(root, "checkout", "-q", "-b", "feature/cycle-01-x")
+    (root / "specs" / "cycle-01-x").mkdir(parents=True)
+    (root / "specs" / "cycle-01-x" / "spec.md").write_text("# S\n", encoding="utf-8")
+    git(root, "add", "-A")
+    git(root, "commit", "-q", "-m", "cycle-01: 02-spec")
+    tip = git(root, "rev-parse", "--short", "HEAD").stdout.strip()
+    git(root, "checkout", "-q", "main")
+    (root / "b.txt").write_text("b\n", encoding="utf-8")
+    git(root, "add", "-A")
+    git(root, "commit", "-q", "-m", "b")
+    new_main = git(root, "rev-parse", "--short", "HEAD").stdout.strip()
+    git(root, "checkout", "-q", "feature/cycle-01-x")
+    probe = ("import importlib.util, json, sys\n"
+             "sys.path.insert(0, sys.argv[1])\n"
+             "spec = importlib.util.spec_from_file_location('agc', sys.argv[1] + '/analyze-gate-check.py')\n"
+             "agc = importlib.util.module_from_spec(spec); spec.loader.exec_module(agc)\n"
+             "from pathlib import Path\n"
+             "class F:\n"
+             "    def __init__(self): self.items = []\n"
+             "    def add(self, rule, phase, msg): self.items.append([rule, phase])\n"
+             "out = []\n"
+             "for value in json.loads(sys.argv[2]):\n"
+             "    f = F(); agc.check_analyzed_state(Path('specs/cycle-01-x'), value, f); out.append(f.items)\n"
+             "print(json.dumps(out))\n")
+    values = [f"main @ `{new_main}` · ciklus ág `feature/cycle-01-x` @ `{tip}`",
+              f"main @ `{tip}` · ciklus ág `feature/cycle-01-x` @ `{tip}`",
+              f"main @ `{old_main}` · ciklus ág `feature/cycle-01-x` @ `{tip}`", "—"]
+    r = ctx.run([sys.executable, "-c", probe, str(SCRIPTS), json.dumps(values)], cwd=root,
+                stdin_devnull=True, timeout=60)
+    try:
+        got = json.loads(r.stdout)
+    except ValueError:
+        got = None
+    want = [[], [["RC8", "05"]], [], []]
+    return done(ctx, [] if got == want else [f"RC8: rc={r.returncode} {got} (várt: {want}) — "
+                                              f"{(r.stderr or '').strip()[-300:]}"])
+
 def _cs_send_back(ctx):
     """A `cycle-status.py` a nyitott visszaküldött tételt kiírja (a konzolon és a `--write`
     fájlban), a célfázis parancsával; a lezártat nem."""
@@ -4026,6 +4073,7 @@ CASES = [
     ("analyze-gate-check/ev5-local-tag", _ag_ev5_local_tag),
     ("analyze-gate-check/ti1-reference", _ag_ti1_reference),
     ("analyze-gate-check/p4-deleted-task", _ag_p4_deleted_task),
+    ("analyze-gate-check/analyzed-state-sha", _ag_analyzed_state_sha),
     ("cycle-status/send-back", _cs_send_back),
     ("conventions-check/values", _cc_values),
     ("conventions-check/json", _cc_json),
