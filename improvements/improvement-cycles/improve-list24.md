@@ -1,6 +1,6 @@
 # `list24` — A keret tesztje: egyetlen olcsó, claude-os végigfutás a platform-mátrix helyett
 
-> **Állapot:** `Végrehajtás alatt` (2026-10-20) — P1–P5 kész; a harmadik javítási sorozat fut
+> **Állapot:** `Végrehajtás alatt` (2026-10-20) — P1–P5 kész; kilenc javítási kör után megállva, a záró futás hátra
 > **Branch:** `improve-list24`
 >
 > **A cél** (a Felhasználó, 2026-10-19): *„a 24-es ciklusban a tesztelésen fogunk javítani. A
@@ -594,6 +594,17 @@ Keret-teszt — típus: auto; terv: improvements/improvement-cycles/improve-list
   munkaterületen így áll meg). Új T0-eset `phase-commit/spec-gate-stamp`; a `02` skill (hu, en). A
   referencia-jegyzék elfogadva. `--type auto --level 0` 298, `--level 1` 220 pass; lang-parity
   (+ `--strict`), docs-tree, product-text zöld.
+- 2026-10-20 — **9. kör, záró futás piros** (`tests/results/20261020T124411Z-e2e`, `a191b8b`): T0 298, T1
+  220, T1′ 86 zöld; a végigfutás a `03b`-nél megállt (11/20, 0,48 USD, 7,1 perc). A `03b` a saját
+  felét rendbe tette, de a `--plan-only` kapu egy kód-fél sort kifogásolt (`S3`: a `Fordított
+  lefedettség` `Regressziós ellenőrzés` sorának nincs `[P-…]` azonosítója) — ezt a `03a` írta, a
+  `03b` helyesen nem nyúlt hozzá, és visszaküldte (`N01`). **Tizennegyedik termékrés, javítva:** a
+  `03a` kapuja (`--plan-code-only`) az `S3`-at nem futtatta (a lánccal, `C1`-gyel együtt kimaradt);
+  a tábla FORMÁJA a kód-félé, ezért a `check_reverse_coverage_ids` most a kód-fél módban is fut (a
+  lánc továbbra sem); a bukott munkaterület `03a`-állapotán így `S3`. Új T0-eset
+  `analyze-gate-check/s3-code-only`; a `03a` skill (hu, en). A referencia-jegyzék elfogadva.
+  `--type auto --level 0` 299, `--level 1` 220 pass; lang-parity (+ `--strict`), docs-tree,
+  product-text zöld. **Megállás a Felhasználó szabálya szerint (a harmadik három kör vége).**
 
 ## 8. Végrehajtási utasítás
 

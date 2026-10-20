@@ -3868,6 +3868,8 @@ for c in cases:
         agc.check_test_ids(text, f)
     elif c["check"] == "devtest_env":
         agc.check_dev_test_env(text, f)
+    elif c["check"] == "s3_code":
+        agc.check_reverse_coverage_ids(text, f)
     elif c["check"] == "p4":
         agc.check_plan_coverage(text, set(c["known"]), set(c["referenced"]), f)
     out.append([[r, p] for r, p, _ in f.items])
@@ -4026,6 +4028,18 @@ def _ag_analyzed_state_sha(ctx):
     want = [[], [["RC8", "05"]], [], []]
     return done(ctx, [] if got == want else [f"RC8: rc={r.returncode} {got} (várt: {want}) — "
                                               f"{(r.stderr or '').strip()[-300:]}"])
+
+def _ag_s3_code_only(ctx):
+    """`S3` a kód-fél lezárásakor (`--plan-code-only`): a `Fordított lefedettség` `[P-…]`
+    nélküli, a címsorokból sem feloldható sora `S3` (célfázis `03`); az azonosított sor nem."""
+    plan = ("## {reverse_coverage}\n\n| Szekció | Forrás |\n|---|---|\n| `[P-A]` a | DoD-01 |\n{extra}")
+    cases = [{"check": "s3_code", "secs": ["reverse_coverage"], "plan": plan.replace("{extra}", extra)}
+             for extra in ("", "| `Regressziós ellenőrzés` b | DoD-02 |\n")]
+    r, got = _ag_probe(ctx, cases)
+    problems = []
+    if r.returncode != 0 or got != [[], [["S3", "03"]]]:
+        problems.append(f"S3: rc={r.returncode} {got} — {(r.stderr or '').strip()[-300:]}")
+    return done(ctx, problems)
 
 def _cs_send_back(ctx):
     """A `cycle-status.py` a nyitott visszaküldött tételt kiírja (a konzolon és a `--write`
@@ -4265,6 +4279,7 @@ CASES = [
     ("analyze-gate-check/ti1-reference", _ag_ti1_reference),
     ("analyze-gate-check/p4-deleted-task", _ag_p4_deleted_task),
     ("analyze-gate-check/analyzed-state-sha", _ag_analyzed_state_sha),
+    ("analyze-gate-check/s3-code-only", _ag_s3_code_only),
     ("cycle-status/send-back", _cs_send_back),
     ("conventions-check/values", _cc_values),
     ("conventions-check/json", _cc_json),

@@ -1258,6 +1258,22 @@ def config_lifecycle_table(plan_text, require_words=True):
     return header, rows
 
 
+def check_reverse_coverage_ids(plan_text, f):
+    """S3 a kód-fél lezárásakor: a `Fordított lefedettség` minden sora egy `[P-…]` szekciót
+    nevez meg (vagy a címsorokból feloldható — akkor javaslat). A lánc (C1) itt nem fut."""
+    headings = heading_id_map(plan_text)
+    for cells in table_rows(plan_text, sec("reverse_coverage")):
+        if not cells or PLAN_ID_TOKEN_RE.findall(cells[0]):
+            continue
+        label = cells[0].strip()
+        legacy = _resolve_legacy_pid(label, headings)
+        short = (label[:60] or ui("ag_c022"))
+        if legacy:
+            f.suggest("S3", "03", ui("ag_pid1_legacy", short=short, legacy=legacy))
+        else:
+            f.add("S3", "03", ui("ag_pid1_unresolved", short=short))
+
+
 def check_config_lifecycle(plan_text, f, code_only=False):
     """C4 (KF1) — a `Konfiguráció-életút` tábla egyetlen cellája sem lehet üres:
     az utolsó oszlop (`Ha hiányzik`) kötelezően fail-fast vagy konkrét default.
@@ -4592,6 +4608,10 @@ def main():
     if not code_only:
         check_coverage_chain(spec_text, plan_text, tasks_text, known_ids, f, plan_only=args.plan_only)
         check_spec_artifact_transfer(spec_text, plan_text, f)
+    else:
+        # A tábla FORMÁJA (S3: minden sor egy `[P-…]` szekciót nevez meg) a kód-félé: a `03b`
+        # a kód-fél sorait nem írhatja át, egy itt elmaradt lelet a `03a`-hoz kerülne vissza.
+        check_reverse_coverage_ids(plan_text, f)
     check_gate_config_moves(plan_text, tasks_text, Path(args.conventions), f)
     check_path_format(
         [("spec.md", spec_text, "02"), ("plan.md", plan_text, "03")]
