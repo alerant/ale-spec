@@ -2337,6 +2337,28 @@ def _pcm_implement_code_left(ctx):
         problems.append(f"a kód commitja után: rc={r.returncode} — {(r.stdout + r.stderr).strip()[-240:]}")
     return done(ctx, problems)
 
+def _pcm_spec_gate_stamp(ctx):
+    """A `02` lezárása `Tervezésre kész` spec mellett a `Kapu` sor bélyegét kéri: a kitöltetlen
+    sorral `exit 1`, a két ellenőrzés parancsával, commit nélkül; a bélyeggel átmegy."""
+    problems = []
+    root, c = _pcm_repo(ctx)
+    probe = ("import sys; sys.path.insert(0, sys.argv[1])\nfrom lang_keys import fld, st\n"
+             "print(fld('f_status') + '\\n' + st('ready_for_plan') + '\\n' + fld('f_gate'))\n")
+    r = ctx.run([sys.executable, "-c", probe, str(SCRIPTS)], cwd=ctx.workdir, stdin_devnull=True, timeout=60)
+    f_status, ready, f_gate = r.stdout.strip().splitlines()
+    spec = f"# Spec\n\n**{f_status}:** `{ready}`\n\n**{f_gate}:** {{stamp}}\n"
+    (root / c / "spec.md").write_text(spec.format(stamp="_nincs még lefuttatva_"), encoding="utf-8")
+    head = git(root, "rev-parse", "HEAD").stdout.strip()
+    r = _pcm(ctx, root, "--phase", "02", "--cycle", c)
+    if r.returncode != 1 or "--paths-only" not in (r.stdout + r.stderr) or git(root, "rev-parse", "HEAD").stdout.strip() != head:
+        problems.append(f"bélyeg nélkül: rc={r.returncode} — {(r.stdout + r.stderr).strip()[-240:]}")
+    (root / c / "spec.md").write_text(spec.format(stamp="analyze-gate-check --paths-only, --temp-only — PASS (2026-10-20)"),
+                                      encoding="utf-8")
+    r = _pcm(ctx, root, "--phase", "02", "--cycle", c)
+    if r.returncode != 0 or _subject(root) != "cycle-01: 02-spec":
+        problems.append(f"a bélyeggel: rc={r.returncode} — {(r.stdout + r.stderr).strip()[-240:]}")
+    return done(ctx, problems)
+
 def _pcm_outside(ctx):
     problems = []
     root, c = _pcm_repo(ctx)
@@ -4187,6 +4209,7 @@ CASES = [
     ("phase-commit/table", _pcm_table),
     ("phase-commit/close-gate", _pcm_close_gate),
     ("phase-commit/implement-code-left", _pcm_implement_code_left),
+    ("phase-commit/spec-gate-stamp", _pcm_spec_gate_stamp),
     ("phase-commit/outside-keep", _pcm_outside),
     ("phase-commit/no-vcs", _pcm_no_vcs),
     ("phase-commit/missing-script", _pcm_missing_script),

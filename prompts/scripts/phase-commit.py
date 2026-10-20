@@ -224,6 +224,23 @@ def head_status(root, rel):
     return re.sub(r"\[[^\]]*\]", "", m.group(1)).replace("`", "").strip().lower() if m else ""
 
 
+def spec_gate_stamp_missing(spec):
+    """A `Tervezésre kész` spec `Kapu` sorának értéke, ha nem hordozza a `--paths-only` és a
+    `--temp-only` `PASS` bélyegét; különben (más státusz, nincs spec) üres szöveg."""
+    if not spec.is_file():
+        return ""
+    text = spec.read_text(encoding="utf-8")
+    m = re.search(r"\*\*" + re.escape(fld("f_status")) + r":\*\*[ \t]*(.+)", "\n".join(text.splitlines()[:25]))
+    status = re.sub(r"\[[^\]]*\]", "", m.group(1)).replace("`", "").strip().lower() if m else ""
+    if not status.startswith(st("ready_for_plan").lower()):
+        return ""
+    g = re.search(r"^\*\*" + re.escape(fld("f_gate")) + r":\*\*[ \t]*(.*)$", text, re.MULTILINE)
+    value = g.group(1).strip() if g else ""
+    if "--paths-only" in value and "--temp-only" in value and "PASS" in value:
+        return ""
+    return value or "—"
+
+
 def pe1_violation(root, cycle):
     """A quick-flow 1. fázisának őre: a `tasks.md` az első jóváhagyás előtt keletkezett —
     a mappában áll (a lemezen vagy az indexben), az alap commitban nincs, és az alapban a
@@ -490,6 +507,13 @@ def main():
         left = [p for p in changed_paths(root) if not code_excluded(p, frame)]
         if left:
             return stop(1, ui("pcm_implement_code_left", files=", ".join(left[:8]) + (" …" if len(left) > 8 else "")))
+
+    # 2/b3. A `02` lezárása: a `Tervezésre kész` spec `Kapu` sora a két gépi ellenőrzés bélyegét
+    # hordozza — a `03a` belépője erre épít, és egy kitöltetlen sorral a spec ellenőrizetlenül zárna.
+    if args.phase == "02":
+        bad = spec_gate_stamp_missing(root / cycle / "spec.md")
+        if bad:
+            return stop(1, ui("pcm_spec_gate_stamp", v1=fld("f_gate"), cycle=cycle.as_posix(), got=bad))
 
     # 2/c. A validálás záró kapuja (a sikeres lezárásnál).
     if args.phase in CLOSE_GATE_PHASES and args.result == "pass":

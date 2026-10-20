@@ -584,6 +584,16 @@ Keret-teszt — típus: auto; terv: improvements/improvement-cycles/improve-list
   visszavonása, a `--snapshot`, a javító ágens újra), nem csak a hiányzó kapcsolót. A referencia-jegyzék
   elfogadva (a `lang-keys.json`). `--type auto --level 0` 297 pass; lang-parity (+ `--strict`),
   docs-tree, product-text zöld.
+- 2026-10-20 — **8. kör, záró futás piros** (`tests/results/20261020T123227Z-e2e`, `c87e520`): T0 297, T1
+  220, T1′ 86 zöld; a végigfutás már a `02`-nél megállt (9/20, 0,33 USD, 7,0 perc): a spec
+  `Tervezésre kész`-re állt és commitolódott, de a `Kapu` sora kitöltetlen maradt
+  (`_nincs még lefuttatva_`) — a két gépi ellenőrzés (`--temp-only`, `--paths-only`) zöld volt, csak a
+  bélyeg hiányzott. **Tizenharmadik termékrés, javítva:** a `phase-commit.py --phase 02` a
+  `Tervezésre kész` spec `Kapu` sorában a `--paths-only` és a `--temp-only` `PASS` bélyegét kéri;
+  nélküle `exit 1`, a két ellenőrzés parancsával és a bélyeg alakjával, commit nélkül (a bukott
+  munkaterületen így áll meg). Új T0-eset `phase-commit/spec-gate-stamp`; a `02` skill (hu, en). A
+  referencia-jegyzék elfogadva. `--type auto --level 0` 298, `--level 1` 220 pass; lang-parity
+  (+ `--strict`), docs-tree, product-text zöld.
 
 ## 8. Végrehajtási utasítás
 
