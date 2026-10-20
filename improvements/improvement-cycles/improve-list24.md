@@ -1,6 +1,6 @@
 # `list24` — A keret tesztje: egyetlen olcsó, claude-os végigfutás a platform-mátrix helyett
 
-> **Állapot:** `Végrehajtás alatt` (2026-10-20) — P1–P5 kész; a negyedik javítási sorozat fut
+> **Állapot:** `Végrehajtás kész` (2026-10-20) — a záró futás zöld: `tests/results/20261020T145713Z-e2e`
 > **Branch:** `improve-list24`
 >
 > **A cél** (a Felhasználó, 2026-10-19): *„a 24-es ciklusban a tesztelésen fogunk javítani. A
@@ -620,6 +620,14 @@ Keret-teszt — típus: auto; terv: improvements/improvement-cycles/improve-list
   `phase-commit/doc-sync-temp`, `test-inventory-check/unittest-paths`. A referencia-jegyzék elfogadva.
   `--type auto --level 0` 301, `--level 1` 220 pass; lang-parity (+ `--strict`), docs-tree,
   product-text zöld.
+- 2026-10-20 — **11. kör, záró futás ZÖLD** (`tests/results/20261020T145713Z-e2e`, `13dced1`, tiszta
+  munkafán, `type: e2e`): a terv számolta és a ténylegesen futott hatókör azonos — T0 301, T1 220, T1′
+  86, végigfutás 20/20 (`hu-hu`): **627 pass · 0 fail · 0 skip**, 20,1 perc; a végigfutás **1,46 USD**,
+  a lépések ideje összesen 25,7 perc; minden hívás `claude-haiku-5-5`. A `05` hurka a beültetett
+  hibán (`T002` törölve → a kapu `P4`) iterált, a `07`-é a `slugify` `.upper()`-én. A `E2`–`E4`
+  teljesül (a költség ≤ 2,00 USD, 60 percen belül, minden hívás Haiku, mindkét hurok nyoma). A záró
+  futásig 11 kör, összesen 16 termékhiba és -rés javítva (a fenti sorok); a 11 záró futás költsége
+  összesen 15,4 USD. `Végrehajtás kész`.
 
 ## 8. Végrehajtási utasítás
 
