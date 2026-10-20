@@ -1,6 +1,6 @@
 # `list24` — A keret tesztje: egyetlen olcsó, claude-os végigfutás a platform-mátrix helyett
 
-> **Állapot:** `Végrehajtás alatt` (2026-10-20) — egy projektből jött javítás a záró futás után; új záró futás kell
+> **Állapot:** `Végrehajtás kész` (2026-10-20) — a záró futás zöld: `tests/results/20261020T153432Z-e2e`
 > **Branch:** `improve-list24`
 >
 > **A cél** (a Felhasználó, 2026-10-19): *„a 24-es ciklusban a tesztelésen fogunk javítani. A
@@ -647,6 +647,10 @@ Keret-teszt — típus: auto; terv: improvements/improvement-cycles/improve-list
   product-text zöld. **A projekt teendője** (a beolvasztás és a kiadás után): újratelepítés a javított
   verzióval, majd a megállás üzenete szerint `/as-validate` → `/as-doc-sync` → `/as-merge-deploy-test`
   — a régi körök ujjlenyomat nélküliek, a validálást újra kell futtatni.
+- 2026-10-20 — **Új záró futás ZÖLD** (`tests/results/20261020T153432Z-e2e`, `f007a97`, tiszta munkafán,
+  `type: e2e`): T0 302, T1 220, T1′ 86, végigfutás 20/20 (`hu-hu`) — **628 pass · 0 fail · 0 skip**,
+  17,2 perc; a végigfutás 1,47 USD, minden hívás `claude-haiku-5-5`, mindkét hurok a beültetett hibán.
+  `Végrehajtás kész`.
 
 ## 8. Végrehajtási utasítás
 
