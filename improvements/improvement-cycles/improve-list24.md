@@ -1,6 +1,6 @@
 # `list24` — A keret tesztje: egyetlen olcsó, claude-os végigfutás a platform-mátrix helyett
 
-> **Állapot:** `Végrehajtás alatt` (2026-10-20) — a végigfutás bővítése után új záró futás kell
+> **Állapot:** `Végrehajtás kész` (2026-10-20) — a záró futás zöld: `tests/results/20261020T184030Z-e2e`
 > **Branch:** `improve-list24`
 >
 > **A cél** (a Felhasználó, 2026-10-19): *„a 24-es ciklusban a tesztelésen fogunk javítani. A
@@ -661,6 +661,11 @@ Keret-teszt — típus: auto; terv: improvements/improvement-cycles/improve-list
   állapotán fut, és a `run-tests` skill is esetet kap (a Q2 mellék-skill listájától eltérés, a
   Felhasználó kérésére). A `framework-development.md` 6.6. `--type auto --level 0` 302 pass; docs-tree
   zöld.
+- 2026-10-20 — **Záró futás ZÖLD** (`tests/results/20261020T184030Z-e2e`, `0e70cf4`, tiszta munkafán,
+  `type: e2e`): T0 302, T1 220, T1′ 86, végigfutás 21/21 (`hu-hu`, a `run-tests` lépéssel) — **629 pass ·
+  0 fail · 0 skip**, 18,5 perc; a végigfutás 1,62 USD, minden hívás `claude-haiku-5-5`. A `run-tests`
+  lépés létrehozta a gitignore-olt `test-runs/`-t, és a `07` javító hurka utáni ciklusvég (`09`) ezen
+  az állapoton zöld. `Végrehajtás kész`.
 
 ## 8. Végrehajtási utasítás
 
