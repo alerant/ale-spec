@@ -2760,6 +2760,21 @@ def _cla_quoted_args(ctx):
         problems.append(f"a naplósor nem ✓: {text.strip()[-300:]!r}")
     return done(ctx, problems)
 
+
+def _ds22_cycle_dir(ctx):
+    """`ds22-gate-check.py specs/cycle-01-x` → `exit 2`, a helyes hívással (`docs-generated/`);
+    a `docs-generated/` mappára a kapu fut."""
+    root = project(ctx, conventions(), cycle="cycle-01-x",
+                   files={"specs/cycle-01-x/spec.md": "# S\n", "docs-generated/README.md": "# Docs\n\n- [a](a.md)\n",
+                          "docs-generated/a.md": "# A\n"})
+    problems = []
+    r = script(ctx, "ds22-gate-check.py", "specs/cycle-01-x", cwd=root)
+    expect(r, 2, "ds22-gate-check.py docs-generated/", problems=problems, label="ciklus-mappa")
+    r = script(ctx, "ds22-gate-check.py", "docs-generated/", cwd=root)
+    if r.returncode == 2:
+        problems.append(f"docs-generated/: rc=2 — {(r.stdout + r.stderr).strip()[-200:]}")
+    return done(ctx, problems)
+
 # ── failure-counter — a `test-report/` alatti mappa nem ciklus ──────────────
 
 def _fc_misplaced(ctx):
@@ -4115,6 +4130,7 @@ CASES = [
     ("test-substance-check/playwright", _tsc_playwright),
     ("test-substance-check/unittest-pattern", _tsc_unittest_pattern),
     ("check-log-append/quoted-args", _cla_quoted_args),
+    ("ds22-gate-check/cycle-dir", _ds22_cycle_dir),
     ("failure-counter/under-test-report", _fc_misplaced),
     ("main-ahead-check/missing-section", _missing_section),
     ("main-ahead-check/quick-flow-return", _qf_return_gate),

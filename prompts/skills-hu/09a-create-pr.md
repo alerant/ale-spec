@@ -61,7 +61,7 @@ Ez a ciklusvég **első lépése a két lépéses (PR-es) úton**: **9a-create-p
 
 4. **Review-kapu (RV1):** a `validate-gate-check.py specs/cycle-NN-<cycle-name> --review-only` `exit 0`-t ad: a validálási riport utolsó lezárt köre teljes kör, a review-ja megvan (`test-report/validate/round-NN/code-review.md`), és a kör „<sec:round_findings>” táblájában nincs nyitott `<status:must_fix>`. Ha nem így van, **STOP**, vissza a `07`-re — a PR leírása a kör review-jából készül, egy nyitott Must fix-szel nyitott PR a review-t hitelteleníti.
 
-5. **Doc-sync kapu:** a `doc-sync-plan.md` létezik, nincs benne elvégzetlen `[ ]` tétel, nincs nyitott `doc-sync-questions.md` kérdés, a DS22 kapu zöld volt. Ha nem, vissza a `08`-ra.
+5. **Doc-sync kapu:** a `doc-sync-plan.md` létezik, nincs benne elvégzetlen `[ ]` tétel, nincs nyitott `doc-sync-questions.md` kérdés, a DS22 kapu zöld (`python3 <platform-scripts-mappa>/ds22-gate-check.py docs-generated/` — a generált dokumentáció mappájára, nem a ciklus mappájára). Ha nem, vissza a `08`-ra.
 
 ---
 

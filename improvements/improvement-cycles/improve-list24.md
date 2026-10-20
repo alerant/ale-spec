@@ -1,6 +1,6 @@
 # `list24` — A keret tesztje: egyetlen olcsó, claude-os végigfutás a platform-mátrix helyett
 
-> **Állapot:** `Végrehajtás alatt` (2026-10-20) — P1–P5 kész; a záró futás javítási körei
+> **Állapot:** `Végrehajtás alatt` (2026-10-20) — P1–P5 kész; három javítási kör után megállva, a záró futás hátra
 > **Branch:** `improve-list24`
 >
 > **A cél** (a Felhasználó, 2026-10-19): *„a 24-es ciklusban a tesztelésen fogunk javítani. A
@@ -521,6 +521,18 @@ Keret-teszt — típus: auto; terv: improvements/improvement-cycles/improve-list
   T0-esetek: `test-substance-check/unittest-pattern`, `check-log-append/quoted-args`; a referencia-
   jegyzék elfogadva (a két script). `--type auto --level 0` 293, `--level 1` 220 pass; lang-parity
   (+ `--strict`), docs-tree, product-text zöld.
+- 2026-10-20 — **3. kör, záró futás piros, de csaknem zöld** (`tests/results/20261020T090255Z-e2e`,
+  `dcc83ce`): T0 293, T1 220, T1′ 86 zöld; a végigfutás 18/20, 1,47 USD, 18,8 perc — a fő lánc a
+  `09`-ig, mindkét beültetett hiba hurka, a quick-flow és a két small-change zöld; csak a PR-ág
+  `09a`-ja bukott (és utána a `09b`). A `09a` a DS22 kaput a ciklus mappájára futtatta
+  (`ds22-gate-check.py specs/cycle-01-slugify`), a DS21 ott a ciklusfájlokat kereste egy
+  dokumentáció-indexben, és a skill — helyesen — megállt; a `docs-generated/`-re a kapu zöld.
+  **Nyolcadik termékrés, javítva:** a `09a` (hu, en) a DS22 kapu pontos parancsát adja
+  (`ds22-gate-check.py docs-generated/`), a kapu egy ciklus-mappára `exit 2`-vel a helyes hívást
+  mondja; új T0-eset `ds22-gate-check/cycle-dir`; a referencia-jegyzék elfogadva; a meta-prompt
+  összefoglalója a nyolc hibával. `--type auto --level 0` 294 pass; lang-parity (+ `--strict`),
+  docs-tree, product-text zöld. **Megállás a Felhasználó szabálya szerint (három kör):** a
+  javítás élő záró futással még nincs igazolva; a következő lépés a `P6` újrafuttatása.
 
 ## 8. Végrehajtási utasítás
 
