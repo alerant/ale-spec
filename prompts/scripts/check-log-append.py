@@ -18,6 +18,10 @@ Használat (a projekt gyökeréből — a parancs ott fut):
         [--mode normal|validate-loop] [--attempt 2] [--timeout 1800] \\
         -- <a [CHECK] parancs szó szerint>
 
+  A parancs egy argumentumként (idézve) vagy több argumentumként is jöhet; az utóbbit a
+  segéd idézve fűzi össze (`shlex.join`, Windows-on `list2cmdline`), így egy szóközös
+  argumentum — `python3 -c "import x; …"` — egyben marad.
+
   --log          a napló; ha nincs, a sablon fejlécével jön létre (mappástul)
   --task         PONTOSAN egy task-azonosító: `T012`, `T030a`, `TREG1`,
                  `TFV02` (task nélküli javítás) — `T` + nagybetűk + számjegyek
@@ -394,6 +398,15 @@ def insert_row(text, row):
 
 # ── main ─────────────────────────────────────────────────────────────────────
 
+def join_command(parts):
+    """A `--` utáni argumentumok egy shell-parancssorrá, idézve (a `run_shell` `shell=True`-val fut)."""
+    if os.name == "nt":
+        import subprocess
+        return subprocess.list2cmdline(parts)
+    import shlex
+    return shlex.join(parts)
+
+
 def main(argv=None):
     argv = list(sys.argv[1:] if argv is None else argv)
     if "--" in argv:
@@ -414,8 +427,9 @@ def main(argv=None):
     if not TASK_ID_FULL.fullmatch(args.task) or len(TASK_ID_RE.findall(args.task)) != 1:
         print(msg("bad_task", task=args.task), file=sys.stderr)
         return 2
-    # egyetlen argumentum = a parancs szó szerint (idézve adták át); több = összefűzzük
-    command = cmd_parts[0] if len(cmd_parts) == 1 else " ".join(cmd_parts)
+    # egyetlen argumentum = a parancs szó szerint (idézve adták át); több = idézve fűzzük össze,
+    # hogy egy szóközös argumentum (`python3 -c "import x; …"`) egyben maradjon
+    command = cmd_parts[0] if len(cmd_parts) == 1 else join_command(cmd_parts)
     if not command.strip():
         print(msg("no_cmd"), file=sys.stderr)
         return 2

@@ -508,6 +508,19 @@ Keret-teszt — típus: auto; terv: improvements/improvement-cycles/improve-list
   `DoD-07` csak `TS-07`-re mutat). Új T0-eset `dod-check/plan-chain`; a `02` skill bizonyíték-
   bekezdése és a `self-healing-loops` DoD-sora mindkét nyelven; a referencia-jegyzék elfogadva.
   `--type auto --level 0` 291 pass; lang-parity (+ `--strict`), docs-tree, product-text zöld.
+- 2026-10-20 — **2. kör, záró futás piros** (`tests/results/20261020T083634Z-e2e`, `4461543`): T0 291, T1
+  220, T1′ 86 zöld; a végigfutás 13/20, 0,90 USD, 13,3 perc. A `06` minden taskot végrehajtott és
+  commitolt (a 11 teszt zöld), de nem zárt: a teszt-tartalom kapu (`test-substance-check.py`, TB2)
+  hamis pozitívot adott. **3. kör, javítás — hatodik és hetedik termékhiba:** (a) a TB2 a
+  `unittest discover -s tests -p test_textkit.py` minta-értékét a gyökérhez mért fájlútnak vette
+  („a `test_textkit.py` fájl nem létezik”) — a `-p` minta a `-s` mappára vonatkozik: most a
+  `tests/test_textkit.py`-ban keres, joker-mintánál és `-p` nélkül a mappa tesztfájljaiban; a bukott
+  munkaterületen 7/7 szelektor zöld; (b) a `check-log-append.py` a `--` után több argumentumként
+  érkező parancsot sima szóközzel fűzte össze, így a `python3 -c "import textkit as t; …"` kódja
+  szétesett (`exit 2`) — most idézve fűzi össze (`shlex.join`, Windows-on `list2cmdline`). Új
+  T0-esetek: `test-substance-check/unittest-pattern`, `check-log-append/quoted-args`; a referencia-
+  jegyzék elfogadva (a két script). `--type auto --level 0` 293, `--level 1` 220 pass; lang-parity
+  (+ `--strict`), docs-tree, product-text zöld.
 
 ## 8. Végrehajtási utasítás
 

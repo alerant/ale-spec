@@ -2726,6 +2726,40 @@ def _tsc_playwright(ctx):
     return done(ctx, problems)
 
 
+
+def _tsc_unittest_pattern(ctx):
+    """TB2: a `unittest discover -s tests -p <fájl>` mintája a `-s` mappára vonatkozik — a
+    szelektor a `tests/<fájl>`-ban; joker-mintánál és `-p` nélkül a mappa fájljaiban; a nem
+    létező szelektor `exit 1`."""
+    tasks = ("# T\n\n- [ ] T001 [CHECK] Futtasd: `python3 -m unittest discover -s tests -p test_a.py -k test_one -v`\n"
+             "- [ ] T002 [CHECK] Futtasd: `python3 -m unittest discover -s tests -p 'test*.py' -k test_one`\n"
+             "- [ ] T003 [CHECK] Futtasd: `python3 -m unittest discover -s tests -k test_one`\n")
+    files = {"tests/test_a.py": "import unittest\nclass T(unittest.TestCase):\n    def test_one(self):\n        self.assertTrue(True)\n",
+             "specs/cycle-01-x/tasks.md": tasks, "specs/cycle-01-x/plan.md": "# Terv\n"}
+    root = project(ctx, conventions(), cycle="cycle-01-x", files=files)
+    problems = []
+    r = script(ctx, "test-substance-check.py", "specs/cycle-01-x", "--selectors-only", cwd=root)
+    expect(r, 0, "TB2", problems=problems, label="létező szelektorok")
+    (root / "specs/cycle-01-x/tasks.md").write_text(tasks.replace("-k test_one -v", "-k test_two -v"), encoding="utf-8")
+    r = script(ctx, "test-substance-check.py", "specs/cycle-01-x", "--selectors-only", cwd=root)
+    expect(r, 1, "T001", "test_two", problems=problems, label="nem létező szelektor")
+    return done(ctx, problems)
+
+
+def _cla_quoted_args(ctx):
+    """`check-log-append.py … -- python3 -c "<kód szóközzel>"`: a több argumentumként érkező
+    parancs idézve fűződik össze — a kód egyben fut (`exit 0`), a naplósor ✓."""
+    root = project(ctx, conventions(), cycle="cycle-01-x")
+    log = "specs/cycle-01-x/test-report/implement/check-log.md"
+    r = script(ctx, "check-log-append.py", "--log", log, "--task", "T001", "--",
+               "python3", "-c", "import sys; print('a b', sys.version_info[0])", cwd=root)
+    problems = []
+    expect(r, 0, "VERDICT: PASS", problems=problems, label="idézett -c kód")
+    text = (root / log).read_text(encoding="utf-8") if (root / log).is_file() else ""
+    if "| T001 |" not in text or "✓" not in text:
+        problems.append(f"a naplósor nem ✓: {text.strip()[-300:]!r}")
+    return done(ctx, problems)
+
 # ── failure-counter — a `test-report/` alatti mappa nem ciklus ──────────────
 
 def _fc_misplaced(ctx):
@@ -4079,6 +4113,8 @@ CASES = [
     ("analyze-gate-check/terse-output", _ag_terse),
     ("install/on-demand-deps", _on_demand_deps),
     ("test-substance-check/playwright", _tsc_playwright),
+    ("test-substance-check/unittest-pattern", _tsc_unittest_pattern),
+    ("check-log-append/quoted-args", _cla_quoted_args),
     ("failure-counter/under-test-report", _fc_misplaced),
     ("main-ahead-check/missing-section", _missing_section),
     ("main-ahead-check/quick-flow-return", _qf_return_gate),
